@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,12 +30,6 @@ open scoped TensorProduct
 
 namespace AnabelianGeometry.WeightFiltration
 
-local instance compactNativeClosedCuspKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (f : A →ₜ* B) :
-    CompactSpace f.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker f).isClosedEmbedding_subtypeVal.compactSpace
-
 variable
     (k κ : Type) [Field k] [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ]
     [IsAlgClosure k κ] [IsSepClosure k κ]
@@ -57,7 +51,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k κ) (i ≫ c))
     [Algebra L (pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap L (pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (pullback (specMap k κ) (i ≫ c)).functionField Ω]
     [Algebra L Ω] [IsScalarTower L (pullback (specMap k κ) (i ≫ c)).functionField Ω]
     [IsSepClosed Ω] [IsSepClosure (pullback (specMap k κ) (i ≫ c)).functionField Ω]

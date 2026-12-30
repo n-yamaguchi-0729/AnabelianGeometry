@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,8 +46,6 @@ open EtaleCohomology.Classical
 open scoped TensorProduct
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K))
@@ -104,7 +102,7 @@ theorem nativeRationalH1TensorAction_tmul (x y : H) :
       ((M.nativeRationalEllAdicCupPairing ℓ hℓ 1 1 rfl).flip y).smulRight x := by
   apply LinearMap.ext
   intro z
-  simp only [nativeRationalH1TensorAction, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [nativeRationalH1TensorAction, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.comm_tmul, TensorProduct.map_tmul, LinearMap.id_apply,
     dualTensorHom_apply, LinearMap.smulRight_apply]
 

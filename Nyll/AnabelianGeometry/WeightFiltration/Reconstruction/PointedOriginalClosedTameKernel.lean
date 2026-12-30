@@ -42,7 +42,7 @@ theorem exists_pointedOriginalClosedGeometricTameEquiv_of_openComparison
       ∀ g, E (tameProjection d j x g) =
         tameProjection d j₀ y (fundamentalGroupHom J.hom x g) := by
   intro β Z V d j₀ j hj J hJ Ω hΩ hSep x y
-  let : IsIntegral Z := isIntegral_pullback_Spec_field k c β
+  let : IsIntegral Z := isIntegral_pullback_Spec_field β
   let : IsIntegral V := originalGeometricOpen_isIntegral k κ c i
   let : IsOpenImmersion (coefficientModelMap β c i) :=
     originalGeometricOpen_isOpenImmersion k κ c i
@@ -93,7 +93,7 @@ theorem exists_pointedOriginalClosedTameKernel_of_openComparison
       ∀ g, (E (tameProjection d j x g)).val =
         tameProjection c i (y ≫ v) (fundamentalGroupHom v y (fundamentalGroupHom J.hom x g)) := by
   intro β Z V d v j₀ j hj J hJ Ω hΩ hSep x y
-  let : IsIntegral Z := isIntegral_pullback_Spec_field k c β
+  let : IsIntegral Z := isIntegral_pullback_Spec_field β
   let : IsIntegral V := originalGeometricOpen_isIntegral k κ c i
   let : IsOpenImmersion (coefficientModelMap β c i) :=
     originalGeometricOpen_isOpenImmersion k κ c i

@@ -46,7 +46,7 @@ def localPoincareIso (j : (Unrigidified.localRigidificationCover ε M).val.I₀)
     (h.poincare.pullbackAlong (localPoincareMap h M hM j)).L ≅
       (Scheme.Modules.pullback
         (baseChangeSnd c (⟨(Unrigidified.localRigidificationCover ε M).val.f j, rfl⟩ :
-          SchemeHomOver ((Unrigidified.localRigidificationCover ε M).val.f j ≫ t) t))).obj M.1 :=
+          SchemeHomOver ((Unrigidified.localRigidificationCover ε M).val.f j ≫ t) t))).obj M.val :=
   (h.classify_spec _ (Unrigidified.localPointedBundle ε M j)
     (Unrigidified.localPointedBundle_mem_zero ε M hM j)).some
 

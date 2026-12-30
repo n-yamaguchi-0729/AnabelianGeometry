@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,9 +15,8 @@ public import Nyll.EtaleCohomology.Classical.PushforwardH1Vanishing
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.EtaleRestriction
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Algebra.Basic
 
 /-!
 # Actual Tsen vanishing for higher direct images
@@ -28,9 +27,13 @@ decomposition and then annihilates the actual higher direct images.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 open AlgebraicGeometry CategoryTheory Limits
 namespace AlgebraicCurve
 
@@ -53,9 +56,8 @@ theorem fieldEtale_cohomology_eq_zero_at_etale_object_of_tsen
   have : IsScalarTower K F L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   have hf : (algebraMap F L).FiniteEtale := by
     exact (IsFiniteEtale.SpecMap_iff).mp instFiniteEtale
-  have hFL : Algebra.FiniteEtale F L :=
+  have hFL : Algebra.Etale F L ∧ Module.Finite F L :=
     RingHom.finiteEtale_algebraMap_iff.mp hf
-  rw [Algebra.finiteEtale_iff] at hFL
   have : FiniteDimensional F L := hFL.2
   obtain ⟨y, hy, hyfin, _⟩ :=
     exists_separating_transcendental_over_finite_extension K x hx hfin L
@@ -104,9 +106,8 @@ theorem fieldEtale_units_H2_eq_zero_at_etale_object_of_tsen
   have : IsScalarTower K F L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   have hf : (algebraMap F L).FiniteEtale := by
     exact (IsFiniteEtale.SpecMap_iff).mp instFiniteEtale
-  have hFL : Algebra.FiniteEtale F L :=
+  have hFL : Algebra.Etale F L ∧ Module.Finite F L :=
     RingHom.finiteEtale_algebraMap_iff.mp hf
-  rw [Algebra.finiteEtale_iff] at hFL
   have : FiniteDimensional F L := hFL.2
   obtain ⟨y, hy, hyfin, _⟩ :=
     exists_separating_transcendental_over_finite_extension K x hx hfin L
@@ -139,6 +140,6 @@ theorem fieldEtale_pushforward_units_H2_eq_zero_of_tsen
     (fun W a => EtaleCohomology.etaleMultiplicativeGroup_H1_eq_zero_at_etale_object_of_field
       F W a)
     (fun a => fieldEtale_units_H2_eq_zero_at_etale_object_of_tsen K x hx hfin
-      ((EtaleCohomology.etaleBaseChange f).obj V) a) v
+      ((smallEtaleBaseChange f).obj V) a) v
 
 end AlgebraicCurve

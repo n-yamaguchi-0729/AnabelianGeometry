@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ variable {k : Type u} [Field k] {X : Scheme.{u}}
 
 /-- The constructed divisor has exactly the specified point as support. -/
 theorem curvePointDivisor_support :
-    ((sectionEffectiveCartierDivisor c p hp).1.support : Set X) =
+    ((sectionEffectiveCartierDivisor c p hp).val.support : Set X) =
       {p (IsLocalRing.closedPoint k)} := by
   have : IsClosedImmersion p := isClosedImmersion_of_comp_eq_id c p hp
   change (p.ker.support : Set X) = _
@@ -60,7 +60,7 @@ private theorem curvePointDivisor_subschemeι_eq (z : p.ker.subscheme) :
   exact Set.mem_singleton_iff.mp (hr ▸ Set.mem_range_self z)
 
 private theorem curvePointDivisor_subscheme_subsingleton :
-    Subsingleton (sectionEffectiveCartierDivisor c p hp).1.subscheme := by
+    Subsingleton (sectionEffectiveCartierDivisor c p hp).val.subscheme := by
   constructor
   intro a b
   apply p.ker.subschemeι.isEmbedding.injective
@@ -69,10 +69,10 @@ private theorem curvePointDivisor_subscheme_subsingleton :
 
 /-- The subscheme defined by the rational point is irreducible. -/
 theorem curvePointDivisor_subscheme_irreducible :
-    IrreducibleSpace (sectionEffectiveCartierDivisor c p hp).1.subscheme := by
-  have : Subsingleton (sectionEffectiveCartierDivisor c p hp).1.subscheme :=
+    IrreducibleSpace (sectionEffectiveCartierDivisor c p hp).val.subscheme := by
+  have : Subsingleton (sectionEffectiveCartierDivisor c p hp).val.subscheme :=
     curvePointDivisor_subscheme_subsingleton c p hp
-  have : Nonempty (sectionEffectiveCartierDivisor c p hp).1.subscheme :=
+  have : Nonempty (sectionEffectiveCartierDivisor c p hp).val.subscheme :=
     ⟨p.toImage (IsLocalRing.closedPoint k)⟩
   exact { toPreirreducibleSpace := inferInstance, toNonempty := inferInstance }
 
@@ -99,7 +99,7 @@ theorem curvePointDivisor_component_subsingleton :
 
 /-- The unique component of the actual point divisor. -/
 def curvePointDivisorComponent : Component (sectionEffectiveCartierDivisor c p hp) := by
-  have : IrreducibleSpace (sectionEffectiveCartierDivisor c p hp).1.subscheme :=
+  have : IrreducibleSpace (sectionEffectiveCartierDivisor c p hp).val.subscheme :=
     curvePointDivisor_subscheme_irreducible c p hp
   exact ⟨Set.univ, by rw [irreducibleComponents_eq_singleton]; exact Set.mem_singleton _⟩
 
@@ -126,16 +126,17 @@ variable [IsLocallyNoetherian X]
 
 /-- Removing the actual point leaves an integral open curve. -/
 theorem curvePointComplement_isIntegral :
-    IsIntegral ((sectionEffectiveCartierDivisor c p hp).1.supportComplement : Scheme.{u}) := by
-  have : ConnectedSpace (sectionEffectiveCartierDivisor c p hp).1.supportComplement :=
+    IsIntegral ((sectionEffectiveCartierDivisor c p hp).val.supportComplement : Scheme.{u}) := by
+  have : ConnectedSpace (sectionEffectiveCartierDivisor c p hp).val.supportComplement :=
     boundaryComplement_connectedSpace (sectionEffectiveCartierDivisor c p hp)
       (curvePointDivisor_isAmbientRegularAlongSupport c p hp)
-  exact isIntegral_of_isOpenImmersion (sectionEffectiveCartierDivisor c p hp).1.supportComplement.ι
+  exact isIntegral_of_isOpenImmersion
+    (sectionEffectiveCartierDivisor c p hp).val.supportComplement.ι
 
 end PointDivisor
 
 local instance boundaryInclusionDominant {X : Scheme.{u}}
-    (D : X.EffectiveCartierDivisor) : IsDominant D.1.supportComplement.ι :=
+    (D : X.EffectiveCartierDivisor) : IsDominant D.val.supportComplement.ι :=
   AlgebraicGeometry.Opens.isDominant_ι D.dense_supportComplement
 
 attribute [local instance] normalizationInertiaImageAction
@@ -145,20 +146,20 @@ square in the native boundary inertia formula. -/
 theorem boundaryFillingAbelianization_ker_eq_normalizationInertia_of_genericSource
     {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [Subsingleton (Component D)] [IsIntegral (D.1.supportComplement : Scheme.{u})]
+    [Subsingleton (Component D)] [IsIntegral (D.val.supportComplement : Scheme.{u})]
     (E : Component D) (x : X) (hx : componentPoint D E = x)
     (K Ω : Type u) [Field K] [Field Ω]
     [Algebra K Ω] [IsSepClosure K Ω] [IsSepClosed Ω]
-    (g : Spec (.of K) ⟶ D.1.supportComplement) [IsDominant g] [IsPreimmersion g] :
+    (g : Spec (.of K) ⟶ D.val.supportComplement) [IsDominant g] [IsPreimmersion g] :
     let A := X.presheaf.stalk x
-    let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.1.supportComplement.ι) x
+    let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.val.supportComplement.ι) x
     let : IsFractionRing A K :=
-      genericFieldSourceStalk_isFractionRing (g ≫ D.1.supportComplement.ι) x
+      genericFieldSourceStalk_isFractionRing (g ≫ D.val.supportComplement.ι) x
     let : Algebra A Ω := ((algebraMap K Ω).comp (algebraMap A K)).toAlgebra
     let : IsScalarTower A K Ω := IsScalarTower.of_algebraMap_eq' rfl
     ∀ (Q : Ideal (integralClosure A Ω)) [Q.IsMaximal],
       (TopologicalAbelianization.map
-          (fundamentalGroupHom D.1.supportComplement.ι (ξ K Ω ≫ g))).toMonoidHom.ker =
+          (fundamentalGroupHom D.val.supportComplement.ι (ξ K Ω ≫ g))).toMonoidHom.ker =
         (Q.inertia Gal(Ω/K)).map
           ((TopologicalAbelianization.mk π₁ᵉᵗ(ξ K Ω ≫ g)).comp
             (fieldSourceAbsoluteGaloisHom K Ω g).toMonoidHom) := by
@@ -166,7 +167,7 @@ theorem boundaryFillingAbelianization_ker_eq_normalizationInertia_of_genericSour
   intro A instAK fraction instAΩ tower Q hQ
   exact boundaryFillingAbelianization_ker_eq_normalizationInertia D hreg E K Ω g
     (genericFieldSourceStalkMap_fromSpecStalk
-      (g ≫ D.1.supportComplement.ι) (componentPoint D E)).symm Q
+      (g ≫ D.val.supportComplement.ι) (componentPoint D E)).symm Q
 
 /-- For the actual point ideal, filling the point kills exactly the image
 of the original chosen normalization-prime inertia, including wild inertia. -/
@@ -178,18 +179,19 @@ theorem curvePointFillingAbelianization_ker_eq_normalizationInertia
     (K Ω : Type u) [Field K] [Field Ω]
     [Algebra K Ω] [IsSepClosure K Ω] [IsSepClosed Ω] :
     let D := sectionEffectiveCartierDivisor c p hp
-    let : IsIntegral (D.1.supportComplement : Scheme.{u}) := curvePointComplement_isIntegral c p hp
-    ∀ (g : Spec (.of K) ⟶ D.1.supportComplement) [IsDominant g] [IsPreimmersion g],
+    let : IsIntegral (D.val.supportComplement : Scheme.{u}) :=
+      curvePointComplement_isIntegral c p hp
+    ∀ (g : Spec (.of K) ⟶ D.val.supportComplement) [IsDominant g] [IsPreimmersion g],
       let A := X.presheaf.stalk (p (IsLocalRing.closedPoint k))
-      let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.1.supportComplement.ι)
+      let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.val.supportComplement.ι)
         (p (IsLocalRing.closedPoint k))
       let : IsFractionRing A K := genericFieldSourceStalk_isFractionRing
-        (g ≫ D.1.supportComplement.ι) (p (IsLocalRing.closedPoint k))
+        (g ≫ D.val.supportComplement.ι) (p (IsLocalRing.closedPoint k))
       let : Algebra A Ω := ((algebraMap K Ω).comp (algebraMap A K)).toAlgebra
       let : IsScalarTower A K Ω := IsScalarTower.of_algebraMap_eq' rfl
       ∀ (Q : Ideal (integralClosure A Ω)) [Q.IsMaximal],
         (TopologicalAbelianization.map
-            (fundamentalGroupHom D.1.supportComplement.ι (ξ K Ω ≫ g))).toMonoidHom.ker =
+            (fundamentalGroupHom D.val.supportComplement.ι (ξ K Ω ≫ g))).toMonoidHom.ker =
           (Q.inertia Gal(Ω/K)).map
             ((TopologicalAbelianization.mk π₁ᵉᵗ(ξ K Ω ≫ g)).comp
               (fieldSourceAbsoluteGaloisHom K Ω g).toMonoidHom) := by

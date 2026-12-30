@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Pic0_nonempty_divisorialWeilPairingData_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,11 +10,13 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.JacobianVarieties.WeilPairing.Divisorial
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
-public import Nyll.JacobianVarieties.Pic0.TorsionAddMonoidHomEvalEqPairing
-public import Nyll.JacobianVarieties.Pic0.TorsionMoveIsRational
+public import Nyll.JacobianVarieties.Pic0.MkEqNotMemSupport
 public import Nyll.AlgebraicCurves.Places.Orders.MemRangeAlgebraMapOrdEqZeroAlgClosed
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldRatFuncAlgHomApplyXEq
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.RatFuncCoordinateFromAdjoin
 public import Nyll.AlgebraicCurves.Geometry.WeilReciprocityAlgClosed
+
+import Mathlib.FieldTheory.RatFunc.IntermediateField
+import Nyll.JacobianVarieties.WeilPairing.WeilDatumPairingEqPrincipalSub
 
 /-!
 # Divisorial Weil pairing data over an algebraically closed field.
@@ -67,74 +63,22 @@ open _root_.AlgebraicCurve
 namespace WC7P
 open _root_.AlgebraicCurve
 
-private theorem transcendental_not_mem_range {K F : Type*} [Field K] [Field F] [Algebra K F]
-    {j : F} (hj : Transcendental K j) : j ∉ Set.range (algebraMap K F) := by
-  rintro ⟨c, rfl⟩
-  exact hj (isAlgebraic_algebraMap c)
-
-private theorem ratFuncAlgHom_fieldRange_eq_adjoin {K F : Type*} [Field K] [Field F]
-    [Algebra K F] (φ : RatFunc K →ₐ[K] F) :
-    φ.fieldRange = IntermediateField.adjoin K ({φ RatFunc.X} : Set F) := by
-  have key : ∀ p : Polynomial K,
-      φ (algebraMap (Polynomial K) (RatFunc K) p) = Polynomial.aeval (φ RatFunc.X) p := by
-    intro p
-    have h2 : φ.comp (IsScalarTower.toAlgHom K (Polynomial K) (RatFunc K))
-        = Polynomial.aeval (φ RatFunc.X) := by
-      apply Polynomial.algHom_ext
-      simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
-        RatFunc.algebraMap_X, Polynomial.aeval_X]
-    exact DFunLike.congr_fun h2 p
-  apply le_antisymm
-  · rintro _ ⟨z, rfl⟩
-    apply RatFunc.induction_on z
-    intro p q hq
-    change φ (algebraMap (Polynomial K) (RatFunc K) p
-        / algebraMap (Polynomial K) (RatFunc K) q)
-      ∈ IntermediateField.adjoin K ({φ RatFunc.X} : Set F)
-    rw [map_div₀, key, key]
-    have hmem : ∀ r : Polynomial K,
-        Polynomial.aeval (φ RatFunc.X) r
-          ∈ IntermediateField.adjoin K ({φ RatFunc.X} : Set F) := by
-      intro r
-      exact IntermediateField.algebra_adjoin_le_adjoin K _
-        (Polynomial.aeval_mem_adjoin_singleton K _)
-    exact div_mem (hmem p) (hmem q)
-  · rw [IntermediateField.adjoin_le_iff]
-    rintro _ rfl
-    exact ⟨RatFunc.X, rfl⟩
-
 /-- A rational-function coordinate with finite transcendental adjunction gives
 finite dimension for its induced scalar structure. -/
 theorem finite_ratFunc_of_adjoin {K F : Type*} [Field K] [Field F] [Algebra K F]
     (φ : RatFunc K →ₐ[K] F) {j : F} (hX : φ RatFunc.X = j)
     (hfd : FiniteDimensional (IntermediateField.adjoin K ({j} : Set F)) F) :
     @Module.Finite (RatFunc K) F _ _ (φ.toRingHom.toAlgebra).toModule := by
+  have rangeEq : φ.fieldRange = IntermediateField.adjoin K ({j} : Set F) := by
+    rw [φ.fieldRange_eq_map, ← RatFunc.adjoin_X, IntermediateField.adjoin_map,
+      Set.image_singleton, hX]
+  let coordinate := φ.equivFieldRange.trans (IntermediateField.equivOfEq rangeEq)
   let : Algebra (RatFunc K) F := φ.toRingHom.toAlgebra
-  change FiniteDimensional (RatFunc K) F
-  have hE : φ.fieldRange = IntermediateField.adjoin K ({j} : Set F) := by
-    rw [ratFuncAlgHom_fieldRange_eq_adjoin, hX]
-  have hfdE : FiniteDimensional φ.fieldRange F := by rw [hE]; exact hfd
-  let ε : RatFunc K ≃ₐ[K] φ.fieldRange := AlgEquiv.ofInjectiveField φ
-  let : Algebra (RatFunc K) φ.fieldRange := ε.toAlgHom.toRingHom.toAlgebra
-  have : IsScalarTower (RatFunc K) φ.fieldRange F :=
-    IsScalarTower.of_algebraMap_eq fun z => rfl
-  have : Module.Finite (RatFunc K) φ.fieldRange :=
-    Module.Finite.of_surjective (Algebra.linearMap (RatFunc K) φ.fieldRange) ε.surjective
-  exact Module.Finite.trans (↥φ.fieldRange) F
-
-private theorem nonempty_dwpd {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
-    [NeZero n] [HasPrincipalDivisors K F]
-    (hrec : WeilReciprocity K F)
-    (hconst : ∀ u : F, u ≠ 0 → (∀ v : Place K F, v.ord u = 0) → ∃ c : K, u = algebraMap K F c)
-    (hrat : ∀ v : Place K F, v.IsRational) :
-    Nonempty (DivisorialWeilPairingData K F n) := by
-  obtain ⟨hom, hhom⟩ := Pic0.torsion.exists_addMonoidHom_eval_eq_pairing hrec hconst
-    (fun x S => Pic0.torsion.move_of_forall_isRational hrat n x S)
-  refine ⟨⟨fun x y => (Additive.toMul (hom x)) y, fun d => ?_,
-    fun x S => Pic0.torsion.move_of_forall_isRational hrat n x S⟩⟩
-  exact hhom d d.classLeft d.classRight
-    ⟨d.degZeroLeft, d.coe_degZeroLeft, (d.coe_classLeft).symm⟩
-    ⟨d.degZeroRight, d.coe_degZeroRight, (d.coe_classRight).symm⟩
+  let : FiniteDimensional (IntermediateField.adjoin K ({j} : Set F)) F := hfd
+  refine Module.Finite.of_equiv_equiv coordinate.symm.toRingEquiv (RingEquiv.refl F) ?_
+  ext a
+  change (coordinate (coordinate.symm a) : F) = (a : F)
+  rw [coordinate.apply_symm_apply]
 
 end AlgebraicCurve.WC7P
 
@@ -148,24 +92,26 @@ theorem _root_.AlgebraicCurve.Pic0.nonempty_divisorialWeilPairingData_of_isAlgCl
       F)) F)
     [IsCurveOver K F] (n : ℕ) [NeZero n] :
     Nonempty (DivisorialWeilPairingData K F n) := by
-  classical
   obtain ⟨j, hjtr, hjfd⟩ := hfg
-  have : FiniteDimensional (IntermediateField.adjoin K ({j} : Set F)) F := hjfd
-  have hrat : ∀ v : Place K F, v.IsRational := fun v =>
-    (Place.isRational_iff_deg_eq_one v).mpr (IsCurveOver.deg_eq_one_of_isAlgClosed v)
-  have hconst : ∀ u : F, u ≠ 0 → (∀ v : Place K F, v.ord u = 0) →
-      ∃ c : K, u = algebraMap K F c := by
-    intro u _ hu
-    obtain ⟨c, hc⟩ := RingHom.mem_range.mp
-      (Place.mem_range_algebraMap_of_forall_ord_eq_zero_of_isAlgClosed j hjtr hu)
-    exact ⟨c, hc.symm⟩
-  obtain ⟨φ, hφX⟩ :=
-    FunctionField.exists_ratFuncAlgHom_apply_X_eq (transcendental_not_mem_range hjtr)
+  let : FiniteDimensional (IntermediateField.adjoin K ({j} : Set F)) F := hjfd
+  have notConstant : j ∉ Set.range (algebraMap K F) := by
+    rintro ⟨c, rfl⟩
+    exact hjtr (isAlgebraic_algebraMap c)
+  obtain ⟨φ, hφX⟩ := FunctionField.exists_ratFuncAlgHom_apply_X_eq notConstant
   let : Algebra (RatFunc K) F := φ.toRingHom.toAlgebra
-  have : IsScalarTower K (RatFunc K) F :=
+  let : IsScalarTower K (RatFunc K) F :=
     IsScalarTower.of_algebraMap_eq fun c => (φ.commutes c).symm
-  have : FiniteDimensional (RatFunc K) F := finite_ratFunc_of_adjoin φ hφX hjfd
-  exact nonempty_dwpd (AlgebraicCurve.weilReciprocity_of_isAlgClosed K F) hconst hrat
+  let : FiniteDimensional (RatFunc K) F := finite_ratFunc_of_adjoin φ hφX hjfd
+  refine DivisorialWeilPairingData.nonempty_of_moving
+    (AlgebraicCurve.weilReciprocity_of_isAlgClosed K F) ?_ ?_
+  · intro u _ orders
+    obtain ⟨c, value⟩ :=
+      Place.mem_range_algebraMap_of_forall_ord_eq_zero_of_isAlgClosed j hjtr orders
+    exact ⟨c, value.symm⟩
+  · intro x S
+    obtain ⟨D, classEq, away⟩ := Pic0.exists_mk_eq_forall_notMem_support (x : Pic0 K F) S
+    exact ⟨D, classEq, fun v _ =>
+      (Place.isRational_iff_deg_eq_one v).2 (IsCurveOver.deg_eq_one_of_isAlgClosed v), away⟩
 
 end
 end JacobianVarieties.Pic0.Proofs.ClosedFieldWeilData

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ theorem ClosedMixedFibreArithmeticLift.exists_originalLift
       z * MixedAbelianProSigma.congr sigma D (C a) * z⁻¹) :
     let J := (MixedAbelianProSigma.congr sigma native.geometricEquiv).trans
       (arithmeticGeometricKernelEquiv sigma π)
-    let S := sp.comp (ContinuousMonoidHom.toContinuousMonoidHom C.symm)
+    let S := sp.comp (ContinuousMonoidHom.ofClass C.symm)
     ∃ b : ArithmeticQuotient sigma π.ker, arithmeticProjection sigma π b = γ ∧
       ∀ a, J (S (MixedAbelianProSigma.congr sigma D a)) =
         MulAut.conjNormal b (J (S a)) := by
@@ -68,7 +68,7 @@ theorem mixedCongr_schemeIsoGroupEquiv_apply
     MixedAbelianProSigma.congr sigma
         (FullOuterEquiv.schemeIsoGroupEquiv x x F (pullbackFiberIso F.hom x ≪≫ t)) z =
       MixedAbelianProSigma.map sigma
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom F.hom x)) z := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (kernel sigma (π₁ᵉᵗ(x))) z
   change MixedAbelianProSigma.congr sigma _ (MixedAbelianProSigma.mk sigma a) =

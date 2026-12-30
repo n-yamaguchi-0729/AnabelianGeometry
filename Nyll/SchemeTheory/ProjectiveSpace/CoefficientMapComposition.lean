@@ -22,6 +22,10 @@ the actual composite of the corresponding scheme morphisms with the
 direct coefficient map. No comparison of scheme morphisms is assumed.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffGradedHom)
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (irrelevant_le_map_coeffGradedHom)
+
 @[expose] public section
 
 noncomputable section
@@ -41,7 +45,8 @@ variable (R A B : Type u) [CommRing R] [CommRing A] [CommRing B]
 specified coefficient maps compose. -/
 theorem mvMapGraded_comp_of_algebraMap_comp_eq
     (h : (algebraMap A B).comp (algebraMap R A) = algebraMap R B) :
-    (mvMapGraded A B n).comp (mvMapGraded R A n) = mvMapGraded R B n := by
+    (coeffGradedHom A n (algebraMap A B)).comp (coeffGradedHom R n (algebraMap R A)) =
+      coeffGradedHom R n (algebraMap R B) := by
   apply GradedRingHom.ext
   intro p
   change MvPolynomial.map (algebraMap A B) (MvPolynomial.map (algebraMap R A) p) =
@@ -68,8 +73,10 @@ polynomial coefficient maps and functoriality of Proj. -/
 theorem map_comp_of_algebraMap_comp_eq
     (h : (algebraMap A B).comp (algebraMap R A) = algebraMap R B) :
     map A B n ≫ map R A n = map R B n := by
-  have hproj := Proj.map_comp (mvMapGraded R A n) (mvMapGraded A B n)
-    (irrelevant_le_map_mvMapGraded R A n) (irrelevant_le_map_mvMapGraded A B n)
+  have hproj := Proj.map_comp (coeffGradedHom R n (algebraMap R A)) (coeffGradedHom A n
+    (algebraMap A B))
+    (irrelevant_le_map_coeffGradedHom R n (algebraMap R A)) (irrelevant_le_map_coeffGradedHom A n
+      (algebraMap A B))
   have hcoeff := mvMapGraded_comp_of_algebraMap_comp_eq R A B n h
   exact hproj.symm.trans (proj_map_congr R B n _ _ _ _ hcoeff)
 

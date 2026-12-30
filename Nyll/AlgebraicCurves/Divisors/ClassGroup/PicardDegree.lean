@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_JacobianH1Autoduality.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -34,16 +28,16 @@ namespace Divisor
 
 variable {K F}
 
-theorem principal_le_degZero [HasPrincipalDivisors K F] :
-    Divisor.principal (K := K) (F := F) ≤ Divisor.degZero (K := K) (F := F) := by
-  rintro D ⟨f, hf, hD⟩
-  obtain ⟨D', hD'v, hD'deg⟩ := HasPrincipalDivisors.exists_divisor (K := K) f hf
-  have hDD' : D = D' := Finsupp.ext fun v => by rw [hD v, hD'v v]
-  exact hDD' ▸ hD'deg
-
 theorem degree_eq_zero_of_isPrincipal [HasPrincipalDivisors K F] {D : Divisor K F}
-    (hD : D.IsPrincipal) : Divisor.degree D = 0 :=
-  principal_le_degZero (Divisor.mem_principal.mpr hD)
+    (hD : D.IsPrincipal) : Divisor.degree D = 0 := by
+  obtain ⟨g, _, coeff⟩ := hD
+  obtain ⟨A, values, _⟩ := HasPrincipalDivisors.existsUnique_orderDivisor (K := K) g
+  have eq : D = A.val := Finsupp.ext fun v => (coeff v).trans (values v).symm
+  exact (congrArg degree eq).trans (mem_degZero.mp A.property)
+
+theorem principal_le_degZero [HasPrincipalDivisors K F] :
+    Divisor.principal (K := K) (F := F) ≤ Divisor.degZero (K := K) (F := F) :=
+  fun _ hd => mem_degZero.mpr (degree_eq_zero_of_isPrincipal (mem_principal.mp hd))
 
 end Divisor
 
@@ -62,10 +56,12 @@ theorem mk_surjective : Function.Surjective (mk (K := K) (F := F)) :=
 
 variable (K F)
 
-/-- The homomorphism from degree-zero divisor classes to the full Picard group. -/
+/-- Project the inclusion of the degree kernel to divisor classes, then descend. -/
 def ofPic0 : Pic0 K F →+ H1Gm K F :=
-  QuotientAddGroup.map _ _ (Divisor.degZero (K := K) (F := F)).subtype
-    (fun _ hD => hD)
+  QuotientAddGroup.lift (degreeRelations K F)
+    ((QuotientAddGroup.mk' (Divisor.principal (K := K) (F := F))).comp
+      (Divisor.degZero (K := K) (F := F)).subtype)
+    fun D relation => (QuotientAddGroup.eq_zero_iff (D : Divisor K F)).mpr relation
 
 variable {K F} in
 @[simp]
@@ -73,48 +69,54 @@ theorem ofPic0_mk (D : Divisor.degZero (K := K) (F := F)) :
     ofPic0 K F (Pic0.mk D) = mk (D : Divisor K F) := rfl
 
 theorem ofPic0_injective : Function.Injective (ofPic0 K F) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-  rw [ofPic0_mk] at hx
-  have hD : (D : Divisor K F) ∈ Divisor.principal (K := K) (F := F) :=
-    (QuotientAddGroup.eq_zero_iff (D : Divisor K F)).mp hx
-  exact (QuotientAddGroup.eq_zero_iff D).mpr hD
+  intro a b same
+  apply sub_eq_zero.mp
+  have vanish : ofPic0 K F (a - b) = 0 :=
+    (map_sub (ofPic0 K F) a b).trans (sub_eq_zero.mpr same)
+  obtain ⟨D, rep⟩ := Pic0.mk_surjective (a - b)
+  rw [← rep] at vanish ⊢
+  exact (QuotientAddGroup.eq_zero_iff D).mpr
+    ((QuotientAddGroup.eq_zero_iff (D : Divisor K F)).mp vanish)
 
 variable [HasPrincipalDivisors K F]
 
 /-- The degree homomorphism on divisor classes. -/
 def degree : H1Gm K F →+ ℤ :=
-  QuotientAddGroup.lift _ Divisor.degree fun _ hD =>
-    Divisor.degree_eq_zero_of_isPrincipal hD
+  QuotientAddGroup.lift _ Divisor.degree Divisor.principal_le_degZero
 
 @[simp]
 theorem degree_mk (D : Divisor K F) : degree K F (mk D) = Divisor.degree D := rfl
 
 @[simp]
 theorem degree_ofPic0 (x : Pic0 K F) : degree K F (ofPic0 K F x) = 0 := by
-  obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-  exact D.2
+  obtain ⟨D, rep⟩ := Pic0.mk_surjective x
+  rw [← rep, ofPic0_mk, degree_mk]
+  exact Divisor.mem_degZero.mp D.property
+
+/-- Each degree-zero class has a unique lift, independent of its representative. -/
+theorem uniqueLift (x : H1Gm K F) (hx : degree K F x = 0) :
+    ∃! y : Pic0 K F, ofPic0 K F y = x := by
+  obtain ⟨D, rfl⟩ := mk_surjective x
+  let A : Divisor.degZero (K := K) (F := F) := ⟨D, Divisor.mem_degZero.mpr hx⟩
+  exact ⟨Pic0.mk A, ofPic0_mk A, fun y hy =>
+    ofPic0_injective K F (hy.trans (ofPic0_mk A).symm)⟩
 
 theorem exact_ofPic0_degree :
     (ofPic0 K F).range = (degree K F).ker := by
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact degree_ofPic0 K F y
-  · intro hx
-    obtain ⟨D, rfl⟩ := mk_surjective x
-    exact ⟨Pic0.mk ⟨D, hx⟩, rfl⟩
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨y, hy⟩ := hx
+    exact (congrArg (degree K F) hy.symm).trans (degree_ofPic0 K F y)
+  · exact fun x hx => (uniqueLift K F x hx).exists
 
-/-- Identify the degree-zero Picard group with the kernel of the degree homomorphism. -/
-def ofPic0Equiv : Pic0 K F ≃+ (degree K F).ker :=
-  AddEquiv.ofBijective
-    ((ofPic0 K F).codRestrict (degree K F).ker fun x =>
-      (exact_ofPic0_degree K F).le ⟨x, rfl⟩)
-    ⟨fun a b h => ofPic0_injective K F (Subtype.ext_iff.mp h),
-     fun y => by
-      obtain ⟨x, hx⟩ := (exact_ofPic0_degree K F).ge y.2
-      exact ⟨x, Subtype.ext hx⟩⟩
+/-- The inverse selects the unique lift of a class in the kernel. -/
+def ofPic0Equiv : Pic0 K F ≃+ (degree K F).ker where
+  toFun y := ⟨ofPic0 K F y, degree_ofPic0 K F y⟩
+  invFun x := Classical.choose (uniqueLift K F x.val x.property).exists
+  left_inv y := ofPic0_injective K F
+    (Classical.choose_spec (uniqueLift K F (ofPic0 K F y) (degree_ofPic0 K F y)).exists)
+  right_inv x := Subtype.ext (Classical.choose_spec (uniqueLift K F x.val x.property).exists)
+  map_add' a b := Subtype.ext (map_add (ofPic0 K F) a b)
 
 end H1Gm
 

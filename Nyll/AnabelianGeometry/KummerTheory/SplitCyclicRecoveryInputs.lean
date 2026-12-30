@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,8 @@ open scoped RatFunc Pointwise
 namespace AnabelianGeometry.KummerTheory
 
 attribute [local instance] Classical.decEq Classical.propDecidable
-  MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+  MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
   rationalConfigurationGeometricFieldAlgebra rationalConfigurationGeometricConstantAlgebra
   normalizationCommAlgGaloisAction
   rationalConfigurationOriginalFieldAlgebra rationalConfigurationOriginalConstantAlgebra
@@ -327,14 +328,10 @@ def MatchedCyclicCovers
     (result : Prop → Prop → ℤ_[p]ˣ → Prop) : Prop :=
     let n : ℕ+ := ⟨p ^ r, pow_pos (Fact.out : p.Prime).pos _⟩
     let : IsAlgClosed Ω := IsAlgClosure.isAlgClosed (RatFunc κ)
-    let : Algebra (originalFieldGeometricScheme k κ s).functionField Ω :=
-      rationalConfigurationCyclicBaseAmbientAlgebra k κ Ω s n n.pos
-    let : Algebra (originalFieldGeometricScheme k κ t).functionField Ω :=
-      rationalConfigurationCyclicBaseAmbientAlgebra k κ Ω t n n.pos
-    let : IsAlgClosure (originalFieldGeometricScheme k κ s).functionField Ω :=
-      rationalConfigurationCyclicBaseAmbient_isAlgClosure k κ Ω s n n.pos
-    let : IsAlgClosure (originalFieldGeometricScheme k κ t).functionField Ω :=
-      rationalConfigurationCyclicBaseAmbient_isAlgClosure k κ Ω t n n.pos
+    let _ := rationalConfigurationCyclicBaseAmbientAlgebra k κ Ω s n n.pos
+    let _ := rationalConfigurationCyclicBaseAmbientAlgebra k κ Ω t n n.pos
+    let _ := rationalConfigurationCyclicBaseAmbient_isAlgClosure k κ Ω s n n.pos
+    let _ := rationalConfigurationCyclicBaseAmbient_isAlgClosure k κ Ω t n n.pos
     ∀ (Φ : rationalConfigurationArithmeticProPMetabelianGroup k κ s Ω p ≃ₜ*
         rationalConfigurationArithmeticProPMetabelianGroup k κ t Ω p)
       (hΦ : ∀ γ, rationalConfigurationRetainedProjection k κ t Ω p (Φ γ) =
@@ -361,10 +358,8 @@ def MatchedCyclicCovers
     let j₂ := rationalConfigurationBaseChangeChart k κ t
     let hj₁ := rationalConfigurationBaseChangeChart_denseRange k κ s
     let hj₂ := rationalConfigurationBaseChangeChart_denseRange k κ t
-    ∀ (u₁ : Pic0.openKummerUnits k (RatFunc k)
-        (M₀.openBoundaryPlaces (rationalConfigurationOpen s).ι) n)
-      (u₂ : Pic0.openKummerUnits k (RatFunc k)
-        (M₀.openBoundaryPlaces (rationalConfigurationOpen t).ι) n)
+    ∀ (u₁ : Pic0.openKummerUnits k _ (M₀.openBoundaryPlaces (rationalConfigurationOpen s).ι) n)
+      (u₂ : Pic0.openKummerUnits k _ (M₀.openBoundaryPlaces (rationalConfigurationOpen t).ι) n)
       (w₁ : Pic0.openKummerUnits κ (RatFunc κ) (M.openBoundaryPlaces j₁) n)
       (w₂ : Pic0.openKummerUnits κ (RatFunc κ) (M.openBoundaryPlaces j₂) n),
     let A₁ := rationalConfigurationArithmeticCyclicCover k s n u₁
@@ -404,10 +399,8 @@ def MatchedCyclicCovers
     let b₁ : Y₁ ⟶ X₁ := pullback.snd ϕ F₁
     let b₂ : Y₂ ⟶ X₂ := pullback.snd ϕ F₂
     let hUnit := isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr n.ne_zero : ((n : ℕ) : κ) ≠ 0)
-    let G₁ := M.openKummerCover (M.openBoundaryPlaces j₁) n hUnit w₁ j₁ hj₁
-      (M.place_not_mem_openBoundaryPlaces j₁)
-    let G₂ := M.openKummerCover (M.openBoundaryPlaces j₂) n hUnit w₂ j₂ hj₂
-      (M.place_not_mem_openBoundaryPlaces j₂)
+    let G₁ := M.openKummerCover _ n hUnit w₁ j₁ hj₁ (M.place_not_mem_openBoundaryPlaces j₁)
+    let G₂ := M.openKummerCover _ n hUnit w₂ j₂ hj₂ (M.place_not_mem_openBoundaryPlaces j₂)
     ∀ (_hPower₁ : ∀ z, C₀₁.symm (algebraMap X₁.functionField A₁.left.functionField
           (rationalConfigurationArithmeticFunctionFieldEquiv k s z)) = ratFuncPowerHom k n n.pos z)
       (_hPower₂ : ∀ z, C₀₂.symm (algebraMap X₂.functionField A₂.left.functionField
@@ -424,24 +417,14 @@ def MatchedCyclicCovers
     let : IsIntegral G₂.left := isIntegral_left_of_isConnected_finiteEtale G₂
     let : Algebra Y₁.functionField G₁.left.functionField := finiteEtaleFunctionFieldAlgebra G₁
     let : Algebra Y₂.functionField G₂.left.functionField := finiteEtaleFunctionFieldAlgebra G₂
-    let : Algebra κ G₁.left.functionField :=
-      ((algebraMap Y₁.functionField G₁.left.functionField).comp
-        (algebraMap κ Y₁.functionField)).toAlgebra
-    let : Algebra κ G₂.left.functionField :=
-      ((algebraMap Y₂.functionField G₂.left.functionField).comp
-        (algebraMap κ Y₂.functionField)).toAlgebra
-    let : IsScalarTower κ Y₁.functionField G₁.left.functionField :=
-      IsScalarTower.of_algebraMap_eq' rfl
-    let : IsScalarTower κ Y₂.functionField G₂.left.functionField :=
-      IsScalarTower.of_algebraMap_eq' rfl
-    let : FiniteDimensional Y₁.functionField G₁.left.functionField :=
-      finiteDimensional_functionField_of_finiteEtale_isConnected G₁
-    let : FiniteDimensional Y₂.functionField G₂.left.functionField :=
-      finiteDimensional_functionField_of_finiteEtale_isConnected G₂
-    let : _root_.IsGalois Y₁.functionField G₁.left.functionField :=
-      isGalois_functionField_of_isGalois_finiteEtale G₁ hg₁
-    let : _root_.IsGalois Y₂.functionField G₂.left.functionField :=
-      isGalois_functionField_of_isGalois_finiteEtale G₂ hg₂
+    let _ := Algebra.compHom G₁.left.functionField (algebraMap κ Y₁.functionField)
+    let _ := Algebra.compHom G₂.left.functionField (algebraMap κ Y₂.functionField)
+    let : IsScalarTower κ Y₁.functionField G₁.left.functionField := .of_algebraMap_eq' rfl
+    let : IsScalarTower κ Y₂.functionField G₂.left.functionField := .of_algebraMap_eq' rfl
+    let _ := finiteDimensional_functionField_of_finiteEtale_isConnected G₁
+    let _ := finiteDimensional_functionField_of_finiteEtale_isConnected G₂
+    let _ := isGalois_functionField_of_isGalois_finiteEtale G₁ hg₁
+    let _ := isGalois_functionField_of_isGalois_finiteEtale G₂ hg₂
     let : Algebra X₁.functionField Ω := rationalConfigurationOriginalAmbientAlgebra k κ s Ω
     let : Algebra X₂.functionField Ω := rationalConfigurationOriginalAmbientAlgebra k κ t Ω
     let q₁ : G₁.left ⟶ A₁.left := Jg₁.hom.left ≫ pullback.fst A₁.hom b₁
@@ -454,8 +437,8 @@ def MatchedCyclicCovers
     let W₂ := fun d : s => (M.reparametrizeFieldBoundaryEquiv e₂ j₂ (p₂ d)).val
     let : IsCurveOver κ Y₁.functionField := rationalConfigurationFunctionField_isCurveOver k κ s
     let : IsCurveOver κ Y₂.functionField := rationalConfigurationFunctionField_isCurveOver k κ t
-    let : CharZero Y₁.functionField := Algebra.charZero_of_charZero (R := κ) (A := Y₁.functionField)
-    let : CharZero Y₂.functionField := Algebra.charZero_of_charZero (R := κ) (A := Y₂.functionField)
+    let : CharZero Y₁.functionField := Algebra.charZero_of_charZero (R := κ) (A := _)
+    let : CharZero Y₂.functionField := Algebra.charZero_of_charZero (R := κ) (A := _)
     let : IsSepClosure Y₁.functionField Ω := inferInstance
     let : IsSepClosure Y₂.functionField Ω := inferInstance
     let y₁ := Y₁.genericExtensionMorphism Ω
@@ -471,18 +454,16 @@ def MatchedCyclicCovers
       (z₂ : (fiber (X₂.genericExtensionMorphism Ω)).obj A₂)
       (v₁ : (fiber y₁).obj G₁) (v₂ : (fiber y₂).obj G₂)
       (C₁ : RatFunc κ ≃ₐ[κ] G₁.left.functionField) (C₂ : RatFunc κ ≃ₐ[κ] G₂.left.functionField),
-    let : Algebra (originalFieldGeometricScheme k κ S).functionField Ω :=
-      rationalConfigurationSharedAmbientAlgebra k κ S Ω
-    let : Algebra (originalFieldGeometricScheme k κ T).functionField Ω :=
-      rationalConfigurationSharedAmbientAlgebra k κ T Ω
+    let _ := rationalConfigurationSharedAmbientAlgebra k κ S Ω
+    let _ := rationalConfigurationSharedAmbientAlgebra k κ T Ω
     ∀ (hz₁ : x₁ ≫ J₁.hom = rationalConfigurationArithmeticBasePoint k κ S Ω)
       (hz₂ : x₂ ≫ J₂.hom = rationalConfigurationArithmeticBasePoint k κ T Ω)
       (_hzA₁ : actualFiberPointLift (X₁.genericExtensionMorphism Ω) A₁ z₁ = x₁)
       (_hzA₂ : actualFiberPointLift (X₂.genericExtensionMorphism Ω) A₂ z₂ = x₂)
       (_hCoeff₁ : C₁.toRingHom.comp (algebraMap (RatFunc k) (RatFunc κ)) =
-        (q₁.functionFieldMap hq₁).comp C₀₁.toRingHom)
+        (q₁.denseFieldMap hq₁).comp C₀₁.toRingHom)
       (_hCoeff₂ : C₂.toRingHom.comp (algebraMap (RatFunc k) (RatFunc κ)) =
-        (q₂.functionFieldMap hq₂).comp C₀₂.toRingHom)
+        (q₂.denseFieldMap hq₂).comp C₀₂.toRingHom)
       (_hGPower₁ : NativeCyclicPowerChart n e₁ C₁)
       (_hGPower₂ : NativeCyclicPowerChart n e₂ C₂)
       (_hGΩ₁ : NativeCyclicAmbientChart κ Ω G₁ v₁ C₁.toRingEquiv)
@@ -520,26 +501,20 @@ def MatchedCyclicCovers
       (_hInfinite : ∀ w : Place.galoisPlaceFiber (L := G₁.left.functionField) (W₁ b),
         w.val = Place.congrEquiv C₁.toRingEquiv C₁.commutes (placeInfty κ) ∧
         ((N b).placeMatching w).val = Place.congrEquiv C₂.toRingEquiv C₂.commutes (placeInfty κ)),
-      let : IsAlgClosure (originalFieldGeometricScheme k κ S).functionField Ω :=
-        rationalConfigurationSharedAmbient_isAlgClosure k κ S Ω
-      let : IsAlgClosure (originalFieldGeometricScheme k κ T).functionField Ω :=
-        rationalConfigurationSharedAmbient_isAlgClosure k κ T Ω
-      let π₁ := rationalConfigurationArithmeticProjection k κ s Ω
-      let π₂ := rationalConfigurationArithmeticProjection k κ t Ω
-      let η₁ := rationalConfigurationArithmeticBasePoint k κ s Ω
-      let η₂ := rationalConfigurationArithmeticBasePoint k κ t Ω
+      let _ := rationalConfigurationSharedAmbient_isAlgClosure k κ S Ω
+      let _ := rationalConfigurationSharedAmbient_isAlgClosure k κ T Ω
       let ηS := rationalConfigurationArithmeticBasePoint k κ S Ω
       let ηT := rationalConfigurationArithmeticBasePoint k κ T Ω
-      let iA₁ := (pointedFundamentalGroupHom A₁.hom x₁ η₁ hx₁).toMonoidHom
-      let iA₂ := (pointedFundamentalGroupHom A₂.hom x₂ η₂ hx₂).toMonoidHom
+      let iA₁ := (pointedFundamentalGroupHom A₁.hom x₁ yA₁ hx₁).toMonoidHom
+      let iA₂ := (pointedFundamentalGroupHom A₂.hom x₂ yA₂ hx₂).toMonoidHom
       let fRaw := (pointedFundamentalGroupHom J₁.hom x₁ ηS hz₁).toMonoidHom
       let gRaw := (pointedFundamentalGroupHom J₂.hom x₂ ηT hz₂).toMonoidHom
       let τY := labels.projective.matching
       let εS := rationalConfigurationBoundaryPlaceEquiv k κ S
       let εT := rationalConfigurationBoundaryPlaceEquiv k κ T
       let τB := εS.symm.trans (τY.trans εT)
-      let decomp := NativeCyclicRawDecomposition k κ S T τY Ω Ω p π₁ π₂ Φ iA₁ iA₂ fRaw gRaw
-      let inertia := NativeCyclicRawInertia k κ S T τB Ω Ω p π₁ π₂ Φ iA₁ iA₂ fRaw gRaw e (u : ℤ_[p])
+      let decomp := NativeCyclicRawDecomposition k κ S T τY Ω Ω p πA₁ πA₂ Φ iA₁ iA₂ fRaw gRaw
+      let inertia := NativeCyclicRawInertia k κ S T τB Ω Ω p πA₁ πA₂ Φ iA₁ iA₂ fRaw gRaw e ↑u
       result decomp inertia u
 
 end AnabelianGeometry.KummerTheory

@@ -17,8 +17,6 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.RationalKummer
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.RationalCyclicGalois
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.NormalizationRamification
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineNormalizationRamification
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.FiberActionComparison
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.InnerCorrectedCoverTransportIso
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.UnramifiedGenusCriterion
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CoverCohomologyTransport
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.PropernessDetection
@@ -69,5 +67,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.GenusOneCurveEtal
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.SinglePuncturePeripheralMarking
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.FullMetabelianPeripheralNaturality
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.SinglePunctureConstantModel
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ComplexMonodromy.All
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.SmoothCurveCharacters
 
 /-! Geometric fundamental groups and their presentations. -/

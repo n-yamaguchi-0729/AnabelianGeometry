@@ -106,17 +106,11 @@ theorem
   let eF : P₂ ≃ₐ[F] P :=
     genericTensorTowerSecondComponentAlgEquiv
       (K := K₀) (F := K) (F' := F) (L := L) m
-  let e : P₂ ≃ₐ[Rn] P :=
-    { toRingEquiv := eF.toRingEquiv
-      commutes' := by
-        intro x
-        change eF (algebraMap F P₂ (algebraMap Rn F x)) =
-          algebraMap F P (algebraMap Rn F x)
-        exact eF.commutes (algebraMap Rn F x) }
-  let eIC : integralClosure Rn P₂ ≃ₐ[Rn] integralClosure Rn P :=
-    e.mapIntegralClosure
+  let e := AlgEquiv.ofCommutes (R := Rn) (A₁ := P₂) (A₂ := P)
+    eF.toRingEquiv fun x ↦ eF.commutes (algebraMap Rn F x)
   let : Algebra.Etale Rn (integralClosure Rn P₂) := hEtale₂
-  exact Algebra.Etale.of_equiv eIC
+  exact Algebra.Etale.of_equiv
+    (AlgEquiv.mapIntegralClosure (R := Rn) (A := P₂) (S := P) e)
 
 /-- Canonical root-fraction-field specialization of
 `integralClosure_pureRadicalFractionField_fixedTensorComponent_etale_of_completeTarget`.
@@ -150,7 +144,7 @@ theorem integralClosure_completeDVFRoot_fixedTensorComponent_etale_of_completeTa
       IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
     let : FiniteDimensional K F :=
       pureRadicalFractionField_finiteDimensional
-        hN varpi (completeDVFUniformizer_prime base varpi hvarpi)
+        hN varpi
     ∀ (m : Ideal (F ⊗[K₀] L)) (hm : m.IsMaximal),
       letI : m.IsMaximal := hm
       let n := genericTensorTowerIntermediateIdeal

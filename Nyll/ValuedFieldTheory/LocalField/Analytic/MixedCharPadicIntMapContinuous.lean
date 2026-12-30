@@ -55,6 +55,6 @@ theorem continuous_padicIntToFieldOfMixedChar
     rw [padicIntToValuationSubringOfMixedChar_mod_pow]
     change PadicInt.toZModPow n a = 0 at ha
     rw [ha, ZMod.cast_zero]
-  exact continuous_subtype_val.comp hcontinuous
+  exact continuous_subtypeVal.comp hcontinuous
 
 end LocalFieldTheory.DiscreteValuationField.MultiplicativeIntegerValuation

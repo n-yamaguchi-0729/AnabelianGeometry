@@ -73,9 +73,9 @@ theorem exists_mixedSpecialization_of_bijective_fibreMaps
     Function.Bijective mη → Function.Bijective mₛ → FiniteSpecializationFactorCriterion mη →
     ∃ sp : MixedAbelianProSigma.Quotient (G := A) sigma ≃ₜ*
         MixedAbelianProSigma.Quotient (G := B) sigma,
-      mₛ.comp (ContinuousMonoidHom.toContinuousMonoidHom sp) =
-        (ContinuousMonoidHom.toContinuousMonoidHom E).comp mη ∧
-      FiniteSpecializationFactorCriterion (ContinuousMonoidHom.toContinuousMonoidHom sp) := by
+      mₛ.comp (ContinuousMonoidHom.ofClass sp) =
+        (ContinuousMonoidHom.ofClass E).comp mη ∧
+      FiniteSpecializationFactorCriterion (ContinuousMonoidHom.ofClass sp) := by
   intro mη mₛ E hη hₛ hc
   let a := ContinuousMulEquiv.ofBijectiveCompactToT2 mη.toMonoidHom mη.continuous_toFun hη
   let d := ContinuousMulEquiv.ofBijectiveCompactToT2 mₛ.toMonoidHom mₛ.continuous_toFun hₛ

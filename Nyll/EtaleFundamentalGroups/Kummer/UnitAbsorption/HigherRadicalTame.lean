@@ -62,13 +62,7 @@ private theorem actualHigherFactor_of_unitFactor
   let alpha := beta ^ (N / e)
   let Rₑ := AdjoinRoot (X ^ e - C varpi)
   let Rₙ := AdjoinRoot (X ^ N - C varpi)
-  have he : 0 < e := by
-    apply Nat.pos_of_ne_zero
-    simpa only [e, ramificationIndex] using
-      (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero
-        (maximalIdeal_map_integerMap_ne_bot base target)
-        (IsLocalRing.maximalIdeal.isMaximal W).isPrime
-        (maximalIdeal_map_integerMap_le base target))
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have halpha : alpha ^ e = algebraMap K (AlgebraicClosure L) (varpi : K) := by
     change (beta ^ (N / e)) ^ e = algebraMap K (AlgebraicClosure L) (varpi : K)
     rw [← pow_mul, Nat.div_mul_cancel hdiv, hbeta]
@@ -78,7 +72,7 @@ private theorem actualHigherFactor_of_unitFactor
   let F := lowerRadicalField (K := K) e N beta
   let E := targetCompositumOverLowerRadical (K := K) (L := L) e N beta
   let K' := higherRadicalFieldOverLower (K := K) e N beta
-  let M := higherRadicalActualCompositumField (K := K) (L := L) e N beta
+  let M := E ⊔ K'
   let T := AdjoinRoot factor.q
   let : Algebra V F := ((algebraMap K F).comp (algebraMap V K)).toAlgebra
   have : IsScalarTower V K F := IsScalarTower.of_algebraMap_eq' rfl
@@ -102,13 +96,14 @@ private theorem actualHigherFactor_of_unitFactor
   have : IsScalarTower K F K' := IsScalarTower.of_algebraMap_eq' rfl
   let Kₙ := IntermediateField.adjoin K ({beta} : Set (AlgebraicClosure L))
   let eKₙ : Kₙ ≃ₐ[K] K' :=
-    { toFun := fun z ↦ ⟨z.1, z.2⟩
-      invFun := fun z ↦ ⟨z.1, z.2⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_mul' _ _ := rfl
-      map_add' _ _ := rfl
-      commutes' := fun _ ↦ rfl }
+    AlgEquiv.ofCommutes
+      { toFun := fun z ↦ ⟨z.val, z.property⟩
+        invFun := fun z ↦ ⟨z.val, z.property⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl
+        map_mul' _ _ := rfl
+        map_add' _ _ := rfl }
+      fun _ => rfl
   let eRₙ : (K ⊗[V] Rₙ) ≃ₐ[K] K' :=
     (pureRadicalGenericFiberAlgEquiv hN varpi hvarpi beta hbeta).trans eKₙ
   have : IsDomain Rₙ := isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpi hvarpi
@@ -150,25 +145,14 @@ private theorem actualHigherFactor_of_unitFactor
       beta alpha hHigherRoot hLowerRoot rfl
   have : IsScalarTower Rₑ Rₙ K' :=
     IsScalarTower.of_algebraMap_eq fun z ↦ (DFunLike.congr_fun hMaps z).symm
-  let kToM : K' →ₐ[F] M := IntermediateField.inclusion (show K' ≤ M from le_sup_right)
-  let : Algebra K' M := kToM.toRingHom.toAlgebra
-  have : IsScalarTower V Rₙ K' :=
-    IsScalarTower.of_algebraMap_eq fun z ↦ ((genericFiberRightAlgHom eRₙ).commutes z).symm
-  have : IsScalarTower V K' M := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower V F K' := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower V F M := IsScalarTower.of_algebraMap_eq' rfl
-  let phi : Rₙ →+* M := kToM.toRingHom.comp (genericFiberRightAlgHom eRₙ).toRingHom
-  let : Algebra Rₙ M := phi.toAlgebra
-  have hEtale : Algebra.Etale Rₙ (integralClosure Rₙ M) :=
-    integralClosure_compositum_etale_of_finiteEtale_baseChange
-      (A := Rₑ) (B := Rₙ) (T := T) E K' eGeneric
-  refine ⟨{
+  let phi : Rₙ →+* M := (algebraMap K' M).comp (algebraMap Rₙ K')
+  exact ⟨{
     rootMap := phi
-    commutes_coe := ?_
-    root_coe := ?_
-    etale_normalization := hEtale }⟩
-  · exact hHigherBase
-  · exact hHigherRoot
+    commutes_coe := hHigherBase
+    root_coe := hHigherRoot
+    etale_normalization :=
+      integralClosure_compositum_etale_of_finiteEtale_baseChange
+        (A := Rₑ) (B := Rₙ) (T := T) E K' eGeneric }⟩
 
 /-- Tame valuation data constructs the normalization of the actual
 compositum after any prescribed positive root divisible by the
@@ -215,11 +199,7 @@ theorem higherRadicalActualFactorData_of_tame
       unitFactor_root := hFactorRoot
       radical_root := hRadicalRoot
       radical_etale := hRootFiniteEtale.2 }
-  have hvarpiPrime : Prime varpi := by
-    have hne : varpi ≠ 0 := fun hz ↦ hvarpi.ne_zero (congrArg Subtype.val hz)
-    apply (Ideal.span_singleton_prime hne).mp
-    rw [← Valuation.IsUniformizer.is_generator hvarpi]
-    exact (IsLocalRing.maximalIdeal.isMaximal base.valuationSubring).isPrime
+  have hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
   exact actualHigherFactor_of_unitFactor base target varpi hvarpiPrime pi N hN hdiv beta
     hbeta factor
 

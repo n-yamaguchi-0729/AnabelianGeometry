@@ -82,7 +82,9 @@ theorem integralClosure_etale_iff_fieldSourceKernel_le_fixingSubgroup
     let : Module.Finite A (integralClosure A E) := Algebra.IsIntegral.finite
     let g := Spec.map (CommRingCat.ofHom (algebraMap A (integralClosure A E)))
     have : IsFiniteEtale g :=
-      IsFiniteEtale.SpecMap_iff.mpr (RingHom.finiteEtale_algebraMap_iff.mpr ⟨⟩)
+      IsFiniteEtale.SpecMap_iff.mpr
+        (RingHom.finiteEtale_algebraMap_iff.mpr ⟨inferInstance,
+        inferInstance⟩)
     apply (fieldSourceKernel_le_fixingSubgroup_iff_exists_finiteEtale_genericFiber
       F Ω j E).mpr
     refine ⟨Spec (.of (integralClosure A E)), g, inferInstance, inferInstance,

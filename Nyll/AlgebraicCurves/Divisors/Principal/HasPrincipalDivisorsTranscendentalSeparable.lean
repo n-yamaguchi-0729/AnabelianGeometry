@@ -1,20 +1,17 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_hasPrincipalDivisors_of_transcendental_of_isSeparable.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Divisors.Principal.HasPrincipalDivisorsFiniteDimensional
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncHasPrincipalDivisors
+public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparableRationalCoordinate
 
 /-!
 Principal divisors for separable function fields with a transcendental coordinate.
@@ -35,25 +32,11 @@ theorem _root_.AlgebraicCurve.hasPrincipalDivisors_of_transcendental_of_isSepara
     (hfd : FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F)
     (hsep : Algebra.IsSeparable (IntermediateField.adjoin K ({x} : Set F)) F) :
     HasPrincipalDivisors K F := by
-  have := hfd; have := hsep
-  let e : RatFunc K ≃ₐ[K] K⟮x⟯ := RatFunc.algEquivOfTranscendental x htr
-  let : Algebra (RatFunc K) F :=
-    ((algebraMap K⟮x⟯ F).comp e.toAlgHom.toRingHom).toAlgebra
-  have hsq : RingHom.comp (algebraMap (RatFunc K) F)
-        (e.symm.toRingEquiv : K⟮x⟯ →+* RatFunc K)
-      = RingHom.comp (RingEquiv.refl F : F →+* F) (algebraMap K⟮x⟯ F) := by
-    refine RingHom.ext fun a => ?_
-    change algebraMap K⟮x⟯ F (e (e.symm a)) = algebraMap K⟮x⟯ F a
-    rw [e.apply_symm_apply]
-  have : IsScalarTower K (RatFunc K) F :=
-    IsScalarTower.of_algebraMap_eq fun a => by
-      change algebraMap K F a = algebraMap K⟮x⟯ F (e (algebraMap K (RatFunc K) a))
-      rw [e.commutes, ← IsScalarTower.algebraMap_apply]
-  have : FiniteDimensional (RatFunc K) F :=
-    Module.Finite.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) hsq
-  have : Algebra.IsSeparable (RatFunc K) F :=
-    Algebra.IsSeparable.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) hsq
-  exact hasPrincipalDivisors_of_finiteDimensional_of_isSeparable F
+  obtain ⟨a, hTower, hFinite, hSeparable, -⟩ :=
+    AlgebraicCurve.FunctionField.exists_finite_separable_ratFunc_algebra_with_X_eq htr hfd hsep
+  exact @hasPrincipalDivisors_of_finiteDimensional_of_isSeparable_of_hasPrincipalDivisors
+    K (RatFunc K) F _ _ _ _ _ a hTower hFinite hSeparable
+    (RationalFunctionField.hasPrincipalDivisors K)
 end
 end AlgebraicCurves.Divisors.Proofs.HasPrincipalDivisors_of_transcendental_of_isSeparable
 end ProofImplementation

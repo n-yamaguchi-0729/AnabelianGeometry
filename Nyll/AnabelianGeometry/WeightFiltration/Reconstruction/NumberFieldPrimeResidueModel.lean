@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.NumberField
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedFgSubalgebra
 public import Nyll.SchemeTheory.Descent.FgSubalgebraProperFlatPullback
 public import Nyll.SchemeTheory.Morphisms.SmoothnessCriteria
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothSmoothOfRelativeDimension
+public import Nyll.SchemeTheory.Morphisms.SmoothDimensionCharts
 public import Nyll.GaloisCohomology.FieldTheory.FinitelyGeneratedModel
 public import Nyll.ValuedFieldTheory.Valuation.Completion.AdicCompletion
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic

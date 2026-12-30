@@ -1,19 +1,19 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
 
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+NYLL credit covers local additions and compilation.
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+import Mathlib.Data.Finset.Disjoint
+import Mathlib.Data.Set.Pairwise.Basic
 
 /-!
 # Place pairwise Disjoint fiber
@@ -31,8 +31,15 @@ theorem _root_.AlgebraicCurve.Place.pairwiseDisjoint_fiber {K F F' : Type*} [Fie
   [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral
   F F'] [HasPrincipalDivisors K F'] (s : Finset (Place K F)) : Set.PairwiseDisjoint (s : Set (Place
   K F)) (fun v : Place K F => v.fiber F') := by
-  intro v₁ _ v₂ _ hne
-  refine Finset.disjoint_left.mpr fun w hw₁ hw₂ => ?_
-  exact hne ((Place.mem_fiber.mp hw₁).symm.trans (Place.mem_fiber.mp hw₂))
+  have hfiber : (fun v : Place K F => (v.fiber F' : Set (Place K F'))) =
+      (fun v => (fun w : Place K F' => w.restrict F) ⁻¹' {v}) := by
+    funext v
+    apply Set.ext
+    intro w
+    change w ∈ v.fiber F' ↔ w.restrict F = v
+    exact Place.mem_fiber
+  apply Finset.pairwiseDisjoint_coe.mp
+  rw [hfiber]
+  exact Set.pairwiseDisjoint_fiber (fun w : Place K F' => w.restrict F) s
 end AlgebraicCurves.Places.Proofs.Place_pairwiseDisjoint_fiber
 end ProofImplementation

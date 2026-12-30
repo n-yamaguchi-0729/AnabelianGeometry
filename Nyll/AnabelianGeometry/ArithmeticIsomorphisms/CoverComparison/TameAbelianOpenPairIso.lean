@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,8 +55,6 @@ theorem exists_tameAbelianProPEquiv_of_openIso_of_isUnit
     _ = _ := (tameAbelianProPEquivOfIsUnit_apply_mk d i p hp' y (E g)).trans
       (congrArg (fun t => AbelianProPQuotient.mk p _ (tameProjection d i y t))
         (pointedFundamentalGroupEquivOfIso_apply I x y hxy g))
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 section ProperPair
 

@@ -48,7 +48,7 @@ theorem DVF.isRankOneDiscrete_of_finite_separable
       map_add' := fun _ _ => rfl
       map_mul' := fun _ _ => rfl }
   let P : Ideal B := (IsLocalRing.maximalIdeal vL.valuationSubring).comap f
-  have : P.IsPrime := Ideal.comap_isPrime f _
+  have : P.IsPrime := Ideal.comap_isPrime _ f
   obtain ⟨x, hx0, hx1⟩ :=
     (_root_.Valuation.isNontrivial_iff_exists_lt_one base.valuation).mp inferInstance
   have hxL : vL (algebraMap K L x) < 1 :=
@@ -87,7 +87,7 @@ theorem DVF.isRankOneDiscrete_of_finite_separable
     have hinv : (algebraMap K L x)⁻¹ ∈ vL.valuationSubring := h ▸ Set.mem_univ _
     have hinvle : vL ((algebraMap K L x)⁻¹) ≤ 1 := hinv
     have hxval : 0 < vL (algebraMap K L x) :=
-      zero_lt_iff.mpr ((map_ne_zero vL).mpr ((map_ne_zero (algebraMap K L)).mpr hx0))
+      pos_iff_ne_zero.mpr ((map_ne_zero vL).mpr ((map_ne_zero (algebraMap K L)).mpr hx0))
     rw [map_inv₀, inv_le_one₀ hxval] at hinvle
     exact (not_le_of_gt hxL) hinvle
   have heq : vA.valuationSubring = vL.valuationSubring :=

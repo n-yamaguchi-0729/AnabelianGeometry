@@ -40,12 +40,12 @@ theorem splitStrictNormalCrossings_heightTwo_localizedBoundary_associated
     {A : Type u} [CommRing A] [IsDomain A] [IsLocalRing A]
     [IsRegularRing A] {d r : ℕ} {f : A} {t : Fin d → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin d) (hi : i.1 < r)
+    (i : Fin d) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P) :
     let R := Localization.AtPrime P
     Associated (algebraMap A R f) (algebraMap A R (t i)) ∨
-      ∃ j : Fin d, j.1 < r ∧ j ≠ i ∧ t j ∈ P ∧
+      ∃ j : Fin d, j.val < r ∧ j ≠ i ∧ t j ∈ P ∧
         Associated (algebraMap A R f)
           (algebraMap A R (t i) * algebraMap A R (t j)) := by
   classical
@@ -66,7 +66,7 @@ theorem splitStrictNormalCrossings_heightTwo_localizedBoundary_associated
           (∏ k ∈ boundaryIndices d r, g k) := by
       apply Associated.prod
       intro k hk
-      have hklt : k.1 < r := by
+      have hklt : k.val < r := by
         simpa [boundaryIndices] using hk
       by_cases hki : k = i
       · subst k
@@ -102,7 +102,7 @@ theorem splitStrictNormalCrossings_heightTwo_localizedBoundary_associated
           (∏ k ∈ boundaryIndices d r, g k) := by
       apply Associated.prod
       intro k hk
-      have hklt : k.1 < r := by
+      have hklt : k.val < r := by
         simpa [boundaryIndices] using hk
       by_cases hki : k = i
       · subst k

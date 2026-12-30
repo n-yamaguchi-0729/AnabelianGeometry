@@ -15,3 +15,4 @@ public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.ProperKummerReduct
 public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.ProperKummerTorsionFree
 public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.ProperKummerWeilCoordinates
 public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.ProperPrimeToFrobenius
+public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.ReciprocalWeights

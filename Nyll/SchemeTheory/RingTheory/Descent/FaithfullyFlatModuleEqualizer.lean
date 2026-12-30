@@ -7,15 +7,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
-
+import StacksFrontier.RingTheory.Descent.FaithfullyFlatModules
 
 /-!
 # The module equalizer for faithfully flat base change
 
-This file develops the degree-zero part of faithfully flat descent for
-modules.  The first step is the split case: if an algebra admits an algebra
-section, then the usual Amitsur pair remains exact after tensoring with an
-arbitrary module.
+For a split algebra extension the Amitsur pair remains exact after tensoring
+with an arbitrary module. For faithfully flat extensions, the Stacks Amitsur
+exactness theorem gives the result after reassociating the target tensor product.
 -/
 
 @[expose] public noncomputable section
@@ -40,7 +39,7 @@ private def tensorProductCounitOfSection (g : S →ₐ[R] R) :
 private theorem tensorProductCounitOfSection_tmul
     (g : S →ₐ[R] R) (s : S) (m : M) :
     tensorProductCounitOfSection g (s ⊗ₜ[R] m) = g s • m := by
-  simp only [tensorProductCounitOfSection, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [tensorProductCounitOfSection, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.id_coe, id_eq,
     TensorProduct.lid_tmul]
 
@@ -57,7 +56,8 @@ private theorem tensorProductFirstCounitOfSection_tmul
     tensorProductFirstCounitOfSection g ((s ⊗ₜ[R] t) ⊗ₜ[R] m) =
       (g s • t) ⊗ₜ[R] m := by
   simp only [tensorProductFirstCounitOfSection, LinearMap.rTensor_tmul, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, Function.comp_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
+    LinearEquiv.coe_toLinearMap, Function.comp_apply, TensorProduct.map_tmul,
+    AlgHom.toLinearMap_apply,
     LinearMap.id_coe, id_eq, TensorProduct.lid_tmul]
 
 /-- If `S` admits an `R`-algebra section, then the module-valued Amitsur
@@ -97,40 +97,6 @@ theorem tensorProduct_exact_of_section (g : S →ₐ[R] R) :
     simp only [TensorProduct.mk_apply, LinearMap.rTensor_tmul,
       Algebra.TensorProduct.includeLeftSubRight_apply, sub_self, TensorProduct.zero_tmul]
 
-/-- Multiplication of the two algebra factors after base change. -/
-private def tensorProductBaseChangeCounit :
-    S ⊗[R] (S ⊗[R] M) →ₗ[R] S ⊗[R] M :=
-  ((Algebra.TensorProduct.lmul' R : S ⊗[R] S →ₐ[R] S).toLinearMap.rTensor M) ∘ₗ
-    (TensorProduct.assoc R S S M).symm.toLinearMap
-
-@[simp]
-private theorem tensorProductBaseChangeCounit_tmul
-    (a s : S) (m : M) :
-    tensorProductBaseChangeCounit (a ⊗ₜ[R] (s ⊗ₜ[R] m)) =
-      (a * s) ⊗ₜ[R] m := by
-  simp only [tensorProductBaseChangeCounit, LinearMap.coe_comp, LinearEquiv.coe_coe,
-    Function.comp_apply, TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul,
-    AlgHom.toLinearMap_apply, Algebra.TensorProduct.lmul'_apply_tmul]
-
-/-- Multiply the first two algebra factors in
-`S ⊗ ((S ⊗ S) ⊗ M)`, leaving the third algebra factor untouched. -/
-private def tensorProductBaseChangeFirstMultiplication :
-    S ⊗[R] ((S ⊗[R] S) ⊗[R] M) →ₗ[R] S ⊗[R] (S ⊗[R] M) :=
-  (TensorProduct.assoc R S S M).toLinearMap ∘ₗ
-    ((((Algebra.TensorProduct.lmul' R : S ⊗[R] S →ₐ[R] S).toLinearMap.rTensor S) ∘ₗ
-      (TensorProduct.assoc R S S S).symm.toLinearMap).rTensor M) ∘ₗ
-    (TensorProduct.assoc R S (S ⊗[R] S) M).symm.toLinearMap
-
-@[simp]
-private theorem tensorProductBaseChangeFirstMultiplication_tmul
-    (a s t : S) (m : M) :
-    tensorProductBaseChangeFirstMultiplication
-        (a ⊗ₜ[R] ((s ⊗ₜ[R] t) ⊗ₜ[R] m)) =
-      (a * s) ⊗ₜ[R] (t ⊗ₜ[R] m) := by
-  simp only [tensorProductBaseChangeFirstMultiplication, LinearMap.coe_comp, LinearEquiv.coe_coe,
-    Function.comp_apply, TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul,
-    AlgHom.toLinearMap_apply, Algebra.TensorProduct.lmul'_apply_tmul, TensorProduct.assoc_tmul]
-
 /-- Faithfully flat module descent in degree zero: for any faithfully flat
 `R`-algebra `S` and any `R`-module `M`, the canonical Amitsur pair
 
@@ -143,43 +109,13 @@ theorem tensorProduct_exact_of_faithfullyFlat
     Function.Exact
       (TensorProduct.mk R S M 1)
       ((Algebra.TensorProduct.includeLeftSubRight R S).rTensor M) := by
-  apply Module.FaithfullyFlat.lTensor_reflects_exact R S
-  intro x
-  constructor
-  · intro hx
-    refine ⟨tensorProductBaseChangeCounit x, ?_⟩
-    have hcontract := congrArg tensorProductBaseChangeFirstMultiplication hx
-    rw [map_zero] at hcontract
-    have hidentity : ∀ y : S ⊗[R] (S ⊗[R] M),
-        tensorProductBaseChangeFirstMultiplication
-            ((((Algebra.TensorProduct.includeLeftSubRight R S).rTensor M).lTensor S) y) =
-          ((TensorProduct.mk R S M 1).lTensor S)
-              (tensorProductBaseChangeCounit y) - y := by
-      intro y
-      induction y using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, hx, hy, sub_add_sub_comm]
-      | tmul a y =>
-          induction y using TensorProduct.inductionOn with
-          | add x y hx hy =>
-              simp only [TensorProduct.tmul_add, map_add]
-              rw [hx, hy]
-              abel
-          | tmul s m =>
-              simp only [LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
-                Algebra.TensorProduct.includeLeftSubRight_apply,
-                TensorProduct.sub_tmul, TensorProduct.tmul_sub, map_sub,
-                tensorProductBaseChangeFirstMultiplication_tmul,
-                tensorProductBaseChangeCounit_tmul]
-              simp only [TensorProduct.mk_apply, mul_one]
-    rw [hidentity x] at hcontract
-    exact sub_eq_zero.mp hcontract
-  · rintro ⟨y, rfl⟩
-    induction y using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy, add_zero]
-    | tmul s m =>
-        simp only [LinearMap.lTensor_tmul, TensorProduct.mk_apply, LinearMap.rTensor_tmul,
-          Algebra.TensorProduct.includeLeftSubRight_apply, sub_self, TensorProduct.zero_tmul,
-          TensorProduct.tmul_zero]
+  refine (Function.Exact.iff_of_ladder_linearEquiv
+    (e₁ := LinearEquiv.refl R M) (e₂ := LinearEquiv.refl R (S ⊗[R] M))
+    (e₃ := TensorProduct.assoc R S S M) rfl ?_).1 (Module.Descent.exact_mk_one R S M)
+  refine TensorProduct.ext' fun s m => ?_
+  change (s ⊗ₜ[R] ((1 : S) ⊗ₜ[R] m)) - ((1 : S) ⊗ₜ[R] (s ⊗ₜ[R] m)) =
+    TensorProduct.assoc R S S M (((s ⊗ₜ[R] (1 : S)) - ((1 : S) ⊗ₜ[R] s)) ⊗ₜ[R] m)
+  simp only [TensorProduct.sub_tmul, map_sub, TensorProduct.assoc_tmul]
 
 /-- Pull an extended module back along the left projection
 `S ⇉ S ⊗[R] S`. -/

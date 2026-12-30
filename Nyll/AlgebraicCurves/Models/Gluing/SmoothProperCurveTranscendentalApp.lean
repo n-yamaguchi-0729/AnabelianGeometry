@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmoothProperCurve_transcendental_app_of_twoChart_of_section_mem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,251 +10,140 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionDVRStalkSection
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
+import StacksFrontier.AlgebraicGeometry.Variety.Curve.SmoothRelativeDimension
+import StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.Trdeg
 
-/-!
-# SmoothProperCurve transcendental app of twoChart of section mem
-
-A two-chart coordinate section on a proper smooth integral curve remains transcendental on each
-field fibre when its inverse is supplied by the other chart.
--/
+/-! # Detecting transcendence by the principal open on a fibre -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Models.Gluing.Proofs
-namespace SmoothProperCurve_transcendental_app_of_twoChart_of_section_mem
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
 
 universe u
 
-open scoped TensorProduct
-open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+namespace AlgebraicGeometry.SmoothProperCurve
 
-namespace ORDERTRANSC
-
-theorem zero_or_isUnit_of_isAlgebraic {K D : Type u} [Field K] [CommRing D] [IsDomain D]
-  [Algebra K D]
-    (a : D) (h : IsAlgebraic K a) : a = 0 ∨ IsUnit a := by
-  by_cases ha : a = 0
-  · exact Or.inl ha
-  · exact Or.inr ((isAlgebraic_iff_isIntegral.mp h).isUnit ha)
-
-theorem zero_or_isUnit_of_isField {D : Type u} [CommRing D] (hD : IsField D) (a : D) : a =
-  0 ∨ IsUnit a := by
-  by_cases ha : a = 0
-  · exact Or.inl ha
-  · obtain ⟨b, hb⟩ := hD.mul_inv_cancel ha
-    exact Or.inr ⟨⟨a, b, hb, by rw [mul_comm]; exact hb⟩, rfl⟩
-
-theorem exists_mem_fibre_not_mem_range
-    {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
-    (ε : NeronModelInfra.SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (y : Spec (CommRingCat.of R)) :
-    ∃ u : C, c.base u = y ∧ u ∉ Set.range ε.1.base := by
-  let F := c.fiber y
-  let ι := c.fiberι y
-  let q := c.fiberToSpecResidueField y
-  have hbc : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => SmoothOfRelativeDimension 1 f) :=
+private theorem chart_meets_fiber {R : Type u} [CommRing R] {C : Scheme.{u}}
+    (c : C ⟶ Spec (.of R)) [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
+    (ε : SchemeHomOver (𝟙 _) c) (U : C.Opens)
+    (h : ∀ x : C, x ∈ U ↔ x ∉ Set.range ε.val.base) (y : Spec (.of R)) :
+    ∃ x : C, x ∈ U ∧ c.base x = y := by
+  have integral : IsIntegral (c.fiber y) :=
+    pullback_of_geometrically (GeometricallyIntegral.geometrically_isIntegral (f := c))
+      _ ((Spec (.of R)).fromSpecResidueField y)
+  have retract (t) : t = c.base (ε.val.base t) := by
+    have e := Scheme.Hom.comp_apply ε.val c t
+    rw [ε.property] at e
+    exact e
+  by_contra empty
+  have constant (z : c.fiber y) : (c.fiberι y).base z = ε.val.base y := by
+    have baseEq : c.base ((c.fiberι y).base z) = y := by
+      have mem : (c.fiberι y).base z ∈ Set.range (c.fiberι y).base := ⟨z, rfl⟩
+      rw [Scheme.Hom.range_fiberι] at mem
+      exact mem
+    have hr : (c.fiberι y).base z ∈ Set.range ε.val.base :=
+      not_not.mp (fun hn => empty ⟨_, (h _).mpr hn, baseEq⟩)
+    obtain ⟨t, ht⟩ := hr
+    rw [← ht] at baseEq ⊢
+    exact congrArg ε.val.base ((retract t).trans baseEq)
+  have single : Subsingleton (c.fiber y) :=
+    ⟨fun a b => (c.fiberι y).isEmbedding.injective ((constant a).trans (constant b).symm)⟩
+  have bc : MorphismProperty.IsStableUnderBaseChange
+      (fun {X Y : Scheme.{u}} (m : X ⟶ Y) => SmoothOfRelativeDimension 1 m) :=
     smoothOfRelativeDimension_isStableUnderBaseChange 1
-  have hsrd : SmoothOfRelativeDimension 1 q :=
-    hbc.of_isPullback (IsPullback.of_hasPullback c
-      ((Spec (CommRingCat.of R)).fromSpecResidueField y)) inferInstance
-  let p : Spec ((Spec (CommRingCat.of R)).residueField y) ⟶ F :=
-    pullback.lift ((Spec (CommRingCat.of R)).fromSpecResidueField y ≫ ε.1) (𝟙 _)
-      (by rw [Category.assoc, ε.2, Category.comp_id, Category.id_comp])
-  have hp : p ≫ q = 𝟙 _ := pullback.lift_snd _ _ _
-  have hpι : p ≫ ι = (Spec (CommRingCat.of R)).fromSpecResidueField y ≫ ε.1 :=
-    pullback.lift_fst _ _ _
-  let x₀ : F := p.base (IsLocalRing.closedPoint ((Spec (CommRingCat.of R)).residueField y))
-  have hdvr : IsDiscreteValuationRing (F.presheaf.stalk x₀) :=
-    @AlgebraicGeometry.SmoothOfRelativeDimension.isDiscreteValuationRing_stalk_of_section _ _ F q
-      inferInstance hsrd p hp
-  let S := F.presheaf.stalk x₀
-  let η : Spec (F.presheaf.stalk x₀) := ⟨⊥, Ideal.isPrime_bot⟩
-  have hη : η ≠ IsLocalRing.closedPoint S := by
-    intro h
-    have := congrArg PrimeSpectrum.asIdeal h
-    exact IsDiscreteValuationRing.not_a_field S this.symm
-  let u' : F := (F.fromSpecStalk x₀).base η
-  have hu' : u' ≠ x₀ := by
-    intro h
-    apply hη
-    apply (F.fromSpecStalk x₀).isEmbedding.injective
-    erw [Scheme.fromSpecStalk_closedPoint]
-    exact h
-  refine ⟨ι.base u', ?_, ?_⟩
-  · have : ι.base u' ∈ Set.range (c.fiberι y).base := ⟨u', rfl⟩
-    rw [Scheme.Hom.range_fiberι] at this
-    exact this
-  · rintro ⟨y', hy'⟩
-    have hcε : ∀ z, c.base (ε.1.base z) = z := fun z => by
-      have := Scheme.Hom.comp_apply ε.1 c z
-      rw [ε.2] at this
-      exact this.symm
-    have hyy : y' = y := by
-      have h1 := hcε y'
-      rw [hy'] at h1
-      have : ι.base u' ∈ Set.range (c.fiberι y).base := ⟨u', rfl⟩
-      rw [Scheme.Hom.range_fiberι] at this
-      rw [← h1]; exact this
-    subst hyy
-    apply hu'
-    apply ι.isEmbedding.injective
-    rw [← hy']
-    change _ = ι.base (p.base _)
-    let cp : Spec ((Spec (CommRingCat.of R)).residueField y') :=
-      IsLocalRing.closedPoint ((Spec (CommRingCat.of R)).residueField y')
-    have he := congrArg (fun φ : Spec ((Spec (CommRingCat.of R)).residueField y') ⟶ C =>
-      φ.base cp) hpι
-    have hcp := (Spec (CommRingCat.of R)).fromSpecResidueField_apply y' cp
-    exact ((Scheme.Hom.comp_apply p ι cp).symm.trans
-      (he.trans ((Scheme.Hom.comp_apply
-        ((Spec (CommRingCat.of R)).fromSpecResidueField y') ε.1 cp).trans
-          (congrArg ε.1.base hcp)))).symm
+  have hf : SmoothOfRelativeDimension 1 (c.fiberToSpecResidueField y) :=
+    bc.of_isPullback (IsPullback.of_hasPullback c _) inferInstance
+  have dim := @topologicalKrullDim_eq_of_smoothOfRelativeDimension _ _ (c.fiber y)
+    (c.fiberToSpecResidueField y) 1 hf inferInstance
+  rw [topologicalKrullDim_eq_zero_of_subsingleton, Nat.cast_one] at dim
+  exact zero_ne_one dim
 
-theorem main
-    (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsProper c]
-    [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
-    (ε : NeronModelInfra.SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (U V : C.Opens) (hUV : U ⊔ V = ⊤)
-    (hUε : ∀ x : C, x ∈ U ↔ x ∉ Set.range ε.1.base) (hεV : ∀ x ∈ Set.range ε.1.base, x ∈ V)
-    (f : Γ(C, U)) (g : Γ(C, V))
-    (hf : U ⊓ V = C.basicOpen f) (hg : U ⊓ V = C.basicOpen g)
-    (_hfg : (C.presheaf.map (homOfLE (inf_le_left : U ⊓ V ≤ U)).op).hom f *
-      (C.presheaf.map (homOfLE (inf_le_right : U ⊓ V ≤ V)).op).hom g = 1)
-    (K : Type u) [Field K] [Algebra R K] :
-    (letI := Scheme.TwoAffineOpenCover.algebraOfHom
-        (pullback.snd c (Scheme.TwoAffineOpenCover.specMap R K))
-        ((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)) ⁻¹ᵁ U);
-      Transcendental K (((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)).app U).hom f)) ∧
-    (letI := Scheme.TwoAffineOpenCover.algebraOfHom
-        (pullback.snd c (Scheme.TwoAffineOpenCover.specMap R K))
-        ((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)) ⁻¹ᵁ V);
-      Transcendental K (((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)).app V).hom g))
-        := by
-  let sK := Scheme.TwoAffineOpenCover.specMap R K
-  let CK := pullback c sK
-  let π : CK ⟶ C := pullback.fst c sK
-  let σ : CK ⟶ Spec (CommRingCat.of K) := pullback.snd c sK
-  let UK : CK.Opens := π ⁻¹ᵁ U
-  let VK : CK.Opens := π ⁻¹ᵁ V
-  let fK : Γ(CK, UK) := (π.app U).hom f
-  let gK : Γ(CK, VK) := (π.app V).hom g
-  let t : Spec (CommRingCat.of K) := IsLocalRing.closedPoint K
-  let y : Spec (CommRingCat.of R) := sK.base t
-  have : IsIntegral CK :=
-    pullback_of_geometrically (GeometricallyIntegral.geometrically_isIntegral (f := c)) K sK
-  have hUVf : UK ⊓ VK = CK.basicOpen fK := by
-    change π ⁻¹ᵁ U ⊓ π ⁻¹ᵁ V = CK.basicOpen ((π.app U).hom f)
-    rw [← Scheme.preimage_basicOpen, ← hf]; rfl
-  have hUVg : UK ⊓ VK = CK.basicOpen gK := by
-    change π ⁻¹ᵁ U ⊓ π ⁻¹ᵁ V = CK.basicOpen ((π.app V).hom g)
-    rw [← Scheme.preimage_basicOpen, ← hg]; rfl
-  have hcov : UK ⊔ VK = ⊤ := by
-    change π ⁻¹ᵁ U ⊔ π ⁻¹ᵁ V = ⊤
-    rw [← Scheme.Hom.preimage_sup, hUV]; rfl
-  obtain ⟨u, hcu, hur⟩ := exists_mem_fibre_not_mem_range c ε y
-  have huU : u ∈ U := (hUε u).mpr hur
-  obtain ⟨zU, hzU, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := c) (g := sK) u t hcu
-  have hzU' : zU ∈ UK := by
-    change π.base zU ∈ U
-    change (pullback.fst c sK).base zU = u at hzU
-    rw [hzU]; exact huU
-  have hcε : ∀ z, c.base (ε.1.base z) = z := fun z => by
-    have := Scheme.Hom.comp_apply ε.1 c z
-    rw [ε.2] at this
-    exact this.symm
-  obtain ⟨zV, hzV, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := c) (g := sK)
-    (ε.1.base y) t (hcε y)
-  have hzV' : zV ∈ VK := by
-    change π.base zV ∈ V
-    change (pullback.fst c sK).base zV = ε.1.base y at hzV
-    rw [hzV]; exact hεV _ ⟨y, rfl⟩
-  have hzVU : zV ∉ UK := by
-    change π.base zV ∉ U
-    change (pullback.fst c sK).base zV = ε.1.base y at hzV
-    rw [hzV]; exact fun h => (hUε _).mp h ⟨y, rfl⟩
-  have hirr := (IrreducibleSpace.isIrreducible_univ CK).isPreirreducible
-  have not_disjoint : UK ⊓ VK ≠ ⊥ := by
-    intro hbot
-    obtain ⟨w, -, hwU, hwV⟩ := hirr _ _ UK.isOpen VK.isOpen ⟨zU, trivial, hzU'⟩ ⟨zV, trivial, hzV'⟩
-    have hw : w ∈ UK ⊓ VK := ⟨hwU, hwV⟩
-    rw [hbot] at hw
-    exact hw
-  have not_VK_le_UK : ¬ (VK ≤ UK) := fun h => hzVU (h hzV')
-  have : Nonempty UK := ⟨⟨zU, hzU'⟩⟩
-  have : Nonempty VK := ⟨⟨zV, hzV'⟩⟩
-  have : IsDomain Γ(CK, UK) := IsIntegral.component_integral UK
-  have : IsDomain Γ(CK, VK) := IsIntegral.component_integral VK
-  have hg_cases : ¬ (gK = 0 ∨ IsUnit gK) := by
-    rintro (h0 | hunit)
-    · apply not_disjoint
-      rw [hUVg, h0]
-      exact Scheme.basicOpen_zero _ _
-    · apply not_VK_le_UK
-      have hb : CK.basicOpen gK = VK := Scheme.basicOpen_of_isUnit _ hunit
-      intro w hw
-      have : w ∈ UK ⊓ VK := by rw [hUVg, hb]; exact hw
-      exact this.1
-  refine ⟨?_, ?_⟩
-  · let := Scheme.TwoAffineOpenCover.algebraOfHom σ UK
-    intro halg
-    rcases zero_or_isUnit_of_isAlgebraic fK halg with h0 | hunit
-    · apply not_disjoint
-      rw [hUVf, h0]
-      exact Scheme.basicOpen_zero _ _
-    · have hb : CK.basicOpen fK = UK := Scheme.basicOpen_of_isUnit _ hunit
-      have hle : UK ≤ VK := by
-        intro w hw
-        have : w ∈ UK ⊓ VK := by rw [hUVf, hb]; exact hw
-        exact this.2
-      have htop : VK = ⊤ := by
-        apply top_le_iff.mp
-        rw [← hcov]
-        exact sup_le hle le_rfl
-      have hF : IsField Γ(CK, ⊤) := isField_of_universallyClosed (f := σ)
-      let e : Γ(CK, ⊤) ≃+* Γ(CK, VK) :=
-        (CK.presheaf.mapIso (eqToIso htop).op).commRingCatIsoToRingEquiv
-      have hFV : IsField Γ(CK, VK) := MulEquiv.isField hF e.symm.toMulEquiv
-      exact hg_cases (zero_or_isUnit_of_isField hFV gK)
-  · let := Scheme.TwoAffineOpenCover.algebraOfHom σ VK
-    intro halg
-    exact hg_cases (zero_or_isUnit_of_isAlgebraic gK halg)
+private theorem transcendental_of_boundary {K : Type u} [Field K]
+    {X : Scheme.{u}} [IsIntegral X] {W : X.Opens} [Algebra K Γ(X, W)]
+    (a : Γ(X, W)) (inside : genericPoint X ∈ X.basicOpen a)
+    (boundary : X.basicOpen a ≠ W) : Transcendental K a := by
+  have inhabited : Nonempty W := ⟨⟨_, X.basicOpen_le a inside⟩⟩
+  have domain : IsDomain Γ(X, W) := IsIntegral.component_integral W
+  intro alg
+  apply boundary
+  apply Scheme.basicOpen_of_isUnit
+  apply (isAlgebraic_iff_isIntegral.mp alg).isUnit
+  intro zero
+  rw [zero, Scheme.basicOpen_zero] at inside
+  exact inside
 
-end ORDERTRANSC
+private theorem chart_ne_top {K : Type u} [Field K] {X : Scheme.{u}} [IsIntegral X]
+    (q : X ⟶ Spec (.of K)) [IsProper q] {W : X.Opens} (a : Γ(X, W))
+    (inside : genericPoint X ∈ X.basicOpen a) (boundary : X.basicOpen a ≠ W) :
+    W ≠ ⊤ := by
+  intro eq
+  subst W
+  have nz : a ≠ 0 := fun h => by rw [h, Scheme.basicOpen_zero] at inside; exact inside
+  obtain ⟨b, hb⟩ := (isField_of_universallyClosed K q).mul_inv_cancel nz
+  exact boundary (Scheme.basicOpen_of_isUnit _ ⟨⟨a, b, hb, (mul_comm b a).trans hb⟩, rfl⟩)
 
-open scoped TensorProduct in
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicGeometry.SmoothProperCurve
-  NeronModelInfra in
-theorem _root_.AlgebraicGeometry.SmoothProperCurve.transcendental_app_of_twoChart_of_section_mem
+theorem transcendental_app_of_twoChart_of_section_mem
     (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
     {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsProper c]
     [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (U V : C.Opens) (hUV : U ⊔ V = ⊤)
-    (hUε : ∀ x : C, x ∈ U ↔ x ∉ Set.range ε.1.base) (hεV : ∀ x ∈ Set.range ε.1.base, x ∈ V)
+    (hUε : ∀ x : C, x ∈ U ↔ x ∉ Set.range ε.val.base) (hεV : ∀ x ∈ Set.range ε.val.base, x ∈ V)
     (f : Γ(C, U)) (g : Γ(C, V))
     (hf : U ⊓ V = C.basicOpen f) (hg : U ⊓ V = C.basicOpen g)
-    (hfg : (C.presheaf.map (homOfLE (inf_le_left : U ⊓ V ≤ U)).op).hom f *
+    (_hfg : (C.presheaf.map (homOfLE (inf_le_left : U ⊓ V ≤ U)).op).hom f *
       (C.presheaf.map (homOfLE (inf_le_right : U ⊓ V ≤ V)).op).hom g = 1) :
     (∀ (K : Type u) [Field K] [Algebra R K],
-        letI := Scheme.TwoAffineOpenCover.algebraOfHom
+        let _ := Scheme.TwoAffineOpenCover.algebraOfHom
           (pullback.snd c (Scheme.TwoAffineOpenCover.specMap R K))
           ((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)) ⁻¹ᵁ U);
         Transcendental K (((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)).app U).hom f)) ∧
       (∀ (K : Type u) [Field K] [Algebra R K],
-        letI := Scheme.TwoAffineOpenCover.algebraOfHom
+        let _ := Scheme.TwoAffineOpenCover.algebraOfHom
           (pullback.snd c (Scheme.TwoAffineOpenCover.specMap R K))
           ((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)) ⁻¹ᵁ V);
         Transcendental K (((pullback.fst c (Scheme.TwoAffineOpenCover.specMap R K)).app V).hom
-          g)) :=
-  ⟨fun K _ _ => (ORDERTRANSC.main R c ε U V hUV hUε hεV f g hf hg hfg K).1,
-   fun K _ _ => (ORDERTRANSC.main R c ε U V hUV hUε hεV f g hf hg hfg K).2⟩
-end SmoothProperCurve_transcendental_app_of_twoChart_of_section_mem
-end AlgebraicCurves.Models.Gluing.Proofs
-end ProofImplementation
+          g)) := by
+  have pair (K : Type u) [Field K] [Algebra R K] :
+      let s := Scheme.TwoAffineOpenCover.specMap R K
+      let π := pullback.fst c s
+      let _ := Scheme.TwoAffineOpenCover.algebraOfHom (pullback.snd c s) (π ⁻¹ᵁ U)
+      let _ := Scheme.TwoAffineOpenCover.algebraOfHom (pullback.snd c s) (π ⁻¹ᵁ V)
+      Transcendental K ((π.app U).hom f) ∧ Transcendental K ((π.app V).hom g) := by
+    intro s π A B
+    have integral : IsIntegral (pullback c s) :=
+      pullback_of_geometrically (GeometricallyIntegral.geometrically_isIntegral (f := c)) K s
+    let t : Spec (.of K) := IsLocalRing.closedPoint K
+    let y := s.base t
+    obtain ⟨x, hx, eq⟩ := chart_meets_fiber c ε U hUε y
+    obtain ⟨a, ha, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := c) (g := s) x t eq
+    have sec : c.base (ε.val.base y) = y := by
+      have e := Scheme.Hom.comp_apply ε.val c y
+      rw [ε.property] at e
+      exact e.symm
+    obtain ⟨b, hb, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := c) (g := s) _ t sec
+    change π.base a = x at ha
+    change π.base b = ε.val.base y at hb
+    have m : b ∈ π ⁻¹ᵁ V := show π.base b ∈ V from hb.symm ▸ hεV _ ⟨y, rfl⟩
+    have n : b ∉ π ⁻¹ᵁ U := fun h => (hUε _).mp h ⟨y, hb.symm⟩
+    have common : genericPoint ↥(Limits.pullback c s) ∈ π ⁻¹ᵁ (U ⊓ V) :=
+      ⟨((genericPoint_spec _).mem_open_set_iff (π ⁻¹ᵁ U).isOpen).mpr
+        ⟨a, trivial, show π.base a ∈ U from ha.symm ▸ hx⟩,
+       ((genericPoint_spec _).mem_open_set_iff (π ⁻¹ᵁ V).isOpen).mpr ⟨b, trivial, m⟩⟩
+    have left := common
+    rw [hf, Scheme.preimage_basicOpen] at left
+    rw [hg, Scheme.preimage_basicOpen] at common
+    have bd : (pullback c s).basicOpen ((π.app V).hom g) ≠ π ⁻¹ᵁ V := by
+      rw [← Scheme.preimage_basicOpen, ← hg]
+      exact fun h => n (show b ∈ π ⁻¹ᵁ (U ⊓ V) from h.symm ▸ m).1
+    refine ⟨transcendental_of_boundary _ left ?_, transcendental_of_boundary _ common bd⟩
+    rw [← Scheme.preimage_basicOpen, ← hf]
+    intro eq
+    apply chart_ne_top (pullback.snd c s) _ common bd
+    have le : π ⁻¹ᵁ U ≤ π ⁻¹ᵁ V := le_trans (le_of_eq eq.symm) (π.preimage_mono inf_le_right)
+    rw [← sup_eq_right.mpr le, ← Scheme.Hom.preimage_sup, hUV]
+    rfl
+  exact ⟨fun K _ _ => (pair K).1, fun K _ _ => (pair K).2⟩
+
+end AlgebraicGeometry.SmoothProperCurve

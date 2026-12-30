@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ theorem exists_henselianCompletedResidueLabels
       ∀ σ : Gal(L/K),
         (ρ σ).toRingEquiv.trans e = e.trans (henselianResidueAction v w σ).toRingEquiv := by
   let E : κ ≃ₐ[ResidueField v.valuationSubring] ResidueField w.valuationSubring :=
-    { e with commutes' := RingHom.congr_fun he }
+    AlgEquiv.ofCommutes e (RingHom.congr_fun he)
   let C := AlgEquiv.autCongr E.symm
   let ρ : Gal(L/K) →* Gal(κ/ResidueField v.valuationSubring) :=
     C.toMonoidHom.comp (henselianResidueAction v w)

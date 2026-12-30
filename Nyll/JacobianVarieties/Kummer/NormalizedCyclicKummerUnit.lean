@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ def normalizedCyclicKummerUnit (n : ℕ+) (S : Set (Place k (RatFunc k)))
   change (n : ℤ) ∣ V.ord (RatFunc.X : RatFunc k)
   have hX0 : algebraMap (Polynomial k) (RatFunc k) (Polynomial.X - Polynomial.C 0) =
       RatFunc.X := by rw [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X]
-  rw [← hX0, RationalFunctionField.ord_X_sub_C, Finsupp.add_apply,
+  rw [← hX0, RationalFunctionField.ord_X_sub_C, add_apply,
     Finsupp.single_eq_of_ne h0, Finsupp.single_eq_of_ne hI, add_zero]
   exact dvd_zero _
 
@@ -65,7 +65,7 @@ theorem normalizedCyclicKummerUnit_residue (n : ℕ+)
   change (V.val.ord (RatFunc.X : RatFunc k) : ZMod (n : ℕ)) = _
   have hX0 : algebraMap (Polynomial k) (RatFunc k) (Polynomial.X - Polynomial.C 0) =
       RatFunc.X := by rw [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X]
-  rw [← hX0, RationalFunctionField.ord_X_sub_C, Finsupp.add_apply]
+  rw [← hX0, RationalFunctionField.ord_X_sub_C, add_apply]
   simp only [Finsupp.single_apply, eq_comm]
   split_ifs <;> norm_num
 

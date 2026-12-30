@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,9 +60,9 @@ theorem exists_compatible_localH1_lifts (n : ℕ)
         (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))).toAddMonoidHom
     ∃ (C₀ : affineWittH1 𝒱.U0.toScheme p (n + 1))
       (C₁ : affineWittH1 𝒱.U1.toScheme p (n + 1)),
-      Sheaf.H.map
+      Sheaf.H.map.{0}
         ((constantSheaf 𝒱.U0.toScheme.smallEtaleTopology AddCommGrpCat.{0}).map α) 1 C₀ = c₀ ∧
-      Sheaf.H.map
+      Sheaf.H.map.{0}
         ((constantSheaf 𝒱.U1.toScheme.smallEtaleTopology AddCommGrpCat.{0}).map α) 1 C₁ = c₁ ∧
       constantCohomologyPullback
           (X.homOfLE (inf_le_left : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U0)) (affineWittCoefficient p (n + 1)) 1 C₀ =

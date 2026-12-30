@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,6 +25,8 @@ noncomputable section
 open CategoryTheory AlgebraicGeometry
 
 namespace EtaleFundamentalGroups.Cohomology
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 /-- Actual derived finite-coefficient H¹ pullback is contravariantly
 compatible with composition of connected scheme morphisms. -/

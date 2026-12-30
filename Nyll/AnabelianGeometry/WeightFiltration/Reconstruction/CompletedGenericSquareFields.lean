@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,7 +64,7 @@ theorem originalAut_fixes_splitField_of_completedCoefficient
   have hFix (a : F) : σ (algebraMap F K a) = algebraMap F K a := by
     apply (algebraMap K L).injective
     rw [← hσ, ← hMap, τ.commutes]
-  let σF : Gal(K/F) := { σ.toRingEquiv with commutes' := hFix }
+  let σF : Gal(K/F) := AlgEquiv.ofCommutes σ.toRingEquiv hFix
   exact ⟨σF, by ext z; rfl, hσ⟩
 
 end AnabelianGeometry.WeightFiltration

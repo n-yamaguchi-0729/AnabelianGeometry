@@ -1,5 +1,5 @@
-/- 
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,14 +50,6 @@ theorem finiteGaloisSectionColimitAction_continuous_orbit
   intro σ
   exact (ConcreteCategory.congr_hom
     (finiteGaloisSectionColimitAction_ι K F σ E) s).symm
-
-/-- Stabilizers of actual geometric sections are open in the Krull topology. -/
-theorem finiteGaloisSectionColimitAction_isOpen_stabilizer
-    (x : finiteGaloisSectionColimit K F) :
-    IsOpen {σ : Gal(AlgebraicClosure K/K) |
-      (finiteGaloisSectionColimitAction K F σ).asIso.hom x = x} :=
-  (isOpen_discrete ({x} : Set (finiteGaloisSectionColimit K F))).preimage
-    (finiteGaloisSectionColimitAction_continuous_orbit K F x)
 
 /-- The actual absolute Galois action is jointly continuous. -/
 theorem finiteGaloisSectionColimitAction_continuous :

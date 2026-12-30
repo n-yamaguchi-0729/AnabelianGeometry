@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,6 +29,8 @@ is transported by preserving and reindexing its original coproduct.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -49,31 +51,31 @@ def closedPointDivisorSummandIsoRestrictionIso (y : closedPoints U) :
       closedPointDivisorSummand U y := by
   let x : closedPoints X := (e.hom.homeomorph.sets
     e.hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv y
-  let g : Spec (U.residueField y.1) ⟶ Spec (X.residueField x.1) :=
-    Spec.map (e.hom.residueFieldMap y.1)
-  have : IsIso (e.hom.residueFieldMap y.1) := inferInstance
-  have : IsIso g := inferInstanceAs (IsIso (Spec.map (e.hom.residueFieldMap y.1)))
+  let g : Spec (U.residueField y.val) ⟶ Spec (X.residueField x.val) :=
+    Spec.map (e.hom.residueFieldMap y.val)
+  have : IsIso (e.hom.residueFieldMap y.val) := inferInstance
+  have : IsIso g := inferInstanceAs (IsIso (Spec.map (e.hom.residueFieldMap y.val)))
   have hg : Etale g := inferInstance
   have H : IsPullback (closedPointResidueFieldMap U y) g e.hom
       (closedPointResidueFieldMap X x) := by
     apply IsPullback.of_vert_isIso
-    exact ⟨(e.hom.SpecMap_residueFieldMap_fromSpecResidueField y.1).symm⟩
-  let C := (constantSheaf (Spec (X.residueField x.1)).smallEtaleTopology
+    exact ⟨(e.hom.SpecMap_residueFieldMap_fromSpecResidueField y.val).symm⟩
+  let C := (constantSheaf (Spec (X.residueField x.val)).smallEtaleTopology
     AddCommGrpCat.{u}).obj (AddCommGrpCat.of (ULift.{u} ℤ))
   let k : (etaleRestriction g AddCommGrpCat.{u}).obj C ≅
-      (constantSheaf (Spec (U.residueField y.1)).smallEtaleTopology
+      (constantSheaf (Spec (U.residueField y.val)).smallEtaleTopology
         AddCommGrpCat.{u}).obj (AddCommGrpCat.of (ULift.{u} ℤ)) :=
-    (Sites.constantSheafCompLeftAdjointIso (etaleBaseChange g) AddCommGrpCat.{u}
+    (Sites.constantSheafCompLeftAdjointIso (smallEtaleBaseChange g) AddCommGrpCat.{u}
       terminalIsTerminal
-      (terminalIsTerminal.isTerminalObj (etaleBaseChange g)
-        (⊤_ (Spec (X.residueField x.1)).Etale))
+      (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange g)
+        (⊤_ (Spec (X.residueField x.val)).Etale))
       (etaleRestriction g AddCommGrpCat.{u})
       (etaleRestrictionPushforwardAdjunction g AddCommGrpCat.{u})).app
         (AddCommGrpCat.of (ULift.{u} ℤ))
   exact (@etaleRestrictionPushforwardBaseChangeIsoOfIsPullback
-      X (Spec (X.residueField x.1)) U e.hom (inferInstance : Etale e.hom)
+      X (Spec (X.residueField x.val)) U e.hom (inferInstance : Etale e.hom)
       (closedPointResidueFieldMap X x) AddCommGrpCat.{u} inferInstance
-      (Spec (U.residueField y.1)) (closedPointResidueFieldMap U y) g hg H).app C ≪≫
+      (Spec (U.residueField y.val)) (closedPointResidueFieldMap U y) g hg H).app C ≪≫
     (etaleAbelianPushforward (closedPointResidueFieldMap U y)).mapIso k
 
 /-- The actual closed-point divisor sheaf is preserved by a scheme
@@ -134,9 +136,8 @@ theorem closedPointDivisorIsoRestrictionIso_injection (y : closedPoints U) :
     Discrete.natIso (fun z => closedPointDivisorSummandIsoRestrictionIso e z.as)
   have hpres : R.map (Sigma.ι F (t y)) ≫
       (PreservesCoproduct.iso R F).hom = Sigma.ι A (t y) := by
-    rw [← cancel_mono (PreservesCoproduct.iso R F).inv,
-      Category.assoc, Iso.hom_inv_id, Category.comp_id,
-      PreservesCoproduct.inv_hom, ι_comp_sigmaComparison]
+    apply (Iso.eq_comp_inv (PreservesCoproduct.iso R F)).mp
+    rw [PreservesCoproduct.iso_inv, ι_comp_sigmaComparison]
   change R.map (Sigma.ι F (t y)) ≫
       (PreservesCoproduct.iso R F ≪≫ (Sigma.reindex t A).symm ≪≫
         HasColimit.isoOfNatIso d).hom = _

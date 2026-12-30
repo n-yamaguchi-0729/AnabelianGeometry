@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -84,14 +84,12 @@ theorem literalArithmetic_primary_kernel_eq_openCyclotomicSpan
   let cbar : Cbar ⟶ Spec (.of κ) := Limits.pullback.fst φ c
   have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
   have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
-  have : IsIntegral (Limits.pullback c φ) := isIntegral_pullback_Spec_field k c φ
+  have : IsIntegral (Limits.pullback c φ) := isIntegral_pullback_Spec_field φ
   have : IsIntegral Cbar := IsIntegral.of_isIso (Limits.pullbackSymmetry c φ).hom
   have : Smooth cbar := inferInstance
   have : IsLocallyNoetherian Cbar := LocallyOfFiniteType.isLocallyNoetherian cbar
-  have : IsIntegrallyClosed Γ(Spec (.of κ), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of κ)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral Cbar := IsNormalIntegral.of_stalks Cbar
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk cbar z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field cbar z).2)
   have : IsOpenImmersion J := MorphismProperty.IsStableUnderBaseChange.of_isPullback
     (P := (show MorphismProperty Scheme from @IsOpenImmersion))
     (coefficientBaseChange_isPullback φ c i).flip (inferInstance : IsOpenImmersion i)

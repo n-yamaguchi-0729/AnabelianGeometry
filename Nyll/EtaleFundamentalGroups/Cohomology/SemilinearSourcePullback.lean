@@ -27,6 +27,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry.FiniteEtale
 

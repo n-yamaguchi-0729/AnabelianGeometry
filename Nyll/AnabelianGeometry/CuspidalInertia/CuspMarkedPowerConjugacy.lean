@@ -26,32 +26,104 @@ namespace AnabelianGeometry.CuspidalInertia
 private theorem semiconj_perm_zpow {X Y : Type*} (f : X → Y)
     (e : Equiv.Perm X) (d : Equiv.Perm Y) (h : Function.Semiconj f e d) (n : ℤ) :
     Function.Semiconj f (e ^ n : Equiv.Perm X) (d ^ n : Equiv.Perm Y) := by
-  have hpow (a : Equiv.Perm X) (b : Equiv.Perm Y) (hab : Function.Semiconj f a b) (m : ℕ) :
-      Function.Semiconj f (a ^ m : Equiv.Perm X) (b ^ m : Equiv.Perm Y) := by
-    induction m with
-    | zero =>
-      intro x
-      rfl
-    | succ m ih =>
-      intro x
-      rw [pow_succ, pow_succ]
-      change f ((a ^ m) (a x)) = (b ^ m) (b (f x))
-      rw [ih (a x), hab x]
   cases n with
-  | ofNat m => simpa only [Int.ofNat_eq_natCast, zpow_natCast] using hpow e d h m
+  | ofNat m =>
+    simpa only [Int.ofNat_eq_natCast, zpow_natCast, Equiv.Perm.coe_pow] using h.iterate_right m
   | negSucc m =>
     rw [zpow_negSucc, zpow_negSucc, ← inv_pow, ← inv_pow]
-    apply hpow
-    intro x
-    apply d.injective
-    change d (f (e.symm x)) = d (d.symm (f x))
-    exact (h (e.symm x)).symm.trans (by rw [e.apply_symm_apply, d.apply_symm_apply])
+    have hi : Function.Semiconj f (e⁻¹ : Equiv.Perm X) (d⁻¹ : Equiv.Perm Y) := by
+      intro x
+      apply d.injective
+      change d (f (e.symm x)) = d (d.symm (f x))
+      exact (h (e.symm x)).symm.trans (by rw [e.apply_symm_apply, d.apply_symm_apply])
+    exact hi.iterate_right (m + 1)
 
 local instance markedAbelianizationTDS (G : Type*) [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] :
     TotallyDisconnectedSpace (TopologicalAbelianization G) :=
   ProCGroups.totallyDisconnectedSpace_quotient_closedNormal
     (Subgroup.closedCommutator G) (Subgroup.isClosed_closedCommutator G)
+
+private theorem map_closedZpowers_of_unit_power
+    {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A]
+    [CompactSpace A] [T2Space A] [TotallyDisconnectedSpace A]
+    {p : ℕ} [Fact p.Prime] (hApro : HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) A)
+    (F : A ≃ₜ* A) (x : A) (q : ℕ) (χ : ℤ_[p]ˣ) (hχ : (χ : ℤ_[p]) = (q : ℤ_[p]))
+    (hFx : F x = x ^ q) :
+    (Subgroup.zpowers x).topologicalClosure.map F.toMonoidHom =
+      (Subgroup.zpowers x).topologicalClosure := by
+  let : Module ℤ_[p] (Additive A) := abelianProPModule p hApro
+  let L := padicPowerHom p hApro x
+  have he (r : ℤ_[p]) : F (L (Multiplicative.ofAdd r)) =
+      L (Multiplicative.ofAdd ((χ : ℤ_[p]) * r)) := by
+    let F' := continuousHom_padicLinearMap p hApro hApro (ContinuousMonoidHom.ofClass F)
+    change F' (r • Additive.ofMul x) = ((χ : ℤ_[p]) * r) • Additive.ofMul x
+    rw [map_smul]
+    change r • Additive.ofMul (F x) = ((χ : ℤ_[p]) * r) • Additive.ofMul x
+    rw [hFx, mul_comm (χ : ℤ_[p]) r, mul_smul, hχ, Nat.cast_smul_eq_nsmul]
+    rfl
+  rw [← padicPowerHom_range_eq_closure_zpowers p hApro x]
+  ext y
+  constructor
+  · rintro ⟨_, ⟨r, rfl⟩, rfl⟩
+    exact ⟨_, (he r.toAdd).symm⟩
+  · rintro ⟨r, rfl⟩
+    refine ⟨L (Multiplicative.ofAdd ((↑χ⁻¹ : ℤ_[p]) * r.toAdd)), ⟨_, rfl⟩, ?_⟩
+    change F (L _) = _
+    rw [he, ← mul_assoc, Units.mul_inv, one_mul]
+    rfl
+
+private theorem affineProjection_pow {A X : Type*} [AddCommGroup A] (b : A ≃ᵃ[ℤ] A)
+    (Q : A → X) (m : Equiv.Perm X) (hb : Function.Semiconj Q b m) (d : ℕ) (v : A) :
+    Q ((b ^ d) v) = (m ^ d) (Q v) := by
+  induction d generalizing v with
+  | zero => rfl
+  | succ d ih =>
+    rw [pow_succ, pow_succ]
+    change Q ((b ^ d) (b v)) = (m ^ d) (m (Q v))
+    rw [ih, hb v]
+
+private theorem affineProjection_period {A : Type*} [AddCommGroup A] (p : ℕ)
+    (b : A ≃ᵃ[ℤ] A) {X : ℕ → Type*} (m : ∀ n, Equiv.Perm (X n))
+    (Q : ∀ n, A → X n) (hb : ∀ n, Function.Semiconj (Q n) b (m n))
+    (hsurj : ∀ n, Function.Surjective (Q n))
+    (heq : ∀ n v w, Q n v = Q n w ↔ ∃ u : A, v - w = (p ^ n) • u) (n : ℕ) :
+    (m n ^ orderOf (m 1)) ^ (p ^ n) = 1 := by
+  let k := orderOf (m 1)
+  have hm1 (v : A) : ∃ u : A, (b ^ k) v - v = p • u := by
+    have he : Q 1 ((b ^ k) v) = Q 1 v := by
+      rw [affineProjection_pow b _ _ (hb 1), pow_orderOf_eq_one]
+      rfl
+    simpa only [pow_one] using (heq 1 _ _).mp he
+  apply Equiv.ext
+  intro t
+  obtain ⟨v, rfl⟩ := hsurj n t
+  rw [← pow_mul, ← affineProjection_pow b _ _ (hb n), pow_mul]
+  apply (heq n _ _).mpr
+  obtain ⟨u, hu⟩ := affine_primePower_iterate_sub_exists_nsmul (b ^ k) p hm1 n v
+  exact ⟨p • u, by rw [hu, pow_succ' p n, mul_nsmul]⟩
+
+private theorem zpowers_ofAdd_one :
+    Subgroup.zpowers (Multiplicative.ofAdd (1 : ℤ)) = ⊤ := by
+  apply top_unique
+  intro d _
+  exact Subgroup.mem_zpowers_iff.mpr ⟨d.toAdd, by
+    change Multiplicative.ofAdd (d.toAdd • (1 : ℤ)) = d
+    rw [zsmul_one, Int.cast_id]
+    rfl⟩
+
+private theorem classAction_pow {p : ℕ} [Fact p.Prime] {M T : Type*}
+    [AddCommGroup M] [Module ℤ_[p] M] (f : Module.End ℤ_[p] M)
+    (χ : ℤ_[p]ˣ) (m : Equiv.Perm T) (X : T → M)
+    (h : ∀ t, f (X t) = (χ : ℤ_[p]) • X (m t)) (l : ℕ) (t : T) :
+    (f ^ l) (X t) = ((χ ^ l : ℤ_[p]ˣ) : ℤ_[p]) • X ((m ^ l) t) := by
+  induction l generalizing t with
+  | zero => simp only [pow_zero, one_apply_eq_self, Units.val_one,
+      Equiv.Perm.coe_one, id_eq, one_smul]
+  | succ l ih =>
+    rw [pow_succ, mul_apply_eq_comp, h, map_smul, ih, smul_smul,
+      pow_succ', Units.val_mul, pow_succ m]
+    rfl
 
 /-- A marked arithmetic automorphism with cyclotomic scaling determines
 conjugacy to the marked inertia parameter once its affine linear part
@@ -123,32 +195,8 @@ theorem exists_cusp_conjugate_of_marked_cyclotomic_powerCovers
     have he := congrArg f hxq
     rw [map_mul, map_mul, map_inv, map_pow, mul_comm (f a), mul_inv_cancel_right] at he
     exact (TopologicalAbelianization.congr_apply_mk e x).trans he
-  have hmapC : (C : Subgroup A).map F.toMonoidHom = C := by
-    let L := padicPowerHom p hApro (f x)
-    have hL : L.toMonoidHom.range = C := padicPowerHom_range_eq_closure_zpowers p hApro (f x)
-    have he (r : ℤ_[p]) : F (L (Multiplicative.ofAdd r)) =
-        L (Multiplicative.ofAdd ((χ : ℤ_[p]) * r)) := by
-      have hmap := map_padicPowerHom p hApro hApro
-        (ContinuousMonoidHom.toContinuousMonoidHom F) (f x) r
-      change F (L (Multiplicative.ofAdd r)) =
-        (padicPowerHom p hApro (F (f x))) (Multiplicative.ofAdd r) at hmap
-      rw [hFx] at hmap
-      change Additive.ofMul (F (L (Multiplicative.ofAdd r))) =
-        ((χ : ℤ_[p]) * r) • Additive.ofMul (f x)
-      rw [hmap]
-      change r • Additive.ofMul (f x ^ q) = ((χ : ℤ_[p]) * r) • Additive.ofMul (f x)
-      rw [mul_comm (χ : ℤ_[p]) r, mul_smul, hχ, Nat.cast_smul_eq_nsmul]
-      rfl
-    rw [← hL]
-    ext y
-    constructor
-    · rintro ⟨_, ⟨r, rfl⟩, rfl⟩
-      exact ⟨_, (he r.toAdd).symm⟩
-    · rintro ⟨r, rfl⟩
-      refine ⟨L (Multiplicative.ofAdd ((↑χ⁻¹ : ℤ_[p]) * r.toAdd)), ⟨_, rfl⟩, ?_⟩
-      change F (L _) = _
-      rw [he, ← mul_assoc, Units.mul_inv, one_mul]
-      rfl
+  have hmapC : (C : Subgroup A).map F.toMonoidHom = C :=
+    map_closedZpowers_of_unit_power hApro F (f x) q χ hχ hFx
   have hH (n : ℕ) : (H n : Subgroup G).map e.toMonoidHom = H n :=
     cuspPowerCover_map_eq (p := p) hA C e hmapC n
   let m (n : ℕ) : Equiv.Perm (S.X n) :=
@@ -156,47 +204,24 @@ theorem exists_cusp_conjugate_of_marked_cyclotomic_powerCovers
   let Q (n : ℕ) := cuspFiberPowerProjection (p := p) hA C I hC n
   have hb (n : ℕ) : Function.Semiconj (Q n) b (m n) :=
     cuspFiberPowerProjection_affine (p := p) hA C I hC n e a (hH n) hI
-  have hpow (n d : ℕ) (v : Additive (A ⧸ J)) : Q n ((b ^ d) v) = (m n ^ d) (Q n v) := by
-    induction d generalizing v with
-    | zero => rfl
-    | succ d ih =>
-      rw [pow_succ, pow_succ]
-      change Q n ((b ^ d) (b v)) = (m n ^ d) (m n (Q n v))
-      rw [ih, hb n v]
   let k := orderOf (m 1)
   have hk : 0 < k := orderOf_pos (m 1)
-  have hm1 (v : Additive (A ⧸ J)) : ∃ u : Additive (A ⧸ J), (b ^ k) v - v = p • u := by
-    have he : Q 1 ((b ^ k) v) = Q 1 v := by
-      rw [hpow, pow_orderOf_eq_one]
-      rfl
-    simpa only [pow_one] using
-      (cuspFiberPowerProjection_eq_iff (p := p) hA C I hC 1 ((b ^ k) v) v).mp he
   -- Take one positive power so that the generator acts trivially modulo p.
   let P := Multiplicative ℤ
   let g : P := Multiplicative.ofAdd 1
-  have hg : Subgroup.zpowers g = ⊤ := by
-    apply top_unique
-    intro d _
-    exact Subgroup.mem_zpowers_iff.mpr ⟨d.toAdd, by
-      change Multiplicative.ofAdd (d.toAdd • (1 : ℤ)) = d
-      rw [zsmul_one, Int.cast_id]
-      rfl⟩
+  have hg : Subgroup.zpowers g = ⊤ := zpowers_ofAdd_one
   let (n : ℕ) : MulAction P (S.X n) :=
     MulAction.compHom _ (zpowersHom (Equiv.Perm (S.X n)) (m n ^ k))
   have hgact (n : ℕ) (t : S.X n) : g • t = (m n ^ k) t := by
     change (((m n ^ k) ^ (1 : ℤ)) : Equiv.Perm (S.X n)) t = _
     rw [zpow_one]
   have hperiod (n : ℕ) : (m n ^ k) ^ (p ^ n) = 1 := by
-    apply Equiv.ext
-    intro t
-    obtain ⟨v, hv⟩ : ∃ v : Additive (A ⧸ J), Q n v = t := by
-      obtain ⟨r, rfl⟩ := Quotient.exists_rep t
-      exact ⟨Additive.ofMul (QuotientGroup.mk' J (f r)),
-        cuspFiberPowerProjection_mk (p := p) hA C I hC n r⟩
-    rw [← hv, ← pow_mul, ← hpow, pow_mul]
-    apply (cuspFiberPowerProjection_eq_iff (p := p) hA C I hC n _ _).mpr
-    obtain ⟨u, hu⟩ := affine_primePower_iterate_sub_exists_nsmul (b ^ k) p hm1 n v
-    exact ⟨p • u, by rw [hu, pow_succ' p n, mul_nsmul]⟩
+    refine affineProjection_period p b (X := S.X) m Q hb ?_
+      (cuspFiberPowerProjection_eq_iff (p := p) hA C I hC) n
+    intro i t
+    obtain ⟨r, rfl⟩ := Quotient.exists_rep t
+    exact ⟨Additive.ofMul (QuotientGroup.mk' J (f r)),
+      cuspFiberPowerProjection_mk (p := p) hA C I hC i r⟩
   have horbit (n : ℕ) (t : S.X n) : ∃ r : ℕ, Nat.card (MulAction.orbit P t) = p ^ r := by
     apply card_cuspOrbit_of_generator_primePower_period g hg n _ t
     intro u
@@ -207,24 +232,16 @@ theorem exists_cusp_conjugate_of_marked_cyclotomic_powerCovers
     rfl
   have hequiv (i j : ℕ) (hij : i ≤ j) (d : P) (t : S.X j) :
       S.map hij (d • t) = d • S.map hij t := by
-    have h := abelianCoverCuspFiberSystem_marked_commutes U hU I e.toMulEquiv a hH hI i j hij
-    have hkcomm : Function.Semiconj (S.map hij) (m j ^ k : Equiv.Perm (S.X j))
-        (m i ^ k : Equiv.Perm (S.X i)) := by
-      induction k with
-      | zero => intro t; rfl
-      | succ l ih =>
-        intro t
-        rw [pow_succ, pow_succ]
-        change S.map hij ((m j ^ l) (m j t)) = (m i ^ l) (m i (S.map hij t))
-        rw [ih (m j t), h t]
-    exact semiconj_perm_zpow (S.map hij) _ _ hkcomm d.toAdd t
+    have h : Function.Semiconj (S.map hij) (m j) (m i) :=
+      abelianCoverCuspFiberSystem_marked_commutes U hU I e.toMulEquiv a hH hI i j hij
+    exact semiconj_perm_zpow (S.map hij) (m j ^ k) (m i ^ k) (h.iterate_right k) d.toAdd t
   let E := cuspFiberPowerLimitEquiv (p := p) hA C I hC hApro hJclosed
   let : MulAction P S.inverseLimit := cuspInverseLimitAction S hequiv
   have hE (v : Additive (A ⧸ J)) : E ((b ^ k) v) = g • E v := by
     apply Subtype.ext
     funext n
     change Q n ((b ^ k) v) = g • (show S.X n from Q n v)
-    rw [hpow, hgact]
+    exact (affineProjection_pow b _ _ (hb n) k v).trans (hgact n (Q n v)).symm
   have hlin (n : ℕ) (hn : 0 < n) (v : Additive (A ⧸ J))
       (hv : ((b ^ k).linear ^ n) v = v) : v = 0 := by
     apply hlinear (k * n) (Nat.mul_pos hk hn) v
@@ -248,13 +265,12 @@ theorem exists_cusp_conjugate_of_marked_cyclotomic_powerCovers
     refine Quotient.inductionOn t ?_
     intro y
     change Additive.ofMul (f (y * x * y⁻¹)) = Additive.ofMul (f x)
-    have hy : f (y * x * y⁻¹) = f x := by
-      rw [map_mul, map_mul, map_inv, mul_comm (f y), mul_inv_cancel_right]
-    exact congrArg Additive.ofMul hy
+    apply congrArg Additive.ofMul
+    rw [map_mul, map_mul, map_inv, mul_comm (f y), mul_inv_cancel_right]
   let transition (i j : ℕ) (hij : i ≤ j) : Additive (D j) →ₗ[ℤ_[p]] Additive (D i) :=
     continuousHom_padicLinearMap p (hHP j) (hHP i) (TopologicalAbelianization.map
       ⟨Subgroup.inclusion (cuspPowerCover_antitone (p := p) hA C hij),
-        continuous_subtype_val.subtype_mk _⟩)
+        continuous_subtypeVal.subtype_mk _⟩)
   have htrans (i j : ℕ) (hij : i ≤ j) : transition i j hij (Z j) = Z i := rfl
   have htransX (i j : ℕ) (hij : i ≤ j) (t : S.X j) :
       transition i j hij (X j t) = X i (S.map hij t) :=
@@ -263,7 +279,7 @@ theorem exists_cusp_conjugate_of_marked_cyclotomic_powerCovers
   let eH (n : ℕ) : (H n : Subgroup G) →ₜ* (H n : Subgroup G) :=
     ⟨(e.toMonoidHom.comp (H n : Subgroup G).subtype).codRestrict _
       (fun z => (hH n).le ⟨z, z.property, rfl⟩),
-      (e.continuous.comp continuous_subtype_val).subtype_mk _⟩
+      (e.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   let action (n : ℕ) : Module.End ℤ_[p] (Additive (D n)) :=
     continuousHom_padicLinearMap p (hHP n) (hHP n) (TopologicalAbelianization.map (eH n))
   have hactZ (n : ℕ) : action n (Z n) = (χ : ℤ_[p]) • Z n := by
@@ -293,29 +309,16 @@ theorem exists_cusp_conjugate_of_marked_cyclotomic_powerCovers
     exact Subtype.ext (by
       change y * x ^ q * y⁻¹ = (y * x * y⁻¹) ^ q
       exact map_pow (MulAut.conj y) x q)
-  have hactZpow (n l : ℕ) : (action n ^ l) (Z n) = ((χ ^ l : ℤ_[p]ˣ) : ℤ_[p]) • Z n := by
-    induction l with
-    | zero => simp
-    | succ l ih =>
-      rw [pow_succ, mul_apply_eq_comp, hactZ, map_smul, ih, smul_smul,
-        pow_succ', Units.val_mul]
-  have hactXpow (n l : ℕ) (t : S.X n) :
-      (action n ^ l) (X n t) = ((χ ^ l : ℤ_[p]ˣ) : ℤ_[p]) • X n ((m n ^ l) t) := by
-    induction l generalizing t with
-    | zero => simp
-    | succ l ih =>
-      rw [pow_succ, mul_apply_eq_comp, hactX, map_smul, ih, smul_smul,
-        pow_succ', Units.val_mul, pow_succ (m n)]
-      rfl
   have hgen : Subgroup.closure ({g} : Set P) = ⊤ := (Subgroup.zpowers_eq_closure g).symm.trans hg
   obtain ⟨w, hw, hsum⟩ := exists_invariantCuspCoefficients_of_generating_cyclotomic_classes S
     (Additive.ofMul (f x)) hfree Z X (fun n => hind n (hx n)) hspan
     projection hproj hprojX transition htrans htransX {g} hgen
     (fun n _ => action n ^ k) (fun _ => χ ^ k)
-    (fun n _ => hactZpow n k) (fun n d t => by
+    (fun n _ => classAction_pow (action n) χ (1 : Equiv.Perm Unit) (fun _ => Z n)
+      (fun _ => hactZ n) k ()) (fun n d t => by
       have hd : d.val = g := d.property
       rw [hd, hgact]
-      exact hactXpow n k t)
+      exact classAction_pow (action n) χ (m n) (X n) (hactX n) k t)
   exact exists_cusp_conjugate_of_invariant_powerCover_coefficients hG hA hmet I x z hz hc
     P horbit hequiv hx hzH w hw
     (fun u v hu hv => eq_of_finite_orbits_of_affine_intertwining (b ^ k) g E hE hlin hu hv)

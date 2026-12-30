@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.AbelianVarieties.Geometry.Torsion.MultiplicationFiniteFlatSub
 public import Nyll.AbelianVarieties.Geometry.Torsion.ConstantKernelActionPair
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.KernelLaw
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.ConstantQuotientFiniteFlat
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Mathlib.AlgebraicGeometry.Noetherian
 
 /-! # The actual finite étale multiplication factor with prescribed constant unit fibre -/
@@ -44,7 +44,7 @@ structure ConstantMultiplicationFactor {H : Scheme.{u}} (g : H ⟶ Spec (.of R))
   /-- The quotient map over the original base. -/
   q : SchemeHomOver f (r ≫ f)
   /-- The two factors compose to the original multiplication morphism. -/
-  comp_eq : q.1 ≫ r = m
+  comp_eq : q.val ≫ r = m
   /-- The second factor is finite étale. -/
   isFiniteEtale_r : IsFiniteEtale r
   /-- The second factor is surjective. -/
@@ -58,7 +58,7 @@ structure ConstantMultiplicationFactor {H : Scheme.{u}} (g : H ⟶ Spec (.of R))
   /-- The map from the original multiplication kernel to the unit fibre of the second factor. -/
   unitMap : K ⟶ pullback r e
   /-- The map on unit fibres is the pullback of the quotient map. -/
-  unitPullback : IsPullback j unitMap q.1 (pullback.fst r e)
+  unitPullback : IsPullback j unitMap q.val (pullback.fst r e)
   /-- The identification of the second factor's unit fibre with the prescribed constant scheme. -/
   unitIso : pullback r e ≅ H
   /-- The identification of unit fibres respects their structure maps to the base. -/
@@ -75,8 +75,8 @@ theorem nonempty_constantMultiplicationFactor
     (LP : RelativeGroupLaw R (Spec.algebraMap R (P → R)))
     (π : SchemeHomOver (G.schemeKerStr n) (Spec.algebraMap R (P → R)))
     (hπ : (G.schemeKerLaw hc n).IsHom LP π)
-    [IsFinite π.1] [Flat π.1] [Surjective π.1] [LocallyOfFinitePresentation π.1] :
-    Nonempty (G.ConstantMultiplicationFactor n (Spec.algebraMap R (P → R)) π.1) := by
+    [IsFinite π.val] [Flat π.val] [Surjective π.val] [LocallyOfFinitePresentation π.val] :
+    Nonempty (G.ConstantMultiplicationFactor n (Spec.algebraMap R (P → R)) π.val) := by
   let g := Spec.algebraMap R (P → R)
   let LK := G.schemeKerLaw hc n
   have hconst : IsFiniteEtale g := inferInstanceAs
@@ -113,15 +113,15 @@ theorem nonempty_constantMultiplicationFactor
       _ = (i ≫ f) ≫ e := congrArg (· ≫ e) hi.symm
   obtain ⟨Q, r, q, hr, hqFlat, hqLfp, hqQc, hqSurj, hpair, LQ, hqHom, _⟩ :=
     exists_groupQuotient_factor_schemeNsmul G hc n i LN hLN hiN
-  have : Flat q.1 := hqFlat
-  have : LocallyOfFinitePresentation q.1 := hqLfp
-  have : QuasiCompact q.1 := hqQc
-  have : Surjective q.1 := hqSurj
+  have : Flat q.val := hqFlat
+  have : LocallyOfFinitePresentation q.val := hqLfp
+  have : QuasiCompact q.val := hqQc
+  have : Surjective q.val := hqSurj
   have hrHom : LQ.IsHom G (⟨r, rfl⟩ : SchemeHomOver (r ≫ f) f) :=
     factor_schemeNsmul_isHom G hc n q hr LQ hqHom
   obtain ⟨γ, hγ, hγact⟩ := exists_subgroupAction_restriction G LK jOver hjHom jN
   obtain ⟨u, D, hunit, hu, hD⟩ :=
-    kernel_of_factored_schemeNsmul_iso G n i q.1 r hr hpair γ hγ hγact π.1 hKpair
+    kernel_of_factored_schemeNsmul_iso G n i q.val r hr hpair γ hγ hγact π.val hKpair
   have : Flat u := MorphismProperty.of_isPullback (P := @Flat) hunit hqFlat
   have : Surjective u := MorphismProperty.of_isPullback (P := @Surjective) hunit hqSurj
   have : Epi u := Flat.epi_of_flat_of_surjective u
@@ -129,17 +129,18 @@ theorem nonempty_constantMultiplicationFactor
     apply (cancel_epi u).mp
     calc
       u ≫ D.hom ≫ g = (u ≫ D.hom) ≫ g := (Category.assoc u D.hom g).symm
-      _ = π.1 ≫ g := congrArg (· ≫ g) hD
-      _ = G.schemeKerStr n := π.2
+      _ = π.val ≫ g := congrArg (· ≫ g) hD
+      _ = G.schemeKerStr n := π.property
       _ = u ≫ pullback.snd r e := hu.symm
   have : IsFiniteEtale (pullback.snd r e) := by
     rw [← hbase]
-    have hIso : IsFiniteEtale D.hom := by constructor
+    have hIso : IsFiniteEtale D.hom := IsFiniteEtale.of_stacks (finiteEtale.of_isIso D.hom)
     exact MorphismProperty.comp_mem (@IsFiniteEtale : MorphismProperty Scheme.{u})
       D.hom g hIso hconst
-  have hrEtale : IsFiniteEtale r := isFiniteEtale_factor_schemeNsmul_of_kernel G n q.1 r hr LQ hrHom
-  have : Surjective (q.1 ≫ r) := by rw [hr]; infer_instance
-  exact ⟨⟨Q, r, q, hr, hrEtale, Surjective.of_comp q.1 r, LQ, hqHom, hrHom, u, hunit,
+  have hrEtale : IsFiniteEtale r :=
+    isFiniteEtale_factor_schemeNsmul_of_kernel G n q.val r hr LQ hrHom
+  have : Surjective (q.val ≫ r) := by rw [hr]; infer_instance
+  exact ⟨⟨Q, r, q, hr, hrEtale, Surjective.of_comp q.val r, LQ, hqHom, hrHom, u, hunit,
     D, hbase, hD⟩⟩
 
 section Coordinates
@@ -170,7 +171,7 @@ theorem ConstantMultiplicationFactor.point_comp_unitIso
     (E : K ≅ Spec (.of B)) (hE : E.hom ≫ Spec.algebraMap R B = G.schemeKerStr n)
     (χ : (P → R) →ₐ[R] B)
     (F : G.ConstantMultiplicationFactor n (Spec.algebraMap R (P → R))
-      (G.schemeKerConstantMap n E hE χ).1)
+      (G.schemeKerConstantMap n E hE χ).val)
     {T : Type u} [CommRing T] [Algebra R T] (z : Spec (.of T) ⟶ K) (φ : B →ₐ[R] T)
     (hz : z ≫ E.hom = Spec.map (CommRingCat.ofHom φ.toRingHom)) :
     (z ≫ F.unitMap) ≫ F.unitIso.hom = Spec.map (CommRingCat.ofHom (φ.comp χ).toRingHom) := by
@@ -188,7 +189,7 @@ theorem ConstantMultiplicationFactor.point_eval_unitIso
     (E : K ≅ Spec (.of B)) (hE : E.hom ≫ Spec.algebraMap R B = G.schemeKerStr n)
     (χ : (P → R) →ₐ[R] B)
     (F : G.ConstantMultiplicationFactor n (Spec.algebraMap R (P → R))
-      (G.schemeKerConstantMap n E hE χ).1)
+      (G.schemeKerConstantMap n E hE χ).val)
     {T : Type u} [CommRing T] [Algebra R T] (z : Spec (.of T) ⟶ K) (φ : B →ₐ[R] T)
     (hz : z ≫ E.hom = Spec.map (CommRingCat.ofHom φ.toRingHom)) (p : P)
     (hp : ∀ a : P → R, φ (χ a) = algebraMap R T (a p)) :
@@ -221,7 +222,7 @@ theorem nonempty_constantMultiplicationFactor_of_coordinates
     (v : P → ((k ⊗[R] B) →ₐ[k] k))
     (hχ : ∀ (p : P) (a : P → R), v p (1 ⊗ₜ[R] χ a) = algebraMap R k (a p)) :
     Nonempty (G.ConstantMultiplicationFactor n (Spec.algebraMap R (P → R))
-      (G.schemeKerConstantMap n E hE χ).1) := by
+      (G.schemeKerConstantMap n E hE χ).val) := by
   let b := Spec.map (CommRingCat.ofHom χ.toRingHom)
   let π := G.schemeKerConstantMap n E hE χ
   obtain ⟨hfin, hflat, hsurj⟩ :=
@@ -229,11 +230,11 @@ theorem nonempty_constantMultiplicationFactor_of_coordinates
   have : IsFinite b := hfin
   have : Flat b := hflat
   have : Surjective b := hsurj
-  have : IsFinite π.1 := inferInstanceAs (IsFinite (E.hom ≫ b))
-  have : Flat π.1 := inferInstanceAs (Flat (E.hom ≫ b))
-  have : Surjective π.1 := inferInstanceAs (Surjective (E.hom ≫ b))
+  have : IsFinite π.val := inferInstanceAs (IsFinite (E.hom ≫ b))
+  have : Flat π.val := inferInstanceAs (Flat (E.hom ≫ b))
+  have : Surjective π.val := inferInstanceAs (Surjective (E.hom ≫ b))
   have : IsLocallyNoetherian (Spec (.of (P → R))) := inferInstance
-  have : LocallyOfFinitePresentation π.1 := inferInstance
+  have : LocallyOfFinitePresentation π.val := inferInstance
   exact G.nonempty_constantMultiplicationFactor n hc LP π hπ
 
 end Coordinates

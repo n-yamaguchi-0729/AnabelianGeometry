@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealCanonicalTameCharacter
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RingTameCharacterProperties
 
 /-!
@@ -36,7 +36,8 @@ theorem finiteIdealTameCharacterGroupMap_pow_eq_uniformizer
     (Q : Ideal B) [Q.IsPrime] (hQ : Q ≠ ⊥) (m : ℕ)
     (π : Localization.AtPrime Q) (hπ : Irreducible π) (σ : Q.inertia G) :
     let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-      SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ
+        (Localization.AtPrime Q)
     (show rootsOfUnity (finiteIdealTameOrder B G Q hQ) Q.ResidueField from
       ((finiteIdealTameCharacterGroupMap B G Q hQ).toFun σ) ^ m).val.val =
       ((IsLocalRing.residue (Localization.AtPrime Q)).toFun
@@ -55,7 +56,8 @@ theorem finiteIdealCanonicalTameCharacterGroupMap_eq_uniformizer
     (Q : Ideal B) [Q.IsPrime] (hQ : Q ≠ ⊥)
     (π : Localization.AtPrime Q) (hπ : Irreducible π) (σ : Q.inertia G) :
     letI : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-      SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ
+        (Localization.AtPrime Q)
     (show rootsOfUnity (finiteIdealTameOrder B G Q hQ) Q.ResidueField from
       (finiteIdealCanonicalTameCharacterGroupMap A B G Q hQ).toFun σ).val.val =
       ((IsLocalRing.residue (Localization.AtPrime Q)).toFun

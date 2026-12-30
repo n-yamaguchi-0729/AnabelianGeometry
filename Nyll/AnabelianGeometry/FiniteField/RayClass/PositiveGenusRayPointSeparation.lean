@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,9 +14,9 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFRatFuncEq
 public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeEqFinrankAdjoinEqMaxNegOrd
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.FiniteDimensionalLSpaceZero
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveFiniteDimensionalAdjoinSimple
-public import Nyll.AlgebraicCurves.Places.Orders.TranscendentalOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
 public import Nyll.SchemeTheory.ProjectiveSpace.PuncturedProjectiveLineBaseChange
 
 /-! # Positive-genus separation by actual rational-point ray Frobenius -/
@@ -33,7 +33,8 @@ open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.Algebra
 
 namespace EtaleFundamentalGroups.Tame
 
-attribute [local instance] MvPolynomial.gradedAlgebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
   projectiveLine_smoothOfRelativeDimension projectiveSpace_geometricallyIntegral
 
 private theorem nonempty_ratFunc_algEquiv_of_single_pole
@@ -45,7 +46,7 @@ private theorem nonempty_ratFunc_algEquiv_of_single_pole
     Nonempty (RatFunc k ≃ₐ[k] F) := by
   classical
   have hqord : q.ord x = -1 := by
-    rw [h, Finsupp.sub_apply, Finsupp.single_eq_of_ne hpq.symm, Finsupp.single_eq_same, zero_sub]
+    rw [h, sub_apply, Finsupp.single_eq_of_ne hpq.symm, Finsupp.single_eq_same, zero_sub]
   have htrans : Transcendental k x := q.transcendental_of_ord_ne_zero (by rw [hqord]; norm_num)
   have : Nonempty (Place k F) := ⟨q⟩
   have : FiniteDimensional k (LSpace (0 : Divisor k F)) := finiteDimensional_lSpace_zero k F
@@ -58,7 +59,7 @@ private theorem nonempty_ratFunc_algEquiv_of_single_pole
     · subst v
       rw [Finsupp.single_eq_same, hqord]
       norm_num
-    · rw [Finsupp.single_eq_of_ne hv, h, Finsupp.sub_apply, Finsupp.single_eq_of_ne hv, sub_zero]
+    · rw [Finsupp.single_eq_of_ne hv, h, sub_apply, Finsupp.single_eq_of_ne hv, sub_zero]
       by_cases hvp : v = p
       · subst v
         rw [Finsupp.single_eq_same]

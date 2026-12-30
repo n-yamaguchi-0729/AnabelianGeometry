@@ -8,6 +8,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.NativeFrobeniusNorm
+meta import Nyll.SchemeTheory.Compat.KernelExact
 
 /-!
 # Common Frobenius value on the original fixed base
@@ -84,27 +85,26 @@ variable
     [ambientClosureRatFuncTower : IsScalarTower (RatFunc k) K (SeparableClosure K)]
     [ambientClosureConstantRatFuncTower : IsScalarTower k (RatFunc k) (SeparableClosure K)]
 
-omit kRatK kRatKTower kFunctionField intrinsicClosureRatFuncAlgebra intrinsicClosureRatFuncTower
-    intrinsicClosureConstantRatFuncTower ambientClosureRatFuncAlgebra ambientClosureRatFuncTower
-    ambientClosureConstantRatFuncTower in
-private theorem intrinsicFrobeniusAuxiliaryProperties
-    (T : FiniteGaloisSubextension H.field)
-    (e : SeparableClosure (abstractFixedField K (SeparableClosure K) H.field)
-      ≃ₐ[abstractFixedField K (SeparableClosure K) H.field] SeparableClosure K)
-    (σ : intrinsicFixedBaseFrobeniusElements k K H T e) :
-    let F := abstractFixedField K (SeparableClosure K) H.field
-    let LI := fixedBaseFrobeniusAuxiliaryField k K H T e σ
-    IsScalarTower k F LI ∧ FiniteDimensional F LI ∧ Algebra.IsSeparable F LI := by
-  intro F LI
-  let E := abstractRelativeFixedField K (SeparableClosure K) T.below
-  let TI := finiteGaloisAbstractExtensionOfEmbedding F E (e.symm.toAlgHom.comp E.val)
-  have ht : IsScalarTower k F LI := IsScalarTower.of_algebraMap_eq
-    (R := k) (S := F) (A := LI)
-    (fun x => Subtype.ext (IsScalarTower.algebraMap_apply k F (SeparableClosure F) x))
-  have hf : FiniteDimensional F LI :=
-    frobeniusFixedField_finiteDimensional F (SeparableClosure F)
-      (fullConstantDegreeData k F (SeparableClosure F)) (intrinsicFiniteAbstractBase F) TI σ
-  exact ⟨ht, hf, IntermediateField.isSeparable_tower_bot F (K := SeparableClosure F) LI⟩
+private theorem common_value_of_norm_eq (F L M : Type v) {Y : Type*}
+    [Field F] [Field L] [Field M] [Algebra k F] [Algebra k L] [Algebra k M]
+    [Algebra F L] [Algebra F M] [IsScalarTower k F L] [IsScalarTower k F M]
+    [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F] [FunctionField k F]
+    [FiniteDimensional F L] [Algebra.IsSeparable F L]
+    [FiniteDimensional F M] [Algebra.IsSeparable F M]
+    [AlgebraicCurve.HasPrincipalDivisors k F] [AlgebraicCurve.HasPrincipalDivisors k L]
+    [AlgebraicCurve.HasPrincipalDivisors k M]
+    (φ : L ≃ₐ[F] M) (f g : IdeleClassGroup k F → Y) (z : Y)
+    (u : ∀ a : IdeleClassGroup k L,
+      (IdeleClassGroup.normalizedDegree (k := k) a).toAdd = 1 →
+      g (IdeleClassGroup.norm (k := k) (K := F) (L := L) a) = z)
+    (v : ∀ b : IdeleClassGroup k M,
+      (IdeleClassGroup.normalizedDegree (k := k) b).toAdd = 1 →
+      f (IdeleClassGroup.norm (k := k) (K := F) (L := M) b) = z) :
+    ∃ c, f c = z ∧ g c = f c := by
+  obtain ⟨a, b, ha, hb, h⟩ :=
+    IdeleClassGroup.exists_normalizedDegree_one_norm_eq_of_algEquiv k F L M φ
+  have e := (congrArg f h).trans (v b hb)
+  exact ⟨_, e, (u a ha).trans e.symm⟩
 
 /-- An actual degree-one norm supplies the same Frobenius value in the two
 finite reciprocity maps on the fixed base. -/
@@ -131,62 +131,27 @@ theorem exists_common_frobenius_value_of_intrinsicLift
   let LI := fixedBaseFrobeniusAuxiliaryField k K H T e σ
   let LA := ambientFrobeniusAuxiliaryField k K (SeparableClosure K) H T σA
   let φ : LI ≃ₐ[F] LA := intrinsicConstantFrobeniusFixedFieldEquivAmbientFixedField k K H T e σ
-  have hI := intrinsicFrobeniusAuxiliaryProperties k K H T e σ
-  let towerI : IsScalarTower k F LI := hI.1
-  let finiteI : FiniteDimensional F LI := hI.2.1
-  let sepI : Algebra.IsSeparable F LI := hI.2.2
-  let towerA : IsScalarTower k F LA :=
-    relativeFixedField_constantTower k K (SeparableClosure K) H.field
-      (D.frobeniusFixedField HR T.field T.below σA)
-      (D.frobeniusFixedField_le HR T.field T.below σA)
-  let : FiniteDimensional F LA := φ.toLinearEquiv.finiteDimensional
-  let : Algebra.IsSeparable F LA := AlgEquiv.Algebra.isSeparable φ
-  let principalI : AlgebraicCurve.HasPrincipalDivisors k LI :=
+  let : Finite (HR.field.toSubgroup ⧸ extensionSubgroup HR.field T.field T.below) := T.finite
+  let S := D.frobeniusFixedField HR T.field T.below σA
+  let hSH := D.frobeniusFixedField_le HR T.field T.below σA
+  let : IsScalarTower k F LA :=
+    relativeFixedField_constantTower k K (SeparableClosure K) H.field S hSH
+  let : FiniteDimensional F LA :=
+    abstractRelativeFixedField_finiteDimensional K (SeparableClosure K) H.field S hSH H.finite
+      (D.frobeniusFixedField_finite HR T.field T.below σA)
+  let : FiniteDimensional F LI := φ.symm.toLinearEquiv.finiteDimensional
+  let : IsScalarTower k F LI := IsScalarTower.of_algebraMap_eq (R := k) (S := F) (A := LI)
+    (fun x => Subtype.ext (IsScalarTower.algebraMap_apply k F (SeparableClosure F) x))
+  let : Algebra.IsSeparable F LI :=
+    IntermediateField.isSeparable_tower_bot F (K := SeparableClosure F) LI
+  let : AlgebraicCurve.HasPrincipalDivisors k LI :=
     (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k F LI).toHasPrincipalDivisors
+  let : Algebra.IsSeparable F LA := AlgEquiv.Algebra.isSeparable φ
   let : AlgebraicCurve.HasPrincipalDivisors k LA :=
     (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k F LA).toHasPrincipalDivisors
-  let fieldF : Field F := inferInstance
-  let fieldI : Field LI := inferInstance
-  let fieldA : Field LA := inferInstance
-  let algkF : Algebra k F := inferInstance
-  let algkI : Algebra k LI := fixedBaseFrobeniusAuxiliaryConstantAlgebra k K H T e σ
-  let algkA : Algebra k LA := inferInstance
-  let algFI : Algebra F LI := inferInstance
-  let algFA : Algebra F LA := inferInstance
-  let hW := @IdeleClassGroup.exists_normalizedDegree_one_norm_eq_of_algEquiv k F LI LA
-    ‹Field k› ‹Finite k› fieldF fieldI fieldA algkF algkI algkA algFI algFA towerI towerA
-    ‹Algebra (RatFunc k) F› ‹IsScalarTower k (RatFunc k) F› ‹FunctionField k F› finiteI sepI φ
-  obtain ⟨cI, cA, hDegI, hDegA, hNorm⟩ := hW
-  let nativeEval := @native_frobenius_norm_eq_ambient k K kField kFinite KField kK
-    kRatK kRatKTower kFunctionField kClosure kClosureTower H
-    fixedBaseRatFuncAlgebra fixedBaseRatFuncTower fixedBaseFunctionField
-    intrinsicClosureAlgebra intrinsicClosureRatFuncAlgebra fixedBaseClosureConstantTower
-    intrinsicClosureRatFuncTower intrinsicClosureConstantRatFuncTower
-    T ‹IsMulCommutative T.extensionQuotient› e σ finiteI sepI towerI principalI
-  have hNative := nativeEval cI hDegI
-  let Ω := SeparableClosure K
-  let fieldΩ : Field Ω := inferInstance
-  let algebraΩ : Algebra K Ω := inferInstance
-  let galoisΩ : IsGalois K Ω := inferInstance
-  let closedΩ : IsSepClosed Ω := inferInstance
-  let ambientEval := @fixedFieldArtin_frobenius_primeNorm k K Ω kField kFinite KField fieldΩ
-    kK kRatK kRatKTower kFunctionField algebraΩ kClosure ambientClosureRatFuncAlgebra
-    kClosureTower ambientClosureRatFuncTower ambientClosureConstantRatFuncTower galoisΩ closedΩ
-    H T ‹IsMulCommutative T.extensionQuotient› σA
-  have hA := ambientEval cA hDegA
-  let principalF : AlgebraicCurve.HasPrincipalDivisors k F :=
-    (isCurveOver k F).toHasPrincipalDivisors
-  let x := (@IdeleClassGroup.norm k F LI kField fieldF fieldI
-    algkF algkI algFI towerI finiteI sepI principalI principalF) cI
-  let y := (IdeleClassGroup.norm (k := k) (K := F) (L := LA)) cA
-  have hxy : x = y := hNorm
-  have hx : native x = z := by
-    with_reducible_and_instances exact hNative
-  have hy : ambient y = z := by
-    with_reducible_and_instances exact hA
-  have hz : ambient x = z := (congrArg (fun t : IdeleClassGroup k F => ambient t) hxy).trans hy
-  exact ⟨x, hz, hx.trans hz.symm⟩
-
+  refine common_value_of_norm_eq k F LI LA φ ambient native z ?_ ?_
+  · nyll_kernel_exact native_frobenius_norm_eq_ambient k K H T e σ
+  · nyll_kernel_exact fixedFieldArtin_frobenius_primeNorm k K (SeparableClosure K) H T σA
 
 end IntrinsicLiftValue
 

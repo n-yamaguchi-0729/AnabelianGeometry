@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -189,10 +189,10 @@ theorem namedSquareModels_actual_points_exists_geometric_square
     let embT := finiteEtaleGenericHomFunctionFieldAlgHom WT liftT
     let _ANΩS : Algebra (originalFieldGeometricScheme E κ s).functionField Ωs :=
       (embS.toRingHom.comp
-        (JκS.hom.functionFieldMap JκS.hom.homeomorph.surjective.denseRange)).toAlgebra
+        (JκS.hom.denseFieldMap JκS.hom.homeomorph.surjective.denseRange)).toAlgebra
     let _ANΩT : Algebra (originalFieldGeometricScheme E κ t).functionField Ωt :=
       (embT.toRingHom.comp
-        (JκT.hom.functionFieldMap JκT.hom.homeomorph.surjective.denseRange)).toAlgebra
+        (JκT.hom.denseFieldMap JκT.hom.homeomorph.surjective.denseRange)).toAlgebra
     ∀ (_hmodelarithS : rationalConfigurationArithmeticBasePoint E κ s Ωs =
         namedModelPoint AS ys w JS)
       (_hmodelarithT : rationalConfigurationArithmeticBasePoint E κ t Ωt =

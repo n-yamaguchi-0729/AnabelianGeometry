@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleCohomology.Classical.AbelianRestrictionPullback
-public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.EtaleRestriction
 public import Nyll.EtaleCohomology.Classical.EtaleRestrictionNaturality
 public import Nyll.EtaleCohomology.Classical.EtaleRestrictionObjectNaturality
@@ -17,8 +16,6 @@ public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
 public import Nyll.EtaleCohomology.Classical.SheafH0TerminalTransport
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.EtaleCohomology.Sites.EtaleRestrictionSections
-public import Nyll.EtaleCohomology.Sites.ZariskiGlobalSections
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Basic
@@ -39,6 +36,8 @@ original coefficient image in native Gm cohomology.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
@@ -65,7 +64,7 @@ theorem etaleRootsOfUnityRestriction_ι :
   let i := kernel.ι (etaleMultiplicativeGroupPower X n)
   change (I.inv.app _ ≫ etaleRootsOfUnityPullback f n) ≫
     kernel.ι (etaleMultiplicativeGroupPower U n) = _
-  rw [Category.assoc, etaleRootsOfUnityPullback_ι, ← Category.assoc,
+  rw [Category.assoc, etaleRootsOfUnityPullback, kernel.lift_ι, ← Category.assoc,
     ← I.inv.naturality i, Category.assoc,
     ← etaleMultiplicativeGroupPullback_restriction]
   rw [← Category.assoc (I.inv.app _) (I.hom.app _),
@@ -117,65 +116,6 @@ instance etaleRootsOfUnityRestriction_isIso :
       ((etaleRootsOfUnityRestriction_ι f n).trans hι.symm)
   rw [he]
   exact inferInstance
-
-/-- Sections of the original Kummer sheaf on an étale object are native
-degree-zero Kummer classes on that object's own scheme. -/
-def etaleRootsOfUnitySectionsEquiv :
-    (etaleRootsOfUnitySheaf X n).obj.obj (op (Scheme.Etale.mk f)) ≃+
-      Sheaf.H.{u} (etaleRootsOfUnitySheaf U n) 0 := by
-  let W := (zariskiToEtale U).obj ⊤
-  let hW : IsTerminal W :=
-    (MorphismProperty.Over.mkIdTerminal
-      (show MorphismProperty Scheme.{u} from @Etale) U).ofIso
-        (zariskiToEtaleTopIso U).symm
-  let c := (etaleRestrictionTopObjectSectionIso f (etaleRootsOfUnitySheaf X n)).symm ≪≫
-    ((sheafToPresheaf U.smallEtaleTopology AddCommGrpCat.{u}).mapIso
-      (asIso (etaleRootsOfUnityRestriction f n))).app (op W)
-  exact c.addCommGroupIsoToAddEquiv.trans
-    (Sheaf.H.equiv₀.{u} (etaleRootsOfUnitySheaf U n) hW).symm
-
-/-- The native class retains the actual restriction component at the
-terminal top-open object. -/
-theorem etaleRootsOfUnitySectionsEquiv_apply
-    (s : (etaleRootsOfUnitySheaf X n).obj.obj (op (Scheme.Etale.mk f))) :
-    let W := (zariskiToEtale U).obj ⊤
-    let hW : IsTerminal W :=
-      (MorphismProperty.Over.mkIdTerminal
-        (show MorphismProperty Scheme.{u} from @Etale) U).ofIso
-          (zariskiToEtaleTopIso U).symm
-    Sheaf.H.equiv₀.{u} (etaleRootsOfUnitySheaf U n) hW
-        (etaleRootsOfUnitySectionsEquiv f n s) =
-      (etaleRootsOfUnityRestriction f n).hom.app (op W)
-        ((etaleRestrictionTopObjectSectionIso f (etaleRootsOfUnitySheaf X n)).inv s) := by
-  intro W hW
-  exact (Sheaf.H.equiv₀.{u} (etaleRootsOfUnitySheaf U n) hW).apply_symm_apply _
-
-/-- The same original section comparison evaluated at the identity object
-of the source scheme's small étale site. -/
-def etaleRootsOfUnityIdentitySectionsEquiv :
-    (etaleRootsOfUnitySheaf X n).obj.obj (op (Scheme.Etale.mk f)) ≃+
-      (etaleRootsOfUnitySheaf U n).obj.obj (op (Scheme.Etale.mk (𝟙 U))) :=
-  (etaleRootsOfUnitySectionsEquiv f n).trans
-    (Sheaf.H.equiv₀.{u} (etaleRootsOfUnitySheaf U n)
-      (MorphismProperty.Over.mkIdTerminal
-        (show MorphismProperty Scheme.{u} from @Etale) U))
-
-/-- Passing to identity-object sections uses the original presheaf map
-from the top-open object, with no independent choice of roots. -/
-theorem etaleRootsOfUnityIdentitySectionsEquiv_apply
-    (s : (etaleRootsOfUnitySheaf X n).obj.obj (op (Scheme.Etale.mk f))) :
-    etaleRootsOfUnityIdentitySectionsEquiv f n s =
-      (etaleRootsOfUnitySheaf U n).obj.map (zariskiToEtaleTopIso U).inv.op
-        ((etaleRootsOfUnityRestriction f n).hom.app
-          (op ((zariskiToEtale U).obj ⊤))
-          ((etaleRestrictionTopObjectSectionIso f (etaleRootsOfUnitySheaf X n)).inv s)) := by
-  let hU := MorphismProperty.Over.mkIdTerminal
-    (show MorphismProperty Scheme.{u} from @Etale) U
-  let hW := hU.ofIso (zariskiToEtaleTopIso U).symm
-  change Sheaf.H.equiv₀.{u} (etaleRootsOfUnitySheaf U n) hU
-    (etaleRootsOfUnitySectionsEquiv f n s) = _
-  rw [← sheafH0_restriction (etaleRootsOfUnitySheaf U n) hU hW
-    (zariskiToEtaleTopIso U).inv, etaleRootsOfUnitySectionsEquiv_apply]
 
 /-- The original restriction-composition isomorphism preserves the
 original Kummer kernels, through their unchanged inclusions in Gm. -/

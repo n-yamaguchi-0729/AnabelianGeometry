@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -18,8 +18,8 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.ConstantFieldDeckAction
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldPointSemilinearNaturality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.NativeSourceAbelianComparison
 public import Nyll.EtaleFundamentalGroups.Inertia.ClosedPointPlaceTransport
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.ArtinFrobeniusDetection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.ArtinFrobeniusDetection
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 
 /-! # The tame abelian quotient and its ray class coordinates -/
@@ -43,7 +43,7 @@ open AnabelianGeometry.ArithmeticIsomorphisms
 section NativeTameConstantCover
 
 attribute [local instance] Inertia.placeBaseAmbientAlgebra Inertia.placeBaseAmbientTower
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ] [IsSepClosed κ]
   (E : IntermediateField k κ)

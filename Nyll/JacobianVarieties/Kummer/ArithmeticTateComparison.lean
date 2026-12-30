@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 public import Nyll.JacobianVarieties.Kummer.ArithmeticGenericTate
 public import Nyll.JacobianVarieties.Kummer.AbelJacobiTate
 public import Nyll.AlgebraicCurves.Models.Construction.Transport
@@ -39,6 +41,8 @@ One fixed base-point correction is removed on the Tate side.
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 universe u v
 
@@ -114,8 +118,69 @@ private theorem sourceAction_projection_computations
       change Spec.map (CommRingCat.ofHom (algebraMap K Ω) ≫ CommRingCat.ofHom a.toRingHom) =
         Spec.map (CommRingCat.ofHom σ.toRingHom ≫ CommRingCat.ofHom (algebraMap K Ω))
       rw [Spec.map_comp, Spec.map_comp]
+      change point ≫ b = Spec.map (CommRingCat.ofHom (algebraMap K Ω)) at hK
       rw [← hK, ← Category.assoc, hsource, Category.assoc, hbase, Category.assoc]
     exact congrArg (fun m => m.hom) (Spec.map_injective hspec)
+
+/-- A single change of base point works for every compatible action on the generic fibre. -/
+private theorem genericSourceCorrection
+    (k K Ω : Type u) [Field k] [Field K] [Field Ω] [Algebra k K] [IsSepClosure k K]
+    [IsSepClosed Ω] {C : Scheme.{u}} (c : C ⟶ Spec (.of k))
+    (point : Spec (.of Ω) ⟶ pullback c (specMap k K)) :
+    let Y := pullback c (specMap k K)
+    let s := pullbackSymmetry c (specMap k K)
+    let xi := point ≫ s.hom
+    let p := pullback.snd (specMap k K) c
+    ∃ α : K ≃ₐ[k] K, ∀ (σ : K ≃ₐ[k] K) (θ : Y ≅ Y) (a : Ω ≃+* Ω),
+      θ.hom ≫ pullback.fst c (specMap k K) = pullback.fst c (specMap k K) →
+      θ.hom ≫ pullback.snd c (specMap k K) =
+        pullback.snd c (specMap k K) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) →
+      Spec.map (CommRingCat.ofHom a.toRingHom) ≫ point = point ≫ θ.hom →
+      ∃ g : Aut (fiber (xi ≫ p)),
+        arithmeticFundamentalGroupHom k K c (xi ≫ p) g = α * σ * α⁻¹ ∧
+        ∀ (Z : FiniteEtale C) (z : (fiber (xi ≫ p)).obj Z),
+          (fiberObjEquivHom (xi ≫ p) Z (g.asIso.hom.app Z z)).left =
+            Spec.map (CommRingCat.ofHom a.toRingHom) ≫
+              (fiberObjEquivHom (xi ≫ p) Z z).left := by
+  intro Y s xi p
+  let b := pullback.fst (specMap k K) c
+  have hsp : s.hom ≫ p = pullback.fst c (specMap k K) := by
+    exact pullbackSymmetry_hom_comp_snd c (specMap k K)
+  have hsb : s.hom ≫ b = pullback.snd c (specMap k K) := by
+    exact pullbackSymmetry_hom_comp_fst c (specMap k K)
+  let ι : K →+* Ω := (Spec.preimage (xi ≫ b)).hom
+  let : Algebra K Ω := ι.toAlgebra
+  let : Algebra k Ω := (ι.comp (algebraMap k K)).toAlgebra
+  let : IsScalarTower k K Ω := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  have hK : xi ≫ b = ξ K Ω := (Spec.map_preimage (xi ≫ b)).symm
+  have hbase : (xi ≫ p) ≫ c = ξ k Ω := by
+    calc
+      (xi ≫ p) ≫ c = (xi ≫ b) ≫ specMap k K := by
+        simp only [p, b, Category.assoc, pullback.condition]
+      _ = ξ K Ω ≫ specMap k K := congrArg (fun z => z ≫ specMap k K) hK
+      _ = ξ k Ω := by
+        change Spec.map (CommRingCat.ofHom (algebraMap K Ω)) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap k K)) =
+            Spec.map (CommRingCat.ofHom (algebraMap k Ω))
+        rw [← Spec.map_comp]
+        rfl
+  obtain ⟨α, hα⟩ := arithmeticFundamentalGroupHom_sourceAction k K Ω c (xi ≫ p) hbase
+  refine ⟨α, ?_⟩
+  intro σ θ a hproj hbaseθ hsource
+  let e := Scheme.Spec.mapIso a.toCommRingCatIso.op
+  have hp : xi ≫ p = point ≫ pullback.fst c (specMap k K) :=
+    (Category.assoc point s.hom p).trans (congrArg (point ≫ ·) hsp)
+  have hb : point ≫ pullback.snd c (specMap k K) = ξ K Ω :=
+    ((Category.assoc point s.hom b).trans (congrArg (point ≫ ·) hsb)).symm.trans hK
+  obtain ⟨hz, hρ⟩ := sourceAction_projection_computations k K Ω point
+    (pullback.fst c (specMap k K)) (pullback.snd c (specMap k K)) θ a σ hsource hproj hbaseθ hb
+  have fixed : e.hom ≫ (xi ≫ p) = xi ≫ p := by rw [hp]; exact hz
+  exact ⟨_, hα e a.toRingHom rfl σ hρ fixed, fiberSourceIso_aut_point (xi ≫ p) e fixed⟩
+
+/-- Changing the base point removes the conjugation on each torsion coordinate. -/
+private theorem smul_conjugated_action {Γ X : Type*} [Group Γ] [MulAction Γ X]
+    (α τ : Γ) (x : X) : α • ((α⁻¹ * τ * α) • x) = τ • (α • x) := by
+  rw [smul_smul, smul_smul, mul_assoc α⁻¹, mul_inv_cancel_left]
 
 /-- The existing geometric Tate isomorphism can be chosen equivariantly for
 all arithmetic Galois elements, acting on the original Jacobian's points. -/
@@ -126,13 +191,12 @@ theorem exists_arithmetic_abelJacobi_fullTate_equiv
     (ε : SchemeHomOver (𝟙 (Spec (.of k))) c)
     (D : RelativePic0Designation k c)
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
-    [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase]
- :
+    [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase] :
     let : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
     let : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
     let Y := pullback c (specMap k K)
     let : IsIntegral Y :=
-      SmoothProperCurve.isIntegral_pullback_Spec_field k c (specMap k K)
+      SmoothProperCurve.isIntegral_pullback_Spec_field (specMap k K)
     let s := pullbackSymmetry c (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) := IsIntegral.of_isIso s.hom
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD
@@ -163,32 +227,41 @@ theorem exists_arithmetic_abelJacobi_fullTate_equiv
       C := Y
       toBase := baseChange k c K }
   obtain ⟨hbar, hP⟩ := exists_representsRelSubPic_baseChange k c ε D hD K
+  let : IsProper (D.baseChange K).toBase :=
+    inferInstanceAs (IsProper (pullback.snd D.toBase (specMap k K)))
+  let : Smooth (D.baseChange K).toBase :=
+    inferInstanceAs (Smooth (pullback.snd D.toBase (specMap k K)))
+  let : GeometricallyConnected (D.baseChange K).toBase :=
+    inferInstanceAs (GeometricallyConnected (pullback.snd D.toBase (specMap k K)))
   let H := RepresentsRelSubPic.relativeGroupLaw
     (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
   let hH : H.IsCommutative := RepresentsRelSubPic.relativeGroupLaw_isCommutative
     (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
-  let B := G.algPointsBaseChangeEquiv hc H hH
+  let : AddCommGroup (H.AlgPoints hH K) :=
+    RelativeGroupLaw.AlgPoints.instAddCommGroup (L := H) (hc := hH) (T := K)
+  let B : H.AlgPoints hH K ≃+ G.AlgPoints hc K := G.algPointsBaseChangeEquiv hc H hH
     (RepresentsRelSubPic.relativeGroupLaw_mul_eq_baseChange_mul_of_nonempty_poincare_iso_ofR
       k c ε D hD K hbar hP)
   let ajK : SchemeHomOver (baseChange k c K) (D.baseChange K).toBase :=
-    ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.1)
+    ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.val)
       (pullback.snd c (specMap k K))
-      (by rw [Category.assoc, aj.2, pullback.condition]), pullback.lift_snd _ _ _⟩
+      (by rw [Category.assoc, aj.property, pullback.condition]), pullback.lift_snd _ _ _⟩
   obtain ⟨eT, heT⟩ := exists_abelJacobi_fullTate_equiv M (sectionBaseChange K ε)
     (D.baseChange K) hbar ajK
     (abelJacobi_point_class_baseChange k c ε D hD aj hclass K hbar hP) Ω (η ≫ q)
-  let epull : FiniteEtale (pullback (specMap k K) c) ≌ FiniteEtale (pullback c (specMap k K)) :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ s.symm
-  let : (FiniteEtale.pullback s.hom).IsEquivalence := epull.isEquivalence_functor
+  let : (FiniteEtale.pullback s.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let eπ := fundamentalGroupEquivOfPullbackEquivalence s.hom (η ≫ q)
   let eab := TopologicalAbelianization.congr eπ
   let E₀ := eab.symm.trans (eT.trans (ProCGroups.FullTateModule.mapEquiv B))
-  let jR := fieldSourceAbsoluteGaloisHom Y.functionField Ω q
+  let jR := fun ρ : Ω ≃ₐ[Y.functionField] Ω =>
+    fundamentalGroupHom q η (toAut (fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ)
   let jL := fun ρ : Ω ≃ₐ[Y.functionField] Ω => eπ (jR ρ)
   let μ := fun ρ : Ω ≃ₐ[Y.functionField] Ω =>
     ProCGroups.FullTateModule.mapEquiv B
-      (H.fundamentalGroupEquivFullTateAt hH (η ≫ q ≫ ajK.1)
-        (fundamentalGroupHom (q ≫ ajK.1) η
+      (H.fundamentalGroupEquivFullTateAt hH (η ≫ q ≫ ajK.val)
+        (fundamentalGroupHom (q ≫ ajK.val) η
           (toAut (fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ)))
   have hE (ρ : Ω ≃ₐ[Y.functionField] Ω) :
       E₀ (TopologicalAbelianization.mk _ (jL ρ)) = μ ρ := by
@@ -199,42 +272,16 @@ theorem exists_arithmetic_abelJacobi_fullTate_equiv
       (eT (eab.symm (TopologicalAbelianization.mk _ (jL ρ)))) = μ ρ
     rw [← heab, eab.symm_apply_apply, heT]
     apply congrArg (ProCGroups.FullTateModule.mapEquiv B)
-    exact fundamentalGroupHom_comp_apply q ajK.1 η
+    exact fundamentalGroupHom_comp_apply q ajK.val η
       (fun z a => H.fundamentalGroupEquivFullTateAt hH z a)
       (toAut (fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ)
   have : Smooth (baseChange k c K) := SmoothOfRelativeDimension.smooth_one _
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral Y := IsNormalIntegral.of_stalks Y
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk (baseChange k c K) z).2)
-  let : QuasiSeparatedSpace Y :=
-    quasiSeparatedSpace_of_quasiSeparated (baseChange k c K)
-  let : IsDominant q := genericPoint_isDominant Y
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (baseChange k c K) z).2)
   have hjL : Function.Surjective jL :=
-    eπ.surjective.comp (fieldSourceAbsoluteGaloisHom_surjective Y.functionField Ω q)
+    eπ.surjective.comp (genericFieldAction_surjective Y Ω)
   let p := pullback.snd (specMap k K) c
-  let b := pullback.fst (specMap k K) c
-  have hsp : s.hom ≫ p = pullback.fst c (specMap k K) := by
-    exact pullbackSymmetry_hom_comp_snd c (specMap k K)
-  have hsb : s.hom ≫ b = pullback.snd c (specMap k K) := by
-    exact pullbackSymmetry_hom_comp_fst c (specMap k K)
-  let ι : K →+* Ω := (Spec.preimage (xi ≫ b)).hom
-  let : Algebra K Ω := ι.toAlgebra
-  let : Algebra k Ω := (ι.comp (algebraMap k K)).toAlgebra
-  let : IsScalarTower k K Ω := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have hK : xi ≫ b = ξ K Ω := (Spec.map_preimage (xi ≫ b)).symm
-  have hbase : (xi ≫ p) ≫ c = ξ k Ω := by
-    calc
-      (xi ≫ p) ≫ c = (xi ≫ b) ≫ specMap k K := by
-        simp only [p, b, Category.assoc, pullback.condition]
-      _ = ξ K Ω ≫ specMap k K := congrArg (fun z => z ≫ specMap k K) hK
-      _ = ξ k Ω := by
-        change Spec.map (CommRingCat.ofHom (algebraMap K Ω)) ≫
-          Spec.map (CommRingCat.ofHom (algebraMap k K)) =
-            Spec.map (CommRingCat.ofHom (algebraMap k Ω))
-        rw [← Spec.map_comp]
-        rfl
-  obtain ⟨α, hα⟩ := arithmeticFundamentalGroupHom_sourceAction k K Ω c (xi ≫ p) hbase
+  obtain ⟨α, hα⟩ := genericSourceCorrection k K Ω c (η ≫ q)
   have htwist (σ : K ≃ₐ[k] K) (x : TopologicalAbelianization (Aut (fiber xi))) :
       E₀ (geometricAbelianGaloisAction k K C c xi (α * σ * α⁻¹) x) =
         ProCGroups.FullTateModule.mapHom
@@ -243,38 +290,7 @@ theorem exists_arithmetic_abelJacobi_fullTate_equiv
     obtain ⟨ρ, rfl⟩ := hjL v
     obtain ⟨θ, a, ha, hθproj, hθbase, hsource, hμ⟩ :=
       abelJacobi_generic_fullTate_coefficient_equivariant c ε D hD aj hclass hbar hP Ω σ
-    let e := Scheme.Spec.mapIso a.toCommRingCatIso.op
-    have hsource' : e.hom ≫ (η ≫ q) = (η ≫ q) ≫ θ.hom := hsource
-    have hz : e.hom ≫ (xi ≫ p) = xi ≫ p := by
-      calc
-        e.hom ≫ (xi ≫ p) = e.hom ≫ ((η ≫ q) ≫ pullback.fst c (specMap k K)) := by
-          change e.hom ≫ (((η ≫ q) ≫ s.hom) ≫ p) = _
-          rw [Category.assoc (η ≫ q) s.hom p, hsp]
-        _ = ((η ≫ q) ≫ θ.hom) ≫ pullback.fst c (specMap k K) := by
-          rw [← Category.assoc, hsource']
-        _ = (η ≫ q) ≫ pullback.fst c (specMap k K) := by
-          rw [Category.assoc, hθproj]
-        _ = xi ≫ p := by
-          change _ = ((η ≫ q) ≫ s.hom) ≫ p
-          rw [Category.assoc (η ≫ q) s.hom p, hsp]
-    have hρspec : Spec.map (CommRingCat.ofHom (a.toRingHom.comp (algebraMap K Ω))) =
-        Spec.map (CommRingCat.ofHom ((algebraMap K Ω).comp σ.toRingHom)) := by
-      change Spec.map (CommRingCat.ofHom (algebraMap K Ω) ≫ CommRingCat.ofHom a.toRingHom) =
-        Spec.map (CommRingCat.ofHom σ.toRingHom ≫ CommRingCat.ofHom (algebraMap K Ω))
-      rw [Spec.map_comp, Spec.map_comp]
-      change e.hom ≫ ξ K Ω = ξ K Ω ≫ Spec.map (CommRingCat.ofHom σ.toRingHom)
-      rw [← hK]
-      change e.hom ≫ (((η ≫ q) ≫ s.hom) ≫ b) =
-        (((η ≫ q) ≫ s.hom) ≫ b) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom)
-      rw [Category.assoc (η ≫ q) s.hom b, hsb, ← Category.assoc, hsource',
-        Category.assoc, hθbase, Category.assoc]
-      simp only [Category.assoc]
-    have hρ : a.toRingHom.comp (algebraMap K Ω) =
-        (algebraMap K Ω).comp σ.toRingHom :=
-      congrArg (fun m => m.hom) (Spec.map_injective hρspec)
-    let g : Aut (fiber (xi ≫ p)) :=
-      Aut.of (fiberSourceIso (xi ≫ p) e ≪≫ eqToIso (congrArg fiber hz))
-    have hlabel := hα e a.toRingHom rfl σ hρ hz
+    obtain ⟨g, hlabel, hg⟩ := hα σ θ a hθproj hθbase hsource
     let ρ' := KummerTheory.semilinearGaloisConjugate
       θ.hom.functionFieldRingEquivOfIsOpenImmersion a ha ρ
     have hj (τ : Ω ≃ₐ[Y.functionField] Ω) (Z : FiniteEtale C)
@@ -285,20 +301,9 @@ theorem exists_arithmetic_abelJacobi_fullTate_equiv
             (fiberObjEquivHom (xi ≫ p) Z z).left :=
       fundamentalGroupHom_point_of_point_action p xi (jL τ) τ.toRingHom
         (fundamentalGroupHom_point_of_point_action s.hom (η ≫ q) (jR τ) τ.toRingHom
-          (fundamentalGroupHom_point_of_point_action q η
-            (suppliedGaloisEquivFundamentalGroup Y.functionField Ω τ) τ.toRingHom
-            (suppliedGaloisEquivFundamentalGroup_point Y.functionField Ω τ))) Z z
-    have hg (Z : FiniteEtale C) (z : (fiber (xi ≫ p)).obj Z) :
-        (fiberObjEquivHom (xi ≫ p) Z (g.asIso.hom.app Z z)).left =
-          Spec.map (CommRingCat.ofHom a.toRingHom) ≫
-            (fiberObjEquivHom (xi ≫ p) Z z).left :=
-      fiberSourceIso_aut_point (xi ≫ p) e hz Z z
-    have hr : ρ'.toRingHom.comp a.toRingHom = a.toRingHom.comp ρ.toRingHom := by
-      apply RingHom.ext
-      intro z
-      change KummerTheory.semilinearGaloisConjugate
-        θ.hom.functionFieldRingEquivOfIsOpenImmersion a ha ρ (a z) = a (ρ z)
-      rw [KummerTheory.semilinearGaloisConjugate_apply, a.symm_apply_apply]
+          (fun W w => fundamentalGroupHom_field_fiberLift q W τ w)) Z z
+    have hr : ρ'.toRingHom.comp a.toRingHom = a.toRingHom.comp ρ.toRingHom :=
+      RingHom.ext fun z => congrArg (fun t => a (ρ t)) (a.symm_apply_apply z)
     have hconj := conjugate_of_point_actions (xi ≫ p)
       (fundamentalGroupHom p xi (jL ρ')) g (fundamentalGroupHom p xi (jL ρ))
       ρ'.toRingHom a.toRingHom ρ.toRingHom (hj ρ') hg (hj ρ) hr
@@ -322,14 +327,8 @@ theorem exists_arithmetic_abelJacobi_fullTate_equiv
   apply Multiplicative.toAdd.injective
   apply ProCGroups.FullTateModule.ext
   intro n
-  change α • ((α⁻¹ * τ * α) •
-      ProCGroups.FullTateModule.evaluation (G.AlgPoints hc K) n
-        (Multiplicative.toAdd (E₀ x))) =
-    τ • (α • ProCGroups.FullTateModule.evaluation (G.AlgPoints hc K) n
-      (Multiplicative.toAdd (E₀ x)))
-  rw [smul_smul, smul_smul]
-  congr 1
-  simp only [← mul_assoc, mul_inv_cancel, one_mul]
+  exact smul_conjugated_action α τ (ProCGroups.FullTateModule.evaluation (G.AlgPoints hc K)
+    n (Multiplicative.toAdd (E₀ x)))
 
 /-- The geometric pro-Sigma Tate isomorphism can be chosen equivariantly for
 all arithmetic Galois elements, acting on the original Jacobian's points. -/
@@ -347,7 +346,7 @@ theorem exists_arithmetic_abelJacobi_sigmaTate_equiv
     let : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
     let Y := pullback c (specMap k K)
     let : IsIntegral Y :=
-      SmoothProperCurve.isIntegral_pullback_Spec_field k c (specMap k K)
+      SmoothProperCurve.isIntegral_pullback_Spec_field (specMap k K)
     let s := pullbackSymmetry c (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) := IsIntegral.of_isIso s.hom
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD
@@ -375,67 +374,62 @@ theorem exists_arithmetic_abelJacobi_sigmaTate_equiv
             (RelativeGroupLaw.AlgPoints.map (L := G) (hc := hc) σ.toAlgHom) (E x) := by
   intro hcompact hqs Y hY s hYL G hc Ω hΩ hΩclosed hFΩ hsep η q xi
   classical
-  have hAJExists := exists_abelJacobi_of_representsRelSubPic k c ε D hD
-  obtain ⟨aj, _, hclass⟩ := hAJExists
+  obtain ⟨aj, _, hclass⟩ := exists_abelJacobi_of_representsRelSubPic k c ε D hD
   let : Algebra K Y.functionField :=
     (baseToFunctionField (pullback.snd c (specMap k K))).toAlgebra
-  have hModelExists :=
-    exists_curveModel_iso_pullback_germToFunctionField_eq_of_isAlgClosed
-      k c K (specMap k K)
-  obtain ⟨hcurve, _, M₁, eC, heC, _⟩ := hModelExists
+  obtain ⟨hcurve, _, M₁, eC, heC, _⟩ :=
+    exists_curveModel_iso_pullback_germToFunctionField_eq_of_isAlgClosed k c K (specMap k K)
   have : IsCurveOver K Y.functionField := hcurve
   let M : CurveModel K Y.functionField :=
     { M₁.transport (pullback.snd c (specMap k K)) eC heC with
       C := Y
       toBase := baseChange k c K }
-  have hBaseExists := exists_representsRelSubPic_baseChange k c ε D hD K
-  obtain ⟨hbar, hP⟩ := hBaseExists
+  obtain ⟨hbar, hP⟩ := exists_representsRelSubPic_baseChange k c ε D hD K
+  let : IsProper (D.baseChange K).toBase :=
+    inferInstanceAs (IsProper (pullback.snd D.toBase (specMap k K)))
+  let : Smooth (D.baseChange K).toBase :=
+    inferInstanceAs (Smooth (pullback.snd D.toBase (specMap k K)))
+  let : GeometricallyConnected (D.baseChange K).toBase :=
+    inferInstanceAs (GeometricallyConnected (pullback.snd D.toBase (specMap k K)))
   let H := RepresentsRelSubPic.relativeGroupLaw
     (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
   let hH : H.IsCommutative := RepresentsRelSubPic.relativeGroupLaw_isCommutative
     (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
-  let B := G.algPointsBaseChangeEquiv hc H hH
+  let : AddCommGroup (H.AlgPoints hH K) :=
+    RelativeGroupLaw.AlgPoints.instAddCommGroup (L := H) (hc := hH) (T := K)
+  let B : H.AlgPoints hH K ≃+ G.AlgPoints hc K := G.algPointsBaseChangeEquiv hc H hH
     (RepresentsRelSubPic.relativeGroupLaw_mul_eq_baseChange_mul_of_nonempty_poincare_iso_ofR
       k c ε D hD K hbar hP)
   let ajK : SchemeHomOver (baseChange k c K) (D.baseChange K).toBase :=
-    ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.1)
+    ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.val)
       (pullback.snd c (specMap k K))
-      (by rw [Category.assoc, aj.2, pullback.condition]), pullback.lift_snd _ _ _⟩
-  have hTateExists := exists_abelJacobi_sigmaTate_equiv M (sectionBaseChange K ε)
+      (by rw [Category.assoc, aj.property, pullback.condition]), pullback.lift_snd _ _ _⟩
+  obtain ⟨eT, heT⟩ := exists_abelJacobi_sigmaTate_equiv M (sectionBaseChange K ε)
     (D.baseChange K) hbar ajK
     (abelJacobi_point_class_baseChange k c ε D hD aj hclass K hbar hP) Sigma hI Ω (η ≫ q)
-  obtain ⟨eT, heT⟩ := hTateExists
-  let epull : FiniteEtale (pullback (specMap k K) c) ≌ FiniteEtale (pullback c (specMap k K)) :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ s.symm
-  let : (FiniteEtale.pullback s.hom).IsEquivalence := epull.isEquivalence_functor
+  let : (FiniteEtale.pullback s.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let eπ := fundamentalGroupEquivOfPullbackEquivalence s.hom (η ≫ q)
   let eab := TopologicalAbelianization.congr eπ
   let NS := ProCGroups.ProC.proCResidualCore (ProCGroups.FiniteGroupClass.sigmaGroup Sigma)
     (TopologicalAbelianization (Aut (fiber (η ≫ q))))
   let NT := ProCGroups.ProC.proCResidualCore (ProCGroups.FiniteGroupClass.sigmaGroup Sigma)
     (TopologicalAbelianization (Aut (fiber xi)))
-  let eSigma :
-      (TopologicalAbelianization (Aut (fiber (η ≫ q))) ⧸ NS) ≃ₜ*
-        (TopologicalAbelianization (Aut (fiber xi)) ⧸ NT) :=
-    ProCGroups.ProC.residualQuotientContinuousMulEquiv
+  let eSigma := ProCGroups.ProC.residualQuotientContinuousMulEquiv
     (ProCGroups.FiniteGroupClass.sigmaGroup_fullFormation Sigma).hereditary eab
-  let E₀ : (TopologicalAbelianization (Aut (fiber xi)) ⧸ NT) ≃ₜ*
-      Multiplicative (ProCGroups.RestrictedTateModule (G.AlgPoints hc K)
-        (ProCGroups.sigmaTorsionIndices Sigma)) :=
-    eSigma.symm.trans (eT.trans (ProCGroups.RestrictedTateModule.mapEquiv B))
-  let jR : (Ω ≃ₐ[Y.functionField] Ω) → Aut (fiber (η ≫ q)) := fun ρ =>
+  let E₀ := eSigma.symm.trans (eT.trans (ProCGroups.RestrictedTateModule.mapEquiv B))
+  let jR := fun ρ : Ω ≃ₐ[Y.functionField] Ω =>
     fundamentalGroupHom q η (toAut (fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ)
-  let jL : (Ω ≃ₐ[Y.functionField] Ω) → Aut (fiber xi) := fun ρ => eπ (jR ρ)
-  let μ : (Ω ≃ₐ[Y.functionField] Ω) →
-      Multiplicative (ProCGroups.RestrictedTateModule (G.AlgPoints hc K)
-        (ProCGroups.sigmaTorsionIndices Sigma)) := fun ρ =>
+  let jL := fun ρ : Ω ≃ₐ[Y.functionField] Ω => eπ (jR ρ)
+  let μ := fun ρ : Ω ≃ₐ[Y.functionField] Ω =>
     ProCGroups.RestrictedTateModule.mapEquiv B
       (RelativeGroupLaw.UnitMultiplication.fundamentalGroupSigmaEquivTateAt
-        H hH Sigma hI (η ≫ q ≫ ajK.1)
+        H hH Sigma hI (η ≫ q ≫ ajK.val)
         (QuotientGroup.mk'
           (ProCGroups.ProC.proCResidualCore (ProCGroups.FiniteGroupClass.sigmaGroup Sigma)
-            (Aut (fiber (η ≫ q ≫ ajK.1))))
-          (fundamentalGroupHom (q ≫ ajK.1) η
+            (Aut (fiber (η ≫ q ≫ ajK.val))))
+          (fundamentalGroupHom (q ≫ ajK.val) η
             (toAut (fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ))))
   have hE (ρ : Ω ≃ₐ[Y.functionField] Ω) :
       E₀ (QuotientGroup.mk' NT (TopologicalAbelianization.mk _ (jL ρ))) = μ ρ := by
@@ -453,7 +447,7 @@ theorem exists_arithmetic_abelJacobi_sigmaTate_equiv
         (QuotientGroup.mk' NT (TopologicalAbelianization.mk _ (jL ρ))))) = μ ρ
     refine (congrArg (ProCGroups.RestrictedTateModule.mapEquiv B) hT).trans ?_
     apply congrArg (ProCGroups.RestrictedTateModule.mapEquiv B)
-    exact fundamentalGroupHom_comp_apply q ajK.1 η
+    exact fundamentalGroupHom_comp_apply q ajK.val η
       (fun z a => RelativeGroupLaw.UnitMultiplication.fundamentalGroupSigmaEquivTateAt
         H hH Sigma hI z
         (QuotientGroup.mk'
@@ -461,40 +455,12 @@ theorem exists_arithmetic_abelJacobi_sigmaTate_equiv
             (Aut (fiber z))) a))
       (toAut (fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ)
   have : Smooth (baseChange k c K) := SmoothOfRelativeDimension.smooth_one _
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral Y := IsNormalIntegral.of_stalks Y
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk (baseChange k c K) z).2)
-  let : QuasiSeparatedSpace Y :=
-    quasiSeparatedSpace_of_quasiSeparated (baseChange k c K)
-  let : IsDominant q := genericPoint_isDominant Y
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (baseChange k c K) z).2)
   have hjL : Function.Surjective jL :=
     eπ.surjective.comp (genericFieldAction_surjective Y Ω)
   let p := pullback.snd (specMap k K) c
-  let b := pullback.fst (specMap k K) c
-  have hsp : s.hom ≫ p = pullback.fst c (specMap k K) := by
-    exact pullbackSymmetry_hom_comp_snd c (specMap k K)
-  have hsb : s.hom ≫ b = pullback.snd c (specMap k K) := by
-    exact pullbackSymmetry_hom_comp_fst c (specMap k K)
-  let ι : K →+* Ω := (Spec.preimage (xi ≫ b)).hom
-  let : Algebra K Ω := ι.toAlgebra
-  let : Algebra k Ω := (ι.comp (algebraMap k K)).toAlgebra
-  let : IsScalarTower k K Ω := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have hK : xi ≫ b = ξ K Ω := (Spec.map_preimage (xi ≫ b)).symm
-  have hbase : (xi ≫ p) ≫ c = ξ k Ω := by
-    calc
-      (xi ≫ p) ≫ c = (xi ≫ b) ≫ specMap k K := by
-        simp only [p, b, Category.assoc, pullback.condition]
-      _ = ξ K Ω ≫ specMap k K := congrArg (fun z => z ≫ specMap k K) hK
-      _ = ξ k Ω := by
-        change Spec.map (CommRingCat.ofHom (algebraMap K Ω)) ≫
-          Spec.map (CommRingCat.ofHom (algebraMap k K)) =
-            Spec.map (CommRingCat.ofHom (algebraMap k Ω))
-        rw [← Spec.map_comp]
-        rfl
-  have hcorrection :=
-    arithmeticFundamentalGroupHom_sourceAction k K Ω c (xi ≫ p) hbase
-  obtain ⟨α, hα⟩ := hcorrection
+  obtain ⟨α, hα⟩ := genericSourceCorrection k K Ω c (η ≫ q)
   have htwist (σ : K ≃ₐ[k] K) :
       ∀ (x : TopologicalAbelianization (Aut (fiber xi)) ⧸ NT),
       E₀ (geometricSigmaAbelianGaloisAction k K C c xi Sigma (α * σ * α⁻¹) x) =
@@ -502,41 +468,13 @@ theorem exists_arithmetic_abelJacobi_sigmaTate_equiv
           (M := G.AlgPoints hc K) (N := G.AlgPoints hc K)
           (S := ProCGroups.sigmaTorsionIndices Sigma)
           (RelativeGroupLaw.AlgPoints.map (L := G) (hc := hc) σ.toAlgHom) (E₀ x) := by
-    have hcoefficient := abelJacobi_generic_sigmaTate_coefficient_equivariant
-      c ε D hD aj hclass hbar hP Sigma hI Ω σ
-    obtain ⟨θ, a, ha, hθproj, hθbase, hsource, hμ⟩ := hcoefficient
-    let e := Scheme.Spec.mapIso a.toCommRingCatIso.op
-    have hsource' : e.hom ≫ (η ≫ q) = (η ≫ q) ≫ θ.hom := hsource
-    have hpR : xi ≫ p = (η ≫ q) ≫ pullback.fst c (specMap k K) := by
-      change ((η ≫ q) ≫ s.hom) ≫ p = _
-      rw [Category.assoc (η ≫ q) s.hom p, hsp]
-    have hbR : (η ≫ q) ≫ pullback.snd c (specMap k K) = ξ K Ω := by
-      calc
-        _ = xi ≫ b := by
-          change _ = ((η ≫ q) ≫ s.hom) ≫ b
-          rw [Category.assoc (η ≫ q) s.hom b, hsb]
-        _ = ξ K Ω := hK
-    have hSourceProjections := sourceAction_projection_computations k K Ω (η ≫ q)
-      (pullback.fst c (specMap k K)) (pullback.snd c (specMap k K))
-      θ a σ hsource' hθproj hθbase hbR
-    obtain ⟨hzR, hρ⟩ := hSourceProjections
-    have hz : e.hom ≫ (xi ≫ p) = xi ≫ p := by
-      rw [hpR]
-      exact hzR
-    let g : Aut (fiber (xi ≫ p)) :=
-      Aut.of (fiberSourceIso (xi ≫ p) e ≪≫ eqToIso (congrArg fiber hz))
-    have hlabel := hα e a.toRingHom rfl σ hρ hz
+    obtain ⟨θ, a, ha, hθproj, hθbase, hsource, hμ⟩ :=
+      abelJacobi_generic_sigmaTate_coefficient_equivariant c ε D hD aj hclass hbar hP Sigma hI Ω σ
+    obtain ⟨g, hlabel, hg⟩ := hα σ θ a hθproj hθbase hsource
     intro x
-    have hquotientExists := QuotientGroup.mk'_surjective NT x
-    obtain ⟨z, hquotientRepresentative⟩ := hquotientExists
-    cases hquotientRepresentative
-    have habelianExists :=
-      TopologicalAbelianization.surjective_mk (Aut (fiber xi)) z
-    obtain ⟨v, habelianRepresentative⟩ := habelianExists
-    cases habelianRepresentative
-    have hfieldExists := hjL v
-    obtain ⟨ρ, hfieldRepresentative⟩ := hfieldExists
-    cases hfieldRepresentative
+    obtain ⟨z, rfl⟩ := QuotientGroup.mk'_surjective NT x
+    obtain ⟨v, rfl⟩ := TopologicalAbelianization.surjective_mk _ z
+    obtain ⟨ρ, rfl⟩ := hjL v
     let ρ' : Ω ≃ₐ[Y.functionField] Ω :=
       KummerTheory.semilinearGaloisConjugate (K := Y.functionField) (Ω := Ω)
         θ.hom.functionFieldRingEquivOfIsOpenImmersion a ha ρ
@@ -549,34 +487,19 @@ theorem exists_arithmetic_abelJacobi_sigmaTate_equiv
       fundamentalGroupHom_point_of_point_action p xi (jL τ) τ.toRingHom
         (fundamentalGroupHom_point_of_point_action s.hom (η ≫ q) (jR τ) τ.toRingHom
           (fun W w => fundamentalGroupHom_field_fiberLift q W τ w)) Z z
-    have hg (Z : FiniteEtale C) (z : (fiber (xi ≫ p)).obj Z) :
-        (fiberObjEquivHom (xi ≫ p) Z (g.asIso.hom.app Z z)).left =
-          Spec.map (CommRingCat.ofHom a.toRingHom) ≫
-            (fiberObjEquivHom (xi ≫ p) Z z).left :=
-      fiberSourceIso_aut_point (xi ≫ p) e hz Z z
-    have hr : ρ'.toRingHom.comp a.toRingHom = a.toRingHom.comp ρ.toRingHom := by
-      apply RingHom.ext
-      intro z
-      change KummerTheory.semilinearGaloisConjugate
-        θ.hom.functionFieldRingEquivOfIsOpenImmersion a ha ρ (a z) = a (ρ z)
-      rw [KummerTheory.semilinearGaloisConjugate_apply, a.symm_apply_apply]
+    have hr : ρ'.toRingHom.comp a.toRingHom = a.toRingHom.comp ρ.toRingHom :=
+      RingHom.ext fun z => congrArg (fun t => a (ρ t)) (a.symm_apply_apply z)
     have hconj := conjugate_of_point_actions (xi ≫ p)
       (fundamentalGroupHom p xi (jL ρ')) g (fundamentalGroupHom p xi (jL ρ))
       ρ'.toRingHom a.toRingHom ρ.toRingHom (hj ρ') hg (hj ρ) hr
     have hact := geometricAbelianGaloisAction_mk_of_conjugate k K C c xi
       g (jL ρ) (jL ρ') hconj
-    dsimp only [g] at hact
     rw [hlabel] at hact
     have hdescend := geometricSigmaAbelianGaloisAction_mk k K C c xi Sigma
       (α * σ * α⁻¹) (TopologicalAbelianization.mk _ (jL ρ))
     have hquotient := hdescend.trans (congrArg (QuotientGroup.mk' NT) hact)
-    have hcompare := (congrArg E₀ hquotient).trans (hE ρ')
-    exact hcompare.trans ((hμ ρ).trans (congrArg
-      (ProCGroups.RestrictedTateModule.mapHom
-        (M := G.AlgPoints hc K) (N := G.AlgPoints hc K)
-        (S := ProCGroups.sigmaTorsionIndices Sigma)
-        (RelativeGroupLaw.AlgPoints.map (L := G) (hc := hc) σ.toAlgHom))
-      (hE ρ).symm))
+    rw [hquotient, hE, hE]
+    exact hμ ρ
   let E := E₀.trans (ProCGroups.RestrictedTateModule.mapEquiv
     (DistribMulAction.toAddEquiv (G.AlgPoints hc K) α))
   refine ⟨E, ?_⟩
@@ -592,15 +515,8 @@ theorem exists_arithmetic_abelJacobi_sigmaTate_equiv
   apply Multiplicative.toAdd.injective
   apply ProCGroups.RestrictedTateModule.ext
   intro n
-  change α • ((α⁻¹ * τ * α) •
-      ProCGroups.RestrictedTateModule.evaluation (G.AlgPoints hc K)
-      (ProCGroups.sigmaTorsionIndices Sigma) n
-        (Multiplicative.toAdd (E₀ x))) =
-    τ • (α • ProCGroups.RestrictedTateModule.evaluation (G.AlgPoints hc K)
-      (ProCGroups.sigmaTorsionIndices Sigma) n
-      (Multiplicative.toAdd (E₀ x)))
-  rw [smul_smul, smul_smul]
-  congr 1
-  simp only [mul_assoc, mul_inv_cancel_left]
+  exact smul_conjugated_action α τ (ProCGroups.RestrictedTateModule.evaluation (G.AlgPoints hc K)
+    (ProCGroups.sigmaTorsionIndices Sigma)
+    n (Multiplicative.toAdd (E₀ x)))
 
 end JacobianVarieties.Kummer

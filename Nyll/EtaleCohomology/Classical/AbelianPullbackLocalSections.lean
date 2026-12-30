@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
 public import Nyll.EtaleCohomology.Classical.PullbackCohomologySections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.PullbackSections
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
@@ -26,6 +26,8 @@ dominance hypothesis.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -48,7 +50,7 @@ def etaleAbelianPullbackLocalSectionMap
 
 private theorem baseChangeIdentity_hom_ext
     {W : Y.Etale}
-    (a b : W ⟶ (etaleBaseChange f).obj (Scheme.Etale.mk (𝟙 X))) : a = b := by
+    (a b : W ⟶ (smallEtaleBaseChange f).obj (Scheme.Etale.mk (𝟙 X))) : a = b := by
   apply MorphismProperty.Over.Hom.ext
   apply (cancel_mono (pullback.snd (𝟙 X) f)).mp
   exact a.w.trans b.w.symm
@@ -70,18 +72,18 @@ theorem etaleAbelianPullbackLocalSectionMap_global_restriction
   let H := ((etaleAbelianPullback f).obj F).obj
   let V₀ : X.Etale := Scheme.Etale.mk (𝟙 X)
   let W₀ : Y.Etale := Scheme.Etale.mk (𝟙 Y)
-  let a : W ⟶ (etaleBaseChange f).obj V := etaleBaseChangeLift f l hl
-  let b : W₀ ⟶ (etaleBaseChange f).obj V₀ :=
+  let a : W ⟶ (smallEtaleBaseChange f).obj V := etaleBaseChangeLift f l hl
+  let b : W₀ ⟶ (smallEtaleBaseChange f).obj V₀ :=
     etaleBaseChangeLift f f ((Category.comp_id f).trans (Category.id_comp f).symm)
   let j : W ⟶ W₀ := MorphismProperty.Over.homMk
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
     W.hom (Category.comp_id W.hom)
-  let tf : (etaleBaseChange f).obj V ⟶ (etaleBaseChange f).obj V₀ :=
-    (etaleBaseChange f).map t
+  let tf : (smallEtaleBaseChange f).obj V ⟶ (smallEtaleBaseChange f).obj V₀ :=
+    (smallEtaleBaseChange f).map t
   have hab : a ≫ tf = j ≫ b := baseChangeIdentity_hom_ext f _ _
-  let uV : F.obj.obj (op V) ⟶ H.obj (op ((etaleBaseChange f).obj V)) :=
+  let uV : F.obj.obj (op V) ⟶ H.obj (op ((smallEtaleBaseChange f).obj V)) :=
     ((etaleAbelianPullbackPushforwardAdjunction f).unit.app F).hom.app (op V)
-  let u₀ : F.obj.obj (op V₀) ⟶ H.obj (op ((etaleBaseChange f).obj V₀)) :=
+  let u₀ : F.obj.obj (op V₀) ⟶ H.obj (op ((smallEtaleBaseChange f).obj V₀)) :=
     ((etaleAbelianPullbackPushforwardAdjunction f).unit.app F).hom.app (op V₀)
   have hunit : F.obj.map t.op ≫ uV = u₀ ≫ H.map tf.op :=
     ((etaleAbelianPullbackPushforwardAdjunction f).unit.app F).hom.naturality t.op
@@ -109,14 +111,14 @@ theorem etaleAbelianPullbackLocalSectionMap_coeff
   let H := ((etaleAbelianPullback f).obj F).obj
   let η : F ⟶ (etaleAbelianPushforward f).obj ((etaleAbelianPullback f).obj F) :=
     (etaleAbelianPullbackPushforwardAdjunction f).unit.app F
-  let m : W ⟶ (etaleBaseChange f).obj V := etaleBaseChangeLift f l hl
-  let uV : F.obj.obj (op V) ⟶ H.obj (op ((etaleBaseChange f).obj V)) :=
+  let m : W ⟶ (smallEtaleBaseChange f).obj V := etaleBaseChangeLift f l hl
+  let uV : F.obj.obj (op V) ⟶ H.obj (op ((smallEtaleBaseChange f).obj V)) :=
     η.hom.app (op V)
   have hφ : H.map m.op ≫ φ.hom.app (op W) =
-      φ.hom.app (op ((etaleBaseChange f).obj V)) ≫ G.obj.map m.op :=
+      φ.hom.app (op ((smallEtaleBaseChange f).obj V)) ≫ G.obj.map m.op :=
     φ.hom.naturality m.op
   have ha : ((etaleAbelianPullbackPushforwardAdjunction f).homEquiv F G φ).hom.app
-      (op V) = uV ≫ φ.hom.app (op ((etaleBaseChange f).obj V)) := by
+      (op V) = uV ≫ φ.hom.app (op ((smallEtaleBaseChange f).obj V)) := by
     have he : (etaleAbelianPullbackPushforwardAdjunction f).homEquiv F G φ =
         η ≫ (etaleAbelianPushforward f).map φ := by
       rw [Adjunction.homEquiv_unit]
@@ -142,7 +144,7 @@ theorem etaleAbelianCohomologyPullbackMap_zero_local_sections
       etaleAbelianPullbackLocalSectionMap f F l hl
         (F.obj.map (hX.from V).op (Sheaf.H.equiv₀ F hX a)) := by
   intro hX hY
-  let b : Scheme.Etale.mk (𝟙 Y) ⟶ (etaleBaseChange f).obj (Scheme.Etale.mk (𝟙 X)) :=
+  let b : Scheme.Etale.mk (𝟙 Y) ⟶ (smallEtaleBaseChange f).obj (Scheme.Etale.mk (𝟙 X)) :=
     etaleBaseChangeLift f f ((Category.comp_id f).trans (Category.id_comp f).symm)
   let j : W ⟶ Scheme.Etale.mk (𝟙 Y) := MorphismProperty.Over.homMk
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)

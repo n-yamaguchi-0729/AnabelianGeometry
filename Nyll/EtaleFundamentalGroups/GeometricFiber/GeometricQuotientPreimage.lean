@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,7 +38,7 @@ def geometricQuotientPreimageMap
   map_one' := Subtype.ext (map_one (QuotientGroup.mk' N))
   map_mul' x y := Subtype.ext (map_mul (QuotientGroup.mk' N) x.val y.val)
   continuous_toFun :=
-    (QuotientGroup.continuous_mk.comp continuous_subtype_val).subtype_mk _
+    (QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _
 
 omit [IsTopologicalGroup P] [IsTopologicalGroup Γ] in
 /-- Restriction kills exactly the original normal subgroup inside the preimage. -/

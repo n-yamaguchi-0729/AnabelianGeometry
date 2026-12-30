@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Morphisms.Frobenius
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 
 /-!
 # Actual Frobenius over a finite field

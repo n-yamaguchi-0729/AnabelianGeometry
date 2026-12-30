@@ -17,6 +17,8 @@ is a localization in either direction. Evaluating the standard ratios
 there supplies normalized coordinates whose norm is a unit.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section
@@ -47,12 +49,12 @@ abbrev Intersection (j : Fin (n + 1)) := Away 𝒜 (N * MvPolynomial.X j)
 /-- The degree-zero function cutting out the standard coordinate chart
 inside the norm open. -/
 def chartElement (j : Fin (n + 1)) : ProjectiveUnitOpen.CoordinateRing b :=
-  Away.isLocalizationElem (ProjectiveUnitOpen.norm_mem b) (ProjSpace.X_mem_one R n j)
+  Away.isLocalizationElem (ProjectiveUnitOpen.norm_mem b) (X_mem_one R n j)
 
 /-- Restriction from the norm open to its intersection with a coordinate chart. -/
 def fromNorm (j : Fin (n + 1)) :
     ProjectiveUnitOpen.CoordinateRing b →+* Intersection b j :=
-  awayMap 𝒜 (ProjSpace.X_mem_one R n j) rfl
+  awayMap 𝒜 (X_mem_one R n j) rfl
 
 /-- Restriction from a coordinate chart to its intersection with the norm open. -/
 def fromStandard (j : Fin (n + 1)) : StandardChart (R := R) j →+* Intersection b j :=
@@ -66,11 +68,11 @@ instance intersectionAlgebra (j : Fin (n + 1)) :
 instance intersectionLocalization (j : Fin (n + 1)) :
     IsLocalization.Away (chartElement b j) (Intersection b j) :=
   Away.isLocalization_mul (ProjectiveUnitOpen.norm_mem b)
-    (ProjSpace.X_mem_one R n j) rfl (Nat.succ_ne_zero n)
+    (X_mem_one R n j) rfl (Nat.succ_ne_zero n)
 
 /-- The homogeneous norm divided by the distinguished coordinate to its degree. -/
 def standardNorm (j : Fin (n + 1)) : StandardChart (R := R) j :=
-  Away.isLocalizationElem (ProjSpace.X_mem_one R n j) (ProjectiveUnitOpen.norm_mem b)
+  Away.isLocalizationElem (X_mem_one R n j) (ProjectiveUnitOpen.norm_mem b)
 
 /-- On the overlap, the normalized norm is invertible. -/
 theorem isUnit_fromStandard_standardNorm (j : Fin (n + 1)) :
@@ -78,7 +80,7 @@ theorem isUnit_fromStandard_standardNorm (j : Fin (n + 1)) :
   let : Algebra (StandardChart (R := R) j) (Intersection b j) :=
     (fromStandard b j).toAlgebra
   have : IsLocalization.Away (standardNorm b j) (Intersection b j) :=
-    Away.isLocalization_mul (ProjSpace.X_mem_one R n j)
+    Away.isLocalization_mul (X_mem_one R n j)
       (ProjectiveUnitOpen.norm_mem b) (mul_comm N (MvPolynomial.X j)) one_ne_zero
   exact IsLocalization.Away.algebraMap_isUnit (S := Intersection b j) (standardNorm b j)
 
@@ -88,7 +90,7 @@ theorem fromStandard_algebraMap (j : Fin (n + 1)) (r : R) :
       fromNorm b j (algebraMap R (ProjectiveUnitOpen.CoordinateRing b) r) := by
   change awayMap 𝒜 (ProjectiveUnitOpen.norm_mem b) _
       (fromZeroRingHom 𝒜 _ (ProjSpace.grad0Equiv R n r)) =
-    awayMap 𝒜 (ProjSpace.X_mem_one R n j) _
+    awayMap 𝒜 (X_mem_one R n j) _
       (fromZeroRingHom 𝒜 _ (ProjSpace.grad0Equiv R n r))
   rw [awayMap_fromZeroRingHom, awayMap_fromZeroRingHom]
 
@@ -132,7 +134,7 @@ with the distinguished coordinate as denominator. -/
 theorem aeval_ratio_of_isHomogeneous (j : Fin (n + 1))
     (p : P) {d : ℕ} (hp : p.IsHomogeneous d) :
     MvPolynomial.aeval (ProjSpace.ratio R n j) p =
-      Away.mk 𝒜 (ProjSpace.X_mem_one R n j) d p
+      Away.mk 𝒜 (X_mem_one R n j) d p
         (by simpa only [smul_eq_mul, mul_one] using
           (MvPolynomial.mem_homogeneousSubmodule d p).mpr hp) := by
   apply HomogeneousLocalization.val_injective
@@ -181,7 +183,7 @@ theorem aeval_normalizedCoordinates (f : ProjectiveUnitOpen.CoordinateRing b →
     (p : P) {d : ℕ} (hp : p.IsHomogeneous d) :
     MvPolynomial.aeval (normalizedCoordinates b f j hj) p =
       standardPoint b f j hj
-        (Away.mk 𝒜 (ProjSpace.X_mem_one R n j) d p
+        (Away.mk 𝒜 (X_mem_one R n j) d p
           (by simpa only [smul_eq_mul, mul_one] using
             (MvPolynomial.mem_homogeneousSubmodule d p).mpr hp)) := by
   rw [← aeval_ratio_of_isHomogeneous j p hp,
@@ -228,7 +230,7 @@ theorem overlap_fraction (j : Fin (n + 1)) (m : ℕ) (p : P)
     (hp : p ∈ 𝒜 (m • (n + 1))) :
     fromStandard b j (standardNorm b j) ^ m *
         fromNorm b j (Away.mk 𝒜 (ProjectiveUnitOpen.norm_mem b) m p hp) =
-      fromStandard b j (Away.mk 𝒜 (ProjSpace.X_mem_one R n j) (m * (n + 1)) p
+      fromStandard b j (Away.mk 𝒜 (X_mem_one R n j) (m * (n + 1)) p
         (by simpa only [smul_eq_mul, mul_one] using hp)) := by
   apply HomogeneousLocalization.val_injective
   simp only [HomogeneousLocalization.val_mul, HomogeneousLocalization.val_pow,

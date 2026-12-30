@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -71,9 +71,10 @@ local notation "P₂" => ArithmeticFirstQuotient (MonoidHom.ker (ContinuousMonoi
 
 /-- A native generic field source is dominant. -/
 theorem coverFirstGenericDominant (U : Scheme) [IsIntegral U] :
-    IsDominant (U.fromSpecStalk (genericPoint U)) := genericPoint_isDominant U
+    IsDominant (U.fromSpecStalk (genericPoint U)) :=
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (u₁ u₂ : U₁ ≅ U₂) (v₁ v₂ : X₁ ≅ X₂)
   (hu₁ : u₁.hom ≫ j₂ = j₁ ≫ v₁.hom) (hu₂ : u₂.hom ≫ j₂ = j₁ ≫ v₂.hom)
@@ -106,7 +107,7 @@ variable (u₁ u₂ : U₁ ≅ U₂) (v₁ v₂ : X₁ ≅ X₂)
     firstNormalizationGaloisMap (SeparableClosure (U₂.functionField)) (arithmeticFundamentalGroupHom
       k κ (j₂ ≫ c₂) (U₂.genericExtensionMorphism (SeparableClosure (U₂.functionField))))
       (FunctionField.nativeFieldIsoGaloisEquiv Ψ b hb σ))
-  (hhyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 include hu₁ hu₂ hsource₁ hsource₂ ha hb he₁ he₂ hhyperbolic
@@ -171,9 +172,10 @@ theorem schemeIso_eq_of_descended_cover_first_realization
   have : Smooth (j₂ ≫ c₂) := SmoothOfRelativeDimension.smooth 1 (j₂ ≫ c₂)
   let base := specMap k κ
   let Y := Limits.pullback base (j₂ ≫ c₂)
-  have : ConnectedSpace Y := GeometricallyConnected.geometrically_connectedSpace base
+  have hConn : ConnectedSpace Y := GeometricallyConnected.geometrically_connectedSpace base
     (Limits.pullback.snd base (j₂ ≫ c₂)) (Limits.pullback.fst base (j₂ ≫ c₂))
     (IsPullback.of_hasPullback base (j₂ ≫ c₂)).flip
+  have : Nonempty Y := hConn.toNonempty
   have : IsIntegral Y :=
     isIntegral_of_smooth_of_preconnectedSpace (Limits.pullback.fst base (j₂ ≫ c₂))
   have : IsAffine Y := isAffine_of_isAffineHom (Limits.pullback.snd base (j₂ ≫ c₂))

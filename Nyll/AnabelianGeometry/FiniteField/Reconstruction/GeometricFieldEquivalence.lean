@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -81,6 +81,152 @@ local notation "π₂" => tameArithmeticProjection k κ c₂ j₂ x₂
 
 open scoped BigOperators
 
+omit [IsSepClosure k κ] [IsSepClosed κ]
+    [IsIntegral C₁] [IsNormalIntegral C₁] [IsNormalIntegral X₁] [IsLocallyNoetherian X₁]
+    [CompactSpace X₁] [QuasiSeparatedSpace X₁] [GeometricallyConnected c₁]
+    [IsIntegral C₂] [IsNormalIntegral C₂] [IsNormalIntegral X₂] [IsLocallyNoetherian X₂]
+    [CompactSpace X₂] [QuasiSeparatedSpace X₂] [GeometricallyConnected c₂] in
+private theorem fieldEquiv_commutes_of_openPlaceEquiv
+    (σ : κ ≃+* κ) (ψ : (Y₁).functionField ≃+* (Y₂).functionField)
+    (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
+    (f : (Y₁) ≅ (Y₂))
+    (hval : ∀ W, (v W).toValuationSubring = W.toValuationSubring.comap ψ.symm.toRingHom)
+    (hopenField : f.hom.denseFieldMap (Scheme.Hom.denseRange_of_isOpenImmersion f.hom) =
+      ψ.symm.toRingHom) :
+    let M₁ := originalGeometricOpenPairModel k κ c₁ j₁
+    let M₂ := originalGeometricOpenPairModel k κ c₂ j₂
+    let jbar₁ : (Y₁) ⟶ M₁.C := coefficientModelMap (Spec.algebraMap k κ) c₁ j₁
+    let jbar₂ : (Y₂) ⟶ M₂.C := coefficientModelMap (Spec.algebraMap k κ) c₂ j₂
+    let D₁ := M₁.openBoundaryPlaces jbar₁
+    f.hom ≫ (jbar₂ ≫ M₂.toBase) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) =
+        jbar₁ ≫ M₁.toBase →
+    (∀ (γ : Gal(κ/k)) (W : Place κ (Y₁).functionField), W ∉ D₁ →
+        v (coefficientBaseChangePlaceEquiv k κ (j₁ ≫ c₁) γ (jbar₁ ≫ M₁.toBase)
+          (originalGeometricOpen_structure k κ c₁ j₁) W) =
+          coefficientBaseChangePlaceEquiv k κ (j₂ ≫ c₂) γ (jbar₂ ≫ M₂.toBase)
+            (originalGeometricOpen_structure k κ c₂ j₂) (v W)) →
+    ∀ (γ : Gal(κ/k)) (a : (Y₁).functionField),
+      ψ (coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ a) =
+        coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ (ψ a) := by
+  intro M₁ M₂ jbar₁ jbar₂ D₁ hbase hcoefficientG γ a
+  classical
+  let open₁ : IsOpenImmersion jbar₁ := originalGeometricOpen_isOpenImmersion k κ c₁ j₁
+  let open₂ : IsOpenImmersion jbar₂ := originalGeometricOpen_isOpenImmersion k κ c₂ j₂
+  let q₁ := jbar₁ ≫ M₁.toBase
+  let q₂ := jbar₂ ≫ M₂.toBase
+  have : SmoothOfRelativeDimension 1 q₁ := Inertia.smoothOpenCurve M₁.toBase jbar₁
+  have : SmoothOfRelativeDimension 1 q₂ := Inertia.smoothOpenCurve M₂.toBase jbar₂
+  let θ₁ := coefficientBaseChangeIso k κ (j₁ ≫ c₁) γ
+  let θ₂ := coefficientBaseChangeIso k κ (j₂ ≫ c₂) γ
+  let S : Spec (.of κ) ≅ Spec (.of κ) := Scheme.Spec.mapIso σ.toCommRingCatIso.op
+  let b := Spec.map (CommRingCat.ofHom γ.toRingHom)
+  let V₁ := coefficientBaseChangePlaceEquiv k κ (j₁ ≫ c₁) γ q₁
+    (originalGeometricOpen_structure k κ c₁ j₁)
+  let V₂ := coefficientBaseChangePlaceEquiv k κ (j₂ ≫ c₂) γ q₂
+    (originalGeometricOpen_structure k κ c₂ j₂)
+  let push {U V : Scheme} (e : U ≅ V) (x : closedPoints U) : closedPoints V :=
+    ⟨e.hom x.val, by
+      change IsClosed ({e.hom x.val} : Set V)
+      rw [← Set.image_singleton]
+      exact e.hom.homeomorph.isClosedMap _ x.property⟩
+  have hplace (x : closedPoints Y₁) :
+      Inertia.closedPointPlace q₂ (push f x) = v (Inertia.closedPointPlace q₁ x) := by
+    apply Place.ext
+    have h := Inertia.closedPointPlace_iso_toValuationSubring q₂ q₁ f x
+    change (Inertia.closedPointPlace q₂ (push f x)).toValuationSubring =
+      (Inertia.closedPointPlace q₁ x).toValuationSubring.comap
+        (f.hom.denseFieldMap (Scheme.Hom.denseRange_of_isOpenImmersion f.hom)) at h
+    rw [hopenField] at h
+    exact h.trans (hval (Inertia.closedPointPlace q₁ x)).symm
+  have hq₁ : q₁ = Limits.pullback.fst (Spec.algebraMap k κ) (j₁ ≫ c₁) :=
+    originalGeometricOpen_structure k κ c₁ j₁
+  have hq₂ : q₂ = Limits.pullback.fst (Spec.algebraMap k κ) (j₂ ≫ c₂) :=
+    originalGeometricOpen_structure k κ c₂ j₂
+  have hθ₁ : θ₁.hom ≫ q₁ = q₁ ≫ b := by
+    rw [hq₁]
+    exact coefficientBaseChangeIso_hom_fst k κ (j₁ ≫ c₁) γ
+  have hθ₂ : θ₂.hom ≫ q₂ = q₂ ≫ b := by
+    rw [hq₂]
+    exact coefficientBaseChangeIso_hom_fst k κ (j₂ ≫ c₂) γ
+  have hfbase : f.hom ≫ q₂ = q₁ ≫ S.inv := by
+    apply (Iso.eq_comp_inv S).2
+    exact (Category.assoc f.hom q₂ S.hom).trans hbase
+  have hcoeffcomm : b ≫ S.inv = S.inv ≫ b := by
+    change Spec.map (CommRingCat.ofHom γ.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom σ.symm.toRingHom) =
+      Spec.map (CommRingCat.ofHom σ.symm.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom γ.toRingHom)
+    rw [← Spec.map_comp, ← Spec.map_comp]
+    apply congrArg (fun r : κ →+* κ => Spec.map (CommRingCat.ofHom r))
+    exact RingHom.ext fun z =>
+      (GaloisCohomology.ringEquiv_commutes_galois_of_finite_base k κ σ.symm γ z).symm
+  have hbasecomp : (θ₁.hom ≫ f.hom) ≫ q₂ = (f.hom ≫ θ₂.hom) ≫ q₂ := by
+    calc
+      _ = θ₁.hom ≫ (f.hom ≫ q₂) := Category.assoc _ _ _
+      _ = θ₁.hom ≫ (q₁ ≫ S.inv) := congrArg (θ₁.hom ≫ ·) hfbase
+      _ = (θ₁.hom ≫ q₁) ≫ S.inv := (Category.assoc _ _ _).symm
+      _ = (q₁ ≫ b) ≫ S.inv := congrArg (· ≫ S.inv) hθ₁
+      _ = (q₁ ≫ S.inv) ≫ b := by simp only [Category.assoc, hcoeffcomm]
+      _ = (f.hom ≫ q₂) ≫ b := congrArg (· ≫ b) hfbase.symm
+      _ = f.hom ≫ (q₂ ≫ b) := Category.assoc _ _ _
+      _ = f.hom ≫ (θ₂.hom ≫ q₂) := congrArg (f.hom ≫ ·) hθ₂.symm
+      _ = (f.hom ≫ θ₂.hom) ≫ q₂ := (Category.assoc _ _ _).symm
+  have hscheme : θ₁.hom ≫ f.hom = f.hom ≫ θ₂.hom := by
+    apply AlgebraicGeometry.ext_of_apply_eq q₂ Set.univ
+      isOpen_univ.isLocallyClosed dense_univ ?_ hbasecomp
+    intro x _ hx
+    let x₀ : closedPoints Y₁ := ⟨x, hx⟩
+    have hplace₁ : Inertia.closedPointPlace q₁ (push θ₁ x₀) =
+        V₁ (Inertia.closedPointPlace q₁ x₀) := by
+      apply Place.ext
+      exact (Inertia.closedPointPlace_iso_toValuationSubring q₁ q₁ θ₁ x₀).trans
+        (coefficientBaseChangePlaceEquiv_toValuationSubring k κ (j₁ ≫ c₁) γ q₁
+          (originalGeometricOpen_structure k κ c₁ j₁) _).symm
+    have hplace₂ : Inertia.closedPointPlace q₂ (push θ₂ (push f x₀)) =
+        V₂ (Inertia.closedPointPlace q₂ (push f x₀)) := by
+      apply Place.ext
+      exact (Inertia.closedPointPlace_iso_toValuationSubring q₂ q₂ θ₂ (push f x₀)).trans
+        (coefficientBaseChangePlaceEquiv_toValuationSubring k κ (j₂ ≫ c₂) γ q₂
+          (originalGeometricOpen_structure k κ c₂ j₂) _).symm
+    have hW : Inertia.closedPointPlace q₁ x₀ ∉ D₁ := by
+      have hset := literalOpenPairModel_openBoundaryPlaces
+        (Limits.pullback.fst (Spec.algebraMap k κ) c₁)
+        (coefficientModelMap (Spec.algebraMap k κ) c₁ j₁)
+      change D₁ = _ at hset
+      rw [hset]
+      exact Inertia.closedPointPlace_not_mem_openSourceBoundary
+        (Limits.pullback.fst (Spec.algebraMap k κ) c₁)
+        (coefficientModelMap (Spec.algebraMap k κ) c₁ j₁) x₀
+    have hGalois := hcoefficientG γ (Inertia.closedPointPlace q₁ x₀) hW
+    change v (V₁ (Inertia.closedPointPlace q₁ x₀)) =
+      V₂ (v (Inertia.closedPointPlace q₁ x₀)) at hGalois
+    have hplaces : Inertia.closedPointPlace q₂ (push f (push θ₁ x₀)) =
+        Inertia.closedPointPlace q₂ (push θ₂ (push f x₀)) := by
+      have hsource := congrArg (fun P : Place κ (Y₁).functionField => v P) hplace₁
+      have htarget := congrArg (fun P : Place κ (Y₂).functionField => V₂ P) (hplace x₀).symm
+      exact (hplace (push θ₁ x₀)).trans
+        (hsource.trans (hGalois.trans (htarget.trans hplace₂.symm)))
+    exact congrArg Subtype.val (Inertia.closedPointPlace_injective q₂ hplaces)
+  have hfields :
+      (coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ).toRingHom.comp
+          ψ.symm.toRingHom =
+        ψ.symm.toRingHom.comp
+          (coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ).toRingHom := by
+    rw [← hopenField]
+    let hd₁ := Scheme.Hom.denseRange_of_isOpenImmersion θ₁.hom
+    let hd₂ := Scheme.Hom.denseRange_of_isOpenImmersion θ₂.hom
+    let hdf := Scheme.Hom.denseRange_of_isOpenImmersion f.hom
+    change (θ₁.hom.denseFieldMap hd₁).comp (f.hom.denseFieldMap hdf) =
+      (f.hom.denseFieldMap hdf).comp (θ₂.hom.denseFieldMap hd₂)
+    rw [functionFieldMap_comp_of_dense, functionFieldMap_comp_of_dense]
+    congr 1
+  apply ψ.symm.injective
+  rw [ψ.symm_apply_apply]
+  have h := RingHom.congr_fun hfields (ψ a)
+  change coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ (ψ.symm (ψ a)) =
+    ψ.symm (coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ (ψ a)) at h
+  rwa [ψ.symm_apply_apply] at h
+
 /-- Tamagawa additivity applies to the semilocal units reconstructed from
 the same original marked mixed map. The resulting field equivalence acts
 on all original places and agrees with every reconstructed geometric unit. -/
@@ -120,7 +266,7 @@ theorem exists_original_geometric_fieldEquiv_of_marked
        ∃ t : M₁.C ≅ M₂.C,
          (t.hom ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) = M₁.toBase) ∧
          (∀ (hdense : DenseRange t.hom) z,
-           t.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (ψ.symm z)) ∧
+           t.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (ψ.symm z)) ∧
          (∀ x : closedPoints M₁.C,
            t.hom x.val = (M₂.placeEquiv.symm (v (M₁.placeOfPoint x))).val) ∧
          ∃ f : (Y₁) ≅ (Y₂),
@@ -223,13 +369,13 @@ theorem exists_original_geometric_fieldEquiv_of_marked
       _ = (jbar₁ ≫ t.hom) ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) := by
         rw [hf]
       _ = jbar₁ ≫ M₁.toBase := by rw [Category.assoc, ht]
-  have hopenField : f.hom.functionFieldMap
+  have hopenField : f.hom.denseFieldMap
       (Scheme.Hom.denseRange_of_isOpenImmersion f.hom) = ψ.symm.toRingHom := by
     have hsource := literalOpenPairModel_openIso_genericSource
       (Limits.pullback.fst (Spec.algebraMap k κ) c₁)
       (Limits.pullback.fst (Spec.algebraMap k κ) c₂)
       jbar₁ jbar₂ ψ t f hf hfield
-    have h : CommRingCat.ofHom (f.hom.functionFieldMap
+    have h : CommRingCat.ofHom (f.hom.denseFieldMap
         (Scheme.Hom.denseRange_of_isOpenImmersion f.hom)) =
         CommRingCat.ofHom ψ.symm.toRingHom := by
       apply Spec.map_injective
@@ -237,123 +383,8 @@ theorem exists_original_geometric_fieldEquiv_of_marked
       exact (Spec_functionFieldMap_fromSpecStalk f.hom
         (Scheme.Hom.denseRange_of_isOpenImmersion f.hom)).trans hsource
     exact congrArg CommRingCat.Hom.hom h
-  have hcommute (γ : Gal(κ/k)) (a : (Y₁).functionField) :
-      ψ (coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ a) =
-        coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ (ψ a) := by
-    let q₁ := jbar₁ ≫ M₁.toBase
-    let q₂ := jbar₂ ≫ M₂.toBase
-    have : SmoothOfRelativeDimension 1 q₁ := Inertia.smoothOpenCurve M₁.toBase jbar₁
-    have : SmoothOfRelativeDimension 1 q₂ := Inertia.smoothOpenCurve M₂.toBase jbar₂
-    let θ₁ := coefficientBaseChangeIso k κ (j₁ ≫ c₁) γ
-    let θ₂ := coefficientBaseChangeIso k κ (j₂ ≫ c₂) γ
-    let S : Spec (.of κ) ≅ Spec (.of κ) := Scheme.Spec.mapIso σ.toCommRingCatIso.op
-    let b := Spec.map (CommRingCat.ofHom γ.toRingHom)
-    let V₁ := coefficientBaseChangePlaceEquiv k κ (j₁ ≫ c₁) γ q₁
-      (originalGeometricOpen_structure k κ c₁ j₁)
-    let V₂ := coefficientBaseChangePlaceEquiv k κ (j₂ ≫ c₂) γ q₂
-      (originalGeometricOpen_structure k κ c₂ j₂)
-    let push {U V : Scheme} (e : U ≅ V) (x : closedPoints U) : closedPoints V :=
-      ⟨e.hom x.val, by
-        change IsClosed ({e.hom x.val} : Set V)
-        rw [← Set.image_singleton]
-        exact e.hom.homeomorph.isClosedMap _ x.property⟩
-    have hplace (x : closedPoints Y₁) :
-        Inertia.closedPointPlace q₂ (push f x) = v (Inertia.closedPointPlace q₁ x) := by
-      apply Place.ext
-      have h := Inertia.closedPointPlace_iso_toValuationSubring q₂ q₁ f x
-      change (Inertia.closedPointPlace q₂ (push f x)).toValuationSubring =
-        (Inertia.closedPointPlace q₁ x).toValuationSubring.comap
-          (f.hom.functionFieldMap (Scheme.Hom.denseRange_of_isOpenImmersion f.hom)) at h
-      rw [hopenField] at h
-      exact h.trans (hψ.2.1 (Inertia.closedPointPlace q₁ x)).symm
-    have hq₁ : q₁ = Limits.pullback.fst (Spec.algebraMap k κ) (j₁ ≫ c₁) :=
-      originalGeometricOpen_structure k κ c₁ j₁
-    have hq₂ : q₂ = Limits.pullback.fst (Spec.algebraMap k κ) (j₂ ≫ c₂) :=
-      originalGeometricOpen_structure k κ c₂ j₂
-    have hθ₁ : θ₁.hom ≫ q₁ = q₁ ≫ b := by
-      rw [hq₁]
-      exact coefficientBaseChangeIso_hom_fst k κ (j₁ ≫ c₁) γ
-    have hθ₂ : θ₂.hom ≫ q₂ = q₂ ≫ b := by
-      rw [hq₂]
-      exact coefficientBaseChangeIso_hom_fst k κ (j₂ ≫ c₂) γ
-    have hfbase : f.hom ≫ q₂ = q₁ ≫ S.inv := by
-      apply (Iso.eq_comp_inv S).2
-      exact (Category.assoc f.hom q₂ S.hom).trans hbase
-    have hcoeffcomm : b ≫ S.inv = S.inv ≫ b := by
-      change Spec.map (CommRingCat.ofHom γ.toRingHom) ≫
-          Spec.map (CommRingCat.ofHom σ.symm.toRingHom) =
-        Spec.map (CommRingCat.ofHom σ.symm.toRingHom) ≫
-          Spec.map (CommRingCat.ofHom γ.toRingHom)
-      rw [← Spec.map_comp, ← Spec.map_comp]
-      apply congrArg (fun r : κ →+* κ => Spec.map (CommRingCat.ofHom r))
-      exact RingHom.ext fun z =>
-        (GaloisCohomology.ringEquiv_commutes_galois_of_finite_base k κ σ.symm γ z).symm
-    have hbasecomp : (θ₁.hom ≫ f.hom) ≫ q₂ = (f.hom ≫ θ₂.hom) ≫ q₂ := by
-      calc
-        _ = θ₁.hom ≫ (f.hom ≫ q₂) := Category.assoc _ _ _
-        _ = θ₁.hom ≫ (q₁ ≫ S.inv) := congrArg (θ₁.hom ≫ ·) hfbase
-        _ = (θ₁.hom ≫ q₁) ≫ S.inv := (Category.assoc _ _ _).symm
-        _ = (q₁ ≫ b) ≫ S.inv := congrArg (· ≫ S.inv) hθ₁
-        _ = (q₁ ≫ S.inv) ≫ b := by simp only [Category.assoc, hcoeffcomm]
-        _ = (f.hom ≫ q₂) ≫ b := congrArg (· ≫ b) hfbase.symm
-        _ = f.hom ≫ (q₂ ≫ b) := Category.assoc _ _ _
-        _ = f.hom ≫ (θ₂.hom ≫ q₂) := congrArg (f.hom ≫ ·) hθ₂.symm
-        _ = (f.hom ≫ θ₂.hom) ≫ q₂ := (Category.assoc _ _ _).symm
-    have hscheme : θ₁.hom ≫ f.hom = f.hom ≫ θ₂.hom := by
-      apply AlgebraicGeometry.ext_of_apply_eq q₂ Set.univ
-        isOpen_univ.isLocallyClosed dense_univ ?_ hbasecomp
-      intro x _ hx
-      let x₀ : closedPoints Y₁ := ⟨x, hx⟩
-      have hplace₁ : Inertia.closedPointPlace q₁ (push θ₁ x₀) =
-          V₁ (Inertia.closedPointPlace q₁ x₀) := by
-        apply Place.ext
-        exact (Inertia.closedPointPlace_iso_toValuationSubring q₁ q₁ θ₁ x₀).trans
-          (coefficientBaseChangePlaceEquiv_toValuationSubring k κ (j₁ ≫ c₁) γ q₁
-            (originalGeometricOpen_structure k κ c₁ j₁) _).symm
-      have hplace₂ : Inertia.closedPointPlace q₂ (push θ₂ (push f x₀)) =
-          V₂ (Inertia.closedPointPlace q₂ (push f x₀)) := by
-        apply Place.ext
-        exact (Inertia.closedPointPlace_iso_toValuationSubring q₂ q₂ θ₂ (push f x₀)).trans
-          (coefficientBaseChangePlaceEquiv_toValuationSubring k κ (j₂ ≫ c₂) γ q₂
-            (originalGeometricOpen_structure k κ c₂ j₂) _).symm
-      have hW : Inertia.closedPointPlace q₁ x₀ ∉ D₁ := by
-        have hset := literalOpenPairModel_openBoundaryPlaces
-          (Limits.pullback.fst (Spec.algebraMap k κ) c₁)
-          (coefficientModelMap (Spec.algebraMap k κ) c₁ j₁)
-        change D₁ = _ at hset
-        rw [hset]
-        exact Inertia.closedPointPlace_not_mem_openSourceBoundary
-          (Limits.pullback.fst (Spec.algebraMap k κ) c₁)
-          (coefficientModelMap (Spec.algebraMap k κ) c₁ j₁) x₀
-      have hGalois := hcoefficientG γ (Inertia.closedPointPlace q₁ x₀) hW
-      change v (V₁ (Inertia.closedPointPlace q₁ x₀)) =
-        V₂ (v (Inertia.closedPointPlace q₁ x₀)) at hGalois
-      have hplaces : Inertia.closedPointPlace q₂ (push f (push θ₁ x₀)) =
-          Inertia.closedPointPlace q₂ (push θ₂ (push f x₀)) := by
-        have hsource := congrArg (fun P : Place κ (Y₁).functionField => v P) hplace₁
-        have htarget := congrArg (fun P : Place κ (Y₂).functionField => V₂ P) (hplace x₀).symm
-        exact (hplace (push θ₁ x₀)).trans
-          (hsource.trans (hGalois.trans (htarget.trans hplace₂.symm)))
-      exact congrArg Subtype.val (Inertia.closedPointPlace_injective q₂ hplaces)
-    have hfields :
-        (coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ).toRingHom.comp
-            ψ.symm.toRingHom =
-          ψ.symm.toRingHom.comp
-            (coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ).toRingHom := by
-      rw [← hopenField]
-      let hd₁ := Scheme.Hom.denseRange_of_isOpenImmersion θ₁.hom
-      let hd₂ := Scheme.Hom.denseRange_of_isOpenImmersion θ₂.hom
-      let hdf := Scheme.Hom.denseRange_of_isOpenImmersion f.hom
-      change (θ₁.hom.functionFieldMap hd₁).comp (f.hom.functionFieldMap hdf) =
-        (f.hom.functionFieldMap hdf).comp (θ₂.hom.functionFieldMap hd₂)
-      rw [functionFieldMap_comp_of_dense, functionFieldMap_comp_of_dense]
-      congr 1
-    apply ψ.symm.injective
-    rw [ψ.symm_apply_apply]
-    have h := RingHom.congr_fun hfields (ψ a)
-    change coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ (ψ.symm (ψ a)) =
-      ψ.symm (coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ (ψ a)) at h
-    rwa [ψ.symm_apply_apply] at h
+  have hcommute := fieldEquiv_commutes_of_openPlaceEquiv k κ c₁ c₂ j₁ j₂
+    σ ψ v f hψ.2.1 hopenField hbase hcoefficientG
   have hunits (a : semilocalUnits D₁) :
       ψ (a.val : (Y₁).functionField) = ((ε a).val : (Y₂).functionField) := by
     let aT := sourceBoundary.symm a

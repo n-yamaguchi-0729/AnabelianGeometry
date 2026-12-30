@@ -38,7 +38,7 @@ variable (p : ℕ) [Fact p.Prime] [CharP F.residueField p]
     have hcompat : DiscretePrincipalUnitQuotient.transition F hmn (coordinate F n x) =
         coordinate F m x := by
       apply DiscretePrincipalUnitQuotient.ext
-      exact congrArg Additive.ofMul ((Additive.toMul x.val).2 hmn)
+      exact congrArg Additive.ofMul ((Additive.toMul x.val).property hmn)
     have h := DiscretePrincipalUnitQuotient.transition_padic_smul F p hmn a
       (coordinate F n x)
     rw [hcompat] at h
@@ -104,7 +104,7 @@ theorem padicContinuousSMulOfResidueChar :
     fun n => ⟨rfl⟩
   have hcoordinates : Continuous (fun x : PrincipalUnitProdiscreteLimit F =>
       (Additive.toMul x.val).val) :=
-    continuous_subtype_val.comp
+    continuous_subtypeVal.comp
       (show Continuous (fun x : PrincipalUnitProdiscreteLimit F => x.val) from
         continuous_induced_dom)
   have hc (n : ℕ) : Continuous (coordinate F n) :=

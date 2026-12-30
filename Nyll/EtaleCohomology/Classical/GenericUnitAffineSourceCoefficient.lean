@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,10 +75,10 @@ theorem smoothCurveGenericUnit_affineOpen_coefficient
     let E := smoothCurveClosedPointDivisorGenericUnitIso f
     let hT := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) X
-    let W := (zariskiToEtale (Spec S)).obj ⊤
+    let W := (opensToEtale (Spec S)).obj ⊤
     ∀ (s : D.obj.obj (op (Scheme.Etale.mk (𝟙 X))))
       (w : HeightOneSpectrum S) (x : closedPoints X)
-      (_ : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.1),
+      (_ : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.val),
       genericUnitQuotientSectionCoefficient S w
         ((@affineChartGenericUnitQuotientIso S (inferInstance : CommRing S) hDomainS
           X (inferInstance : IsIntegral X) q (inferInstance : IsOpenImmersion q)).hom.hom.app

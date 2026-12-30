@@ -49,7 +49,6 @@ universe u
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard
 open NeronModelInfra GoodReductionJacobian
-open JacobianVarieties.Picard.Proofs.OpenChart.AlgebraicGeometry.RelPicard.ChartOne
 
 namespace JacobianVarieties.Albanese
 
@@ -75,7 +74,7 @@ theorem nonempty_lineBundle_iso_of_twistModule_iso_of_fieldMap
     Nonempty (D₀.lineBundle ≅ D₁.lineBundle) := by
   let F : (pullback c s).Modules := ((sectionIdeal c ε s) ^ r).module
   have hF : Scheme.Modules.IsInvertible F :=
-    ((isInvertible_sectionIdeal K c ε s).pow r).isInvertible_module
+    ((sectionIdeal_line c ε s).pow r).isInvertible_module
   have h₀ : Scheme.Modules.IsInvertible (D₀.lineBundle ⊗ F) :=
     D₀.isInvertible_I.isInvertible_invModule.tensor hF
   have h₁ : Scheme.Modules.IsInvertible (D₁.lineBundle ⊗ F) :=
@@ -107,14 +106,14 @@ theorem lift_comp_eq_of_twistModule_iso_of_field
     (t : T ⟶ Spec (CommRingCat.of K)) [LocallyOfFiniteType t] [IsReduced T]
     (D₀ D₁ : RelEffCartierDiv c r t)
     (e : D₀.twistModule c ε ≅ D₁.twistModule c ε) :
-    hU.lift D₀ ≫ sum.1 = hU.lift D₁ ≫ sum.1 := by
+    hU.lift D₀ ≫ sum.val = hU.lift D₁ ≫ sum.val := by
   let s : Spec (CommRingCat.of (AlgebraicClosure K)) ⟶ Spec (CommRingCat.of K) :=
     Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
   apply geometricHomExt (R := K) (L := AlgebraicClosure K)
     (algebraMap K (AlgebraicClosure K)).injective t b
-    (hU.lift D₀ ≫ sum.1) (hU.lift D₁ ≫ sum.1)
-    (by rw [Category.assoc, sum.2, hU.lift_comp])
-    (by rw [Category.assoc, sum.2, hU.lift_comp])
+    (hU.lift D₀ ≫ sum.val) (hU.lift D₁ ≫ sum.val)
+    (by rw [Category.assoc, sum.property, hU.lift_comp])
+    (by rw [Category.assoc, sum.property, hU.lift_comp])
   intro x hx
   let ψ : SchemeHomOver s t := ⟨x, hx⟩
   obtain ⟨e₀⟩ := RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback c ε ψ D₀

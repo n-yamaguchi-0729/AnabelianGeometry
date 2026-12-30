@@ -1,21 +1,12 @@
 /-
-The semilinear residue-evaluation proof below is adapted from
-JacobianVarieties/WeilPairing/DivisorialWeilPairingData_pair_semilinearSmul.lean.
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Upstream source:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_DivisorialWeilPairingData_pair_semilinearSmul.lean
-Upstream NOTICE:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Local adaptation and maintenance: Naganori Yamaguchi
-(https://github.com/n-yamaguchi-0729), assisted by OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
+public import Nyll.AlgebraicCurves.Places.Evaluation.SemilinearValue
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 
 /-! # Semilinear compatibility of residue and divisor evaluation -/
@@ -24,79 +15,66 @@ public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 
 noncomputable section
 
-namespace AlgebraicCurve.SemilinearAut
+namespace AlgebraicCurve
 
 open IsLocalRing
 open scoped Pointwise
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-variable (g : SemilinearAut K F) (v : Place K F)
 
-private theorem mem_smul_toValuationSubring_iff (f : F) :
-    g • f ∈ (g • v).toValuationSubring ↔ f ∈ v.toValuationSubring := by
-  rw [smul_toValuationSubring]
-  constructor
-  · intro h
-    have h1 := (ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem
-      (g := g) (S := v.toValuationSubring) (x := g • f)).mp h
-    rwa [inv_smul_smul] at h1
-  · intro h
-    exact ValuationSubring.smul_mem_pointwise_smul g f v.toValuationSubring h
+private theorem evalValue (v : Place K F) (hv : v.IsRational) {f : F}
+    (hf : f ∈ v.toValuationSubring) : v.HasValue f (v.evalAt f) :=
+  ⟨hf, (v.algebraMap_evalAt hv hf).symm⟩
 
-private theorem isRational_smul (hv : v.IsRational) : (g • v).IsRational := by
-  intro x
-  obtain ⟨a, ha⟩ := hv ((smulResidueRingEquiv g v).symm x)
-  exact ⟨baseAut g a, by
-    rw [← smulResidueRingEquiv_algebraMap g v a, ha, RingEquiv.apply_symm_apply]⟩
+theorem Place.evalAt_smul_smul_eq_baseAut_evalAt
+    (σ : SemilinearAut K F) (v : AlgebraicCurve.Place K F)
+    (hv : v.IsRational) (hσv : (σ • v).IsRational) (f : F) :
+    (σ • v).evalAt (σ • f) = SemilinearAut.baseAut σ (v.evalAt f) := by
+  by_cases h : f ∈ v.toValuationSubring
+  · have image := (evalValue v hv h).semilinear_smul σ
+    exact (evalValue _ hσv image.mem).unique image
+  · have outside : σ • f ∉ (σ • v).toValuationSubring := by
+      intro hm
+      have back := (evalValue _ hσv hm).semilinear_smul σ⁻¹
+      apply h
+      simpa only [inv_smul_smul] using back.mem
+    simp only [Place.evalAt, dite_eq_right outside, dite_eq_right h, map_zero]
 
-/-- Rationality on the support of a divisor is preserved by the same semilinear action. -/
+namespace SemilinearAut
+
+variable (g : SemilinearAut K F)
+
+private theorem support_transport (D : Divisor K F) (v : Place K F) :
+    g • v ∈ (g • D).support ↔ v ∈ D.support := by
+  rw [Finsupp.mem_support_iff, Finsupp.mem_support_iff, divisor_smul_apply_smul]
+
 theorem isRational_support_smul (D : Divisor K F)
     (hrat : ∀ w ∈ D.support, w.IsRational) :
     ∀ w ∈ (g • D).support, w.IsRational := by
   intro w hw
-  have hv : g⁻¹ • w ∈ D.support := by
-    apply Finsupp.mem_support_iff.mpr
-    rw [← divisor_smul_apply g D w]
-    exact Finsupp.mem_support_iff.mp hw
-  simpa only [smul_inv_smul] using isRational_smul g (g⁻¹ • w) (hrat _ hv)
+  obtain ⟨v, rfl⟩ : ∃ v : Place K F, g • v = w := ⟨g⁻¹ • w, smul_inv_smul g w⟩
+  rw [Place.isRational_iff_deg_eq_one, deg_smul]
+  exact (Place.isRational_iff_deg_eq_one v).mp (hrat v ((support_transport g D v).mp hw))
 
-private theorem residue_smul {f : F} (hf : f ∈ v.toValuationSubring) :
-    residue (g • v).toValuationSubring
-        (⟨g • f, (mem_smul_toValuationSubring_iff g v f).mpr hf⟩ :
-          (g • v).toValuationSubring)
-      = smulResidueRingEquiv g v (residue v.toValuationSubring ⟨f, hf⟩) := by
-  change _ = IsLocalRing.ResidueField.mapEquiv
-      (smulValuationSubringEquiv g v.toValuationSubring)
-      (residue v.toValuationSubring ⟨f, hf⟩)
-  rw [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue]
-  exact congrArg _ (Subtype.ext rfl)
-
-private theorem evalAt_smul (hv : v.IsRational) {f : F} (hf : f ∈ v.toValuationSubring) :
-    (g • v).evalAt (g • f) = baseAut g (v.evalAt f) := by
-  have hv' : (g • v).IsRational := isRational_smul g v hv
-  have hmem : g • f ∈ (g • v).toValuationSubring :=
-    (mem_smul_toValuationSubring_iff g v f).mpr hf
-  apply (g • v).algebraMap_residueField_injective
-  rw [(g • v).algebraMap_evalAt hv' hmem, residue_smul g v hf, ← v.algebraMap_evalAt hv hf]
-  exact smulResidueRingEquiv_algebraMap g v (v.evalAt f)
-
-/-- Rational divisor evaluation commutes with the actual semilinear action. -/
 theorem evalFun_smul {f : F} (D : Divisor K F)
     (hrat : ∀ v ∈ D.support, Place.IsRational v)
     (hmem : ∀ v ∈ D.support, f ∈ v.toValuationSubring) :
     Divisor.evalFun (g • f) (g • D) = baseAut g (Divisor.evalFun f D) := by
   classical
-  have hL : Divisor.evalFun (g • f) (g • D)
-      = ∏ w ∈ D.support, (g • w).evalAt (g • f) ^ D w := by
-    rw [show Divisor.evalFun (g • f) (g • D)
-        = (g • D).prod (fun w n => w.evalAt (g • f) ^ n) from rfl,
-      divisor_smul_def, Finsupp.prod_mapDomain_index_inj (MulAction.injective g)]
-    rfl
-  have hR : baseAut g (Divisor.evalFun f D)
-      = ∏ w ∈ D.support, baseAut g (w.evalAt f ^ D w) := by
-    rw [Divisor.evalFun_def, map_prod]
-  rw [hL, hR]
-  refine Finset.prod_congr rfl fun w hw => ?_
-  rw [evalAt_smul g w (hrat w hw) (hmem w hw), map_zpow₀]
+  rw [Divisor.evalFun_def, Divisor.evalFun_def, map_prod]
+  symm
+  refine Finset.prod_bij (fun v _ => g • v) (fun v h => (support_transport g D v).mpr h)
+    (fun _ _ _ _ e => MulAction.injective g e) ?_ ?_
+  · intro w hw
+    refine ⟨g⁻¹ • w, (support_transport g D _).mp ?_, smul_inv_smul g w⟩
+    rwa [smul_inv_smul]
+  · intro v hv
+    have image := (evalValue v (hrat v hv) (hmem v hv)).semilinear_smul g
+    have rat := isRational_support_smul g D hrat _ ((support_transport g D v).mpr hv)
+    rw [map_zpow₀, divisor_smul_apply_smul, (evalValue _ rat image.mem).unique image]
 
-end AlgebraicCurve.SemilinearAut
+end SemilinearAut
+
+end AlgebraicCurve
+
+end

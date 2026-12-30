@@ -1,5 +1,5 @@
-/- 
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +52,7 @@ private theorem affineObjectToSource_comparison_apply
       etaleRestrictionFractionFieldUnitQuotientIso
         R S (FractionRing R) (FractionRing S)
     affineEtaleGenericUnitObjectToSourceAddEquiv (R := R) (S := S) s =
-      (etaleSectionIsoAddEquiv (etaleRestrictionComparisonSectionIso
+      (Iso.addCommGroupIsoToAddEquiv (etaleRestrictionComparisonSectionIso
         (Spec.map (CommRingCat.ofHom (algebraMap R S)))
         (F := affineGenericPointUnitQuotient R)
         (G := affineEtaleFractionRingUnitQuotient R) e
@@ -76,7 +76,7 @@ private theorem affineObjectDivisor_top_apply
       (op (affineEtaleSpecObject (R := R) (S := S)))) :
     affineEtaleClosedPointDivisorGenericUnitObjectAddEquiv (R := R) (S := S) hR s =
       ((affineEtaleClosedPointDivisorToActualGenericUnitQuotientAddEquiv (R := R) (S := S)
-        hR).trans (etaleSectionIsoAddEquiv (etaleRestrictionTopObjectSectionIso
+        hR).trans (Iso.addCommGroupIsoToAddEquiv (etaleRestrictionTopObjectSectionIso
         (Spec.map (CommRingCat.ofHom (algebraMap R S))) (affineGenericPointUnitQuotient R)))) s :=
           by
   rfl
@@ -92,7 +92,7 @@ private theorem affineActualToSource_components_apply
       algKE.toSMul algRE.toSMul]
     (s : ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S))) AddCommGrpCat.{u}).obj
       (affineGenericPointUnitQuotient R)).obj.obj
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤))) :
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤))) :
     let e : (affineGenericPointUnitQuotient R) ≅ (affineEtaleFractionRingUnitQuotient R) :=
       affineGenericPointUnitQuotientFractionRingIso R
     let d : (etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S))) AddCommGrpCat.{u}).obj
@@ -100,26 +100,26 @@ private theorem affineActualToSource_components_apply
       etaleRestrictionFractionFieldUnitQuotientIso
         R S (FractionRing R) (FractionRing S)
     affineEtaleActualGenericUnitQuotientToSourceAddEquiv (R := R) (S := S) s =
-      ((etaleSectionIsoAddEquiv
-        (A := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+      ((Iso.addCommGroupIsoToAddEquiv
+        (X := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
           AddCommGrpCat.{u}).obj (affineGenericPointUnitQuotient R)).obj.obj
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))
-        (B := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))
+        (Y := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
           AddCommGrpCat.{u}).obj (affineEtaleFractionRingUnitQuotient R)).obj.obj
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))
         (((sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
           AddCommGrpCat.{u}).mapIso
           ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
             AddCommGrpCat.{u}).mapIso e)).app
-            (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))).trans
-      (etaleSectionIsoAddEquiv
-        (A := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+            (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))).trans
+      (Iso.addCommGroupIsoToAddEquiv
+        (X := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
           AddCommGrpCat.{u}).obj (affineEtaleFractionRingUnitQuotient R)).obj.obj
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))
-        (B := (affineEtaleFractionRingUnitQuotient S).obj.obj (op ((zariskiToEtale (Spec
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))
+        (Y := (affineEtaleFractionRingUnitQuotient S).obj.obj (op ((opensToEtale (Spec
           (CommRingCat.of S))).obj ⊤)))
         (((sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
-          AddCommGrpCat.{u}).mapIso d).app (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj
+          AddCommGrpCat.{u}).mapIso d).app (op ((opensToEtale (Spec (CommRingCat.of S))).obj
             ⊤))))) s := by
   intro e d
   rfl
@@ -152,7 +152,8 @@ theorem affineEtaleClosedPointDivisorGenericUnitObject_compat
     etaleRestrictionFractionFieldUnitQuotientIso
       R S (FractionRing R) (FractionRing S)
   let comparison :=
-    (etaleSectionIsoAddEquiv (etaleRestrictionComparisonSectionIso (Spec.map (CommRingCat.ofHom
+    (Iso.addCommGroupIsoToAddEquiv (etaleRestrictionComparisonSectionIso (Spec.map
+      (CommRingCat.ofHom
     (algebraMap R S))) (F := affineGenericPointUnitQuotient R) (G :=
     affineEtaleFractionRingUnitQuotient R) e (H := affineEtaleFractionRingUnitQuotient S) d))
   calc
@@ -163,30 +164,30 @@ theorem affineEtaleClosedPointDivisorGenericUnitObject_compat
       affineObjectToSource_comparison_apply (R := R) (S := S) _
     _ = comparison
           (((affineEtaleClosedPointDivisorToActualGenericUnitQuotientAddEquiv (R := R) (S := S)
-          hR).trans (etaleSectionIsoAddEquiv (etaleRestrictionTopObjectSectionIso
+          hR).trans (Iso.addCommGroupIsoToAddEquiv (etaleRestrictionTopObjectSectionIso
         (Spec.map (CommRingCat.ofHom (algebraMap R S))) (affineGenericPointUnitQuotient R)))) s) :=
       congrArg comparison (affineObjectDivisor_top_apply (R := R)
           (S := S) hR s)
-    _ = ((etaleSectionIsoAddEquiv
-        (A := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+    _ = ((Iso.addCommGroupIsoToAddEquiv
+        (X := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
           AddCommGrpCat.{u}).obj (affineGenericPointUnitQuotient R)).obj.obj
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))
-        (B := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))
+        (Y := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
           AddCommGrpCat.{u}).obj (affineEtaleFractionRingUnitQuotient R)).obj.obj
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))
         (((sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
           AddCommGrpCat.{u}).mapIso
           ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
             AddCommGrpCat.{u}).mapIso e)).app
-            (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))).trans
-      (etaleSectionIsoAddEquiv
-        (A := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+            (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))).trans
+      (Iso.addCommGroupIsoToAddEquiv
+        (X := ((etaleRestriction (Spec.map (CommRingCat.ofHom (algebraMap R S)))
           AddCommGrpCat.{u}).obj (affineEtaleFractionRingUnitQuotient R)).obj.obj
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))
-        (B := (affineEtaleFractionRingUnitQuotient S).obj.obj (op ((zariskiToEtale (Spec
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))
+        (Y := (affineEtaleFractionRingUnitQuotient S).obj.obj (op ((opensToEtale (Spec
           (CommRingCat.of S))).obj ⊤)))
         (((sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
-          AddCommGrpCat.{u}).mapIso d).app (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj
+          AddCommGrpCat.{u}).mapIso d).app (op ((opensToEtale (Spec (CommRingCat.of S))).obj
             ⊤))))) ((affineEtaleClosedPointDivisorToActualGenericUnitQuotientAddEquiv (R := R) (S
             := S) hR) s) :=
       etaleRestrictionComparisonSectionIso_cancel

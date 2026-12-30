@@ -28,14 +28,14 @@ theorem canonicalValueQuotientMap_integer_bijective (n : ℕ) (hn : 0 < n) :
     Function.Bijective (canonicalValueQuotientMap integerValueGroup n hn) := by
   constructor
   · intro q₁ q₂
-    refine Quotient.inductionOn' q₁ ?_
+    refine Quotient.inductionOn q₁ ?_
     intro z₁
-    refine Quotient.inductionOn' q₂ ?_
+    refine Quotient.inductionOn q₂ ?_
     intro z₂ h
-    obtain ⟨a, ha⟩ := z₁.2
-    obtain ⟨b, hb⟩ := z₂.2
+    obtain ⟨a, ha⟩ := z₁.property
+    obtain ⟨b, hb⟩ := z₂.property
     have hred : (a : ZMod n) = (b : ZMod n) := by
-      change zHatReduction n hn z₁.1 = zHatReduction n hn z₂.1 at h
+      change zHatReduction n hn z₁.val = zHatReduction n hn z₂.val at h
       rw [← ha, ← hb] at h
       exact h
     have hdvd : (n : ℤ) ∣ a - b :=
@@ -44,7 +44,7 @@ theorem canonicalValueQuotientMap_integer_bijective (n : ℕ) (hn : 0 < n) :
     apply QuotientAddGroup.eq_iff_sub_mem.mpr
     refine ⟨⟨(m : ZHat), ⟨m, rfl⟩⟩, ?_⟩
     apply Subtype.ext
-    change n • (m : ZHat) = z₁.1 - z₂.1
+    change n • (m : ZHat) = z₁.val - z₂.val
     rw [← ha, ← hb]
     change n • (m : ZHat) = (a : ZHat) - (b : ZHat)
     rw [← Int.cast_sub, hm, Int.cast_mul, Int.cast_natCast, nsmul_eq_mul]

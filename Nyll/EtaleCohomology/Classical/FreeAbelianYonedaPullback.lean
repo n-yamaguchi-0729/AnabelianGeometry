@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.FreeAbelianCohomologySections
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Classical.PullbackCohomologySections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Yoneda
@@ -25,6 +25,8 @@ object and evaluates the original adjunction-unit pullback on sections.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -41,7 +43,7 @@ corepresent sections on the actual base-changed object. -/
 def freeAbelianSheafYonedaPullbackHomEquiv (V : Y.Etale)
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :
     ((etaleAbelianPullback f).obj ((freeAbelianSheafYoneda Y.smallEtaleTopology).obj V) ⟶ F) ≃
-      F.obj.obj (op ((etaleBaseChange f).obj V)) :=
+      F.obj.obj (op ((smallEtaleBaseChange f).obj V)) :=
   ((etaleAbelianPullbackPushforwardAdjunction f).homEquiv _ F).trans
     (freeAbelianSheafYonedaHomEquiv Y.smallEtaleTopology V
       ((etaleAbelianPushforward f).obj F))
@@ -52,7 +54,7 @@ theorem freeAbelianSheafYonedaPullbackHomEquiv_postcomp (V : Y.Etale)
     (a : (etaleAbelianPullback f).obj
       ((freeAbelianSheafYoneda Y.smallEtaleTopology).obj V) ⟶ F) (η : F ⟶ G) :
     freeAbelianSheafYonedaPullbackHomEquiv f V G (a ≫ η) =
-      η.hom.app (op ((etaleBaseChange f).obj V))
+      η.hom.app (op ((smallEtaleBaseChange f).obj V))
         (freeAbelianSheafYonedaPullbackHomEquiv f V F a) := by
   change freeAbelianSheafYonedaHomEquiv Y.smallEtaleTopology V _
     ((etaleAbelianPullbackPushforwardAdjunction f).homEquiv _ _ (a ≫ η)) = _
@@ -69,7 +71,7 @@ theorem freeAbelianSheafYonedaPullbackHomEquiv_precomp
     freeAbelianSheafYonedaPullbackHomEquiv f V F
         ((etaleAbelianPullback f).map
           ((freeAbelianSheafYoneda Y.smallEtaleTopology).map g) ≫ a) =
-      F.obj.map ((etaleBaseChange f).map g).op
+      F.obj.map ((smallEtaleBaseChange f).map g).op
         (freeAbelianSheafYonedaPullbackHomEquiv f W F a) := by
   change freeAbelianSheafYonedaHomEquiv Y.smallEtaleTopology V _
     ((etaleAbelianPullbackPushforwardAdjunction f).homEquiv _ _
@@ -83,16 +85,16 @@ to the free abelian representable of its actual base change. -/
 def freeAbelianSheafYonedaPullbackIso (V : Y.Etale) :
     (etaleAbelianPullback f).obj
         ((freeAbelianSheafYoneda Y.smallEtaleTopology).obj V) ≅
-      (freeAbelianSheafYoneda X.smallEtaleTopology).obj ((etaleBaseChange f).obj V) := by
+      (freeAbelianSheafYoneda X.smallEtaleTopology).obj ((smallEtaleBaseChange f).obj V) := by
   let E : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} ⥤ Type u :=
     sheafToPresheaf X.smallEtaleTopology AddCommGrpCat.{u} ⋙
-      (evaluation _ _).obj (op ((etaleBaseChange f).obj V)) ⋙ forget AddCommGrpCat.{u}
+      (evaluation _ _).obj (op ((smallEtaleBaseChange f).obj V)) ⋙ forget AddCommGrpCat.{u}
   let e : E.CorepresentableBy ((etaleAbelianPullback f).obj
       ((freeAbelianSheafYoneda Y.smallEtaleTopology).obj V)) :=
     { homEquiv := freeAbelianSheafYonedaPullbackHomEquiv f V _
       homEquiv_comp := fun η a => freeAbelianSheafYonedaPullbackHomEquiv_postcomp f V a η }
   let e' : E.CorepresentableBy
-      ((freeAbelianSheafYoneda X.smallEtaleTopology).obj ((etaleBaseChange f).obj V)) :=
+      ((freeAbelianSheafYoneda X.smallEtaleTopology).obj ((smallEtaleBaseChange f).obj V)) :=
     { homEquiv := freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology _ _
       homEquiv_comp := fun η a => freeAbelianSheafYonedaHomEquiv_postcomp
         X.smallEtaleTopology _ a η }
@@ -120,7 +122,7 @@ theorem freeAbelianSheafYonedaPullbackIso_inv_comp (V : Y.Etale)
 of base-changed étale objects. -/
 theorem freeAbelianSheafYonedaPullbackIso_inv_naturality
     {V W : Y.Etale} (g : V ⟶ W) :
-    (freeAbelianSheafYoneda X.smallEtaleTopology).map ((etaleBaseChange f).map g) ≫
+    (freeAbelianSheafYoneda X.smallEtaleTopology).map ((smallEtaleBaseChange f).map g) ≫
         (freeAbelianSheafYonedaPullbackIso f W).inv =
       (freeAbelianSheafYonedaPullbackIso f V).inv ≫
         (etaleAbelianPullback f).map ((freeAbelianSheafYoneda Y.smallEtaleTopology).map g) := by
@@ -167,13 +169,13 @@ theorem freeAbelianSheafYonedaPullbackIso_terminal
         (etaleAbelianPullback f).map
           (freeAbelianSheafYonedaTerminalIso Y.smallEtaleTopology hT).hom =
       (freeAbelianSheafYonedaTerminalIso X.smallEtaleTopology
-        (hT.isTerminalObj (etaleBaseChange f) T)).hom ≫
+        (hT.isTerminalObj (smallEtaleBaseChange f) T)).hom ≫
           ((etaleAbelianPullbackConstantIso f).app
             (AddCommGrpCat.of (ULift.{u} ℤ))).inv := by
   let A : AddCommGrpCat.{u} := AddCommGrpCat.of (ULift.{u} ℤ)
   let Z : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u} :=
     (constantSheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj A
-  let U : X.Etale := (etaleBaseChange f).obj T
+  let U : X.Etale := (smallEtaleBaseChange f).obj T
   apply (freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology U _).injective
   rw [freeAbelianSheafYonedaPullbackIso_section]
   have he : freeAbelianSheafYonedaHomEquiv Y.smallEtaleTopology T Z
@@ -208,7 +210,8 @@ theorem freeAbelianSheafYonedaPullbackIso_terminal
     (((etaleAbelianPullbackConstantIso f).app A).inv).hom.app (op U)
       ((toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app
         (op U) (ULift.up (1 : ℤ)))
-  have hs := etaleAbelianConstantHom_pullback_section f A Z (𝟙 Z) T U (𝟙 U)
+  have hs := Sites.constantSheafHom_pullback_section f
+    (etaleAbelianPullback f) (etaleAbelianPullbackPushforwardAdjunction f) A Z (𝟙 Z) T U (𝟙 U)
   let E : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} := (etaleAbelianPullback f).obj Z
   let C : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} :=
     (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_CechH1PushPull.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,43 +10,91 @@ public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 
-/-!
-Pullback and trace on divisor-section Cech cohomology along an integral field embedding.
--/
+/-! # Transport of sections on a two-set cover -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace AlgebraicCurve
 
 variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
 
+/-- A single linear operation respecting both local bounds and the overlap. -/
+structure CechTransfer (S T : Set (Place K F)) (U V : Set (Place K F')) where
+  /-- The underlying linear map. -/
+  map : F →ₗ[K] F'
+  /-- Preservation of the first local bound. -/
+  left : ∀ {x}, x ∈ lSpaceOn S (0 : Divisor K F) → map x ∈ lSpaceOn U (0 : Divisor K F')
+  /-- Preservation of the second local bound. -/
+  right : ∀ {x}, x ∈ lSpaceOn T (0 : Divisor K F) → map x ∈ lSpaceOn V (0 : Divisor K F')
+  /-- Preservation of the bound on the overlap. -/
+  both : ∀ {x}, x ∈ lSpaceOn (S ∩ T) (0 : Divisor K F) →
+    map x ∈ lSpaceOn (U ∩ V) (0 : Divisor K F')
+
+namespace CechTransfer
+
+variable {S T : Set (Place K F)} {U V : Set (Place K F')} (L : CechTransfer S T U V)
+
+/-- Restriction of the transfer to the overlap. -/
+def overlap : lSpaceOn (S ∩ T) (0 : Divisor K F) →ₗ[K] lSpaceOn (U ∩ V) (0 : Divisor K F') :=
+  L.map.restrict fun _ => L.both
+
+theorem preserves :
+    LinearMap.range (cechDiff S T (0 : Divisor K F)) ≤
+      (LinearMap.range (cechDiff U V (0 : Divisor K F'))).comap L.overlap := by
+  rintro _ ⟨x, rfl⟩
+  refine ⟨(⟨_, L.left x.1.property⟩, ⟨_, L.right x.2.property⟩), Subtype.ext ?_⟩
+  change _ = L.map (cechDiff S T (0 : Divisor K F) x)
+  rw [coe_cechDiff_apply, coe_cechDiff_apply, map_sub]
+
+/-- The induced map on first Čech cohomology. -/
+def induced : cechH1 S T (0 : Divisor K F) →ₗ[K] cechH1 U V (0 : Divisor K F') :=
+  Submodule.mapQ _ _ L.overlap L.preserves
+
+theorem leftInverse (M : CechTransfer U V S T) (h : Function.LeftInverse M.map L.map) :
+    Function.LeftInverse M.induced L.induced := by
+  intro z
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  exact congrArg Submodule.Quotient.mk (show M.overlap (L.overlap f) = f from Subtype.ext (h f.val))
+
+end CechTransfer
+
 theorem preimage_restrictAlong_union_eq_univ (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
     {S₀ S₁ : Set (Place K F)} (hcover : S₀ ∪ S₁ = Set.univ) :
-    (Place.restrictAlong φ hφ) ⁻¹' S₀ ∪ (Place.restrictAlong φ hφ) ⁻¹' S₁ = Set.univ := by
-  rw [← Set.preimage_union, hcover, Set.preimage_univ]
+    (Place.restrictAlong φ hφ) ⁻¹' S₀ ∪ (Place.restrictAlong φ hφ) ⁻¹' S₁ = Set.univ :=
+  congrArg (fun U => Place.restrictAlong φ hφ ⁻¹' U) hcover
+
+theorem Place.zero_le_ord_of_mem_toValuationSubring (v : Place K F) {f : F} (hf : f ∈
+    v.toValuationSubring) :
+    0 ≤ v.ord f :=
+  v.ord_nonneg_of_mem hf
+
+theorem Place.mem_lSpaceOn_zero_iff_forall_mem {S : Set (Place K F)} {f : F} :
+    f ∈ lSpaceOn S (0 : Divisor K F) ↔ ∀ v ∈ S, f ∈ v.toValuationSubring := by
+  change (∀ v ∈ S, v.adicValuation f ≤ WithZero.exp (0 : ℤ)) ↔ _
+  rw [WithZero.exp_zero]
+  exact forall₂_congr fun v _ => v.mem_iff_adicValuation_le_one.symm
 
 theorem map_mem_lSpaceOn_preimage (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
     {S : Set (Place K F)} {f : F} (hf : f ∈ lSpaceOn S (0 : Divisor K F)) :
-    φ f ∈ lSpaceOn ((Place.restrictAlong φ hφ) ⁻¹' S) (0 : Divisor K F') := by
-  rw [mem_lSpaceOn_iff_ord] at hf ⊢
-  intro w hw
-  rcases hf (w.restrictAlong φ hφ) hw with h | h
-  · exact Or.inl (by rw [h, map_zero])
-  · refine Or.inr ?_
-    rw [Finsupp.coe_zero, Pi.zero_apply, neg_zero] at h ⊢
-    rw [Place.ord_restrictAlong φ hφ w f]
-    exact mul_nonneg (Int.natCast_nonneg _) h
+    φ f ∈ lSpaceOn ((Place.restrictAlong φ hφ) ⁻¹' S) (0 : Divisor K F') :=
+  Place.mem_lSpaceOn_zero_iff_forall_mem.mpr fun w hw =>
+    (Place.mem_lSpaceOn_zero_iff_forall_mem.mp hf) (w.restrictAlong φ hφ) hw
 
-/-- Pull back zero-divisor bounded overlap functions along the integral field embedding. -/
+/-- Transfer by pullback. -/
+def CechTransfer.pull (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (S T : Set (Place K F)) :
+    CechTransfer S T (Place.restrictAlong φ hφ ⁻¹' S) (Place.restrictAlong φ hφ ⁻¹' T) where
+  map := φ.toLinearMap
+  left := map_mem_lSpaceOn_preimage φ hφ
+  right := map_mem_lSpaceOn_preimage φ hφ
+  both := map_mem_lSpaceOn_preimage φ hφ (S := S ∩ T)
+
+/-- Pullback on first Čech cohomology. -/
 def lSpaceOnZero.pullbackAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (S₀ S₁ : Set (Place
     K F)) :
     ↥(lSpaceOn (S₀ ∩ S₁) (0 : Divisor K F)) →ₗ[K]
       ↥(lSpaceOn ((Place.restrictAlong φ hφ) ⁻¹' S₀ ∩ (Place.restrictAlong φ hφ) ⁻¹' S₁) (0 :
         Divisor K F')) :=
-  LinearMap.codRestrict _ (φ.toLinearMap.comp (lSpaceOn (S₀ ∩ S₁) (0 : Divisor K F)).subtype)
-    (fun f => map_mem_lSpaceOn_preimage φ hφ f.2)
+  (CechTransfer.pull φ hφ S₀ S₁).overlap
 
 @[simp] theorem lSpaceOnZero.coe_pullbackAlong_apply (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
     (S₀ S₁ : Set (Place K F)) (f : ↥(lSpaceOn (S₀ ∩ S₁) (0 : Divisor K F))) :
@@ -63,84 +105,59 @@ theorem range_cechDiff_le_comap_pullbackAlong (φ : F →ₐ[K] F') (hφ : φ.to
     LinearMap.range (cechDiff S₀ S₁ (0 : Divisor K F))
       ≤ (LinearMap.range (cechDiff ((Place.restrictAlong φ hφ) ⁻¹' S₀) ((Place.restrictAlong φ hφ)
         ⁻¹' S₁)
-          (0 : Divisor K F'))).comap (lSpaceOnZero.pullbackAlong φ hφ S₀ S₁) := by
-  intro g hg
-  rw [Submodule.mem_comap, mem_range_cechDiff_iff, lSpaceOnZero.coe_pullbackAlong_apply]
-  rw [mem_range_cechDiff_iff] at hg
-  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp hg
-  rw [← hab, map_add]
-  exact Submodule.add_mem_sup (map_mem_lSpaceOn_preimage φ hφ ha) (map_mem_lSpaceOn_preimage φ hφ
-    hb)
+          (0 : Divisor K F'))).comap (lSpaceOnZero.pullbackAlong φ hφ S₀ S₁) :=
+  (CechTransfer.pull φ hφ S₀ S₁).preserves
 
-/-- The pullback induced on first Cech cohomology by the integral field embedding. -/
+/-- Cohomological pullback along a field map. -/
 def cechH1.pullbackAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (S₀ S₁ : Set (Place K F)) :
     cechH1 S₀ S₁ (0 : Divisor K F) →ₗ[K]
       cechH1 ((Place.restrictAlong φ hφ) ⁻¹' S₀) ((Place.restrictAlong φ hφ) ⁻¹' S₁) (0 : Divisor
         K F') :=
-  Submodule.mapQ _ _ (lSpaceOnZero.pullbackAlong φ hφ S₀ S₁)
-    (range_cechDiff_le_comap_pullbackAlong φ hφ S₀ S₁)
+  (CechTransfer.pull φ hφ S₀ S₁).induced
 
 @[simp] theorem cechH1.pullbackAlong_mk (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
     (S₀ S₁ : Set (Place K F)) (f : ↥(lSpaceOn (S₀ ∩ S₁) (0 : Divisor K F))) :
     cechH1.pullbackAlong φ hφ S₀ S₁ (Submodule.Quotient.mk f)
       = Submodule.Quotient.mk (lSpaceOnZero.pullbackAlong φ hφ S₀ S₁ f) := rfl
 
-/-- The field trace along the embedding, regarded as a linear map over the base field. -/
+/-- The trace on rational functions. -/
 def traceFunAlong (φ : F →ₐ[K] F') : F' →ₗ[K] F :=
-  letI := algebraAlong φ
-  haveI := isScalarTower_along φ
-  (Algebra.trace F F').restrictScalars K
+  let _ := algebraAlong φ
+  let _ := isScalarTower_along φ
+  LinearMap.restrictScalars K (Algebra.trace F F')
 
-theorem traceFunAlong_apply (φ : F →ₐ[K] F') (f' : F') :
-    traceFunAlong φ f' = (letI := algebraAlong φ; Algebra.trace F F' f') := rfl
+theorem traceFunAlong_apply (φ : F →ₐ[K] F') (x : F') :
+    traceFunAlong φ x = (let _ := algebraAlong φ; Algebra.trace F F' x) := rfl
 
-/-- The trace sends elements integral above a place to elements integral at that place. -/
+/-- Integrality of the trace on local sections. -/
 def TraceIntegralAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) : Prop :=
-  ∀ (v : Place K F) (f' : F'),
-    (∀ w : Place K F', w.restrictAlong φ hφ = v → f' ∈ w.toValuationSubring) →
-      traceFunAlong φ f' ∈ v.toValuationSubring
-
-namespace Place
-
-theorem zero_le_ord_of_mem_toValuationSubring (v : Place K F) {f : F} (hf : f ∈
-    v.toValuationSubring) :
-    0 ≤ v.ord f := by
-  rcases eq_or_ne f 0 with rfl | hf0
-  · rw [v.ord_zero]
-  · exact ((v.adicValuation_le_one_iff).mp (v.adicValuation_le_one_of_mem hf)).resolve_left hf0
-
-theorem mem_lSpaceOn_zero_iff_forall_mem {S : Set (Place K F)} {f : F} :
-    f ∈ lSpaceOn S (0 : Divisor K F) ↔ ∀ v ∈ S, f ∈ v.toValuationSubring := by
-  rw [mem_lSpaceOn_iff_ord]
-  refine forall₂_congr fun v _ => ?_
-  rw [Finsupp.coe_zero, Pi.zero_apply, neg_zero]
-  constructor
-  · rintro (rfl | h)
-    · exact zero_mem _
-    · exact v.mem_toValuationSubring_of_ord_nonneg h
-  · exact fun h => Or.inr (v.zero_le_ord_of_mem_toValuationSubring h)
-
-end Place
+  ∀ v x, (∀ w : Place K F', w.restrictAlong φ hφ = v → x ∈ w.toValuationSubring) →
+    traceFunAlong φ x ∈ v.toValuationSubring
 
 theorem traceFunAlong_mem_lSpaceOn {φ : F →ₐ[K] F'} {hφ : φ.toRingHom.IsIntegral}
     (htr : TraceIntegralAlong φ hφ) {S : Set (Place K F)} {f' : F'}
     (hf' : f' ∈ lSpaceOn ((Place.restrictAlong φ hφ) ⁻¹' S) (0 : Divisor K F')) :
-    traceFunAlong φ f' ∈ lSpaceOn S (0 : Divisor K F) := by
-  rw [Place.mem_lSpaceOn_zero_iff_forall_mem] at hf' ⊢
-  intro v hv
-  refine htr v f' fun w hw => hf' w ?_
-  rw [Set.mem_preimage, hw]
-  exact hv
+    traceFunAlong φ f' ∈ lSpaceOn S (0 : Divisor K F) :=
+  Place.mem_lSpaceOn_zero_iff_forall_mem.mpr fun v hv =>
+    htr v f' fun w hw => Place.mem_lSpaceOn_zero_iff_forall_mem.mp hf' w
+      (show w.restrictAlong φ hφ ∈ S from hw.symm ▸ hv)
 
-/-- Trace zero-divisor bounded overlap functions to the base charts. -/
+/-- Transfer by trace. -/
+def CechTransfer.trace (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
+    (htr : TraceIntegralAlong φ hφ) (S T : Set (Place K F)) :
+    CechTransfer (Place.restrictAlong φ hφ ⁻¹' S) (Place.restrictAlong φ hφ ⁻¹' T) S T where
+  map := traceFunAlong φ
+  left := traceFunAlong_mem_lSpaceOn htr
+  right := traceFunAlong_mem_lSpaceOn htr
+  both := traceFunAlong_mem_lSpaceOn htr (S := S ∩ T)
+
+/-- Trace on first Čech cohomology. -/
 def lSpaceOnZero.traceAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
     (htr : TraceIntegralAlong φ hφ) (S₀ S₁ : Set (Place K F)) :
     ↥(lSpaceOn ((Place.restrictAlong φ hφ) ⁻¹' S₀ ∩ (Place.restrictAlong φ hφ) ⁻¹' S₁) (0 :
       Divisor K F'))
       →ₗ[K] ↥(lSpaceOn (S₀ ∩ S₁) (0 : Divisor K F)) :=
-  LinearMap.codRestrict _ ((traceFunAlong φ).comp (lSpaceOn _ (0 : Divisor K F')).subtype)
-    (fun f' => traceFunAlong_mem_lSpaceOn htr (S := S₀ ∩ S₁)
-      (by rw [Set.preimage_inter]; exact f'.2))
+  (CechTransfer.trace φ hφ htr S₀ S₁).overlap
 
 @[simp] theorem lSpaceOnZero.coe_traceAlong_apply (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
     (htr : TraceIntegralAlong φ hφ) (S₀ S₁ : Set (Place K F))
@@ -154,23 +171,16 @@ theorem range_cechDiff_le_comap_traceAlong (φ : F →ₐ[K] F') (hφ : φ.toRin
       S₁)
         (0 : Divisor K F'))
       ≤ (LinearMap.range (cechDiff S₀ S₁ (0 : Divisor K F))).comap (lSpaceOnZero.traceAlong φ hφ
-        htr S₀ S₁) := by
-  intro g hg
-  rw [Submodule.mem_comap, mem_range_cechDiff_iff, lSpaceOnZero.coe_traceAlong_apply]
-  rw [mem_range_cechDiff_iff] at hg
-  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp hg
-  rw [← hab, map_add]
-  exact Submodule.add_mem_sup (traceFunAlong_mem_lSpaceOn htr ha) (traceFunAlong_mem_lSpaceOn htr
-    hb)
+        htr S₀ S₁) :=
+  (CechTransfer.trace φ hφ htr S₀ S₁).preserves
 
-/-- The trace induced on first Cech cohomology under the integrality condition. -/
+/-- Cohomological trace along a field map. -/
 def cechH1.traceAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (htr : TraceIntegralAlong φ hφ)
     (S₀ S₁ : Set (Place K F)) :
     cechH1 ((Place.restrictAlong φ hφ) ⁻¹' S₀) ((Place.restrictAlong φ hφ) ⁻¹' S₁) (0 : Divisor K
       F')
       →ₗ[K] cechH1 S₀ S₁ (0 : Divisor K F) :=
-  Submodule.mapQ _ _ (lSpaceOnZero.traceAlong φ hφ htr S₀ S₁)
-    (range_cechDiff_le_comap_traceAlong φ hφ htr S₀ S₁)
+  (CechTransfer.trace φ hφ htr S₀ S₁).induced
 
 @[simp] theorem cechH1.traceAlong_mk (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
     (htr : TraceIntegralAlong φ hφ) (S₀ S₁ : Set (Place K F))
@@ -180,5 +190,3 @@ def cechH1.traceAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (htr
       = Submodule.Quotient.mk (lSpaceOnZero.traceAlong φ hφ htr S₀ S₁ f') := rfl
 
 end AlgebraicCurve
-
-end

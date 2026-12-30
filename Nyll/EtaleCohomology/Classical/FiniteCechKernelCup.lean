@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.EtaleCohomology.Classical.ConstantCoefficientsComparison
 public import Nyll.EtaleCohomology.Classical.CupAbelianCechResolution
 public import Nyll.EtaleCohomology.Classical.CupCechKernelProduct
 public import Nyll.EtaleCohomology.Classical.FiniteLevelCup
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 
@@ -30,9 +30,13 @@ can be the one obtained from an actual finite torsor.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Abelian
 
@@ -44,8 +48,6 @@ variable (X : Scheme.{u}) (ℓ n : ℕ)
   {T : X.Etale} (hT : IsTerminal T) {V : X.Etale} (f : V ⟶ T)
 
 local notation "R" => ULift (ZMod (ℓ ^ (n + 1)))
-local notation "𝓡" =>
-  CategoryTheory.Functor.obj (constantSheaf X.smallEtaleTopology (ModuleCat R)) (ModuleCat.of R R)
 local notation "A" => CategoryTheory.Functor.obj (constantSheaf X.smallEtaleTopology AddCommGrpCat)
   (AddCommGrpCat.of R)
 local notation "δ" => CategoryTheory.Iso.app (etaleConstantModuleForgetIso X R) (ModuleCat.of R R)
@@ -71,7 +73,9 @@ theorem finiteCechKernelCupClass_transgression
           (Ext.mk₀ k) (add_zero 1)) x := by
   let hA := abelianCechAugmentationSequence_shortExact X.smallEtaleTopology hT f hf
   let y : finiteLevelCohomology X ℓ n 1 := hA.extClass.comp (Ext.mk₀ k) (add_zero 1)
-  let yM : etaleCohomology X R 𝓡 1 :=
+  let 𝓡 := (constantSheaf X.smallEtaleTopology
+    (ModuleCat.{u} (ULift.{u} (ZMod (ℓ ^ (n + 1)))))).obj (ModuleCat.of R R)
+  let yM : etaleCohomology X (ULift.{u} (ZMod (ℓ ^ (n + 1)))) 𝓡 1 :=
     hA.extClass.comp (Ext.mk₀ (k ≫ (δ).inv)) (add_zero 1)
   have hk : (k ≫ (δ).inv) ≫ (δ).hom = k :=
     (Category.assoc k (δ).inv (δ).hom).trans
@@ -107,8 +111,8 @@ variable {X Y : Scheme.{u}} (p : X ⟶ Y) (ℓ n : ℕ)
   {T : Y.Etale} (hT : IsTerminal T) {V : Y.Etale} (f : V ⟶ T)
   (hf : Sieve.generate (Presieve.singleton f) ∈ Y.smallEtaleTopology T)
 
-local notation "hB" => hT.isTerminalObj (etaleBaseChange p) T
-local notation "fB" => CategoryTheory.Functor.map (etaleBaseChange p) f
+local notation "hB" => hT.isTerminalObj (smallEtaleBaseChange p) T
+local notation "fB" => CategoryTheory.Functor.map (smallEtaleBaseChange p) f
 local notation "AY" => CategoryTheory.Functor.obj (constantSheaf Y.smallEtaleTopology AddCommGrpCat)
   (ellPowerCoefficients ℓ n)
 

@@ -11,7 +11,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.GlobalClassFiel
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.DecompositionResidue
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.Galois
 public import Nyll.AlgebraicCurves.Places.Evaluation.Value
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPos
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.GaloisCohomology.Kummer.Concrete.RadicalExtension
 
 /-!
@@ -122,7 +122,7 @@ theorem kummerExtension_ramificationIndex_eq_one
     exact decomposition_apply_eq_of_unit_kummer_root w (n : ℕ) σ τ hστ
       (a.val : K) ⟨b, hbmem⟩ hbunit hpow
   have hresfinite : Module.Finite (w.restrict K).ResidueField w.ResidueField :=
-    Module.finite_of_finrank_pos (w.inertiaDeg_pos (F := K))
+    Module.finite_of_finrank_pos (w.inertiaDeg_pos_of_finiteDimensional (F := K))
   have hcard := Nat.card_le_card_of_injective
     (IdeleGroup.decompositionResidueAut (K := K) w) hinjective
   rw [IdeleGroup.decompositionGroup_card_eq_ramificationIndex_mul_inertiaDeg] at hcard
@@ -131,7 +131,7 @@ theorem kummerExtension_ramificationIndex_eq_one
     rw [Nat.card_eq_fintype_card]
     exact AlgEquiv.card_le
   have he : w.ramificationIndex K ≤ 1 :=
-    (Nat.mul_le_mul_right_iff (w.inertiaDeg_pos (F := K))).mp
+    (Nat.mul_le_mul_right_iff (w.inertiaDeg_pos_of_finiteDimensional (F := K))).mp
       (by simpa only [one_mul] using hcard.trans hbound)
   exact le_antisymm he (w.ramificationIndex_pos (F := K))
 

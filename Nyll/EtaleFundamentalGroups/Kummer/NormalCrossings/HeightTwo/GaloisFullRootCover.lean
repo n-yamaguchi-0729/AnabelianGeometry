@@ -102,7 +102,7 @@ theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P) :
     let e := heightTwoOtherBranchGaloisRamificationIndex
@@ -136,7 +136,7 @@ theorem
         qB.IsPrime ∧ qB.height = 1 ∧
           (qB = Ideal.span ({algebraMap R B y} : Set B) ∨
             (∃ k : Fin d,
-              (i.succAbove (σ k)).1 < r ∧
+              (i.succAbove (σ k)).val < r ∧
               t (i.succAbove (σ k)) ∈ P ∧
               n k = e (σ k) ∧
               Prime (iteratedRadicalRoot R n a k) ∧

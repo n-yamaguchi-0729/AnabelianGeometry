@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 public import Nyll.AbelianVarieties.Geometry.OriginalFiniteFieldLang
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FirstQuotientFunctoriality
 public import Nyll.AbelianVarieties.Geometry.AbelianSchemeGeometricallyIntegral
@@ -15,6 +17,7 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldFunctoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackFiberPoint
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Nyll.ProCGroups.Topologies.TopologicallyCharacteristicSubgroups
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Original Lang covers factor through the first arithmetic quotient
@@ -34,6 +37,8 @@ connectedness of the Lang pullback is required.
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale NeronModelInfra
@@ -91,10 +96,9 @@ theorem arithmeticKernel_mul_comm
   have : ConnectedSpace (pullback f b : Scheme.{u}) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd f b)
   let s : pullback b f ≅ pullback f b := pullbackSymmetry b f
-  let T : FiniteEtale (pullback f b) ≌ FiniteEtale (pullback b f) :=
-    MorphismProperty.Over.pullbackIso
-    (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ s.symm
-  have : (FiniteEtale.pullback s.hom).IsEquivalence := T.isEquivalence_functor
+  have : (FiniteEtale.pullback s.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let q := fundamentalGroupHom s.hom eta
   have hq : Function.Injective q :=
     (fundamentalGroupHom_bijective_of_pullback_isEquivalence s.hom eta).1
@@ -103,6 +107,10 @@ theorem arithmeticKernel_mul_comm
   rw [map_mul, map_mul]
   apply hq
   rw [map_mul, map_mul]
+  have : IsProper (baseChangeStr b f) := inferInstanceAs (IsProper (pullback.snd f b))
+  have : Smooth (baseChangeStr b f) := inferInstanceAs (Smooth (pullback.snd f b))
+  have : GeometricallyConnected (baseChangeStr b f) :=
+    inferInstanceAs (GeometricallyConnected (pullback.snd f b))
   exact fundamentalGroup_mul_comm_at (G.baseChange b) (eta ≫ s.hom) _ _
 
 /-- The entire geometric closed commutator vanishes in the original
@@ -175,7 +183,7 @@ variable (k : Type u) [Field k] [Fintype k]
 def originalLangCover : FiniteEtale A :=
   @FiniteEtale.mk A A (originalFiniteFieldLangMap k A G hc).val (by
     have h := originalFiniteFieldLangMap_finite_etale k A G hc (AlgebraicClosure k) hA
-    exact { toIsFinite := h.1, toEtale := h.2 })
+    exact IsFiniteEtale.of_stacks h)
 
 variable (κ Ω : Type u) [Field κ] [Algebra k κ] [IsSepClosure k κ]
   [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [Algebra κ Ω] [IsScalarTower k κ Ω]

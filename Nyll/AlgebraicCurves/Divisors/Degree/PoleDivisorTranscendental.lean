@@ -1,94 +1,41 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 
-/-!
-# Exists pole Divisor of transcendental
--/
+/-! # Finite support of pole multiplicities -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Divisors.Proofs.Exists_poleDivisor_of_transcendental
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-simp] AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
+/-- Effective pole part with the order convention at zero. -/
+noncomputable def Divisor.polePart (K : Type*) {F : Type*} [Field K] [Field F] [Algebra K F]
+    [HasPrincipalDivisors K F] (x : F) : Divisor K F :=
+  Finsupp.ofSupportFinite (fun v : Place K F => max 0 (-v.ord x))
+    ((HasPrincipalDivisors.finite_setOf_ord_ne_zero (K := K) x).subset (by
+      intro v hv hzero
+      change max 0 (-v.ord x) ≠ 0 at hv
+      exact hv (by rw [hzero, neg_zero, max_self])))
 
-open AlgebraicCurve
+theorem Divisor.polePart_apply {K F : Type*} [Field K] [Field F] [Algebra K F]
+    [HasPrincipalDivisors K F] (x : F) (v : Place K F) :
+    Divisor.polePart K x v = max 0 (-v.ord x) := rfl
 
-theorem _root_.AlgebraicCurve.exists_poleDivisor_of_transcendental
+theorem exists_poleDivisor_of_transcendental
     {K F : Type*} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     (x : F) (hx : Transcendental K x)
     [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F] :
     ∃ D : Divisor K F, ∀ v : Place K F, D v = max 0 (-v.ord x) := by
-  have : IsCurveOver K F := isCurveOver_of_isAlgClosed_of_transcendental x hx
-  have hx0 : x ≠ 0 := fun h => hx (h ▸ isAlgebraic_zero)
-  obtain ⟨P, hP, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) (F := F) x hx0
-  refine ⟨(-P) ⊔ 0, fun v => ?_⟩
-  change max ((-P) v) ((0 : Divisor K F) v) = max 0 (-v.ord x)
-  rw [Finsupp.neg_apply, hP v, Finsupp.coe_zero, Pi.zero_apply, max_comm]
-end AlgebraicCurves.Divisors.Proofs.Exists_poleDivisor_of_transcendental
-end ProofImplementation
+  have : HasPrincipalDivisors K F :=
+    (isCurveOver_of_transcendental_of_perfectField hx inferInstance).toHasPrincipalDivisors
+  exact ⟨Divisor.polePart K x, Divisor.polePart_apply x⟩
 
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.IsCurveOver.instNontrivialKaehler
-  AlgebraicCurve.IsCurveOver.instFreeKaehler
-  AlgebraicCurve.IsCurveOver.toHasPrincipalDivisors
-  AlgebraicCurve.IsCurveOver.instFiniteResidue
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
+end AlgebraicCurve

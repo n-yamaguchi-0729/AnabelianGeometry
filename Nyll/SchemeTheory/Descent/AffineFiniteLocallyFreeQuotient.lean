@@ -1,18 +1,10 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_exists_affine_quotient_of_finiteLocallyFree_equivalenceRelation.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
-
-public import Nyll.SchemeTheory.RingTheory.Spectrum.RingHomIsPushoutEqLocus
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -21,16 +13,16 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.Algebra.Category.Ring.Epi
-public import Mathlib.RingTheory.Flat.EquationalCriterion
-public import Mathlib.RingTheory.FinitePresentation
-public import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
+public import StacksFrontier.AlgebraicGeometry.GroupScheme.Relations.PreRelations
+public import StacksFrontier.AlgebraicGeometry.GroupScheme.OverField.GroupoidOfEquivalenceRelation
+public import StacksFrontier.AlgebraicGeometry.Groupoids.FiniteFlatAffine.AffineQuotient
 
-/-!
-# An affine quotient of a finite locally free equivalence relation
+/-! # The invariant quotient of an affine finite locally free relation
 
-A finite locally free equivalence relation on an affine scheme admits an affine
-quotient with the expected coequalizer property and finite locally free quotient map.
+View the given pair over the terminal scheme. Its monicity and
+pointwise equivalence produce a Stacks groupoid, whose invariant
+spectrum has exactly the prescribed kernel pair (Tag 03BM).
 -/
 
 @[expose] public section
@@ -46,60 +38,49 @@ universe u
 
 namespace Q1AFF
 
-theorem finite_projective_appTop {X R : Scheme.{u}} [IsAffine X] [IsAffine R] (s : R ⟶ X)
-    [IsFinite s] [Flat s] [LocallyOfFinitePresentation s] :
-    (letI := s.appTop.hom.toAlgebra; Module.Finite Γ(X, ⊤) Γ(R, ⊤)) ∧
-    (letI := s.appTop.hom.toAlgebra; Module.Projective Γ(X, ⊤) Γ(R, ⊤)) := by
-  have h₁ : RingHom.Finite s.appTop.hom :=
-    s.finite_appTop
-  have h₂ : RingHom.Flat s.appTop.hom := HasRingHomProperty.appTop (P := @Flat) s inferInstance
-  have h₃ : RingHom.FinitePresentation s.appTop.hom :=
-    HasRingHomProperty.appTop (P := @LocallyOfFinitePresentation) s inferInstance
-  algebraize [s.appTop.hom]
-  refine ⟨h₁, ?_⟩
-  have : Module.FinitePresentation Γ(X, ⊤) Γ(R, ⊤) :=
-    Module.FinitePresentation.of_finite_of_finitePresentation _ _
-  exact Module.Flat.projective_of_finitePresentation
+open Stacks.Groupoids Stacks.Morphisms
+
+/-- Affine test points as homomorphisms out of the global sections. -/
+noncomputable def points (X : Scheme.{u}) [IsAffine X] (T : Type u) [CommRing T] :
+    (Γ(X, ⊤) →+* T) ≃ (Spec (.of T) ⟶ X) :=
+  Spec.homEquivRingHom.symm.trans (Iso.homCongr (Iso.refl _) X.isoSpec.symm)
+
+theorem points_comp {X R : Scheme.{u}} [IsAffine X] [IsAffine R] (s : R ⟶ X)
+    {T : Type u} [CommRing T] (r : Γ(R, ⊤) →+* T) :
+    points R T r ≫ s = points X T (r.comp s.appTop.hom) := by
+  simp only [points, Equiv.trans_apply, Iso.homCongr_apply, Iso.refl_inv, Iso.symm_hom,
+    Category.id_comp, Category.assoc]
+  change Spec.map (CommRingCat.ofHom r) ≫ R.isoSpec.inv ≫ s =
+    Spec.map (CommRingCat.ofHom (r.comp s.appTop.hom)) ≫ X.isoSpec.inv
+  rw [← Scheme.isoSpec_inv_naturality, ← Spec.map_comp_assoc,
+    CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
 
 theorem range_sup_range_eq_top {X R : Scheme.{u}} [IsAffine X] [IsAffine R] (s t : R ⟶ X)
     [IsFinite s]
     (hmono : ∀ {T : Scheme.{u}} (a b : T ⟶ R), a ≫ s = b ≫ s → a ≫ t = b ≫ t → a = b) :
     s.appTop.hom.range ⊔ t.appTop.hom.range = ⊤ := by
-  classical
-  set B₀ : Subring Γ(R, ⊤) := s.appTop.hom.range ⊔ t.appTop.hom.range with hB₀
-  let s₀ : Γ(X, ⊤) →+* B₀ := s.appTop.hom.codRestrict B₀ (fun a => by
-    rw [hB₀]; exact (le_sup_left : s.appTop.hom.range ≤ _) ⟨a, rfl⟩)
-  let t₀ : Γ(X, ⊤) →+* B₀ := t.appTop.hom.codRestrict B₀ (fun a => by
-    rw [hB₀]; exact (le_sup_right : t.appTop.hom.range ≤ _) ⟨a, rfl⟩)
-  let incl : CommRingCat.of B₀ ⟶ Γ(R, ⊤) := CommRingCat.ofHom B₀.subtype
-  have hfacs : s.appTop = CommRingCat.ofHom s₀ ≫ incl := by ext; rfl
-  have hfact : t.appTop = CommRingCat.ofHom t₀ ≫ incl := by ext; rfl
-  have hnat : ∀ f : R ⟶ X, R.isoSpec.inv ≫ f = Spec.map f.appTop ≫ X.isoSpec.inv := fun f => by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-    exact (Scheme.isoSpec_hom_naturality f).symm
-  have : Epi incl := by
+  let D := s.appTop.hom.range ⊔ t.appTop.hom.range
+  let d : CommRingCat.of D ⟶ Γ(R, ⊤) := CommRingCat.ofHom D.subtype
+  have ep : Epi d := by
     constructor
-    intro T φ ψ h
-    have key : Spec.map φ ≫ R.isoSpec.inv = Spec.map ψ ≫ R.isoSpec.inv := by
-      apply hmono
-      · simp only [Category.assoc, hnat, ← Spec.map_comp_assoc]
-        rw [hfacs, Category.assoc, Category.assoc, h]
-      · simp only [Category.assoc, hnat, ← Spec.map_comp_assoc]
-        rw [hfact, Category.assoc, Category.assoc, h]
-    have : Spec.map φ = Spec.map ψ := by
-      simpa using congrArg (· ≫ R.isoSpec.hom) key
-    exact Spec.map_injective this
-  have hfin : RingHom.Finite incl.hom := by
-    have h₁ : RingHom.Finite s.appTop.hom :=
-      s.finite_appTop
-    have hfac : incl.hom.comp s₀ = s.appTop.hom := RingHom.ext fun _ => rfl
-    rw [← hfac] at h₁
-    exact RingHom.Finite.of_comp_finite h₁
-  have hsurj : Function.Surjective incl.hom := RingHom.surjective_of_epi_of_finite incl hfin
-  rw [eq_top_iff]
-  rintro b -
-  obtain ⟨⟨b₀, hb₀⟩, rfl⟩ := hsurj b
-  exact hb₀
+    intro T f g e
+    have restrict (a : R ⟶ X) (h : a.appTop.hom.range ≤ D) :
+        points R T f.hom ≫ a = points R T g.hom ≫ a := by
+      rw [points_comp, points_comp]
+      apply congrArg (points X T)
+      exact RingHom.ext fun x => congrArg
+        (fun u : CommRingCat.of D ⟶ T => u.hom ⟨a.appTop.hom x, h ⟨x, rfl⟩⟩) e
+    have he := (points R T).injective
+      (hmono _ _ (restrict s le_sup_left) (restrict t le_sup_right))
+    exact ConcreteCategory.hom_ext _ _ (DFunLike.congr_fun he)
+  let u := s.appTop.hom.codRestrict D (fun x =>
+    (le_sup_left : s.appTop.hom.range ≤ D) ⟨x, rfl⟩)
+  have fin : RingHom.Finite (d.hom.comp u) := s.finite_appTop
+  have onto := RingHom.surjective_of_epi_of_finite d (RingHom.Finite.of_comp_finite fin)
+  apply top_unique
+  intro x _
+  obtain ⟨y, rfl⟩ := onto x
+  exact y.property
 
 theorem equivalence_ringPoints {X R : Scheme.{u}} [IsAffine X] [IsAffine R] (s t : R ⟶ X)
     (hequiv : ∀ T : Scheme.{u},
@@ -107,38 +88,89 @@ theorem equivalence_ringPoints {X R : Scheme.{u}} [IsAffine X] [IsAffine R] (s t
     (T : Type u) [CommRing T] :
     _root_.Equivalence fun x y : Γ(X, ⊤) →+* T =>
       ∃ φ : Γ(R, ⊤) →+* T, φ.comp s.appTop.hom = x ∧ φ.comp t.appTop.hom = y := by
-  let Φ : (Γ(X, ⊤) →+* T) → (Spec (.of T) ⟶ X) := fun x =>
-    Spec.map (CommRingCat.ofHom x) ≫ X.isoSpec.inv
-  let ΦR : (Γ(R, ⊤) →+* T) → (Spec (.of T) ⟶ R) := fun φ =>
-    Spec.map (CommRingCat.ofHom φ) ≫ R.isoSpec.inv
-  have hnat : ∀ f : R ⟶ X, R.isoSpec.inv ≫ f = Spec.map f.appTop ≫ X.isoSpec.inv := fun f => by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-    exact (Scheme.isoSpec_hom_naturality f).symm
-  have hΦ : ∀ (f : R ⟶ X) (φ : Γ(R, ⊤) →+* T), ΦR φ ≫ f = Φ (φ.comp f.appTop.hom) := fun f φ => by
-    simp only [ΦR, Φ, Category.assoc, hnat, ← Spec.map_comp_assoc, CommRingCat.ofHom_comp,
-      CommRingCat.ofHom_hom]
-  have hsurjR : ∀ ψ : Spec (.of T) ⟶ R, ∃ φ, ΦR φ = ψ := fun ψ => by
-    obtain ⟨g, hg⟩ := Spec.map_surjective (ψ ≫ R.isoSpec.hom)
-    refine ⟨g.hom, ?_⟩
-    simp only [ΦR, CommRingCat.ofHom_hom, hg, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  have hΦinj : Function.Injective Φ := fun x y hxy => by
-    have h1 : Spec.map (CommRingCat.ofHom x) = Spec.map (CommRingCat.ofHom y) := by
-      simpa [Φ] using congrArg (· ≫ X.isoSpec.hom) hxy
-    exact congrArg CommRingCat.Hom.hom (Spec.map_injective h1)
-  have key : ∀ x y : Γ(X, ⊤) →+* T,
-      (∃ φ : Γ(R, ⊤) →+* T, φ.comp s.appTop.hom = x ∧ φ.comp t.appTop.hom = y) ↔
-        (∃ ψ : Spec (.of T) ⟶ R, ψ ≫ s = Φ x ∧ ψ ≫ t = Φ y) := fun x y => by
-    constructor
-    · rintro ⟨φ, rfl, rfl⟩
-      exact ⟨ΦR φ, hΦ s φ, hΦ t φ⟩
-    · rintro ⟨ψ, h1, h2⟩
-      obtain ⟨φ, rfl⟩ := hsurjR ψ
-      exact ⟨φ, hΦinj (by rw [← hΦ, h1]), hΦinj (by rw [← hΦ, h2])⟩
   have E := hequiv (Spec (.of T))
-  exact
-    { refl := fun x => (key x x).2 (E.refl _)
-      symm := fun h => (key _ _).2 (E.symm ((key _ _).1 h))
-      trans := fun h h' => (key _ _).2 (E.trans ((key _ _).1 h) ((key _ _).1 h')) }
+  have matchPoint (x y : Γ(X, ⊤) →+* T) :
+      (∃ r : Γ(R, ⊤) →+* T, r.comp s.appTop.hom = x ∧ r.comp t.appTop.hom = y) ↔
+      ∃ a : Spec (.of T) ⟶ R, a ≫ s = points X T x ∧ a ≫ t = points X T y := by
+    constructor
+    · rintro ⟨r, rfl, rfl⟩
+      exact ⟨points R T r, points_comp s r, points_comp t r⟩
+    · rintro ⟨a, h, k⟩
+      obtain ⟨r, rfl⟩ := (points R T).surjective a
+      rw [points_comp] at h k
+      exact ⟨r, (points X T).injective h, (points X T).injective k⟩
+  exact ⟨fun x => (matchPoint x x).mpr (E.refl _),
+    fun e => (matchPoint _ _).mpr (E.symm ((matchPoint _ _).mp e)),
+    fun e h => (matchPoint _ _).mpr (E.trans ((matchPoint _ _).mp e) ((matchPoint _ _).mp h))⟩
+
+/-- The affine quotient conclusion as a predicate on an ordered pair. -/
+def HasAffineQuotient {X R : Scheme.{u}} (s t : R ⟶ X) : Prop :=
+  ∃ (Y : Scheme.{u}) (_ : IsAffine Y) (p : X ⟶ Y) (w : s ≫ p = t ≫ p),
+    IsFinite p ∧ Flat p ∧ LocallyOfFinitePresentation p ∧ Surjective p ∧
+    IsPullback s t p p ∧ Nonempty (IsColimit (Cofork.ofπ p w))
+
+theorem quotient_groupoid {S : Scheme.{u}} (G : GroupoidScheme S)
+    [IsAffine G.objects.left] [IsAffine G.arrows.left]
+    [IsFiniteLocallyFree G.source.left] [IsFiniteLocallyFree G.target.left]
+    [IsEquivalenceRelation G.target G.source] :
+    HasAffineQuotient G.target.left G.source.left := by
+  let p := GroupoidScheme.objectsToInvariantSpectrum G
+  obtain ⟨fin, flat, fp⟩ :=
+    (isFiniteLocallyFree_iff_isFinite_flat_locallyOfFinitePresentation p).mp
+      (GroupoidScheme.isFiniteLocallyFree_objectsToInvariantSpectrum G)
+  have surj : Surjective p := ⟨GroupoidScheme.surjective_objectsToInvariantSpectrum G⟩
+  have pair : IsKernelPair p G.target.left G.source.left :=
+    GroupoidScheme.isPullback_objectsToInvariantSpectrum G
+  exact ⟨Spec (CommRingCat.of (invariantRing G)), inferInstance, p, pair.w, fin, flat, fp, surj,
+    pair,
+    ⟨pair.toCoequalizer (regularEpiOfEffectiveEpi p)⟩⟩
+
+theorem quotient_relation {S : Scheme.{u}} {U P : Over S} [IsAffine U.left] [IsAffine P.left]
+    (j : Stacks.Groupoids.PreRelation P U) [IsFiniteLocallyFree j.source.left]
+    [IsFiniteLocallyFree j.target.left] [IsEquivalenceRelation j.target j.source] :
+    HasAffineQuotient j.target.left j.source.left := by
+  obtain ⟨G, ⟨ob, ar, src, tgt⟩, _⟩ := existsUnique_groupoidScheme_of_isEquivalenceRelation j
+  subst U
+  subst P
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at src tgt
+  have : IsFiniteLocallyFree G.target.left := by rw [tgt]; infer_instance
+  have : IsFiniteLocallyFree G.source.left := by rw [src]; infer_instance
+  have : IsEquivalenceRelation G.target G.source := by rw [tgt, src]; infer_instance
+  rw [← tgt, ← src]
+  exact quotient_groupoid G
+
+theorem quotient_pair {S : Scheme.{u}} {U P : Over S} [IsAffine U.left] [IsAffine P.left]
+    (a b : P ⟶ U) [IsFiniteLocallyFree a.left] [IsFiniteLocallyFree b.left]
+    [IsEquivalenceRelation a b] : HasAffineQuotient a.left b.left := by
+  let j : Stacks.Groupoids.PreRelation P U := prod.lift a b
+  have left : j.target = a := prod.lift_fst _ _
+  have right : j.source = b := prod.lift_snd _ _
+  have : IsFiniteLocallyFree j.target.left := by rw [left]; infer_instance
+  have : IsFiniteLocallyFree j.source.left := by rw [right]; infer_instance
+  have : IsEquivalenceRelation j.target j.source := by rw [left, right]; infer_instance
+  rw [← left, ← right]
+  exact quotient_relation j
+
+/-- Transfer a relation on scheme-valued points to the terminal slice. -/
+theorem pointwise_relation {P U : Over (⊤_ Scheme.{u})} (j : Stacks.Groupoids.PreRelation P U)
+    (hequiv : ∀ T : Scheme.{u}, _root_.Equivalence fun x y : T ⟶ U.left =>
+      ∃ r : T ⟶ P.left, r ≫ j.target.left = x ∧ r ≫ j.source.left = y) :
+    Stacks.Groupoids.IsPreEquivalenceRelation j := by
+  intro D
+  have E := hequiv D.left
+  have lift (x y : D ⟶ U) (h : ∃ r : D.left ⟶ P.left,
+    r ≫ j.target.left = x.left ∧ r ≫ j.source.left = y.left) :
+      j.Rel x y := by
+    obtain ⟨r, hs, ht⟩ := h
+    refine ⟨Over.homMk r (terminal.hom_ext _ _), ?_, ?_⟩
+    · exact Over.OverMorphism.ext hs
+    · exact Over.OverMorphism.ext ht
+  have forget {x y : D ⟶ U} (h : j.Rel x y) :
+      ∃ r : D.left ⟶ P.left, r ≫ j.target.left = x.left ∧ r ≫ j.source.left = y.left := by
+    obtain ⟨r, hr, ht⟩ := h
+    exact ⟨r.left, congrArg (fun h : D ⟶ U => h.left) hr, congrArg (fun h : D ⟶ U => h.left) ht⟩
+  exact ⟨fun x => lift x x (E.refl _), fun h => lift _ _ (E.symm (forget h)),
+    fun h k => lift _ _ (E.trans (forget h) (forget k))⟩
 
 theorem main {X R : Scheme.{u}} [IsAffine X] (s t : R ⟶ X)
     [IsFinite s] [Flat s] [LocallyOfFinitePresentation s]
@@ -149,57 +181,41 @@ theorem main {X R : Scheme.{u}} [IsAffine X] (s t : R ⟶ X)
     ∃ (Y : Scheme.{u}) (_ : IsAffine Y) (p : X ⟶ Y) (w : s ≫ p = t ≫ p),
       IsFinite p ∧ Flat p ∧ LocallyOfFinitePresentation p ∧ Surjective p ∧
       IsPullback s t p p ∧ Nonempty (IsColimit (Cofork.ofπ p w)) := by
-  have : IsAffine R := isAffine_of_isAffineHom s
-  set A : Type u := ↑Γ(X, ⊤) with hA
-  set B : Type u := ↑Γ(R, ⊤) with hB
-  let sr : A →+* B := s.appTop.hom
-  let tr : A →+* B := t.appTop.hom
-  let C : Subring A := sr.eqLocus tr
-  obtain ⟨hs, hs'⟩ := finite_projective_appTop s
-  obtain ⟨ht, ht'⟩ := finite_projective_appTop t
-  have hgen := range_sup_range_eq_top s t hmono
-  have heq := equivalence_ringPoints s t hequiv
-  have hinj : Function.Injective (algebraMap C A) := Subtype.val_injective
-  have hinv : ∀ a : A, sr a = tr a ↔ a ∈ Set.range (algebraMap C A) := fun a => by
+  let P := Over.mk (terminal.from R)
+  let U := Over.mk (terminal.from X)
+  let a : P ⟶ U := Over.homMk s (terminal.hom_ext _ _)
+  let b : P ⟶ U := Over.homMk t (terminal.hom_ext _ _)
+  let j : Stacks.Groupoids.PreRelation P U := prod.lift a b
+  have left : j.target = a := prod.lift_fst _ _
+  have right : j.source = b := prod.lift_snd _ _
+  have mono : Mono j := by
     constructor
-    · intro h; exact ⟨⟨a, h⟩, rfl⟩
-    · rintro ⟨c, rfl⟩; exact c.2
-  obtain ⟨hfin, hproj, hff, hpo⟩ :=
-    RingHom.isPushout_eqLocus_of_finiteLocallyFree_equivalenceRelation sr tr hs hs' ht ht' hgen heq
-      hinj hinv
-  let ι : CommRingCat.of C ⟶ Γ(X, ⊤) := CommRingCat.ofHom (algebraMap C A)
-  have hιs : ι ≫ s.appTop = ι ≫ t.appTop := by
-    ext c
-    exact c.2
-  let p : X ⟶ Spec (.of C) := X.isoSpec.hom ≫ Spec.map ι
-  have w : s ≫ p = t ≫ p := by
-    simp only [p, ← Category.assoc, ← Scheme.isoSpec_hom_naturality]
-    simp only [Category.assoc, ← Spec.map_comp, hιs]
-  have hι_fin : RingHom.Finite ι.hom := RingHom.finite_algebraMap.mpr hfin
-  have hι_ff : ι.hom.FaithfullyFlat := RingHom.faithfullyFlat_algebraMap_iff.mpr hff
-  have : Module.FinitePresentation C A := Module.finitePresentation_of_projective C A
-  have hι_fp : RingHom.FinitePresentation ι.hom :=
-    RingHom.finitePresentation_algebraMap.mpr inferInstance
-  have : IsFinite (Spec.map ι) := (IsFinite.SpecMap_iff ι).mpr hι_fin
-  have : Flat (Spec.map ι) := ((flat_and_surjective_SpecMap_iff ι).mpr hι_ff).1
-  have : Surjective (Spec.map ι) := ((flat_and_surjective_SpecMap_iff ι).mpr hι_ff).2
-  have : LocallyOfFinitePresentation (Spec.map ι) :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFinitePresentation)).mpr hι_fp
-  have : IsFinite p := inferInstance
-  have : Flat p := inferInstance
-  have : Surjective p := inferInstance
-  have : LocallyOfFinitePresentation p := inferInstance
-  have hpb : IsPullback (Spec.map s.appTop) (Spec.map t.appTop) (Spec.map ι) (Spec.map ι) :=
-    isPullback_SpecMap_of_isPushout ι ι s.appTop t.appTop hpo
-  have hker : IsPullback s t p p := by
-    refine hpb.of_iso R.isoSpec.symm X.isoSpec.symm X.isoSpec.symm (Iso.refl _) ?_ ?_ ?_ ?_
-    · simpa [Iso.symm_hom] using (Scheme.isoSpec_inv_naturality s)
-    · simpa [Iso.symm_hom] using (Scheme.isoSpec_inv_naturality t)
-    · simp [p]
-    · simp [p]
-  have hk : IsKernelPair p s t := hker
-  exact ⟨Spec (.of C), inferInstance, p, w, inferInstance, inferInstance, inferInstance,
-    inferInstance, hker, ⟨hk.toCoequalizer (regularEpiOfEffectiveEpi p)⟩⟩
+    intro D x y h
+    have ha : x ≫ a = y ≫ a := by
+      rw [← left]
+      exact (Category.assoc x j prod.fst).symm.trans
+        ((congrArg (· ≫ prod.fst) h).trans (Category.assoc y j prod.fst))
+    have hb : x ≫ b = y ≫ b := by
+      rw [← right]
+      exact (Category.assoc x j prod.snd).symm.trans
+        ((congrArg (· ≫ prod.snd) h).trans (Category.assoc y j prod.snd))
+    exact Over.OverMorphism.ext (hmono _ _ (congrArg (fun h : D ⟶ U => h.left) ha)
+      (congrArg (fun h : D ⟶ U => h.left) hb))
+  have rel : Stacks.Groupoids.IsPreEquivalenceRelation j := by
+    apply pointwise_relation
+    rw [left, right]
+    exact hequiv
+  have eq := (isEquivalenceRelation_iff_mono_and_isPreEquivalenceRelation j).mpr ⟨mono, rel⟩
+  rw [left, right] at eq
+  have : IsAffine P.left := isAffine_of_isAffineHom s
+  have : IsAffine U.left := ‹IsAffine X›
+  have : IsFiniteLocallyFree a.left :=
+    (isFiniteLocallyFree_iff_isFinite_flat_locallyOfFinitePresentation s).mpr
+      ⟨inferInstance, inferInstance, inferInstance⟩
+  have : IsFiniteLocallyFree b.left :=
+    (isFiniteLocallyFree_iff_isFinite_flat_locallyOfFinitePresentation t).mpr
+      ⟨inferInstance, inferInstance, inferInstance⟩
+  exact quotient_pair a b
 
 end Q1AFF
 

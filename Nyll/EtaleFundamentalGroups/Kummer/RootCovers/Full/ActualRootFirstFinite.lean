@@ -44,14 +44,12 @@ theorem fullRootCoverActualRootFirst_moduleFinite
   intro B F D px Xroot sharedOwner1
   let fy : Xroot[X] := X ^ N - C (algebraMap R Xroot y)
   let Dxy := AdjoinRoot fy
-  let : Module.Finite Xroot Dxy := by
-    simpa only [Dxy, fy] using
-      (Polynomial.monic_X_pow_sub_C
-        (algebraMap R Xroot y) hN.ne').finite_adjoinRoot
+  let : Module.Finite Xroot Dxy :=
+    (monic_X_pow_sub_C (algebraMap R Xroot y) hN.ne').finite_adjoinRoot
   let eRing : D ≃ₐ[R] Dxy :=
     fullRootCoverActualRootFirstAlgEquiv n a k hother N y
   let e : D ≃ₐ[Xroot] Dxy :=
-    AlgEquiv.ofRingEquiv (f := eRing.toRingEquiv) (fun x ↦ by
+    AlgEquiv.ofCommutes (e := eRing.toRingEquiv) (fun x ↦ by
       change eRing (eRing.symm (algebraMap Xroot Dxy x)) =
         algebraMap Xroot Dxy x
       exact eRing.apply_symm_apply _)
@@ -86,7 +84,7 @@ theorem fullRootCoverActualRootFirst_faithfullyFlat
   let eRing : D ≃ₐ[R] Dxy :=
     fullRootCoverActualRootFirstAlgEquiv n a k hother N y
   let e : D ≃ₐ[Xroot] Dxy :=
-    AlgEquiv.ofRingEquiv (f := eRing.toRingEquiv) (fun x ↦ by
+    AlgEquiv.ofCommutes (e := eRing.toRingEquiv) (fun x ↦ by
       change eRing (eRing.symm (algebraMap Xroot Dxy x)) =
         algebraMap Xroot Dxy x
       exact eRing.apply_symm_apply _)

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.SchemeTheory.LocalGeometry.IntegralSmooth
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected

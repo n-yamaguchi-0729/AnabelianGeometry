@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -76,7 +76,7 @@ theorem exists_schemeIso_of_equivariant_projective_cusps
           θ₁.hom ≫ π κ 1 = π κ 1 ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₁ = σ.toRingEquiv ∧
           ∀ v w : SchemeHomOver (𝟙 (Spec (.of κ))) (π κ 1),
-            w.1 ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ v.1 →
+            w.val ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ v.val →
               (projectiveLineRatFuncModel κ).pointEquivPlace w =
                 g₁ • (projectiveLineRatFuncModel κ).pointEquivPlace v) ∧
         (θ₂.hom ≫ eC₂.hom ≫ pullback.fst c₂ (specMap k κ) =
@@ -84,7 +84,7 @@ theorem exists_schemeIso_of_equivariant_projective_cusps
           θ₂.hom ≫ π κ 1 = π κ 1 ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₂ = σ.toRingEquiv ∧
           ∀ v w : SchemeHomOver (𝟙 (Spec (.of κ))) (π κ 1),
-            w.1 ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ v.1 →
+            w.val ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ v.val →
               (projectiveLineRatFuncModel κ).pointEquivPlace w =
                 g₂ • (projectiveLineRatFuncModel κ).pointEquivPlace v) ∧
         ∃ hS : ∀ v : Place κ (RatFunc κ),

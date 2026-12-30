@@ -19,7 +19,7 @@ public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.SeparatingTranscendental
-public import Nyll.AlgebraicCurves.Places.Orders.BasicTranscendental
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncPlaceRatFuncTower
 public import Nyll.AlgebraicCurves.Places.Basic
 
 /-!

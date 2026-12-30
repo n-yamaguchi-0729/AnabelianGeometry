@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperPrimeToSpecialization
 public import Nyll.ProCGroups.ProC.OpenNormalSubgroups.LimitPresentation
@@ -19,6 +21,8 @@ open AlgebraicGeometry.FiniteEtale
 open ProCGroups ProCGroups.ProC
 
 namespace EtaleFundamentalGroups
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 universe u v
 
@@ -157,10 +161,11 @@ theorem ker_smoothProper_geometricGeneric_le_finite_kernel_of_isPullback
   let : ConnectedSpace Y := GeometricallyConnected.connectedSpace_of_subsingleton (f := b)
   let : ConnectedSpace T :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.fst φ fk)
-  let : (FiniteEtale.pullback e.hom).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso (@IsFiniteEtale) ⊤ e.symm).isEquivalence_functor
+  let : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let A := fundamentalGroupEquivOfPullbackEquivalence e.hom x
-  let χ' := χ.comp (ContinuousMonoidHom.toContinuousMonoidHom A.symm)
+  let χ' := χ.comp (ContinuousMonoidHom.ofClass A.symm)
   intro z hz
   have hp : (x ≫ e.hom) ≫ pX = x ≫ a :=
     (Category.assoc _ _ _).trans (congrArg (x ≫ ·) he)

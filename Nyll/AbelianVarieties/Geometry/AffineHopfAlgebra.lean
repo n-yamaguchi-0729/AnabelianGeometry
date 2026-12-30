@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -8,349 +9,141 @@ module
 public import Mathlib.Algebra.Category.CommHopfAlgCat
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.CategoryTheory.Iso
 public import Mathlib.RingTheory.Bialgebra.Convolution
-public import Nyll.AbelianVarieties.Geometry.GroupLaw
+public import Nyll.AlgebraicCurves.Geometry.Picard.GroupLaw.RelativeGroupLawGrpObj
+public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
-/-!
-# Affine group schemes and their Hopf algebras
+public import Nyll.SchemeTheory.GroupSchemes.SplitTorusPoints
 
-Construct the coordinate Hopf algebra using the fully faithful algebraic spectrum functor.
-Keep its functor of points, finite type, flatness, and commutativity comparisons explicit.
--/
+/-! # Recovering Hopf coordinates from the affine point functor -/
 
 @[expose] public section
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_exists_hopfAlgebra_algEquiv_globalSections_of_isAffineHom.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties.NOSProofs.AffineHopf
-
-open CategoryTheory AlgebraicGeometry
-open scoped CategoryTheory.MonObj
+noncomputable section
 
 universe u
 
-namespace Coordinates
+open AlgebraicGeometry CategoryTheory CategoryTheory.CartesianMonoidalCategory
+open NeronModelInfra Opposite
+open scoped CategoryTheory.MonObj TensorProduct
 
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.CategoryTheory.CartesianMonoidalCategory
-open _root_.CategoryTheory.MonObj
-open _root_.TensorProduct
-
-universe v₁ v₂ u₁ u₂
-
-section alpha
+namespace AbelianVarieties.NOSProofs.AffineHopf.Coordinates
 
 variable {R : Type u} [CommRing R]
 
-lemma comul_unop_def (A : (CommAlgCat.{u} R)ᵒᵖ) [MonObj A] :
-    (Coalgebra.comul : A.unop →ₗ[R] A.unop ⊗[R] A.unop) = μ[A].unop.hom.toLinearMap := rfl
-
-scoped instance isCocommUnop (A : (CommAlgCat.{u} R)ᵒᵖ) [MonObj A] [IsCommMonObj A] :
-    Coalgebra.IsCocomm R A.unop where
-  comm_comp_comul := by
-    have h := congr(($(IsCommMonObj.mul_comm A)).unop.hom.toLinearMap)
-    simp only [unop_comp, CommAlgCat.hom_comp, AlgHom.comp_toLinearMap, unop_hom_braiding,
-      CommAlgCat.braiding_hom_hom] at h
-    rw [comul_unop_def]
-    convert h using 2
-    rfl
-
-end alpha
-
-section epsilon
-open _root_.CategoryTheory.Functor
-open _root_.CategoryTheory.Functor.OplaxMonoidal
-
-variable {C : Type u₁} [Category.{v₁} C] [CartesianMonoidalCategory C]
-  {D : Type u₂} [Category.{v₂} D] [CartesianMonoidalCategory D]
-  (F : C ⥤ D) [F.OplaxMonoidal]
-
-lemma map_hom_mul {X : C} [MonObj X] [MonObj (F.obj X)]
-    (hμ : F.map μ[X] = δ F X X ≫ μ[F.obj X]) {Y : C} (f g : Y ⟶ X) :
-    F.map (f * g) = F.map f * F.map g := by
-  simp only [Hom.mul_def, Functor.map_comp, hμ, lift_δ_assoc]
-
-variable (hF : F.FullyFaithful) (X : C)
-
-lemma map_mul_monObj [MonObj (F.obj X)] :
-    let : MonObj X := hF.monObj X
-    F.map μ[X] = δ F X X ≫ μ[F.obj X] :=
-  hF.map_preimage _
-
-omit [F.OplaxMonoidal] in
-@[reassoc]
-lemma map_braiding_hom_comp_δ [F.OplaxMonoidal] [BraidedCategory C] [BraidedCategory D]
-    (X Y : C) :
-    F.map (β_ X Y).hom ≫ δ F Y X = δ F X Y ≫ (β_ (F.obj X) (F.obj Y)).hom := by
-  apply CartesianMonoidalCategory.hom_ext
-  · simp only [Category.assoc, δ_fst, δ_snd, braiding_hom_fst, ← Functor.map_comp]
-  · simp only [Category.assoc, δ_fst, δ_snd, braiding_hom_snd, ← Functor.map_comp]
-
-lemma isCommMonObj_of_fullyFaithful [BraidedCategory C] [BraidedCategory D] [MonObj (F.obj X)]
-    [IsCommMonObj (F.obj X)] :
-    let : MonObj X := hF.monObj X; IsCommMonObj X := by
-  intro monObjX
-  refine ⟨hF.map_injective ?_⟩
-  simp only [Functor.map_comp, FullyFaithful.monObj_mul, FullyFaithful.map_preimage]
-  rw [map_braiding_hom_comp_δ_assoc, IsCommMonObj.mul_comm]
-
-lemma map_mul_of_fullyFaithful [MonObj (F.obj X)] {Y : C} (f g : Y ⟶ X) :
-    let : MonObj X := hF.monObj X; F.map (f * g) = F.map f * F.map g := by
-  intro monObjX
-  exact map_hom_mul F (map_mul_monObj F hF X) f g
-
-omit [F.OplaxMonoidal] in
-lemma mul_comp_ofIso_inv {M X' Y : D} [MonObj M] (e : M ≅ X') (f₁ f₂ : Y ⟶ X') :
-    let : MonObj X' := MonObj.ofIso e; (f₁ * f₂) ≫ e.inv = (f₁ ≫ e.inv) * (f₂ ≫ e.inv) := by
-  intro monObjX
-  exact MonObj.mul_comp f₁ f₂ e.inv
-
-omit [F.OplaxMonoidal] in
-lemma isCommMonObj_ofIso [BraidedCategory D] {M X' : D} [MonObj M] [IsCommMonObj M]
-    (e : M ≅ X') : let : MonObj X' := MonObj.ofIso e; IsCommMonObj X' := by
-  intro monObjX
-  refine ⟨?_⟩
-  rw [MonObj.ofIso_mul, ← BraidedCategory.braiding_naturality_assoc, IsCommMonObj.mul_comm_assoc]
-
-end epsilon
-
-section delta
-
-variable {R : Type u} [CommRing R] (G : Over (Spec (CommRingCat.of R)))
-
-/-- The scalar action on global sections induced by the structure morphism. -/
-@[reducible]
-noncomputable scoped instance secAlgebra : Algebra R Γ(G.left, ⊤) :=
-  ((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫ G.hom.appTop).hom.toAlgebra
-
-lemma algebraMap_sec_def :
-    algebraMap R Γ(G.left, ⊤) = ((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫ G.hom.appTop).hom :=
-  rfl
-
-lemma ofHom_algebraMap_sec :
-    CommRingCat.ofHom (algebraMap R Γ(G.left, ⊤)) =
-      (Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫ G.hom.appTop :=
-  rfl
-
-lemma isAffine_left [IsAffineHom G.hom] : IsAffine G.left := isAffine_of_isAffineHom G.hom
-
-lemma isoSpec_hom_comp_specMap_algebraMap [IsAffine G.left] :
+/-- The affine chart is a morphism over the given base. -/
+theorem isoSpec_hom_comp_specMap_algebraMap (G : Over (Spec (.of R))) [IsAffine G.left] :
+    let _ := ((Scheme.ΓSpecIso (.of R)).inv ≫ G.hom.appTop).hom.toAlgebra
     G.left.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R Γ(G.left, ⊤))) = G.hom := by
-  rw [ofHom_algebraMap_sec, Spec.map_comp, Scheme.isoSpec_hom, ← Scheme.toSpecΓ_naturality_assoc,
-    toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+  intro scalars
+  change G.left.isoSpec.hom ≫ Spec.map
+    ((Scheme.ΓSpecIso (.of R)).inv ≫ G.hom.appTop) = G.hom
+  rw [Spec.map_comp, ← Category.assoc, Scheme.isoSpec_hom_naturality,
+    Category.assoc, ← Scheme.isoSpec_Spec_inv, Iso.hom_inv_id, Category.comp_id]
 
-/-- The affine model is isomorphic to the spectrum of its sections over the base. -/
-noncomputable def overIsoSpec [IsAffine G.left] :
-    G ≅ (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R Γ(G.left, ⊤))) :=
-  Over.isoMk G.left.isoSpec (isoSpec_hom_comp_specMap_algebraMap G)
+/-- Read both ring properties from the very same affine presentation. -/
+theorem properties {X : Scheme.{u}} {g : X ⟶ Spec (.of R)} [Flat g] [LocallyOfFiniteType g]
+    (B : Type u) [CommRing B] [Algebra R B] (e : X ≅ Spec (.of B))
+    (over : e.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R B)) = g) :
+    Algebra.FiniteType R B ∧ Module.Flat R B := by
+  let f := CommRingCat.ofHom (algebraMap R B)
+  have triangle : Spec.map f = e.inv ≫ g := e.eq_inv_comp.mpr over
+  have finite : LocallyOfFiniteType (Spec.map f) := triangle.symm ▸
+    (inferInstance : LocallyOfFiniteType (e.inv ≫ g))
+  have flat : Flat (Spec.map f) := triangle.symm ▸ (inferInstance : Flat (e.inv ≫ g))
+  exact ⟨RingHom.finiteType_algebraMap.mp
+      ((HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp finite),
+    RingHom.flat_algebraMap_iff.mp ((Flat.SpecMap_iff (f := f)).mp flat)⟩
 
-@[scoped simp]
-lemma overIsoSpec_hom_left [IsAffine G.left] :
-    (overIsoSpec G).hom.left = G.left.toSpecΓ := rfl
+/-- It suffices to test commutativity at the two universal points valued in
+the tensor square. Their two products evaluate the coproduct and its flip. -/
+theorem cocommutative (B : Type u) [CommRing B] [HopfAlgebra R B]
+    (comm : ∀ x y : WithConv (B →ₐ[R] B ⊗[R] B), x * y = y * x) :
+    Coalgebra.IsCocomm R B := by
+  let i : B →ₐ[R] B ⊗[R] B := Algebra.TensorProduct.includeLeft
+  let j : B →ₐ[R] B ⊗[R] B := Algebra.TensorProduct.includeRight
+  let pair (p q : B →ₐ[R] B ⊗[R] B) :=
+    Algebra.TensorProduct.lift p q (fun _ _ => Commute.all _ _)
+  have straight : (pair i j).toLinearMap = LinearMap.id := by
+    apply TensorProduct.ext'
+    intro x y
+    change pair i j (x ⊗ₜ[R] y) = _
+    unfold pair
+    rw [Algebra.TensorProduct.lift_tmul]
+    change (x ⊗ₜ[R] (1 : B)) * ((1 : B) ⊗ₜ[R] y) = x ⊗ₜ[R] y
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  have crossed : (pair j i).toLinearMap = (TensorProduct.comm R B B).toLinearMap := by
+    apply TensorProduct.ext'
+    intro x y
+    change pair j i (x ⊗ₜ[R] y) = _
+    unfold pair
+    rw [Algebra.TensorProduct.lift_tmul]
+    change ((1 : B) ⊗ₜ[R] x) * (y ⊗ₜ[R] (1 : B)) = y ⊗ₜ[R] x
+    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+  constructor
+  apply LinearMap.ext
+  intro x
+  have equal := congrArg (fun a : WithConv (B →ₐ[R] B ⊗[R] B) => a.ofConv x)
+    (comm (.toConv j) (.toConv i))
+  rw [AlgHom.convMul_apply, AlgHom.convMul_apply] at equal
+  exact (LinearMap.congr_fun crossed (Coalgebra.comul x)).symm.trans
+    (equal.trans (LinearMap.congr_fun straight (Coalgebra.comul x)))
 
-@[scoped simp]
-lemma overIsoSpec_inv_left [IsAffine G.left] :
-    (overIsoSpec G).inv.left = G.left.isoSpec.inv := rfl
+local instance : (algSpec (CommRingCat.of R)).Braided :=
+  braidedAlgSpec (R := CommRingCat.of R)
 
-end delta
-
-section betaA
-
-variable (R : Type u) [CommRing R]
-
-/-- The canonical algebraic spectrum functor from mathlib. -/
-noncomputable abbrev specOver : (CommAlgCat.{u} R)ᵒᵖ ⥤ Over (Spec (CommRingCat.of R)) :=
-  algSpec (CommRingCat.of R)
-
-/-- Full faithfulness of the same canonical spectrum functor. -/
-noncomputable abbrev specOverFullyFaithful : (specOver R).FullyFaithful :=
-  algSpec.fullyFaithful
-
-/-- Keep the canonical spectrum monoidal dictionary visible through the abbreviation. -/
-noncomputable scoped instance specOverBraided : (specOver R).Braided :=
-  AlgebraicGeometry.braidedAlgSpec (R := CommRingCat.of R)
-
-@[scoped simp]
-lemma specOver_map_left {A B : (CommAlgCat.{u} R)ᵒᵖ} (f : A ⟶ B) :
-    ((specOver R).map f).left = Spec.map (CommRingCat.ofHom f.unop.hom.toRingHom) := rfl
-
-end betaA
-
-section gamma
-
-variable {R : Type u} [CommRing R]
-
-section
-variable (G : Over (Spec (CommRingCat.of R)))
-
-lemma secFiniteType [IsAffineHom G.hom] [LocallyOfFiniteType G.hom] : Algebra.FiniteType R Γ(G.left,
-    ⊤) := by
-  have : IsAffine G.left := isAffine_left G
-  rw [← RingHom.finiteType_algebraMap, algebraMap_sec_def, CommRingCat.hom_comp]
-  have h1 : (G.hom.appTop).hom.FiniteType :=
-    (HasRingHomProperty.iff_of_isAffine (P := @LocallyOfFiniteType)).mp inferInstance
-  exact h1.comp
-    (RingHom.FiniteType.of_surjective _
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (CommRingCat.of R)).inv).surjective)
-end
-
-open WithConv in
-/-- Convolution algebra maps are points of the opposite algebra group object. -/
-noncomputable def convHomMulEquiv' (A : (CommAlgCat.{u} R)ᵒᵖ) [MonObj A]
-    (L : Type u) [CommRing L] [Algebra R L] :
-    WithConv (A.unop →ₐ[R] L) ≃* (op (CommAlgCat.of R L) ⟶ A) where
-  toFun φ := (show A.unop ⟶ CommAlgCat.of R L from CommAlgCat.ofHom φ.ofConv).op
-  invFun f := toConv f.unop.hom
-  left_inv φ := rfl
-  right_inv f := rfl
-  map_mul' φ ψ := by
+/-- On affine tests the opposite-algebra equivalence sends convolution
+to multiplication of arrows into the group object. -/
+def convolution (Y : (CommAlgCat.{u} R)ᵒᵖ) [GrpObj Y] (T : Type u)
+    [CommRing T] [Algebra R T] :
+    WithConv (Y.unop →ₐ[R] T) ≃* (op (CommAlgCat.of R T) ⟶ Y) where
+  toEquiv := (WithConv.equiv _).trans
+    (GroupSchemes.oppositeAlgHomEquiv R (CommAlgCat.of R T) Y.unop).symm
+  map_mul' x y := by
     apply Quiver.Hom.unop_inj
     apply CommAlgCat.hom_ext
-    ext c
-    exact AlgHom.convMul_apply φ ψ c
+    exact AlgHom.ext (fun z => AlgHom.convMul_apply x y z)
 
-@[scoped simp]
-lemma convHomMulEquiv'_apply_unop_hom (A : (CommAlgCat.{u} R)ᵒᵖ) [MonObj A]
-    (L : Type u) [CommRing L] [Algebra R L] (φ : WithConv (A.unop →ₐ[R] L)) :
-    (convHomMulEquiv' A L φ).unop.hom = φ.ofConv := rfl
+/-- Transport the group structure just once, to a chosen affine presentation.
+The equality of arrows keeps track of the underlying map of spectra. -/
+theorem represent (G : Over (Spec (.of R))) [GrpObj G] (B : CommAlgCat.{u} R)
+    (e : G ≅ (algSpec (.of R)).obj (op B)) :
+    ∃ (hopf : HopfAlgebra R B),
+      hopf.toAlgebra = B.algebra ∧
+      let := hopf.toBialgebra.toAlgebra
+      ∃ points : ∀ (T : Type u) [CommRing T] [Algebra R T],
+        WithConv (B →ₐ[R] T) ≃* ((algSpec (.of R)).obj (op (CommAlgCat.of R T)) ⟶ G),
+        ∀ (T : Type u) [CommRing T] [Algebra R T] (x : WithConv (B →ₐ[R] T)),
+          (points T x).left = Spec.map (CommRingCat.ofHom x.ofConv.toRingHom) ≫ e.inv.left := by
+  let F := algSpec (.of R)
+  let ff := algSpec.fullyFaithful (R := CommRingCat.of R)
+  let target : GrpObj (F.obj (op B)) := GrpObj.ofIso e
+  have monoidal : IsMonHom e.hom := isMonHom_ofIso e
+  let source : GrpObj (op B) := ff.grpObj (op B)
+  have preserves {X : (CommAlgCat.{u} R)ᵒᵖ} (a b : X ⟶ op B) :
+      F.map (a * b) ≫ e.inv = (F.map a ≫ e.inv) * (F.map b ≫ e.inv) := by
+    rw [← MonObj.mul_comp]
+    congr 1
+    simp only [Hom.mul_def, Functor.map_comp, Functor.FullyFaithful.monObj_mul,
+      Functor.FullyFaithful.map_preimage]
+    erw [Functor.OplaxMonoidal.lift_δ_assoc]
+  let identify (T : Type u) [CommRing T] [Algebra R T] :
+      (op (CommAlgCat.of R T) ⟶ op B) ≃* (F.obj (op (CommAlgCat.of R T)) ⟶ G) :=
+    { toEquiv := ff.homEquiv.trans e.symm.homToEquiv
+      map_mul' := preserves }
+  let hopf := (fun (Y : (CommAlgCat.{u} R)ᵒᵖ) [GrpObj Y] =>
+    (inferInstance : HopfAlgebra R Y.unop)) (op B)
+  let := hopf.toBialgebra.toAlgebra
+  exact ⟨hopf, rfl,
+    fun T _ _ => (convolution (op B) T).trans (identify T),
+    fun _ _ _ _ => rfl⟩
 
-end gamma
+end AbelianVarieties.NOSProofs.AffineHopf.Coordinates
 
-section assembly
-
-variable {R : Type u} [CommRing R] (G : Over (Spec (CommRingCat.of R)))
-
-/-- The coordinate algebra, regarded as an object of the opposite algebra category. -/
-noncomputable abbrev ΓOp : (CommAlgCat.{u} R)ᵒᵖ := op (CommAlgCat.of R Γ(G.left, ⊤))
-
-lemma specOver_obj_ΓOp :
-    (specOver R).obj (ΓOp G) =
-      Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R Γ(G.left, ⊤)))) := rfl
-
-variable [GrpObj G] [IsAffine G.left]
-
-noncomputable scoped instance grpObjSpec : GrpObj ((specOver R).obj (ΓOp G)) :=
-  GrpObj.ofIso (overIsoSpec G)
-
-scoped instance isCommMonObjSpec [IsCommMonObj G] : IsCommMonObj ((specOver R).obj (ΓOp G)) :=
-  isCommMonObj_ofIso (overIsoSpec G)
-
-noncomputable scoped instance grpObjΓ : GrpObj (ΓOp G) :=
-  (specOverFullyFaithful R).grpObj (ΓOp G)
-
-/-- Reuse the monoid part of the chosen coordinate group object. -/
-noncomputable scoped instance monObjΓ : MonObj (ΓOp G) :=
-  (grpObjΓ G).toMonObj
-
-scoped instance isCommMonObjΓ [IsCommMonObj G] : IsCommMonObj (ΓOp G) :=
-  isCommMonObj_of_fullyFaithful (specOver R) (specOverFullyFaithful R) (ΓOp G)
-
-/-- The canonical Hopf structure supplied by a group object in opposite algebras. -/
-noncomputable abbrev hopfOfGroupObject (A : (CommAlgCat.{u} R)ᵒᵖ) [GrpObj A] :
-    HopfAlgebra R A.unop := inferInstance
-
-/-- Reuse the canonical Hopf structure on the chosen opposite algebra group object. -/
-@[reducible]
-noncomputable scoped instance coordinateHopf : HopfAlgebra R (ΓOp G).unop :=
-  hopfOfGroupObject (ΓOp G)
-
-variable (L : Type u) [CommRing L] [Algebra R L]
-
-/-- Identify algebra-valued coordinate maps with points of the original affine model. -/
-noncomputable def ptsEquiv :
-    WithConv ((ΓOp G).unop →ₐ[R] L) ≃
-      ((specOver R).obj (op (CommAlgCat.of R L)) ⟶ G) :=
-  (convHomMulEquiv' (ΓOp G) L).toEquiv.trans <|
-    (specOverFullyFaithful R).homEquiv.trans
-      { toFun := fun f => f ≫ (overIsoSpec G).inv
-        invFun := fun f => f ≫ (overIsoSpec G).hom
-        left_inv := fun f => (Category.assoc _ _ _).trans <|
-          (congrArg (f ≫ ·) (overIsoSpec G).inv_hom_id).trans (Category.comp_id f)
-        right_inv := fun f => (Category.assoc _ _ _).trans <|
-          (congrArg (f ≫ ·) (overIsoSpec G).hom_inv_id).trans (Category.comp_id f) }
-
-lemma ptsEquiv_apply (φ : WithConv ((ΓOp G).unop →ₐ[R] L)) :
-    ptsEquiv G L φ = (specOver R).map (convHomMulEquiv' (ΓOp G) L φ) ≫ (overIsoSpec G).inv :=
-  rfl
-
-lemma ptsEquiv_left (φ : WithConv ((ΓOp G).unop →ₐ[R] L)) :
-    (ptsEquiv G L φ).left =
-      Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom) ≫ G.left.isoSpec.inv := by
-  rw [ptsEquiv_apply, Over.comp_left, overIsoSpec_inv_left]
-  rfl
-
-lemma ptsEquiv_mul (φ ψ : WithConv ((ΓOp G).unop →ₐ[R] L)) :
-    ptsEquiv G L (φ * ψ) = ptsEquiv G L φ * ptsEquiv G L ψ := by
-  have h1 : convHomMulEquiv' (ΓOp G) L (φ * ψ) =
-      convHomMulEquiv' (ΓOp G) L φ * convHomMulEquiv' (ΓOp G) L ψ := map_mul _ φ ψ
-  have h2 := map_mul_of_fullyFaithful (specOver R) (specOverFullyFaithful R) (ΓOp G)
-    (convHomMulEquiv' (ΓOp G) L φ) (convHomMulEquiv' (ΓOp G) L ψ)
-  rw [ptsEquiv_apply, ptsEquiv_apply, ptsEquiv_apply, h1]
-  exact (congrArg (· ≫ (overIsoSpec G).inv) h2).trans (mul_comp_ofIso_inv (overIsoSpec G) _ _)
-
-lemma ptsEquiv_natural (L' : Type u) [CommRing L'] [Algebra R L'] (g : L →ₐ[R] L')
-    (φ : WithConv ((ΓOp G).unop →ₐ[R] L)) :
-    (ptsEquiv G L' (.toConv (g.comp φ.ofConv))).left =
-      Spec.map (CommRingCat.ofHom g.toRingHom) ≫ (ptsEquiv G L φ).left := by
-  rw [ptsEquiv_left, ptsEquiv_left, ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  rfl
-
-end assembly
-
-end Coordinates
-
-open scoped Coordinates
-
-namespace FlatUpgrade
-open Coordinates
-variable {R : Type u} [CommRing R] (G : Over (Spec (CommRingCat.of R)))
-
-theorem secModuleFlat [IsAffine G.left] [Flat G.hom] : Module.Flat R Γ(G.left, ⊤) := by
-  have h2 : Flat (G.left.isoSpec.hom ≫
-      Spec.map (CommRingCat.ofHom (algebraMap R Γ(G.left,⊤)))) := by
-    rw [isoSpec_hom_comp_specMap_algebraMap G]; infer_instance
-  have : MorphismProperty.RespectsIso (@Flat.{u}) :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-  exact (HasRingHomProperty.Spec_iff (P := @Flat.{u})).mp
-    ((MorphismProperty.cancel_left_of_respectsIso @Flat.{u} _ _).mp h2)
-
-theorem flatΓ [GrpObj G] [IsCommMonObj G] [IsAffineHom G.hom] [Flat G.hom] :
-    let : IsAffine G.left := isAffine_left G
-    Module.Flat R (ΓOp G).unop := by
-  intro affineG
-  exact secModuleFlat G
-
-end FlatUpgrade
-
-open CategoryTheory CategoryTheory.MonoidalCategory CategoryTheory.CartesianMonoidalCategory
-    AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-open scoped CategoryTheory.MonObj
-
-end AbelianVarieties.NOSProofs.AffineHopf
+open AbelianVarieties.NOSProofs.AffineHopf.Coordinates
 
 namespace GoodReductionJacobian.RelativeGroupLaw
-
-open CategoryTheory AlgebraicGeometry NeronModelInfra
-open CategoryTheory.MonoidalCategory CategoryTheory.CartesianMonoidalCategory
-open AbelianVarieties.NOSProofs.AffineHopf.Coordinates
-open AbelianVarieties.NOSProofs.AffineHopf.FlatUpgrade
-open scoped CategoryTheory.MonObj AbelianVarieties.NOSProofs.AffineHopf.Coordinates
-
-universe u
 
 theorem exists_hopfAlgebra_algEquiv_globalSections_of_isAffineHom
     {R : Type u} [CommRing R] {A : Scheme.{u}} {g : A ⟶ Spec (CommRingCat.of R)}
@@ -366,62 +159,54 @@ theorem exists_hopfAlgebra_algEquiv_globalSections_of_isAffineHom
         (e : ∀ (T : Type u) [CommRing T] [Algebra R T],
           WithConv (H →ₐ[R] T) ≃ SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap R T))) g),
         (∀ (T : Type u) [CommRing T] [Algebra R T] (φ : WithConv (H →ₐ[R] T)),
-          (e T φ).1 =
+          (e T φ).val =
             Spec.map (CommRingCat.ofHom ((φ.ofConv.comp (iso.symm : Γ(A, ⊤) →ₐ[R] H)).toRingHom)) ≫
               A.isoSpec.inv) ∧
         (∀ (T : Type u) [CommRing T] [Algebra R T] (φ ψ : WithConv (H →ₐ[R] T)),
           e T (φ * ψ) = L.mul _ (e T φ) (e T ψ)) ∧
         (∀ (T T' : Type u) [CommRing T] [Algebra R T] [CommRing T'] [Algebra R T']
             (σ : T →ₐ[R] T') (φ : WithConv (H →ₐ[R] T)),
-          (e T' (.toConv (σ.comp φ.ofConv))).1 =
-            Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ (e T φ).1) := by
-  intro sectionsAlgebra affineA
-  let : IsAffine (Over.mk g).left := affineA
-  classical
-  obtain ⟨gE, hmul, -, -⟩ := GoodReductionJacobian.RelativeGroupLaw.exists_grpObj_eq L
-  let : GrpObj (Over.mk g) := gE
-  have : IsCommMonObj (Over.mk g) := by
-    refine ⟨?_⟩
-    have key : ∀ (a b : (Over.mk g) ⊗ (Over.mk g) ⟶ Over.mk g),
-        CartesianMonoidalCategory.lift a b ≫ MonObj.mul = CartesianMonoidalCategory.lift b a ≫
-          MonObj.mul := by
-      intro a b
-      apply (schemeHomOverEquivOverHom _ g).symm.injective
-      change overHomToSchemeHomOver _ = overHomToSchemeHomOver _
-      have h1 : overHomToSchemeHomOver (CartesianMonoidalCategory.lift a b ≫ MonObj.mul) =
-          L.mul _ (overHomToSchemeHomOver a) (overHomToSchemeHomOver b) := hmul _ a b
-      have h2 : overHomToSchemeHomOver (CartesianMonoidalCategory.lift b a ≫ MonObj.mul) =
-          L.mul _ (overHomToSchemeHomOver b) (overHomToSchemeHomOver a) := hmul _ b a
-      exact h1.trans ((hcomm _ _ _).trans h2.symm)
-    have h := key (CartesianMonoidalCategory.snd _ _) (CartesianMonoidalCategory.fst _ _)
-    rw [CartesianMonoidalCategory.lift_snd_fst, CartesianMonoidalCategory.lift_fst_snd,
-      Category.id_comp] at h
-    exact h
-  have : IsAffineHom (Over.mk g).hom := by change IsAffineHom g; infer_instance
-  have : Flat (Over.mk g).hom := by change Flat g; infer_instance
-  have : LocallyOfFiniteType (Over.mk g).hom := by change LocallyOfFiniteType g; infer_instance
-  let iso : (ΓOp (Over.mk g)).unop ≃ₐ[R] Γ(A, ⊤) := { (RingEquiv.refl _) with commutes' := fun r =>
-    rfl }
-  refine ⟨(ΓOp (Over.mk g)).unop, inferInstance, coordinateHopf (Over.mk g), secFiniteType (Over.mk
-    g),
-    flatΓ (Over.mk g), isCocommUnop (ΓOp (Over.mk g)), iso,
-    fun T _ _ => (ptsEquiv (Over.mk g) T).trans (schemeHomOverEquivOverHom _ g).symm, ?_, ?_, ?_⟩
-  · intro T _ _ φ
-    change (overHomToSchemeHomOver ((ptsEquiv (Over.mk g) T) φ)).1 = _
-    rw [overHomToSchemeHomOver_coe, ptsEquiv_left]
+          (e T' (.toConv (σ.comp φ.ofConv))).val =
+            Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ (e T φ).val) := by
+  intro scalars affine
+  let group : GrpObj (Over.mk g) := L.grpObjOverMk
+  let B := CommAlgCat.of R Γ(A, ⊤)
+  have affineOver : IsAffine (Over.mk g).left := affine
+  have over := isoSpec_hom_comp_specMap_algebraMap (Over.mk g)
+  let chart : Over.mk g ≅ (algSpec (.of R)).obj (op B) := Over.isoMk A.isoSpec over
+  obtain ⟨finite, flat⟩ := properties (g := g) Γ(A, ⊤) A.isoSpec over
+  obtain ⟨hopf, halg, points, formula⟩ := represent (Over.mk g) B chart
+  let := hopf.toBialgebra
+  let := hopf.toCoalgebra
+  let := hopf.toAlgebra
+  let test (T : Type u) [CommRing T] [Algebra R T] :=
+    (points T).toEquiv.trans (triangleEquiv
+      (Spec.map (CommRingCat.ofHom (algebraMap R T))) g).symm
+  have prod (T : Type u) [CommRing T] [Algebra R T] (x y : WithConv (B →ₐ[R] T)) :
+      test T (x * y) = L.mul _ (test T x) (test T y) :=
+    (congrArg overHomToSchemeHomOver (map_mul (points T) x y)).trans
+      (L.overHomToSchemeHomOver_mul _ _ _)
+  have swap : Coalgebra.IsCocomm R B := by
+    apply cocommutative
+    intro x y
+    apply (test (B ⊗[R] B)).injective
+    rw [prod, prod]
+    exact hcomm _ _ _
+  let identify (a b : Algebra R B) (h : a = b) :
+      @AlgEquiv R B B _ _ _ _ a.toSMul b.toSMul :=
+    @AlgEquiv.ofCommutes R B B _ _ _ a b (RingEquiv.refl B) fun x =>
+      congrArg (fun c : Algebra R B => c.algebraMap x) h
+  let iso := identify _ _ halg
+  refine ⟨B, inferInstance, hopf, ?_, ?_, swap, iso, test, ?_, prod, ?_⟩
+  · rw [halg]
+    exact finite
+  · rw [halg]
+    exact flat
+  · exact fun T _ _ x => formula T x
+  · intro T S _ _ _ _ σ x
+    change (points S (.toConv (σ.comp x.ofConv))).left =
+      Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ (points T x).left
+    erw [formula, formula, ← Category.assoc, ← Spec.map_comp]
     rfl
-  · intro T _ _ φ ψ
-    change overHomToSchemeHomOver ((ptsEquiv (Over.mk g) T) (φ * ψ)) =
-      L.mul _ (overHomToSchemeHomOver ((ptsEquiv (Over.mk g) T) φ)) (overHomToSchemeHomOver
-        ((ptsEquiv (Over.mk g) T) ψ))
-    rw [ptsEquiv_mul (Over.mk g) T φ ψ, ← hmul]
-    congr 1
-  · intro T T' _ _ _ _ σ φ
-    change (overHomToSchemeHomOver ((ptsEquiv (Over.mk g) T') (.toConv (σ.comp φ.ofConv)))).1 =
-      Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ (overHomToSchemeHomOver ((ptsEquiv (Over.mk g) T)
-        φ)).1
-    rw [overHomToSchemeHomOver_coe, overHomToSchemeHomOver_coe]
-    exact ptsEquiv_natural (Over.mk g) T T' σ φ
 
 end GoodReductionJacobian.RelativeGroupLaw
-end

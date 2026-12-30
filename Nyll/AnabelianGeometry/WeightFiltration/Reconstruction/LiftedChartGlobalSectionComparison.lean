@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,7 @@ private theorem markedSectionEvaluation_eq_chartAppTop
       (Scheme.ΓSpecIso (.of A)).hom (m.appTop (j.appLE O ⊤ hj z)) := by
   rw [affineMarkedSectionEvaluation_apply]
   have hComp : (m ≫ j).appLE O ⊤ hO = j.appLE O ⊤ hj ≫ m.appTop :=
-    (Scheme.Hom.appLE_comp_appLE m j O ⊤ ⊤ hj (m.le_preimage_top ⊤)).symm.trans
+    (Scheme.Hom.appLE_comp_appLE m j O ⊤ ⊤ hj (m.opens_le_preimage_top ⊤)).symm.trans
       (congrArg (j.appLE O ⊤ hj ≫ ·) (Scheme.Hom.appLE_top_eq_appTop m))
   exact congrArg (fun t : Γ(X, O) ⟶ Γ(Spec (.of A), ⊤) =>
     (Scheme.ΓSpecIso (.of A)).hom (t z)) hComp

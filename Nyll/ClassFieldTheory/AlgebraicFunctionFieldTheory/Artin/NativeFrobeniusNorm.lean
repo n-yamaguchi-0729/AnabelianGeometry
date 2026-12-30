@@ -18,6 +18,8 @@ public import Nyll.ClassFieldTheory.Algebra.FiniteAbstractFixedField
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.FiniteGaloisRealization
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.IntrinsicAbsoluteData
 
+meta import Nyll.SchemeTheory.Compat.KernelExact
+
 /-!
 # Native reciprocity on the intrinsic Frobenius auxiliary field
 -/
@@ -102,8 +104,7 @@ theorem native_frobenius_norm_eq_ambient
       (fixedBaseFrobeniusAuxiliaryField k K H T e σ)]
     [IsScalarTower k (abstractFixedField K (SeparableClosure K) H.field)
       (fixedBaseFrobeniusAuxiliaryField k K H T e σ)]
-    [auxiliaryPrincipalDivisors :
-      AlgebraicCurve.HasPrincipalDivisors k (fixedBaseFrobeniusAuxiliaryField k K H T e σ)]
+    [AlgebraicCurve.HasPrincipalDivisors k (fixedBaseFrobeniusAuxiliaryField k K H T e σ)]
     (c : IdeleClassGroup k (fixedBaseFrobeniusAuxiliaryField k K H T e σ))
     (hc : (IdeleClassGroup.normalizedDegree (k := k)
       (K := fixedBaseFrobeniusAuxiliaryField k K H T e σ) c).toAdd = 1) :
@@ -134,21 +135,10 @@ theorem native_frobenius_norm_eq_ambient
     qA.surjective.isMulCommutative
   have hEIcomm : IsMulCommutative EI.extensionQuotient :=
     qI.symm.surjective.isMulCommutative
-  have hEI : Finite EI.extensionQuotient := EI.finite
-  let DI := fullConstantDegreeData k F (SeparableClosure F)
-  let RI := (intrinsicFiniteAbstractBase F).toFiniteResidueAbstractField DI
-  let : (extensionSubgroup RI.field EI.field EI.below).Normal := EI.normal
-  have hn :
-      finiteArtin k F E
-          (IdeleClassGroup.norm (k := k) (K := F)
-            (L := fixedBaseFrobeniusAuxiliaryField k K H T e σ) c) =
-        Group.Abelianization.of (qI (DI.frobeniusRestriction RI EI.field EI.below σ)) := by
-    with_reducible_and_instances
-      exact finiteArtin_frobenius_primeNorm_of_embedding k F E i σ c hc
+  have hn := finiteArtin_frobenius_primeNorm_of_embedding k F E i σ c hc
   have hrestriction := intrinsicConstantFrobeniusRestriction_eq_ambientFixedField k K H T e σ
-  with_reducible_and_instances
-    exact hn.trans (congrArg
-      (Group.Abelianization.of : Gal(E/F) → Group.Abelianization Gal(E/F)) hrestriction).symm
+  nyll_kernel_exact hn.trans (congrArg
+    (Group.Abelianization.of : Gal(E/F) → Group.Abelianization Gal(E/F)) hrestriction.symm)
 
 end IntrinsicLiftValue
 

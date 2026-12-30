@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.Mult
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentKummerCovers
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # The geometric fibre of the actual Laurent Kummer cover
@@ -31,12 +31,6 @@ namespace AnabelianGeometry.GeometricFundamentalGroup
 
 universe u
 variable {K : Type u} [Field K] {L : Type u} [Field L] [Algebra K L]
-
-/-- The spectrum morphism of the explicit Laurent Kummer algebra. -/
-def laurentKummerProjection (K : Type u) [Field K] (n : ℕ) :
-    Spec (.of (LaurentKummerAlgebra K n)) ⟶ Spec (.of (LaurentPolynomial K)) :=
-  Spec.map (CommRingCat.ofHom
-    (AdjoinRoot.of (X ^ n - C (LaurentPolynomial.T 1 : LaurentPolynomial K))))
 
 /-- The geometric Laurent point determined by a nonzero scalar. -/
 def laurentKummerPoint (a : Kˣ) : Spec (.of L) ⟶ Spec (.of (LaurentPolynomial K)) :=
@@ -69,21 +63,6 @@ def laurentKummerSchemeFiberEquiv (n : ℕ) (a : Kˣ) :
     apply Subtype.ext
     exact congrArg (fun g : CommRingCat.of (LaurentKummerAlgebra K n) ⟶ CommRingCat.of L =>
       g.hom) (Spec.preimage_map (CommRingCat.ofHom f.val))
-
-/-- The named actual finite-etale Laurent Kummer cover of positive degree. -/
-def laurentKummerCover (K : Type u) [Field K] [CharZero K]
-    (n : ℕ) (hn : 0 < n) : FiniteEtale (Spec (.of (LaurentPolynomial K))) := by
-  have : Module.Finite (LaurentPolynomial K) (LaurentKummerAlgebra K n) :=
-    (finite_free_finrank_laurentKummerAlgebra K hn).1
-  have : Algebra.Etale (LaurentPolynomial K) (LaurentKummerAlgebra K n) :=
-    etale_laurentKummerAlgebra K hn
-  have : IsFiniteEtale (laurentKummerProjection K n) := by
-    change IsFiniteEtale (Spec.map (CommRingCat.ofHom
-      (algebraMap (LaurentPolynomial K) (LaurentKummerAlgebra K n))))
-    rw [IsFiniteEtale.SpecMap_iff, CommRingCat.hom_ofHom,
-      RingHom.finiteEtale_algebraMap_iff]
-    constructor
-  exact FiniteEtale.mk (laurentKummerProjection K n)
 
 /-- Compare the actual geometric fibre functor with its scheme-valued points. -/
 def laurentKummerGeometricFiberEquivScheme [CharZero K] [IsSepClosed L]

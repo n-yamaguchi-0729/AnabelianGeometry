@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,19 +42,20 @@ variable {K F L : Type} [Field K] [Field F] [Field L]
 def modelIsoFieldEquiv
     (M : CurveModel K F) (N : CurveModel K L) (e : M.C ≅ N.C)
     (he : e.hom ≫ N.toBase = M.toBase) : L ≃ₐ[K] F :=
-  { N.ffEquiv.trans (e.hom.functionFieldRingEquivOfIsOpenImmersion.trans M.ffEquiv.symm) with
-    commutes' := by
+  AlgEquiv.ofCommutes
+    (N.ffEquiv.trans (e.hom.functionFieldRingEquivOfIsOpenImmersion.trans M.ffEquiv.symm))
+    ((by
       intro a
       apply M.ffEquiv.injective
       change M.ffEquiv (M.ffEquiv.symm
         (e.hom.functionFieldRingEquivOfIsOpenImmersion (N.ffEquiv (algebraMap K L a)))) =
           M.ffEquiv (algebraMap K F a)
       rw [M.ffEquiv.apply_symm_apply, N.ffEquiv_algebraMap, M.ffEquiv_algebraMap]
-      change e.hom.functionFieldMap e.hom.homeomorph.surjective.denseRange
+      change e.hom.denseFieldMap e.hom.homeomorph.surjective.denseRange
         (baseToFunctionField N.toBase a) = _
       exact (Scheme.Hom.functionFieldMap_baseToFunctionField N.toBase e.hom
         e.hom.homeomorph.surjective.denseRange a).trans
-        (congrArg (fun f : M.C ⟶ Spec (.of K) => baseToFunctionField f a) he) }
+        (congrArg (fun f : M.C ⟶ Spec (.of K) => baseToFunctionField f a) he)))
 
 private theorem mem_placeOfPoint_iff_ffEquiv_mem_stalk_range
     (M : CurveModel K F) (x : closedPoints M.C) (z : F) :
@@ -112,9 +113,9 @@ theorem modelIsoFieldEquiv_open_square
     (hjX : DenseRange jX) (hjY : DenseRange jY)
     [Algebra F X.functionField] [Algebra L Y.functionField]
     (hfieldX : algebraMap F X.functionField =
-      (jX.functionFieldMap hjX).comp M.ffEquiv.toRingHom)
+      (jX.denseFieldMap hjX).comp M.ffEquiv.toRingHom)
     (hfieldY : algebraMap L Y.functionField =
-      (jY.functionFieldMap hjY).comp N.ffEquiv.toRingHom)
+      (jY.denseFieldMap hjY).comp N.ffEquiv.toRingHom)
     (e : M.C ≅ N.C) (he : e.hom ≫ N.toBase = M.toBase)
     (i : X ≅ Y) (hi : i.hom ≫ jY = jX ≫ e.hom) (z : L) :
     i.hom.functionFieldRingEquivOfIsOpenImmersion (algebraMap L Y.functionField z) =
@@ -123,17 +124,17 @@ theorem modelIsoFieldEquiv_open_square
     e.hom.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace e.hom
   have hiDense : DenseRange i.hom :=
     i.hom.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace i.hom
-  have hmap : (i.hom.functionFieldMap hiDense).comp (jY.functionFieldMap hjY) =
-      (jX.functionFieldMap hjX).comp (e.hom.functionFieldMap heDense) := by
+  have hmap : (i.hom.denseFieldMap hiDense).comp (jY.denseFieldMap hjY) =
+      (jX.denseFieldMap hjX).comp (e.hom.denseFieldMap heDense) := by
     rw [EtaleFundamentalGroups.functionFieldMap_comp_of_dense,
       EtaleFundamentalGroups.functionFieldMap_comp_of_dense]
     congr 1
   have hφ : M.ffEquiv (modelIsoFieldEquiv M N e he z) =
-      e.hom.functionFieldMap heDense (N.ffEquiv z) :=
+      e.hom.denseFieldMap heDense (N.ffEquiv z) :=
     M.ffEquiv.apply_symm_apply _
   rw [hfieldX, hfieldY]
-  change i.hom.functionFieldMap hiDense (jY.functionFieldMap hjY (N.ffEquiv z)) =
-    jX.functionFieldMap hjX (M.ffEquiv (modelIsoFieldEquiv M N e he z))
+  change i.hom.denseFieldMap hiDense (jY.denseFieldMap hjY (N.ffEquiv z)) =
+    jX.denseFieldMap hjX (M.ffEquiv (modelIsoFieldEquiv M N e he z))
   rw [hφ]
   exact DFunLike.congr_fun hmap (N.ffEquiv z)
 
@@ -180,17 +181,17 @@ theorem modelIso_eq_refl_of_closedCenters
   have hσ : σ.toRingHom = RingHom.id F :=
     FunctionField.ringHom_eq_id_of_forall_ord_eq K F σ.toRingHom hord
   have hd : DenseRange e.hom := e.hom.homeomorph.surjective.denseRange
-  have hfield : e.hom.functionFieldMap hd = RingHom.id M.C.functionField := by
+  have hfield : e.hom.denseFieldMap hd = RingHom.id M.C.functionField := by
     apply RingHom.ext
     intro z
     apply M.ffEquiv.symm.injective
     have h := congrArg (fun f : F →+* F => f (M.ffEquiv.symm z)) hσ
-    change M.ffEquiv.symm (e.hom.functionFieldMap hd
+    change M.ffEquiv.symm (e.hom.denseFieldMap hd
       (M.ffEquiv (M.ffEquiv.symm z))) = M.ffEquiv.symm z at h
     rw [M.ffEquiv.apply_symm_apply] at h
     exact h
   let p := M.C.fromSpecStalk (genericPoint M.C)
-  have : IsDominant p := AlgebraicGeometry.FiniteEtale.genericPoint_isDominant M.C
+  have : IsDominant p := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint M.C
   have : M.C.IsSeparated := ⟨by
     rw [← CategoryTheory.Limits.terminal.comp_from M.toBase]
     infer_instance⟩
@@ -241,17 +242,17 @@ theorem modelIso_eq_refl_of_closedPoints
   have hσ : σ.toRingHom = RingHom.id F :=
     FunctionField.ringHom_eq_id_of_forall_ord_eq K F σ.toRingHom hord
   have hd : DenseRange e.hom := e.hom.homeomorph.surjective.denseRange
-  have hfield : e.hom.functionFieldMap hd = RingHom.id M.C.functionField := by
+  have hfield : e.hom.denseFieldMap hd = RingHom.id M.C.functionField := by
     apply RingHom.ext
     intro z
     apply M.ffEquiv.symm.injective
     have h := congrArg (fun f : F →+* F => f (M.ffEquiv.symm z)) hσ
-    change M.ffEquiv.symm (e.hom.functionFieldMap hd
+    change M.ffEquiv.symm (e.hom.denseFieldMap hd
       (M.ffEquiv (M.ffEquiv.symm z))) = M.ffEquiv.symm z at h
     rw [M.ffEquiv.apply_symm_apply] at h
     exact h
   let p := M.C.fromSpecStalk (genericPoint M.C)
-  have : IsDominant p := AlgebraicGeometry.FiniteEtale.genericPoint_isDominant M.C
+  have : IsDominant p := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint M.C
   have hgeneric : p ≫ e.hom = p := by
     have h := EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk e.hom hd
     rw [hfield] at h

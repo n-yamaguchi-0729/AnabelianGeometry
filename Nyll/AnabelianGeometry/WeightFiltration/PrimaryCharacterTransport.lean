@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,9 +44,9 @@ def primaryPadicCharacterEquiv (e : AbelianProPQuotient p A ≃ₜ* AbelianProPQ
   intro _moduleA _moduleB
   refine
     { toFun := fun χ => Additive.ofMul ((AbelianProPQuotient.liftPadic p χ.toMul).comp
-        ((ContinuousMonoidHom.toContinuousMonoidHom e).comp (AbelianProPQuotient.mk p A)))
+        ((ContinuousMonoidHom.ofClass e).comp (AbelianProPQuotient.mk p A)))
       invFun := fun χ => Additive.ofMul ((AbelianProPQuotient.liftPadic p χ.toMul).comp
-        ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (AbelianProPQuotient.mk p B)))
+        ((ContinuousMonoidHom.ofClass e.symm).comp (AbelianProPQuotient.mk p B)))
       left_inv := ?_
       right_inv := ?_
       map_add' := ?_

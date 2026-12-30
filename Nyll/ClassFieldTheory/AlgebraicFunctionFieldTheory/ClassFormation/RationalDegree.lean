@@ -61,6 +61,7 @@ theorem stageRationalDegree_transition (E F : FiniteGaloisIntermediateField K Ω
   have hkEF : IsScalarTower k E F := inclusion_scalarTower h
   have hEFfin : FiniteDimensional E F := inclusion_finiteDimensional h
   have hEFgal : IsGalois E F := inclusion_isGalois h
+  have : Module.Free E F := Module.Free.of_divisionRing E F
   have hd : ((degree (k := k) (K := F) (transition (k := k) E F h c)).toAdd : ℚ) =
       (Module.finrank E F : ℚ) * (degree (k := k) (K := E) c).toAdd := by
     exact_mod_cast (degree_baseChange (k := k) (K := E) (L := F) c)

@@ -46,8 +46,8 @@ noncomputable def fractionRingChosenFractionFieldAlgEquiv :
     let : Algebra (FractionRing V) K := FractionRing.liftAlgebra V K
     FractionRing V ≃ₐ[FractionRing V] K := by
   intro fractionAlgebra
-  refine AlgEquiv.ofRingEquiv
-    (f := (FractionRing.algEquiv V K).toRingEquiv) fun x ↦ ?_
+  refine AlgEquiv.ofCommutes
+    (e := (FractionRing.algEquiv V K).toRingEquiv) fun x ↦ ?_
   change (FractionRing.algEquiv V K) x = algebraMap (FractionRing V) K x
   have h : (FractionRing.algEquiv V K).toRingEquiv.toRingHom =
       algebraMap (FractionRing V) K := by

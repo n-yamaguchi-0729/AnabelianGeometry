@@ -1,114 +1,60 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_finite_residueField_of_finiteDimensional.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
-public import Mathlib.Data.Fintype.EquivFin
+import StacksFrontier.RingTheory.Valuation.Extension.FundamentalInequality
 
 /-!
-# Place finite residueField of finiteDimensional
+# Finite residue extensions under restriction of places
 
-A finite-dimensional field extension induces a finite extension of residue fields at a place, by
-lifting linearly independent residue classes.
+Stacks Project Tag 0ASH gives finiteness for an extension of valuation rings.
+The inclusion of restricted places supplies the local map and its residue algebra.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Place
 
-namespace AlgebraicCurves.Places.Proofs.Place_finite_residueField_of_finiteDimensional
-
-open AlgebraicCurve
-
-namespace S09G2F
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-  [Algebra F F'] [IsScalarTower K F F'] [FiniteDimensional F F']
-
-open IsLocalRing in
-theorem linearIndependent_lift (w : Place K F') {ι : Type*} [Finite ι]
-    (x : ι → w.toValuationSubring)
-    (hx : LinearIndependent (w.restrict F).ResidueField
-      fun i => (residue w.toValuationSubring (x i) : w.ResidueField)) :
-    LinearIndependent F fun i => ((x i : w.toValuationSubring) : F') := by
-  classical
-  let := Fintype.ofFinite ι
-  rw [Fintype.linearIndependent_iff]
-  intro g hg
-  by_contra hne
-  obtain ⟨i₀, hi₀⟩ : ∃ i, g i ≠ 0 := not_forall.mp hne
-  set O : ValuationSubring F := (w.restrict F).toValuationSubring
-  have hne' : (Finset.univ.filter fun i => g i ≠ 0).Nonempty := ⟨i₀, by simpa using hi₀⟩
-  obtain ⟨k, hk, hkmax⟩ := Finset.exists_max_image _ (fun i => O.valuation (g i)) hne'
-  have hgk : g k ≠ 0 := by simpa using hk
-  have hb : ∀ i, g i / g k ∈ O := by
-    intro i
-    by_cases hi : g i = 0
-    · rw [hi, zero_div]
-      exact zero_mem O
-    · apply O.mem_of_valuation_le_one
-      rw [map_div₀]
-      have hk0 : (0 : O.ValueGroup) < O.valuation (g k) := by
-        rw [zero_lt_iff]; exact (map_ne_zero _).mpr hgk
-      exact (div_le_one₀ hk0).mpr (hkmax i (by simpa using hi))
-  let b : ι → O := fun i => ⟨g i / g k, hb i⟩
-  have hrel : ∑ i, Place.restrictInclusion F w (b i) * x i = 0 := by
-    apply Subtype.ext
-    have hcoe : ((∑ i, Place.restrictInclusion F w (b i) * x i : w.toValuationSubring) : F') =
-        ∑ i, algebraMap F F' (g i / g k) * (x i : F') := by
-      rw [AddSubmonoidClass.coe_finsetSum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [MulMemClass.coe_mul, Place.coe_restrictInclusion]
-    rw [hcoe]
-    have : ∑ i, algebraMap F F' (g i / g k) * (x i : F') =
-        algebraMap F F' (g k)⁻¹ * ∑ i, g i • ((x i : w.toValuationSubring) : F') := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Algebra.smul_def, div_eq_inv_mul, map_mul, mul_assoc]
-    rw [this, hg, mul_zero]
-    rfl
-  have hres : ∑ i, (residue O (b i) : (w.restrict F).ResidueField) •
-      (residue w.toValuationSubring (x i) : w.ResidueField) = 0 := by
-    have h := congrArg (residue w.toValuationSubring) hrel
-    rw [map_sum, map_zero] at h
-    rw [← h]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Algebra.smul_def, Place.algebraMap_residueField_eq, Place.restrictResidueMap_residue,
-      map_mul]
-  have hk1 := (Fintype.linearIndependent_iff.mp hx) _ hres k
-  have hbk : b k = 1 := Subtype.ext (div_self hgk)
-  rw [hbk, map_one] at hk1
-  exact one_ne_zero hk1
-
-open IsLocalRing in
-theorem finite_residueField (w : Place K F') :
+/-- A finite extension of function fields induces a finite extension of residue fields. -/
+theorem finite_residueField_of_finiteDimensional {K F F' : Type*}
+    [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
+    [IsScalarTower K F F'] [FiniteDimensional F F'] (w : Place K F') :
     Module.Finite (w.restrict F).ResidueField w.ResidueField := by
-  classical
-  rw [← Module.rank_lt_aleph0_iff]
-  refine lt_of_le_of_lt (rank_le (n := Module.finrank F F') fun s hs => ?_)
-    Cardinal.natCast_lt_aleph0
-  choose x hx using fun y : s => residue_surjective (R := w.toValuationSubring) (y : w.ResidueField)
-  have hs' : LinearIndependent (w.restrict F).ResidueField
-      fun i : s => (residue w.toValuationSubring (x i) : w.ResidueField) := by
-    simpa only [hx] using hs
-  have := linearIndependent_lift (F := F) w x hs'
-  simpa [Fintype.card_coe] using this.fintype_card_le_finrank
+  let placeModule : Module (w.restrict F).ResidueField w.ResidueField := inferInstance
+  let A : Type _ := (w.restrict F).toValuationSubring
+  let B : Type _ := w.toValuationSubring
+  let : Algebra A B := (restrictInclusion F w).toAlgebra
+  let : Algebra A F' := ((algebraMap F F').comp (algebraMap A F)).toAlgebra
+  have : IsScalarTower A F F' := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A B F' := IsScalarTower.of_algebraMap_eq fun a =>
+    (coe_restrictInclusion (F := F) (w := w) a).symm
+  have : IsLocalHom (algebraMap A B) :=
+    inferInstanceAs (IsLocalHom (restrictInclusion F w))
+  have h := (ext_valuation_rings_degree_ineq A B F F' (inferInstance : Module.Finite F F')).1
+  have hmodule : IsLocalRing.ResidueField.instModule (R := A) (S := B) = placeModule := by
+    apply Module.ext'
+    intro a b
+    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective (R := A) a
+    change IsLocalRing.residue B (restrictInclusion F w x) * b =
+      restrictResidueMap F w (IsLocalRing.residue A x) * b
+    rw [restrictResidueMap_residue]
+  change @Module.Finite (IsLocalRing.ResidueField A) (IsLocalRing.ResidueField B) _ _ placeModule
+  rw [← hmodule]
+  exact h
 
-end S09G2F
+theorem inertiaDeg_pos_of_finiteDimensional {K F F' : Type*}
+    [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
+    [IsScalarTower K F F'] [FiniteDimensional F F'] (w : Place K F') : 0 < w.inertiaDeg F := by
+  let κ := (w.restrict F).ResidueField
+  let : Module.Finite κ w.ResidueField := w.finite_residueField_of_finiteDimensional (F := F)
+  change 1 ≤ w.inertiaDeg F
+  rw [← Module.finrank_self κ]
+  exact LinearMap.finrank_le_finrank_of_injective (f := Algebra.linearMap κ w.ResidueField)
+    (algebraMap κ w.ResidueField).injective
 
-theorem _root_.AlgebraicCurve.Place.finite_residueField_of_finiteDimensional {K F F' : Type*}
-  [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
-  [IsScalarTower K F F'] [FiniteDimensional F F'] (w : Place K F') : Module.Finite
-  (w.restrict F).ResidueField w.ResidueField :=
-  S09G2F.finite_residueField (F := F) w
-end AlgebraicCurves.Places.Proofs.Place_finite_residueField_of_finiteDimensional
-end ProofImplementation
+end AlgebraicCurve.Place

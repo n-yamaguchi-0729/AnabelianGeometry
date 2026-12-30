@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,6 @@ module
 
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Nyll.SchemeTheory.Modules.EqMulPresentations
-public import Nyll.SchemeTheory.Sheaves.IdealSheafDataRangeModuleIotaAppInjective
 public import Nyll.SchemeTheory.Sheaves.IdealSheafModule
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -95,7 +94,7 @@ theorem moduleFunctionFieldHom_restrict (I : X.IdealSheafData) [IsIntegral X]
     moduleIota_app_restrict]
   obtain ⟨x⟩ := (show Nonempty V from inferInstance)
   have hx : genericPoint X ∈ V :=
-    ((genericPoint_spec X).mem_open_set_iff V.isOpen).mpr ⟨x.1, trivial, x.2⟩
+    ((genericPoint_spec X).mem_open_set_iff V.isOpen).mpr ⟨x.val, trivial, x.property⟩
   exact X.presheaf.germ_res_apply (homOfLE h) (genericPoint X) hx
     (I.moduleι.app U s)
 
@@ -146,13 +145,13 @@ theorem exists_unit_moduleIso_eq_mul [IsIntegral X]
       ∀ s : Γ(I.module, U), φ V (I.module.presheaf.map (homOfLE h).op s) = φ U s := by
     intro U V h hV s
     have : Nonempty V := hV
-    have : Nonempty U := hV.map (fun x => ⟨x.1, h x.2⟩)
+    have : Nonempty U := hV.map (fun x => ⟨x.val, h x.property⟩)
     exact I.moduleFunctionFieldHom_restrict h s
   have hψnat : ∀ (U V : X.Opens) (h : V ≤ U), Nonempty V →
       ∀ s : Γ(I.module, U), ψ V (I.module.presheaf.map (homOfLE h).op s) = ψ U s := by
     intro U V h hV s
     have : Nonempty V := hV
-    have : Nonempty U := hV.map (fun x => ⟨x.1, h x.2⟩)
+    have : Nonempty U := hV.map (fun x => ⟨x.val, h x.property⟩)
     have he : e.hom.app V (I.module.presheaf.map (homOfLE h).op s) =
         J.module.presheaf.map (homOfLE h).op (e.hom.app U s) :=
       ConcreteCategory.congr_hom (e.hom.mapPresheaf.naturality (homOfLE h).op) s
@@ -179,11 +178,11 @@ theorem exists_unit_moduleIso_eq_mul [IsIntegral X]
     have : Nonempty U := hU
     exact (J.moduleFunctionFieldHom_injective U).comp (moduleIso_app_injective e U)
   obtain ⟨U, hxU, f, hf, hIf⟩ := hI (genericPoint X)
-  have : Nonempty U.1 := ⟨⟨genericPoint X, hxU⟩⟩
+  have : Nonempty U.val := ⟨⟨genericPoint X, hxU⟩⟩
   have hf0 : f ≠ 0 := by
     intro h
     exact zero_ne_one (hf.left (by
-      change f * (0 : Γ(X, U.1)) = f * 1
+      change f * (0 : Γ(X, U.val)) = f * 1
       rw [h, zero_mul, zero_mul]))
   have hfmem : f ∈ Set.range (I.moduleι.app U) := by
     rw [(I.range_moduleIota_app_and_injective U).1, hIf]
@@ -194,7 +193,7 @@ theorem exists_unit_moduleIso_eq_mul [IsIntegral X]
     apply hf0
     exact hs.symm.trans ((congrArg (I.moduleι.app U) h).trans (map_zero _))
   obtain ⟨a, ha, hmul⟩ := Scheme.Modules.exists_forall_eq_mul_of_presentations
-    I.module φ ψ hφnat hψnat hφsmul hψsmul hφinj hψinj ⟨U.1, s, hs0⟩
+    I.module φ ψ hφnat hψnat hφsmul hψsmul hφinj hψinj ⟨U.val, s, hs0⟩
   refine ⟨Units.mk0 a ha, ?_⟩
   intro V hV t
   simpa only [φ, ψ, AddMonoidHom.comp_apply, moduleFunctionFieldHom_apply,

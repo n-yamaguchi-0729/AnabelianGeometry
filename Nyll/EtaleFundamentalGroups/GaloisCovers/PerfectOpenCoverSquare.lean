@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.PerfectOpenCoverModelIso
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.PerfectOpenCoverModel
 
 /-!
 # Actual open-cover compactification over perfect fields
@@ -48,7 +48,7 @@ theorem exists_open_cover_curveModel_square_boundary_with_functionField_of_perfe
       (∀ y : N.C, y ∉ Set.range k ↔ d y ∉ Set.range j) ∧
       ∀ hkDense : DenseRange k,
         algebraMap W.left.functionField W.left.functionField =
-          (k.functionFieldMap hkDense).comp N.ffEquiv.toRingHom := by
+          (k.denseFieldMap hkDense).comp N.ffEquiv.toRingHom := by
   intro hIntegral cW algW
   obtain ⟨N, d, hd, hfinite, e, he, hep⟩ :=
     exists_curveModel_iso_open_cover_normalization_with_generic_of_perfectField M j W
@@ -94,15 +94,15 @@ theorem exists_open_cover_curveModel_square_boundary_with_functionField_of_perfe
       change W.left.fromSpecStalk (genericPoint W.left) ≫ i ≫ e.hom = _
       exact (Category.assoc _ _ _).symm.trans
         ((congrArg (fun q => q ≫ e.hom) hgeni).trans hep)
-    have hmap : k.functionFieldMap hkDense = N.ffEquiv.symm.toRingHom := by
-      have hcat : CommRingCat.ofHom (k.functionFieldMap hkDense) =
+    have hmap : k.denseFieldMap hkDense = N.ffEquiv.symm.toRingHom := by
+      have hcat : CommRingCat.ofHom (k.denseFieldMap hkDense) =
           CommRingCat.ofHom N.ffEquiv.symm.toRingHom := by
         apply Spec.map_injective
         apply (cancel_mono (N.C.fromSpecStalk (genericPoint N.C))).mp
         exact (Spec_functionFieldMap_fromSpecStalk k hkDense).trans hgeneric
       exact congrArg CommRingCat.Hom.hom hcat
     ext a
-    change a = k.functionFieldMap hkDense (N.ffEquiv a)
+    change a = k.denseFieldMap hkDense (N.ffEquiv a)
     exact ((DFunLike.congr_fun hmap (N.ffEquiv a)).trans
       (N.ffEquiv.symm_apply_apply a)).symm
 

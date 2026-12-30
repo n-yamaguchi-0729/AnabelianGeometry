@@ -19,6 +19,8 @@ roots of unity, not a map defined by transport through a divisorial model.
 
 universe u v
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory AlgebraicCurve

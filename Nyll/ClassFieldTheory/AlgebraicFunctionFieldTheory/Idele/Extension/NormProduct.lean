@@ -70,8 +70,8 @@ variable [Algebra.IsSeparable K L]
     [HasPrincipalDivisors k K] [HasPrincipalDivisors k L]
 
 private theorem completionNormOver_prod_diagonal (v : Place k K) (x : L) :
-    (∏ u : v.fiberOver L, completionNormOver v u.1
-      ((Place.mem_fiberOver v).mp u.2) (algebraMap L u.1.adicCompletion x)) =
+    (∏ u : v.fiberOver L, completionNormOver v u.val
+      ((Place.mem_fiberOver v).mp u.property) (algebraMap L u.val.adicCompletion x)) =
       algebraMap K v.adicCompletion (Algebra.norm K x) := by
   classical
   rw [AlgebraicCurve.completionNormProduct_of_isSeparable v x]
@@ -93,31 +93,31 @@ variable [IsGalois K L]
 /-- The product of local norms, included into any extending completion, is the
 product of the actual completed Galois conjugates of arbitrary fiber components. -/
 theorem completionNormProduct_eq_prod_algAut (w : Place k L)
-    (x : (u : (w.restrict K).fiberOver L) → u.1.adicCompletion) :
+    (x : (u : (w.restrict K).fiberOver L) → u.val.adicCompletion) :
     AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl
         (∏ u : (w.restrict K).fiberOver L,
-          completionNormOver (w.restrict K) u.1
-            ((Place.mem_fiberOver (w.restrict K)).mp u.2) (x u)) =
+          completionNormOver (w.restrict K) u.val
+            ((Place.mem_fiberOver (w.restrict K)).mp u.property) (x u)) =
       ∏ σ : L ≃ₐ[K] L,
         (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ w).symm
           (x (conjugateFiberPoint σ w)) := by
   classical
-  have h : (fun x : (u : (w.restrict K).fiberOver L) → u.1.adicCompletion =>
+  have h : (fun x : (u : (w.restrict K).fiberOver L) → u.val.adicCompletion =>
       AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl
         (∏ u : (w.restrict K).fiberOver L,
-          completionNormOver (w.restrict K) u.1
-            ((Place.mem_fiberOver (w.restrict K)).mp u.2) (x u))) =
-      (fun x : (u : (w.restrict K).fiberOver L) → u.1.adicCompletion =>
+          completionNormOver (w.restrict K) u.val
+            ((Place.mem_fiberOver (w.restrict K)).mp u.property) (x u))) =
+      (fun x : (u : (w.restrict K).fiberOver L) → u.val.adicCompletion =>
         ∏ σ : L ≃ₐ[K] L,
           (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ w).symm
             (x (conjugateFiberPoint σ w))) := by
     apply (denseRange_pi_placeCompletion
-      (fun u : (w.restrict K).fiberOver L => u.1) Subtype.val_injective).equalizer
+      (fun u : (w.restrict K).fiberOver L => u.val) Subtype.val_injective).equalizer
     · apply (AlgebraicCurve.Place.continuous_completionMapOver (w.restrict K) w rfl).comp
       apply continuous_finsetProd Finset.univ
       intro u _
-      exact (continuous_completionNormOver (w.restrict K) u.1
-        ((Place.mem_fiberOver (w.restrict K)).mp u.2)).comp (continuous_apply u)
+      exact (continuous_completionNormOver (w.restrict K) u.val
+        ((Place.mem_fiberOver (w.restrict K)).mp u.property)).comp (continuous_apply u)
     · apply continuous_finsetProd Finset.univ
       intro σ _
       exact (continuous_placeCompletionRingEquiv_symm
@@ -126,9 +126,9 @@ theorem completionNormProduct_eq_prod_algAut (w : Place k L)
     · funext t
       change AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl
           (∏ u : (w.restrict K).fiberOver L,
-            completionNormOver (w.restrict K) u.1
-              ((Place.mem_fiberOver (w.restrict K)).mp u.2)
-              (algebraMap L u.1.adicCompletion t)) = _
+            completionNormOver (w.restrict K) u.val
+              ((Place.mem_fiberOver (w.restrict K)).mp u.property)
+              (algebraMap L u.val.adicCompletion t)) = _
       rw [completionNormOver_prod_diagonal, AlgebraicCurve.Place.completionMapOver_algebraMap,
         Algebra.norm_eq_prod_automorphisms, map_prod]
       apply Finset.prod_congr rfl
@@ -157,7 +157,7 @@ theorem baseChange_norm_eq_prod_algAut (a : IdeleGroup k L) :
   rw [normComponent_apply, Units.coe_prod, Units.coe_prod]
   simp only [coe_localNormOver]
   exact completionNormProduct_eq_prod_algAut w
-    (fun u : (w.restrict K).fiberOver L => (a u.1 : u.1.adicCompletion))
+    (fun u : (w.restrict K).fiberOver L => (a u.val : u.val.adicCompletion))
 
 end IdeleGroup
 

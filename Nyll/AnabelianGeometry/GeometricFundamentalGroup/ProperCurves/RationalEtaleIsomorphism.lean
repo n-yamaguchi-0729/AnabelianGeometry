@@ -58,29 +58,29 @@ theorem isIso_of_finite_etale_rational
     rw [ValuationSubring.mem_comap]
     rfl
   have hpoint (y : {p : Spec (CommRingCat.of K) ⟶ N.C // p ≫ N.toBase = 𝟙 _}) :
-      y.1 ≫ i.hom = y.1 ≫ π := by
+      y.val ≫ i.hom = y.val ≫ π := by
     let q : {p : Spec (CommRingCat.of K) ⟶ M.C // p ≫ M.toBase = 𝟙 _} :=
-      ⟨y.1 ≫ i.hom, by rw [Category.assoc, hi]; exact y.2⟩
+      ⟨y.val ≫ i.hom, by rw [Category.assoc, hi]; exact y.property⟩
     have hclosed : IsClosed
-        ({i.hom.base (pointEquivClosedPoint N.toBase y).1} : Set M.C) := by
+        ({i.hom.base (pointEquivClosedPoint N.toBase y).val} : Set M.C) := by
       rw [← Set.image_singleton]
       exact (TopCat.homeoOfIso (Scheme.forgetToTop.mapIso i)).isClosedMap _
-        (pointEquivClosedPoint N.toBase y).2
+        (pointEquivClosedPoint N.toBase y).property
     have hplace :
-        M.placeOfPoint ⟨i.hom.base (pointEquivClosedPoint N.toBase y).1, hclosed⟩ =
+        M.placeOfPoint ⟨i.hom.base (pointEquivClosedPoint N.toBase y).val, hclosed⟩ =
           Place.congrRingEquiv e.symm.toRingEquiv (fun a => e.symm.commutes a)
             (N.placeOfPoint (pointEquivClosedPoint N.toBase y)) :=
       hip (pointEquivClosedPoint N.toBase y)
     have hcp : pointEquivClosedPoint M.toBase q =
-        ⟨i.hom.base (pointEquivClosedPoint N.toBase y).1, hclosed⟩ := by
+        ⟨i.hom.base (pointEquivClosedPoint N.toBase y).val, hclosed⟩ := by
       apply Subtype.ext
       simp only [pointEquivClosedPoint_apply_coe]
-      exact Scheme.Hom.comp_apply y.1 i.hom (IsLocalRing.closedPoint K)
+      exact Scheme.Hom.comp_apply y.val i.hom (IsLocalRing.closedPoint K)
     have hq : M.pointEquivPlace q =
         (N.pointEquivPlace y).restrictAlong e.toAlgHom hint := by
       rw [CurveModel.pointEquivPlace_apply, hcp, hplace, hrestrict,
         ← CurveModel.pointEquivPlace_apply]
-    have hq' := congrArg (fun w => (M.pointEquivPlace.symm w).1) hq
+    have hq' := congrArg (fun w => (M.pointEquivPlace.symm w).val) hq
     rw [Equiv.symm_apply_apply, hpoints, Equiv.symm_apply_apply] at hq'
     exact hq'
   have hmap : i.hom = π := by

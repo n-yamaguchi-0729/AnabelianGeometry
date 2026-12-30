@@ -8,7 +8,7 @@ module
 
 public import Nyll.JacobianVarieties.Kummer.OpenLocalUnits
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Kummer.FiniteEtaleFromNormalizationKummer
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 public import Mathlib.Topology.Compactness.Compact
 
@@ -99,7 +99,7 @@ def openKummerGenericMap
     (a : Pic0.openKummerUnits K F S n)
     {U : Scheme.{u}} [IsIntegral U] (j : U ⟶ M.C) (hj : DenseRange j) :
     Spec (.of (AdjoinRoot (Polynomial.X ^ (n : ℕ) -
-      Polynomial.C (j.functionFieldMap hj (M.ffEquiv (a.val : F))) :
+      Polynomial.C (j.denseFieldMap hj (M.ffEquiv (a.val : F))) :
         Polynomial U.functionField))) ⟶ U :=
   Spec.map (CommRingCat.ofHom (algebraMap U.functionField _)) ≫
     U.fromSpecStalk (genericPoint U)
@@ -120,19 +120,17 @@ theorem isFiniteEtale_openKummer
   have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
     (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   obtain ⟨r, V, h, hV, hh, hdiv⟩ := exists_finite_kummer_unit_cover n
-    (j.functionFieldMap hj (M.ffEquiv (a.val : F)))
+    (j.denseFieldMap hj (M.ffEquiv (a.val : F)))
     (M.exists_open_stalk_kummer_unit S n a j hj hinterior)
-  have ha : j.functionFieldMap hj (M.ffEquiv (a.val : F)) ≠ 0 :=
-    (map_ne_zero (j.functionFieldMap hj)).mpr
+  have ha : j.denseFieldMap hj (M.ffEquiv (a.val : F)) ≠ 0 :=
+    (map_ne_zero (j.denseFieldMap hj)).mpr
       ((map_ne_zero M.ffEquiv).mpr (Units.ne_zero a.val))
   obtain ⟨hf, he⟩ := isFinite_and_etale_fromNormalization_kummer_of_isIntegrallyClosed
     (j ≫ M.toBase)
     (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) x).2)
-    (n : ℕ) hn (j.functionFieldMap hj (M.ffEquiv (a.val : F))) ha
+    (n : ℕ) hn (j.denseFieldMap hj (M.ffEquiv (a.val : F))) ha
     r V hV h hh hdiv
-  have : IsFinite (M.openKummerGenericMap S n a j hj).fromNormalization := hf
-  have : Etale (M.openKummerGenericMap S n a j hj).fromNormalization := he
-  exact IsFiniteEtale.mk
+  exact IsFiniteEtale.of_stacks ⟨hf, he⟩
 
 /-- The actual finite étale Kummer cover of the open curve. -/
 def openKummerCover

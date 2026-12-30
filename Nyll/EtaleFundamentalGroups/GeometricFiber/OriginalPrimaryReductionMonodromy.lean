@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,6 +23,8 @@ open scoped TensorProduct FiniteGroupFunctions
 universe u
 
 namespace GoodReductionJacobian.RelativeGroupLaw.UnitMultiplication
+
+attribute [local instance] instIsProperBaseChangeStrAlgebraMap instSmoothBaseChangeStrAlgebraMap
 
 variable {R Ω : Type u} [CommRing R] [IsDomain R] [HenselianLocalRing R]
   [IsNoetherianRing R] [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
@@ -55,7 +57,7 @@ theorem valuationReduction_genericMultiplicationMonodromy_eq_zero
     (γ : π₁ᵉᵗ(xη))
     (hγ : properCompleteGeometricSpecializationHom R f s ι hs η xη xs path γ = 1) :
     valuationSpecialization V G hc
-      (genericTorsionToOriginal G hc n (monodromy Gη hcη (primaryUnitIndex n hn) γ)).1 = 0 := by
+      (genericTorsionToOriginal G hc n (monodromy Gη hcη (primaryUnitIndex n hn) γ)).val = 0 := by
   obtain ⟨B, hRing, hHopf, hFinite, hFlat, _, EB, points, hEB, hPoint, hMul, hNat⟩ :=
     G.exists_finiteFlatHopf_originalMultiplicationKernel hc hA n
   let : CommRing B := hRing
@@ -111,11 +113,13 @@ theorem valuationTateSpecialization_genericPrimePowerMonodromy_kernel
   intro m
   let n := primePowerUnitIndex p hp m
   exact valuationReduction_genericMultiplicationMonodromy_eq_zero
-    G hc V hA n.1 n.2 s ι hs xs path γ hγ
+    G hc V hA n.val n.property s ι hs xs path γ hγ
 
 end GoodReductionJacobian.RelativeGroupLaw.UnitMultiplication
 
 namespace GoodReductionJacobian.RelativeGroupLaw.UnitMultiplication
+
+attribute [local instance] instIsProperBaseChangeStrAlgebraMap instSmoothBaseChangeStrAlgebraMap
 
 variable {R Ω : Type u} [CommRing R] [Field Ω] [CharZero Ω] [Algebra R Ω] [IsSepClosed Ω]
   {J : Scheme.{u}} {f : J ⟶ Spec (.of R)} [IsProper f] [Smooth f]

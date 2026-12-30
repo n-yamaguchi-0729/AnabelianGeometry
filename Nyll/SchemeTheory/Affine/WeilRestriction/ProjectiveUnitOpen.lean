@@ -111,7 +111,7 @@ theorem coordinates_scalarMul (r : Sˣ) (a : (S ⊗[R] A)ˣ) :
   funext i
   change (Algebra.TensorProduct.basis S b).repr
       (algebraMap S (S ⊗[R] A) (r : S) * (a : S ⊗[R] A)) i = _
-  rw [← Algebra.smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [← Algebra.smul_def, map_smul, smul_apply, smul_eq_mul]
   rfl
 
 /-- Evaluation of a homogeneous polynomial at the coordinates of a scalar

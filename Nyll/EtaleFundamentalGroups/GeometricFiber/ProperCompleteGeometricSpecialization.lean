@@ -6,8 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ConnectedComponents
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.ClopenFull
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteClosedFiberFundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperFieldBaseChange
@@ -16,17 +16,13 @@ public import Nyll.EtaleFundamentalGroups.GaloisCategories.EquivalenceFunctorial
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIso
 
 /-!
-# Specialization between geometric fibers over a complete strict local base
+# Specialization between geometric fibres over a strictly henselian base
 
-For a complete Noetherian local base with separably closed residue field,
-restriction to any specified geometric closed fiber is an equivalence.
-The comparison retains the actual projection to the original total space.
-It gives specialization from another geometric fiber, with its chosen path,
-the total-space triangle, and uniqueness for that path.
-
-This is the complete strict local case of Stacks 58.16 (0BUP), not the
-comparison over an arbitrary henselian base.
-https://stacks.math.columbia.edu/tag/0BUP
+The proper henselian-pair comparison of Stacks Tag 0GS2 gives an
+equivalence on the residue fibre. Extension of the separably closed
+residue field gives the specified geometric closed fibre. The resulting
+specialization has the original total-space triangle and is unique for
+the chosen path. The complete case follows from adic Hensel lifting.
 -/
 
 @[expose] public section
@@ -42,8 +38,8 @@ universe u
 attribute [local instance] finiteEtaleOverCategory
   finiteEtaleHasPullbacksAlong finiteEtaleIsStableUnderBaseChangeAlong
 
-variable (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-  [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+variable (R : Type u) [CommRing R] [IsLocalRing R]
+  [HenselianRing R (IsLocalRing.maximalIdeal R)]
   [IsSepClosed (IsLocalRing.ResidueField R)]
   {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]
   {k : Type u} [Field k] [IsSepClosed k]
@@ -54,22 +50,30 @@ variable (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 
 include ι hs
 
-/-- The actual geometric closed-fiber projection induces an equivalence;
-the specified pointing field need not equal the residue field. -/
-theorem pullback_geometricClosedFiber_isEquivalence_of_isAdicComplete :
-    (pullback (Limits.pullback.fst f s)).IsEquivalence := by
+/-- Any cartesian realization of the geometric closed fiber induces an
+equivalence, including either orientation of the chosen pullback. -/
+theorem pullback_geometricClosedFiber_isEquivalence_of_henselianRing
+    {P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Spec (CommRingCat.of k)}
+    (h : IsPullback p q f s) : (pullback p).IsEquivalence := by
   let ρ := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-  let q := fieldBaseChangeMap f ρ s ι hs
-  have : (pullback q).IsEquivalence :=
-    pullback_fieldBaseChangeMap_isEquivalence f ρ s ι hs
+  let j := Spec.map (CommRingCat.ofHom ι)
+  rw [hs] at h
+  let t := IsPullback.of_hasPullback f ρ
+  have w : p ≫ f = (q ≫ j) ≫ ρ := by
+    rw [Category.assoc]
+    exact h.w
+  let d := t.lift p (q ≫ j) w
+  have hd : IsPullback d q (Limits.pullback.snd f ρ) j :=
+    IsPullback.of_right' h t
+  have : IsProper (Limits.pullback.snd f ρ) := inferInstance
+  have : (pullback d).IsEquivalence :=
+    pullback_isEquivalence_of_isProper_of_isSepClosed_field_square
+      (IsLocalRing.ResidueField R) k ι (Limits.pullback.snd f ρ) d q hd
   have : (pullback (Limits.pullback.fst f ρ)).IsEquivalence :=
-    pullback_isEquivalence_closedFiber_of_isProper_of_isAdicComplete R f
-  let c : pullback (Limits.pullback.fst f s) ≅
-      pullback (Limits.pullback.fst f ρ) ⋙ pullback q :=
-    MorphismProperty.Over.pullbackComp
-      (P := (@IsFiniteEtale : MorphismProperty Scheme.{u})) (Q := ⊤)
-      q (Limits.pullback.fst f ρ) (Limits.pullback.fst f s)
-      (fieldBaseChangeMap_fst f ρ s ι hs).symm
+    pullback_isEquivalence_closedFiber_of_isProper_of_henselianLocalRing f
+  let c : pullback p ≅ pullback (Limits.pullback.fst f ρ) ⋙ pullback d :=
+    MorphismProperty.Over.pullbackComp (P := @IsFiniteEtale) (Q := ⊤)
+      d (Limits.pullback.fst f ρ) p (t.lift_fst p (q ≫ j) w).symm
   exact Functor.isEquivalence_of_iso c.symm
 
 /-- The geometric closed-fiber comparison has the original projection as
@@ -79,7 +83,8 @@ def fundamentalGroupEquivProperCompleteGeometricClosedFiber
     (xs : Spec (CommRingCat.of Ω) ⟶ Limits.pullback f s) :
     π₁ᵉᵗ(xs) ≃ₜ* π₁ᵉᵗ(xs ≫ Limits.pullback.fst f s) := by
   have : (pullback (Limits.pullback.fst f s)).IsEquivalence :=
-    pullback_geometricClosedFiber_isEquivalence_of_isAdicComplete R f s ι hs
+    pullback_geometricClosedFiber_isEquivalence_of_henselianRing R f s ι hs
+      (.of_hasPullback f s)
   exact CategoryTheory.PreGaloisCategory.autEquivOfCompIsoOfEquivalence
     (pullback (Limits.pullback.fst f s))
     (pullbackFiberIso (Limits.pullback.fst f s) xs)
@@ -101,9 +106,9 @@ variable {K Ωη Ωs : Type u} [Field K] [Field Ωη] [Field Ωs]
 /-- Specialization from the given geometric fiber to the given geometric
 closed fiber, retaining both original fiber products and the chosen path. -/
 def properCompleteGeometricSpecializationHom : π₁ᵉᵗ(xη) →ₜ* π₁ᵉᵗ(xs) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (fundamentalGroupEquivProperCompleteGeometricClosedFiber R f s ι hs xs).symm).comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom
+      ((ContinuousMonoidHom.ofClass
         (CategoryTheory.PreGaloisCategory.continuousConjAut t)).comp
           (fundamentalGroupHom (Limits.pullback.fst f η) xη))
 
@@ -146,9 +151,10 @@ theorem exists_properCompleteGeometricSpecializationHom
   have : ConnectedSpace ↥(Limits.pullback f s) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (Limits.pullback.snd f s)
   have : (pullback (Limits.pullback.fst f s)).IsEquivalence :=
-    pullback_geometricClosedFiber_isEquivalence_of_isAdicComplete R f s ι hs
+    pullback_geometricClosedFiber_isEquivalence_of_henselianRing R f s ι hs
+      (.of_hasPullback f s)
   have : ConnectedSpace X :=
-    (connectedSpace_iff_of_pullback_isEquivalence (Limits.pullback.fst f s)).mp inferInstance
+    (connectedSpace_iff_of_pullback_full (Limits.pullback.fst f s)).mp inferInstance
   obtain ⟨t⟩ := nonempty_fiber_iso
     (xη ≫ Limits.pullback.fst f η) (xs ≫ Limits.pullback.fst f s)
   exact ⟨t, properCompleteGeometricSpecializationHom R f s ι hs η xη xs t,

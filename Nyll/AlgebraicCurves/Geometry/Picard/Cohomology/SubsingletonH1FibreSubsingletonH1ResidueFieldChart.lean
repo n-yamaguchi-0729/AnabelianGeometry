@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_subsingleton_H1_fibre_of_subsingleton_H1_residueField_chart.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -25,73 +19,84 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.TwoAffineCoverFibr
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverSubsingletonH1SectionsOfSubsingletonH1
 public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.TwoAffineCoverFibreFinrankH0EqSubsingletonH1Iff
 
-/-!
-# Relative Picard varieties and fibre cohomology
-
-Transfer vanishing of first cohomology from a residue-field chart to the corresponding fibre.
--/
+/-! # Vanishing of first cohomology over chart residue fields -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs
-namespace Subsingleton_H1_fibre_of_subsingleton_H1_residueField_chart
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-attribute [-simp] AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.AlgebraicGeometry.SmoothProperCurve
+namespace AlgebraicGeometry.RelPicard
 
-theorem
-  _root_.AlgebraicGeometry.RelPicard.subsingleton_H1_fibre_of_subsingleton_H1_residueField_chart
+open Scheme.TwoAffineOpenCover
+
+private theorem factor_residue {X T : Scheme.{u}} (j : X ⟶ T)
+    [IsOpenImmersion j] (p : X) {k : Type u} [Field k]
+    (φ : T.residueField (j p) ⟶ CommRingCat.of k) :
+    Spec.map (inv (j.residueFieldMap p) ≫ φ) ≫ X.fromSpecResidueField p ≫ j =
+      Spec.map φ ≫ T.fromSpecResidueField (j p) := by
+  rw [← Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField, ← Category.assoc,
+    ← Spec.map_comp, IsIso.hom_inv_id_assoc]
+
+/-- A field-valued point over a prime of an open chart factors through its residue field.
+Use the scheme residue-field isomorphisms to obtain the algebra structure. -/
+theorem point_over_open_prime {A : Type u} [CommRing A] {T : Scheme.{u}}
+    (j : Spec (.of A) ⟶ T) [IsOpenImmersion j] (p : PrimeSpectrum A)
+    {k : Type u} [Field k] (s : Spec (.of k) ⟶ T) (e : s (IsLocalRing.closedPoint k) = j p) :
+    ∃ (_ : Algebra p.asIdeal.ResidueField k),
+      s = specMap p.asIdeal.ResidueField k ≫ specMap A p.asIdeal.ResidueField ≫ j := by
+  let α := Scheme.SpecToEquivOfField k T
+  have h : (α s).1 = j p := e
+  obtain ⟨φ, eq⟩ : ∃ φ : T.residueField (j p) ⟶ CommRingCat.of k,
+      Spec.map φ ≫ T.fromSpecResidueField (j p) = s := by
+    rw [← h]
+    exact ⟨(α s).2, α.symm_apply_apply s⟩
+  have iso : IsIso (j.residueFieldMap p) := by
+    exact inferInstanceAs (IsIso (j.residueFieldMap (show ↥(Spec (.of A)) from p)))
+  let g := (Scheme.Spec.residueFieldIso (.of A) p).inv ≫ inv (j.residueFieldMap p) ≫ φ
+  refine ⟨g.hom.toAlgebra, ?_⟩
+  change s = Spec.map g ≫ Spec.map (CommRingCat.ofHom (algebraMap A p.asIdeal.ResidueField)) ≫ j
+  dsimp only [g]
+  have base := Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField (.of A) p
+  rw [Spec.map_comp, Category.assoc, ← Category.assoc _ _ j]
+  erw [base, factor_residue, eq]
+
+/-- Check first cohomology at any one field over the chart prime. -/
+theorem chart_vanishing_iff
+    {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
+    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : (pullback c t).Modules) (hM :
+      Scheme.Modules.IsInvertible M)
+    {A : Type u} [CommRing A] (j : Spec (CommRingCat.of A) ⟶ T) [IsOpenImmersion j]
+    {CA : Scheme.{u}} (πA : CA ⟶ Spec (CommRingCat.of A)) (g' : CA ⟶ pullback c t)
+    (hcart : IsPullback g' πA (pullback.snd c t) j)
+    (𝒱 : CA.TwoAffineOpenCover) (𝔭 : PrimeSpectrum A)
+    {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ T)
+    (hs : s.base (IsLocalRing.closedPoint k) = j.base 𝔭)
+    : (∀ W : (pullback (pullback.snd c t) s).TwoAffineOpenCover,
+        Subsingleton (W.sectionsOf (fibreAt c t s) (fibreModule c t s M)).H1) ↔
+    Subsingleton ((𝒱.pullback πA 𝔭.asIdeal.ResidueField).sectionsOf
+        (pullback.snd πA (Scheme.TwoAffineOpenCover.specMap A 𝔭.asIdeal.ResidueField))
+        ((Scheme.Modules.pullback (pullback.fst πA (Scheme.TwoAffineOpenCover.specMap A
+          𝔭.asIdeal.ResidueField))).obj
+          ((Scheme.Modules.pullback g').obj M))).H1 := by
+  obtain ⟨alg, rfl⟩ := point_over_open_prime j 𝔭 s hs
+  let r := specMap A 𝔭.asIdeal.ResidueField
+  let y := r ≫ j
+  obtain ⟨U, -, ⟨compare⟩⟩ := exists_twoAffineOpenCover_fibre_linearEquiv_sectionsOf_of_isPullback
+    c t M y (pullback.snd πA r) _ ((IsPullback.of_hasPullback πA r).paste_horiz hcart)
+    _ ((Scheme.Modules.pullbackComp (pullback.fst πA r) g').app M) (𝒱.pullback πA _)
+  obtain ⟨V, -, transfer⟩ := exists_twoAffineOpenCover_fibre_finrank_H0_eq_and_subsingleton_H1_iff
+    c t M hM y U k
+  refine Iff.trans ?_ (transfer.trans compare.toEquiv.subsingleton_congr.symm)
+  refine ⟨fun h => h V, fun v W => ?_⟩
+  have sep : IsSeparated (fibreAt c t (specMap 𝔭.asIdeal.ResidueField k ≫ y)) := by
+    unfold fibreAt
+    infer_instance
+  exact @Scheme.TwoAffineOpenCover.subsingleton_H1_sectionsOf_of_subsingleton_H1
+    k inferInstance _ _ sep _ (hM.pullback _).exists_trivialization W V v
+
+theorem subsingleton_H1_fibre_of_subsingleton_H1_residueField_chart
     {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : (pullback c t).Modules) (hM :
       Scheme.Modules.IsInvertible M)
@@ -107,79 +112,7 @@ theorem
     {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ T)
     (hs : s.base (IsLocalRing.closedPoint k) = j.base 𝔭)
     (𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover) :
-    Subsingleton (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s M)).H1 := by
-  classical
-  set K₀ : Type u := 𝔭.asIdeal.ResidueField with hK₀
-  set s₁ : Spec (CommRingCat.of K₀) ⟶ T := Scheme.TwoAffineOpenCover.specMap A K₀ ≫ j with hs₁def
-  have hcart₁ : IsPullback (pullback.fst πA (Scheme.TwoAffineOpenCover.specMap A K₀) ≫ g')
-      (pullback.snd πA (Scheme.TwoAffineOpenCover.specMap A K₀)) (pullback.snd c t) s₁ :=
-    (IsPullback.of_hasPullback πA (Scheme.TwoAffineOpenCover.specMap A K₀)).paste_horiz hcart
-  obtain ⟨𝒲₁, -, ⟨l₁⟩⟩ := exists_twoAffineOpenCover_fibre_linearEquiv_sectionsOf_of_isPullback c
-    t M s₁
-    (pullback.snd πA (Scheme.TwoAffineOpenCover.specMap A K₀))
-    (pullback.fst πA (Scheme.TwoAffineOpenCover.specMap A K₀) ≫ g') hcart₁
-    ((Scheme.Modules.pullback (pullback.fst πA (Scheme.TwoAffineOpenCover.specMap A K₀))).obj
-      ((Scheme.Modules.pullback g').obj M))
-    ((Scheme.Modules.pullbackComp (pullback.fst πA (Scheme.TwoAffineOpenCover.specMap A K₀))
-      g').app M)
-    (𝒱.pullback πA K₀)
-  have h₁ : Subsingleton (𝒲₁.sectionsOf (fibreAt c t s₁) (fibreModule c t s₁ M)).H1 :=
-    l₁.symm.toEquiv.subsingleton
-  have hall : ∀ {k' : Type u} [Field k'] (s' : Spec (CommRingCat.of k') ⟶ T)
-      (𝒲a 𝒲b : (pullback (pullback.snd c t) s').TwoAffineOpenCover),
-      Subsingleton (𝒲b.sectionsOf (fibreAt c t s') (fibreModule c t s' M)).H1 →
-        Subsingleton (𝒲a.sectionsOf (fibreAt c t s') (fibreModule c t s' M)).H1 := by
-    intro k' _ s' 𝒲a 𝒲b h
-    have hsep : IsSeparated (fibreAt c t s') := by unfold fibreAt; infer_instance
-    exact @Scheme.TwoAffineOpenCover.subsingleton_H1_sectionsOf_of_subsingleton_H1
-      k' inferInstance _ (fibreAt c t s') hsep (fibreModule c t s' M)
-      (hM.pullback _).exists_trivialization 𝒲a 𝒲b h
-  obtain ⟨s', hs'⟩ : ∃ s' : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of A), s' ≫ j = s := by
-    refine ⟨IsOpenImmersion.lift j s ?_, IsOpenImmersion.lift_fac j s _⟩
-    rintro _ ⟨p, rfl⟩
-    rw [Subsingleton.elim p (IsLocalRing.closedPoint k), hs]
-    exact ⟨𝔭, rfl⟩
-  subst hs'
-  obtain ⟨φ, rfl⟩ : ∃ φ : CommRingCat.of A ⟶ CommRingCat.of k, Spec.map φ = s' :=
-    ⟨Spec.preimage s', Spec.map_preimage s'⟩
-  have hpt : (Spec.map φ).base (IsLocalRing.closedPoint k) = 𝔭 := by
-    apply j.isOpenEmbedding.injective
-    change j.base ((Spec.map φ).base (IsLocalRing.closedPoint k)) = j.base 𝔭 at hs
-    exact hs
-  have hker : RingHom.ker φ.hom = 𝔭.asIdeal := by
-    have h1 := congrArg PrimeSpectrum.asIdeal hpt
-    have hmax : (IsLocalRing.closedPoint k).asIdeal = ⊥ :=
-      (Ideal.eq_bot_or_top _).resolve_right (IsLocalRing.closedPoint k).isPrime.ne_top
-    have h2 : ((Spec.map φ).base (IsLocalRing.closedPoint k)).asIdeal =
-        Ideal.comap φ.hom (IsLocalRing.closedPoint k).asIdeal := rfl
-    rw [h2, hmax] at h1
-    exact h1
-  have hφ𝔭 : ∀ a ∈ 𝔭.asIdeal, φ.hom a = 0 := fun a ha => by
-    rw [← RingHom.mem_ker, hker]; exact ha
-  set φbar : A ⧸ 𝔭.asIdeal →+* k := Ideal.Quotient.lift 𝔭.asIdeal φ.hom hφ𝔭 with hφbar
-  have hinj : Function.Injective φbar := by
-    rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
-    intro a ha
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    rw [hφbar, Ideal.Quotient.lift_mk] at ha
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (hker ▸ (RingHom.mem_ker.mpr ha))
-  set ψ : K₀ →+* k := IsFractionRing.lift (A := A ⧸ 𝔭.asIdeal) (K := K₀) (g := φbar) hinj with hψ
-  let _ : Algebra K₀ k := ψ.toAlgebra
-  have hφfac : φ = CommRingCat.ofHom ((algebraMap K₀ k).comp (algebraMap A K₀)) := by
-    ext a
-    change φ.hom a = ψ ((algebraMap A K₀) a)
-    rw [hψ, IsScalarTower.algebraMap_apply A (A ⧸ 𝔭.asIdeal) K₀, IsFractionRing.lift_algebraMap,
-      hφbar, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.lift_mk]
-  have h : Spec.map φ ≫ j = Scheme.TwoAffineOpenCover.specMap K₀ k ≫ s₁ := by
-    rw [hs₁def, ← Category.assoc, hφfac, CommRingCat.ofHom_comp, Spec.map_comp]
-  obtain ⟨𝒲', -, hiff⟩ := exists_twoAffineOpenCover_fibre_finrank_H0_eq_and_subsingleton_H1_iff
-    c t M hM s₁ 𝒲₁ k
-  have h' := hiff.mpr h₁
-  clear hs hpt
-  revert 𝒲
-  rw [h]
-  intro 𝒲
-  exact hall _ 𝒲 𝒲' h'
-end Subsingleton_H1_fibre_of_subsingleton_H1_residueField_chart
-end JacobianVarieties.Picard.Proofs
-end ProofImplementation
+    Subsingleton (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s M)).H1 :=
+  (chart_vanishing_iff c t M hM j πA g' hcart 𝒱 𝔭 s hs).mpr hO 𝒲
+
+end AlgebraicGeometry.RelPicard

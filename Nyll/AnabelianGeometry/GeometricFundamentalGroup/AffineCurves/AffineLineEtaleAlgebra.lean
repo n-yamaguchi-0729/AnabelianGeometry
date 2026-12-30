@@ -66,10 +66,10 @@ theorem bijective_algebraMap_of_finite_etale_polynomial_fractionField
   let G := T ⊗[K[X]] RatFunc K
   let rightAlgebra : Algebra (RatFunc K) G := Algebra.TensorProduct.rightAlgebra
   let e : (RatFunc K ⊗[K[X]] T) ≃ₐ[RatFunc K] G :=
-    { toRingEquiv := (Algebra.TensorProduct.comm K[X] (RatFunc K) T).toRingEquiv
-      commutes' := fun x => (Algebra.TensorProduct.right_algebraMap_apply x).symm }
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm K[X] (RatFunc K) T).toRingEquiv
+      fun x => (Algebra.TensorProduct.right_algebraMap_apply x).symm
   have finiteG : Module.Finite (RatFunc K) G :=
-    Module.Finite.of_surjective e.toLinearMap e.surjective
+    Module.Finite.equiv e.toLinearEquiv
   let f : G →ₐ[K[X]] E := finiteEtaleGenericFiberToFractionField
     (R := K[X]) (T := T) (K := RatFunc K) (L := E)
   let fField : G →ₐ[RatFunc K] E :=

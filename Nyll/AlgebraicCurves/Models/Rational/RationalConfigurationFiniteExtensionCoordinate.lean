@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,25 +28,6 @@ attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
 
 namespace AnabelianGeometry.KummerTheory
 
-private theorem ratFunc_ringHom_eq_of_C_X
-    {k L : Type*} [Field k] [Field L] (φ ψ : RatFunc k →+* L)
-    (hC : ∀ c : k, φ (RatFunc.C c) = ψ (RatFunc.C c))
-    (hX : φ RatFunc.X = ψ RatFunc.X) : φ = ψ := by
-  have hpoly (p : Polynomial k) :
-      φ (algebraMap (Polynomial k) (RatFunc k) p) =
-        ψ (algebraMap (Polynomial k) (RatFunc k) p) := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => simpa only [map_add] using congrArg₂ (· + ·) hp hq
-    | monomial n c =>
-      rw [RatFunc.algebraMap_monomial]
-      simpa only [map_mul, map_pow] using
-        congrArg₂ (· * ·) (hC c) (congrArg (· ^ n) hX)
-  apply RingHom.ext
-  intro z
-  induction z using RatFunc.induction_on with
-  | f p q _hq =>
-    simpa only [map_div₀] using congrArg₂ (· / ·) (hpoly p) (hpoly q)
-
 /-- Two coordinates for the same function, over the original and extended
 constants, intertwine the actual coefficient map on every field element. -/
 theorem ratFunc_coordinates_coefficient_commute
@@ -62,9 +43,9 @@ theorem ratFunc_coordinates_coefficient_commute
         algebraMap E (RatFunc E) (algebraMap k E c) :=
     (IsScalarTower.algebraMap_apply k (RatFunc k) (RatFunc E) c).symm.trans
       (IsScalarTower.algebraMap_apply k E (RatFunc E) c)
-  have hmap := ratFunc_ringHom_eq_of_C_X
-    (eE.toRingHom.comp (algebraMap (RatFunc k) (RatFunc E)))
-    ((algebraMap (RatFunc k) (RatFunc E)).comp e.toRingHom)
+  have hmap := ratFuncRingHom_eq_of_C_X
+    (f := eE.toRingHom.comp (algebraMap (RatFunc k) (RatFunc E)))
+    (g := (algebraMap (RatFunc k) (RatFunc E)).comp e.toRingHom)
     (fun c => by
       change eE (algebraMap (RatFunc k) (RatFunc E) (RatFunc.C c)) =
         algebraMap (RatFunc k) (RatFunc E) (e (RatFunc.C c))

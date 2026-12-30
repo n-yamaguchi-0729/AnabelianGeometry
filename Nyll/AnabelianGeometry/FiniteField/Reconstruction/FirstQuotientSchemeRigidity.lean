@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,7 +100,7 @@ variable
       (arithmeticFundamentalGroupHom k κ (j₂ ≫ c₂)
         (U₂.genericExtensionMorphism (SeparableClosure U₂.functionField)))
       (FunctionField.nativeFieldIsoGaloisEquiv Ψ b hb σ))
-  (hhyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 include hu₁ hu₂ hsource₁ hsource₂ ha hb he₁ he₂ hhyperbolic in
@@ -148,9 +148,10 @@ open AlgebraicCurve
 
 /-- The original generic-point source of an integral scheme is dominant. -/
 theorem fixedSourceDominant (U : Scheme) [IsIntegral U] :
-    IsDominant (U.fromSpecStalk (genericPoint U)) := genericPoint_isDominant U
+    IsDominant (U.fromSpecStalk (genericPoint U)) :=
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable [IsProper c₁] [SmoothOfRelativeDimension 1 c₁]
 

@@ -12,15 +12,16 @@ public import Nyll.JacobianVarieties.Albanese.AbelJacobiPointClassUnique
 public import Nyll.JacobianVarieties.Picard.AbelJacobi.AbelJacobiPointClassBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.PicardRepresentabilityBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.AbelJacobiPicardRepresentability
-public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.RelativePic0DesignationBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.SmoothPicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.IsProperGeometricallyConnected
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataLeIsUnit
 public import Nyll.AlgebraicCurves.Geometry.Curves.FiniteMapFibreRiemannRochGenus
 public import Nyll.SchemeTheory.BaseChange.SchemeHomOver
-public import Nyll.SchemeTheory.Morphisms.ReducedSmooth
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
@@ -62,9 +63,9 @@ private theorem pointed_baseChange
   rw [RelativeGroupLaw.baseChangePointToBase_comp_fibreRestrictAlong,
     RelativeGroupLaw.baseChangePointToBase_one]
   apply Subtype.ext
-  change ((sectionBaseChange L ε).1 ≫ pullback.fst c (specMap K L)) ≫ q.1 =
-    (G.one (𝟙 _ ≫ specMap K L)).1
-  have hbase : ε.1 ≫ q.1 = (G.one (𝟙 _)).1 := congrArg Subtype.val hq
+  change ((sectionBaseChange L ε).val ≫ pullback.fst c (specMap K L)) ≫ q.val =
+    (G.one (𝟙 _ ≫ specMap K L)).val
+  have hbase : ε.val ≫ q.val = (G.one (𝟙 _)).val := congrArg Subtype.val hq
   rw [sectionBaseChange_coe_fst, Category.assoc, hbase]
   exact congrArg Subtype.val
     (G.one_natural (𝟙 _) (𝟙 _ ≫ specMap K L) (specMap K L)
@@ -82,20 +83,20 @@ private theorem exists_native_local_factorization
       (t : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of K))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     {B : Scheme.{u}} (b : B ⟶ Spec (CommRingCat.of K)) [Smooth b] [IsProper b]
     [GeometricallyIntegral b] (G : RelativeGroupLaw K b) (q : SchemeHomOver c b)
     (hq : NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 _)) :
     ∃ (L : Type u) (_ : Field L) (_ : Algebra K L) (_ : Module.Finite K L)
       (_ : Algebra.IsSeparable K L)
       (ψ : SchemeHomOver (D.baseChange L).toBase (pullback.snd b (specMap K L))),
-      (fibreRestrictAlong (specMap K L) D.toBase c aj).1 ≫ ψ.1 =
-        (fibreRestrictAlong (specMap K L) b c q).1 := by
+      (fibreRestrictAlong (specMap K L) D.toBase c aj).val ≫ ψ.val =
+        (fibreRestrictAlong (specMap K L) b c q).val := by
   obtain ⟨L, hL, hKL, hfin, hsep, hlocal⟩ :=
     exists_finite_separable_abelJacobi_factorization K c ε
   let s := specMap K L
@@ -104,8 +105,11 @@ private theorem exists_native_local_factorization
   let bL := pullback.snd b s
   let qL : SchemeHomOver cL bL := fibreRestrictAlong s b c q
   let lawL : RelativeGroupLaw L bL := G.baseChange s
+  have : Smooth (D.baseChange L).toBase := inferInstanceAs (Smooth (pullback.snd D.toBase s))
+  have : IsSeparated (D.baseChange L).toBase :=
+    inferInstanceAs (IsSeparated (pullback.snd D.toBase s))
   have : IsReduced (D.baseChange L).P :=
-    isReduced_of_smooth_of_field (D.baseChange L).toBase
+    isReduced_of_smooth_of_isAffine (D.baseChange L).toBase
   obtain ⟨hDL, hPL⟩ := exists_representsRelSubPic_baseChange K c ε D hD L
   obtain ⟨aj', _, hclass', hfactor⟩ := hlocal (D.baseChange L) hDL
   let ajL : SchemeHomOver cL (D.baseChange L).toBase :=
@@ -118,7 +122,7 @@ private theorem exists_native_local_factorization
     · exact hclass' (AlgebraicClosure L) (specMap L (AlgebraicClosure L))
   obtain ⟨ψ, hψ⟩ := hfactor (pullback b s) bL lawL qL (pointed_baseChange ε G q hq)
   refine ⟨L, hL, hKL, hfin, hsep, ψ, ?_⟩
-  change ajL.1 ≫ ψ.1 = qL.1
+  change ajL.val ≫ ψ.val = qL.val
   rw [hAJ]
   exact hψ
 
@@ -134,27 +138,28 @@ theorem exists_abelJacobi_factorization_of_field
     (D : RelativePic0Designation K c) [LocallyOfFiniteType D.toBase]
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D) :
     ∃ aj : SchemeHomOver c D.toBase,
-      ε.1 ≫ aj.1 = D.zeroSection ∧
+      ε.val ≫ aj.val = D.zeroSection ∧
       (∀ (F : Type u) [Field F] (t : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of K))
         (x : SchemeHomOver t c),
         Nonempty ((hD.poincare.pullbackAlong
-          ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-            ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-          (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-            (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+          ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+            ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+          (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+            (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
               ((Category.assoc _ _ _).trans
-                ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule)) ∧
+                ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule)) ∧
       ∀ (B : Scheme.{u}) (b : B ⟶ Spec (CommRingCat.of K)) [Smooth b] [IsProper b]
         [GeometricallyIntegral b] (G : RelativeGroupLaw K b) (q : SchemeHomOver c b),
         NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 _) →
-          ∃ ψ : SchemeHomOver D.toBase b, aj.1 ≫ ψ.1 = q.1 := by
+          ∃ ψ : SchemeHomOver D.toBase b, aj.val ≫ ψ.val = q.val := by
   have hF : ∀ m₀ : ℕ, ∃ F : FiniteMapData c ε, m₀ ≤ F.m := by
     intro m₀
     obtain ⟨F, hm, _⟩ := exists_finiteMapData_le_isUnit K c ε m₀
     exact ⟨F, hm⟩
-  have : Smooth D.toBase :=
-    smooth_of_representsRelSubPic_algEquivZeroCut_of_finiteMapData K c ε hF D hD
   obtain ⟨F, _⟩ := hF 0
+  have : Smooth D.toBase :=
+    smooth_of_representsRelSubPic_algEquivZeroCut_of_twoAffineOpenCover K c F.twoAffineOpenCover ε D
+      hD
   obtain ⟨g, hg⟩ :=
     exists_genus_forall_geometricFibre_riemannRoch_imp_eq_of_finiteMapData K c ε F
   obtain ⟨hproper, hconnected⟩ :=

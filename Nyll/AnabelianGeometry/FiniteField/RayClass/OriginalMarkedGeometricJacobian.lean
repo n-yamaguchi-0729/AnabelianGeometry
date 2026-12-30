@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,7 +28,7 @@ namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance] originalJacobianNativeSmooth originalJacobianNativeGeometricallyIntegral
   GeometricallyIrreducible.geometricallyConnected Inertia.smoothOpenCurve
-  FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 section Stage
 
@@ -241,6 +241,8 @@ theorem originalMarkedJacobianEquiv_atStage_transfer
     ⟨IsSepClosure.sep_closed k, Algebra.isSeparable_tower_top_of_isSeparable k F κ⟩
   have : IsFiniteEtale (Spec.algebraMap k E) := constantField_specMap_isFiniteEtale k E
   have : IsFiniteEtale (Spec.algebraMap k F) := constantField_specMap_isFiniteEtale k F
+  let _ : SMul E (RatFunc E) := (inferInstance : Algebra E (RatFunc E)).toSMul
+  let _ : SMul F (RatFunc F) := (inferInstance : Algebra F (RatFunc F)).toSMul
   let cE₁ := constantBaseChangeCompactificationStructure k E c₁
   let cE₂ := constantBaseChangeCompactificationStructure k E c₂
   let jE₁ := constantBaseChangeOpen k E c₁ j₁

@@ -112,15 +112,15 @@ theorem isQuasicoherent_of_affineSpecRestrictions
       (M.restrict hU.fromSpec).IsQuasicoherent) : M.IsQuasicoherent := by
   let q : M.QuasicoherentData :=
     { I := X.affineOpens
-      X := fun U => U.1
+      X := fun U => U.val
       coversTop := by
         rw [Opens.coversTop_iff]
         exact iSup_affineOpens_eq_top X
       presentation := fun U => by
-        have hU : IsAffineOpen U.1 := U.2
+        have hU : IsAffineOpen U.val := U.property
         have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
-        have : (M.restrict hU.fromSpec).IsQuasicoherent := h U.1 hU
-        exact presentationOfAffineSpecRestriction M U.1 hU
+        have : (M.restrict hU.fromSpec).IsQuasicoherent := h U.val hU
+        exact presentationOfAffineSpecRestriction M U.val hU
           (presentationOfQuasicoherentSpec (M.restrict hU.fromSpec)) }
   exact q.isQuasicoherent
 

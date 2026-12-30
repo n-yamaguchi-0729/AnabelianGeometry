@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,16 +80,17 @@ private theorem coordinate_eq_of_pullback_square {A B : Scheme.{u}}
 private theorem componentCoordinate_eq_of_commuting_square {S : Scheme.{u}} [IsNoetherian S]
     (hS : ∀ x : S, IsDomain (S.presheaf.stalk x)) (ℓ : ℕ) [Fact ℓ.Prime]
     (i : ℕ) (Z : irreducibleComponents S) (g : S ⟶ S)
-    (f : S.reducedIrreducibleComponent Z.1 Z.2 ⟶ S.reducedIrreducibleComponent Z.1 Z.2)
-    (hsq : S.reducedIrreducibleComponentι Z.1 Z.2 ≫ g =
-      f ≫ S.reducedIrreducibleComponentι Z.1 Z.2)
+    (f : S.reducedIrreducibleComponent Z.val Z.property ⟶ S.reducedIrreducibleComponent Z.val
+      Z.property)
+    (hsq : S.reducedIrreducibleComponentι Z.val Z.property ≫ g =
+      f ≫ S.reducedIrreducibleComponentι Z.val Z.property)
     (T : Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ S i))
     (hT : T = rationalEllAdicCohomologyPullback ℓ g i)
     (a : rationalEllAdicCohomology ℓ S i) :
     rationalEllAdicComponentCohomologyEquiv S hS ℓ i (T a) Z =
       rationalEllAdicCohomologyPullback ℓ f i
         (rationalEllAdicComponentCohomologyEquiv S hS ℓ i a Z) :=
-  coordinate_eq_of_pullback_square (S.reducedIrreducibleComponentι Z.1 Z.2) g f hsq ℓ i
+  coordinate_eq_of_pullback_square (S.reducedIrreducibleComponentι Z.val Z.property) g f hsq ℓ i
     (fun x => rationalEllAdicComponentCohomologyEquiv S hS ℓ i x Z) T
     (fun x => rationalEllAdicComponentCohomologyEquiv_eq_pullback S hS ℓ i x Z) hT a
 
@@ -97,7 +98,8 @@ private theorem componentDiagonal_eq_of_fixed_coordinate {S : Scheme.{u}} [IsNoe
     (hS : ∀ x : S, IsDomain (S.presheaf.stalk x)) (e : S ≅ S)
     (ℓ : ℕ) [Fact ℓ.Prime] (i : ℕ) (Z : irreducibleComponents S)
     (U : Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ S i))
-    (f : S.reducedIrreducibleComponent Z.1 Z.2 ⟶ S.reducedIrreducibleComponent Z.1 Z.2)
+    (f : S.reducedIrreducibleComponent Z.val Z.property ⟶ S.reducedIrreducibleComponent Z.val
+      Z.property)
     (hpow : U = rationalEllAdicCohomologyPullback ℓ e.hom i)
     (hf : ∀ x, rationalEllAdicComponentCohomologyEquiv S hS ℓ i (U x) Z =
       rationalEllAdicCohomologyPullback ℓ f i
@@ -105,7 +107,7 @@ private theorem componentDiagonal_eq_of_fixed_coordinate {S : Scheme.{u}} [IsNoe
     rationalEllAdicComponentDiagonal e ℓ i Z = rationalEllAdicCohomologyPullback ℓ f i := by
   let _ : DecidableEq (irreducibleComponents S) := Classical.decEq _
   let V : irreducibleComponents S → Type u := fun W =>
-    rationalEllAdicCohomology ℓ (S.reducedIrreducibleComponent W.1 W.2) i
+    rationalEllAdicCohomology ℓ (S.reducedIrreducibleComponent W.val W.property) i
   let E : rationalEllAdicCohomology ℓ S i ≃ₗ[ℚ_[ℓ]] (∀ W, V W) :=
     rationalEllAdicComponentCohomologyEquiv S hS ℓ i
   have h := finiteFamilyDiagonal_eq_of_coordinate V E
@@ -143,11 +145,10 @@ theorem finiteFieldFrobeniusRationalEllAdicCohomology_fixedComponent (i m : ℕ)
           (rationalEllAdicComponentCohomologyEquiv Y hdom ℓ i a Z) := by
   let v := ((End.of (Scheme.constantBaseChangeFrobenius k Ω X)) ^ m).asHom
   let vZ := Scheme.constantBaseChangeFrobeniusFixedComponent k Ω X m Z hZ
-  have h := componentCoordinate_eq_of_commuting_square (S := Y) hdom ℓ i Z v vZ
+  exact componentCoordinate_eq_of_commuting_square (S := Y) hdom ℓ i Z v vZ
     (Scheme.constantBaseChangeFrobeniusFixedComponent_ι k Ω X m Z hZ).symm
     ((finiteFieldFrobeniusRationalEllAdicCohomology k Ω X ℓ i) ^ m)
-    (finiteFieldFrobeniusRationalEllAdicCohomology_pow k Ω X ℓ i m) a
-  exact h
+    (rationalEllAdicCohomologyPullback_pow ℓ (Scheme.constantBaseChangeFrobenius k Ω X) i m) a
 
 include hdom in
 /-- The actual diagonal block is the actual geometric component
@@ -173,13 +174,13 @@ include hdom in
 original traces of its actual geometric restrictions to fixed components. -/
 theorem finiteFieldFrobeniusRationalEllAdicCohomology_trace_geometricComponents (i m : ℕ)
     [∀ Z : irreducibleComponents Y, FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.1 Z.2) i)] :
+      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val Z.property) i)] :
     LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y i)
         ((finiteFieldFrobeniusRationalEllAdicCohomology k Ω X ℓ i) ^ m) =
       ∑ᶠ Z : {Z : irreducibleComponents Y //
           Scheme.irreducibleComponentsIsoEquiv (inverseArithmeticFrobeniusPowerIso k Ω X m) Z = Z},
         LinearMap.trace ℚ_[ℓ]
-          (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+          (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) i)
           (rationalEllAdicCohomologyPullback ℓ
             (Scheme.constantBaseChangeFrobeniusFixedComponent k Ω X m Z.val Z.property) i) := by
   have h := finiteFieldFrobeniusRationalEllAdicCohomology_trace_components k Ω X ℓ hdom i m

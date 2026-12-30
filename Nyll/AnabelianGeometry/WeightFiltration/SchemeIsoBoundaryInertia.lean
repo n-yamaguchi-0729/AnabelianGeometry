@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ theorem schemeIso_prescribedPrime_pointed_inertia
         (algebraMap k Y.functionField a) = algebraMap k X.functionField a)
     [Algebra X.functionField Ω] [IsSepClosure X.functionField Ω] [IsSepClosed Ω] :
     let eF : Y.functionField ≃ₐ[k] X.functionField :=
-      { e.hom.functionFieldRingEquivOfIsOpenImmersion with commutes' := he }
+      AlgEquiv.ofCommutes e.hom.functionFieldRingEquivOfIsOpenImmersion he
     let _AYX : Algebra Y.functionField X.functionField := eF.toRingHom.toAlgebra
     let _AYΩ : Algebra Y.functionField Ω := namedBaseTransportAmbientAlgebra e Ω
     let _hYXΩ : IsScalarTower Y.functionField X.functionField Ω :=

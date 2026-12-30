@@ -81,8 +81,8 @@ theorem exists_nonmaximal_minimalPrime_pair_of_radical_componentIntersection
     lt_of_le_of_ne (IsLocalRing.le_maximalIdeal haTop) haMax
   have hbLt : b < maximalIdeal C :=
     lt_of_le_of_ne (IsLocalRing.le_maximalIdeal hbTop) hbMax
-  obtain ⟨ya, hyaMax, hya⟩ := (IsConcreteLE.lt_iff_le_and_exists.mp haLt).2
-  obtain ⟨yb, hybMax, hyb⟩ := (IsConcreteLE.lt_iff_le_and_exists.mp hbLt).2
+  obtain ⟨ya, hyaMax, hya⟩ := (lt_iff_le_and_exists_mem_notMem.mp haLt).2
+  obtain ⟨yb, hybMax, hyb⟩ := (lt_iff_le_and_exists_mem_notMem.mp hbLt).2
   have hPexists : ∃ P ∈ a.minimalPrimes, ya ∉ P := by
     by_contra h
     push Not at h

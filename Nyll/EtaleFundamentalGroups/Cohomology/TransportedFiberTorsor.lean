@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,7 +54,7 @@ theorem transportedFiber_torsorCharacter
     let := transportedFiberSMulCommClass α.toMulEquiv e he
     torsorCharacter (G := H) q =
       (torsorCharacter (G := G) (e q)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom α.symm) := by
+        (ContinuousMonoidHom.ofClass α.symm) := by
   intro sharedOwner1 sharedOwner2
   apply ContinuousMonoidHom.ext
   intro h
@@ -75,7 +75,7 @@ theorem transportedFiber_torsorAbelianCharacter
     let := transportedFiberSMulCommClass α.toMulEquiv e he
     torsorAbelianCharacter (G := H) q =
       (torsorAbelianCharacter (G := G) (e q)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (ProCGroups.Abelian.TopologicalAbelianization.congr α.symm)) := by
   intro sharedOwner1 sharedOwner2
   apply ProCGroups.Abelian.TopologicalAbelianization.hom_ext

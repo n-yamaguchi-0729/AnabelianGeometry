@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ theorem ratFunc_eq_standardPlace_of_hasValue_power
     have hplace : V ≠ RationalFunctionField.placeOfPoint k (ζ ^ i * r) :=
       fun h => hnone ⟨i, hi, h⟩
     dsimp only [g]
-    rw [RationalFunctionField.ord_X_sub_C, Finsupp.add_apply,
+    rw [RationalFunctionField.ord_X_sub_C, add_apply,
       Finsupp.single_eq_of_ne hplace, zero_add]
     by_cases hI : V = RationalFunctionField.placeInfty k
     · rw [hI, Finsupp.single_eq_same]
@@ -85,7 +85,7 @@ theorem ratFunc_eq_placeInfty_of_power_ord_neg
       algebraMap (Polynomial k) (RatFunc k) (Polynomial.X - Polynomial.C 0) =
         RatFunc.X := by rw [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X]
   have hxnonneg : 0 ≤ V.ord (RatFunc.X : RatFunc k) := by
-    rw [← hX0, RationalFunctionField.ord_X_sub_C, Finsupp.add_apply,
+    rw [← hX0, RationalFunctionField.ord_X_sub_C, add_apply,
       Finsupp.single_eq_of_ne hI, add_zero]
     by_cases h0 : V = RationalFunctionField.placeOfPoint k 0
     · rw [h0, Finsupp.single_eq_same]

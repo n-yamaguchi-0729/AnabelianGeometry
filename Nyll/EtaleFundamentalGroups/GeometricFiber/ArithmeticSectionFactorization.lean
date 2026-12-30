@@ -40,7 +40,8 @@ theorem exists_constantCover_section_factorization
           := by
   let XL := Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L))) f
   let p : XL ⟶ X := pullback.snd _ f
-  let : IsFiniteEtale (𝟙 XL) := .mk
+  let : IsFiniteEtale (𝟙 XL) :=
+    IsFiniteEtale.of_stacks (MorphismProperty.id_mem finiteEtale _)
   let T : FiniteEtale XL := mk (𝟙 XL)
   let hT : IsTerminal T :=
     MorphismProperty.Over.mkIdTerminal (@IsFiniteEtale : MorphismProperty Scheme.{u}) XL

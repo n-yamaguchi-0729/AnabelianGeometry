@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,7 @@ theorem recoveredCover_genericExtensionMorphism_eq
     let β := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let hRinv : DenseRange R.inv := R.inv.homeomorph.surjective.denseRange
     let α : Y.functionField →+* Ω :=
-      β.toRingHom.comp (R.inv.functionFieldMap hRinv)
+      β.toRingHom.comp (R.inv.denseFieldMap hRinv)
     let : Algebra Y.functionField Ω := α.toAlgebra
     Y.genericExtensionMorphism Ω = x := by
   intro sharedOwner1 sharedOwner2 g β hRinv α sharedOwner7
@@ -60,9 +60,9 @@ theorem recoveredCover_genericExtensionMorphism_eq
   calc
     Spec.map (CommRingCat.ofHom α) ≫ Y.fromSpecStalk (genericPoint Y) =
         Spec.map (CommRingCat.ofHom β.toRingHom) ≫
-          Spec.map (CommRingCat.ofHom (R.inv.functionFieldMap hRinv)) ≫
+          Spec.map (CommRingCat.ofHom (R.inv.denseFieldMap hRinv)) ≫
             Y.fromSpecStalk (genericPoint Y) := by
-      change Spec.map (CommRingCat.ofHom (R.inv.functionFieldMap hRinv) ≫
+      change Spec.map (CommRingCat.ofHom (R.inv.denseFieldMap hRinv) ≫
         CommRingCat.ofHom β.toRingHom) ≫ _ = _
       rw [Spec.map_comp, Category.assoc]
     _ = Spec.map (CommRingCat.ofHom β.toRingHom) ≫

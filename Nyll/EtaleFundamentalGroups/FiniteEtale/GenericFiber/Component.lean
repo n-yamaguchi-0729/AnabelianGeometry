@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.RingTheory.Etale.Field
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Mathlib.RingTheory.Localization.Away.Lemmas
 public import Nyll.SchemeTheory.Normalization.GenericFiber.SmoothIntegralClosure
 
@@ -200,10 +201,8 @@ private theorem genericFiberComponentToIntegralClosure_core
   let : Algebra K G := Algebra.TensorProduct.rightAlgebra
   let : IsScalarTower R K G := Algebra.TensorProduct.right_isScalarTower
   let commK : (K ⊗[R] T) ≃ₐ[K] G :=
-    { toRingEquiv := (Algebra.TensorProduct.comm R K T).toRingEquiv
-      commutes' := by
-        intro k
-        exact (Algebra.TensorProduct.right_algebraMap_apply k).symm }
+    AlgEquiv.ofCommutes (e := (Algebra.TensorProduct.comm R K T).toRingEquiv) fun k =>
+      (Algebra.TensorProduct.right_algebraMap_apply k).symm
   let : Algebra.Etale K G := Algebra.Etale.of_equiv commK
   let : Module.Finite K G :=
     Module.Finite.of_surjective commK.toLinearMap commK.surjective
@@ -218,7 +217,7 @@ private theorem genericFiberComponentToIntegralClosure_core
     intro x
     obtain ⟨y, hyR, hym⟩ :=
       exists_integral_artinianElement_supported_at_component
-        (R := R) m x.1 x.2
+        (R := R) m x.val x.property
     have hyT : IsIntegral T y := hyR.tower_top
     obtain ⟨t, ht⟩ :=
       exists_eq_includeLeft_of_isIntegral_genericFiber_of_smooth
@@ -226,7 +225,7 @@ private theorem genericFiberComponentToIntegralClosure_core
     refine ⟨t, Subtype.ext ?_⟩
     change Ideal.Quotient.mk m
       (Algebra.TensorProduct.includeLeft
-        (R := R) (S := R) (A := T) (B := K) t) = x.1
+        (R := R) (S := R) (A := T) (B := K) t) = x.val
     rw [ht, hym]
   let eG : G := artinianSelectedComponentIdempotent m
   have heG : IsIdempotentElem eG :=
@@ -296,6 +295,19 @@ theorem integralClosure_etale_genericFiberComponent
     Algebra.Etale R
       (integralClosure R (FiniteEtaleGenericFiberComponent m)) :=
   (genericFiberComponentToIntegralClosure_core m).2
+
+/-- A regular local base is normal, so normalization of a generic component
+preserves étaleness in every dimension, including after localization at a
+prime of a regular domain. -/
+theorem integralClosure_etale_genericFiberComponent_of_regularLocal
+    [CommRing R] [IsDomain R] [IsRegularLocalRing R]
+    [CommRing T] [Algebra R T] [Module.Finite R T] [Algebra.Etale R T]
+    [Field K] [Algebra R K] [IsFractionRing R K]
+    (m : Ideal (T ⊗[R] K)) [m.IsMaximal] :
+    Algebra.Etale R
+      (integralClosure R (FiniteEtaleGenericFiberComponent m)) := by
+  let : IsIntegrallyClosed R := _root_.isIntegrallyClosed_of_isRegularLocalRing R
+  exact integralClosure_etale_genericFiberComponent m
 
 end FiniteEtaleComponent
 

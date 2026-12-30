@@ -47,7 +47,7 @@ namespace IdeleGroup
 function-field extension, including its inseparable part. -/
 theorem sum_finrank_adicCompletion_of_finite (v : AlgebraicCurve.Place k K) :
     (∑ w : v.fiberOver L,
-      Module.finrank (w.1.restrict K).adicCompletion w.1.adicCompletion) =
+      Module.finrank (w.val.restrict K).adicCompletion w.val.adicCompletion) =
         Module.finrank K L := by
   classical
   obtain ⟨π, hπ⟩ := v.exists_ord_eq_one
@@ -88,16 +88,16 @@ theorem sum_ramificationIndex_mul_inertiaDeg_of_finite (v : AlgebraicCurve.Place
     (∑ w ∈ v.fiberOver L,
         (w.ramificationIndex K : ℤ) * (w.inertiaDeg K : ℤ)) =
       ∑ w : v.fiberOver L,
-        (w.1.ramificationIndex K : ℤ) * (w.1.inertiaDeg K : ℤ) :=
+        (w.val.ramificationIndex K : ℤ) * (w.val.inertiaDeg K : ℤ) :=
       (Finset.sum_attach (v.fiberOver L)
         (fun w => (w.ramificationIndex K : ℤ) * (w.inertiaDeg K : ℤ))).symm
     _ = ∑ w : v.fiberOver L,
-        (Module.finrank (w.1.restrict K).adicCompletion w.1.adicCompletion : ℤ) := by
+        (Module.finrank (w.val.restrict K).adicCompletion w.val.adicCompletion : ℤ) := by
       apply Finset.sum_congr rfl
       intro w _
-      have : Module.Finite (w.1.restrict K).adicCompletionIntegers
-          w.1.adicCompletionIntegers := moduleFinite_adicCompletionIntegers w.1
-      exact (AlgebraicCurve.Place.finrank_adicCompletion_restrict_of_finite_integers w.1).symm
+      have : Module.Finite (w.val.restrict K).adicCompletionIntegers
+          w.val.adicCompletionIntegers := moduleFinite_adicCompletionIntegers w.val
+      exact (AlgebraicCurve.Place.finrank_adicCompletion_restrict_of_finite_integers w.val).symm
     _ = (Module.finrank K L : ℤ) := by
       rw [← Nat.cast_sum, sum_finrank_adicCompletion_of_finite]
 

@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.Genu
 public import Nyll.AlgebraicCurves.Cohomology.FiniteH0H1StructureSheafAlgClosed
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoFunctionFieldGermEq
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 
 /-!
 # The proper genus-zero case from structure-sheaf cohomology

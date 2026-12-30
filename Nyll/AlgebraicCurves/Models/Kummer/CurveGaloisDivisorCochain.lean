@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,6 +31,8 @@ edge sheaf, retaining both that cochain and that divisor.
 @[expose] public section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -89,7 +91,7 @@ theorem galoisGenericUnitDivisorVertex_boundary
     ∀ (D : Divisor K Y.left.functionField) (a : Aut Y → Additive Y.left.functionFieldˣ)
       (τ : Aut Y → Y.left.functionField ≃ₐ[K] Y.left.functionField),
       (∀ (σ : Aut Y) (z : Y.left.functionField),
-        σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange z = τ σ z) →
+        σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange z = τ σ z) →
       (∀ (σ : Aut Y) (w : Place K Y.left.functionField),
         w.ord ((a σ).toMul : Y.left.functionField) =
           (SemilinearAut.ofAlgAut (τ σ) • D - D) w) →
@@ -112,14 +114,14 @@ theorem galoisGenericUnitDivisorVertex_boundary
     (etaleGenericUnitShortComplex M.C).g
   have happ := congrArg
     (fun η : (cechEdgeFunctor (yoneda.map f) ⋙ AddCommGrpCat.free) ⟶ (Q).obj =>
-      η.app (op ((I).obj Y)) (FreeAbelianGroup.of (galoisCechEdge M.C Y hT f σ))) hnat
+      η.app (op ((I).obj Y)) (FreeAddCommGroup.of (galoisCechEdge M.C Y hT f σ))) hnat
   refine Eq.trans ?_ happ.symm
   change (Q).obj.map ((I).map σ.asIso.hom).op s - s =
     (etaleGenericUnitShortComplex M.C).g.hom.app (op ((I).obj Y))
       ((((A).homEquiv _ G
         (galoisCechEdgeCochain M.C G Y f
           (fun σ => (finiteEtaleGenericUnitSectionsEquiv Y).symm (a σ)))).app (op ((I).obj Y)))
-        (FreeAbelianGroup.of (galoisCechEdge M.C Y hT f σ)))
+        (FreeAddCommGroup.of (galoisCechEdge M.C Y hT f σ)))
   have hedge := galoisCechEdgeCochain_edge_coordinate M.C G Y hT f
     (fun σ => (finiteEtaleGenericUnitSectionsEquiv Y).symm (a σ)) σ
   have hproject := congrArg
@@ -145,7 +147,7 @@ theorem galoisGenericUnitDivisorVertex_boundary
   refine hleft.trans (Eq.trans ?_ hright.symm)
   apply N.genericUnitDivisorH0Equiv.injective
   have he : ∀ z : Y.left.functionField,
-      e.hom.functionFieldMap e.hom.surjective.denseRange (N.ffEquiv z) =
+      e.hom.denseFieldMap e.hom.surjective.denseRange (N.ffEquiv z) =
         N.ffEquiv (τ σ z) := hτ σ
   have hD := N.genericUnitDivisorH0Equiv.apply_symm_apply D
   have hauto := N.genericUnitDivisorH0Equiv_automorphism e (τ σ) he

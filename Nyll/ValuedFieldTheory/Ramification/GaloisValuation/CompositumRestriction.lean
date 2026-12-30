@@ -92,7 +92,7 @@ theorem intermediateFieldRestrictNormalHom_prod_injective_of_sup_eq
           intermediateFieldRestrictNormalHom E₁ F hE₁ τ :=
       congrArg Prod.fst hστ
     let y : E₁ :=
-      ⟨(E₁F.val x : F).1,
+      ⟨(E₁F.val x : F).val,
         (IntermediateField.mem_restrict hE₁ x).mp x.property⟩
     have hy : IntermediateField.inclusion hE₁ y = E₁F.val x := by
       apply Subtype.ext
@@ -124,7 +124,7 @@ theorem intermediateFieldRestrictNormalHom_prod_injective_of_sup_eq
           intermediateFieldRestrictNormalHom E₂ F hE₂ τ :=
       congrArg Prod.snd hστ
     let y : E₂ :=
-      ⟨(E₂F.val x : F).1,
+      ⟨(E₂F.val x : F).val,
         (IntermediateField.mem_restrict hE₂ x).mp x.property⟩
     have hy : IntermediateField.inclusion hE₂ y = E₂F.val x := by
       apply Subtype.ext

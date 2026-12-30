@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,12 +53,7 @@ theorem exists_singlePoleEquationCoefficients
   obtain ⟨m, b, hb, hSpan⟩ := exists_singlePoleBasis_affine_complement c U hU P hP n
   let basis : ULift.{u} (Fin m) → Γ(C, U) := b ∘ ULift.down
   have hrange : Set.range basis = Set.range b := by
-    ext z
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact ⟨i.down, rfl⟩
-    · rintro ⟨i, rfl⟩
-      exact ⟨ULift.up i, rfl⟩
+    exact EquivLike.range_comp b Equiv.ulift
   have hCoeff (e : E) (d : V →₀ ℕ) :
       (equations e).coeff d ∈ Submodule.span K (Set.range basis) := by
     rw [hrange]
@@ -137,15 +132,11 @@ theorem finite_markedSinglePoleAlgebraIsomorphisms
   have hRa (r : MvPolynomial I K) (hr : r ∈ ra) :
       aeval (gA ∘ a) (MvPolynomial.map (algebraMap K K) r) = 0 := by
     apply RingHom.mem_ker.mp
-    change MvPolynomial.map (algebraMap K K) r ∈
-      RingHom.ker (aeval (gA ∘ a) : MvPolynomial I K →ₐ[K] A).toRingHom
     rw [hka']
     exact Ideal.subset_span ⟨r, hr, rfl⟩
   have hRb (r : MvPolynomial J K) (hr : r ∈ rb) :
       aeval (gB ∘ b) (MvPolynomial.map (algebraMap K K) r) = 0 := by
     apply RingHom.mem_ker.mp
-    change MvPolynomial.map (algebraMap K K) r ∈
-      RingHom.ker (aeval (gB ∘ b) : MvPolynomial J K →ₐ[K] B).toRingHom
     rw [hkb']
     exact Ideal.subset_span ⟨r, hr, rfl⟩
   let equations := markedIsomCoefficientEquation a b ra rb p q coeffA coeffB

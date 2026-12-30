@@ -40,7 +40,7 @@ theorem localOrder_decomposition_smul (w : Place k L)
     (σ : decompositionGroup (K := K) w) (x : w.adicCompletionˣ) :
     localOrder w (σ • x) = localOrder w x := by
   let g : SemilinearAut k L := SemilinearAut.ofAlgAut (σ.val.restrictScalars k)
-  have hw : g⁻¹ • w = w := (inv_smul_eq_iff).mpr σ.2.symm
+  have hw : g⁻¹ • w = w := (inv_smul_eq_iff).mpr σ.property.symm
   have h := congrArg (fun D : Divisor k L => D w) (divisor_smul g (placeIdele w x))
   rw [SemilinearAut.divisor_smul_apply, hw, divisor_apply, divisor_apply] at h
   change (localOrder w (component w (g • placeIdele w x))).toAdd =
@@ -96,7 +96,7 @@ theorem decomposition_integralUnits_herbrandQuotient (w : Place k L)
     · intro ha
       exact ⟨⟨a, (localOrder_eq_zero_iff w a).mp (congrArg Multiplicative.toAdd ha)⟩, rfl⟩
     · rintro ⟨u, rfl⟩
-      exact Multiplicative.ext ((localOrder_eq_zero_iff w u.val).mpr u.2)
+      exact Multiplicative.ext ((localOrder_eq_zero_iff w u.val).mpr u.property)
   have hsurj : Function.Surjective (localOrder w) := by
     intro n
     let hval := w.heightOneSpectrum.valuedAdicCompletion_surjective L

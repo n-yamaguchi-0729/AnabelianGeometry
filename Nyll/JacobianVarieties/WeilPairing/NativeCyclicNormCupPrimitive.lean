@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,6 +40,8 @@ identity and the evaluation of the original Weil datum.
 @[expose] public section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -103,7 +105,7 @@ theorem exists_nativeCyclicNormCupPrimitive
       (∀ σ τ : Aut Y,
         let σY : Y.left ⟶ Y.left := σ.asIso.hom.left
         Additive.ofMul (Units.map
-          (σY.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+          (σY.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
             (a τ).toMul) - a (τ * σ) + a σ =
           Additive.ofMul (KummerTheory.primitiveRootCoordinate hζY
             (finiteKummerCupGaloisCoefficient c ℓ hℓ n d b hb hT Y r true σ *
@@ -139,7 +141,7 @@ theorem exists_nativeCyclicNormCupPrimitive
     have h := congrArg Additive.toMul
       (finiteKummerCupGaloisRoot_nsmul c ℓ hℓ n d b hb hT Y r true)
     change β ^ (ℓ ^ (n + 1)) =
-      Units.map (f.functionFieldMap
+      Units.map (f.denseFieldMap
         (finiteEtale_hom_denseRange_of_isConnected Y)).toMonoidHom
         (Units.mk0 df.f₂ df.f₂_ne_zero)
     simpa only [β, toMul_nsmul, toMul_ofMul, hright] using h

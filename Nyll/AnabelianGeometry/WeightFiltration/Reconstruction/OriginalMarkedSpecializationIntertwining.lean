@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,8 +34,8 @@ theorem intertwinesSpecializationLifts_of_kernelCoordinates
       p a = genericLabel δ ∧ q b = residueLabel δ ∧
       (∀ x, E (d x) = MulAut.conjNormal a (E x)) ∧
       ∀ x, F (s (d x)) = MulAut.conjNormal b (F (s x))) :
-    let s₀ := (ContinuousMonoidHom.toContinuousMonoidHom F).comp
-      (s.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm))
+    let s₀ := (ContinuousMonoidHom.ofClass F).comp
+      (s.comp (ContinuousMonoidHom.ofClass E.symm))
     IntertwinesSpecializationLifts p q s₀ genericLabel residueLabel := by
   intro s₀ δ
   obtain ⟨d, a, b, ha, hb, hA, hB⟩ := h δ
@@ -76,9 +76,9 @@ theorem intertwinesSpecializationLifts_of_completedMarkedCoefficientActions
         MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma),
     (∀ (a : W ⟶ W) (b : V ⟶ V), a ≫ P₀ = P₀ ≫ b →
       ∀ (r : fiber (w ≫ a) ≅ fiber w) (t : fiber (x ≫ b) ≅ fiber x),
-      let A := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r)).comp
+      let A := (ContinuousMonoidHom.ofClass (continuousConjAut r)).comp
         (fundamentalGroupHom a w)
-      let B := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+      let B := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
         (fundamentalGroupHom b x)
       ∃ z, ∀ v, M (MixedAbelianProSigma.map sigma A v) =
         z * MixedAbelianProSigma.map sigma B (M v) * z⁻¹) →
@@ -89,13 +89,13 @@ theorem intertwinesSpecializationLifts_of_completedMarkedCoefficientActions
     let π := arithmeticFundamentalGroupHom k K f (x ≫ pullback.snd (Spec.algebraMap k K) f)
     let E := geometricMixedArithmeticKernelEquiv k K f x sigma
     let Eₛ := (MixedAbelianProSigma.congr sigma eₛ).trans (arithmeticGeometricKernelEquiv sigma πₛ)
-    let s := (ContinuousMonoidHom.toContinuousMonoidHom Eₛ).comp
-      (sp.comp ((ContinuousMonoidHom.toContinuousMonoidHom M.symm).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom E.symm)))
+    let s := (ContinuousMonoidHom.ofClass Eₛ).comp
+      (sp.comp ((ContinuousMonoidHom.ofClass M.symm).comp
+        (ContinuousMonoidHom.ofClass E.symm)))
     IntertwinesSpecializationLifts (arithmeticProjection sigma π).toMonoidHom
       (arithmeticProjection sigma πₛ).toMonoidHom s genericLabel residueLabel := by
   intro V Ω hAlg x P₀ M hAction hFamily π E Eₛ s
-  let S := sp.comp (ContinuousMonoidHom.toContinuousMonoidHom M.symm)
+  let S := sp.comp (ContinuousMonoidHom.ofClass M.symm)
   refine intertwinesSpecializationLifts_of_kernelCoordinates
     (arithmeticProjection sigma π).toMonoidHom (arithmeticProjection sigma πₛ).toMonoidHom
     E Eₛ S genericLabel residueLabel ?_

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ variable
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F X.functionField]
     (hfield : algebraMap F X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -160,7 +160,7 @@ theorem rationalConfigurationChosenInertia_common_ne_one_imp_eq
   let : ∀ p : M.openBoundaryPlaces j, (Q p).IsMaximal := fun p => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   change x ∈ (genericPlaceInertia U p.val (Q p)).map
     (MulAut.conj a).toMonoidHom at hp
@@ -182,17 +182,6 @@ private theorem puncture_map_conjugate
   intro x
   change f (a * x * a⁻¹) = f a * f x * (f a)⁻¹
   simp only [map_mul, map_inv]
-
-private theorem puncture_map_conjugate_twice
-    {G : Type*} [Group G] (A : Subgroup G) (a b : G) :
-    (A.map (MulAut.conj a).toMonoidHom).map (MulAut.conj b).toMonoidHom =
-      A.map (MulAut.conj (b * a)).toMonoidHom := by
-  rw [Subgroup.map_map]
-  congr 1
-  apply MonoidHom.ext
-  intro x
-  change b * (a * x * a⁻¹) * b⁻¹ = (b * a) * x * (b * a)⁻¹
-  simp only [mul_inv_rev, mul_assoc]
 
 /-- Naturality of the puncture correspondence follows from the unchanged
 inclusion square. The hypotheses concern inertia, not values or coordinates.
@@ -234,13 +223,13 @@ theorem punctureProjection_commutes_of_inertia_inclusion_square
   have hleft : ((IS r).map iS).map α.toMonoidHom ≤
       (J (σ (pS r))).map (MulAut.conj (α a * b)).toMonoidHom := by
     have h := Subgroup.map_mono (f := α.toMonoidHom) ha
-    rw [puncture_map_conjugate, hb, puncture_map_conjugate_twice] at h
+    rw [puncture_map_conjugate, hb, subgroup_map_conj_comp] at h
     exact h
   have hright : ((IS r).map iS).map α.toMonoidHom ≤
       (J (pT (τ r))).map (MulAut.conj (iT c * d)).toMonoidHom := by
     rw [hmaps, hc, puncture_map_conjugate]
     have h := Subgroup.map_mono (f := (MulAut.conj (iT c)).toMonoidHom) hd
-    rw [puncture_map_conjugate_twice] at h
+    rw [subgroup_map_conj_comp] at h
     exact h
   obtain ⟨x, hx, hx1⟩ := hne r
   have hm : α (iS x) ∈ ((IS r).map iS).map α.toMonoidHom :=

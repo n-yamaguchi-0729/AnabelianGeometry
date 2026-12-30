@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,6 +47,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open Scheme.Modules EtaleFundamentalGroups
 
@@ -62,7 +64,7 @@ def dominantGenericUnitH0Pullback :
       Sheaf.H.{u} (etaleGenericUnitQuotient Y) 0 :=
   etaleUnitQuotientCohomologySquareMap (X.fromSpecStalk (genericPoint X)) f
     (Y.fromSpecStalk (genericPoint Y))
-    (Spec.map (CommRingCat.ofHom (f.functionFieldMap hf)))
+    (Spec.map (CommRingCat.ofHom (f.denseFieldMap hf)))
     (Spec_functionFieldMap_fromSpecStalk f hf) 0
 
 /-- The original generic-unit boundary is natural for the canonical
@@ -79,7 +81,7 @@ theorem dominantGenericUnitH0Pullback_boundary
       (Y.fromSpecStalk (genericPoint Y))) := etaleMultiplicativeGroupToGenericPoint_mono Y
   exact etaleUnitBoundary_zero_pullback_square (X.fromSpecStalk (genericPoint X)) f
     (Y.fromSpecStalk (genericPoint Y))
-    (Spec.map (CommRingCat.ofHom (f.functionFieldMap hf)))
+    (Spec.map (CommRingCat.ofHom (f.denseFieldMap hf)))
     (Spec_functionFieldMap_fromSpecStalk f hf) a
 
 private theorem dominantGenericUnitH0Pullback_frameSection
@@ -88,20 +90,20 @@ private theorem dominantGenericUnitH0Pullback_frameSection
     let hY := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) Y
     (etaleGenericUnitQuotient Y).obj.map
-        (hY.from ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))).op
+        (hY.from ((opensToEtale Y).obj (f ⁻¹ᵁ U))).op
           (Sheaf.H.equiv₀ (etaleGenericUnitQuotient Y) hY
             (dominantGenericUnitH0Pullback f hf (invertibleModuleGenericUnitH0 hL))) =
-      genericPointRationalUnitQuotientSection Y ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))
-        (Additive.ofMul (Units.map (f.functionFieldMap hf).toMonoidHom
+      genericPointRationalUnitQuotientSection Y ((opensToEtale Y).obj (f ⁻¹ᵁ U))
+        (Additive.ofMul (Units.map (f.denseFieldMap hf).toMonoidHom
           (hL.frameRationalUnit U s hs))) := by
   intro hY
-  let V := (zariskiToEtale X).obj U
-  let W := (zariskiToEtale Y).obj (f ⁻¹ᵁ U)
+  let V := (opensToEtale X).obj U
+  let W := (opensToEtale Y).obj (f ⁻¹ᵁ U)
   let l : W.left ⟶ V.left := f.resLE U (f ⁻¹ᵁ U) le_rfl
   have hl : l ≫ V.hom = W.hom ≫ f := f.resLE_comp_ι le_rfl
   let i := X.fromSpecStalk (genericPoint X)
   let j := Y.fromSpecStalk (genericPoint Y)
-  let φ := f.functionFieldMap hf
+  let φ := f.denseFieldMap hf
   let h := Spec_functionFieldMap_fromSpecStalk f hf
   let a := Additive.ofMul (hL.frameRationalUnit U s hs)
   have hsection := etaleUnitQuotientCohomologySquareMap_zero_local_lift
@@ -133,9 +135,9 @@ theorem invertibleModuleGenericUnitH0_dominantPullback
   let hT := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) Y
   let ev : Sheaf.H.{u} (etaleGenericUnitQuotient Y) 0 →+
-      (etaleGenericUnitQuotient Y).obj.obj (op ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))) :=
+      (etaleGenericUnitQuotient Y).obj.obj (op ((opensToEtale Y).obj (f ⁻¹ᵁ U))) :=
     ((etaleGenericUnitQuotient Y).obj.map
-      (hT.from ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))).op).hom.comp
+      (hT.from ((opensToEtale Y).obj (f ⁻¹ᵁ U))).op).hom.comp
         (Sheaf.H.equiv₀.{u} (etaleGenericUnitQuotient Y) hT).toAddMonoidHom
   let m : Sheaf.H.{u} (etaleGenericUnitQuotient Y) 0 :=
     Sheaf.H.map (etaleGenericUnitShortComplex Y).g 0
@@ -149,26 +151,26 @@ theorem invertibleModuleGenericUnitH0_dominantPullback
     invertibleModuleGenericUnitH0_section (hL.pullback f) (f ⁻¹ᵁ U)
       (pullbackLocalSection f s) (hs.pullbackLocalSection f)
   have himage : ev m = genericPointRationalUnitQuotientSection Y
-      ((zariskiToEtale Y).obj (f ⁻¹ᵁ U)) (Additive.ofMul a) :=
+      ((opensToEtale Y).obj (f ⁻¹ᵁ U)) (Additive.ofMul a) :=
     genericPointUnitQuotientH0_section Y (Additive.ofMul a)
-      ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))
+      ((opensToEtale Y).obj (f ⁻¹ᵁ U))
   have hsource : ev v = genericPointRationalUnitQuotientSection Y
-      ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))
-        (Additive.ofMul (Units.map (f.functionFieldMap hf).toMonoidHom
+      ((opensToEtale Y).obj (f ⁻¹ᵁ U))
+        (Additive.ofMul (Units.map (f.denseFieldMap hf).toMonoidHom
           (hL.frameRationalUnit U s hs))) :=
     dominantGenericUnitH0Pullback_frameSection f hf hL U s hs
-  let q := genericPointRationalUnitQuotientHom Y ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))
+  let q := genericPointRationalUnitQuotientHom Y ((opensToEtale Y).obj (f ⁻¹ᵁ U))
   have hq : invertibleFrameGenericUnitQuotient (hL.pullback f) (f ⁻¹ᵁ U)
         (pullbackLocalSection f s) (hs.pullbackLocalSection f) =
       q (Additive.ofMul a) + q (Additive.ofMul
-        (Units.map (f.functionFieldMap hf).toMonoidHom (hL.frameRationalUnit U s hs))) :=
+        (Units.map (f.denseFieldMap hf).toMonoidHom (hL.frameRationalUnit U s hs))) :=
     (congrArg (fun z : Y.functionFieldˣ => q (Additive.ofMul z)) (ha U s hs)).trans
       (q.map_add _ _)
   exact hsec.trans
     (hq.trans
       ((congrArg₂
         (fun z w : (etaleGenericUnitQuotient Y).obj.obj
-          (op ((zariskiToEtale Y).obj (f ⁻¹ᵁ U))) => z + w)
+          (op ((opensToEtale Y).obj (f ⁻¹ᵁ U))) => z + w)
         himage.symm hsource.symm).trans (ev.map_add m v).symm))
 
 include hf in

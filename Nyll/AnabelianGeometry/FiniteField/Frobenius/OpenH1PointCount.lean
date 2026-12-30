@@ -6,10 +6,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Mathlib.SetTheory.Cardinal.NatCard
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.RationalPointsDegreeOne
 public import Nyll.AnabelianGeometry.FiniteField.Frobenius.ProperH1OpenImmersion
 public import Nyll.AnabelianGeometry.FiniteField.PointCount
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Nyll.EtaleCohomology.Frobenius.ScalarPowerRanges
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Rational points of compactifications from open H¹
@@ -28,6 +31,7 @@ universe uGeom uField₁ uField₂
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits EtaleCohomology.Classical NeronModelInfra
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology)
 
 namespace AnabelianGeometry.FiniteField
 
@@ -93,8 +97,8 @@ theorem rationalPointCount_eq_of_openH1_equivariant
     (p : ℕ+) [Fact (p : ℕ).Prime] (q : ℕ) [CharP k q] (hpq : (p : ℕ) ≠ q)
     (E : rationalEllAdicCohomology (p : ℕ) (pullback fY b) 1 ≃ₗ[ℚ_[p]]
       rationalEllAdicCohomology (p : ℕ) (pullback fX b) 1)
-    (hE : ∀ a, E (rationalEllAdicFrobenius (p : ℕ) k L UY 1 a) =
-      rationalEllAdicFrobenius (p : ℕ) k L UX 1 (E a)) :
+    (hE : ∀ a, E (finiteFieldFrobeniusRationalEllAdicCohomology k L UY (p : ℕ) 1 a) =
+      finiteFieldFrobeniusRationalEllAdicCohomology k L UX (p : ℕ) 1 (E a)) :
     Nat.card (SchemeHomOver (𝟙 (Spec (.of k))) cX) =
       Nat.card (SchemeHomOver (𝟙 (Spec (.of k))) cY) := by
   let jX : pullback fX b ⟶ pullback cX b :=
@@ -121,22 +125,17 @@ theorem rationalPointCount_eq_of_openH1_equivariant
   obtain ⟨hcoreY, hPY, hcommY⟩ :=
     properH1_openImmersion_image_and_injective k L iY hiY jY hjYfst hjYsnd p hpL
   obtain ⟨EC, hEC⟩ := restrict_equivariant_injective_maps
-    (rationalEllAdicPullback jX (p : ℕ) 1) (rationalEllAdicPullback jY (p : ℕ) 1)
-    hPX hPY (rationalEllAdicFrobenius (p : ℕ) k L UX 1)
-    (rationalEllAdicFrobenius (p : ℕ) k L UY 1)
-    (rationalEllAdicFrobenius (p : ℕ) k L CX 1)
-    (rationalEllAdicFrobenius (p : ℕ) k L CY 1)
+    (rationalEllAdicCohomologyPullback (p : ℕ) jX 1)
+    (rationalEllAdicCohomologyPullback (p : ℕ) jY 1)
+    hPX hPY (finiteFieldFrobeniusRationalEllAdicCohomology k L UX (p : ℕ) 1)
+    (finiteFieldFrobeniusRationalEllAdicCohomology k L UY (p : ℕ) 1)
+    (finiteFieldFrobeniusRationalEllAdicCohomology k L CX (p : ℕ) 1)
+    (finiteFieldFrobeniusRationalEllAdicCohomology k L CY (p : ℕ) 1)
     hcommX hcommY E hE (Fintype.card k : ℚ_[p]) hcoreX hcoreY
-  have : GeometricallyConnected cX := by
-    refine ⟨?_⟩
-    intro K _ y Z fst snd hsquare
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd hsquare
-    infer_instance
-  have : GeometricallyConnected cY := by
-    refine ⟨?_⟩
-    intro K _ y Z fst snd hsquare
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd hsquare
-    infer_instance
+  have : GeometricallyConnected cX :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible cX
+  have : GeometricallyConnected cY :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible cY
   exact (rationalPointCount_eq_of_equivariant k L (p : ℕ) q CY CX hpq EC hEC).symm
 
 /-- An actual Frobenius-equivariant comparison of open H¹ preserves rational
@@ -147,22 +146,16 @@ theorem nonempty_rationalPoints_iff_of_openH1_equivariant
     (p : ℕ+) [Fact (p : ℕ).Prime] (q : ℕ) [CharP k q] (hpq : (p : ℕ) ≠ q)
     (E : rationalEllAdicCohomology (p : ℕ) (pullback fY b) 1 ≃ₗ[ℚ_[p]]
       rationalEllAdicCohomology (p : ℕ) (pullback fX b) 1)
-    (hE : ∀ a, E (rationalEllAdicFrobenius (p : ℕ) k L UY 1 a) =
-      rationalEllAdicFrobenius (p : ℕ) k L UX 1 (E a)) :
+    (hE : ∀ a, E (finiteFieldFrobeniusRationalEllAdicCohomology k L UY (p : ℕ) 1 a) =
+      finiteFieldFrobeniusRationalEllAdicCohomology k L UX (p : ℕ) 1 (E a)) :
     Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) cX) ↔
       Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) cY) := by
   have hcard := rationalPointCount_eq_of_openH1_equivariant k L
     iX iY hiX hiY p q hpq E hE
-  have : CompactSpace CX := QuasiCompact.compactSpace_of_compactSpace cX
-  have : CompactSpace CY := QuasiCompact.compactSpace_of_compactSpace cY
-  have : Finite (SchemeHomOver (𝟙 (Spec (.of k))) cX) := finite_rationalPoints k CX cX
-  have : Finite (SchemeHomOver (𝟙 (Spec (.of k))) cY) := finite_rationalPoints k CY cY
-  have hX : Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) cX) ↔
-      0 < Nat.card (SchemeHomOver (𝟙 (Spec (.of k))) cX) :=
-    ⟨fun h => Nat.card_pos_iff.mpr ⟨h, inferInstance⟩, fun h => (Nat.card_pos_iff.mp h).1⟩
-  have hY : Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) cY) ↔
-      0 < Nat.card (SchemeHomOver (𝟙 (Spec (.of k))) cY) :=
-    ⟨fun h => Nat.card_pos_iff.mpr ⟨h, inferInstance⟩, fun h => (Nat.card_pos_iff.mp h).1⟩
-  rw [hX, hY, hcard]
+  have : Finite (SchemeHomOver (𝟙 (Spec (.of k))) cX) :=
+    Stacks.EtaleCohomology.finite_rationalPoints cX
+  have : Finite (SchemeHomOver (𝟙 (Spec (.of k))) cY) :=
+    Stacks.EtaleCohomology.finite_rationalPoints cY
+  rw [← Finite.card_pos_iff, ← Finite.card_pos_iff, hcard]
 
 end AnabelianGeometry.FiniteField

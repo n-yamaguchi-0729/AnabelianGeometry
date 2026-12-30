@@ -1,56 +1,50 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmoothProperCurve_exists_finite_etale_isClosedImmersion_le_finrank_of_finiteMapData.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
-public import Nyll.SchemeTheory.RingTheory.Etale.EtaleLocalResidueSeparation
-public import Nyll.SchemeTheory.RingTheory.Polynomial.PolynomialIsUnitAevalSubMemMaximalIdealImpEq
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveClosedImmersionLevelSet
+public import Nyll.SchemeTheory.RingTheory.Etale.EtaleLocalResidueSeparation
+public import Nyll.SchemeTheory.RingTheory.Polynomial.Units
 
-/-!
-# Smooth Proper Curve exists finite etale is Closed Immersion le finrank of finite Map Data
--/
+/-! # An étale level with the prescribed degree -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Curves.Proofs
-namespace SmoothProperCurve_exists_finite_etale_isClosedImmersion_le_finrank_of_finiteMapData
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
 
 universe u
-
-open scoped TensorProduct
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicGeometry.SmoothProperCurve
-  NeronModelInfra
-
-end SmoothProperCurve_exists_finite_etale_isClosedImmersion_le_finrank_of_finiteMapData
-end AlgebraicCurves.Geometry.Curves.Proofs
 
 namespace AlgebraicGeometry.SmoothProperCurve
 
-universe u
 
-open _root_.AlgebraicCurves.Geometry.Curves.Proofs in
-open SmoothProperCurve_exists_finite_etale_isClosedImmersion_le_finrank_of_finiteMapData in
-open scoped TensorProduct in
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicGeometry.SmoothProperCurve in
-open NeronModelInfra in
-/-- Etale level sets of finite maps give finite etale closed subschemes of arbitrarily
-large rank after a finite faithfully flat etale extension of a local noetherian base. -/
+theorem FiniteMapData.exists_etale_fibre {R : Type u} [CommRing R] [IsLocalRing R]
+    [IsNoetherianRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)} [IsSeparated c]
+    {ε : SchemeHomOver (𝟙 _) c} (F : FiniteMapData c ε) (good : F.LevelSetsGenericallyEtale) :
+    ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.Finite R S)
+      (_ : Algebra.Etale R S) (_ : Module.FaithfullyFlat R S) (_ : IsLocalRing S)
+      (_ : IsNoetherianRing S) (_ : IsLocalHom (algebraMap R S))
+      (B : Type u) (_ : CommRing B) (_ : Algebra S B) (_ : Module.Finite S B)
+      (_ : Algebra.Etale S B) (i : Spec (.of B) ⟶ pullback c (specMap R S)),
+      IsClosedImmersion i ∧ i ≫ baseChange R c S = specMap S B ∧ Module.finrank S B = F.m := by
+  obtain ⟨d, unit, criterion⟩ := good
+  obtain ⟨S, ring, coeff, fin, et, flat, loc, noeth, localMap, test, distinct⟩ :=
+    IsLocalRing.exists_finite_etale_faithfullyFlat_isLocalRing_sub_mem_maximalIdeal_imp_eq
+      R d.natDegree
+  refine ⟨S, ring, coeff, fin, et, flat, loc, noeth, localMap, ?_⟩
+  let _ := Scheme.TwoAffineOpenCover.algebraOfHom c F.U
+  obtain ⟨j, avoids⟩ :=
+    Polynomial.exists_isUnit_aeval_of_sub_mem_maximalIdeal_imp_eq d unit test distinct
+  let s := test j
+  refine ⟨coordinateLevel c F.f s, inferInstance, inferInstance, F.levelSet_finite S s,
+    criterion S s avoids, ?_⟩
+  obtain ⟨i, closed, square⟩ := exists_isClosedImmersion_levelSet R c F.U F.isAffineOpen_U F.f S s
+    (F.levelSet_finite S s)
+  exact ⟨i, closed, square, F.levelSet_finrank_eq S s⟩
+
 theorem exists_finite_etale_isClosedImmersion_le_finrank_of_finiteMapData
     (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
     {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsProper c]
@@ -65,20 +59,10 @@ theorem exists_finite_etale_isClosedImmersion_le_finrank_of_finiteMapData
         R₀ B)
       (ι : Spec (CommRingCat.of B) ⟶ pullback c (specMap R R₀)),
       IsClosedImmersion ι ∧ ι ≫ baseChange R c R₀ = specMap R₀ B ∧ N ≤ Module.finrank R₀ B := by
-  obtain ⟨𝔉, hNm, hgen⟩ := h𝔉 N
-  obtain ⟨D, hD, hDet⟩ := hgen
-  let := Scheme.TwoAffineOpenCover.algebraOfHom c 𝔉.U
-  obtain ⟨R₀, _, _, _, _, _, _, _, _, x, hx⟩ :=
-    IsLocalRing.exists_finite_etale_faithfullyFlat_isLocalRing_sub_mem_maximalIdeal_imp_eq R
-      D.natDegree
-  obtain ⟨i, hi⟩ := Polynomial.exists_isUnit_aeval_of_sub_mem_maximalIdeal_imp_eq D hD x hx
-  obtain ⟨hfin, -, hrank⟩ := 𝔉.levelSet_free R₀ (x i)
-  have het := hDet R₀ (x i) hi
-  obtain ⟨ι, hιc, hιb⟩ := exists_isClosedImmersion_levelSet R c 𝔉.U 𝔉.isAffineOpen_U 𝔉.f R₀ (x i)
-    hfin
-  exact ⟨R₀, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance,
-    inferInstance, (R₀ ⊗[R] Γ(C, 𝔉.U) ⧸ Ideal.span {(1 : R₀) ⊗ₜ[R] 𝔉.f - x i ⊗ₜ[R] (1 : Γ(C,
-      𝔉.U))}), inferInstance, inferInstance, hfin, het, ι, hιc, hιb, by rw [hrank]; exact hNm⟩
+  obtain ⟨F, bound, good⟩ := h𝔉 N
+  obtain ⟨S, ring, coeff, fin, et, flat, loc, noeth, _, B, ringB, algB, finB, etB, i, closed,
+    square, degree⟩ := F.exists_etale_fibre good
+  exact ⟨S, ring, coeff, fin, et, flat, loc, noeth, B, ringB, algB, finB, etB, i, closed, square,
+    bound.trans degree.ge⟩
+
 end AlgebraicGeometry.SmoothProperCurve
-end ProofImplementation

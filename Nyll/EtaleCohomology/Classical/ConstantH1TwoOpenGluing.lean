@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,10 +23,19 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open EtaleFundamentalGroups.Cohomology
 
 namespace EtaleCohomology
+
+private theorem comparison_hom {D : Type*} [Category* D] {X Y Z W : D}
+    (i : X ≅ Y) (j : Y ≅ Z) (e : W ≅ Z) (c : X ⟶ W)
+    (h : e.inv = j.inv ≫ i.inv ≫ c) : c ≫ e.hom = i.hom ≫ j.hom := by
+  apply (cancel_mono e.inv).mp
+  rw [Category.assoc, e.hom_inv_id, Category.comp_id, Category.assoc, h,
+    j.hom_inv_id_assoc, i.hom_inv_id_assoc]
 
 /-- Forward coherence of the original constant comparisons. -/
 theorem constantEtaleRestrictionIso_object
@@ -36,34 +45,13 @@ theorem constantEtaleRestrictionIso_object
       (constantEtaleRestrictionIso W.hom A).hom =
     (etaleRestriction g.left AddCommGrpCat.{u}).map
         (constantEtaleRestrictionIso V.hom A).hom ≫
-      (constantEtaleRestrictionIso g.left A).hom := by
-  let R := etaleRestriction g.left AddCommGrpCat.{u}
-  let eV := constantEtaleRestrictionIso V.hom A
-  let eW := constantEtaleRestrictionIso W.hom A
-  let eg := constantEtaleRestrictionIso g.left A
-  let c := (etaleRestrictionObjectIso g).hom.app
-    ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A)
-  have hi : eW.inv = eg.inv ≫ R.map eV.inv ≫ c :=
-    constantEtaleRestrictionIso_object_inv g A
-  have hcancel : R.map eV.inv ≫ R.map eV.hom = 𝟙 _ :=
-    (R.map_comp eV.inv eV.hom).symm.trans
-      ((congrArg R.map eV.inv_hom_id).trans (R.map_id _))
-  have hright : (eg.inv ≫ R.map eV.inv) ≫ (R.map eV.hom ≫ eg.hom) = 𝟙 _ :=
-    (Category.assoc eg.inv (R.map eV.inv) (R.map eV.hom ≫ eg.hom)).trans
-      ((congrArg (fun z => eg.inv ≫ z)
-        (Category.assoc (R.map eV.inv) (R.map eV.hom) eg.hom).symm).trans
-        ((congrArg (fun z => eg.inv ≫ (z ≫ eg.hom)) hcancel).trans
-          ((congrArg (fun z => eg.inv ≫ z) (Category.id_comp eg.hom)).trans eg.inv_hom_id)))
-  apply (cancel_epi (eg.inv ≫ R.map eV.inv)).mp
-  change (eg.inv ≫ R.map eV.inv) ≫ (c ≫ eW.hom) =
-    (eg.inv ≫ R.map eV.inv) ≫ (R.map eV.hom ≫ eg.hom)
-  calc
-    _ = (eg.inv ≫ R.map eV.inv ≫ c) ≫ eW.hom :=
-      (Category.assoc (eg.inv ≫ R.map eV.inv) c eW.hom).symm.trans
-        (congrArg (fun z => z ≫ eW.hom) (Category.assoc eg.inv (R.map eV.inv) c))
-    _ = eW.inv ≫ eW.hom := congrArg (fun z => z ≫ eW.hom) hi.symm
-    _ = 𝟙 _ := eW.inv_hom_id
-    _ = _ := hright.symm
+      (constantEtaleRestrictionIso g.left A).hom :=
+  comparison_hom
+    ((etaleRestriction g.left AddCommGrpCat.{u}).mapIso (constantEtaleRestrictionIso V.hom A))
+    (constantEtaleRestrictionIso g.left A) (constantEtaleRestrictionIso W.hom A)
+    ((etaleRestrictionObjectIso g).hom.app
+      ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A))
+    (constantEtaleRestrictionIso_object_inv g A)
 
 /-- Actual scheme pullback equals restriction with its actual constant comparison. -/
 theorem constantCohomologyPullback_restriction
@@ -150,28 +138,18 @@ theorem exists_constantCohomology_twoMono_gluing
       constantCohomologyPullback U.hom A n c = a ∧
         constantCohomologyPullback V.hom A n c = b := by
   let F := (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A
-  let a' := (constantEtaleObjectCohomologyEquiv U A n).symm a
-  let b' := (constantEtaleObjectCohomologyEquiv V A n).symm b
-  have hab' : (F.cohomologyPresheaf n).map (pullback.fst f g).op a' =
-      (F.cohomologyPresheaf n).map (pullback.snd f g).op b' := by
-    apply (constantEtaleObjectCohomologyEquiv (pullback f g) A n).injective
-    rw [constantEtaleObjectCohomologyEquiv_restriction,
-      constantEtaleObjectCohomologyEquiv_restriction]
-    simpa only [a', b', AddEquiv.apply_symm_apply] using hab
+  obtain ⟨a', rfl⟩ := (constantEtaleObjectCohomologyEquiv U A n).surjective a
+  obtain ⟨b', rfl⟩ := (constantEtaleObjectCohomologyEquiv V A n).surjective b
+  have hab' := (constantEtaleObjectCohomologyEquiv (pullback f g) A n).injective
+    ((constantEtaleObjectCohomologyEquiv_restriction (pullback.fst f g) A n a').trans
+      (hab.trans (constantEtaleObjectCohomologyEquiv_restriction (pullback.snd f g) A n b').symm))
   obtain ⟨c', hca, hcb⟩ := exists_etale_cohomology_gluing f g hc F n a' b' hab'
-  let c := (sheafCohomologyTerminalEquiv X.smallEtaleTopology hT F n).symm c'
+  obtain ⟨c, rfl⟩ :=
+    (sheafCohomologyTerminalEquiv X.smallEtaleTopology hT F n).surjective c'
   refine ⟨c, ?_, ?_⟩
-  · rw [← constantEtaleObjectCohomologyEquiv_terminal_restriction hT f]
-    change constantEtaleObjectCohomologyEquiv U A n
-      ((F.cohomologyPresheaf n).map f.op
-        ((sheafCohomologyTerminalEquiv X.smallEtaleTopology hT F n) c)) = a
-    rw [AddEquiv.apply_symm_apply, hca]
-    exact AddEquiv.apply_symm_apply _ a
-  · rw [← constantEtaleObjectCohomologyEquiv_terminal_restriction hT g]
-    change constantEtaleObjectCohomologyEquiv V A n
-      ((F.cohomologyPresheaf n).map g.op
-        ((sheafCohomologyTerminalEquiv X.smallEtaleTopology hT F n) c)) = b
-    rw [AddEquiv.apply_symm_apply, hcb]
-    exact AddEquiv.apply_symm_apply _ b
+  · exact (constantEtaleObjectCohomologyEquiv_terminal_restriction hT f A n c).symm.trans
+      (congrArg (constantEtaleObjectCohomologyEquiv U A n) hca)
+  · exact (constantEtaleObjectCohomologyEquiv_terminal_restriction hT g A n c).symm.trans
+      (congrArg (constantEtaleObjectCohomologyEquiv V A n) hcb)
 
 end EtaleCohomology

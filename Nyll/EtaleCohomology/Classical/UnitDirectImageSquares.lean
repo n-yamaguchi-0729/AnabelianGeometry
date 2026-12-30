@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.KummerPullback
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.AlgebraicGeometry.Sites.Small
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
@@ -28,6 +28,8 @@ maps as well as to dominant morphisms.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -50,10 +52,10 @@ def etaleUnitDirectImageOverSchemeMap (W : X.Etale) :
 
 private theorem unitDirectImageOverSchemeMap_naturality
     {A B : X.Etale} (m : A ⟶ B) :
-    ((etaleBaseChange j).map m).left ≫ etaleUnitDirectImageOverSchemeMap i j g h B =
-      etaleUnitDirectImageOverSchemeMap i j g h A ≫ ((etaleBaseChange i).map m).left := by
-  let a : pullback A.hom j ⟶ pullback B.hom j := ((etaleBaseChange j).map m).left
-  let b : pullback A.hom i ⟶ pullback B.hom i := ((etaleBaseChange i).map m).left
+    ((smallEtaleBaseChange j).map m).left ≫ etaleUnitDirectImageOverSchemeMap i j g h B =
+      etaleUnitDirectImageOverSchemeMap i j g h A ≫ ((smallEtaleBaseChange i).map m).left := by
+  let a : pullback A.hom j ⟶ pullback B.hom j := ((smallEtaleBaseChange j).map m).left
+  let b : pullback A.hom i ⟶ pullback B.hom i := ((smallEtaleBaseChange i).map m).left
   have ha : a ≫ pullback.fst B.hom j = pullback.fst A.hom j ≫ m.left :=
     pullback.lift_fst _ _ _
   have hb : b ≫ pullback.fst B.hom i = pullback.fst A.hom i ≫ m.left :=
@@ -97,9 +99,9 @@ def etaleUnitDirectImageOverMap :
        let P : Scheme.{u}ᵒᵖ ⥤ AddCommGrpCat.{u} :=
     FppfRepresentableGroupSchemeSheaf.GmAbelianSheaf.obj
        let a : pullback B.unop.hom j ⟶ pullback A.unop.hom j :=
-         ((etaleBaseChange j).map m.unop).left
+         ((smallEtaleBaseChange j).map m.unop).left
        let b : pullback B.unop.hom i ⟶ pullback A.unop.hom i :=
-         ((etaleBaseChange i).map m.unop).left
+         ((smallEtaleBaseChange i).map m.unop).left
        change P.map b.op ≫ P.map (etaleUnitDirectImageOverSchemeMap i j g h B.unop).op =
          P.map (etaleUnitDirectImageOverSchemeMap i j g h A.unop).op ≫ P.map a.op
        have hs : a ≫ etaleUnitDirectImageOverSchemeMap i j g h A.unop =

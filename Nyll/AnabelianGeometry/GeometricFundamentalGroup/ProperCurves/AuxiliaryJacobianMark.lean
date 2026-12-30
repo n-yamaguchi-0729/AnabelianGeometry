@@ -1,14 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SectionCompEqSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothSectionLifting
 public import Nyll.SchemeTheory.LocalGeometry.Points
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
@@ -46,7 +46,8 @@ theorem exists_finiteEtale_auxiliaryMark_of_smoothProper
     rw [Category.assoc, pullback.condition, ← Category.assoc, hy₀]
     simp only [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.id_comp]
   obtain ⟨ε, hε, _⟩ :=
-    exists_section_comp_eq_of_smooth_of_henselianLocalRing c (y₀ ≫ pullback.fst c s) hpoint
+    Smooth.exists_comp_eq_id_and_specMap_comp_eq_of_henselianLocalRing
+      c (y₀ ≫ pullback.fst c s) hpoint
   have : IsClosedImmersion (ε ≫ c) := by rw [hε]; infer_instance
   let : IsClosedImmersion ε := IsClosedImmersion.of_comp ε c
   have hcomp : ε.toImage ≫ (ε.ker.subschemeι ≫ c) = 𝟙 _ := by

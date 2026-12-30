@@ -37,7 +37,7 @@ and deck scalings describe its cartesian generic chart. Its finite residue is th
 the valuation of the chart radicand modulo the exponent. -/
 theorem finiteResidue_of_cartesianRootDisplacement
     (W : FiniteEtale X) (sc : rootsOfUnity (n : ℕ) K → (W ⟶ W)) :
-    let a := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+    let a := j.denseFieldMap hj (M.ffEquiv (w.val : F))
     let f := X.fromSpecStalk (genericPoint X)
     let e := baseToFunctionField (j ≫ M.toBase)
     ∀ (β : Ω), β ^ (n : ℕ) = algebraMap X.functionField Ω a →
@@ -69,7 +69,7 @@ theorem finiteResidue_of_cartesianRootDisplacement
     intro h
     apply (Units.ne_zero w.val)
     apply M.ffEquiv.injective
-    apply (j.functionFieldMap hj).injective
+    apply (j.denseFieldMap hj).injective
     exact h.trans (by rw [map_zero, map_zero])
   have hχ : (finiteH1CharacterEquiv A basePoint c).toMul = χ := by
     apply ContinuousMonoidHom.ext

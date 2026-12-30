@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Models.Divisors.CartierStalkMultiplicity
 public import Nyll.AlgebraicCurves.Models.Charts.FiniteComplIsOpen
-public import Nyll.SchemeTheory.Divisors.StalkIdealSupport
+public import Nyll.SchemeTheory.Divisors.SubschemeStalk
 
 /-!
 # The function-field modulus of an actual Cartier divisor
@@ -36,11 +36,11 @@ variable {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
 
 /-- The exponent is zero exactly away from the scheme-theoretic Cartier support. -/
 theorem cartierMultiplicity_eq_zero_iff (x : closedPoints M.C) :
-    M.cartierMultiplicity I hI x = 0 ↔ x.1 ∉ I.support := by
-  have h : I.stalkIdeal x.1 = ⊤ ↔ M.cartierMultiplicity I hI x = 0 := by
+    M.cartierMultiplicity I hI x = 0 ↔ x.val ∉ I.support := by
+  have h : I.stalkIdeal x.val = ⊤ ↔ M.cartierMultiplicity I hI x = 0 := by
     rw [M.stalkIdeal_eq_maximalIdeal_pow I hI x, Ideal.pow_eq_top_iff]
-    exact or_iff_right (IsLocalRing.maximalIdeal.isMaximal (M.C.presheaf.stalk x.1)).ne_top
-  exact h.symm.trans (I.stalkIdeal_eq_top_iff_notMem_support x.1)
+    exact or_iff_right (IsLocalRing.maximalIdeal.isMaximal (M.C.presheaf.stalk x.val)).ne_top
+  exact h.symm.trans (I.stalkIdeal_eq_top_iff (x := x.val))
 
 include hI in
 /-- A Cartier ideal on the model has finite support, proved from the nonzero
@@ -50,7 +50,7 @@ theorem cartierSupport_finite : (I.support : Set M.C).Finite := by
     let J : Ideal M.C.functionField := I.stalkIdeal (genericPoint M.C)
     exact (Ideal.eq_bot_or_top J).resolve_left (hI.stalkIdeal_ne_bot (genericPoint M.C))
   have hη : genericPoint M.C ∉ I.support :=
-    (I.stalkIdeal_eq_top_iff_notMem_support (genericPoint M.C)).mp htop
+    (I.stalkIdeal_eq_top_iff (x := genericPoint M.C)).mp htop
   have h := finite_compl_of_isOpen M.toBase I.support.compl ⟨genericPoint M.C, hη⟩
   simpa only [TopologicalSpace.Closeds.coe_compl, compl_compl] using h
 
@@ -58,14 +58,14 @@ theorem cartierSupport_finite : (I.support : Set M.C).Finite := by
 theorem cartierMultiplicity_support_finite :
     (Function.support (fun w : Place K F =>
       M.cartierMultiplicity I hI (M.placeEquiv.symm w))).Finite := by
-  let p : Place K F → M.C := fun w => (M.placeEquiv.symm w).1
+  let p : Place K F → M.C := fun w => (M.placeEquiv.symm w).val
   have hp : Function.Injective p := Subtype.val_injective.comp M.placeEquiv.symm.injective
   have hpre : (p ⁻¹' (I.support : Set M.C)).Finite :=
     Set.Finite.preimage hp.injOn (M.cartierSupport_finite I hI)
   apply hpre.subset
   intro w hw
   change M.cartierMultiplicity I hI (M.placeEquiv.symm w) ≠ 0 at hw
-  change (M.placeEquiv.symm w).1 ∈ I.support
+  change (M.placeEquiv.symm w).val ∈ I.support
   by_contra hn
   exact hw ((M.cartierMultiplicity_eq_zero_iff I hI (M.placeEquiv.symm w)).mpr hn)
 
@@ -81,7 +81,7 @@ theorem cartierModulus_apply (w : Place K F) :
 
 /-- Its support condition agrees with support of the original scheme modulus. -/
 theorem cartierModulus_eq_zero_iff (w : Place K F) :
-    M.cartierModulus I hI w = 0 ↔ (M.placeEquiv.symm w).1 ∉ I.support :=
+    M.cartierModulus I hI w = 0 ↔ (M.placeEquiv.symm w).val ∉ I.support :=
   M.cartierMultiplicity_eq_zero_iff I hI (M.placeEquiv.symm w)
 
 end AlgebraicCurve.CurveModel

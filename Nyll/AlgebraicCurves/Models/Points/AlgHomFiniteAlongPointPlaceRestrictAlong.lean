@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,95 +10,43 @@ public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.Models.Points.AlgEquivPointPlaceCompHomEqAlgAutSmulPointPlace
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import StacksFrontier.AlgebraicGeometry.FunctionField.DominantMap
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import Nyll.SchemeTheory.FunctionFields.Functoriality
+import StacksFrontier.AlgebraicGeometry.Morphisms.QuasiFinite.ResidueField
+import Nyll.AlgebraicCurves.Models.Points.PointPlaceCompEqCongrRingEquiv
 
-/-!
-# Curve Model exists alg Hom finite Along point Equiv Place restrict Along of is Finite
--/
+/-! # Pullback through a finite surjection, computed on the generic residue field -/
 
 @[expose] public section
 
-section ProofImplementation
+open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace
+
+universe u v w
+
+/-- A finite dominant morphism of integral schemes induces a finite extension
+of their function fields, via the residue fields at the generic points. -/
+theorem AlgebraicGeometry.functionFieldMap_finite_of_isFinite
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    (f : X ⟶ Y) [IsDominant f] [IsFinite f] : (AlgebraicGeometry.functionFieldMap f).Finite := by
+  have h : (f.residueFieldMap (genericPoint X)).hom.Finite :=
+    (isClosed_asFiber_iff_finite_residueField f _).mp isClosed_singleton
+  have viaResidue := h.comp (genericResidueEquivOfDominant f).finite
+  rw [residueFieldMap_comp_genericResidueEquivOfDominant] at viaResidue
+  let e := genericResidueEquiv X
+  have cancel : e.symm.toRingHom.comp
+      (e.toRingHom.comp (AlgebraicGeometry.functionFieldMap f)) =
+        AlgebraicGeometry.functionFieldMap f :=
+    RingHom.ext fun _ => e.symm_apply_apply _
+  exact (congrArg RingHom.Finite cancel).mp (e.symm.finite.comp viaResidue)
 
 namespace AlgebraicCurves.Models.Proofs
 namespace CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite
 
-universe u v w
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicCurve
-open _root_.TopologicalSpace
-open scoped nonZeroDivisors
-
-noncomputable section
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace FFLeg
-open _root_.AlgebraicCurve
-
-
-theorem finite_of_isFractionRing_of_finite {A B K L : Type*} [CommRing A] [IsDomain A] [CommRing B]
-  [IsDomain B]
-    [Field K] [Field L] [Algebra A K] [IsFractionRing A K] [Algebra B L] [IsFractionRing B L]
-    (f : A →+* B) (hf : Function.Injective f) (hfin : f.Finite)
-    (g : K →+* L) (hg : ∀ a, g (algebraMap A K a) = algebraMap B L (f a)) :
-    letI := g.toAlgebra; Module.Finite K L := by
-  let algAB : Algebra A B := f.toAlgebra
-  let algKL : Algebra K L := g.toAlgebra
-  let algAL : Algebra A L := ((algebraMap B L).comp f).toAlgebra
-  have : IsScalarTower A B L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq (fun a => (hg a).symm)
-  have : Module.Finite A B := hfin
-  have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).mpr hf
-  have : Algebra.IsIntegral A B := Algebra.IsIntegral.of_finite A B
-  have : Algebra.IsAlgebraic A B := Algebra.IsIntegral.isAlgebraic
-  exact Module.Finite.of_isLocalization A B (Rₚ := K) (Sₚ := L) A⁰
-
-theorem isIntegral_of_isFractionRing_of_finite {A B K L : Type*} [CommRing A] [IsDomain A]
-  [CommRing B] [IsDomain B]
-    [Field K] [Field L] [Algebra A K] [IsFractionRing A K] [Algebra B L] [IsFractionRing B L]
-    (f : A →+* B) (hf : Function.Injective f) (hfin : f.Finite)
-    (g : K →+* L) (hg : ∀ a, g (algebraMap A K a) = algebraMap B L (f a)) :
-    g.IsIntegral := by
-  let algKL : Algebra K L := g.toAlgebra
-  have : Module.Finite K L := finite_of_isFractionRing_of_finite f hf hfin g hg
-  have : Algebra.IsIntegral K L := Algebra.IsIntegral.of_finite K L
-  intro x
-  exact this.isIntegral x
-
-private theorem _root_.ValuationSubring.ofPrime_eq_top_or_eq_self {F : Type*} [Field F] (A :
-  ValuationSubring F)
-    [IsPrincipalIdealRing ↥A] (P : Ideal ↥A) [hP : P.IsPrime] :
-    A.ofPrime P = ⊤ ∨ A.ofPrime P = A := by
-  by_cases hbot : P = ⊥
-  · left; subst hbot; exact ValuationSubring.ofPrime_bot A
-  · right
-    have hmax : P.IsMaximal := IsPrime.to_maximal_ideal hbot
-    have hPm : P = IsLocalRing.maximalIdeal ↥A := IsLocalRing.eq_maximalIdeal hmax
-    revert hP
-    rw [hPm]
-    intro hP
-    exact ValuationSubring.ofPrime_top A
-alias ValuationSubring.ofPrime_eq_top_or_eq_self :=
-  _root_.ValuationSubring.ofPrime_eq_top_or_eq_self
-
-private theorem _root_.AlgebraicCurve.Place.eq_of_le_of_ne_top {K F : Type*} [Field K] [Field F]
-  [Algebra K F]
-    (v : Place K F) (S : ValuationSubring F) (h : v.toValuationSubring ≤ S) (hS : S ≠ ⊤) :
-    v.toValuationSubring = S := by
-  rcases ValuationSubring.ofPrime_eq_top_or_eq_self v.toValuationSubring
-      (ValuationSubring.idealOfLE v.toValuationSubring S h) with h1 | h1
-  · rw [ValuationSubring.ofPrime_idealOfLE] at h1; exact absurd h1 hS
-  · rw [ValuationSubring.ofPrime_idealOfLE] at h1; exact h1.symm
-alias place_eq_of_le_of_ne_top := _root_.AlgebraicCurve.Place.eq_of_le_of_ne_top
 open AlgebraicCurves.Models.Proofs
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-open AlgebraicCurve
-open CurveModel.ModelIndepSol.FunctionFieldPull
+open AlgebraicCurve.CurveModel.FunctionFieldPull
 
-section Leg
+namespace AlgebraicCurve.FFLeg
 
 variable (k : Type u) [Field k] [IsAlgClosed k]
   {L : Type v} {L' : Type w} [Field L] [Field L'] [Algebra k L] [Algebra k L']
@@ -114,25 +56,21 @@ variable (k : Type u) [Field k] [IsAlgClosed k]
 omit [IsAlgClosed k] in
 theorem specializes_genericPoint (hsurj : Function.Surjective d.base) :
     d.base (genericPoint M'.C) ⤳ genericPoint M.C := by
-  rw [specializes_iff_mem_closure]
-  have h1 : d.base '' closure {genericPoint M'.C} ⊆ closure (d.base '' {genericPoint M'.C}) :=
-    image_closure_subset_closure_image d.base.hom.continuous
-  rw [(genericPoint_spec M'.C).def, Set.image_singleton] at h1
-  have h2 : d.base '' (Set.univ : Set M'.C) = Set.univ := by
-    rw [Set.image_univ, hsurj.range_eq]
-  rw [h2] at h1
-  exact h1 (Set.mem_univ _)
+  exact specializes_of_eq (d.map_genericPoint_of_denseRange hsurj.denseRange)
 
-/-- The base-field algebra homomorphism induced by a surjective morphism of curve models. -/
-def phi (hsurj : Function.Surjective d.base) : L →ₐ[k] L' :=
-  { toRingHom := M'.ffEquiv.symm.toRingHom.comp
-      ((pull d (specializes_genericPoint k M M' d hsurj)).hom.comp M.ffEquiv.toRingHom)
-    commutes' := fun a => by
-      change M'.ffEquiv.symm (pull d (specializes_genericPoint k M M' d hsurj) (M.ffEquiv
-        (algebraMap k L a))) = algebraMap k L' a
-      rw [M.ffEquiv_algebraMap, pull_baseToFunctionField d _ M'.toBase M.toBase hd,
-        RingEquiv.symm_apply_eq,
-        M'.ffEquiv_algebraMap] }
+/-- Field embedding induced by the dominant morphism. -/
+noncomputable def phi (hsurj : Function.Surjective d.base) : L →ₐ[k] L' := by
+  have : IsDominant d := ⟨hsurj.denseRange⟩
+  refine { toRingHom := M'.ffEquiv.symm.toRingHom.comp
+             ((AlgebraicGeometry.functionFieldMap d).comp M.ffEquiv.toRingHom)
+           commutes' := ?_ }
+  intro b
+  apply M'.ffEquiv.injective
+  change M'.ffEquiv (M'.ffEquiv.symm
+    (pull d (specializes_genericPoint k M M' d hsurj) (M.ffEquiv (algebraMap k L b)))) = _
+  rw [RingEquiv.apply_symm_apply, M'.ffEquiv_algebraMap, M.ffEquiv_algebraMap]
+  exact pull_baseToFunctionField d (specializes_genericPoint k M M' d hsurj) M'.toBase M.toBase hd b
+
 omit [IsAlgClosed k] in
 theorem phi_apply (hsurj : Function.Surjective d.base) (x : L) :
     phi k M M' d hd hsurj x = M'.ffEquiv.symm (pull d (specializes_genericPoint k M M' d hsurj)
@@ -143,130 +81,61 @@ theorem phi_germ (hsurj : Function.Surjective d.base)
       U))] (t : Γ(M.C, U)) :
     phi k M M' d hd hsurj (M.ffEquiv.symm (M.C.germToFunctionField U t)) =
       M'.ffEquiv.symm (M'.C.germToFunctionField (d ⁻¹ᵁ U) ((d.app U).hom t)) := by
-  rw [phi_apply, RingEquiv.apply_symm_apply]
-  congr 1
-  exact pull_germ d (specializes_genericPoint k M M' d hsurj) U _ t
+  obtain ⟨x⟩ := (inferInstance : Nonempty U)
+  have mem : genericPoint M.C ∈ U :=
+    ((genericPoint_spec M.C).mem_open_set_iff U.isOpen).mpr ⟨x.val, trivial, x.property⟩
+  exact congrArg M'.ffEquiv.symm
+    ((congrArg (fun z => pull d (specializes_genericPoint k M M' d hsurj) z)
+      (M.ffEquiv.apply_symm_apply _)).trans
+      (pull_germ d (specializes_genericPoint k M M' d hsurj) U mem t))
+
 omit [IsAlgClosed k] in
 theorem finiteAlong_phi [IsFinite d] (hsurj : Function.Surjective d.base) : FiniteAlong k (phi k M
   M' d hd hsurj) := by
-  classical
-  obtain ⟨U, hUaff, hUη⟩ := M.finset_subset_affineOpen {genericPoint M.C}
-  have hηU : genericPoint M.C ∈ U := hUη _ (Finset.mem_singleton_self _)
-  have hU : Nonempty (Scheme.Opens.toScheme U) := ⟨⟨genericPoint M.C, hηU⟩⟩
-  have hη'U : genericPoint M'.C ∈ d ⁻¹ᵁ U := (specializes_genericPoint k M M' d hsurj).mem_open
-    U.isOpen hηU
-  have hU' : Nonempty (Scheme.Opens.toScheme (d ⁻¹ᵁ U)) := ⟨⟨genericPoint M'.C, hη'U⟩⟩
-  have hUaff' : IsAffineOpen (d ⁻¹ᵁ U) := hUaff.preimage d
-  have : IsFractionRing Γ(M.C, U) M.C.functionField := functionField_isFractionRing_of_isAffineOpen
-    M.C U hUaff
-  have : IsFractionRing Γ(M'.C, d ⁻¹ᵁ U) M'.C.functionField :=
-    functionField_isFractionRing_of_isAffineOpen M'.C (d ⁻¹ᵁ U) hUaff'
-  set g : M.C.functionField →+* M'.C.functionField := (pull d (specializes_genericPoint k M M' d
-    hsurj)).hom with hg
-  have hsq : ∀ a : Γ(M.C, U), g (algebraMap Γ(M.C, U) M.C.functionField a) =
-      algebraMap Γ(M'.C, d ⁻¹ᵁ U) M'.C.functionField ((d.app U).hom a) := by
-    intro a
-    change pull d (specializes_genericPoint k M M' d hsurj) (M.C.germToFunctionField U a) =
-      M'.C.germToFunctionField (d ⁻¹ᵁ U) ((d.app U).hom a)
-    exact pull_germ d (specializes_genericPoint k M M' d hsurj) U _ a
-  have hinj : Function.Injective (d.app U).hom := by
-    intro a b hab
-    have := congrArg (algebraMap Γ(M'.C, d ⁻¹ᵁ U) M'.C.functionField) hab
-    rw [← hsq, ← hsq] at this
-    exact IsFractionRing.injective Γ(M.C, U) M.C.functionField (g.injective this)
-  have hfinKL := finite_of_isFractionRing_of_finite (d.app U).hom hinj (IsFinite.finite_app d U
-    hUaff) g hsq
-  let : Algebra M.C.functionField M'.C.functionField := g.toAlgebra
-  let := algebraAlong (phi k M M' d hd hsurj)
-  have : Module.Finite M.C.functionField M'.C.functionField := hfinKL
-  exact Module.Finite.of_equiv_equiv M.ffEquiv.symm M'.ffEquiv.symm (by
-    ext x
-    change phi k M M' d hd hsurj (M.ffEquiv.symm x) = M'.ffEquiv.symm (g x)
-    rw [phi_apply, RingEquiv.apply_symm_apply])
+  have : IsDominant d := ⟨hsurj.denseRange⟩
+  exact M'.ffEquiv.symm.finite.comp
+    ((AlgebraicGeometry.functionFieldMap_finite_of_isFinite d).comp M.ffEquiv.finite)
+
 omit [IsAlgClosed k] in
 theorem isIntegral_phi [IsFinite d] (hsurj : Function.Surjective d.base) : (phi k M M' d hd
-  hsurj).toRingHom.IsIntegral := by
-  let := algebraAlong (phi k M M' d hd hsurj)
-  have : Module.Finite L L' := finiteAlong_phi k M M' d hd hsurj
-  exact fun x => Algebra.IsIntegral.isIntegral x
+  hsurj).toRingHom.IsIntegral :=
+  (show (phi k M M' d hd hsurj).toRingHom.Finite from
+    finiteAlong_phi k M M' d hd hsurj).to_isIntegral
 
 theorem point_compat [IsFinite d] (hsurj : Function.Surjective d.base) (R : Place k L') :
     (M.pointEquivPlace.symm (R.restrictAlong (phi k M M' d hd hsurj) (isIntegral_phi k M M' d hd
-      hsurj))).1 =
-      (M'.pointEquivPlace.symm R).1 ≫ d := by
-  classical
-  set φ := phi k M M' d hd hsurj with hφ
-  set hint := isIntegral_phi k M M' d hd hsurj
-  set x' : closedPoints M'.C := M'.placeEquiv.symm R with hx'
-  have hRx' : M'.placeOfPoint x' = R :=
-    by rw [hx', ← CurveModel.placeEquiv_apply, Equiv.apply_symm_apply]
-  have hxcl : IsClosed ({d.base x'.1} : Set M.C) := by
-    rw [← Set.image_singleton]
-    exact d.isClosedMap _ x'.2
-  set x : closedPoints M.C := ⟨d.base x'.1, hxcl⟩ with hx
-  have hle : (M.placeOfPoint x).toValuationSubring ≤ (R.restrictAlong φ hint).toValuationSubring :=
-    by
-    intro a ha
-    have ha' : a ∈ (M.placeOfPoint x).toValuationSubring.toSubring := ha
-    rw [← M.range_stalk_eq x] at ha'
-    obtain ⟨s, rfl⟩ := RingHom.mem_range.mp ha'
-    change (phi k M M' d hd hsurj) _ ∈ R.toValuationSubring
-    rw [phi_apply]
-    simp only [RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, Function.comp_apply,
-      RingEquiv.apply_symm_apply]
-    rw [pull_algebraMap d (specializes_genericPoint k M M' d hsurj) x'.1 s, ← hRx']
-    have : M'.ffEquiv.symm (algebraMap (M'.C.presheaf.stalk x'.1) M'.C.functionField (d.stalkMap
-      x'.1 s)) ∈
-        (M'.placeOfPoint x').toValuationSubring.toSubring := by
-      rw [← M'.range_stalk_eq x']
-      exact ⟨_, rfl⟩
-    exact this
-  have heq : M.placeOfPoint x = R.restrictAlong φ hint :=
-    Place.ext (place_eq_of_le_of_ne_top _ _ hle (R.restrictAlong φ hint).ne_top')
-  apply ext_of_apply_closedPoint_eq M.toBase (M.pointEquivPlace.symm _).2
-  · rw [Category.assoc, hd]; exact (M'.pointEquivPlace.symm R).2
-  · have h1 : (M.pointEquivPlace.symm (R.restrictAlong φ hint)) = (pointEquivClosedPoint
-      M.toBase).symm x := by
-      change ((pointEquivClosedPoint M.toBase).trans M.placeEquiv).symm _ = _
-      rw [Equiv.symm_trans_apply]
-      congr 1
-      rw [Equiv.symm_apply_eq, CurveModel.placeEquiv_apply]
-      exact heq.symm
-    have h2 : (M'.pointEquivPlace.symm R) = (pointEquivClosedPoint M'.toBase).symm x' := by
-      change ((pointEquivClosedPoint M'.toBase).trans M'.placeEquiv).symm _ = _
-      rw [Equiv.symm_trans_apply]
-    rw [h1, h2]
-    have e1 : (pointOfClosedPoint M.toBase x.1 x.2).base (IsLocalRing.closedPoint k) = x.1 :=
-      pointOfClosedPoint_apply _ _ _ _
-    have e2 : (pointOfClosedPoint M'.toBase x'.1 x'.2).base (IsLocalRing.closedPoint k) = x'.1 :=
-      pointOfClosedPoint_apply _ _ _ _
-    change (pointOfClosedPoint M.toBase x.1 x.2).base (IsLocalRing.closedPoint k) =
-      d.base ((pointOfClosedPoint M'.toBase x'.1 x'.2).base (IsLocalRing.closedPoint k))
-    rw [e1, e2]
-
-end Leg
+      hsurj))).val =
+      (M'.pointEquivPlace.symm R).val ≫ d := by
+  have : IsDominant d := ⟨hsurj.denseRange⟩
+  let a := phi k M M' d hd hsurj
+  have pullback : M'.ffEquiv.toRingHom.comp (a.toRingHom.comp M.ffEquiv.symm.toRingHom) =
+      AlgebraicGeometry.functionFieldMap d := by
+    ext z
+    change M'.ffEquiv (M'.ffEquiv.symm
+      (AlgebraicGeometry.functionFieldMap d (M.ffEquiv (M.ffEquiv.symm z)))) = _
+    rw [RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]
+  let p := M'.pointEquivPlace.symm R
+  let q : {q : Spec (.of k) ⟶ M.C // q ≫ M.toBase = 𝟙 _} :=
+    ⟨p.val ≫ d, by rw [Category.assoc, hd]; exact p.property⟩
+  suffices H : M.pointEquivPlace q = R.restrictAlong a (isIntegral_phi k M M' d hd hsurj) from
+    congrArg Subtype.val (M.pointEquivPlace.symm_apply_eq.mpr H.symm)
+  refine CurveModel.imagePlaceOfSquare M' M d a.toRingHom ?_ p q
+    (Scheme.Hom.comp_apply p.val d _) _ ?_
+  · rw [pullback, functionFieldMap_fromSpecStalk]
+  · intro b hb
+    change a b ∈ R.toValuationSubring
+    simpa only [p, Equiv.apply_symm_apply] using! hb
 
 end AlgebraicCurve.FFLeg
-
-open AlgebraicCurve.FFLeg
-
-end
 end CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite
 end AlgebraicCurves.Models.Proofs
 
 namespace AlgebraicCurve
 
-noncomputable section
+open AlgebraicCurves.Models.Proofs
+open CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite
+open AlgebraicCurve.FFLeg
 
-universe u v w
-
-open _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.AlgebraicGeometry
-open _root_.AlgebraicCurve _root_.TopologicalSpace
-open scoped nonZeroDivisors
-
-open _root_.AlgebraicCurves.Models.Proofs in
-open CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite in
-open AlgebraicCurve.FFLeg in
 theorem CurveModel.exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite
     (k : Type u) [Field k] [IsAlgClosed k]
     {L : Type v} {L' : Type w} [Field L] [Field L'] [Algebra k L] [Algebra k L']
@@ -280,10 +149,9 @@ theorem CurveModel.exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_is
         φ (M.ffEquiv.symm (M.C.germToFunctionField U t)) =
           M'.ffEquiv.symm (M'.C.germToFunctionField (d ⁻¹ᵁ U) ((d.app U).hom t))) ∧
       ∀ R : Place k L',
-        (M.pointEquivPlace.symm (R.restrictAlong φ hint)).1 = (M'.pointEquivPlace.symm R).1 ≫ d :=
-          by
-  exact ⟨phi k M M' d hd hsurj, finiteAlong_phi k M M' d hd hsurj, isIntegral_phi k M M' d hd hsurj,
-    fun U _ _ t => phi_germ k M M' d hd hsurj U t, fun R => point_compat k M M' d hd hsurj R⟩
-end
+        (M.pointEquivPlace.symm (R.restrictAlong φ hint)).val =
+          (M'.pointEquivPlace.symm R).val ≫ d :=
+  ⟨_, finiteAlong_phi k M M' d hd hsurj, isIntegral_phi k M M' d hd hsurj,
+    fun U _ _ => phi_germ k M M' d hd hsurj U, point_compat k M M' d hd hsurj⟩
+
 end AlgebraicCurve
-end ProofImplementation

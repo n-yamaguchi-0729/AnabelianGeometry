@@ -85,7 +85,7 @@ def affineOverlapAlgEquiv
     (hα : α.hom ≫ Spec.map (CommRingCat.ofHom (affineOverlapSourceBase R B C).toRingHom) =
       Spec.map (CommRingCat.ofHom (affineOverlapTargetBase R B C).toRingHom)) :
     C ⊗[R] B ≃ₐ[B] B ⊗[R] C :=
-  AlgEquiv.ofRingEquiv (f := affineOverlapRingEquiv R B C α) fun b ↦ by
+  AlgEquiv.ofCommutes (e := affineOverlapRingEquiv R B C α) fun b ↦ by
     calc
       affineOverlapRingEquiv R B C α (algebraMap B (C ⊗[R] B) b) =
           affineOverlapRingEquiv R B C α

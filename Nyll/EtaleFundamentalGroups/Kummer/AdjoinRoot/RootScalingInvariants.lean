@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootScaling
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-! # The fixed algebra of a subgroup of the Kummer root scalings -/
 
@@ -30,7 +31,8 @@ def kummerRootPowerHom (a : R) (e m : ℕ) :
     AdjoinRoot (X ^ m - C a) →ₐ[R] AdjoinRoot (X ^ (e * m) - C a) :=
   AdjoinRoot.liftAlgHom _ (Algebra.ofId R _)
     ((AdjoinRoot.root (X ^ (e * m) - C a)) ^ e) (by
-      rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, ← pow_mul, adjoinRoot_root_pow]
+      rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, ← pow_mul,
+        Stacks.Nagata.PthRootDescent.root_pow_eq]
       exact sub_self _)
 
 @[simp] theorem kummerRootPowerHom_root (a : R) (e m : ℕ) :

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -350,9 +350,9 @@ private theorem affineEtaleIdentityClosedPointFiber_subsingleton
   constructor
   intro y z
   apply Subtype.ext
-  have hy : y.1 = x.1 := by
-    have hpoint := y.2
-    change Spec.map (CommRingCat.ofHom (algebraMap R R)) y.1 = x.1 at hpoint
+  have hy : y.val = x.val := by
+    have hpoint := y.property
+    change Spec.map (CommRingCat.ofHom (algebraMap R R)) y.val = x.val at hpoint
     have hmap : algebraMap R R = RingHom.id R := by
       ext r
       rfl
@@ -362,9 +362,9 @@ private theorem affineEtaleIdentityClosedPointFiber_subsingleton
       rfl
     rw [hId, Spec.map_id] at hpoint
     exact hpoint
-  have hz : z.1 = x.1 := by
-    have hpoint := z.2
-    change Spec.map (CommRingCat.ofHom (algebraMap R R)) z.1 = x.1 at hpoint
+  have hz : z.val = x.val := by
+    have hpoint := z.property
+    change Spec.map (CommRingCat.ofHom (algebraMap R R)) z.val = x.val at hpoint
     have hmap : algebraMap R R = RingHom.id R := by
       ext r
       rfl
@@ -534,7 +534,7 @@ noncomputable def affineClosedPointDivisorSheafToGenericUnitQuotientEquiv
       (op (affineEtaleSpecObject (R := R) (S := R)))) ≃+
     (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of R))).obj ⊤)) :=
   (affineClosedPointDivisorSectionFinsuppAddEquiv R hR).trans
     (EtaleFundamentalGroups.StrictHenselian.divisorGenericUnitQuotientGlobalSectionEquiv R)
@@ -549,7 +549,7 @@ noncomputable def affineClosedPointDivisorSheafToGenericUnitQuotient
       (op (affineEtaleSpecObject (R := R) (S := R)))) →+
     (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of R))).obj ⊤)) :=
   let hShape : HasColimitsOfShape
       (Discrete (closedPoints (Spec (CommRingCat.of R))))
@@ -563,7 +563,7 @@ noncomputable def affineClosedPointDivisorGenericUnitQuotientToSheaf
     (hR : ¬ IsField R)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of R))).obj ⊤))) :
     (closedPointDivisorSheaf (Spec (CommRingCat.of R))).obj.obj
       (op (affineEtaleSpecObject (R := R) (S := R))) :=
@@ -576,7 +576,7 @@ theorem affineClosedPointDivisorSheafToGenericUnitQuotient_rightInverse
     (hR : ¬ IsField R)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of R))).obj ⊤))) :
     affineClosedPointDivisorSheafToGenericUnitQuotient R hR
       (affineClosedPointDivisorGenericUnitQuotientToSheaf R hR q) = q := by

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,6 +8,8 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Nyll.AlgebraicCurves.FunctionFields.Constants.MemRangeAlgebraMapIsAlgebraic
 
 /-! # A prescribed generator gives a rational-function coordinate
 
@@ -20,6 +22,20 @@ supplied by the full place-order formula for that function.
 @[expose] public section
 
 noncomputable section
+
+namespace AlgebraicCurve.FunctionField
+
+/-- The rational function field embeds with a prescribed value outside an algebraically
+closed base field. -/
+theorem exists_ratFuncAlgHom_apply_X_eq {K F : Type*} [Field K] [IsAlgClosed K]
+    [Field F] [Algebra K F] {g : F} (hg : g ∉ Set.range (algebraMap K F)) :
+    ∃ φ : RatFunc K →ₐ[K] F, φ RatFunc.X = g := by
+  have htr : Transcendental K g := fun h => hg (mem_range_algebraMap_of_isAlgebraic h)
+  exact ⟨(IntermediateField.adjoin K ({g} : Set F)).val.comp
+      (RatFunc.algEquivOfTranscendental g htr).toAlgHom,
+    RatFunc.algEquivOfTranscendental_X g htr⟩
+
+end AlgebraicCurve.FunctionField
 
 namespace AnabelianGeometry.KummerTheory
 

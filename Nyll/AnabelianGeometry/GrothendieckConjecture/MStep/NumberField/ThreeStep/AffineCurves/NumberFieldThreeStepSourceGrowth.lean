@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ theorem exists_threeStep_sourceGrowthCover_of_charZero
     [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
     (U : C.Opens) (hU : (U : Set C).Nonempty) [IsAffine U]
     (hsmall : Nat.card (GeometricBoundaryPoint k K c U.ι) ≤ 2)
-    (hhyper : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ)) :
     let _ : Nonempty U := hU.to_subtype
     let _ : IsIntegral U := isIntegral_of_isOpenImmersion U.ι
@@ -82,14 +82,8 @@ theorem exists_threeStep_sourceGrowthCover_of_charZero
   let jbar := coefficientModelMap b c U.ι
   have hRange : Set.range jbar = Set.range W.ι := by
     let square := coefficientBaseChange_isPullback b c U.ι
-    have he : square.isoPullback.hom ≫ pullback.fst p U.ι = jbar := square.isoPullback_hom_fst
-    rw [← he]
-    change Set.range ((pullback.fst p U.ι) ∘ square.isoPullback.hom) = _
-    have hSurj : Function.Surjective square.isoPullback.hom :=
-      square.isoPullback.hom.homeomorph.surjective
-    rw [Set.range_comp, Set.range_eq_univ.mpr hSurj,
-      Set.image_univ, Scheme.Pullback.range_fst, Scheme.Opens.range_ι, Scheme.Opens.range_ι]
-    rfl
+    simpa only [Set.preimage_univ, Set.image_univ, Scheme.Opens.range_ι] using!
+      (Scheme.image_preimage_eq_of_isPullback square.flip Set.univ)
   have hPlaces : M.openBoundaryPlaces jbar = M.openBoundaryPlaces W.ι := by
     ext w
     change (M.placeEquiv.symm w).val ∉ Set.range jbar ↔
@@ -99,7 +93,7 @@ theorem exists_threeStep_sourceGrowthCover_of_charZero
       Nat.card (M.openBoundaryPlaces W.ι) := by
     rw [← hPlaces]
     exact Nat.card_congr (geometricBoundaryPointEquiv_baseChangeBoundaryPlaces k K c U.ι)
-  have hGenus : geometricGenus k c = genusFF K Cbar.functionField :=
+  have hGenus : SmoothProperCurve.geometricGenus k c = genusFF K Cbar.functionField :=
     geometricGenus_eq_genusFF_coefficientPullback k K c
   let : IsOpenImmersion (show (W : Scheme) ⟶ M.C from W.ι) :=
     inferInstanceAs (IsOpenImmersion W.ι)

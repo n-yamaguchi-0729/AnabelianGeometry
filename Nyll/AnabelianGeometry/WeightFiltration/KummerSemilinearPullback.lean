@@ -28,6 +28,8 @@ the cardinality scalar, while scheme pullback has the inverse orientation.
 
 universe uGeom uField₁ uField₂
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicCurve
@@ -77,11 +79,8 @@ theorem properKummerCohomology_semilinearPullback
         (constantCohomologyPullback θ.hom A 1 (M.kummerTorsionCohomology n hn ξ x)) := by
   intro ξ A
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (CommRingCat.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv
-      (Scheme.ΓSpecIso (CommRingCat.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   have : NeZero (n : ℕ) := ⟨n.ne_zero⟩
   have : NeZero ((n : ℕ) : K) := ⟨hn.ne_zero⟩
   let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥

@@ -76,9 +76,8 @@ theorem standardLubinTatePrimitivePredecessorInLevelField_coe
       (standardLubinTatePolynomialIterateOverField F π (n - m)) =
     _
   rw [standardLubinTateLevelGenerator_coe]
-  simp [standardLubinTatePolynomialIterateOverField,
-    standardLubinTatePolynomialIterateOverSeparableClosure,
-    Polynomial.eval_map, Polynomial.eval₂_map]
+  simp only [standardLubinTatePolynomialIterateOverField, Polynomial.eval₂_map,
+    standardLubinTatePolynomialIterateOverSeparableClosure, Polynomial.eval_map]
 
 /-- The independently chosen standard Lubin--Tate level fields form an
 increasing tower inside the fixed separable closure. -/

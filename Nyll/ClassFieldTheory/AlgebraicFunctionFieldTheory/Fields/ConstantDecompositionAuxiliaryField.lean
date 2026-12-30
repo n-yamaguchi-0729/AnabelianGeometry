@@ -134,18 +134,18 @@ private theorem exists_corrected_decomposition_automorphism
     (W : Place k E) (ρ : IdeleGroup.decompositionGroup (K := K) W)
     (δ : IdeleGroup.decompositionGroup (K := L) W)
     (R : Gal(E/K) →* G) (η : G) (m : ℕ)
-    (hδ : R (δ.1.restrictScalars K) = η) (hη : m ∣ orderOf (η * R ρ.1)) :
+    (hδ : R (δ.val.restrictScalars K) = η) (hη : m ∣ orderOf (η * R ρ.val)) :
     ∃ τ : IdeleGroup.decompositionGroup (K := K) W,
-      AlgEquiv.restrictNormalHom L τ.1 = AlgEquiv.restrictNormalHom L ρ.1 ∧
-        m ∣ orderOf (R τ.1) := by
-  let τ := δ.1.restrictScalars K * ρ.1
+      AlgEquiv.restrictNormalHom L τ.val = AlgEquiv.restrictNormalHom L ρ.val ∧
+        m ∣ orderOf (R τ.val) := by
+  let τ := δ.val.restrictScalars K * ρ.val
   have hτ : τ ∈ IdeleGroup.decompositionGroup (K := K) W := by
-    change (SemilinearAut.ofAlgAut (δ.1.restrictScalars k) *
-      SemilinearAut.ofAlgAut (ρ.1.restrictScalars k)) • W = W
+    change (SemilinearAut.ofAlgAut (δ.val.restrictScalars k) *
+      SemilinearAut.ofAlgAut (ρ.val.restrictScalars k)) • W = W
     rw [mul_smul, IdeleGroup.decompositionGroup_smul_eq W ρ]
     exact IdeleGroup.decompositionGroup_smul_eq W δ
-  refine ⟨⟨τ, hτ⟩, restrictNormalHom_mul_of_fixes_field δ.1 ρ.1, ?_⟩
-  change m ∣ orderOf (R (δ.1.restrictScalars K * ρ.1))
+  refine ⟨⟨τ, hτ⟩, restrictNormalHom_mul_of_fixes_field δ.val ρ.val, ?_⟩
+  change m ∣ orderOf (R (δ.val.restrictScalars K * ρ.val))
   rw [map_mul, hδ]
   exact hη
 
@@ -198,8 +198,8 @@ theorem exists_constantDecomposition_corrected_lift (n : ℕ) [NeZero n] :
     ∀ (W : Place k E) (m : ℕ), n = m * (W.restrict L).deg.factorial →
       ∀ ρ : IdeleGroup.decompositionGroup (K := K) W,
         ∃ τ : IdeleGroup.decompositionGroup (K := K) W,
-          AlgEquiv.restrictNormalHom L τ.1 = AlgEquiv.restrictNormalHom L ρ.1 ∧
-            m ∣ orderOf (R τ.1) := by
+          AlgEquiv.restrictNormalHom L τ.val = AlgEquiv.restrictNormalHom L ρ.val ∧
+            m ∣ orderOf (R τ.val) := by
   intro aRL hRKL hkRL hLfield hkLΩ hess hA hkAΩ C hCfinite E hkKE hKEfinite R W m hn ρ
   let A := algebraicClosure k L
   let D := (finiteConstantsInClosure A Ω n).toIntermediateField
@@ -216,11 +216,13 @@ theorem exists_constantDecomposition_corrected_lift (n : ℕ) [NeZero n] :
     exact Module.finrank_pos
   have hdegree : Module.finrank k C = r * n := by
     change Module.finrank k D = r * n
+    have : Module.Free k A := Module.Free.of_divisionRing k A
+    have : Module.Free A D := Module.Free.of_divisionRing A D
     have hmul : Module.finrank k A * Module.finrank A D = Module.finrank k D :=
       Module.finrank_mul_finrank k A D
     have hdim : Module.finrank A D = n := finrank_finiteConstantsInClosure A Ω n
     exact hmul.symm.trans (congrArg (fun d : ℕ => r * d) hdim)
-  obtain ⟨η, hη, horder⟩ := exists_frobenius_order_correction r m n s hs hn hdegree (R ρ.1)
+  obtain ⟨η, hη, horder⟩ := exists_frobenius_order_correction r m n s hs hn hdegree (R ρ.val)
   obtain ⟨δ, hδ, hδC⟩ :=
     exists_constantDecomposition_frobeniusPower_lift k L Ω n W η hη
   have hRestriction : R (δ.restrictScalars K) = η :=
@@ -258,28 +260,28 @@ theorem exists_constantDecomposition_auxiliaryField
       let _ : FiniteDimensional K E := finiteDimensional_constantExtension_over_base L C
       let iC : C →ₐ[k] E := constantEmbedding (K := L) C
       ∃ W : Place k E, ∃ τ : IdeleGroup.decompositionGroup (K := K) W,
-        W.restrict L = w ∧ AlgEquiv.restrictNormalHom L τ.1 = σ.1 ∧
-          IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.1))
+        W.restrict L = w ∧ AlgEquiv.restrictNormalHom L τ.val = σ.val ∧
+          IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.val))
             (Set.range iC) = ⊤ := by
-  let n : ℕ := orderOf σ.1 * w.deg.factorial
-  have hn : NeZero n := ⟨Nat.mul_ne_zero (Nat.ne_of_gt (orderOf_pos σ.1))
+  let n : ℕ := orderOf σ.val * w.deg.factorial
+  have hn : NeZero n := ⟨Nat.mul_ne_zero (Nat.ne_of_gt (orderOf_pos σ.val))
     (Nat.factorial_ne_zero w.deg)⟩
   refine ⟨n, hn, ?_⟩
   intro aRL hRKL hkRL hLfield hkLΩ hess hA hkAΩ C hCfinite E hkKE hKEfinite iC
   have hKEgalois : IsGalois K E := isGalois_constantExtension_over_base L C
   obtain ⟨W, hW⟩ := Place.exists_restrict_eq (M := E) w
   let σW : IdeleGroup.decompositionGroup (K := K) (W.restrict L) :=
-    ⟨σ.1, by rw [hW]; exact σ.2⟩
+    ⟨σ.val, by rw [hW]; exact σ.property⟩
   obtain ⟨ρ, hρ⟩ := IdeleGroup.exists_decompositionGroup_lift (K := K) (L := L) W σW
-  have hdegree : n = orderOf σ.1 * (W.restrict L).deg.factorial := by
+  have hdegree : n = orderOf σ.val * (W.restrict L).deg.factorial := by
     rw [hW]
   obtain ⟨τ, hτ, horder⟩ :=
-    exists_constantDecomposition_corrected_lift k K Ω L n W (orderOf σ.1) hdegree ρ
-  have hrestrict : AlgEquiv.restrictNormalHom L τ.1 = σ.1 := hτ.trans hρ
+    exists_constantDecomposition_corrected_lift k K Ω L n W (orderOf σ.val) hdegree ρ
+  have hrestrict : AlgEquiv.restrictNormalHom L τ.val = σ.val := hτ.trans hρ
   refine ⟨W, τ, hW, hrestrict, ?_⟩
   let R : Gal(E/K) →* Gal(C/k) := constantGaloisTowerRestriction L C
-  have horder' : orderOf (AlgEquiv.restrictNormalHom L τ.1) ∣ orderOf (R τ.1) :=
+  have horder' : orderOf (AlgEquiv.restrictNormalHom L τ.val) ∣ orderOf (R τ.val) :=
     (congrArg orderOf hrestrict).symm ▸ horder
-  exact constantGaloisTower_fixedField_adjoin_eq_top L C τ.1 horder'
+  exact constantGaloisTower_fixedField_adjoin_eq_top L C τ.val horder'
 
 end FunctionField

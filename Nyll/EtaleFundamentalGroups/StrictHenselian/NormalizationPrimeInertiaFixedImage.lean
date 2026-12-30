@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationPrime
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationPrimeEmbedding
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationPrimeInertia
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselianMap
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselianRigidity
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationHomExt
 public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteLevelInertiaImage
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Henselian
@@ -56,9 +56,11 @@ theorem normalizationPrimeInertia_comp_geometricStalkMap
         (geometricStalkToHenselian (integralClosurePrimeBaseMap A L Q)) =
       geometricStalkToHenselian (integralClosurePrimeBaseMap A L Q) := by
   intro actualHenselian actualSepClosed
-  exact geometricStalkToHenselian_comp_endomorphism (integralClosurePrimeBaseMap A L Q)
-    (normalizationPrimeInertiaRingEquiv A K L Q σ hσ).toRingHom
-    (normalizationPrimeInertiaRingEquiv_comp_baseMap A K L Q σ hσ)
-    (normalizationPrimeInertiaRingEquiv_comp_residue A K L Q σ hσ)
+  apply geometricStalk_ringHom_ext_of_structure_residue
+    ((IsLocalRing.residue (Localization.AtPrime Q)).comp (integralClosurePrimeBaseMap A L Q))
+    (IsLocalRing.residue (Localization.AtPrime Q))
+  · rw [RingHom.comp_assoc, geometricStalkToHenselian_comp_structure,
+      normalizationPrimeInertiaRingEquiv_comp_baseMap]
+  · rw [← RingHom.comp_assoc, normalizationPrimeInertiaRingEquiv_comp_residue]
 
 end EtaleFundamentalGroups.StrictHenselian

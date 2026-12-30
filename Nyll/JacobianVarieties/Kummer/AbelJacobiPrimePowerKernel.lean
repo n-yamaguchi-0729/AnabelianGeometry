@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,29 +57,29 @@ theorem abelJacobi_primePowerMonodromy_ker_eq
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase (t ≫ mark.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase (t ≫ mark.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) mark.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) mark.property).trans (Category.comp_id t)))).idealModule))
     (p : ℕ) [Fact p.Prime]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω] (basePoint : Spec (.of Ω) ⟶ M.C) :
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut M.toBase mark) hD
     let hc : RelativeGroupLaw.IsCommutative G := fun {T} t x y =>
       RepresentsRelSubPic.relativeGroupLaw_isCommutative
         (P := algEquivZeroGroupCut M.toBase mark) hD (T := T) t x y
-    ∀ β : fiber (basePoint ≫ aj.1) ≅ fiber (G.one (𝟙 (Spec (.of K)))).1,
+    ∀ β : fiber (basePoint ≫ aj.val) ≅ fiber (G.one (𝟙 (Spec (.of K)))).val,
       ((toPrimePowerTateHom p G hc).comp
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut β)).comp
-          (fundamentalGroupHom aj.1 basePoint))).toMonoidHom.ker =
+        ((ContinuousMonoidHom.ofClass (continuousConjAut β)).comp
+          (fundamentalGroupHom aj.val basePoint))).toMonoidHom.ker =
         AbelianProPQuotient.kernel p (π₁ᵉᵗ(basePoint)) := by
   intro G hc β
   let sigma : Set ℕ := {p}
-  let hI (n : sigmaTorsionIndices sigma) : IsUnit ((n.1 : ℕ) : K) := unitIndex_charZero n.1
+  let hI (n : sigmaTorsionIndices sigma) : IsUnit ((n.val : ℕ) : K) := unitIndex_charZero n.val
   obtain ⟨E, hE⟩ := exists_abelJacobi_sigmaTate_equiv M mark D hD aj hclass sigma hI Ω basePoint
   ext γ
-  let τ := continuousConjAut β (fundamentalGroupHom aj.1 basePoint γ)
+  let τ := continuousConjAut β (fundamentalGroupHom aj.val basePoint γ)
   change toPrimePowerTateHom p G hc τ = 1 ↔ γ ∈ AbelianProPQuotient.kernel p (π₁ᵉᵗ(basePoint))
   have hunit : toPrimePowerTateHom p G hc τ = 1 ↔ toSigmaTateHom G hc sigma hI τ = 1 := by
     change τ ∈ (toPrimePowerTateHom p G hc).toMonoidHom.ker ↔
@@ -93,8 +93,8 @@ theorem abelJacobi_primePowerMonodromy_ker_eq
       (TopologicalAbelianization (π₁ᵉᵗ(basePoint))))
     (TopologicalAbelianization.mk (π₁ᵉᵗ(basePoint)) γ)
   have hq : E q = toSigmaTateHom G hc sigma hI τ :=
-    (hE γ).trans (fundamentalGroupSigmaEquivTateAt_eq G hc sigma hI (basePoint ≫ aj.1) β
-      (fundamentalGroupHom aj.1 basePoint γ))
+    (hE γ).trans (fundamentalGroupSigmaEquivTateAt_eq G hc sigma hI (basePoint ≫ aj.val) β
+      (fundamentalGroupHom aj.val basePoint γ))
   have hsigma : toSigmaTateHom G hc sigma hI τ = 1 ↔ q = 1 := by
     constructor
     · intro h

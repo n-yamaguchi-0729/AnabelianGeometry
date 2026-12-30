@@ -13,9 +13,7 @@ public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyModule
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyModuleCoefficients
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyTorsionFreeQuotient
 public import Nyll.EtaleFundamentalGroups.Purity.EssentialModuleExtension
-public import Nyll.EtaleFundamentalGroups.Purity.FinitePowerTorsionLength
 public import Nyll.EtaleFundamentalGroups.Purity.InjectiveDualScalarQuotient
-public import Nyll.EtaleFundamentalGroups.Purity.MaximalIdealTorsionQuotient
 public import Nyll.EtaleFundamentalGroups.Purity.RegularArtinianParameterChoice
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Algebra.Module.Submodule.Pointwise
@@ -24,6 +22,8 @@ public import Mathlib.Order.KrullDimension
 public import Mathlib.RingTheory.KrullDimension.Module
 public import Mathlib.RingTheory.KrullDimension.Regular
 public import Mathlib.RingTheory.Spectrum.Prime.Module
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.MaximalPowerTorsion
+import StacksFrontier.RingTheory.Length.Finiteness
 
 /-!
 # Support dimension of dual local cohomology
@@ -73,13 +73,11 @@ private theorem supportDim_linearMap_localCohomology_zero_le_zero
     Module.supportDim R
       (derivedLocalCohomologyModule (maximalIdeal R) M 0 →ₗ[R] E) ≤ 0 := by
   let H := derivedLocalCohomologyModule (maximalIdeal R) M 0
-  let : IsNoetherian R H :=
-    (isFiniteLength_iff_isNoetherian_isArtinian.mp
-      (isFiniteLength_derivedLocalCohomologyModule_maximalIdeal_zero M)).1
   let : Module.Finite R (H →ₗ[R] E) :=
     finite_linearMap_localCohomology_maximalIdeal i hi hess M 0
-  obtain ⟨k, hk⟩ := exists_ideal_pow_le_annihilator_of_finite (maximalIdeal R)
-    (derivedLocalCohomologyModule_exists_idealPower_smul_eq_zero (maximalIdeal R) M 0)
+  obtain ⟨k, hk⟩ := exists_pow_maximalIdeal_smul_eq_bot_of_isFiniteLength R H
+    (isFiniteLength_derivedLocalCohomologyModule_maximalIdeal_zero M)
+  rw [← Submodule.le_annihilator_iff, Submodule.annihilator_top] at hk
   apply supportDim_le_zero_of_maximalIdeal_pow_le_annihilator (H →ₗ[R] E) k
   intro a ha
   apply Module.mem_annihilator.mpr
@@ -115,8 +113,8 @@ theorem supportDim_linearMap_localCohomology_maximalIdeal_le
       obtain ⟨x, hx, hreg, _⟩ :=
         exists_regular_mem_maximalIdeal_finiteLength_quotient Q
           (derivedLocalCohomologyModule (maximalIdeal R) Q n)
-          (maximalIdeal_not_mem_associatedPrimes_quotient_primaryComponent
-            (R := R) (M := M))
+          (Stacks.not_isAssociatedPrime_maximalIdeal_quotient_primaryComponent
+            (A := R) (M := M))
       let W : ModuleCat.{u} R := (Q.smulShortComplex x).X₃
       let : Module.Finite R W := by
         change Module.Finite R (Q ⧸ x • (⊤ : Submodule R Q))

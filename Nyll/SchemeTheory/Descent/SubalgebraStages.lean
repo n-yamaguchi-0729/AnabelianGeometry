@@ -1,87 +1,125 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_SubalgebraStages.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.RingTheory.Adjoin.FG
 public import Mathlib.Tactic.CategoryTheory.Reassoc
 
-/-!
-# Subalgebra Stages
+public import Mathlib.CategoryTheory.Limits.Opposites
+public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
+public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
+
+/-! # Inverse systems indexed by coefficient subalgebras
+
+A single cocone in commutative rings supplies the absolute diagram and
+all its maps. Regard its spectrum as a cone over the base spectrum,
+then apply the functor taking a fiber product with a fixed scheme.
 -/
 
 @[expose] public section
 
-universe u
-
-namespace AlgebraicGeometry
-
 open CategoryTheory CategoryTheory.Limits Opposite
 
-namespace SubalgebraStages
+namespace AlgebraicGeometry.SubalgebraStages
 
-variable {A₀ : Type u} [CommRing A₀] {A : Type u} [CommRing A] [Algebra A₀ A]
+universe u
+
+variable {A₀ A : Type u} [CommRing A₀] [CommRing A] [Algebra A₀ A]
+
+/-- Adjoin a fixed set and an increasing family of extra generators. -/
+noncomputable def finsetStages (s : Finset A) : Finset A →o Subalgebra A₀ A where
+  toFun t := Algebra.adjoin A₀ ((s : Set A) ∪ (t : Set A))
+  monotone' := fun _ _ h =>
+    Algebra.adjoin_mono (Set.union_subset_union (Set.Subset.refl _) (Finset.coe_subset.mpr h))
+
+theorem fg_finsetStages (s t : Finset A) : (finsetStages (A₀ := A₀) s t).FG :=
+  Subalgebra.fg_def.mpr ⟨_, s.finite_toSet.union t.finite_toSet, rfl⟩
+
+theorem subset_finsetStages (s t : Finset A) : (↑s : Set A) ⊆ finsetStages (A₀ := A₀) s t :=
+  Set.Subset.trans Set.subset_union_left Algebra.subset_adjoin
+
+theorem mem_some_finsetStages (s : Finset A) (x : A) :
+    ∃ t, x ∈ finsetStages (A₀ := A₀) s t :=
+  ⟨{x}, Algebra.subset_adjoin (Or.inr (Finset.mem_singleton_self x))⟩
+
+/-- Forget the subalgebra structure while retaining every inclusion. -/
+@[reducible] noncomputable def underlyingRings
+  (R B : Type u) [CommRing R] [CommRing B] [Algebra R B] :
+    Subalgebra R B ⥤ CommRingCat.{u} where
+  obj T := CommRingCat.of T
+  map h := CommRingCat.ofHom (Subalgebra.inclusion h.le).toRingHom
+  map_id _ := by ext x; rfl
+  map_comp _ _ := by ext x; rfl
+
+/-- The inclusions of all coefficient rings form a cocone. -/
+@[reducible] noncomputable def inclusions (R B : Type u) [CommRing R] [CommRing B] [Algebra R B] :
+    Cocone (underlyingRings R B) where
+  pt := CommRingCat.of B
+  ι := { app := fun T => CommRingCat.ofHom T.val.toRingHom
+         naturality := fun _ _ _ => by ext x; rfl }
+
 variable {ι : Type u} [Preorder ι] (S : ι →o Subalgebra A₀ A)
 
-/-- The structure morphism from the spectrum of a stage subalgebra to the base spectrum. -/
-noncomputable abbrev specHom (i : ι) : Spec (CommRingCat.of ↥(S i)) ⟶ Spec (CommRingCat.of A₀) :=
-  Spec.map (CommRingCat.ofHom (algebraMap A₀ ↥(S i)))
+/-- Restrict the rings to the given stages. -/
+@[reducible] noncomputable def ringDiagram : ι ⥤ CommRingCat.{u} :=
+  S.monotone.functor ⋙ underlyingRings A₀ A
 
-/-- The structure morphism from the spectrum of the ambient algebra to the base spectrum. -/
+/-- Restrict the inclusion cocone to the same stages. -/
+@[reducible] noncomputable def ringCocone : Cocone (ringDiagram S) :=
+  Cocone.whisker S.monotone.functor (inclusions A₀ A)
+
+/-- Apply the contravariant spectrum functor to the rings. -/
+@[reducible] noncomputable def specDiagram : ιᵒᵖ ⥤ Scheme.{u} :=
+  (ringDiagram S).op ⋙ Scheme.Spec
+
+/-- The ambient spectrum maps compatibly to all stages. -/
+@[reducible] noncomputable def specCone : Cone (specDiagram S) :=
+  Scheme.Spec.mapCone (ringCocone S).op
+
+/-- Structure map for a coefficient subring. -/
+noncomputable abbrev specHom (i : ι) : Spec (CommRingCat.of ↥(S i)) ⟶ Spec (CommRingCat.of A₀) :=
+  Spec.map (CommRingCat.ofHom (algebraMap A₀ (S i)))
+
+/-- Structure map for the whole ring. -/
 noncomputable abbrev specHomTop : Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of A₀) :=
   Spec.map (CommRingCat.ofHom (algebraMap A₀ A))
 
-/-- The morphism of spectra induced by inclusion of stage subalgebras. -/
+/-- Arrow of the inverse system. -/
 noncomputable abbrev specTrans {i j : ι} (h : i ≤ j) : Spec (CommRingCat.of ↥(S j)) ⟶ Spec
   (CommRingCat.of ↥(S i)) :=
-  Spec.map (CommRingCat.ofHom (Subalgebra.inclusion (S.mono h)).toRingHom)
+  Spec.map ((ringDiagram S).map (homOfLE h))
 
-/-- The morphism from the ambient spectrum to a stage spectrum. -/
+/-- Projection of the cone of spectra. -/
 noncomputable abbrev specLeg (i : ι) : Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of ↥(S i)) :=
-  Spec.map (CommRingCat.ofHom (S i).val.toRingHom)
+  Spec.map ((ringCocone S).ι.app i)
 
-@[simp] lemma specTrans_specHom {i j : ι} (h : i ≤ j) : specTrans S h ≫ specHom S i = specHom S j
-  := by
-  rw [specTrans, specHom, specHom, ← Spec.map_comp, ← CommRingCat.ofHom_comp]; rfl
-
-@[simp] lemma specLeg_specHom (i : ι) : specLeg S i ≫ specHom S i = specHomTop (A₀ := A₀) (A := A)
-  := by
-  rw [specLeg, specHom, specHomTop, ← Spec.map_comp, ← CommRingCat.ofHom_comp]; rfl
-
-@[simp] lemma specLeg_specTrans {i j : ι} (h : i ≤ j) : specLeg S j ≫ specTrans S h = specLeg S i
-  := by
-  rw [specLeg, specTrans, specLeg, ← Spec.map_comp, ← CommRingCat.ofHom_comp]; rfl
+@[simp] lemma specLeg_specTrans {i j : ι} (h : i ≤ j) : specLeg S j ≫ specTrans S h = specLeg S i :=
+  (specCone S).w (homOfLE h).op
 
 lemma specTrans_comp {i j k : ι} (h : i ≤ j) (h' : j ≤ k) :
-    specTrans S h' ≫ specTrans S h = specTrans S (h.trans h') := by
-  rw [specTrans, specTrans, specTrans, ← Spec.map_comp, ← CommRingCat.ofHom_comp]; rfl
+    specTrans S h' ≫ specTrans S h = specTrans S (h.trans h') :=
+  ((specDiagram S).map_comp (homOfLE h').op (homOfLE h).op).symm
 
-@[simp] lemma specTrans_refl (i : ι) : specTrans S (le_refl i) = 𝟙 _ := by
-  rw [specTrans, ← Spec.map_id]; rfl
+@[simp] lemma specTrans_refl (i : ι) : specTrans S (le_refl i) = 𝟙 _ :=
+  (specDiagram S).map_id (op i)
 
-/-- The inverse diagram of spectra of the stage subalgebras. -/
-@[reducible] noncomputable def specDiagram : ιᵒᵖ ⥤ Scheme.{u} where
-  obj i := Spec (CommRingCat.of ↥(S i.unop))
-  map h := specTrans S h.unop.le
-  map_id i := specTrans_refl S i.unop
-  map_comp h h' := (specTrans_comp S h'.unop.le h.unop.le).symm
+@[simp] lemma specTrans_specHom {i j : ι} (h : i ≤ j) : specTrans S h ≫ specHom S i = specHom S j :=
+  by
+    change Spec.map ((ringDiagram S).map (homOfLE h)) ≫ Spec.map _ = _
+    exact (Spec.map_comp _ _).symm
 
-/-- The cone from the ambient spectrum over the diagram of stage spectra. -/
-@[reducible] noncomputable def specCone : Cone (specDiagram S) where
-  pt := Spec (CommRingCat.of A)
-  π := { app i := specLeg S i.unop
-         naturality {i j} h := by
-           simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp]
-           exact (specLeg_specTrans S h.unop.le).symm }
+@[simp] lemma specLeg_specHom (i : ι) : specLeg S i ≫ specHom S i =
+  specHomTop (A₀ := A₀) (A := A) :=
+  by
+    change Spec.map ((ringCocone S).ι.app i) ≫ Spec.map _ = _
+    exact (Spec.map_comp _ _).symm
 
 @[simp] lemma specDiagram_obj (i : ιᵒᵖ) : (specDiagram S).obj i = Spec (CommRingCat.of ↥(S i.unop))
   := rfl
@@ -90,44 +128,120 @@ lemma specTrans_comp {i j k : ι} (h : i ≤ j) (h' : j ≤ k) :
 @[simp] lemma specCone_pt : (specCone S).pt = Spec (CommRingCat.of A) := rfl
 @[simp] lemma specCone_π_app (i : ιᵒᵖ) : (specCone S).π.app i = specLeg S i.unop := rfl
 
+/-- Lift the inverse system to the slice over the base spectrum. -/
+@[reducible] noncomputable def relativeStages : ιᵒᵖ ⥤ Over (Spec (CommRingCat.of A₀)) where
+  obj i := Over.mk (specHom S i.unop)
+  map h := Over.homMk (specTrans S h.unop.le) (specTrans_specHom S h.unop.le)
+  map_id i := Over.OverMorphism.ext (specTrans_refl S i.unop)
+  map_comp h k := Over.OverMorphism.ext (specTrans_comp S k.unop.le h.unop.le).symm
+
+/-- The algebra map to the ambient ring supplies the vertex in the slice. -/
+@[reducible] noncomputable def relativeCone : Cone (relativeStages S) where
+  pt := Over.mk (specHomTop (A₀ := A₀) (A := A))
+  π :=
+    { app := fun i => Over.homMk (specLeg S i.unop) (specLeg_specHom S i.unop)
+      naturality := fun i j h => by
+        erw [Functor.const_obj_map, Category.id_comp]
+        exact Over.OverMorphism.ext (specLeg_specTrans S h.unop.le).symm }
+
+section FiberProduct
+
+variable {B Y : Scheme.{u}} (g : Y ⟶ B)
+
+/-- Use the convention that the fixed scheme occupies the first factor. -/
+@[reducible] noncomputable def fiberProduct : Over B ⥤ Scheme.{u} where
+  obj T := pullback g T.hom
+  map {T U} h := pullback.map g T.hom g U.hom (𝟙 _) h.left (𝟙 _)
+    ((Category.comp_id g).trans (Category.id_comp g).symm)
+    ((Category.comp_id _).trans (Over.w h).symm)
+  map_id T := pullback.map_id
+  map_comp h k := by
+    apply pullback.hom_ext <;>
+      simp only [pullback.map, Category.assoc, pullback.lift_fst, pullback.lift_snd,
+        Category.comp_id,
+        pullback.lift_snd_assoc, Over.comp_left]
+
+lemma fiberProduct_square {T U : Over B} (h : T ⟶ U) :
+    IsPullback ((fiberProduct g).map h) (pullback.snd g T.hom)
+      (pullback.snd g U.hom) h.left := by
+  refine IsPullback.of_right (h₁₂ := pullback.fst g U.hom) (v₁₃ := g) (h₂₂ := U.hom)
+    ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback g U.hom)
+  have hf : (fiberProduct g).map h ≫ pullback.fst g U.hom = pullback.fst g T.hom :=
+    (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+  rw [hf, Over.w]
+  exact IsPullback.of_hasPullback g T.hom
+
+end FiberProduct
+
 variable {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of A₀))
 
-/-- The base change of the scheme to a stage subalgebra. -/
-noncomputable abbrev obj (i : ι) : Scheme.{u} := pullback f (specHom S i)
+/-- Family of schemes obtained by changing coefficients. -/
+@[reducible] noncomputable def diagram : ιᵒᵖ ⥤ Scheme.{u} :=
+  relativeStages S ⋙ fiberProduct f
 
-/-- The transition morphism between two stage base changes. -/
+/-- Change coefficients on the entire cone at once. -/
+@[reducible] noncomputable def cone : Cone (diagram S f) :=
+  (fiberProduct f).mapCone (relativeCone S)
+
+/-- Scheme indexed by a stage of the direct system. -/
+noncomputable abbrev obj (i : ι) : Scheme.{u} :=
+  pullback f (specHom S i)
+
+/-- Change coefficients along a stage inclusion. -/
 noncomputable def trans {i j : ι} (h : i ≤ j) : obj S f j ⟶ obj S f i :=
-  pullback.lift (pullback.fst f (specHom S j)) (pullback.snd f (specHom S j) ≫ specTrans S h)
-    (by rw [pullback.condition, Category.assoc, specTrans_specHom])
+  (diagram S f).map (homOfLE h).op
+
+/-- Specialize from the ambient ring to the selected stage. -/
+noncomputable def leg (i : ι) : pullback f (specHomTop (A₀ := A₀) (A := A)) ⟶ obj S f i :=
+  (cone S f).π.app (op i)
+
+lemma trans_refl (i : ι) : trans S f (le_refl i) = 𝟙 _ :=
+  (diagram S f).map_id (op i)
+
+lemma trans_comp {i j k : ι} (h : i ≤ j) (h' : j ≤ k) :
+    trans S f h' ≫ trans S f h = trans S f (h.trans h') :=
+  ((diagram S f).map_comp (homOfLE h').op (homOfLE h).op).symm
+
+@[simp, reassoc] lemma leg_trans {i j : ι} (h : i ≤ j) : leg S f j ≫ trans S f h = leg S f i :=
+  (cone S f).w (homOfLE h).op
+
+lemma isPullback_trans {i j : ι} (h : i ≤ j) :
+    IsPullback (trans S f h) (pullback.snd f (specHom S j)) (pullback.snd f (specHom S i))
+      (specTrans S h) :=
+  fiberProduct_square f ((relativeStages S).map (homOfLE h).op)
+
+lemma isPullback_leg (i : ι) :
+    IsPullback (leg S f i) (pullback.snd f specHomTop)
+      (pullback.snd f (specHom S i)) (specLeg S i) :=
+  fiberProduct_square f ((relativeCone S).π.app (op i))
 
 @[simp, reassoc] lemma trans_fst {i j : ι} (h : i ≤ j) :
-    trans S f h ≫ pullback.fst f (specHom S i) = pullback.fst f (specHom S j) := pullback.lift_fst
-      _ _ _
+    trans S f h ≫ pullback.fst f (specHom S i) = pullback.fst f (specHom S j) :=
+  (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+
+@[simp, reassoc] lemma leg_fst (i : ι) :
+    leg S f i ≫ pullback.fst f (specHom S i) = pullback.fst f specHomTop :=
+  (pullback.lift_fst _ _ _).trans (Category.comp_id _)
 
 @[simp, reassoc] lemma trans_snd {i j : ι} (h : i ≤ j) :
     trans S f h ≫ pullback.snd f (specHom S i) = pullback.snd f (specHom S j) ≫ specTrans S h :=
-  pullback.lift_snd _ _ _
+  (isPullback_trans S f h).w
 
-lemma trans_refl (i : ι) : trans S f (le_refl i) = 𝟙 _ := by
-  apply pullback.hom_ext
-  · rw [trans_fst, Category.id_comp]
-  · rw [trans_snd, specTrans_refl, Category.id_comp, Category.comp_id]
+@[simp, reassoc] lemma leg_snd (i : ι) :
+    leg S f i ≫ pullback.snd f (specHom S i) = pullback.snd f specHomTop ≫ specLeg S i :=
+  (isPullback_leg S f i).w
 
-lemma trans_comp {i j k : ι} (h : i ≤ j) (h' : j ≤ k) :
-    trans S f h' ≫ trans S f h = trans S f (h.trans h') := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, trans_fst, trans_fst, trans_fst]
-  · rw [Category.assoc, trans_snd, trans_snd_assoc, trans_snd, specTrans_comp]
+@[simp] lemma diagram_obj (i : ιᵒᵖ) : (diagram S f).obj i = pullback f (specHom S i.unop) :=
+  rfl
 
-/-- The inverse diagram of scheme base changes to the stage subalgebras. -/
-@[reducible] noncomputable def diagram : ιᵒᵖ ⥤ Scheme.{u} where
-  obj i := obj S f i.unop
-  map h := trans S f h.unop.le
-  map_id i := trans_refl S f i.unop
-  map_comp h h' := (trans_comp S f h'.unop.le h.unop.le).symm
+@[simp] lemma diagram_map {i j : ιᵒᵖ} (h : i ⟶ j) : (diagram S f).map h = trans S f h.unop.le :=
+  rfl
 
-@[simp] lemma diagram_obj (i : ιᵒᵖ) : (diagram S f).obj i = pullback f (specHom S i.unop) := rfl
-@[simp] lemma diagram_map {i j : ιᵒᵖ} (h : i ⟶ j) : (diagram S f).map h = trans S f h.unop.le := rfl
+@[simp] lemma cone_pt : (cone S f).pt = pullback f (specHomTop (A₀ := A₀) (A := A)) :=
+  rfl
+
+@[simp] lemma cone_π_app (i : ιᵒᵖ) : (cone S f).π.app i = leg S f i.unop :=
+  rfl
 
 @[reassoc] lemma diagram_map_fst {i j : ιᵒᵖ} (h : i ⟶ j) :
     (diagram S f).map h ≫ pullback.fst f (specHom S j.unop) = pullback.fst f (specHom S i.unop) :=
@@ -138,37 +252,9 @@ lemma trans_comp {i j k : ι} (h : i ≤ j) (h' : j ≤ k) :
       specTrans S h.unop.le :=
   trans_snd S f h.unop.le
 
-/-- The projection from the ambient base change to a stage base change. -/
-noncomputable def leg (i : ι) : pullback f (specHomTop (A₀ := A₀) (A := A)) ⟶ obj S f i :=
-  pullback.lift (pullback.fst f specHomTop) (pullback.snd f specHomTop ≫ specLeg S i)
-    (by rw [pullback.condition, Category.assoc, specLeg_specHom])
-
-@[simp, reassoc] lemma leg_fst (i : ι) :
-    leg S f i ≫ pullback.fst f (specHom S i) = pullback.fst f specHomTop := pullback.lift_fst _ _ _
-
-@[simp, reassoc] lemma leg_snd (i : ι) :
-    leg S f i ≫ pullback.snd f (specHom S i) = pullback.snd f specHomTop ≫ specLeg S i :=
-  pullback.lift_snd _ _ _
-
-@[simp, reassoc] lemma leg_trans {i j : ι} (h : i ≤ j) : leg S f j ≫ trans S f h = leg S f i := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, trans_fst, leg_fst, leg_fst]
-  · rw [Category.assoc, trans_snd, leg_snd_assoc, leg_snd, specLeg_specTrans]
-
-/-- The cone from the ambient base change over the diagram of stage base changes. -/
-@[reducible] noncomputable def cone : Cone (diagram S f) where
-  pt := pullback f (specHomTop (A₀ := A₀) (A := A))
-  π := { app i := leg S f i.unop
-         naturality {i j} h := by
-           simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp]
-           exact (leg_trans S f h.unop.le).symm }
-
-@[simp] lemma cone_pt : (cone S f).pt = pullback f (specHomTop (A₀ := A₀) (A := A)) := rfl
-@[simp] lemma cone_π_app (i : ιᵒᵖ) : (cone S f).π.app i = leg S f i.unop := rfl
-
 @[reassoc] lemma cone_π_app_fst (i : ιᵒᵖ) :
-    (cone S f).π.app i ≫ pullback.fst f (specHom S i.unop) = pullback.fst f specHomTop := leg_fst S
-      f i.unop
+    (cone S f).π.app i ≫ pullback.fst f (specHom S i.unop) = pullback.fst f specHomTop :=
+  leg_fst S f i.unop
 
 @[reassoc] lemma cone_π_app_snd (i : ιᵒᵖ) :
     (cone S f).π.app i ≫ pullback.snd f (specHom S i.unop) = pullback.snd f specHomTop ≫ specLeg S
@@ -176,66 +262,54 @@ noncomputable def leg (i : ι) : pullback f (specHomTop (A₀ := A₀) (A := A))
   leg_snd S f i.unop
 
 @[reassoc] lemma specCone_π_app_specHom (i : ιᵒᵖ) :
-    (specCone S).π.app i ≫ specHom S i.unop = specHomTop (A₀ := A₀) (A := A) := specLeg_specHom S
-      i.unop
+    (specCone S).π.app i ≫ specHom S i.unop = specHomTop (A₀ := A₀) (A := A) :=
+  specLeg_specHom S i.unop
 
 @[reassoc] lemma specDiagram_map_specHom {i j : ιᵒᵖ} (h : i ⟶ j) :
-    (specDiagram S).map h ≫ specHom S j.unop = specHom S i.unop := specTrans_specHom S h.unop.le
-
-lemma isPullback_trans {i j : ι} (h : i ≤ j) :
-    IsPullback (trans S f h) (pullback.snd f (specHom S j)) (pullback.snd f (specHom S i))
-      (specTrans S h) := by
-  refine IsPullback.of_right (h₁₂ := pullback.fst f (specHom S i)) (v₁₃ := f) (h₂₂ := specHom S i)
-    ?_ (trans_snd S f h) (IsPullback.of_hasPullback f (specHom S i))
-  rw [trans_fst, specTrans_specHom]
-  exact IsPullback.of_hasPullback f (specHom S j)
-
-lemma isPullback_leg (i : ι) :
-    IsPullback (leg S f i) (pullback.snd f specHomTop) (pullback.snd f (specHom S i)) (specLeg S i)
-      := by
-  refine IsPullback.of_right (h₁₂ := pullback.fst f (specHom S i)) (v₁₃ := f) (h₂₂ := specHom S i)
-    ?_ (leg_snd S f i) (IsPullback.of_hasPullback f (specHom S i))
-  rw [leg_fst, specLeg_specHom]
-  exact IsPullback.of_hasPullback f specHomTop
+    (specDiagram S).map h ≫ specHom S j.unop = specHom S i.unop :=
+  specTrans_specHom S h.unop.le
 
 instance isAffineHom_trans {i j : ι} (h : i ≤ j) : IsAffineHom (trans S f h) :=
-  MorphismProperty.of_isPullback (P := @IsAffineHom) (isPullback_trans S f h).flip inferInstance
+  by
+    exact MorphismProperty.of_isPullback (P := @IsAffineHom)
+      (isPullback_trans S f h).flip (inferInstanceAs (IsAffineHom (specTrans S h)))
+
+instance isAffineHom_leg (i : ι) : IsAffineHom (leg S f i) :=
+  by
+    exact MorphismProperty.of_isPullback (P := @IsAffineHom)
+      (isPullback_leg S f i).flip (inferInstanceAs (IsAffineHom (specLeg S i)))
 
 instance isAffineHom_diagram_map {i j : ιᵒᵖ} (h : i ⟶ j) : IsAffineHom ((diagram S f).map h) :=
   isAffineHom_trans S f h.unop.le
 
-instance isAffineHom_leg (i : ι) : IsAffineHom (leg S f i) :=
-  MorphismProperty.of_isPullback (P := @IsAffineHom) (isPullback_leg S f i).flip inferInstance
-
 instance quasiCompact_snd [QuasiCompact f] (i : ι) : QuasiCompact (pullback.snd f (specHom S i)) :=
-  MorphismProperty.of_isPullback (P := @QuasiCompact)
-    (IsPullback.of_hasPullback f (specHom S i)) inferInstance
+  by
+    exact MorphismProperty.of_isPullback (P := @QuasiCompact)
+      (IsPullback.of_hasPullback f (specHom S i)) (by assumption)
 
 instance quasiSeparated_snd [QuasiSeparated f] (i : ι) : QuasiSeparated (pullback.snd f (specHom S
   i)) :=
-  MorphismProperty.of_isPullback (P := @QuasiSeparated)
-    (IsPullback.of_hasPullback f (specHom S i)) inferInstance
+  by
+    exact MorphismProperty.of_isPullback (P := @QuasiSeparated)
+      (IsPullback.of_hasPullback f (specHom S i)) (by assumption)
 
-instance compactSpace_pullback [QuasiCompact f] (i : ι) : CompactSpace ↥(pullback f (specHom S i))
-  :=
-  @QuasiCompact.compactSpace_of_compactSpace _ _ (pullback.snd f (specHom S i)) (quasiCompact_snd S
-    f i)
-    (inferInstance : CompactSpace (PrimeSpectrum ↥(S i)))
-
-instance compactSpace_obj [QuasiCompact f] (i : ιᵒᵖ) : CompactSpace ↥((diagram S f).obj i) :=
-  compactSpace_pullback S f i.unop
+instance compactSpace_pullback [QuasiCompact f] (i : ι) : CompactSpace ↥(pullback f
+  (specHom S i)) :=
+  by
+    exact QuasiCompact.compactSpace_of_compactSpace (pullback.snd f (specHom S i))
 
 instance quasiSeparatedSpace_pullback [QuasiSeparated f] (i : ι) : QuasiSeparatedSpace ↥(pullback f
   (specHom S i)) :=
-  @quasiSeparatedSpace_of_quasiSeparated _ _ (pullback.snd f (specHom S i)) inferInstance
-    (quasiSeparated_snd S f i)
+  quasiSeparatedSpace_of_quasiSeparated (pullback.snd f (specHom S i))
+
+instance compactSpace_obj [QuasiCompact f] (i : ιᵒᵖ) : CompactSpace ↥((diagram S f).obj i) :=
+  compactSpace_pullback S f i.unop
 
 instance quasiSeparatedSpace_obj [QuasiSeparated f] (i : ιᵒᵖ) : QuasiSeparatedSpace ↥((diagram S
   f).obj i) :=
   quasiSeparatedSpace_pullback S f i.unop
 
-instance isCofiltered_op [IsDirected ι (· ≤ ·)] [Nonempty ι] : IsCofiltered ιᵒᵖ := inferInstance
+instance isCofiltered_op [IsDirected ι (· ≤ ·)] [Nonempty ι] : IsCofiltered ιᵒᵖ :=
+  inferInstance
 
-end SubalgebraStages
-
-end AlgebraicGeometry
+end AlgebraicGeometry.SubalgebraStages

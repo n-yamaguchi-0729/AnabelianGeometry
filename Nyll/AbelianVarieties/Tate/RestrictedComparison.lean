@@ -75,21 +75,21 @@ def toRestricted (hp : 2 ≤ (p : ℕ)) :
     TateModule (p : ℕ) M →+ RestrictedTateModule M (Submonoid.powers p) where
   toFun x := ⟨fun n => ⟨(x : ℕ → M) (Submonoid.log n), by
       have h := torsion x (Submonoid.log n)
-      have hn := congrArg (fun q : Submonoid.powers p => (q.1 : ℕ))
+      have hn := congrArg (fun q : Submonoid.powers p => (q.val : ℕ))
         (Submonoid.pow_log_eq_self n)
-      change (p : ℕ) ^ Submonoid.log n = (n.1 : ℕ) at hn
+      change (p : ℕ) ^ Submonoid.log n = (n.val : ℕ) at hn
       rw [natCast_zsmul] at h
       change ((p : ℕ) ^ Submonoid.log n) • _ = 0 at h
       rw [hn] at h
       exact h⟩, by
     intro n m
     apply Subtype.ext
-    change (m.1 : ℕ) • (x : ℕ → M) (Submonoid.log (n * m)) =
+    change (m.val : ℕ) • (x : ℕ → M) (Submonoid.log (n * m)) =
       (x : ℕ → M) (Submonoid.log n)
     rw [Submonoid.log_mul (pow_injective p hp)]
-    have hm := congrArg (fun q : Submonoid.powers p => (q.1 : ℕ))
+    have hm := congrArg (fun q : Submonoid.powers p => (q.val : ℕ))
       (Submonoid.pow_log_eq_self m)
-    change (p : ℕ) ^ Submonoid.log m = (m.1 : ℕ) at hm
+    change (p : ℕ) ^ Submonoid.log m = (m.val : ℕ) at hm
     rw [← hm]
     exact (natCast_zsmul _ _).symm.trans (compat_pow x (Submonoid.log n) (Submonoid.log m))⟩
   map_zero' := by
@@ -165,12 +165,6 @@ noncomputable def restrictedLinearEquiv :
       change ((a • x : TateModule (p : ℕ) M) : ℕ → M) (Submonoid.log n) =
         a.appr (Submonoid.log n) • (x : ℕ → M) (Submonoid.log n)
       rw [smul_apply, natCast_zsmul] }
-
-/-- The linear comparison retains each original torsion-point evaluation. -/
-theorem evaluation_restrictedLinearEquiv (x : TateModule (p : ℕ) M) (n : ℕ) :
-    RestrictedTateModule.evaluation M _ (Submonoid.pow p n) (restrictedLinearEquiv p M x) =
-      proj (p : ℕ) M n x :=
-  evaluation_restrictedEquiv p M (Fact.out : (p : ℕ).Prime).two_le x n
 
 variable {M} {N : Type v} [AddCommGroup N]
 
@@ -259,9 +253,9 @@ theorem continuous_rep {G : Type v} [Monoid G] [DistribMulAction G M] (σ : G) :
 theorem continuous_rep_of_continuous_levels
     {G : Type v} [Monoid G] [DistribMulAction G M] [TopologicalSpace G]
     (h : ∀ n : Submonoid.powers (⟨q, (Fact.out : q.Prime).pos⟩ : ℕ+),
-      let _ := FullTateModule.torsionLevelTopology M n.1
-      Continuous (fun z : G × torsionLevel M n.1 =>
-        RestrictedTateModule.mapTorsion (DistribSMul.toAddMonoidHom M z.1) n.1 z.2)) :
+      let _ := FullTateModule.torsionLevelTopology M n.val
+      Continuous (fun z : G × torsionLevel M n.val =>
+        RestrictedTateModule.mapTorsion (DistribSMul.toAddMonoidHom M z.1) n.val z.2)) :
     Continuous (fun z : G × TateModule q M => rep q M G z.1 z.2) := by
   let S : Submonoid ℕ+ := Submonoid.powers ⟨q, (Fact.out : q.Prime).pos⟩
   let e : TateModule q M ≃ₜ RestrictedTateModule M S := restrictedHomeomorph M q

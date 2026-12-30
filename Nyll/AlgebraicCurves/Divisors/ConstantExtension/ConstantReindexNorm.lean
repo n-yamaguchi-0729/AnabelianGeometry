@@ -45,7 +45,6 @@ theorem divisorConstantEquiv_pushforward (D : Divisor k L) :
     rfl
 
 variable [FiniteDimensional K L] [Algebra.IsSeparable K L]
-    [HasPrincipalDivisors k L] [HasPrincipalDivisors C L]
 
 omit [Algebra.IsIntegral K L] in
 /-- Actual Picard norm commutes with changing the common constant field. -/

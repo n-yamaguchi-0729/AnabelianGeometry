@@ -18,7 +18,8 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexCohomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.KInjective
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
-public import Mathlib.CategoryTheory.HomCongr
+public import StacksFrontier.AlgebraicGeometry.Perfect.KoszulCohomologyComparison
+import StacksFrontier.Homology.HomComplex.RHom
 public import Mathlib.CategoryTheory.Iso
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Basic
@@ -43,13 +44,7 @@ open CategoryTheory Limits CochainComplex
 
 namespace CategoryTheory.Abelian
 
-/-- The additive equivalence on morphisms induced by two object isomorphisms. -/
-def homCongrAddEquiv {C : Type uC} [Category.{v} C] [Preadditive C]
-    {A B A' B' : C} (e : A ≅ A') (f : B ≅ B') : (A ⟶ B) ≃+ (A' ⟶ B') where
-  toEquiv := Iso.homCongr e f
-  map_add' a b := by
-    change e.inv ≫ (a + b) ≫ f.hom = (e.inv ≫ a ≫ f.hom) + (e.inv ≫ b ≫ f.hom)
-    rw [Preadditive.add_comp, Preadditive.comp_add]
+open Koszul.DerivedSystem (homCongrAddEquiv)
 
 /-- Derived morphisms into a K-injective complex compute the actual Hom-complex homology. -/
 def derivedHomComplexHomologyEquiv
@@ -101,12 +96,12 @@ theorem derivedHomComplexHomologyEquiv_symm_naturality
         (eShift.app L).hom) ≫ (DerivedCategory.Q.map φ)⟦n⟧'
   have hc : HomComplex.homologyAddEquiv K M n
       (HomologicalComplex.homologyMap ((homFromSingleFunctor A).map φ) n z) =
-      HomComplex.cohomologyClassPostcomp φ n (HomComplex.homologyAddEquiv K L n z) :=
+      cohomologyClassPostcomp K φ n (HomComplex.homologyAddEquiv K L n z) :=
     HomComplex.homologyAddEquiv_homFromSingle_postcomp φ n A z
   refine (congrArg (fun a : HomComplex.CohomologyClass K M n =>
     eK.inv ≫ DerivedCategory.Qh.map (HomComplex.CohomologyClass.toHom a) ≫
       (eShift.app M).hom) hc).trans ?_
-  rw [HomComplex.cohomologyClassPostcomp_toHom, Functor.map_comp]
+  rw [toHom_cohomologyClassPostcomp, Functor.map_comp]
   have h := eShift.hom.naturality φ
   change DerivedCategory.Qh.map ((HomotopyCategory.quotient C _).map (φ⟦n⟧')) ≫
       (eShift.app M).hom = (eShift.app L).hom ≫ (DerivedCategory.Q.map φ)⟦n⟧' at h

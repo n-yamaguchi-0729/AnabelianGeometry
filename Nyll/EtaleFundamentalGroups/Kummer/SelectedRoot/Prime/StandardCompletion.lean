@@ -6,10 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Completions.Adic.MappedIdeal
-public import Nyll.EtaleFundamentalGroups.Completions.Adic.PowerCofinality
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.UniformizerCompletion
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.Completion
 public import Nyll.SchemeTheory.LocalGeometry.HeightOne.Localization
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # The actual completion of the selected root divisor
@@ -33,92 +33,60 @@ open Polynomial
 
 universe u
 
-/-- The selected local root ring is a domain, transported from the pure-root
-DVR over the localization at the radicand divisor. -/
-theorem adjoinRootLocalizationAtRootPrime_isDomain
-    {R : Type u} [CommRing R] [IsDomain R] [IsRegularRing R]
-    {N : ℕ} (hN : 0 < N) {p : R} (hp : Prime p) :
-    let P := Ideal.span ({p} : Set R)
+/-- The root divisor is a DVR whenever the radicand localizes to a DVR.
+This form also applies over non-Noetherian domains. -/
+theorem exists_adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing_of_baseDVR
+    {R : Type u} [CommRing R] [IsDomain R]
+    {N : ℕ} (hN : 0 < N) {p : R} (hp : Prime p)
+    (hbaseDVR :
+      let P := Ideal.span ({p} : Set R)
+      let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
+      IsDiscreteValuationRing (Localization.AtPrime P)) :
     let D := AdjoinRoot (X ^ N - C p)
-    let q := Ideal.span
-      ({AdjoinRoot.root (X ^ N - C p)} : Set D)
-    let _ : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-    let _ : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
+    let q := Ideal.span ({AdjoinRoot.root (X ^ N - C p)} : Set D)
+    let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
       (prime_adjoinRoot_root_of_prime hN hp)
-    let _ : q.LiesOver P := span_root_liesOver_span_radicand hN hp
-    let V := Localization.AtPrime P
-    let _ : Algebra V (Localization.AtPrime q) :=
-      Localization.AtPrime.algebraOfLiesOver P q
-    IsDomain (Localization.AtPrime q) := by
-  intro P D q hP hq hLiesOver V algVW
-  have hDvrV : IsDiscreteValuationRing V :=
-    EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime R p hp
+    ∃ _ : IsDomain (Localization.AtPrime q), IsDiscreteValuationRing (Localization.AtPrime q) := by
+  intro D q hq
+  let P := Ideal.span ({p} : Set R)
+  let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
+  let : q.LiesOver P := span_root_liesOver_span_radicand hN hp
+  let V := Localization.AtPrime P
+  let : IsDiscreteValuationRing V := hbaseDVR
   let pV : V := algebraMap R V p
-  have hmaxV : IsLocalRing.maximalIdeal V = Ideal.span ({pV} : Set V) :=
-    localizationAtPrime_maximalIdeal_eq_span_of_eq_span P p rfl
-  have hpVne : pV ≠ 0 := by
-    intro hpVzero
-    apply hp.ne_zero
-    exact (IsLocalization.injective V P.primeCompl_le_nonZeroDivisors)
-      (by simpa only [map_zero] using hpVzero)
   have hpV : Prime pV :=
-    (IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal pV hpVne hmaxV).prime
+    ((IsDiscreteValuationRing.irreducible_iff_uniformizer pV).mpr
+      (localizationAtPrime_maximalIdeal_eq_span_of_eq_span P p rfl)).prime
   let Rn := AdjoinRoot (X ^ N - C pV)
-  have hDomainRn : IsDomain Rn :=
-    isDomain_adjoinRoot_X_pow_sub_C_of_prime hN pV hpV
-  let algDRn : Algebra D Rn := adjoinRootLocalizationBaseChangeAlgebra R N p hp
-  let eLocal : Rn ≃ₐ[V] Localization.AtPrime q :=
-    adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp
-  exact eLocal.symm.toMulEquiv.isDomain Rn
-
-/-- The selected local root ring is a DVR.  This is the transported DVR
-structure on the pure-root ring over the radicand DVR. -/
-theorem adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing
-    {R : Type u} [CommRing R] [IsDomain R] [IsRegularRing R]
-    {N : ℕ} (hN : 0 < N) {p : R} (hp : Prime p) :
-    let P := Ideal.span ({p} : Set R)
-    let D := AdjoinRoot (X ^ N - C p)
-    let q := Ideal.span
-      ({AdjoinRoot.root (X ^ N - C p)} : Set D)
-    let _ : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-    let _ : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
-      (prime_adjoinRoot_root_of_prime hN hp)
-    let _ : q.LiesOver P := span_root_liesOver_span_radicand hN hp
-    let V := Localization.AtPrime P
-    let _ : Algebra V (Localization.AtPrime q) :=
-      Localization.AtPrime.algebraOfLiesOver P q
-    let _ : IsDomain (Localization.AtPrime q) :=
-      adjoinRootLocalizationAtRootPrime_isDomain hN hp
-    IsDiscreteValuationRing (Localization.AtPrime q) := by
-  intro P D q hP hq hLiesOver V algVW hDomainW
-  have hDvrV : IsDiscreteValuationRing V :=
-    EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime R p hp
-  let pV : V := algebraMap R V p
-  have hmaxV : IsLocalRing.maximalIdeal V = Ideal.span ({pV} : Set V) :=
-    localizationAtPrime_maximalIdeal_eq_span_of_eq_span P p rfl
-  have hpVne : pV ≠ 0 := by
-    intro hpVzero
-    apply hp.ne_zero
-    exact (IsLocalization.injective V P.primeCompl_le_nonZeroDivisors)
-      (by simpa only [map_zero] using hpVzero)
-  have hpV : Prime pV :=
-    (IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal pV hpVne hmaxV).prime
-  let Rn := AdjoinRoot (X ^ N - C pV)
-  have hDomainRn : IsDomain Rn :=
-    isDomain_adjoinRoot_X_pow_sub_C_of_prime hN pV hpV
-  have hDvrRn : IsDiscreteValuationRing Rn :=
+  let : IsDomain Rn := isDomain_adjoinRoot_X_pow_sub_C_of_prime hN pV hpV
+  let : IsDiscreteValuationRing Rn :=
     isDiscreteValuationRing_adjoinRoot_X_pow_sub_C_of_prime hN pV hpV
-  let algDRn : Algebra D Rn := adjoinRootLocalizationBaseChangeAlgebra R N p hp
-  let eLocal : Rn ≃ₐ[V] Localization.AtPrime q :=
-    adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp
-  exact IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eLocal.toRingEquiv
+  let W := Localization.AtPrime q
+  let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
+  let eLocal : Rn ≃ₐ[V] W := adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp
+  let hdomain : IsDomain W := eLocal.symm.toMulEquiv.isDomain Rn
+  exact ⟨hdomain,
+    IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eLocal.toRingEquiv⟩
+
+/-- For a prime parameter over a Noetherian domain, Stacks 0EYF supplies
+the base DVR used in the root-divisor comparison. -/
+theorem adjoinRootLocalizationAtRootPrime_dvr
+    {R : Type u} [CommRing R] [IsDomain R] [IsNoetherianRing R]
+    {N : ℕ} (hN : 0 < N) {p : R} (hp : Prime p) :
+    let D := AdjoinRoot (X ^ N - C p)
+    let q := Ideal.span ({AdjoinRoot.root (X ^ N - C p)} : Set D)
+    let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
+      (prime_adjoinRoot_root_of_prime hN hp)
+    ∃ _ : IsDomain (Localization.AtPrime q), IsDiscreteValuationRing (Localization.AtPrime q) :=
+  exists_adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing_of_baseDVR hN hp
+    (localizationAtSpan_dvr_and_prime R p hp).1
 
 /-- In the selected root localization, the image of the radicand DVR's
 maximal ideal is exactly the `N`-th power of the root DVR's maximal ideal.
 This equality is the cofinality input identifying completed base change with
 the actual completion of the selected local ring. -/
 theorem adjoinRootLocalizationAtRootPrime_maximalIdeal_map_eq_pow
-    {R : Type u} [CommRing R] [IsDomain R] [IsRegularRing R]
+    {R : Type u} [CommRing R] [IsDomain R]
     {N : ℕ} (hN : 0 < N) {p : R} (hp : Prime p) :
     let P := Ideal.span ({p} : Set R)
     let D := AdjoinRoot (X ^ N - C p)
@@ -135,44 +103,15 @@ theorem adjoinRootLocalizationAtRootPrime_maximalIdeal_map_eq_pow
     (IsLocalRing.maximalIdeal V).map (algebraMap V W) =
       IsLocalRing.maximalIdeal W ^ N := by
   intro P D q hP hq hLiesOver V W algVW
-  let fR : R[X] := X ^ N - C p
-  let rootR := AdjoinRoot.root fR
-  let pV : V := algebraMap R V p
-  let fV : V[X] := X ^ N - C pV
-  let Rn := AdjoinRoot fV
-  let : Algebra D Rn :=
-    adjoinRootLocalizationBaseChangeAlgebra R N p hp
-  let eLocal : Rn ≃ₐ[V] W :=
-    adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp
-  let rootV := AdjoinRoot.root fV
-  let rootW : W := algebraMap D W rootR
-  have hmaxV : IsLocalRing.maximalIdeal V =
-      Ideal.span ({pV} : Set V) :=
-    localizationAtPrime_maximalIdeal_eq_span_of_eq_span P p rfl
-  have hmaxW : IsLocalRing.maximalIdeal W =
-      Ideal.span ({rootW} : Set W) :=
-    localizationAtPrime_maximalIdeal_eq_span_of_eq_span q rootR rfl
-  have hroot : eLocal rootV = rootW := by
-    simpa only [fR, D, rootR, pV, fV, Rn, W, rootV, rootW] using
-      adjoinRootLocalizationAtRootPrimeAlgEquiv_root hN hp
-  have hrootPow : rootV ^ N = algebraMap V Rn pV := by
-    rw [AdjoinRoot.algebraMap_eq]
-    simpa only [fV, rootV] using adjoinRoot_root_pow N pV
-  have hpMap : algebraMap V W pV = rootW ^ N := by
-    calc
-      algebraMap V W pV = eLocal (algebraMap V Rn pV) :=
-        (eLocal.commutes pV).symm
-      _ = eLocal (rootV ^ N) := by rw [hrootPow]
-      _ = rootW ^ N := by rw [map_pow, hroot]
-  calc
-    (IsLocalRing.maximalIdeal V).map (algebraMap V W) =
-        (Ideal.span ({pV} : Set V)).map (algebraMap V W) := by
-      rw [hmaxV]
-    _ = Ideal.span ({algebraMap V W pV} : Set W) := by
-      rw [Ideal.map_span, Set.image_singleton]
-    _ = Ideal.span ({rootW ^ N} : Set W) := by rw [hpMap]
-    _ = IsLocalRing.maximalIdeal W ^ N := by
-      rw [hmaxW, Ideal.span_singleton_pow]
+  let : IsScalarTower R V W := Localization.AtPrime.instIsScalarTower P q
+  let r : D := AdjoinRoot.root (X ^ N - C p)
+  have hpow : r ^ N = algebraMap R D p :=
+    Stacks.Nagata.PthRootDescent.root_pow_eq (p := N) p
+  rw [localizationAtPrime_maximalIdeal_eq_span_of_eq_span P p rfl,
+    localizationAtPrime_maximalIdeal_eq_span_of_eq_span q r rfl,
+    Ideal.map_span, Set.image_singleton, Ideal.span_singleton_pow,
+    ← IsScalarTower.algebraMap_apply R V W, ← map_pow, hpow,
+    ← IsScalarTower.algebraMap_apply R D W]
 
 /-- The valuation subring in the standard valued-field completion of the
 actual selected local ring is canonically the completed pure-root ring over
@@ -195,9 +134,9 @@ noncomputable def
     let _ : q.LiesOver P := span_root_liesOver_span_radicand hN hp
     let V := Localization.AtPrime P
     let _ : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        R p hp
+      (localizationAtSpan_dvr_and_prime R p hp).1
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     let Vhat := standardDVFCompletionValuationSubring V K
     let _ : Algebra V Vhat :=
       standardDVFCompletionValuationSubringAlgebra V K
@@ -208,74 +147,35 @@ noncomputable def
     let _ : Algebra V W :=
       Localization.AtPrime.algebraOfLiesOver P q
     let _ : IsDomain W :=
-      adjoinRootLocalizationAtRootPrime_isDomain hN hp
+      (adjoinRootLocalizationAtRootPrime_dvr hN hp).choose
     let _ : IsDiscreteValuationRing W :=
-      adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing hN hp
+      (adjoinRootLocalizationAtRootPrime_dvr hN hp).choose_spec
     let L := FractionRing W
+    let : Algebra W L := OreLocalization.instAlgebra
     let What := standardDVFCompletionValuationSubring W L
     let _ : Algebra W What :=
       standardDVFCompletionValuationSubringAlgebra W L
     let _ : Algebra W Rhat :=
       adjoinRootLocalizationAtRootPrimeCompletionAlgebra hN hp
     What ≃ₐ[W] Rhat := by
-  intro P D q hP hq hLiesOver V hDvrV K Vhat algVVhat pV pHat Rhat W algVW hDomainW hDvrW L
-    What algWWhat algWRhat
+  intro P D q hP hq hLiesOver V hDvrV K algVK Vhat algVVhat pV pHat Rhat W algVW hDomainW hDvrW L
+    algWL What algWWhat algWRhat
   let fV : V[X] := X ^ N - C pV
   let Rn := AdjoinRoot fV
-  let algDRn : Algebra D Rn := adjoinRootLocalizationBaseChangeAlgebra R N p hp
+  let algDRn : Algebra D Rn := rootBaseChangeRootAlgebra R V N p
   let eLocal : Rn ≃ₐ[V] W := adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp
-  let I := IsLocalRing.maximalIdeal V
-  let J := IsLocalRing.maximalIdeal W
   let : Module.Finite V Rn :=
-    (Polynomial.monic_X_pow_sub_C pV hN.ne').finite_adjoinRoot
-  let : Module.Free V Rn :=
-    (Polynomial.monic_X_pow_sub_C pV hN.ne').free_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ pV _ ⟨hN.ne'⟩
   let : Module.Finite V W :=
     Module.Finite.equiv eLocal.toLinearEquiv
-  let : Module.Free V W :=
-    Module.Free.of_equiv eLocal.toLinearEquiv
-  let eBase : AdicCompletion I V ≃ₐ[V] Vhat :=
-    standardDVRAdicCompletionEquivCompletionValuationSubring V K
   let T := Vhat ⊗[V] W
-  let T₀ := AdicCompletion I V ⊗[V] W
   let : Algebra W T := Algebra.TensorProduct.rightAlgebra
-  let : Algebra W T₀ := Algebra.TensorProduct.rightAlgebra
-  let eTensor₀ : T ≃ₐ[V] T₀ :=
-    Algebra.TensorProduct.congr eBase.symm (AlgEquiv.refl : W ≃ₐ[V] W)
-  let eTensor : T ≃ₐ[W] T₀ :=
-    AlgEquiv.ofRingEquiv (R := W) (f := eTensor₀.toRingEquiv) (fun w ↦ by
-      change eTensor₀ (Algebra.TensorProduct.includeRight w) =
-        Algebra.TensorProduct.includeRight w
-      change (Algebra.TensorProduct.congr eBase.symm
-        (AlgEquiv.refl : W ≃ₐ[V] W)) (1 ⊗ₜ[V] w) = 1 ⊗ₜ[V] w
-      rw [Algebra.TensorProduct.congr_apply,
-        Algebra.TensorProduct.map_tmul]
-      simp only [map_one, AlgEquiv.refl_toAlgHom, AlgHom.id_apply])
-  let eMapped₀ : T₀ ≃+*
-      AdicCompletion (I.map (algebraMap V W)) W :=
-    tensorProductMappedIdealCompletionFreeRingEquiv I
-  let eMapped : T₀ ≃ₐ[W]
-      AdicCompletion (I.map (algebraMap V W)) W :=
-    AlgEquiv.ofRingEquiv (R := W) (f := eMapped₀) (fun w ↦ by
-      change eMapped₀ (Algebra.TensorProduct.includeRight w) =
-        AdicCompletion.of (I.map (algebraMap V W)) W w
-      exact
-        tensorProductMappedIdealCompletionFreeRingEquiv_includeRight_apply
-          I w)
-  let ePower : AdicCompletion (I.map (algebraMap V W)) W ≃ₐ[W]
-      AdicCompletion J W := by
-    rw [adjoinRootLocalizationAtRootPrime_maximalIdeal_map_eq_pow hN hp]
-    exact adicCompletionPowerAlgEquiv J N hN
-  let eActual : AdicCompletion J W ≃ₐ[W] What :=
-    standardDVRAdicCompletionEquivCompletionValuationSubring W L
   let eCompletion₀ : T ≃ₐ[Vhat] Rhat :=
     adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv hN hp
   let eCompletion : T ≃ₐ[W] Rhat :=
-    AlgEquiv.ofRingEquiv (R := W) (f := eCompletion₀.toRingEquiv)
+    AlgEquiv.ofCommutes eCompletion₀.toRingEquiv
       (fun _ ↦ rfl)
-  exact
-    (((eActual.symm.trans ePower.symm).trans eMapped.symm).trans
-      eTensor.symm).trans eCompletion
+  exact (standardDVRCompletionTensorRightEquiv V K W).trans eCompletion
 
 end EtaleFundamentalGroups.Kummer
 

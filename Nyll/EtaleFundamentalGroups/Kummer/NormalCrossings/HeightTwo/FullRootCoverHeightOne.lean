@@ -6,9 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.PrimeRootCover
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.ConditionalRootCoverHeightOne
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.Support
 
 /-!
@@ -48,7 +48,7 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_contra
     [IsRegularRing A]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (e : Fin d → ℕ) (he : ∀ k, 0 < e k)
@@ -80,7 +80,7 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_contra
         qB.IsPrime ∧ qB.height = 1 ∧
           (qB = Ideal.span ({algebraMap R B y} : Set B) ∨
             (∃ k : Fin d,
-              (i.succAbove (σ k)).1 < r ∧
+              (i.succAbove (σ k)).val < r ∧
               t (i.succAbove (σ k)) ∈ P ∧
               n k = e (σ k) ∧
               Prime (iteratedRadicalRoot R n a k) ∧
@@ -105,8 +105,7 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_contra
   let : IsRegularLocalRing B := hgeometryB.1
   let : IsDomain B := hgeometryB.2.1
   have hintegrallyClosedB : IsIntegrallyClosed B :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdimB
+    _root_.isIntegrallyClosed_of_isRegularLocalRing B
   let : IsIntegrallyClosed B := hintegrallyClosedB
   have hgeometryD :
       IsRegularLocalRing D ∧ IsDomain D ∧
@@ -120,11 +119,8 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_contra
         hgeometryB.2.2.2.2 hdimB)
   let : IsRegularLocalRing D := hgeometryD.1
   let : IsDomain D := hgeometryD.2.1
-  have hmonicF : F.Monic := by
-    simpa only [F] using
-      (monic_X_pow_sub_C (algebraMap R B y) hN.ne')
-  let : Module.Finite B D := by
-    simpa only [D] using hmonicF.finite_adjoinRoot
+  let : Module.Finite B D :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite B _ (algebraMap R B y) _ ⟨hN.ne'⟩
   let : Algebra.IsIntegral B D := Algebra.IsIntegral.of_finite B D
   let : Module.FaithfullyFlat B D := by
     simpa only [D, F] using

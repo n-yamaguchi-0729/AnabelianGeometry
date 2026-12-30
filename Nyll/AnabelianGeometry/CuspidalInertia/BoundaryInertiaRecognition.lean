@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,7 +38,7 @@ variable
     (jU : U ⟶ M.C) [IsOpenImmersion jU] [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (hthree : 3 ≤ Nat.card (M.openBoundaryPlaces jU))
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))

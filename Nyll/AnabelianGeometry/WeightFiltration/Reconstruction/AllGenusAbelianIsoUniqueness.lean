@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,25 +21,27 @@ open AlgebraicGeometry.SmoothProperCurve
 
 namespace AnabelianGeometry.WeightFiltration
 
-private theorem openCurveIso_eq_of_automorphism_faithful
+/-- Faithfulness on automorphisms gives uniqueness of isomorphisms by their abelian action. -/
+theorem openCurveIso_eq_of_automorphism_faithful
     {K Ω : Type} [Field K] [Field Ω] [IsSepClosed Ω]
     {U : Scheme} [ConnectedSpace U] (f : U ⟶ Spec (.of K))
     (x : Spec (.of Ω) ⟶ U)
     (hFaithful : ∀ (A : U ≅ U) (_ : A.hom ≫ f = f)
       (t : fiber (x ≫ A.hom) ≅ fiber x),
       TopologicalAbelianization.map
-          ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+          ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
             (fundamentalGroupHom A.hom x)) =
         ContinuousMonoidHom.id (TopologicalAbelianization (π₁ᵉᵗ(x))) → A = Iso.refl U)
-    {V : Scheme} (g : V ⟶ Spec (.of K)) (y : Spec (.of Ω) ⟶ V)
+    {V : Scheme} (g : V ⟶ Spec (.of K)) {Λ : Type} [Field Λ] [IsSepClosed Λ]
+    (y : Spec (.of Λ) ⟶ V)
     (α β : U ≅ V) (hα : α.hom ≫ g = f)
     (hβ : β.hom ≫ g = f)
     (tα : fiber (x ≫ α.hom) ≅ fiber y) (tβ : fiber (x ≫ β.hom) ≅ fiber y)
     (heq : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tα)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut tα)).comp
           (fundamentalGroupHom α.hom x)) =
       TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tβ)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut tβ)).comp
           (fundamentalGroupHom β.hom x))) :
     α = β := by
   let A := α ≪≫ β.symm
@@ -56,14 +58,14 @@ private theorem openCurveIso_eq_of_automorphism_faithful
   have hβcomp := fullAbelianMap_comp β.hom β.inv x y x tβ s rβ
   have hid (k : U ⟶ U) (hk : k = 𝟙 U) (r₀ : fiber (x ≫ k) ≅ fiber x) :
       TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut r₀)).comp
           (fundamentalGroupHom k x)) =
       ContinuousMonoidHom.id (TopologicalAbelianization (π₁ᵉᵗ(x))) := by
     subst k
     exact fullAbelianMap_id x r₀
   have hβid := hid _ β.hom_inv_id rβ
   let bInv := TopologicalAbelianization.map
-    ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+    ((ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
       (fundamentalGroupHom β.inv y))
   have hAb := (fullAbelianMap_comp α.hom β.inv x y x tα s r).trans
     ((congrArg (fun q => bInv.comp q) heq).trans (hβcomp.symm.trans hβid))
@@ -80,7 +82,7 @@ variable
     (j : U ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F U.functionField]
     (hfield : algebraMap F U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra U.functionField Ω] [Algebra F Ω]
     [IsScalarTower F U.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure U.functionField Ω] [IsSepClosure F Ω]
@@ -105,10 +107,10 @@ theorem openCurveIso_eq_of_fullAbelianAction_eq
     (hβ : β.hom ≫ g = j ≫ M.toBase)
     (tα : fiber (xi ≫ α.hom) ≅ fiber y) (tβ : fiber (xi ≫ β.hom) ≅ fiber y)
     (heq : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tα)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut tα)).comp
           (fundamentalGroupHom α.hom xi)) =
       TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tβ)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut tβ)).comp
           (fundamentalGroupHom β.hom xi))) :
     α = β := by
   exact openCurveIso_eq_of_automorphism_faithful (j ≫ M.toBase) xi
@@ -129,10 +131,10 @@ theorem openCurveIso_eq_of_fullAbelianAction_eq_of_affineHyperbolic
     (hβ : β.hom ≫ g = j ≫ M.toBase)
     (tα : fiber (xi ≫ α.hom) ≅ fiber y) (tβ : fiber (xi ≫ β.hom) ≅ fiber y)
     (heq : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tα)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut tα)).comp
           (fundamentalGroupHom α.hom xi)) =
       TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tβ)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut tβ)).comp
           (fundamentalGroupHom β.hom xi))) :
     α = β := by
   apply openCurveIso_eq_of_automorphism_faithful (j ≫ M.toBase) xi

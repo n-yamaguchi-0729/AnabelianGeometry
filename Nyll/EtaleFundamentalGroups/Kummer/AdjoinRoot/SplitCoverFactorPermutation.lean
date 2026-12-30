@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,15 +41,18 @@ private theorem existsUnique_algHom_pi_eq_eval (f : (I → R) →ₐ[R] R) :
       funext j
       by_cases hij : i = j
       · subst j
-        simp [d]
-      · simp [d, hij]
+        simp only [Pi.mul_apply, Pi.single_eq_same, one_mul, Pi.algebraMap_apply,
+            Algebra.algebraMap_self, RingHom.id_apply, mul_one, d]
+      · simp only [Pi.mul_apply, ne_eq, hij, not_false_eq_true, Pi.single_eq_of_ne', zero_mul,
+          Pi.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, mul_zero, d]
     calc
       f x = f (d i * x) := by rw [map_mul, hi, one_mul]
       _ = x i := by rw [hmul, map_mul, AlgHom.commutes, hi, mul_one]; rfl
   refine ⟨i, heval, fun j hj ↦ ?_⟩
   by_contra hij
   have hvalue := congrArg (fun f : (I → R) →ₐ[R] R ↦ f (d i)) hj
-  exact one_ne_zero (hi.symm.trans (hvalue.trans (by simp [d, hij])))
+  exact one_ne_zero (hi.symm.trans (hvalue.trans (by simp only [Pi.evalAlgHom_apply, ne_eq, hij,
+      not_false_eq_true, Pi.single_eq_of_ne, d])))
 
 /-- A semilinear ring map between split finite algebras acts on each
 target factor by the same coefficient automorphism and a uniquely

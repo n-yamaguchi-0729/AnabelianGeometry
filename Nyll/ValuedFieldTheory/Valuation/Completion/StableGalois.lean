@@ -34,10 +34,9 @@ local instance stableCompletionAlgebra :
 /-- Extend a relative field automorphism preserving the valuation class. -/
 def completionAlgEquiv (τ : Gal(L/K))
     (hτ : target.valuation.IsEquiv (target.valuation.comap τ.toRingEquiv.toRingHom)) :
-    Gal(target.valuation.Completion/base.valuation.Completion) where
-  __ := completionRingEquiv target target τ.toRingEquiv hτ
-  commutes' a := DFunLike.congr_fun
-    (completionRingEquiv_comp_completionMap base target target τ hτ) a
+    Gal(target.valuation.Completion/base.valuation.Completion) :=
+  AlgEquiv.ofCommutes (completionRingEquiv target target τ.toRingEquiv hτ) fun a =>
+    DFunLike.congr_fun (completionRingEquiv_comp_completionMap base target target τ hτ) a
 
 /-- The completed automorphism retains its prescribed action on the original field. -/
 theorem completionAlgEquiv_algebraMap (τ : Gal(L/K))

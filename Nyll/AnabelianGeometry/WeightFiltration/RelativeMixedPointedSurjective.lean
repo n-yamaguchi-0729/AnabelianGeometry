@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,9 +39,9 @@ theorem relativeMixedLift_equivariant_of_surjective_mixed_fibre
       MixedAbelianProSigma.congr sigma e (u z) := by
   intro t u z
   let α := fundamentalGroupHom b y
-  let d := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  let d := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
     (fundamentalGroupHom f.hom (y ≫ b))
-  let ds := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut ts)).comp
+  let ds := (ContinuousMonoidHom.ofClass (continuousConjAut ts)).comp
     (fundamentalGroupHom fs.hom y)
   have hcomm (v : π₁ᵉᵗ(y)) : d (α v) = α (ds v) :=
     fundamentalGroupHom_comp_conjAut_of_commuting_square b b fs.hom f.hom hs y y ts v

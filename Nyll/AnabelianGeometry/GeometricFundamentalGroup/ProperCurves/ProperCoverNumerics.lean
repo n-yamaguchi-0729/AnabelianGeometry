@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCoverH1Degree
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.PositiveGenusCover
@@ -24,12 +26,12 @@ then becomes its characteristic-zero specialization.
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve NeronModelInfra
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The H¹ exponent of an actual finite étale Galois cover of a proper curve
 satisfies Riemann--Hurwitz with its actual fiber degree. This includes genus
@@ -49,10 +51,8 @@ theorem exists_finiteH1_exponent_proper_cover_of_isUnit
   have : ConnectedSpace W.left := FiniteEtale.connectedSpace_left_of_isConnected W
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
   let : Algebra K W.left.functionField :=
     (baseToFunctionField (show W.left ⟶ Spec (.of K) from W.hom ≫ M.toBase)).toAlgebra
@@ -76,10 +76,9 @@ theorem exists_finiteH1_exponent_proper_cover_of_isUnit
         (natCard_finiteEtaleAut_eq_finrank_functionField_of_isGalois W inferInstance).symm
       _ = Nat.card ((FiniteEtale.fiber ξ).obj W) :=
         (isGalois_iff_card_aut_eq_card_fiber (FiniteEtale.fiber ξ) W).mp inferInstance
-  let E : FiniteEtale N.C ≌ FiniteEtale W.left :=
-    MorphismProperty.Over.pullbackIso
-      (@IsFiniteEtale : MorphismProperty Scheme) ⊤ i
-  have : (FiniteEtale.pullback i.inv).IsEquivalence := E.isEquivalence_functor
+  have : (FiniteEtale.pullback i.inv).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let eG := FiniteEtale.fundamentalGroupEquivOfPullbackEquivalence i.inv ξW
   have : GeometricallyIntegral N.toBase := geometricallyIntegral_of_isAlgClosed N.toBase
   obtain ⟨εN⟩ := N.nonempty_rationalPoint

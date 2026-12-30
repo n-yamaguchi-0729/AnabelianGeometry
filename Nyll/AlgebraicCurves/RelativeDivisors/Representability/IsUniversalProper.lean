@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,113 +13,76 @@ public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.RelEffCarti
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivSum
 public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.IsUniversalSumMap
 public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyWidePullbackBase
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.IsSeparatedComp
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.LocallyOfFiniteTypeComp
+public import StacksFrontier.AlgebraicGeometry.Descent.MorphismProperty.LocalFiniteness
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Proper.Basic
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Proper.SeparatedDescent
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Surjective.QuasiCompact
 
-/-!
-Properness for universal relative effective Cartier divisors.
--/
+/-! # Descent of geometric properties from the ordered sum cover -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_IsUniversal_isProper
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-attribute [-simp]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
+open CategoryTheory CategoryTheory.Limits
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+namespace AlgebraicGeometry.RelEffCartierDiv
 
-theorem _root_.AlgebraicGeometry.RelEffCartierDiv.IsUniversal.isProper
+section Descent
+
+variable {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {r : ℕ} {Y : Scheme.{u}} {y : Y ⟶ S} {Duniv : RelEffCartierDiv f r y}
+
+/-- Pass a property of the curve to the ordered fibre power, then descend to the divisor scheme. -/
+theorem IsUniversal.descend_sumCover (hU : Duniv.IsUniversal)
+    (P : MorphismProperty Scheme.{u}) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
+    (h : P f) {Q : Prop}
+    (descend : ∀ (σ : fibrePowOver f r ⟶ Y) [IsFinite σ] [Flat σ]
+      [LocallyOfFinitePresentation σ] [Surjective σ], P (σ ≫ y) → Q) : Q := by
+  obtain ⟨σ, eq, _, finite, flat, presentation, surjective, _⟩ := hU.exists_sumMap
+  apply descend σ
+  rw [eq]
+  exact MorphismProperty.widePullback_base (P := P) (fun _ : Fin r => 𝒞) (fun _ => f) (fun _ => h)
+
+/-- A finite flat surjection reflects finite type and separatedness of the target over the base. -/
+private theorem descendFiniteTypeSeparated {X : Scheme.{u}} (σ : X ⟶ Y) (y : Y ⟶ S)
+    [IsFinite σ] [Flat σ] [LocallyOfFinitePresentation σ] [Surjective σ]
+    [LocallyOfFiniteType (σ ≫ y)] [QuasiCompact (σ ≫ y)] [IsSeparated (σ ≫ y)] :
+    LocallyOfFiniteType y ∧ QuasiCompact y ∧ IsSeparated y :=
+  by
+    let e : Over.mk (σ ≫ y) ⟶ Over.mk y := Over.homMk σ rfl
+    have : Surjective e.left := inferInstanceAs (Surjective σ)
+    have : UniversallyClosed e.left := inferInstanceAs (UniversallyClosed σ)
+    have : IsSeparated (Over.mk (σ ≫ y)).hom := ‹IsSeparated (σ ≫ y)›
+    exact ⟨locallyOfFiniteType_of_comp_of_fppf σ y, quasiCompact_of_comp_surjective σ y,
+      isSeparated_of_surjective_universallyClosed e⟩
+
+theorem IsUniversal.finiteTypeSeparated [QuasiCompact f] (hU : Duniv.IsUniversal) :
+    LocallyOfFiniteType y ∧ QuasiCompact y ∧ IsSeparated y := by
+  have : Smooth f := SmoothOfRelativeDimension.smooth (n := 1) (f := f)
+  let ft : MorphismProperty Scheme.{u} := @LocallyOfFiniteType
+  let qc : MorphismProperty Scheme.{u} := @QuasiCompact
+  let sep : MorphismProperty Scheme.{u} := @IsSeparated
+  have : (ft ⊓ qc).IsMultiplicative := MorphismProperty.IsMultiplicative.inf
+  have : (ft ⊓ qc).IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have : (ft ⊓ qc ⊓ sep).IsMultiplicative := MorphismProperty.IsMultiplicative.inf
+  have : (ft ⊓ qc ⊓ sep).IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  refine hU.descend_sumCover (ft ⊓ qc ⊓ sep)
+    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ ?_
+  intro σ _ _ _ _ h
+  change (LocallyOfFiniteType (σ ≫ y) ∧ QuasiCompact (σ ≫ y)) ∧ IsSeparated (σ ≫ y) at h
+  obtain ⟨⟨finiteType, compact⟩, separated⟩ := h
+  exact descendFiniteTypeSeparated σ y
+
+end Descent
+
+theorem IsUniversal.isProper
     {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} [IsProper f] [SmoothOfRelativeDimension 1 f]
     [IsLocallyNoetherian S] {r : ℕ} {Y : Scheme.{u}} {y : Y ⟶ S}
     {Duniv : RelEffCartierDiv f r y} (hU : Duniv.IsUniversal) : IsProper y := by
-  obtain ⟨σ, hσ, -, hfin, hflat, -, hsurj, -⟩ := hU.exists_sumMap
-  have hp : IsProper (fibrePowOver.toBase f r) :=
-    MorphismProperty.widePullback_base (P := @IsProper) (fun _ : Fin r ↦ 𝒞) (fun _ ↦ f)
-      fun _ ↦ inferInstance
-  have : IsProper (σ ≫ y) := by rw [hσ]; exact hp
-  exact @IsProper.mk _ _ y (IsSeparated.of_comp_of_universallyClosed_of_surjective σ y)
-    (UniversallyClosed.of_comp_surjective σ y)
-    (LocallyOfFiniteType.of_comp_of_isFinite_of_flat_of_surjective σ y)
-end AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_IsUniversal_isProper
-end ProofImplementation
+  refine hU.descend_sumCover @IsProper inferInstance ?_
+  intro σ _ _ _ _ proper
+  obtain ⟨ft, _, sep⟩ := descendFiniteTypeSeparated σ y
+  exact isProper_of_isProper_of_surjective σ y (σ ≫ y) rfl
 
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.subsingleton_of_degree_zero
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-attribute [-simp]
-  AlgebraicGeometry.prodKerGraph_one
-  AlgebraicGeometry.fibrePowOver.proj_comp
-  AlgebraicGeometry.prodKerGraph_zero
-  AlgebraicGeometry.RelEffCartierDiv.empty_I
-  AlgebraicGeometry.fibrePowOver.proj_comp_assoc
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
-  AlgebraicCurve.SymmetricPowerPackage.mk.sizeOf_spec
-  AlgebraicCurve.SymmetricPowerPackage.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
+end AlgebraicGeometry.RelEffCartierDiv

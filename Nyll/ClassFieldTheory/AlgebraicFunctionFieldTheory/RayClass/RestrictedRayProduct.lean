@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ instance rayRestrictedProductCommGroup (m : Modulus k K) : CommGroup (RayRestric
 /-- Local coordinates of an actual restricted family. -/
 instance rayRestrictedProductCoeFun (m : Modulus k K) :
     CoeFun (RayRestrictedProduct m) (fun _ => ∀ v : Place k K, RayLocalFactor m v) :=
-  ⟨fun a => a.1⟩
+  ⟨fun a => a.val⟩
 
 /-- The original local quotient maps assemble on all-place ideles. -/
 def ideleToRayRestrictedProduct (m : Modulus k K) :
@@ -52,7 +52,7 @@ def ideleToRayRestrictedProduct (m : Modulus k K) :
   toFun a := ⟨fun v => QuotientGroup.mk' (localHigherUnitGroup v (m v)) (a v), by
     have hm : ∀ᶠ v in cofinite, m v = 0 :=
       Filter.eventually_cofinite.mpr m.hasFiniteSupport
-    filter_upwards [a.2, hm] with v hv hm
+    filter_upwards [a.property, hm] with v hv hm
     change QuotientGroup.mk' (localHigherUnitGroup v (m v)) (a v) = 1
     apply (QuotientGroup.eq_one_iff _).mpr
     rw [hm, localHigherUnitGroup_zero]
@@ -71,7 +71,7 @@ theorem ideleToRayRestrictedProduct_surjective (m : Modulus k K) :
     Function.Surjective (ideleToRayRestrictedProduct m) := by
   intro q
   choose a ha using fun v => QuotientGroup.mk'_surjective (localHigherUnitGroup v (m v)) (q v)
-  let x : IdeleGroup k K := ⟨a, q.2.mono fun v hv =>
+  let x : IdeleGroup k K := ⟨a, q.property.mono fun v hv =>
     localHigherUnitGroup_le_localUnits v (m v)
       ((QuotientGroup.eq_one_iff _).mp ((ha v).trans hv))⟩
   exact ⟨x, RestrictedProduct.ext _ _ ha⟩

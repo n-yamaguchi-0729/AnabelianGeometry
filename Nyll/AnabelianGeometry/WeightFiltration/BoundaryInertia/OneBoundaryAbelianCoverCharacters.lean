@@ -34,8 +34,6 @@ open scoped commutatorElement
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 private theorem natCard_primePowerCharacters_eq
     {p : ℕ} [Fact p.Prime] {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [CompactSpace G] (n : ℕ) :
@@ -81,10 +79,8 @@ theorem natCard_primePowerCharacters_oneBoundary_abelianCover
     M hg j hr W V i xi xiW ⟨p, (Fact.out : p.Prime).pos⟩ hp (Fact.out : p.Prime).one_lt
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsNormalIntegral X := IsNormalIntegral.of_isOpenImmersion j
   have : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
   have : CompactSpace W.left := QuasiCompact.compactSpace_of_compactSpace
@@ -164,8 +160,8 @@ theorem natCard_primePowerCharacters_oneBoundary_openNormal
           (Subgroup.mem_top g) (Subgroup.mem_top h))) }
   let C := Multiplicative (ZMod (p ^ n))
   let E : (U.toSubgroup →ₜ* C) ≃ (π₁ᵉᵗ(xiW) →ₜ* C) :=
-    { toFun χ := χ.comp (e : π₁ᵉᵗ(xiW) →ₜ* U.toSubgroup)
-      invFun χ := χ.comp (e.symm : U.toSubgroup →ₜ* π₁ᵉᵗ(xiW))
+    { toFun χ := χ.comp (ContinuousMonoidHom.ofClass e)
+      invFun χ := χ.comp (ContinuousMonoidHom.ofClass e.symm)
       left_inv χ := ContinuousMonoidHom.ext fun t => congrArg χ (e.apply_symm_apply t)
       right_inv χ := ContinuousMonoidHom.ext fun t => congrArg χ (e.symm_apply_apply t) }
   exact (Nat.card_congr E).trans

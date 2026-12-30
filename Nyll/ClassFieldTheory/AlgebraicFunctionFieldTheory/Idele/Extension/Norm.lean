@@ -9,7 +9,6 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Norm.Transitivity
-public import Nyll.AlgebraicCurves.Foundations.CommutativeAlgebra.LocalRingHenselLiftUnique
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Basic
@@ -49,9 +48,7 @@ private theorem completionNorm_mem_integers (w : AlgebraicCurve.Place k L)
     Algebra.IsAlgebraic.of_finite _ _
   have hclosure : IsIntegralClosure w.adicCompletionIntegers
       (w.restrict K).adicCompletionIntegers w.adicCompletion :=
-    (open
-      AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.IsLocalRing_hensel_lift_unique
-      in AlgebraicCurve.Place.isIntegralClosure_adicCompletionIntegers K w)
+    AlgebraicCurve.Place.isIntegralClosure_adicCompletionIntegers K w
   have hint : IsIntegral (w.restrict K).adicCompletionIntegers x :=
     hclosure.isIntegral_iff.mpr ⟨⟨x, hx⟩, rfl⟩
   have hnorm : IsIntegral (w.restrict K).adicCompletionIntegers
@@ -64,7 +61,7 @@ private theorem completionNorm_mem_integers (w : AlgebraicCurve.Place k L)
   obtain ⟨y, hy⟩ :=
     (IsIntegrallyClosed.isIntegral_iff
       (R := (w.restrict K).adicCompletionIntegers)).mp hnorm
-  exact hy ▸ y.2
+  exact hy ▸ y.property
 
 /-- The completed field norm sends local integral units to local integral units. -/
 theorem localNorm_mem_localUnits (w : AlgebraicCurve.Place k L)
@@ -94,7 +91,7 @@ theorem localNormOver_mem_localUnits (v : AlgebraicCurve.Place k K)
 def normComponent (v : AlgebraicCurve.Place k K) :
     IdeleGroup k L →* v.adicCompletionˣ where
   toFun a := ∏ w : v.fiberOver L,
-    localNormOver v w.1 ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) (a w.1)
+    localNormOver v w.val ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) (a w.val)
   map_one' := by
     simp only [RestrictedProduct.one_apply, map_one, Finset.prod_const_one]
   map_mul' a b := by
@@ -103,7 +100,7 @@ def normComponent (v : AlgebraicCurve.Place k K) :
 @[simp]
 theorem normComponent_apply (v : AlgebraicCurve.Place k K) (a : IdeleGroup k L) :
     normComponent (k := k) (K := K) (L := L) v a = ∏ w : v.fiberOver L,
-      localNormOver v w.1 ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) (a w.1) :=
+      localNormOver v w.val ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) (a w.val) :=
   rfl
 
 /-- A finite product of local norms is integral when every source component is integral. -/
@@ -113,15 +110,15 @@ theorem normComponent_mem_localUnits (v : AlgebraicCurve.Place k K)
   rw [normComponent_apply]
   apply Subgroup.prod_mem
   intro w _
-  exact localNormOver_mem_localUnits v w.1
-    ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) (a w.1) (ha w.1 w.2)
+  exact localNormOver_mem_localUnits v w.val
+    ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) (a w.val) (ha w.val w.property)
 
 /-- The norm components are integral outside the image of the finite exceptional set. -/
 theorem normComponent_eventually_mem_localUnits (a : IdeleGroup k L) :
     ∀ᶠ v : AlgebraicCurve.Place k K in Filter.cofinite,
       normComponent (k := k) (K := K) (L := L) v a ∈ v.adicCompletionIntegers.units := by
   have hbad : {w : AlgebraicCurve.Place k L | a w ∉ w.adicCompletionIntegers.units}.Finite :=
-    Filter.eventually_cofinite.mp a.2
+    Filter.eventually_cofinite.mp a.property
   have haway : ∀ᶠ v : AlgebraicCurve.Place k K in Filter.cofinite,
       v ∉ (fun w : AlgebraicCurve.Place k L => w.restrict K) ''
         {w : AlgebraicCurve.Place k L | a w ∉ w.adicCompletionIntegers.units} :=
@@ -150,7 +147,7 @@ def norm : IdeleGroup k L →* IdeleGroup k K where
 @[simp]
 theorem component_norm (v : AlgebraicCurve.Place k K) (a : IdeleGroup k L) :
     component v (norm (K := K) (L := L) a) = ∏ w : v.fiberOver L,
-      localNormOver v w.1 ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) (a w.1) :=
+      localNormOver v w.val ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) (a w.val) :=
   rfl
 
 end FunctionField.IdeleGroup

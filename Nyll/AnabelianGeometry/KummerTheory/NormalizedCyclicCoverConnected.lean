@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +52,7 @@ theorem normalizedCyclicKummerCover_isConnected
   let Y := (pullback p j : Scheme)
   let gY : Spec (.of A) ⟶ Y := g.toNormalization ≫ E.hom
   let : Nonempty Y := Nonempty.map gY (inferInstance : Nonempty (Spec (.of A)))
-  let : IsIntegral M.C := projectiveSpace_isIntegral k 1
+  let : IsIntegral M.C := Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
   let : IsIntegral Y := isIntegral_of_isOpenImmersion (pullback.fst p j)
   let : ConnectedSpace W.left := E.hom.homeomorph.connectedSpace_iff.mpr inferInstance
   exact FiniteEtale.isConnected_of_connectedSpace_left W

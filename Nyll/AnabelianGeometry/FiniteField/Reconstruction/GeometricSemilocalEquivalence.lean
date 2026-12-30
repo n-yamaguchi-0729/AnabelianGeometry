@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -193,7 +193,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -671,134 +671,11 @@ private theorem nativeGeometricLiftStages_cover
     let i : CofinalConstantStages E₀ := ⟨F, hF, h₀F⟩
     exact ⟨i, b, Subtype.ext hb⟩
 
-private theorem nativeGeometricLiftStage_unitsCompatible
-    (sigma : Set ℕ)
-    (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
-      ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
-    (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
-    (τ : B₁ ≃ B₂)
-    (hstages : NativeRationalSupportSemilocalRealization k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ)
-    (E F : IntermediateField k κ) [FiniteDimensional k E] [FiniteDimensional k F]
-    (hEF : E ≤ F) (hr : 3 ≤ Nat.card B₁) :
-    let _ : Algebra k X₁.functionField := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
-    let _ : Algebra k X₂.functionField := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
-    ∀ (hdE₁ : ∀ v : Place k X₁.functionField,
-        v ∈ Inertia.openSourceBoundaryPlaces c₁ j₁ → v.deg ∣ Module.finrank k E)
-      (hdE₂ : ∀ v : Place k X₂.functionField,
-        v ∈ Inertia.openSourceBoundaryPlaces c₂ j₂ → v.deg ∣ Module.finrank k E)
-      (hdF₁ : ∀ v : Place k X₁.functionField,
-        v ∈ Inertia.openSourceBoundaryPlaces c₁ j₁ → v.deg ∣ Module.finrank k F)
-      (hdF₂ : ∀ v : Place k X₂.functionField,
-        v ∈ Inertia.openSourceBoundaryPlaces c₂ j₂ → v.deg ∣ Module.finrank k F),
-      let lower := nativeGeometricLiftStage k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ hstages E hdE₁ hdE₂
-      let upper := nativeGeometricLiftStage k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ hstages F hdF₁ hdF₂
-      lower.UnitsCompatible upper := by
-  intro originalCoefficient₁ originalCoefficient₂ hdE₁ hdE₂ hdF₁ hdF₂ lower upper
-  have : Finite E := Module.finite_of_finite k
-  have : IsAlgClosure E κ :=
-    ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := k) E⟩
-  have : IsSepClosure E κ :=
-    ⟨IsSepClosure.sep_closed k, Algebra.isSeparable_tower_top_of_isSeparable k E κ⟩
-  have : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E))) :=
-    constantField_specMap_isFiniteEtale k E
-  let KE₁ := (constantBaseChangeCompactification k E (j₁ ≫ c₁)).functionField
-  let KE₂ := (constantBaseChangeCompactification k E (j₂ ≫ c₂)).functionField
-  let cE₁ := constantBaseChangeCompactificationStructure k E c₁
-  let cE₂ := constantBaseChangeCompactificationStructure k E c₂
-  let jE₁ := constantBaseChangeOpen k E c₁ j₁
-  let jE₂ := constantBaseChangeOpen k E c₂ j₂
-  let := (baseToFunctionField (jE₁ ≫ cE₁)).toAlgebra
-  let := (baseToFunctionField (jE₂ ≫ cE₂)).toAlgebra
-  let pE₁ := (constantBaseChangeCompactification k E (j₁ ≫ c₁)).fromSpecStalk
-    (genericPoint (constantBaseChangeCompactification k E (j₁ ≫ c₁)))
-  let pE₂ := (constantBaseChangeCompactification k E (j₂ ≫ c₂)).fromSpecStalk
-    (genericPoint (constantBaseChangeCompactification k E (j₂ ≫ c₂)))
-  have hbaseE₁ := fromSpecStalk_genericPoint_comp_base (jE₁ ≫ cE₁)
-  have hbaseE₂ := fromSpecStalk_genericPoint_comp_base (jE₂ ≫ cE₂)
-  let LE₁ := CurveModel.genericFieldSourceRatFuncAlgebra (jE₁ ≫ cE₁) pE₁ hbaseE₁
-  let LE₂ := CurveModel.genericFieldSourceRatFuncAlgebra (jE₂ ≫ cE₂) pE₂ hbaseE₂
-  let := LE₁.val
-  let := LE₂.val
-  have := LE₁.property.1
-  have := LE₂.property.1
-  have := LE₁.property.2.1
-  have := LE₂.property.2.1
-  have := CurveModel.genericFieldSource_hasPrincipalDivisors (jE₁ ≫ cE₁) pE₁ hbaseE₁
-  have := CurveModel.genericFieldSource_hasPrincipalDivisors (jE₂ ≫ cE₂) pE₂ hbaseE₂
-  have := FunctionField.isCurveOver E KE₁
-  have := FunctionField.isCurveOver E KE₂
-  have := FunctionField.essFiniteType E KE₁
-  have := FunctionField.essFiniteType E KE₂
-  let mE₁ := Inertia.openSourceBoundaryModulus cE₁ jE₁
-  let mE₂ := Inertia.openSourceBoundaryModulus cE₂ jE₂
-  have : Finite F := Module.finite_of_finite k
-  have : IsAlgClosure F κ :=
-    ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := k) F⟩
-  have : IsSepClosure F κ :=
-    ⟨IsSepClosure.sep_closed k, Algebra.isSeparable_tower_top_of_isSeparable k F κ⟩
-  have : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k F))) :=
-    constantField_specMap_isFiniteEtale k F
-  let KF₁ := (constantBaseChangeCompactification k F (j₁ ≫ c₁)).functionField
-  let KF₂ := (constantBaseChangeCompactification k F (j₂ ≫ c₂)).functionField
-  let cF₁ := constantBaseChangeCompactificationStructure k F c₁
-  let cF₂ := constantBaseChangeCompactificationStructure k F c₂
-  let jF₁ := constantBaseChangeOpen k F c₁ j₁
-  let jF₂ := constantBaseChangeOpen k F c₂ j₂
-  let := (baseToFunctionField (jF₁ ≫ cF₁)).toAlgebra
-  let := (baseToFunctionField (jF₂ ≫ cF₂)).toAlgebra
-  let pF₁ := (constantBaseChangeCompactification k F (j₁ ≫ c₁)).fromSpecStalk
-    (genericPoint (constantBaseChangeCompactification k F (j₁ ≫ c₁)))
-  let pF₂ := (constantBaseChangeCompactification k F (j₂ ≫ c₂)).fromSpecStalk
-    (genericPoint (constantBaseChangeCompactification k F (j₂ ≫ c₂)))
-  have hbaseF₁ := fromSpecStalk_genericPoint_comp_base (jF₁ ≫ cF₁)
-  have hbaseF₂ := fromSpecStalk_genericPoint_comp_base (jF₂ ≫ cF₂)
-  let LF₁ := CurveModel.genericFieldSourceRatFuncAlgebra (jF₁ ≫ cF₁) pF₁ hbaseF₁
-  let LF₂ := CurveModel.genericFieldSourceRatFuncAlgebra (jF₂ ≫ cF₂) pF₂ hbaseF₂
-  let := LF₁.val
-  let := LF₂.val
-  have := LF₁.property.1
-  have := LF₂.property.1
-  have := LF₁.property.2.1
-  have := LF₂.property.2.1
-  have := CurveModel.genericFieldSource_hasPrincipalDivisors (jF₁ ≫ cF₁) pF₁ hbaseF₁
-  have := CurveModel.genericFieldSource_hasPrincipalDivisors (jF₂ ≫ cF₂) pF₂ hbaseF₂
-  have := FunctionField.isCurveOver F KF₁
-  have := FunctionField.isCurveOver F KF₂
-  have := FunctionField.essFiniteType F KF₁
-  have := FunctionField.essFiniteType F KF₂
-  let mF₁ := Inertia.openSourceBoundaryModulus cF₁ jF₁
-  let mF₂ := Inertia.openSourceBoundaryModulus cF₂ jF₂
-  have atE := hstages E hdE₁ hdE₂
-  have atF := hstages F hdF₁ hdF₂
-  let placesE := atE.choose
-  let placesF := atF.choose
-  let unitsE := atE.choose_spec.choose
-  let unitsF := atF.choose_spec.choose
-  let M₁ := (tameCuspMarking k κ c₁ j₁).toTameGenericMarking
-  let M₂ := (tameCuspMarking k κ c₂ j₂).toTameGenericMarking
-  unfold GeometricLiftStage.UnitsCompatible
-  intro u
-  let S₁ := rationalPlaceSupport E KE₁
-  let S₂ := rationalPlaceSupport E KE₂
-  let T₁ := rationalPlaceSupport F KF₁
-  let T₂ := rationalPlaceSupport F KF₂
-  let a : semilocalUnitsWithDivisorSupport mE₁ S₁ := u
-  have native := original_native_rationalSupportSemilocalEquiv_inclusion
-    k κ c₁ c₂ j₁ j₂ sigma Φ hΦ E F hEF τ hr
-  unfold NativeRationalSupportSemilocalInclusion RationalSupportSemilocalInclusionAt at native
-  have step := native hdE₂ placesE placesF unitsE unitsF a
-  let b := step.1.choose
-  have hb := step.1.choose_spec.1
-  have hε := step.1.choose_spec.2
-  have source := constantCoverGeometricSemilocalUnitsMap_of_inclusion
-    k κ E F hEF c₁ j₁ M₁ S₁ T₁ a b hb
-  have target := constantCoverGeometricSemilocalUnitsMap_of_inclusion
-    k κ E F hEF c₂ j₂ M₂ S₂ T₂ (unitsE.equiv a) (unitsF.equiv b) hε
-  exact ⟨b, source, target⟩
-
 omit [CompactSpace X₁] [QuasiSeparatedSpace X₁]
   [CompactSpace X₂] [QuasiSeparatedSpace X₂] in
-private theorem nativeGeometricLiftStage_placesCompatible
+/-- Place and unit maps use the same two constant extensions. Only the unit
+comparison needs compactness and quasi-separatedness of the source curves. -/
+private theorem nativeGeometricLiftStage_compatible
     (sigma : Set ℕ)
     (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
       ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
@@ -819,7 +696,9 @@ private theorem nativeGeometricLiftStage_placesCompatible
         v ∈ Inertia.openSourceBoundaryPlaces c₂ j₂ → v.deg ∣ Module.finrank k F),
       let lower := nativeGeometricLiftStage k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ hstages E hdE₁ hdE₂
       let upper := nativeGeometricLiftStage k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ hstages F hdF₁ hdF₂
-      lower.PlacesCompatible upper := by
+      lower.PlacesCompatible upper ∧
+        (∀ [CompactSpace X₁] [QuasiSeparatedSpace X₁] [CompactSpace X₂] [QuasiSeparatedSpace X₂],
+          lower.UnitsCompatible upper) := by
   intro originalCoefficient₁ originalCoefficient₂ hdE₁ hdE₂ hdF₁ hdF₂ lower upper
   have : Finite E := Module.finite_of_finite k
   have : IsAlgClosure E κ :=
@@ -899,29 +778,46 @@ private theorem nativeGeometricLiftStage_placesCompatible
   have atF := hstages F hdF₁ hdF₂
   let placesE := atE.choose
   let placesF := atF.choose
-  have hr₂ : 3 ≤ Nat.card B₂ := (Nat.card_congr τ) ▸ hr
-  unfold GeometricLiftStage.PlacesCompatible
-  intro p
-  let P : rationalPlaceSupport E KE₁ := p
-  let v := rationalPlacesOfSupport P
-  have above := constantCoverSourceTower_existsUnique_rationalPlace_above
-    k κ E F hEF c₁ j₁ v.val v.property
-  have lift := above.exists
-  let w := lift.choose
-  have hw := lift.choose_spec.1
-  have hwRat := lift.choose_spec.2
-  let Q : rationalPlaceSupport F KF₁ := rationalPlacesOfSupport.symm ⟨w, hwRat⟩
-  have native := original_native_rationalPlaceEquiv_restrict
-    k κ c₁ c₂ j₁ j₂ sigma Φ hΦ E F hEF τ
-  have hdegree := constantCoverSource_boundaryDegree_gt_one k κ F c₂ j₂ hr₂
-  have comparison := native placesE placesF hdegree P
-  have htransport := comparison Q hw
-  have source := constantCoverRationalGeometricPlaceLift_of_restrict
-    k κ E F hEF c₁ j₁ v (rationalPlacesOfSupport Q) hw
-  have target := constantCoverRationalGeometricPlaceLift_of_restrict
-    k κ E F hEF c₂ j₂ (rationalPlacesOfSupport (placesE.equiv P))
-    (rationalPlacesOfSupport (placesF.equiv Q)) htransport
-  exact ⟨Q, source, target⟩
+  constructor
+  · have hr₂ : 3 ≤ Nat.card B₂ := (Nat.card_congr τ) ▸ hr
+    unfold GeometricLiftStage.PlacesCompatible
+    intro p
+    let P : rationalPlaceSupport E KE₁ := p
+    let v := rationalPlacesOfSupport P
+    obtain ⟨w, hw, hwRat⟩ := (constantCoverSourceTower_existsUnique_rationalPlace_above
+      k κ E F hEF c₁ j₁ v.val v.property).exists
+    let Q : rationalPlaceSupport F KF₁ := rationalPlacesOfSupport.symm ⟨w, hwRat⟩
+    have native := original_native_rationalPlaceEquiv_restrict
+      k κ c₁ c₂ j₁ j₂ sigma Φ hΦ E F hEF τ
+    have hdegree := constantCoverSource_boundaryDegree_gt_one k κ F c₂ j₂ hr₂
+    have htransport := native placesE placesF hdegree P Q hw
+    have source := constantCoverRationalGeometricPlaceLift_of_restrict
+      k κ E F hEF c₁ j₁ v (rationalPlacesOfSupport Q) hw
+    have target := constantCoverRationalGeometricPlaceLift_of_restrict
+      k κ E F hEF c₂ j₂ (rationalPlacesOfSupport (placesE.equiv P))
+      (rationalPlacesOfSupport (placesF.equiv Q)) htransport
+    exact ⟨Q, source, target⟩
+  · intro compact₁ separated₁ compact₂ separated₂
+    let unitsE := atE.choose_spec.choose
+    let unitsF := atF.choose_spec.choose
+    let M₁ := (tameCuspMarking k κ c₁ j₁).toTameGenericMarking
+    let M₂ := (tameCuspMarking k κ c₂ j₂).toTameGenericMarking
+    unfold GeometricLiftStage.UnitsCompatible
+    intro u
+    let S₁ := rationalPlaceSupport E KE₁
+    let S₂ := rationalPlaceSupport E KE₂
+    let T₁ := rationalPlaceSupport F KF₁
+    let T₂ := rationalPlaceSupport F KF₂
+    let a : semilocalUnitsWithDivisorSupport mE₁ S₁ := u
+    have native := original_native_rationalSupportSemilocalEquiv_inclusion
+      k κ c₁ c₂ j₁ j₂ sigma Φ hΦ E F hEF τ hr
+    unfold NativeRationalSupportSemilocalInclusion RationalSupportSemilocalInclusionAt at native
+    obtain ⟨b, hb, hε⟩ := (native hdE₂ placesE placesF unitsE unitsF a).1
+    have source := constantCoverGeometricSemilocalUnitsMap_of_inclusion
+      k κ E F hEF c₁ j₁ M₁ S₁ T₁ a b hb
+    have target := constantCoverGeometricSemilocalUnitsMap_of_inclusion
+      k κ E F hEF c₂ j₂ M₂ S₂ T₂ (unitsE.equiv a) (unitsF.equiv b) hε
+    exact ⟨b, source, target⟩
 
 omit [CompactSpace X₁] [QuasiSeparatedSpace X₁]
   [CompactSpace X₂] [QuasiSeparatedSpace X₂] in
@@ -1373,10 +1269,9 @@ private theorem exists_geometricSemilocalStageComparison
       (stage i).PlacesCompatible (stage j) ∧ (stage i).UnitsCompatible (stage j) := by
     have : FiniteDimensional k i.val := i.property.1
     have : FiniteDimensional k j.val := j.property.1
-    exact ⟨nativeGeometricLiftStage_placesCompatible k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ hstages
-        i.val j.val hij hr (hd₁ i) (hd₂ i) (hd₁ j) (hd₂ j),
-      nativeGeometricLiftStage_unitsCompatible k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ hstages
-        i.val j.val hij hr (hd₁ i) (hd₂ i) (hd₁ j) (hd₂ j)⟩
+    obtain ⟨places, units⟩ := nativeGeometricLiftStage_compatible k κ c₁ c₂ j₁ j₂ sigma Φ hΦ
+      τ hstages i.val j.val hij hr (hd₁ i) (hd₂ i) (hd₁ j) (hd₂ j)
+    exact ⟨places, units⟩
   have hCover := nativeGeometricLiftStages_cover k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ hstages
     E₀ hd₀₁ hd₀₂
   obtain ⟨v, ε, hv, hε⟩ := exists_equivalences_of_geometricLiftStages leStage stage

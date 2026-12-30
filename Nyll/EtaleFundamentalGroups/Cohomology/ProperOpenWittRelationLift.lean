@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,8 +25,6 @@ noncomputable section
 namespace AlgebraicGeometry.Scheme.TwoAffineOpenCover
 
 open CategoryTheory Opposite
-open AlgebraicCurves.Geometry.Schemes.Proofs
-  IsSeparated_isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen.IntSurj28
 
 universe u
 
@@ -55,8 +53,8 @@ theorem exists_artinSchreier_open_decomposition
       (X.presheaf.map (homOfLE (inf_le_left : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U0)).op) a₀) at ha
   refine ⟨W.topIso.inv b, 𝒱.U0.topIso.inv a₀, 𝒱.U1.topIso.inv a₁, ?_⟩
   apply (ConcreteCategory.bijective_of_isIso W.topIso.hom).1
-  rw [map_sub, map_add, map_sub, map_pow, Iso.inv_hom_id_apply,
-    topIso_hom_homOfLE_appTop, topIso_hom_homOfLE_appTop]
+  simp only [map_sub, map_add, map_pow, Iso.inv_hom_id_apply,
+    Scheme.Opens.topIso_hom_homOfLE_appTop]
   rw [ha]
   abel
 

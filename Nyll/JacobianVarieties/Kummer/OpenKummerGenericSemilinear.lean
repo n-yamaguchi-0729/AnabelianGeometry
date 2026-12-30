@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.JacobianVarieties.Kummer.OpenKummerGenericRootFiber
+public import Nyll.JacobianVarieties.Kummer.OpenKummerArithmeticRootTorsor
 public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticKummerRootsRestriction
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceGalois
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootFiberTransitivity
@@ -28,57 +29,6 @@ open AlgebraicGeometry.FiniteEtale JacobianVarieties.Kummer TopologicalSpace
 open scoped FintypeCatDiscrete
 
 namespace AlgebraicCurve.CurveModel.OpenKummer
-
-private theorem exists_rootCoordinate_torsor
-    {κ Ω T : Type} [Field κ] [IsSepClosed κ] [Field Ω] [Nonempty T]
-    (ι : κ →+* Ω) (n : ℕ+) (hn : IsUnit ((n : ℕ) : κ))
-    (a : Ωˣ) (e : T ≃ {β : Ω // β ^ (n : ℕ) = (a : Ω)}) :
-    ∃ t : Torsor (rootsOfUnity (n : ℕ) κ) T,
-      ∀ (ζ : rootsOfUnity (n : ℕ) κ) x,
-        (e (t.toMulAction.toSMul.smul ζ x)).val = ι (ζ.val : κ) * (e x).val := by
-  let act (ζ : rootsOfUnity (n : ℕ) κ) (x : T) : T :=
-    e.symm ⟨ι (ζ.val : κ) * (e x).val, by
-      have hz : (ζ.val : κ) ^ (n : ℕ) = 1 :=
-        congrArg (fun u : κˣ => (u : κ)) ((mem_rootsOfUnity _ _).mp ζ.property)
-      rw [mul_pow, ← map_pow, hz, map_one, one_mul]
-      exact (e x).property⟩
-  have he (ζ : rootsOfUnity (n : ℕ) κ) (x : T) :
-      (e (act ζ x)).val = ι (ζ.val : κ) * (e x).val :=
-    congrArg Subtype.val (e.apply_symm_apply _)
-  let ma : MulAction (rootsOfUnity (n : ℕ) κ) T := {
-    smul := act
-    one_smul := fun x => e.injective (Subtype.ext (by
-      change (e (act 1 x)).val = (e x).val
-      rw [he]
-      change ι 1 * (e x).val = (e x).val
-      rw [map_one, one_mul]))
-    mul_smul := fun ζ η x => e.injective (Subtype.ext (by
-      change (e (act (ζ * η) x)).val = (e (act ζ (act η x))).val
-      rw [he, he, he]
-      change ι ((ζ.val : κ) * (η.val : κ)) * (e x).val = _
-      rw [map_mul, mul_assoc])) }
-  let := ma
-  have hzero (x : T) : (e x).val ≠ 0 := by
-    intro hx
-    have hp := (e x).property
-    rw [hx, zero_pow n.ne_zero] at hp
-    exact a.ne_zero hp.symm
-  have hu (x y : T) : ∃! ζ : rootsOfUnity (n : ℕ) κ, ζ • x = y := by
-    obtain ⟨ζ, hζ, huniq⟩ := EtaleFundamentalGroups.Kummer.existsUnique_rootScale
-      ι n hn (e x).val (e y).val (hzero x) ((e x).property.trans (e y).property.symm)
-    refine ⟨ζ, e.injective (Subtype.ext ((he ζ x).trans hζ)), ?_⟩
-    intro η hη
-    apply huniq η
-    exact (he η x).symm.trans (congrArg (fun z : T => (e z).val) hη)
-  let d (x y : T) : rootsOfUnity (n : ℕ) κ := (hu y x).exists.choose
-  have hd (x y : T) : d x y • y = x := (hu y x).exists.choose_spec
-  let t : Torsor (rootsOfUnity (n : ℕ) κ) T := {
-    toMulAction := ma
-    sdiv := d
-    nonempty := inferInstance
-    sdiv_smul' := hd
-    smul_sdiv' := fun ζ x => (hu x (ζ • x)).unique (hd (ζ • x) x) rfl }
-  exact ⟨t, he⟩
 
 /-- The original arithmetic monodromy is cyclotomically semilinear for the
 full roots-of-unity torsor on the original named arithmetic Kummer fiber. -/
@@ -102,7 +52,7 @@ theorem exists_arithmeticKummerFiber_genericSemilinearTorsor_with_genericEvaluat
     let xi := η ≫ X.fromSpecStalk (genericPoint X)
     let W := M.openKummerCover S n hn w j hj hi
     let q := arithmeticFundamentalGroupHom K κ (j ≫ M.toBase) xi
-    let g := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+    let g := j.denseFieldMap hj (M.ffEquiv (w.val : F))
     ∃ e : (fiber xi).obj W ≃ {β : Ω // β ^ (n : ℕ) = algebraMap X.functionField Ω g},
       ∃ t : Torsor (rootsOfUnity (n : ℕ) κ) ((fiber xi).obj W),
         (∀ (ζ : rootsOfUnity (n : ℕ) K) x,
@@ -125,7 +75,7 @@ theorem exists_arithmeticKummerFiber_genericSemilinearTorsor_with_genericEvaluat
     M S n w j hj hi hn (Ω := Ω)
   have hg0 : algebraMap X.functionField Ω g ≠ 0 :=
     (map_ne_zero (algebraMap X.functionField Ω)).mpr
-      ((map_ne_zero (j.functionFieldMap hj)).mpr
+      ((map_ne_zero (j.denseFieldMap hj)).mpr
         ((map_ne_zero M.ffEquiv).mpr (Units.ne_zero w.val)))
   let a : Ωˣ := Units.mk0 (algebraMap X.functionField Ω g) hg0
   let : Nonempty ((fiber xi).obj W) :=
@@ -133,7 +83,7 @@ theorem exists_arithmeticKummerFiber_genericSemilinearTorsor_with_genericEvaluat
   obtain ⟨t, ht⟩ := exists_rootCoordinate_torsor (algebraMap κ Ω) n hnκ a e
   let genericMap := X.fromSpecStalk (genericPoint X)
   let θ := fieldSourceAbsoluteGaloisHom X.functionField Ω genericMap
-  let : IsDominant genericMap := genericPoint_isDominant X
+  let : IsDominant genericMap := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint X
   let : QuasiCompact genericMap :=
     { isCompact_preimage := fun V _ _ => (Set.toFinite (genericMap ⁻¹' V)).isCompact }
   have hsurj : Function.Surjective θ :=
@@ -187,7 +137,7 @@ theorem exists_arithmeticKummerFiber_genericSemilinearTorsor
     let xi := η ≫ X.fromSpecStalk (genericPoint X)
     let W := M.openKummerCover S n hn w j hj hi
     let q := arithmeticFundamentalGroupHom K κ (j ≫ M.toBase) xi
-    let g := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+    let g := j.denseFieldMap hj (M.ffEquiv (w.val : F))
     ∃ e : (fiber xi).obj W ≃ {β : Ω // β ^ (n : ℕ) = algebraMap X.functionField Ω g},
       ∃ t : Torsor (rootsOfUnity (n : ℕ) κ) ((fiber xi).obj W),
         (∀ (ζ : rootsOfUnity (n : ℕ) K) x,

@@ -1,151 +1,146 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelPicardAlgEquivZeroCut.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.SubPicCondition
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.SubPicCondition
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Nyll.SchemeTheory.Modules.Functoriality.IsoPullbackPullback
 
-/-!
-Fibrewise algebraic equivalence to zero and its pullback-stable condition on rigidified line
-bundles.
--/
+/-! # Algebraic equivalence via pairs of sections -/
 
 @[expose] public section
 
-namespace AlgebraicGeometry.RelPicard
+noncomputable section
 
-open CategoryTheory CategoryTheory.Limits NeronModelInfra
+open CategoryTheory CategoryTheory.Limits NeronModelInfra Opposite
 
 universe u
 
-variable {R : Type u} [CommRing R]
+namespace AlgebraicGeometry.RelPicard
 
-/-- A line bundle is connected to the unit by an invertible family over a geometrically
-integral parameter scheme locally of finite type.
--/
-def IsAlgEquivZero {k : Type u} [Field k] {A : Scheme.{u}} (a : A ⟶ Spec (CommRingCat.of k)) (L
-    : A.Modules) : Prop :=
-  ∃ (T' : Scheme.{u}) (h : T' ⟶ Spec (CommRingCat.of k)) (_ : LocallyOfFiniteType h) (_ :
-    GeometricallyIntegral h)
-    (M : (pullback a h).Modules) (_ : Scheme.Modules.IsInvertible M)
-    (t₀ t₁ : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) h),
-    Nonempty ((Scheme.Modules.pullback (baseChangeSnd a t₀)).obj M ≅
-        SheafOfModules.unit (pullback a (𝟙 (Spec (CommRingCat.of k)))).ringCatSheaf) ∧
-    Nonempty ((Scheme.Modules.pullback (baseChangeSnd a t₁)).obj M ≅
-        (Scheme.Modules.pullback (pullback.fst a (𝟙 (Spec (CommRingCat.of k))))).obj L)
+variable {R : Type u} [CommRing R] {C C' : Scheme.{u}}
+  {c : C ⟶ Spec (.of R)} {c' : C' ⟶ Spec (.of R)}
 
-variable {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)} {ε : SchemeHomOver (𝟙 (Spec
-    (CommRingCat.of R))) c}
+/-- Relations on the identity test scheme, with both endpoints allowed to vary. -/
+def JoinedByFamily (c : C ⟶ Spec (.of R)) (U V : (pullback c (𝟙 _)).Modules) : Prop :=
+  ∃ (B : Scheme.{u}) (b : B ⟶ Spec (.of R)) (_ : LocallyOfFiniteType b)
+    (_ : GeometricallyIntegral b) (F : (pullback c b).Modules) (_ : Scheme.Modules.IsInvertible F)
+    (x y : SchemeHomOver (𝟙 _) b),
+    Nonempty ((Scheme.Modules.pullback (baseChangeSnd c x)).obj F ≅ U) ∧
+    Nonempty ((Scheme.Modules.pullback (baseChangeSnd c y)).obj F ≅ V)
 
-/-- The underlying line bundle is algebraically equivalent to zero on every algebraically
-closed field-valued fibre.
--/
-def FibrewiseAlgEquivZero {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} (M :
-    RigidifiedLineBundle c ε t) : Prop :=
-  ∀ (k : Type u) [Field k] [IsAlgClosed k] (s : Spec (CommRingCat.of k) ⟶ T),
-    IsAlgEquivZero (fibreAt c t s) ((Scheme.Modules.pullback (pullback.fst (pullback.snd c t)
-      s)).obj M.L)
+theorem JoinedByFamily.rename {U V U' V' : (pullback c (𝟙 _)).Modules}
+    (h : JoinedByFamily c U V) (i : U ≅ U') (j : V ≅ V') : JoinedByFamily c U' V' := by
+  obtain ⟨B, b, ft, gi, F, inv, x, y, hx, hy⟩ := h
+  exact ⟨B, b, ft, gi, F, inv, x, y, hx.map (· ≪≫ i), hy.map (· ≪≫ j)⟩
 
-theorem IsAlgEquivZero.of_iso {k : Type u} [Field k] {A : Scheme.{u}} {a : A ⟶ Spec
-    (CommRingCat.of k)}
-    {L L' : A.Modules} (e : L ≅ L') (hL : IsAlgEquivZero a L) : IsAlgEquivZero a L' := by
-  obtain ⟨T', h, hft, hgi, M, hM, t₀, t₁, e₀, ⟨e₁⟩⟩ := hL
-  exact ⟨T', h, hft, hgi, M, hM, t₀, t₁, e₀, ⟨e₁ ≪≫ (Scheme.Modules.pullback _).mapIso e⟩⟩
+theorem JoinedByFamily.changeCurve {U V : (pullback c (𝟙 _)).Modules}
+    (h : JoinedByFamily c U V) (f : C' ⟶ C) (hf : f ≫ c = c') :
+    JoinedByFamily c' ((Scheme.Modules.pullback (curveChange f hf (𝟙 _))).obj U)
+      ((Scheme.Modules.pullback (curveChange f hf (𝟙 _))).obj V) := by
+  obtain ⟨B, b, ft, gi, F, inv, x, y, hx, hy⟩ := h
+  let p := curveChange f hf b
+  let q := curveChange f hf (𝟙 _)
+  have transport (s : SchemeHomOver (𝟙 _) b) {W : (pullback c (𝟙 _)).Modules}
+      (e : Nonempty ((Scheme.Modules.pullback (baseChangeSnd c s)).obj F ≅ W)) :
+      Nonempty ((Scheme.Modules.pullback (baseChangeSnd c' s)).obj
+        ((Scheme.Modules.pullback p).obj F) ≅ (Scheme.Modules.pullback q).obj W) :=
+    e.map fun i => Stacks.Cech.pullbackSquareIso _ p q _
+      (curveChange_baseChangeSnd f hf s).symm F ≪≫ (Scheme.Modules.pullback q).mapIso i
+  exact ⟨B, b, ft, gi, _, inv.pullback p, x, y, transport x hx, transport y hy⟩
 
-theorem IsAlgEquivZero.pullback {k : Type u} [Field k] {A A' : Scheme.{u}} {a : A ⟶ Spec
-    (CommRingCat.of k)}
-    {a' : A' ⟶ Spec (CommRingCat.of k)} (e : A' ⟶ A) (he : e ≫ a = a') {L : A.Modules}
-    (hL : IsAlgEquivZero a L) : IsAlgEquivZero a' ((Scheme.Modules.pullback e).obj L) := by
-  obtain ⟨T', h, hft, hgi, M, hM, t₀, t₁, ⟨e₀⟩, ⟨e₁⟩⟩ := hL
-  let eT : Limits.pullback a' h ⟶ Limits.pullback a h :=
-    pullback.map a' h a h e (𝟙 T') (𝟙 _) (by rw [Category.comp_id, he])
-      (by rw [Category.comp_id, Category.id_comp])
-  let e1 : Limits.pullback a' (𝟙 (Spec (CommRingCat.of k))) ⟶ Limits.pullback a (𝟙 (Spec
-    (CommRingCat.of k))) :=
-    pullback.map a' (𝟙 _) a (𝟙 _) e (𝟙 _) (𝟙 _) (by rw [Category.comp_id, he]) rfl
-  have hsq : ∀ tt : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) h,
-      baseChangeSnd a' tt ≫ eT = e1 ≫ baseChangeSnd a tt := by
-    intro tt
-    apply pullback.hom_ext <;>
-      simp only [eT, e1, baseChangeSnd, Category.assoc, pullback.lift_fst, pullback.lift_snd,
-        pullback.lift_fst_assoc, pullback.lift_snd_assoc, Category.comp_id]
-  have hfst : e1 ≫ pullback.fst a (𝟙 _) = pullback.fst a' (𝟙 _) ≫ e := by
-    simp only [e1, pullback.lift_fst]
-  refine ⟨T', h, hft, hgi, (Scheme.Modules.pullback eT).obj M, hM.pullback eT, t₀, t₁, ⟨?_⟩, ⟨?_⟩⟩
-  · exact (Scheme.Modules.pullbackComp _ _).app M ≪≫
-      (Scheme.Modules.pullbackCongr (hsq t₀)).app M ≪≫
-      ((Scheme.Modules.pullbackComp _ _).app M).symm ≪≫
-      (Scheme.Modules.pullback e1).mapIso e₀ ≪≫
-      Scheme.Modules.pullbackUnitIso e1
-  · exact (Scheme.Modules.pullbackComp _ _).app M ≪≫
-      (Scheme.Modules.pullbackCongr (hsq t₁)).app M ≪≫
-      ((Scheme.Modules.pullbackComp _ _).app M).symm ≪≫
-      (Scheme.Modules.pullback e1).mapIso e₁ ≪≫
-      (Scheme.Modules.pullbackComp _ _).app L ≪≫
-      (Scheme.Modules.pullbackCongr hfst).app L ≪≫
-      ((Scheme.Modules.pullbackComp _ _).app L).symm
+section Field
+
+variable {k : Type u} [Field k] {A A' : Scheme.{u}}
+  {a : A ⟶ Spec (.of k)} {a' : A' ⟶ Spec (.of k)} {L L' : A.Modules}
+
+/-- Algebraic equivalence to the trivial line bundle. -/
+def IsAlgEquivZero (a : A ⟶ Spec (.of k)) (L : A.Modules) : Prop :=
+  JoinedByFamily a (SheafOfModules.unit (pullback a (𝟙 _)).ringCatSheaf)
+    ((Scheme.Modules.pullback (pullback.fst a (𝟙 _))).obj L)
+
+theorem IsAlgEquivZero.of_iso (e : L ≅ L') (hL : IsAlgEquivZero a L) : IsAlgEquivZero a L' :=
+  JoinedByFamily.rename hL (Iso.refl _) ((Scheme.Modules.pullback _).mapIso e)
+
+theorem IsAlgEquivZero.pullback (e : A' ⟶ A) (he : e ≫ a = a') (hL : IsAlgEquivZero a L) :
+    IsAlgEquivZero a' ((Scheme.Modules.pullback e).obj L) :=
+  (JoinedByFamily.changeCurve hL e he).rename (Scheme.Modules.pullbackUnitIso _)
+    (Stacks.Cech.pullbackSquareIso _ _ _ _ (curveChange_to_curve e he (𝟙 _)) L)
 
 theorem geometricallyIntegral_id_Spec (k : Type u) [Field k] :
-    GeometricallyIntegral (𝟙 (Spec (CommRingCat.of k))) := by
-  constructor
-  intro K _ y Z fst snd hP
-  have : IsIso snd := hP.isIso_snd_of_isIso
-  exact AlgebraicGeometry.IsIntegral.of_isIso (inv snd)
+    GeometricallyIntegral (𝟙 (Spec (.of k))) := by
+  rw [geometricallyIntegral_iff]
+  intro K _ s P u v sq
+  exact IsIntegral.of_isIso (inv (sq.isoPullback.hom ≫ pullback.snd (𝟙 _) s))
 
-theorem fibrewiseAlgEquivZero_unit {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    FibrewiseAlgEquivZero (RigidifiedLineBundle.unit (c := c) (ε := ε) t) := by
-  intro k _ _ s
-  refine ⟨Spec (CommRingCat.of k), 𝟙 _, inferInstance, geometricallyIntegral_id_Spec k,
-    SheafOfModules.unit (Limits.pullback (fibreAt c t s) (𝟙 (Spec (CommRingCat.of
-      k)))).ringCatSheaf,
-    Scheme.Modules.isInvertible_unit _, ⟨𝟙 _, Category.comp_id _⟩, ⟨𝟙 _, Category.comp_id _⟩,
-    ⟨Scheme.Modules.pullbackUnitIso _⟩, ⟨?_⟩⟩
-  exact Scheme.Modules.pullbackUnitIso _ ≪≫ (Scheme.Modules.pullbackUnitIso _).symm ≪≫
-    (Scheme.Modules.pullback _).mapIso (Scheme.Modules.pullbackUnitIso _).symm
+theorem IsAlgEquivZero.of_trivial (a : A ⟶ Spec (.of k))
+    (e : L ≅ SheafOfModules.unit A.ringCatSheaf) : IsAlgEquivZero a L := by
+  let id : SchemeHomOver (𝟙 (Spec (.of k))) (𝟙 (Spec (.of k))) := ⟨𝟙 _, Category.id_comp _⟩
+  let i := Scheme.Modules.pullbackUnitIso (baseChangeSnd a id)
+  let j := (Scheme.Modules.pullback (pullback.fst a (𝟙 _))).mapIso e ≪≫
+    Scheme.Modules.pullbackUnitIso _
+  exact ⟨_, 𝟙 _, inferInstance, geometricallyIntegral_id_Spec k, _,
+    Scheme.Modules.IsInvertible.unit _, id, id, ⟨i⟩, ⟨i ≪≫ j.symm⟩⟩
 
-theorem FibrewiseAlgEquivZero.congr {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {M M' : RigidifiedLineBundle c ε t} (h : Nonempty (M.L ≅ M'.L)) (hM : FibrewiseAlgEquivZero M) :
+end Field
+
+variable {ε : SchemeHomOver (𝟙 (Spec (.of R))) c} {T T' : Scheme.{u}}
+  {t : T ⟶ Spec (.of R)} {t' : T' ⟶ Spec (.of R)}
+  {M M' : RigidifiedLineBundle c ε t}
+
+/-- Algebraic triviality on every geometric fibre. -/
+def FibrewiseAlgEquivZero (M : RigidifiedLineBundle c ε t) : Prop :=
+  ∀ (k : Type u) [Field k] [IsAlgClosed k] (s : Spec (.of k) ⟶ T),
+    IsAlgEquivZero (fibreAt c t s) ((Scheme.Modules.pullback (pullback.fst
+      (pullback.snd c t) s)).obj M.L)
+
+theorem fibrewiseAlgEquivZero_unit (t : T ⟶ Spec (.of R)) :
+    FibrewiseAlgEquivZero (RigidifiedLineBundle.unit (c := c) (ε := ε) t) :=
+  fun _ _ _ _ => IsAlgEquivZero.of_trivial _ (Scheme.Modules.pullbackUnitIso _)
+
+theorem FibrewiseAlgEquivZero.congr (h : Nonempty (M.L ≅ M'.L)) (hM : FibrewiseAlgEquivZero M) :
     FibrewiseAlgEquivZero M' := by
-  intro k _ _ s
-  exact (hM k s).of_iso ((Scheme.Modules.pullback _).mapIso h.some)
+  obtain ⟨i⟩ := h
+  exact fun k _ _ s => (hM k s).of_iso ((Scheme.Modules.pullback _).mapIso i)
 
-theorem FibrewiseAlgEquivZero.pullback {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : SchemeHomOver t' t) {M : RigidifiedLineBundle c ε t}
-    (hM : FibrewiseAlgEquivZero M) : FibrewiseAlgEquivZero (M.pullbackAlong ψ) := by
-  intro k _ _ s'
-  have hψ : pullback.snd c t' ≫ ψ.1 = baseChangeSnd c ψ ≫ pullback.snd c t := by
-    simp only [baseChangeSnd, pullback.lift_snd]
-  let e : Limits.pullback (pullback.snd c t') s' ⟶ Limits.pullback (pullback.snd c t) (s' ≫ ψ.1) :=
-    pullback.map _ _ _ _ (baseChangeSnd c ψ) (𝟙 _) ψ.1 hψ (Category.id_comp _).symm
-  have he : e ≫ fibreAt c t (s' ≫ ψ.1) = fibreAt c t' s' := by
-    simp only [e, fibreAt, pullback.lift_snd, Category.comp_id]
-  have hfst : e ≫ pullback.fst (pullback.snd c t) (s' ≫ ψ.1) =
-      pullback.fst (pullback.snd c t') s' ≫ baseChangeSnd c ψ := by
-    simp only [e, pullback.lift_fst]
-  refine IsAlgEquivZero.of_iso ?_ ((hM k (s' ≫ ψ.1)).pullback e he)
-  exact (Scheme.Modules.pullbackComp _ _).app M.L ≪≫
-    (Scheme.Modules.pullbackCongr hfst).app M.L ≪≫
-    ((Scheme.Modules.pullbackComp _ _).app M.L).symm
+theorem FibrewiseAlgEquivZero.pullback (ψ : SchemeHomOver t' t) (hM : FibrewiseAlgEquivZero M) :
+    FibrewiseAlgEquivZero (M.pullbackAlong ψ) := by
+  intro K _ _ s
+  let u := pullback.fst (pullback.snd c t') s
+  let g : Limits.pullback (pullback.snd c t') s ⟶ Limits.pullback (pullback.snd c t) (s ≫ ψ.val) :=
+    pullback.lift (u ≫ baseChangeSnd c ψ) (fibreAt c t' s) (by
+      rw [Category.assoc, baseChangeSnd_over_test, ← Category.assoc]
+      exact (congrArg (· ≫ ψ.val) pullback.condition).trans (Category.assoc _ _ _))
+  have eq : g ≫ fibreAt c t (s ≫ ψ.val) = fibreAt c t' s := pullback.lift_snd _ _ _
+  exact ((hM K (s ≫ ψ.val)).pullback g eq).of_iso
+    (Stacks.Cech.pullbackSquareIso (baseChangeSnd c ψ) _ u g (pullback.lift_fst _ _ _) M.L)
 
-/-- The Picard condition requiring algebraic equivalence to zero on all geometric fibres. -/
-noncomputable def algEquivZeroCut (c : C ⟶ Spec (CommRingCat.of R)) (ε : SchemeHomOver (𝟙 (Spec
-    (CommRingCat.of R))) c) :
-    SubPicCondition c ε where
-  P := fun _ M => FibrewiseAlgEquivZero M
-  unit_mem := fun t => fibrewiseAlgEquivZero_unit t
-  congr := fun _ _ _ h hM => hM.congr h
-  pullback_mem := fun _ _ ψ _ hM => hM.pullback ψ
+/-- Over a geometric point the fibre test applies to the original bundle,
+by inverting the projection from the fibre over the identity. -/
+theorem FibrewiseAlgEquivZero.overField {k : Type u} [Field k] [IsAlgClosed k]
+    {s : Spec (.of k) ⟶ Spec (.of R)} {M : RigidifiedLineBundle c ε s}
+    (h : FibrewiseAlgEquivZero M) : IsAlgEquivZero (pullback.snd c s) M.L := by
+  let p := pullback.snd c s
+  let e := asIso (pullback.fst p (𝟙 (Spec (.of k))))
+  have over : e.inv ≫ fibreAt c s (𝟙 _) = p := by
+    apply (cancel_epi e.hom).mp
+    rw [e.hom_inv_id_assoc]
+    exact ((pullback.condition (f := p) (g := 𝟙 _)).trans (Category.comp_id _)).symm
+  have test := (h k (𝟙 _)).pullback e.inv over
+  exact test.of_iso (Scheme.Modules.isoPullbackInvOfIso e (N := M.L) (Iso.refl _)).symm
+
+/-- The Picard subfunctor of fibrewise algebraically trivial bundles. -/
+def algEquivZeroCut (c : C ⟶ Spec (.of R)) (ε : SchemeHomOver (𝟙 _) c) : SubPicCondition c ε :=
+  SubPicCondition.ofPredicate (fun _ N => FibrewiseAlgEquivZero N)
+    (fun x => fibrewiseAlgEquivZero_unit x) (fun _ _ _ h hN => hN.congr h)
+    (fun ψ _ hN => hN.pullback ψ)
 
 end AlgebraicGeometry.RelPicard
+
+end

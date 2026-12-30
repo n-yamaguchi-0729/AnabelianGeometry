@@ -98,10 +98,10 @@ theorem relativeGaloisAbelianModPowerTransform_faithful_of_primeDegree_detection
     rw [relativeModPowerAction_apply] at hzfix
     apply hz
     change abelianModPowerMap p
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (absoluteGaloisConjugateContinuousEquiv τ.toRingEquiv)) z = z
     change abelianModPowerMap p
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (absoluteGaloisConjugateContinuousEquiv (s : Gal(L/K)).toRingEquiv)) z = z at hzfix
     rw [he] at hzfix
     exact hzfix

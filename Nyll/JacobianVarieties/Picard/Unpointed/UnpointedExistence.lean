@@ -1,20 +1,19 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 public import Nyll.AlgebraicCurves.Geometry.Descent.FaithfullyFlatProperties
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataLeIsUnit
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Existence
 public import Nyll.JacobianVarieties.Picard.Unpointed.UnpointedDescent
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsAffineOpenPicardRepresentabilityAlgEquivZeroCut
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.FiniteProjPicardRepresentabilityAlgEquivZeroCut
 
 /-!
 # Existence of a smooth proper unpointed Picard descent

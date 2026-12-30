@@ -84,27 +84,28 @@ theorem TameGenericMarking.fieldAlgebra_fieldRange
   have hp : DenseRange (p) :=
     TameGenericMarking.projection_denseRange k κ f M
   have hfield :
-      (algebraMap L Ω).comp ((p).functionFieldMap hp) =
+      (algebraMap L Ω).comp ((p).denseFieldMap hp) =
         algebraMap X.functionField Ω :=
     matchedGeneric_arithmeticFunctionFieldMap_eq (p) hp Ω M.overOriginal
   have htower : IsScalarTower κ L Ω :=
     genericExtensionMorphism_scalarTower_of_coefficient (d) M.overCoefficient
-  have hcoefficient :
-      (algebraMap L Ω).comp (baseToFunctionField d) = algebraMap κ Ω :=
-    (IsScalarTower.algebraMap_eq κ L Ω).symm
   have hgen : IntermediateField.adjoin κ
-      (Set.range ((p).functionFieldMap hp)) = ⊤ :=
+      (Set.range ((p).denseFieldMap hp)) = ⊤ :=
     constantPullback_adjoin_functionFieldMap κ f (p) (d)
       (IsPullback.of_hasPullback (Spec.algebraMap k κ) f).flip hp
-  have h := fieldRange_eq_adjoin_constants ((p).functionFieldMap hp) hgen
-    (algebraMap L Ω)
-  have hsub := congrArg
-    (@IntermediateField.toSubfield X.functionField Ω _ _
-      ((algebraMap L Ω).comp ((p).functionFieldMap hp)).toAlgebra) h
-  change (algebraMap L Ω).fieldRange = Subfield.closure
-    (Set.range ((algebraMap L Ω).comp ((p).functionFieldMap hp)) ∪
-      Set.range ((algebraMap L Ω).comp (baseToFunctionField d))) at hsub
-  rw [hfield, hcoefficient] at hsub
-  exact hsub
+  have hsub : (algebraMap L Ω).fieldRange = Subfield.closure
+      (Set.range ((algebraMap L Ω).comp ((p).denseFieldMap hp)) ∪
+        Set.range ((algebraMap L Ω).comp (algebraMap κ L))) := by
+    let := ((p).denseFieldMap hp).toAlgebra
+    let := ((algebraMap L Ω).comp ((p).denseFieldMap hp)).toAlgebra
+    let b : L →ₐ[X.functionField] Ω :=
+      { algebraMap L Ω with commutes' := fun _ ↦ rfl }
+    have h : b.fieldRange = IntermediateField.adjoin X.functionField
+        (Set.range ((algebraMap L Ω).comp (algebraMap κ L))) :=
+      fieldRange_eq_adjoin_constants ((p).denseFieldMap hp) hgen (algebraMap L Ω)
+    exact (AlgHom.fieldRange_toSubfield b).symm.trans
+      ((congrArg IntermediateField.toSubfield h).trans (IntermediateField.adjoin_toSubfield _ _))
+  rw [hfield, ← IsScalarTower.algebraMap_eq κ L Ω] at hsub
+  exact hsub.trans (IntermediateField.adjoin_toSubfield _ _).symm
 
 end EtaleFundamentalGroups.Tame

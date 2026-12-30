@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,8 +40,12 @@ theorem existsUnique_originalIso_of_literalGeometricAbelianComparison_modPower
     let b := Spec.algebraMap k K
     let U := (pullback b f : Scheme)
     let V := (pullback b g : Scheme)
-    let _ : IsIntegral U := EtaleFundamentalGroups.Tame.originalGeometricOpen_isIntegral k K c j
-    let _ : IsIntegral V := EtaleFundamentalGroups.Tame.originalGeometricOpen_isIntegral k K d i
+    let hU : IsIntegral U := originalGeometricOpen_isIntegral k K c j
+    let hV : IsIntegral V := originalGeometricOpen_isIntegral k K d i
+    let _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U hU
+    let _ : IrreducibleSpace V := @irreducibleSpace_of_isIntegral V hV
+    let _ : ConnectedSpace U := IrreducibleSpace.connectedSpace U
+    let _ : ConnectedSpace V := IrreducibleSpace.connectedSpace V
     let Ω₁ := SeparableClosure X.functionField
     let Ω₂ := SeparableClosure Y.functionField
     let m₁ := tameGenericMarking k K f
@@ -52,7 +56,8 @@ theorem existsUnique_originalIso_of_literalGeometricAbelianComparison_modPower
     let y := V.genericExtensionMorphism Ω₂
     let p := arithmeticFundamentalGroupHom k K f (x ≫ pullback.snd b f)
     let q := arithmeticFundamentalGroupHom k K g (y ≫ pullback.snd b g)
-    (3 ≤ Nat.card ((Set.range (coefficientModelMap b c j))ᶜ : Set ↥(pullback b c : Scheme))) →
+    (2 < 2 * SmoothProperCurve.geometricGenus k c +
+      Nat.card ((Set.range (coefficientModelMap b c j))ᶜ : Set ↥(pullback b c : Scheme))) →
     ∀ (sigma : Set ℕ) (E : ArithmeticQuotient sigma p.ker ≃ₜ* ArithmeticQuotient sigma q.ker)
       (hE : ∀ z, arithmeticProjection sigma q (E z) = arithmeticProjection sigma p z)
       (N : ℕ),
@@ -73,13 +78,13 @@ theorem existsUnique_originalIso_of_literalGeometricAbelianComparison_modPower
         ∃ s : fiber (x ≫ Jbar.hom) ≅ fiber y, ∀ v,
           geometricAbelianMap x y Jbar.hom s v =
             geometricAbelianEquivOfMixed k K f g x y sigma E hE v := by
-  intro f g b U V hU hV Ω₁ Ω₂ m₁ m₂ hAlg₁ hAlg₂ x y p q hCard
+  intro f g b U V hU hV hirU hirV hcU hcV Ω₁ Ω₂ m₁ m₂ hAlg₁ hAlg₂ x y p q hHyper
     sigma E hE N A P hModulus I hI B t hMod
   have hB : B.hom ≫ pullback.fst b g = pullback.fst b f :=
     constantCoverIsoScalarExtension_hom_base k L K f g I hI
   have hCompare : ∀ v, geometricAbelianMap x y B.hom t v = A v :=
     hModulus B hB t hMod
   exact existsUnique_originalIso_of_literalGeometricAbelianComparison
-    k L K c d j i hCard sigma E hE I hI t hCompare
+    k L K c d j i hHyper sigma E hE I hI t hCompare
 
 end AnabelianGeometry.ArithmeticIsomorphisms

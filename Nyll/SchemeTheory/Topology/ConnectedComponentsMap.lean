@@ -101,13 +101,13 @@ theorem connectedComponentsMap_bijective_of_clopen_preimage {f : X → Y}
     rw [connectedComponent_eq_iInter_isClopen_of_prespectral y]
     apply Set.mem_iInter.mpr
     intro U
-    obtain ⟨V, hV⟩ := hclopen.surjective (⟨U.1, U.2.1⟩ : Clopens X)
-    have hpre : f ⁻¹' (V : Set Y) = U.1 :=
+    obtain ⟨V, hV⟩ := hclopen.surjective (⟨U.val, U.property.1⟩ : Clopens X)
+    have hpre : f ⁻¹' (V : Set Y) = U.val :=
       congrArg (fun W : Clopens X ↦ (W : Set X)) hV
     have hy : f y ∈ V := by
       change y ∈ f ⁻¹' (V : Set Y)
       rw [hpre]
-      exact U.2.2
+      exact U.property.2
     have hx : f x ∈ V := (clopen_mem_iff_of_component_eq hab V).mpr hy
     rw [← hpre]
     exact hx
@@ -122,23 +122,23 @@ theorem connectedComponentsMap_bijective_of_clopen_preimage {f : X → Y}
       exact this
     let I := {V : Clopens Y // y ∈ V}
     have hfinite (s : Finset I) :
-        (⋂ V ∈ s, f ⁻¹' ((V.1 : Clopens Y) : Set Y)).Nonempty := by
+        (⋂ V ∈ s, f ⁻¹' ((V.val : Clopens Y) : Set Y)).Nonempty := by
       let W : Clopens Y :=
-        ⟨⋂ V ∈ s, ((V.1 : Clopens Y) : Set Y),
-          isClopen_biInter_finset (fun V _ ↦ V.1.isClopen)⟩
-      have hyW : y ∈ W := Set.mem_iInter₂.mpr (fun V _ ↦ V.2)
+        ⟨⋂ V ∈ s, ((V.val : Clopens Y) : Set Y),
+          isClopen_biInter_finset (fun V _ ↦ V.val.isClopen)⟩
+      have hyW : y ∈ W := Set.mem_iInter₂.mpr (fun V _ ↦ V.property)
       obtain ⟨x, hx⟩ := hnonempty W hyW
       refine ⟨x, Set.mem_iInter₂.mpr (fun V hV ↦ ?_)⟩
       exact Set.mem_iInter₂.mp hx V hV
     obtain ⟨x, hx⟩ := CompactSpace.iInter_nonempty
-      (fun V : I ↦ V.1.isClosed.preimage hf) hfinite
+      (fun V : I ↦ V.val.isClosed.preimage hf) hfinite
     refine ⟨ConnectedComponents.mk x, ?_⟩
     change ConnectedComponents.mk (f x) = ConnectedComponents.mk y
     apply ConnectedComponents.coe_eq_coe'.mpr
     rw [connectedComponent_eq_iInter_isClopen_of_prespectral y]
     apply Set.mem_iInter.mpr
     intro V
-    exact Set.mem_iInter.mp hx ⟨⟨V.1, V.2.1⟩, V.2.2⟩
+    exact Set.mem_iInter.mp hx ⟨⟨V.val, V.property.1⟩, V.property.2⟩
 
 /-- A continuous map inducing a bijection on clopen subsets induces a homeomorphism
 on connected components of compact prespectral quasi-separated spaces. -/

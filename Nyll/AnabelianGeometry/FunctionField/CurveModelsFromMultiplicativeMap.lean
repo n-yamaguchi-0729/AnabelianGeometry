@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -120,7 +120,7 @@ theorem exists_openSchemeIso_of_multiplicativeExtension_over_finite_constants
         ∃ e : M₁.C ≅ M₂.C,
           (e.hom ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) = M₁.toBase) ∧
           (∀ (hdense : DenseRange e.hom) (z : F₂),
-            e.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (Φ.symm z)) ∧
+            e.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (Φ.symm z)) ∧
           (∀ x : closedPoints M₁.C,
             e.hom x.val = (M₂.placeEquiv.symm (v (M₁.placeOfPoint x))).val) ∧
           ∃ f : U₁ ≅ U₂, f.hom ≫ j₂ = j₁ ≫ e.hom := by
@@ -193,7 +193,7 @@ theorem exists_schemeIso_of_preserves_orders_and_three_principal_units
         ∃ e : M₁.C ≅ M₂.C,
           (e.hom ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) = M₁.toBase) ∧
           (∀ (hdense : DenseRange e.hom) (z : F₂),
-            e.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (Φ.symm z)) ∧
+            e.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (Φ.symm z)) ∧
           ∀ x : closedPoints M₁.C,
             e.hom x.val = (M₂.placeEquiv.symm (v (M₁.placeOfPoint x))).val := by
   let Φ : F₁ ≃+* F₂ :=
@@ -224,7 +224,7 @@ theorem exists_openSchemeIso_of_preserves_orders_and_boundary_principal_units
         ∃ e : M₁.C ≅ M₂.C,
           (e.hom ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) = M₁.toBase) ∧
           (∀ (hdense : DenseRange e.hom) (z : F₂),
-            e.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (Φ.symm z)) ∧
+            e.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (Φ.symm z)) ∧
           (∀ x : closedPoints M₁.C,
             e.hom x.val = (M₂.placeEquiv.symm (v (M₁.placeOfPoint x))).val) ∧
           ∃ f : U₁ ≅ U₂, f.hom ≫ j₂ = j₁ ≫ e.hom := by

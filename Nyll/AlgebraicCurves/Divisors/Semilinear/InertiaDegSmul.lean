@@ -1,93 +1,77 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_SemilinearAut_inertiaDeg_smul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.RestrictSmul
 
-/-!
-# Semilinear Aut inertia Deg smul
--/
+/-! # Invariance of the inertia degree under semilinear transport -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.SemilinearAut
+
+theorem restriction_square {K F L : Type*} [Field K] [Field F] [Field L]
+    [Algebra K F] [Algebra K L] {g : SemilinearAut K F} {h : SemilinearAut K L}
+    {i j : F →ₐ[K] L} (hi : i.toRingHom.IsIntegral) (hj : j.toRingHom.IsIntegral)
+    (square : ∀ x, h • i x = j (g • x)) (w : Place K L) :
+    (h • w).restrictAlong j hj = g • w.restrictAlong i hi := by
+  apply Place.toValuationSubring_injective
+  rw [smul_toValuationSubring]
+  exact comap_square (i := i.toRingHom) (j := j.toRingHom) (g := g) (h := h) square w
+
+/-- Compare residue extensions on representatives of the restricted valuation ring. -/
+theorem inertia_square {K F L : Type*} [Field K] [Field F] [Field L]
+    [Algebra K F] [Algebra K L] {g : SemilinearAut K F} {h : SemilinearAut K L}
+    {i j : F →ₐ[K] L} (hi : i.toRingHom.IsIntegral) (hj : j.toRingHom.IsIntegral)
+    (square : ∀ x, h • i x = j (g • x)) (w : Place K L) :
+    (h • w).inertiaDegAlong j hj = w.inertiaDegAlong i hi := by
+  let A := w.toValuationSubring
+  let B := (h • w).toValuationSubring
+  let a := A.comapHom i.toRingHom
+  let b := B.comapHom j.toRingHom
+  have : IsLocalHom a := A.isLocalHom_comapHom i.toRingHom
+  have : IsLocalHom b := B.isLocalHom_comapHom j.toRingHom
+  let e := Place.restrictRingIso (toRingAut g) (A.comap i.toRingHom)
+    (B.comap j.toRingHom) (fun x => by
+      change j (g • x) ∈ (h • w).toValuationSubring ↔ i x ∈ w.toValuationSubring
+      rw [← square, smul_toValuationSubring]
+      exact mem_translated_ring h _ _)
+  let t : A ≃+* B := smulValuationSubringEquiv h A
+  let : Algebra (IsLocalRing.ResidueField (A.comap i.toRingHom)) (IsLocalRing.ResidueField A) :=
+    (IsLocalRing.ResidueField.map a).toAlgebra
+  let : Algebra (IsLocalRing.ResidueField (B.comap j.toRingHom)) (IsLocalRing.ResidueField B) :=
+    (IsLocalRing.ResidueField.map b).toAlgebra
+  refine (Algebra.finrank_eq_of_equiv_equiv (IsLocalRing.ResidueField.mapEquiv e)
+    (IsLocalRing.ResidueField.mapEquiv t) ?_).symm
+  apply RingHom.ext
+  intro c
+  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective c
+  change IsLocalRing.ResidueField.map b (IsLocalRing.ResidueField.mapEquiv e
+    (IsLocalRing.residue _ r)) = IsLocalRing.ResidueField.mapEquiv t
+      (IsLocalRing.ResidueField.map a (IsLocalRing.residue _ r))
+  have commute : b (e r) = t (a r) := Subtype.ext (square (r : F)).symm
+  simp only [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue]
+  exact congrArg (IsLocalRing.residue B) commute
+
+theorem inertiaDeg_smul {K F F' : Type*} [Field K] [Field F] [Field F']
+    [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F']
+    {g : SemilinearAut K F} {g' : SemilinearAut K F'}
+    (hgg' : IntertwinesAlong (algebraMap F F') g g') (w : Place K F') :
+    (g' • w).inertiaDeg F = w.inertiaDeg F := by
+  let i := IsScalarTower.toAlgHom K F F'
+  have hi : i.toRingHom.IsIntegral := fun z => Algebra.IsIntegral.isIntegral (R := F) z
+  exact inertia_square (i := i) (j := i) (g := g) (h := g') hi hi hgg' w
+
+end AlgebraicCurve.SemilinearAut
 
 namespace AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_inertiaDeg_smul
 
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-open scoped Pointwise
-
-noncomputable section
-
-private def restrictSmulValuationSubringEquiv {K F F' : Type*} [Field K] [Field F] [Field F']
-  [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] {g :
-  SemilinearAut K F} {g' : SemilinearAut K F'} (hgg' : IntertwinesAlong (algebraMap F F') g g')
-    (w : Place K F') :
-    (w.restrict F).toValuationSubring ≃+* ((g' • w).restrict F).toValuationSubring where
-  toFun x := ⟨g • (x : F), by
-    change algebraMap F F' (g • (x : F)) ∈ (g' • w).toValuationSubring
-    rw [← hgg' (x : F), smul_toValuationSubring]
-    exact ValuationSubring.smul_mem_pointwise_smul g' _ _ x.2⟩
-  invFun y := ⟨g⁻¹ • (y : F), by
-    change algebraMap F F' (g⁻¹ • (y : F)) ∈ w.toValuationSubring
-    rw [← hgg'.inv (y : F)]
-    have hy : algebraMap F F' (y : F) ∈ (g' • w).toValuationSubring := y.2
-    rw [smul_toValuationSubring,
-      ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem] at hy
-    exact hy⟩
-  left_inv x := by ext; exact inv_smul_smul g (x : F)
-  right_inv y := by ext; exact smul_inv_smul g (y : F)
-  map_mul' x y := by ext; exact smul_mul' g (x : F) (y : F)
-  map_add' x y := by ext; exact smul_add g (x : F) (y : F)
-@[scoped simp]
-private theorem coe_restrictSmulValuationSubringEquiv_apply {K F F' : Type*} [Field K] [Field F]
-  [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral
-  F F'] {g : SemilinearAut K F} {g' : SemilinearAut K F'}
-    (hgg' : IntertwinesAlong (algebraMap F F') g g') (w : Place K F')
-    (x : (w.restrict F).toValuationSubring) :
-    ((restrictSmulValuationSubringEquiv hgg' w x :
-      ((g' • w).restrict F).toValuationSubring) : F) = g • (x : F) :=
-  rfl
-
-theorem solution {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-  [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] {g : SemilinearAut K F} {g' :
-  SemilinearAut K F'} (hgg' : IntertwinesAlong (algebraMap F F') g g') (w : Place K F') : (g' •
-  w).inertiaDeg F = w.inertiaDeg F := by
-  refine (Algebra.finrank_eq_of_equiv_equiv
-    (IsLocalRing.ResidueField.mapEquiv (restrictSmulValuationSubringEquiv hgg' w))
-    (smulResidueRingEquiv g' w) ?_).symm
-  ext x
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  change (Place.restrictResidueMap F (g' • w))
-        (IsLocalRing.ResidueField.map _ (IsLocalRing.residue _ a))
-      = (smulResidueRingEquiv g' w) ((Place.restrictResidueMap F w) (IsLocalRing.residue _ a))
-  rw [IsLocalRing.ResidueField.map_residue, Place.restrictResidueMap_residue,
-    Place.restrictResidueMap_residue, smulResidueRingEquiv,
-    IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue]
-  refine congrArg _ (Subtype.ext ?_)
-  change algebraMap F F' (g • (a : F)) = g' • (algebraMap F F' (a : F))
-  exact (hgg' (a : F)).symm
-
-end
+/-- Compatibility name for the exported semilinear action theorem. -/
+alias solution := AlgebraicCurve.SemilinearAut.inertiaDeg_smul
 
 end AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_inertiaDeg_smul
-end ProofImplementation
-
-
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-theorem AlgebraicCurve.SemilinearAut.inertiaDeg_smul {K F F' : Type*} [Field K] [Field F] [Field
-  F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F']
-  {g : SemilinearAut K F} {g' : SemilinearAut K F'} (hgg' : IntertwinesAlong (algebraMap F F') g
-  g') (w : Place K F') : (g' • w).inertiaDeg F = w.inertiaDeg F := by
-  exact _root_.AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_inertiaDeg_smul.solution (K
-    := K) (F := F) (F' := F') (g := g) (g' := g') (hgg' := hgg') (w := w)

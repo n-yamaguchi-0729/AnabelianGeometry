@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Normalization.Affine
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.Etale.AffineBaseChangeProperties
 public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite

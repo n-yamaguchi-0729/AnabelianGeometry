@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -81,7 +81,7 @@ theorem exists_fullOuter_geometricSquare_of_schemeIso
       rw [CommRingCat.ofHom_comp, Spec.map_comp]
       exact hξ
     exact congrArg (fun u : CommRingCat.of K ⟶ CommRingCat.of Ω => u.hom) hR
-  let a : Λ ≃ₐ[K] Ω := { a₀ with commutes' := fun z => DFunLike.congr_fun hA z }
+  let a : Λ ≃ₐ[K] Ω := AlgEquiv.ofCommutes a₀ (fun z => DFunLike.congr_fun hA z)
   have hpt : Spec.map (CommRingCat.ofHom a.toRingEquiv.toRingHom) ≫ y = x ≫ J.hom := hpt₀
   have hx : (x ≫ pullback.snd b f) ≫ f = ξ k Ω := by
     rw [M.overOriginal]
@@ -123,7 +123,7 @@ theorem exists_threeStepOuter_geometricAbelianAction_of_schemeIso
     let y := V.genericExtensionMorphism Λ
     let J := coefficientBaseChangeSchemeIso b f g I hI
     ∃ t : fiber (x ≫ J.hom) ≅ fiber y,
-      ContinuousMonoidHom.toContinuousMonoidHom
+      ContinuousMonoidHom.ofClass
         (geometricAbelianActionOfThreeStepOuter k K f g x y sigma
           (threeStepOuterOfSchemeIso k f g (x ≫ pullback.snd b f) (y ≫ pullback.snd b g) I hI)) =
         geometricAbelianMap x y J.hom t := by
@@ -132,10 +132,10 @@ theorem exists_threeStepOuter_geometricAbelianAction_of_schemeIso
     exists_fullOuter_geometricSquare_of_schemeIso k hfg f g M N I hI
   let p := arithmeticFundamentalGroupHom k K f (x ≫ pullback.snd b f)
   let q := arithmeticFundamentalGroupHom k K g (y ≫ pullback.snd b g)
-  let d := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  let d := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
     (fundamentalGroupHom J.hom x)
   refine ⟨t, ?_⟩
-  change ContinuousMonoidHom.toContinuousMonoidHom
+  change ContinuousMonoidHom.ofClass
     (geometricAbelianActionOfThreeStepOuter k K f g x y sigma
       (OuterEquiv.threeStep p q (geometricOuterOfSchemeIso k f g _ _ I hI))) =
         TopologicalAbelianization.map d

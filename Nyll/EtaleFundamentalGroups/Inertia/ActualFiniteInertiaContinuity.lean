@@ -52,7 +52,7 @@ theorem actualFiniteInertiaCoefficientMap_isLocallyConstant
     (E : FiniteGaloisIntermediateField K L) :
     IsLocallyConstant (actualFiniteInertiaCoefficientMap A K L Q E).hom'.toFun :=
   (actualFiniteNormalizationRestriction_isLocallyConstant A K L E).comp_continuous
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- Restricting actual original inertia to its intrinsic finite normalization
 inertia is locally constant for the original subgroup topology. -/

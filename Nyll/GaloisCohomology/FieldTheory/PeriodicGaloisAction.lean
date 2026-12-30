@@ -28,7 +28,7 @@ def periodicAlgAut (σ : RingAut F) (n : ℕ) (e : K ≃+* periodicSubfield σ 1
     let _ := periodicExtensionAlgebra σ n e
     periodicSubfield σ n ≃ₐ[K] periodicSubfield σ n := by
   intro alg
-  apply AlgEquiv.ofRingEquiv (f := periodicAut σ n)
+  apply AlgEquiv.ofCommutes (e := periodicAut σ n)
   intro x
   apply Subtype.ext
   change σ (e x : F) = (e x : F)

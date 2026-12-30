@@ -58,16 +58,12 @@ theorem constantExtension_linearDisjoint : C.LinearDisjoint K := by
   rw [IntermediateField.linearDisjoint_iff'] at hLD'
   exact hLD'
 
-/-- Adjoining actual separable constants preserves their vector-space rank. -/
-theorem rank_constantExtension :
-    Module.rank K (IntermediateField.adjoin K (C : Set Ω)) = Module.rank k C :=
-  (constantExtension_linearDisjoint C hsc).adjoin_rank_eq_rank_left_of_isAlgebraic_left
-
 /-- The degree of the actual constant compositum over the function field equals
 the degree of its constant extension. -/
 theorem finrank_constantExtension :
-    Module.finrank K (IntermediateField.adjoin K (C : Set Ω)) = Module.finrank k C := by
-  exact congrArg Cardinal.toNat (rank_constantExtension C hsc)
+    Module.finrank K (IntermediateField.adjoin K (C : Set Ω)) = Module.finrank k C :=
+  congrArg Cardinal.toNat
+    (constantExtension_linearDisjoint C hsc).adjoin_rank_eq_rank_left_of_isAlgebraic_left
 
 /-- Adjoining a finite separable constant field gives a finite field extension. -/
 theorem finiteDimensional_constantExtension [FiniteDimensional k C] :

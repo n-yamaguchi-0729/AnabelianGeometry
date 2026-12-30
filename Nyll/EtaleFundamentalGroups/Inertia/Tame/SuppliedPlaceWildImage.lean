@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -81,10 +81,10 @@ theorem normalizationWildImageAt_eq_iSup_suppliedPlaceWild
   let J := fieldSourceAbsoluteGaloisHom F Ω p
   let fA (Q : Ideal (normalizationCommAlgCat A Ω)) :
       (actualNormalizationInertiaGroup A F Ω Q).carrier →ₜ* Gal(Ω/F) :=
-    ⟨(actualNormalizationInertiaInclusion A F Ω Q).hom', continuous_subtype_val⟩
+    ⟨(actualNormalizationInertiaInclusion A F Ω Q).hom', continuous_subtypeVal⟩
   let fR (Q : Ideal (normalizationCommAlgCat R Ω)) :
       (actualNormalizationInertiaGroup R F Ω Q).carrier →ₜ* Gal(Ω/F) :=
-    ⟨(actualNormalizationInertiaInclusion R F Ω Q).hom', continuous_subtype_val⟩
+    ⟨(actualNormalizationInertiaInclusion R F Ω Q).hom', continuous_subtypeVal⟩
   let WA (Q : MaximalSpectrum (normalizationCommAlgCat A Ω)) :
       Subgroup (π₁ᵉᵗ(ξ F Ω ≫ p)) :=
     let _ : Q.asIdeal.IsMaximal := Q.isMaximal

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,10 @@ noncomputable section
 
 universe u
 
-open AlgebraicGeometry CategoryTheory Abelian MonoidalCategory Opposite
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
+open AlgebraicGeometry CategoryTheory Abelian Opposite
+open MonoidalCategory hiding IsInvertible
 open Scheme.Modules
 
 namespace EtaleCohomology
@@ -69,9 +72,9 @@ theorem invertibleModuleGenericUnitH0_tensor
   let hT := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
   let ev : Sheaf.H.{u} (etaleGenericUnitQuotient X) 0 →+
-      (etaleGenericUnitQuotient X).obj.obj (op ((zariskiToEtale X).obj U)) :=
+      (etaleGenericUnitQuotient X).obj.obj (op ((opensToEtale X).obj U)) :=
     ((etaleGenericUnitQuotient X).obj.map
-      (hT.from ((zariskiToEtale X).obj U)).op).hom.comp
+      (hT.from ((opensToEtale X).obj U)).op).hom.comp
         (Sheaf.H.equiv₀.{u} (etaleGenericUnitQuotient X) hT).toAddMonoidHom
   change ev (invertibleModuleGenericUnitH0 (hL.tensor hM)) =
     ev (m + (invertibleModuleGenericUnitH0 hL + invertibleModuleGenericUnitH0 hM))
@@ -87,12 +90,12 @@ theorem invertibleModuleGenericUnitH0_tensor
       invertibleFrameGenericUnitQuotient hM U t ht :=
     invertibleModuleGenericUnitH0_section hM U t ht
   have himage : ev m = genericPointRationalUnitQuotientSection X
-      ((zariskiToEtale X).obj U) (Additive.ofMul a) :=
-    genericPointUnitQuotientH0_section X (Additive.ofMul a) ((zariskiToEtale X).obj U)
-  let q := genericPointRationalUnitQuotientHom X ((zariskiToEtale X).obj U)
+      ((opensToEtale X).obj U) (Additive.ofMul a) :=
+    genericPointUnitQuotientH0_section X (Additive.ofMul a) ((opensToEtale X).obj U)
+  let q := genericPointRationalUnitQuotientHom X ((opensToEtale X).obj U)
   have hq : invertibleFrameGenericUnitQuotient (hL.tensor hM) U
         (tensorSections s t) (hs.tensorSections ht) =
-      genericPointRationalUnitQuotientSection X ((zariskiToEtale X).obj U)
+      genericPointRationalUnitQuotientSection X ((opensToEtale X).obj U)
         (Additive.ofMul a) +
         (invertibleFrameGenericUnitQuotient hL U s hs +
           invertibleFrameGenericUnitQuotient hM U t ht) :=
@@ -110,10 +113,10 @@ theorem invertibleModuleGenericUnitH0_tensor
   exact hsecT.trans (hq.trans
     ((congrArg₂
       (fun v w : (etaleGenericUnitQuotient X).obj.obj
-        (op ((zariskiToEtale X).obj U)) => v + w) himage.symm
+        (op ((opensToEtale X).obj U)) => v + w) himage.symm
       (congrArg₂
         (fun v w : (etaleGenericUnitQuotient X).obj.obj
-          (op ((zariskiToEtale X).obj U)) => v + w) hsecL.symm hsecM.symm)).trans hev.symm))
+          (op ((opensToEtale X).obj U)) => v + w) hsecL.symm hsecM.symm)).trans hev.symm))
 
 /-- The original native line-bundle class is additive under the
 actual tensor product. -/
@@ -137,20 +140,10 @@ theorem invertibleModuleMultiplicativeGroupH1_tensor
     -δ (invertibleModuleGenericUnitH0 hL) + -δ (invertibleModuleGenericUnitH0 hM)
   rw [he, hz, zero_add, neg_add]
 
-/-- The same additivity holds for the original Kummer cycle classes. -/
-theorem invertibleModuleCycleClass_tensor
-    (hL : IsInvertible L) (hM : IsInvertible M) {n : ℕ}
-    (hn : 0 < n) (hnX : IsUnit (n : Γ(X, ⊤))) :
-    invertibleModuleCycleClass (hL.tensor hM) hn hnX =
-      invertibleModuleCycleClass hL hn hnX + invertibleModuleCycleClass hM hn hnX := by
-  simpa only [invertibleModuleCycleClass, map_add] using
-    congrArg (Sheaf.H.δ (etaleKummerComplex_shortExact X hn hnX) 1 2 rfl)
-      (invertibleModuleMultiplicativeGroupH1_tensor hL hM)
-
 /-- The actual tensor unit has zero native H¹(Gm) class. -/
 theorem invertibleModuleMultiplicativeGroupH1_unit (X : Scheme.{u}) [IsIntegral X] :
-    invertibleModuleMultiplicativeGroupH1 (Scheme.Modules.isInvertible_unit X) = 0 :=
-  invertibleModuleMultiplicativeGroupH1_of_globalFrame (Scheme.Modules.isInvertible_unit X)
+    invertibleModuleMultiplicativeGroupH1 (Scheme.Modules.IsInvertible.unit X) = 0 :=
+  invertibleModuleMultiplicativeGroupH1_of_globalFrame (Scheme.Modules.IsInvertible.unit X)
     (unitSection ⊤) (isFrameOn_unitSection ⊤)
 
 /-- Actual tensor powers give the original integer multiple in
@@ -163,7 +156,7 @@ theorem invertibleModuleMultiplicativeGroupH1_tensorPow
   | zero =>
       have hunit := invertibleModuleMultiplicativeGroupH1_iso
         (M := M.tensorPow 0) (N := SheafOfModules.unit X.ringCatSheaf) (hM.tensorPow 0)
-        (Scheme.Modules.isInvertible_unit X)
+        (Scheme.Modules.IsInvertible.unit X)
         (eqToIso ((tensorPow_zero M).trans (Scheme.Modules.tensorUnit_eq (X := X))))
       exact (hunit.trans (invertibleModuleMultiplicativeGroupH1_unit X)).trans
         (zero_nsmul (invertibleModuleMultiplicativeGroupH1 hM)).symm
@@ -188,9 +181,7 @@ theorem invertibleModuleCycleClass_tensorPow_self
     ← etaleMultiplicativeGroupPower_cohomology_apply X n 1]
   let hS := etaleKummerComplex_shortExact X hn hnX
   let b := invertibleModuleMultiplicativeGroupH1 hM
-  change (b.comp (Ext.mk₀ (etaleMultiplicativeGroupPower X n))
-    (add_zero 1)).comp hS.extClass rfl = 0
-  rw [Ext.comp_assoc_of_second_deg_zero, hS.comp_extClass, Ext.comp_zero]
+  exact boundary_map_zero hS 1 b
 
 /-- A genuine tensor-power root annihilates the original native
 Kummer class of the same original line bundle. -/

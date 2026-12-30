@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ variable {X Y : Scheme.{u}} [ConnectedSpace X] [ConnectedSpace Y]
 /-- Surjectivity on actual fundamental groups implies injectivity on rational H¹. -/
 theorem rationalEllAdicH1Pullback_injective
     (hf : Function.Surjective (FiniteEtale.fundamentalGroupHom f ξ)) :
-    Function.Injective (rationalEllAdicPullback f ℓ 1) := by
+    Function.Injective (rationalEllAdicCohomologyPullback ℓ f 1) := by
   intro a b hab
   apply (rationalEllAdicH1CharacterEquiv (ξ ≫ f) ℓ).injective
   apply ContinuousMonoidHom.ext
@@ -51,8 +51,8 @@ theorem rationalEllAdicH1Pullback_injective
 def rationalEllAdicH1PullbackImageEquiv
     (hf : Function.Surjective (FiniteEtale.fundamentalGroupHom f ξ)) :
     rationalEllAdicCohomology ℓ Y 1 ≃ₗ[ℚ_[ℓ]]
-      LinearMap.range (rationalEllAdicPullback f ℓ 1) :=
-  LinearEquiv.ofInjective (rationalEllAdicPullback f ℓ 1)
+      LinearMap.range (rationalEllAdicCohomologyPullback ℓ f 1) :=
+  LinearEquiv.ofInjective (rationalEllAdicCohomologyPullback ℓ f 1)
     (rationalEllAdicH1Pullback_injective f ξ ℓ hf)
 
 /-- The image equivalence is exactly the original geometric pullback. -/
@@ -60,6 +60,6 @@ def rationalEllAdicH1PullbackImageEquiv
     (hf : Function.Surjective (FiniteEtale.fundamentalGroupHom f ξ))
     (a : rationalEllAdicCohomology ℓ Y 1) :
     (rationalEllAdicH1PullbackImageEquiv f ξ ℓ hf a :
-      rationalEllAdicCohomology ℓ X 1) = rationalEllAdicPullback f ℓ 1 a := rfl
+      rationalEllAdicCohomology ℓ X 1) = rationalEllAdicCohomologyPullback ℓ f 1 a := rfl
 
 end EtaleFundamentalGroups.Cohomology

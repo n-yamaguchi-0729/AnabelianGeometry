@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,12 +31,6 @@ namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
 
-local instance compactBoundaryLabelKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
-
 variable
     (k K : Type) [Field k] [Field K] [CharZero K] [IsAlgClosed K]
     [Algebra k K] [IsSepClosure k K]
@@ -56,7 +50,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -103,7 +97,7 @@ theorem metabelian_boundary_inertia_normalizer_root_action_of_alignedComparison
         θ.hom ≫ M.toBase = M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
         SemilinearAut.baseAut g = σ.toRingEquiv ∧
         (∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
-          y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+          y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
             M.pointEquivPlace y = g • M.pointEquivPlace x) ∧
         g • v.val = v.val ∧
         ∀ t : (primeToRootsSystem K K).inverseLimit,
@@ -235,7 +229,7 @@ theorem metabelian_boundary_inertia_normalizer_label_fixes_of_alignedComparison
         θ.hom ≫ M.toBase = M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
         SemilinearAut.baseAut g = σ.toRingEquiv ∧
         (∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
-          y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+          y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
             M.pointEquivPlace y = g • M.pointEquivPlace x) ∧
         g • v.val = v.val := by
   intro Y xi hcoef hactualBase halign q r G μ E ι v γ I hγ σ

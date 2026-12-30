@@ -10,6 +10,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.MarkedRelativeFibreCyclicH
 public import Nyll.ValuedFieldTheory.Valuation.Henselian.GeometricFibreRootsLabels
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1ClosedFibreSurjectivity
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1ProperGenericFibre
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # Cyclic classes on both geometric fibres of a marked complete mixed-characteristic curve -/
 
@@ -92,11 +93,8 @@ theorem markedCompleteDVR_constantCohomologyPullback_cyclic_surjective
     change Nat.card (rootsOfUnity ns R) = ns
     exact (Nat.card_congr μs.toEquiv).trans (HasEnoughRootsOfUnity.natCard_rootsOfUnity k n)
   let : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  let : GeometricallyConnected c := by
-    constructor
-    intro F _ y Z fst snd h
-    let : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd h
-    infer_instance
+  let : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let C₀ := pullback c s
   let C₁ := pullback c η
   let : IsIntegral C₀ := GeometricallyIntegral.isIntegral_of_subsingleton (pullback.snd c s)

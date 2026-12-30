@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,12 +26,13 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits AlgebraicGeometry.FiniteEtale
 open AlgebraicCurve
 open EtaleCohomology.Classical EtaleFundamentalGroups EtaleFundamentalGroups.Cohomology
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology)
 open EtaleFundamentalGroups.Tame ProCGroups ProCGroups.Abelian TopologicalSpace
 open scoped TensorProduct
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 section TameFrobenius
 
@@ -82,7 +83,7 @@ theorem tameArithmeticRationalCharacterEquiv_eval_mk
       (geometricTameArithmeticProjection k κ c j xi d))
         (tameArithmeticRationalCharacterEquiv k κ c j xi p hp a) =
       ((rationalEllAdicH1CharacterEquiv xi p
-        (rationalEllAdicPullback s.hom p 1 a)).toMul d).toAdd := by
+        (rationalEllAdicCohomologyPullback p s.hom 1 a)).toMul d).toAdd := by
   intro D _moduleD s
   let _overU : U.Over (Spec (.of k)) := ⟨j ≫ c⟩
   let _connectedU : ConnectedSpace ↑(pullback b (U ↘ Spec (.of k))) := by
@@ -125,7 +126,7 @@ theorem tameArithmeticRationalCharacterEquiv_eval_mk
     (rationalConstantFieldKernelCharacterEquiv k κ U xi p a) = _
   exact (congrArg (primaryCharacterEvaluation p (AbelianProPQuotient.mk p A (q d)))
     (rationalConstantFieldKernelCharacterEquiv_apply k κ U xi p a)).trans
-      (LinearMap.congr_fun h (rationalEllAdicPullback s.hom p 1 a))
+      (LinearMap.congr_fun h (rationalEllAdicCohomologyPullback p s.hom 1 a))
 
 section FrobeniusLift
 
@@ -148,23 +149,23 @@ theorem exists_tameArithmetic_frobeniusCharacterEquiv
     let E := tameArithmeticRationalCharacterEquiv k κ c j xi p hp
     ∃ g : π₁ᵗ(c, j, x₀),
       πt g = FiniteField.frobeniusAlgEquivOfAlgebraic k κ ∧
-      ∀ a : V, E (rationalEllAdicFrobenius p k κ U 1 a) =
-        ((padicCharacterPullback p (ContinuousMonoidHom.toContinuousMonoidHom
+      ∀ a : V, E (finiteFieldFrobeniusRationalEllAdicCohomology k κ U p 1 a) =
+        ((padicCharacterPullback p (ContinuousMonoidHom.ofClass
           (Subgroup.conjNormalContinuousMulEquiv D g))).baseChange ℚ_[p]) (E a) := by
   intro _overU D _moduleD V Et
   let _connectedU : ConnectedSpace ↑(pullback b (U ↘ Spec (.of k))) := by
     change ConnectedSpace ↑(pullback b (j ≫ c))
     infer_instance
   let s := U.fromSpecStalk (genericPoint U)
-  let : IsDominant s := genericPoint_isDominant U
+  let : IsDominant s := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
   let : QuasiCompact s := ⟨fun O _ _ => (Set.toFinite (s ⁻¹' O)).isCompact⟩
   obtain ⟨g, hg, hF⟩ := exists_arithmeticFrobenius_characterComparison
     k κ U.functionField Ω U s xi p hX hκ
   let A := (πe).toMonoidHom.ker
   let _moduleA := padicCharacterModule p A
   let gt := tameProjection c j x₀ g
-  let f := ContinuousMonoidHom.toContinuousMonoidHom (Subgroup.conjNormalContinuousMulEquiv A g)
-  let ft := ContinuousMonoidHom.toContinuousMonoidHom (Subgroup.conjNormalContinuousMulEquiv D gt)
+  let f := ContinuousMonoidHom.ofClass (Subgroup.conjNormalContinuousMulEquiv A g)
+  let ft := ContinuousMonoidHom.ofClass (Subgroup.conjNormalContinuousMulEquiv D gt)
   let Q := tameArithmeticGeometricPrimaryEquiv k κ c j x₀ p hp
   let I := rationalConstantFieldKernelCharacterEquiv k κ U xi p
   let J := primaryPadicCharacterEquiv p Q.symm
@@ -181,17 +182,15 @@ theorem exists_tameArithmetic_frobeniusCharacterEquiv
   have hJ := primaryPadicCharacterEquiv_naturality p Q.symm ft f hQ
   have hE : E.toLinearMap.comp ((padicCharacterPullback p f).baseChange ℚ_[p]) =
       ((padicCharacterPullback p ft).baseChange ℚ_[p]).comp E.toLinearMap := by
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro t χ
-    change (t ⊗ₜ[ℤ_[p]] J (padicCharacterPullback p f χ)) =
-      t ⊗ₜ[ℤ_[p]] (padicCharacterPullback p ft (J χ))
-    exact congrArg (fun ψ => t ⊗ₜ[ℤ_[p]] ψ) (LinearMap.congr_fun hJ χ)
+    have h := congrArg (LinearMap.baseChange ℚ_[p]) hJ
+    rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at h
+    exact h
   refine ⟨gt, (tameArithmeticProjection_apply_projection k κ c j x₀ g).trans hg, ?_⟩
   intro a
-  change E (I (rationalEllAdicFrobenius p k κ U 1 a)) =
+  change E (I (finiteFieldFrobeniusRationalEllAdicCohomology k κ U p 1 a)) =
     ((padicCharacterPullback p ft).baseChange ℚ_[p]) (E (I a))
   have hFa := hF a
-  change I (rationalEllAdicFrobenius p k κ U 1 a) =
+  change I (finiteFieldFrobeniusRationalEllAdicCohomology k κ U p 1 a) =
     ((padicCharacterPullback p f).baseChange ℚ_[p]) (I a) at hFa
   rw [hFa]
   exact LinearMap.congr_fun hE (I a)

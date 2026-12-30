@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
@@ -35,6 +35,8 @@ geometric stalks are subsequent steps.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -49,16 +51,16 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Type u) [CommRing R]
 def etalePushforward :
     Sheaf X.smallEtaleTopology (ModuleCat.{u} R) ⥤
       Sheaf Y.smallEtaleTopology (ModuleCat.{u} R) :=
-  (etaleBaseChange f).sheafPushforwardContinuous (ModuleCat.{u} R)
+  (smallEtaleBaseChange f).sheafPushforwardContinuous (ModuleCat.{u} R)
     Y.smallEtaleTopology X.smallEtaleTopology
 
 /-- Base change restricted to affine étale objects of the source site. -/
 def affineEtaleBaseChange : Y.AffineEtale ⥤ X.Etale :=
-  Scheme.AffineEtale.Spec Y ⋙ etaleBaseChange f
+  Scheme.AffineEtale.Spec Y ⋙ smallEtaleBaseChange f
 
 instance : (affineEtaleBaseChange f).IsContinuous (Scheme.AffineEtale.topology Y)
     X.smallEtaleTopology :=
-  CategoryTheory.Functor.isContinuous_comp (Scheme.AffineEtale.Spec Y) (etaleBaseChange f)
+  CategoryTheory.Functor.isContinuous_comp (Scheme.AffineEtale.Spec Y) (smallEtaleBaseChange f)
     (Scheme.AffineEtale.topology Y) Y.smallEtaleTopology X.smallEtaleTopology
 
 instance (F : Y.AffineEtaleᵒᵖ ⥤ ModuleCat.{u} R) :
@@ -85,7 +87,7 @@ def affineEtalePushforwardIso :
         (Scheme.AffineEtale.topology Y) X.smallEtaleTopology ≅
       etalePushforward f R ⋙ (Scheme.AffineEtale.sheafEquiv Y (ModuleCat.{u} R)).inverse :=
   (CategoryTheory.Functor.sheafPushforwardContinuousComp
-    (Scheme.AffineEtale.Spec Y) (etaleBaseChange f) (ModuleCat.{u} R)
+    (Scheme.AffineEtale.Spec Y) (smallEtaleBaseChange f) (ModuleCat.{u} R)
     (Scheme.AffineEtale.topology Y) Y.smallEtaleTopology X.smallEtaleTopology).symm
 
 /-- Transporting affine direct image back gives the original small-site direct image. -/
@@ -114,11 +116,5 @@ instance : (etalePullback f R).IsLeftAdjoint :=
 
 instance : (etalePushforward f R).IsRightAdjoint :=
   (etalePullbackPushforwardAdjunction f R).isRightAdjoint
-
-/-- Sections of direct image are sections on the base-changed étale object. -/
-lemma etalePushforward_sections
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)) (U : Y.Etale) :
-    ((etalePushforward f R).obj F).obj.obj (op U) =
-      F.obj.obj (op ((etaleBaseChange f).obj U)) := rfl
 
 end EtaleCohomology

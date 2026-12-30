@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -142,7 +142,7 @@ theorem exists_nativeConstantGeometricKernelEquiv
     { toFun a := ⟨p a.val, hmaps a⟩
       map_one' := Subtype.ext p.map_one
       map_mul' a b := Subtype.ext (p.map_mul a.val b.val)
-      continuous_toFun := (p.continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (p.continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   have hfinj : Function.Injective f := by
     intro a b hab
     apply Subtype.ext
@@ -158,7 +158,7 @@ theorem exists_nativeConstantGeometricKernelEquiv
       constantFunctionField_fixed_of_fixed_constants hgen σ (fun a => by
         rw [IsScalarTower.algebraMap_apply E κ Ω]
         exact hκ (algebraMap E κ a)) b
-    let σE : Gal(Ω/L) := { σ.toRingEquiv with commutes' := hL }
+    let σE : Gal(Ω/L) := AlgEquiv.ofCommutes σ.toRingEquiv hL
     have hσE : πE (qE σE) = 1 :=
       (fieldSource_arithmeticKernel_iff_fixes_constants
         E L κ Ω cE jE hbaseE σE).mpr hκ

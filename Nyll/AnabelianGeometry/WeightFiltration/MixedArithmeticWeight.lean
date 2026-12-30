@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,8 +37,6 @@ open ProCGroups.Abelian.MixedAbelianProSigma
 open AnabelianGeometry.ArithmeticIsomorphisms
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- Over a finitely generated characteristic-zero field, the original marked
 mixed isomorphism preserves the actual compactification kernel on geometric
@@ -136,7 +134,7 @@ theorem properCurve_primary_mk_eq_one_iff_rational_characters
     apply e.injective
     funext v
     let m := AbelianProPQuotient.mk p (Aut (fiber x))
-    let f := (ContinuousMonoidHom.toContinuousMonoidHom e).comp m
+    let f := (ContinuousMonoidHom.ofClass e).comp m
     let χ : Aut (fiber x) →ₜ* Multiplicative ℤ_[p] :=
       { toFun := fun a => (f a v).down
         map_one' := congrArg (fun a : s → ULift.{1} (Multiplicative ℤ_[p]) => (a v).down)
@@ -182,19 +180,19 @@ theorem finiteField_primary_compactification_eq_one_iff_frobeniusCore
       (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
     ∀ g : Aut (fiber x),
       AbelianProPQuotient.mk (p : ℕ) _ (fundamentalGroupHom j x g) = 1 ↔
-        ∀ a ∈ LinearMap.scalarPowerCore (rationalEllAdicPullback θ.inv (p : ℕ) 1)
+        ∀ a ∈ LinearMap.scalarPowerCore (rationalEllAdicCohomologyPullback (p : ℕ) θ.inv 1)
           (Fintype.card k : ℚ_[p]),
           (rationalEllAdicH1CharacterEquiv x (p : ℕ) a).toMul g = 1 := by
   intro θ g
   have hproper := AnabelianGeometry.FiniteField.properH1_range_eq_scalarPowerCore
     c i M eC heC j hj hproj hbase (Ω := Ω) p hp
-  change LinearMap.range (rationalEllAdicPullback j (p : ℕ) 1) =
-    LinearMap.scalarPowerCore (rationalEllAdicPullback θ.inv (p : ℕ) 1)
+  change LinearMap.range (rationalEllAdicCohomologyPullback (p : ℕ) j 1) =
+    LinearMap.scalarPowerCore (rationalEllAdicCohomologyPullback (p : ℕ) θ.inv 1)
       (Fintype.card k : ℚ_[p]) at hproper
   rw [← hproper, properCurve_primary_mk_eq_one_iff_rational_characters M (p : ℕ) hp]
   have hpull (b : rationalEllAdicCohomology (p : ℕ) M.C 1) :
       (rationalEllAdicH1CharacterEquiv x (p : ℕ)
-          (rationalEllAdicPullback j (p : ℕ) 1 b)).toMul g =
+          (rationalEllAdicCohomologyPullback (p : ℕ) j 1 b)).toMul g =
         (rationalEllAdicH1CharacterEquiv (x ≫ j) (p : ℕ) b).toMul
           (fundamentalGroupHom j x g) :=
     congrArg (fun χ : rationalPadicCharacters x (p : ℕ) => χ.toMul g)

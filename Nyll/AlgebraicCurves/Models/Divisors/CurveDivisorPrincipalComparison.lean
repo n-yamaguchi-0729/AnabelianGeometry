@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -104,7 +104,7 @@ theorem affineChartFractionRingEquiv_valuationSubring
     (R : Type u) [CommRing R] [IsDedekindDomain R]
     (i : Spec (CommRingCat.of R) ⟶ M.C) [IsOpenImmersion i]
     (w : HeightOneSpectrum R) (x : closedPoints M.C)
-    (hx : i (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum R) = x.1) :
+    (hx : i (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum R) = x.val) :
     ((w.valuation (FractionRing R)).comap
       (M.affineChartFractionRingEquiv R i).toRingHom).valuationSubring =
         (M.placeEquiv x).toValuationSubring := by
@@ -112,8 +112,8 @@ theorem affineChartFractionRingEquiv_valuationSubring
   let : Algebra ((Spec (CommRingCat.of R)).presheaf.stalk p)
       (Spec (CommRingCat.of R)).functionField :=
     stalkFunctionFieldAlgebra (Spec (CommRingCat.of R)) p
-  let : Algebra (M.C.presheaf.stalk x.1) M.C.functionField :=
-    stalkFunctionFieldAlgebra M.C x.1
+  let : Algebra (M.C.presheaf.stalk x.val) M.C.functionField :=
+    stalkFunctionFieldAlgebra M.C x.val
   have hi : DenseRange i :=
     i.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace i
   ext a
@@ -130,17 +130,17 @@ theorem affineChartFractionRingEquiv_valuationSubring
   change i.functionFieldRingEquivOfIsOpenImmersion (M.ffEquiv a) ∈
       (algebraMap ((Spec (CommRingCat.of R)).presheaf.stalk p)
         (Spec (CommRingCat.of R)).functionField).range ↔ _ at hopen
-  rw [show i p = x.1 from hx] at hopen
+  rw [show i p = x.val from hx] at hopen
   refine hopen.trans ?_
   change M.ffEquiv a ∈
-      (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField).range ↔
+      (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField).range ↔
     a ∈ (M.placeOfPoint x).toValuationSubring.toSubring
   rw [← M.range_stalk_eq x]
   constructor
   · rintro ⟨b, hb⟩
     refine ⟨b, ?_⟩
     change M.ffEquiv.symm
-      (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField b) = a
+      (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField b) = a
     rw [hb, M.ffEquiv.symm_apply_apply]
   · rintro ⟨b, hb⟩
     refine ⟨b, M.ffEquiv.symm.injective ?_⟩
@@ -152,7 +152,7 @@ theorem principalDivisorAddHom_affineChart_eq_place_ord
     (R : Type u) [CommRing R] [IsDedekindDomain R]
     (i : Spec (CommRingCat.of R) ⟶ M.C) [IsOpenImmersion i]
     (w : HeightOneSpectrum R) (x : closedPoints M.C)
-    (hx : i (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum R) = x.1)
+    (hx : i (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum R) = x.val)
     (a : Additive Fˣ) :
     FractionalIdeal.principalDivisorAddHom R (FractionRing R)
         (Additive.ofMul (Units.map (M.affineChartFractionRingEquiv R i).toMonoidHom

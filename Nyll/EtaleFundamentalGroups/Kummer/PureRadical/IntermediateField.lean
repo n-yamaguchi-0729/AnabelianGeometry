@@ -113,7 +113,8 @@ theorem intermediateField_eq_adjoin_pow_finrank_of_pureRadical
     apply IntermediateField.subset_adjoin
     exact Set.mem_singleton _⟩
   have hroot : Polynomial.aeval α (X ^ d - C β) = 0 := by
-    simp [β]
+    simp only [aeval_sub, map_pow, aeval_X, aeval_C, IntermediateField.algebraMap_apply, sub_self,
+      β]
   have hdvd : minpoly M α ∣ X ^ d - C β := minpoly.dvd M α hroot
   have hdpos : 0 < d := Module.finrank_pos
   have hdegree : (minpoly M α).natDegree ≤ d := by

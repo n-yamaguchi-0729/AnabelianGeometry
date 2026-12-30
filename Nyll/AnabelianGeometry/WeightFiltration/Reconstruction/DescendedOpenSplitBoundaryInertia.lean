@@ -74,7 +74,7 @@ theorem descendedOpen_splitBoundary_tameKernel
     let _ : IsOpenImmersion j := descendedOpen_isOpenImmersion c bRE bRK h i
     let T := π₁ᵗ(cK, j, x)
     let e := tameProjectionEquivOfCharZero cK j x
-    let op := (fundamentalGroupHom j x).comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+    let op := (fundamentalGroupHom j x).comp (ContinuousMonoidHom.ofClass e.symm)
     let l := ((V.decompositionSubgroup E).subtype.comp (V.inertiaSubgroup E).subtype).comp f
     let ρ := (geometricPrimaryGaloisRepresentation E K s x p (TwoPrimeSet.primaryCongr p e)).comp l
     LinearMap.ker (AbelianProPQuotient.mapLinear p T op) ≤
@@ -95,7 +95,7 @@ theorem descendedOpen_splitBoundary_tameKernel
   let jM : (Ubar) ⟶ M.C := j
   let : IsOpenImmersion jM := hj
   have hfield : algebraMap F F =
-      (j.functionFieldMap (Scheme.Hom.denseRange_of_isOpenImmersion j)).comp
+      (j.denseFieldMap (Scheme.Hom.denseRange_of_isOpenImmersion j)).comp
         M.ffEquiv.toRingHom := by
     apply RingHom.ext
     intro z

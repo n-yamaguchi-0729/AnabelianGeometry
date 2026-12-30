@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,7 +19,7 @@ public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionCupOverlap
 public import Nyll.EtaleCohomology.Classical.DiagonalPoincareFamily
 public import Nyll.EtaleCohomology.Classical.FiniteCechKernelCup
 public import Nyll.EtaleCohomology.Classical.AbelianCechPullback
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 
 /-!
@@ -33,6 +33,8 @@ large dependent comparison data.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 universe u
 
 noncomputable section
@@ -40,6 +42,8 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory Abelian
 open AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
 open EtaleCohomology EtaleCohomology.Classical
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 namespace AlgebraicCurve.CurveModel
 
@@ -77,8 +81,8 @@ theorem exists_finiteDiagonalIntegralCupKernel_firstRelation
     let hT : IsTerminal T := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) C
     let q := finiteEtaleCoverBaseMap C B
-    let hq := finiteEtaleCoverBaseMap_covering C B
-    let BC := etaleBaseChange p₂
+    let hq := singleton_mem_smallEtaleTopology_of_surjective q B.hom.surjective
+    let BC := smallEtaleBaseChange p₂
     let V := BC.obj ((finiteEtaleInclusion C).obj B)
     let eB := diagonalParameterProductCoverBaseChangeIso c B
     let cB : B.left ⟶ Spec (.of K) := B.hom ≫ c
@@ -99,19 +103,20 @@ theorem exists_finiteDiagonalIntegralCupKernel_firstRelation
     ∀ (r : ℤ_[ℓ]) (S : Finset (ellAdicCohomology C ℓ 1 × ellAdicCohomology C ℓ 1)),
       M.IsNativeIntegralCupExpansion ℓ hℓ r S →
       ∀ (aμ : Ext.{u} A.X₁ (etaleRootsOfUnitySheaf Y (ℓ ^ (n + 1))) 1),
-        (aμ.comp (Ext.mk₀ (kernel.ι (etaleMultiplicativeGroupPower Y (ℓ ^ (n + 1))))) (add_zero 1) =
-          (Ext.mk₀ A.f).comp
+        (aμ.comp (Ext.mk₀.{u} (kernel.ι (etaleMultiplicativeGroupPower Y (ℓ ^ (n + 1)))))
+            (add_zero 1) =
+          (Ext.mk₀.{u} A.f).comp
             (invertibleModuleCohomologyPresheafH1 V (hL.pullback eB.inv.left))
             (zero_add 1)) →
         let aFinite : Ext.{u} A.X₁ F 1 :=
-          aμ.comp (Ext.mk₀ (ellPowerConstantKummerKernelIso cY ℓ hℓ n).inv) (add_zero 1)
+          aμ.comp (Ext.mk₀.{u} (ellPowerConstantKummerKernelIso cY ℓ hℓ n).inv) (add_zero 1)
         ∃ d : finiteLevelCohomology C ℓ n 1 →
             ((abelianCechAugmentationSequence C.smallEtaleTopology hT q).X₁ ⟶
               (constantSheaf C.smallEtaleTopology AddCommGrpCat.{u}).obj
                 (ellPowerCoefficients.{u} ℓ n)),
           (∀ b : finiteLevelCohomology C ℓ n 1,
             (abelianCechAugmentationSequence_shortExact
-              C.smallEtaleTopology hT q hq).extClass.comp (Ext.mk₀ (d b))
+              C.smallEtaleTopology hT q hq).extClass.comp (Ext.mk₀.{u} (d b))
                 (add_zero 1) = b) ∧
           (let cupSum : Ext.{u} A.X₁ F 1 := ∑ v ∈ S,
             finiteCechKernelCupClass Y ℓ n hTB qB
@@ -119,9 +124,9 @@ theorem exists_finiteDiagonalIntegralCupKernel_firstRelation
                 (d (ellAdicProjection C ℓ 1 n v.2)))
               (finiteLevelCohomologyPullback ℓ p₁ n 1 (ellAdicProjection C ℓ 1 n v.1))
            let aScaled := r.appr (n + 1) • aFinite
-           (Ext.mk₀ (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
+           (Ext.mk₀.{u} (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
                aScaled (zero_add 1) =
-             (Ext.mk₀ (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
+             (Ext.mk₀.{u} (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
                cupSum (zero_add 1)) := by
   intro aj i hi algKC M Y p₁ p₂ cY z hL T hT q hq BC V eB cB hU hUI hVI
     hTB qB A F r S hS aμ hcoeff aFinite

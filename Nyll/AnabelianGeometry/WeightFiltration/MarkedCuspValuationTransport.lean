@@ -38,7 +38,7 @@ variable
     (hj : DenseRange j)
     (hfield : algebraMap (pullback (specMap k κ) (i ≫ c) : Scheme).functionField
       (pullback (specMap k κ) (i ≫ c) : Scheme).functionField =
-       (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+       (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hproj : j ≫ Miso.hom ≫ pullback.fst c (specMap k κ) =
       pullback.snd (specMap k κ) (i ≫ c) ≫ i)
     (hbase : j ≫ M.toBase = pullback.fst (specMap k κ) (i ≫ c))

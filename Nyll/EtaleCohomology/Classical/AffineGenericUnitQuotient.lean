@@ -19,6 +19,8 @@ quotient with the fraction-field unit quotient of an affine étale domain.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
@@ -86,7 +88,7 @@ theorem etaleRestrictionUnitPushforwardIsoOfIsPullback_rationalUnit
     [Etale (Spec.map (CommRingCat.ofHom φ))]
     (H : IsPullback p (Spec.map (CommRingCat.ofHom φ)) i f)
     (V : U.Etale) (a : Additive Kˣ) :
-    let W := (etalePostcompose i).obj V
+    let W := (smallEtaleCompose i).obj V
     let eP := (sheafToPresheaf U.smallEtaleTopology
       AddCommGrpCat.{u}).mapIso
         (etaleRestrictionMultiplicativeGroupPushforwardIsoOfIsPullback
@@ -170,7 +172,7 @@ theorem etaleRestrictionFractionFieldUnitPushforwardIso_rationalUnit
     let i := Spec.map (CommRingCat.ofHom (algebraMap R S))
     let f := Spec.map (CommRingCat.ofHom (algebraMap R K))
     let p := Spec.map (CommRingCat.ofHom (algebraMap S E))
-    let W := (etalePostcompose i).obj V
+    let W := (smallEtaleCompose i).obj V
     let eP := (sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
       AddCommGrpCat.{u}).mapIso
         (etaleRestrictionFractionFieldUnitPushforwardIso R S K E)

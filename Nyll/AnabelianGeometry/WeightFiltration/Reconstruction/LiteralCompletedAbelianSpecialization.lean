@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,8 +43,6 @@ local notation "Xₛ" => Limits.pullback s (O.ι ≫ c)
 local notation "g" => Limits.pullback.snd η (O.ι ≫ c)
 local notation "b" => Limits.pullback.snd s (O.ι ≫ c)
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 include I hO in
 /-- The completed model supplies both relative lifts at its closed generic
 marking. The proper reduction supplies the characteristic-primary coordinate
@@ -81,7 +79,7 @@ theorem exists_completedDVR_relativeTameAbelianLift_at_genericPoint
   let e₀ := ContinuousMulEquiv.ofBijectiveCompactToT2 a.toMonoidHom a.continuous_toFun ha
   let q := tameProjection M.toBase j y
   let r₀ := (AbelianProSigmaQuotient.map sigma q).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom e₀.symm).comp
+    ((ContinuousMonoidHom.ofClass e₀.symm).comp
       (AbelianProSigmaQuotient.mk sigma (π₁ᵉᵗ(y ≫ b))))
   have hr₀ (v : π₁ᵉᵗ(y)) : r₀ (fundamentalGroupHom b y v) =
       AbelianProSigmaQuotient.mk sigma G (q v) := by
@@ -94,7 +92,7 @@ theorem exists_completedDVR_relativeTameAbelianLift_at_genericPoint
       (Subgroup.isClosed_closedCommutator G)
   let u := primaryQuotientPairEquiv p A
   let f := fundamentalGroupHom O.ι (y ≫ b)
-  let r := (ContinuousMonoidHom.toContinuousMonoidHom u.symm).comp ((rₚ.comp f).prod r₀)
+  let r := (ContinuousMonoidHom.ofClass u.symm).comp ((rₚ.comp f).prod r₀)
   refine ⟨r, rₚ, ?_, ?_⟩
   · intro v
     apply u.injective
@@ -139,11 +137,11 @@ theorem exists_completedDVR_relativeTameAbelianLift_at_geometricPoints
   obtain ⟨r, rₚ, hr, hp⟩ := hLift
   let Eₜ := tameBasepointChange M.toBase j u
   let A := TopologicalAbelianization.congr Eₜ
-  let Aₚ := AbelianProPQuotient.map p (ContinuousMonoidHom.toContinuousMonoidHom Eₜ)
-  let r' := (ContinuousMonoidHom.toContinuousMonoidHom A).comp
-    (r.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut u₁).symm))
+  let Aₚ := AbelianProPQuotient.map p (ContinuousMonoidHom.ofClass Eₜ)
+  let r' := (ContinuousMonoidHom.ofClass A).comp
+    (r.comp (ContinuousMonoidHom.ofClass (continuousConjAut u₁).symm))
   let rₚ' := Aₚ.comp
-    (rₚ.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut u₂).symm))
+    (rₚ.comp (ContinuousMonoidHom.ofClass (continuousConjAut u₂).symm))
   exact ⟨r', rₚ',
     relativeTameAbelianLift_repoint_closed M.toBase j b O.ι y₀ y u p r rₚ hr hp⟩
 

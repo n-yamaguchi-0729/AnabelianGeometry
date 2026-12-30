@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,6 +38,8 @@ are retained throughout the proof.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -56,12 +58,6 @@ section SourceSectionNormalization
 
 variable {R S : Type u} [CommRing R] [IsDedekindDomain R]
   [CommRing S] [IsDedekindDomain S] [Algebra R S] [Algebra.Etale R S]
-
-private theorem coordinateSectionHomOfAddEquiv
-    {A B : AddCommGrpCat.{u}} (e : A ≅ B) (f : A → B) (x : A)
-    (h : f x = etaleSectionIsoAddEquiv e x) :
-    ConcreteCategory.hom e.hom x = f x :=
-  (etaleSectionIsoAddEquiv_apply e x).symm.trans h.symm
 
 private theorem affineCoordinateSourceSection_normalize
     [algRE : Algebra R (FractionRing S)]
@@ -87,11 +83,8 @@ private theorem affineCoordinateSourceSection_normalize
     ConcreteCategory.hom N.hom s =
       affineEtaleGenericUnitObjectToSourceAddEquiv (R := R) (S := S) s := by
   intro e d N
-  exact coordinateSectionHomOfAddEquiv N
-    (affineEtaleGenericUnitObjectToSourceAddEquiv (R := R) (S := S)
-      (algRE := algRE) (hRS := hRS) (algKE := algKE) (hKS := hKS)) s
-    (affineEtaleGenericUnitObjectToSource_comparison_apply (R := R) (S := S)
-      (algRE := algRE) (hRS := hRS) (algKE := algKE) (hKS := hKS) s)
+  exact (affineEtaleGenericUnitObjectToSource_comparison_apply (R := R) (S := S)
+      (algRE := algRE) (hRS := hRS) (algKE := algKE) (hKS := hKS) s).symm
 
 end SourceSectionNormalization
 
@@ -185,22 +178,22 @@ theorem affineChartDivisorGenericUnitIso_coordinate
     let DX : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} := closedPointDivisorSheaf X
     let QX : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} := etaleGenericUnitQuotient X
     let W : (Spec (CommRingCat.of S)).Etale :=
-      (zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤
+      (opensToEtale (Spec (CommRingCat.of S))).obj ⊤
     let a : (etaleRestriction i AddCommGrpCat.{u}).obj DX ≅
         (etaleRestriction i AddCommGrpCat.{u}).obj QX :=
       affineChartDivisorGenericUnitIso R U e hR
     let k : (etaleRestriction q AddCommGrpCat.{u}).obj QX ≅
         affineEtaleFractionRingUnitQuotient S :=
       affineChartGenericUnitSourceIso R i S q rfl
-    ∀ (s : DX.obj.obj (op ((etalePostcompose i).obj A.obj))),
+    ∀ (s : DX.obj.obj (op ((smallEtaleCompose i).obj A.obj))),
       k.hom.hom.app (op W)
         ((etaleRestrictionTopObjectSectionIso q QX).inv
-          (QX.obj.map ((etalePostcompose i).map E.inv).op
+          (QX.obj.map ((smallEtaleCompose i).map E.inv).op
             (a.hom.hom.app (op A.obj) s))) =
       divisorGenericUnitQuotientGlobalSectionEquiv S
         (affineEtaleClosedPointDivisorSectionFinsupp (R := R) (S := S) hR
           (affineChartDivisorSourceSection R U e S q rfl
-            (DX.obj.map ((etalePostcompose i).map E.inv).op s))) := by
+            (DX.obj.map ((smallEtaleCompose i).map E.inv).op s))) := by
   intro hShape S ringS hS algRS hE algRE hRS algKE hKS E i j q DX QX W a k s
   let DR : Sheaf (Spec (CommRingCat.of R)).smallEtaleTopology AddCommGrpCat.{u} :=
     closedPointDivisorSheaf (Spec (CommRingCat.of R))

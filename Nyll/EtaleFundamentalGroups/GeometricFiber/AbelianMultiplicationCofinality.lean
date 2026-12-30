@@ -62,7 +62,7 @@ is assumed. -/
 theorem exists_multiplicationCover_hom (W : FiniteEtale A) [IsConnected W] :
     ∃ n : ℕ+, Nonempty (G.multiplicationCover hc n ⟶ W) := by
   have : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
-  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).1
+  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).val
   let F := fiber e
   let ev : Aut F →* Aut (F.obj W) :=
     (Pi.evalMonoidHom (fun Z : FiniteEtale A => Aut (F.obj Z)) W).comp (autEmbedding F)
@@ -87,7 +87,7 @@ theorem exists_multiplicationCover_hom (W : FiniteEtale A) [IsConnected W] :
     infer_instance
   let t := pullbackFiberIso (G.schemeNsmul (n : ℕ)) e
   let p : F.obj P := (t.app W).inv (Classical.choice hnon)
-  have : IsFiniteEtale (𝟙 A) := IsFiniteEtale.mk
+  have : IsFiniteEtale (𝟙 A) := IsFiniteEtale.of_stacks ⟨inferInstance, inferInstance⟩
   let T : FiniteEtale A := FiniteEtale.mk (𝟙 A)
   let M := functorToAction F
   let q : M.obj T ⟶ M.obj P :=

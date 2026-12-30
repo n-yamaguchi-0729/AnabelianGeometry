@@ -39,6 +39,7 @@ theorem exists_finiteConstantExtension_of_degree
   have : IsScalarTower k E F := IsScalarTower.of_algebraMap_eq fun _ => Subtype.ext rfl
   have : FiniteDimensional E F := FiniteDimensional.right k E F
   apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := k) (M := E))
+  have : Module.Free E F := Module.Free.of_divisionRing E F
   exact (Module.finrank_mul_finrank k E F).trans
     (finrank_finiteConstantsInClosure k Ω m)
 

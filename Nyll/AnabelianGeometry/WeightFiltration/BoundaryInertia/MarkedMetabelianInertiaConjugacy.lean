@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -97,9 +97,11 @@ theorem rationalConfiguration_metabelian_cusp_data
                     (cyclotomicCharacter κ ell σ.toRingEquiv : ℤ_[ell]))) →
               ∃ d : MaxSolvQuot P 2, d * z * d⁻¹ = x := by
   intro U X f xi q G P m hM J
+  let i : X ⟶ projectiveLineScheme k := (rationalConfigurationOpen s).ι
   let M := projectiveLineRatFuncModel κ
   let j : U ⟶ M.C := rationalConfigurationBaseChangeChart k κ s
-  let : IsIntegral (projectiveLineScheme k) := projectiveSpace_isIntegral k 1
+  let : IsIntegral (projectiveLineScheme k) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
   let : SmoothOfRelativeDimension 1 (π k 1) := projectiveLine_smoothOfRelativeDimension k
   let : GeometricallyIntegral (π k 1) := projectiveSpace_geometricallyIntegral k 1
   let : IsSepClosure k κ := inferInstance
@@ -135,7 +137,7 @@ theorem rationalConfiguration_metabelian_cusp_data
   obtain ⟨V, hV, hord⟩ := rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s v
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hthree := rationalConfigurationBoundaryPlaces_card_ge_three k κ s hs
   let I := rationalConfigurationChosenInertia k κ s Ω v
@@ -169,7 +171,7 @@ theorem rationalConfiguration_metabelian_cusp_data
   · intro σ
     obtain ⟨γ, hγ, hact⟩ :=
       actual_rationalCusp_geometricMetabelian_cyclotomic
-        (k := k) (κ := κ) (c := π k 1) (i := (rationalConfigurationOpen s).ι)
+        (k := k) (κ := κ) (c := π k 1) (i := i)
         (M := M) (eC := projectiveLineBaseChangeIso k κ)
         (heC := projectiveLineBaseChangeIso_hom_snd k κ)
         (j := j) (hj := hj)
@@ -184,12 +186,36 @@ theorem rationalConfiguration_metabelian_cusp_data
         (rationalConfigurationGenericPoint_hpoint k κ s)
         (rationalConfigurationGenericPoint_hbasearith k s) hthree ell σ
     refine ⟨γ, hγ, ?_⟩
+    have hψ : ∀ t, geometricProPMetabelianConjugation k κ X f xi ell γ (ψ t) =
+        padicPowerHom ell hM (ψ t) (Multiplicative.ofAdd
+          (cyclotomicCharacter κ ell σ.toRingEquiv : ℤ_[ell])) := by
+      intro t
+      refine Eq.mp ?_ (hact t)
+      refine congrArg₂ Eq ?_ ?_
+      · exact DFunLike.congr rfl rfl
+      · exact DFunLike.congr rfl rfl
     intro z hz
-    obtain ⟨t, rfl⟩ := hJ.ge hz
-    exact hact t
-  · obtain ⟨x, hx, σ, _, γ, hγ, hcrit⟩ :=
-      actual_genusZero_cusp_conjugacy_criterion
-        (k := k) (κ := κ) (c := π k 1) (i := (rationalConfigurationOpen s).ι)
+    obtain ⟨t, ht⟩ := hJ.ge hz
+    change ψ t = z at ht
+    rw [← ht]
+    exact hψ t
+  · let : IsSepClosed Ω := inferInstance
+    let : Algebra.IsAlgebraic (RatFunc κ) Ω := inferInstance
+    let : Algebra V.toValuationSubring Ω := placeBaseAmbientAlgebra V
+    let : IsScalarTower V.toValuationSubring (RatFunc k) Ω := placeBaseAmbientTower V
+    let : ∀ p : M.openBoundaryPlaces j, Algebra p.val.toValuationSubring Ω :=
+      fun p => placeBaseAmbientAlgebra p.val
+    let : ∀ p : M.openBoundaryPlaces j, IsScalarTower p.val.toValuationSubring (RatFunc κ) Ω :=
+      fun p => placeBaseAmbientTower p.val
+    let : ∀ p : M.openBoundaryPlaces j, IsScalarTower κ p.val.toValuationSubring Ω :=
+      fun p => placeConstantAmbientTower p.val
+    have rational : ∀ u : M.openBoundaryPlaces j, ∃ W : Place k (RatFunc k),
+        W.IsRational ∧ ∀ a : RatFunc k,
+          u.val.ord (algebraMap (RatFunc k) (RatFunc κ) a) = W.ord a :=
+      rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s
+    have criterion := actual_genusZero_cusp_conjugacy_criterion
+        (k := k) (κ := κ) (Ω := Ω) (C := projectiveLineScheme k) (X₁ := X)
+        (c := π k 1) (i := i)
         (M := M) (eC := projectiveLineBaseChangeIso k κ)
         (heC := projectiveLineBaseChangeIso_hom_snd k κ)
         (j := j) (hj := hj)
@@ -203,8 +229,14 @@ theorem rationalConfiguration_metabelian_cusp_data
         (rationalConfigurationGenericPoint_hchartpoint_of_hfield k κ s hfield)
         (rationalConfigurationGenericPoint_hpoint k κ s)
         (rationalConfigurationGenericPoint_hbasearith k s) hthree
-        (rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s)
-        (inferInstance : Field.FG k) ell
+        rational (inferInstance : Field.FG k) ell
+    dsimp only at criterion
+    refine Exists.elim criterion fun x hxAll => ?_
+    have hx := hxAll.left
+    refine Exists.elim hxAll.right fun σ hσ => ?_
+    refine Exists.elim hσ.right fun γ hγAll => ?_
+    have hγ := hγAll.left
+    have hcrit := hγAll.right
     have hx₀ : (Subgroup.zpowers x).topologicalClosure = I.map gπ.toMonoidHom := hx
     have hx' : (Subgroup.zpowers (toMaxSolvQuot P 2 x)).topologicalClosure = J :=
       (ContinuousMonoidHom.map_closure_zpowers (continuousToMaxSolvQuot P 2) x).symm.trans

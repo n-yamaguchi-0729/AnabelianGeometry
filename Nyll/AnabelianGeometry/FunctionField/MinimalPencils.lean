@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ theorem exists_pole_divisor (x : F) :
   classical
   by_cases hx : x = 0
   · refine ⟨0, fun P => ?_⟩
-    rw [hx, P.ord_zero, neg_zero, max_self, Finsupp.zero_apply]
+    rw [hx, P.ord_zero, neg_zero, max_self, zero_apply]
   · obtain ⟨Δ, hΔ, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) x hx
     refine ⟨Δ.mapRange (fun n : ℤ => max 0 (-n)) (by omega), fun P => ?_⟩
     rw [Finsupp.mapRange_apply, hΔ P]
@@ -48,7 +48,7 @@ omit [IsCurveOver K F] in
 theorem pole_divisor_nonneg {x : F} {D : Divisor K F}
     (hD : ∀ P, D P = max 0 (-P.ord x)) : 0 ≤ D := by
   intro P
-  rw [Finsupp.zero_apply, hD P]
+  rw [zero_apply, hD P]
   exact le_max_left _ _
 
 omit [IsCurveOver K F] in
@@ -110,7 +110,7 @@ theorem exists_nonconstant_of_two_le_ell
       congrArg (fun V : Submodule K F => Module.finrank K V) h
     rw [ell_zero_eq_one_of_constantsAreBase hC] at hdim
     omega
-  obtain ⟨x, hx, hxc⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne (lSpace_mono hD) hne)
+  obtain ⟨x, hx, hxc⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne (lSpace_mono hD) hne)
   refine ⟨x, hx, ?_⟩
   intro hc
   apply hxc
@@ -150,7 +150,7 @@ theorem isMinimal_of_mem_degree_genus_add_place [IsAlgClosed K]
   have hdim : ell (D + Finsupp.single P 1) = 2 := by omega
   apply isMinimal_of_mem_ell_eq_two hC (add_nonneg hD ?_) hdim hx hxc
   intro Q
-  rw [Finsupp.zero_apply]
+  rw [zero_apply]
   by_cases hQP : Q = P
   · subst Q
     rw [Finsupp.single_eq_same]
@@ -243,7 +243,7 @@ theorem IsMinimal.not_constant (hC : ConstantsAreBase K F) {x : F}
   rintro ⟨c, rfl⟩
   have hz : D = 0 := by
     ext P
-    rw [hD, P.ord_algebraMap, neg_zero, max_self, Finsupp.zero_apply]
+    rw [hD, P.ord_algebraMap, neg_zero, max_self, zero_apply]
   rw [hz, ell_zero_eq_one_of_constantsAreBase hC] at hell
   omega
 
@@ -278,7 +278,7 @@ theorem IsMinimal.inv (hC : ConstantsAreBase K F) {x : F}
   obtain ⟨Δ, hΔ, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) x hx0
   refine ⟨D + Δ, ?_, ?_⟩
   · intro P
-    rw [Finsupp.add_apply, hD, hΔ, P.ord_inv, neg_neg]
+    rw [add_apply, hD, hΔ, P.ord_inv, neg_neg]
     omega
   · rw [ell_add_of_forall_eq_ord D hx0 hΔ, hell]
 
@@ -294,7 +294,7 @@ theorem mem_lSpace_map_iff
   constructor
   · rintro (hz | h)
     · left
-      exact φ.injective (hz.trans (map_zero φ).symm)
+      exact (_root_.map_eq_zero_iff φ φ.injective).mp hz
     · right
       intro P
       have hP := h (v P)
@@ -327,7 +327,7 @@ theorem isMinimal_map
     rintro ⟨c, rfl⟩
     have hz : D = 0 := by
       ext P
-      rw [hD, P.ord_algebraMap, neg_zero, max_self, Finsupp.zero_apply]
+      rw [hD, P.ord_algebraMap, neg_zero, max_self, zero_apply]
     rw [hz, ell_zero_eq_one_of_constantsAreBase hC] at hell
     omega
   let D₂ : Divisor K₂ F₂ := D.mapDomain v

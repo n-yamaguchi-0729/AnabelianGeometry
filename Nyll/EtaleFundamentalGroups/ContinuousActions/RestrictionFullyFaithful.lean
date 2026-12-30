@@ -35,11 +35,7 @@ instance resFaithful (f : G →ₜ* H) :
     (ContAction.res V f).Faithful := by
   change (ObjectProperty.lift (Action.isContinuous V G)
     ((Action.isContinuous V H).ι ⋙ Action.res V f.toMonoidHom) _).Faithful
-  let : (((Action.isContinuous V H).ι ⋙ Action.res V f.toMonoidHom)).Faithful :=
-    Functor.Faithful.comp (Action.isContinuous V H).ι (Action.res V f.toMonoidHom)
-  exact Functor.Faithful.of_comp_iso
-    ((Action.isContinuous V G).liftCompιIso
-      ((Action.isContinuous V H).ι ⋙ Action.res V f.toMonoidHom) _)
+  infer_instance
 
 /-- Restriction of continuous actions along a surjective continuous monoid
 homomorphism is full. -/
@@ -49,10 +45,6 @@ lemma full_res (f : G →ₜ* H) (hf : Function.Surjective f) :
     Action.full_res V f.toMonoidHom hf
   change (ObjectProperty.lift (Action.isContinuous V G)
     ((Action.isContinuous V H).ι ⋙ Action.res V f.toMonoidHom) _).Full
-  let : (((Action.isContinuous V H).ι ⋙ Action.res V f.toMonoidHom)).Full :=
-    Functor.Full.comp (Action.isContinuous V H).ι (Action.res V f.toMonoidHom)
-  exact Functor.Full.of_comp_faithful_iso
-    ((Action.isContinuous V G).liftCompιIso
-      ((Action.isContinuous V H).ι ⋙ Action.res V f.toMonoidHom) _)
+  infer_instance
 
 end CategoryTheory.ContAction

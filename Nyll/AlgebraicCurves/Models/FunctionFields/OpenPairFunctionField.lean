@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,9 +40,9 @@ noncomputable def literalOpenPairModel
   intro algX
   let : Algebra k C.functionField := (baseToFunctionField c).toAlgebra
   let e : C.functionField ≃ₐ[k] X.functionField :=
-    { j.functionFieldRingEquivOfIsOpenImmersion with
-      commutes' := Scheme.Hom.functionFieldMap_baseToFunctionField c j
-        (Scheme.Hom.denseRange_of_isOpenImmersion j) }
+    AlgEquiv.ofCommutes j.functionFieldRingEquivOfIsOpenImmersion
+      (Scheme.Hom.functionFieldMap_baseToFunctionField c j
+        (Scheme.Hom.denseRange_of_isOpenImmersion j))
   exact (literalCurveModel c).reparametrizeField e
 
 /-- The open-pair model identifies the generic point using the original open
@@ -86,7 +86,7 @@ theorem functionFieldMap_constantPullback_commutes
     {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (c : X ⟶ Spec (.of k)) (p : Y ⟶ X) (q : Y ⟶ Spec (.of κ))
     (hsq : IsPullback p q c (Spec.algebraMap k κ)) (hp : DenseRange p) (a : k) :
-    p.functionFieldMap hp (baseToFunctionField c a) =
+    p.denseFieldMap hp (baseToFunctionField c a) =
       baseToFunctionField q (algebraMap k κ a) := by
   rw [Scheme.Hom.functionFieldMap_baseToFunctionField c p hp a, hsq.w]
   exact baseToFunctionField_comp_algebraMap q a
@@ -99,7 +99,7 @@ theorem constantPullback_functionField_isIntegral_and_adjoin
     (c : X ⟶ Spec (.of k)) (p : Y ⟶ X) (q : Y ⟶ Spec (.of κ))
     (hsq : IsPullback p q c (Spec.algebraMap k κ)) (hp : DenseRange p) :
     let : Algebra κ Y.functionField := (baseToFunctionField q).toAlgebra
-    let : Algebra X.functionField Y.functionField := (p.functionFieldMap hp).toAlgebra
+    let : Algebra X.functionField Y.functionField := (p.denseFieldMap hp).toAlgebra
     Algebra.IsIntegral X.functionField Y.functionField ∧
       Algebra.adjoin X.functionField (Set.range (algebraMap κ Y.functionField)) = ⊤ := by
   intro algκ algX

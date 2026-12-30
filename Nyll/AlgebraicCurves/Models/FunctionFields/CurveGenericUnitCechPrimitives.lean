@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,7 +15,7 @@ public import Nyll.EtaleCohomology.Classical.FreeAbelianCechSheaves
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.PushforwardH1Vanishing
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -38,9 +38,13 @@ unit lift is asserted here.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Abelian
 open EtaleCohomology
@@ -83,7 +87,7 @@ theorem smoothCurve_genericPoint_units_exists_cech_primitive
     etalePushforward_cohomologyPresheaf_one_eq_zero j
       (etaleMultiplicativeGroupSheaf (Spec (.of X.functionField))) V
       (fun z => etaleMultiplicativeGroup_H1_eq_zero_at_etale_object_of_field
-        X.functionField ((etaleBaseChange j).obj V) z) a
+        X.functionField ((smallEtaleBaseChange j).obj V) z) a
   have he : e = 0 := by
     rw [ha0, Ext.comp_zero] at ha
     exact ha.symm

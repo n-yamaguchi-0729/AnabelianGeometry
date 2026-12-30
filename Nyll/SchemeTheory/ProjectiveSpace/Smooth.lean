@@ -22,6 +22,8 @@ Their existing algebra equivalences identify the chart structure morphisms,
 so smoothness glues over the standard affine open cover.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one affineChartCover)
+
 @[expose] public section
 
 noncomputable section
@@ -29,7 +31,6 @@ noncomputable section
 universe u
 
 open CategoryTheory HomogeneousLocalization
-open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
 
 namespace AlgebraicGeometry.ProjSpace
 
@@ -40,7 +41,7 @@ theorem smooth_π (R : Type u) [CommRing R] (n : ℕ) : Smooth (π R n) := by
   have : IsZariskiLocalAtSource (@Smooth : MorphismProperty Scheme.{u}) :=
     HasRingHomProperty.instIsZariskiLocalAtSource (P := @Smooth.{u}) (Q := RingHom.Smooth)
   apply IsZariskiLocalAtSource.of_openCover (P := @Smooth)
-    (affineOpenCover R n).openCover
+    (affineChartCover R n).openCover
   change ∀ j : Fin (n + 1), Smooth
     (Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)
       (MvPolynomial.X j) (X_mem_one R n j) one_pos ≫ π R n)
@@ -52,6 +53,6 @@ theorem smooth_π (R : Type u) [CommRing R] (n : ℕ) : Smooth (π R n) := by
   rw [RingHom.smooth_algebraMap]
   have : Algebra.Smooth R (MvPolynomial {k : Fin (n + 1) // k ≠ j} R) :=
     ⟨inferInstance, inferInstance⟩
-  exact Algebra.Smooth.of_equiv (awayChartEquiv (S := R) n j)
+  exact Algebra.Smooth.of_equiv (Stacks.SymmetricAway.chartAlgEquiv (R := R) j)
 
 end AlgebraicGeometry.ProjSpace

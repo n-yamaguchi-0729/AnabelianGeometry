@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ theorem exists_alignedGenericGeometricPoint
         ((nonempty_fiber_iso (x ≫ f) (ξ k κ)).some).symm) ∧
       ∃ (xg : Spec (.of Ω) ⟶ Xg) (hp : DenseRange p) (b : Xg.functionField →+* Ω),
         let _AgΩ : Algebra Xg.functionField Ω := b.toAlgebra
-        let _AFg : Algebra X.functionField Xg.functionField := (p.functionFieldMap hp).toAlgebra
+        let _AFg : Algebra X.functionField Xg.functionField := (p.denseFieldMap hp).toAlgebra
         Xg.genericExtensionMorphism Ω = xg ∧ IsSepClosure Xg.functionField Ω ∧
           IsScalarTower X.functionField Xg.functionField Ω ∧
           xg ≫ p = x ∧ xg ≫ Limits.pullback.fst (Spec.algebraMap k κ) f = ξ κ Ω := by

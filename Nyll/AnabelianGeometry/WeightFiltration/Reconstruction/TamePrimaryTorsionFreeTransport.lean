@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,11 +40,9 @@ theorem abelianProP_padic_isTorsionFree_of_abelianEquiv
     residualQuotientContinuousMulEquiv (FiniteGroupClass.pGroup_hereditary p) e
   let L := continuousHom_padicLinearMap p (AbelianProPQuotient.hasOpenNormalBasisInClass p G)
     (AbelianProPQuotient.hasOpenNormalBasisInClass p H)
-    (ContinuousMonoidHom.toContinuousMonoidHom E)
+    (ContinuousMonoidHom.ofClass E)
   have hL : Function.Injective L := E.injective
   exact hL.moduleIsTorsionFree L L.map_smul
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The native tame abelian pro-primary group at a specified geometric
 point is p-adically torsion-free, in either residue characteristic. -/
@@ -64,7 +62,7 @@ theorem tame_abelianProP_padic_isTorsionFree_at_point
   let e := TwoPrimeSet.primaryCongr p (tameBasepointChange M.toBase j t)
   let L := continuousHom_padicLinearMap p (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
     (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
-    (ContinuousMonoidHom.toContinuousMonoidHom e)
+    (ContinuousMonoidHom.ofClass e)
   have hL : Function.Injective L := by
     intro a b h
     exact Additive.toMul.injective (e.injective (congrArg Additive.toMul h))

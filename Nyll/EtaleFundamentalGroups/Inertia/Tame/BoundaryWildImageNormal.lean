@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,7 @@ theorem normalizationWildImageAt_normal [IsNormalIntegral U] [QuasiCompact p]
       (Inertia.actualNormalizationInertiaGroup A F Ω Q).carrier →ₜ* π₁ᵉᵗ(ξ F Ω ≫ p) :=
     { toMonoidHom := q.toMonoidHom.comp
         (Inertia.actualNormalizationInertiaInclusion A F Ω Q).hom'
-      continuous_toFun := q.continuous.comp continuous_subtype_val }
+      continuous_toFun := q.continuous.comp continuous_subtypeVal }
   have hf (Q : Ideal (normalizationCommAlgCat A Ω)) :
       (f Q).toMonoidHom.range = (Q.inertia Gal(Ω/F)).map q.toMonoidHom := by
     change (q.toMonoidHom.comp (Q.inertia Gal(Ω/F)).subtype).range = _

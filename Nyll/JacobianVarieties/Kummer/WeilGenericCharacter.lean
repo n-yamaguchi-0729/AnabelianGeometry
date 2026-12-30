@@ -98,7 +98,7 @@ theorem exists_weilDatum_pairing_eq_generic_kummer
     · exact Or.inl hD
     · have hvx : v ≠ x := fun h => hD ((congrArg D h).trans hDx)
       have hvε : v ≠ ε := fun h => hD ((congrArg D h).trans hDε)
-      exact Or.inr (by rw [Finsupp.add_apply,
+      exact Or.inr (by rw [add_apply,
         Finsupp.single_eq_of_ne hvx, Finsupp.single_eq_of_ne hvε, add_zero])
   obtain ⟨d, hD₁, hD₂, hf₁, hf₂, hp⟩ :=
     WeilDatum.exists_semilinearDivisionDifference (n : ℕ) D E

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionDecompositionCriterion
+public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
 public import Nyll.EtaleFundamentalGroups.Inertia.CompactificationDecompositionRationalPoint
 
 /-!
@@ -33,14 +34,24 @@ open CategoryTheory AlgebraicGeometry TopologicalSpace NeronModelInfra SchemeThe
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 open EtaleFundamentalGroups EtaleFundamentalGroups.Inertia
 
+/-- A smooth integral curve over a field is normal. -/
+theorem AlgebraicCurve.CurveModel.isNormalIntegral
+    {k : Type uGeom} {F : Type uField₁} [Field k] [Field F] [Algebra k F]
+    (M : AlgebraicCurve.CurveModel k F) : IsNormalIntegral M.C := by
+  have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
+  exact Smooth.isNormalIntegral_of_isIntegral M.toBase
+
+/-- A curve model is locally Noetherian since its base is a field. -/
+theorem AlgebraicCurve.CurveModel.isLocallyNoetherian
+    {k : Type uGeom} {F : Type uField₁} [Field k] [Field F] [Algebra k F]
+    (M : AlgebraicCurve.CurveModel k F) : IsLocallyNoetherian M.C :=
+  LocallyOfFiniteType.isLocallyNoetherian M.toBase
+
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
 universe v
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{uGeom}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 variable {k : Type uGeom} [Field k]
   {X U : Scheme.{uGeom}} [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]

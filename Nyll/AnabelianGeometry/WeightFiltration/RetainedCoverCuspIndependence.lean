@@ -51,7 +51,7 @@ theorem retainedCover_cuspClasses_linearCombination_injective
     (jU : U ⟶ M.C) [IsOpenImmersion jU] [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hfield : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (Qfamily : ∀ s : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat s.val.toValuationSubring Ω))
     [∀ s, (Qfamily s).IsMaximal]
@@ -131,7 +131,7 @@ theorem retainedCover_cuspClasses_linearCombination_injective
   let E' := continuousHom_padicLinearMap p
     (cuspCoverAbelianization_hasOpenNormalBasis gP H)
     (AbelianProPQuotient.hasOpenNormalBasisInClass p π₁ᵉᵗ(z))
-    (ContinuousMonoidHom.toContinuousMonoidHom E.symm)
+    (ContinuousMonoidHom.ofClass E.symm)
   let b (t : T) : B' := abelianCoverCuspClass (H : Subgroup G) I x hx hc t
   let a (t : T) : B := E.symm (b t)
   let : Algebra κ L := ((algebraMap K L).comp (algebraMap κ K)).toAlgebra

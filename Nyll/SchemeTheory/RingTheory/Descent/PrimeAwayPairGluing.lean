@@ -46,7 +46,7 @@ private theorem existsUnique_tensor_pair_of_inf_eq_bot
     constructor
     · intro hz
       have heq : (z.1 : F) = (z.2 : F) := sub_eq_zero.mp hz
-      have hmem : (z.1 : F) ∈ A ⊓ B := ⟨z.1.2, heq.symm ▸ z.2.2⟩
+      have hmem : (z.1 : F) ∈ A ⊓ B := ⟨z.1.property, heq.symm ▸ z.2.property⟩
       rw [hAB, Algebra.mem_bot] at hmem
       obtain ⟨r, hr⟩ := hmem
       refine ⟨r, Prod.ext (Subtype.ext hr) (Subtype.ext (hr.trans heq))⟩
@@ -75,7 +75,7 @@ private theorem existsUnique_tensor_pair_of_inf_eq_bot
     intro m z
     simp only [LinearMap.lTensor_tmul, e, LinearMap.sub_apply, LinearMap.comp_apply,
       LinearMap.fst_apply, LinearMap.snd_apply, TensorProduct.tmul_sub,
-      LinearEquiv.coe_coe, t, TensorProduct.prodRight_tmul]
+      LinearEquiv.coe_toLinearMap, t, TensorProduct.prodRight_tmul]
   let z : M ⊗[R] (A × B) := t.symm (a, b)
   have hz : e.lTensor M z = 0 := by
     rw [he]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,7 +68,7 @@ theorem fieldChart_boundaryInertia_self_normalizing
     (j : U ⟶ M.C) [IsOpenImmersion j] [QuasiCompact j] [QuasiSeparated j]
     (hj : DenseRange j)
     (hfield : algebraMap F U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     [∀ p : M.openBoundaryPlaces j, Algebra p.val.toValuationSubring Ω]
     [∀ p : M.openBoundaryPlaces j, IsScalarTower p.val.toValuationSubring F Ω]
     [∀ p : M.openBoundaryPlaces j, IsScalarTower κ p.val.toValuationSubring Ω]

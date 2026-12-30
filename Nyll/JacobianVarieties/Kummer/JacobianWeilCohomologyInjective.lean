@@ -30,6 +30,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve NeronModelInfra GoodReductionJacobian
 open EtaleFundamentalGroups.Cohomology
 
@@ -57,8 +59,8 @@ theorem jacobian_weil_cohomology_injective_of_isUnit
     ∀ ν : Pic0.torsion K F (n : ℕ) →+
         Sheaf.H.{u} ((constantSheaf J.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1,
       (∀ (x : Pic0.torsion K F (n : ℕ))
-        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)),
-        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)),
+        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
           rootsOfUnity (n : ℕ) K).val.val =
             w.pair x (τ.symm (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩ g))) →
       Function.Injective ν := by
@@ -69,7 +71,7 @@ theorem jacobian_weil_cohomology_injective_of_isUnit
   ext z
   obtain ⟨g, hg⟩ := RelativeGroupLaw.UnitMultiplication.monodromy_surjective G hc ⟨n, hn⟩ (τ z)
   have h := congrArg (fun a =>
-    ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 a).toMul g :
+    ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val a).toMul g :
       rootsOfUnity (n : ℕ) K).val.val) hxy
   rw [hν x g, hν y g, hg, τ.symm_apply_apply] at h
   exact h
@@ -95,8 +97,8 @@ theorem jacobian_weil_cohomology_injective
     ∀ ν : Pic0.torsion K F (n : ℕ) →+
         Sheaf.H.{u} ((constantSheaf J.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1,
       (∀ (x : Pic0.torsion K F (n : ℕ))
-        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)),
-        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)),
+        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
           rootsOfUnity (n : ℕ) K).val.val =
             w.pair x (τ.symm (G.multiplicationMonodromy hc n g))) →
       Function.Injective ν := by

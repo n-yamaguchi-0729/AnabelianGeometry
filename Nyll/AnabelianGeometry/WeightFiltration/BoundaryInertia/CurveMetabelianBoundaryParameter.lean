@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,7 +49,7 @@ def curveMetabelianBoundaryParameter
     {Y : Scheme} [IsIntegral Y] [CompactSpace Y]
     (j : Y ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F Y.functionField]
-    (hfield : algebraMap F Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F Y.functionField Ω] [IsSepClosed Ω]
     [IsSepClosure Y.functionField Ω] [IsSepClosure F Ω]
@@ -98,7 +98,7 @@ theorem curveMetabelianBoundaryParameter_apply_mk
     {Y : Scheme} [IsIntegral Y] [CompactSpace Y]
     (j : Y ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F Y.functionField]
-    (hfield : algebraMap F Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F Y.functionField Ω] [IsSepClosed Ω]
     [IsSepClosure Y.functionField Ω] [IsSepClosure F Ω]
@@ -128,7 +128,7 @@ theorem curveMetabelianBoundaryParameter_abelian
     {Y : Scheme} [IsIntegral Y] [CompactSpace Y]
     (j : Y ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F Y.functionField]
-    (hfield : algebraMap F Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F Y.functionField Ω] [IsSepClosed Ω]
     [IsSepClosure Y.functionField Ω] [IsSepClosure F Ω]
@@ -179,7 +179,7 @@ theorem curveMetabelianBoundaryParameter_abelian_injective
     {Y : Scheme} [IsIntegral Y] [CompactSpace Y]
     (j : Y ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F Y.functionField]
-    (hfield : algebraMap F Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F Y.functionField Ω] [IsSepClosed Ω]
     [IsSepClosure Y.functionField Ω] [IsSepClosure F Ω]

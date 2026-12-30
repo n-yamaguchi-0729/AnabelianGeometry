@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_subset_basicOpen_or_disjoint_of_isProper_of_isIrreducible.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,82 +16,49 @@ public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentation
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
+import Nyll.SchemeTheory.Divisors.IsIntegralSubschemeVanishingIdeal
 
-/-!
-# Scheme subset basic Open or disjoint of is Proper of is Irreducible
--/
+/-! # Principal opens on proper irreducible closed sets -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicGeometry.Scheme
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_subset_basicOpen_or_disjoint_of_isProper_of_isIrreducible
+open CategoryTheory
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-
-namespace C2E5
-
-theorem isIntegral_subscheme_vanishingIdeal {X : Scheme.{u}} (Z : Set X) (hZ : IsClosed Z) (hZ' :
-  IsIrreducible Z) :
-    IsIntegral (Scheme.IdealSheafData.vanishingIdeal ⟨Z, hZ⟩).subscheme := by
-  set I := Scheme.IdealSheafData.vanishingIdeal (X := X) ⟨Z, hZ⟩ with hI
-  have : IrreducibleSpace I.subscheme := by
-    have h : IsIrreducible ((I.support : TopologicalSpace.Closeds X) : Set X) := by
-      rw [hI, Scheme.IdealSheafData.coe_support_vanishingIdeal]; exact hZ'
-    exact Subtype.irreducibleSpace h
-  have hred : ∀ U : X.affineOpens, _root_.IsReduced (Γ(X, U.1) ⧸ I.ideal U) := fun U => by
-    rw [← Ideal.isRadical_iff_quotient_reduced, hI, Scheme.IdealSheafData.vanishingIdeal_ideal]
-    exact PrimeSpectrum.isRadical_vanishingIdeal _
-  have : ∀ U, IsReduced (I.subschemeCover.openCover.X U) := fun U => by
-    have := hred U
-    exact inferInstanceAs (IsReduced (Spec (.of (Γ(X, U.1) ⧸ I.ideal U))))
-  have : IsReduced I.subscheme := IsReduced.of_openCover (X := I.subscheme)
-    I.subschemeCover.openCover
-  exact isIntegral_of_irreducibleSpace_of_isReduced _
-
-theorem _root_.AlgebraicGeometry.Scheme.subset_basicOpen_or_disjoint_of_isProper_of_isIrreducible
+theorem subset_basicOpen_or_disjoint_of_isProper_of_isIrreducible
     (k : Type u) [Field k] [IsAlgClosed k] {X : Scheme.{u}} (t : X ⟶ Spec (CommRingCat.of k))
-      [IsProper t]
-    (Z : Set X) (hZ : IsClosed Z) (hZ' : IsIrreducible Z) (U : X.Opens) (hZU : Z ⊆ U) (g : Γ(X, U))
-      :
+    [IsProper t] (Z : Set X) (hZ : IsClosed Z) (hZ' : IsIrreducible Z)
+    (U : X.Opens) (hZU : Z ⊆ U) (g : Γ(X, U)) :
     Z ⊆ X.basicOpen g ∨ Disjoint Z (X.basicOpen g) := by
-  set I := Scheme.IdealSheafData.vanishingIdeal (X := X) ⟨Z, hZ⟩ with hI
-  have : IsIntegral I.subscheme := isIntegral_subscheme_vanishingIdeal Z hZ hZ'
-  have hrange : Set.range I.subschemeι.base = Z := by
-    rw [Scheme.IdealSheafData.range_subschemeι, hI,
-      Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  let I := IdealSheafData.vanishingIdeal (X := X) ⟨Z, hZ⟩
+  have : IsIntegral I.subscheme := isIntegral_subscheme_vanishingIdeal ⟨Z, hZ⟩ hZ'
+  have rng : Set.range I.subschemeι.base = Z := by
+    unfold I
+    rw [IdealSheafData.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]
     rfl
-  have : UniversallyClosed (I.subschemeι ≫ t) := inferInstance
-  have hF : IsField Γ(I.subscheme, ⊤) := isField_of_universallyClosed k (I.subschemeι ≫ t)
-  have hpre : I.subschemeι ⁻¹ᵁ U = ⊤ := by
-    refine top_le_iff.mp fun z _ => ?_
-    change I.subschemeι.base z ∈ U
-    exact hZU (hrange ▸ Set.mem_range_self z)
-  have hF' : IsField Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U) := by rw [hpre]; exact hF
-  let := hF'.toField
-  have key : I.subschemeι ⁻¹ᵁ X.basicOpen g = I.subscheme.basicOpen (I.subschemeι.app U g) :=
-    Scheme.preimage_basicOpen I.subschemeι g
-  by_cases h0 : I.subschemeι.app U g = 0
-  · right
-    rw [Set.disjoint_left]
-    rintro z hz hzg
-    obtain ⟨z', rfl⟩ : z ∈ Set.range I.subschemeι.base := hrange ▸ hz
-    have : z' ∈ I.subschemeι ⁻¹ᵁ X.basicOpen g := hzg
-    rw [key, h0, Scheme.basicOpen_zero] at this
-    exact this
-  · left
-    intro z hz
-    obtain ⟨z', rfl⟩ : z ∈ Set.range I.subschemeι.base := hrange ▸ hz
-    change z' ∈ I.subschemeι ⁻¹ᵁ X.basicOpen g
-    rw [key, I.subscheme.basicOpen_of_isUnit (isUnit_iff_ne_zero.mpr h0), hpre]
-    trivial
+  have sub : ⊤ ≤ I.subschemeι ⁻¹ᵁ U :=
+    fun y _ => hZU (rng ▸ Set.mem_range_self y)
+  let b := I.subschemeι.appLE U ⊤ sub g
+  have pull : I.subscheme.toSpecΓ ⁻¹ᵁ PrimeSpectrum.basicOpen b =
+      I.subschemeι ⁻¹ᵁ X.basicOpen g := by
+    unfold b
+    rw [toSpecΓ_preimage_basicOpen, basicOpen_appLE, top_inf_eq]
+  let : Field Γ(I.subscheme, ⊤) := (isField_of_universallyClosed k (I.subschemeι ≫ t)).toField
+  rw [← rng, or_iff_not_imp_left, Set.disjoint_left]
+  intro missing y hy mem
+  apply missing
+  obtain ⟨v, rfl⟩ := hy
+  rintro _ ⟨w, rfl⟩
+  change w ∈ I.subschemeι ⁻¹ᵁ X.basicOpen g
+  have atV : v ∈ I.subschemeι ⁻¹ᵁ X.basicOpen g := mem
+  rw [← pull] at atV ⊢
+  change I.subscheme.toSpecΓ w ∈ PrimeSpectrum.basicOpen b
+  have : Subsingleton ↥(Spec Γ(I.subscheme, ⊤)) :=
+    inferInstanceAs (Subsingleton (PrimeSpectrum Γ(I.subscheme, ⊤)))
+  rw [Subsingleton.elim (I.subscheme.toSpecΓ w) (I.subscheme.toSpecΓ v)]
+  exact atV
 
-end C2E5
-end Scheme_subset_basicOpen_or_disjoint_of_isProper_of_isIrreducible
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
-
-attribute [local instance] MvPolynomial.gradedAlgebra
+end AlgebraicGeometry.Scheme

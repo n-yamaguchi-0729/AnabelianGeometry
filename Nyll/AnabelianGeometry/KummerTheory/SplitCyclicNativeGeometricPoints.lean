@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,7 +26,8 @@ open scoped RatFunc
 
 namespace AnabelianGeometry.KummerTheory
 
-attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
   rationalConfigurationGeometricFieldAlgebra rationalConfigurationGeometricConstantAlgebra
 
 local instance splitNativeGeometricOpen
@@ -194,7 +195,7 @@ abbrev splitCyclicNativeGeometricPointStatement (withDeck : Bool)
         pointedPullbackFiberEquiv b y x hb A ((fiber y).map J.hom v) = z ∧
         actualFiberPointLift x A z = A.left.genericExtensionMorphism Ω ∧
         C.toRingHom.comp (algebraMap (RatFunc k) (RatFunc κ)) =
-          (f.functionFieldMap hf).comp C₀.toRingHom ∧
+          (f.denseFieldMap hf).comp C₀.toRingHom ∧
         NativeCyclicPowerChart n c C ∧
         NativeCyclicAmbientChart κ Ω G v C.toRingEquiv ∧
         if withDeck then
@@ -230,7 +231,7 @@ private theorem exists_splitCyclicNativeGeometricPointCore
   obtain ⟨B, hB, hScale⟩ := exists_splitNativeGeometric_powerChart k κ s n w hw
   let f : G.left ⟶ A.left := J.hom.left ≫ pullback.fst A.hom b
   obtain ⟨C, hC, hPower, hAlign, hΩ, _⟩ := exists_sharedNativeCyclicCoverChart_of_pairedFiber
-    k κ Ω s n A G C₀ B hC₀ hB v (f.functionFieldMap hf) hField
+    k κ Ω s n A G C₀ B hC₀ hB v (f.denseFieldMap hf) hField
   refine ⟨J, hf, z, v, C, hJ, hz, hC, hPower, hΩ, ?_⟩
   intro ζ
   exact hAlign _ ζ (hScale ζ)

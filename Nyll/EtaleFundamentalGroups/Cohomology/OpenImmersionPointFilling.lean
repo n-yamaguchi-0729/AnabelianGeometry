@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqId
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
@@ -33,6 +35,8 @@ open AlgebraicGeometry.Scheme.Hom (sectionEffectiveCartierDivisor)
 universe uGeom uField₁ uField₂
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry
 open AlgebraicGeometry.FiniteEtale EtaleFundamentalGroups.Inertia
@@ -104,18 +108,18 @@ attribute [local instance] normalizationInertiaImageAction
 private theorem boundaryFilling_ker_at_specified_point
     {X : Scheme.{uGeom}} [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [Subsingleton (Component D)] [IsIntegral (D.1.supportComplement : Scheme.{uGeom})]
+    [Subsingleton (Component D)] [IsIntegral (D.val.supportComplement : Scheme.{uGeom})]
     (E : Component D) (x : X) (hx : componentPoint D E = x)
     (K Ω : Type uGeom) [Field K] [Field Ω]
     [Algebra K Ω] [IsSepClosure K Ω] [IsSepClosed Ω]
     [Algebra (X.presheaf.stalk x) K] [IsFractionRing (X.presheaf.stalk x) K]
     [Algebra (X.presheaf.stalk x) Ω] [IsScalarTower (X.presheaf.stalk x) K Ω]
-    (g : Spec (.of K) ⟶ D.1.supportComplement)
-    (hg : g ≫ D.1.supportComplement.ι =
+    (g : Spec (.of K) ⟶ D.val.supportComplement)
+    (hg : g ≫ D.val.supportComplement.ι =
       Spec.map (CommRingCat.ofHom (algebraMap (X.presheaf.stalk x) K)) ≫
         X.fromSpecStalk x)
     (Q : Ideal (integralClosure (X.presheaf.stalk x) Ω)) [Q.IsMaximal] :
-    (fundamentalGroupHom D.1.supportComplement.ι (ξ K Ω ≫ g)).toMonoidHom.ker =
+    (fundamentalGroupHom D.val.supportComplement.ι (ξ K Ω ≫ g)).toMonoidHom.ker =
       closedNormalClosure
         ((Q.inertia Gal(Ω/K)).map (fieldSourceAbsoluteGaloisHom K Ω g).toMonoidHom :
           Set π₁ᵉᵗ(ξ K Ω ≫ g)) := by
@@ -150,41 +154,41 @@ theorem singlePointOpenFilling_ker_eq_normalClosure
             Set π₁ᵉᵗ(ξ K Ω ≫ g)) := by
   intro hDominant x A instAK fraction instAΩ tower Q hQ
   let D := sectionEffectiveCartierDivisor c P hP
-  have : IsIntegral (D.1.supportComplement : Scheme.{uGeom}) :=
+  have : IsIntegral (D.val.supportComplement : Scheme.{uGeom}) :=
     curvePointComplement_isIntegral c P hP
   have : Subsingleton (Component D) := curvePointDivisor_component_subsingleton c P hP
-  have hr : Set.range j = Set.range D.1.supportComplement.ι := by
+  have hr : Set.range j = Set.range D.val.supportComplement.ι := by
     rw [Scheme.Opens.range_ι]
-    change Set.range j = (D.1.support : Set X)ᶜ
+    change Set.range j = (D.val.support : Set X)ᶜ
     rw [curvePointDivisor_support, hrange]
-  let e := IsOpenImmersion.isoOfRangeEq j D.1.supportComplement.ι hr
-  have he : e.hom ≫ D.1.supportComplement.ι = j :=
+  let e := IsOpenImmersion.isoOfRangeEq j D.val.supportComplement.ι hr
+  have he : e.hom ≫ D.val.supportComplement.ι = j :=
     IsOpenImmersion.isoOfRangeEq_hom_fac _ _ _
   let gD := g ≫ e.hom
   let xi := ξ K Ω ≫ g
   let xiD := ξ K Ω ≫ gD
   have hpoint : xi ≫ e.hom = xiD := Category.assoc _ _ _
-  have htarget : xiD ≫ D.1.supportComplement.ι = xi ≫ j := by
+  have htarget : xiD ≫ D.val.supportComplement.ι = xi ≫ j := by
     rw [← hpoint, Category.assoc, he]
-  let E : FiniteEtale (D.1.supportComplement : Scheme.{uGeom}) ≌ FiniteEtale U :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{uGeom}) ⊤ e.symm
-  have : (pullback e.hom).IsEquivalence := E.isEquivalence_functor
+  have : (pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let eπ : π₁ᵉᵗ(xi) ≃ₜ* π₁ᵉᵗ(xiD) :=
     ProCGroups.ContinuousMulEquiv.ofBijectiveCompactToT2
       (pointedFundamentalGroupHom e.hom xi xiD hpoint).toMonoidHom
       (pointedFundamentalGroupHom e.hom xi xiD hpoint).continuous_toFun
       (pointedFundamentalGroupHom_bijective e.hom xi xiD hpoint
         (fundamentalGroupHom_bijective_of_pullback_isEquivalence e.hom xi))
-  let fD := pointedFundamentalGroupHom D.1.supportComplement.ι xiD (xi ≫ j) htarget
+  let fD := pointedFundamentalGroupHom D.val.supportComplement.ι xiD (xi ≫ j) htarget
   have hchange (j' : U ⟶ X) (he' : j' = j) (h' : xi ≫ j' = xi ≫ j) :
       pointedFundamentalGroupHom j' xi (xi ≫ j) h' = fundamentalGroupHom j xi := by
     subst j'
     rfl
-  have hcomp : fD.comp (ContinuousMonoidHom.toContinuousMonoidHom eπ) =
+  have hcomp : fD.comp (ContinuousMonoidHom.ofClass eπ) =
       fundamentalGroupHom j xi := by
-    change (pointedFundamentalGroupHom D.1.supportComplement.ι xiD (xi ≫ j) htarget).comp
+    change (pointedFundamentalGroupHom D.val.supportComplement.ι xiD (xi ≫ j) htarget).comp
       (pointedFundamentalGroupHom e.hom xi xiD hpoint) = _
-    exact (pointedFundamentalGroupHom_comp e.hom D.1.supportComplement.ι
+    exact (pointedFundamentalGroupHom_comp e.hom D.val.supportComplement.ι
       xi xiD (xi ≫ j) hpoint htarget).trans (hchange _ he _)
   let q := fieldSourceAbsoluteGaloisHom K Ω g
   let qD := fieldSourceAbsoluteGaloisHom K Ω gD
@@ -199,9 +203,9 @@ theorem singlePointOpenFilling_ker_eq_normalClosure
       exact ⟨σ, hσ, eπ.injective ((hq σ).trans hσa)⟩
     · rintro ⟨σ, hσ, rfl⟩
       exact ⟨σ, hσ, (hq σ).symm⟩
-  have hgeneric : gD ≫ D.1.supportComplement.ι =
+  have hgeneric : gD ≫ D.val.supportComplement.ι =
       Spec.map (CommRingCat.ofHom (algebraMap A K)) ≫ X.fromSpecStalk x := by
-    change (g ≫ e.hom) ≫ D.1.supportComplement.ι = _
+    change (g ≫ e.hom) ≫ D.val.supportComplement.ι = _
     rw [Category.assoc, he]
     exact (genericFieldSourceStalkMap_fromSpecStalk (g ≫ j) x).symm
   have hkerD : fD.toMonoidHom.ker = closedNormalClosure (ID : Set π₁ᵉᵗ(xiD)) := by

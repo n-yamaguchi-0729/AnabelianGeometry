@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,16 +36,14 @@ variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
 /-- The actual proper curve's cyclic H¹ classes lift one step in the
 characteristic prime, with no ordinary or p-rank assumption. -/
 theorem proper_curve_primePowerH1_reduction_surjective (n : ℕ) :
-    Function.Surjective (Sheaf.H.map
+    Function.Surjective (Sheaf.H.map.{0}
       ((constantSheaf M.C.smallEtaleTopology AddCommGrpCat.{0}).map
         (AddCommGrpCat.ofHom
           (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))).toAddMonoidHom)) 1) := by
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : GeometricallyIntegral M.toBase := geometricallyIntegral_of_isAlgClosed M.toBase
   let P : M.C := Classical.choice inferInstance
   obtain ⟨𝒱, hP⟩ := SmoothProperCurve.exists_twoAffineOpenCover_mem_of_isAlgClosed K M.toBase P

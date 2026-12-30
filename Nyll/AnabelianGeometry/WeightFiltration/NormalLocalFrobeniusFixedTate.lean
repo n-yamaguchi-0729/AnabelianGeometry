@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,11 +49,11 @@ theorem exists_normalLocal_frobenius_no_periodic_tate_vectors
     [Algebra K L] [Algebra H L] [IsScalarTower H K L] [IsGalois K L] [IsSepClosed L]
     {A : Scheme} {f : A ⟶ Spec (.of H)} [IsProper f] [Smooth f] [CompactSpace A]
     (G : GoodReductionJacobian.RelativeGroupLaw H f) (hc : G.IsCommutative)
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H)) :
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H)) :
     let q := Nat.card (ResidueField H)
     ∃ σ : Gal(L/K),
       1 < q ∧
-      (∀ (n : I) (z : L), z ^ (n.1 : ℕ) = 1 → σ z = z ^ q) ∧
+      (∀ (n : I) (z : L), z ^ (n.val : ℕ) = 1 → σ z = z ^ q) ∧
       ∀ (m : ℕ), 0 < m → ∀ x : Multiplicative (RestrictedTateModule (G.AlgPoints hc L) I),
         G.restrictedTateCoefficientMap hc ((σ ^ m).restrictScalars H).toAlgHom I x = x →
           x = 1 := by
@@ -69,7 +69,7 @@ theorem exists_normalLocal_frobenius_no_periodic_tate_vectors
   let : IsFractionRing R L := hRf
   let : IsScalarTower H R L := hRt
   have hq : 1 < q := Finite.one_lt_card_iff_nontrivial.mpr inferInstance
-  refine ⟨σ, hq, fun n z hz => hroot (n.1 : ℕ) (hI n) z hz, ?_⟩
+  refine ⟨σ, hq, fun n z hz => hroot (n.val : ℕ) (hI n) z hz, ?_⟩
   intro m hm x hx
   have hpow (n : ℕ) (r : R) :
       (σ ^ n) (algebraMap R L r) = algebraMap R L ((τ ^ n) r) := by
@@ -79,7 +79,7 @@ theorem exists_normalLocal_frobenius_no_periodic_tate_vectors
       rw [pow_succ' σ n, AlgEquiv.mul_apply, ih, hcompat, pow_succ' τ n, AlgEquiv.mul_apply]
   have hresPow (n : ℕ) (r : R) : residue R ((τ ^ n) r) = (residue R r) ^ (q ^ n) := by
     induction n generalizing r with
-    | zero => simp
+    | zero => simp only [pow_zero, AlgEquiv.one_apply, pow_one]
     | succ n ih =>
       rw [pow_succ' τ n, AlgEquiv.mul_apply,
         ← SchemeTheory.residueAlgEquiv_residue H R τ ((τ ^ n) r), hres, ih]
@@ -117,7 +117,7 @@ theorem exists_finitelyGenerated_frobenius_no_periodic_tate_vectors
     let I := sigmaTorsionIndices ({p} : Set ℕ)
     ∃ (σ : Gal(K/k)) (q : ℕ),
       1 < q ∧
-      (∀ (n : I) (z : K), z ^ (n.1 : ℕ) = 1 → σ z = z ^ q) ∧
+      (∀ (n : I) (z : K), z ^ (n.val : ℕ) = 1 → σ z = z ^ q) ∧
       ∀ (m : ℕ), 0 < m → ∀ x : Multiplicative (RestrictedTateModule (G.AlgPoints hc K) I),
         G.restrictedTateCoefficientMap hc (σ ^ m).toAlgHom I x = x → x = 1 := by
   intro I
@@ -142,7 +142,7 @@ theorem exists_finitelyGenerated_frobenius_no_periodic_tate_vectors
   let : Smooth f₀ := hA.smooth
   let : IsProper f₀ := hA.proper
   let : CompactSpace A := QuasiCompact.compactSpace_of_compactSpace f₀
-  have hI (n : I) : IsUnit ((n.1 : ℕ) : H) :=
+  have hI (n : I) : IsUnit ((n.val : ℕ) : H) :=
     sigmaTorsionIndices.isUnit_natCast (ringChar (ResidueField H)) ({p} : Set ℕ)
       (fun h => hnotdvd (by rw [Set.mem_singleton_iff.mp h])) n
   obtain ⟨σ, hq, hroot, htate⟩ :=
@@ -174,7 +174,7 @@ theorem exists_frobenius_no_periodic_tate_vectors_in_open
     let I := sigmaTorsionIndices ({p} : Set ℕ)
     ∃ (σ : Gal(K/k)) (q : ℕ),
       σ ∈ U ∧ 1 < q ∧
-      (∀ (n : I) (z : K), z ^ (n.1 : ℕ) = 1 → σ z = z ^ q) ∧
+      (∀ (n : I) (z : K), z ^ (n.val : ℕ) = 1 → σ z = z ^ q) ∧
       ∀ (m : ℕ), 0 < m → ∀ x : Multiplicative (RestrictedTateModule (G.AlgPoints hc K) I),
         G.restrictedTateCoefficientMap hc (σ ^ m).toAlgHom I x = x → x = 1 := by
   intro I
@@ -240,7 +240,7 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_in_open
     let : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
     let : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
     let Y := pullback c (specMap k K)
-    let : IsIntegral Y := isIntegral_pullback_Spec_field k c (specMap k K)
+    let : IsIntegral Y := isIntegral_pullback_Spec_field (specMap k K)
     let s := pullbackSymmetry c (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) := IsIntegral.of_isIso s.hom
     ∀ (Ω : Type) [Field Ω] [IsAlgClosed Ω] [Algebra Y.functionField Ω]
@@ -248,7 +248,7 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_in_open
     let xi := Y.genericExtensionMorphism Ω ≫ s.hom
     let I := sigmaTorsionIndices ({p} : Set ℕ)
     ∃ (σ : Gal(K/k)) (q : ℕ), σ ∈ U ∧ 1 < q ∧
-      (∀ (n : I) (z : K), z ^ (n.1 : ℕ) = 1 → σ z = z ^ q) ∧
+      (∀ (n : I) (z : K), z ^ (n.val : ℕ) = 1 → σ z = z ^ q) ∧
       ∀ (m : ℕ), 0 < m → ∀ x,
         geometricSigmaAbelianGaloisAction k K C c xi ({p} : Set ℕ) (σ ^ m) x = x → x = 1 := by
   intro hcompact hqs Y hY s hYL Ω hΩ hΩclosed hFΩ hclosure xi I
@@ -264,7 +264,7 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_in_open
       hasGroupLaw := ⟨G⟩ }
   obtain ⟨σ, q, hσ, hq, hroot, hfixed⟩ :=
     exists_frobenius_no_periodic_tate_vectors_in_open k K G hc hX p U
-  have hI (n : I) : IsUnit ((n.1 : ℕ) : K) :=
+  have hI (n : I) : IsUnit ((n.val : ℕ) : K) :=
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr n.val.ne_zero)
   obtain ⟨e, he⟩ := JacobianVarieties.Kummer.exists_arithmetic_abelJacobi_sigmaTate_equiv
     (k := k) (K := K) c ε D hD ({p} : Set ℕ) hI Ω
@@ -288,7 +288,7 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_at_open_generic
     let : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
     let : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
     let Y := pullback c (specMap k K)
-    let : IsIntegral Y := isIntegral_pullback_Spec_field k c (specMap k K)
+    let : IsIntegral Y := isIntegral_pullback_Spec_field (specMap k K)
     let s := pullbackSymmetry c (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) := IsIntegral.of_isIso s.hom
     ∀ (X : Scheme) [IsIntegral X] (j : X ⟶ pullback (specMap k K) c) [_hOpen : IsOpenImmersion j]
@@ -297,7 +297,7 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_at_open_generic
     let xi := X.genericExtensionMorphism Ω ≫ j
     let I := sigmaTorsionIndices ({p} : Set ℕ)
     ∃ (σ : Gal(K/k)) (q : ℕ), σ ∈ U ∧ 1 < q ∧
-      (∀ (n : I) (z : K), z ^ (n.1 : ℕ) = 1 → σ z = z ^ q) ∧
+      (∀ (n : I) (z : K), z ^ (n.val : ℕ) = 1 → σ z = z ^ q) ∧
       ∀ (m : ℕ), 0 < m → ∀ x,
         geometricPrimaryGaloisAut k K c xi p (σ ^ m) x = x → x = 1 := by
   intro hcompact hqs Y hY s hYL X hX j hj Ω hΩ hΩclosed hFΩ hsep xi I
@@ -316,14 +316,14 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_at_open_generic
         Spec.map (CommRingCat.ofHom e.toRingHom) := Spec.map_comp _ _
   have hq : Spec.map (CommRingCat.ofHom e.toRingHom) ≫ Y.fromSpecStalk (genericPoint Y) =
       X.fromSpecStalk (genericPoint X) ≫ v :=
-    functionFieldMap_genericPoint v v.denseRange_of_isOpenImmersion
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk v v.denseRange_of_isOpenImmersion
   have hpoint : Y.genericExtensionMorphism Ω ≫ s.hom = xi := by
     dsimp only [Scheme.genericExtensionMorphism, xi]
     rw [hη, Category.assoc _ (Spec.map (CommRingCat.ofHom e.toRingHom)), hq]
     simp only [v, Category.assoc, s.inv_hom_id, Category.comp_id]
   have hσ := exists_proper_frobenius_no_periodic_primary_classes_in_open k K c ε D hD p U Ω
   change ∃ (σ : Gal(K/k)) (q : ℕ), σ ∈ U ∧ 1 < q ∧
-      (∀ (n : I) (z : K), z ^ (n.1 : ℕ) = 1 → σ z = z ^ q) ∧
+      (∀ (n : I) (z : K), z ^ (n.val : ℕ) = 1 → σ z = z ^ q) ∧
       ∀ (m : ℕ), 0 < m → ∀ x,
         geometricSigmaAbelianGaloisAction k K C c
           (Y.genericExtensionMorphism Ω ≫ s.hom) ({p} : Set ℕ) (σ ^ m) x = x → x = 1 at hσ
@@ -394,7 +394,7 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_without_section
     let xi := X.genericExtensionMorphism Ω ≫ j
     let I := sigmaTorsionIndices ({p} : Set ℕ)
     ∃ (σ : Gal(κ/k)) (q : ℕ), σ ∈ U ∧ 1 < q ∧
-      (∀ (n : I) (z : κ), z ^ (n.1 : ℕ) = 1 → σ z = z ^ q) ∧
+      (∀ (n : I) (z : κ), z ^ (n.val : ℕ) = 1 → σ z = z ^ q) ∧
       ∀ (m : ℕ), 0 < m → ∀ x,
         geometricPrimaryGaloisAut k κ c xi p (σ ^ m) x = x → x = 1 := by
   intro hcompact hqs hI X hX j hj Ω hΩ hΩclosed hFΩ hsep xi I
@@ -427,7 +427,7 @@ theorem exists_proper_frobenius_no_periodic_primary_classes_without_section
   let : GeometricallyConnected D.toBase := hconn
   let R : Gal(κ/E) →ₜ* Gal(κ/k) :=
     (ContinuousMonoidHom.subtype E.fixingSubgroup).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (KummerTheory.fixingSubgroupContinuousEquiv E).symm)
   have hR (s : Gal(κ/E)) : R s = s.restrictScalars k := by
     ext a

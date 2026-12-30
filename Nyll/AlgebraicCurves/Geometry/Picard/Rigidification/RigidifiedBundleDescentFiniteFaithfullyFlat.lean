@@ -1,17 +1,13 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RigidifiedLineBundle_exists_descent_finite_faithfullyFlat_of_bijective_sections.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.CategoryTheory.Sites.Descent.DescentDataPrime
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.IsPullbackBaseChangeSnd
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.ChosenPullback
@@ -28,575 +24,78 @@ public import Nyll.SchemeTheory.Modules.Functoriality.PullbackCompPullbackCongrP
 
 public import Mathlib.Util.WithWeakNamespace
 public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.RigidifiedDescentData
-/-!
-# Faithfully flat descent of rigidified line bundles
 
-Compatible invertible sheaves on a finite faithfully flat base change descend, with
-their rigidifications, using the bijectivity of global sections.
+/-! # Rigidification after affine faithfully flat descent
+
+Apply descent to the singleton family. Once the underlying module descends,
+the comparison of rigidifications is functorial in each local isomorphism.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u
 
-namespace JacobianVarieties.Picard.Proofs.FaithfulDescent
-attribute [-simp]
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app Algebra.DescentCofaces.i₁_apply
-  Algebra.DescentCofaces.i₂_apply Algebra.DescentCofaces.c₁₂_tmul Algebra.DescentCofaces.c₂₃_tmul
-  Algebra.DescentCofaces.c₁₃_tmul
-
-universe u w
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite
-
-open NeronModelInfra AlgebraicGeometry.RelPicard
-
-open _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent
-  (pullbackComp_paste pullbackComp_paste_app τ τ_hom_app τ_inv_app τ_paste_app sqIso route)
-
-open _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent (pullHomIso pullHomIso_hom')
-open _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ModuleDescent
-
-noncomputable section
-namespace ExZar
-
-open NeronModelInfra AlgebraicGeometry.RelPicard
-
-variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-
-lemma isPullback_baseChangeSnd_snd {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : SchemeHomOver t' t) :
-    IsPullback (baseChangeSnd c ψ) (pullback.snd c t') (pullback.snd c t) ψ.1 :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.isPullback_baseChangeSnd_snd c ψ
-
-lemma isPullback_baseChangeSnd {X U V W : Scheme.{u}} {x : X ⟶ Spec (CommRingCat.of R)}
-    {uS : U ⟶ Spec (CommRingCat.of R)} {vS : V ⟶ Spec (CommRingCat.of R)}
-    {wS : W ⟶ Spec (CommRingCat.of R)}
-    (u : SchemeHomOver uS x) (v : SchemeHomOver vS x)
-    (a : SchemeHomOver wS uS) (b : SchemeHomOver wS vS)
-    (h : IsPullback a.1 b.1 u.1 v.1) :
-    IsPullback (baseChangeSnd c a) (baseChangeSnd c b) (baseChangeSnd c u) (baseChangeSnd c v) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.isPullback_baseChangeSnd c u v a b h
-
-/-- The structure map of the overlap of two schemes over the same base. -/
-abbrev strMap₁₂ {T T₁ T₂ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t₁ : T₁ ⟶ Spec (CommRingCat.of R)}
-    {t₂ : T₂ ⟶ Spec (CommRingCat.of R)} (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) :
-    Limits.pullback ψ₁.1 ψ₂.1 ⟶ Spec (CommRingCat.of R) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.strMap₁₂ ψ₁ ψ₂
-
-/-- The first overlap projection as a morphism over the base. -/
-def pr₁ {T T₁ T₂ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} {t₁ : T₁ ⟶ Spec (CommRingCat.of R)}
-    {t₂ : T₂ ⟶ Spec (CommRingCat.of R)} (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) :
-    SchemeHomOver (strMap₁₂ ψ₁ ψ₂) t₁ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.pr₁ ψ₁ ψ₂
-
-/-- The second overlap projection as a morphism over the base. -/
-def pr₂ {T T₁ T₂ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} {t₁ : T₁ ⟶ Spec (CommRingCat.of R)}
-    {t₂ : T₂ ⟶ Spec (CommRingCat.of R)} (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) :
-    SchemeHomOver (strMap₁₂ ψ₁ ψ₂) t₂ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.pr₂ ψ₁ ψ₂
-
-@[scoped simp] lemma pr₁_val {T T₁ T₂ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t₁ : T₁ ⟶ Spec (CommRingCat.of R)}
-    {t₂ : T₂ ⟶ Spec (CommRingCat.of R)} (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) :
-    (pr₁ ψ₁ ψ₂).1 = pullback.fst ψ₁.1 ψ₂.1 :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.pr₁_val ψ₁ ψ₂
-
-@[scoped simp] lemma pr₂_val {T T₁ T₂ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t₁ : T₁ ⟶ Spec (CommRingCat.of R)}
-    {t₂ : T₂ ⟶ Spec (CommRingCat.of R)} (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) :
-    (pr₂ ψ₁ ψ₂).1 = pullback.snd ψ₁.1 ψ₂.1 :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.pr₂_val ψ₁ ψ₂
-
-lemma postComp_pr₁_eq_postComp_pr₂ {T T₁ T₂ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t₁ : T₁ ⟶ Spec (CommRingCat.of R)} {t₂ : T₂ ⟶ Spec (CommRingCat.of R)}
-    (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) :
-    postComp ψ₁ (pr₁ ψ₁ ψ₂) = postComp ψ₂ (pr₂ ψ₁ ψ₂) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.postComp_pr₁_eq_postComp_pr₂ ψ₁ ψ₂
-
-/-- The chosen pullback square for the two induced base-change morphisms. -/
-def chosenPullback {T T₁ T₂ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t₁ : T₁ ⟶ Spec (CommRingCat.of R)} {t₂ : T₂ ⟶ Spec (CommRingCat.of R)}
-    (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) :
-    ChosenPullback (baseChangeSnd c ψ₁) (baseChangeSnd c ψ₂) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.chosenPullback c ψ₁ ψ₂
-
-section three
-variable {T T₁ T₂ T₃ : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t₁ : T₁ ⟶ Spec (CommRingCat.of R)} {t₂ : T₂ ⟶ Spec (CommRingCat.of R)}
-    {t₃ : T₃ ⟶ Spec (CommRingCat.of R)}
-    (ψ₁ : SchemeHomOver t₁ t) (ψ₂ : SchemeHomOver t₂ t) (ψ₃ : SchemeHomOver t₃ t)
-
-/-- The projection from the triple overlap to the first two factors. -/
-abbrev ρ₁₂ : SchemeHomOver (strMap₁₂ (pr₂ ψ₁ ψ₂) (pr₁ ψ₂ ψ₃)) (strMap₁₂ ψ₁ ψ₂) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ρ₁₂ ψ₁ ψ₂ ψ₃
-
-/-- The projection from the triple overlap to the last two factors. -/
-abbrev ρ₂₃ : SchemeHomOver (strMap₁₂ (pr₂ ψ₁ ψ₂) (pr₁ ψ₂ ψ₃)) (strMap₁₂ ψ₂ ψ₃) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ρ₂₃ ψ₁ ψ₂ ψ₃
-
-/-- The projection from the triple overlap to the first and third factors. -/
-def ρ₁₃ : SchemeHomOver (strMap₁₂ (pr₂ ψ₁ ψ₂) (pr₁ ψ₂ ψ₃)) (strMap₁₂ ψ₁ ψ₃) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ρ₁₃ ψ₁ ψ₂ ψ₃
-
-lemma ρ₁₃_pr₁ : postComp (pr₁ ψ₁ ψ₃) (ρ₁₃ ψ₁ ψ₂ ψ₃) = postComp (pr₁ ψ₁ ψ₂) (ρ₁₂ ψ₁ ψ₂ ψ₃) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ρ₁₃_pr₁ ψ₁ ψ₂ ψ₃
-
-lemma ρ₁₃_pr₂ : postComp (pr₂ ψ₁ ψ₃) (ρ₁₃ ψ₁ ψ₂ ψ₃) = postComp (pr₂ ψ₂ ψ₃) (ρ₂₃ ψ₁ ψ₂ ψ₃) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ρ₁₃_pr₂ ψ₁ ψ₂ ψ₃
-
-lemma ρ₂₃_pr₁ : postComp (pr₁ ψ₂ ψ₃) (ρ₂₃ ψ₁ ψ₂ ψ₃) = postComp (pr₂ ψ₁ ψ₂) (ρ₁₂ ψ₁ ψ₂ ψ₃) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ρ₂₃_pr₁ ψ₁ ψ₂ ψ₃
-
-/-- The compatible threefold pullback data for the induced base-change morphisms. -/
-def chosenPullback₃ :
-    ChosenPullback₃ (chosenPullback c ψ₁ ψ₂) (chosenPullback c ψ₂ ψ₃) (chosenPullback c ψ₁ ψ₃) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.chosenPullback₃ c ψ₁ ψ₂ ψ₃
-
-end three
-
-end ExZar
-end
-
-noncomputable section
-namespace ExZar
-
-open NeronModelInfra AlgebraicGeometry.RelPicard CategoryTheory.Pseudofunctor
-open CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat
-
-variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-  (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-
-theorem isInvertible_of_iso {X : Scheme.{u}} {L L' : X.Modules} (e : L ≅ L')
-    (h : Scheme.Modules.IsInvertible L') : Scheme.Modules.IsInvertible L := by
-  refine ⟨fun x => ?_⟩
-  obtain ⟨U, hx, ⟨eU⟩⟩ := h.1 x
-  exact ⟨U, hx, ⟨(Scheme.Modules.pullback U.ι).mapIso e ≪≫ eU⟩⟩
-
-theorem isInvertible_of_openCover {Y : Scheme.{u}} {ι : Type w} {V : ι → Scheme.{u}}
-    (g : ∀ i, V i ⟶ Y)
-    [∀ i, IsOpenImmersion (g i)] (hg : ∀ y : Y, ∃ i, y ∈ Set.range (g i).base) (L : Y.Modules)
-    (h : ∀ i, Scheme.Modules.IsInvertible ((Scheme.Modules.pullback (g i)).obj L))
-    : Scheme.Modules.IsInvertible L := by
-  refine ⟨fun y => ?_⟩
-  obtain ⟨i, x, hx⟩ := hg y
-  obtain ⟨U, hxU, ⟨eU⟩⟩ := (h i).1 x
-  refine ⟨(g i) ''ᵁ U, ⟨x, hxU, hx⟩, ⟨?_⟩⟩
-  have fac : ((g i) ''ᵁ U).ι = ((g i).isoImage U).inv ≫ U.ι ≫ g i := ((g i).isoImage_inv_ι U).symm
-  exact (Scheme.Modules.pullbackCongr fac).app L ≪≫
-    ((Scheme.Modules.pullbackComp ((g i).isoImage U).inv (U.ι ≫ g i)).app L).symm ≪≫
-    (Scheme.Modules.pullback ((g i).isoImage U).inv).mapIso
-      (((Scheme.Modules.pullbackComp U.ι (g i)).app L).symm ≪≫ eU) ≪≫
-    Scheme.Modules.pullbackUnitIso ((g i).isoImage U).inv
-
-section Theta
-variable {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-  {ι : Type w} {U : ι → Scheme.{u}} {u : ∀ i, U i ⟶ Spec (CommRingCat.of R)}
-  (f : ∀ i, SchemeHomOver (u i) t) (M : ∀ i, RigidifiedLineBundle c ε (u i))
-
-/-- The unit module sheaf on the base scheme. -/
-abbrev EE (T : Scheme.{u}) : T.Modules :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.EE T
-
-/-- The local rigidification, identified with the pullback of the unit module on the base. -/
-def β (i : ι) :
-    (Scheme.Modules.pullback (rigSection c (u i) ε)).obj (M i).L
-        ≅ (Scheme.Modules.pullback (f i).1).obj (EE T) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.β c ε f M i
-
-/-- Transport a local rigidification through the given commuting square and base morphism. -/
-def Θ (i : ι) {Z : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (g₁ : Limits.pullback c z ⟶ Limits.pullback c (u i)) (ζ₁ : Z ⟶ U i)
-    (S₁ : rigSection c z ε ≫ g₁ = ζ₁ ≫ rigSection c (u i) ε) (ζT : Z ⟶ T) (h₁ : ζ₁ ≫ (f i).1 = ζT) :
-    (Scheme.Modules.pullback (rigSection c z ε)).obj
-        ((Scheme.Modules.pullback g₁).obj (M i).L)
-        ≅ (Scheme.Modules.pullback ζT).obj (EE T) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.Θ c ε f M i z g₁ ζ₁ S₁ ζT h₁
-
-end Theta
-
-section Rigidity
-variable {Z : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-
-theorem iso_eq_of_map_rigSection_eq
-    (hH0 : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      let : Algebra A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤) :=
-        Scheme.TwoAffineOpenCover.algebraOfHom
-        (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A)) ⊤
-      Function.Bijective (algebraMap A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤)))
-    {L₁ L₂ : (Limits.pullback c z).Modules}
-    (h₁ : Scheme.Modules.IsInvertible L₁) (h₂ : Scheme.Modules.IsInvertible L₂)
-    (r₂ : Nonempty ((Scheme.Modules.pullback (rigSection c z ε)).obj L₂
-        ≅ SheafOfModules.unit Z.ringCatSheaf))
-    (φ ψ : L₁ ≅ L₂)
-    (h : (Scheme.Modules.pullback (rigSection c z ε)).map φ.hom
-        = (Scheme.Modules.pullback (rigSection c z ε)).map ψ.hom) :
-    φ = ψ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.iso_eq_of_map_rigSection_eq
-    c ε z hH0 h₁ h₂ r₂ φ ψ h
-
-theorem hom_eq_of_map_rigSection_eq
-    (hH0 : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      let : Algebra A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤) :=
-        Scheme.TwoAffineOpenCover.algebraOfHom
-        (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A)) ⊤
-      Function.Bijective (algebraMap A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤)))
-    {L₁ L₂ : (Limits.pullback c z).Modules}
-    (h₁ : Scheme.Modules.IsInvertible L₁) (h₂ : Scheme.Modules.IsInvertible L₂)
-    (r₂ : Nonempty ((Scheme.Modules.pullback (rigSection c z ε)).obj L₂
-        ≅ SheafOfModules.unit Z.ringCatSheaf))
-    (φ ψ : L₁ ⟶ L₂) (hφ : IsIso φ) (hψ : IsIso ψ)
-    (h : (Scheme.Modules.pullback (rigSection c z ε)).map φ
-        = (Scheme.Modules.pullback (rigSection c z ε)).map ψ) :
-    φ = ψ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.hom_eq_of_map_rigSection_eq
-    c ε z hH0 h₁ h₂ r₂ φ ψ hφ hψ h
-
-theorem exists_iso_map_rigSection_eq {L₁ L₂ : (Limits.pullback c z).Modules}
-    (h₁ : Scheme.Modules.IsInvertible L₁) (h₂ : Scheme.Modules.IsInvertible L₂) {W : Z.Modules}
-    (θ₁ : (Scheme.Modules.pullback (rigSection c z ε)).obj L₁ ≅ W)
-    (θ₂ : (Scheme.Modules.pullback (rigSection c z ε)).obj L₂ ≅ W)
-    (ω : W ≅ SheafOfModules.unit Z.ringCatSheaf) (e : Nonempty (L₁ ≅ L₂)) :
-    ∃ Φ : L₁ ≅ L₂, (Scheme.Modules.pullback (rigSection c z ε)).map Φ.hom = θ₁.hom ≫ θ₂.inv :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.exists_iso_map_rigSection_eq
-    c ε z h₁ h₂ θ₁ θ₂ ω e
-
-end Rigidity
-
-section Datum
-variable {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-  {ι : Type w} {U : ι → Scheme.{u}} {u : ∀ i, U i ⟶ Spec (CommRingCat.of R)}
-  (f : ∀ i, SchemeHomOver (u i) t) (M : ∀ i, RigidifiedLineBundle c ε (u i))
-  (hM : ∀ (i j : ι) (Z : Scheme.{u}) (z : Z ⟶ Spec (CommRingCat.of R))
-    (p₁ : SchemeHomOver z (u i)) (p₂ : SchemeHomOver z (u j)),
-    p₁.1 ≫ (f i).1 = p₂.1 ≫ (f j).1 →
-        Nonempty (((M i).pullbackAlong p₁).L ≅ ((M j).pullbackAlong p₂).L))
-
-/-- The base-change morphism from a local curve chart to the curve over the full base. -/
-def fF (i : ι) : Limits.pullback c (u i) ⟶ Limits.pullback c t :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.fF c f i
-
-/-- The chosen pullback square of two local curve charts. -/
-def sqF (i j : ι) : ChosenPullback (fF c f i) (fF c f j) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.sqF c f i j
-
-/-- The chosen threefold pullback data for three local curve charts. -/
-def sq₃F (i j k : ι) : ChosenPullback₃ (sqF c f i j) (sqF c f j k) (sqF c f i k) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.sq₃F c f i j k
-
-/-- The map from a pairwise overlap to the base. -/
-abbrev wT (i j : ι) : Limits.pullback (f i).1 (f j).1 ⟶ T :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.wT f i j
-
-lemma pr₂_comp_eq_wT (i j : ι) : (pr₂ (f i) (f j)).1 ≫ (f j).1 = wT f i j :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.pr₂_comp_eq_wT f i j
-
-/-- The rigidification from the first chart transported to a pairwise overlap. -/
-abbrev Θ₁ (i j : ι) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.Θ₁ c ε f M i j
-
-/-- The rigidification from the second chart transported to a pairwise overlap. -/
-abbrev Θ₂ (i j : ι) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.Θ₂ c ε f M i j
-
-include hM in
-theorem exists_homIso (i j : ι) :
-    ∃ Φ : (Scheme.Modules.pullback (baseChangeSnd c (pr₁ (f i) (f j)))).obj (M i).L ≅
-        (Scheme.Modules.pullback (baseChangeSnd c (pr₂ (f i) (f j)))).obj (M j).L,
-      (Scheme.Modules.pullback (rigSection c (strMap₁₂ (f i) (f j)) ε)).map Φ.hom =
-        (Θ₁ c ε f M i j).hom ≫ (Θ₂ c ε f M i j).inv :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.exists_homIso c ε f M hM i j
-
-include hM in
-/-- Choose an isomorphism between the local line bundles on their pairwise overlap. -/
-def homIso (i j : ι) :
-    (Scheme.Modules.pullback (baseChangeSnd c (pr₁ (f i) (f j)))).obj (M i).L ≅
-      (Scheme.Modules.pullback (baseChangeSnd c (pr₂ (f i) (f j)))).obj (M j).L :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.homIso c ε f M hM i j
-
-theorem map_homIso (i j : ι) :
-    (Scheme.Modules.pullback (rigSection c (strMap₁₂ (f i) (f j)) ε)).map
-        (homIso c ε f M hM i j).hom =
-      (Θ₁ c ε f M i j).hom ≫ (Θ₂ c ε f M i j).inv :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.map_homIso c ε f M hM i j
-
-section Half
-variable (k : ι) {W Z : Scheme.{u}} {w : W ⟶ Spec (CommRingCat.of R)}
-    {z : Z ⟶ Spec (CommRingCat.of R)}
-    (π : SchemeHomOver w (u k)) (wT' : W ⟶ T) (hw : π.1 ≫ (f k).1 = wT')
-    (ζ : SchemeHomOver z w) (g : Limits.pullback c z ⟶ Limits.pullback c (u k))
-    (hg : baseChangeSnd c ζ ≫ baseChangeSnd c π = g)
-    (ζ₁ : Z ⟶ U k) (hζ₁ : ζ.1 ≫ π.1 = ζ₁) (S₁ : rigSection c z ε ≫ g = ζ₁ ≫ rigSection c (u k) ε)
-    (ζT : Z ⟶ T) (h₁ : ζ₁ ≫ (f k).1 = ζT) (hT : ζ.1 ≫ wT' = ζT)
-
-include hg hζ₁ S₁ in
-theorem half_A :
-    (Scheme.Modules.pullback (rigSection c z ε)).map
-        ((τ (baseChangeSnd c ζ) (baseChangeSnd c π) g hg).inv.app (M k).L) ≫
-      (sqIso (rigSection_baseChangeSnd c ε ζ)).hom.app
-          ((Scheme.Modules.pullback (baseChangeSnd c π)).obj (M k).L) ≫
-      (Scheme.Modules.pullback ζ.1).map ((sqIso (rigSection_baseChangeSnd c ε π)).hom.app (M k).L) =
-    (sqIso S₁).hom.app (M k).L ≫
-      (τ ζ.1 π.1 ζ₁ hζ₁).inv.app ((Scheme.Modules.pullback (rigSection c (u k) ε)).obj (M k).L) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.half_A c ε M k π ζ g hg ζ₁ hζ₁ S₁
-
-include hζ₁ in
-theorem half_B :
-    (τ ζ.1 π.1 ζ₁ hζ₁).inv.app ((Scheme.Modules.pullback (rigSection c (u k) ε)).obj (M k).L) ≫
-      (Scheme.Modules.pullback ζ.1).map ((Scheme.Modules.pullback π.1).map (β c ε f M k).hom) =
-    (Scheme.Modules.pullback ζ₁).map (β c ε f M k).hom ≫
-      (τ ζ.1 π.1 ζ₁ hζ₁).inv.app ((Scheme.Modules.pullback (f k).1).obj (EE T)) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.half_B c ε f M k π ζ ζ₁ hζ₁
-
-include hζ₁ hw h₁ hT in
-theorem half_C :
-    (τ ζ.1 π.1 ζ₁ hζ₁).inv.app ((Scheme.Modules.pullback (f k).1).obj (EE T)) ≫
-      (Scheme.Modules.pullback ζ.1).map ((τ π.1 (f k).1 wT' hw).hom.app (EE T)) =
-    (τ ζ₁ (f k).1 ζT h₁).hom.app (EE T) ≫ (τ ζ.1 wT' ζT hT).inv.app (EE T) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.half_C f k π wT' hw ζ ζ₁ hζ₁ ζT h₁ hT
-
-include hζ₁ in
-theorem half :
-    (Scheme.Modules.pullback (rigSection c z ε)).map
-        ((τ (baseChangeSnd c ζ) (baseChangeSnd c π) g hg).inv.app (M k).L) ≫
-      (sqIso (rigSection_baseChangeSnd c ε ζ)).hom.app
-          ((Scheme.Modules.pullback (baseChangeSnd c π)).obj (M k).L) ≫
-      (Scheme.Modules.pullback ζ.1).map (Θ c ε f M k w (baseChangeSnd c π) π.1
-          (rigSection_baseChangeSnd c ε π) wT' hw).hom =
-    (Θ c ε f M k z g ζ₁ S₁ ζT h₁).hom ≫ (τ ζ.1 wT' ζT hT).inv.app (EE T) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.half
-    c ε f M k π wT' hw ζ g hg ζ₁ hζ₁ S₁ ζT h₁ hT
-
-include hζ₁ in
-theorem half' :
-    (Scheme.Modules.pullback (rigSection c z ε)).map
-        ((τ (baseChangeSnd c ζ) (baseChangeSnd c π) g hg).inv.app (M k).L) ≫
-      (sqIso (rigSection_baseChangeSnd c ε ζ)).hom.app
-          ((Scheme.Modules.pullback (baseChangeSnd c π)).obj (M k).L) ≫
-      (Scheme.Modules.pullback ζ.1).map (Θ c ε f M k w (baseChangeSnd c π) π.1
-          (rigSection_baseChangeSnd c ε π) wT' hw).hom =
-    (Θ c ε f M k z g ζ₁ S₁ ζT h₁).hom ≫ (τ ζ.1 wT' ζT hT).inv.app (EE T) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.half'
-    c ε f M k π wT' hw ζ g hg ζ₁ hζ₁ S₁ ζT h₁ hT
-
-include hζ₁ in
-theorem half_inv :
-    (Scheme.Modules.pullback ζ.1).map (Θ c ε f M k w (baseChangeSnd c π) π.1
-        (rigSection_baseChangeSnd c ε π) wT' hw).inv ≫
-      (sqIso (rigSection_baseChangeSnd c ε ζ)).inv.app
-          ((Scheme.Modules.pullback (baseChangeSnd c π)).obj (M k).L) ≫
-      (Scheme.Modules.pullback (rigSection c z ε)).map
-          ((τ (baseChangeSnd c ζ) (baseChangeSnd c π) g hg).hom.app (M k).L) =
-    (τ ζ.1 wT' ζT hT).hom.app (EE T) ≫ (Θ c ε f M k z g ζ₁ S₁ ζT h₁).inv :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.half_inv
-    c ε f M k π wT' hw ζ g hg ζ₁ hζ₁ S₁ ζT h₁ hT
-
-end Half
-
-theorem key (i j : ι) {Z : Scheme.{u}} {z : Z ⟶ Spec (CommRingCat.of R)}
-    (ζ : SchemeHomOver z (strMap₁₂ (f i) (f j)))
-    (g : Limits.pullback c z ⟶ Limits.pullback c (strMap₁₂ (f i) (f j)))
-    (hg : g = baseChangeSnd c ζ)
-    (g₁ : Limits.pullback c z ⟶ Limits.pullback c (u i))
-    (g₂ : Limits.pullback c z ⟶ Limits.pullback c (u j))
-    (hg₁ : g ≫ baseChangeSnd c (pr₁ (f i) (f j)) = g₁)
-    (hg₂ : g ≫ baseChangeSnd c (pr₂ (f i) (f j)) = g₂)
-    (ζ₁ : Z ⟶ U i) (ζ₂ : Z ⟶ U j)
-    (hζ₁ : ζ.1 ≫ (pr₁ (f i) (f j)).1 = ζ₁) (hζ₂ : ζ.1 ≫ (pr₂ (f i) (f j)).1 = ζ₂)
-    (S₁ : rigSection c z ε ≫ g₁ = ζ₁ ≫ rigSection c (u i) ε)
-    (S₂ : rigSection c z ε ≫ g₂ = ζ₂ ≫ rigSection c (u j) ε)
-    (ζT : Z ⟶ T) (h₁ : ζ₁ ≫ (f i).1 = ζT) (h₂ : ζ₂ ≫ (f j).1 = ζT) :
-    (Scheme.Modules.pullback (rigSection c z ε)).map
-      (pullHomIso (homIso c ε f M hM i j) g g₁ g₂ hg₁ hg₂).hom =
-      (Θ c ε f M i z g₁ ζ₁ S₁ ζT h₁).hom ≫ (Θ c ε f M j z g₂ ζ₂ S₂ ζT h₂).inv :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.key
-    c ε f M hM i j ζ g hg g₁ g₂ hg₁ hg₂ ζ₁ ζ₂ hζ₁ hζ₂ S₁ S₂ ζT h₁ h₂
-
-/-- The diagonal map to the self-overlap as a morphism over the base. -/
-def δ (i : ι) : SchemeHomOver (u i) (strMap₁₂ (f i) (f i)) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.δ f i
-
-lemma δ_pr₁ (i : ι) : baseChangeSnd c (δ f i) ≫ baseChangeSnd c (pr₁ (f i) (f i)) = 𝟙 _ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.δ_pr₁ c f i
-
-lemma δ_pr₂ (i : ι) : baseChangeSnd c (δ f i) ≫ baseChangeSnd c (pr₂ (f i) (f i)) = 𝟙 _ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.δ_pr₂ c f i
-
-lemma nonempty_rigidification (i : ι) {Z : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (g₁ : Limits.pullback c z ⟶ Limits.pullback c (u i)) (ζ₁ : Z ⟶ U i)
-    (S₁ : rigSection c z ε ≫ g₁ = ζ₁ ≫ rigSection c (u i) ε) (ζT : Z ⟶ T) (h₁ : ζ₁ ≫ (f i).1 = ζT) :
-    Nonempty
-        ((Scheme.Modules.pullback (rigSection c z ε)).obj
-          ((Scheme.Modules.pullback g₁).obj (M i).L) ≅
-      SheafOfModules.unit Z.ringCatSheaf) :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.nonempty_rigidification
-    c ε f M i z g₁ ζ₁ S₁ ζT h₁
-
-theorem pullHomIso_self (hH0 : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      let : Algebra A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤) :=
-        Scheme.TwoAffineOpenCover.algebraOfHom
-        (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A)) ⊤
-      Function.Bijective (algebraMap A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤)))
-    (i : ι) :
-    pullHomIso (homIso c ε f M hM i i) (baseChangeSnd c (δ f i)) (𝟙 _) (𝟙 _) (δ_pr₁ c f i)
-        (δ_pr₂ c f i) =
-      Iso.refl _ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.pullHomIso_self c ε f M hM hH0 i
-
-section comp
-variable (i j k : ι)
-
-/-- The structure map from a triple overlap to the base. -/
-abbrev ζT3 : Limits.pullback (pr₂ (f i) (f j)).1 (pr₁ (f j) (f k)).1 ⟶ T :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.ζT3 f i j k
-
-/-- The first chart projection from the triple overlap. -/
-abbrev χ₁ : Limits.pullback (pr₂ (f i) (f j)).1 (pr₁ (f j) (f k)).1 ⟶ U i :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.χ₁ f i j k
-/-- The second chart projection from the triple overlap. -/
-abbrev χ₂ : Limits.pullback (pr₂ (f i) (f j)).1 (pr₁ (f j) (f k)).1 ⟶ U j :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.χ₂ f i j k
-/-- The third chart projection from the triple overlap. -/
-abbrev χ₃ : Limits.pullback (pr₂ (f i) (f j)).1 (pr₁ (f j) (f k)).1 ⟶ U k :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.χ₃ f i j k
-
-lemma hχ₁ : χ₁ f i j k ≫ (f i).1 = ζT3 f i j k :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.hχ₁ f i j k
-lemma hχ₂ : χ₂ f i j k ≫ (f j).1 = ζT3 f i j k :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.hχ₂ f i j k
-lemma hχ₃ : χ₃ f i j k ≫ (f k).1 = ζT3 f i j k :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.hχ₃ f i j k
-
-lemma S₁' : rigSection c _ ε ≫ (sq₃F c f i j k).p₁ = χ₁ f i j k ≫ rigSection c (u i) ε :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.S₁' c ε f i j k
-lemma S₂' : rigSection c _ ε ≫ (sq₃F c f i j k).p₂ = χ₂ f i j k ≫ rigSection c (u j) ε :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.S₂' c ε f i j k
-lemma S₃' : rigSection c _ ε ≫ (sq₃F c f i j k).p₃ = χ₃ f i j k ≫ rigSection c (u k) ε :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.S₃' c ε f i j k
-
-
-theorem pullHomIso_comp (hH0 : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      let : Algebra A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤) :=
-        Scheme.TwoAffineOpenCover.algebraOfHom
-        (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A)) ⊤
-      Function.Bijective (algebraMap A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤))) :
-    pullHomIso (Y' := Limits.pullback c (strMap₁₂ (pr₂ (f i) (f j)) (pr₁ (f j) (f k))))
-        (homIso c ε f M hM i j) (sq₃F c f i j k).p₁₂ (sq₃F c f i j k).p₁ (sq₃F c f i j k).p₂
-        (sq₃F c f i j k).p₁₂_p₁ (sq₃F c f i j k).p₁₂_p₂ ≪≫
-      pullHomIso (Y' := Limits.pullback c (strMap₁₂ (pr₂ (f i) (f j)) (pr₁ (f j) (f k))))
-          (homIso c ε f M hM j k) (sq₃F c f i j k).p₂₃ (sq₃F c f i j k).p₂ (sq₃F c f i j k).p₃
-        (sq₃F c f i j k).p₂₃_p₂ (sq₃F c f i j k).p₂₃_p₃ =
-      pullHomIso (Y' := Limits.pullback c (strMap₁₂ (pr₂ (f i) (f j)) (pr₁ (f j) (f k))))
-          (homIso c ε f M hM i k) (sq₃F c f i j k).p₁₃ (sq₃F c f i j k).p₁ (sq₃F c f i j k).p₃
-        (sq₃F c f i j k).p₁₃_p₁ (sq₃F c f i j k).p₁₃_p₃ :=
-  _root_.AlgebraicGeometry.RelPicard.RigidifiedDescent.pullHomIso_comp c ε f M hM i j k hH0
-
-end comp
-
-end Datum
-
-section FF
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
 open AlgebraicGeometry.SmoothProperCurve
 
-variable (R' : Type u) [CommRing R'] [Algebra R R'] [Module.Finite R R']
-  [Module.FaithfullyFlat R R']
-  {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
+namespace AlgebraicGeometry.RelPicard.RigidifiedLineBundle
 
-/-- The projection from the faithfully flat base change as a morphism over the base. -/
-abbrev πS : SchemeHomOver (pullback.snd t (specMap R R') ≫ specMap R R') t :=
-  ⟨pullback.fst t (specMap R R'), pullback.condition⟩
+open RigidifiedDescent RigidifiedDescent.ModuleDescent
 
-scoped instance flat_specMap : Flat (specMap R R') :=
-  ((flat_and_surjective_SpecMap_iff _).mpr
-    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).1
-scoped instance surjective_specMap : Surjective (specMap R R') :=
-  ((flat_and_surjective_SpecMap_iff _).mpr
-    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).2
-scoped instance isAffineHom_πS : IsAffineHom (πS (R := R) R' t).1 :=
-  MorphismProperty.of_isPullback (P := @IsAffineHom)
-    (IsPullback.of_hasPullback t (specMap R R')).flip
-    (inferInstance : IsAffineHom (specMap R R'))
-scoped instance flat_πS : Flat (πS (R := R) R' t).1 :=
-  MorphismProperty.of_isPullback (P := @Flat)
-    (IsPullback.of_hasPullback t (specMap R R')).flip
-    (inferInstance : Flat (specMap R R'))
-scoped instance surjective_πS : Surjective (πS (R := R) R' t).1 :=
-  MorphismProperty.of_isPullback (P := @Surjective)
-    (IsPullback.of_hasPullback t (specMap R R')).flip
-    (inferInstance : Surjective (specMap R R'))
+theorem compareAfterRigidification {R : Type u} [CommRing R] {C : Scheme.{u}}
+    {c : C ⟶ Spec (.of R)} {ε : SchemeHomOver (𝟙 (Spec (.of R))) c}
+    {T S : Scheme.{u}} {t : T ⟶ Spec (.of R)} {s : S ⟶ Spec (.of R)}
+    (p : SchemeHomOver s t) {L : (pullback c t).Modules} (hL : Scheme.Modules.IsInvertible L)
+    (N : RigidifiedLineBundle c ε s)
+    (e : Nonempty ((Scheme.Modules.pullback (baseChangeSnd c p)).obj L ≅ N.L)) :
+    Nonempty (((ofInvertible (ε := ε) L hL).pullbackAlong p).L ≅ N.L) :=
+  ⟨(nonempty_ofInvertible_pullbackAlong_iso (ε := ε) p hL).some ≪≫
+    (nonempty_ofInvertible_iso_of_iso (ε := ε) (hL.pullback _) N.isInvertible e.some).some ≪≫
+    (nonempty_ofInvertible_iso_of_rigidified N).some⟩
 
-scoped instance isAffineHom_q : IsAffineHom (baseChangeSnd c (πS (R := R) R' t)) :=
-  MorphismProperty.of_isPullback (isPullback_baseChangeSnd_snd c (πS (R := R) R' t)).flip
-    inferInstance
-scoped instance flat_q : Flat (baseChangeSnd c (πS (R := R) R' t)) :=
-  MorphismProperty.of_isPullback (isPullback_baseChangeSnd_snd c (πS (R := R) R' t)).flip
-    inferInstance
-scoped instance surjective_q : Surjective (baseChangeSnd c (πS (R := R) R' t)) :=
-  MorphismProperty.of_isPullback (isPullback_baseChangeSnd_snd c (πS (R := R) R' t)).flip
-    inferInstance
-
-/-- The singleton family containing the faithfully flat base-change projection. -/
-abbrev fS : Unit → SchemeHomOver (pullback.snd t (specMap R R') ≫ specMap R R') t
-    := fun _ => πS (R := R) R' t
-
-omit [Module.Finite R R'] in
-theorem main_ff (hH0 : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      let : Algebra A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤) :=
+theorem exists_descent_of_isAffineHom_of_flat_of_surjective_of_bijective_sections
+    (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
+    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
+    (hH0 : ∀ (A : Type u) [CommRing A] [Algebra R A],
+      let _ : Algebra A Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤) :=
         Scheme.TwoAffineOpenCover.algebraOfHom
         (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A)) ⊤
-      Function.Bijective (algebraMap A
-          Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), ⊤)))
-    (M' : RigidifiedLineBundle c ε (pullback.snd t (specMap R R') ≫ specMap R R'))
+      Function.Bijective (algebraMap A Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A),
+        ⊤)))
+    {T T' : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
+    (π : SchemeHomOver t' t) [IsAffineHom π.val] [Flat π.val] [Surjective π.val]
+    (M' : RigidifiedLineBundle c ε t')
     (hM' : ∀ (Z : Scheme.{u}) (z : Z ⟶ Spec (CommRingCat.of R))
-      (p₁ p₂ : SchemeHomOver z (pullback.snd t (specMap R R') ≫ specMap R R')),
-      p₁.1 ≫ pullback.fst t (specMap R R') = p₂.1 ≫ pullback.fst t (specMap R R') →
+      (p₁ p₂ : SchemeHomOver z t'),
+      p₁.val ≫ π.val = p₂.val ≫ π.val →
         Nonempty ((M'.pullbackAlong p₁).L ≅ (M'.pullbackAlong p₂).L)) :
-    ∃ M : RigidifiedLineBundle c ε t, Nonempty ((M.pullbackAlong (πS (R := R) R' t)).L ≅ M'.L) := by
-  have hM : ∀ (i j : Unit) (Z : Scheme.{u}) (z : Z ⟶ Spec (CommRingCat.of R))
-      (p₁ : SchemeHomOver z (pullback.snd t (specMap R R') ≫ specMap R R'))
-      (p₂ : SchemeHomOver z (pullback.snd t (specMap R R') ≫ specMap R R')),
-      p₁.1 ≫ (fS (R := R) R' t i).1 = p₂.1 ≫ (fS (R := R) R' t j).1 →
-        Nonempty ((((fun _ : Unit => M') i).pullbackAlong p₁).L
-            ≅ (((fun _ : Unit => M') j).pullbackAlong p₂).L) :=
-    fun _ _ Z z p₁ p₂ h => hM' Z z p₁ p₂ h
-  have HH := exists_iso_of_plainDescent_ff (baseChangeSnd c (πS (R := R) R' t))
-    (sqF c (fS (R := R) R' t)) (sq₃F c (fS (R := R) R' t))
-      (fun _ => M'.L) (fun _ => M'.isInvertible)
-    (fun i j => homIso c ε (fS (R := R) R' t) (fun _ : Unit => M') hM i j)
-    (fun i => baseChangeSnd c (δ (fS (R := R) R' t) i))
-      (δ_pr₁ c (fS (R := R) R' t)) (δ_pr₂ c (fS (R := R) R' t))
-    (fun i _ _ => pullHomIso_self c ε (fS (R := R) R' t) (fun _ : Unit => M') hM hH0 i)
-    (fun i j k _ _ _ _ _ _ => pullHomIso_comp c ε (fS (R := R) R' t)
-        (fun _ : Unit => M') hM i j k hH0)
-  obtain ⟨L, hL, eL⟩ := HH
-  have eᵢ : (Scheme.Modules.pullback (baseChangeSnd c (πS (R := R) R' t))).obj L ≅ M'.L
-      := (eL ()).some
-  refine ⟨RigidifiedLineBundle.ofInvertible (ε := ε) L hL, ?_⟩
-  obtain ⟨a⟩ := RigidifiedLineBundle.nonempty_ofInvertible_pullbackAlong_iso
-    (ε := ε) (πS (R := R) R' t) hL
-  obtain ⟨b⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso
-    (ε := ε) (hL.pullback _) M'.isInvertible eᵢ
-  obtain ⟨d⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_rigidified M'
-  exact ⟨a ≪≫ b ≪≫ d⟩
+    ∃ M : RigidifiedLineBundle c ε t, Nonempty ((M.pullbackAlong π).L ≅ M'.L) := by
+  let F : Unit → SchemeHomOver t' t := fun _ => π
+  let A : Unit → RigidifiedLineBundle c ε t' := fun _ => M'
+  have compatible (i j : Unit) (Z : Scheme.{u}) (z : Z ⟶ Spec (.of R))
+      (p q : SchemeHomOver z t') (eq : p.val ≫ (F i).val = q.val ≫ (F j).val) :
+      Nonempty (((A i).pullbackAlong p).L ≅ ((A j).pullbackAlong q).L) :=
+    hM' Z z p q eq
+  have square := (RigidifiedDescent.isPullback_baseChangeSnd_snd c π).flip
+  have : IsAffineHom (baseChangeSnd c π) := MorphismProperty.of_isPullback square inferInstance
+  have : Flat (baseChangeSnd c π) := MorphismProperty.of_isPullback square inferInstance
+  have : Surjective (baseChangeSnd c π) := MorphismProperty.of_isPullback square inferInstance
+  obtain ⟨L, inv, ⟨E⟩⟩ :=
+    Scheme.Modules.IsInvertible.exists_iso_toDescentData_of_isAffineHom_of_flat_of_surjective
+      (baseChangeSnd c π) (familyDatum c ε F A compatible hH0) (fun i => (A i).isInvertible)
+  exact ⟨ofInvertible (ε := ε) L inv, compareAfterRigidification π inv M' ⟨onChart E ()⟩⟩
 
-end FF
+theorem projectionProperties {R : Type u} [CommRing R] (S : Type u) [CommRing S]
+    [Algebra R S] [Module.FaithfullyFlat R S] {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) :
+    IsAffineHom (pullback.fst t (specMap R S)) ∧ Flat (pullback.fst t (specMap R S)) ∧
+      Surjective (pullback.fst t (specMap R S)) := by
+  have pair := (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap R S))).mpr
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr (inferInstance : Module.FaithfullyFlat R S))
+  have sq := (IsPullback.of_hasPullback t (specMap R S)).flip
+  exact ⟨MorphismProperty.of_isPullback (P := @IsAffineHom) sq inferInstance,
+    MorphismProperty.of_isPullback (P := @Flat) sq pair.1,
+    MorphismProperty.of_isPullback (P := @Surjective) sq pair.2⟩
 
-end ExZar
-end
-
-open NeronModelInfra AlgebraicGeometry.RelPicard AlgebraicGeometry.SmoothProperCurve in
-open _root_.JacobianVarieties.Picard.Proofs.FaithfulDescent in
-with_weak_namespace _root_.AlgebraicGeometry.RelPicard.RigidifiedLineBundle
 theorem exists_descent_finite_faithfullyFlat_of_bijective_sections
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
@@ -612,73 +111,15 @@ theorem exists_descent_finite_faithfullyFlat_of_bijective_sections
     (M' : RigidifiedLineBundle c ε (pullback.snd t (specMap R R') ≫ specMap R R'))
     (hM' : ∀ (Z : Scheme.{u}) (z : Z ⟶ Spec (CommRingCat.of R))
       (p₁ p₂ : SchemeHomOver z (pullback.snd t (specMap R R') ≫ specMap R R')),
-      p₁.1 ≫ pullback.fst t (specMap R R') = p₂.1 ≫ pullback.fst t (specMap R R') →
+      p₁.val ≫ pullback.fst t (specMap R R') = p₂.val ≫ pullback.fst t (specMap R R') →
         Nonempty ((M'.pullbackAlong p₁).L ≅ (M'.pullbackAlong p₂).L)) :
     ∃ M : RigidifiedLineBundle c ε t,
-      Nonempty ((M.pullbackAlong ⟨pullback.fst t (specMap R R'), pullback.condition⟩).L ≅ M'.L) :=
-  ExZar.main_ff c ε R' t hH0 M' hM'
-end JacobianVarieties.Picard.Proofs.FaithfulDescent
-end ProofImplementation
+      Nonempty ((M.pullbackAlong ⟨pullback.fst t (specMap R R'),
+        pullback.condition⟩).L ≅ M'.L) := by
+  let p : SchemeHomOver (pullback.snd t (specMap R R') ≫ specMap R R') t :=
+    ⟨pullback.fst t (specMap R R'), pullback.condition⟩
+  obtain ⟨affine, flat, surj⟩ := projectionProperties R' t
+  exact exists_descent_of_isAffineHom_of_flat_of_surjective_of_bijective_sections
+    R c ε hH0 t _ p M' hM'
 
-attribute [-instance]
-  AlgebraicGeometry.Scheme.PresheafOfModules.symmetricCategory
-  SheafOfModules.instFaithfulRingSheafPModToPMod SheafOfModules.symmetricCategory
-  AlgebraicGeometry.Scheme.PresheafOfModules.monoidalCategory
-  AlgebraicGeometry.Scheme.PresheafOfModules.monoidalClosed
-  SheafOfModules.instFullRingSheafPModToPMod SheafOfModules.monoidalCategory
-  AlgebraicGeometry.Scheme.Modules.symmetricCategory SheafOfModules.monoidalClosed
-  SheafOfModules.instIsLocalizationPModRingSheafSheafifyFunctorPresheafW
-  SheafOfModules.sheafifyFunctor_monoidal AlgebraicGeometry.Scheme.Modules.monoidalClosed
-  AlgebraicGeometry.instMonoidalPresheafOfModulesModulesSheafify
-  AlgebraicGeometry.Scheme.Modules.monoidalCategory PresheafOfModules.instMonoidalClosed
-open _root_.PresheafOfModules.InternalHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeCommRingCatSubtypePiFamilyMemAddSubgroupNaturalFamilies
-open _root_.PresheafOfModules.InternalHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeRingCatCompCommRingCatForget₂RingHomCarrierCarrierAbPresheaf
-open _root_.PresheafOfModules.InternalHom in
-attribute [-instance]
-  instSMulCarrierObjOppositeCommRingCatSubtypePiFamilyMemAddSubgroupNaturalFamilies
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
-  PresheafOfModules.pullback_monoidal'
-attribute [-simp]
-  AlgebraicGeometry.RelPicard.rigSection_snd
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.ofInvertible_L
-  AlgebraicGeometry.RelPicard.rigSection_snd_assoc
-  AlgebraicGeometry.RelPicard.SubPicGroupCondition.mk.injEq
-  AlgebraicGeometry.RelPicard.SubPicGroupCondition.mk.sizeOf_spec
-  AlgebraicGeometry.RelPicard.SubPicCondition.onClasses_mk
-  AlgebraicGeometry.RelPicard.relSubPicPresheaf_map_coe
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_inv
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_mul
-  GoodReductionJacobian.overHomEquivSchemeHomOver_apply_coe
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_one
-  GoodReductionJacobian.overHomEquivSchemeHomOver_symm_apply_left SheafOfModules.tensorUnit_eq
-  AlgebraicGeometry.Scheme.Modules.tensorUnit_eq PresheafOfModules.InternalHom.presheaf_map_apply
-  PresheafOfModules.InternalHom.curryFamily_app PresheafOfModules.InternalHom.add_app
-  PresheafOfModules.InternalHom.smul_app PresheafOfModules.InternalHom.zero_app
-  PresheafOfModules.ihomObj_map_val PresheafOfModules.ihomFunctor_map
-  PresheafOfModules.InternalHom.restrict_app PresheafOfModules.InternalHom.postcomp_app
-  PresheafOfModules.InternalHom.neg_app PresheafOfModules.curry'_app_val
-  PresheafOfModules.InternalHom.presheaf_obj PresheafOfModules.ihomFunctor_obj
-  PresheafOfModules.ihomObj_obj PresheafOfModules.InternalHom.sub_app
-  PresheafOfModules.ihomMap_app_val PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  Algebra.DescentCofaces.i₁_apply Algebra.DescentCofaces.i₂_apply Algebra.DescentCofaces.c₁₂_tmul
-  Algebra.DescentCofaces.c₂₃_tmul Algebra.DescentCofaces.c₁₃_tmul
+end AlgebraicGeometry.RelPicard.RigidifiedLineBundle

@@ -9,11 +9,9 @@ module
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldLimit
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RecoveredStageRecovery
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.SchemePairDescent
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
@@ -184,8 +182,14 @@ theorem exists_finiteIntermediateField_galois_stage
     exact F.map_injective hαeq
   have hLower : Nat.card (Aut P) ≤ Nat.card (Aut N) :=
     Nat.card_le_card_of_injective τ hτ
-  have hNat : cY ≫ l₀ = l ≫ cX :=
-    coefficientModelMap_stage_naturality k L X f s Y.left y
+  have hNat : cY ≫ l₀ = l ≫ cX := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, hl₀Fst, Category.assoc, hX.w, ← Category.assoc, hlFst, hY.w]
+    · have hXs : cX ≫ pullback.snd φH f = pullback.snd φL f :=
+        Over.w ((constantFieldInverseLimitOverCone k L X f).π.app (op s))
+      have hYs : cY ≫ pullback.snd φH (y ≫ f) = pullback.snd φL (y ≫ f) :=
+        Over.w ((constantFieldInverseLimitOverCone k L Y.left (y ≫ f)).π.app (op s))
+      rw [Category.assoc, hl₀Snd, ← Category.assoc, hYs, Category.assoc, hXs, hlSnd]
   have hOuter : IsPullback (l ≫ pullback.fst φL f) cY ψ
       (l₀ ≫ pullback.fst φH f) := by
     rw [hlFst, hl₀Fst]

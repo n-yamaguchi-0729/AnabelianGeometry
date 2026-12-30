@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -92,8 +92,8 @@ theorem finiteFlat_etale_of_geometricGenus_eq_one
     rw [h₂, hπ]
     exact (IsPullback.of_hasPullback c b).flip
   have hsq := houter.of_right h₁ (IsPullback.of_hasPullback d b).flip
-  let _ : IsIntegral X' := isIntegral_pullback_Spec_field k c b
-  let _ : IsIntegral Y' := isIntegral_pullback_Spec_field k d b
+  let _ : IsIntegral X' := isIntegral_pullback_Spec_field b
+  let _ : IsIntegral Y' := isIntegral_pullback_Spec_field b
   let _ : IsProper c' := inferInstanceAs (IsProper (pullback.snd c b))
   let _ : IsProper d' := inferInstanceAs (IsProper (pullback.snd d b))
   let _ : SmoothOfRelativeDimension 1 c' :=

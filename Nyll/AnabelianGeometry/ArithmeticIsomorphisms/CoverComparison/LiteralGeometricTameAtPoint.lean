@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ local instance openCoefficientChart : IsOpenImmersion j := by
   infer_instance
 
 local instance coefficientCompactificationIntegral : IsIntegral Z :=
-  isIntegral_pullback_Spec_field k c β
+  isIntegral_pullback_Spec_field β
 
 /-- The literal geometric tame kernel comparison preserves the specified
 point and the original étale representatives. -/

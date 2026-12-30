@@ -5,6 +5,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.PointedH1Pullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1Comparison
@@ -31,6 +32,7 @@ universe u
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 
 namespace EtaleFundamentalGroups.Cohomology
+attribute [local instance] smallEtaleHasExt
 
 variable {S : Scheme.{u}} [ConnectedSpace S] (A : FiniteEtale S)
 variable [ConnectedSpace A.left]
@@ -65,6 +67,7 @@ end EtaleFundamentalGroups.Cohomology
 
 
 namespace EtaleFundamentalGroups.Cohomology
+attribute [local instance] smallEtaleHasExt
 
 /-- Geometric faithfulness of the joint deck action on finite-coefficient
 derived H¹ kills every central element of the actual fundamental group.

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -141,7 +141,7 @@ theorem exists_modelIso_boundaryInertia_fiber_transport
     (M : CurveModel K F) {U : Scheme} [IsIntegral U]
     (j : U ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F U.functionField]
-    (hfield : algebraMap F U.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F U.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     [Algebra U.functionField Ω] [Algebra F Ω] [IsScalarTower F U.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure U.functionField Ω] [IsSepClosure F Ω]
     [∀ p : M.openBoundaryPlaces j, Algebra p.val.toValuationSubring Ω]

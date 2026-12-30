@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.NormalDomainRoot
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.FieldTheory.Separable
@@ -18,10 +19,9 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.TensorProduct.Basic
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.KummerTheory.RootExtraction
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 public import Nyll.SchemeTheory.RingTheory.GenericFiber.Finite
 
 /-!
@@ -68,14 +68,13 @@ def uniformizerRootFractionEquiv
     AdjoinRoot (X ^ n - C (algebraMap R (FractionRing R) π)) ≃ₐ[FractionRing R]
       FractionRing B := by
   intro B hdomain hflat hfieldAlgebra
-  have : Module.Finite R B := (Polynomial.monic_X_pow_sub_C π hn.ne').finite_adjoinRoot
+  have : Module.Finite R B :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ π _ ⟨hn.ne'⟩
   have : IsScalarTower R (FractionRing R) (FractionRing B) :=
     FractionRing.isScalarTower_liftAlgebra R (FractionRing B)
   let eRoot : (FractionRing R ⊗[R] B) ≃ₐ[FractionRing R]
       AdjoinRoot (X ^ n - C (algebraMap R (FractionRing R) π)) :=
-    (adjoinRootBaseChangeAlgEquiv (S := FractionRing R) (X ^ n - C π)).trans
-      (AdjoinRoot.algEquivOfEq (FractionRing R) _ _ (by
-        rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]))
+    AlgebraicGeometry.standardTamelyRamifiedGenericFibreEquiv (FractionRing R) π n
   exact eRoot.symm.trans
     (finiteGenericFiberAlgEquiv (R := R) (C := B)
       (K := FractionRing R) (E := FractionRing B))
@@ -93,19 +92,19 @@ theorem uniformizerRootFractionEquiv_root
         (AdjoinRoot.root (X ^ n - C (algebraMap R (FractionRing R) π))) =
       algebraMap B (FractionRing B) (AdjoinRoot.root (X ^ n - C π)) := by
   intro B hdomain hflat hfieldAlgebra
-  have : Module.Finite R B := (Polynomial.monic_X_pow_sub_C π hn.ne').finite_adjoinRoot
+  have : Module.Finite R B :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ π _ ⟨hn.ne'⟩
   have : IsScalarTower R (FractionRing R) (FractionRing B) :=
     FractionRing.isScalarTower_liftAlgebra R (FractionRing B)
   let eRoot : (FractionRing R ⊗[R] B) ≃ₐ[FractionRing R]
       AdjoinRoot (X ^ n - C (algebraMap R (FractionRing R) π)) :=
-    (adjoinRootBaseChangeAlgEquiv (S := FractionRing R) (X ^ n - C π)).trans
-      (AdjoinRoot.algEquivOfEq (FractionRing R) _ _ (by
-        rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]))
+    AlgebraicGeometry.standardTamelyRamifiedGenericFibreEquiv (FractionRing R) π n
   have hroot : eRoot (1 ⊗ₜ[R] AdjoinRoot.root (X ^ n - C π)) =
       AdjoinRoot.root (X ^ n - C (algebraMap R (FractionRing R) π)) := by
-    simp only [eRoot, AlgEquiv.trans_apply]
-    rw [adjoinRootBaseChangeAlgEquiv_tmul_root (A := R) (S := FractionRing R)
-      (X ^ n - C π), AdjoinRoot.algEquivOfEq_root]
+    unfold eRoot AlgebraicGeometry.standardTamelyRamifiedGenericFibreEquiv
+    erw [AlgEquiv.trans_apply, AdjoinRoot.tensorAlgEquiv_root, AdjoinRoot.coe_mapAlgEquiv,
+      AdjoinRoot.map_root]
+    rfl
   change finiteGenericFiberAlgEquiv (R := R) (C := B)
     (K := FractionRing R) (E := FractionRing B)
       (eRoot.symm (AdjoinRoot.root (X ^ n - C (algebraMap R (FractionRing R) π)))) = _
@@ -130,20 +129,19 @@ theorem uniformizerRoot_fractionField_finiteSeparable_degree
   let E := FractionRing B
   let D := AdjoinRoot (X ^ n - C (algebraMap R K π))
   let e : D ≃ₐ[K] E := uniformizerRootFractionEquiv hn π hπ
-  have hmonic : (X ^ n - C (algebraMap R K π)).Monic :=
-    Polynomial.monic_X_pow_sub_C (algebraMap R K π) hn.ne'
-  have : Module.Finite K D := hmonic.finite_adjoinRoot
+  let : NeZero n := ⟨hn.ne'⟩
+  have : Module.Finite K D :=
+    AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite K (algebraMap R K π) n
   have : Module.Finite K E := Module.Finite.equiv e.toLinearEquiv
   have hπK : IsUnit (algebraMap R K π) := by
     apply isUnit_iff_ne_zero.mpr
     simpa only [map_zero] using (IsFractionRing.injective R K).ne hπ.ne_zero
   have : Algebra.FormallyEtale K D :=
-    formallyEtale_adjoinRoot_X_pow_sub_C hn
-      (by simpa only [map_natCast] using hnUnit.map (algebraMap R K)) hπK
+    (Stacks.Kummer.etale_adjoinRoot_unit
+      (by simpa only [map_natCast] using hnUnit.map (algebraMap R K)) hn.ne' hπK.unit).formallyEtale
   have : Algebra.FormallyEtale K E := Algebra.FormallyEtale.of_equiv e
   refine ⟨inferInstance, (Algebra.FormallyEtale.iff_isSeparable K E).mp inferInstance, ?_⟩
-  rw [← e.toLinearEquiv.finrank_eq,
-    Module.finrank_eq_card_basis (AdjoinRoot.powerBasisAux' hmonic),
-    Fintype.card_fin, Polynomial.natDegree_X_pow_sub_C]
+  rw [← e.toLinearEquiv.finrank_eq]
+  exact AlgebraicGeometry.standardTamelyRamifiedAlgebra_finrank K (algebraMap R K π) n
 
 end EtaleFundamentalGroups.Kummer

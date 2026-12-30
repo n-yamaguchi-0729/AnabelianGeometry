@@ -35,12 +35,12 @@ theorem finiteCyclicH2_rankOneMap_eq_zero_of_norm
   let ψ : Rep.trivial R H R ⟶ B := φ
   have hnorm : ∀ a : LinearMap.ker
       (Rep.applyAsHom (Rep.trivial R H R) h - 𝟙 _).hom.toLinearMap,
-      ∃ y : B, B.norm.asHom.hom y = ψ.hom a.1 := by
+      ∃ y : B, B.norm.asHom.hom y = ψ.hom a.val := by
     intro a
-    refine ⟨a.1 • b, ?_⟩
+    refine ⟨a.val • b, ?_⟩
     rw [map_smul, hb]
-    exact (map_smul ψ.hom (a.1 : R) (1 : R)).symm.trans
-      (congrArg ψ.hom (mul_one (a.1 : R)))
+    exact (map_smul ψ.hom (a.val : R) (1 : R)).symm.trans
+      (congrArg ψ.hom (mul_one (a.val : R)))
   have hz := finiteCyclicH2_coefficientMap_eq_zero_of_norm
     (Rep.trivial R H R) B h hh ψ hnorm
   have hcomp := groupCohomology.map_comp
@@ -62,25 +62,25 @@ theorem finiteCyclicCarry_pullbackMap_eq_zero_of_norm
     (h : H) (hh : ∀ x : H, x ∈ Subgroup.zpowers h)
     (f : H →* G) (φ : Rep.res f A ⟶ B)
     (a : LinearMap.ker (Rep.applyAsHom A g - 𝟙 A).hom.toLinearMap)
-    (b : B) (hb : B.norm.asHom.hom b = φ.hom a.1) :
+    (b : B) (hb : B.norm.asHom.hom b = φ.hom a.val) :
     groupCohomology.map f φ 2
       (groupCohomology.H2π A (finiteCyclicCarryTwoCocycle A g hg a)) = 0 := by
-  have hag : A.ρ g a.1 = a.1 := by
-    have hz := a.2
-    change A.ρ g a.1 - a.1 = 0 at hz
+  have hag : A.ρ g a.val = a.val := by
+    have hz := a.property
+    change A.ρ g a.val - a.val = 0 at hz
     exact sub_eq_zero.mp hz
-  have ha : ∀ σ : G, A.ρ σ a.1 = a.1 :=
-    (Representation.mem_invariants_iff_of_forall_mem_zpowers A.ρ g hg a.1).mpr hag
+  have ha : ∀ σ : G, A.ρ σ a.val = a.val :=
+    (Representation.mem_invariants_iff_of_forall_mem_zpowers A.ρ g hg a.val).mpr hag
   let ι : Rep.trivial R G R ⟶ A := Rep.ofHom
-    ⟨LinearMap.toSpanSingleton R A a.1, by
+    ⟨LinearMap.toSpanSingleton R A a.val, by
       intro σ
       apply LinearMap.ext
       intro r
-      change r • a.1 = A.ρ σ (r • a.1)
+      change r • a.val = A.ρ σ (r • a.val)
       rw [map_smul, ha]⟩
   let ψ : Rep.res f (Rep.trivial R G R) ⟶ B := (Rep.resFunctor f).map ι ≫ φ
   have hb' : B.norm.asHom.hom b = ψ.hom 1 := by
-    change B.norm.asHom.hom b = φ.hom ((1 : R) • a.1)
+    change B.norm.asHom.hom b = φ.hom ((1 : R) • a.val)
     rw [one_smul]
     exact hb
   have hzero := finiteCyclicH2_rankOneMap_eq_zero_of_norm B h hh f ψ b hb'
@@ -95,9 +95,9 @@ theorem finiteCyclicCarry_pullbackMap_eq_zero_of_norm
     apply Subtype.ext
     funext st
     change ι.hom (finiteCyclicCarry g hg st.1 st.2 • (1 : R)) =
-      finiteCyclicCarry g hg st.1 st.2 • a.1
+      finiteCyclicCarry g hg st.1 st.2 • a.val
     rw [map_nsmul]
-    change finiteCyclicCarry g hg st.1 st.2 • ((1 : R) • a.1) = _
+    change finiteCyclicCarry g hg st.1 st.2 • ((1 : R) • a.val) = _
     rw [one_smul]
   have hcomp := groupCohomology.map_comp
     (A := Rep.trivial R G R) (B := A) (C := B) (MonoidHom.id G) f ι φ 2

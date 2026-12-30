@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
 public import Nyll.EtaleCohomology.Classical.NatInjectiveResolution
 public import Nyll.SchemeTheory.Etale.OverField.Decomposition
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Cohomology on disjoint unions
@@ -23,6 +23,8 @@ gluing componentwise boundary lifts for the actual injective resolution.
 
 noncomputable section
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 open AlgebraicGeometry CategoryTheory Limits Opposite
 namespace EtaleCohomology
 
@@ -120,7 +122,7 @@ theorem etaleCohomologyPresheaf_eq_zero_of_field_objects
       ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
     rw [IsFiniteEtale.SpecMap_iff]
     change (algebraMap K (L x)).FiniteEtale
-    rw [RingHom.finiteEtale_algebraMap_iff, Algebra.finiteEtale_iff]
+    rw [RingHom.finiteEtale_algebraMap_iff]
     exact ⟨inferInstance, inferInstance⟩
   let U (x : V.left) : (Spec (.of K)).Etale :=
     MorphismProperty.Over.mk ⊤ (Spec.map (a x)) (by

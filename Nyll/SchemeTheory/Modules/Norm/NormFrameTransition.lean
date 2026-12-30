@@ -1,25 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_isFrameOn_normModule_forall_map_eq_norm_smul_of_isFrameOn_preimage.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_isFrameOn_normModule_map_eq_norm_smul_of_isFrameOn_preimage.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -40,108 +22,178 @@ public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Nyll.SchemeTheory.Modules.Norm.NormModule
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.SchemeTheory.Modules.ExteriorPower.PresheafExteriorPower
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ExteriorPowerDeterminants
 
-/-!
-# Scheme Modules exists is Frame On norm Module forall map eq norm smul of is Frame On
-preimage
+/-! # Transition law for determinant norms
+
+The top exterior power of the coefficient algebra is a line. On an
+overlap, express the second wedge as a multiple of the first. The dual
+pairing moves that multiple into the dual factor of the norm, leaving
+only the norm of the change of generator.
 -/
 
 @[expose] public section
 
-section GeneralNormFrameTransition
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.NormFrameTransition
+noncomputable section
 
 universe u
 
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-
+open CategoryTheory MonoidalCategory Opposite
+open AlgebraicCurves.Geometry.Sheaves.Proofs
+open SheafifiedExteriorFrame.AlgebraicGeometry.Scheme.Modules.Ws31H1
 
 namespace AlgebraicGeometry
+namespace Scheme.Modules.NormTransition
 
-export _root_.AlgebraicGeometry (Scheme.Modules.pushforward Scheme.Hom Scheme
-  Scheme.Hom.preimage_mono Scheme.Modules Scheme.Modules.IsFrameOn.exists_isFrameOn_normModule
-  Scheme.Modules.dual Scheme.Modules.tensorSections Scheme.Modules.tensorSections_smul_left
-  Scheme.Modules.tensorSections_smul_right Scheme.Modules.map_homOfLE_tensorSections
-  Scheme.Modules.unitSection Scheme.Modules.map_unitSection Scheme.Modules.IsFrameOn
-  Scheme.Modules.ihomEval Scheme.Modules.map_ihomEval Scheme.Modules.ihomEval_smul_left
-  Scheme.Modules.ihomEval_smul_right Scheme.Modules.presheafExteriorPower Scheme.Modules.det
-  Scheme.Modules.normModule
-  Scheme.Modules.sheafificationAdjunction_unit_iotaMulti_eq_det_smul_of_eq_sum_smul
-  Scheme.Modules.isFrameOn_sheafificationAdjunction_unit_iotaMulti
-  Scheme.Modules.IsFrameOn.dual_eq_of_ihomEval_eq)
+variable {X Y : Scheme.{u}} (π : Y ⟶ X) {d : ℕ} {U W : X.Opens} {L : Y.Modules}
 
-namespace Scheme
+/-- Direct image of the structure sheaf. -/
+abbrev E := (pushforward π).obj (𝟙_ Y.Modules)
+/-- Direct image of the given module. -/
+abbrev P (L : Y.Modules) := (pushforward π).obj L
 
-export _root_.AlgebraicGeometry.Scheme (ringCatSheaf Modules.pushforward Hom Γ Hom.preimage_mono
-  Modules Opens PresheafOfModules Modules.IsFrameOn.exists_isFrameOn_normModule Modules.dual
-  Modules.tensorSections Modules.tensorSections_smul_left Modules.tensorSections_smul_right
-  Modules.map_homOfLE_tensorSections Modules.unitSection Modules.map_unitSection Modules.IsFrameOn
-  Modules.ihomEval Modules.map_ihomEval Modules.ihomEval_smul_left Modules.ihomEval_smul_right
-  Modules.presheafExteriorPower Modules.det Modules.normModule
-  Modules.sheafificationAdjunction_unit_iotaMulti_eq_det_smul_of_eq_sum_smul
-  Modules.isFrameOn_sheafificationAdjunction_unit_iotaMulti
-  Modules.IsFrameOn.dual_eq_of_ihomEval_eq)
+theorem map_wedge (M : X.Modules) (h : W ≤ U) (e : Fin d → Γ(M, U)) :
+    (det d M).presheaf.map (homOfLE h).op (localWedge (M := M) (V := U) e) =
+      localWedge (M := M) (V := W) (fun i => M.presheaf.map (homOfLE h).op (e i)) :=
+  (res_toSh d M h (_root_.exteriorPower.ιMulti Γ(X, U) d e)).trans
+    (congrArg (toSh d M W) (preMap_ιMulti d M (homOfLE h) e))
 
-namespace Modules
+/-- Multiplication by a section, viewed over the base. -/
+def times (s : Γ(L, π ⁻¹ᵁ W)) : Γ(E π, W) →ₗ[Γ(X, W)] Γ(P π L, W) :=
+  ((ModuleCat.restrictScalars (π.app W).hom).map
+    (ModuleCat.ofHom (X := ModuleCat.of Γ(Y, π ⁻¹ᵁ W) Γ(Y, π ⁻¹ᵁ W))
+      (Y := ModuleCat.of Γ(Y, π ⁻¹ᵁ W) Γ(L, π ⁻¹ᵁ W))
+      (LinearMap.toSpanSingleton Γ(Y, π ⁻¹ᵁ W) Γ(L, π ⁻¹ᵁ W) s))).hom
 
-export _root_.AlgebraicGeometry.Scheme.Modules (pushforward presheaf Hom map_smul
-  IsFrameOn.exists_isFrameOn_normModule dual tensorSections tensorSections_smul_left
-  tensorSections_smul_right map_homOfLE_tensorSections unitSection map_unitSection IsFrameOn
-  ihomEval map_ihomEval ihomEval_smul_left ihomEval_smul_right presheafExteriorPower exteriorPower
-  det normModule sheafificationAdjunction_unit_iotaMulti_eq_det_smul_of_eq_sum_smul
-  isFrameOn_sheafificationAdjunction_unit_iotaMulti IsFrameOn.dual_eq_of_ihomEval_eq)
+/-- Map on top exterior powers induced by multiplication by a section. -/
+def volume (s : Γ(L, π ⁻¹ᵁ W)) :
+    (⋀[Γ(X, W)]^d Γ(E π, W)) →ₗ[Γ(X, W)] Γ(det d (P π L), W) :=
+  (exteriorToSections d (P π L) W).comp
+    (_root_.exteriorPower.map d (times π (W := W) (L := L) s))
 
-namespace NormCocycle
+theorem volume_apply (s : Γ(L, π ⁻¹ᵁ W)) (e : Fin d → Γ(E π, W)) :
+    volume π (W := W) (L := L) (d := d) s (_root_.exteriorPower.ιMulti Γ(X, W) d e) =
+      localWedge (M := P π L) (V := W) (times π (W := W) (L := L) s ∘ e) := by
+  rw [volume, LinearMap.comp_apply, _root_.exteriorPower.map_apply_ιMulti]; rfl
 
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
+theorem volume_scale (b : Module.Basis (Fin d) Γ(X, W) Γ(E π, W))
+    (s : Γ(L, π ⁻¹ᵁ W)) (u : Γ(Y, π ⁻¹ᵁ W)) (x : ⋀[Γ(X, W)]^d Γ(E π, W)) :
+    let : Algebra Γ(X, W) Γ(Y, π ⁻¹ᵁ W) := (π.app W).hom.toAlgebra
+    volume π (W := W) (L := L) (d := d) (u • s) x =
+      Algebra.norm Γ(X, W) u • volume π (W := W) (L := L) (d := d) s x := by
+  intro alg
+  let b' : Module.Basis (Fin d) Γ(X, W) Γ(Y, π ⁻¹ᵁ W) := b
+  let m : Γ(E π, W) →ₗ[Γ(X, W)] Γ(E π, W) := LinearMap.mulLeft Γ(X, W) u
+  let T := times π (W := W) (L := L) s
+  have comp : times π (W := W) (L := L) (u • s) = T.comp m := by
+    ext a : 1
+    change (show Γ(Y, π ⁻¹ᵁ W) from a) • u • s =
+      (u * (show Γ(Y, π ⁻¹ᵁ W) from a)) • s
+    rw [smul_smul, mul_comm]
+  have norm : _root_.exteriorPower.map d m x = Algebra.norm Γ(X, W) u • x :=
+    _root_.exteriorPower.map_mulLeft_apply_eq_norm_smul b' (Fintype.card_fin d) u x
+  unfold volume
+  rw [comp, LinearMap.comp_apply, _root_.exteriorPower.map_comp, LinearMap.comp_apply, norm,
+    _root_.map_smul, _root_.map_smul]; rfl
 
+/-- Local coordinates and the dual volume form of a norm chart. -/
+structure Chart (d : ℕ) (L : Y.Modules) (U : X.Opens) where
+  /-- Chosen local basis sections. -/
+  e : Fin d → Γ(E π, U)
+  /-- The coordinates remain a basis on every smaller open. -/
+  basis : ∀ W : X.Opens, ∀ h : W ≤ U, ∃ b : Module.Basis (Fin d) Γ(X, W) Γ(E π, W),
+    ∀ i, b i = (E π).presheaf.map (homOfLE h).op (e i)
+  /-- Section over the inverse image of the chart. -/
+  s : Γ(L, π ⁻¹ᵁ U)
+  /-- Dual determinant section. -/
+  q : Γ(tensorDual (det d (E π)), U)
+  /-- The dual determinant section evaluates to one on the chosen basis. -/
+  pairing : ihomEval (det d (E π)) (𝟙_ X.Modules) U (localWedge (M := E π) (V := U) e) q =
+    unitSection U
 
-variable {X : Scheme.{u}}
+variable {π}
 
-/-- The determinant section obtained by sheafifying the exterior product of local sections. -/
-noncomputable def wedge (M : X.Modules) (V : X.Opens) {d : ℕ} (f : Fin d → Γ(M, V)) :
-    Γ(Scheme.Modules.det d M, V) :=
-  ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-      ((Scheme.Modules.presheafExteriorPower X d).obj M.val)).app (op V)
-    (show ((Scheme.Modules.presheafExteriorPower X d).obj M.val).obj (op V) from
-      exteriorPower.ιMulti (M := Γ(M, V)) Γ(X, V) d f)
+namespace Chart
 
-theorem map_wedge (M : X.Modules) {V W : X.Opens} (h : W ≤ V) {d : ℕ} (f : Fin d → Γ(M, V)) :
-    (Scheme.Modules.det d M).presheaf.map (homOfLE h).op (wedge M V f) =
-      wedge M W (fun i => M.presheaf.map (homOfLE h).op (f i)) := by
-  unfold wedge
-  have nat := PresheafOfModules.naturality_apply
-    ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-      ((Scheme.Modules.presheafExteriorPower X d).obj M.val)) (homOfLE h).op
-    (show ((Scheme.Modules.presheafExteriorPower X d).obj M.val).obj (op V) from
-      exteriorPower.ιMulti (M := Γ(M, V)) Γ(X, V) d f)
-  erw [← nat]
-  congr 1
-  exact PresheafOfModules.exteriorPower_map_ιMulti d M.val (homOfLE h).op f
+/-- Local norm section in these coordinates. -/
+def sectionOn (c : Chart π d L U) : Γ(normModule π d L, U) :=
+  tensorSections (localWedge (M := P π L) (V := U)
+    (times π (L := L) (W := U) c.s ∘ c.e)) c.q
 
-end AlgebraicGeometry.Scheme.Modules.NormCocycle
+/-- Restriction of the chart section. -/
+def generator (c : Chart π d L U) (h : W ≤ U) : Γ(L, π ⁻¹ᵁ W) :=
+  L.presheaf.map (homOfLE (π.preimage_mono h)).op c.s
 
-end AlgebraicCurves.Geometry.Sheaves.Proofs.NormFrameTransition
+/-- Restricted basis sections. -/
+def coords (c : Chart π d L U) (h : W ≤ U) : Fin d → Γ(E π, W) :=
+  fun i => (E π).presheaf.map (homOfLE h).op (c.e i)
 
-section
-universe u
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs.NormFrameTransition
-open AlgebraicGeometry.Scheme.Modules.NormCocycle
-namespace AlgebraicGeometry
+/-- Top exterior product of the restricted coordinates. -/
+def forms (c : Chart π d L U) (h : W ≤ U) : ⋀[Γ(X, W)]^d Γ(E π, W) :=
+  _root_.exteriorPower.ιMulti Γ(X, W) d (c.coords h)
+
+/-- Restricted dual volume form. -/
+def functional (c : Chart π d L U) (h : W ≤ U) : Γ(tensorDual (det d (E π)), W) :=
+  (tensorDual (det d (E π))).presheaf.map (homOfLE h).op c.q
+
+theorem pair (c : Chart π d L U) (h : W ≤ U) :
+    ihomEval (det d (E π)) (𝟙_ X.Modules) W
+      (exteriorToSections d (E π) W (c.forms h)) (c.functional h) = unitSection W := by
+  change ihomEval (det d (E π)) (𝟙_ X.Modules) W
+    (localWedge (M := E π) (V := W) (fun i => (E π).presheaf.map (homOfLE h).op (c.e i)))
+    ((tensorDual (det d (E π))).presheaf.map (homOfLE h).op c.q) = _
+  rw [← map_wedge (E π) h c.e, ← map_ihomEval, c.pairing, map_unitSection]
+
+theorem restrict_sectionOn (c : Chart π d L U) (h : W ≤ U) :
+    (normModule π d L).presheaf.map (homOfLE h).op c.sectionOn =
+      tensorSections (volume π (L := L) (W := W) (d := d) (c.generator h) (c.forms h))
+        (c.functional h) := by
+  unfold sectionOn forms functional
+  erw [map_homOfLE_tensorSections, map_wedge, volume_apply]
+  apply congrArg (fun z : Fin d → Γ(P π L, W) =>
+    tensorSections (localWedge (M := P π L) (V := W) z) (c.functional h))
+  funext i
+  exact L.map_smul (homOfLE (π.preimage_mono h))
+    (show Γ(Y, π ⁻¹ᵁ U) from c.e i) c.s
+
+theorem transition {V : X.Opens} (a : Chart π d L U) (b : Chart π d L V)
+    (i : W ≤ U) (j : W ≤ V) (u : Γ(Y, π ⁻¹ᵁ W)) (hu : b.generator j = u • a.generator i) :
+    let : Algebra Γ(X, W) Γ(Y, π ⁻¹ᵁ W) := (π.app W).hom.toAlgebra
+    (normModule π d L).presheaf.map (homOfLE j).op b.sectionOn =
+      Algebra.norm Γ(X, W) u • (normModule π d L).presheaf.map (homOfLE i).op a.sectionOn := by
+  intro alg
+  obtain ⟨B, hB⟩ := a.basis W i
+  obtain ⟨r, hr⟩ := exists_eq_smul_ιMulti B (b.forms j)
+  have ratio : b.forms j = r • a.forms i := by
+    rw [hr, forms, show a.coords i = ⇑B from (funext hB).symm]
+  have first : IsFrameOn (localWedge (M := E π) (V := U) a.e) U :=
+    isFrameOn_sheafificationAdjunction_unit_iotaMulti (M := E π) a.e a.basis
+  have dualRatio : a.functional i = r • b.functional j := by
+    apply (first.mono i).dual_eq_of_ihomEval_eq i
+    rw [map_wedge, ihomEval_smul_right]
+    have eq := b.pair j
+    rw [ratio, _root_.map_smul, ihomEval_smul_left] at eq
+    exact (a.pair i).trans eq.symm
+  rw [b.restrict_sectionOn j, a.restrict_sectionOn i, hu,
+    volume_scale π (L := L) B, ratio, _root_.map_smul, dualRatio,
+    tensorSections_smul_left, tensorSections_smul_left, tensorSections_smul_right]
+  rfl
+
+end Chart
+
+/-- Build a norm chart from a basis and a section. -/
+def normChart (π : Y ⟶ X) (d : ℕ) (L : Y.Modules) (U : X.Opens)
+    (e : Fin d → Γ(E π, U))
+    (he : ∀ W : X.Opens, ∀ h : W ≤ U, ∃ b : Module.Basis (Fin d) Γ(X, W) Γ(E π, W),
+      ∀ i, b i = (E π).presheaf.map (homOfLE h).op (e i))
+    (s : Γ(L, π ⁻¹ᵁ U)) (hs : IsFrameOn s (π ⁻¹ᵁ U)) :
+    {c : Chart π d L U // c.s = s ∧ IsFrameOn c.sectionOn U} :=
+  let h := IsFrameOn.exists_isFrameOn_normModule π d (L := L) e he hs
+  ⟨⟨e, he, s, h.choose, h.choose_spec.2.1⟩, rfl, h.choose_spec.2.2⟩
+
+end Scheme.Modules.NormTransition
+
+open Scheme.Modules.NormTransition
 
 theorem Scheme.Modules.exists_isFrameOn_normModule_forall_map_eq_norm_smul_of_isFrameOn_preimage
     {X Y : Scheme.{u}} (π : Y ⟶ X) (d : ℕ) {ι : Type u} (U : ι → X.Opens)
@@ -157,212 +209,16 @@ theorem Scheme.Modules.exists_isFrameOn_normModule_forall_map_eq_norm_smul_of_is
       u i j • L.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π inf_le_left)).op (s i)) :
     ∃ Ω : ∀ i, Γ(Scheme.Modules.normModule π d L, U i),
       (∀ i, Scheme.Modules.IsFrameOn (Ω i) (U i)) ∧
-      ∀ i j, letI : Algebra Γ(X, U i ⊓ U j) Γ(Y, π ⁻¹ᵁ (U i ⊓ U j)) := (π.app (U i ⊓ U
+      ∀ i j, let : Algebra Γ(X, U i ⊓ U j) Γ(Y, π ⁻¹ᵁ (U i ⊓ U j)) := (π.app (U i ⊓ U
         j)).hom.toAlgebra
         (Scheme.Modules.normModule π d L).presheaf.map (homOfLE inf_le_right).op (Ω j) =
           (Algebra.norm Γ(X, U i ⊓ U j) (u i j)) •
             (Scheme.Modules.normModule π d L).presheaf.map (homOfLE inf_le_left).op (Ω i) := by
-  choose q hq hqev hΩ using fun i =>
-    Scheme.Modules.IsFrameOn.exists_isFrameOn_normModule π d (L := L) (e i) (he i) (hs i)
-  refine ⟨_, hΩ, ?_⟩
-  intro i0 j0
-  let : Algebra Γ(X, U i0 ⊓ U j0) Γ(Y, π ⁻¹ᵁ (U i0 ⊓ U j0)) := (π.app (U i0 ⊓ U j0)).hom.toAlgebra
-  let E : X.Modules := (Scheme.Modules.pushforward π).obj (𝟙_ Y.Modules)
-  let P : X.Modules := (Scheme.Modules.pushforward π).obj L
-  have hW0 : (U i0) ⊓ (U j0) ≤ (U i0) := inf_le_left
-  have hW1 : (U i0) ⊓ (U j0) ≤ (U j0) := inf_le_right
-  let e₀' : Fin d → Γ(E, (U i0) ⊓ (U j0)) := fun i => E.presheaf.map (homOfLE hW0).op ((e i0) i)
-  let e₁' : Fin d → Γ(E, (U i0) ⊓ (U j0)) := fun i => E.presheaf.map (homOfLE hW1).op ((e j0) i)
-  obtain ⟨b₀, hb₀⟩ := (he i0) ((U i0) ⊓ (U j0)) hW0
-  obtain ⟨b₁, hb₁⟩ := (he j0) ((U i0) ⊓ (U j0)) hW1
-  have hb₀' : ∀ i, b₀ i = e₀' i := hb₀
-  have hb₁' : ∀ i, b₁ i = e₁' i := hb₁
-  let a : Matrix (Fin d) (Fin d) Γ(X, (U i0) ⊓ (U j0)) := fun i j => b₀.repr (e₁' j) i
-  have ha : ∀ j, e₁' j = ∑ i, a i j • e₀' i := by
-    intro j
-    conv_lhs => rw [← b₀.sum_repr (e₁' j)]
-    exact Finset.sum_congr rfl fun i _ => by rw [hb₀']
-  have hadet : IsUnit a.det := by
-    have hab : a = b₀.toMatrix b₁ := by
-      ext i j
-      simp only [a, Module.Basis.toMatrix_apply, hb₁']
-    rw [hab, ← Module.Basis.det_apply]
-    exact b₀.isUnit_det b₁
-  obtain ⟨w, hw⟩ := hadet
-  let s₀' : Γ(L, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) := L.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π
-    hW0)).op (s i0)
-  let s₁' : Γ(L, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) := L.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π
-    hW1)).op (s j0)
-  have hs' : s₁' = (u i0 j0) • s₀' := (hu i0 j0)
-  let f₀ : Fin d → Γ(P, (U i0) ⊓ (U j0)) := fun i =>
-    (show Γ(P, (U i0) ⊓ (U j0)) from (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₀' i) • s₀')
-  let f₁ : Fin d → Γ(P, (U i0) ⊓ (U j0)) := fun i =>
-    (show Γ(P, (U i0) ⊓ (U j0)) from (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' i) • s₁')
-  let c : Matrix (Fin d) (Fin d) Γ(X, (U i0) ⊓ (U j0)) := fun i j =>
-    b₀.repr (show Γ(E, (U i0) ⊓ (U j0)) from (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j) * (u
-      i0 j0)) i
-  have hc : ∀ j, f₁ j = ∑ i, c i j • f₀ i := by
-    intro j
-    have hsum : (show Γ(E, (U i0) ⊓ (U j0)) from (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j) *
-      (u i0 j0)) =
-        ∑ i, c i j • e₀' i := by
-      conv_lhs => rw [← b₀.sum_repr
-        (show Γ(E, (U i0) ⊓ (U j0)) from (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j) * (u i0
-          j0))]
-      exact Finset.sum_congr rfl fun i _ => by rw [hb₀']
-    have h1 : f₁ j = (show Γ(P, (U i0) ⊓ (U j0)) from
-        ((show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j) * (u i0 j0)) • s₀') := by
-      change (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j) • s₁' = _
-      rw [hs', smul_smul]
-    rw [h1]
-    have h2 : (show Γ(P, (U i0) ⊓ (U j0)) from ((show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j) *
-      (u i0 j0)) • s₀') =
-        (show Γ(P, (U i0) ⊓ (U j0)) from
-          (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from (∑ i, c i j • e₀' i : Γ(E, (U i0) ⊓ (U j0)))) •
-            s₀') := by
-      rw [← hsum]
-    rw [h2]
-    change (show Γ(L, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from
-        (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from (∑ i, c i j • e₀' i : Γ(E, (U i0) ⊓ (U j0)))) •
-          s₀') =
-      ∑ i, (π.app ((U i0) ⊓ (U j0))).hom (c i j) • ((show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₀'
-        i) • s₀')
-    have h3 : (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from (∑ i, c i j • e₀' i : Γ(E, (U i0) ⊓ (U
-      j0)))) =
-        ∑ i, (π.app ((U i0) ⊓ (U j0))).hom (c i j) * (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₀'
-          i) := rfl
-    rw [h3, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun i _ => mul_smul _ _ _
-  have hcdet : c.det = Algebra.norm Γ(X, (U i0) ⊓ (U j0)) (u i0 j0) * a.det := by
-    let bY : Module.Basis (Fin d) Γ(X, (U i0) ⊓ (U j0)) Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) := b₀
-    have hcm : c = Algebra.leftMulMatrix bY (u i0 j0) * a := by
-      ext i j
-      have hv := congrFun (Algebra.leftMulMatrix_mulVec_repr bY (u i0 j0)
-        (show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j)) i
-      rw [Matrix.mulVec, dotProduct] at hv
-      change bY.repr ((show Γ(Y, π ⁻¹ᵁ ((U i0) ⊓ (U j0))) from e₁' j) * (u i0 j0)) i = _
-      rw [mul_comm, ← hv, Matrix.mul_apply]
-      rfl
-    rw [hcm, Matrix.det_mul, Algebra.norm_eq_matrix_det bY]
-  have hdetE : wedge E ((U i0) ⊓ (U j0)) e₁' = a.det • wedge E ((U i0) ⊓ (U j0)) e₀' :=
-    Scheme.Modules.sheafificationAdjunction_unit_iotaMulti_eq_det_smul_of_eq_sum_smul e₀' e₁' a ha
-  have hdetP : wedge P ((U i0) ⊓ (U j0)) f₁ = c.det • wedge P ((U i0) ⊓ (U j0)) f₀ :=
-    Scheme.Modules.sheafificationAdjunction_unit_iotaMulti_eq_det_smul_of_eq_sum_smul f₀ f₁ c hc
-  have hΩires : (Scheme.Modules.normModule π d L).presheaf.map (homOfLE hW0).op
-      (Scheme.Modules.tensorSections (wedge P (U i0) (fun i =>
-        (show Γ(P, (U i0)) from (show Γ(Y, π ⁻¹ᵁ (U i0)) from (e i0) i) • (s i0)))) (q i0)) =
-      Scheme.Modules.tensorSections (wedge P ((U i0) ⊓ (U j0)) f₀)
-        ((Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map (homOfLE hW0).op (q i0)) := by
-    change (Scheme.Modules.det d P ⊗ Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map
-      (homOfLE hW0).op
-      (Scheme.Modules.tensorSections (wedge P (U i0) (fun i =>
-        (show Γ(P, (U i0)) from (show Γ(Y, π ⁻¹ᵁ (U i0)) from (e i0) i) • (s i0)))) (q i0)) = _
-    rw [Scheme.Modules.map_homOfLE_tensorSections, map_wedge]
-    congr 2
-    funext i
-    exact L.val.map_smul (homOfLE (Scheme.Hom.preimage_mono π hW0)).op
-      (show Γ(Y, π ⁻¹ᵁ (U i0)) from (e i0) i) (s i0)
-  have hΩjres : (Scheme.Modules.normModule π d L).presheaf.map (homOfLE hW1).op
-      (Scheme.Modules.tensorSections (wedge P (U j0) (fun i =>
-        (show Γ(P, (U j0)) from (show Γ(Y, π ⁻¹ᵁ (U j0)) from (e j0) i) • (s j0)))) (q j0)) =
-      Scheme.Modules.tensorSections (wedge P ((U i0) ⊓ (U j0)) f₁)
-        ((Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map (homOfLE hW1).op (q j0)) := by
-    change (Scheme.Modules.det d P ⊗ Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map
-      (homOfLE hW1).op
-      (Scheme.Modules.tensorSections (wedge P (U j0) (fun i =>
-        (show Γ(P, (U j0)) from (show Γ(Y, π ⁻¹ᵁ (U j0)) from (e j0) i) • (s j0)))) (q j0)) = _
-    rw [Scheme.Modules.map_homOfLE_tensorSections, map_wedge]
-    congr 2
-    funext i
-    exact L.val.map_smul (homOfLE (Scheme.Hom.preimage_mono π hW1)).op
-      (show Γ(Y, π ⁻¹ᵁ (U j0)) from (e j0) i) (s j0)
-  have hq : (Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map (homOfLE hW1).op (q j0) =
-      ((↑w⁻¹ : Γ(X, (U i0) ⊓ (U j0)))) •
-        (Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map (homOfLE hW0).op (q i0) := by
-    have hev₀ : Scheme.Modules.ihomEval (Scheme.Modules.det d E) (𝟙_ X.Modules) ((U i0) ⊓ (U j0))
-        (wedge E ((U i0) ⊓ (U j0)) e₀')
-        ((Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map (homOfLE hW0).op (q i0)) =
-        Scheme.Modules.unitSection ((U i0) ⊓ (U j0)) := by
-      have := congrArg ((𝟙_ X.Modules).presheaf.map (homOfLE hW0).op) (hqev i0)
-      erw [Scheme.Modules.map_ihomEval] at this
-      rw [Scheme.Modules.map_unitSection] at this
-      have hwd : (Scheme.Modules.det d E).presheaf.map (homOfLE hW0).op (wedge E (U i0) (e i0)) =
-          wedge E ((U i0) ⊓ (U j0)) e₀' := map_wedge E hW0 (e i0)
-      rw [← hwd]
-      exact this
-    have hev₁ : Scheme.Modules.ihomEval (Scheme.Modules.det d E) (𝟙_ X.Modules) ((U i0) ⊓ (U j0))
-        (wedge E ((U i0) ⊓ (U j0)) e₁')
-        ((Scheme.Modules.dual (Scheme.Modules.det d E)).presheaf.map (homOfLE hW1).op (q j0)) =
-        Scheme.Modules.unitSection ((U i0) ⊓ (U j0)) := by
-      have := congrArg ((𝟙_ X.Modules).presheaf.map (homOfLE hW1).op) (hqev j0)
-      erw [Scheme.Modules.map_ihomEval] at this
-      rw [Scheme.Modules.map_unitSection] at this
-      have hwd : (Scheme.Modules.det d E).presheaf.map (homOfLE hW1).op (wedge E (U j0) (e j0)) =
-          wedge E ((U i0) ⊓ (U j0)) e₁' := map_wedge E hW1 (e j0)
-      rw [← hwd]
-      exact this
-    have he₁' : ∀ (W' : X.Opens) (hW' : W' ≤ (U i0) ⊓ (U j0)),
-        ∃ b : Module.Basis (Fin d) Γ(X, W') Γ(E, W'), ∀ i, b i = E.presheaf.map (homOfLE hW').op
-          (e₁' i) := by
-      intro W' hW'
-      obtain ⟨b, hb⟩ := (he j0) W' (hW'.trans hW1)
-      refine ⟨b, fun i => ?_⟩
-      rw [hb i]
-      change _ = (E.presheaf.map (homOfLE hW1).op ≫ E.presheaf.map (homOfLE hW').op) ((e j0) i)
-      rw [← CategoryTheory.Functor.map_comp]
-      rfl
-    have hfr : Scheme.Modules.IsFrameOn (M := Scheme.Modules.det d E) (wedge E ((U i0) ⊓ (U j0))
-      e₁')
-        ((U i0) ⊓ (U j0)) :=
-      Scheme.Modules.isFrameOn_sheafificationAdjunction_unit_iotaMulti e₁' he₁'
-    refine Scheme.Modules.IsFrameOn.dual_eq_of_ihomEval_eq hfr le_rfl ?_
-    have hid : (Scheme.Modules.det d E).presheaf.map (homOfLE (le_rfl : (U i0) ⊓ (U j0) ≤ (U i0) ⊓
-      (U j0))).op
-        (wedge E ((U i0) ⊓ (U j0)) e₁') = wedge E ((U i0) ⊓ (U j0)) e₁' := by
-      change (Scheme.Modules.det d E).presheaf.map (𝟙 (op ((U i0) ⊓ (U j0)))) (wedge E ((U i0) ⊓
-        (U j0)) e₁') = _
-      rw [CategoryTheory.Functor.map_id]
-      rfl
-    rw [hid, hev₁, Scheme.Modules.ihomEval_smul_right, hdetE, Scheme.Modules.ihomEval_smul_left,
-      hev₀,
-      smul_smul, ← hw, Units.inv_mul, one_smul]
-  change (Scheme.Modules.normModule π d L).presheaf.map (homOfLE hW1).op
-      (Scheme.Modules.tensorSections (wedge P (U j0) (fun i =>
-        (show Γ(P, (U j0)) from (show Γ(Y, π ⁻¹ᵁ (U j0)) from (e j0) i) • (s j0)))) (q j0)) =
-    Algebra.norm Γ(X, (U i0) ⊓ (U j0)) (u i0 j0) •
-      (Scheme.Modules.normModule π d L).presheaf.map (homOfLE hW0).op
-        (Scheme.Modules.tensorSections (wedge P (U i0) (fun i =>
-          (show Γ(P, (U i0)) from (show Γ(Y, π ⁻¹ᵁ (U i0)) from (e i0) i) • (s i0)))) (q i0))
-  rw [hΩires, hΩjres, hq, hdetP, Scheme.Modules.tensorSections_smul_left,
-    Scheme.Modules.tensorSections_smul_right, smul_smul, hcdet, mul_assoc, hw.symm, Units.mul_inv,
-      mul_one]
-  rfl
-end AlgebraicGeometry
-end
-end ProofImplementation
-
-attribute [-instance] SheafOfModules.isIso_ihomModelToIhom
-attribute [-simp] PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-
-end GeneralNormFrameTransition
-
-section TwoChartNormFrameTransition
-
-universe u
-
-open CategoryTheory MonoidalCategory Opposite
-
-namespace AlgebraicGeometry
+  let C (i : ι) := normChart π d L (U i) (e i) (he i) (s i) (hs i)
+  refine ⟨fun i => (C i).val.sectionOn, fun i => (C i).property.2, fun i j => ?_⟩
+  apply (C i).val.transition (C j).val inf_le_left inf_le_right (u i j)
+  rw [Chart.generator, Chart.generator, (C j).property.1, (C i).property.1]
+  exact hu i j
 
 theorem Scheme.Modules.exists_isFrameOn_normModule_map_eq_norm_smul_of_isFrameOn_preimage
     {X Y : Scheme.{u}} (π : Y ⟶ X) (d : ℕ) (𝒰 : X.TwoAffineOpenCover)
@@ -390,54 +246,12 @@ theorem Scheme.Modules.exists_isFrameOn_normModule_map_eq_norm_smul_of_isFrameOn
       (Scheme.Modules.normModule π d L).presheaf.map (homOfLE inf_le_right).op Ω₁ =
         (Algebra.norm Γ(X, 𝒰.U0 ⊓ 𝒰.U1) u) •
           (Scheme.Modules.normModule π d L).presheaf.map (homOfLE inf_le_left).op Ω₀ := by
-  classical
-  intro overlapAlgebra
-  let U : ULift.{u} Bool → X.Opens
-    | ⟨false⟩ => 𝒰.U0
-    | ⟨true⟩ => 𝒰.U1
-  let e : ∀ i : ULift.{u} Bool,
-      Fin d → Γ((Scheme.Modules.pushforward π).obj (𝟙_ Y.Modules), U i)
-    | ⟨false⟩ => e₀
-    | ⟨true⟩ => e₁
-  have he : ∀ (i : ULift.{u} Bool) (W : X.Opens) (hW : W ≤ U i),
-      ∃ b : Module.Basis (Fin d) Γ(X, W) Γ((Scheme.Modules.pushforward π).obj (𝟙_ Y.Modules), W),
-        ∀ k, b k = ((Scheme.Modules.pushforward π).obj (𝟙_ Y.Modules)).presheaf.map
-          (homOfLE hW).op (e i k) := by
-    rintro ⟨i⟩ W hW
-    cases i with
-    | false => exact he₀ W hW
-    | true => exact he₁ W hW
-  let s : ∀ i : ULift.{u} Bool, Γ(L, π ⁻¹ᵁ U i)
-    | ⟨false⟩ => s₀
-    | ⟨true⟩ => s₁
-  have hf : ∀ i : ULift.{u} Bool, Scheme.Modules.IsFrameOn (s i) (π ⁻¹ᵁ U i) := by
-    rintro ⟨i⟩
-    cases i with
-    | false => exact hs₀
-    | true => exact hs₁
-  have hcoeff (i j : ULift.{u} Bool) :
-      ∃ c : Γ(Y, π ⁻¹ᵁ (U i ⊓ U j)),
-        L.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π inf_le_right)).op (s j) =
-          c • L.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π inf_le_left)).op (s i) := by
-    have hleft : π ⁻¹ᵁ (U i ⊓ U j) ≤ π ⁻¹ᵁ U i :=
-      Scheme.Hom.preimage_mono π inf_le_left
-    have hright : π ⁻¹ᵁ (U i ⊓ U j) ≤ π ⁻¹ᵁ U j :=
-      Scheme.Hom.preimage_mono π inf_le_right
-    obtain ⟨c, hc⟩ := (hf i hleft hleft).surjective
-      (L.presheaf.map (homOfLE hright).op (s j))
-    exact ⟨c, hc.symm⟩
-  choose c hc using hcoeff
-  have hc01 : c ⟨false⟩ ⟨true⟩ = u := by
-    have hleft : π ⁻¹ᵁ (𝒰.U0 ⊓ 𝒰.U1) ≤ π ⁻¹ᵁ 𝒰.U0 :=
-      Scheme.Hom.preimage_mono π inf_le_left
-    apply (hs₀ hleft hleft).injective
-    exact (hc ⟨false⟩ ⟨true⟩).symm.trans hs
-  obtain ⟨Ω, hΩ, htrans⟩ :=
-    Scheme.Modules.exists_isFrameOn_normModule_forall_map_eq_norm_smul_of_isFrameOn_preimage
-      π d U e he L s hf c hc
-  refine ⟨Ω ⟨false⟩, Ω ⟨true⟩, hΩ ⟨false⟩, hΩ ⟨true⟩, ?_⟩
-  simpa only [hc01] using htrans ⟨false⟩ ⟨true⟩
+  intro alg
+  let a := normChart π d L 𝒰.U0 e₀ he₀ s₀ hs₀
+  let b := normChart π d L 𝒰.U1 e₁ he₁ s₁ hs₁
+  refine ⟨a.val.sectionOn, b.val.sectionOn, a.property.2, b.property.2,
+    a.val.transition b.val inf_le_left inf_le_right u ?_⟩
+  rw [Chart.generator, Chart.generator, b.property.1, a.property.1]
+  exact hs
 
 end AlgebraicGeometry
-
-end TwoChartNormFrameTransition

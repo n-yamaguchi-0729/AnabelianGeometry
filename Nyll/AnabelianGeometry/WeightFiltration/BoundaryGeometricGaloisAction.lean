@@ -78,7 +78,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -109,7 +109,7 @@ theorem exists_boundary_geometric_range_action :
         θ.hom ≫ M.toBase = M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
         SemilinearAut.baseAut g = σ.toRingEquiv ∧
         (∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
-          y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+          y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
             M.pointEquivPlace y = g • M.pointEquivPlace x) ∧
         ∃ hS : ∀ p : Place K F,
           p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j,

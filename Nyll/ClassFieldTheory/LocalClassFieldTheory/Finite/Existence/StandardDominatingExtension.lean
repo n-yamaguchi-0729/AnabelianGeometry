@@ -49,11 +49,6 @@ theorem exists_finiteAbelianDominatingStandardLubinTateCompositum
   obtain ⟨d, n, hd, hn, hstandard⟩ :=
     exists_uniformizerPrincipalSubgroup_le_normSubgroup K L ϖ
   let P := standardLubinTateFiniteAbelianCompositum K d n hd
-  have hP :
-      finiteAbelianNormSubgroup K P ≤ localNormSubgroup K L := by
-    simpa [P, ϖ] using
-      (standardLubinTateFiniteAbelianCompositum_nativeNormSubgroup_le
-        K (localNormSubgroup K L) d n hd hn hstandard)
   refine ⟨d, n, hd, hn, ?_⟩
   let E := abstractFixedField K (SeparableClosure K) P.field
   let : Finite
@@ -67,8 +62,9 @@ theorem exists_finiteAbelianDominatingStandardLubinTateCompositum
       K (SeparableClosure K) P.field inferInstance
   let : IsAbelianGalois K E :=
     finiteAbelianSubextension_fixedField_isAbelianGalois K P
-  apply nonempty_algHom_of_normSubgroup_le K L E
-  simpa [E, P, finiteAbelianNormSubgroup] using hP
+  exact nonempty_algHom_of_normSubgroup_le K L E
+    (standardLubinTateFiniteAbelianCompositum_nativeNormSubgroup_le
+      K (localNormSubgroup K L) d n hd hn hstandard)
 
 /-- Every finite abelian local extension embeds in a represented finite
 abelian fixed field obtained from the standard unramified/Lubin--Tate

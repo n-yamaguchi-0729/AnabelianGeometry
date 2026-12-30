@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,14 +35,16 @@ omit [IsAlgClosed κ] in
 on its open chart. -/
 theorem coefficientBaseChangeIso_projective_model_chart
     {C U : Scheme} (c : C ⟶ Spec (.of k)) (i : U ⟶ C)
-    (eC : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅ pullback c (specMap k κ))
+    (eC : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅ pullback c
+      (specMap k κ))
     (heC : eC.hom ≫ pullback.snd c (specMap k κ) = (π κ 1))
-    (j : pullback (specMap k κ) (i ≫ c) ⟶ (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
+    (j : pullback (specMap k κ) (i ≫ c) ⟶ (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule
+      (Fin 2) κ)))
     (hproj : j ≫ eC.hom ≫ pullback.fst c (specMap k κ) =
       pullback.snd (specMap k κ) (i ≫ c) ≫ i)
     (hbase : j ≫ (π κ 1) = pullback.fst (specMap k κ) (i ≫ c))
-    (σ : Gal(κ/k)) (θ : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅
-      (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
+    (σ : Gal(κ/k)) (θ : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅
+      (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
     (hθproj : θ.hom ≫ eC.hom ≫ pullback.fst c (specMap k κ) =
       eC.hom ≫ pullback.fst c (specMap k κ))
     (hθbase : θ.hom ≫ (π κ 1) = (π κ 1) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom)) :
@@ -63,12 +65,16 @@ theorem geometricOpenIso_equivariant_of_projective_boundary
     {C₁ U₁ C₂ U₂ : Scheme}
     (c₁ : C₁ ⟶ Spec (.of k)) (i₁ : U₁ ⟶ C₁)
     (c₂ : C₂ ⟶ Spec (.of k)) (i₂ : U₂ ⟶ C₂)
-    (eC₁ : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅ pullback c₁ (specMap k κ))
-    (eC₂ : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅ pullback c₂ (specMap k κ))
+    (eC₁ : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅ pullback c₁
+      (specMap k κ))
+    (eC₂ : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅ pullback c₂
+      (specMap k κ))
     (heC₁ : eC₁.hom ≫ pullback.snd c₁ (specMap k κ) = (π κ 1))
     (heC₂ : eC₂.hom ≫ pullback.snd c₂ (specMap k κ) = (π κ 1))
-    (j₁ : pullback (specMap k κ) (i₁ ≫ c₁) ⟶ (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
-    (j₂ : pullback (specMap k κ) (i₂ ≫ c₂) ⟶ (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
+    (j₁ : pullback (specMap k κ) (i₁ ≫ c₁) ⟶ (AlgebraicGeometry.Proj
+      (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
+    (j₂ : pullback (specMap k κ) (i₂ ≫ c₂) ⟶ (AlgebraicGeometry.Proj
+      (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
     [IsOpenImmersion j₂]
     (hproj₁ : j₁ ≫ eC₁.hom ≫ pullback.fst c₁ (specMap k κ) =
       pullback.snd (specMap k κ) (i₁ ≫ c₁) ≫ i₁)
@@ -79,8 +85,8 @@ theorem geometricOpenIso_equivariant_of_projective_boundary
     (J : pullback (specMap k κ) (i₁ ≫ c₁) ≅ pullback (specMap k κ) (i₂ ≫ c₂))
     (F : (κ × κ) ≃ₗ[κ] (κ × κ))
     (hJ : J.hom ≫ j₂ = j₁ ≫ (pairLinearCoordinateIso F).hom)
-    (σ : Gal(κ/k)) (θ₁ θ₂ : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅
-      (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
+    (σ : Gal(κ/k)) (θ₁ θ₂ : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) ≅
+      (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)))
     (g₁ g₂ : SemilinearAut κ (RatFunc κ))
     (hθ₁proj : θ₁.hom ≫ eC₁.hom ≫ pullback.fst c₁ (specMap k κ) =
       eC₁.hom ≫ pullback.fst c₁ (specMap k κ))
@@ -89,11 +95,11 @@ theorem geometricOpenIso_equivariant_of_projective_boundary
     (hθ₁base : θ₁.hom ≫ (π κ 1) = (π κ 1) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom))
     (hθ₂base : θ₂.hom ≫ (π κ 1) = (π κ 1) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom))
     (hg₁ : ∀ x y : SchemeHomOver (𝟙 (Spec (.of κ))) (π κ 1),
-      y.1 ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+      y.val ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
         (projectiveLineRatFuncModel κ).pointEquivPlace y =
           g₁ • (projectiveLineRatFuncModel κ).pointEquivPlace x)
     (hg₂ : ∀ x y : SchemeHomOver (𝟙 (Spec (.of κ))) (π κ 1),
-      y.1 ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+      y.val ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
         (projectiveLineRatFuncModel κ).pointEquivPlace y =
           g₂ • (projectiveLineRatFuncModel κ).pointEquivPlace x)
     (hgbase : SemilinearAut.baseAut g₁ = SemilinearAut.baseAut g₂)

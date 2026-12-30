@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729)
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,12 +32,6 @@ namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
 
-local instance compactBoundaryGaloisKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
-
 variable
     (k K : Type) [Field k] [Field K] [CharZero K] [IsAlgClosed K]
     [Algebra k K] [IsSepClosure k K]
@@ -60,7 +54,7 @@ variable
     (hbase₁ : j₁ ≫ M₁.toBase = pullback.fst (specMap k K) (i₁ ≫ c₁))
     [Algebra F₁ (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField]
     (hfield₁ : algebraMap F₁ (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField =
-      (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
+      (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
     {Ω₁ : Type} [Field Ω₁] [Algebra (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField Ω₁]
       [Algebra F₁ Ω₁]
     [IsScalarTower F₁ (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField Ω₁]
@@ -93,7 +87,7 @@ variable
     (hbase₂ : j₂ ≫ M₂.toBase = pullback.fst (specMap k K) (i₂ ≫ c₂))
     [Algebra F₂ (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField]
     (hfield₂ : algebraMap F₂ (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField =
-      (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
+      (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
     {Ω₂ : Type} [Field Ω₂] [Algebra (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField Ω₂]
       [Algebra F₂ Ω₂]
     [IsScalarTower F₂ (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField Ω₂]
@@ -177,14 +171,14 @@ theorem markedProP_boundary_correspondence_galois_equivariance_of_alignedCompari
           θ₁.hom ≫ M₁.toBase = M₁.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₁ = σ.toRingEquiv ∧
           ∀ z w : SchemeHomOver (𝟙 (Spec (.of K))) M₁.toBase,
-            w.1 ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.1 →
+            w.val ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
               M₁.pointEquivPlace w = g₁ • M₁.pointEquivPlace z) ∧
         (θ₂.hom ≫ eC₂.hom ≫ pullback.fst c₂ (specMap k K) =
             eC₂.hom ≫ pullback.fst c₂ (specMap k K) ∧
           θ₂.hom ≫ M₂.toBase = M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₂ = σ.toRingEquiv ∧
           ∀ z w : SchemeHomOver (𝟙 (Spec (.of K))) M₂.toBase,
-            w.1 ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.1 →
+            w.val ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
               M₂.pointEquivPlace w = g₂ • M₂.pointEquivPlace z) ∧
         ∃ (hS₁ : ∀ p : Place K F₁,
               p ∈ M₁.openBoundaryPlaces j₁ ↔ g₁ • p ∈ M₁.openBoundaryPlaces j₁)

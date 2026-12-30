@@ -11,7 +11,7 @@ public import Nyll.SchemeTheory.Morphisms.FiniteFieldRelativeFixedScheme
 public import Nyll.SchemeTheory.Morphisms.Frobenius
 public import Nyll.SchemeTheory.Morphisms.FrobeniusOver
 public import Nyll.SchemeTheory.Etale.Neighborhoods
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Mathlib.AlgebraicGeometry.Cover.Open
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.AlgebraicGeometry.Morphisms.Basic

@@ -64,12 +64,12 @@ theorem kummerExtension_finrank {Ω : Type*} [Field Ω] [Algebra K Ω]
     (S : Finset (Place k K)) (hS : S.Nonempty) :
     Module.finrank K (kummerExtension (Ω := Ω) n S) = (n : ℕ) ^ S.card := by
   let Δ := kummerSubgroup n S
-  let E := kummerRadicalExtension (K := K) (Omega := Ω) n Δ.1
+  let E := kummerRadicalExtension (K := K) (Omega := Ω) n Δ.val
   let R := RestrictedRadicalQuotient n Δ
   have hR : Finite R := finite_restrictedRadicalQuotient n S
   have hE : FiniteDimensional K E :=
     kummerRadicalExtension_finiteDimensional_of_finite_quotient n hn hmu Δ
-  have hGalois : IsGalois K E := kummerRadicalExtension_isGalois n Δ.1
+  have hGalois : IsGalois K E := kummerRadicalExtension_isGalois n Δ.val
   obtain ⟨dual⟩ := finiteNthRootsCharacterDuality (G := R) (K := K) (L := E)
     n hmu (restrictedRadicalQuotient_pow_eq_one n Δ)
   have hdegree : Module.finrank K E = Nat.card R :=

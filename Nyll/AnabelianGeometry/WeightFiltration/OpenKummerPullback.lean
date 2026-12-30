@@ -25,6 +25,8 @@ computes their characters on the same root, and uses generic injectivity.
 
 universe uGeom uField₁ uField₂
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory AlgebraicCurve
@@ -49,7 +51,7 @@ theorem properKummer_pullback_eq_openKummer
     (hinterior : ∀ (y : X) (x : closedPoints M.C),
       x.val = j y → M.placeOfPoint x ∉ S)
     [Algebra M.C.functionField X.functionField]
-    (hfield : algebraMap M.C.functionField X.functionField = j.functionFieldMap hj)
+    (hfield : algebraMap M.C.functionField X.functionField = j.denseFieldMap hj)
     {Ω : Type uGeom} [Field Ω] [Algebra X.functionField Ω] [Algebra M.C.functionField Ω]
     [IsScalarTower M.C.functionField X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure M.C.functionField Ω] [IsSepClosure X.functionField Ω]
@@ -82,7 +84,7 @@ theorem properKummer_pullback_eq_openKummer
       EtaleFundamentalGroups.Cohomology.constantCohomologyPullback
         (X.fromSpecStalk (genericPoint X)) A 1 co
   rw [finiteH1Pullback_genericPoint j hj ηo A]
-  have hspec : Spec.map (CommRingCat.ofHom (j.functionFieldMap hj)) =
+  have hspec : Spec.map (CommRingCat.ofHom (j.denseFieldMap hj)) =
       (Spec.map (CommRingCat.ofHom (algebraMap M.C.functionField X.functionField))) := by
     rw [← hfield]
   rw [hspec]

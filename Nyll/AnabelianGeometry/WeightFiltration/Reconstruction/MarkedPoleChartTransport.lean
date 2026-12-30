@@ -1,15 +1,15 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.MarkedPolePullbackSpan
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverStageBaseChangeIsosStructureSheaf
 public import Nyll.SchemeTheory.Morphisms.MarkedAffineSectionEvaluation
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.IsAffineOpenLinearEquivTensorSections
 
 /-! # Transport of marked pole charts under proper curve isomorphisms -/
 
@@ -21,7 +21,6 @@ open AlgebraicGeometry AlgebraicGeometry.Scheme.TwoAffineOpenCover
 open AlgebraicCurves.RelativeDivisors CategoryTheory CategoryTheory.Limits
 open AlgebraicCurves.Geometry.Schemes.Proofs
 open Scheme_TwoAffineOpenCover_exists_stage_baseChangeIsos_structureSheaf
-open Scheme_isAffineOpen_and_exists_linearEquiv_tensor_sections_of_isPullback
 open AlgebraicGeometry.RelPicard.LFP.StageTransport
 
 namespace AnabelianGeometry.WeightFiltration
@@ -43,7 +42,7 @@ private theorem markedSectionIdealPower_comap_of_iso
       _ = t.ker := congrArg Scheme.Hom.ker hPB.isoPullback_hom_fst
   induction n with
   | zero => simp only [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.comap_top]
-  | succ n ih => rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih, hKer]
+  | succ n ih => rw [pow_succ, pow_succ, Stacks.IdealSheaf.comap_mul, ih, hKer]
 
 private theorem poleChart_preimage_eq
     {X Y : Scheme.{u}} (f : Y ⟶ X) (I : X.IdealSheafData) (J : Y.IdealSheafData)
@@ -100,11 +99,11 @@ theorem exists_markedPoleChartAlgEquiv_of_iso
   have hInv (z : Γ(Y, V)) : e.symm z = e' z := by
     obtain ⟨w, rfl⟩ := e.surjective z
     rw [e.symm_apply_apply, he, he']
-    have hc := E163G5A.appLE_comp_appLE_eq_id E.inv E.hom E.inv_hom_id U V
-      hChart.ge hInvChart.ge
-    change w = (E.hom.appLE U V hChart.ge ≫ E.inv.appLE V U hInvChart.ge) w
-    rw [hc]
-    rfl
+    have hc : E.hom.appLE U V hChart.ge ≫ E.inv.appLE V U hInvChart.ge = 𝟙 _ := by
+      rw [Scheme.Hom.appLE_comp_appLE]
+      exact (Scheme.Hom.appLE_congr_hom E.inv_hom_id U U _ le_rfl).trans
+        ((Scheme.Hom.appLE_eq_app (𝟙 X)).trans (Scheme.Hom.id_app U))
+    exact congrArg (fun z : Γ(X, U) ⟶ Γ(X, U) => z w) hc.symm
   refine ⟨hChart, e, he, ?_, ?_, ?_⟩
   · intro m
     ext z

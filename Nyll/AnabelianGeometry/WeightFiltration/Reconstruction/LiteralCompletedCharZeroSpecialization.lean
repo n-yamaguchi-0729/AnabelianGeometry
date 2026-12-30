@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -85,7 +85,7 @@ theorem exists_completedDVR_fullTameAbelianSpecialization_residueCharZero
     ∃ r : π₁ᵉᵗ(y ≫ b) →ₜ* A,
       (∀ z, r (fundamentalGroupHom b y z) =
         TopologicalAbelianization.mk G (tameProjection d j y z)) ∧
-      let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+      let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
         (fundamentalGroupHom g x)
       Function.Bijective (TopologicalAbelianization.lift (r.comp α)) := by
   intro G A
@@ -100,7 +100,7 @@ theorem exists_completedDVR_fullTameAbelianSpecialization_residueCharZero
   let J := TopologicalAbelianization.congr (tameProjectionEquivOfCharZero d j y)
   let T := TopologicalAbelianization.congr (continuousConjAut t)
   let e := eₛ.symm.trans J
-  let r := (ContinuousMonoidHom.toContinuousMonoidHom e).comp
+  let r := (ContinuousMonoidHom.ofClass e).comp
     (TopologicalAbelianization.mkₜ (π₁ᵉᵗ(y ≫ b)))
   refine ⟨r, fun z => ?_, ?_⟩
   · change J (eₛ.symm (eₛ (TopologicalAbelianization.mk _ z))) = _
@@ -109,7 +109,7 @@ theorem exists_completedDVR_fullTameAbelianSpecialization_residueCharZero
   · intro α
     let F := eη.trans (T.trans e)
     have hF : TopologicalAbelianization.lift (r.comp α) =
-        ContinuousMonoidHom.toContinuousMonoidHom F := by
+        ContinuousMonoidHom.ofClass F := by
       apply TopologicalAbelianization.hom_ext
       intro z
       rfl

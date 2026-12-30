@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -225,29 +225,26 @@ theorem namedSquareModel_prescribed_model_inertia_projection
     let _AKL : Algebra K L := finiteEtaleFunctionFieldAlgebra W
     let _hKLfinite : FiniteDimensional K L :=
       finiteDimensional_functionField_of_finiteEtale_isConnected W
-    let hKLsep : Algebra.IsSeparable K L :=
+    let : Algebra.IsSeparable K L :=
       isSeparable_functionField_of_finiteEtale_isConnected W
     let lift := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let emb := finiteEtaleGenericHomFunctionFieldAlgHom W lift
     let _ALΩ : Algebra L Ω := emb.toRingHom.toAlgebra
-    let hKLΩ : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (emb.commutes z).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom emb
     let _hSepL : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K, Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
-    let AkL : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
-    let hkKL : IsScalarTower k K L := IsScalarTower.of_algebraMap_eq' rfl
+    let : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
+    let : IsScalarTower k K L := IsScalarTower.of_algebraMap_eq' rfl
     let e := J.hom.functionFieldRingEquivOfIsOpenImmersion
-    let ANL : Algebra N.functionField L := e.toRingHom.toAlgebra
+    let : Algebra N.functionField L := e.toRingHom.toAlgebra
     let _ANΩ : Algebra N.functionField Ω := (emb.toRingHom.comp e.toRingHom).toAlgebra
     let _hNLΩ : IsScalarTower N.functionField L Ω := IsScalarTower.of_algebraMap_eq' rfl
     ∀ (A : Algebra k N.functionField),
-      let modelConstants : Algebra k N.functionField := A
+      let : Algebra k N.functionField := A
       ∀ (he : ∀ a : k, e (algebraMap k N.functionField a) = algebraMap k L a),
-      let eAlg : N.functionField ≃ₐ[k] L := { e with commutes' := he }
+      let eAlg : N.functionField ≃ₐ[k] L := AlgEquiv.ofCommutes e he
       ∀ (hsep : IsSepClosure N.functionField Ω),
-      let modelSeparableClosure : IsSepClosure N.functionField Ω := hsep
+      let : IsSepClosure N.functionField Ω := hsep
       ∀ (p : Place k N.functionField)
         (Qmodel : Ideal (normalizationCommAlgCat p.toValuationSubring Ω)),
       Qmodel.IsMaximal →

@@ -22,8 +22,6 @@ open AlgebraicGeometry.GeneralizedJacobian
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (I : M.C.IdealSheafData) (hI : I.IsInvertible)

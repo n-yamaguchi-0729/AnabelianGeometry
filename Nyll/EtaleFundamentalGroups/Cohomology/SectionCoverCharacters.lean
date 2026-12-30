@@ -31,6 +31,7 @@ universe u v
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory TopologicalSpace
 open AlgebraicGeometry.FiniteEtale EtaleCohomology.Classical ProCGroups.Abelian
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology)
 open scoped TensorProduct
 
 namespace EtaleFundamentalGroups.Cohomology
@@ -96,8 +97,8 @@ theorem exists_finiteEtale_arithmeticFrobenius_characterComparison
       πA g = FiniteField.frobeniusAlgEquivOfAlgebraic k L ∧
       ∀ a : rationalEllAdicCohomology ℓ (Limits.pullback (A.hom ≫ f) b) 1,
         rationalConstantFieldKernelCharacterEquiv k L A.left y ℓ
-            (rationalEllAdicFrobenius ℓ k L A.left 1 a) =
-          ((padicCharacterPullback ℓ (ContinuousMonoidHom.toContinuousMonoidHom
+            (finiteFieldFrobeniusRationalEllAdicCohomology k L A.left ℓ 1 a) =
+          ((padicCharacterPullback ℓ (ContinuousMonoidHom.ofClass
             (ProCGroups.Subgroup.conjNormalContinuousMulEquiv πA.toMonoidHom.ker g))).baseChange
               ℚ_[ℓ]) (rationalConstantFieldKernelCharacterEquiv k L A.left y ℓ a) := by
   intro _overA _connectedA πA _moduleKernel
@@ -136,7 +137,7 @@ theorem exists_finiteEtale_arithmeticFrobenius_characterComparison
     exact congrArg CommRingCat.Hom.hom hc
   let : IsScalarTower k A.left.functionField Ω :=
     IsScalarTower.of_algebraMap_eq' htower.symm
-  let : IsDominant j := genericPoint_isDominant A.left
+  let : IsDominant j := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint A.left
   let : QuasiCompact j :=
     { isCompact_preimage := fun U _ _ => (Set.toFinite (j ⁻¹' U)).isCompact }
   exact exists_arithmeticFrobenius_characterComparison k L A.left.functionField Ω
@@ -163,7 +164,7 @@ theorem exists_firstSectionCover_characterFrobenius
       let _moduleG := padicCharacterModule ℓ G
       let V := rationalEllAdicCohomology ℓ (Limits.pullback (A.left ↘ Spec (.of k)) b) 1
       let W := TensorProduct ℤ_[ℓ] ℚ_[ℓ] (Additive (G →ₜ* Multiplicative ℤ_[ℓ]))
-      let Φ : Module.End ℚ_[ℓ] V := rationalEllAdicFrobenius ℓ k L A.left 1
+      let Φ : Module.End ℚ_[ℓ] V := finiteFieldFrobeniusRationalEllAdicCohomology k L A.left ℓ 1
       let Cg : ∀ (g : Aut (fiber (xi ≫ Limits.pullback.snd b f)))
           (_hg : arithmeticFirstMk π.toMonoidHom.ker g ∈ H), Module.End ℚ_[ℓ] W :=
         fun g hg =>
@@ -204,7 +205,7 @@ theorem exists_firstSectionCover_characterFrobenius
     k L f A y (hy.trans hX) (hyL.trans hL) ℓ
   let g := j gA
   have hg : arithmeticFirstMk π.toMonoidHom.ker g ∈ H := hjrange.le ⟨gA, rfl⟩
-  let cA := ContinuousMonoidHom.toContinuousMonoidHom
+  let cA := ContinuousMonoidHom.ofClass
     (ProCGroups.Subgroup.conjNormalContinuousMulEquiv πA.toMonoidHom.ker gA)
   let cG := MixedAbelianProSigma.originalFirstCoverConjugation π.toMonoidHom.ker H g hg
   have hconj (v : πA.toMonoidHom.ker) : EK (cA v) = cG (EK v) := by

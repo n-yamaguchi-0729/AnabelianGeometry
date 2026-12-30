@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,31 +48,13 @@ theorem separableAlong_openCover_of_actual_square
   let : Algebra X.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
   have hsep : Algebra.IsSeparable X.functionField W.left.functionField :=
     isSeparable_functionField_of_finiteEtale_isConnected W
-  have : IsIntegral ((Functor.id Scheme).obj W.left) := hIntegral
-  have : IsIntegral ((Functor.fromPUnit X).obj W.right) :=
-    inferInstanceAs (IsIntegral X)
-  let hj : DenseRange j :=
-    j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j
-  let hk : DenseRange k :=
-    k.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace k
-  let hw : DenseRange W.hom := finiteEtale_hom_denseRange_of_isConnected W
-  let φ := M.finiteCurveFieldMap N d hd hsurj
-  let : Algebra F E := algebraAlong φ
-  have hcomp :
-      (k.functionFieldMap hk).comp (d.functionFieldMap hsurj.denseRange) =
-        (W.hom.functionFieldMap hw).comp (j.functionFieldMap hj) := by
-    rw [functionFieldMap_comp_of_dense d hsurj.denseRange k hk,
-      functionFieldMap_comp_of_dense (X := M.C) (Y := X) (Z := W.left) j hj W.hom hw]
-    congr 1
+  let : Algebra F E := algebraAlong (M.finiteCurveFieldMap N d hd hsurj)
   change Algebra.IsSeparable F E
   refine (Algebra.IsSeparable.iff_of_equiv_equiv
     (M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion)
     (N.ffEquiv.trans k.functionFieldRingEquivOfIsOpenImmersion) ?_).mpr hsep
   ext a
-  change W.hom.functionFieldMap hw (j.functionFieldMap hj (M.ffEquiv a)) =
-    k.functionFieldMap hk (N.ffEquiv (φ a))
-  rw [finiteCurveFieldMap_eq_actual_functionFieldMap M N d hd hsurj a]
-  exact (DFunLike.congr_fun hcomp (M.ffEquiv a)).symm
+  exact openCover_fieldMap_commutes M N j W d hd hsurj k hsquare a
 
 /-- A connected finite etale open cover still has nonempty actual boundary in
 arbitrary characteristic. Separability is supplied by the original open square. -/

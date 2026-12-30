@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -71,10 +71,7 @@ theorem connectedCover_chosenExtendingPlaceWild_projection
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (j.commutes z).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K,
         Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -126,13 +123,13 @@ theorem connectedCover_chosenExtendingPlaceWild_projection
         (U.fromSpecStalk (genericPoint U))).toMonoidHom.comp
           (actualNormalizationInertiaInclusion v.toValuationSubring K Ω Q).hom'
       continuous_toFun := (fieldSourceAbsoluteGaloisHom K Ω
-        (U.fromSpecStalk (genericPoint U))).continuous.comp continuous_subtype_val }
+        (U.fromSpecStalk (genericPoint U))).continuous.comp continuous_subtypeVal }
   let fR : (actualNormalizationInertiaGroup r.toValuationSubring L Ω R).carrier →ₜ*
       π₁ᵉᵗ(ξ L Ω ≫ jL) :=
     { toMonoidHom := (fieldSourceAbsoluteGaloisHom L Ω jL).toMonoidHom.comp
         (actualNormalizationInertiaInclusion r.toValuationSubring L Ω R).hom'
       continuous_toFun := (fieldSourceAbsoluteGaloisHom L Ω jL).continuous.comp
-        continuous_subtype_val }
+        continuous_subtypeVal }
   have hA : fA.toMonoidHom.range = genericPlaceInertia U v Q := by
     rw [genericPlaceInertia_eq_absoluteInertiaImage U v Q,
       absoluteGenericGaloisToFundamentalGroup_eq_fieldSourceAbsoluteGaloisHom]

@@ -112,32 +112,30 @@ private theorem modelIso_eq_refl_of_genus_pos_of_openFullAbelianAction_eq_id
     (hC : C.hom ≫ M.toBase = M.toBase) (hcomm : I.hom ≫ j = j ≫ C.hom)
     (t : fiber (x ≫ I.hom) ≅ fiber x)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom I.hom x)) =
       ContinuousMonoidHom.id (TopologicalAbelianization π₁ᵉᵗ(x)))
     (p : closedPoints M.C) (hp : C.hom p.val = p.val)
     (hg : 0 < geometricGenus K M.toBase) : C = Iso.refl M.C := by
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   let ε : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase :=
     (pointEquivClosedPoint M.toBase).symm p
-  have hεpoint : ε.1 (IsLocalRing.closedPoint K) = p.val :=
+  have hεpoint : ε.val (IsLocalRing.closedPoint K) = p.val :=
     congrArg Subtype.val ((pointEquivClosedPoint M.toBase).apply_symm_apply p)
-  have hε : ε.1 ≫ C.hom = ε.1 := by
+  have hε : ε.val ≫ C.hom = ε.val := by
     apply ext_of_apply_closedPoint_eq M.toBase
     · rw [Category.assoc, hC]
-      exact ε.2
-    · exact ε.2
-    · change C.hom (ε.1 (IsLocalRing.closedPoint K)) = ε.1 (IsLocalRing.closedPoint K)
+      exact ε.property
+    · exact ε.property
+    · change C.hom (ε.val (IsLocalRing.closedPoint K)) = ε.val (IsLocalRing.closedPoint K)
       rw [hεpoint, hp]
   obtain ⟨s, hs⟩ := exists_fullAbelianAction_eq_id_of_surjective_square
     I.hom j C.hom hcomm x (fundamentalGroupHom_surjective_of_isOpenImmersion j x) t hAb
   have hproper := pointed_fullAbelianAction_eq_id_of_fullAbelianAction_eq_id
-    C.hom (x ≫ j) ε.1 hε s hs
+    C.hom (x ≫ j) ε.val hε s hs
   let σ : SchemeHomOver M.toBase M.toBase := ⟨C.hom, hC⟩
   have hσ : schemeHomOverComp ε σ = ε := Subtype.ext hε
   have hσid := endomorphism_eq_id_of_genus_pos_of_pointedFullAbelianAction_eq_id
@@ -161,14 +159,11 @@ theorem openCurveIso_eq_refl_of_uniqueBoundary_of_fullAbelianAction_eq_id
     (I : U ≅ U) (hI : I.hom ≫ j ≫ M.toBase = j ≫ M.toBase)
     (t : fiber (x ≫ I.hom) ≅ fiber x)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom I.hom x)) =
       ContinuousMonoidHom.id (TopologicalAbelianization π₁ᵉᵗ(x))) :
     I = Iso.refl U := by
   let : Nonempty U := ⟨x (IsLocalRing.closedPoint Ω)⟩
-  let : IsIntegral M.C := M.isIntegral
-  let : IsProper M.toBase := M.isProper
-  let : SmoothOfRelativeDimension 1 M.toBase := M.smooth
   have hsem : I.hom ≫ (j ≫ M.toBase) ≫
       Spec.map (CommRingCat.ofHom (RingEquiv.refl K).toRingHom) = j ≫ M.toBase := by
     simpa only [RingEquiv.toRingHom_refl', CommRingCat.ofHom_id, Spec.map_id,
@@ -197,7 +192,7 @@ variable
     (j : U ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F U.functionField]
     (hfield : algebraMap F U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra U.functionField Ω] [Algebra F Ω]
     [IsScalarTower F U.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure U.functionField Ω] [IsSepClosure F Ω]
@@ -222,7 +217,7 @@ theorem openCurveIso_eq_refl_of_genus_pos_of_fullAbelianAction_eq_id
     (I : U ≅ U) (hI : I.hom ≫ j ≫ M.toBase = j ≫ M.toBase)
     (t₀ : fiber (xi ≫ I.hom) ≅ fiber xi)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
           (fundamentalGroupHom I.hom xi)) =
       ContinuousMonoidHom.id (TopologicalAbelianization G)) :
     I = Iso.refl U := by
@@ -250,13 +245,10 @@ theorem openCurveIso_eq_refl_of_genus_pos_of_fullAbelianAction_eq_id_of_nonempty
     (I : U ≅ U) (hI : I.hom ≫ j ≫ M.toBase = j ≫ M.toBase)
     (t₀ : fiber (xi ≫ I.hom) ≅ fiber xi)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
           (fundamentalGroupHom I.hom xi)) =
       ContinuousMonoidHom.id (TopologicalAbelianization G)) :
     I = Iso.refl U := by
-  let : IsIntegral M.C := M.isIntegral
-  let : IsProper M.toBase := M.isProper
-  let : SmoothOfRelativeDimension 1 M.toBase := M.smooth
   have hsem : I.hom ≫ (j ≫ M.toBase) ≫
       Spec.map (CommRingCat.ofHom (RingEquiv.refl K).toRingHom) = j ≫ M.toBase := by
     simpa only [RingEquiv.toRingHom_refl', CommRingCat.ofHom_id, Spec.map_id,
@@ -288,7 +280,7 @@ theorem openCurveIso_eq_refl_of_fullAbelianAction_eq_id_all_genus
     (I : U ≅ U) (hI : I.hom ≫ j ≫ M.toBase = j ≫ M.toBase)
     (t₀ : fiber (xi ≫ I.hom) ≅ fiber xi)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
           (fundamentalGroupHom I.hom xi)) =
       ContinuousMonoidHom.id (TopologicalAbelianization G)) :
     I = Iso.refl U := by

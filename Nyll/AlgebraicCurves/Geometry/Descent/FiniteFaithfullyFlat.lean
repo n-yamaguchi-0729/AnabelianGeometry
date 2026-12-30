@@ -1,102 +1,124 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_DescentAction_effective_of_finiteEtale.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
-
-Local generalization to finitely presented faithfully flat finite algebras:
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-Authors of the generalization: Naganori Yamaguchi (assisted by OpenAI Codex).
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
-public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
+public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
+public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.RingHom.Flat
+public import Mathlib.RingTheory.RingHom.Finite
+public import Mathlib.RingTheory.RingHom.FinitePresentation
+public import Mathlib.Tactic.CategoryTheory.Reassoc
 public import Nyll.AlgebraicCurves.Geometry.Descent.DescentAction
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Quotients.QuotientFiniteLocallyFreeEquivalenceRelation
 public import Nyll.AlgebraicCurves.Geometry.Descent.DescentActionEffectivePullback
 
-/-!
-# Effective descent along finite faithfully flat covers
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+public import Mathlib.RingTheory.FinitePresentation
 
-The quotient of the actual finite locally free equivalence relation associated with a
-covering action supplies its descended scheme. Finite presentation is sufficient;
-no separability of the covering algebra is needed. In particular this applies to
-arbitrary finite field extensions, including purely inseparable ones.
+/-! # Effective descent for finite locally free maps
+
+The action graph gives the kernel pair of its orbit quotient. The
+structure map is constant on that pair and hence descends. Affine
+neighbourhoods are needed only for the individual orbits.
 -/
-
-@[expose] public section
-
-universe u
 
 open CategoryTheory CategoryTheory.Limits
 
 namespace AlgebraicGeometry.DescentAction
 
-/-- A descent action over a finite, finitely presented, faithfully flat algebra is effective
-when every finite set of points of its source has an affine neighborhood. -/
-theorem effective_of_finite_faithfullyFlat
+universe u
+
+public theorem effective_of_finiteLocallyFree_orbits
+    {S T X : Scheme.{u}} {s : T ⟶ S} [IsFinite s] [Flat s] [LocallyOfFinitePresentation s]
+    {f : X ⟶ T} (D : DescentAction s f)
+    (aff : ∀ x : X, ∃ U : X.Opens, IsAffineOpen U ∧
+      ∀ r : ↥(Limits.pullback (f ≫ s) s), pullback.fst (f ≫ s) s r = x → D.act r ∈ U) :
+    D.Effective := by
+  let a := pullback.fst (f ≫ s) s
+  have factor : D.involIso.hom ≫ a = D.act := D.invol_fst
+  have : IsFinite D.act := factor ▸
+    (inferInstanceAs (IsFinite (D.involIso.hom ≫ a)))
+  have : Flat D.act := factor ▸
+    (inferInstanceAs (Flat (D.involIso.hom ≫ a)))
+  have : LocallyOfFinitePresentation D.act := factor ▸
+    (inferInstanceAs (LocallyOfFinitePresentation (D.involIso.hom ≫ a)))
+  obtain ⟨Y, p, rel, finite, flat, _, surj, kernel, ⟨colim⟩⟩ :=
+    Scheme.exists_quotient_of_finiteLocallyFree_equivalenceRelation a D.act
+      (fun _ _ => D.hom_ext) D.equivalence aff
+  have coeq : a ≫ f ≫ s = D.act ≫ f ≫ s :=
+    pullback.condition.trans (congrArg (· ≫ s) D.act_comp.symm)
+  let F := Cofork.ofπ (f ≫ s) coeq
+  have fac : p ≫ colim.desc F = f ≫ s := colim.fac F WalkingParallelPair.one
+  obtain ⟨e, over, _, compat⟩ :=
+    effective_of_isPullback_of_flat_surjective s D p rel kernel (colim.desc F) fac
+  exact ⟨Y, colim.desc F, e, over, compat⟩
+
+private theorem affine_orbits {S T X : Scheme.{u}} {s : T ⟶ S} [IsFinite s]
+    {f : X ⟶ T} (D : DescentAction s f)
+    (aff : ∀ F : Finset X, ∃ U : X.Opens, IsAffineOpen U ∧ ∀ x ∈ F, x ∈ U)
+    (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧
+      ∀ r : ↥(Limits.pullback (f ≫ s) s), pullback.fst (f ≫ s) s r = x → D.act r ∈ U := by
+  classical
+  have orb := ((pullback.fst (f ≫ s) s).finite_preimage_singleton x).image D.act
+  obtain ⟨U, affine, contains⟩ := aff orb.toFinset
+  exact ⟨U, affine, fun r hr =>
+    contains _ (orb.mem_toFinset.mpr ⟨r, Set.mem_singleton_iff.mpr hr, rfl⟩)⟩
+
+private theorem algebra_cover (R B : Type u) [CommRing R] [CommRing B] [Algebra R B]
+    [Module.Finite R B] [Algebra.FinitePresentation R B] [Module.FaithfullyFlat R B] :
+    let s := Spec.map (CommRingCat.ofHom (algebraMap R B))
+    IsFinite s ∧ Flat s ∧ LocallyOfFinitePresentation s := by
+  exact ⟨(IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance),
+    ((flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap R B))).mpr
+      (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).1,
+    (HasRingHomProperty.Spec_iff (P := @LocallyOfFinitePresentation)).mpr
+      (RingHom.finitePresentation_algebraMap.mpr inferInstance)⟩
+
+public theorem effective_of_finite_faithfullyFlat
     (R : Type u) [CommRing R] (R' : Type u) [CommRing R'] [Algebra R R'] [Module.Finite R R']
     [Algebra.FinitePresentation R R'] [Module.FaithfullyFlat R R']
     {X' : Scheme.{u}} {x' : X' ⟶ Spec (CommRingCat.of R')}
     (A : DescentAction (Spec.map (CommRingCat.ofHom (algebraMap R R'))) x')
     (haff : ∀ S : Finset X', ∃ U : X'.Opens, IsAffineOpen U ∧ ∀ x ∈ S, x ∈ U) :
     A.Effective := by
-  classical
-  have hflat : Flat (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
-    (HasRingHomProperty.Spec_iff (P := @Flat)).2 (by
-      change RingHom.Flat (algebraMap R R'); exact RingHom.flat_algebraMap_iff.2 inferInstance)
-  have hfin : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
-    (IsFinite.SpecMap_iff _).2
-      (by change (algebraMap R R').Finite; exact RingHom.finite_algebraMap.mpr inferInstance)
-  have hlofp : LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFinitePresentation)).2 (by
-      change (algebraMap R R').FinitePresentation
-      exact RingHom.finitePresentation_algebraMap.mpr inferInstance)
-  have : IsFinite A.act := by rw [A.act_eq_invol_fst]; infer_instance
-  have : Flat A.act := by rw [A.act_eq_invol_fst]; infer_instance
-  have : LocallyOfFinitePresentation A.act := by rw [A.act_eq_invol_fst]; infer_instance
-  have haff' : ∀ x : X', ∃ U : X'.Opens, IsAffineOpen U ∧
-      ∀ r : ↑(pullback (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R')))
-        (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
-        (pullback.fst (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R')))
-          (Spec.map (CommRingCat.ofHom (algebraMap R R')))) r = x → A.act r ∈ U := by
-    intro x
-    have hfinite := (pullback.fst (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R')))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R')))).finite_preimage_singleton x
-    obtain ⟨U, hU, hSU⟩ := haff ((hfinite.image fun r => A.act r).toFinset)
-    exact ⟨U, hU, fun r hr => hSU _ (by
-      rw [Set.Finite.mem_toFinset]; exact ⟨r, hr, rfl⟩)⟩
-  obtain ⟨Y, p, w, _, hpflat, _, hpsurj, hR, ⟨hcolim⟩⟩ :=
-    AlgebraicGeometry.Scheme.exists_quotient_of_finiteLocallyFree_equivalenceRelation
-      (pullback.fst (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R')))
-        (Spec.map (CommRingCat.ofHom (algebraMap R R')))) A.act
-      (fun a b h₁ h₂ => A.hom_ext h₁ h₂) (fun T => A.equivalence T) haff'
-  have hco : pullback.fst (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R')))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R'))) ≫ x' ≫ Spec.map (CommRingCat.ofHom
-        (algebraMap R R')) =
-      A.act ≫ x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R')) := by
-    rw [pullback.condition, reassoc_of% A.act_comp]
-  obtain ⟨f, hpf⟩ := Cofork.IsColimit.desc' hcolim (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R
-    R'))) hco
-  obtain ⟨e, he, -, hc⟩ :=
-    AlgebraicGeometry.DescentAction.effective_of_isPullback_of_flat_surjective
-    (Spec.map (CommRingCat.ofHom (algebraMap R R'))) A p w hR f hpf
-  exact ⟨Y, f, e, he, hc⟩
+  obtain ⟨fin, flat, fp⟩ := algebra_cover R R'
+  exact effective_of_finiteLocallyFree_orbits A (affine_orbits A haff)
 
-/-- Effective descent along any finite field extension. Finite presentation follows from
-finite generation over the Noetherian base field, and faithful flatness from the nonzero
-vector-space structure of the extension. -/
-theorem effective_of_finite_fieldExtension
+public theorem effective_of_finiteEtale_of_forall_orbit
+    (R : Type u) [CommRing R] (R' : Type u) [CommRing R'] [Algebra R R'] [Module.Finite R R']
+    [Algebra.Etale R R'] [Module.FaithfullyFlat R R']
+    {X' : Scheme.{u}} {x' : X' ⟶ Spec (CommRingCat.of R')}
+    (A : DescentAction (Spec.map (CommRingCat.ofHom (algebraMap R R'))) x')
+    (haff : ∀ x : X', ∃ U : X'.Opens, IsAffineOpen U ∧
+      ∀ r : ↑(pullback (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R'))) (Spec.map
+        (CommRingCat.ofHom (algebraMap R R')))),
+        (pullback.fst (x' ≫ Spec.map (CommRingCat.ofHom (algebraMap R R'))) (Spec.map
+          (CommRingCat.ofHom (algebraMap R R')))) r = x → A.act r ∈ U) :
+    A.Effective := by
+  obtain ⟨fin, flat, fp⟩ := algebra_cover R R'
+  exact effective_of_finiteLocallyFree_orbits A haff
+
+public theorem effective_of_finiteEtale
+    (R : Type u) [CommRing R] (R' : Type u) [CommRing R'] [Algebra R R'] [Module.Finite R R']
+    [Algebra.Etale R R'] [Module.FaithfullyFlat R R']
+    {X' : Scheme.{u}} {x' : X' ⟶ Spec (CommRingCat.of R')}
+    (A : DescentAction (Spec.map (CommRingCat.ofHom (algebraMap R R'))) x')
+    (haff : ∀ S : Finset X', ∃ U : X'.Opens, IsAffineOpen U ∧ ∀ x ∈ S, x ∈ U) :
+    A.Effective := by
+  exact effective_of_finite_faithfullyFlat R R' A haff
+
+public theorem effective_of_finite_fieldExtension
     (K L : Type u) [Field K] [Field L] [Algebra K L] [Module.Finite K L]
     {X' : Scheme.{u}} {x' : X' ⟶ Spec (CommRingCat.of L)}
     (A : DescentAction (Spec.map (CommRingCat.ofHom (algebraMap K L))) x')

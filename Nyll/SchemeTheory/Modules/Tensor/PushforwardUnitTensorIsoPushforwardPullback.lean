@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,69 +14,58 @@ public import Nyll.SchemeTheory.Modules.Functoriality.ProjectionMorphism
 public import Nyll.SchemeTheory.Modules.Functoriality.IsoPullbackMapProjectionMorphismIff
 public import Nyll.SchemeTheory.Modules.LocalMorphisms
 public import Mathlib.Util.WithWeakNamespace
-/-!
-# The projection isomorphism for a closed immersion
 
-For a closed immersion and a locally free module of finite rank, the canonical projection
-morphism identifies tensoring the pushed-forward unit with pushing forward the pullback.
+import StacksFrontier.AlgebraicGeometry.AffineBaseChange.Basic
+
+/-! # Projection along a morphism
+
+The comparison is an isomorphism on each finite free chart. Stacks
+detects the global isomorphism on the cover by all such charts, so
+the rank may vary and the morphism can be arbitrary.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace
-  ClosedImmersionProjectionFormula
-attribute [-instance] SheafOfModules.isIso_ihomModelToIhom
-attribute [-simp]
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
+open CategoryTheory MonoidalCategory TopologicalSpace
 
-with_weak_namespace _root_.AlgebraicGeometry.Scheme.Modules
+namespace AlgebraicGeometry.Scheme.Modules
+
+theorem isIso_projectionMorphism_of_free_charts {Z X : Scheme.{u}} (f : Z ⟶ X) (F : X.Modules)
+    (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ ∃ n, HasFreeModel n F U) :
+    IsIso (projectionMorphism f F) := by
+  let I := {U : X.Opens // ∃ n, HasFreeModel n F U}
+  let chart (i : I) := i.val
+  have cover : IsOpenCover chart := by
+    apply IsOpenCover.mk
+    apply top_unique
+    intro x _
+    obtain ⟨U, hx, free⟩ := h x
+    exact Opens.mem_iSup.mpr ⟨⟨U, free⟩, hx⟩
+  apply Stacks.AlgebraicGeometry.AffineBaseChange.isIso_of_isIso_restrict _ chart cover
+  intro i
+  obtain ⟨n, ⟨basis⟩⟩ := i.property
+  apply (NatIso.isIso_map_iff (restrictFunctorIsoPullback (chart i).ι) _).mpr
+  exact (isIso_pullback_map_projectionMorphism_iff f F (chart i)).mpr
+    (isIso_projectionMorphism_of_iso_free (f ∣_ (chart i)) _ basis)
+
+/-- The canonical projection isomorphism, retaining its specified forward map. -/
+noncomputable def projectionIsoOfLocallyFree {Z X : Scheme.{u}} (f : Z ⟶ X)
+    {n : ℕ} (F : X.Modules) (hF : IsLocallyFreeOfRank n F) :
+    (pushforward f).obj (𝟙_ Z.Modules) ⊗ F ≅ (pushforward f).obj ((pullback f).obj F) := by
+  have : IsIso (projectionMorphism f F) := isIso_projectionMorphism_of_free_charts f F fun x =>
+    (hF.exists_trivialization x).imp fun _ hu => ⟨hu.1, n, hu.2⟩
+  exact asIso (projectionMorphism f F)
+
 theorem nonempty_pushforward_unit_tensor_iso_pushforward_pullback_of_isClosedImmersion
     {Z X : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] {n : ℕ} (F : X.Modules)
     (hF : Scheme.Modules.IsLocallyFreeOfRank n F) :
     Nonempty ((Scheme.Modules.pushforward i).obj (𝟙_ Z.Modules) ⊗ F ≅
-      (Scheme.Modules.pushforward i).obj ((Scheme.Modules.pullback i).obj F)) := by
-  have : IsIso (Scheme.Modules.projectionMorphism i F) :=
-    Scheme.Modules.Hom.isIso_of_forall_exists_isIso_pullback_map _ (fun x => by
-      obtain ⟨U, hx, ⟨e⟩⟩ := hF.exists_trivialization x
-      exact ⟨U, hx, (Scheme.Modules.isIso_pullback_map_projectionMorphism_iff i F U).mpr
-        (Scheme.Modules.isIso_projectionMorphism_of_iso_free (i ∣_ U) _ e)⟩)
-  exact ⟨asIso (Scheme.Modules.projectionMorphism i F)⟩
-end ClosedImmersionProjectionFormula
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+      (Scheme.Modules.pushforward i).obj ((Scheme.Modules.pullback i).obj F)) :=
+  ⟨projectionIsoOfLocallyFree i F hF⟩
+
+end AlgebraicGeometry.Scheme.Modules
 
 open _root_.PresheafOfModules.PullbackMonoidal in
 attribute [-instance]

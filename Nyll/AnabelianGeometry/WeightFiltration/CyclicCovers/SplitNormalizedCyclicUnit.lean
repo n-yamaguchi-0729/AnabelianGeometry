@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,8 +57,8 @@ theorem rationalConfiguration_standardCyclicUnit_conditions
     have hX0 : algebraMap (Polynomial κ) (RatFunc κ)
         (Polynomial.X - Polynomial.C 0) = RatFunc.X := by
       rw [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X]
-    rw [← hX0, RationalFunctionField.ord_X_sub_C, Finsupp.add_apply]
-    simp only [Finsupp.single_apply, eq_comm]
+    rw [← hX0, RationalFunctionField.ord_X_sub_C, add_apply]
+    simp only [Finsupp.single_apply]
     split_ifs <;> norm_num
   · intro V
     have hV : V.IsRational :=

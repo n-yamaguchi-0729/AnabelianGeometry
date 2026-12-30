@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncAlgebraMapOrdEqZero
+public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
 public import Nyll.AlgebraicCurves.Places.Rational.RatFuncAlgEquivCongrRingEquivPlaceInftyEqPlaceOfPointZeroEq
 public import Nyll.AnabelianGeometry.WeightFiltration.ModelIsoPlaceComparison
 
@@ -61,19 +61,12 @@ private theorem fixed_place_orders_of_linear
     v.ord (s (RatFunc.X - RatFunc.C a)) = v.ord (RatFunc.X - RatFunc.C a) := by
   obtain ⟨w, rfl⟩ := MulAction.surjective s v
   rw [Place.ord_smul]
-  have hfinite : placeOfPoint K a = s • w ↔ placeOfPoint K a = w := by
+  have fixed (p : Place K (RatFunc K)) (hp : s • p = p) : s • w = p ↔ w = p := by
     constructor
-    · intro h
-      exact (MulAction.injective s) (ha.trans h)
+    · exact fun h => MulAction.injective s (h.trans hp.symm)
     · rintro rfl
-      exact ha.symm
-  have hInfinity : placeInfty K = s • w ↔ placeInfty K = w := by
-    constructor
-    · intro h
-      exact (MulAction.injective s) (hinf.trans h)
-    · rintro rfl
-      exact hinf.symm
-  simp only [ord_linear, Finsupp.add_apply, Finsupp.single_apply, hfinite, hInfinity]
+      exact hp
+  simp only [ord_linear, add_apply, Finsupp.single_apply, fixed _ ha, fixed _ hinf]
 
 open Classical in
 private theorem ratFunc_eq_one_of_fixed_zero_infty_and
@@ -102,14 +95,14 @@ private theorem ratFunc_eq_one_of_fixed_zero_infty_and
       (placeOfPoint K a).ord_algebraMap c
     rw [hlin, (placeOfPoint K a).ord_mul ((map_ne_zero RatFunc.C).mpr hc)
       (linear_ne_zero (a / c)), hconst, zero_add,
-      ord_linear a, Finsupp.add_apply, Finsupp.single_eq_same,
+      ord_linear a, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (placeOfPoint_ne_placeInfty K a), add_zero] at hord
     exact hord
   have hac : a / c = a := by
     by_contra hne
     have hp : placeOfPoint K a ≠ placeOfPoint K (a / c) :=
       fun h => hne ((placeOfPoint_injective K h).symm)
-    rw [ord_linear, Finsupp.add_apply, Finsupp.single_eq_of_ne hp,
+    rw [ord_linear, add_apply, Finsupp.single_eq_of_ne hp,
       Finsupp.single_eq_of_ne (placeOfPoint_ne_placeInfty K a), add_zero] at hval
     exact zero_ne_one hval
   have hc1 : c = 1 := by
@@ -131,6 +124,10 @@ private theorem ratFunc_eq_one_of_fixed_zero_infty_and
   intro b
   exact DFunLike.congr_fun hs b
 
+private theorem fixed_conjugate {G X : Type*} [Group G] [MulAction G X]
+    (s t : G) (x : X) (h : s • (t • x) = t • x) : (t⁻¹ * s * t) • x = x := by
+  rw [mul_smul, mul_smul, h, inv_smul_smul]
+
 /-- An automorphism of the rational function field over an algebraically
 closed field fixing three distinct places is the identity. -/
 theorem ratFunc_algEquiv_eq_one_of_three_fixed_places [IsAlgClosed K]
@@ -144,15 +141,14 @@ theorem ratFunc_algEquiv_eq_one_of_three_fixed_places [IsAlgClosed K]
   have htv : t • placeInfty K = v := (place_smul_eq_congr t _).trans htV
   have htw : t • placeOfPoint K 0 = w := (place_smul_eq_congr t _).trans htW
   let r := t⁻¹ * s * t
-  have hinf : r • placeInfty K = placeInfty K := by
-    change (t⁻¹ * s * t) • placeInfty K = placeInfty K
-    rw [mul_smul, mul_smul, htv, hv, ← htv, inv_smul_smul]
-  have hzero : r • placeOfPoint K 0 = placeOfPoint K 0 := by
-    change (t⁻¹ * s * t) • placeOfPoint K 0 = placeOfPoint K 0
-    rw [mul_smul, mul_smul, htw, hw, ← htw, inv_smul_smul]
+  have hinf : r • placeInfty K = placeInfty K :=
+    fixed_conjugate s t (placeInfty K) (by rw [htv, hv])
+  have hzero : r • placeOfPoint K 0 = placeOfPoint K 0 :=
+    fixed_conjugate s t (placeOfPoint K 0) (by rw [htw, hw])
   have hthird : r • (t⁻¹ • z) = t⁻¹ • z := by
-    change (t⁻¹ * s * t) • (t⁻¹ • z) = t⁻¹ • z
-    rw [mul_smul, mul_smul, smul_inv_smul, hz]
+    have htz : t • (t⁻¹ • z) = z := smul_inv_smul t z
+    exact fixed_conjugate s t (t⁻¹ • z)
+      (((congrArg (fun b => s • b) htz).trans hz).trans htz.symm)
   have hzinfty : t⁻¹ • z ≠ placeInfty K := fun h =>
     hzv ((smul_inv_smul t z).symm.trans ((congrArg (fun b => t • b) h).trans htv))
   obtain ⟨a, ha⟩ := (eq_placeOfPoint_or_eq_placeInfty K (t⁻¹ • z)).resolve_right hzinfty
@@ -190,14 +186,14 @@ private theorem modelIso_genericMap_eq_id
     {K F : Type} [Field K] [Field F] [Algebra K F] (M : CurveModel K F)
     (e : M.C ≅ M.C) (he : e.hom ≫ M.toBase = M.toBase)
     (h : modelIsoFieldEquiv M M e he = 1) (hd : DenseRange e.hom) :
-    e.hom.functionFieldMap hd = RingHom.id M.C.functionField := by
+    e.hom.denseFieldMap hd = RingHom.id M.C.functionField := by
   have hσ : (modelIsoFieldEquiv M M e he).toRingHom = RingHom.id F :=
     congrArg (fun u : F ≃ₐ[K] F => u.toRingHom) h
   apply RingHom.ext
   intro z
   apply M.ffEquiv.symm.injective
   have hz := DFunLike.congr_fun hσ (M.ffEquiv.symm z)
-  change M.ffEquiv.symm (e.hom.functionFieldMap hd (M.ffEquiv (M.ffEquiv.symm z))) =
+  change M.ffEquiv.symm (e.hom.denseFieldMap hd (M.ffEquiv (M.ffEquiv.symm z))) =
     M.ffEquiv.symm z at hz
   rw [M.ffEquiv.apply_symm_apply] at hz
   exact hz
@@ -209,7 +205,7 @@ private theorem modelIso_eq_refl_of_fieldEquiv_eq_one
   have hd : DenseRange e.hom := e.hom.homeomorph.surjective.denseRange
   have hfield := modelIso_genericMap_eq_id M e he h hd
   let t := M.C.fromSpecStalk (genericPoint M.C)
-  have : IsDominant t := AlgebraicGeometry.FiniteEtale.genericPoint_isDominant M.C
+  have : IsDominant t := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint M.C
   have : M.C.IsSeparated := ⟨by
     rw [← CategoryTheory.Limits.terminal.comp_from M.toBase]
     infer_instance⟩

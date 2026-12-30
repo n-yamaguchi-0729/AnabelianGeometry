@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,10 +7,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AbelianVarieties.Geometry.Quotients.Descent
-public import Nyll.SchemeTheory.Descent.FlatMorphisms
+public import StacksFrontier.AlgebraicGeometry.Descent.FpqcAffine
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.RingTheory.Finiteness.Descent
@@ -35,7 +36,7 @@ variable {R : Type u} [CommRing R] {J : Scheme.{u}}
 
 include hc in
 private theorem schemeNsmul_invariant_on_subgroup
-    (hiN : i ≫ L.schemeNsmul n = (i ≫ f) ≫ (L.one (𝟙 _)).1) :
+    (hiN : i ≫ L.schemeNsmul n = (i ≫ f) ≫ (L.one (𝟙 _)).val) :
     pullback.snd (i ≫ f) f ≫ L.schemeNsmul n = L.action i ≫ L.schemeNsmul n := by
   let t := RelativeGroupLaw.actionSource f i
   let x := L.actionFstPoint i
@@ -43,7 +44,7 @@ private theorem schemeNsmul_invariant_on_subgroup
   let m := L.nsmul f n RelativeGroupLaw.idPoint
   have hx : NeronModelInfra.schemeHomOverComp x m = L.one t := by
     apply Subtype.ext
-    change (pullback.fst (i ≫ f) f ≫ i) ≫ L.schemeNsmul n = (L.one t).1
+    change (pullback.fst (i ≫ f) f ≫ i) ≫ L.schemeNsmul n = (L.one t).val
     rw [Category.assoc, hiN, ← Category.assoc, pullback.condition, L.one_coe_eq t]
   have h := L.pointEval_nsmul_mul hc n t x y
   rw [hx, L.one_mul] at h
@@ -57,11 +58,11 @@ theorem exists_groupQuotient_factor_schemeNsmul
     [IsFinite (i ≫ f)] [Flat (i ≫ f)] [LocallyOfFinitePresentation (i ≫ f)]
     (LN : RelativeGroupLaw R (i ≫ f))
     (hi : LN.IsHom L (⟨i, rfl⟩ : SchemeHomOver (i ≫ f) f))
-    (hiN : i ≫ L.schemeNsmul n = (i ≫ f) ≫ (L.one (𝟙 _)).1) :
+    (hiN : i ≫ L.schemeNsmul n = (i ≫ f) ≫ (L.one (𝟙 _)).val) :
     ∃ (Q : Scheme.{u}) (r : Q ⟶ J) (q : SchemeHomOver f (r ≫ f)),
-      q.1 ≫ r = L.schemeNsmul n ∧
-      Flat q.1 ∧ LocallyOfFinitePresentation q.1 ∧ QuasiCompact q.1 ∧ Surjective q.1 ∧
-      IsPullback (pullback.snd (i ≫ f) f) (L.action i) q.1 q.1 ∧
+      q.val ≫ r = L.schemeNsmul n ∧
+      Flat q.val ∧ LocallyOfFinitePresentation q.val ∧ QuasiCompact q.val ∧ Surjective q.val ∧
+      IsPullback (pullback.snd (i ≫ f) f) (L.action i) q.val q.val ∧
       ∃ LQ : RelativeGroupLaw R (r ≫ f), L.IsHom LQ q ∧ LQ.IsCommutative := by
   classical
   let m := L.schemeNsmul n
@@ -134,53 +135,53 @@ private theorem quotientProduct_mul_of_isHom
     {A B : Scheme.{u}} {g : A ⟶ Spec (CommRingCat.of R)} {h : B ⟶ Spec (CommRingCat.of R)}
     (LA : RelativeGroupLaw R g) (LB : RelativeGroupLaw R h)
     (v : SchemeHomOver g h) (hv : LA.IsHom LB v) :
-    pp h v.1 v.2 ≫ mJ LB = mJ LA ≫ v.1 := by
+    pp h v.val v.property ≫ mJ LB = mJ LA ≫ v.val := by
   let u := pullback.fst g g ≫ g
   let x : SchemeHomOver u g := ⟨pullback.fst g g, rfl⟩
   let y : SchemeHomOver u g := ⟨pullback.snd g g, pullback.condition.symm⟩
-  have hsrc : pp h v.1 v.2 ≫ pullback.fst h h ≫ h = u := by
-    rw [← Category.assoc, pp_fst, Category.assoc, v.2]
-  let a : SchemeHomOver u h := ⟨pp h v.1 v.2 ≫ pullback.fst h h, by
+  have hsrc : pp h v.val v.property ≫ pullback.fst h h ≫ h = u := by
+    rw [← Category.assoc, pp_fst, Category.assoc, v.property]
+  let a : SchemeHomOver u h := ⟨pp h v.val v.property ≫ pullback.fst h h, by
     rw [Category.assoc]; exact hsrc⟩
-  let b : SchemeHomOver u h := ⟨pp h v.1 v.2 ≫ pullback.snd h h, by
+  let b : SchemeHomOver u h := ⟨pp h v.val v.property ≫ pullback.snd h h, by
     rw [Category.assoc, ← pullback.condition]; exact hsrc⟩
-  have ha : a = NeronModelInfra.schemeHomOverComp x v := Subtype.ext (pp_fst h v.1 v.2)
-  have hb : b = NeronModelInfra.schemeHomOverComp y v := Subtype.ext (pp_snd h v.1 v.2)
+  have ha : a = NeronModelInfra.schemeHomOverComp x v := Subtype.ext (pp_fst h v.val v.property)
+  have hb : b = NeronModelInfra.schemeHomOverComp y v := Subtype.ext (pp_snd h v.val v.property)
   calc
-    _ = (LB.mul u a b).1 := comp_mJ LB u _ hsrc
+    _ = (LB.mul u a b).val := comp_mJ LB u _ hsrc
     _ = _ := by rw [ha, hb]; exact (congrArg Subtype.val (hv u x y)).symm
 
 private theorem mulMap_lift
     {A T : Scheme.{u}} {g : A ⟶ Spec (CommRingCat.of R)} (LA : RelativeGroupLaw R g)
     (u : T ⟶ Spec (CommRingCat.of R)) (x y : SchemeHomOver u g) :
-    pullback.lift x.1 y.1 (x.2.trans y.2.symm) ≫ mJ LA = (LA.mul u x y).1 := by
-  let w := pullback.lift x.1 y.1 (x.2.trans y.2.symm)
-  have hx : w ≫ pullback.fst g g = x.1 := pullback.lift_fst _ _ _
-  have hy : w ≫ pullback.snd g g = y.1 := pullback.lift_snd _ _ _
-  have hsrc : w ≫ pullback.fst g g ≫ g = u := by rw [← Category.assoc, hx, x.2]
-  let x' : SchemeHomOver u g := ⟨w ≫ pullback.fst g g, hx.symm ▸ x.2⟩
-  let y' : SchemeHomOver u g := ⟨w ≫ pullback.snd g g, hy.symm ▸ y.2⟩
+    pullback.lift x.val y.val (x.property.trans y.property.symm) ≫ mJ LA = (LA.mul u x y).val := by
+  let w := pullback.lift x.val y.val (x.property.trans y.property.symm)
+  have hx : w ≫ pullback.fst g g = x.val := pullback.lift_fst _ _ _
+  have hy : w ≫ pullback.snd g g = y.val := pullback.lift_snd _ _ _
+  have hsrc : w ≫ pullback.fst g g ≫ g = u := by rw [← Category.assoc, hx, x.property]
+  let x' : SchemeHomOver u g := ⟨w ≫ pullback.fst g g, hx.symm ▸ x.property⟩
+  let y' : SchemeHomOver u g := ⟨w ≫ pullback.snd g g, hy.symm ▸ y.property⟩
   have hx' : x' = x := Subtype.ext hx
   have hy' : y' = y := Subtype.ext hy
   calc
-    _ = (LA.mul u x' y').1 := comp_mJ LA u w hsrc
+    _ = (LA.mul u x' y').val := comp_mJ LA u w hsrc
     _ = _ := by rw [hx', hy']
 
 include hc in
 /-- Multiplication leaves the quotient as a group homomorphism. The
 verification is made on the product of the two actual fppf quotient maps. -/
 theorem factor_schemeNsmul_isHom {Q : Scheme.{u}} {r : Q ⟶ J}
-    (q : SchemeHomOver f (r ≫ f)) [Flat q.1] [Surjective q.1]
-    (hr : q.1 ≫ r = L.schemeNsmul n)
+    (q : SchemeHomOver f (r ≫ f)) [Flat q.val] [Surjective q.val]
+    (hr : q.val ≫ r = L.schemeNsmul n)
     (LQ : RelativeGroupLaw R (r ≫ f)) (hq : L.IsHom LQ q) :
     LQ.IsHom L (⟨r, rfl⟩ : SchemeHomOver (r ≫ f) f) := by
   let g := r ≫ f
   let m := L.nsmul f n RelativeGroupLaw.idPoint
   let rOver : SchemeHomOver g f := ⟨r, rfl⟩
-  let p := pp g q.1 q.2
-  let d := pp f r rOver.2
-  let b := pp f m.1 m.2
-  have : Epi p := epi_pp g q.1 q.2
+  let p := pp g q.val q.property
+  let d := pp f r rOver.property
+  let b := pp f m.val m.property
+  have : Epi p := epi_pp g q.val q.property
   have hpd : p ≫ d = b := by
     apply pullback.hom_ext
     · change p ≫ d ≫ pullback.fst f f = b ≫ pullback.fst f f
@@ -189,8 +190,8 @@ theorem factor_schemeNsmul_isHom {Q : Scheme.{u}} {r : Q ⟶ J}
     · change p ≫ d ≫ pullback.snd f f = b ≫ pullback.snd f f
       rw [pp_snd, ← Category.assoc, pp_snd, Category.assoc, hr, pp_snd]
       rfl
-  have hqMul : p ≫ mJ LQ = mJ L ≫ q.1 := quotientProduct_mul_of_isHom L LQ q hq
-  have hbMul : b ≫ mJ L = mJ L ≫ m.1 :=
+  have hqMul : p ≫ mJ LQ = mJ L ≫ q.val := quotientProduct_mul_of_isHom L LQ q hq
+  have hbMul : b ≫ mJ L = mJ L ≫ m.val :=
     quotientProduct_mul_of_isHom L L m (L.pointEval_nsmul_mul hc n)
   have hdMul : mJ LQ ≫ r = d ≫ mJ L := by
     apply (cancel_epi p).mp
@@ -198,16 +199,16 @@ theorem factor_schemeNsmul_isHom {Q : Scheme.{u}} {r : Q ⟶ J}
     rfl
   intro T t x y
   apply Subtype.ext
-  let w := pullback.lift x.1 y.1 (x.2.trans y.2.symm)
+  let w := pullback.lift x.val y.val (x.property.trans y.property.symm)
   let x' := NeronModelInfra.schemeHomOverComp x rOver
   let y' := NeronModelInfra.schemeHomOverComp y rOver
-  have hwd : w ≫ d = pullback.lift x'.1 y'.1 (x'.2.trans y'.2.symm) :=
-    lift_pp f r rOver.2 x.1 y.1 (x.2.trans y.2.symm)
-  change (LQ.mul t x y).1 ≫ r =
+  have hwd : w ≫ d = pullback.lift x'.val y'.val (x'.property.trans y'.property.symm) :=
+    lift_pp f r rOver.property x.val y.val (x.property.trans y.property.symm)
+  change (LQ.mul t x y).val ≫ r =
     (L.mul t (NeronModelInfra.schemeHomOverComp x rOver)
-      (NeronModelInfra.schemeHomOverComp y rOver)).1
+      (NeronModelInfra.schemeHomOverComp y rOver)).val
   calc
-    (LQ.mul t x y).1 ≫ r = (w ≫ mJ LQ) ≫ r :=
+    (LQ.mul t x y).val ≫ r = (w ≫ mJ LQ) ≫ r :=
       congrArg (· ≫ r) (mulMap_lift LQ t x y).symm
     _ = (w ≫ d) ≫ mJ L := by rw [Category.assoc, hdMul, ← Category.assoc]
     _ = _ := by rw [hwd]; exact mulMap_lift L t x' y'
@@ -223,26 +224,26 @@ pullback, retaining both projection and multiplication maps. -/
 theorem exists_subgroupAction_restriction
     {K₀ : Scheme.{u}} {g : K₀ ⟶ Spec (CommRingCat.of R)} (LK : RelativeGroupLaw R g)
     (j₀ : SchemeHomOver g f) (hj₀ : LK.IsHom L j₀) (jN : N ⟶ K₀) :
-    let i₀ := jN ≫ j₀.1
+    let i₀ := jN ≫ j₀.val
     ∃ γ : pullback (jN ≫ g) g ⟶ pullback (i₀ ≫ f) f,
-      IsPullback γ (pullback.snd (jN ≫ g) g) (pullback.snd (i₀ ≫ f) f) j₀.1 ∧
-      γ ≫ L.action i₀ = LK.action jN ≫ j₀.1 := by
+      IsPullback γ (pullback.snd (jN ≫ g) g) (pullback.snd (i₀ ≫ f) f) j₀.val ∧
+      γ ≫ L.action i₀ = LK.action jN ≫ j₀.val := by
   intro i₀
   let hS := IsPullback.of_hasPullback (i₀ ≫ f) f
   have hD : IsPullback (pullback.fst (jN ≫ g) g) (pullback.snd (jN ≫ g) g)
-      (i₀ ≫ f) (j₀.1 ≫ f) := by
-    have hi₀ : i₀ ≫ f = jN ≫ g := by change (jN ≫ j₀.1) ≫ f = _; rw [Category.assoc, j₀.2]
-    rw [hi₀, j₀.2]
+      (i₀ ≫ f) (j₀.val ≫ f) := by
+    have hi₀ : i₀ ≫ f = jN ≫ g := by change (jN ≫ j₀.val) ≫ f = _; rw [Category.assoc, j₀.property]
+    rw [hi₀, j₀.property]
     exact IsPullback.of_hasPullback (jN ≫ g) g
-  let γ := hS.lift (pullback.fst (jN ≫ g) g) (pullback.snd (jN ≫ g) g ≫ j₀.1)
+  let γ := hS.lift (pullback.fst (jN ≫ g) g) (pullback.snd (jN ≫ g) g ≫ j₀.val)
     (by rw [hD.w, Category.assoc])
-  have hγ : IsPullback γ (pullback.snd (jN ≫ g) g) (pullback.snd (i₀ ≫ f) f) j₀.1 :=
+  have hγ : IsPullback γ (pullback.snd (jN ≫ g) g) (pullback.snd (i₀ ≫ f) f) j₀.val :=
     IsPullback.of_right' hD hS
   refine ⟨γ, hγ, ?_⟩
   let u := RelativeGroupLaw.actionSource g jN
   have hu : γ ≫ RelativeGroupLaw.actionSource f i₀ = u := by
     change γ ≫ pullback.snd (i₀ ≫ f) f ≫ f = _
-    rw [← Category.assoc, hγ.w, Category.assoc, j₀.2]
+    rw [← Category.assoc, hγ.w, Category.assoc, j₀.property]
   have hγfst : γ ≫ pullback.fst (i₀ ≫ f) f = pullback.fst (jN ≫ g) g := hS.lift_fst _ _ _
   let x := LK.actionFstPoint jN
   let y := LK.actionSndPoint jN
@@ -251,11 +252,11 @@ theorem exists_subgroupAction_restriction
   let b : SchemeHomOver u f := ⟨γ ≫ pullback.snd (i₀ ≫ f) f, by rw [Category.assoc]; exact hu⟩
   have ha : a = NeronModelInfra.schemeHomOverComp x j₀ := by
     apply Subtype.ext
-    change γ ≫ pullback.fst (i₀ ≫ f) f ≫ i₀ = (pullback.fst (jN ≫ g) g ≫ jN) ≫ j₀.1
+    change γ ≫ pullback.fst (i₀ ≫ f) f ≫ i₀ = (pullback.fst (jN ≫ g) g ≫ jN) ≫ j₀.val
     exact ((reassoc_of% hγfst) i₀).trans (Category.assoc _ _ _).symm
   have hb : b = NeronModelInfra.schemeHomOverComp y j₀ := Subtype.ext hγ.w
   calc
-    _ = (L.mul u a b).1 := comp_action' L i₀ u γ hu
+    _ = (L.mul u a b).val := L.action_eval i₀ γ u hu
     _ = _ := by rw [ha, hb]; exact (congrArg Subtype.val (hj₀ u x y)).symm
 
 local notation "m" => L.schemeNsmul n
@@ -285,7 +286,7 @@ theorem kernel_of_factored_schemeNsmul_iso
     exact (IsPullback.of_hasPullback m e).flip
   let u := hg.lift (L.schemeKerStr n) (j ≫ q) (hK.w.trans (Category.assoc j q r).symm)
   have hu : IsPullback u j b q := IsPullback.of_right' hK hg
-  have : Mono (e ≫ f) := by rw [(L.one (𝟙 _)).2]; infer_instance
+  have : Mono (e ≫ f) := by rw [(L.one (𝟙 _)).property]; infer_instance
   have : Mono e := mono_of_mono e f
   have : Mono b := inferInstance
   have huc : sK ≫ u = tK ≫ u := by
@@ -345,9 +346,9 @@ private theorem isFiniteEtale_of_fppf_pullback
     exact IsStableUnderBaseChange.inf (P := @Surjective ⊓ @Flat) (Q := @LocallyOfFinitePresentation)
   have : DescendsAlong (@IsAffineHom : MorphismProperty Scheme.{u})
       (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    IsAffineHom.descendsAlong_surjective_inf_flat_inf_quasiCompact
+    Stacks.Descent.isAffineHom_descendsAlong_surjective_inf_flat_inf_quasiCompact
   have : IsZariskiLocalAtTarget (@IsAffineHom : MorphismProperty Scheme.{u}) :=
-    AlgebraicGeometry.Affine.affineHomIsZariskiLocalAtTarget
+    @HasAffineProperty.instIsZariskiLocalAtTarget _ _ instHasAffinePropertyIsAffineHomIsAffine
   have : DescendsAlong (@IsAffineHom : MorphismProperty Scheme.{u}) Fppf := by
     apply IsZariskiLocalAtTarget.descendsAlong
     rintro A X Y v g ⟨⟨hv, hvflat⟩, hvfp⟩ H
@@ -397,9 +398,8 @@ private theorem isFiniteEtale_of_fppf_pullback
       v.hom.FaithfullyFlat :=
     (flat_and_surjective_SpecMap_iff v).mp ⟨hv.1.2, hv.1.1⟩
   have hfiniteEtale : RingHom.CodescendsAlong RingHom.FiniteEtale RingHom.FaithfullyFlat := by
-    rw [RingHom.FiniteEtale.eq_and]
-    exact RingHom.CodescendsAlong.and RingHom.Etale.codescendsAlong_faithfullyFlat
-      RingHom.Finite.codescendsAlong_faithfullyFlat
+    exact RingHom.CodescendsAlong.and RingHom.Finite.codescendsAlong_faithfullyFlat
+      RingHom.Etale.codescendsAlong_faithfullyFlat
   have : DescendsAlong (@IsFiniteEtale : MorphismProperty Scheme.{u})
       (Fppf ⊓ @QuasiCompact) :=
     HasAffineProperty.descendsAlong_of_affineAnd @IsFiniteEtale Fppf @RingHom.FiniteEtale
@@ -417,37 +417,19 @@ theorem isFiniteEtale_factor_schemeNsmul_of_kernel
     {Q : Scheme.{u}} (q : J ⟶ Q) (r : Q ⟶ J) (hr : q ≫ r = L.schemeNsmul n)
     (LQ : RelativeGroupLaw R (r ≫ f))
     (hrHom : LQ.IsHom L (⟨r, rfl⟩ : SchemeHomOver (r ≫ f) f))
-    [IsFiniteEtale (pullback.snd r (L.one (𝟙 _)).1)] : IsFiniteEtale r := by
-  let e := (L.one (𝟙 (Spec (CommRingCat.of R)))).1
+    [IsFiniteEtale (pullback.snd r (L.one (𝟙 _)).val)] : IsFiniteEtale r := by
+  let e := (L.one (𝟙 (Spec (CommRingCat.of R)))).val
   let k := pullback.fst r e
   let fQ := r ≫ f
   let rOver : SchemeHomOver fQ f := ⟨r, rfl⟩
   have hk : k ≫ fQ = pullback.snd r e := by
     change pullback.fst r e ≫ r ≫ f = pullback.snd r e
-    rw [← Category.assoc, pullback.condition, Category.assoc, (L.one (𝟙 _)).2, Category.comp_id]
-  have : IsClosedImmersion (e ≫ f) := by rw [(L.one (𝟙 _)).2]; infer_instance
-  have : IsClosedImmersion e := IsClosedImmersion.of_comp e f
-  have : IsClosedImmersion k := inferInstance
-  obtain ⟨E, hE⟩ := L.exists_schemeHomOver_pullback_unit_equiv_ker rOver
-  have hker : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t fQ),
-      NeronModelInfra.schemeHomOverComp x rOver = L.one t ↔
-        ∃ y : SchemeHomOver t (k ≫ fQ),
-          NeronModelInfra.schemeHomOverComp y (⟨k, rfl⟩ : SchemeHomOver (k ≫ fQ) fQ) = x := by
-    intro T t x
-    constructor
-    · intro hx
-      let y := (E t).symm ⟨x, hx⟩
-      refine ⟨⟨y.1, by rw [hk]; exact y.2⟩, Subtype.ext ?_⟩
-      have hy := hE t y
-      have hz : E t y = ⟨x, hx⟩ := (E t).apply_symm_apply _
-      rw [hz] at hy
-      exact hy.symm
-    · rintro ⟨y, hy⟩
-      let z : SchemeHomOver t (pullback.snd r e) := ⟨y.1, by rw [← hk]; exact y.2⟩
-      have hz : (E t z).1 = x := Subtype.ext ((hE t z).trans (congrArg Subtype.val hy))
-      rw [← hz]
-      exact (E t z).2
-  obtain ⟨S, hS⟩ := LQ.exists_pullback_iso_pullback_of_comp_eq_one_iff R fQ k f L rOver hrHom hker
+    rw [← Category.assoc, pullback.condition, Category.assoc, (L.one (𝟙 _)).property,
+      Category.comp_id]
+  have hpair := LQ.isPullback_action_pullback_unit L rOver hrHom
+  let S := hpair.isoPullback.symm
+  have hS : S.hom ≫ pullback.snd (k ≫ fQ) fQ = pullback.snd r r :=
+    hpair.isoPullback_inv_snd
   have : IsFiniteEtale (k ≫ fQ) := by rw [hk]; infer_instance
   have hproj : IsFiniteEtale (pullback.snd (k ≫ fQ) fQ) :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback
@@ -456,7 +438,7 @@ theorem isFiniteEtale_factor_schemeNsmul_of_kernel
   have hd : IsFiniteEtale (pullback.snd r r) := by
     rw [← hS]
     exact MorphismProperty.comp_mem (@IsFiniteEtale : MorphismProperty Scheme.{u}) S.hom _
-      (@IsFiniteEtale.mk _ _ _ inferInstance inferInstance) hproj
+      (IsFiniteEtale.of_stacks (MorphismProperty.of_isIso finiteEtale S.hom)) hproj
   have houter : IsPullback (pullback.fst r (L.schemeNsmul n))
       (pullback.snd r (L.schemeNsmul n)) r (q ≫ r) := by
     rw [hr]

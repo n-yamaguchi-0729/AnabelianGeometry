@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,8 +13,8 @@ public import Nyll.AnabelianGeometry.CuspidalInertia.ClosedCuspConstantFieldChar
 public import Nyll.AnabelianGeometry.CuspidalInertia.ConstantCompositumSeparableClosure
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.GeometricTameKernelComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FunctionFieldChartProperties
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.SuppliedGenericFieldWildKernel
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
+public import Nyll.EtaleFundamentalGroups.Tame.SuppliedGenericFieldWildKernel
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
 
 /-! # The actual geometric kernel of tame restriction -/
@@ -52,7 +52,7 @@ theorem existsUnique_literalGeometricTameArithmeticKernelEquiv
     let _ : IsOpenImmersion J := originalGeometricOpen_isOpenImmersion k κ c i
     let _ : IsOpenImmersion j := inferInstanceAs
       (IsOpenImmersion (J ≫ (pullbackSymmetry β c).hom))
-    let _ : IsIntegral Z := isIntegral_pullback_Spec_field k c β
+    let _ : IsIntegral Z := isIntegral_pullback_Spec_field β
     let x := (Y : Scheme).genericExtensionMorphism Ω
     let u := pullback.snd β (i ≫ c)
     ∃! E : π₁ᵗ(d, j, x) ≃ₜ* (tameArithmeticProjection k κ c i (x ≫ u)).ker,

@@ -21,8 +21,6 @@ open ProCGroups ProCGroups.Abelian ProCGroups.Duality
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral
-
 /-- In characteristic zero, removing at most one point leaves the full
 geometric abelianization unchanged. The equivalence is the original map
 induced by the open immersion. -/

@@ -61,7 +61,7 @@ theorem finite_ker_multiplicativeDivisor [Finite k] [Algebra (RatFunc k) K]
     Finite (multiplicativeDivisor S).ker := by
   have : Finite (divisor S).ker := finite_ker_divisor k K S
   let f : (multiplicativeDivisor S).ker → (divisor S).ker :=
-    fun x => ⟨Additive.ofMul x.val, x.2⟩
+    fun x => ⟨Additive.ofMul x.val, x.property⟩
   exact Finite.of_injective f (fun _ _ h => Subtype.ext (congrArg Subtype.val h))
 
 /-- The multiplicative divisor image is the kernel of the actual Picard class map. -/

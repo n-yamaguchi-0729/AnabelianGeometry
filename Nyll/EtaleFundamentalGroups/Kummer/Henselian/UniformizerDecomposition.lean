@@ -7,14 +7,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.Extensions
+import StacksFrontier.RingTheory.DiscreteValuationRing.RamificationCharacterization
 
 /-!
 # Uniformizer decomposition without completeness
 
-The usual complete-DVF uniformizer decomposition is ideal-theoretic: it uses
-only the DVR structure of the two valuation rings and compatibility of their
-valuations.  This file records the resulting stronger DVF statement and
-chooses both uniformizers from the primitive DVF data.
+The valuation-subring map of a valued extension is injective and local.
+Stacks 09E4 therefore gives the uniformizer decomposition for any pair of
+uniformizers, even without completeness.
 -/
 
 @[expose] public section
@@ -27,6 +27,42 @@ open ValuationTheory.DiscreteValuationField
 open ValuationTheory.DiscreteValuationField.ValuedExtension
 
 universe u v w x
+
+/-- A uniformizer of a discrete valuation field is prime in its valuation ring. -/
+theorem dvfUniformizer_prime
+    {K : Type u} [Field K]
+    (base : DVF.{u, v} K)
+    (varpi : base.valuationSubring)
+    (hvarpi : base.valuation.IsUniformizer (varpi : K)) :
+    Prime varpi := by
+  let : IsDiscreteValuationRing base.valuationSubring :=
+    base.valuationSubring_isDiscreteValuationRing
+  exact ((IsDiscreteValuationRing.irreducible_iff_uniformizer varpi).mpr
+    (base.maximalIdeal_eq_span_uniformizer hvarpi)).prime
+
+private theorem dvf_isExtension
+    {K : Type u} {L : Type w} [Field K] [Field L] [Algebra K L]
+    (base : DVF.{u, v} K) (target : DVF.{w, x} L)
+    [base.valuation.HasExtension target.valuation]
+    [IsDiscreteValuationRing base.valuationSubring]
+    [IsDiscreteValuationRing target.valuationSubring] :
+    IsDiscreteValuationRing.IsExtension base.valuationSubring target.valuationSubring :=
+  { toFaithfulSMul := (faithfulSMul_iff_algebraMap_injective _ _).mpr
+      (integerMap_injective base target)
+    toIsLocalHom := ⟨fun a ↦ (integerMap_isUnit_iff base target a).mp⟩ }
+
+/-- The ramification index is positive for any valued extension of DVFs (Stacks 09E4). -/
+theorem dvfRamificationIndex_pos
+    {K : Type u} {L : Type w} [Field K] [Field L] [Algebra K L]
+    (base : DVF.{u, v} K) (target : DVF.{w, x} L)
+    [base.valuation.HasExtension target.valuation] :
+    0 < ramificationIndex base target := by
+  let V := base.valuationSubring
+  let W := target.valuationSubring
+  let : IsDiscreteValuationRing V := base.valuationSubring_isDiscreteValuationRing
+  let : IsDiscreteValuationRing W := target.valuationSubring_isDiscreteValuationRing
+  let : IsDiscreteValuationRing.IsExtension V W := dvf_isExtension base target
+  exact (IsDiscreteValuationRing.ramificationIndex_characterization V W).1
 
 /-- For a specified base uniformizer in a valued extension of discrete
 valuation fields, one can choose a target valuation-ring unit expressing its
@@ -43,101 +79,15 @@ theorem exists_unit_mul_target_uniformizer_pow_eq_base_uniformizer_image_of_dvf
       integerMap base target ϖ =
         (u : target.valuationSubring) *
           π ^ ramificationIndex base target := by
-  have hpow_not_le (n : ℕ) :
-      ¬ target.maximalIdeal ^ n ≤ target.maximalIdeal ^ (n + 1) := by
-    intro hle
-    have hπpow_mem : π ^ n ∈ target.maximalIdeal ^ n := by
-      rw [target.maximalIdeal_pow_eq_span_uniformizer_pow hπ n]
-      exact Ideal.mem_span_singleton_self (π ^ n)
-    exact target.uniformizer_pow_not_mem_maximalIdeal_pow_succ hπ n
-      (hle hπpow_mem)
-  have hmap :
-      Ideal.map (integerMap base target) base.maximalIdeal =
-        target.maximalIdeal ^ ramificationIndex base target := by
-    rcases target.nonzero_ideal_eq_maximalIdeal_pow
-        (Ideal.map (integerMap base target) base.maximalIdeal)
-        (maximalIdeal_map_integerMap_ne_bot base target) with
-      ⟨n, hn⟩
-    have hle :
-        Ideal.map (integerMap base target) base.maximalIdeal ≤
-          target.maximalIdeal ^ n := by
-      rw [hn]
-    have hnot :
-        ¬ Ideal.map (integerMap base target) base.maximalIdeal ≤
-          target.maximalIdeal ^ (n + 1) := by
-      intro hle_succ
-      exact hpow_not_le n (by simpa [hn] using hle_succ)
-    have he : ramificationIndex base target = n := by
-      simpa [ramificationIndex, integerMap] using
-        (Ideal.ramificationIdx'_spec
-          (p := base.maximalIdeal) (P := target.maximalIdeal) hle hnot)
-    rw [he]
-    exact hn
-  have hspan :
-      Ideal.span ({integerMap base target ϖ} :
-          Set target.valuationSubring) =
-        target.maximalIdeal ^ ramificationIndex base target := by
-    have hbase :
-        Ideal.span ({ϖ} : Set base.valuationSubring) =
-          base.maximalIdeal := by
-      rw [show ({ϖ} : Set base.valuationSubring) = Set.singleton ϖ by
-        ext z
-        rfl]
-      exact (base.maximalIdeal_eq_span_uniformizer hϖ).symm
-    calc
-      Ideal.span ({integerMap base target ϖ} :
-          Set target.valuationSubring) =
-          Ideal.map (integerMap base target)
-            (Ideal.span ({ϖ} : Set base.valuationSubring)) := by
-        simp [Ideal.map_span]
-      _ = Ideal.map (integerMap base target) base.maximalIdeal := by
-        exact congrArg (Ideal.map (integerMap base target)) hbase
-      _ = target.maximalIdeal ^ ramificationIndex base target := hmap
-  have hx_mem :
-      integerMap base target ϖ ∈
-        target.maximalIdeal ^ ramificationIndex base target := by
-    rw [← hspan]
-    exact Ideal.mem_span_singleton_self (integerMap base target ϖ)
-  rcases
-      (target.mem_maximalIdeal_pow_iff_uniformizer_pow_dvd hπ
-        (ramificationIndex base target)).1 hx_mem with
-    ⟨u, hu⟩
-  have hu_unit : IsUnit u := by
-    by_contra hnot_unit
-    have hu_mem : u ∈ target.maximalIdeal := by
-      by_contra hnot_mem
-      exact hnot_unit ((IsLocalRing.notMem_maximalIdeal (x := u)).1 hnot_mem)
-    have hπpow_mem :
-        π ^ ramificationIndex base target ∈
-          target.maximalIdeal ^ ramificationIndex base target := by
-      rw [target.maximalIdeal_pow_eq_span_uniformizer_pow hπ
-        (ramificationIndex base target)]
-      exact Ideal.mem_span_singleton_self
-        (π ^ ramificationIndex base target)
-    have hx_deep :
-        integerMap base target ϖ ∈
-          target.maximalIdeal ^ (ramificationIndex base target + 1) := by
-      rw [hu]
-      have hmul :
-          π ^ ramificationIndex base target * u ∈
-            target.maximalIdeal ^ ramificationIndex base target *
-              target.maximalIdeal :=
-        Ideal.mul_mem_mul hπpow_mem hu_mem
-      simpa [pow_succ] using hmul
-    have hspan_le :
-        Ideal.span ({integerMap base target ϖ} :
-            Set target.valuationSubring) ≤
-          target.maximalIdeal ^ (ramificationIndex base target + 1) := by
-      rw [Ideal.span_le]
-      intro y hy
-      have hy_eq : y = integerMap base target ϖ := by
-        simpa using hy
-      simpa [hy_eq] using hx_deep
-    exact hpow_not_le (ramificationIndex base target)
-      (by simpa [hspan] using hspan_le)
-  rcases hu_unit with ⟨uunit, huunit⟩
-  refine ⟨uunit, ?_⟩
-  simpa [huunit, mul_comm] using hu
+  let V := base.valuationSubring
+  let W := target.valuationSubring
+  let : IsDiscreteValuationRing V := base.valuationSubring_isDiscreteValuationRing
+  let : IsDiscreteValuationRing W := target.valuationSubring_isDiscreteValuationRing
+  let : IsDiscreteValuationRing.IsExtension V W :=
+    dvf_isExtension base target
+  exact IsDiscreteValuationRing.exists_unit_algebraMap_eq_mul_pow V W
+    ϖ (dvfUniformizer_prime base ϖ hϖ).irreducible
+    π (dvfUniformizer_prime target π hπ).irreducible
 
 /-- For any valued extension of discrete valuation fields, one can choose a
 base uniformizer, a target uniformizer, and a target valuation-ring unit such

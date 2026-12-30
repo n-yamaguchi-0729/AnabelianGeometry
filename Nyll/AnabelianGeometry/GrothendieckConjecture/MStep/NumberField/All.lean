@@ -7,4 +7,5 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.All
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.NumberFieldOpenCurveReconstruction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.ThreeStep.All

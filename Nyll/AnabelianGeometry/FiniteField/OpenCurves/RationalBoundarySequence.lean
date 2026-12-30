@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.EllAdicBoundarySequence
-public import Nyll.EtaleCohomology.Frobenius.Adic
+public import Nyll.EtaleCohomology.Frobenius.RationalAdic
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.LinearAlgebra.Isomorphisms
 
@@ -60,9 +60,9 @@ theorem rationalEllAdicBoundaryMap_surjective :
 
 /-- Rational boundary exactness retains the original compactification map. -/
 theorem range_rationalEllAdicPullback_eq_ker_boundaryMap :
-    LinearMap.range (rationalEllAdicPullback j ℓ 1) =
+    LinearMap.range (rationalEllAdicCohomologyPullback ℓ j 1) =
       LinearMap.ker (rationalEllAdicBoundaryMap M j hj ξ ℓ hℓ) := by
-  have hex : Function.Exact (ellAdicPullback j ℓ 1)
+  have hex : Function.Exact (ellAdicCohomologyPullback ℓ j 1)
       (ellAdicBoundaryMap M j hj ξ ℓ hℓ) :=
     LinearMap.exact_iff.mpr
       (range_ellAdicPullback_eq_ker_boundaryMap M j hj ξ ℓ hℓ).symm
@@ -74,7 +74,8 @@ theorem range_rationalEllAdicPullback_eq_ker_boundaryMap :
 /-- The quotient by the original proper H¹ image is the scalar extension of
 the actual sum-zero integral boundary vectors. -/
 def rationalBoundaryQuotientEquiv :
-    (rationalEllAdicCohomology ℓ X 1 ⧸ LinearMap.range (rationalEllAdicPullback j ℓ 1)) ≃ₗ[ℚ_[ℓ]]
+    (rationalEllAdicCohomology ℓ X 1 ⧸ LinearMap.range
+      (rationalEllAdicCohomologyPullback ℓ j 1)) ≃ₗ[ℚ_[ℓ]]
       ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicBoundarySpace M j ℓ :=
   (Submodule.quotEquivOfEq _ _
     (range_rationalEllAdicPullback_eq_ker_boundaryMap M j hj ξ ℓ hℓ)).trans

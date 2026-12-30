@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,6 +30,8 @@ rational H¹ boundary quotient.
 @[expose] public section
 
 universe uGeom uField
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -76,8 +78,8 @@ private theorem ellAdicBoundaryMap_inverseFrobenius
     (k : Type uGeom) [Field k] [Fintype k] [Algebra k K] [Algebra.IsAlgebraic k K]
     (θ : X ≅ X) (g : SemilinearAut K F)
     (hfield : ∀ z : F, θ.hom.functionFieldRingEquivOfIsOpenImmersion
-      (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
+      (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
     (hboundary : ∀ p : Place K F,
       p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j)
     (hg : SemilinearAut.baseAut g =
@@ -89,7 +91,7 @@ private theorem ellAdicBoundaryMap_inverseFrobenius
     let e : Equiv.Perm (M.openBoundaryPlaces j) :=
       ((MulAction.toPermHom (SemilinearAut K F) (Place K F)) g).subtypePerm
         (fun p => (hboundary p).symm)
-    ellAdicBoundaryMap M j hj genericMap ℓ hℓ (ellAdicPullback θ.inv ℓ 1 a) =
+    ellAdicBoundaryMap M j hj genericMap ℓ hℓ (ellAdicCohomologyPullback ℓ θ.inv 1 a) =
       Fintype.card k • ellAdicBoundaryPermutation M j ℓ e
         (ellAdicBoundaryMap M j hj genericMap ℓ hℓ a) := by
   intro genericMap e
@@ -103,7 +105,8 @@ private theorem ellAdicBoundaryMap_inverseFrobenius
       exact Subsingleton.elim _ _
   | succ n =>
       change PadicInt.toZModPow (n + 1)
-          ((ellAdicBoundaryMap M j hj genericMap ℓ hℓ (ellAdicPullback θ.inv ℓ 1 a)).val v) =
+          ((ellAdicBoundaryMap M j hj genericMap ℓ hℓ
+            (ellAdicCohomologyPullback ℓ θ.inv 1 a)).val v) =
         PadicInt.toZModPow (n + 1)
           (Fintype.card k • (ellAdicBoundaryMap M j hj genericMap ℓ hℓ a).val (e v))
       rw [map_nsmul, ellAdicBoundaryMap_reduce, ellAdicBoundaryMap_reduce]
@@ -128,9 +131,9 @@ private theorem ellAdicBoundaryMap_inverseFrobenius
       rw [P.apply_symm_apply, pow_one] at hstep
       change finiteResidue M m j hj hm genericMap
           (finiteLevelKummerEquiv K X ℓ hℓ n 1
-            (finiteLevelPullback θ.inv ℓ n 1 (ellAdicProjection X ℓ 1 n a))) v = _
+            (finiteLevelCohomologyPullback ℓ θ.inv n 1 (ellAdicProjection X ℓ 1 n a))) v = _
       have hK : finiteLevelKummerEquiv K X ℓ hℓ n 1
-          (finiteLevelPullback θ.inv ℓ n 1 (ellAdicProjection X ℓ 1 n a)) = P.symm z :=
+          (finiteLevelCohomologyPullback ℓ θ.inv n 1 (ellAdicProjection X ℓ 1 n a)) = P.symm z :=
         finiteLevelKummerEquiv_pullback K θ.inv ℓ hℓ n 1 (ellAdicProjection X ℓ 1 n a)
       exact (congrArg (fun t => finiteResidue M m j hj hm genericMap t v) hK).trans
         hstep.symm
@@ -168,11 +171,11 @@ theorem exists_ellAdicBoundaryFrobenius_action
       (∀ v : M.openBoundaryPlaces j,
         (M.placeEquiv.symm (e v).val).val = θ.inv ((M.placeEquiv.symm v.val).val)) ∧
       (∀ a : ellAdicCohomology X ℓ 1,
-        ellAdicBoundaryMap M j hj genericMap ℓ hℓ (ellAdicPullback θU.inv ℓ 1 a) =
+        ellAdicBoundaryMap M j hj genericMap ℓ hℓ (ellAdicCohomologyPullback ℓ θU.inv 1 a) =
           Fintype.card k • ellAdicBoundaryPermutation M j ℓ e
             (ellAdicBoundaryMap M j hj genericMap ℓ hℓ a)) ∧
       (rationalEllAdicBoundaryMap M j hj genericMap ℓ hℓ).comp
-          (rationalEllAdicPullback θU.inv ℓ 1) =
+          (rationalEllAdicCohomologyPullback ℓ θU.inv 1) =
         ((Fintype.card k • (ellAdicBoundaryPermutation M j ℓ e).toLinearMap).baseChange
           ℚ_[ℓ]).comp (rationalEllAdicBoundaryMap M j hj genericMap ℓ hℓ) := by
   intro X σ θU genericMap
@@ -193,7 +196,7 @@ theorem exists_ellAdicBoundaryFrobenius_action
     ((MulAction.toPermHom (SemilinearAut K F) (Place K F)) g).subtypePerm
       (fun p => (hboundary p).symm)
   have hact (a : ellAdicCohomology X ℓ 1) :
-      ellAdicBoundaryMap M j hj genericMap ℓ hℓ (ellAdicPullback θU.inv ℓ 1 a) =
+      ellAdicBoundaryMap M j hj genericMap ℓ hℓ (ellAdicCohomologyPullback ℓ θU.inv 1 a) =
         Fintype.card k • ellAdicBoundaryPermutation M j ℓ e
           (ellAdicBoundaryMap M j hj genericMap ℓ hℓ a) :=
     ellAdicBoundaryMap_inverseFrobenius M j ℓ hj hℓ k θU g
@@ -201,7 +204,8 @@ theorem exists_ellAdicBoundaryFrobenius_action
   refine ⟨θ, e, hθproj, hθbase, ?_, hact, ?_⟩
   · intro v
     exact M.placeEquiv_symm_semilinear θ σ.toRingEquiv g hθbase hgpoint v.val
-  · have hint : (ellAdicBoundaryMap M j hj genericMap ℓ hℓ).comp (ellAdicPullback θU.inv ℓ 1) =
+  · have hint : (ellAdicBoundaryMap M j hj genericMap ℓ hℓ).comp
+      (ellAdicCohomologyPullback ℓ θU.inv 1) =
         (Fintype.card k • (ellAdicBoundaryPermutation M j ℓ e).toLinearMap).comp
           (ellAdicBoundaryMap M j hj genericMap ℓ hℓ) := LinearMap.ext hact
     have hQ := congrArg (fun f : ellAdicCohomology X ℓ 1 →ₗ[ℤ_[ℓ]]

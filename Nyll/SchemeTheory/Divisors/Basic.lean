@@ -13,15 +13,14 @@ public import Mathlib.Data.List.OfFn
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Support.FibreStalkBridges
 
 /-!
 # Effective Cartier divisors and normal crossings
 
 This file supplies scheme-theoretic boundary data using
-`Scheme.IdealSheafData`.  The stalk ideal is constructed canonically as the
-supremum of the images of the ideal on affine neighbourhoods.  Effective
-Cartier and normal-crossings conditions are then stated as local properties
-of this actual ideal-sheaf data.
+`Scheme.IdealSheafData` and the Stacks stalk ideal. Effective Cartier and
+normal-crossings conditions are stated as local properties of this data.
 
 The closed support and radical of an ideal sheaf are already provided by
 `Scheme.IdealSheafData.support` and `Scheme.IdealSheafData.radical`.
@@ -87,27 +86,18 @@ namespace IdealSheafData
 
 variable {X : Scheme.{u}}
 
-/-- The ideal in the local ring obtained from an ideal sheaf.
-
-It is the supremum of the images of the ideals on all affine neighbourhoods
-of the point.  This avoids choosing a particular affine chart and is the
-direct ideal-theoretic analogue of forming the stalk of a subsheaf. -/
-noncomputable def stalkIdeal (I : X.IdealSheafData) (x : X) :
-    Ideal (X.presheaf.stalk x) :=
-  ⨆ (U : X.affineOpens) (hx : x ∈ U.1),
-    (I.ideal U).map (X.presheaf.germ U.1 x hx).hom
-
 /-- The contribution of any affine neighbourhood is contained in the stalk ideal. -/
 lemma map_ideal_le_stalkIdeal (I : X.IdealSheafData) (x : X)
-    (U : X.affineOpens) (hx : x ∈ U.1) :
-    (I.ideal U).map (X.presheaf.germ U.1 x hx).hom ≤ I.stalkIdeal x :=
-  le_iSup_of_le U <| le_iSup_of_le hx le_rfl
+    (U : X.affineOpens) (hx : x ∈ U.val) :
+    (I.ideal U).map (X.presheaf.germ U.val x hx).hom ≤ I.stalkIdeal x :=
+  Ideal.map_le_iff_le_comap.mpr (fun _ ha => I.germ_mem_stalkIdeal U hx ha)
 
 /-- Taking the stalk ideal is monotone in the ideal sheaf. -/
 lemma stalkIdeal_mono {I J : X.IdealSheafData} (h : I ≤ J) (x : X) :
     I.stalkIdeal x ≤ J.stalkIdeal x := by
-  refine iSup_le fun U ↦ iSup_le fun hx ↦ ?_
-  exact (Ideal.map_mono (h U)).trans (J.map_ideal_le_stalkIdeal x U hx)
+  refine iSup_le fun U ↦ ?_
+  exact (Ideal.map_mono (h U.val)).trans
+    (J.map_ideal_le_stalkIdeal x U.val U.property)
 
 /-- The stalk ideal of the unit ideal sheaf is the unit ideal. -/
 @[simp]
@@ -129,7 +119,7 @@ def IsReduced (I : X.IdealSheafData) : Prop :=
 /-- An ideal sheaf is an effective Cartier divisor at `x` if it is generated
 on an affine neighbourhood of `x` by a non-zero-divisor. -/
 def IsEffectiveCartierAt (I : X.IdealSheafData) (x : X) : Prop :=
-  ∃ (U : X.affineOpens) (_hx : x ∈ U.1) (f : Γ(X, U.1)),
+  ∃ (U : X.affineOpens) (_hx : x ∈ U.val) (f : Γ(X, U.val)),
     IsRegular f ∧ I.ideal U = Ideal.span {f}
 
 /-- An ideal sheaf defines an effective Cartier divisor if it does so at
@@ -213,7 +203,7 @@ def empty (X : Scheme.{u}) : EffectiveCartierDivisor X :=
 
 /-- The closed support of an effective Cartier divisor. -/
 def support (D : EffectiveCartierDivisor X) : TopologicalSpace.Closeds X :=
-  D.1.support
+  D.val.support
 
 /-- The empty divisor has empty support. -/
 @[simp]
@@ -223,33 +213,33 @@ lemma support_empty (X : Scheme.{u}) :
 
 /-- A reduced effective Cartier divisor has radical ideal sheaf. -/
 def IsReduced (D : EffectiveCartierDivisor X) : Prop :=
-  D.1.IsReduced
+  D.val.IsReduced
 
 /-- The empty effective Cartier divisor is reduced. -/
 @[simp]
 lemma isReduced_empty (X : Scheme.{u}) :
     (empty X).IsReduced := by
-  simp [IsReduced, empty, IdealSheafData.IsReduced]
+  simp only [IsReduced, IdealSheafData.IsReduced, empty, IdealSheafData.radical_top]
 
 /-- Strict normal crossings at a point of an effective Cartier divisor. -/
 def IsStrictNormalCrossingsAt (D : EffectiveCartierDivisor X) (x : X) : Prop :=
-  D.1.IsStrictNormalCrossingsAt x
+  D.val.IsStrictNormalCrossingsAt x
 
 /-- Strict normal crossings for an effective Cartier divisor. -/
 def IsStrictNormalCrossings (D : EffectiveCartierDivisor X) : Prop :=
-  D.1.IsStrictNormalCrossings
+  D.val.IsStrictNormalCrossings
 
 /-- Normal crossings at a point of an effective Cartier divisor. -/
 def IsNormalCrossingsAt (D : EffectiveCartierDivisor X) (x : X) : Prop :=
-  D.1.IsNormalCrossingsAt x
+  D.val.IsNormalCrossingsAt x
 
 /-- Normal crossings for an effective Cartier divisor. -/
 def IsNormalCrossings (D : EffectiveCartierDivisor X) : Prop :=
-  D.1.IsNormalCrossings
+  D.val.IsNormalCrossings
 
 /-- The ambient scheme is regular along the support of an effective Cartier divisor. -/
 def IsAmbientRegularAlongSupport (D : EffectiveCartierDivisor X) : Prop :=
-  D.1.IsAmbientRegularAlongSupport
+  D.val.IsAmbientRegularAlongSupport
 
 /-- A strict-normal-crossings effective Cartier divisor is a
 normal-crossings divisor. -/

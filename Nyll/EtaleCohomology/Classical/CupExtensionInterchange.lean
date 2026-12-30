@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,6 +17,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.BinaryBiproducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 public import Mathlib.CategoryTheory.Preadditive.Basic
+import StacksFrontier.Algebra.Homology.DerivedCategory.Ext.ExtensionClassesBaerSum
 
 /-!
 # The actual extension-class interchange in a commutative three-by-three diagram
@@ -52,14 +53,6 @@ private abbrev Corner (D : ShortComplex (ShortComplex C)) : C :=
 private def middle (D : ShortComplex (ShortComplex C)) : D.X₂.X₂ ⟶ Corner D :=
   pullback.lift D.X₂.g D.g.τ₂ D.g.comm₂₃.symm
 
-private theorem middle_fst (D : ShortComplex (ShortComplex C)) :
-    middle D ≫ pullback.fst D.g.τ₃ D.X₃.g = D.X₂.g :=
-  pullback.lift_fst _ _ _
-
-private theorem middle_snd (D : ShortComplex (ShortComplex C)) :
-    middle D ≫ pullback.snd D.g.τ₃ D.X₃.g = D.g.τ₂ :=
-  pullback.lift_snd _ _ _
-
 private def fromTop (D : ShortComplex (ShortComplex C)) : D.X₁.X₃ ⟶ Corner D :=
   pullback.lift D.f.τ₃ 0 (by
     have hz₃ : D.f.τ₃ ≫ D.g.τ₃ = 0 := (D.map ShortComplex.π₃).zero
@@ -72,9 +65,9 @@ private def upperSequence (D : ShortComplex (ShortComplex C)) : ShortComplex C :
   ShortComplex.mk (D.f.τ₁ ≫ D.X₂.f) (middle D) (by
     have hz₁ : D.f.τ₁ ≫ D.g.τ₁ = 0 := (D.map ShortComplex.π₁).zero
     apply pullback.hom_ext
-    · rw [Category.assoc, middle_fst, Category.assoc, D.X₂.zero,
+    · rw [Category.assoc, middle, pullback.lift_fst, Category.assoc, D.X₂.zero,
         comp_zero, zero_comp]
-    · rw [Category.assoc, middle_snd, Category.assoc, ← D.g.comm₁₂,
+    · rw [Category.assoc, middle, pullback.lift_snd, Category.assoc, ← D.g.comm₁₂,
         ← Category.assoc, hz₁, zero_comp, zero_comp])
 
 private def bottomPullback (D : ShortComplex (ShortComplex C)) : ShortComplex C :=
@@ -83,34 +76,20 @@ private def bottomPullback (D : ShortComplex (ShortComplex C)) : ShortComplex C 
 
 private theorem bottomPullback_shortExact (D : ShortComplex (ShortComplex C))
     (h₃ : D.X₃.ShortExact) : (bottomPullback D).ShortExact := by
-  let P := ShortComplex.mk (fromLeft D) (pullback.fst D.g.τ₃ D.X₃.g)
-    (pullback.lift_fst _ _ _)
-  have : Mono D.X₃.f := h₃.mono_f
-  have : Epi D.X₃.g := h₃.epi_g
-  have hmono : Mono P.f := mono_of_mono_fac
-    (show fromLeft D ≫ pullback.snd D.g.τ₃ D.X₃.g = D.X₃.f from
-      pullback.lift_snd _ _ _)
-  have hkernel : IsLimit (KernelFork.ofι P.f
-      P.zero) := by
-    apply KernelFork.IsLimit.ofι'
-    intro Z k hk
-    have hk' : (k ≫ pullback.snd D.g.τ₃ D.X₃.g) ≫ D.X₃.g = 0 := by
-      rw [Category.assoc, ← pullback.condition, ← Category.assoc]
-      change (k ≫ P.g) ≫ D.g.τ₃ = 0
-      rw [hk, zero_comp]
-    refine ⟨h₃.exact.lift _ hk', ?_⟩
+  let E : CategoryTheory.Abelian.Extension D.X₃.X₃ D.X₃.X₁ :=
+    ⟨D.X₃.X₂, D.X₃.f, D.X₃.g, D.X₃.zero, h₃⟩
+  refine ShortComplex.shortExact_of_iso ?_ (E.pullback D.g.τ₃).shortExact
+  refine ShortComplex.isoMk (Iso.refl _) (pullbackSymmetry D.X₃.g D.g.τ₃) (Iso.refl _) ?_ ?_
+  · change 𝟙 _ ≫ fromLeft D = pullback.lift D.X₃.f 0 (D.X₃.zero.trans zero_comp.symm) ≫
+      (pullbackSymmetry D.X₃.g D.g.τ₃).hom
+    rw [Category.id_comp]
+    unfold fromLeft
     apply pullback.hom_ext
-    · change (h₃.exact.lift _ hk' ≫ pullback.lift 0 D.X₃.f _) ≫
-        pullback.fst D.g.τ₃ D.X₃.g = k ≫ P.g
-      rw [Category.assoc, pullback.lift_fst, comp_zero]
-      exact hk.symm
-    · change (h₃.exact.lift _ hk' ≫ pullback.lift 0 D.X₃.f _) ≫
-        pullback.snd D.g.τ₃ D.X₃.g = k ≫ pullback.snd D.g.τ₃ D.X₃.g
-      rw [Category.assoc, pullback.lift_snd, ShortComplex.Exact.lift_f]
-  exact
-    { exact := P.exact_of_f_is_kernel hkernel
-      mono_f := hmono
-      epi_g := inferInstanceAs (Epi (pullback.fst D.g.τ₃ D.X₃.g)) }
+    · rw [pullback.lift_fst, Category.assoc, pullbackSymmetry_hom_comp_fst, pullback.lift_snd]
+    · rw [pullback.lift_snd, Category.assoc, pullbackSymmetry_hom_comp_snd, pullback.lift_fst]
+  · change (pullbackSymmetry D.X₃.g D.g.τ₃).hom ≫ pullback.fst D.g.τ₃ D.X₃.g =
+      pullback.snd D.X₃.g D.g.τ₃ ≫ 𝟙 _
+    rw [pullbackSymmetry_hom_comp_fst, Category.comp_id]
 
 private def middleToBottomPullback (D : ShortComplex (ShortComplex C)) :
     D.X₂ ⟶ bottomPullback D where
@@ -123,15 +102,15 @@ private def middleToBottomPullback (D : ShortComplex (ShortComplex C)) :
         pullback.fst D.g.τ₃ D.X₃.g = (D.X₂.f ≫ middle D) ≫
           pullback.fst D.g.τ₃ D.X₃.g
       rw [Category.assoc, pullback.lift_fst, comp_zero,
-        Category.assoc, middle_fst, D.X₂.zero]
+        Category.assoc, middle, pullback.lift_fst, D.X₂.zero]
     · change (D.g.τ₁ ≫ pullback.lift 0 D.X₃.f _) ≫
         pullback.snd D.g.τ₃ D.X₃.g = (D.X₂.f ≫ middle D) ≫
           pullback.snd D.g.τ₃ D.X₃.g
-      rw [Category.assoc, pullback.lift_snd, Category.assoc, middle_snd]
+      rw [Category.assoc, pullback.lift_snd, Category.assoc, middle, pullback.lift_snd]
       exact D.g.comm₁₂
   comm₂₃ := by
     change middle D ≫ pullback.fst D.g.τ₃ D.X₃.g = D.X₂.g ≫ 𝟙 _
-    rw [middle_fst, Category.comp_id]
+    rw [middle, pullback.lift_fst, Category.comp_id]
 
 private theorem upperSequence_shortExact (D : ShortComplex (ShortComplex C))
     (h₂ : D.X₂.ShortExact) (h₃ : D.X₃.ShortExact)
@@ -157,12 +136,12 @@ private theorem upperSequence_shortExact (D : ShortComplex (ShortComplex C))
     have hk₂ : k ≫ D.X₂.g = 0 := by
       calc
         k ≫ D.X₂.g = (k ≫ middle D) ≫ pullback.fst D.g.τ₃ D.X₃.g := by
-          rw [Category.assoc, middle_fst]
+          rw [Category.assoc, middle, pullback.lift_fst]
         _ = 0 := by rw [hk, zero_comp]
     have hk₃ : k ≫ D.g.τ₂ = 0 := by
       calc
         k ≫ D.g.τ₂ = (k ≫ middle D) ≫ pullback.snd D.g.τ₃ D.X₃.g := by
-          rw [Category.assoc, middle_snd]
+          rw [Category.assoc, middle, pullback.lift_snd]
         _ = 0 := by rw [hk, zero_comp]
     let l : Z ⟶ D.X₂.X₁ := h₂.exact.lift k hk₂
     have hl : l ≫ D.g.τ₁ = 0 := by
@@ -188,42 +167,26 @@ private def lowerKernel (D : ShortComplex (ShortComplex C)) :
     rw [Category.assoc, hz₃, comp_zero,
       Category.assoc, D.X₃.zero, comp_zero])
 
-private theorem lowerKernel_fst (D : ShortComplex (ShortComplex C)) :
-    lowerKernel D ≫ pullback.fst D.g.τ₃ D.X₃.g = biprod.fst ≫ D.f.τ₃ :=
-  pullback.lift_fst _ _ _
-
-private theorem lowerKernel_snd (D : ShortComplex (ShortComplex C)) :
-    lowerKernel D ≫ pullback.snd D.g.τ₃ D.X₃.g = biprod.snd ≫ D.X₃.f :=
-  pullback.lift_snd _ _ _
-
 private theorem inl_lowerKernel (D : ShortComplex (ShortComplex C)) :
     biprod.inl ≫ lowerKernel D = fromTop D := by
   apply pullback.hom_ext
-  · change (biprod.inl ≫ lowerKernel D) ≫ pullback.fst D.g.τ₃ D.X₃.g =
-      pullback.lift D.f.τ₃ 0 _ ≫ pullback.fst D.g.τ₃ D.X₃.g
-    rw [Category.assoc, lowerKernel_fst, ← Category.assoc,
-      biprod.inl_fst, Category.id_comp, pullback.lift_fst]
-  · change (biprod.inl ≫ lowerKernel D) ≫ pullback.snd D.g.τ₃ D.X₃.g =
-      pullback.lift D.f.τ₃ 0 _ ≫ pullback.snd D.g.τ₃ D.X₃.g
-    rw [Category.assoc, lowerKernel_snd, ← Category.assoc,
-      biprod.inl_snd, zero_comp, pullback.lift_snd]
+  · rw [lowerKernel, fromTop, Category.assoc, pullback.lift_fst, pullback.lift_fst,
+      ← Category.assoc, biprod.inl_fst, Category.id_comp]
+  · rw [lowerKernel, fromTop, Category.assoc, pullback.lift_snd, pullback.lift_snd,
+      ← Category.assoc, biprod.inl_snd, zero_comp]
 
 private theorem inr_lowerKernel (D : ShortComplex (ShortComplex C)) :
     biprod.inr ≫ lowerKernel D = fromLeft D := by
   apply pullback.hom_ext
-  · change (biprod.inr ≫ lowerKernel D) ≫ pullback.fst D.g.τ₃ D.X₃.g =
-      pullback.lift 0 D.X₃.f _ ≫ pullback.fst D.g.τ₃ D.X₃.g
-    rw [Category.assoc, lowerKernel_fst, ← Category.assoc,
-      biprod.inr_fst, zero_comp, pullback.lift_fst]
-  · change (biprod.inr ≫ lowerKernel D) ≫ pullback.snd D.g.τ₃ D.X₃.g =
-      pullback.lift 0 D.X₃.f _ ≫ pullback.snd D.g.τ₃ D.X₃.g
-    rw [Category.assoc, lowerKernel_snd, ← Category.assoc,
-      biprod.inr_snd, Category.id_comp, pullback.lift_snd]
+  · rw [lowerKernel, fromLeft, Category.assoc, pullback.lift_fst, pullback.lift_fst,
+      ← Category.assoc, biprod.inr_fst, zero_comp]
+  · rw [lowerKernel, fromLeft, Category.assoc, pullback.lift_snd, pullback.lift_snd,
+      ← Category.assoc, biprod.inr_snd, Category.id_comp]
 
 private def lowerSequence (D : ShortComplex (ShortComplex C)) : ShortComplex C :=
   ShortComplex.mk (lowerKernel D) (pullback.fst D.g.τ₃ D.X₃.g ≫ D.g.τ₃) (by
     have hz₃ : D.f.τ₃ ≫ D.g.τ₃ = 0 := (D.map ShortComplex.π₃).zero
-    rw [← Category.assoc, lowerKernel_fst, Category.assoc, hz₃, comp_zero])
+    rw [← Category.assoc, lowerKernel, pullback.lift_fst, Category.assoc, hz₃, comp_zero])
 
 private theorem lowerSequence_shortExact (D : ShortComplex (ShortComplex C))
     (h₃ : D.X₃.ShortExact) (hR : (D.map ShortComplex.π₃).ShortExact) :
@@ -246,13 +209,13 @@ private theorem lowerSequence_shortExact (D : ShortComplex (ShortComplex C))
       calc
         (k ≫ biprod.fst) ≫ D.f.τ₃ = (k ≫ lowerKernel D) ≫
             pullback.fst D.g.τ₃ D.X₃.g := by
-          rw [Category.assoc, Category.assoc, lowerKernel_fst]
+          rw [Category.assoc, Category.assoc, lowerKernel, pullback.lift_fst]
         _ = (0 ≫ biprod.fst) ≫ D.f.τ₃ := by rw [hk, zero_comp, zero_comp, zero_comp]
     · apply (cancel_mono D.X₃.f).1
       calc
         (k ≫ biprod.snd) ≫ D.X₃.f = (k ≫ lowerKernel D) ≫
             pullback.snd D.g.τ₃ D.X₃.g := by
-          rw [Category.assoc, Category.assoc, lowerKernel_snd]
+          rw [Category.assoc, Category.assoc, lowerKernel, pullback.lift_snd]
         _ = (0 ≫ biprod.snd) ≫ D.X₃.f := by rw [hk, zero_comp, zero_comp, zero_comp]
   have hkernel : IsLimit (KernelFork.ofι P.f
       P.zero) := by
@@ -270,11 +233,11 @@ private theorem lowerSequence_shortExact (D : ShortComplex (ShortComplex C))
     apply pullback.hom_ext
     · change (biprod.lift a b ≫ lowerKernel D) ≫ pullback.fst D.g.τ₃ D.X₃.g =
         k ≫ pullback.fst D.g.τ₃ D.X₃.g
-      rw [Category.assoc, lowerKernel_fst, ← Category.assoc, biprod.lift_fst]
+      rw [Category.assoc, lowerKernel, pullback.lift_fst, ← Category.assoc, biprod.lift_fst]
       exact hRnative.exact.lift_f _ hkR
     · change (biprod.lift a b ≫ lowerKernel D) ≫ pullback.snd D.g.τ₃ D.X₃.g =
         k ≫ pullback.snd D.g.τ₃ D.X₃.g
-      rw [Category.assoc, lowerKernel_snd, ← Category.assoc, biprod.lift_snd]
+      rw [Category.assoc, lowerKernel, pullback.lift_snd, ← Category.assoc, biprod.lift_snd]
       exact h₃.exact.lift_f _ hk₃
   exact
     { exact := P.exact_of_f_is_kernel hkernel
@@ -294,12 +257,12 @@ private def topToUpper (D : ShortComplex (ShortComplex C)) :
     apply pullback.hom_ext
     · change (D.f.τ₂ ≫ middle D) ≫ pullback.fst D.g.τ₃ D.X₃.g =
         (D.X₁.g ≫ pullback.lift D.f.τ₃ 0 _) ≫ pullback.fst D.g.τ₃ D.X₃.g
-      rw [Category.assoc, middle_fst, Category.assoc, pullback.lift_fst]
+      rw [Category.assoc, middle, pullback.lift_fst, Category.assoc, pullback.lift_fst]
       exact D.f.comm₂₃
     · change (D.f.τ₂ ≫ middle D) ≫ pullback.snd D.g.τ₃ D.X₃.g =
         (D.X₁.g ≫ pullback.lift D.f.τ₃ 0 _) ≫ pullback.snd D.g.τ₃ D.X₃.g
       have hz₂ : D.f.τ₂ ≫ D.g.τ₂ = 0 := (D.map ShortComplex.π₂).zero
-      rw [Category.assoc, middle_snd, hz₂,
+      rw [Category.assoc, middle, pullback.lift_snd, hz₂,
         Category.assoc, pullback.lift_snd, comp_zero]
 
 private def leftToUpper (D : ShortComplex (ShortComplex C)) :
@@ -317,7 +280,9 @@ private def lowerToRight (D : ShortComplex (ShortComplex C)) :
   τ₁ := biprod.fst
   τ₂ := pullback.fst D.g.τ₃ D.X₃.g
   τ₃ := 𝟙 _
-  comm₁₂ := (lowerKernel_fst D).symm
+  comm₁₂ := by
+    change biprod.fst ≫ D.f.τ₃ = lowerKernel D ≫ pullback.fst D.g.τ₃ D.X₃.g
+    rw [lowerKernel, pullback.lift_fst]
   comm₂₃ := by
     change pullback.fst D.g.τ₃ D.X₃.g ≫ D.g.τ₃ =
       (pullback.fst D.g.τ₃ D.X₃.g ≫ D.g.τ₃) ≫ 𝟙 _
@@ -328,7 +293,9 @@ private def lowerToBottom (D : ShortComplex (ShortComplex C)) :
   τ₁ := biprod.snd
   τ₂ := pullback.snd D.g.τ₃ D.X₃.g
   τ₃ := 𝟙 _
-  comm₁₂ := (lowerKernel_snd D).symm
+  comm₁₂ := by
+    change biprod.snd ≫ D.X₃.f = lowerKernel D ≫ pullback.snd D.g.τ₃ D.X₃.g
+    rw [lowerKernel, pullback.lift_snd]
   comm₂₃ := by
     change pullback.snd D.g.τ₃ D.X₃.g ≫ D.X₃.g =
       (pullback.fst D.g.τ₃ D.X₃.g ≫ D.g.τ₃) ≫ 𝟙 _

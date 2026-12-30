@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,8 @@ open scoped RatFunc
 
 namespace AlgebraicGeometry.ProjSpace
 
-attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 
 variable (k κ : Type) [Field k] [Field κ] [Algebra k κ]
 
@@ -68,8 +69,7 @@ def rationalConfigurationGeometricFieldAlgEquiv
     RatFunc κ ≃ₐ[κ]
       (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k κ)))
         ((rationalConfigurationOpen s).ι ≫ π k 1) : Scheme).functionField :=
-  { rationalConfigurationGeometricFunctionFieldEquiv k κ s with
-    commutes' := fun _ => rfl }
+  AlgEquiv.ofCommutes (rationalConfigurationGeometricFunctionFieldEquiv k κ s) (fun _ => rfl)
 
 /-- The literal target model changes only the field coordinate, retaining P1 and its base map. -/
 def rationalConfigurationFunctionFieldModel
@@ -98,7 +98,7 @@ theorem rationalConfigurationFunctionFieldModel_hfield
         ((rationalConfigurationOpen s).ι ≫ π k 1) : Scheme).functionField
       (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k κ)))
         ((rationalConfigurationOpen s).ι ≫ π k 1) : Scheme).functionField =
-      ((rationalConfigurationBaseChangeChart k κ s).functionFieldMap
+      ((rationalConfigurationBaseChangeChart k κ s).denseFieldMap
         (rationalConfigurationBaseChangeChart_denseRange k κ s)).comp
           (rationalConfigurationFunctionFieldModel k κ s).ffEquiv.toRingHom := by
   ext z

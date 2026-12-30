@@ -1,215 +1,71 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
-
-The original local additions in the following modules have no established direct
-Anthropic source-file match:
-- Divisor_correspondence_congr
-- Divisor_correspondence_single
-- Divisor_correspondence_single_of_forall_restrictAlong_eq
-- Divisor_correspondence_single_eq_finrankAlong_smul
-Adapted Anthropic FLT sources (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_correspondence_single_one_apply_eq_sum_and_eq_finsum.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_mem_support_correspondence_single_iff_exists_and_iff_mem_support_correspondence_single.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegAlong
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPosFiniteDimensional
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
+public import Nyll.AlgebraicCurves.Divisors.Maps.MapComposition
 
-/-!
-# Correspondence Fibers
--/
+/-! # Intersection fibres and the support of a correspondence -/
 
 @[expose] public section
 
-section
+namespace AlgebraicCurve.Divisor
 
-/-!
-# Divisor correspondence congr
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_congr
-
-open IsDedekindDomain AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Divisor.correspondence_congr {K F F₁ : Type*} [Field K] [Field F]
+theorem correspondence_congr {K F F₁ : Type*} [Field K] [Field F]
   [Field F₁] [Algebra K F] [Algebra K F₁] [HasPrincipalDivisors K F₁] {φ ψ φ' ψ' : F →ₐ[K] F₁}
   (hφeq : φ = φ') (hψeq : ψ = ψ') (hφ : φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral) (hφ'
   : φ'.toRingHom.IsIntegral) (hψ' : ψ'.toRingHom.IsIntegral) (D : Divisor K F) :
   Divisor.correspondence φ ψ hφ hψ D = Divisor.correspondence φ' ψ' hφ' hψ' D := by
-  subst hφeq
-  subst hψeq
+  cases hφeq
+  cases hψeq
   rfl
-end AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_congr
-end ProofImplementation
 
-end
-
-section
-
-/-!
-# Divisor correspondence single
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_single
-
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-open scoped Pointwise
-
-noncomputable section
-
-theorem _root_.AlgebraicCurve.Divisor.correspondence_single {K F F' : Type*} [Field K] [Field F]
+theorem correspondence_single {K F F' : Type*} [Field K] [Field F]
   [Field F'] [Algebra K F] [Algebra K F'] [HasPrincipalDivisors K F'] (φ ψ : F →ₐ[K] F') (hφ :
   φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral) (v : Place K F) (n : ℤ) :
   Divisor.correspondence φ ψ hφ hψ (Finsupp.single v n) = ∑ w ∈ Place.fiberAlong φ hφ v,
   Finsupp.single (w.restrictAlong ψ hψ) (n * (w.ramificationIndexAlong φ : ℤ) * (w.inertiaDegAlong
   ψ hψ : ℤ)) := by
-  rw [Divisor.correspondence_apply, Divisor.pullbackAlong_single, map_sum]
-  exact Finset.sum_congr rfl fun w _ => Divisor.pushforwardAlong_single ψ hψ w _
+  simp only [correspondence_apply, pullbackAlong_single, map_sum, pushforwardAlong_single]
 
-end
-end AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_single
-end ProofImplementation
-
-end
-
-section
-
-/-!
-# Divisor correspondence single of forall restrict Along eq
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_single_of_forall_restrictAlong_eq
-
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-open scoped Pointwise
-
-noncomputable section
-
-theorem _root_.AlgebraicCurve.Divisor.correspondence_single_of_forall_restrictAlong_eq {K F F' :
+theorem correspondence_single_of_forall_restrictAlong_eq {K F F' :
   Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [HasPrincipalDivisors K F'] (φ
   ψ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral) (v : Place K F)
   (hcoll : ∀ w ∈ Place.fiberAlong φ hφ v, w.restrictAlong ψ hψ = v) (n : ℤ) :
   Divisor.correspondence φ ψ hφ hψ (Finsupp.single v n) = Finsupp.single v (n * ∑ w ∈
   Place.fiberAlong φ hφ v, (w.ramificationIndexAlong φ : ℤ) * (w.inertiaDegAlong ψ hψ : ℤ)) := by
-  rw [Divisor.correspondence_single φ ψ hφ hψ v n, Finset.mul_sum, Finsupp.single_finsetSum]
-  exact Finset.sum_congr rfl fun w hw => by rw [hcoll w hw, mul_assoc]
+  ext u
+  classical
+  rw [correspondence_single, sum_apply, Finsupp.single_apply]
+  by_cases eq : v = u
+  · rw [ite_eq_left eq.symm, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun p hp => by
+      rw [hcoll p hp, Finsupp.single_apply, ite_eq_left eq.symm, mul_assoc]
+  · rw [ite_eq_right (Ne.symm eq)]
+    exact Finset.sum_eq_zero fun p hp => Finsupp.single_eq_of_ne' (by rw [hcoll p hp]; exact eq)
 
-end
-end AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_single_of_forall_restrictAlong_eq
-end ProofImplementation
-
-end
-
-section
-
-/-!
-# Divisor correspondence single eq finrank Along smul
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_single_eq_finrankAlong_smul
-
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-open scoped Pointwise
-
-noncomputable section
-
-theorem _root_.AlgebraicCurve.Divisor.correspondence_single_eq_finrankAlong_smul {K F F' : Type*}
+theorem correspondence_single_eq_finrankAlong_smul {K F F' : Type*}
   [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [HasPrincipalDivisors K F'] (φ ψ : F
   →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral) (hfin : FiniteAlong K φ)
   (hsep : SeparableAlong K φ) (v : Place K F) (hcoll : ∀ w ∈ Place.fiberAlong φ hφ v,
   w.restrictAlong ψ hψ = v) (hfψ : ∀ w ∈ Place.fiberAlong φ hφ v, w.inertiaDegAlong ψ hψ = 1) (hfφ
   : ∀ w ∈ Place.fiberAlong φ hφ v, w.inertiaDegAlong φ hφ = 1) (n : ℤ) : Divisor.correspondence φ ψ
   hφ hψ (Finsupp.single v n) = (finrankAlong K φ : ℤ) • Finsupp.single v n := by
-  rw [Divisor.correspondence_single_of_forall_restrictAlong_eq φ ψ hφ hψ v hcoll n,
-    Finsupp.smul_single,
-    smul_eq_mul, mul_comm (finrankAlong K φ : ℤ) n]
-  congr 1
-  rw [← Place.sum_ramificationIndexAlong_mul_inertiaDegAlong φ hφ hfin hsep v]
-  congr 1
-  exact Finset.sum_congr rfl fun w hw => by rw [hfψ w hw, hfφ w hw]
-
-end
-end AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_single_eq_finrankAlong_smul
-end ProofImplementation
-
-end
-
-section
-
-/-!
-# Divisor correspondence single one apply eq sum and eq finsum
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs
-namespace Divisor_correspondence_single_one_apply_eq_sum_and_eq_finsum
-
-open AlgebraicCurve
-
-namespace IdentB0
-
-section Generic
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable [HasPrincipalDivisors K F']
-variable (φ ψ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral)
+  refine Eq.trans ?_
+    (pushforwardAlong_pullbackAlong_of_finite_separable φ hφ hfin hsep (Finsupp.single v n))
+  change _ = correspondence φ φ hφ hφ (Finsupp.single v n)
+  rw [correspondence_single, correspondence_single]
+  exact Finset.sum_congr rfl fun w hw => by
+    rw [hcoll w hw, Place.mem_fiberAlong.mp hw, hfψ w hw, hfφ w hw]
 
 open Classical in
-theorem correspondence_single_one_apply (x y : Place K F) :
-    Divisor.correspondence φ ψ hφ hψ (Finsupp.single x 1) y =
-      ∑ W ∈ Place.fiberAlong φ hφ x,
-        if W.restrictAlong ψ hψ = y then
-          (W.ramificationIndexAlong φ : ℤ) * (W.inertiaDegAlong ψ hψ : ℤ) else 0 := by
-  classical
-  rw [Divisor.correspondence_apply, Divisor.pullbackAlong_single, map_sum, Finset.sum_apply']
-  refine Finset.sum_congr rfl fun W _ => ?_
-  rw [Divisor.pushforwardAlong_single, Finsupp.single_apply, one_mul]
-
-open Classical in
-theorem correspondence_single_one_apply_eq_finsum (x y : Place K F) :
-    Divisor.correspondence φ ψ hφ hψ (Finsupp.single x 1) y =
-      ∑ᶠ W : Place K F',
-        if W.restrictAlong φ hφ = x ∧ W.restrictAlong ψ hψ = y then
-          (W.ramificationIndexAlong φ : ℤ) * (W.inertiaDegAlong ψ hψ : ℤ) else 0 := by
-  classical
-  rw [correspondence_single_one_apply]
-  symm
-  rw [finsum_eq_sum_of_support_subset _ (s := Place.fiberAlong φ hφ x)]
-  · refine Finset.sum_congr rfl fun W hW => ?_
-    rw [Place.mem_fiberAlong] at hW
-    simp only [hW, true_and]
-  · intro W hW
-    rw [Function.mem_support] at hW
-    simp only [Finset.mem_coe, Place.mem_fiberAlong]
-    by_contra hx
-    exact hW (ite_eq_right fun h => hx h.1)
-
-end Generic
-
-end IdentB0
-
-open Classical in
-theorem _root_.AlgebraicCurve.Divisor.correspondence_single_one_apply_eq_sum_and_eq_finsum
+theorem correspondence_single_one_apply_eq_sum_and_eq_finsum
     {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
     [HasPrincipalDivisors K F']
     (φ ψ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral) (x y : Place K
@@ -222,25 +78,57 @@ theorem _root_.AlgebraicCurve.Divisor.correspondence_single_one_apply_eq_sum_and
       ∑ᶠ W : Place K F',
         if W.restrictAlong φ hφ = x ∧ W.restrictAlong ψ hψ = y then
           (W.ramificationIndexAlong φ : ℤ) * (W.inertiaDegAlong ψ hψ : ℤ) else 0) := by
-  exact ⟨IdentB0.correspondence_single_one_apply φ ψ hφ hψ x y,
-    IdentB0.correspondence_single_one_apply_eq_finsum φ ψ hφ hψ x y⟩
-end AlgebraicCurves.Divisors.Proofs.Divisor_correspondence_single_one_apply_eq_sum_and_eq_finsum
-end ProofImplementation
+  let T := Place.fiberAlong φ hφ x
+  have formula : correspondence φ ψ hφ hψ (Finsupp.single x 1) y =
+      ∑ p ∈ T, if p.restrictAlong ψ hψ = y then
+        (p.ramificationIndexAlong φ : ℤ) * (p.inertiaDegAlong ψ hψ : ℤ) else 0 := by
+    rw [correspondence_single, sum_apply]
+    simp only [T, Finsupp.single_apply, one_mul, eq_comm (a := y)]
+  refine ⟨formula, formula.trans ?_⟩
+  let both (w : Place K F') := w.restrictAlong φ hφ = x ∧ w.restrictAlong ψ hψ = y
+  have membership (w : Place K F') :
+      w ∈ T.filter (fun z => z.restrictAlong ψ hψ = y) ↔ both w := by
+    simp only [T, both, Finset.mem_filter, Place.mem_fiberAlong]
+  rw [← Finset.sum_filter]
+  symm
+  refine (finsum_eq_sum_of_support_subset _ (s := T.filter (fun z =>
+    z.restrictAlong ψ hψ = y)) ?_).trans ?_
+  · intro p hp
+    apply (membership p).mpr
+    exact of_not_not fun h => hp (ite_eq_right h)
+  · exact Finset.sum_congr rfl fun p hp => ite_eq_left ((membership p).mp hp)
 
-end
-
-section
-
-/-!
-# Divisor mem support correspondence single iff exists and iff mem support correspondence
-single
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurve.Divisor
-
-open _root_.AlgebraicCurve
+private theorem support_iff {K F E : Type*} [Field K] [Field F] [Field E]
+    [Algebra K F] [Algebra K E] [HasPrincipalDivisors K E]
+    (a b : F →ₐ[K] E) (ha : a.toRingHom.IsIntegral) (hb : b.toRingHom.IsIntegral)
+    (fin : FiniteAlong K b) (x y : Place K F) :
+    y ∈ (correspondence a b ha hb (Finsupp.single x 1)).support ↔
+      ∃ p : Place K E, p.restrictAlong a ha = x ∧ p.restrictAlong b hb = y := by
+  classical
+  let T := (Place.fiberAlong a ha x).filter (fun p => p.restrictAlong b hb = y)
+  have realises :
+      T.Nonempty ↔ ∃ p : Place K E, p.restrictAlong a ha = x ∧ p.restrictAlong b hb = y := by
+    simp only [T, Finset.Nonempty, Finset.mem_filter, Place.mem_fiberAlong]
+  rw [← realises, Finsupp.mem_support_iff,
+    (correspondence_single_one_apply_eq_sum_and_eq_finsum a b ha hb x y).1,
+    ← Finset.sum_filter]
+  constructor
+  · intro nonzero
+    by_contra empty
+    exact nonzero (by
+      have eq := Finset.not_nonempty_iff_eq_empty.mp empty
+      unfold T at eq
+      erw [eq, Finset.sum_empty])
+  · intro h
+    apply ne_of_gt
+    refine Finset.sum_pos (fun p _ => ?_) h
+    have positive : 0 < p.inertiaDegAlong b hb := by
+      let : Algebra F E := algebraAlong b
+      have : IsScalarTower K F E := isScalarTower_along b
+      have : Module.Finite F E := fin
+      exact Place.inertiaDeg_pos_of_finiteDimensional p
+    exact mul_pos (Int.natCast_pos.mpr (Place.one_le_ramificationIndexAlong a ha p))
+      (Int.natCast_pos.mpr positive)
 
 theorem mem_support_correspondence_single_iff_exists_and_iff_mem_support_correspondence_single
     {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
@@ -251,42 +139,8 @@ theorem mem_support_correspondence_single_iff_exists_and_iff_mem_support_corresp
         ∃ R : Place K F', R.restrictAlong φ hφ = P ∧ R.restrictAlong ψ hψ = Q) ∧
     (Q ∈ (Divisor.correspondence φ ψ hφ hψ (Finsupp.single P 1)).support ↔
         P ∈ (Divisor.correspondence ψ φ hψ hφ (Finsupp.single Q 1)).support) := by
-  have key : ∀ (φ ψ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral)
-      (hfψ : FiniteAlong K ψ) (P Q : Place K F),
-      Q ∈ (Divisor.correspondence φ ψ hφ hψ (Finsupp.single P 1)).support ↔
-        ∃ R : Place K F', R.restrictAlong φ hφ = P ∧ R.restrictAlong ψ hψ = Q := by
-    intro φ ψ hφ hψ hfψ P Q
-    classical
-    have he : ∀ R : Place K F', 0 < R.ramificationIndexAlong φ := fun R => by
-      let := algebraAlong φ
-      have := isIntegral_along φ hφ
-      exact R.ramificationIndex_pos
-    have hf : ∀ R : Place K F', 0 < R.inertiaDegAlong ψ hψ := fun R => by
-      let := algebraAlong ψ
-      have := isScalarTower_along ψ
-      have : Module.Finite F F' := hfψ
-      exact AlgebraicCurve.Place.inertiaDeg_pos_of_finiteDimensional R
-    rw [Finsupp.mem_support_iff, AlgebraicCurve.Divisor.correspondence_single,
-      Finsupp.coe_finsetSum, Finset.sum_apply]
-    simp only [Finsupp.single_apply, one_mul]
-    rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
-    constructor
-    · intro h
-      obtain ⟨R, hR, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-      rw [Finset.mem_filter, Place.mem_fiberAlong] at hR
-      exact ⟨R, hR.1, hR.2⟩
-    · rintro ⟨R, hRφ, hRψ⟩
-      apply ne_of_gt
-      apply Finset.sum_pos'
-      · intro i _
-        positivity
-      · refine ⟨R, ?_, ?_⟩
-        · rw [Finset.mem_filter, Place.mem_fiberAlong]; exact ⟨hRφ, hRψ⟩
-        · exact mul_pos (Int.natCast_pos.mpr (he R)) (Int.natCast_pos.mpr (hf R))
-  refine ⟨key φ ψ hφ hψ hfψ P Q, ?_⟩
-  rw [key φ ψ hφ hψ hfψ P Q, key ψ φ hψ hφ hfφ Q P]
-  exact ⟨fun ⟨R, h1, h2⟩ => ⟨R, h2, h1⟩, fun ⟨R, h1, h2⟩ => ⟨R, h2, h1⟩⟩
-end AlgebraicCurve.Divisor
-end ProofImplementation
+  have direct := support_iff φ ψ hφ hψ hfψ P Q
+  refine ⟨direct, direct.trans (Iff.trans ?_ (support_iff ψ φ hψ hφ hfφ Q P).symm)⟩
+  exact exists_congr fun _ => and_comm
 
-end
+end AlgebraicCurve.Divisor

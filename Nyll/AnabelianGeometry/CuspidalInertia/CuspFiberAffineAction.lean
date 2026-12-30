@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -197,9 +197,9 @@ theorem cuspFiberPowerProjection_injective_jointly
   apply Additive.toMul.injective
   apply hB.eq_of_forall_openNormalSubgroupInClass_quotient_eq
   intro V
-  let M := (V.1 : Subgroup B)
-  let : Finite (B ⧸ M) := V.2.1
-  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp V.2.2
+  let M := (V.val : Subgroup B)
+  let : Finite (B ⧸ M) := V.property.1
+  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp V.property.2
   obtain ⟨u, hu⟩ := (cuspFiberPowerProjection_eq_iff hA C I hC n x y).mp (hxy n)
   have hdu : x.toMul / y.toMul = u.toMul ^ (p ^ n) := congrArg Additive.toMul hu
   have hmem : x.toMul / y.toMul ∈ M := by

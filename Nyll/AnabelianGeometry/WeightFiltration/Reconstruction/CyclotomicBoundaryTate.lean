@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -277,7 +277,7 @@ def cyclotomicBoundaryHom
     (b : (primeToRootsSystem K K).inverseLimit →ₜ* TopologicalAbelianization G) :
     Multiplicative (TateModule p (Additive Kˣ)) →ₜ* AbelianProPQuotient p G :=
   (primaryQuotientMap p b).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom (primaryRootsTateEquiv K p).symm)
+    (ContinuousMonoidHom.ofClass (primaryRootsTateEquiv K p).symm)
 
 theorem cyclotomicBoundaryHom_projection
     (b : (primeToRootsSystem K K).inverseLimit →ₜ* TopologicalAbelianization G)

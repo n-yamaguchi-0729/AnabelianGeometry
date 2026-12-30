@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -111,19 +111,19 @@ theorem geometricCyclicCoverAmbient_arithmetic_point
     (f : G ⟶ A) (hf : DenseRange f)
     (C₀ : RatFunc k ≃+* A.functionField) (C : RatFunc κ ≃+* G.functionField)
     (hC : C.toRingHom.comp (algebraMap (RatFunc k) (RatFunc κ)) =
-      (f.functionFieldMap hf).comp C₀.toRingHom) :
-    let : Algebra A.functionField G.functionField := (f.functionFieldMap hf).toAlgebra
+      (f.denseFieldMap hf).comp C₀.toRingHom) :
+    let : Algebra A.functionField G.functionField := (f.denseFieldMap hf).toAlgebra
     let : Algebra A.functionField Ω := arithmeticCyclicCoverAmbientAlgebra k κ Ω C₀
     let : Algebra G.functionField Ω := geometricCyclicCoverAmbientAlgebra κ Ω C
     IsScalarTower A.functionField G.functionField Ω ∧
       G.genericExtensionMorphism Ω ≫ f = A.genericExtensionMorphism Ω := by
   intro arithmeticToGeometric arithmeticAmbient geometricAmbient
-  have hmap : (algebraMap G.functionField Ω).comp (f.functionFieldMap hf) =
+  have hmap : (algebraMap G.functionField Ω).comp (f.denseFieldMap hf) =
       algebraMap A.functionField Ω := by
     apply RingHom.ext
     intro x
     obtain ⟨z, rfl⟩ := C₀.surjective x
-    have hz : C (algebraMap (RatFunc k) (RatFunc κ) z) = f.functionFieldMap hf (C₀ z) :=
+    have hz : C (algebraMap (RatFunc k) (RatFunc κ) z) = f.denseFieldMap hf (C₀ z) :=
       DFunLike.congr_fun hC z
     rw [RingHom.comp_apply, ← hz]
     exact (DFunLike.congr_fun (geometricCyclicCoverAmbient_map κ Ω C)

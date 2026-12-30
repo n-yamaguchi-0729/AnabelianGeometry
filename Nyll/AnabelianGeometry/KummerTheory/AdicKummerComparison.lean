@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,9 +100,9 @@ theorem adicKummerClass_eq_smul_of_principal
     intro h
     have hd := congrArg (fun v => v g h) (homogeneousCochains.d_apply A 0 B)
     rw [hd]
-    simp only [d_succ, d_zero, TopRep.hom_sub, ContIntertwiningMap.sub_apply,
+    simp only [d_succ, d_zero, TopRep.hom_sub, sub_apply,
       coind₁ι_toFun, coind₁Map_toFun, ConcreteCategory.hom_ofHom,
-      ContinuousMap.sub_apply]
+      sub_apply]
     change (c h + t) - (c g + t) =
       (adicKummerCocycle p K a h - adicKummerCocycle p K a g) -
         u • (adicKummerCocycle p K b h - adicKummerCocycle p K b g)

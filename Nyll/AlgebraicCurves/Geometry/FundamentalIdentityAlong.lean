@@ -1,47 +1,37 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDeg
+public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegAlong
 
-/-!
-# Fundamental Identity Along
--/
+/-! # Local multiplicities for an embedding of function fields -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Geometry.Proofs.FundamentalIdentityAlong
+variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
 
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-open scoped Pointwise
+theorem sumRamificationInertiaAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
+    [HasPrincipalDivisors K F'] (hfin : FiniteAlong K φ) (hsep : SeparableAlong K φ) :
+    let : Algebra F F' := algebraAlong φ
+    let : IsScalarTower K F F' := isScalarTower_along φ
+    let : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+    SumRamificationInertia K F F' := by
+  intro alg tower integral
+  exact ⟨Place.sum_ramificationIndexAlong_mul_inertiaDegAlong φ hφ hfin hsep⟩
 
-noncomputable section
-
-theorem _root_.AlgebraicCurve.fundamentalIdentityAlong {K F F' : Type*} [Field K] [Field F] [Field
-  F'] [Algebra K F] [Algebra K F'] (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
-  [HasPrincipalDivisors K F'] (hfin : FiniteAlong K φ) (hsep : SeparableAlong K φ) :
-  FundamentalIdentityAlong K φ hφ := by
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
-  have : Module.Finite F F' := hfin
-  have : Algebra.IsSeparable F F' := hsep
-  have : SumRamificationInertia K F F' := ⟨Place.sum_ramificationIndex_mul_inertiaDeg⟩
+theorem fundamentalIdentityAlong (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
+    [HasPrincipalDivisors K F'] (hfin : FiniteAlong K φ) (hsep : SeparableAlong K φ) :
+    FundamentalIdentityAlong K φ hφ := by
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+  have : SumRamificationInertia K F F' := sumRamificationInertiaAlong φ hφ hfin hsep
   exact (inferInstance : FundamentalIdentity K F F')
 
-end
-end AlgebraicCurves.Geometry.Proofs.FundamentalIdentityAlong
-end ProofImplementation
+end AlgebraicCurve

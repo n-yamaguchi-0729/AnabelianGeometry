@@ -12,7 +12,7 @@ public import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantSet
 public import Nyll.EtaleCohomology.Constructible.GluedRepresentability
 public import Nyll.EtaleCohomology.Constructible.LocalRepresenterGluing
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import Mathlib.AlgebraicGeometry.Sites.Etale
@@ -35,6 +35,8 @@ with the sheaf associated to the finite étale representer.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -49,12 +51,12 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_representer
     {X : Scheme.{u}} {G : Sheaf X.smallEtaleTopology (Type u)}
     (hG : IsEtaleFiniteLocallyConstantSet G) :
     ∃ Z : FiniteEtale X,
-      Nonempty (G.obj.RepresentableBy ((finiteEtaleToEtale X).obj Z)) := by
+      Nonempty (G.obj.RepresentableBy ((finiteEtaleInclusion X).obj Z)) := by
   have hl (i : X.directedAffineCover.I₀) :
       ∃ W : FiniteEtale (X.directedAffineCover.X i),
-        Nonempty (((etalePostcompose (X.directedAffineCover.f i)).op ⋙ G.obj).RepresentableBy
-          ((finiteEtaleToEtale (X.directedAffineCover.X i)).obj W)) := by
-    have : IsAffine (X.directedAffineCover.X i) := i.2
+        Nonempty (((smallEtaleCompose (X.directedAffineCover.f i)).op ⋙ G.obj).RepresentableBy
+          ((finiteEtaleInclusion (X.directedAffineCover.X i)).obj W)) := by
+    have : IsAffine (X.directedAffineCover.X i) := i.property
     have hi : IsEtaleFiniteLocallyConstantSet
         ((etaleRestriction (X.directedAffineCover.f i) (Type u)).obj G) :=
       (hG.pullback (X.directedAffineCover.f i)).of_iso
@@ -63,8 +65,8 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_representer
   let W : ∀ i : X.directedAffineCover.I₀, FiniteEtale (X.directedAffineCover.X i) :=
     fun i => Classical.choose (hl i)
   let h (i : X.directedAffineCover.I₀) :
-      ((etalePostcompose (X.directedAffineCover.f i)).op ⋙ G.obj).RepresentableBy
-        ((finiteEtaleToEtale (X.directedAffineCover.X i)).obj (W i)) :=
+      ((smallEtaleCompose (X.directedAffineCover.f i)).op ⋙ G.obj).RepresentableBy
+        ((finiteEtaleInclusion (X.directedAffineCover.X i)).obj (W i)) :=
     Classical.choice (Classical.choose_spec (hl i))
   exact ⟨etaleGluedLocalRepresenter G X.directedAffineCover W h,
     ⟨etaleGluedLocalRepresentable G X.directedAffineCover W h⟩⟩

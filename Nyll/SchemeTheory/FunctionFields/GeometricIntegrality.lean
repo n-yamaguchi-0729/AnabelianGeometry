@@ -52,14 +52,15 @@ theorem isDomain_of_isFractionRing_left
       sourceTargetAlgebra targetAlgebraR fun x => by
         change (@algebraMap R (TensorProduct k K L) _ _ targetAlgebraR) x =
           map (x ⊗ₜ[k] (1 : L))
-        simp [map, targetAlgebraR]
+        simp only [algebraMap_apply, map_tmul, IsScalarTower.coe_toAlgHom', AlgHom.coe_id, id_eq,
+          map, targetAlgebraR]
   have hMap :
       (algebraMap (TensorProduct k R L) (TensorProduct k K L)).comp
           Algebra.TensorProduct.includeRight.toRingHom =
         Algebra.TensorProduct.includeRight.toRingHom := by
     ext x
     change map ((1 : R) ⊗ₜ[k] x) = (1 : K) ⊗ₜ[k] x
-    simp [map]
+    simp only [map_tmul, map_one, AlgHom.coe_id, id_eq, map]
   let : IsLocalization
       (Algebra.algebraMapSubmonoid (TensorProduct k R L) (nonZeroDivisors R))
       (TensorProduct k K L) :=

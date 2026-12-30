@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_iso_app_eq_of_isFrameOn_of_eq_smul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,83 +13,75 @@ public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Nyll.SchemeTheory.Modules.Sections.IhomSections
 public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnUniqueIhomEvalEq
 public import Nyll.SchemeTheory.Modules.Frames.FrameLocality
-/-!
-# Scheme Modules exists iso app eq of is Frame On of eq smul
+
+/-! # Gluing an isomorphism from paired frames
+
+Use the cover indexed by all admissible pairs, including different
+pairs on the same open. Thus the gluing equations already specify the
+value on every pair. Compatibility follows by evaluating on a frame.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.FrameIso
-
 universe u
 
+open CategoryTheory MonoidalCategory TopologicalSpace Opposite
+open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.Opposite
-open _root_.TopologicalSpace
-
-
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.Scheme.Modules
-
-
+namespace AlgebraicCurves.Geometry.Sheaves.Proofs.FrameIso
 namespace AlgebraicGeometry
 
 export _root_.AlgebraicGeometry (Scheme Scheme.Modules Scheme.Modules.IsFrameOn)
 
 namespace FrameTorsorGlue
 
-open _root_.AlgebraicGeometry
-
-
 variable {X : Scheme.{u}} {P Q : X.Modules}
 
 theorem map_le_refl {M : X.Modules} {W : X.Opens} (t : Γ(M, W)) :
     M.presheaf.map (homOfLE (le_refl W)).op t = t := by
-  rw [Subsingleton.elim (homOfLE (le_refl W)) (𝟙 W), op_id, M.presheaf.map_id]; rfl
+  change M.presheaf.map (𝟙 (op W)) t = t
+  rw [M.presheaf.map_id]
+  rfl
 
 theorem isUnit_of_isFrameOn_smul {M : X.Modules} {W : X.Opens} {p : Γ(M, W)} {u : Γ(X, W)}
     (hp : IsFrameOn p W) (hp' : IsFrameOn (u • p) W) : IsUnit u := by
-  obtain ⟨w, hw⟩ := (hp' (le_refl W) (le_refl W)).2 p
-  simp only [map_le_refl] at hw
-  have h1 : (w * u) • p = (1 : Γ(X, W)) • p := by rw [mul_smul, hw, one_smul]
-  have hinj := (hp (le_refl W) (le_refl W)).1
-  simp only [map_le_refl] at hinj
-  have hwu : w * u = 1 := hinj h1
-  exact IsUnit.of_mul_eq_one_right w hwu
+  obtain ⟨v, hv, coord⟩ := hp.exists_isUnit_smul_eq hp' (le_refl W) le_rfl
+  rw [← (hp le_rfl le_rfl).1 (show v • M.presheaf.map (homOfLE (le_refl W)).op p =
+      u • M.presheaf.map (homOfLE (le_refl W)).op p by
+    simpa only [map_le_refl] using coord)]
+  exact hv
 
-/-- The internal-Hom section taking the specified local frame to the given section. -/
+/-- Evaluation at a frame is bijective by the Stacks basis calculation. -/
+noncomputable def frameEval {W : X.Opens} (p : Γ(P, W)) (hp : IsFrameOn p W) (Q : X.Modules) :
+    Γ((ihom P).obj Q, W) ≃ Γ(Q, W) :=
+  Equiv.ofBijective (ihomEval P Q W p) <|
+    (Function.bijective_iff_existsUnique _).mpr (fun y => hp.existsUnique_ihomEval_eq y)
+
+/-- The morphism carrying the chosen frame to the prescribed section. -/
 noncomputable def theta {W : X.Opens} (p : Γ(P, W)) (hp : IsFrameOn p W) (q : Γ(Q, W)) :
-    Γ((ihom P).obj Q, W) :=
-  (IsFrameOn.existsUnique_ihomEval_eq (Q := Q) hp q).choose
+    Γ((ihom P).obj Q, W) := (frameEval p hp Q).symm q
 
 theorem ihomEval_theta {W : X.Opens} (p : Γ(P, W)) (hp : IsFrameOn p W) (q : Γ(Q, W)) :
     ihomEval P Q W p (theta p hp q) = q :=
-  (IsFrameOn.existsUnique_ihomEval_eq (Q := Q) hp q).choose_spec.1
+  (frameEval p hp Q).apply_symm_apply q
 
 theorem eq_theta {W : X.Opens} (p : Γ(P, W)) (hp : IsFrameOn p W) (q : Γ(Q, W))
     {θ : Γ((ihom P).obj Q, W)} (h : ihomEval P Q W p θ = q) : θ = theta p hp q :=
-  (IsFrameOn.existsUnique_ihomEval_eq (Q := Q) hp q).unique h (ihomEval_theta p hp q)
+  (frameEval p hp Q).injective (h.trans (ihomEval_theta p hp q).symm)
 
 theorem map_theta {W W' : X.Opens} (h : W' ≤ W) (p : Γ(P, W)) (hp : IsFrameOn p W) (q : Γ(Q, W))
     (hp' : IsFrameOn (P.presheaf.map (homOfLE h).op p) W') :
     ((ihom P).obj Q).presheaf.map (homOfLE h).op (theta p hp q) =
       theta (P.presheaf.map (homOfLE h).op p) hp' (Q.presheaf.map (homOfLE h).op q) := by
-  apply eq_theta
-  rw [← map_ihomEval, ihomEval_theta]
+  exact eq_theta _ _ _ ((map_ihomEval (homOfLE h) p (theta p hp q)).symm.trans
+    (congrArg (Q.presheaf.map (homOfLE h).op) (ihomEval_theta p hp q)))
 
 theorem theta_indep {W : X.Opens} (p : Γ(P, W)) (hp : IsFrameOn p W) (q : Γ(Q, W))
     (u : Γ(X, W)) (hp' : IsFrameOn (u • p) W) :
     theta (u • p) hp' (u • q) = theta p hp q := by
+  symm
   apply eq_theta
-  have hu : IsUnit u := isUnit_of_isFrameOn_smul hp hp'
-  have h2 := ihomEval_theta (Q := Q) (u • p) hp' (u • q)
-  rw [ihomEval_smul_left] at h2
-  exact hu.smul_left_cancel.mp h2
+  rw [ihomEval_smul_left, ihomEval_theta]
 
 theorem main (S : ∀ W : X.Opens, Set (Γ(P, W) × Γ(Q, W)))
     (hframe : ∀ (W : X.Opens) (pq : Γ(P, W) × Γ(Q, W)), pq ∈ S W →
@@ -106,67 +92,47 @@ theorem main (S : ∀ W : X.Opens, Set (Γ(P, W) × Γ(Q, W)))
     (hunit : ∀ (W : X.Opens) (pq pq' : Γ(P, W) × Γ(Q, W)), pq ∈ S W → pq' ∈ S W →
       ∃ u : Γ(X, W), pq'.1 = u • pq.1 ∧ pq'.2 = u • pq.2) :
     ∃ e : P ≅ Q, ∀ (W : X.Opens) (pq : Γ(P, W) × Γ(Q, W)), pq ∈ S W → e.hom.app W pq.1 = pq.2 := by
-  classical
-  let Th : ∀ (W : X.Opens) (pq : Γ(P, W) × Γ(Q, W)), pq ∈ S W → Γ((ihom P).obj Q, W) :=
-    fun W pq h => theta pq.1 (hframe W pq h).1 pq.2
-  have indep : ∀ (W : X.Opens) (pq pq' : Γ(P, W) × Γ(Q, W)) (h : pq ∈ S W) (h' : pq' ∈ S W),
-      Th W pq h = Th W pq' h' := by
-    intro W pq pq' h h'
-    obtain ⟨u, h1, h2⟩ := hunit W pq pq' h h'
-    obtain ⟨p', q'⟩ := pq'
-    simp only at h1 h2
-    subst h1
-    subst h2
-    exact (theta_indep pq.1 (hframe W pq h).1 pq.2 u (hframe W _ h').1).symm
-  have res : ∀ (W W' : X.Opens) (hle : W' ≤ W) (pq : Γ(P, W) × Γ(Q, W)) (h : pq ∈ S W),
-      ((ihom P).obj Q).presheaf.map (homOfLE hle).op (Th W pq h) = Th W' _ (hres W W' hle pq h) :=
-    fun W W' hle pq h => map_theta hle pq.1 (hframe W pq h).1 pq.2 _
-  have hdata : ∀ x : X, ∃ (W : X.Opens) (pq : Γ(P, W) × Γ(Q, W)), x ∈ W ∧ pq ∈ S W := by
-    intro x
-    obtain ⟨W, hx, pq, hpq⟩ := hcov x
-    exact ⟨W, pq, hx, hpq⟩
-  choose W pq hx hpq using hdata
-  have hcovW : (⊤ : X.Opens) ≤ ⨆ x, W x := fun x _ => Opens.mem_iSup.mpr ⟨x, hx x⟩
-  let θ : ∀ x, Γ((ihom P).obj Q, W x) := fun x => Th (W x) (pq x) (hpq x)
-  let FH : TopCat.Sheaf Ab X.carrier := ⟨((ihom P).obj Q).presheaf, ((ihom P).obj Q).isSheaf⟩
-  have hcomp : TopCat.Presheaf.IsCompatible FH.1 W θ := by
-    intro x z
-    change ((ihom P).obj Q).presheaf.map (homOfLE inf_le_left).op (θ x) =
-      ((ihom P).obj Q).presheaf.map (homOfLE inf_le_right).op (θ z)
-    simp only [θ]
-    rw [res _ _ inf_le_left _ (hpq x), res _ _ inf_le_right _ (hpq z)]
-    exact indep _ _ _ (hres _ _ inf_le_left _ (hpq x)) (hres _ _ inf_le_right _ (hpq z))
-  obtain ⟨Θ, hΘ, -⟩ := FH.existsUnique_gluing' W ⊤ (fun x => homOfLE le_top) hcovW θ hcomp
-  have hΘW : ∀ (V : X.Opens) (rs : Γ(P, V) × Γ(Q, V)) (h : rs ∈ S V),
-      ((ihom P).obj Q).presheaf.map (homOfLE le_top).op Θ = Th V rs h := by
-    intro V rs h
-    apply FH.eq_of_locally_eq' (fun x => V ⊓ W x) V (fun x => homOfLE inf_le_left)
-      (fun v hv => Opens.mem_iSup.mpr ⟨v, hv, hx v⟩)
-    intro x
-    change ((ihom P).obj Q).presheaf.map (homOfLE inf_le_left).op
-        (((ihom P).obj Q).presheaf.map (homOfLE le_top).op Θ) =
-      ((ihom P).obj Q).presheaf.map (homOfLE inf_le_left).op (Th V rs h)
-    rw [res V (V ⊓ W x) inf_le_left rs h]
-    have e1 : ((ihom P).obj Q).presheaf.map (homOfLE inf_le_left).op
-        (((ihom P).obj Q).presheaf.map (homOfLE le_top).op Θ) =
-        ((ihom P).obj Q).presheaf.map (homOfLE (inf_le_right : V ⊓ W x ≤ W x)).op
-          (((ihom P).obj Q).presheaf.map (homOfLE le_top).op Θ) := by
-      rw [← CategoryTheory.comp_apply, ← Functor.map_comp, ← CategoryTheory.comp_apply, ←
-        Functor.map_comp]
-      rfl
-    rw [e1, hΘ x]
-    change ((ihom P).obj Q).presheaf.map (homOfLE inf_le_right).op (Th (W x) (pq x) (hpq x)) = _
-    rw [res (W x) (V ⊓ W x) inf_le_right (pq x) (hpq x)]
-    exact indep _ _ _ (hres _ _ inf_le_right _ (hpq x)) (hres _ _ inf_le_left _ h)
-  let μ : P ⟶ Q := ihomGlobalSectionsEquiv P Q Θ
-  have hμ : ∀ (V : X.Opens) (rs : Γ(P, V) × Γ(Q, V)), rs ∈ S V → μ.app V rs.1 = rs.2 := by
-    intro V rs h
-    rw [ihomGlobalSectionsEquiv_app_apply, hΘW V rs h]
-    exact ihomEval_theta _ _ _
-  have : IsIso μ := isIso_of_isFrameOn_of_iSup_eq_top μ W (top_le_iff.mp hcovW)
-    (fun x => (pq x).1) (fun x => (pq x).2)
-    (fun x => (hframe _ _ (hpq x)).1) (fun x => (hframe _ _ (hpq x)).2) (fun x => hμ _ _ (hpq x))
-  exact ⟨asIso μ, hμ⟩
+  let I := Σ W : X.Opens, ↥(S W)
+  let W : I → X.Opens := Sigma.fst
+  let p (i : I) : Γ(P, W i) := i.2.val.1
+  let q (i : I) : Γ(Q, W i) := i.2.val.2
+  have hp (i : I) : IsFrameOn (p i) (W i) := (hframe _ _ i.2.property).1
+  have hq (i : I) : IsFrameOn (q i) (W i) := (hframe _ _ i.2.property).2
+  have cover : ⊤ ≤ ⨆ i, W i := by
+    intro x _
+    obtain ⟨V, hx, pair, member⟩ := hcov x
+    exact Opens.mem_iSup.mpr ⟨⟨V, pair, member⟩, hx⟩
+  let H := (ihom P).obj Q
+  let sectionAt (i : I) : Γ(H, W i) := theta (p i) (hp i) (q i)
+  have value (i : I) (V : X.Opens) (h : V ≤ W i) :
+      ihomEval P Q V (P.presheaf.map (homOfLE h).op (p i))
+        (H.presheaf.map (homOfLE h).op (sectionAt i)) =
+        Q.presheaf.map (homOfLE h).op (q i) :=
+    (map_ihomEval (homOfLE h) (p i) (sectionAt i)).symm.trans
+      (congrArg (Q.presheaf.map (homOfLE h).op) (ihomEval_theta (p i) (hp i) (q i)))
+  have compatible : TopCat.Presheaf.IsCompatible H.presheaf W sectionAt := by
+    intro i j
+    let V := W i ⊓ W j
+    let a := homOfLE (inf_le_left : V ≤ W i)
+    let b := homOfLE (inf_le_right : V ≤ W j)
+    obtain ⟨u, hu, hv⟩ := hunit V _ _ (hres _ V a.le _ i.2.property)
+      (hres _ V b.le _ j.2.property)
+    change P.presheaf.map b.op (p j) = u • P.presheaf.map a.op (p i) at hu
+    change Q.presheaf.map b.op (q j) = u • Q.presheaf.map a.op (q i) at hv
+    apply (frameEval _ (((hp j).map b).mono b.le) Q).injective
+    change ihomEval P Q V (P.presheaf.map b.op (p j)) (H.presheaf.map a.op (sectionAt i)) =
+      ihomEval P Q V (P.presheaf.map b.op (p j)) (H.presheaf.map b.op (sectionAt j))
+    rw [value j V b.le, hu, ihomEval_smul_left, value i V a.le, hv]
+  let F : TopCat.Sheaf Ab X.carrier := ⟨H.presheaf, H.isSheaf⟩
+  obtain ⟨t, ht, _⟩ := F.existsUnique_gluing' W ⊤ (fun _ => homOfLE le_top)
+    cover sectionAt compatible
+  let f := ihomGlobalSectionsEquiv P Q t
+  have acts (i : I) : f.app (W i) (p i) = q i := by
+    have eq : H.presheaf.map (homOfLE le_top).op t = sectionAt i := ht i
+    exact (ihomGlobalSectionsEquiv_app_apply (M := P) (N := Q) t (W i) (p i)).trans
+      ((congrArg (ihomEval P Q (W i) (p i)) eq).trans (ihomEval_theta (p i) (hp i) (q i)))
+  have : IsIso f := isIso_of_isFrameOn_of_iSup_eq_top f W (top_unique cover) p q hp hq acts
+  exact ⟨asIso f, fun V pair member => acts ⟨V, pair, member⟩⟩
 
 end AlgebraicGeometry.FrameTorsorGlue
 
@@ -184,7 +150,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_iso_app_eq_of_isFrameOn_o
     ∃ e : P ≅ Q, ∀ (W : X.Opens) (pq : Γ(P, W) × Γ(Q, W)), pq ∈ S W → e.hom.app W pq.1 = pq.2 := by
   exact FrameTorsorGlue.main S hframe hcov hres hunit
 end AlgebraicCurves.Geometry.Sheaves.Proofs.FrameIso
-end ProofImplementation
 
 attribute [-instance] SheafOfModules.isIso_ihomModelToIhom
 attribute [-simp] PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom

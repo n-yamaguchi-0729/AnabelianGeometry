@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TameBoundaryRamification
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FiniteTame
+public import Nyll.EtaleFundamentalGroups.Tame.FiniteTame
 public import Mathlib.Algebra.CharP.Algebra
 
 /-!
@@ -34,7 +34,7 @@ local instance primaryOpenDominant {X U : Scheme.{u}} [IsIntegral X] [IsIntegral
     (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=
   ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- An actual tame Galois p-group cover in characteristic p extends etale
 over every original closed boundary stalk, on its original function field. -/
@@ -48,7 +48,8 @@ theorem original_boundary_normalization_etale_of_isTame_isPGroup
     (p : ℕ) [Fact p.Prime] [CharP k p] (hP : IsPGroup p (Aut W)) :
     let _ : IsDominant j :=
       ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
-    let _ : IsDominant (U.fromSpecStalk (genericPoint U)) := genericSourceDominant U
+    let _ : IsDominant (U.fromSpecStalk (genericPoint U)) :=
+      AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
     let A := X.presheaf.stalk x
     let _ : Algebra A U.functionField :=
       genericFieldSourceStalkAlgebra (L := U.functionField) (U.fromSpecStalk (genericPoint U) ≫ j) x
@@ -59,9 +60,6 @@ theorem original_boundary_normalization_etale_of_isTame_isPGroup
         (algebraMap A U.functionField)).toAlgebra
     Algebra.Etale A (integralClosure A W.left.functionField) := by
   intro domJ domSource A alg hIntegral algW algAW
-  have : IsDominant j :=
-    ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
-  have : IsDominant (U.fromSpecStalk (genericPoint U)) := genericSourceDominant U
   have : IsDiscreteValuationRing A :=
     SmoothOfRelativeDimension.isDiscreteValuationRing_stalk_of_isClosed c x hx
   have : IsFractionRing A U.functionField :=
@@ -77,26 +75,7 @@ theorem original_boundary_normalization_etale_of_isTame_isPGroup
   have : CharP (IsLocalRing.ResidueField A) p :=
     charP_of_injective_ringHom
       ((IsLocalRing.residue A).comp (algebraMap k A)).injective p
-  apply Inertia.finiteGaloisCover_normalization_etale_of_wild_fixed_of_isPGroup A Ω W p hP
-  intro Q hQ σ a
-  have hmem :
-      fieldSourceAbsoluteGaloisHom U.functionField Ω
-        (U.fromSpecStalk (genericPoint U)) σ.val.val ∈
-        normalizationWildImageAt k U.functionField Ω c j
-          (U.fromSpecStalk (genericPoint U)) x hx := by
-    change _ ∈ (⨆ R : MaximalSpectrum (normalizationCommAlgCat A Ω),
-      let : R.asIdeal.IsMaximal := R.isMaximal
-      (Inertia.actualNormalizationWildSubgroup A U.functionField Ω R.asIdeal).map
-        ((fieldSourceAbsoluteGaloisHom U.functionField Ω
-          (U.fromSpecStalk (genericPoint U))).toMonoidHom.comp
-          (Inertia.actualNormalizationInertiaInclusion A U.functionField Ω R.asIdeal).hom'))
-    exact (le_iSup (fun R : MaximalSpectrum (normalizationCommAlgCat A Ω) =>
-      let : R.asIdeal.IsMaximal := R.isMaximal
-      (Inertia.actualNormalizationWildSubgroup A U.functionField Ω R.asIdeal).map
-        ((fieldSourceAbsoluteGaloisHom U.functionField Ω
-          (U.fromSpecStalk (genericPoint U))).toMonoidHom.comp
-          (Inertia.actualNormalizationInertiaInclusion A U.functionField Ω R.asIdeal).hom'))
-      ⟨Q, hQ⟩) ⟨σ.val, σ.property, rfl⟩
-  exact (isTame_iff c j W).mp htame x hx hboundary _ hmem a
+  exact Inertia.finiteGaloisCover_normalization_etale_of_wild_fixed_of_isPGroup A Ω W p hP
+    (normalizationWild_fixed_of_isTame c j W htame x hx hboundary)
 
 end EtaleFundamentalGroups.Tame

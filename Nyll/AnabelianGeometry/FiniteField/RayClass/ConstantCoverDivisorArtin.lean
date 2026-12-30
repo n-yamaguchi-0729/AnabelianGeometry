@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,8 @@ universe u
 
 section NativeConstantSourceRay
 
-attribute [local instance] genericPoint_isDominant finiteEtaleOverCategory
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
+  finiteEtaleOverCategory
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
   (E F : IntermediateField k κ) [FiniteDimensional k E] [FiniteDimensional k F]
@@ -186,13 +187,18 @@ theorem constantCoverRayTransfer_divisorAway :
     ∀ [Algebra (RatFunc E) KE] [IsScalarTower E (RatFunc E) KE]
       [FunctionField E KE] [HasPrincipalDivisors E KE]
       [Algebra (RatFunc F) KF] [IsScalarTower F (RatFunc F) KF]
-      [FunctionField F KF] [HasPrincipalDivisors F KF]
-      (D : (mE).divAway), ∃ D' : (mF).divAway,
+      [FunctionField F KF] [HasPrincipalDivisors F KF],
+    let modulusE : FunctionField.RayClass.Modulus E KE := mE
+    let modulusF : FunctionField.RayClass.Modulus F KF := mF
+    let T : (localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup modulusE) →
+        (localAbsoluteAbelianProfinite KF ⧸ artinRaySubgroup modulusF) :=
+      fun x => constantCoverRayTransfer k κ E c j Ω F hEF x
+    ∀ D : modulusE.divAway, ∃ D' : modulusF.divAway,
       D'.val = constantCoverDivisorConorm k κ E F hEF c j D.val ∧
-      constantCoverRayTransfer k κ E c j Ω F hEF (Additive.toMul (divisorAwayArtin mE D)) =
-        Additive.toMul (divisorAwayArtin mF D') := by
+      T (Additive.toMul (divisorAwayArtin modulusE D)) =
+        Additive.toMul (divisorAwayArtin modulusF D') := by
   intro finiteE finiteF coefficientE coefficientF rationalE towerE functionFieldE principalE
-    rationalF towerF functionFieldF principalF D
+    rationalF towerF functionFieldF principalF modulusE modulusF T D
   let : Algebra E F := (IntermediateField.inclusion hEF).toRingHom.toAlgebra
   let : Algebra KE KF := finiteEtaleFunctionFieldAlgebra (FiniteEtale.mk r)
   let : Algebra E KF := ((algebraMap F KF).comp (algebraMap E F)).toAlgebra
@@ -200,6 +206,8 @@ theorem constantCoverRayTransfer_divisorAway :
   have : IsScalarTower E KE KF := constantCoverSource_coefficientTower k κ E F hEF c j
   have : FiniteDimensional KE KF :=
     finiteDimensional_functionField_of_finiteEtale_isConnected (FiniteEtale.mk r)
+  have hconorm : constantCoverDivisorConorm k κ E F hEF c j = Divisor.pullbackConstants F KF :=
+    rfl
   have : Algebra.IsIntegral E F := by
     have : IsScalarTower k E F := IsScalarTower.of_algebraMap_eq fun _ => Subtype.ext rfl
     have : FiniteDimensional E F := FiniteDimensional.right k E F
@@ -220,29 +228,16 @@ theorem constantCoverRayTransfer_divisorAway :
   have : IsSepClosure KE Ω := constantCoverSource_isSepClosure k κ E c j Ω
   let eE := IsSepClosure.equiv KE (SeparableClosure KE) Ω
   let i := coverSourceNativeEmbedding KE KF Ω eE
-  have hmod : modulusForgetConstants E F KF mF = reindexAlongPlaces KF mE :=
+  have hmod : modulusForgetConstants E F KF modulusF = reindexAlongPlaces KF modulusE :=
     constantCoverSource_boundaryModulus k κ E F hEF c j
   let hE := Inertia.openSourceBoundaryModulus_le_one cE jE
   let hF := Inertia.openSourceBoundaryModulus_le_one cF jF
-  let T : (localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup mE) →
-      (localAbsoluteAbelianProfinite KF ⧸ artinRaySubgroup mF) :=
-    fun x => constantCoverRayTransfer k κ E c j Ω F hEF x
-  have hquot : artinRaySubgroup (reindexAlongPlaces KF mE) = artinRaySubgroup mF :=
-    (congrArg artinRaySubgroup hmod.symm).trans
-      (artinRaySubgroup_modulusForgetConstants E F KF mF hF)
-  have hT (a : localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup mE) :
-      T a = QuotientGroup.quotientMulEquivOfEq hquot
-        (nativeRayTransferOfEmbedding KE KF i E mE hE a) :=
-    constantCoverRayTransfer_artin k κ E F hEF c j Ω a
   obtain ⟨D', hD', hArtin⟩ :=
     divisorAwayArtin_pullbackConstants_of_transfer (a := E) (b := F) (K := KE) (L := KF)
-      i mE mF hE hF hmod T hT D
-  refine ⟨D', ?_, ?_⟩
-  · change D'.val = Divisor.pullbackConstants F KF D.val
-    exact hD'
-  · change T (Additive.toMul (divisorAwayArtin mE D)) =
-      Additive.toMul (divisorAwayArtin mF D')
-    exact hArtin
+      i modulusE modulusF hE hF hmod T
+      (fun z => constantCoverRayTransfer_artin k κ E F hEF c j Ω z) D
+  have heq := DFunLike.congr_fun hconorm D.val
+  exact ⟨D', hD'.trans heq.symm, hArtin⟩
 
 /-- A prescribed conorm representative has the transferred Artin value. -/
 theorem constantCoverRayTransfer_divisorAway_of_conorm :
@@ -255,16 +250,22 @@ theorem constantCoverRayTransfer_divisorAway_of_conorm :
     ∀ [Algebra (RatFunc E) KE] [IsScalarTower E (RatFunc E) KE]
       [FunctionField E KE] [HasPrincipalDivisors E KE]
       [Algebra (RatFunc F) KF] [IsScalarTower F (RatFunc F) KF]
-      [FunctionField F KF] [HasPrincipalDivisors F KF]
-      (D : (mE).divAway) (D' : (mF).divAway),
+      [FunctionField F KF] [HasPrincipalDivisors F KF],
+    let modulusE : FunctionField.RayClass.Modulus E KE := mE
+    let modulusF : FunctionField.RayClass.Modulus F KF := mF
+    let T : (localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup modulusE) →
+        (localAbsoluteAbelianProfinite KF ⧸ artinRaySubgroup modulusF) :=
+      fun x => constantCoverRayTransfer k κ E c j Ω F hEF x
+    ∀ (D : modulusE.divAway) (D' : modulusF.divAway),
       D'.val = constantCoverDivisorConorm k κ E F hEF c j D.val →
-      constantCoverRayTransfer k κ E c j Ω F hEF (Additive.toMul (divisorAwayArtin mE D)) =
-        Additive.toMul (divisorAwayArtin mF D') := by
+      T (Additive.toMul (divisorAwayArtin modulusE D)) =
+        Additive.toMul (divisorAwayArtin modulusF D') := by
   dsimp only
   intro ratE towerE funcE principalE ratF towerF funcF principalF D D' hD'
   obtain ⟨B, hB, h⟩ := constantCoverRayTransfer_divisorAway k κ E F hEF c j Ω D
   have he : B = D' := Subtype.ext (hB.trans hD'.symm)
   subst B
+  dsimp only at h
   exact h
 
 end NativeConstantSourceRay

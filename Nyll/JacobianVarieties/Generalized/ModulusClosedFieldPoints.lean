@@ -43,6 +43,11 @@ def modulusPicardZeroFieldEquiv :
         (op (Over.mk (𝟙 (Spec (CommRingCat.of K))))) := by
   let a := toSheafify (Scheme.fppfTopology.over (Spec (CommRingCat.of K)))
     (modulusPicardZeroGroupPresheaf c i)
+  let J := Scheme.fppfTopology.over (Spec (CommRingCat.of K))
+  have : Presheaf.IsLocallyInjective J a :=
+    Presheaf.isLocallyInjective_toSheafify'.{u + 1, u} J (modulusPicardZeroGroupPresheaf c i)
+  have : Presheaf.IsLocallySurjective J a :=
+    Presheaf.isLocallySurjective_toSheafify'.{u, u + 1} J (modulusPicardZeroGroupPresheaf c i)
   exact MulEquiv.ofBijective
     (a.app (op (Over.mk (𝟙 (Spec (CommRingCat.of K)))))).hom
     (Scheme.fppf_locallyBijective_app_bijective

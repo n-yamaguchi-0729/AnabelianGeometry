@@ -15,7 +15,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteInertiaLocalizatio
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteNormalizationDedekind
 public import Nyll.EtaleFundamentalGroups.Inertia.OriginalNormalizationInertiaAction
 public import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RingHomUniformizerCoefficient
 
@@ -51,10 +51,10 @@ def actualFiniteRawTameValue (E : FiniteGaloisIntermediateField K L)
   let := finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
   let : IsDiscreteValuationRing
       (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-    localizationAtPrime_isDiscreteValuationRing
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L E)
-      (finiteAbsoluteNormalizationPrime A K L Q E)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   let hπ := IsDiscreteValuationRing.exists_irreducible
     (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   exact (actualFiniteLocalResidueMap A K L Q E).toFun
@@ -78,10 +78,10 @@ theorem actualFiniteRawTameValue_exists_coefficient
   let := finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
   let : IsDiscreteValuationRing
       (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-    localizationAtPrime_isDiscreteValuationRing
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L E)
-      (finiteAbsoluteNormalizationPrime A K L Q E)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   let hπ := IsDiscreteValuationRing.exists_irreducible
     (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   let hc := actualFiniteTameCoordinate_exists_coefficient A K L Q E σ hπ.choose hπ.choose_spec
@@ -107,10 +107,10 @@ theorem actualFiniteTameCoordinate_eq_raw_pow
   let := finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
   let : IsDiscreteValuationRing
       (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-    localizationAtPrime_isDiscreteValuationRing
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L E)
-      (finiteAbsoluteNormalizationPrime A K L Q E)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   let hπ := IsDiscreteValuationRing.exists_irreducible
     (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   let hc := actualFiniteTameCoordinate_exists_coefficient A K L Q E σ

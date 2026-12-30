@@ -1,18 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+import StacksFrontier.CategoryTheory.Monoidal.InvertibleObject
 
 /-!
 # Isomorphisms detected by tensoring with an invertible object
@@ -38,9 +33,11 @@ theorem _root_.CategoryTheory.MonoidalCategory.nonempty_iso_of_tensor_iso_tensor
     Nonempty (N ≅ N') := by
   obtain ⟨i⟩ := h
   obtain ⟨i'⟩ := h'
-  exact ⟨(ρ_ N).symm ≪≫ (Iso.refl N ⊗ᵢ i'.symm) ≪≫ (α_ N M' N').symm ≪≫
-    ((β_ N M') ⊗ᵢ Iso.refl N') ≪≫ ((e.symm ⊗ᵢ Iso.refl N) ⊗ᵢ Iso.refl N') ≪≫
-    (i ⊗ᵢ Iso.refl N') ≪≫ λ_ N'⟩
+  let ev' : M ⊗ N' ≅ 𝟙_ C := whiskerRightIso e N' ≪≫ i'
+  let a : HasInverse M := ⟨N, i, β_ N M ≪≫ i⟩
+  let b : HasInverse M := ⟨N', ev', β_ N' M ≪≫ ev'⟩
+  exact ⟨a.inv_iso b⟩
+
 end CategoryTheory_MonoidalCategory_nonempty_iso_of_tensor_iso_tensorUnit
 end AlgebraicCurves.Foundations.CategoryTheory.Proofs
 end ProofImplementation

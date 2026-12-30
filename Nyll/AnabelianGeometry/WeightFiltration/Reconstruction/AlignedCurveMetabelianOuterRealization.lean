@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,12 +27,6 @@ open AnabelianGeometry.ArithmeticIsomorphisms AnabelianGeometry.GeometricFundame
 namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] MvPolynomial.gradedAlgebra proCResidualCore_isClosed
-
-local instance compactRealizationKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 /-- Realization at the displaced points reflects to the original points
 along the same two marked fibre comparisons. -/
@@ -112,8 +106,8 @@ theorem proPMetabelianOuterOfSchemeIso_eq_of_aligned_boundary_parameters
       (jU : U ⟶ M.C) (jV : V ⟶ N.C) [IsOpenImmersion jU] [IsOpenImmersion jV]
       (hjU : DenseRange jU) (hjV : DenseRange jV)
       [Algebra F U.functionField] [Algebra L V.functionField]
-      (hfieldU : algebraMap F U.functionField = (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
-      (hfieldV : algebraMap L V.functionField = (jV.functionFieldMap hjV).comp N.ffEquiv.toRingHom)
+      (hfieldU : algebraMap F U.functionField = (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (hfieldV : algebraMap L V.functionField = (jV.denseFieldMap hjV).comp N.ffEquiv.toRingHom)
       [Algebra U.functionField Ω'] [Algebra V.functionField Λ'] [Algebra F Ω'] [Algebra L Λ']
       [IsScalarTower κ F Ω'] [IsScalarTower κ L Λ']
       [IsScalarTower F U.functionField Ω'] [IsScalarTower L V.functionField Λ']
@@ -198,8 +192,8 @@ theorem proPMetabelianOuterOfSchemeIso_eq_of_aligned_boundary_parameters
   let D' := (E₁.trans (kernelContinuousMulEquiv Ψ.val
     p₀.toMonoidHom s₀.toMonoidHom Ψ.property)).trans E₂.symm
   have hsame : metabelianInducedAbelianEquiv D = metabelianInducedAbelianEquiv D' := by
-    let α := ContinuousMonoidHom.toContinuousMonoidHom (metabelianInducedAbelianEquiv D)
-    let β := ContinuousMonoidHom.toContinuousMonoidHom (metabelianInducedAbelianEquiv D')
+    let α := ContinuousMonoidHom.ofClass (metabelianInducedAbelianEquiv D)
+    let β := ContinuousMonoidHom.ofClass (metabelianInducedAbelianEquiv D')
     have h : α = β := continuousMonoidHom_eq_of_proP_boundary_parameters M jU hjU hfieldU Q hg
       p α β (fun v z => (hΦ v z).trans (hPrimary v z).symm)
     apply ContinuousMulEquiv.ext

@@ -61,10 +61,7 @@ theorem localPoint_comp {T U : Over S} (φ : U ⟶ T) (m : T ⟶ Over.mk f) :
     localPoint s (G ⋙ forget CommGrpCat) x' hX' f e he (φ ≫ m) =
       G.map ((Over.map s).map ((Over.pullback s).map φ)).op
         (localPoint s (G ⋙ forget CommGrpCat) x' hX' f e he m) := by
-  change hX'.homEquiv (bc s x' f e he (φ ≫ m)) =
-    G.map ((Over.map s).map ((Over.pullback s).map φ)).op
-      (hX'.homEquiv (bc s x' f e he m))
-  rw [bc, Functor.map_comp, Category.assoc, hX'.homEquiv_comp]
+  simp only [localPoint, Functor.comp_map, Functor.map_comp, op_comp]
   rfl
 
 section affineBase
@@ -88,16 +85,16 @@ def matchingPointEquiv {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
 
 theorem matchingPointEquiv_apply_val {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t f) :
-    (matchingPointEquiv s G x' hX' f e he hcompat t x).1 =
+    (matchingPointEquiv s G x' hX' f e he hcompat t x).val =
       localPoint s (G ⋙ forget CommGrpCat) x' hX' f e he (schemeHomOverToOverHom x) := rfl
 
 theorem matchingPointEquiv_comp {T T' : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
     (ψ : T' ⟶ T) (hψ : ψ ≫ t = t') (x : SchemeHomOver t f) :
     (matchingPointEquiv s G x' hX' f e he hcompat t'
-      (schemeHomOverComp ψ hψ x)).1 =
+      (schemeHomOverComp ψ hψ x)).val =
       G.map ((Over.map s).map ((Over.pullback s).map (Over.homMk ψ hψ : Over.mk t' ⟶ Over.mk t))).op
-        (matchingPointEquiv s G x' hX' f e he hcompat t x).1 := by
+        (matchingPointEquiv s G x' hX' f e he hcompat t x).val := by
   rw [matchingPointEquiv_apply_val, matchingPointEquiv_apply_val]
   have hm : schemeHomOverToOverHom (schemeHomOverComp ψ hψ x) =
       Over.homMk ψ hψ ≫ schemeHomOverToOverHom x := by

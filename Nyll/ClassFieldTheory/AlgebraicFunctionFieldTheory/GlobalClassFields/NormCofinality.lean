@@ -85,9 +85,7 @@ private theorem exists_finiteAbelian_norm_le_of_open_sameUniverse
       finiteAbelian_norm_comap_open_index_lt k K L H hH hHnorm hdegree
     obtain ⟨E, hEabelian, hEnorm⟩ :=
       ih H'.index (hlt.trans_eq hn) L Ω H' hH'open rfl
-    apply exists_finiteAbelian_norm_le_of_relative k K Ω L.toIntermediateField H E
-    intro hEprincipal
-    exact hEnorm
+    exact exists_finiteAbelian_norm_le_of_relative k K Ω L.toIntermediateField H E hEnorm
 
 end SameUniverse
 

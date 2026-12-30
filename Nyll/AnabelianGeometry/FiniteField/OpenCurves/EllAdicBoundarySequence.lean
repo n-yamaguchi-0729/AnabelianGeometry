@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.AdicBoundaryResidues
 public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.ProperKummerReductionSurjective
 public import Nyll.EtaleCohomology.Classical.FiniteLevelScalars
-public import Nyll.EtaleCohomology.Frobenius.Adic
+public import Nyll.EtaleCohomology.Frobenius.RationalAdic
 public import Nyll.EtaleFundamentalGroups.Cohomology.KummerCoefficientCoordinates
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteCoefficientTransitions
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteResidueSequence
@@ -177,7 +177,8 @@ theorem ellAdicBoundaryResidue_compatible (n : ℕ)
       ellAdicBoundaryResidue M j hj ξ ℓ hℓ n a v := by
   have h := finiteLevelBoundaryMap_transition M j hj ξ ℓ hℓ n
     (ellAdicProjection X ℓ 1 (n + 1) a)
-  rw [ellAdicProjection_compatible] at h
+  rw [show finiteLevelReduction X ℓ n 1 (ellAdicProjection X ℓ 1 (n + 1) a) =
+    ellAdicProjection X ℓ 1 n a from a.property n] at h
   exact (congrArg (fun b => b.val v) h).symm
 
 /-- Compatible original finite residues determine an adic coordinate. -/
@@ -353,10 +354,10 @@ theorem ellAdicBoundaryMap_surjective [Algebra.EssFiniteType K F] :
 /-- The kernel of the integral boundary map is exactly the image of the
 original compactification pullback. -/
 theorem range_ellAdicPullback_eq_ker_boundaryMap [Algebra.EssFiniteType K F] :
-    LinearMap.range (ellAdicPullback j ℓ 1) =
+    LinearMap.range (ellAdicCohomologyPullback ℓ j 1) =
       LinearMap.ker (ellAdicBoundaryMap M j hj ξ ℓ hℓ) := by
   ext a
-  change (∃ b : ellAdicCohomology M.C ℓ 1, ellAdicPullback j ℓ 1 b = a) ↔
+  change (∃ b : ellAdicCohomology M.C ℓ 1, ellAdicCohomologyPullback ℓ j 1 b = a) ↔
     ellAdicBoundaryMap M j hj ξ ℓ hℓ a = 0
   rw [ellAdic_exists_compactificationPullback_iff_residue_zero M j hj ξ ℓ hℓ a]
   constructor

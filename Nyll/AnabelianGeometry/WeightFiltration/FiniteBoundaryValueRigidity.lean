@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,7 +60,7 @@ variable
     {X : Scheme} [IsIntegral X] [CompactSpace X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -114,7 +114,7 @@ theorem finiteH1_eq_nsmul_of_boundary_power_values
           rootsOfUnity (n : ℕ) K) := h1AbelianCharacterAddHom A ξ
     change (f (q • y)).toMul g = ((f y).toMul g) ^ q
     have he := map_nsmul f q y
-    simpa only [_root_.toMul_nsmul, ContinuousMonoidHom.pow_apply] using
+    simpa only [_root_.toMul_nsmul, pow_apply] using
       congrArg (fun c : Additive
         (TopologicalAbelianization (Aut (FiniteEtale.fiber ξ)) →ₜ* rootsOfUnity (n : ℕ) K) =>
           c.toMul g) he

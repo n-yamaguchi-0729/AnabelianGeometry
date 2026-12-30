@@ -155,14 +155,14 @@ theorem torsionSpecializationAddEquiv_equivariant
     G.torsionGenericEquiv hc R L n hn (G.torsionCoefficientMap hc τ.toAlgHom n y) := by
     apply Subtype.ext
     change AlgPoints.map σ.toAlgHom
-        (AlgPoints.map (IsScalarTower.toAlgHom H R L) y.1) =
-      AlgPoints.map (IsScalarTower.toAlgHom H R L) (AlgPoints.map τ.toAlgHom y.1)
+        (AlgPoints.map (IsScalarTower.toAlgHom H R L) y.val) =
+      AlgPoints.map (IsScalarTower.toAlgHom H R L) (AlgPoints.map τ.toAlgHom y.val)
     have h₁ := congrArg
-      (fun b : G.AlgPoints hc R →+ G.AlgPoints hc L => b y.1)
+      (fun b : G.AlgPoints hc R →+ G.AlgPoints hc L => b y.val)
       (AlgPoints.map_comp (L := G) (hc := hc)
         (IsScalarTower.toAlgHom H R L) σ.toAlgHom)
     have h₂ := congrArg
-      (fun b : G.AlgPoints hc R →+ G.AlgPoints hc L => b y.1)
+      (fun b : G.AlgPoints hc R →+ G.AlgPoints hc L => b y.val)
       (AlgPoints.map_comp (L := G) (hc := hc)
         τ.toAlgHom (IsScalarTower.toAlgHom H R L))
     rw [hcomp] at h₁
@@ -172,20 +172,20 @@ theorem torsionSpecializationAddEquiv_equivariant
     AddEquiv.symm_apply_apply]
   apply Subtype.ext
   change AlgPoints.map (IsScalarTower.toAlgHom H R (IsLocalRing.ResidueField R))
-      (AlgPoints.map τ.toAlgHom y.1) =
+      (AlgPoints.map τ.toAlgHom y.val) =
     AlgPoints.map (SchemeTheory.residueAlgEquiv H R τ).toAlgHom
-      (AlgPoints.map (IsScalarTower.toAlgHom H R (IsLocalRing.ResidueField R)) y.1)
+      (AlgPoints.map (IsScalarTower.toAlgHom H R (IsLocalRing.ResidueField R)) y.val)
   have hred : (IsScalarTower.toAlgHom H R (IsLocalRing.ResidueField R)).comp τ.toAlgHom =
       (SchemeTheory.residueAlgEquiv H R τ).toAlgHom.comp
         (IsScalarTower.toAlgHom H R (IsLocalRing.ResidueField R)) := by
     ext r
     exact (SchemeTheory.residueAlgEquiv_residue H R τ r).symm
   have h₁ := congrArg
-    (fun b : G.AlgPoints hc R →+ G.AlgPoints hc (IsLocalRing.ResidueField R) => b y.1)
+    (fun b : G.AlgPoints hc R →+ G.AlgPoints hc (IsLocalRing.ResidueField R) => b y.val)
     (AlgPoints.map_comp (L := G) (hc := hc) τ.toAlgHom
       (IsScalarTower.toAlgHom H R (IsLocalRing.ResidueField R)))
   have h₂ := congrArg
-    (fun b : G.AlgPoints hc R →+ G.AlgPoints hc (IsLocalRing.ResidueField R) => b y.1)
+    (fun b : G.AlgPoints hc R →+ G.AlgPoints hc (IsLocalRing.ResidueField R) => b y.val)
     (AlgPoints.map_comp (L := G) (hc := hc)
       (IsScalarTower.toAlgHom H R (IsLocalRing.ResidueField R))
       (SchemeTheory.residueAlgEquiv H R τ).toAlgHom)

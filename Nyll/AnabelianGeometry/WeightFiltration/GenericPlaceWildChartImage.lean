@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,7 +51,7 @@ theorem genericPlaceWild_pointed_chart_image
   let a := fieldSourceAbsoluteGaloisHom F Ω jF
   let f : (actualNormalizationInertiaGroup R F Ω Q).carrier →ₜ* π₁ᵉᵗ(ξ F Ω ≫ jF) :=
     { toMonoidHom := a.toMonoidHom.comp (actualNormalizationInertiaInclusion R F Ω Q).hom'
-      continuous_toFun := a.continuous.comp continuous_subtype_val }
+      continuous_toFun := a.continuous.comp continuous_subtypeVal }
   have hf : f.toMonoidHom.range = (Q.inertia Gal(Ω/F)).map a.toMonoidHom := by
     change (a.toMonoidHom.comp (Q.inertia Gal(Ω/F)).subtype).range = _
     rw [MonoidHom.range_comp, Subgroup.range_subtype]

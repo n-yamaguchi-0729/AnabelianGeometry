@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStageRayConstr
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.GeometricClosureIsomorphism
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.GeometricArtinKernel
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # The retained geometric reconstruction determines every constant-tail abelian map
@@ -64,15 +64,9 @@ attribute [local instance]
   stageFunctionField
   stagePrincipalDivisors
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
-local instance geometricallyIntegralConnected
-    {K : Type} [Field K] {X : Scheme}
-    (f : X ⟶ Spec (.of K)) [GeometricallyIntegral f] : GeometricallyConnected f := by
-  constructor
-  intro L instL v Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-  infer_instance
+attribute [local instance] AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
 
 variable (k κ : Type) [Field k] [Fintype k] [Field κ]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ] [IsAlgClosed κ]
@@ -137,8 +131,10 @@ def constantStageTailAbelianComparisonStatement : Prop :=
       IsScalarTower.of_algebraMap_eq' rfl
     let +zeta _ : IsScalarTower k (RatFunc k) K₁ := firstOriginalRatFuncTower
     let +zeta _ : IsScalarTower k (RatFunc k) K₂ := secondOriginalRatFuncTower
-    let +zeta _ : GeometricallyConnected (j₁ ≫ c₁) := geometricallyIntegralConnected _
-    let +zeta _ : GeometricallyConnected (j₂ ≫ c₂) := geometricallyIntegralConnected _
+    let +zeta _ : GeometricallyConnected (j₁ ≫ c₁) :=
+      AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible _
+    let +zeta _ : GeometricallyConnected (j₂ ≫ c₂) :=
+      AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible _
     let original₁ := πtail₁
     let original₂ := πtail₂
     let _ : T1Space Gal(κ/k) := @T2Space.t1Space _ (krullTopology k κ)
@@ -151,9 +147,9 @@ def constantStageTailAbelianComparisonStatement : Prop :=
         ArithmeticQuotient sigma original₂.toMonoidHom.ker)
       (he : ∀ z, arithmeticProjection sigma original₂ (e z) =
         arithmeticProjection sigma original₁ z)
-      (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+      (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
         (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-      (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+      (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
         (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ)),
     let G₁ := geometricConstantExtension k U₁.functionField Ω₁
     let G₂ := geometricConstantExtension k U₂.functionField Ω₂

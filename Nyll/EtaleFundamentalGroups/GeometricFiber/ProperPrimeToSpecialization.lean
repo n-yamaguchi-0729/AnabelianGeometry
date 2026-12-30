@@ -1,11 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
+import StacksFrontier.RingTheory.GeometricallyReduced.TFAE
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.BaseChange.SmoothProperGeometricExtension
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteFiniteDVRBaseChange
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenNormalFundamentalGroup
@@ -23,18 +26,20 @@ open ProCGroups ProCGroups.ProC
 
 namespace EtaleFundamentalGroups
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 universe u
 
 attribute [local instance] finiteEtaleOverCategory
   finiteEtaleHasPullbacksAlong finiteEtaleIsStableUnderBaseChangeAlong
 
-/-- A geometric generic Galois cover of order invertible at a complete
-strict DVR is pulled back from the original smooth proper family. The
+/-- A geometric generic Galois cover of order invertible at a strictly
+henselian DVR is pulled back from the original smooth proper family. The
 finite ramified extension used to construct its normalization is eliminated
 by the actual proper base change equivalence on covers. -/
 theorem exists_original_smoothProper_geometricGalois_cover
     (B K Ω : Type u) [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
-    [HenselianLocalRing B] [IsAdicComplete (IsLocalRing.maximalIdeal B) B]
+    [HenselianLocalRing B]
     [IsSepClosed (IsLocalRing.ResidueField B)]
     [Field K] [Field Ω] [IsSepClosed Ω] [Algebra B K] [IsFractionRing B K]
     [Algebra K Ω] [Algebra B Ω] [IsScalarTower B K Ω]
@@ -56,16 +61,9 @@ theorem exists_original_smoothProper_geometricGalois_cover
   obtain ⟨W, hCommW, hDomainW, hDVRW, hAlgW, hFinW, hHensW, hSepW,
     ϑ, _, X', r, f', hs, q, hqr, _, T, ⟨eT⟩⟩ :=
     exists_finite_strictHenselianDVR_smoothProperGalois_extension B K Ω c f Z hdegree
-  have hinj : Function.Injective (algebraMap B W) := by
-    intro a b he
-    apply IsFractionRing.injective B K
-    apply (algebraMap K Ω).injective
-    have h := congrArg ϑ he
-    rw [ϑ.commutes, ϑ.commutes, IsScalarTower.algebraMap_apply B K Ω,
-      IsScalarTower.algebraMap_apply B K Ω] at h
-    exact h
+  have : IsLocalHom (algebraMap B W) := Stacks.LocalHom.isLocalHom_of_isIntegral B W
   let : (FiniteEtale.pullback r).IsEquivalence :=
-    pullback_isEquivalence_of_finiteCompleteStrictDVRBaseChange hinj f f' r hs
+    pullback_isEquivalence_of_strictHenselianLocalBaseChange (algebraMap B W) f f' r hs
   obtain ⟨V, ⟨eV⟩⟩ := Functor.EssSurj.mem_essImage (FiniteEtale.pullback r) T
   exact ⟨V, ⟨(finiteEtalePullbackCompObjIso q r pX hqr V).symm ≪≫
     (FiniteEtale.pullback q).mapIso eV ≪≫ eT⟩⟩
@@ -74,7 +72,7 @@ theorem exists_original_smoothProper_geometricGalois_cover
 proper family is killed by every finite prime-to-characteristic quotient. -/
 theorem ker_smoothProper_geometricGeneric_le_primeToResidualCore
     (B K Ω : Type u) [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
-    [HenselianLocalRing B] [IsAdicComplete (IsLocalRing.maximalIdeal B) B]
+    [HenselianLocalRing B]
     [IsSepClosed (IsLocalRing.ResidueField B)]
     [Field K] [Field Ω] [IsSepClosed Ω] [Algebra B K] [IsFractionRing B K]
     [Algebra K Ω] [Algebra B Ω] [IsScalarTower B K Ω]
@@ -154,9 +152,9 @@ theorem properComplete_geometricSpecialization_primeTo_bijective
     let pX := pullback.snd φΩ fk ≫ pullback.fst f η
     ∀ {E : Type u} [Field E] [IsSepClosed E] (x : Spec (.of E) ⟶ XΩ)
       (t : fiber (x ≫ pX) ≅ fiber (xₛ ≫ pullback.fst f s)),
-      let sp := (ContinuousMonoidHom.toContinuousMonoidHom
+      let sp := (ContinuousMonoidHom.ofClass
         (fundamentalGroupEquivProperCompleteGeometricClosedFiber B f s ι hs xₛ).symm).comp
-          ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+          ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
             (fundamentalGroupHom pX x))
       Function.Bijective (residualQuotientMap
         (FiniteGroupClass.sigmaGroup_fullFormation ({p}ᶜ : Set ℕ)).hereditary sp) := by
@@ -176,8 +174,9 @@ theorem properComplete_geometricSpecialization_primeTo_bijective
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.fst φΩ fk)
   let : ConnectedSpace (Limits.pullback f ηΩ : Scheme) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.snd f ηΩ)
-  let : (FiniteEtale.pullback e.hom).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso (@IsFiniteEtale) ⊤ e.symm).isEquivalence_functor
+  let : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   have he := (fundamentalGroupHom_bijective_of_pullback_isEquivalence e.hom x).2
   have hπ := fundamentalGroupHom_smoothProper_fiberFst_surjective_of_strictHenselian
     B f ηΩ (x ≫ e.hom)

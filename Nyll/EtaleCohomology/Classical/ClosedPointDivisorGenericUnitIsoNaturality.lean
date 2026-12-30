@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,6 +38,8 @@ namespace EtaleCohomology
 
 open DivisorGenericUnitGlobal
 
+attribute [local instance] smallEtaleGrothendieck
+
 private theorem global_iso_naturality_affine
     {kX kY : Type u} [Field kX] [Field kY]
     {Y X : Scheme.{u}} [IsIntegral Y] [IsIntegral X]
@@ -53,7 +55,7 @@ private theorem global_iso_naturality_affine
     (etaleRestriction q AddCommGrpCat.{u}).map
       ((closedPointDivisorIsoRestrictionIso e).hom ≫
         (smoothCurveClosedPointDivisorGenericUnitIso fY).hom) := by
-  have hShape : HasColimitsOfShape (Discrete (closedPoints (Spec (CommRingCat.of R))))
+  let hShape : HasColimitsOfShape (Discrete (closedPoints (Spec (CommRingCat.of R))))
       (Sheaf (Spec (CommRingCat.of R)).smallEtaleTopology AddCommGrpCat.{u}) :=
     closedPointDivisorSheafHasColimitsOfShape (Spec (CommRingCat.of R))
   let EX := (smoothCurveClosedPointDivisorGenericUnitIso fX).hom
@@ -62,9 +64,11 @@ private theorem global_iso_naturality_affine
   let Re := etaleRestriction e.hom AddCommGrpCat.{u}
   let Rqe := etaleRestriction (q ≫ e.hom) AddCommGrpCat.{u}
   let C := etaleRestrictionCompIso q e.hom AddCommGrpCat.{u}
-  let N := (affineClosedPointDivisorGenericUnitSheafIso R hR).hom ≫
+  let N : closedPointDivisorSheaf (Spec (CommRingCat.of R)) ⟶
+      affineEtaleFractionRingUnitQuotient R :=
+    (affineClosedPointDivisorGenericUnitSheafIso R hR).hom ≫
     (affineGenericPointUnitQuotientFractionRingIso R).hom
-  apply (cancel_mono (affineChartGenericUnitQuotientIso R q).hom).mp
+  refine (Iso.cancel_iso_hom_right _ _ (affineChartGenericUnitQuotientIso R q)).mp ?_
   calc
     _ = Rq.map (Re.map EX) ≫
         C.hom.app (etaleGenericUnitQuotient X) ≫

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.GeometricMixedTor
 public import Nyll.ProCGroups.FiniteStepSolvableQuotients.AbTorsionFreeEquivalence
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperSigmaAbFaithfulness
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.TameSigmaBasepointFaithfulness
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 
 /-!
 # The original mixed-Sigma center in characteristic zero

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,6 +42,7 @@ universe u v
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry.FiniteEtale EtaleFundamentalGroups EtaleFundamentalGroups.Tame
 open EtaleFundamentalGroups.Cohomology EtaleCohomology.Classical
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology)
 open ProCGroups ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 open AnabelianGeometry.WeightFiltration
 open scoped TensorProduct
@@ -99,7 +100,7 @@ private theorem exists_primaryKernelEquiv_of_representatives
   let eK : q.ker ≃ₜ* B := arithmeticCoverKernelEquiv p q U e hlabel
   have heK (d : q.ker) : (eK d).val.val = (e d.val).val :=
     arithmeticCoverKernelEquiv_val p q U e hlabel d
-  let fK := ContinuousMonoidHom.toContinuousMonoidHom eK
+  let fK := ContinuousMonoidHom.ofClass eK
   have hfK : fK.toMonoidHom.ker ≤ AbelianProPQuotient.kernel ℓ q.ker := by
     rw [(MonoidHom.ker_eq_bot_iff fK.toMonoidHom).mpr eK.injective]
     exact bot_le
@@ -132,8 +133,8 @@ private theorem exists_pointedCoverGroupEquiv_of_stabilizer_eq
   let C : MulAction.stabilizer (π₁ᵉᵗ(x))
       ((fiberObjEquivHom x A).symm (Over.homMk a hy)) ≃ₜ* N :=
     { toMulEquiv := MulEquiv.subgroupCongr hS
-      continuous_toFun := continuous_subtype_val.subtype_mk _
-      continuous_invFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   refine ⟨(pointedCoverGroupEquivStabilizer A a x hy).trans C, ?_⟩
   intro g
   change (MulEquiv.subgroupCongr hS
@@ -167,8 +168,7 @@ private theorem primaryCharacter_naturality_of_representatives
   have hQ (v : AbelianProPQuotient ℓ R) :
       Q (AbelianProPQuotient.map ℓ cR v) = AbelianProPQuotient.map ℓ cG (Q v) := by
     have hdexists := AbelianProPQuotient.surjective_mk ℓ R v
-    let d := Classical.choose hdexists
-    have hd := Classical.choose_spec hdexists
+    obtain ⟨d, hd⟩ := hdexists
     let d' := cR d
     have hzexists := hQmk d
     let z := Classical.choose hzexists
@@ -260,7 +260,7 @@ private theorem exists_tameFirstCover_characterFrobenius_of_pointedCover
       ∃ E : V ≃ₗ[ℚ_[ℓ]] W,
         ∃ (g : π₁ᵗ(c, j, x)) (hg : arithmeticFirstMk Dt g ∈ H),
           πt g = FiniteField.frobeniusAlgEquivOfAlgebraic k κ ∧
-            ∀ a : V, E (rationalEllAdicFrobenius ℓ k κ A.left 1 a) =
+            ∀ a : V, E (finiteFieldFrobeniusRationalEllAdicCohomology k κ A.left ℓ 1 a) =
               ((padicCharacterPullback ℓ
                 (originalFirstCoverConjugation Dt H g hg)).baseChange ℚ_[ℓ]) (E a) := by
   intro Nt N a e he overA G moduleG V W
@@ -274,9 +274,9 @@ private theorem exists_tameFirstCover_characterFrobenius_of_pointedCover
   let B := N.toSubgroup.comap (π).toMonoidHom.ker.subtype
   let r := tameArithmeticGeometricProjection k κ c j x
   have hG : IsClosed (G : Set Dt) :=
-    Nt.isClosed.preimage continuous_subtype_val
+    Nt.isClosed.preimage continuous_subtypeVal
   have : CompactSpace B :=
-    (N.isClosed.preimage continuous_subtype_val).isClosedEmbedding_subtypeVal.compactSpace
+    (N.isClosed.preimage continuous_subtypeVal).isClosedEmbedding_subtypeVal.compactSpace
   let T : AbelianProPQuotient ℓ B ≃ₜ* AbelianProPQuotient ℓ G :=
     tameArithmeticCoverPrimaryEquiv k κ c j x ℓ hℓ G hG
   have hT (d : B) : ∃ v : G, v.val.val = t d.val.val ∧
@@ -286,8 +286,7 @@ private theorem exists_tameFirstCover_characterFrobenius_of_pointedCover
   have hQexists := exists_primaryKernelEquiv_of_representatives
     ℓ (π).toMonoidHom q.toMonoidHom N.toSubgroup e hlabel T
     t (fun v : G => v.val.val) hT
-  let Q := Classical.choose hQexists
-  have hQmk := Classical.choose_spec hQexists
+  obtain ⟨Q, hQmk⟩ := hQexists
   let : Module ℤ_[ℓ] (Additive (q.toMonoidHom.ker →ₜ* Multiplicative ℤ_[ℓ])) :=
     padicCharacterModule ℓ q.toMonoidHom.ker
   have hFexists := exists_finiteEtale_arithmeticFrobenius_characterComparison
@@ -295,7 +294,7 @@ private theorem exists_tameFirstCover_characterFrobenius_of_pointedCover
   obtain ⟨gA, hgA, hFrob⟩ := hFexists
   let g := t (e gA).val
   have hg : arithmeticFirstMk Dt g ∈ H := (e gA).property
-  let cA := ContinuousMonoidHom.toContinuousMonoidHom
+  let cA := ContinuousMonoidHom.ofClass
     (Subgroup.conjNormalContinuousMulEquiv q.toMonoidHom.ker gA)
   let cG := originalFirstCoverConjugation Dt H g hg
   let J₀ := primaryPadicCharacterEquiv ℓ Q.symm
@@ -325,7 +324,7 @@ private theorem exists_tameFirstCover_characterFrobenius_of_pointedCover
       _ = q gA := arithmeticFundamentalGroupHom_pointed_comp k κ A.hom (j ≫ c) a x hy gA
       _ = FiniteField.frobeniusAlgEquivOfAlgebraic k κ := hgA
   · have hcomp := linearEquiv_trans_intertwines K J
-      (rationalEllAdicFrobenius ℓ k κ A.left 1)
+      (finiteFieldFrobeniusRationalEllAdicCohomology k κ A.left ℓ 1)
       ((padicCharacterPullback ℓ cA).baseChange ℚ_[ℓ])
       ((padicCharacterPullback ℓ cG).baseChange ℚ_[ℓ]) hFrob hJ
     exact hcomp
@@ -352,7 +351,7 @@ theorem exists_tameFirstCover_characterFrobenius
     ∃ E : V ≃ₗ[ℚ_[ℓ]] W,
       ∃ (g : π₁ᵗ(c, j, x)) (hg : arithmeticFirstMk Dt g ∈ H),
         πt g = FiniteField.frobeniusAlgEquivOfAlgebraic k κ ∧
-          ∀ a : V, E (rationalEllAdicFrobenius ℓ k κ A.left 1 a) =
+          ∀ a : V, E (finiteFieldFrobeniusRationalEllAdicCohomology k κ A.left ℓ 1 a) =
             ((padicCharacterPullback ℓ
               (originalFirstCoverConjugation Dt H g hg)).baseChange ℚ_[ℓ]) (E a) := by
   intro Nt N A overA G moduleG V W
@@ -393,8 +392,7 @@ theorem exists_tameFirstCover_characterFrobenius
     exact openSubgroupCoverPoint_stabilizer (fiber x) N
   have hex :=
     exists_pointedCoverGroupEquiv_of_stabilizer_eq A a x hy N.toSubgroup hS
-  let e := Classical.choose hex
-  have he := Classical.choose_spec hex
+  obtain ⟨e, he⟩ := hex
   exact exists_tameFirstCover_characterFrobenius_of_pointedCover
     k κ c j xi hX H A y hy (hyκ.trans hκ) ℓ hℓ e he
 
@@ -460,8 +458,8 @@ theorem exists_original_tameFirstCover_h1_frobenius_comparison
     let : A₂.left.Over (Spec (.of k)) := ⟨A₂.hom ≫ (j₂ ≫ c₂)⟩
     ∃ E : rationalEllAdicCohomology ℓ (Limits.pullback (A₂.hom ≫ (j₂ ≫ c₂)) b) 1 ≃ₗ[ℚ_[ℓ]]
         rationalEllAdicCohomology ℓ (Limits.pullback (A₁.hom ≫ (j₁ ≫ c₁)) b) 1,
-      ∀ a, E (rationalEllAdicFrobenius ℓ k κ A₂.left 1 a) =
-        rationalEllAdicFrobenius ℓ k κ A₁.left 1 (E a) := by
+      ∀ a, E (finiteFieldFrobeniusRationalEllAdicCohomology k κ A₂.left ℓ 1 a) =
+        finiteFieldFrobeniusRationalEllAdicCohomology k κ A₁.left ℓ 1 (E a) := by
   intro H₂ N₁ N₂ A₁ A₂ over₁ over₂
   let Ψ := firstEquivOfMarked sigma π₁ π₂ Φ hΦ
   have hH₂ : Function.Surjective

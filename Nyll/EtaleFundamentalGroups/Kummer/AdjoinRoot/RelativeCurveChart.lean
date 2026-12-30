@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,13 +28,15 @@ def affineLineAdjoinRootEquiv (B : Type u) [CommRing B] (n : ℕ) :
     AdjoinRoot (X ^ n - C (X : B[X])) ≃+* B[X] := by
   let P := X ^ n - C (X : B[X])
   let pow : B[X] →+* B[X] := eval₂RingHom C (X ^ n)
-  have hP : P.eval₂ pow X = 0 := by simp [P, pow, eval₂_pow]
+  have hP : P.eval₂ pow X = 0 := by simp only [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C,
+      coe_eval₂RingHom, sub_self, pow, P]
   let f : AdjoinRoot P →+* B[X] := AdjoinRoot.lift pow X hP
   let g : B[X] →+* AdjoinRoot P :=
     eval₂RingHom ((AdjoinRoot.of P).comp C) (AdjoinRoot.root P)
-  have hgX : g X = AdjoinRoot.root P := by simp [g]
+  have hgX : g X = AdjoinRoot.root P := by simp only [coe_eval₂RingHom, eval₂_X, g]
   have hfroot : f (AdjoinRoot.root P) = X := AdjoinRoot.lift_root hP
-  have hcoeff (b : B) : f (AdjoinRoot.of P (C b)) = C b := by simp [f, pow]
+  have hcoeff (b : B) : f (AdjoinRoot.of P (C b)) = C b := by
+      simp only [AdjoinRoot.lift_of, coe_eval₂RingHom, eval₂_C, f, pow]
   have hpow : AdjoinRoot.root P ^ n = AdjoinRoot.of P X := by
     have h := AdjoinRoot.eval₂_root P
     simpa only [P, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, sub_eq_zero] using h
@@ -47,18 +49,21 @@ def affineLineAdjoinRootEquiv (B : Type u) [CommRing B] (n : ℕ) :
     apply AdjoinRoot.ringHom_ext
     · apply Polynomial.ringHom_ext
       · intro b
-        simp [g, hcoeff]
+        simp only [RingHom.coe_comp, coe_eval₂RingHom, Function.comp_apply, hcoeff, eval₂_C,
+            RingHomCompTriple.comp_eq, g]
       · simpa [f, pow, hgX] using hpow
     · simp only [RingHom.comp_apply, RingHom.id_apply, hfroot, hgX]
   exact RingEquiv.ofRingHom f g hfg hgf
 
 @[simp] theorem affineLineAdjoinRootEquiv_symm_X (B : Type u) [CommRing B] (n : ℕ) :
     (affineLineAdjoinRootEquiv B n).symm X = AdjoinRoot.root (X ^ n - C (X : B[X])) := by
-  simp [affineLineAdjoinRootEquiv]
+  simp only [affineLineAdjoinRootEquiv, RingEquiv.ofRingHom_symm, RingEquiv.ofRingHom_apply,
+      coe_eval₂RingHom, eval₂_X]
 
 @[simp] theorem affineLineAdjoinRootEquiv_symm_C {B : Type u} [CommRing B] (n : ℕ) (b : B) :
     (affineLineAdjoinRootEquiv B n).symm (C b) = AdjoinRoot.of (X ^ n - C (X : B[X])) (C b) := by
-  simp [affineLineAdjoinRootEquiv]
+  simp only [affineLineAdjoinRootEquiv, RingEquiv.ofRingHom_symm, RingEquiv.ofRingHom_apply,
+      coe_eval₂RingHom, eval₂_C, RingHom.coe_comp, Function.comp_apply]
 
 /-- If `A` is étale over the affine line, the actual root chart is étale
 over the new affine line. Its coordinate is the distinguished root of

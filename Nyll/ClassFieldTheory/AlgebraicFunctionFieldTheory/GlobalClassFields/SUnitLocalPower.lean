@@ -11,7 +11,10 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FiniteEx
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.GlobalClassFields.SUnitKummerUnramified
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.GlobalClassFields.SupportedLocalNorms
 public import Nyll.GaloisCohomology.Kummer.Concrete.SimpleExtension
-public import Nyll.AlgebraicCurves.Places.Ramification.NcardAlgHomCompEqPreimageEqRamificationIndex
+
+import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictEq
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
 
 /-!
 # Detecting S-unit powers at a finite set of places
@@ -35,8 +38,6 @@ open scoped AlgebraicCurve.Place
 namespace FunctionField.SUnits
 
 open KummerTheory
-open AlgebraicCurves.Places.Proofs
-open Place_ncard_algHom_comp_eq_preimage_eq_ramificationIndexAlong.AlgebraicCurve
 
 variable {k : Type u} {K : Type v} [Field k] [Finite k] [Field K] [Algebra k K]
     [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]
@@ -59,11 +60,11 @@ private theorem ramificationIndex_eq_one_of_le_kummerExtension
   have hMEsep : Algebra.IsSeparable M E := Algebra.isSeparable_tower_top_of_isSeparable K M E
   obtain ⟨W, hW⟩ := Place.exists_restrict_eq (K := k) (F' := M) (M := E) w
   have hnot : W.restrict K ∉ S := by
-    rw [← SpecialisationCount.restrict_restrict (F := K) (F' := M), hW]
+    rw [← Place.restrict_restrict_eq_restrict (F := K) (E := M) W, hW]
     exact hw
   have he : W.ramificationIndex K = 1 :=
     kummerExtension_ramificationIndex_eq_one n hn hmu S W hnot
-  have hmul := SpecialisationCount.ramificationIndex_tower (F := K) (F' := M) W
+  have hmul := Place.ramificationIndex_eq_mul_ramificationIndex_restrict (F := K) (E := M) W
   rw [he, hW] at hmul
   exact Nat.eq_one_of_dvd_one ⟨W.ramificationIndex M,
     hmul.trans (Nat.mul_comm _ _)⟩

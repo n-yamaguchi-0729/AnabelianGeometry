@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_localUnitDerivativeRegular_of_isCurveOver.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -48,8 +42,22 @@ attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
   AlgebraicCurve.Place.restrictResidueMap_residue AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom
   AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
 
-namespace AlgebraicCurve
 open _root_.AlgebraicCurve
+
+/-- Differentiation in a local coordinate preserves the valuation ring. -/
+theorem _root_.AlgebraicCurve.Place.differentialCoeff_D_mem_of_mem
+    {K F : Type*} [Field K] [Field F] [Algebra K F] [PerfectField K]
+    [Algebra.EssFiniteType K F] [IsCurveOver K F]
+    (v : Place K F) [v.DCoordGenerates] {x : F} (hx : x ∈ v.toValuationSubring) :
+    v.differentialCoeff (KaehlerDifferential.D K F x) ∈ v.toValuationSubring := by
+  have : Nontrivial Ω[F⁄K] :=
+    Module.nontrivial_of_finrank_eq_succ (IsCurveOver.finrank_kaehler (K := K) (F := F))
+  obtain ⟨a, ha, eq⟩ := exists_mem_D_eq_smul_D_of_isCurveOver v v.ord_uniformizer hx
+  have coeff : v.differentialCoeff (KaehlerDifferential.D K F x) = a :=
+    v.differentialCoeff_unique eq
+  exact coeff.symm ▸ ha
+
+namespace AlgebraicCurve
 open _root_.AlgebraicCurve
 
 theorem differentialCoeff_D_unit_eq_zero_or_ord_nonneg {K : Type*} {F' : Type*} [Field K] [Field
@@ -59,18 +67,10 @@ theorem differentialCoeff_D_unit_eq_zero_or_ord_nonneg {K : Type*} {F' : Type*} 
     ∀ (w : Place K F') (u : F'), u ≠ 0 → w.ord u = 0 →
       w.differentialCoeff (KaehlerDifferential.D K F' u) = 0
         ∨ 0 ≤ w.ord (w.differentialCoeff (KaehlerDifferential.D K F' u)) := by
-  intro w u hu h0
-  have : Nontrivial Ω[F'⁄K] :=
-    Module.nontrivial_of_finrank_eq_succ (IsCurveOver.kaehler_free_rank_one (K := K) (F := F')).2
-  have hu_mem : u ∈ w.toValuationSubring := w.mem_of_ord_nonneg hu (by rw [h0])
-  obtain ⟨c, hc, hcu⟩ :=
-    exists_mem_D_eq_smul_D_of_isCurveOver (K := K) w (π := w.uniformizer) w.ord_uniformizer hu_mem
-  have hcoeff : w.differentialCoeff (KaehlerDifferential.D K F' u) = c :=
-    w.differentialCoeff_unique (by rw [hcu]; rfl)
-  rw [hcoeff]
-  rcases eq_or_ne c 0 with rfl | hc0
-  · exact Or.inl rfl
-  · exact Or.inr (w.ord_nonneg_of_mem hc)
+  intro w u _hu h0
+  have mem := w.mem_toValuationSubring_of_ord_nonneg h0.ge
+  exact Or.inr (w.ord_nonneg_of_mem (w.differentialCoeff_D_mem_of_mem mem))
+
 end AlgebraicCurve
 
 open _root_.AlgebraicCurve

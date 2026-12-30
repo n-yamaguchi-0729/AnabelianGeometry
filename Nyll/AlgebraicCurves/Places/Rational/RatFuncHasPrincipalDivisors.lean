@@ -1,21 +1,21 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
 
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+NYLL credit covers local additions and compilation.
 -/
 
 module
 
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncFiniteSetOfOrdNeZero
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrd
+public import Nyll.AlgebraicCurves.Places.Rational.Classification
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
+public import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
+import Mathlib.Data.Finsupp.Indicator
 
 /-!
 # RationalFunctionField hasPrincipalDivisors
@@ -25,28 +25,20 @@ A rational function field has principal divisors with finite support and degree 
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.RationalFunctionField
 
-namespace AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_hasPrincipalDivisors
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+theorem hasPrincipalDivisors (K : Type*) [Field K] : HasPrincipalDivisors K (RatFunc K) := by
+  constructor
+  intro f hf
+  let hsupport := finite_setOf_ord_ne_zero hf
+  let coeff (v : Place K (RatFunc K)) (_ : v ∈ hsupport.toFinset) := v.ord f
+  let D : Divisor K (RatFunc K) := Finsupp.indicator hsupport.toFinset coeff
+  have hD (v : Place K (RatFunc K)) : D v = v.ord f := by
+    classical
+    by_cases hv : v ∈ hsupport.toFinset
+    · exact Finsupp.indicator_of_mem hv coeff
+    · rw [show D v = 0 from Finsupp.indicator_of_notMem hv coeff]
+      exact (not_ne_iff.mp (fun h => hv (hsupport.mem_toFinset.mpr h))).symm
+  exact ⟨D, hD, degree_eq_zero_of_forall_eq_ord D hD⟩
 
-open AlgebraicCurve
-open IsDedekindDomain WithZero IsLocalRing
-open scoped Polynomial
-
-theorem _root_.AlgebraicCurve.RationalFunctionField.hasPrincipalDivisors (K : Type*) [Field K] :
-  HasPrincipalDivisors K (RatFunc K) :=
-  ⟨fun f hf =>
-    ⟨Finsupp.ofSupportFinite (fun v : Place K (RatFunc K) => v.ord f)
-        (AlgebraicCurve.RationalFunctionField.finite_setOf_ord_ne_zero hf),
-      fun _ => rfl,
-      AlgebraicCurve.RationalFunctionField.degree_eq_zero_of_forall_eq_ord _ fun _ => rfl⟩⟩
-end AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_hasPrincipalDivisors
-end ProofImplementation
+end AlgebraicCurve.RationalFunctionField

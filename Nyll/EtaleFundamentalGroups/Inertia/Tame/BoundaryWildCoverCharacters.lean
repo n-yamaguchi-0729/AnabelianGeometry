@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -127,7 +127,7 @@ theorem boundaryWildKernel_le_subgroupProPrimeResidual
     exact hg ▸ hmem
   · change IsClosed (B.subtype '' (proCResidualCore (FiniteGroupClass.pGroup ℓ) B : Set B))
     exact ((proCResidualCore_isClosed (FiniteGroupClass.pGroup ℓ) B).isCompact.image
-      (show Continuous (B.subtype : B → Π) from continuous_subtype_val)).isClosed
+      (show Continuous (B.subtype : B → Π) from continuous_subtypeVal)).isClosed
 
 include hrℓ in
 /-- Every continuous pro-ell character of a closed subgroup containing the

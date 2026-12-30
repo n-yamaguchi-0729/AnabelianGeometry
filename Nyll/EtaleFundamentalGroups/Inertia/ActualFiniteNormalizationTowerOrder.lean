@@ -16,7 +16,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.UniformizerRadicalRamification
 public import Nyll.SchemeTheory.Normalization.SubalgebraNormalizationTowerRamification
 public import Nyll.SchemeTheory.Normalization.NativeNormalizationPrime
 public import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.DVRUniformizerFactorization
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
@@ -107,10 +107,10 @@ theorem actualFiniteNormalization_ramificationIdx_tower_addVal
     letI := finiteAbsoluteNormalizationPrime_isPrime A K L Q E
     letI := finiteAbsoluteNormalizationPrime_isPrime A K L Q F
     letI := finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L F
-    letI := localizationAtPrime_isDiscreteValuationRing
+    letI := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L F)
-      (finiteAbsoluteNormalizationPrime A K L Q F)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q F)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q F))
     ∀ π : Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E),
       Irreducible π →
       (finiteAbsoluteNormalizationPrime A K L Q F).ramificationIdx A =
@@ -142,8 +142,10 @@ theorem actualFiniteNormalization_ramificationIdx_tower_addVal
       (finiteLevelNormalizationSubalgebra A K L F) h
   have hinjAB : Function.Injective (algebraMap A B) :=
     actualFinite_coefficient_injective A K L E
-  change letI : IsDiscreteValuationRing (Localization.AtPrime R) :=
-      localizationAtPrime_isDiscreteValuationRing C R hR
+  change
+    letI : IsDiscreteValuationRing (Localization.AtPrime R) :=
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain C hR
+        (Localization.AtPrime R)
     ∀ π : Localization.AtPrime P, Irreducible π →
       R.ramificationIdx A =
         (IsDiscreteValuationRing.addVal (Localization.AtPrime R)
@@ -156,8 +158,10 @@ theorem actualFiniteNormalization_ramificationIdx_tower_addVal
   let rT : CommRing T := inferInstanceAs (CommRing (Localization.AtPrime R))
   have dS : IsDomain S := inferInstanceAs (IsDomain (Localization.AtPrime P))
   have dT : IsDomain T := inferInstanceAs (IsDomain (Localization.AtPrime R))
-  have vS : IsDiscreteValuationRing S := localizationAtPrime_isDiscreteValuationRing B P hP
-  have vT : IsDiscreteValuationRing T := localizationAtPrime_isDiscreteValuationRing C R hR
+  have vS : IsDiscreteValuationRing S :=
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hP (Localization.AtPrime P)
+  have vT : IsDiscreteValuationRing T :=
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain C hR (Localization.AtPrime R)
   let cE : A →+* S := (algebraMap B S).comp (algebraMap A B)
   let cF : A →+* T := (algebraMap C T).comp (algebraMap A C)
   let f : S →+* T := Localization.localRingHom P R g hg

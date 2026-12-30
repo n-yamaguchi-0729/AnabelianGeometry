@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ theorem existsUnique_geometricMixedSpecializationEquiv_of_abelianKernel
     (hk : f.ker = g.ker.comap E.toMulEquiv.toMonoidHom) :
     ∃! v : M[H] ≃ₜ* M[H'],
       ∀ x : M[G], v (s x) = t (e x) := by
-  let t' := t.comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let t' := t.comp (ContinuousMonoidHom.ofClass e)
   let : TotallyDisconnectedSpace M[G] :=
     totallyDisconnectedSpace_quotient_closedNormal (kernel sigma G) (kernel_isClosed sigma)
   have hker := ker_abelianizationMap_mixedSpecialization_comp_equiv sigma s t e E f g hsq htq he hk

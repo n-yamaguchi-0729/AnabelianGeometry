@@ -14,6 +14,8 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.AlgebraicClosureBaseChange
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.NeighborhoodsStalksPoints.StalksTestMaps
 
 /-!
 # Arithmetic Surjective
@@ -33,6 +35,32 @@ namespace AlgebraicGeometry.FiniteEtale
 
 universe u
 
+/-- Connectedness after a constant extension descends to the base. -/
+theorem connectedSpace_of_connected_constantField
+    (k L : Type u) [Field k] [Field L] [Algebra k L]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
+    [ConnectedSpace ↑(Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L))) f)] :
+    ConnectedSpace X := by
+  let φ := Spec.map (CommRingCat.ofHom (algebraMap k L))
+  have : ConnectedSpace ↥(Limits.pullback f φ) :=
+    (pullbackSymmetry f φ).hom.homeomorph.connectedSpace_iff.mpr inferInstance
+  exact connectedSpace_of_connectedSpace_pullback_specMap_algebraMap k L f
+
+/-- Transport full faithfulness of base change over a field from the Stacks
+category to the finite étale category used for the arithmetic sequence. -/
+theorem pullback_fullyFaithful_of_geometricallyConnected
+    {k : Type u} [Field k] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of k)) [GeometricallyConnected f] :
+    Nonempty (pullback f).FullyFaithful := by
+  have : ConnectedSpace X := GeometricallyConnected.connectedSpace_of_subsingleton f
+  let φ := Spec.map (CommRingCat.ofHom (algebraMap k (AlgebraicClosure k)))
+  have : ConnectedSpace ↥(Limits.pullback f φ) :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (Limits.pullback.snd f φ)
+  obtain ⟨h⟩ := fullyFaithful_finiteEtaleBaseChange_isAlgClosed k (AlgebraicClosure k) f
+    (X.algClosedPoint (Classical.arbitrary X))
+  exact ⟨(equivStacks (Spec (.of k))).fullyFaithfulFunctor.comp
+    (h.comp (equivStacks X).fullyFaithfulInverse)⟩
+
 /-- A geometrically connected scheme over a field induces a surjection on
 the fundamental group of that field. -/
 theorem fundamentalGroupHom_surjective_of_geometricallyConnected
@@ -43,31 +71,11 @@ theorem fundamentalGroupHom_surjective_of_geometricallyConnected
     Function.Surjective (fundamentalGroupHom f xi) := by
   let : ConnectedSpace X :=
     GeometricallyConnected.connectedSpace_of_subsingleton f
-  let : PreservesLimitsOfShape (Discrete PEmpty.{1}) (pullback f) :=
-    pullback_preservesLimitsOfShape_pempty f
   change Function.Surjective
     (autHomOfCompIso (pullback f) (pullbackFiberIso f xi))
-  apply ((autHomOfCompIso_surjective_tfae
+  exact ((autHomOfCompIso_surjective_tfae
     (fiber (xi ≫ f)) (fiber xi) (pullback f)
-    (pullbackFiberIso f xi)).out 3 1).mp
-  intro W hW
-  let : IsConnected W := hW
-  let : ConnectedSpace W.left := connectedSpace_left_of_isConnected W
-  let : Field Γ(W.left, ⊤) := (isField_of_isConnected k W).toField
-  let : Subsingleton W.left := ⟨fun x y ↦ by
-    apply W.left.isoSpec.hom.homeomorph.injective
-    have : Subsingleton (Spec Γ(W.left, ⊤)) := by
-      change Subsingleton (PrimeSpectrum Γ(W.left, ⊤))
-      infer_instance
-    exact Subsingleton.elim _ _⟩
-  let : GeometricallyConnected (Limits.pullback.fst W.hom f) :=
-    MorphismProperty.of_isPullback (P := @GeometricallyConnected)
-      (IsPullback.of_hasPullback W.hom f).flip ‹GeometricallyConnected f›
-  let : ConnectedSpace ((pullback f).obj W).left := by
-    change ConnectedSpace ↑(Limits.pullback W.hom f)
-    exact GeometricallyConnected.connectedSpace_of_subsingleton
-      (S := W.left) (Limits.pullback.fst W.hom f)
-  exact isConnected_of_connectedSpace_left ((pullback f).obj W)
+    (pullbackFiberIso f xi)).out 2 1).mp (pullback_fullyFaithful_of_geometricallyConnected f)
 
 /-- The arithmetic map to the absolute Galois group of `k`, with the
 comparison of geometric points supplied by the fiber-functor comparison theorem. -/
@@ -82,8 +90,8 @@ def arithmeticFundamentalGroupHom
       map_mul' := (toAut (fib k K) (K ≃ₐ[k] K)).map_mul }
   let t : fiber (xi ≫ f) ≅ fib k K :=
     (nonempty_fiber_iso (xi ≫ f) (ξ k K)).some
-  exact (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  exact (ContinuousMonoidHom.ofClass e.symm).comp
+    ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom f xi))
 
 /-- The arithmetic fundamental-group map of a geometrically connected

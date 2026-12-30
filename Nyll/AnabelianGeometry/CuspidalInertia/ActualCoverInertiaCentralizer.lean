@@ -64,9 +64,9 @@ attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.
 
 attribute [local instance] placeConstantAmbientTower
 
-/-- Every actual finite Galois cover detects the inertia double coset of
-an element centralizing a nontrivial boundary inertia element. -/
-theorem boundaryInertia_doubleCoset_eq_of_commute
+section
+
+variable
     {κ : Type} [Field κ] [CharZero κ] [IsAlgClosed κ]
     {U : Scheme} [IsIntegral U] [IsNormalIntegral U]
     [IsLocallyNoetherian U] [ConnectedSpace U] [CompactSpace U]
@@ -79,7 +79,7 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
     [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (hthree : 3 ≤ Nat.card (M.openBoundaryPlaces jU))
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (integralClosure p.val.toValuationSubring Ω))
@@ -89,7 +89,12 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
     (w : (fiber (U.genericExtensionMorphism Ω)).obj W)
     {x g : π₁ᵉᵗ(U.genericExtensionMorphism Ω)}
     (hx : x ∈ genericPlaceInertia U v.val (Qfamily v))
-    (hx1 : x ≠ 1) (hcomm : Commute g x) :
+    (hx1 : x ≠ 1) (hcomm : Commute g x)
+
+include hbase hthree hx hx1 hcomm in
+/-- Every actual finite Galois cover detects the inertia double coset of
+an element centralizing a nontrivial boundary inertia element. -/
+theorem boundaryInertia_doubleCoset_eq_of_commute :
     letI : IsGalois W := hW
     let I := genericPlaceInertia U v.val (Qfamily v)
     let N := (finiteEtaleGaloisCoverQuotientMonoidHom
@@ -121,10 +126,7 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
     (fiberObjEquivHom (ξ K Ω ≫ U.genericExtensionMorphism K) W w')
   let j := finiteEtaleGenericHomFunctionFieldAlgHom W lift
   let : Algebra L Ω := j.toRingHom.toAlgebra
-  let : IsScalarTower K L Ω := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext a
-    exact (j.commutes a).symm
+  let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
   let : IsSepClosure L Ω :=
     ⟨IsSepClosure.sep_closed K,
       Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -136,17 +138,12 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
     (U.genericExtensionMorphism Ω) hpoint).toMonoidHom
   let : Algebra κ L := ((algebraMap K L).comp (algebraMap κ K)).toAlgebra
   let : IsScalarTower κ K L := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower κ L Ω := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext a
-    change algebraMap κ Ω a = j (algebraMap K L (algebraMap κ K a))
-    exact (IsScalarTower.algebraMap_apply κ K Ω a).trans
-      (j.commutes (algebraMap κ K a)).symm
+  let : IsScalarTower κ L Ω := IsScalarTower.to₁₃₄ κ K L Ω
   let : IsFiniteEtale (show W.left ⟶ U from W.hom) := W.prop
   let : CompactSpace W.left :=
     QuasiCompact.compactSpace_of_compactSpace (show W.left ⟶ U from W.hom)
   have hcompact :=
-    exists_open_cover_curveModel_square_boundary_with_functionField M jU W
+    exists_open_cover_curveModel_square_boundary_with_functionField_of_perfectField M jU W
   have hcAlg := finiteEtaleFunctionField_constantAlgebra_eq M jU hjU hbase W
   dsimp only at hcompact hcAlg
   rw [← hcAlg] at hcompact
@@ -156,11 +153,8 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
   have hjW : DenseRange jW :=
     jW.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace jW
   have hcoverLiteral := hcover hjW
-  have hWsurj : Function.Surjective W.hom := by
-    intro z
-    have hz := (finiteEtale_hom_denseRange_of_isConnected W) z
-    rw [W.hom.isClosedMap.isClosed_range.closure_eq] at hz
-    exact hz
+  have hWsurj : Function.Surjective W.hom := fun x =>
+    W.hom.isClosedMap.isClosed_range.closure_eq.le (finiteEtale_hom_denseRange_of_isConnected W x)
   have hdsurj : Function.Surjective d :=
     surjective_finite_extension_of_open_square jU W.hom hWsurj jW d hsquare
   have hfield : (M.finiteCurveFieldMap Mc d hd hdsurj).toRingHom = algebraMap K L :=
@@ -200,9 +194,7 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
   have hrange : i.range = N :=
     (pointedCover_sameGenericLift_range Ω W hW w).trans hNdeck.symm
   have hN : N.index ≠ 0 := by
-    change ρ.ker.index ≠ 0
-    rw [Subgroup.index_ker]
-    exact Nat.card_pos.ne'
+    simpa only [N, Subgroup.index_ker] using (Nat.card_pos (α := ρ.range)).ne'
   have hρ : Function.Surjective ρ :=
     finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom_surjective
       (U.genericExtensionMorphism Ω) W hW w
@@ -233,10 +225,6 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
         (A := v.val.toValuationSubring) (L := L) (Omega := Ω) (Qσ a) := by
     have hτ := normalizationPlaceDoubleCosetEquiv_mk_fiberCenter
       v.val qU ρ hρ hcomp Q P hP (σ a)
-    change (Place.fiberCenter L v.val
-      (E (DoubleCoset.mk N I (qU (σ a)))).property).asIdeal =
-        absoluteNormalizationPrimeContraction
-          (A := v.val.toValuationSubring) (L := L) (Omega := Ω) (Qσ a) at hτ
     rw [hσ' a] at hτ
     exact hτ
   have hplace (a : G) : Place.placeOfPrime (Pg a) = (z a).val :=
@@ -287,16 +275,10 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
   have hsep (t u : DoubleCoset.Quotient (N : Set G) (I : Set G))
       (htu : t ≠ u) : C t ⊓ C u = ⊥ := by
     have hbu : b t ≠ b u := fun h => htu (b.injective h)
-    have hlt : ({b t, b u} : Finset (Mc.openBoundaryPlaces jW)).card <
-        (Finset.univ : Finset (Mc.openBoundaryPlaces jW)).card := by
-      have hp := Finset.card_le_two (a := b t) (b := b u)
-      simp only [Finset.card_univ]
-      omega
-    obtain ⟨r, _, hr⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-    have hrtu : r ≠ b t ∧ r ≠ b u := by
-      simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using hr
+    obtain ⟨r, hrt, hru⟩ := ENat.exists_ne_ne_of_three_le
+      (by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hthreeCover) (b t) (b u)
     exact boundaryPlaceInertiaHom_range_inf_eq_bot Mc jW hjW hcoverLiteral Qc
-      (b t) (b u) r hbu hrtu.1.symm hrtu.2.symm
+      (b t) (b u) r hbu hrt.symm hru.symm
   have hxI : x ∈ I := by rw [← hIeq]; exact hx
   have hDC := AnabelianGeometry.CuspidalInertia.doubleCoset_eq_of_commute_of_inertia_coordinates
     I N hN i hi J hJ ab C hC hsep hdetect x hxI hpow g hcomm
@@ -306,5 +288,7 @@ theorem boundaryInertia_doubleCoset_eq_of_commute
       (genericPlaceInertia U v.val (Qfamily v)) 1 = _
   rw [← hNdeck, hIeq]
   exact hDC
+
+end
 
 end EtaleFundamentalGroups.Inertia

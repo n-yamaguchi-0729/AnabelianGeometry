@@ -64,7 +64,7 @@ theorem exists_normalizedDegree_one_norm_eq_of_algEquiv (φ : L ≃ₐ[F] M) :
     IsScalarTower.of_algebraMap_eq (fun x => (φ.commutes x).symm)
   have hkLM : IsScalarTower k L M := IsScalarTower.to₁₃₄ k F L M
   let φL : L ≃ₐ[L] M :=
-    AlgEquiv.ofRingEquiv (R := L) (f := φ.toRingEquiv) (fun _ => rfl)
+    AlgEquiv.ofCommutes φ.toRingEquiv (fun _ => rfl)
   have hLMfinite : FiniteDimensional L M := φL.toLinearEquiv.finiteDimensional
   have hLMsep : Algebra.IsSeparable L M := AlgEquiv.Algebra.isSeparable φL
   have hdegree : Module.finrank L M = 1 :=

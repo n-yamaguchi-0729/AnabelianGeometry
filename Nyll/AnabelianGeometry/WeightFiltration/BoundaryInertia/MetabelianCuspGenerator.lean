@@ -33,7 +33,7 @@ theorem curveMetabelianCusp_exists_nonidentity_generator
     {Y : Scheme} [IsIntegral Y] [CompactSpace Y]
     (j : Y ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F Y.functionField]
-    (hfield : algebraMap F Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F Y.functionField Ω] [IsSepClosed Ω]
     [IsSepClosure Y.functionField Ω] [IsSepClosure F Ω]

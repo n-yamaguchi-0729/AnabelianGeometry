@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,6 +25,10 @@ open AnabelianGeometry.WeightFiltration EtaleFundamentalGroups EtaleFundamentalG
 open ProCGroups.Abelian ProCGroups.ProC SchemeTheory
 
 namespace EtaleFundamentalGroups.Tame
+
+local instance matchedIntegralGalois {X : Scheme} [IsIntegral X] :
+    GaloisCategory (FiniteEtale X) := by
+  infer_instance
 
 attribute [local instance] FiniteBoundaryPlaceChart.baseField FiniteBoundaryPlaceChart.lowerField
   FiniteBoundaryPlaceChart.upperField FiniteBoundaryPlaceChart.baseLower
@@ -54,6 +58,10 @@ theorem card_intermediateBoundary_eq_of_matched_literalModels
     let F₂ := X₂.functionField
     let L₁ := Y₁.left.functionField
     let L₂ := Y₂.left.functionField
+    letI hL₁ : Field L₁ := inferInstanceAs (Field Y₁.left.functionField)
+    letI hL₂ : Field L₂ := inferInstanceAs (Field Y₂.left.functionField)
+    letI : AddCommGroup L₁ := hL₁.toAddCommGroup
+    letI : AddCommGroup L₂ := hL₂.toAddCommGroup
     let : Algebra F₁ L₁ := finiteEtaleFunctionFieldAlgebra Y₁
     let : Algebra F₂ L₂ := finiteEtaleFunctionFieldAlgebra Y₂
     let : FiniteDimensional F₁ L₁ := finiteDimensional_functionField_of_finiteEtale_isConnected Y₁
@@ -91,7 +99,8 @@ theorem card_intermediateBoundary_eq_of_matched_literalModels
         (_hdeck : PointedPrimaryDeckComparison ℓ z₁ z₂ δ inv₁ inv₂ e)
         (H : Subgroup D₁), Nat.card (C₁.IntermediateBoundary H) =
           Nat.card ((C₂.relabelDeck δ).IntermediateBoundary H) := by
-  intro gal₁ gal₂ int₁ int₂ F₁ F₂ L₁ L₂ alg₁ alg₂ dim₁ dim₂ g₁ g₂ base₁ base₂ tower₁ tower₂
+  intro gal₁ gal₂ int₁ int₂ F₁ F₂ L₁ L₂
+    alg₁ alg₂ dim₁ dim₂ g₁ g₂ base₁ base₂ tower₁ tower₂
     M₁ M₂ d₁ d₂ hcyc₁ hcyc₂ compact₁ compact₂ Ω₁ Ω₂ field₁ emb₁ sep₁ cl₁ field₂ emb₂ sep₂ cl₂
     ℓ prime hℓ z₁ z₂ hz₁ hz₂ C₁ C₂ inv₁ inv₂ e hker hdeck H
   let : IsCurveOver κ L₁ := M₁.isCurve
@@ -130,6 +139,10 @@ theorem exists_matchedBoundaryCharts_of_literalCounts
     let F₂ := X₂.functionField
     let L₁ := Y₁.left.functionField
     let L₂ := Y₂.left.functionField
+    letI hL₁ : Field L₁ := inferInstanceAs (Field Y₁.left.functionField)
+    letI hL₂ : Field L₂ := inferInstanceAs (Field Y₂.left.functionField)
+    letI : AddCommGroup L₁ := hL₁.toAddCommGroup
+    letI : AddCommGroup L₂ := hL₂.toAddCommGroup
     letI : Algebra F₁ L₁ := finiteEtaleFunctionFieldAlgebra Y₁
     letI : Algebra F₂ L₂ := finiteEtaleFunctionFieldAlgebra Y₂
     letI : FiniteDimensional F₁ L₁ := finiteDimensional_functionField_of_finiteEtale_isConnected Y₁
@@ -186,6 +199,10 @@ theorem exists_matchedBoundaryCharts_of_literalModels
     let F₂ := X₂.functionField
     let L₁ := Y₁.left.functionField
     let L₂ := Y₂.left.functionField
+    letI hL₁ : Field L₁ := inferInstanceAs (Field Y₁.left.functionField)
+    letI hL₂ : Field L₂ := inferInstanceAs (Field Y₂.left.functionField)
+    letI : AddCommGroup L₁ := hL₁.toAddCommGroup
+    letI : AddCommGroup L₂ := hL₂.toAddCommGroup
     let : Algebra F₁ L₁ := finiteEtaleFunctionFieldAlgebra Y₁
     let : Algebra F₂ L₂ := finiteEtaleFunctionFieldAlgebra Y₂
     let : FiniteDimensional F₁ L₁ := finiteDimensional_functionField_of_finiteEtale_isConnected Y₁
@@ -230,7 +247,8 @@ theorem exists_matchedBoundaryCharts_of_literalModels
             Place.galoisPlacePreimage (L := L₂) S₂ → _)),
         ProCGroups.Abelian.MixedAbelianProSigma.TwoPrimeSet.FiniteBoundaryChartPairMatches
           I₁ I₂ q₁ q₂ δ := by
-  intro gal₁ gal₂ int₁ int₂ F₁ F₂ L₁ L₂ alg₁ alg₂ dim₁ dim₂ g₁ g₂ base₁ base₂ tower₁ tower₂
+  intro gal₁ gal₂ int₁ int₂ F₁ F₂ L₁ L₂
+    alg₁ alg₂ dim₁ dim₂ g₁ g₂ base₁ base₂ tower₁ tower₂
     M₁ M₂ d₁ d₂ hcyc₁ hcyc₂ compact₁ compact₂ Ω₁ Ω₂ field₁ emb₁ sep₁ cl₁ field₂ emb₂ sep₂ cl₂
     ℓ prime hℓ z₁ z₂ hz₁ hz₂ inv₁ inv₂ e hker hdeck G₁ G₂ group₁ group₂ B₁ B₂
     I₁ I₂ q₁ q₂ range₁ range₂

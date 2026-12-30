@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -13,7 +14,7 @@ public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.Tactic.Set
 public import Nyll.SchemeTheory.Modules.Sections.SectionsAlgebra
-public import Nyll.SchemeTheory.RingTheory.Smooth.DifferentialCriteria
+public import Nyll.SchemeTheory.RingTheory.Smooth.Charts
 
 /-!
 # Smoothness defect along a discrete valuation ring point
@@ -25,176 +26,147 @@ is smooth. Stalk and section maps connect the invariant to affine cotangent rank
 
 @[expose] public section
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/Definitions/Def_NeronModelInfra_SmoothnessDefect.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 noncomputable section
+
+open CategoryTheory AlgebraicGeometry TensorProduct
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TensorProduct
-
 namespace NeronModelInfra
 
-/-- The base ring homomorphism to the stalk induced by a structural morphism. -/
-def stalkAlgebraMap {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    (x : X) : R →+* X.presheaf.stalk x :=
-  (X.presheaf.germ ⊤ x trivial).hom.comp
-    (f.appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom)
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
 
-theorem stalkAlgebraMap_apply {R : Type u} [CommRing R] {X : Scheme.{u}}
-    (f : X ⟶ Spec (CommRingCat.of R)) (x : X) (r : R) :
-    stalkAlgebraMap f x r =
-      (X.presheaf.germ ⊤ x trivial).hom
-        (f.appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r)) :=
-  rfl
+/-- The map from the base ring to the stalk at a point. -/
+def stalkAlgebraMap (x : X) : R →+* X.presheaf.stalk x :=
+  ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop ≫ X.presheaf.germ ⊤ x trivial).hom
 
-/-- The base algebra on a stalk induced by the structural morphism. -/
-abbrev stalkAlgebra {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    (x : X) : Algebra R (X.presheaf.stalk x) :=
+theorem stalkAlgebraMap_apply (x : X) (r : R) :
+    stalkAlgebraMap f x r = (X.presheaf.germ ⊤ x trivial).hom
+      (f.appTop.hom ((Scheme.ΓSpecIso (.of R)).inv.hom r)) := rfl
+
+/-- The stalk as an algebra over the base. -/
+abbrev stalkAlgebra (x : X) : Algebra R (X.presheaf.stalk x) :=
   (stalkAlgebraMap f x).toAlgebra
 
-/-- The stalk algebra on the local ring defining a scheme-valued point. -/
-abbrev pointAlgebra {X : Scheme.{u}} {R' : Type u} [CommRing R'] [IsLocalRing R']
-    (a : Spec (CommRingCat.of R') ⟶ X) :
-    Algebra (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) R' :=
+section
+
+variable {Y : Scheme.{u}} (f : Y ⟶ Spec (CommRingCat.of R)) (y : Y)
+
+theorem ofHom_stalkAlgebraMap_eq :
+    CommRingCat.ofHom (stalkAlgebraMap f y) =
+      ((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫
+        (Spec (CommRingCat.of R)).presheaf.germ ⊤ (f.base y) trivial) ≫ f.stalkMap y := by
+  erw [Category.assoc, Scheme.Hom.germ_stalkMap]
+  rfl
+
+theorem fromSpecStalk_comp_eq_specMap_algebraMap_stalkAlgebra :
+    let : Algebra R (Y.presheaf.stalk y) := stalkAlgebra f y
+    Y.fromSpecStalk y ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R (Y.presheaf.stalk y))) := by
+  intro base
+  rw [← Scheme.SpecMap_stalkMap_fromSpecStalk, Spec.fromSpecStalk_eq, ← Spec.map_comp]
+  exact congrArg Spec.map (ofHom_stalkAlgebraMap_eq f y).symm
+
+end
+
+/-- Length measured after extending the cotangent module along the specified point. -/
+def differentialTorsionLength (A B C : Type u) [CommRing A] [CommRing B] [CommRing C]
+    [Algebra A B] [Algebra B C] : ℕ∞ :=
+  Module.length C (Submodule.torsion C (C ⊗[B] Ω[B⁄A]))
+
+theorem differentialTorsionLength_zero (A B C : Type u) [CommRing A] [CommRing B] [CommRing C]
+    [Algebra A B] [Algebra B C] [Algebra.FormallySmooth A B] :
+    differentialTorsionLength A B C = 0 := by
+  have flat : Module.Flat C (C ⊗[B] Ω[B⁄A]) := inferInstance
+  have free : Module.IsTorsionFree C (C ⊗[B] Ω[B⁄A]) := inferInstance
+  unfold differentialTorsionLength
+  have eq : Submodule.torsion C (C ⊗[B] Ω[B⁄A]) = ⊥ := by
+    apply eq_bot_iff.mpr
+    intro x hx
+    obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff x).mp hx
+    exact (isRegular_iff_mem_nonZeroDivisors.mpr a.property).smul_eq_zero_iff_right.mp ha
+  rw [eq]
+  exact Module.length_eq_zero
+
+variable {R' : Type u} [CommRing R'] [IsLocalRing R'] (a : Spec (.of R') ⟶ X)
+
+/-- The local test algebra over the stalk of its closed point. -/
+abbrev pointAlgebra : Algebra (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) R' :=
   (Scheme.stalkClosedPointTo a).hom.toAlgebra
 
-/-- The length of torsion in the differentials pulled back along a local point. -/
-def smoothnessDefect {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    {R' : Type u} [CommRing R'] [IsLocalRing R'] (a : Spec (CommRingCat.of R') ⟶ X) : ℕ∞ :=
-  letI : Algebra R (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) :=
-    stalkAlgebra f (a (IsLocalRing.closedPoint R'))
-  letI : Algebra (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) R' := pointAlgebra a
-  Module.length R'
-    (Submodule.torsion R'
-      (R' ⊗[X.presheaf.stalk (a (IsLocalRing.closedPoint R'))]
-        Ω[X.presheaf.stalk (a (IsLocalRing.closedPoint R'))⁄R]))
+/-- Length of the torsion in differentials along the test point. -/
+def smoothnessDefect : ℕ∞ :=
+  let x := a (IsLocalRing.closedPoint R')
+  let : Algebra R (X.presheaf.stalk x) := stalkAlgebra f x
+  let : Algebra (X.presheaf.stalk x) R' := pointAlgebra a
+  differentialTorsionLength R (X.presheaf.stalk x) R'
 
-theorem smoothnessDefect_def {R : Type u} [CommRing R] {X : Scheme.{u}}
-    (f : X ⟶ Spec (CommRingCat.of R))
-    {R' : Type u} [CommRing R'] [IsLocalRing R'] (a : Spec (CommRingCat.of R') ⟶ X) :
+theorem smoothnessDefect_def :
     smoothnessDefect f a =
-      (letI : Algebra R (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) :=
+      (let : Algebra R (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) :=
         stalkAlgebra f (a (IsLocalRing.closedPoint R'))
-      letI : Algebra (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) R' := pointAlgebra a
+      let : Algebra (X.presheaf.stalk (a (IsLocalRing.closedPoint R'))) R' := pointAlgebra a
       Module.length R'
         (Submodule.torsion R'
           (R' ⊗[X.presheaf.stalk (a (IsLocalRing.closedPoint R'))]
             Ω[X.presheaf.stalk (a (IsLocalRing.closedPoint R'))⁄R]))) :=
   rfl
 
-section Gate
-
-variable (R : Type u) [CommRing R]
-
+variable (R) in
 theorem stalkAlgebraMap_id (p : PrimeSpectrum R) :
-    stalkAlgebraMap (𝟙 (Spec (CommRingCat.of R))) p = (StructureSheaf.toStalk R p).hom := by
-  apply RingHom.ext
-  intro r
-  simp only [stalkAlgebraMap, Scheme.Hom.id_appTop, RingHom.coe_comp, Function.comp_apply,
-    CommRingCat.hom_id, RingHom.id_apply, StructureSheaf.toStalk, Scheme.ΓSpecIso_inv]
+    stalkAlgebraMap (𝟙 (Spec (.of R))) p = (StructureSheaf.toStalk R p).hom := by
+  unfold stalkAlgebraMap
+  rw [Scheme.Hom.id_appTop, Category.id_comp, Scheme.ΓSpecIso_inv]
   rfl
 
-theorem smoothnessDefect_id {R' : Type u} [CommRing R'] [IsLocalRing R']
-    (a : Spec (CommRingCat.of R') ⟶ Spec (CommRingCat.of R)) :
-    smoothnessDefect (𝟙 (Spec (CommRingCat.of R))) a = 0 := by
-  rw [smoothnessDefect_def]
-  set p : PrimeSpectrum R := a (IsLocalRing.closedPoint R') with hp
-  let iRB : Algebra R ((Spec (CommRingCat.of R)).presheaf.stalk p) :=
-    stalkAlgebra (𝟙 (Spec (CommRingCat.of R))) p
-  let : Algebra ((Spec (CommRingCat.of R)).presheaf.stalk p) R' := pointAlgebra a
-  have hAlg : iRB = StructureSheaf.stalkAlgebra R p := by
-    refine Algebra.algebra_ext _ _ fun r => ?_
-    change stalkAlgebraMap (𝟙 (Spec (CommRingCat.of R))) p r = _
-    rw [stalkAlgebraMap_id]
-    rfl
-  have hunr : @Algebra.FormallyUnramified R
-      ((Spec (CommRingCat.of R)).presheaf.stalk p) _ _ iRB := by
-    rw [hAlg]
-    exact @Algebra.FormallyUnramified.of_isLocalization _ _ _ _ p.asIdeal.primeCompl _
-      (StructureSheaf.IsLocalization.to_stalk R p)
-  have : Subsingleton Ω[(Spec (CommRingCat.of R)).presheaf.stalk p⁄R] :=
-    Algebra.FormallyUnramified.subsingleton_kaehlerDifferential
-  have : Subsingleton
-      (R' ⊗[(Spec (CommRingCat.of R)).presheaf.stalk p]
-        Ω[(Spec (CommRingCat.of R)).presheaf.stalk p⁄R]) :=
-    inferInstance
-  exact Module.length_eq_zero
-
-end Gate
+variable (R) in
+theorem smoothnessDefect_id (a : Spec (.of R') ⟶ Spec (.of R)) :
+    smoothnessDefect (𝟙 (Spec (.of R))) a = 0 := by
+  let p := a (IsLocalRing.closedPoint R')
+  let base : Algebra R ((Spec (.of R)).presheaf.stalk p) := stalkAlgebra (𝟙 (Spec (.of R))) p
+  let : Algebra ((Spec (.of R)).presheaf.stalk p) R' := pointAlgebra a
+  have : p.asIdeal.IsPrime := p.isPrime
+  have loc : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk p) p.asIdeal := by
+    unfold base stalkAlgebra
+    erw [stalkAlgebraMap_id R p]
+    exact StructureSheaf.IsLocalization.to_stalk R p
+  have : Algebra.FormallySmooth R ((Spec (.of R)).presheaf.stalk p) :=
+    Algebra.FormallySmooth.of_isLocalization p.asIdeal.primeCompl
+  exact differentialTorsionLength_zero R ((Spec (.of R)).presheaf.stalk p) R'
 
 end NeronModelInfra
 
 end
 
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_smoothnessDefect_eq_zero_iff_apply_closedPoint_mem_smoothLocus.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 namespace SchemeTheory.LocalGeometry.SmoothnessDefect
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TensorProduct NeronModelInfra
+open CategoryTheory AlgebraicGeometry TensorProduct NeronModelInfra
 
 universe u
 
-section SmoothLocus
+section
 
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
 
 theorem stalkMap_toStalk (x : X) (r : R) :
-    (f.stalkMap x).hom ((StructureSheaf.toStalk R (f x)).hom r) = stalkAlgebraMap f x r := by
-  rw [stalkAlgebraMap_apply]
-  have h := Scheme.Hom.germ_stalkMap f ⊤ x trivial
-  have h2 := congrArg (fun φ => φ.hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r)) h
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply] at h2
-  exact h2
+    (f.stalkMap x).hom ((StructureSheaf.toStalk R (f x)).hom r) = stalkAlgebraMap f x r :=
+  congrArg (fun g : CommRingCat.of R ⟶ X.presheaf.stalk x => g.hom r)
+    (ofHom_stalkAlgebraMap_eq f x).symm
 
 theorem mem_smoothLocus_iff [LocallyOfFinitePresentation f] (x : X) :
     x ∈ f.smoothLocus ↔
       @Algebra.FormallySmooth R (X.presheaf.stalk x) _ _ (stalkAlgebra f x) := by
-  rw [Scheme.Hom.mem_smoothLocus]
+  let B := (Spec (.of R)).presheaf.stalk (f x)
+  let : Algebra R B := StructureSheaf.stalkAlgebra R (f x)
   let : Algebra R (X.presheaf.stalk x) := stalkAlgebra f x
-  let iRL : Algebra R ((Spec (CommRingCat.of R)).presheaf.stalk (f x)) :=
-    StructureSheaf.stalkAlgebra R (f x)
-  have : (f x).asIdeal.IsPrime := (show PrimeSpectrum R from f x).isPrime
-  have : IsLocalization.AtPrime ((Spec (CommRingCat.of R)).presheaf.stalk (f x)) (f x).asIdeal :=
-    StructureSheaf.IsLocalization.to_stalk R (f x)
-  let : Algebra ((Spec (CommRingCat.of R)).presheaf.stalk (f x)) (X.presheaf.stalk x) :=
-    (f.stalkMap x).hom.toAlgebra
-  have : IsScalarTower R ((Spec (CommRingCat.of R)).presheaf.stalk (f x)) (X.presheaf.stalk x) :=
-    IsScalarTower.of_algebraMap_eq fun r => (stalkMap_toStalk f x r).symm
-  have : Algebra.FormallyEtale R ((Spec (CommRingCat.of R)).presheaf.stalk (f x)) :=
+  let : Algebra B (X.presheaf.stalk x) := (f.stalkMap x).hom.toAlgebra
+  have : (f x).asIdeal.IsPrime := (f x).isPrime
+  have : IsLocalization (f x).asIdeal.primeCompl B := StructureSheaf.IsLocalization.to_stalk R (f x)
+  have : Algebra.FormallyEtale R B :=
     Algebra.FormallyEtale.of_isLocalization (M := (f x).asIdeal.primeCompl)
-  change Algebra.FormallySmooth ((Spec (CommRingCat.of R)).presheaf.stalk (f x))
-    (X.presheaf.stalk x) ↔ _
-  exact (Algebra.FormallySmooth.iff_restrictScalars (R := R)
-    (A := (Spec (CommRingCat.of R)).presheaf.stalk (f x)) (B := X.presheaf.stalk x)).symm
+  have : IsScalarTower R B (X.presheaf.stalk x) :=
+    IsScalarTower.of_algebraMap_eq (fun r => (stalkMap_toStalk f x r).symm)
+  exact (Algebra.FormallySmooth.iff_restrictScalars (R := R) (A := B)
+    (B := X.presheaf.stalk x)).symm
 
 theorem sectionsAlgebra_isScalarTower (V : X.Opens) (x : X) (hxV : x ∈ V) :
     let : Algebra R Γ(X, V) := f.sectionsAlgebra V
@@ -202,96 +174,61 @@ theorem sectionsAlgebra_isScalarTower (V : X.Opens) (x : X) (hxV : x ∈ V) :
     let : Algebra Γ(X, V) (X.presheaf.stalk x) :=
       X.presheaf.algebra_section_stalk (⟨x, hxV⟩ : V)
     IsScalarTower R Γ(X, V) (X.presheaf.stalk x) := by
-  intro sectionsAlgebra stalkBaseAlgebra stalkSectionAlgebra
-  refine IsScalarTower.of_algebraMap_eq fun r => ?_
-  change stalkAlgebraMap f x r = (X.presheaf.germ V x hxV).hom
-    ((f.appLE ⊤ V le_top).hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r))
-  exact congrArg (fun α : Γ(X, ⊤) ⟶ X.presheaf.stalk x =>
-    α.hom (f.appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r)))
-      (X.presheaf.germ_res (homOfLE (show V ≤ (⊤ : X.Opens) from le_top)) x hxV).symm
+  intro av ax vx
+  have compatible : f.sectionsRingMap V ≫ X.presheaf.germ V x hxV =
+      CommRingCat.ofHom (stalkAlgebraMap f x) := by
+    unfold Scheme.Hom.sectionsRingMap Scheme.Hom.appLE
+    rw [Category.assoc, Category.assoc, X.presheaf.germ_res]
+    rfl
+  exact IsScalarTower.of_algebraMap_eq fun r =>
+    congrArg (fun g : CommRingCat.of R ⟶ X.presheaf.stalk x => g.hom r) compatible.symm
 
 theorem finiteType_sectionsAlgebra [LocallyOfFiniteType f] (V : X.Opens) (hV : IsAffineOpen V) :
-    letI : Algebra R Γ(X, V) := f.sectionsAlgebra V
-    Algebra.FiniteType R Γ(X, V) := by
-  have h1 : (f.appLE ⊤ V le_top).hom.FiniteType :=
-    f.finiteType_appLE (isAffineOpen_top _) hV le_top
-  have h2 : (Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom.FiniteType :=
-    RingHom.FiniteType.of_surjective _
-      (Scheme.ΓSpecIso (CommRingCat.of R)).symm.commRingCatIsoToRingEquiv.surjective
-  exact h1.comp h2
+    let : Algebra R Γ(X, V) := f.sectionsAlgebra V
+    Algebra.FiniteType R Γ(X, V) :=
+  (f.finiteType_appLE (isAffineOpen_top _) hV le_top).comp
+    (RingHom.FiniteType.of_surjective (Scheme.ΓSpecIso (.of R)).inv.hom
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv).surjective)
 
-end SmoothLocus
+private theorem chart_smooth [LocallyOfFinitePresentation f]
+    {V : X.Opens} (hV : IsAffineOpen V) (x : V) :
+    let : Algebra R Γ(X, V) := f.sectionsAlgebra V
+    x.val ∈ f.smoothLocus ↔ Algebra.IsSmoothAt R (hV.primeIdealOf x).asIdeal := by
+  intro base
+  let : Algebra R (X.presheaf.stalk x.val) := stalkAlgebra f x.val
+  let : Algebra Γ(X, V) (X.presheaf.stalk x.val) := X.presheaf.algebra_section_stalk x
+  have : IsScalarTower R Γ(X, V) (X.presheaf.stalk x.val) :=
+    sectionsAlgebra_isScalarTower f V x.val x.property
+  let P := (hV.primeIdealOf x).asIdeal
+  have : IsLocalization.AtPrime (X.presheaf.stalk x.val) P := hV.isLocalization_stalk x
+  let e := (IsLocalization.algEquiv P.primeCompl (X.presheaf.stalk x.val)
+    (Localization.AtPrime P)).restrictScalars R
+  rw [mem_smoothLocus_iff]
+  change Algebra.FormallySmooth R (X.presheaf.stalk x.val) ↔
+    Algebra.FormallySmooth R (Localization.AtPrime P)
+  exact ⟨fun h => Algebra.FormallySmooth.of_equiv e,
+    fun h => Algebra.FormallySmooth.of_equiv e.symm⟩
 
-section Chart
+end
 
-variable {X : Scheme.{u}} {R' : Type u} [CommRing R'] [IsLocalRing R']
-  (a : Spec (CommRingCat.of R') ⟶ X) {V : X.Opens} (hV : IsAffineOpen V)
-  (hxV : a (IsLocalRing.closedPoint R') ∈ V)
-
-/-- The map from affine sections to the local ring of a scheme-valued point. -/
-noncomputable def pointHom : Γ(X, V) →+* R' :=
-  (Scheme.stalkClosedPointTo a).hom.comp (X.presheaf.germ V _ hxV).hom
-
-theorem eq_specMap_pointHom_comp_fromSpec :
-    a = Spec.map (CommRingCat.ofHom (pointHom a hxV)) ≫ hV.fromSpec := by
-  rw [pointHom, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, CommRingCat.ofHom_hom,
-    CommRingCat.ofHom_hom]
-  change a = Spec.map (Scheme.stalkClosedPointTo a) ≫ hV.fromSpecStalk hxV
-  rw [IsAffineOpen.fromSpecStalk_eq_fromSpecStalk, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
-
-theorem primeIdealOf_apply (P : PrimeSpectrum R') (hP : a P ∈ V) :
-    hV.primeIdealOf ⟨a P, hP⟩ = PrimeSpectrum.comap (pointHom a hxV) P := by
-  apply hV.fromSpec.isOpenEmbedding.injective
-  rw [IsAffineOpen.fromSpec_primeIdealOf]
-  change a P = (Spec.map (CommRingCat.ofHom (pointHom a hxV)) ≫ hV.fromSpec) P
-  rw [← eq_specMap_pointHom_comp_fromSpec]
-
-end Chart
-
-section Ranks
-
-theorem finrank_tensor_eq_finrank_residueField_tensor
-    {A : Type*} [CommRing A] (M : Type*) [AddCommGroup M] [Module A M]
-    (p : Ideal A) [p.IsPrime] (F : Type*) [Field F] [Algebra A F]
-    (hker : RingHom.ker (algebraMap A F) = p) :
-    Module.finrank F (F ⊗[A] M) =
-      Module.finrank p.ResidueField (p.ResidueField ⊗[A] M) := by
-  have hinj : Function.Injective (Ideal.Quotient.lift p (algebraMap A F)
-      (fun a ha => by rw [← RingHom.mem_ker, hker]; exact ha)) := by
-    rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
-    intro a ha
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    rw [Ideal.Quotient.lift_mk] at ha
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (hker ▸ ha)
-  let g : p.ResidueField →+* F := IsFractionRing.lift (K := p.ResidueField) hinj
-  let : Algebra p.ResidueField F := g.toAlgebra
-  have : IsScalarTower A p.ResidueField F := IsScalarTower.of_algebraMap_eq fun a => by
-    change algebraMap A F a = g (algebraMap A p.ResidueField a)
-    rw [← Ideal.algebraMap_quotient_residueField_mk (I := p)]
-    change _ = IsFractionRing.lift hinj _
-    rw [IsFractionRing.lift_algebraMap, Ideal.Quotient.lift_mk]
-  have e : F ⊗[A] M ≃ₗ[F] F ⊗[p.ResidueField] (p.ResidueField ⊗[A] M) :=
-    (TensorProduct.AlgebraTensorModule.cancelBaseChange A p.ResidueField F F M).symm
-  rw [e.finrank_eq, Module.finrank_baseChange]
-
-theorem finrank_tensor_kaehler_eq_of_free
-    {R A B R' : Type u} [CommRing R] [CommRing A] [CommRing B] [CommRing R'] [Nontrivial R']
-    [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B] [Algebra.FormallyEtale A B]
-    [Algebra B R'] [Algebra A R'] [IsScalarTower A B R']
-    [Module.Free R' (R' ⊗[B] Ω[B⁄R])]
-    (F : Type u) [Field F] [Algebra R' F] [Algebra B F] [Algebra A F]
-    [IsScalarTower B R' F] [IsScalarTower A B F] :
-    Module.finrank F (F ⊗[A] Ω[A⁄R]) = Module.finrank R' (R' ⊗[B] Ω[B⁄R]) := by
-  have eΩ : B ⊗[A] Ω[A⁄R] ≃ₗ[B] Ω[B⁄R] :=
-    KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A B
-  have e1 : F ⊗[R'] (R' ⊗[B] Ω[B⁄R]) ≃ₗ[F] F ⊗[B] Ω[B⁄R] :=
-    TensorProduct.AlgebraTensorModule.cancelBaseChange B R' F F Ω[B⁄R]
-  have e2 : F ⊗[B] Ω[B⁄R] ≃ₗ[F] F ⊗[B] (B ⊗[A] Ω[A⁄R]) := eΩ.symm.baseChange B F _ _
-  have e3 : F ⊗[B] (B ⊗[A] Ω[A⁄R]) ≃ₗ[F] F ⊗[A] Ω[A⁄R] :=
-    TensorProduct.AlgebraTensorModule.cancelBaseChange A B F F Ω[A⁄R]
-  rw [← (e1 ≪≫ₗ e2 ≪≫ₗ e3).finrank_eq, Module.finrank_baseChange]
-
-end Ranks
+attribute [local instance 2000] Algebra.toSMul Algebra.toModule in
+/-- The rank of a module made free by a test algebra is constant along the image
+of that algebra on spectra. -/
+private theorem rank_along {A D : Type u} [CommRing A] [CommRing D] [Nontrivial D]
+    [Algebra A D] (M : Type u) [AddCommGroup M] [Module A M] [Module.Free D (D ⊗[A] M)]
+    (P : Ideal D) [P.IsPrime] (I : Ideal A) [I.IsPrime] (h : I = P.comap (algebraMap A D)) :
+    Module.finrank I.ResidueField (I.ResidueField ⊗[A] M) = Module.finrank D (D ⊗[A] M) := by
+  let K := P.ResidueField
+  let : Algebra A K := ((algebraMap D K).comp (algebraMap A D)).toAlgebra
+  let : Algebra I.ResidueField K := (Ideal.ResidueField.map I P (algebraMap A D) h).toAlgebra
+  have towerI : IsScalarTower A I.ResidueField K := IsScalarTower.of_algebraMap_eq
+    fun r => (Ideal.ResidueField.map_algebraMap I P (algebraMap A D) h r).symm
+  have towerD : IsScalarTower A D K := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A K K := IsScalarTower.right
+  let viaResidue := AlgebraTensorModule.cancelBaseChange A I.ResidueField K K M
+  let viaTest := AlgebraTensorModule.cancelBaseChange A D K K M
+  have same := (viaResidue ≪≫ₗ viaTest.symm).finrank_eq
+  simpa only [Module.finrank_baseChange] using same
 
 theorem _root_.NeronModelInfra.smoothnessDefect_eq_zero_iff_apply_closedPoint_mem_smoothLocus
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -300,161 +237,64 @@ theorem _root_.NeronModelInfra.smoothnessDefect_eq_zero_iff_apply_closedPoint_me
     (a : Spec (CommRingCat.of R') ⟶ X)
     (hgen : a (⊥ : PrimeSpectrum R') ∈ f.smoothLocus) :
     smoothnessDefect f a = 0 ↔ a (IsLocalRing.closedPoint R') ∈ f.smoothLocus := by
-  set x : X := a (IsLocalRing.closedPoint R') with hx
-  let iRS : Algebra R (X.presheaf.stalk x) := stalkAlgebra f x
-  let iSR' : Algebra (X.presheaf.stalk x) R' := pointAlgebra a
-  rw [smoothnessDefect_def, Module.length_eq_zero_iff, mem_smoothLocus_iff]
-  change Subsingleton (Submodule.torsion R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R])) ↔
-    Algebra.FormallySmooth R (X.presheaf.stalk x)
+  let x := a (IsLocalRing.closedPoint R')
+  let B := X.presheaf.stalk x
+  let : Algebra R B := stalkAlgebra f x
+  let : Algebra B R' := pointAlgebra a
   constructor
-  swap
-  · intro hsm
-    have : Module.Flat R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R]) := inferInstance
-    have : Module.IsTorsionFree R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R]) :=
-      inferInstance
-    rw [(Submodule.isTorsionFree_iff_torsion_eq_bot).mp this]
-    infer_instance
-  · intro hδ
-    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, -⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
-    set y : X := a (⊥ : PrimeSpectrum R') with hy
-    have hyx : y ⤳ x :=
-      ((PrimeSpectrum.le_iff_specializes ⊥ (IsLocalRing.closedPoint R')).mp bot_le).map a.continuous
-    have hyV : y ∈ V := hyx.mem_open V.2 hxV
-    let iRA : Algebra R Γ(X, V) := f.sectionsAlgebra V
-    let iAS : Algebra Γ(X, V) (X.presheaf.stalk x) :=
-      X.presheaf.algebra_section_stalk (⟨x, hxV⟩ : V)
-    have : IsScalarTower R Γ(X, V) (X.presheaf.stalk x) := sectionsAlgebra_isScalarTower f V x hxV
-    have : Algebra.FiniteType R Γ(X, V) := finiteType_sectionsAlgebra f V hV
-    let iAR' : Algebra Γ(X, V) R' :=
-      ((algebraMap (X.presheaf.stalk x) R').comp
-        (algebraMap Γ(X, V) (X.presheaf.stalk x))).toAlgebra
-    have : IsScalarTower Γ(X, V) (X.presheaf.stalk x) R' :=
-      IsScalarTower.of_algebraMap_eq fun _ => rfl
-    set p : Ideal Γ(X, V) := (hV.primeIdealOf ⟨x, hxV⟩).asIdeal with hp
-    set q : Ideal Γ(X, V) := (hV.primeIdealOf ⟨y, hyV⟩).asIdeal with hq
-    have hp' : p = Ideal.comap (algebraMap Γ(X, V) R') (IsLocalRing.maximalIdeal R') := by
-      change (hV.primeIdealOf ⟨a (IsLocalRing.closedPoint R'), hxV⟩).asIdeal = _
-      rw [primeIdealOf_apply a hV hxV (IsLocalRing.closedPoint R') hxV]; rfl
-    have hq' : q = RingHom.ker (algebraMap Γ(X, V) R') := by
-      change (hV.primeIdealOf ⟨a (⊥ : PrimeSpectrum R'), hyV⟩).asIdeal = _
-      rw [primeIdealOf_apply a hV hxV (⊥ : PrimeSpectrum R') hyV]; rfl
-    have hqp : q ≤ p := by
-      rw [hp', hq']
-      exact fun b hb => by
-        rw [RingHom.mem_ker] at hb
-        change algebraMap Γ(X, V) R' b ∈ IsLocalRing.maximalIdeal R'
-        rw [hb]
-        exact Ideal.zero_mem _
-    have : IsLocalization.AtPrime (X.presheaf.stalk x) p := hV.isLocalization_stalk ⟨x, hxV⟩
-    have : Algebra.FormallyEtale Γ(X, V) (X.presheaf.stalk x) :=
-      Algebra.FormallyEtale.of_isLocalization (M := p.primeCompl)
-    have : Algebra.IsSmoothAt R q := by
-      let iRSy : Algebra R (X.presheaf.stalk y) := stalkAlgebra f y
-      let iASy : Algebra Γ(X, V) (X.presheaf.stalk y) :=
-        X.presheaf.algebra_section_stalk (⟨y, hyV⟩ : V)
-      have : IsScalarTower R Γ(X, V) (X.presheaf.stalk y) :=
-        sectionsAlgebra_isScalarTower f V y hyV
-      have : IsLocalization.AtPrime (X.presheaf.stalk y) q := hV.isLocalization_stalk ⟨y, hyV⟩
-      have hsm : Algebra.FormallySmooth R (X.presheaf.stalk y) :=
-        (mem_smoothLocus_iff f y).mp hgen
-      exact Algebra.FormallySmooth.of_equiv
-        ((IsLocalization.algEquiv q.primeCompl (X.presheaf.stalk y)
-          (Localization.AtPrime q)).restrictScalars R)
-    have : Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄R] :=
-      Module.Finite.equiv (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R Γ(X, V) _)
-    have : Module.IsTorsionFree R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R]) := by
+  · intro vanishes
+    obtain ⟨V, affine, mem, -⟩ := exists_isAffineOpen_mem_and_subset
+      (X := X) (x := x) (U := ⊤) trivial
+    let A := Γ(X, V)
+    let : Algebra R A := f.sectionsAlgebra V
+    let : Algebra A B := X.presheaf.algebra_section_stalk (⟨x, mem⟩ : V)
+    let : Algebra A R' := ((algebraMap B R').comp (algebraMap A B)).toAlgebra
+    have : IsScalarTower A B R' := IsScalarTower.of_algebraMap_eq fun _ => rfl
+    have : IsScalarTower R A B := sectionsAlgebra_isScalarTower f V x mem
+    have : Algebra.FiniteType R A := finiteType_sectionsAlgebra f V affine
+    have factor : Spec.map (CommRingCat.ofHom (algebraMap A R')) ≫ affine.fromSpec = a := by
+      change Spec.map (X.presheaf.germ V x mem ≫ Scheme.stalkClosedPointTo a) ≫ affine.fromSpec = a
+      rw [Spec.map_comp, Category.assoc]
+      change Spec.map (Scheme.stalkClosedPointTo a) ≫ affine.fromSpecStalk mem = a
+      rw [IsAffineOpen.fromSpecStalk_eq_fromSpecStalk, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
+    let image := PrimeSpectrum.comap (algebraMap A R')
+    have centre (z : PrimeSpectrum R') (hz : a z ∈ V) :
+        affine.primeIdealOf ⟨a z, hz⟩ = image z := by
+      apply affine.fromSpec.isOpenEmbedding.injective
+      rw [IsAffineOpen.fromSpec_primeIdealOf]
+      exact congrArg (fun g : Spec (.of R') ⟶ X => g z) factor.symm
+    have special := centre (IsLocalRing.closedPoint R') mem
+    have loc : IsLocalization.AtPrime B (image (IsLocalRing.closedPoint R')).asIdeal := by
+      rw [← special]
+      exact affine.isLocalization_stalk ⟨x, mem⟩
+    have : Algebra.FormallyEtale A B := Algebra.FormallyEtale.of_isLocalization
+      (M := (image (IsLocalRing.closedPoint R')).asIdeal.primeCompl)
+    let e : B ⊗[A] Ω[A⁄R] ≃ₗ[B] Ω[B⁄R] :=
+      KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A B
+    have : Module.Finite B Ω[B⁄R] := Module.Finite.equiv e
+    have : Module.IsTorsionFree R' (R' ⊗[B] Ω[B⁄R]) := by
       rw [Submodule.isTorsionFree_iff_torsion_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
-      exact hδ
-    have : Module.Free R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R]) :=
-      Module.free_of_finite_type_torsion_free'
-    have hrank : ∀ (F : Type u) [Field F] [Algebra R' F],
-        Module.finrank F (letI : Algebra Γ(X, V) F :=
-            ((algebraMap R' F).comp (algebraMap Γ(X, V) R')).toAlgebra
-          F ⊗[Γ(X, V)] Ω[Γ(X, V)⁄R]) =
-        Module.finrank R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R]) := by
-      intro F _ _
-      let : Algebra (X.presheaf.stalk x) F :=
-        ((algebraMap R' F).comp (algebraMap (X.presheaf.stalk x) R')).toAlgebra
-      let : Algebra Γ(X, V) F := ((algebraMap R' F).comp (algebraMap Γ(X, V) R')).toAlgebra
-      have : IsScalarTower (X.presheaf.stalk x) R' F :=
-        IsScalarTower.of_algebraMap_eq fun _ => rfl
-      have : IsScalarTower Γ(X, V) (X.presheaf.stalk x) F :=
-        IsScalarTower.of_algebraMap_eq fun _ => rfl
-      exact finrank_tensor_kaehler_eq_of_free F
-    have h₁ : Module.finrank p.ResidueField (p.ResidueField ⊗[Γ(X, V)] Ω[Γ(X, V)⁄R]) =
-        Module.finrank R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R]) := by
-      let : Algebra Γ(X, V) (IsLocalRing.ResidueField R') :=
-        ((algebraMap R' (IsLocalRing.ResidueField R')).comp (algebraMap Γ(X, V) R')).toAlgebra
-      have hker : RingHom.ker (algebraMap Γ(X, V) (IsLocalRing.ResidueField R')) = p := by
-        have hres : RingHom.ker (algebraMap R' (IsLocalRing.ResidueField R')) =
-            IsLocalRing.maximalIdeal R' := IsLocalRing.ker_residue (R := R')
-        rw [RingHom.algebraMap_toAlgebra, hp', ← RingHom.comap_ker, hres]
-      rw [← finrank_tensor_eq_finrank_residueField_tensor Ω[Γ(X, V)⁄R] p
-        (IsLocalRing.ResidueField R') hker]
-      exact hrank (IsLocalRing.ResidueField R')
-    have h₂ : Module.finrank q.ResidueField (q.ResidueField ⊗[Γ(X, V)] Ω[Γ(X, V)⁄R]) =
-        Module.finrank R' (R' ⊗[X.presheaf.stalk x] Ω[X.presheaf.stalk x⁄R]) := by
-      let : Algebra Γ(X, V) (FractionRing R') :=
-        ((algebraMap R' (FractionRing R')).comp (algebraMap Γ(X, V) R')).toAlgebra
-      have hker : RingHom.ker (algebraMap Γ(X, V) (FractionRing R')) = q := by
-        rw [RingHom.algebraMap_toAlgebra, hq', ← RingHom.comap_ker,
-          (RingHom.injective_iff_ker_eq_bot _).mp (IsFractionRing.injective R' (FractionRing R')),
-          ← RingHom.ker_eq_comap_bot]
-      rw [← finrank_tensor_eq_finrank_residueField_tensor Ω[Γ(X, V)⁄R] q (FractionRing R') hker]
-      exact hrank (FractionRing R')
-    have : Algebra.IsSmoothAt R p :=
-      Algebra.isSmoothAt_of_le_of_finrank_tensorProduct_kaehlerDifferential_eq
-        p q hqp (h₁.trans h₂.symm)
-    exact Algebra.FormallySmooth.of_equiv
-      ((IsLocalization.algEquiv p.primeCompl (Localization.AtPrime p)
-        (X.presheaf.stalk x)).restrictScalars R)
+      exact Module.length_eq_zero_iff.mp
+        (show Module.length R' (Submodule.torsion R' (R' ⊗[B] Ω[B⁄R])) = 0 from vanishes)
+    have : Module.Free R' (R' ⊗[B] Ω[B⁄R]) := Module.free_of_finite_type_torsion_free'
+    have : Module.Free R' (R' ⊗[A] Ω[A⁄R]) := Module.Free.of_equiv
+      ((e.symm.baseChange B R' _ _) ≪≫ₗ AlgebraTensorModule.cancelBaseChange A B R' R' Ω[A⁄R])
+    have genMem : a (⊥ : PrimeSpectrum R') ∈ V :=
+      (((PrimeSpectrum.le_iff_specializes ⊥ (IsLocalRing.closedPoint R')).mp bot_le).map
+        a.continuous).mem_open V.isOpen mem
+    have generic : Algebra.IsSmoothAt R (image ⊥).asIdeal := by
+      rw [← centre ⊥ genMem]
+      exact (chart_smooth f affine ⟨_, genMem⟩).mp hgen
+    apply (chart_smooth f affine ⟨x, mem⟩).mpr
+    change Algebra.IsSmoothAt R (affine.primeIdealOf ⟨a (IsLocalRing.closedPoint R'), mem⟩).asIdeal
+    rw [special]
+    have rank (z : PrimeSpectrum R') :=
+      rank_along Ω[A⁄R] z.asIdeal (image z).asIdeal rfl
+    exact Algebra.isSmoothAt_of_le_of_finrank_tensorProduct_kaehlerDifferential_eq
+      _ (image ⊥).asIdeal (Ideal.comap_mono bot_le)
+      ((rank (IsLocalRing.closedPoint R')).trans (rank ⊥).symm)
+  · intro smooth
+    have : Algebra.FormallySmooth R B := (mem_smoothLocus_iff f x).mp smooth
+    exact differentialTorsionLength_zero R B R'
 
 end SchemeTheory.LocalGeometry.SmoothnessDefect
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/Definitions/Def_NeronModelInfra_OmegaMinimalComponentData.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-noncomputable section
-universe u
-open CategoryTheory CategoryTheory.Limits Opposite AlgebraicGeometry
-
-namespace NeronModelInfra
-
-section StalkAlgebra
-
-variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (f : Y ⟶ Spec (CommRingCat.of R)) (y : Y)
-
-theorem ofHom_stalkAlgebraMap_eq :
-    CommRingCat.ofHom (stalkAlgebraMap f y) =
-      ((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫
-        (Spec (CommRingCat.of R)).presheaf.germ ⊤ (f.base y) trivial) ≫ f.stalkMap y := by
-  ext r
-  exact (SchemeTheory.LocalGeometry.SmoothnessDefect.stalkMap_toStalk f y r).symm
-
-theorem fromSpecStalk_comp_eq_specMap_algebraMap_stalkAlgebra :
-    let : Algebra R (Y.presheaf.stalk y) := stalkAlgebra f y
-    Y.fromSpecStalk y ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R (Y.presheaf.stalk y))) := by
-  intro stalkBaseAlgebra
-  change Y.fromSpecStalk y ≫ f = Spec.map (CommRingCat.ofHom (stalkAlgebraMap f y))
-  rw [ofHom_stalkAlgebraMap_eq, Spec.map_comp, ← Scheme.SpecMap_stalkMap_fromSpecStalk f,
-    Spec.fromSpecStalk_eq]
-
-end StalkAlgebra
-
-end NeronModelInfra
-end
-end

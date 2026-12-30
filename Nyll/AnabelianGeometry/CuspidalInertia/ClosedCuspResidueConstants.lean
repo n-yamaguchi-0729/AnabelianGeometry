@@ -190,8 +190,7 @@ theorem closedCusp_exists_decomposition_lift_iff (σ : κ ≃ₐ[k] κ) :
     let quotientAlgebra : Algebra (A ⧸ nativeAlgebraResidueBaseIdeal B Q) E :=
       inferInstance
     let ρ : normalizationResidueAutomorphisms A Ω Q :=
-      { τ with
-        commutes' := by
+      AlgEquiv.ofCommutes (R := A ⧸ nativeAlgebraResidueBaseIdeal B Q) τ (by
           intro a
           obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
           change τ (Ideal.Quotient.mk Q (algebraMap A B a)) =
@@ -199,7 +198,7 @@ theorem closedCusp_exists_decomposition_lift_iff (σ : κ ≃ₐ[k] κ) :
           rw [← closedCuspResidueMap_coefficient k A κ Ω Q a]
           change e (σ (e.symm (e (closedCuspResidueMap k A κ Ω Q a)))) =
             e (closedCuspResidueMap k A κ Ω Q a)
-          rw [e.symm_apply_apply, hσ a] }
+          rw [e.symm_apply_apply, hσ a])
     obtain ⟨d, hd⟩ := normalizationResidueMorphism_surjective A F Ω Q ρ
     refine ⟨d, ?_⟩
     apply AlgEquiv.ext

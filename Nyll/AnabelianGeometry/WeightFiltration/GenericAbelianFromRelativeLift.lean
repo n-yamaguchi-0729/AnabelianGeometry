@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ theorem surjective_generic_relativeAbelianLift
     (rₚ : π₁ᵉᵗ((y ≫ b) ≫ O.ι) →ₜ* (A ⧸ proCResidualCore (FiniteGroupClass.pGroup p) A))
     (hp : ∀ v, (primaryQuotientPair p A (r v)).1 = rₚ (fundamentalGroupHom O.ι (y ≫ b) v))
     (hr : Function.Surjective r) :
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     Function.Surjective (r.comp α) := by
   intro α
@@ -69,7 +69,7 @@ theorem surjective_generic_relativeAbelianLift
     R p c I O hO x y sigma hsigma).2
   let e := AbelianProSigmaQuotient.congr sigma (continuousConjAut t)
   have he : AbelianProSigmaQuotient.map sigma α =
-      (ContinuousMonoidHom.toContinuousMonoidHom e).comp
+      (ContinuousMonoidHom.ofClass e).comp
         (AbelianProSigmaQuotient.map sigma (fundamentalGroupHom g x)) := by
     apply AbelianProSigmaQuotient.hom_ext
     intro v

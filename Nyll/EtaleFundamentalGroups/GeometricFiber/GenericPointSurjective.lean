@@ -10,6 +10,7 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.DominantPreimmersionPullba
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AlgebraicClosure
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
 public import Nyll.SchemeTheory.Normalization.FiniteSeparable
+public import StacksFrontier.AlgebraicGeometry.FunctionField.DominantMap
 
 /-!
 # The generic absolute Galois map of a normal integral scheme
@@ -40,8 +41,6 @@ theorem fundamentalGroupHom_surjective_of_isPreimmersion_of_isDominant
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (xi : Spec (.of Ω) ⟶ U) :
     Function.Surjective (fundamentalGroupHom j xi) := by
-  let : PreservesLimitsOfShape (Discrete PEmpty.{1}) (pullback j) :=
-    pullback_preservesLimitsOfShape_pempty j
   change Function.Surjective
     (autHomOfCompIso (pullback j) (pullbackFiberIso j xi))
   apply ((autHomOfCompIso_surjective_tfae
@@ -50,16 +49,6 @@ theorem fundamentalGroupHom_surjective_of_isPreimmersion_of_isDominant
   intro W hW
   let : IsConnected W := hW
   exact pullback_obj_isConnected_of_isPreimmersion_of_isDominant j W
-
-/-- The generic-point morphism of an integral scheme is dominant. -/
-theorem genericPoint_isDominant (X : Scheme.{u}) [IsIntegral X] :
-    IsDominant (X.fromSpecStalk (genericPoint X)) := by
-  rw [isDominant_iff, DenseRange, dense_iff_closure_eq]
-  apply Set.eq_univ_of_forall
-  intro x
-  apply (genericPoint_specializes x).mem_closed isClosed_closure
-  exact subset_closure ⟨IsLocalRing.closedPoint (CommRingCat.of X.functionField),
-    Scheme.fromSpecStalk_closedPoint (X := X) (x := genericPoint X)⟩
 
 /-- The canonical absolute Galois map at the geometric generic point.
 The field fundamental group is identified using the separable closure
@@ -71,7 +60,7 @@ def genericAbsoluteGaloisHom (X : Scheme.{u}) [IsIntegral X] :
   (fundamentalGroupHom (X.fromSpecStalk (genericPoint X))
     (Spec.map (CommRingCat.ofHom
       (algebraMap X.functionField (AlgebraicClosure X.functionField))))).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (absoluteGaloisEquivFundamentalGroup X.functionField))
 
 /-- The absolute Galois group of the function field surjects onto the
@@ -82,7 +71,7 @@ theorem genericAbsoluteGaloisHom_surjective
   let j := X.fromSpecStalk (genericPoint X)
   let : QuasiCompact j :=
     { isCompact_preimage := fun U _ _ ↦ (Set.toFinite (j ⁻¹' U)).isCompact }
-  let : IsDominant j := genericPoint_isDominant X
+  let : IsDominant j := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint X
   have hj : Function.Surjective
       (fundamentalGroupHom j
         (Spec.map (CommRingCat.ofHom

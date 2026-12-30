@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,8 +47,8 @@ def kernelContinuousMulEquiv
   · intro m n
     apply Subtype.ext
     exact map_mul eP (m : P₁) (n : P₁)
-  · exact (eP.continuous_toFun.comp continuous_subtype_val).subtype_mk hf
-  · exact (eP.symm.continuous_toFun.comp continuous_subtype_val).subtype_mk hg
+  · exact (eP.continuous_toFun.comp continuous_subtypeVal).subtype_mk hf
+  · exact (eP.symm.continuous_toFun.comp continuous_subtypeVal).subtype_mk hg
 
 @[simp] theorem kernelContinuousMulEquiv_coe_apply
     {P₁ P₂ Γ : Type*}

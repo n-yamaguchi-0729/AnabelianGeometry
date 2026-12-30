@@ -36,9 +36,7 @@ theorem semilinear_symm_algebraMap (τ : K ≃+* K) (e : Ω ≃+* Ω)
 def semilinearGaloisConjugate (τ : K ≃+* K) (e : Ω ≃+* Ω)
     (he : ∀ k : K, e (algebraMap K Ω k) = algebraMap K Ω (τ k))
     (σ : Gal(Ω/K)) : Gal(Ω/K) := by
-  refine
-    { toRingEquiv := (e.symm.trans σ.toRingEquiv).trans e
-      commutes' := ?_ }
+  refine AlgEquiv.ofCommutes ((e.symm.trans σ.toRingEquiv).trans e) ?_
   intro k
   change e (σ (e.symm (algebraMap K Ω k))) = algebraMap K Ω k
   rw [semilinear_symm_algebraMap τ e he, σ.commutes, he, τ.apply_symm_apply]
@@ -132,7 +130,7 @@ def semilinearGaloisExtensionDifference (τ : K ≃+* K) (e e' : Ω ≃+* Ω)
     (he : ∀ k : K, e (algebraMap K Ω k) = algebraMap K Ω (τ k))
     (he' : ∀ k : K, e' (algebraMap K Ω k) = algebraMap K Ω (τ k)) :
     Gal(Ω/K) := by
-  refine { toRingEquiv := e.symm.trans e', commutes' := ?_ }
+  refine AlgEquiv.ofCommutes (e.symm.trans e') ?_
   intro k
   change e' (e.symm (algebraMap K Ω k)) = algebraMap K Ω k
   rw [semilinear_symm_algebraMap τ e he, he', τ.apply_symm_apply]

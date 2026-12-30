@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -91,7 +91,7 @@ theorem existsUnique_specializationEquiv_of_eq_abelianization_kernel
       (TopologicalAbelianization.map t).toMonoidHom.ker ≤
         (TopologicalAbelianization.map U.quotientProj).toMonoidHom.ker →
       t.toMonoidHom.ker ≤ (U : Subgroup G)) :
-    ∃! e : H ≃ₜ* J, (ContinuousMonoidHom.toContinuousMonoidHom e).comp s = t := by
+    ∃! e : H ≃ₜ* J, (ContinuousMonoidHom.ofClass e).comp s = t := by
   have hker : s.toMonoidHom.ker = t.toMonoidHom.ker := by
     rw [ker_eq_sInf_openNormal_over_abelianization s hs hsource,
       ker_eq_sInf_openNormal_over_abelianization t ht htarget, h]

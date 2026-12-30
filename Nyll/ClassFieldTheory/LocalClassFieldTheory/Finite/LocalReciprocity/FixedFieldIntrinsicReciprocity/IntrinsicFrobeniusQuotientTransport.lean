@@ -38,12 +38,12 @@ noncomputable def
     (H : FiniteAbstractField
       Gal(SeparableClosure K/K))
     (e : intrinsicFixedFieldSeparableClosureEquiv K H) :
-    (intrinsicAbstractBase
-      (abstractFixedField K (SeparableClosure K) H.field)).toSubgroup ≃ₜ*
-      H.field.toSubgroup := by
-  let F := abstractFixedField K (SeparableClosure K) H.field
-  letI : Algebra F (SeparableClosure F) :=
-    (separableClosure F (AlgebraicClosure F)).algebra
+    let F := abstractFixedField K (SeparableClosure K) H.field
+    let algF : Algebra F (SeparableClosure F) :=
+      (separableClosure F (AlgebraicClosure F)).algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
+    (intrinsicAbstractBase F).toSubgroup ≃ₜ* H.field.toSubgroup := by
+  intro F algF smulF
   letI : CompactSpace (intrinsicAbstractBase F).toSubgroup :=
     isCompact_iff_compactSpace.mp
       (intrinsicAbstractBase F).isClosed'.isCompact
@@ -70,8 +70,9 @@ noncomputable def
     [hJfinite : Finite
       (H.field.toSubgroup ⧸ extensionSubgroup H.field J hJH)] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    let : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ (e : SeparableClosure F ≃ₐ[F] SeparableClosure K),
     let E := abstractRelativeFixedField K (SeparableClosure K) hJH
     letI : FiniteDimensional K F :=
@@ -98,7 +99,7 @@ noncomputable def
       (H.field.toSubgroup ⧸
         (localResidueDatum K).extensionInertiaWithin
           H.field J hJH) := by
-  intro F reusedStructure2 e
+  intro F algF smulF e
   let E := abstractRelativeFixedField K (SeparableClosure K) hJH
   letI : FiniteDimensional K F :=
     abstractFixedField_finiteDimensional
@@ -152,8 +153,9 @@ noncomputable def intrinsicFrobeniusQuotientEquivAmbientFixedField
     [hJfinite : Finite
       (H.field.toSubgroup ⧸ extensionSubgroup H.field J hJH)] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    letI : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ (e : SeparableClosure F ≃ₐ[F] SeparableClosure K),
     let E := abstractRelativeFixedField K (SeparableClosure K) hJH
     letI : FiniteDimensional K F :=
@@ -180,8 +182,7 @@ noncomputable def intrinsicFrobeniusQuotientEquivAmbientFixedField
       (H.field.toSubgroup ⧸
         (localResidueDatum K).extensionInertiaWithin
           H.field J hJH) := by
-  dsimp only
-  intro e
+  intro F algF smulF e
   exact
     (intrinsicFrobeniusQuotientContinuousEquivAmbientFixedField
       K H J hJH e).toMulEquiv
@@ -200,17 +201,17 @@ theorem intrinsicFrobeniusQuotientEquivAmbientFixedField_mk
     [hJfinite : Finite
       (H.field.toSubgroup ⧸ extensionSubgroup H.field J hJH)] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    letI : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ (e : SeparableClosure F ≃ₐ[F] SeparableClosure K)
       (τ : (intrinsicAbstractBase F).toSubgroup),
     intrinsicFrobeniusQuotientEquivAmbientFixedField
         K H J hJH e (QuotientGroup.mk τ) =
       QuotientGroup.mk
         (intrinsicBaseEquivAmbientFixedField K H e τ) := by
-  dsimp only
-  rintro e τ
-  exact ProCGroups.QuotientGroup.congrₜ_mk _ _ _ _ _
+  intro F algF smulF e τ
+  rfl
 
 /-- The intrinsic-to-ambient Frobenius quotient equivalence preserves the
 normalized extension degree of every quotient class. -/
@@ -226,8 +227,9 @@ theorem
     [hJfinite : Finite
       (H.field.toSubgroup ⧸ extensionSubgroup H.field J hJH)] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    let : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ (e : SeparableClosure F ≃ₐ[F] SeparableClosure K),
     let E := abstractRelativeFixedField K (SeparableClosure K) hJH
     let : FiniteDimensional K F :=
@@ -264,14 +266,14 @@ theorem
           K H J hJH e q) =
       (localResidueDatum F).extensionNormalizedDegree
         RF EI.field EI.below q := by
-  intro F closureAlgebra e E finiteKF normF valuationF localFieldF finiteFE galoisFE i EI q RF _ RH
-  refine Quotient.inductionOn' q ?_
+  intro F algF smulF e E finiteKF normF valuationF localFieldF finiteFE galoisFE i EI q RF _ RH
+  refine Quotient.inductionOn q ?_
   intro τ
   have hψτ :
       intrinsicBaseEquivAmbientFixedField K H e τ =
         (abstractSubgroupEquivGaloisGroup
           K (SeparableClosure K) H.field).symm
-            (AlgEquiv.autCongr e τ.1) := by
+            (AlgEquiv.autCongr e τ.val) := by
     apply Subtype.ext
     exact intrinsicBaseEquivAmbientFixedField_apply_val K H e τ
   calc
@@ -289,7 +291,7 @@ theorem
     _ = (localResidueDatum K).normalizedDegree RH
         ((abstractSubgroupEquivGaloisGroup
           K (SeparableClosure K) H.field).symm
-            (AlgEquiv.autCongr e τ.1)) :=
+            (AlgEquiv.autCongr e τ.val)) :=
       congrArg ((localResidueDatum K).normalizedDegree RH) hψτ
     _ = (localResidueDatum F).normalizedDegree RF τ :=
       (intrinsicBase_normalizedDegree_eq_ambientFixedField K H e τ).symm
@@ -311,8 +313,9 @@ abbrev intrinsicFixedFieldFrobeniusElements
       (H.field.toSubgroup ⧸ extensionSubgroup H.field J hJH)]
     (e : intrinsicFixedFieldSeparableClosureEquiv K H) :=
   let F := abstractFixedField K (SeparableClosure K) H.field
-  letI : Algebra F (SeparableClosure F) :=
+  let algF : Algebra F (SeparableClosure F) :=
     (separableClosure F (AlgebraicClosure F)).algebra
+  let : SMul F (SeparableClosure F) := algF.toSMul
   let E := abstractRelativeFixedField K (SeparableClosure K) hJH
   letI : FiniteDimensional K F :=
     abstractFixedField_finiteDimensional
@@ -406,17 +409,17 @@ theorem
     (σ : intrinsicFixedFieldFrobeniusElements K H J hJH e) :
     ambientFixedFieldFrobeniusProperty K H J hJH
       (intrinsicFrobeniusQuotientEquivAmbientFixedField
-        K H J hJH e σ.1) := by
+        K H J hJH e σ.val) := by
   change ∃ n : ℕ, 0 < n ∧
     (localResidueDatum K).extensionNormalizedDegree
         (H.toFiniteResidueAbstractField (localResidueDatum K))
         J hJH
         (intrinsicFrobeniusQuotientEquivAmbientFixedField
-          K H J hJH e σ.1) =
+          K H J hJH e σ.val) =
       (Multiplicative.ofAdd (1 : ZHat)) ^ n
   rw [intrinsicFrobeniusQuotientEquivAmbientFixedField_normalizedDegree
-    K H J hJH e σ.1]
-  exact σ.2
+    K H J hJH e σ.val]
+  exact σ.property
 
 /-- Transport an intrinsic fixed-field Frobenius element to the ambient
 extension-inertia quotient, together with its positive Frobenius-degree
@@ -437,7 +440,7 @@ noncomputable def
     ambientFixedFieldFrobeniusElements K H J hJH := by
   exact
     ⟨intrinsicFrobeniusQuotientEquivAmbientFixedField
-        K H J hJH e σ.1,
+        K H J hJH e σ.val,
       intrinsicFrobeniusElementToAmbientFixedField_property
         K H J hJH e σ⟩
 
@@ -457,9 +460,9 @@ theorem intrinsicFrobeniusElementToAmbientFixedField_val
     (e : intrinsicFixedFieldSeparableClosureEquiv K H)
     (σ : intrinsicFixedFieldFrobeniusElements K H J hJH e) :
     (intrinsicFrobeniusElementToAmbientFixedField
-        K H J hJH e σ).1 =
+        K H J hJH e σ).val =
       intrinsicFrobeniusQuotientEquivAmbientFixedField
-        K H J hJH e σ.1 := by
+        K H J hJH e σ.val := by
   rfl
 
 end LocalClassFieldTheory

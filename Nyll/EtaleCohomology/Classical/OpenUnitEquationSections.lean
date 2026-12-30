@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.AlgebraicCurves.Geometry.Descent.FppfGmRepresentable
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.ZariskiRestriction
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.Geometry.RingedSpace.Basic
@@ -26,6 +26,8 @@ function field through a nondominant morphism.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -75,11 +77,11 @@ theorem openSectionBaseChangeRing_restrict
     {X Y : Scheme.{u}} (i : Y ⟶ X) {U W : X.Opens} (h : W ≤ U) :
     X.presheaf.map (homOfLE h).op ≫ openSectionBaseChangeRing i W =
       openSectionBaseChangeRing i U ≫
-        (((etaleBaseChange i).map ((zariskiToEtale X).map (homOfLE h))).left).appTop := by
-  let a : (zariskiToEtale X).obj W ⟶ (zariskiToEtale X).obj U :=
-    (zariskiToEtale X).map (homOfLE h)
+        (((smallEtaleBaseChange i).map ((opensToEtale X).map (homOfLE h))).left).appTop := by
+  let a : (opensToEtale X).obj W ⟶ (opensToEtale X).obj U :=
+    (opensToEtale X).map (homOfLE h)
   let a₀ : (W : Scheme) ⟶ (U : Scheme) := a.left
-  let m : pullback W.ι i ⟶ pullback U.ι i := ((etaleBaseChange i).map a).left
+  let m : pullback W.ι i ⟶ pullback U.ι i := ((smallEtaleBaseChange i).map a).left
   let qU : pullback U.ι i ⟶ X := pullback.fst U.ι i ≫ U.ι
   let qW : pullback W.ι i ⟶ X := pullback.fst W.ι i ≫ W.ι
   have hU : (⊤ : (pullback U.ι i).Opens) ≤ qU ⁻¹ᵁ U := by
@@ -164,7 +166,7 @@ def openEquationDirectImageUnitSection
     (X : Scheme.{u}) (O U : X.Opens) (f : Γ(X, U))
     (hf : U ⊓ O ≤ X.basicOpen f) :
     ((etaleAbelianPushforward O.ι).obj (etaleMultiplicativeGroupSheaf O)).obj.obj
-      (op ((zariskiToEtale X).obj U)) :=
+      (op ((opensToEtale X).obj U)) :=
   Additive.ofMul (openSectionBaseChangeRing_isUnit X O U f hf).unit
 
 /-- The constructed unit has exactly the original pulled equation as
@@ -183,13 +185,13 @@ theorem openEquationDirectImageUnitSection_restrict
     (X : Scheme.{u}) (O : X.Opens) {U W : X.Opens} (h : W ≤ U)
     (f : Γ(X, U)) (hf : U ⊓ O ≤ X.basicOpen f) :
     ((etaleAbelianPushforward O.ι).obj (etaleMultiplicativeGroupSheaf O)).obj.map
-        ((zariskiToEtale X).map (homOfLE h)).op
+        ((opensToEtale X).map (homOfLE h)).op
           (openEquationDirectImageUnitSection X O U f hf) =
       openEquationDirectImageUnitSection X O W (X.presheaf.map (homOfLE h).op f)
         (openEquation_restrict_basicOpen X O h f hf) := by
   apply (Additive.toMul (α := (Γ(pullback W.ι O.ι, ⊤) : Type u)ˣ)).injective
   apply Units.ext
-  change (((etaleBaseChange O.ι).map ((zariskiToEtale X).map (homOfLE h))).left).appTop
+  change (((smallEtaleBaseChange O.ι).map ((opensToEtale X).map (homOfLE h))).left).appTop
       ((Additive.toMul (α := (Γ(pullback U.ι O.ι, ⊤) : Type u)ˣ)
         (openEquationDirectImageUnitSection X O U f hf)).val) =
     (Additive.toMul (α := (Γ(pullback W.ι O.ι, ⊤) : Type u)ˣ)

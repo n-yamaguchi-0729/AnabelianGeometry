@@ -131,14 +131,10 @@ def restrictOverIntermediate (E : IntermediateField K Ω)
     let _ : Algebra E H := (IntermediateField.inclusion h).toRingHom.toAlgebra
     H ≃ₐ[E] H := by
   intro algebraEH
-  exact
-    { __ := (AlgEquiv.restrictNormalHom H σ).toRingEquiv
-      commutes' x := by
-        apply Subtype.ext
-        change algebraMap H Ω ((AlgEquiv.restrictNormalHom H σ) (algebraMap E H x)) =
-          algebraMap H Ω (algebraMap E H x)
-        exact (AlgEquiv.restrictNormal_commutes σ H (algebraMap E H x)).trans
-          (((IntermediateField.mem_fixingSubgroup_iff E σ).mp hσ) x.1 x.2) }
+  refine AlgEquiv.ofCommutes (AlgEquiv.restrictNormalHom H σ).toRingEquiv fun x => ?_
+  apply Subtype.ext
+  exact (AlgEquiv.restrictNormal_commutes σ H (algebraMap E H x)).trans
+    (((IntermediateField.mem_fixingSubgroup_iff E σ).mp hσ) x.val x.property)
 
 /-- Actual finite-intermediate-field classes are fixed by their pointwise
 ambient fixing subgroup after inclusion into the limit. -/
@@ -230,7 +226,7 @@ def intermediateEquivFixed (E : IntermediateField K Ω) [FiniteDimensional K E] 
       rw [mem_range_ofIntermediate_iff_fixed]
       constructor
       · intro hz σ
-        exact hz σ.1 σ.2
+        exact hz σ.val σ.property
       · intro hz σ hσ
         exact hz ⟨σ, hσ⟩))
 

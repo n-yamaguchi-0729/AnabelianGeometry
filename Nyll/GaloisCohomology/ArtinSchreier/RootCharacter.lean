@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import Nyll.GaloisCohomology.Topology.AlgebraicGaloisOrbits
 public import Mathlib.Topology.Instances.ZMod
 public import Mathlib.Tactic.LinearCombination
+import StacksCore.FieldTheory.ArtinSchreier
 
 /-!
 # Continuous Artin–Schreier characters from roots
@@ -22,27 +23,16 @@ between a root and its Galois translate gives a continuous cyclic character.
 @[expose] public section
 
 namespace ArtinSchreierTheory
-open Polynomial
 variable (p : ℕ) [Fact p.Prime] (Ω : Type*) [Field Ω] [CharP Ω p]
 
 /-- The fixed elements of the prime Frobenius come from the prime field. -/
 theorem exists_zmod_of_pow_eq {x : Ω} (hx : x ^ p = x) :
     ∃ z : ZMod p, (ZMod.castHom (dvd_refl p) Ω) z = x := by
-  let f : (ZMod p)[X] := X ^ p - X
-  have hsplit : f.Splits := Polynomial.splits_X_pow_char_sub_X (ZMod p) p
-  apply hsplit.mem_range_of_isRoot
-    (Polynomial.X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt)
-  simp only [f, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X,
-    Polynomial.IsRoot.def, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-    hx, sub_self]
-
-/-- Every Artin–Schreier equation has a root in a separably closed field. -/
-theorem exists_root [IsSepClosed Ω] (a : Ω) : ∃ β : Ω, β ^ p - β = a := by
-  obtain ⟨β, hβ⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C
-    (1 : Ω) (-1) (-a) (CharP.cast_eq_zero Ω p) (Fact.out : p.Prime).two_le
-    (neg_ne_zero.mpr one_ne_zero)
-  refine ⟨β, ?_⟩
-  simpa only [one_mul, neg_one_mul, ← sub_eq_add_neg, sub_eq_zero] using hβ
+  have hx0 : x ^ p - x = (0 : Ω) ^ p - 0 := by
+    rw [hx, sub_self, sub_zero, zero_pow (Fact.out : p.Prime).ne_zero]
+  obtain ⟨i, -, hi⟩ := _root_.exists_eq_add_of_pow_sub_eq_pow_sub hx0
+  refine ⟨(i : ZMod p), ?_⟩
+  simpa only [map_natCast, zero_add] using hi.symm
 
 variable {K : Type*} [Field K] [Algebra K Ω]
 
@@ -110,18 +100,14 @@ theorem rootCharacter_eq (a : K) (β γ : Ω)
     (hβ : β ^ p - β = algebraMap K Ω a)
     (hγ : γ ^ p - γ = algebraMap K Ω a) :
     rootCharacter p Ω a β hβ = rootCharacter p Ω a γ hγ := by
-  have hdiff : (β - γ) ^ p = β - γ := by
-    rw [sub_pow_char]
-    linear_combination hβ - hγ
-  obtain ⟨z, hz⟩ := exists_zmod_of_pow_eq p Ω hdiff
+  obtain ⟨i, -, hi⟩ := _root_.exists_eq_add_of_pow_sub_eq_pow_sub (hβ.trans hγ.symm)
   apply ContinuousMonoidHom.ext
   intro σ
   change (rootCharacter p Ω a β hβ σ).toAdd = (rootCharacter p Ω a γ hγ σ).toAdd
   apply (ZMod.castHom (dvd_refl p) Ω).injective
   rw [rootCharacter_cast, rootCharacter_cast]
   have hfix : σ (β - γ) = β - γ := by
-    rw [← hz]
-    simp only [ZMod.castHom_apply, ZMod.cast_eq_val, map_natCast]
+    rw [hi, add_sub_cancel_left, map_natCast]
   rw [map_sub] at hfix
   linear_combination hfix
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,7 +15,7 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPul
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # The actual constant-stage boundary in the original source field
@@ -81,8 +81,13 @@ theorem rayLocalClosure_forgetConstants_of_mk
     apply e.injective
     exact (he (localAbsoluteAbelianizationQuotientMap L d.val)).trans hd
 
+private theorem connected_of_geometric_integrality {V S : Scheme} {g : V ⟶ S}
+    (h : GeometricallyIntegral g) : GeometricallyConnected g := by
+  have : GeometricallyIrreducible g :=
+    (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ _ _ h).2
+  exact GeometricallyIrreducible.geometricallyConnected g
+
 attribute [local instance] GeometricallyIrreducible.geometricallyConnected
-  GeometricallyIntegral.comp_of_isOpenImmersion
 
 variable (k κ Ω : Type) [Field k] [Finite k] [Field κ] [Field Ω]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -91,6 +96,13 @@ variable (k κ Ω : Type) [Field k] [Finite k] [Field κ] [Field Ω]
   [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
   (c : X ⟶ Spec (.of k)) [IsProper c] [SmoothOfRelativeDimension 1 c]
   [GeometricallyIntegral c] (j : U ⟶ X) [IsOpenImmersion j]
+
+/-- The nonempty original open inherits geometric integrality. -/
+local instance constantStageBoundary_openGeometricallyIntegral :
+    GeometricallyIntegral (j ≫ c) := by
+  have : Surjective (j ≫ c) :=
+    ⟨fun y => ⟨Nonempty.some inferInstance, Subsingleton.elim _ y⟩⟩
+  exact GeometricallyIntegral.comp_of_isOpenImmersion j c
 
 variable [Algebra (RatFunc k) U.functionField]
   [let : Algebra k U.functionField := (j ≫ c).functionFieldAlgebra;
@@ -113,7 +125,7 @@ local notation "p₀" => U.fromSpecStalk (genericPoint U)
 
 attribute [local instance] finite_finiteConstantsInClosure constantField_specMap_isFiniteEtale
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- The actual constant-stage compactification retains the original smooth curve dimension. -/
 local instance constantStageBoundary_smooth : SmoothOfRelativeDimension 1 cE :=
@@ -132,6 +144,11 @@ theorem constantStageGenericSource_original :
       IsScalarTower.of_algebraMap_eq' rfl
     p ≫ (W).hom = Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ p₀ := by
   intro baseAlgebra closureAlgebra closureTower
+  have : GeometricallyConnected (j ≫ c) :=
+    connected_of_geometric_integrality
+      (constantStageBoundary_openGeometricallyIntegral (k := k) (c := c) (j := j))
+  have : PreGaloisCategory.IsConnected W := constantCover_isConnected k E (j ≫ c)
+  have : IsIntegral (W).left := isIntegral_left_of_isConnected_finiteEtale W
   let : Algebra K (W).left.functionField := finiteEtaleFunctionFieldAlgebra W
   let := constantCoverGenericFieldAlgebra k κ Ω (j ≫ c) E
   let := constantCover_genericField_isScalarTower k κ Ω (j ≫ c) E
@@ -163,6 +180,9 @@ theorem constantStageGenericSource_base :
       constantDegreeStageConstantAlgebra k κ Ω (j ≫ c) n
     p ≫ (jE ≫ cE) = Spec.map (CommRingCat.ofHom (algebraMap E L)) := by
   intro baseAlgebra closureAlgebra closureTower stageConstantAlgebra
+  have : GeometricallyConnected (j ≫ c) :=
+    connected_of_geometric_integrality
+      (constantStageBoundary_openGeometricallyIntegral (k := k) (c := c) (j := j))
   rw [constantBaseChangeOpen_structure]
   exact constantDegreeStageGenericSource_base k κ Ω (j ≫ c) n
 
@@ -197,7 +217,7 @@ theorem constantStageSourcePlace_restrict :
   let f : Y ⟶ X := ((pullback c).obj (originalConstantFieldCover k E)).hom
   have : IsFinite f :=
     (show IsFiniteEtale ((pullback c).obj (originalConstantFieldCover k E)).hom from
-      ((pullback c).obj (originalConstantFieldCover k E)).2).toIsFinite
+      ((pullback c).obj (originalConstantFieldCover k E)).prop).toIsFinite
   have h :=
     genericSourcePlaceEquiv_restrict_pullback c cE j jE
       p₀ (fromSpecStalk_genericPoint_comp_base (j ≫ c)) p hp f (W).hom
@@ -232,7 +252,7 @@ theorem constantStageSourceBoundary_restrict :
   let f : Y ⟶ X := ((pullback c).obj (originalConstantFieldCover k E)).hom
   have : IsFinite f :=
     (show IsFiniteEtale ((pullback c).obj (originalConstantFieldCover k E)).hom from
-      ((pullback c).obj (originalConstantFieldCover k E)).2).toIsFinite
+      ((pullback c).obj (originalConstantFieldCover k E)).prop).toIsFinite
   have h :=
     genericSourceBoundaryPlaces_restrict_pullback c cE j jE
       p₀ (fromSpecStalk_genericPoint_comp_base (j ≫ c)) p hp f (W).hom

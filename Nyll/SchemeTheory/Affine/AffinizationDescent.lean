@@ -43,7 +43,7 @@ theorem fpqc_SpecMap_pullback_fst_appTop :
   let : Surjective (Spec.map g.appTop) := hg.2
   have h := isPullback_SpecMap_of_isPushout f.appTop g.appTop
     (pullback.fst f g).appTop (pullback.snd f g).appTop
-    (isPushout_appTop_of_flat f g)
+    (isPushout_pullback_appTop_of_flat f g)
   refine ⟨⟨?_, ?_⟩, inferInstance⟩
   · exact (show CategoryTheory.MorphismProperty Scheme.{u} from @Surjective).of_isPullback
       h.flip inferInstance
@@ -56,7 +56,7 @@ theorem isOpenImmersion_toSpecΓ_of_flat_baseChange
     [IsOpenImmersion (pullback f g).toSpecΓ] : IsOpenImmersion X.toSpecΓ := by
   exact CategoryTheory.MorphismProperty.of_isPullback_of_descendsAlong
     (P := @IsOpenImmersion) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-    (isPullback_toSpecΓ_of_flat f g) (fpqc_SpecMap_pullback_fst_appTop f g)
+    (isPullback_pullback_toSpecΓ_of_flat f g) (fpqc_SpecMap_pullback_fst_appTop f g)
     inferInstance
 
 end AlgebraicGeometry

@@ -1,14 +1,15 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.TwoAffineCoverCechSectionsOfBaseChangeEquiv
+
 public import Nyll.AlgebraicCurves.Cohomology.Cech.BaseChange.CoherentBaseChangeTwoTermComplexProjectiveKer
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
-public import Nyll.AlgebraicCurves.Cohomology.Cech.BaseChange.TwoChartCechKerBaseChangeTowerEquiv
 public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.TwoAffineFibreCechRank
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.Free
@@ -16,92 +17,15 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import Nyll.AlgebraicCurves.Cohomology.ProjectiveSectionsBaseChange
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.BaseChange.ProjectiveH0BijectiveKerBaseChangeHom
 public import Mathlib.RingTheory.TensorProduct.Finite
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 
 /-! # Finite free global sections and arbitrary base change after localization -/
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
+
 noncomputable section
-
-section
-
-universe u v w
-
-open scoped TensorProduct
-open AlgebraicCurves.Cohomology.Cech.Proofs
-  CoherentBaseChange_TwoTermComplex_projective_ker_of_isReduced_of_fibreH0_const.CBCSol
-
-namespace AlgebraicCurves.Cohomology
-
-/-- A projective cokernel splits the image inclusion. The kernel of the
-original differential then commutes with arbitrary scalar extension. -/
-theorem kerBaseChangeHom_bijective_of_projective_cokernel
-    {R : Type u} [CommRing R] {M N : Type v}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.Projective R N]
-    (d : M →ₗ[R] N) [Module.Projective R (N ⧸ LinearMap.range d)]
-    (A : Type w) [CommRing A] [Algebra R A] :
-    Function.Bijective (TwoChartCech.kerBaseChangeHom d A) := by
-  let J := LinearMap.range d
-  let q := J.mkQ
-  obtain ⟨s, hs⟩ := q.exists_rightInverse_of_surjective (Submodule.range_mkQ J)
-  have hqker : LinearMap.ker q = J := Submodule.ker_mkQ J
-  let r : N →ₗ[R] J := (LinearEquiv.ofEq _ _ hqker).toLinearMap ∘ₗ kerRetraction q hs
-  have hr : r ∘ₗ J.subtype = LinearMap.id := by
-    apply LinearMap.ext
-    intro j
-    apply Subtype.ext
-    change ((LinearEquiv.ofEq _ _ hqker) (kerRetraction q hs (j : N)) : N) = j
-    rw [LinearEquiv.coe_ofEq_apply, kerRetraction_apply_coe]
-    have hj : q j = 0 := LinearMap.mem_ker.mp (hqker.symm ▸ j.property)
-    rw [hj, map_zero, sub_zero]
-  let : Module.Projective R J := Module.Projective.of_split J.subtype r hr
-  let d' := d.rangeRestrict
-  have hfac : d = J.subtype ∘ₗ d' := (LinearMap.subtype_comp_codRestrict _ _ _).symm
-  have hfacA : d.baseChange A = (J.subtype.baseChange A) ∘ₗ (d'.baseChange A) := by
-    rw [← LinearMap.baseChange_comp]
-    exact congrArg (LinearMap.baseChange A) hfac
-  have hιinj : Function.Injective (J.subtype.baseChange A) := by
-    have hrA : r.baseChange A ∘ₗ J.subtype.baseChange A = LinearMap.id := by
-      rw [← LinearMap.baseChange_comp, hr, LinearMap.baseChange_id]
-    exact Function.LeftInverse.injective (DFunLike.congr_fun hrA)
-  have hk : LinearMap.ker d = LinearMap.ker d' := (LinearMap.ker_rangeRestrict d).symm
-  have hkA : LinearMap.ker (d.baseChange A) = LinearMap.ker (d'.baseChange A) := by
-    ext x
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, hfacA, LinearMap.comp_apply]
-    exact ⟨fun hx => hιinj (hx.trans (map_zero _).symm), fun hx => by rw [hx, map_zero]⟩
-  let e := LinearEquiv.ofEq _ _ hk
-  let eA := LinearEquiv.ofEq _ _ hkA
-  have hcomm : eA.toLinearMap ∘ₗ TwoChartCech.kerBaseChangeHom d A =
-      TwoChartCech.kerBaseChangeHom d' A ∘ₗ e.toLinearMap.baseChange A := by
-    apply LinearMap.ext
-    intro x
-    apply Subtype.ext
-    change (eA (TwoChartCech.kerBaseChangeHom d A x) : A ⊗[R] M) =
-      (TwoChartCech.kerBaseChangeHom d' A (e.toLinearMap.baseChange A x) : A ⊗[R] M)
-    rw [show (eA (TwoChartCech.kerBaseChangeHom d A x) : A ⊗[R] M) =
-      (TwoChartCech.kerBaseChangeHom d A x : A ⊗[R] M) from LinearEquiv.coe_ofEq_apply hkA _]
-    rw [TwoChartCech.kerBaseChangeHom_apply_coe, TwoChartCech.kerBaseChangeHom_apply_coe,
-      ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-    have hcoe : (LinearMap.ker d').subtype ∘ₗ e.toLinearMap = (LinearMap.ker d).subtype :=
-      LinearMap.ext fun x => LinearEquiv.coe_ofEq_apply hk x
-    rw [hcoe]
-  have hbij' : Function.Bijective (TwoChartCech.kerBaseChangeHom d' A) :=
-    kerBaseChangeHomOf_bijective A d' (LinearMap.surjective_rangeRestrict d)
-  have he : Function.Bijective (e.toLinearMap.baseChange A) :=
-    (e.baseChange R A _ _).bijective
-  have hfun : ⇑(TwoChartCech.kerBaseChangeHom d A) =
-      eA.symm ∘ TwoChartCech.kerBaseChangeHom d' A ∘ e.toLinearMap.baseChange A := by
-    funext x
-    have h := DFunLike.congr_fun hcomm x
-    change eA (TwoChartCech.kerBaseChangeHom d A x) =
-      TwoChartCech.kerBaseChangeHom d' A (e.toLinearMap.baseChange A x) at h
-    exact (eA.symm_apply_apply _).symm.trans (congrArg eA.symm h)
-  rw [hfun]
-  exact eA.symm.bijective.comp (hbij'.comp he)
-
-end AlgebraicCurves.Cohomology
-
-end
 
 section
 
@@ -109,10 +33,6 @@ universe u v
 
 open TensorProduct
 open scoped nonZeroDivisors
-open AlgebraicCurves.Cohomology.Cech.Proofs
-  TwoChartCech_nonempty_kerBaseChangeTowerEquiv.TwoChartCech
-open JacobianVarieties.Picard.Proofs
-  Exists_twoAffineOpenCover_fibre_finrank_eq_finrank_cechDiff_baseChange_residueField.ChiFibre
 
 namespace AlgebraicCurves.Cohomology
 
@@ -135,48 +55,6 @@ private theorem exists_nonzero_free_tensor_of_finite
   let : Module.Free L (L ⊗[R] M) :=
     Module.Free.of_equiv (LocalizedModule.equivTensorProduct (Submonoid.powers r) M)
   exact Module.Free.of_equiv (TensorProduct.AlgebraTensorModule.cancelBaseChange R L S S M)
-
-private theorem kerBaseChangeHom_bijective_of_flat_stage
-    {R : Type u} [CommRing R] {M N : Type u} [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N]
-    (d : M →ₗ[R] N) (A S : Type u) [CommRing A] [CommRing S]
-    [Algebra R A] [Algebra R S] [Algebra A S] [IsScalarTower R A S] [Module.Flat R A]
-    (h : Function.Bijective (TwoChartCech.kerBaseChangeHom (d.baseChange A) S)) :
-    Function.Bijective (TwoChartCech.kerBaseChangeHom d S) := by
-  let eA := LinearEquiv.ofBijective (TwoChartCech.kerBaseChangeHom d A)
-    (kerBaseChangeHom_bijective_of_flat d A)
-  obtain ⟨eT, heT⟩ := TwoChartCech.nonempty_kerBaseChangeTowerEquiv d A S
-  let e₁ := TensorProduct.AlgebraTensorModule.cancelBaseChange R A S S (LinearMap.ker d)
-  let e₂ := eA.baseChange A S _ _
-  let e₃ := LinearEquiv.ofBijective _ h
-  let e := e₁.symm.trans (e₂.trans (e₃.trans eT))
-  have he : e.toLinearMap = TwoChartCech.kerBaseChangeHom d S := by
-    apply LinearMap.ext
-    intro x
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-    | tmul s m =>
-        apply Subtype.ext
-        change (eT (e₃ (e₂ (e₁.symm (s ⊗ₜ[R] m)))) : S ⊗[R] M) =
-          (TwoChartCech.kerBaseChangeHom d S (s ⊗ₜ[R] m) : S ⊗[R] M)
-        have h₁ : e₁.symm (s ⊗ₜ[R] m) = s ⊗ₜ[A] ((1 : A) ⊗ₜ[R] m) := rfl
-        rw [h₁, show e₂ (s ⊗ₜ[A] ((1 : A) ⊗ₜ[R] m)) =
-          s ⊗ₜ[A] eA ((1 : A) ⊗ₜ[R] m) from LinearEquiv.baseChange_tmul A S _ _ s _]
-        rw [heT]
-        change TensorProduct.AlgebraTensorModule.cancelBaseChange R A S S M
-          (TwoChartCech.kerBaseChangeHom (d.baseChange A) S
-            (s ⊗ₜ[A] eA ((1 : A) ⊗ₜ[R] m)) : S ⊗[A] (A ⊗[R] M)) = _
-        rw [TwoChartCech.kerBaseChangeHom_apply_coe, LinearMap.baseChange_tmul,
-          Submodule.subtype_apply]
-        have hm : (eA ((1 : A) ⊗ₜ[R] m) : A ⊗[R] M) = (1 : A) ⊗ₜ[R] (m : M) := by
-          change (TwoChartCech.kerBaseChangeHom d A ((1 : A) ⊗ₜ[R] m) : A ⊗[R] M) = _
-          rw [TwoChartCech.kerBaseChangeHom_apply_coe, LinearMap.baseChange_tmul,
-            Submodule.subtype_apply]
-        rw [hm, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul,
-          TwoChartCech.kerBaseChangeHom_apply_coe, LinearMap.baseChange_tmul,
-          Submodule.subtype_apply]
-  rw [← he]
-  exact e.bijective
 
 /-- A single principal localization makes the kernel of a finite free two-term
 complex free and makes its original kernel comparison bijective over every
@@ -203,11 +81,11 @@ theorem exists_away_free_kernel_and_kerBaseChange
   refine ⟨r₀ * r₁, mul_ne_zero hr₀ hr₁, hM A hu₀, ?_⟩
   intro S _ _ _ _
   let : Module.Free A (A ⊗[R] N) := hN A hu₁
-  obtain ⟨e⟩ := nonempty_cokerBaseChangeEquiv G.d A
+  let e := G.d.cokernelBaseChangeEquiv A
   let : Module.Free A ((A ⊗[R] G.C1) ⧸ LinearMap.range (G.d.baseChange A)) :=
     Module.Free.of_equiv e.symm
-  exact kerBaseChangeHom_bijective_of_flat_stage G.d A S
-    (kerBaseChangeHom_bijective_of_projective_cokernel (G.d.baseChange A) S)
+  exact TwoChartCech.kerBaseChangeHom_bijective_of_flat_stage G.d A S
+    (TwoChartCech.kerBaseChangeHom_bijective_of_projective_cokernel (G.d.baseChange A) S)
 
 end AlgebraicCurves.Cohomology
 
@@ -220,9 +98,6 @@ universe u
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry.Scheme.TwoAffineOpenCover
 open scoped TensorProduct
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-open OModulePresheaf_projective_H0_and_bijective_kerBaseChangeHom_of_isReduced_of_finrank_eq
-open P2mReducedBaseChangeH0
 
 namespace AlgebraicCurves.Cohomology
 
@@ -256,11 +131,12 @@ theorem exists_away_finite_free_sections_and_baseChange
                 (show Γ(MS, ⊤) from Scheme.Modules.pullbackLocalSection πS m) := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   let 𝒰 := Scheme.OrderedAffineCover.ofCompact X
-  let F := OModulePresheaf.ofModules f M
+  let F := toOModulePresheaf f M
   let d := F.d 𝒰 0
   obtain ⟨G, ι0, ι1, comm, hbc⟩ :=
-    OModulePresheaf.exists_twoTermComplex_kerMapBaseChange_bijective_ofModules f M hM.1 𝒰
-  have hMap := kerMap_bijective G.d d ι0 ι1 comm (hbc R)
+    OModulePresheaf.exists_twoTermComplex_kerMapBaseChange_bijective_ofModules f M
+      hM.exists_trivialization 𝒰
+  have hMap := TwoChartCech.kerMap_bijective_of_baseChange_self G.d d ι0 ι1 comm (hbc R)
   obtain ⟨r, hr, hfree, hker⟩ := exists_away_free_kernel_and_kerBaseChange G
   let A := Localization.Away r
   let πA := Limits.pullback.fst f (specMap R (Localization.Away r))
@@ -276,8 +152,8 @@ theorem exists_away_finite_free_sections_and_baseChange
   let : Module.Free A (A ⊗[R] LinearMap.ker G.d) := hfree
   let : Module.Free A (A ⊗[R] Γ(M, ⊤)) := Module.Free.of_equiv (eΓ.baseChange R A _ _)
   have hsections (S : Type u) [CommRing S] [Algebra R S] [Algebra A S] [IsScalarTower R A S] :=
-    OModulePresheaf.exists_sectionsBaseChangeEquiv_of_bijective_ker f 𝒰 M hM.1 S
-      (bijective_kerBaseChangeHom_of_transfer G.d d ι0 ι1 comm S (hker S) (hbc S) hMap)
+    OModulePresheaf.exists_sectionsBaseChangeEquiv_of_bijective_ker f 𝒰 M hM.exists_trivialization S
+      (TwoChartCech.bijective_kerBaseChangeHom_of_transfer G.d d ι0 ι1 comm S (hker S) (hbc S) hMap)
   obtain ⟨eA, heA⟩ := hsections A
   refine ⟨r, hr, Module.Finite.equiv eA, Module.Free.of_equiv eA, eA, heA, ?_⟩
   intro S _ _ _ _ πS MS hS

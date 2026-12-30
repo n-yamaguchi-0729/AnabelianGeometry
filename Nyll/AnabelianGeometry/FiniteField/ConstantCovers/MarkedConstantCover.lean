@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,16 +100,16 @@ theorem constantCoverMarkedEquiv_first
         (constantCoverMarkedEquiv k κ E fX fY xiX xiY G hfix a ha sigma e he)
         (constantCoverMarkedEquiv_over_base k κ E fX fY xiX xiY G hfix a ha sigma e he) x) =
       arithmeticPreimageEquiv e₁ he₁ G (φX x) := by
-  obtain ⟨z, rfl⟩ := firstProjection_surjective (πEX).toMonoidHom.ker sigma x
+  obtain ⟨z, hz⟩ := firstProjection_surjective (πEX).toMonoidHom.ker sigma x
+  rw [← hz]
   apply Subtype.ext
-  rw [firstEquivOfMarked_firstProjection,
-    constantCoverMixedQuotientEquiv_firstProjection]
+  simp only [firstEquivOfMarked_firstProjection, constantCoverMixedQuotientEquiv_firstProjection]
   let y := constantCoverMarkedEquiv k κ E fX fY xiX xiY G hfix a ha sigma e he z
   have hy : ΦY y = R (ΦX z) := (ΦY).apply_symm_apply (R (ΦX z))
   change firstProjection (πY).toMonoidHom.ker sigma (ΦY y) =
     e₁ (φX (firstProjection (πEX).toMonoidHom.ker sigma z))
-  rw [hy, arithmeticPreimageEquiv_coe,
-    constantCoverMixedQuotientEquiv_firstProjection,
+  rw [hy, arithmeticPreimageEquiv_coe]
+  rw [constantCoverMixedQuotientEquiv_firstProjection,
     firstEquivOfMarked_firstProjection]
 
 /-- The original section, viewed as a full section of the actual constant

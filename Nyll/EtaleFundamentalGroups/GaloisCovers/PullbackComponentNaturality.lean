@@ -105,42 +105,13 @@ theorem exists_fundamentalGroup_square_of_galoisPullbackComponent
   let xiZ : Spec (.of Omega) ⟶ Z.left := (fiberObjEquivHom xi Z z).left
   let g : Z.left ⟶ A.left := i.left ≫ Limits.pullback.fst A.hom f
   have hxiZ : xiZ ≫ Z.hom = xi := (fiberObjEquivHom xi Z z).w
-  have hi_injective : Function.Injective ((fiber xi).map i) := by
-    let : Mono ((fiber xi).map i) := Functor.map_mono (fiber xi) i
-    exact ConcreteCategory.injective_of_mono_of_preservesPullback ((fiber xi).map i)
-  have hstab_component :
-      MulAction.stabilizer π₁ᵉᵗ(xi) z =
-        MulAction.stabilizer π₁ᵉᵗ(xi) y := by
-    ext a
-    simp only [MulAction.mem_stabilizer_iff]
-    constructor
-    · intro ha
-      calc
-        a • y = a • (fiber xi).map i z :=
-          congrArg (fun q ↦ a • q) hiz.symm
-        _ = (fiber xi).map i (a • z) :=
-          mulAction_naturality (fiber xi) a i z
-        _ = (fiber xi).map i z := congrArg ((fiber xi).map i) ha
-        _ = y := hiz
-    · intro ha
-      apply hi_injective
-      calc
-        (fiber xi).map i (a • z) = a • (fiber xi).map i z :=
-          (mulAction_naturality (fiber xi) a i z).symm
-        _ = a • y := congrArg (fun q ↦ a • q) hiz
-        _ = y := ha
-        _ = (fiber xi).map i z := hiz.symm
+  have hstab_component := stabilizer_eq_of_mono xi i z y hiz
   have hstab :
       MulAction.stabilizer π₁ᵉᵗ(xi) z =
         (MulAction.stabilizer π₁ᵉᵗ(xi ≫ f) x).comap
           (fundamentalGroupHom f xi).toMonoidHom := by
-    calc
-      MulAction.stabilizer π₁ᵉᵗ(xi) z =
-          MulAction.stabilizer π₁ᵉᵗ(xi) y := hstab_component
-      _ = (MulAction.stabilizer π₁ᵉᵗ(xi ≫ f) x).comap
-          (fundamentalGroupHom f xi).toMonoidHom :=
-        stabilizer_transportedPointOfCompIso
-          (pullback f) (pullbackFiberIso f xi) A x
+    exact hstab_component.trans
+      (stabilizer_transportedPointOfCompIso (pullback f) (pullbackFiberIso f xi) A x)
   have hliftZ :
       (fiberObjEquivHom xi Z).symm (Over.homMk xiZ hxiZ) = z := by
     apply (fiberObjEquivHom xi Z).injective
@@ -165,34 +136,14 @@ theorem exists_fundamentalGroup_square_of_galoisPullbackComponent
         (fundamentalGroupHom f xi).toMonoidHom :=
     (fundamentalGroupEquivStabilizerOfLiftOfEq Z xiZ hxiZ).trans
       (subgroupContinuousMulEquivOfEq hSourceSub)
-  have hiw : i.left ≫ Limits.pullback.snd A.hom f = Z.hom := by
-    exact MorphismProperty.Over.w i
-  have hsquare : g ≫ A.hom = Z.hom ≫ f := by
-    let q0 : Z.left ⟶ Y := g ≫ A.hom
-    let q1 : Z.left ⟶ Y :=
-      i.left ≫ (Limits.pullback.fst A.hom f ≫ A.hom)
-    let q2 : Z.left ⟶ Y :=
-      i.left ≫ (Limits.pullback.snd A.hom f ≫ f)
-    let q3 : Z.left ⟶ Y :=
-      (i.left ≫ Limits.pullback.snd A.hom f) ≫ f
-    let q4 : Z.left ⟶ Y := Z.hom ≫ f
-    have h01 : q0 = q1 := by
-      dsimp only [q0, q1, g]
-      exact Category.assoc _ _ _
-    have h12 : q1 = q2 := by
-      exact congrArg (fun q ↦ i.left ≫ q) Limits.pullback.condition
-    have h23 : q2 = q3 := by
-      dsimp only [q2, q3]
-      exact (Category.assoc _ _ _).symm
-    have h34 : q3 = q4 := by
-      exact congrArg (fun q ↦ q ≫ f) hiw
-    exact h01.trans (h12.trans (h23.trans h34))
+  have hsquare : g ≫ A.hom = Z.hom ≫ f :=
+    (Category.assoc i.left (Limits.pullback.fst A.hom f) A.hom).trans
+      ((congrArg (fun k : Limits.pullback A.hom f ⟶ Y => i.left ≫ k)
+        (Limits.pullback.condition (f := A.hom) (g := f))).trans
+        ((Category.assoc i.left (Limits.pullback.snd A.hom f) f).symm.trans
+          (congrArg (fun k : Z.left ⟶ X => k ≫ f) i.w)))
   have hxiA : (xiZ ≫ g) ≫ A.hom = xi ≫ f := by
-    calc
-      (xiZ ≫ g) ≫ A.hom = xiZ ≫ (g ≫ A.hom) := Category.assoc _ _ _
-      _ = xiZ ≫ (Z.hom ≫ f) := congrArg (fun q ↦ xiZ ≫ q) hsquare
-      _ = (xiZ ≫ Z.hom) ≫ f := (Category.assoc _ _ _).symm
-      _ = xi ≫ f := congrArg (fun q ↦ q ≫ f) hxiZ
+    rw [Category.assoc, hsquare, ← Category.assoc, hxiZ]
   have hzmap : xiZ ≫ i.left =
       (fiberObjEquivHom xi ((pullback f).obj A) ((fiber xi).map i z)).left := by
     exact congrArg (fun q ↦ q.left) (fiberObjEquivHom_naturality xi i z)
@@ -206,28 +157,9 @@ theorem exists_fundamentalGroup_square_of_galoisPullbackComponent
     rw [hytransport] at h
     exact h.symm
   have hxiApoint : xiZ ≫ g = (fiberObjEquivHom (xi ≫ f) A x).left := by
-    let q0 : Spec (.of Omega) ⟶ A.left := xiZ ≫ g
-    let q1 : Spec (.of Omega) ⟶ A.left :=
-      (xiZ ≫ i.left) ≫ Limits.pullback.fst A.hom f
-    let q2 : Spec (.of Omega) ⟶ A.left :=
-      (fiberObjEquivHom xi ((pullback f).obj A)
-        ((fiber xi).map i z)).left ≫ Limits.pullback.fst A.hom f
-    let q3 : Spec (.of Omega) ⟶ A.left :=
-      (fiberObjEquivHom xi ((pullback f).obj A) y).left ≫
-        Limits.pullback.fst A.hom f
-    let q4 : Spec (.of Omega) ⟶ A.left :=
-      (fiberObjEquivHom (xi ≫ f) A x).left
-    have h01 : q0 = q1 := by
-      dsimp only [q0, q1, g]
-      exact (Category.assoc _ _ _).symm
-    have h12 : q1 = q2 :=
-      congrArg (fun q ↦ q ≫ Limits.pullback.fst A.hom f) hzmap
-    have h23 : q2 = q3 := by
-      exact congrArg
-        (fun q ↦ (fiberObjEquivHom xi ((pullback f).obj A) q).left ≫
-          Limits.pullback.fst A.hom f) hiz
-    have h34 : q3 = q4 := hyprojection
-    exact h01.trans (h12.trans (h23.trans h34))
+    rw [hiz] at hzmap
+    exact (Category.assoc xiZ i.left (Limits.pullback.fst A.hom f)).symm.trans
+      ((congrArg (· ≫ Limits.pullback.fst A.hom f) hzmap).trans hyprojection)
   have hliftA :
       (fiberObjEquivHom (xi ≫ f) A).symm
           (Over.homMk (xiZ ≫ g) hxiA) = x := by
@@ -303,8 +235,8 @@ theorem exists_fundamentalGroup_square_of_galoisPullbackComponent
     fundamentalGroupHom f xi ((eSource a : _) : π₁ᵉᵗ(xi))
   dsimp only [eTarget, ContinuousMulEquiv.trans_apply,
     ProCGroups.Subgroup.conjNormalContinuousMulEquiv_apply]
-  rw [MulAut.conjNormal_apply, hfactor']
-  simp [MulAut.conj_apply, mul_assoc]
+  rw [MulAut.conjNormal_apply, hfactor', inv_inv]
+  exact (MulAut.conj k).symm_apply_apply _
 
 /-- Choosing the connected Galois component supplied by
 `exists_galoisComponent_pullback` gives the strict fundamental-group square

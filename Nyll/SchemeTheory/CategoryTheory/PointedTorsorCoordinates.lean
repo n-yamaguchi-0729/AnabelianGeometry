@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -143,7 +142,7 @@ open scoped CategoryTheory.Obj
 
 /-- Transport the actual action using the monoidal functor's product
 comparison. This is explicit data, so it does not install competing actions. -/
-abbrev modObjObj : ModObj (F.obj G) (F.obj P) where
+abbrev mapModObj : ModObj (F.obj G) (F.obj P) where
   smul := LaxMonoidal.μ F G P ≫ F.map γ[G, P]
   one_smul := by
     change (LaxMonoidal.ε F ≫ F.map η[G]) ▷ F.obj P ≫
@@ -163,7 +162,7 @@ abbrev modObjObj : ModObj (F.obj G) (F.obj P) where
 
 /-- Applying the functor to points preserves the transported action. -/
 theorem map_modObj_smul {T : C} (g : T ⟶ G) (p : T ⟶ P) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
     F.map (g • p) = F.map g • F.map p := by
   intro transportedAction
   change F.map (lift g p ≫ γ[G, P]) =
@@ -173,7 +172,7 @@ theorem map_modObj_smul {T : C} (g : T ⟶ G) (p : T ⟶ P) :
 /-- The transported torsor morphism is conjugate to the image of the
 original torsor morphism by the actual product comparisons. -/
 theorem leftSMul_modObjObj :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
     ModObj.leftSMul (F.obj G) (F.obj P) =
       LaxMonoidal.μ F G P ≫ F.map (ModObj.leftSMul G P) ≫
         OplaxMonoidal.δ F P P := by
@@ -188,7 +187,7 @@ theorem leftSMul_modObjObj :
 /-- A monoidal functor preserves the actual simply transitive action.
 In particular, scheme base change preserves a torsor's action isomorphism. -/
 theorem isIso_leftSMul_modObjObj [IsIso (ModObj.leftSMul G P)] :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
     IsIso (ModObj.leftSMul (F.obj G) (F.obj P)) := by
   intro transportedAction
   rw [F.leftSMul_modObjObj G P]
@@ -197,7 +196,7 @@ theorem isIso_leftSMul_modObjObj [IsIso (ModObj.leftSMul G P)] :
 /-- Transport preserves the actual difference between two torsor points. -/
 theorem map_torsor_difference [IsIso (ModObj.leftSMul G P)]
     {T : C} (x y : T ⟶ P) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
     let _ : IsIso (ModObj.leftSMul (F.obj G) (F.obj P)) :=
       F.isIso_leftSMul_modObjObj G P
     F.map (SchemeTheory.PointedTorsor.difference (G := G) x y) =
@@ -209,7 +208,7 @@ theorem map_torsor_difference [IsIso (ModObj.leftSMul G P)]
 /-- The coordinate morphism commutes with transport when its origin is
 transported using the same monoidal unit comparison. -/
 theorem map_torsor_coordinate [IsIso (ModObj.leftSMul G P)] (p : 𝟙_ C ⟶ P) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
     let _ : IsIso (ModObj.leftSMul (F.obj G) (F.obj P)) :=
       F.isIso_leftSMul_modObjObj G P
     F.map (SchemeTheory.PointedTorsor.coordinate (G := G) p) =
@@ -233,8 +232,8 @@ their transported actions on every test object. This applies to the native
 composition comparison for successive pullbacks. -/
 theorem natTrans_modObj_smul (F' : C ⥤ D) [F'.Monoidal] (τ : F ⟶ F')
     {T : D} (g : T ⟶ F.obj G) (p : T ⟶ F.obj P) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
-    let _ : ModObj (F'.obj G) (F'.obj P) := F'.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
+    let _ : ModObj (F'.obj G) (F'.obj P) := F'.mapModObj G P
     (g • p) ≫ τ.app P = (g ≫ τ.app G) • (p ≫ τ.app P) := by
   intro sourceAction targetAction
   change (lift g p ≫ (LaxMonoidal.μ F G P ≫ F.map γ[G, P])) ≫ τ.app P =
@@ -255,10 +254,10 @@ theorem natTrans_comp_modObj_smul
     {E : Type*} [Category E] [CartesianMonoidalCategory E]
     (F₁ : C ⥤ E) [F₁.Monoidal] (F₂ : E ⥤ D) [F₂.Monoidal]
     (τ : F ⟶ F₁ ⋙ F₂) {T : D} (g : T ⟶ F.obj G) (p : T ⟶ F.obj P) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
-    let _ : ModObj (F₁.obj G) (F₁.obj P) := F₁.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
+    let _ : ModObj (F₁.obj G) (F₁.obj P) := F₁.mapModObj G P
     let _ : ModObj (F₂.obj (F₁.obj G)) (F₂.obj (F₁.obj P)) :=
-      F₂.modObjObj (F₁.obj G) (F₁.obj P)
+      F₂.mapModObj (F₁.obj G) (F₁.obj P)
     (g • p) ≫ τ.app P =
       (show T ⟶ F₂.obj (F₁.obj G) from g ≫ τ.app G) •
         (show T ⟶ F₂.obj (F₁.obj P) from p ≫ τ.app P) := by
@@ -275,8 +274,8 @@ torsor points, using the transported simply transitive actions. -/
 theorem natTrans_torsor_difference [IsIso (ModObj.leftSMul G P)]
     (F' : C ⥤ D) [F'.Monoidal] (τ : F ⟶ F')
     {T : D} (x y : T ⟶ F.obj P) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
-    let _ : ModObj (F'.obj G) (F'.obj P) := F'.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
+    let _ : ModObj (F'.obj G) (F'.obj P) := F'.mapModObj G P
     let _ : IsIso (ModObj.leftSMul (F.obj G) (F.obj P)) :=
       F.isIso_leftSMul_modObjObj G P
     let _ : IsIso (ModObj.leftSMul (F'.obj G) (F'.obj P)) :=
@@ -294,8 +293,8 @@ the natural comparison. The origin need not descend through either functor. -/
 theorem natTrans_torsor_coordinate [IsIso (ModObj.leftSMul G P)]
     (F' : C ⥤ D) [F'.Monoidal] (τ : F ⟶ F')
     (p : 𝟙_ D ⟶ F.obj P) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
-    let _ : ModObj (F'.obj G) (F'.obj P) := F'.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
+    let _ : ModObj (F'.obj G) (F'.obj P) := F'.mapModObj G P
     let _ : IsIso (ModObj.leftSMul (F.obj G) (F.obj P)) :=
       F.isIso_leftSMul_modObjObj G P
     let _ : IsIso (ModObj.leftSMul (F'.obj G) (F'.obj P)) :=

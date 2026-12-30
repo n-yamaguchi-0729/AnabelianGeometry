@@ -29,8 +29,7 @@ variable (p : ℕ) [Fact p.Prime] (K : Type u) [Field K]
 noncomputable def absoluteCyclotomicOrientation :
     Orientation p Gal(AlgebraicClosure K/K) :=
   (galoisCyclotomicOrientation p K (SeparableClosure K)).comp
-    (ValuationTheory.Completion.separableClosureAutContinuousEquiv K :
-      Gal(AlgebraicClosure K/K) →ₜ* Gal(SeparableClosure K/K))
+    (ContinuousMonoidHom.ofClass (ValuationTheory.Completion.separableClosureAutContinuousEquiv K))
 
 /-- Formal Hilbert 90 for primes different from the field characteristic. -/
 theorem formalHilbert90_absoluteCyclotomicOrientation [NeZero (p : K)] :

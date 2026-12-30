@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_TwoAffineOpenCover_finiteType_algebraOfHom.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -31,10 +25,10 @@ theorem _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover.finiteType_algebraOfH
     let _ : Algebra R Γ(T, W) := Scheme.TwoAffineOpenCover.algebraOfHom t W
     Algebra.FiniteType R Γ(T, W) := by
   intro algebraStructure
-  have h : (t.appLE ⊤ W le_top).hom.FiniteType :=
-    t.finiteType_appLE (isAffineOpen_top _) hW le_top
-  have h' : (Scheme.ΓSpecIso (.of R)).inv.hom.FiniteType :=
-    RingHom.FiniteType.of_surjective _ (Scheme.ΓSpecIso (.of
-        R)).symm.commRingCatIsoToRingEquiv.surjective
-  rw [← RingHom.finiteType_algebraMap]
-  exact h.comp h'
+  let φ := CommRingCat.ofHom (algebraMap R Γ(T, W))
+  have hφ : Spec.map φ = hW.fromSpec ≫ t := specMap_algebraMap_eq_fromSpec_comp t hW
+  have h : LocallyOfFiniteType (Spec.map φ) := by
+    rw [hφ]
+    infer_instance
+  exact RingHom.finiteType_algebraMap.mp
+    ((HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp h)

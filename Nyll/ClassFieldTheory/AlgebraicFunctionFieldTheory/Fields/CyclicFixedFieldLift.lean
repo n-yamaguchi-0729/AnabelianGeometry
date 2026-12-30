@@ -62,7 +62,7 @@ theorem cyclicFixedField_lift_adjoin_eq_top_and_fixed
     exact Algebra.mem_adjoin_iff.mp hx
   · intro r
     have hr : algebraMap R E r ∈ F :=
-      (IntermediateField.mem_lift (algebraMap R E r)).mp r.2
+      (IntermediateField.mem_lift (algebraMap R E r)).mp r.property
     exact (IntermediateField.mem_fixedField_iff (Subgroup.zpowers τ) _).mp hr
       τ (Subgroup.mem_zpowers τ)
 

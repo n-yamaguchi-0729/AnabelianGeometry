@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,7 @@ public import Nyll.EtaleCohomology.Classical.GenericUnitCohomology
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
 public import Nyll.EtaleCohomology.Classical.PushforwardGlobalSections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.PushforwardGlobalSections
 public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.AlgebraicGeometry.FunctionField
@@ -27,9 +27,13 @@ unit along the actual second projections of the generic-point squares.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
@@ -56,9 +60,9 @@ theorem rationalUnitDirectImageSection_naturality
       (etaleMultiplicativeGroupSheaf (Spec (CommRingCat.of K)))).obj.map m.op
         (rationalUnitDirectImageSection j W a) =
       rationalUnitDirectImageSection j V a := by
-  let k := ((etaleBaseChange j).map m).left
+  let k := ((smallEtaleBaseChange j).map m).left
   have hsnd : k ≫ pullback.snd W.hom j = pullback.snd V.hom j := by
-    dsimp only [k, etaleBaseChange]
+    dsimp only [k, Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_snd _ _ _
   have hrings :
       (Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫ (pullback.snd V.hom j).appTop =

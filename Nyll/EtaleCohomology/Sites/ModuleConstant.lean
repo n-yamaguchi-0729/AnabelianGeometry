@@ -23,18 +23,6 @@ public import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Constant module sheaves from constant underlying set sheaves
-
-For a functor preserving sheafification and reflecting isomorphisms, the
-constant-sheaf counit is an isomorphism whenever its image sheaf is constant
-and the target constant-sheaf functor is fully faithful. The source constant
-functor need not be fully faithful: the actual counit comparison already
-supplies the required isomorphism.
-
-Applied to étale module sheaves, this constructs the constant module model
-from sections over a terminal object. The ring and the scheme are arbitrary;
-full faithfulness of the constant set-sheaf functor is an explicit input.
-The proof uses Mathlib's `constantSheafAdj_counit_w` and the affine étale site
-to supply preservation of sheafification by the module forgetful functor.
 -/
 
 @[expose] public section
@@ -91,27 +79,5 @@ def etaleModuleConstantIso (X : Scheme.{u}) (R : Type u) [CommRing R]
   have := Sites.constantCounit_isIso_of_forget X.smallEtaleTopology
     (forget (ModuleCat.{u} R)) F hT
   exact asIso ((constantSheafAdj X.smallEtaleTopology (ModuleCat.{u} R) hT).counit.app F)
-
-/-- A finite constant underlying set sheaf has an actual finite constant
-module model. The coefficient ring itself need not be finite. -/
-theorem exists_finite_constantModule_of_underlying_iso
-    {X : Scheme.{u}} {R : Type u} [CommRing R]
-    [(constantSheaf X.smallEtaleTopology (Type u)).Faithful]
-    [(constantSheaf X.smallEtaleTopology (Type u)).Full]
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R))
-    (A : Type u) [Finite A]
-    (e : (etaleModuleUnderlying X R).obj F ≅
-      (constantSheaf X.smallEtaleTopology (Type u)).obj A)
-    {T : X.Etale} (hT : IsTerminal T) :
-    ∃ M : ModuleCat.{u} R, Finite M ∧ Module.Finite R M ∧
-      Nonempty (F ≅ (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj M) := by
-  have : Sheaf.IsConstant X.smallEtaleTopology ((etaleModuleUnderlying X R).obj F) :=
-    Sheaf.isConstant_of_iso X.smallEtaleTopology e
-  let es : ((etaleModuleUnderlying X R).obj F).obj.obj (op T) ≅ A :=
-    ((sheafSections X.smallEtaleTopology (Type u)).obj (op T)).mapIso e ≪≫
-      (asIso ((constantSheafAdj X.smallEtaleTopology (Type u) hT).unit.app A)).symm
-  have : Finite (F.obj.obj (op T)) := Finite.of_equiv A es.toEquiv.symm
-  exact ⟨F.obj.obj (op T), inferInstance, Module.Finite.of_finite,
-    ⟨(etaleModuleConstantIso X R F hT).symm⟩⟩
 
 end EtaleCohomology

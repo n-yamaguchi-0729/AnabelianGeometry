@@ -81,15 +81,14 @@ theorem lowerRamificationGroup_artinSchreier_eq_bot
       apply Subtype.ext
       apply (algebraMap K L).injective
       exact congrArg (algebraMap B L) h
-    have heram : Ideal.ramificationIdx' base.maximalIdeal target.maximalIdeal = e :=
-      DiscreteValuationRing.ramificationIdx'_eq_addVal_uniformizer A B hinj π hπ
+    have : target.maximalIdeal.LiesOver base.maximalIdeal :=
+      maximalIdeal_liesOver base target
+    have heram : target.maximalIdeal.ramificationIdx A = e :=
+      DiscreteValuationRing.ramificationIdx_eq_addVal_uniformizer A B hinj π hπ
     have hfund := ideal_ramificationIdx_mul_inertiaDeg_eq_finrank_of_finite_separable
       (K := K) (L := L) base target
     rw [heram] at hfund
-    have hf : 0 < target.maximalIdeal.inertiaDeg A := by
-      have hLie : target.maximalIdeal.LiesOver base.maximalIdeal :=
-        maximalIdeal_liesOver base target
-      exact target.maximalIdeal.inertiaDeg_pos A
+    have hf : 0 < target.maximalIdeal.inertiaDeg A := target.maximalIdeal.inertiaDeg_pos A
     have hdegree : Module.finrank K L ≤ p :=
       Nat.le_of_dvd (Fact.out : p.Prime).pos
         (finrank_dvd_prime_of_adjoin_eq_top p a β hβ hgen)

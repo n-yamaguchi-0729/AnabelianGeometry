@@ -65,7 +65,7 @@ abbrev FrameOpen := {U : S.Opens //
   Nonempty ((relativeFramePresheaf q M).obj (op (Over.mk U.ι)))}
 
 theorem frameOpens_isBasis [IsFinite q] (hM : Scheme.Modules.IsInvertible M) :
-    TopologicalSpace.Opens.IsBasis (Set.range fun U : FrameOpen q (M := M) => U.1) := by
+    TopologicalSpace.Opens.IsBasis (Set.range fun U : FrameOpen q (M := M) => U.val) := by
   apply TopologicalSpace.Opens.isBasis_iff_nbhd.mpr
   intro U s hs
   obtain ⟨V, hVs, ⟨e⟩⟩ := exists_frameOpen q hM s
@@ -74,7 +74,7 @@ theorem frameOpens_isBasis [IsFinite q] (hM : Scheme.Modules.IsInvertible M) :
 
 /-- The actual trivializing opens cover every parameter point. -/
 theorem frameOpens_isOpenCover [IsFinite q] (hM : Scheme.Modules.IsInvertible M) :
-    TopologicalSpace.IsOpenCover (fun U : FrameOpen q (M := M) => U.1) := by
+    TopologicalSpace.IsOpenCover (fun U : FrameOpen q (M := M) => U.val) := by
   apply TopologicalSpace.IsOpenCover.mk
   apply le_antisymm le_top
   intro s _
@@ -83,7 +83,7 @@ theorem frameOpens_isOpenCover [IsFinite q] (hM : Scheme.Modules.IsInvertible M)
 
 /-- A concrete open cover, indexed by all trivializing parameter opens. -/
 def frameCover [IsFinite q] (hM : Scheme.Modules.IsInvertible M) : S.OpenCover :=
-  S.openCoverOfIsOpenCover (fun U : FrameOpen q (M := M) => U.1)
+  S.openCoverOfIsOpenCover (fun U : FrameOpen q (M := M) => U.val)
     (frameOpens_isOpenCover q hM)
 
 instance frameCoverPreorder [IsFinite q] (hM : Scheme.Modules.IsInvertible M) :
@@ -96,11 +96,11 @@ instance frameCoverLocallyDirected [IsFinite q] (hM : Scheme.Modules.IsInvertibl
   Scheme.Cover.LocallyDirected.ofIsBasisOpensRange
     (by
       intro U V
-      change U.1 ≤ V.1 ↔ U.1.ι.opensRange ≤ V.1.ι.opensRange
+      change U.val ≤ V.val ↔ U.val.ι.opensRange ≤ V.val.ι.opensRange
       rw [Scheme.Opens.opensRange_ι, Scheme.Opens.opensRange_ι])
     (by
       change TopologicalSpace.Opens.IsBasis
-        (Set.range fun U : FrameOpen q (M := M) => U.1.ι.opensRange)
+        (Set.range fun U : FrameOpen q (M := M) => U.val.ι.opensRange)
       simp only [Scheme.Opens.opensRange_ι]
       exact frameOpens_isBasis q hM)
 
@@ -108,6 +108,6 @@ instance frameCoverLocallyDirected [IsFinite q] (hM : Scheme.Modules.IsInvertibl
 def frameCoverFrame [IsFinite q] (hM : Scheme.Modules.IsInvertible M)
     (U : (frameCover q hM).I₀) :
     (relativeFramePresheaf q M).obj (op (Over.mk ((frameCover q hM).f U))) :=
-  U.2.some
+  U.property.some
 
 end AlgebraicGeometry.GeneralizedJacobian.ScalarFrames

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,8 +26,6 @@ open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 open ProCGroups.Abelian ProCGroups.FiniteStepSolvableQuotients
 
 namespace AnabelianGeometry
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The actual tame group of a proper hyperbolic curve has a torsion-free,
 center-free mixed quotient for the unchanged full Sigma. -/

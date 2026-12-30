@@ -19,7 +19,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundary
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Nyll.SchemeTheory.Divisors.EtaleRegularity
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
+import StacksFrontier.AlgebraicGeometry.ResolutionsAndBounds.IdealSheafResolution
 
 /-!
 # Arithmetic boundaries under finite etale morphisms
@@ -47,35 +48,35 @@ generic points of irreducible components. -/
 lemma mem_genericPoints_image_of_generalizingMap
     {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
     [T0Space X] [QuasiSober Y] {f : X → Y} (hf : GeneralizingMap f)
-    (x : genericPoints X) : f x.1 ∈ genericPoints Y := by
+    (x : genericPoints X) : f x.val ∈ genericPoints Y := by
   rw [genericPoints]
   refine ⟨isIrreducible_singleton.closure, ?_⟩
   intro T hT hsub
   let y : Y := hT.genericPoint
   have hy : IsGenericPoint y (closure T) :=
     hT.isGenericPoint_genericPoint_closure
-  have hfy : f x.1 ∈ closure {y} := by
+  have hfy : f x.val ∈ closure {y} := by
     rw [hy.def]
     apply subset_closure
     exact hsub (subset_closure (Set.mem_singleton _))
   obtain ⟨z, hzx, hzy⟩ := hf (specializes_iff_mem_closure.mpr hfy)
-  have hclosure : closure {z} ⊆ closure {x.1} := by
-    apply x.2.2 isIrreducible_singleton.closure
+  have hclosure : closure {z} ⊆ closure {x.val} := by
+    apply x.property.2 isIrreducible_singleton.closure
     exact closure_minimal
       (Set.singleton_subset_iff.mpr (specializes_iff_mem_closure.mp hzx))
       isClosed_closure
-  have hxz : x.1 ∈ closure {z} := specializes_iff_mem_closure.mp hzx
-  have hzx' : z ∈ closure {x.1} :=
+  have hxz : x.val ∈ closure {z} := specializes_iff_mem_closure.mp hzx
+  have hzx' : z ∈ closure {x.val} :=
     hclosure (subset_closure (Set.mem_singleton _))
-  have hz : z = x.1 := Inseparable.eq <|
+  have hz : z = x.val := Inseparable.eq <|
     inseparable_iff_specializes_and.mpr
       ⟨hzx, specializes_iff_mem_closure.mpr hzx'⟩
-  have hyfx : y = f x.1 := by
+  have hyfx : y = f x.val := by
     rw [← hzy, hz]
   calc
     T ⊆ closure T := subset_closure
     _ = closure {y} := hy.def.symm
-    _ = closure {f x.1} := by rw [hyfx]
+    _ = closure {f x.val} := by rw [hyfx]
 
 /-- A closed generalizing map maps each irreducible component onto an
 irreducible component.  The result is stated with the actual image equality,
@@ -88,65 +89,18 @@ lemma exists_irreducibleComponent_image_eq
     (hZ : Z ∈ irreducibleComponents X) :
     ∃ W : Set Y, W ∈ irreducibleComponents Y ∧ f '' Z = W := by
   let η : genericPoints X := genericPoints.ofComponent ⟨Z, hZ⟩
-  let W : Set Y := closure {f η.1}
-  have hη : IsGenericPoint η.1 Z := genericPoints.isGenericPoint_ofComponent ⟨Z, hZ⟩
+  let W : Set Y := closure {f η.val}
+  have hη : IsGenericPoint η.val Z := genericPoints.isGenericPoint_ofComponent ⟨Z, hZ⟩
   refine ⟨W, mem_genericPoints_image_of_generalizingMap hfgeneral η, ?_⟩
   apply Set.Subset.antisymm
   · rw [← hη.def]
     simpa [W] using
-      (image_closure_subset_closure_image (s := ({η.1} : Set X)) hfc)
+      (image_closure_subset_closure_image (s := ({η.val} : Set X)) hfc)
   · apply closure_minimal
-    · exact Set.singleton_subset_iff.mpr ⟨η.1, hη.mem, rfl⟩
+    · exact Set.singleton_subset_iff.mpr ⟨η.val, hη.mem, rfl⟩
     · exact hfclosed Z (isClosed_of_mem_irreducibleComponents Z hZ)
 
 end TopologicalSpace
-
-namespace CommRingCat
-
-universe u
-
-/-- In a pushout of commutative rings, base-changing a surjection extends
-its kernel to the other leg. -/
-lemma ker_inr_of_isPushout_of_surjective
-    {R A B P : CommRingCat.{u}} {f : R ⟶ A} {g : R ⟶ B}
-    {inl : A ⟶ P} {inr : B ⟶ P}
-    (h : IsPushout f g inl inr) (hf : Function.Surjective f.hom) :
-    RingHom.ker inr.hom = (RingHom.ker f.hom).map g.hom := by
-  let J : Ideal B := (RingHom.ker f.hom).map g.hom
-  let q : B →+* B ⧸ J := Ideal.Quotient.mk J
-  let lift : R ⧸ RingHom.ker f.hom →+* B ⧸ J :=
-    Ideal.Quotient.lift (RingHom.ker f.hom) (q.comp g.hom) (by
-      intro r hr
-      apply Ideal.Quotient.eq_zero_iff_mem.mpr
-      exact Ideal.mem_map_of_mem g.hom hr)
-  let e : R ⧸ RingHom.ker f.hom ≃+* A :=
-    RingHom.quotientKerEquivOfSurjective hf
-  let a : A →+* B ⧸ J := lift.comp e.symm.toRingHom
-  have hcomm : f ≫ ofHom a = g ≫ ofHom q := by
-    ext r
-    change lift (e.symm (f.hom r)) = q (g.hom r)
-    rw [RingHom.quotientKerEquivOfSurjective_symm_apply]
-    rfl
-  let d : P ⟶ of (B ⧸ J) := h.desc (ofHom a) (ofHom q) hcomm
-  apply le_antisymm
-  · intro x hx
-    change x ∈ J
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    change q x = 0
-    have hd := congr($(h.inr_desc (ofHom a) (ofHom q) hcomm).hom x)
-    simp only [hom_comp, RingHom.coe_comp, Function.comp_apply, hom_ofHom] at hd
-    rw [← hd]
-    change d.hom (inr.hom x) = 0
-    rw [show inr.hom x = 0 from hx]
-    exact d.hom.map_zero
-  · rw [Ideal.map_le_iff_le_comap]
-    intro r hr
-    change inr.hom (g.hom r) = 0
-    have hw := congr($(h.w).hom r)
-    simp only [hom_comp, RingHom.coe_comp, Function.comp_apply] at hw
-    rw [← hw, show f.hom r = 0 from hr, map_zero]
-
-end CommRingCat
 
 namespace RingHom
 
@@ -204,13 +158,14 @@ point.  This is the chart-independence source needed for local pullback
 arguments; it follows from the localization compatibility built into
 `IdealSheafData`. -/
 lemma stalkIdeal_eq_map_ideal (I : X.IdealSheafData) (x : X)
-    (U : X.affineOpens) (hxU : x ∈ U.1) :
+    (U : X.affineOpens) (hxU : x ∈ U.val) :
     I.stalkIdeal x =
-      (I.ideal U).map (X.presheaf.germ U.1 x hxU).hom := by
+      (I.ideal U).map (X.presheaf.germ U.val x hxU).hom := by
   apply le_antisymm
-  · refine iSup_le fun V ↦ iSup_le fun hxV ↦ ?_
+  · rw [stalkIdeal, iSup_subtype]
+    refine iSup_le fun V ↦ iSup_le fun hxV ↦ ?_
     obtain ⟨W, hW, hxW, hWle⟩ :=
-      exists_isAffineOpen_mem_and_subset (X := X) (U := U.1 ⊓ V.1)
+      exists_isAffineOpen_mem_and_subset (X := X) (U := U.val ⊓ V.val)
         (x := x) ⟨hxU, hxV⟩
     let W' : X.affineOpens := ⟨W, hW⟩
     have hWU : W' ≤ U := fun z hz ↦ (hWle hz).1
@@ -246,52 +201,6 @@ lemma stalkIdeal_finset_prod {ι : Type*} (s : Finset ι)
   | insert i s hi ih =>
     rw [Finset.prod_insert hi, Finset.prod_insert hi, stalkIdeal_mul, ih]
 
-/-- On any affine source chart lying over an affine target chart, pulling
-back a closed subscheme extends its defining ideal along the actual section
-map. Affineness of the original morphism is not required. -/
-lemma ideal_comap_of_affineOpens
-    (I : X.IdealSheafData) (f : Y ⟶ X)
-    (U : X.affineOpens) (V : Y.affineOpens) (hle : V.1 ≤ f ⁻¹ᵁ U.1) :
-    (I.comap f).ideal V = (I.ideal U).map (f.appLE U.1 V.1 hle).hom := by
-  let i := I.subschemeι
-  let P := pullback f i
-  let fst : P ⟶ Y := pullback.fst f i
-  let snd : P ⟶ I.subscheme := pullback.snd f i
-  let UX : I.subscheme.Opens := i ⁻¹ᵁ U.1
-  let UY : P.Opens := fst ⁻¹ᵁ V.1
-  have H : IsPullback snd fst i f := (IsPullback.of_hasPullback f i).flip
-  have hUY : UY = snd ⁻¹ᵁ UX ⊓ fst ⁻¹ᵁ V.1 := by
-    ext z
-    constructor
-    · intro hz
-      refine ⟨?_, hz⟩
-      change i (snd z) ∈ U.1
-      have hzU : f (fst z) ∈ U.1 := hle hz
-      rw [← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply]
-      exact hzU
-    · exact fun hz => hz.2
-  have hUYsnd : UY ≤ snd ⁻¹ᵁ UX := by
-    rw [hUY]
-    exact inf_le_left
-  have hUX : IsAffineOpen UX := U.2.preimage i
-  have : IsIso (pushoutSection H hle
-      (show UX ≤ i ⁻¹ᵁ U.1 from le_rfl) hUY) :=
-    isIso_pushoutSection_of_isAffineOpen H hle le_rfl hUY U.2 V.2 hUX
-  have hpush : IsPushout (i.appLE U.1 UX le_rfl) (f.appLE U.1 V.1 hle)
-      (snd.appLE UX UY hUYsnd) (fst.appLE V.1 UY le_rfl) :=
-    (isIso_pushoutSection_iff H hle le_rfl hUY).mp inferInstance
-  have hi : i.appLE U.1 UX le_rfl = i.app U.1 := i.appLE_eq_app
-  have hfst : fst.appLE V.1 UY le_rfl = fst.app V.1 := fst.appLE_eq_app
-  have hpush' : IsPushout (i.app U.1) (f.appLE U.1 V.1 hle)
-      (snd.appLE UX UY hUYsnd) (fst.app V.1) := by
-    rw [hi, hfst] at hpush
-    exact hpush
-  rw [comap, Scheme.Hom.ker_apply]
-  change RingHom.ker (fst.app V.1).hom = _
-  rw [CommRingCat.ker_inr_of_isPushout_of_surjective hpush'
-    (i.app_surjective U.1 U.2)]
-  rw [I.ker_subschemeι_app U]
-
 /-- For every scheme morphism, the actual stalk ideal of a pulled-back
 closed subscheme is the extension of its original stalk ideal. -/
 lemma stalkIdeal_comap
@@ -306,7 +215,7 @@ lemma stalkIdeal_comap
   let U' : X.affineOpens := ⟨U, hU⟩
   let V' : Y.affineOpens := ⟨V, hV⟩
   rw [stalkIdeal_eq_map_ideal (I.comap f) y V' hyV,
-    ideal_comap_of_affineOpens I f U' V' hle,
+    ideal_comap_of_isAffineOpen I f U' V' hle,
     stalkIdeal_eq_map_ideal I (f y) U' hfyU, Ideal.map_map, Ideal.map_map]
   have hcompat : f.appLE U V hle ≫ Y.presheaf.germ V y hyV =
       X.presheaf.germ U (f y) hfyU ≫ f.stalkMap y := by
@@ -315,24 +224,6 @@ lemma stalkIdeal_comap
     rw [Category.assoc, TopCat.Presheaf.germ_res']
     exact (f.germ_stalkMap U y hfyU).symm
   exact congrArg (fun g : Γ(X, U) ⟶ Y.presheaf.stalk y => (I.ideal U').map g.hom) hcompat
-
-/-- On an affine target chart, the ideal of a pulled-back closed subscheme is
-the extension of the original ideal. -/
-lemma ideal_comap_preimage_of_isAffineHom
-    (I : X.IdealSheafData) (f : Y ⟶ X) [IsAffineHom f]
-    (U : X.affineOpens) :
-    (I.comap f).ideal ⟨f ⁻¹ᵁ U.1, U.2.preimage f⟩ =
-      (I.ideal U).map (f.app U.1).hom := by
-  simpa only [Scheme.Hom.appLE_eq_app] using
-    ideal_comap_of_affineOpens I f U ⟨f ⁻¹ᵁ U.1, U.2.preimage f⟩ le_rfl
-
-/-- For an affine morphism, the stalk ideal of a pulled-back ideal sheaf is
-the extension of the original stalk ideal. -/
-lemma stalkIdeal_comap_of_isAffineHom
-    (I : X.IdealSheafData) (f : Y ⟶ X) [IsAffineHom f] (y : Y) :
-    (I.comap f).stalkIdeal y =
-      (I.stalkIdeal (f y)).map (f.stalkMap y).hom :=
-  stalkIdeal_comap I f y
 
 /-- Ring homomorphisms commute with the product of an initial segment of a
 parameter family. -/
@@ -355,7 +246,7 @@ lemma IsStrictNormalCrossingsAt.comap_of_finiteEtale
   · exact RingHom.isRegularSystemOfParameters_map_of_flat_of_formallyUnramified_of_essFiniteType
       (f.stalkMap y).hom (Flat.stalkMap f y) (FormallyUnramified.stalkMap f y)
         (LocallyOfFiniteType.stalkMap f y) t ht
-  · rw [stalkIdeal_comap_of_isAffineHom I f y, hideal, Ideal.map_span,
+  · rw [stalkIdeal_comap I f y, hideal, Ideal.map_span,
       Set.image_singleton, initialParameterProduct_map]
 
 /-- Normal crossings at a point are preserved by finite-etale pullback. -/
@@ -398,7 +289,7 @@ instance (I : X.IdealSheafData) (f : Y ⟶ X) [IsFiniteEtale f] :
     IsFiniteEtale (I.comapSubschemeTo f) := by
   dsimp only [comapSubschemeTo]
   apply MorphismProperty.comp_mem @IsFiniteEtale
-  · exact @IsFiniteEtale.mk _ _ _ inferInstance inferInstance
+  · exact IsFiniteEtale.of_stacks (finiteEtale.of_isIso (I.comapIso f).hom)
   · infer_instance
 
 @[reassoc (attr := simp)]
@@ -434,26 +325,26 @@ strict-normal-crossings base-change step. -/
 lemma exists_residueCharacteristicPoint_on_comapComponent
     (D : EffectiveCartierDivisor X) (f : Y ⟶ X) [IsFiniteEtale f]
     (q : ℕ) (hD : D.HasNormalCrossingPointOfResidueCharacteristicOnEachComponent q)
-    (Z : Set (D.1.comap f).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap f).subscheme) :
-    ∃ y : (D.1.comap f).subscheme,
+    (Z : Set (D.val.comap f).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap f).subscheme) :
+    ∃ y : (D.val.comap f).subscheme,
       y ∈ Z ∧
-        ringChar (Y.residueField ((D.1.comap f).subschemeι y)) = q ∧
-          D.IsNormalCrossingsAt (f ((D.1.comap f).subschemeι y)) := by
-  let g := D.1.comapSubschemeTo f
+        ringChar (Y.residueField ((D.val.comap f).subschemeι y)) = q ∧
+          D.IsNormalCrossingsAt (f ((D.val.comap f).subschemeι y)) := by
+  let g := D.val.comapSubschemeTo f
   obtain ⟨W, hW, himage⟩ :=
-    D.1.exists_irreducibleComponent_image_comapSubschemeTo_eq f Z hZ
+    D.val.exists_irreducibleComponent_image_comapSubschemeTo_eq f Z hZ
   obtain ⟨x, hxW, hxchar, hxnc⟩ := hD W hW
   have hximage : x ∈ g '' Z := by
     rw [himage]
     exact hxW
   obtain ⟨y, hyZ, hgy⟩ := hximage
-  change D.1.comapSubschemeTo f y = x at hgy
-  have hpoint : f ((D.1.comap f).subschemeι y) = D.1.subschemeι x := by
-    rw [← Scheme.Hom.comp_apply, ← D.1.comapSubschemeTo_subschemeι]
+  change D.val.comapSubschemeTo f y = x at hgy
+  have hpoint : f ((D.val.comap f).subschemeι y) = D.val.subschemeι x := by
+    rw [← Scheme.Hom.comp_apply, ← D.val.comapSubschemeTo_subschemeι]
     simp only [Scheme.Hom.comp_apply, hgy]
   refine ⟨y, hyZ, ?_, ?_⟩
-  · refine (f.ringChar_residueField_eq ((D.1.comap f).subschemeι y)).trans ?_
+  · refine (f.ringChar_residueField_eq ((D.val.comap f).subschemeι y)).trans ?_
     rw [hpoint]
     exact hxchar
   · rw [hpoint]
@@ -465,16 +356,16 @@ normal crossings. -/
 lemma exists_normalCrossingPointOfResidueCharacteristic_on_comapComponent
     (D : EffectiveCartierDivisor X) (f : Y ⟶ X) [IsFiniteEtale f]
     (q : ℕ) (hD : D.HasNormalCrossingPointOfResidueCharacteristicOnEachComponent q)
-    (Z : Set (D.1.comap f).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap f).subscheme) :
-    ∃ y : (D.1.comap f).subscheme,
+    (Z : Set (D.val.comap f).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap f).subscheme) :
+    ∃ y : (D.val.comap f).subscheme,
       y ∈ Z ∧
-        ringChar (Y.residueField ((D.1.comap f).subschemeι y)) = q ∧
-          (D.1.comap f).IsNormalCrossingsAt ((D.1.comap f).subschemeι y) := by
+        ringChar (Y.residueField ((D.val.comap f).subschemeι y)) = q ∧
+          (D.val.comap f).IsNormalCrossingsAt ((D.val.comap f).subschemeι y) := by
   obtain ⟨y, hyZ, hychar, hync⟩ :=
     D.exists_residueCharacteristicPoint_on_comapComponent f q hD Z hZ
   exact ⟨y, hyZ, hychar,
-    IdealSheafData.IsNormalCrossingsAt.comap_of_finiteEtale D.1 f _ hync⟩
+    IdealSheafData.IsNormalCrossingsAt.comap_of_finiteEtale D.val f _ hync⟩
 
 end EffectiveCartierDivisor
 

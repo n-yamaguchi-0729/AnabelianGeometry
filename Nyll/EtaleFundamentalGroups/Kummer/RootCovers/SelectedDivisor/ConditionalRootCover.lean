@@ -6,9 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Conditional
+public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Iterated
 public import Nyll.SchemeTheory.LocalGeometry.RegularLocal.SystemDomain
-public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.SelectedDivisor.RootCover
+public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedRegularSystem
 
 /-!
 # A selected divisor under a height-two conditional root cover
@@ -33,6 +33,37 @@ open IsLocalRing
 open RingTheory.Sequence
 
 universe u
+
+/--
+After adjoining an `n`th root of the first member of a regular parameter pair,
+the second member remains a prime regular divisor.  The root cover and the
+quotient by that selected divisor are regular local domains.
+-/
+theorem oneRootCover_selectedDivisor_geometry
+    {R : Type u} [CommRing R] [IsDomain R] [IsLocalRing R]
+    [IsNoetherianRing R]
+    {n : ℕ} (hn : 0 < n) {x y : R}
+    (hreg : IsRegular R [x, y])
+    (hgen : Ideal.ofList [x, y] = maximalIdeal R) :
+    let n₁ : Fin 1 → ℕ := fun _ ↦ n
+    let a₁ : Fin 1 → R := fun _ ↦ x
+    let B := iteratedRadical R 1 n₁ a₁
+    IsRegularLocalRing B ∧ IsDomain B ∧
+      Prime (algebraMap R B y) ∧
+      IsDomain (B ⧸ Ideal.span ({algebraMap R B y} : Set B)) ∧
+      IsRegularLocalRing
+        (B ⧸ Ideal.span ({algebraMap R B y} : Set B)) := by
+  dsimp only
+  let n₁ : Fin 1 → ℕ := fun _ ↦ n
+  let a₁ : Fin 1 → R := fun _ ↦ x
+  have hn₁ : ∀ i, 0 < n₁ i := fun _ ↦ hn
+  have ha : List.ofFn a₁ ++ [y] = [x, y] := by
+    simp only [a₁, List.ofFn_succ, List.ofFn_zero, List.cons_append, List.nil_append]
+  have hr : IsRegular R (List.ofFn a₁ ++ [y]) := ha.symm ▸ hreg
+  have hg : Ideal.ofList (List.ofFn a₁ ++ [y]) = maximalIdeal R := ha.symm ▸ hgen
+  have hB := iteratedRadical_regularSystem_geometry n₁ a₁ [y] hn₁ hr hg
+  exact ⟨hB.2.2.1, hB.2.1,
+    iteratedRadicalRemainingParameter_geometry n₁ a₁ [y] hn₁ hr hg y List.mem_cons_self⟩
 
 /-- If every iterated radical stage after the first has exponent one, the
 whole tower is canonically equivalent to its first root-adjunction. -/

@@ -1,14 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleCohomology.Classical.CoefficientSheaves
 public import Nyll.EtaleCohomology.Classical.Etale
-public import Nyll.EtaleCohomology.Classical.ModuleCohomology
 public import Nyll.EtaleCohomology.Sites.ConstantCoefficientComparison
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.Adjunction.Basic
@@ -64,14 +62,6 @@ instance etaleRestrictCoefficientsAdditive :
     intro F G a b
     ext U x
     rfl
-
-/-- Forgetting after restriction leaves the same underlying abelian sheaf. -/
-theorem etaleRestrictCoefficients_forget :
-    etaleRestrictCoefficients X f ⋙
-        Classical.forgetCoefficients.{u + 1, u, u, u}
-          (J := X.smallEtaleTopology) (R := R) =
-      Classical.forgetCoefficients.{u + 1, u, u, u}
-        (J := X.smallEtaleTopology) (R := S) := rfl
 
 /-- The original ring homomorphism, regarded as a map to the restricted
 regular module. -/

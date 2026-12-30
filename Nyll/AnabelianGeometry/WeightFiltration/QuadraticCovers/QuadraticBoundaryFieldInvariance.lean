@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -69,7 +69,7 @@ def quadraticBoundaryCoordinateField_restrictAut (α : Gal(κ/k)) :
   right_inv x := Subtype.ext (α.apply_symm_apply x.val)
   map_mul' x y := Subtype.ext (map_mul α x.val y.val)
   map_add' x y := Subtype.ext (map_add α x.val y.val)
-  commutes' c := Subtype.ext (α.commutes c)
+  map_smul' c x := Subtype.ext (map_smul α c x.val)
 
 @[simp] theorem quadraticBoundaryCoordinateField_restrictAut_coe
     (α : Gal(κ/k)) (x : quadraticBoundaryCoordinateField k κ β r) :

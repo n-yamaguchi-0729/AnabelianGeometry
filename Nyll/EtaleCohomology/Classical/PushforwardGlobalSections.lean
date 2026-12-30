@@ -40,23 +40,4 @@ def etaleAbelianPushforwardGlobalSectionsIso
       F.obj.obj (op (Scheme.Etale.mk (𝟙 X))) :=
   F.obj.mapIso (baseChangeIdentityIso f).op
 
-/-- The actual global section comparison is natural in the sheaf. -/
-theorem etaleAbelianPushforwardGlobalSectionsIso_naturality
-    {F G : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}} (a : F ⟶ G) :
-    ((etaleAbelianPushforward f).map a).hom.app (op (Scheme.Etale.mk (𝟙 Y))) ≫
-      (etaleAbelianPushforwardGlobalSectionsIso f G).hom =
-    (etaleAbelianPushforwardGlobalSectionsIso f F).hom ≫
-      a.hom.app (op (Scheme.Etale.mk (𝟙 X))) :=
-  (a.hom.naturality (baseChangeIdentityIso f).hom.op).symm
-
-/-- The actual direct-image comparison bundled as a natural isomorphism
-of abelian global-section evaluation functors. -/
-def etaleAbelianPushforwardGlobalSectionsNatIso :
-    etaleAbelianPushforward f ⋙ sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u} ⋙
-      (evaluation Y.Etaleᵒᵖ AddCommGrpCat.{u}).obj (op (Scheme.Etale.mk (𝟙 Y))) ≅
-    sheafToPresheaf X.smallEtaleTopology AddCommGrpCat.{u} ⋙
-      (evaluation X.Etaleᵒᵖ AddCommGrpCat.{u}).obj (op (Scheme.Etale.mk (𝟙 X))) :=
-  NatIso.ofComponents (etaleAbelianPushforwardGlobalSectionsIso f)
-    (fun a => etaleAbelianPushforwardGlobalSectionsIso_naturality f a)
-
 end EtaleCohomology

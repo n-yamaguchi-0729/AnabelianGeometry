@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,64 +56,6 @@ theorem rationalEllAdicCup_tmul (a b c : ℕ) (h : a + b = c)
           ((r ⊗ₜ[ℤ_[ℓ]] x) ⊗ₜ[ℚ_[ℓ]] (s ⊗ₜ[ℤ_[ℓ]] y))) = _
   rw [TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul,
     LinearMap.baseChange_tmul, TensorProduct.lift.tmul]
-
-/-- Associativity of the original rational adic cup product. -/
-theorem rationalEllAdicCup_assoc
-    (a b c ab bc abc : ℕ) (hab : a + b = ab) (hbc : b + c = bc)
-    (habc : a + b + c = abc)
-    (x : rationalEllAdicCohomology ℓ X a) (y : rationalEllAdicCohomology ℓ X b)
-    (z : rationalEllAdicCohomology ℓ X c) :
-    rationalEllAdicCup X ℓ ab c abc (by omega)
-        (rationalEllAdicCup X ℓ a b ab hab x y) z =
-      rationalEllAdicCup X ℓ a bc abc (by omega) x
-        (rationalEllAdicCup X ℓ b c bc hbc y z) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul r x =>
-      induction y using TensorProduct.inductionOn with
-      | tmul s y =>
-          induction z using TensorProduct.inductionOn with
-          | tmul t z =>
-              simp only [rationalEllAdicCup_tmul,
-                ellAdicCup_assoc X ℓ a b c ab bc abc hab hbc habc, mul_assoc]
-              rfl
-          | add z z' hz hz' =>
-              let F : rationalEllAdicCohomology ℓ X c →ₗ[ℚ_[ℓ]]
-                  rationalEllAdicCohomology ℓ X abc :=
-                rationalEllAdicCup X ℓ ab c abc (by omega)
-                  (rationalEllAdicCup X ℓ a b ab hab
-                    (r ⊗ₜ[ℤ_[ℓ]] x) (s ⊗ₜ[ℤ_[ℓ]] y))
-              let G : rationalEllAdicCohomology ℓ X c →ₗ[ℚ_[ℓ]]
-                  rationalEllAdicCohomology ℓ X abc :=
-                (rationalEllAdicCup X ℓ a bc abc (by omega)
-                  (r ⊗ₜ[ℤ_[ℓ]] x)).comp
-                    (rationalEllAdicCup X ℓ b c bc hbc (s ⊗ₜ[ℤ_[ℓ]] y))
-              exact (F.map_add z z').trans
-                ((congrArg₂ (fun u v : rationalEllAdicCohomology ℓ X abc => u + v)
-                  hz hz').trans (G.map_add z z').symm)
-      | add y y' hy hy' =>
-          let F : rationalEllAdicCohomology ℓ X b →ₗ[ℚ_[ℓ]]
-              rationalEllAdicCohomology ℓ X abc :=
-            ((rationalEllAdicCup X ℓ ab c abc (by omega)).flip z).comp
-              (rationalEllAdicCup X ℓ a b ab hab (r ⊗ₜ[ℤ_[ℓ]] x))
-          let G : rationalEllAdicCohomology ℓ X b →ₗ[ℚ_[ℓ]]
-              rationalEllAdicCohomology ℓ X abc :=
-            (rationalEllAdicCup X ℓ a bc abc (by omega) (r ⊗ₜ[ℤ_[ℓ]] x)).comp
-              ((rationalEllAdicCup X ℓ b c bc hbc).flip z)
-          exact (F.map_add y y').trans
-            ((congrArg₂ (fun u v : rationalEllAdicCohomology ℓ X abc => u + v)
-              hy hy').trans (G.map_add y y').symm)
-  | add x x' hx hx' =>
-      let F : rationalEllAdicCohomology ℓ X a →ₗ[ℚ_[ℓ]]
-          rationalEllAdicCohomology ℓ X abc :=
-        ((rationalEllAdicCup X ℓ ab c abc (by omega)).flip z).comp
-          ((rationalEllAdicCup X ℓ a b ab hab).flip y)
-      let G : rationalEllAdicCohomology ℓ X a →ₗ[ℚ_[ℓ]]
-          rationalEllAdicCohomology ℓ X abc :=
-        (rationalEllAdicCup X ℓ a bc abc (by omega)).flip
-          (rationalEllAdicCup X ℓ b c bc hbc y z)
-      exact (F.map_add x x').trans
-        ((congrArg₂ (fun u v : rationalEllAdicCohomology ℓ X abc => u + v)
-          hx hx').trans (G.map_add x x').symm)
 
 /-- The original integral cup unit, extended to rational coefficients. -/
 def rationalEllAdicCupUnit : rationalEllAdicCohomology ℓ X 0 :=

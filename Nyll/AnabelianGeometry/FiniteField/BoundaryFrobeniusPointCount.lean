@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -264,7 +264,7 @@ theorem exists_boundaryFrobenius_rationalPoint_trace
     let ξ := X.genericExtensionMorphism Ω
     ∃ T : Module.End ℚ_[ℓ] (ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicBoundarySpace M j ℓ),
       (rationalEllAdicBoundaryMap M j hj ξ ℓ hℓ).comp
-          (rationalEllAdicPullback θU.inv ℓ 1) =
+          (rationalEllAdicCohomologyPullback ℓ θU.inv 1) =
         T.comp (rationalEllAdicBoundaryMap M j hj ξ ℓ hℓ) ∧
       LinearMap.trace ℚ_[ℓ] (ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicBoundarySpace M j ℓ) T =
         (Fintype.card k : ℚ_[ℓ]) *

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -95,35 +95,8 @@ theorem fieldGaloisSections_transition_action
     fieldGaloisEtaleTransition_deck, op_comp, F.obj.map_comp]
   rfl
 
-/-- Actual restriction of field sections as an equivariant coefficient map
-for the restriction homomorphism on Galois groups. -/
-def fieldGaloisSectionsTransitionRepHom
-    (F : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}) :
-    Rep.res (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L)
-      (fieldGaloisSheafSectionsRep K L F) ⟶
-        fieldGaloisSheafSectionsRep K M F :=
-  Rep.ofHom
-    ⟨(F.obj.map (fieldGaloisEtaleTransition K L M).op).hom.toIntLinearMap,
-      fun σ => by
-        apply LinearMap.ext
-        intro s
-        exact fieldGaloisSections_transition_action K L M F σ s⟩
-
 end EtaleCohomology
 
 namespace EtaleCohomology
-
-/-- The finite-stage cohomology map uses actual geometric coefficient
-restriction together with Galois inflation, in every degree. -/
-def fieldGaloisCohomologyTransition
-    (K L M : Type) [Field K] [Field L] [Field M]
-    [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
-    [FiniteDimensional K L] [FiniteDimensional K M]
-    [IsGalois K L] [IsGalois K M]
-    (F : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{0}) (n : ℕ) :
-    groupCohomology (fieldGaloisSheafSectionsRep K L F) n ⟶
-      groupCohomology (fieldGaloisSheafSectionsRep K M F) n :=
-  groupCohomology.map (AlgEquiv.restrictNormalHom L)
-    (fieldGaloisSectionsTransitionRepHom K L M F) n
 
 end EtaleCohomology

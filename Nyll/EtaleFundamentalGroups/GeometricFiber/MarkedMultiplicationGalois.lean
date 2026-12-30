@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -125,15 +125,21 @@ def unitGeomToBase : π₁ᵉᵗ(unitK) →ₜ* π₁ᵉᵗ(bmap ≫ unitF) :=
     ((baseChange_unit_point_fst G bmap (𝟙 _)).trans
       (congrArg (· ≫ unitF) (Category.id_comp bmap)))
 
+local instance properGeometricProjection : IsProper (baseChangeStr bmap f) :=
+  inferInstanceAs (IsProper (Limits.pullback.snd f bmap))
+
+local instance smoothGeometricProjection : Smooth (baseChangeStr bmap f) :=
+  inferInstanceAs (Smooth (Limits.pullback.snd f bmap))
+
 /-- The original torsion monodromy is coefficient-equivariant for the actual
 arithmetic conjugation supplied by the rational unit. -/
 theorem multiplicationMonodromy_rationalUnit_conjugate
     (n : unitIndices F) (σ : Gal(K/F)) (a b : π₁ᵉᵗ(unitK))
     (h : unitGeomToBase G b = fieldSourceAbsoluteGaloisHom F K unitF σ *
       unitGeomToBase G a * (fieldSourceAbsoluteGaloisHom F K unitF σ)⁻¹) :
-    let nK : unitIndices K := ⟨n.1, by
-      change IsUnit ((n.1 : ℕ) : K)
-      simpa only [map_natCast] using n.2.map (algebraMap F K)⟩
+    let nK : unitIndices K := ⟨n.val, by
+      change IsUnit ((n.val : ℕ) : K)
+      simpa only [map_natCast] using n.property.map (algebraMap F K)⟩
     let E := G.algPointsBaseChangeEquiv hc geomGroup geomComm (fun _ _ _ => rfl)
     E (monodromy geomGroup geomComm nK b).val =
       AlgPoints.map σ.toAlgHom (E (monodromy geomGroup geomComm nK a).val) := by
@@ -144,12 +150,12 @@ theorem multiplicationMonodromy_rationalUnit_conjugate
   let W := cover G hc n
   let Wbar := cover geomGroup geomComm nK
   let i : Wbar ≅ (FiniteEtale.pullback pr).obj W :=
-    G.unitMultiplicationCoverBaseChangeIso hc bmap n.1 n.2 nK.2
+    G.unitMultiplicationCoverBaseChangeIso hc bmap n.val n.property nK.property
   let z := unit geomGroup geomComm nK
   let τ (v : (fiber unitK).obj Wbar) : (fiber (bmap ≫ unitF)).obj W :=
     pointedPullbackFiberPoint pr unitK (bmap ≫ unitF) hpt W ((fiber unitK).map i.hom v)
   have hi : i.hom.left ≫ pullback.fst W.hom pr = pr :=
-    (G.isPullback_baseChange_schemeNsmul bmap n.1).flip.isoPullback_hom_fst
+    (G.isPullback_baseChange_schemeNsmul bmap n.val).flip.isoPullback_hom_fst
   have hτ (v : (fiber unitK).obj Wbar) :
       (fiberObjEquivHom (bmap ≫ unitF) W (τ v)).left =
         (fiberObjEquivHom unitK Wbar v).left ≫ pr := by
@@ -165,7 +171,7 @@ theorem multiplicationMonodromy_rationalUnit_conjugate
       let Wn := cover geomGroup geomComm nK
       let e := fiberObjEquivHom unitK Wn
       let u₀ : Over.mk unitK ⟶ Wn.toComma :=
-        Over.homMk unitK (RelativeGroupLaw.unit_comp_schemeNsmul geomGroup (nK.1 : ℕ))
+        Over.homMk unitK (RelativeGroupLaw.unit_comp_schemeNsmul geomGroup (nK.val : ℕ))
       have hu : unit geomGroup geomComm nK = e.symm u₀ :=
         unit_eq_liftedPoint geomGroup geomComm nK
       change (e (unit geomGroup geomComm nK)).left = u₀.left

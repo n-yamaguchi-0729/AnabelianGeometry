@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,6 +21,8 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits AlgebraicGeometry.FiniteEtale
 open EtaleCohomology.Classical EtaleFundamentalGroups
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology
+  finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic)
 open EtaleFundamentalGroups.Cohomology EtaleFundamentalGroups.Tame ProCGroups ProCGroups.Abelian
 open TopologicalSpace
 
@@ -60,9 +62,9 @@ theorem exists_geometricCharacterFrobenius
     let J := geometricCharacterEquiv k κ c j xi p hp
     let θ : pullback b (j ≫ c) ≅ pullback b (j ≫ c) :=
       coefficientBaseChangeIso k κ (j ≫ c) (FiniteField.frobeniusAlgEquivOfAlgebraic k κ)
-    let T := rationalEllAdicPullback θ.inv p 1
+    let T := rationalEllAdicCohomologyPullback p θ.inv 1
     ∃ g : π₁ᵗ(c, j, x₀), πt g = FiniteField.frobeniusAlgEquivOfAlgebraic k κ ∧
-      let G := (padicCharacterPullback p (ContinuousMonoidHom.toContinuousMonoidHom
+      let G := (padicCharacterPullback p (ContinuousMonoidHom.ofClass
         (Subgroup.conjNormalContinuousMulEquiv D g))).baseChange ℚ_[p]
       ∀ a, J (T a) = G (J a) := by
   intro D _moduleD J θ T
@@ -72,11 +74,11 @@ theorem exists_geometricCharacterFrobenius
   let s := pullbackSymmetry b (j ≫ c)
   let hrev : ConnectedSpace ↑(pullback (j ≫ c) b) :=
     s.hom.homeomorph.connectedSpace_iff.mp inferInstance
-  let R := rationalEllAdicPullback s.inv p 1
+  let R := rationalEllAdicCohomologyPullback p s.inv 1
   let E := tameArithmeticRationalCharacterEquiv k κ c j xi p hp
   let σ := FiniteField.frobeniusAlgEquivOfAlgebraic k κ
   let Frob : Module.End ℚ_[p] (rationalEllAdicCohomology p (pullback (j ≫ c) b) 1) :=
-    rationalEllAdicFrobenius p k κ U 1
+    finiteFieldFrobeniusRationalEllAdicCohomology k κ U p 1
   let τ : pullback (j ≫ c) b ⟶ pullback (j ≫ c) b := Scheme.constantFieldTwist k κ U σ.symm
   have hs : θ.inv ≫ s.hom = s.hom ≫ τ :=
     coefficientBaseChangeIso_inv_pullbackSymmetry k κ U σ
@@ -91,9 +93,11 @@ theorem exists_geometricCharacterFrobenius
       _ = s.inv ≫ (θ.inv ≫ s.hom) := congrArg (fun f => s.inv ≫ f) hs.symm
       _ = (s.inv ≫ θ.inv) ≫ s.hom := (Category.assoc s.inv θ.inv s.hom).symm
   have hR : Frob.comp R = R.comp T := by
-    change (rationalEllAdicFrobenius p k κ U 1).comp (rationalEllAdicPullback s.inv p 1) =
-      (rationalEllAdicPullback s.inv p 1).comp (rationalEllAdicPullback θ.inv p 1)
-    rw [rationalEllAdicFrobenius_eq_inverseArithmetic]
+    change (finiteFieldFrobeniusRationalEllAdicCohomology k κ U p 1).comp
+        (rationalEllAdicCohomologyPullback p s.inv 1) =
+      (rationalEllAdicCohomologyPullback p s.inv 1).comp
+        (rationalEllAdicCohomologyPullback p θ.inv 1)
+    rw [finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic]
     exact rationalEllAdicH1Pullback_square (xi ≫ s.hom) p s.inv τ θ.inv hsInv
   intro G a
   have h : Frob (R a) = R (T a) := LinearMap.congr_fun hR a

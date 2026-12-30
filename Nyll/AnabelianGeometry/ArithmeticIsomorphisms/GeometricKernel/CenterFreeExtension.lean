@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -131,7 +131,7 @@ theorem existsUnique_overQuotientEquiv_of_centerFree_kernels
       apply Continuous.subtype_mk
       change Continuous (fun g : G => g * (x : G) * g⁻¹)
       exact (continuous_id.mul continuous_const).mul continuous_inv
-    exact isClosed_eq (continuous_subtype_val.comp (e.continuous.comp (hc.comp continuous_fst)))
+    exact isClosed_eq (continuous_subtypeVal.comp (e.continuous.comp (hc.comp continuous_fst)))
       ((continuous_snd.mul continuous_const).mul continuous_snd.inv)
   let E := ContinuousMulEquiv.ofBijectiveCompactToT2 F
     (continuous_of_isClosed_graph hclosed) ⟨hi, hs⟩

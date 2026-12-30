@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,6 +25,7 @@ variable (k κ : Type) [Field k] [Field κ] [Algebra k κ] [IsAlgClosed κ]
   {C U : Scheme} [IsIntegral U] (c : C ⟶ Spec (.of k)) [GeometricallyIntegral c]
   [SmoothOfRelativeDimension 1 c] [IsProper c] (j : U ⟶ C) [IsOpenImmersion j]
 
+omit [IsProper c] in
 /-- The original open has nonempty complement precisely when there is an
 actual boundary point over the algebraically closed coefficient field. -/
 theorem geometricBoundaryPoint_nonempty_iff_range_compl :

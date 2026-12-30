@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.Abhyankar.KummerAlgebra
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SplitCoverSemilinearInvariants
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SplitKummerCoverOrbits
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.StrictHenselianCoverSplitting
@@ -43,10 +44,13 @@ theorem exists_strictHenselianKummerInvariants_algEquiv_pi
       Nonempty (S ≃ₐ[R] ((ω : Ω) → RootChart[a,m ω])) := by
   intro S
   let D := RootChart[a,n]
-  let : IsLocalRing D := isLocalRing_adjoinRoot_X_pow_sub_C hn ha
+  let : NeZero n := ⟨hn.ne'⟩
+  let : StrictlyHenselianLocalRing R := { toIsSepClosed := inferInstance }
+  let : StrictlyHenselianLocalRing D :=
+    AlgebraicGeometry.Abhyankar.strictlyHenselianLocalRing R n ha
   let k := IsLocalRing.ResidueField D
   let I := PrimeSpectrum (k ⊗[D] E)
-  obtain ⟨s, _⟩ := exists_finiteEtale_strictHenselian_adjoinRoot_algEquiv_pi R E a ha n hn
+  obtain ⟨s, _⟩ := exists_finiteEtale_strictHenselian_algEquiv_pi D E
   let X := CommAlgCat.FiniteEtale.of D E
   let F := CommAlgCat.FiniteEtale.baseChange D k
   let : IsArtinianRing (k ⊗[D] E) := inferInstanceAs (IsArtinianRing (F.obj X))

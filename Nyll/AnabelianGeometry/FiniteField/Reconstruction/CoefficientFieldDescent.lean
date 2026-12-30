@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -97,13 +97,13 @@ theorem existsUnique_original_fieldEquiv_of_coefficientAction
     let hp₁ := TameGenericMarking.projection_denseRange k κ (j₁ ≫ c₁) M₁
     let hp₂ := TameGenericMarking.projection_denseRange k κ (j₂ ≫ c₂) M₂
     ∃! ψ₀ : X₁.functionField ≃+* X₂.functionField,
-      ∀ z, p₂.functionFieldMap hp₂ (ψ₀ z) = ψ (p₁.functionFieldMap hp₁ z) := by
+      ∀ z, p₂.denseFieldMap hp₂ (ψ₀ z) = ψ (p₁.denseFieldMap hp₁ z) := by
   intro M₁ M₂ p₁ p₂ hp₁ hp₂
   classical
   let : Fintype k := Fintype.ofFinite k
   let γ := FiniteField.frobeniusAlgEquivOfAlgebraic k κ
-  let i₁ := p₁.functionFieldMap hp₁
-  let i₂ := p₂.functionFieldMap hp₂
+  let i₁ := p₁.denseFieldMap hp₁
+  let i₂ := p₂.denseFieldMap hp₂
   have hfixed₁ (z : (Y₁).functionField) :
       coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ z = z ↔
         z ∈ Set.range i₁ :=
@@ -149,7 +149,7 @@ theorem exists_constantCover_fieldEquiv_of_original
     let p₂ := Limits.pullback.snd (Spec.algebraMap k κ) (j₂ ≫ c₂)
     let hp₁ := TameGenericMarking.projection_denseRange k κ (j₁ ≫ c₁) M₁
     let hp₂ := TameGenericMarking.projection_denseRange k κ (j₂ ≫ c₂) M₂
-    (∀ z, ψ (p₁.functionFieldMap hp₁ z) = p₂.functionFieldMap hp₂ (ψ₀ z)) →
+    (∀ z, ψ (p₁.denseFieldMap hp₁ z) = p₂.denseFieldMap hp₂ (ψ₀ z)) →
     ∀ (E : IntermediateField k κ) [FiniteDimensional k E],
       have _ : Finite E := Module.finite_of_finite k
       have _ : IsAlgClosure E κ :=
@@ -173,14 +173,20 @@ theorem exists_constantCover_fieldEquiv_of_original
             baseToFunctionField (jE₂ ≫ cE₂) (σE a) := by
   intro M₁ M₂ p₁ p₂ hp₁ hp₂ hψ₀ E finiteE finiteCardE closureE separableE etaleE
     WE₁ WE₂ cE₁ cE₂ jE₁ jE₂
-  let : Algebra X₁.functionField (Y₁).functionField := (p₁.functionFieldMap hp₁).toAlgebra
-  let : Algebra X₂.functionField (Y₂).functionField := (p₂.functionFieldMap hp₂).toAlgebra
+  have : IrreducibleSpace Y₁ :=
+    @irreducibleSpace_of_isIntegral Y₁ (originalGeometricOpen_isIntegral k κ c₁ j₁)
+  have : IrreducibleSpace Y₂ :=
+    @irreducibleSpace_of_isIntegral Y₂ (originalGeometricOpen_isIntegral k κ c₂ j₂)
+  let : Algebra X₁.functionField (Y₁).functionField := (p₁.denseFieldMap hp₁).toAlgebra
+  let : Algebra X₂.functionField (Y₂).functionField := (p₂.denseFieldMap hp₂).toAlgebra
   let β₁ := constantCoverGeometricFunctionFieldMap k κ E c₁ j₁
   let β₂ := constantCoverGeometricFunctionFieldMap k κ E c₂ j₂
   have hmap : β₁.fieldRange.map ψ.toRingHom = β₂.fieldRange := by
     rw [TameGenericMarking.constantCoverGeometricFunctionFieldMap_range k κ E c₁ j₁ M₁,
       TameGenericMarking.constantCoverGeometricFunctionFieldMap_range k κ E c₂ j₂ M₂]
-    exact FieldTheory.finiteConstantCompositum_map_eq_of_baseEquiv E σ ψ hcoeff ψ₀ hψ₀
+    have h := FieldTheory.finiteConstantCompositum_map_eq_of_baseEquiv E σ ψ hcoeff ψ₀ hψ₀
+    rw [IntermediateField.adjoin_toSubfield, IntermediateField.adjoin_toSubfield] at h
+    exact h
   obtain ⟨e, he, he_unique⟩ :=
     FieldTheory.existsUnique_ringEquiv_of_fieldRange_map_eq β₁ β₂ ψ hmap
   obtain ⟨σE, hσE, _⟩ := FieldTheory.exists_unique_finiteConstantRingEquiv
@@ -238,6 +244,10 @@ theorem exists_cofinal_constantCover_fieldEquiv
               ψ (constantCoverGeometricFunctionFieldMap k κ E c₁ j₁ z)) ∧
             ∀ a, e (baseToFunctionField (jE₁ ≫ cE₁) a) =
               baseToFunctionField (jE₂ ≫ cE₂) (σE a) := by
+  have : IrreducibleSpace Y₁ :=
+    @irreducibleSpace_of_isIntegral Y₁ (originalGeometricOpen_isIntegral k κ c₁ j₁)
+  have : IrreducibleSpace Y₂ :=
+    @irreducibleSpace_of_isIntegral Y₂ (originalGeometricOpen_isIntegral k κ c₂ j₂)
   let : Algebra k X₁.functionField := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
   let : Algebra k X₂.functionField := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
   have : Algebra.EssFiniteType k X₁.functionField := essFiniteType_functionField (j₁ ≫ c₁)
@@ -252,8 +262,8 @@ theorem exists_cofinal_constantCover_fieldEquiv
     Limits.pullback.fst (Spec.algebraMap k κ) c₂
   let hp₁ := TameGenericMarking.projection_denseRange k κ (j₁ ≫ c₁) M₁
   let hp₂ := TameGenericMarking.projection_denseRange k κ (j₂ ≫ c₂) M₂
-  let : Algebra X₁.functionField (Y₁).functionField := (p₁.functionFieldMap hp₁).toAlgebra
-  let : Algebra X₂.functionField (Y₂).functionField := (p₂.functionFieldMap hp₂).toAlgebra
+  let : Algebra X₁.functionField (Y₁).functionField := (p₁.denseFieldMap hp₁).toAlgebra
+  let : Algebra X₂.functionField (Y₂).functionField := (p₂.denseFieldMap hp₂).toAlgebra
   have hsq₁ : IsPullback p₁ q₁ (j₁ ≫ c₁) (Spec.algebraMap k κ) := by
     rw [show q₁ = Limits.pullback.fst (Spec.algebraMap k κ) (j₁ ≫ c₁) from
       originalGeometricOpen_structure k κ c₁ j₁]
@@ -279,7 +289,9 @@ theorem exists_cofinal_constantCover_fieldEquiv
   have hmap : β₁.fieldRange.map ψ.toRingHom = β₂.fieldRange := by
     rw [TameGenericMarking.constantCoverGeometricFunctionFieldMap_range k κ E c₁ j₁ M₁,
       TameGenericMarking.constantCoverGeometricFunctionFieldMap_range k κ E c₂ j₂ M₂]
-    exact htail E hE₀E
+    have h := htail E hE₀E
+    rw [IntermediateField.adjoin_toSubfield, IntermediateField.adjoin_toSubfield] at h
+    exact h
   obtain ⟨e, he, he_unique⟩ :=
     FieldTheory.existsUnique_ringEquiv_of_fieldRange_map_eq β₁ β₂ ψ hmap
   obtain ⟨σE, hσE, _⟩ := FieldTheory.exists_unique_finiteConstantRingEquiv

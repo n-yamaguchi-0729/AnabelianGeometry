@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,8 +41,8 @@ variable {X : Scheme.{u}} [IsIntegral X] {M : X.Modules}
 an actual local frame. -/
 def invertibleFrameGenericUnitQuotient
     (U : X.Opens) [Nonempty U] (s : Γ(M, U)) (hs : IsFrameOn s U) :
-    (etaleGenericUnitQuotient X).obj.obj (op ((zariskiToEtale X).obj U)) :=
-  genericPointRationalUnitQuotientHom X ((zariskiToEtale X).obj U)
+    (etaleGenericUnitQuotient X).obj.obj (op ((opensToEtale X).obj U)) :=
+  genericPointRationalUnitQuotientHom X ((opensToEtale X).obj U)
     (Additive.ofMul (hM.frameRationalUnit U s hs))
 
 /-- The original restriction map takes an actual frame class to the
@@ -51,15 +51,15 @@ theorem invertibleFrameGenericUnitQuotient_restrict
     {U V : X.Opens} [Nonempty U] [Nonempty V] (h : V ≤ U)
     (s : Γ(M, U)) (hs : IsFrameOn s U) :
     (etaleGenericUnitQuotient X).obj.map
-        ((zariskiToEtale X).map (homOfLE h)).op
+        ((opensToEtale X).map (homOfLE h)).op
           (invertibleFrameGenericUnitQuotient hM U s hs) =
       invertibleFrameGenericUnitQuotient hM V (M.presheaf.map (homOfLE h).op s)
         ((hs.map (homOfLE h)).mono h) := by
   change (etaleGenericUnitQuotient X).obj.map
-      ((zariskiToEtale X).map (homOfLE h)).op
-        (genericPointRationalUnitQuotientSection X ((zariskiToEtale X).obj U)
+      ((opensToEtale X).map (homOfLE h)).op
+        (genericPointRationalUnitQuotientSection X ((opensToEtale X).obj U)
           (Additive.ofMul (hM.frameRationalUnit U s hs))) =
-    genericPointRationalUnitQuotientSection X ((zariskiToEtale X).obj V)
+    genericPointRationalUnitQuotientSection X ((opensToEtale X).obj V)
       (Additive.ofMul (hM.frameRationalUnit V (M.presheaf.map (homOfLE h).op s)
         ((hs.map (homOfLE h)).mono h)))
   rw [genericPointRationalUnitQuotientSection_naturality,
@@ -75,9 +75,9 @@ theorem invertibleFrameGenericUnitQuotient_eq
   obtain ⟨a, ha⟩ := hM.frameRationalUnit_transition U s t hs ht
   unfold invertibleFrameGenericUnitQuotient
   rw [ha]
-  change genericPointRationalUnitQuotientHom X ((zariskiToEtale X).obj U)
+  change genericPointRationalUnitQuotientHom X ((opensToEtale X).obj U)
       (Additive.ofMul (hM.frameRationalUnit U s hs)) =
-    genericPointRationalUnitQuotientHom X ((zariskiToEtale X).obj U)
+    genericPointRationalUnitQuotientHom X ((opensToEtale X).obj U)
       (Additive.ofMul (Units.map (X.germToFunctionField U).hom.toMonoidHom a) +
         Additive.ofMul (hM.frameRationalUnit U s hs))
   rw [map_add, genericPointRationalUnitQuotientHom_open_unit, zero_add]
@@ -88,15 +88,15 @@ theorem invertibleFrames_genericUnit_overlap
     (U V : X.Opens) [Nonempty U] [Nonempty V]
     (s : Γ(M, U)) (t : Γ(M, V)) (hs : IsFrameOn s U) (ht : IsFrameOn t V) :
     (etaleGenericUnitQuotient X).obj.map
-        ((zariskiToEtale X).map (Opens.infLELeft U V)).op
+        ((opensToEtale X).map (Opens.infLELeft U V)).op
           (invertibleFrameGenericUnitQuotient hM U s hs) =
       (etaleGenericUnitQuotient X).obj.map
-        ((zariskiToEtale X).map (Opens.infLERight U V)).op
+        ((opensToEtale X).map (Opens.infLERight U V)).op
           (invertibleFrameGenericUnitQuotient hM V t ht) := by
   obtain ⟨x⟩ := (show Nonempty U from inferInstance)
   obtain ⟨y⟩ := (show Nonempty V from inferInstance)
   obtain ⟨z, hz⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen
-    ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
+    ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
   have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨z, hz⟩⟩
   have hleft := invertibleFrameGenericUnitQuotient_restrict hM
     (U := U) (V := U ⊓ V) inf_le_left s hs

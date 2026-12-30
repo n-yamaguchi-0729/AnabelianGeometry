@@ -6,12 +6,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Purity.AffineCompleteBaseChange
+public import Mathlib.RingTheory.AdicCompletion.Noetherian
+import Mathlib.RingTheory.Henselian
+import StacksFrontier.RingTheory.AdicCompletion.Basic
+import StacksFrontier.RingTheory.Henselian.Pair.Criteria.Characterizations
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TopologicalInvarianceFundamental.Basic
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumQuotient
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedSpectrum
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # The categorical hypersurface step for punctured local purity
@@ -73,8 +77,15 @@ theorem hasPuncturedPurity_of_complete_quotient_of_fullyFaithful
   let WI := Fg.obj W
   obtain ⟨ZI, ⟨eZI⟩⟩ := hquotient WI
   let : Fq.IsEquivalence := by
-    dsimp only [Fq, q]
-    exact finiteEtale_pullback_isEquivalence_of_complete_quotient I hI
+    let : IsAdicComplete I R :=
+      isAdicComplete_of_le_of_fg_of_isAdicComplete hI
+        (inferInstance : IsAdicComplete (maximalIdeal R) R) I.fg_of_isNoetherianRing
+    -- Stacks, Tag 09ZS (algebraic equivalence in Tag 09ZL), via the change of property.
+    have : (AlgebraicGeometry.finiteEtaleBaseChange q).IsEquivalence :=
+      AlgebraicGeometry.finiteEtaleBaseChange_isEquivalence_of_henselianPair R I
+        (henselianPair_of_henselianRing R I)
+    dsimp only [Fq, AlgebraicGeometry.FiniteEtale.pullback]
+    infer_instance
   obtain ⟨Z, ⟨eZ⟩⟩ :=
     (inferInstance : Fq.EssSurj).mem_essImage ZI
   let eSquare : Fg.obj (Fj.obj Z) ≅ FjI.obj (Fq.obj Z) :=

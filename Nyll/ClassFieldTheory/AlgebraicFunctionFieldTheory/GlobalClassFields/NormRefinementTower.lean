@@ -62,28 +62,26 @@ theorem exists_finiteAbelian_norm_le_of_relative
     [HasPrincipalDivisors k L] (H : Subgroup (IdeleClassGroup k K)) :
     have _ : IsScalarTower k L Ω := IsScalarTower.to₁₃₄ k K L Ω
     ∀ E : FiniteGaloisIntermediateField L Ω,
-      (have _ : HasPrincipalDivisors k E :=
+      have _ : HasPrincipalDivisors k E :=
         (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k L E).toHasPrincipalDivisors
       (IdeleClassGroup.norm (k := k) (K := L) (L := E)).range ≤
-        H.comap (IdeleClassGroup.norm (k := k) (K := K) (L := L))) →
+        H.comap (IdeleClassGroup.norm (k := k) (K := K) (L := L)) →
       ∃ A : FiniteGaloisIntermediateField K Ω, IsAbelianGalois K A ∧
         (have _ : HasPrincipalDivisors k A :=
           (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k K A).toHasPrincipalDivisors
         (IdeleClassGroup.norm (k := k) (K := K) (L := A)).range ≤ H) := by
-  intro hkLΩ E hEnorm
+  intro hkLΩ E hEprincipal hEnorm
   have hKLE : IsScalarTower K L E := IntermediateField.isScalarTower E.toIntermediateField
   have hkKE : IsScalarTower k K E :=
     IsScalarTower.of_algebraMap_eq (fun x => Subtype.ext
       (IsScalarTower.algebraMap_apply k K Ω x))
   have hKEfinite : FiniteDimensional K E := Module.Finite.trans L E
   have hKEsep : Algebra.IsSeparable K E := Algebra.IsSeparable.trans K L E
-  have hEprincipal : HasPrincipalDivisors k E :=
-    (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k L E).toHasPrincipalDivisors
   have hnorm : (IdeleClassGroup.norm (k := k) (K := K) (L := E)).range ≤ H :=
     norm_range_le_of_tower k K (L := L) (M := E) H hEnorm
   let E₀ : IntermediateField K Ω := E.toIntermediateField.restrictScalars K
   let φ : E ≃ₐ[K] E₀ :=
-    { RingEquiv.refl E with commutes' := fun _ => rfl }
+    AlgEquiv.ofCommutes (RingEquiv.refl E) fun _ => rfl
   have hE₀finite : FiniteDimensional K E₀ := φ.toLinearEquiv.finiteDimensional
   have hE₀principal : HasPrincipalDivisors k E₀ :=
     (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k K E₀).toHasPrincipalDivisors

@@ -74,12 +74,12 @@ theorem exists_abelJacobi_division_divisor_displacement
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (M : CurveModel Ω F) (eC : M.C ≅ pullback M₀.toBase (specMap K Ω))
     (heC : eC.hom ≫ pullback.snd M₀.toBase (specMap K Ω) = M.toBase)
     (hsq : ∀ (U : M₀.C.Opens) [Nonempty (Scheme.Opens.toScheme U)]
@@ -92,37 +92,37 @@ theorem exists_abelJacobi_division_divisor_displacement
       algebraMap F₀ F (M₀.ffEquiv.symm (M₀.C.germToFunctionField U r)))
     (u : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K L))) M₀.toBase)
     (x s : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase)
-    (hx : x.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
-      Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ u.1)
-    (hs : s.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
-      specMap K Ω ≫ ε.1)
+    (hx : x.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
+      Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ u.val)
+    (hs : s.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
+      specMap K Ω ≫ ε.val)
     (n : ℕ+) (hn : IsUnit ((n : ℕ) : K)) :
     let G := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut M₀.toBase ε) hD
     let hc : G.IsCommutative := RepresentsRelSubPic.relativeGroupLaw_isCommutative
       (P := algEquivZeroGroupCut M₀.toBase ε) hD
     let j : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K L))) D.toBase :=
-      ⟨u.1 ≫ aj.1, (Category.assoc _ _ _).trans
-        ((congrArg (u.1 ≫ ·) aj.2).trans u.2)⟩
+      ⟨u.val ≫ aj.val, (Category.assoc _ _ _).trans
+        ((congrArg (u.val ≫ ·) aj.property).trans u.property)⟩
     let ξ := RelativeGroupLaw.AlgPoints.mapPoint (IsScalarTower.toAlgHom K L Ω) j
     ∀ (e₀ : Pic0 K F₀ ≃+ G.AlgPoints hc K),
       (∀ a : SchemeHomOver (𝟙 (Spec (.of K))) M₀.toBase,
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace a) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).1 = a.1 ≫ aj.1) →
-    ∀ (τ : FiniteEtale.fiber ξ.1 ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
-      (z : (FiniteEtale.fiber ξ.1).obj (RelativeGroupLaw.UnitMultiplication.cover G hc ⟨n, hn⟩))
+          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).val = a.val ≫ aj.val) →
+    ∀ (τ : FiniteEtale.fiber ξ.val ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
+      (z : (FiniteEtale.fiber ξ.val).obj (RelativeGroupLaw.UnitMultiplication.cover G hc ⟨n, hn⟩))
       (S : Finset (Place Ω F)),
     ∃ (e : Pic0 Ω F ≃+ G.AlgPoints hc Ω)
       (B E : Divisor.degZero (K := Ω) (F := F)) (f : F),
       (∀ a b : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase,
-        b.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) = specMap K Ω ≫ ε.1 →
+        b.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) = specMap K Ω ≫ ε.val →
         ∃ Dv : Divisor.degZero (K := Ω) (F := F),
           (Dv : Divisor Ω F) = Finsupp.single (M.pointEquivPlace a) 1 -
             Finsupp.single (M.pointEquivPlace b) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 =
-            a.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val =
+            a.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) ≫ aj.val) ∧
       (B : Divisor Ω F) = Finsupp.single (M.pointEquivPlace x) 1 -
         Finsupp.single (M.pointEquivPlace s) 1 ∧
       e (Pic0.mk E) = RelativeGroupLaw.UnitMultiplication.fiberAlgPoint G hc ξ ⟨n, hn⟩ z ∧
@@ -142,18 +142,18 @@ theorem exists_abelJacobi_division_divisor_displacement
             M.ffEquiv.symm (M.C.germToFunctionField (θ.hom ⁻¹ᵁ U)
               ((θ.hom.app U).hom t))) ∧
         (∀ a b : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase,
-          b.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ a.1 →
+          b.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ a.val →
             M.pointEquivPlace b = γ • M.pointEquivPlace a) ∧
         γ • (B : Divisor Ω F) = (B : Divisor Ω F) ∧
         γ • Pic0.mk E - Pic0.mk E =
           conPic0 hfg hfg' hgen (e₀.symm
             (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
               (continuousConjAut τ
-                (FiniteEtale.fundamentalGroupHom j.1
+                (FiniteEtale.fundamentalGroupHom j.val
                   (Spec.map (CommRingCat.ofHom (algebraMap L Ω)))
                   (toAut (FiniteEtale.fiber
                     (Spec.map (CommRingCat.ofHom (algebraMap L Ω))))
-                    (Ω ≃ₐ[L] Ω) σ)))).1) := by
+                    (Ω ≃ₐ[L] Ω) σ)))).val) := by
   intro G hc j ξ e₀ hpoint₀ τ z S
   obtain ⟨e, hpoint, hequiv⟩ :=
     exists_pic0_algPoints_equivariant_of_abelJacobi M₀.toBase ε D hD aj hclass M eC heC
@@ -161,11 +161,11 @@ theorem exists_abelJacobi_division_divisor_displacement
   have heB : e (Pic0.mk B) = RelativeGroupLaw.AlgPoints.ofPoint ξ := by
     apply RelativeGroupLaw.AlgPoints.toPoint_injective
     apply Subtype.ext
-    change (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk B))).1 = ξ.1
+    change (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk B))).val = ξ.val
     rw [hpB]
-    change x.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) ≫ aj.1 =
-      Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ u.1 ≫ aj.1
-    simpa only [Category.assoc] using congrArg (fun v => v ≫ aj.1) hx
+    change x.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) ≫ aj.val =
+      Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ u.val ≫ aj.val
+    simpa only [Category.assoc] using congrArg (fun v => v ≫ aj.val) hx
   have hQ : (n : ℕ) • RelativeGroupLaw.UnitMultiplication.fiberAlgPoint G hc ξ ⟨n, hn⟩ z =
       e (Pic0.mk B) :=
     (RelativeGroupLaw.UnitMultiplication.nsmul_fiberAlgPoint G hc ξ ⟨n, hn⟩ z).trans heB.symm
@@ -188,13 +188,13 @@ theorem exists_abelJacobi_division_divisor_displacement
     RelativeGroupLaw.AlgPoints.specMap_comp_algebraMap (σ.restrictScalars K).toAlgHom
   have hxfix :
       Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
-        x.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
-      x.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) := by
+        x.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
+      x.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) := by
     rw [hx, ← Category.assoc, hσL]
   have hsfix :
       Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
-        s.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
-      s.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) := by
+        s.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) =
+      s.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω) := by
     rw [hs, ← Category.assoc, hσK]
   have hγx := M.point_fixed_of_projection_fixed M₀.toBase (specMap K Ω) eC heC
     θ σ.toRingEquiv γ hproj hbase hplaces x hxfix

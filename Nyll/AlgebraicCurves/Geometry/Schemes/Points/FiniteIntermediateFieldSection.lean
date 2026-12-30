@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
+public import Nyll.SchemeTheory.Morphisms.FiniteExtensionPoint
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 
@@ -39,29 +40,7 @@ theorem exists_finiteIntermediateField_section
       (p : Spec (.of F) ⟶ C),
       p ≫ c = specMap E F ∧
       Nonempty (SchemeHomOver (𝟙 (Spec (.of F))) (baseChange E c F)) := by
-  classical
-  obtain ⟨z, _hz, hfinite⟩ := exists_finite_pointResidueAlgebra c
-  let : Algebra E (C.residueField z) := pointResidueAlgebra c z
-  let : Module.Finite E (C.residueField z) := hfinite
-  let β : C.residueField z →ₐ[E] κ := IsAlgClosed.lift
-  let F : IntermediateField E κ := β.fieldRange
-  let e : C.residueField z ≃ₐ[E] F := β.equivFieldRange
-  have hF : FiniteDimensional E F :=
-    Module.Finite.of_surjective e.toLinearMap e.surjective
-  let p : Spec (.of F) ⟶ C :=
-    Spec.map (CommRingCat.ofHom e.toRingHom) ≫ C.fromSpecResidueField z
-  have hres : specMap E (C.residueField z) = C.fromSpecResidueField z ≫ c :=
-    pointResidueAlgebra_specMap c z
-  have hp : p ≫ c = specMap E F := by
-    dsimp only [p]
-    rw [Category.assoc, ← hres]
-    change Spec.map (CommRingCat.ofHom e.toRingHom) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap E (C.residueField z))) =
-        Spec.map (CommRingCat.ofHom (algebraMap E F))
-    rw [← Spec.map_comp]
-    congr 1
-    ext a
-    exact congrArg (fun v : F => (v : κ)) (e.commutes a)
+  obtain ⟨F, hF, p, -, hp⟩ := exists_point_finite_intermediateField E κ c
   refine ⟨F, hF, p, hp, ⟨?_⟩⟩
   exact ⟨pullback.lift p (𝟙 _) (by rw [Category.id_comp]; exact hp),
     pullback.lift_snd _ _ _⟩

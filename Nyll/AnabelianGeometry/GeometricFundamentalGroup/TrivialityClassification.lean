@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CurveH1Cardinality
@@ -19,12 +21,12 @@ public import Mathlib.Data.Nat.Log
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace NeronModelInfra
 open AlgebraicGeometry.FiniteEtale EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The full geometric fundamental group of a smooth curve is trivial
 exactly when its proper genus is zero and at most one point is omitted.
@@ -73,10 +75,9 @@ theorem subsingleton_fundamentalGroup_iff_genus_zero_boundary_le_one
   · rintro ⟨hg, hr⟩
     by_cases hzero : Nat.card (M.openBoundaryPlaces U.ι) = 0
     · have : IsIso U.ι := isIso_of_openBoundary_card_eq_zero M U.ι hzero
-      let E : FiniteEtale M.C ≌ FiniteEtale U.toScheme :=
-        MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤
-          (asIso U.ι).symm
-      have : (pullback U.ι).IsEquivalence := E.isEquivalence_functor
+      have : (pullback U.ι).IsEquivalence := by
+        unfold AlgebraicGeometry.FiniteEtale.pullback
+        infer_instance
       let e := fundamentalGroupEquivOfPullbackEquivalence U.ι xi
       have hproper := subsingleton_fundamentalGroup_of_genus_zero M hg (xi ≫ U.ι)
       exact ⟨fun a b => e.injective (hproper.elim (e a) (e b))⟩

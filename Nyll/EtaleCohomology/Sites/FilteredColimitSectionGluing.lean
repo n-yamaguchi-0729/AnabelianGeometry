@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -152,45 +152,5 @@ theorem filteredColimit_toSheafify_app_bijective
   exact ⟨filteredColimit_toSheafify_app_injective F U,
     filteredColimit_app_surjective_of_locallyBijective F G
       (toSheafify X.smallEtaleTopology P) U⟩
-
-/-- Sections over a quasi-compact, quasi-separated étale object preserve
-the actual sheaf colimit of any small filtered diagram. -/
-theorem preservesColimit_etaleSheafSections
-    {X : Scheme.{u}} {I : Type u} [SmallCategory I] [IsFiltered I]
-    (U : X.Etale) [QuasiCompact (terminal.from U.left)]
-    [QuasiSeparatedSpace U.left]
-    (F : I ⥤ Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :
-    PreservesColimit F
-      ((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj (op U)) := by
-  let J := X.smallEtaleTopology
-  let P := F ⋙ sheafToPresheaf J AddCommGrpCat.{u}
-  let E : Cocone P := colimit.cocone P
-  let S : Cocone F := Sheaf.sheafifyCocone E
-  let Ev := (evaluation X.Etaleᵒᵖ AddCommGrpCat.{u}).obj (op U)
-  let Γ := (sheafSections J AddCommGrpCat.{u}).obj (op U)
-  have hη : IsIso ((toSheafify J E.pt).app (op U)) :=
-    (ConcreteCategory.isIso_iff_bijective ((toSheafify J E.pt).app (op U))).mpr
-    (filteredColimit_toSheafify_app_bijective F U)
-  have hE : IsColimit E := colimit.isColimit P
-  have hS : IsColimit S := Sheaf.isColimitSheafifyCocone E hE
-  have e : Ev.mapCocone E ≅ Γ.mapCocone S := by
-    refine Cocone.ext (@asIso AddCommGrpCat.{u} _ _ _
-      ((toSheafify J E.pt).app (op U)) hη) ?_
-    intro i
-    change (E.ι.app i).app (op U) ≫ (toSheafify J E.pt).app (op U) =
-      ((Sheaf.sheafifyCocone E).ι.app i).hom.app (op U)
-    rw [Sheaf.sheafifyCocone_ι_app_val, NatTrans.comp_app]
-  exact preservesColimit_of_preserves_colimit_cocone hS
-    ((isColimitOfPreserves Ev hE).ofIsoColimit e)
-
-/-- Étale sections over a quasi-compact, quasi-separated object commute
-with small filtered colimits of abelian sheaves. -/
-theorem preservesFilteredColimits_etaleSheafSections
-    {X : Scheme.{u}} (U : X.Etale) [QuasiCompact (terminal.from U.left)]
-    [QuasiSeparatedSpace U.left] :
-    PreservesFilteredColimitsOfSize.{u, u}
-      ((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj (op U)) where
-  preserves_filtered_colimits I _ _ :=
-    ⟨fun {F} => preservesColimit_etaleSheafSections (I := I) U F⟩
 
 end EtaleCohomology

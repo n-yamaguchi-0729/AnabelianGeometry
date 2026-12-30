@@ -46,7 +46,7 @@ theorem HasChartSections.of_iso
     (γ : Fin n → Fin (r - g) → SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (hγ : HasChartSections c γ) :
     HasChartSections d (fun i j =>
-      ⟨(γ i j).1 ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).2⟩) := by
+      ⟨(γ i j).val ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).property⟩) := by
   intro k _ _ s
   obtain ⟨L, hL, hKL, M, e, he, hRR, hdim⟩ := hγ k s
   let p : pullback c s ⟶ pullback d s :=
@@ -67,18 +67,19 @@ theorem HasChartSections.of_iso
   refine ⟨i, ?_⟩
   have hpoints (j : Fin (r - g)) :
       (⟨(sectionFibrePoint
-          ⟨(γ i j).1 ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).2⟩ s).1 ≫
+          ⟨(γ i j).val ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).property⟩ s).val ≫
             e'.inv,
         by rw [Category.assoc, ← he', e'.inv_hom_id_assoc]
            exact (sectionFibrePoint
-             ⟨(γ i j).1 ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).2⟩ s).2⟩ :
+             ⟨(γ i j).val ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).property⟩
+               s).property⟩ :
           SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) M.toBase) =
-      ⟨(sectionFibrePoint (γ i j) s).1 ≫ e.inv,
+      ⟨(sectionFibrePoint (γ i j) s).val ≫ e.inv,
         by rw [Category.assoc, ← he, e.inv_hom_id_assoc]
-           exact (sectionFibrePoint (γ i j) s).2⟩ := by
-    have hpoint : (sectionFibrePoint (γ i j) s).1 ≫ E.hom =
+           exact (sectionFibrePoint (γ i j) s).property⟩ := by
+    have hpoint : (sectionFibrePoint (γ i j) s).val ≫ E.hom =
         (sectionFibrePoint
-          ⟨(γ i j).1 ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).2⟩ s).1 := by
+          ⟨(γ i j).val ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).property⟩ s).val := by
       apply pullback.hom_ext
       · simp only [E, asIso_hom, p, Category.assoc, pullback.lift_fst,
           pullback.lift_fst_assoc, sectionFibrePoint]
@@ -89,19 +90,21 @@ theorem HasChartSections.of_iso
   have hsum : (∑ j : Fin (r - g), Finsupp.single
       (M.pointEquivPlace
         ⟨(sectionFibrePoint
-          ⟨(γ i j).1 ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).2⟩ s).1 ≫
+          ⟨(γ i j).val ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).property⟩ s).val ≫
             e'.inv,
           by rw [Category.assoc, ← he', e'.inv_hom_id_assoc]
              exact (sectionFibrePoint
-               ⟨(γ i j).1 ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).2⟩ s).2⟩)
+               ⟨(γ i j).val ≫ a.hom, by rw [Category.assoc, ha]; exact (γ i j).property⟩
+               s).property⟩)
         (1 : ℤ)) = ∑ j : Fin (r - g), Finsupp.single
       (M.pointEquivPlace
-        ⟨(sectionFibrePoint (γ i j) s).1 ≫ e.inv,
+        ⟨(sectionFibrePoint (γ i j) s).val ≫ e.inv,
           by rw [Category.assoc, ← he, e.inv_hom_id_assoc]
-             exact (sectionFibrePoint (γ i j) s).2⟩) (1 : ℤ) := by
+             exact (sectionFibrePoint (γ i j) s).property⟩) (1 : ℤ) := by
     apply Finset.sum_congr rfl
     intro j _
     rw [hpoints]
+  unfold chartRemoval at ⊢ hi
   rw [hsum]
   exact hi
 
@@ -140,8 +143,8 @@ theorem exists_finite_separable_hasChartSections_of_field
   let γL : Fin n → Fin (r - g) →
       SchemeHomOver (𝟙 (Spec (CommRingCat.of L)))
         (SmoothProperCurve.baseChange K c L) := fun i j =>
-    ⟨(sectionBaseChange L (γ i j)).1 ≫ a.hom,
-      by rw [Category.assoc, ha]; exact (sectionBaseChange L (γ i j)).2⟩
+    ⟨(sectionBaseChange L (γ i j)).val ≫ a.hom,
+      by rw [Category.assoc, ha]; exact (sectionBaseChange L (γ i j)).property⟩
   refine ⟨L, hL, inferInstance, hfinL, hsepL, n, g, r, hgr, γL, ?_⟩
   exact HasChartSections.of_iso a ha _ (hγ.baseChange _ _ L)
 

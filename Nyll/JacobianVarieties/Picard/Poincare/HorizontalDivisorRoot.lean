@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.JacobianVarieties.Picard.Poincare.ClosedFiberPicardRoot
 public import Nyll.JacobianVarieties.Picard.Poincare.PoincarePointDifferencePullback
 public import Nyll.JacobianVarieties.Picard.GeometricallyConnected
 public import Nyll.SchemeTheory.LocalGeometry.Points
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 
 /-! # Tensor roots of degree-zero horizontal divisors over a Henselian base -/
 
@@ -26,7 +26,6 @@ namespace AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 universe u
 
 open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs in
-open RelativeGroupLaw_schemeNsmul_comp_eq_comp_schemeNsmul_of_hom.S17Glue in
 /-- The actual Picard-zero bundle admits a tensor root over the original
 Henselian domain when the exponent is invertible and the residue field is algebraically closed. -/
 theorem exists_tensorRoot_of_fibrewiseAlgEquivZero
@@ -52,12 +51,12 @@ theorem exists_tensorRoot_of_fibrewiseAlgEquivZero
   let : IsFiniteEtale (G.schemeNsmul n) := G.isFiniteEtale_schemeNsmul_of_isUnit hc n hn
   let : Surjective (G.schemeNsmul n) := IsFiniteEtale.surjective _
   obtain ⟨a, ha⟩ := exists_comp_eq_of_surjective_of_locallyOfFiniteType_of_isAlgClosed
-    (G.schemeNsmul n) (s ≫ x.1)
+    (G.schemeNsmul n) (s ≫ x.val)
   obtain ⟨y, hy, _⟩ := G.exists_division_section_of_prescribed_residue hc n hn x a ha
   let : Group (SchemeHomOver t D.toBase) := G.pointGroup t
   have hyPower : y ^ n = x := by
     rw [G.pointGroup_pow_eq_nsmul t y n]
-    exact Subtype.ext ((nsmul_coe_eq_comp_schemeNsmul G n y).trans hy)
+    exact Subtype.ext ((G.nsmul_point_coe n y).trans hy)
   obtain ⟨e⟩ := h.nonempty_poincare_pullbackAlong_pow_iso_tensorPow
     (P := algEquivZeroGroupCut c ε) t y n
   rw [hyPower] at e
@@ -79,15 +78,15 @@ theorem exists_tensorRoot_horizontalPointDifferences
     let t := 𝟙 (Spec (.of R))
     ∀ d : List (SchemeHomOver t c × SchemeHomOver t c),
       let line := d.foldr (fun p M ↦
-        ((RelEffCartierDiv.ofPoint c p.1.1 p.1.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c p.2.1 p.2.2).idealModule) ⊗ M)
+        ((RelEffCartierDiv.ofPoint c p.1.val p.1.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c p.2.val p.2.property).idealModule) ⊗ M)
         (𝟙_ (pullback c t).Modules)
       ∃ L : RigidifiedLineBundle c ε t,
         FibrewiseAlgEquivZero L ∧ Nonempty (L.L.tensorPow n ≅ line) := by
   intro t d
   let factor (p : SchemeHomOver t c × SchemeHomOver t c) : (pullback c t).Modules :=
-    (RelEffCartierDiv.ofPoint c p.1.1 p.1.2).lineBundle ⊗
-      (RelEffCartierDiv.ofPoint c p.2.1 p.2.2).idealModule
+    (RelEffCartierDiv.ofPoint c p.1.val p.1.property).lineBundle ⊗
+      (RelEffCartierDiv.ofPoint c p.2.val p.2.property).idealModule
   let B (l : List (SchemeHomOver t c × SchemeHomOver t c)) : (pullback c t).Modules :=
     l.foldr (fun p M ↦ factor p ⊗ M) (𝟙_ (pullback c t).Modules)
   have hB (l : List (SchemeHomOver t c × SchemeHomOver t c)) :

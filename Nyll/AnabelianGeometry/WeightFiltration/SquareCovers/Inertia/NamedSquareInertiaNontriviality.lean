@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,7 +73,7 @@ theorem rationalConfigurationChosenInertia_exists_ne_one
   let : ∀ q : M.openBoundaryPlaces j, (Q q).IsMaximal := fun q => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   change ∃ z : rationalConfigurationGeometricGroup k κ s Ω,
     z ∈ genericPlaceInertia U p.val (Q p) ∧ z ≠ 1

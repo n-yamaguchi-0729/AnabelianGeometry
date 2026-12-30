@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,12 +62,11 @@ theorem nativeFrobeniusRationalH0_trace_eq_geometricComponentCard (m : ℕ) :
     LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 0)
         ((finiteFieldFrobeniusRationalEllAdicCohomology k K X ℓ 0) ^ m) =
       (Nat.card {Z : irreducibleComponents Y //
-        ((End.of (Scheme.constantBaseChangeFrobenius k K X)) ^ m).asHom '' Z.1 = Z.1} :
+        ((End.of (Scheme.constantBaseChangeFrobenius k K X)) ^ m).asHom '' Z.val = Z.val} :
           ℚ_[ℓ]) := by
   let _ : IsNoetherian Y := smoothProperScheme_isNoetherian g
-  have h := finiteFieldFrobeniusRationalH0_trace_eq_geometricComponentCard k K X ℓ
+  exact finiteFieldFrobeniusRationalH0_trace_eq_geometricComponentCard k K X ℓ
     (smoothSchemeDomainStalks g) m
-  exact h
 
 variable (hℓ : IsUnit (ℓ : K))
 
@@ -81,16 +80,15 @@ theorem nativeFrobeniusRationalCohomology_trace_geometricComponents
       ∑ᶠ Z : {Z : irreducibleComponents Y //
           Scheme.irreducibleComponentsIsoEquiv (inverseArithmeticFrobeniusPowerIso k K X m) Z = Z},
         LinearMap.trace ℚ_[ℓ]
-          (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+          (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) i)
           (rationalEllAdicCohomologyPullback ℓ
             (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) i) := by
   let _ : IsNoetherian Y := smoothProperScheme_isNoetherian g
   let _ : ∀ Z : irreducibleComponents Y, FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.1 Z.2) i) :=
+      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val Z.property) i) :=
     nativeRationalComponent_finiteDimensional_of_le_two K g ℓ hℓ i hi
-  have h := finiteFieldFrobeniusRationalEllAdicCohomology_trace_geometricComponents k K X ℓ
+  exact finiteFieldFrobeniusRationalEllAdicCohomology_trace_geometricComponents k K X ℓ
     (smoothSchemeDomainStalks g) i m
-  exact h
 
 include hℓ in
 /-- The actual three-term alternating trace on the original curve
@@ -105,15 +103,18 @@ theorem nativeFrobeniusRationalCohomology_alternatingTrace_geometricComponents (
       ∑ᶠ Z : {Z : irreducibleComponents Y //
           Scheme.irreducibleComponentsIsoEquiv (inverseArithmeticFrobeniusPowerIso k K X m) Z = Z},
         (LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 0)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 0)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 0) -
           LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 1)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 1)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 1) +
           LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 2)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 2)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 2)) := by
   classical
@@ -123,14 +124,11 @@ theorem nativeFrobeniusRationalCohomology_alternatingTrace_geometricComponents (
   let _ : Fintype I := Fintype.ofFinite I
   let tr (i : ℕ) (Z : I) : ℚ_[ℓ] :=
     LinearMap.trace ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) i)
       (rationalEllAdicCohomologyPullback ℓ
         (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) i)
-  have h0 := nativeFrobeniusRationalCohomology_trace_geometricComponents k K X ℓ hℓ 0 m
-    (Nat.zero_le 2)
-  have h1 := nativeFrobeniusRationalCohomology_trace_geometricComponents k K X ℓ hℓ 1 m
-    (Nat.le_succ 1)
-  have h2 := nativeFrobeniusRationalCohomology_trace_geometricComponents k K X ℓ hℓ 2 m le_rfl
-  exact alternating_eq_finsum (tr 0) (tr 1) (tr 2) h0 h1 h2
+  have h := nativeFrobeniusRationalCohomology_trace_geometricComponents k K X ℓ hℓ
+  exact alternating_eq_finsum (tr 0) (tr 1) (tr 2)
+    (h 0 m (Nat.zero_le 2)) (h 1 m (Nat.le_succ 1)) (h 2 m le_rfl)
 
 end AlgebraicGeometry.SmoothProperCurve

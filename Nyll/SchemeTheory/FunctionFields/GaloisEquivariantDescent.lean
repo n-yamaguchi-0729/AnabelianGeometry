@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -149,7 +149,7 @@ theorem exists_unique_galoisEquivariantBaseAlgEquiv
   obtain ⟨φ, hφ, huniq⟩ :=
     exists_unique_galoisEquivariantBaseEquiv_with_coefficients e.toRingEquiv θ he
       (RingEquiv.refl k) e.commutes
-  let f : K₁ ≃ₐ[k] K₂ := AlgEquiv.ofRingEquiv (f := φ) hφ.2
+  let f : K₁ ≃ₐ[k] K₂ := AlgEquiv.ofCommutes (e := φ) hφ.2
   refine ⟨f, hφ.1, ?_⟩
   intro g hg
   apply AlgEquiv.toRingEquiv_injective

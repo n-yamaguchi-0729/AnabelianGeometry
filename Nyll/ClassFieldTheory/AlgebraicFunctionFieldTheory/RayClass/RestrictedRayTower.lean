@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,7 +100,7 @@ theorem reindexAlongPlaces_trans (m : Modulus k K) :
   apply Finsupp.ext
   intro w
   change m ((w.restrict L).restrict K) = m (w.restrict K)
-  exact congrArg m (restrict_restrict (F := K) (E := L) w)
+  exact congrArg m (Place.restrict_restrict_eq_restrict (F := K) (E := L) w)
 
 /-- The original completion-induced maps compose after the literal boundary equality. -/
 theorem restrictedRayBaseChange_trans (m : Modulus k K)

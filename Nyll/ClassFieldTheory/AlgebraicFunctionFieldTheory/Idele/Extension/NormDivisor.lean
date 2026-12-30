@@ -147,9 +147,9 @@ theorem divisor_norm_of_finite_integers
   rw [normComponent_apply, map_prod, toAdd_prod, AlgebraicCurve.Divisor.pushforward_apply]
   calc
     (∑ w : v.fiberOver L, (localOrder v
-        (localNormOver v w.1 ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2)
-          (a w.1))).toAdd) =
-        ∑ w : v.fiberOver L, D w.1 * (w.1.inertiaDeg K : ℤ) := by
+        (localNormOver v w.val ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property)
+          (a w.val))).toAdd) =
+        ∑ w : v.fiberOver L, D w.val * (w.val.inertiaDeg K : ℤ) := by
       apply Finset.sum_congr rfl
       intro w _
       rw [localOrder_localNormOver_of_finite_integers, mul_comm]

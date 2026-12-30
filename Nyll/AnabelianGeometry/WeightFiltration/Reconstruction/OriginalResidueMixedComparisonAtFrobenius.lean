@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.MarkedMixedGeometricSpecialization
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.OriginalSpecializationFrobeniusData
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # Joint specialization at the same original residue Frobenius -/
 
@@ -124,11 +125,8 @@ theorem exists_originalResidueMixedComparison_of_nativeFrobenius
   have : Surjective (j₁ ≫ c₁) :=
     ⟨fun z => ⟨Nonempty.some inferInstance, Subsingleton.elim _ z⟩⟩
   have : GeometricallyIntegral (j₁ ≫ c₁) := GeometricallyIntegral.comp_of_isOpenImmersion j₁ c₁
-  have : GeometricallyConnected (j₁ ≫ c₁) := by
-    constructor
-    intro K' _ s' W u v hPB
-    let _ : IsIntegral W := GeometricallyIntegral.geometrically_isIntegral s' u v hPB
-    infer_instance
+  have : GeometricallyConnected (j₁ ≫ c₁) :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible (j₁ ≫ c₁)
   have hπ₁ : Function.Surjective π₁ := by
     intro δ
     obtain ⟨w, hw⟩ := arithmeticFundamentalGroupHom_surjective kₛ κ (j₁ ≫ c₁) xₛ δ

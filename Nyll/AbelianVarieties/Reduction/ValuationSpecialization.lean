@@ -1,13 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The valuative argument uses the FLT-derived implementation in Reduction/Inertia.lean.
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC. Apache-2.0.
-Pinned source: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_specMap_comp_eq_self_of_mem_inertiaSubgroupIn_of_isTorsionPoint.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
 -/
 
 module
@@ -15,18 +9,19 @@ module
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.Algebra.Algebra.Tower
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.AlgebraicPoints
-public import Nyll.AbelianVarieties.Reduction.Inertia
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFormallyUnramifiedSchemeNsmulIsUnit
+public import Nyll.ValuedFieldTheory.Ramification.InertiaSubgroup
 public import Nyll.AbelianVarieties.Tate.TorsionFree
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Units
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Nyll.SchemeTheory.Affine.FiniteSchemeAlgebra
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.KernelPoints
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
 public import Nyll.AbelianVarieties.Geometry.Torsion.Degree
 public import Nyll.AbelianVarieties.Tate.PrimePower
 public import Nyll.AbelianVarieties.Tate.Representation
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.EqCompEq
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.LocalSchemeSections
 
 /-!
 # All-order specialization through a valuation ring
@@ -42,8 +37,6 @@ acts trivially on this reduced point.
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry NeronModelInfra
-open
-  AbelianVarieties.NOSProofs.TorsionInertia.GoodReductionJacobian.RelativeGroupLaw.InertiaOnTorsion
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
@@ -67,20 +60,20 @@ theorem valuationPointMap_bijective :
   constructor
   · intro a b hab
     let S : ValuativeCommSq f :=
-      ⟨V, Ω, (AlgPoints.toPoint (AlgPoints.map i a)).1, s,
-        ⟨(AlgPoints.toPoint (AlgPoints.map i a)).2.trans hbase.symm⟩⟩
-    let la : S.commSq.LiftStruct := ⟨(AlgPoints.toPoint a).1, rfl,
-      (AlgPoints.toPoint a).2⟩
-    let lb : S.commSq.LiftStruct := ⟨(AlgPoints.toPoint b).1,
-      congrArg (fun x : L.AlgPoints hc Ω => (AlgPoints.toPoint x).1) hab.symm,
-      (AlgPoints.toPoint b).2⟩
+      ⟨V, Ω, (AlgPoints.toPoint (AlgPoints.map i a)).val, s,
+        ⟨(AlgPoints.toPoint (AlgPoints.map i a)).property.trans hbase.symm⟩⟩
+    let la : S.commSq.LiftStruct := ⟨(AlgPoints.toPoint a).val, rfl,
+      (AlgPoints.toPoint a).property⟩
+    let lb : S.commSq.LiftStruct := ⟨(AlgPoints.toPoint b).val,
+      congrArg (fun x : L.AlgPoints hc Ω => (AlgPoints.toPoint x).val) hab.symm,
+      (AlgPoints.toPoint b).property⟩
     apply AlgPoints.ext
     apply Subtype.ext
     exact congrArg CategoryTheory.CommSq.LiftStruct.l
       ((IsSeparated.valuativeCriterion f S).elim la lb)
   · intro x
     let S : ValuativeCommSq f :=
-      ⟨V, Ω, (AlgPoints.toPoint x).1, s, ⟨(AlgPoints.toPoint x).2.trans hbase.symm⟩⟩
+      ⟨V, Ω, (AlgPoints.toPoint x).val, s, ⟨(AlgPoints.toPoint x).property.trans hbase.symm⟩⟩
     have hE : ValuativeCriterion.Existence f :=
       (UniversallyClosed.eq_valuativeCriterion ▸ (inferInstance : UniversallyClosed f)).1
     obtain ⟨l⟩ := (hE S).exists_lift
@@ -147,13 +140,14 @@ theorem valuationSpecialization_eq_of_nsmul_eq_zero [IsLocalRing R]
   apply congrArg (AlgPoints.map (IsScalarTower.toAlgHom R V Ω))
   apply AlgPoints.ext
   apply Subtype.ext
-  refine AlgebraicGeometry.eq_of_comp_eq_of_residue_comp_eq_of_formallyUnramified
-    (L.schemeNsmul n) V (AlgPoints.toPoint a).1 (AlgPoints.toPoint b).1 ?_ ?_
-  · rw [coe_comp_schemeNsmul_of_isTorsionPoint L ((AlgPoints.nsmul_eq_zero_iff n a).mp ha),
-      coe_comp_schemeNsmul_of_isTorsionPoint L ((AlgPoints.nsmul_eq_zero_iff n b).mp hb)]
+  refine AlgebraicGeometry.eq_of_comp_eq_of_isOpenImmersion_diagonal
+    (L.schemeNsmul n) (O := V) (a := (AlgPoints.toPoint a).val)
+    (b := (AlgPoints.toPoint b).val) ?_ ?_
+  · rw [← L.nsmul_point_coe, ← L.nsmul_point_coe, ← AlgPoints.toPoint_nsmul,
+      ← AlgPoints.toPoint_nsmul, ha, hb]
   · rw [valuationSpecialization_map, valuationSpecialization_map] at hxy
     exact congrArg
-      (fun z : L.AlgPoints hc (IsLocalRing.ResidueField V) => (AlgPoints.toPoint z).1) hxy
+      (fun z : L.AlgPoints hc (IsLocalRing.ResidueField V) => (AlgPoints.toPoint z).val) hxy
 
 /-- Every residue point killed by a nonzero integer is the specialization of
 an actual generic point killed by that same integer. This includes powers of
@@ -174,15 +168,15 @@ theorem exists_torsion_valuationSpecialization_eq [IsNoetherianRing R] [IsAlgClo
   obtain ⟨zker, hreduce⟩ :=
     SchemeTheory.Affine.FiniteScheme.exists_valuationPointLift V (L.schemeKerStr n) yker
   let ztors := (L.torsionSubsetEquivSchemeKerPoints tV n).symm zker
-  let z : L.AlgPoints hc V := AlgPoints.ofPoint ztors.1
-  have hz : n • z = 0 := (AlgPoints.nsmul_eq_zero_iff n z).mpr ztors.2
+  let z : L.AlgPoints hc V := AlgPoints.ofPoint ztors.val
+  have hz : n • z = 0 := (AlgPoints.nsmul_eq_zero_iff n z).mpr ztors.property
   have hzreduce : AlgPoints.map
       (IsScalarTower.toAlgHom R V (IsLocalRing.ResidueField V)) z = y := by
     apply AlgPoints.ext
     apply Subtype.ext
     change Spec.map (CommRingCat.ofHom (IsLocalRing.residue V)) ≫
-      (zker.1 ≫ CategoryTheory.Limits.pullback.fst (L.schemeNsmul n)
-        (L.one (𝟙 (Spec (CommRingCat.of R)))).1) = (AlgPoints.toPoint y).1
+      (zker.val ≫ CategoryTheory.Limits.pullback.fst (L.schemeNsmul n)
+        (L.one (𝟙 (Spec (CommRingCat.of R)))).val) = (AlgPoints.toPoint y).val
     rw [← Category.assoc, hreduce]
     exact L.torsionSubsetEquivSchemeKerPoints_comp_fst tκ n ytors
   refine ⟨AlgPoints.map (IsScalarTower.toAlgHom R V Ω) z, ?_, ?_⟩
@@ -256,7 +250,7 @@ theorem valuationSpecialization_inertia
         (AlgPoints.map ((d : Ω ≃ₐ[K] Ω).restrictScalars R).toAlgHom x) =
       valuationSpecialization V L hc x := by
   let a : V →ₐ[R] V :=
-    { toRingHom := decompRingHom V d
+    { toRingHom := MulSemiringAction.toRingHom (V.decompositionSubgroup K) V d
       commutes' r := by
         apply Subtype.ext
         change (d : Ω ≃ₐ[K] Ω) (algebraMap V Ω (algebraMap R V r)) =
@@ -273,8 +267,10 @@ theorem valuationSpecialization_inertia
   have hresidue : r.comp a = r := by
     apply AlgHom.ext
     intro z
-    exact congrArg (fun g : V →+* IsLocalRing.ResidueField V => g z)
-      (residue_comp_decompRingHom V d hd)
+    change IsLocalRing.residue V (d • z) = IsLocalRing.residue V z
+    rw [IsLocalRing.ResidueField.residue_smul]
+    rw [ValuationSubring.inertiaSubgroup, MonoidHom.mem_ker] at hd
+    exact DFunLike.congr_fun hd (IsLocalRing.residue V z)
   obtain ⟨z, rfl⟩ := (valuationPointMap_bijective V L hc).surjective x
   have hpoints : AlgPoints.map b (AlgPoints.map i z) =
       AlgPoints.map i (AlgPoints.map a z) := by

@@ -41,22 +41,22 @@ def torsionEquivOfAddEquiv
     {K : Type u} {F : Type v} [Field K] [Field F] [Algebra K F]
     {A : Type w} [AddCommGroup A] (e : Pic0 K F ≃+ A) (n : ℕ+) :
     Pic0.torsion K F (n : ℕ) ≃+ ProCGroups.torsionLevel A n where
-  toFun x := ⟨e x.1, by
-    change (n : ℕ) • e x.1 = 0
-    have hx : (n : ℕ) • x.1 = 0 := by
-      simpa only [natCast_zsmul] using (Pic0.mem_torsion.mp x.2)
+  toFun x := ⟨e x.val, by
+    change (n : ℕ) • e x.val = 0
+    have hx : (n : ℕ) • x.val = 0 := by
+      simpa only [natCast_zsmul] using (Pic0.mem_torsion.mp x.property)
     rw [← map_nsmul, hx, map_zero]⟩
-  invFun x := ⟨e.symm x.1, by
-    rw [Pic0.mem_torsion, natCast_zsmul, ← map_nsmul, x.2, map_zero]⟩
+  invFun x := ⟨e.symm x.val, by
+    rw [Pic0.mem_torsion, natCast_zsmul, ← map_nsmul, x.property, map_zero]⟩
   left_inv x := by
     apply Subtype.ext
-    exact e.symm_apply_apply x.1
+    exact e.symm_apply_apply x.val
   right_inv x := by
     apply Subtype.ext
-    exact e.apply_symm_apply x.1
+    exact e.apply_symm_apply x.val
   map_add' x y := by
     apply Subtype.ext
-    exact e.map_add x.1 y.1
+    exact e.map_add x.val y.val
 
 /-- The actual divisor-class group and the algebraic points of the same Picard
 representative are additively equivalent. The equivalence preserves the actual
@@ -72,12 +72,12 @@ theorem exists_pic0_addEquiv_algPoints_of_abelJacobi
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule)) :
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule)) :
     let G := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut M.toBase ε) hD
     let hc : G.IsCommutative := RepresentsRelSubPic.relativeGroupLaw_isCommutative
@@ -87,17 +87,14 @@ theorem exists_pic0_addEquiv_algPoints_of_abelJacobi
         ∃ Dv : Divisor.degZero (K := K) (F := F),
           (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
             Finsupp.single (M.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val) ∧
       ∀ n : ℕ+, ∃ τ : Pic0.torsion K F (n : ℕ) ≃+
           ProCGroups.torsionLevel (G.AlgPoints hc K) n,
-        (∀ x, (τ x).1 = e x.1) ∧
-        ∀ x, (G.torsionLevelEquivSchemeKerPoints hc n (τ x)).1 ≫
-          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).1 =
-            (RelativeGroupLaw.AlgPoints.toPoint (e x.1)).1 := by
+        (∀ x, (τ x).val = e x.val) ∧
+        ∀ x, (G.torsionLevelEquivSchemeKerPoints hc n (τ x)).val ≫
+          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).val =
+            (RelativeGroupLaw.AlgPoints.toPoint (e x.val)).val := by
   intro G hc
-  have : IsProper M.toBase := M.isProper
-  have : SmoothOfRelativeDimension 1 M.toBase := M.smooth
-  have : IsIntegral M.C := M.isIntegral
   have : GeometricallyIntegral M.toBase := geometricallyIntegral_of_isAlgClosed M.toBase
   let t : Spec (.of K) ⟶ Spec (.of K) := Spec.map (CommRingCat.ofHom (algebraMap K K))
   have ht : t = 𝟙 (Spec (.of K)) := by
@@ -120,11 +117,11 @@ theorem exists_pic0_addEquiv_algPoints_of_abelJacobi
         exact hadd x y }
   refine ⟨e, ?_, ?_⟩
   · intro x
-    have hε : ε.1 ≫ eC ≫ pullback.fst M.toBase t = t ≫ ε.1 := by
+    have hε : ε.val ≫ eC ≫ pullback.fst M.toBase t = t ≫ ε.val := by
       rw [IsIso.inv_hom_id, Category.comp_id, ht, Category.id_comp]
     obtain ⟨Dv, hDv, hpts⟩ := hpoint x ε hε
     refine ⟨Dv, hDv, ?_⟩
-    change (pts (Pic0.mk Dv)).1 = x.1 ≫ aj.1
+    change (pts (Pic0.mk Dv)).val = x.val ≫ aj.val
     rw [hpts, IsIso.inv_hom_id_assoc]
   · intro n
     let τ := torsionEquivOfAddEquiv e n

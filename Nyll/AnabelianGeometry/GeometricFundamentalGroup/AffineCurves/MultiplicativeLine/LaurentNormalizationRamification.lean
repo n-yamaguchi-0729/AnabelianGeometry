@@ -30,15 +30,11 @@ open scoped Polynomial
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
-open AlgebraicCurves.Models.Proofs
-open CurveModel_range_sections_eq_map_eval2_polyPart_invPolyPart_of_coe_eq_compl
-open AlgebraicCurve.S1c
-
 universe u
 
 /-- The actual Laurent evaluation, retaining its algebra dictionary as a single value. -/
 abbrev laurentRatFuncAlgebra (K : Type u) [Field K] :
-    Algebra (LaurentPolynomial K) (RatFunc K) := (ι K).toAlgebra
+    Algebra (LaurentPolynomial K) (RatFunc K) := (CurveModel.readLaurent (K := K)).toAlgebra
 
 /-- The Laurent polynomial ring over a field is Dedekind, by its actual localization at `X`. -/
 theorem laurentPolynomial_isDedekindDomain (K : Type u) [Field K] :
@@ -55,8 +51,8 @@ theorem laurentRatFunc_isFractionRing (K : Type u) [Field K] :
   intro rationalAlgebra
   have polynomialTower : IsScalarTower K[X] (LaurentPolynomial K) (RatFunc K) :=
     IsScalarTower.of_algebraMap_eq fun p => by
-      change algebraMap K[X] (RatFunc K) p = ι K (Polynomial.toLaurent p)
-      exact (ι_toLaurent K p).symm
+      change algebraMap K[X] (RatFunc K) p = CurveModel.readLaurent (Polynomial.toLaurent p)
+      exact (CurveModel.readPolynomial p).symm
   exact IsFractionRing.isFractionRing_of_isDomain_of_isLocalization
     (Submonoid.powers (Polynomial.X : K[X])) (LaurentPolynomial K) (RatFunc K)
 
@@ -81,9 +77,7 @@ theorem ramificationIndex_eq_one_of_etale_laurent_normalization
   have dedekind : IsDedekindDomain (LaurentPolynomial K) := laurentPolynomial_isDedekindDomain K
   apply ramificationIndex_eq_one_of_etale_affine_normalization hEtale w
   intro f
-  have hmem : ι K f ∈ (ι K).range := ⟨f, rfl⟩
-  rw [← iInf_ne_ne_eq K] at hmem
-  exact (Subring.mem_iInf.mp (Subring.mem_iInf.mp
-    (Subring.mem_iInf.mp hmem (w.restrict (RatFunc K))) hInfty)) hZero
+  exact (CurveModel.overlapCriterion (CurveModel.readLaurent f)).mpr
+    ⟨f, rfl⟩ (w.restrict (RatFunc K)) ⟨hInfty, hZero⟩
 
 end AnabelianGeometry.GeometricFundamentalGroup

@@ -45,7 +45,7 @@ theorem exists_connectedCoverCuspBoundaryEquiv
     (j : U ⟶ M.C) [IsOpenImmersion j] [QuasiCompact j] [QuasiSeparated j]
     (hj : DenseRange j)
     (hf : algebraMap U.functionField U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (Q : ∀ s : M.openBoundaryPlaces j,
       Ideal (normalizationCommAlgCat s.val.toValuationSubring Ω))
     [∀ s, (Q s).IsMaximal]
@@ -85,7 +85,8 @@ theorem exists_connectedCoverCuspBoundaryEquiv
               (σ • (show Ideal (integralClosure s.val.toValuationSubring Ω) from Q s)) := by
   intro hInt K L hKL hfin hsep g r hLΩ hKLΩ hκL hκKL G H I q
   classical
-  have hmodels := exists_open_cover_curveModel_square_boundary_with_functionField M j W
+  have hmodels := exists_open_cover_curveModel_square_boundary_with_functionField_of_perfectField M
+    j W
   have hcoeff := finiteEtaleFunctionField_constantAlgebra_eq M j hj hf W
   dsimp only at hmodels hcoeff
   rw [← hcoeff] at hmodels

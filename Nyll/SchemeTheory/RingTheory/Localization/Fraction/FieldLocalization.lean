@@ -61,7 +61,7 @@ noncomputable abbrev localizationAtPrimeToFractionFieldAlgebra
     (fun y ↦ by
       rw [isUnit_iff_ne_zero,
         map_ne_zero_iff _ (IsFractionRing.injective A K)]
-      exact fun hy ↦ y.2 (hy ▸ P.zero_mem))).toAlgebra
+      exact fun hy ↦ y.property (hy ▸ P.zero_mem))).toAlgebra
 
 omit [IsDomain A] in
 /-- The fraction-field map from a prime localization extends the original

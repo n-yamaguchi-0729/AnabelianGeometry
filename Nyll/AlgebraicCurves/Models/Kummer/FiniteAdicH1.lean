@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -101,11 +101,11 @@ theorem ellAdicH1Projection_surjective (n : ℕ) :
   obtain ⟨ε⟩ := M.nonempty_rationalPoint
   obtain ⟨_, _, hlift⟩ := M.exists_pic0_tateModule_basis_and_lifts ℓ hℓ
   intro a
-  obtain ⟨x, rfl⟩ := (M.kummerEllPowerCohomologyEquiv ε.1 ℓ hℓ n).surjective a
+  obtain ⟨x, rfl⟩ := (M.kummerEllPowerCohomologyEquiv ε.val ℓ hℓ n).surjective a
   obtain ⟨t, ht⟩ := hlift (n + 1) x.val (Pic0.mem_torsion.mp x.property)
-  refine ⟨M.kummerTateEllAdicH1Equiv ε.1 ℓ hℓ t, ?_⟩
-  rw [M.kummerTateEllAdicH1Equiv_projection ε.1 ℓ hℓ t n]
-  apply congrArg (M.kummerEllPowerCohomologyEquiv ε.1 ℓ hℓ n)
+  refine ⟨M.kummerTateEllAdicH1Equiv ε.val ℓ hℓ t, ?_⟩
+  rw [M.kummerTateEllAdicH1Equiv_projection ε.val ℓ hℓ t n]
+  apply congrArg (M.kummerEllPowerCohomologyEquiv ε.val ℓ hℓ n)
   exact Subtype.ext ht
 
 /-- Standard integral étale H¹ has a finite basis over the adic integers.
@@ -117,7 +117,7 @@ theorem exists_ellAdicH1_basis :
   have : Algebra.EssFiniteType K F := DictGlue.essFiniteType_of_curveModel M
   obtain ⟨ε⟩ := M.nonempty_rationalPoint
   obtain ⟨d, ⟨basis⟩⟩ := M.exists_pic0_tateModule_basis ℓ hℓ
-  exact ⟨d, ⟨basis.map (M.kummerTateEllAdicH1Equiv ε.1 ℓ hℓ)⟩⟩
+  exact ⟨d, ⟨basis.map (M.kummerTateEllAdicH1Equiv ε.val ℓ hℓ)⟩⟩
 
 /-- The original integral cohomology inverse limit is a finite free module. -/
 theorem finite_free_ellAdicH1 :

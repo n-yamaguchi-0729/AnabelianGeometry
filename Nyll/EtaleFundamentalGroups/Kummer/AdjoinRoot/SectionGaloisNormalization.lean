@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SectionGaloisAffineRootCharts
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SectionNeighborhoodCoverage
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothNormalizationFromSectionCharts
@@ -44,13 +45,15 @@ theorem smooth_and_finiteEtale_sectionGaloisNormalization
       (Localization.awayMap (algebraMap R N) a).Etale →
       IsUnit ((Module.finrank K L : ℕ) : B) →
       let : Algebra B N := ((algebraMap R N).comp (algebraMap B R)).toAlgebra
-      Algebra.Smooth B N ∧ Algebra.FiniteEtale B (N ⧸ (Ideal.span {algebraMap R N a}).radical) := by
+      Algebra.Smooth B N ∧ (Algebra.Etale B (N ⧸ (Ideal.span {algebraMap R N a}).radical) ∧
+      Module.Finite B (N ⧸ (Ideal.span {algebraMap R N a}).radical)) := by
   intro a ha P hP K hL aKL aRL hRKL hFinite hGalois N hAway hUnit hBN
   let : IsScalarTower B R N := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let : Algebra.Smooth B B[X] := Algebra.Smooth.of_equiv (MvPolynomial.uniqueAlgEquiv B (Fin 1))
   let : Algebra.Smooth B R := Algebra.Smooth.comp B B[X] R
-  let : IsRegularRing R := Algebra.Smooth.isRegularRing_of_isRegularRing B R
-  let : IsIntegrallyClosed R := SchemeTheory.isIntegrallyClosed_of_isRegularRing R
+  let : IsRegularRing R := Algebra.isRegularRing_of_smooth B R
+  let : IsIntegrallyClosed R := IsRegularRing.isIntegrallyClosed R
+  let : Algebra (Localization.AtPrime P) K := OreLocalization.instAlgebra
   let : IsFractionRing R K := SchemeTheory.isFractionRing_of_localizationAtPrime P
   let : Module.Finite R N := IsIntegralClosure.finite R K L N
   have hft : Algebra.FiniteType B N :=

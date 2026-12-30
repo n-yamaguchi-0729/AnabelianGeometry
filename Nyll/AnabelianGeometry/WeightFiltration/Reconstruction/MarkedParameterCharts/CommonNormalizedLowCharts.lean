@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.CommonActua
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.MarkedPoleSectionEvaluationTower
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.OriginalCompletedMarkedCurveGeometry
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
+public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.MarkedParameterCharts.SinglePoleFibre
 
 /-! # The low-pole presentation family of the literal marked models -/
 
@@ -122,7 +123,9 @@ def markedPoleDegreeMinimum
   let b := specMap T L
   let XL := pullback c b
   let cL := pullback.snd c b
-  let : IsIntegral XL := SmoothProperCurve.isIntegral_pullback_Spec_field T c b
+  have hXL : IsIntegral XL := SmoothProperCurve.isIntegral_pullback_Spec_field b
+  have : IrreducibleSpace XL :=
+    ((isIntegral_iff_irreducibleSpace_and_isReduced XL).mp hXL).left
   let : Algebra L XL.functionField := (baseToFunctionField cL).toAlgebra
   exact 2 * genusFF L XL.functionField
 
@@ -159,7 +162,7 @@ theorem exists_common_normalizedLowCharts
     {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N]
     {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
     (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
-    (hThreeC : 3 ≤ Nat.card M) (hThreeD : 3 ≤ Nat.card N)
+    (hSource : Nonempty M)
     (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
       Nonempty (C₀.marks m).ker.supportComplement)
     (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
@@ -191,7 +194,7 @@ theorem exists_common_normalizedLowCharts
   intro algebraTL Xlo clo properLo smoothLo integralLo
   let : Fintype M := Fintype.ofFinite M
   let : Fintype N := Fintype.ofFinite N
-  obtain ⟨m₀⟩ := (Nat.card_pos_iff.mp (lt_of_lt_of_le (by decide : 0 < 3) hThreeC)).1
+  obtain ⟨m₀⟩ := hSource
   let slo := markedDeltaLowPoleSection (C₀.marks m₀) D₀.marks
   let hslo := markedDeltaLowPoleSection_comp C₀.base D₀.base (C₀.marks m₀) D₀.marks
     (C₀.markSection m₀) D₀.markSection
@@ -203,15 +206,7 @@ theorem exists_common_normalizedLowCharts
       Nonempty
         (markedSectionAfterBaseChange (S := E) (clo p) (slo p) (hslo p)).ker.supportComplement := by
     intro p
-    cases p with
-    | inl _ =>
-      let : IsProper C₀.base := C₀.proper
-      exact nonempty_markedPole_fibre (E := E) C₀.base C₀.marks C₀.markSection
-        C₀.marksDistinct hThreeC m₀
-    | inr m =>
-      let : IsProper D₀.base := D₀.proper
-      exact nonempty_markedPole_fibre (E := E) D₀.base D₀.marks D₀.markSection
-        D₀.marksDistinct hThreeD m
+    exact nonempty_markedPole_fibre_of_smooth (E := E) (clo p) (slo p) (hslo p)
   obtain ⟨n, hn, hMin, S, hTS, hS, hFrac, hLow⟩ :=
     exists_common_fg_normalizedMarkedPolePresentations_with_scalarFibres
       E T hT Xlo clo slo hslo hAff (fun p => markedPoleDegreeMinimum (L := L) (clo p))

@@ -12,7 +12,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.CommAlgIdealTamePrimitiveRoots
 public import Nyll.EtaleFundamentalGroups.Inertia.CommAlgIdealTameProperties
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameExactness
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealCanonicalTameCharacter
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Algebra.Group.Subgroup.Ker
@@ -57,7 +57,8 @@ theorem commAlgCanonicalTameMorphism_exact_of_coprime
     rw [hcard]
     exact hcop
   have dR : IsDiscreteValuationRing (Localization.AtPrime q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B.carrier q hq
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B.carrier hq
+      (Localization.AtPrime q)
   change Function.Surjective
       (power.comp (finiteIdealTameCharacterGroupMap B.carrier
         (B.carrier ≃ₐ[A] B.carrier) q hq)).toFun ∧

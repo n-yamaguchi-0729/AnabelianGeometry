@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,27 +40,14 @@ and single-coordinate inclusion supply the canonical identification
 when the actual component index is fixed. -/
 abbrev rationalEllAdicComponentDiagonal (i : ℕ) (Z : irreducibleComponents X) :
     Module.End ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) i) :=
+      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) i) :=
   let _ : DecidableEq (irreducibleComponents X) := Classical.decEq _
   finiteFamilyDiagonal
     (fun W : irreducibleComponents X =>
-      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent W.1 W.2) i)
+      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent W.val W.property) i)
     (Scheme.irreducibleComponentsIsoEquiv e)
     (fun W => rationalEllAdicCohomologyPullback ℓ
       (Scheme.reducedIrreducibleComponentIso e W).hom i) Z
-
-/-- An actual component not fixed by the original automorphism has
-zero diagonal block in its original cohomology. -/
-theorem rationalEllAdicComponentDiagonal_eq_zero (i : ℕ)
-    (Z : irreducibleComponents X) (hZ : Scheme.irreducibleComponentsIsoEquiv e Z ≠ Z) :
-    rationalEllAdicComponentDiagonal e ℓ i Z = 0 := by
-  let _ : DecidableEq (irreducibleComponents X) := Classical.decEq _
-  exact finiteFamilyDiagonal_eq_zero
-    (fun W : irreducibleComponents X =>
-      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent W.1 W.2) i)
-    (Scheme.irreducibleComponentsIsoEquiv e)
-    (fun W => rationalEllAdicCohomologyPullback ℓ
-      (Scheme.reducedIrreducibleComponentIso e W).hom i) Z hZ
 
 private def fixedComponentTrace {J : Type u} [DecidableEq J]
     (S : J → Scheme.{u}) (σ : J → J) (f : ∀ j, S j ⟶ S (σ j))
@@ -89,7 +76,7 @@ private theorem siteComponentSchemeData_eq :
         (fun Z => (Scheme.reducedIrreducibleComponentIso e Z).hom)⟩ :
       Σ S : irreducibleComponents X → Scheme.{u},
         ∀ Z, S Z ⟶ S (Scheme.irreducibleComponentsIsoEquiv e Z)) =
-      ⟨(fun Z => X.reducedIrreducibleComponent Z.1 Z.2),
+      ⟨(fun Z => X.reducedIrreducibleComponent Z.val Z.property),
         (fun Z => (Scheme.reducedIrreducibleComponentIso e Z).hom)⟩ := rfl
 
 private def siteFixedComponentTrace (i : ℕ) : ℚ_[ℓ] :=
@@ -100,7 +87,7 @@ private def siteFixedComponentTrace (i : ℕ) : ℚ_[ℓ] :=
 
 private theorem trace_eq_siteFixedComponentTrace (i : ℕ)
     [hV : ∀ Z : irreducibleComponents X, FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) i)] :
+      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) i)] :
     LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ X i)
         (rationalEllAdicCohomologyPullback ℓ e.hom i) =
       siteFixedComponentTrace e ℓ hdom i := by
@@ -121,7 +108,7 @@ private theorem siteFixedComponentTrace_eq_sum (i : ℕ) :
     siteFixedComponentTrace e ℓ hdom i =
       ∑ᶠ Z : {Z : irreducibleComponents X // Scheme.irreducibleComponentsIsoEquiv e Z = Z},
         LinearMap.trace ℚ_[ℓ]
-          (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+          (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val.val Z.val.property) i)
           (rationalEllAdicComponentDiagonal e ℓ i Z.val) := by
   let I := irreducibleComponents X
   let _ : DecidableEq I := Classical.decEq _
@@ -137,12 +124,12 @@ fixed components. The component groups may have different dimensions;
 the theorem uses their original pullbacks and no chosen bases. -/
 theorem rationalEllAdicCohomology_trace_eq_sum_fixed_components (i : ℕ)
     [hV : ∀ Z : irreducibleComponents X, FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) i)] :
+      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) i)] :
     LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ X i)
         (rationalEllAdicCohomologyPullback ℓ e.hom i) =
       ∑ᶠ Z : {Z : irreducibleComponents X // Scheme.irreducibleComponentsIsoEquiv e Z = Z},
         LinearMap.trace ℚ_[ℓ]
-          (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+          (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val.val Z.val.property) i)
           (rationalEllAdicComponentDiagonal e ℓ i Z.val) := by
   exact (trace_eq_siteFixedComponentTrace e ℓ hdom i (hV := hV)).trans
     (siteFixedComponentTrace_eq_sum e ℓ hdom i)

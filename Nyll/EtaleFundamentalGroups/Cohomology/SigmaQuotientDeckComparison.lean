@@ -1,12 +1,15 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Cohomology.SigmaDeckComparison
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
+public import Nyll.EtaleFundamentalGroups.Cohomology.PointedH1Pullback
+public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1Comparison
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.DeckFundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Cohomology.SigmaQuotientCharacters
 
 /-!
@@ -26,6 +29,8 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 open ProCGroups ProCGroups.ProC
 
 namespace EtaleFundamentalGroups.Cohomology
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 universe u v
 

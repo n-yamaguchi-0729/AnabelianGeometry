@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRPrimeToSpecialization
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.PrimeToTameProjection
+public import Nyll.EtaleFundamentalGroups.Tame.PrimeToTameProjection
 
 /-! # Prime-to-characteristic specialization on the actual tame fibre -/
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -153,7 +153,7 @@ theorem originalGeometricOpenPair_constantModelAlgebra (hdense : DenseRange (pX)
     let _ : Algebra k X.functionField := (baseToFunctionField (j ≫ c)).toAlgebra
     let M₀ := literalOpenPairModel c j
     let _ : Algebra X.functionField (Y).functionField := M₀.constantModelAlgebra M e
-    algebraMap X.functionField (Y).functionField = (pX).functionFieldMap hdense := by
+    algebraMap X.functionField (Y).functionField = (pX).denseFieldMap hdense := by
   intro originalAlgebra M₀ baseAlgebra
   have h := M₀.constantModelAlgebra_genericSource M e
   let Uκ : Scheme.{u} := pullback (Spec.algebraMap k κ) (j ≫ c)
@@ -178,7 +178,7 @@ theorem originalGeometricOpenPair_constantModelAlgebra (hdense : DenseRange (pX)
       _ = _ := by
         rw [Category.assoc, originalGeometricOpen_projection, ← Category.assoc]
   have hcat : CommRingCat.ofHom (algebraMap X.functionField (Y).functionField) =
-      CommRingCat.ofHom ((pX).functionFieldMap hdense) := by
+      CommRingCat.ofHom ((pX).denseFieldMap hdense) := by
     apply Spec.map_injective
     apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
     exact hmodel.trans (Spec_functionFieldMap_fromSpecStalk pX hdense).symm
@@ -193,7 +193,7 @@ theorem originalGeometricOpenPair_frobenius_fixed_iff
     (hdense : DenseRange (pX)) (x : (Y).functionField) :
     coefficientBaseChangeFunctionFieldEquiv k κ (j ≫ c)
         (FiniteField.frobeniusAlgEquivOfAlgebraic k κ) x = x ↔
-      x ∈ Set.range ((pX).functionFieldMap hdense) := by
+      x ∈ Set.range ((pX).denseFieldMap hdense) := by
   let originalAlgebra : Algebra k X.functionField :=
     (baseToFunctionField (j ≫ c)).toAlgebra
   let M₀ := literalOpenPairModel c j
@@ -216,7 +216,7 @@ theorem originalGeometricOpenPair_frobenius_fixed_iff
   rw [SemilinearAut.smul_def] at h
   let γ : Gal(κ/k) := FiniteField.frobeniusAlgEquivOfAlgebraic k κ
   have hAction := originalGeometricOpenPair_coefficientFunctionFieldEquiv k κ c j γ
-  have hMap : algebraMap X.functionField (Y).functionField = (pX).functionFieldMap hdense :=
+  have hMap : algebraMap X.functionField (Y).functionField = (pX).denseFieldMap hdense :=
     originalGeometricOpenPair_constantModelAlgebra k κ c j hdense
   change (SemilinearAut.toRingAut
     ((M).constantSemilinearAction c e (pullbackSymmetry_hom_comp_snd b c) γ)) x = x ↔

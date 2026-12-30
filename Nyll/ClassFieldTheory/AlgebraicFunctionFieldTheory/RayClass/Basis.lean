@@ -162,13 +162,13 @@ theorem exists_congruenceSubgroup_le (H : Subgroup (IdeleGroup k K))
   classical
   obtain ⟨T, htail⟩ := exists_finset_integral_tail_le H hH
   have hlocal (v : T) : ∃ n : ℕ,
-      localHigherUnitGroup v.1 n ≤ H.comap (IdeleGroup.placeIdele v.1) := by
-    let : ValuativeRel v.1.adicCompletion := placeCompletionValuativeRel v.1
-    have : IsNonarchimedeanLocalField v.1.adicCompletion :=
-      placeCompletion_isNonarchimedeanLocalField v.1
+      localHigherUnitGroup v.val n ≤ H.comap (IdeleGroup.placeIdele v.val) := by
+    let : ValuativeRel v.val.adicCompletion := placeCompletionValuativeRel v.val
+    have : IsNonarchimedeanLocalField v.val.adicCompletion :=
+      placeCompletion_isNonarchimedeanLocalField v.val
     obtain ⟨n, _, hn⟩ := LocalFieldTheory.exists_fieldPrincipalUnits_le_of_isOpen
-      v.1.adicCompletion (H.comap (IdeleGroup.placeIdele v.1))
-      (hH.preimage (IdeleGroup.continuous_placeIdele v.1))
+      v.val.adicCompletion (H.comap (IdeleGroup.placeIdele v.val))
+      (hH.preimage (IdeleGroup.continuous_placeIdele v.val))
     exact ⟨n, hn⟩
   choose n hn using hlocal
   let exponent : AlgebraicCurve.Place k K → ℕ :=

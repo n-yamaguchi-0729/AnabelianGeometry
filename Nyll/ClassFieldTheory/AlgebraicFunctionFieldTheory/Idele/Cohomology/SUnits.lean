@@ -58,11 +58,11 @@ def divisorLattice (S : Finset (Place k K)) : AddSubgroup (Divisor k K) where
   add_mem' := by
     intro D E hD hE
     exact ⟨by rw [map_add, hD.1, hE.1, add_zero], fun v hv => by
-      rw [Finsupp.add_apply, hD.2 v hv, hE.2 v hv, add_zero]⟩
+      rw [add_apply, hD.2 v hv, hE.2 v hv, add_zero]⟩
   neg_mem' := by
     intro D hD
     exact ⟨by rw [map_neg, hD.1, neg_zero], fun v hv => by
-      rw [Finsupp.neg_apply, hD.2 v hv, neg_zero]⟩
+      rw [neg_apply, hD.2 v hv, neg_zero]⟩
 
 variable {k K}
 
@@ -89,7 +89,7 @@ theorem coordinates_injective (S : Finset (Place k K)) :
   intro v
   by_cases hv : v ∈ S
   · exact congrFun h ⟨v, hv⟩
-  · exact (D.2.2 v hv).trans (E.2.2 v hv).symm
+  · exact (D.property.2 v hv).trans (E.property.2 v hv).symm
 
 /-- A divisor supported on a finite set belongs to a finitely generated lattice. -/
 theorem finite_divisorLattice (S : Finset (Place k K)) :
@@ -98,7 +98,7 @@ theorem finite_divisorLattice (S : Finset (Place k K)) :
 
 /-- Take the actual degree-zero divisor class of a supported divisor. -/
 def classMap (S : Finset (Place k K)) : divisorLattice k K S →+ Pic0 k K where
-  toFun D := Pic0.mk ⟨D, D.2.1⟩
+  toFun D := Pic0.mk ⟨D, D.property.1⟩
   map_zero' := rfl
   map_add' _ _ := rfl
 
@@ -126,7 +126,7 @@ def divisor (S : Finset (Place k K)) :
     (units k K S).subtype.toAdditive).codRestrict _ fun x =>
       ⟨degree_principalDivisor (Additive.ofMul (x.toMul : Kˣ)), fun v hv => by
         rw [AddMonoidHom.comp_apply, principalDivisor_apply]
-        exact x.toMul.2 v hv⟩
+        exact x.toMul.property v hv⟩
 
 @[simp]
 theorem divisor_apply (S : Finset (Place k K)) (x : Additive (units k K S))
@@ -139,14 +139,14 @@ theorem range_divisor_eq_ker_classMap (S : Finset (Place k K)) :
     (divisor S).range = (classMap S).ker := by
   ext D
   change (∃ x, divisor S x = D) ↔
-    Pic0.mk (⟨D, D.2.1⟩ : Divisor.degZero (K := k) (F := K)) = 0
+    Pic0.mk (⟨D, D.property.1⟩ : Divisor.degZero (K := k) (F := K)) = 0
   rw [Pic0.mk_eq_zero_iff]
   constructor
   · rintro ⟨x, rfl⟩
     exact ⟨((x.toMul : Kˣ) : K), (x.toMul : Kˣ).ne_zero, divisor_apply S x⟩
   · rintro ⟨f, hf, hD⟩
     let u : units k K S := ⟨Units.mk0 f hf, fun v hv =>
-      (hD v).symm.trans (D.2.2 v hv)⟩
+      (hD v).symm.trans (D.property.2 v hv)⟩
     refine ⟨Additive.ofMul u, ?_⟩
     apply Subtype.ext
     apply Finsupp.ext
@@ -219,12 +219,12 @@ theorem map_mem_units (S : Finset (Place k K)) (g : stabilizer k K S)
   intro v hv
   have hv' : g.val⁻¹ • v ∉ S := by
     intro h
-    have hvS := (g.2 (g.val⁻¹ • v)).mpr h
+    have hvS := (g.property (g.val⁻¹ • v)).mpr h
     rw [smul_inv_smul] at hvS
     exact hv hvS
   have h := SemilinearAut.ord_smul g.val (g.val⁻¹ • v) ((x : Kˣ) : K)
   rw [smul_inv_smul] at h
-  exact h.trans (x.2 _ hv')
+  exact h.trans (x.property _ hv')
 
 /-- The stabilizer acts on the actual S-unit subgroup through field automorphisms. -/
 instance unitsMulDistribMulAction (S : Finset (Place k K)) :
@@ -240,11 +240,11 @@ instance unitsMulDistribMulAction (S : Finset (Place k K)) :
 theorem smul_mem_lattice (S : Finset (Place k K)) (g : stabilizer k K S)
     (D : divisorLattice k K S) :
     g.val • (D : Divisor k K) ∈ divisorLattice k K S := by
-  refine ⟨(SemilinearAut.degree_smul g.val D).trans D.2.1, fun v hv => ?_⟩
+  refine ⟨(SemilinearAut.degree_smul g.val D).trans D.property.1, fun v hv => ?_⟩
   rw [SemilinearAut.divisor_smul_apply]
-  apply D.2.2
+  apply D.property.2
   intro h
-  have hv' := (g.2 (g.val⁻¹ • v)).mpr h
+  have hv' := (g.property (g.val⁻¹ • v)).mpr h
   rw [smul_inv_smul] at hv'
   exact hv hv'
 

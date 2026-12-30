@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,7 +38,7 @@ variable
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F X.functionField]
     (hfield : algebraMap F X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -73,7 +73,7 @@ theorem primary_boundary_linearCombination_injective
   let b (v : S) := boundaryPlaceInertiaHom M j hj hfield Q v
   let β (v : S) : (R ⧸ N) →ₜ* A := primaryQuotientMap p (b v)
   obtain ⟨e⟩ := exists_primaryRoots_padic_equiv K K p
-  let b₀ (v : S) := (β v).comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let b₀ (v : S) := (β v).comp (ContinuousMonoidHom.ofClass e)
   have hdiag (a : S → ℤ_[p]) (ha : (∏ v, b₀ v (Multiplicative.ofAdd (a v))) = 1) :
       ∀ v w, a v = a w := by
     have hrel (s : S → R) (hs : (∏ v, b v (s v)) = 1) : ∀ v w, s v = s w := by

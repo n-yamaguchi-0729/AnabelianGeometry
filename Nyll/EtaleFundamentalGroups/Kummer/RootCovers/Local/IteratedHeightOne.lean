@@ -8,9 +8,11 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import StacksFrontier.RingTheory.Etale.Height
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # Height-one primes of an iterated local root cover
@@ -98,10 +100,8 @@ theorem iteratedRadicalRoot_pow
       · rw [iteratedRadicalRoot_last]
         change AdjoinRoot.root f ^ n (Fin.last r) =
           algebraMap A (AdjoinRoot f) (a (Fin.last r))
-        rw [show f = X ^ n (Fin.last r) -
-            C (algebraMap A T (a (Fin.last r))) by rfl,
-          adjoinRoot_root_pow]
-        rfl
+        exact Stacks.Nagata.PthRootDescent.root_pow_eq (p := n (Fin.last r)) (algebraMap A T (a
+          (Fin.last r)))
       · rw [iteratedRadicalRoot_castSucc]
         change AdjoinRoot.of f
             (iteratedRadicalRoot A (Fin.init n) (Fin.init a) j) ^
@@ -194,9 +194,8 @@ theorem under_eq_span_radicand_of_height_eq_one_of_iteratedRadicalRoot_mem
     exact Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
       (mem_nonZeroDivisors_iff_ne_zero.mpr hai.ne_zero)
       hai.not_isUnit
-  have hp_height_le : p.height ≤ q.height := by
-    rw [Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown p q]
-    exact le_add_right (le_refl p.height)
+  have hp_height_le : p.height ≤ q.height :=
+    Ideal.height_le_height_of_liesOver_of_hasGoingDown p q
   have hp_height_le_branch : p.height ≤ branch.height := by
     rw [hbranch_height, ← hqheight]
     exact hp_height_le

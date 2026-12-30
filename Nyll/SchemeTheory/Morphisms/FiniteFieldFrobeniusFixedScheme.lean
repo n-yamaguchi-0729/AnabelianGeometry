@@ -9,6 +9,7 @@ module
 public import Nyll.SchemeTheory.Morphisms.AffineFixedPointEqualizer
 public import Nyll.SchemeTheory.Morphisms.FrobeniusOver
 public import Nyll.SchemeTheory.RingTheory.Etale.FiniteFieldFrobeniusFixedQuotient
+public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.CategoryTheory.Endomorphism
@@ -35,14 +36,6 @@ namespace AlgebraicGeometry
 universe u
 
 variable (k A : Type u) [Field k] [Fintype k] [CommRing A] [Algebra k A]
-
-/-- The scalar structure used for Frobenius on the affine spectrum. -/
-@[instance_reducible]
-def specOver :
-    (Spec (CommRingCat.of A)).Over (Spec (CommRingCat.of k)) :=
-  ⟨Spec.algebraMap k A⟩
-
-attribute [local instance] specOver
 
 /-- Native powers of affine scheme Frobenius are the spectra of the
 corresponding powers of the original algebra endomorphism. -/

@@ -43,7 +43,7 @@ theorem isDomain_stalk_componentPoint
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport) (E : Component D) :
     IsDomain (X.presheaf.stalk (componentPoint D E)) :=
   Eq.mp (congrArg (fun x : X => IsDomain (X.presheaf.stalk x))
-    (D.1.componentGenericPoint_eq E.val E.property))
+    (D.val.componentGenericPoint_eq E.val E.property))
     (isDomain_stalk_componentGenericPoint D hreg E.val E.property)
 
 /-- The original component point has a DVR stalk. -/
@@ -59,7 +59,7 @@ theorem isDiscreteValuationRing_stalk_componentPoint
     apply Eq.mp (congrArg (fun x : X => ∃ h : IsDomain (X.presheaf.stalk x),
       let : IsDomain (X.presheaf.stalk x) := h
       IsDiscreteValuationRing (X.presheaf.stalk x))
-        (D.1.componentGenericPoint_eq E.val E.property))
+        (D.val.componentGenericPoint_eq E.val E.property))
     exact ⟨isDomain_stalk_componentGenericPoint D hreg E.val E.property,
       isDiscreteValuationRing_stalk_componentGenericPoint D hreg E.val E.property⟩
   obtain ⟨_, h⟩ := hlocal
@@ -106,7 +106,7 @@ abbrev boundaryStrictFractionField (D : X.EffectiveCartierDivisor) (E : Componen
 def boundaryStrictGenericMorphism
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport) (E : Component D) :
     let : Field (boundaryStrictFractionField D E) := boundaryStrictFractionFieldField D hreg E
-    Spec (.of (boundaryStrictFractionField D E)) ⟶ D.1.supportComplement := by
+    Spec (.of (boundaryStrictFractionField D E)) ⟶ D.val.supportComplement := by
   intro hField
   let : IsDomain (X.presheaf.stalk (componentPoint D E)) :=
     isDomain_stalk_componentPoint D hreg E

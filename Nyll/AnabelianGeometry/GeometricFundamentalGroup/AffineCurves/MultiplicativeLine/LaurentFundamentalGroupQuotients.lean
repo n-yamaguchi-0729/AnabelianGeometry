@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentCoverAutomorphisms
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.GaloisObjectQuotient
 public import Nyll.ProCGroups.ProC.InverseLimits.Predicates
 public import Nyll.ProCGroups.Generation.Procyclic
@@ -37,10 +37,12 @@ open scoped Topology
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
+universe u
+
 /-- Every open normal quotient of the actual etale fundamental group of the multiplicative
 line is cyclic over an algebraically closed field of characteristic zero. -/
 theorem isCyclic_openNormalQuotient_fundamentalGroup_laurent
-    {K Ω : Type} [Field K] [IsAlgClosed K] [CharZero K] [Field Ω] [IsSepClosed Ω]
+    {K Ω : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Field Ω] [IsSepClosed Ω]
     (ξ : Spec (CommRingCat.of Ω) ⟶ Spec (CommRingCat.of (LaurentPolynomial K)))
     (U : OpenNormalSubgroup π₁ᵉᵗ(ξ)) : IsCyclic (π₁ᵉᵗ(ξ) ⧸ (U : Subgroup π₁ᵉᵗ(ξ))) := by
   let F := fiber ξ
@@ -69,7 +71,7 @@ theorem isCyclic_openNormalQuotient_fundamentalGroup_laurent
 /-- The actual quotient topology on the multiplicative-line fundamental group admits an open
 normal basis with cyclic finite quotients. -/
 theorem hasCyclicOpenNormalBasis_fundamentalGroup_laurent
-    {K Ω : Type} [Field K] [IsAlgClosed K] [CharZero K] [Field Ω] [IsSepClosed Ω]
+    {K Ω : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Field Ω] [IsSepClosed Ω]
     (ξ : Spec (CommRingCat.of Ω) ⟶ Spec (CommRingCat.of (LaurentPolynomial K))) :
     ProCGroups.ProC.HasCyclicOpenNormalBasis π₁ᵉᵗ(ξ) := by
   apply ProCGroups.ProC.HasOpenNormalBasisInClass.of_allOpenNormalQuotients
@@ -78,7 +80,7 @@ theorem hasCyclicOpenNormalBasis_fundamentalGroup_laurent
 
 /-- The actual multiplicative-line fundamental group has a topological generator. -/
 theorem exists_topological_generator_fundamentalGroup_laurent
-    {K Ω : Type} [Field K] [IsAlgClosed K] [CharZero K] [Field Ω] [IsSepClosed Ω]
+    {K Ω : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Field Ω] [IsSepClosed Ω]
     (ξ : Spec (CommRingCat.of Ω) ⟶ Spec (CommRingCat.of (LaurentPolynomial K))) :
     ∃ g : π₁ᵉᵗ(ξ), ProCGroups.Generation.TopologicallyGenerates ({g} : Set π₁ᵉᵗ(ξ)) := by
   exact ProCGroups.Generation.exists_topologicallyGenerates_singleton_of_cyclic_quotients

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -105,7 +105,7 @@ noncomputable def frobeniusLiftEquiv :
     rfl
   · rintro ⟨d, hd⟩
     obtain ⟨s, hs, hF⟩ := exists_finiteField_section_through_frobenius k κ π d hd
-    let i := ContinuousMonoidHom.toContinuousMonoidHom
+    let i := ContinuousMonoidHom.ofClass
       (OpenSubgroup.topContinuousMulEquiv (Gal(κ/k)))
     exact ⟨⟨s.comp i, fun g => hs g.val⟩, Subtype.ext hF⟩
 
@@ -124,7 +124,7 @@ noncomputable def geometricSectionFrobeniusEquiv :
   · rintro ⟨c, h⟩
     exact ⟨c, fun _ => h FrobTop⟩
   · rintro ⟨c, h⟩
-    let e := ContinuousMonoidHom.toContinuousMonoidHom (specifiedInnerContinuousMulEquiv c.val)
+    let e := ContinuousMonoidHom.ofClass (specifiedInnerContinuousMulEquiv c.val)
     have he : t.hom = e.comp s.hom := by
       apply continuousMonoidHom_ext_of_topologicallyGenerates
         (frobeniusTop_topologicallyGenerates k κ)

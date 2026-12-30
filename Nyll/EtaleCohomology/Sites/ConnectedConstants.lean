@@ -47,7 +47,7 @@ lemma etaleCopiesInj_bijective (X : Scheme.{u}) [ConnectedSpace X] (ι : Type u)
   let x₀ : X := Classical.choice inferInstance
   constructor
   · intro i j hij
-    have hp := congrArg (fun f : etaleBaseObject X ⟶ etaleCopies X ι => f.left x₀) hij
+    have hp := congrArg (fun f : Scheme.Etale.mk (𝟙 X) ⟶ etaleCopies X ι => f.left x₀) hij
     exact congrArg Sigma.fst ((sigmaι_eq_iff (fun _ : ι => X) i j x₀ x₀).mp hp)
   · intro f
     let : TopologicalSpace ι := ⊥
@@ -92,7 +92,7 @@ lemma etaleConstantSheaf_unit_isIso (X : Scheme.{u}) [ConnectedSpace X] (ι : Ty
   let hT := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
   let η := (constantSheafAdj X.smallEtaleTopology (Type u) hT).unit.app ι
-  let e := (etaleCopiesSheafIso X ι).inv.hom.app (op (etaleBaseObject X))
+  let e := (etaleCopiesSheafIso X ι).inv.hom.app (op (Scheme.Etale.mk (𝟙 X)))
   have he : Function.Bijective e := (CategoryTheory.isIso_iff_bijective e).mp inferInstance
   have hc : (fun i => e (η i)) = etaleCopiesInj X ι :=
     funext (etaleCopiesSheafIso_inv_unit X ι)

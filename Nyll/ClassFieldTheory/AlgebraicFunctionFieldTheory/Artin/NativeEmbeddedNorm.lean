@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,6 +12,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.NativeFix
 public import Nyll.ClassFieldTheory.Algebra.FiniteAbstractFixedField
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.SeparableUnitsNorm
 public import Nyll.ValuedFieldTheory.Ramification.GaloisValuation.ClosedFixingSubgroup
+meta import Nyll.SchemeTheory.Compat.KernelExact
 
 /-!
 # Norm reciprocity for actual finite intermediate fields
@@ -47,10 +48,16 @@ private theorem fixedFieldQuotient_isMulCommutative
   let eG : T.extensionQuotient ≃* Gal(E/F) :=
     abstractExtensionQuotientEquivGaloisGroup K (SeparableClosure K)
       H.field T.field T.below T.normal
-  apply IsMulCommutative.of_comm
-  intro x y
-  apply eG.injective
-  rw [map_mul, map_mul, mul_comm]
+  exact eG.symm.surjective.isMulCommutative
+
+private theorem eq_of_map_abelianization {G H : Type*} [Group G] [Group H]
+    [IsMulCommutative H] (r : G →* H) {x : G} {y : H}
+    {a : Group.Abelianization H} {b : Group.Abelianization G}
+    (hy : Group.Abelianization.of y = a) (hx : Group.Abelianization.of x = b)
+    (h : a = Group.Abelianization.map r b) : y = r x := by
+  apply (Group.Abelianization.equivOfComm (H := H)).injective
+  exact hy.trans (h.trans ((congrArg (Group.Abelianization.map r) hx).symm.trans
+    (Group.Abelianization.map_of r x)))
 
 variable (k : Type u) (K : Type v) [Field k] [Finite k] [Field K]
     [Algebra k K] [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]
@@ -105,15 +112,6 @@ private theorem abelianFiniteArtin_norm_restrictScalars_fixedField
   intro aFE sFE mFE hKFE hkFE hFEfinite hFEabelian c
   have hcomm : IsMulCommutative T.extensionQuotient :=
     fixedFieldQuotient_isMulCommutative K H T
-  apply (Group.Abelianization.equivOfComm
-    (H := Gal((abstractFixedField K (SeparableClosure K) T.field)/K))).injective
-  change Group.Abelianization.of
-      (abelianFiniteArtin k K (abstractFixedField K (SeparableClosure K) T.field)
-        (IdeleClassGroup.norm
-          (k := k) (K := K) (L := abstractFixedField K (SeparableClosure K) H.field) c)) =
-    Group.Abelianization.of (AlgEquiv.restrictScalarsHom K
-      (abelianFiniteArtin k (abstractFixedField K (SeparableClosure K) H.field)
-        (abstractFixedField K (SeparableClosure K) T.field) c))
   let r : Gal((abstractFixedField K (SeparableClosure K) T.field)/
       (abstractFixedField K (SeparableClosure K) H.field)) →*
       Gal((abstractFixedField K (SeparableClosure K) T.field)/K) :=
@@ -125,11 +123,8 @@ private theorem abelianFiniteArtin_norm_restrictScalars_fixedField
   have hUpper := abelianFiniteArtin_of k
     (abstractFixedField K (SeparableClosure K) H.field)
     (abstractFixedField K (SeparableClosure K) T.field) c
-  have hNorm := finiteArtin_norm_restrictScalars_of_fixedField k K H T c
-  have hMap := Group.Abelianization.map_of r
-    (abelianFiniteArtin k (abstractFixedField K (SeparableClosure K) H.field)
-      (abstractFixedField K (SeparableClosure K) T.field) c)
-  exact hLower.trans (hNorm.trans ((congrArg (Group.Abelianization.map r) hUpper).symm.trans hMap))
+  refine eq_of_map_abelianization r hLower hUpper ?_
+  nyll_kernel_exact finiteArtin_norm_restrictScalars_of_fixedField k K H T c
 
 variable
     (F E : IntermediateField K (SeparableClosure K))
@@ -158,6 +153,6 @@ theorem abelianFiniteArtin_norm_restrictScalars (hFE : F ≤ E) :
     exists_embeddedFixedFieldTower K F E hFE
   subst F
   subst E
-  exact abelianFiniteArtin_norm_restrictScalars_fixedField k K H T
+  nyll_kernel_exact abelianFiniteArtin_norm_restrictScalars_fixedField k K H T
 
 end FunctionField

@@ -70,7 +70,7 @@ theorem constantExtension_divisor_fixed (D : Divisor K F) :
   change σ • Finsupp.mapDomain (lift hfg hfg' hgen) D =
     Finsupp.mapDomain (lift hfg hfg' hgen) D
   rw [SemilinearAut.divisor_smul_def, ← Finsupp.mapDomain_comp]
-  apply Finsupp.mapDomain_congr
+  apply Finsupp.mapDomain_congr rfl
   intro v _
   exact constantExtension_place_fixed hfg hfg' hgen σ hfix v
 

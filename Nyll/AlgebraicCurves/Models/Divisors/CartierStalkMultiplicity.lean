@@ -36,19 +36,19 @@ theorem IsInvertible.stalkIdeal_ne_bot {X : Scheme.{u}} [IsIntegral X]
     {I : X.IdealSheafData} (hI : I.IsInvertible) (x : X) : I.stalkIdeal x ≠ ⊥ := by
   obtain ⟨U, f, hxf, g, hg, hIg⟩ := hI x
   let V := X.affineBasicOpen f
-  have hxV : x ∈ V.1 := hxf
-  have : Nonempty V.1 := ⟨⟨x, hxV⟩⟩
+  have hxV : x ∈ V.val := hxf
+  have : Nonempty V.val := ⟨⟨x, hxV⟩⟩
   have hgmem : g ∈ I.ideal V := hIg.symm ▸ Ideal.subset_span (Set.mem_singleton g)
-  have hmem : X.presheaf.germ V.1 x hxV g ∈ I.stalkIdeal x :=
+  have hmem : X.presheaf.germ V.val x hxV g ∈ I.stalkIdeal x :=
     I.map_ideal_le_stalkIdeal x V hxV
-      (Ideal.mem_map_of_mem (X.presheaf.germ V.1 x hxV).hom hgmem)
+      (Ideal.mem_map_of_mem (X.presheaf.germ V.val x hxV).hom hgmem)
   intro hbot
-  have hzero : X.presheaf.germ V.1 x hxV g = 0 := by
-    have h : X.presheaf.germ V.1 x hxV g ∈ (⊥ : Ideal (X.presheaf.stalk x)) := hbot ▸ hmem
+  have hzero : X.presheaf.germ V.val x hxV g = 0 := by
+    have h : X.presheaf.germ V.val x hxV g ∈ (⊥ : Ideal (X.presheaf.stalk x)) := hbot ▸ hmem
     exact h
   exact (nonZeroDivisors.ne_zero hg)
     ((germ_injective_of_isIntegral X x hxV)
-      (hzero.trans (map_zero (X.presheaf.germ V.1 x hxV).hom).symm))
+      (hzero.trans (map_zero (X.presheaf.germ V.val x hxV).hom).symm))
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -60,26 +60,14 @@ variable {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
 include hI in
 /-- Existence of the full multiplicity follows from the actual Cartier stalk ideal. -/
 theorem exists_stalkIdeal_eq_maximalIdeal_pow (x : closedPoints M.C) :
-    ∃ n : ℕ, I.stalkIdeal x.1 = IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^ n := by
-  let e := M.stalkValuationEquiv x
-  have hmap : (I.stalkIdeal x.1).map e ≠ ⊥ :=
-    (Ideal.map_eq_bot_iff_of_injective e.injective).not.mpr (hI.stalkIdeal_ne_bot x.1)
-  obtain ⟨π, hπ⟩ :=
-    IsDiscreteValuationRing.exists_irreducible (M.placeOfPoint x).toValuationSubring
-  obtain ⟨n, hn⟩ := IsDiscreteValuationRing.ideal_eq_span_pow_irreducible hmap hπ
-  have hn' : (I.stalkIdeal x.1).map e =
-      IsLocalRing.maximalIdeal (M.placeOfPoint x).toValuationSubring ^ n := by
-    rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow]
-    exact hn
-  refine ⟨n, ?_⟩
-  ext a
-  calc
-    a ∈ I.stalkIdeal x.1 ↔ e a ∈ (I.stalkIdeal x.1).map e :=
-      Ideal.apply_mem_of_equiv_iff.symm
-    _ ↔ e a ∈ (IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^ n).map e := by
-      rw [hn', M.stalkValuationEquiv_map_maximalIdeal_pow x n]
-    _ ↔ a ∈ IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^ n :=
-      Ideal.apply_mem_of_equiv_iff
+    ∃ n : ℕ, I.stalkIdeal x.val = IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^ n := by
+  let R := M.C.presheaf.stalk x.val
+  let : IsDiscreteValuationRing R :=
+    IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (M.stalkValuationEquiv x).symm
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨n, hn⟩ := IsDiscreteValuationRing.ideal_eq_span_pow_irreducible
+    (hI.stalkIdeal_ne_bot x.val) hπ
+  exact ⟨n, by rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, hn]⟩
 
 /-- The order of the actual Cartier ideal at a closed point. -/
 def cartierMultiplicity (x : closedPoints M.C) : ℕ :=
@@ -87,8 +75,8 @@ def cartierMultiplicity (x : closedPoints M.C) : ℕ :=
 
 /-- The constructed multiplicity describes the full defining ideal, not its radical. -/
 theorem stalkIdeal_eq_maximalIdeal_pow (x : closedPoints M.C) :
-    I.stalkIdeal x.1 =
-      IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^ M.cartierMultiplicity I hI x :=
+    I.stalkIdeal x.val =
+      IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^ M.cartierMultiplicity I hI x :=
   Classical.choose_spec (M.exists_stalkIdeal_eq_maximalIdeal_pow I hI x)
 
 /-- The local ring of the actual Cartier modulus is the truncated place ring
@@ -99,7 +87,7 @@ def cartierStalkQuotientEquiv (z : I.subscheme)
       ((M.placeOfPoint ⟨I.subschemeι z, hz⟩).toValuationSubring ⧸
         IsLocalRing.maximalIdeal (M.placeOfPoint ⟨I.subschemeι z, hz⟩).toValuationSubring ^
           M.cartierMultiplicity I hI ⟨I.subschemeι z, hz⟩) :=
-  (I.subschemeStalkQuotientEquiv z).symm.trans
+  (I.subschemeStalkRingEquiv z).symm.trans
     ((Ideal.quotEquivOfEq (M.stalkIdeal_eq_maximalIdeal_pow I hI ⟨I.subschemeι z, hz⟩)).trans
       (M.stalkModulusQuotientEquiv ⟨I.subschemeι z, hz⟩
         (M.cartierMultiplicity I hI ⟨I.subschemeι z, hz⟩)))

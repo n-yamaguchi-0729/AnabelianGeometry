@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,7 +21,7 @@ public import Nyll.ProCGroups.Abelian.AbelianProPAcrossUniverses
 
 noncomputable section
 
-open AlgebraicGeometry AlgebraicGeometry.FiniteEtale AlgebraicCurve
+open AlgebraicGeometry AlgebraicGeometry.FiniteEtale
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
 open GoodReductionJacobian NeronModelInfra
 open GoodReductionJacobian.RelativeGroupLaw
@@ -32,7 +32,6 @@ namespace AnabelianGeometry.GeometricFundamentalGroup
 
 attribute [local instance] FiniteEtale.finiteEtaleOverCategory
   FiniteEtale.finiteEtaleHasPullbacksAlong FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The path on a fibre restricts to the corresponding path on the total space. -/
 private def pathAlong {Y X : Scheme} (j : Y ⟶ X)
@@ -113,7 +112,7 @@ variable {R K : Type} [CommRing R] [IsDomain R] [HenselianLocalRing R]
   [Algebra (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField V)]
   [IsScalarTower R (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField V)]
   (mark : SchemeHomOver (𝟙 (Spec (.of R))) c)
-  (aj : SchemeHomOver c j) (haj : mark.1 ≫ aj.1 = (G.one (𝟙 (Spec (.of R)))).1)
+  (aj : SchemeHomOver c j) (haj : mark.val ≫ aj.val = (G.one (𝟙 (Spec (.of R)))).val)
   (p : ℕ) [Fact p.Prime]
 
 /-- The original geometric generic base map of the complete family. -/
@@ -158,7 +157,7 @@ theorem valuationTateSpecialization_abelJacobi_of_proper_primary_specialization_
       ⟨(valuationTateSpecialization V G hc p).toAddMonoidHom.toMultiplicative,
         TateModule.continuous_primePowerMap p (valuationSpecialization V G hc)⟩
     exact red.comp ((originalPrimePowerTateHom G hc p).comp
-      (ajMap.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r))))
+      (ajMap.comp (ContinuousMonoidHom.ofClass (continuousConjAut r))))
   let sp := properCompleteGeometricSpecializationHom R c s ι hs (completeGenericBaseMap R K) x y t
   let : Smooth c := SmoothOfRelativeDimension.smooth 1 c
   have hsurj : Function.Surjective sp :=

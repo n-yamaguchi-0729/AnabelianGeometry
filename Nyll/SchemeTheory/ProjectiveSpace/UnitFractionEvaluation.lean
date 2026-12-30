@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Nyll.SchemeTheory.ProjectiveSpace.UnitFractionSections
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafCocycle
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModule
@@ -54,16 +55,10 @@ variable (R : Type u) [CommRing R] (n : ℕ)
 
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R
 
-/-- The actual intersection of the specified projective coordinate charts. -/
-abbrev coordinateIntersection (I : Finset (Fin (n + 1))) : (Proj 𝒜).Opens :=
-  Proj.basicOpen 𝒜 (∏ j ∈ I, (MvPolynomial.X j : MvPolynomial (Fin (n + 1)) R))
-
 theorem coordinateIntersection_le_standardOpen
     {I : Finset (Fin (n + 1))} {i : Fin (n + 1)} (hi : i ∈ I) :
     coordinateIntersection R n I ≤ standardOpen R n i := by
-  change (𝟙 (Proj 𝒜)) ⁻¹ᵁ coordinateIntersection R n I ≤ standardOpen R n i
-  rw [← ClosedImmCech.finsetInf_basicOpen (𝟙 (Proj 𝒜))]
-  exact iInf_le_of_le i (iInf_le _ hi)
+  exact Proj.basicOpen_mono 𝒜 _ _ (Finset.dvd_prod_of_mem MvPolynomial.X hi)
 
 /-- A coordinate monomial supported on inverted coordinates belongs to
 the original denominator submonoid. -/

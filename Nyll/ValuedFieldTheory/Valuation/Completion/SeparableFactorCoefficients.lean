@@ -55,7 +55,7 @@ theorem isSeparable_coeff_of_monic_dvd_map
   obtain ⟨c, hc⟩ := (Polynomial.lifts_iff_coeff_lifts q).mp hlifts i
   have hcoeff : IsSeparable K (q.coeff i) := by
     rw [← hc]
-    exact mem_separableClosure_iff.mp c.2
+    exact mem_separableClosure_iff.mp c.property
   let j : L →ₐ[K] Ω := IsScalarTower.toAlgHom K L Ω
   apply (isSeparable_map_iff j j.injective).mp
   change IsSeparable K (algebraMap L Ω (g.coeff i))

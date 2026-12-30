@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ theorem surjective_generic_mixedLift_of_compactifications
     (sigma : Set ℕ) (hpSigma : p ∉ sigma)
     (u : π₁ᵉᵗ(y) →ₜ* Quotient (G := G) sigma) (hu : Function.Surjective u) :
     let g := pullback.snd (Spec.algebraMap R L) (O.ι ≫ c)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let m : G →ₜ* Quotient (G := G) sigma :=
       ⟨QuotientGroup.mk' (kernel sigma G), QuotientGroup.continuous_mk⟩

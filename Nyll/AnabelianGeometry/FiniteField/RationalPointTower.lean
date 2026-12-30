@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.RationalPointsDegreeOne
 public import Nyll.AnabelianGeometry.FiniteField.PointCount
 public import Nyll.ProCGroups.InverseSystems.CompatibilityAndSurjectivity
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -102,11 +103,8 @@ variable (k : Type uGeom) [Field k] [Finite k] {I : Type v} [Preorder I]
 /-- The stage sets are finite because they are the actual rational points of
 quasi-compact finite-type schemes over a finite field. -/
 instance rationalPointSystem_finite (i : Iᵒᵈ) :
-    Finite ((rationalPointSystem k D).X i) := by
-  have : CompactSpace (D.obj (OrderDual.ofDual i)).left :=
-    QuasiCompact.compactSpace_of_compactSpace (D.obj (OrderDual.ofDual i)).hom
-  exact finite_rationalPoints k (D.obj (OrderDual.ofDual i)).left
-    (D.obj (OrderDual.ofDual i)).hom
+    Finite ((rationalPointSystem k D).X i) :=
+  Stacks.EtaleCohomology.finite_rationalPoints (D.obj (OrderDual.ofDual i)).hom
 
 /-- Stagewise rational points give an actual compatible point in the inverse
 tower. Finiteness and compatibility are derived, rather than supplied as data. -/

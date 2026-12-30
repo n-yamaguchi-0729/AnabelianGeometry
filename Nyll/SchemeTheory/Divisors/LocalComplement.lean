@@ -42,7 +42,7 @@ def idealComplement {R : Type u} [CommRing R] (J : Ideal R) :
 theorem mem_idealComplement {R : Type u} [CommRing R] (J : Ideal R)
     (p : PrimeSpectrum R) :
     p ∈ idealComplement J ↔ ¬ J ≤ p.asIdeal := by
-  simp [idealComplement, mem_zeroLocus, SetLike.coe_subset_coe]
+  exact not_congr SetLike.coe_subset_coe
 
 /-- Pulling an ideal complement back along a spectrum map extends the
 defining ideal. -/
@@ -137,8 +137,8 @@ theorem mem_support_fromSpecStalk_iff_stalkIdeal_le
     let q : PrimeSpectrum Γ(X, U) :=
       Spec.map (X.presheaf.germ U x hx) p
     have hqU : hU.fromSpec q ∈ U := by
-      change (hU.isoSpec.inv q).1 ∈ U
-      exact (hU.isoSpec.inv q).2
+      change (hU.isoSpec.inv q).val ∈ U
+      exact (hU.isoSpec.inv q).property
     have heq : X.fromSpecStalk x p = hU.fromSpec q := by
       rw [← hU.fromSpecStalk_eq_fromSpecStalk hx]
       rfl

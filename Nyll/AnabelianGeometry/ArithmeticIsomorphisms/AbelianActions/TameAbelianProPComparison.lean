@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.ProCGroups.Abelian.AbelianProPKernel
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCoverCharacters
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 
 /-!
@@ -71,7 +71,7 @@ namespace EtaleFundamentalGroups.Tame
 
 universe u
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable {k : Type u} [Field k] {X U : Scheme.{u}} [IsIntegral X] [IsIntegral U]
   (c : X ⟶ Spec (.of k)) [SmoothOfRelativeDimension 1 c]
@@ -121,7 +121,7 @@ theorem tameProjection_ker_le_abelianProP
     exact hs.trans hg
   have hdker := tameProjection_generic_ker_le_abelianProP c j r ℓ hrℓ hd
   have heker := AbelianProPQuotient.map_kernel_le ℓ
-    (ContinuousMonoidHom.toContinuousMonoidHom e) ⟨d, hdker, e.apply_symm_apply g⟩
+    (ContinuousMonoidHom.ofClass e) ⟨d, hdker, e.apply_symm_apply g⟩
   exact heker
 
 include hrℓ in

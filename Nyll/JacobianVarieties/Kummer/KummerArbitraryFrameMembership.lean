@@ -30,7 +30,7 @@ theorem mem_openKummerUnits_of_frame_genericRadicand
     {K : Type u} {F : Type v} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     (M : CurveModel K F) {X : Scheme.{u}} [IsIntegral X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (n : ℕ+)
-    {L : X.Modules} (hL : IsInvertible L) (α : L.tensorPow (n : ℕ) ≅ 𝟙_ X.Modules)
+    {L : X.Modules} (hL : Scheme.Modules.IsInvertible L) (α : L.tensorPow (n : ℕ) ≅ 𝟙_ X.Modules)
     {V : X.Opens} [Nonempty V] {s : Γ(L, V)} (hs : IsFrameOn s V)
     (a : X.functionFieldˣ) (ha : (a : X.functionField) =
       X.germToFunctionField V (kummerFrameRadicand α s)) :

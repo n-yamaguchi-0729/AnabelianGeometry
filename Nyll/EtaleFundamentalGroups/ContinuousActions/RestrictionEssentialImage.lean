@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Topology.Category.FinTopCat
 public import Mathlib.Topology.Separation.Hausdorff
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.ContinuousActions
 
 /-!
 # Essential image of restriction of finite continuous actions
@@ -34,6 +35,7 @@ variable {G' : Type g'} [Group G'] [TopologicalSpace G'] [CompactSpace G']
 variable {G : Type g} [Group G] [TopologicalSpace G]
 variable [IsTopologicalGroup G] [T2Space G]
 
+omit [IsTopologicalGroup G] in
 /--
 A finite continuous `G'`-action descends along a surjective continuous
 homomorphism `h : G' → G` exactly when `ker h` acts trivially.
@@ -76,40 +78,19 @@ theorem essImage_res_iff_ker_le_ker_ρAut
       { V := Y.obj.V
         ρ := (Aut.toEnd (X := Y.obj.V)).comp ρAut }
     have hA : A.IsContinuous := by
-      change ContinuousSMul G
-        ((forget₂ (Action FintypeCat G) TopCat).obj A)
-      let : DiscreteTopology
-          ((forget₂ (Action FintypeCat G) TopCat).obj A) := by
-        change DiscreteTopology A.V
-        infer_instance
-      rw [continuousSMul_iff_stabilizer_isOpen]
+      apply action_continuous_of_orbits
       intro y
       have hquot : Topology.IsQuotientMap h :=
-        Topology.IsQuotientMap.of_surjective_continuous
-          hs h.continuous_toFun
-      apply hquot.isCoinducing.isOpen_preimage.mp
-      -- Express both stabilizers through their actions before comparing them.
-      have hpre :
-          h ⁻¹' MulAction.stabilizer G y =
-            {a : G' | (Y.obj.ρ a).asHom y = y} := by
-        ext a
-        simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-        change (ρAut (h a)).asIso.hom y = y ↔ (Y.obj.ρ a).asHom y = y
+        Topology.IsQuotientMap.of_surjective_continuous hs h.continuous_toFun
+      apply hquot.continuous_iff.mpr
+      have heq : (fun g : G => (A.ρ g).asHom.hom y) ∘ h =
+          (fun a : G' => (Y.obj.ρ a).asHom.hom y) := by
+        funext a
+        change (ρAut (h a)).asIso.hom y = (Y.obj.ρ a).asHom y
         rw [ρAut_comp]
         rfl
-      rw [hpre]
-      let yY :
-          ((forget₂ (Action FintypeCat G') TopCat).obj Y.obj) := y
-      let : ContinuousSMul G'
-          ((forget₂ (Action FintypeCat G') TopCat).obj Y.obj) :=
-        Y.property
-      let : DiscreteTopology
-          ((forget₂ (Action FintypeCat G') TopCat).obj Y.obj) := by
-        change DiscreteTopology Y.obj.V
-        infer_instance
-      have hopen := stabilizer_isOpen G' yY
-      change IsOpen {a : G' | (Y.obj.ρ a).asHom yY = yY} at hopen
-      exact hopen
+      rw [heq]
+      exact Y.property.continuous_smul.comp (continuous_id.prodMk continuous_const)
     have hrho (a : G') :
         ((Action.res FintypeCat h.toMonoidHom).obj A).ρ a =
           Y.obj.ρ a := by

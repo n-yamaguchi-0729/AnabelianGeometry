@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.AbsolutePlaceArtinImage
 public import Nyll.AlgebraicCurves.Places.ValuationRings.RangeStalkEq
-public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BaseRingEquiv
+public import StacksFrontier.RingTheory.DiscreteValuationRing.EppUniverseDescent
 public import Nyll.SchemeTheory.Normalization.FiniteSeparable
 
 /-!
@@ -83,8 +83,8 @@ theorem exists_placeNormalizationPrime_decomposition_inertia_eq_of_range
     apply RingHom.ext
     intro a
     exact (IsScalarTower.algebraMap_apply A K Ω a).symm
-  let : Algebra A (integralClosure v.toValuationSubring Ω) := integralClosureBaseRingAlgebra e
-  let eN := (integralClosureBaseRingAlgEquiv e he).toRingEquiv
+  let eN := Stacks.EppTheorem.integralClosureRingEquivOfSquare e (RingEquiv.refl Ω)
+    (fun a => (DFunLike.congr_fun he a).symm)
   let q := Q.comap eN.symm.toRingHom
   have hq : q.IsMaximal := Ideal.comap_isMaximal_of_surjective
     eN.symm.toRingHom eN.symm.surjective

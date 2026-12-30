@@ -22,6 +22,7 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.Whiskering
 public import Mathlib.FieldTheory.SeparableClosure
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleStalkBaseChange
 
 /-!
 # Fpqc descent of sections of actual étale inverse image
@@ -39,6 +40,8 @@ Tag 09XN, with the original pullback map and its canonical Čech comparison.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -53,17 +56,17 @@ private theorem pushforward_global_section_restriction
     (G : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))
     (α : G.obj.obj (op (Scheme.Etale.mk (𝟙 Y))))
     (U : X.Etale) (f : U ⟶ Scheme.Etale.mk (𝟙 X)) :
-    let g : (etaleBaseChange q).obj U ⟶ Scheme.Etale.mk (𝟙 Y) :=
+    let g : (smallEtaleBaseChange q).obj U ⟶ Scheme.Etale.mk (𝟙 Y) :=
       MorphismProperty.Over.homMk
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-        ((etaleBaseChange q).obj U).hom (Category.comp_id _)
+        ((smallEtaleBaseChange q).obj U).hom (Category.comp_id _)
     ((etalePushforward q Λ).obj G).obj.map f.op
         ((etalePushforwardGlobalSectionsIso q Λ G).inv α) = G.obj.map g.op α := by
   intro g
-  have hg : (etaleBaseChange q).map f ≫ (baseChangeIdentityIso q).inv = g :=
+  have hg : (smallEtaleBaseChange q).map f ≫ (baseChangeIdentityIso q).inv = g :=
     (MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) Y).hom_ext _ _
-  change G.obj.map ((etaleBaseChange q).map f).op
+  change G.obj.map ((smallEtaleBaseChange q).map f).op
     (G.obj.map (baseChangeIdentityIso q).inv.op α) = G.obj.map g.op α
   rw [← G.obj.map_comp_apply, ← op_comp, hg]
 
@@ -85,17 +88,13 @@ private theorem exists_point_in_unit_image_of_fpqc_cech_compatible
   intro G H η X₀ β
   obtain ⟨y, hy⟩ := q.surjective x
   let Ω := SeparableClosure (Y.residueField y)
-  let s : Spec (CommRingCat.of Ω) ⟶ Y :=
-    Spec.map (CommRingCat.ofHom (algebraMap (Y.residueField y) Ω)) ≫
-      Y.fromSpecResidueField y
+  let s := Stacks.EtaleCohomology.residueGeometricPoint Y y
   let ξ : Spec (CommRingCat.of Ω) := default
-  have hs : s ξ = y := by
-    rw [Scheme.Hom.comp_apply]
-    exact Scheme.fromSpecResidueField_apply y _
+  have hs : s ξ = y := Stacks.EtaleCohomology.residueGeometricPoint_apply Y y ξ
   obtain ⟨U, u, _, a, W₀, hzW₀, heqW₀⟩ :=
     exists_affine_pullback_local_representative q s Λ F α
   change Over.mk (s ≫ q) ⟶ Over.mk U.hom at u
-  let B : Y.Etale := (etaleBaseChange q).obj U
+  let B : Y.Etale := (smallEtaleBaseChange q).obj U
   let g : B ⟶ Scheme.Etale.mk (𝟙 Y) := MorphismProperty.Over.homMk
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
     B.hom (Category.comp_id B.hom)
@@ -136,8 +135,8 @@ private theorem exists_point_in_unit_image_of_fpqc_cech_compatible
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
     V.hom (Category.comp_id V.hom)
   let v : V.left := ⟨u.left ξ, huV⟩
-  let BV : Y.Etale := (etaleBaseChange q).obj V
-  let m : BV ⟶ B := (etaleBaseChange q).map j
+  let BV : Y.Etale := (smallEtaleBaseChange q).obj V
+  let m : BV ⟶ B := (smallEtaleBaseChange q).map j
   let rV : BV.left ⟶ V.left := pullback.fst V.hom q
   have hmr : m.left ≫ r = rV ≫ V₀.ι := pullback.lift_fst _ _ _
   have hRange : Set.range m.left ⊆ Set.range W.ι := by

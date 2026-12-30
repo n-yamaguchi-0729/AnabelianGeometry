@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,8 +27,7 @@ open ProCGroups ProCGroups.ProC ProCGroups.Abelian EtaleFundamentalGroups.Tame
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 local instance tameOpenNormal_compactSpace
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -71,7 +70,7 @@ theorem one_boundary_tame_openNormal_index_prime_finrank
     LinearEquiv.ofBijective
       (continuousHom_padicLinearMap p (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
         (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
-        (ContinuousMonoidHom.toContinuousMonoidHom e)) e.bijective
+        (ContinuousMonoidHom.ofClass e)) e.bijective
   exact E.finrank_eq.symm.trans
     (one_boundary_openNormal_index_prime_finrank M ε hg j hj hr p hp xi V hV)
 

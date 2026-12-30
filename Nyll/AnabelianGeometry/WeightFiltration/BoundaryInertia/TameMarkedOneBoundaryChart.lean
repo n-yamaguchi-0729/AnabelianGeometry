@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,10 @@ namespace EtaleFundamentalGroups.Tame
 
 section BoundaryRangeConversion
 
+local instance integralCoverGalois {X : Scheme} [IsIntegral X] :
+    GaloisCategory (FiniteEtale X) := by
+  infer_instance
+
 attribute [local instance] FiniteBoundaryPlaceChart.baseField FiniteBoundaryPlaceChart.lowerField
   FiniteBoundaryPlaceChart.upperField FiniteBoundaryPlaceChart.baseLower
   FiniteBoundaryPlaceChart.baseUpper FiniteBoundaryPlaceChart.fieldExtension
@@ -43,6 +47,8 @@ theorem pointedBoundaryChart_stabilizer_range
     letI : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
     let F := X.functionField
     let L := Y.left.functionField
+    letI hL : Field L := inferInstanceAs (Field Y.left.functionField)
+    letI : AddCommGroup L := hL.toAddCommGroup
     letI : Algebra F L := finiteEtaleFunctionFieldAlgebra Y
     letI : FiniteDimensional F L := finiteDimensional_functionField_of_finiteEtale_isConnected Y
     letI : _root_.IsGalois F L := isGalois_functionField_of_isGalois_finiteEtale Y hY

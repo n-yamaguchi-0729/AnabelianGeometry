@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
 public import Nyll.EtaleCohomology.Sites.EtaleRestrictionSectionMaps
 public import Nyll.EtaleCohomology.Sites.GeometricallyConnectedSections
@@ -33,6 +33,8 @@ the actual adjunction units and the actual base-changed étale objects.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -51,12 +53,12 @@ private theorem etalePullbackSectionMap_identity_isIso
   let U : V.left.Etale := Scheme.Etale.mk (𝟙 V.left)
   let G : Sheaf V.left.smallEtaleTopology (ModuleCat.{u} R) :=
     (etalePullback V.hom R).obj F
-  let e : (etalePostcompose V.hom).obj U ≅ V :=
+  let e : (smallEtaleCompose V.hom).obj U ≅ V :=
     MorphismProperty.Over.isoMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
       (Iso.refl V.left) rfl
   let c : G.obj.obj (op U) ≅
-      F.obj.obj (op ((etalePostcompose V.hom).obj U)) :=
+      F.obj.obj (op ((smallEtaleCompose V.hom).obj U)) :=
     ((sheafSections V.left.smallEtaleTopology (ModuleCat.{u} R)).obj (op U)).mapIso
       ((etalePullbackRestrictionIso V.hom R).app F)
   let a : F.obj.obj (op V) ⟶ G.obj.obj (op U) :=

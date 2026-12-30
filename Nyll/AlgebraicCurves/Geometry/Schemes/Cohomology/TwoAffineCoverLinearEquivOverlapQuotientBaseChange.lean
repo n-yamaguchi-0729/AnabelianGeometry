@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_TwoAffineOpenCover_exists_linearEquiv_overlap_quotient_baseChange_of_lift_of_compat.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,110 +14,72 @@ public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverSectionsOfOverlapLinearEquivBaseChange
 
-/-!
-# Transporting an overlap comparison through chart quotients
+/-! # Reducing a lifted chart on its intersection
 
-Compatible lifts of the two chart quotients identify scalar extension to the overlap
-with overlap sections, compatibly with restrictions and adjunction unit sections.
+Conjugate the restriction by the two quotient identifications. Compatible
+scalar actions identify the resulting tensor product with the one in the
+Stacks restriction theorem. This argument works for either inclusion.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_TwoAffineOpenCover_exists_linearEquiv_overlap_quotient_baseChange_of_lift_of_compat
+public section
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicGeometry.RelPicard
-    NeronModelInfra TensorProduct
+open CategoryTheory CategoryTheory.Limits TensorProduct
+open TensorProduct.AlgebraTensorModule (cancelBaseChange)
 
-noncomputable section
+namespace AlgebraicGeometry.Scheme.TwoAffineOpenCover
 
-section N4Transport
+private theorem quotient_chart {A B U V : Type u} [CommRing A] [CommRing B]
+    [CommRing U] [CommRing V] [Algebra A B] [Algebra U V]
+    (I : Ideal A) (J : Ideal B) (α : A ⧸ I ≃+* U) (β : B ⧸ J ≃+* V)
+    (square : ∀ a, β (Ideal.Quotient.mk J (algebraMap A B a)) =
+      algebraMap U V (α (Ideal.Quotient.mk I a)))
+    {P M N : Type u} [AddCommGroup P] [Module A P] [AddCommGroup M] [Module U M]
+    [AddCommGroup N] [Module V N] (res : V ⊗[U] M ≃ₗ[V] N) :
+    let := Module.compHom M α.toRingHom
+    let := Module.compHom N β.toRingHom
+    ∀ lift : (A ⧸ I) ⊗[A] P ≃ₗ[A ⧸ I] M,
+      ∃ e : (B ⧸ J) ⊗[B] (B ⊗[A] P) ≃ₗ[B ⧸ J] N, ∀ p : P,
+        e (1 ⊗ₜ[B] (1 ⊗ₜ[A] p)) = res (1 ⊗ₜ[U] lift (1 ⊗ₜ[A] p)) := by
+  intro reducedM reducedN lift
+  let g := (algebraMap U V).comp α.toRingHom
+  let : Algebra (A ⧸ I) V := g.toAlgebra
+  let : Algebra (B ⧸ J) V := β.toRingHom.toAlgebra
+  let : Algebra (A ⧸ I) (B ⧸ J) := (β.symm.toRingHom.comp g).toAlgebra
+  have : IsScalarTower A (A ⧸ I) (B ⧸ J) :=
+    IsScalarTower.of_algebraMap_eq fun a => by
+      apply β.injective
+      exact (square a).trans (β.apply_symm_apply _).symm
+  have : IsScalarTower (A ⧸ I) (B ⧸ J) V :=
+    IsScalarTower.of_algebraMap_eq fun a => (β.apply_symm_apply (g a)).symm
+  have : IsScalarTower (B ⧸ J) V N := IsScalarTower.of_compHom (B ⧸ J) V N
+  have : CompatibleSMul U (A ⧸ I) V M :=
+    ⟨fun a v m => by
+      change (algebraMap U V (α a) * v) ⊗ₜ[U] m = v ⊗ₜ[U] (α a • m)
+      rw [← Algebra.smul_def, TensorProduct.smul_tmul]⟩
+  have : CompatibleSMul (A ⧸ I) U V M := by
+    constructor
+    intro u v m
+    obtain ⟨a, rfl⟩ := α.surjective u
+    rw [Algebra.smul_def]
+    exact (congrArg (fun w => w ⊗ₜ[A ⧸ I] m) (Algebra.smul_def a v).symm).trans
+      (TensorProduct.smul_tmul (R := A ⧸ I) a v m)
+  let changeLeft := LinearEquiv.ofBijective (Algebra.linearMap (B ⧸ J) V)
+    (show Function.Bijective (Algebra.linearMap (B ⧸ J) V) from β.bijective)
+  let extend := AlgebraTensorModule.congr changeLeft (LinearEquiv.refl (A ⧸ I) M)
+  let balance := TensorProduct.equivOfCompatibleSMul U (A ⧸ I) (B ⧸ J) V M
+  let compare := (extend.trans balance).trans (res.restrictScalars (B ⧸ J))
+  have on_unit (m : M) : compare (1 ⊗ₜ[A ⧸ I] m) = res (1 ⊗ₜ[U] m) := by
+    change res (β 1 ⊗ₜ[U] m) = _
+    rw [map_one]
+  let viaB := cancelBaseChange A B (B ⧸ J) (B ⧸ J) P
+  let viaI := cancelBaseChange A (A ⧸ I) (B ⧸ J) (B ⧸ J) P
+  let lifted := LinearEquiv.baseChange (A ⧸ I) (B ⧸ J) _ _ lift
+  refine ⟨((viaB.trans viaI.symm).trans lifted).trans compare, fun p => ?_⟩
+  simp only [viaB, viaI, lifted, LinearEquiv.trans_apply, AlgebraTensorModule.cancelBaseChange_tmul,
+    one_smul, AlgebraTensorModule.cancelBaseChange_symm_tmul, LinearEquiv.baseChange_tmul, on_unit]
 
-variable {R R' : Type u} [CommRing R] [CommRing R']
-
-variable {S S' : Type u} [CommRing S] [CommRing S']
-
-theorem transportAndApply_exists (φR : R ≃+* R') (φS : S ≃+* S')
-    (ψ : R →+* S) (ρ : R' →+* S')
-    (hcompat : ∀ r, φS (ψ r) = ρ (φR r))
-    (M N : Type u) [AddCommGroup M] [Module R' M] [AddCommGroup N] [Module S' N]
-    (e : letI : Algebra R' S' := ρ.toAlgebra; S' ⊗[R'] M ≃ₗ[S'] N) :
-    let : Algebra R S := ψ.toAlgebra
-    let : Algebra R' S' := ρ.toAlgebra
-    let : Module R M := Module.compHom M φR.toRingHom
-    let : Module S N := Module.compHom N φS.toRingHom
-    ∃ ta : (S ⊗[R] M) ≃ₗ[S] N, ∀ m : M, ta ((1:S) ⊗ₜ[R] m) = e ((1:S') ⊗ₜ[R'] m) := by
-  intro sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4
-  have : RingHomInvPair (φR : R →+* R') (φR.symm : R' →+* R) :=
-    RingHomInvPair.of_ringEquiv φR
-  have : RingHomInvPair (φR.symm : R' →+* R) (φR : R →+* R') :=
-    RingHomInvPair.of_ringEquiv_symm φR
-  let e1 : S ≃ₛₗ[(φR : R →+* R')] S' :=
-    { toFun := φS, map_add' := φS.map_add,
-      map_smul' := fun r s => by
-        change φS (ψ r * s) = ρ (φR r) * φS s
-        rw [map_mul, hcompat],
-      invFun := φS.symm, left_inv := φS.symm_apply_apply,
-      right_inv := φS.apply_symm_apply }
-  let e2 : M ≃ₛₗ[(φR : R →+* R')] M :=
-    { toFun := id, map_add' := fun _ _ => rfl,
-      map_smul' := fun r m => rfl,
-      invFun := id, left_inv := fun _ => rfl, right_inv := fun _ => rfl }
-  let tc := TensorProduct.congr e1 e2
-  have htc_tmul : ∀ (t : S) (m : M), tc (t ⊗ₜ[R] m) = (φS t) ⊗ₜ[R'] m := fun t m => rfl
-  have hta_one_tmul : ∀ m : M, e (tc ((1:S) ⊗ₜ[R] m)) = e ((1:S') ⊗ₜ[R'] m) := fun m => by
-    rw [htc_tmul, map_one]
-  refine ⟨⟨⟨⟨fun x => e (tc x), fun x y => by simp only [map_add]⟩, fun s x => ?_⟩,
-    fun n => tc.symm (e.symm n),
-    fun x => (congrArg tc.symm (e.symm_apply_apply (tc x))).trans (tc.symm_apply_apply x),
-    fun n => (congrArg e (tc.apply_symm_apply (e.symm n))).trans
-      (e.apply_symm_apply n)⟩, hta_one_tmul⟩
-  change e (tc (s • x)) = s • e (tc x)
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-  | tmul t m =>
-    change e (tc ((s * t) ⊗ₜ[R] m)) = φS s • e (tc (t ⊗ₜ[R] m))
-    rw [htc_tmul, htc_tmul, ← e.map_smul, TensorProduct.smul_tmul', smul_eq_mul, ← map_mul]
-
-/-- The scalar-extension equivalence transported through the compatible source and target ring
-    equivalences. -/
-noncomputable def transportAndApply (φR : R ≃+* R') (φS : S ≃+* S')
-    (ψ : R →+* S) (ρ : R' →+* S')
-    (hcompat : ∀ r, φS (ψ r) = ρ (φR r))
-    (M N : Type u) [AddCommGroup M] [Module R' M] [AddCommGroup N] [Module S' N]
-    (e : letI : Algebra R' S' := ρ.toAlgebra; S' ⊗[R'] M ≃ₗ[S'] N) :
-    let : Algebra R S := ψ.toAlgebra
-    let : Module R M := Module.compHom M φR.toRingHom
-    let : Module S N := Module.compHom N φS.toRingHom
-    (S ⊗[R] M) ≃ₗ[S] N := by
-  intro sharedOwner5
-  letI : Algebra R' S' := ρ.toAlgebra
-  intro sharedOwner6 sharedOwner7
-  exact (transportAndApply_exists φR φS ψ ρ hcompat M N e).choose
-
-theorem transportAndApply_one_tmul (φR : R ≃+* R') (φS : S ≃+* S')
-    (ψ : R →+* S) (ρ : R' →+* S')
-    (hcompat : ∀ r, φS (ψ r) = ρ (φR r))
-    (M N : Type u) [AddCommGroup M] [Module R' M] [AddCommGroup N] [Module S' N]
-    (e : letI : Algebra R' S' := ρ.toAlgebra; S' ⊗[R'] M ≃ₗ[S'] N) (m : M) :
-    let : Algebra R S := ψ.toAlgebra
-    let : Algebra R' S' := ρ.toAlgebra
-    let : Module R M := Module.compHom M φR.toRingHom
-    let : Module S N := Module.compHom N φS.toRingHom
-    transportAndApply φR φS ψ ρ hcompat M N e ((1:S) ⊗ₜ[R] m) = e ((1:S') ⊗ₜ[R'] m) := by
-  intro sourceAlgebra targetAlgebra sourceModule targetModule
-  exact (transportAndApply_exists φR φS ψ ρ hcompat M N e).choose_spec m
-
-end N4Transport
-
-with_weak_namespace _root_.AlgebraicCurves.Geometry.Schemes.Proofs
-open
-  Scheme_TwoAffineOpenCover_exists_linearEquiv_overlap_quotient_baseChange_of_lift_of_compat in
-with_weak_namespace _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
 theorem exists_linearEquiv_overlap_quotient_baseChange_of_lift_of_compat
     {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     (𝒱 : C.TwoAffineOpenCover)
@@ -169,107 +125,12 @@ theorem exists_linearEquiv_overlap_quotient_baseChange_of_lift_of_compat
               (𝒱BI.sectionsOf cBI M).r1 (iso1 ((1 : A1B ⧸ J1) ⊗ₜ[A1B] p))) := by
   intro 𝒱B cB 𝒱BI cBI A0B A1B A01B P0 P1 φ0 φ1 φ01 hφρ0 hφρ1
     P0' _ _ _ P1' _ _ _ instM0 instM1 iso0 iso1 instAlg0 instAlg1 quotientModule01
-  set A0BI := (𝒱BI.cover cBI).A0
-  set A1BI := (𝒱BI.cover cBI).A1
-  set A01BI := (𝒱BI.cover cBI).A01
-  let algρ0BI : Algebra A0BI A01BI := (𝒱BI.cover cBI).ρ0.toRingHom.toAlgebra
-  let algρ1BI : Algebra A1BI A01BI := (𝒱BI.cover cBI).ρ1.toRingHom.toAlgebra
-  obtain ⟨rbc0, rbc1, hrbc0, hrbc1⟩ :=
+  let := (𝒱BI.cover cBI).ρ0.toRingHom.toAlgebra
+  let := (𝒱BI.cover cBI).ρ1.toRingHom.toAlgebra
+  obtain ⟨left, right, hl, hr⟩ :=
     𝒱BI.exists_sectionsOf_overlap_linearEquiv_baseChange_of_isInvertible cBI M hM
-  have hker0 : ∀ a ∈ J0, (Ideal.Quotient.mk J01) ((𝒱B.cover cB).ρ0 a) = 0 := by
-    intro a ha
-    have h := hφρ0 a
-    have : φ0 (Ideal.Quotient.mk J0 a) = 0 := by
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha]; exact map_zero φ0
-    rw [this, map_zero] at h
-    exact φ01.injective (h.trans (map_zero φ01).symm)
-  let ψ0 : A0B ⧸ J0 →+* A01B ⧸ J01 :=
-    Ideal.Quotient.lift J0 ((Ideal.Quotient.mk J01).comp (𝒱B.cover cB).ρ0.toRingHom) (by
-      intro a ha; simp only [RingHom.comp_apply]; exact hker0 a ha)
-  have hψ0 : ∀ x, φ01 (ψ0 x) = (𝒱BI.cover cBI).ρ0 (φ0 x) := by
-    intro x; obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact hφρ0 a
-  let algψ0 : Algebra (A0B ⧸ J0) (A01B ⧸ J01) := ψ0.toAlgebra
-  have istA0B_qt0_qt01 : IsScalarTower A0B (A0B ⧸ J0) (A01B ⧸ J01) :=
-    IsScalarTower.of_algebraMap_eq (fun a => (Ideal.Quotient.lift_mk J0 _ _).symm)
-  let e1₀ : (A01B ⧸ J01) ⊗[A01B] (A01B ⊗[A0B] P0') ≃ₗ[A01B ⧸ J01] (A01B ⧸ J01) ⊗[A0B] P0' :=
-    AlgebraTensorModule.cancelBaseChange A0B A01B (A01B ⧸ J01) (A01B ⧸ J01) P0'
-  let e2₀ : (A01B ⧸ J01) ⊗[A0B] P0' ≃ₗ[A01B ⧸ J01]
-      (A01B ⧸ J01) ⊗[A0B ⧸ J0] ((A0B ⧸ J0) ⊗[A0B] P0') :=
-    (AlgebraTensorModule.cancelBaseChange A0B (A0B ⧸ J0) (A01B ⧸ J01) (A01B ⧸ J01) P0').symm
-  let e3₀ : (A01B ⧸ J01) ⊗[A0B ⧸ J0] ((A0B ⧸ J0) ⊗[A0B] P0') ≃ₗ[A01B ⧸ J01]
-      (A01B ⧸ J01) ⊗[A0B ⧸ J0] P0 :=
-    LinearEquiv.baseChange (A0B ⧸ J0) (A01B ⧸ J01) _ _ iso0
-  let e4₀ : (A01B ⧸ J01) ⊗[A0B ⧸ J0] P0 ≃ₗ[A01B ⧸ J01] (𝒱BI.sectionsOf cBI M).M01 :=
-    transportAndApply φ0 φ01 ψ0 (𝒱BI.cover cBI).ρ0.toRingHom hψ0 P0 _ rbc0
-  have hker1 : ∀ a ∈ J1, (Ideal.Quotient.mk J01) ((𝒱B.cover cB).ρ1 a) = 0 := by
-    intro a ha
-    have h := hφρ1 a
-    have : φ1 (Ideal.Quotient.mk J1 a) = 0 := by
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha]; exact map_zero φ1
-    rw [this, map_zero] at h
-    exact φ01.injective (h.trans (map_zero φ01).symm)
-  let ψ1 : A1B ⧸ J1 →+* A01B ⧸ J01 :=
-    Ideal.Quotient.lift J1 ((Ideal.Quotient.mk J01).comp (𝒱B.cover cB).ρ1.toRingHom) (by
-      intro a ha; simp only [RingHom.comp_apply]; exact hker1 a ha)
-  have hψ1 : ∀ x, φ01 (ψ1 x) = (𝒱BI.cover cBI).ρ1 (φ1 x) := by
-    intro x; obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x; exact hφρ1 a
-  let algψ1 : Algebra (A1B ⧸ J1) (A01B ⧸ J01) := ψ1.toAlgebra
-  have : IsScalarTower A1B (A1B ⧸ J1) (A01B ⧸ J01) :=
-    IsScalarTower.of_algebraMap_eq (fun a => (Ideal.Quotient.lift_mk J1 _ _).symm)
-  let e1₁ : (A01B ⧸ J01) ⊗[A01B] (A01B ⊗[A1B] P1') ≃ₗ[A01B ⧸ J01] (A01B ⧸ J01) ⊗[A1B] P1' :=
-    AlgebraTensorModule.cancelBaseChange A1B A01B (A01B ⧸ J01) (A01B ⧸ J01) P1'
-  let e2₁ : (A01B ⧸ J01) ⊗[A1B] P1' ≃ₗ[A01B ⧸ J01]
-      (A01B ⧸ J01) ⊗[A1B ⧸ J1] ((A1B ⧸ J1) ⊗[A1B] P1') :=
-    (AlgebraTensorModule.cancelBaseChange A1B (A1B ⧸ J1) (A01B ⧸ J01) (A01B ⧸ J01) P1').symm
-  let e3₁ : (A01B ⧸ J01) ⊗[A1B ⧸ J1] ((A1B ⧸ J1) ⊗[A1B] P1') ≃ₗ[A01B ⧸ J01]
-      (A01B ⧸ J01) ⊗[A1B ⧸ J1] P1 :=
-    LinearEquiv.baseChange (A1B ⧸ J1) (A01B ⧸ J01) _ _ iso1
-  let e4₁ : (A01B ⧸ J01) ⊗[A1B ⧸ J1] P1 ≃ₗ[A01B ⧸ J01] (𝒱BI.sectionsOf cBI M).M01 :=
-    transportAndApply φ1 φ01 ψ1 (𝒱BI.cover cBI).ρ1.toRingHom hψ1 P1 _ rbc1
-  refine ⟨e1₀.trans (e2₀.trans (e3₀.trans e4₀)),
-          e1₁.trans (e2₁.trans (e3₁.trans e4₁)), ?_, ?_⟩
-  · intro p
-    simp only [LinearEquiv.trans_apply]
-    have he1 : e1₀ ((1 : A01B ⧸ J01) ⊗ₜ[A01B] ((1 : A01B) ⊗ₜ[A0B] p)) =
-               (1 : A01B ⧸ J01) ⊗ₜ[A0B] p := by
-      simp only [e1₀, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
-    have he2 : e2₀ ((1 : A01B ⧸ J01) ⊗ₜ[A0B] p) =
-               (1 : A01B ⧸ J01) ⊗ₜ[A0B ⧸ J0] ((1 : A0B ⧸ J0) ⊗ₜ[A0B] p) := by
-      simp only [e2₀]
-      rw [LinearEquiv.symm_apply_eq,
-          TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
-    have he3 : e3₀ ((1 : A01B ⧸ J01) ⊗ₜ[A0B ⧸ J0] ((1 : A0B ⧸ J0) ⊗ₜ[A0B] p)) =
-               (1 : A01B ⧸ J01) ⊗ₜ[A0B ⧸ J0] iso0 ((1 : A0B ⧸ J0) ⊗ₜ[A0B] p) := by
-      simp only [e3₀, LinearEquiv.baseChange_tmul]
-    have he4 : e4₀ ((1 : A01B ⧸ J01) ⊗ₜ[A0B ⧸ J0] iso0 ((1 : A0B ⧸ J0) ⊗ₜ[A0B] p)) =
-               (𝒱BI.sectionsOf cBI M).r0 (iso0 ((1 : A0B ⧸ J0) ⊗ₜ[A0B] p)) := by
-      rw [show e4₀ = transportAndApply φ0 φ01 ψ0 (𝒱BI.cover cBI).ρ0.toRingHom hψ0 P0 _ rbc0 from
-          rfl,
-          transportAndApply_one_tmul]
-      exact hrbc0 _
-    rw [he1, he2, he3, he4]
-  · intro p
-    simp only [LinearEquiv.trans_apply]
-    have he1 : e1₁ ((1 : A01B ⧸ J01) ⊗ₜ[A01B] ((1 : A01B) ⊗ₜ[A1B] p)) =
-               (1 : A01B ⧸ J01) ⊗ₜ[A1B] p := by
-      simp only [e1₁, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
-    have he2 : e2₁ ((1 : A01B ⧸ J01) ⊗ₜ[A1B] p) =
-               (1 : A01B ⧸ J01) ⊗ₜ[A1B ⧸ J1] ((1 : A1B ⧸ J1) ⊗ₜ[A1B] p) := by
-      simp only [e2₁]
-      rw [LinearEquiv.symm_apply_eq,
-          TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
-    have he3 : e3₁ ((1 : A01B ⧸ J01) ⊗ₜ[A1B ⧸ J1] ((1 : A1B ⧸ J1) ⊗ₜ[A1B] p)) =
-               (1 : A01B ⧸ J01) ⊗ₜ[A1B ⧸ J1] iso1 ((1 : A1B ⧸ J1) ⊗ₜ[A1B] p) := by
-      simp only [e3₁, LinearEquiv.baseChange_tmul]
-    have he4 : e4₁ ((1 : A01B ⧸ J01) ⊗ₜ[A1B ⧸ J1] iso1 ((1 : A1B ⧸ J1) ⊗ₜ[A1B] p)) =
-               (𝒱BI.sectionsOf cBI M).r1 (iso1 ((1 : A1B ⧸ J1) ⊗ₜ[A1B] p)) := by
-      rw [show e4₁ = transportAndApply φ1 φ01 ψ1 (𝒱BI.cover cBI).ρ1.toRingHom hψ1 P1 _ rbc1 from
-          rfl,
-          transportAndApply_one_tmul]
-      exact hrbc1 _
-    rw [he1, he2, he3, he4]
-end
-end Scheme_TwoAffineOpenCover_exists_linearEquiv_overlap_quotient_baseChange_of_lift_of_compat
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+  obtain ⟨e, he⟩ := quotient_chart J0 J01 φ0 φ01 hφρ0 left iso0
+  obtain ⟨f, hf⟩ := quotient_chart J1 J01 φ1 φ01 hφρ1 right iso1
+  exact ⟨e, f, fun p => (he p).trans (hl _), fun p => (hf p).trans (hr _)⟩
+
+end AlgebraicGeometry.Scheme.TwoAffineOpenCover

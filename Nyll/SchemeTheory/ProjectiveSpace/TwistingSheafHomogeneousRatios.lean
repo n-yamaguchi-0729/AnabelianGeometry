@@ -6,6 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.ProjectiveSpace.BaseChange
+public import Nyll.SchemeTheory.ProjectiveSpace.StandardChartsBaseChange
+public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafCocycle
 public import Nyll.SchemeTheory.Modules.Descent.GlueOfCocycle
@@ -27,6 +30,10 @@ injective over an arbitrary coefficient ring, because each coordinate
 variable is regular. The change-of-chart equation is proved in the
 localization at each projective point.
 -/
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffGradedHom chartBaseChange_mk)
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one irrelevant_le_map_coeffGradedHom)
 
 @[expose] public section
 
@@ -138,5 +145,65 @@ theorem homogeneousRatioSection_injective (d : ℕ) (i : Fin (n + 1)) :
   apply Subtype.ext
   exact (MvPolynomial.isRegular_X_pow (R := R) (n := i) d).left
     ((MvPolynomial.isRegular_X_pow (R := R) (n := i) k).left ha)
+
+end AlgebraicGeometry.ProjSpace
+
+namespace AlgebraicGeometry.ProjSpace
+
+open AlgebraicCurves.Geometry.Projective.Proofs
+open ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace (awayMapX_eq_awayMap)
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
+
+local notation "𝒜R" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R
+local notation "𝒜A" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A
+
+private theorem awayToSection_map_chart_aux (i : Fin (n + 1))
+    (y : MvPolynomial (Fin (n + 1)) A)
+    (hy : (coeffGradedHom R n (algebraMap R A)) (MvPolynomial.X i) = y) :
+    Proj.awayToSection 𝒜R (MvPolynomial.X i) ≫
+      (map R A n).appLE (standardOpen R n i) (Proj.basicOpen 𝒜A y)
+        (by rw [← hy]; exact le_rfl) =
+      CommRingCat.ofHom
+        (hy ▸ (Away.map (coeffGradedHom R n (algebraMap R A)) (MvPolynomial.X i) :
+          Away 𝒜R (MvPolynomial.X i) →+*
+            Away 𝒜A ((coeffGradedHom R n (algebraMap R A)) (MvPolynomial.X i)))) ≫
+        Proj.awayToSection 𝒜A y := by
+  subst y
+  exact Proj.awayToSection_comp_appLE (coeffGradedHom R n (algebraMap R A))
+    (irrelevant_le_map_coeffGradedHom R n (algebraMap R A)) (X_mem_one R n i)
+
+/-- The original chart pullback sends a homogeneous ratio to the
+ratio with its original coefficients mapped to the new base ring. -/
+theorem homogeneousRatioSection_baseChange (d : ℕ) (p : 𝒜R d) (i : Fin (n + 1)) :
+    (map R A n).appLE (standardOpen R n i) (standardOpen A n i)
+        (map_preimage_basicOpen_X R A n i).ge (homogeneousRatioSection R n d p i) =
+      homogeneousRatioSection A n d ((coeffGradedHom R n (algebraMap R A)).gradedAddHom d p) i := by
+  have hp : p.val ∈ 𝒜R (d • 1) := by
+    simpa only [nsmul_eq_mul, Nat.cast_id, mul_one] using p.property
+  let z := Away.mk 𝒜R (X_mem_one R n i) d p.val hp
+  have hmap := awayToSection_map_chart_aux R A n i (MvPolynomial.X i)
+    (MvPolynomial.map_X (algebraMap R A) i)
+  rw [← awayMapX_eq_awayMap R A n i] at hmap
+  have hpoint := congrArg
+    (fun φ : CommRingCat.of (Away 𝒜R (MvPolynomial.X i)) ⟶
+      Γ(Proj 𝒜A, standardOpen A n i) => φ.hom z) hmap
+  have hz := chartBaseChange_mk R n (algebraMap R A) i d p.val hp
+    ((coeffGradedHom R n (algebraMap R A)).map_mem hp)
+  exact hpoint.trans (congrArg (Proj.awayToSection 𝒜A (MvPolynomial.X i)).hom hz)
+
+theorem coordinateRatioSection_baseChange (i j : Fin (n + 1)) :
+    (map R A n).appLE (standardOpen R n i) (standardOpen A n i)
+        (map_preimage_basicOpen_X R A n i).ge (coordinateRatioSection R n i j) =
+      coordinateRatioSection A n i j := by
+  let p : 𝒜R 1 := ⟨MvPolynomial.X j, X_mem_one R n j⟩
+  have eq : (coeffGradedHom R n (algebraMap R A)).gradedAddHom 1 p =
+      (⟨MvPolynomial.X j, X_mem_one A n j⟩ : 𝒜A 1) :=
+    Subtype.ext (MvPolynomial.map_X (algebraMap R A) j)
+  have h := homogeneousRatioSection_baseChange R A n 1 p i
+  rw [eq] at h
+  exact h
 
 end AlgebraicGeometry.ProjSpace

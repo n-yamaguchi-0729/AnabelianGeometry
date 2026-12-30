@@ -158,7 +158,8 @@ theorem exists_uniformizerRootCoverChartNormalizationIso
   refine ⟨v', hv', hRoot, w, hw, hChart, ?_⟩
   intro Y p hQcP hQsP g l
   have : IsOpenImmersion v' := hv'
-  have hAway : IsPullback i' b a i := SchemeTheory.isPullback_spec_algebraMap_away A D r
+  have hAway : IsPullback i' b a i :=
+    (Abhyankar.isPullback_SpecMap_away (R := CommRingCat.of A) r D).flip
   exact exists_normalizationIso_of_coverChartSquares p j ρ v v' a i w i' b
     hChart hAway hRoot.w
 

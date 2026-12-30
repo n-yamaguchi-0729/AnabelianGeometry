@@ -10,6 +10,7 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionSplitting
 public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
 public import Mathlib.CategoryTheory.Sites.Sheafification
+public import StacksFrontier.CategoryTheory.Sites.Cohomology.Torsors.FirstCohomology.FiberTorsor
 
 /-!
 # Global lifts of one and vanishing of the actual extension class
@@ -31,24 +32,12 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 variable {X : Scheme.{u}} {K E : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}}
   (i : K ⟶ E)
   (p : E ⟶ (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj
     (AddCommGrpCat.of (ULift.{u} ℤ))) (h : i ≫ p = 0)
-
-private def integerLiftMap
-    (d : (Functor.const X.Etaleᵒᵖ).obj PUnit ⟶
-      (extensionFiber (ShortComplex.mk i p h) (integerUnitSection X)).obj) :
-    (Functor.const X.Etaleᵒᵖ).obj (AddCommGrpCat.of (ULift.{u} ℤ)) ⟶ E.obj where
-  app U := AddCommGrpCat.ofHom (uliftZMultiplesHom (E.obj.obj U) (d.app U PUnit.unit).val)
-  naturality U V f := by
-    apply (AddCommGrpCat.uliftZMultiplesAddEquiv (E.obj.obj V)).injective
-    change (uliftZMultiplesHom (E.obj.obj V) (d.app V PUnit.unit).val) (ULift.up 1) =
-      E.obj.map f ((uliftZMultiplesHom (E.obj.obj U) (d.app U PUnit.unit).val) (ULift.up 1))
-    rw [uliftZMultiplesHom_apply_apply, uliftZMultiplesHom_apply_apply]
-    change (1 : ℤ) • (d.app V PUnit.unit).val = E.obj.map f ((1 : ℤ) • (d.app U PUnit.unit).val)
-    rw [one_zsmul, one_zsmul]
-    exact congrArg Subtype.val (ConcreteCategory.congr_hom (d.naturality f) PUnit.unit)
 
 /-- A global lift of the section `1` splits the actual extension quotient. -/
 theorem exists_section_of_integerFiber_section
@@ -58,17 +47,19 @@ theorem exists_section_of_integerFiber_section
         (AddCommGrpCat.of (ULift.{u} ℤ)) ⟶ E, s ≫ p = 𝟙 _ := by
   let P := (Functor.const X.Etaleᵒᵖ).obj (AddCommGrpCat.of (ULift.{u} ℤ))
   let adj := sheafificationAdjunction X.smallEtaleTopology AddCommGrpCat.{u}
-  let f := integerLiftMap i p h d
+  let s := fun U => (d.app U PUnit.unit).val
+  have hs {U V : X.Etaleᵒᵖ} (g : U ⟶ V) : E.obj.map g (s U) = s V :=
+    by
+      have hd := ConcreteCategory.congr_hom (d.naturality g) PUnit.unit
+      exact congrArg Subtype.val hd.symm
+  let f := Stacks.Cohomology.Torsors.morphismOfSectionFamily E.obj s hs
   have hf : f ≫ p.hom = toSheafify X.smallEtaleTopology P := by
     apply NatTrans.ext
     funext U
-    apply (AddCommGrpCat.uliftZMultiplesAddEquiv _).injective
-    change p.hom.app U
-      ((uliftZMultiplesHom (E.obj.obj U) (d.app U PUnit.unit).val) (ULift.up 1)) =
-        (toSheafify X.smallEtaleTopology P).app U (ULift.up 1)
-    rw [uliftZMultiplesHom_apply_apply]
-    change p.hom.app U ((1 : ℤ) • (d.app U PUnit.unit).val) = _
-    rw [one_zsmul]
+    apply Stacks.Cohomology.Torsors.liftedInt_hom_ext
+    change p.hom.app U (f.app U ⟨1⟩) = (toSheafify X.smallEtaleTopology P).app U ⟨1⟩
+    unfold f
+    rw [Stacks.Cohomology.Torsors.morphismOfSectionFamily_one]
     exact (d.app U PUnit.unit).property
   refine ⟨(adj.homEquiv P E).symm f, ?_⟩
   apply (adj.homEquiv P _).injective
@@ -98,7 +89,7 @@ def integerFiberSectionOfSection
 /-- The actual extension class is zero precisely when its fiber over `1` has
 a global section. -/
 theorem extClass_eq_zero_iff_integerFiber_section (hs : (ShortComplex.mk i p h).ShortExact) :
-    hs.extClass = 0 ↔ Nonempty ((Functor.const X.Etaleᵒᵖ).obj PUnit ⟶
+    ShortComplex.ShortExact.extClass.{u} hs = 0 ↔ Nonempty ((Functor.const X.Etaleᵒᵖ).obj PUnit ⟶
       (extensionFiber (ShortComplex.mk i p h) (integerUnitSection X)).obj) := by
   rw [extClass_eq_zero_iff_exists_section]
   constructor

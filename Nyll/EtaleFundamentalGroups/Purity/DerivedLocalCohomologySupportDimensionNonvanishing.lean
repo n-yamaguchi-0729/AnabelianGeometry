@@ -12,9 +12,7 @@ public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyScalarQuo
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologySupportDimensionZero
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyTopFinite
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyTorsionFreeQuotient
-public import Nyll.EtaleFundamentalGroups.Purity.MaximalIdealTorsionQuotient
 public import Nyll.EtaleFundamentalGroups.Purity.RegularArtinianParameterChoice
-public import Nyll.EtaleFundamentalGroups.Purity.TorsionQuotientSupportDimension
 public import Mathlib.Algebra.Category.Grp.Zero
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
@@ -26,11 +24,13 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.KrullDimension.Regular
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Regular.Category
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.MaximalPowerTorsion
+import StacksFrontier.RingTheory.Dualizing.MaximalIdealPowerTorsion
 
 /-!
 # Top local-cohomology nonvanishing for finite coefficients
 
-Over a complete Noetherian local ring, a finite module of finite support
+Over a Noetherian local ring, a finite module of finite support
 dimension has nonzero local cohomology in that dimension.  In positive
 dimension the top local-cohomology module is not finitely generated.
 
@@ -53,7 +53,6 @@ open CategoryTheory Limits IsLocalRing
 open scoped Pointwise
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-variable [IsAdicComplete (maximalIdeal R) R]
 
 private theorem topLocalCohomology_nonzero_and_notFinite
     (M : ModuleCat.{u} R) [Module.Finite R M] (d : ℕ)
@@ -76,7 +75,7 @@ private theorem topLocalCohomology_nonzero_and_notFinite
         rw [hdim]
         exact WithBot.coe_lt_coe.mpr (ENat.natCast_lt_natCast.mpr (Nat.zero_lt_succ d))
       have hdimQ : Module.supportDim R Q = ((d + 1 : ℕ) : WithBot ℕ∞) :=
-        (Purity.supportDim_quotient_primaryComponent_maximalIdeal_eq_of_pos hpos).trans hdim
+        (Dualizing.supportDim_quotientMaximalIdealPowerTorsion.{u, u} R M hpos).trans hdim
       let eT : derivedLocalCohomologyModule (maximalIdeal R) M (d + 1) ≃ₗ[R]
           derivedLocalCohomologyModule (maximalIdeal R) Q (d + 1) :=
         derivedLocalCohomologyModuleEquiv_succ_quotient_primaryComponent
@@ -86,8 +85,8 @@ private theorem topLocalCohomology_nonzero_and_notFinite
       obtain ⟨x, hx, hreg, hlength⟩ :=
         Purity.exists_regular_mem_maximalIdeal_finiteLength_quotient Q
           (derivedLocalCohomologyModule (maximalIdeal R) Q d)
-          (Purity.maximalIdeal_not_mem_associatedPrimes_quotient_primaryComponent
-            (R := R) (M := M))
+          (Stacks.not_isAssociatedPrime_maximalIdeal_quotient_primaryComponent
+            (A := R) (M := M))
       let W : ModuleCat.{u} R := (Q.smulShortComplex x).X₃
       let : Module.Finite R W := by
         change Module.Finite R (Q ⧸ x • (⊤ : Submodule R Q))
@@ -139,7 +138,7 @@ private theorem topLocalCohomology_nonzero_and_notFinite
             Q d hdimQ x hx hreg)
 
 /-- A finite module of finite support dimension has nonzero local
-cohomology in that degree over a complete Noetherian local ring. -/
+cohomology in that degree over a Noetherian local ring. -/
 theorem derivedLocalCohomology_maximalIdeal_not_isZero_of_supportDim_eq
     (M : ModuleCat.{u} R) [Module.Finite R M] (d : ℕ)
     (hdim : Module.supportDim R M = (d : WithBot ℕ∞)) :
@@ -147,7 +146,7 @@ theorem derivedLocalCohomology_maximalIdeal_not_isZero_of_supportDim_eq
   (topLocalCohomology_nonzero_and_notFinite M d hdim).1
 
 /-- Top local cohomology in positive finite support dimension is not a
-finite module over a complete Noetherian local ring. -/
+finite module over a Noetherian local ring. -/
 theorem not_moduleFinite_derivedLocalCohomologyModule_maximalIdeal_of_supportDim_eq
     (M : ModuleCat.{u} R) [Module.Finite R M] (d : ℕ) (hd : 0 < d)
     (hdim : Module.supportDim R M = (d : WithBot ℕ∞)) :

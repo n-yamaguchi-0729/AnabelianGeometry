@@ -183,8 +183,7 @@ theorem fundamentalGroupHom_injective_of_galoisCover_extensions
       EtaleFundamentalGroups.finiteEtaleGaloisCoverQuotientMonoidHom_ker
         xi W hW w]
     exact hle hker
-  have hmul := congrArg (fun z ↦ z * b) hone
-  simpa [mul_assoc] using hmul
+  exact mul_inv_eq_one.mp hone
 
 /-- If every finite abelian Galois quotient cover on the source is supplied
 with an actual finite-etale extension object on the target and a pullback

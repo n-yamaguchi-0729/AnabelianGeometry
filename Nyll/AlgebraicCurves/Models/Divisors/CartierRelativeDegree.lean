@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -89,7 +89,7 @@ theorem cartierModulus_degree_eq_of_relativeDivisor {r : ℕ}
   let π : pullback M.toBase (𝟙 (Spec (CommRingCat.of K))) ⟶ M.C :=
     pullback.fst M.toBase (𝟙 (Spec (CommRingCat.of K)))
   let J : M.C.IdealSheafData :=
-    (prodKerGraph M.toBase (fun i => (p i).1) (fun i => (p i).2)).comap (inv π)
+    (prodKerGraph M.toBase (fun i => (p i).val) (fun i => (p i).property)).comap (inv π)
   have hJ : J = I := by
     change (prodKerGraph M.toBase a ha).comap (inv π) = I
     rw [← hDa, hD, ← Scheme.IdealSheafData.comap_comp,

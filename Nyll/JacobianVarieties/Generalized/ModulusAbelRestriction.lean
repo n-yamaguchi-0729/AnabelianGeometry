@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -10,6 +9,7 @@ module
 public import Nyll.JacobianVarieties.Generalized.ModulusAbelCanonicalPoint
 public import Nyll.JacobianVarieties.Generalized.ModulusAbelZeroClass
 public import Nyll.JacobianVarieties.Generalized.ModulusRestrictionMap
+public import Nyll.JacobianVarieties.Generalized.RigidifiedIdealPullbackComparison
 
 /-! # Actual Abel classes commute with restriction of the whole modulus -/
 
@@ -65,31 +65,21 @@ def modulusCanonicalPointRestrictionIso {T : Over (Spec (CommRingCat.of R))}
   let x₁ : SchemeHomOver T.hom ((modulusComplement i').ι ≫ c) :=
     ⟨(x ≫ modulusComplementRestriction c j w).left,
       Over.w (x ≫ modulusComplementRestriction c j w)⟩
-  let E := RelEffCartierDiv.ofPoint c (x₀.1 ≫ (modulusComplement i).ι)
-    ((Category.assoc _ _ _).trans x₀.2)
-  let E' := RelEffCartierDiv.ofPoint c (x₁.1 ≫ (modulusComplement i').ι)
-    ((Category.assoc _ _ _).trans x₁.2)
-  have hx : x₁.1 ≫ (modulusComplement i').ι = x₀.1 ≫ (modulusComplement i).ι := by
+  let E := RelEffCartierDiv.ofPoint c (x₀.val ≫ (modulusComplement i).ι)
+    ((Category.assoc _ _ _).trans x₀.property)
+  let E' := RelEffCartierDiv.ofPoint c (x₁.val ≫ (modulusComplement i').ι)
+    ((Category.assoc _ _ _).trans x₁.property)
+  have hx : x₁.val ≫ (modulusComplement i').ι = x₀.val ≫ (modulusComplement i).ι := by
     change (x.left ≫ C.homOfLE (modulusComplement_le_of_restriction j w)) ≫
       (modulusComplement i').ι = _
     rw [Category.assoc, Scheme.homOfLE_ι]
-  have he : E' = E := by
-    dsimp [E', E]
-    congr 1
-  let M := modulusCanonicalPointBundle c i x₀
-  have hI : E.I.IsInvertible := RelEffCartierDiv.isInvertible_I E
-  exact RigidifiedLineBundle.zeroDivisorIso
-    (M.pullback (𝟙 _) (modulusRestrictionPullback c j w T.hom)
-      (modulusRestrictionPullback_square c j w T.hom))
-    (Scheme.Modules.pullbackSection (𝟙 _) E.I.invModuleSection)
-    (RigidifiedLineBundle.pullback_normalized_section _ _ _ M E.I.invModuleSection
-      (RigidifiedLineBundle.ofInvertibleIdeal_section _ _ _ _))
-    E'.I (RelEffCartierDiv.isInvertible_I E') (by
-      exact (Scheme.Modules.IsInvertible.comap_zeroSchemeIdeal (𝟙 _)
-        hI.isInvertible_invModule E.I.invModuleSection).symm.trans
-          ((congrArg (fun J => J.comap (𝟙 _)) hI.zeroSchemeIdeal_invModuleSection).trans
-            ((Scheme.IdealSheafData.comap_id E.I).trans (congrArg RelEffCartierDiv.I he.symm))))
-    (modulusPointDivisor_avoids c i' x₁)
+  have he : E' = E := RelEffCartierDiv.ofPoint_congr c hx
+    ((Category.assoc _ _ _).trans x₁.property) ((Category.assoc _ _ _).trans x₀.property)
+  exact RigidifiedLineBundle.ofInvertibleIdealPullbackIsoOfEq (𝟙 _)
+    (modulusRestrictionPullback c j w T.hom) (modulusRestrictionPullback_square c j w T.hom)
+    E.I (RelEffCartierDiv.isInvertible_I E) (modulusPointDivisor_avoids c i x₀)
+    E'.I (RelEffCartierDiv.isInvertible_I E') (modulusPointDivisor_avoids c i' x₁)
+    ((Scheme.IdealSheafData.comap_id E.I).trans (congrArg RelEffCartierDiv.I he.symm))
 
 /-- Equality of actual rigidified Abel classes, including their canonical modulus frames. -/
 theorem modulusRestrictionClasses_abelPoint {T : Over (Spec (CommRingCat.of R))}

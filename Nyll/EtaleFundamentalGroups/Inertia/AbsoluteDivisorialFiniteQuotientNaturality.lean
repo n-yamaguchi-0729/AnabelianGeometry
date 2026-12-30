@@ -32,16 +32,6 @@ namespace EtaleFundamentalGroups.Inertia
 
 universe u
 
-theorem fieldGeometricPoint_comp_genericExtensionMorphism'
-    (U : Scheme.{u}) [IsIntegral U]
-    (Omega : Type u) [Field Omega] [Algebra U.functionField Omega] :
-    ξ U.functionField Omega ≫
-        U.genericExtensionMorphism U.functionField =
-      U.genericExtensionMorphism Omega := by
-  simp only [Scheme.genericExtensionMorphism]
-  rw [← Spec.map_comp_assoc]
-  congr 1
-
 private theorem absoluteGaloisFiberAction_left'
     {K Omega : Type u} [Field K] [Field Omega] [Algebra K Omega]
     [IsSepClosure K Omega] [IsSepClosed Omega]
@@ -218,18 +208,7 @@ theorem
         U.genericExtensionMorphism U.functionField) W hW x gamma
     g ≫ deck.unop.asIso.hom.hom = genericPointLiftPrecomp W g sigma := by
   let : IsGalois W := hW
-  let g := genericPointLiftRebase hf W
-    (fiberObjEquivHom (ξ U.functionField Omega ≫
-      U.genericExtensionMorphism U.functionField) W x)
-  let gamma := fundamentalGroupHom
-    (U.genericExtensionMorphism U.functionField)
-    (ξ U.functionField Omega)
-    (absoluteGaloisToFiberAutMulEquiv U.functionField Omega
-      (IsSepClosure.sep_closed U.functionField) sigma)
-  let deck := finiteEtaleGaloisCoverQuotientMonoidHom
-    (ξ U.functionField Omega ≫
-      U.genericExtensionMorphism U.functionField) W hW x gamma
-  change g ≫ deck.unop.asIso.hom.hom = genericPointLiftPrecomp W g sigma
+  intro g gamma deck
   apply Over.OverMorphism.ext
   rw [← genericPointLiftPrecomp_left' W g sigma]
   change
@@ -258,7 +237,7 @@ theorem finiteEtaleGaloisCoverQuotient_absoluteGenericGalois_rebased_lift
     (W : FiniteEtale U) (hW : IsGalois W)
     (w : (fiber (U.genericExtensionMorphism Omega)).obj W)
     (sigma : Gal(Omega/U.functionField)) :
-    let h := fieldGeometricPoint_comp_genericExtensionMorphism' U Omega
+    let h := fieldGeometricPoint_comp_genericExtensionMorphism U Omega
     let x := (absoluteGenericFiberIso U Omega).inv.app W w
     let g := genericPointLiftRebase h W
       (fiberObjEquivHom
@@ -269,15 +248,7 @@ theorem finiteEtaleGaloisCoverQuotient_absoluteGenericGalois_rebased_lift
       (absoluteGenericGaloisToFundamentalGroup U Omega sigma)
     g ≫ deck.unop.asIso.hom.hom = genericPointLiftPrecomp W g sigma := by
   let : IsGalois W := hW
-  let h := fieldGeometricPoint_comp_genericExtensionMorphism' U Omega
-  let x := (absoluteGenericFiberIso U Omega).inv.app W w
-  let g := genericPointLiftRebase h W
-    (fiberObjEquivHom
-      (ξ U.functionField Omega ≫
-        U.genericExtensionMorphism U.functionField) W x)
-  let deck := finiteEtaleGaloisCoverQuotientMonoidHom
-    (U.genericExtensionMorphism Omega) W hW w
-    (absoluteGenericGaloisToFundamentalGroup U Omega sigma)
+  intro h x g deck
   let gamma := fundamentalGroupHom
     (U.genericExtensionMorphism U.functionField)
     (ξ U.functionField Omega)
@@ -289,7 +260,6 @@ theorem finiteEtaleGaloisCoverQuotient_absoluteGenericGalois_rebased_lift
   have hdeck : deck = deckComposite := by
     exact finiteEtaleGaloisCoverQuotient_absoluteGenericGalois_transport
       Omega W hW w sigma
-  change g ≫ deck.unop.asIso.hom.hom = genericPointLiftPrecomp W g sigma
   rw [hdeck]
   exact
     finiteEtaleGaloisCoverQuotient_fundamentalGroupHom_absoluteGalois_rebased_lift
@@ -342,7 +312,7 @@ theorem finiteEtaleGenericHomFunctionFieldAlgHom_absoluteGenericGalois_rebased
       isIntegral_left_of_isConnected_finiteEtale W
     let : Algebra U.functionField W.left.functionField :=
       finiteEtaleFunctionFieldAlgebra W
-    let h := fieldGeometricPoint_comp_genericExtensionMorphism' U Omega
+    let h := fieldGeometricPoint_comp_genericExtensionMorphism U Omega
     let x := (absoluteGenericFiberIso U Omega).inv.app W w
     let g := genericPointLiftRebase h W
       (fiberObjEquivHom
@@ -383,7 +353,7 @@ theorem restrictNormalHom_eq_finiteEtaleAutFunctionFieldAlgEquiv_absoluteGeneric
       finiteDimensional_functionField_of_finiteEtale_isConnected W
     let : _root_.IsGalois U.functionField W.left.functionField :=
       isGalois_functionField_of_isGalois_finiteEtale W hW
-    let h := fieldGeometricPoint_comp_genericExtensionMorphism' U Omega
+    let h := fieldGeometricPoint_comp_genericExtensionMorphism U Omega
     let x := (absoluteGenericFiberIso U Omega).inv.app W w
     let g := genericPointLiftRebase h W
       (fiberObjEquivHom
@@ -395,10 +365,7 @@ theorem restrictNormalHom_eq_finiteEtaleAutFunctionFieldAlgEquiv_absoluteGeneric
       (absoluteGenericGaloisToFundamentalGroup U Omega sigma)
     let : Algebra W.left.functionField Omega :=
       j.toRingHom.toAlgebra
-    let : IsScalarTower U.functionField W.left.functionField Omega := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (j.commutes z).symm
+    let : IsScalarTower U.functionField W.left.functionField Omega := IsScalarTower.of_algHom j
     AlgEquiv.restrictNormalHom
         (F := U.functionField) (K₁ := Omega) W.left.functionField sigma =
       finiteEtaleAutFunctionFieldAlgEquiv W deck.unop := by
@@ -456,7 +423,7 @@ theorem finiteEtaleGaloisCoverQuotient_absoluteGenericGalois_mem_contractedIdeal
     let : Algebra A L :=
       ((algebraMap K L).comp (algebraMap A K)).toAlgebra
     let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
-    let h := fieldGeometricPoint_comp_genericExtensionMorphism' U Omega
+    let h := fieldGeometricPoint_comp_genericExtensionMorphism U Omega
     let x := (absoluteGenericFiberIso U Omega).inv.app W w
     let g := genericPointLiftRebase h W
       (fiberObjEquivHom
@@ -466,10 +433,7 @@ theorem finiteEtaleGaloisCoverQuotient_absoluteGenericGalois_mem_contractedIdeal
       (U.genericExtensionMorphism Omega) W hW w
       (absoluteGenericGaloisToFundamentalGroup U Omega sigma)
     let : Algebra L Omega := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Omega := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (j.commutes z).symm
+    let : IsScalarTower K L Omega := IsScalarTower.of_algHom j
     let : IsScalarTower A L Omega := by
       apply IsScalarTower.of_algebraMap_eq'
       ext a

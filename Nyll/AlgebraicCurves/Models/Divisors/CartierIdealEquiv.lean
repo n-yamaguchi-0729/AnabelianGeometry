@@ -38,12 +38,11 @@ variable {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
 /-- Distinct natural exponents give distinct maximal-ideal powers in a curve stalk. -/
 theorem stalk_maximalIdeal_pow_injective (x : closedPoints M.C) :
     Function.Injective (fun n : ℕ =>
-      IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^ n) := by
+      IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^ n) := by
   intro m n h
-  have he := congrArg (Ideal.map (M.stalkValuationEquiv x)) h
-  rw [M.stalkValuationEquiv_map_maximalIdeal_pow x m,
-    M.stalkValuationEquiv_map_maximalIdeal_pow x n] at he
-  have hc := congrArg Order.coheight he
+  let : IsDiscreteValuationRing (M.C.presheaf.stalk x.val) :=
+    IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (M.stalkValuationEquiv x).symm
+  have hc := congrArg Order.coheight h
   rw [IsDiscreteValuationRing.coheight_pow_maximalIdeal,
     IsDiscreteValuationRing.coheight_pow_maximalIdeal] at hc
   exact ENat.natCast_inj.mp hc
@@ -54,9 +53,9 @@ theorem cartierMultiplicity_mul (I J : M.C.IdealSheafData)
     M.cartierMultiplicity (I * J) (hI.mul hJ) x =
       M.cartierMultiplicity I hI x + M.cartierMultiplicity J hJ x := by
   apply M.stalk_maximalIdeal_pow_injective x
-  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^
+  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^
       M.cartierMultiplicity (I * J) (hI.mul hJ) x =
-    IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^
+    IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^
       (M.cartierMultiplicity I hI x + M.cartierMultiplicity J hJ x)
   rw [← M.stalkIdeal_eq_maximalIdeal_pow (I * J) (hI.mul hJ) x,
     Scheme.IdealSheafData.stalkIdeal_mul, M.stalkIdeal_eq_maximalIdeal_pow I hI x,
@@ -78,7 +77,7 @@ theorem cartierMultiplicity_antitone {I J : M.C.IdealSheafData}
   by_contra hn
   have hrev : M.cartierMultiplicity I hI x ≤ M.cartierMultiplicity J hJ x :=
     (Nat.lt_of_not_ge hn).le
-  have hstalk := Scheme.IdealSheafData.stalkIdeal_mono hIJ x.1
+  have hstalk := Scheme.IdealSheafData.stalkIdeal_mono hIJ x.val
   rw [M.stalkIdeal_eq_maximalIdeal_pow I hI x,
     M.stalkIdeal_eq_maximalIdeal_pow J hJ x] at hstalk
   have he := M.stalk_maximalIdeal_pow_injective x
@@ -98,11 +97,11 @@ theorem pointIdealProduct_isInvertible (D : Modulus K F) :
   classical
   unfold pointIdealProduct
   have hp : ∀ w : Place K F,
-      (Modulus.closedPointIdeal (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2 ^ D w).IsInvertible := by
+      (Modulus.closedPointIdeal (M.placeEquiv.symm w).val
+        (M.placeEquiv.symm w).property ^ D w).IsInvertible := by
     intro w
     exact (Modulus.closedPointIdeal_isInvertible M.toBase
-      (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).pow (D w)
+      (M.placeEquiv.symm w).val (M.placeEquiv.symm w).property).pow (D w)
   induction D.support using Finset.induction_on with
   | empty =>
     rw [Finset.prod_empty]
@@ -119,21 +118,21 @@ theorem cartierModulus_pointIdealProduct (D : Modulus K F) :
   change M.cartierMultiplicity (M.pointIdealProduct D)
     (M.pointIdealProduct_isInvertible D) x = D w
   apply M.stalk_maximalIdeal_pow_injective x
-  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^
+  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^
       M.cartierMultiplicity (M.pointIdealProduct D) (M.pointIdealProduct_isInvertible D) x =
-    IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^ D w
+    IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^ D w
   rw [← M.stalkIdeal_eq_maximalIdeal_pow (M.pointIdealProduct D)
     (M.pointIdealProduct_isInvertible D) x, M.pointIdealProduct_stalkIdeal D x]
-  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^
+  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^
       D (M.placeEquiv (M.placeEquiv.symm w)) = _
   rw [M.placeEquiv.apply_symm_apply]
 
 /-- Actual effective Cartier ideals correspond to nonnegative place divisors,
 with inverse given by the proved finite product of actual point kernels. -/
 def cartierIdealEquiv : {I : M.C.IdealSheafData // I.IsInvertible} ≃ Modulus K F where
-  toFun I := M.cartierModulus I.1 I.2
+  toFun I := M.cartierModulus I.val I.property
   invFun D := ⟨M.pointIdealProduct D, M.pointIdealProduct_isInvertible D⟩
-  left_inv I := Subtype.ext (M.eq_pointIdealProduct_cartierModulus I.1 I.2).symm
+  left_inv I := Subtype.ext (M.eq_pointIdealProduct_cartierModulus I.val I.property).symm
   right_inv := M.cartierModulus_pointIdealProduct
 
 end AlgebraicCurve.CurveModel

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,17 +62,14 @@ theorem coverTransport_torsor_boundary_power
     (i₀ : ι) :
     let e := coverTransportFiberEquiv F G α X
     let he := coverTransportFiberEquiv_smul F G α X
-    letI := transportedFiberTorsor e
-    letI := transportedFiberSMulCommClass α.toMulEquiv e he
+    let _ := transportedFiberTorsor e
+    let _ := transportedFiberSMulCommClass α.toMulEquiv e he
     ∃ u : (ZMod n.val)ˣ,
       ∀ (q : G.obj ((coverTransportOfAutEquiv F G α).functor.obj X)) (i : ι)
         (t : (primeToRootsSystem K K).inverseLimit),
         torsorAbelianCharacter (G := Aut G) q (b i t) =
           torsorAbelianCharacter (G := Aut F) (e q) (c i t) ^ (u : ZMod n.val).val := by
-  let e := coverTransportFiberEquiv F G α X
-  let he := coverTransportFiberEquiv_smul F G α X
-  let := transportedFiberTorsor e
-  let := transportedFiberSMulCommClass α.toMulEquiv e he
+  intro e he torsor commute
   obtain ⟨u, hu⟩ :=
     AnabelianGeometry.CuspidalInertia.exists_common_unit_on_boundary_characters
       K K b c hb hc (TopologicalAbelianization.congr α.symm).toMulEquiv

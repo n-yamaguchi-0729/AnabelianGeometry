@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ private theorem genericExtensionMorphism_comp_inverseIso
   have hd := I.inv.denseRange_of_isOpenImmersion
   have hg : Spec.map (CommRingCat.ofHom e.toRingHom) ≫ X.fromSpecStalk (genericPoint X) =
       Y.fromSpecStalk (genericPoint Y) ≫ I.inv :=
-    functionFieldMap_genericPoint I.inv hd
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk I.inv hd
   change Spec.map (CommRingCat.ofHom ((algebraMap Y.functionField Ω).comp e.toRingHom)) ≫
       X.fromSpecStalk (genericPoint X) =
     (Spec.map (CommRingCat.ofHom (algebraMap Y.functionField Ω)) ≫

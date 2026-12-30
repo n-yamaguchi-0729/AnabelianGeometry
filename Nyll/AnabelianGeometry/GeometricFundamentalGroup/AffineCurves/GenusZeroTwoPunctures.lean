@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.RationalTwoPuncturedChart
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.GenusZeroParameter
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
 public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelIsoAlgEquiv
@@ -55,7 +55,7 @@ theorem exists_ratFunc_algEquiv_zero_infinity_of_genus_zero (hg : genusFF K F = 
     rw [RatFunc.algEquivOfTranscendental_X]
   have hzero : (RationalFunctionField.placeOfPoint K 0).ord (RatFunc.X : RatFunc K) = 1 := by
     have h := RationalFunctionField.ord_X_sub_C K 0 (RationalFunctionField.placeOfPoint K 0)
-    rw [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X, Finsupp.add_apply,
+    rw [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X, add_apply,
       Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (RationalFunctionField.placeOfPoint_ne_placeInfty K 0),
       add_zero] at h
@@ -85,7 +85,7 @@ theorem exists_ratFunc_algEquiv_zero_infinity_of_genus_zero (hg : genusFF K F = 
 isomorphic as a scheme to the spectrum of the Laurent polynomial ring. -/
 theorem nonempty_laurent_iso_of_genus_zero_complement_pair
     (M : CurveModel K F) (hg : genusFF K F = 0) (x y : closedPoints M.C) (hne : x ≠ y)
-    (U : M.C.Opens) (hU : (U : Set M.C) = {x.1, y.1}ᶜ) :
+    (U : M.C.Opens) (hU : (U : Set M.C) = {x.val, y.val}ᶜ) :
     Nonempty (U.toScheme ≅ Spec (.of (LaurentPolynomial K))) := by
   classical
   obtain ⟨e, he₀, heInfty⟩ := exists_ratFunc_algEquiv_zero_infinity_of_genus_zero hg
@@ -95,23 +95,23 @@ theorem nonempty_laurent_iso_of_genus_zero_complement_pair
     CurveModel.exists_iso_comp_toBase_eq_placeOfPoint_congr_eq e N M
   let z : closedPoints N.C := N.placeEquiv.symm (RationalFunctionField.placeInfty K)
   let w : closedPoints N.C := N.placeEquiv.symm (RationalFunctionField.placeOfPoint K 0)
-  have hz : i.hom.base z.1 = x.1 := by
+  have hz : i.hom.base z.val = x.val := by
     have hp := hplace z
     have hzplace : N.placeOfPoint z = RationalFunctionField.placeInfty K :=
       N.placeEquiv.apply_symm_apply _
     rw [hzplace, heInfty] at hp
     exact congrArg Subtype.val (M.placeOfPoint_bijective.1 hp)
-  have hw : i.hom.base w.1 = y.1 := by
+  have hw : i.hom.base w.val = y.val := by
     have hp := hplace w
     have hwplace : N.placeOfPoint w = RationalFunctionField.placeOfPoint K 0 :=
       N.placeEquiv.apply_symm_apply _
     rw [hwplace, he₀] at hp
     exact congrArg Subtype.val (M.placeOfPoint_bijective.1 hp)
   let V : N.C.Opens := i.hom ⁻¹ᵁ U
-  have hV : (V : Set N.C) = {z.1, w.1}ᶜ := by
+  have hV : (V : Set N.C) = {z.val, w.val}ᶜ := by
     apply Set.ext
     intro a
-    change i.hom.base a ∈ (U : Set M.C) ↔ a ∉ {z.1, w.1}
+    change i.hom.base a ∈ (U : Set M.C) ↔ a ∉ {z.val, w.val}
     rw [hU, ← hz, ← hw]
     simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
     exact not_congr (or_congr (Scheme.homeoOfIso i).injective.eq_iff

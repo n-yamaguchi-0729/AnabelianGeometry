@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -117,10 +117,10 @@ theorem splitNamedKummer_character_transport_of_primary
   have hj₁ : DenseRange j₁ := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hj₂ : DenseRange j₂ := rationalConfigurationBaseChangeChart_denseRange k κ t
   have hf₁ : algebraMap (RatFunc κ) U₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M.ffEquiv.toRingHom :=
+      (j₁.denseFieldMap hj₁).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hf₂ : algebraMap (RatFunc κ) U₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M.ffEquiv.toRingHom :=
+      (j₂.denseFieldMap hj₂).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ t
   let Γ₁ := rationalConfigurationGeometricGroup k κ s Ω₁
   let Γ₂ := rationalConfigurationGeometricGroup k κ t Ω₂

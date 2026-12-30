@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,7 +42,7 @@ theorem constantPullback_adjoin_functionFieldMap
     (c : X ⟶ Spec (.of K)) (p : Y ⟶ X) (q : Y ⟶ Spec (.of K'))
     (hsq : IsPullback p q c (specMap K K')) (hp : DenseRange p) :
     let _ : Algebra K' Y.functionField := (baseToFunctionField q).toAlgebra
-    IntermediateField.adjoin K' (Set.range (p.functionFieldMap hp)) = ⊤ := by
+    IntermediateField.adjoin K' (Set.range (p.denseFieldMap hp)) = ⊤ := by
   intro instK'Y
   let Z := pullback c (specMap K K')
   let e : Y ≅ Z := hsq.isoPullback
@@ -68,34 +68,34 @@ theorem constantPullback_adjoin_functionFieldMap
     rw [π.map_genericPoint_of_denseRange hπ]
     exact hη
   have hgen : IntermediateField.adjoin K'
-      (Set.range (π.functionFieldMap hπ)) = ⊤ := by
-    apply adjoin_range_functionField_baseChange K' c U hU (π.functionFieldMap hπ)
+      (Set.range (π.denseFieldMap hπ)) = ⊤ := by
+    apply adjoin_range_functionField_baseChange K' c U hU (π.denseFieldMap hπ)
     intro a
     exact (DFunLike.congr_fun (π.functionFieldMap_comp_germToFunctionField hπ U) a).symm
   let E : Z.functionField ≃+* Y.functionField :=
     e.hom.functionFieldRingEquivOfIsOpenImmersion
   have hE (a : K') : E (baseToFunctionField b a) = baseToFunctionField q a := by
-    change e.hom.functionFieldMap he (baseToFunctionField b a) = _
+    change e.hom.denseFieldMap he (baseToFunctionField b a) = _
     rw [Scheme.Hom.functionFieldMap_baseToFunctionField, heb]
   let A : Z.functionField ≃ₐ[K'] Y.functionField :=
-    { E with commutes' := hE }
+    AlgEquiv.ofCommutes E hE
   have hcongr {r s : Y ⟶ X} (hrs : r = s) (hr : DenseRange r) (hs : DenseRange s) :
-      r.functionFieldMap hr = s.functionFieldMap hs := by
+      r.denseFieldMap hr = s.denseFieldMap hs := by
     cases hrs
     rfl
   have hmap (a : X.functionField) :
-      A (π.functionFieldMap hπ a) = p.functionFieldMap hp a := by
+      A (π.denseFieldMap hπ a) = p.denseFieldMap hp a := by
     have h := DFunLike.congr_fun (functionFieldMap_comp_of_dense π hπ e.hom he) a
     exact h.trans (DFunLike.congr_fun
       (hcongr heπ (hπ.comp he π.continuous) hp) a)
-  have himage : A '' Set.range (π.functionFieldMap hπ) =
-      Set.range (p.functionFieldMap hp) := by
+  have himage : A '' Set.range (π.denseFieldMap hπ) =
+      Set.range (p.denseFieldMap hp) := by
     ext y
     constructor
     · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
       exact ⟨a, (hmap a).symm⟩
     · rintro ⟨a, rfl⟩
-      exact ⟨π.functionFieldMap hπ a, ⟨a, rfl⟩, hmap a⟩
+      exact ⟨π.denseFieldMap hπ a, ⟨a, rfl⟩, hmap a⟩
   have hm := congrArg (IntermediateField.map A.toAlgHom) hgen
   rw [IntermediateField.adjoin_map, AlgEquiv.coe_toAlgHom, himage] at hm
   rw [hm]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGrou
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.IsPullbackBaseChangeSnd
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
-public import Nyll.SchemeTheory.Morphisms.QuasiFinite
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Properties
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -55,12 +55,12 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}}
 
 /-- The fibre product with the original multiplication morphism. -/
 abbrev divisionPullback : Scheme.{u} :=
-  pullback a.1 (h.relativeGroupLaw.schemeNsmul n)
+  pullback a.val (h.relativeGroupLaw.schemeNsmul n)
 
 /-- The actual projection of the division pullback to its parameter
 scheme. -/
 def divisionProjection : h.divisionPullback a n ⟶ T :=
-  pullback.fst a.1 (h.relativeGroupLaw.schemeNsmul n)
+  pullback.fst a.val (h.relativeGroupLaw.schemeNsmul n)
 
 /-- The structure morphism of the actual division pullback. -/
 def divisionStructure : h.divisionPullback a n ⟶ Spec (.of R) :=
@@ -72,17 +72,17 @@ def divisionBaseMap : SchemeHomOver (h.divisionStructure a n) t :=
 
 /-- The actual Picard-valued point on the division pullback. -/
 def divisionPoint : SchemeHomOver (h.divisionStructure a n) D.toBase :=
-  ⟨pullback.snd a.1 (h.relativeGroupLaw.schemeNsmul n), by
-    change pullback.snd a.1 (h.relativeGroupLaw.schemeNsmul n) ≫ D.toBase =
-      pullback.fst a.1 (h.relativeGroupLaw.schemeNsmul n) ≫ t
+  ⟨pullback.snd a.val (h.relativeGroupLaw.schemeNsmul n), by
+    change pullback.snd a.val (h.relativeGroupLaw.schemeNsmul n) ≫ D.toBase =
+      pullback.fst a.val (h.relativeGroupLaw.schemeNsmul n) ≫ t
     calc
-      _ = pullback.snd a.1 (h.relativeGroupLaw.schemeNsmul n) ≫
+      _ = pullback.snd a.val (h.relativeGroupLaw.schemeNsmul n) ≫
           (h.relativeGroupLaw.schemeNsmul n ≫ D.toBase) :=
-        congrArg (pullback.snd a.1 (h.relativeGroupLaw.schemeNsmul n) ≫ ·)
+        congrArg (pullback.snd a.val (h.relativeGroupLaw.schemeNsmul n) ≫ ·)
           (h.relativeGroupLaw.schemeNsmul_over n).symm
-      _ = (pullback.fst a.1 (h.relativeGroupLaw.schemeNsmul n) ≫ a.1) ≫
+      _ = (pullback.fst a.val (h.relativeGroupLaw.schemeNsmul n) ≫ a.val) ≫
           D.toBase := by rw [← Category.assoc, ← pullback.condition]
-      _ = _ := by rw [Category.assoc, a.2]⟩
+      _ = _ := by rw [Category.assoc, a.property]⟩
 
 /-- The original group law computes the power of the actual division
 point as the original classifying map after the projection. -/
@@ -98,17 +98,17 @@ theorem divisionPoint_pow :
     | succ m ih =>
         rw [pow_succ, GoodReductionJacobian.RelativeGroupLaw.nsmul_succ, ih]; rfl
   apply Subtype.ext
-  change (b ^ n).1 = (h.divisionProjection a n) ≫ a.1
+  change (b ^ n).val = (h.divisionProjection a n) ≫ a.val
   calc
-    _ = (h.relativeGroupLaw.nsmul (h.divisionStructure a n) n b).1 :=
+    _ = (h.relativeGroupLaw.nsmul (h.divisionStructure a n) n b).val :=
       congrArg Subtype.val (hp n)
-    _ = b.1 ≫ h.relativeGroupLaw.schemeNsmul n := by
-      have hb : schemeHomOverComp b.1 b.2
+    _ = b.val ≫ h.relativeGroupLaw.schemeNsmul n := by
+      have hb : schemeHomOverComp b.val b.property
           (GoodReductionJacobian.RelativeGroupLaw.idPoint (f := D.toBase)) = b := by
         apply Subtype.ext
-        exact Category.comp_id b.1
+        exact Category.comp_id b.val
       have hnatural := h.relativeGroupLaw.nsmul_natural D.toBase
-        (h.divisionStructure a n) b.1 b.2 n
+        (h.divisionStructure a n) b.val b.property n
         GoodReductionJacobian.RelativeGroupLaw.idPoint
       rw [hb] at hnatural
       exact (congrArg Subtype.val hnatural).symm
@@ -132,7 +132,7 @@ theorem divisionProjection_etale (hn : IsUnit (n : R)) :
   have : Etale (h.relativeGroupLaw.schemeNsmul n) :=
     h.relativeGroupLaw.etale_schemeNsmul_of_isUnit_of_smoothOfRelativeDimension
       h.relativeGroupLaw_isCommutative d n hn
-  change Etale (pullback.fst a.1 (h.relativeGroupLaw.schemeNsmul n))
+  change Etale (pullback.fst a.val (h.relativeGroupLaw.schemeNsmul n))
   infer_instance
 
 /-- The actual product projection is étale by its original Cartesian
@@ -153,11 +153,14 @@ theorem divisionProjection_finite [IsProper D.toBase] (hn : IsUnit (n : R)) :
   have : IsProper (h.relativeGroupLaw.schemeNsmul n) :=
     IsProper.of_comp _ D.toBase
   have : IsProper (h.divisionProjection a n) := by
-    change IsProper (pullback.fst a.1 (h.relativeGroupLaw.schemeNsmul n))
+    change IsProper (pullback.fst a.val (h.relativeGroupLaw.schemeNsmul n))
     infer_instance
   have : Etale (h.divisionProjection a n) := h.divisionProjection_etale a n hn
+  have : Unramified (h.divisionProjection a n) :=
+    (unramified_iff_locallyOfFiniteType_and_formallyUnramified (h.divisionProjection a n)).mpr
+      ⟨inferInstance, inferInstance⟩
   have : LocallyQuasiFinite (h.divisionProjection a n) :=
-    LocallyQuasiFinite.of_formallyUnramified_of_locallyOfFiniteType _
+    locallyQuasiFinite_of_unramified (h.divisionProjection a n)
   exact IsFinite.of_isProper_of_locallyQuasiFinite _
 
 /-- The original product cover is finite over the curve product when
@@ -198,7 +201,7 @@ theorem divisionProjection_surjective
   have : Surjective (h.relativeGroupLaw.schemeNsmul n) :=
     h.relativeGroupLaw.surjective_schemeNsmul_of_flat_of_field
       h.relativeGroupLaw_isCommutative n
-  change Surjective (pullback.fst a.1 (h.relativeGroupLaw.schemeNsmul n))
+  change Surjective (pullback.fst a.val (h.relativeGroupLaw.schemeNsmul n))
   infer_instance
 
 /-- The actual product projection is surjective by the same Cartesian

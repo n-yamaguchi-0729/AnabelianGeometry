@@ -39,22 +39,22 @@ attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleIsStableUnde
 the base change of the original cover's normalization etale at that stalk. -/
 theorem normalization_stalk_etale_of_strictGeneric_image_fixed
     {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (D : X.EffectiveCartierDivisor) (x : X) (hx : x ∈ D.1.support)
+    (D : X.EffectiveCartierDivisor) (x : X) (hx : x ∈ D.val.support)
     [IsDomain (X.presheaf.stalk x)] [IsDiscreteValuationRing (X.presheaf.stalk x)]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (φ : X.presheaf.stalk x →+* Ω) [IsLocalHom φ]
-    (W : FiniteEtale D.1.supportComplement)
+    (W : FiniteEtale D.val.supportComplement)
     {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
     (point : Spec (.of Ω') ⟶ Spec (.of
       (FractionRing (geometricStalk (Spec.map (CommRingCat.ofHom φ))))))
     (hfixed : ∀ (g : Aut (fiber point))
       (w : (fiber (point ≫ geometricStalkFractionFieldToComplement D x φ)).obj W),
       fundamentalGroupHom (geometricStalkFractionFieldToComplement D x φ) point g • w = w) :
-    Etale (Limits.pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+    Etale (Limits.pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
       (X.fromSpecStalk x)) := by
   let R := X.presheaf.stalk x
   let K := FractionRing R
-  let c := D.2.fractionStalkToSupportComplement x
+  let c := D.property.fractionStalkToSupportComplement x
   let a := Spec.map (CommRingCat.ofHom (algebraMap R K))
   let j := geometricStalkFractionFieldToComplement D x φ
   let l := Spec.map (CommRingCat.ofHom (geometricStalkFractionFieldMap φ))
@@ -75,11 +75,11 @@ theorem normalization_stalk_etale_of_strictGeneric_image_fixed
   let f : V.left ⟶ Spec (.of R) := (show V.left ⟶ Spec (.of K) from V.hom) ≫ a
   have hf : Etale f.fromNormalization :=
     etale_fractionCover_normalization_of_strictGeneric_image_fixed φ V point hV
-  let F : W.left ⟶ X := W.hom ≫ D.1.supportComplement.ι
+  let F : W.left ⟶ X := W.hom ≫ D.val.supportComplement.ι
   let b : Spec (.of R) ⟶ X := X.fromSpecStalk x
   have H : IsPullback (Limits.pullback.fst W.hom c) f F b :=
     (IsPullback.of_hasPullback W.hom c).paste_vert
-      (D.2.isPullback_fractionStalkToSupportComplement x hx)
+      (D.property.isPullback_fractionStalkToSupportComplement x hx)
   let e : Limits.pullback F b ≅ V.left :=
     (IsPullback.of_hasPullback F b).isoIsPullback _ _ H
   have he : e.hom ≫ f = Limits.pullback.snd F b :=

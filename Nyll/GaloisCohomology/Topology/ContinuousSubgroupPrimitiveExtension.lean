@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,7 +64,7 @@ theorem openSubgroupPrism_boundary (H : OpenSubgroup G)
   calc
     _ = (z g₀ g₁ g₂ - z (r g₀) (r g₁) (r g₂)) + E₁ - E₂ + E₃ := by
       simp only [openSubgroupPrimitiveExtension, ContinuousMap.curry_apply, ContinuousMap.coe_mk,
-        ContinuousMap.zero_apply, zero_sub]
+        zero_apply, zero_sub]
       dsimp only [E₁, E₂, E₃, r]
       abel
     _ = _ := by simp only [h₁, h₂, h₃, add_zero, sub_zero, r]

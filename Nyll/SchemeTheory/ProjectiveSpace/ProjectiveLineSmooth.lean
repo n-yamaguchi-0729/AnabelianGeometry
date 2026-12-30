@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,13 +19,14 @@ locality then proves relative dimension one for the original Proj structure map.
 No smoothness assumption, GAGA, or Weil-conjecture input is introduced.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (affineChartCover)
+
 @[expose] public section
 
 noncomputable section
 universe u
 open CategoryTheory AlgebraicGeometry Algebra
 open HomogeneousLocalization
-open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
 
 namespace AlgebraicGeometry.ProjSpace
 attribute [local instance] MvPolynomial.gradedAlgebra
@@ -45,7 +46,7 @@ theorem projectiveLineChart_standardSmooth
     simpa only [hc] using
       (IsStandardSmoothOfRelativeDimension.mvPolynomial k {i : Fin 2 // i ≠ j})
   exact IsStandardSmoothOfRelativeDimension.of_algEquiv (n := 1)
-    (awayChartEquiv (S := k) 1 j)
+    (Stacks.SymmetricAway.chartAlgEquiv (R := k) j)
 
 /-- Relative dimension one on the actual Proj scheme, over the original field. -/
 theorem projectiveLine_smoothOfRelativeDimension (k : Type u) [Field k] :
@@ -54,25 +55,25 @@ theorem projectiveLine_smoothOfRelativeDimension (k : Type u) [Field k] :
     HasRingHomProperty.instIsZariskiLocalAtSource
       (P := @SmoothOfRelativeDimension.{u} 1)
   apply IsZariskiLocalAtSource.of_openCover
-    (P := @SmoothOfRelativeDimension 1) (affineOpenCover k 1).openCover
+    (P := @SmoothOfRelativeDimension 1) (affineChartCover k 1).openCover
   intro j
-  let : Algebra k ((affineOpenCover k 1).X (show Fin 2 from j)) :=
+  let : Algebra k ((affineChartCover k 1).X (show Fin 2 from j)) :=
     inferInstanceAs (Algebra k
       (Away (MvPolynomial.homogeneousSubmodule (Fin 2) k)
         (MvPolynomial.X (show Fin 2 from j) : MvPolynomial (Fin 2) k)))
-  have hcomp : (affineOpenCover k 1).openCover.f j ≫ π k 1 =
+  have hcomp : (affineChartCover k 1).openCover.f j ≫ π k 1 =
       Spec.map (CommRingCat.ofHom
-        (algebraMap k ((affineOpenCover k 1).X (show Fin 2 from j)))) :=
+        (algebraMap k ((affineChartCover k 1).X (show Fin 2 from j)))) :=
     awayι_comp_π k 1 (show Fin 2 from j)
   rw [hcomp]
   exact (HasRingHomProperty.Spec_iff
     (P := @SmoothOfRelativeDimension.{u} 1)
     (R := CommRingCat.of k)
-    (S := (affineOpenCover k 1).X (show Fin 2 from j))
+    (S := (affineChartCover k 1).X (show Fin 2 from j))
     (φ := CommRingCat.ofHom
-      (algebraMap k ((affineOpenCover k 1).X (show Fin 2 from j))))).mpr <|
+      (algebraMap k ((affineChartCover k 1).X (show Fin 2 from j))))).mpr <|
     RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
-      (algebraMap k ((affineOpenCover k 1).X (show Fin 2 from j)))
+      (algebraMap k ((affineChartCover k 1).X (show Fin 2 from j)))
       ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap 1).mpr
         (projectiveLineChart_standardSmooth k (show Fin 2 from j)))
 

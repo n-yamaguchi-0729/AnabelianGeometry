@@ -224,8 +224,8 @@ theorem linearSubstitution_awayMap_fromZero (f : V₂ →ₗ[K] V₂) (s : P₂)
   change (Localization.mk _ _ : Localization.Away (linearSubstitution f s)) =
     Localization.mk _ _
   refine Localization.mk_eq_mk_iff.mpr (Localization.r_of_eq ?_)
-  simp only [linearSubstitution, AlgHom.toRingHom_eq_coe, Nat.reduceAdd, grad0Equiv,
-    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.coe_mk, Equiv.coe_fn_mk,
+  simp only [linearSubstitution, AlgHom.toRingHom_eq_coe, Nat.reduceAdd, grad0Equiv_val,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     SetLike.GradeZero.coe_one, GradedRingHom.coe_mk, algHom_C, MvPolynomial.algebraMap_eq, one_mul,
     map_one]
 

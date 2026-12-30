@@ -40,7 +40,7 @@ theorem Divisor.exists_single_of_effective_degree_one (D : Divisor K F)
   have hsum : ∑ v ∈ D.support, D v = 1 := by
     have h := hdegree
     simp only [Divisor.degree, Finsupp.liftAddHom_apply, Finsupp.sum,
-      AddMonoidHom.mulRight_apply,
+      Divisor.weight, AddMonoidHom.mulRight_apply,
       IsCurveOver.deg_eq_one_of_isAlgClosed, Nat.cast_one, mul_one] at h
     exact h
   have hsupport : D.support.Nonempty := by
@@ -101,7 +101,7 @@ theorem eq_of_single_sub_single_principal_of_genus_one (hg : genusFF K F = 1)
   have hfL : f ∈ LSpace (Finsupp.single q 1) := by
     apply mem_lSpace_iff_ord.mpr
     refine Or.inr (fun v => ?_)
-    rw [← hord v, Finsupp.sub_apply]
+    rw [← hord v, sub_apply]
     have hp : 0 ≤ (Finsupp.single p (1 : ℤ)) v := by
       simp only [Finsupp.single_apply]
       split_ifs <;> norm_num
@@ -115,7 +115,7 @@ theorem eq_of_single_sub_single_principal_of_genus_one (hg : genusFF K F = 1)
     exact algebraMap_mem_lSpace_zero c
   have hnonnegative := ((mem_lSpace_iff_ord.mp hfZero).resolve_left hf) q
   by_contra hpq
-  rw [← hord q, Finsupp.sub_apply, Finsupp.single_eq_of_ne (fun hqp => hpq hqp.symm),
+  rw [← hord q, sub_apply, Finsupp.single_eq_of_ne (fun hqp => hpq hqp.symm),
     Finsupp.single_eq_same] at hnonnegative
   change -(0 : ℤ) ≤ 0 - 1 at hnonnegative
   omega
@@ -138,7 +138,7 @@ theorem existsUnique_place_principal_sub_of_genus_one (hg : genusFF K F = 1)
   obtain ⟨Df, hDf, hdegree⟩ := HasPrincipalDivisors.exists_divisor (K := K) f hf
   have heff : ∀ v : Place K F, 0 ≤ (D + Df) v := by
     intro v
-    rw [Finsupp.add_apply, hDf v]
+    rw [add_apply, hDf v]
     have := hord v
     omega
   have hdeg : (D + Df).degree = 1 := by rw [map_add, hD, hdegree, add_zero]

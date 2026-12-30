@@ -29,12 +29,12 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 
 /-- The kernel ideal of the actual rational point has exactly its closed support. -/
 theorem pointOfClosedPoint_ker_support (x : closedPoints M.C) :
-    ((pointOfClosedPoint M.toBase x.1 x.2).ker.support : Set M.C) = {x.1} := by
-  let p := pointOfClosedPoint M.toBase x.1 x.2
+    ((pointOfClosedPoint M.toBase x.val x.property).ker.support : Set M.C) = {x.val} := by
+  let p := pointOfClosedPoint M.toBase x.val x.property
   have : IsClosedImmersion p :=
-    isClosedImmersion_of_comp_eq_id M.toBase p (pointOfClosedPoint_comp M.toBase x.1 x.2)
-  change (p.ker.support : Set M.C) = {x.1}
+    isClosedImmersion_of_comp_eq_id M.toBase p (pointOfClosedPoint_comp M.toBase x.val x.property)
+  change (p.ker.support : Set M.C) = {x.val}
   rw [Scheme.Hom.support_ker, p.isClosedEmbedding.isClosed_range.closure_eq]
-  exact Set.range_eq_singleton (fun y => pointOfClosedPoint_apply M.toBase x.1 x.2 y)
+  exact Set.range_eq_singleton (fun y => pointOfClosedPoint_apply M.toBase x.val x.property y)
 
 end AlgebraicCurve.CurveModel

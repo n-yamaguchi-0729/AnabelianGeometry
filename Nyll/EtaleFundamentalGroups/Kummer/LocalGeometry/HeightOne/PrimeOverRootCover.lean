@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.FullRootCoverHeightOne
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # Height-one primes over a one-root cover
@@ -53,8 +54,8 @@ theorem heightOnePrime_eq_span_root_of_under_eq_span_radicand
     rw [hunder]
     exact Ideal.mem_span_singleton_self p
   have hrootPowMem : AdjoinRoot.root (X ^ N - C p) ^ N ∈ q := by
-    rw [adjoinRoot_root_pow]
-    simpa only [AdjoinRoot.algebraMap_eq] using hpMem
+    rw [Stacks.Nagata.PthRootDescent.root_pow_eq]
+    exact hpMem
   have hrootMem : AdjoinRoot.root (X ^ N - C p) ∈ q :=
     (inferInstance : q.IsPrime).mem_of_pow_mem N hrootPowMem
   exact q.eq_span_singleton_of_height_eq_one hqHeight hrootMem hrootPrime
@@ -69,12 +70,7 @@ theorem root_not_mem_of_radicand_not_mem_under
   intro hrootMem
   apply hp
   change algebraMap B (AdjoinRoot (X ^ N - C p)) p ∈ q
-  have hrootPow :
-      algebraMap B (AdjoinRoot (X ^ N - C p)) p =
-        AdjoinRoot.root (X ^ N - C p) ^ N := by
-    simpa only [AdjoinRoot.algebraMap_eq] using
-      (adjoinRoot_root_pow N p).symm
-  rw [hrootPow]
+  rw [← Stacks.Nagata.PthRootDescent.root_pow_eq (p := N) p]
   exact Ideal.pow_mem_of_mem q hrootMem N hN
 
 /-- In the preceding non-contraction case, the root becomes a unit in the
@@ -98,7 +94,7 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_tricho
     [IsRegularRing A]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (e : Fin d → ℕ) (he : ∀ k, 0 < e k)
@@ -129,7 +125,7 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_tricho
         (q.under B).IsPrime ∧ (q.under B).height = 1 ∧
           (q = Ideal.span ({AdjoinRoot.root F} : Set D) ∨
             (∃ k : Fin d,
-              (i.succAbove (σ k)).1 < r ∧
+              (i.succAbove (σ k)).val < r ∧
               t (i.succAbove (σ k)) ∈ P ∧
               n k = e (σ k) ∧
               Prime (iteratedRadicalRoot R n a k) ∧

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,13 +31,13 @@ theorem descendedBoundarySection_semilinearFixed
     (he : e.hom ≫ Limits.pullback.snd c (Spec.algebraMap k K) = d)
     (mark : SchemeHomOver (𝟙 (Spec (.of k))) c)
     (x : SchemeHomOver (𝟙 (Spec (.of K))) d)
-    (hx : x.1 ≫ e.hom ≫ Limits.pullback.fst c (Spec.algebraMap k K) =
-      Spec.algebraMap k K ≫ mark.1)
+    (hx : x.val ≫ e.hom ≫ Limits.pullback.fst c (Spec.algebraMap k K) =
+      Spec.algebraMap k K ≫ mark.val)
     (σ : K ≃ₐ[k] K) (θ : X ≅ X)
     (hθ : θ.hom ≫ e.hom ≫ Limits.pullback.fst c (Spec.algebraMap k K) =
       e.hom ≫ Limits.pullback.fst c (Spec.algebraMap k K))
     (hθBase : θ.hom ≫ d = d ≫ Spec.map (CommRingCat.ofHom σ.toRingHom)) :
-    x.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 := by
+    x.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val := by
   let σS := Spec.map (CommRingCat.ofHom σ.toRingHom)
   have hσ : σS ≫ Spec.algebraMap k K = Spec.algebraMap k K := by
     change Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
@@ -48,10 +48,10 @@ theorem descendedBoundarySection_semilinearFixed
   apply (cancel_mono e.hom).mp
   apply Limits.pullback.hom_ext
   · simp only [Category.assoc, hθ, hx]
-    exact ((Category.assoc σS (Spec.algebraMap k K) mark.1).symm.trans
-      (congrArg (· ≫ mark.1) hσ)).symm
+    exact ((Category.assoc σS (Spec.algebraMap k K) mark.val).symm.trans
+      (congrArg (· ≫ mark.val) hσ)).symm
   · simp only [Category.assoc, he, hθBase, x.property, Category.comp_id]
-    change x.1 ≫ d ≫ σS = σS
+    change x.val ≫ d ≫ σS = σS
     rw [← Category.assoc, x.property, Category.id_comp]
 
 end AlgebraicGeometry
@@ -77,7 +77,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -105,7 +105,7 @@ theorem splitBoundary_geometric_root_action_conjugateLabel :
       ∃ (mark : SchemeHomOver (𝟙 (Spec (.of k))) c)
         (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase),
         M.pointEquivPlace x = p.val ∧
-        x.1 ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.1) →
+        x.val ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.val) →
     let δ := coefficientProjectionConjugator k K Ω (i ≫ c)
       (xi ≫ pullback.snd (specMap k K) (i ≫ c)) hactualBase
     ∀ (σ : K ≃ₐ[k] K) (p : M.openBoundaryPlaces j)
@@ -146,7 +146,7 @@ theorem splitBoundary_geometric_root_action_of_alignedComparison :
       ∃ (mark : SchemeHomOver (𝟙 (Spec (.of k))) c)
         (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase),
         M.pointEquivPlace x = p.val ∧
-        x.1 ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.1) →
+        x.val ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.val) →
     ∀ (σ : K ≃ₐ[k] K) (p : M.openBoundaryPlaces j)
       (t : (primeToRootsSystem K K).inverseLimit),
       geometricAbelianGaloisAction k K U (i ≫ c) xi σ

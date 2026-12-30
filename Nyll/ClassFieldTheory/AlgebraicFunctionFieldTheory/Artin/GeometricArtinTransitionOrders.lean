@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.Geometric
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.LocalRayBaseChange
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.RestrictedRayReciprocity
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantExtensionUnramified
-public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchange
+public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
 
 /-!
 # Exact orders along the original constant-stage transitions
@@ -32,8 +32,6 @@ No index or transition-order equality is supplied as an input.
 noncomputable section
 
 open AlgebraicCurve
-open AlgebraicCurves.Places.Proofs
-open Place_sum_ramificationIndex_mul_inertiaDeg_exchange.AlgebraicCurve.Place
 
 namespace FunctionField.RayClass
 
@@ -60,7 +58,7 @@ theorem geometricArtinStage_ramificationIndex
     ∀ w : Place k (Stage j), w.ramificationIndex (Stage i) = 1 := by
   intro aij hKij hkij hfinite w
   have ht :=
-    ramificationIndex_eq_mul_ramificationIndex_restrict
+    Place.ramificationIndex_eq_mul_ramificationIndex_restrict
       (F := K) (E := Stage i) w
   have hj : w.ramificationIndex K = 1 :=
     ramificationIndex_fullConstantDegreeStage k K Ω j.degree w

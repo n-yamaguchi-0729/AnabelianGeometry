@@ -13,8 +13,9 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.SigmaAbelianFibreSpecializa
 public import Nyll.EtaleFundamentalGroups.Cohomology.MarkedFibreH1Injectivity
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1ProperSpecialization
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperEquicharacteristicZeroSpecialization
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.ProCGroups.ProC.MaximalQuotients.ResidualEquivalence
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # Abelian specialization of a marked complete DVR in residue characteristic zero -/
 
@@ -90,11 +91,8 @@ theorem markedCompleteDVR_constantCohomologyPullback_cyclic_surjective_residueCh
   let B := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) R))
   let : Finite B := inferInstanceAs (Finite (Additive (rootsOfUnity (n : ℕ) R)))
   let : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  let : GeometricallyConnected c := by
-    constructor
-    intro F _ y Z fst snd h
-    let : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd h
-    infer_instance
+  let : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let C₀ := pullback c s
   let C₁ := pullback c η
   let : IsIntegral C₀ := GeometricallyIntegral.isIntegral_of_subsingleton (pullback.snd c s)

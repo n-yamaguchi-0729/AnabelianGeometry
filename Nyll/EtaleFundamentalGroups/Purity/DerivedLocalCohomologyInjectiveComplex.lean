@@ -66,9 +66,9 @@ def quotientCyclesToPowerTorsionCycles
     LinearMap.ker (injectiveResolutionLinearCoyonedaShortComplexSucc J
       (ModuleCat.of R (R ⧸ I ^ k)) n).g.hom →ₗ[R]
         LinearMap.ker (torsionShortComplex I J n).g.hom where
-  toFun f := ⟨quotientHomToPowerTorsion I (J.cocomplex.X (n + 1)) k f.1, by
+  toFun f := ⟨quotientHomToPowerTorsion I (J.cocomplex.X (n + 1)) k f.val, by
     apply Subtype.ext
-    exact ConcreteCategory.congr_hom f.2 (Ideal.Quotient.mk (I ^ k) 1)⟩
+    exact ConcreteCategory.congr_hom f.property (Ideal.Quotient.mk (I ^ k) 1)⟩
   map_add' f g := Subtype.ext (Subtype.ext rfl)
   map_smul' a f := Subtype.ext (Subtype.ext rfl)
 
@@ -187,7 +187,7 @@ theorem localCohomologyToTorsionCocycleQuotient_surjective
   intro z
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective
     (LinearMap.range (torsionShortComplex I J n).moduleCatToCycles) z
-  let z₀ : Ideal.primaryComponent (J.cocomplex.X (n + 1)) I := z.1
+  let z₀ : Ideal.primaryComponent (J.cocomplex.X (n + 1)) I := z.val
   obtain ⟨k, hk⟩ := (Ideal.primaryComponent_mem (M := J.cocomplex.X (n + 1))
     (I := I) (z₀ : J.cocomplex.X (n + 1))).mp z₀.property
   let zk : Submodule.torsionBySet R (J.cocomplex.X (n + 1))
@@ -203,7 +203,7 @@ theorem localCohomologyToTorsionCocycleQuotient_surjective
       ((quotientHomEquivTorsionBySet (I ^ k)).symm zk (Ideal.Quotient.mk (I ^ k) a)) = 0
     rw [quotientHomEquivTorsionBySet_symm_apply_mk, map_smul]
     have hz : J.cocomplex.d (n + 1) (n + 2) (z₀ : J.cocomplex.X (n + 1)) = 0 :=
-      congr_arg Subtype.val z.2
+      congr_arg Subtype.val z.property
     rw [hz, smul_zero]
   refine ⟨derivedLocalCohomologyModuleι I M (n + 1) k
     (J.extMk f (n + 2) (by omega) hf), ?_⟩
@@ -265,7 +265,7 @@ theorem localCohomologyToTorsionCocycleQuotient_injective
       f (Ideal.Quotient.mk (I ^ k) 1) :=
     congr_arg
       (fun c : LinearMap.ker (torsionShortComplex I J n).g.hom =>
-        ((show Ideal.primaryComponent (J.cocomplex.X (n + 1)) I from c.1) :
+        ((show Ideal.primaryComponent (J.cocomplex.X (n + 1)) I from c.val) :
           J.cocomplex.X (n + 1))) hy
   have hg : g ≫ J.cocomplex.d n (n + 1) = q ≫ f := by
     apply ModuleCat.hom_ext

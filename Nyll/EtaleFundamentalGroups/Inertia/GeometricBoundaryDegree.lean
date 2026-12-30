@@ -36,7 +36,7 @@ open scoped BigOperators
 namespace EtaleFundamentalGroups.Inertia
 
 attribute [local instance]
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion smoothOpenCurve
   geometricBoundaryConstants geometricBoundaryConstantTower
 
@@ -78,7 +78,7 @@ theorem one_lt_sum_openSourceBoundary_degrees_of_three_geometric_places :
   have hconst (x : F) (hx : IsAlgebraic k x) : x ∈ (algebraMap k F).range :=
     GeometricallyIntegral.genericFieldSource_fullConstants c p hp x hx
   have hgen : Algebra.adjoin F (Set.range (algebraMap C G)) = ⊤ :=
-    algebraicConstantExtension_adjoin_constants (K := F) C
+    constantExtension_adjoin_constants (K := F) C
   have hcard (v : Place k F) :
       ((Place.fiberConstants C G v).card : ℤ) = (v.deg : ℤ) := by
     have h := Place.sum_deg_fiberConstants_eq_deg_of_isCurveOver hgen hconst v
@@ -122,7 +122,7 @@ theorem one_lt_sum_openSourceBoundary_degrees_of_three_geometric_points
     ∀ [IsScalarTower k F Ω] [IsScalarTower k (RatFunc k) F] [FunctionField k F],
       (1 : ℤ) < ∑ v ∈ (m).support, (v.deg : ℤ) := by
   intro baseAlgebra ambientTower rationalTower functionField
-  obtain ⟨e, he⟩ := exists_openSourceGeometricBoundaryPlaceEquiv c j Ω
+  obtain ⟨e, he⟩ := exists_openSourceConstantBoundaryPlaceEquiv c j Ω C
   let W : Fin 3 → Place C G := fun a => e (z a)
   have hW : Function.Injective W := e.injective.comp hz
   have hWboundary (a : Fin 3) :

@@ -16,7 +16,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteTameStage
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteNormalizationDedekind
 public import Nyll.EtaleFundamentalGroups.Inertia.OriginalNormalizationInertiaAction
 public import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RingAmbientCoefficientTower
 
 /-!
@@ -51,10 +51,10 @@ theorem actualFiniteRawTameValue_tower
     let := finiteAbsoluteNormalizationPrime_isPrime A K L Q E
     let := finiteAbsoluteNormalizationPrime_isPrime A K L Q F
     let := finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L F
-    let := localizationAtPrime_isDiscreteValuationRing
+    let := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L F)
-      (finiteAbsoluteNormalizationPrime A K L Q F)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q F)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q F))
     ∃ π : Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E),
       Irreducible π ∧
       actualFiniteRawTameValue A K L Q E σ =

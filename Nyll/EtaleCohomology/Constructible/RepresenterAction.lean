@@ -8,7 +8,6 @@ module
 
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
 public import Nyll.SchemeTheory.Descent.AffineCocycle
-public import Nyll.SchemeTheory.Descent.ActionOverlap
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
@@ -24,6 +23,8 @@ and uniqueness in the representing equivalence.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -34,18 +35,11 @@ namespace EtaleCohomology
 
 variable {X Y : Scheme.{u}} (f : Y ⟶ X) [Etale f]
 variable (G : Sheaf X.smallEtaleTopology (Type u)) (W : Y.Etale)
-variable (h : ((etalePostcompose f).op ⋙ G.obj).RepresentableBy W)
+variable (h : ((smallEtaleCompose f).op ⋙ G.obj).RepresentableBy W)
 
 /-- The universal section of the original sheaf on the local representing scheme. -/
-def representerSection : G.obj.obj (op ((etalePostcompose f).obj W)) :=
+def representerSection : G.obj.obj (op ((smallEtaleCompose f).obj W)) :=
   h.homEquiv (𝟙 W)
-
-/-- Equality of maps to a representer is detected by its universal section. -/
-lemma representerSection_hom_ext {T : Y.Etale} (a b : T ⟶ W)
-    (hab : G.obj.map ((etalePostcompose f).map a).op (representerSection f G W h) =
-      G.obj.map ((etalePostcompose f).map b).op (representerSection f G W h)) : a = b := by
-  apply h.homEquiv.injective
-  exact (h.homEquiv_eq a).trans (hab.trans (h.homEquiv_eq b).symm)
 
 /-- The pullback on which the descent action is defined, as an object over the cover. -/
 def representerActionDomain : Y.Etale :=
@@ -53,8 +47,8 @@ def representerActionDomain : Y.Etale :=
 
 /-- The second overlap projection, viewed on the original small étale site. -/
 def representerActionSecond :
-    (etalePostcompose f).obj (representerActionDomain f W) ⟶
-      (etalePostcompose f).obj W :=
+    (smallEtaleCompose f).obj (representerActionDomain f W) ⟶
+      (smallEtaleCompose f).obj W :=
   MorphismProperty.Over.homMk (pullback.snd f (W.hom ≫ f))
     (by exact pullback.condition.symm) trivial
 
@@ -77,7 +71,7 @@ lemma representerAction_base : representerAction f G W h ≫ (W.hom ≫ f) =
 
 /-- The universal section is invariant under the constructed descent action. -/
 lemma representerAction_section :
-    G.obj.map ((etalePostcompose f).map (representerActionHom f G W h)).op
+    G.obj.map ((smallEtaleCompose f).map (representerActionHom f G W h)).op
         (representerSection f G W h) =
       G.obj.map (representerActionSecond f W).op (representerSection f G W h) := by
   exact (h.homEquiv_eq (representerActionHom f G W h)).symm.trans
@@ -86,16 +80,16 @@ lemma representerAction_section :
 private lemma representerActionHom_naturality {T : Y.Etale}
     (a : T ⟶ representerActionDomain f W) :
     h.homEquiv (a ≫ representerActionHom f G W h) =
-      G.obj.map ((etalePostcompose f).map a ≫ representerActionSecond f W).op
+      G.obj.map ((smallEtaleCompose f).map a ≫ representerActionSecond f W).op
         (representerSection f G W h) := by
   rw [h.homEquiv_comp]
-  change G.obj.map ((etalePostcompose f).map a).op
+  change G.obj.map ((smallEtaleCompose f).map a).op
       (h.homEquiv (h.homEquiv.symm _)) = _
-  exact (congrArg (fun x => G.obj.map ((etalePostcompose f).map a).op x)
+  exact (congrArg (fun x => G.obj.map ((smallEtaleCompose f).map a).op x)
     (h.homEquiv.apply_symm_apply _)).trans
       (congrArg (fun k => k (representerSection f G W h))
         (G.obj.map_comp (representerActionSecond f W).op
-          ((etalePostcompose f).map a).op)).symm
+          ((smallEtaleCompose f).map a).op)).symm
 
 /-- Acting along the diagonal recovers the original point of the representer. -/
 lemma representerAction_unit :
@@ -107,8 +101,8 @@ lemma representerAction_unit :
       (pullback.lift (f := f) (g := W.hom ≫ f) W.hom (𝟙 W.left)
         (Category.id_comp (W.hom ≫ f)).symm)
       (pullback.lift_fst _ _ _) trivial
-  have hd : (etalePostcompose f).map d ≫ representerActionSecond f W =
-      𝟙 ((etalePostcompose f).obj W) := by
+  have hd : (smallEtaleCompose f).map d ≫ representerActionSecond f W =
+      𝟙 ((smallEtaleCompose f).obj W) := by
     apply MorphismProperty.Over.Hom.ext
     exact pullback.lift_snd _ _ _
   have he : d ≫ representerActionHom f G W h = 𝟙 W := by
@@ -130,15 +124,15 @@ lemma representerAction_assoc :
       (representerAction_base f G W h)) (pullback.lift_fst _ _ _) trivial
   let l : T ⟶ P := MorphismProperty.Over.homMk
     (pullbackSkipMiddle f (W.hom ≫ f)) (pullback.lift_fst _ _ _) trivial
-  let b : (etalePostcompose f).obj T ⟶ (etalePostcompose f).obj P :=
+  let b : (smallEtaleCompose f).obj T ⟶ (smallEtaleCompose f).obj P :=
     MorphismProperty.Over.homMk
       (pullback.snd f (pullback.fst f (W.hom ≫ f) ≫ f))
       (pullback.condition.symm) trivial
-  have hk : (etalePostcompose f).map k ≫ representerActionSecond f W =
-      b ≫ (etalePostcompose f).map (representerActionHom f G W h) := by
+  have hk : (smallEtaleCompose f).map k ≫ representerActionSecond f W =
+      b ≫ (smallEtaleCompose f).map (representerActionHom f G W h) := by
     apply MorphismProperty.Over.Hom.ext
     exact pullback.lift_snd _ _ _
-  have hl : (etalePostcompose f).map l ≫ representerActionSecond f W =
+  have hl : (smallEtaleCompose f).map l ≫ representerActionSecond f W =
       b ≫ representerActionSecond f W := by
     apply MorphismProperty.Over.Hom.ext
     exact pullback.lift_snd _ _ _
@@ -148,25 +142,10 @@ lemma representerAction_assoc :
     rw [representerActionHom_naturality, representerActionHom_naturality, hk, hl,
       op_comp, op_comp, G.obj.map_comp, G.obj.map_comp]
     change G.obj.map b.op
-        (G.obj.map ((etalePostcompose f).map (representerActionHom f G W h)).op
+        (G.obj.map ((smallEtaleCompose f).map (representerActionHom f G W h)).op
           (representerSection f G W h)) =
       G.obj.map b.op (G.obj.map (representerActionSecond f W).op (representerSection f G W h))
     exact congrArg (fun s => G.obj.map b.op s) (representerAction_section f G W h)
   exact congrArg (fun a : T ⟶ W => a.left) he
-
-/-- The two overlap pullbacks of a local representer are canonically isomorphic.
-All the action laws are supplied by the original sheaf's universal section. -/
-def representerOverlapIso : pullback f (W.hom ≫ f) ≅ pullback (W.hom ≫ f) f :=
-  pullbackActionOverlapIso f W.hom (representerAction f G W h)
-    (representerAction_over f G W h) (representerAction_unit f G W h)
-    (representerAction_assoc f G W h)
-
-/-- The overlap isomorphism induces exactly the constructed descent action. -/
-lemma representerOverlapIso_hom_fst :
-    (representerOverlapIso f G W h).hom ≫ pullback.fst (W.hom ≫ f) f =
-      representerAction f G W h :=
-  pullbackActionOverlapIso_hom_fst f W.hom (representerAction f G W h)
-    (representerAction_over f G W h) (representerAction_unit f G W h)
-    (representerAction_assoc f G W h)
 
 end EtaleCohomology

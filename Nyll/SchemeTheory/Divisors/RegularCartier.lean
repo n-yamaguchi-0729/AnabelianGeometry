@@ -8,12 +8,13 @@ module
 
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Nyll.SchemeTheory.Divisors.SubschemeStalk
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalQuotientLift
+import Mathlib.Algebra.Ring.NonZeroDivisors
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+import StacksFrontier.RingTheory.RegularLocalRing.Criteria
 
 /-!
 # Ambient regularity along a regular Cartier divisor
@@ -50,16 +51,16 @@ theorem IsEffectiveCartier.exists_regular_stalkIdeal_generator
     ∃ a : X.presheaf.stalk x, IsRegular a ∧ I.stalkIdeal x = Ideal.span {a} := by
   obtain ⟨U, hxU, f, hf, hIf⟩ := hI x
   let R := X.presheaf.stalk x
-  let A := Γ(X, U.1)
-  let a : R := X.presheaf.germ U.1 x hxU f
-  let : Algebra A R := (X.presheaf.germ U.1 x hxU).hom.toAlgebra
-  let P : Ideal A := (U.2.primeIdealOf ⟨x, hxU⟩).asIdeal
-  let : P.IsPrime := (U.2.primeIdealOf ⟨x, hxU⟩).isPrime
-  let : IsLocalization.AtPrime R P := U.2.isLocalization_stalk ⟨x, hxU⟩
+  let A := Γ(X, U.val)
+  let a : R := X.presheaf.germ U.val x hxU f
+  let : Algebra A R := (X.presheaf.germ U.val x hxU).hom.toAlgebra
+  let P : Ideal A := (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal
+  let : P.IsPrime := (U.property.primeIdealOf ⟨x, hxU⟩).isPrime
+  let : IsLocalization.AtPrime R P := U.property.isLocalization_stalk ⟨x, hxU⟩
   let : Module.Flat A R := IsLocalization.flat R P.primeCompl
   have hareg : IsSMulRegular R a := IsSMulRegular.of_flat (S := R) hf.left
   refine ⟨a, (Commute.isRegular_iff (Commute.all a)).mpr hareg, ?_⟩
-  change I.stalkIdeal x = Ideal.span {X.presheaf.germ U.1 x hxU f}
+  change I.stalkIdeal x = Ideal.span {X.presheaf.germ U.val x hxU f}
   rw [I.stalkIdeal_eq_map_ideal x U hxU, hIf,
     Ideal.map_span, Set.image_singleton]
 
@@ -79,16 +80,12 @@ theorem IsEffectiveCartier.isAmbientRegularAlongSupport_of_regular_subscheme
   let R := X.presheaf.stalk (I.subschemeι z)
   have : IsRegularLocalRing (I.subscheme.presheaf.stalk z) := hregular z
   have : IsRegularLocalRing (R ⧸ I.stalkIdeal (I.subschemeι z)) :=
-    IsRegularLocalRing.of_ringEquiv (I.subschemeStalkQuotientEquiv z).symm
+    IsRegularLocalRing.of_ringEquiv (I.subschemeStalkRingEquiv z).symm
   obtain ⟨a, ha, hIa⟩ := hI.exists_regular_stalkIdeal_generator (I.subschemeι z)
   have hquot : IsRegularLocalRing (R ⧸ Ideal.span {a}) := by
     rw [← hIa]
     infer_instance
-  have hamem : a ∈ maximalIdeal R :=
-    I.stalkIdeal_le_maximalIdeal_of_mem_support (I.subschemeι z)
-      (by rw [← SetLike.mem_coe, ← I.range_subschemeι]; exact Set.mem_range_self z) (by
-        rw [hIa]
-        exact Ideal.mem_span_singleton_self a)
-  exact SchemeTheory.isRegularLocalRing_of_quotient_span_singleton R a hamem ha.left
+  exact isRegularLocalRing_of_nonZeroDivisor R a
+    (isRegular_iff_mem_nonZeroDivisors.mp ha) hquot
 
 end AlgebraicGeometry.Scheme.IdealSheafData

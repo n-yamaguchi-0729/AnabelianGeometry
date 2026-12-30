@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,7 +82,7 @@ theorem exists_primarySpecializationCoinvariantEquiv_of_representativeKernel
         Additive.ofMul (primaryQuotientMap p f (AbelianProPQuotient.mk p G a)) := by
   intro hDisc h
   let : TotallyDisconnectedSpace (TopologicalAbelianization H) := hDisc
-  let d₀ := ContinuousMonoidHom.toContinuousMonoidHom d.symm
+  let d₀ := ContinuousMonoidHom.ofClass d.symm
   let σ := (primaryQuotientMap p f).comp d₀
   let s := continuousHom_padicLinearMap p (AbelianProPQuotient.hasOpenNormalBasisInClass p T)
     (AbelianProPQuotient.hasOpenNormalBasisInClass p H) σ

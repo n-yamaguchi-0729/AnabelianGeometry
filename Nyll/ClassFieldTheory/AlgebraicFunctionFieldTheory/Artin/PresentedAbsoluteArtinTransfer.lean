@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -111,7 +111,7 @@ theorem presentedFixedFieldAbsoluteAbelianEquiv_degreeOne
 than only the subtype used to present its fixed field. -/
 def nativeAbsoluteTransferOfDegreeOnePresentation :
     localAbsoluteAbelianProfinite K →ₜ* localAbsoluteAbelianProfinite L :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (degreeOneAbsoluteAbelianEquiv L F hLF eL)).comp
       (nativeAbsoluteTransferOfFixedField K H eF)
 

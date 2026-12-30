@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,6 +30,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open Scheme.Modules
 
@@ -49,7 +51,7 @@ def invertibleFrameChart (x : X) :
 /-- The generic-unit quotient section of the chosen local frame chart. -/
 def invertibleFrameChartSection (x : X) :
     (etaleGenericUnitQuotient X).obj.obj
-      (op ((zariskiToEtale X).obj (invertibleFrameChart hM x).1)) := by
+      (op ((opensToEtale X).obj (invertibleFrameChart hM x).1)) := by
   let e := invertibleFrameChart hM x
   have : Nonempty e.1 := ⟨⟨x, e.2.property.1⟩⟩
   exact invertibleFrameGenericUnitQuotient hM e.1 e.2.val e.2.property.2
@@ -157,7 +159,7 @@ theorem invertibleModuleGenericUnitH0_section
     let hT := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) X
     (etaleGenericUnitQuotient X).obj.map
-      (hT.from ((zariskiToEtale X).obj U)).op
+      (hT.from ((opensToEtale X).obj U)).op
         (Sheaf.H.equiv₀.{u} (etaleGenericUnitQuotient X) hT
           (invertibleModuleGenericUnitH0 hM)) =
       invertibleFrameGenericUnitQuotient hM U s hs := by
@@ -165,11 +167,11 @@ theorem invertibleModuleGenericUnitH0_section
   rw [invertibleModuleGenericUnitH0, AddEquiv.apply_symm_apply]
   let e := etaleZariskiGlobalSectionsIso X AddCommGrpCat.{u} (etaleGenericUnitQuotient X)
   let a := invertibleModuleGenericUnitZariskiSection hM
-  let j : (zariskiToEtale X).obj U ⟶ Scheme.Etale.mk (𝟙 X) :=
+  let j : (opensToEtale X).obj U ⟶ Scheme.Etale.mk (𝟙 X) :=
     MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
       U.ι (Category.comp_id U.ι)
-  have ht : hT.from ((zariskiToEtale X).obj U) = j := hT.hom_ext _ _
+  have ht : hT.from ((opensToEtale X).obj U) = j := hT.hom_ext _ _
   have hr := ConcreteCategory.congr_hom
     (etaleZariskiGlobalSectionsIso_inv_restrict X AddCommGrpCat.{u}
       (etaleGenericUnitQuotient X) U) (e.hom a)

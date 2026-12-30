@@ -23,6 +23,8 @@ used to construct the torsor of an actual derived H¹ extension.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite EtaleCohomology
@@ -46,7 +48,7 @@ theorem constantAbelianPullbackAdjoint_unit (A : AddCommGrpCat.{u}) (U : Y.Etale
     (toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app (op U) ≫
         (constantAbelianPullbackAdjoint f A).hom.app (op U) =
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app
-        (op ((etaleBaseChange f).obj U)) := by
+        (op ((smallEtaleBaseChange f).obj U)) := by
   let TY := ⊤_ Y.Etale
   let q := constantAbelianPullbackAdjoint f A
   let y := toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)
@@ -55,10 +57,10 @@ theorem constantAbelianPullbackAdjoint_unit (A : AddCommGrpCat.{u}) (U : Y.Etale
     ((constantSheafAdj Y.smallEtaleTopology AddCommGrpCat.{u} terminalIsTerminal).comp
       (etaleAbelianPullbackPushforwardAdjunction f))
     (constantSheafAdj X.smallEtaleTopology AddCommGrpCat.{u}
-      (terminalIsTerminal.isTerminalObj (etaleBaseChange f) TY)) A
+      (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange f) TY)) A
   rw [Adjunction.comp_homEquiv] at hT
   change y.app (op TY) ≫ q.hom.app (op TY) =
-    x.app (op ((etaleBaseChange f).obj TY)) at hT
+    x.app (op ((smallEtaleBaseChange f).obj TY)) at hT
   let j : op TY ⟶ op U := (terminal.from U).op
   apply ConcreteCategory.hom_ext
   intro a
@@ -68,15 +70,15 @@ theorem constantAbelianPullbackAdjoint_unit (A : AddCommGrpCat.{u}) (U : Y.Etale
       (y.app (op TY) a) at hy
   have hq := ConcreteCategory.congr_hom (q.hom.naturality j) (y.app (op TY) a)
   have hx := ConcreteCategory.congr_hom
-    (x.naturality ((etaleBaseChange f).map (terminal.from U)).op) a
-  change x.app (op ((etaleBaseChange f).obj U)) a =
+    (x.naturality ((smallEtaleBaseChange f).map (terminal.from U)).op) a
+  change x.app (op ((smallEtaleBaseChange f).obj U)) a =
     ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.map
-      ((etaleBaseChange f).map (terminal.from U)).op
-      (x.app (op ((etaleBaseChange f).obj TY)) a) at hx
+      ((smallEtaleBaseChange f).map (terminal.from U)).op
+      (x.app (op ((smallEtaleBaseChange f).obj TY)) a) at hx
   exact (congrArg (q.hom.app (op U)) hy).trans (hq.trans
     ((congrArg
       (((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.map
-        ((etaleBaseChange f).map (terminal.from U)).op)
+        ((smallEtaleBaseChange f).map (terminal.from U)).op)
       (ConcreteCategory.congr_hom hT a)).trans hx.symm))
 
 /-- Pointwise form of constant-section compatibility, retaining the coefficient type. -/
@@ -85,7 +87,7 @@ theorem constantAbelianPullbackAdjoint_unit_apply (A : AddCommGrpCat.{u})
     (constantAbelianPullbackAdjoint f A).hom.app (op U)
         ((toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app (op U) a) =
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app
-        (op ((etaleBaseChange f).obj U)) a := by
+        (op ((smallEtaleBaseChange f).obj U)) a := by
   exact ConcreteCategory.congr_hom (constantAbelianPullbackAdjoint_unit f A U) a
 
 /-- The particular quotient section defining H¹ torsors is preserved by the
@@ -93,7 +95,7 @@ adjoint of the actual constant integer comparison. -/
 theorem integerUnitSection_constantPullbackAdjoint_app (U : Y.Etaleᵒᵖ) (z : PUnit) :
     (constantAbelianPullbackAdjoint f (AddCommGrpCat.of (ULift.{u} ℤ))).hom.app U
         ((integerUnitSection Y).app U z) =
-      (integerUnitSection X).app (op ((etaleBaseChange f).obj U.unop)) PUnit.unit := by
+      (integerUnitSection X).app (op ((smallEtaleBaseChange f).obj U.unop)) PUnit.unit := by
   dsimp only [integerUnitSection]
   exact constantAbelianPullbackAdjoint_unit_apply f
     (AddCommGrpCat.of (ULift.{u} ℤ)) U.unop (ULift.up 1)
@@ -111,7 +113,7 @@ private theorem integerUnitSheafSection_pushforward_comp
       (etaleSetPushforward f).obj (extensionFiberTerminal X))
     (U : Y.Etaleᵒᵖ) (z : PUnit) :
     (a ≫ (etaleSetPushforward f).map (integerUnitSheafSection X)).hom.app U z =
-      (integerUnitSection X).app (op ((etaleBaseChange f).obj U.unop)) PUnit.unit := rfl
+      (integerUnitSection X).app (op ((smallEtaleBaseChange f).obj U.unop)) PUnit.unit := rfl
 
 private theorem integerUnitSheafSection_comp_adjoint
     (a : extensionFiberTerminal Y ⟶

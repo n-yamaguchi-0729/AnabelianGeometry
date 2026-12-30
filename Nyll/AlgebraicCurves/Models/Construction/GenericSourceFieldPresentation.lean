@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,7 +57,7 @@ theorem genericFieldSource_essFiniteType : Algebra.EssFiniteType k K := by
   have : Smooth c := SmoothOfRelativeDimension.smooth (f := c) (n := 1)
   let aC : Algebra k C.functionField := (baseToFunctionField c).toAlgebra
   let e : C.functionField ≃ₐ[k] K :=
-    AlgEquiv.ofRingEquiv (f := genericFieldSourceRingEquiv p)
+    AlgEquiv.ofCommutes (e := genericFieldSourceRingEquiv p)
       (genericFieldSourceRingEquiv_base c p hbase)
   exact (Algebra.EssFiniteType.iff_of_algEquiv e).mp (essFiniteType_functionField c)
 

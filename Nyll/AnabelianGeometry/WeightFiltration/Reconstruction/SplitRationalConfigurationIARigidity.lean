@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,7 +64,8 @@ theorem bare_rationalConfiguration_retainedIA
   let U := originalFieldGeometricScheme k κ s
   let M := projectiveLineRatFuncModel κ
   let j : U ⟶ M.C := rationalConfigurationBaseChangeChart k κ s
-  let : IsIntegral (projectiveLineScheme k) := projectiveSpace_isIntegral k 1
+  let : IsIntegral (projectiveLineScheme k) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
   let : SmoothOfRelativeDimension 1 (π k 1) := projectiveLine_smoothOfRelativeDimension k
   let : GeometricallyIntegral (π k 1) := projectiveSpace_geometricallyIntegral k 1
   let : IsSepClosure k κ := inferInstance
@@ -101,7 +102,7 @@ theorem bare_rationalConfiguration_retainedIA
   obtain ⟨V, hV, hord⟩ := rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s v
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hthree := rationalConfigurationBoundaryPlaces_card_ge_three k κ s hs
   let P := rationalConfigurationProPGroup k κ s Ω ell

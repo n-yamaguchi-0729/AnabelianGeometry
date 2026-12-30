@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,26 +41,23 @@ noncomputable def affineEtaleClosedPointFiberPointEquivHeightOne
   let e₀ (x : closedPoints (Spec (CommRingCat.of R))) :
       closedPointResidueFiber (Spec (CommRingCat.of R)) x
         (affineEtaleSpecObject (R := R) (S := S)) ≃ {v : HeightOneSpectrum S // c v = x} := {
-    toFun y := ⟨(eF x y).1, by
+    toFun y := ⟨(eF x y).val, by
       change eR (heightOneSpectrumContractionOfEtale (R := R) (S := S)
-        (eF x y).1) = x
-      rw [(eF x y).2]
+        (eF x y).val) = x
+      rw [(eF x y).property]
       exact eR.apply_symm_apply x⟩
-    invFun v := eF x |>.symm ⟨v.1, by
+    invFun v := eF x |>.symm ⟨v.val, by
       apply eR.injective
-      change eR (heightOneSpectrumContractionOfEtale (R := R) (S := S) v.1) = x
-      exact v.2⟩
-    left_inv y := by simp [eF]
+      change eR (heightOneSpectrumContractionOfEtale (R := R) (S := S) v.val) = x
+      exact v.property⟩
+    left_inv y := (eF x).symm_apply_apply y
     right_inv v := by
       apply Subtype.ext
-      change ((eF x) ((eF x).symm ⟨v.1, by
+      have hv := congrArg Subtype.val ((eF x).apply_symm_apply ⟨v.val, by
         apply eR.injective
-        change eR (heightOneSpectrumContractionOfEtale (R := R) (S := S) v.1) = x
-        exact v.2⟩)).1 = v.1
-      exact congrArg Subtype.val ((eF x).apply_symm_apply ⟨v.1, by
-        apply eR.injective
-        change eR (heightOneSpectrumContractionOfEtale (R := R) (S := S) v.1) = x
-        exact v.2⟩)
+        change eR (heightOneSpectrumContractionOfEtale (R := R) (S := S) v.val) = x
+        exact v.property⟩)
+      exact hv
   }
   exact (Equiv.sigmaCongrRight e₀).trans (Equiv.sigmaFiberEquiv c)
 
@@ -81,7 +78,7 @@ theorem affineEtaleHeightOneToClosedPointFiber_of_fiberPoint
       (affineEtaleSpecObject (R := R) (S := S))) :
     affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR
       (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
-        (R := R) (S := S) hR x y).1 = ⟨x, y⟩ := by
+        (R := R) (S := S) hR x y).val = ⟨x, y⟩ := by
   exact Equiv.symm_apply_apply
     (affineEtaleClosedPointFiberPointEquivHeightOne (R := R) (S := S) hR)
     (⟨x, y⟩ : Σ x, closedPointResidueFiber (Spec (CommRingCat.of R)) x
@@ -92,14 +89,14 @@ theorem affineEtaleClosedPointFiberEquivHeightOne_apply_heightOneToFiber
     (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
       (R := R) (S := S) hR
       (affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR v).1
-      (affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR v).2).1 = v := by
+      (affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR v).2).val = v := by
   let eR := HeightOneSpectrum.equivClosedPoints hR
   let x := eR (heightOneSpectrumContractionOfEtale (R := R) (S := S) v)
   let eF := affineEtaleClosedPointResidueFiberEquivHeightOneFiber
     (R := R) (S := S) hR x
   have hc : heightOneSpectrumContractionOfEtale (R := R) (S := S) v = eR.symm x := by
     exact (eR.symm_apply_apply _).symm
-  change (eF (eF.symm ⟨v, hc⟩)).1 = v
+  change (eF (eF.symm ⟨v, hc⟩)).val = v
   exact congrArg Subtype.val (eF.apply_symm_apply ⟨v, hc⟩)
 
 /-- A closed-point summand section with prescribed integer values on the
@@ -112,7 +109,7 @@ noncomputable def affineEtaleClosedPointDivisorSummandSection
   (closedPointDivisorSummandSectionsAddEquiv (Spec (CommRingCat.of R)) x
     (affineEtaleSpecObject (R := R) (S := S))).symm
     (fun y => ULift.up (D (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
-      (R := R) (S := S) hR x y).1))
+      (R := R) (S := S) hR x y).val))
 
 /-- Reconstruct a section of the actual divisor sheaf from its finitely
 supported height-one coefficients. -/
@@ -181,10 +178,10 @@ theorem affineEtaleClosedPointDivisorSectionOfFinsupp_coefficient
     have hEval := congrArg (fun f => f q.2)
       (AddEquiv.apply_symm_apply
         (closedPointDivisorSummandSectionsAddEquiv X q.1 U)
-        (fun y => ULift.up (D (e y).1)))
+        (fun y => ULift.up (D (e y).val)))
     have hval := affineEtaleClosedPointFiberEquivHeightOne_apply_heightOneToFiber
       (R := R) (S := S) hR v
-    change (e q.2).1 = v at hval
+    change (e q.2).val = v at hval
     simpa only [affineEtaleClosedPointDivisorSummandSection, hval]
       using congrArg ULift.down hEval
   · intro x hx hxne
@@ -196,7 +193,7 @@ theorem affineEtaleClosedPointDivisorSectionOfFinsupp_coefficient
     let E := closedPointDivisorSummandSectionsAddEquiv X q.1 U
     apply E.injective
     funext y
-    let F := fun z => ULift.up (D (e z).1)
+    let F := fun z => ULift.up (D (e z).val)
     have heval : E (affineEtaleClosedPointDivisorSummandSection
         (R := R) (S := S) hR q.1 D) y = F y := by
       change E (E.symm F) y = F y
@@ -204,14 +201,14 @@ theorem affineEtaleClosedPointDivisorSectionOfFinsupp_coefficient
     change E (affineEtaleClosedPointDivisorSummandSection
       (R := R) (S := S) hR q.1 D) y = E 0 y
     rw [heval, E.map_zero]
-    change ULift.up (D (e y).1) = 0
+    change ULift.up (D (e y).val) = 0
     apply ULift.ext
-    let w := (e y).1
+    let w := (e y).val
     have hx : (affineEtaleHeightOneToClosedPointFiber
         (R := R) (S := S) hR w).1 = q.1 := by
       change (HeightOneSpectrum.equivClosedPoints hR)
         (heightOneSpectrumContractionOfEtale (R := R) (S := S) w) = q.1
-      rw [(e y).2]
+      rw [(e y).property]
       exact (HeightOneSpectrum.equivClosedPoints hR).apply_symm_apply q.1
     by_contra hne
     have hw : w ∈ D.support := Finsupp.mem_support_iff.mpr hne
@@ -229,7 +226,7 @@ theorem affineEtaleClosedPointDivisorCoefficient_eq_summandValue
       (op (affineEtaleSpecObject (R := R) (S := S)))) :
     affineEtaleClosedPointDivisorCoefficient (R := R) (S := S) hR
       (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
-        (R := R) (S := S) hR x y).1 s =
+        (R := R) (S := S) hR x y).val s =
     ((closedPointDivisorSummandSectionsAddEquiv
       (Spec (CommRingCat.of R)) x (affineEtaleSpecObject (R := R) (S := S))
       (ConcreteCategory.hom
@@ -237,7 +234,7 @@ theorem affineEtaleClosedPointDivisorCoefficient_eq_summandValue
           (closedPointDivisorSummand (Spec (CommRingCat.of R))) x).hom.app
           (op (affineEtaleSpecObject (R := R) (S := S)))) s) y).down) := by
   let v := (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
-    (R := R) (S := S) hR x y).1
+    (R := R) (S := S) hR x y).val
   let q := affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR v
   have hq := affineEtaleHeightOneToClosedPointFiber_of_fiberPoint
     (R := R) (S := S) hR x y
@@ -345,7 +342,7 @@ noncomputable def affineEtaleClosedPointDivisorSectionFinsupp
     letI : Fintype (closedPointResidueFiber X x U) := Fintype.ofFinite _
     exact Finset.univ.image fun y =>
       (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
-        (R := R) (S := S) hR x y).1
+        (R := R) (S := S) hR x y).val
   have hsub : Function.support f ⊆ T.biUnion fiberHeights := by
     intro v hv
     have hvnz : f v ≠ 0 := hv
@@ -382,7 +379,7 @@ noncomputable def affineEtaleClosedPointDivisorSectionFinsupp
       exact ((HeightOneSpectrum.equivClosedPoints hR).symm_apply_apply
         (heightOneSpectrumContractionOfEtale (R := R) (S := S) v)).symm
     change (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
-      (R := R) (S := S) hR q.1 q.2).1 = v
+      (R := R) (S := S) hR q.1 q.2).val = v
     dsimp [q, affineEtaleHeightOneToClosedPointFiber]
     exact congrArg Subtype.val (Equiv.apply_symm_apply
       (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
@@ -463,7 +460,7 @@ theorem affineEtaleClosedPointDivisorSectionFinsupp_injective
     apply E.injective
     funext y
     let v := (affineEtaleClosedPointResidueFiberEquivHeightOneFiber
-      (R := R) (S := S) hR x y).1
+      (R := R) (S := S) hR x y).val
     have hcoeff := congrArg (fun D : HeightOneSpectrum S →₀ ℤ => D v) h
     change affineEtaleClosedPointDivisorCoefficient (R := R) (S := S) hR v s =
       affineEtaleClosedPointDivisorCoefficient (R := R) (S := S) hR v t at hcoeff
@@ -492,7 +489,7 @@ theorem affineEtaleClosedPointDivisorSectionFinsupp_injective
       exact closedPointDivisorSheafComponentProjection_app_injection_of_ne
         hne U (component s x')
     have hzero : component s x = 0 := hzero'
-    simp [term, hzero]
+    simp only [Discrete.functor_obj_eq_as, hzero, map_zero, term]
   have htExtend : (∑ x ∈ T, term t x) = ∑ x ∈ Tt, term t x := by
     symm
     apply Finset.sum_subset Finset.subset_union_right
@@ -507,7 +504,7 @@ theorem affineEtaleClosedPointDivisorSectionFinsupp_injective
       exact closedPointDivisorSheafComponentProjection_app_injection_of_ne
         hne U (component t x')
     have hzero : component t x = 0 := hzero'
-    simp [term, hzero]
+    simp only [Discrete.functor_obj_eq_as, hzero, map_zero, term]
   have hs : s = ∑ x ∈ T, term s x := hTs.trans hsExtend.symm
   have ht : t = ∑ x ∈ T, term t x := hTt.trans htExtend.symm
   exact hs.trans (hsum.trans ht.symm)
@@ -579,13 +576,13 @@ theorem affineEtaleClosedPointDivisorCoefficient_map
   let eS := affineEtaleClosedPointResidueFiberEquivHeightOneFiber
     (R := R) (S := S) hR x
   let yS : closedPointResidueFiber X x U :=
-    ⟨m.left y.1, by
-      have hm := congrArg (fun f => f y.1) (MorphismProperty.Over.w m)
-      exact hm.trans y.2⟩
-  have hw : (eT y).1 = w :=
+    ⟨m.left y.val, by
+      have hm := congrArg (fun f => f y.val) (MorphismProperty.Over.w m)
+      exact hm.trans y.property⟩
+  have hw : (eT y).val = w :=
     affineEtaleClosedPointFiberEquivHeightOne_apply_heightOneToFiber
       (R := R) (S := T) hR w
-  have hv : (eS yS).1 = v := by
+  have hv : (eS yS).val = v := by
     rw [affineEtaleClosedPointResidueFiberEquivHeightOneFiber_map
       (R := R) (S := S) (T := T) hR x y]
     exact congrArg (heightOneSpectrumContractionOfEtale (R := S) (S := T)) hw

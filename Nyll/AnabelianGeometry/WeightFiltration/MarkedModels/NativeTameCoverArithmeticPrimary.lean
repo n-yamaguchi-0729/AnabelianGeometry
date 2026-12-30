@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -61,7 +61,7 @@ local instance nativeOpenCoverKernel_compact : CompactSpace (s).toMonoidHom.ker 
 /-- The actual covering homomorphism to its specified tame open subgroup. -/
 def nativeTameCoverMap : π₁ᵉᵗ(y) →ₜ* U.toSubgroup :=
   (ContinuousMonoidHom.restrictPreimage t U.toSubgroup).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom e)
+    (ContinuousMonoidHom.ofClass e)
 
 local notation "f" => nativeTameCoverMap k c j y x U e
 

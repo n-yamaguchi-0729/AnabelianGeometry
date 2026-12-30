@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public import Nyll.EtaleFundamentalGroups.Inertia.CartierBoundary.Quotient
 public import Nyll.ProCGroups.Abelian.TopologicalAbelianizationKernel
 public import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
@@ -45,7 +46,7 @@ private theorem map_conj_to_commGroup {G A : Type*} [Group G] [CommGroup A]
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
   {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-  (point : Spec (.of Ω) ⟶ D.1.supportComplement)
+  (point : Spec (.of Ω) ⟶ D.val.supportComplement)
 
 /-- The original strict-local inertia map, transported to the specified
 base point and then mapped to the full topological abelianization. -/
@@ -57,7 +58,7 @@ def strictBoundaryAbelianizationHom (E : Component D) :
         TopologicalAbelianization π₁ᵉᵗ(point) := by
   intro hField t
   exact (TopologicalAbelianization.mkₜ π₁ᵉᵗ(point)).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom (boundaryStrictGenericMorphism D hreg E)
         (boundaryStrictGenericPoint D hreg E)))
 
@@ -98,10 +99,10 @@ theorem boundaryFillingAbelianization_ker (E : Component D) :
       fiber (boundaryStrictGenericPoint D hreg E ≫ boundaryStrictGenericMorphism D hreg E) ≅
         fiber point),
       (TopologicalAbelianization.map
-        (fundamentalGroupHom D.1.supportComplement.ι point)).toMonoidHom.ker =
+        (fundamentalGroupHom D.val.supportComplement.ι point)).toMonoidHom.ker =
           (strictBoundaryAbelianizationHom D hreg point E t).toMonoidHom.range := by
   intro hField t
-  have : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
+  have : ConnectedSpace D.val.supportComplement := boundaryComplement_connectedSpace D hreg
   let q := TopologicalAbelianization.mkₜ π₁ᵉᵗ(point)
   let localMap := strictBoundaryAbelianizationHom D hreg point E t
   let I := localMap.toMonoidHom.range
@@ -117,14 +118,13 @@ theorem boundaryFillingAbelianization_ker (E : Component D) :
       (strictBoundaryAbelianizationHom_eq D hreg point E t t') a
   have hclosure : boundaryStrictInertiaClosure D hreg point ≤
       I.comap q.toMonoidHom :=
-    Subgroup.topologicalClosure_minimal _
-      (Subgroup.normalClosure_le_normal hgenerators)
-      (hIclosed.preimage q.continuous_toFun)
-  have hkernel : (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker =
+    Stacks.FundamentalGroup.normalClosure_topologicalClosure_le
+      (hIclosed.preimage q.continuous_toFun) hgenerators
+  have hkernel : (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker =
       boundaryStrictInertiaClosure D hreg point :=
     ((fundamentalGroupHom_surjective_ker_eq_strictInertiaClosure D hreg).choose_spec Ω point).2
   rw [TopologicalAbelianization.ker_map_of_surjective
-    (fundamentalGroupHom D.1.supportComplement.ι point)
+    (fundamentalGroupHom D.val.supportComplement.ι point)
     (boundaryComplement_fundamentalGroupHom_surjective D hreg point), hkernel]
   apply le_antisymm
   · rintro a ⟨g, hg, rfl⟩
@@ -133,8 +133,8 @@ theorem boundaryFillingAbelianization_ker (E : Component D) :
     refine ⟨continuousConjAut t
       (fundamentalGroupHom (boundaryStrictGenericMorphism D hreg E)
         (boundaryStrictGenericPoint D hreg E) γ), ?_, rfl⟩
-    exact Subgroup.le_topologicalClosure _
-      (Subgroup.subset_normalClosure ⟨E, t, γ, rfl⟩)
+    exact Stacks.FundamentalGroup.subset_normalClosure_topologicalClosure
+      (boundaryStrictInertiaGenerators D hreg point) ⟨E, t, γ, rfl⟩
 
 /-- The original filling map identifies the quotient by the full inertia
 image with the full abelian fundamental group of the filled curve. -/
@@ -145,11 +145,11 @@ def boundaryFillingAbelianizationEquiv (E : Component D) :
         fiber point),
       (TopologicalAbelianization π₁ᵉᵗ(point) ⧸
         (strictBoundaryAbelianizationHom D hreg point E t).toMonoidHom.range) ≃ₜ*
-          TopologicalAbelianization π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) := by
+          TopologicalAbelianization π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) := by
   intro hField t
-  have : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
+  have : ConnectedSpace D.val.supportComplement := boundaryComplement_connectedSpace D hreg
   let f := TopologicalAbelianization.map
-    (fundamentalGroupHom D.1.supportComplement.ι point)
+    (fundamentalGroupHom D.val.supportComplement.ι point)
   let I := (strictBoundaryAbelianizationHom D hreg point E t).toMonoidHom.range
   have hker : f.toMonoidHom.ker = I := boundaryFillingAbelianization_ker D hreg point E t
   let F := ProCGroups.QuotientGroup.liftₜ I f hker.symm.le
@@ -160,7 +160,7 @@ def boundaryFillingAbelianizationEquiv (E : Component D) :
     exact hker.symm
   · intro y
     obtain ⟨a, ha⟩ := TopologicalAbelianization.surjective_map_of_surjective
-      (fundamentalGroupHom D.1.supportComplement.ι point)
+      (fundamentalGroupHom D.val.supportComplement.ι point)
       (boundaryComplement_fundamentalGroupHom_surjective D hreg point) y
     exact ⟨QuotientGroup.mk' I a, ha⟩
 
@@ -174,8 +174,8 @@ theorem boundaryFillingAbelianizationEquiv_apply_mk (E : Component D) :
       boundaryFillingAbelianizationEquiv D hreg point E t
         (QuotientGroup.mk' (strictBoundaryAbelianizationHom D hreg point E t).toMonoidHom.range
           (TopologicalAbelianization.mk π₁ᵉᵗ(point) g)) =
-        TopologicalAbelianization.mk π₁ᵉᵗ(point ≫ D.1.supportComplement.ι)
-          (fundamentalGroupHom D.1.supportComplement.ι point g) := by
+        TopologicalAbelianization.mk π₁ᵉᵗ(point ≫ D.val.supportComplement.ι)
+          (fundamentalGroupHom D.val.supportComplement.ι point g) := by
   intro hField t g
   rfl
 

@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCharacters
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Nyll.ProCGroups.ProC.MaximalQuotients.ResidualPrimeExclusion
 public import Nyll.ProCGroups.Abelian.MaximalAbelianProSigma
@@ -33,7 +33,7 @@ namespace EtaleFundamentalGroups.Tame
 
 universe u v
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   Inertia.normalizationCommAlgGaloisAction
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
 
@@ -112,7 +112,7 @@ theorem tameProjection_ker_le_of_proSigma_image
   change et (tameProjection c j η (e.symm g)) = tameProjection c j x (e (e.symm g)) at hc
   rw [e.apply_symm_apply, show tameProjection c j x g = 1 from hg, ← map_one et] at hc
   have hd : e.symm g ∈ (tameProjection c j η).toMonoidHom.ker := et.injective hc
-  let qη := q.comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let qη := q.comp (ContinuousMonoidHom.ofClass e)
   have hqη : (tameProjection c j η).ker ≤ D.comap qη.toMonoidHom := by
     intro v hv
     apply hq

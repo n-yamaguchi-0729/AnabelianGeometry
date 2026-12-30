@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.AbelianVarieties.Tate.FullTateModule
 public import Nyll.AbelianVarieties.Isogenies.Degree.Multiplication
 public import Nyll.ProCGroups.Abelian.FullTateModule
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndKernelEtale
 
 /-!
 # Cardinality of actual multiplication torsion
@@ -25,8 +26,6 @@ universe u
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry NeronModelInfra
-open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_isFinite_endKerStr_and_natCard_eq_endDegree_of_etale.P2mSepKer
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
@@ -47,7 +46,7 @@ theorem natCard_torsionLevel_eq_pow_of_isUnit
     G.etale_schemeNsmul_of_isUnit_of_smoothOfRelativeDimension hc d
       (n : ℕ) hn
   have : Etale (G.endKerStr (G.nsmul f (n : ℕ) idPoint)) :=
-    inferInstanceAs (Etale (G.schemeKerStr (n : ℕ)))
+    inferInstanceAs (Etale (Limits.pullback.snd (G.schemeNsmul n) (G.one (𝟙 _)).val))
   let e := (G.torsionLevelEquivSchemeKerPoints hc n).trans
     (kerPtsEquiv G (G.nsmul f (n : ℕ) idPoint))
   calc

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,13 +57,7 @@ end AlgebraicGeometry.FiniteEtale
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-local instance compactSplitModelArithmeticKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
+attribute [local instance] MvPolynomial.gradedAlgebra intermediateGaloisT1
 
 /-- The marked arithmetic group of the scalar-extended punctured line,
 using the new field's algebraic closure, is the original literal preimage
@@ -101,7 +95,7 @@ theorem exists_rationalConfigurationMetabelianConstantPreimage
   let q₁ := arithmeticFundamentalGroupHom E κ g y
   obtain ⟨e, he⟩ :=
     exists_arithmeticFundamentalGroupHom_closureEquiv E (AlgebraicClosure E) κ g y
-  let e₀ := ContinuousMonoidHom.toContinuousMonoidHom e
+  let e₀ := ContinuousMonoidHom.ofClass e
   let j := (nativeConstantCoverRestriction k κ E).comp e₀
   let b := arithmeticProPMetabelianCongrOfBaseEmbedding p (ContinuousMulEquiv.refl _)
     q₀ q₁ e₀ e.injective he

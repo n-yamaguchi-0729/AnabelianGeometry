@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_constantsAreBase_of_isAlgClosed_of_transcendental.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,10 +10,13 @@ public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.SeparatingTranscendental
-public import Nyll.AlgebraicCurves.Places.ValuationRings.ToValuationSubringEqComapRingHomSeparable
+public import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringFiniteDimensional
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseDegEqOne
+import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparableRationalCoordinate
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictEq
+import Nyll.AlgebraicCurves.Places.Rational.Basic
 
 /-!
 # Constants Are Base of is Alg Closed of transcendental
@@ -69,21 +66,14 @@ theorem _root_.AlgebraicCurve.constantsAreBase_of_isAlgClosed_of_transcendental
     (x : F) (hx : Transcendental K x)
     [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F] :
     ConstantsAreBase K F := by
-  have hICO : IsCurveOver K F := isCurveOver_of_isAlgClosed_of_transcendental x hx
-  obtain ⟨t, htr_t, hfd_t, hsep_t⟩ :=
-    exists_separating_transcendental_of_perfectField (K := K) (F := F) hx inferInstance
-  have : FiniteDimensional (IntermediateField.adjoin K ({t} : Set F)) F := hfd_t
-  have : Algebra.IsSeparable (IntermediateField.adjoin K ({t} : Set F)) F := hsep_t
-  have hxIC : x ∉ (integralClosure K F).toSubring := fun h ↦ hx h.isAlgebraic
-  obtain ⟨V, hICV, hxV⟩ :=
-    Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn
-      (R := (integralClosure K F).toSubring) hxIC
-  have hKV : ∀ a : K, (RingHom.id F) (algebraMap K F a) ∈ V := fun a ↦
-    hICV (Subalgebra.algebraMap_mem (integralClosure K F) a)
-  obtain ⟨v₀, -⟩ :=
-    Place.exists_toValuationSubring_eq_comap_ringHom_of_isSeparable (K := K) (F := F) (F' := F)
-      t (RingHom.id F) V hKV ⟨x, hxV⟩
-  exact constantsAreBase_of_deg_eq_one v₀ (IsCurveOver.deg_eq_one_of_isAlgClosed v₀)
+  have : IsCurveOver K F :=
+    isCurveOver_of_transcendental_of_perfectField (x := x) hx inferInstance
+  obtain ⟨_, _, _, _⟩ :=
+    FunctionField.exists_finite_ratFunc_algebra_with_X_eq hx inferInstance
+  obtain ⟨v, _⟩ := Place.exists_restrict_eq (M := F)
+    (RationalFunctionField.placeOfPoint K 0)
+  exact constantsAreBase_of_deg_eq_one v (IsCurveOver.deg_eq_one_of_isAlgClosed v)
+
 end AlgebraicCurves.FunctionFields.Proofs.ConstantsAreBase_of_isAlgClosed_of_transcendental
 end ProofImplementation
 

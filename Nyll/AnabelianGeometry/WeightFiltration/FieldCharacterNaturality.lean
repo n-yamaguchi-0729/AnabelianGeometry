@@ -28,6 +28,8 @@ open EtaleFundamentalGroups.Cohomology JacobianVarieties.Kummer
 
 namespace AnabelianGeometry.WeightFiltration
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 variable (k E Ω : Type uGeom) [Field k] [Field E] [Field Ω]
   [Algebra k E] [Algebra E Ω] [Algebra k Ω] [IsScalarTower k E Ω]
   [IsSepClosure k Ω] [IsSepClosure E Ω] [IsSepClosed Ω]

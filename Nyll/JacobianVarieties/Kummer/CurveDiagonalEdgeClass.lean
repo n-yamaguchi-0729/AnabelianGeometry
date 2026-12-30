@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,6 @@ public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.Models.Construction.CurveIsIntegral
 public import Nyll.AlgebraicCurves.Models.Divisors.CartierModulus
 public import Nyll.AlgebraicCurves.Models.Divisors.CartierPointSums
-public import Nyll.AlgebraicCurves.Places.Degree.DegEqOneAlgClosed
 public import Nyll.EtaleCohomology.Classical.Adic
 public import Nyll.EtaleCohomology.Classical.CartierAdicCycleClass
 public import Nyll.EtaleCohomology.Classical.DiagonalMiddleClass
@@ -51,8 +50,6 @@ open AlgebraicGeometry CategoryTheory Limits
 open EtaleCohomology EtaleCohomology.Classical
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F)

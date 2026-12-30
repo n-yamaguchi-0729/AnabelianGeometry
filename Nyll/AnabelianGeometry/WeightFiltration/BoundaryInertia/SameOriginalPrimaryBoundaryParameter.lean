@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,8 +42,8 @@ theorem curveMetabelianBoundaryParameter_abelian_eq_of_coordinateChange
     (j : X ⟶ M.C) (l : X ⟶ N.C) [IsOpenImmersion j] [IsOpenImmersion l]
     (hj : DenseRange j) (hl : DenseRange l)
     [Algebra F X.functionField] [Algebra L X.functionField]
-    (hfieldj : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
-    (hfieldl : algebraMap L X.functionField = (l.functionFieldMap hl).comp N.ffEquiv.toRingHom)
+    (hfieldj : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfieldl : algebraMap L X.functionField = (l.denseFieldMap hl).comp N.ffEquiv.toRingHom)
     [Algebra X.functionField Ω] [Algebra F Ω] [Algebra L Ω]
     [IsScalarTower F X.functionField Ω] [IsScalarTower L X.functionField Ω]
     [Algebra K Ω] [IsScalarTower K F Ω] [IsScalarTower K L Ω]

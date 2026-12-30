@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_PresheafOfModules_isMonoidal_inverseImage_W_toPresheaf.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,33 +13,28 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Reflection
 public import Nyll.SchemeTheory.Modules.PresheafInternalHom
 public import Nyll.SchemeTheory.Modules.InternalHomSheaf
 
-/-!
-# Tensor compatibility of module sheafification equivalences
+import StacksFrontier.Algebra.Category.ModuleCat.Sheaf.TensorSheafificationComparison
 
-For a locally bijective morphism of ring presheaves, the module-presheaf morphisms whose
-underlying additive presheaf maps are sheafification equivalences form a monoidal morphism
-property. The proof uses the internal-Hom adjunction and the sheafification adjunction.
+/-! # Local equivalences are stable under tensor product
+
+Stacks proves the right whiskering property on additive presheaves.
+Transport along braiding gives the other side. The unit case works
+for any locally bijective change of structure rings by localization.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u
+
+open CategoryTheory MonoidalCategory
+
+noncomputable section
 
 namespace
   AlgebraicCurves.Foundations.Algebra.Proofs.PresheafOfModules_isMonoidal_inverseImage_W_toPresheaf
 
-universe u
+namespace PresheafOfModules.IsMonoidalW
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory.Limits
-
-noncomputable section
-
-namespace PresheafOfModules
-open _root_.PresheafOfModules
-namespace IsMonoidalW
 open _root_.PresheafOfModules
 
 variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
@@ -54,23 +43,22 @@ variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
   [Presheaf.IsLocallyInjective J α] [Presheaf.IsLocallySurjective J α]
   [J.WEqualsLocallyBijective AddCommGrpCat.{u}] [HasWeakSheafify J AddCommGrpCat.{u}]
 
-/-- The category of module presheaves over the given commutative-ring presheaf. -/
+/-- Module presheaves over the underlying ring presheaf. -/
 abbrev PMod := PresheafOfModules.{u} (𝒪 ⋙ forget₂ CommRingCat RingCat)
 
-/-- Module-presheaf morphisms whose underlying additive maps are sheafification equivalences. -/
+/-- Morphisms inverted by sheafification. -/
 abbrev W : MorphismProperty (PMod 𝒪) :=
   (J.W (A := AddCommGrpCat.{u})).inverseImage
     (PresheafOfModules.toPresheaf (𝒪 ⋙ forget₂ CommRingCat RingCat))
 
-/-- The module-sheafification functor along the locally bijective ring-presheaf morphism. -/
+/-- Sheafification of module presheaves. -/
 abbrev shf : PMod 𝒪 ⥤ SheafOfModules.{u} R := PresheafOfModules.sheafification α
 
-/-- The functor forgetting the sheaf condition and restricting scalars along the ring-presheaf
-  morphism. -/
+/-- The inclusion of module sheaves into module presheaves. -/
 abbrev inc : SheafOfModules.{u} R ⥤ PMod 𝒪 :=
   SheafOfModules.forget R ⋙ PresheafOfModules.restrictScalars α
 
-/-- The adjunction between module sheafification and the underlying module-presheaf functor. -/
+/-- The sheafification adjunction. -/
 abbrev adj : shf 𝒪 R α ⊣ inc 𝒪 R α := PresheafOfModules.sheafificationAdjunction α
 
 scoped instance : (inc 𝒪 R α).Faithful := (adj 𝒪 R α).fullyFaithfulROfIsIsoCounit.faithful
@@ -81,43 +69,14 @@ lemma W_eq : W (J := J) 𝒪 = (MorphismProperty.isomorphisms _).inverseImage (s
 
 lemma isIso_unit_app_of_isSheaf (N : PMod 𝒪) (hN : Presheaf.IsSheaf J N.presheaf) :
     IsIso ((adj 𝒪 R α).unit.app N) := by
-  have : IsIso ((PresheafOfModules.toPresheaf _).map ((adj 𝒪 R α).unit.app N)) := by
+  let F := PresheafOfModules.toPresheaf (𝒪 ⋙ forget₂ CommRingCat RingCat)
+  have idOnSheaf : IsIso (F.map ((adj 𝒪 R α).unit.app N)) := by
+    unfold F adj
     rw [PresheafOfModules.toPresheaf_map_sheafificationAdjunction_unit_app]
     exact isIso_toSheafify J hN
-  exact isIso_of_reflects_iso _ (PresheafOfModules.toPresheaf _)
-
-lemma isIso_shf_map_unit_whiskerRight (d d' : PMod 𝒪) :
-    IsIso ((shf 𝒪 R α).map (((adj 𝒪 R α).unit.app d) ▷ d')) := by
-  have h := (Monoidal.Reflective.isIso_tfae (adj 𝒪 R α)).out 1 3
-  refine (h.mp ?_) d d'
-  intro c d
-  apply isIso_unit_app_of_isSheaf
-  exact PresheafOfModules.isSheaf_ihomObj _ _ c.isSheaf
-
-include R α in
-lemma W_whiskerRight {d₁ d₂ : PMod 𝒪} (g : d₁ ⟶ d₂) (hg : W (J := J) 𝒪 g) (d' : PMod 𝒪) :
-    W (J := J) 𝒪 (g ▷ d') := by
-  have two3 : (W (J := J) 𝒪).HasTwoOutOfThreeProperty := by
-    rw [W_eq 𝒪 R α]; infer_instance
-  have hη : ∀ d : PMod 𝒪, W (J := J) 𝒪 ((adj 𝒪 R α).unit.app d ▷ d') := fun d => by
-    rw [W_eq 𝒪 R α]
-    exact isIso_shf_map_unit_whiskerRight 𝒪 R α d d'
-  have hiso : W (J := J) 𝒪 ((inc 𝒪 R α).map ((shf 𝒪 R α).map g) ▷ d') := by
-    rw [W_eq 𝒪 R α] at hg ⊢
-    simp only [MorphismProperty.inverseImage_iff, MorphismProperty.isomorphisms.iff] at hg ⊢
-    have : IsIso ((inc 𝒪 R α).map ((shf 𝒪 R α).map g)) := Functor.map_isIso _ _
-    infer_instance
-  have e := (adj 𝒪 R α).unit_naturality g
-  have hη₁ := hη d₁
-  have hη₂ := hη d₂
-  dsimp only [Functor.comp_obj, Functor.id_obj] at e hη₁ hη₂ hiso ⊢
-  have h' := (W (J := J) 𝒪).comp_mem _ _ hη₁ hiso
-  rw [← comp_whiskerRight, e, comp_whiskerRight] at h'
-  exact (W (J := J) 𝒪).of_postcomp _ _ hη₂ h'
+  exact isIso_of_reflects_iso _ F
 
 end PresheafOfModules.IsMonoidalW
-
-end
 
 open PresheafOfModules.IsMonoidalW in
 theorem _root_.PresheafOfModules.isMonoidal_inverseImage_W_toPresheaf {C : Type u} [Category.{u} C]
@@ -127,14 +86,23 @@ theorem _root_.PresheafOfModules.isMonoidal_inverseImage_W_toPresheaf {C : Type 
     [Presheaf.IsLocallyInjective J α] [Presheaf.IsLocallySurjective J α]
     [J.WEqualsLocallyBijective AddCommGrpCat.{u}] [HasWeakSheafify J AddCommGrpCat.{u}] :
     ((J.W (A := AddCommGrpCat.{u})).inverseImage
-      (PresheafOfModules.toPresheaf (𝒪 ⋙ forget₂ CommRingCat RingCat))).IsMonoidal where
-  whiskerRight g hg d' := W_whiskerRight 𝒪 R α g hg d'
-  whiskerLeft d g₁ g₂ g hg :=
-    ((W (J := J) 𝒪).arrow_mk_iso_iff (Arrow.isoMk' (g ▷ d) (d ◁ g) (β_ g₁ d) (β_ g₂ d)
-      (BraidedCategory.braiding_naturality_left g d).symm)).1 (W_whiskerRight 𝒪 R α g hg d)
+      (PresheafOfModules.toPresheaf (𝒪 ⋙ forget₂ CommRingCat RingCat))).IsMonoidal := by
+  have : (W (J := J) 𝒪).IsMultiplicative := by
+    rw [W_eq 𝒪 R α]
+    infer_instance
+  refine { whiskerRight g hg d :=
+             Stacks.SheafOfModules.TensorSheafification.W_whiskerRight (J := J) 𝒪 g d hg,
+           whiskerLeft := ?_ }
+  intro d A B g hg
+  have swap : Arrow.mk (d ◁ g) ≅ Arrow.mk (g ▷ d) :=
+    Arrow.isoMk (β_ d A) (β_ d B) (BraidedCategory.braiding_naturality_right d g).symm
+  exact ((W (J := J) 𝒪).arrow_mk_iso_iff swap).mpr
+    (Stacks.SheafOfModules.TensorSheafification.W_whiskerRight (J := J) 𝒪 g d hg)
+
 end
   AlgebraicCurves.Foundations.Algebra.Proofs.PresheafOfModules_isMonoidal_inverseImage_W_toPresheaf
-end ProofImplementation
+
+end
 
 attribute [-instance] PresheafOfModules.instMonoidalClosed
 

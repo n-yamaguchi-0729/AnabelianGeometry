@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,12 +43,10 @@ theorem exists_finiteBaseAutomorphism_of_ringEquiv
   have : IsScalarTower (ZMod p) k F₁ := IsScalarTower.of_algebraMap_eq' rfl
   have : IsScalarTower (ZMod p) k F₂ := IsScalarTower.of_algebraMap_eq' rfl
   let e : F₁ ≃ₐ[ZMod p] F₂ :=
-    { Φ with
-      commutes' := by
-        intro z
-        exact RingHom.congr_fun
-          (Subsingleton.elim (Φ.toRingHom.comp (algebraMap (ZMod p) F₁))
-            (algebraMap (ZMod p) F₂)) z }
+    AlgEquiv.ofCommutes Φ fun z =>
+      RingHom.congr_fun
+        (Subsingleton.elim (Φ.toRingHom.comp (algebraMap (ZMod p) F₁))
+          (algebraMap (ZMod p) F₂)) z
   refine ⟨(e.restrictNormal k).toRingEquiv, fun z => ?_⟩
   exact (e.restrictNormal_commutes k z).symm
 

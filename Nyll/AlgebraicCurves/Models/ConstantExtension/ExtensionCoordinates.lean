@@ -58,7 +58,7 @@ theorem with_constantExtension_coordinates
   classical
   let Y := pullback M₀.toBase (specMap K Ω)
   have : IsIntegral Y :=
-    SmoothProperCurve.isIntegral_pullback_Spec_field K M₀.toBase (specMap K Ω)
+    SmoothProperCurve.isIntegral_pullback_Spec_field (specMap K Ω)
   let F := Y.functionField
   let : Algebra Ω F := (baseToFunctionField (pullback.snd M₀.toBase (specMap K Ω))).toAlgebra
   obtain ⟨φ, hφ, hgenφ⟩ := exists_functionField_constantExtension Ω M₀.toBase
@@ -95,7 +95,7 @@ theorem with_constantExtension_coordinates
   intro U hU hpre r
   have hpreY : Nonempty ((pullback.fst M₀.toBase (specMap K Ω)) ⁻¹ᵁ U) := by
     obtain ⟨x⟩ := hpre
-    exact ⟨⟨eC.hom.base x.1, x.2⟩⟩
+    exact ⟨⟨eC.hom.base x.val, x.property⟩⟩
   have hpreM : Nonempty
       (eC.hom ⁻¹ᵁ ((pullback.fst M₀.toBase (specMap K Ω)) ⁻¹ᵁ U)) := hpre
   have hm := hM ((pullback.fst M₀.toBase (specMap K Ω)) ⁻¹ᵁ U)

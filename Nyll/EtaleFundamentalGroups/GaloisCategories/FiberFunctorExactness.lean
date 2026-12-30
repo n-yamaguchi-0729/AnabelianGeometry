@@ -7,6 +7,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.CategoryTheory.Galois.Equivalence
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.Defs
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.ContActionForget
+import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
+import Mathlib.CategoryTheory.Galois.Decomposition
+import Mathlib.CategoryTheory.Limits.FintypeCat
 public import Nyll.EtaleFundamentalGroups.ContinuousActions.FiniteLimitsAndColimits
 
 /-!
@@ -38,8 +44,20 @@ noncomputable instance preservesFiniteColimits :
   let U := forget₂ (ContAction FintypeCat.{w} (Aut F)) FintypeCat
   have : PreservesFiniteColimits (E ⋙ U) := by
     apply comp_preservesFiniteColimits
-  let e : E ⋙ U ≅ F :=
-    NatIso.ofComponents (fun _ => Iso.refl _)
-  exact preservesFiniteColimits_of_natIso e
+  exact preservesFiniteColimits_of_natIso (CategoryTheory.actionForgetFinIso F)
+
+/-- The set-valued functor attached to a Mathlib fibre functor satisfies the
+Stacks axioms. Transport finite colimits from finite continuous actions. -/
+theorem isGaloisCategory_incl : CategoryTheory.IsGaloisCategory (F ⋙ FintypeCat.incl) where
+  hasFiniteLimits := inferInstance
+  hasFiniteColimits := {
+    out _ _ _ := Adjunction.hasColimitsOfShape_of_equivalence (functorToContAction F) }
+  exists_finite_coproduct_connected X := by
+    obtain ⟨ι, A, i, colimit, connected, finite⟩ := has_decomp_connected_components X
+    exact ⟨ι, A, i, colimit, finite, connected⟩
+  finite_obj X := inferInstanceAs (Finite (F.obj X))
+  reflectsIsomorphisms := inferInstance
+  exact := ⟨comp_preservesFiniteLimits F FintypeCat.incl,
+    comp_preservesFiniteColimits F FintypeCat.incl⟩
 
 end CategoryTheory.PreGaloisCategory.FiberFunctor

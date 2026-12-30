@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,8 +46,8 @@ theorem exists_namedKummer_geometricRestriction_equiv_with_coefficientRootCoordi
     [Algebra k X.functionField] [Algebra k κ] [Algebra k Ω] [Algebra κ Ω]
     [IsScalarTower k X.functionField Ω] [IsScalarTower k κ Ω]
     [IsSepClosure k κ] [IsSepClosure X.functionField Ω] [IsSepClosure Y.functionField Ω]
-    (hfieldA : algebraMap F X.functionField = (jA.functionFieldMap hjA).comp M.ffEquiv.toRingHom)
-    (hfieldG : algebraMap L Y.functionField = (jG.functionFieldMap hjG).comp N.ffEquiv.toRingHom)
+    (hfieldA : algebraMap F X.functionField = (jA.denseFieldMap hjA).comp M.ffEquiv.toRingHom)
+    (hfieldG : algebraMap L Y.functionField = (jG.denseFieldMap hjG).comp N.ffEquiv.toRingHom)
     (a : Y ⟶ X)
     (hpoint : (Spec.map (CommRingCat.ofHom (algebraMap Y.functionField Ω)) ≫
       Y.fromSpecStalk (genericPoint Y)) ≫ a =
@@ -94,12 +94,12 @@ theorem exists_namedKummer_geometricRestriction_equiv_with_coefficientRootCoordi
       M N S T n wa wg hunit jA hjA jG hjG hiA hiG hn hnκ
       hfieldA hfieldG a hpoint hbaseA hbaseG
   have hvalue : algebraMap X.functionField Ω
-      (jA.functionFieldMap hjA (M.ffEquiv (wa.val : F))) =
+      (jA.denseFieldMap hjA (M.ffEquiv (wa.val : F))) =
         algebraMap F Ω (wa.val : F) := by
     rw [IsScalarTower.algebraMap_eq F X.functionField Ω, hfieldA]
     rfl
   let er : {z : Ω // z ^ (n : ℕ) = algebraMap X.functionField Ω
-      (jA.functionFieldMap hjA (M.ffEquiv (wa.val : F)))} ≃
+      (jA.denseFieldMap hjA (M.ffEquiv (wa.val : F)))} ≃
       {z : Ω // z ^ (n : ℕ) = algebraMap F Ω (wa.val : F)} := {
     toFun := fun z => ⟨z.val, z.property.trans hvalue⟩
     invFun := fun z => ⟨z.val, z.property.trans hvalue.symm⟩

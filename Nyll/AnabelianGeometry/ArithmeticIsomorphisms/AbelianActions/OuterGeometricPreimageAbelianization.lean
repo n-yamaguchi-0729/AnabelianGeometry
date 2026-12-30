@@ -36,9 +36,9 @@ noncomputable def outerUnivGeometricToOriginalAbelianization :
     { toMonoidHom := (outerUnivFirstToOriginalAbelianization sigma π).toMonoidHom.comp
         ((arithmeticFirstMk E).toMonoidHom.comp E.subtype)
       continuous_toFun := (outerUnivFirstToOriginalAbelianization sigma π).continuous.comp
-        ((arithmeticFirstMk E).continuous.comp continuous_subtype_val) }
+        ((arithmeticFirstMk E).continuous.comp continuous_subtypeVal) }
   exact (TopologicalAbelianization.lift f).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (abelianGeometricKernelEquiv sigma Set.univ π))
 
 /-- The projection sends every original geometric representative to its
@@ -48,7 +48,7 @@ theorem outerUnivGeometricToOriginalAbelianization_apply_mk (d : π.toMonoidHom.
         (AbelianProSigmaQuotient.mk Set.univ π.toMonoidHom.ker d) =
       TopologicalAbelianization.mk P d.val := by
   simp only [outerUnivGeometricToOriginalAbelianization, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply, ContinuousMonoidHom.coe_coe, abelianGeometricKernelEquiv_apply_mk,
+    Function.comp_apply, ContinuousMonoidHom.coe_ofClass, abelianGeometricKernelEquiv_apply_mk,
     TopologicalAbelianization.lift_apply_mk]
   exact outerUnivFirstToOriginalAbelianization_apply_mk sigma π d.val
 
@@ -69,7 +69,7 @@ noncomputable def outerUnivGeometricFirstPreimageMap :
   let E := (arithmeticProjection sigma Set.univ π).toMonoidHom.ker
   let H := arithmeticPreimage (arithmeticFirstProjection π) G
   let q := (MixedAbelianProSigma.firstProjection π.toMonoidHom.ker sigma).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (outerUnivArithmeticEquiv sigma π.toMonoidHom.ker))
   have hq (d : E) : q d.val ∈ H := by
     have h := congrArg (fun f => f
@@ -82,7 +82,7 @@ noncomputable def outerUnivGeometricFirstPreimageMap :
     exact G.one_mem
   exact
     { toMonoidHom := (q.toMonoidHom.comp E.subtype).codRestrict H.toSubgroup hq
-      continuous_toFun := (q.continuous.comp continuous_subtype_val).subtype_mk hq }
+      continuous_toFun := (q.continuous.comp continuous_subtypeVal).subtype_mk hq }
 
 omit [CompactSpace P] in
 /-- The first-preimage map retains each literal original geometric representative. -/
@@ -101,10 +101,10 @@ inertia family throughout the original constant tower. -/
 noncomputable def outerUnivGeometricToPreimageAbelianization :
     AbelianProSigmaQuotient Set.univ π.toMonoidHom.ker →ₜ*
       TopologicalAbelianization (arithmeticPreimage π G) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (arithmeticPreimageFirstAbelianizationEquiv π G).symm).comp
       ((TopologicalAbelianization.map (outerUnivGeometricFirstPreimageMap sigma π G)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (abelianGeometricKernelEquiv sigma Set.univ π)))
 
 /-- Its first-preimage class is computed by the original restricted first map. -/

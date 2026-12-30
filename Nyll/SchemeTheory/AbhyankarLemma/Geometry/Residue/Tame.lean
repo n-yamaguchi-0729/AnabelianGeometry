@@ -65,7 +65,7 @@ theorem inertia_card_eq_ramificationIdx_mul_finInsepDegree
     (p : Ideal A) [p.IsMaximal] (hp : p ≠ ⊥)
     (P : Ideal B) [P.IsMaximal] [P.LiesOver p] :
     Nat.card (P.toAddSubgroup.inertia G) =
-      p.ramificationIdx' P *
+      P.ramificationIdx A *
         Field.finInsepDegree (A ⧸ p) (B ⧸ P) := by
   let : Module.Finite (A ⧸ p) (B ⧸ P) :=
     residueModule_finite_of_liesOver p P
@@ -99,7 +99,6 @@ theorem inertia_card_eq_ramificationIdx_mul_finInsepDegree
     dedekindRamification_decomposition_card_eq_ramificationIdxIn_mul_inertiaDegIn
       (A := A) (B := B) p hp P G
   rw [Ideal.ramificationIdxIn_eq_ramificationIdx p P G,
-    ← Ideal.ramificationIdx'_eq_ramificationIdx p P hp,
     Ideal.inertiaDegIn_eq_inertiaDeg p P G,
     Ideal.inertiaDeg_eq_of_isMaximal p P] at hdecompositionRamification
   apply Nat.eq_of_mul_eq_mul_left
@@ -109,15 +108,15 @@ theorem inertia_card_eq_ramificationIdx_mul_finInsepDegree
           Nat.card (P.toAddSubgroup.inertia G) =
         Nat.card (decompositionGroup P G) :=
       hdecompositionQuotient.symm
-    _ = p.ramificationIdx' P *
+    _ = P.ramificationIdx A *
           Module.finrank (A ⧸ p) (B ⧸ P) :=
       hdecompositionRamification
-    _ = p.ramificationIdx' P *
+    _ = P.ramificationIdx A *
           (Field.finSepDegree (A ⧸ p) (B ⧸ P) *
             Field.finInsepDegree (A ⧸ p) (B ⧸ P)) := by
       rw [Field.finSepDegree_mul_finInsepDegree]
     _ = Field.finSepDegree (A ⧸ p) (B ⧸ P) *
-          (p.ramificationIdx' P *
+          (P.ramificationIdx A *
             Field.finInsepDegree (A ⧸ p) (B ⧸ P)) := by
       ac_rfl
 
@@ -135,7 +134,7 @@ theorem residue_isSeparable_of_inertia_card_coprime_ringExpChar
   rw [isSeparable_iff_finInsepDegree_eq_one]
   have hdvd : Field.finInsepDegree (A ⧸ p) (B ⧸ P) ∣
       Nat.card (P.toAddSubgroup.inertia G) := by
-    refine ⟨p.ramificationIdx' P, ?_⟩
+    refine ⟨P.ramificationIdx A, ?_⟩
     rw [inertia_card_eq_ramificationIdx_mul_finInsepDegree
       (A := A) (B := B) (G := G) p hp P, mul_comm]
   have hcopInsep : Nat.Coprime

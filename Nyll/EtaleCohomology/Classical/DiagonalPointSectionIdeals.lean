@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,17 +36,6 @@ namespace EtaleCohomology.Classical
 
 variable {X S : Scheme.{u}} (f : X ⟶ S) (p : S ⟶ X) (hp : p ≫ f = 𝟙 S)
 
-/-- The actual left point section preserves the original structure map. -/
-theorem kunnethSectionLeft_comp_structure :
-    kunnethSectionLeft f f p hp ≫ (pullback.snd f f ≫ f) = f := by
-  rw [← Category.assoc, kunnethSectionLeft_snd, Category.assoc, hp,
-    Category.comp_id]
-
-/-- The actual right point section preserves that same structure map. -/
-theorem kunnethSectionRight_comp_structure :
-    kunnethSectionRight f f p hp ≫ (pullback.snd f f ≫ f) = f := by
-  rw [← Category.assoc, kunnethSectionRight_snd, Category.id_comp]
-
 /-- The original left point section meets the original diagonal in the
 original point, as an actual Cartesian square. -/
 theorem diagonal_kunnethSectionLeft_isPullback :
@@ -54,9 +43,9 @@ theorem diagonal_kunnethSectionLeft_isPullback :
       (graphOver f (𝟙 X) (Category.id_comp f)) := by
   refine IsPullback.mk' ?_ ?_ ?_
   · apply pullback.hom_ext
-    · simp only [Category.assoc, kunnethSectionLeft_fst, graphOver_fst,
+    · simp only [Category.assoc, kunnethSectionLeft, pullback.lift_fst, graphOver_fst,
         Category.comp_id]
-    · simp only [Category.assoc, kunnethSectionLeft_snd, graphOver_snd,
+    · simp only [Category.assoc, kunnethSectionLeft, pullback.lift_snd, graphOver_snd,
         Category.comp_id]
       rw [← Category.assoc, hp, Category.id_comp]
   · intro T a b h₁ h₂
@@ -65,11 +54,11 @@ theorem diagonal_kunnethSectionLeft_isPullback :
   · intro T a b h
     have hab : a = b := by
       have h' := congrArg (fun k : T ⟶ pullback f f => k ≫ pullback.fst f f) h
-      simpa only [Category.assoc, kunnethSectionLeft_fst, graphOver_fst,
+      simpa only [Category.assoc, kunnethSectionLeft, pullback.lift_fst, graphOver_fst,
         Category.comp_id] using h'
     have hfp : a ≫ f ≫ p = b := by
       have h' := congrArg (fun k : T ⟶ pullback f f => k ≫ pullback.snd f f) h
-      simpa only [Category.assoc, kunnethSectionLeft_snd, graphOver_snd,
+      simpa only [Category.assoc, kunnethSectionLeft, pullback.lift_snd, graphOver_snd,
         Category.comp_id] using h'
     exact ⟨a ≫ f, (Category.assoc a f p).trans (hfp.trans hab.symm),
       (Category.assoc a f p).trans hfp⟩
@@ -81,10 +70,10 @@ theorem diagonal_kunnethSectionRight_isPullback :
       (graphOver f (𝟙 X) (Category.id_comp f)) := by
   refine IsPullback.mk' ?_ ?_ ?_
   · apply pullback.hom_ext
-    · simp only [Category.assoc, kunnethSectionRight_fst, graphOver_fst,
+    · simp only [Category.assoc, kunnethSectionRight, pullback.lift_fst, graphOver_fst,
         Category.comp_id]
       rw [← Category.assoc, hp, Category.id_comp]
-    · simp only [Category.assoc, kunnethSectionRight_snd, graphOver_snd,
+    · simp only [Category.assoc, kunnethSectionRight, pullback.lift_snd, graphOver_snd,
         Category.comp_id]
   · intro T a b h₁ h₂
     have h := congrArg (fun k : T ⟶ X => k ≫ f) h₁
@@ -92,11 +81,11 @@ theorem diagonal_kunnethSectionRight_isPullback :
   · intro T a b h
     have hab : a = b := by
       have h' := congrArg (fun k : T ⟶ pullback f f => k ≫ pullback.snd f f) h
-      simpa only [Category.assoc, kunnethSectionRight_snd, graphOver_snd,
+      simpa only [Category.assoc, kunnethSectionRight, pullback.lift_snd, graphOver_snd,
         Category.comp_id] using h'
     have hfp : a ≫ f ≫ p = b := by
       have h' := congrArg (fun k : T ⟶ pullback f f => k ≫ pullback.fst f f) h
-      simpa only [Category.assoc, kunnethSectionRight_fst, graphOver_fst,
+      simpa only [Category.assoc, kunnethSectionRight, pullback.lift_fst, graphOver_fst,
         Category.comp_id] using h'
     exact ⟨a ≫ f, (Category.assoc a f p).trans (hfp.trans hab.symm),
       (Category.assoc a f p).trans hfp⟩

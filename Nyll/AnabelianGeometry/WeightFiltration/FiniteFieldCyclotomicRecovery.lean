@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -143,7 +143,7 @@ private theorem finiteField_nonzero_root_coordinate (x : E) (hx : x ≠ 0) :
   have hnF : (n₀ : F) = -1 := by
     change ((Fintype.card F - 1 : ℕ) : F) = -1
     rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr (Fintype.card_ne_zero)),
-      FiniteField.cast_card_eq_zero, Nat.cast_one, zero_sub]
+      Nat.cast_card_eq_zero, Nat.cast_one, zero_sub]
   have hnk : (n₀ : k) ≠ 0 := by
     intro h
     have h' := congrArg (algebraMap k F) h

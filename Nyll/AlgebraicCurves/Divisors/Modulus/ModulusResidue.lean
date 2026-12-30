@@ -101,8 +101,8 @@ def residueEquivAtPlace :
         (residueBase c (pointOfPlace c v)).toAlgebra
       C.residueField (pointOfPlace c v) ≃ₐ[K] v.ResidueField := by
   intro _functionFieldAlgebra v _residueAlgebra
-  refine AlgEquiv.ofRingEquiv
-    (f := IsLocalRing.ResidueField.mapEquiv (stalkEquivAtPlace c v)) ?_
+  refine AlgEquiv.ofCommutes
+    (e := IsLocalRing.ResidueField.mapEquiv (stalkEquivAtPlace c v)) ?_
   intro a
   have : IsLocalHom (stalkEquivAtPlace c v).toRingHom :=
     isLocalHom_toRingHom (stalkEquivAtPlace c v)

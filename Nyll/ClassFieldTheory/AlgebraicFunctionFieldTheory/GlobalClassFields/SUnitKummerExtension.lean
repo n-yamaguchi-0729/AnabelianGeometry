@@ -71,7 +71,7 @@ theorem kummerExtension_finiteDimensional {Ω : Type*} [Field Ω] [Algebra K Ω]
   have hfinite : Finite (RestrictedRadicalQuotient n (kummerSubgroup n S)) :=
     finite_restrictedRadicalQuotient n S
   have hfield : kummerRadicalExtension (K := K) (Omega := Ω) n
-      (kummerSubgroup n S).1 = kummerExtension (Ω := Ω) n S :=
+      (kummerSubgroup n S).val = kummerExtension (Ω := Ω) n S :=
     kummerRadicalExtension_sup_unitNthPowers n hn hmu (units k K S)
   rw [← hfield]
   exact kummerRadicalExtension_finiteDimensional_of_finite_quotient

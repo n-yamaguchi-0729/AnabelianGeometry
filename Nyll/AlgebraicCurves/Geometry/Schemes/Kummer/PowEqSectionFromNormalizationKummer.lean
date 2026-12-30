@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_pow_eq_of_section_fromNormalization_kummer.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -26,146 +20,61 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.Topology.Sheaves.Stalks
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Ring.RingNF
+import Mathlib.FieldTheory.KummerPolynomial
+import Nyll.SchemeTheory.Normalization.FiniteSeparable
 
-/-!
-# exists pow eq of section from Normalization kummer
+/-! # A section of the normalization gives a Kummer root
+
+First shrink to an affine neighbourhood where the radicand is regular.
+The root there belongs to the integral closure, so the section evaluates
+it in the original ring of sections.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.exists_pow_eq_of_section_fromNormalization_kummer
-
+public section
 universe u
+open CategoryTheory
 
-open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
+namespace AlgebraicGeometry
 
-namespace SecRoot
+private theorem integral_root {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
+    (n : ℕ) (a : R) (b : B) (eq : b ^ n = algebraMap R B a) :
+    ∃ z : integralClosure R B, z ^ n = algebraMap R (integralClosure R B) a := by
+  cases n with
+  | zero =>
+    refine ⟨1, Subtype.ext ?_⟩
+    rw [pow_zero] at eq
+    rw [pow_zero]
+    exact eq
+  | succ n =>
+    have integral : _root_.IsIntegral R b := _root_.IsIntegral.of_pow (Nat.succ_pos n) (by
+      rw [eq]
+      exact isIntegral_algebraMap)
+    exact ⟨⟨b, integral⟩, Subtype.ext eq⟩
 
-section thin
+theorem Scheme.Hom.root_of_normalization_section {X Y : Scheme.{u}} (q : Y ⟶ X)
+    [QuasiCompact q] [QuasiSeparated q] (s : X ⟶ q.normalization)
+    (hs : s ≫ q.fromNormalization = 𝟙 X) {V : X.Opens} (aff : IsAffineOpen V)
+    (n : ℕ) (a : Γ(X, V)) (b : Γ(Y, q ⁻¹ᵁ V)) (eq : b ^ n = q.app V a) :
+    ∃ x : Γ(X, V), x ^ n = a := by
+  let := (q.app V).hom.toAlgebra
+  obtain ⟨z, hz⟩ := integral_root (R := Γ(X, V)) n a b eq
+  have inc : V ≤ s ⁻¹ᵁ (q.fromNormalization ⁻¹ᵁ V) := by
+    rw [← Scheme.Hom.comp_preimage, hs] ; exact le_rfl
+  let r := s.appLE (q.fromNormalization ⁻¹ᵁ V) V inc
+  have retract : q.fromNormalization.app V ≫ r = 𝟙 _ := by
+    unfold r
+    rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
+    have id (f : X ⟶ X) (e : f = 𝟙 X) (h : V ≤ f ⁻¹ᵁ V) : f.appLE V V h = 𝟙 _ := by
+      subst f
+      exact (Scheme.Hom.appLE_eq_app (𝟙 X) (U := V)).trans (Scheme.Hom.id_app V)
+    exact id _ hs _
+  let eval := (q.normalizationObjIso aff).inv ≫ r
+  refine ⟨eval.hom z, ?_⟩
+  rw [← map_pow, hz]
+  rw [q.fromNormalization_app aff, Category.assoc] at retract
+  exact ConcreteCategory.congr_hom retract a
 
-variable {Z : Scheme.{u}}
-
-lemma map_op_congr {A B : Z.Opens} (i j : B ⟶ A) (s : Γ(Z, A)) :
-    Z.presheaf.map i.op s = Z.presheaf.map j.op s := by
-  rw [Subsingleton.elim i j]
-
-lemma app_map_top {Z' : Scheme.{u}} (q : Z' ⟶ Z) (W : Z.Opens) (x : Γ(Z, ⊤)) :
-    q.app W (Z.presheaf.map (homOfLE le_top).op x) =
-      Z'.presheaf.map (homOfLE le_top).op (q.appTop x) := by
-  have := congrArg (fun φ => φ.hom x) (q.naturality (homOfLE (le_top : W ≤ ⊤)).op)
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply] at this
-  rw [this]
-  exact map_op_congr _ _ _
-
-lemma comp_app_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (U : Z.Opens) (x : Γ(Z, U)) :
-    (f ≫ g).app U x = f.app (g ⁻¹ᵁ U) (g.app U x) := rfl
-
-end thin
-
-lemma root_pow {K : Type*} [CommRing K] (k : ℕ) (g : K) :
-    AdjoinRoot.root (Polynomial.X ^ k - Polynomial.C g) ^ k =
-      algebraMap K (AdjoinRoot (Polynomial.X ^ k - Polynomial.C g)) g := by
-  have h := AdjoinRoot.mk_self (f := (Polynomial.X ^ k - Polynomial.C g))
-  rw [map_sub, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C, sub_eq_zero] at h
-  rw [h, AdjoinRoot.algebraMap_eq]
-
-theorem exists_pow_eq {X : Scheme.{u}} [IsIntegral X] (k : ℕ) (g : X.functionField)
-    {X' : Scheme.{u}} (φ : X' ⟶ X) [QuasiCompact φ] [QuasiSeparated φ]
-    (s : X ⟶ φ.normalization) (hs : s ≫ φ.fromNormalization = 𝟙 X)
-    (V : X.Opens) (hV : IsAffineOpen V) (hηV : genericPoint X ∈ V)
-    (θ : AdjoinRoot (Polynomial.X ^ k - Polynomial.C g : Polynomial X.functionField) →+* Γ(X', φ
-      ⁻¹ᵁ V))
-    (hθ : ∀ c : Γ(X, V), φ.app V c =
-      θ (algebraMap X.functionField _ (X.presheaf.germ V (genericPoint X) hηV c))) :
-    ∃ f : X.functionField, f ^ k = g := by
-  let _ : Nonempty V := ⟨⟨_, hηV⟩⟩
-  let _ := functionField_isFractionRing_of_isAffineOpen X V hV
-  let _ : Algebra Γ(X, V) Γ(X', φ ⁻¹ᵁ V) := (φ.app V).hom.toAlgebra
-  have halg : ∀ c : Γ(X, V), algebraMap Γ(X, V) Γ(X', φ ⁻¹ᵁ V) c = φ.app V c := fun c => rfl
-  have hgerm : ∀ c : Γ(X, V),
-      X.presheaf.germ V (genericPoint X) hηV c = algebraMap Γ(X, V) X.functionField c := fun c =>
-        rfl
-  obtain ⟨a, b, hb, hab⟩ := IsFractionRing.div_surjective (A := Γ(X, V)) g
-  have hb' : algebraMap Γ(X, V) X.functionField b ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
-  let e := φ.normalizationObjIso hV
-  have hπ := φ.fromNormalization_app hV
-  have hW : genericPoint X ∈ s ⁻¹ᵁ (φ.fromNormalization ⁻¹ᵁ V) := by
-    rw [← Scheme.Hom.comp_preimage, hs]; exact hηV
-  let χ : integralClosure Γ(X, V) Γ(X', φ ⁻¹ᵁ V) →+* X.functionField :=
-    (X.presheaf.germ _ (genericPoint X) hW).hom.comp ((s.app (φ.fromNormalization ⁻¹ᵁ V)).hom.comp
-      e.inv.hom)
-  have hχ : ∀ c : Γ(X, V),
-      χ (algebraMap Γ(X, V) (integralClosure Γ(X, V) Γ(X', φ ⁻¹ᵁ V)) c) =
-        algebraMap Γ(X, V) X.functionField c := by
-    intro c
-    have h1 : e.inv (algebraMap Γ(X, V) (integralClosure Γ(X, V) Γ(X', φ ⁻¹ᵁ V)) c) =
-        φ.fromNormalization.app V c := by
-      rw [hπ]; rfl
-    have h2 : s.app (φ.fromNormalization ⁻¹ᵁ V) (φ.fromNormalization.app V c) =
-        X.presheaf.map (eqToHom (by rw [← Scheme.Hom.comp_preimage, hs]; rfl)).op c := by
-      rw [← comp_app_apply, Scheme.Hom.congr_app hs V, CommRingCat.comp_apply, Scheme.Hom.id_app]
-      exact map_op_congr _ _ _
-    simp only [χ, RingHom.coe_comp, Function.comp_apply]
-    rw [h1, h2, TopCat.Presheaf.germ_res_apply]
-    rfl
-  rcases Nat.eq_zero_or_pos k with hk | hk
-  · subst hk
-    refine ⟨1, ?_⟩
-    have hL : (1 : AdjoinRoot (Polynomial.X ^ 0 - Polynomial.C g : Polynomial X.functionField)) =
-        algebraMap _ _ g := (pow_zero _).symm.trans (root_pow 0 g)
-    have hga : X.presheaf.germ V (genericPoint X) hηV a =
-        g * X.presheaf.germ V (genericPoint X) hηV b := by
-      rw [hgerm, hgerm, ← hab, div_mul_cancel₀ _ hb']
-    have hφab : φ.app V a = φ.app V b := by
-      rw [hθ, hθ, hga, map_mul, map_mul, ← hL, map_one, one_mul]
-    have hIC : algebraMap Γ(X, V) (integralClosure Γ(X, V) Γ(X', φ ⁻¹ᵁ V)) a =
-        algebraMap Γ(X, V) (integralClosure Γ(X, V) Γ(X', φ ⁻¹ᵁ V)) b := by
-      apply Subtype.ext
-      change algebraMap Γ(X, V) Γ(X', φ ⁻¹ᵁ V) a = algebraMap Γ(X, V) Γ(X', φ ⁻¹ᵁ V) b
-      rw [halg, halg, hφab]
-    have := congrArg χ hIC
-    rw [hχ, hχ] at this
-    rw [pow_zero, ← hab, this, div_self hb']
-  · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-    have hK : algebraMap Γ(X, V) X.functionField b ^ (m + 1) * g =
-        algebraMap Γ(X, V) X.functionField (b ^ m * a) := by
-      rw [← hab, map_mul, map_pow]
-      field_simp
-      ring
-    let tb : AdjoinRoot (Polynomial.X ^ (m + 1) - Polynomial.C g : Polynomial X.functionField) :=
-      algebraMap X.functionField _ (algebraMap Γ(X, V) X.functionField b) *
-        AdjoinRoot.root (Polynomial.X ^ (m + 1) - Polynomial.C g)
-    have htb : tb ^ (m + 1) =
-        algebraMap X.functionField _ (algebraMap Γ(X, V) X.functionField (b ^ m * a)) := by
-      simp only [tb]
-      rw [mul_pow, ← map_pow, root_pow, ← map_mul, hK]
-    have he₀ : θ tb ^ (m + 1) = φ.app V (b ^ m * a) := by
-      rw [← map_pow, htb, ← hgerm, ← hθ]
-    have hint : IsIntegral Γ(X, V) (θ tb) := by
-      refine ⟨Polynomial.X ^ (m + 1) - Polynomial.C (b ^ m * a), Polynomial.monic_X_pow_sub_C _
-        (by omega), ?_⟩
-      simp only [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, he₀, halg,
-        sub_self]
-    let y : integralClosure Γ(X, V) Γ(X', φ ⁻¹ᵁ V) := ⟨θ tb, hint⟩
-    have hy : y ^ (m + 1) = algebraMap Γ(X, V) (integralClosure Γ(X, V) Γ(X', φ ⁻¹ᵁ V)) (b ^ m * a)
-      := by
-      apply Subtype.ext
-      change θ tb ^ (m + 1) = algebraMap Γ(X, V) Γ(X', φ ⁻¹ᵁ V) (b ^ m * a)
-      rw [he₀, halg]
-    have hF : χ y ^ (m + 1) = algebraMap Γ(X, V) X.functionField (b ^ m * a) := by
-      rw [← map_pow, hy, hχ]
-    refine ⟨χ y / algebraMap Γ(X, V) X.functionField b, ?_⟩
-    rw [div_pow, hF, ← hab, map_mul, map_pow]
-    field_simp
-    ring
-
-end SecRoot
-
-open SecRoot in
-theorem _root_.AlgebraicGeometry.exists_pow_eq_of_section_fromNormalization_kummer
+theorem exists_pow_eq_of_section_fromNormalization_kummer
     {X : Scheme.{u}} [IsIntegral X] (k : ℕ) (g : X.functionField) (_hg : g ≠ 0)
     (s : X ⟶ (Spec.map (CommRingCat.ofHom (algebraMap X.functionField
         (AdjoinRoot (Polynomial.X ^ k - Polynomial.C g : Polynomial X.functionField)))) ≫
@@ -174,25 +83,27 @@ theorem _root_.AlgebraicGeometry.exists_pow_eq_of_section_fromNormalization_kumm
         (AdjoinRoot (Polynomial.X ^ k - Polynomial.C g : Polynomial X.functionField)))) ≫
       X.fromSpecStalk (genericPoint X)).fromNormalization = 𝟙 X) :
     ∃ f : X.functionField, f ^ k = g := by
-  let V : X.Opens := (X.affineCover.f (X.affineCover.idx (genericPoint X))).opensRange
-  have hV : IsAffineOpen V := isAffineOpen_opensRange _
-  have hηV : genericPoint X ∈ V := X.affineCover.covers _
-  refine exists_pow_eq k g _ s hs V hV hηV
-    (((Spec (CommRingCat.of (AdjoinRoot (Polynomial.X ^ k - Polynomial.C g : Polynomial
-      X.functionField)))).presheaf.map
-        (homOfLE le_top).op).hom.comp
-      (Scheme.ΓSpecIso (CommRingCat.of
-        (AdjoinRoot (Polynomial.X ^ k - Polynomial.C g : Polynomial X.functionField)))).inv.hom) ?_
-  intro c
-  rw [comp_app_apply, Scheme.fromSpecStalk_app hηV, CommRingCat.comp_apply, CommRingCat.comp_apply]
-  erw [app_map_top]
-  have hnat := congrArg (fun ψ => ψ.hom (X.presheaf.germ V (genericPoint X) hηV c))
-    (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap X.functionField
-      (AdjoinRoot (Polynomial.X ^ k - Polynomial.C g : Polynomial X.functionField)))))
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, CommRingCat.hom_ofHom]
-    at hnat
-  simp only [RingHom.coe_comp, Function.comp_apply]
-  erw [← hnat]
-  exact map_op_congr _ _ _
-end AlgebraicCurves.Geometry.Schemes.Proofs.exists_pow_eq_of_section_fromNormalization_kummer
-end ProofImplementation
+  obtain ⟨U, hU, a, ha⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) g
+  obtain ⟨V, aff, hV, inc⟩ := exists_isAffineOpen_mem_and_subset
+    (X := X) (x := genericPoint X) (U := U) hU
+  let t : Γ(X, V) := X.presheaf.map (homOfLE inc).op a
+  have ht : X.presheaf.germ V (genericPoint X) hV t = g :=
+    (X.presheaf.germ_res_apply (homOfLE inc) _ hV a).trans ha
+  let P : Polynomial X.functionField := Polynomial.X ^ k - Polynomial.C g
+  let B := CommRingCat.of (AdjoinRoot P)
+  let i : X.presheaf.stalk (genericPoint X) ⟶ B := CommRingCat.ofHom
+    (algebraMap X.functionField (AdjoinRoot P))
+  let q := Spec.map i ≫ X.fromSpecStalk (genericPoint X)
+  let j : B ⟶ Γ(Spec B, q ⁻¹ᵁ V) :=
+    (Scheme.ΓSpecIso B).inv ≫ (Spec B).presheaf.map (homOfLE le_top).op
+  have eq : j.hom (AdjoinRoot.root P) ^ k = q.app V t := by
+    rw [← map_pow, show AdjoinRoot.root P ^ k = i g from root_X_pow_sub_C_pow k g]
+    unfold q
+    rw [Scheme.generic_coordinates hV]
+    exact congrArg j (congrArg i ht.symm)
+  obtain ⟨b, hb⟩ := q.root_of_normalization_section s hs aff k t _ eq
+  refine ⟨(X.presheaf.germ V (genericPoint X) hV).hom b, ?_⟩
+  rw [← map_pow, hb]
+  exact ht
+
+end AlgebraicGeometry

@@ -1,13 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.EtaleCohomology.Classical.EtaleRestriction
 public import Nyll.EtaleCohomology.Classical.Etale
-public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
@@ -38,6 +38,8 @@ universe u
 open AlgebraicGeometry CategoryTheory Limits Opposite Abelian
 
 namespace EtaleCohomology
+
+attribute [local instance] smallEtaleGrothendieck
 
 variable {X : Scheme.{u}} {ι : Type u} (U : ι → X.Etale)
 
@@ -104,28 +106,7 @@ of the original component cohomologies, in every degree. -/
 def etaleFiniteSigmaCohomologyEquiv
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
     Sheaf.H'.{u} F n (etaleSigma U) ≃+ ∀ i, Sheaf.H'.{u} F n (U i) :=
-  Ext.biproductAddEquiv
+  Ext.biproductAddEquiv.{u}
     (biconeIsBilimitOfColimitCoconeOfIsColimit (etaleSigmaFreeAbelianIsColimit U)) F n
-
-/-- Each coordinate is the actual original cohomology restriction. -/
-theorem etaleFiniteSigmaCohomologyEquiv_apply
-    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ)
-    (a : Sheaf.H'.{u} F n (etaleSigma U)) (i : ι) :
-    etaleFiniteSigmaCohomologyEquiv U F n a i =
-      (F.cohomologyPresheaf n).map (etaleSigmaInj U i).op a := rfl
-
-/-- The finite-union comparison commutes with every original
-coefficient morphism, including the original cyclic reductions. -/
-theorem etaleFiniteSigmaCohomologyEquiv_naturality
-    {F G : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}} (η : F ⟶ G) (n : ℕ)
-    (a : Sheaf.H'.{u} F n (etaleSigma U)) (i : ι) :
-    etaleFiniteSigmaCohomologyEquiv U G n
-        (((Sheaf.cohomologyPresheafFunctor X.smallEtaleTopology n).map η).app
-          (op (etaleSigma U)) a) i =
-      ((Sheaf.cohomologyPresheafFunctor X.smallEtaleTopology n).map η).app (op (U i))
-        (etaleFiniteSigmaCohomologyEquiv U F n a i) :=
-  (ConcreteCategory.congr_hom
-    (((Sheaf.cohomologyPresheafFunctor X.smallEtaleTopology n).map η).naturality
-      (etaleSigmaInj U i).op) a).symm
 
 end EtaleCohomology

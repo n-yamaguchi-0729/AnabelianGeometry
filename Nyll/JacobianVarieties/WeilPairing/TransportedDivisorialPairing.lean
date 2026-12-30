@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.JacobianVarieties.WeilPairing.CharZeroNondegeneracy
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPairSemilinearSmul
+public import Nyll.JacobianVarieties.WeilPairing.Divisorial
 
 /-!
 # The divisorial pairing on an identified finite torsion group

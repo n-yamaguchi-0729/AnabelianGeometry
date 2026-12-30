@@ -1,7 +1,9 @@
 module
 
+public import Nyll.SchemeTheory.FunctionFields.GenericPointNaturality
+
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +54,8 @@ theorem exists_schemeIso_genericAmbientEquiv
     exact congrArg (fun r : Y.functionField →+* Ω => Spec.map (CommRingCat.ofHom r)) hm
   have hgen : Spec.map (CommRingCat.ofHom τ.toRingHom) ≫
       Y.fromSpecStalk (genericPoint Y) = X.fromSpecStalk (genericPoint X) ≫ I.hom :=
-    functionFieldMap_genericPoint I.hom I.hom.homeomorph.surjective.denseRange
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk I.hom
+      I.hom.homeomorph.surjective.denseRange
   change Spec.map (CommRingCat.ofHom a.toRingHom) ≫
       (ξ Y.functionField Λ ≫ Y.fromSpecStalk (genericPoint Y)) =
     (ξ X.functionField Ω ≫ X.fromSpecStalk (genericPoint X)) ≫ I.hom

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -97,7 +97,7 @@ theorem finite_integralFunctionUnits :
       have hord : v.ord ((x : Kˣ) : K) = 0 :=
         (IdeleGroup.localOrder_algebraMap v (x : Kˣ)).symm.trans
           ((IdeleGroup.localOrder_eq_zero_iff v _).mpr (x.property v))
-      simpa only [Finsupp.zero_apply, neg_zero] using hord.ge⟩
+      simpa only [zero_apply, neg_zero] using hord.ge⟩
   apply Finite.of_injective f
   intro x y hxy
   apply Subtype.ext

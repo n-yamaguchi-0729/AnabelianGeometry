@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 
 public import Nyll.AlgebraicCurves.FunctionFields.Tsen.ActualUnitGaloisH2OfTsen
 public import Nyll.EtaleCohomology.Classical.FieldGaloisDescent
@@ -29,6 +31,8 @@ open CategoryTheory Limits AlgebraicGeometry
 open EtaleCohomology
 
 namespace AlgebraicCurve
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 /-- Tsen and actual finite-Galois descent give vanishing of derived
 etale H1 for the quotient of an injective sheaf by Gm. -/

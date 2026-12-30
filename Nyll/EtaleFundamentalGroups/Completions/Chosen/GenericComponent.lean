@@ -75,24 +75,6 @@ theorem completedBaseChangeChosenPrime_isMaximal_liesOver
     (tensorProduct_map_liesOver_maximalIdeal_of_residueFieldMap_bijective
       (R := R) (R' := R') Q hmax hres)
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsDomain R']
-  [IsLocalRing R'] [IsLocalHom (algebraMap R R')] [IsDomain C]
-  [Module.Finite R C] [FaithfulSMul R C] in
-/-- The selected completed closed prime contracts to the specified `Q`. -/
-theorem completedBaseChangeChosenPrime_comap_right
-    (Q : Ideal C) :
-    let U := completedFiniteBaseChange (R := R) (R' := R') (C := C)
-    let : Algebra C U := Algebra.TensorProduct.rightAlgebra
-    (completedBaseChangeChosenPrime (R := R) (R' := R') Q).comap
-        (algebraMap C U) = Q := by
-  intro U sharedOwner2
-  let : Module.FaithfullyFlat C U :=
-    Module.FaithfullyFlat.of_linearEquiv
-      (R := C) (M := C ⊗[R] R')
-      (Algebra.TensorProduct.commRight R C R').symm.toLinearEquiv
-  simpa only [completedBaseChangeChosenPrime] using
-    (Ideal.comap_map_eq_self_of_faithfullyFlat (B := U) Q)
-
 omit [IsDomain R'] in
 /-- Ramification at the selected completed closed prime is exactly the
 ramification at the original `Q`. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,22 +66,5 @@ theorem exists_injective_fieldGalois_cocycle_primitive
   rw [he] at hact
   rw [hact]
   exact h.trans (congrArg c he)
-
-/-- The actual field-section representation of an injective etale sheaf
-has zero first group cohomology. -/
-theorem fieldGaloisSheafSections_H1_eq_zero_of_injective
-    (K L : Type) [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    (F : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{0}) [Injective F]
-    (x : groupCohomology (fieldGaloisSheafSectionsRep K L F) 1) : x = 0 := by
-  refine groupCohomology.H1_induction_on x ?_
-  intro c
-  apply (groupCohomology.H1π_eq_zero_iff c).mpr
-  obtain ⟨s, hs⟩ := exists_injective_fieldGalois_cocycle_primitive K L F c
-    ((groupCohomology.mem_cocycles₁_iff c).mp c.property)
-  change ∃ s, (groupCohomology.d₀₁ (fieldGaloisSheafSectionsRep K L F)).hom s = ⇑c
-  refine ⟨s, ?_⟩
-  funext σ
-  exact hs σ
 
 end EtaleCohomology

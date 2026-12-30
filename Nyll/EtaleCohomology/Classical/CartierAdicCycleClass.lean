@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,15 +74,6 @@ theorem finiteEffectiveCartierCycleClass_reduction
     ellPowerKummerH1QuotientReduction_mk] at h
   exact h
 
-/-- The finite class lies in the actual Kummer kernel inside the original
-finite cohomology; the ambient H²(Gm) is not assumed to vanish. -/
-theorem finiteEffectiveCartierCycleClass_toMultiplicativeGroup
-    (n : ℕ) (D : Scheme.EffectiveCartierDivisor X) :
-    finiteLevelH2ToMultiplicativeGroup c ℓ hℓ n
-      (finiteEffectiveCartierCycleClass c ℓ hℓ n D) = 0 :=
-  (finiteLevelKummerH1QuotientEquivH2Kernel c ℓ hℓ n
-    (QuotientAddGroup.mk (effectiveCartierMultiplicativeGroupH1 D))).property
-
 /-- The actual compatible family of the divisor's original finite cycle
 classes, as an element of the original integral ℓ-adic cohomology. -/
 def integralEffectiveCartierCycleClass (D : Scheme.EffectiveCartierDivisor X) :
@@ -101,30 +92,5 @@ integral class with `1` in ℚℓ. -/
 def rationalEffectiveCartierCycleClass (D : Scheme.EffectiveCartierDivisor X) :
     rationalEllAdicCohomology ℓ X 2 :=
   (1 : ℚ_[ℓ]) ⊗ₜ[ℤ_[ℓ]] integralEffectiveCartierCycleClass c ℓ hℓ D
-
-/-- The empty divisor is zero at every original finite level. -/
-theorem finiteEffectiveCartierCycleClass_empty (n : ℕ) :
-    finiteEffectiveCartierCycleClass c ℓ hℓ n
-      (Scheme.EffectiveCartierDivisor.empty X) = 0 := by
-  apply (finiteLevelKummerCohomologyEquiv c ℓ hℓ n 2).injective
-  rw [finiteEffectiveCartierCycleClass_kummer, map_zero, effectiveCartierCycleClass_empty]
-
-/-- The empty divisor is zero in the actual integral inverse limit. -/
-theorem integralEffectiveCartierCycleClass_empty :
-    integralEffectiveCartierCycleClass c ℓ hℓ
-      (Scheme.EffectiveCartierDivisor.empty X) = 0 := by
-  apply ellAdicCohomology_ext X ℓ 2
-  intro n
-  rw [integralEffectiveCartierCycleClass_projection, map_zero,
-    finiteEffectiveCartierCycleClass_empty]
-
-/-- The empty divisor is zero after the actual rational scalar extension. -/
-theorem rationalEffectiveCartierCycleClass_empty :
-    rationalEffectiveCartierCycleClass c ℓ hℓ
-      (Scheme.EffectiveCartierDivisor.empty X) = 0 := by
-  change ((1 : ℚ_[ℓ]) ⊗ₜ[ℤ_[ℓ]] integralEffectiveCartierCycleClass c ℓ hℓ
-    (Scheme.EffectiveCartierDivisor.empty X) :
-      ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicCohomology X ℓ 2) = 0
-  rw [integralEffectiveCartierCycleClass_empty, TensorProduct.tmul_zero]
 
 end EtaleCohomology

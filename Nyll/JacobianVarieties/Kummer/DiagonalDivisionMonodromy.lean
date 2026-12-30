@@ -42,6 +42,8 @@ open AlgebraicCurve EtaleFundamentalGroups.Cohomology
 
 namespace JacobianVarieties.Kummer
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 variable {K : Type u} [Field K] [IsSepClosed K] {C : Scheme.{u}} [IsIntegral C]
   {c : C ⟶ Spec (.of K)} {ε : SchemeHomOver (𝟙 (Spec (.of K))) c}
   {P : SubPicGroupCondition c ε} {D : RelativePic0Designation K c}
@@ -65,31 +67,31 @@ include hi in
 is a point of the original multiplication fibre. -/
 def divisionGenericMultiplicationFiberLift
     (z : (FiniteEtale.fiber (η ≫ q)).obj Y) :
-    (FiniteEtale.fiber (η ≫ q ≫ a.1)).obj W :=
-  (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.1) W).symm
+    (FiniteEtale.fiber (η ≫ q ≫ a.val)).obj W :=
+  (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.val) W).symm
     (Over.homMk
       ((FiniteEtale.fiberObjEquivHom (η ≫ q) Y z).left ≫ i ≫
-        (h.divisionPoint a (n : ℕ)).1)
+        (h.divisionPoint a (n : ℕ)).val)
       (by
-        have hi' : i ≫ pullback.fst a.1 ((G).schemeNsmul (n : ℕ)) = Y.hom := hi
+        have hi' : i ≫ pullback.fst a.val ((G).schemeNsmul (n : ℕ)) = Y.hom := hi
         have hz : (FiniteEtale.fiberObjEquivHom (η ≫ q) Y z).left ≫ Y.hom = η ≫ q :=
           (FiniteEtale.fiberObjEquivHom (η ≫ q) Y z).w
         change ((FiniteEtale.fiberObjEquivHom (η ≫ q) Y z).left ≫ i ≫
-          pullback.snd a.1 ((G).schemeNsmul (n : ℕ))) ≫ (G).schemeNsmul (n : ℕ) =
-            η ≫ q ≫ a.1
+          pullback.snd a.val ((G).schemeNsmul (n : ℕ))) ≫ (G).schemeNsmul (n : ℕ) =
+            η ≫ q ≫ a.val
         rw [Category.assoc, Category.assoc, ← pullback.condition,
           ← Category.assoc i, hi', ← Category.assoc]
-        exact (congrArg (· ≫ a.1) hz).trans (Category.assoc _ _ _)))
+        exact (congrArg (· ≫ a.val) hz).trans (Category.assoc _ _ _)))
 
 omit [IsSepClosed K] in
 /-- The multiplication lift has exactly the original geometric division
 point as its underlying scheme morphism. -/
 theorem divisionGenericMultiplicationFiberLift_left
     (z : (FiniteEtale.fiber (η ≫ q)).obj Y) :
-    (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.1) W
+    (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.val) W
       (divisionGenericMultiplicationFiberLift h a n hn Y i hi z)).left =
         (FiniteEtale.fiberObjEquivHom (η ≫ q) Y z).left ≫ i ≫
-          (h.divisionPoint a (n : ℕ)).1 := by
+          (h.divisionPoint a (n : ℕ)).val := by
   unfold divisionGenericMultiplicationFiberLift
   rw [Equiv.apply_symm_apply]
   rfl
@@ -102,17 +104,17 @@ theorem divisionGenericMultiplicationFiberLift_field_action
     (z : (FiniteEtale.fiber (η ≫ q)).obj Y) :
     let γ := toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ
     let gC := FiniteEtale.fundamentalGroupHom q η γ
-    let gD := FiniteEtale.fundamentalGroupHom (q ≫ a.1) η γ
+    let gD := FiniteEtale.fundamentalGroupHom (q ≫ a.val) η γ
     gD.asIso.hom.app W (divisionGenericMultiplicationFiberLift h a n hn Y i hi z) =
       divisionGenericMultiplicationFiberLift h a n hn Y i hi (gC.asIso.hom.app Y z) := by
   intro γ gC gD
-  apply (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.1) W).injective
+  apply (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.val) W).injective
   apply Over.OverMorphism.ext
   rw [divisionGenericMultiplicationFiberLift_left h a n hn Y i hi (gC.asIso.hom.app Y z)]
   have hD := FiniteEtale.fundamentalGroupHom_field_fiberLift
-    (q ≫ a.1) W σ (divisionGenericMultiplicationFiberLift h a n hn Y i hi z)
+    (q ≫ a.val) W σ (divisionGenericMultiplicationFiberLift h a n hn Y i hi z)
   have hC := FiniteEtale.fundamentalGroupHom_field_fiberLift q Y σ z
-  change (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.1) W
+  change (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.val) W
     (gD.asIso.hom.app W (divisionGenericMultiplicationFiberLift h a n hn Y i hi z))).left = _ at hD
   change (FiniteEtale.fiberObjEquivHom (η ≫ q) Y (gC.asIso.hom.app Y z)).left = _ at hC
   rw [hD, divisionGenericMultiplicationFiberLift_left h a n hn Y i hi z, hC]
@@ -122,18 +124,18 @@ include i hi in
 /-- Fixing the original parameter point fixes its actual multiplication
 lift, so transport to the origin has zero actual torsion coordinate. -/
 theorem divisionGenericMonodromy_eq_zero_of_fixes
-    (τ : FiniteEtale.fiber (η ≫ q ≫ a.1) ≅
-      FiniteEtale.fiber ((G).one (𝟙 (Spec (.of K)))).1)
+    (τ : FiniteEtale.fiber (η ≫ q ≫ a.val) ≅
+      FiniteEtale.fiber ((G).one (𝟙 (Spec (.of K)))).val)
     (σ : Ω ≃ₐ[C.functionField] Ω)
     (z : (FiniteEtale.fiber (η ≫ q)).obj Y)
     (hz : (FiniteEtale.fundamentalGroupHom q η
       (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ)).asIso.hom.app Y z = z) :
     RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
       (continuousConjAut τ
-        (FiniteEtale.fundamentalGroupHom (q ≫ a.1) η
+        (FiniteEtale.fundamentalGroupHom (q ≫ a.val) η
           (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ))) = 0 := by
   let γ := toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ
-  let g := FiniteEtale.fundamentalGroupHom (q ≫ a.1) η γ
+  let g := FiniteEtale.fundamentalGroupHom (q ≫ a.val) η γ
   let v := divisionGenericMultiplicationFiberLift h a n hn Y i hi z
   have hv : g.asIso.hom.app W v = v :=
     (divisionGenericMultiplicationFiberLift_field_action h a n hn Y i hi σ z).trans
@@ -154,8 +156,8 @@ point as the actual second-minus-first division difference. Both geometric
 points are supplied by the original maps from that overlap. -/
 theorem divisionGenericMonodromy_eq_of_constant_difference
     (Z : FiniteEtale C) (m₀ m₁ : Z ⟶ Y)
-    (τ : FiniteEtale.fiber (η ≫ q ≫ a.1) ≅
-      FiniteEtale.fiber ((G).one (𝟙 (Spec (.of K)))).1)
+    (τ : FiniteEtale.fiber (η ≫ q ≫ a.val) ≅
+      FiniteEtale.fiber ((G).one (𝟙 (Spec (.of K)))).val)
     (σ : Ω ≃ₐ[C.functionField] Ω)
     (z : (FiniteEtale.fiber (η ≫ q)).obj Z)
     (t : ProCGroups.torsionLevel ((G).AlgPoints hc K) n) :
@@ -179,7 +181,7 @@ theorem divisionGenericMonodromy_eq_of_constant_difference
           (FiniteEtale.fiber (η ≫ q)).map m₁ z →
         RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
           (continuousConjAut τ
-            (FiniteEtale.fundamentalGroupHom (q ≫ a.1) η
+            (FiniteEtale.fundamentalGroupHom (q ≫ a.val) η
               (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ))) = t := by
   intro s x y v hconstant hz
   let z₀ := (FiniteEtale.fiber (η ≫ q)).map m₀ z
@@ -188,11 +190,11 @@ theorem divisionGenericMonodromy_eq_of_constant_difference
   let v₁ := divisionGenericMultiplicationFiberLift h a n hn Y i hi z₁
   let t₀ := RelativeGroupLaw.UnitMultiplication.torsionPointSection G hc ⟨n, hn⟩ t
   let d := RelativeGroupLaw.UnitMultiplication.torsionDeckTranslation G hc ⟨n, hn⟩ t
-  have htranslation : (postComp (h.divisionPoint a (n : ℕ)) x).1 ≫ (G).translate t₀ =
-      (postComp (h.divisionPoint a (n : ℕ)) y).1 := by
+  have htranslation : (postComp (h.divisionPoint a (n : ℕ)) x).val ≫ (G).translate t₀ =
+      (postComp (h.divisionPoint a (n : ℕ)) y).val := by
     let : Group (SchemeHomOver s D.toBase) := (G).pointGroup s
     rw [(G).point_comp_translate s (postComp (h.divisionPoint a (n : ℕ)) x) t₀]
-    change (postComp (h.divisionPoint a (n : ℕ)) x * postComp t₀ v).1 = _
+    change (postComp (h.divisionPoint a (n : ℕ)) x * postComp t₀ v).val = _
     rw [hconstant]
     apply congrArg Subtype.val
     change (postComp (h.divisionPoint a (n : ℕ)) x) *
@@ -209,37 +211,37 @@ theorem divisionGenericMonodromy_eq_of_constant_difference
     (FiniteEtale.fiberObjEquivHom_naturality (η ≫ q) m₀ z).symm
   have hm₁ := congrArg (fun r : Over.mk (η ≫ q) ⟶ Y.toComma => r.left)
     (FiniteEtale.fiberObjEquivHom_naturality (η ≫ q) m₁ z).symm
-  have hd := congrArg (fun r : Over.mk (η ≫ q ≫ a.1) ⟶ (W).toComma => r.left)
-    (FiniteEtale.fiberObjEquivHom_naturality (η ≫ q ≫ a.1) d.asIso.hom v₀).symm
+  have hd := congrArg (fun r : Over.mk (η ≫ q ≫ a.val) ⟶ (W).toComma => r.left)
+    (FiniteEtale.fiberObjEquivHom_naturality (η ≫ q ≫ a.val) d.asIso.hom v₀).symm
   change (FiniteEtale.fiberObjEquivHom (η ≫ q) Y z₀).left =
     (FiniteEtale.fiberObjEquivHom (η ≫ q) Z z).left ≫ m₀.left at hm₀
   change (FiniteEtale.fiberObjEquivHom (η ≫ q) Y z₁).left =
     (FiniteEtale.fiberObjEquivHom (η ≫ q) Z z).left ≫ m₁.left at hm₁
-  change (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.1) W
-    ((FiniteEtale.fiber (η ≫ q ≫ a.1)).map d.asIso.hom v₀)).left =
-      (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.1) W v₀).left ≫ (G).translate t₀ at hd
-  have hmap : v₁ = (FiniteEtale.fiber (η ≫ q ≫ a.1)).map d.asIso.hom v₀ := by
-    apply (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.1) W).injective
+  change (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.val) W
+    ((FiniteEtale.fiber (η ≫ q ≫ a.val)).map d.asIso.hom v₀)).left =
+      (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.val) W v₀).left ≫ (G).translate t₀ at hd
+  have hmap : v₁ = (FiniteEtale.fiber (η ≫ q ≫ a.val)).map d.asIso.hom v₀ := by
+    apply (FiniteEtale.fiberObjEquivHom (η ≫ q ≫ a.val) W).injective
     apply Over.OverMorphism.ext
     rw [hd, divisionGenericMultiplicationFiberLift_left h a n hn Y i hi z₁,
       divisionGenericMultiplicationFiberLift_left h a n hn Y i hi z₀, hm₀, hm₁]
     let p := (FiniteEtale.fiberObjEquivHom (η ≫ q) Z z).left
-    have ht : (m₀.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).1) ≫ (G).translate t₀ =
-        m₁.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).1 := by
+    have ht : (m₀.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).val) ≫ (G).translate t₀ =
+        m₁.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).val := by
       calc
-        _ = ((m₀.left ≫ i) ≫ (h.divisionPoint a (n : ℕ)).1) ≫ (G).translate t₀ :=
+        _ = ((m₀.left ≫ i) ≫ (h.divisionPoint a (n : ℕ)).val) ≫ (G).translate t₀ :=
           congrArg (· ≫ (G).translate t₀) (Category.assoc _ _ _).symm
-        _ = (m₁.left ≫ i) ≫ (h.divisionPoint a (n : ℕ)).1 := htranslation
+        _ = (m₁.left ≫ i) ≫ (h.divisionPoint a (n : ℕ)).val := htranslation
         _ = _ := Category.assoc _ _ _
     calc
-      p ≫ m₁.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).1 =
-          p ≫ ((m₀.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).1) ≫ (G).translate t₀) :=
+      p ≫ m₁.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).val =
+          p ≫ ((m₀.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).val) ≫ (G).translate t₀) :=
         congrArg (p ≫ ·) ht.symm
-      _ = (p ≫ m₀.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).1) ≫ (G).translate t₀ :=
+      _ = (p ≫ m₀.left ≫ i ≫ (h.divisionPoint a (n : ℕ)).val) ≫ (G).translate t₀ :=
         (Category.assoc _ _ _).symm
   let γ := toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ
-  let g := FiniteEtale.fundamentalGroupHom (q ≫ a.1) η γ
-  have hv : g.asIso.hom.app W v₀ = (FiniteEtale.fiber (η ≫ q ≫ a.1)).map d.asIso.hom v₀ :=
+  let g := FiniteEtale.fundamentalGroupHom (q ≫ a.val) η γ
+  have hv : g.asIso.hom.app W v₀ = (FiniteEtale.fiber (η ≫ q ≫ a.val)).map d.asIso.hom v₀ :=
     (divisionGenericMultiplicationFiberLift_field_action h a n hn Y i hi σ z₀).trans
       ((congrArg (divisionGenericMultiplicationFiberLift h a n hn Y i hi) hz).trans hmap)
   have hτg : τ.hom.app W (g.asIso.hom.app W v₀) =
@@ -280,8 +282,8 @@ theorem divisionWeilPullbackCharacter_eq_one_of_fixes
     ∀ ν : Pic0.torsion K F (n : ℕ) →+
         Sheaf.H.{u} ((constantSheaf D.P.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1,
       (∀ (x : Pic0.torsion K F (n : ℕ))
-        (g : π₁ᵉᵗ(((G).one (𝟙 (Spec (.of K)))).1)),
-        ((finiteH1CharacterEquiv A ((G).one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+        (g : π₁ᵉᵗ(((G).one (𝟙 (Spec (.of K)))).val)),
+        ((finiteH1CharacterEquiv A ((G).one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
           rootsOfUnity (n : ℕ) K).val.val =
             w.pair x (τn.symm
               (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩ g))) →
@@ -289,18 +291,18 @@ theorem divisionWeilPullbackCharacter_eq_one_of_fixes
         (z : (FiniteEtale.fiber (η ≫ q)).obj Y)
         (g : π₁ᵉᵗ(η ≫ q)),
         g.asIso.hom.app Y z = z →
-          h1Character A (η ≫ q) (constantCohomologyPullback a.1 A 1 (ν t)) g = 1 := by
+          h1Character A (η ≫ q) (constantCohomologyPullback a.val A 1 (ν t)) g = 1 := by
   intro htop hdiscrete A hAtop hAdiscrete hconnected ν hν t z g hg
   classical
   obtain ⟨σ, rfl⟩ := FiniteEtale.genericFieldAction_surjective C Ω g
   let γ := toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ
   let τ := Classical.choice
-    (FiniteEtale.nonempty_fiber_iso (η ≫ q ≫ a.1) ((G).one (𝟙 (Spec (.of K)))).1)
+    (FiniteEtale.nonempty_fiber_iso (η ≫ q ≫ a.val) ((G).one (𝟙 (Spec (.of K)))).val)
   have hzero := divisionGenericMonodromy_eq_zero_of_fixes h a n hn Y i hi τ σ z hg
   have hchain := h1Character_pullback_fundamentalGroupHom_conj
-    q a.1 η ((G).one (𝟙 (Spec (.of K)))).1 τ A (ν t) γ
+    q a.val η ((G).one (𝟙 (Spec (.of K)))).val τ A (ν t) γ
   have hw := hν t
-    (continuousConjAut τ (FiniteEtale.fundamentalGroupHom (q ≫ a.1) η γ))
+    (continuousConjAut τ (FiniteEtale.fundamentalGroupHom (q ≫ a.val) η γ))
   rw [hzero, map_zero, w.pair_zero_right] at hw
   apply Subtype.ext
   apply Units.ext

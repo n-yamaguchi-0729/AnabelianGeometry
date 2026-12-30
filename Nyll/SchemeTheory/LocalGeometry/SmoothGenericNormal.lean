@@ -10,7 +10,7 @@ public import Nyll.SchemeTheory.LocalGeometry.ConnectedDomainStalks
 public import Nyll.SchemeTheory.LocalGeometry.SmoothRegularStalks
 public import Nyll.SchemeTheory.Normalization.Normal
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
@@ -58,7 +58,7 @@ theorem Smooth.isNormalIntegral_of_isIntegral
   intro x
   let : IsRegularLocalRing (X.presheaf.stalk x) :=
     Smooth.isRegularLocalRing_stalk_over_spec f x
-  exact SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing _
+  exact _root_.isIntegrallyClosed_of_isRegularLocalRing _
 
 /-- The actual principal-open base change of a smooth geometrically
 connected family over a regular domain is integral. -/
@@ -97,6 +97,6 @@ theorem Smooth.isNormalIntegral_awayBaseChange_of_geometricallyConnected
   intro x
   have : IsRegularLocalRing ((pullback f η).presheaf.stalk x) :=
     Smooth.isRegularLocalRing_stalk_over_spec (pullback.fst f η ≫ f) x
-  exact SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing _
+  exact _root_.isIntegrallyClosed_of_isRegularLocalRing _
 
 end AlgebraicGeometry

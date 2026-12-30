@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ theorem mem_range_includeRight_of_galoisFixed
       simp only [AlgHom.id_apply, Algebra.smul_def, AlgEquiv.toAlgHom_apply,
         AlgEquiv.commutes, map_mul]
     | add y z hy hz =>
-      simp only [map_add, Finsupp.add_apply, hy, hz]
+      simp only [map_add, add_apply, hy, hz]
   have hCoeff (i : Module.Free.ChooseBasisIndex k A) :
       B.repr x i ∈ Set.range (algebraMap k K) := by
     apply (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr

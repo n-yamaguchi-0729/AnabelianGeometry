@@ -78,7 +78,7 @@ def toKummerSubgroup (E : KummerExtension K Omega n) : KummerSubgroup K n :=
 radical as carrier. -/
 @[simp]
 theorem toKummerSubgroup_carrier (E : KummerExtension K Omega n) :
-    (E.toKummerSubgroup).1 =
+    (E.toKummerSubgroup).val =
       finiteKummerRadicalSubgroup
         (K := K) (L := E.toIntermediateField) n :=
   rfl
@@ -93,11 +93,11 @@ def kummerExtensionOfSubgroup
     (n : ℕ+) (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (Delta : KummerSubgroup K n) : KummerExtension K Omega n where
   toIntermediateField :=
-    kummerRadicalExtension (K := K) (Omega := Omega) n Delta.1
-  toIsGalois := kummerRadicalExtension_isGalois n Delta.1
+    kummerRadicalExtension (K := K) (Omega := Omega) n Delta.val
+  toIsGalois := kummerRadicalExtension_isGalois n Delta.val
   toIsMulCommutative :=
-    kummerRadicalExtension_isMulCommutative n hmu Delta.1
-  exponent := kummerRadicalExtension_galois_pow_eq_one n hmu Delta.1
+    kummerRadicalExtension_isMulCommutative n hmu Delta.val
+  exponent := kummerRadicalExtension_galois_pow_eq_one n hmu Delta.val
 
 /-- The extension built from a Kummer subgroup has the expected intermediate field. -/
 @[simp]
@@ -106,7 +106,7 @@ theorem kummerExtensionOfSubgroup_toIntermediateField
     (Delta : KummerSubgroup K n) :
     (kummerExtensionOfSubgroup
       (K := K) (Omega := Omega) n hmu Delta).toIntermediateField =
-      kummerRadicalExtension (K := K) (Omega := Omega) n Delta.1 :=
+      kummerRadicalExtension (K := K) (Omega := Omega) n Delta.val :=
   rfl
 
 /-- Admissible Kummer subgroups are equivalent to abelian Galois
@@ -134,7 +134,7 @@ theorem kummerSubgroupEquivKummerExtension_apply_toIntermediateField
     (Delta : KummerSubgroup K n) :
     ((kummerSubgroupEquivKummerExtension
       (K := K) (Omega := Omega) n hn hmu) Delta).toIntermediateField =
-      kummerRadicalExtension (K := K) (Omega := Omega) n Delta.1 :=
+      kummerRadicalExtension (K := K) (Omega := Omega) n Delta.val :=
   rfl
 
 /-- The inverse Kummer correspondence recovers the radical subgroup carrier. -/
@@ -144,7 +144,7 @@ theorem kummerSubgroupEquivKummerExtension_symm_apply_carrier
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (E : KummerExtension K Omega n) :
     ((kummerSubgroupEquivKummerExtension
-      (K := K) (Omega := Omega) n hn hmu).symm E).1 =
+      (K := K) (Omega := Omega) n hn hmu).symm E).val =
       finiteKummerRadicalSubgroup
         (K := K) (L := E.toIntermediateField) n :=
   rfl

@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.MarkedPoleRiemannRoch
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.ChosenPlaceMarkedResidueSections
 public import Nyll.SchemeTheory.Morphisms.AffineChartPullback
@@ -42,7 +43,7 @@ theorem markedPolePower_comap_of_cartesianSection
       _ = _ := congrArg Scheme.Hom.ker hSect.isoPullback_hom_fst
   induction N with
   | zero => simp only [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.comap_top]
-  | succ N ih => rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih, hBase]
+  | succ N ih => rw [pow_succ, pow_succ, Stacks.IdealSheaf.comap_mul, ih, hBase]
 
 /-- The map of native single-pole chart sections induced by the chosen
 residue map uses the literal coefficients and the original open. -/

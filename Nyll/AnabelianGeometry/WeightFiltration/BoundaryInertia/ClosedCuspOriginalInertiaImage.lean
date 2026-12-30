@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,7 @@ noncomputable section
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale CategoryTheory CategoryTheory.Limits
 open CategoryTheory.PreGaloisCategory AlgebraicGeometry.SmoothProperCurve AlgebraicCurve
 open SchemeTheory EtaleFundamentalGroups.Inertia AnabelianGeometry.CuspidalInertia
-open ProCGroups ProCGroups.ProC NeronModelInfra
+open NeronModelInfra
 open scoped TensorProduct
 
 namespace AnabelianGeometry.WeightFiltration
@@ -49,7 +49,7 @@ variable
     [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra L (pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap L (pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (pullback (specMap k κ) (i ≫ c)).functionField Ω]
     [Algebra L Ω] [IsScalarTower L (pullback (specMap k κ) (i ≫ c)).functionField Ω]
     [IsSepClosed Ω] [IsSepClosure (pullback (specMap k κ) (i ≫ c)).functionField Ω]

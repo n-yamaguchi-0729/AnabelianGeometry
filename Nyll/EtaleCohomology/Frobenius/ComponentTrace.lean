@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -78,13 +78,14 @@ include hdom in
 fixed components of its inverse arithmetic scheme action. -/
 theorem finiteFieldFrobeniusRationalEllAdicCohomology_trace_components (i m : ℕ)
     [∀ Z : irreducibleComponents XΩ, FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ ((XΩ).reducedIrreducibleComponent Z.1 Z.2) i)] :
+      (rationalEllAdicCohomology ℓ ((XΩ).reducedIrreducibleComponent Z.val Z.property) i)] :
     LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ XΩ i)
         ((finiteFieldFrobeniusRationalEllAdicCohomology k Ω X ℓ i) ^ m) =
       ∑ᶠ Z : {Z : irreducibleComponents XΩ //
           Scheme.irreducibleComponentsIsoEquiv (inverseArithmeticFrobeniusPowerIso k Ω X m) Z = Z},
         LinearMap.trace ℚ_[ℓ]
-          (rationalEllAdicCohomology ℓ ((XΩ).reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+          (rationalEllAdicCohomology ℓ
+            ((XΩ).reducedIrreducibleComponent Z.val.val Z.val.property) i)
           (rationalEllAdicComponentDiagonal (inverseArithmeticFrobeniusPowerIso k Ω X m)
             ℓ i Z.val) := by
   rw [finiteFieldFrobeniusRationalEllAdicCohomology_pow_eq_iso]

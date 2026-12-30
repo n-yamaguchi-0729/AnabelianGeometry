@@ -75,7 +75,7 @@ theorem exists_relativePullbackGlue_finiteEtale_cartesian [∀ i : 𝒰.I₀, Is
   have : ∀ i : G.J, IsFiniteEtale (y' i) := by
     intro i
     exact MorphismProperty.of_isPullback (P := @IsFiniteEtale)
-      (relativePullback_map_isPullback ψ (Y i)).flip
+      (overCoefficientPullback_isPullback ψ (Y i)).flip
       (hyfinite (show 𝒰.I₀ from i))
   have hV' (i j : G.J) : IsPullback (G.f i j) (ℓ' i j) (y' i ≫ 𝒲.f i) (𝒲.f j) := by
     have h₀ : IsPullback (d i j).left (L i j).left (A i).hom (gluingChartOver 𝒰 j).hom := by

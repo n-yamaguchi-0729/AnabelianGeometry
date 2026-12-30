@@ -1,16 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
 
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
@@ -21,12 +17,12 @@ public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OModulePresheafOfModules
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.ShortExactKerModuleTensor
 public import Nyll.SchemeTheory.HomologicalAlgebra.FiniteDimensionalExactSequences
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverFiniteH0SubsingletonH1SectionsOfPushforward
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.SurjectiveAppShortExact
-public import Nyll.SchemeTheory.Modules.Invertible.RankOne
+public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleInvModule
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleModule
@@ -35,295 +31,79 @@ public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverLin
 public import Nyll.SchemeTheory.Modules.Exactness
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.FiniteModules
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.FiniteToOrderedAffineCoverIff
-public import Mathlib.Util.WithWeakNamespace
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafAffSES
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerCharEqAdd
+public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.EquivModulesIso
 
-/-!
-The Euler characteristic change under tensoring with an invertible ideal inverse module.
-Chartwise maps and the thickening short exact sequence give the cohomology dimension identity.
--/
+/-! # Euler numbers for short exact sequences and finite closed subschemes -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs
-namespace Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq
-open _root_.PresheafOfModules.PullbackMonoidal
-  (instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb) in
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal' SheafOfModules.isIso_ihomModelToIhom
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed AlgebraicGeometry.ChowDatumProj.hιN_closed
-attribute [-instance] AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+open CategoryTheory CategoryTheory.MonoidalCategory
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme
 
-namespace Ws31ChiA
+open _root_.AlgebraicGeometry.Scheme.Modules OModulePresheaf
 
-variable {k : Type u} [Field k] {X : Scheme.{u}}
+namespace TwoAffineOpenCover
 
-theorem app_naturality {M N : X.Modules} (φ : M ⟶ N) {U V : X.Opens} (i : V ⟶ U) (m : Γ(M, U)) :
-    φ.app V (M.presheaf.map i.op m) = N.presheaf.map i.op (φ.app U m) :=
-  PresheafOfModules.naturality_apply φ.val i.op m
+variable {k : Type u} [Field k] {Y : Scheme.{u}} (y : Y ⟶ Spec (.of k))
+  (V : Y.TwoAffineOpenCover)
 
-/-- The section map of a module-sheaf morphism as a linear map over the base field. -/
-noncomputable def appₗ (x : X ⟶ Spec (CommRingCat.of k)) {M N : X.Modules} (φ : M ⟶ N) (U :
-  X.Opens) :
-    letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M U
-    letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x N U
-    Γ(M, U) →ₗ[k] Γ(N, U) :=
-  letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M U
-  letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x N U
-  { toFun := fun m => φ.app U m
-    map_add' := fun a b => map_add _ a b
-    map_smul' := fun r m => by
-      change φ.app U ((Scheme.TwoAffineOpenCover.algebraOfHom x U).algebraMap r • m)
-        = (Scheme.TwoAffineOpenCover.algebraOfHom x U).algebraMap r • φ.app U m
-      exact Scheme.Modules.Hom.app_smul φ _ m }
+/-- Euler characteristic computed using the two given affine charts. -/
+def eulerNumber (M : Y.Modules) : ℤ :=
+  (Module.finrank k (V.sectionsOf y M).H0 : ℤ) - Module.finrank k (V.sectionsOf y M).H1
 
-variable (x : X ⟶ Spec (CommRingCat.of k)) (𝒱 : X.TwoAffineOpenCover)
+theorem eulerNumber_iso {M N : Y.Modules} (e : M ≅ N) :
+    V.eulerNumber y M = V.eulerNumber y N :=
+  V.eulerChar_sectionsOf_congr y e
 
-/-- The induced linear map on sections of the first chart. -/
-noncomputable def app0 {M N : X.Modules} (φ : M ⟶ N) : (𝒱.sectionsOf x M).M0 →ₗ[k] (𝒱.sectionsOf x
-  N).M0 :=
-  appₗ x φ 𝒱.U0
+variable {K : Type u} [Field K] {X : Scheme.{u}} (x : X ⟶ Spec (.of K))
+    (W : X.TwoAffineOpenCover)
 
-/-- The induced linear map on sections of the second chart. -/
-noncomputable def app1 {M N : X.Modules} (φ : M ⟶ N) : (𝒱.sectionsOf x M).M1 →ₗ[k] (𝒱.sectionsOf x
-  N).M1 :=
-  appₗ x φ 𝒱.U1
+theorem ordered_eulerNumber (M : X.Modules) :
+    (toOModulePresheaf x M).eulerChar W.toOrderedAffineCover = W.eulerNumber x M := by
+  let F := toOModulePresheaf x M
+  have card : Fintype.card W.toOrderedAffineCover.ι = 2 := by
+    change Fintype.card (ULift.{u} (Fin 2)) = 2
+    rw [Fintype.card_ulift, Fintype.card_fin]
+  change F.eulerChar W.toOrderedAffineCover = _
+  rw [eulerChar_def, card, Finset.sum_range_succ, Finset.sum_range_one, cechFinrank_zero,
+    F.cechFinrank_succ W.toOrderedAffineCover 0, (F.twoChartH0Equiv W).finrank_eq,
+      (F.twoChartHSuccZeroEquiv W).finrank_eq,
+    pow_zero, one_mul, pow_one, neg_one_mul, ← sub_eq_add_neg]
+  rfl
 
-/-- The induced linear map on sections of the chart intersection. -/
-noncomputable def app01 {M N : X.Modules} (φ : M ⟶ N) : (𝒱.sectionsOf x M).M01 →ₗ[k] (𝒱.sectionsOf
-  x N).M01 :=
-  appₗ x φ (𝒱.U0 ⊓ 𝒱.U1)
+/-- Transport additivity to any chosen models of the three terms. -/
+theorem eulerNumber_exact [IsSeparated x] {A B C : X.Modules}
+    (S : ShortComplex X.Modules) (h : S.ShortExact)
+    (a : S.X₁ ≅ A) (b : S.X₂ ≅ B) (c : S.X₃ ≅ C)
+    [B.IsQuasicoherent] [C.IsQuasicoherent]
+    (ha : (toOModulePresheaf x A).CechFinite W.toOrderedAffineCover)
+    (hb : (toOModulePresheaf x B).CechFinite W.toOrderedAffineCover)
+    (hc : (toOModulePresheaf x C).CechFinite W.toOrderedAffineCover) :
+    W.eulerNumber x B = W.eulerNumber x A + W.eulerNumber x C := by
+  let T := W.toOrderedAffineCover
+  have : S.X₂.IsQuasicoherent :=
+    (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso b.symm
+      (inferInstanceAs B.IsQuasicoherent)
+  have : S.X₃.IsQuasicoherent :=
+    (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso c.symm
+      (inferInstanceAs C.IsQuasicoherent)
+  have finite {M N : X.Modules} (i : M ≅ N) :=
+    (nonempty_cechEquiv_ofModules_of_iso x i T).2.2.mpr
+  rw [← W.eulerNumber_iso x a, ← W.eulerNumber_iso x b, ← W.eulerNumber_iso x c,
+    ← W.ordered_eulerNumber x, ← W.ordered_eulerNumber x, ← W.ordered_eulerNumber x]
+  exact eulerChar_eq_add_of_affSES (toOModulePresheafAffSES x S h) T
+    (finite a ha) (finite b hb) (finite c hc)
 
-theorem app0_apply {M N : X.Modules} (φ : M ⟶ N) (m : Γ(M, 𝒱.U0)) :
-    app0 x 𝒱 φ (show (𝒱.sectionsOf x M).M0 from m) = φ.app 𝒱.U0 m := rfl
-theorem app1_apply {M N : X.Modules} (φ : M ⟶ N) (m : Γ(M, 𝒱.U1)) :
-    app1 x 𝒱 φ (show (𝒱.sectionsOf x M).M1 from m) = φ.app 𝒱.U1 m := rfl
-theorem app01_apply {M N : X.Modules} (φ : M ⟶ N) (m : Γ(M, 𝒱.U0 ⊓ 𝒱.U1)) :
-    app01 x 𝒱 φ (show (𝒱.sectionsOf x M).M01 from m) = φ.app (𝒱.U0 ⊓ 𝒱.U1) m := rfl
+end TwoAffineOpenCover
 
-theorem app01_comp_cechDiff {M N : X.Modules} (φ : M ⟶ N) :
-    app01 x 𝒱 φ ∘ₗ (𝒱.sectionsOf x M).cechDiff
-      = (𝒱.sectionsOf x N).cechDiff ∘ₗ (app0 x 𝒱 φ).prodMap (app1 x 𝒱 φ) := by
-  refine LinearMap.ext fun s => ?_
-  obtain ⟨s0, s1⟩ := s
-  simp only [LinearMap.comp_apply, LinearMap.prodMap_apply, TwoChartCech.Sections.cechDiff_apply,
-    map_sub]
-  congr 1
-  · exact app_naturality φ (homOfLE inf_le_right) s1
-  · exact app_naturality φ (homOfLE inf_le_left) s0
+namespace IdealSheafData.IsInvertible
 
-theorem injective_app_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U : X.Opens) :
-    Function.Injective (φ.app U) := by
-  have h : Mono ((Scheme.Modules.toPresheaf X).map φ) := inferInstance
-  have h' : @Mono ((X.Opens)ᵒᵖ ⥤ Ab.{u}) _ _ _ ((Scheme.Modules.toPresheaf X).map φ) := h
-  have hU := (NatTrans.mono_iff_mono_app ((Scheme.Modules.toPresheaf X).map φ)).mp h' (Opposite.op
-    U)
-  exact (AddCommGrpCat.mono_iff_injective _).mp hU
-
-theorem exact_app (S : ShortComplex X.Modules) (hS : S.Exact) [Mono S.f] (U : X.Opens) :
-    Function.Exact (S.f.app U) (S.g.app U) := by
-  intro m
-  constructor
-  · intro hm
-    obtain ⟨e, he⟩ := Scheme.Modules.exists_app_eq_of_exact_of_app_eq_zero S hS U m hm
-    exact ⟨e, he⟩
-  · rintro ⟨e, rfl⟩
-    change (S.f.app U ≫ S.g.app U) e = 0
-    rw [← Scheme.Modules.Hom.comp_app, S.zero, Scheme.Modules.Hom.zero_app]
-    rfl
-
-omit [Field k] in
-theorem exact_prodMap {A₁ A₂ A₃ B₁ B₂ B₃ : Type u} {R : Type u} [CommRing R]
-    [AddCommGroup A₁] [Module R A₁] [AddCommGroup A₂] [Module R A₂] [AddCommGroup A₃] [Module R A₃]
-    [AddCommGroup B₁] [Module R B₁] [AddCommGroup B₂] [Module R B₂] [AddCommGroup B₃] [Module R B₃]
-    {f₁ : A₁ →ₗ[R] A₂} {f₂ : A₂ →ₗ[R] A₃} {g₁ : B₁ →ₗ[R] B₂} {g₂ : B₂ →ₗ[R] B₃}
-    (hf : Function.Exact f₁ f₂) (hg : Function.Exact g₁ g₂) :
-    Function.Exact (f₁.prodMap g₁) (f₂.prodMap g₂) := by
-  rintro ⟨a, b⟩
-  constructor
-  · intro h
-    rw [LinearMap.prodMap_apply, Prod.mk_eq_zero] at h
-    obtain ⟨a', rfl⟩ := (hf a).mp h.1
-    obtain ⟨b', rfl⟩ := (hg b).mp h.2
-    exact ⟨(a', b'), rfl⟩
-  · rintro ⟨⟨a', b'⟩, h⟩
-    rw [LinearMap.prodMap_apply, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    rw [LinearMap.prodMap_apply, Prod.mk_eq_zero]
-    exact ⟨(hf _).mpr ⟨a', rfl⟩, (hg _).mpr ⟨b', rfl⟩⟩
-
-theorem injective_app0 {M N : X.Modules} (φ : M ⟶ N) [Mono φ] : Function.Injective (app0 x 𝒱 φ) :=
-  injective_app_of_mono φ 𝒱.U0
-theorem injective_app1 {M N : X.Modules} (φ : M ⟶ N) [Mono φ] : Function.Injective (app1 x 𝒱 φ) :=
-  injective_app_of_mono φ 𝒱.U1
-theorem injective_app01 {M N : X.Modules} (φ : M ⟶ N) [Mono φ] : Function.Injective (app01 x 𝒱 φ) :=
-  injective_app_of_mono φ _
-
-theorem exact_app0 (S : ShortComplex X.Modules) (hS : S.Exact) [Mono S.f] :
-    Function.Exact (app0 x 𝒱 S.f) (app0 x 𝒱 S.g) := exact_app S hS 𝒱.U0
-theorem exact_app1 (S : ShortComplex X.Modules) (hS : S.Exact) [Mono S.f] :
-    Function.Exact (app1 x 𝒱 S.f) (app1 x 𝒱 S.g) := exact_app S hS 𝒱.U1
-theorem exact_app01 (S : ShortComplex X.Modules) (hS : S.Exact) [Mono S.f] :
-    Function.Exact (app01 x 𝒱 S.f) (app01 x 𝒱 S.g) := exact_app S hS _
-
-theorem chi_additive (S : ShortComplex X.Modules) (hS : S.ShortExact)
-    (htriv : ∀ p : X, ∃ W : X.Opens, p ∈ W ∧
-      Nonempty ((Scheme.Modules.pullback W.ι).obj S.X₁ ≅ SheafOfModules.unit
-        W.toScheme.ringCatSheaf))
-    [FiniteDimensional k (𝒱.sectionsOf x S.X₁).H0] [FiniteDimensional k (𝒱.sectionsOf x S.X₁).H1]
-    [FiniteDimensional k (𝒱.sectionsOf x S.X₃).H0] [FiniteDimensional k (𝒱.sectionsOf x S.X₃).H1] :
-    (Module.finrank k (𝒱.sectionsOf x S.X₂).H0 : ℤ) - Module.finrank k (𝒱.sectionsOf x S.X₂).H1
-      = ((Module.finrank k (𝒱.sectionsOf x S.X₁).H0 : ℤ) - Module.finrank k (𝒱.sectionsOf x
-        S.X₁).H1)
-        + ((Module.finrank k (𝒱.sectionsOf x S.X₃).H0 : ℤ) - Module.finrank k (𝒱.sectionsOf x
-          S.X₃).H1) := by
-  have : Mono S.f := hS.mono_f
-  have hsurj : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (S.g.app U) := fun U hU =>
-    Scheme.Modules.surjective_app_of_shortExact_of_locallyTrivial S hS htriv U hU
-  have hf₁ : Function.Injective ((app0 x 𝒱 S.f).prodMap (app1 x 𝒱 S.f)) := by
-    rw [LinearMap.coe_prodMap]
-    exact (injective_app0 x 𝒱 S.f).prodMap (injective_app1 x 𝒱 S.f)
-  have hf₂ : Function.Surjective ((app0 x 𝒱 S.g).prodMap (app1 x 𝒱 S.g)) := by
-    rw [LinearMap.coe_prodMap]
-    exact Function.Surjective.prodMap (hsurj 𝒱.U0 𝒱.isAffineOpen_U0) (hsurj 𝒱.U1 𝒱.isAffineOpen_U1)
-  have hg₂ : Function.Surjective (app01 x 𝒱 S.g) := hsurj _ 𝒱.isAffineOpen_inf
-  have h := LinearMap.finrank_ker_sub_finrank_quotient_range_eq_add_of_exact
-    (𝒱.sectionsOf x S.X₁).cechDiff (𝒱.sectionsOf x S.X₂).cechDiff (𝒱.sectionsOf x S.X₃).cechDiff
-    ((app0 x 𝒱 S.f).prodMap (app1 x 𝒱 S.f)) ((app0 x 𝒱 S.g).prodMap (app1 x 𝒱 S.g))
-    (app01 x 𝒱 S.f) (app01 x 𝒱 S.g)
-    hf₁ (exact_prodMap (exact_app0 x 𝒱 S hS.exact) (exact_app1 x 𝒱 S hS.exact)) hf₂
-    (injective_app01 x 𝒱 S.f) (exact_app01 x 𝒱 S hS.exact) hg₂
-    (app01_comp_cechDiff x 𝒱 S.f) (app01_comp_cechDiff x 𝒱 S.g)
-  exact h.2.2
-
-/-- Identify the kernel ideal module of the subscheme inclusion with the original ideal module. -/
-noncomputable def kerModuleIso (I : X.IdealSheafData) : I.subschemeι.ker.module ≅ I.module :=
-  eqToIso (by rw [Scheme.IdealSheafData.ker_subschemeι])
-
-
-/-- Cancel the ideal module and its dual in the indicated tensor product. -/
-noncomputable def tensorTwistIso (I : X.IdealSheafData) (L : X.Modules)
-    (eId : I.module ⊗ Scheme.Modules.dual I.module ≅ 𝟙_ X.Modules) :
-    I.subschemeι.ker.module ⊗ (L ⊗ I.invModule) ≅ L :=
-  whiskerRightIso (kerModuleIso I) _ ≪≫ (α_ I.module L I.invModule).symm ≪≫
-    whiskerRightIso (β_ I.module L) _ ≪≫ α_ L I.module I.invModule ≪≫ whiskerLeftIso L eId ≪≫ ρ_ L
-
-end Ws31ChiA
-
-/-- The closed point of the spectrum of the field. -/
-noncomputable def Ws31ChiA.pt (k : Type u) [Field k] : Spec (CommRingCat.of k) :=
-  IsLocalRing.closedPoint k
-
-open _root_.AlgebraicCurves.Cohomology.Sheaves.Proofs in
-open Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq in
-with_weak_namespace _root_.AlgebraicGeometry.Scheme.IdealSheafData.IsInvertible
 theorem eulerChar_sectionsOf_tensor_invModule_eq
     {k : Type u} [Field k] {X : Scheme.{u}} (x : X ⟶ Spec (CommRingCat.of k)) [IsProper x]
     {I : X.IdealSheafData} (hI : I.IsInvertible) {r : ℕ}
@@ -335,166 +115,41 @@ theorem eulerChar_sectionsOf_tensor_invModule_eq
         - Module.finrank k (𝒱.sectionsOf x (L ⊗ I.invModule)).H1
       = (Module.finrank k (𝒱.sectionsOf x L).H0 : ℤ) - Module.finrank k (𝒱.sectionsOf x L).H1 + r
         := by
-  have hIinv : Scheme.Modules.IsInvertible I.invModule := hI.isInvertible_invModule
-  have hImod : Scheme.Modules.IsInvertible I.module := hI.isInvertible_module
-  have hF : Scheme.Modules.IsInvertible (L ⊗ I.invModule) := hL.tensor hIinv
-  have hF1 : Scheme.Modules.IsLocallyFreeOfRank 1 (L ⊗ I.invModule) :=
-    (Scheme.Modules.isLocallyFreeOfRank_one_iff_isInvertible _).mpr hF
-  obtain ⟨S, hS, ⟨e₁⟩, ⟨e₂⟩, ⟨e₃⟩⟩ :=
-    Scheme.Modules.exists_shortExact_ker_module_tensor_of_isClosedImmersion I.subschemeι (L ⊗
-      I.invModule) hF1
-  obtain ⟨-, ⟨eId⟩⟩ := hImod.dual
-  have e₁' : S.X₁ ≅ L := e₁ ≪≫ Ws31ChiA.tensorTwistIso I L eId
-  have htriv : ∀ p : X, ∃ W : X.Opens, p ∈ W ∧
-      Nonempty ((Scheme.Modules.pullback W.ι).obj S.X₁ ≅ SheafOfModules.unit
-        W.toScheme.ringCatSheaf) := by
-    intro p
-    obtain ⟨W, hp, ⟨t⟩⟩ := hL.exists_trivialization p
-    exact ⟨W, hp, ⟨(Scheme.Modules.pullback W.ι).mapIso e₁' ≪≫ t⟩⟩
-  have hN : Scheme.Modules.IsInvertible
-      ((Scheme.Modules.pullback I.subschemeι).obj (L ⊗ I.invModule)) := hF.pullback I.subschemeι
-  obtain ⟨hfin3, hsub3, hdeg3⟩ :=
-    Scheme.TwoAffineOpenCover.finite_H0_and_subsingleton_H1_sectionsOf_pushforward_of_isFinite
-      x I.subschemeι hZ _ hN 𝒱
-  have hfinL : Module.Finite k (𝒱.sectionsOf x L).H0 ∧ Module.Finite k (𝒱.sectionsOf x L).H1 :=
-    (OModulePresheaf.cechFinite_toOrderedAffineCover_iff (OModulePresheaf.ofModules x L) 𝒱).mp
-      (OModulePresheaf.cechFinite_ofModules_of_locallyTrivial x L hL.exists_trivialization
-        𝒱.toOrderedAffineCover)
-  obtain ⟨⟨t1₀⟩, ⟨t1₁⟩⟩ := Scheme.TwoAffineOpenCover.sectionsOf_linearEquiv_of_moduleIso x 𝒱 e₁'
-  obtain ⟨⟨t2₀⟩, ⟨t2₁⟩⟩ := Scheme.TwoAffineOpenCover.sectionsOf_linearEquiv_of_moduleIso x 𝒱 e₂
-  obtain ⟨⟨t3₀⟩, ⟨t3₁⟩⟩ := Scheme.TwoAffineOpenCover.sectionsOf_linearEquiv_of_moduleIso x 𝒱 e₃
-  have : FiniteDimensional k (𝒱.sectionsOf x S.X₁).H0 :=
-    have := hfinL.1; Module.Finite.equiv t1₀.symm
-  have : FiniteDimensional k (𝒱.sectionsOf x S.X₁).H1 :=
-    have := hfinL.2; Module.Finite.equiv t1₁.symm
-  have : FiniteDimensional k (𝒱.sectionsOf x S.X₃).H0 :=
-    have := hfin3; Module.Finite.equiv t3₀.symm
-  have hsub3' : Subsingleton (𝒱.sectionsOf x S.X₃).H1 := have := hsub3; t3₁.toEquiv.subsingleton
-  have : FiniteDimensional k (𝒱.sectionsOf x S.X₃).H1 := inferInstance
-  have hχ := Ws31ChiA.chi_additive x 𝒱 S hS htriv
-  have h3 : Module.finrank k (𝒱.sectionsOf x S.X₃).H0 = r := by
-    rw [t3₀.finrank_eq, hdeg3 (Ws31ChiA.pt k), hdeg]
-  have h3' : Module.finrank k (𝒱.sectionsOf x S.X₃).H1 = 0 := Module.finrank_zero_of_subsingleton
-  rw [t1₀.finrank_eq, t1₁.finrank_eq, t2₀.finrank_eq, t2₁.finrank_eq, h3, h3'] at hχ
-  omega
-end Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq
-end AlgebraicCurves.Cohomology.Sheaves.Proofs
-end ProofImplementation
+  let F := L ⊗ I.invModule
+  have inv : Modules.IsInvertible F := hL.tensor hI.isInvertible_invModule
+  obtain ⟨S, exactS, ⟨left⟩, ⟨middle⟩, ⟨right⟩⟩ :=
+    exists_shortExact_ker_module_tensor_of_isClosedImmersion I.subschemeι F
+      ((isLocallyFreeOfRank_one_iff_isInvertible _).mpr inv)
+  have ev : I.module ⊗ I.invModule ≅ 𝟙_ X.Modules := hI.isInvertible_module.dual.2.some
+  have ideal : I.subschemeι.ker.module ≅ I.module := eqToIso (by rw [ker_subschemeι])
+  have model : S.X₁ ≅ L :=
+    left ≪≫ whiskerRightIso ideal F ≪≫ β_ _ _ ≪≫ α_ L I.invModule I.module ≪≫
+      whiskerLeftIso L (β_ _ _ ≪≫ ev) ≪≫ ρ_ L
+  let N := (Modules.pullback I.subschemeι).obj F
+  let C := (Modules.pushforward I.subschemeι).obj N
+  have hN : Modules.IsInvertible N := inv.pullback I.subschemeι
+  have : N.IsQuasicoherent := N.isQuasicoherent_of_locallyTrivial hN.exists_trivialization
+  have : C.IsQuasicoherent :=
+    Stacks.AlgebraicGeometry.AffinePushforward.pushforward_isQuasicoherent_of_isAffineHom
+      I.subschemeι N
+  have : F.IsQuasicoherent := F.isQuasicoherent_of_locallyTrivial inv.exists_trivialization
+  obtain ⟨finite, vanish, rank⟩ :=
+    TwoAffineOpenCover.finite_H0_and_subsingleton_H1_sectionsOf_pushforward_of_isFinite
+      x I.subschemeι hZ N hN 𝒱
+  have finiteC : (toOModulePresheaf x C).CechFinite 𝒱.toOrderedAffineCover :=
+    (cechFinite_toOrderedAffineCover_iff (toOModulePresheaf x C) 𝒱).mpr
+      ⟨finite, inferInstanceAs
+      (Module.Finite k (𝒱.sectionsOf x C).H1)⟩
+  have value : 𝒱.eulerNumber x C = (r : ℤ) := by
+    have zero : Module.finrank k (𝒱.sectionsOf x C).H1 = 0 := Module.finrank_zero_of_subsingleton
+    have dim : Module.finrank k (𝒱.sectionsOf x C).H0 = r :=
+      (rank (IsLocalRing.closedPoint k)).trans (hdeg _)
+    rw [TwoAffineOpenCover.eulerNumber, zero, dim, Nat.cast_zero, sub_zero]
+  exact (𝒱.eulerNumber_exact x S exactS model middle right
+    (cechFinite_ofModules_of_locallyTrivial x L hL.exists_trivialization _)
+    (cechFinite_ofModules_of_locallyTrivial x F inv.exists_trivialization _) finiteC).trans
+    (congrArg (𝒱.eulerNumber x L + ·) value)
 
-open _root_.PresheafOfModules.PullbackMonoidal
-  (instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb) in
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal' SheafOfModules.isIso_ihomModelToIhom
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-attribute [-instance] DoubleComplex.instModuleE₂I DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp] AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-attribute [-simp] ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+end IdealSheafData.IsInvertible
+
+end AlgebraicGeometry.Scheme

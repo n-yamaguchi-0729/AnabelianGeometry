@@ -1,11 +1,15 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.GaloisCohomology.Kummer.Concrete.ContinuousHilbert90
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.GaloisCohomology.Hilbert90
+
+public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.Profinite
+public import Mathlib.Topology.LocallyConstant.Basic
 public import Nyll.GaloisCohomology.Kummer.Concrete.RootCharacters
 
 /-!
@@ -31,7 +35,8 @@ theorem exists_scalar_radical_of_isLocallyConstant_mulCocycle
     ∃ a : Kˣ, ∃ β : Ωˣ,
       β ^ n = Units.map (algebraMap K Ω).toMonoidHom a ∧
       ∀ σ : Gal(Ω/K), rootQuotient (K := K) β σ = c σ := by
-  obtain ⟨β, hβ⟩ := noetherHilbert90_of_isLocallyConstant c hc hlc
+  obtain ⟨β, hβ⟩ :=
+    Stacks.GaloisCohomology.isMulCoboundary₁_of_isLocallyConstant_of_isMulCocycle₁ c hlc hc
   have hfixed (σ : Gal(Ω/K)) : σ • (β ^ n) = β ^ n := by
     have hpow : (σ • β / β) ^ n = 1 :=
       (congrArg (fun z : Ωˣ => z ^ n) (hβ σ)).trans (hcn σ)

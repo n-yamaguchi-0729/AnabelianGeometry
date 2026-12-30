@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,31 +29,31 @@ theorem fibrewiseZero_of_pullback_of_geometricPoints_lift
     (ψ : SchemeHomOver t' t) {M : LineBundle c t}
     (h : FibrewiseZero (pullbackAlong ψ M))
     (hlift : ∀ (A : Type u) [Field A] [IsAlgClosed A] (s : Spec (.of A) ⟶ T),
-      ∃ a : Spec (.of A) ⟶ T', a ≫ ψ.1 = s) : FibrewiseZero M := by
+      ∃ a : Spec (.of A) ⟶ T', a ≫ ψ.val = s) : FibrewiseZero M := by
   intro A _ _ s
   obtain ⟨a, ha⟩ := hlift A s
   subst s
   let f := baseChangeSnd c ψ
   let p := pullback.fst (pullback.snd c t') a
-  have ht : (a ≫ ψ.1) ≫ t = a ≫ t' := by rw [Category.assoc, ψ.2]
+  have ht : (a ≫ ψ.val) ≫ t = a ≫ t' := by rw [Category.assoc, ψ.property]
   let e' := fibreIso c t' a (a ≫ t') rfl
-  let e₀ := fibreIso c t (a ≫ ψ.1) (a ≫ t') ht
+  let e₀ := fibreIso c t (a ≫ ψ.val) (a ≫ t') ht
   let e := e' ≪≫ e₀.symm
   have hInv : e.inv = e₀.hom ≫ e'.inv := rfl
-  have he : e.inv ≫ fibreAt c t' a = fibreAt c t (a ≫ ψ.1) := by
+  have he : e.inv ≫ fibreAt c t' a = fibreAt c t (a ≫ ψ.val) := by
     rw [hInv, Category.assoc]
     exact (congrArg (e₀.hom ≫ ·) (fibreIso_inv_fibreAt c t' a (a ≫ t') rfl)).trans
-      (fibreIso_hom_snd c t (a ≫ ψ.1) (a ≫ t') ht)
+      (fibreIso_hom_snd c t (a ≫ ψ.val) (a ≫ t') ht)
   let a' : SchemeHomOver (a ≫ t') t' := ⟨a, rfl⟩
   have hp' : e'.inv ≫ p = baseChangeSnd c a' := by
     have h := fibreIso_hom_baseChangeSnd c t' a (a ≫ t') rfl
     change e'.hom ≫ baseChangeSnd c a' = p at h
     rw [← h, Iso.inv_hom_id_assoc]
-  have hp : e.inv ≫ (p ≫ f) = pullback.fst (pullback.snd c t) (a ≫ ψ.1) := by
+  have hp : e.inv ≫ (p ≫ f) = pullback.fst (pullback.snd c t) (a ≫ ψ.val) := by
     rw [hInv, Category.assoc, ← Category.assoc e'.inv p f, hp']
     change e₀.hom ≫ (baseChangeSnd c a' ≫ baseChangeSnd c ψ) = _
     rw [baseChangeSnd_comp]
-    exact fibreIso_hom_baseChangeSnd c t (a ≫ ψ.1) (a ≫ t') ht
+    exact fibreIso_hom_baseChangeSnd c t (a ≫ ψ.val) (a ≫ t') ht
   have h' := (h A a).pullback e.inv he
   exact h'.of_iso ((Scheme.Modules.pullback e.inv).mapIso
     ((Scheme.Modules.pullbackComp p f).app M.val) ≪≫
@@ -67,7 +67,7 @@ theorem fibrewiseZero_of_pullback_fieldExtension
     {C : Scheme.{u}} {c : C ⟶ Spec (.of R)} {t : Spec (.of K) ⟶ Spec (.of R)}
     {t' : Spec (.of L) ⟶ Spec (.of R)}
     (ψ : SchemeHomOver t' t)
-    (hψ : ψ.1 = Spec.map (CommRingCat.ofHom (algebraMap K L)))
+    (hψ : ψ.val = Spec.map (CommRingCat.ofHom (algebraMap K L)))
     {M : LineBundle c t} (h : FibrewiseZero (pullbackAlong ψ M)) : FibrewiseZero M := by
   apply fibrewiseZero_of_pullback_of_geometricPoints_lift ψ h
   intro A _ _ s

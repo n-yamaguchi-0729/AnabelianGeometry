@@ -9,6 +9,7 @@ module
 public import Nyll.GaloisCohomology.ArtinSchreier.CharacterClasses
 public import Mathlib.Tactic.Choose
 public import Nyll.GaloisCohomology.Topology.SeparableGaloisMap
+import StacksFrontier.RingTheory.WittVector.FrobeniusSubOneSurjective
 
 /-!
 # Prescribing Artin–Schreier characters along field embeddings
@@ -64,15 +65,17 @@ theorem surjective_characters_of_artinSchreierClasses
   classical
   intro χlocal
   let η (i : ι) : Gal(SeparableClosure (L i)/L i) →ₜ* Multiplicative (ZMod p) :=
-    (χlocal i).comp (ContinuousMonoidHom.toContinuousMonoidHom
+    (χlocal i).comp (ContinuousMonoidHom.ofClass
       (separableClosureAutContinuousEquiv (L i)).symm)
   choose a b hb hχ using fun i => exists_rootCharacter_eq p (η i)
   obtain ⟨a0, ha0⟩ := hclasses (fun i => (a i : (L i) ⧸
     ((frobenius (L i) p).toAddMonoidHom - AddMonoidHom.id (L i)).range))
-  obtain ⟨β, hβ⟩ := exists_root p (SeparableClosure K) (algebraMap K (SeparableClosure K) a0)
+  obtain ⟨β, hβ⟩ := Stacks.ArtinSchreier.exists_pow_sub_self_eq_of_isSepClosed
+    (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero (SeparableClosure K) p) (algebraMap K
+      (SeparableClosure K) a0)
   let χ : Gal(AlgebraicClosure K/K) →ₜ* Multiplicative (ZMod p) :=
     (rootCharacter p (SeparableClosure K) a0 β hβ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom (separableClosureAutContinuousEquiv K))
+      (ContinuousMonoidHom.ofClass (separableClosureAutContinuousEquiv K))
   refine ⟨χ, funext (fun i => ?_)⟩
   apply ContinuousMonoidHom.ext
   intro σ

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,23 +53,5 @@ def graphEffectiveCartierDivisor
   exact ⟨(graphOver f a ha).ker,
     (Scheme.Hom.isInvertible_ker_of_comp_eq_id
       (graphOver f a ha) (graphOver_snd f a ha)).isEffectiveCartier⟩
-
-/-- The divisor used in the cycle construction is the kernel of the
-original graph morphism. -/
-theorem graphEffectiveCartierDivisor_ideal
-    {X Y S : Scheme.{u}} (f : X ⟶ S) [IsSeparated f]
-    [SmoothOfRelativeDimension 1 f] (g : Y ⟶ S)
-    (a : Y ⟶ X) (ha : a ≫ f = g) :
-    (graphEffectiveCartierDivisor f g a ha).1 = (graphOver f a ha).ker := rfl
-
-/-- The graph cycle class in the original product's actual étale H² of
-roots of unity. The diagonal is obtained by taking `a = 𝟙 X` and `g = f`. -/
-def graphCartierCycleClass
-    {X Y S : Scheme.{u}} (f : X ⟶ S) [IsSeparated f]
-    [SmoothOfRelativeDimension 1 f] (g : Y ⟶ S)
-    [IsIntegral (pullback f g)] (a : Y ⟶ X) (ha : a ≫ f = g)
-    {n : ℕ} (hn : 0 < n) (hnP : IsUnit (n : Γ(pullback f g, ⊤))) :
-    Sheaf.H.{u} (etaleRootsOfUnitySheaf (pullback f g) n) 2 :=
-  effectiveCartierCycleClass (graphEffectiveCartierDivisor f g a ha) hn hnP
 
 end EtaleCohomology

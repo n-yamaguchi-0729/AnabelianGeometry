@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -64,12 +63,12 @@ def modulusPicardZeroPresheaf : (Over (Spec (CommRingCat.of R)))ᵒᵖ ⥤ Type 
 /-- Forgetting the modulus preserves the actual geometric-fibre zero condition. -/
 def forgetModulusZeroPresheaf :
     modulusPicardZeroPresheaf c i ⟶ RelPicard.Unrigidified.zeroPresheaf c where
-  app T := TypeCat.ofHom (fun x => ⟨forgetModulusClasses c i T.unop.hom x.1, x.2⟩)
+  app T := TypeCat.ofHom (fun x => ⟨forgetModulusClasses c i T.unop.hom x.val, x.property⟩)
   naturality {T T'} s := by
     apply TypeCat.homEquiv.injective
     funext x
     apply Subtype.ext
-    exact ConcreteCategory.congr_hom ((forgetModulusPresheaf c i).naturality s) x.1
+    exact ConcreteCategory.congr_hom ((forgetModulusPresheaf c i).naturality s) x.val
 
 /-- The actual fppf sheaf of modulus-rigidified classes with fibrewise algebraic triviality. -/
 def modulusPicardZeroSheaf :

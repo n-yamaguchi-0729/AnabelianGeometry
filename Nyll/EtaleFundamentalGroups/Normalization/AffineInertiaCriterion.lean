@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Inertia.FiniteGaloisTrivialInertiaEtale
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalUnramifiedTFAE
 public import Nyll.SchemeTheory.Normalization.GenericFiber.GenericExtension
 public import Nyll.EtaleFundamentalGroups.Normalization.GenericNormalizationChartAction
 public import Nyll.EtaleFundamentalGroups.Normalization.UnramifiedGeometricInertia
@@ -29,8 +29,9 @@ public import Mathlib.Algebra.Group.Subgroup.Lattice
 
 The actual genericNormalizationChart pullback identifies etaleness of the
 global normalization with etaleness of its literal integral-closure charts.
-For a finite Galois field extension, the proved affine inertia criterion
-therefore identifies global etaleness with trivial original ideal inertia
+For a finite Galois field extension,
+  Stacks Tag 0BTF identifies global etaleness with trivial
+original ideal inertia
 at every prime on every nonempty affine chart. No scheme/affine comparison
 is assumed and no Noetherian hypothesis is added. The final theorem uses
 proved chart equivariance and residue-field naturality to identify this with
@@ -53,9 +54,9 @@ theorem etale_genericNormalization_iff_affineIntegralClosure_etale
     (X : Scheme.{u}) [IsIntegral X]
     (L : Type u) [Field L] [Algebra X.functionField L] :
     Etale (X.genericExtensionMorphism L).fromNormalization ↔
-      ∀ (U : X.affineOpens) [Nonempty U.1],
-        let : Algebra Γ(X, U.1) L := X.affineExtensionAlgebra U.1 L
-        Algebra.Etale Γ(X, U.1) (integralClosure Γ(X, U.1) L) := by
+      ∀ (U : X.affineOpens) [Nonempty U.val],
+        let : Algebra Γ(X, U.val) L := X.affineExtensionAlgebra U.val L
+        Algebra.Etale Γ(X, U.val) (integralClosure Γ(X, U.val) L) := by
   have hAffine : HasAffineProperty (@Etale : MorphismProperty Scheme.{u})
       (sourceAffineLocally RingHom.Etale) :=
     HasRingHomProperty.HasAffineProperty (@Etale : MorphismProperty Scheme.{u})
@@ -73,9 +74,9 @@ theorem etale_genericNormalization_iff_affineIntegralClosure_etale
   constructor
   · intro hEtale U hNonempty actualAlgebra
     have hSpec : Etale (Spec.map (CommRingCat.ofHom
-        (algebraMap Γ(X, U.1) (integralClosure Γ(X, U.1) L)))) :=
+        (algebraMap Γ(X, U.val) (integralClosure Γ(X, U.val) L)))) :=
       MorphismProperty.of_isPullback (P := (@Etale : MorphismProperty Scheme.{u}))
-        (isPullback_genericNormalizationChart X L U.1 U.2).flip hEtale
+        (isPullback_genericNormalizationChart X L U.val U.property).flip hEtale
     exact RingHom.etale_algebraMap.mp
       ((HasRingHomProperty.Spec_iff (P := (@Etale : MorphismProperty Scheme.{u}))).mp hSpec)
   · intro hlocal
@@ -114,33 +115,42 @@ theorem etale_genericNormalization_iff_all_affine_inertia_eq_bot
     (L : Type u) [Field L] [Algebra X.functionField L]
     [FiniteDimensional X.functionField L] [IsGalois X.functionField L] :
     Etale (X.genericExtensionMorphism L).fromNormalization ↔
-      ∀ (U : X.affineOpens) [Nonempty U.1],
-        let : Algebra Γ(X, U.1) L := X.affineExtensionAlgebra U.1 L
-        let : IsFractionRing Γ(X, U.1) X.functionField :=
-          functionField_isFractionRing_of_isAffineOpen X U.1 U.2
-        let : IsScalarTower Γ(X, U.1) X.functionField L :=
+      ∀ (U : X.affineOpens) [Nonempty U.val],
+        let : Algebra Γ(X, U.val) L := X.affineExtensionAlgebra U.val L
+        let : IsFractionRing Γ(X, U.val) X.functionField :=
+          functionField_isFractionRing_of_isAffineOpen X U.val U.property
+        let : IsScalarTower Γ(X, U.val) X.functionField L :=
           IsScalarTower.of_algebraMap_eq' rfl
-        let : MulSemiringAction Gal(L/X.functionField) (integralClosure Γ(X, U.1) L) :=
-          IsIntegralClosure.MulSemiringAction Γ(X, U.1) X.functionField L
-            (integralClosure Γ(X, U.1) L)
-        ∀ (Q : Ideal (integralClosure Γ(X, U.1) L)) [Q.IsPrime],
+        let : MulSemiringAction Gal(L/X.functionField) (integralClosure Γ(X, U.val) L) :=
+          IsIntegralClosure.MulSemiringAction Γ(X, U.val) X.functionField L
+            (integralClosure Γ(X, U.val) L)
+        ∀ (Q : Ideal (integralClosure Γ(X, U.val) L)) [Q.IsPrime],
           Q.inertia Gal(L/X.functionField) = ⊥ := by
-  apply (etale_genericNormalization_iff_affineIntegralClosure_etale X L).trans
+  have : IsNormal X := IsNormalIntegral.isNormal X
+  let f := X.genericExtensionMorphism L
+  have criteria := normalization_unramified_tfae X L f rfl
+  apply (criteria.out 2 1).trans
+  apply (normalization_unramified_iff_trivialInertia X L f rfl).trans
   constructor
-  · intro hlocal U hNonempty actualAlgebra actualFraction actualTower actualAction
-    have : IsIntegrallyClosed Γ(X, U.1) :=
-      IsNormalIntegral.affine_isIntegrallyClosed U.1 U.2
-    exact (Inertia.integralClosure_etale_iff_all_inertia_eq_bot
-      Γ(X, U.1) X.functionField L).mp (hlocal U)
-  · intro hI U hNonempty actualAlgebra
-    have : IsIntegrallyClosed Γ(X, U.1) :=
-      IsNormalIntegral.affine_isIntegrallyClosed U.1 U.2
-    have : IsFractionRing Γ(X, U.1) X.functionField :=
-      functionField_isFractionRing_of_isAffineOpen X U.1 U.2
-    have : IsScalarTower Γ(X, U.1) X.functionField L :=
-      IsScalarTower.of_algebraMap_eq' rfl
-    exact (Inertia.integralClosure_etale_iff_all_inertia_eq_bot
-      Γ(X, U.1) X.functionField L).mpr (hI U)
+  · intro h U hU alg frac tower action Q hQ
+    apply (Subgroup.eq_bot_iff_forall (Q.inertia Gal(L/X.functionField))).mpr
+    intro σ hσ
+    apply h U.val U.property Q hQ σ
+    refine ⟨?_, Ideal.mem_inertia.mp hσ⟩
+    intro y
+    have eq : Ideal.Quotient.mk Q (σ • y) = Ideal.Quotient.mk Q y :=
+      Ideal.Quotient.eq.mpr (Ideal.mem_inertia.mp hσ y)
+    change y ∈ Q ↔ σ • y ∈ Q
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.eq_zero_iff_mem, eq]
+  · intro h U hU inhabited Q hQ σ hσ
+    let : Algebra Γ(X, U) L := X.affineExtensionAlgebra U L
+    have : IsFractionRing Γ(X, U) X.functionField :=
+      functionField_isFractionRing_of_isAffineOpen X U hU
+    have : IsScalarTower Γ(X, U) X.functionField L := IsScalarTower.of_algebraMap_eq' rfl
+    let : MulSemiringAction Gal(L/X.functionField) (integralClosure Γ(X, U) L) :=
+      IsIntegralClosure.MulSemiringAction Γ(X, U) X.functionField L (integralClosure Γ(X, U) L)
+    have mem : σ ∈ Q.inertia Gal(L/X.functionField) := Ideal.mem_inertia.mpr hσ.2
+    exact (Subgroup.eq_bot_iff_forall _).mp (h ⟨U, hU⟩ Q) σ mem
 
 /-- For the original finite Galois function-field extension, the literal
 global normalization is etale exactly when every original automorphism
@@ -170,9 +180,9 @@ theorem etale_genericNormalization_iff_trivial_point_residue_inertia
     intro U hNonempty actualAlgebra actualFraction actualTower actualAction Q hQ
     apply (Subgroup.eq_bot_iff_forall (Q.inertia Gal(L/X.functionField))).mpr
     intro σ hσ
-    let B := integralClosure Γ(X, U.1) L
+    let B := integralClosure Γ(X, U.val) L
     let f : Spec (.of L) ⟶ X := X.genericExtensionMorphism L
-    let c : Spec (.of B) ⟶ f.normalization := genericNormalizationChart X L U.1 U.2
+    let c : Spec (.of B) ⟶ f.normalization := genericNormalizationChart X L U.val U.property
     let e : f.normalization ⟶ f.normalization :=
       Inertia.normalizationEndomorphism f (Spec.map (CommRingCat.ofHom σ.toRingHom))
         (genericExtensionMorphism_specMap_algEquiv X L σ)
@@ -188,12 +198,12 @@ theorem etale_genericNormalization_iff_trivial_point_residue_inertia
       (Inertia.mem_idealInertia_iff_fixes_affineGeometricPoint
         Gal(L/X.functionField) φ σ).mp hσker
     have haction : MulSemiringAction.toRingHom Gal(L/X.functionField) B σ =
-        (σ.restrictScalars Γ(X, U.1)).mapIntegralClosure.toRingHom :=
-      (Inertia.normalizationGaloisRingHom_eq_original Γ(X, U.1) X.functionField L σ).symm
+        (σ.restrictScalars Γ(X, U.val)).mapIntegralClosure.toRingHom :=
+      (Inertia.normalizationGaloisRingHom_eq_original Γ(X, U.val) X.functionField L σ).symm
     rw [haction] at hfix
     have hchart : Spec.map (CommRingCat.ofHom
-        (σ.restrictScalars Γ(X, U.1)).mapIntegralClosure.toRingHom) ≫ c = c ≫ e :=
-      genericNormalizationChart_endomorphism X L U.1 U.2 σ
+        (σ.restrictScalars Γ(X, U.val)).mapIntegralClosure.toRingHom) ≫ c = c ≫ e :=
+      genericNormalizationChart_endomorphism X L U.val U.property σ
     have hz : z ≫ e = z := by
       change (z₀ ≫ c) ≫ e = z₀ ≫ c
       rw [Category.assoc, ← hchart, ← Category.assoc, hfix]

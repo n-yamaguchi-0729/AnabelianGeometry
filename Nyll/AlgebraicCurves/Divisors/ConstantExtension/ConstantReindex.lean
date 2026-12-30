@@ -150,12 +150,12 @@ def degreeZeroConstantEquiv : Divisor.degZero (K := k) (F := K) ≃+
       exact_mod_cast (Module.finrank_pos (R := k) (M := C)).ne'
     have hprod : (Module.finrank k C : ℤ) *
         Divisor.degree (divisorConstantEquiv k C K D) = 0 :=
-      (degree_divisorConstantEquiv k C K D).symm.trans (Divisor.mem_degZero.mp D.2)
+      (degree_divisorConstantEquiv k C K D).symm.trans (Divisor.mem_degZero.mp D.property)
     exact (mul_eq_zero.mp hprod).resolve_left hd⟩
   invFun D := ⟨(divisorConstantEquiv k C K).symm D, by
     apply Divisor.mem_degZero.mpr
     rw [degree_divisorConstantEquiv k C K, AddEquiv.apply_symm_apply,
-      Divisor.mem_degZero.mp D.2, mul_zero]⟩
+      Divisor.mem_degZero.mp D.property, mul_zero]⟩
   left_inv D := Subtype.ext ((divisorConstantEquiv k C K).symm_apply_apply D)
   right_inv D := Subtype.ext ((divisorConstantEquiv k C K).apply_symm_apply D)
   map_add' D E := Subtype.ext ((divisorConstantEquiv k C K).map_add D E)

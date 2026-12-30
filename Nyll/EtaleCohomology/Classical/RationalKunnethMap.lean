@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -83,24 +83,6 @@ theorem rationalEllAdicExternalCup_tmul (a b c : ℕ) (h : a + b = c)
             (ellAdicCohomologyPullback ℓ (pullback.fst f g) a x)
             (ellAdicCohomologyPullback ℓ (pullback.snd f g) b y)))
 
-/-- External cup with the first factor's unit is the second projection
-pullback on the original rational cohomology. -/
-theorem rationalEllAdicExternalCup_unit_left (i : ℕ)
-    (y : rationalEllAdicCohomology ℓ Y i) :
-    rationalEllAdicExternalCup ℓ f g 0 i i (zero_add i) (rationalEllAdicCupUnit X ℓ) y =
-      rationalEllAdicCohomologyPullback ℓ (pullback.snd f g) i y := by
-  rw [rationalEllAdicExternalCup_apply, rationalEllAdicCohomologyPullback_cupUnit,
-    rationalEllAdicCup_unit_left]
-
-/-- External cup with the second factor's unit is the first projection
-pullback on the original rational cohomology. -/
-theorem rationalEllAdicExternalCup_unit_right (i : ℕ)
-    (x : rationalEllAdicCohomology ℓ X i) :
-    rationalEllAdicExternalCup ℓ f g i 0 i (add_zero i) x (rationalEllAdicCupUnit Y ℓ) =
-      rationalEllAdicCohomologyPullback ℓ (pullback.fst f g) i x := by
-  rw [rationalEllAdicExternalCup_apply, rationalEllAdicCohomologyPullback_cupUnit,
-    rationalEllAdicCup_unit_right]
-
 /-- The actual Künneth map in one bidegree, obtained from the universal
 property of the tensor product over the adic field. -/
 def rationalEllAdicKunnethComponent (a b c : ℕ) (h : a + b = c) :
@@ -113,51 +95,5 @@ theorem rationalEllAdicKunnethComponent_tmul (a b c : ℕ) (h : a + b = c)
     (x : rationalEllAdicCohomology ℓ X a) (y : rationalEllAdicCohomology ℓ Y b) :
     rationalEllAdicKunnethComponent ℓ f g a b c h (x ⊗ₜ[ℚ_[ℓ]] y) =
       rationalEllAdicExternalCup ℓ f g a b c h x y := rfl
-
-/-- The full Künneth map in total degree `n`, with the original rational
-cohomology tensor factors in every complementary pair of degrees. -/
-def rationalEllAdicKunnethMap (n : ℕ) :
-    (⨁ d : Fin (n + 1),
-      rationalEllAdicCohomology ℓ X d.val ⊗[ℚ_[ℓ]]
-        rationalEllAdicCohomology ℓ Y (n - d.val)) →ₗ[ℚ_[ℓ]]
-      rationalEllAdicCohomology ℓ (pullback f g) n :=
-  DirectSum.toModule ℚ_[ℓ] (Fin (n + 1)) (rationalEllAdicCohomology ℓ (pullback f g) n)
-    (fun d => rationalEllAdicKunnethComponent ℓ f g d.val (n - d.val) n
-      (Nat.add_sub_of_le (Nat.le_of_lt_succ d.isLt)))
-
-/-- Every direct-sum pure tensor is sent to the cup of the original two
-projection pullbacks. -/
-theorem rationalEllAdicKunnethMap_lof_tmul (n : ℕ) (d : Fin (n + 1))
-    (x : rationalEllAdicCohomology ℓ X d.val)
-    (y : rationalEllAdicCohomology ℓ Y (n - d.val)) :
-    rationalEllAdicKunnethMap ℓ f g n
-        (DirectSum.lof ℚ_[ℓ] (Fin (n + 1))
-          (fun j => rationalEllAdicCohomology ℓ X j.val ⊗[ℚ_[ℓ]]
-            rationalEllAdicCohomology ℓ Y (n - j.val)) d (x ⊗ₜ[ℚ_[ℓ]] y)) =
-      rationalEllAdicExternalCup ℓ f g d.val (n - d.val) n
-        (Nat.add_sub_of_le (Nat.le_of_lt_succ d.isLt)) x y := by
-  simp only [rationalEllAdicKunnethMap, DirectSum.toModule_lof,
-    rationalEllAdicKunnethComponent_tmul]
-
-/-- The actual Künneth map is determined by its projection-cup values
-on the original direct-sum tensor generators. -/
-theorem rationalEllAdicKunnethMap_unique (n : ℕ)
-    (Φ : (⨁ d : Fin (n + 1),
-      rationalEllAdicCohomology ℓ X d.val ⊗[ℚ_[ℓ]]
-        rationalEllAdicCohomology ℓ Y (n - d.val)) →ₗ[ℚ_[ℓ]]
-      rationalEllAdicCohomology ℓ (pullback f g) n)
-    (hΦ : ∀ (d : Fin (n + 1)) (x : rationalEllAdicCohomology ℓ X d.val)
-        (y : rationalEllAdicCohomology ℓ Y (n - d.val)),
-      Φ (DirectSum.lof ℚ_[ℓ] (Fin (n + 1))
-          (fun j => rationalEllAdicCohomology ℓ X j.val ⊗[ℚ_[ℓ]]
-            rationalEllAdicCohomology ℓ Y (n - j.val)) d (x ⊗ₜ[ℚ_[ℓ]] y)) =
-        rationalEllAdicExternalCup ℓ f g d.val (n - d.val) n
-          (Nat.add_sub_of_le (Nat.le_of_lt_succ d.isLt)) x y) :
-    Φ = rationalEllAdicKunnethMap ℓ f g n := by
-  apply DirectSum.linearMap_ext
-  intro d
-  apply TensorProduct.ext'
-  intro x y
-  exact (hΦ d x y).trans (rationalEllAdicKunnethMap_lof_tmul ℓ f g n d x y).symm
 
 end EtaleCohomology.Classical

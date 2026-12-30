@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,6 +64,7 @@ theorem localUpperRamificationGroup_map_shrink
       localUpperRamificationGroup K L t := by
   intro sharedSmallK sharedSmallL sharedAlgebra sharedFinite sharedGalois sharedValuation
     sharedLocal
+  let : SMul (Shrink.{0} K) (Shrink.{0} L) := sharedAlgebra.toSMul
   let eK := Shrink.ringEquiv K
   let eL := Shrink.ringEquiv L
   let : Algebra (Shrink.{0} K) L := ((algebraMap K L).comp eK.toRingHom).toAlgebra
@@ -78,7 +79,7 @@ theorem localUpperRamificationGroup_map_shrink
   let : IsGalois (Shrink.{0} K) L :=
     IsGalois.of_equiv_equiv (f := eK.symm) (g := RingEquiv.refl L) hcomp
   let e : Shrink.{0} L ≃ₐ[Shrink.{0} K] L :=
-    { eL with commutes' := fun a => HasseArf.shrinkAlgebra_apply K L a }
+    AlgEquiv.ofCommutes eL (HasseArf.shrinkAlgebra_apply K L)
   have he (a : Shrink.{0} K) :
       algebraMap K L (eK a) = algebraMap (Shrink.{0} K) L a := rfl
   have hvaluation (a : Shrink.{0} K) :

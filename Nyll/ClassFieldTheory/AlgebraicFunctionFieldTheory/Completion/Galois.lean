@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.Decomposition
-public import Nyll.AlgebraicCurves.Places.Ramification.RamificationStabilizerOrder
+public import Nyll.AlgebraicCurves.Places.Ramification.PlaceFiberCenterEquivariance
 public import Nyll.AlgebraicCurves.FunctionFields.NormTrace.CompletionTraceSumSeparable
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -37,17 +37,8 @@ variable {k K L : Type*} [Field k] [Field K] [Field L]
 /-- The actual global decomposition group has order equal to ramification times
 residue degree. -/
 theorem decompositionGroup_card_eq_ramificationIndex_mul_inertiaDeg (w : Place k L) :
-    Nat.card (decompositionGroup (K := K) w) = w.ramificationIndex K * w.inertiaDeg K := by
-  have hw : w.restrict L = w := by
-    apply Place.ext
-    exact SetLike.ext fun _ => Iff.rfl
-  have h :=
-    Place.ramificationIndex_mul_inertiaDeg_mul_natCard_stabilizer_eq_natCard_stabilizer
-      (F := K) (F' := L) (M := L) w
-  change (w.restrict L).ramificationIndex K * (w.restrict L).inertiaDeg K *
-    Nat.card (decompositionGroup (K := L) w) = Nat.card (decompositionGroup (K := K) w) at h
-  rw [hw, Nat.card_unique, mul_one] at h
-  exact h.symm
+    Nat.card (decompositionGroup (K := K) w) = w.ramificationIndex K * w.inertiaDeg K :=
+  Place.card_galois_stabilizer (F := K) w
 
 variable [HasPrincipalDivisors k K] [HasPrincipalDivisors k L]
 
@@ -89,7 +80,7 @@ the original global automorphism. -/
 theorem decompositionCompletionEquiv_algebraMap (w : Place k L)
     (σ : decompositionGroup (K := K) w) (x : L) :
     decompositionCompletionEquiv (K := K) w σ (algebraMap L w.adicCompletion x) =
-      algebraMap L w.adicCompletion (σ.1 x) :=
+      algebraMap L w.adicCompletion (σ.val x) :=
   decompositionCompletionAut_algebraMap (K := K) w σ x
 
 /-- A cyclic global extension has cyclic actual completed Galois groups. -/

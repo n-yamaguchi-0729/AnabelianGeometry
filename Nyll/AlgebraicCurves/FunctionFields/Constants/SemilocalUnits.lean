@@ -48,7 +48,7 @@ theorem semilocalUnits_mem_constants_iff
       intro P
       have hzero : P.ord (u.val : F) = 0 := by
         rw [← hord P u, ← ha, (v P).ord_algebraMap]
-      simpa only [Finsupp.zero_apply, neg_zero, hzero] using (le_refl (0 : ℤ))
+      simpa only [zero_apply, neg_zero, hzero] using (le_refl (0 : ℤ))
     rw [hC] at hmem
     exact hmem
   · rintro ⟨a, ha⟩
@@ -59,7 +59,7 @@ theorem semilocalUnits_mem_constants_iff
       obtain ⟨P, rfl⟩ := v.surjective Q
       have hzero : (v P).ord ((e u).val : F₂) = 0 := by
         rw [hord, ← ha, P.ord_algebraMap]
-      simpa only [Finsupp.zero_apply, neg_zero, hzero] using (le_refl (0 : ℤ))
+      simpa only [zero_apply, neg_zero, hzero] using (le_refl (0 : ℤ))
     rw [hC₂] at hmem
     exact hmem
 

@@ -93,7 +93,7 @@ theorem exists_discreteValuationSubring_inv_nonunit_of_not_integral
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing ℤ A
   let toV : A →+* V := Subring.inclusion hAV
   let P : Ideal A := (IsLocalRing.maximalIdeal V).comap toV
-  have : P.IsPrime := Ideal.comap_isPrime toV _
+  have : P.IsPrime := Ideal.comap_isPrime _ toV
   let y : A := ⟨x⁻¹, hxiA⟩
   have hyP : y ∈ P := V.coe_mem_nonunits_iff.mp hxiV
   let B := Localization.subalgebra.ofField K P.primeCompl P.primeCompl_le_nonZeroDivisors

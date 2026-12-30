@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ theorem sameModelIso_boundaryInertiaLift
     (M : CurveModel K F) {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
     (i : X ≅ Y) (j : Y ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F Y.functionField]
-    (hfield : algebraMap F Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     [Algebra Y.functionField Ω] [Algebra F Ω] [IsScalarTower F Y.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure Y.functionField Ω] [IsSepClosure F Ω]
     [Algebra K Ω] [IsScalarTower K F Ω]
@@ -50,7 +50,7 @@ theorem sameModelIso_boundaryInertiaLift
     let hjX : DenseRange jX :=
       jX.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace jX
     let _AFX : Algebra F X.functionField :=
-      ((jX.functionFieldMap hjX).comp M.ffEquiv.toRingHom).toAlgebra
+      ((jX.denseFieldMap hjX).comp M.ffEquiv.toRingHom).toAlgebra
     let _AXΩ : Algebra X.functionField Ω := namedBaseTransportAmbientAlgebra i.symm Ω
     let _hFXΩ : IsScalarTower F X.functionField Ω :=
       sameModelIso_chart_scalarTower M i j hj hfield

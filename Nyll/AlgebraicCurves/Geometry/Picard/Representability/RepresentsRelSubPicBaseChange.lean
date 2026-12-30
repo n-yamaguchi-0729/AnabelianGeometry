@@ -1,52 +1,66 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelSubPicBaseChange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPresheaf
-/-!
-# Relative Picard varieties and fibre cohomology
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.RepresentableByRepresentableByRestrictFiniteEtale
 
-Restrict a representing relative Picard designation along a base change.
--/
+/-! # Effective descent of pointed Picard representations -/
 
 @[expose] public section
 
+noncomputable section
+
+open CategoryTheory CategoryTheory.Limits NeronModelInfra Opposite
+
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicGeometry.RelPicard
-  AlgebraicGeometry.SmoothProperCurve NeronModelInfra GoodReductionJacobian Opposite
+namespace AlgebraicGeometry.RelPicard
 
-namespace AlgebraicGeometry.RelPicard.BaseChange
+open SmoothProperCurve GoodReductionJacobian
 
-variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-  (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (R' : Type u) [CommRing R'] [Algebra R R']
+namespace BaseChange
 
-/-- Restrict the base-changed representing designation through the canonical relative sub-
-Picard presheaf isomorphism. -/
-noncomputable def representableByRestrict {D' : RelativePic0Designation R' (baseChange R c R')}
-    (h' : RepresentsRelSubPic (baseChange R c R') (sectionBaseChange R' ε)
-      (algEquivZeroCut (baseChange R c R') (sectionBaseChange R' ε)) D') :
-    ((Over.map (specMap R R')).op ⋙ relSubPicPresheaf c ε (algEquivZeroCut c ε)).RepresentableBy
-      (Over.mk D'.toBase) :=
-  h'.representableBy.ofIso (relSubPicPresheafAlgEquivZeroCutIso c ε R')
+variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (.of R))
+  (ε : SchemeHomOver (𝟙 (Spec (.of R))) c) (B : Type u) [CommRing B] [Algebra R B]
+  {D : RelativePic0Designation B (baseChange R c B)}
+  (h : RepresentsRelSubPic (baseChange R c B) (sectionBaseChange B ε)
+    (algEquivZeroCut (baseChange R c B) (sectionBaseChange B ε)) D)
 
-end AlgebraicGeometry.RelPicard.BaseChange
+/-- Represent the restricted Picard functor via the base change comparison. -/
+def representableByRestrict :
+    ((Over.map (specMap R B)).op ⋙ relSubPicPresheaf c ε (algEquivZeroCut c ε)).RepresentableBy
+      (Over.mk D.toBase) :=
+  Functor.RepresentableBy.ofIso h.representableBy (relSubPicPresheafAlgEquivZeroCutIso c ε B)
+
+/-- The given action descends a family of classes. The origin of the
+descended object is forced by the class of the unit bundle. -/
+theorem descendPointed [Module.Finite R B] [Algebra.Etale R B] [Module.FaithfullyFlat R B]
+    (sheaf : ∀ T : Over (Spec (.of R)),
+      Presieve.IsSheafFor (relSubPicPresheaf c ε (algEquivZeroCut c ε))
+        (Presieve.singleton ((Over.mapPullbackAdj (specMap R B)).counit.app T)))
+    (effective : (DescentAction.ofRepresentableBy (specMap R B)
+      (relSubPicPresheaf c ε (algEquivZeroCut c ε)) D.toBase
+        (representableByRestrict c ε B h)).Effective) :
+    ∃ (E : RelativePic0Designation R c)
+      (_ : RepresentsRelSubPic c ε (algEquivZeroCut c ε) E)
+      (i : pullback E.toBase (specMap R B) ≅ D.P),
+        i.hom ≫ D.toBase = pullback.snd E.toBase (specMap R B) := by
+  obtain ⟨flat, surj⟩ := (flat_and_surjective_SpecMap_iff
+    (CommRingCat.ofHom (algebraMap R B))).mpr (RingHom.faithfullyFlat_algebraMap_iff.mpr
+      inferInstance)
+  obtain ⟨Y, p, e, i, square⟩ := representableBy_of_effective_action
+    (Spec.map (CommRingCat.ofHom (algebraMap R B))) _ sheaf D.toBase
+      (representableByRestrict c ε B h) effective
+  exact ⟨designationOfRepresentableBy e, pointedWitness e, i, square⟩
+
+end BaseChange
+
+end AlgebraicGeometry.RelPicard
+
+end

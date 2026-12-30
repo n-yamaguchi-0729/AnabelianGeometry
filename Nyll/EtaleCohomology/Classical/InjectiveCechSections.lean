@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,20 +37,20 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 along pairs of arrows with equal composite. -/
 def cechSectionCochain (z : I.obj.obj (op (pullback f f))) :
     cechEdgeFunctor (yoneda.map f) ⋙ AddCommGrpCat.free ⟶ I.obj where
-  app T := AddCommGrpCat.ofHom (FreeAbelianGroup.lift fun p =>
+  app T := AddCommGrpCat.ofHom (FreeAddCommGroup.lift fun p =>
     I.obj.map (pullback.lift p.first p.second p.same).op z)
   naturality {T U} g := by
     apply AddCommGrpCat.hom_ext
-    apply FreeAbelianGroup.lift_ext
+    apply FreeAddCommGroup.lift_ext
     intro p
-    change (FreeAbelianGroup.lift fun q =>
+    change (FreeAddCommGroup.lift fun q =>
       I.obj.map (pullback.lift q.first q.second q.same).op z)
-        (FreeAbelianGroup.map ((cechEdgeFunctor (yoneda.map f)).map g)
-          (FreeAbelianGroup.of p)) =
-      I.obj.map g (FreeAbelianGroup.lift (fun q =>
+        (FreeAddCommGroup.map ((cechEdgeFunctor (yoneda.map f)).map g)
+          (FreeAddCommGroup.of p)) =
+      I.obj.map g (FreeAddCommGroup.lift (fun q =>
         I.obj.map (pullback.lift q.first q.second q.same).op z)
-          (FreeAbelianGroup.of p))
-    simp only [FreeAbelianGroup.map_of_apply, FreeAbelianGroup.lift_apply_of]
+          (FreeAddCommGroup.of p))
+    simp only [FreeAddCommGroup.map_of_apply, FreeAddCommGroup.lift_apply_of]
     have hp : p.first ≫ f = p.second ≫ f := p.same
     have he : pullback.lift (g.unop ≫ p.first) (g.unop ≫ p.second)
         (by rw [Category.assoc, Category.assoc, hp]) =
@@ -82,16 +82,16 @@ theorem exists_injective_cechSection_primitive [Injective I]
     apply NatTrans.ext
     funext T
     apply AddCommGrpCat.hom_ext
-    apply FreeAbelianGroup.lift_ext
+    apply FreeAddCommGroup.lift_ext
     intro t
     change CechTriangle (fun a : T.unop ⟶ V => a ≫ f) at t
-    change (FreeAbelianGroup.lift (fun p : CechEdge (fun a : T.unop ⟶ V => a ≫ f) =>
+    change (FreeAddCommGroup.lift (fun p : CechEdge (fun a : T.unop ⟶ V => a ≫ f) =>
       I.obj.map (pullback.lift p.first p.second p.same).op z))
       (freeCechTriangleBoundary (fun a : T.unop ⟶ V => a ≫ f)
-        (FreeAbelianGroup.of t)) = 0
-    rw [freeCechTriangleBoundary, FreeAbelianGroup.lift_apply_of,
-      map_add, map_sub, FreeAbelianGroup.lift_apply_of,
-      FreeAbelianGroup.lift_apply_of, FreeAbelianGroup.lift_apply_of]
+        (FreeAddCommGroup.of t)) = 0
+    rw [freeCechTriangleBoundary, FreeAddCommGroup.lift_apply_of,
+      map_add, map_sub, FreeAddCommGroup.lift_apply_of,
+      FreeAddCommGroup.lift_apply_of, FreeAddCommGroup.lift_apply_of]
     exact hz T.unop t.first t.second t.third t.same₁ t.same₂
   have hzs : (presheafToSheaf J AddCommGrpCat.{v}).map
       (freeCechTriangleBoundaryNat (yoneda.map f)) ≫ zs = 0 := by
@@ -105,16 +105,16 @@ theorem exists_injective_cechSection_primitive [Injective I]
   let bl := (A.homEquiv _ I) b
   let s := freeAbelianSheafYonedaHomEquiv J V I b
   have heval (T : C) (a : T ⟶ V) :
-      bl.app (op T) (FreeAbelianGroup.of a) = I.obj.map a.op s := by
+      bl.app (op T) (FreeAddCommGroup.of a) = I.obj.map a.op s := by
     have h : (bl.app (op T)).hom
-        (FreeAbelianGroup.map (fun k : V ⟶ V => a ≫ k)
-          (FreeAbelianGroup.of (𝟙 V))) =
-        (I.obj.map a.op).hom ((bl.app (op V)).hom (FreeAbelianGroup.of (𝟙 V))) :=
+        (FreeAddCommGroup.map (fun k : V ⟶ V => a ≫ k)
+          (FreeAddCommGroup.of (𝟙 V))) =
+        (I.obj.map a.op).hom ((bl.app (op V)).hom (FreeAddCommGroup.of (𝟙 V))) :=
       ConcreteCategory.congr_hom (C := AddCommGrpCat.{v})
-        (bl.naturality a.op) (FreeAbelianGroup.of (𝟙 V))
-    rw [FreeAbelianGroup.map_of_apply, Category.comp_id] at h
-    change (bl.app (op T)).hom (FreeAbelianGroup.of a) =
-      (I.obj.map a.op).hom ((bl.app (op V)).hom (FreeAbelianGroup.of (𝟙 V)))
+        (bl.naturality a.op) (FreeAddCommGroup.of (𝟙 V))
+    rw [FreeAddCommGroup.map_of_apply, Category.comp_id] at h
+    change (bl.app (op T)).hom (FreeAddCommGroup.of a) =
+      (I.obj.map a.op).hom ((bl.app (op V)).hom (FreeAddCommGroup.of (𝟙 V)))
     exact h
   have hbl : freeCechEdgeBoundaryNat (yoneda.map f) ≫ bl = zl := by
     have h := congrArg (A.homEquiv _ I) hb
@@ -123,22 +123,22 @@ theorem exists_injective_cechSection_primitive [Injective I]
   refine ⟨s, ?_⟩
   let p : CechEdge (fun a : pullback f f ⟶ V => a ≫ f) :=
     ⟨pullback.fst f f, pullback.snd f f, pullback.condition⟩
-  let bP : FreeAbelianGroup (pullback f f ⟶ V) →+
+  let bP : FreeAddCommGroup (pullback f f ⟶ V) →+
       I.obj.obj (op (pullback f f)) := (bl.app (op (pullback f f))).hom
   have h := ConcreteCategory.congr_hom (C := AddCommGrpCat.{v})
     (congrArg (fun k => k.app (op (pullback f f))) hbl)
-    (FreeAbelianGroup.of p)
+    (FreeAddCommGroup.of p)
   change bP
     (freeCechEdgeBoundary (fun a : pullback f f ⟶ V => a ≫ f)
-      (FreeAbelianGroup.of p)) =
-    (FreeAbelianGroup.lift (fun q : CechEdge (fun a : pullback f f ⟶ V => a ≫ f) =>
-      I.obj.map (pullback.lift q.first q.second q.same).op z)) (FreeAbelianGroup.of p) at h
-  rw [freeCechEdgeBoundary, FreeAbelianGroup.lift_apply_of,
-    FreeAbelianGroup.lift_apply_of, bP.map_sub] at h
+      (FreeAddCommGroup.of p)) =
+    (FreeAddCommGroup.lift (fun q : CechEdge (fun a : pullback f f ⟶ V => a ≫ f) =>
+      I.obj.map (pullback.lift q.first q.second q.same).op z)) (FreeAddCommGroup.of p) at h
+  rw [freeCechEdgeBoundary, FreeAddCommGroup.lift_apply_of,
+    FreeAddCommGroup.lift_apply_of, bP.map_sub] at h
   change (bl.app (op (pullback f f)))
-      (FreeAbelianGroup.of (pullback.snd f f)) -
+      (FreeAddCommGroup.of (pullback.snd f f)) -
     (bl.app (op (pullback f f)))
-      (FreeAbelianGroup.of (pullback.fst f f)) =
+      (FreeAddCommGroup.of (pullback.fst f f)) =
     I.obj.map (pullback.lift p.first p.second p.same).op z at h
   rw [heval, heval] at h
   have hp : pullback.lift (pullback.fst f f) (pullback.snd f f)

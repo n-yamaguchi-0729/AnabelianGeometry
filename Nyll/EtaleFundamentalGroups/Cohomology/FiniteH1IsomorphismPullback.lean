@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,6 +19,8 @@ noncomputable section
 open CategoryTheory AlgebraicGeometry
 
 namespace EtaleFundamentalGroups.Cohomology
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 /-- The existing derived pullback along a scheme isomorphism is an
 additive equivalence, with inverse the actual inverse-morphism pullback. -/

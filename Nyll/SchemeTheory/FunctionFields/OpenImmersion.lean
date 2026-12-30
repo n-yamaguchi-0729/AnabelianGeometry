@@ -48,8 +48,8 @@ theorem functionFieldMap_bijective_of_isOpenImmersion
     [IsIntegral X] [IsIntegral U]
     (j : U ⟶ X) [IsOpenImmersion j] :
     Function.Bijective
-      (j.functionFieldMap (denseRange_of_isOpenImmersion j)) := by
-  unfold functionFieldMap
+      (j.denseFieldMap (denseRange_of_isOpenImmersion j)) := by
+  unfold denseFieldMap AlgebraicGeometry.functionFieldMap
   exact ConcreteCategory.bijective_of_isIso _
 
 /-- A dense open subscheme has canonically the same function field as its
@@ -59,7 +59,7 @@ noncomputable def functionFieldRingEquivOfIsOpenImmersion
     (j : U ⟶ X) [IsOpenImmersion j] :
     X.functionField ≃+* U.functionField :=
   RingEquiv.ofBijective
-    (j.functionFieldMap (denseRange_of_isOpenImmersion j))
+    (j.denseFieldMap (denseRange_of_isOpenImmersion j))
     (j.functionFieldMap_bijective_of_isOpenImmersion)
 
 @[simp]
@@ -67,7 +67,7 @@ theorem functionFieldRingEquivOfIsOpenImmersion_apply
     [IsIntegral X] [IsIntegral U]
     (j : U ⟶ X) [IsOpenImmersion j] (a : X.functionField) :
     j.functionFieldRingEquivOfIsOpenImmersion a =
-      j.functionFieldMap (denseRange_of_isOpenImmersion j) a :=
+      j.denseFieldMap (denseRange_of_isOpenImmersion j) a :=
   rfl
 
 /-- The algebra structure on the function field of an integral open
@@ -92,8 +92,8 @@ noncomputable def functionFieldAlgEquivOfIsOpenImmersionSpec
     (Spec R).functionField ≃ₐ[R] U.functionField := by
   intro functionFieldAlgebra
   exact
-    { j.functionFieldRingEquivOfIsOpenImmersion with
-      commutes' := fun _ ↦ rfl }
+    AlgEquiv.ofCommutes j.functionFieldRingEquivOfIsOpenImmersion
+      fun _ ↦ rfl
 
 /-- The function field of a nonempty integral open subscheme of `Spec R` is
 a fraction field of the literal domain `R`. -/

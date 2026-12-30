@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,11 +60,11 @@ theorem diagonalCycleClass_kunnethSectionRight
       effectiveCartierCycleClass (sectionEffectiveCartierDivisor f p hp) hn hnX := by
   let D := graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)
   let σ := kunnethSectionRight f f p hp
-  have hI : D.1.comap σ = p.ker := diagonalIdeal_comap_kunnethSectionRight f p hp
-  have hD : (D.1.comap σ).IsEffectiveCartier := by
+  have hI : D.val.comap σ = p.ker := diagonalIdeal_comap_kunnethSectionRight f p hp
+  have hD : (D.val.comap σ).IsEffectiveCartier := by
     rw [hI]
-    exact (sectionEffectiveCartierDivisor f p hp).2
-  have hpoint : (⟨D.1.comap σ, hD⟩ : Scheme.EffectiveCartierDivisor X) =
+    exact (sectionEffectiveCartierDivisor f p hp).property
+  have hpoint : (⟨D.val.comap σ, hD⟩ : Scheme.EffectiveCartierDivisor X) =
       sectionEffectiveCartierDivisor f p hp := Subtype.ext hI
   exact (effectiveCartierCycleClass_pullback σ D hD hn hnY hnX).trans
     (congrArg (fun E => effectiveCartierCycleClass E hn hnX) hpoint)
@@ -82,14 +82,14 @@ theorem diagonalEdgeEffectiveCartierDivisor_cycleClass
   let P := sectionEffectiveCartierDivisor f p hp
   let A := productPointFstEffectiveCartierDivisor f p hp
   let B := productPointSndEffectiveCartierDivisor f p hp
-  change effectiveCartierCycleClass ⟨A.1 * B.1, A.2.mul B.2⟩ hn hnY = _
+  change effectiveCartierCycleClass ⟨A.val * B.val, A.property.mul B.property⟩ hn hnY = _
   rw [effectiveCartierCycleClass_mul,
-    effectiveCartierCycleClass_pullback (pullback.fst f f) P A.2 hn hnX hnY,
-    effectiveCartierCycleClass_pullback (pullback.snd f f) P B.2 hn hnX hnY]
+    effectiveCartierCycleClass_pullback (pullback.fst f f) P A.property hn hnX hnY,
+    effectiveCartierCycleClass_pullback (pullback.snd f f) P B.property hn hnX hnY]
   exact congrArg₂ (fun C D : Scheme.EffectiveCartierDivisor (pullback f f) =>
     effectiveCartierCycleClass C hn hnY + effectiveCartierCycleClass D hn hnY)
-    (Subtype.ext (show A.1 = P.1.comap (pullback.fst f f) from rfl))
-    (Subtype.ext (show B.1 = P.1.comap (pullback.snd f f) from rfl))
+    (Subtype.ext (show A.val = P.val.comap (pullback.fst f f) from rfl))
+    (Subtype.ext (show B.val = P.val.comap (pullback.snd f f) from rfl))
 
 end WithoutAlgebraicClosure
 
@@ -117,7 +117,7 @@ theorem diagonalSignedCycleClass_kunnethSectionRight
       (kunnethSectionRight f f p hp) (pullback.fst f f) f hn hnK,
     ← etaleRootsOfUnityCohomologyPullback_comp
       (kunnethSectionRight f f p hp) (pullback.snd f f) f hn hnK,
-    kunnethSectionRight_fst, kunnethSectionRight_snd,
+    kunnethSectionRight, pullback.lift_fst, pullback.lift_snd,
     etaleRootsOfUnityCohomologyPullback_through_field_eq_zero f p f hn hnK 1,
     etaleRootsOfUnityCohomologyPullback_id f hn hnK, zero_add, sub_self]
 

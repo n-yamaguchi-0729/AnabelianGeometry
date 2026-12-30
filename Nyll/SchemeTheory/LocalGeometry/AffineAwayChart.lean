@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-public import Mathlib.RingTheory.IsTensorProduct
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.Abhyankar.AffineChart
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.Defs
@@ -19,8 +19,8 @@ public import Mathlib.RingTheory.Localization.Defs
 # Actual affine charts after inverting a base element
 
 For an algebra `R → A`, the literal map between the two away
-localizations gives the cartesian spectrum square. Its algebra and
-scalar-tower compatibility are proved from the actual localization map.
+localizations gives the cartesian spectrum square of
+`Abhyankar.isPullback_SpecMap_away`, with the two projections exchanged.
 
 An affine open chart of a scheme over `R` therefore gives an actual open
 chart on its base change to `R[1/r]`, with coordinate ring `A[1/r]`.
@@ -37,43 +37,6 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 namespace SchemeTheory
 
 universe u
-
-private theorem awayMap_algebraMap_base
-    (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (r a : R) :
-    Localization.awayMap (algebraMap R A) r
-        (algebraMap R (Localization.Away r) a) =
-      algebraMap A (Localization.Away (algebraMap R A r)) (algebraMap R A a) :=
-  IsLocalization.map_eq _ a
-
-/-- The original away map is the base change of the principal open
-immersion, with the coefficient and localization maps unchanged. -/
-theorem isPullback_spec_algebraMap_away
-    (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (r : R) :
-    let S := Localization.Away r
-    let T := Localization.Away (algebraMap R A r)
-    let : Algebra S T := (Localization.awayMap (algebraMap R A) r).toAlgebra
-    IsPullback
-      (Spec.map (CommRingCat.ofHom (algebraMap A T)))
-      (Spec.map (CommRingCat.ofHom (algebraMap S T)))
-      (Spec.map (CommRingCat.ofHom (algebraMap R A)))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
-  intro S T aST
-  have : IsScalarTower R A T := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower R S T := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro a
-    change algebraMap R T a =
-      Localization.awayMap (algebraMap R A) r (algebraMap R S a)
-    exact (IsScalarTower.algebraMap_apply R A T a).trans
-      (awayMap_algebraMap_base R A r a).symm
-  have : IsLocalization (Algebra.algebraMapSubmonoid A (Submonoid.powers r)) T := by
-    change IsLocalization ((Submonoid.powers r).map (algebraMap R A)) T
-    rw [Submonoid.map_powers]
-    exact Localization.isLocalization
-  have : Algebra.IsPushout R A S T :=
-    Algebra.isPushout_of_isLocalization (Submonoid.powers r) S A T
-  exact isPullback_SpecMap_of_isPushout _ _ _ _
-    (CommRingCat.isPushout_of_isPushout R A S T)
 
 /-- A given affine open chart restricts to the actual affine chart on the
 base change that inverts a chosen element of the base ring. -/
@@ -94,7 +57,7 @@ theorem exists_affineAwaySchemeChart
   let t := Spec.map (CommRingCat.ofHom (algebraMap S T))
   have hAway : IsPullback j t
       (Spec.map (CommRingCat.ofHom (algebraMap R A))) s :=
-    isPullback_spec_algebraMap_away R A r
+    (Abhyankar.isPullback_SpecMap_away (R := CommRingCat.of R) r A).flip
   have hcomm : (j ≫ v) ≫ f = t ≫ s := by
     rw [Category.assoc, hv]
     exact hAway.w

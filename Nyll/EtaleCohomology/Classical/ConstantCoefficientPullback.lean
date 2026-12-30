@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,6 +37,8 @@ original classical pullback in every degree.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -80,7 +82,7 @@ private theorem constantHom_globalSectionsPullback
           terminalIsTerminal).homEquiv M F a) x) := by
   let U : X.Etale := Scheme.Etale.mk (𝟙 X)
   let V : Y.Etale := Scheme.Etale.mk (𝟙 Y)
-  let l : U ⟶ (etaleBaseChange f).obj V :=
+  let l : U ⟶ (smallEtaleBaseChange f).obj V :=
     etaleBaseChangeLift f f ((Category.comp_id f).trans (Category.id_comp f).symm)
   let B := (etalePullback f R).obj F
   let b : (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj M ⟶ B :=

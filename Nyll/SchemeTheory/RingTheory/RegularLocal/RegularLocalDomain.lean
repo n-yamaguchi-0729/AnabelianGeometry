@@ -1,317 +1,68 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IsRegularLocalRing_isDomain.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.QuotientRegular
-public import Nyll.SchemeTheory.RingTheory.Dimension.LocalRingPrincipalQuotient
+public import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
 public import Mathlib.Algebra.Module.SpanRankOperations
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.RingTheory.KrullDimension.Field
 public import Mathlib.RingTheory.KrullDimension.Regular
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import Mathlib.Tactic.Choose
 public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
+public import StacksFrontier.RingTheory.RegularLocalRing.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import StacksFrontier.RingTheory.RegularLocalRing.Criteria
+import StacksFrontier.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
-# Regular local rings are domains
+# Depth and factorization in regular local rings
 
-Avoiding minimal primes produces regular elements that lower the dimension.
-Induction on the dimension then proves the domain property for regular local rings.
+Stacks supplies the domain instance, factoriality, and the equality of depth with Krull dimension.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+/-- A regular local ring of dimension at most one is an integrally closed domain. -/
+theorem IsRegularLocalRing.isDomain_and_isIntegrallyClosed_of_ringKrullDim_le_one
+    (A : Type*) [CommRing A] [IsRegularLocalRing A] :
+    (h : ringKrullDim A ≤ 1) → IsDomain A ∧ IsIntegrallyClosed A :=
+  fun _ => ⟨IsRegularLocalRing.isDomain A, isIntegrallyClosed_of_isRegularLocalRing A⟩
 
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.IsRegularLocalRing_isDomain
+/-- The depth of a regular local ring is its Krull dimension. -/
+theorem IsRegularLocalRing.depth_self_eq_ringKrullDim
+    (R : Type*) [CommRing R] [IsRegularLocalRing R] :
+    (Module.localDepth R R : WithBot ℕ∞) = ringKrullDim R := by
+  rw [Module.localDepth_eq_depth]
+  exact (IsRegularLocalRing.isRegular_and_isRegularLocalRing_quotient_and_isMaximalCohenMacaulay
+    R).2
 
-open IsLocalRing RingTheory
-open scoped Pointwise
-
-namespace W2RLR
-
-universe u v
-
-theorem maximalIdeal_ne_bot_of_ringKrullDim_pos (R : Type u) [CommRing R] [IsLocalRing R]
-    (hdim : 0 < ringKrullDim R) :
-    maximalIdeal R ≠ ⊥ := by
-  intro hbot
-  rw [ringKrullDim_eq_zero_of_isField
-    (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hbot)] at hdim
-  exact hdim.false
-
-namespace No4PatchingCore
-
-section FromABFreeness
-variable {R : Type u} [CommRing R]
-
-theorem isLocalRing_quotient_span_singleton [IsLocalRing R] {x : R}
-    (hx : x ∈ maximalIdeal R) : IsLocalRing (R ⧸ Ideal.span {x}) :=
-  RegularQuotientEngine.isLocalRing_quotient_span_singleton R hx
-
-theorem exists_ringKrullDim_eq_natCast (R : Type u) [CommRing R] [IsNoetherianRing R]
-    [IsLocalRing R] : ∃ d : ℕ, ringKrullDim R = (d : WithBot ℕ∞) :=
-  RegularQuotientEngine.exists_ringKrullDim_eq_natCast R
-
-end FromABFreeness
-
-section Exchange0
-variable (R : Type u) [CommRing R]
-
-theorem exists_finite_span_eq_maximalIdeal_mem [IsLocalRing R] [IsNoetherianRing R]
-    {x : R} (hx : x ∈ maximalIdeal R) (hx2 : x ∉ maximalIdeal R ^ 2) :
-    ∃ S : Set R, x ∈ S ∧ S.Finite ∧ S.ncard ≤ (maximalIdeal R).spanFinrank ∧
-      Ideal.span S = maximalIdeal R :=
-  RegularQuotientEngine.exists_span_eq_maximalIdeal_ncard_le R hx hx2
-
-end Exchange0
-
-section PrimeAvoidance
-
-theorem maximalIdeal_notMem_minimalPrimes_of_ringKrullDim_pos
-    (R : Type u) [CommRing R] [IsLocalRing R] (hdim : 0 < ringKrullDim R) :
-    maximalIdeal R ∉ minimalPrimes R := by
-  intro hmem
-  have hall : ∀ p : PrimeSpectrum R, p.asIdeal = maximalIdeal R := fun p =>
-    le_antisymm (IsLocalRing.le_maximalIdeal p.isPrime.ne_top)
-      (hmem.2 ⟨p.isPrime, bot_le⟩ (IsLocalRing.le_maximalIdeal p.isPrime.ne_top))
-  have : Subsingleton (PrimeSpectrum R) :=
-    ⟨fun p q => PrimeSpectrum.ext ((hall p).trans (hall q).symm)⟩
-  have heq : ringKrullDim R = 0 := by
-    rw [ringKrullDim]
-    have : Nonempty (PrimeSpectrum R) := ⟨⟨maximalIdeal R, inferInstance⟩⟩
-    let : Unique (PrimeSpectrum R) := uniqueOfSubsingleton (Classical.arbitrary _)
-    exact Order.krullDim_eq_zero_of_unique
-  rw [heq] at hdim
-  exact hdim.false
-
-theorem exists_parameter_notMem_minimalPrimes
-    (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    (hdim : 0 < ringKrullDim R) :
-    ∃ x ∈ maximalIdeal R, x ∉ (maximalIdeal R) ^ 2 ∧ ∀ p ∈ minimalPrimes R, x ∉ p := by
-  classical
-  have hbot : maximalIdeal R ≠ ⊥ :=
-    W2RLR.maximalIdeal_ne_bot_of_ringKrullDim_pos R hdim
-  have hfin : (insert ((maximalIdeal R) ^ 2) (minimalPrimes R)).Finite :=
-    Set.Finite.insert _ (minimalPrimes.finite_of_isNoetherianRing R)
-  have hnotle : ¬ ∃ I ∈ hfin.toFinset, maximalIdeal R ≤ I := by
-    rintro ⟨I, hIs, hle⟩
-    rw [Set.Finite.mem_toFinset, Set.mem_insert_iff] at hIs
-    rcases hIs with rfl | hI
-    · refine hbot (Submodule.eq_bot_of_le_smul_of_le_jacobson (maximalIdeal R)
-        (maximalIdeal R) (IsNoetherian.noetherian _) ?_
-        (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge)
-      rwa [Ideal.smul_eq_mul, ← pow_two]
-    · have hp_prime : I.IsPrime := Ideal.IsMinimalPrime.isPrime hI
-      have heq : I = maximalIdeal R :=
-        (IsLocalRing.le_maximalIdeal hp_prime.ne_top).antisymm hle
-      rw [heq] at hI
-      exact maximalIdeal_notMem_minimalPrimes_of_ringKrullDim_pos R hdim hI
-  have havoid : ¬ ((maximalIdeal R : Set R) ⊆
-      ⋃ I ∈ (hfin.toFinset : Set (Ideal R)), (I : Set R)) := by
-    intro hsub
-    refine hnotle ((Ideal.subset_union_prime (s := hfin.toFinset) (f := fun I => I)
-      ((maximalIdeal R) ^ 2) ((maximalIdeal R) ^ 2) ?_).mp hsub)
-    intro I hIs hI₁ _
-    rw [Set.Finite.mem_toFinset, Set.mem_insert_iff] at hIs
-    rcases hIs with rfl | hI
-    · exact absurd rfl hI₁
-    · exact Ideal.IsMinimalPrime.isPrime hI
-  rw [hfin.coe_toFinset] at havoid
-  obtain ⟨x, hxm, hxout⟩ := Set.not_subset.mp havoid
-  refine ⟨x, hxm, ?_, ?_⟩
-  · intro hx2
-    exact hxout (Set.mem_biUnion (Set.mem_insert _ _) hx2)
-  · intro p hp hxp
-    exact hxout (Set.mem_biUnion (Set.mem_insert_of_mem _ hp) hxp)
-
-end PrimeAvoidance
-
-section DimensionDrop
-
-variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-
-theorem annihilator_self_eq_bot (R : Type u) [CommRing R] : Module.annihilator R R = ⊥ :=
-  Module.annihilator_eq_bot.mpr (inferInstance : FaithfulSMul R R)
-
-theorem ringKrullDim_quotSMulTop_succ_eq_of_forall_notMem_minimalPrimes
-    {x : R} (hx : x ∈ maximalIdeal R) (hxmin : ∀ p ∈ minimalPrimes R, x ∉ p) :
-    ringKrullDim (QuotSMulTop x R) + 1 = ringKrullDim R :=
-  IsLocalRing.ringKrullDim_quotSMulTop_add_one_of_forall_minimalPrimes_notMem hx hxmin
-
-theorem ringKrullDim_quotient_span_singleton_succ_eq_of_forall_notMem_minimalPrimes
-    {x : R} (hx : x ∈ maximalIdeal R) (hxmin : ∀ p ∈ minimalPrimes R, x ∉ p) :
-    ringKrullDim (R ⧸ Ideal.span {x}) + 1 = ringKrullDim R :=
-  IsLocalRing.ringKrullDim_quotient_span_singleton_add_one_of_forall_minimalPrimes_notMem
-    hx hxmin
-
-end DimensionDrop
-
-section QuotientRegularity
-
-variable (R : Type u) [CommRing R] [IsRegularLocalRing R]
-
-theorem isRegularLocalRing_quotient_span_singleton_of_forall_notMem_minimalPrimes
-    {x : R} (hx : x ∈ maximalIdeal R) (hx2 : x ∉ maximalIdeal R ^ 2)
-    (hxmin : ∀ p ∈ minimalPrimes R, x ∉ p) [IsLocalRing (R ⧸ Ideal.span {x})] :
-    IsRegularLocalRing (R ⧸ Ideal.span {x}) ∧
-      (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 =
-        (maximalIdeal R).spanFinrank := by
-  obtain ⟨S, hxS, hSfin, hScard, hSspan⟩ :=
-    exists_finite_span_eq_maximalIdeal_mem R hx hx2
-  have hmax' : (maximalIdeal R).map (Ideal.Quotient.mk (Ideal.span {x})) =
-      maximalIdeal (R ⧸ Ideal.span {x}) :=
-    IsLocalRing.map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective
-  have hmkx : (Ideal.Quotient.mk (Ideal.span {x})) x = 0 := by
-    rw [Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span rfl
-  have hmap : (maximalIdeal R).map (Ideal.Quotient.mk (Ideal.span {x})) =
-      Ideal.span ((Ideal.Quotient.mk (Ideal.span {x})) '' (S \ {x})) := by
-    rw [← hSspan, Ideal.map_span]
-    apply le_antisymm
-    · rw [Ideal.span_le]
-      rintro _ ⟨y, hy, rfl⟩
-      by_cases hyx : y = x
-      · subst hyx
-        rw [SetLike.mem_coe, hmkx]
-        exact Submodule.zero_mem _
-      · exact Ideal.subset_span ⟨y, ⟨hy, hyx⟩, rfl⟩
-    · exact Ideal.span_mono (Set.image_mono Set.sdiff_subset)
-  have hsf_le : (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 ≤
-      (maximalIdeal R).spanFinrank := by
-    have h1 : (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank ≤ (S \ {x}).ncard := by
-      rw [← hmax', hmap]
-      exact le_trans
-        (Submodule.spanFinrank_span_le_ncard_of_finite ((hSfin.sdiff).image _))
-        (Set.ncard_image_le hSfin.sdiff)
-    have h2 : (S \ {x}).ncard + 1 = S.ncard :=
-      Set.ncard_sdiff_singleton_add_one hxS hSfin
-    omega
-  have hkrull : ringKrullDim (R ⧸ Ideal.span {x}) ≤
-      ((maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank : WithBot ℕ∞) :=
-    ringKrullDim_le_spanFinrank_maximalIdeal _
-  have hdrop : ringKrullDim (R ⧸ Ideal.span {x}) + 1 = ringKrullDim R :=
-    ringKrullDim_quotient_span_singleton_succ_eq_of_forall_notMem_minimalPrimes hx hxmin
-  have hregR : ((maximalIdeal R).spanFinrank : WithBot ℕ∞) = ringKrullDim R :=
-    IsRegularLocalRing.spanFinrank_maximalIdeal (R := R)
-  have hsqueeze : (maximalIdeal R).spanFinrank ≤
-      (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 := by
-    have hcalc : ((maximalIdeal R).spanFinrank : WithBot ℕ∞) ≤
-        (((maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 : ℕ) : WithBot ℕ∞) := by
-      rw [hregR, ← hdrop]
-      calc ringKrullDim (R ⧸ Ideal.span {x}) + 1
-          ≤ ((maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank : WithBot ℕ∞) + 1 :=
-            add_le_add hkrull le_rfl
-        _ = (((maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 : ℕ) : WithBot ℕ∞) := by
-            push_cast
-            ring
-    exact_mod_cast hcalc
-  have hkey : (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 =
-      (maximalIdeal R).spanFinrank := by omega
-  obtain ⟨d, hd⟩ := exists_ringKrullDim_eq_natCast (R ⧸ Ideal.span {x})
-  have hd1 : (d : ℕ) + 1 = (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 := by
-    have hcast : ((d + 1 : ℕ) : WithBot ℕ∞) =
-        (((maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 : ℕ) : WithBot ℕ∞) := by
-      have h5 : ringKrullDim (R ⧸ Ideal.span {x}) + 1 =
-          (((maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank + 1 : ℕ) : WithBot ℕ∞) := by
-        rw [hdrop, ← hregR]
-        exact_mod_cast congrArg (Nat.cast : ℕ → WithBot ℕ∞) hkey.symm
-      rw [hd] at h5
-      rw [← h5]
-      push_cast
-      ring
-    exact_mod_cast hcast
-  refine ⟨IsRegularLocalRing.of_spanFinrank_maximalIdeal_le _ ?_, hkey⟩
-  rw [hd]
-  have : (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank = d := by omega
-  exact_mod_cast this.le
-
-end QuotientRegularity
-
-section MatsumuraDomain
-
-theorem isDomain_of_isRegularLocalRing_aux :
-    ∀ (n : ℕ) (R : Type u) [CommRing R] [IsRegularLocalRing R],
-      (maximalIdeal R).spanFinrank = n → IsDomain R := by
-  intro n
-  induction n with
-  | zero =>
-    intro R _ _ hn
-    have hbot : maximalIdeal R = ⊥ :=
-      (Submodule.spanFinrank_eq_zero_iff_eq_bot
-        ((maximalIdeal R).fg_of_isNoetherianRing)).mp hn
-    have hprime : (⊥ : Ideal R).IsPrime := hbot ▸ (maximalIdeal.isMaximal R).isPrime
-    exact IsDomain.of_bot_isPrime R
-  | succ n IH =>
-    intro R _ _ hn
-    have hdim : ringKrullDim R = ((n + 1 : ℕ) : WithBot ℕ∞) := by
-      rw [← IsRegularLocalRing.spanFinrank_maximalIdeal (R := R), hn]
-    have hdim_pos : 0 < ringKrullDim R := by
-      rw [hdim]
-      exact_mod_cast Nat.succ_pos n
-    obtain ⟨x, hx_mem, hx_sq, hx_min⟩ := exists_parameter_notMem_minimalPrimes R hdim_pos
-    have hloc : IsLocalRing (R ⧸ Ideal.span {x}) :=
-      isLocalRing_quotient_span_singleton hx_mem
-    obtain ⟨hreg', hsf'⟩ :=
-      isRegularLocalRing_quotient_span_singleton_of_forall_notMem_minimalPrimes R
-        hx_mem hx_sq hx_min
-    have := hreg'
-    have hsf'n : (maximalIdeal (R ⧸ Ideal.span {x})).spanFinrank = n := by
-      rw [hn] at hsf'
-      omega
-    have hdom' : IsDomain (R ⧸ Ideal.span {x}) := IH (R ⧸ Ideal.span {x}) hsf'n
-    have hprime : (Ideal.span {x}).IsPrime := by
-      rw [← Ideal.Quotient.isDomain_iff_prime]
-      exact hdom'
-    have := hprime
-    obtain ⟨p, hp_min, hp_le⟩ :=
-      Ideal.exists_minimalPrimes_le (I := (⊥ : Ideal R)) (J := Ideal.span {x}) bot_le
-    have hp_prime : p.IsPrime := Ideal.IsMinimalPrime.isPrime hp_min
-    have hxp : x ∉ p := hx_min p hp_min
-    have hple : p ≤ (maximalIdeal R) • p := by
-      intro a ha
-      obtain ⟨r, hrx⟩ := Ideal.mem_span_singleton'.mp (hp_le ha)
-      have hrp : r ∈ p := by
-        have hmem : r * x ∈ p := by rw [hrx]; exact ha
-        rcases hp_prime.mem_or_mem hmem with h | h
-        · exact h
-        · exact absurd h hxp
-      rw [Ideal.smul_eq_mul, ← hrx, mul_comm r x]
-      exact Ideal.mul_mem_mul hx_mem hrp
-    have hp_bot : p = ⊥ :=
-      Submodule.eq_bot_of_le_smul_of_le_jacobson (maximalIdeal R) p
-        (IsNoetherian.noetherian p) hple (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge
-    have : (⊥ : Ideal R).IsPrime := hp_bot ▸ hp_prime
-    exact IsDomain.of_bot_isPrime R
-
-theorem isDomain_of_isRegularLocalRing (R : Type u) [CommRing R] [IsRegularLocalRing R] :
-    IsDomain R :=
-  isDomain_of_isRegularLocalRing_aux ((maximalIdeal R).spanFinrank) R rfl
-
-end MatsumuraDomain
-
-end No4PatchingCore
-
-end W2RLR
-
-open IsLocalRing
-
-theorem _root_.IsRegularLocalRing.isDomain (R : Type*) [CommRing R] [IsRegularLocalRing R] :
-    IsDomain R :=
-  W2RLR.No4PatchingCore.isDomain_of_isRegularLocalRing R
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.IsRegularLocalRing_isDomain
-end ProofImplementation
+/-- A Noetherian local domain is factorial if its quotient by one element is
+a principal ideal domain. -/
+theorem IsLocalRing.uniqueFactorizationMonoid_of_isPrincipalIdealRing_quotient
+    {A : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A] [IsLocalRing A] (t : A)
+    [IsDomain (A ⧸ Ideal.span {t})] [IsPrincipalIdealRing (A ⧸ Ideal.span {t})] :
+    UniqueFactorizationMonoid A := by
+  let Q := A ⧸ Ideal.span {t}
+  have : IsLocalRing Q :=
+    IsLocalRing.of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
+  have hQ : IsRegularLocalRing Q := inferInstance
+  have : IsRegularLocalRing A := by
+    by_cases ht : t = 0
+    · have hzero : Ideal.span ({t} : Set A) = ⊥ := by rw [ht, Ideal.span_singleton_zero]
+      exact IsRegularLocalRing.of_ringEquiv
+        ((Ideal.quotEquivOfEq hzero).trans (RingEquiv.quotientBot A))
+    · exact isRegularLocalRing_of_nonZeroDivisor A t (mem_nonZeroDivisors_of_ne_zero ht) hQ
+  exact IsRegularLocalRing.uniqueFactorizationMonoid A

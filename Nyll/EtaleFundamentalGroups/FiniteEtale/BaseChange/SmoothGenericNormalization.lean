@@ -14,7 +14,7 @@ public import Nyll.SchemeTheory.LocalGeometry.DVRFiberCover
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
 public import Nyll.SchemeTheory.Normalization.IntegralOpen
 public import Nyll.SchemeTheory.Normalization.Normal
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
@@ -217,9 +217,9 @@ theorem finiteEtale_smoothGenericGalois_normalization
           (@IsFiniteEtale : MorphismProperty Scheme.{u}) e.hom
           (pullback.snd g.fromNormalization v')).mp hComp
       have hxv : ρ x ∈ Set.range v := hz ▸ hzv
-      have hRange : Set.range v' = ρ ⁻¹' Set.range v :=
-        (range_eq_range_of_surjective v' (pullback.snd v ρ) hRoot.isoPullback.hom
-          hRoot.isoPullback_hom_snd).trans (Scheme.Pullback.range_snd v ρ)
+      have hRange : Set.range v' = ρ ⁻¹' Set.range v := by
+        simpa only [Set.preimage_univ, Set.image_univ] using
+          (Scheme.image_preimage_eq_of_isPullback hRoot Set.univ)
       have hxPreimage : x ∈ ρ ⁻¹' Set.range v := hxv
       have hx : x ∈ v'.opensRange := by
         change x ∈ Set.range v'

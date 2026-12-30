@@ -79,7 +79,7 @@ theorem isCyclotomicType_arithmetic_conj
     obtain ⟨γ, hγ, rfl⟩ := hδ'
     obtain ⟨x, hx, rfl⟩ := hz
     have hpow := map_padicPowerHom p hP hP
-      (ContinuousMonoidHom.toContinuousMonoidHom e) x (χ (π γ) : ℤ_[p])
+      (ContinuousMonoidHom.ofClass e) x (χ (π γ) : ℤ_[p])
     have h := congrArg f (hI.2 γ hγ x hx)
     rw [map_mul, map_mul, map_inv] at h
     change f γ * (e x : E) * (f γ)⁻¹ =

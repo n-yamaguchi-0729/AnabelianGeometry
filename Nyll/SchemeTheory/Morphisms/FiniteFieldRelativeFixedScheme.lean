@@ -125,8 +125,6 @@ end Scheme
 variable (k A Ω : Type u) [Field k] [Fintype k] [CommRing A] [Algebra k A]
     [Algebra.FiniteType k A] [Field Ω] [Algebra k Ω] [Algebra.IsAlgebraic k Ω]
 
-attribute [local instance] specOver
-
 /-- The canonical fixed scheme of a positive relative-Frobenius power on
 the actual geometric base change of a finite-type affine scheme is finite
 étale over the extended constants. -/

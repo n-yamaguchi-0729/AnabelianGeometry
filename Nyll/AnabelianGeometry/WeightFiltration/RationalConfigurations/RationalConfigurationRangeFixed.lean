@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,7 +58,8 @@ theorem rationalConfigurationChosenInertia_abelian_range_galois_fixed
   let X := originalFieldGeometricScheme k κ s
   let M := projectiveLineRatFuncModel κ
   let j : X ⟶ M.C := rationalConfigurationBaseChangeChart k κ s
-  let : IsIntegral (projectiveLineScheme k) := projectiveSpace_isIntegral k 1
+  let : IsIntegral (projectiveLineScheme k) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
   let : IsSepClosure k κ := inferInstance
   let : IsOpenImmersion j := inferInstanceAs
     (IsOpenImmersion (rationalConfigurationBaseChangeChart k κ s))
@@ -85,7 +86,7 @@ theorem rationalConfigurationChosenInertia_abelian_range_galois_fixed
   let : ∀ q, (Q q).IsMaximal := fun q => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   obtain ⟨V, hV, hord⟩ :=
     rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s p

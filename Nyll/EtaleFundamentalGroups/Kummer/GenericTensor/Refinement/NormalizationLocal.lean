@@ -67,12 +67,12 @@ noncomputable def
     genericTensorRefineChosenComponentAlgEquiv
       (K₀ := K₀) (K₁ := K₁) (F := F) (L := L) m q
   let eB : Pn ≃ₐ[B] Pq :=
-    { toRingEquiv := eF.toRingEquiv
-      commutes' := by
+    AlgEquiv.ofCommutes eF.toRingEquiv
+      (by
         intro b
         change eF (algebraMap F Pn (algebraMap B F b)) =
           algebraMap F Pq (algebraMap B F b)
-        exact eF.commutes (algebraMap B F b) }
+        exact eF.commutes (algebraMap B F b))
   exact eB.mapIntegralClosure
 
 /-- The target normalization prime obtained by literal transport along the
@@ -130,11 +130,15 @@ theorem
   let E := genericTensorRefineChosenComponentIntegralClosureAlgEquiv
     (B := B) (K₀ := K₀) (K₁ := K₁) (F := F) (L := L)
     m q
-  apply Ideal.map_isPrime_of_surjective E.surjective
-  intro x hx
-  have hx0 : x = 0 := E.injective (hx.trans E.map_zero.symm)
-  subst x
-  exact p.zero_mem
+  exact Ideal.map_isPrime_of_equiv (I := p) E.toRingEquiv
+
+/-- Localize an algebra equivalence at a prime and its image. -/
+noncomputable def localizationAtMapAlgEquiv
+    {S T : Type*} [CommRing S] [CommRing T] [Algebra B S] [Algebra B T]
+    (e : S ≃ₐ[B] T) (p : Ideal S) [p.IsPrime] :
+    Localization.AtPrime p ≃ₐ[B] Localization.AtPrime (p.map (e.toRingEquiv : S →+* T)) :=
+  Localization.localAlgEquiv p (p.map (e.toRingEquiv : S →+* T)) e
+    (Ideal.comap_map_of_bijective (I := p) (e.toRingEquiv : S →+* T) e.bijective).symm
 
 /-- Localization at the chosen source normalization prime is canonically the
 localization at its literal transported target prime. -/
@@ -172,22 +176,11 @@ noncomputable def
       genericTensorRefineChosenComponentIntegralClosurePrime_isPrime
         (B := B) (K₀ := K₀) (K₁ := K₁) (F := F) (L := L)
         m q p
-    Localization.AtPrime p ≃ₐ[B] Localization.AtPrime p' := by
-  dsimp only
+    Localization.AtPrime p ≃ₐ[B] Localization.AtPrime p' :=
   let E := genericTensorRefineChosenComponentIntegralClosureAlgEquiv
     (B := B) (K₀ := K₀) (K₁ := K₁) (F := F) (L := L)
     m q
-  let p' := genericTensorRefineChosenComponentIntegralClosurePrime
-    (B := B) (K₀ := K₀) (K₁ := K₁) (F := F) (L := L)
-    m q p
-  letI : p'.IsPrime :=
-    genericTensorRefineChosenComponentIntegralClosurePrime_isPrime
-      (B := B) (K₀ := K₀) (K₁ := K₁) (F := F) (L := L)
-      m q p
-  have hcomap : p = p'.comap E.toRingHom := by
-    symm
-    exact Ideal.comap_map_of_bijective E.toRingEquiv E.bijective
-  exact Localization.localAlgEquiv p p' E hcomap
+  localizationAtMapAlgEquiv E p
 
 end EtaleFundamentalGroups.Kummer
 

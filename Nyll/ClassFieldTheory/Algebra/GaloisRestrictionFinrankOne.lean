@@ -38,7 +38,7 @@ theorem galoisRestrictScalars_bijective_of_finrank_one (h : Module.finrank K F =
     have hfix (x : F) : σ (algebraMap F E x) = algebraMap F E x := by
       obtain ⟨a, rfl⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2 x
       rw [← IsScalarTower.algebraMap_apply K F E, σ.commutes]
-    let τ : Gal(E/F) := { σ.toRingEquiv with commutes' := hfix }
+    let τ : Gal(E/F) := AlgEquiv.ofCommutes σ.toRingEquiv hfix
     refine ⟨τ, ?_⟩
     apply AlgEquiv.ext
     intro x

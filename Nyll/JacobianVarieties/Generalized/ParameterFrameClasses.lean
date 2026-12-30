@@ -7,9 +7,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.JacobianVarieties.Generalized.FixedBundleFrames
-public import Nyll.AlgebraicCurves.Geometry.Curves.BijectiveAppProper
-public import Nyll.SchemeTheory.Morphisms.SmoothReducedReduced
+public import Nyll.SchemeTheory.Morphisms.ProperFlatSections
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Parameter scalars in the classification of modulus frames
@@ -28,8 +29,6 @@ universe u
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules
-open AlgebraicCurves.Geometry.Schemes.Proofs
-  Smooth_isReduced_of_isReduced_of_isLocallyNoetherian
 
 namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
@@ -60,7 +59,7 @@ variable [IsProper p] [Smooth p] [GeometricallyConnected p]
 
 /-- Proper smooth connected fibres supply the actual parameter-unit comparison. -/
 def parameterUnitsEquiv : Γ(S, ⊤)ˣ ≃* Γ(X, ⊤)ˣ := by
-  have : GeometricallyReduced p := REDsol.geometricallyReduced_of_smooth p
+  have : GeometricallyReduced p := AlgebraicGeometry.geometricallyReduced_of_smooth p
   exact Units.mapEquiv (RingEquiv.ofBijective p.appTop.hom
     (bijective_app_of_isProper_of_flat_of_geometricallyReduced_of_geometricallyConnected
       p ⊤)).toMulEquiv
@@ -117,12 +116,8 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
 /-- Every parameter change of the curve supplies the required unit comparison. -/
 def curveParameterUnitsEquiv : Γ(T, ⊤)ˣ ≃* Γ(pullback c t, ⊤)ˣ := by
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  have : GeometricallyConnected c := by
-    constructor
-    intro L _ y Z fst snd h
-    have : IrreducibleSpace Z :=
-      GeometricallyIrreducible.geometrically_irreducibleSpace (f := c) y fst snd h
-    infer_instance
+  have : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   exact RigidifiedLineBundle.parameterUnitsEquiv (pullback.snd c t)
 
 /-- The curve comparison is restriction along the actual projection. -/

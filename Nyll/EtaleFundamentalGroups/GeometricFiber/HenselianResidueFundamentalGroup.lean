@@ -6,7 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.HenselianPair
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategory.InertiaDiagram
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TopologicalInvarianceFundamental.Basic
+public import StacksFrontier.RingTheory.Henselian.Pair.LocalRing
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AlgebraicClosure
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ExtendedFiberGaloisAction
@@ -32,58 +36,12 @@ universe u
 
 variable (H : Type u) [CommRing H] [HenselianLocalRing H]
 
-/-- Henselian reduction is an equivalence for the native finite étale category. -/
-theorem henselianResiduePullback_isEquivalence :
-    (pullback (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H)))).IsEquivalence := by
-  have : MorphismProperty.IsStableUnderBaseChange
-      ((@IsFinite : MorphismProperty Scheme.{u}) ⊓ (@Etale : MorphismProperty Scheme.{u})) :=
-    MorphismProperty.IsStableUnderBaseChange.inf
-  have htransport (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
-      (hP : P = (@IsFiniteEtale : MorphismProperty Scheme.{u}))
-      (h : (MorphismProperty.Over.pullback P ⊤
-        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H)))).IsEquivalence) :
-      (pullback (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H)))).IsEquivalence := by
-    subst P
-    exact h
-  exact htransport _ IsFiniteEtale.eq_inf.symm
-    (pullback_isEquivalence_of_henselian (IsLocalRing.maximalIdeal H))
-
 variable (k : Type u) [Field k] (e : IsLocalRing.ResidueField H ≃+* k)
 
 /-- The original closed-point inclusion expressed through its actual residue isomorphism. -/
 def henselianClosedPoint : Spec (.of k) ⟶ Spec (.of H) :=
   Spec.map (CommRingCat.ofHom e.toRingHom) ≫
     Spec.map (CommRingCat.ofHom (IsLocalRing.residue H))
-
-/-- The actual residue isomorphism preserves the henselian pullback equivalence. -/
-theorem henselianClosedPoint_pullback_isEquivalence :
-    (pullback (henselianClosedPoint H k e)).IsEquivalence := by
-  have : (pullback (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H)))).IsEquivalence :=
-    henselianResiduePullback_isEquivalence H
-  let j : Spec (.of k) ⟶ Spec (.of (IsLocalRing.ResidueField H)) :=
-    Spec.map (CommRingCat.ofHom e.toRingHom)
-  let i : Spec (.of k) ≅ Spec (.of (IsLocalRing.ResidueField H)) :=
-    Scheme.Spec.mapIso e.toCommRingCatIso.op
-  let E : FiniteEtale (Spec (.of (IsLocalRing.ResidueField H))) ≌
-      FiniteEtale (Spec (.of k)) :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ i.symm
-  have : (pullback j).IsEquivalence := E.isEquivalence_functor
-  have : MorphismProperty.IsStableUnderBaseChangeAlong
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) j :=
-    ⟨fun h hf => MorphismProperty.of_isPullback (P := @IsFiniteEtale) h hf⟩
-  have : MorphismProperty.HasPullbacksAlong (@IsFiniteEtale : MorphismProperty Scheme.{u}) j :=
-    ⟨fun _ _ => inferInstance⟩
-  have : MorphismProperty.IsStableUnderBaseChangeAlong
-      (@IsFiniteEtale : MorphismProperty Scheme.{u})
-      (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H))) :=
-    ⟨fun h hf => MorphismProperty.of_isPullback (P := @IsFiniteEtale) h hf⟩
-  have : MorphismProperty.HasPullbacksAlong (@IsFiniteEtale : MorphismProperty Scheme.{u})
-      (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H))) := ⟨fun _ _ => inferInstance⟩
-  let c : pullback (henselianClosedPoint H k e) ≅
-      pullback (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H))) ⋙ pullback j :=
-    MorphismProperty.Over.pullbackComp (P := @IsFiniteEtale) (Q := ⊤) j
-      (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H)))
-  exact Functor.isEquivalence_of_iso c.symm
 
 variable (C Ω : Type u) [Field C] [Field Ω]
   [Algebra k C] [IsSepClosure k C] [Algebra C Ω] [Algebra k Ω]
@@ -93,17 +51,19 @@ variable (C Ω : Type u) [Field C] [Field Ω]
 closed geometric point, using the prescribed residue isomorphism. -/
 def henselianResidueGaloisEquivFundamentalGroup :
     Gal(C/k) ≃ₜ* π₁ᵉᵗ(ξ k Ω ≫ henselianClosedPoint H k e) := by
-  have : PreconnectedSpace (Spec (.of H)) := by
-    refine ⟨?_⟩
-    intro U V hU hV hcover hneU hneV
-    rcases hcover (Set.mem_univ (IsLocalRing.closedPoint H)) with h | h
-    · obtain ⟨v, _, hv⟩ := hneV
-      exact ⟨v, trivial, (IsLocalRing.specializes_closedPoint v).mem_open hU h, hv⟩
-    · obtain ⟨v, _, hv⟩ := hneU
-      exact ⟨v, trivial, hv, (IsLocalRing.specializes_closedPoint v).mem_open hV h⟩
-  have : ConnectedSpace (Spec (.of H)) := ⟨⟨IsLocalRing.closedPoint H⟩⟩
-  have : (pullback (henselianClosedPoint H k e)).IsEquivalence :=
-    henselianClosedPoint_pullback_isEquivalence H k e
+  have : ConnectedSpace (Spec (.of H)) := connectedSpace_spec_of_isLocalRing H
+  let i : Spec (.of k) ≅ Spec (.of (IsLocalRing.ResidueField H)) :=
+    Scheme.Spec.mapIso e.toCommRingCatIso.op
+  have : (finiteEtaleBaseChange (henselianClosedPoint H k e)).IsEquivalence :=
+    isEquivalence_finiteEtaleBaseChange_isIso_comp i.hom
+      (Spec.map (CommRingCat.ofHom (IsLocalRing.residue H)))
+      (finiteEtaleBaseChange_isEquivalence_of_henselianPair H
+        (IsLocalRing.maximalIdeal H) (henselianPair_maximalIdeal H))
+  have : (pullback (henselianClosedPoint H k e)).IsEquivalence := by
+    change ((equivStacks (Spec (.of H))).functor ⋙
+      finiteEtaleBaseChange (henselianClosedPoint H k e) ⋙
+      (equivStacks (Spec (.of k))).inverse).IsEquivalence
+    infer_instance
   exact (absoluteGaloisToExtendedFiberAut k C Ω).trans
     (fundamentalGroupEquivOfPullbackEquivalence (henselianClosedPoint H k e) (ξ k Ω))
 

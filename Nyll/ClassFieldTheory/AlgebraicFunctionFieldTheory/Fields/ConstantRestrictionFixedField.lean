@@ -39,12 +39,12 @@ def constantRestrictionFixedFieldEquiv (H : Subgroup Gal(Ω/K)) :
   let F := IntermediateField.fixedField
     (H.map (absoluteConstantRestriction k K Ω).toMonoidHom)
   let f : F →ₐ[k] E :=
-    { toFun := fun x => ⟨(x.1 : Ω), by
+    { toFun := fun x => ⟨(x.val : Ω), by
         apply (IntermediateField.mem_fixedField_iff _ _).mpr
         intro σ hσ
-        have hx := (IntermediateField.mem_fixedField_iff _ _).mp x.2
+        have hx := (IntermediateField.mem_fixedField_iff _ _).mp x.property
           (absoluteConstantRestriction k K Ω σ) ⟨σ, hσ, rfl⟩
-        exact (AlgEquiv.restrictNormal_commutes (σ.restrictScalars k) C x.1).symm.trans
+        exact (AlgEquiv.restrictNormal_commutes (σ.restrictScalars k) C x.val).symm.trans
           (congrArg Subtype.val hx)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
@@ -64,15 +64,15 @@ def constantRestrictionFixedFieldEquiv (H : Subgroup Gal(Ω/K)) :
   intro y
   have hysep : IsSeparable k (y : E) :=
     PerfectField.separable_of_irreducible
-      (minpoly.irreducible (mem_algebraicClosure_iff'.mp y.2))
+      (minpoly.irreducible (mem_algebraicClosure_iff'.mp y.property))
   let i : E →ₐ[k] Ω := IsScalarTower.toAlgHom k E Ω
-  let c : C := ⟨i y.1, mem_separableClosure_iff.mpr (IsSeparable.map i i.injective hysep)⟩
+  let c : C := ⟨i y.val, mem_separableClosure_iff.mpr (IsSeparable.map i i.injective hysep)⟩
   have hc : c ∈ F := by
     apply (IntermediateField.mem_fixedField_iff _ _).mpr
     rintro τ ⟨σ, hσ, rfl⟩
     apply Subtype.ext
     exact (AlgEquiv.restrictNormal_commutes (σ.restrictScalars k) C c).trans
-      ((IntermediateField.mem_fixedField_iff _ _).mp y.1.2 σ hσ)
+      ((IntermediateField.mem_fixedField_iff _ _).mp y.val.property σ hσ)
   exact ⟨⟨c, hc⟩, rfl⟩
 
 variable [IsGalois K Ω]

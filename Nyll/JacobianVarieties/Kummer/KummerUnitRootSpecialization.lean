@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleCohomology.Classical.KummerRootCover
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.PointSpecialization
-public import Nyll.SchemeTheory.RingTheory.Etale.AdjoinRootEtaleFiniteXPowSubC
+public import Nyll.SchemeTheory.RingTheory.Etale.EtaleSplitting
 
 /-!
 # Actual reduction of the roots of a local Kummer unit
@@ -34,7 +34,7 @@ def kummerUnitPointRootEquiv
     (kummerRootAlgebra n a →ₐ[H] S) ≃
       {b : S // b ^ n = algebraMap H S (a : H)} where
   toFun f := ⟨f (AdjoinRoot.root _), by
-    rw [← map_pow, kummerRootAlgebra_root_pow, f.commutes]⟩
+    rw [← map_pow, Stacks.Kummer.root_pow_eq_unit, f.commutes]⟩
   invFun b := AdjoinRoot.liftAlgHom _ (Algebra.ofId H S) b.val (by
     rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X,
       Polynomial.eval₂_C]

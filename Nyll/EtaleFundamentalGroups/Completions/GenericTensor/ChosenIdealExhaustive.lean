@@ -99,9 +99,7 @@ private theorem exists_map_eq_ker_coordinateEval
   let : N.IsPrime := hN
   let : P.IsMaximal := hP
   let Pprod := P.map E.toRingHom
-  let : Pprod.IsMaximal :=
-    (inferInstance : P.IsMaximal).map_bijective
-      E.toRingHom E.bijective
+  let : Pprod.IsMaximal := Ideal.map_isMaximal_of_equiv E (p := P)
   let pSpec : PrimeSpectrum (∀ Q : ι, A Q) :=
     ⟨Pprod, (inferInstance : Pprod.IsMaximal).isPrime⟩
   obtain ⟨Q, q, hq⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq pSpec
@@ -111,11 +109,7 @@ private theorem exists_map_eq_ker_coordinateEval
     coordinate_prime_eq_of_maximal_comap A Pprod
       (inferInstance : Pprod.IsMaximal) Q q hqcomap
   let Nprod := N.map E.toRingHom
-  let : Nprod.IsPrime := by
-    apply Ideal.map_isPrime_of_surjective E.surjective
-    intro x hx
-    have hx0 : x = 0 := E.injective (hx.trans E.map_zero.symm)
-    simp only [hx0, Ideal.zero_mem]
+  let : Nprod.IsPrime := Ideal.map_isPrime_of_equiv E (I := N)
   have hNprodP : Nprod ≤ productCoordinatePrime A Q := by
     rw [← hPprod]
     exact Ideal.map_mono hNP
@@ -123,9 +117,42 @@ private theorem exists_map_eq_ker_coordinateEval
     intro hEq
     exact hNneP (E.idealComapOrderIso.symm.injective
       (hEq.trans hPprod.symm))
-  have hNprod : Nprod = RingHom.ker (Pi.evalRingHom A Q) :=
-    prime_eq_ker_coordinateEval_of_le_of_ne A Q Nprod hNprodP hNprodNe
-  exact ⟨Q, hNprod⟩
+  exact ⟨Q, prime_eq_ker_coordinateEval_of_le_of_ne A Q Nprod hNprodP hNprodNe⟩
+
+private theorem exists_generic_ideal_of_localization
+    (R : Type*) {U G₀ G ι : Type*}
+    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    [CommRing U] [Algebra R U] [Module.Finite R U]
+    [CommRing G₀] [Algebra U G₀]
+    [IsLocalization (Algebra.algebraMapSubmonoid U (nonZeroDivisors R)) G₀]
+    [CommRing G] [Finite ι]
+    (A : ι → Type*) [∀ i, CommRing (A i)] [∀ i, IsDomain (A i)]
+    [∀ i, IsDiscreteValuationRing (A i)]
+    (e : G₀ ≃+* G) (E : U ≃+* ∀ i, A i) (I : ι → Ideal G₀)
+    (hI : ∀ Q, ((I Q).under U).map E.toRingHom = RingHom.ker (Pi.evalRingHom A Q))
+    (m : Ideal G) (hm : m.IsMaximal) :
+    ∃ Q, (I Q).map e.toRingHom = m := by
+  let m₀ := m.comap e.toRingHom
+  have hm₀ : m₀.IsPrime := hm.isPrime.comap _
+  let N := m₀.under U
+  have hprime : N.IsPrime := hm₀.comap (algebraMap U G₀)
+  have hzero : N.under R = ⊥ :=
+    under_eq_bot_of_localized_nonZeroDivisors R U G₀ m₀ hm₀.ne_top
+  let : Algebra.IsIntegral R U := Algebra.IsIntegral.of_finite R U
+  obtain ⟨P, hP, hNP⟩ := Ideal.exists_le_maximal N hprime.ne_top
+  have hNneP : N ≠ P := by
+    intro h
+    have hmax := Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R) P
+    exact IsDiscreteValuationRing.not_a_field R <|
+      (IsLocalRing.eq_maximalIdeal hmax).symm.trans (h ▸ hzero)
+  obtain ⟨Q, hQ⟩ := exists_map_eq_ker_coordinateEval A E N P hprime hP hNP hNneP
+  have hN : N = (I Q).under U :=
+    E.idealComapOrderIso.symm.injective (hQ.trans (hI Q).symm)
+  have h : m₀ = I Q :=
+    (IsLocalization.orderEmbedding (Algebra.algebraMapSubmonoid U (nonZeroDivisors R))
+      G₀).injective hN
+  exact ⟨Q, (congrArg (Ideal.map e.toRingHom) h.symm).trans
+    (e.idealComapOrderIso.symm_apply_apply m)⟩
 
 variable {V : Type uV} {C : Type uC}
 variable [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
@@ -137,6 +164,45 @@ variable {L : Type uL} [Field L] [Algebra C L] [IsFractionRing C L]
 variable [Algebra V L] [IsScalarTower V C L]
 variable [Algebra K L] [IsScalarTower V K L]
 
+private theorem exists_completed_ideal_of_product
+    {Vhat Khat : Type*} [CommRing Vhat] [IsDomain Vhat] [IsDiscreteValuationRing Vhat]
+    [Algebra V Vhat] [IsLocalHom (algebraMap V Vhat)] [Module.FaithfullyFlat V Vhat]
+    [Field Khat] [Algebra Vhat Khat] [IsFractionRing Vhat Khat]
+    [Algebra V Khat] [Algebra K Khat] [IsScalarTower V K Khat] [IsScalarTower V Vhat Khat]
+    (hmax : (IsLocalRing.maximalIdeal V).map (algebraMap V Vhat) =
+      IsLocalRing.maximalIdeal Vhat)
+    (hres : Function.Bijective (IsLocalRing.ResidueField.map (algebraMap V Vhat)))
+    (A : (IsLocalRing.maximalIdeal V).primesOver C → Type*)
+    [∀ Q, CommRing (A Q)] [∀ Q, IsDomain (A Q)] [∀ Q, IsDiscreteValuationRing (A Q)]
+    (E : (Vhat ⊗[V] C) ≃+* ∀ Q, A Q)
+    (hE : ∀ Q : (IsLocalRing.maximalIdeal V).primesOver C,
+      (completedBaseChangeChosenGenericPrime
+        (R := V) (R' := Vhat) hmax hres Q.val).map E.toRingHom =
+      RingHom.ker (Pi.evalRingHom A Q))
+    (m : Ideal (Khat ⊗[K] L)) (hm : m.IsMaximal) :
+    ∃ Q : (IsLocalRing.maximalIdeal V).primesOver C,
+      completedGenericTensorChosenIdeal
+        (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
+        hmax hres Q.val = m := by
+  let U := Vhat ⊗[V] C
+  let G₀ := Khat ⊗[Vhat] U
+  let : Algebra Vhat U := Algebra.TensorProduct.leftAlgebra
+  let : Algebra U G₀ := Algebra.TensorProduct.rightAlgebra
+  let : IsLocalization (Algebra.algebraMapSubmonoid U (nonZeroDivisors Vhat)) G₀ :=
+    IsLocalization.tensorRight (R := Vhat) (S := U) (A := Khat) (nonZeroDivisors Vhat)
+  let e := completedGenericFiberEquiv
+    (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
+  let : Module.Finite Vhat U := Module.Finite.base_change V Vhat C
+  let I : (IsLocalRing.maximalIdeal V).primesOver C → Ideal G₀ := fun Q =>
+    completedBaseChangeChosenGenericIdeal (R := V) (R' := Vhat) (K' := Khat) hmax hres Q.val
+  have hI (Q : (IsLocalRing.maximalIdeal V).primesOver C) :
+      ((I Q).under U).map E.toRingHom = RingHom.ker (Pi.evalRingHom A Q) := by
+    have h := completedBaseChangeChosenGenericIdeal_comap
+      (R := V) (R' := Vhat) (K' := Khat) hmax hres Q.val
+    exact (congrArg (Ideal.map E.toRingHom) h).trans (hE Q)
+  exact exists_generic_ideal_of_localization Vhat (U := U) (G₀ := G₀)
+    A e.toRingEquiv E I hI m hm
+
 /-- Every maximal ideal of the completed generic tensor product is the
 canonical ideal selected by some prime of `C` above the closed point of
 `V`. -/
@@ -145,26 +211,26 @@ theorem exists_completedGenericTensorChosenIdeal_eq
     let H := standardDVFCompletionCompleteDVF V K
     let Vhat := H.valuationSubring
     let Khat := standardDVFCompletionField V K
-    letI : Algebra V Vhat :=
+    let : Algebra V Vhat :=
       standardDVFCompletionValuationSubringAlgebra V K
-    letI : IsLocalHom (algebraMap V Vhat) :=
+    let : IsLocalHom (algebraMap V Vhat) :=
       standardDVRToCompletion_isLocalHom V K
-    letI : Module.FaithfullyFlat V Vhat :=
+    let : Module.FaithfullyFlat V Vhat :=
       standardDVRCompletionValuationSubring_faithfullyFlat
         (V := V) (K := K)
-    letI : Algebra K Khat := standardDVFCompletionAlgebra V K
-    letI : Algebra V Khat :=
+    let : Algebra K Khat := standardDVFCompletionAlgebra V K
+    let : Algebra V Khat :=
       standardDVFCompletionBaseAlgebra (V := V) (K := K)
-    letI : SMul K Khat := (standardDVFCompletionAlgebra V K).toSMul
-    letI : Module K Khat :=
+    let : SMul K Khat := (standardDVFCompletionAlgebra V K).toSMul
+    let : Module K Khat :=
       (standardDVFCompletionAlgebra V K).toModule
-    letI : SMul V Khat :=
+    let : SMul V Khat :=
       (standardDVFCompletionBaseAlgebra (V := V) (K := K)).toSMul
-    letI : Module V Khat :=
+    let : Module V Khat :=
       (standardDVFCompletionBaseAlgebra (V := V) (K := K)).toModule
-    letI : IsScalarTower V K Khat :=
+    let : IsScalarTower V K Khat :=
       standardDVFCompletion_isScalarTower (V := V) (K := K)
-    letI : IsScalarTower V Vhat Khat :=
+    let : IsScalarTower V Vhat Khat :=
       standardDVRCompletionValuationSubring_isScalarTower
         (V := V) (K := K)
     let G := Khat ⊗[K] L
@@ -174,131 +240,17 @@ theorem exists_completedGenericTensorChosenIdeal_eq
       let hres := standardDVRToCompletion_residueFieldMap_bijective V K
       completedGenericTensorChosenIdeal
         (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-        hmax hres Q.1 = m := by
-  classical
-  intro H Vhat Khat G m hm
-  let : Algebra V Vhat :=
-    standardDVFCompletionValuationSubringAlgebra V K
-  let : IsLocalHom (algebraMap V Vhat) :=
-    standardDVRToCompletion_isLocalHom V K
-  let : Module.FaithfullyFlat V Vhat :=
-    standardDVRCompletionValuationSubring_faithfullyFlat
-      (V := V) (K := K)
-  let : Algebra K Khat := standardDVFCompletionAlgebra V K
-  let : Algebra V Khat :=
-    standardDVFCompletionBaseAlgebra (V := V) (K := K)
-  let : SMul K Khat := (standardDVFCompletionAlgebra V K).toSMul
-  let : Module K Khat :=
-    (standardDVFCompletionAlgebra V K).toModule
-  let : SMul V Khat :=
-    (standardDVFCompletionBaseAlgebra (V := V) (K := K)).toSMul
-  let : Module V Khat :=
-    (standardDVFCompletionBaseAlgebra (V := V) (K := K)).toModule
-  let : IsScalarTower V K Khat :=
-    standardDVFCompletion_isScalarTower (V := V) (K := K)
-  let : IsScalarTower V Vhat Khat :=
-    standardDVRCompletionValuationSubring_isScalarTower
-      (V := V) (K := K)
-  let p := IsLocalRing.maximalIdeal V
-  let : m.IsMaximal := hm
-  let U := Vhat ⊗[V] C
-  let G₀ := Khat ⊗[Vhat] U
-  let : Algebra Vhat U := Algebra.TensorProduct.leftAlgebra
-  let : Algebra U G₀ := Algebra.TensorProduct.rightAlgebra
-  let : IsScalarTower Vhat U G₀ :=
-    Algebra.TensorProduct.right_isScalarTower
-  let M : Submonoid U :=
-    Algebra.algebraMapSubmonoid U (nonZeroDivisors Vhat)
-  let : IsLocalization M G₀ :=
-    IsLocalization.tensorRight (R := Vhat) (S := U) (A := Khat)
-      (nonZeroDivisors Vhat)
-  let eOriginal : G₀ ≃ₐ[Khat] G := completedGenericFiberEquiv
-    (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-  let m₀ : Ideal G₀ := m.comap eOriginal.toRingEquiv.toRingHom
-  let : m₀.IsMaximal :=
-    (inferInstance : m.IsMaximal).comap_bijective
-      eOriginal.toRingEquiv.toRingHom eOriginal.bijective
-  let : m₀.IsPrime := by
-    change (m.comap eOriginal.toRingEquiv.toRingHom).IsPrime
-    exact (inferInstance : m.IsMaximal).isPrime.comap eOriginal.toRingEquiv.toRingHom
-  let N : Ideal U := genericFiberComponentBaseIdeal m₀
-  let : N.IsPrime := (inferInstance : m₀.IsPrime).comap
-    (Algebra.TensorProduct.includeRight : U →ₐ[Vhat] G₀).toRingHom
-  have hNunder : N.under Vhat = ⊥ := by
-    have hN_eq_under : N = m₀.under U := rfl
-    exact (congrArg (fun I : Ideal U => I.under Vhat) hN_eq_under).trans
-      (under_eq_bot_of_localized_nonZeroDivisors Vhat U G₀
-        (instB := Algebra.TensorProduct.instCommSemiring (R := V) (A := Vhat) (B := C))
-        (instS := Algebra.TensorProduct.instCommSemiring (R := Vhat) (A := Khat) (B := U))
-        m₀ (inferInstance : m₀.IsPrime).ne_top)
-  let : N.LiesOver (⊥ : Ideal Vhat) := ⟨hNunder.symm⟩
-  let : Module.Finite Vhat U := Module.Finite.base_change V Vhat C
-  let : Algebra.IsIntegral Vhat U := Algebra.IsIntegral.of_finite Vhat U
-  have hNmax : N.under Vhat ≤ IsLocalRing.maximalIdeal Vhat := by
-    rw [hNunder]
-    exact bot_le
-  obtain ⟨P, hNP, hPPrime, hPcomap⟩ :=
-    Ideal.exists_ideal_over_prime_of_isIntegral_of_isPrime
-      (IsLocalRing.maximalIdeal Vhat) N hNmax
-  let : P.IsPrime := hPPrime
-  let : P.LiesOver (IsLocalRing.maximalIdeal Vhat) :=
-    (Ideal.liesOver_iff P (IsLocalRing.maximalIdeal Vhat)).mpr hPcomap.symm
-  let : P.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal P
-    (IsLocalRing.maximalIdeal Vhat)
-  let A := fun Q : p.primesOver C ↦
-    completedPrimeValuationSubring (L := L) Q
-  let : ∀ Q, Algebra Vhat (A Q) := fun Q ↦
-    completedPrimeValuationSubringCompletionAlgebra
-      (V := V) (C := C) (K := K) (L := L) Q
-  let E := completedDVRIntegralExtensionLocalFactorsCompletionAlgEquiv
-    (V := V) (C := C) (K := K) (L := L)
-  have hNneP : N ≠ P := by
-    intro hEq
-    have : (⊥ : Ideal Vhat) = IsLocalRing.maximalIdeal Vhat := by
-      calc
-        (⊥ : Ideal Vhat) = N.under Vhat := hNunder.symm
-        _ = P.under Vhat := by rw [hEq]
-        _ = IsLocalRing.maximalIdeal Vhat :=
-          (P.over_def (IsLocalRing.maximalIdeal Vhat)).symm
-    exact IsDiscreteValuationRing.not_a_field Vhat this.symm
-  obtain ⟨Q, hNprod⟩ := exists_map_eq_ker_coordinateEval A E.toRingEquiv N P
-    (inferInstance : N.IsPrime) (inferInstance : P.IsMaximal) hNP hNneP
-  let hmax := standardDVRToCompletion_maximalIdeal_map_eq V K
-  let hres := standardDVRToCompletion_residueFieldMap_bijective V K
-  let NQ := completedBaseChangeChosenGenericPrime
-    (R := V) (R' := Vhat) hmax hres Q.1
-  have hNQprod : NQ.map E.toRingEquiv.toRingHom =
-      RingHom.ker (Pi.evalRingHom A Q) :=
-    (completedBaseChangeChosenPrimes_map_localFactors
-      (V := V) (C := C) (K := K) (L := L) Q).2
-  have hNNQ : N = NQ := by
-    calc
-      N = (N.map E.toRingEquiv.toRingHom).comap
-          E.toRingEquiv.toRingHom :=
-        (Ideal.comap_map_of_bijective
-          E.toRingEquiv.toRingHom E.bijective).symm
-      _ = (NQ.map E.toRingEquiv.toRingHom).comap
-          E.toRingEquiv.toRingHom :=
-        congrArg (fun I ↦ I.comap E.toRingEquiv.toRingHom)
-          (hNprod.trans hNQprod.symm)
-      _ = NQ := Ideal.comap_map_of_bijective
-        E.toRingEquiv.toRingHom E.bijective
-  let mQ₀ : Ideal G₀ := completedBaseChangeChosenGenericIdeal
-    (R := V) (R' := Vhat) (K' := Khat) hmax hres Q.1
-  have hm₀under : m₀.under U = N := rfl
-  have hmQ₀under : mQ₀.under U = NQ :=
-    completedBaseChangeChosenGenericIdeal_comap
-      (R := V) (R' := Vhat) (K' := Khat) hmax hres Q.1
-  have hm₀mQ₀ : m₀ = mQ₀ := by
-    apply (IsLocalization.orderEmbedding M G₀).injective
-    change m₀.under U = mQ₀.under U
-    exact hm₀under.trans (hNNQ.trans hmQ₀under.symm)
-  refine ⟨Q, ?_⟩
-  change mQ₀.map eOriginal.toRingEquiv.toRingHom = m
-  calc
-    mQ₀.map eOriginal.toRingEquiv.toRingHom =
-        m₀.map eOriginal.toRingEquiv.toRingHom := by rw [hm₀mQ₀]
-    _ = m := Ideal.map_comap_of_surjective
-      eOriginal.toRingEquiv.toRingHom eOriginal.surjective m
+        hmax hres Q.val = m := by
+  intro H Vhat Khat algVVhat hloc hflat algKKhat algVKhat smulK modK smulV modV
+    towerK towerVhat G m hm
+  exact exists_completed_ideal_of_product
+    (V := V) (Vhat := Vhat) (C := C) (K := K) (Khat := Khat) (L := L)
+    (standardDVRToCompletion_maximalIdeal_map_eq V K)
+    (standardDVRToCompletion_residueFieldMap_bijective V K)
+    (fun Q => completedPrimeValuationSubring (L := L) Q)
+    (completedDVRIntegralExtensionLocalFactorsRingEquiv
+      (V := V) (C := C) (K := K) (L := L))
+    (fun Q => (completedBaseChangeChosenPrimes_map_localFactors
+      (V := V) (C := C) (K := K) (L := L) Q).2) m hm
 
 end EtaleFundamentalGroups

@@ -7,97 +7,29 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkStructure
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidueSeparable
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkPrimeResidueSeparable
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.FieldTheory.SeparableClosure
-public import Mathlib.Algebra.Polynomial.Lifts
+import Nyll.ValuedFieldTheory.Valuation.Completion.SeparableClosedRange
 
 /-!
 # Identifying the geometric stalk's residue field with the chosen closure
 
-Let the geometric field be a separably closed separable algebraic extension
-of the residue field of a local ring. Every element of that field is a simple
-root of its minimal polynomial. Lift the coefficients to the local ring and
-then to its actual geometric étale stalk. The standard étale root construction
-produces a germ with exactly the prescribed value at the geometric point.
-
-Consequently evaluation induces a bijection from the stalk's residue field
-to the chosen separable closure. For residue characteristic zero this applies
-to the algebraic closure used by the manuscript. No residue-field comparison
-is supplied as an assumption.
+The stalk residue field is separably closed and separable over the base
+residue field. Its evaluation image consists exactly of the separable
+elements in the chosen geometric field, even if the latter is larger.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open AlgebraicGeometry CategoryTheory Polynomial
+open AlgebraicGeometry CategoryTheory
 
 namespace EtaleFundamentalGroups.StrictHenselian
 
 universe u
-
-/-- Every element separable over the base residue field lies in the actual
-stalk residue image. The simple-root construction does not require the whole
-geometric overfield to be separable over that residue field. -/
-theorem geometricStalkResidueEmbedding_mem_range_of_isSeparable
-    (R Ω : Type u) [CommRing R] [IsLocalRing R] [Field Ω] [IsSepClosed Ω]
-    [Algebra (IsLocalRing.ResidueField R) Ω]
-    (α : Ω) (hsepα : IsSeparable (IsLocalRing.ResidueField R) α) :
-    α ∈ Set.range (geometricStalkResidueEmbedding
-      (Spec.map (CommRingCat.ofHom
-        ((algebraMap (IsLocalRing.ResidueField R) Ω).comp
-          (IsLocalRing.residue R))))) := by
-  let k := IsLocalRing.ResidueField R
-  let φ : R →+* Ω := (algebraMap k Ω).comp (IsLocalRing.residue R)
-  let s : Spec (CommRingCat.of Ω) ⟶ Spec (CommRingCat.of R) :=
-    Spec.map (CommRingCat.ofHom φ)
-  have hα : IsIntegral k α := hsepα.isIntegral
-  let p : k[X] := minpoly k α
-  have hp : p.Monic := minpoly.monic hα
-  have hsep : p.Separable := hsepα
-  obtain ⟨q, hqp, _, hq⟩ := Polynomial.lifts_and_degree_eq_and_monic
-    (Polynomial.mem_lifts_of_surjective
-      (IsLocalRing.residue_surjective (R := R)) p) hp
-  let P : (geometricStalk s)[X] := q.map (geometricStalkStructureMap φ)
-  have hP : P.Monic := hq.map _
-  have hmap : P.map (geometricStalkEvaluation s).hom =
-      p.map (algebraMap k Ω) := by
-    change (q.map (geometricStalkStructureMap φ)).map
-      (geometricStalkEvaluation s).hom = _
-    rw [Polynomial.map_map, geometricStalkStructureMap_evaluation]
-    change q.map ((algebraMap k Ω).comp (IsLocalRing.residue R)) = _
-    rw [← Polynomial.map_map, hqp]
-  have hrootp : p.eval₂ (algebraMap k Ω) α = 0 := minpoly.aeval k α
-  have hroot : (P.map (geometricStalkEvaluation s).hom).eval α = 0 := by
-    rw [hmap, eval_map]
-    exact hrootp
-  have hderivative :
-      (P.derivative.map (geometricStalkEvaluation s).hom).eval α ≠ 0 := by
-    rw [← derivative_map, hmap, derivative_map, eval_map]
-    exact hsep.eval₂_derivative_ne_zero (algebraMap k Ω) hrootp
-  obtain ⟨a, _, ha⟩ :=
-    geometricStalk_exists_root_of_evaluation_simpleRoot s P hP α hroot hderivative
-  refine ⟨IsLocalRing.residue (geometricStalk s) a, ?_⟩
-  change IsLocalRing.ResidueField.lift (geometricStalkEvaluation s).hom
-    (IsLocalRing.residue (geometricStalk s) a) = α
-  rw [IsLocalRing.ResidueField.lift_residue_apply]
-  exact ha
-
-/-- The residue embedding of the actual geometric étale stalk is onto a
-chosen separable closure, by the actual simple-root preimages above. -/
-theorem geometricStalkResidueEmbedding_bijective
-    (R Ω : Type u) [CommRing R] [IsLocalRing R] [Field Ω] [IsSepClosed Ω]
-    [Algebra (IsLocalRing.ResidueField R) Ω]
-    [Algebra.IsSeparable (IsLocalRing.ResidueField R) Ω] :
-    Function.Bijective (geometricStalkResidueEmbedding
-      (Spec.map (CommRingCat.ofHom
-        ((algebraMap (IsLocalRing.ResidueField R) Ω).comp
-          (IsLocalRing.residue R))))) :=
-  ⟨(geometricStalkResidueEmbedding _).injective,
-    fun α => geometricStalkResidueEmbedding_mem_range_of_isSeparable R Ω α
-      (Algebra.IsSeparable.isSeparable (IsLocalRing.ResidueField R) α)⟩
 
 /-- The actual residue embedding is linear over the original residue field,
 as witnessed on residues of original coefficients. -/
@@ -144,7 +76,24 @@ theorem geometricStalkResidueEmbedding_mem_range_iff
   · rintro ⟨x, rfl⟩
     exact (Algebra.IsSeparable.isSeparable (IsLocalRing.ResidueField R) x).map
       (geometricStalkResidueAlgHom R Ω) (geometricStalkResidueAlgHom R Ω).injective
-  · exact geometricStalkResidueEmbedding_mem_range_of_isSeparable R Ω α
+  · intro h
+    exact AlgHom.mem_fieldRange.mp
+      (ValuationTheory.Completion.mem_fieldRange_of_isSeparable_of_isSepClosed
+        (geometricStalkResidueAlgHom R Ω) h)
+
+/-- The residue embedding of the actual geometric étale stalk is onto a
+chosen separable closure, since every element is separable. -/
+theorem geometricStalkResidueEmbedding_bijective
+    (R Ω : Type u) [CommRing R] [IsLocalRing R] [Field Ω] [IsSepClosed Ω]
+    [Algebra (IsLocalRing.ResidueField R) Ω]
+    [Algebra.IsSeparable (IsLocalRing.ResidueField R) Ω] :
+    Function.Bijective (geometricStalkResidueEmbedding
+      (Spec.map (CommRingCat.ofHom
+        ((algebraMap (IsLocalRing.ResidueField R) Ω).comp
+          (IsLocalRing.residue R))))) :=
+  ⟨(geometricStalkResidueEmbedding _).injective,
+    fun α => (geometricStalkResidueEmbedding_mem_range_iff R Ω α).mpr
+      (Algebra.IsSeparable.isSeparable (IsLocalRing.ResidueField R) α)⟩
 
 /-- The actual residue image is precisely the separable part of the geometric
 field. In particular this statement applies to the normalization residue

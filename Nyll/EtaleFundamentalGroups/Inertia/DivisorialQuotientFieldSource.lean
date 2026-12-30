@@ -121,9 +121,8 @@ noncomputable def localizedNormalizationInertiaFieldAbsoluteRestrictionHom
         (algebraMap L Omega).comp
           (algebraMap
             (localizedNormalizationInertiaField (K := K) (L := L) P Q) L)) :
-    Gal(Omega/
-      localizedNormalizationInertiaField (K := K) (L := L) P Q) →*
-        Gal(L/K) := by
+    @AlgEquiv (localizedNormalizationInertiaField (K := K) (L := L) P Q)
+      Omega Omega _ _ _ _ hFOmega.toSMul hFOmega.toSMul →* Gal(L/K) := by
   let F := localizedNormalizationInertiaField (K := K) (L := L) P Q
   letI : SMul F Omega := hFOmega.toSMul
   letI : IsScalarTower F L Omega :=
@@ -150,7 +149,8 @@ theorem localizedNormalizationInertiaFieldAbsoluteRestrictionHom_apply
           (algebraMap
             (localizedNormalizationInertiaField (K := K) (L := L) P Q) L))
     (sigma :
-      Gal(Omega/localizedNormalizationInertiaField (K := K) (L := L) P Q)) :
+      @AlgEquiv (localizedNormalizationInertiaField (K := K) (L := L) P Q)
+        Omega Omega _ _ _ _ hFOmega.toSMul hFOmega.toSMul) :
     localizedNormalizationInertiaFieldAbsoluteRestrictionHom
         (K := K) (L := L) P Q Omega hcompat sigma =
       (let F := localizedNormalizationInertiaField (K := K) (L := L) P Q
@@ -207,10 +207,11 @@ noncomputable def
     (Q : Ideal (integralClosure A L)) :
     let F := localizedNormalizationInertiaField (K := K) (L := L) P Q
     let Omega := SeparableClosure L
-    let : Algebra F Omega :=
+    let alg : Algebra F Omega :=
       ((algebraMap L Omega).comp (algebraMap F L)).toAlgebra
+    let : SMul F Omega := alg.toSMul
     Gal(Omega/F) →* Gal(L/K) := by
-  intro F Omega sharedOwner1
+  intro F Omega alg hsmul
   exact localizedNormalizationInertiaFieldAbsoluteRestrictionHom
     (K := K) (L := L) P Q Omega rfl
 

@@ -10,7 +10,7 @@ public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackTensorObjIsoHomAppPullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Tensor.RestrictTensor
-public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionMaps
+public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 

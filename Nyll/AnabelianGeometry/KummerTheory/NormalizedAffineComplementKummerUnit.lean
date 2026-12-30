@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,8 +8,8 @@ module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.RatFuncConstantExtensionOrders
 public import Nyll.AlgebraicCurves.Places.Evaluation.Value
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncEvalAtPlaceOfPointAlgebraMap
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
+public import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
 public import Nyll.JacobianVarieties.Kummer.OpenDivisorResidues
 public import Mathlib.Tactic.NormNum
 
@@ -69,7 +69,7 @@ theorem affineComplementCoordinate_ord (b : kˣ) (V : Place k (RatFunc k)) :
         (neg_ne_zero.mpr (inv_ne_zero b.ne_zero)))
       (RatFunc.algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero _)),
     V.ord_algebraMap, zero_add, ord_X_sub_C]
-  simp only [Finsupp.add_apply, Finsupp.single_apply, eq_comm]
+  simp only [add_apply, Finsupp.single_apply]
   split_ifs <;> norm_num
 
 /-- Every finite rational point specializes the original function to the

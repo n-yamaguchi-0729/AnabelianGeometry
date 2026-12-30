@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualFactorPrescribedExponent
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualFactor
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualTensorComponent
 
 /-!
@@ -47,7 +47,7 @@ theorem completeDVFRootRing_isDomain
     (N : ℕ) (hN : 0 < N) :
     IsDomain (AdjoinRoot (X ^ N - C varpi)) := by
   exact isDomain_adjoinRoot_X_pow_sub_C_of_prime
-    hN varpi (completeDVFUniformizer_prime base varpi hvarpi)
+    hN varpi (dvfUniformizer_prime base.toDVF varpi hvarpi)
 
 /-- The canonical `K`-algebra structure on the fraction field of a prescribed
 positive uniformizer-root ring. -/
@@ -156,9 +156,9 @@ theorem
   let : IsFractionRing V K :=
     base.toDVF.valuationSubring_isFractionRing
   have hvarpiPrime : Prime varpi :=
-    completeDVFUniformizer_prime base varpi hvarpi
+    dvfUniformizer_prime base.toDVF varpi hvarpi
   let : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpiPrime
+    pureRadicalFractionField_finiteDimensional hN varpi
   let : Algebra L P := genericTensorFieldComponentRightAlgebra m
   let : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m

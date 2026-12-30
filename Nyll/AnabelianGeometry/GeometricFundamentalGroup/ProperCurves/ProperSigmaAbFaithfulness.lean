@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperFixedPrimeFaithfulness
 public import Nyll.EtaleFundamentalGroups.Cohomology.SigmaH1Faithfulness
@@ -27,6 +29,8 @@ arbitrary base characteristic are retained.
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
@@ -67,23 +71,21 @@ theorem isSigmaAbFaithful_fundamentalGroup_proper_hyperbolic
     FiniteEtale.exists_connectedCover_lift_fundamentalGroup_equiv_openSubgroup geom H
   have : IsConnected A := FiniteEtale.isConnected_of_connectedSpace_left A
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsIntegral A.left := isIntegral_left_of_isConnected_finiteEtale A
   let : Algebra K A.left.functionField :=
     (baseToFunctionField (show A.left ⟶ Spec (.of K) from A.hom ≫ M.toBase)).toAlgebra
   obtain ⟨hC, hFT, P, i, _, hgenus⟩ :=
     exists_curveModel_of_connected_finiteEtale M A
-  let E : FiniteEtale P.C ≌ FiniteEtale A.left :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ i
-  have : (FiniteEtale.pullback i.inv).IsEquivalence := E.isEquivalence_functor
+  have : (FiniteEtale.pullback i.inv).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let e : H ≃ₜ* Aut (FiniteEtale.fiber (geomA ≫ i.inv)) :=
     eA.symm.trans (FiniteEtale.fundamentalGroupEquivOfPullbackEquivalence i.inv geomA)
   let N' : OpenNormalSubgroup (Aut (FiniteEtale.fiber (geomA ≫ i.inv))) :=
     ProCGroups.ProC.OpenNormalSubgroup.map
-      (e : H →ₜ* Aut (FiniteEtale.fiber (geomA ≫ i.inv)))
+      (ContinuousMonoidHom.ofClass e)
       e.toHomeomorph.isOpenMap e.surjective N
   have hfaith := sigmaResidualAction_injective_of_fixedPrime_deckFaithful
     (geomA ≫ i.inv) sigma p hp hpsigma C hpow

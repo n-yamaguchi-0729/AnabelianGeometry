@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -98,9 +98,9 @@ private theorem normPrefixDivisor_computation
         (Units.mk0 u hu) B C hdivisor τ
     rw [hB] at hp
     have hpw := congrArg (fun D : Divisor K E => D w) hp
-    rw [Finsupp.sub_apply, Divisor.principalHom_apply] at hpw
+    rw [sub_apply, Divisor.principalHom_apply] at hpw
     change w.ord (normPrefix.toMul : E) = _
-    rw [Finsupp.add_apply]
+    rw [add_apply]
     exact sub_eq_iff_eq_add.mp hpw
 
 /-- The unit action, power, and norm computations for the same original

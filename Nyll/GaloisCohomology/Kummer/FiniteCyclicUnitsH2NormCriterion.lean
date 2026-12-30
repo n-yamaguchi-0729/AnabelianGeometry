@@ -40,16 +40,16 @@ theorem finiteCyclicBaseUnitH2Class_eq_zero_iff_norm
       change Additive.ofMul a - Additive.ofMul a = 0
       exact sub_self _⟩
   let a₁ : LinearMap.ker (Rep.applyAsHom A g - 𝟙 _).hom.toLinearMap :=
-    ⟨φ.hom a₀.1, by
-      change A.ρ g (φ.hom a₀.1) - φ.hom a₀.1 = 0
-      rw [← Rep.hom_comm_apply φ g a₀.1]
+    ⟨φ.hom a₀.val, by
+      change A.ρ g (φ.hom a₀.val) - φ.hom a₀.val = 0
+      rw [← Rep.hom_comm_apply φ g a₀.val]
       exact sub_self _⟩
   have hcarry : groupCohomology.mapCocycles₂ (MonoidHom.id Gal(M/K)) φ
       (finiteCyclicCarryTwoCocycle T g hg a₀) = finiteCyclicCarryTwoCocycle A g hg a₁ := by
     apply Subtype.ext
     funext st
-    change φ.hom (finiteCyclicCarry g hg st.1 st.2 • a₀.1) =
-      finiteCyclicCarry g hg st.1 st.2 • φ.hom a₀.1
+    change φ.hom (finiteCyclicCarry g hg st.1 st.2 • a₀.val) =
+      finiteCyclicCarry g hg st.1 st.2 • φ.hom a₀.val
     exact map_nsmul φ.hom _ _
   have hclass : finiteCyclicBaseUnitH2Class K M g hg a =
       Rep.FiniteCyclicGroup.groupCohomologyπEven A g hg 2 (by decide) a₁ := by

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Category.Grp.Zero
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
+import StacksFrontier.CategoryTheory.Limits.FunctorCategory.ShortExactColimit
 
 /-!
 # Positive-degree exactness of the free Cech complex
@@ -53,7 +54,7 @@ theorem freeAbelianSetCechComplex_exactAt_succ (A : Type u) (n : ℕ) :
           (arrows := fun _ => terminal.from A) 0) z)⟩
     apply ShortComplex.exact_of_isZero_X₂
     change IsZero (AddCommGrpCat.of
-      (FreeAbelianGroup (a.cechNerve.obj (op ⦋n + 1⦌))))
+      (FreeAddCommGroup (a.cechNerve.obj (op ⦋n + 1⦌))))
     exact AddCommGrpCat.isZero_of_subsingleton _
   | inr hA =>
     let a : Arrow (Type u) := Arrow.mk (terminal.from A)
@@ -112,38 +113,6 @@ theorem freeAbelianPresheafCechComplex_exactAt_succ
   have hV (V : C) : (S.map ((evaluation C AddCommGrpCat.{u}).obj V)).Exact :=
     freeAbelianSetCechComplex_exactAt_succ (P.obj V) n
   change S.Exact
-  rw [S.exact_iff_iCycles_pOpcycles_zero]
-  apply NatTrans.ext
-  funext V
-  exact (hV V).comp_eq_zero
-    (congrArg (fun k => k.app V) S.iCycles_g)
-    (congrArg (fun k => k.app V) S.f_pOpcycles)
-
-/-- Actual exact sheafification preserves all positive-degree Cech
-relations, not just the edge-and-triangle portion. -/
-theorem freeAbelianPresheafCechComplex_sheaf_exactAt_succ
-    {C : Type v} [Category.{w} C] (J : GrothendieckTopology C)
-    [HasSheafify J AddCommGrpCat.{u}] (P : Cᵒᵖ ⥤ Type u) (n : ℕ) :
-    (((freeAbelianPresheafCechComplex P).sc (n + 1)).map
-      (presheafToSheaf J AddCommGrpCat.{u})).Exact :=
-  (freeAbelianPresheafCechComplex_exactAt_succ P n).map
-    (presheafToSheaf J AddCommGrpCat.{u})
-
-/-- Every positive-degree cocycle on the actual sheafified free Cech
-complex has a primitive with injective coefficients. -/
-theorem exists_injective_freeAbelianCech_primitive
-    {C : Type v} [Category.{w} C] (J : GrothendieckTopology C)
-    [HasSheafify J AddCommGrpCat.{u}] (P : Cᵒᵖ ⥤ Type u)
-    (I : Sheaf J AddCommGrpCat.{u}) [Injective I] (n : ℕ)
-    (z : (presheafToSheaf J AddCommGrpCat.{u}).obj
-      ((freeAbelianPresheafCechComplex P).sc (n + 1)).X₂ ⟶ I)
-    (hz : (presheafToSheaf J AddCommGrpCat.{u}).map
-      ((freeAbelianPresheafCechComplex P).sc (n + 1)).f ≫ z = 0) :
-    ∃ b : (presheafToSheaf J AddCommGrpCat.{u}).obj
-        ((freeAbelianPresheafCechComplex P).sc (n + 1)).X₃ ⟶ I,
-      (presheafToSheaf J AddCommGrpCat.{u}).map
-        ((freeAbelianPresheafCechComplex P).sc (n + 1)).g ≫ b = z :=
-  ⟨(freeAbelianPresheafCechComplex_sheaf_exactAt_succ J P n).descToInjective z hz,
-    (freeAbelianPresheafCechComplex_sheaf_exactAt_succ J P n).comp_descToInjective z hz⟩
+  exact ShortComplex.exact_of_app S hV
 
 end EtaleCohomology

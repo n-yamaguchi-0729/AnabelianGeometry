@@ -59,8 +59,8 @@ theorem apply_properSpecialization_of_relativeOpen
   let e := continuousConjAut te
   let d := continuousConjAut ts
   let g := continuousConjAut t₀
-  let l := (r.comp (ContinuousMonoidHom.toContinuousMonoidHom g)).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  let l := (r.comp (ContinuousMonoidHom.ofClass g)).comp
+    (ContinuousMonoidHom.ofClass e.symm)
   let w := fundamentalGroupHom jη x v
   let z := fundamentalGroupHom kη (x ≫ jη) w
   let c := fundamentalGroupFactorizationConjugator a i jη kη (a ≫ i) rfl he

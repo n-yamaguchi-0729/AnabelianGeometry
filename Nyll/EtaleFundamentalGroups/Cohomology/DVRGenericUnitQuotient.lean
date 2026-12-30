@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -184,8 +184,8 @@ theorem geometricGenericUnitQuotientStalk_isZero_of_injective
   exact (isZero_cokernel_of_epi q).of_iso (geometricGenericUnitQuotientStalkIso R φ)
 
 /-- If the actual geometric local ring is a DVR, its generic-unit quotient
-stalk is infinite cyclic. The following corollaries supply this DVR structure
-from the ordinary local ring, rather than assuming it for a curve. -/
+stalk is infinite cyclic. The Dedekind case below supplies this DVR structure at non-generic
+  points. -/
 def geometricGenericUnitQuotientStalkIntEquiv
     [IsDiscreteValuationRing (geometricStalk (Spec.map (CommRingCat.ofHom φ)))] :
     ((Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).sheafFiber
@@ -207,21 +207,6 @@ def geometricGenericUnitQuotientStalkIntEquiv
     (IsDiscreteValuationRing.fractionUnitCokernelEquiv A F hπ πF rfl).symm
 
 end General
-
-section LocalBase
-
-variable (R : Type u) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {Ω : Type u} [Field Ω] [IsSepClosed Ω] (φ : R →+* Ω) [IsLocalHom φ]
-
-/-- Over a DVR base, the actual generic-unit quotient has integer geometric stalk. -/
-def geometricDVRGenericUnitQuotientStalkIntEquiv :
-    ((Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).sheafFiber
-        (A := AddCommGrpCat.{u})).obj
-      (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
-        (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))) ≃+ ℤ :=
-  geometricGenericUnitQuotientStalkIntEquiv R φ
-
-end LocalBase
 
 section DedekindBase
 

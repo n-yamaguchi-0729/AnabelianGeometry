@@ -1,7 +1,9 @@
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -16,6 +18,8 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedMaps
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry
 open EtaleFundamentalGroups ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
@@ -29,9 +33,9 @@ def pointedFundamentalGroupEquivOfIso
     (x : Spec (.of Ω) ⟶ U) (y : Spec (.of Ω) ⟶ V) (h : x ≫ I.hom = y) :
     π₁ᵉᵗ(x) ≃ₜ* π₁ᵉᵗ(y) := by
   subst y
-  let E : FiniteEtale V ≌ FiniteEtale U :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ I.symm
-  let : (FiniteEtale.pullback I.hom).IsEquivalence := E.isEquivalence_functor
+  let : (FiniteEtale.pullback I.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   exact CategoryTheory.PreGaloisCategory.autEquivOfCompIsoOfEquivalence
     (FiniteEtale.pullback I.hom) (pullbackFiberIso I.hom x)
 

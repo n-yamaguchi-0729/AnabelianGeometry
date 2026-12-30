@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,13 +54,13 @@ theorem exists_finiteGalois_factor_continuous_tuple
     { toMonoidHom := MonoidHom.mulSingle (fun _ : ι => Gal(Ω/K)) i
       continuous_toFun := continuous_mulSingle (A := fun _ : ι => Gal(Ω/K)) i }
   let V : Set Gal(Ω/K) :=
-    ⋂ i : ι, (j i) ⁻¹' ((U.1 : Subgroup (ι → Gal(Ω/K))) : Set (ι → Gal(Ω/K)))
+    ⋂ i : ι, (j i) ⁻¹' ((U.val : Subgroup (ι → Gal(Ω/K))) : Set (ι → Gal(Ω/K)))
   have hVopen : IsOpen V := isOpen_iInter_of_finite
-    (fun i => (openNormalSubgroup_isOpen U.1).preimage (j i).continuous)
+    (fun i => (openNormalSubgroup_isOpen U.val).preimage (j i).continuous)
   have hVone : (1 : Gal(Ω/K)) ∈ V := by
     apply Set.mem_iInter.mpr
     intro i
-    change j i 1 ∈ (U.1 : Subgroup (ι → Gal(Ω/K)))
+    change j i 1 ∈ (U.val : Subgroup (ι → Gal(Ω/K)))
     rw [map_one]
     exact Subgroup.one_mem _
   obtain ⟨E, hE⟩ := (InfiniteGalois.krullTopology_mem_nhds_one_iff_of_isGalois
@@ -85,7 +85,7 @@ theorem exists_finiteGalois_factor_continuous_tuple
         rfl
     change q (c (Pi.mulSingle i x)) = 1
     rw [hc]
-    have hx : j i x.val ∈ (U.1 : Subgroup (ι → Gal(Ω/K))) :=
+    have hx : j i x.val ∈ (U.val : Subgroup (ι → Gal(Ω/K))) :=
       Set.mem_iInter.mp (hE x.property) i
     have heq : q (j i x.val) = q 1 :=
       OpenNormalSubgroupInClass.quotientProj_eq_quotientProj_iff.mpr

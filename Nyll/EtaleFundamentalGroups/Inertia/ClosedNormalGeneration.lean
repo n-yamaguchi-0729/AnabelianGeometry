@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public import Nyll.ProCGroups.ProC.OpenNormalSubgroups.Separation
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.GaloisObjectQuotient
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenNormalUniverse
@@ -45,8 +46,7 @@ theorem topologicalClosure_normalClosure_eq_iInf_openNormal
     intro N
     apply le_iInf
     intro hs
-    exact Subgroup.topologicalClosure_minimal (Subgroup.normalClosure s)
-      (Subgroup.normalClosure_le_normal hs) N.toOpenSubgroup.isClosed
+    exact Stacks.FundamentalGroup.normalClosure_topologicalClosure_le N.toOpenSubgroup.isClosed hs
   · let K : Subgroup G := (Subgroup.normalClosure s).topologicalClosure
     let : K.Normal := Subgroup.is_normal_topologicalClosure (Subgroup.normalClosure s)
     let Kclosed : ClosedSubgroup G :=
@@ -58,8 +58,7 @@ theorem topologicalClosure_normalClosure_eq_iInf_openNormal
     have hsV : s ⊆ (V : Set G) := by
       intro y hy
       exact Subgroup.mem_sup_left
-        (Subgroup.le_topologicalClosure (Subgroup.normalClosure s)
-          (Subgroup.subset_normalClosure hy))
+        (Stacks.FundamentalGroup.subset_normalClosure_topologicalClosure s hy)
     exact Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hx V) hsV
 
 /-- In a Galois category, the same closed normal subgroup is the intersection
@@ -88,8 +87,7 @@ theorem topologicalClosure_normalClosure_eq_iInf_galoisQuotient
     intro a
     apply le_iInf
     intro hs
-    apply Subgroup.topologicalClosure_minimal (Subgroup.normalClosure s)
-      (Subgroup.normalClosure_le_normal hs)
+    refine Stacks.FundamentalGroup.normalClosure_topologicalClosure_le ?_ hs
     rw [galoisObjectQuotientMonoidHom_ker]
     exact Subgroup.isClosed_of_isOpen _
       (stabilizer_isOpen (Aut F) a)

@@ -1,37 +1,70 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_degree_le_finrank_adjoin_of_eq_max_neg_ord.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Places.Orders.PrescribedOrders
-public import Nyll.AlgebraicCurves.Places.Basic
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
+public import Nyll.AlgebraicCurves.Places.Orders.AdicValuationSubLe
+public import Nyll.SchemeTheory.FunctionFields.IntermediateFieldFiniteDimensionalAdjoin
+public import Mathlib.LinearAlgebra.Basis.VectorSpace
 
-/-!
-# Divisor degree le finrank adjoin of eq max neg ord
--/
+/-! # Detecting field independence by principal parts -/
 
 @[expose] public section
 
-section ProofImplementation
+open IntermediateField
+open AlgebraicCurves.Cohomology.RiemannRoch.Proofs
+open IndexOfSpecialty_eq_of_genusReached.AlgebraicCurve
+  (finrank_adeleBdd_quotient)
 
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_degree_le_finrank_adjoin_of_eq_max_neg_ord
+namespace AlgebraicCurve.Divisor
 
-open AlgebraicCurve Polynomial WithZero IsDedekindDomain
+/-- A projection detecting the constant terms lets us divide a relation by t repeatedly. -/
+private theorem independentByProjection
+    {K F Q ι : Type*} [Field K] [Field F] [Algebra K F] [AddCommGroup Q] [Module K Q]
+    [Finite ι] (t : F) (ht : t ≠ 0) (u : ι → F) (π : F →ₗ[K] Q)
+    (free : LinearIndependent K (fun i => π (u i)))
+    (kill : ∀ n : ℕ, ∀ i, π (t ^ (n + 1) * u i) = 0) :
+    LinearIndependent K⟮t⟯ u := by
+  classical
+  let := Fintype.ofFinite ι
+  have initialBlock (m : ℕ) :
+      LinearIndependent K (fun q : Fin m × ι => t ^ q.1.val * u q.2) := by
+    induction m with
+    | zero =>
+      apply Fintype.linearIndependent_iff.mpr
+      exact fun _ _ q => Fin.elim0 q.1
+    | succ m ih =>
+      apply Fintype.linearIndependent_iff.mpr
+      intro c rel
+      rw [Fintype.sum_prod_type, Fin.sum_univ_succ] at rel
+      simp only [Fin.val_zero, Fin.val_succ, pow_zero, one_mul] at rel
+      have first : ∀ i, c (0, i) = 0 := by
+        apply Fintype.linearIndependent_iff.mp free (fun i => c (0, i))
+        simpa only [map_add, map_sum, map_smul, kill, smul_zero, Finset.sum_const_zero,
+          add_zero, map_zero] using congrArg π rel
+      have rest : ∀ q : Fin m × ι, c (q.1.succ, q.2) = 0 := by
+        apply Fintype.linearIndependent_iff.mp ih (fun q => c (q.1.succ, q.2))
+        rw [Fintype.sum_prod_type]
+        apply mul_left_cancel₀ ht
+        rw [mul_zero]
+        simpa only [first, zero_smul, Finset.sum_const_zero, zero_add, pow_succ',
+          mul_assoc, Finset.mul_sum, mul_smul_comm] using rel
+      rintro ⟨j, i⟩
+      exact Fin.cases (motive := fun k => c (k, i) = 0) (first i) (fun k => rest (k, i)) j
+  apply IntermediateField.independentOverGeneratedField
+  apply linearIndependent_iff_linearIndepOn_finset.mpr
+  intro s
+  let e : s → Fin (s.sup Prod.fst + 1) × ι :=
+    fun q => (⟨q.val.1, Nat.lt_succ_of_le (Finset.le_sup (f := Prod.fst) q.property)⟩, q.val.2)
+  exact (initialBlock _).comp e fun a b h => Subtype.ext (Prod.ext
+    (congrArg (fun z => z.1.val) h) (congrArg (fun z : Fin (s.sup Prod.fst + 1) × ι => z.2) h))
 
-theorem _root_.AlgebraicCurve.Divisor.degree_le_finrank_adjoin_of_eq_max_neg_ord
+/-- Each principal part supported by D supplies one independent vector over K(x). -/
+theorem degree_le_finrank_adjoin_of_eq_max_neg_ord
     {K F : Type*} [Field K] [Field F] [Algebra K F] [IsCurveOver K F]
     [FiniteDimensional K (LSpace (0 : Divisor K F))]
     (x : F) (hx : Transcendental K x)
@@ -39,504 +72,90 @@ theorem _root_.AlgebraicCurve.Divisor.degree_le_finrank_adjoin_of_eq_max_neg_ord
     (D : Divisor K F) (hD : ∀ v : Place K F, D v = max 0 (-v.ord x)) :
     Divisor.degree D ≤ (Module.finrank (IntermediateField.adjoin K ({x} : Set F)) F : ℤ) := by
   classical
-  set E : IntermediateField K F := IntermediateField.adjoin K ({x} : Set F) with hE
-  set n : ℕ := Module.finrank E F with hn
-  have hx0 : x ≠ 0 := fun h => hx (h ▸ isAlgebraic_zero)
-  have hxE_mem : x ∈ E := IntermediateField.mem_adjoin_simple_self K x
-  set xE : E := ⟨x, hxE_mem⟩ with hxE_def
-  have hxE0 : xE ≠ 0 := fun h => hx0 (by rw [← show ((xE:F)=x) from rfl, h]; rfl)
-  set S : Finset (Place K F) := D.support with hS
-  have hSpole : ∀ v ∈ S, v.ord x < 0 := by
-    intro v hv; have := Finsupp.mem_support_iff.mp hv; rw [hD] at this; omega
-  have hDv : ∀ v ∈ S, D v = -v.ord x := by
-    intro v hv; rw [hD]; exact max_eq_right (by linarith [hSpole v hv])
-  have hDvpos : ∀ v ∈ S, 1 ≤ D v := by
-    intro v hv; have := hSpole v hv; rw [hDv v hv]; omega
-  have hdegD : Divisor.degree D = ∑ v ∈ S, D v * (v.deg : ℤ) := by
-    simp only [Divisor.degree, Finsupp.liftAddHom_apply, AddMonoidHom.mulRight_apply,
-      Finsupp.sum]
-    rfl
-  have hmem_max : ∀ (v : Place K F) (f : F) (hf : f ∈ v.toValuationSubring),
-      0 < v.ord f → (⟨f, hf⟩ : v.toValuationSubring) ∈ IsLocalRing.maximalIdeal _ := by
-    intro v f hf hord
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    intro hu
-    have hval := (v.adicValuation_coe_eq_one_iff ⟨f, hf⟩).mpr hu
-    simp only [Place.ord, hval, WithZero.log_one, neg_zero] at hord
-    exact lt_irrefl 0 hord
-  have hunit_iff : ∀ (v : Place K F) (a : v.toValuationSubring),
-      IsUnit a ↔ IsLocalRing.residue _ a ≠ 0 := by
-    intro v a
-    rw [ne_eq, ← not_iff_not, not_not, ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal]
-    exact Ideal.Quotient.eq_zero_iff_mem.symm
-  have hres_K : ∀ (v : Place K F) (c : K),
-      IsLocalRing.residue _ (⟨algebraMap K F c, v.algebraMap_mem' c⟩ : v.toValuationSubring)
-        = algebraMap K v.ResidueField c := by
-    intro v c
-    rw [show (⟨algebraMap K F c, v.algebraMap_mem' c⟩ : v.toValuationSubring)
-          = algebraMap K v.toValuationSubring c from rfl,
-        IsScalarTower.algebraMap_apply K v.toValuationSubring v.ResidueField]
-    rfl
-  have hord_K : ∀ (v : Place K F) (c : K), c ≠ 0 → v.ord (algebraMap K F c) = 0 := by
-    intro v c hc
-    have hunit : IsUnit (⟨algebraMap K F c, v.algebraMap_mem' c⟩ : v.toValuationSubring) := by
-      rw [hunit_iff, hres_K]
-      exact (map_ne_zero_iff _ (algebraMap K v.ResidueField).injective).mpr hc
-    have := (v.adicValuation_coe_eq_one_iff _).mpr hunit
-    simp only [Place.ord, this, WithZero.log_one, neg_zero]
-  have hkey : ∀ v ∈ S, ∀ p : K[X], p ≠ 0 →
-      ∃ h : aeval x p * x ^ (-(p.natDegree : ℤ)) ∈ v.toValuationSubring,
-        IsUnit (⟨_, h⟩ : v.toValuationSubring) ∧
-        IsLocalRing.residue _ ⟨_, h⟩ = algebraMap K v.ResidueField p.leadingCoeff := by
-    intro v hv p hp
-    set d := p.natDegree with hd
-    have hld : p.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hp
-    have hexpand : aeval x p * x ^ (-(d : ℤ)) =
-        algebraMap K F p.leadingCoeff +
-        ∑ i ∈ Finset.range d, algebraMap K F (p.coeff i) * x ^ ((i : ℤ) - d) := by
-      rw [Polynomial.aeval_eq_sum_range, Finset.sum_range_succ,
-          show p.coeff d = p.leadingCoeff from rfl, add_mul, Finset.sum_mul,
-          add_comm]
-      congr 1
-      · rw [Algebra.smul_def, mul_assoc, ← zpow_natCast x d, ← zpow_add₀ hx0,
-            add_neg_cancel, zpow_zero, mul_one]
-      · refine Finset.sum_congr rfl fun i hi => ?_
-        rw [Algebra.smul_def, mul_assoc, ← zpow_natCast x i, ← zpow_add₀ hx0]
-        ring_nf
-    have hterm_mem : ∀ i ∈ Finset.range d,
-        algebraMap K F (p.coeff i) * x ^ ((i : ℤ) - d) ∈ v.toValuationSubring := by
-      intro i hi
-      rcases eq_or_ne (p.coeff i) 0 with hci | hci
-      · simp [hci]
-      · refine v.mem_of_ord_nonneg
-          (mul_ne_zero ((map_ne_zero_iff _ (algebraMap K F).injective).mpr hci)
-            (zpow_ne_zero _ hx0)) ?_
-        rw [v.ord_mul ((map_ne_zero_iff _ (algebraMap K F).injective).mpr hci)
-              (zpow_ne_zero _ hx0), hord_K v _ hci, zero_add, v.ord_zpow]
-        have hlt : (i : ℤ) - d < 0 := by have := Finset.mem_range.mp hi; omega
-        exact le_of_lt (mul_pos_of_neg_of_neg hlt (hSpole v hv))
-    have hterm_max : ∀ (i : ℕ) (hi : i ∈ Finset.range d),
-        (⟨_, hterm_mem i hi⟩ : v.toValuationSubring) ∈ IsLocalRing.maximalIdeal _ := by
-      intro i hi
-      rcases eq_or_ne (p.coeff i) 0 with hci | hci
-      · have : (⟨_, hterm_mem i hi⟩ : v.toValuationSubring) = 0 := by
-          refine Subtype.ext ?_; simp [hci]
-        rw [this]; exact Ideal.zero_mem _
-      · refine hmem_max v _ _ ?_
-        rw [v.ord_mul ((map_ne_zero_iff _ (algebraMap K F).injective).mpr hci)
-              (zpow_ne_zero _ hx0), hord_K v _ hci, zero_add, v.ord_zpow]
-        have hlt : (i : ℤ) - d < 0 := by have := Finset.mem_range.mp hi; omega
-        exact mul_pos_of_neg_of_neg hlt (hSpole v hv)
-    set r : F := ∑ i ∈ Finset.range d, algebraMap K F (p.coeff i) * x ^ ((i : ℤ) - d) with hrdef
-    have hrmem : r ∈ v.toValuationSubring := sum_mem hterm_mem
-    have hrmax : (⟨r, hrmem⟩ : v.toValuationSubring) ∈ IsLocalRing.maximalIdeal _ := by
-      have : (⟨r, hrmem⟩ : v.toValuationSubring)
-          = ∑ i ∈ (Finset.range d).attach, ⟨_, hterm_mem i.1 i.2⟩ := by
-        refine Subtype.ext ?_
-        push_cast
-        rw [Finset.sum_attach (Finset.range d)
-          (fun i => algebraMap K F (p.coeff i) * x ^ ((i : ℤ) - d))]
-      rw [this]
-      exact Ideal.sum_mem _ fun i _ => hterm_max i.1 i.2
-    have hcmem : algebraMap K F p.leadingCoeff ∈ v.toValuationSubring := v.algebraMap_mem' _
-    have hsummem : aeval x p * x ^ (-(d : ℤ)) ∈ v.toValuationSubring := by
-      rw [hexpand]; exact add_mem hcmem hrmem
-    have hsplit : (⟨_, hsummem⟩ : v.toValuationSubring)
-        = ⟨algebraMap K F p.leadingCoeff, hcmem⟩ + ⟨r, hrmem⟩ :=
-      Subtype.ext hexpand
-    have hres_eq : IsLocalRing.residue _ (⟨_, hsummem⟩ : v.toValuationSubring)
-        = algebraMap K v.ResidueField p.leadingCoeff := by
-      rw [hsplit, map_add, hres_K]
-      have : IsLocalRing.residue _ (⟨r, hrmem⟩ : v.toValuationSubring) = 0 :=
-        (Ideal.Quotient.eq_zero_iff_mem).mpr hrmax
-      rw [this, add_zero]
-    exact ⟨hsummem,
-      (hunit_iff v _).mpr (hres_eq ▸
-        (map_ne_zero_iff _ (algebraMap K v.ResidueField).injective).mpr hld),
-      hres_eq⟩
-  have haeval_ne_zero : ∀ p : K[X], p ≠ 0 → aeval x p ≠ 0 :=
-    fun p hp h => hx ⟨p, hp, h⟩
-  have hord_aeval : ∀ v ∈ S, ∀ p : K[X], p ≠ 0 →
-      v.ord (aeval x p) = (p.natDegree : ℤ) * v.ord x := by
-    intro v hv p hp
-    obtain ⟨hmem, hunit, _⟩ := hkey v hv p hp
-    have hordu : v.ord (aeval x p * x ^ (-(p.natDegree:ℤ))) = 0 := by
-      have := (v.adicValuation_coe_eq_one_iff ⟨_, hmem⟩).mpr hunit
-      simp only [Place.ord, this, WithZero.log_one, neg_zero]
-    rw [v.ord_mul (haeval_ne_zero p hp) (zpow_ne_zero _ hx0), v.ord_zpow] at hordu
-    linarith
-  have hord_E : ∀ g : E, (g:F) ≠ 0 → ∃ q : ℤ, ∀ v ∈ S, v.ord (g:F) = q * D v := by
-    intro g hg0
-    obtain ⟨r, s, hgrs⟩ := (IntermediateField.mem_adjoin_simple_iff K (x := (g:F))).mp g.2
-    have hs0 : s ≠ 0 := by
-      rintro rfl; simp only [map_zero, div_zero] at hgrs; exact hg0 hgrs
-    have hr0 : r ≠ 0 := by
-      rintro rfl; simp only [map_zero, zero_div] at hgrs; exact hg0 hgrs
-    refine ⟨-(r.natDegree - s.natDegree), fun v hv => ?_⟩
-    rw [hgrs, div_eq_mul_inv,
-        v.ord_mul (haeval_ne_zero r hr0) (inv_ne_zero (haeval_ne_zero s hs0)),
-        v.ord_inv, hord_aeval v hv r hr0, hord_aeval v hv s hs0, hDv v hv]
-    ring
-  have hres_E : ∀ v ∈ S, ∀ g : E, (g:F) ≠ 0 → v.ord (g:F) = 0 →
-      ∃ c : K, c ≠ 0 ∧ ∀ hmem : (g:F) ∈ v.toValuationSubring,
-        IsLocalRing.residue _ (⟨(g:F), hmem⟩ : v.toValuationSubring) = algebraMap K v.ResidueField
-          c := by
-    intro v hv g hg0 hord0
-    obtain ⟨r, s, hgrs⟩ := (IntermediateField.mem_adjoin_simple_iff K (x := (g:F))).mp g.2
-    have hs0 : s ≠ 0 := by rintro rfl; simp only [map_zero, div_zero] at hgrs; exact hg0 hgrs
-    have hr0 : r ≠ 0 := by rintro rfl; simp only [map_zero, zero_div] at hgrs; exact hg0 hgrs
-    have hdeg : (r.natDegree : ℤ) = s.natDegree := by
-      have := hord_aeval v hv r hr0; have hs := hord_aeval v hv s hs0
-      have h1 : v.ord (g:F) = (r.natDegree - s.natDegree : ℤ) * v.ord x := by
-        rw [hgrs, div_eq_mul_inv, v.ord_mul (haeval_ne_zero r hr0)
-            (inv_ne_zero (haeval_ne_zero s hs0)), v.ord_inv, this, hs]; ring
-      rw [hord0] at h1
-      have hvx := hSpole v hv
-      have : (r.natDegree : ℤ) - s.natDegree = 0 := by
-        by_contra hne
-        exact absurd h1 (mul_ne_zero hne (ne_of_lt hvx)).symm
-      linarith
-    obtain ⟨hmr, hur, hresr⟩ := hkey v hv r hr0
-    obtain ⟨hms, hus, hress⟩ := hkey v hv s hs0
-    refine ⟨r.leadingCoeff / s.leadingCoeff,
-      div_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hr0) (Polynomial.leadingCoeff_ne_zero.mpr
-        hs0),
-      fun hmem => ?_⟩
-    have hgval : (⟨(g:F), hmem⟩ : v.toValuationSubring) * ⟨_, hms⟩ = ⟨_, hmr⟩ := by
-      refine Subtype.ext ?_
-      change (g:F) * (aeval x s * x ^ (-(s.natDegree:ℤ))) = aeval x r * x ^ (-(r.natDegree:ℤ))
-      rw [hgrs, div_mul_eq_mul_div, mul_div_assoc,
-          mul_div_cancel_left₀ _ (haeval_ne_zero s hs0),
-          show (r.natDegree:ℤ) = s.natDegree from hdeg]
-    have hres_mul := congrArg (IsLocalRing.residue v.toValuationSubring) hgval
-    rw [map_mul, hress, hresr] at hres_mul
-    rw [map_div₀]
-    exact (div_eq_of_eq_mul
-      ((map_ne_zero_iff _ (algebraMap K v.ResidueField).injective).mpr
-        (Polynomial.leadingCoeff_ne_zero.mpr hs0)) hres_mul.symm).symm
-  have hex_t : ∀ v ∈ S, ∃ t : F, t ≠ 0 ∧ v.ord t = 1 ∧ ∀ v' ∈ S, v' ≠ v → v'.ord t = 0 := by
-    intro v hv
-    obtain ⟨t, ht0, htord⟩ := Place.exists_forall_ord_eq S (fun w => if w = v then 1 else 0)
-    exact ⟨t, ht0, by simpa using htord v hv, fun v' hv' hne => by simpa [hne] using htord v' hv'⟩
-  choose! t ht0 htv htv' using hex_t
-  have hfinres : ∀ v : Place K F, Module.Finite K v.ResidueField := IsCurveOver.finiteResidue
-  have hex_z : ∀ (v : Place K F) (hv : v ∈ S),
-      ∃ (z : Fin v.deg → F) (hreg : ∀ k, ∀ v' ∈ S, z k ∈ v'.toValuationSubring),
-      (∀ k, IsUnit (⟨z k, hreg k v hv⟩ : v.toValuationSubring)) ∧
-      LinearIndependent K (fun k => IsLocalRing.residue _
-        (⟨z k, hreg k v hv⟩ : v.toValuationSubring)) := by
-    intro v hv
-    have := hfinres v
-    let bκ : Module.Basis (Fin v.deg) K v.ResidueField := Module.finBasis K v.ResidueField
-    choose z₀ hz₀ using fun k =>
-      Ideal.Quotient.mk_surjective (I := IsLocalRing.maximalIdeal v.toValuationSubring) (bκ k)
-    have hz₀' : ∀ k, IsLocalRing.residue _ (z₀ k) = bκ k := hz₀
-    set zF : Fin v.deg → F := fun k => (z₀ k : F) with hzF
-    have hzF_v : ∀ k, zF k ∈ v.toValuationSubring := fun k => (z₀ k).2
-    have hzF_z₀ : ∀ k, (⟨zF k, hzF_v k⟩ : v.toValuationSubring) = z₀ k := fun k => rfl
-    set N : ℕ := (Finset.univ : Finset (Fin v.deg)).sup fun k =>
-      S.sup fun v' => (-(v'.ord (zF k))).toNat with hN
-    obtain ⟨c, hc0, hcord⟩ := Place.exists_forall_ord_eq S
-      (fun w => if w = v then 0 else (N : ℤ))
-    have hcmem : ∀ v' ∈ S, c ∈ v'.toValuationSubring := by
-      intro v' hv'
-      refine v'.mem_of_ord_nonneg hc0 ?_
-      rw [hcord v' hv']; split_ifs <;> positivity
-    set cv : v.toValuationSubring := ⟨c, hcmem v hv⟩ with hcvdef
-    have hcunit : IsUnit cv := by
-      rw [← v.adicValuation_coe_eq_one_iff,
-          show v.adicValuation (cv:F) = WithZero.exp (-(v.ord c)) from by
-            rw [Place.ord, neg_neg, WithZero.exp_log (v.adicValuation_ne_zero hc0)],
-          hcord v hv, ite_eq_left rfl, neg_zero, WithZero.exp_zero]
-    have hresc_ne : IsLocalRing.residue _ cv ≠ 0 := (hunit_iff v _).mp hcunit
-    have hreg : ∀ k, ∀ v' ∈ S, c * zF k ∈ v'.toValuationSubring := by
-      intro k v' hv'
-      rcases eq_or_ne (zF k) 0 with hz0 | hz0
-      · rw [hz0, mul_zero]
-        exact zero_mem _
-      refine v'.mem_of_ord_nonneg (mul_ne_zero hc0 hz0) ?_
-      rw [v'.ord_mul hc0 hz0, hcord v' hv']
-      split_ifs with heq
-      · rw [zero_add, heq]; exact v.ord_nonneg_of_mem (hzF_v k)
-      · have hle : (-(v'.ord (zF k))).toNat ≤ N := by
-          refine le_trans ?_ (Finset.le_sup (f := fun k => S.sup fun v' =>
-            (-(v'.ord (zF k))).toNat) (Finset.mem_univ k))
-          exact Finset.le_sup (f := fun w => (-(w.ord (zF k))).toNat) hv'
-        omega
-    refine ⟨fun k => c * zF k, hreg, ?_, ?_⟩
-    · intro k
-      rw [hunit_iff,
-          show (⟨c * zF k, hreg k v hv⟩ : v.toValuationSubring) = cv * z₀ k from Subtype.ext rfl,
-          map_mul, hz₀']
-      exact mul_ne_zero hresc_ne (bκ.ne_zero k)
-    · have heq : (fun k => IsLocalRing.residue _ (⟨c * zF k, hreg k v hv⟩ : v.toValuationSubring))
-          = (LinearMap.mulLeft K (IsLocalRing.residue _ cv)) ∘ bκ := by
-        funext k
-        rw [show (⟨c * zF k, hreg k v hv⟩ : v.toValuationSubring) = cv * z₀ k from Subtype.ext rfl,
-            map_mul, hz₀']
-        rfl
-      rw [heq]
-      exact bκ.linearIndependent.map' (LinearMap.mulLeft K (IsLocalRing.residue _ cv))
-        (LinearMap.ker_eq_bot.mpr (mul_right_injective₀ hresc_ne))
-  choose z hz_reg hz_unit hz_li using hex_z
-  let ι := (v : S) × Fin (D v.1).toNat × Fin v.1.deg
-  let T : ι → F := fun i => z i.1.1 i.1.2 i.2.2 * (t i.1.1) ^ (-((i.2.1:ℤ)+1))
-  have hz_ne0 : ∀ (v : Place K F) (hv : v ∈ S) (k : Fin v.deg), z v hv k ≠ 0 := by
-    intro v hv k h
-    have := (hz_unit v hv k)
-    rw [show (⟨z v hv k, hz_reg v hv k v hv⟩ : v.toValuationSubring) = 0 from
-      Subtype.ext h] at this
-    exact not_isUnit_zero this
-  have hT_ne0 : ∀ i : ι, T i ≠ 0 := fun i =>
-    mul_ne_zero (hz_ne0 i.1.1 i.1.2 i.2.2) (zpow_ne_zero _ (ht0 i.1.1 i.1.2))
-  have hz_ord0 : ∀ (v : Place K F) (hv : v ∈ S) (k : Fin v.deg), v.ord (z v hv k) = 0 := by
-    intro v hv k
-    have := (v.adicValuation_coe_eq_one_iff _).mpr (hz_unit v hv k)
-    simp only [Place.ord, this, WithZero.log_one, neg_zero]
-  have hT_ord_own : ∀ i : ι, i.1.1.ord (T i) = -((i.2.1:ℤ)+1) := by
-    intro i
-    simp only [T]
-    rw [i.1.1.ord_mul (hz_ne0 _ _ _) (zpow_ne_zero _ (ht0 _ i.1.2)),
-        hz_ord0, zero_add, i.1.1.ord_zpow, htv i.1.1 i.1.2, mul_one]
-  have hT_ord_other : ∀ (i : ι) (v' : Place K F) (hv' : v' ∈ S), v' ≠ i.1.1 →
-      0 ≤ v'.ord (T i) := by
-    intro i v' hv' hne
-    simp only [T]
-    rw [v'.ord_mul (hz_ne0 _ _ _) (zpow_ne_zero _ (ht0 _ i.1.2)),
-        v'.ord_zpow, htv' i.1.1 i.1.2 v' hv' hne, mul_zero, add_zero]
-    exact Place.ord_nonneg_of_mem v' (hz_reg _ _ _ v' hv')
-  have hTli : LinearIndependent E T := by
-    rw [Fintype.linearIndependent_iff]
-    intro φ hsum
-    by_contra hex
-    push Not at hex
-    obtain ⟨i₁, hφi₁⟩ := hex
-    set supp := (Finset.univ : Finset ι).filter (fun i => φ i ≠ 0) with hsupp
-    have hi₁supp : i₁ ∈ supp := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hφi₁⟩
-    have hsupp_ne : supp.Nonempty := ⟨i₁, hi₁supp⟩
-    have hφne : ∀ i ∈ supp, ((φ i : E) : F) ≠ 0 := fun i hi =>
-      (map_ne_zero_iff _ (algebraMap E F).injective).mpr (Finset.mem_filter.mp hi).2
-    have hsumF : ∑ i, ((φ i : E) : F) * T i = 0 := by
-      rw [show (∑ i, ((φ i : E) : F) * T i) = ∑ i, (φ i) • T i from
-        Finset.sum_congr rfl fun i _ => (Algebra.smul_def (φ i) (T i)).symm]
-      exact hsum
-    have hq : ∀ i ∈ supp, ∃ q : ℤ, ∀ v ∈ S, v.ord ((φ i : E) : F) = q * D v :=
-      fun i hi => hord_E (φ i) (hφne i hi)
-    choose q hq using hq
-    obtain ⟨i₂, hi₂, hq₂min⟩ := Finset.exists_min_image supp
-      (fun i => if hi : i ∈ supp then q i hi else 0) hsupp_ne
-    set q₂ := q i₂ hi₂ with hq₂def
-    have hq₂le : ∀ (i) (hi : i ∈ supp), q₂ ≤ q i hi := by
-      intro i hi; have := hq₂min i hi; rwa [dite_eq_left hi₂, dite_eq_left hi] at this
-    set v₀ := i₂.1.1 with hv₀def
-    have hv₀ : v₀ ∈ S := i₂.1.2
-    have hψord : ∀ (i) (hi : i ∈ supp), ∀ v ∈ S,
-        v.ord (x ^ q₂ * ((φ i : E) : F)) = (q i hi - q₂) * D v := by
-      intro i hi v hv
-      rw [v.ord_mul (zpow_ne_zero _ hx0) (hφne i hi), v.ord_zpow, hq i hi v hv, hDv v hv]
-      ring
-    have hψord_nn : ∀ (i) (hi : i ∈ supp), ∀ v ∈ S,
-        0 ≤ v.ord (x ^ q₂ * ((φ i : E) : F)) := by
-      intro i hi v hv
-      rw [hψord i hi v hv]
-      exact mul_nonneg (by linarith [hq₂le i hi]) (by linarith [hDvpos v hv])
-    have hψT_sum : ∑ i, x ^ q₂ * ((φ i : E) : F) * T i = 0 := by
-      simp_rw [mul_assoc, ← Finset.mul_sum, hsumF, mul_zero]
-    have hψT_ord_ge0_other : ∀ (i) (hi : i ∈ supp), i.1.1 ≠ v₀ →
-        0 ≤ v₀.ord (x ^ q₂ * ((φ i : E) : F) * T i) := by
-      intro i hi hne
-      rw [v₀.ord_mul (mul_ne_zero (zpow_ne_zero _ hx0) (hφne i hi)) (hT_ne0 i)]
-      exact add_nonneg (hψord_nn i hi v₀ hv₀) (hT_ord_other i v₀ hv₀ (Ne.symm hne))
-    obtain ⟨i₃, hi₃, hmmin⟩ := Finset.exists_min_image supp
-      (fun i => if hi : i ∈ supp then v₀.ord (x ^ q₂ * ((φ i : E) : F) * T i) else 0) hsupp_ne
-    set m := v₀.ord (x ^ q₂ * ((φ i₃ : E) : F) * T i₃) with hmdef
-    have hmle : ∀ (i) (hi : i ∈ supp), m ≤ v₀.ord (x ^ q₂ * ((φ i : E) : F) * T i) := by
-      intro i hi; have := hmmin i hi; rwa [dite_eq_left hi₃, dite_eq_left hi] at this
-    have hm_neg : m < 0 := by
-      have h2 := hmle i₂ hi₂
-      rw [v₀.ord_mul (mul_ne_zero (zpow_ne_zero _ hx0) (hφne i₂ hi₂)) (hT_ne0 i₂),
-          hψord i₂ hi₂ v₀ hv₀, show q i₂ hi₂ - q₂ = 0 from by rw [hq₂def]; ring,
-          zero_mul, zero_add, show v₀.ord (T i₂) = -((i₂.2.1:ℤ)+1) from hT_ord_own i₂] at h2
-      linarith [Int.natCast_nonneg i₂.2.1.1]
-    have hi₃v₀ : i₃.1.1 = v₀ := by
-      by_contra hne
-      exact absurd (hψT_ord_ge0_other i₃ hi₃ hne) (by linarith)
-    clear_value v₀
-    subst hi₃v₀
-    set vv := i₃.1.1 with hvvdef
-    set a₃ : ℤ := (i₃.2.1 : ℤ) with ha₃def
-    have ha₃lt : a₃ < D vv := by
-      have h1 : (i₃.2.1 : ℕ) < (D vv).toNat := i₃.2.1.2
-      have h2 := hDvpos vv hv₀; omega
-    set Q := q i₃ hi₃ - q₂ with hQdef
-    have hQnn : 0 ≤ Q := by have := hq₂le i₃ hi₃; omega
-    have hmeq : m = Q * D vv - (a₃ + 1) := by
-      rw [hmdef, vv.ord_mul (mul_ne_zero (zpow_ne_zero _ hx0) (hφne i₃ hi₃)) (hT_ne0 i₃),
-          hψord i₃ hi₃ vv hv₀, ← hQdef, hT_ord_own i₃]; ring
-    have hmin_char : ∀ (i) (hi : i ∈ supp), i.1.1 = vv →
-        vv.ord (x ^ q₂ * ((φ i : E) : F) * T i) = m →
-        (i.2.1:ℤ) = a₃ ∧ q i hi - q₂ = Q := by
-      intro i hi hiv heq
-      have hai_lt : (i.2.1:ℤ) < D vv := by
-        have h1 : (i.2.1 : ℕ) < (D i.1.1).toNat := i.2.1.2
-        have h3 : D i.1.1 = D vv := by rw [hiv]
-        have h2 := hDvpos vv hv₀; omega
-      have heq2 : (q i hi - q₂) * D vv - ((i.2.1:ℤ)+1) = m := by
-        rw [← heq, vv.ord_mul (mul_ne_zero (zpow_ne_zero _ hx0) (hφne i hi)) (hT_ne0 i),
-            hψord i hi vv hv₀, show vv.ord (T i) = -((i.2.1:ℤ)+1) from hiv ▸ hT_ord_own i]
-        ring
-      rw [hmeq] at heq2
-      have hD1 := hDvpos vv hv₀
-      have hdiff : ((q i hi - q₂) - Q) * D vv = (i.2.1:ℤ) - a₃ := by linarith
-      have hbnd1 : -(D vv) < (i.2.1:ℤ) - a₃ := by
-        linarith [Int.natCast_nonneg i.2.1.1, ha₃lt]
-      have hbnd2 : (i.2.1:ℤ) - a₃ < D vv := by
-        linarith [hai_lt, Int.natCast_nonneg i₃.2.1.1]
-      have hzero : (q i hi - q₂) - Q = 0 := by
-        by_contra hne
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · nlinarith
-        · nlinarith
-      have hieq : (i.2.1:ℤ) = a₃ := by
-        have h00 := hdiff; rw [hzero, zero_mul] at h00; linarith
-      exact ⟨hieq, by linarith [hzero]⟩
-    set μ := x ^ Q * (t vv) ^ (a₃ + 1) with hμdef
-    have hμne : μ ≠ 0 := mul_ne_zero (zpow_ne_zero _ hx0) (zpow_ne_zero _ (ht0 vv hv₀))
-    have hμord : vv.ord μ = -m := by
-      rw [hμdef, vv.ord_mul (zpow_ne_zero _ hx0) (zpow_ne_zero _ (ht0 vv hv₀)),
-          vv.ord_zpow, vv.ord_zpow, htv vv hv₀, mul_one, hmeq, hDv vv hv₀]
-      ring
-    have hμψT_mem : ∀ i, μ * (x ^ q₂ * ((φ i : E) : F) * T i) ∈ vv.toValuationSubring := by
-      intro i
-      by_cases hi : i ∈ supp
-      · refine vv.mem_of_ord_nonneg (mul_ne_zero hμne
-          (mul_ne_zero (mul_ne_zero (zpow_ne_zero _ hx0) (hφne i hi)) (hT_ne0 i))) ?_
-        rw [vv.ord_mul hμne (mul_ne_zero (mul_ne_zero (zpow_ne_zero _ hx0) (hφne i hi))
-              (hT_ne0 i)), hμord]
-        linarith [hmle i hi]
-      · have : φ i = 0 := by
-          by_contra h; exact hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-        rw [this, ZeroMemClass.coe_zero, mul_zero, zero_mul, mul_zero]
-        exact zero_mem _
-    have hsum_O : (∑ i, (⟨_, hμψT_mem i⟩ : vv.toValuationSubring)) = 0 := by
-      refine Subtype.ext ?_
-      simp only [AddSubmonoidClass.coe_finsetSum, ZeroMemClass.coe_zero]
-      simp only [mul_assoc]
-      rw [← Finset.mul_sum, ← Finset.mul_sum, hsumF, mul_zero, mul_zero]
-    have hres_sum : ∑ i, IsLocalRing.residue _ (⟨_, hμψT_mem i⟩ : vv.toValuationSubring) = 0 := by
-      rw [← map_sum, hsum_O, map_zero]
-    have hres_zero : ∀ i, ¬(i ∈ supp ∧ vv.ord (x ^ q₂ * ((φ i : E) : F) * T i) = m) →
-        IsLocalRing.residue _ (⟨_, hμψT_mem i⟩ : vv.toValuationSubring) = 0 := by
-      intro i hnot
-      by_cases hi : i ∈ supp
-      · refine (Ideal.Quotient.eq_zero_iff_mem).mpr (hmem_max vv _ _ ?_)
-        rw [vv.ord_mul hμne
-            (mul_ne_zero (mul_ne_zero (zpow_ne_zero _ hx0) (hφne i hi)) (hT_ne0 i)), hμord]
-        have hgt : m < vv.ord (x ^ q₂ * ((φ i : E) : F) * T i) :=
-          lt_of_le_of_ne (hmle i hi) (fun heq => hnot ⟨hi, heq.symm⟩)
-        linarith
-      · have hφ0 : φ i = 0 := by
-          by_contra h; exact hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-        rw [show (⟨_, hμψT_mem i⟩ : vv.toValuationSubring) = 0 from
-          Subtype.ext (by
-            change μ * (x ^ q₂ * ((φ i : E) : F) * T i) = (0 : F)
-            rw [hφ0, ZeroMemClass.coe_zero, mul_zero, zero_mul, mul_zero]), map_zero]
-    let j : Fin vv.deg → ι := fun k => ⟨i₃.1, i₃.2.1, k⟩
-    have hreindex : ∑ i, IsLocalRing.residue _ (⟨_, hμψT_mem i⟩ : vv.toValuationSubring)
-        = ∑ k, IsLocalRing.residue _ (⟨_, hμψT_mem (j k)⟩ : vv.toValuationSubring) := by
-      rw [Fintype.sum_sigma]
-      have hside1 : ∀ w : ↥S, w ≠ i₃.1 →
-          ∑ p, IsLocalRing.residue _ (⟨_, hμψT_mem ⟨w,p⟩⟩ : vv.toValuationSubring) = 0 := by
-        intro w hw
-        refine Finset.sum_eq_zero fun p _ => hres_zero ⟨w, p⟩ ?_
-        rintro ⟨hisupp, heq⟩
-        have : (⟨w,p⟩ : ι).1.1 = vv := by
-          by_contra hne
-          exact absurd (hψT_ord_ge0_other ⟨w,p⟩ hisupp hne) (heq ▸ hm_neg).not_ge
-        exact hw (Subtype.ext this)
-      rw [Fintype.sum_eq_single i₃.1 hside1, Fintype.sum_prod_type]
-      have hside2 : ∀ a : Fin (D i₃.1.1).toNat, a ≠ i₃.2.1 →
-          ∑ k, IsLocalRing.residue _ (⟨_, hμψT_mem ⟨i₃.1, a, k⟩⟩ : vv.toValuationSubring) = 0 := by
-        intro a ha
-        refine Finset.sum_eq_zero fun k _ => hres_zero ⟨i₃.1, a, k⟩ ?_
-        rintro ⟨hisupp, heq⟩
-        obtain ⟨hai, _⟩ := hmin_char ⟨i₃.1, a, k⟩ hisupp rfl heq
-        refine ha (Fin.ext ?_)
-        have hai' : (a : ℤ) = (i₃.2.1 : ℤ) := by simpa [ha₃def] using hai
-        exact_mod_cast hai'
-      rw [Fintype.sum_eq_single i₃.2.1 hside2]
-    rw [hreindex] at hres_sum
-    have hjkvv : ∀ k, (j k).1.1 = vv := fun k => rfl
-    have hjk_T : ∀ k, T (j k) = z vv i₃.1.2 k * (t vv) ^ (-(a₃+1)) := fun k => rfl
-    have hjk_simp : ∀ k (hjk : j k ∈ supp)
-        (heq : vv.ord (x ^ q₂ * ((φ (j k) : E) : F) * T (j k)) = m),
-        μ * (x ^ q₂ * ((φ (j k) : E) : F) * T (j k))
-          = (x ^ (q (j k) hjk) * ((φ (j k) : E) : F)) * z vv i₃.1.2 k := by
-      intro k hjk heq
-      obtain ⟨_, hqeq⟩ := hmin_char (j k) hjk rfl heq
-      have hqjk : q (j k) hjk = q₂ + Q := by linarith
-      simp only [hμdef, hjk_T, hqjk]
-      have hxcan : x ^ Q * x ^ q₂ = x ^ (q₂ + Q) := by rw [← zpow_add₀ hx0]; ring_nf
-      have htcan : (t vv) ^ (a₃+1) * (t vv) ^ (-(a₃+1)) = 1 := by
-        rw [← zpow_add₀ (ht0 vv hv₀), add_neg_cancel, zpow_zero]
-      calc x ^ Q * (t vv)^(a₃+1) * (x^q₂ * ((φ (j k):E):F) * (z vv i₃.1.2 k * (t vv)^(-(a₃+1))))
-          = (x^Q * x^q₂) * ((φ (j k):E):F) * z vv i₃.1.2 k *
-            ((t vv)^(a₃+1) * (t vv)^(-(a₃+1))) := by ring
-        _ = x^(q₂+Q) * ((φ (j k):E):F) * z vv i₃.1.2 k := by rw [hxcan, htcan, mul_one]
-    have hxEpow : ∀ (r : ℤ), ((xE ^ r : E) : F) = x ^ r := fun r => by
-      rw [show ((xE ^ r : E) : F) = E.val (xE ^ r) from rfl, map_zpow₀]; rfl
-    have hEgk : ∀ k (hjk : j k ∈ supp),
-        ((xE ^ (q (j k) hjk) * φ (j k) : E) : F) = x ^ (q (j k) hjk) * ((φ (j k) : E) : F) := by
-      intro k hjk; push_cast; rw [hxEpow]
-    have hEgk_ne0 : ∀ k (hjk : j k ∈ supp), ((xE ^ (q (j k) hjk) * φ (j k) : E) : F) ≠ 0 := by
-      intro k hjk; rw [hEgk]; exact mul_ne_zero (zpow_ne_zero _ hx0) (hφne (j k) hjk)
-    have hEgk_ord0 : ∀ k (hjk : j k ∈ supp),
-        vv.ord ((xE ^ (q (j k) hjk) * φ (j k) : E) : F) = 0 := by
-      intro k hjk
-      rw [hEgk, vv.ord_mul (zpow_ne_zero _ hx0) (hφne (j k) hjk), vv.ord_zpow,
-          hq (j k) hjk vv hv₀, hDv vv hv₀]; ring
-    let γ : Fin vv.deg → K := fun k =>
-      if hjk : j k ∈ supp ∧ vv.ord (x ^ q₂ * ((φ (j k) : E) : F) * T (j k)) = m
-      then Classical.choose (hres_E vv hv₀ _ (hEgk_ne0 k hjk.1) (hEgk_ord0 k hjk.1))
-      else 0
-    have hγ_res : ∀ k, IsLocalRing.residue _ (⟨_, hμψT_mem (j k)⟩ : vv.toValuationSubring)
-        = γ k • IsLocalRing.residue _
-          (⟨z vv i₃.1.2 k, hz_reg vv i₃.1.2 k vv hv₀⟩ : vv.toValuationSubring) := by
-      intro k
-      by_cases hjk : j k ∈ supp ∧ vv.ord (x ^ q₂ * ((φ (j k) : E) : F) * T (j k)) = m
-      · have hgmem : ((xE ^ (q (j k) hjk.1) * φ (j k) : E) : F) ∈ vv.toValuationSubring :=
-          vv.mem_of_ord_nonneg (hEgk_ne0 k hjk.1) (hEgk_ord0 k hjk.1).ge
-        have hsplit : (⟨_, hμψT_mem (j k)⟩ : vv.toValuationSubring)
-            = ⟨_, hgmem⟩ * ⟨z vv i₃.1.2 k, hz_reg vv i₃.1.2 k vv hv₀⟩ := by
-          refine Subtype.ext ?_
-          change μ * (x ^ q₂ * ((φ (j k):E):F) * T (j k))
-            = ((xE ^ (q (j k) hjk.1) * φ (j k) : E) : F) * z vv i₃.1.2 k
-          rw [hjk_simp k hjk.1 hjk.2, hEgk k hjk.1]
-        rw [hsplit, map_mul]
-        simp only [γ, dite_eq_left hjk, Algebra.smul_def]
-        congr 1
-        exact (Classical.choose_spec
-          (hres_E vv hv₀ _ (hEgk_ne0 k hjk.1) (hEgk_ord0 k hjk.1))).2 hgmem
-      · rw [hres_zero (j k) hjk]; simp only [γ, dite_eq_right hjk, zero_smul]
-    rw [show (∑ k, IsLocalRing.residue _ (⟨_, hμψT_mem (j k)⟩ : vv.toValuationSubring))
-        = ∑ k, γ k • IsLocalRing.residue _
-            (⟨z vv i₃.1.2 k, hz_reg vv i₃.1.2 k vv hv₀⟩ : vv.toValuationSubring) from
-      Finset.sum_congr rfl fun k _ => hγ_res k] at hres_sum
-    have hγk0 := Fintype.linearIndependent_iff.mp (hz_li vv i₃.1.2) γ hres_sum i₃.2.2
-    have hji₃ : j i₃.2.2 = i₃ := rfl
-    have hi₃cond : j i₃.2.2 ∈ supp ∧
-        vv.ord (x ^ q₂ * ((φ (j i₃.2.2) : E) : F) * T (j i₃.2.2)) = m := by
-      rw [hji₃]; exact ⟨hi₃, hmdef.symm⟩
-    simp only [γ, dite_eq_left hi₃cond] at hγk0
-    exact (Classical.choose_spec
-      (hres_E vv hv₀ _ (hEgk_ne0 i₃.2.2 hi₃cond.1) (hEgk_ord0 i₃.2.2 hi₃cond.1))).1 hγk0
-  have hcard : (Fintype.card ι : ℤ) = Divisor.degree D := by
-    simp only [ι, Fintype.card_sigma, Fintype.card_prod, Fintype.card_fin]
-    rw [hdegD, ← Finset.sum_attach S (fun v => D v * (v.deg : ℤ))]
-    push_cast
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [Int.toNat_of_nonneg (by linarith [hDvpos v.1 v.2])]
-  calc Divisor.degree D = (Fintype.card ι : ℤ) := hcard.symm
-    _ ≤ (n : ℤ) := by exact_mod_cast hTli.fintype_card_le_finrank
-end AlgebraicCurves.Divisors.Proofs.Divisor_degree_le_finrank_adjoin_of_eq_max_neg_ord
-end ProofImplementation
+  have effective : 0 ≤ D := fun v => by
+    change 0 ≤ D v
+    rw [hD]
+    exact le_max_left _ _
+  let U := adeleBdd D
+  let Z := adeleBdd (0 : Divisor K F)
+  let W := Z.comap U.subtype
+  let Q := ↥U ⧸ W
+  have inc : Z ≤ U := adeleBdd_mono effective
+  obtain ⟨finite, rank⟩ := finrank_adeleBdd_quotient effective
+  rw [map_zero, sub_zero] at rank
+  obtain ⟨π, extπ⟩ := LinearMap.exists_extend W.mkQ
+  have onU (a : U) : π a.val = W.mkQ a := LinearMap.congr_fun extπ a
+  have vanish (a : Place K F → F) (ha : a ∈ Z) : π a = 0 := by
+    exact (onU ⟨a, inc ha⟩).trans ((Submodule.Quotient.mk_eq_zero W).mpr ha)
+  let clip : F →ₗ[K] (Place K F → F) :=
+    { toFun := fun y v => if v ∈ D.support then y else 0
+      map_add' := by
+        intro a b
+        funext v
+        rw [Pi.add_apply]
+        split <;> first | rfl | exact (add_zero _).symm
+      map_smul' := by
+        intro k a
+        funext v
+        rw [Pi.smul_apply, RingHom.id_apply]
+        split <;> first | rfl | exact (smul_zero _).symm }
+  have cut (a : F) (v : Place K F) : clip a v = if v ∈ D.support then a else 0 := rfl
+  have lift (q : Q) : ∃ a : F, clip a ∈ U ∧ π (clip a) = q := by
+    obtain ⟨y, rfl⟩ := W.mkQ_surjective q
+    obtain ⟨a, bound⟩ := Place.exists_forall_adicValuation_sub_le D.support y.val (fun _ => 0)
+    have err : clip a - y.val ∈ Z := by
+      intro v
+      rw [Pi.sub_apply, cut, zero_apply]
+      by_cases h : v ∈ D.support
+      · rw [ite_eq_left h]
+        exact bound v h
+      · have h0 : D v = 0 := Finsupp.notMem_support_iff.mp h
+        rw [ite_eq_right h, zero_sub, Valuation.map_neg, ← h0]
+        exact y.property v
+    refine ⟨a, ?_, ?_⟩
+    · simpa only [sub_add_cancel] using U.add_mem (inc err) y.property
+    · have e := vanish _ err
+      rw [map_sub, onU] at e
+      exact sub_eq_zero.mp e
+  let b := Module.finBasis K Q
+  choose u bound values using fun i => lift (b i)
+  have hx0 : x ≠ 0 := fun e => hx (e.symm ▸ isAlgebraic_zero)
+  have independent : LinearIndependent K⟮x⁻¹⟯ u := by
+    apply independentByProjection x⁻¹ (inv_ne_zero hx0) u (π.comp clip)
+    · simpa only [LinearMap.comp_apply, values] using
+        (show LinearIndependent K (fun i => b i) from b.linearIndependent)
+    intro n i
+    apply vanish
+    intro v
+    rw [cut, zero_apply, WithZero.exp_zero]
+    by_cases h : v ∈ D.support
+    · have pos : 0 < D v := lt_of_le_of_ne (effective v) (Finsupp.mem_support_iff.mp h).symm
+      have value : WithZero.exp (D v) = v.adicValuation x := by
+        have ord : D v = -v.ord x := by
+          have := hD v
+          omega
+        rw [ord, Place.ord, neg_neg, WithZero.exp_log (v.adicValuation_ne_zero hx0)]
+      have control := bound i v
+      rw [cut, ite_eq_left h, value] at control
+      have large : 1 ≤ v.adicValuation x := by
+        simpa only [WithZero.exp_zero, value] using WithZero.exp_le_exp.mpr pos.le
+      rw [ite_eq_left h, Valuation.map_mul, map_pow, map_inv₀, pow_succ, mul_assoc]
+      calc
+        _ ≤ 1 * ((v.adicValuation x)⁻¹ * v.adicValuation x) := by
+          gcongr
+          exact pow_le_one₀ zero_le (inv_le_one_of_one_le₀ large)
+        _ = 1 := by rw [inv_mul_cancel₀ (v.adicValuation_ne_zero hx0), one_mul]
+    · rw [ite_eq_right h, Valuation.map_zero]
+      exact zero_le
+  have fields : K⟮x⁻¹⟯ = K⟮x⟯ := by
+    apply le_antisymm
+    · exact adjoin_simple_le_iff.mpr (inv_mem (mem_adjoin_simple_self K x))
+    · apply adjoin_simple_le_iff.mpr
+      simpa only [inv_inv] using inv_mem (mem_adjoin_simple_self K x⁻¹)
+  rw [fields] at independent
+  have card := independent.fintype_card_le_finrank
+  rw [Fintype.card_fin] at card
+  rw [← rank]
+  exact_mod_cast card
+
+end AlgebraicCurve.Divisor

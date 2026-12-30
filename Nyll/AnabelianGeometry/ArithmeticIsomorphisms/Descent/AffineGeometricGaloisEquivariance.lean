@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,6 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CurveH1Cardinalit
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.AllGenusAbelianIsoUniqueness
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.AlgebraicCurves.Geometry.IsClosedSingletonNeGenericPoint
 
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.AbelianActions.SelectedMarkingAbelianCoefficientAction
@@ -46,17 +45,18 @@ theorem coefficientSchemeIso_eq_of_geometricAbelianAction_eq_of_affineHyperbolic
     let f := j ≫ c
     let b := Spec.algebraMap k K
     let U := (pullback b f : Scheme)
-    ∀ [IsIntegral U] [CompactSpace U] [ConnectedSpace Y]
-      [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω],
+    ∀ [IsIntegral U] [CompactSpace U] [ConnectedSpace Y],
+    have _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U inferInstance
+    ∀ [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω],
     let x := U.genericExtensionMorphism Ω
     ∀ (y : Spec (.of Λ) ⟶ Y) (I J : U ≅ Y)
       (_hI : I.hom ≫ g = pullback.fst b f)
       (_hJ : J.hom ≫ g = pullback.fst b f)
       (tI : fiber (x ≫ I.hom) ≅ fiber y) (tJ : fiber (x ≫ J.hom) ≅ fiber y),
-      (0 < 2 * (geometricGenus k c : ℤ) - 2 +
+      (0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
         (Nat.card (GeometricBoundaryPoint k K c j) : ℤ)) →
       geometricAbelianMap x y I.hom tI = geometricAbelianMap x y J.hom tJ → I = J := by
-  intro f b U hU hCompact hV hA hSep x y I J hI hJ tI tJ hHyper hmaps
+  intro f b U hU hCompact hV hSpaceU hA hSep x y I J hI hJ tI tJ hHyper hmaps
   let Cbar := pullback b c
   let cbar := pullback.fst b c
   let jbar := coefficientModelMap b c j
@@ -79,7 +79,7 @@ theorem coefficientSchemeIso_eq_of_geometricAbelianAction_eq_of_affineHyperbolic
   let e := jbar.functionFieldRingEquivOfIsOpenImmersion
   let : Algebra Cbar.functionField U.functionField := e.toRingHom.toAlgebra
   have heField : algebraMap Cbar.functionField U.functionField =
-      (jbar.functionFieldMap hj).comp M.ffEquiv.toRingHom := rfl
+      (jbar.denseFieldMap hj).comp M.ffEquiv.toRingHom := rfl
   let : Algebra Cbar.functionField Ω :=
     ((algebraMap U.functionField Ω).comp e.toRingHom).toAlgebra
   let : IsScalarTower Cbar.functionField U.functionField Ω :=
@@ -127,10 +127,11 @@ theorem coefficientSchemeIso_eq_of_geometricAbelianAction_eq_of_affineHyperbolic
   have hCard : Nat.card (GeometricBoundaryPoint k K c j) =
       Nat.card (M.openBoundaryPlaces jbar) :=
     Nat.card_congr (geometricBoundaryPointEquiv_baseChangeBoundaryPlaces k K c j)
-  have hGen : geometricGenus K M.toBase = geometricGenus k c := by
+  have hGen :
+      SmoothProperCurve.geometricGenus K M.toBase = SmoothProperCurve.geometricGenus k c := by
     exact (geometricGenus_eq_nativeFunctionField K cbar).trans
       (geometricGenus_eq_genusFF_coefficientPullback k K c).symm
-  have hNum : 0 < 2 * (geometricGenus K M.toBase : ℤ) +
+  have hNum : 0 < 2 * (SmoothProperCurve.geometricGenus K M.toBase : ℤ) +
       (Nat.card (M.openBoundaryPlaces jbar) : ℤ) - 2 := by
     rw [hGen, ← hCard]
     omega
@@ -175,7 +176,8 @@ theorem affineGeometricIso_commutesWithCoefficients
     let θX := coefficientBaseChangeIso k K f
     let θY := coefficientBaseChangeIso k K g
     ∀ (I : U ≅ V) (_hI : I.hom ≫ bY = bX) (t : fiber (x ≫ I.hom) ≅ fiber y),
-      0 < 2 * (geometricGenus k c : ℤ) - 2 + (Nat.card (GeometricBoundaryPoint k K c j) : ℤ) →
+      0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
+        (Nat.card (GeometricBoundaryPoint k K c j) : ℤ) →
       (∀ (σ : Gal(K/k)) (v : TopologicalAbelianization (Aut (fiber x))),
         geometricAbelianMap x y I.hom t (geometricAbelianGaloisAction k K X f x σ v) =
           geometricAbelianGaloisAction k K Y g y σ (geometricAbelianMap x y I.hom t v)) →

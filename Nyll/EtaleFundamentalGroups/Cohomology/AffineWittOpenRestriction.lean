@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ theorem affineWittGenericCoefficient_openImmersion
   let τ := f.functionFieldRingEquivOfIsOpenImmersion
   have hd : DenseRange f := f.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace f
   have hs : Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ qX = qY ≫ f :=
-    AnabelianGeometry.WeightFiltration.functionFieldMap_genericPoint f hd
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk f hd
   apply TruncatedWittVector.ext
   intro i
   simp only [affineWittGenericCoefficient, TruncatedWittVector.map_coeff, RingHom.comp_apply]

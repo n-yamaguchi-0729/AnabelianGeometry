@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,8 @@ formula, and multiplication degree compute its cardinality.
 
 universe u v
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
@@ -50,12 +52,12 @@ theorem natCard_finiteH1_eq_pow_genus_of_isUnit
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (n : ℕ+) (hn : IsUnit ((n : ℕ) : K)) {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (ξ : Spec (.of Ω) ⟶ M₀.C) :
     Nat.card (Sheaf.H.{u}
@@ -108,12 +110,12 @@ theorem natCard_finiteH1_eq_pow_genus
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (n : ℕ+) {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (ξ : Spec (.of Ω) ⟶ M₀.C) :
     Nat.card (Sheaf.H.{u}

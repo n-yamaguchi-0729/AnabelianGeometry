@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ open AnabelianGeometry.ArithmeticIsomorphisms
 
 section RayClosureComparison
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable {k : Type u} [Field k] [Finite k]
   {C X : Scheme.{u}} [IsIntegral C] [IsIntegral X] [IsNormalIntegral X]
@@ -105,7 +105,7 @@ section OriginalNativeNorm
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
     [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -232,11 +232,11 @@ noncomputable def constantCoverOriginalRayNorm :
       [FunctionField E KE] [HasPrincipalDivisors E KE], RE →ₜ* R₀ := by
   intro finiteE originalAlgebra coefficient rational₀ tower₀ functionField₀ principal₀
     rationalE towerE functionFieldE principalE
-  exact (ContinuousMonoidHom.toContinuousMonoidHom
+  exact (ContinuousMonoidHom.ofClass
     (rayClassTameAbelianEquivOfClosure c j Ω e₀).symm).comp
       ((TopologicalAbelianization.map (ContinuousMonoidHom.subtype (H).toSubgroup)).comp
-        ((ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr I)).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom
+        ((ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr I)).comp
+          (ContinuousMonoidHom.ofClass
             (constantCoverRayTameAbelianEquiv k κ E c j Ω))))
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] in

@@ -1,18 +1,11 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_mem_range_algebraMap_of_forall_ord_eq_zero_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.FunctionFields.AlgebraIsSeparableFinrankFieldRangeFrobeniusEq
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.Unramified.Field
@@ -25,14 +18,16 @@ public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.FieldTheory.Separable
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncNeOfHeightOneSpectrum
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
-public import Nyll.AlgebraicCurves.Places.ValuationRings.ComapEqToValuationSubring
-public import Nyll.AlgebraicCurves.Places.Orders.OrdAlgebraMapEqMulOrd
+public import Nyll.AlgebraicCurves.Places.ValuationRings.PlaceExtension
+public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
+import Nyll.AlgebraicCurves.Places.Orders.OrdNegTranscendental
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
+import Nyll.AlgebraicCurves.FunctionFields.Constants.MemRangeAlgebraMapIsAlgebraic
+import Nyll.SchemeTheory.FunctionFields.MathlibFieldTheoryRatFuncImperfectionDegree
 
 /-!
-# Place mem range algebra Map of forall ord eq zero of is Alg Closed
+# Functions of order zero at every place are constant
 -/
 
 @[expose] public section
@@ -54,53 +49,36 @@ open Polynomial
 
 namespace AlgebraicCurve
 open _root_.AlgebraicCurve
-end AlgebraicCurve
-open scoped _root_.AlgebraicCurve in
-theorem AlgebraicCurve.isSeparable_of_finrank_fieldRange_frobenius_eq
-    {E F : Type*} [Field E] [Field F] [Algebra E F] [FiniteDimensional E F]
-    (p : ℕ) [Fact p.Prime] [CharP F p]
-    (hdeg : Module.finrank (frobenius F p).fieldRange F = p)
-    (y : E) (hy : algebraMap E F y ∉ (frobenius F p).fieldRange) :
-    Algebra.IsSeparable E F :=
-  _root_.Algebra.IsSeparable.of_finrank_fieldRange_frobenius_eq p hdeg y hy
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
 
 section FieldTheory
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-theorem finrank_toSubfield (E : IntermediateField K F) :
-    Module.finrank E.toSubfield F = Module.finrank E F :=
-  Algebra.finrank_eq_of_equiv_equiv
-    (⟨⟨fun x => ⟨x.1, x.2⟩, fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩,
-      fun _ _ => rfl, fun _ _ => rfl⟩ : E.toSubfield ≃+* E)
-    (RingEquiv.refl F) (by ext x; rfl)
-
 /-- The algebra map from rational functions determined by a transcendental element. -/
 noncomputable def ratFuncHom (y : F) (hy : Transcendental K y) : RatFunc K →ₐ[K] F :=
-  (K⟮y⟯.val).comp (RatFunc.algEquivOfTranscendental y hy : RatFunc K →ₐ[K] K⟮y⟯)
+  K⟮y⟯.val.comp (RatFunc.algEquivOfTranscendental y hy).toAlgHom
 
 theorem ratFuncHom_X (y : F) (hy : Transcendental K y) : ratFuncHom y hy RatFunc.X = y := by
   exact RatFunc.algEquivOfTranscendental_X y hy
 
 theorem map_top_ratFuncHom (y : F) (hy : Transcendental K y) :
     (⊤ : IntermediateField K (RatFunc K)).map (ratFuncHom y hy) = K⟮y⟯ := by
-  rw [← RatFunc.adjoin_X, IntermediateField.adjoin_map, Set.image_singleton, ratFuncHom_X]
+  ext a
+  constructor
+  · rintro ⟨z, -, rfl⟩
+    exact (RatFunc.algEquivOfTranscendental y hy z).property
+  · intro ha
+    let e := RatFunc.algEquivOfTranscendental y hy
+    exact ⟨e.symm ⟨a, ha⟩, IntermediateField.mem_top, congrArg Subtype.val (e.apply_symm_apply _)⟩
 
 theorem map_adjoin_X_pow_ratFuncHom (y : F) (hy : Transcendental K y) (m : ℕ) :
     K⟮(RatFunc.X : RatFunc K) ^ m⟯.map (ratFuncHom y hy) = K⟮y ^ m⟯ := by
-  rw [IntermediateField.adjoin_map, Set.image_singleton, map_pow, ratFuncHom_X]
-
-theorem finrank_adjoin_X_pow' (K : Type*) [Field K] (m : ℕ) :
-    Module.finrank K⟮(RatFunc.X : RatFunc K) ^ m⟯ (RatFunc K) = m := by
-  rw [RatFunc.finrank_eq_max_natDegree,
-    show (RatFunc.X : RatFunc K) ^ m = algebraMap K[X] (RatFunc K) (Polynomial.X ^ m) by
-      rw [map_pow, RatFunc.algebraMap_X],
-    RatFunc.num_algebraMap, RatFunc.denom_algebraMap, Polynomial.natDegree_X_pow,
-    Polynomial.natDegree_one, Nat.max_eq_left (Nat.zero_le m)]
+  calc
+    K⟮(RatFunc.X : RatFunc K) ^ m⟯.map (ratFuncHom y hy) =
+        K⟮ratFuncHom y hy ((RatFunc.X : RatFunc K) ^ m)⟯ := by
+      rw [IntermediateField.adjoin_map, Set.image_singleton]
+    _ = K⟮y ^ m⟯ := congrArg (fun z : F => K⟮z⟯)
+      ((map_pow _ _ _).trans (congrArg (· ^ m) (ratFuncHom_X y hy)))
 
 theorem le_finrank_adjoin_of_pow_eq (y : F) (hy : Transcendental K y) [FiniteDimensional K⟮y⟯ F]
     (m : ℕ) {x : F} (hxy : y ^ m = x) : m ≤ Module.finrank K⟮x⟯ F := by
@@ -111,90 +89,14 @@ theorem le_finrank_adjoin_of_pow_eq (y : F) (hy : Transcendental K y) [FiniteDim
   have hrel : IntermediateField.relfinrank K⟮y ^ m⟯ K⟮y⟯ = m := by
     rw [← map_adjoin_X_pow_ratFuncHom y hy m, ← map_top_ratFuncHom y hy,
       IntermediateField.relfinrank_map_map, IntermediateField.relfinrank_top_right,
-      finrank_adjoin_X_pow']
-  have hmul := IntermediateField.relfinrank_mul_finrank_top hle
-  rw [hrel] at hmul
-  have hpos : 0 < Module.finrank K⟮y⟯ F := Module.finrank_pos
-  calc m = m * 1 := (mul_one m).symm
-    _ ≤ m * Module.finrank K⟮y⟯ F := Nat.mul_le_mul_left m hpos
-    _ = Module.finrank K⟮y ^ m⟯ F := hmul
-
-theorem fieldRange_frobenius_ratFunc (K : Type*) [Field K] (p : ℕ) [Fact p.Prime] [CharP K p]
-    [PerfectRing K p] :
-    (frobenius (RatFunc K) p).fieldRange = K⟮(RatFunc.X : RatFunc K) ^ p⟯.toSubfield := by
-  have : CharP (RatFunc K) p := (Algebra.charP_iff K (RatFunc K) p).mp inferInstance
-  have halg : ∀ g : K[X], algebraMap K[X] (RatFunc K) g = Polynomial.aeval (RatFunc.X : RatFunc K)
-    g :=
-    fun g => by
-      rw [← RatFunc.algebraMap_X, Polynomial.aeval_algebraMap_apply,
-        Polynomial.aeval_X_left_apply]
-  apply le_antisymm
-  · rintro _ ⟨r, rfl⟩
-    change (frobenius (RatFunc K) p) r ∈ K⟮(RatFunc.X : RatFunc K) ^ p⟯
-    have key : ∀ f : K[X], (algebraMap K[X] (RatFunc K) f) ^ p ∈ K⟮(RatFunc.X : RatFunc K) ^ p⟯
-      := by
-      intro f
-      have hf : (algebraMap K[X] (RatFunc K) f) ^ p
-          = Polynomial.aeval ((RatFunc.X : RatFunc K) ^ p) (f.map (frobenius K p)) := by
-        rw [← map_pow, ← Polynomial.map_frobenius_expand, Polynomial.map_expand, halg,
-          Polynomial.expand_aeval]
-      rw [hf]
-      refine IntermediateField.algebra_adjoin_le_adjoin K _ ?_
-      rw [Algebra.adjoin_singleton_eq_range_aeval]
-      exact ⟨_, rfl⟩
-    rw [frobenius_def]
-    have h := div_mem (key r.num) (key r.denom)
-    rwa [← div_pow, RatFunc.num_div_denom] at h
-  · rw [IntermediateField.adjoin_toSubfield]
-    refine Subfield.closure_le.mpr ?_
-    rintro z (⟨c, rfl⟩ | hz)
-    · refine ⟨algebraMap K (RatFunc K) ((frobeniusEquiv K p).symm c), ?_⟩
-      rw [frobenius_def, ← map_pow, ← frobenius_def, frobenius_apply_frobeniusEquiv_symm]
-    · rw [Set.mem_singleton_iff] at hz
-      subst hz
-      exact ⟨RatFunc.X, rfl⟩
-
-theorem finrank_fieldRange_frobenius_ratFunc (K : Type*) [Field K] (p : ℕ) [Fact p.Prime]
-    [CharP K p] [PerfectRing K p] :
-    Module.finrank (frobenius (RatFunc K) p).fieldRange (RatFunc K) = p := by
-  rw [fieldRange_frobenius_ratFunc K p, finrank_toSubfield, finrank_adjoin_X_pow']
-
-theorem finrank_fieldRange_frobenius_eq_of_transcendental (p : ℕ) [Fact p.Prime] [CharP K p]
-    [CharP F p] [PerfectRing K p] (y : F) (hy : Transcendental K y) [FiniteDimensional K⟮y⟯ F] :
-    Module.finrank (frobenius F p).fieldRange F = p := by
-  have : CharP (RatFunc K) p := (Algebra.charP_iff K (RatFunc K) p).mp inferInstance
-  set ψ : RatFunc K →+* F := (ratFuncHom y hy).toRingHom with hψ
-  have hcomm : ψ.comp (frobenius (RatFunc K) p) = (frobenius F p).comp ψ :=
-    RingHom.ext fun r => by simp only [RingHom.comp_apply, frobenius_def, map_pow]
-  have hB : (⊤ : Subfield (RatFunc K)).map ψ = K⟮y⟯.toSubfield := by
-    have h := congrArg IntermediateField.toSubfield (map_top_ratFuncHom y hy)
-    rwa [IntermediateField.toSubfield_map, IntermediateField.top_toSubfield] at h
-  set C : Subfield F := ((frobenius (RatFunc K) p).fieldRange).map ψ with hC
-  have hCB : C ≤ K⟮y⟯.toSubfield := by
-    rw [← hB]
-    rintro _ ⟨r, -, rfl⟩
-    exact ⟨r, trivial, rfl⟩
-  have hCA : C ≤ (frobenius F p).fieldRange := by
-    rintro _ ⟨r, hr, rfl⟩
-    obtain ⟨s, rfl⟩ := RingHom.mem_fieldRange.mp hr
-    exact ⟨ψ s, by rw [frobenius_def, frobenius_def, map_pow]⟩
-  have T1 := Subfield.relfinrank_mul_finrank_top hCB
-  have T2 := Subfield.relfinrank_mul_finrank_top hCA
-  have S3 : Subfield.relfinrank C (frobenius F p).fieldRange
-      = Module.finrank K⟮y⟯.toSubfield F := by
-    have hC' : C = (K⟮y⟯.toSubfield).map (frobenius F p) := by
-      rw [hC, RingHom.fieldRange_eq_map, Subfield.map_map, hcomm, ← Subfield.map_map, hB]
-    rw [hC', RingHom.fieldRange_eq_map (frobenius F p), Subfield.relfinrank_map_map,
-      Subfield.relfinrank_top_right]
-  have S4 : Subfield.relfinrank C K⟮y⟯.toSubfield = p := by
-    rw [hC, ← hB, Subfield.relfinrank_map_map, Subfield.relfinrank_top_right]
-    exact finrank_fieldRange_frobenius_ratFunc K p
-  have hpos : 0 < Module.finrank K⟮y⟯.toSubfield F := by
-    rw [finrank_toSubfield]
-    exact Module.finrank_pos
-  have h := T1.trans T2.symm
-  rw [S3, S4, mul_comm p] at h
-  exact (Nat.eq_of_mul_eq_mul_left hpos h).symm
+      RatFunc.finrank_adjoin_X_pow]
+  obtain rfl | hm := eq_or_ne m 0
+  · exact Nat.zero_le _
+  have hpos : 0 < Module.finrank K⟮y ^ m⟯ F := by
+    rw [← IntermediateField.relfinrank_mul_finrank_top hle, hrel]
+    exact Nat.mul_pos (Nat.pos_of_ne_zero hm) Module.finrank_pos
+  apply Nat.le_of_dvd hpos
+  simpa only [hrel] using IntermediateField.relfinrank_dvd_finrank_top_of_le hle
 
 end FieldTheory
 
@@ -204,7 +106,7 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
 theorem transcendental_of_pow_eq {x y : F} {m : ℕ} (hx : Transcendental K x) (h : y ^ m = x) :
     Transcendental K y :=
-  fun halg => hx (h ▸ halg.pow m)
+  mt (fun hy => h ▸ hy.pow m) hx
 
 namespace Place
 open _root_.AlgebraicCurve.Place
@@ -212,164 +114,29 @@ end Place
 open scoped _root_.AlgebraicCurve.Place in
 theorem Place.mem_range_algebraMap_of_forall_ord_eq_zero_core [IsAlgClosed K]
     (hfin : ∀ z : F, Transcendental K z → FiniteDimensional K⟮z⟯ F)
-    (hpole : ∀ z : F, Transcendental K z → FiniteDimensional K⟮z⟯ F →
-      Algebra.IsSeparable K⟮z⟯ F → ∃ v : Place K F, v.ord z < 0)
     {x : F} (hx : ∀ v : Place K F, v.ord x = 0) : x ∈ (algebraMap K F).range := by
   classical
   by_contra hxK
   have hxt : Transcendental K x := fun halg =>
-    hxK (minpoly.mem_range_of_degree_eq_one K x
-      (IsAlgClosed.degree_eq_one_of_irreducible K (minpoly.irreducible halg.isIntegral)))
-  have pole : ∀ z : F, Transcendental K z → (∀ v : Place K F, v.ord z = 0) →
-      Algebra.IsSeparable K⟮z⟯ F → False := by
-    intro z hz hz0 hsep
-    obtain ⟨v, hv⟩ := hpole z hz (hfin z hz) hsep
-    rw [hz0 v] at hv
-    exact lt_irrefl 0 hv
-  obtain ⟨p, hchar⟩ := CharP.exists F
-  by_cases hp : p = 0
-  · subst hp
-    have := hchar
-    have : CharZero F := CharP.charP_to_charZero F
-    have : CharZero K⟮x⟯ := (algebraMap K⟮x⟯ F).charZero
-    have := hfin x hxt
-    have : Algebra.IsAlgebraic K⟮x⟯ F := Algebra.IsAlgebraic.of_finite _ _
-    exact pole x hxt hx Algebra.IsAlgebraic.isSeparable_of_perfectField
-  · have := hchar
-    have hpp : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero F p).resolve_right hp⟩
-    have : CharP K p := (Algebra.charP_iff K F p).mpr hchar
-    have : ExpChar K p := ExpChar.prime hpp.out
-    have step : ∀ n : ℕ, ∃ y : F, y ^ p ^ n = x := by
-      intro n
-      induction n with
-      | zero => exact ⟨x, by rw [pow_zero, pow_one]⟩
-      | succ n ih =>
-        obtain ⟨y, hy⟩ := ih
-        have hyt : Transcendental K y := transcendental_of_pow_eq hxt hy
-        have hy0 : ∀ v : Place K F, v.ord y = 0 := fun v => by
-          have h := hx v
-          rw [← hy, ← zpow_natCast, v.ord_zpow] at h
-          exact (mul_eq_zero.mp h).resolve_left (by exact_mod_cast pow_ne_zero n hpp.out.ne_zero)
-        have := hfin y hyt
-        by_contra hne
-        push Not at hne
-        have hyp : y ∉ (frobenius F p).fieldRange := by
-          intro hmem
-          obtain ⟨z, hz⟩ := RingHom.mem_fieldRange.mp hmem
-          rw [frobenius_def] at hz
-          apply hne z
-          rw [pow_succ', pow_mul, hz, hy]
-        have hdeg := finrank_fieldRange_frobenius_eq_of_transcendental (K := K) p y hyt
-        have hsep : Algebra.IsSeparable K⟮y⟯ F :=
-          AlgebraicCurve.isSeparable_of_finrank_fieldRange_frobenius_eq p hdeg
-            ⟨y, IntermediateField.mem_adjoin_simple_self K y⟩ hyp
-        exact pole y hyt hy0 hsep
-    have := hfin x hxt
-    obtain ⟨y, hy⟩ := step (Module.finrank K⟮x⟯ F)
-    have hyt : Transcendental K y := transcendental_of_pow_eq hxt hy
-    have := hfin y hyt
-    have hle := le_finrank_adjoin_of_pow_eq y hyt _ hy
-    exact absurd hle (not_le.mpr (Nat.lt_pow_self hpp.out.one_lt))
+    hxK (_root_.AlgebraicCurve.mem_range_algebraMap_of_isAlgebraic halg)
+  have := hfin x hxt
+  obtain ⟨v, hv⟩ :=
+    _root_.AlgebraicCurve.Place.exists_ord_neg_of_transcendental_of_finiteDimensional x hxt
+  exact hv.ne (hx v)
 
 end R2
 
 end AlgebraicCurve
 
 open _root_.AlgebraicCurve
-open scoped nonZeroDivisors
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-end AlgebraicCurve.Place
-open scoped _root_.AlgebraicCurve _root_.AlgebraicCurve.Place in
-theorem AlgebraicCurve.Place.exists_ord_neg_of_transcendental_of_isSeparable
-    {K F : Type*} [Field K] [Field F] [Algebra K F] (x : F) (hx : Transcendental K x)
-    [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
-    [Algebra.IsSeparable (IntermediateField.adjoin K ({x} : Set F)) F] :
-    ∃ v : Place K F, v.ord x < 0 := by
-  classical
-  have hinj : Function.Injective (Polynomial.aeval x : Polynomial K →ₐ[K] F) :=
-    transcendental_iff_injective.mp hx
-  have hφ : (Polynomial K)⁰ ≤ F⁰.comap (Polynomial.aeval x : Polynomial K →ₐ[K] F) := by
-    intro p hp
-    rw [Submonoid.mem_comap, mem_nonZeroDivisors_iff_ne_zero]
-    rw [mem_nonZeroDivisors_iff_ne_zero] at hp
-    exact fun h => hp (hinj (by rw [h, map_zero]))
-  set ψ : RatFunc K →ₐ[K] F := RatFunc.liftAlgHom (Polynomial.aeval x) hφ with hψ_def
-  have hψX : ψ RatFunc.X = x := by
-    rw [hψ_def, RatFunc.liftAlgHom_apply, RatFunc.num_X, RatFunc.denom_X, Polynomial.aeval_X,
-      map_one, div_one]
-  let : Algebra (RatFunc K) F := ψ.toRingHom.toAlgebra
-  have : IsScalarTower K (RatFunc K) F :=
-    IsScalarTower.of_algebraMap_eq fun c => (ψ.commutes c).symm
-  have hEle : IntermediateField.adjoin K ({x} : Set F) ≤ ψ.fieldRange :=
-    IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr ⟨RatFunc.X, hψX⟩)
-  have : Module.Finite (RatFunc K) F := by
-    obtain ⟨s, hs⟩ := Module.finite_def.mp
-      (inferInstance : Module.Finite (IntermediateField.adjoin K ({x} : Set F)) F)
-    refine Module.finite_def.mpr ⟨s, ?_⟩
-    rw [eq_top_iff]
-    rintro f -
-    have hf : f ∈ Submodule.span (IntermediateField.adjoin K ({x} : Set F)) (s : Set F) := by
-      rw [hs]; trivial
-    induction hf using Submodule.span_induction with
-    | mem g hg => exact Submodule.subset_span hg
-    | zero => exact Submodule.zero_mem _
-    | add g h _ _ hg hh => exact Submodule.add_mem _ hg hh
-    | smul e g _ hg =>
-      obtain ⟨r, hr⟩ := hEle e.2
-      have hsm : e • g = r • g := by
-        rw [Algebra.smul_def, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-        have he' : algebraMap (IntermediateField.adjoin K ({x} : Set F)) F e = (e : F) := rfl
-        rw [he', ← hr]
-      rw [hsm]
-      exact Submodule.smul_mem _ r hg
-  have haev : ∀ p : Polynomial K,
-      Polynomial.aeval x p ∈ IntermediateField.adjoin K ({x} : Set F) := fun p =>
-    IntermediateField.algebra_adjoin_le_adjoin K _ (Polynomial.aeval_mem_adjoin_singleton K x)
-  have hle : ψ.fieldRange ≤ IntermediateField.adjoin K ({x} : Set F) := by
-    intro y hy
-    obtain ⟨z, rfl⟩ := AlgHom.mem_fieldRange.mp hy
-    rw [hψ_def, RatFunc.liftAlgHom_apply]
-    exact div_mem (haev z.num) (haev z.denom)
-  have hfr : ψ.fieldRange = IntermediateField.adjoin K ({x} : Set F) := le_antisymm hle hEle
-  let eKx : RatFunc K ≃ₐ[K] ↥(IntermediateField.adjoin K ({x} : Set F)) :=
-    (AlgEquiv.ofInjectiveField ψ).trans (IntermediateField.equivOfEq hfr)
-  have : Algebra.IsSeparable (RatFunc K) F := by
-    refine Algebra.IsSeparable.of_equiv_equiv eKx.symm.toRingEquiv (RingEquiv.refl F) ?_
-    refine RingHom.ext fun z => ?_
-    change ψ (eKx.symm z) = algebraMap (IntermediateField.adjoin K ({x} : Set F)) F z
-    have h1 : ψ (eKx.symm z) = ((eKx (eKx.symm z) : IntermediateField.adjoin K ({x} : Set F)) : F)
-      :=
-      rfl
-    rw [h1, eKx.apply_symm_apply, IntermediateField.algebraMap_apply]
-  obtain ⟨vinf, hvinf⟩ :=
-    AlgebraicCurve.RationalFunctionField.exists_forall_ne_ofHeightOneSpectrum (K := K)
-  obtain ⟨w, hw⟩ := AlgebraicCurve.Place.exists_comap_eq_toValuationSubring (F' := F) vinf
-  obtain ⟨e, he0, htrans⟩ :=
-    AlgebraicCurve.Place.exists_ord_algebraMap_eq_mul_ord w vinf hw.symm
-  refine ⟨w, ?_⟩
-  have hX := htrans RatFunc.X
-  have hordX : vinf.ord RatFunc.X = -1 := by
-    rw [AlgebraicCurve.RationalFunctionField.ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum
-      vinf hvinf RatFunc.X_ne_zero, RatFunc.intDegree_X]
-  have hmapX : algebraMap (RatFunc K) F RatFunc.X = x := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact hψX
-  rw [hmapX, hordX] at hX
-  rw [hX, mul_neg_one, Left.neg_neg_iff]
-  exact_mod_cast he0
 
 theorem _root_.AlgebraicCurve.Place.mem_range_algebraMap_of_forall_ord_eq_zero_of_isAlgClosed
     {K F : Type*} [Field K] [Field F] [Algebra K F] [IsAlgClosed K] (j : F)
     (hj : Transcendental K j) [FiniteDimensional (IntermediateField.adjoin K ({j} : Set F)) F]
     {x : F} (hx : ∀ v : Place K F, v.ord x = 0) : x ∈ (algebraMap K F).range := by
-  have _ := hj
-  exact AlgebraicCurve.Place.mem_range_algebraMap_of_forall_ord_eq_zero_core
-    (fun z hz => AlgebraicCurve.finiteDimensional_adjoin_of_transcendental j hz)
-    (fun z hz _ _ => AlgebraicCurve.Place.exists_ord_neg_of_transcendental_of_isSeparable z hz)
-    hx
+  let _ := hj
+  apply AlgebraicCurve.Place.mem_range_algebraMap_of_forall_ord_eq_zero_core (x := x) _ hx
+  intro z hz
+  exact AlgebraicCurve.finiteDimensional_adjoin_of_transcendental j hz
 end AlgebraicCurves.Places.Proofs.PlaceMemRangeAlgebraMapAllOrd
 end ProofImplementation

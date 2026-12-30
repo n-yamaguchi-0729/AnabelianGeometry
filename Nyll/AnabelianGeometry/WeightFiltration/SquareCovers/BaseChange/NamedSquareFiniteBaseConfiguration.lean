@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
 public import Nyll.SchemeTheory.ProjectiveSpace.PuncturedProjectiveLineBaseChange
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.AnabelianGeometry.KummerTheory.ProjectivePairSquareBaseChangeModel
 public import Nyll.AlgebraicCurves.Models.Rational.RationalBoundaryConfigurationIso
 public import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationSquareBoundaryLabels
@@ -22,7 +22,8 @@ open AlgebraicGeometry.FiniteEtale AlgebraicGeometry.ProjSpace
 open AnabelianGeometry.KummerTheory
 open scoped RatFunc
 attribute [local instance] Classical.propDecidable
-  MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+  MvPolynomial.gradedAlgebra Polynomial.algebra
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 namespace AnabelianGeometry.WeightFiltration
 
 theorem namedSquare_actual_finiteBase_exists_configuration
@@ -33,13 +34,15 @@ theorem namedSquare_actual_finiteBase_exists_configuration
     (e : RatFunc k ≃ₐ[k] RatFunc k) (eE : RatFunc E ≃ₐ[E] RatFunc E)
     (f : RatFunc k) (hf : f ≠ 0) (he : e RatFunc.X = f)
     (heE : eE RatFunc.X = algebraMap (RatFunc k) (RatFunc E) f)
-    (p : Proj (MvPolynomial.homogeneousSubmodule (Fin 2) k) ⟶
-      Proj (MvPolynomial.homogeneousSubmodule (Fin 2) k))
+    (p : AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) k) ⟶
+      AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) k))
     (hpBase : p ≫ π k 1 = π k 1)
-    (hpGeneric : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) k)).functionFieldChartPoint
+    (hpGeneric : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule
+      (Fin 2) k)).functionFieldChartPoint
         (projectiveLineRatFuncModel k).ffEquiv ≫ p =
       Spec.map (CommRingCat.ofHom (ratFuncPairSquareHom e).toRingHom) ≫
-        (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) k)).functionFieldChartPoint
+        (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule
+          (Fin 2) k)).functionFieldChartPoint
           (projectiveLineRatFuncModel k).ffEquiv)
     (J₀ : W.left ≅ pullback p (rationalConfigurationOpen s).ι)
     (hJ₀ : J₀.hom ≫ pullback.snd p (rationalConfigurationOpen s).ι = W.hom)
@@ -49,8 +52,8 @@ theorem namedSquare_actual_finiteBase_exists_configuration
     let b := pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k E)))
       ((rationalConfigurationOpen s).ι ≫ π k 1)
     let jE := rationalConfigurationBaseChangeChart k E s
-    let pE : Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E) ⟶
-        Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E) :=
+    let pE : AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E) ⟶
+        AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E) :=
       baseChangedModelMap (isPullback_map k E 1) p hpBase
     ∀ _yE : (pullback W.hom b : Scheme),
       ∃ Jmodel : pullback W.hom b ≅ pullback pE jE,

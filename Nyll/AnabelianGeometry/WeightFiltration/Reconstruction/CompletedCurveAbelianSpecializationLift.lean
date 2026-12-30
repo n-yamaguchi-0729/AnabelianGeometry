@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,12 +60,12 @@ structure CompletedCurveAbelianSpecializationLift
   /-- The specialization restricted to the relative generic group is surjective. -/
   surjective : Function.Surjective (TopologicalAbelianization.lift
     (relativeRestriction.comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut relativePath)).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut relativePath)).comp
         (fundamentalGroupHom a x))))
   /-- The kernel on the relative abelianization is pro-primary. -/
   primary : HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) (TopologicalAbelianization.lift
     (relativeRestriction.comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut relativePath)).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut relativePath)).comp
         (fundamentalGroupHom a x)))).ker
   /-- Closed specialization is surjective after removing the residue characteristic. -/
   primeToClosed : Function.Surjective (AbelianProSigmaQuotient.map (Set.singleton p)ᶜ
@@ -73,9 +73,9 @@ structure CompletedCurveAbelianSpecializationLift
   /-- This same specialization is the one transported to the original group. -/
   transport :
     F = (TopologicalAbelianization.lift (relativeRestriction.comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut relativePath)).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut relativePath)).comp
         (fundamentalGroupHom a x)))).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom originalEquiv.symm)
+      (ContinuousMonoidHom.ofClass originalEquiv.symm)
 
 /-- At the pointed closed-open comparison the same tame representative
 determines both the arithmetic kernel element and the abelian restriction. -/

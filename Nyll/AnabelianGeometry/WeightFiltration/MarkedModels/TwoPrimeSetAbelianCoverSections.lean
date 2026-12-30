@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ variable [TotallyDisconnectedSpace P]
 
 /-- The original geometric group maps onto the geometric kernel of the first arithmetic quotient. -/
 def abelianFirstGeometricMap : D →ₜ* A :=
-  (ContinuousMonoidHom.toContinuousMonoidHom (arithmeticAbelianGeometricEquiv sigma sigma' π)).comp
+  (ContinuousMonoidHom.ofClass (arithmeticAbelianGeometricEquiv sigma sigma' π)).comp
     (AbelianProSigmaQuotient.mk sigma' D)
 
 /-- This geometric map is the original arithmetic quotient map on representatives. -/
@@ -225,7 +225,7 @@ local notation "eA" => abelianFirstGeometricEquivOfMarked sigma sigma' π π' e 
 
 /-- A matched open normal section is transported by the actual first arithmetic isomorphism. -/
 def abelianFirstCoverSectionOfMarked (U : OpenNormalSubgroup B) : OpenNormalSubgroup B' :=
-  OpenNormalSubgroup.map (ContinuousMonoidHom.toContinuousMonoidHom e₁)
+  OpenNormalSubgroup.map (ContinuousMonoidHom.ofClass e₁)
     (ContinuousMulEquiv.toHomeomorph e₁).isOpenMap (ContinuousMulEquiv.surjective e₁) U
 
 variable (U : OpenNormalSubgroup (ArithmeticAbelianQuotient sigma sigma' π))
@@ -250,7 +250,7 @@ theorem abelianFirstCoverSectionOfMarked_over_base :
 
 /-- The geometric intersection of an open normal section is preserved under transport. -/
 theorem abelianFirstCoverSectionOfMarked_geometric :
-    Subgroup.map (ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.toContinuousMonoidHom eA))
+    Subgroup.map (ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.ofClass eA))
         (geometricCoverOpenNormal p U : Subgroup A) =
       (geometricCoverOpenNormal p' (abelianFirstCoverSectionOfMarked sigma sigma' π π' e he U) :
         Subgroup A') := by
@@ -287,7 +287,7 @@ theorem abelianFirstIntermediateMixed_map (H : Subgroup A) :
     Subgroup.map e.toMonoidHom (abelianFirstIntermediateMixed sigma sigma' π U H : Subgroup Q) =
       (abelianFirstIntermediateMixed sigma sigma' π'
         (abelianFirstCoverSectionOfMarked sigma sigma' π π' e he U)
-        (H.map (ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.toContinuousMonoidHom eA))) :
+        (H.map (ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.ofClass eA))) :
           Subgroup Q') := by
   let F := e₁
   let K := eA

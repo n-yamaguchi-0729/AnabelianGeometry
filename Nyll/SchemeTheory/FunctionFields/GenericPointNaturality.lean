@@ -21,29 +21,41 @@ on an open curve with geometric pullback from its compactification.
 
 noncomputable section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TopologicalSpace
 
-namespace AnabelianGeometry.WeightFiltration
+namespace EtaleFundamentalGroups
 
-private theorem specMap_stalk_eqToHom_comp
-    {X : Scheme} {x y : X} (h : x = y) :
-    Spec.map (eqToHom (congrArg (fun z => X.presheaf.stalk z) h)) ≫
-      X.fromSpecStalk x = X.fromSpecStalk y := by
-  subst y
-  simp only [eqToHom_refl, Spec.map_id, Category.id_comp]
+universe u
 
-/-- The actual generic-point square of a dominant morphism commutes. -/
-theorem functionFieldMap_genericPoint
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
+/-- The canonical function-field map is compatible with the original
+generic-point morphisms of schemes. -/
+theorem Spec_functionFieldMap_fromSpecStalk
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (f : Y ⟶ X) (hf : DenseRange f) :
-    Spec.map (CommRingCat.ofHom (f.functionFieldMap hf)) ≫
-      X.fromSpecStalk (genericPoint X) =
-        Y.fromSpecStalk (genericPoint Y) ≫ f := by
-  let h : genericPoint X = f (genericPoint Y) :=
-    (f.map_genericPoint_of_denseRange hf).symm
-  change Spec.map (eqToHom (congrArg (fun z => X.presheaf.stalk z) h) ≫
-    f.stalkMap (genericPoint Y)) ≫ X.fromSpecStalk (genericPoint X) = _
-  rw [Spec.map_comp_assoc, specMap_stalk_eqToHom_comp h]
-  exact Scheme.SpecMap_stalkMap_fromSpecStalk (f := f) (x := genericPoint Y)
+    Spec.map (CommRingCat.ofHom (f.denseFieldMap hf)) ≫
+        X.fromSpecStalk (genericPoint X) =
+      Y.fromSpecStalk (genericPoint Y) ≫ f := by
+  have : IsDominant f := ⟨hf⟩
+  exact AlgebraicGeometry.functionFieldMap_fromSpecStalk f
 
-end AnabelianGeometry.WeightFiltration
+/-- Composition of the literal function-field maps, detected at the
+actual generic-point morphism. -/
+theorem functionFieldMap_comp_of_dense
+    {X Y Z : Scheme.{u}} [IsIntegral X] [IsIntegral Y] [IsIntegral Z]
+    (f : Y ⟶ X) (hf : DenseRange f) (g : Z ⟶ Y) (hg : DenseRange g) :
+    let hgf : DenseRange (g ≫ f) := hf.comp hg f.continuous
+    (g.denseFieldMap hg).comp (f.denseFieldMap hf) =
+      (g ≫ f).denseFieldMap hgf := by
+  intro hgf
+  have h : CommRingCat.ofHom ((g.denseFieldMap hg).comp (f.denseFieldMap hf)) =
+      CommRingCat.ofHom ((g ≫ f).denseFieldMap hgf) := by
+    apply Spec.map_injective
+    apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
+    change Spec.map (CommRingCat.ofHom (f.denseFieldMap hf) ≫
+      CommRingCat.ofHom (g.denseFieldMap hg)) ≫ _ = _
+    rw [Spec.map_comp, Category.assoc, Spec_functionFieldMap_fromSpecStalk f hf,
+      ← Category.assoc, Spec_functionFieldMap_fromSpecStalk g hg,
+      Category.assoc, Spec_functionFieldMap_fromSpecStalk (g ≫ f) hgf]
+  exact congrArg CommRingCat.Hom.hom h
+
+end EtaleFundamentalGroups

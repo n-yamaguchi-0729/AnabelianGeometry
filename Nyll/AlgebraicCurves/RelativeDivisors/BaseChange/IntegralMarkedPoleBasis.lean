@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.Cohomology.GenericallyFreeSectionsBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqId
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InverseIdealFrame
@@ -52,7 +53,7 @@ private theorem markedSectionAfterBaseChange_isPullback
   have hBig : IsPullback (σS ≫ pullback.snd c (specMap R S)) (specMap R S) (specMap R S)
       (σ ≫ c) := by
     rw [hS, hσ]
-    exact IsPullback.of_horiz_isIso ⟨by simp only [Category.id_comp, Category.comp_id]⟩
+    exact IsPullback.id_horiz (specMap R S)
   exact hBig.of_right (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback c (specMap R S)).flip
 
 /-- The marked section ideal power pulls back to the power of the actual
@@ -80,7 +81,7 @@ theorem markedIdealPower_comap
   | zero =>
       simp only [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.comap_top]
   | succ n ih =>
-      rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih, hBase]
+      rw [pow_succ, pow_succ, Stacks.IdealSheaf.comap_mul, ih, hBase]
 
 private theorem markedPoleModule_isInvertible_on_baseChange
     {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
@@ -105,7 +106,7 @@ private theorem exists_literal_markedPoleModule_baseChange
     let I := σ.ker ^ n
     let J := (markedSectionAfterBaseChange (S := S) c σ hσ).ker ^ n
     ∃ e : (Scheme.Modules.pullback π).obj I.invModule ≅ J.invModule,
-      Scheme.Modules.pullbackSection π I.invModuleSection ≫ e.hom = J.invModuleSection := by
+      Scheme.Modules.pullbackUnitHom π I.invModuleSection ≫ e.hom = J.invModuleSection := by
   intro π I J
   exact Scheme.Modules.exists_invModuleIso_pullback_preserving_section π
     ((Scheme.Hom.isInvertible_ker_of_comp_eq_id σ hσ).pow n)
@@ -164,7 +165,7 @@ theorem exists_away_basis_of_markedPoleSections
       ∃ (rank : ℕ) (bA : Module.Basis (Fin rank) A Γ(IA.invModule, ⊤))
         (aA : (Scheme.Modules.pullback πA).obj I.invModule ≅ IA.invModule)
         (eA : A ⊗[R] Γ(I.invModule, ⊤) ≃ₗ[A] Γ(IA.invModule, ⊤)),
-        Scheme.Modules.pullbackSection πA I.invModuleSection ≫ aA.hom = IA.invModuleSection ∧
+        Scheme.Modules.pullbackUnitHom πA I.invModuleSection ≫ aA.hom = IA.invModuleSection ∧
           (∀ (a : A) (m : Γ(I.invModule, ⊤)),
             eA (a ⊗ₜ[R] m) = a • aA.hom.app ⊤ (Scheme.Modules.pullbackLocalSection πA m)) ∧
           ∀ (S : Type u) [CommRing S] [Algebra R S] [Algebra A S] [IsScalarTower R A S],
@@ -175,7 +176,7 @@ theorem exists_away_basis_of_markedPoleSections
             ∃ (aS : (Scheme.Modules.pullback πS).obj I.invModule ≅ IS.invModule)
               (eS : S ⊗[A] Γ(IA.invModule, ⊤) ≃ₗ[S] Γ(IS.invModule, ⊤))
               (bS : Module.Basis (Fin rank) S Γ(IS.invModule, ⊤)),
-              Scheme.Modules.pullbackSection πS I.invModuleSection ≫ aS.hom = IS.invModuleSection ∧
+              Scheme.Modules.pullbackUnitHom πS I.invModuleSection ≫ aS.hom = IS.invModuleSection ∧
                 (∀ (s : S) (a : A) (m : Γ(I.invModule, ⊤)),
                   eS (s ⊗ₜ[A] eA (a ⊗ₜ[R] m)) =
                     (a • s) • aS.hom.app ⊤ (Scheme.Modules.pullbackLocalSection πS m)) ∧

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,11 +56,5 @@ theorem finiteNormalFieldSourceIso_hom_fromNormalization :
   unfold finiteNormalFieldSourceIso
   rw [Iso.trans_hom, Category.assoc, he]
   exact Inertia.normalizationSourceIso_hom_fromNormalization _ _ _ _
-
-/-- The inverse isomorphism recovers the specified finite morphism. -/
-theorem finiteNormalFieldSourceIso_inv_comp :
-    (finiteNormalFieldSourceIso f p).inv ≫ (p ≫ f).fromNormalization = f := by
-  rw [← finiteNormalFieldSourceIso_hom_fromNormalization f p]
-  exact (finiteNormalFieldSourceIso f p).inv_hom_id_assoc _
 
 end EtaleFundamentalGroups

@@ -12,6 +12,7 @@ public import Nyll.EtaleCohomology.Sites.SheafFunctors
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Sites.Whiskering
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.Constructible.MainstreamTransport
 
 /-!
 # Forgetting coefficients under actual étale inverse image
@@ -33,50 +34,6 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Functor
 
 namespace EtaleCohomology
 
-/-- The right adjoint to forgetting a module coefficient action. -/
-abbrev coefficientRightAdjoint (R : Type u) [CommRing R] :
-    AddCommGrpCat.{u} ⥤ ModuleCat.{u} R :=
-  (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).rightAdjoint
-
-/-- The coefficient right adjoint applied pointwise to étale sheaves. -/
-def coefficientSheafRightAdjoint (X : Scheme.{u}) (R : Type u) [CommRing R] :
-    Sheaf X.smallEtaleTopology AddCommGrpCat.{u} ⥤
-      Sheaf X.smallEtaleTopology (ModuleCat.{u} R) :=
-  sheafCompose X.smallEtaleTopology (coefficientRightAdjoint R)
-
-/-- Forgetting coefficients is left adjoint to the pointwise coefficient right adjoint. -/
-def coefficientSheafAdjunction (X : Scheme.{u}) (R : Type u) [CommRing R] :
-    Classical.forgetCoefficients.{u + 1, u, u, u}
-      (J := X.smallEtaleTopology) (R := R) ⊣
-      coefficientSheafRightAdjoint X R := by
-  let adj := Adjunction.ofIsLeftAdjoint
-    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
-  exact
-    { unit :=
-        { app := fun F => ObjectProperty.homMk (whiskerLeft F.obj adj.unit)
-          naturality := fun F G φ => by
-            apply Sheaf.hom_ext
-            apply NatTrans.ext
-            funext U
-            exact adj.unit.naturality (φ.hom.app U) }
-      counit :=
-        { app := fun F => ObjectProperty.homMk (whiskerLeft F.obj adj.counit)
-          naturality := fun F G φ => by
-            apply Sheaf.hom_ext
-            apply NatTrans.ext
-            funext U
-            exact adj.counit.naturality (φ.hom.app U) }
-      left_triangle_components := fun F => by
-        apply Sheaf.hom_ext
-        apply NatTrans.ext
-        funext U
-        exact adj.left_triangle_components (F.obj.obj U)
-      right_triangle_components := fun F => by
-        apply Sheaf.hom_ext
-        apply NatTrans.ext
-        funext U
-        exact adj.right_triangle_components (F.obj.obj U) }
-
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Type u) [CommRing R]
 
 /-- Actual module inverse image commutes with forgetting the coefficient action. -/
@@ -85,9 +42,10 @@ def etalePullbackForgetCoefficientsIso :
         Classical.forgetCoefficients.{u + 1, u, u, u} (J := X.smallEtaleTopology) ≅
       Classical.forgetCoefficients.{u + 1, u, u, u} (J := Y.smallEtaleTopology) ⋙
         etaleAbelianPullback f :=
+  let adj := Adjunction.ofIsLeftAdjoint (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
   ((etalePullbackPushforwardAdjunction f R).comp
-    (coefficientSheafAdjunction X R)).leftAdjointUniq
-      ((coefficientSheafAdjunction Y R).comp
+    (SmallEtale.sheafComposeAdjunction X.smallEtaleTopology adj)).leftAdjointUniq
+      ((SmallEtale.sheafComposeAdjunction Y.smallEtaleTopology adj).comp
         (etaleAbelianPullbackPushforwardAdjunction f))
 
 /-- The coefficient comparison carries the forgotten actual module unit to
@@ -100,8 +58,9 @@ theorem etalePullbackForgetCoefficientsIso_unit
         ((etalePullbackForgetCoefficientsIso f R).hom.app F) =
     (etaleAbelianPullbackPushforwardAdjunction f).unit.app
       (Classical.forgetCoefficients.{u + 1, u, u, u}.obj F) := by
-  let adjX := coefficientSheafAdjunction X R
-  let adjY := coefficientSheafAdjunction Y R
+  let adj := Adjunction.ofIsLeftAdjoint (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
+  let adjX := SmallEtale.sheafComposeAdjunction X.smallEtaleTopology adj
+  let adjY := SmallEtale.sheafComposeAdjunction Y.smallEtaleTopology adj
   have h := Adjunction.unit_leftAdjointUniq_hom_app
     ((etalePullbackPushforwardAdjunction f R).comp adjX)
     (adjY.comp (etaleAbelianPullbackPushforwardAdjunction f)) F
@@ -110,7 +69,8 @@ theorem etalePullbackForgetCoefficientsIso_unit
       (etalePullbackPushforwardAdjunction f R).unit.app F ≫
           (etalePushforward f R).map (adjX.unit.app ((etalePullback f R).obj F)) =
         adjY.unit.app F ≫
-          (coefficientSheafRightAdjoint Y R).map
+          (sheafCompose Y.smallEtaleTopology
+            (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).rightAdjoint).map
             ((Classical.forgetCoefficients.{u + 1, u, u, u}
               (J := Y.smallEtaleTopology)).map
                 ((etalePullbackPushforwardAdjunction f R).unit.app F)) :=

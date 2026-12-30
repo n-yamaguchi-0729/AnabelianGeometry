@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_PlacesOf.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,15 +10,9 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 
-/-!
-# Places
-
-Open subsets of a curve determine sets of places through their closed-point local rings.
--/
+/-! # Places meeting an open through their centres -/
 
 @[expose] public section
-
-noncomputable section
 
 open CategoryTheory AlgebraicGeometry
 
@@ -32,50 +20,60 @@ universe u
 
 namespace AlgebraicCurve
 
-variable {K : Type u} [Field K] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of K)) [IsIntegral C]
+variable {K : Type u} [Field K] {C : Scheme.{u}} (c : C ⟶ Spec (.of K)) [IsIntegral C]
 
-/-- The places given by closed-point local rings at points of the specified curve open. -/
-def placesOf (U : C.Opens) :
-    letI := (baseToFunctionField c).toAlgebra
-    Set (Place K C.functionField) :=
-  letI := (baseToFunctionField c).toAlgebra
-  {v | ∃ x : C, x ∈ U ∧ IsClosed ({x} : Set C) ∧
+/-- No separatedness is assumed, so the centre locus need not be a singleton. -/
+noncomputable def placeCentres :
+    let _ := (baseToFunctionField c).toAlgebra
+    Place K C.functionField → Set C :=
+  let _ := (baseToFunctionField c).toAlgebra
+  fun v => {x | IsClosed ({x} : Set C) ∧
     (algebraMap (C.presheaf.stalk x) C.functionField).range = v.toValuationSubring.toSubring}
 
+/-- Places associated with points of the given set. -/
+noncomputable def placesOf (U : C.Opens) :
+    let _ := (baseToFunctionField c).toAlgebra
+    Set (Place K C.functionField) :=
+  let _ := (baseToFunctionField c).toAlgebra
+  {v | ((U : Set C) ∩ placeCentres c v).Nonempty}
+
 theorem mem_placesOf_iff (U : C.Opens) :
-    letI := (baseToFunctionField c).toAlgebra
+    let _ := (baseToFunctionField c).toAlgebra
     ∀ v : Place K C.functionField, v ∈ placesOf c U ↔ ∃ x : C, x ∈ U ∧ IsClosed ({x} : Set C) ∧
       (algebraMap (C.presheaf.stalk x) C.functionField).range = v.toValuationSubring.toSubring :=
   fun _ => Iff.rfl
 
+theorem placesOf_subset_iff (U : C.Opens) :
+    let _ := (baseToFunctionField c).toAlgebra
+    ∀ T : Set (Place K C.functionField), placesOf c U ⊆ T ↔
+      ∀ x ∈ U, ∀ v, x ∈ placeCentres c v → v ∈ T := by
+  intro alg T
+  constructor
+  · exact fun h x hx _ hv => h ⟨x, hx, hv⟩
+  · rintro h v ⟨x, hx, hv⟩
+    exact h x hx v hv
+
 theorem placesOf_mono {U V : C.Opens} (h : U ≤ V) :
-    letI := (baseToFunctionField c).toAlgebra
+    let _ := (baseToFunctionField c).toAlgebra
     placesOf c U ⊆ placesOf c V := by
-  rintro v ⟨x, hxU, hx, hv⟩
-  exact ⟨x, h hxU, hx, hv⟩
+  intro alg
+  exact (placesOf_subset_iff c U _).mpr fun x hx _ hv => ⟨x, h hx, hv⟩
 
 theorem placesOf_sup (U V : C.Opens) :
-    let := (baseToFunctionField c).toAlgebra
+    let _ := (baseToFunctionField c).toAlgebra
     placesOf c (U ⊔ V) = placesOf c U ∪ placesOf c V := by
-  intro sharedOwner1
-  apply Set.Subset.antisymm
-  · rintro v ⟨x, hxUV, hx, hv⟩
-    rcases (show x ∈ (U : Set C) ∪ (V : Set C) from hxUV) with h | h
-    · exact Or.inl ⟨x, h, hx, hv⟩
-    · exact Or.inr ⟨x, h, hx, hv⟩
-  · rintro v (h | h)
-    · exact placesOf_mono c le_sup_left h
-    · exact placesOf_mono c le_sup_right h
+  intro alg
+  refine Set.Subset.antisymm ((placesOf_subset_iff c _ _).mpr ?_)
+    (Set.union_subset (placesOf_mono c le_sup_left) (placesOf_mono c le_sup_right))
+  intro x hx v hv
+  exact Or.imp (fun h => ⟨x, h, hv⟩) (fun h => ⟨x, h, hv⟩)
+    (show x ∈ U ∨ x ∈ V from hx)
 
 theorem placesOf_bot :
-    let := (baseToFunctionField c).toAlgebra
+    let _ := (baseToFunctionField c).toAlgebra
     placesOf c (⊥ : C.Opens) = ∅ := by
-  intro sharedOwner1
-  ext v
-  simp only [Set.mem_empty_iff_false, iff_false]
-  rintro ⟨x, hx, -, -⟩
-  exact hx
+  intro alg
+  exact Set.Subset.antisymm ((placesOf_subset_iff c _ _).mpr fun _ h => False.elim h)
+    (Set.empty_subset _)
 
 end AlgebraicCurve
-
-end

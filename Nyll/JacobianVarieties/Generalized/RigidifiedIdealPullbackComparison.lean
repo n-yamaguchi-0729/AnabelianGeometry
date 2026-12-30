@@ -33,7 +33,7 @@ def ofInvertibleIdealPullbackIsoOfEq
     Iso ((ofInvertibleIdeal i I hI havoid).pullback f g w)
       (ofInvertibleIdeal i' J hJ havoid') :=
   zeroDivisorIso ((ofInvertibleIdeal i I hI havoid).pullback f g w)
-    (pullbackSection f I.invModuleSection)
+    (pullbackUnitHom f I.invModuleSection)
     (pullback_normalized_section f g w (ofInvertibleIdeal i I hI havoid)
       I.invModuleSection (ofInvertibleIdeal_section i I hI havoid))
     J hJ ((IsInvertible.comap_zeroSchemeIdeal f hI.isInvertible_invModule

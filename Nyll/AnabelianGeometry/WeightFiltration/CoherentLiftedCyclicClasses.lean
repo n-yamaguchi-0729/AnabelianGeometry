@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,17 +24,6 @@ open AnabelianGeometry.ProjectiveLine
 namespace AnabelianGeometry.WeightFiltration
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
 
-private theorem coherent_conjugate_twice
-    {G : Type*} [Group G] (A : Subgroup G) (a b : G) :
-    (A.map (MulAut.conj a).toMonoidHom).map (MulAut.conj b).toMonoidHom =
-      A.map (MulAut.conj (b * a)).toMonoidHom := by
-  rw [Subgroup.map_map]
-  congr 1
-  apply MonoidHom.ext
-  intro x
-  change b * (a * x * a⁻¹) * b⁻¹ = (b * a) * x * (b * a)⁻¹
-  simp only [mul_inv_rev, mul_assoc]
-
 /-- A fixed group isomorphism has at most one inertia-label correspondence
 when the target's inertia conjugacy classes distinguish its labels. -/
 theorem inertiaLabelEquiv_unique
@@ -54,7 +43,7 @@ theorem inertiaLabelEquiv_unique
   have h := congrArg
     (fun A : Subgroup H => A.map (MulAut.conj a⁻¹).toMonoidHom)
     (ha.symm.trans hb)
-  rw [coherent_conjugate_twice, coherent_conjugate_twice, inv_mul_cancel] at h
+  rw [subgroup_map_conj_comp, subgroup_map_conj_comp, inv_mul_cancel] at h
   have hone : (J (σ p)).map (MulAut.conj (1 : H)).toMonoidHom = J (σ p) := by
     rw [map_one]
     exact Subgroup.map_id _

@@ -38,7 +38,7 @@ theorem isOpenEmbedding_integerUnitsToFieldUnits :
     IsOpenEmbedding (integerUnitsToFieldUnits F) := by
   have : T2Space F := localFieldT2Space F
   have hc : Continuous (integerUnitsToFieldUnits F) :=
-    continuous_subtype_val.units_map (algebraMap 𝒪[F] F).toMonoidHom
+    continuous_subtypeVal.units_map (algebraMap 𝒪[F] F).toMonoidHom
   exact
     { toIsEmbedding :=
         (hc.isClosedEmbedding (integerUnitsToFieldUnits_injective F)).isEmbedding

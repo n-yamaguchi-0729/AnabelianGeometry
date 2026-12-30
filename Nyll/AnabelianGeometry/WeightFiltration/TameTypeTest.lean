@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,8 +27,7 @@ open ProCGroups ProCGroups.ProC ProCGroups.Abelian EtaleFundamentalGroups.Tame
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 local instance tameTypeTest_openNormal_compactSpace
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -47,7 +46,7 @@ theorem exists_surjective_prime_character_tameAbelianProP_curve
   obtain ⟨χ, hχ⟩ :=
     GeometricFundamentalGroup.exists_surjective_prime_character_abelianProP_curve M j p hp xi hg
   let e := tameAbelianProPEquivOfIsUnit M.toBase j p hp xi
-  exact ⟨χ.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm),
+  exact ⟨χ.comp (ContinuousMonoidHom.ofClass e.symm),
     hχ.comp e.symm.surjective⟩
 
 /-- Every chosen index-p subgroup of the proper tame curve group satisfies the r=0 branch of the
@@ -80,7 +79,7 @@ theorem proper_tame_openNormal_index_prime_finrank
     LinearEquiv.ofBijective
       (continuousHom_padicLinearMap p (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
         (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
-        (ContinuousMonoidHom.toContinuousMonoidHom e)) e.bijective
+        (ContinuousMonoidHom.ofClass e)) e.bijective
   exact E.finrank_eq.symm.trans (proper_openNormal_index_prime_finrank M hg xi p hp V hV)
 
 end AnabelianGeometry.WeightFiltration

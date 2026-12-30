@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,15 +58,15 @@ theorem divisionPoint_pullback_pow {W : Scheme.{u}} {w : W ⟶ Spec (.of R)}
   let : Group (SchemeHomOver s D.toBase) := h.relativeGroupLaw.pointGroup s
   let q : SchemeHomOver s D.toBase →* SchemeHomOver w D.toBase :=
     { toFun := fun z => postComp z x
-      map_one' := h.relativeGroupLaw.one_natural s w x.1 x.2
-      map_mul' := h.relativeGroupLaw.mul_natural s w x.1 x.2 }
+      map_one' := h.relativeGroupLaw.one_natural s w x.val x.property
+      map_mul' := h.relativeGroupLaw.mul_natural s w x.val x.property }
   calc
     (postComp b x) ^ n = q (b ^ n) := (map_pow q b n).symm
     _ = q (postComp a (h.divisionBaseMap a n)) :=
       congrArg q (h.divisionPoint_pow a n)
     _ = postComp a (postComp (h.divisionBaseMap a n) x) := by
       apply Subtype.ext
-      exact (Category.assoc x.1 (h.divisionProjection a n) a.1).symm
+      exact (Category.assoc x.val (h.divisionProjection a n) a.val).symm
 
 /-- The actual difference of the Picard division points carried by
 two lifts, ordered as the second lift divided by the first. -/
@@ -132,11 +132,11 @@ theorem divisionDifference_pullback {W W' : Scheme.{u}}
   let : Group (SchemeHomOver w' D.toBase) := h.relativeGroupLaw.pointGroup w'
   let q : SchemeHomOver w D.toBase →* SchemeHomOver w' D.toBase :=
     { toFun := fun z => postComp z v
-      map_one' := h.relativeGroupLaw.one_natural w w' v.1 v.2
-      map_mul' := h.relativeGroupLaw.mul_natural w w' v.1 v.2 }
+      map_one' := h.relativeGroupLaw.one_natural w w' v.val v.property
+      map_mul' := h.relativeGroupLaw.mul_natural w w' v.val v.property }
   have hcomp (z : SchemeHomOver w s) : q (postComp b z) = postComp b (postComp z v) := by
     apply Subtype.ext
-    exact (Category.assoc v.1 z.1 b.1).symm
+    exact (Category.assoc v.val z.val (b).val).symm
   change q (postComp b y * (postComp b x)⁻¹) =
     postComp b (postComp y v) * (postComp b (postComp x v))⁻¹
   rw [map_mul, map_inv, hcomp, hcomp]

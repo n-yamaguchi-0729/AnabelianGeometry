@@ -40,12 +40,12 @@ private theorem continuous_restrictedAutomorphism [TopologicalSpace K]
     (hmem : ∀ z : K, z ∈ F.valuation.valuationSubring ↔ f z ∈ F.valuation.valuationSubring)
     (hf : Continuous f) (n : ℕ) : Continuous (equivOfPreserves F f hmem n) := by
   have hr : Continuous (valuationSubringRingEquivOfPreserves F f hmem) :=
-    continuous_induced_rng.2 (hf.comp continuous_subtype_val)
+    continuous_induced_rng.2 (hf.comp continuous_subtypeVal)
   apply continuous_induced_rng.2
   change Continuous fun z : CompleteDVF.higherPrincipalUnitGroup F n =>
     Units.map (valuationSubringRingEquivOfPreserves F f hmem).toMonoidHom
       (z : F.valuationSubringˣ)
-  exact (Units.continuous_map hr).comp continuous_subtype_val
+  exact (Units.continuous_map hr).comp continuous_subtypeVal
 
 /-- A valuation-preserving automorphism commutes with the actual p-adic powers. -/
 theorem principalUnitPadicPowOfMixedChar_equivOfPreserves

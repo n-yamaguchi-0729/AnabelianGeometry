@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,9 +9,8 @@ public import Nyll.AlgebraicCurves.FunctionFields.Rational.RatFuncPairEvaluation
 public import Nyll.SchemeTheory.ProjectiveSpace.Normalization
 public import Nyll.AlgebraicCurves.Places.Rational.Classification
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncEvalAtPlaceInftyEq
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncEvalAtPlaceOfPointAlgebraMap
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
+public import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 
 /-! # Explicit projective pair functions and their actual place evaluations
@@ -123,7 +122,7 @@ theorem pairLinearRatFunc_orders (p : Projectivization k (k × k))
         (map_ne_zero (algebraMap k (RatFunc k))).mpr hp)
         (RatFunc.algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero _)),
       ← RatFunc.algebraMap_eq_C, V.ord_algebraMap, zero_add, ord_X_sub_C]
-    simp only [Finsupp.add_apply, Finsupp.single_apply, eq_comm]
+    simp only [add_apply, Finsupp.single_apply]
     split_ifs <;> norm_num
 
 /-- The explicit bracket quotient has the complete required pair divisor. -/

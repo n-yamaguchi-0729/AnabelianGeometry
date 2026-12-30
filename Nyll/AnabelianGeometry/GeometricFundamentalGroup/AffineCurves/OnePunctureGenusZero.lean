@@ -1,5 +1,7 @@
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -11,7 +13,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.Affi
 public import Nyll.AlgebraicCurves.Cohomology.FiniteH0H1StructureSheafAlgClosed
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoFunctionFieldGermEq
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 
 /-!
 # The genus-zero one-puncture case from coherent cohomology
@@ -25,6 +27,8 @@ public section
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicGeometry.FiniteEtale AlgebraicCurve
 open scoped Polynomial
 
@@ -37,7 +41,7 @@ theorem nonempty_affineLine_iso_of_finrank_H1_eq_zero_complement
     (X : Scheme.{0}) [IsIntegral X] (c : X ⟶ Spec (.of K))
     [IsProper c] [SmoothOfRelativeDimension 1 c] (𝒱 : X.TwoAffineOpenCover)
     (hg : Module.finrank K (𝒱.structureSheafSections c).H1 = 0)
-    (x : closedPoints X) (U : X.Opens) (hU : (U : Set X) = {x.1}ᶜ) :
+    (x : closedPoints X) (U : X.Opens) (hU : (U : Set X) = {x.val}ᶜ) :
     Nonempty (U.toScheme ≅ Spec (.of K[X])) := by
   let fieldAlgebra : Algebra K X.functionField := (baseToFunctionField c).toAlgebra
   have comparison : Module.finrank K (𝒱.structureSheafSections c).H1 =
@@ -45,24 +49,24 @@ theorem nonempty_affineLine_iso_of_finrank_H1_eq_zero_complement
   have genusZero : genusFF K X.functionField = 0 := comparison.symm.trans hg
   obtain ⟨fieldCurve, fieldFiniteType, M, i, _, _⟩ :=
     SmoothProperCurve.exists_curveModel_iso_germToFunctionField_eq_of_isAlgClosed K X c
-  let y : closedPoints M.C := ⟨i.inv.base x.1, by
-    change IsClosed ({i.inv.base x.1} : Set M.C)
+  let y : closedPoints M.C := ⟨i.inv.base x.val, by
+    change IsClosed ({i.inv.base x.val} : Set M.C)
     rw [← Set.image_singleton]
-    exact (Scheme.homeoOfIso i.symm).isClosedMap _ x.2⟩
+    exact (Scheme.homeoOfIso i.symm).isClosedMap _ x.property⟩
   let V : M.C.Opens := i.hom ⁻¹ᵁ U
-  have hV : (V : Set M.C) = {y.1}ᶜ := by
+  have hV : (V : Set M.C) = {y.val}ᶜ := by
     apply Set.ext
     intro z
-    change i.hom.base z ∈ (U : Set X) ↔ z ∉ {y.1}
+    change i.hom.base z ∈ (U : Set X) ↔ z ∉ {y.val}
     rw [hU, Set.mem_compl_singleton_iff, Set.mem_singleton_iff]
     apply not_congr
     constructor
     · intro heq
       exact (Scheme.homeoOfIso i).injective
-        (heq.trans ((Scheme.homeoOfIso i).apply_symm_apply x.1).symm)
+        (heq.trans ((Scheme.homeoOfIso i).apply_symm_apply x.val).symm)
     · intro heq
       rw [heq]
-      exact (Scheme.homeoOfIso i).apply_symm_apply x.1
+      exact (Scheme.homeoOfIso i).apply_symm_apply x.val
   obtain ⟨j⟩ := nonempty_affineLine_iso_of_genus_zero_complement M genusZero y V hV
   exact ⟨(i.hom.preimageIso U).symm ≪≫ j⟩
 
@@ -73,15 +77,15 @@ theorem subsingleton_fundamentalGroup_of_finrank_H1_eq_zero_complement
     (X : Scheme.{0}) [IsIntegral X] (c : X ⟶ Spec (.of K))
     [IsProper c] [SmoothOfRelativeDimension 1 c] (𝒱 : X.TwoAffineOpenCover)
     (hg : Module.finrank K (𝒱.structureSheafSections c).H1 = 0)
-    (x : closedPoints X) (U : X.Opens) (hU : (U : Set X) = {x.1}ᶜ)
+    (x : closedPoints X) (U : X.Opens) (hU : (U : Set X) = {x.val}ᶜ)
     {Ω : Type} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ U.toScheme) :
     Subsingleton π₁ᵉᵗ(ξ) := by
   obtain ⟨i⟩ := nonempty_affineLine_iso_of_finrank_H1_eq_zero_complement X c 𝒱 hg x U hU
   have connected : ConnectedSpace U.toScheme :=
     (Scheme.homeoOfIso i).connectedSpace_iff.mpr inferInstance
-  let E : FiniteEtale (Spec (.of K[X])) ≌ FiniteEtale U.toScheme :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ i.symm
-  have pullbackEquivalence : (pullback i.hom).IsEquivalence := E.isEquivalence_functor
+  have pullbackEquivalence : (pullback i.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let eπ : π₁ᵉᵗ(ξ) ≃ₜ* π₁ᵉᵗ(ξ ≫ i.hom) :=
     fundamentalGroupEquivOfPullbackEquivalence i.hom ξ
   have singleton : Subsingleton π₁ᵉᵗ(ξ ≫ i.hom) :=

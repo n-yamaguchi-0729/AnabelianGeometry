@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -186,7 +186,7 @@ theorem exists_continuous_modP_twoCocycle_primitive_of_transcendental_of_finiteD
   have hz : groupCohomology.H2π (ClassFieldTower.Cohomology.liftedGaloisUnitsRep F E) zu = 0 :=
     liftedGaloisUnitsH2_eq_zero_of_transcendental_of_finiteDimensional K x hx hfin E _
   obtain ⟨b, hb⟩ : ∃ b : Gal(E/F) → Additive Eˣ,
-      (groupCohomology.d₁₂ (ClassFieldTower.Cohomology.liftedGaloisUnitsRep F E)).hom b = zu.1 :=
+      (groupCohomology.d₁₂ (ClassFieldTower.Cohomology.liftedGaloisUnitsRep F E)).hom b = zu.val :=
     (groupCohomology.H2π_eq_zero_iff zu).mp hz
   obtain ⟨a, ha⟩ := exists_absoluteZModP_primitive_of_finiteKummerUnit_boundary
     F p E hmu cE (fun s => (b s).toMul) (by
@@ -297,10 +297,10 @@ theorem openAbsoluteGalois_finiteIntegralH2_eq_zero_of_pGroup_image
     { toMulEquiv := c.toMulEquiv.subgroupMap H.toSubgroup
       continuous_toFun := by
         apply Continuous.subtype_mk
-        exact c.continuous.comp continuous_subtype_val
+        exact c.continuous.comp continuous_subtypeVal
       continuous_invFun := by
         apply Continuous.subtype_mk
-        exact c.symm.continuous.comp continuous_subtype_val }
+        exact c.symm.continuous.comp continuous_subtypeVal }
   obtain ⟨E, hE, ⟨e₀⟩⟩ :=
     KummerTheory.exists_finiteIntermediateField_openSubgroup_equiv H'
   have : FiniteDimensional F E := hE
@@ -348,8 +348,7 @@ theorem openAbsoluteGalois_finiteIntegralH2_eq_zero_of_pGroup_image
   apply ContinuousCohomology.restriction_equiv_injective e X 2
   exact (hvanish _).trans
     (map_zero (ContinuousCohomology.map
-      (e : Field.absoluteGaloisGroup E →ₜ*
-        ↥(H : Subgroup (Field.absoluteGaloisGroup F)))
+      (ContinuousMonoidHom.ofClass e)
       (𝟙 Y) 2).hom).symm
 
 /-- Geometric Tsen vanishing for all actual finite integral coefficient
@@ -376,7 +375,7 @@ theorem absoluteGalois_finiteIntegralH2_eq_zero_of_tsen
   intro w
   exact openAbsoluteGalois_finiteIntegralH2_eq_zero_of_pGroup_image
     K x hx hfin p H (TopRep.res H.toSubgroup.subtype X)
-    (hX.comp (continuous_subtype_val.prodMap continuous_id)) hpX hρ w
+    (hX.comp (continuous_subtypeVal.prodMap continuous_id)) hpX hρ w
 
 /-- Tsen vanishing in degree two for every actual finite discrete integral
 coefficient representation of the function field's absolute Galois group. -/

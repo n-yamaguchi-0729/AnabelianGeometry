@@ -1,19 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_finite_compl_of_isOpen.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.IsClosedSingletonNeGenericPoint
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
+import Nyll.SchemeTheory.Morphisms.SmoothRelativeDimension
+import StacksFrontier.Topology.Dimension.DimensionLEOne
 
 /-!
 # Finite compl of isOpen
@@ -36,27 +32,15 @@ theorem _root_.AlgebraicCurve.finite_compl_of_isOpen
     [IsIntegral C] [SmoothOfRelativeDimension 1 c] [QuasiCompact c]
     (U : C.Opens) (hU : (U : Set C).Nonempty) :
     ((U : Set C)ᶜ).Finite := by
-  classical
   have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
   have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
   have : IsNoetherian C := ⟨⟩
-  have hη : genericPoint C ∈ U :=
-    ((genericPoint_spec C).mem_open_set_iff U.isOpen).mpr (by simpa using hU)
-  have hcl : ∀ x ∈ (U : Set C)ᶜ, IsClosed ({x} : Set C) := fun x hx =>
-    AlgebraicCurve.isClosed_singleton_of_ne_genericPoint c x (by rintro rfl; exact hx hη)
-  obtain ⟨S, hSfin, hSclosed, hSirr, hSU⟩ :=
-    NoetherianSpace.exists_finite_set_isClosed_irreducible U.isOpen.isClosed_compl
-  rw [hSU]
-  refine hSfin.sUnion fun t ht => ?_
-  have hgen := (hSirr t ht).isGenericPoint_genericPoint (hSclosed t ht)
-  set w := (hSirr t ht).genericPoint
-  have hwU : w ∈ (U : Set C)ᶜ := by
-    rw [hSU]; exact Set.mem_sUnion_of_mem hgen.mem ht
-  have ht1 : t = {w} := by
-    rw [← hgen.def, (hcl w hwU).closure_eq]
-  rw [ht1]
-  exact Set.finite_singleton w
+  have hdim : topologicalKrullDim C ≤ 1 :=
+    SmoothOfRelativeDimension.topologicalKrullDim_le c 1
+  apply Stacks.Topology.Dimension.finite_of_isClosed_of_ne_univ hdim U.isOpen.isClosed_compl
+  obtain ⟨x, hx⟩ := hU
+  exact fun h => (show x ∈ (U : Set C)ᶜ from h.symm ▸ Set.mem_univ x) hx
 end AlgebraicCurves.Models.Proofs.Finite_compl_of_isOpen
 end ProofImplementation
 

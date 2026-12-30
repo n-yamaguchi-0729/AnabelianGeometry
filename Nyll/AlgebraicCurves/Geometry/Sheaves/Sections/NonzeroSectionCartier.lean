@@ -33,23 +33,23 @@ theorem isInvertible_zeroSchemeIdeal_of_ne_zero
   have hη : genericPoint X ∉ I.support := hL.genericPoint_notMem_support_zeroSchemeIdeal s hs
   intro x
   obtain ⟨U, hxU, _hUtop, ⟨τ⟩⟩ := hL.exists_restrict_iso (V := ⊤) (x := x) trivial
-  let V := X.affineBasicOpen (1 : Γ(X, U.1))
-  have hxV : x ∈ V.1 := by
-    change x ∈ X.basicOpen (1 : Γ(X, U.1))
+  let V := X.affineBasicOpen (1 : Γ(X, U.val))
+  have hxV : x ∈ V.val := by
+    change x ∈ X.basicOpen (1 : Γ(X, U.val))
     simpa only [Scheme.basicOpen_one] using hxU
-  have hVU : V.1 ≤ U.1 := X.basicOpen_le _
-  let g : Γ(X, V.1) := X.presheaf.map (homOfLE hVU).op
-    (Scheme.Modules.coeff s U.1 τ.hom)
+  have hVU : V.val ≤ U.val := X.basicOpen_le _
+  let g : Γ(X, V.val) := X.presheaf.map (homOfLE hVU).op
+    (Scheme.Modules.coeff s U.val τ.hom)
   have hspan : I.ideal V = Ideal.span {g} := by
     rw [← I.map_ideal hVU,
       ((hL.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq s).2 U τ).1,
       Ideal.map_span, Set.image_singleton]
     rfl
-  have : Nonempty V.1 := ⟨⟨x, hxV⟩⟩
+  have : Nonempty V.val := ⟨⟨x, hxV⟩⟩
   have hg : g ≠ 0 := by
     intro hg0
-    have hηV : genericPoint X ∈ V.1 :=
-      ((genericPoint_spec X).mem_open_set_iff V.1.isOpen).mpr ⟨x, Set.mem_univ x, hxV⟩
+    have hηV : genericPoint X ∈ V.val :=
+      ((genericPoint_spec X).mem_open_set_iff V.val.isOpen).mpr ⟨x, Set.mem_univ x, hxV⟩
     apply hη
     apply (Scheme.IdealSheafData.mem_support_iff_of_mem (I := I) (U := V) hηV).mpr
     rw [hspan, hg0, Ideal.span_singleton_zero, Scheme.mem_zeroLocus_iff]

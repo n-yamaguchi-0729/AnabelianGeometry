@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.TrivialBaseChangeAlgebra
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkFractionFieldMap
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkStructure
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.StrictGenericSplittingNormal
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkGenericTensor
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.FundamentalGroup
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 
@@ -39,7 +39,7 @@ theorem finiteEtale_spec_of_finite_etale_algebra
     [Module.Finite K B] [Algebra.Etale K B] :
     IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap K B))) := by
   apply IsFiniteEtale.SpecMap_iff.mpr
-  exact RingHom.finiteEtale_algebraMap_iff.mpr ⟨⟩
+  exact RingHom.finiteEtale_algebraMap_iff.mpr ⟨inferInstance, inferInstance⟩
 
 attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleOverCategory
 attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleHasPullbacksAlong

@@ -77,8 +77,8 @@ def normalizationStalkFractionBaseMap :
         (integralClosurePrimeBaseMap A L Q)) :=
     normalizationResiduePoint_isLocalHom A L Q
   exact IsFractionRing.map
-    (geometricStalkStructureMap_injective ((IsLocalRing.residue (Localization.AtPrime Q)).comp
-        (integralClosurePrimeBaseMap A L Q)))
+    ((geometricStalkStructureMap_faithfullyFlat ((IsLocalRing.residue (Localization.AtPrime Q)).comp
+        (integralClosurePrimeBaseMap A L Q))).injective)
 
 /-- The displayed fraction-field map extends the actual original stalk
 structure map on each coefficient of A. -/
@@ -109,8 +109,9 @@ theorem normalizationStalkFractionBaseMap_algebraMap (a : A) :
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective
       (geometricStalkStructureMap ((IsLocalRing.residue (Localization.AtPrime Q)).comp
         (integralClosurePrimeBaseMap A L Q)))
-      (geometricStalkStructureMap_injective ((IsLocalRing.residue (Localization.AtPrime Q)).comp
-        (integralClosurePrimeBaseMap A L Q)))) a
+      ((geometricStalkStructureMap_faithfullyFlat ((IsLocalRing.residue
+        (Localization.AtPrime Q)).comp
+        (integralClosurePrimeBaseMap A L Q))).injective)) a
 
 /-- The two actual field maps compose to the original K-to-L coefficient
 map. This is proved on A and extended by fraction-field uniqueness. -/

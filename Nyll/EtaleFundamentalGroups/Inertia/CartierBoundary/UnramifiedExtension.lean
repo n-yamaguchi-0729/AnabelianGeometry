@@ -40,28 +40,28 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 regular Cartier boundary as the actual relative normalization. -/
 theorem exists_finiteEtale_extension_of_componentStalks
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    [ConnectedSpace D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hgeneric : ∀ E : Component D,
       Etale (CategoryTheory.Limits.pullback.snd
-        (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+        (W.hom ≫ D.val.supportComplement.ι).fromNormalization
         (X.fromSpecStalk (componentPoint D E)))) :
     ∃ V : FiniteEtale X,
-      Nonempty ((FiniteEtale.pullback D.1.supportComplement.ι).obj V ≅ W) := by
-  have hfinite : IsFiniteEtale (W.hom ≫ D.1.supportComplement.ι).fromNormalization :=
+      Nonempty ((FiniteEtale.pullback D.val.supportComplement.ι).obj V ≅ W) := by
+  have hfinite : IsFiniteEtale (W.hom ≫ D.val.supportComplement.ι).fromNormalization :=
     finiteEtale_normalization_of_cartier_boundary_stalks D hreg W
       (normalization_boundaryStalk_finiteEtale_of_componentStalks D hreg W hW hgeneric)
-  exact Inertia.exists_finiteEtale_extension_of_normalization D.1.supportComplement W
+  exact Inertia.exists_finiteEtale_extension_of_normalization D.val.supportComplement W
 
 /-- A Galois cover with trivial boundary stabilizers extends across the
 regular Cartier boundary as the actual relative normalization. -/
 theorem exists_finiteEtale_extension_of_boundaryUnramified
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    [ConnectedSpace D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W) :
     ∃ V : FiniteEtale X,
-      Nonempty ((FiniteEtale.pullback D.1.supportComplement.ι).obj V ≅ W) := by
+      Nonempty ((FiniteEtale.pullback D.val.supportComplement.ι).obj V ≅ W) := by
   exact exists_finiteEtale_extension_of_componentStalks D hreg W hW
     (boundaryUnramified_normalization_componentStalk_etale D hreg W hW hU)
 
@@ -70,12 +70,12 @@ by each Galois quotient with trivial boundary stabilizers. -/
 theorem kernel_le_boundaryUnramifiedKernelIntersection
     [ConnectedSpace X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) :
-    (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker ≤
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) :
+    (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker ≤
       boundaryUnramifiedKernelIntersection D point := by
-  rw [fundamentalGroupHom_ker_eq_iInf_extendableGalois D.1.supportComplement.ι point
+  rw [fundamentalGroupHom_ker_eq_iInf_extendableGalois D.val.supportComplement.ι point
     (boundaryComplement_fundamentalGroupHom_surjective D hreg point)]
   intro g hg
   simp only [boundaryUnramifiedKernelIntersection, Subgroup.mem_iInf] at hg ⊢

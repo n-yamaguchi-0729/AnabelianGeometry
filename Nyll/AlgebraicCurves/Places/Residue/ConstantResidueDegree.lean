@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPos
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.AlgebraicCurves.Places.Residue.ResidueFieldEqCompositum
 public import Nyll.GaloisCohomology.FieldTheory.FiniteCompositumDegree
 
@@ -43,7 +43,7 @@ theorem deg_forgetConstants_eq_lcm
   have : Module.Finite k v.ResidueField := IsCurveOver.finiteResidue v
   have : Finite v.ResidueField := Module.finite_of_finite k
   have : Module.Finite v.ResidueField w.ResidueField :=
-    Module.finite_of_finrank_pos (w.inertiaDeg_pos (F := K))
+    Module.finite_of_finrank_pos (w.inertiaDeg_pos_of_finiteDimensional (F := K))
   have : Finite w.ResidueField := Module.finite_of_finite v.ResidueField
   let : Algebra C w.ResidueField := (inferInstance : Algebra C W.ResidueField)
   let : Algebra k W.toValuationSubring :=

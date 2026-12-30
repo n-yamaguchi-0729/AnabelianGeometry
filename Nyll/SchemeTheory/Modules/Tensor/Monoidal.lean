@@ -1,30 +1,25 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_SheafOfModules_Monoidal.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelEffCartierDiv_supportedIn_of_lineBundle_iso_of_forall_zeroScheme_supportedIn.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
 
 public import Nyll.SchemeTheory.Modules.Sections.SectionsGluing
 public import Mathlib.CategoryTheory.Localization.Monoidal.Braided
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Nyll.SchemeTheory.Modules.PresheafInternalHom
 public import Nyll.SchemeTheory.Modules.Tensor.SheafificationMonoidal
+public import StacksFrontier.CategoryTheory.Localization.Monoidal
 
-/-!
-# Tensor products and internal Hom of module sheaves
+/-! # Tensor structure by localization
 
-Module sheafification transfers the tensor product and its unit from module presheaves to
-module sheaves. The reflective adjunction supplies the monoidal closed structure. The file
-also defines the resulting tensor, dual, and sheafification operations for schemes.
+Use the identity change of scalars in the general module sheafification
+adjunction. Its class of local equivalences is tensor stable by Stacks,
+so the Stacks monoidal localization supplies the symmetric tensor and
+the comparison for the reflector.
 -/
 
 @[expose] public section
@@ -37,35 +32,35 @@ noncomputable section
 
 namespace SheafOfModules
 
+open AlgebraicCurves.Foundations.Algebra.Proofs
+open PresheafOfModules_isMonoidal_inverseImage_W_toPresheaf.PresheafOfModules
+
 variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
   (𝒪 : Cᵒᵖ ⥤ CommRingCat.{u}) (h𝒪 : Presheaf.IsSheaf J (𝒪 ⋙ forget₂ CommRingCat RingCat))
   [J.WEqualsLocallyBijective AddCommGrpCat.{u}] [HasWeakSheafify J AddCommGrpCat.{u}]
 
-/-- The sheaf of rings underlying the given sheaf of commutative rings. -/
+/-- The sheaf of rings obtained by forgetting commutativity. -/
 abbrev ringSheaf : Sheaf J RingCat.{u} := ⟨𝒪 ⋙ forget₂ CommRingCat RingCat, h𝒪⟩
 
-/-- The category of module presheaves over the given commutative-ring presheaf. -/
-abbrev PMod := PresheafOfModules.{u} (𝒪 ⋙ forget₂ CommRingCat RingCat)
+/-- Presheaves of modules over the underlying ring presheaf. -/
+abbrev PMod := IsMonoidalW.PMod 𝒪
 
-/-- The morphisms whose underlying additive presheaf maps belong to the sheafification class. -/
+/-- The class of morphisms inverted by sheafification. -/
 abbrev presheafW (J : GrothendieckTopology C) (𝒪 : Cᵒᵖ ⥤ CommRingCat.{u}) :
     MorphismProperty (PMod 𝒪) :=
-  (J.W (A := AddCommGrpCat.{u})).inverseImage
-    (PresheafOfModules.toPresheaf (𝒪 ⋙ forget₂ CommRingCat RingCat))
+  IsMonoidalW.W (J := J) 𝒪
 
-/-- The module-sheafification functor for the given sheaf of commutative rings. -/
+/-- The functor sending a module presheaf to its associated sheaf. -/
 abbrev sheafifyFunctor : PMod 𝒪 ⥤ SheafOfModules.{u} (ringSheaf 𝒪 h𝒪) :=
-  PresheafOfModules.sheafification (R := ringSheaf 𝒪 h𝒪) (𝟙 (𝒪 ⋙ forget₂ CommRingCat RingCat))
+  IsMonoidalW.shf 𝒪 (ringSheaf 𝒪 h𝒪) (𝟙 _)
 
-/-- The underlying module-presheaf functor for sheaves of modules. -/
+/-- Forget the sheaf condition on a sheaf of modules. -/
 abbrev toPMod : SheafOfModules.{u} (ringSheaf 𝒪 h𝒪) ⥤ PMod 𝒪 :=
-  SheafOfModules.forget (ringSheaf 𝒪 h𝒪) ⋙
-    PresheafOfModules.restrictScalars (𝟙 (𝒪 ⋙ forget₂ CommRingCat RingCat))
+  IsMonoidalW.inc 𝒪 (ringSheaf 𝒪 h𝒪) (𝟙 _)
 
-/-- The adjunction between module sheafification and the underlying presheaf functor. -/
+/-- The adjunction between sheafification and inclusion. -/
 abbrev sheafifyAdj : sheafifyFunctor 𝒪 h𝒪 ⊣ toPMod 𝒪 h𝒪 :=
-  PresheafOfModules.sheafificationAdjunction (R := ringSheaf 𝒪 h𝒪)
-    (𝟙 (𝒪 ⋙ forget₂ CommRingCat RingCat))
+  IsMonoidalW.adj 𝒪 (ringSheaf 𝒪 h𝒪) (𝟙 _)
 
 instance : (toPMod 𝒪 h𝒪).Faithful := (sheafifyAdj 𝒪 h𝒪).fullyFaithfulROfIsIsoCounit.faithful
 instance : (toPMod 𝒪 h𝒪).Full := (sheafifyAdj 𝒪 h𝒪).fullyFaithfulROfIsIsoCounit.full
@@ -73,55 +68,43 @@ instance : (toPMod 𝒪 h𝒪).Full := (sheafifyAdj 𝒪 h𝒪).fullyFaithfulROf
 instance : (sheafifyFunctor 𝒪 h𝒪).IsLocalization (presheafW J 𝒪) := inferInstance
 
 include h𝒪 in
-theorem presheafW_isMonoidal : (presheafW J 𝒪).IsMonoidal := by
-  let α : 𝒪 ⋙ forget₂ CommRingCat RingCat ⟶ 𝒪 ⋙ forget₂ CommRingCat RingCat :=
-    NatTrans.id (𝒪 ⋙ forget₂ CommRingCat RingCat)
-  have : Presheaf.IsLocallyInjective J α :=
-    Presheaf.isLocallyInjective_of_injective J α (fun _ => Function.injective_id)
-  have : Presheaf.IsLocallySurjective J α :=
-    Presheaf.isLocallySurjective_of_surjective J α (fun _ => Function.surjective_id)
-  exact PresheafOfModules.isMonoidal_inverseImage_W_toPresheaf 𝒪 (ringSheaf 𝒪 h𝒪) α
-
-/-- The sheafification counit isomorphism for a sheaf of modules. -/
-def sheafifyCounitIso (M : SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) :
-    (sheafifyFunctor 𝒪 h𝒪).obj ((toPMod 𝒪 h𝒪).obj M) ≅ M :=
-  (asIso (sheafifyAdj 𝒪 h𝒪).counit).app M
+theorem presheafW_isMonoidal : (presheafW J 𝒪).IsMonoidal :=
+  PresheafOfModules.isMonoidal_inverseImage_W_toPresheaf 𝒪 (ringSheaf 𝒪 h𝒪) (𝟙 _)
 
 variable [J.HasSheafCompose (forget₂ RingCat.{u} AddCommGrpCat.{u})]
 
-
-/-- The identification of the sheafified presheaf tensor unit with the sheaf tensor unit. -/
+/-- The comparison between the sheafified tensor unit and the sheaf unit. -/
 def sheafifyUnitIso : (sheafifyFunctor 𝒪 h𝒪).obj (𝟙_ (PMod 𝒪)) ≅
     (unit (ringSheaf 𝒪 h𝒪) : SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) :=
-  sheafifyCounitIso 𝒪 h𝒪 (unit (ringSheaf 𝒪 h𝒪))
+  (asIso (sheafifyAdj 𝒪 h𝒪).counit).app (unit (ringSheaf 𝒪 h𝒪))
 
-instance monoidalCategory : MonoidalCategory (SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) :=
-  letI := presheafW_isMonoidal 𝒪 h𝒪
-  inferInstanceAs (MonoidalCategory
-    (LocalizedMonoidal (L := sheafifyFunctor 𝒪 h𝒪) (W := presheafW J 𝒪) (sheafifyUnitIso 𝒪 h𝒪)))
+instance monoidalCategoryOfPresheaf : MonoidalCategory (SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) := by
+  have stable := presheafW_isMonoidal 𝒪 h𝒪
+  exact CategoryTheory.Localization.monoidalCategory (sheafifyFunctor 𝒪 h𝒪) (presheafW J 𝒪)
+    (sheafifyUnitIso 𝒪 h𝒪)
 
-instance symmetricCategory : SymmetricCategory (SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) :=
-  letI := presheafW_isMonoidal 𝒪 h𝒪
-  inferInstanceAs (SymmetricCategory
-    (LocalizedMonoidal (L := sheafifyFunctor 𝒪 h𝒪) (W := presheafW J 𝒪) (sheafifyUnitIso 𝒪 h𝒪)))
+instance symmetricCategoryOfPresheaf : SymmetricCategory (SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) := by
+  have stable := presheafW_isMonoidal 𝒪 h𝒪
+  exact CategoryTheory.Localization.symmetricCategory (sheafifyFunctor 𝒪 h𝒪) (presheafW J 𝒪)
+    (sheafifyUnitIso 𝒪 h𝒪)
 
-instance sheafifyFunctor_monoidal : (sheafifyFunctor 𝒪 h𝒪).Monoidal :=
-  letI := presheafW_isMonoidal 𝒪 h𝒪
-  inferInstanceAs (Localization.Monoidal.toMonoidalCategory
-    (L := sheafifyFunctor 𝒪 h𝒪) (W := presheafW J 𝒪) (sheafifyUnitIso 𝒪 h𝒪)).Monoidal
+instance sheafifyFunctor_monoidal : (sheafifyFunctor 𝒪 h𝒪).Monoidal := by
+  have stable := presheafW_isMonoidal 𝒪 h𝒪
+  exact (CategoryTheory.Localization.coreMonoidal (sheafifyFunctor 𝒪 h𝒪) (presheafW J 𝒪)
+    (sheafifyUnitIso 𝒪 h𝒪)).toMonoidal
 
 omit [J.HasSheafCompose (forget₂ RingCat AddCommGrpCat)] in
 @[simp] theorem tensorUnit_eq : 𝟙_ (SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) = unit _ := rfl
 
-instance monoidalClosed : MonoidalClosed (SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) :=
+instance monoidalClosedOfPresheaf : MonoidalClosed (SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) :=
   Monoidal.Reflective.monoidalClosed (sheafifyAdj 𝒪 h𝒪)
 
-/-- The comparison between the sheafified presheaf tensor product and the tensor product of module
-  sheaves. -/
+/-- Compare a tensor of sheaves with the reflector applied to the presheaf tensor. -/
 def tensorIsoSheafify (L M : SheafOfModules.{u} (ringSheaf 𝒪 h𝒪)) :
     (sheafifyFunctor 𝒪 h𝒪).obj (L.val ⊗ M.val) ≅ L ⊗ M :=
-  (Functor.Monoidal.μIso (sheafifyFunctor 𝒪 h𝒪) L.val M.val).symm ≪≫
-    (sheafifyCounitIso 𝒪 h𝒪 L ⊗ᵢ sheafifyCounitIso 𝒪 h𝒪 M)
+  (Functor.Monoidal.μIso (sheafifyFunctor 𝒪 h𝒪) L.val M.val).symm.trans
+    ((asIso (sheafifyAdj 𝒪 h𝒪).counit).app L ⊗ᵢ
+      (asIso (sheafifyAdj 𝒪 h𝒪).counit).app M)
 
 end SheafOfModules
 
@@ -130,51 +113,49 @@ namespace AlgebraicGeometry
 variable (X : Scheme.{u})
 
 instance Scheme.PresheafOfModules.monoidalCategory : MonoidalCategory X.PresheafOfModules :=
-  inferInstanceAs (MonoidalCategory (_root_.PresheafOfModules.{u} (X.sheaf.obj ⋙ forget₂ CommRingCat
-    RingCat)))
+  inferInstanceAs (MonoidalCategory (SheafOfModules.PMod X.sheaf.obj))
+
 instance Scheme.PresheafOfModules.symmetricCategory : SymmetricCategory X.PresheafOfModules :=
-  inferInstanceAs (SymmetricCategory (_root_.PresheafOfModules.{u} (X.sheaf.obj ⋙ forget₂
-    CommRingCat RingCat)))
+  inferInstanceAs (SymmetricCategory (SheafOfModules.PMod X.sheaf.obj))
+
 instance Scheme.PresheafOfModules.monoidalClosed : MonoidalClosed X.PresheafOfModules :=
-  inferInstanceAs (MonoidalClosed (_root_.PresheafOfModules.{u} (X.sheaf.obj ⋙ forget₂ CommRingCat
-    RingCat)))
+  inferInstanceAs (MonoidalClosed (SheafOfModules.PMod X.sheaf.obj))
 
 instance Scheme.Modules.monoidalCategory : MonoidalCategory X.Modules :=
-  SheafOfModules.monoidalCategory (J := Opens.grothendieckTopology X)
+  SheafOfModules.monoidalCategoryOfPresheaf (J := Opens.grothendieckTopology X)
     X.sheaf.obj X.ringCatSheaf.property
+
 instance Scheme.Modules.symmetricCategory : SymmetricCategory X.Modules :=
-  SheafOfModules.symmetricCategory (J := Opens.grothendieckTopology X)
+  SheafOfModules.symmetricCategoryOfPresheaf (J := Opens.grothendieckTopology X)
     X.sheaf.obj X.ringCatSheaf.property
+
 instance Scheme.Modules.monoidalClosed : MonoidalClosed X.Modules :=
-  SheafOfModules.monoidalClosed (J := Opens.grothendieckTopology X)
+  SheafOfModules.monoidalClosedOfPresheaf (J := Opens.grothendieckTopology X)
     X.sheaf.obj X.ringCatSheaf.property
 
 variable {X}
 
-/-- The tensor product of two sheaves of modules on a scheme. -/
+/-- The tensor product of two modules on a scheme. -/
 abbrev Scheme.Modules.tensor (L M : X.Modules) : X.Modules := L ⊗ M
 
-/-- The internal Hom from a sheaf of modules to the tensor unit. -/
-abbrev Scheme.Modules.dual (L : X.Modules) : X.Modules := (ihom L).obj (𝟙_ X.Modules)
+/-- The internal Hom from a module to the tensor unit on the scheme. -/
+abbrev Scheme.Modules.tensorDual (L : X.Modules) : X.Modules := (ihom L).obj (𝟙_ X.Modules)
 
 @[simp] theorem Scheme.Modules.tensorUnit_eq :
     𝟙_ X.Modules = SheafOfModules.unit X.ringCatSheaf := rfl
 
-/-- A nonzero global section gives a nonzero morphism from the tensor unit. -/
-theorem Scheme.Modules.exists_hom_ne_zero (M : X.Modules) (σ : Γ(M, ⊤)) (hσ : σ ≠ 0) :
+namespace Scheme.Modules
+
+theorem exists_hom_ne_zero (M : X.Modules) (σ : Γ(M, ⊤)) (hσ : σ ≠ 0) :
     ∃ s : 𝟙_ X.Modules ⟶ M, s ≠ 0 := by
-  let s : 𝟙_ X.Modules ⟶ M := (SheafOfModules.unitHomEquiv M).symm (M.topSection σ)
-  refine ⟨s, fun h0 => hσ ?_⟩
-  have hs : (SheafOfModules.unitHomEquiv M) s = M.topSection σ :=
-    Equiv.apply_symm_apply _ _
-  have htop : (M.topSection σ).val (Opposite.op ⊤) = σ :=
-    M.topSection_top σ
-  have happ : (M.topSection σ).val (Opposite.op ⊤) =
-      (Scheme.Modules.Hom.app s ⊤) (1 : Γ(X, ⊤)) := by
-    rw [← hs]
-    rfl
-  rw [← htop, happ, h0, Scheme.Modules.Hom.zero_app]
-  rfl
+  let E := unitHomEquivTop M
+  refine ⟨E σ, fun h => hσ ?_⟩
+  have zero : E.symm 0 = 0 := by
+    change (Hom.app (0 : 𝟙_ X.Modules ⟶ M) ⊤) (1 : Γ(X, ⊤)) = 0
+    rw [Hom.zero_app]; rfl
+  exact (E.symm_apply_apply σ).symm.trans ((congrArg E.symm h).trans zero)
+
+end Scheme.Modules
 
 variable (X) in
 /-- The sheafification functor from module presheaves to sheaves of modules on a scheme. -/

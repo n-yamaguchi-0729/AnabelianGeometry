@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,8 +19,6 @@ universe uGeom uField₁ uField₂
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
-open AlgebraicCurves.Models.Proofs
-open CurveModel_ramificationIndexAlong_pointEquivPlace_eq_one_of_formallyUnramified
 
 namespace AlgebraicCurve.CurveModel
 

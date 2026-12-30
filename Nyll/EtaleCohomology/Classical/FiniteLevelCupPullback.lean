@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -93,12 +93,5 @@ theorem finiteLevelCohomologyPullback_cup (n a b c : ℕ) (h : a + b = c)
       congrArg dc (etaleConstantCohomologyPullbackMap_cup f R a b c h (ea.symm x) (eb.symm y))
     _ = _ := by
       rw [finiteLevelCup_apply, ha, hb]
-
-/-- Original finite-level pullback carries the cup unit to the cup unit. -/
-theorem finiteLevelCohomologyPullback_cupUnit (n : ℕ) :
-    finiteLevelCohomologyPullback ℓ f n 0 (finiteLevelCupUnit Y ℓ n) =
-      finiteLevelCupUnit X ℓ n := by
-  simp only [finiteLevelCupUnit, ← finiteLevelConstantModuleEquiv_pullback,
-    etaleConstantCohomologyPullbackMap_cupUnit]
 
 end EtaleCohomology.Classical

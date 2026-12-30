@@ -29,10 +29,12 @@ open EtaleFundamentalGroups
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
+universe u
+
 /-- Every connected finite etale Laurent algebra over an algebraically closed field of
 characteristic zero has cyclic automorphism group. Domain and normality are consequences. -/
 theorem isCyclic_algEquiv_of_connected_finite_etale_laurent
-    {K T : Type} [Field K] [IsAlgClosed K] [CharZero K]
+    {K T : Type u} [Field K] [IsAlgClosed K] [CharZero K]
     [CommRing T] [Algebra (LaurentPolynomial K) T]
     [Module.Finite (LaurentPolynomial K) T] [Algebra.Etale (LaurentPolynomial K) T]
     [ConnectedSpace (PrimeSpectrum T)] : IsCyclic (T ≃ₐ[LaurentPolynomial K] T) := by

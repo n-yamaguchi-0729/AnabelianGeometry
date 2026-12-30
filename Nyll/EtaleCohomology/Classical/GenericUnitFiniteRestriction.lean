@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.EtaleCohomology.Classical.GenericUnitRationalSections
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
@@ -38,9 +38,13 @@ cover's function field, equivariantly for actual deck transformations.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
@@ -56,7 +60,7 @@ theorem finiteEtaleGenericPointIsPullback :
     let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
     IsPullback (Y.left.fromSpecStalk (genericPoint Y.left))
       (Spec.map (CommRingCat.ofHom
-        ((show Y.left ⟶ X from Y.hom).functionFieldMap
+        ((show Y.left ⟶ X from Y.hom).denseFieldMap
           (finiteEtale_hom_denseRange_of_isConnected Y))))
       Y.hom (X.fromSpecStalk (genericPoint X)) := by
   intro hY
@@ -81,7 +85,7 @@ def etaleRestrictionFiniteGenericUnitPushforwardIso :
   intro hY
   let g : Spec (CommRingCat.of Y.left.functionField) ⟶
       Spec (CommRingCat.of X.functionField) := Spec.map (CommRingCat.ofHom
-    ((show Y.left ⟶ X from Y.hom).functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
+    ((show Y.left ⟶ X from Y.hom).denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
   have : Etale g := MorphismProperty.of_isPullback (P := @Etale)
     (finiteEtaleGenericPointIsPullback Y) Y.prop.toEtale
   exact etaleRestrictionMultiplicativeGroupPushforwardIsoOfIsPullback Y.hom
@@ -100,7 +104,7 @@ theorem etaleRestrictionFiniteGenericUnitPushforwardIso_unit :
   intro hY
   let g : Spec (CommRingCat.of Y.left.functionField) ⟶
       Spec (CommRingCat.of X.functionField) := Spec.map (CommRingCat.ofHom
-    ((show Y.left ⟶ X from Y.hom).functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
+    ((show Y.left ⟶ X from Y.hom).denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
   have : Etale g := MorphismProperty.of_isPullback (P := @Etale)
     (finiteEtaleGenericPointIsPullback Y) Y.prop.toEtale
   exact etaleRestrictionMultiplicativeGroupToPushforwardOfIsPullback Y.hom
@@ -116,7 +120,7 @@ def etaleRestrictionFiniteGenericUnitQuotientIso :
   intro hY
   let g : Spec (CommRingCat.of Y.left.functionField) ⟶
       Spec (CommRingCat.of X.functionField) := Spec.map (CommRingCat.ofHom
-    ((show Y.left ⟶ X from Y.hom).functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
+    ((show Y.left ⟶ X from Y.hom).denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
   have : Etale g := MorphismProperty.of_isPullback (P := @Etale)
     (finiteEtaleGenericPointIsPullback Y) Y.prop.toEtale
   exact etaleRestrictionUnitQuotientIsoOfIsPullback Y.hom
@@ -137,7 +141,7 @@ theorem etaleRestrictionFiniteGenericUnitQuotientIso_π :
   intro hY
   let g : Spec (CommRingCat.of Y.left.functionField) ⟶
       Spec (CommRingCat.of X.functionField) := Spec.map (CommRingCat.ofHom
-    ((show Y.left ⟶ X from Y.hom).functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
+    ((show Y.left ⟶ X from Y.hom).denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
   have : Etale g := MorphismProperty.of_isPullback (P := @Etale)
     (finiteEtaleGenericPointIsPullback Y) Y.prop.toEtale
   exact etaleRestrictionUnitQuotientIsoOfIsPullback_π Y.hom
@@ -166,58 +170,6 @@ def finiteGenericUnitH0Pullback [IsIntegral Y.left] :
       Sheaf.H.{u} (etaleGenericUnitQuotient Y.left) 0 :=
   (Sheaf.H.map (finiteGenericUnitPullbackComplex Y).τ₃ 0).comp
     (etaleAbelianCohomologyPullbackMap Y.hom (etaleGenericUnitQuotient X) 0)
-
-/-- The finite-cover restriction comparison sends the original
-rational unit to its image under the canonical function-field map. -/
-theorem etaleRestrictionFiniteGenericUnitPushforwardIso_rationalUnit
-    (V : Y.left.Etale) (a : Additive X.functionFieldˣ) :
-    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
-    (etaleRestrictionFiniteGenericUnitPushforwardIso Y).hom.hom.app (op V)
-        (rationalUnitDirectImageSection (X.fromSpecStalk (genericPoint X))
-          ((etalePostcompose Y.hom).obj V) a) =
-      rationalUnitDirectImageSection (Y.left.fromSpecStalk (genericPoint Y.left)) V
-        (Additive.ofMul (Units.map
-          ((show Y.left ⟶ X from Y.hom).functionFieldMap
-            (finiteEtale_hom_denseRange_of_isConnected Y)).toMonoidHom
-          a.toMul)) := by
-  intro hY
-  let φ : X.functionField →+* Y.left.functionField :=
-    (show Y.left ⟶ X from Y.hom).functionFieldMap
-      (finiteEtale_hom_denseRange_of_isConnected Y)
-  have hg : Etale (Spec.map (CommRingCat.ofHom φ)) :=
-    MorphismProperty.of_isPullback (P := @Etale)
-      (finiteEtaleGenericPointIsPullback Y) Y.prop.toEtale
-  exact @etaleRestrictionUnitPushforwardIsoOfIsPullback_rationalUnit
-    X.functionField Y.left.functionField inferInstance inferInstance
-    X Y.left Y.hom Y.prop.toEtale (X.fromSpecStalk (genericPoint X))
-    (Y.left.fromSpecStalk (genericPoint Y.left)) φ hg
-    (finiteEtaleGenericPointIsPullback Y) V a
-
-/-- The finite-cover quotient comparison retains the same rational
-representative in the cover's function field. -/
-theorem etaleRestrictionFiniteGenericUnitQuotientIso_rationalUnit
-    (V : Y.left.Etale) (a : Additive X.functionFieldˣ) :
-    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
-    (etaleRestrictionFiniteGenericUnitQuotientIso Y).hom.hom.app (op V)
-        (genericPointRationalUnitQuotientSection X ((etalePostcompose Y.hom).obj V) a) =
-      genericPointRationalUnitQuotientSection Y.left V
-        (Additive.ofMul (Units.map
-          ((show Y.left ⟶ X from Y.hom).functionFieldMap
-            (finiteEtale_hom_denseRange_of_isConnected Y)).toMonoidHom
-          a.toMul)) := by
-  intro hY
-  have h := congrArg (fun z => z.hom.app (op V))
-    (etaleRestrictionFiniteGenericUnitQuotientIso_π Y)
-  have hs := ConcreteCategory.congr_hom h
-    (rationalUnitDirectImageSection (X.fromSpecStalk (genericPoint X))
-      ((etalePostcompose Y.hom).obj V) a)
-  change _ = (cokernel.π (etaleMultiplicativeGroupToPushforward
-    (Y.left.fromSpecStalk (genericPoint Y.left)))).hom.app (op V)
-      ((etaleRestrictionFiniteGenericUnitPushforwardIso Y).hom.hom.app (op V)
-        (rationalUnitDirectImageSection (X.fromSpecStalk (genericPoint X))
-          ((etalePostcompose Y.hom).obj V) a)) at hs
-  rw [etaleRestrictionFiniteGenericUnitPushforwardIso_rationalUnit] at hs
-  exact hs
 
 /-- Sections of the original generic-unit sheaf at the actual cover
 are units of that cover's function field. -/
@@ -255,7 +207,7 @@ theorem finiteEtaleGenericUnitSectionsEquiv_rationalUnit (a : Additive X.functio
         (rationalUnitDirectImageSection (X.fromSpecStalk (genericPoint X))
           ((finiteEtaleInclusion X).obj Y) a) =
       Additive.ofMul (Units.map
-        ((show Y.left ⟶ X from Y.hom).functionFieldMap
+        ((show Y.left ⟶ X from Y.hom).denseFieldMap
           (finiteEtale_hom_denseRange_of_isConnected Y)).toMonoidHom
         a.toMul) := by
   intro hY
@@ -265,7 +217,7 @@ theorem finiteEtaleGenericUnitSectionsEquiv_rationalUnit (a : Additive X.functio
   let p : Spec (CommRingCat.of Y.left.functionField) ⟶ Y.left :=
     Y.left.fromSpecStalk (genericPoint Y.left)
   let φ : X.functionField →+* Y.left.functionField :=
-    (show Y.left ⟶ X from Y.hom).functionFieldMap
+    (show Y.left ⟶ X from Y.hom).denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected Y)
   have H : IsPullback p (Spec.map (CommRingCat.ofHom φ)) f j :=
     finiteEtaleGenericPointIsPullback Y
@@ -307,7 +259,7 @@ theorem finiteEtaleGenericUnitSectionsEquiv_deck (σ : Aut Y) :
           (etaleMultiplicativeGroupSheaf (Spec X.functionField))).obj.map
             ((finiteEtaleInclusion X).map σ.asIso.hom).op s) =
       Additive.ofMul (Units.map
-        (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+        (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
         (finiteEtaleGenericUnitSectionsEquiv Y s).toMul) := by
   intro hY s
   let f : Y.left ⟶ X := Y.hom
@@ -316,7 +268,7 @@ theorem finiteEtaleGenericUnitSectionsEquiv_deck (σ : Aut Y) :
   let p : Spec (CommRingCat.of Y.left.functionField) ⟶ Y.left :=
     Y.left.fromSpecStalk (genericPoint Y.left)
   let φ₀ : X.functionField →+* Y.left.functionField :=
-    (show Y.left ⟶ X from Y.hom).functionFieldMap
+    (show Y.left ⟶ X from Y.hom).denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected Y)
   have H : IsPullback p (Spec.map (CommRingCat.ofHom φ₀)) f j :=
     finiteEtaleGenericPointIsPullback Y
@@ -324,14 +276,14 @@ theorem finiteEtaleGenericUnitSectionsEquiv_deck (σ : Aut Y) :
   let γY : Γ(Spec (CommRingCat.of Y.left.functionField), ⊤) ≅
       CommRingCat.of Y.left.functionField := Scheme.ΓSpecIso (CommRingCat.of Y.left.functionField)
   let k : pullback f j ⟶ pullback f j :=
-    ((etaleBaseChange j).map ((finiteEtaleInclusion X).map σ.asIso.hom)).left
+    ((smallEtaleBaseChange j).map ((finiteEtaleInclusion X).map σ.asIso.hom)).left
   let σY : Y.left ⟶ Y.left := σ.asIso.hom.left
   have hσ : DenseRange σY := σ.asIso.hom.left.surjective.denseRange
-  let φ : Y.left.functionField →+* Y.left.functionField := σY.functionFieldMap hσ
+  let φ : Y.left.functionField →+* Y.left.functionField := σY.denseFieldMap hσ
   let φSpec : Spec (CommRingCat.of Y.left.functionField) ⟶
       Spec (CommRingCat.of Y.left.functionField) := Spec.map (CommRingCat.ofHom φ)
   have hk : k ≫ pullback.fst f j = pullback.fst f j ≫ σY := by
-    dsimp only [k, etaleBaseChange]
+    dsimp only [k, Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_fst _ _ _
   have hefst : e.hom ≫ pullback.fst f j = p := H.isoPullback_hom_fst
   have hj : Mono j := inferInstanceAs (Mono (X.fromSpecStalk (genericPoint X)))
@@ -391,7 +343,7 @@ theorem finiteEtaleGenericUnitSectionsEquiv_regularUnit
   let p : Spec (CommRingCat.of Y.left.functionField) ⟶ Y.left :=
     Y.left.fromSpecStalk (genericPoint Y.left)
   let φ : X.functionField →+* Y.left.functionField :=
-    (show Y.left ⟶ X from Y.hom).functionFieldMap
+    (show Y.left ⟶ X from Y.hom).denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected Y)
   have H : IsPullback p (Spec.map (CommRingCat.ofHom φ)) f j :=
     finiteEtaleGenericPointIsPullback Y

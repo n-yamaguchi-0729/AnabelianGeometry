@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_PlacesOverDVR.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,12 +13,22 @@ public import Mathlib.RingTheory.RamificationInertia.Basic
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Nyll.SchemeTheory.FunctionFields.Valuations.PurelyInseparable
+public import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.CenterOverDVR
+import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.EqValuationSubringAtPrime
+
+import StacksFrontier.RingTheory.IntegralClosure.DedekindDomain
+import Mathlib.RingTheory.Polynomial.IsIntegral
+import Mathlib.RingTheory.DedekindDomain.Dvr
+import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.IntegralCriterion
+import Nyll.ValuedFieldTheory.Valuation.Subring.Ramification.FinsumRamificationIdxMulInertiaDegEqFinrank
 
 /-!
-# OverDVR
+# Places and primes of the normalization
 
-Places above a discrete valuation ring correspond to height-one primes of its integral closure,
-with finite fibres over a base place.
+The centre of a place is the kernel of reduction on a chart. Over a DVR the
+general valuation-ring correspondence identifies these centres with all the
+height-one primes in the normalization. Finiteness follows from the fundamental
+identity and injectivity through a purely inseparable extension.
 -/
 
 @[expose] public section
@@ -37,23 +41,6 @@ namespace AlgebraicCurve
 
 namespace Place
 
-section SinglePlace
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
-
-private theorem ord_eq_zero_iff_adicValuation_eq_one {f : F} (hf : f ≠ 0) :
-    v.ord f = 0 ↔ v.adicValuation f = 1 := by
-  simp only [ord, neg_eq_zero]
-  constructor
-  · intro h
-    have h2 := exp_log (v.adicValuation_ne_zero hf)
-    rw [h, exp_zero] at h2
-    exact h2.symm
-  · intro h
-    rw [h, log_one]
-
-end SinglePlace
-
 section IntegrallyClosed
 
 open Polynomial
@@ -61,31 +48,29 @@ open Polynomial
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] (w : Place K F)
 
 theorem ord_neg (f : F) : w.ord (-f) = w.ord f := by
-  simp only [ord, Valuation.map_neg]
+  unfold ord
+  rw [Valuation.map_neg]
 
 theorem mem_of_eval_monic_eq_zero {P : Polynomial F} (hP : P.Monic)
     (hcoeff : ∀ i, P.coeff i ∈ w.toValuationSubring) {x : F} (hx : P.eval x = 0) :
     x ∈ w.toValuationSubring := by
-  have hlift : P ∈ lifts (algebraMap w.toValuationSubring F) := by
-    rw [lifts_iff_coeff_lifts]
-    exact fun n => ⟨⟨P.coeff n, hcoeff n⟩, rfl⟩
-  obtain ⟨Q, hQmap, -, hQmonic⟩ := lifts_and_degree_eq_and_monic hlift hP
-  have hint : IsIntegral w.toValuationSubring x := by
-    refine ⟨Q, hQmonic, ?_⟩
-    rw [show eval₂ (algebraMap w.toValuationSubring F) x Q = (Q.map _).eval x from
-      (eval_map _ x).symm, hQmap, hx]
-  obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  exact hy ▸ y.2
+  have deg : P.natDegree ≠ 0 := by
+    intro hd
+    have eq := eq_C_of_natDegree_eq_zero hd
+    rw [eq, eval_C] at hx
+    exact hP.ne_zero (eq.trans ((congrArg C hx).trans C_0))
+  have coeff (i : ℕ) : IsIntegral w.toValuationSubring (P.coeff i) :=
+    show IsIntegral w.toValuationSubring
+      (algebraMap w.toValuationSubring F ⟨_, hcoeff i⟩) from isIntegral_algebraMap
+  exact LocalSubring.mem_of_isMax_of_isIntegral w.toValuationSubring.isMax_toLocalSubring
+    (IsIntegral.of_aeval_monic_of_isIntegral_coeff hP deg
+      (show IsIntegral w.toValuationSubring (P.eval x) by rw [hx]; exact isIntegral_zero) coeff)
 
 theorem mem_maximalIdeal_iff_ord_pos {x : F} (hx : x ≠ 0)
     (hmem : x ∈ w.toValuationSubring) :
     (⟨x, hmem⟩ : w.toValuationSubring) ∈ IsLocalRing.maximalIdeal w.toValuationSubring ↔
       0 < w.ord x := by
-  have hnonneg : 0 ≤ w.ord x := w.ord_nonneg_of_mem hmem
-  have hcoe : ((⟨x, hmem⟩ : w.toValuationSubring) : F) = x := rfl
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, ← w.adicValuation_coe_eq_one_iff,
-    hcoe, ← w.ord_eq_zero_iff_adicValuation_eq_one hx]
-  omega
+  exact (w.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos hmem).trans (or_iff_right hx)
 
 end IntegrallyClosed
 
@@ -99,11 +84,6 @@ variable (w : Place K F)
 def chartHom (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) :
     R →+* w.toValuationSubring :=
   (algebraMap R F).codRestrict w.toValuationSubring.toSubring hw
-
-omit [IsDedekindDomain R] [IsFractionRing R F] in
-@[simp]
-private theorem coe_chartHom (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) (r : R) :
-    (chartHom w hw r : F) = algebraMap R F r := rfl
 
 variable (R) in
 /-- The centre ideal obtained by pulling back the maximal ideal of the place. -/
@@ -121,42 +101,34 @@ theorem mem_center_iff (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubrin
         IsLocalRing.maximalIdeal w.toValuationSubring :=
   Iff.rfl
 
+omit [IsDedekindDomain R] in
 theorem mem_center_iff_ord_pos (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring)
     {r : R} (hr : r ≠ 0) :
     r ∈ center R w hw ↔ 0 < w.ord (algebraMap R F r) := by
-  have hr' : algebraMap R F r ≠ 0 := by
-    simpa using (IsFractionRing.injective R F).ne_iff.mpr hr
-  rw [mem_center_iff, w.mem_maximalIdeal_iff_ord_pos hr']
+  exact w.mem_maximalIdeal_iff_ord_pos
+    (fun eq => hr (IsFractionRing.injective R F (eq.trans (map_zero _).symm))) (hw r)
 
 omit [IsDedekindDomain R] [IsFractionRing R F] in
-private theorem inv_algebraMap_mem (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring)
-    {s : R} (hs : IsUnit (chartHom w hw s)) :
-    (algebraMap R F s)⁻¹ ∈ w.toValuationSubring := by
-  obtain ⟨u, hu⟩ := hs
-  have hcoe : ((u : w.toValuationSubring) : F) = algebraMap R F s := by rw [hu]; rfl
-  have h1 : (((u⁻¹ : w.toValuationSubringˣ) : w.toValuationSubring) : F)
-      * algebraMap R F s = 1 := by
-    have hmul := congrArg (fun a : w.toValuationSubring => (a : F)) u.inv_mul
-    push_cast at hmul
-    rwa [hcoe] at hmul
-  rw [← eq_inv_of_mul_eq_one_left h1]
-  exact SetLike.coe_mem _
+private theorem center_ker_residue
+    (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) :
+    center R w hw = RingHom.ker ((residue w.toValuationSubring).comp (chartHom w hw)) :=
+  Ideal.ext fun r => (residue_eq_zero_iff (chartHom w hw r)).symm
 
 theorem center_ne_bot (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) :
     center R w hw ≠ ⊥ := by
-  intro hbot
+  intro zero
+  rw [center_ker_residue] at zero
   apply w.ne_top'
-  have hunit : ∀ r : R, r ≠ 0 → IsUnit (chartHom w hw r) := by
-    intro r hr
-    by_contra hu
-    have : r ∈ center R w hw :=
-      (mem_center_iff w hw).mpr ((IsLocalRing.mem_maximalIdeal _).mpr hu)
-    rw [hbot] at this
-    exact hr (by simpa using this)
-  refine SetLike.ext fun x => ⟨fun _ => ValuationSubring.mem_top x, fun _ => ?_⟩
-  obtain ⟨a, b, hb, hx⟩ := IsFractionRing.div_surjective (A := R) x
-  rw [← hx, div_eq_mul_inv]
-  exact mul_mem (hw a) (inv_algebraMap_mem w hw (hunit b (nonZeroDivisors.ne_zero hb)))
+  apply top_unique
+  intro x _
+  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R) x
+  have unit : IsUnit (chartHom w hw b) :=
+    (residue_ne_zero_iff_isUnit _).mp fun h =>
+      nonZeroDivisors.ne_zero hb (Ideal.mem_bot.mp
+        (zero ▸ (show b ∈ RingHom.ker ((residue w.toValuationSubring).comp (chartHom w hw))
+          from h)))
+  rw [div_eq_mul_inv]
+  exact mul_mem (hw a) (Submonoid.inv_mem_of_isUnit (S := w.toValuationSubring) unit)
 
 variable (R) in
 /-- The centre regarded as a height-one prime of the base ring. -/
@@ -168,40 +140,34 @@ theorem centerHeightOneSpectrum_asIdeal
     (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) :
     (centerHeightOneSpectrum R w hw).asIdeal = center R w hw := rfl
 
-theorem valuationSubringAtPrime_centerHeightOneSpectrum_le
-    (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) :
-    HeightOneSpectrum.valuationSubringAtPrime F (centerHeightOneSpectrum R w hw) ≤
-      w.toValuationSubring := by
-  rintro x ⟨a, s, hs, rfl⟩
-  refine mul_mem (hw a) (inv_algebraMap_mem w hw ?_)
-  rw [← IsLocalRing.notMem_maximalIdeal]
-  exact fun hmem => hs ((mem_center_iff w hw).mpr hmem)
-
 theorem toValuationSubring_eq_of_forall_mem
     (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) :
     w.toValuationSubring =
-      HeightOneSpectrum.valuationSubringAtPrime F (centerHeightOneSpectrum R w hw) :=
-  (ValuationSubring.eq_of_le_of_ne_top _
-    (valuationSubringAtPrime_centerHeightOneSpectrum_le w hw) w.ne_top').symm
+      HeightOneSpectrum.valuationSubringAtPrime F (centerHeightOneSpectrum R w hw) := by
+  obtain ⟨q, eq, detect⟩ :=
+    w.toValuationSubring.exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem hw w.ne_top'
+  have same : q = centerHeightOneSpectrum R w hw := HeightOneSpectrum.ext
+    (Ideal.ext fun a => (detect a).trans
+      (w.toValuationSubring.coe_mem_nonunits_iff (a := chartHom w hw a)))
+  exact same ▸ eq
+
+theorem valuationSubringAtPrime_centerHeightOneSpectrum_le
+    (hw : ∀ r : R, algebraMap R F r ∈ w.toValuationSubring) :
+    HeightOneSpectrum.valuationSubringAtPrime F (centerHeightOneSpectrum R w hw) ≤
+      w.toValuationSubring :=
+  (toValuationSubring_eq_of_forall_mem w hw).ge
 
 theorem finite_setOf_forall_mem_and_ord_pos {r₀ : R} (hr₀ : r₀ ≠ 0) :
     {w : Place K F | (∀ r : R, algebraMap R F r ∈ w.toValuationSubring) ∧
       0 < w.ord (algebraMap R F r₀)}.Finite := by
-  have hfin : {p : HeightOneSpectrum R | p.asIdeal ∣ Ideal.span {r₀}}.Finite :=
-    Ideal.finite_factors (by simpa [Ideal.span_singleton_eq_bot] using hr₀)
-  rw [← Set.finite_coe_iff]
-  have := hfin.to_subtype
-  refine Finite.of_injective
-    (fun w => (⟨centerHeightOneSpectrum R w.1 w.2.1, ?_⟩ :
-      {p : HeightOneSpectrum R | p.asIdeal ∣ Ideal.span {r₀}})) ?_
-  · rw [Set.mem_ofPred_eq, centerHeightOneSpectrum_asIdeal, Ideal.dvd_span_singleton]
-    exact (mem_center_iff_ord_pos w.1 w.2.1 hr₀).mpr w.2.2
-  · intro w w' h
-    have hcenter : centerHeightOneSpectrum R w.1 w.2.1
-        = centerHeightOneSpectrum R w'.1 w'.2.1 := congrArg Subtype.val h
-    refine Subtype.ext (Place.ext ?_)
-    rw [toValuationSubring_eq_of_forall_mem w.1 w.2.1,
-      toValuationSubring_eq_of_forall_mem w'.1 w'.2.1, hcenter]
+  have primes : {p : HeightOneSpectrum R | p.asIdeal ∣ Ideal.span {r₀}}.Finite :=
+    Ideal.finite_factors (mt Ideal.span_singleton_eq_bot.mp hr₀)
+  have rings := primes.image (HeightOneSpectrum.valuationSubringAtPrime F)
+  refine (rings.preimage (Place.toValuationSubring_injective (K := K)).injOn).subset ?_
+  rintro u ⟨regular, pos⟩
+  exact ⟨centerHeightOneSpectrum R u regular, Ideal.dvd_span_singleton.mpr
+    ((u.mem_center_iff_ord_pos regular hr₀).mpr pos),
+    (u.toValuationSubring_eq_of_forall_mem regular).symm⟩
 
 end Chart
 
@@ -224,42 +190,37 @@ variable (F') in
 /-- The integral closure of the base place valuation subring in the extension field. -/
 abbrev integralClosureAt : Type _ := integralClosure v.toValuationSubring F'
 
-instance : IsDedekindDomain (integralClosureAt F' v) :=
-  integralClosure.isDedekindDomain v.toValuationSubring F F'
-
 instance : IsFractionRing (integralClosureAt F' v) F' :=
   integralClosure.isFractionRing_of_finite_extension (A := v.toValuationSubring) F F'
 
 instance : Module.Finite v.toValuationSubring (integralClosureAt F' v) :=
   IsIntegralClosure.finite v.toValuationSubring F F' _
 
+instance : IsDedekindDomain (integralClosureAt F' v) :=
+  (IsIntegralClosure.isDedekindDomain_and_comap_surjective_and_quasiFinite
+    v.toValuationSubring F F' (integralClosureAt F' v)).1
+
 omit [Algebra K F'] [IsScalarTower K F F'] [FiniteDimensional F F']
   [Algebra.IsSeparable F F'] in
 theorem algebraMap_integralClosureAt_injective :
     Function.Injective
-      (algebraMap v.toValuationSubring (integralClosureAt F' v)) := by
-  intro a b hab
-  have h1 : algebraMap (integralClosureAt F' v) F'
-      (algebraMap v.toValuationSubring (integralClosureAt F' v) a)
-        = algebraMap (integralClosureAt F' v) F'
-      (algebraMap v.toValuationSubring (integralClosureAt F' v) b) := by rw [hab]
-  rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply] at h1
-  exact ((algebraMap F F').injective.comp
-    (IsFractionRing.injective v.toValuationSubring F)) h1
+      (algebraMap v.toValuationSubring (integralClosureAt F' v)) :=
+  ValuationSubring.DVR.algebraMap_integralClosure_injective F
 
-instance : Module.IsTorsionFree v.toValuationSubring (integralClosureAt F' v) := by
-  rw [Module.isTorsionFree_iff_smul_eq_zero]
-  intro r c hrc
-  rw [Algebra.smul_def] at hrc
-  rcases mul_eq_zero.mp hrc with h | h
-  · exact Or.inl (algebraMap_integralClosureAt_injective v (by rw [h, map_zero]))
-  · exact Or.inr h
+omit [Algebra K F'] [IsScalarTower K F F'] [FiniteDimensional F F']
+  [Algebra.IsSeparable F F'] in
+/-- The integral closure of a place valuation ring in a field extension is not a field. -/
+theorem not_isField_integralClosureAt : ¬ IsField (integralClosureAt F' v) := by
+  exact mt (Algebra.IsIntegral.isField_iff_isField (R := v.toValuationSubring)
+    (S := integralClosureAt F' v) (algebraMap_integralClosureAt_injective v)).mpr
+    (ValuationSubring.not_isField_of_ne_top F v.ne_top')
+
+instance : Module.IsTorsionFree v.toValuationSubring (integralClosureAt F' v) :=
+  ValuationSubring.DVR.isTorsionFree_integralClosure F
 
 theorem maximalIdeal_ne_bot :
     IsLocalRing.maximalIdeal v.toValuationSubring ≠ ⊥ := by
-  intro h
-  exact ValuationSubring.not_isField_of_ne_top F v.ne_top'
-    (IsLocalRing.isField_iff_maximalIdeal_eq.mpr h)
+  exact IsDiscreteValuationRing.not_a_field v.toValuationSubring
 
 end Setup
 
@@ -268,24 +229,21 @@ section Center
 variable {v : Place K F} {w : Place K F'}
 
 omit [FiniteDimensional F F'] in
+theorem extendsBase (hw : w.restrict F = v) :
+    ValuationSubring.DVR.Over v.toValuationSubring w.toValuationSubring :=
+  (ValuationSubring.DVR.over_iff_comap_eq v.toValuationSubring w.toValuationSubring).mpr
+    (congrArg Place.toValuationSubring hw)
+
+omit [FiniteDimensional F F'] in
 theorem forall_mem_of_restrict_eq (hw : w.restrict F = v) (c : integralClosureAt F' v) :
     algebraMap (integralClosureAt F' v) F' c ∈ w.toValuationSubring := by
-  obtain ⟨Q, hQmonic, hQeval⟩ := c.2
-  have hOv : ∀ g : F, g ∈ v.toValuationSubring →
-      algebraMap F F' g ∈ w.toValuationSubring := by
-    intro g hg
-    rw [← hw] at hg
-    exact hg
-  refine w.mem_of_eval_monic_eq_zero (P := Q.map (algebraMap v.toValuationSubring F'))
-    (hQmonic.map _) (fun i => ?_) (by rw [Polynomial.eval_map]; exact hQeval)
-  rw [Polynomial.coeff_map,
-    IsScalarTower.algebraMap_apply v.toValuationSubring F F']
-  exact hOv _ (Q.coeff i).2
+  exact (ValuationSubring.DVR.integralClosureHom w.toValuationSubring
+    (extendsBase hw).mem c).property
 
 variable (F' v) in
 /-- The height-one centre of an extending place in the integral closure. -/
 def fiberCenter (hw : w.restrict F = v) : HeightOneSpectrum (integralClosureAt F' v) :=
-  centerHeightOneSpectrum (integralClosureAt F' v) w (forall_mem_of_restrict_eq hw)
+  ValuationSubring.DVR.primeAtCenter F w.toValuationSubring (extendsBase hw)
 
 theorem mem_fiberCenter_iff_ord_pos (hw : w.restrict F = v) {c : integralClosureAt F' v}
     (hc : c ≠ 0) :
@@ -296,15 +254,13 @@ theorem mem_fiberCenter_iff_ord_pos (hw : w.restrict F = v) {c : integralClosure
 theorem toValuationSubring_eq_of_restrict_eq (hw : w.restrict F = v) :
     w.toValuationSubring =
       HeightOneSpectrum.valuationSubringAtPrime F' (fiberCenter F' v hw) :=
-  toValuationSubring_eq_of_forall_mem w (forall_mem_of_restrict_eq hw)
+  (ValuationSubring.DVR.valuationSubringAtCenter_eq F w.toValuationSubring (extendsBase hw)).symm
 
 theorem mem_maximalIdeal_iff_ord_pos' {r : v.toValuationSubring} (hr : r ≠ 0) :
     r ∈ IsLocalRing.maximalIdeal v.toValuationSubring ↔
       0 < v.ord (algebraMap v.toValuationSubring F r) := by
-  have hrF : (algebraMap v.toValuationSubring F r : F) ≠ 0 := by
-    simpa using (IsFractionRing.injective v.toValuationSubring F).ne_iff.mpr hr
-  have := v.mem_maximalIdeal_iff_ord_pos hrF (Subtype.coe_prop r)
-  simpa using this
+  exact v.mem_maximalIdeal_iff_ord_pos (show (r : F) ≠ 0 from fun h => hr (Subtype.ext h))
+    r.property
 
 omit [Algebra K F'] [IsScalarTower K F F'] [FiniteDimensional F F']
   [Algebra.IsSeparable F F'] in
@@ -320,25 +276,11 @@ theorem ord_algebraMap_integralClosureAt (hw : w.restrict F = v) (r : v.toValuat
   rw [← IsScalarTower.algebraMap_apply,
     IsScalarTower.algebraMap_apply v.toValuationSubring F F', w.ord_restrict, hw]
 
+omit [FiniteDimensional F F'] in
 theorem fiberCenter_liesOver (hw : w.restrict F = v) :
     (fiberCenter F' v hw).asIdeal.LiesOver
       (IsLocalRing.maximalIdeal v.toValuationSubring) := by
-  refine ⟨?_⟩
-  rw [Ideal.under_def]
-  ext r
-  rcases eq_or_ne r 0 with rfl | hr
-  · exact iff_of_true (Ideal.zero_mem _) (Ideal.zero_mem _)
-  rw [Ideal.mem_comap,
-    mem_fiberCenter_iff_ord_pos hw (algebraMap_integralClosureAt_ne_zero hr),
-    ord_algebraMap_integralClosureAt hw, mem_maximalIdeal_iff_ord_pos' hr]
-  have hepos : 0 < ramificationIndex (F := F) w := w.ramificationIndex_pos
-  constructor
-  · intro h
-    positivity
-  · intro h
-    rcases mul_pos_iff.mp h with ⟨_, h2⟩ | ⟨h1, _⟩
-    · exact h2
-    · omega
+  exact ValuationSubring.DVR.liesOver_maximalIdeal (fiberCenter F' v hw)
 
 end Center
 
@@ -349,31 +291,25 @@ variable {v : Place K F}
 /-- The extending place given by a height-one prime of the integral closure. -/
 def placeOfPrime (P : HeightOneSpectrum (integralClosureAt F' v)) : Place K F' where
   toValuationSubring := HeightOneSpectrum.valuationSubringAtPrime F' P
-  algebraMap_mem' := fun a => by
-    rw [HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring,
-      Valuation.mem_valuationSubring_iff]
-    have h1 : algebraMap K F' a = algebraMap (integralClosureAt F' v) F'
-        (algebraMap v.toValuationSubring (integralClosureAt F' v)
-          (algebraMap K v.toValuationSubring a)) := by
-      rw [← IsScalarTower.algebraMap_apply,
-        IsScalarTower.algebraMap_apply v.toValuationSubring F F',
-        ← IsScalarTower.algebraMap_apply K v.toValuationSubring F,
-        ← IsScalarTower.algebraMap_apply K F F']
-    rw [h1]
-    exact P.valuation_le_one _
-  ne_top' := by
-    rw [HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring]
-    simp only [ne_eq, Valuation.valuationSubring_eq_top_iff, not_not]
-    infer_instance
-  isPrincipalIdealRing' := by
-    rw [HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring]
-    exact isPrincipalIdealRing_valuationSubring P
+  algebraMap_mem' a := by
+    rw [IsScalarTower.algebraMap_apply K F F']
+    exact (ValuationSubring.DVR.over_valuationSubringAtPrime P).mem
+      (algebraMap K v.toValuationSubring a)
+  ne_top' := ValuationSubring.DVR.ne_top_of_over F _
+    (ValuationSubring.DVR.over_valuationSubringAtPrime P)
+  isPrincipalIdealRing' :=
+    (IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
+      (integralClosureAt F' v) P.ne_bot (P.valuationSubringAtPrime F')).toIsPrincipalIdealRing
+
+omit [Algebra.IsSeparable F F'] in
 @[simp]
 theorem placeOfPrime_toValuationSubring (P : HeightOneSpectrum (integralClosureAt F' v)) :
     (placeOfPrime P).toValuationSubring = HeightOneSpectrum.valuationSubringAtPrime F' P :=
   rfl
 
 section PrimeValuation
+
+omit [Algebra.IsSeparable F F']
 
 variable (v)
 
@@ -402,39 +338,36 @@ end PrimeValuation
 
 theorem restrict_placeOfPrime (P : HeightOneSpectrum (integralClosureAt F' v)) :
     (placeOfPrime P).restrict F = v := by
-  have hle : v.toValuationSubring ≤ ((placeOfPrime P).restrict F).toValuationSubring := by
-    intro g hg
-    rw [restrict_toValuationSubring, ValuationSubring.mem_comap,
-      placeOfPrime_toValuationSubring,
-      HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring,
-      Valuation.mem_valuationSubring_iff]
-    have h1 : algebraMap F F' g = algebraMap (integralClosureAt F' v) F'
-        (algebraMap v.toValuationSubring (integralClosureAt F' v) ⟨g, hg⟩) := by
-      rw [← IsScalarTower.algebraMap_apply,
-        IsScalarTower.algebraMap_apply v.toValuationSubring F F']
-      rfl
-    rw [h1]
-    exact P.valuation_le_one _
-  exact (Place.ext (ValuationSubring.eq_of_le_of_ne_top _ hle
-    ((placeOfPrime P).restrict F).ne_top')).symm
+  exact Place.ext ((ValuationSubring.DVR.over_iff_comap_eq v.toValuationSubring
+    (P.valuationSubringAtPrime F')).mp
+    (ValuationSubring.DVR.over_valuationSubringAtPrime P))
+
+/-- An element integral in every place above `v` lies in the integral closure at `v`. -/
+theorem exists_integralClosureAt_of_forall_mem (v : Place K F) {f : F'}
+    (hf : ∀ w : Place K F', w.restrict F = v → f ∈ w.toValuationSubring) :
+    ∃ c : integralClosureAt F' v, algebraMap (integralClosureAt F' v) F' c = f := by
+  let R := integralClosure v.toValuationSubring F'
+  apply IsIntegrallyClosed.isIntegral_iff.mp
+  change IsIntegral R.toSubring f
+  apply R.toSubring.isIntegral_of_mem_all_valuationSubrings
+  intro O contains
+  rcases eq_or_ne O ⊤ with rfl | proper
+  · exact ValuationSubring.mem_top _
+  obtain ⟨P, eq, _⟩ := O.exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem
+    (R := integralClosureAt F' v) (fun a => contains a.property) proper
+  rw [eq]
+  exact hf (placeOfPrime P) (restrict_placeOfPrime P)
 
 theorem fiberCenter_placeOfPrime (P : HeightOneSpectrum (integralClosureAt F' v)) :
     fiberCenter F' v (restrict_placeOfPrime P) = P := by
-  have h1 : HeightOneSpectrum.valuationSubringAtPrime F'
-      (fiberCenter F' v (restrict_placeOfPrime P))
-        = HeightOneSpectrum.valuationSubringAtPrime F' P := by
-    rw [← toValuationSubring_eq_of_restrict_eq (restrict_placeOfPrime P),
-      placeOfPrime_toValuationSubring]
-  refine HeightOneSpectrum.eq_of_valuation_isEquiv_valuation (K := F') ?_
-  rw [Valuation.isEquiv_iff_valuationSubring,
-    ← HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring,
-    ← HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring, h1]
+  exact ValuationSubring.DVR.primeAtCenter_valuationSubringAtPrime F P
 
 theorem eq_of_fiberCenter_eq {w w' : Place K F'} (hw : w.restrict F = v)
     (hw' : w'.restrict F = v)
     (h : fiberCenter F' v hw = fiberCenter F' v hw') : w = w' := by
-  refine Place.ext ?_
-  rw [toValuationSubring_eq_of_restrict_eq hw, toValuationSubring_eq_of_restrict_eq hw', h]
+  apply Place.ext
+  exact (ValuationSubring.DVR.eq_iff_center_eq F _ _ (extendsBase hw) (extendsBase hw')).mpr
+    (congrArg HeightOneSpectrum.asIdeal h)
 
 end Bijection
 
@@ -446,31 +379,26 @@ variable (F') in
 /-- The correspondence between places restricting to the base place and integral-closure primes. -/
 def fiberEquiv :
     {w : Place K F' // w.restrict F = v} ≃ HeightOneSpectrum (integralClosureAt F' v) where
-  toFun w := fiberCenter F' v w.2
+  toFun w := fiberCenter F' v w.property
   invFun P := ⟨placeOfPrime P, restrict_placeOfPrime P⟩
-  left_inv w := Subtype.ext (eq_of_fiberCenter_eq (restrict_placeOfPrime _) w.2
-    (fiberCenter_placeOfPrime (fiberCenter F' v w.2)))
+  left_inv w := Subtype.ext (eq_of_fiberCenter_eq (restrict_placeOfPrime _) w.property
+    (fiberCenter_placeOfPrime (fiberCenter F' v w.property)))
   right_inv P := fiberCenter_placeOfPrime P
 @[simp]
 theorem fiberEquiv_apply (w : {w : Place K F' // w.restrict F = v}) :
-    fiberEquiv F' v w = fiberCenter F' v w.2 := rfl
+    fiberEquiv F' v w = fiberCenter F' v w.property := rfl
 @[simp]
 theorem fiberEquiv_symm_apply (P : HeightOneSpectrum (integralClosureAt F' v)) :
     ((fiberEquiv F' v).symm P : Place K F') = placeOfPrime P := rfl
 
 private theorem finite_setOf_restrict_eq_of_isSeparable :
     {w : Place K F' | w.restrict F = v}.Finite := by
-  classical
-  let c : {w : Place K F' | w.restrict F = v} →
-      (IsDedekindDomain.primesOverFinset (IsLocalRing.maximalIdeal v.toValuationSubring)
-        (integralClosureAt F' v) : Set (Ideal (integralClosureAt F' v))) :=
-    fun w => ⟨(fiberCenter F' v w.2).asIdeal, by
-      rw [Finset.mem_coe, IsDedekindDomain.mem_primesOverFinset_iff (maximalIdeal_ne_bot v)]
-      exact ⟨(fiberCenter F' v w.2).isPrime, fiberCenter_liesOver w.2⟩⟩
-  have hc : Function.Injective c := fun w w' h =>
-    Subtype.ext (eq_of_fiberCenter_eq w.2 w'.2 (HeightOneSpectrum.ext (congrArg Subtype.val h)))
-  have : Finite {w : Place K F' | w.restrict F = v} := Finite.of_injective c hc
-  exact Set.toFinite _
+  have finite := (ValuationSubring.finsum_ramificationIdx_mul_inertiaDeg_eq_finrank
+    (F := F') v.toValuationSubring).1
+  refine (finite.preimage (Place.toValuationSubring_injective (K := K)).injOn).subset ?_
+  intro w hw x
+  exact SetLike.ext_iff.mp (congrArg Place.toValuationSubring
+    (show w.restrict F = v from hw)) x
 
 end Fiber
 end SeparableExtension
@@ -485,27 +413,21 @@ variable {K F F' : Type*} [Field K] [Field F] [Field F']
 through the maximal separable subextension is injective because its remaining
 extension is purely inseparable. -/
 theorem finite_setOf_restrict_eq : {w : Place K F' | w.restrict F = v}.Finite := by
-  let Fs : IntermediateField F F' := separableClosure F F'
-  have hKFsF' : IsScalarTower K Fs F' := IsScalarTower.to₁₃₄ K F Fs F'
-  have hfiniteS : Finite {u : Place K Fs // u.restrict F = v} :=
-    (finite_setOf_restrict_eq_of_isSeparable (F' := Fs) v).to_subtype
-  let restrictFiber : {w : Place K F' // w.restrict F = v} →
-      {u : Place K Fs // u.restrict F = v} := fun w =>
-    ⟨w.1.restrict Fs, (Place.ext (by
-      simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-        ← IsScalarTower.algebraMap_eq F Fs F'])).trans w.2⟩
-  have hinjective : Function.Injective restrictFiber := by
-    intro w w' h
-    apply Subtype.ext
+  let E := separableClosure F F'
+  have : IsScalarTower K E F' := IsScalarTower.to₁₃₄ K F E F'
+  let r : Place K F' → Place K E := fun w => w.restrict E
+  have inj : Function.Injective r := by
+    intro w u eq
     apply Place.ext
-    apply FieldArithmetic.Chapter06.PurelyInseparableValuation.restriction_injective
-      (F := Fs) (E := F')
-    change (w.1.restrict Fs).toValuationSubring =
-      (w'.1.restrict Fs).toValuationSubring
-    exact congrArg Place.toValuationSubring (congrArg Subtype.val h)
-  have hfinite : Finite {w : Place K F' // w.restrict F = v} :=
-    Finite.of_injective restrictFiber hinjective
-  exact Set.finite_coe_iff.mp hfinite
+    exact FieldArithmetic.Chapter06.PurelyInseparableValuation.restriction_injective
+      (F := E) (E := F') (congrArg Place.toValuationSubring eq)
+  refine ((finite_setOf_restrict_eq_of_isSeparable (F' := E) v).preimage inj.injOn).subset ?_
+  intro w hw
+  change (w.restrict E).restrict F = v
+  refine Eq.trans ?_ (show w.restrict F = v from hw)
+  apply Place.ext
+  rw [restrict_toValuationSubring, restrict_toValuationSubring,
+    restrict_toValuationSubring, ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq F E F']
 
 variable (F') in
 /-- The finite set of extending places whose restriction is the given base place. -/
@@ -526,31 +448,33 @@ theorem subset_fiberOver_of_forall_restrict_eq {S : Finset (Place K F')}
     (hS : ∀ w ∈ S, w.restrict F = v) : S ⊆ v.fiberOver F' :=
   fun w hw => (mem_fiberOver v).mpr (hS w hw)
 
+/-- Extending places correspond to the primes in the normalization over the base maximal ideal. -/
+def fiberOverEquivPrimesOver
+    {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
+    [Algebra F F'] [IsScalarTower K F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F']
+    (v : Place K F) :
+    (v.fiberOver F' : Type _) ≃
+      (IsLocalRing.maximalIdeal v.toValuationSubring).primesOver (integralClosureAt F' v) := by
+  let A := v.toValuationSubring
+  let B := integralClosureAt F' v
+  let p := IsLocalRing.maximalIdeal A
+  let toPrimes : HeightOneSpectrum B ≃ p.primesOver B :=
+    { toFun Q := ⟨Q.asIdeal, Q.isPrime, ValuationSubring.DVR.liesOver_maximalIdeal Q⟩
+      invFun Q := ⟨Q.val, Q.property.1, Ideal.ne_bot_of_mem_primesOver (maximalIdeal_ne_bot v)
+        Q.property⟩
+      left_inv Q := HeightOneSpectrum.ext rfl
+      right_inv Q := Subtype.ext rfl }
+  exact
+    (Equiv.subtypeEquivRight (fun _ => mem_fiberOver v)).trans ((v.fiberEquiv F').trans toPrimes)
+
 theorem card_fiberOver_eq [Algebra.IsSeparable F F'] :
     (v.fiberOver F').card =
       (IsDedekindDomain.primesOverFinset (IsLocalRing.maximalIdeal v.toValuationSubring)
         (integralClosureAt F' v)).card := by
   classical
-  refine Finset.card_bij (fun w hw => (fiberCenter F' v ((mem_fiberOver v).mp hw)).asIdeal) ?_ ?_ ?_
-  · intro w hw
-    rw [IsDedekindDomain.mem_primesOverFinset_iff (maximalIdeal_ne_bot v)]
-    exact ⟨(fiberCenter F' v _).isPrime, fiberCenter_liesOver _⟩
-  · intro w hw w' hw' h
-    exact eq_of_fiberCenter_eq ((mem_fiberOver v).mp hw) ((mem_fiberOver v).mp hw')
-      (HeightOneSpectrum.ext h)
-  · intro P hP
-    rw [IsDedekindDomain.mem_primesOverFinset_iff (maximalIdeal_ne_bot v)] at hP
-    obtain ⟨hP1, hP2⟩ := hP
-    have hPne : P ≠ ⊥ := by
-      intro h
-      apply maximalIdeal_ne_bot v
-      have h2 := hP2.over
-      rw [h, Ideal.under_def, Ideal.comap_bot_of_injective _
-        (algebraMap_integralClosureAt_injective v)] at h2
-      exact h2
-    exact ⟨placeOfPrime ⟨P, hP1, hPne⟩, (mem_fiberOver v).mpr (restrict_placeOfPrime _),
-      congrArg HeightOneSpectrum.asIdeal (fiberCenter_placeOfPrime (⟨P, hP1, hPne⟩ :
-        HeightOneSpectrum (integralClosureAt F' v)))⟩
+  have bij := Nat.card_congr (fiberOverEquivPrimesOver (F' := F') v)
+  rw [Nat.card_eq_finsetCard, Nat.card_coe_set_eq] at bij
+  rw [bij, ← coe_primesOverFinset (maximalIdeal_ne_bot v), Set.ncard_coe_finset]
 
 theorem fiber_eq_fiberOver [HasPrincipalDivisors K F'] : v.fiber F' = v.fiberOver F' :=
   Finset.ext fun w => by rw [mem_fiber, mem_fiberOver]

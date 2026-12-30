@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,6 +32,8 @@ No Picard comparison or vanishing of H²(Gm) is assumed.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory
 open EtaleCohomology.Classical
@@ -87,12 +89,6 @@ def finiteLevelKummerH2KernelEquiv (n : ℕ) :
       (etaleRootsOfUnityH2ToMultiplicativeGroup X (ℓ ^ (n + 1))).ker :=
   addEquivKernelComp (finiteLevelKummerCohomologyEquiv c ℓ hℓ n 2)
     (etaleRootsOfUnityH2ToMultiplicativeGroup X (ℓ ^ (n + 1)))
-
-/-- The kernel comparison keeps the original finite-to-Kummer map. -/
-theorem finiteLevelKummerH2KernelEquiv_val (n : ℕ)
-    (a : (finiteLevelH2ToMultiplicativeGroup c ℓ hℓ n).ker) :
-    (finiteLevelKummerH2KernelEquiv c ℓ hℓ n a).val =
-      finiteLevelKummerCohomologyEquiv c ℓ hℓ n 2 a.val := rfl
 
 /-- Native H¹(Gm) modulo the actual finite exponent identifies with the
 kernel inside the original finite-level H². -/

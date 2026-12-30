@@ -313,7 +313,7 @@ theorem intrinsicConstantFrobeniusFixedSubgroup_mem_iff
   constructor
   · intro h
     exact map_mem_closedSubgroupGenerated_singleton
-      (ContinuousMonoidHom.toContinuousMonoidHom ξ) σ.val h
+      (ContinuousMonoidHom.ofClass ξ) σ.val h
   · intro h
     exact continuousMulEquiv_preimage_mem_closedSubgroupGenerated_singleton_of_eq
       ξ σ.val (QuotientGroup.mk τ) (ξ σ.val) (ξ (QuotientGroup.mk τ)) rfl rfl h

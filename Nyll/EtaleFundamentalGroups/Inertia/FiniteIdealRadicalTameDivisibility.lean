@@ -8,10 +8,12 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameFactorization
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealWildPrimary
-public import Nyll.EtaleFundamentalGroups.Inertia.TameOrderDivisibility
+public import Mathlib.Algebra.CharP.Invertible
 public import Nyll.EtaleFundamentalGroups.Inertia.UniformizerRadicalRamification
 public import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.SeparablyClosedExtension
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.SeparableClosureInertia
 
 /-!
 # Actual uniformizer radicals divide the actual finite tame order
@@ -30,19 +32,6 @@ namespace EtaleFundamentalGroups.Inertia
 
 universe u v
 
-/-- Base invertibility implies coprimality to the characteristic of the
-actual prime residue field through the literal coefficient RingHom. -/
-private theorem natCast_isUnit_coprime_idealResidue
-    (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B]
-    (Q : Ideal B) [Q.IsPrime] (n : ℕ) (hn : IsUnit (n : A)) :
-    Nat.Coprime n (ringExpChar Q.ResidueField) := by
-  let f : A →+* Q.ResidueField :=
-    (IsLocalRing.residue (Localization.AtPrime Q)).comp
-      ((algebraMap B (Localization.AtPrime Q)).comp (algebraMap A B))
-  have hnQ : IsUnit (n : Q.ResidueField) := by
-    simpa only [map_natCast] using hn.map f
-  exact natCast_isUnit_coprime_ringExpChar Q.ResidueField n hnQ
-
 /-- An actual root of a base uniformizer forces its invertible exponent to
 divide the actual tame order for the intrinsic coefficient automorphisms.
 The wild power and inertia cardinality are supplied by their proved owners. -/
@@ -57,16 +46,15 @@ theorem radical_exponent_dvd_finiteIdealTameOrder
     (π : A) (hπ : Irreducible π) (γ : B)
     (hγ : γ ^ n = algebraMap A B π) :
     n ∣ finiteIdealTameOrder B (B ≃ₐ[A] B) Q hQ := by
-  have hnzero : n ≠ 0 := by
-    intro hz
-    apply hn.ne_zero
-    rw [hz, Nat.cast_zero]
   have he : n ∣ Q.ramificationIdx A :=
-    exponent_dvd_ramificationIdx_of_uniformizer_pow_eq Q π hπ n hnzero γ hγ
+    Stacks.FundamentalGroup.dvd_ramificationIdx_of_pow_eq_algebraMap hπ hγ Q
   obtain ⟨r, hr⟩ := finiteIdealWildOrder_exists_expChar_pow A B Q hQ
   have hcoprime : Nat.Coprime n (finiteIdealWildOrder B (B ≃ₐ[A] B) Q hQ) := by
     rw [hr]
-    exact (natCast_isUnit_coprime_idealResidue A B Q n hn).pow_right r
+    have hnQ : IsUnit (n : Q.ResidueField) := by
+      simpa only [map_natCast] using
+        hn.map ((algebraMap B Q.ResidueField).comp (algebraMap A B))
+    exact (Stacks.EtaleCohomology.coprime_ringExpChar_of_isUnit hnQ).pow_right r
   obtain ⟨f, hf⟩ :=
     finiteIdealTameOrder_mul_wildOrder_eq_ramificationIdx_mul A B Q hQ (B ≃ₐ[A] B)
   apply hcoprime.dvd_of_dvd_mul_right

@@ -38,7 +38,7 @@ variable {K : Type u} [Field K] [IsSepClosed K]
   [IsProper f] [Smooth f] [GeometricallyConnected f]
 
 private theorem multiplication_data (G : RelativeGroupLaw K f) :
-    let e := (G.one (𝟙 (Spec (.of K)))).1
+    let e := (G.one (𝟙 (Spec (.of K)))).val
     let z := pullback.lift e e (rfl : e ≫ f = e ≫ f)
     let P := pointedFundamentalGroupHom (pullback.fst f f) z e
       (pullback.lift_fst _ _ _)
@@ -48,7 +48,7 @@ private theorem multiplication_data (G : RelativeGroupLaw K f) :
       G.unitPoint_comp_mulRight_idPoint
     (∀ a, M a = P a * Q a) ∧ (∀ a b : π₁ᵉᵗ(e), a * b = b * a) := by
   intro e z P Q M
-  have he : e ≫ f = 𝟙 _ := (G.one (𝟙 (Spec (.of K)))).2
+  have he : e ≫ f = 𝟙 _ := (G.one (𝟙 (Spec (.of K)))).property
   have hA : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
   have hN : IsLocallyNoetherian A := LocallyOfFiniteType.isLocallyNoetherian f
   have hz₁ : z ≫ pullback.fst f f = e := pullback.lift_fst _ _ _
@@ -153,18 +153,18 @@ private theorem multiplication_data (G : RelativeGroupLaw K f) :
 /-- The actual fundamental group at the unit of a proper smooth geometrically
 connected group scheme over a separably closed field is commutative. -/
 theorem fundamentalGroup_mul_comm (G : RelativeGroupLaw K f)
-    (a b : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) : a * b = b * a :=
+    (a b : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) : a * b = b * a :=
   (multiplication_data G).2 a b
 
 /-- The actual pointed fundamental-group map of multiplication by `n` is
 the `n`th power map at the unit basepoint. -/
 theorem pointedFundamentalGroupHom_schemeNsmul (G : RelativeGroupLaw K f) (n : ℕ)
-    (a : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) :
+    (a : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) :
     pointedFundamentalGroupHom (G.schemeNsmul n)
-      (G.one (𝟙 (Spec (.of K)))).1 (G.one (𝟙 (Spec (.of K)))).1
+      (G.one (𝟙 (Spec (.of K)))).val (G.one (𝟙 (Spec (.of K)))).val
       (G.unit_comp_schemeNsmul n) a = a ^ n := by
-  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).1
-  have he : e ≫ f = 𝟙 _ := (G.one (𝟙 (Spec (.of K)))).2
+  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).val
+  have he : e ≫ f = 𝟙 _ := (G.one (𝟙 (Spec (.of K)))).property
   have hA : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
   let z : Spec (.of K) ⟶ pullback f f := pullback.lift e e rfl
   have hz₁ : z ≫ pullback.fst f f = e := pullback.lift_fst _ _ _
@@ -178,7 +178,7 @@ theorem pointedFundamentalGroupHom_schemeNsmul (G : RelativeGroupLaw K f) (n : �
   induction n with
   | zero =>
     have hzero : G.schemeNsmul 0 = f ≫ e := by
-      change (G.nsmul f 0 idPoint).1 = f ≫ e
+      change (G.nsmul f 0 idPoint).val = f ≫ e
       rw [G.nsmul_zero]
       exact (congrArg Subtype.val
         (G.one_natural (𝟙 (Spec (.of K))) f f (Category.comp_id f))).symm

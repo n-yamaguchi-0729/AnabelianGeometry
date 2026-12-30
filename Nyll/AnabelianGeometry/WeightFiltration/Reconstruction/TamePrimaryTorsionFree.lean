@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,8 +21,6 @@ open EtaleFundamentalGroups.Tame
 open ProCGroups.Abelian
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- Each actual abelian pro-primary tame quotient of a geometric curve is
 p-adic torsion-free, including in residue characteristic zero. -/

@@ -8,8 +8,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.FiniteFieldLangPoints
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.Morphisms.QuasiFinite
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Properties
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -57,18 +57,19 @@ theorem finiteFieldLangMap_comp_fst :
   have hF : baseChangePointToBase b (finiteFieldFrobeniusOver k Ω A) =
       NeronModelInfra.schemeHomOverComp x (originalFiniteFieldFrobeniusOver k A) := by
     apply Subtype.ext
-    simpa only [baseChangePointToBase_coe, NeronModelInfra.schemeHomOverComp_coe,
-      schemeHomOverId_coe, Category.id_comp, x, originalFiniteFieldFrobeniusOver,
-      finiteFieldFrobeniusOver] using Scheme.constantBaseChangeFrobenius_fst k Ω A
+    exact (Scheme.constantBaseChangeFrobenius_fst k Ω A).trans
+      (congrArg (· ≫ (originalFiniteFieldFrobeniusOver k A).val)
+        (Category.id_comp (pullback.fst f b)).symm)
   have h := congrArg (baseChangePointToBase b)
     ((G.baseChange b).langMap_eq_mul_inv (hc.baseChange b)
       (finiteFieldFrobeniusOver k Ω A))
-  rw [baseChangePointToBase_mul, baseChangePointToBase_inv, hF] at h
-  have h' := h.trans
+  rw [baseChangePointToBase_mul, baseChangePointToBase_inv] at h
+  have hmul := congrArg (fun t => G.mul (g ≫ b) t (G.inv (g ≫ b) x)) hF
+  have h' := (h.trans hmul).trans
     (G.comp_langMap hc (originalFiniteFieldFrobeniusOver k A) x).symm
-  simpa only [baseChangePointToBase_coe, NeronModelInfra.schemeHomOverComp_coe,
-    schemeHomOverId_coe, Category.id_comp, x, finiteFieldLangMap,
-    originalFiniteFieldLangMap] using congrArg Subtype.val h'
+  exact (congrArg Subtype.val h').trans
+    (congrArg (· ≫ (originalFiniteFieldLangMap k A G hc).val)
+      (Category.id_comp (pullback.fst f b)))
 
 /-- The square identifying the geometric Lang map is cartesian. -/
 theorem finiteFieldLangMap_isPullback :
@@ -105,8 +106,12 @@ theorem originalFiniteFieldLangMap_finite_etale [IsAlgClosed Ω]
     rw [(originalFiniteFieldLangMap k A G hc).property]
     exact hA.proper
   have : IsProper (originalFiniteFieldLangMap k A G hc).val := IsProper.of_comp _ f
+  have : Unramified (originalFiniteFieldLangMap k A G hc).val :=
+    (unramified_iff_locallyOfFiniteType_and_formallyUnramified
+      (originalFiniteFieldLangMap k A G hc).val).mpr
+      ⟨inferInstance, inferInstance⟩
   have : LocallyQuasiFinite (originalFiniteFieldLangMap k A G hc).val :=
-    LocallyQuasiFinite.of_formallyUnramified_of_locallyOfFiniteType _
+    locallyQuasiFinite_of_unramified (originalFiniteFieldLangMap k A G hc).val
   exact ⟨IsFinite.of_isProper_of_locallyQuasiFinite _, he⟩
 
 private local instance constantSpecOver : (Spec (.of Ω)).Over (Spec (.of k)) := ⟨b⟩

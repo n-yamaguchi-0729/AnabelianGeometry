@@ -9,7 +9,7 @@ module
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleComapZeroSchemeIdeal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleCoeffIdealLeIdealZeroSchemeIdealEq
-public import Nyll.SchemeTheory.Divisors.StalkIdealSupport
+public import Nyll.SchemeTheory.Divisors.SubschemeStalk
 
 /-! # Equality of sections on a closed subscheme retains its full ideal -/
 
@@ -42,14 +42,14 @@ theorem zeroSchemeIdeal_zero : zeroSchemeIdeal (0 : 𝟙_ X.Modules ⟶ L) = ⊥
   intro U
   rw [coeffIdeal, Ideal.span_le]
   rintro _ ⟨φ, rfl⟩
-  change coeff (0 : 𝟙_ X.Modules ⟶ L) U.1 φ = 0
-  have hc : ofUnitSection ⊤ (φ.app ⊤ (restrictSection (0 : 𝟙_ X.Modules ⟶ L) U.1)) = 0 :=
+  change coeff (0 : 𝟙_ X.Modules ⟶ L) U.val φ = 0
+  have hc : ofUnitSection ⊤ (φ.app ⊤ (restrictSection (0 : 𝟙_ X.Modules ⟶ L) U.val)) = 0 :=
     (φ.app ⊤).hom.map_zero
-  exact (congrArg U.1.topIso.hom.hom hc).trans (map_zero U.1.topIso.hom.hom)
+  exact (congrArg U.val.topIso.hom.hom hc).trans (map_zero U.val.topIso.hom.hom)
 
 /-- Pullback preserves subtraction of global line-bundle sections. -/
 theorem pullbackSection_sub (i : Y ⟶ X) (s t : 𝟙_ X.Modules ⟶ L) :
-    pullbackSection i (s - t) = pullbackSection i s - pullbackSection i t := by
+    pullbackUnitHom i (s - t) = pullbackUnitHom i s - pullbackUnitHom i t := by
   have hmap : (Scheme.Modules.pullback i).map (s - t) =
       (Scheme.Modules.pullback i).map s - (Scheme.Modules.pullback i).map t :=
     Functor.map_sub (Scheme.Modules.pullback i) (f := s) (g := t)
@@ -61,7 +61,7 @@ theorem pullbackSection_sub (i : Y ⟶ X) (s t : 𝟙_ X.Modules ⟶ L) :
 kernel of the morphism. -/
 theorem IsInvertible.zeroSchemeIdeal_le_ker_of_pullback_zero
     (hL : Scheme.Modules.IsInvertible L) (i : Y ⟶ X)
-    (s : 𝟙_ X.Modules ⟶ L) (hs : pullbackSection i s = 0) :
+    (s : 𝟙_ X.Modules ⟶ L) (hs : pullbackUnitHom i s = 0) :
     zeroSchemeIdeal s ≤ i.ker := by
   rw [← Scheme.IdealSheafData.map_bot i,
     Scheme.IdealSheafData.le_map_iff_comap_le,
@@ -72,7 +72,7 @@ subscheme ideal, with no replacement by its radical. -/
 theorem IsInvertible.zeroSchemeIdeal_sub_le_of_pullback_eq
     (hL : Scheme.Modules.IsInvertible L) (I : X.IdealSheafData)
     (s t : 𝟙_ X.Modules ⟶ L)
-    (hst : pullbackSection I.subschemeι s = pullbackSection I.subschemeι t) :
+    (hst : pullbackUnitHom I.subschemeι s = pullbackUnitHom I.subschemeι t) :
     zeroSchemeIdeal (s - t) ≤ I := by
   rw [← I.ker_subschemeι]
   apply hL.zeroSchemeIdeal_le_ker_of_pullback_zero I.subschemeι (s - t)
@@ -83,40 +83,40 @@ difference in the full ideal of the original closed subscheme. -/
 theorem IsInvertible.coeff_sub_mem_ideal_of_pullback_eq
     (hL : Scheme.Modules.IsInvertible L) (I : X.IdealSheafData)
     (s t : 𝟙_ X.Modules ⟶ L)
-    (hst : pullbackSection I.subschemeι s = pullbackSection I.subschemeι t)
-    (U : X.affineOpens) (φ : L.restrict U.1.ι ⟶ 𝟙_ (U.1 : Scheme.{u}).Modules) :
-    coeff s U.1 φ - coeff t U.1 φ ∈ I.ideal U := by
+    (hst : pullbackUnitHom I.subschemeι s = pullbackUnitHom I.subschemeι t)
+    (U : X.affineOpens) (φ : L.restrict U.val.ι ⟶ 𝟙_ (U.val : Scheme.{u}).Modules) :
+    coeff s U.val φ - coeff t U.val φ ∈ I.ideal U := by
   have hle := hL.zeroSchemeIdeal_sub_le_of_pullback_eq I s t hst
   apply hle U
   rw [← coeff_sub]
   exact (hL.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq (s - t)).1 U
-    (coeff_mem_coeffIdeal (s - t) U.1 φ)
+    (coeff_mem_coeffIdeal (s - t) U.val φ)
 
 /-- The same full-ideal containment holds in every actual scheme stalk. -/
 theorem IsInvertible.coeff_germ_sub_mem_stalkIdeal_of_pullback_eq
     (hL : Scheme.Modules.IsInvertible L) (I : X.IdealSheafData)
     (s t : 𝟙_ X.Modules ⟶ L)
-    (hst : pullbackSection I.subschemeι s = pullbackSection I.subschemeι t)
-    (U : X.affineOpens) (φ : L.restrict U.1.ι ⟶ 𝟙_ (U.1 : Scheme.{u}).Modules)
-    (x : X) (hx : x ∈ U.1) :
-    X.presheaf.germ U.1 x hx (coeff s U.1 φ) -
-      X.presheaf.germ U.1 x hx (coeff t U.1 φ) ∈ I.stalkIdeal x := by
+    (hst : pullbackUnitHom I.subschemeι s = pullbackUnitHom I.subschemeι t)
+    (U : X.affineOpens) (φ : L.restrict U.val.ι ⟶ 𝟙_ (U.val : Scheme.{u}).Modules)
+    (x : X) (hx : x ∈ U.val) :
+    X.presheaf.germ U.val x hx (coeff s U.val φ) -
+      X.presheaf.germ U.val x hx (coeff t U.val φ) ∈ I.stalkIdeal x := by
   rw [← map_sub]
   exact I.map_ideal_le_stalkIdeal x U hx
-    (Ideal.mem_map_of_mem (X.presheaf.germ U.1 x hx).hom
+    (Ideal.mem_map_of_mem (X.presheaf.germ U.val x hx).hom
       (hL.coeff_sub_mem_ideal_of_pullback_eq I s t hst U φ))
 
 /-- The germ of the coefficient in an actual frame is a unit wherever the
 section has no zero. -/
 theorem IsInvertible.isUnit_coeff_germ_of_notMem_support
     (hL : Scheme.Modules.IsInvertible L) (s : 𝟙_ X.Modules ⟶ L)
-    (U : X.affineOpens) (τ : L.restrict U.1.ι ≅ 𝟙_ (U.1 : Scheme.{u}).Modules)
-    (x : X) (hx : x ∈ U.1) (hs : x ∉ (zeroSchemeIdeal s).support) :
-    IsUnit (X.presheaf.germ U.1 x hx (coeff s U.1 τ.hom)) := by
+    (U : X.affineOpens) (τ : L.restrict U.val.ι ≅ 𝟙_ (U.val : Scheme.{u}).Modules)
+    (x : X) (hx : x ∈ U.val) (hs : x ∉ (zeroSchemeIdeal s).support) :
+    IsUnit (X.presheaf.germ U.val x hx (coeff s U.val τ.hom)) := by
   apply Ideal.span_singleton_eq_top.mp
   rw [← Set.image_singleton, ← Ideal.map_span,
     ← ((hL.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq s).2 U τ).1,
     ← (zeroSchemeIdeal s).stalkIdeal_eq_map_ideal x U hx]
-  exact ((zeroSchemeIdeal s).stalkIdeal_eq_top_iff_notMem_support x).mpr hs
+  exact (zeroSchemeIdeal s).stalkIdeal_eq_top_of_notMem_support hs
 
 end AlgebraicGeometry.Scheme.Modules

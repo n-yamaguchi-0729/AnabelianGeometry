@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -56,8 +55,8 @@ theorem modulusPicardZero_of_fieldRestrictions
       change (κ.hom ≫ toProdSpec a) ≫ pullback.snd a (𝟙 _) = _
       rw [Category.assoc]
       change κ.hom ≫ (pullback.lift (𝟙 _) a _ ≫ pullback.snd a (𝟙 _)) = _
-      rw [pullback.lift_snd]
-      exact pullbackLeftPullbackSndIso_hom_snd c t s
+      exact (congrArg (κ.hom ≫ ·) (pullback.lift_snd _ _ _)).trans
+        (pullbackLeftPullbackSndIso_hom_snd c t s)
     have hf : (e ≫ pullback.fst a (𝟙 _)) ≫ f =
         pullback.fst (pullback.snd c t) s := by
       rw [show e ≫ pullback.fst a (𝟙 _) = κ.hom from by

@@ -22,8 +22,6 @@ open AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) [GeometricallyIntegral M.toBase]
@@ -35,7 +33,7 @@ theorem rigidifiedZeroClassEquiv_classAbel_of_degree_one
     (v₀ w : Place K F) (h₀ : M.cartierModulus I hI v₀ = 0)
     (hw : M.cartierModulus I hI w = 0) (hd₀ : v₀.deg = 1) (hdw : w.deg = 1) :
     (M.rigidifiedZeroClassEquiv I hI 𝒱
-      ((M.cartierModulus I hI).classAbel v₀ h₀ hd₀ w)).1 =
+      ((M.cartierModulus I hI).classAbel v₀ h₀ hd₀ w)).val =
         Additive.ofMul
           (classOf (M.rigidifiedPointBundle I hI w hw) /
             classOf (M.rigidifiedPointBundle I hI v₀ h₀)) := by
@@ -52,7 +50,7 @@ theorem rigidifiedZeroClassEquiv_classAbel [IsAlgClosed K]
     (v₀ w : Place K F) (h₀ : M.cartierModulus I hI v₀ = 0)
     (hw : M.cartierModulus I hI w = 0) :
     (M.rigidifiedZeroClassEquiv I hI 𝒱
-      ((M.cartierModulus I hI).classAbel v₀ h₀ (M.place_deg_eq_one v₀) w)).1 =
+      ((M.cartierModulus I hI).classAbel v₀ h₀ (M.place_deg_eq_one v₀) w)).val =
         Additive.ofMul
           (classOf (M.rigidifiedPointBundle I hI w hw) /
             classOf (M.rigidifiedPointBundle I hI v₀ h₀)) :=

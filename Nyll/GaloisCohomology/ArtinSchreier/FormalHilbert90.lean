@@ -38,12 +38,12 @@ theorem formalHilbert90_absolute_of_charP [CharP K p]
     FormalHilbert90 θ := by
   let e := ValuationTheory.Completion.separableClosureAutContinuousEquiv K
   let θs : Orientation p Gal(SeparableClosure K/K) :=
-    θ.comp (e.symm : Gal(SeparableClosure K/K) →ₜ* Gal(AlgebraicClosure K/K))
+    θ.comp (ContinuousMonoidHom.ofClass e.symm)
   have hs : FormalHilbert90 θs :=
     formalHilbert90_galois_of_charP p K (SeparableClosure K) θs
       (fun g => hθ (e.symm g))
   have h := formalHilbert90_comp_continuousMulEquiv θs e hs
-  have heq : θs.comp (e : Gal(AlgebraicClosure K/K) →ₜ* Gal(SeparableClosure K/K)) = θ := by
+  have heq : θs.comp (ContinuousMonoidHom.ofClass e) = θ := by
     apply ContinuousMonoidHom.ext
     intro g
     change θ (e.symm (e g)) = θ g

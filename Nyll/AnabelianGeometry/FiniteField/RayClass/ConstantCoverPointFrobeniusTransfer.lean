@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,7 +26,7 @@ namespace EtaleFundamentalGroups.Tame
 universe u
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
-  Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+  Inertia.smoothOpenCurve AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosure k κ] [IsAlgClosed κ] [IsSepClosure k κ] [IsSepClosed κ]

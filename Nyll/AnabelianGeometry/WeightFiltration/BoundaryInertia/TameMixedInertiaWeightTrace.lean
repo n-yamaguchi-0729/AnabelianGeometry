@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,10 +60,10 @@ theorem rationalCompactificationRange_iff_primaryEvaluation
     (j : X ⟶ C) [IsOpenImmersion j] {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (xi : Spec (.of Ω) ⟶ X) (ℓ : ℕ) [Fact ℓ.Prime]
     (a : rationalEllAdicCohomology ℓ X 1) :
-    a ∈ LinearMap.range (rationalEllAdicPullback j ℓ 1) ↔
+    a ∈ LinearMap.range (rationalEllAdicCohomologyPullback ℓ j 1) ↔
       ∀ z ∈ (AbelianProPQuotient.map ℓ (fundamentalGroupHom j xi)).toMonoidHom.ker,
         primaryCharacterEvaluation ℓ z (rationalEllAdicH1TensorCharacterEquiv xi ℓ a) = 0 := by
-  change (∃ b, rationalEllAdicPullback j ℓ 1 b = a) ↔ _
+  change (∃ b, rationalEllAdicCohomologyPullback ℓ j 1 b = a) ↔ _
   rw [AnabelianGeometry.FiniteField.rationalH1_exists_compactificationPullback_iff_ker_le
     j xi ℓ a]
   let f := fundamentalGroupHom j xi
@@ -100,9 +100,10 @@ theorem exists_rationalH1Equiv_of_primaryDeckComparison
       e (AbelianProPQuotient.map ℓ (autHomOfCompIso (FiniteEtale.pullback dX) tX) a) =
         AbelianProPQuotient.map ℓ (autHomOfCompIso (FiniteEtale.pullback dY) tY) (e a)) :
     ∃ E : rationalEllAdicCohomology ℓ X 1 ≃ₗ[ℚ_[ℓ]] rationalEllAdicCohomology ℓ Y 1,
-      (∀ a, a ∈ LinearMap.range (rationalEllAdicPullback jX ℓ 1) ↔
-        E a ∈ LinearMap.range (rationalEllAdicPullback jY ℓ 1)) ∧
-      (∀ a, E (rationalEllAdicPullback dX ℓ 1 a) = rationalEllAdicPullback dY ℓ 1 (E a)) := by
+      (∀ a, a ∈ LinearMap.range (rationalEllAdicCohomologyPullback ℓ jX 1) ↔
+        E a ∈ LinearMap.range (rationalEllAdicCohomologyPullback ℓ jY 1)) ∧
+      (∀ a, E (rationalEllAdicCohomologyPullback ℓ dX 1 a) =
+        rationalEllAdicCohomologyPullback ℓ dY 1 (E a)) := by
   let I := rationalEllAdicH1TensorCharacterEquiv xi ℓ
   let J := rationalEllAdicH1TensorCharacterEquiv eta ℓ
   let R := (primaryPadicCharacterEquiv ℓ e.symm).baseChange ℤ_[ℓ] ℚ_[ℓ] _ _
@@ -154,10 +155,10 @@ theorem exists_rationalH1Equiv_of_primaryDeckComparison
         exact congrArg (fun ψ => t ⊗ₜ[ℤ_[ℓ]] ψ) (LinearMap.congr_fun hh χ)
       exact LinearMap.congr_fun hr z
     have hX (a : rationalEllAdicCohomology ℓ X 1) :
-        I (rationalEllAdicPullback dX ℓ 1 a) = fQ (I a) :=
+        I (rationalEllAdicCohomologyPullback ℓ dX 1 a) = fQ (I a) :=
       LinearMap.congr_fun (rationalEllAdicH1TensorCharacter_pointedPullback dX xi xi tX ℓ) a
     have hY (a : rationalEllAdicCohomology ℓ Y 1) :
-        J (rationalEllAdicPullback dY ℓ 1 a) = gQ (J a) :=
+        J (rationalEllAdicCohomologyPullback ℓ dY 1 a) = gQ (J a) :=
       LinearMap.congr_fun (rationalEllAdicH1TensorCharacter_pointedPullback dY eta eta tY ℓ) a
     intro a
     apply J.injective

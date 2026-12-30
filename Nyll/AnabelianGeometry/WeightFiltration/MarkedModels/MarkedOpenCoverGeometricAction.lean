@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -65,8 +65,8 @@ variable {P Q : Type u}
 local notation "V" => markedOpenCoverImage e W
 local notation "D" => π.toMonoidHom.ker
 local notation "E" => ρ.toMonoidHom.ker
-local notation "B₀" => OpenSubgroup.comap (Subgroup.subtype D) continuous_subtype_val W
-local notation "C₀" => OpenSubgroup.comap (Subgroup.subtype E) continuous_subtype_val V
+local notation "B₀" => OpenSubgroup.comap (Subgroup.subtype D) continuous_subtypeVal W
+local notation "C₀" => OpenSubgroup.comap (Subgroup.subtype E) continuous_subtypeVal V
 local notation "B" => OpenSubgroup.toSubgroup B₀
 local notation "C" => OpenSubgroup.toSubgroup C₀
 local notation "q" => MonoidHom.comp (ContinuousMonoidHom.toMonoidHom π)

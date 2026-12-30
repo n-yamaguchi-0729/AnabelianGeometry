@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -22,8 +21,7 @@ is compared with the literal root of the original generic Kummer algebra.
 This retained comparison is necessary to identify the previously constructed
 root-scaling automorphisms on geometric fibers.
 
-The local sections are supplied by the existing Kummer normalization theorem,
-whose Anthropic FLT attribution is retained in its original source file.
+The local sections are supplied by the existing Kummer normalization theorem.
 -/
 
 @[expose] public section
@@ -53,7 +51,7 @@ theorem exists_kummer_root_chart (hn : IsUnit ((n : ℕ) : K)) (x : X) :
     let N := f.normalization
     let π := f.fromNormalization
     let A := AdjoinRoot (Polynomial.X ^ (n : ℕ) -
-      Polynomial.C (j.functionFieldMap hj (M.ffEquiv (w.val : F))) : Polynomial X.functionField)
+      Polynomial.C (j.denseFieldMap hj (M.ffEquiv (w.val : F))) : Polynomial X.functionField)
     ∃ (V : X.Opens) (_hV : IsAffineOpen V), x ∈ V ∧
       ∃ (h : X.functionField) (_hh : h ≠ 0) (v : Γ(X, V)), IsUnit v ∧
         ∃ T : Γ(N, π ⁻¹ᵁ V),
@@ -74,7 +72,7 @@ theorem exists_kummer_root_chart (hn : IsUnit ((n : ℕ) : K)) (x : X) :
   have hnorm : ∀ y : X, IsIntegrallyClosed (X.presheaf.stalk y) :=
     fun y => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) y).2
   obtain ⟨r, U, h, hU, hh, hdiv⟩ := exists_finite_kummer_unit_cover n
-    (j.functionFieldMap hj (M.ffEquiv (w.val : F)))
+    (j.denseFieldMap hj (M.ffEquiv (w.val : F)))
     (M.exists_open_stalk_kummer_unit S n w j hj hinterior)
   have hx : x ∈ (⨆ i, U i) := hU.symm ▸ Set.mem_univ x
   have haex : ∃ a, x ∈ U a := Opens.mem_iSup.mp hx
@@ -91,8 +89,8 @@ theorem exists_kummer_root_chart (hn : IsUnit ((n : ℕ) : K)) (x : X) :
   have : Nonempty V := ⟨⟨x, hxV⟩⟩
   refine ⟨V, hV, hxV, h a, hh a, ?_⟩
   exact exists_affine_root_coordinate (R := K) (X := X) (j ≫ M.toBase) hnorm n hn
-    (j.functionFieldMap hj (M.ffEquiv (w.val : F)))
-    (h a) ((map_ne_zero (j.functionFieldMap hj)).mpr
+    (j.denseFieldMap hj (M.ffEquiv (w.val : F)))
+    (h a) ((map_ne_zero (j.denseFieldMap hj)).mpr
       ((map_ne_zero M.ffEquiv).mpr (Units.ne_zero w.val))) (hh a) V hV
     (fun y hy => hdiv a y (hVU hy))
 

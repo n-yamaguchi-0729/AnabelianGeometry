@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -154,16 +154,14 @@ theorem exists_cofinal_finiteConstantComposita_map_eq
   refine ⟨E₂, hE₂, hDE₁.trans hE₁E₂, ?_⟩
   intro E finiteE hE₂E
   have : Finite E := Module.finite_of_finite k
-  have hforwardE := hforward.trans
-    (finiteConstantCompositum_mono (hE₁E₂.trans hE₂E))
-  have hbackwardE := hbackward.trans (finiteConstantCompositum_mono hE₂E)
   have hcoeffInv (a : κ) :
       φ.symm (algebraMap κ L₂ a) = algebraMap κ L₁ (σ.symm a) := by
     apply φ.injective
     rw [RingEquiv.apply_symm_apply, hcoeff, RingEquiv.apply_symm_apply]
-  have hf := finiteConstantCompositum_map_le E σ.toRingHom φ.toRingHom hcoeff hforwardE
+  have hf := finiteConstantCompositum_map_le E σ.toRingHom φ.toRingHom hcoeff
+    (fun _ hx ↦ finiteConstantCompositum_mono (F := F₂) (L := L₂) (hE₁E₂.trans hE₂E) (hforward hx))
   have hg := finiteConstantCompositum_map_le E σ.symm.toRingHom φ.symm.toRingHom
-    hcoeffInv hbackwardE
+    hcoeffInv (fun _ hx ↦ finiteConstantCompositum_mono (F := F₁) (L := L₁) hE₂E (hbackward hx))
   apply le_antisymm hf
   intro x hx
   exact ⟨φ.symm x, hg ⟨x, hx, rfl⟩, φ.apply_symm_apply x⟩

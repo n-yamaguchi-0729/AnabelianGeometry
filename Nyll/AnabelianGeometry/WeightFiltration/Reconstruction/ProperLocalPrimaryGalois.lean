@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -108,8 +108,8 @@ theorem properCompleteGeometricSpecialization_primary_geometricGaloisAut
   rw [hσ, AbelianProPQuotient.map_apply_mk, AbelianProPQuotient.map_apply_mk]
   let E := fundamentalGroupEquivProperCompleteGeometricClosedFiber R f s ι hs ys
   let B := (AbelianProPQuotient.mk p (π₁ᵉᵗ(ys))).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom E.symm).comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp Q))
+    ((ContinuousMonoidHom.ofClass E.symm).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp Q))
   have hB (r : π₁ᵉᵗ(y)) :
       B (fundamentalGroupHom pr y r) =
         AbelianProPQuotient.mk p (π₁ᵉᵗ(ys)) (sp (back r)) := by

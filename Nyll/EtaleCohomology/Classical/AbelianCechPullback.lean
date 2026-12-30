@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,7 +15,8 @@ public import Nyll.EtaleCohomology.Classical.FreeAbelianCechSheaves
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYonedaPullback
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
@@ -34,10 +35,15 @@ pullback, including its constant integer source.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
+open Stacks.EtaleCohomology (coverPreserving_smallEtaleBaseChange)
 open AlgebraicGeometry CategoryTheory Limits Abelian
 
 namespace EtaleCohomology
@@ -46,7 +52,7 @@ variable {X Y : Scheme.{u}} (p : X ⟶ Y)
   {T : Y.Etale} (hT : IsTerminal T) {V : Y.Etale} (f : V ⟶ T)
 
 local notation "L" => etaleAbelianPullback p
-local notation "B" => etaleBaseChange p
+local notation "B" => smallEtaleBaseChange p
 local notation "hB" => hT.isTerminalObj B T
 local notation "fB" => CategoryTheory.Functor.map B f
 local notation "s" =>
@@ -59,7 +65,7 @@ the actual étale base-change functor. -/
 theorem etaleBaseChange_singleton_covering
     (hf : Sieve.generate (Presieve.singleton f) ∈ Y.smallEtaleTopology T) :
     Sieve.generate (Presieve.singleton fB) ∈ X.smallEtaleTopology ((B).obj T) := by
-  have h := (etaleBaseChange_coverPreserving p).cover_preserve hf
+  have h := (coverPreserving_smallEtaleBaseChange p).cover_preserve hf
   simpa only [← Sieve.generate_map_eq_functorPushforward, Presieve.map_singleton] using h
 
 /-- Base change of the original augmentation preserves the original
@@ -158,28 +164,17 @@ theorem abelianCechFirstRelationMap_pullback :
   apply (cancel_mono ((L).map
     (kernel.ι (abelianCechUnitAugmentation Y.smallEtaleTopology hT f)))).mp
   rw [Category.assoc, abelianCechAugmentationKernelPullback_comp,
-    ← Category.assoc, abelianCechFirstRelationMap_comp,
-    Category.assoc, ← Functor.map_comp, abelianCechFirstRelationMap_comp,
+    ← Category.assoc, abelianCechFirstRelationMap, kernel.lift_ι,
+    Category.assoc, ← Functor.map_comp, abelianCechFirstRelationMap, kernel.lift_ι,
     abelianCechEdgePullback_boundary]
+  · exact (abelianCechUnitAugmentationComplex Y.smallEtaleTopology hT f).zero
+  · exact (abelianCechUnitAugmentationComplex X.smallEtaleTopology hB fB).zero
 
 /-- The actual edge comparison induces the second-kernel map. -/
 def abelianCechSecondKernelPullback :
     kernel (abelianCechFirstRelationMap X.smallEtaleTopology hB fB) ⟶
       (L).obj (kernel (abelianCechFirstRelationMap Y.smallEtaleTopology hT f)) :=
   CupTwoStepExtension.difference
-    (abelianCechFirstRelationSequence X.smallEtaleTopology hB fB)
-    ((abelianCechFirstRelationSequence Y.smallEtaleTopology hT f).map L)
-    ((abelianCechFirstRelationSequence_shortExact Y.smallEtaleTopology hT f).map_of_exact L)
-    (abelianCechAugmentationKernelPullback p hT f hf) (abelianCechEdgePullback p f)
-    (abelianCechFirstRelationMap_pullback p hT f hf).symm
-
-/-- The second-kernel comparison retains the original inclusion. -/
-theorem abelianCechSecondKernelPullback_comp :
-    abelianCechSecondKernelPullback p hT f hf ≫
-        (L).map (kernel.ι (abelianCechFirstRelationMap Y.smallEtaleTopology hT f)) =
-      kernel.ι (abelianCechFirstRelationMap X.smallEtaleTopology hB fB) ≫
-        abelianCechEdgePullback p f :=
-  CupTwoStepExtension.difference_comp
     (abelianCechFirstRelationSequence X.smallEtaleTopology hB fB)
     ((abelianCechFirstRelationSequence Y.smallEtaleTopology hT f).map L)
     ((abelianCechFirstRelationSequence_shortExact Y.smallEtaleTopology hT f).map_of_exact L)

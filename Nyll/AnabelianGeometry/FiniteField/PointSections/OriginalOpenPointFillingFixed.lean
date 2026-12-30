@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -93,7 +93,7 @@ theorem originalAffineArithmeticFirstKernel_frobenius_fixed_eq_one
       MulAut.conjNormal δ a = a → a = 1 := by
   let Z := pullback c (specMap k κ)
   let cκ := baseChange k c κ
-  have : IsIntegral Z := isIntegral_pullback_Spec_field k c b
+  have : IsIntegral Z := isIntegral_pullback_Spec_field b
   let F := Z.functionField
   let : Algebra κ F := (baseToFunctionField cκ).toAlgebra
   have : IsCurveOver κ F :=

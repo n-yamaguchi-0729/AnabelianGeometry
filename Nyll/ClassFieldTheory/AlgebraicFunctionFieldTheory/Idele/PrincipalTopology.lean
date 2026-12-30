@@ -126,7 +126,7 @@ instance principalSubgroupDiscreteTopology : DiscreteTopology (principalSubgroup
         rw [sub_self, map_zero]
         exact zero_lt_one
   rw [← hpre]
-  exact hU.preimage continuous_subtype_val
+  exact hU.preimage continuous_subtypeVal
 
 /-- The principal ideles form a closed subgroup of the all-place idele group. -/
 theorem principalSubgroup_isClosed :

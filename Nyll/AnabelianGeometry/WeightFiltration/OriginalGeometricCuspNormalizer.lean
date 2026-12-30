@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,14 +24,8 @@ namespace AnabelianGeometry.WeightFiltration
 attribute [local instance] normalizationCommAlgGaloisAction
 attribute [local instance 2000] RatFunc.algebraSMul
 
-private theorem maximal_comap_ringEquiv
-    {A B : Type*} [CommRing A] [CommRing B]
-    (e : B ≃+* A) (Q : Ideal A) (hQ : Q.IsMaximal) :
-    (Q.comap e.toRingHom).IsMaximal := by
-  let : Q.IsMaximal := hQ
-  exact Ideal.comap_isMaximal_of_surjective e.toRingHom e.surjective
-
-private theorem pointed_identity_comp_toMonoidHom
+/-- Changing only the named geometric point leaves the pointed composite unchanged. -/
+theorem pointed_identity_comp_toMonoidHom
     {X Y : Scheme} [IsIntegral Y] {Ω : Type} [Field Ω] [IsSepClosed Ω]
     (u : Y ⟶ X) (x y : Spec (.of Ω) ⟶ Y) (z : Spec (.of Ω) ⟶ X)
     (hxy : x ≫ 𝟙 Y = y) (hyz : y ≫ u = z) (hxz : x ≫ u = z) :
@@ -50,7 +44,7 @@ private theorem pointed_identity_comp_toMonoidHom
 
 /-- The ambient integral-closure action and the stored normalization action
 have the same coefficients, hence the same inertia subgroup. -/
-private theorem normalization_inertia_eq_integralClosure_inertia
+theorem normalization_inertia_eq_integralClosure_inertia
     {A F Ω : Type*} [CommRing A] [Field F] [Field Ω]
     [Algebra A F] [IsFractionRing A F]
     [Algebra F Ω] [Algebra A Ω] [IsScalarTower A F Ω]
@@ -134,8 +128,8 @@ theorem original_ratFuncPlace_normalizer_full_image
   let e := ratFuncRationalPlaceNormalizationEquiv V hV W hord (Ω := Ω)
   let Qarith : Ideal (normalizationCommAlgCat V.toValuationSubring Ω) :=
     Qboundary.comap e.symm.toRingHom
-  let : Qarith.IsMaximal := maximal_comap_ringEquiv e.symm
-    (show Ideal (integralClosure W.toValuationSubring Ω) from Qboundary) hQboundary
+  let : Qarith.IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective e.symm.toRingHom e.symm.surjective (H := hQboundary)
   have hQback : Qarith.comap e.toRingHom = Qboundary := by
     ext b
     change e.symm (e b) ∈ Qboundary ↔ b ∈ Qboundary

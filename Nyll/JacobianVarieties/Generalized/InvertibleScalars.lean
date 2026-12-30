@@ -27,12 +27,6 @@ namespace AlgebraicGeometry.GeneralizedJacobian.Scalars
 
 variable {X : Scheme.{u}} (M : X.Modules)
 
-/-- Multiplication by global functions, as actual sheaf endomorphisms. -/
-def scalarEndHom : Γ(X, ⊤) →* End M where
-  toFun s := End.of (smulHom s M)
-  map_one' := End.ext (smulHom_one M)
-  map_mul' s t := End.ext (smulHom_mul s t M)
-
 variable {M} (hM : Scheme.Modules.IsInvertible M)
 
 include hM in
@@ -90,7 +84,7 @@ theorem frameRatio_scalar (e : M ≅ 𝟙_ X.Modules) (a : Γ(X, ⊤)ˣ) :
     apply CategoryTheory.Iso.ext
     change e.inv ≫ (smulHom (a : Γ(X, ⊤)) M ≫ e.hom) =
       smulHom (a : Γ(X, ⊤)) (𝟙_ X.Modules)
-    rw [smulHom_comp, e.inv_hom_id_assoc]
+    rw [Stacks.Perfect.FractionClass.smulHom_naturality, e.inv_hom_id_assoc]
   exact (congrArg (unitAutEquivUnits X) he).trans (unitAutEquivUnits_smulIso a)
 
 end AlgebraicGeometry.GeneralizedJacobian.Scalars

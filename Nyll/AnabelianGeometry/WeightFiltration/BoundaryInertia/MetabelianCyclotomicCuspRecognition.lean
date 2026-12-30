@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,7 +73,7 @@ variable
     (hjU : DenseRange jU)
     (hfield : algebraMap ((Limits.pullback (specMap k κ) (jX ≫ c₀) : Scheme)).functionField
       ((Limits.pullback (specMap k κ) (jX ≫ c₀) : Scheme)).functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (hUbase : jU ≫ M.toBase = Limits.pullback.fst (specMap k κ) (jX ≫ c₀))
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
@@ -280,7 +280,7 @@ theorem cyclotomicType_exists_unique_cuspNormalGenerator
     let hP := HasOpenNormalBasisInClass.of_surjective (FiniteGroupClass.pGroup_formation p)
       (metabelian_hasPGroupOpenNormalBasis Q p
         (proCResidualCoreQuotient_hasOpenNormalBasisInClass (FiniteGroupClass.pGroup_formation p)))
-      (ContinuousMonoidHom.toContinuousMonoidHom e) e.surjective
+      (ContinuousMonoidHom.ofClass e) e.surjective
     let D := retainedCuspInertia k κ c₀ jX M jU hjU hfield Qfamily π
     ∀ (I : ClosedSubgroup a.toMonoidHom.ker) (z : G),
       z ≠ 1 →
@@ -297,15 +297,15 @@ theorem cyclotomicType_exists_unique_cuspNormalGenerator
     (isCyclotomicType_iff_roots_action p a hP I α hαI).mp hcycl
   let J : ClosedSubgroup (ArithmeticProPMetabelianQuotient p q) :=
     ⟨(I : Subgroup a.toMonoidHom.ker).map a.toMonoidHom.ker.subtype,
-      (I.isClosed'.isCompact.image continuous_subtype_val).isClosed⟩
+      (I.isClosed'.isCompact.image continuous_subtypeVal).isClosed⟩
   let ι := (ContinuousMonoidHom.subtype a.toMonoidHom.ker).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom e)
-  let ψ := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp α
+    (ContinuousMonoidHom.ofClass e)
+  let ψ := (ContinuousMonoidHom.ofClass e.symm).comp α
   have hψ : ψ.toMonoidHom.range = (Subgroup.zpowers z).topologicalClosure := by
     change (e.symm.toMonoidHom.comp α.toMonoidHom).range = _
     rw [MonoidHom.range_comp, hα]
     exact (ContinuousMonoidHom.map_closure_zpowers
-      (ContinuousMonoidHom.toContinuousMonoidHom e.symm) (e z)).trans
+      (ContinuousMonoidHom.ofClass e.symm) (e z)).trans
       (congrArg (fun x : G => (Subgroup.zpowers x).topologicalClosure) (e.symm_apply_apply z))
   have hι (t : (primeToRootsSystem κ κ).inverseLimit) :
       ι (ψ t) = (α t : ArithmeticProPMetabelianQuotient p q) :=

@@ -36,17 +36,17 @@ variable {X : Scheme.{u}} [ConnectedSpace X] [IsLocallyNoetherian X]
 その核を、全ての境界惰性群を消す有限 Galois 商の核の共通部分として記述する。 -/
 theorem boundary_quotient_finite_cover
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport) :
-    ∃ hU : ConnectedSpace D.1.supportComplement,
-      letI : ConnectedSpace D.1.supportComplement := hU
+    ∃ hU : ConnectedSpace D.val.supportComplement,
+      letI : ConnectedSpace D.val.supportComplement := hU
       ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-        (point : Spec (CommRingCat.of Ω) ⟶ D.1.supportComplement),
-        Function.Surjective (fundamentalGroupHom D.1.supportComplement.ι point) ∧
-          (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker =
+        (point : Spec (CommRingCat.of Ω) ⟶ D.val.supportComplement),
+        Function.Surjective (fundamentalGroupHom D.val.supportComplement.ι point) ∧
+          (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker =
             boundaryUnramifiedKernelIntersection D point := by
-  let hU : ConnectedSpace D.1.supportComplement :=
+  let hU : ConnectedSpace D.val.supportComplement :=
     boundaryComplement_connectedSpace D hreg
   refine ⟨hU, ?_⟩
-  let : ConnectedSpace D.1.supportComplement := hU
+  let : ConnectedSpace D.val.supportComplement := hU
   intro Ω _ _ point
   refine ⟨boundaryComplement_fundamentalGroupHom_surjective D hreg point, ?_⟩
   exact le_antisymm
@@ -57,17 +57,17 @@ theorem boundary_quotient_finite_cover
 基本群の写像は全射となる。その核は各素成分の厳密局所惰性群の閉正規生成に等しい。 -/
 theorem fundamentalGroupHom_surjective_ker_eq_strictInertiaClosure
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport) :
-    ∃ hU : ConnectedSpace D.1.supportComplement,
-      letI : ConnectedSpace D.1.supportComplement := hU
+    ∃ hU : ConnectedSpace D.val.supportComplement,
+      letI : ConnectedSpace D.val.supportComplement := hU
       ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-        (point : Spec (CommRingCat.of Ω) ⟶ D.1.supportComplement),
-        Function.Surjective (fundamentalGroupHom D.1.supportComplement.ι point) ∧
-          (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker =
+        (point : Spec (CommRingCat.of Ω) ⟶ D.val.supportComplement),
+        Function.Surjective (fundamentalGroupHom D.val.supportComplement.ι point) ∧
+          (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker =
             boundaryStrictInertiaClosure D hreg point := by
-  let hU : ConnectedSpace D.1.supportComplement :=
+  let hU : ConnectedSpace D.val.supportComplement :=
     boundaryComplement_connectedSpace D hreg
   refine ⟨hU, ?_⟩
-  let : ConnectedSpace D.1.supportComplement := hU
+  let : ConnectedSpace D.val.supportComplement := hU
   intro Ω _ _ point
   refine ⟨boundaryComplement_fundamentalGroupHom_surjective D hreg point, ?_⟩
   exact le_antisymm

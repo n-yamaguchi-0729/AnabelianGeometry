@@ -1,14 +1,17 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkTensorLocal
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkFlat
 public import Mathlib.RingTheory.TensorProduct.Quotient
+public import Mathlib.FieldTheory.IsSepClosed
+import StacksFrontier.AlgebraicGeometry.Morphisms.WeaklyEtale.IndEtale
+import StacksFrontier.RingTheory.Etale.IndEtaleUniverse
+import StacksFrontier.RingTheory.WeaklyEtale.StrictlyHenselian
 
 /-! # Strictly Henselian closed sections of an actual geometric stalk -/
 
@@ -54,7 +57,7 @@ theorem geometricStalk_quotientEquiv_of_surjective
   let : IsLocalRing Q :=
     IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
   let qEquiv : (R ⧸ I) ≃ₐ[R] T :=
-    { q.quotientKerEquivOfSurjective hq with commutes' := fun _ ↦ rfl }
+    AlgEquiv.ofCommutes (q.quotientKerEquivOfSurjective hq) fun _ ↦ rfl
   let e : Q ≃+* B := (Algebra.TensorProduct.quotIdealMapEquivQuotTensor H I).toRingEquiv.trans
     (Algebra.TensorProduct.congr qEquiv AlgEquiv.refl).toRingEquiv
   have e_apply (r : R) : e (Ideal.Quotient.mk J (algebraMap R H r)) = algebraMap T B (q r) := by
@@ -74,20 +77,10 @@ theorem geometricStalk_quotientEquiv_of_surjective
     exact geometricStalkStructureMap_evaluation_apply φ r
   let : IsLocalHom (g.comp (algebraMap T B)) := g_comp ▸ inferInstanceAs (IsLocalHom ψ)
   let : IsLocalHom (algebraMap T B) := isLocalHom_of_comp _ g
-  let P := IsLocalRing.maximalIdeal B
-  let : P.LiesOver (IsLocalRing.maximalIdeal T) :=
-    ⟨(IsLocalRing.maximalIdeal_comap (algebraMap T B)).symm⟩
-  let : IsLocalization P.primeCompl B := IsLocalization.of_le_isUnit fun b hb ↦ by
-    change b ∉ IsLocalRing.maximalIdeal B at hb
-    change IsUnit b
-    simpa only [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not] using hb
-  have hLoc : Function.Bijective (algebraMap B (Localization.AtPrime P)) :=
-    IsLocalization.bijective P.primeCompl (algebraMap B _) (by
-      rw [Algebra.algebraMap_self, RingHom.comp_id])
-  have hTensor : Function.Bijective (algebraMap T B) := (hLoc.of_comp_iff' (algebraMap T B)).mp (by
-    change Function.Bijective ((algebraMap B (Localization.AtPrime P)).comp (algebraMap T B))
-    rw [← IsScalarTower.algebraMap_eq T B (Localization.AtPrime P)]
-    exact geometricStalk_tensor_localizationAtPrime_bijective (T := T) φ P)
+  have hTensor : Function.Bijective (algebraMap T B) :=
+    bijective_algebraMap_of_weaklyEtale_of_isLocalHom T B
+      (Algebra.weaklyEtale_of_ind_etale (StacksDraft.indEtale_tensorProduct T
+        (StacksDraft.indEtale_iff.mpr (geometricStalk_ind_etale φ))))
   refine ⟨(RingEquiv.ofBijective (algebraMap T B) hTensor).trans e.symm, fun r ↦ ?_⟩
   change e.symm (algebraMap T B (q r)) = Ideal.Quotient.mk J (algebraMap R H r)
   rw [← e_apply, e.symm_apply_apply]

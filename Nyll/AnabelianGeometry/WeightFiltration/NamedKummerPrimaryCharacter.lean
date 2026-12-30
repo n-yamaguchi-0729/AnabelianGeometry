@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ variable
     {X : Scheme} [IsIntegral X] [CompactSpace X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -123,7 +123,7 @@ theorem namedKummer_character_primary_transport
           h1AbelianCharacter A ξ₀ y a ^ (u.toZModPow m).val := by
   intro nz topo disc A y hkill χ hvalues
   let χ₀ := ((finitePrimaryCharacter p χ m hkill).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom α)).comp
+    (ContinuousMonoidHom.ofClass α)).comp
       (ContinuousMonoidHom.quotientMk (proCResidualCore (FiniteGroupClass.pGroup p) B₀))
   let b := boundaryPlaceInertiaHom M j hj hfield Q
   let r := (u.toZModPow m).val
@@ -142,7 +142,7 @@ theorem namedKummer_character_primary_transport
   let f : FiniteKummerH1 K X n →+ Additive (B₀ →ₜ* rootsOfUnity (n : ℕ) K) :=
     h1AbelianCharacterAddHom A ξ₀
   change (f (r • y)).toMul a = ((f y).toMul a) ^ r
-  simpa only [toMul_nsmul, ContinuousMonoidHom.pow_apply] using
+  simpa only [toMul_nsmul, pow_apply] using
     congrArg (fun g : Additive (B₀ →ₜ* rootsOfUnity (n : ℕ) K) => g.toMul a) (map_nsmul f r y)
 
 end AnabelianGeometry.WeightFiltration

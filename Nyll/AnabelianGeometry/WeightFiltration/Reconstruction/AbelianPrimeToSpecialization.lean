@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -160,7 +160,7 @@ theorem exists_arithmeticFactorization_of_relativeAbelianLift
   let e : (x ≫ j) ≫ b = x ≫ a :=
     (Category.assoc x j b).trans (congrArg (x ≫ ·) h.symm)
   let t₀ := eqToIso (congrArg fiber e) ≪≫ t
-  refine ⟨r.comp ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+  refine ⟨r.comp ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
     (fundamentalGroupHom b (x ≫ j))), fun z => ?_⟩
   exact congrArg r (relativePath_apply_of_factorization a j b h x y t z)
 

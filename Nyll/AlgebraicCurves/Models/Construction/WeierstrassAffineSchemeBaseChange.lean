@@ -58,7 +58,7 @@ def affineSchemeFunctionFieldEquivOver :
   let : IsDomain S := inferInstanceAs (IsDomain R)
   let : Algebra S (Spec S).functionField := AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec S
   let E := W.affineSchemeFunctionFieldEquiv
-  refine { E.toRingEquiv with commutes' := fun a => ?_ }
+  refine AlgEquiv.ofCommutes E.toRingEquiv fun a => ?_
   have hΓ : (W.affineSchemeToBase).appTop ((Scheme.ΓSpecIso (CommRingCat.of k)).inv a) =
       (Scheme.ΓSpecIso S).inv (algebraMap k R a) :=
     (congrArg (fun f : CommRingCat.of k ⟶ Γ(Spec S, ⊤) => f a)
@@ -66,7 +66,9 @@ def affineSchemeFunctionFieldEquivOver :
   change E (algebraMap k W.toAffine.FunctionField a) = baseToFunctionField W.affineSchemeToBase a
   rw [IsScalarTower.algebraMap_apply k S W.toAffine.FunctionField, E.commutes]
   change algebraMap S (Spec S).functionField (algebraMap k R a) = _
-  rw [baseToFunctionField, RingHom.comp_apply, RingHom.comp_apply, hΓ]
+  change _ = W.affineScheme.germToFunctionField ⊤
+    (W.affineSchemeToBase.appTop ((Scheme.ΓSpecIso (CommRingCat.of k)).inv a))
+  rw [hΓ]
   rfl
 
 end WeierstrassCurve

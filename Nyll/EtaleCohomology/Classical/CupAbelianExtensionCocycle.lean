@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -95,7 +95,8 @@ theorem abelianExtensionModuleCechCocycle_difference :
         hd).trans
         ((Category.assoc _ _ _).symm.trans
           (congrArg (fun z => z ≫ b)
-            (abelianCechFirstRelationMap_comp X.smallEtaleTopology hT f)))))
+            (kernel.lift_ι _ _
+              (abelianCechUnitAugmentationComplex X.smallEtaleTopology hT f).zero)))))
 
 /-- The actual difference is a module cocycle because the same
 original triangle boundary kills the abelian relation map. -/
@@ -167,7 +168,8 @@ theorem etaleCechH1Class_eq_abelianExtClass
       _ = _ := by
         change _ = abelianCechFirstRelationMap X.smallEtaleTopology hT f ≫
           (kernel.ι (abelianCechUnitAugmentation X.smallEtaleTopology hT f) ≫ b)
-        rw [← Category.assoc, abelianCechFirstRelationMap_comp]
+        rw [← Category.assoc, abelianCechFirstRelationMap, kernel.lift_ι]
+        exact (abelianCechUnitAugmentationComplex X.smallEtaleTopology hT f).zero
   let φ : A ⟶ ShortComplex.mk i p hip :=
     { τ₁ := k ≫ (Classical.forgetCoefficients.{u + 1, u, u, u}).map d
       τ₂ := b

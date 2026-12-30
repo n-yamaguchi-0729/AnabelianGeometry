@@ -11,6 +11,9 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.GenericPointGaloisQuoti
 public import Nyll.EtaleFundamentalGroups.Normalization.FiniteEtaleGenericFiber
 public import Nyll.SchemeTheory.Normalization.GenericFiber.GenericExtension
 public import Nyll.EtaleFundamentalGroups.Normalization.UnramifiedNormalization
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalUnramifiedTFAE
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Properties
+import StacksFrontier.AlgebraicGeometry.Morphisms.Normalization.EtaleNormalization
 
 /-!
 # Unramified subfields and the generic Galois kernel
@@ -40,7 +43,7 @@ theorem genericKernel_le_fixingSubgroup_of_etale_normalization
     (genericAbsoluteGaloisHom X).toMonoidHom.ker ≤ L.fixingSubgroup := by
   let f := X.genericExtensionMorphism L
   have hfinite : IsFinite f.fromNormalization :=
-    ((unramified_normalization_iff_etale_iff_finiteEtale X L).2.mp h).1
+    ((AlgebraicGeometry.etale_normalization_iff_finite_etale f).mp h).1
   apply (genericKernel_le_fixingSubgroup_iff_exists_finiteEtale_genericFiber X L).mpr
   refine ⟨f.normalization, f.fromNormalization, hfinite, h,
     (genericExtensionNormalizationFiberIso X L).symm, ?_⟩
@@ -91,12 +94,14 @@ theorem mem_genericKernelFixedField_iff_exists_unramified_finite_subfield
     have hfix : (genericAbsoluteGaloisHom X).toMonoidHom.ker ≤ L.fixingSubgroup :=
       (IntermediateField.le_fixedField_iff_le_fixingSubgroup _ L).mp hL
     have he := (etale_normalization_iff_genericKernel_le_fixingSubgroup X L).mpr hfix
-    exact ⟨L, inferInstance,
-      (unramified_normalization_iff_etale_iff_finiteEtale X L).1.mpr he,
+    exact ⟨L, inferInstance, ⟨inferInstance, inferInstance⟩,
       IntermediateField.subset_adjoin X.functionField {x} (Set.mem_singleton x)⟩
   · rintro ⟨L, hfinite, hunram, hx⟩
     let : FiniteDimensional X.functionField L := hfinite
-    have he := (unramified_normalization_iff_etale_iff_finiteEtale X L).1.mp hunram
+    have : IsNormal X := IsNormalIntegral.isNormal X
+    have criteria := normalization_unramified_tfae X L (X.genericExtensionMorphism L) rfl
+    have he := (criteria.out 1 2).mp
+      ((unramified_iff_locallyOfFiniteType_and_formallyUnramified _).mpr ⟨hunram.2, hunram.1⟩)
     have hfix := (etale_normalization_iff_genericKernel_le_fixingSubgroup X L).mp he
     exact ((IntermediateField.le_fixedField_iff_le_fixingSubgroup _ L).mpr hfix) hx
 

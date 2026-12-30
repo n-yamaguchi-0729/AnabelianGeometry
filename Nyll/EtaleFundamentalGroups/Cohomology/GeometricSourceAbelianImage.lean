@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
+
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceBasePointComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedMaps
 public import Nyll.ProCGroups.Abelian.TopologicalAbelianization
@@ -40,7 +42,7 @@ def geometricSourceAbelianHom (j : T ⟶ U) (xi : Spec (.of Ω) ⟶ T)
     (point : Spec (.of Ξ) ⟶ U) (t : fiber (xi ≫ j) ≅ fiber point) :
     π₁ᵉᵗ(xi) →ₜ* TopologicalAbelianization π₁ᵉᵗ(point) :=
   (TopologicalAbelianization.mkₜ π₁ᵉᵗ(point)).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom j xi))
 
 private theorem map_conj_to_commGroup {G A : Type*} [Group G] [CommGroup A]

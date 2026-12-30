@@ -10,25 +10,20 @@ public import Nyll.ClassFieldTheory.AlgebraicNumberTheory.FiniteAbelianCompositu
 public import Nyll.ClassFieldTheory.Algebra.NormalEmbeddingRange
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Nyll.AlgebraicCurves.Places.Restriction.RestrictEq
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.FiniteAbelian
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.FiniteRestriction
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalConstantGeneratedCompatibility
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalGlobalFactor
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalGlobalFactorRestriction
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalNormNaturality
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalRestriction
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalSymbol
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.NativeEmbeddedNorm
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantDecompositionAuxiliaryField
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantExtensionGalois
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantGaloisRestriction
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.Curve
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.CyclicFixedFieldLift
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FiniteExtensionCurve
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.ClassGroup.FiniteExtensionIntermediate
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.ClassGroupNorm
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.OnePlaceNorm
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.FiniteGaloisRealization
+
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
 
 /-!
 # Local and global reciprocity for finite abelian function-field extensions
@@ -48,36 +43,6 @@ open scoped AlgebraicCurve.Place
 open AlgebraicCurves.Places.Proofs.Place_sum_ramificationIndex_mul_inertiaDeg_exchange.BifibreW2
 
 namespace FunctionField
-
-private theorem norm_placeIdele_of_restrict_eq
-    {k : Type u} {K : Type v} {F : Type w} [Field k] [Field K] [Field F]
-    [Algebra k K] [Algebra k F] [Algebra K F] [IsScalarTower k K F]
-    [FiniteDimensional K F]
-    (v : Place k K) (w : Place k F) (h : w.restrict K = v)
-    (z : w.adicCompletionˣ) :
-    IdeleGroup.norm (K := K) (L := F) (IdeleGroup.placeIdele w z) =
-      IdeleGroup.placeIdele v (IdeleGroup.localNormOver v w h z) := by
-  subst v
-  exact IdeleGroup.norm_placeIdele w z
-
-private theorem classNorm_placeIdele_of_restrict_eq
-    {k : Type u} {K : Type v} {F : Type w} [Field k] [Field K] [Field F]
-    [Algebra k K] [Algebra k F] [Algebra K F] [IsScalarTower k K F]
-    [FiniteDimensional K F] [Algebra.IsSeparable K F]
-    [HasPrincipalDivisors k K] [HasPrincipalDivisors k F]
-    (v : Place k K) (w : Place k F) (h : w.restrict K = v)
-    (z : w.adicCompletionˣ) :
-    IdeleClassGroup.norm (k := k) (K := K) (L := F)
-        (IdeleClassGroup.mk (k := k) (K := F) (IdeleGroup.placeIdele w z)) =
-      IdeleClassGroup.mk (k := k) (K := K)
-        (IdeleGroup.placeIdele v (IdeleGroup.localNormOver v w h z)) := by
-  change IdeleClassGroup.norm (k := k) (K := K) (L := F)
-      (QuotientGroup.mk (IdeleGroup.placeIdele w z)) =
-    QuotientGroup.mk (IdeleGroup.placeIdele v (IdeleGroup.localNormOver v w h z))
-  exact (IdeleClassGroup.norm_mk (k := k) (K := K) (L := F)
-    (IdeleGroup.placeIdele w z)).trans
-      (congrArg (QuotientGroup.mk : IdeleGroup k K → IdeleClassGroup k K)
-        (norm_placeIdele_of_restrict_eq v w h z))
 
 private theorem fixedField_adjoin_restrictScalars
     {K : Type u} {J : Type v} {Ω : Type w} {C : Type x}
@@ -118,183 +83,6 @@ private theorem localGlobalArtinFactor_restrictScalars_view
       localGlobalArtinFactor (K := K) W := by
   rfl
 
-private theorem localGlobalArtinFactor_restrictNormal_of_restrict_eq
-    {k : Type u} {K : Type v} {L : Type w} {M : Type x}
-    [Field k] [Finite k] [Field K] [Field L] [Field M]
-    [Algebra k K] [Algebra k L] [Algebra k M]
-    [Algebra K L] [Algebra K M] [Algebra L M]
-    [IsScalarTower k K L] [IsScalarTower k K M] [IsScalarTower k L M]
-    [IsScalarTower K L M]
-    [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K] [FunctionField k K]
-    [FiniteDimensional K L] [FiniteDimensional K M] [FiniteDimensional L M]
-    [IsAbelianGalois K L] [IsAbelianGalois K M]
-    [HasPrincipalDivisors k K] [HasPrincipalDivisors k L] [HasPrincipalDivisors k M]
-    (W : Place k M) (τ : IdeleGroup.decompositionGroup (K := K) W)
-    (w : Place k L) (σ : IdeleGroup.decompositionGroup (K := K) w)
-    (hW : W.restrict L = w) (hτ : AlgEquiv.restrictNormalHom L τ.1 = σ.1) :
-    localGlobalArtinFactor w σ =
-      AlgEquiv.restrictNormalHom L (localGlobalArtinFactor W τ) := by
-  subst w
-  exact localGlobalArtinFactor_restrictNormal W τ σ hτ
-
-private theorem localGlobalArtinFactor_descent_of_comparisons
-    {k : Type u} {K : Type v} {F : Type w} {E : Type x}
-    [Field k] [Finite k] [Field K] [Field F] [Field E]
-    [Algebra k K] [Algebra k F] [Algebra k E]
-    [Algebra K F] [Algebra K E] [Algebra F E]
-    [IsScalarTower k K F] [IsScalarTower k K E] [IsScalarTower k F E]
-    [IsScalarTower K F E]
-    [Algebra (RatFunc k) K] [Algebra (RatFunc k) F]
-    [IsScalarTower k (RatFunc k) K] [IsScalarTower k (RatFunc k) F]
-    [IsScalarTower (RatFunc k) K F] [FunctionField k K] [FunctionField k F]
-    [FiniteDimensional K F] [FiniteDimensional K E] [FiniteDimensional F E]
-    [IsAbelianGalois K E] [IsAbelianGalois F E]
-    [HasPrincipalDivisors k K] [HasPrincipalDivisors k F] [HasPrincipalDivisors k E]
-    (W : Place k E) (τ : IdeleGroup.decompositionGroup (K := F) W)
-    (hcompare : ∀ y : (W.restrict F).adicCompletionˣ,
-      localArtin (K := F) W y = abelianFiniteArtin k F E
-        (IdeleClassGroup.mk (k := k) (K := F) (IdeleGroup.placeIdele (W.restrict F) y)))
-    (hnorm : ∀ y : (W.restrict F).adicCompletionˣ,
-      abelianFiniteArtin k K E
-        (IdeleClassGroup.mk (k := k) (K := K) (IdeleGroup.placeIdele (W.restrict K)
-          (IdeleGroup.localNormOver (W.restrict K) (W.restrict F)
-            (restrict_restrict (F := K) (E := F) W) y))) =
-        (abelianFiniteArtin k F E
-          (IdeleClassGroup.mk (k := k) (K := F)
-            (IdeleGroup.placeIdele (W.restrict F) y))).restrictScalars K) :
-    localGlobalArtinFactor (K := K) W ⟨τ.1.restrictScalars K, τ.2⟩ =
-      τ.1.restrictScalars K := by
-  let τK : IdeleGroup.decompositionGroup (K := K) W := ⟨τ.1.restrictScalars K, τ.2⟩
-  let r : Gal(E/F) → Gal(E/K) := fun σ => σ.restrictScalars K
-  obtain ⟨y, hy⟩ := localDecompositionArtin_surjective (K := F) W τ
-  have hyτ : localArtin (K := F) W y = τ.1 := congrArg Subtype.val hy
-  let b : (W.restrict K).adicCompletionˣ := IdeleGroup.localNormOver
-    (W.restrict K) (W.restrict F) (restrict_restrict (F := K) (E := F) W) y
-  have hlocalNorm : r (localArtin (K := F) W y) = localArtin (K := K) W b :=
-    localArtin_norm_restrictScalars (K := K) (L := F) W y
-  have hbτ : localArtin (K := K) W b = τK.1 :=
-    hlocalNorm.symm.trans (congrArg r hyτ)
-  have haτ : abelianFiniteArtin k K E
-      (IdeleClassGroup.mk (k := k) (K := K) (IdeleGroup.placeIdele (W.restrict K) b)) =
-      τK.1 :=
-    (hnorm y).trans (congrArg r ((hcompare y).symm.trans hyτ))
-  have hbD : localDecompositionArtin (K := K) W b = τK := Subtype.ext hbτ
-  have heval := localGlobalArtinFactor_apply_localDecompositionArtin (K := K) W b
-  exact (congrArg (fun σ : IdeleGroup.decompositionGroup (K := K) W =>
-    localGlobalArtinFactor (K := K) W σ) hbD.symm).trans (heval.trans haτ)
-
-section CyclicReduction
-
-variable {k : Type u} {K : Type v} {C : Type w} [Field k] [Finite k] [Field K] [Field C]
-    [Algebra k K] [Algebra k (SeparableClosure K)]
-    [IsScalarTower k K (SeparableClosure K)]
-    [Algebra k C] [FiniteDimensional k C]
-    [Algebra (RatFunc k) K] [Algebra (RatFunc k) (SeparableClosure K)]
-    [IsScalarTower k (RatFunc k) K] [IsScalarTower k (RatFunc k) (SeparableClosure K)]
-    [IsScalarTower (RatFunc k) K (SeparableClosure K)] [FunctionField k K]
-    (E : IntermediateField K (SeparableClosure K))
-    [FiniteDimensional K E] [IsAbelianGalois K E]
-    [Algebra C E] [IsScalarTower k C E]
-    [HasPrincipalDivisors k K] [HasPrincipalDivisors k E]
-
-private theorem abelianFiniteArtin_localNorm_placeIdele
-    (F : IntermediateField K (SeparableClosure K))
-    [FiniteDimensional K F] [IsGalois K F]
-    [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F]
-    [FunctionField k F]
-    [HasPrincipalDivisors k F] (hFE : F ≤ E) :
-    let aFE : Algebra F E := (IntermediateField.inclusion hFE).toRingHom.toAlgebra
-    let _ : SMul F E := aFE.toSMul
-    let _ : Module F E := aFE.toModule
-    have _ : IsScalarTower K F E :=
-      IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
-    have _ : IsScalarTower k F E := IsScalarTower.to₁₃₄ k K F E
-    have _ : FiniteDimensional F E := FiniteDimensional.right K F E
-    have _ : IsAbelianGalois F E := IsAbelianGalois.tower_top K F E
-    ∀ (W : Place k E) (y : (W.restrict F).adicCompletionˣ),
-      abelianFiniteArtin k K E
-          (IdeleClassGroup.mk (k := k) (K := K)
-            (IdeleGroup.placeIdele (W.restrict K)
-              (IdeleGroup.localNormOver (W.restrict K) (W.restrict F)
-                (restrict_restrict (F := K) (E := F) W) y))) =
-        (abelianFiniteArtin k F E
-          (IdeleClassGroup.mk (k := k) (K := F)
-            (IdeleGroup.placeIdele (W.restrict F) y))).restrictScalars K := by
-  intro aFE sFE mFE hKFE hkFE hFEfinite hFEabelian W y
-  let c : IdeleClassGroup k F :=
-    IdeleClassGroup.mk (k := k) (K := F) (IdeleGroup.placeIdele (W.restrict F) y)
-  have hnorm := abelianFiniteArtin_norm_restrictScalars k K F E hFE c
-  have hclass := classNorm_placeIdele_of_restrict_eq
-    (K := K) (F := F) (W.restrict K) (W.restrict F)
-    (restrict_restrict (F := K) (E := F) W) y
-  exact (congrArg (abelianFiniteArtin k K E) hclass).symm.trans hnorm
-
-private theorem localGlobalArtinFactor_constantGenerated_descent
-    (F : IntermediateField K (SeparableClosure K))
-    [FiniteDimensional K F] [IsGalois K F]
-    [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F]
-    [IsScalarTower (RatFunc k) K F] [FunctionField k F]
-    [HasPrincipalDivisors k F] (hFE : F ≤ E) :
-    let aFE : Algebra F E := (IntermediateField.inclusion hFE).toRingHom.toAlgebra
-    let _ : SMul F E := aFE.toSMul
-    let _ : Module F E := aFE.toModule
-    have _ : IsScalarTower K F E :=
-      IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
-    have _ : IsScalarTower k F E := IsScalarTower.to₁₃₄ k K F E
-    have _ : FiniteDimensional F E := FiniteDimensional.right K F E
-    have _ : IsAbelianGalois F E := IsAbelianGalois.tower_top K F E
-    ∀ (_ : Algebra.adjoin F (Set.range (algebraMap C E)) = ⊤)
-      (W : Place k E) (τ : IdeleGroup.decompositionGroup (K := F) W),
-      localGlobalArtinFactor (K := K) W ⟨τ.1.restrictScalars K, τ.2⟩ =
-        τ.1.restrictScalars K := by
-  intro aFE sFE mFE hKFE hkFE hFEfinite hFEabelian hgenA W τ
-  have hEfield : FunctionField k E :=
-    IdeleClassGroup.FiniteExtensionSystem.intermediateFunctionField
-      (k := k) (K := K) (Ω := SeparableClosure K) E
-  have hcompare (y : (W.restrict F).adicCompletionˣ) :
-      localArtin (K := F) W y = abelianFiniteArtin k F E
-        (IdeleClassGroup.mk (k := k) (K := F) (IdeleGroup.placeIdele (W.restrict F) y)) :=
-    localArtin_constantGenerated (k := k) (C := C) (K := F) (E := E) hgenA W y
-  have hnorm := abelianFiniteArtin_localNorm_placeIdele (k := k) (K := K) E F hFE W
-  exact localGlobalArtinFactor_descent_of_comparisons
-    (k := k) (K := K) (F := F) (E := E) W τ hcompare hnorm
-
-/-- A decomposition element whose cyclic fixed field generates the extension
-with finite constants has its expected one-place global Artin value. -/
-theorem localGlobalArtinFactor_cyclicFixedField
-    (W : Place k E) (τ : IdeleGroup.decompositionGroup (K := K) W)
-    (hgen : IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.1))
-      (Set.range (algebraMap C E)) = ⊤) :
-    localGlobalArtinFactor W τ = τ.1 := by
-  have hconstants := cyclicFixedField_lift_adjoin_eq_top_and_fixed
-    E τ.1 (Set.range (algebraMap C E)) hgen
-  extract_lets (config := { descend := false, merge := false }) F0 F aFE at hconstants
-  let sFE : SMul F E := aFE.toSMul
-  let mFE : Module F E := aFE.toModule
-  have hKFE : IsScalarTower K F E :=
-    IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
-  have hkFE : IsScalarTower k F E := IsScalarTower.to₁₃₄ k K F E
-  -- Both intermediate fields inherit the ambient rational parameter from
-  -- IntermediateField.algebra'; keep that canonical action and its towers.
-  have hKFfinite : FiniteDimensional K F := FiniteDimensional.of_injective
-    (IntermediateField.inclusion (IntermediateField.lift_le F0)).toLinearMap
-    (IntermediateField.inclusion (IntermediateField.lift_le F0)).injective
-  have hFEfinite : FiniteDimensional F E := FiniteDimensional.right K F E
-  have hKFabelian : IsAbelianGalois K F := IsAbelianGalois.tower_bot K F E
-  have hFEabelian : IsAbelianGalois F E := IsAbelianGalois.tower_top K F E
-  have hFfield : FunctionField k F :=
-    IdeleClassGroup.FiniteExtensionSystem.intermediateFunctionField
-      (k := k) (K := K) (Ω := SeparableClosure K) F
-  have hFcurve : IsCurveOver k F := isCurveOver k F
-  have hFprincipal : HasPrincipalDivisors k F := IsCurveOver.hasPrincipalDivisors
-  obtain ⟨hgenA, hfixed⟩ := hconstants
-  let τF : Gal(E/F) := { τ.1.toRingEquiv with commutes' := hfixed }
-  let τFD : IdeleGroup.decompositionGroup (K := F) W := ⟨τF, τ.2⟩
-  exact localGlobalArtinFactor_constantGenerated_descent (k := k) (K := K) (C := C)
-    E F (IntermediateField.lift_le F0) hgenA W τFD
-
-end CyclicReduction
-
 section EmbeddedExtension
 
 variable (k : Type u) (K : Type v) [Field k] [Finite k] [Field K]
@@ -315,9 +103,9 @@ private theorem localGlobalArtinFactor_auxiliary_restrictScalars
     [IsScalarTower k K E] [FiniteDimensional K E] [IsAbelianGalois K E]
     [Algebra C E] [IsScalarTower k C E] [HasPrincipalDivisors k E]
     (W : Place k E) (τ : IdeleGroup.decompositionGroup (K := K) W)
-    (hgen : IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.1))
+    (hgen : IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.val))
       (Set.range (algebraMap C E)) = ⊤) :
-    localGlobalArtinFactor W τ = τ.1 := by
+    localGlobalArtinFactor W τ = τ.val := by
   let EI : IntermediateField K (SeparableClosure K) := E.toIntermediateField.restrictScalars K
   have hEI : FiniteDimensional K EI := (inferInstance : FiniteDimensional K E)
   have hEIabelian : IsAbelianGalois K EI := (inferInstance : IsAbelianGalois K E)
@@ -326,7 +114,7 @@ private theorem localGlobalArtinFactor_auxiliary_restrictScalars
   have hEIprincipal : HasPrincipalDivisors k EI := (inferInstance : HasPrincipalDivisors k E)
   let WI : Place k EI := W
   let τI : IdeleGroup.decompositionGroup (K := K) WI := τ
-  have hgenI := fixedField_adjoin_restrictScalars E.toIntermediateField τ.1 hgen
+  have hgenI := fixedField_adjoin_restrictScalars E.toIntermediateField τ.val hgen
   have hvalue := localGlobalArtinFactor_cyclicFixedField
     (k := k) (K := K) (C := C) EI WI τI hgenI
   have hview : localGlobalArtinFactor (K := K) WI = localGlobalArtinFactor (K := K) W :=
@@ -345,17 +133,15 @@ private theorem localGlobalArtinFactor_auxiliary_descent
     [IsScalarTower k K E] [FiniteDimensional K E] [IsAbelianGalois K E]
     [Algebra C E] [IsScalarTower k C E] [HasPrincipalDivisors k E]
     (W : Place k E) (τ : IdeleGroup.decompositionGroup (K := K) W)
-    (hgen : IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.1))
+    (hgen : IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.val))
       (Set.range (algebraMap C E)) = ⊤)
     (w : Place k L) (σ : IdeleGroup.decompositionGroup (K := K) w)
-    (hW : W.restrict L = w) (hτ : AlgEquiv.restrictNormalHom L τ.1 = σ.1) :
-    localGlobalArtinFactor w σ = σ.1 := by
-  have hτfactor := localGlobalArtinFactor_auxiliary_restrictScalars k K L C E W τ hgen
-  let r : Gal(E/K) →* Gal(L/K) := AlgEquiv.restrictNormalHom L
-  have hrest := localGlobalArtinFactor_restrictNormal_of_restrict_eq
-    (k := k) (K := K) (L := L) (M := E) W τ w σ hW hτ
-  have hvalue : r (localGlobalArtinFactor W τ) = r τ.1 := congrArg r hτfactor
-  exact hrest.trans (hvalue.trans hτ)
+    (hW : W.restrict L = w) (hτ : AlgEquiv.restrictNormalHom L τ.val = σ.val) :
+    localGlobalArtinFactor w σ = σ.val := by
+  subst w
+  have hvalue := localGlobalArtinFactor_auxiliary_restrictScalars k K L C E W τ hgen
+  exact (localGlobalArtinFactor_restrictNormal W τ σ hτ).trans
+    ((congrArg (AlgEquiv.restrictNormalHom L) hvalue).trans hτ)
 
 /-- The local-global comparison for an actual embedded finite abelian extension. -/
 theorem localArtin_eq_abelianFiniteArtin_placeIdele_of_intermediateField
@@ -380,9 +166,8 @@ theorem localArtin_eq_abelianFiniteArtin_placeIdele_of_intermediateField
       IsScalarTower.of_algebraMap_eq (fun _ => rfl)
     have hkRΩ : IsScalarTower k (RatFunc k) (SeparableClosure K) :=
       IsScalarTower.to₁₂₄ k (RatFunc k) K (SeparableClosure K)
-    have hEcurve : IsCurveOver k E :=
-      ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k K E
-    have hEprincipal : HasPrincipalDivisors k E := IsCurveOver.hasPrincipalDivisors
+    have hEprincipal : HasPrincipalDivisors k E :=
+      (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k K E).toHasPrincipalDivisors
     let aCE : Algebra C E := constantAlgebra (K := L) C
     let sCE : SMul C E := aCE.toSMul
     have hkCE : IsScalarTower k C E := constantScalarTower (K := L) C
@@ -415,32 +200,28 @@ theorem localArtin_eq_abelianFiniteArtin_placeIdele
     (AlgebraicNumberTheory.separableEmbeddingIntoSeparableClosure K L).finiteGaloisFieldRange
   let e : L ≃ₐ[K] M := AlgebraicNumberTheory.finiteGaloisFieldRangeEquiv K L
   have hKMabelian : IsAbelianGalois K M := IsAbelianGalois.of_algHom e.symm.toAlgHom
-  have hMcurve : IsCurveOver k M :=
-    ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k K M
-  have hMprincipal : HasPrincipalDivisors k M := IsCurveOver.hasPrincipalDivisors
+  have hMprincipal : HasPrincipalDivisors k M :=
+    (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k K M).toHasPrincipalDivisors
   let aLM : Algebra L M := e.toRingHom.toAlgebra
-  have hKLM : IsScalarTower K L M :=
-    IsScalarTower.of_algebraMap_eq (fun a => (e.commutes a).symm)
+  have hKLM : IsScalarTower K L M := IsScalarTower.of_algHom e.toAlgHom
   have hkLM : IsScalarTower k L M := IsScalarTower.to₁₃₄ k K L M
   have hLMfinite : FiniteDimensional L M := FiniteDimensional.right K L M
   have hLMgal : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
   obtain ⟨u, hu⟩ := Place.exists_restrict_eq (M := M) w
   subst w
   have hbase : (u.restrict L).restrict K = u.restrict K :=
-    restrict_restrict (F := K) (E := L) u
-  let x' : (u.restrict K).adicCompletionˣ := hbase ▸ x
-  have transport (v v' : Place k K) (h : v = v') (z : v.adicCompletionˣ) :
-      ((h.symm ▸ (h ▸ z)) : v.adicCompletionˣ) = z ∧
-        IdeleGroup.placeIdele v' (h ▸ z) = IdeleGroup.placeIdele v z := by
+    Place.restrict_restrict_eq_restrict (F := K) (E := L) u
+  have lift (v v' : Place k K) (h : v = v') (z : v.adicCompletionˣ) :
+      ∃ z' : v'.adicCompletionˣ, z = (h.symm ▸ z' : v.adicCompletionˣ) ∧
+        IdeleGroup.placeIdele v' z' = IdeleGroup.placeIdele v z := by
     subst v'
-    exact ⟨rfl, rfl⟩
-  obtain ⟨hx, hplace⟩ := transport ((u.restrict L).restrict K) (u.restrict K) hbase x
-  have hlocal : AlgEquiv.restrictNormalHom L (localArtin (K := K) u x') =
-      localArtin (K := K) (u.restrict L) (hbase.symm ▸ x') :=
-    localArtin_restrictNormal (K := K) (L := L) u x'
-  rw [hx] at hlocal
-  rw [← hlocal, localArtin_eq_abelianFiniteArtin_placeIdele_of_intermediateField k K M u x',
-    abelianFiniteArtin_restrictNormal, hplace]
+    exact ⟨z, rfl, rfl⟩
+  obtain ⟨x', rfl, hplace⟩ := lift _ _ hbase x
+  have hlocal := localArtin_restrictNormal (K := K) (L := L) u x'
+  have hM := localArtin_eq_abelianFiniteArtin_placeIdele_of_intermediateField k K M u x'
+  rw [hplace] at hM
+  exact hlocal.symm.trans ((congrArg (AlgEquiv.restrictNormalHom L) hM).trans
+    (abelianFiniteArtin_restrictNormal k K L M _))
 
 end ArbitraryExtension
 

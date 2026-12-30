@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Nyll.EtaleCohomology.Sites.ConstantPullbackComparison
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.Continuous
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.RestrictionSectionsCorepresentation
 
 /-!
 # Constant pullback composition between different sites
@@ -76,9 +77,10 @@ theorem constantSheafCompLeftAdjointIso_unit_betweenSites
     rw [Adjunction.comp_homEquiv, Equiv.trans_apply, Adjunction.homEquiv_unit] at h
     exact h
   have hn : r ≫ vU = vT ≫ s := φ.hom.naturality t.op
-  have hr : ηT ≫ r = ηU := constantSheafAdj_unit_restriction J A hT hU t M
+  have hr : ηT ≫ r = ηU :=
+    Stacks.EtaleCohomology.constantSheafAdj_unit_app_comp_map J A hT hU t M
   have hs : ηFT ≫ s = ηFU :=
-    constantSheafAdj_unit_restriction K A hFT hFU (F.map t) M
+    Stacks.EtaleCohomology.constantSheafAdj_unit_app_comp_map K A hFT hFU (F.map t) M
   change ηU ≫ vU = ηFU
   calc
     ηU ≫ vU = (ηT ≫ r) ≫ vU :=
@@ -140,7 +142,7 @@ theorem constantSheafCompLeftAdjointIso_hom_comp_siteIso_betweenSites
   change (constantSheafAdj K A hGT).unit.app M ≫
       ((constantSheaf K A).obj M).obj.map (e.hom.app T).op =
     (constantSheafAdj K A hFT).unit.app M
-  exact constantSheafAdj_unit_restriction K A hGT hFT (e.hom.app T) M
+  exact Stacks.EtaleCohomology.constantSheafAdj_unit_app_comp_map K A hGT hFT (e.hom.app T) M
 
 variable {E : Type uE} [Category.{vE} E] (Ltop : GrothendieckTopology E)
   [HasWeakSheafify Ltop A]

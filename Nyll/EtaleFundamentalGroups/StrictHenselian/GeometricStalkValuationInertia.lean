@@ -8,11 +8,10 @@ module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselianEmbedding
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkDVR
-public import Nyll.ValuedFieldTheory.Valuation.Subring.Henselian.HenselianLocalRing
-public import Nyll.ValuedFieldTheory.Valuation.Subring.Residue.AlgClosedResidueField
 public import Nyll.ValuedFieldTheory.Valuation.Henselian.RingEquiv
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.SepClosedResidueInertia
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.BaseChange
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # Valuation inertia from the geometric stalk of a discrete valuation ring -/
 
@@ -34,9 +33,10 @@ theorem geometricStalk_inertia_of_fixes
     (V : _root_.ValuationSubring Ω)
     [Algebra R V] [Algebra R Ω] [IsScalarTower R V Ω] [IsScalarTower R K Ω]
     [IsLocalHom (algebraMap R V)] :
-    let _ : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
+    let _ : HenselianLocalRing V :=
+      (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) Ω).toHenselianLocalRing
     let _ : IsAlgClosed (IsLocalRing.ResidueField V) :=
-      V.isAlgClosed_residueField_of_isAlgClosed
+      IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) Ω
     let δ := (IsLocalRing.residue V).comp (algebraMap R V)
     let _ : IsLocalHom δ := RingHom.isLocalHom_comp _ _
     let S := geometricStalk (Spec.map (CommRingCat.ofHom δ))
@@ -156,7 +156,7 @@ theorem geometricStalk_inertia_of_fixes
     rw [IsFractionRing.lift_algebraMap]
     exact hσ a
   let τ : Ω ≃ₐ[E] Ω :=
-    { σ.toRingEquiv with commutes' := RingHom.congr_fun hσj }
+    AlgEquiv.ofCommutes σ.toRingEquiv (RingHom.congr_fun hσj)
   have hτ : ∃ d : inertiaGroup E V.valuation.valuationSubring,
       ((d : decompositionGroup E V.valuation.valuationSubring) : Ω ≃ₐ[E] Ω) = τ :=
     ⟨henselianGalToInertia W.valuation V.valuation τ, rfl⟩
@@ -205,9 +205,10 @@ theorem exists_strictStalk_inertia_realization
     apply hRΩ
     rw [IsScalarTower.algebraMap_apply R V Ω,
       IsScalarTower.algebraMap_apply R V Ω, hab]
-  have : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
+  have : HenselianLocalRing V :=
+    (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) Ω).toHenselianLocalRing
   have : IsAlgClosed (IsLocalRing.ResidueField V) :=
-    V.isAlgClosed_residueField_of_isAlgClosed
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) Ω
   let δ : R →+* IsLocalRing.ResidueField V :=
     (IsLocalRing.residue V).comp (algebraMap R V)
   have : IsLocalHom δ := RingHom.isLocalHom_comp _ _

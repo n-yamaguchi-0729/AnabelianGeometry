@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,6 +45,15 @@ namespace EtaleCohomology
 
 variable (X : Scheme.{u}) (R : Type u) [CommRing R]
 
+/-- Transport a bilinear map along linear equivalences in both arguments and the target. -/
+def transportBilinear {A B C X Y Z : Type*}
+    [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+    [AddCommGroup X] [AddCommGroup Y] [AddCommGroup Z]
+    [Module R A] [Module R B] [Module R C] [Module R X] [Module R Y] [Module R Z]
+    (i : A ≃ₗ[R] X) (j : B ≃ₗ[R] Y) (k : C ≃ₗ[R] Z)
+    (p : A →ₗ[R] B →ₗ[R] C) : X →ₗ[R] Y →ₗ[R] Z :=
+  (p.compl₁₂ i.symm.toLinearMap j.symm.toLinearMap).compr₂ₛₗ k.toLinearMap
+
 /-- The Yoneda cup action of actual constant-coefficient étale cohomology
 on the cohomology of the given module sheaf. -/
 def etaleCohomologyCup
@@ -53,15 +62,12 @@ def etaleCohomologyCup
     etaleCohomology X R
       ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)) a →ₗ[R]
       etaleCohomology X R F b →ₗ[R] etaleCohomology X R F c :=
-  ((Ext.bilinearCompOfLinear R
-      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
-      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
-      F a b c h).compl₁₂
-    (etaleConstantModuleExtCohomologyEquiv X R
-      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
-      a).symm.toLinearMap
-    (etaleConstantModuleExtCohomologyEquiv X R F b).symm.toLinearMap).compr₂ₛₗ
-      (etaleConstantModuleExtCohomologyEquiv X R F c).toLinearMap
+  let K₀ := (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
+  transportBilinear R
+    (etaleConstantModuleExtCohomologyEquiv X R K₀ a)
+    (etaleConstantModuleExtCohomologyEquiv X R F b)
+    (etaleConstantModuleExtCohomologyEquiv X R F c)
+    (Ext.bilinearCompOfLinear R K₀ K₀ F a b c h)
 
 theorem etaleCohomologyCup_apply
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R))
@@ -85,14 +91,33 @@ def etaleCohomologyCupUnit : etaleCohomology X R
     (Ext.mk₀ (𝟙
       ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))))
 
+section
+
+variable {C : Type*} [Category* C] [Abelian C] [HasExt.{u} C] [Linear R C]
+  {P Q : C} {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N] {n : ℕ}
+
+private theorem transported_left_unit (i : Ext.{u} P P 0 ≃ₗ[R] M)
+    (e : Ext.{u} P Q n ≃ₗ[R] N) (x : N) :
+    e ((i.symm (i (Ext.mk₀ (𝟙 P)))).comp (e.symm x) (zero_add n)) = x := by
+  rw [LinearEquiv.symm_apply_apply, Ext.mk₀_id_comp, LinearEquiv.apply_symm_apply]
+
+private theorem transported_right_unit (i : Ext.{u} P P 0 ≃ₗ[R] M)
+    (e : Ext.{u} P P n ≃ₗ[R] N) (x : N) :
+    e ((e.symm x).comp (i.symm (i (Ext.mk₀ (𝟙 P)))) (add_zero n)) = x := by
+  rw [LinearEquiv.symm_apply_apply, Ext.comp_mk₀_id, LinearEquiv.apply_symm_apply]
+
+end
+
 /-- The degree-zero unit acts as the identity on every coefficient sheaf. -/
 theorem etaleCohomologyCup_unit_left
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)) (n : ℕ)
     (x : etaleCohomology X R F n) :
     etaleCohomologyCup X R F 0 n n (zero_add n)
       (etaleCohomologyCupUnit X R) x = x := by
-  rw [etaleCohomologyCup_apply, etaleCohomologyCupUnit,
-    LinearEquiv.symm_apply_apply, Ext.mk₀_id_comp, LinearEquiv.apply_symm_apply]
+  let K₀ := (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
+  rw [etaleCohomologyCup_apply]
+  exact transported_left_unit R (etaleConstantModuleExtCohomologyEquiv X R K₀ 0)
+    (etaleConstantModuleExtCohomologyEquiv X R F n) x
 
 /-- Constant-coefficient cohomology has the same right unit. -/
 theorem etaleCohomologyCup_unit_right (n : ℕ)
@@ -102,29 +127,10 @@ theorem etaleCohomologyCup_unit_right (n : ℕ)
       ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
       n 0 n (add_zero n)
       x (etaleCohomologyCupUnit X R) = x := by
-  rw [etaleCohomologyCup_apply, etaleCohomologyCupUnit,
-    LinearEquiv.symm_apply_apply, Ext.comp_mk₀_id, LinearEquiv.apply_symm_apply]
-
-/-- Associativity of the actual cup action, with all degrees specified. -/
-theorem etaleCohomologyCup_assoc
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R))
-    (a b c ab bc abc : ℕ) (hab : a + b = ab) (hbc : b + c = bc)
-    (habc : a + b + c = abc)
-    (x : etaleCohomology X R
-      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
-      a)
-    (y : etaleCohomology X R
-      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)) b)
-    (z : etaleCohomology X R F c) :
-    etaleCohomologyCup X R F ab c abc (by omega)
-        (etaleCohomologyCup X R
-          ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
-          a b ab hab x y) z =
-      etaleCohomologyCup X R F a bc abc (by omega)
-        x (etaleCohomologyCup X R F b c bc hbc y z) := by
-  simp only [etaleCohomologyCup_apply, LinearEquiv.symm_apply_apply]
-  congr 1
-  exact Ext.comp_assoc _ _ _ hab hbc habc
+  let K₀ := (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
+  rw [etaleCohomologyCup_apply]
+  exact transported_right_unit R (etaleConstantModuleExtCohomologyEquiv X R K₀ 0)
+    (etaleConstantModuleExtCohomologyEquiv X R K₀ n) x
 
 private theorem constantExtCohomologyEquiv_symm_naturality
     {F G : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)} (f : F ⟶ G)
@@ -133,22 +139,10 @@ private theorem constantExtCohomologyEquiv_symm_naturality
         (Classical.cohomologyMap f n x) =
       ((etaleConstantModuleExtCohomologyEquiv X R F n).symm x).comp
         (Ext.mk₀ f) (add_zero n) := by
-  let K₀ : Sheaf X.smallEtaleTopology (ModuleCat.{u} R) :=
-    (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
-  let eF : Ext.{u} K₀ F n ≃ₗ[R] etaleCohomology X R F n :=
-    etaleConstantModuleExtCohomologyEquiv X R F n
-  let eG : Ext.{u} K₀ G n ≃ₗ[R] etaleCohomology X R G n :=
-    etaleConstantModuleExtCohomologyEquiv X R G n
-  let z : etaleCohomology X R G n := Classical.cohomologyMap f n x
-  have hn : eG ((eF.symm x).comp (Ext.mk₀ f) (add_zero n)) =
-      Classical.cohomologyMap f n (eF (eF.symm x)) :=
-    etaleConstantModuleExtCohomologyEquiv_naturality X R f n (eF.symm x)
-  have hx : Classical.cohomologyMap f n (eF (eF.symm x)) = z :=
-    congrArg (fun w : etaleCohomology X R F n => Classical.cohomologyMap f n w)
-      (eF.apply_symm_apply x)
-  change eG.symm z = (eF.symm x).comp (Ext.mk₀ f) (add_zero n)
-  apply eG.injective
-  exact (eG.apply_symm_apply z).trans (hx.symm.trans hn.symm)
+  let e := etaleConstantModuleExtCohomologyEquiv X R F n
+  apply (etaleConstantModuleExtCohomologyEquiv X R G n).symm_apply_eq.mpr
+  exact (congrArg (Classical.cohomologyMap f n) (e.apply_symm_apply x).symm).trans
+    (etaleConstantModuleExtCohomologyEquiv_naturality X R f n (e.symm x)).symm
 
 /-- The cup action commutes with the map on actual cohomology induced by
 the original coefficient morphism. -/
@@ -160,51 +154,16 @@ theorem etaleCohomologyCup_naturality
       a) (y : etaleCohomology X R F b) :
     Classical.cohomologyMap f c (etaleCohomologyCup X R F a b c h x y) =
       etaleCohomologyCup X R G a b c h x (Classical.cohomologyMap f b y) := by
-  let K₀ : Sheaf X.smallEtaleTopology (ModuleCat.{u} R) :=
-    (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
-  let eK : Ext.{u} K₀ K₀ a ≃ₗ[R] etaleCohomology X R K₀ a :=
-    etaleConstantModuleExtCohomologyEquiv X R K₀ a
-  let eF : Ext.{u} K₀ F b ≃ₗ[R] etaleCohomology X R F b :=
-    etaleConstantModuleExtCohomologyEquiv X R F b
-  let eG : Ext.{u} K₀ G b ≃ₗ[R] etaleCohomology X R G b :=
-    etaleConstantModuleExtCohomologyEquiv X R G b
-  let eFc : Ext.{u} K₀ F c ≃ₗ[R] etaleCohomology X R F c :=
-    etaleConstantModuleExtCohomologyEquiv X R F c
-  let eGc : Ext.{u} K₀ G c ≃ₗ[R] etaleCohomology X R G c :=
-    etaleConstantModuleExtCohomologyEquiv X R G c
-  let α : Ext.{u} K₀ K₀ a := eK.symm x
-  let β : Ext.{u} K₀ F b := eF.symm y
-  let z : etaleCohomology X R G b := Classical.cohomologyMap f b y
-  let mc : etaleCohomology X R F c →ₗ[R] etaleCohomology X R G c :=
-    Classical.cohomologyMap f c
-  have hF : etaleCohomologyCup X R F a b c h x y = eFc (α.comp β h) :=
-    etaleCohomologyCup_apply X R F a b c h x y
-  have hG : etaleCohomologyCup X R G a b c h x z =
-      eGc (α.comp (eG.symm z) h) :=
-    etaleCohomologyCup_apply X R G a b c h x z
-  have hn : eGc ((α.comp β h).comp (Ext.mk₀ f) (add_zero c)) =
-      mc (eFc (α.comp β h)) :=
-    etaleConstantModuleExtCohomologyEquiv_naturality X R f c (α.comp β h)
-  have hb : eG.symm z = β.comp (Ext.mk₀ f) (add_zero b) :=
-    constantExtCohomologyEquiv_symm_naturality X R f b y
-  change mc (etaleCohomologyCup X R F a b c h x y) =
-    etaleCohomologyCup X R G a b c h x z
-  calc
-    mc (etaleCohomologyCup X R F a b c h x y) = mc (eFc (α.comp β h)) :=
-      congrArg mc hF
-    _ = eGc ((α.comp β h).comp (Ext.mk₀ f) (add_zero c)) := hn.symm
-    _ = eGc (α.comp (β.comp (Ext.mk₀ f) (add_zero b)) h) :=
-      congrArg eGc (Ext.comp_assoc_of_third_deg_zero α β (Ext.mk₀ f) h)
-    _ = eGc (α.comp (eG.symm z) h) :=
-      congrArg (fun w : Ext.{u} K₀ G b => eGc (α.comp w h)) hb.symm
-    _ = etaleCohomologyCup X R G a b c h x z := hG.symm
-
-/-- Multiples of the actual cup unit recover the original scalar action. -/
-theorem etaleCohomologyCup_smul_unit
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)) (n : ℕ)
-    (r : R) (x : etaleCohomology X R F n) :
-    etaleCohomologyCup X R F 0 n n (zero_add n)
-      (r • etaleCohomologyCupUnit X R) x = r • x := by
-  rw [map_smul, LinearMap.smul_apply, etaleCohomologyCup_unit_left]
+  let K₀ := (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
+  let α := (etaleConstantModuleExtCohomologyEquiv X R K₀ a).symm x
+  let β := (etaleConstantModuleExtCohomologyEquiv X R F b).symm y
+  let e := etaleConstantModuleExtCohomologyEquiv X R G c
+  have hn := etaleConstantModuleExtCohomologyEquiv_naturality X R f c (α.comp β h)
+  have hb := constantExtCohomologyEquiv_symm_naturality X R f b y
+  refine (congrArg (Classical.cohomologyMap f c)
+    (etaleCohomologyCup_apply X R F a b c h x y)).trans (hn.symm.trans ?_)
+  refine (congrArg e (Ext.comp_assoc_of_third_deg_zero α β (Ext.mk₀ f) h)).trans ?_
+  exact (congrArg (fun w : Ext.{u} K₀ G b => e (α.comp w h)) hb.symm).trans
+    (etaleCohomologyCup_apply X R G a b c h x _).symm
 
 end EtaleCohomology

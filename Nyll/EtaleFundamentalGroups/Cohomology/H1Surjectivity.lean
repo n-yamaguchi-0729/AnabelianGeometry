@@ -33,6 +33,8 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 /-- For finite constant abelian coefficients, every continuous character of
 the actual étale fundamental group comes from the existing derived H¹. -/
 theorem h1Character_surjective {X : Scheme.{u}} [ConnectedSpace X]
@@ -86,7 +88,7 @@ theorem h1Character_surjective {X : Scheme.{u}} [ConnectedSpace X]
   let γ := C.map (AddCommGrpCat.ofHom unitEnd) ≫ eQ.hom
   let P := coefficientPullbackExtension S eA γ
   have hP : P.ShortExact := coefficientPullbackExtension_shortExact S eA γ hS
-  refine ⟨hP.extClass, ?_⟩
+  refine ⟨ShortComplex.ShortExact.extClass.{u} hP, ?_⟩
   rw [h1Character_extClass A ξ P.f P.g P.zero hP]
   let t := integerUnitSection X
   let Φ := Scheme.pointSmallEtale ξ

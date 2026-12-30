@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ theorem relativeMixedLift_equivariant_of_pointed_family
   let tP := fiberPathOfCommutingSquare j j f.hom F.hom hp z z t
   let a := FullOuterEquiv.schemeIsoGroupEquiv y y fs (pullbackFiberIso fs.hom y ≪≫ ts)
   let d := FullOuterEquiv.schemeIsoGroupEquiv z z f (pullbackFiberIso f.hom z ≪≫ t)
-  let w := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tP)).comp
+  let w := (ContinuousMonoidHom.ofClass (continuousConjAut tP)).comp
     (fundamentalGroupHom F.hom (z ≫ j))
   have ha (v : π₁ᵉᵗ(y)) : a v = ts.conjAut (fundamentalGroupHom fs.hom y v) := by
     change FullOuterEquiv.schemeIsoGroupEquiv y y fs
@@ -118,7 +118,7 @@ theorem genericMixedSpecialization_equivariant_up_to_inner
   let v := fiberPathOfCommutingSquare b b fs.hom f.hom hs y y ts
   obtain ⟨c, hc⟩ := genericMixedSpecialization_natural_up_to_inner_of_relative
     a a fη.hom f.hom hη.symm x x (y ≫ b) (y ≫ b) t t tη v u u
-    (ContinuousMonoidHom.toContinuousMonoidHom (MixedAbelianProSigma.congr sigma e))
+    (ContinuousMonoidHom.ofClass (MixedAbelianProSigma.congr sigma e))
     h sigma sp sp hsp hsp
   refine ⟨c, ?_⟩
   intro z

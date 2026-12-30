@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,10 +42,10 @@ theorem openSpecialization_transport_mixedAndAbelian
     (hAb : (TopologicalAbelianization.map sp).comp (a[G]) = (a[H]).comp f) :
     let v := MixedAbelianProSigma.congr sigma B
     let b := TopologicalAbelianization.congr B
-    let S := (ContinuousMonoidHom.toContinuousMonoidHom v).comp
-      (sp.comp (ContinuousMonoidHom.toContinuousMonoidHom M.symm))
-    let F := (ContinuousMonoidHom.toContinuousMonoidHom b).comp
-      (f.comp (ContinuousMonoidHom.toContinuousMonoidHom A.symm))
+    let S := (ContinuousMonoidHom.ofClass v).comp
+      (sp.comp (ContinuousMonoidHom.ofClass M.symm))
+    let F := (ContinuousMonoidHom.ofClass b).comp
+      (f.comp (ContinuousMonoidHom.ofClass A.symm))
     (∀ z, S (M z) = v (sp z)) ∧ (∀ z, F (A z) = b (f z)) ∧
       Function.Surjective S ∧ FiniteSpecializationFactorCriterion S ∧
       (TopologicalAbelianization.map S).comp (a[G']) = (a[H']).comp F := by
@@ -71,10 +71,10 @@ theorem openSpecialization_transport_mixedAndAbelian_of_abelianSquare
     (hAb : (TopologicalAbelianization.map sp).comp (a[G]) = (a[H]).comp f) :
     let v := MixedAbelianProSigma.congr sigma B
     let b := TopologicalAbelianization.congr B
-    let S := (ContinuousMonoidHom.toContinuousMonoidHom v).comp
-      (sp.comp (ContinuousMonoidHom.toContinuousMonoidHom M.symm))
-    let F := (ContinuousMonoidHom.toContinuousMonoidHom b).comp
-      (f.comp (ContinuousMonoidHom.toContinuousMonoidHom A.symm))
+    let S := (ContinuousMonoidHom.ofClass v).comp
+      (sp.comp (ContinuousMonoidHom.ofClass M.symm))
+    let F := (ContinuousMonoidHom.ofClass b).comp
+      (f.comp (ContinuousMonoidHom.ofClass A.symm))
     (∀ z, S (M z) = v (sp z)) ∧ (∀ z, F (A z) = b (f z)) ∧
       Function.Surjective S ∧ FiniteSpecializationFactorCriterion S ∧
       (TopologicalAbelianization.map S).comp (a[G']) = (a[H']).comp F := by
@@ -117,12 +117,12 @@ theorem transportedAbelianSpecialization_eq_of_repointing
     (E : D ≃ₜ* G) (B : H ≃ₜ* C) (V : H ≃ₜ* H') (A : Ab[G] ≃ₜ* Ab[G'])
     (f : Ab[G] →ₜ* Ab[H]) (f₀ : Ab[D] →ₜ* Ab[C])
     (h : ∀ z, f₀ z = TopologicalAbelianization.congr B (f (TopologicalAbelianization.congr E z))) :
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (TopologicalAbelianization.congr (B.symm.trans V))).comp
-      (f₀.comp (ContinuousMonoidHom.toContinuousMonoidHom
+      (f₀.comp (ContinuousMonoidHom.ofClass
         ((TopologicalAbelianization.congr E).trans A).symm)) =
-      (ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr V)).comp
-        (f.comp (ContinuousMonoidHom.toContinuousMonoidHom A.symm)) := by
+      (ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr V)).comp
+        (f.comp (ContinuousMonoidHom.ofClass A.symm)) := by
   apply ContinuousMonoidHom.ext
   intro z
   let x := A.symm z

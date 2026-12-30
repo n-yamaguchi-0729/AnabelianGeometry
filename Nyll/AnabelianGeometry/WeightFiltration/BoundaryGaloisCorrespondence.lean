@@ -48,7 +48,7 @@ variable
     (hbase₁ : j₁ ≫ M₁.toBase = pullback.fst (specMap k K) (i₁ ≫ c₁))
     [Algebra F₁ (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField]
     (hfield₁ : algebraMap F₁ (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField =
-      (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
+      (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
     {Ω₁ : Type} [Field Ω₁] [Algebra (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField Ω₁]
       [Algebra F₁ Ω₁]
     [IsScalarTower F₁ (Limits.pullback (specMap k K) (i₁ ≫ c₁)).functionField Ω₁]
@@ -80,7 +80,7 @@ variable
     (hbase₂ : j₂ ≫ M₂.toBase = pullback.fst (specMap k K) (i₂ ≫ c₂))
     [Algebra F₂ (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField]
     (hfield₂ : algebraMap F₂ (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField =
-      (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
+      (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
     {Ω₂ : Type} [Field Ω₂] [Algebra (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField Ω₂]
       [Algebra F₂ Ω₂]
     [IsScalarTower F₂ (Limits.pullback (specMap k K) (i₂ ≫ c₂)).functionField Ω₂]
@@ -130,14 +130,14 @@ theorem exists_corrected_boundary_correspondence_galois_equivariance
           θ₁.hom ≫ M₁.toBase = M₁.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₁ = σ.toRingEquiv ∧
           ∀ z w : SchemeHomOver (𝟙 (Spec (.of K))) M₁.toBase,
-            w.1 ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.1 →
+            w.val ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
               M₁.pointEquivPlace w = g₁ • M₁.pointEquivPlace z) ∧
         (θ₂.hom ≫ eC₂.hom ≫ pullback.fst c₂ (specMap k K) =
             eC₂.hom ≫ pullback.fst c₂ (specMap k K) ∧
           θ₂.hom ≫ M₂.toBase = M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₂ = σ.toRingEquiv ∧
           ∀ z w : SchemeHomOver (𝟙 (Spec (.of K))) M₂.toBase,
-            w.1 ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.1 →
+            w.val ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
               M₂.pointEquivPlace w = g₂ • M₂.pointEquivPlace z) ∧
         ∃ (hS₁ : ∀ p : Place K F₁,
               p ∈ M₁.openBoundaryPlaces j₁ ↔ g₁ • p ∈ M₁.openBoundaryPlaces j₁)
@@ -266,14 +266,14 @@ theorem boundary_correspondence_galois_equivariance_of_alignedComparison
           θ₁.hom ≫ M₁.toBase = M₁.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₁ = σ.toRingEquiv ∧
           ∀ z w : SchemeHomOver (𝟙 (Spec (.of K))) M₁.toBase,
-            w.1 ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.1 →
+            w.val ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
               M₁.pointEquivPlace w = g₁ • M₁.pointEquivPlace z) ∧
         (θ₂.hom ≫ eC₂.hom ≫ pullback.fst c₂ (specMap k K) =
             eC₂.hom ≫ pullback.fst c₂ (specMap k K) ∧
           θ₂.hom ≫ M₂.toBase = M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
           SemilinearAut.baseAut g₂ = σ.toRingEquiv ∧
           ∀ z w : SchemeHomOver (𝟙 (Spec (.of K))) M₂.toBase,
-            w.1 ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.1 →
+            w.val ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
               M₂.pointEquivPlace w = g₂ • M₂.pointEquivPlace z) ∧
         ∃ (hS₁ : ∀ p : Place K F₁,
               p ∈ M₁.openBoundaryPlaces j₁ ↔ g₁ • p ∈ M₁.openBoundaryPlaces j₁)

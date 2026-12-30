@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,69 +28,6 @@ open SchemeTheory EtaleFundamentalGroups.Inertia ProCGroups.Abelian NeronModelIn
 open AnabelianGeometry.ArithmeticIsomorphisms
 
 namespace AnabelianGeometry.WeightFiltration
-
-/-- A lift of the coefficient automorphism has the arithmetic label obtained
-by conjugating by the fixed change of field-fibre comparison. -/
-theorem genericCoefficient_sourceAction_conjugateLabel
-    (k K : Type) [Field k] [Field K] [Algebra k K]
-    [IsSepClosure k K] [IsSepClosed K]
-    (X : Scheme) (f : X ⟶ Spec (.of k))
-    [IsIntegral (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)]
-    (Ω : Type) [Field Ω] [IsSepClosed Ω]
-    [Algebra (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField Ω]
-    [IsSepClosure
-      (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField Ω]
-    [Algebra K Ω] [Algebra k Ω] [IsScalarTower k K Ω]
-    (xi : Spec (.of Ω) ⟶ pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
-    (hxi : xi = (pullback
-      (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).genericExtensionMorphism Ω)
-    (hcoef : xi ≫ pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f = ξ K Ω)
-    (hbase : (xi ≫ pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ≫ f = ξ k Ω) :
-    ∀ σ : Gal(K/k),
-      ∃ (a : Ω ≃+* Ω)
-        (_ha : ∀ z : (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField,
-          a (algebraMap _ Ω z) = algebraMap _ Ω
-            ((coefficientBaseChangeIso k K f σ).hom.functionFieldRingEquivOfIsOpenImmersion z))
-        (hpoint : Spec.map (CommRingCat.ofHom a.toRingHom) ≫ xi =
-          xi ≫ (coefficientBaseChangeIso k K f σ).hom),
-        let e := Scheme.Spec.mapIso a.toCommRingCatIso.op
-        let p := pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k K))) f
-        let hz : e.hom ≫ (xi ≫ p) = xi ≫ p := by
-          change Spec.map (CommRingCat.ofHom a.toRingHom) ≫ (xi ≫ p) = xi ≫ p
-          rw [← Category.assoc, hpoint, Category.assoc, coefficientBaseChangeIso_hom_snd]
-        arithmeticFundamentalGroupHom k K f (xi ≫ p)
-          (Aut.of (fiberSourceIso (xi ≫ p) e ≪≫ eqToIso (congrArg fiber hz))) =
-          let δ := coefficientProjectionConjugator k K Ω f (xi ≫ p) hbase
-          δ * σ * δ⁻¹ := by
-  intro σ
-  let θ := coefficientBaseChangeIso k K f σ
-  obtain ⟨a, ha, hpoint₀⟩ := exists_genericPoint_sourceIso θ Ω
-  let e := Scheme.Spec.mapIso a.toCommRingCatIso.op
-  let p := pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k K))) f
-  have hpoint : e.hom ≫ xi = xi ≫ θ.hom := by
-    change Spec.map (CommRingCat.ofHom a.toRingHom) ≫ xi = xi ≫ θ.hom
-    rw [hxi]
-    exact hpoint₀
-  refine ⟨a, ha, hpoint, ?_⟩
-  have hz : e.hom ≫ (xi ≫ p) = xi ≫ p := by
-    rw [← Category.assoc, hpoint, Category.assoc, coefficientBaseChangeIso_hom_snd]
-  have hρspec : Spec.map (CommRingCat.ofHom (a.toRingHom.comp (algebraMap K Ω))) =
-      Spec.map (CommRingCat.ofHom ((algebraMap K Ω).comp σ.toRingHom)) := by
-    change Spec.map (CommRingCat.ofHom (algebraMap K Ω) ≫ CommRingCat.ofHom a.toRingHom) =
-      Spec.map (CommRingCat.ofHom σ.toRingHom ≫ CommRingCat.ofHom (algebraMap K Ω))
-    rw [Spec.map_comp, Spec.map_comp]
-    change e.hom ≫ ξ K Ω = ξ K Ω ≫ Spec.map (CommRingCat.ofHom σ.toRingHom)
-    rw [← hcoef, ← Category.assoc, hpoint, Category.assoc, coefficientBaseChangeIso_hom_fst]
-    exact (Category.assoc _ _ _).symm
-  have hρ : a.toRingHom.comp (algebraMap K Ω) =
-      (algebraMap K Ω).comp σ.toRingHom :=
-    congrArg (fun m => m.hom) (Spec.map_injective hρspec)
-  let g := Aut.of (fiberSourceIso (xi ≫ p) e ≪≫ eqToIso (congrArg fiber hz))
-  exact (arithmeticFundamentalGroupHom_eq_conjugate_coefficientProjection
-    k K Ω f (xi ≫ p) hbase g).trans
-    (congrArg (fun z ↦ coefficientProjectionConjugator k K Ω f (xi ≫ p) hbase * z *
-      (coefficientProjectionConjugator k K Ω f (xi ≫ p) hbase)⁻¹)
-      (coefficientProjection_sourceAction k K Ω f (xi ≫ p) hbase e a.toRingHom rfl σ hρ hz))
 
 /-- Lifting an actual coefficient automorphism to the geometric generic point
 has its literal arithmetic label when the coefficient embedding realizes the
@@ -130,10 +67,10 @@ theorem genericCoefficient_sourceAction_of_alignedComparison
         arithmeticFundamentalGroupHom k K f (xi ≫ p)
           (Aut.of (fiberSourceIso (xi ≫ p) e ≪≫ eqToIso (congrArg fiber hz))) = σ := by
   intro σ
-  let p := pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k K))) f
   obtain ⟨a, ha, hpoint, H⟩ := genericCoefficient_sourceAction_conjugateLabel
     k K X f Ω xi hxi hcoef hbase σ
   refine ⟨a, ha, hpoint, ?_⟩
+  intro e p hz
   have hδ := coefficientProjectionConjugator_eq_one_of_aligned k K Ω
     f (xi ≫ p) hbase halign
   dsimp only [p] at hδ
@@ -158,7 +95,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -191,7 +128,7 @@ theorem boundary_geometric_root_action_conjugateLabel :
         θ.hom ≫ M.toBase = M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
         SemilinearAut.baseAut g = σ.toRingEquiv ∧
         (∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
-          y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+          y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
             M.pointEquivPlace y = g • M.pointEquivPlace x) ∧
         ∃ hS : ∀ p : Place K F,
           p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j,
@@ -265,7 +202,7 @@ theorem boundary_geometric_root_action_of_alignedComparison :
         θ.hom ≫ M.toBase = M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
         SemilinearAut.baseAut g = σ.toRingEquiv ∧
         (∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
-          y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+          y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
             M.pointEquivPlace y = g • M.pointEquivPlace x) ∧
         ∃ hS : ∀ p : Place K F,
           p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j,
@@ -305,7 +242,7 @@ theorem boundary_geometric_range_action_of_alignedComparison :
         θ.hom ≫ M.toBase = M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
         SemilinearAut.baseAut g = σ.toRingEquiv ∧
         (∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
-          y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+          y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
             M.pointEquivPlace y = g • M.pointEquivPlace x) ∧
         ∃ hS : ∀ p : Place K F,
           p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j,

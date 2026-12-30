@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,33 +39,8 @@ open CategoryTheory.PreGaloisCategory
 namespace EtaleFundamentalGroups
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 attribute [local instance] Place.instIsDedekindDomainIntegralClosureAt
-
-local instance primaryModelOpenDominant {X U : Scheme} [IsIntegral X] [IsIntegral U]
-    (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=
-  ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
-
-private theorem genericSource_open_eq_functionFieldMap
-    {X U : Scheme} [IsIntegral X] [IsIntegral U]
-    (j : U ⟶ X) [IsOpenImmersion j] :
-    let _ : IsDominant j :=
-      ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
-    let _ : IsDominant (U.fromSpecStalk (genericPoint U)) := Tame.genericSourceDominant U
-    (genericFieldSourceRingEquiv (L := U.functionField)
-      (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-      j.functionFieldMap j.denseRange := by
-  intro domJ domSource
-  have hcat : CommRingCat.ofHom
-      (genericFieldSourceRingEquiv (L := U.functionField)
-      (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-        CommRingCat.ofHom (j.functionFieldMap j.denseRange) := by
-    apply Spec.map_injective
-    apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
-    exact (genericFieldSourceIso_hom_fromSpecStalk
-      (U.fromSpecStalk (genericPoint U) ≫ j)).trans
-        (Spec_functionFieldMap_fromSpecStalk j j.denseRange).symm
-  exact congrArg CommRingCat.Hom.hom hcat
 
 /-- A boundary place of an actual tame Galois p-group cover in characteristic p
 has index one, by the proved local etaleness criterion. -/
@@ -102,6 +77,7 @@ theorem ramificationIndexAlong_eq_one_of_isTame_isPGroup_boundary
   let x := M.placeEquiv.symm v
   have hv : M.placeOfPoint x = v := M.placeEquiv.apply_symm_apply v
   have hx : x.val ∉ Set.range j := hw
+  have : IsDominant j := ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
   let A := M.C.presheaf.stalk x.val
   let : Algebra A X.functionField :=
     genericFieldSourceStalkAlgebra (L := X.functionField)
@@ -116,19 +92,8 @@ theorem ramificationIndexAlong_eq_one_of_isTame_isPGroup_boundary
   let eY := N.ffEquiv.trans k.functionFieldRingEquivOfIsOpenImmersion
   have hfield (a : F) :
       algebraMap X.functionField W.left.functionField
-          ((M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion) a) = eY (φ a) := by
-    let hj : DenseRange j := j.denseRange
-    let hk : DenseRange k := k.denseRange
-    let hf : DenseRange W.hom := finiteEtale_hom_denseRange_of_isConnected W
-    have hcomp : (k.functionFieldMap hk).comp (d.functionFieldMap hsurj.denseRange) =
-        (W.hom.functionFieldMap hf).comp (j.functionFieldMap hj) := by
-      rw [functionFieldMap_comp_of_dense d hsurj.denseRange k hk,
-        functionFieldMap_comp_of_dense (X := M.C) (Y := X) (Z := W.left) j hj W.hom hf]
-      congr 1
-    change W.hom.functionFieldMap hf (j.functionFieldMap hj (M.ffEquiv a)) =
-      k.functionFieldMap hk (N.ffEquiv (φ a))
-    rw [finiteCurveFieldMap_eq_actual_functionFieldMap M N d hd hsurj a]
-    exact (DFunLike.congr_fun hcomp (M.ffEquiv a)).symm
+          ((M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion) a) = eY (φ a) :=
+    openCover_fieldMap_commutes M N j W d hd hsurj k hsquare a
   have hcompat :
       (algebraMap (M.placeOfPoint x).toValuationSubring E).comp eR.toRingHom =
         eY.symm.toRingHom.comp (algebraMap A W.left.functionField) := by
@@ -164,11 +129,8 @@ theorem ramificationIndexAlong_eq_one_of_isTame_isPGroup_boundary
   have hrestrict : w.restrict F = M.placeOfPoint x := hv.symm
   let q := Place.fiberCenter E (M.placeOfPoint x) hrestrict
   have : q.asIdeal.IsPrime := q.isPrime
-  have : q.asIdeal.LiesOver (IsLocalRing.maximalIdeal (M.placeOfPoint x).toValuationSubring) :=
-    Place.fiberCenter_liesOver hrestrict
   change w.ramificationIndex F = 1
-  rw [Place.ramificationIndex_eq_ramificationIdx_fiberCenter (M.placeOfPoint x) hrestrict,
-    Ideal.ramificationIdx'_eq_ramificationIdx _ _ (Place.maximalIdeal_ne_bot _)]
+  rw [Place.ramificationIndex_eq_ramificationIdx_fiberCenter (M.placeOfPoint x) hrestrict]
   exact Ideal.ramificationIdx_eq_one_of_isUnramifiedAt
 
 /-- Every place index of the original compactification of a tame p-group

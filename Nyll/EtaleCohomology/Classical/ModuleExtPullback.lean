@@ -14,7 +14,6 @@ public import Nyll.EtaleCohomology.Classical.PullbackCohomology
 public import Nyll.EtaleCohomology.Classical.PullbackCoefficients
 public import Nyll.EtaleCohomology.Sites.SheafFunctors
 public import Nyll.EtaleCohomology.Sites.PullbackStalks
-public import Nyll.SchemeTheory.HomologicalAlgebra.ExtAdjunctionAcyclic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Adjunction.Additive
@@ -40,18 +39,18 @@ open AlgebraicGeometry CategoryTheory Limits Abelian
 
 namespace EtaleCohomology
 
+open Stacks.Cohomology.ExtComparison
+
 private theorem adjunctionExtMap_precomp_mk₀
     {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
     [HasExt.{u} C] [HasExt.{u} D] {L : C ⥤ D} {G : D ⥤ C}
     [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
     (adj : L ⊣ G) (Z : C) {A B : D} (a : L.obj Z ⟶ A)
     {n : ℕ} (x : Ext.{u} A B n) :
-    adj.extMapOfExactRight Z B n ((Ext.mk₀ a).comp x (zero_add n)) =
+    extMapAlong.{u, u} G (adj.unit.app Z) B n ((Ext.mk₀ a).comp x (zero_add n)) =
       (Ext.mk₀ (adj.homEquiv Z A a)).comp (x.mapExactFunctor G) (zero_add n) := by
-  exact (adj.extMapOfExactRight_comp Z (Ext.mk₀ a) x (zero_add n)).trans
-    (congrArg (fun e : Ext.{u} Z (G.obj A) 0 =>
-      e.comp (x.mapExactFunctor G) (zero_add n))
-      (adj.extMapOfExactRight_mk₀ Z a))
+  rw [extMapAlong_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
+    Ext.mk₀_comp_mk₀_assoc, adj.homEquiv_unit]
 
 private theorem exactFunctorPullback_extSquare
     {C D E H : Type*} [Category* C] [Category* D] [Category* E] [Category* H]
@@ -98,7 +97,7 @@ private theorem adjunctionExtMap_apply
     [HasExt.{u} C] [HasExt.{u} D] {L : C ⥤ D} {G : D ⥤ C}
     [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
     (adj : L ⊣ G) (Z : C) (F : D) {n : ℕ} (x : Ext.{u} (L.obj Z) F n) :
-    adj.extMapOfExactRight Z F n x =
+    extMapAlong.{u, u} G (adj.unit.app Z) F n x =
       (Ext.mk₀ (adj.homEquiv Z (L.obj Z) (𝟙 _))).comp
         (x.mapExactFunctor G) (zero_add n) := by
   simpa only [Ext.mk₀_id_comp] using
@@ -120,13 +119,13 @@ private theorem adjunctionExtMap_pullback
     (ha : adjX.homEquiv ZX (L.obj (EY.obj ZY)) a =
       b ≫ La.map (adjY.homEquiv ZY (EY.obj ZY) (𝟙 _)) ≫ ε.app (EY.obj ZY))
     {F : C} {n : ℕ} (x : Ext.{u} (EY.obj ZY) F n) :
-    adjX.extMapOfExactRight ZX (L.obj F) n
+    extMapAlong.{u, u} UX (adjX.unit.app ZX) (L.obj F) n
         ((Ext.mk₀ a).comp (x.mapExactFunctor L) (zero_add n)) =
       ((Ext.mk₀ b).comp
-        ((adjY.extMapOfExactRight ZY F n x).mapExactFunctor La) (zero_add n)).comp
+        ((extMapAlong.{u, u} UY (adjY.unit.app ZY) F n x).mapExactFunctor La) (zero_add n)).comp
           (Ext.mk₀ (ε.app F)) (add_zero n) := by
   let η := adjY.homEquiv ZY (EY.obj ZY) (𝟙 _)
-  have hη : adjY.extMapOfExactRight ZY F n x =
+  have hη : extMapAlong.{u, u} UY (adjY.unit.app ZY) F n x =
       (Ext.mk₀ η).comp (x.mapExactFunctor UY) (zero_add n) :=
     adjunctionExtMap_apply adjY ZY F x
   calc
@@ -187,7 +186,8 @@ theorem etaleModuleExtCohomologyMap_pullback
           (etaleAbelianPullback f)) (zero_add n)).comp
             (Ext.mk₀ ((etalePullbackForgetCoefficientsIso f R).inv.app F)) (add_zero n)
   unfold etaleModuleExtCohomologyMap
-  exact adjunctionExtMap_pullback _ _ (etalePullback f R) (etaleAbelianPullback f)
+  exact adjunctionExtMap_pullback (coefficientExtensionAdjunction Y R)
+    (coefficientExtensionAdjunction X R) (etalePullback f R) (etaleAbelianPullback f)
     (etalePullbackForgetCoefficientsIso f R).inv _ _ _
     (etaleModuleFreeIntegerPullbackHom f R)
     (etaleModuleFreeIntegerPullbackHom_adjunct f R) x

@@ -1,19 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_ProjSpaceCover.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafConstructions
+import StacksFrontier.AlgebraicGeometry.ProjPolyChart.Cover
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 
 /-!
@@ -22,6 +18,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 The coordinate basic opens give an ordered affine cover of projective space and affine
 pullback covers for affine morphisms into projective space.
 -/
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
 
 @[expose] public section
 
@@ -37,37 +35,34 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace ProjSpace
 
-section StdCover
-
+section
 variable (R : Type u) [CommRing R] (n : ℕ)
 
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R
 
-/-- The standard ordered affine cover of projective space by the coordinate basic opens. -/
-def stdCover : Scheme.OrderedAffineCover.{u} (Proj 𝒜) where
+/-- The actual intersection of the specified projective coordinate charts. -/
+abbrev coordinateIntersection (I : Finset (Fin (n + 1))) : (Proj 𝒜).Opens :=
+  Proj.basicOpen 𝒜 (∏ j ∈ I, (MvPolynomial.X j : MvPolynomial (Fin (n + 1)) R))
+
+theorem coordinateIntersection_mono {I J : Finset (Fin (n + 1))} (hIJ : I ⊆ J) :
+    coordinateIntersection R n J ≤ coordinateIntersection R n I := by
+  exact Proj.basicOpen_mono 𝒜 _ _ (Finset.prod_dvd_prod_of_subset I J MvPolynomial.X hIJ)
+
+end
+
+/-- Use the ordering of the coordinates on the Stacks affine cover. -/
+def stdCover (R : Type u) [CommRing R] (n : ℕ) :
+    Scheme.OrderedAffineCover.{u} (Proj (homogeneousSubmodule (Fin (n + 1)) R)) where
   ι := ULift.{u} (Fin (n + 1))
-  U j := AlgebraicGeometry.Proj.basicOpen 𝒜 (MvPolynomial.X j.down)
-  isAffineOpen j := AlgebraicGeometry.Proj.isAffineOpen_basicOpen 𝒜 (MvPolynomial.X j.down)
-    ((MvPolynomial.mem_homogeneousSubmodule 1 _).mpr (MvPolynomial.isHomogeneous_X R j.down))
-    one_pos
+  U j := Proj.basicOpen (homogeneousSubmodule (Fin (n + 1)) R) (X j.down)
+  isAffineOpen j := Proj.isAffineOpen_basicOpen _ _ (X_mem_one R n j.down) one_pos
   iSup_eq_top := by
-    have key : (⨆ j : ULift.{u} (Fin (n + 1)),
-        AlgebraicGeometry.Proj.basicOpen 𝒜 (MvPolynomial.X j.down))
-        = ⨆ j : Fin (n + 1), AlgebraicGeometry.Proj.basicOpen 𝒜 (MvPolynomial.X j) := by
-      refine le_antisymm (iSup_le fun j => ?_) (iSup_le fun j => ?_)
-      · exact le_iSup (fun j' : Fin (n + 1) => AlgebraicGeometry.Proj.basicOpen 𝒜 (X j')) j.down
-      · exact le_iSup (fun j' : ULift.{u} (Fin (n + 1)) =>
-          AlgebraicGeometry.Proj.basicOpen 𝒜 (X j'.down)) (ULift.up j)
-    rw [key]
-    exact AlgebraicGeometry.Proj.iSup_basicOpen_eq_top 𝒜 _
-      (irrelevant_le_span_X R n)
+    rw [iSup_ulift]
+    exact Stacks.AlgebraicGeometry.ProjPolyChart.iSup_basicOpen_X_eq_top R n
 
-theorem stdCover_U (j : ULift.{u} (Fin (n + 1))) :
-    (stdCover R n).U j = AlgebraicGeometry.Proj.basicOpen 𝒜 (MvPolynomial.X j.down) := rfl
-
-end StdCover
-
-section StdCoverPullback
+theorem stdCover_U (R : Type u) [CommRing R] (n : ℕ) (j : ULift.{u} (Fin (n + 1))) :
+    (stdCover R n).U j = Proj.basicOpen (homogeneousSubmodule (Fin (n + 1)) R) (X j.down) :=
+  rfl
 
 variable {A : Type u} [CommRing A] {n : ℕ}
 variable {W : Scheme.{u}}
@@ -75,16 +70,11 @@ variable {W : Scheme.{u}}
 
 /-- Pull back the standard coordinate cover along an affine morphism to projective space. -/
 def stdCoverPullback : Scheme.OrderedAffineCover.{u} W :=
-  let f := ι
-  { ι := ULift.{u} (Fin (n + 1))
-    U := fun j => f ⁻¹ᵁ ((stdCover A n).U j)
-    isAffineOpen := fun j => ((stdCover A n).isAffineOpen j).preimage f
-    iSup_eq_top := Scheme.Hom.iSup_preimage_eq_top f (stdCover A n).iSup_eq_top }
+  (stdCover A n).preimage ι
 
 theorem stdCoverPullback_U (j : ULift.{u} (Fin (n + 1))) :
-    (stdCoverPullback ι).U j = ι ⁻¹ᵁ (stdCover A n).U j := rfl
-
-end StdCoverPullback
+    (stdCoverPullback ι).U j = ι ⁻¹ᵁ (stdCover A n).U j :=
+  (stdCover A n).preimage_U ι j
 
 end ProjSpace
 

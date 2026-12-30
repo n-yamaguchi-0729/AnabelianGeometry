@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,7 +82,7 @@ open AnabelianGeometry.WeightFiltration SchemeTheory FunctionField.RayClass
 
 open EtaleFundamentalGroups.Inertia
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
   normalizationCommAlgGaloisAction
 
@@ -192,14 +192,14 @@ theorem constantCoverGeometricPlaceRestrict_isRational_mono
     calc
       (constantCoverGeometricPlaceRestrict k κ E c j W').toValuationSubring =
           (constantCoverGeometricPlaceRestrict k κ F c j W').toValuationSubring.comap
-            (r.functionFieldMap
+            (r.denseFieldMap
               (finiteEtale_hom_denseRange_of_isConnected (FiniteEtale.mk r))) :=
         (constantCoverGeometricPlaceRestrict_inclusion k κ E c j F hEF W').symm
       _ = v.toValuationSubring.comap
-          (r.functionFieldMap
+          (r.denseFieldMap
             (finiteEtale_hom_denseRange_of_isConnected (FiniteEtale.mk r))) :=
         congrArg (fun z : Place F WF.left.functionField =>
-          z.toValuationSubring.comap (r.functionFieldMap
+          z.toValuationSubring.comap (r.denseFieldMap
             (finiteEtale_hom_denseRange_of_isConnected (FiniteEtale.mk r)))) hW'
       _ = (constantCoverGeometricPlaceRestrict k κ E c j W).toValuationSubring :=
         congrArg Place.toValuationSubring hv.1
@@ -259,6 +259,52 @@ omit [IsAlgClosure E κ] [IsSepClosure E κ]
   [CompactSpace X] [QuasiSeparatedSpace X]
   [IsIntegral (Limits.pullback (Spec.algebraMap k κ) (j ≫ c) : Scheme.{u})]
   [GeometricallyIntegral c] in
+/-- Equality at one native ray quotient detects equality in the abelianization
+of its actual arithmetic preimage. -/
+private theorem preimage_eq_of_geometricRayProjection_eq
+    (a b : AbelianProSigmaQuotient Set.univ (π).toMonoidHom.ker) :
+    have _ : Finite E := Module.finite_of_finite k
+    have _ : IsAlgClosure E κ :=
+      ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := k) E⟩
+    have _ : IsSepClosure E κ :=
+      ⟨IsSepClosure.sep_closed k,
+        Algebra.isSeparable_tower_top_of_isSeparable k E κ⟩
+    have _ : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E))) :=
+      constantField_specMap_isFiniteEtale k E
+    let W := CategoryTheory.Functor.obj (pullback (j ≫ c)) (originalConstantFieldCover k E)
+    let cStage := constantBaseChangeCompactificationStructure k E c
+    let jStage := constantBaseChangeOpen k E c j
+    let _ : Algebra E W.left.functionField := (baseToFunctionField (jStage ≫ cStage)).toAlgebra
+    let point := W.left.fromSpecStalk (genericPoint W.left)
+    have hp : point ≫ (jStage ≫ cStage) =
+        Spec.map (CommRingCat.ofHom (algebraMap E W.left.functionField)) :=
+      fromSpecStalk_genericPoint_comp_base (jStage ≫ cStage)
+    let A := CurveModel.genericFieldSourceRatFuncAlgebra (jStage ≫ cStage) point hp
+    let _ : Algebra (RatFunc E) W.left.functionField := A.val
+    have _ : IsScalarTower E (RatFunc E) W.left.functionField := A.property.1
+    have _ : FunctionField E W.left.functionField := A.property.2.1
+    have _ : HasPrincipalDivisors E W.left.functionField :=
+      CurveModel.genericFieldSource_hasPrincipalDivisors (jStage ≫ cStage) point hp
+    constantCoverGeometricRayProjection k κ E c j Ω sigma a =
+      constantCoverGeometricRayProjection k κ E c j Ω sigma b →
+    MixedAbelianProSigma.TwoPrimeSet.outerUnivGeometricToPreimageAbelianization
+        sigma π (nativeConstantCoverFixingGroup k κ E) a =
+      MixedAbelianProSigma.TwoPrimeSet.outerUnivGeometricToPreimageAbelianization
+        sigma π (nativeConstantCoverFixingGroup k κ E) b := by
+  intro finiteE closureE separableE etaleE W cStage jStage coefficient point hp A
+    rational tower functionField principal h
+  have ha := constantCoverGeometricRayProjection_preimage k κ E c j Ω sigma a
+  have hb := constantCoverGeometricRayProjection_preimage k κ E c j Ω sigma b
+  have heq := congrArg (fun z => TopologicalAbelianization.congr
+    (constantCoverTameEquivArithmeticPreimage k κ E c j Ω)
+      (constantCoverRayTameAbelianEquiv k κ E c j Ω z)) h
+  exact ha.symm.trans (heq.trans hb)
+
+omit [IsAlgClosure E κ] [IsSepClosure E κ]
+  [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
+  [CompactSpace X] [QuasiSeparatedSpace X]
+  [IsIntegral (Limits.pullback (Spec.algebraMap k κ) (j ≫ c) : Scheme.{u})]
+  [GeometricallyIntegral c] in
 /-- The native ray quotients over all finite constants beyond an initial
 field jointly detect the full original geometric abelian class. Every
 stage uses its literal generic field presentation and selected point. -/
@@ -311,37 +357,8 @@ theorem constantCoverGeometricRayProjection_jointly_injective
   apply MixedAbelianProSigma.TwoPrimeSet.outerUnivGeometric_eq_of_cofinalPreimageAbelianizations
     sigma π hπ H hcofinal a b
   intro F
-  have h := hab F.val.toIntermediateField F.property
-  let : Finite F.val.toIntermediateField := Module.finite_of_finite k
-  have : IsAlgClosure F.val.toIntermediateField κ :=
-    ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := k) F.val.toIntermediateField⟩
-  have : IsSepClosure F.val.toIntermediateField κ :=
-    ⟨IsSepClosure.sep_closed k,
-      Algebra.isSeparable_tower_top_of_isSeparable k F.val.toIntermediateField κ⟩
-  have : IsFiniteEtale (Spec.map
-      (CommRingCat.ofHom (algebraMap k F.val.toIntermediateField))) :=
-    constantField_specMap_isFiniteEtale k F.val.toIntermediateField
-  let WF := (pullback (j ≫ c)).obj (originalConstantFieldCover k F.val.toIntermediateField)
-  let cF := constantBaseChangeCompactificationStructure k F.val.toIntermediateField c
-  let jF := constantBaseChangeOpen k F.val.toIntermediateField c j
-  let : Algebra F.val.toIntermediateField WF.left.functionField :=
-    (baseToFunctionField (jF ≫ cF)).toAlgebra
-  let pF := WF.left.fromSpecStalk (genericPoint WF.left)
-  have hpF : pF ≫ (jF ≫ cF) = Spec.map
-      (CommRingCat.ofHom (algebraMap F.val.toIntermediateField WF.left.functionField)) :=
-    fromSpecStalk_genericPoint_comp_base (jF ≫ cF)
-  let A := CurveModel.genericFieldSourceRatFuncAlgebra (jF ≫ cF) pF hpF
-  let : Algebra (RatFunc F.val.toIntermediateField) WF.left.functionField := A.val
-  have : IsScalarTower F.val.toIntermediateField
-      (RatFunc F.val.toIntermediateField) WF.left.functionField := A.property.1
-  have : FunctionField F.val.toIntermediateField WF.left.functionField := A.property.2.1
-  have : HasPrincipalDivisors F.val.toIntermediateField WF.left.functionField :=
-    CurveModel.genericFieldSource_hasPrincipalDivisors (jF ≫ cF) pF hpF
-  rw [← constantCoverGeometricRayProjection_preimage k κ F.val.toIntermediateField c j Ω,
-    ← constantCoverGeometricRayProjection_preimage k κ F.val.toIntermediateField c j Ω]
-  exact congrArg (fun z => TopologicalAbelianization.congr
-    (constantCoverTameEquivArithmeticPreimage k κ F.val.toIntermediateField c j Ω)
-      (constantCoverRayTameAbelianEquiv k κ F.val.toIntermediateField c j Ω z)) h
+  exact preimage_eq_of_geometricRayProjection_eq k κ F.val.toIntermediateField c j sigma a b
+    (hab F.val.toIntermediateField F.property)
 
 end FixedGeometricUnits
 

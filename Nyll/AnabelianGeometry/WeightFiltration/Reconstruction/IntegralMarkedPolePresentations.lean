@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -72,7 +72,7 @@ theorem exists_away_markedPolePresentation_of_affineComplement
   let XK := pullback c bK
   let cK := pullback.snd c bK
   let σK := markedSectionAfterBaseChange (S := K) c σ hσ
-  let : IsIntegral XK := SmoothProperCurve.isIntegral_pullback_Spec_field R c bK
+  let : IsIntegral XK := SmoothProperCurve.isIntegral_pullback_Spec_field bK
   let : IsProper cK := inferInstanceAs (IsProper (pullback.snd c bK))
   let : SmoothOfRelativeDimension 1 cK :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd c bK))

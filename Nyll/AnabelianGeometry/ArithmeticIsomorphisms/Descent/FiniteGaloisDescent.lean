@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,12 +11,13 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CoefficientBaseChangeIso
+import Nyll.EtaleFundamentalGroups.GaloisCovers.ConnectedBaseChange
 
 /-! # Actual descent over a finite Galois field extension
 
 The scalar extension is the literal pullback of the field-spectrum cover.
-Geometric connectedness makes pullback fully faithful on constant covers,
-so every deck transformation comes from an actual field automorphism.
+The cover stays connected, so the connected base change theorem identifies
+its deck transformations with the automorphisms of the field extension.
 Equivariance of a specified scalar-extended isomorphism then supplies its
 Cech equality and constructs an isomorphism over the original field.
 -/
@@ -42,20 +43,6 @@ def finiteGaloisBaseChangeAut {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
   (FiniteEtale.pullback f).mapAut (FiniteEtale.mk (ξ k L))
     (MulOpposite.unop (EtaleFundamentalGroups.fieldGaloisToFiniteEtaleAutOpMulEquiv k L σ))
 
-/-- The field-coordinate projection records the actual spectrum map. -/
-theorem finiteGaloisBaseChangeAut_hom_fst
-    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) (σ : Gal(L/k)) :
-    (finiteGaloisBaseChangeAut k L f σ).asIso.hom.left ≫ pullback.fst (ξ k L) f =
-      pullback.fst (ξ k L) f ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) :=
-  pullback.lift_fst _ _ _
-
-/-- The scheme-coordinate projection is unchanged. -/
-theorem finiteGaloisBaseChangeAut_hom_snd
-    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) (σ : Gal(L/k)) :
-    (finiteGaloisBaseChangeAut k L f σ).asIso.hom.left ≫ pullback.snd (ξ k L) f =
-      pullback.snd (ξ k L) f :=
-  pullback.lift_snd _ _ _
-
 /-- The deck map constructed by the finite-etale pullback functor is the
 literal coefficient-base-change automorphism used by the geometric API. -/
 theorem finiteGaloisBaseChangeAut_hom_eq_coefficientBaseChangeIso_hom
@@ -63,69 +50,10 @@ theorem finiteGaloisBaseChangeAut_hom_eq_coefficientBaseChangeIso_hom
     (finiteGaloisBaseChangeAut k L f σ).asIso.hom.left =
       (coefficientBaseChangeIso k L f σ).hom := by
   apply pullback.hom_ext
-  · exact (finiteGaloisBaseChangeAut_hom_fst k L f σ).trans
-      (coefficientBaseChangeIso_hom_fst k L f σ).symm
-  · exact (finiteGaloisBaseChangeAut_hom_snd k L f σ).trans
-      (coefficientBaseChangeIso_hom_snd k L f σ).symm
-
-private theorem constantCover_fullyFaithful
-    {X : Scheme.{u}} [ConnectedSpace X]
-    (f : X ⟶ Spec (.of k)) [GeometricallyConnected f]
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (xi : Spec (.of Ω) ⟶ X) :
-    Nonempty (FiniteEtale.pullback f).FullyFaithful := by
-  have : PreservesLimitsOfShape (Discrete PEmpty.{1}) (FiniteEtale.pullback f) :=
-    pullback_preservesLimitsOfShape_pempty f
-  exact ((autHomOfCompIso_surjective_tfae (fiber (xi ≫ f)) (fiber xi)
-    (FiniteEtale.pullback f) (pullbackFiberIso f xi)).out 1 2).mp
-      (fundamentalGroupHom_surjective_of_geometricallyConnected f xi)
-
-/-- The actual scalar-extension cover is Galois; this is supplied by geometric
-connectedness and is not an additional descent hypothesis. -/
-theorem finiteGaloisBaseChange_isGalois
-    {X : Scheme.{u}} [ConnectedSpace X]
-    (f : X ⟶ Spec (.of k)) [GeometricallyConnected f]
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (xi : Spec (.of Ω) ⟶ X) :
-    IsGalois ((FiniteEtale.pullback f).obj (FiniteEtale.mk (ξ k L))) := by
-  let W := FiniteEtale.mk (ξ k L)
-  let H := FiniteEtale.pullback f
-  let t := pullbackFiberIso f xi
-  have : IsGalois W := EtaleFundamentalGroups.fieldFiniteEtaleCover_isGalois k L
-  have : PreservesLimitsOfShape (Discrete PEmpty.{1}) H :=
-    pullback_preservesLimitsOfShape_pempty f
-  have hconn := ((autHomOfCompIso_surjective_tfae (fiber (xi ≫ f)) (fiber xi)
-    H t).out 1 3).mp (fundamentalGroupHom_surjective_of_geometricallyConnected f xi)
-  have : IsConnected (H.obj W) := hconn W inferInstance
-  apply (isGalois_iff_pretransitive (fiber xi) (H.obj W)).mpr
-  constructor
-  intro x y
-  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq (Aut W)
-    ((t.app W).hom x) ((t.app W).hom y)
-  refine ⟨H.mapAut W σ, ?_⟩
-  apply (ConcreteCategory.bijective_of_isIso (t.app W).hom).injective
-  have hn := ConcreteCategory.congr_hom (t.hom.naturality σ.asIso.hom) x
-  change (t.app W).hom ((H.mapAut W σ) • x) = σ • ((t.app W).hom x) at hn
-  exact hn.trans hσ
-
-/-- Every actual deck transformation of the scalar-extension cover is the
-pullback of an automorphism of the given finite Galois field extension. -/
-theorem finiteGaloisBaseChangeAut_surjective
-    {X : Scheme.{u}} [ConnectedSpace X]
-    (f : X ⟶ Spec (.of k)) [GeometricallyConnected f]
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (xi : Spec (.of Ω) ⟶ X) :
-    Function.Surjective (finiteGaloisBaseChangeAut k L f) := by
-  let ff := (constantCover_fullyFaithful k f xi).some
-  intro τ
-  obtain ⟨ρ, hρ⟩ := ff.isoEquiv.surjective τ.asIso
-  obtain ⟨σ, hσ⟩ :=
-    (EtaleFundamentalGroups.fieldGaloisToFiniteEtaleAutOpMulEquiv k L).surjective
-      (MulOpposite.op (Aut.of ρ))
-  refine ⟨σ, ?_⟩
-  apply Aut.ext
-  change (FiniteEtale.pullback f).mapIso
-    (MulOpposite.unop
-      (EtaleFundamentalGroups.fieldGaloisToFiniteEtaleAutOpMulEquiv k L σ)).asIso = τ.asIso
-  rw [hσ]
-  exact hρ
+  · refine Eq.trans ?_ (coefficientBaseChangeIso_hom_fst k L f σ).symm
+    exact pullback.lift_fst _ _ _
+  · refine Eq.trans ?_ (coefficientBaseChangeIso_hom_snd k L f σ).symm
+    exact pullback.lift_snd _ _ _
 
 /-- A specified equivariant isomorphism after finite Galois scalar extension
 descends to an actual isomorphism over the original field. The deck actions,
@@ -145,17 +73,31 @@ theorem exists_schemeIso_of_finiteGalois_equivariant
   have : ConnectedSpace X := GeometricallyConnected.connectedSpace_of_subsingleton fX
   have : Surjective (ξ k L) :=
     ⟨fun z => ⟨IsLocalRing.closedPoint L, Subsingleton.elim _ _⟩⟩
-  let W := (FiniteEtale.pullback fX).obj (FiniteEtale.mk (ξ k L))
-  have : IsGalois W := finiteGaloisBaseChange_isGalois k L fX xi
+  let V := FiniteEtale.mk (ξ k L)
+  let W := (FiniteEtale.pullback fX).obj V
+  have : IsGalois V := EtaleFundamentalGroups.fieldFiniteEtaleCover_isGalois k L
+  have conn : ∀ Z : FiniteEtale _, IsConnected Z →
+      IsConnected ((FiniteEtale.pullback fX).obj Z) :=
+    ((autHomOfCompIso_surjective_tfae (fiber (xi ≫ fX)) (fiber xi)
+      (FiniteEtale.pullback fX) (pullbackFiberIso fX xi)).out 1 3).mp
+        (fundamentalGroupHom_surjective_of_geometricallyConnected fX xi)
+  have : IsConnected W := conn V inferInstance
+  obtain ⟨hGalois, _, deck⟩ :=
+    EtaleFundamentalGroups.isGalois_pullback_and_bijective_mapAut_of_isConnected fX V
   let e : W.left ⟶ Y := i.hom ≫ pullback.snd (ξ k L) fY
   have hdeck (τ : Aut W) : τ.asIso.hom.left ≫ e = e := by
-    obtain ⟨σ, rfl⟩ := finiteGaloisBaseChangeAut_surjective k L fX xi τ
+    obtain ⟨ρ, rfl⟩ := deck τ
+    obtain ⟨σ, hσ⟩ :=
+      (EtaleFundamentalGroups.fieldGaloisToFiniteEtaleAutOpMulEquiv k L).surjective
+        (MulOpposite.op ρ)
+    have hρ : finiteGaloisBaseChangeAut k L fX σ = (FiniteEtale.pullback fX).mapAut V ρ := by
+      exact congrArg (fun a => (FiniteEtale.pullback fX).mapAut V (MulOpposite.unop a)) hσ
+    rw [← hρ]
     change (finiteGaloisBaseChangeAut k L fX σ).asIso.hom.left ≫
       i.hom ≫ pullback.snd (ξ k L) fY = i.hom ≫ pullback.snd (ξ k L) fY
-    exact (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ pullback.snd (ξ k L) fY) (hequiv σ)).trans
-        ((Category.assoc _ _ _).trans
-          (congrArg (i.hom ≫ ·) (finiteGaloisBaseChangeAut_hom_snd k L fY σ))))
+    erw [← Category.assoc, hequiv σ, Category.assoc,
+      finiteGaloisBaseChangeAut_hom_eq_coefficientBaseChangeIso_hom]
+    exact congrArg (i.hom ≫ ·) (coefficientBaseChangeIso_hom_snd k L fY σ)
   have hc := cech_eq_of_deck_invariant W e hdeck
   have hw : ∀ {Z : Scheme.{u}} (g₁ g₂ : Z ⟶ W.left),
       g₁ ≫ W.hom = g₂ ≫ W.hom → g₁ ≫ e = g₂ ≫ e := by

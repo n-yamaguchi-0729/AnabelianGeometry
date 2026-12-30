@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,12 +36,12 @@ theorem affineChartPullback_scalar
   intro sectionsR sectionsS
   let f := CommRingCat.ofHom (algebraMap R S)
   let g := φ.appLE U V hV
-  let cU := c.appLE ⊤ U (c.le_preimage_top U)
-  let dV := d.appLE ⊤ V (d.le_preimage_top V)
+  let cU := c.appLE ⊤ U (c.opens_le_preimage_top U)
+  let dV := d.appLE ⊤ V (d.opens_le_preimage_top V)
   have hMap : cU ≫ g = (Spec.map f).appTop ≫ dV :=
-    (Scheme.Hom.appLE_comp_appLE φ c ⊤ U V (c.le_preimage_top U) hV).trans
-      ((Scheme.Hom.appLE_congr_hom hφ ⊤ V _ ((d ≫ Spec.map f).le_preimage_top V)).trans
-        (Scheme.Hom.comp_appLE d (Spec.map f) ⊤ V (d.le_preimage_top V)))
+    (Scheme.Hom.appLE_comp_appLE φ c ⊤ U V (c.opens_le_preimage_top U) hV).trans
+      ((Scheme.Hom.appLE_congr_hom hφ ⊤ V _ ((d ≫ Spec.map f).opens_le_preimage_top V)).trans
+        (Scheme.Hom.comp_appLE d (Spec.map f) ⊤ V (d.opens_le_preimage_top V)))
   let γR := Scheme.ΓSpecIso (.of R)
   let γS := Scheme.ΓSpecIso (.of S)
   have hSquare : γR.inv ≫ cU ≫ g = f ≫ γS.inv ≫ dV := by

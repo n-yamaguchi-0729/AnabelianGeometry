@@ -135,7 +135,7 @@ theorem extensionMonodromyCharacter_basePoint
     (τ : FiniteEtale.fiber ξ ≅ FiniteEtale.fiber η) :
     let : TopologicalSpace (Multiplicative A) := ⊥
     (extensionMonodromyCharacter A i p h hs t η).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (PreGaloisCategory.continuousConjAut τ)) =
       extensionMonodromyCharacter A i p h hs t ξ := by
   intro sharedOwner1

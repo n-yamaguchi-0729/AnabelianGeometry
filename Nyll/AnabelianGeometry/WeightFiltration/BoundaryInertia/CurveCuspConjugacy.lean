@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -86,7 +86,7 @@ variable
     (hbase : j ≫ M.toBase = Limits.pullback.fst (specMap k κ) (i ≫ c))
     [Algebra (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
     [Algebra (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω] [Algebra (RatFunc κ) Ω]
     [IsScalarTower (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω]
@@ -130,7 +130,7 @@ theorem actual_genusZero_cusp_conjugacy_criterion
     (hπ : DenseRange (eC.hom ≫ Limits.pullback.fst c (specMap k κ)))
     (e0 : RatFunc k ≃+* C.functionField)
     (hchart : ∀ x : RatFunc k,
-      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).functionFieldMap hπ (e0 x) =
+      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).denseFieldMap hπ (e0 x) =
         M.ffEquiv (algebraMap (RatFunc k) (RatFunc κ) x))
     (p : M.openBoundaryPlaces j)
     (hord : ∀ x : RatFunc k,
@@ -187,7 +187,7 @@ theorem actual_genusZero_cusp_conjugacy_criterion
   obtain ⟨I, μ, hcard, hμ, b, hgen⟩ :=
     exists_freeProPBasis_generating_boundaryInertia M j hj hfield p w hwp.symm (Q p)
       ell P π hπmax
-  let η := ContinuousMonoidHom.toContinuousMonoidHom
+  let η := ContinuousMonoidHom.ofClass
     (geometricProPMetabelianConjugation k κ X₁ (i ≫ c) xi ell γ)
   have hscalar (z : MaxSolvQuot P 2) : metabelianAbelianProjection P (η z) =
       padicPowerHom ell

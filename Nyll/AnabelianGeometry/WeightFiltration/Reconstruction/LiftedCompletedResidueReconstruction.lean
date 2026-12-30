@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -151,9 +151,9 @@ theorem exists_originalGenericIso_modPowers_of_completedResidue
     literalLiftedGenericIso_originalProjectionSquare k F K f g fF gF
       K₁ K₂ hK₁ hK₂ IF hIF Iη S₁.split S₂.split S₁.original S₂.original
       hP₁ hPS₁ hP₂ hPS₂ hIFSquare
-  let a := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut M₁.relativePath)).comp
+  let a := (ContinuousMonoidHom.ofClass (continuousConjAut M₁.relativePath)).comp
     (fundamentalGroupHom a₁ x₁)
-  let b' := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut M₂.relativePath)).comp
+  let b' := (ContinuousMonoidHom.ofClass (continuousConjAut M₂.relativePath)).comp
     (fundamentalGroupHom a₂ x₂)
   let sp₁ := TopologicalAbelianization.lift (M₁.relativeRestriction.comp a)
   let sp₂ := TopologicalAbelianization.lift (M₂.relativeRestriction.comp b')
@@ -170,7 +170,7 @@ theorem exists_originalGenericIso_modPowers_of_completedResidue
   have hMod := liftedPlaceGenericAbelianMap_modPowers fR gR r IR hIR Iη a₁ a₂ hIη
     S₁.original S₂.original Gbar hGeom J₁ J₂ Hκ hClosed
     x₁ x₂ x y y₁ y₂ uₛ vₛ M₁.originalPath M₂.originalPath (Iso.refl _) (Iso.refl _)
-    M₁.relativePath M₂.relativePath p N hpN (ContinuousMonoidHom.toContinuousMonoidHom B)
+    M₁.relativePath M₂.relativePath p N hpN (ContinuousMonoidHom.ofClass B)
     M₁.primeToClosed M₁.relativeRestriction M₂.relativeRestriction
     (TopologicalAbelianization.map M₁.residueTame) (TopologicalAbelianization.map M₂.residueTame)
     M₁.residueAbelian M₂.residueAbelian (TopologicalAbelianization.congr e₂).toMulEquiv hGC

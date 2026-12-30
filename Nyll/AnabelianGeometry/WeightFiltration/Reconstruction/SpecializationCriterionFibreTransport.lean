@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,8 +38,8 @@ theorem finiteSpecializationFactorCriterion_of_comparisonSquare
     (s : G →ₜ* H) (S : G' →ₜ* H') (E : G ≃ₜ* G') (F : H ≃ₜ* H')
     (h : ∀ x, S (E x) = F (s x)) (hc : FiniteSpecializationFactorCriterion s) :
     FiniteSpecializationFactorCriterion S := by
-  let m := s.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm)
-  have hS : S = (ContinuousMonoidHom.toContinuousMonoidHom F).comp m := by
+  let m := s.comp (ContinuousMonoidHom.ofClass E.symm)
+  have hS : S = (ContinuousMonoidHom.ofClass F).comp m := by
     apply ContinuousMonoidHom.ext
     intro z
     obtain ⟨x, rfl⟩ := E.surjective z
@@ -58,8 +58,8 @@ private theorem mixed_finiteCriterion_comp_equiv
     [Group H'] [TopologicalSpace H'] [IsTopologicalGroup H'] [CompactSpace H']
     (sigma : Set ℕ) (s : G →ₜ* H) (E : G' ≃ₜ* G) (F : H ≃ₜ* H')
     (h : FiniteSpecializationFactorCriterion (MixedAbelianProSigma.map sigma s)) :
-    let S := (ContinuousMonoidHom.toContinuousMonoidHom F).comp
-      (s.comp (ContinuousMonoidHom.toContinuousMonoidHom E))
+    let S := (ContinuousMonoidHom.ofClass F).comp
+      (s.comp (ContinuousMonoidHom.ofClass E))
     FiniteSpecializationFactorCriterion (MixedAbelianProSigma.map sigma S) := by
   intro S
   let e := MixedAbelianProSigma.congr sigma E.symm
@@ -70,6 +70,22 @@ private theorem mixed_finiteCriterion_comp_equiv
   obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective (kernel sigma G) z
   change mk sigma (F (s (E (E.symm x)))) = mk sigma (F (s x))
   rw [E.apply_symm_apply]
+
+private theorem projection_conjAut {Y X : Scheme.{u}} (l : Y ⟶ X)
+    {Ω : Type u} [Field Ω] (y : Spec (.of Ω) ⟶ Y) (z : Spec (.of Ω) ⟶ X)
+    (s : fiber (y ≫ l) ≅ fiber z) (v : π₁ᵉᵗ(y)) :
+    autHomOfCompIso (FiniteEtale.pullback l) (pullbackFiberIso l y ≪≫ s) v =
+      s.conjAut (fundamentalGroupHom l y v) := by
+  change (pullbackFiberIso l y ≪≫ s).conjAut _ = _
+  rw [Iso.trans_conjAut]
+  rfl
+
+private theorem conjugate_square_path {C : Type*} [Category C] {A B : C}
+    (s : A ≅ B) (d : Aut B) (a : Aut A) (b : Aut B)
+    (h : b = d * s.conjAut a * d⁻¹) : (s ≪≫ d.asIso).conjAut a = b := by
+  rw [Iso.trans_conjAut, h]
+  apply Aut.ext
+  rw [Iso.conjAut_apply, Aut.mul_asIso, Aut.mul_asIso, Aut.inv_asIso]
 
 private theorem exists_fibreProjectionSquarePath
     {W V Y X : Scheme.{u}} (q : W ⟶ V) (p : V ⟶ X) (j : W ⟶ Y) (l : Y ⟶ X)
@@ -84,17 +100,10 @@ private theorem exists_fibreProjectionSquarePath
   obtain ⟨d, hd⟩ := fundamentalGroupHom_square_inner q l j p h x (x ≫ j) (x ≫ q)
     ((x ≫ q) ≫ p) (pullbackFiberIso q x) (pullbackFiberIso l (x ≫ j) ≪≫ s)
     (pullbackFiberIso j x) (pullbackFiberIso p (x ≫ q))
-  have hcomp (v : π₁ᵉᵗ(x ≫ j)) :
-      autHomOfCompIso (FiniteEtale.pullback l) (pullbackFiberIso l (x ≫ j) ≪≫ s) v =
-        s.conjAut (fundamentalGroupHom l (x ≫ j) v) := by
-    change (pullbackFiberIso l (x ≫ j) ≪≫ s).conjAut _ = _
-    rw [Iso.trans_conjAut]
-    rfl
   refine ⟨s ≪≫ d.asIso, fun g => ?_⟩
-  rw [Iso.trans_conjAut]
-  have hg := hd g
-  rw [hcomp] at hg
-  exact (show d.asIso.conjAut _ = d * _ * d⁻¹ from rfl).trans hg.symm
+  apply conjugate_square_path
+  exact (hd g).trans (congrArg (fun z => d * z * d⁻¹)
+    (projection_conjAut l (x ≫ j) _ s (fundamentalGroupHom j x g)))
 
 /-- The transported specialization on the original geometric points
 retains both its projection triangle and the finite quotient criterion. -/
@@ -122,8 +131,8 @@ theorem exists_transportGeometricSpecialization_finiteCriterion
       FiniteSpecializationFactorCriterion (MixedAbelianProSigma.map sigma sp) := by
   let eη := autEquivOfCompIsoOfEquivalence (FiniteEtale.pullback qη) (pullbackFiberIso qη xη)
   let es := autEquivOfCompIsoOfEquivalence (FiniteEtale.pullback qs) (pullbackFiberIso qs xs)
-  let sp := (ContinuousMonoidHom.toContinuousMonoidHom es).comp
-    (spHat.comp (ContinuousMonoidHom.toContinuousMonoidHom eη.symm))
+  let sp := (ContinuousMonoidHom.ofClass es).comp
+    (spHat.comp (ContinuousMonoidHom.ofClass eη.symm))
   have hηe (a : π₁ᵉᵗ(xη)) : eη a = fundamentalGroupHom qη xη a :=
     autEquivOfCompIsoOfEquivalence_apply _ _ _
   have hse (a : π₁ᵉᵗ(xs)) : es a = fundamentalGroupHom qs xs a :=

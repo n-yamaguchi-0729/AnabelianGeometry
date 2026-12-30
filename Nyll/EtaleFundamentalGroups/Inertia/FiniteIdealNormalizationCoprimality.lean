@@ -7,8 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealNormalizationPower
-public import Nyll.EtaleFundamentalGroups.Inertia.TameOrderDivisibility
+public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.SeparablyClosedExtension
 
 /-!
 # Coprimality of finite normalization exponents
@@ -38,7 +39,7 @@ theorem finiteIdealNormalizationExponent_coprime_of_isUnit_base
   have hnQ : IsUnit (n : Q.ResidueField) := by
     simpa only [map_natCast] using
       hn.map ((algebraMap B Q.ResidueField).comp (algebraMap A B))
-  have hcoprime := natCast_isUnit_coprime_ringExpChar Q.ResidueField n hnQ
+  have hcoprime := Stacks.EtaleCohomology.coprime_ringExpChar_of_isUnit hnQ
   obtain ⟨a, ha⟩ := finiteIdealNormalizationExponent_exists_expChar_pow A B Q hQ
   rw [ha]
   exact hcoprime.pow_right a

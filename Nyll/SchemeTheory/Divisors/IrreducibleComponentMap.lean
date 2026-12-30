@@ -38,17 +38,17 @@ lemma exists_irreducibleComponent_image_eq_of_surjective
     (W : Set Y) (hW : W ∈ irreducibleComponents Y) :
     ∃ Z : Set X, Z ∈ irreducibleComponents X ∧ f '' Z = W := by
   let η : genericPoints Y := genericPoints.ofComponent ⟨W, hW⟩
-  obtain ⟨x, hx⟩ := hfsurj η.1
+  obtain ⟨x, hx⟩ := hfsurj η.val
   let Z : Set X := irreducibleComponent x
   have hZ : Z ∈ irreducibleComponents X :=
     irreducibleComponent_mem_irreducibleComponents x
   obtain ⟨V, hV, himage⟩ :=
     exists_irreducibleComponent_image_eq hfc hfclosed hfgeneral Z hZ
-  have hηV : η.1 ∈ V := by
+  have hηV : η.val ∈ V := by
     rw [← himage]
     exact ⟨x, mem_irreducibleComponent, hx⟩
   have hWV : W ⊆ V := by
-    have hηW : IsGenericPoint η.1 W := by
+    have hηW : IsGenericPoint η.val W := by
       simpa only [η] using
         (genericPoints.isGenericPoint_ofComponent ⟨W, hW⟩)
     rw [← hηW.def]
@@ -138,11 +138,11 @@ lemma reducedIrreducibleComponentMap_surjective (f : X ⟶ Y)
     Function.Surjective
       (X.reducedIrreducibleComponentMap f Z hZ W hW himage) := by
   intro y
-  have hyW : y.1 ∈ W := by
-    change y.1 ∈ (IdealSheafData.vanishingIdeal
+  have hyW : y.val ∈ W := by
+    change y.val ∈ (IdealSheafData.vanishingIdeal
       ⟨W, isClosed_of_mem_irreducibleComponents W hW⟩).support
-    simpa only [IdealSheafData.coe_support_vanishingIdeal] using y.2
-  have hyimage : y.1 ∈ f '' Z := by
+    simpa only [IdealSheafData.coe_support_vanishingIdeal] using y.property
+  have hyimage : y.val ∈ f '' Z := by
     rw [himage]
     exact hyW
   obtain ⟨x, hxZ, hxy⟩ := hyimage

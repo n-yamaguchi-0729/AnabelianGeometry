@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.AlgebraicCurves.Differentials.Kaehler.FunctionField
 public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusResidue
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InverseIdealFrame
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealZeroSchemeIdealEqSpan
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.UniqueSectionPullbackSectionClosedCover
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleComapZeroSchemeIdeal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Frames.InvertibleIsFrameOnApp
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.LineBundlePullbackIsoInvModulePowKerMulPowProdKer
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.RationalPresentationGlobalSection
@@ -37,8 +37,7 @@ open AlgebraicCurve AlgebraicCurve.Modulus
 namespace AlgebraicCurves.RelativeDivisors
 
 open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_exists_unique_section_of_pullbackSection_closedCover.AlgebraicGeometry
-open Scheme.Modules.GlueSect
+open Scheme_Modules_IsInvertible_comap_zeroSchemeIdeal.ZeroSchemeBC (pullbackSection_app)
 
 private theorem rationalPresentation_global_range
     {K : Type u} [Field K] {X : Scheme.{u}} [IsIntegral X]
@@ -140,22 +139,22 @@ private theorem ord_of_rationalPresentation_canonicalSection
             (algebraMap (X.presheaf.stalk y) X.functionField).range =
               v.toValuationSubring.toSubring →
             WithZero.exp (E v) = v.adicValuation (φ U s)) →
-        φ ⊤ (gsec I.invModuleSection) ≠ 0 →
-        ∀ v, v.ord (φ ⊤ (gsec I.invModuleSection)) = (D v : ℤ) - E v := by
+        φ ⊤ (sectionAt I.invModuleSection ⊤) ≠ 0 →
+        ∀ v, v.ord (φ ⊤ (sectionAt I.invModuleSection ⊤)) = (D v : ℤ) - E v := by
   intro fieldAlgebra D hI E I M φ hNat hSmul hVal hNonzero v
   let x := pointOfPlace c v
-  obtain ⟨V, hxV, ⟨e⟩⟩ := hI.isInvertible_invModule.1 x
+  obtain ⟨V, hxV, ⟨e⟩⟩ := hI.isInvertible_invModule.exists_trivialization x
   have : Nonempty V := ⟨⟨x, hxV⟩⟩
   let e' := (Scheme.Modules.restrictFunctorIsoPullback V.ι).app M ≪≫ e
   let s := frame M V e'
-  let a := ψ M V e' le_rfl (I.invModuleSection.app V (toUnitSection V 1))
-  have hEq : I.invModuleSection.app V (toUnitSection V 1) = a • s := by
-    have h := eq_smul_frame M V e' (W := V) le_rfl (I.invModuleSection.app V (toUnitSection V 1))
+  let a := ψ M V e' le_rfl (I.invModuleSection.app V (unitSection V))
+  have hEq : I.invModuleSection.app V (unitSection V) = a • s := by
+    have h := eq_smul_frame M V e' (W := V) le_rfl (I.invModuleSection.app V (unitSection V))
     rw [rM_self] at h
     exact h
-  have hRaw : φ ⊤ (gsec I.invModuleSection) =
+  have hRaw : φ ⊤ (sectionAt I.invModuleSection ⊤) =
       algebraMap Γ(X, V) X.functionField a * φ V s := by
-    rw [← hNat ⊤ V le_top inferInstance, ← app_toUnitSection_one, hEq, hSmul]
+    rw [← hNat ⊤ V le_top inferInstance, sectionAt_res, sectionAt, hEq, hSmul]
   have hCoeff : algebraMap Γ(X, V) X.functionField a ≠ 0 :=
     left_ne_zero_of_mul (hRaw ▸ hNonzero)
   have hFrame : φ V s ≠ 0 := right_ne_zero_of_mul (hRaw ▸ hNonzero)
@@ -190,7 +189,7 @@ private theorem ord_of_rationalPresentation_canonicalSection
 /-- The distinguished section is a frame on the actual marked complement. -/
 theorem canonicalSection_frame_on_complement {X : Scheme.{u}}
     (I : X.IdealSheafData) (hI : I.IsInvertible) :
-    Scheme.Modules.IsFrameOn (gsec I.invModuleSection) I.supportComplement := by
+    Scheme.Modules.IsFrameOn (sectionAt I.invModuleSection ⊤) I.supportComplement := by
   apply hI.isInvertible_invModule.isFrameOn_app_of_disjoint_support_zeroSchemeIdeal
   rw [hI.zeroSchemeIdeal_invModuleSection]
   exact disjoint_compl_left
@@ -206,13 +205,13 @@ theorem markedPoleSectionFunction_spec {X : Scheme.{u}} (I : X.IdealSheafData) (
     (m : Γ(I.invModule, ⊤)) :
     markedPoleSectionFunction I hI m •
       I.invModule.presheaf.map (homOfLE (le_top : I.supportComplement ≤ ⊤)).op
-        (gsec I.invModuleSection) =
+        (sectionAt I.invModuleSection ⊤) =
       I.invModule.presheaf.map (homOfLE (le_top : I.supportComplement ≤ ⊤)).op m :=
   (Equiv.ofBijective _ (canonicalSection_frame_on_complement I hI le_top le_rfl)).apply_symm_apply _
 
 private theorem canonicalSection_ne_zero {X : Scheme.{u}} [IsIntegral X]
     (I : X.IdealSheafData) (hI : I.IsInvertible) [Nonempty I.supportComplement] :
-    gsec I.invModuleSection ≠ 0 := by
+    sectionAt I.invModuleSection ⊤ ≠ 0 := by
   intro h
   have hInj := (canonicalSection_frame_on_complement I hI le_top le_rfl).1
   apply (zero_ne_one : (0 : Γ(X, I.supportComplement)) ≠ 1)
@@ -285,7 +284,7 @@ theorem exists_markedPoleSections_equiv_LSpace
   obtain ⟨E, φ, hNat, hSmul, hInj, hAff, hVal⟩ :=
     Scheme.Modules.IsInvertible.exists_divisor_range_eq_lSpaceOn c M hI.isInvertible_invModule
   have hRaw := rationalPresentation_global_range c M E φ hNat hInj hAff
-  let t := φ ⊤ (gsec I.invModuleSection)
+  let t := φ ⊤ (sectionAt I.invModuleSection ⊤)
   have ht : t ≠ 0 := by
     intro hz
     apply canonicalSection_ne_zero I hI
@@ -322,7 +321,7 @@ theorem exists_markedPoleSections_equiv_LSpace
     calc
       φ ⊤ m = φ U (M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op m) :=
         (hNat ⊤ U le_top inferInstance m).symm
-      _ = φ U (a • M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (gsec I.invModuleSection)) :=
+      _ = φ U (a • M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (sectionAt I.invModuleSection ⊤)) :=
         congrArg (φ U) (markedPoleSectionFunction_spec I hI m).symm
       _ = algebraMap Γ(X, U) X.functionField a * t := by
         rw [hSmul, hNat ⊤ U le_top inferInstance]
@@ -330,10 +329,6 @@ theorem exists_markedPoleSections_equiv_LSpace
   rw [hNormalize]
   change φ ⊤ m / t = algebraMap Γ(X, U) X.functionField a
   rw [hRatio, mul_div_cancel_right₀ _ ht]
-
-open AlgebraicCurves.RelativeDivisors.Proofs
-open RelEffCartierDiv_nonempty_lineBundle_pullbackAlong_iso_invModule_pow_ker_mul_pow_prod_ker
-open AlgebraicGeometry.N10Impl
 
 /-- The powered ideal of a field-valued marked section is the actual modulus
 ideal supported at its place. No rational-equivalence change of divisor occurs. -/
@@ -346,13 +341,19 @@ theorem markedPoleIdeal_eq_curveIdeal_single
       ∀ n : ℕ, σ.ker ^ n = curveIdeal c (Finsupp.single P n) := by
   classical
   intro fieldAlgebra P hP n
-  have hClosed : IsClosed ({σ (IsLocalRing.closedPoint K)} : Set X) :=
-    hP.symm ▸ pointOfPlace_closed c P
   have hKer : σ.ker = closedPointIdeal (pointOfPlace c P) (pointOfPlace_closed c P) := by
-    rw [ker_point_eq σ hClosed]
-    unfold closedPointIdeal
-    exact congrArg Scheme.IdealSheafData.vanishingIdeal
-      (Closeds.ext (congrArg (fun x : X => ({x} : Set X)) hP))
+    apply le_antisymm
+    · apply Scheme.IdealSheafData.le_support_iff_le_vanishingIdeal.mp
+      intro z hz
+      change z = pointOfPlace c P at hz
+      subst z
+      change pointOfPlace c P ∈ ((Scheme.Hom.ker σ).support : Set _)
+      rw [Scheme.Hom.support_ker]
+      exact subset_closure ⟨_, hP⟩
+    · apply Scheme.IdealSheafData.le_ker_of_range_subset_support
+      rw [closedPointIdeal, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+      rintro _ ⟨b, rfl⟩
+      exact (congrArg σ (Subsingleton.elim b (IsLocalRing.closedPoint K))).trans hP
   rw [hKer]
   by_cases hn : n = 0
   · subst n
@@ -392,7 +393,7 @@ theorem markedPoleSectionFunction_baseChange
     {X Y : Scheme.{u}} (f : Y ⟶ X) {I : X.IdealSheafData} {J : Y.IdealSheafData}
     (hI : I.IsInvertible) (hJ : J.IsInvertible) (hIJ : I.comap f = J)
     (e : (Scheme.Modules.pullback f).obj I.invModule ≅ J.invModule)
-    (he : Scheme.Modules.pullbackSection f I.invModuleSection ≫ e.hom = J.invModuleSection)
+    (he : Scheme.Modules.pullbackUnitHom f I.invModuleSection ≫ e.hom = J.invModuleSection)
     (s : Γ(I.invModule, ⊤)) :
     markedPoleSectionFunction J hJ (e.hom.app ⊤ (Scheme.Modules.pullbackLocalSection f s)) =
       (f.appLE I.supportComplement J.supportComplement (markedPoleComplement_baseChange_le f hIJ))
@@ -401,12 +402,12 @@ theorem markedPoleSectionFunction_baseChange
   let V := J.supportComplement
   let h : V ≤ f ⁻¹ᵁ U := markedPoleComplement_baseChange_le f hIJ
   let a := markedPoleSectionFunction I hI s
-  let t := gsec I.invModuleSection
+  let t := sectionAt I.invModuleSection ⊤
   let L := (Scheme.Modules.pullback f).obj I.invModule
   have hSection : e.hom.app ⊤ (Scheme.Modules.pullbackLocalSection f t) =
-      gsec J.invModuleSection := by
-    change e.hom.app ⊤ (Scheme.Modules.pullbackLocalSection f (gsec I.invModuleSection)) = _
-    rw [← gsec_pullbackSection, ← he]
+      sectionAt J.invModuleSection ⊤ := by
+    change e.hom.app ⊤ (Scheme.Modules.pullbackLocalSection f (sectionAt I.invModuleSection ⊤)) = _
+    rw [← pullbackSection_app f I.invModuleSection ⊤, ← he]
     rfl
   have hNat (m : Γ(L, ⊤)) :
       e.hom.app V (L.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op m) =
@@ -430,11 +431,11 @@ theorem markedPoleSectionFunction_baseChange
       _ = e.hom.app V (aV • rL t') := (Scheme.Modules.Hom.app_smul ..).symm
       _ = e.hom.app V (rL s') := congrArg (e.hom.app V) hRest
       _ = rJ (e.hom.app ⊤ s') := hNat s'
-  have hFinal' : aV • rJ (gsec J.invModuleSection) = rJ (e.hom.app ⊤ s') :=
+  have hFinal' : aV • rJ (sectionAt J.invModuleSection ⊤) = rJ (e.hom.app ⊤ s') :=
     congrArg (fun m : Γ(J.invModule, ⊤) => aV • rJ m) hSection.symm |>.trans hFinal
   apply (canonicalSection_frame_on_complement J hJ le_top le_rfl).1
-  change markedPoleSectionFunction J hJ (e.hom.app ⊤ s') • rJ (gsec J.invModuleSection) =
-    aV • rJ (gsec J.invModuleSection)
+  change markedPoleSectionFunction J hJ (e.hom.app ⊤ s') • rJ (sectionAt J.invModuleSection ⊤) =
+    aV • rJ (sectionAt J.invModuleSection ⊤)
   exact (markedPoleSectionFunction_spec J hJ (e.hom.app ⊤ s')).trans hFinal'.symm
 
 /-- The field-fiber section defines an actual place of the curve. -/

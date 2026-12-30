@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootScalingInvariants
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothBaseChange
-public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Conditional
+public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Iterated
 
 /-! # Normalization before and after a Kummer root extension -/
 
@@ -65,7 +65,8 @@ theorem integralClosure_map_eq_rootNormalization_fixed
   let i := IsScalarTower.toAlgHom R L T
   let : Module.FaithfullyFlat L T := faithfullyFlat_adjoinRoot_X_pow_sub_C hn b
   have hi : Function.Injective i := FaithfulSMul.algebraMap_injective L T
-  let : Module.Finite R D := (monic_X_pow_sub_C a hn.ne').finite_adjoinRoot
+  let : Module.Finite R D :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ a _ ⟨hn.ne'⟩
   let : Algebra.IsIntegral R D := Algebra.IsIntegral.of_finite R D
   ext x
   rw [Subalgebra.mem_map]

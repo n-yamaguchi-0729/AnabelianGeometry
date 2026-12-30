@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ def constantArithmeticInclusion : Δ →ₜ* Γ where
   toFun x := (a.symm x).val
   map_one' := congrArg Subtype.val a.symm.map_one
   map_mul' x y := congrArg Subtype.val (a.symm.map_mul x y)
-  continuous_toFun := continuous_subtype_val.comp a.symm.continuous
+  continuous_toFun := continuous_subtypeVal.comp a.symm.continuous
 
 /-- The new open domain of a section on an original open arithmetic domain. -/
 def constantRestrictionDomain (H : OpenSubgroup Γ) : OpenSubgroup Δ :=
@@ -51,7 +51,7 @@ the original arithmetic group. -/
 def constantExtensionDomain (J : OpenSubgroup Δ) : OpenSubgroup Γ :=
   let JG := J.comap a.toMonoidHom a.continuous
   { toSubgroup := JG.toSubgroup.map G.toSubgroup.subtype
-    isOpen' := G.isOpen.isOpenMap_subtype_val _ JG.isOpen }
+    isOpen' := G.isOpen.isOpenMap_subtypeVal _ JG.isOpen }
 
 theorem constantExtensionDomain_le (J : OpenSubgroup Δ) :
     constantExtensionDomain G a J ≤ G := by
@@ -79,7 +79,7 @@ def constantRestrictionDomainHom (H : OpenSubgroup Γ) :
   map_one' := Subtype.ext (constantArithmeticInclusion G a).map_one
   map_mul' g h := Subtype.ext ((constantArithmeticInclusion G a).map_mul g.val h.val)
   continuous_toFun :=
-    ((constantArithmeticInclusion G a).continuous.comp continuous_subtype_val).subtype_mk _
+    ((constantArithmeticInclusion G a).continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- The extended arithmetic domain maps to the section domain over the new constants. -/
 def constantExtensionDomainHom (J : OpenSubgroup Δ) :
@@ -92,7 +92,7 @@ def constantExtensionDomainHom (J : OpenSubgroup Δ) :
     ⟨g.val, constantExtensionDomain_le G a J g.property⟩
     ⟨h.val, constantExtensionDomain_le G a J h.property⟩)
   continuous_toFun := (a.continuous.comp
-    (continuous_subtype_val.subtype_mk
+    (continuous_subtypeVal.subtype_mk
       fun g => constantExtensionDomain_le G a J g.property)).subtype_mk _
 
 /-- Restriction to the original arithmetic inverse image, on the entire
@@ -127,7 +127,7 @@ def constantExtension {J : OpenSubgroup Δ}
         { toFun g := (s.hom (d g)).val
           map_one' := congrArg Subtype.val (s.hom.comp d).map_one
           map_mul' g h := congrArg Subtype.val ((s.hom.comp d).map_mul g h)
-          continuous_toFun := continuous_subtype_val.comp
+          continuous_toFun := continuous_subtypeVal.comp
             (s.hom.continuous.comp d.continuous) }
       over g := by
         have h := s.over (d g)

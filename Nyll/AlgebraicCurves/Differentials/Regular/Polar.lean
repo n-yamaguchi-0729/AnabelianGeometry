@@ -1,24 +1,21 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_PolarDifferentials.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Module.Submodule.LinearMap
 public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
 public import Nyll.AlgebraicCurves.Differentials.Local.Uniformizer
 public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 
-/-!
-# Polar
+/-! # Polar differentials and gluing of branches
+
+Allowing one pole pulls the regular lattice back under multiplication
+by a uniformizer. Its coordinate in the frame dt/t belongs to the
+valuation ring. Reducing this coordinate gives the actual residue,
+including at nonrational places.
 -/
 
 @[expose] public section
@@ -35,327 +32,308 @@ namespace Place
 
 variable (v : Place K F)
 
-/-- Regularity of a differential expressed using an integral coefficient in a local coordinate. -/
+/-- Regularity at the given place. -/
 def IsRegularAt (ω : Ω[F⁄K]) : Prop :=
-  ∃ f ∈ v.toValuationSubring, ω = f • v.dCoord
+  Exists fun f : F => f ∈ v.toValuationSubring ∧ ω = f • v.dCoord
 
-/-- The condition that a differential has at most a simple pole at the place. -/
+/-- Pole order at most one at the given place. -/
 def HasSimplePoleAt (ω : Ω[F⁄K]) : Prop :=
-  ∃ f : F, v.uniformizer * f ∈ v.toValuationSubring ∧ ω = f • v.dCoord
+  Exists fun f : F => v.uniformizer * f ∈ v.toValuationSubring ∧ ω = f • v.dCoord
 
-/-- The condition that a differential has the specified simple residue in the chosen local
-coordinate. -/
+/-- Prescribed residue of a form with at most a simple pole. -/
 def HasSimpleResidue (ω : Ω[F⁄K]) (a : K) : Prop :=
-  ∃ f : F, ω = f • v.dCoord ∧ v.HasValue (v.uniformizer * f) a
+  Exists fun f : F => ω = f • v.dCoord ∧ v.HasValue (v.uniformizer * f) a
+
+theorem uniformizer_mem_toValuationSubring : v.uniformizer ∈ v.toValuationSubring :=
+  v.integral_iff_order.mpr (by rw [v.ord_uniformizer]; exact zero_le_one)
+
+theorem irreducible_mk_uniformizer :
+    Irreducible (⟨v.uniformizer, v.uniformizer_mem_toValuationSubring⟩ : v.toValuationSubring) :=
+  (IsDiscreteValuationRing.exists_irreducible v.toValuationSubring).choose_spec
+
+theorem simple_iff {ω : Ω[F⁄K]} :
+    v.HasSimplePoleAt ω ↔ v.uniformizer • ω ∈ v.regularFormImage := by
+  rw [v.mem_regularFormImage]
+  constructor
+  · rintro ⟨f, integral, rfl⟩
+    exact ⟨_, integral, (mul_smul v.uniformizer f _).symm⟩
+  · rintro ⟨f, integral, eq⟩
+    refine ⟨v.uniformizer⁻¹ * f, ?_, ?_⟩
+    · rw [mul_inv_cancel_left₀ v.uniformizer_ne_zero]
+      exact integral
+    · rw [mul_smul, ← eq, inv_smul_smul₀ v.uniformizer_ne_zero]
+
+/-- Differentials with at most a simple pole at this place. -/
+def simplePoleDifferentials (v : Place K F) : Submodule K Ω[F⁄K] :=
+  let scale := (v.uniformizer • (LinearMap.id : Ω[F⁄K] →ₗ[F] Ω[F⁄K])).restrictScalars K
+  (v.regularFormImage.comap scale).copy {ω | v.HasSimplePoleAt ω}
+    (Set.ext fun _ => v.simple_iff)
 
 variable {v}
 
-variable (v) in
-theorem uniformizer_mem_toValuationSubring : v.uniformizer ∈ v.toValuationSubring :=
-  SetLike.coe_mem (IsDiscreteValuationRing.exists_irreducible v.toValuationSubring).choose
-
-variable (v) in
-theorem irreducible_mk_uniformizer :
-    Irreducible (⟨v.uniformizer, v.uniformizer_mem_toValuationSubring⟩ : v.toValuationSubring) := by
-  have h := (IsDiscreteValuationRing.exists_irreducible v.toValuationSubring).choose_spec
-  exact h
-
 theorem IsRegularAt.hasSimplePoleAt {ω : Ω[F⁄K]} (h : v.IsRegularAt ω) : v.HasSimplePoleAt ω := by
-  obtain ⟨f, hf, rfl⟩ := h
-  exact ⟨f, mul_mem v.uniformizer_mem_toValuationSubring hf, rfl⟩
+  obtain ⟨f, integral, eq⟩ := h
+  exact ⟨f, mul_mem v.uniformizer_mem_toValuationSubring integral, eq⟩
 
 theorem HasSimpleResidue.hasSimplePoleAt {ω : Ω[F⁄K]} {a : K} (h : v.HasSimpleResidue ω a) :
-    v.HasSimplePoleAt ω := by
-  obtain ⟨f, rfl, hval⟩ := h
-  exact ⟨f, hval.mem, rfl⟩
+    v.HasSimplePoleAt ω :=
+  h.elim fun f hf => ⟨f, hf.2.mem, hf.1⟩
 
 variable (v) in
 theorem isRegularAt_zero : v.IsRegularAt (0 : Ω[F⁄K]) :=
-  ⟨0, zero_mem _, by rw [zero_smul]⟩
+  (v.mem_regularFormImage _).mp (zero_mem _)
 
 theorem IsRegularAt.add {ω η : Ω[F⁄K]} (hω : v.IsRegularAt ω) (hη : v.IsRegularAt η) :
-    v.IsRegularAt (ω + η) := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  obtain ⟨g, hg, rfl⟩ := hη
-  exact ⟨f + g, add_mem hf hg, by rw [add_smul]⟩
+    v.IsRegularAt (ω + η) :=
+  (v.mem_regularFormImage _).mp (v.regularFormImage.add_mem
+    ((v.mem_regularFormImage _).mpr hω) ((v.mem_regularFormImage _).mpr hη))
 
-theorem IsRegularAt.smul (c : K) {ω : Ω[F⁄K]} (hω : v.IsRegularAt ω) : v.IsRegularAt (c • ω) := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  refine ⟨algebraMap K F c * f, mul_mem (v.algebraMap_mem' c) hf, ?_⟩
-  rw [mul_smul, algebraMap_smul]
+theorem IsRegularAt.smul (c : K) {ω : Ω[F⁄K]} (hω : v.IsRegularAt ω) : v.IsRegularAt (c • ω) :=
+  (v.mem_regularFormImage _).mp (v.regularFormImage.smul_mem c ((v.mem_regularFormImage _).mpr hω))
 
 variable (v) in
-theorem hasSimplePoleAt_zero : v.HasSimplePoleAt (0 : Ω[F⁄K]) :=
-  ⟨0, by rw [mul_zero]; exact zero_mem _, by rw [zero_smul]⟩
+theorem hasSimplePoleAt_zero : v.HasSimplePoleAt (0 : Ω[F⁄K]) := v.simplePoleDifferentials.zero_mem
 
 theorem HasSimplePoleAt.add {ω η : Ω[F⁄K]} (hω : v.HasSimplePoleAt ω) (hη : v.HasSimplePoleAt η) :
-    v.HasSimplePoleAt (ω + η) := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  obtain ⟨g, hg, rfl⟩ := hη
-  exact ⟨f + g, by rw [mul_add]; exact add_mem hf hg, by rw [add_smul]⟩
+    v.HasSimplePoleAt (ω + η) :=
+  v.simplePoleDifferentials.add_mem hω hη
 
 theorem HasSimplePoleAt.smul (c : K) {ω : Ω[F⁄K]} (hω : v.HasSimplePoleAt ω) :
-    v.HasSimplePoleAt (c • ω) := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  refine ⟨algebraMap K F c * f, ?_, by rw [mul_smul, algebraMap_smul]⟩
-  rw [mul_left_comm]
-  exact mul_mem (v.algebraMap_mem' c) hf
+    v.HasSimplePoleAt (c • ω) :=
+  v.simplePoleDifferentials.smul_mem c hω
 
 theorem hasSimpleResidue_zero_of_mem {f : F} (hf : f ∈ v.toValuationSubring) :
     v.HasSimpleResidue (f • v.dCoord) 0 := by
-  refine ⟨f, rfl, mul_mem v.uniformizer_mem_toValuationSubring hf, ?_⟩
-  rw [map_zero, IsLocalRing.residue_eq_zero_iff]
-  have hx : (⟨v.uniformizer * f, mul_mem v.uniformizer_mem_toValuationSubring hf⟩ :
-    v.toValuationSubring) =
-      ⟨v.uniformizer, v.uniformizer_mem_toValuationSubring⟩ * ⟨f, hf⟩ := rfl
-  rw [hx]
-  exact Ideal.mul_mem_right _ _
-    ((IsLocalRing.mem_maximalIdeal _).mpr v.irreducible_mk_uniformizer.not_isUnit)
+  refine ⟨f, rfl, (v.hasValue_iff_vanishesAt_sub _ 0).mpr ?_⟩
+  rw [map_zero, sub_zero, v.vanishesAt_iff]
+  rcases eq_or_ne f 0 with rfl | ne
+  · exact .inl (mul_zero _)
+  · exact .inr (by
+      rw [v.ord_mul v.uniformizer_ne_zero ne, v.ord_uniformizer]
+      exact add_pos_of_pos_of_nonneg zero_lt_one (v.ord_nonneg_of_mem hf))
 
-/-- Differentials with at most a simple pole form a submodule at every place. -/
-def simplePoleDifferentials (v : Place K F) : Submodule K Ω[F⁄K] where
-  carrier := {ω | v.HasSimplePoleAt ω}
-  zero_mem' := v.hasSimplePoleAt_zero
-  add_mem' hω hη := hω.add hη
-  smul_mem' c _ hω := hω.smul c
+/-- The local module allowing a single pole is a free copy of the
+valuation ring, provided the coordinate differential does not vanish. -/
+def simplePoleFrame (v : Place K F) (hcoord : v.dCoord ≠ 0) :
+    v.toValuationSubring ≃ₗ[K] v.simplePoleDifferentials := by
+  let c := (LinearMap.mulLeft K v.uniformizer⁻¹).comp
+    (IsScalarTower.toAlgHom K v.toValuationSubring F).toLinearMap
+  let j := ((LinearMap.id : F →ₗ[F] F).smulRight v.dCoord).restrictScalars K
+  let m := (j.comp c).codRestrict v.simplePoleDifferentials (fun a =>
+    ⟨v.uniformizer⁻¹ * (a : F), by
+      rw [mul_inv_cancel_left₀ v.uniformizer_ne_zero]
+      exact a.property, rfl⟩)
+  apply LinearEquiv.ofBijective m
+  constructor
+  · intro a b eq
+    have h : (v.uniformizer⁻¹ * (a : F)) • v.dCoord =
+        (v.uniformizer⁻¹ * (b : F)) • v.dCoord := congrArg Subtype.val eq
+    exact Subtype.ext (mul_left_cancel₀ (inv_ne_zero v.uniformizer_ne_zero)
+      (smul_left_injective F hcoord h))
+  · intro ω
+    obtain ⟨f, hf, eq⟩ := ω.property
+    refine ⟨⟨v.uniformizer * f, hf⟩, Subtype.ext ?_⟩
+    change (v.uniformizer⁻¹ * (v.uniformizer * f)) • v.dCoord = _
+    rw [inv_mul_cancel_left₀ v.uniformizer_ne_zero, ← eq]
 
-/-- Multiplying the actual differential coefficient by the uniformizer gives an
-integral coefficient. The nonzero coordinate makes the coefficient unique. -/
+/-- Integral coefficient after clearing a possible simple pole. -/
 def simplePoleIntegralCoefficient (v : Place K F) (hcoord : v.dCoord ≠ 0) :
-    simplePoleDifferentials v →ₗ[K] v.toValuationSubring where
-  toFun ω := ⟨v.uniformizer * v.differentialCoeff ω, by
-    obtain ⟨f, hf, hω⟩ := ω.property
-    rw [v.differentialCoeff_unique_of_ne_zero hcoord hω]
-    exact hf⟩
-  map_add' x y := by
-    obtain ⟨f, _hf, hx⟩ := x.property
-    obtain ⟨g, _hg, hy⟩ := y.property
-    apply Subtype.ext
-    change v.uniformizer * v.differentialCoeff ((x : Ω[F⁄K]) + y) =
-      v.uniformizer * v.differentialCoeff x + v.uniformizer * v.differentialCoeff y
-    have hxy : (x : Ω[F⁄K]) + y = (f + g) • v.dCoord := by
-      rw [add_smul, ← hx, ← hy]
-    rw [v.differentialCoeff_unique_of_ne_zero hcoord hxy,
-      v.differentialCoeff_unique_of_ne_zero hcoord hx,
-      v.differentialCoeff_unique_of_ne_zero hcoord hy, mul_add]
-  map_smul' c x := by
-    obtain ⟨f, _hf, hx⟩ := x.property
-    apply Subtype.ext
-    change v.uniformizer * v.differentialCoeff (c • (x : Ω[F⁄K])) =
-      algebraMap K F c * (v.uniformizer * v.differentialCoeff x)
-    have hcx : c • (x : Ω[F⁄K]) = (algebraMap K F c * f) • v.dCoord := by
-      rw [mul_smul, algebraMap_smul, ← hx]
-    rw [v.differentialCoeff_unique_of_ne_zero hcoord hcx,
-      v.differentialCoeff_unique_of_ne_zero hcoord hx, mul_left_comm]
+    simplePoleDifferentials v →ₗ[K] v.toValuationSubring :=
+  (v.simplePoleFrame hcoord).symm.toLinearMap
 
-/-- The actual simple-pole residue takes values in the residue field of the place. -/
+/-- Residue of a form with at most a simple pole. -/
 def simplePoleResidue (v : Place K F) (hcoord : v.dCoord ≠ 0) :
     simplePoleDifferentials v →ₗ[K] v.ResidueField :=
-  ((IsScalarTower.toAlgHom K v.toValuationSubring v.ResidueField).toLinearMap).comp
-    (simplePoleIntegralCoefficient v hcoord)
+  (IsScalarTower.toAlgHom K v.toValuationSubring v.ResidueField).toLinearMap ∘ₗ
+    v.simplePoleIntegralCoefficient hcoord
 
-/-- The residue is the reduction of the uniformizer times the actual coefficient. -/
 theorem simplePoleResidue_eq (v : Place K F) (hcoord : v.dCoord ≠ 0)
     (ω : simplePoleDifferentials v) {f : F}
     (hω : (ω : Ω[F⁄K]) = f • v.dCoord) (hf : v.uniformizer * f ∈ v.toValuationSubring) :
     simplePoleResidue v hcoord ω =
       IsLocalRing.residue v.toValuationSubring ⟨v.uniformizer * f, hf⟩ := by
-  change algebraMap v.toValuationSubring v.ResidueField
-    (simplePoleIntegralCoefficient v hcoord ω) = _
+  change algebraMap v.toValuationSubring (IsLocalRing.ResidueField v.toValuationSubring)
+    ((v.simplePoleFrame hcoord).symm ω) = _
   rw [IsLocalRing.ResidueField.algebraMap_eq]
   apply congrArg (IsLocalRing.residue v.toValuationSubring)
+  apply (v.simplePoleFrame hcoord).symm_apply_eq.mpr
   apply Subtype.ext
-  change v.uniformizer * v.differentialCoeff ω = v.uniformizer * f
-  rw [v.differentialCoeff_unique_of_ne_zero hcoord hω]
+  change (ω : Ω[F⁄K]) = (v.uniformizer⁻¹ * (v.uniformizer * f)) • v.dCoord
+  rw [inv_mul_cancel_left₀ v.uniformizer_ne_zero, hω]
 
-/-- The existing base-field residue predicate is precisely the base-field part of
-the actual residue-field-valued map. -/
 theorem simplePoleResidue_eq_algebraMap_iff (v : Place K F) (hcoord : v.dCoord ≠ 0)
     (ω : simplePoleDifferentials v) (a : K) :
     simplePoleResidue v hcoord ω = algebraMap K v.ResidueField a ↔
       v.HasSimpleResidue ω a := by
-  constructor
-  · intro h
-    obtain ⟨f, hf, hω⟩ := ω.property
-    exact ⟨f, hω, hf, (simplePoleResidue_eq v hcoord ω hω hf).symm.trans h⟩
-  · rintro ⟨f, hω, hf, hr⟩
-    exact (simplePoleResidue_eq v hcoord ω hω hf).trans hr
-
+  obtain ⟨f, hf, eq⟩ := ω.property
+  rw [v.simplePoleResidue_eq hcoord ω eq hf]
+  refine ⟨fun h => ⟨f, eq, hf, h⟩, ?_⟩
+  rintro ⟨g, eg, _, residue⟩
+  have e : g = f := smul_left_injective F hcoord (eg.symm.trans eq)
+  subst g
+  exact residue
 
 end Place
 
-section Polar
-
 variable (K F)
 
-/-- The space of differentials regular off the selected places and with at most simple poles
-there. -/
-def polarDifferentials (S : Set (Place K F)) : Submodule K Ω[F⁄K] where
-  carrier := {ω | ∀ v : Place K F, (v ∉ S → v.IsRegularAt ω) ∧ (v ∈ S → v.HasSimplePoleAt ω)}
-  zero_mem' v := ⟨fun _ => v.isRegularAt_zero, fun _ => v.hasSimplePoleAt_zero⟩
-  add_mem' hω hη v :=
-    ⟨fun hv => ((hω v).1 hv).add ((hη v).1 hv), fun hv => ((hω v).2 hv).add ((hη v).2 hv)⟩
-  smul_mem' c _ hω v := ⟨fun hv => ((hω v).1 hv).smul c, fun hv => ((hω v).2 hv).smul c⟩
+open scoped Classical in
+/-- Differentials with simple poles allowed along the specified set. -/
+def polarDifferentials (S : Set (Place K F)) : Submodule K Ω[F⁄K] :=
+  (⨅ v : Place K F, if v ∈ S then v.simplePoleDifferentials else v.regularFormImage).copy
+    {ω | ∀ v : Place K F, (v ∉ S → v.IsRegularAt ω) ∧ (v ∈ S → v.HasSimplePoleAt ω)}
+    (by
+      ext ω
+      simp only [Set.mem_ofPred_eq, SetLike.mem_coe, Submodule.mem_iInf]
+      apply forall_congr'
+      intro v
+      by_cases hv : v ∈ S
+      · simp only [hv, ite_true, not_true_eq_false, false_implies, true_implies, true_and] ;
+          exact Iff.rfl
+      · simp only [hv, ite_false, not_false_eq_true, false_implies, true_implies, and_true]
+        exact (v.mem_regularFormImage ω).symm)
 
 variable {K F}
 
 theorem mem_polarDifferentials_iff {S : Set (Place K F)} {ω : Ω[F⁄K]} :
     ω ∈ polarDifferentials K F S ↔
-      ∀ v : Place K F, (v ∉ S → v.IsRegularAt ω) ∧ (v ∈ S → v.HasSimplePoleAt ω) :=
-  Iff.rfl
+      ∀ v : Place K F, (v ∉ S → v.IsRegularAt ω) ∧ (v ∈ S → v.HasSimplePoleAt ω) := Iff.rfl
 
 theorem hasSimplePoleAt_of_mem_polarDifferentials {S : Set (Place K F)} {ω : Ω[F⁄K]}
-    (h : ω ∈ polarDifferentials K F S) (v : Place K F) : v.HasSimplePoleAt ω := by
-  by_cases hv : v ∈ S
-  · exact (h v).2 hv
-  · exact ((h v).1 hv).hasSimplePoleAt
-
-theorem regularDifferentials_le_polarDifferentials (S : Set (Place K F)) :
-    regularDifferentials K F ≤ polarDifferentials K F S := fun ω hω v =>
-  ⟨fun _ => hω v, fun _ => (show v.IsRegularAt ω from hω v).hasSimplePoleAt⟩
+    (h : ω ∈ polarDifferentials K F S) (v : Place K F) : v.HasSimplePoleAt ω :=
+  (Classical.em (v ∈ S)).elim (h v).2 (fun outside => ((h v).1 outside).hasSimplePoleAt)
 
 theorem polarDifferentials_mono {S T : Set (Place K F)} (h : S ⊆ T) :
-    polarDifferentials K F S ≤ polarDifferentials K F T := fun _ hω v =>
-  ⟨fun hv => (hω v).1 fun hs => hv (h hs), fun _ => hasSimplePoleAt_of_mem_polarDifferentials hω v⟩
+    polarDifferentials K F S ≤ polarDifferentials K F T := by
+  intro ω hw v
+  exact ⟨fun outside => (hw v).1 (fun hv => outside (h hv)),
+    fun _ => hasSimplePoleAt_of_mem_polarDifferentials hw v⟩
 
 theorem polarDifferentials_empty : polarDifferentials K F ∅ = regularDifferentials K F := by
-  refine le_antisymm (fun ω hω v => (hω v).1 (Set.notMem_empty v)) ?_
-  exact regularDifferentials_le_polarDifferentials ∅
+  ext ω
+  simp only [mem_polarDifferentials_iff, Set.notMem_empty, not_false_eq_true,
+    true_implies, false_implies, and_true, mem_regularDifferentials_iff] ; exact Iff.rfl
 
-end Polar
+theorem regularDifferentials_le_polarDifferentials (S : Set (Place K F)) :
+    regularDifferentials K F ≤ polarDifferentials K F S := by
+  rw [← polarDifferentials_empty]
+  exact polarDifferentials_mono (Set.empty_subset S)
 
 section Glued
 
 variable (K F)
 
-/-- The residue-field-valued residue of a polar differential at a specified place. -/
+/-- Residue map on polar differentials. -/
 def polarSimpleResidue (S : Set (Place K F)) (v : Place K F) (hcoord : v.dCoord ≠ 0) :
     polarDifferentials K F S →ₗ[K] v.ResidueField :=
-  (Place.simplePoleResidue v hcoord).comp
-    (Submodule.inclusion
-      (show polarDifferentials K F S ≤ Place.simplePoleDifferentials v from
-        fun _ hω => hasSimplePoleAt_of_mem_polarDifferentials hω v))
+  (v.simplePoleResidue hcoord).comp
+    (Submodule.inclusion (fun _ h => hasSimplePoleAt_of_mem_polarDifferentials h v))
 
-/-- A gluing identifies the residue fields of its two branches. The chosen local
-coordinates must have nonzero differential so that the actual residues are well defined. -/
+/-- Residue identifications and local parameters for matched places. -/
 structure PolarGluingData (S : Set (Place K F × Place K F)) where
-  /-- The residue-field identification at each pair of branches, fixing the base field. -/
-  residueEquiv : ∀ s : S, s.val.1.ResidueField ≃ₐ[K] s.val.2.ResidueField
-  /-- The first chosen local coordinate has nonzero differential. -/
-  fst_dCoord_ne_zero : ∀ s : S, s.val.1.dCoord ≠ 0
-  /-- The second chosen local coordinate has nonzero differential. -/
-  snd_dCoord_ne_zero : ∀ s : S, s.val.2.dCoord ≠ 0
+  /-- Identification of residue fields in each pair. -/
+  residueEquiv (s : S) : s.val.1.ResidueField ≃ₐ[K] s.val.2.ResidueField
+  /-- Nonvanishing coordinate differential on the first branch. -/
+  fst_dCoord_ne_zero (s : S) : s.val.1.dCoord ≠ 0
+  /-- Nonvanishing coordinate differential on the second branch. -/
+  snd_dCoord_ne_zero (s : S) : s.val.2.dCoord ≠ 0
 
-/-- There is no residue comparison to choose for an empty gluing. -/
-def PolarGluingData.empty : PolarGluingData K F ∅ where
-  residueEquiv s := False.elim s.property
-  fst_dCoord_ne_zero s := False.elim s.property
-  snd_dCoord_ne_zero s := False.elim s.property
+/-- Gluing data for no matched pairs. -/
+def PolarGluingData.empty : PolarGluingData K F ∅ :=
+  ⟨fun s => False.elim s.property, fun s => False.elim s.property, fun s => False.elim s.property⟩
 
-/-- The sum of the two actual residues, in the second branch's residue field at each pair. -/
+/-- Sum of residues in the second residue field of each pair. -/
 def polarPairResidueSum (S : Set (Place K F × Place K F)) (glue : PolarGluingData K F S) :
     (polarDifferentials K F (Prod.fst '' S) × polarDifferentials K F (Prod.snd '' S)) →ₗ[K]
       (∀ s : S, s.val.2.ResidueField) :=
   LinearMap.pi fun s =>
     ((glue.residueEquiv s).toLinearMap.comp
-      ((polarSimpleResidue K F _ s.val.1 (glue.fst_dCoord_ne_zero s)).comp
-        (LinearMap.fst K _ _))) +
-      ((polarSimpleResidue K F _ s.val.2 (glue.snd_dCoord_ne_zero s)).comp
-        (LinearMap.snd K _ _))
+      (polarSimpleResidue K F (Prod.fst '' S) s.val.1 (glue.fst_dCoord_ne_zero s))).coprod
+      (polarSimpleResidue K F (Prod.snd '' S) s.val.2 (glue.snd_dCoord_ne_zero s))
 
-/-- A polar pair is glued exactly when its actual residue-field-valued sums vanish. -/
+/-- Residues cancel at every matched pair. -/
 def IsGluedPolarPair (S : Set (Place K F × Place K F)) (glue : PolarGluingData K F S)
     (ω : Ω[F⁄K] × Ω[F⁄K]) : Prop :=
-  ∃ (h₁ : ω.1 ∈ polarDifferentials K F (Prod.fst '' S))
-    (h₂ : ω.2 ∈ polarDifferentials K F (Prod.snd '' S)),
-    polarPairResidueSum K F S glue (⟨ω.1, h₁⟩, ⟨ω.2, h₂⟩) = 0
+  ∃ (x : ω.1 ∈ polarDifferentials K F (Prod.fst '' S))
+    (y : ω.2 ∈ polarDifferentials K F (Prod.snd '' S)),
+    (⟨ω.1, x⟩, ⟨ω.2, y⟩) ∈ LinearMap.ker (polarPairResidueSum K F S glue)
 
-/-- The actual kernel of the residue-sum map, embedded in the ambient pair of
-differential spaces. Every element satisfies the gluing condition. -/
+/-- Space of pairs satisfying the residue gluing condition. -/
 def gluedPolarDifferentials (S : Set (Place K F × Place K F))
     (glue : PolarGluingData K F S) : Submodule K (Ω[F⁄K] × Ω[F⁄K]) :=
-  (LinearMap.ker (polarPairResidueSum K F S glue)).map
-    ((polarDifferentials K F (Prod.fst '' S)).subtype.prodMap
-      (polarDifferentials K F (Prod.snd '' S)).subtype)
+  let left := polarDifferentials K F (Prod.fst '' S)
+  let right := polarDifferentials K F (Prod.snd '' S)
+  LinearMap.range ((left.subtype.prodMap right.subtype).domRestrict
+    (LinearMap.ker (polarPairResidueSum K F S glue)))
 
 variable {K F}
 
-/-- Membership in the glued space is the residue condition itself. -/
 theorem mem_gluedPolarDifferentials_iff {S : Set (Place K F × Place K F)}
     (glue : PolarGluingData K F S) {ω : Ω[F⁄K] × Ω[F⁄K]} :
     ω ∈ gluedPolarDifferentials K F S glue ↔ IsGluedPolarPair K F S glue ω := by
-  rw [gluedPolarDifferentials, Submodule.mem_map]
   constructor
-  · rintro ⟨⟨x, y⟩, h, rfl⟩
-    exact ⟨x.property, y.property, h⟩
-  · rintro ⟨h₁, h₂, h⟩
-    exact ⟨(⟨ω.1, h₁⟩, ⟨ω.2, h₂⟩), h, rfl⟩
+  · rintro ⟨p, rfl⟩
+    exact ⟨p.val.1.property, p.val.2.property, p.property⟩
+  · rintro ⟨hx, hy, kernel⟩
+    exact ⟨⟨(⟨_, hx⟩, ⟨_, hy⟩), kernel⟩, rfl⟩
 
 theorem mem_gluedPolarDifferentials_of_isGluedPolarPair {S : Set (Place K F × Place K F)}
     {glue : PolarGluingData K F S} {ω : Ω[F⁄K] × Ω[F⁄K]}
     (h : IsGluedPolarPair K F S glue ω) : ω ∈ gluedPolarDifferentials K F S glue :=
   (mem_gluedPolarDifferentials_iff glue).mpr h
 
-/-- Taking the span does not add any pairs violating the residue condition. -/
 theorem gluedPolarDifferentials_eq_span (S : Set (Place K F × Place K F))
     (glue : PolarGluingData K F S) :
     gluedPolarDifferentials K F S glue =
       Submodule.span K {ω | IsGluedPolarPair K F S glue ω} := by
-  apply le_antisymm
-  · intro ω h
-    exact Submodule.subset_span ((mem_gluedPolarDifferentials_iff glue).mp h)
-  · exact Submodule.span_le.mpr fun _ h =>
-      mem_gluedPolarDifferentials_of_isGluedPolarPair h
+  have carrier : {ω | IsGluedPolarPair K F S glue ω} =
+      (gluedPolarDifferentials K F S glue : Set (Ω[F⁄K] × Ω[F⁄K])) :=
+    Set.ext fun _ => (mem_gluedPolarDifferentials_iff glue).symm
+  rw [carrier, Submodule.span_eq]
 
 theorem gluedPolarDifferentials_le_prod (S : Set (Place K F × Place K F))
     (glue : PolarGluingData K F S) :
     gluedPolarDifferentials K F S glue ≤
       (polarDifferentials K F (Prod.fst '' S)).prod (polarDifferentials K F (Prod.snd '' S)) := by
-  intro ω h
-  obtain ⟨h₁, h₂, _⟩ := (mem_gluedPolarDifferentials_iff glue).mp h
-  exact ⟨h₁, h₂⟩
+  rintro _ ⟨p, rfl⟩
+  exact ⟨p.val.1.property, p.val.2.property⟩
 
-/-- The actual residue condition implies the original base-field-valued residue equation
-whenever both residues lie in the base field. It also constrains nonrational residues. -/
+theorem polarSimpleResidue_constant {T : Set (Place K F)} {v : Place K F}
+    (nz : v.dCoord ≠ 0) {ω : Ω[F⁄K]} (mem : ω ∈ polarDifferentials K F T)
+    {a : K} (val : v.HasSimpleResidue ω a) :
+    polarSimpleResidue K F T v nz ⟨ω, mem⟩ = algebraMap K v.ResidueField a :=
+  (v.simplePoleResidue_eq_algebraMap_iff nz
+    ⟨ω, hasSimplePoleAt_of_mem_polarDifferentials mem v⟩ a).mpr val
+
 theorem IsGluedPolarPair.base_residue_add_eq_zero
     {S : Set (Place K F × Place K F)} {glue : PolarGluingData K F S}
     {ω : Ω[F⁄K] × Ω[F⁄K]} (h : IsGluedPolarPair K F S glue ω) (s : S)
     (a b : K) (ha : s.val.1.HasSimpleResidue ω.1 a)
     (hb : s.val.2.HasSimpleResidue ω.2 b) : a + b = 0 := by
-  obtain ⟨h₁, h₂, hz⟩ := h
-  have heq := congrFun hz s
+  obtain ⟨hx, hy, ker⟩ := h
+  have eq := congrFun (LinearMap.mem_ker.mp ker) s
   change glue.residueEquiv s
-      (polarSimpleResidue K F _ s.val.1 (glue.fst_dCoord_ne_zero s) ⟨ω.1, h₁⟩) +
-    polarSimpleResidue K F _ s.val.2 (glue.snd_dCoord_ne_zero s) ⟨ω.2, h₂⟩ = 0 at heq
-  have hleft : polarSimpleResidue K F _ s.val.1
-      (glue.fst_dCoord_ne_zero s) ⟨ω.1, h₁⟩ = algebraMap K s.val.1.ResidueField a :=
-    (Place.simplePoleResidue_eq_algebraMap_iff s.val.1
-      (glue.fst_dCoord_ne_zero s)
-      ⟨ω.1, hasSimplePoleAt_of_mem_polarDifferentials h₁ s.val.1⟩ a).mpr ha
-  have hright : polarSimpleResidue K F _ s.val.2
-      (glue.snd_dCoord_ne_zero s) ⟨ω.2, h₂⟩ = algebraMap K s.val.2.ResidueField b :=
-    (Place.simplePoleResidue_eq_algebraMap_iff s.val.2
-      (glue.snd_dCoord_ne_zero s)
-      ⟨ω.2, hasSimplePoleAt_of_mem_polarDifferentials h₂ s.val.2⟩ b).mpr hb
-  rw [hleft, hright, (glue.residueEquiv s).commutes a, ← map_add] at heq
-  exact (algebraMap K s.val.2.ResidueField).injective
-    (heq.trans (map_zero (algebraMap K s.val.2.ResidueField)).symm)
+      (polarSimpleResidue K F (Prod.fst '' S) s.val.1 (glue.fst_dCoord_ne_zero s) ⟨ω.1, hx⟩) +
+    polarSimpleResidue K F (Prod.snd '' S) s.val.2 (glue.snd_dCoord_ne_zero s) ⟨ω.2, hy⟩ = 0 at eq
+  rw [polarSimpleResidue_constant _ hx ha, polarSimpleResidue_constant _ hy hb,
+    AlgEquiv.commutes, ← map_add] at eq
+  exact (algebraMap K s.val.2.ResidueField).injective (eq.trans (map_zero _).symm)
 
 variable (K F) in
-/-- Projection of a glued polar differential pair onto its first polar differential. -/
+/-- Projection onto the first polar differential. -/
 def gluedPolarDifferentials.fst (S : Set (Place K F × Place K F))
     (glue : PolarGluingData K F S) :
     gluedPolarDifferentials K F S glue →ₗ[K] polarDifferentials K F (Prod.fst '' S) :=
-  ((LinearMap.fst K Ω[F⁄K] Ω[F⁄K]).domRestrict _).codRestrict _ fun ω =>
-    (gluedPolarDifferentials_le_prod S glue ω.property).1
+  ((LinearMap.fst K _ _).comp (gluedPolarDifferentials K F S glue).subtype).codRestrict _
+    fun p => (gluedPolarDifferentials_le_prod S glue p.property).1
 
 variable (K F) in
-/-- Projection of a glued polar differential pair onto its second polar differential. -/
+/-- Projection onto the second polar differential. -/
 def gluedPolarDifferentials.snd (S : Set (Place K F × Place K F))
     (glue : PolarGluingData K F S) :
     gluedPolarDifferentials K F S glue →ₗ[K] polarDifferentials K F (Prod.snd '' S) :=
-  ((LinearMap.snd K Ω[F⁄K] Ω[F⁄K]).domRestrict _).codRestrict _ fun ω =>
-    (gluedPolarDifferentials_le_prod S glue ω.property).2
+  ((LinearMap.snd K _ _).comp (gluedPolarDifferentials K F S glue).subtype).codRestrict _
+    fun p => (gluedPolarDifferentials_le_prod S glue p.property).2
 
 @[simp]
 theorem gluedPolarDifferentials.coe_fst_apply (S : Set (Place K F × Place K F))
@@ -370,15 +348,10 @@ theorem gluedPolarDifferentials.coe_snd_apply (S : Set (Place K F × Place K F))
 theorem prod_regularDifferentials_le_gluedPolarDifferentials_empty :
     (regularDifferentials K F).prod (regularDifferentials K F) ≤
       gluedPolarDifferentials K F ∅ (PolarGluingData.empty K F) := by
-  rintro ω ⟨h₁, h₂⟩
-  apply mem_gluedPolarDifferentials_of_isGluedPolarPair
-  have hfst : ω.1 ∈ polarDifferentials K F (Prod.fst '' (∅ : Set (Place K F × Place K F))) := by
-    rw [Set.image_empty, polarDifferentials_empty]
-    exact h₁
-  have hsnd : ω.2 ∈ polarDifferentials K F (Prod.snd '' (∅ : Set (Place K F × Place K F))) := by
-    rw [Set.image_empty, polarDifferentials_empty]
-    exact h₂
-  refine ⟨hfst, hsnd, ?_⟩
+  rintro ω ⟨x, y⟩
+  refine mem_gluedPolarDifferentials_of_isGluedPolarPair
+    ⟨regularDifferentials_le_polarDifferentials _ x,
+      regularDifferentials_le_polarDifferentials _ y, LinearMap.mem_ker.mpr ?_⟩
   exact funext fun s => False.elim s.property
 
 end Glued

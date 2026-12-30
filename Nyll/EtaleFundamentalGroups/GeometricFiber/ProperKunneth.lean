@@ -6,7 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Morphisms.SmoothReducedReduced
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
+
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperHomotopyExact
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
@@ -29,7 +31,6 @@ factor and applies the proper homotopy sequence to the second projection.
 noncomputable section
 
 open CategoryTheory Limits
-open AlgebraicCurves.Geometry.Schemes.Proofs.Smooth_isReduced_of_isReduced_of_isLocallyNoetherian
 
 namespace AlgebraicGeometry.FiniteEtale
 
@@ -117,7 +118,7 @@ private theorem pair_bijective_at_rational_fiber
         (fundamentalGroupHom (Limits.pullback.snd f g)
           (xi ≫ Limits.pullback.snd y (Limits.pullback.snd f g)))) := by
   have : GeometricallyReduced f :=
-    REDsol.geometricallyReduced_of_smooth f
+    AlgebraicGeometry.geometricallyReduced_of_smooth f
   let p₁ : Limits.pullback f g ⟶ X := Limits.pullback.fst f g
   let p₂ : Limits.pullback f g ⟶ Y := Limits.pullback.snd f g
   let j : Limits.pullback y p₂ ⟶ Limits.pullback f g := Limits.pullback.snd y p₂
@@ -154,7 +155,7 @@ private theorem pair_bijective_at_rational_fiber
   exact pair_bijective_of_exact (fundamentalGroupHom j xi).toMonoidHom
     (fundamentalGroupHom p₁ (xi ≫ j)).toMonoidHom
     (fundamentalGroupHom p₂ (xi ≫ j)).toMonoidHom
-    (fundamentalGroupHom_surjective_of_flat_geometricallyConnected p₂ (xi ≫ j))
+    (fundamentalGroupHom_surjective_of_universallyOpen_geometricallyConnected p₂ (xi ≫ j))
     (fundamentalGroupHom_proper_geometricFiber_ker_eq_range p₂ y xi)
     hrestriction
 

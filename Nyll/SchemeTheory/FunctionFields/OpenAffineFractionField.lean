@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,7 @@ def functionFieldAlgEquivOfIsOpenImmersionAffine (V : X.Opens) [Nonempty V] :
       j.functionFieldAlgebraOfIsOpenImmersionAffine V
     X.functionField ≃ₐ[Γ(X, V)] U.functionField := by
   intro _
-  exact { j.functionFieldRingEquivOfIsOpenImmersion with commutes' := fun _ => rfl }
+  exact AlgEquiv.ofCommutes j.functionFieldRingEquivOfIsOpenImmersion fun _ => rfl
 
 /-- The open subscheme's original function field is a fraction field of every
 nonempty affine ambient chart, for the specified coefficient map. -/

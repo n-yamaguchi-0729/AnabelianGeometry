@@ -41,7 +41,7 @@ theorem ofCoordinates_apply (S : Finset (Place k K)) (a : S → ℤ) (v : S) :
     ofCoordinates S a v = a v := by
   classical
   change (∑ w : S, Finsupp.single (w : Place k K) (a w)) v = a v
-  rw [Finsupp.finsetSum_apply, Finset.sum_eq_single v]
+  rw [sum_apply, Finset.sum_eq_single v]
   · exact Finsupp.single_eq_same
   · intro w _ hw
     exact Finsupp.single_eq_of_ne (fun h => hw (Subtype.ext h.symm))
@@ -51,10 +51,10 @@ theorem ofCoordinates_apply (S : Finset (Place k K)) (a : S → ℤ) (v : S) :
 theorem ofCoordinates_apply_of_not_mem (S : Finset (Place k K)) (a : S → ℤ)
     (v : Place k K) (hv : v ∉ S) : ofCoordinates S a v = 0 := by
   change (∑ w : S, Finsupp.single (w : Place k K) (a w)) v = 0
-  rw [Finsupp.finsetSum_apply]
+  rw [sum_apply]
   apply Finset.sum_eq_zero
   intro w _
-  exact Finsupp.single_eq_of_ne (fun h => hv (h.symm ▸ w.2))
+  exact Finsupp.single_eq_of_ne (fun h => hv (h.symm ▸ w.property))
 
 /-- Integer coordinates recover every divisor in the supported degree-zero lattice. -/
 theorem ofCoordinates_coordinates (S : Finset (Place k K)) (D : divisorLattice k K S) :
@@ -63,7 +63,7 @@ theorem ofCoordinates_coordinates (S : Finset (Place k K)) (D : divisorLattice k
   intro v
   by_cases hv : v ∈ S
   · exact ofCoordinates_apply S (coordinates S D) ⟨v, hv⟩
-  · exact (ofCoordinates_apply_of_not_mem S _ v hv).trans (D.2.2 v hv).symm
+  · exact (ofCoordinates_apply_of_not_mem S _ v hv).trans (D.property.2 v hv).symm
 
 /-- The degree homomorphism on the finite place permutation lattice. -/
 def weightedDegree (S : Finset (Place k K)) : (S → ℤ) →+ ℤ :=
@@ -82,8 +82,8 @@ def latticeEquivDegreeKernel (S : Finset (Place k K)) :
   toFun D := ⟨coordinates S D, by
     change Divisor.degree (ofCoordinates S (coordinates S D)) = 0
     rw [ofCoordinates_coordinates]
-    exact D.2.1⟩
-  invFun a := ⟨ofCoordinates S a, ⟨a.2, ofCoordinates_apply_of_not_mem S a⟩⟩
+    exact D.property.1⟩
+  invFun a := ⟨ofCoordinates S a, ⟨a.property, ofCoordinates_apply_of_not_mem S a⟩⟩
   left_inv D := Subtype.ext (ofCoordinates_coordinates S D)
   right_inv a := by
     apply Subtype.ext
@@ -106,7 +106,7 @@ theorem degree_mem_range_weightedDegree (S : Finset (Place k K)) (v : S) :
     by_cases hw : w ∈ S
     · exact ofCoordinates_apply S a ⟨w, hw⟩
     · rw [ofCoordinates_apply_of_not_mem S a w hw]
-      have hwv : w ≠ v.val := fun h => hw (h.symm ▸ v.2)
+      have hwv : w ≠ v.val := fun h => hw (h.symm ▸ v.property)
       exact (Finsupp.single_eq_of_ne hwv).symm
   refine ⟨a, ?_⟩
   change Divisor.degree (ofCoordinates S a) = (v.val.deg : ℤ)

@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalNormNaturality
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.Abelian
@@ -148,11 +150,12 @@ theorem localArtin_restrictNormal (u : Place k M)
     let _ : FiniteDimensional L M := FiniteDimensional.right K L M
     AlgEquiv.restrictNormalHom L (localArtin (K := K) u x) =
       localArtin (K := K) (u.restrict L)
-        ((restrict_restrict (F := K) (E := L) u).symm ▸ x) := by
+        ((AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u).symm ▸ x) := by
   intro hLMfinite
   let v : Place k K := u.restrict K
   let w : Place k L := u.restrict L
-  have hw : w.restrict K = v := restrict_restrict (F := K) (E := L) u
+  have hw : w.restrict K = v :=
+    AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u
   have hLMgalois : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
   let avw : Algebra v.adicCompletion w.adicCompletion :=
     (AlgebraicCurve.Place.completionMapOver v w hw).toAlgebra

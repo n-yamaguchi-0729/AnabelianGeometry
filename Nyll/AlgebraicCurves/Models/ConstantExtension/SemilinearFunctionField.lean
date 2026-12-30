@@ -50,7 +50,7 @@ theorem functionFieldRingEquiv_semilinear
   have ht' : M.C.germToFunctionField U t = M.ffEquiv r := ht
   have hmap := congrArg (fun f : Γ(M.C, U) →+* M.C.functionField => f t)
     (θ.hom.functionFieldMap_comp_germToFunctionField hd U)
-  change θ.hom.functionFieldMap hd (M.C.germToFunctionField U t) =
+  change θ.hom.denseFieldMap hd (M.C.germToFunctionField U t) =
     M.C.germToFunctionField (θ.hom ⁻¹ᵁ U) ((θ.hom.app U).hom t) at hmap
   rw [ht'] at hmap
   have hsemi := congrArg M.ffEquiv (hg U t)

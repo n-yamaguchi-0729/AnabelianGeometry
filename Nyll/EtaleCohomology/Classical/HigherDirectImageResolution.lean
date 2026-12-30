@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,8 +20,12 @@ by cohomology on the corresponding geometric base change.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
@@ -38,17 +42,17 @@ def etaleDirectImageResolutionSectionEquiv
       (ComplexShape.up ℕ)).obj
       (((etaleAbelianPushforward f).mapHomologicalComplex (ComplexShape.up ℕ)).obj
         I.cocomplex)).homology n).obj (op V) ≃+
-      Sheaf.H'.{u} F n ((etaleBaseChange f).obj V) := by
+      Sheaf.H'.{u} F n ((smallEtaleBaseChange f).obj V) := by
   let P := ((sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).mapHomologicalComplex
     (ComplexShape.up ℕ)).obj
       (((etaleAbelianPushforward f).mapHomologicalComplex (ComplexShape.up ℕ)).obj I.cocomplex)
   let E := (CategoryTheory.evaluation Y.Etaleᵒᵖ AddCommGrpCat.{u}).obj (op V)
   let G := (sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj
-    (op ((etaleBaseChange f).obj V))
+    (op ((smallEtaleBaseChange f).obj V))
   have : G.Additive :=
     Functor.additive_of_iso
       (sheafSectionsNatIsoEvaluation X.smallEtaleTopology AddCommGrpCat.{u}
-        (X := (etaleBaseChange f).obj V)).symm
+        (X := (smallEtaleBaseChange f).obj V)).symm
   let eK : (E.mapHomologicalComplex (ComplexShape.up ℕ)).obj P ≅
       (G.mapHomologicalComplex (ComplexShape.up ℕ)).obj I.cocomplex :=
     Iso.refl _
@@ -56,7 +60,7 @@ def etaleDirectImageResolutionSectionEquiv
     (HomologicalComplex.homologyFunctor AddCommGrpCat.{u} (ComplexShape.up ℕ) n).mapIso eK
   exact e.addCommGroupIsoToAddEquiv.trans
     (etaleCohomologyPresheafEvaluationResolutionEquiv X
-      ((etaleBaseChange f).obj V) F I n).symm
+      ((smallEtaleBaseChange f).obj V) F I n).symm
 
 /-- Objectwise vanishing of actual cohomology on the source site implies
 vanishing of the actual higher direct image, using its injective resolution
@@ -82,7 +86,7 @@ theorem etaleRightDerivedPushforward_isZero_of_cohomologyPresheaf_eq_zero
     let e := etaleDirectImageResolutionSectionEquiv f V.unop F I n
     apply e.injective
     rw [e.map_zero]
-    exact h ((etaleBaseChange f).obj V.unop) (e b)
+    exact h ((smallEtaleBaseChange f).obj V.unop) (e b)
   let A := presheafToSheaf Y.smallEtaleTopology AddCommGrpCat.{u}
   exact IsZero.of_iso (A.map_isZero hB)
     (I.rightDerivedSheafificationIso Y.smallEtaleTopology G n)

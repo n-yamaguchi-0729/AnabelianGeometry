@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,12 +22,6 @@ open ProCGroups ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 open ProCGroups.FiniteStepSolvableQuotients
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-local instance compactFullMetabelianProjectionKernel
-    {P Q : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Q] [TopologicalSpace Q] [T2Space Q] (p : P →ₜ* Q) :
-    CompactSpace p.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker p).isClosedEmbedding_subtypeVal.compactSpace
 
 variable (k K : Type) [Field k] [Field K] [Algebra k K] [IsSepClosure k K]
   (X : Scheme) [CompactSpace X] [QuasiSeparatedSpace X] (f : X ⟶ Spec (.of k))

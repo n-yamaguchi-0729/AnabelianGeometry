@@ -52,7 +52,7 @@ variable
     (hj : DenseRange j)
     (hfield : algebraMap (pullback (specMap k κ) (i ≫ c) : Scheme).functionField
       (pullback (specMap k κ) (i ≫ c) : Scheme).functionField =
-       (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+       (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hproj : j ≫ Miso.hom ≫ pullback.fst c (specMap k κ) =
       pullback.snd (specMap k κ) (i ≫ c) ≫ i)
     (hbase : j ≫ M.toBase = pullback.fst (specMap k κ) (i ≫ c))
@@ -88,9 +88,9 @@ theorem marked_cusp_coefficient_action (σ : Gal(κ/k)) :
   have hφM := M.functionFieldRingEquiv_semilinear θc g hgfun
   obtain ⟨_, hφ⟩ := M.openBoundary_semilinear_compatibility j hj θ θc
     σ.toRingEquiv g hbaseθ hsquare hgpoint hφM
-  have hcoeff (x : (Y).functionField) : j.functionFieldMap hj (M.ffEquiv x) = x := by
+  have hcoeff (x : (Y).functionField) : j.denseFieldMap hj (M.ffEquiv x) = x := by
     calc
-      j.functionFieldMap hj (M.ffEquiv x) = algebraMap (Y).functionField (Y).functionField x :=
+      j.denseFieldMap hj (M.ffEquiv x) = algebraMap (Y).functionField (Y).functionField x :=
         (DFunLike.congr_fun hfield x).symm
       _ = x := Algebra.algebraMap_self_apply x
   refine ⟨g, hgbase, ?_, ?_⟩

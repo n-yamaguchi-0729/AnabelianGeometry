@@ -40,22 +40,22 @@ private theorem exists_tameMixedSpecialization_of_closedFibreEquiv
       MixedAbelianProSigma.Quotient (G := B) sigma)
     (h : ∀ v : A, MixedAbelianProSigma.map sigma a (s (MixedAbelianProSigma.mk sigma v)) =
       MixedAbelianProSigma.mk sigma (α v))
-    (hcrit : FiniteSpecializationFactorCriterion (ContinuousMonoidHom.toContinuousMonoidHom s)) :
+    (hcrit : FiniteSpecializationFactorCriterion (ContinuousMonoidHom.ofClass s)) :
     let Δ := MixedAbelianProSigma.Quotient (G := G) sigma
     ∃ (u : T →ₜ* Δ) (sp : MixedAbelianProSigma.Quotient (G := A) sigma →ₜ* Δ),
       u.comp a = (MixedAbelianProSigma.mk sigma).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom q) ∧
+        (ContinuousMonoidHom.ofClass q) ∧
       sp.comp (MixedAbelianProSigma.mk sigma) = u.comp α ∧ Function.Surjective sp ∧
       FiniteSpecializationFactorCriterion sp := by
   intro Δ
   let f := MixedAbelianProSigma.map sigma a
   let d := ContinuousMulEquiv.ofBijectiveCompactToT2 f.toMonoidHom f.continuous_toFun ha
   let e := MixedAbelianProSigma.congr sigma q
-  let b := (ContinuousMonoidHom.toContinuousMonoidHom e).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom d.symm)
+  let b := (ContinuousMonoidHom.ofClass e).comp
+    (ContinuousMonoidHom.ofClass d.symm)
   let u := b.comp (MixedAbelianProSigma.mk sigma)
-  let sp := (ContinuousMonoidHom.toContinuousMonoidHom e).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom s)
+  let sp := (ContinuousMonoidHom.ofClass e).comp
+    (ContinuousMonoidHom.ofClass s)
   refine ⟨u, sp, ?_, ?_, e.surjective.comp s.surjective,
     finiteSpecializationFactorCriterion_postcomp_equiv _ e hcrit⟩
   · apply ContinuousMonoidHom.ext
@@ -112,7 +112,7 @@ theorem exists_completedDVR_tameMixedSpecialization_of_finiteEtale_boundary
     ∀ (t : fiber (x ≫ g) ≅ fiber (y ≫ b)),
     let a := fundamentalGroupHom b y
     let q := tameProjection d j y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let Δ := MixedAbelianProSigma.Quotient (G := π₁ᵗ(d, j, y)) sigma
     ∃ (u : π₁ᵉᵗ(y ≫ b) →ₜ* Δ)

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ theorem primaryQuotientMap_postcomp_equiv_eq_one_iff
     [CompactSpace C] [T2Space C] [TotallyDisconnectedSpace C]
     (p : ℕ) [Fact p.Prime] (f : A →ₜ* B) (e : B ≃ₜ* C)
     (z : A ⧸ proCResidualCore (FiniteGroupClass.pGroup p) A) :
-    primaryQuotientMap p ((ContinuousMonoidHom.toContinuousMonoidHom e).comp f) z = 1 ↔
+    primaryQuotientMap p ((ContinuousMonoidHom.ofClass e).comp f) z = 1 ↔
       primaryQuotientMap p f z = 1 := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (proCResidualCore (FiniteGroupClass.pGroup p) A) z
   rw [primaryQuotientMap_apply_mk, primaryQuotientMap_apply_mk]
@@ -69,7 +69,7 @@ theorem abelianSpecialization_proP_ker_of_primaryComparison
     (hprim : ∀ l : ℕ, ∀ [Fact l.Prime], l ≠ p → Function.Injective (primaryQuotientMap l f)) :
     HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) g.ker ∧
       g.ker ≤ proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ : Set ℕ)) A₂ := by
-  let m := (ContinuousMonoidHom.toContinuousMonoidHom d.symm).comp g
+  let m := (ContinuousMonoidHom.ofClass d.symm).comp g
   have hm : m.toMonoidHom.ker = g.toMonoidHom.ker :=
     MonoidHom.ker_comp_of_injective g.toMonoidHom d.symm.toMonoidHom d.symm.injective
   let E := kernelContinuousMulEquiv e f.toMonoidHom m.toMonoidHom (fun x => by

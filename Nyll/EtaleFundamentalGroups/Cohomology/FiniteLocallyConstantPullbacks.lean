@@ -37,12 +37,12 @@ private theorem finiteEtaleSheaf_preservesFiniteLimits (X : Scheme.{u}) :
   let U := Scheme.Etale.forget X
   have : U.Full := (Scheme.Etale.forgetFullyFaithful X).full
   have : U.Faithful := (Scheme.Etale.forgetFullyFaithful X).faithful
-  have : PreservesFiniteLimits (finiteEtaleToEtale X ⋙ U) :=
+  have : PreservesFiniteLimits (finiteEtaleInclusion X ⋙ U) :=
     inferInstanceAs (PreservesFiniteLimits (FiniteEtale.forget X))
-  have : PreservesFiniteLimits (finiteEtaleToEtale X) :=
+  have : PreservesFiniteLimits (finiteEtaleInclusion X) :=
     preservesFiniteLimits_of_reflects_of_preserves _ U
   exact inferInstanceAs
-    (PreservesFiniteLimits (finiteEtaleToEtale X ⋙ X.smallEtaleTopology.yoneda))
+    (PreservesFiniteLimits (finiteEtaleInclusion X ⋙ X.smallEtaleTopology.yoneda))
 
 private theorem localSystemInclusion_preservesFiniteLimits (X : Scheme.{u}) :
     PreservesFiniteLimits (ObjectProperty.ι (IsEtaleFiniteLocallyConstantSet (X := X))) := by

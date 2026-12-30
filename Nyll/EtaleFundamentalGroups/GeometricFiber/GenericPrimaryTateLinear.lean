@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,6 +22,8 @@ open AlgebraicGeometry AlgebraicGeometry.FiniteEtale CategoryTheory
 open ProCGroups ProCGroups.Abelian
 
 namespace GoodReductionJacobian.RelativeGroupLaw.UnitMultiplication
+
+attribute [local instance] instIsProperBaseChangeStrAlgebraMap instSmoothBaseChangeStrAlgebraMap
 
 universe u
 
@@ -55,6 +57,8 @@ theorem originalPrimePowerTateHom_apply (γ : π₁ᵉᵗ(xη)) :
 theorem originalPrimePowerTateHom_surjective [GeometricallyConnected f] :
     Function.Surjective (originalPrimePowerTateHom (Ω := Ω) G hc p) := by
   let E := G.algPointsBaseChangeEquiv hc Gη hcη (fun _ _ _ => rfl)
+  have : GeometricallyConnected (baseChangeStr η f) :=
+    inferInstanceAs (GeometricallyConnected (Limits.pullback.snd f η))
   intro y
   obtain ⟨x, hx⟩ := (TateModule.congr p E).surjective y.toAdd
   obtain ⟨γ, hγ⟩ := toPrimePowerTateHom_surjective p Gη hcη (Multiplicative.ofAdd x)
@@ -73,9 +77,9 @@ theorem finite_originalPrimePowerTorsion (n : ℕ) :
     RelativeGroupLaw.finite_torsionLevel_of_isUnit Gη hcη Ω j (unitIndex_charZero j)
   let h : torsionLevel (G.AlgPoints hc Ω) j →
       torsionLevel (RelativeGroupLaw.AlgPoints Gη hcη Ω) j := fun t =>
-    ⟨E.symm t.1, by
-      change (j : ℕ) • E.symm t.1 = 0
-      have ht : (j : ℕ) • t.1 = 0 := t.2
+    ⟨E.symm t.val, by
+      change (j : ℕ) • E.symm t.val = 0
+      have ht : (j : ℕ) • t.val = 0 := t.property
       rw [← map_nsmul, ht, map_zero]⟩
   apply Finite.of_injective h
   intro x y he

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_ord_eq_zero_of_isAlgebraic.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,6 +10,8 @@ public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Mathlib.RingTheory.Algebraic.Defs
+public import Nyll.AlgebraicCurves.Places.Basic
+import Mathlib.RingTheory.Valuation.Integers
 
 /-!
 # Place ord eq zero of is Algebraic
@@ -23,68 +19,27 @@ public import Mathlib.RingTheory.Algebraic.Defs
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Place
 
-namespace AlgebraicCurves.Places.Proofs.Place_ord_eq_zero_of_isAlgebraic
+variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
 
-noncomputable section
-open Polynomial
+theorem ord_eq_zero_of_isAlgebraic {x : F} (hx : IsAlgebraic K x) : v.ord x = 0 := by
+  obtain rfl | hx₀ := eq_or_ne x 0
+  · exact v.ord_zero
+  have hO : (v.adicValuation).Integers v.toValuationSubring :=
+    { hom_inj := Subtype.coe_injective
+      map_le_one := fun a => v.mem_iff_adicValuation_le_one.mp a.property
+      exists_of_le_one := fun a ha => ⟨⟨a, v.mem_iff_adicValuation_le_one.mpr ha⟩, rfl⟩ }
+  have hxle := hO.isIntegral_iff_v_le_one.mp hx.isIntegral.tower_top
+  have hxi := hO.isIntegral_iff_v_le_one.mp hx.inv.isIntegral.tower_top
+  rw [map_inv₀] at hxi
+  have hval : v.adicValuation x = 1 :=
+    le_antisymm hxle ((inv_le_one₀ ((v.adicValuation).pos_iff.mpr hx₀)).mp hxi)
+  rw [Place.ord, hval, WithZero.log_one, neg_zero]
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-namespace FF2R0
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
+/-- A nonzero order forces transcendence over the base field. -/
+theorem transcendental_of_ord_ne_zero {t : F} (ht : v.ord t ≠ 0) :
+    Transcendental K t :=
+  mt (v.ord_eq_zero_of_isAlgebraic (x := t)) ht
 
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : AlgebraicCurve.Place K F)
-
-private theorem mem_of_isAlgebraic {x : F} (hx : IsAlgebraic K x) : x ∈ v.toValuationSubring := by
-  have hint : IsIntegral K x := hx.isIntegral
-  refine v.mem_of_eval_monic_eq_zero (P := (minpoly K x).map (algebraMap K F)) ((minpoly.monic
-    hint).map _)
-    (fun i => ?_) ?_
-  · rw [coeff_map]; exact v.algebraMap_mem' _
-  · rw [eval_map_algebraMap, minpoly.aeval]
-
-theorem ord_eq_zero_of_isAlgebraic' {x : F} (hx : IsAlgebraic K x) : v.ord x = 0 := by
-  by_cases hx0 : x = 0
-  · rw [hx0, v.ord_zero]
-  · let u : v.toValuationSubringˣ :=
-      { val := ⟨x, mem_of_isAlgebraic v hx⟩
-        inv := ⟨x⁻¹, mem_of_isAlgebraic v hx.inv⟩
-        val_inv := Subtype.ext (mul_inv_cancel₀ hx0)
-        inv_val := Subtype.ext (inv_mul_cancel₀ hx0) }
-    exact v.ord_coe_unit u
-
-end AlgebraicCurve.Place.FF2R0
-
-theorem _root_.AlgebraicCurve.Place.ord_eq_zero_of_isAlgebraic {K F : Type*} [Field K] [Field F]
-  [Algebra K F] (v : AlgebraicCurve.Place K F) {x : F} (hx : IsAlgebraic K x) :
-    v.ord x = 0 :=
-  AlgebraicCurve.Place.FF2R0.ord_eq_zero_of_isAlgebraic' v hx
-
-end
-end AlgebraicCurves.Places.Proofs.Place_ord_eq_zero_of_isAlgebraic
-end ProofImplementation
-
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-  AlgebraicCurve.Divisor.mapRestrict_single AlgebraicCurve.Divisor.pushforward_single
-  AlgebraicCurve.Place.coe_restrictInclusion AlgebraicCurve.Place.mem_fiber
-  AlgebraicCurve.Place.restrict_toValuationSubring AlgebraicCurve.Divisor.degree_pushforward
-  AlgebraicCurve.Place.restrictResidueMap_residue AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom
-  AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
+end AlgebraicCurve.Place

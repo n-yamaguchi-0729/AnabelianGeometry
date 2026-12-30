@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Sites.EmptySections
 public import Nyll.EtaleCohomology.Sites.FiniteAffineSectionLifts
 public import Nyll.SchemeTheory.Etale.FiniteStrictLocalSection
 public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
@@ -22,17 +21,12 @@ public import Mathlib.CategoryTheory.Sites.EpiMono
 public import Mathlib.CategoryTheory.Sites.IsSheafFor
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import Mathlib.CategoryTheory.Sites.Whiskering
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.ExtensionByZero.OpenClosedSequence
 
 /-!
-# Exact global sections on finite schemes over a strictly local base
+# Lifting sections on an affine étale cover
 
-Local preimages along a sheaf epimorphism glue on a finite disjoint union
-of affine étale neighborhoods. The actual étale cover therefore carries
-one global preimage. Over a finite algebra of a strictly Henselian ring,
-the geometric section of that cover pulls this preimage back to the base.
-
-This supplies the strictly local exactness step in Stacks Project 59.55.2.
-It does not identify a direct-image stalk with a geometric-fiber product.
+This is the covering step in Stacks Project 59.55.2.
 -/
 
 @[expose] public section
@@ -103,7 +97,9 @@ theorem exists_affine_etale_cover_section_lift
           (Sigma.ι (fun i : K => (V i).left) i') from
             ⟨congrArg (fun l : T ⟶ W => l.left) h⟩) hii'
       have : Subsingleton (F.obj.obj (op T)) :=
-        AddCommGrpCat.subsingleton_of_isZero (etaleSections_isZero_of_isEmpty T F)
+        AddCommGrpCat.subsingleton_of_isZero
+          (F.isTerminalOfBotCover T
+            (Stacks.EtaleCohomology.bot_mem_smallEtaleTopology_of_isEmpty T inferInstance)).isZero
       change F.obj.map k.op (b i) = F.obj.map k'.op (b i')
       exact Subsingleton.elim _ _
   have hSheaf : Presieve.IsSheafFor P (Presieve.ofArrows V j) := by
@@ -124,30 +120,5 @@ theorem exists_affine_etale_cover_section_lift
     rw [op_comp, G.obj.map_comp_apply, G.obj.map_comp_apply, hi]
   have (i : K) : IsAffine (V i).left := hAffine i
   exact ⟨W, g, inferInstanceAs (IsAffine Z), inferInstanceAs (Surjective q), s, hηs⟩
-
-/-- Abelian sheaf epimorphisms are surjective on actual global sections
-over every finite algebra of a strictly Henselian local ring. -/
-theorem sheaf_epi_globalSections_surjective_of_finite_over_strictlyHenselian
-    (R B : Type u) [CommRing R] [HenselianLocalRing R]
-    [IsSepClosed (IsLocalRing.ResidueField R)]
-    [CommRing B] [Algebra R B] [Module.Finite R B]
-    {F G : Sheaf (Spec (.of B)).smallEtaleTopology AddCommGrpCat.{u}}
-    (η : F ⟶ G) [Epi η] :
-    Function.Surjective (η.hom.app (op (Scheme.Etale.mk (𝟙 (Spec (.of B)))))) := by
-  intro a
-  let X₀ : (Spec (.of B)).Etale := Scheme.Etale.mk (𝟙 (Spec (.of B)))
-  have : QuasiCompact (terminal.from X₀.left) :=
-    inferInstanceAs (QuasiCompact (terminal.from (Spec (.of B))))
-  obtain ⟨W, g, _, hsurj, b, hb⟩ := exists_affine_etale_cover_section_lift η X₀ a
-  have hg : g.left = W.hom := (Category.comp_id g.left).symm.trans g.w
-  have : Surjective W.hom := hg ▸ hsurj
-  obtain ⟨s, hs⟩ := Etale.exists_section_of_finite_over_strictlyHenselian R B W.hom
-  let r : X₀ ⟶ W := MorphismProperty.Over.homMk s hs
-  have hrg : r ≫ g = 𝟙 X₀ := by
-    apply MorphismProperty.Over.Hom.ext
-    exact (congrArg (fun k => s ≫ k) hg).trans hs
-  refine ⟨F.obj.map r.op b, ?_⟩
-  rw [NatTrans.naturality_apply, hb, ← G.obj.map_comp_apply, ← op_comp, hrg,
-    op_id, G.obj.map_id, ConcreteCategory.id_apply]
 
 end EtaleCohomology

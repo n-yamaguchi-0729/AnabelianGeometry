@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -93,9 +93,9 @@ def rationalConfigurationPrimaryBoundaryHom
   let : ∀ v : M.openBoundaryPlaces j, (Q v).IsMaximal := fun v => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hf : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
-  exact (ContinuousMonoidHom.toContinuousMonoidHom
+  exact (ContinuousMonoidHom.ofClass
     (rationalConfigurationProPAbelianizationEquiv k κ s Ω ell)).comp
       (primaryQuotientMap ell (boundaryPlaceInertiaHom M j hj hf Q v))
 
@@ -175,10 +175,10 @@ theorem bare_rationalConfiguration_markedPrimaryBoundary_common_unit
   have hj₁ : DenseRange j₁ := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hj₂ : DenseRange j₂ := rationalConfigurationBaseChangeChart_denseRange k κ t
   have hf₁ : algebraMap (RatFunc κ) U₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M.ffEquiv.toRingHom :=
+      (j₁.denseFieldMap hj₁).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hf₂ : algebraMap (RatFunc κ) U₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M.ffEquiv.toRingHom :=
+      (j₂.denseFieldMap hj₂).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ t
   let L₁ := rationalConfigurationProPAbelianizationEquiv k κ s Ω₁ ell
   let L₂ := rationalConfigurationProPAbelianizationEquiv k κ t Ω₂ ell

@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.AlgebraicPointsBaseChange
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.CanonicalModelFactorization
+public import Nyll.AbelianVarieties.Geometry.RelativeGroupLawPullbackCompEqMulEq
 
 /-!
 # Actual points over further coefficients of a group-model pullback
@@ -83,7 +83,7 @@ def algPointsPullbackEquiv : J.AlgPoints hJ L ≃+ G.AlgPoints hc L :=
       apply Subtype.ext
       change (J.mul (Spec.algebraMap S L) (AlgPoints.toPoint x) (AlgPoints.toPoint y)).val ≫ π = _
       rw [hmul]
-      exact mul_val_congr G (coefficient_square L) _ _ _ _ rfl rfl }
+      exact mul_val_congr G rfl rfl }
 
 /-- The comparison retains the literal scheme projection. -/
 theorem algPointsPullbackEquiv_toPoint (x : J.AlgPoints hJ L) :

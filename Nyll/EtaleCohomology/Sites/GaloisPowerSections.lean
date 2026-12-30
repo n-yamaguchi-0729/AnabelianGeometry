@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -92,37 +92,5 @@ theorem galoisPowerSectionsAddEquiv_apply
       F.obj.map ((finiteEtaleInclusion X).map (galoisPowerGraph Y n σ)).op s :=
   galoisPowerSectionsEquiv_apply X
     ((sheafCompose X.smallEtaleTopology (forget AddCommGrpCat.{u})).obj F) Y n s σ
-
-/-- Deck coordinates for the actual product in the small etale site,
-using the proved preservation of finite products by the inclusion. -/
-def galoisEtalePowerSectionsAddEquiv
-    (X : Scheme.{u}) [ConnectedSpace X]
-    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
-    (Y : FiniteEtale X) [IsGalois Y] (n : ℕ) :
-    F.obj.obj (op (∏ᶜ fun _ : Fin (n + 1) => (finiteEtaleInclusion X).obj Y)) ≃+
-      ((Fin n → Aut Y) → F.obj.obj (op ((finiteEtaleInclusion X).obj Y))) :=
-  ((F.obj.mapIso (PreservesProduct.iso (finiteEtaleInclusion X)
-      (fun _ : Fin (n + 1) => Y)).op).addCommGroupIsoToAddEquiv).trans
-    (galoisPowerSectionsAddEquiv X F Y n)
-
-/-- Each coordinate of the actual small-etale product equivalence is
-restriction along its actual mapped deck graph. -/
-theorem galoisEtalePowerSectionsAddEquiv_apply
-    (X : Scheme.{u}) [ConnectedSpace X]
-    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
-    (Y : FiniteEtale X) [IsGalois Y] (n : ℕ)
-    (s : F.obj.obj (op
-      (∏ᶜ fun _ : Fin (n + 1) => (finiteEtaleInclusion X).obj Y)))
-    (σ : Fin n → Aut Y) :
-    galoisEtalePowerSectionsAddEquiv X F Y n s σ =
-      F.obj.map
-        ((finiteEtaleInclusion X).map (galoisPowerGraph Y n σ) ≫
-          (PreservesProduct.iso (finiteEtaleInclusion X)
-            (fun _ : Fin (n + 1) => Y)).hom).op s := by
-  change galoisPowerSectionsAddEquiv X F Y n
-    (F.obj.map (PreservesProduct.iso (finiteEtaleInclusion X)
-      (fun _ : Fin (n + 1) => Y)).hom.op s) σ = _
-  rw [galoisPowerSectionsAddEquiv_apply, op_comp, F.obj.map_comp]
-  rfl
 
 end EtaleCohomology

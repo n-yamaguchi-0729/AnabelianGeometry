@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRSourceCom
 public import Nyll.AnabelianGeometry.WeightFiltration.RelativeMixedSpecializationSourceIso
 public import Nyll.AnabelianGeometry.WeightFiltration.GenericMixedFiniteSpecializationCriterion
 public import Nyll.ProCGroups.Abelian.SigmaExactSequence
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # The mixed and abelian specializations of the same marked geometric fibre -/
 
@@ -24,8 +25,6 @@ open EtaleFundamentalGroups.Kummer EtaleFundamentalGroups.Tame NeronModelInfra G
 open ProCGroups ProCGroups.Abelian ProCGroups.ProC MixedAbelianProSigma
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {E L : Type} [Field E] [CharZero E] [Field L] [IsAlgClosed L] [Algebra E L]
   (R : ValuationSubring E) [IsDiscreteValuationRing R] [HenselianLocalRing R]
@@ -68,7 +67,7 @@ theorem exists_markedCompleteDVR_mixedAndAbelianSpecialization_of_sourceIso
     ∀ (t : fiber (x ≫ a) ≅ fiber (y ≫ b)),
     let G := π₁ᵗ(M.toBase, j, y)
     let q := tameProjection M.toBase j y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (sigma : Set ℕ), p ∉ sigma →
     let Δ := MixedAbelianProSigma.Quotient (G := G) sigma
@@ -117,11 +116,8 @@ theorem exists_markedCompleteDVR_mixedAndAbelianSpecialization_of_sourceIso
     rw [Scheme.Opens.range_ι, hO, compl_compl, ← I.range_subschemeι] at hbd
     obtain ⟨_, z, _⟩ := hbd
     exact ⟨z⟩
-  let : GeometricallyConnected c := by
-    constructor
-    intro K _ z Z fst snd hPB
-    let : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral z fst snd hPB
-    infer_instance
+  let : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   have hq : Function.Surjective q := tameProjection_surjective M.toBase j y
   have hWild (Q : Type 1) [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
       [Finite Q] [DiscreteTopology Q] (z : π₁ᵉᵗ(y) →ₜ* Q)
@@ -137,7 +133,7 @@ theorem exists_markedCompleteDVR_mixedAndAbelianSpecialization_of_sourceIso
       R p c I O hO x' y t' hbd q hq sigma hpSigma r rₚ hr hp hC
   have hfin := finiteSpecializationFactorCriterion_of_relativeLift
     R p c O x' y t' hbd q hq sigma hpSigma hWild r rₚ hr hp hC u s' hu hs' hsurj hAbRel
-  let α' := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
+  let α' := (ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
     (fundamentalGroupHom g x')
   have hAb := abelianizationMap_specialization_comp
     (MixedAbelianProSigma.mk sigma) (MixedAbelianProSigma.mk sigma) α' u s' hs' r hAbRel

@@ -173,12 +173,12 @@ theorem
         K hπ n
   have hZU :
       Z ⊔ U = standardLubinTateNormSubgroup hπ m := by
-    simpa [Z, U, LocalFieldTheory.uniformizerPrincipalSubgroup] using
+    simpa only [LocalFieldTheory.uniformizerPrincipalSubgroup, pow_one] using
       standardLubinTateCanonicalUniformizerPrincipalSubgroup_eq_normSubgroup
         K m
   calc
     (LocalFieldTheory.fieldPrincipalUnits K (m + 1)).map φ =
-        ⊥ ⊔ U.map φ := by simp [U]
+        ⊥ ⊔ U.map φ := by simp only [bot_le, sup_of_le_right, U]
     _ = Z.map φ ⊔ U.map φ := by
       rw [(Subgroup.map_eq_bot_iff Z).2 hZ]
     _ = (Z ⊔ U).map φ :=
@@ -188,9 +188,7 @@ theorem
     _ =
         (intermediateFieldRestrictNormalHom E L
           (standardLubinTateLevelField_mono hπ hmn)).ker := by
-      simpa [F, hπ, E, L, φ] using
-        standardLubinTateNormSubgroup_map_artin_eq_restrictKer
-          K hπ hmn
+      exact standardLubinTateNormSubgroup_map_artin_eq_restrictKer K hπ hmn
 
 /-- Integral filtered local reciprocity for a canonical standard
 Lubin--Tate level.  At every positive visible index `k`, the Artin image of
@@ -225,7 +223,7 @@ theorem
   have hLocal :=
     standardLubinTateRealUpperRamificationGroup_eq_localUpperRamificationGroup
       K hπ n (k : ℝ)
-  simpa [artinPrincipalUnitGroup, m, Nat.sub_add_cancel hk] using
+  simpa only [artinPrincipalUnitGroup, m, Nat.sub_add_cancel hk] using
     hArtin.trans (hUpper.symm.trans hLocal)
 
 /-- The canonical local upper ramification group is trivial at the first
@@ -246,7 +244,7 @@ theorem
       Nat.card
           (standardLubinTateRealUpperRamificationGroup
             hπ n ((n + 1 : ℕ) : ℝ)) = 1 := by
-    simpa using
+    simpa only [Nat.sub_self, pow_zero] using
       standardLubinTateRealUpperRamificationGroup_natCard
         F hπ n (n + 1) (by omega) (by omega)
   have hbot :
@@ -366,7 +364,7 @@ theorem standardLubinTateRealUpperRamificationGroup_zero_eq_top
   rw [
     standardLubinTateRealUpperRamificationGroup_nat_eq_lower_pow_sub_one
       F hπ n 0 (by omega)]
-  simpa using
+  simpa only [pow_zero, Nat.sub_self, Nat.cast_zero] using
     standardLubinTateRealLowerRamificationGroup_zero_eq_top K F hπ n
 
 /-- The canonical local upper ramification group of a standard
@@ -459,7 +457,7 @@ theorem
   calc
     artinPrincipalUnitStepGroup K L 0 =
         artinPrincipalUnitGroup K L 0 := by
-      simp [artinPrincipalUnitStepGroup, natCeilStepFiltration]
+      simp only [artinPrincipalUnitStepGroup, natCeilStepFiltration, Nat.ceil_zero]
     _ = ⊤ :=
       standardLubinTateCanonicalArtinPrincipalUnitGroup_zero_eq_top K n
     _ = localUpperRamificationGroup K L 0 :=

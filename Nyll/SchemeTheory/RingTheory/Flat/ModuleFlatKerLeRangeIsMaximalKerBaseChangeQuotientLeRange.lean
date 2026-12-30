@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Module_Flat_ker_le_range_of_forall_isMaximal_ker_baseChange_quotient_le_range.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -25,152 +19,32 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Maximal
 public import Mathlib.RingTheory.Noetherian.Defs
-public import Nyll.SchemeTheory.RingTheory.Flat.Kernel
-public import Nyll.SchemeTheory.RingTheory.Flat.ModuleFlatKerBaseChangeEqBotKerLeRange
+import Mathlib.Data.Nat.Init
+import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.RingTheory.SimpleModule.Basic
+import Mathlib.RingTheory.TensorProduct.Basic
+import StacksFrontier.Algebra.Homology.FlatComplexTopDegree
 
-/-!
-# Module Flat ker le range of forall is Maximal ker base Change quotient le range
--/
+/-! # Detection of exactness on closed fibers -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Algebra.Proofs.ModuleFlatKerLeRangeAllMaximal
-
-universe u
+public section
 
 open TensorProduct
 
-namespace CoreNak17
+universe u
 
-theorem subsingleton_of_forall_isMaximal {R : Type u} [CommRing R] {H : Type u} [AddCommGroup H]
-  [Module R H]
-    [Module.Finite R H] (h : ∀ (𝔪 : Ideal R) [𝔪.IsMaximal], Subsingleton ((R ⧸ 𝔪) ⊗[R] H)) :
-    Subsingleton H := by
-  by_contra hne
-  have : Nontrivial H := not_subsingleton_iff_nontrivial.mp hne
-  have hann : Module.annihilator R H ≠ ⊤ := by
-    intro htop
-    have h1 : (1 : R) ∈ Module.annihilator R H := htop ▸ Submodule.mem_top
-    rw [Module.mem_annihilator] at h1
-    obtain ⟨x, y, hxy⟩ := exists_pair_ne H
-    exact hxy (by rw [← one_smul R x, ← one_smul R y, h1, h1])
-  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hann
-  have htop : (⊤ : Submodule R H) ≤ 𝔪 • ⊤ := by
-    intro x _
-    have : Subsingleton (H ⧸ (𝔪 • (⊤ : Submodule R H))) :=
-      (TensorProduct.quotTensorEquivQuotSMul H 𝔪).symm.toEquiv.subsingleton
-    rw [← Submodule.Quotient.mk_eq_zero]
-    exact Subsingleton.elim _ _
-  obtain ⟨r, hr1, hr⟩ :=
-    Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul 𝔪 (⊤ : Submodule R H)
-      Module.Finite.fg_top htop
-  have hr' : r ∈ Module.annihilator R H := Module.mem_annihilator.2 fun m => hr m Submodule.mem_top
-  have h1 : (1 : R) ∈ 𝔪 := by
-    have := 𝔪.sub_mem (hle hr') hr1
-    rwa [sub_sub_cancel] at this
-  exact h𝔪.ne_top ((Ideal.eq_top_iff_one _).2 h1)
+/-- Every nonzero finite module has a quotient detected at a closed point. -/
+private theorem simpleImage {R H : Type u} [CommRing R] [IsNoetherianRing R]
+    [AddCommGroup H] [Module R H] [Module.Finite R H] [Nontrivial H] :
+    ∃ m : Ideal R, m.IsMaximal ∧ ∃ χ : H →ₗ[R] R ⧸ m, Function.Surjective χ := by
+  obtain ⟨P, maximal, _⟩ :=
+    (eq_top_or_exists_le_coatom (⊥ : Submodule R H)).resolve_left bot_ne_top
+  obtain ⟨m, hm, ⟨e⟩⟩ :=
+    isSimpleModule_iff_quot_maximal.mp (isSimpleModule_iff_isCoatom.mpr maximal)
+  exact ⟨m, hm, e.toLinearMap.comp P.mkQ, e.surjective.comp P.mkQ_surjective⟩
 
-theorem surjective_of_forall_isMaximal {R : Type u} [CommRing R] {M Z : Type u} [AddCommGroup M]
-  [Module R M]
-    [AddCommGroup Z] [Module R Z] (δ : M →ₗ[R] Z) [Module.Finite R (Z ⧸ LinearMap.range δ)]
-    (h : ∀ (𝔪 : Ideal R) [𝔪.IsMaximal], Function.Surjective (δ.baseChange (R ⧸ 𝔪))) :
-    Function.Surjective δ := by
-  have hq : Subsingleton (Z ⧸ LinearMap.range δ) := by
-    apply subsingleton_of_forall_isMaximal (R := R)
-    intro 𝔪 _
-    have hex := lTensor_exact (R ⧸ 𝔪) (LinearMap.exact_map_mkQ_range δ) (Submodule.mkQ_surjective _)
-    have hs : Function.Surjective (LinearMap.lTensor (R ⧸ 𝔪) δ) := by
-      have := h 𝔪
-      rwa [LinearMap.baseChange_eq_lTensor] at this
-    refine ⟨fun a b => ?_⟩
-    obtain ⟨a', rfl⟩ := LinearMap.lTensor_surjective (R ⧸ 𝔪) (Submodule.mkQ_surjective
-      (LinearMap.range δ)) a
-    obtain ⟨b', rfl⟩ := LinearMap.lTensor_surjective (R ⧸ 𝔪) (Submodule.mkQ_surjective
-      (LinearMap.range δ)) b
-    rw [(hex a').2 (hs a'), (hex b').2 (hs b')]
-  rw [← LinearMap.range_eq_top, Submodule.eq_top_iff']
-  intro z
-  rw [← Submodule.Quotient.mk_eq_zero]
-  exact Subsingleton.elim _ _
-
-section Trunc
-
-variable {R : Type u} [CommRing R] (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)]
-  (d : ∀ i, C i →ₗ[R] C (i + 1)) (j : ℕ)
-
-/-- The truncated complex terms, beginning with the kernel and followed by the shifted original
-terms. -/
-def T : ℕ → Type u
-  | 0 => ↥(LinearMap.ker (d (j + 1)))
-  | i + 1 => C (j + 1 + i)
-
-scoped instance instTacg : ∀ i, AddCommGroup (T C d j i)
-  | 0 => inferInstanceAs (AddCommGroup ↥(LinearMap.ker (d (j + 1))))
-  | i + 1 => inferInstanceAs (AddCommGroup (C (j + 1 + i)))
-
-scoped instance instTmod : ∀ i, Module R (T C d j i)
-  | 0 => inferInstanceAs (Module R ↥(LinearMap.ker (d (j + 1))))
-  | i + 1 => inferInstanceAs (Module R (C (j + 1 + i)))
-
-/-- The differentials of the truncated complex, starting with the inclusion of the selected
-kernel. -/
-def dT : ∀ i, T C d j i →ₗ[R] T C d j (i + 1)
-  | 0 => (LinearMap.ker (d (j + 1))).subtype
-  | i + 1 => d (j + 1 + i)
-
-theorem flatT [∀ i, Module.Flat R (C i)] (hZ : Module.Flat R ↥(LinearMap.ker (d (j + 1)))) :
-    ∀ i, Module.Flat R (T C d j i)
-  | 0 => hZ
-  | i + 1 => inferInstanceAs (Module.Flat R (C (j + 1 + i)))
-
-end Trunc
-
-theorem subtype_baseChange {R : Type u} [CommRing R] (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀
-  i, Module R (C i)]
-    [∀ i, Module.Flat R (C i)] (d : ∀ i, C i →ₗ[R] C (i + 1)) (hdd : ∀ i, d (i + 1) ∘ₗ d i = 0)
-    (n : ℕ) (hbd : ∀ i, n ≤ i → Subsingleton (C i)) (j : ℕ)
-    (hZ : Module.Flat R ↥(LinearMap.ker (d (j + 1))))
-    (hex : ∀ i, j + 1 ≤ i → LinearMap.ker (d (i + 1)) ≤ LinearMap.range (d i))
-    (A : Type u) [CommRing A] [Algebra R A] :
-    Function.Injective ((LinearMap.ker (d (j + 1))).subtype.baseChange A) ∧
-      LinearMap.ker ((d (j + 1)).baseChange A) ≤ LinearMap.range ((LinearMap.ker (d (j +
-        1))).subtype.baseChange A) := by
-  have := flatT C d j hZ
-  have hdd' : ∀ i, dT C d j (i + 1) ∘ₗ dT C d j i = 0 := by
-    intro i
-    cases i with
-    | zero =>
-      ext ⟨x, hx⟩
-      exact hx
-    | succ i => exact hdd (j + 1 + i)
-  have hbd' : ∀ i, n + 1 ≤ i → Subsingleton (T C d j i) := by
-    intro i hi
-    cases i with
-    | zero => omega
-    | succ i => exact hbd (j + 1 + i) (by omega)
-  have h0 : LinearMap.ker (dT C d j 0) = ⊥ := Submodule.ker_subtype _
-  have hex' : ∀ i, LinearMap.ker (dT C d j (i + 1)) ≤ LinearMap.range (dT C d j i) := by
-    intro i
-    cases i with
-    | zero =>
-      change LinearMap.ker (d (j + 1)) ≤ LinearMap.range (LinearMap.ker (d (j + 1))).subtype
-      rw [Submodule.range_subtype]
-    | succ i => exact hex (j + 1 + i) (by omega)
-  obtain ⟨h1, h2⟩ := Module.Flat.ker_baseChange_eq_bot_and_ker_le_range_of_flat_of_exact (T C d j)
-    (dT C d j) hdd' (n + 1)
-    hbd' h0 hex' A
-  exact ⟨LinearMap.ker_eq_bot.1 h1, h2 0⟩
-
-end CoreNak17
-
-attribute [local instance] CoreNak17.instTacg
-attribute [local instance] CoreNak17.instTmod
-
-
-open CoreNak17 in
-theorem _root_.Module.Flat.ker_le_range_of_forall_isMaximal_ker_baseChange_quotient_le_range
+/-- A last nonzero homology class remains visible after reduction at some maximal ideal. -/
+theorem Module.Flat.ker_le_range_of_forall_isMaximal_ker_baseChange_quotient_le_range
     {R : Type u} [CommRing R] [IsNoetherianRing R]
     (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)] [∀ i, Module.Flat R (C i)]
     (d : ∀ i, C i →ₗ[R] C (i + 1)) (hdd : ∀ i, d (i + 1) ∘ₗ d i = 0)
@@ -181,52 +55,57 @@ theorem _root_.Module.Flat.ker_le_range_of_forall_isMaximal_ker_baseChange_quoti
     (hfib : ∀ (𝔪 : Ideal R) [𝔪.IsMaximal] (i : ℕ),
       LinearMap.ker ((d (i + 1)).baseChange (R ⧸ 𝔪)) ≤ LinearMap.range ((d i).baseChange (R ⧸ 𝔪))) :
     ∀ i : ℕ, LinearMap.ker (d (i + 1)) ≤ LinearMap.range (d i) := by
-  have key : ∀ k j : ℕ, j + k = n →
-      Module.Flat R ↥(LinearMap.ker (d j)) ∧ ∀ i, j ≤ i → LinearMap.ker (d (i + 1)) ≤
-        LinearMap.range (d i) := by
-    intro k
-    induction k with
-    | zero =>
-      intro j hj
-      have : ∀ i, n ≤ i → ∀ (x y : C i), x = y := fun i hi x y => (hbd i hi).elim x y
-      refine ⟨?_, fun i hi x _ => ⟨0, ?_⟩⟩
-      · have : Subsingleton ↥(LinearMap.ker (d j)) := ⟨fun x y => Subtype.ext (this j
-          (by omega) _ _)⟩
-        exact Module.Flat.of_free
-      · exact this (i + 1) (by omega) _ _
-    | succ k ih =>
-      intro j hj
-      obtain ⟨hZ, hexj⟩ := ih (j + 1) (by omega)
-      have hmem : ∀ c, d j c ∈ LinearMap.ker (d (j + 1)) := fun c => by
-        rw [LinearMap.mem_ker, ← LinearMap.comp_apply, hdd, LinearMap.zero_apply]
-      let δ : C j →ₗ[R] ↥(LinearMap.ker (d (j + 1))) := (d j).codRestrict _ hmem
-      have : Module.Finite R (↥(LinearMap.ker (d (j + 1))) ⧸ LinearMap.range δ) := by
-        rw [LinearMap.range_codRestrict]; exact hfin j
-      have hδK : ∀ (𝔪 : Ideal R) [𝔪.IsMaximal], Function.Surjective (δ.baseChange (R ⧸ 𝔪)) := by
-        intro 𝔪 _
-        obtain ⟨hinj, -⟩ := subtype_baseChange C d hdd n hbd j hZ hexj (R ⧸ 𝔪)
-        intro z
-        have hz : (LinearMap.ker (d (j + 1))).subtype.baseChange (R ⧸ 𝔪) z ∈ LinearMap.ker ((d (j
-          + 1)).baseChange (R ⧸ 𝔪)) := by
-          rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-          have : d (j + 1) ∘ₗ (LinearMap.ker (d (j + 1))).subtype = 0 := by
-            ext ⟨y, hy⟩; exact hy
-          rw [this, LinearMap.baseChange_zero, LinearMap.zero_apply]
-        obtain ⟨c, hc⟩ := hfib 𝔪 j hz
-        refine ⟨c, hinj ?_⟩
-        rw [← hc, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-        simp only [δ, LinearMap.subtype_comp_codRestrict]
-      have hδ : Function.Surjective δ := surjective_of_forall_isMaximal δ hδK
-      refine ⟨?_, fun i hi => ?_⟩
-      · have hflat := Module.Flat.ker_of_surjective_of_flat δ hδ
-        rwa [LinearMap.ker_codRestrict] at hflat
-      · rcases Nat.eq_or_lt_of_le hi with h | h
-        · subst h
-          intro x hx
-          obtain ⟨c, hc⟩ := hδ ⟨x, hx⟩
-          exact ⟨c, congrArg Subtype.val hc⟩
-        · exact hexj i (by omega)
+  classical
+  let bad : ℕ → Prop := fun i => ¬ LinearMap.ker (d (i + 1)) ≤ LinearMap.range (d i)
+  have bound (i : ℕ) (hi : bad i) : i ≤ n := by
+    by_contra gt
+    exact hi fun x _ => ⟨0, (hbd (i + 1) (by omega)).elim _ _⟩
   intro i
-  exact (key n 0 (by omega)).2 i (Nat.zero_le i)
-end AlgebraicCurves.Foundations.Algebra.Proofs.ModuleFlatKerLeRangeAllMaximal
-end ProofImplementation
+  by_contra hi
+  let j := Nat.findGreatest bad n
+  have last : bad j := Nat.findGreatest_spec (P := bad) (bound i hi) hi
+  have tail (k : ℕ) (hk : j + 1 ≤ k) : Function.Exact (d k) (d (k + 1)) := by
+    apply LinearMap.exact_of_comp_eq_zero_of_ker_le_range (hdd k)
+    by_contra fail
+    exact Nat.findGreatest_is_greatest (P := bad) hk (bound k fail) fail
+  let Z := LinearMap.ker (d (j + 1))
+  let B := (LinearMap.range (d j)).comap Z.subtype
+  let : Module.Finite R (Z ⧸ B) := hfin j
+  let : Nontrivial (Z ⧸ B) := by
+    apply not_subsingleton_iff_nontrivial.mp
+    intro trivial
+    apply last
+    intro y hy
+    have all : B = ⊤ := Submodule.Quotient.subsingleton_iff.mp trivial
+    exact (show (⟨y, hy⟩ : Z) ∈ B by rw [all]; exact Submodule.mem_top)
+  obtain ⟨m, hm, χ, onto⟩ := simpleImage (R := R) (H := Z ⧸ B)
+  let A := R ⧸ m
+  let ψ : Z →ₗ[R] A := χ.comp B.mkQ
+  have surj : Function.Surjective ψ := onto.comp B.mkQ_surjective
+  obtain ⟨z, hz⟩ := surj 1
+  let δ := (d j).codRestrict Z fun x =>
+    LinearMap.range_le_ker_iff.mpr (hdd j) ⟨x, rfl⟩
+  have kills : ψ ∘ₗ δ = 0 := by
+    apply LinearMap.ext
+    intro x
+    change χ (B.mkQ (δ x)) = 0
+    rw [show B.mkQ (δ x) = 0 from (Submodule.Quotient.mk_eq_zero B).mpr ⟨x, rfl⟩, map_zero]
+  have cycle : (1 : A) ⊗ₜ[R] (z : C (j + 1)) ∈ LinearMap.ker ((d (j + 1)).baseChange A) := by
+    rw [LinearMap.mem_ker, LinearMap.baseChange_tmul, LinearMap.mem_ker.mp z.property, tmul_zero]
+  obtain ⟨y, hy⟩ := hfib m j cycle
+  have boundary : δ.baseChange A y = (1 : A) ⊗ₜ[R] z := by
+    have inj : Function.Injective (Z.subtype.baseChange A) :=
+      Stacks.FlatComplexTopDegree.lTensor_ker_subtype_injective d (j + 1) n hbd tail A
+    apply inj
+    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
+      show Z.subtype ∘ₗ δ = d j from rfl, LinearMap.baseChange_tmul]
+    exact hy
+  have vanish : (1 : A) ⊗ₜ[R] (1 : A) = 0 := by
+    calc
+      _ = ψ.baseChange A ((1 : A) ⊗ₜ[R] z) := by rw [LinearMap.baseChange_tmul, hz]
+      _ = 0 := by
+        rw [← boundary, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, kills,
+          LinearMap.baseChange_zero, LinearMap.zero_apply]
+  have impossible := congrArg (Algebra.TensorProduct.lmul' R (S := A)) vanish
+  rw [Algebra.TensorProduct.lmul'_apply_tmul, one_mul, map_zero] at impossible
+  exact one_ne_zero impossible

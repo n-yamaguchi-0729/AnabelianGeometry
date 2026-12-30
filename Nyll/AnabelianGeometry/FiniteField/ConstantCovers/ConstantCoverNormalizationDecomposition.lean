@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -92,6 +92,10 @@ theorem constantCoverAbsoluteNormalizationIso_action :
   let f := U.genericExtensionMorphism Ω ≫ j
   let p := (W).left.genericExtensionMorphism Ω ≫ jE
   let b := ((pullback c).obj (originalConstantFieldCover k E)).hom
+  have : QuasiCompact f := quasiCompact_of_noetherianSpace_source f
+  have : QuasiSeparated f := QuasiSeparated.of_quasiSeparatedSpace f
+  have : QuasiCompact p := quasiCompact_of_noetherianSpace_source p
+  have : QuasiSeparated p := QuasiSeparated.of_quasiSeparatedSpace p
   have hfactor : p ≫ b = f := by
     change ((W).left.genericExtensionMorphism Ω ≫ jE) ≫ b = _
     rw [Category.assoc, constantBaseChangeOpen_original, ← Category.assoc,

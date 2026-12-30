@@ -1,534 +1,119 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_FiniteBySections_of_forall_mem_finset_away.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentation
-public import Nyll.SchemeTheory.Modules.OpenImmersionUnit
-public import Nyll.SchemeTheory.Modules.Localization.IsLocalizationBasicOpen
-public import Nyll.SchemeTheory.Modules.Frames.ProjectivePresentationFromFrames
-public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentationBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Projective.ProjPresentationLocallyQuasiFinite
-public import Nyll.SchemeTheory.ProjectiveSpace.BaseChange
+public import Nyll.SchemeTheory.Modules.FiniteType.FiniteBySections
+import Nyll.SchemeTheory.Modules.OpenImmersionUnit
+import Nyll.SchemeTheory.Modules.Localization.SectionLocalization
+import Nyll.SchemeTheory.Modules.Sections.FiniteSectionsLocallyTrivial
+import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
+import Mathlib.Tactic.Choose
 
-/-!
-# Descent of finiteness by sections from principal open base changes
+/-! # Extending a cover by maximal affine frame opens
+
+Clearing denominators extends each coordinate of a local presentation.
+An extra factor of the denominator excludes every point off the chosen
+principal open from its frame locus. Thus the *maximal* frame domains
+are precisely the images of the original affine charts.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_FiniteBySections_of_forall_mem_finset_away
-
+public section
 universe u
-
-noncomputable section
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.TopologicalSpace
-open _root_.AlgebraicGeometry
+open CategoryTheory TopologicalSpace
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+open AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH
+  (isFrameOn_of_map isFrameOn_of_restrict_unit isFrameOn_of_map_iso
+    pullbackLocalSection_openImmersion)
+namespace AlgebraicGeometry.Scheme.Modules
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-namespace FbsLocal
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
+namespace PrincipalFrame
+variable {X Y : Scheme.{u}} {M : X.Modules}
+open LocalTrivialization (rM rO rM_smul)
 
-section Generalities
+/-- A scalar factor of a generator of a free rank-one module is a unit. -/
+private theorem bound (r : Γ(X, ⊤)) (x : Γ(M, ⊤)) {U : X.Opens}
+    (frame : IsFrameOn (r • x) U) : U ≤ X.basicOpen r := by
+  let i : U ≤ ⊤ := le_top
+  have free := frame.bijective i le_rfl
+  change Function.Bijective (fun a : Γ(X, U) => a • rM M i (r • x)) at free
+  rw [rM_smul] at free
+  obtain ⟨a, ha⟩ := free.surjective (rM M i x)
+  have unit : IsUnit (rO i r) := by
+    apply isUnit_of_dvd_one
+    refine ⟨a, free.injective ?_⟩
+    change (1 : Γ(X, U)) • rO i r • rM M i x = (rO i r * a) • rO i r • rM M i x
+    dsimp only at ha
+    rw [one_smul, mul_smul, ha]
+  have eq := X.basicOpen_of_isUnit unit
+  change X.basicOpen (X.presheaf.map (homOfLE i).op r) = U at eq
+  rw [Scheme.basicOpen_res] at eq
+  exact eq.ge.trans inf_le_right
 
-variable {X : Scheme.{u}}
+private theorem unit_action {D U : X.Opens} (s : Γ(M, D)) {a : Γ(X, D)} (ha : IsUnit a) :
+    IsFrameOn (a • s) U ↔ IsFrameOn s U := by
+  have test (W : X.Opens) (i : W ≤ D) :
+      Function.Bijective (fun b : Γ(X, W) => b • rM M i (a • s)) ↔
+      Function.Bijective (fun b : Γ(X, W) => b • rM M i s) := by
+    have u : IsUnit (rO i a) := ha.map (X.presheaf.map (homOfLE i).op).hom
+    rw [rM_smul]
+    simp only [← mul_smul]
+    exact Function.Bijective.of_comp_iff (fun b : Γ(X, W) => b • rM M i s)
+      (IsUnit.isUnit_iff_mulRight_bijective.mp u)
+  exact ⟨fun h W i j => (test W i).mp (h i j), fun h W i j => (test W i).mpr (h i j)⟩
 
-theorem app_naturality {M N : X.Modules} (φ : M ⟶ N) {U V : X.Opens} (i : U ⟶ V) (m : Γ(M, V)) :
-    N.presheaf.map i.op (φ.app V m) = φ.app U (M.presheaf.map i.op m) := by
-  have h := PresheafOfModules.Hom.naturality φ.val i.op
-  have h' := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) m
-  simp only [ModuleCat.hom_comp, LinearMap.coe_comp] at h'
-  exact h'.symm
+private theorem extend [CompactSpace X] [QuasiSeparatedSpace X] [M.IsQuasicoherent]
+    (r : Γ(X, ⊤)) (p : Y ⟶ X) [IsOpenImmersion p] (range : p.opensRange = X.basicOpen r)
+    (s : Γ((Modules.pullback p).obj M, ⊤)) (W : Y.Opens) (fr : IsFrameOn s W)
+    (maximal : ∀ V, IsFrameOn s V → V ≤ W) :
+    ∃ m : Γ(M, ⊤), IsFrameOn m (p ''ᵁ W) ∧ ∀ U, IsFrameOn m U → U ≤ p ''ᵁ W := by
+  let D := X.basicOpen r
+  let j := X.basicOpen_le r
+  have full : p ⁻¹ᵁ D = ⊤ := by
+    change p ⁻¹ᵁ X.basicOpen r = ⊤
+    rw [← range]
+    exact Scheme.Hom.preimage_opensRange p
+  let N := (Modules.pullback p).obj M
+  obtain ⟨t, ht⟩ := (bijective_unit_app_of_le_opensRange p M D range.ge).surjective
+    (rM N (le_top : p ⁻¹ᵁ D ≤ ⊤) s)
+  change pullbackLocalSection p t = N.presheaf.map (homOfLE le_top).op s at ht
+  have compact : IsCompact ((⊤ : X.Opens) : Set X) := isCompact_univ
+  have qs : IsQuasiSeparated ((⊤ : X.Opens) : Set X) := isQuasiSeparated_univ
+  obtain ⟨n, x, hx⟩ := (basicOpenLocalization_of_isQuasicoherent_of_qcqs M compact qs r).1 t
+  have unit : IsUnit (rO j r) := RingedSpace.isUnit_res_basicOpen X.toRingedSpace r
+  have power : IsUnit (rO j (r ^ n)) := by
+    rw [show rO j (r ^ n) = rO j r ^ n from map_pow (X.presheaf.map (homOfLE j).op).hom _ _]
+    exact unit.pow n
+  have iff (U : X.Opens) : IsFrameOn (rM M j (r • x)) U ↔ IsFrameOn t U := by
+    rw [rM_smul, unit_action _ unit]
+    change IsFrameOn (M.presheaf.map (homOfLE j).op x) U ↔ _
+    rw [hx]
+    exact unit_action _ power
+  refine ⟨r • x, ?_, ?_⟩
+  · have source : IsFrameOn (pullbackLocalSection p t) W := by
+      rw [ht]
+      exact fr.map (homOfLE le_top)
+    rw [pullbackLocalSection_openImmersion] at source
+    have model := isFrameOn_of_map_iso ((restrictFunctorIsoPullback p).app M) source
+    have domain := isFrameOn_of_restrict_unit p M t model
+    exact isFrameOn_of_map j ((p.image_le_opensRange W).trans range.le) ((iff _).mpr domain)
+  · intro U hu
+    have inside : U ≤ p.opensRange := (bound r x hu).trans range.ge
+    have pulled := ((iff U).mp (hu.map (homOfLE j))).pullbackLocalSection p
+    rw [ht] at pulled
+    have incl := maximal _ (isFrameOn_of_map le_top ((le_top : p ⁻¹ᵁ U ≤ ⊤).trans full.ge) pulled)
+    exact (inf_eq_right.mpr inside).ge.trans
+      ((p.image_preimage_eq_opensRange_inf U).ge.trans (p.image_mono incl))
 
-theorem subsingleton_sections_bot (M : X.Modules) : Subsingleton (Γ(M, (⊥ : X.Opens)) : Type u)
-    := by
-  let Msh : TopCat.Sheaf Ab X := ⟨M.presheaf, M.isSheaf⟩
-  refine ⟨fun a b => ?_⟩
-  exact Msh.eq_of_locally_eq' (fun i : PEmpty.{u + 1} => i.elim) ⊥ (fun i => i.elim) bot_le a
-      b (fun i => i.elim)
+end PrincipalFrame
 
-theorem subsingleton_functions_bot : Subsingleton (Γ(X, (⊥ : X.Opens)) : Type u) := by
-  refine ⟨fun a b => ?_⟩
-  exact X.sheaf.eq_of_locally_eq' (fun i : PEmpty.{u + 1} => i.elim) ⊥ (fun i => i.elim)
-    bot_le a b (fun i => i.elim)
-
-theorem bijective_smul_of_le_bot (M : X.Modules) {W : X.Opens} (hW : W ≤ ⊥) (s : Γ(M, W)) :
-    Function.Bijective fun g : Γ(X, W) => g • s := by
-  obtain rfl : W = ⊥ := le_bot_iff.mp hW
-  have := subsingleton_sections_bot M
-  have : Subsingleton (Γ(X, (⊥ : X.Opens)) : Type u) := subsingleton_functions_bot
-  exact ⟨fun a b _ => Subsingleton.elim a b, fun y => ⟨0, Subsingleton.elim _ _⟩⟩
-
-end Generalities
-
-section OpenImm
-
-variable {X X' : Scheme.{u}} (p : X' ⟶ X) [IsOpenImmersion p] (M : X.Modules)
-
-/-- The unit map to the pushforward of the pulled-back module. -/
-abbrev η : M ⟶ (Scheme.Modules.pushforward p).obj ((Scheme.Modules.pullback p).obj M) :=
-  (Scheme.Modules.pullbackPushforwardAdjunction p).unit.app M
-
-/-- Pull a section back along the given open immersion. -/
-abbrev pull (V : X.Opens) (m : Γ(M, V)) : Γ((Scheme.Modules.pullback p).obj M, p ⁻¹ᵁ V) := (η p
-    M).app V m
-omit [IsOpenImmersion p] in
-theorem pull_smul (V : X.Opens) (c : Γ(X, V)) (m : Γ(M, V)) :
-    pull p M V (c • m) = p.app V c • pull p M V m := by
-  rw [pull, Scheme.Modules.Hom.app_smul]
-  rfl
-omit [IsOpenImmersion p] in
-theorem map_pull {U V : X.Opens} (h : U ≤ V) (m : Γ(M, V)) :
-    ((Scheme.Modules.pullback p).obj M).presheaf.map (homOfLE ((Opens.map p.base).monotone
-        h)).op (pull p M V m)
-      = pull p M U (M.presheaf.map (homOfLE h).op m) := by
-  rw [pull, pull, ← app_naturality (η p M) (homOfLE h) m]
-  rfl
-
-theorem pull_bijective (V : X.Opens) (hV : V ≤ p.opensRange) : Function.Bijective (pull p M V) :=
-  Scheme.Modules.bijective_unit_app_of_le_opensRange p M V hV
-
-theorem app_bijective (V : X.Opens) (hV : V ≤ p.opensRange) : Function.Bijective (p.app V) := by
-  have := Scheme.Hom.isIso_app p V hV
-  exact ConcreteCategory.bijective_of_isIso (p.app V)
-
-theorem bijective_smul_of_bijective_smul_pull (σ : Γ(M, ⊤)) {V : X.Opens} (hV : V ≤ p.opensRange)
-    (h : ∀ W' : X'.Opens, W' ≤ p ⁻¹ᵁ V →
-      Function.Bijective fun g' : Γ(X', W') =>
-        g' • ((Scheme.Modules.pullback p).obj M).presheaf.map (homOfLE (le_top : W' ≤ p ⁻¹ᵁ
-            ⊤)).op (pull p M ⊤ σ))
-    (W : X.Opens) (hW : W ≤ V) :
-    Function.Bijective fun g : Γ(X, W) => g • M.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op σ := by
-  have hWr : W ≤ p.opensRange := hW.trans hV
-  have hsq : (pull p M W) ∘ (fun g : Γ(X, W) => g • M.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op σ)
-      = (fun g' : Γ(X', p ⁻¹ᵁ W) =>
-          g' • ((Scheme.Modules.pullback p).obj M).presheaf.map (homOfLE (le_top : p ⁻¹ᵁ W ≤ p
-              ⁻¹ᵁ ⊤)).op
-            (pull p M ⊤ σ)) ∘ (p.app W) := by
-    funext g
-    simp only [Function.comp_apply]
-    rw [pull_smul]
-    congr 1
-    exact (map_pull p M (le_top : W ≤ ⊤) σ).symm
-  have h1 := (h (p ⁻¹ᵁ W) ((Opens.map p.base).monotone hW)).comp (app_bijective p W hWr)
-  rw [← hsq] at h1
-  exact (Function.Bijective.of_comp_iff' (pull_bijective p M W hWr) _).mp h1
-
-end OpenImm
-
-section Away
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) (M : X.Modules) (g : R)
-
-/-- The spectrum map of localization away from the chosen ring element. -/
-abbrev Sg : Spec (.of (Localization.Away g)) ⟶ Spec (.of R) :=
-  Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g)))
-
-/-- The projection from the principal-open base change to the original scheme. -/
-abbrev pg := Limits.pullback.fst f (Sg g)
-/-- The structure map of the principal-open base change. -/
-abbrev fg := Limits.pullback.snd f (Sg g)
-
-/-- The chosen base-ring element viewed as a global regular function. -/
-abbrev gX : Γ(X, ⊤) := f.appTop ((Scheme.ΓSpecIso (.of R)).inv g)
-
-/-- The basic open where the induced global function is invertible. -/
-abbrev Ug : X.Opens := X.basicOpen (gX f g)
-omit M in
-theorem coe_opensRange_Sg : ((Sg g).opensRange : Set (Spec (.of R))) = (PrimeSpectrum.basicOpen
-    g : Set (PrimeSpectrum R)) := by
-  rw [Scheme.Hom.coe_opensRange]
-  have : ⇑(Sg g).base = PrimeSpectrum.comap (algebraMap R (Localization.Away g)) := by
-    rw [Spec.map_base]; rfl
-  change Set.range ⇑(Sg g).base = _
-  rw [this]
-  exact PrimeSpectrum.localization_away_comap_range (Localization.Away g) g
-
-theorem preimage_basicOpen_eq_Ug : f ⁻¹ᵁ PrimeSpectrum.basicOpen g = Ug f g := by
-  rw [show (PrimeSpectrum.basicOpen g : (Spec (.of R)).Opens)
-      = (Spec (.of R)).basicOpen ((Scheme.ΓSpecIso (.of R)).inv g) from (basicOpen_eq_of_affine
-          (R := .of R) g).symm]
-  exact Scheme.preimage_basicOpen_top f _
-
-theorem opensRange_pg : (pg f g).opensRange = Ug f g := by
-  ext1
-  rw [Scheme.Hom.coe_opensRange]
-  rw [Scheme.Pullback.range_fst, ← Scheme.Hom.coe_opensRange, coe_opensRange_Sg, ←
-      preimage_basicOpen_eq_Ug]
-  rfl
-
-theorem preimage_Ug : (pg f g) ⁻¹ᵁ Ug f g = ⊤ := by
-  rw [← opensRange_pg]; exact Scheme.Hom.preimage_opensRange _
-
-theorem mem_range_pg_of {x : X} (hx : x ∈ Ug f g) : ∃ y, (pg f g).base y = x := by
-  have : x ∈ ((pg f g).opensRange : Set X) := by rw [opensRange_pg]; exact hx
-  rwa [Scheme.Hom.coe_opensRange] at this
-
-theorem appTop_pg_gX :
-    (pg f g).appTop (gX f g)
-      = (fg f g).appTop ((Scheme.ΓSpecIso (.of (Localization.Away g))).inv (algebraMap R
-          (Localization.Away g) g)) := by
-  change ((f.appTop ≫ (pg f g).appTop)) ((Scheme.ΓSpecIso (.of R)).inv g) = _
-  rw [← Scheme.Hom.comp_appTop, pullback.condition, Scheme.Hom.comp_appTop]
-  change (fg f g).appTop ((Sg g).appTop ((Scheme.ΓSpecIso (.of R)).inv g)) = _
-  congr 1
-  have := Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R (Localization.Away g)))
-  have h2 := RingHom.congr_fun (congrArg CommRingCat.Hom.hom this) g
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, CommRingCat.hom_ofHom]
-      at h2
-  exact h2.symm
-
-theorem isUnit_appTop_pg_gX : IsUnit ((pg f g).appTop (gX f g)) := by
-  rw [appTop_pg_gX]
-  exact ((IsLocalization.Away.algebraMap_isUnit g).map _).map _
-
-theorem isUnit_res_appTop_pg_gX {W' : (Limits.pullback f (Sg g)).Opens} (hW : W' ≤ ⊤) :
-    IsUnit ((Limits.pullback f (Sg g)).presheaf.map (homOfLE hW).op ((pg f g).appTop (gX f g))) :=
-  (isUnit_appTop_pg_gX f g).map ((Limits.pullback f (Sg g)).presheaf.map (homOfLE hW).op).hom
-
-theorem res_app_res (n : ℕ) {W' : (Limits.pullback f (Sg g)).Opens} (hle : W' ≤ (pg f g) ⁻¹ᵁ Ug
-    f g) :
-    (Limits.pullback f (Sg g)).presheaf.map (homOfLE hle).op
-        ((pg f g).app (Ug f g) (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g ^ n)))
-      = (Limits.pullback f (Sg g)).presheaf.map (homOfLE (le_top : W' ≤ ⊤)).op ((pg f g).appTop
-          (gX f g)) ^ n := by
-  have hnat := Scheme.Hom.naturality (pg f g) (homOfLE (X.basicOpen_le (gX f g))).op
-  have step : (Limits.pullback f (Sg g)).presheaf.map (homOfLE hle).op
-        ((pg f g).app (Ug f g) (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g ^ n)))
-      = ((X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op ≫ (pg f g).app (Ug f g)) ≫
-          (Limits.pullback f (Sg g)).presheaf.map (homOfLE hle).op) (gX f g ^ n) := rfl
-  rw [step, hnat, Category.assoc, ← Functor.map_comp]
-  change (Limits.pullback f (Sg g)).presheaf.map _ ((pg f g).appTop (gX f g ^ n)) = _
-  rw [map_pow, map_pow]
-  rfl
-
-theorem exists_clear (hinv : Scheme.Modules.IsInvertible M) [CompactSpace X] [QuasiSeparatedSpace X]
-    (t : Γ(M, Ug f g)) :
-    ∃ (n : ℕ) (m : Γ(M, ⊤)), M.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op m
-      = X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g ^ n) • t := by
-  have hU : IsCompact (((⊤ : X.Opens)) : Set X) := by simpa using isCompact_univ
-  have hU' : IsQuasiSeparated (((⊤ : X.Opens)) : Set X) := by simpa using isQuasiSeparated_univ
-  exact (Scheme.Modules.isLocalization_basicOpen_of_locallyTrivial_of_qcqs M
-      hinv.exists_trivialization hU hU'
-    (gX f g)).1 t
-
-end Away
-
-section Transfer
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) (M : X.Modules) (g : R)
-
-local notation "𝒜" n' => MvPolynomial.homogeneousSubmodule (Fin (n' + 1)) R
-
-theorem bijective_smul_smul_of_isUnit {Y : Scheme.{u}} {N : Y.Modules} {W : Y.Opens} (s : Γ(N,
-    W)) (u : Γ(Y, W))
-    (hu : IsUnit u) (hs : Function.Bijective fun c : Γ(Y, W) => c • s) :
-    Function.Bijective fun c : Γ(Y, W) => c • (u • s) := by
-  obtain ⟨uinv, hu1, hu2⟩ : ∃ uinv, u * uinv = 1 ∧ uinv * u = 1 :=
-    ⟨((hu.unit⁻¹ : Γ(Y, W)ˣ) : Γ(Y, W)), hu.mul_val_inv, hu.val_inv_mul⟩
-  have hb : Function.Bijective (fun c : Γ(Y, W) => c * u) := by
-    refine ⟨fun a b h => ?_, fun y => ⟨y * uinv, ?_⟩⟩
-    · have := congr_arg (· * uinv) h
-      simpa only [mul_assoc, hu1, mul_one] using this
-    · simp only [mul_assoc, hu2, mul_one]
-  have key : (fun c : Γ(Y, W) => c • (u • s)) = (fun c : Γ(Y, W) => c • s) ∘ fun c => c * u := by
-    funext c; simp only [Function.comp_apply, mul_smul]
-  rw [key]
-  exact hs.comp hb
-
-variable {N' : ℕ}
-  (𝔓 : ((Scheme.Modules.pullback (pg f g)).obj M).ProjPresentation (fg f g) N')
-
-/-- The inverse image of a standard projective coordinate chart. -/
-abbrev chart' (i : Fin (N' + 1)) : (Limits.pullback f (Sg g)).Opens :=
-  𝔓.toProj ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N' + 1))
-      (Localization.Away g)) (MvPolynomial.X i)
-
-/-- The image of the pulled-back projective coordinate chart in the original scheme. -/
-abbrev chartX (i : Fin (N' + 1)) : X.Opens := (pg f g) ''ᵁ chart' f M g 𝔓 i
-
-theorem exists_t (i : Fin (N' + 1)) :
-    ∃ t : Γ(M, Ug f g), pull (pg f g) M (Ug f g) t
-      = ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map (homOfLE (le_top : (pg f g) ⁻¹ᵁ
-          Ug f g ≤ ⊤)).op (𝔓.σ i) :=
-  (pull_bijective (pg f g) M (Ug f g) (opensRange_pg f g).ge).2 _
-
-variable (hinv : Scheme.Modules.IsInvertible M) [CompactSpace X] [QuasiSeparatedSpace X]
-include hinv
-
-theorem exists_descend (i : Fin (N' + 1)) :
-    ∃ (n : ℕ) (m : Γ(M, ⊤)),
-      ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map (homOfLE (le_top : (pg f g) ⁻¹ᵁ Ug
-          f g ≤ ⊤)).op
-          (pull (pg f g) M ⊤ m)
-        = ((pg f g).app (Ug f g) (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g
-            ^ n))) •
-          ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map (homOfLE (le_top : (pg f g)
-              ⁻¹ᵁ Ug f g ≤ ⊤)).op (𝔓.σ i)
-      ∧ ∀ W : X.Opens, W ≤ chartX f M g 𝔓 i →
-          Function.Bijective fun c : Γ(X, W) => c • M.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op
-              m := by
-  obtain ⟨t, ht⟩ := exists_t f M g 𝔓 i
-  obtain ⟨n, m, hm⟩ := exists_clear f M g hinv t
-  have key : ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map
-        (homOfLE (le_top : (pg f g) ⁻¹ᵁ Ug f g ≤ ⊤)).op (pull (pg f g) M ⊤ m)
-      = ((pg f g).app (Ug f g) (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g ^
-          n))) •
-          ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map
-            (homOfLE (le_top : (pg f g) ⁻¹ᵁ Ug f g ≤ ⊤)).op (𝔓.σ i) := by
-    have h1 := map_pull (pg f g) M (X.basicOpen_le (gX f g)) m
-    rw [hm, pull_smul, ht] at h1
-    exact h1
-  refine ⟨n, m, key, ?_⟩
-  refine bijective_smul_of_bijective_smul_pull (pg f g) M m (Scheme.Hom.image_le_opensRange _ _) ?_
-  intro W' hW'
-  rw [Scheme.Hom.preimage_image_eq] at hW'
-  have hle : W' ≤ (pg f g) ⁻¹ᵁ Ug f g := by rw [preimage_Ug]; exact le_top
-  have hres : ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map (homOfLE (le_top : W' ≤
-      (pg f g) ⁻¹ᵁ ⊤)).op
-        (pull (pg f g) M ⊤ m)
-      = ((Limits.pullback f (Sg g)).presheaf.map (homOfLE hle).op
-          ((pg f g).app (Ug f g) (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g
-              ^ n)))) •
-        ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map (homOfLE (le_top : W' ≤ ⊤)).op
-            (𝔓.σ i) := by
-    let N : (Limits.pullback f (Sg g)).Modules := (Scheme.Modules.pullback (pg f g)).obj M
-    have hcomp {U V W : (Limits.pullback f (Sg g)).Opens}
-        (hUV : U ≤ V) (hVW : V ≤ W) (x : Γ(N, W)) :
-        N.presheaf.map (homOfLE hUV).op (N.presheaf.map (homOfLE hVW).op x) =
-          N.presheaf.map (homOfLE (hUV.trans hVW)).op x :=
-      (ConcreteCategory.congr_hom
-        (N.presheaf.map_comp (homOfLE hVW).op (homOfLE hUV).op) x).symm
-    have hrestrict := congrArg (N.presheaf.map (homOfLE hle).op) key
-    rw [Scheme.Modules.map_smul] at hrestrict
-    have hleft := hcomp (W := (pg f g) ⁻¹ᵁ ⊤) hle
-      (le_top : (pg f g) ⁻¹ᵁ Ug f g ≤ (pg f g) ⁻¹ᵁ ⊤) (pull (pg f g) M ⊤ m)
-    have hright := hcomp (W := ⊤) hle
-      (le_top : (pg f g) ⁻¹ᵁ Ug f g ≤ ⊤) (𝔓.σ i)
-    exact hleft.symm.trans (hrestrict.trans (congrArg
-      (fun x : Γ(N, W') =>
-        ((Limits.pullback f (Sg g)).presheaf.map (homOfLE hle).op
-          ((pg f g).app (Ug f g)
-            (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g ^ n)))) • x)
-      hright))
-  have hunit : IsUnit ((Limits.pullback f (Sg g)).presheaf.map (homOfLE hle).op
-      ((pg f g).app (Ug f g) (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX f g ^
-          n)))) := by
-    rw [res_app_res]
-    exact (isUnit_res_appTop_pg_gX f g _).pow n
-  change Function.Bijective fun g' : Γ(Limits.pullback f (Sg g), W') =>
-    g' • ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map (homOfLE (le_top : W' ≤ (pg f
-        g) ⁻¹ᵁ ⊤)).op
-      (pull (pg f g) M ⊤ m)
-  rw [hres]
-  exact bijective_smul_smul_of_isUnit _ _ hunit (𝔓.frame i W' hW')
-
-end Transfer
-
-section Main
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) (M : X.Modules) (g : R)
-
-theorem exists_mem_chart' {N' : ℕ} (𝔓 : ((Scheme.Modules.pullback (pg f g)).obj
-    M).ProjPresentation (fg f g) N')
-    (y : ↑(Limits.pullback f (Sg g))) : ∃ i, y ∈ chart' f M g 𝔓 i := by
-  have h : ⨆ i : Fin (N' + 1), Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N' + 1))
-      (Localization.Away g))
-      (MvPolynomial.X i) = ⊤ :=
-    Proj.iSup_basicOpen_eq_top _ (fun i => MvPolynomial.X i) (ProjSpace.irrelevant_le_span_X
-        (Localization.Away g) N')
-  have hx : 𝔓.toProj.base y ∈ (⊤ : (Proj (MvPolynomial.homogeneousSubmodule (Fin (N' + 1))
-      (Localization.Away g))).Opens) :=
-    trivial
-  rw [← h] at hx
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx
-  exact ⟨i, hi⟩
-
-theorem map_injective_of_eq {Y : Scheme.{u}} (N : Y.Modules) {W W' : Y.Opens} (h : W = W') (hle
-    : W ≤ W') :
-    Function.Injective (N.presheaf.map (homOfLE hle).op) := by
-  subst h
-  intro a b hab
-  have : (homOfLE hle) = 𝟙 W := rfl
-  rw [this, op_id, N.presheaf.map_id] at hab
-  exact hab
-
-theorem exists_coeff (n : ℕ) :
-    ∃ c₀ : Localization.Away g,
-      (fg f g).appTop ((Scheme.ΓSpecIso (.of (Localization.Away g))).inv c₀) * (pg f g).appTop
-          (gX f g) ^ n = 1 := by
-  have hu := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away g) g
-  refine ⟨((hu.unit⁻¹ : (Localization.Away g)ˣ) : Localization.Away g) ^ n, ?_⟩
-  rw [appTop_pg_gX, ← map_pow, ← map_pow, ← map_mul, ← map_mul, ← mul_pow, hu.val_inv_mul,
-      one_pow, map_one, map_one]
-
-variable [IsProper f] (hinv : Scheme.Modules.IsInvertible M) (s : Finset R) (hs : Ideal.span (s
-    : Set R) = ⊤)
-  (h : ∀ g ∈ s, Scheme.Modules.FiniteBySections
-      ((Scheme.Modules.pullback (Limits.pullback.fst f
-          (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g)))))).obj M)
-      (Limits.pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g))))))
-include hinv hs h
-
-omit hinv h [IsProper f] in
-theorem exists_mem_Ug (x : X) : ∃ g ∈ s, x ∈ Ug f g := by
-  have hcov : ⨆ g : s, PrimeSpectrum.basicOpen (g : R) = ⊤ := by
-    rw [PrimeSpectrum.iSup_basicOpen_eq_top_iff, Subtype.range_coe_subtype]
-    simpa using hs
-  have hx : f.base x ∈ ⨆ g : s, PrimeSpectrum.basicOpen (g : R) := by
-    have : f.base x ∈ ((⨆ g : s, PrimeSpectrum.basicOpen (g : R) : TopologicalSpace.Opens
-        (PrimeSpectrum R)) : Set (PrimeSpectrum R)) := by
-      rw [hcov, Opens.coe_top]; exact Set.mem_univ _
-    exact this
-  obtain ⟨⟨g, hg⟩, hgx⟩ := Opens.mem_iSup.mp hx
-  refine ⟨g, hg, ?_⟩
-  rw [← preimage_basicOpen_eq_Ug]
-  exact hgx
-
-theorem finiteBySections : Scheme.Modules.FiniteBySections M f := by
-  classical
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
-  have : QuasiSeparatedSpace X := by
-    have := quasiSeparatedSpace_of_isAffine (Spec (.of R))
-    exact quasiSeparatedSpace_of_quasiSeparated f
-  choose Ng 𝔓g hfin using h
-  choose nn mm hmm hfr using fun (gg : s) (i : Fin (Ng gg gg.2 + 1)) =>
-    exists_descend f M (gg : R) (𝔓g gg gg.2) hinv i
-  let I : Type u := Σ gg : s, Fin (Ng gg gg.2 + 1)
-  let N : ℕ := Fintype.card I
-  have hcard : Fintype.card (Option I) = N + 1 := Fintype.card_option
-  let e : Fin (N + 1) ≃ Option I := (finCongr hcard.symm).trans (Fintype.equivFin (Option I)).symm
-  let σ' : Fin (N + 1) → Γ(M, ⊤) := fun k => (e k).elim 0 (fun gi => mm gi.1 gi.2)
-  let U' : Fin (N + 1) → X.Opens := fun k => (e k).elim ⊥ (fun gi => chartX f M (gi.1 : R) (𝔓g gi.1
-      gi.1.2) gi.2)
-  have hσ'some : ∀ gi : I, σ' (e.symm (some gi)) = mm gi.1 gi.2 := fun gi => by
-    simp only [σ', Equiv.apply_symm_apply, Option.elim]
-  have hU'some : ∀ gi : I, U' (e.symm (some gi)) = chartX f M (gi.1 : R) (𝔓g gi.1 gi.1.2) gi.2 :=
-      fun gi => by
-    simp only [U', Equiv.apply_symm_apply, Option.elim]
-  have hframe : ∀ k (V : X.Opens), V ≤ U' k →
-      Function.Bijective fun c : Γ(X, V) => c • (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (σ'
-          k) : Γ(M, V)) := by
-    intro k V hV
-    rcases hk : e k with _ | gi
-    · have hV' : V ≤ ⊥ := by simpa [U', hk] using hV
-      exact bijective_smul_of_le_bot M hV' _
-    · have h1 : σ' k = mm gi.1 gi.2 := by simp only [σ', hk, Option.elim]
-      have h2 : U' k = chartX f M (gi.1 : R) (𝔓g gi.1 gi.1.2) gi.2 := by simp only [U', hk,
-          Option.elim]
-      rw [h1]
-      rw [h2] at hV
-      exact hfr gi.1 gi.2 V hV
-  have hU : iSup U' = ⊤ := by
-    apply top_unique
-    intro x _
-    obtain ⟨g, hg, hx⟩ := exists_mem_Ug f s hs x
-    obtain ⟨y, rfl⟩ := mem_range_pg_of f g hx
-    obtain ⟨i, hi⟩ := exists_mem_chart' f M g (𝔓g g hg) y
-    refine Opens.mem_iSup.mpr ⟨e.symm (some ⟨⟨g, hg⟩, i⟩), ?_⟩
-    rw [hU'some]
-    exact ⟨y, hi, rfl⟩
-  obtain ⟨𝔔, hσ, hUQ⟩ :=
-    Scheme.Modules.exists_projPresentation_of_iSup_eq_top f M N σ' U' hU hframe
-  refine ⟨N, 𝔔, ?_⟩
-  have hprop : IsProper 𝔔.toProj := by
-    have : IsProper (𝔔.toProj ≫ ProjSpace.π R N) := by rw [𝔔.toProj_π]; infer_instance
-    exact IsProper.of_comp 𝔔.toProj (ProjSpace.π R N)
-  have hlqf : LocallyQuasiFinite 𝔔.toProj := by
-    let 𝒰 : X.OpenCover := Scheme.Cover.mkOfCovers (J := s) (fun gg => Limits.pullback f (Sg (gg :
-        R)))
-      (fun gg => pg f (gg : R)) (fun x => by
-        obtain ⟨g, hg, hx⟩ := exists_mem_Ug f s hs x
-        obtain ⟨y, hy⟩ := mem_range_pg_of f g hx
-        exact ⟨⟨g, hg⟩, y, hy⟩)
-    have sourceLocal (P : MorphismProperty Scheme.{u})
-        (Q : ∀ {R₁ S₁ : Type u} [CommRing R₁] [CommRing S₁], (R₁ →+* S₁) → Prop)
-        [HasRingHomProperty P Q] : IsZariskiLocalAtSource P := inferInstance
-    have : IsZariskiLocalAtSource
-        (fun {U V : Scheme.{u}} (φ : U ⟶ V) => LocallyQuasiFinite φ) :=
-      sourceLocal _ RingHom.QuasiFinite
-    refine (IsZariskiLocalAtSource.iff_of_openCover
-      (P := fun {U V : Scheme.{u}} (φ : U ⟶ V) => LocallyQuasiFinite φ)
-      (f := 𝔔.toProj) 𝒰).mpr fun gg => ?_
-    obtain ⟨g, hg⟩ := gg
-    change LocallyQuasiFinite (pg f g ≫ 𝔔.toProj)
-    obtain ⟨𝔔g, hσg, hcomp, -⟩ := Scheme.Modules.ProjPresentation.exists_baseChange_of_isPullback
-      (IsPullback.of_hasPullback f (Sg g)) 𝔔
-    rw [← hcomp]
-    have : IsFinite (𝔓g g hg).toProj := hfin g hg
-    have : LocallyQuasiFinite 𝔔g.toProj := by
-      refine Scheme.Modules.ProjPresentation.locallyQuasiFinite_of_forall_exists_eq_sum_smul (𝔓g g
-          hg) 𝔔g fun i => ?_
-      obtain ⟨c₀, hc₀⟩ := exists_coeff f g (nn ⟨g, hg⟩ i)
-      let k₀ : Fin (N + 1) := e.symm (some ⟨⟨g, hg⟩, i⟩)
-      refine ⟨Pi.single k₀ c₀, ?_⟩
-      rw [Finset.sum_eq_single k₀]
-      · rw [Pi.single_eq_same, hσg, hσ]
-        apply map_injective_of_eq _ (preimage_Ug f g) (le_top : (pg f g) ⁻¹ᵁ Ug f g ≤ ⊤)
-        have hk : σ' k₀ = mm ⟨g, hg⟩ i := hσ'some ⟨⟨g, hg⟩, i⟩
-        erw [Scheme.Modules.map_smul ((Scheme.Modules.pullback (pg f g)).obj M)]
-        change _ = _ • ((Scheme.Modules.pullback (pg f g)).obj M).presheaf.map
-          (homOfLE (le_top : (pg f g) ⁻¹ᵁ Ug f g ≤ ⊤)).op (pull (pg f g) M ⊤ (σ' k₀))
-        rw [hk, (hmm ⟨g, hg⟩ i), smul_smul]
-        have hB : (pg f g).app (Ug f g) (X.presheaf.map (homOfLE (X.basicOpen_le (gX f g))).op (gX
-            f g ^ nn ⟨g, hg⟩ i))
-            = (Limits.pullback f (Sg g)).presheaf.map (homOfLE (le_top : (pg f g) ⁻¹ᵁ Ug f g ≤
-                ⊤)).op
-                ((pg f g).appTop (gX f g)) ^ nn ⟨g, hg⟩ i := by
-          have := res_app_res f g (nn ⟨g, hg⟩ i) (le_rfl : (pg f g) ⁻¹ᵁ Ug f g ≤ (pg f g) ⁻¹ᵁ Ug f
-              g)
-          rw [show homOfLE (le_rfl : (pg f g) ⁻¹ᵁ Ug f g ≤ (pg f g) ⁻¹ᵁ Ug f g) = 𝟙 _ from rfl,
-              op_id,
-            CategoryTheory.Functor.map_id] at this
-          simpa using this
-        rw [hB, ← map_pow, ← map_mul, hc₀, map_one, one_smul]
-      · intro k _ hk
-        rw [Pi.single_eq_of_ne hk, map_zero, map_zero, zero_smul]
-      · intro hk; exact absurd (Finset.mem_univ _) hk
-    have : IsOpenImmersion (ProjSpace.map R (Localization.Away g) N) :=
-      MorphismProperty.of_isPullback (P := @IsOpenImmersion)
-        (ProjSpace.isPullback_map R (Localization.Away g) N).flip inferInstance
-    infer_instance
-  exact IsFinite.of_isProper_of_locallyQuasiFinite 𝔔.toProj
-
-end Main
-
-end AlgebraicGeometry.Scheme.Modules.FbsLocal
-
-end
-
-open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-open CategoryTheory CategoryTheory.Limits _root_.AlgebraicGeometry
-  Scheme_Modules_FiniteBySections_of_forall_mem_finset_away.AlgebraicGeometry in
-theorem _root_.AlgebraicGeometry.Scheme.Modules.FiniteBySections.of_forall_mem_finset_away
+theorem FiniteBySections.of_forall_mem_finset_away
     {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) [IsProper f]
     (M : X.Modules) (hinv : Scheme.Modules.IsInvertible M)
     (s : Finset R) (hs : Ideal.span (s : Set R) = ⊤)
@@ -537,8 +122,66 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.FiniteBySections.of_forall_mem_f
             (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g)))))).obj M)
         (Limits.pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away
             g)))))) :
-    Scheme.Modules.FiniteBySections M f :=
-  Scheme.Modules.FbsLocal.finiteBySections f M hinv s hs h
-end Scheme_Modules_FiniteBySections_of_forall_mem_finset_away
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+    Scheme.Modules.FiniteBySections M f := by
+  classical
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
+  have : M.IsQuasicoherent := M.isQuasicoherent_of_locallyTrivial hinv.exists_trivialization
+  let j (g : s) := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g.val)))
+  let p (g : s) := Limits.pullback.fst f (j g)
+  let r (g : s) := f.appTop ((Scheme.ΓSpecIso (.of R)).inv g.val)
+  have range (g : s) : (p g).opensRange = f ⁻¹ᵁ PrimeSpectrum.basicOpen g.val := by
+    ext1
+    rw [Scheme.Hom.coe_opensRange, Scheme.Pullback.range_fst]
+    have eq : ⇑(j g).base = PrimeSpectrum.comap (algebraMap R (Localization.Away g.val)) := by
+      unfold j
+      rw [Spec.map_base]
+      rfl
+    erw [eq, PrimeSpectrum.localization_away_comap_range (Localization.Away g.val) g.val]
+    rfl
+  have basic (g : s) : (p g).opensRange = X.basicOpen (r g) := by
+    rw [range, ← basicOpen_eq_of_affine (R := .of R)]
+    exact Scheme.preimage_basicOpen_top f _
+  choose n d finite using fun g : s => h g.val g.property
+  let I := Σ g : s, Fin (n g + 1)
+  let U (k : I) := p k.1 ''ᵁ (d k.1).chartOpen k.2
+  have chart (k : I) : ∃ m : Γ(M, ⊤), IsFrameOn m (U k) ∧
+      (∀ V, IsFrameOn m V → V ≤ U k) ∧ IsAffineOpen (U k) := by
+    obtain ⟨m, frame, bound⟩ := PrincipalFrame.extend (M := M) (r k.1) (p k.1) (basic k.1)
+      ((d k.1).σ k.2) _ ((d k.1).framing k.2) (fun _ hV => (d k.1).le_chartOpen hV)
+    have : IsFinite (d k.1).toProj := finite k.1
+    exact ⟨m, frame, bound, (p k.1).isAffineOpen_iff_of_isOpenImmersion.mpr
+      ((Proj.isAffineOpen_basicOpen _ _ (X_mem_one _ _ k.2) one_pos).preimage (d k.1).toProj)⟩
+  let V : Option I → X.Opens := fun i => i.elim ⊥ U
+  have data (i : Option I) : ∃ m : Γ(M, ⊤), IsFrameOn m (V i) ∧
+      (∀ A, IsFrameOn m A → A ≤ V i) ∧ IsAffineOpen (V i) := by
+    cases i with
+    | some k => exact chart k
+    | none =>
+      refine ⟨(0 : Γ(X, ⊤)) • (0 : Γ(M, ⊤)), ?_, ?_, isAffineOpen_bot X⟩
+      · exact (IsFrameOn.of_iSup (fun _ : Empty => (⊥ : X.Opens))
+          (fun i => i.elim)).mono bot_le
+      · intro A hA
+        have zero := PrincipalFrame.bound _ _ hA
+        rw [Scheme.basicOpen_zero] at zero
+        exact zero
+  choose m frame maximal affine using data
+  have size : Fintype.card (Option I) = Fintype.card I + 1 := Fintype.card_option
+  let e := Fintype.equivFinOfCardEq size
+  refine finiteBySections_of_frameCover (f := f) (m ∘ e.symm) (V ∘ e.symm) ?_
+    (fun i => frame _) (fun i => maximal _) (fun i => affine _)
+  have base : ⨆ g : s, PrimeSpectrum.basicOpen g.val = ⊤ := by
+    rw [PrimeSpectrum.iSup_basicOpen_eq_top_iff, Subtype.range_coe_subtype]
+    exact hs
+  apply top_unique
+  intro x _
+  obtain ⟨g, hg⟩ := Opens.mem_iSup.mp (base.ge (show f.base x ∈ ⊤ from trivial))
+  have member : x ∈ (p g).opensRange := (range g).ge hg
+  change x ∈ Set.range (p g).base at member
+  obtain ⟨y, rfl⟩ := member
+  obtain ⟨a, ha⟩ := Opens.mem_iSup.mp ((d g).chartOpen_cover.ge (show y ∈ ⊤ from trivial))
+  refine Opens.mem_iSup.mpr ⟨e (some ⟨g, a⟩), ?_⟩
+  rw [Function.comp_apply, Equiv.symm_apply_apply]
+  exact ⟨y, ha, rfl⟩
+
+end AlgebraicGeometry.Scheme.Modules

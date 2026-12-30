@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,8 +49,6 @@ variable [Fintype k] [IsNormalIntegral U] [Algebra U.functionField Ω]
   [Algebra k U.functionField] [Algebra k Ω] [IsScalarTower k U.functionField Ω]
   [Algebra κ Ω] [IsScalarTower k κ Ω]
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- In the original tame arithmetic kernel, the actual primary compactification
 kernel is detected by its characters and a tame lift of the original Frobenius. -/
 theorem finiteField_tameArithmetic_compactification_eq_one_iff_frobeniusCore
@@ -72,7 +70,7 @@ theorem finiteField_tameArithmetic_compactification_eq_one_iff_frobeniusCore
       ∀ d : π₁ᵉᵗ(xi),
         AbelianProPQuotient.mk (p : ℕ) _ (fundamentalGroupHom i xi d) = 1 ↔
           ∀ χ ∈ LinearMap.scalarPowerCore
-              ((padicCharacterPullback (p : ℕ) (ContinuousMonoidHom.toContinuousMonoidHom
+              ((padicCharacterPullback (p : ℕ) (ContinuousMonoidHom.ofClass
                 (Subgroup.conjNormalContinuousMulEquiv D g))).baseChange ℚ_[p])
               (Fintype.card k : ℚ_[p]),
             primaryCharacterEvaluation (p : ℕ) (AbelianProPQuotient.mk (p : ℕ) D
@@ -83,8 +81,8 @@ theorem finiteField_tameArithmetic_compactification_eq_one_iff_frobeniusCore
   let J := geometricCharacterEquiv k κ c j xi (p : ℕ) hp
   let σ := FiniteField.frobeniusAlgEquivOfAlgebraic k κ
   let θ := coefficientBaseChangeIso k κ (j ≫ c) σ
-  let T := rationalEllAdicPullback θ.inv (p : ℕ) 1
-  let G := (padicCharacterPullback (p : ℕ) (ContinuousMonoidHom.toContinuousMonoidHom
+  let T := rationalEllAdicCohomologyPullback (p : ℕ) θ.inv 1
+  let G := (padicCharacterPullback (p : ℕ) (ContinuousMonoidHom.ofClass
     (Subgroup.conjNormalContinuousMulEquiv D g))).baseChange ℚ_[p]
   have hcore := LinearMap.scalarPowerCore_map_eq T G J hF (Fintype.card k : ℚ_[p])
   have hpκ : IsUnit ((p : ℕ) : κ) := by

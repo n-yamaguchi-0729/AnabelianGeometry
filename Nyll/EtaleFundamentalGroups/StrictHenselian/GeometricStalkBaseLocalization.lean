@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,13 +10,14 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkFlat
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkLocalizedGerm
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Ideal
+import StacksFrontier.RingTheory.Etale.IndEtaleUniverse
 
 /-!
 # The ordinary local ring mapping to the actual geometric stalk
 
 For any geometric point of an affine scheme, the structure map factors
 through the localization at its actual kernel prime. This factorization
-is local, and for a domain base it is injective. No comparison with a
+is local and ind-étale, hence faithfully flat and injective. No comparison with a
 separately postulated strict henselization is used.
 -/
 
@@ -86,20 +87,31 @@ instance geometricStalkBaseLocalizationMap_isLocalHom :
   rw [geometricStalk_isUnit_iff, geometricStalkStructureMap_evaluation_apply]
   exact not_ne_iff
 
-/-- For a domain base, the actual ordinary local ring embeds in the geometric stalk. -/
-theorem geometricStalkBaseLocalizationMap_injective [IsDomain R] :
+/-- Cancelling the localization gives ind-étaleness over the ordinary local ring. -/
+theorem geometricStalkBaseLocalizationMap_ind_etale :
+    let P := Localization.AtPrime (geometricBasePrime φ).asIdeal
+    let H := geometricStalk (Spec.map (CommRingCat.ofHom φ))
+    let : Algebra P H := (geometricStalkBaseLocalizationMap φ).toAlgebra
+    (CommAlgCat.etale.{u} P).ind.{u} (CommAlgCat.of P H) := by
+  intro P H localStructure
+  let : Algebra R H := (geometricStalkStructureMap φ).toAlgebra
+  have : IsScalarTower R P H :=
+    IsScalarTower.of_algebraMap_eq' (geometricStalkBaseLocalizationMap_comp φ).symm
+  exact StacksDraft.indEtale_iff.mp
+    (StacksDraft.indEtale_of_comp (StacksDraft.indEtale_atPrime (geometricBasePrime φ).asIdeal)
+      (StacksDraft.indEtale_iff.mpr (geometricStalk_ind_etale φ)))
+
+/-- The ordinary local ring embeds in the stalk even for a nonreduced base. -/
+theorem geometricStalkBaseLocalizationMap_injective :
     Function.Injective (geometricStalkBaseLocalizationMap φ) := by
-  apply (IsLocalization.injective_iff_map_algebraMap_eq
-    (geometricBasePrime φ).asIdeal.primeCompl
-    (geometricStalkBaseLocalizationMap φ)).mpr
-  intro x y
-  constructor
-  · exact congrArg (geometricStalkBaseLocalizationMap φ)
-  · intro h
-    rw [geometricStalkBaseLocalizationMap_apply,
-      geometricStalkBaseLocalizationMap_apply] at h
-    exact congrArg (algebraMap R (Localization.AtPrime (geometricBasePrime φ).asIdeal))
-      (geometricStalkStructureMap_injective_of_isDomain φ h)
+  let P := Localization.AtPrime (geometricBasePrime φ).asIdeal
+  let H := geometricStalk (Spec.map (CommRingCat.ofHom φ))
+  let : Algebra P H := (geometricStalkBaseLocalizationMap φ).toAlgebra
+  have : IsLocalHom (algebraMap P H) := geometricStalkBaseLocalizationMap_isLocalHom φ
+  have : Module.Flat P H :=
+    CommAlgCat.flat_of_ind_etale (geometricStalkBaseLocalizationMap_ind_etale φ)
+  have : Module.FaithfullyFlat P H := Module.FaithfullyFlat.of_flat_of_isLocalHom
+  exact FaithfulSMul.algebraMap_injective P H
 
 /-- The prime selected on an actual neighborhood lies over the actual kernel
 prime on the affine base. -/

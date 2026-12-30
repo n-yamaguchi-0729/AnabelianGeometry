@@ -2,20 +2,11 @@
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The finite chart cover uses the construction in
-`Exists_openCharts_relSubPicPresheaf_algEquivZeroCut_of_finiteMapData_of_isReduced.lean`.
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Upstream source (Apache 2.0):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_openCharts_relSubPicPresheaf_algEquivZeroCut_of_finiteMapData_of_isReduced.lean
-Upstream NOTICE:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
 
 module
 
+public import Nyll.JacobianVarieties.Albanese.LinearPencilSums
 public import Nyll.JacobianVarieties.Albanese.DivisorPicardSumsField
 public import Nyll.JacobianVarieties.Albanese.LineBundleSumBaseChange
 public import Nyll.JacobianVarieties.Albanese.SeparableDivisorCharts
@@ -30,7 +21,7 @@ public import Nyll.AlgebraicCurves.Models.Charts.IsAffineOpenMemFinsetField
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Properties
@@ -56,50 +47,6 @@ open NeronModelInfra GoodReductionJacobian
 
 namespace JacobianVarieties.Albanese
 
-private theorem exists_universal_over_field
-    {K : Type u} [Field K] {C : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of K)) [IsProper c]
-    [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c] (r : ℕ) :
-    ∃ (Y : Scheme.{u}) (y : Y ⟶ Spec (CommRingCat.of K))
-      (U : RelEffCartierDiv c r y), U.IsUniversal := by
-  have : IsIntegral C := GeometricallyIntegral.isIntegral_of_subsingleton c
-  apply RelEffCartierDiv.exists_isUniversal c ?_ r
-  intro V F hF
-  by_cases hV : (V : (Spec (CommRingCat.of K)).Opens) = ⊥
-  · refine ⟨⊥, isAffineOpen_bot C, bot_le, ?_⟩
-    intro x hx
-    have h := hF x hx
-    rw [hV] at h
-    exact h
-  · have hne : ((V : (Spec (CommRingCat.of K)).Opens) :
-        Set (Spec (CommRingCat.of K))).Nonempty := by
-      apply Set.nonempty_iff_ne_empty.mpr
-      intro h
-      exact hV (SetLike.ext' h)
-    obtain ⟨t, ht⟩ := hne
-    have hVtop : (V : (Spec (CommRingCat.of K)).Opens) = ⊤ := by
-      apply top_unique
-      intro t' _
-      exact (Subsingleton.elim t t') ▸ ht
-    obtain ⟨W, hW, hFW⟩ := AlgebraicCurve.exists_isAffineOpen_forall_mem_of_finset_of_field c F
-    refine ⟨W, hW, ?_, hFW⟩
-    rw [hVtop]
-    exact le_top
-
-private theorem lift_pullbackAlong
-    {C S Y T T' : Scheme.{u}} {c : C ⟶ S} {r : ℕ}
-    {y : Y ⟶ S} {U : RelEffCartierDiv c r y} (hU : U.IsUniversal)
-    {g : T ⟶ S} (D : RelEffCartierDiv c r g)
-    {g' : T' ⟶ S} (φ : T' ⟶ T) (hφ : φ ≫ g = g') :
-    hU.lift (D.pullbackAlong φ hφ) = φ ≫ hU.lift D := by
-  symm
-  apply hU.eq_lift (by rw [Category.assoc, hU.lift_comp, hφ])
-  have h : U.pullbackAlong (φ ≫ hU.lift D)
-      (by rw [Category.assoc, hU.lift_comp, hφ]) = D.pullbackAlong φ hφ := by
-    rw [← U.pullbackAlong_comp (hU.lift D) (hU.lift_comp D) φ hφ,
-      hU.pullbackAlong_lift]
-  exact congrArg RelEffCartierDiv.I h
-
 private def pullback_twist_iso
     {K : Type u} [Field K] {C P T T' : Scheme.{u}}
     (c : C ⟶ Spec (CommRingCat.of K)) [IsSeparated c]
@@ -110,11 +57,133 @@ private def pullback_twist_iso
     {r : ℕ} (D : RelEffCartierDiv c r t)
     (e : D.twistModule c ε ≅ (L.pullbackAlong a).L)
     {t' : T' ⟶ Spec (CommRingCat.of K)} (v : SchemeHomOver t' t) :
-    (D.pullbackAlong v.1 v.2).twistModule c ε ≅
+    (D.pullbackAlong v.val v.property).twistModule c ε ≅
       (L.pullbackAlong (postComp a v)).L :=
   (RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback c ε v D).some ≪≫
     (Scheme.Modules.pullback (baseChangeSnd c v)).mapIso e ≪≫
     L.pullbackAlongPullbackAlongIso a v
+
+/-- Glue a sum map for any given degree and finite divisor cover. -/
+theorem glueDivisorCharts
+    {L : Type u} [Field L] {C B : Scheme.{u}}
+    (cL : C ⟶ Spec (CommRingCat.of L)) [IsProper cL]
+    [SmoothOfRelativeDimension 1 cL] [GeometricallyIntegral cL]
+    (εL : SchemeHomOver (𝟙 (Spec (CommRingCat.of L))) cL)
+    {P : RelativePic0Designation L cL} [LocallyOfFiniteType P.toBase] [IsReduced P.P]
+    (h : RepresentsRelSubPic cL εL (algEquivZeroCut cL εL) P)
+    {b : B ⟶ Spec (CommRingCat.of L)} [Smooth b] [IsProper b]
+    [GeometricallyIntegral b] (G : RelativeGroupLaw L b) (q : SchemeHomOver cL b)
+    {r n : ℕ} (V : Fin n → P.P.Opens) (hV : TopologicalSpace.IsOpenCover V)
+    (hE : ∀ i, ∃ E : RelEffCartierDiv cL r ((V i).ι ≫ P.toBase),
+      Nonempty (E.twistModule cL εL ≅ (h.poincare.pullbackAlong
+        (⟨(V i).ι, rfl⟩ : SchemeHomOver ((V i).ι ≫ P.toBase) P.toBase)).L)) :
+        ∃ (Y : Scheme.{u}) (y : Y ⟶ Spec (CommRingCat.of L))
+          (U : RelEffCartierDiv cL r y) (hU : U.IsUniversal)
+          (σ : finFibrePow cL r ⟶ Y) (hσ : σ ≫ y = finFibrePow.toBase cL r)
+          (sum : SchemeHomOver y b) (ψ : SchemeHomOver P.toBase b),
+          U.I.comap (mapOnProdOver cL σ hσ) = fibrePowOver.tautIdeal cL r ∧
+          σ ≫ sum.val = (G.finiteSumMap cL q r).val ∧
+          (∀ (F : Type u) [Field F] (s : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of L))
+            (D : RelEffCartierDiv cL r s) (a : SchemeHomOver s P.toBase),
+            Nonempty (D.twistModule cL εL ≅ (h.poincare.pullbackAlong a).L) →
+              a.val ≫ ψ.val = hU.lift D ≫ sum.val) ∧
+          ∀ (T : Scheme.{u}) (t : T ⟶ Spec (CommRingCat.of L))
+            [LocallyOfFiniteType t] [IsReduced T] (D : RelEffCartierDiv cL r t)
+            (a : SchemeHomOver t P.toBase),
+            Nonempty (D.twistModule cL εL ≅ (h.poincare.pullbackAlong a).L) →
+              a.val ≫ ψ.val = hU.lift D ≫ sum.val := by
+  classical
+  have : GeometricallyConnected cL := GeometricallyIrreducible.geometricallyConnected cL
+  choose E eE using hE
+  obtain ⟨Y, y, U, hU⟩ := universalDivisorOverField cL r
+  obtain ⟨σ, hσ, sum, hI, _, _, _, hsum, _⟩ :=
+    exists_finiteSumMap_desc cL εL.val εL.property G q hU
+  let 𝒰 : P.P.OpenCover := P.P.openCoverOfIsOpenCover V hV
+  let f : ∀ i : Fin n, (V i : Scheme.{u}) ⟶ B := fun i => hU.lift (E i) ≫ sum.val
+  have compare {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of L))
+      [LocallyOfFiniteType t] [IsReduced T] (D : RelEffCartierDiv cL r t)
+      (a : SchemeHomOver t P.toBase)
+      (e : D.twistModule cL εL ≅ (h.poincare.pullbackAlong a).L) (i : Fin n) :
+      pullback.fst a.val (V i).ι ≫ hU.lift D ≫ sum.val =
+        pullback.snd a.val (V i).ι ≫ f i := by
+    let W := pullback a.val (V i).ι
+    let u : W ⟶ Spec (.of L) := pullback.fst a.val (V i).ι ≫ t
+    let left : SchemeHomOver u t := ⟨pullback.fst _ _, rfl⟩
+    let chart : SchemeHomOver ((V i).ι ≫ P.toBase) P.toBase := ⟨(V i).ι, rfl⟩
+    let right : SchemeHomOver u ((V i).ι ≫ P.toBase) :=
+      ⟨pullback.snd _ _, by rw [← Category.assoc, ← pullback.condition, Category.assoc, a.property]⟩
+    have same : postComp a left = postComp chart right := Subtype.ext pullback.condition
+    have : IsReduced W := isReduced_of_isOpenImmersion (pullback.fst a.val (V i).ι)
+    have : LocallyOfFiniteType u := inferInstance
+    let first := pullback_twist_iso cL εL h.poincare a D e left
+    let second := pullback_twist_iso cL εL h.poincare chart (E i) (eE i).some right
+    have result := lift_comp_eq_of_twistModule_iso_of_field cL εL hU G sum u
+      (D.pullbackAlong left.val left.property) ((E i).pullbackAlong right.val right.property)
+      (first ≪≫ eqToIso (congrArg (fun z : SchemeHomOver u P.toBase =>
+        (h.poincare.pullbackAlong z).L) same) ≪≫ second.symm)
+    rw [universalLiftPullback, universalLiftPullback, Category.assoc, Category.assoc] at result
+    exact result
+  have hf (i j : Fin n) : pullback.fst (V i).ι (V j).ι ≫ f i =
+      pullback.snd (V i).ι (V j).ι ≫ f j := by
+    have : IsReduced (V i : Scheme.{u}) := isReduced_of_isOpenImmersion (V i).ι
+    exact compare ((V i).ι ≫ P.toBase) (E i) ⟨(V i).ι, rfl⟩ (eE i).some j
+  let ψ₀ : P.P ⟶ B := 𝒰.glueMorphisms f hf
+  have hψ : ∀ i : Fin n, (V i).ι ≫ ψ₀ = f i :=
+    fun i => 𝒰.ι_glueMorphisms f hf i
+  have hψb : ψ₀ ≫ b = P.toBase := by
+    apply 𝒰.hom_ext
+    change ∀ i : Fin n, (V i).ι ≫ (ψ₀ ≫ b) = (V i).ι ≫ P.toBase
+    intro i
+    rw [← Category.assoc, hψ]
+    change (hU.lift (E i) ≫ sum.val) ≫ b = (V i).ι ≫ P.toBase
+    rw [Category.assoc, sum.property, hU.lift_comp]
+  let ψ : SchemeHomOver P.toBase b := ⟨ψ₀, hψb⟩
+  have hpoint : ∀ (F : Type u) [Field F]
+      (s : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of L))
+      (D : RelEffCartierDiv cL r s) (a : SchemeHomOver s P.toBase),
+      Nonempty (D.twistModule cL εL ≅ (h.poincare.pullbackAlong a).L) →
+        a.val ≫ ψ.val = hU.lift D ≫ sum.val := by
+    intro F _ s D a ⟨e⟩
+    have hp : a.val (IsLocalRing.closedPoint F) ∈ ⨆ i, V i := by
+      rw [hV.iSup_eq_top]
+      trivial
+    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hp
+    have haV : Set.range ⇑a.val ⊆ Set.range ⇑(V i).ι := by
+      rintro _ ⟨z, rfl⟩
+      have hz : z = IsLocalRing.closedPoint F := Subsingleton.elim _ _
+      exact ⟨⟨a.val z, hz ▸ hi⟩, rfl⟩
+    let x := IsOpenImmersion.lift (V i).ι a.val haV
+    have hx : x ≫ (V i).ι = a.val := IsOpenImmersion.lift_fac _ _ haV
+    let v : SchemeHomOver s ((V i).ι ≫ P.toBase) :=
+      ⟨x, by rw [← Category.assoc, hx, a.property]⟩
+    let ei := pullback_twist_iso cL εL h.poincare ⟨(V i).ι, rfl⟩ (E i) (eE i).some v
+    have ep : (h.poincare.pullbackAlong
+        (postComp (⟨(V i).ι, rfl⟩ : SchemeHomOver ((V i).ι ≫ P.toBase) P.toBase) v)).L =
+        (h.poincare.pullbackAlong a).L := by
+      apply congrArg (fun z : SchemeHomOver s P.toBase => (h.poincare.pullbackAlong z).L)
+      exact Subtype.ext hx
+    let ee : ((E i).pullbackAlong v.val v.property).twistModule cL εL ≅ D.twistModule cL εL :=
+      ei ≪≫ eqToIso ep ≪≫ e.symm
+    obtain ⟨el⟩ := nonempty_lineBundle_iso_of_twistModule_iso_of_fieldMap cL εL F s
+      ((E i).pullbackAlong v.val v.property) D ee
+    have heq := lift_comp_eq_of_lineBundle_iso_of_fieldMap cL hU G sum F s
+      ((E i).pullbackAlong v.val v.property) D el
+    rw [universalLiftPullback, Category.assoc] at heq
+    calc
+      a.val ≫ ψ.val = x ≫ ((V i).ι ≫ ψ₀) := by rw [← Category.assoc, hx]
+      _ = x ≫ f i := by rw [hψ]
+      _ = hU.lift D ≫ sum.val := heq
+  refine ⟨Y, y, U, hU, σ, hσ, sum, ψ, hI, hsum, hpoint, ?_⟩
+  intro T t _ _ D a ⟨e⟩
+  let 𝒱 : T.OpenCover := 𝒰.pullback₁ a.val
+  apply 𝒱.hom_ext
+  change ∀ i : Fin n, pullback.fst a.val (V i).ι ≫ (a.val ≫ ψ.val) =
+    pullback.fst a.val (V i).ι ≫ (hU.lift D ≫ sum.val)
+  intro i
+  rw [← Category.assoc, pullback.condition, Category.assoc]
+  change pullback.snd a.val (V i).ι ≫ ((V i).ι ≫ ψ₀) = _
+  rw [hψ]
+  exact (compare t D a e i).symm
 
 /-- After a finite separable extension constructed from the pointed curve, the
 actual divisor sums glue on the Picard scheme. The calculation rule holds on
@@ -138,134 +207,21 @@ theorem exists_finite_separable_divisorSum_glue
           (σ : finFibrePow cL r ⟶ Y) (hσ : σ ≫ y = finFibrePow.toBase cL r)
           (sum : SchemeHomOver y b) (ψ : SchemeHomOver P.toBase b),
           U.I.comap (mapOnProdOver cL σ hσ) = fibrePowOver.tautIdeal cL r ∧
-          σ ≫ sum.1 = (G.finiteSumMap cL q r).1 ∧
+          σ ≫ sum.val = (G.finiteSumMap cL q r).val ∧
           (∀ (F : Type u) [Field F] (s : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of L))
             (D : RelEffCartierDiv cL r s) (a : SchemeHomOver s P.toBase),
             Nonempty (D.twistModule cL εL ≅ (h.poincare.pullbackAlong a).L) →
-              a.1 ≫ ψ.1 = hU.lift D ≫ sum.1) ∧
+              a.val ≫ ψ.val = hU.lift D ≫ sum.val) ∧
           ∀ (T : Scheme.{u}) (t : T ⟶ Spec (CommRingCat.of L))
             [LocallyOfFiniteType t] [IsReduced T] (D : RelEffCartierDiv cL r t)
             (a : SchemeHomOver t P.toBase),
             Nonempty (D.twistModule cL εL ≅ (h.poincare.pullbackAlong a).L) →
-              a.1 ≫ ψ.1 = hU.lift D ≫ sum.1 := by
+              a.val ≫ ψ.val = hU.lift D ≫ sum.val := by
   classical
   obtain ⟨L, hL, hKL, hfin, hsep, hcharts⟩ := exists_finite_separable_divisor_charts K c ε
   refine ⟨L, hL, hKL, hfin, hsep, ?_⟩
   intro cL εL P _ _ h B b _ _ _ G q
-  have : GeometricallyConnected cL := GeometricallyIrreducible.geometricallyConnected cL
-  obtain ⟨r, hr, n, V, hV, hE⟩ := hcharts P h
-  choose E eE using hE
-  obtain ⟨Y, y, U, hU⟩ := exists_universal_over_field cL r
-  obtain ⟨σ, hσ, sum, hI, _, _, _, hsum, _⟩ :=
-    exists_finiteSumMap_desc cL εL.1 εL.2 G q hU
-  let 𝒰 : P.P.OpenCover := P.P.openCoverOfIsOpenCover V hV
-  let f : ∀ i : Fin n, (V i : Scheme.{u}) ⟶ B := fun i => hU.lift (E i) ≫ sum.1
-  have hf : ∀ i j : Fin n, pullback.fst (V i).ι (V j).ι ≫ f i =
-      pullback.snd (V i).ι (V j).ι ≫ f j := by
-    intro i j
-    let W := pullback (V i).ι (V j).ι
-    let t : W ⟶ Spec (CommRingCat.of L) :=
-      pullback.fst (V i).ι (V j).ι ≫ (V i).ι ≫ P.toBase
-    let vi : SchemeHomOver t ((V i).ι ≫ P.toBase) := ⟨pullback.fst _ _, rfl⟩
-    let vj : SchemeHomOver t ((V j).ι ≫ P.toBase) :=
-      ⟨pullback.snd _ _, (pullback.condition_assoc P.toBase).symm⟩
-    have : IsReduced W := isReduced_of_isOpenImmersion
-      (pullback.fst (V i).ι (V j).ι)
-    have : LocallyOfFiniteType t := inferInstance
-    let ei := pullback_twist_iso cL εL h.poincare ⟨(V i).ι, rfl⟩ (E i) (eE i).some vi
-    let ej := pullback_twist_iso cL εL h.poincare ⟨(V j).ι, rfl⟩ (E j) (eE j).some vj
-    have ep : (h.poincare.pullbackAlong
-        (postComp (⟨(V i).ι, rfl⟩ : SchemeHomOver ((V i).ι ≫ P.toBase) P.toBase) vi)).L =
-        (h.poincare.pullbackAlong
-        (postComp (⟨(V j).ι, rfl⟩ : SchemeHomOver ((V j).ι ≫ P.toBase) P.toBase) vj)).L := by
-      apply congrArg (fun v : SchemeHomOver t P.toBase => (h.poincare.pullbackAlong v).L)
-      exact Subtype.ext pullback.condition
-    have ee : ((E i).pullbackAlong vi.1 vi.2).twistModule cL εL ≅
-        ((E j).pullbackAlong vj.1 vj.2).twistModule cL εL :=
-      ei ≪≫ eqToIso ep ≪≫ ej.symm
-    have heq := lift_comp_eq_of_twistModule_iso_of_field cL εL hU G sum t
-      ((E i).pullbackAlong vi.1 vi.2) ((E j).pullbackAlong vj.1 vj.2) ee
-    rw [lift_pullbackAlong, lift_pullbackAlong, Category.assoc, Category.assoc] at heq
-    exact heq
-  let ψ₀ : P.P ⟶ B := 𝒰.glueMorphisms f hf
-  have hψ : ∀ i : Fin n, (V i).ι ≫ ψ₀ = f i :=
-    fun i => 𝒰.ι_glueMorphisms f hf i
-  have hψb : ψ₀ ≫ b = P.toBase := by
-    apply 𝒰.hom_ext
-    change ∀ i : Fin n, (V i).ι ≫ (ψ₀ ≫ b) = (V i).ι ≫ P.toBase
-    intro i
-    rw [← Category.assoc, hψ]
-    change (hU.lift (E i) ≫ sum.1) ≫ b = (V i).ι ≫ P.toBase
-    rw [Category.assoc, sum.2, hU.lift_comp]
-  let ψ : SchemeHomOver P.toBase b := ⟨ψ₀, hψb⟩
-  have hpoint : ∀ (F : Type u) [Field F]
-      (s : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of L))
-      (D : RelEffCartierDiv cL r s) (a : SchemeHomOver s P.toBase),
-      Nonempty (D.twistModule cL εL ≅ (h.poincare.pullbackAlong a).L) →
-        a.1 ≫ ψ.1 = hU.lift D ≫ sum.1 := by
-    intro F _ s D a ⟨e⟩
-    have hp : a.1 (IsLocalRing.closedPoint F) ∈ ⨆ i, V i := by
-      rw [hV.iSup_eq_top]
-      trivial
-    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hp
-    have haV : Set.range ⇑a.1 ⊆ Set.range ⇑(V i).ι := by
-      rintro _ ⟨z, rfl⟩
-      have hz : z = IsLocalRing.closedPoint F := Subsingleton.elim _ _
-      exact ⟨⟨a.1 z, hz ▸ hi⟩, rfl⟩
-    let x := IsOpenImmersion.lift (V i).ι a.1 haV
-    have hx : x ≫ (V i).ι = a.1 := IsOpenImmersion.lift_fac _ _ haV
-    let v : SchemeHomOver s ((V i).ι ≫ P.toBase) :=
-      ⟨x, by rw [← Category.assoc, hx, a.2]⟩
-    let ei := pullback_twist_iso cL εL h.poincare ⟨(V i).ι, rfl⟩ (E i) (eE i).some v
-    have ep : (h.poincare.pullbackAlong
-        (postComp (⟨(V i).ι, rfl⟩ : SchemeHomOver ((V i).ι ≫ P.toBase) P.toBase) v)).L =
-        (h.poincare.pullbackAlong a).L := by
-      apply congrArg (fun z : SchemeHomOver s P.toBase => (h.poincare.pullbackAlong z).L)
-      exact Subtype.ext hx
-    let ee : ((E i).pullbackAlong v.1 v.2).twistModule cL εL ≅ D.twistModule cL εL :=
-      ei ≪≫ eqToIso ep ≪≫ e.symm
-    obtain ⟨el⟩ := nonempty_lineBundle_iso_of_twistModule_iso_of_fieldMap cL εL F s
-      ((E i).pullbackAlong v.1 v.2) D ee
-    have heq := lift_comp_eq_of_lineBundle_iso_of_fieldMap cL hU G sum F s
-      ((E i).pullbackAlong v.1 v.2) D el
-    rw [lift_pullbackAlong, Category.assoc] at heq
-    calc
-      a.1 ≫ ψ.1 = x ≫ ((V i).ι ≫ ψ₀) := by rw [← Category.assoc, hx]
-      _ = x ≫ f i := by rw [hψ]
-      _ = hU.lift D ≫ sum.1 := heq
-  refine ⟨r, hr, Y, y, U, hU, σ, hσ, sum, ψ, hI, hsum, hpoint, ?_⟩
-  intro T t _ _ D a ⟨e⟩
-  let 𝒱 : T.OpenCover := 𝒰.pullback₁ a.1
-  apply 𝒱.hom_ext
-  change ∀ i : Fin n, pullback.fst a.1 (V i).ι ≫ (a.1 ≫ ψ.1) =
-    pullback.fst a.1 (V i).ι ≫ (hU.lift D ≫ sum.1)
-  intro i
-  let W := pullback a.1 (V i).ι
-  let tW : W ⟶ Spec (CommRingCat.of L) := pullback.fst a.1 (V i).ι ≫ t
-  let vD : SchemeHomOver tW t := ⟨pullback.fst _ _, rfl⟩
-  let vE : SchemeHomOver tW ((V i).ι ≫ P.toBase) :=
-    ⟨pullback.snd _ _, by rw [← Category.assoc, ← pullback.condition,
-      Category.assoc, a.2]⟩
-  have : IsReduced W := isReduced_of_isOpenImmersion (pullback.fst a.1 (V i).ι)
-  have : LocallyOfFiniteType tW := inferInstance
-  let eD := pullback_twist_iso cL εL h.poincare a D e vD
-  let eV := pullback_twist_iso cL εL h.poincare ⟨(V i).ι, rfl⟩ (E i) (eE i).some vE
-  have ep : (h.poincare.pullbackAlong (postComp a vD)).L =
-      (h.poincare.pullbackAlong
-        (postComp (⟨(V i).ι, rfl⟩ : SchemeHomOver ((V i).ι ≫ P.toBase) P.toBase) vE)).L := by
-    apply congrArg (fun v : SchemeHomOver tW P.toBase => (h.poincare.pullbackAlong v).L)
-    exact Subtype.ext pullback.condition
-  let ee : (D.pullbackAlong vD.1 vD.2).twistModule cL εL ≅
-      ((E i).pullbackAlong vE.1 vE.2).twistModule cL εL :=
-    eD ≪≫ eqToIso ep ≪≫ eV.symm
-  have heq := lift_comp_eq_of_twistModule_iso_of_field cL εL hU G sum tW
-    (D.pullbackAlong vD.1 vD.2) ((E i).pullbackAlong vE.1 vE.2) ee
-  rw [lift_pullbackAlong, lift_pullbackAlong, Category.assoc, Category.assoc] at heq
-  calc
-    pullback.fst a.1 (V i).ι ≫ (a.1 ≫ ψ.1) =
-        pullback.snd a.1 (V i).ι ≫ ((V i).ι ≫ ψ₀) := by
-      rw [← Category.assoc, pullback.condition, Category.assoc]
-    _ = pullback.snd a.1 (V i).ι ≫ f i := by rw [hψ]
-    _ = pullback.fst a.1 (V i).ι ≫ (hU.lift D ≫ sum.1) := heq.symm
+  obtain ⟨r, hr, n, V, cover, charts⟩ := hcharts P h
+  exact ⟨r, hr, glueDivisorCharts cL εL h G q V cover charts⟩
 
 end JacobianVarieties.Albanese

@@ -41,10 +41,10 @@ variable {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
 /-- The local ratios determine the divisor of the given rational function.
 The proof uses actual zero-scheme ideals and their full stalk multiplicities. -/
 theorem rationalSectionRatio_divisor (f : F)
-    (hratio : ∀ (U : M.C.affineOpens) [Nonempty U.1]
-      (τ : L.restrict U.1.ι ≅ 𝟙_ (U.1 : Scheme.{u}).Modules),
-      f = M.ffEquiv.symm (M.C.germToFunctionField U.1 (coeff s U.1 τ.hom)) /
-        M.ffEquiv.symm (M.C.germToFunctionField U.1 (coeff t U.1 τ.hom)))
+    (hratio : ∀ (U : M.C.affineOpens) [Nonempty U.val]
+      (τ : L.restrict U.val.ι ≅ 𝟙_ (U.val : Scheme.{u}).Modules),
+      f = M.ffEquiv.symm (M.C.germToFunctionField U.val (coeff s U.val τ.hom)) /
+        M.ffEquiv.symm (M.C.germToFunctionField U.val (coeff t U.val τ.hom)))
     (w : Place K F) :
     ((M.cartierModulus (zeroSchemeIdeal s)
         (hL.isInvertible_zeroSchemeIdeal_of_ne_zero s hs)).toDivisor -
@@ -55,16 +55,16 @@ theorem rationalSectionRatio_divisor (f : F)
   let J := zeroSchemeIdeal t
   have hI : I.IsInvertible := hL.isInvertible_zeroSchemeIdeal_of_ne_zero s hs
   have hJ : J.IsInvertible := hL.isInvertible_zeroSchemeIdeal_of_ne_zero t ht
-  obtain ⟨U, hxU, _hUtop, ⟨τ⟩⟩ := hL.exists_restrict_iso (V := ⊤) (x := x.1) trivial
-  have : Nonempty U.1 := ⟨⟨x.1, hxU⟩⟩
-  have hIs : I.stalkIdeal x.1 =
-      Ideal.span {(M.C.presheaf.germ U.1 x.1 hxU).hom (coeff s U.1 τ.hom)} := by
-    rw [I.stalkIdeal_eq_map_ideal x.1 U hxU,
+  obtain ⟨U, hxU, _hUtop, ⟨τ⟩⟩ := hL.exists_restrict_iso (V := ⊤) (x := x.val) trivial
+  have : Nonempty U.val := ⟨⟨x.val, hxU⟩⟩
+  have hIs : I.stalkIdeal x.val =
+      Ideal.span {(M.C.presheaf.germ U.val x.val hxU).hom (coeff s U.val τ.hom)} := by
+    rw [I.stalkIdeal_eq_map_ideal x.val U hxU,
       ((hL.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq s).2 U τ).1,
       Ideal.map_span, Set.image_singleton]
-  have hJt : J.stalkIdeal x.1 =
-      Ideal.span {(M.C.presheaf.germ U.1 x.1 hxU).hom (coeff t U.1 τ.hom)} := by
-    rw [J.stalkIdeal_eq_map_ideal x.1 U hxU,
+  have hJt : J.stalkIdeal x.val =
+      Ideal.span {(M.C.presheaf.germ U.val x.val hxU).hom (coeff t U.val τ.hom)} := by
+    rw [J.stalkIdeal_eq_map_ideal x.val U hxU,
       ((hL.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq t).2 U τ).1,
       Ideal.map_span, Set.image_singleton]
   have ho := M.ord_stalkGenerator_ratio I hI J hJ x _ _ hIs hJt

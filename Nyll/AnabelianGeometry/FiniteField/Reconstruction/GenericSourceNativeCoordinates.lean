@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -86,8 +86,8 @@ def sourceCanonicalNativeClosureEquiv :
     let _ : Algebra F Ω := sourceCanonicalNativeClosureAlgebra p
     N ≃ₐ[F] Ω := by
   intro suppliedAlgebra
-  exact { GaloisCohomology.nativeFieldIsoClosureEquiv (r).symm with
-    commutes' := GaloisCohomology.nativeFieldIsoClosureEquiv_algebraMap (r).symm }
+  exact AlgEquiv.ofCommutes (GaloisCohomology.nativeFieldIsoClosureEquiv (r).symm)
+    (GaloisCohomology.nativeFieldIsoClosureEquiv_algebraMap (r).symm)
 
 local notation "ε" => sourceCanonicalNativeClosureEquiv p
 

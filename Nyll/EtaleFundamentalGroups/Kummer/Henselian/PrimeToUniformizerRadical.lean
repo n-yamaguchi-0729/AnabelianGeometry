@@ -7,8 +7,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
-public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UnitRoot
-public import Nyll.EtaleFundamentalGroups.Kummer.Obstructions.LocalDerivative
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.RingTheory.Henselian
+import StacksFrontier.RingTheory.DiscreteValuationRing.StrictlyHenselianKummerUnits
+import StacksFrontier.RingTheory.DiscreteValuationRing.Kummer.RingOfIntegers
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteExtension.Defectless
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
@@ -59,19 +61,8 @@ theorem residue_isSeparable_of_moduleFinite_of_degree_coprime
     (p : ℕ) (hp : p.Prime) [CharP base.residueField p]
     (hdegree : Nat.Coprime (Module.finrank K L) p) :
     Algebra.IsSeparable base.residueField target.residueField := by
-  have : target.maximalIdeal.LiesOver base.maximalIdeal :=
-    ⟨(maximalIdeal_comap_integerMap_eq base target).symm⟩
-  have : FiniteDimensional base.residueField target.residueField := by
-    apply FiniteDimensional.of_finrank_pos
-    have h := Ideal.inertiaDeg_pos target.maximalIdeal base.valuationSubring
-    rw [Ideal.inertiaDeg_eq_of_isMaximal base.maximalIdeal target.maximalIdeal] at h
-    exact h
-  have hformula : Module.finrank K L = ramificationIndex base target *
-      Module.finrank base.residueField target.residueField := by
-    have h := isDefectless_of_moduleFinite base target
-    rw [IsDefectless, degree_eq_finrank, residueDegree,
-      Ideal.inertiaDeg_eq_of_isMaximal base.maximalIdeal target.maximalIdeal] at h
-    exact h
+  obtain ⟨hFinite, hformula⟩ := finite_residue_and_finrank_eq_of_moduleFinite base target
+  have : FiniteDimensional base.residueField target.residueField := hFinite
   have hInsepResidue : Field.finInsepDegree base.residueField target.residueField ∣
       Module.finrank base.residueField target.residueField := by
     rw [← Field.finSepDegree_mul_finInsepDegree]
@@ -101,6 +92,7 @@ private theorem exists_uniformizer_radical_generator_of_residue_separable
     [IsSepClosed base.residueField]
     [Algebra.IsSeparable base.residueField target.residueField]
     (hunit : IsUnit (Module.finrank K L : base.residueField)) :
+    ramificationIndex base.toDVF target.toDVF = Module.finrank K L ∧
     ∃ (ϖ : base.valuationSubring) (α : L)
         (e : AdjoinRoot (X ^ Module.finrank K L - C (ϖ : K)) ≃ₐ[K] L),
       base.valuation.IsUniformizer (ϖ : K) ∧ Prime ϖ ∧
@@ -109,25 +101,16 @@ private theorem exists_uniformizer_radical_generator_of_residue_separable
         e (AdjoinRoot.root (X ^ Module.finrank K L - C (ϖ : K))) = α := by
   let n := Module.finrank K L
   have hn : 0 < n := Module.finrank_pos
-  have : target.maximalIdeal.LiesOver base.maximalIdeal :=
-    ⟨(maximalIdeal_comap_integerMap_eq base.toDVF target.toDVF).symm⟩
-  have : FiniteDimensional base.residueField target.residueField := by
-    apply FiniteDimensional.of_finrank_pos
-    have h := Ideal.inertiaDeg_pos target.maximalIdeal base.valuationSubring
-    rw [Ideal.inertiaDeg_eq_of_isMaximal base.maximalIdeal target.maximalIdeal] at h
-    exact h
+  obtain ⟨hFinite, hformula⟩ :=
+    finite_residue_and_finrank_eq_of_moduleFinite base.toDVF target.toDVF
+  have : FiniteDimensional base.residueField target.residueField := hFinite
   have hresidue : Module.finrank base.residueField target.residueField = 1 :=
     Module.finrank_of_bijective_algebraMap
       (IsSepClosed.algebraMap_bijective base.residueField target.residueField)
   have hindex : ramificationIndex base.toDVF target.toDVF = n := by
-    have hformula : n = ramificationIndex base.toDVF target.toDVF *
-        Module.finrank base.residueField target.residueField := by
-      have h := isDefectless_of_moduleFinite base.toDVF target.toDVF
-      rw [IsDefectless, degree_eq_finrank, residueDegree,
-        Ideal.inertiaDeg_eq_of_isMaximal base.maximalIdeal target.maximalIdeal] at h
-      exact h
     rw [hresidue, mul_one] at hformula
     exact hformula.symm
+  refine ⟨hindex, ?_⟩
   have : IsSepClosed target.residueField :=
     Algebra.IsAlgebraic.isSepClosed (F := base.residueField) (E := target.residueField)
   have hunitTarget : IsUnit (n : target.residueField) := by
@@ -136,8 +119,16 @@ private theorem exists_uniformizer_radical_generator_of_residue_separable
     exists_uniformizers_unit_mul_target_uniformizer_pow_eq_base_uniformizer_image
       base.toDVF target.toDVF
   rw [hindex] at hdecomp
-  obtain ⟨δ, hδ⟩ := exists_pow_eq_of_isUnit_of_isSepClosed_residue
-    hunitTarget (u : target.valuationSubring) u.isUnit
+  let : HenselianLocalRing target.valuationSubring :=
+    { toIsLocalRing := inferInstance
+      is_henselian := fun f hf a hroot hder =>
+        HenselianRing.is_henselian f hf a hroot
+          (hder.map (Ideal.Quotient.mk target.maximalIdeal)) }
+  have exponent : IsUnit (n : target.valuationSubring) := by
+    apply IsUnit.of_map (IsLocalRing.residue target.valuationSubring)
+    simpa only [map_natCast] using hunitTarget
+  obtain ⟨δ, hδ⟩ := Stacks.StrictlyHenselianKummer.exists_pow_eq_of_isUnit
+    target.valuationSubring exponent u.isUnit
   let αS : target.valuationSubring := δ * π
   let α : L := (αS : L)
   have hαS : αS ^ n = integerMap base.toDVF target.toDVF ϖ := by
@@ -149,17 +140,13 @@ private theorem exists_uniformizer_radical_generator_of_residue_separable
     change ((αS ^ n : target.valuationSubring) : L) = algebraMap K L (ϖ : K)
     rw [hαS]
     exact integerMap_apply base.toDVF target.toDVF ϖ
-  have hϖne : ϖ ≠ 0 := by
-    intro hzero
-    exact hϖ.ne_zero (congrArg Subtype.val hzero)
-  have hϖprime : Prime ϖ := by
-    apply (Ideal.span_singleton_prime hϖne).mp
-    exact (base.toDVF.maximalIdeal_eq_span_uniformizer hϖ) ▸
-      (IsLocalRing.maximalIdeal.isMaximal base.valuationSubring).isPrime
+  let : IsDiscreteValuationRing base.valuationSubring :=
+    base.toDVF.valuationSubring_isDiscreteValuationRing
+  let : IsFractionRing base.valuationSubring K := base.toDVF.valuationSubring_isFractionRing
+  have hϖprime : Prime ϖ := dvfUniformizer_prime base.toDVF ϖ hϖ
   let f : K[X] := X ^ n - C (ϖ : K)
   have hfIrreducible : Irreducible f :=
-    irreducible_X_pow_sub_C_fractionRing_of_prime
-      (R := base.valuationSubring) (K := K) hϖprime hn
+    Stacks.KummerExtension.kummerPoly_irreducible K ϖ n hn hϖprime.irreducible
   have hfMonic : f.Monic := monic_X_pow_sub_C (ϖ : K) hn.ne'
   have hfRoot : Polynomial.aeval α f = 0 := by
     change Polynomial.aeval α (X ^ n - C (ϖ : K)) = 0
@@ -208,6 +195,48 @@ theorem exists_uniformizer_radical_generator_of_moduleFinite_of_degree_coprime
       base.toDVF target.toDVF p hp hdegree
   have hunit : IsUnit (Module.finrank K L : base.residueField) :=
     (CharP.isUnit_natCast_iff hp).mpr (hp.coprime_iff_not_dvd.mp hdegree.symm)
-  exact exists_uniformizer_radical_generator_of_residue_separable base target hunit
+  exact (exists_uniformizer_radical_generator_of_residue_separable base target hunit).2
+
+/-- A finite extension of Henselian valuation rings over a separably closed
+characteristic-zero residue field is generated by a root of a base
+uniformizer.  Finiteness and characteristic zero make the residue extension
+finite separable, so separable closedness forces residue degree one.  The final
+equivalence is the concrete `AdjoinRoot` standard form and sends its
+distinguished root to the chosen generator. -/
+theorem exists_uniformizer_radical_generator_of_moduleFinite_of_charZeroResidue
+    {K : Type u} {L : Type w} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L]
+    (base : HenselianDVF.{u, v} K) (target : HenselianDVF.{w, x} L)
+    [base.valuation.HasExtension target.valuation]
+    [Module.Finite base.valuationSubring target.valuationSubring]
+    [IsScalarTower base.valuationSubring target.valuationSubring L]
+    [IsSepClosed base.residueField]
+    [CharZero base.residueField] :
+    ∃ (ϖ : base.valuationSubring) (α : L)
+        (e : AdjoinRoot
+          (X ^ ramificationIndex base.toDVF target.toDVF - C (ϖ : K)) ≃ₐ[K] L),
+      base.valuation.IsUniformizer (ϖ : K) ∧
+        Prime ϖ ∧
+          α ^ ramificationIndex base.toDVF target.toDVF =
+            algebraMap K L (ϖ : K) ∧
+            IntermediateField.adjoin K ({α} : Set L) = ⊤ ∧
+              e (AdjoinRoot.root
+                (X ^ ramificationIndex base.toDVF target.toDVF - C (ϖ : K))) = α := by
+  let : FiniteDimensional base.residueField target.residueField :=
+    (finite_residue_and_finrank_eq_of_moduleFinite base.toDVF target.toDVF).1
+  let : CharZero target.residueField :=
+    charZero_of_injective_algebraMap
+      (algebraMap base.residueField target.residueField).injective
+  let : Algebra.IsAlgebraic base.residueField target.residueField :=
+    Algebra.IsAlgebraic.of_finite base.residueField target.residueField
+  let : Algebra.IsSeparable base.residueField target.residueField :=
+    Algebra.IsSeparable.of_integral _ _
+  have pos : 0 < Module.finrank K L := Module.finrank_pos
+  have unit : IsUnit (Module.finrank K L : base.residueField) :=
+    isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr pos.ne')
+  obtain ⟨index, radical⟩ := exists_uniformizer_radical_generator_of_residue_separable
+    base target unit
+  rw [index]
+  exact radical
 
 end EtaleFundamentalGroups.Kummer

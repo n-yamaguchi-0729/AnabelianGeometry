@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.ActiveRootFixedComponentEtale
 public import Nyll.EtaleFundamentalGroups.Normalization.Localization.IntegralClosureAtPrimeEquiv
 public import Mathlib.Algebra.Algebra.Defs
@@ -75,7 +76,7 @@ theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin d → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r)
+    (j : Fin d) (hj : j.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htjP : t j ∈ P)
     (hCharZero : CharZero (A ⧸ Ideal.span ({t j} : Set A))) :
@@ -92,8 +93,7 @@ theorem
     letI : IsRegularLocalRing S := hgeometryS.1
     letI : IsDomain S := hgeometryS.2.1
     letI : IsIntegrallyClosed S :=
-      SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-        hgeometryS.2.2.1
+      _root_.isIntegrallyClosed_of_isRegularLocalRing S
     letI : qS.IsPrime :=
       Ideal.isPrime_span_singleton_of_prime hgeometryS.2.2.2.1
     let pR := Ideal.span ({p} : Set R)
@@ -114,9 +114,9 @@ theorem
     let W := Localization.AtPrime qS
     letI : Algebra V W := Localization.AtPrime.algebraOfLiesOver pR qS
     letI : Module.Free R S :=
-      (Polynomial.monic_X_pow_sub_C p
-        (splitStrictNormalCrossingsGaloisRamificationIndex_pos
-          (K := K) (L := L) t hNC j).ne').free_adjoinRoot
+      @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ p _
+        ⟨(splitStrictNormalCrossingsGaloisRamificationIndex_pos
+          (K := K) (L := L) t hNC j).ne'⟩
     letI : FaithfulSMul R S := inferInstance
     letI : Algebra R K :=
       localizationAtPrimeToFractionFieldAlgebra (K := K) P
@@ -184,7 +184,7 @@ theorem
   let : IsRegularLocalRing S := hgeometryS.1
   let : IsDomain S := hgeometryS.2.1
   let : Module.Free R S :=
-    (Polynomial.monic_X_pow_sub_C p hN.ne').free_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ p _ ⟨hN.ne'⟩
   let : FaithfulSMul R S := inferInstance
   let : Algebra R K :=
     localizationAtPrimeToFractionFieldAlgebra (K := K) P

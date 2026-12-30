@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,12 +11,13 @@ public import Nyll.SchemeTheory.ProjectiveSpace.ChartPrimeCoordinateUniqueness
 
 /-! # The actual rational point cut out by a homogeneous puncture equation -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section
 open CategoryTheory AlgebraicGeometry MvPolynomial HomogeneousLocalization
 open AlgebraicCurves.Geometry.Projective.Proofs
-open ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
 
 namespace AlgebraicGeometry.ProjSpace
 
@@ -47,7 +48,7 @@ theorem eq_of_punctureForm_mem (v : K × K) (hv : v ≠ 0)
     ⟨p, linearForm_zero_implies_chart v j hj p hp⟩
   let xq : (Proj.basicOpen 𝒜 (X j)).toScheme :=
     ⟨q, linearForm_zero_implies_chart v j hj q hq⟩
-  let E := awayChartEquiv (S := K) 1 j
+  let E := Stacks.SymmetricAway.chartAlgEquiv (R := K) j
   let t : {k : Fin 2 // k ≠ j} → K := fun k =>
     (![v.1, v.2] : Fin 2 → K) k.val / (![v.1, v.2] : Fin 2 → K) j
   have he : standardChartPrime j xp = standardChartPrime j xq := by

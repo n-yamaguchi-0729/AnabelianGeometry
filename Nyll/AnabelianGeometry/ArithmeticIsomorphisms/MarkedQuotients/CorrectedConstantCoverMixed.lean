@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,7 +19,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.ConnectedCoverWildInertiaImage
 public import Nyll.EtaleFundamentalGroups.Inertia.ConstantCoverInertiaStabilizer
 public import Nyll.EtaleFundamentalGroups.Inertia.ChosenExtendingWildInertiaProjection
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildImageNormal
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.WildKernelComparison
+public import Nyll.EtaleFundamentalGroups.Tame.WildKernelComparison
 public import Nyll.EtaleFundamentalGroups.Inertia.SourcePlaceRestriction
 public import Nyll.EtaleFundamentalGroups.Inertia.OpenSourceBoundaryPlaces
 public import Nyll.EtaleFundamentalGroups.Inertia.ClosedPointRayInertia
@@ -27,7 +27,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.SameConnectedCoverImage
 public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildSubgroup
 public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteInertiaRestriction
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildQuotient
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ConstantBaseChangeCompactification
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
@@ -46,6 +46,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.Ideal.Maximal
 public import Mathlib.Topology.Separation.Hausdorff
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 
 /-!
 # Actual constant-cover mixed quotients over a general base field
@@ -272,8 +273,280 @@ attribute [local instance]
   Place.instIsDiscreteValuationRingSubtypeMemValuationSubringToValuationSubring
   Place.instAlgebraSubtypeMemValuationSubringToValuationSubring
   Place.instIsScalarTowerSubtypeMemValuationSubringToValuationSubring
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
+
+private theorem constantCover_wildKer_le
+    (k κ : Type u) [Field k] [PerfectField k] [Field κ]
+    [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]
+    (r : ℕ) [Fact r.Prime] [CharP k r]
+    {X U : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
+    [IsIntegral U] [IsNormalIntegral U] [IsLocallyNoetherian U]
+    (c : X ⟶ Spec (.of k)) [SmoothOfRelativeDimension 1 c]
+    [IsProper c] [GeometricallyConnected c]
+    (j : U ⟶ X) [IsOpenImmersion j] [GeometricallyConnected (j ≫ c)]
+    (E : IntermediateField k κ)
+    [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
+    (Ω : Type u) [Field Ω] [Algebra U.functionField Ω]
+    [IsSepClosure U.functionField Ω] [IsSepClosed Ω] :
+    let W := (pullback (j ≫ c)).obj (originalConstantFieldCover k E)
+    let _ : IsConnected W := constantBaseChangeCover_isConnected k E (j ≫ c)
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
+    let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
+    let w := arithmeticConstantFieldFiberPoint k E κ (j ≫ c) (U.genericExtensionMorphism Ω)
+    let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
+    let β := finiteEtaleGenericHomFunctionFieldAlgHom W g
+    let _ : Algebra W.left.functionField Ω := β.toRingHom.toAlgebra
+    let ηE := W.left.genericExtensionMorphism Ω
+    let i₀ := pointedFundamentalGroupHom W.hom ηE (U.genericExtensionMorphism Ω)
+      (finiteEtaleGenericHomFunctionFieldAlgHom_spec_comp W g)
+    let Y := constantBaseChangeCompactification k E c
+    let _ : IsIntegral Y := constantBaseChangeCompactification_isIntegral k E c
+    let b : Y ⟶ X := ((pullback c).obj (originalConstantFieldCover k E)).hom
+    let _ : IsFiniteEtale b := ((pullback c).obj (originalConstantFieldCover k E)).prop
+    let cY := b ≫ c
+    let _ : SmoothOfRelativeDimension 1 cY :=
+      inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (b ≫ c))
+    (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker.comap
+        i₀.toMonoidHom ≤
+      (tameProjection cY (constantBaseChangeOpen k E c j) ηE).toMonoidHom.ker := by
+  intro W hConnected hIntegral algKL w g β algLΩ ηE i₀ Y intY b finiteB cY smoothY
+  let K := U.functionField
+  let L := W.left.functionField
+  let : Algebra k K := (baseToFunctionField (j ≫ c)).toAlgebra
+  have : FiniteDimensional K L :=
+    finiteDimensional_functionField_of_finiteEtale_isConnected W
+  have : Algebra.IsSeparable K L :=
+    isSeparable_functionField_of_finiteEtale_isConnected W
+  have : IsScalarTower K L Ω := by
+    apply IsScalarTower.of_algebraMap_eq'
+    ext z
+    exact (β.commutes z).symm
+  have : IsSepClosure L Ω :=
+    ⟨IsSepClosure.sep_closed K, Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
+  let : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
+  have : IsScalarTower k K L := IsScalarTower.of_algebraMap_eq' rfl
+  let pK := U.fromSpecStalk (genericPoint U)
+  let pL := W.left.fromSpecStalk (genericPoint W.left)
+  have hpoint : ηE ≫ W.hom = U.genericExtensionMorphism Ω :=
+    finiteEtaleGenericHomFunctionFieldAlgHom_spec_comp W g
+  let jY : W.left ⟶ Y := constantBaseChangeOpen k E c j
+  have : IsProper cY := inferInstanceAs (IsProper (b ≫ c))
+  have : QuasiCompact pK :=
+    ⟨fun V _ _ => (Set.toFinite (pK ⁻¹' V)).isCompact⟩
+  have hpK : pK ≫ (j ≫ c) = Spec.map (CommRingCat.ofHom (algebraMap k K)) :=
+    fromSpecStalk_genericPoint_comp_base (j ≫ c)
+  have hsource : pL ≫ W.hom =
+      Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ pK :=
+    (EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk (X := U) (Y := W.left) W.hom
+      (finiteEtale_hom_denseRange_of_isConnected W)).symm
+  have hcart : IsPullback jY W.hom b j :=
+    coefficientBaseChange_isPullback (originalConstantFieldCover k E).hom c j
+  have hopen : jY ≫ cY = W.hom ≫ (j ≫ c) := by
+    change jY ≫ (b ≫ c) = _
+    rw [← Category.assoc, hcart.w, Category.assoc]
+  have hpL : pL ≫ (jY ≫ cY) = Spec.map (CommRingCat.ofHom (algebraMap k L)) := by
+    rw [hopen, ← Category.assoc, hsource, Category.assoc, hpK, ← Spec.map_comp]
+    rfl
+  let q := tameProjection (X := Y) (U := W.left) cY jY ηE
+  rw [tameProjection_ker_of_sepClosure c j r Ω]
+  change (boundaryWildKernel k K Ω c j pK).comap i₀.toMonoidHom ≤ q.toMonoidHom.ker
+  apply closedNormalClosure_comap_le_ker_of_conjugates i₀
+    (pointedFundamentalGroupHom_injective W ηE (U.genericExtensionMorphism Ω) hpoint) q
+  intro a s hs
+  obtain ⟨x, hx, hb, hs⟩ := hs
+  have hle : normalizationWildImageAt k K Ω c j pK x hx ≤
+      q.toMonoidHom.ker.map i₀.toMonoidHom := by
+    let xc : closedPoints X := ⟨x, mem_closedPoints_iff.mpr hx⟩
+    let v := closedPointSourcePlace c (pK ≫ j) ((Category.assoc pK j c).trans hpK) xc
+    rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
+      c j ((Category.assoc pK j c).trans hpK) r (Ω := Ω) xc]
+    apply iSup_le
+    intro Qv
+    have : Qv.asIdeal.IsMaximal := Qv.isMaximal
+    let Q : Ideal (integralClosure v.toValuationSubring Ω) := Qv.asIdeal
+    have : Q.IsMaximal := Qv.isMaximal
+    have hfull : genericPlaceInertia U v Q ≤ i₀.toMonoidHom.range := by
+      have h := genericPlaceInertia_le_constantCover_stabilizer
+        k E κ (j ≫ c) hpK Ω v Q
+      exact h.trans (connectedCover_sameGenericLift_range Ω W w).ge
+    obtain ⟨v', Q', hQ', hlift⟩ :=
+      connectedCover_exists_actualPlaceWild_image Ω r v Q W w hfull
+    have : Q'.IsMaximal := hQ'
+    obtain ⟨hrestrict, hw⟩ := hlift
+    have hv : v ∈ genericSourceBoundaryPlaces c j pK hpK :=
+      (genericSourcePlaceEquiv_mem_boundary_iff c j pK hpK xc).mpr hb
+    have hv' : v' ∈ genericSourceBoundaryPlaces cY jY pL hpL := by
+      apply (genericSourceBoundaryPlaces_restrict_pullback
+        c cY j jY pK hpK pL hpL b W.hom hcart hsource v').mpr
+      have hforget : v'.forgetConstants (K := k) = v' := Place.ext rfl
+      rw [hforget, hrestrict]
+      exact hv
+    obtain ⟨y, rfl⟩ := (genericSourcePlaceEquiv cY jY pL hpL).surjective v'
+    have hyb : y.val ∉ Set.range jY :=
+      (genericSourcePlaceEquiv_mem_boundary_iff cY jY pL hpL y).mp hv'
+    let JY : Subgroup π₁ᵉᵗ(ηE) :=
+      (actualNormalizationWildSubgroup
+        (genericSourcePlaceEquiv cY jY pL hpL y).toValuationSubring L Ω Q').map
+        ((fieldSourceAbsoluteGaloisHom L Ω pL).toMonoidHom.comp
+          (actualNormalizationInertiaInclusion
+            (genericSourcePlaceEquiv cY jY pL hpL y).toValuationSubring L Ω Q').hom')
+    have hJY : JY ≤ normalizationWildImageAt k L Ω cY jY pL y.val
+        (mem_closedPoints_iff.mp y.property) := by
+      rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
+        cY jY ((Category.assoc pL jY cY).trans hpL) r (Ω := Ω) y]
+      apply le_iSup_of_le (α := Subgroup π₁ᵉᵗ(ηE))
+        (⟨Q', hQ'⟩ : MaximalSpectrum (normalizationCommAlgCat
+          (genericSourcePlaceEquiv cY jY pL hpL y).toValuationSubring Ω))
+      exact le_rfl
+    have hkill : JY ≤ q.toMonoidHom.ker := by
+      change JY ≤ (tameProjection cY jY (W.left.genericExtensionMorphism Ω)).toMonoidHom.ker
+      rw [tameProjection_ker_of_sepClosure cY jY r Ω]
+      intro z hz
+      exact Stacks.FundamentalGroup.subset_normalClosure_topologicalClosure
+        (boundaryWildGenerators k L Ω cY jY pL)
+        ⟨y.val, mem_closedPoints_iff.mp y.property, hyb, hJY hz⟩
+    have hbound : JY.map i₀.toMonoidHom ≤ q.toMonoidHom.ker.map i₀.toMonoidHom :=
+      Subgroup.map_mono hkill
+    exact hw ▸ hbound
+  exact hle ((normalizationWildImageAt_normal k K Ω c j pK r x hx).conj_mem s hs a)
+
+private theorem constantCover_wildKer_ge
+    (k κ : Type u) [Field k] [PerfectField k] [Field κ]
+    [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]
+    (r : ℕ) [Fact r.Prime] [CharP k r]
+    {X U : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
+    [IsIntegral U] [IsNormalIntegral U] [IsLocallyNoetherian U]
+    (c : X ⟶ Spec (.of k)) [SmoothOfRelativeDimension 1 c]
+    [IsProper c] [GeometricallyConnected c]
+    (j : U ⟶ X) [IsOpenImmersion j] [GeometricallyConnected (j ≫ c)]
+    (E : IntermediateField k κ)
+    [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
+    (Ω : Type u) [Field Ω] [Algebra U.functionField Ω]
+    [IsSepClosure U.functionField Ω] [IsSepClosed Ω] :
+    let W := (pullback (j ≫ c)).obj (originalConstantFieldCover k E)
+    let _ : IsConnected W := constantBaseChangeCover_isConnected k E (j ≫ c)
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
+    let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
+    let w := arithmeticConstantFieldFiberPoint k E κ (j ≫ c) (U.genericExtensionMorphism Ω)
+    let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
+    let β := finiteEtaleGenericHomFunctionFieldAlgHom W g
+    let _ : Algebra W.left.functionField Ω := β.toRingHom.toAlgebra
+    let ηE := W.left.genericExtensionMorphism Ω
+    let i₀ := pointedFundamentalGroupHom W.hom ηE (U.genericExtensionMorphism Ω)
+      (finiteEtaleGenericHomFunctionFieldAlgHom_spec_comp W g)
+    let Y := constantBaseChangeCompactification k E c
+    let _ : IsIntegral Y := constantBaseChangeCompactification_isIntegral k E c
+    let b : Y ⟶ X := ((pullback c).obj (originalConstantFieldCover k E)).hom
+    let _ : IsFiniteEtale b := ((pullback c).obj (originalConstantFieldCover k E)).prop
+    let cY := b ≫ c
+    let _ : SmoothOfRelativeDimension 1 cY :=
+      inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (b ≫ c))
+    (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker.comap
+        i₀.toMonoidHom ≥
+      (tameProjection cY (constantBaseChangeOpen k E c j) ηE).toMonoidHom.ker := by
+  intro W hConnected hIntegral algKL w g β algLΩ ηE i₀ Y intY b finiteB cY smoothY
+  let K := U.functionField
+  let L := W.left.functionField
+  let : Algebra k K := (baseToFunctionField (j ≫ c)).toAlgebra
+  have : FiniteDimensional K L :=
+    finiteDimensional_functionField_of_finiteEtale_isConnected W
+  have : Algebra.IsSeparable K L :=
+    isSeparable_functionField_of_finiteEtale_isConnected W
+  have : IsScalarTower K L Ω := by
+    apply IsScalarTower.of_algebraMap_eq'
+    ext z
+    exact (β.commutes z).symm
+  have : IsSepClosure L Ω :=
+    ⟨IsSepClosure.sep_closed K, Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
+  let : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
+  have : IsScalarTower k K L := IsScalarTower.of_algebraMap_eq' rfl
+  let pK := U.fromSpecStalk (genericPoint U)
+  let pL := W.left.fromSpecStalk (genericPoint W.left)
+  let jY : W.left ⟶ Y := constantBaseChangeOpen k E c j
+  have : IsProper cY := inferInstanceAs (IsProper (b ≫ c))
+  have : QuasiCompact pK :=
+    ⟨fun V _ _ => (Set.toFinite (pK ⁻¹' V)).isCompact⟩
+  have hpK : pK ≫ (j ≫ c) = Spec.map (CommRingCat.ofHom (algebraMap k K)) :=
+    fromSpecStalk_genericPoint_comp_base (j ≫ c)
+  have hsource : pL ≫ W.hom =
+      Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ pK :=
+    (EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk (X := U) (Y := W.left) W.hom
+      (finiteEtale_hom_denseRange_of_isConnected W)).symm
+  have hcart : IsPullback jY W.hom b j :=
+    coefficientBaseChange_isPullback (originalConstantFieldCover k E).hom c j
+  have hopen : jY ≫ cY = W.hom ≫ (j ≫ c) := by
+    change jY ≫ (b ≫ c) = _
+    rw [← Category.assoc, hcart.w, Category.assoc]
+  have hpL : pL ≫ (jY ≫ cY) = Spec.map (CommRingCat.ofHom (algebraMap k L)) := by
+    rw [hopen, ← Category.assoc, hsource, Category.assoc, hpK, ← Spec.map_comp]
+    rfl
+  change (tameProjection cY jY (W.left.genericExtensionMorphism Ω)).toMonoidHom.ker ≤
+    (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker.comap i₀.toMonoidHom
+  rw [tameProjection_ker_of_sepClosure cY jY r Ω]
+  let f := (tameProjection c j (U.genericExtensionMorphism Ω)).comp i₀
+  change boundaryWildKernel k L Ω cY jY pL ≤ f.toMonoidHom.ker
+  apply (boundaryWildKernel_le_ker_iff k L Ω cY jY pL f).mpr
+  intro y hy hyb z hz
+  have hle : normalizationWildImageAt k L Ω cY jY pL y hy ≤ f.toMonoidHom.ker := by
+    let yc : closedPoints Y := ⟨y, mem_closedPoints_iff.mpr hy⟩
+    let vY := closedPointSourcePlace cY (pL ≫ jY)
+      ((Category.assoc pL jY cY).trans hpL) yc
+    rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
+      cY jY ((Category.assoc pL jY cY).trans hpL) r (Ω := Ω) yc]
+    apply iSup_le
+    intro QY
+    have : QY.asIdeal.IsMaximal := QY.isMaximal
+    have hvY : vY ∈ genericSourceBoundaryPlaces cY jY pL hpL :=
+      (genericSourcePlaceEquiv_mem_boundary_iff cY jY pL hpL yc).mpr hyb
+    obtain ⟨x, hxv⟩ := (genericSourcePlaceEquiv c j pK hpK).surjective (vY.restrict K)
+    let v := closedPointSourcePlace c (pK ≫ j) ((Category.assoc pK j c).trans hpK) x
+    have hrestrict : vY.restrict K = v := hxv.symm
+    have hv : v ∈ genericSourceBoundaryPlaces c j pK hpK := by
+      have h := (genericSourceBoundaryPlaces_restrict_pullback
+        c cY j jY pK hpK pL hpL b W.hom hcart hsource vY).mp hvY
+      have hforget : vY.forgetConstants (K := k) = vY := Place.ext rfl
+      rw [hforget, hrestrict] at h
+      exact h
+    have hxb : x.val ∉ Set.range j :=
+      (genericSourcePlaceEquiv_mem_boundary_iff c j pK hpK x).mp hv
+    have : Nontrivial (normalizationCommAlgCat v.toValuationSubring Ω) := by
+      change Nontrivial (integralClosure v.toValuationSubring Ω)
+      infer_instance
+    obtain ⟨Qv, hQv⟩ := Ideal.exists_maximal (normalizationCommAlgCat v.toValuationSubring Ω)
+    have : Qv.IsMaximal := hQv
+    let Q₀ : Ideal (integralClosure v.toValuationSubring Ω) := Qv
+    have : Q₀.IsMaximal := hQv
+    let R₀ : Ideal (integralClosure vY.toValuationSubring Ω) := QY.asIdeal
+    have hR₀ : R₀.IsMaximal := QY.isMaximal
+    have hchosen := connectedCover_chosenExtendingPlaceWild_projection
+      Ω r v Q₀ W w vY hrestrict R₀ hR₀
+    obtain ⟨a, hproj⟩ := hchosen
+    let JX : Subgroup π₁ᵉᵗ(U.genericExtensionMorphism Ω) :=
+      (actualNormalizationWildSubgroup v.toValuationSubring K Ω Qv).map
+        ((fieldSourceAbsoluteGaloisHom K Ω pK).toMonoidHom.comp
+          (actualNormalizationInertiaInclusion v.toValuationSubring K Ω Qv).hom')
+    have hJX : JX ≤ normalizationWildImageAt k K Ω c j pK x.val
+        (mem_closedPoints_iff.mp x.property) := by
+      rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
+        c j ((Category.assoc pK j c).trans hpK) r (Ω := Ω) x]
+      apply le_iSup_of_le (α := Subgroup π₁ᵉᵗ(U.genericExtensionMorphism Ω))
+        (⟨Qv, hQv⟩ : MaximalSpectrum (normalizationCommAlgCat v.toValuationSubring Ω))
+      exact le_rfl
+    have hkill : JX ≤
+        (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker := by
+      have hboundary := (tameProjection_ker_of_sepClosure c j r Ω).ge
+      intro t ht
+      exact (boundaryWildKernel_le_ker_iff k K Ω c j pK
+        (tameProjection c j (U.genericExtensionMorphism Ω))).mp hboundary
+          x.val (mem_closedPoints_iff.mp x.property) hxb t (hJX ht)
+    intro t ht
+    change i₀ t ∈ (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker
+    obtain ⟨s, hs, hst⟩ := hproj ⟨t, ht, rfl⟩
+    exact hst ▸ (MonoidHom.normal_ker
+      (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom).conj_mem
+        s (hkill hs) a
+  exact hle hz
 
 /-- The native tame kernel of the actual finite constant cover is the
 restriction of the original tame kernel at the original arithmetic lift.
@@ -320,15 +593,11 @@ theorem constantCover_tameProjection_ker
   let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
   let β := finiteEtaleGenericHomFunctionFieldAlgHom W g
   let : Algebra L Ω := β.toRingHom.toAlgebra
-  have : IsScalarTower K L Ω := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext z
-    exact (β.commutes z).symm
+  have : IsScalarTower K L Ω := IsScalarTower.of_algHom β
   have : IsSepClosure L Ω :=
     ⟨IsSepClosure.sep_closed K, Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
   let : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
   have : IsScalarTower k K L := IsScalarTower.of_algebraMap_eq' rfl
-  let pK := U.fromSpecStalk (genericPoint U)
   let pL := W.left.fromSpecStalk (genericPoint W.left)
   let ηE := ξ L Ω ≫ pL
   have hpoint : ηE ≫ W.hom = U.genericExtensionMorphism Ω :=
@@ -349,27 +618,10 @@ theorem constantCover_tameProjection_ker
   let b : Y ⟶ X := ((pullback c).obj (originalConstantFieldCover k E)).hom
   let jY : W.left ⟶ Y := constantBaseChangeOpen k E c j
   let cY : Y ⟶ Spec (.of k) := b ≫ c
-  have : IsFiniteEtale b := ((pullback c).obj (originalConstantFieldCover k E)).2
+  have : IsFiniteEtale b := ((pullback c).obj (originalConstantFieldCover k E)).prop
   have : SmoothOfRelativeDimension 1 cY :=
     inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (b ≫ c))
   have : IsProper cY := inferInstanceAs (IsProper (b ≫ c))
-  have : QuasiCompact pK :=
-    ⟨fun V _ _ => (Set.toFinite (pK ⁻¹' V)).isCompact⟩
-  have hpK : pK ≫ (j ≫ c) = Spec.map (CommRingCat.ofHom (algebraMap k K)) :=
-    fromSpecStalk_genericPoint_comp_base (j ≫ c)
-  have hsource : pL ≫ W.hom =
-      Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ pK :=
-    (functionFieldMap_genericPoint (X := U) (Y := W.left) W.hom
-      (finiteEtale_hom_denseRange_of_isConnected W)).symm
-  have hcart : IsPullback jY W.hom b j :=
-    coefficientBaseChange_isPullback (originalConstantFieldCover k E).hom c j
-  have hopen : jY ≫ cY = W.hom ≫ (j ≫ c) := by
-    change jY ≫ (b ≫ c) = _
-    rw [← Category.assoc, hcart.w, Category.assoc]
-  have hpL : pL ≫ (jY ≫ cY) = Spec.map (CommRingCat.ofHom (algebraMap k L)) := by
-    rw [hopen, ← Category.assoc, hsource, Category.assoc, hpK, ← Spec.map_comp]
-    rfl
-  let q := tameProjection (X := Y) (U := W.left) cY jY ηE
   have hker : (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker.comap
         i₀.toMonoidHom =
       (tameProjection (constantBaseChangeCompactificationStructure k E c)
@@ -377,132 +629,8 @@ theorem constantCover_tameProjection_ker
     rw [← tameProjection_ker_change_coefficients (X := Y) (U := W.left) cY jY
       (constantBaseChangeCompactificationStructure k E c) ηE]
     apply le_antisymm
-    · rw [tameProjection_ker_of_sepClosure c j r Ω]
-      change (boundaryWildKernel k K Ω c j pK).comap i₀.toMonoidHom ≤ q.toMonoidHom.ker
-      apply closedNormalClosure_comap_le_ker_of_conjugates i₀
-        (pointedFundamentalGroupHom_injective W ηE (U.genericExtensionMorphism Ω) hpoint) q
-      intro a s hs
-      obtain ⟨x, hx, hb, hs⟩ := hs
-      have hle : normalizationWildImageAt k K Ω c j pK x hx ≤
-          q.toMonoidHom.ker.map i₀.toMonoidHom := by
-        let xc : closedPoints X := ⟨x, mem_closedPoints_iff.mpr hx⟩
-        let v := closedPointSourcePlace c (pK ≫ j) ((Category.assoc pK j c).trans hpK) xc
-        rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
-          c j ((Category.assoc pK j c).trans hpK) r (Ω := Ω) xc]
-        apply iSup_le
-        intro Qv
-        have : Qv.asIdeal.IsMaximal := Qv.isMaximal
-        let Q : Ideal (integralClosure v.toValuationSubring Ω) := Qv.asIdeal
-        have : Q.IsMaximal := Qv.isMaximal
-        have hfull : genericPlaceInertia U v Q ≤ i₀.toMonoidHom.range := by
-          rw [connectedCover_sameGenericLift_range Ω W w]
-          exact genericPlaceInertia_le_constantCover_stabilizer
-            k E κ (j ≫ c) hpK Ω v Q
-        obtain ⟨v', Q', hQ', hlift⟩ :=
-          connectedCover_exists_actualPlaceWild_image Ω r v Q W w hfull
-        have : Q'.IsMaximal := hQ'
-        obtain ⟨hrestrict, hw⟩ := hlift
-        have hv : v ∈ genericSourceBoundaryPlaces c j pK hpK :=
-          (genericSourcePlaceEquiv_mem_boundary_iff c j pK hpK xc).mpr hb
-        have hv' : v' ∈ genericSourceBoundaryPlaces cY jY pL hpL := by
-          apply (genericSourceBoundaryPlaces_restrict_pullback
-            c cY j jY pK hpK pL hpL b W.hom hcart hsource v').mpr
-          have hforget : v'.forgetConstants (K := k) = v' := Place.ext rfl
-          rw [hforget, hrestrict]
-          exact hv
-        obtain ⟨y, rfl⟩ := (genericSourcePlaceEquiv cY jY pL hpL).surjective v'
-        have hyb : y.val ∉ Set.range jY :=
-          (genericSourcePlaceEquiv_mem_boundary_iff cY jY pL hpL y).mp hv'
-        let JY : Subgroup π₁ᵉᵗ(ηE) :=
-          (actualNormalizationWildSubgroup
-            (genericSourcePlaceEquiv cY jY pL hpL y).toValuationSubring L Ω Q').map
-            ((fieldSourceAbsoluteGaloisHom L Ω pL).toMonoidHom.comp
-              (actualNormalizationInertiaInclusion
-                (genericSourcePlaceEquiv cY jY pL hpL y).toValuationSubring L Ω Q').hom')
-        have hJY : JY ≤ normalizationWildImageAt k L Ω cY jY pL y.val
-            (mem_closedPoints_iff.mp y.property) := by
-          rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
-            cY jY ((Category.assoc pL jY cY).trans hpL) r (Ω := Ω) y]
-          apply le_iSup_of_le (α := Subgroup π₁ᵉᵗ(ηE))
-            (⟨Q', hQ'⟩ : MaximalSpectrum (normalizationCommAlgCat
-              (genericSourcePlaceEquiv cY jY pL hpL y).toValuationSubring Ω))
-          exact le_rfl
-        have hkill : JY ≤ q.toMonoidHom.ker := by
-          change JY ≤ (tameProjection cY jY (W.left.genericExtensionMorphism Ω)).toMonoidHom.ker
-          rw [tameProjection_ker_of_sepClosure cY jY r Ω]
-          intro z hz
-          exact Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure
-            ⟨y.val, mem_closedPoints_iff.mp y.property, hyb, hJY hz⟩)
-        have hbound : JY.map i₀.toMonoidHom ≤ q.toMonoidHom.ker.map i₀.toMonoidHom :=
-          Subgroup.map_mono hkill
-        exact hw ▸ hbound
-      exact hle ((normalizationWildImageAt_normal k K Ω c j pK r x hx).conj_mem s hs a)
-    · change (tameProjection cY jY (W.left.genericExtensionMorphism Ω)).toMonoidHom.ker ≤
-        (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker.comap i₀.toMonoidHom
-      rw [tameProjection_ker_of_sepClosure cY jY r Ω]
-      let f := (tameProjection c j (U.genericExtensionMorphism Ω)).comp i₀
-      change boundaryWildKernel k L Ω cY jY pL ≤ f.toMonoidHom.ker
-      apply (boundaryWildKernel_le_ker_iff k L Ω cY jY pL f).mpr
-      intro y hy hyb z hz
-      have hle : normalizationWildImageAt k L Ω cY jY pL y hy ≤ f.toMonoidHom.ker := by
-        let yc : closedPoints Y := ⟨y, mem_closedPoints_iff.mpr hy⟩
-        let vY := closedPointSourcePlace cY (pL ≫ jY)
-          ((Category.assoc pL jY cY).trans hpL) yc
-        rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
-          cY jY ((Category.assoc pL jY cY).trans hpL) r (Ω := Ω) yc]
-        apply iSup_le
-        intro QY
-        have : QY.asIdeal.IsMaximal := QY.isMaximal
-        have hvY : vY ∈ genericSourceBoundaryPlaces cY jY pL hpL :=
-          (genericSourcePlaceEquiv_mem_boundary_iff cY jY pL hpL yc).mpr hyb
-        obtain ⟨x, hxv⟩ := (genericSourcePlaceEquiv c j pK hpK).surjective (vY.restrict K)
-        let v := closedPointSourcePlace c (pK ≫ j) ((Category.assoc pK j c).trans hpK) x
-        have hrestrict : vY.restrict K = v := hxv.symm
-        have hv : v ∈ genericSourceBoundaryPlaces c j pK hpK := by
-          have h := (genericSourceBoundaryPlaces_restrict_pullback
-            c cY j jY pK hpK pL hpL b W.hom hcart hsource vY).mp hvY
-          have hforget : vY.forgetConstants (K := k) = vY := Place.ext rfl
-          rw [hforget, hrestrict] at h
-          exact h
-        have hxb : x.val ∉ Set.range j :=
-          (genericSourcePlaceEquiv_mem_boundary_iff c j pK hpK x).mp hv
-        have : Nontrivial (normalizationCommAlgCat v.toValuationSubring Ω) := by
-          change Nontrivial (integralClosure v.toValuationSubring Ω)
-          infer_instance
-        obtain ⟨Qv, hQv⟩ := Ideal.exists_maximal (normalizationCommAlgCat v.toValuationSubring Ω)
-        have : Qv.IsMaximal := hQv
-        let Q₀ : Ideal (integralClosure v.toValuationSubring Ω) := Qv
-        have : Q₀.IsMaximal := hQv
-        let R₀ : Ideal (integralClosure vY.toValuationSubring Ω) := QY.asIdeal
-        have hR₀ : R₀.IsMaximal := QY.isMaximal
-        have hchosen := connectedCover_chosenExtendingPlaceWild_projection
-          Ω r v Q₀ W w vY hrestrict R₀ hR₀
-        obtain ⟨a, hproj⟩ := hchosen
-        let JX : Subgroup π₁ᵉᵗ(U.genericExtensionMorphism Ω) :=
-          (actualNormalizationWildSubgroup v.toValuationSubring K Ω Qv).map
-            ((fieldSourceAbsoluteGaloisHom K Ω pK).toMonoidHom.comp
-              (actualNormalizationInertiaInclusion v.toValuationSubring K Ω Qv).hom')
-        have hJX : JX ≤ normalizationWildImageAt k K Ω c j pK x.val
-            (mem_closedPoints_iff.mp x.property) := by
-          rw [normalizationWildImageAt_eq_iSup_sourcePlaceWild
-            c j ((Category.assoc pK j c).trans hpK) r (Ω := Ω) x]
-          apply le_iSup_of_le (α := Subgroup π₁ᵉᵗ(U.genericExtensionMorphism Ω))
-            (⟨Qv, hQv⟩ : MaximalSpectrum (normalizationCommAlgCat v.toValuationSubring Ω))
-          exact le_rfl
-        have hkill : JX ≤
-            (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker := by
-          have hboundary := (tameProjection_ker_of_sepClosure c j r Ω).ge
-          intro t ht
-          exact (boundaryWildKernel_le_ker_iff k K Ω c j pK
-            (tameProjection c j (U.genericExtensionMorphism Ω))).mp hboundary
-              x.val (mem_closedPoints_iff.mp x.property) hxb t (hJX ht)
-        intro t ht
-        change i₀ t ∈ (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker
-        obtain ⟨s, hs, hst⟩ := hproj ⟨t, ht, rfl⟩
-        exact hst ▸ (MonoidHom.normal_ker
-          (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom).conj_mem
-            s (hkill hs) a
-      exact hle hz
+    · exact constantCover_wildKer_le k κ r c j E Ω
+    · exact constantCover_wildKer_ge k κ r c j E Ω
   have htransport (x : Spec (.of Ω) ⟶ W.left)
       (hx : x ≫ W.hom = U.genericExtensionMorphism Ω) (he : ηE = x) :
       (tameProjection c j (U.genericExtensionMorphism Ω)).toMonoidHom.ker.comap

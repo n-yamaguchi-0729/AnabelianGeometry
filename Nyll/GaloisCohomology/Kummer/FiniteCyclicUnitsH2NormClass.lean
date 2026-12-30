@@ -53,7 +53,7 @@ theorem finiteCyclicBaseUnitH2Class_surjective
   obtain ⟨b, rfl⟩ := finiteCyclicBaseUnitsH2Map_surjective K M c
   obtain ⟨a, rfl⟩ := finiteCyclicGroupH2_piEven_surjective
     (Rep.trivial ℤ Gal(M/K) (Additive Kˣ)) g hg b
-  refine ⟨(show Additive Kˣ from a.1).toMul, ?_⟩
+  refine ⟨(show Additive Kˣ from a.val).toMul, ?_⟩
   exact congrArg (fun y => finiteGaloisBaseUnitsH2Map K M y)
     (H2π_finiteCyclicCarryTwoCocycle (Rep.trivial ℤ Gal(M/K) (Additive Kˣ)) g hg a)
 
@@ -88,7 +88,7 @@ theorem finiteCyclicBaseUnitH2Class_inflation_restriction_eq_zero_of_norm
     apply ha0
     rw [← hx, hz, Algebra.norm_zero, map_zero]
   let b : B := Additive.ofMul (Units.mk0 x hx0)
-  have hb : B.norm.asHom.hom b = φ.hom a₀.1 := by
+  have hb : B.norm.asHom.hom b = φ.hom a₀.val := by
     apply Units.ext
     change ((Additive.toMul ((Rep.ofAlgebraAutOnUnits L N).norm.asHom.hom
       (Additive.ofMul (Units.mk0 x hx0))) : Nˣ) : N) =

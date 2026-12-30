@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,14 +44,14 @@ theorem exists_paired_originalFrobeniusLifts
     let _ : Algebra V.functionField Ω := marking.fieldAlgebra
     let x := V.genericExtensionMorphism Ω
     let B := coefficientBaseChangeIso k K f σ
-    let a := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r)).comp
+    let a := (ContinuousMonoidHom.ofClass (continuousConjAut r)).comp
       (fundamentalGroupHom F.hom w)
     let Φ := FullOuterEquiv.schemeIsoGroupEquiv w w F (pullbackFiberIso F.hom w ≪≫ r)
     ∀ (M : MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(w)) sigma ≃ₜ*
         MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma)
       (native : ClosedMixedFibreArithmeticLift sigma π q g sp Φ γ),
       let Match (t : fiber (x ≫ B.hom) ≅ fiber x) :=
-        let b := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        let b := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom B.hom x)
         ∃ z, ∀ v, M (MixedAbelianProSigma.map sigma a v) =
           z * MixedAbelianProSigma.map sigma b (M v) * z⁻¹

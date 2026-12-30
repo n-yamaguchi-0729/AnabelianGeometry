@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,12 +38,12 @@ theorem proPrimeResidualCore_le_ker_acrossUniverses
   intro g hg
   apply hH.eq_one_of_mem_all_openNormalSubgroupInClass
   intro U
-  apply (QuotientGroup.eq_one_iff (N := (U.1 : Subgroup H)) (φ g)).mp
-  let q : G →ₜ* H ⧸ (U.1 : Subgroup H) := (OpenNormalSubgroup.quotientProj U.1).comp φ
+  apply (QuotientGroup.eq_one_iff (N := (U.val : Subgroup H)) (φ g)).mp
+  let q : G →ₜ* H ⧸ (U.val : Subgroup H) := (OpenNormalSubgroup.quotientProj U.val).comp φ
   let N : OpenNormalSubgroup G := OpenNormalSubgroup.ker q
   let e : (G ⧸ (N : Subgroup G)) ≃* q.toMonoidHom.range :=
     QuotientGroup.quotientKerEquivRange q.toMonoidHom
-  have : Finite (H ⧸ (U.1 : Subgroup H)) := U.property.1
+  have : Finite (H ⧸ (U.val : Subgroup H)) := U.property.1
   have : Finite (G ⧸ (N : Subgroup G)) :=
     Finite.of_equiv q.toMonoidHom.range e.symm.toEquiv
   have : DiscreteTopology (G ⧸ (N : Subgroup G)) :=
@@ -71,7 +71,7 @@ theorem continuousMonoidHom_eq_one_of_distinct_primes
     (φ : G →ₜ* H) (g : G) : φ g = 1 := by
   apply hℓ.eq_one_of_mem_all_openNormalSubgroupInClass
   intro U
-  let q : G →ₜ* H ⧸ (U.1 : Subgroup H) := (OpenNormalSubgroup.quotientProj U.1).comp φ
+  let q : G →ₜ* H ⧸ (U.val : Subgroup H) := (OpenNormalSubgroup.quotientProj U.val).comp φ
   have hquot := hp.quotient_mem
     (FiniteGroupClass.pGroup_fullFormation p).melnikovFormation.formation
     (OpenNormalSubgroup.ker q)
@@ -82,12 +82,12 @@ theorem continuousMonoidHom_eq_one_of_distinct_primes
   obtain ⟨a, ha⟩ := hrange ⟨q g, ⟨g, rfl⟩⟩
   obtain ⟨b, hb⟩ := U.property.2 (q g)
   have hpa : (q g) ^ (p ^ a) = 1 :=
-    congrArg (fun z : q.toMonoidHom.range => (z : H ⧸ (U.1 : Subgroup H))) ha
+    congrArg (fun z : q.toMonoidHom.range => (z : H ⧸ (U.val : Subgroup H))) ha
   have hqg : q g = 1 := orderOf_eq_one_iff.mp
     (Nat.eq_one_of_dvd_coprimes
       (((Nat.coprime_primes (Fact.out : p.Prime) (Fact.out : ℓ.Prime)).mpr hpℓ).pow a b)
       (orderOf_dvd_of_pow_eq_one hpa) (orderOf_dvd_of_pow_eq_one hb))
-  exact (QuotientGroup.eq_one_iff (N := (U.1 : Subgroup H)) (φ g)).mp hqg
+  exact (QuotientGroup.eq_one_iff (N := (U.val : Subgroup H)) (φ g)).mp hqg
 
 end ProCGroups.ProC
 

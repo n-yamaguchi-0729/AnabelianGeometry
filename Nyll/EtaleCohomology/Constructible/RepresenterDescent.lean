@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleCohomology.Constructible.RepresenterAction
 public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.EtaleCohomology.Sites.Subcanonical
+public import StacksFrontier.AlgebraicGeometry.Topologies.Etale.RepresentableSheaves
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -31,6 +31,8 @@ then checks the resulting Yoneda map on the cover.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -55,8 +57,8 @@ lemma isSheafFor_surjective_etaleHom {X : Scheme.{u}}
 
 variable {X Y : Scheme.{u}} (f : Y ⟶ X) [Etale f]
 variable (G : Sheaf X.smallEtaleTopology (Type u)) (W : Y.Etale)
-variable (h : ((etalePostcompose f).op ⋙ G.obj).RepresentableBy W)
-variable (Z : X.Etale) (q : (etalePostcompose f).obj W ⟶ Z)
+variable (h : ((smallEtaleCompose f).op ⋙ G.obj).RepresentableBy W)
+variable (Z : X.Etale) (q : (smallEtaleCompose f).obj W ⟶ Z)
 variable (hcart : IsPullback W.hom q.left f Z.hom)
 variable (hact : representerAction f G W h ≫ q.left =
   pullback.snd f (W.hom ≫ f) ≫ q.left)
@@ -66,12 +68,12 @@ include hcart hact
 /-- The quotient's invariance makes the local universal section compatible
 on every pair of arrows over the proposed descended scheme. -/
 lemma representerSection_compatible {T : X.Etale}
-    (a b : T ⟶ (etalePostcompose f).obj W) (hab : a ≫ q = b ≫ q) :
+    (a b : T ⟶ (smallEtaleCompose f).obj W) (hab : a ≫ q = b ≫ q) :
     G.obj.map a.op (representerSection f G W h) =
       G.obj.map b.op (representerSection f G W h) := by
   have habase : (a.left ≫ W.hom) ≫ f = b.left ≫ (W.hom ≫ f) := by
     exact (Category.assoc a.left W.hom f).trans (a.w.trans b.w.symm)
-  let r : T ⟶ (etalePostcompose f).obj (representerActionDomain f W) :=
+  let r : T ⟶ (smallEtaleCompose f).obj (representerActionDomain f W) :=
     MorphismProperty.Over.homMk
       (pullback.lift (f := f) (g := W.hom ≫ f) (a.left ≫ W.hom) b.left habase)
       ((pullback.lift_fst_assoc _ _ _ f).trans
@@ -86,7 +88,7 @@ lemma representerSection_compatible {T : X.Etale}
           ((Category.assoc r.left (pullback.snd f (W.hom ≫ f)) q.left).symm.trans
             ((congrArg (fun c => c ≫ q.left) (pullback.lift_snd _ _ habase)).trans
               (congrArg (fun e => e.left) hab).symm)))
-  have ha : r ≫ (etalePostcompose f).map (representerActionHom f G W h) = a :=
+  have ha : r ≫ (smallEtaleCompose f).map (representerActionHom f G W h) = a :=
     MorphismProperty.Over.Hom.ext hr
   have hb : r ≫ representerActionSecond f W = b :=
     MorphismProperty.Over.Hom.ext (pullback.lift_snd _ _ _)
@@ -113,16 +115,16 @@ def representableBy_of_cartesian_localRepresenter [Surjective f] :
     have hHom := etalePostcompose_hom_bijective_of_isPullback f W Z q hcart T
     apply (Function.Bijective.of_comp_iff _ hHom).mp
     have heq : (fun g : T ⟶ W =>
-        η.hom.app (op ((etalePostcompose f).obj T)) ((etalePostcompose f).map g ≫ q)) =
+        η.hom.app (op ((smallEtaleCompose f).obj T)) ((smallEtaleCompose f).map g ≫ q)) =
         h.homEquiv := by
       funext g
-      change G.obj.map ((etalePostcompose f).map g ≫ q).op s = h.homEquiv g
+      change G.obj.map ((smallEtaleCompose f).map g ≫ q).op s = h.homEquiv g
       rw [op_comp, G.obj.map_comp]
-      change G.obj.map ((etalePostcompose f).map g).op (G.obj.map q.op s) = h.homEquiv g
+      change G.obj.map ((smallEtaleCompose f).map g).op (G.obj.map q.op s) = h.homEquiv g
       rw [hs]
       exact (h.homEquiv_eq g).symm
     change Function.Bijective (fun g : T ⟶ W =>
-      η.hom.app (op ((etalePostcompose f).obj T)) ((etalePostcompose f).map g ≫ q))
+      η.hom.app (op ((smallEtaleCompose f).obj T)) ((smallEtaleCompose f).map g ≫ q))
     rw [heq]
     exact h.homEquiv.bijective
   exact Functor.representableByEquiv.symm

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,7 +17,7 @@ public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverSeparat
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ConstantBaseChangeCompactification
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
 public import Nyll.EtaleFundamentalGroups.Inertia.FirstCoverNormalizationPoints
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
@@ -30,6 +30,7 @@ public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Basic.ExistsUnique
 public import Batteries.Logic
 public import Init.Classical
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Closed-point reconstruction commutes with the actual finite constant covers
@@ -142,13 +143,7 @@ theorem constantCoverClosedPointEquiv_smul :
 
 end PointEquivalence
 
-private local instance geometricallyIntegralConnected
-    {K : Type} [Field K] {X : Scheme}
-    (c : X ⟶ Spec (.of K)) [GeometricallyIntegral c] : GeometricallyConnected c := by
-  constructor
-  intro L instL v Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-  infer_instance
+attribute [local instance] AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
 
 variable (k κ Ω₁ Ω₂ : Type) [Field k] [Finite k] [Field κ] [Field Ω₁] [Field Ω₂]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ] [IsAlgClosed κ]
@@ -164,7 +159,7 @@ variable (k κ Ω₁ Ω₂ : Type) [Field k] [Finite k] [Field κ] [Field Ω₁]
   [GeometricallyConnected (j₁ ≫ c₁)] [GeometricallyConnected (j₂ ≫ c₂)]
   [Algebra U₁.functionField Ω₁] [IsSepClosure U₁.functionField Ω₁] [IsSepClosed Ω₁]
   [Algebra U₂.functionField Ω₂] [IsSepClosure U₂.functionField Ω₂] [IsSepClosed Ω₂]
-  (E : IntermediateField k κ) [Finite E] [IsSepClosure E κ]
+  (E : IntermediateField k κ) [IsSepClosure E κ]
   [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
   (G : OpenSubgroup Gal(κ/k)) (hfix : E.fixingSubgroup = G.toSubgroup)
   (a : G ≃ₜ* Gal(κ/E))
@@ -190,9 +185,9 @@ variable
     arithmeticProjection sigma
       (arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)
         (U₁.genericExtensionMorphism Ω₁)) δ)
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 local notation "e₁" => firstEquivOfMarked sigma π₁ π₂ e he
@@ -201,10 +196,9 @@ local notation "f" => firstCoverClosedPointEquivOfMarkedSigma
   k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂ sigma p hpSigma q hpq e he hhyperbolic₁ hhyperbolic₂
 
 include hpSigma hpq hhyperbolic₁ hhyperbolic₂ in
-/-- The independently reconstructed bijection on every actual finite
-constant cover commutes with the original closed-point bijection. The same
-native marked cover map supplies its first-group square, exact decomposition
-preservation, and equivariance; none is a premise of this naturality theorem. -/
+/-- The closed-point bijection transported to the constant cover satisfies both native
+reconstruction conditions. Its first-group square, stabilizers and equivariance follow from
+the original marked map and the canonical constant-cover actions. -/
 theorem exists_constantCoverClosedReconstruction_natural :
     let _noethC₁ : IsLocallyNoetherian C₁ := LocallyOfFiniteType.isLocallyNoetherian c₁
     let _noethC₂ : IsLocallyNoetherian C₂ := LocallyOfFiniteType.isLocallyNoetherian c₂
@@ -286,95 +280,13 @@ theorem exists_constantCoverClosedReconstruction_natural :
     constantGaloisT1 firstNativeKernelCompact secondNativeKernelCompact
     actionN₁ actionN₂ actionC₁ actionC₂
     eX₁ eX₂
-  let : Fintype E := Fintype.ofFinite E
-  have : CharP E q := charP_of_injective_algebraMap (algebraMap k E).injective q
-  let cE₁ := constantBaseChangeCompactificationStructure k E c₁
-  let cE₂ := constantBaseChangeCompactificationStructure k E c₂
-  have : IsAffineHom (show W₁.left ⟶ U₁ from W₁.hom) :=
-    (show IsFiniteEtale W₁.hom from W₁.2).toIsFinite.toIsAffineHom
-  have : IsAffineHom (show W₂.left ⟶ U₂ from W₂.hom) :=
-    (show IsFiniteEtale W₂.hom from W₂.2).toIsFinite.toIsAffineHom
-  have : IsAffine W₁.left := isAffine_of_isAffineHom (X := W₁.left) (Y := U₁) W₁.hom
-  have : IsAffine W₂.left := isAffine_of_isAffineHom (X := W₂.left) (Y := U₂) W₂.hom
-  have : SmoothOfRelativeDimension 1 cE₁ := inferInstanceAs
-    (SmoothOfRelativeDimension 1 (Limits.pullback.fst (originalConstantFieldCover k E).hom c₁))
-  have : SmoothOfRelativeDimension 1 cE₂ := inferInstanceAs
-    (SmoothOfRelativeDimension 1 (Limits.pullback.fst (originalConstantFieldCover k E).hom c₂))
-  have : GeometricallyIntegral cE₁ := inferInstanceAs
-    (GeometricallyIntegral (Limits.pullback.fst (originalConstantFieldCover k E).hom c₁))
-  have : GeometricallyIntegral cE₂ := inferInstanceAs
-    (GeometricallyIntegral (Limits.pullback.fst (originalConstantFieldCover k E).hom c₂))
-  have hbase₁ : jE₁ ≫ cE₁ = fE₁ := constantBaseChangeOpen_structure k E c₁ j₁
-  have hbase₂ : jE₂ ≫ cE₂ = fE₂ := constantBaseChangeOpen_structure k E c₂ j₂
-  have hconnected₁ : GeometricallyConnected fE₁ :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j₁ ≫ c₁)).flip
-      (inferInstance : GeometricallyConnected (j₁ ≫ c₁))
-  have hconnected₂ : GeometricallyConnected fE₂ :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j₂ ≫ c₂)).flip
-      (inferInstance : GeometricallyConnected (j₂ ≫ c₂))
-  have : GeometricallyConnected (jE₁ ≫ cE₁) := hbase₁.symm ▸ hconnected₁
-  have : GeometricallyConnected (jE₂ ≫ cE₂) := hbase₂.symm ▸ hconnected₂
-  have hhyperE₁ := (constantCover_hyperbolic_iff k E κ c₁ j₁).mpr hhyperbolic₁
-  have hhyperE₂ := (constantCover_hyperbolic_iff k E κ c₂ j₂).mpr hhyperbolic₂
-  have nativeMarked := exists_constantCoverGenericMarkedEquiv_first
+  obtain ⟨eE, heE, hfirst⟩ := exists_constantCoverGenericMarkedEquiv_first
     k κ Ω₁ Ω₂ (j₁ ≫ c₁) (j₂ ≫ c₂) E G hfix a ha sigma e he
-  let eE := Classical.choose nativeMarked
-  have nativeMarkedSpec := Classical.choose_spec nativeMarked
-  have heE := Classical.choose nativeMarkedSpec
-  have hfirst := Classical.choose_spec nativeMarkedSpec
-  let nativeAt (q₁ : W₁.left ⟶ Spec (.of E)) (q₂ : W₂.left ⟶ Spec (.of E)) : Prop :=
-    let πq₁ := arithmeticFundamentalGroupHom E κ q₁ (W₁.left.genericExtensionMorphism Ω₁)
-    let πq₂ := arithmeticFundamentalGroupHom E κ q₂ (W₂.left.genericExtensionMorphism Ω₂)
-    let _firstKernelCompact : CompactSpace πq₁.toMonoidHom.ker :=
-      ProCGroups.ContinuousMonoidHom.compactSpace_ker πq₁
-    let _secondKernelCompact : CompactSpace πq₂.toMonoidHom.ker :=
-      ProCGroups.ContinuousMonoidHom.compactSpace_ker πq₂
-    let Pq₁ := ArithmeticFirstQuotient πq₁.toMonoidHom.ker
-    let Pq₂ := ArithmeticFirstQuotient πq₂.toMonoidHom.ker
-    let _ : MulAction Pq₁ (FirstCoverNormalizationPoint (U := W₁.left) jE₁ Ω₁ πq₁) :=
-      firstCoverNormalizationPointAction (U := W₁.left) jE₁ Ω₁ πq₁
-    let _ : MulAction Pq₂ (FirstCoverNormalizationPoint (U := W₂.left) jE₂ Ω₂ πq₂) :=
-      firstCoverNormalizationPointAction (U := W₂.left) jE₂ Ω₂ πq₂
-    let _ : MulAction Pq₁ (FirstCoverClosedPoint (U := W₁.left) jE₁ Ω₁ πq₁) :=
-      firstCoverClosedPointAction (U := W₁.left) jE₁ Ω₁ πq₁
-    let _ : MulAction Pq₂ (FirstCoverClosedPoint (U := W₂.left) jE₂ Ω₂ πq₂) :=
-      firstCoverClosedPointAction (U := W₂.left) jE₂ Ω₂ πq₂
-    ∀ (e' : ArithmeticQuotient sigma πq₁.toMonoidHom.ker ≃ₜ*
-        ArithmeticQuotient sigma πq₂.toMonoidHom.ker)
-      (he' : ∀ z, arithmeticProjection sigma πq₂ (e' z) =
-        arithmeticProjection sigma πq₁ z),
-      ∃! F : FirstCoverClosedPoint (U := W₁.left) jE₁ Ω₁ πq₁ ≃
-          FirstCoverClosedPoint (U := W₂.left) jE₂ Ω₂ πq₂,
-        (∀ z : FirstCoverClosedPoint (U := W₁.left) jE₁ Ω₁ πq₁,
-          (MulAction.stabilizer Pq₁ z.val).map
-              (firstEquivOfMarked sigma πq₁ πq₂ e' he').toMonoidHom =
-            MulAction.stabilizer Pq₂ (F z).val) ∧
-        ∀ (γ : Pq₁) (z : FirstCoverClosedPoint (U := W₁.left) jE₁ Ω₁ πq₁),
-          F (γ • z) = firstEquivOfMarked sigma πq₁ πq₂ e' he' γ • F z
-  have htyped : nativeAt (jE₁ ≫ cE₁) (jE₂ ≫ cE₂) := fun e' he' =>
-    exists_unique_firstCoverClosedEquiv_of_markedSigma
-      E κ Ω₁ Ω₂ cE₁ cE₂ jE₁ jE₂ sigma p hpSigma q hpq e' he'
-      hhyperE₁ hhyperE₂
-  have hnative : nativeAt fE₁ fE₂ := (congrArg₂ nativeAt hbase₁ hbase₂).mp htyped
-  have nativeReconstruction := hnative eE heE
-  let F : FirstCoverClosedPoint (U := W₁.left) jE₁ Ω₁ πE₁ ≃
-      FirstCoverClosedPoint (U := W₂.left) jE₂ Ω₂ πE₂ :=
-    Classical.choose nativeReconstruction
-  have hF := (Classical.choose_spec nativeReconstruction).1
-  refine ⟨eE, heE, F, ?_⟩
+  let N := eX₁.symm.trans ((f).trans eX₂)
+  refine ⟨eE, heE, N, ?_⟩
   intro eE₁
-  have hFmap (z : FirstCoverClosedPoint jE₁ Ω₁ πE₁) :
-      (MulAction.stabilizer (ArithmeticFirstQuotient πE₁.toMonoidHom.ker) z.val).map
-          eE₁.toMonoidHom =
-        MulAction.stabilizer (ArithmeticFirstQuotient πE₂.toMonoidHom.ker) (F z).val :=
-    hF.1 z
   let φ₁ := constantCoverGenericFirstQuotientEquiv k κ Ω₁ (j₁ ≫ c₁) E G hfix a ha
   let φ₂ := constantCoverGenericFirstQuotientEquiv k κ Ω₂ (j₂ ≫ c₂) E G hfix a ha
-  let N := eX₁.symm.trans ((f).trans eX₂)
   have hN (γ : ArithmeticFirstQuotient πE₁.toMonoidHom.ker)
       (z : FirstCoverClosedPoint jE₁ Ω₁ πE₁) : N (γ • z) = eE₁ γ • N z := by
     have hr : eX₁.symm (γ • z) =
@@ -423,17 +335,9 @@ theorem exists_constantCoverClosedReconstruction_natural :
           (eE₁.apply_symm_apply δ)
         exact haction.trans (hreturn.trans (Subtype.ext hδ))
       exact congrArg Subtype.val hfix
-  have hNF : N = F := (Classical.choose_spec nativeReconstruction).2 N ⟨hNstab, hN⟩
-  have hFN (z : FirstCoverClosedPoint jE₁ Ω₁ πE₁) : F z = N z :=
-    congrArg (fun T : FirstCoverClosedPoint (U := W₁.left) jE₁ Ω₁ πE₁ ≃
-      FirstCoverClosedPoint (U := W₂.left) jE₂ Ω₂ πE₂ => T z) hNF.symm
-  refine ⟨hfirst, hFmap, ?_, ?_⟩
-  · intro γ z
-    exact (hFN (γ • z)).trans ((hN γ z).trans
-      (congrArg (fun t => eE₁ γ • t) (hFN z).symm))
-  · intro x
-    rw [hFN]
-    change eX₂ (f (eX₁.symm (eX₁ x))) = eX₂ (f x)
-    rw [eX₁.symm_apply_apply]
+  refine ⟨hfirst, hNstab, hN, ?_⟩
+  intro x
+  change eX₂ (f (eX₁.symm (eX₁ x))) = eX₂ (f x)
+  rw [eX₁.symm_apply_apply]
 
 end AnabelianGeometry.FiniteField

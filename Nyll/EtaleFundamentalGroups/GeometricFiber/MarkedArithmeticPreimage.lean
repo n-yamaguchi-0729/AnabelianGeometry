@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,8 +43,8 @@ def markedArithmeticPreimageEquiv
       left_inv := fun x => Subtype.ext (e.symm_apply_apply x.val)
       right_inv := fun y => Subtype.ext (e.apply_symm_apply y.val)
       map_mul' := fun x y => Subtype.ext (e.map_mul x.val y.val) }
-  continuous_toFun := (e.continuous_toFun.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous_toFun.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (e.continuous_toFun.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous_toFun.comp continuous_subtypeVal).subtype_mk _
 
 /-- Restriction changes only the carrier, not the specified arithmetic map. -/
 theorem markedArithmeticPreimageEquiv_coe_apply
@@ -79,8 +79,8 @@ def arithmeticPreimageKernelEquiv
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl
       map_mul' := fun _ _ => rfl }
-  continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
 
 /-- The unchanged geometric kernel is identified by the same ambient element. -/
 theorem arithmeticPreimageKernelEquiv_coe_apply

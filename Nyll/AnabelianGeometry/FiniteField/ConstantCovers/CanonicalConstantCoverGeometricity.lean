@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,10 +50,7 @@ end AlgebraicGeometry.FiniteEtale
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{uGeom}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 variable (k κ Ω : Type uGeom) [Field k] [Finite k] [Field κ] [Field Ω]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -116,7 +113,7 @@ theorem isGeometric_iff_canonicalConstantCover :
       reparametrizedArithmetic (arithmeticFirstProjection π) G a (φ x) =
         arithmeticFirstProjection πE x :=
     constantCoverGenericFirstQuotientEquiv_arithmetic k κ Ω (j ≫ c) E G hfix a ha x
-  let ρ' := (ContinuousMonoidHom.toContinuousMonoidHom φ).comp ρE
+  let ρ' := (ContinuousMonoidHom.ofClass φ).comp ρE
   have hinclude (γ : π₁ᵉᵗ((W).left.genericExtensionMorphism Ω)) :
       (ρ' γ : ArithmeticFirstQuotient (π).toMonoidHom.ker) =
         ρ (pointedFundamentalGroupHom (W).hom ((W).left.genericExtensionMorphism Ω)

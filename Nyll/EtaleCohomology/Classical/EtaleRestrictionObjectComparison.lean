@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -16,6 +16,8 @@ The original restriction functors and their actual comparison on coefficient sec
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -37,13 +39,13 @@ private theorem etaleRestrictionCongr_hom_app
     ((etaleRestrictionCongr h).hom.app F).hom.app (op Z) =
       F.obj.map (MorphismProperty.Over.homMk
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-        (A := (etalePostcompose g).obj Z) (B := (etalePostcompose f).obj Z)
+        (A := (smallEtaleCompose g).obj Z) (B := (smallEtaleCompose f).obj Z)
         (𝟙 Z.left) (by
           change (𝟙 Z.left) ≫ (Z.hom ≫ f) = Z.hom ≫ g
           exact (Category.id_comp _).trans
             (congrArg (fun k : U ⟶ X => Z.hom ≫ k) h))).op := by
   cases h
-  change 𝟙 _ = F.obj.map (𝟙 (op ((etalePostcompose f).obj Z)))
+  change 𝟙 _ = F.obj.map (𝟙 (op ((smallEtaleCompose f).obj Z)))
   exact (F.obj.map_id _).symm
 
 variable {X : Scheme.{u}} {V W : X.Etale} (g : W ⟶ V)
@@ -59,8 +61,8 @@ def etaleRestrictionObjectIso :
 
 /-- The actual site arrow comparing restriction along an étale object morphism. -/
 def etaleRestrictionObjectSiteMap (Z : W.left.Etale) :
-    (etalePostcompose W.hom).obj Z ⟶
-      (etalePostcompose V.hom).obj ((etalePostcompose g.left).obj Z) :=
+    (smallEtaleCompose W.hom).obj Z ⟶
+      (smallEtaleCompose V.hom).obj ((smallEtaleCompose g.left).obj Z) :=
   MorphismProperty.Over.homMk
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
     (𝟙 Z.left) (by
@@ -81,8 +83,8 @@ theorem etaleRestrictionObjectIso_hom_app
       (op Z) = F.obj.map c.hom.op := by
     change F.obj.map c.hom.op ≫ 𝟙 _ = _
     exact Category.comp_id _
-  let d : (etalePostcompose W.hom).obj Z ⟶
-      (etalePostcompose (g.left ≫ V.hom)).obj Z :=
+  let d : (smallEtaleCompose W.hom).obj Z ⟶
+      (smallEtaleCompose (g.left ≫ V.hom)).obj Z :=
     MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
       (𝟙 Z.left) (by
@@ -103,8 +105,8 @@ theorem etaleRestrictionObjectIso_hom_app
         (show g.left ≫ V.hom = W.hom from g.w)).hom.app F).hom.app (op Z) = _
   rw [hc, hd]
   exact (F.obj.map_comp c.hom.op d.op).symm.trans
-    (congrArg (fun a : (etalePostcompose W.hom).obj Z ⟶
-        (etalePostcompose V.hom).obj ((etalePostcompose g.left).obj Z) =>
+    (congrArg (fun a : (smallEtaleCompose W.hom).obj Z ⟶
+        (smallEtaleCompose V.hom).obj ((smallEtaleCompose g.left).obj Z) =>
       F.obj.map a.op) hsite)
 
 end EtaleCohomology

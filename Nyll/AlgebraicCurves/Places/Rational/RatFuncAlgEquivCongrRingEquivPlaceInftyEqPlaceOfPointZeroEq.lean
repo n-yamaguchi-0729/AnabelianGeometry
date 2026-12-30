@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_exists_algEquiv_congrRingEquiv_placeInfty_eq_placeOfPoint_zero_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,13 +11,13 @@ public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.AlgebraicCurves.Places.Rational.Infinity
 public import Nyll.SchemeTheory.FunctionFields.RatFuncAlgEquivApplyXEqMoebius
 public import Nyll.AlgebraicCurves.Places.Rational.Classification
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
 
-/-!
-# Rational Function Field exists alg Equiv congr Ring Equiv place Infty eq place Of Point
-zero eq
--/
+import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
+import Nyll.AlgebraicCurves.Places.RingEquiv
+
+/-! # A rational coordinate with prescribed pole and zero -/
 
 public section
 
@@ -39,73 +33,97 @@ open AlgebraicCurve.RationalFunctionField
 variable {K : Type*} [Field K]
 
 theorem ord_congr_symm (ψ : RatFunc K ≃ₐ[K] RatFunc K) (u : Place K (RatFunc K)) (g : RatFunc K) :
-    (Place.congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a) u).ord g = u.ord (ψ g) :=
-      by
-  have h := Place.ord_congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a) u (ψ g)
-  have e : ψ.symm.toRingEquiv (ψ g) = g := ψ.symm_apply_apply g
-  rw [e] at h
-  exact h
+    (Place.congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a) u).ord g =
+      u.ord (ψ g) := by
+  calc
+    (Place.congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a) u).ord g =
+        (Place.congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a) u).ord
+          (ψ.symm (ψ g)) := by rw [ψ.symm_apply_apply]
+    _ = _ := Place.ord_congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a) u (ψ g)
 
 theorem algebraMap_X_sub_C (b : K) :
     algebraMap (Polynomial K) (RatFunc K) (Polynomial.X - Polynomial.C b) = RatFunc.X - RatFunc.C b
       := by
-  rw [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
+  exact (map_sub (algebraMap (Polynomial K) (RatFunc K)) Polynomial.X (Polynomial.C b)).trans
+    (congrArg₂ (· - ·) RatFunc.algebraMap_X (RatFunc.algebraMap_C b))
+
+theorem X_sub_C_ne_zero (b : K) : (RatFunc.X - RatFunc.C b : RatFunc K) ≠ 0 := by
+  rw [← algebraMap_X_sub_C]
+  exact RatFunc.algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero b)
+
+theorem ord_placeOfPoint_X_sub_C_self (b : K) : (placeOfPoint K b).ord (RatFunc.X - RatFunc.C b) =
+  1 := by
+  rw [← algebraMap_X_sub_C, ord_placeOfPoint_algebraMap b (Polynomial.X_sub_C_ne_zero b),
+    Polynomial.rootMultiplicity_X_sub_C_self, Nat.cast_one]
+
+theorem ord_placeOfPoint_zero_X : (placeOfPoint K (0 : K)).ord (RatFunc.X : RatFunc K) = 1 := by
+  simpa only [map_zero, sub_zero] using ord_placeOfPoint_X_sub_C_self (0 : K)
 
 variable [DecidableEq (RatFunc K)]
+
+theorem ord_placeInfty_X_sub_C (b : K) : (placeInfty K).ord (RatFunc.X - RatFunc.C b) = -1 := by
+  rw [← algebraMap_X_sub_C, ord_placeInfty_algebraMap (Polynomial.X_sub_C_ne_zero b),
+    Polynomial.natDegree_X_sub_C, Nat.cast_one]
 
 theorem ord_X_sub_C' (b : K) (v : Place K (RatFunc K)) :
     v.ord (RatFunc.X - RatFunc.C b) =
       (Finsupp.single (placeOfPoint K b) (1 : ℤ) + Finsupp.single (placeInfty K) (-1 : ℤ)) v := by
-  rw [← algebraMap_X_sub_C]; exact AlgebraicCurve.RationalFunctionField.ord_X_sub_C K b v
-
-omit [DecidableEq (RatFunc K)] in
-theorem ord_placeOfPoint_X_sub_C_self (b : K) : (placeOfPoint K b).ord (RatFunc.X - RatFunc.C b) =
-  1 := by
-  classical
-  rw [ord_X_sub_C', Finsupp.add_apply]
-  have h := AlgebraicCurve.RationalFunctionField.placeOfPoint_ne_placeInfty K b
-  rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne h, add_zero]
-
-omit [DecidableEq (RatFunc K)] in
-theorem ord_placeOfPoint_zero_X : (placeOfPoint K (0 : K)).ord (RatFunc.X : RatFunc K) = 1 := by
-  classical
-  have h := ord_placeOfPoint_X_sub_C_self (K := K) (0 : K)
-  rwa [map_zero, sub_zero] at h
-
-theorem ord_placeInfty_X_sub_C (b : K) : (placeInfty K).ord (RatFunc.X - RatFunc.C b) = -1 := by
-  rw [ord_X_sub_C', Finsupp.add_apply]
-  have h := AlgebraicCurve.RationalFunctionField.placeOfPoint_ne_placeInfty K b
-  rw [Finsupp.single_eq_of_ne h.symm, Finsupp.single_eq_same, zero_add]
-
-omit [DecidableEq (RatFunc K)] in
-theorem ord_placeOfPoint_X_sub_C_of_ne {b b' : K} (hb : b ≠ b') :
-    (placeOfPoint K b').ord (RatFunc.X - RatFunc.C b) = 0 := by
-  classical
-  rw [ord_X_sub_C', Finsupp.add_apply]
-  have h := AlgebraicCurve.RationalFunctionField.placeOfPoint_ne_placeInfty K b'
-  have h1 : placeOfPoint K b ≠ placeOfPoint K b' := fun e => hb
-    (AlgebraicCurve.RationalFunctionField.placeOfPoint_injective K e)
-  rw [Finsupp.single_eq_of_ne h1.symm, Finsupp.single_eq_of_ne h, add_zero]
-
-omit [DecidableEq (RatFunc K)] in
-theorem X_sub_C_ne_zero (b : K) : (RatFunc.X - RatFunc.C b : RatFunc K) ≠ 0 := by
-  classical
-  intro h0
-  have h := ord_placeInfty_X_sub_C (K := K) b
-  rw [h0, Place.ord_zero] at h
-  norm_num at h
+  exact (congrArg v.ord (algebraMap_X_sub_C b).symm).trans (ord_X_sub_C K b v)
 
 omit [DecidableEq (RatFunc K)] in
 theorem eq_placeOfPoint_of_ord_pos (u : Place K (RatFunc K)) (b : K)
     (hu : 0 < u.ord (RatFunc.X - RatFunc.C b)) : u = placeOfPoint K b := by
   classical
-  by_contra hne
-  rw [ord_X_sub_C', Finsupp.add_apply] at hu
-  have h1 : (Finsupp.single (placeOfPoint K b) (1 : ℤ)) u = 0 := by
-    rw [Finsupp.single_apply, ite_eq_right (Ne.symm hne)]
-  have h2 : (Finsupp.single (placeInfty K) (-1 : ℤ)) u ≤ 0 := by
-    rw [Finsupp.single_apply]; split_ifs <;> norm_num
-  omega
+  by_cases h : u = placeInfty K
+  · rw [h, ord_placeInfty_X_sub_C] at hu
+    omega
+  rw [ord_X_sub_C', add_apply, Finsupp.single_eq_of_ne h, add_zero] at hu
+  by_contra ne
+  rw [Finsupp.single_eq_of_ne ne] at hu
+  exact lt_irrefl _ hu
+
+omit [DecidableEq (RatFunc K)] in
+theorem ord_placeOfPoint_X_sub_C_of_ne {b b' : K} (hb : b ≠ b') :
+    (placeOfPoint K b').ord (RatFunc.X - RatFunc.C b) = 0 := by
+  classical
+  have nonneg := (placeOfPoint K b').ord_nonneg_of_mem
+    (algebraMap_polynomial_mem_of_ne_placeInfty K (placeOfPoint_ne_placeInfty K b')
+      (Polynomial.X - Polynomial.C b))
+  rw [algebraMap_X_sub_C] at nonneg
+  exact le_antisymm (le_of_not_gt fun pos =>
+    hb ((placeOfPoint_injective K (eq_placeOfPoint_of_ord_pos _ b pos)).symm)) nonneg
+
+/-- Use the ratio of the two linear factors, omitting the factor for infinity. -/
+private theorem coordinate (v w : Place K (RatFunc K)) (hne : v ≠ w)
+    (hv : v = placeInfty K ∨ ∃ c, v = placeOfPoint K c)
+    (hw : w = placeInfty K ∨ ∃ d, w = placeOfPoint K d) :
+    ∃ φ : RatFunc K ≃ₐ[K] RatFunc K, v.ord (φ RatFunc.X) = -1 ∧ w.ord (φ RatFunc.X) = 1 := by
+  rcases hv with rfl | ⟨c, rfl⟩ <;> rcases hw with rfl | ⟨d, rfl⟩
+  · exact (hne rfl).elim
+  · obtain ⟨φ, hφ⟩ := RatFunc.exists_algEquiv_apply_X_eq_moebius (1 : K) (-d) 0 1 (by norm_num)
+    refine ⟨φ, ?_⟩
+    rw [hφ, map_one, map_zero, map_neg, one_mul, zero_mul, zero_add, div_one, ← sub_eq_add_neg]
+    exact ⟨ord_placeInfty_X_sub_C d, ord_placeOfPoint_X_sub_C_self d⟩
+  · obtain ⟨φ, hφ⟩ := RatFunc.exists_algEquiv_apply_X_eq_moebius (0 : K) 1 1 (-c) (by norm_num)
+    refine ⟨φ, ?_⟩
+    rw [hφ, map_one, map_zero, map_neg, one_mul, zero_mul, zero_add, one_div,
+      ← sub_eq_add_neg, Place.ord_inv, Place.ord_inv, ord_placeOfPoint_X_sub_C_self,
+      ord_placeInfty_X_sub_C, neg_neg]
+    exact ⟨rfl, rfl⟩
+  · have hcd : c ≠ d := fun h => hne (congrArg (placeOfPoint K) h)
+    obtain ⟨φ, hφ⟩ := RatFunc.exists_algEquiv_apply_X_eq_moebius (1 : K) (-d) 1 (-c)
+      (by rw [one_mul, mul_one]; exact sub_ne_zero.mpr (fun h => hcd (neg_inj.mp h)))
+    have order (u : Place K (RatFunc K)) : u.ord (φ RatFunc.X) =
+        u.ord (RatFunc.X - RatFunc.C d) - u.ord (RatFunc.X - RatFunc.C c) := by
+      rw [hφ, map_one, one_mul, map_neg, map_neg, ← sub_eq_add_neg, ← sub_eq_add_neg,
+        div_eq_mul_inv, u.ord_mul (X_sub_C_ne_zero d) (inv_ne_zero (X_sub_C_ne_zero c)),
+        u.ord_inv]
+      exact (sub_eq_add_neg _ _).symm
+    refine ⟨φ, ?_⟩
+    rw [order, order, ord_placeOfPoint_X_sub_C_self, ord_placeOfPoint_X_sub_C_self,
+      ord_placeOfPoint_X_sub_C_of_ne hcd, ord_placeOfPoint_X_sub_C_of_ne hcd.symm,
+      zero_sub, sub_zero]
+    exact ⟨rfl, rfl⟩
 
 end LMOB
 
@@ -113,8 +131,6 @@ end RationalFunctionField_exists_algEquiv_congrRingEquiv_placeInfty_eq_placeOfPo
 end AlgebraicCurves.Places.Rational.Proofs
 
 namespace AlgebraicCurve.RationalFunctionField
-
-
 
 open _root_.AlgebraicCurves.Places.Rational.Proofs in
 open RationalFunctionField_exists_algEquiv_congrRingEquiv_placeInfty_eq_placeOfPoint_zero_eq in
@@ -131,101 +147,23 @@ theorem exists_algEquiv_congrRingEquiv_placeInfty_eq_placeOfPoint_zero_eq
         k) = v ∧
       Place.congrRingEquiv φ.toRingEquiv (fun a => φ.commutes a)
         (RationalFunctionField.placeOfPoint k 0) = w := by
-  classical
-  suffices H : ∃ ψ : RatFunc k ≃ₐ[k] RatFunc k,
-      Place.congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a)
-        (RationalFunctionField.placeInfty k) = v ∧
-      Place.congrRingEquiv ψ.symm.toRingEquiv (fun a => ψ.symm.commutes a)
-        (RationalFunctionField.placeOfPoint k 0) = w by
-    obtain ⟨ψ, h⟩ := H
-    exact ⟨ψ.symm, h⟩
-  have hX0 : (RatFunc.X : RatFunc k) ≠ 0 := RatFunc.X_ne_zero
-  have hC : ∀ (ψ : RatFunc k ≃ₐ[k] RatFunc k) (a : k), ψ (RatFunc.C a) = RatFunc.C a := fun ψ a =>
-    ψ.commutes a
-  have hX1 : (RatFunc.X + 1 : RatFunc k) = RatFunc.X - RatFunc.C (-1) :=
-    by rw [map_neg, map_one, sub_neg_eq_add]
-  have hX1ne : (RatFunc.X + 1 : RatFunc k) ≠ 0 := by rw [hX1]; exact LMOB.X_sub_C_ne_zero (-1)
-  rcases hv with rfl | ⟨c, rfl⟩ <;> rcases hw with rfl | ⟨d, rfl⟩
-  · exact absurd rfl hvw
-  · obtain ⟨ψ, hψ⟩ := RatFunc.exists_algEquiv_apply_X_eq_moebius (1 : k) d 0 1 (by norm_num)
-    have hψX : ψ RatFunc.X = RatFunc.X + RatFunc.C d := by
-      rw [hψ, map_one, map_zero, one_mul, zero_mul, zero_add, div_one]
-    refine ⟨ψ, ?_, ?_⟩
-    · apply RationalFunctionField.eq_placeInfty_of_ord_X_neg
-      rw [LMOB.ord_congr_symm, hψX,
-        show (RatFunc.X + RatFunc.C d : RatFunc k) = RatFunc.X - RatFunc.C (-d)
-          by rw [map_neg, sub_neg_eq_add],
-        LMOB.ord_placeInfty_X_sub_C]
-      norm_num
-    · apply LMOB.eq_placeOfPoint_of_ord_pos
-      rw [LMOB.ord_congr_symm, map_sub, hC, hψX, add_sub_cancel_right, LMOB.ord_placeOfPoint_zero_X]
-      norm_num
-  · obtain ⟨ψ, hψ⟩ := RatFunc.exists_algEquiv_apply_X_eq_moebius c (1 : k) 1 0 (by norm_num)
-    have hψX : ψ RatFunc.X = (RatFunc.C c * RatFunc.X + 1) / RatFunc.X := by
-      rw [hψ, map_one, map_zero, one_mul, add_zero]
-    refine ⟨ψ, ?_, ?_⟩
-    · apply LMOB.eq_placeOfPoint_of_ord_pos
-      rw [LMOB.ord_congr_symm, map_sub, hC, hψX]
-      have hid : ((RatFunc.C c * RatFunc.X + 1) / RatFunc.X - RatFunc.C c : RatFunc k) =
-        (RatFunc.X)⁻¹ := by
-        field_simp
-        ring
-      rw [hid, Place.ord_inv, RationalFunctionField.ord_placeInfty_X]
-      norm_num
-    · apply RationalFunctionField.eq_placeInfty_of_ord_X_neg
-      rw [LMOB.ord_congr_symm, hψX]
-      by_cases hc : c = 0
-      · subst hc
-        rw [map_zero, zero_mul, zero_add, one_div, Place.ord_inv, LMOB.ord_placeOfPoint_zero_X]
-        norm_num
-      · have hCc : (RatFunc.C c : RatFunc k) ≠ 0 := (map_ne_zero RatFunc.C).mpr hc
-        have hfac : (RatFunc.C c * RatFunc.X + 1 : RatFunc k) = RatFunc.C c * (RatFunc.X -
-          RatFunc.C (-c⁻¹)) := by
-          rw [map_neg, map_inv₀, sub_neg_eq_add, mul_add, mul_inv_cancel₀ hCc]
-        have hnum : (RatFunc.C c * RatFunc.X + 1 : RatFunc k) ≠ 0 := by
-          rw [hfac]; exact mul_ne_zero hCc (LMOB.X_sub_C_ne_zero _)
-        have hcord : (placeOfPoint k 0).ord (RatFunc.C c) = 0 := by
-          rw [← RatFunc.algebraMap_eq_C, Place.ord_algebraMap]
-        rw [div_eq_mul_inv, Place.ord_mul _ hnum (inv_ne_zero hX0), Place.ord_inv, hfac,
-          Place.ord_mul _ hCc (LMOB.X_sub_C_ne_zero _), hcord,
-          LMOB.ord_placeOfPoint_X_sub_C_of_ne (b := -c⁻¹) (b' := 0) (neg_ne_zero.mpr (inv_ne_zero
-            hc)),
-          LMOB.ord_placeOfPoint_zero_X]
-        norm_num
-  · have hcd : c ≠ d := fun h => hvw (by rw [h])
-    obtain ⟨ψ, hψ⟩ := RatFunc.exists_algEquiv_apply_X_eq_moebius c d 1 1
-      (by rw [mul_one, mul_one]; exact sub_ne_zero.mpr hcd)
-    have hψX : ψ RatFunc.X = (RatFunc.C c * RatFunc.X + RatFunc.C d) / (RatFunc.X + 1) := by
-      rw [hψ, map_one, one_mul]
-    have hcd' : (RatFunc.C (d - c) : RatFunc k) ≠ 0 := (map_ne_zero RatFunc.C).mpr (sub_ne_zero.mpr
-      (Ne.symm hcd))
-    have hcd'' : (RatFunc.C (c - d) : RatFunc k) ≠ 0 := (map_ne_zero RatFunc.C).mpr
-      (sub_ne_zero.mpr hcd)
-    refine ⟨ψ, ?_, ?_⟩
-    · apply LMOB.eq_placeOfPoint_of_ord_pos
-      rw [LMOB.ord_congr_symm, map_sub, hC, hψX]
-      have hid : ((RatFunc.C c * RatFunc.X + RatFunc.C d) / (RatFunc.X + 1) - RatFunc.C c : RatFunc
-        k)
-          = RatFunc.C (d - c) * (RatFunc.X + 1)⁻¹ := by
-        rw [map_sub]
-        field_simp
-        ring
-      rw [hid, Place.ord_mul _ hcd' (inv_ne_zero hX1ne), Place.ord_inv,
-        ← RatFunc.algebraMap_eq_C, Place.ord_algebraMap, hX1, LMOB.ord_placeInfty_X_sub_C]
-      norm_num
-    · apply LMOB.eq_placeOfPoint_of_ord_pos
-      rw [LMOB.ord_congr_symm, map_sub, hC, hψX]
-      have hid : ((RatFunc.C c * RatFunc.X + RatFunc.C d) / (RatFunc.X + 1) - RatFunc.C d : RatFunc
-        k)
-          = RatFunc.C (c - d) * RatFunc.X * (RatFunc.X + 1)⁻¹ := by
-        rw [map_sub]
-        field_simp
-        ring
-      rw [hid, Place.ord_mul _ (mul_ne_zero hcd'' hX0) (inv_ne_zero hX1ne), Place.ord_mul _ hcd''
-        hX0, Place.ord_inv,
-        ← RatFunc.algebraMap_eq_C, Place.ord_algebraMap, hX1,
-        LMOB.ord_placeOfPoint_X_sub_C_of_ne (b := -1) (b' := 0) (neg_ne_zero.mpr one_ne_zero),
-        LMOB.ord_placeOfPoint_zero_X]
-      norm_num
+  obtain ⟨φ, pole, zero⟩ := LMOB.coordinate v w hvw hv hw
+  let e := Place.congrEquiv φ.symm.toRingEquiv (fun a => φ.symm.commutes a)
+  refine ⟨φ, ?_, ?_⟩
+  · change e.symm (placeInfty k) = v
+    apply e.symm_apply_eq.mpr
+    symm
+    apply eq_placeInfty_of_ord_X_neg
+    rw [show (e v).ord RatFunc.X = v.ord (φ RatFunc.X) from LMOB.ord_congr_symm φ v _,
+      pole]
+    norm_num
+  · change e.symm (placeOfPoint k 0) = w
+    apply e.symm_apply_eq.mpr
+    symm
+    apply LMOB.eq_placeOfPoint_of_ord_pos
+    rw [map_zero, sub_zero,
+      show (e w).ord RatFunc.X = w.ord (φ RatFunc.X) from LMOB.ord_congr_symm φ w _, zero]
+    exact zero_lt_one
+
 end AlgebraicCurve.RationalFunctionField
 end ProofImplementation

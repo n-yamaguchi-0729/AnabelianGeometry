@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,7 +22,7 @@ public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveRingEquivFunctionF
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AlgebraicClosure
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 public import Nyll.AnabelianGeometry.FiniteField.GenusZeroConstantModel
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.SchemeTheory.Normalization.FiniteSeparable
 
 /-! # The cuspidal inertia reconstruction theorem for the original curves -/
@@ -41,10 +41,8 @@ namespace EtaleFundamentalGroups.Tame
 private theorem normal_and_noetherian_of_smooth_to_field
     {K : Type} [Field K] {X : Scheme} [IsIntegral X]
     (f : X ⟶ Spec (.of K)) [Smooth f] : IsNormalIntegral X ∧ IsLocallyNoetherian X := by
-  let : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   exact ⟨IsNormalIntegral.of_stalks X
-    (fun a => (Smooth.isDomain_and_isIntegrallyClosed_stalk f a).2),
+    (fun a => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field f a).2),
     LocallyOfFiniteType.isLocallyNoetherian f⟩
 
 private theorem originalGeometricOpen_normal_and_noetherian

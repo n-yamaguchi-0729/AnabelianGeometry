@@ -54,7 +54,7 @@ private local instance constantSpecOver :
 def finiteFieldGeometricPoint (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of Ω))) g) :
     L.AlgPoints hc Ω :=
   AlgPoints.ofPoint ⟨(baseChangePointToBase b x).val, by
-    simpa only [Category.id_comp] using (baseChangePointToBase b x).property⟩
+    simpa only [Category.id_comp] using! (baseChangePointToBase b x).property⟩
 
 omit [Fintype k] [Algebra.IsAlgebraic k Ω] [IsAlgClosed Ω] in
 /-- Every actual algebra-valued point is represented by a geometric point of the base change. -/
@@ -63,7 +63,7 @@ theorem finiteFieldGeometricPoint_surjective :
   intro y
   let y' : SchemeHomOver (𝟙 (Spec (CommRingCat.of Ω)) ≫ b) f :=
     ⟨(AlgPoints.toPoint y).val, by
-      simpa only [Category.id_comp] using (AlgPoints.toPoint y).property⟩
+      simpa only [Category.id_comp] using! (AlgPoints.toPoint y).property⟩
   refine ⟨baseChangePointOfBase b y', ?_⟩
   apply AlgPoints.toPoint_injective
   exact Subtype.ext (pullback.lift_fst _ _ _)
@@ -97,7 +97,7 @@ theorem finiteFieldGeometricPoint_langMap_apply (β : SchemeHomOver g g)
     ((L.baseChange b).comp_langMap (hc.baseChange b) β x)
   rw [baseChangePointToBase_mul, baseChangePointToBase_inv] at h
   simp only [finiteFieldGeometricPoint, sub_eq_add_neg, AlgPoints.toPoint_add,
-    AlgPoints.toPoint_neg, AlgPoints.toPoint_ofPoint]
+    AlgPoints.toPoint_neg]
   exact h.trans (mul_inv_change_base L (Category.id_comp b) _ _)
 
 omit [IsAlgClosed Ω] in

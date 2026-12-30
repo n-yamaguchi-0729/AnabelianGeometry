@@ -30,6 +30,8 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 variable {X : Scheme.{u}} [ConnectedSpace X] (A : AddCommGrpCat.{u}) [Finite A]
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ X)
 
@@ -63,7 +65,8 @@ theorem finiteH1CharacterEquiv_naturality
     let : DiscreteTopology (Multiplicative B) := ⟨rfl⟩
     (discreteCoefficientHom α.hom).comp (finiteH1CharacterEquiv A ξ a).toMul =
       (finiteH1CharacterEquiv B ξ
-        (Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map α) 1 a)).toMul :=
+        (Sheaf.H.map.{u}
+          ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map α) 1 a)).toMul :=
   h1Character_naturality α ξ a
 
 /-- The finite H¹ comparison as an additive map on the actual topological

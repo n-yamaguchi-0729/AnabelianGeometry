@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
+public import Nyll.SchemeTheory.Divisors.CartierProducts
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.EffectiveCartierIdeal
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
@@ -39,21 +39,21 @@ theorem IsEffectiveCartier.isInvertible
     I.IsInvertible := by
   intro x
   obtain ⟨U, hxU, f, hf, hIf⟩ := hI x
-  let h : X.basicOpen (1 : Γ(X, U.1)) ≤ U.1 := X.basicOpen_le 1
-  let g : Γ(X, X.affineBasicOpen (1 : Γ(X, U.1))) :=
+  let h : X.basicOpen (1 : Γ(X, U.val)) ≤ U.val := X.basicOpen_le 1
+  let g : Γ(X, X.affineBasicOpen (1 : Γ(X, U.val))) :=
     X.presheaf.map (homOfLE h).op f
-  have hf' : f ∈ nonZeroDivisors Γ(X, U.1) :=
+  have hf' : f ∈ nonZeroDivisors Γ(X, U.val) :=
     mem_nonZeroDivisors_iff.mpr
       ⟨fun a ha => hf.left (ha.trans (mul_zero f).symm),
        fun a ha => hf.right (ha.trans (zero_mul f).symm)⟩
-  have hg : g ∈ nonZeroDivisors Γ(X, X.affineBasicOpen (1 : Γ(X, U.1))) := by
-    have := U.2.isLocalization_basicOpen (1 : Γ(X, U.1))
+  have hg : g ∈ nonZeroDivisors Γ(X, X.affineBasicOpen (1 : Γ(X, U.val))) := by
+    have := U.property.isLocalization_basicOpen (1 : Γ(X, U.val))
     exact IsLocalization.nonZeroDivisors_le_comap
-      (M := Submonoid.powers (1 : Γ(X, U.1)))
-      (S := Γ(X, X.basicOpen (1 : Γ(X, U.1)))) hf'
+      (M := Submonoid.powers (1 : Γ(X, U.val)))
+      (S := Γ(X, X.basicOpen (1 : Γ(X, U.val)))) hf'
   refine ⟨U, 1, ?_, g, hg, ?_⟩
   · simpa only [Scheme.basicOpen_one] using hxU
-  · rw [← I.map_ideal (U := X.affineBasicOpen (1 : Γ(X, U.1))) (V := U) h,
+  · rw [← I.map_ideal (U := X.affineBasicOpen (1 : Γ(X, U.val))) (V := U) h,
       hIf, Ideal.map_span, Set.image_singleton]
     rfl
 
@@ -63,5 +63,14 @@ theorem isEffectiveCartier_iff_isInvertible
     {X : Scheme.{u}} (I : X.IdealSheafData) :
     I.IsEffectiveCartier ↔ I.IsInvertible :=
   ⟨IsEffectiveCartier.isInvertible, IsInvertible.isEffectiveCartier⟩
+
+variable {X : Scheme.{u}}
+
+theorem isInvertible_top : (⊤ : X.IdealSheafData).IsInvertible :=
+  isEffectiveCartier_top.isInvertible
+
+theorem IsInvertible.mul {I J : X.IdealSheafData} (hI : I.IsInvertible) (hJ : J.IsInvertible) :
+    (I * J).IsInvertible :=
+  (hI.isEffectiveCartier.mul hJ.isEffectiveCartier).isInvertible
 
 end AlgebraicGeometry.Scheme.IdealSheafData

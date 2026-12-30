@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,8 @@ public import Nyll.AnabelianGeometry.WeightFiltration.PrimaryArithmeticNumerics
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedModels.TameMarkedGeometricPrimary
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoPrimeSetConstantRestriction
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteIntermediateFieldSection
+public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticNumericalBaseChange
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-! # Characteristic-zero type invariants through a common finite constant extension -/
 
@@ -27,62 +28,17 @@ open ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace AnabelianGeometry.WeightFiltration
 
-private def constantOpenMap {T T' C U : Scheme} (a : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
-    pullback a (i ≫ c) ⟶ pullback c a :=
-  coefficientModelMap a c i ≫ (pullbackSymmetry a c).hom
-
-private theorem constantOpenMap_snd
-    {T T' C U : Scheme} (a : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
-    constantOpenMap a c i ≫ pullback.snd c a = pullback.fst a (i ≫ c) := by
-  simp only [constantOpenMap, Category.assoc, pullbackSymmetry_hom_comp_snd,
-    coefficientModelMap, pullback.lift_fst]
-
-private theorem constantOpenMap_fst
-    {T T' C U : Scheme} (a : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
-    constantOpenMap a c i ≫ pullback.fst c a = pullback.snd a (i ≫ c) ≫ i := by
-  simp only [constantOpenMap, Category.assoc, pullbackSymmetry_hom_comp_fst,
-    coefficientModelMap, pullback.lift_snd]
-
-private theorem constantOpens_range
-    {T T' C U : Scheme} (a : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
-    Set.range (constantOpenMap a c i) = (pullback.fst c a) ⁻¹' Set.range i := by
-  let I := pullbackSymmetry a c
-  let J := coefficientModelMap a c i
-  let sq := coefficientBaseChange_isPullback a c i
-  have hj : sq.isoPullback.hom ≫ pullback.fst (pullback.snd a c) i = J :=
-    sq.isoPullback_hom_fst
-  have hr : Set.range J = (pullback.snd a c) ⁻¹' Set.range i := by
-    rw [← hj]
-    change Set.range ((pullback.fst (pullback.snd a c) i) ∘ sq.isoPullback.hom) = _
-    have hsurj : Function.Surjective sq.isoPullback.hom := sq.isoPullback.hom.homeomorph.surjective
-    rw [Set.range_comp, Set.range_eq_univ.mpr hsurj,
-      Set.image_univ, Scheme.Pullback.range_fst]
-  ext x
-  change x ∈ Set.range (J ≫ I.hom) ↔ pullback.fst c a x ∈ Set.range i
-  obtain ⟨y, hy⟩ := I.hom.homeomorph.surjective x
-  change I.hom y = x at hy
-  have h : pullback.fst c a (I.hom y) = pullback.snd a c y :=
-    congrArg (fun f : pullback a c ⟶ C => f y) (pullbackSymmetry_hom_comp_fst a c)
-  rw [← hy, h]
-  change _ ↔ y ∈ (pullback.snd a c) ⁻¹' Set.range i
-  rw [← hr]
-  constructor
-  · rintro ⟨z, hz⟩
-    exact ⟨z, I.hom.homeomorph.injective hz⟩
-  · rintro ⟨z, rfl⟩
-    exact ⟨z, rfl⟩
-
 private theorem geometricBoundary_constantCard
     (k κ : Type) [Field k] [Field κ] [Algebra k κ] (E : IntermediateField k κ)
     {C U : Scheme} (c : C ⟶ Spec (.of k)) (i : U ⟶ C) :
-    Nat.card (GeometricBoundaryPoint E κ (baseChange k c E) (constantOpenMap (specMap k E) c i)) =
+    Nat.card (GeometricBoundaryPoint E κ (baseChange k c E) (geometricOpenMap (specMap k E) c i)) =
       Nat.card (GeometricBoundaryPoint k κ c i) := by
   let a := specMap k E
   let b := specMap E κ
   let q := specMap k κ
   let C' := pullback c a
   let c' := pullback.snd c a
-  let j := constantOpenMap a c i
+  let j := geometricOpenMap a c i
   have hb : b ≫ a = q := by
     change specMap E κ ≫ specMap k E = specMap k κ
     rw [specMap, specMap, ← Spec.map_comp]
@@ -100,45 +56,13 @@ private theorem geometricBoundary_constantCard
   intro x
   change x.val (IsLocalRing.closedPoint κ) ∉ Set.range j ↔
     pullback.fst c a (x.val (IsLocalRing.closedPoint κ)) ∉ Set.range i
-  rw [constantOpens_range]
+  have square : IsPullback j (pullback.snd a (i ≫ c)) (pullback.fst c a) i := by
+    refine IsPullback.of_right (h₁₁ := geometricOpenMap a c i) ?_ (geometricOpenMap_fst a c i)
+      (IsPullback.of_hasPullback c a).flip
+    rw [geometricOpenMap_snd a c i]
+    exact IsPullback.of_hasPullback a (i ≫ c)
+  rw [Stacks.Hilbert.DoubledLine.range_fst_of_isPullback square]
   exact Iff.rfl
-
-private theorem exists_common_finiteGalois_sections
-    (k κ : Type) [Field k] [Field κ] [Algebra k κ] [IsGalois k κ] [IsAlgClosed κ]
-    {C₁ C₂ : Scheme} [Nonempty C₁] [Nonempty C₂]
-    (c₁ : C₁ ⟶ Spec (.of k)) (c₂ : C₂ ⟶ Spec (.of k))
-    [LocallyOfFiniteType c₁] [LocallyOfFiniteType c₂] :
-    ∃ E : IntermediateField k κ, Module.Finite k E ∧ IsGalois k E ∧
-      Nonempty (SchemeHomOver (𝟙 (Spec (.of E))) (baseChange k c₁ E)) ∧
-      Nonempty (SchemeHomOver (𝟙 (Spec (.of E))) (baseChange k c₂ E)) := by
-  obtain ⟨F₁, hF₁, p₁, hp₁, _⟩ := Scheme.exists_finiteIntermediateField_section k κ c₁
-  obtain ⟨F₂, hF₂, p₂, hp₂, _⟩ := Scheme.exists_finiteIntermediateField_section k κ c₂
-  let : Module.Finite k F₁ := hF₁
-  let : Module.Finite k F₂ := hF₂
-  let D : IntermediateField k κ := F₁ ⊔ F₂
-  let : Module.Finite k D := IntermediateField.finiteDimensional_sup F₁ F₂
-  let E : IntermediateField k κ := IntermediateField.normalClosure k D κ
-  let : Module.Finite k E := normalClosure.is_finiteDimensional k D κ
-  let : IsGalois k E := IsGalois.normalClosure k D κ
-  have h₁ : F₁ ≤ E := le_sup_left.trans (IntermediateField.le_normalClosure D)
-  have h₂ : F₂ ≤ E := le_sup_right.trans (IntermediateField.le_normalClosure D)
-  let a₁ := IntermediateField.inclusion h₁
-  let a₂ := IntermediateField.inclusion h₂
-  let q₁ := Spec.map (CommRingCat.ofHom a₁.toRingHom) ≫ p₁
-  let q₂ := Spec.map (CommRingCat.ofHom a₂.toRingHom) ≫ p₂
-  have hq₁ : q₁ ≫ c₁ = specMap k E := by
-    change (Spec.map (CommRingCat.ofHom a₁.toRingHom) ≫ p₁) ≫ c₁ = _
-    rw [Category.assoc, hp₁, ← Spec.map_comp]
-    congr 1
-  have hq₂ : q₂ ≫ c₂ = specMap k E := by
-    change (Spec.map (CommRingCat.ofHom a₂.toRingHom) ≫ p₂) ≫ c₂ = _
-    rw [Category.assoc, hp₂, ← Spec.map_comp]
-    congr 1
-  refine ⟨E, inferInstance, inferInstance, ⟨?_⟩, ⟨?_⟩⟩
-  · exact ⟨pullback.lift q₁ (𝟙 _) (hq₁.trans (Category.id_comp _).symm),
-      pullback.lift_snd _ _ _⟩
-  · exact ⟨pullback.lift q₂ (𝟙 _) (hq₂.trans (Category.id_comp _).symm),
-      pullback.lift_snd _ _ _⟩
 
 private theorem coefficientOpen_integral
     (k κ : Type) [Field k] [Field κ] [Algebra k κ]
@@ -282,10 +206,10 @@ theorem tameMarked_geometricGenus_and_truncatedBoundary_of_charZero
   let UE₂ : Scheme := pullback b (i₂ ≫ c₂)
   let cE₁ := baseChange k c₁ E
   let cE₂ := baseChange k c₂ E
-  let iE₁ := constantOpenMap b c₁ i₁
-  let iE₂ := constantOpenMap b c₂ i₂
-  have hiE₁ : iE₁ ≫ cE₁ = pullback.fst b (i₁ ≫ c₁) := constantOpenMap_snd b c₁ i₁
-  have hiE₂ : iE₂ ≫ cE₂ = pullback.fst b (i₂ ≫ c₂) := constantOpenMap_snd b c₂ i₂
+  let iE₁ := geometricOpenMap b c₁ i₁
+  let iE₂ := geometricOpenMap b c₂ i₂
+  have hiE₁ : iE₁ ≫ cE₁ = pullback.fst b (i₁ ≫ c₁) := geometricOpenMap_snd b c₁ i₁
+  have hiE₂ : iE₂ ≫ cE₂ = pullback.fst b (i₂ ≫ c₂) := geometricOpenMap_snd b c₂ i₂
   let : IsIntegral CE₁ := inferInstance
   let : IsIntegral CE₂ := inferInstance
   let : IsIntegral UE₁ := coefficientOpen_integral k E c₁ i₁

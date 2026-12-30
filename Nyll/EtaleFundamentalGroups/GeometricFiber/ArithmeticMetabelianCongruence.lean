@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,8 +40,8 @@ theorem arithmeticSecondDerived_map_eq
     (arithmeticSecondDerived qP.toMonoidHom.ker).map e.toMulEquiv.toMonoidHom =
       arithmeticSecondDerived qQ.toMonoidHom.ker := by
   let d := kernelContinuousMulEquiv e qP.toMonoidHom qQ.toMonoidHom he
-  let f := ContinuousMonoidHom.toContinuousMonoidHom d
-  let g := ContinuousMonoidHom.toContinuousMonoidHom d.symm
+  let f := ContinuousMonoidHom.ofClass d
+  let g := ContinuousMonoidHom.ofClass d.symm
   apply le_antisymm
   · rintro y ⟨_, ⟨z, hz, rfl⟩, rfl⟩
     exact ⟨d z, topDerived_map_le f 2 ⟨z, hz, rfl⟩, rfl⟩

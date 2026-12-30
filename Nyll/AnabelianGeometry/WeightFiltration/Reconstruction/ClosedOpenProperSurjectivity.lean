@@ -10,7 +10,6 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroupComposi
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.StrictHenselianProperFiberSurjective
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
 
 /-! # The closed open surjects onto the proper relative fundamental group -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,7 +70,7 @@ theorem mem_frobeniusValues_iff
   · rintro ⟨hx, hπx⟩
     let πD : D →ₜ* Gal(κ/k) := π.comp
       { toMonoidHom := D.subtype
-        continuous_toFun := continuous_subtype_val }
+        continuous_toFun := continuous_subtypeVal }
     obtain ⟨s, hs, hsF⟩ := exists_finiteField_section_through_frobenius
       k κ πD ⟨x, hx⟩ hπx
     let t : ArithmeticSection π (⊤ : OpenSubgroup Gal(κ/k)) :=
@@ -78,8 +78,8 @@ theorem mem_frobeniusValues_iff
           { toFun := fun γ => (s γ.val).val
             map_one' := congrArg Subtype.val s.map_one
             map_mul' := fun γ δ => congrArg Subtype.val (s.map_mul γ.val δ.val)
-            continuous_toFun := continuous_subtype_val.comp
-              (s.continuous_toFun.comp continuous_subtype_val) }
+            continuous_toFun := continuous_subtypeVal.comp
+              (s.continuous_toFun.comp continuous_subtypeVal) }
         over := fun γ => hs γ.val }
     refine ⟨t, ?_, congrArg Subtype.val hsF⟩
     rintro y ⟨γ, rfl⟩

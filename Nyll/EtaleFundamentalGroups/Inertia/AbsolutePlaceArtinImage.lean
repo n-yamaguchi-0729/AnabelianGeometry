@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -175,11 +175,7 @@ theorem absolute_place_inertia_abelian_image_eq_units
     simp only [Subgroup.map_map]
     rw [hleft, hright]
     exact hfinite
-  apply Subgroup.ext
-  intro x
-  exact (Subgroup.mem_map_iff_mem e.injective).symm.trans
-    ((congrArg (fun S : Subgroup Gal(E/K) => e x ∈ S) hmap).to_iff.trans
-      (Subgroup.mem_map_iff_mem e.injective))
+  exact Subgroup.map_injective (f := e.toMonoidHom) e.injective hmap
 
 /-- Every original continuous abelian quotient retains the same native
 inertia image and the same full local units. In particular this applies

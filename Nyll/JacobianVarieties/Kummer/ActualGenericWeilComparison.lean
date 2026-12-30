@@ -15,7 +15,7 @@ public import Nyll.JacobianVarieties.Pic0.DivisorialWeilPairingDataAlgClosed
 public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelGeometricGenericLift
 public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelGenericPointEvaluation
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.CurveModelSemilinearFixedField
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.GenericPointMemPreimageCompPullbackFst
+public import Nyll.SchemeTheory.FunctionFields.Functoriality
 public import Nyll.AlgebraicCurves.Places.Evaluation.EvalAtMapEqComapEq
 public import Nyll.ProCGroups.Abelian.FullTateModule
 
@@ -53,10 +53,9 @@ attribute [local instance]
   SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupDivisor
   SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupPic0
 
-/-- Actual Abel--Jacobi multiplication monodromy and the actual curve
-Kummer character agree through the divisorial Weil pairing at the generic
-point. All action and pairing comparisons are conclusions of geometry. -/
-theorem exists_actual_abelJacobi_generic_weil_kummer
+section GenericPoint
+
+variable
     {K F₀ : Type u} [Field K] [IsAlgClosed K]
     [Field F₀] [Algebra K F₀] [IsCurveOver K F₀]
     (M₀ : CurveModel K F₀)
@@ -81,12 +80,12 @@ theorem exists_actual_abelJacobi_generic_weil_kummer
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (M : CurveModel Ω F) (eC : M.C ≅ pullback M₀.toBase (specMap K Ω))
     (heC : eC.hom ≫ pullback.snd M₀.toBase (specMap K Ω) = M.toBase)
     (hsq : ∀ (U : M₀.C.Opens) [Nonempty (Scheme.Opens.toScheme U)]
@@ -97,6 +96,12 @@ theorem exists_actual_abelJacobi_generic_weil_kummer
         ((eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω)) ⁻¹ᵁ U)
         (((eC.hom ≫ pullback.fst M₀.toBase (specMap K Ω)).app U).hom r)) =
       algebraMap F₀ F (M₀.ffEquiv.symm (M₀.C.germToFunctionField U r)))
+
+include hbase hfg hfg' hgen hclass heC hsq in
+/-- Actual Abel--Jacobi multiplication monodromy and the actual curve
+Kummer character agree through the divisorial Weil pairing at the generic
+point. All action and pairing comparisons are conclusions of geometry. -/
+theorem exists_actual_abelJacobi_generic_weil_kummer
     (n : ℕ+) (hn : IsUnit ((n : ℕ) : K))
     (w : DivisorialWeilPairingData K F₀ (n : ℕ))
     (a : Pic0.torsion K F₀ (n : ℕ)) :
@@ -109,15 +114,15 @@ theorem exists_actual_abelJacobi_generic_weil_kummer
     ∀ (e₀ : Pic0 K F₀ ≃+ G.AlgPoints hc K)
       (τn : Pic0.torsion K F₀ (n : ℕ) ≃+
         ProCGroups.torsionLevel (G.AlgPoints hc K) n),
-      (∀ t, (τn t).1 = e₀ t.1) →
+      (∀ t, (τn t).val = e₀ t.val) →
       (∀ v : SchemeHomOver (𝟙 (Spec (.of K))) M₀.toBase,
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).1 = v.1 ≫ aj.1) →
-    ∀ (τ : FiniteEtale.fiber (η ≫ q ≫ aj.1) ≅
-        FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
-      (_ : (FiniteEtale.fiber (η ≫ q ≫ aj.1)).obj
+          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).val = v.val ≫ aj.val) →
+    ∀ (τ : FiniteEtale.fiber (η ≫ q ≫ aj.val) ≅
+        FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
+      (_ : (FiniteEtale.fiber (η ≫ q ≫ aj.val)).obj
         (RelativeGroupLaw.UnitMultiplication.cover G hc ⟨n, hn⟩)),
     ∃ u : Pic0.kummerUnits K F₀ n,
       Multiplicative.toAdd (Pic0.kummerClass n u) = a ∧
@@ -125,7 +130,7 @@ theorem exists_actual_abelJacobi_generic_weil_kummer
         w.pair a (τn.symm
           (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
             (continuousConjAut τ
-              (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+              (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
                 (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) σ))))) =
           ((M₀.kummerMonodromyCharacter n u hn (η ≫ q)
             (FiniteEtale.fundamentalGroupHom q η
@@ -174,25 +179,21 @@ existsUnique_point_and_ord_eq_and_ord_eq_zero_of_iso_pullback_of_ffEquiv_symm_ge
   have hfn : f ≠ 0 := (map_ne_zero _).mpr hf
   have hfdiv (v : Place Ω F) : v.ord f = (n : ℤ) * Dc v :=
     ord_map_eq_mul_con hfg hfg' hgen (n : ℕ) (Dv : Divisor K F₀) (u.val : F₀) hf hdiv v
+  have hφu : φ (M₀.ffEquiv (u.val : F₀)) = f :=
+    congrArg (algebraMap F₀ F) (M₀.ffEquiv.symm_apply_apply (u.val : F₀))
   have hfx : (M.pointEquivPlace x).evalAt f =
       algebraMap M₀.C.functionField Ω (M₀.ffEquiv (u.val : F₀)) := by
-    have h := M.evalAt_geometricGenericPoint p φ hφ
+    rw [← hφu]
+    exact M.evalAt_geometricGenericPoint p φ hφ
       (algebraMap M₀.C.functionField Ω) x hx (M₀.ffEquiv (u.val : F₀))
-    change (M.pointEquivPlace x).evalAt
-      (algebraMap F₀ F (M₀.ffEquiv.symm (M₀.ffEquiv (u.val : F₀)))) = _ at h
-    rw [M₀.ffEquiv.symm_apply_apply] at h
-    exact h
   have hDx : Dc (M.pointEquivPlace x) = 0 := by
-    have ho := M.ord_geometricGenericPoint p φ hφ
-      (algebraMap M₀.C.functionField Ω) x hx (M₀.ffEquiv (u.val : F₀))
-      ((map_ne_zero _).mpr hf)
-    have ho' : (M.pointEquivPlace x).ord f = 0 := by
-      change (M.pointEquivPlace x).ord
-        (algebraMap F₀ F (M₀.ffEquiv.symm (M₀.ffEquiv (u.val : F₀)))) = 0 at ho
-      rw [M₀.ffEquiv.symm_apply_apply] at ho
-      exact ho
-    rw [hfdiv] at ho'
-    exact (mul_eq_zero.mp ho').resolve_left (by exact_mod_cast n.ne_zero)
+    have ho : (M.pointEquivPlace x).ord f = 0 := by
+      rw [← hφu]
+      exact M.ord_geometricGenericPoint p φ hφ
+        (algebraMap M₀.C.functionField Ω) x hx (M₀.ffEquiv (u.val : F₀))
+        ((map_ne_zero _).mpr hf)
+    rw [hfdiv] at ho
+    exact (mul_eq_zero.mp ho).resolve_left (by exact_mod_cast n.ne_zero)
   have hDε : Dc (M.pointEquivPlace s) = 0 := by
     change con hfg hfg' hgen (Dv : Divisor K F₀) (M.pointEquivPlace s) = 0
     rw [← hslift, con_apply_lift, hDε₀]
@@ -220,11 +221,9 @@ existsUnique_point_and_ord_eq_and_ord_eq_zero_of_iso_pullback_of_ffEquiv_symm_ge
     JacobianVarieties.Picard.exists_abelJacobi_division_divisor_displacement
       hfg hfg' hgen M₀ ε D hD aj hclass M eC heC hsq uη x s hx hs n hn
       e₀ hpoint₀ τ z Dc.support
-  have hDE (v : Place Ω F) : Dc v = 0 ∨ (E : Divisor Ω F) v = 0 := by
-    by_cases h : Dc v = 0
-    · exact Or.inl h
-    · exact Or.inr (Finsupp.notMem_support_iff.mp
-        (fun hv => hEavoid v hv (Finsupp.mem_support_iff.mpr h)))
+  have hDE (v : Place Ω F) : Dc v = 0 ∨ (E : Divisor Ω F) v = 0 :=
+    or_iff_not_imp_left.mpr fun h =>
+      Finsupp.notMem_support_iff.mp fun hv => hEavoid v hv (Finsupp.mem_support_iff.mpr h)
   have hgdiv' (v : Place Ω F) :
       v.ord g = (n : ℤ) * (E : Divisor Ω F) v -
         (Finsupp.single (M.pointEquivPlace x) 1 +
@@ -252,45 +251,36 @@ existsUnique_point_and_ord_eq_and_ord_eq_zero_of_iso_pullback_of_ffEquiv_symm_ge
     exact h
   have hγD : γ • Dc = Dc :=
     JacobianVarieties.Picard.constantExtension_divisor_fixed hfg hfg' hgen γ hfix Dv
-  have hγB' : γ • (Finsupp.single (M.pointEquivPlace x) 1 +
-      Finsupp.single (M.pointEquivPlace s) (-1) : Divisor Ω F) =
-      Finsupp.single (M.pointEquivPlace x) 1 +
-        Finsupp.single (M.pointEquivPlace s) (-1) := by
-    rw [hB, sub_eq_add_neg, ← Finsupp.single_neg] at hγB
-    exact hγB
+  rw [hB, sub_eq_add_neg, ← Finsupp.single_neg] at hγB
   obtain ⟨d, hdL, hdR, _, _, hpair⟩ :=
     M₀.exists_weilDatum_pairing_eq_generic_kummer n u Dc E
       (M.pointEquivPlace x) (M.pointEquivPlace s) f g hfn hg hfdiv hgdiv'
-      hDE hDx hDε b hb hfx hfε σ γ hγ (hfix (u.val : F₀)) hγD hγB' hn
+      hDE hDx hDε b hb hfx hfε σ γ hγ (hfix (u.val : F₀)) hγD hγB hn
   let t := RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
-    (continuousConjAut τ (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+    (continuousConjAut τ (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
       (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) σ)))
-  have ht : e₀.symm t.1 = (τn.symm t).1 := by
+  have ht : e₀.symm t.val = (τn.symm t).val := by
     apply e₀.injective
     rw [e₀.apply_symm_apply, ← hτn]
     exact congrArg Subtype.val (τn.apply_symm_apply t).symm
   have hdleft : d.classLeft = constantExtensionTorsion hfg hfg' hgen (n : ℕ) a := by
     apply Subtype.ext
-    change Pic0.mk d.degZeroLeft = conPic0 hfg hfg' hgen a.1
+    change Pic0.mk d.degZeroLeft = conPic0 hfg hfg' hgen a.val
     rw [← hDv, conPic0_mk]
-    apply congrArg Pic0.mk
-    apply Subtype.ext
-    exact hdL
+    exact congrArg Pic0.mk (Subtype.ext hdL)
   have hdright : d.classRight =
       constantExtensionTorsion hfg hfg' hgen (n : ℕ) (τn.symm t) := by
     apply Subtype.ext
-    change Pic0.mk d.degZeroRight = conPic0 hfg hfg' hgen (τn.symm t).1
-    have hdE : d.degZeroRight = SemilinearAut.degZeroSMulHom γ E - E := by
-      apply Subtype.ext
-      exact hdR
+    change Pic0.mk d.degZeroRight = conPic0 hfg hfg' hgen (τn.symm t).val
+    have hdE : d.degZeroRight = SemilinearAut.degZeroSMulHom γ E - E := Subtype.ext hdR
     rw [hdE]
     change Pic0.mk (SemilinearAut.degZeroSMulHom γ E) - Pic0.mk E = _
     rw [← SemilinearAut.pic0_smul_mk]
     exact hdisp.trans (congrArg (conPic0 hfg hfg' hgen) ht)
   have hvalue := w'.compatible d
   rw [hdleft, hdright, pair_constantExtension hfg hfg' hgen w w'] at hvalue
-  apply (algebraMap K Ω).injective
-  calc
-    algebraMap K Ω (w.pair a (τn.symm t)) = d.pairing := hvalue
-    _ = _ := hpair.trans (hι _)
+  exact (algebraMap K Ω).injective (hvalue.trans (hpair.trans (hι _)))
+
+end GenericPoint
+
 end JacobianVarieties.Kummer

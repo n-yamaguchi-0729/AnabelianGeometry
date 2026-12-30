@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,25 +24,23 @@ open AlgebraicCurve AlgebraicGeometry AlgebraicGeometry.FiniteEtale CategoryTheo
 open CategoryTheory.Limits TopologicalSpace EtaleFundamentalGroups
 open AlgebraicGeometry.SmoothProperCurve
 open AlgebraicCurves.Models.Proofs
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-open AlgebraicCurve.CurveModel.ModelIndepSol
 
 universe u
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-  FiniteEtale.genericPoint_isDominant Scheme.Hom.isDominant_of_isOpenImmersion
+attribute [local instance]
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint Scheme.Hom.isDominant_of_isOpenImmersion
 
 /-- The generic chart of a dense open induces its usual function-field map. -/
 private theorem genericFieldSourceRingEquiv_comp_open
     {U X : Scheme.{u}} [IsIntegral U] [IsIntegral X]
     (j : U ⟶ X) [IsOpenImmersion j] :
     (genericFieldSourceRingEquiv (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-      j.functionFieldMap j.denseRange_of_isOpenImmersion := by
+      j.denseFieldMap j.denseRange_of_isOpenImmersion := by
   have h : CommRingCat.ofHom (genericFieldSourceRingEquiv
       (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-      CommRingCat.ofHom (j.functionFieldMap j.denseRange_of_isOpenImmersion) := by
+      CommRingCat.ofHom (j.denseFieldMap j.denseRange_of_isOpenImmersion) := by
     apply Spec.map_injective
     apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
     exact (genericFieldSourceIso_hom_fromSpecStalk
@@ -58,13 +56,30 @@ theorem functionFieldMap_boundaryCurveModel_ffEquiv
     (c : C ⟶ Spec (.of k)) [IsProper c] [SmoothOfRelativeDimension 1 c]
     (j : U ⟶ C) [IsOpenImmersion j] (x : U.functionField) :
     let _ : Algebra k U.functionField := (baseToFunctionField (j ≫ c)).toAlgebra
-    j.functionFieldMap j.denseRange_of_isOpenImmersion
+    j.denseFieldMap j.denseRange_of_isOpenImmersion
       ((Tame.boundaryCurveModel c j).ffEquiv x) = x := by
   intro _
   rw [← genericFieldSourceRingEquiv_comp_open j]
   exact RingEquiv.apply_symm_apply
     (genericFieldSourceRingEquiv (U.fromSpecStalk (genericPoint U) ≫ j)) x
 
+/-- The coordinate of the constant model algebra is pullback along the
+projection, also when the projection is given by a different expression. -/
+private theorem ffEquiv_constantModelAlgebra_of_projection
+    {k L K G : Type u} [Field k] [Field L] [Field K] [Field G]
+    [Algebra k L] [Algebra k K] [Algebra L G]
+    (M : CurveModel k K) (N : CurveModel L G)
+    (e : N.C ≅ pullback M.toBase (specMap k L))
+    (f : N.C ⟶ M.C) (h : e.hom ≫ pullback.fst M.toBase (specMap k L) = f)
+    (hf : DenseRange f) (x : K) :
+    N.ffEquiv ((M.constantModelAlgebra N e).algebraMap x) = f.denseFieldMap hf (M.ffEquiv x) := by
+  let g := e.hom ≫ pullback.fst M.toBase (specMap k L)
+  have hfield : (FunctionFieldPull.pull g (N.constantProjection_generic M.toBase e)).hom =
+      f.denseFieldMap hf :=
+    functionFieldPull_eq_of_denseRange h hf _
+  change N.ffEquiv (N.ffEquiv.symm ((FunctionFieldPull.pull g
+    (N.constantProjection_generic M.toBase e)).hom (M.ffEquiv x))) = _
+  rw [N.ffEquiv.apply_symm_apply, hfield]
 
 /-- For a dominant projection with the specified generic-source coordinates,
 the geometric model's field map is the generic-source field map. -/
@@ -78,31 +93,24 @@ private theorem constantModelAlgebra_eq_functionFieldMap
     (j' : V ⟶ N.C) [IsOpenImmersion j']
     (r : V ⟶ U) (hr : DenseRange r)
     (h : j' ≫ e.hom ≫ pullback.fst M.toBase (specMap k L) = r ≫ j)
-    (hM : ∀ x, j.functionFieldMap j.denseRange_of_isOpenImmersion (M.ffEquiv x) = x)
-    (hN : ∀ x, j'.functionFieldMap j'.denseRange_of_isOpenImmersion (N.ffEquiv x) = x)
+    (hM : ∀ x, j.denseFieldMap j.denseRange_of_isOpenImmersion (M.ffEquiv x) = x)
+    (hN : ∀ x, j'.denseFieldMap j'.denseRange_of_isOpenImmersion (N.ffEquiv x) = x)
     (hf : DenseRange (e.hom ≫ pullback.fst M.toBase (specMap k L))) (x : U.functionField) :
-    (M.constantModelAlgebra N e).algebraMap x = r.functionFieldMap hr x := by
+    (M.constantModelAlgebra N e).algebraMap x = r.denseFieldMap hr x := by
   let f := e.hom ≫ pullback.fst M.toBase (specMap k L)
-  have hfield :
-      (FunctionFieldPull.pull f (N.constantProjection_generic M.toBase e)).hom =
-        f.functionFieldMap hf :=
-    functionFieldPull_eq_of_denseRange rfl hf _
   rw [← hN ((M.constantModelAlgebra N e).algebraMap x)]
-  refine Eq.trans ?_ (congrArg (r.functionFieldMap hr) (hM x))
-  change j'.functionFieldMap j'.denseRange_of_isOpenImmersion
-      (N.ffEquiv (N.ffEquiv.symm ((FunctionFieldPull.pull f
-        (N.constantProjection_generic M.toBase e)).hom (M.ffEquiv x)))) = _
-  rw [N.ffEquiv.apply_symm_apply, hfield]
-  have hcomp : (j'.functionFieldMap j'.denseRange_of_isOpenImmersion).comp
-      (f.functionFieldMap hf) = (r.functionFieldMap hr).comp
-        (j.functionFieldMap j.denseRange_of_isOpenImmersion) := by
+  refine Eq.trans ?_ (congrArg (r.denseFieldMap hr) (hM x))
+  refine (congrArg (j'.denseFieldMap j'.denseRange_of_isOpenImmersion)
+    (M.ffEquiv_constantModelAlgebra_of_projection N e f rfl hf x)).trans ?_
+  have hcomp : (j'.denseFieldMap j'.denseRange_of_isOpenImmersion).comp
+      (f.denseFieldMap hf) = (r.denseFieldMap hr).comp
+        (j.denseFieldMap j.denseRange_of_isOpenImmersion) := by
     rw [functionFieldMap_comp_of_dense, functionFieldMap_comp_of_dense]
     change j' ≫ f = r ≫ j at h
     congr
   exact DFunLike.congr_fun hcomp (M.ffEquiv x)
 
 end AlgebraicCurve.CurveModel
-
 
 namespace EtaleFundamentalGroups.Tame
 
@@ -169,7 +177,7 @@ def constantCoverCompactificationFieldCoordinate :
   have hcomm : o ≫ (cY) = jF ≫ cF :=
     (Category.assoc jF (Iso.hom (IsPullback.isoPullback hY)) (cY)).trans
       (congrArg (jF ≫ ·) (hY).isoPullback_hom_snd)
-  exact AlgEquiv.ofRingEquiv (f := o.functionFieldRingEquivOfIsOpenImmersion) (fun x => by
+  exact AlgEquiv.ofCommutes (e := o.functionFieldRingEquivOfIsOpenImmersion) (fun x => by
     have h := functionFieldMap_comp_baseToFunctionField (cY) o o.denseRange_of_isOpenImmersion
     exact (DFunLike.congr_fun h x).trans
       (congrArg (fun q => baseToFunctionField q x) hcomm))
@@ -187,14 +195,14 @@ theorem constantCoverCompactificationFieldCoordinate_iso :
     let e : constantBaseChangeCompactification k F c ≅ (Y : Scheme.{u}) := (hY).isoPullback
     let _ : IsIntegral (Y : Scheme.{u}) := nestedConstantNativeModelIntegral k κ E F hEF c
     let hf : DenseRange e.hom := e.hom.surjective.denseRange
-    ∀ x : KF, N.ffEquiv x = e.hom.functionFieldMap hf (M.ffEquiv x) := by
+    ∀ x : KF, N.ffEquiv x = e.hom.denseFieldMap hf (M.ffEquiv x) := by
   intro finiteF coeffF coordF eF M N e integralY hf x
   let o : UF ⟶ N.C := jF
   have : IsIntegral N.C := constantBaseChangeCompactification_isIntegral k F c
   have : IsIntegral UF := constantBaseChangeCompactification_isIntegral k F (j ≫ c)
   have : IsOpenImmersion o := constantBaseChangeOpen_isOpenImmersion k F c j
   let ho : DenseRange o := o.denseRange_of_isOpenImmersion
-  apply (o.functionFieldMap ho).injective
+  apply (o.denseFieldMap ho).injective
   exact (CurveModel.functionFieldMap_boundaryCurveModel_ffEquiv cF jF x).trans
     ((eF.apply_symm_apply x).symm.trans
       (DFunLike.congr_fun (functionFieldMap_comp_of_dense e.hom hf o ho) (M.ffEquiv x)).symm)
@@ -238,10 +246,10 @@ theorem constantCoverCompactificationFieldCoordinate_algebraMap :
     have hg : DenseRange ((jY) ≫ pullback.fst cE s) :=
       h ▸ (oE.denseRange_of_isOpenImmersion.comp hr oE.continuous)
     exact hg.mono (Set.range_comp_subset_range _ _)
-  have hE (z : KE) : oE.functionFieldMap oE.denseRange_of_isOpenImmersion (M.ffEquiv z) = z :=
+  have hE (z : KE) : oE.denseFieldMap oE.denseRange_of_isOpenImmersion (M.ffEquiv z) = z :=
     CurveModel.functionFieldMap_boundaryCurveModel_ffEquiv cE jE z
   have hF (z : KF) :
-      oF.functionFieldMap oF.denseRange_of_isOpenImmersion (N.ffEquiv z) = z :=
+      oF.denseFieldMap oF.denseRange_of_isOpenImmersion (N.ffEquiv z) = z :=
     eF.apply_symm_apply z
   have heq : (Iso.refl (Y : Scheme)).hom ≫ pullback.fst cE s = pullback.fst cE s :=
     Category.id_comp _
@@ -282,24 +290,18 @@ theorem constantCoverCartierBoundary_scalarExtension :
     rw [IsFiniteEtale.SpecMap_iff, CommRingCat.hom_ofHom, RingHom.finiteEtale_algebraMap_iff]
     let : Algebra.Etale E F :=
       ⟨.of_isSeparable E F, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-    constructor
+    exact ⟨inferInstance, inferInstance⟩
   let f : N.C ⟶ M.C := pullback.fst cE s
   have : IsFiniteEtale f := inferInstanceAs (IsFiniteEtale (pullback.fst cE s))
   have : Surjective (s) := ⟨Function.surjective_to_subsingleton _⟩
   have : IsIntegralHom f := inferInstanceAs (IsIntegralHom (pullback.fst cE s))
   have : Surjective f := inferInstanceAs (Surjective (pullback.fst cE s))
   have hf : DenseRange f := f.surjective.denseRange
-  have hfField :
-      (FunctionFieldPull.pull (𝟙 N.C ≫ f)
-        (N.constantProjection_generic M.toBase (Iso.refl _))).hom = f.functionFieldMap hf :=
-    CurveModel.functionFieldPull_eq_of_denseRange (Category.id_comp f) hf _
-  have hfield (x : KE) : N.ffEquiv (algebraMap KE KF x) = f.functionFieldMap hf (M.ffEquiv x) := by
+  have hfield (x : KE) : N.ffEquiv (algebraMap KE KF x) = f.denseFieldMap hf (M.ffEquiv x) := by
     have hAlg := constantCoverCompactificationFieldCoordinate_algebraMap k κ E F hEF c j x
     change (M.constantModelAlgebra N (Iso.refl _)).algebraMap x = algebraMap KE KF x at hAlg
-    refine (congrArg N.ffEquiv hAlg.symm).trans ?_
-    change N.ffEquiv (N.ffEquiv.symm ((FunctionFieldPull.pull (𝟙 N.C ≫ f)
-      (N.constantProjection_generic M.toBase (Iso.refl _))).hom (M.ffEquiv x))) = _
-    rw [N.ffEquiv.apply_symm_apply, hfField]
+    exact (congrArg N.ffEquiv hAlg.symm).trans
+      (M.ffEquiv_constantModelAlgebra_of_projection N (Iso.refl _) f (Category.id_comp f) hf x)
   have : Finite F := Module.finite_of_finite k
   have : HasPrincipalDivisors F KF :=
     (isCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one N.toBase

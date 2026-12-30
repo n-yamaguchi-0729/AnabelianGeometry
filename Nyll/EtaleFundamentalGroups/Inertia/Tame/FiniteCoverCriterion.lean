@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -129,7 +129,7 @@ theorem originalFiniteNormalizationWildSubgroup_eq_bot_iff_coprime_and_isSeparab
           ((normalizationCommAlgCat A F).carrier ⧸ Q) := by
   intro hlying
   have : IsDedekindDomain (normalizationCommAlgCat A F).carrier :=
-    nativeFieldNormalization_isDedekindDomain A K F
+    integralClosure.isDedekindDomain A K F
   have : Module.Finite A (normalizationCommAlgCat A F).carrier :=
     nativeNormalization_finite A K (CommAlgCat.of A F) (Field.toIsField F)
   have : Module.IsTorsionFree A (normalizationCommAlgCat A F).carrier :=

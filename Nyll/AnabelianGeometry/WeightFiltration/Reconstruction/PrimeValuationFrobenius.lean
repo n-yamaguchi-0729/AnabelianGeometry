@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,9 +10,9 @@ public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.Decomposit
 public import Nyll.ValuedFieldTheory.Valuation.AbsoluteValue.CompletionIntegers
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.LocalizationRamificationGroups
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.ResidueExactSequence
-public import Nyll.ValuedFieldTheory.Valuation.Subring.Residue.AlgClosedResidueField
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.FieldTheory.Finite.Basic
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # Frobenius lifts at an original discrete prime-residue valuation -/
 
@@ -89,13 +89,13 @@ theorem exists_primeValuation_originalFrobenius
   let ha := valuationAbs_nonarchimedean v
   let hn := valuationAbs_isNontrivial v
   let w : AbsoluteValueExtension a K := pullbackAbsoluteValueExtension a hn IsAlgClosed.lift
-  let hw : LubinTate.Valuations.NonarchimedeanAbsoluteValue w.1 :=
+  let hw : LubinTate.Valuations.NonarchimedeanAbsoluteValue w.val :=
     (AbsoluteValue.isNonarchimedean_iff_bounded_nat _).mp
       (absoluteValueExtension_isNonarchimedean a
         ((AbsoluteValue.isNonarchimedean_iff_bounded_nat _).mpr ha) w)
-  let V := absoluteValueValuationSubring w.1 hw
+  let V := absoluteValueValuationSubring w.val hw
   have hAV (z : F) : algebraMap F K z ∈ V ↔ z ∈ A := by
-    rw [mem_absoluteValueValuationSubring_iff, w.2]
+    rw [mem_absoluteValueValuationSubring_iff, w.property]
     change ((valuationAbsNNReal v z : ℝ≥0) : ℝ) ≤ 1 ↔ v z ≤ 1
     rw [NNReal.coe_le_one]
     exact WithZeroMulInt.toNNReal_le_one_iff normalizedTwo
@@ -118,7 +118,7 @@ theorem exists_primeValuation_originalFrobenius
     exact isUnit_iff_exists_inv.mpr ⟨⟨(x : F)⁻¹, hmem⟩, Subtype.ext (mul_inv_cancel₀ hx₀)⟩
   let _ : IsAlgClosure F K := ⟨inferInstance, inferInstance⟩
   let _ : IsGalois F K := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
-  let Z := HilbertRamification.absoluteValueDecompositionField F w.1
+  let Z := HilbertRamification.absoluteValueDecompositionField F w.val
   let Z' := decompositionField F V
   let equivD :=
     HilbertRamification.localizationRamificationGroups_absoluteValueDecompositionGroupEquiv
@@ -129,11 +129,11 @@ theorem exists_primeValuation_originalFrobenius
     constructor
     · intro h σ hσ
       let d : decompositionGroup F V := ⟨σ, hσ⟩
-      have hδ : ((equivD.symm d : HilbertRamification.absoluteValueDecompositionGroup F w.1) :
+      have hδ : ((equivD.symm d : HilbertRamification.absoluteValueDecompositionGroup F w.val) :
           K ≃ₐ[F] K) = σ := rfl
       exact hδ ▸ h (equivD.symm d) (equivD.symm d).property
     · intro h σ hσ
-      let d : HilbertRamification.absoluteValueDecompositionGroup F w.1 := ⟨σ, hσ⟩
+      let d : HilbertRamification.absoluteValueDecompositionGroup F w.val := ⟨σ, hσ⟩
       have hδ : ((equivD d : decompositionGroup F V) : K ≃ₐ[F] K) = σ := rfl
       exact hδ ▸ h (equivD d) (equivD d).property
   let eZ := IntermediateField.equivOfEq hZ
@@ -152,7 +152,7 @@ theorem exists_primeValuation_originalFrobenius
       rfl
     change ((eZ x : Z') : K) ∈ V ↔ x ∈ C₁
     rw [heZ]
-    change (x : K) ∈ absoluteValueValuationSubring w.1 hw ↔ x ∈
+    change (x : K) ∈ absoluteValueValuationSubring w.val hw ↔ x ∈
       absoluteValueValuationSubring _ _
     rw [mem_absoluteValueValuationSubring_iff, mem_absoluteValueValuationSubring_iff]
     rfl
@@ -166,7 +166,8 @@ theorem exists_primeValuation_originalFrobenius
     charP_of_injective_ringHom (f := e.symm.toRingHom) e.symm.injective p
   let _ : Finite k₀ := Finite.of_injective (d.symm.trans e) (d.symm.trans e).injective
   let _ : Fintype k₀ := Fintype.ofFinite k₀
-  let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  let _ : IsAlgClosed (ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) K
   let _ : Algebra.IsAlgebraic k₀ (ResidueField V) :=
     (decompositionResidueExtension_normal (K := F) V).toIsAlgebraic
   let _ : Algebra (ResidueField A) (ResidueField V) := (ResidueField.map h).toAlgebra

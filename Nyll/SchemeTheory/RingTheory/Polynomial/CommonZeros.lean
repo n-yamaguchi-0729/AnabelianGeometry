@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -180,7 +180,7 @@ theorem exists_ne_zero_eval_eq_zero_of_finrank_lt
     rw [heval] at hi
     change b.coord i (r (v : F)) = 0 at hi
     rw [hrv] at hi
-    simpa only [Module.Basis.coord_apply, map_zero, Finsupp.zero_apply] using hi
+    simpa only [Module.Basis.coord_apply, map_zero, zero_apply] using hi
   exact congrArg Subtype.val hvzero
 
 end MvPolynomial

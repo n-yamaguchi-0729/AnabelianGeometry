@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_IdealSheafModule.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,33 +9,39 @@ module
 public import Nyll.SchemeTheory.Sheaves.IdealSheafModule
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
 
-/-!
-# Ideal modules of relative effective Cartier divisors
-
-The general ideal module is shared with SchemeTheory. The relative divisor
-retains its original ideal module and dual line bundle.
--/
+/-! # The two modules attached to a divisor -/
 
 @[expose] public section
 
-universe u
-
-open CategoryTheory CategoryTheory.Limits MonoidalCategory
-
 noncomputable section
+
+universe u
+open CategoryTheory CategoryTheory.Limits MonoidalCategory
 
 namespace AlgebraicGeometry
 
-/-- The ideal module of the relative effective Cartier divisor. -/
-abbrev RelEffCartierDiv.idealModule {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {r : ℕ} {T : Scheme.{u}}
-    {g : T ⟶ S} (D : RelEffCartierDiv f r g) : (pullback f g).Modules :=
-  D.I.module
+/-- Keep the negative and positive twists together, even before proving invertibility. -/
+abbrev Scheme.IdealSheafData.twistPair {X : Scheme.{u}} (J : X.IdealSheafData) :
+    X.Modules × X.Modules := (J.module, J.invModule)
 
-/-- The dual ideal module associated with the relative effective Cartier divisor. -/
-abbrev RelEffCartierDiv.lineBundle {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {r : ℕ} {T : Scheme.{u}}
-    {g : T ⟶ S} (D : RelEffCartierDiv f r g) : (pullback f g).Modules :=
-  D.I.invModule
+namespace RelEffCartierDiv
 
+variable {𝒞 S T : Scheme.{u}} {f : 𝒞 ⟶ S} {g : T ⟶ S} {r : ℕ}
+
+/-- Functions vanishing along the divisor. -/
+abbrev idealModule (D : RelEffCartierDiv f r g) := D.I.twistPair.1
+
+/-- The positive twist permits poles along the divisor. -/
+abbrev lineBundle (D : RelEffCartierDiv f r g) := D.I.twistPair.2
+
+theorem trivialTwists (D : RelEffCartierDiv f 0 g) :
+    Nonempty (D.idealModule ≅ 𝟙_ (pullback f g).Modules) ∧
+    Nonempty (D.lineBundle ≅ 𝟙_ (pullback f g).Modules) := by
+  unfold idealModule lineBundle
+  rw [I_eq_top_of_degree_zero D]
+  exact ⟨⟨Scheme.IdealSheafData.topModuleIso⟩, ⟨Scheme.IdealSheafData.topInvModuleIso⟩⟩
+
+end RelEffCartierDiv
 end AlgebraicGeometry
 
 end

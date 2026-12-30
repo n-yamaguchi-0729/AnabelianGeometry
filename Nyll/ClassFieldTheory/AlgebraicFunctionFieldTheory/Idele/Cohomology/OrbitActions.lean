@@ -98,12 +98,12 @@ private theorem component_smul_integral_iff (g : SemilinearAut k L)
 theorem fiberInducedEquiv_integral_iff (w : Place k L)
     (x : FiberUnits (L := L) (w.restrict K)) :
     (∀ σ : L ≃ₐ[K] L,
-      (fiberInducedEquiv (K := K) w x).1 σ ∈ w.adicCompletionIntegers.units) ↔
+      (fiberInducedEquiv (K := K) w x).val σ ∈ w.adicCompletionIntegers.units) ↔
       x ∈ fiberIntegralUnits (L := L) (w.restrict K) := by
   constructor
   · intro hx u
-    obtain ⟨τ, hτ⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq w u.1
-      ((Place.mem_fiberOver (w.restrict K)).mp u.2)
+    obtain ⟨τ, hτ⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq w u.val
+      ((Place.mem_fiberOver (w.restrict K)).mp u.property)
     have h := (component_smul_integral_iff
       (SemilinearAut.ofAlgAut ((τ⁻¹).restrictScalars k))
       (fiberInclusion (L := L) (w.restrict K) x) w).mp (hx τ⁻¹)
@@ -111,8 +111,8 @@ theorem fiberInducedEquiv_integral_iff (w : Place k L)
         (SemilinearAut.ofAlgAut (τ.restrictScalars k) • w) ∈
       (SemilinearAut.ofAlgAut (τ.restrictScalars k) • w).adicCompletionIntegers.units at h
     rw [hτ] at h
-    change component u.1 (fiberInclusion (L := L) (w.restrict K) x) ∈
-      u.1.adicCompletionIntegers.units at h
+    change component u.val (fiberInclusion (L := L) (w.restrict K) x) ∈
+      u.val.adicCompletionIntegers.units at h
     rwa [component_fiberInclusion] at h
   · intro hx σ
     apply (component_smul_integral_iff
@@ -121,8 +121,8 @@ theorem fiberInducedEquiv_integral_iff (w : Place k L)
     let q : (w.restrict K).fiberOver L :=
       ⟨(SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ • w,
         (Place.mem_fiberOver (w.restrict K)).mpr (Place.restrict_ofAlgAut_smul σ.symm w)⟩
-    change component q.1 (fiberInclusion (L := L) (w.restrict K) x) ∈
-      q.1.adicCompletionIntegers.units
+    change component q.val (fiberInclusion (L := L) (w.restrict K) x) ∈
+      q.val.adicCompletionIntegers.units
     rw [component_fiberInclusion]
     exact hx q
 

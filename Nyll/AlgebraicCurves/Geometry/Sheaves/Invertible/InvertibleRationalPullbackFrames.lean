@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ private def pullbackFrameRationalRatio
     (s : Γ(L, U)) (hs : IsFrameOn s U) : Y.functionFieldˣ :=
   (hL.pullback f).frameRationalUnit (f ⁻¹ᵁ U)
       (pullbackLocalSection f s) (hs.pullbackLocalSection f) /
-    Units.map (f.functionFieldMap hf).toMonoidHom (hL.frameRationalUnit U s hs)
+    Units.map (f.denseFieldMap hf).toMonoidHom (hL.frameRationalUnit U s hs)
 
 private theorem pullbackFrameRationalRatio_change
     (U : X.Opens) [Nonempty U] [Nonempty (f ⁻¹ᵁ U)]
@@ -56,7 +56,7 @@ private theorem pullbackFrameRationalRatio_change
   let A := Units.map (X.germToFunctionField U).hom.toMonoidHom a
   let b := Units.map (f.app U).hom.toMonoidHom a
   let B := Units.map (Y.germToFunctionField (f ⁻¹ᵁ U)).hom.toMonoidHom b
-  have hfield : Units.map (f.functionFieldMap hf).toMonoidHom A = B := by
+  have hfield : Units.map (f.denseFieldMap hf).toMonoidHom A = B := by
     apply Units.ext
     exact DFunLike.congr_fun (f.functionFieldMap_comp_germToFunctionField hf U) a.val
   have h₁ : hL.frameRationalUnit U t ht = A * hL.frameRationalUnit U s hs :=
@@ -86,9 +86,9 @@ private theorem pullbackFrameRationalRatio_restrict
   simp only [pullbackFrameRationalRatio, Units.val_div_eq_div_val, Units.coe_map]
   change (hL.pullback f).functionFieldHom (f ⁻¹ᵁ V)
       (pullbackLocalSection f (L.presheaf.map (homOfLE h).op s)) /
-        f.functionFieldMap hf (hL.functionFieldHom V (L.presheaf.map (homOfLE h).op s)) =
+        f.denseFieldMap hf (hL.functionFieldHom V (L.presheaf.map (homOfLE h).op s)) =
     (hL.pullback f).functionFieldHom (f ⁻¹ᵁ U) (pullbackLocalSection f s) /
-      f.functionFieldMap hf (hL.functionFieldHom U s)
+      f.denseFieldMap hf (hL.functionFieldHom U s)
   rw [← map_homOfLE_pullbackLocalSection,
     (hL.pullback f).functionFieldHom_restrict, hL.functionFieldHom_restrict]
 
@@ -101,7 +101,7 @@ private theorem pullbackFrameRationalRatio_independent
   obtain ⟨x⟩ := (show Nonempty (f ⁻¹ᵁ U) from inferInstance)
   obtain ⟨y⟩ := (show Nonempty (f ⁻¹ᵁ V) from inferInstance)
   obtain ⟨z, hz⟩ := nonempty_preirreducible_inter (f ⁻¹ᵁ U).isOpen (f ⁻¹ᵁ V).isOpen
-    ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
+    ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
   have : Nonempty (f ⁻¹ᵁ (U ⊓ V)) := ⟨⟨z, hz⟩⟩
   have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨f z, hz⟩⟩
   let a : U ⊓ V ≤ U := inf_le_left
@@ -125,7 +125,7 @@ theorem IsInvertible.exists_unit_pullbackFrameRationalUnit_eq_mul :
         (s : Γ(L, U)) (hs : IsFrameOn s U),
         (hL.pullback f).frameRationalUnit (f ⁻¹ᵁ U)
             (pullbackLocalSection f s) (hs.pullbackLocalSection f) =
-          a * Units.map (f.functionFieldMap hf).toMonoidHom (hL.frameRationalUnit U s hs) := by
+          a * Units.map (f.denseFieldMap hf).toMonoidHom (hL.frameRationalUnit U s hs) := by
   obtain ⟨U, s, hxU, hs⟩ := hL.exists_frameSection (f (genericPoint Y))
   have : Nonempty U := ⟨⟨f (genericPoint Y), hxU⟩⟩
   have : Nonempty (f ⁻¹ᵁ U) := ⟨⟨genericPoint Y, hxU⟩⟩

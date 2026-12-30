@@ -32,15 +32,15 @@ namespace EtaleFundamentalGroups.StrictHenselian
 
 universe u
 
-variable {R Ω : Type u} [CommRing R] [Field Ω] [IsSepClosed Ω]
+variable {R Ω : Type u} [CommRing R] [Field Ω]
   (φ : R →+* Ω)
 
 /-- The rings of all actual pointed étale neighborhoods of the chosen point. -/
 def geometricStalkRingDiagram :
-    (Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).fiber.Elementsᵒᵖ ⥤
+    (Scheme.pointEtaleNeighborhoods (Spec.map (CommRingCat.ofHom φ))).fiber.Elementsᵒᵖ ⥤
       CommRingCat.{u} :=
   (Functor.Elements.π
-    (Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).fiber).op ⋙
+    (Scheme.pointEtaleNeighborhoods (Spec.map (CommRingCat.ofHom φ))).fiber).op ⋙
       etaleSections (Spec (CommRingCat.of R))
 
 /-- The base-ring maps on the actual pointed-neighborhood diagram. -/
@@ -59,14 +59,14 @@ def geometricStalkDiagramStructure :
 /-- The defining pointed-neighborhood diagram, with its actual base-algebra
 structures retained. -/
 def geometricStalkAlgebraDiagram :
-    (Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).fiber.Elementsᵒᵖ ⥤
+    (Scheme.pointEtaleNeighborhoods (Spec.map (CommRingCat.ofHom φ))).fiber.Elementsᵒᵖ ⥤
       Under (CommRingCat.of R) :=
   Under.lift (geometricStalkRingDiagram φ) (geometricStalkDiagramStructure φ)
 
 /-- The actual germ cocone in base algebras. -/
 def geometricStalkAlgebraCocone : Cocone (geometricStalkAlgebraDiagram φ) :=
   Under.liftCocone (geometricStalkRingDiagram φ) (geometricStalkDiagramStructure φ)
-    ((Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).presheafFiberCocone
+    ((Scheme.pointEtaleNeighborhoods (Spec.map (CommRingCat.ofHom φ))).presheafFiberCocone
       (etaleSections (Spec (CommRingCat.of R))))
     (CommRingCat.ofHom (geometricStalkStructureMap φ)) (by
       intro j
@@ -78,13 +78,14 @@ def geometricStalkAlgebraCoconeIsColimit :
     IsColimit (geometricStalkAlgebraCocone φ) :=
   Under.isColimitLiftCocone (geometricStalkRingDiagram φ)
     (geometricStalkDiagramStructure φ) _ _ _
-      ((Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).isColimitPresheafFiberCocone
+      ((Scheme.pointEtaleNeighborhoods (Spec.map
+        (CommRingCat.ofHom φ))).isColimitPresheafFiberCocone
         (etaleSections (Spec (CommRingCat.of R))))
 
 /-- A small filtered index category for the actual algebra presentation. -/
 abbrev GeometricStalkAlgebraIndex :=
   FinallySmall.FilteredFinalModel.{u}
-    (Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))).fiber.Elementsᵒᵖ
+    (Scheme.pointEtaleNeighborhoods (Spec.map (CommRingCat.ofHom φ))).fiber.Elementsᵒᵖ
 
 /-- A small filtered diagram of actual pointed-neighborhood algebras. -/
 def geometricStalkSmallAlgebraDiagram :

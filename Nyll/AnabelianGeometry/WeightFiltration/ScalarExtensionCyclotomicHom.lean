@@ -72,9 +72,9 @@ theorem numberField_cyclotomicHom_eq_one_of_scalar_extension
         (J₁.mul t P Q).val ≫ π =
           (G.mul (t ≫ specMap K L)
             ⟨P.val ≫ π, by
-              rw [Category.assoc, hπ.w, ← Category.assoc, P.property]⟩
+              erw [Category.assoc, hπ.w, ← Category.assoc, P.property]⟩
             ⟨Q.val ≫ π, by
-              rw [Category.assoc, hπ.w, ← Category.assoc, Q.property]⟩).val := by
+              erw [Category.assoc, hπ.w, ← Category.assoc, Q.property]⟩).val := by
     intro T t P Q
     exact baseChange_relativeGroupLaw_mul_compat
       K c ε D hD L hDL hP t P Q _ _ rfl rfl
@@ -94,6 +94,10 @@ theorem numberField_cyclotomicHom_eq_one_of_scalar_extension
     exact G.algPointsPullbackEquiv_symm_equivariant
       hc J₁ hcL π hπ hmul Ω σ
       (FullTateModule.evaluation _ n (Multiplicative.toAdd (φ t)))
+  have : Smooth DL.toBase := inferInstanceAs (Smooth (pullback.snd D.toBase (specMap K L)))
+  have : IsProper DL.toBase := inferInstanceAs (IsProper (pullback.snd D.toBase (specMap K L)))
+  have : GeometricallyConnected DL.toBase :=
+    inferInstanceAs (GeometricallyConnected (pullback.snd D.toBase (specMap K L)))
   have hvan : Φ = 1 :=
     finitelyGenerated_cyclotomicHom_eq_one L Ω cL εL DL hDL Φ hΦ
   apply MonoidHom.ext

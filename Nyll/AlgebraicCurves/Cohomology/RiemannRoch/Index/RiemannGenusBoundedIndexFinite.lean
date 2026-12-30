@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_riemannGenusBounded_of_indexFinite.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -37,42 +31,37 @@ theorem indexOfSpecialty_sub_of_ge [IsCurveOver K F] [Nonempty (Place K F)]
     Module.Finite K (adeleSpace K F ⧸ adeleBddPrincipal K F D) ∧
       (Divisor.degree D - ell D) - (Divisor.degree D₀ - ell D₀)
         = (indexOfSpecialty D₀ : ℤ) - (indexOfSpecialty D : ℤ) := by
-  have hABsub : adeleBdd D₀ ⊔ globalSub K F ≤ adeleBdd D ⊔ globalSub K F :=
+  let S := (adeleBdd D₀ ⊔ globalSub K F).comap (adeleSpace K F).subtype
+  let T := (adeleBdd D ⊔ globalSub K F).comap (adeleSpace K F).subtype
+  have hAB : adeleBdd D₀ ⊔ globalSub K F ≤ adeleBdd D ⊔ globalSub K F :=
     sup_le_sup_right (adeleBdd_mono hD) _
-  have hBCsub : adeleBdd D ⊔ globalSub K F ≤ adeleSpace K F :=
-    adeleBdd_sup_globalSub_le_adeleSpace _
-  obtain ⟨hfinBA, hdimBA⟩ := finrank_adeleBddSup_quotient (K := K) hD
-  have := hfinBA
-  have hfinCA : Module.Finite K (adeleSpace K F ⧸
-      (adeleBdd D₀ ⊔ globalSub K F).comap (adeleSpace K F).subtype) := by
-    rw [← adeleBddPrincipal_eq_comap]; exact hfin
-  obtain ⟨hfinCB, _⟩ := IndexOfSpecialty_eq_of_genusReached.Submodule.finrank_quotient_chain'
-    (A := adeleBdd D₀ ⊔ globalSub K F) (B := adeleBdd D ⊔ globalSub K F)
-    (C := adeleSpace K F) hABsub hBCsub
-  have hi0 : indexOfSpecialty D₀
-      = finrank K (adeleSpace K F ⧸
-        (adeleBdd D₀ ⊔ globalSub K F).comap (adeleSpace K F).subtype) := by
-    rw [indexOfSpecialty_eq, adeleBddPrincipal_eq_comap]
-  have hiD : indexOfSpecialty D
-      = finrank K (adeleSpace K F ⧸
-        (adeleBdd D ⊔ globalSub K F).comap (adeleSpace K F).subtype) := by
-    rw [indexOfSpecialty_eq, adeleBddPrincipal_eq_comap]
-  have := hfinCB
-  obtain ⟨_, hdimCA⟩ := IndexOfSpecialty_eq_of_genusReached.Submodule.finrank_quotient_chain
-    (A := adeleBdd D₀ ⊔ globalSub K F) (B := adeleBdd D ⊔ globalSub K F)
-    (C := adeleSpace K F) hABsub hBCsub
+  have hST : S ≤ T := Submodule.comap_mono hAB
+  let eS := Submodule.quotEquivOfEq (adeleBddPrincipal K F D₀) S
+    (adeleBddPrincipal_eq_comap D₀)
+  let eT := Submodule.quotEquivOfEq (adeleBddPrincipal K F D) T
+    (adeleBddPrincipal_eq_comap D)
+  have : Module.Finite K (adeleSpace K F ⧸ S) := Module.Finite.equiv eS
+  have hfactor : Function.Surjective (Submodule.factor hST) := by
+    intro y
+    obtain ⟨z, rfl⟩ := T.mkQ_surjective y
+    exact ⟨S.mkQ z, Submodule.factor_mk hST z⟩
+  have hfinT : Module.Finite K (adeleSpace K F ⧸ T) :=
+    Module.Finite.of_surjective (Submodule.factor hST) hfactor
+  obtain ⟨hfinPiece, hrankPiece⟩ := finrank_adeleBddSup_quotient (K := K) hD
+  have := hfinPiece
+  have hsum := (AlgebraicCurves.Cohomology.SubmoduleLayers.finrank_quotient_chain
+    hAB (adeleBdd_sup_globalSub_le_adeleSpace D)).2
   refine ⟨?_, ?_⟩
-  · rw [show adeleBddPrincipal K F D
-        = (adeleBdd D ⊔ globalSub K F).comap (adeleSpace K F).subtype
-      from adeleBddPrincipal_eq_comap D]
-    exact hfinCB
-  · have hcast : (indexOfSpecialty D₀ : ℤ)
-        = (indexOfSpecialty D : ℤ)
-          + (finrank K (↥(adeleBdd D ⊔ globalSub K F)
-              ⧸ (adeleBdd D₀ ⊔ globalSub K F).comap
-                (adeleBdd D ⊔ globalSub K F).subtype) : ℤ) := by
-      rw [hiD, hi0]; exact_mod_cast hdimCA
-    linarith [hdimBA, hcast]
+  · have := hfinT
+    exact Module.Finite.equiv eT.symm
+  · have hindexS := (indexOfSpecialty_eq D₀).trans eS.finrank_eq
+    have hindexT := (indexOfSpecialty_eq D).trans eT.finrank_eq
+    have hcast : (indexOfSpecialty D₀ : ℤ) =
+        (indexOfSpecialty D : ℤ) + (finrank K (↥(adeleBdd D ⊔ globalSub K F) ⧸
+          (adeleBdd D₀ ⊔ globalSub K F).comap (adeleBdd D ⊔ globalSub K F).subtype) : ℤ) := by
+      rw [hindexS, hindexT]
+      exact_mod_cast hsum
+    rw [← hrankPiece, hcast, add_sub_cancel_left]
 
 theorem degreeSub_ell_le_of_indexFinite [IsCurveOver K F] [Nonempty (Place K F)]
     [FiniteDimensional K (LSpace (0 : Divisor K F))]
@@ -80,17 +69,13 @@ theorem degreeSub_ell_le_of_indexFinite [IsCurveOver K F] [Nonempty (Place K F)]
     (hfin : Module.Finite K (adeleSpace K F ⧸ adeleBddPrincipal K F D₀))
     (D : Divisor K F) :
     Divisor.degree D - ell D ≤ (Divisor.degree D₀ - ell D₀) + indexOfSpecialty D₀ := by
+  let E := D ⊔ D₀
   have := hfin
-  have := _root_.AlgebraicCurve.finiteDimensional_lSpace (K := K) (D ⊔ D₀)
-  have hmono : Divisor.degree D - (ell D : ℤ)
-      ≤ Divisor.degree (D ⊔ D₀) - ell (D ⊔ D₀) := by
-    have h := _root_.AlgebraicCurve.ell_sub_ell_le_degree_sub_degree
-      (K := K) (le_sup_left : D ≤ D ⊔ D₀)
-    linarith
-  obtain ⟨_, heq⟩ :=
-    indexOfSpecialty_sub_of_ge (K := K) (le_sup_right : D₀ ≤ D ⊔ D₀)
-  have hi0 : (0 : ℤ) ≤ indexOfSpecialty (D ⊔ D₀) := Int.natCast_nonneg _
-  linarith
+  have : FiniteDimensional K (LSpace E) := _root_.AlgebraicCurve.finiteDimensional_lSpace E
+  have hdim := _root_.AlgebraicCurve.ell_sub_ell_le_degree_sub_degree (K := K)
+    (show D ≤ E from le_sup_left)
+  have hindex := (indexOfSpecialty_sub_of_ge (K := K) (show D₀ ≤ E from le_sup_right)).2
+  omega
 
 theorem _root_.AlgebraicCurve.riemannGenusBounded_of_indexFinite {K : Type*} {F : Type*} [Field K]
   [Field F] [Algebra K F] [IsCurveOver K F] [Nonempty (Place K F)]

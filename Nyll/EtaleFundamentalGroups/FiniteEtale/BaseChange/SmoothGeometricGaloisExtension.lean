@@ -6,12 +6,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.BaseChange.SmoothGenericNormalization
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RootDVRModel
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralDomainLocal
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
@@ -178,7 +179,8 @@ theorem exists_finite_strictHenselianDVR_geometricGalois_extension
     ϑ, hϑ, q, hqX, hq, ν, hνj, ⟨eZ⟩⟩ :=
     FiniteEtale.exists_strictHenselianRootDVR_galois_model B K Ω c X f Z hdegree
   let C : Type u := integralClosure B H
-  let : IsLocalRing C := SchemeTheory.isLocalRing_of_integral_domain_henselian B C
+  let : IsLocalRing C :=
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing B C
   have : IsDiscreteValuationRing C := hCDVR
   have : CharP (IsLocalRing.ResidueField C) c := hCharC
   have : IsScalarTower B H Ω := IsScalarTower.of_algebraMap_eq fun b ↦ by

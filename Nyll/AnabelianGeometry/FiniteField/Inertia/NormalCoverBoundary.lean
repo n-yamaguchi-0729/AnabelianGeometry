@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,8 +17,8 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ConstantFieldInclusionFiberPoint
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.DescendedCoverKernelImage
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Arithmetic normal covers with enough boundary over their full constants
@@ -308,10 +308,8 @@ theorem exists_normal_open_cover_three_boundary_of_abelian_geometric_model_of_pe
   have : IsDominant U.ι := ⟨U.ι.denseRange_of_isOpenImmersion⟩
   have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  have : IsIntegrallyClosed Γ(Spec (.of k), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral C := IsNormalIntegral.of_stalks C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk c x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field c x).2)
   have hcover := exists_normal_cover_three_boundary_of_abelian_geometric_model_of_perfectField
     k κ c U hU xi M d hd w hcount
   rw [hxi] at hcover

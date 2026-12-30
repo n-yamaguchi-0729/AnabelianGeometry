@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ def relativeMixedLiftOfBijectiveClosedFibre
     Quotient (G := S) sigma →ₜ* Quotient (G := G) sigma :=
   let m := MixedAbelianProSigma.map sigma b
   let e := ContinuousMulEquiv.ofBijectiveCompactToT2 m.toMonoidHom m.continuous hb
-  (MixedAbelianProSigma.map sigma q).comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  (MixedAbelianProSigma.map sigma q).comp (ContinuousMonoidHom.ofClass e.symm)
 
 /-- Compose the relative lift with the pointed generic map. -/
 def mixedSpecializationOfBijectiveClosedFibre
@@ -88,21 +88,21 @@ theorem mixedSpecializationOfBijectiveClosedFibre_bijective_and_finiteCriterion
     (ha : Function.Bijective (MixedAbelianProSigma.map sigma a))
     (hb : Function.Bijective (MixedAbelianProSigma.map sigma b))
     (hc : FiniteSpecializationFactorCriterion (MixedAbelianProSigma.map sigma a)) :
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom e).comp a
+    let α := (ContinuousMonoidHom.ofClass e).comp a
     let sp := mixedSpecializationOfBijectiveClosedFibre sigma α b
-      (ContinuousMonoidHom.toContinuousMonoidHom Q) hb
+      (ContinuousMonoidHom.ofClass Q) hb
     Function.Bijective sp ∧ FiniteSpecializationFactorCriterion sp := by
   intro α sp
   let m := MixedAbelianProSigma.map sigma b
   let E := ContinuousMulEquiv.ofBijectiveCompactToT2 m.toMonoidHom m.continuous hb
   let D := (MixedAbelianProSigma.congr sigma e).trans
     (E.symm.trans (MixedAbelianProSigma.congr sigma Q))
-  have hSp : sp = (ContinuousMonoidHom.toContinuousMonoidHom D).comp
+  have hSp : sp = (ContinuousMonoidHom.ofClass D).comp
       (MixedAbelianProSigma.map sigma a) := by
     apply ContinuousMonoidHom.ext
     intro z
     obtain ⟨v, rfl⟩ := QuotientGroup.mk'_surjective (kernel sigma A) z
-    change MixedAbelianProSigma.map sigma (ContinuousMonoidHom.toContinuousMonoidHom Q)
+    change MixedAbelianProSigma.map sigma (ContinuousMonoidHom.ofClass Q)
       (E.symm (MixedAbelianProSigma.map sigma α (MixedAbelianProSigma.mk sigma v))) =
       D (MixedAbelianProSigma.map sigma a (MixedAbelianProSigma.mk sigma v))
     rw [MixedAbelianProSigma.map_apply_mk, MixedAbelianProSigma.map_apply_mk]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ namespace EtaleFundamentalGroups.Inertia
 
 open EtaleFundamentalGroups.Tame
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 section LocalArtinMembership
 
@@ -86,9 +86,9 @@ private theorem abelianized_equiv_eq_of_surjective_precomp
     [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
     (q : G →ₜ* P) (hq : Function.Surjective q) (e f : P ≃ₜ* Q)
     (hcomp :
-      (ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr e)).comp
+      (ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr e)).comp
           (TopologicalAbelianization.map q) =
-        (ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr f)).comp
+        (ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr f)).comp
           (TopologicalAbelianization.map q)) :
     TopologicalAbelianization.congr e = TopologicalAbelianization.congr f := by
   apply ContinuousMulEquiv.ext
@@ -150,8 +150,8 @@ theorem firstCover_abelianEquiv_eq_of_interior_decomposition
   have hq : Function.Surjective q :=
     (QuotientGroup.mk'_surjective (arithmeticFirstKernel (π).toMonoidHom.ker)).comp
       (fieldSourceAbsoluteGaloisHom_surjective F Ω p)
-  let A := ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr e)
-  let B := ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr f)
+  let A := ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr e)
+  let B := ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr f)
   let S := (openSourceBoundaryPlaces_finite c j).toFinset
   have hsource : A.comp (TopologicalAbelianization.map q) =
       B.comp (TopologicalAbelianization.map q) := by

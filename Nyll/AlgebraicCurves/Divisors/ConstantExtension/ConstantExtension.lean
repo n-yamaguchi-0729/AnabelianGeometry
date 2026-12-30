@@ -1,30 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_ConstantFieldPullback.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
-The proof of `Place.deg_forgetConstants` is relocated from
-Nyll/AlgebraicCurves/Places/Place_sum_deg_fiberConstants_eq_deg_of_isCurveOver.lean,
-with the Anthropic FLT provenance recorded in that source retained.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Order.Int.ConditionallyCompleteOrder
-public import Mathlib.LinearAlgebra.Dimension.Free
-public import Mathlib.RingTheory.Henselian
-public import Mathlib.RingTheory.RegularLocalRing.Defs
-public import Mathlib.RingTheory.SimpleRing.Principal
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 
-/-!
-# Constant Extension
--/
+/-! # Changing the constants of places and divisors -/
 
 @[expose] public section
 
@@ -32,268 +16,197 @@ noncomputable section
 
 namespace AlgebraicCurve
 
-section Forget
+section ScalarChange
 
 variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
+    [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
 
 namespace Place
 
-/-- View a place over the larger constant field as a place over the smaller constant field. -/
-def forgetConstants (w : Place K' F') : Place K F' where
-  toValuationSubring := w.toValuationSubring
-  algebraMap_mem' a := by
+/-- Reuse a place's local ring with a different parameter field. -/
+def withConstants {k E L : Type*} [Field k] [Field E] [Field L]
+    [Algebra k L] [Algebra E L] (p : Place k L)
+    (inside : ∀ a : E, algebraMap E L a ∈ p.toValuationSubring) : Place E L :=
+  ⟨p.toValuationSubring, inside, p.ne_top', p.isPrincipalIdealRing'⟩
+
+/-- Regard a place over the original constant field. -/
+def forgetConstants (w : Place K' F') : Place K F' :=
+  withConstants (E := K) w (fun a => by
     rw [IsScalarTower.algebraMap_apply K K' F']
-    exact w.algebraMap_mem' (algebraMap K K' a)
-  ne_top' := w.ne_top'
-  isPrincipalIdealRing' := w.isPrincipalIdealRing'
-@[simp]
-theorem forgetConstants_toValuationSubring (w : Place K' F') :
-    (forgetConstants (K := K) w).toValuationSubring = w.toValuationSubring :=
-  rfl
+    exact w.algebraMap_mem' _)
+
+@[simp] theorem forgetConstants_toValuationSubring (w : Place K' F') :
+    (w.forgetConstants (K := K)).toValuationSubring = w.toValuationSubring := rfl
 
 theorem forgetConstants_injective :
-    Function.Injective (forgetConstants (K := K) (K' := K') (F' := F')) := by
-  intro v w h
-  exact Place.ext (congrArg (fun p : Place K F' => p.toValuationSubring) h)
-@[simp]
-theorem ord_forgetConstants (w : Place K' F') (f : F') :
-    (forgetConstants (K := K) w).ord f = w.ord f :=
-  rfl
+    Function.Injective (forgetConstants (K := K) (K' := K') (F' := F')) :=
+  fun _ _ h => toValuationSubring_injective
+    (congrArg (fun v : Place K F' => v.toValuationSubring) h)
 
-/-- Enlarging the constant field scales the residue degree by its extension degree. -/
+@[simp] theorem ord_forgetConstants (w : Place K' F') (f : F') :
+    (w.forgetConstants (K := K)).ord f = w.ord f := rfl
+
 theorem deg_forgetConstants (W : Place K' F') :
     (W.forgetConstants (K := K)).deg = Module.finrank K K' * W.deg := by
-  let : Algebra K W.toValuationSubring :=
-    (inferInstance : Algebra K (W.forgetConstants (K := K)).toValuationSubring)
-  have : IsScalarTower K K' W.toValuationSubring :=
-    IsScalarTower.of_algebraMap_eq fun k => Subtype.ext (IsScalarTower.algebraMap_apply K K' F' k)
-  have : IsScalarTower K K' W.ResidueField := IsScalarTower.of_algebraMap_eq fun k => by
-    rw [IsScalarTower.algebraMap_apply K W.toValuationSubring W.ResidueField,
-      IsScalarTower.algebraMap_apply K' W.toValuationSubring W.ResidueField,
-      IsScalarTower.algebraMap_apply K K' W.toValuationSubring]
+  let p : Place K F' := W.forgetConstants
+  let : Algebra K W.toValuationSubring := p.constants.toAlgebra
+  have square (a : K) : p.constants a = W.constants (algebraMap K K' a) :=
+    Subtype.ext (IsScalarTower.algebraMap_apply K K' F' a)
+  have : IsScalarTower K K' W.ResidueField := IsScalarTower.of_algebraMap_eq fun a =>
+    congrArg (IsLocalRing.residue W.toValuationSubring) (square a)
   exact (Module.finrank_mul_finrank K K' W.ResidueField).symm
-
-end Place
-
-end Forget
-
-section Extend
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-
-namespace Place
 
 variable (K') in
 theorem algebraMap_mem_of_isIntegral [Algebra.IsIntegral K K'] (v : Place K F') (a : K') :
-    algebraMap K' F' a ∈ v.toValuationSubring := by
-  have hint : IsIntegral K (algebraMap K' F' a) :=
-    (Algebra.IsIntegral.isIntegral (R := K) a).map (IsScalarTower.toAlgHom K K' F')
-  have hint' : IsIntegral v.toValuationSubring (algebraMap K' F' a) := hint.tower_top
-  obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint'
-  rw [← hy]
-  exact y.2
+    algebraMap K' F' a ∈ v.toValuationSubring :=
+  v.mem_toValuationSubring_of_isIntegral
+    (((Algebra.IsIntegral.isIntegral (R := K) a).map (IsScalarTower.toAlgHom K K' F')).tower_top)
 
 variable (K') in
-/-- Extend the constant field of a place along an integral extension. -/
-def extendConstants [Algebra.IsIntegral K K'] (v : Place K F') : Place K' F' where
-  toValuationSubring := v.toValuationSubring
-  algebraMap_mem' := v.algebraMap_mem_of_isIntegral K'
-  ne_top' := v.ne_top'
-  isPrincipalIdealRing' := v.isPrincipalIdealRing'
-@[simp]
-theorem extendConstants_toValuationSubring [Algebra.IsIntegral K K'] (v : Place K F') :
-    (extendConstants K' v).toValuationSubring = v.toValuationSubring :=
-  rfl
+/-- Extend the constants without changing the valuation ring. -/
+def extendConstants [Algebra.IsIntegral K K'] (v : Place K F') : Place K' F' :=
+  withConstants (E := K') v (v.algebraMap_mem_of_isIntegral K')
+
+@[simp] theorem extendConstants_toValuationSubring [Algebra.IsIntegral K K'] (v : Place K F') :
+    (v.extendConstants K').toValuationSubring = v.toValuationSubring := rfl
 
 variable (K K') in
-/-- The equivalence of places under an integral extension of the constant field. -/
-def constantFieldEquiv [Algebra.IsIntegral K K'] : Place K F' ≃ Place K' F' where
-  toFun := extendConstants K'
-  invFun := forgetConstants
-  left_inv _ := Place.ext rfl
-  right_inv _ := Place.ext rfl
-@[simp]
-theorem constantFieldEquiv_apply_toValuationSubring [Algebra.IsIntegral K K']
+/-- Identify places under an integral extension of constants. -/
+def constantFieldEquiv [Algebra.IsIntegral K K'] : Place K F' ≃ Place K' F' :=
+  ⟨extendConstants K', forgetConstants, fun _ => toValuationSubring_injective rfl,
+    fun _ => toValuationSubring_injective rfl⟩
+
+@[simp] theorem constantFieldEquiv_apply_toValuationSubring [Algebra.IsIntegral K K']
     (v : Place K F') :
-    (constantFieldEquiv K K' v).toValuationSubring = v.toValuationSubring :=
-  rfl
-@[simp]
-theorem constantFieldEquiv_symm_apply [Algebra.IsIntegral K K'] (w : Place K' F') :
-    (constantFieldEquiv K K' (F' := F')).symm w = forgetConstants w :=
-  rfl
+    (constantFieldEquiv K K' v).toValuationSubring = v.toValuationSubring := rfl
+
+@[simp] theorem constantFieldEquiv_symm_apply [Algebra.IsIntegral K K'] (w : Place K' F') :
+    (constantFieldEquiv K K' (F' := F')).symm w = forgetConstants w := rfl
 
 end Place
 
-end Extend
-
-section Pullback
+end ScalarChange
 
 variable {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-  [Algebra K F] [Algebra F F'] [IsScalarTower K F F']
-  [Algebra.IsIntegral F F']
+    [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
+    [Algebra K F] [Algebra F F'] [IsScalarTower K F F']
+    [Algebra.IsIntegral F F']
 
 namespace Place
 
 variable (F) in
-/-- Restrict a place to the smaller function field and constant field. -/
+/-- Restrict a place to the original function field. -/
 def restrictConstants (w : Place K' F') : Place K F :=
-  (forgetConstants (K := K) w).restrict F
-@[simp]
-theorem restrictConstants_toValuationSubring (w : Place K' F') :
-    (restrictConstants F (K := K) w).toValuationSubring
-      = w.toValuationSubring.comap (algebraMap F F') :=
-  rfl
+  restrict F (w.forgetConstants (K := K))
+
+@[simp] theorem restrictConstants_toValuationSubring (w : Place K' F') :
+    (w.restrictConstants F (K := K)).toValuationSubring =
+      w.toValuationSubring.comap (algebraMap F F') := rfl
 
 theorem ord_restrictConstants (w : Place K' F') (f : F) :
-    w.ord (algebraMap F F' f)
-      = ramificationIndex (F := F) (forgetConstants (K := K) w)
-          * (restrictConstants F (K := K) w).ord f :=
-  (forgetConstants (K := K) w).ord_restrict f
+    w.ord (algebraMap F F' f) = (w.forgetConstants (K := K)).ramificationIndex F *
+      (w.restrictConstants F (K := K)).ord f :=
+  (w.forgetConstants (K := K)).ord_restrict f
 
 variable (K') in
 theorem restrictConstants_fiber_finite [HasPrincipalDivisors K' F'] (v : Place K F) :
-    {w : Place K' F' | restrictConstants F (K := K) w = v}.Finite := by
-  obtain ⟨f, hf0, hford⟩ : ∃ f : F, f ≠ 0 ∧ 0 < v.ord f := by
-    obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-    refine ⟨(π : F), ?_, ?_⟩
-    · simpa [ne_eq, ZeroMemClass.coe_eq_zero] using hπ.ne_zero
-    · rw [v.ord_coe_irreducible hπ]
-      exact one_pos
-  have hf0' : algebraMap F F' f ≠ 0 := fun h =>
-    hf0 ((map_eq_zero_iff _ (algebraMap F F').injective).mp h)
-  obtain ⟨D, hD, -⟩ := HasPrincipalDivisors.exists_divisor (K := K') (algebraMap F F' f) hf0'
-  apply Set.Finite.subset D.support.finite_toSet
+    {w : Place K' F' | w.restrictConstants F (K := K) = v}.Finite := by
+  obtain ⟨t, one⟩ := v.exists_ord_eq_one
+  apply (HasPrincipalDivisors.finite_setOf_ord_ne_zero (K := K') (algebraMap F F' t)).subset
   intro w hw
-  simp only [Set.mem_ofPred_eq] at hw
-  simp only [Finset.mem_coe, Finsupp.mem_support_iff, hD w]
-  have := (forgetConstants (K := K) w).ord_algebraMap_ne_zero_of_restrict_eq
-    (v := v) (f := f) (by omega) hw
-  exact this
+  exact (w.forgetConstants (K := K)).ord_algebraMap_ne_zero_of_restrict_eq
+    (v := v) (f := t) (by rw [one]; exact one_ne_zero) hw
 
 variable (K' F') in
-/-- The finite set of places lying over a place after constant-field extension. -/
+/-- Places above a given place after extending constants. -/
 def fiberConstants [HasPrincipalDivisors K' F'] (v : Place K F) : Finset (Place K' F') :=
   (restrictConstants_fiber_finite K' v).toFinset
-@[simp]
-theorem mem_fiberConstants [HasPrincipalDivisors K' F'] {v : Place K F} {w : Place K' F'} :
-    w ∈ fiberConstants K' F' v ↔ restrictConstants F (K := K) w = v := by
-  simp only [fiberConstants, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+
+@[simp] theorem mem_fiberConstants [HasPrincipalDivisors K' F'] {v : Place K F} {w : Place K' F'} :
+    w ∈ fiberConstants K' F' v ↔ w.restrictConstants F (K := K) = v :=
+  by simp only [fiberConstants, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
 
 end Place
 
-namespace Divisor
-
 variable [HasPrincipalDivisors K' F']
 
-variable (K' F') in
-/-- Pull back a multiple of a single place using ramification indices in its fiber. -/
-def pullbackConstantsSingleHom (v : Place K F) : ℤ →+ Divisor K' F' where
-  toFun n := ∑ w ∈ Place.fiberConstants K' F' v,
-    Finsupp.single w (n * (Place.forgetConstants (K := K) w).ramificationIndex F)
-  map_zero' := by simp only [zero_mul, Finsupp.single_zero, Finset.sum_const_zero]
-  map_add' m n := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun w _ => by rw [add_mul, Finsupp.single_add]
+namespace Divisor
 
 variable (K' F') in
-/-- The additive pullback of divisors under constant-field extension. -/
+/-- Extend a divisor along the constant field extension. -/
 def pullbackConstants : Divisor K F →+ Divisor K' F' :=
-  Finsupp.liftAddHom (pullbackConstantsSingleHom K' F')
+  weightedPull (fun w : Place K' F' => w.restrictConstants F (K := K))
+    (fun w => (w.forgetConstants (K := K)).ramificationIndex F)
+    (Place.fiberConstants K' F') (fun _ _ => Place.mem_fiberConstants)
+
+variable (K' F') in
+/-- Extend an integral multiple of a single place. -/
+def pullbackConstantsSingleHom (v : Place K F) : ℤ →+ Divisor K' F' :=
+  (pullbackConstants K' F').comp (Finsupp.singleAddHom v)
 
 theorem pullbackConstants_single (v : Place K F) (n : ℤ) :
-    pullbackConstants K' F' (Finsupp.single v n)
-      = ∑ w ∈ Place.fiberConstants K' F' v,
-          Finsupp.single w (n * (Place.forgetConstants (K := K) w).ramificationIndex F) :=
-  Finsupp.liftAddHom_apply_single _ _ _
-
-theorem pullbackConstants_single_apply_of_restrict_eq {v : Place K F} {w : Place K' F'}
-    (hw : Place.restrictConstants F (K := K) w = v) (n : ℤ) :
-    pullbackConstants K' F' (Finsupp.single v n) w
-      = n * (Place.forgetConstants (K := K) w).ramificationIndex F := by
-  rw [pullbackConstants_single, Finset.sum_apply']
-  refine (Finset.sum_eq_single_of_mem w (Place.mem_fiberConstants.mpr hw) ?_).trans
-    (by rw [Finsupp.single_eq_same])
-  intro b _ hb
-  exact Finsupp.single_eq_of_ne hb.symm
-
-theorem pullbackConstants_single_apply_of_restrict_ne {v : Place K F} {w : Place K' F'}
-    (hw : Place.restrictConstants F (K := K) w ≠ v) (n : ℤ) :
-    pullbackConstants K' F' (Finsupp.single v n) w = 0 := by
-  rw [pullbackConstants_single, Finset.sum_apply']
-  refine Finset.sum_eq_zero fun b hb => ?_
-  refine Finsupp.single_eq_of_ne fun h => hw ?_
-  exact h ▸ Place.mem_fiberConstants.mp hb
+    pullbackConstants K' F' (Finsupp.single v n) =
+      ∑ w ∈ Place.fiberConstants K' F' v,
+        Finsupp.single w (n * (w.forgetConstants (K := K)).ramificationIndex F) :=
+  weightedPull_single (fun w : Place K' F' => w.restrictConstants F (K := K))
+    (fun w => (w.forgetConstants (K := K)).ramificationIndex F)
+    (Place.fiberConstants K' F') (fun _ _ => Place.mem_fiberConstants) v n
 
 theorem pullbackConstants_apply (D : Divisor K F) (w : Place K' F') :
-    pullbackConstants K' F' D w
-      = (Place.forgetConstants (K := K) w).ramificationIndex F
-          * D (Place.restrictConstants F (K := K) w) := by
-  induction D using Finsupp.induction with
-  | zero => rw [map_zero, Finsupp.zero_apply, Finsupp.zero_apply, mul_zero]
-  | single_add v n D _ _ ih =>
-    rw [map_add, Finsupp.add_apply, ih, Finsupp.add_apply, mul_add]
-    congr 1
-    rcases eq_or_ne (Place.restrictConstants F (K := K) w) v with hw | hw
-    · rw [pullbackConstants_single_apply_of_restrict_eq hw, hw, Finsupp.single_eq_same,
-        mul_comm]
-    · rw [pullbackConstants_single_apply_of_restrict_ne hw, Finsupp.single_eq_of_ne hw,
-        mul_zero]
+    pullbackConstants K' F' D w = (w.forgetConstants (K := K)).ramificationIndex F *
+      D (w.restrictConstants F (K := K)) := rfl
+
+theorem pullbackConstants_single_apply_of_restrict_eq {v : Place K F} {w : Place K' F'}
+    (hw : w.restrictConstants F (K := K) = v) (n : ℤ) :
+    pullbackConstants K' F' (Finsupp.single v n) w =
+      n * (w.forgetConstants (K := K)).ramificationIndex F := by
+  rw [pullbackConstants_apply, hw, Finsupp.single_eq_same, mul_comm]
+
+theorem pullbackConstants_single_apply_of_restrict_ne {v : Place K F} {w : Place K' F'}
+    (hw : w.restrictConstants F (K := K) ≠ v) (n : ℤ) :
+    pullbackConstants K' F' (Finsupp.single v n) w = 0 := by
+  rw [pullbackConstants_apply, Finsupp.single_eq_of_ne hw, mul_zero]
 
 theorem pullbackConstants_apply_eq_ord {f : F} {D : Divisor K F}
     (hD : ∀ v : Place K F, D v = v.ord f) (w : Place K' F') :
     pullbackConstants K' F' D w = w.ord (algebraMap F F' f) := by
-  rw [pullbackConstants_apply, hD, Place.ord_restrictConstants (K := K) w f]
+  rw [pullbackConstants_apply, hD]
+  exact (w.ord_restrictConstants (K := K) f).symm
 
 theorem isPrincipal_pullbackConstants {D : Divisor K F} (hD : D.IsPrincipal) :
-    (pullbackConstants K' F' D).IsPrincipal := by
-  obtain ⟨f, hf, hDf⟩ := hD
-  exact ⟨algebraMap F F' f,
-    fun h => hf ((map_eq_zero_iff _ (algebraMap F F').injective).mp h),
-    fun w => pullbackConstants_apply_eq_ord hDf w⟩
+    (pullbackConstants K' F' D).IsPrincipal :=
+  Exists.elim hD fun x hx => ⟨algebraMap F F' x, (map_ne_zero _).mpr hx.1,
+    pullbackConstants_apply_eq_ord hx.2⟩
 
 theorem pullbackConstants_mem_principal {D : Divisor K F}
     (hD : D ∈ principal (K := K) (F := F)) :
     pullbackConstants K' F' D ∈ principal (K := K') (F := F') :=
-  isPrincipal_pullbackConstants hD
+  mem_principal.mpr (isPrincipal_pullbackConstants (mem_principal.mp hD))
 
 end Divisor
 
-end Pullback
-
-section ClassGroup
-
-variable {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-  [Algebra K F] [Algebra F F'] [IsScalarTower K F F']
-  [Algebra.IsIntegral F F'] [HasPrincipalDivisors K' F']
-
 variable (K K' F F') in
-/-- The map on divisor classes induced by constant-field extension. -/
+/-- Induced map on divisor classes. -/
 def Pic.baseChange : Pic K F →+ Pic K' F' :=
-  QuotientAddGroup.map _ _ (Divisor.pullbackConstants K' F')
-    fun _ hD => Divisor.pullbackConstants_mem_principal hD
-@[simp]
-theorem Pic.baseChange_mk (D : Divisor K F) :
-    Pic.baseChange K K' F F' (QuotientAddGroup.mk D)
-      = QuotientAddGroup.mk (Divisor.pullbackConstants K' F' D) :=
-  rfl
+  QuotientAddGroup.lift _
+    ((QuotientAddGroup.mk' _).comp (Divisor.pullbackConstants K' F'))
+    (fun _ h => (QuotientAddGroup.eq_zero_iff _).mpr (Divisor.pullbackConstants_mem_principal h))
+
+@[simp] theorem Pic.baseChange_mk (D : Divisor K F) :
+    Pic.baseChange K K' F F' (QuotientAddGroup.mk D) =
+      QuotientAddGroup.mk (Divisor.pullbackConstants K' F' D) := rfl
 
 variable (K K' F F') in
-/-- The assertion that divisor degree is preserved by constant-field pullback. -/
+/-- Degree compatibility under extension of constants. -/
 class ConstantFieldDegreeFormula : Prop where
-  /-- Pullback along the constant-field extension preserves divisor degree. -/
-  degree_pullbackConstants : ∀ D : Divisor K F,
+  /-- The degree of a divisor is preserved by pullback. -/
+  degree_pullbackConstants (D : Divisor K F) :
     Divisor.degree (Divisor.pullbackConstants K' F' D) = Divisor.degree D
 
 theorem Divisor.pullbackConstants_mem_degZero [ConstantFieldDegreeFormula K K' F F']
     {D : Divisor K F} (hD : D ∈ Divisor.degZero (K := K) (F := F)) :
-    Divisor.pullbackConstants K' F' D ∈ Divisor.degZero (K := K') (F := F') := by
-  rw [Divisor.mem_degZero] at hD ⊢
-  rw [ConstantFieldDegreeFormula.degree_pullbackConstants (K := K) (F := F) D, hD]
-
-end ClassGroup
+    Divisor.pullbackConstants K' F' D ∈ Divisor.degZero (K := K') (F := F') :=
+  Divisor.mem_degZero.mpr
+    ((ConstantFieldDegreeFormula.degree_pullbackConstants D).trans (Divisor.mem_degZero.mp hD))
 
 end AlgebraicCurve

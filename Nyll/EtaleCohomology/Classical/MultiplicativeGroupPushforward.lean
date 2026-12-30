@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,6 @@ public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.EtaleRestriction
-public import Nyll.SchemeTheory.CategoryTheory.CokernelNsmulQuotient
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -30,6 +29,11 @@ divisor sequence. Its construction uses the existing sheaf of units.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (opensToEtaleTopIso)
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 universe u
 open AlgebraicGeometry CategoryTheory Limits Opposite
@@ -44,17 +48,17 @@ theorem unitProjection_naturality
     {V W : Y.Etale} (g : V ⟶ W) :
     P.map g.left.op ≫ P.map (pullback.fst V.hom f).op =
       P.map (pullback.fst W.hom f).op ≫
-        P.map (((etaleBaseChange f).map g).left).op := by
+        P.map (((smallEtaleBaseChange f).map g).left).op := by
   have hproj :
-      ((etaleBaseChange f).map g).left ≫ pullback.fst W.hom f =
+      ((smallEtaleBaseChange f).map g).left ≫ pullback.fst W.hom f =
         pullback.fst V.hom f ≫ g.left := by
-    dsimp only [etaleBaseChange]
+    dsimp only [Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_fst _ _ _
   exact (P.map_comp g.left.op (pullback.fst V.hom f).op).symm.trans
     ((congrArg (fun k : pullback V.hom f ⟶ W.left => P.map k.op)
       hproj.symm).trans
         (P.map_comp (pullback.fst W.hom f).op
-          (((etaleBaseChange f).map g).left).op))
+          (((smallEtaleBaseChange f).map g).left).op))
 
 /-- Pullback of actual units along base-change projections, as a
 morphism to the actual abelian direct image. -/
@@ -71,7 +75,7 @@ def etaleMultiplicativeGroupToPushforward :
 global-section ring homomorphism of the base-change projection. -/
 theorem etaleMultiplicativeGroupToPushforward_apply
     (V : Y.Etale) (s : (etaleMultiplicativeGroupSheaf Y).obj.obj (op V)) :
-    etaleMultiplicativeGroupSectionsEquiv X ((etaleBaseChange f).obj V)
+    etaleMultiplicativeGroupSectionsEquiv X ((smallEtaleBaseChange f).obj V)
       ((etaleMultiplicativeGroupToPushforward f).hom.app (op V) s) =
       Additive.ofMul (Units.map ((pullback.fst V.hom f).appTop.hom.toMonoidHom)
         (etaleMultiplicativeGroupSectionsEquiv Y V s).toMul) := rfl
@@ -97,9 +101,9 @@ theorem rationalUnitDirectImage_naturality
           (Spec.map (CommRingCat.ofHom (algebraMap R K)))).appTop).hom.toMonoidHom)
       a.toMul) := by
   let j := Spec.map (CommRingCat.ofHom (algebraMap R K))
-  let k := ((etaleBaseChange j).map m).left
+  let k := ((smallEtaleBaseChange j).map m).left
   have hsnd : k ≫ pullback.snd W.hom j = pullback.snd V.hom j := by
-    dsimp only [k, etaleBaseChange]
+    dsimp only [k, Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_snd _ _ _
   have hrings :
       (Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫ (pullback.snd V.hom j).appTop =
@@ -136,7 +140,7 @@ theorem etaleMultiplicativeGroupToPushforward_app_injective
     Function.Injective ((etaleMultiplicativeGroupToPushforward f).hom.app (op V)) := by
   intro a b h
   have hu := congrArg
-    (etaleMultiplicativeGroupSectionsEquiv X ((etaleBaseChange f).obj V)) h
+    (etaleMultiplicativeGroupSectionsEquiv X ((smallEtaleBaseChange f).obj V)) h
   rw [etaleMultiplicativeGroupToPushforward_apply,
     etaleMultiplicativeGroupToPushforward_apply] at hu
   apply (etaleMultiplicativeGroupSectionsEquiv Y V).injective
@@ -145,7 +149,7 @@ theorem etaleMultiplicativeGroupToPushforward_app_injective
   have hf : Function.Injective (pullback.fst V.hom f).appTop :=
     (pullback.fst V.hom f).app_injective ⊤
   apply hf
-  exact congrArg (fun z : Additive ((Γ(((etaleBaseChange f).obj V).left, ⊤) : Type u)ˣ) =>
+  exact congrArg (fun z : Additive ((Γ(((smallEtaleBaseChange f).obj V).left, ⊤) : Type u)ˣ) =>
     z.toMul.val) hu
 
 /-- The actual map from Gm to its direct image is monic for a
@@ -161,24 +165,6 @@ theorem etaleMultiplicativeGroupToPushforward_mono
   have hm : Mono (etaleMultiplicativeGroupToPushforward f).hom :=
     NatTrans.mono_of_mono_app _
   exact (sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).mono_of_mono_map hm
-
-/-- Restriction of units to the actual fraction-field generic point is
-monic for an affine integral scheme. -/
-theorem etaleMultiplicativeGroupToFractionField_mono
-    (R : Type u) [CommRing R] [IsDomain R] :
-    Mono (etaleMultiplicativeGroupToPushforward
-      (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R))))) := by
-  let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
-  have : IsDominant j := by
-    rw [isDominant_iff]
-    change DenseRange (PrimeSpectrum.comap (algebraMap R (FractionRing R)))
-    apply (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _).mpr
-    rw [(RingHom.injective_iff_ker_eq_bot _).mp
-      (IsFractionRing.injective R (FractionRing R))]
-    exact bot_le
-  have : IsSchemeTheoreticallyDominant j :=
-    IsSchemeTheoreticallyDominant.of_isDominant j
-  exact etaleMultiplicativeGroupToPushforward_mono j
 
 /-- At the actual generic point of an integral scheme, the unit map to
 the actual direct image is monic. No dominance hypothesis is required:
@@ -230,18 +216,6 @@ theorem etaleGenericUnitShortComplex_shortExact
   unfold etaleGenericUnitShortComplex
   exact { exact := ShortComplex.exact_cokernel _ }
 
-/-- For invertible n, the actual quotient map from direct-image units
-induces an isomorphism modulo nth powers. -/
-def etalePushforwardPowerCokernelIso {n : ℕ} (hn : 0 < n)
-    (hnY : IsUnit (n : Γ(Y, ⊤))) :
-    cokernel ((etaleAbelianPushforward f).map (etaleMultiplicativeGroupPower X n)) ≅
-      cokernel (n • 𝟙 (cokernel (etaleMultiplicativeGroupToPushforward f))) := by
-  have : Epi (n • 𝟙 (etaleMultiplicativeGroupSheaf Y)) :=
-    etaleMultiplicativeGroupPower_epi Y hn hnY
-  rw [etaleMultiplicativeGroupPower, (etaleAbelianPushforward f).map_nsmul,
-    (etaleAbelianPushforward f).map_id]
-  exact cokernelNsmulQuotientIso (etaleMultiplicativeGroupToPushforward f) n
-
 end EtaleCohomology
 
 namespace EtaleCohomology
@@ -269,7 +243,7 @@ theorem etaleRestrictionMultiplicativeGroupPushforwardIsoOfIsPullback_app
     (H : IsPullback p g i f) (V : U.Etale)
     (s : (etaleAbelianPushforward f).obj
       (etaleMultiplicativeGroupSheaf Y) |>.obj.obj
-        (op ((etalePostcompose i).obj V))) :
+        (op ((smallEtaleCompose i).obj V))) :
     ConcreteCategory.hom
       ((((sheafToPresheaf U.smallEtaleTopology AddCommGrpCat).mapIso
         (etaleRestrictionMultiplicativeGroupPushforwardIsoOfIsPullback
@@ -344,52 +318,6 @@ theorem etaleRestrictionUnitQuotientIsoOfIsPullback_π :
 
 end EtaleUnitCartesianBaseChange
 
-section EtaleUnitBaseChange
-
-variable {X Y U : Scheme.{u}} (i : U ⟶ X) [Etale i] (f : Y ⟶ X)
-
-/-- Actual direct image of the unit sheaf restricts to the unit direct image
-on the étale pullback square. -/
-def etaleRestrictionMultiplicativeGroupPushforwardIso :
-    (etaleRestriction i AddCommGrpCat.{u}).obj
-      ((etaleAbelianPushforward f).obj (etaleMultiplicativeGroupSheaf Y)) ≅
-    (etaleAbelianPushforward (pullback.fst i f)).obj
-      (etaleMultiplicativeGroupSheaf (pullback i f)) :=
-  etaleRestrictionMultiplicativeGroupPushforwardIsoOfIsPullback i f
-    (pullback.fst i f) (pullback.snd i f) (IsPullback.of_hasPullback i f)
-
-/-- The étale base-change comparison commutes with the actual map of units
-to generic or other direct-image units. -/
-theorem etaleRestrictionMultiplicativeGroupToPushforward :
-    (etaleRestriction i AddCommGrpCat.{u}).map
-        (etaleMultiplicativeGroupToPushforward f) ≫
-      (etaleRestrictionMultiplicativeGroupPushforwardIso i f).hom =
-    (etaleRestrictionMultiplicativeGroupIso i).hom ≫
-      etaleMultiplicativeGroupToPushforward (pullback.fst i f) :=
-  etaleRestrictionMultiplicativeGroupToPushforwardOfIsPullback i f
-    (pullback.fst i f) (pullback.snd i f) (IsPullback.of_hasPullback i f)
-
-/-- The actual quotient of direct-image units by regular units commutes
-with étale restriction. -/
-def etaleRestrictionUnitQuotientIso :
-    (etaleRestriction i AddCommGrpCat.{u}).obj
-      (cokernel (etaleMultiplicativeGroupToPushforward f)) ≅
-    cokernel (etaleMultiplicativeGroupToPushforward (pullback.fst i f)) :=
-  etaleRestrictionUnitQuotientIsoOfIsPullback i f
-    (pullback.fst i f) (pullback.snd i f) (IsPullback.of_hasPullback i f)
-
-/-- The quotient comparison preserves the actual cokernel projection. -/
-theorem etaleRestrictionUnitQuotientIso_π :
-    (etaleRestriction i AddCommGrpCat.{u}).map
-        (cokernel.π (etaleMultiplicativeGroupToPushforward f)) ≫
-      (etaleRestrictionUnitQuotientIso i f).hom =
-    (etaleRestrictionMultiplicativeGroupPushforwardIso i f).hom ≫
-      cokernel.π (etaleMultiplicativeGroupToPushforward (pullback.fst i f)) :=
-  etaleRestrictionUnitQuotientIsoOfIsPullback_π i f
-    (pullback.fst i f) (pullback.snd i f) (IsPullback.of_hasPullback i f)
-
-end EtaleUnitBaseChange
-
 /-- The actual unit pushforward comparison respects vertical pasting of
 cartesian squares. -/
 theorem etaleRestrictionUnitPushforward_paste
@@ -416,7 +344,7 @@ theorem etaleRestrictionUnitPushforward_paste
   let c₃ := ((IsPullback.of_hasPullback W.unop.hom q).paste_vert
     (H'.paste_vert H)).isoPullback
   let a : pullback (W.unop.hom ≫ (j ≫ i)) f ⟶
-      pullback ((W.unop.hom ≫ j) ≫ i) f := ((etaleBaseChange f).map
+      pullback ((W.unop.hom ≫ j) ≫ i) f := ((smallEtaleBaseChange f).map
     ((MorphismProperty.Over.mapComp
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
       (f := j) inferInstance (g := i) inferInstance).hom.app W.unop)).left
@@ -440,7 +368,7 @@ theorem etaleRestrictionUnitPushforward_paste
         (Category.comp_id _)
   have ha₂ : a ≫ pullback.snd ((W.unop.hom ≫ j) ≫ i) f =
       pullback.snd (W.unop.hom ≫ (j ≫ i)) f := by
-    dsimp only [a, etaleBaseChange]
+    dsimp only [a, Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_snd _ _ _
   apply pullback.hom_ext
   · rw [Category.assoc c₂.hom c₁.hom (pullback.fst ((W.unop.hom ≫ j) ≫ i) f),
@@ -530,12 +458,12 @@ theorem etaleRestrictionUnitQuotient_sections_tower
     (f : Y ⟶ X) (p : P₀ ⟶ U) (g : P₀ ⟶ Y) [Etale g]
     (q : Q₀ ⟶ V) (h : Q₀ ⟶ P₀) [Etale h]
     (H : IsPullback p g i f) (H' : IsPullback q h j p) :
-    let W := (zariskiToEtale V).obj ⊤
-    let WU := (zariskiToEtale U).obj ⊤
-    let t : (etalePostcompose j).obj W ⟶ WU :=
-      (show (etalePostcompose j).obj W ⟶ Scheme.Etale.mk (𝟙 U) from
-        MorphismProperty.Over.homMk ((etalePostcompose j).obj W).hom
-          (Category.comp_id _)) ≫ (zariskiToEtaleTopIso U).inv
+    let W := (opensToEtale V).obj ⊤
+    let WU := (opensToEtale U).obj ⊤
+    let t : (smallEtaleCompose j).obj W ⟶ WU :=
+      (show (smallEtaleCompose j).obj W ⟶ Scheme.Etale.mk (𝟙 U) from
+        MorphismProperty.Over.homMk ((smallEtaleCompose j).obj W).hom
+          (Category.comp_id _)) ≫ (opensToEtaleTopIso U).inv
     let m : Scheme.Etale.mk (j ≫ i) ⟶ Scheme.Etale.mk i :=
       MorphismProperty.Over.homMk j rfl
     let F := cokernel (etaleMultiplicativeGroupToPushforward f)
@@ -558,11 +486,11 @@ theorem etaleRestrictionUnitQuotient_sections_tower
     (etaleRestrictionUnitQuotient_paste i j f p g q h H H')
   change F.obj.map m.op ≫ F.obj.map (etalePostcomposeTopObjectIso (j ≫ i)).hom.op =
     F.obj.map (etalePostcomposeTopObjectIso i).hom.op ≫
-      F.obj.map ((etalePostcompose i).map t).op ≫ F.obj.map c.op at ht
-  change F.obj.map ((etalePostcompose i).map t).op ≫
-      a.hom.app (op ((etalePostcompose j).obj W)) =
+      F.obj.map ((smallEtaleCompose i).map t).op ≫ F.obj.map c.op at ht
+  change F.obj.map ((smallEtaleCompose i).map t).op ≫
+      a.hom.app (op ((smallEtaleCompose j).obj W)) =
     a.hom.app (op WU) ≫ G.obj.map t.op at hn
-  change a.hom.app (op ((etalePostcompose j).obj W)) ≫ b.hom.app (op W) =
+  change a.hom.app (op ((smallEtaleCompose j).obj W)) ≫ b.hom.app (op W) =
     F.obj.map c.op ≫ d.hom.app (op W) at hp
   have hc {A B C D E F₁ G₁ : AddCommGrpCat.{u}}
       (α : A ⟶ B) (β : B ⟶ C) (γ : C ⟶ D) (δ : D ⟶ E)
@@ -576,7 +504,7 @@ theorem etaleRestrictionUnitQuotient_sections_tower
         F.obj.map (etalePostcomposeTopObjectIso (j ≫ i)).hom.op) ≫
         d.hom.app (op W) := (Category.assoc _ _ _).symm
     _ = (F.obj.map (etalePostcomposeTopObjectIso i).hom.op ≫
-        F.obj.map ((etalePostcompose i).map t).op ≫ F.obj.map c.op) ≫
+        F.obj.map ((smallEtaleCompose i).map t).op ≫ F.obj.map c.op) ≫
         d.hom.app (op W) := congrArg (fun e => e ≫ d.hom.app (op W)) ht
     _ = _ := hc _ _ _ _ _ _ _ _ hp hn
 
@@ -589,12 +517,12 @@ theorem etaleRestrictionUnitQuotient_sections_tower_eq
     (H : IsPullback p g i f) (H' : IsPullback q h j p)
     (k : V ⟶ X) [Etale k] (l : Q₀ ⟶ Y) [Etale l]
     (hi : j ≫ i = k) (hg : h ≫ g = l) (H'' : IsPullback q l k f) :
-    let W := (zariskiToEtale V).obj ⊤
-    let WU := (zariskiToEtale U).obj ⊤
-    let t : (etalePostcompose j).obj W ⟶ WU :=
-      (show (etalePostcompose j).obj W ⟶ Scheme.Etale.mk (𝟙 U) from
-        MorphismProperty.Over.homMk ((etalePostcompose j).obj W).hom
-          (Category.comp_id _)) ≫ (zariskiToEtaleTopIso U).inv
+    let W := (opensToEtale V).obj ⊤
+    let WU := (opensToEtale U).obj ⊤
+    let t : (smallEtaleCompose j).obj W ⟶ WU :=
+      (show (smallEtaleCompose j).obj W ⟶ Scheme.Etale.mk (𝟙 U) from
+        MorphismProperty.Over.homMk ((smallEtaleCompose j).obj W).hom
+          (Category.comp_id _)) ≫ (opensToEtaleTopIso U).inv
     let m : Scheme.Etale.mk k ⟶ Scheme.Etale.mk i :=
       MorphismProperty.Over.homMk j hi
     let F := cokernel (etaleMultiplicativeGroupToPushforward f)

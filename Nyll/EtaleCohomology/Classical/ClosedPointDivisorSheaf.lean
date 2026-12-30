@@ -32,6 +32,8 @@ with the quotient of generic-point units.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -42,21 +44,21 @@ namespace EtaleCohomology
 
 /-- The actual residue-field point map associated to a closed point. -/
 abbrev closedPointResidueFieldMap (X : Scheme.{u}) (x : closedPoints X) :
-    Spec (X.residueField x.1) ⟶ X :=
-  X.fromSpecResidueField x.1
+    Spec (X.residueField x.val) ⟶ X :=
+  X.fromSpecResidueField x.val
 
 /-- The residue-field map of an actual closed point is a closed immersion. -/
 theorem closedPointResidueFieldMap_isClosedImmersion
     (X : Scheme.{u}) (x : closedPoints X) :
     IsClosedImmersion (closedPointResidueFieldMap X x) :=
-  isClosed_singleton_iff_isClosedImmersion.mp x.2
+  isClosed_singleton_iff_isClosedImmersion.mp x.property
 
 /-- The summand of the divisor sheaf supported at a single actual closed
 point, given by the actual direct image of its constant integer sheaf. -/
 def closedPointDivisorSummand (X : Scheme.{u}) (x : closedPoints X) :
     Sheaf X.smallEtaleTopology AddCommGrpCat.{u} :=
   (etaleAbelianPushforward (closedPointResidueFieldMap X x)).obj
-    ((constantSheaf (Spec (X.residueField x.1)).smallEtaleTopology
+    ((constantSheaf (Spec (X.residueField x.val)).smallEtaleTopology
       AddCommGrpCat.{u}).obj (AddCommGrpCat.of (ULift.{u} ℤ)))
 
 /-- The canonical shape colimits used by the actual closed-point divisor
@@ -71,7 +73,7 @@ theorem closedPointDivisorSheafHasColimitsOfShape (X : Scheme.{u}) :
 
 /-- Points of an étale object lying over the closed point `x`. -/
 abbrev closedPointResidueFiber (X : Scheme.{u}) (x : closedPoints X)
-    (U : X.Etale) : Type u := {y : U.left // U.hom y = x.1}
+    (U : X.Etale) : Type u := {y : U.left // U.hom y = x.val}
 
 /-- A quasi-compact locally quasi-finite étale object over a quasi-separated
 scheme has only finitely many points over any fixed closed point. -/
@@ -84,9 +86,9 @@ theorem closedPointResidueFiber_finite (X : Scheme.{u}) (x : closedPoints X)
     (AlgebraicGeometry.compactSpace_iff_quasiCompact U.left).2 inferInstance
   have hQuasiCompact : QuasiCompact U.hom :=
     @AlgebraicGeometry.quasiCompact_of_compactSpace _ _ U.hom hCompact inferInstance
-  have hFiber : (U.hom ⁻¹' {x.1}).Finite :=
-    @Scheme.Hom.finite_preimage_singleton _ _ U.hom inferInstance hQuasiCompact x.1
-  change Finite (↑(U.hom ⁻¹' {x.1}))
+  have hFiber : (U.hom ⁻¹' {x.val}).Finite :=
+    @Scheme.Hom.finite_preimage_singleton _ _ U.hom inferInstance hQuasiCompact x.val
+  change Finite (↑(U.hom ⁻¹' {x.val}))
   exact @Finite.of_fintype _ hFiber.fintype
 
 /-- The affine-scheme object over `Spec R` associated to an étale algebra
@@ -116,32 +118,32 @@ noncomputable def affineEtaleClosedPointResidueFiberEquivHeightOneFiber
         (IsDedekindDomain.HeightOneSpectrum.equivClosedPoints hR).symm x} where
   toFun y := by
     let v := (IsDedekindDomain.HeightOneSpectrum.equivClosedPoints hR).symm x
-    have hmap : Spec.map (CommRingCat.ofHom (algebraMap R S)) y.1 = x.1 := by
-      exact y.2
-    have hcontract : y.1.asIdeal.under R = v.asIdeal := by
-      change (Spec.map (CommRingCat.ofHom (algebraMap R S)) y.1).asIdeal = x.1.asIdeal
+    have hmap : Spec.map (CommRingCat.ofHom (algebraMap R S)) y.val = x.val := by
+      exact y.property
+    have hcontract : y.val.asIdeal.under R = v.asIdeal := by
+      change (Spec.map (CommRingCat.ofHom (algebraMap R S)) y.val).asIdeal = x.val.asIdeal
       exact congrArg PrimeSpectrum.asIdeal hmap
-    have hne : y.1.asIdeal ≠ ⊥ := by
+    have hne : y.val.asIdeal ≠ ⊥ := by
       intro hbot
-      have hbotContract : y.1.asIdeal.under R = ⊥ := by
+      have hbotContract : y.val.asIdeal.under R = ⊥ := by
         rw [hbot]
         exact Ideal.under_bot R S
       exact v.ne_bot ((hbotContract.symm.trans hcontract).symm)
     let w : IsDedekindDomain.HeightOneSpectrum S :=
-      ⟨y.1.asIdeal, y.1.isPrime, hne⟩
+      ⟨y.val.asIdeal, y.val.isPrime, hne⟩
     refine ⟨w, ?_⟩
     apply IsDedekindDomain.HeightOneSpectrum.ext
     rw [heightOneSpectrumContractionOfEtale_asIdeal]
     exact hcontract
   invFun w := by
-    let q : PrimeSpectrum S := ⟨w.1.asIdeal, w.1.isPrime⟩
-    have hcontract : w.1.asIdeal.under R =
+    let q : PrimeSpectrum S := ⟨w.val.asIdeal, w.val.isPrime⟩
+    have hcontract : w.val.asIdeal.under R =
         ((IsDedekindDomain.HeightOneSpectrum.equivClosedPoints hR).symm x).asIdeal := by
-      have h := congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal w.2
+      have h := congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal w.property
       simpa only [heightOneSpectrumContractionOfEtale_asIdeal] using h
     refine ⟨q, ?_⟩
     apply PrimeSpectrum.ext
-    change q.asIdeal.under R = x.1.asIdeal
+    change q.asIdeal.under R = x.val.asIdeal
     exact hcontract
   left_inv := by
     intro y
@@ -162,8 +164,8 @@ residue fiber is the prime ideal of that point. -/
     (hR : ¬ IsField R) (x : closedPoints (Spec (CommRingCat.of R)))
     (y : closedPointResidueFiber (Spec (CommRingCat.of R)) x
       (affineEtaleSpecObject (R := R) (S := S))) :
-    ((affineEtaleClosedPointResidueFiberEquivHeightOneFiber hR x y).1).asIdeal =
-      y.1.asIdeal := rfl
+    ((affineEtaleClosedPointResidueFiberEquivHeightOneFiber hR x y).val).asIdeal =
+      y.val.asIdeal := rfl
 
 /-- The actual morphism of affine étale objects induced by a tower of étale
 algebras `R → S → T`. -/
@@ -198,19 +200,19 @@ theorem affineEtaleClosedPointResidueFiberEquivHeightOneFiber_map
     (y : closedPointResidueFiber (Spec (CommRingCat.of R)) x
       (affineEtaleSpecObject (R := R) (S := T))) :
     affineEtaleClosedPointResidueFiberEquivHeightOneFiber hR x
-      ⟨(affineEtaleSpecObjectMap (R := R) (S := S) (T := T)).left y.1, by
-        have hm := congrArg (fun f => f y.1)
+      ⟨(affineEtaleSpecObjectMap (R := R) (S := S) (T := T)).left y.val, by
+        have hm := congrArg (fun f => f y.val)
           (MorphismProperty.Over.w
             (affineEtaleSpecObjectMap (R := R) (S := S) (T := T)))
-        exact hm.trans y.2⟩ =
+        exact hm.trans y.property⟩ =
       heightOneSpectrumContractionOfEtale (R := S) (S := T)
-        (affineEtaleClosedPointResidueFiberEquivHeightOneFiber hR x y).1 := by
+        (affineEtaleClosedPointResidueFiberEquivHeightOneFiber hR x y).val := by
   apply IsDedekindDomain.HeightOneSpectrum.ext
   rw [affineEtaleClosedPointResidueFiberEquivHeightOneFiber_asIdeal,
     heightOneSpectrumContractionOfEtale_asIdeal,
     affineEtaleClosedPointResidueFiberEquivHeightOneFiber_asIdeal]
-  change Ideal.comap (algebraMap S T) y.1.asIdeal =
-    y.1.asIdeal.under S
+  change Ideal.comap (algebraMap S T) y.val.asIdeal =
+    y.val.asIdeal.under S
   rfl
 
 /-- The actual projection from the scheme-theoretic residue-field fiber gives
@@ -218,60 +220,60 @@ the set of points of `U` over `x`. Its injectivity uses that the residue-field
 map is a closed immersion; surjectivity uses the pullback carrier theorem. -/
 noncomputable def closedPointResidueFiberPointEquiv
     (X : Scheme.{u}) (x : closedPoints X) (U : X.Etale) :
-    ((etaleBaseChange (closedPointResidueFieldMap X x)).obj U).left ≃
+    ((smallEtaleBaseChange (closedPointResidueFieldMap X x)).obj U).left ≃
       closedPointResidueFiber X x U := by
   let i := closedPointResidueFieldMap X x
   letI : IsClosedImmersion i := closedPointResidueFieldMap_isClosedImmersion X x
   let p := pullback.fst U.hom i
   have hp : IsClosedImmersion p := by infer_instance
   have hpInjective : Function.Injective p := p.isClosedEmbedding.injective
-  have hi : i (IsLocalRing.closedPoint (X.residueField x.1)) = x.1 := by
-    change X.fromSpecResidueField x.1
-      (IsLocalRing.closedPoint (X.residueField x.1)) = x.1
-    exact Scheme.fromSpecResidueField_apply x.1 _
+  have hi : i (IsLocalRing.closedPoint (X.residueField x.val)) = x.val := by
+    change X.fromSpecResidueField x.val
+      (IsLocalRing.closedPoint (X.residueField x.val)) = x.val
+    exact Scheme.fromSpecResidueField_apply x.val _
   refine Equiv.ofBijective (fun z => (⟨p z, ?_⟩ : closedPointResidueFiber X x U)) ?_
   · have h := congrArg (fun k : pullback U.hom i ⟶ X => k z) pullback.condition
     change U.hom (p z) = i (pullback.snd U.hom i z) at h
     calc
       U.hom (p z) = i (pullback.snd U.hom i z) := h
-      _ = i (IsLocalRing.closedPoint (X.residueField x.1)) := by
+      _ = i (IsLocalRing.closedPoint (X.residueField x.val)) := by
         congr 1
         exact Subsingleton.elim _ _
-      _ = x.1 := hi
+      _ = x.val := hi
   · constructor
     · intro z z' h
       apply hpInjective
       exact congrArg Subtype.val h
     · intro y
       obtain ⟨z, hfst, hsnd⟩ :=
-        Scheme.Pullback.exists_preimage_pullback (f := U.hom) (g := i) y.1
-          (IsLocalRing.closedPoint (X.residueField x.1)) (y.2.trans hi.symm)
+        Scheme.Pullback.exists_preimage_pullback (f := U.hom) (g := i) y.val
+          (IsLocalRing.closedPoint (X.residueField x.val)) (y.property.trans hi.symm)
       exact ⟨z, Subtype.ext hfst⟩
 
 /-- The geometric fiber-point equivalence commutes with base-changed
 morphisms of étale objects. -/
 theorem closedPointResidueFiberPointEquiv_map
     (X : Scheme.{u}) (x : closedPoints X) (U W : X.Etale) (m : U ⟶ W)
-    (z : ((etaleBaseChange (closedPointResidueFieldMap X x)).obj U).left) :
+    (z : ((smallEtaleBaseChange (closedPointResidueFieldMap X x)).obj U).left) :
     closedPointResidueFiberPointEquiv X x W
-        (((etaleBaseChange (closedPointResidueFieldMap X x)).map m).left z) =
-      ⟨m.left (closedPointResidueFiberPointEquiv X x U z).1,
+        (((smallEtaleBaseChange (closedPointResidueFieldMap X x)).map m).left z) =
+      ⟨m.left (closedPointResidueFiberPointEquiv X x U z).val,
         by
-          have hm := congrArg (fun k => k (closedPointResidueFiberPointEquiv X x U z).1)
+          have hm := congrArg (fun k => k (closedPointResidueFiberPointEquiv X x U z).val)
             (MorphismProperty.Over.w m)
-          exact hm.trans (closedPointResidueFiberPointEquiv X x U z).2⟩ := by
+          exact hm.trans (closedPointResidueFiberPointEquiv X x U z).property⟩ := by
   let i := closedPointResidueFieldMap X x
   have hproj :
-      ((etaleBaseChange i).map m).left ≫ pullback.fst W.hom i =
+      ((smallEtaleBaseChange i).map m).left ≫ pullback.fst W.hom i =
         pullback.fst U.hom i ≫ m.left := by
     have hw : (pullback.fst U.hom i ≫ m.left) ≫ W.hom =
         pullback.snd U.hom i ≫ i := by
       rw [Category.assoc, MorphismProperty.Over.w
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m]
       exact pullback.condition
-    have hm : ((etaleBaseChange i).map m).left =
+    have hm : ((smallEtaleBaseChange i).map m).left =
         pullback.lift (pullback.fst U.hom i ≫ m.left) (pullback.snd U.hom i) hw := by
-      dsimp only [etaleBaseChange]
+      dsimp only [Stacks.EtaleCohomology.smallEtaleBaseChange]
       exact MorphismProperty.Over.pullback_map_left
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) (f := i) m
     calc
@@ -279,7 +281,7 @@ theorem closedPointResidueFiberPointEquiv_map
           pullback.fst W.hom i := congrArg (fun k => k ≫ pullback.fst W.hom i) hm
       _ = pullback.fst U.hom i ≫ m.left := pullback.lift_fst _ _ _
   apply Subtype.ext
-  change pullback.fst W.hom i (((etaleBaseChange i).map m).left z) = _
+  change pullback.fst W.hom i (((smallEtaleBaseChange i).map m).left z) = _
   exact congrArg (fun k => k z) hproj
 
 /-- Inverse-coordinate form of the geometric fiber-point compatibility. -/
@@ -287,57 +289,31 @@ theorem closedPointResidueFiberPointEquiv_symm_map
     (X : Scheme.{u}) (x : closedPoints X) (U W : X.Etale) (m : U ⟶ W)
     (y : closedPointResidueFiber X x U) :
     closedPointResidueFiberPointEquiv X x W
-        (((etaleBaseChange (closedPointResidueFieldMap X x)).map m).left
+        (((smallEtaleBaseChange (closedPointResidueFieldMap X x)).map m).left
           ((closedPointResidueFiberPointEquiv X x U).symm y)) =
-      ⟨m.left y.1, by
-        have hm := congrArg (fun k => k y.1)
+      ⟨m.left y.val, by
+        have hm := congrArg (fun k => k y.val)
           (MorphismProperty.Over.w
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-        exact hm.trans y.2⟩ := by
+        exact hm.trans y.property⟩ := by
   let pU := closedPointResidueFiberPointEquiv X x U
   have h := closedPointResidueFiberPointEquiv_map X x U W m (pU.symm y)
   calc
     closedPointResidueFiberPointEquiv X x W
-        (((etaleBaseChange (closedPointResidueFieldMap X x)).map m).left
+        (((smallEtaleBaseChange (closedPointResidueFieldMap X x)).map m).left
           (pU.symm y)) =
-      ⟨m.left (pU (pU.symm y)).1, by
-        have hm := congrArg (fun k => k (pU (pU.symm y)).1)
+      ⟨m.left (pU (pU.symm y)).val, by
+        have hm := congrArg (fun k => k (pU (pU.symm y)).val)
           (MorphismProperty.Over.w
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-        exact hm.trans (pU (pU.symm y)).2⟩ := h
-    _ = ⟨m.left y.1, by
-        have hm := congrArg (fun k => k y.1)
+        exact hm.trans (pU (pU.symm y)).property⟩ := h
+    _ = ⟨m.left y.val, by
+        have hm := congrArg (fun k => k y.val)
           (MorphismProperty.Over.w
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-        exact hm.trans y.2⟩ := by
+        exact hm.trans y.property⟩ := by
           apply Subtype.ext
           exact congrArg m.left (congrArg Subtype.val (pU.apply_symm_apply y))
-
-/-- On geometric fibers, the closed-point/height-one equivalence commutes
-with the actual base change of `affineEtaleSpecObjectMap`. -/
-theorem affineEtaleClosedPointResidueFiberEquivHeightOneFiber_geometric_map
-    {R S T : Type u} [CommRing R] [IsDedekindDomain R]
-    [CommRing S] [IsDedekindDomain S] [Algebra R S] [Algebra.Etale R S]
-    [CommRing T] [IsDedekindDomain T] [Algebra S T] [Algebra.Etale S T]
-    [Algebra R T] [IsScalarTower R S T] [Algebra.Etale R T]
-    (hR : ¬ IsField R) (x : closedPoints (Spec (CommRingCat.of R)))
-    (z : ((etaleBaseChange (closedPointResidueFieldMap
-      (Spec (CommRingCat.of R)) x)).obj
-        (affineEtaleSpecObject (R := R) (S := T))).left) :
-    affineEtaleClosedPointResidueFiberEquivHeightOneFiber hR x
-      (closedPointResidueFiberPointEquiv (Spec (CommRingCat.of R)) x
-        (affineEtaleSpecObject (R := R) (S := S))
-        (((etaleBaseChange (closedPointResidueFieldMap
-          (Spec (CommRingCat.of R)) x)).map
-            (affineEtaleSpecObjectMap (R := R) (S := S) (T := T))).left z)) =
-      heightOneSpectrumContractionOfEtale (R := S) (S := T)
-        (affineEtaleClosedPointResidueFiberEquivHeightOneFiber hR x
-          (closedPointResidueFiberPointEquiv (Spec (CommRingCat.of R)) x
-            (affineEtaleSpecObject (R := R) (S := T)) z)).1 := by
-  rw [closedPointResidueFiberPointEquiv_map]
-  exact affineEtaleClosedPointResidueFiberEquivHeightOneFiber_map
-    hR x (closedPointResidueFiberPointEquiv
-      (Spec (CommRingCat.of R)) x (affineEtaleSpecObject (R := R) (S := T)) z)
 
 /-- Sections of a single closed-point divisor summand are functions on the
 actual points of the residue-field fiber. The comparison is the arbitrary
@@ -346,9 +322,9 @@ noncomputable def closedPointDivisorSummandSectionsAddEquiv
     (X : Scheme.{u}) (x : closedPoints X) (U : X.Etale) :
     ((closedPointDivisorSummand X x).obj.obj (op U)) ≃+
       (closedPointResidueFiber X x U → ULift.{u} ℤ) := by
-  let V := (etaleBaseChange (closedPointResidueFieldMap X x)).obj U
+  let V := (smallEtaleBaseChange (closedPointResidueFieldMap X x)).obj U
   let e := fieldEtaleConstantAbelianSectionsAddEquiv_of_exists_iso_sigmaSpec
-    (X.residueField x.1) V (AddCommGrpCat.of (ULift.{u} ℤ))
+    (X.residueField x.val) V (AddCommGrpCat.of (ULift.{u} ℤ))
   let points := closedPointResidueFiberPointEquiv X x U
   let r : (V.left → AddCommGrpCat.of (ULift.{u} ℤ)) →+
       (closedPointResidueFiber X x U → AddCommGrpCat.of (ULift.{u} ℤ)) :=
@@ -362,7 +338,7 @@ noncomputable def closedPointDivisorSummandSectionsAddEquiv
         rfl }
   have hr : Function.Bijective r :=
     (Equiv.arrowCongr points (Equiv.refl _)).bijective
-  change (((constantSheaf (Spec (X.residueField x.1)).smallEtaleTopology
+  change (((constantSheaf (Spec (X.residueField x.val)).smallEtaleTopology
     AddCommGrpCat.{u}).obj (AddCommGrpCat.of (ULift.{u} ℤ))).obj.obj (op V)) ≃+
       (closedPointResidueFiber X x U → AddCommGrpCat.of (ULift.{u} ℤ))
   exact e.trans (AddEquiv.ofBijective r hr)
@@ -376,31 +352,31 @@ theorem closedPointDivisorSummandSectionsAddEquiv_naturality
     closedPointDivisorSummandSectionsAddEquiv X x U
       (((closedPointDivisorSummand X x).obj.map m.op).hom s) y =
     closedPointDivisorSummandSectionsAddEquiv X x W s
-      ⟨m.left y.1, by
-        have hm := congrArg (fun k => k y.1)
+      ⟨m.left y.val, by
+        have hm := congrArg (fun k => k y.val)
           (MorphismProperty.Over.w
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-        exact hm.trans y.2⟩ := by
+        exact hm.trans y.property⟩ := by
   let i := closedPointResidueFieldMap X x
-  let B := etaleBaseChange i
+  let B := smallEtaleBaseChange i
   let V := B.obj U
   let T := B.obj W
   let n := B.map m
-  let c := (constantSheaf (Spec (X.residueField x.1)).smallEtaleTopology
+  let c := (constantSheaf (Spec (X.residueField x.val)).smallEtaleTopology
     AddCommGrpCat.{u}).obj (AddCommGrpCat.of (ULift.{u} ℤ))
   let pU := closedPointResidueFiberPointEquiv X x U
   let pW := closedPointResidueFiberPointEquiv X x W
-  let yW : closedPointResidueFiber X x W := ⟨m.left y.1, by
-    have hm := congrArg (fun k => k y.1)
+  let yW : closedPointResidueFiber X x W := ⟨m.left y.val, by
+    have hm := congrArg (fun k => k y.val)
       (MorphismProperty.Over.w
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-    exact hm.trans y.2⟩
+    exact hm.trans y.property⟩
   have hmap : ((closedPointDivisorSummand X x).obj.map m.op).hom s =
       (c.obj.map n.op).hom s := by
     change (c.obj.map (B.map m).op).hom s = (c.obj.map n.op).hom s
     rfl
   have hfield := fieldEtaleConstantAbelianSectionsAddEquiv_morphism_naturality
-    (X.residueField x.1) V T n (AddCommGrpCat.of (ULift.{u} ℤ)) s (pU.symm y)
+    (X.residueField x.val) V T n (AddCommGrpCat.of (ULift.{u} ℤ)) s (pU.symm y)
   have hcoord : n.left (pU.symm y) = pW.symm yW := by
     apply pW.injective
     calc
@@ -409,13 +385,13 @@ theorem closedPointDivisorSummandSectionsAddEquiv_naturality
       _ = pW (pW.symm yW) := (pW.apply_symm_apply yW).symm
   rw [hmap]
   change (fieldEtaleConstantAbelianSectionsAddEquiv_of_exists_iso_sigmaSpec
-      (X.residueField x.1) V (AddCommGrpCat.of (ULift.{u} ℤ))
+      (X.residueField x.val) V (AddCommGrpCat.of (ULift.{u} ℤ))
       ((c.obj.map n.op).hom s)) (pU.symm y) =
     (fieldEtaleConstantAbelianSectionsAddEquiv_of_exists_iso_sigmaSpec
-      (X.residueField x.1) T (AddCommGrpCat.of (ULift.{u} ℤ)) s) (pW.symm yW)
+      (X.residueField x.val) T (AddCommGrpCat.of (ULift.{u} ℤ)) s) (pW.symm yW)
   exact hfield.trans (congrArg
     (fun q => (fieldEtaleConstantAbelianSectionsAddEquiv_of_exists_iso_sigmaSpec
-      (X.residueField x.1) T (AddCommGrpCat.of (ULift.{u} ℤ)) s) q) hcoord)
+      (X.residueField x.val) T (AddCommGrpCat.of (ULift.{u} ℤ)) s) q) hcoord)
 
 /-- The actual closed-point divisor sheaf: the categorical coproduct of the
 closed-point direct images of the constant integer sheaf. -/
@@ -812,15 +788,15 @@ theorem sheafCoproductSection_finiteSupport_of_quasiCompact
         exact Set.mem_univ x
       exact hx')
   let K' := {i : I // i ∈ K}
-  have hRangesK : ⋃ i : K', Set.range (arrow i.1).left = Set.univ := by
+  have hRangesK : ⋃ i : K', Set.range (arrow i.val).left = Set.univ := by
     apply Set.eq_univ_of_forall
     intro x
     obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hK (Set.mem_univ x))
     exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, hxi⟩
   have hCoverK :
-      Sieve.ofArrows (fun i : K' => i.1.1) (fun i => arrow i.1) ∈
+      Sieve.ofArrows (fun i : K' => i.val.1) (fun i => arrow i.val) ∈
         X.smallEtaleTopology U :=
-    (Scheme.ofArrows_mem_smallEtaleTopology_iff (fun i : K' => arrow i.1)).mpr hRangesK
+    (Scheme.ofArrows_mem_smallEtaleTopology_iff (fun i : K' => arrow i.val)).mpr hRangesK
   have hChoice (i : I) : ∃ T : Finset ι, ∃ a : ∀ j, (F j).obj.obj (op i.1),
       ConcreteCategory.hom (H.obj.map (arrow i).op) s =
         ∑ j ∈ T, ConcreteCategory.hom
@@ -912,14 +888,14 @@ theorem sheafCoproductSection_finiteSupport_of_quasiCompact
           ((colimit.ι (Discrete.functor F) ⟨j⟩).hom.app (op i.1)) (coeff i j) := by
       rw [Finset.sum_ite_mem, Finset.inter_eq_right.mpr (hSupport i hi)]
     rw [hLocal i, hsum', hsumSupport]
-  let sieve : Sieve U := Sieve.ofArrows (fun i : K' => i.1.1) (fun i => arrow i.1)
+  let sieve : Sieve U := Sieve.ofArrows (fun i : K' => i.val.1) (fun i => arrow i.val)
   have hSeparated := H.isSeparated U sieve hCoverK
   refine ⟨S, ?_⟩
   apply hSeparated s d
   intro V g hg
   obtain ⟨i, k, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ g).mp hg
   rw [op_comp, H.obj.map_comp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
-  exact congrArg (ConcreteCategory.hom (H.obj.map k.op)) (hOnArrow i.1 i.2)
+  exact congrArg (ConcreteCategory.hom (H.obj.map k.op)) (hOnArrow i.val i.property)
 
 /-- Over a quasi-compact étale object, a section of the closed-point divisor
 sheaf has finite support among the closed-point summands. -/
@@ -941,26 +917,5 @@ theorem closedPointDivisorSheaf_finiteSupport_of_quasiCompact
   intro hColimits
   exact sheafCoproductSection_finiteSupport_of_quasiCompact
     X (closedPointDivisorSummand X) U s
-
-/-- A section of the actual closed-point divisor sheaf is locally a finite
-sum of sections from its closed-point summands. -/
-theorem closedPointDivisorSheaf_locally_finite_sum
-    (X : Scheme.{u}) (U : X.Etale)
-    (s : (closedPointDivisorSheaf X).obj.obj (op U)) :
-    let _ : HasColimitsOfShape (Discrete (closedPoints X))
-        (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :=
-      closedPointDivisorSheafHasColimitsOfShape X
-    ∃ R : Sieve U, R ∈ X.smallEtaleTopology U ∧
-      ∀ V (g : V ⟶ U), R.arrows g →
-        ∃ T : Finset (closedPoints X),
-          ∃ a : ∀ x, (closedPointDivisorSummand X x).obj.obj (op V),
-            ConcreteCategory.hom
-                ((closedPointDivisorSheaf X).obj.map g.op) s =
-              ∑ x ∈ T, ConcreteCategory.hom
-                ((colimit.ι (Discrete.functor
-                  (closedPointDivisorSummand X)) ⟨x⟩).hom.app (op V)) (a x) := by
-  classical
-  intro hColimits
-  exact sheaf_coproduct_locally_finite_sum X (closedPointDivisorSummand X) U s
 
 end EtaleCohomology

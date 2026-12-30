@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,12 +33,6 @@ open ProCGroups.Abelian.MixedAbelianProSigma
 open AnabelianGeometry.ArithmeticIsomorphisms AnabelianGeometry.ProjectiveLine
 
 namespace AnabelianGeometry.WeightFiltration
-
-local instance compactOriginalArithmeticKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 private theorem metabelian_marking_surjective
     (k : Type) [Field k] [CharZero k] (X : GenusZeroHyperbolicCurve k)
@@ -209,7 +203,7 @@ private theorem nonempty_rationalConfiguration_metabelianKernelEquiv
   obtain ⟨F, hF, ⟨a⟩⟩ := exists_freeProPMetabelianKernel_rationalConfiguration ℚ s
     (lt_of_lt_of_le (by decide : 0 < 3) hs) z p
   have hr : Cardinal.mk F.basis = r := by rw [hF, hrank]
-  let : Finite F.basis := Cardinal.lt_aleph0_iff_finite.mp
+  let : Finite F.basis := Cardinal.mk_lt_aleph0_iff.mp
     (hr.symm ▸ (Cardinal.natCast_lt_aleph0 (n := r)))
   let i : I ≃ F.basis := (Cardinal.eq.mp (hcard.trans hr.symm)).some
   obtain ⟨b, _⟩ := exists_freeProCEquiv_of_finite_basisEquiv hμ F.isEpimorphicallyFree i

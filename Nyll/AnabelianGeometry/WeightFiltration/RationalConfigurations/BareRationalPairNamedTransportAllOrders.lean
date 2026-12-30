@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -148,76 +148,7 @@ theorem bare_rationalConfiguration_pair_namedCoverTransport_with_all_orders
         (rationalConfigurationBoundaryPlace k κ s x)
     exact h.trans (by simpa only [σ.injective.eq_iff] using (hrs x).symm)
   refine ⟨us, ut, ws, wt, hus, hut, hws, hwt, hvector, hres, ?_⟩
-  let M := projectiveLineRatFuncModel κ
-  let U₁ := originalFieldGeometricScheme k κ s
-  let U₂ := originalFieldGeometricScheme k κ t
-  let j₁ : U₁ ⟶ M.C := rationalConfigurationBaseChangeChart k κ s
-  let j₂ : U₂ ⟶ M.C := rationalConfigurationBaseChangeChart k κ t
-  let : IsOpenImmersion j₁ := rationalConfigurationBaseChangeChart_isOpenImmersion k κ s
-  let : IsOpenImmersion j₂ := rationalConfigurationBaseChangeChart_isOpenImmersion k κ t
-  let : CharZero U₁.functionField :=
-    Algebra.charZero_of_charZero (R := κ) (A := U₁.functionField)
-  let : CharZero U₂.functionField :=
-    Algebra.charZero_of_charZero (R := κ) (A := U₂.functionField)
-  let : IsSepClosure U₁.functionField Ω₁ := inferInstance
-  let : IsSepClosure U₂.functionField Ω₂ := inferInstance
-  let : Algebra (RatFunc κ) Ω₁ := rationalConfigurationGeometricAmbientAlgebra k κ s Ω₁
-  let : Algebra κ Ω₁ := rationalConfigurationConstantAmbientAlgebra k κ s Ω₁
-  let : Algebra (RatFunc κ) Ω₂ := rationalConfigurationGeometricAmbientAlgebra k κ t Ω₂
-  let : Algebra κ Ω₂ := rationalConfigurationConstantAmbientAlgebra k κ t Ω₂
-  have htw₁ := rationalConfigurationAmbient_scalarTowers k κ s Ω₁
-  let : IsScalarTower (RatFunc κ) U₁.functionField Ω₁ := htw₁.1
-  let : IsScalarTower κ (RatFunc κ) Ω₁ := htw₁.2.1
-  let : IsScalarTower κ U₁.functionField Ω₁ := htw₁.2.2.1
-  have htw₂ := rationalConfigurationAmbient_scalarTowers k κ t Ω₂
-  let : IsScalarTower (RatFunc κ) U₂.functionField Ω₂ := htw₂.1
-  let : IsScalarTower κ (RatFunc κ) Ω₂ := htw₂.2.1
-  let : IsScalarTower κ U₂.functionField Ω₂ := htw₂.2.2.1
-  let : IsAlgClosure (RatFunc κ) Ω₁ :=
-    rationalConfigurationAmbient_isAlgClosure_geometric k κ s Ω₁
-  let : IsAlgClosure (RatFunc κ) Ω₂ :=
-    rationalConfigurationAmbient_isAlgClosure_geometric k κ t Ω₂
-  let : IsSepClosure (RatFunc κ) Ω₁ := inferInstance
-  let : IsSepClosure (RatFunc κ) Ω₂ := inferInstance
-  let : IsCurveOver κ (RatFunc κ) := AlgebraicCurve.instIsCurveOverRatFunc κ
-  let : Algebra.EssFiniteType (Polynomial κ) (RatFunc κ) :=
-    Algebra.EssFiniteType.of_isLocalization _ (nonZeroDivisors (Polynomial κ))
-  let : Algebra.EssFiniteType κ (RatFunc κ) :=
-    Algebra.EssFiniteType.comp κ (Polynomial κ) (RatFunc κ)
-  let : Finite (M.openBoundaryPlaces j₁) := rationalConfigurationBoundaryPlaces_finite k κ s
-  let : Finite (M.openBoundaryPlaces j₂) := rationalConfigurationBoundaryPlaces_finite k κ t
-  let : Fintype (M.openBoundaryPlaces j₁) := Fintype.ofFinite _
-  let : Fintype (M.openBoundaryPlaces j₂) := Fintype.ofFinite _
-  let : Nontrivial (M.openBoundaryPlaces j₁) :=
-    rationalConfigurationBoundaryPlaces_nontrivial k κ s hs
-  let : Nontrivial (M.openBoundaryPlaces j₂) :=
-    rationalConfigurationBoundaryPlaces_nontrivial k κ t ht
-  let Q₁ := M.boundaryNormalizationPrimes (Ω := Ω₁) j₁
-  let Q₂ := M.boundaryNormalizationPrimes (Ω := Ω₂) j₂
-  let : ∀ p, (Q₁ p).IsMaximal := fun p => inferInstance
-  let : ∀ p, (Q₂ p).IsMaximal := fun p => inferInstance
-  let es := rationalConfigurationBoundaryPlaceEquiv k κ s
-  let et := rationalConfigurationBoundaryPlaceEquiv k κ t
-  let e : M.openBoundaryPlaces j₂ ≃ M.openBoundaryPlaces j₁ :=
-    (et.symm.trans σ.symm).trans es
-  have hactual (p : M.openBoundaryPlaces j₂) :
-      ∃ z : rationalConfigurationGeometricGroup k κ t Ω₂,
-        (genericPlaceInertia U₁ (e p).val (Q₁ (e p))).map eΔ.toMonoidHom =
-          (genericPlaceInertia U₂ p.val (Q₂ p)).map (MulAut.conj z).toMonoidHom := by
-    obtain ⟨z, hz⟩ := hI (σ.symm (et.symm p))
-    refine ⟨z, ?_⟩
-    have hlabel : rationalConfigurationBoundaryPlace k κ t (σ (σ.symm (et.symm p))) = p :=
-      (congrArg (rationalConfigurationBoundaryPlace k κ t) (σ.apply_symm_apply _)).trans
-        (et.apply_symm_apply p)
-    rw [hlabel] at hz
-    exact hz
-  exact exists_namedCoverTransport_of_actualInertiaConjugacy M
-    j₁ (rationalConfigurationBaseChangeChart_denseRange k κ s)
-    (rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s) Q₁
-    j₂ (rationalConfigurationBaseChangeChart_denseRange k κ t)
-    (rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ t) Q₂
-    n hn (genusFF_ratFunc_eq_zero_of_isAlgClosed κ) ws wt e
-    (Classical.choice (inferInstance : Nonempty (M.openBoundaryPlaces j₂)))
-    eΔ hactual hres
+  exact rationalConfigurationNamedTransport_of_inertia_and_residues k κ s t hs ht
+    Ω₁ Ω₂ n hn ws wt eΔ σ hI hres
 
 end AnabelianGeometry.WeightFiltration

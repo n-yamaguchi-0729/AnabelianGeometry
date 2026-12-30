@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,6 +13,7 @@ public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.RingTheory.Finiteness.Cardinality
+import StacksFrontier.FieldTheory.Galois.SeparableClosureGaloisGroup
 
 /-!
 # The actual finite constant field of an open arithmetic subgroup
@@ -44,14 +45,11 @@ theorem exists_finiteIntermediateField_openSubgroup_equiv_apply
     InfiniteGalois.fixingSubgroup_fixedField C
   have hfin : FiniteDimensional k E :=
     (InfiniteGalois.isOpen_iff_finite E).mp (by rw [hfix]; exact G.isOpen)
-  have : FiniteDimensional k E := hfin
-  let e₀ : G ≃ₜ* E.fixingSubgroup :=
-    { toMulEquiv := MulEquiv.subgroupCongr hfix.symm
-      continuous_toFun := Continuous.subtype_mk continuous_subtype_val
-        (fun σ => hfix.symm ▸ σ.property)
-      continuous_invFun := Continuous.subtype_mk continuous_subtype_val
-        (fun σ => hfix ▸ σ.property) }
-  exact ⟨E, hfin, hfix, e₀.trans (fixingSubgroupContinuousEquiv E), fun _ _ => rfl⟩
+  let e : Gal(κ/E) ≃ₜ* G := InfiniteGalois.fixedFieldGalContinuousMulEquiv C
+  refine ⟨E, hfin, hfix, e.symm, ?_⟩
+  intro σ x
+  exact (InfiniteGalois.fixedFieldGalMulEquiv_apply C (e.symm σ) x).symm.trans
+    (congrArg (fun τ : G => (τ : Gal(κ/k)) x) (e.apply_symm_apply σ))
 
 /-- Over a finite base, an open subgroup contains the fixing subgroup of a
 finite Galois constant field with a nontrivial multiplicative group. The

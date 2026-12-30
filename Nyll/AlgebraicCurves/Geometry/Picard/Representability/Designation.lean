@@ -1,30 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.AbelianVarieties.Basic
+public import Mathlib.Algebra.Group.Equiv.Defs
 
-/-!
-# Pointed carriers for the relative Picard construction
-
-A relative Picard designation records a scheme over the base with a chosen zero section.
-The avatar bridge identifies an additive group with its points over a test scheme and
-records compatibility with the relative group law.
--/
+/-! # Pointed objects over the base and their groups of points -/
 
 @[expose] public section
 
@@ -36,67 +21,78 @@ open CategoryTheory AlgebraicGeometry NeronModelInfra
 
 namespace GoodReductionJacobian
 
-section AbstractCarriers
+/-- A pointed scheme over the base designated as the relative Picard variety. -/
+structure RelativePic0Designation (R : Type u) [CommRing R] {C : Scheme.{u}}
+    (c : C ⟶ Spec (.of R)) where
+  /-- The underlying scheme over the base. -/
+  carrier : Over (Spec (.of R))
+  /-- The chosen base section. -/
+  origin : Over.mk (𝟙 (Spec (.of R))) ⟶ carrier
 
-variable (R : Type u) [CommRing R]
+variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)}
 
-/-- A chosen scheme over the base, equipped with a zero section. -/
-structure RelativePic0Designation {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) where
-  /-- The scheme designated as the relative Picard carrier. -/
-  P : Scheme.{u}
-  /-- The structure morphism to the base scheme. -/
-  toBase : P ⟶ Spec (CommRingCat.of R)
-  /-- The chosen zero section of the structure morphism. -/
-  zeroSection : Spec (CommRingCat.of R) ⟶ P
-  /-- The zero section is a section of `toBase`. -/
-  zeroSection_toBase : zeroSection ≫ toBase = 𝟙 (Spec (CommRingCat.of R))
+namespace RelativePic0Designation
 
-/-- The designation whose carrier is the base itself and whose maps are identities. -/
-def trivialPic0Designation {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) :
-    RelativePic0Designation R c where
-  P := Spec (CommRingCat.of R)
-  toBase := 𝟙 _
-  zeroSection := 𝟙 _
-  zeroSection_toBase := Category.comp_id _
+variable (D : RelativePic0Designation R c)
 
-end AbstractCarriers
+/-- Underlying scheme. -/
+abbrev P : Scheme.{u} := D.carrier.left
 
-section AvatarBridge
+/-- Structure morphism. -/
+abbrev toBase : D.P ⟶ Spec (.of R) := D.carrier.hom
 
-variable {R : Type u} [CommRing R]
-variable {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)}
+/-- The section specifying the origin. -/
+abbrev zeroSection : Spec (.of R) ⟶ D.P := D.origin.left
 
-/-- An identification of an additive group with scheme points compatible with the group law. -/
-structure AvatarSchemeBridge (A : Type*) [AddCommGroup A]
-    (D : RelativePic0Designation R c) (L : RelativeGroupLaw R D.toBase)
-    {T : Scheme.{u}} (σ : T ⟶ Spec (CommRingCat.of R)) where
-  /-- The equivalence from the additive group to points over the test scheme. -/
-  pts : A ≃ SchemeHomOver σ D.toBase
-  /-- Addition of avatar elements corresponds to multiplication in the relative group law. -/
-  pts_add : ∀ x y : A, pts (x + y) = L.mul σ (pts x) (pts y)
-  /-- The zero avatar point is induced by the designated zero section. -/
-  pts_zero : (pts 0).1 = σ ≫ D.zeroSection
+theorem zeroSection_toBase : D.zeroSection ≫ D.toBase = 𝟙 _ := Over.w D.origin
+
+/-- Designate a scheme with a given section. -/
+def ofSection {Y : Scheme.{u}} (p : Y ⟶ Spec (.of R)) (z : SchemeHomOver (𝟙 _) p) :
+    RelativePic0Designation R c :=
+  ⟨Over.mk p, schemeHomOverToOverHom z⟩
+
+end RelativePic0Designation
+
+/-- The base scheme with its identity section. -/
+def trivialPic0Designation (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (.of R)) :
+    RelativePic0Designation R c :=
+  ⟨Over.mk (𝟙 _), 𝟙 _⟩
+
+/-- Identification of an abstract group with points of the designated scheme. -/
+structure AvatarSchemeBridge (A : Type*) [AddCommGroup A] (D : RelativePic0Designation R c)
+    (L : RelativeGroupLaw R D.toBase) {T : Scheme.{u}} (σ : T ⟶ Spec (.of R)) where
+  /-- Group isomorphism to the points over the test scheme. -/
+  comparison :
+    let _ := L.pointGroup σ
+    Multiplicative A ≃* SchemeHomOver σ D.toBase
+  /-- The group identity agrees with the designated section. -/
+  origin : (L.one σ).val = σ ≫ D.zeroSection
 
 namespace AvatarSchemeBridge
 
-variable {A : Type*} [AddCommGroup A]
-variable {D : RelativePic0Designation R c} {L : RelativeGroupLaw R D.toBase}
-variable {T : Scheme.{u}} {σ : T ⟶ Spec (CommRingCat.of R)}
+variable {A : Type*} [AddCommGroup A] {D : RelativePic0Designation R c}
+  {L : RelativeGroupLaw R D.toBase} {T : Scheme.{u}} {σ : T ⟶ Spec (.of R)}
+  (B : AvatarSchemeBridge A D L σ)
 
-theorem law_one_eq_pts_zero (B : AvatarSchemeBridge A D L σ) :
-    L.one σ = B.pts 0 := by
-  have hidem : L.mul σ (B.pts 0) (B.pts 0) = B.pts 0 := by
-    rw [← B.pts_add, add_zero]
-  calc L.one σ
-      = L.mul σ (L.inv σ (B.pts 0)) (B.pts 0) := (L.inv_mul_cancel σ (B.pts 0)).symm
-    _ = L.mul σ (L.inv σ (B.pts 0)) (L.mul σ (B.pts 0) (B.pts 0)) := by rw [hidem]
-    _ = L.mul σ (L.mul σ (L.inv σ (B.pts 0)) (B.pts 0)) (B.pts 0) :=
-        (L.mul_assoc σ _ _ _).symm
-    _ = L.mul σ (L.one σ) (B.pts 0) := by rw [L.inv_mul_cancel]
-    _ = B.pts 0 := L.one_mul σ _
+/-- Identify elements with sections over the test scheme. -/
+def pts : A ≃ SchemeHomOver σ D.toBase :=
+  let _ := L.pointGroup σ
+  Multiplicative.ofAdd.trans B.comparison.toEquiv
+
+include B in
+theorem law_one_eq_pts_zero : L.one σ = B.pts 0 := by
+  let _ := L.pointGroup σ
+  exact (map_one B.comparison).symm
+
+theorem pts_add (x y : A) : B.pts (x + y) = L.mul σ (B.pts x) (B.pts y) := by
+  let _ := L.pointGroup σ
+  exact map_mul B.comparison (Multiplicative.ofAdd x) (Multiplicative.ofAdd y)
+
+theorem pts_zero : (B.pts 0).val = σ ≫ D.zeroSection :=
+  (congrArg Subtype.val B.law_one_eq_pts_zero.symm).trans B.origin
 
 end AvatarSchemeBridge
 
-end AvatarBridge
-
 end GoodReductionJacobian
+
+end

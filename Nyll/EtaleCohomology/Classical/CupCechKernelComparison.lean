@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -91,14 +91,16 @@ theorem moduleCechIntegerKernelMap_relation :
         (freeCechEdgeBoundaryNat (yoneda.map f)) ≫
           freeModuleSheafIntegerMap X R (yoneda.obj V) := by
       rw [Category.assoc, moduleCechIntegerKernelMap_comp, ← Category.assoc,
-        abelianCechFirstRelationMap_comp]
+        abelianCechFirstRelationMap, kernel.lift_ι]
+      exact (abelianCechUnitAugmentationComplex X.smallEtaleTopology hT f).zero
     _ = freeModuleSheafIntegerMap X R (cechEdgeFunctor (yoneda.map f)) ≫
         (Classical.forgetCoefficients.{u + 1, u, u, u}).map
           ((presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
           (freeModuleCechEdgeBoundaryNat R (yoneda.map f))) :=
       freeModuleSheafIntegerMap_edgeBoundary X (yoneda.map f) R
     _ = _ := by
-      rw [Category.assoc, ← Functor.map_comp, moduleCechFirstRelationMap_comp]
+      rw [Category.assoc, ← Functor.map_comp, moduleCechFirstRelationMap, kernel.lift_ι]
+      exact (moduleCechUnitAugmentationComplex X.smallEtaleTopology R hT f).zero
 
 /-- The actual covering extensions retain the original integer
 source under the exact coefficient-forgetting map on Ext. -/
@@ -160,23 +162,11 @@ theorem etaleCechH1Class_integerKernel
         (add_zero 1)
   rw [etaleConstantModuleExtCohomologyEquiv_forget, Ext.mapExactFunctor_comp,
     Ext.mapExactFunctor_mk₀]
-  calc
-    _ = ((Ext.mk₀ (etaleConstantIntegerHom X R)).comp
-        (b.mapExactFunctor (Classical.forgetCoefficients.{u + 1, u, u, u})) (zero_add
-          1)).comp
-          (Ext.mk₀ ((Classical.forgetCoefficients.{u + 1, u, u, u}).map d)) (add_zero 1) :=
-      (Ext.comp_assoc_of_third_deg_zero _ _ _ (zero_add 1)).symm
-    _ = (a.comp (Ext.mk₀ k) (add_zero 1)).comp
-        (Ext.mk₀ ((Classical.forgetCoefficients.{u + 1, u, u, u}).map d)) (add_zero 1) :=
-      congrArg (fun c : Ext.{u} CZ
-          ((Classical.forgetCoefficients.{u + 1, u, u, u}).obj KR) 1 =>
-        c.comp (Ext.mk₀ ((Classical.forgetCoefficients.{u + 1, u, u, u}).map d))
-          (add_zero 1))
-        (moduleCechIntegerKernelMap_extClass X R hT f hf).symm
-    _ = a.comp
-        ((Ext.mk₀ k).comp (Ext.mk₀ ((Classical.forgetCoefficients.{u + 1, u, u, u}).map d))
-          (zero_add 0)) (add_zero 1) :=
-      Ext.comp_assoc_of_second_deg_zero _ _ _ (add_zero 1)
-    _ = _ := by rw [Ext.mk₀_comp_mk₀]
+  have h : a.comp (Ext.mk₀ k) (add_zero 1) =
+      (Ext.mk₀ (etaleConstantIntegerHom X R)).comp
+        (b.mapExactFunctor (Classical.forgetCoefficients.{u + 1, u, u, u})) (zero_add 1) :=
+    moduleCechIntegerKernelMap_extClass X R hT f hf
+  rw [← Ext.comp_assoc_of_third_deg_zero _ _ _ (zero_add 1), ← h,
+    Ext.comp_assoc_of_second_deg_zero _ _ _ (add_zero 1), Ext.mk₀_comp_mk₀]
 
 end EtaleCohomology

@@ -52,8 +52,8 @@ theorem exists_boundary_coefficient_period
       θ.hom ≫ M.toBase = M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
       SemilinearAut.baseAut g = σ.toRingEquiv ∧
       (∀ z : F, θU.hom.functionFieldRingEquivOfIsOpenImmersion
-          (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z))) ∧
+          (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z))) ∧
       (∀ p : Place K F, p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j) ∧
       ∃ r : ℕ+, ∀ p : M.openBoundaryPlaces j, (g ^ (r : ℕ)) • p.val = p.val := by
   intro θU

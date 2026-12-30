@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,12 +35,14 @@ theorem smooth_and_finiteEtale_sectionGaloisNormalization_of_isFractionRing
     (Localization.awayMap (algebraMap R N) a).Etale →
     IsUnit ((Module.finrank K L : ℕ) : B) →
     let : Algebra B N := ((algebraMap R N).comp (algebraMap B R)).toAlgebra
-    Algebra.Smooth B N ∧ Algebra.FiniteEtale B (N ⧸ (Ideal.span {algebraMap R N a}).radical) := by
+    Algebra.Smooth B N ∧ (Algebra.Etale B (N ⧸ (Ideal.span {algebraMap R N a}).radical) ∧
+      Module.Finite B (N ⧸ (Ideal.span {algebraMap R N a}).radical)) := by
   intro a N hAway hUnit hBN
   have ha : Prime a := prime_etale_coordinate_of_section_kernel B R s.toRingHom hs
   let P := Ideal.span ({a} : Set R)
   let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime ha
   let F := FractionRing (Localization.AtPrime P)
+  let : Algebra (Localization.AtPrime P) F := OreLocalization.instAlgebra
   let : IsFractionRing R F := SchemeTheory.isFractionRing_of_localizationAtPrime P
   let e : F ≃ₐ[R] K := IsLocalization.algEquiv (nonZeroDivisors R) F K
   let : Algebra F L := ((algebraMap K L).comp e.toRingHom).toAlgebra

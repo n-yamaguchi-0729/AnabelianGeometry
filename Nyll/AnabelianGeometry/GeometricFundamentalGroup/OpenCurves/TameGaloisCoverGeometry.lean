@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,8 +29,6 @@ open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 open EtaleFundamentalGroups.Cohomology
 
 namespace EtaleFundamentalGroups
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The original connected tame cover has a hyperbolic compactification with the
 actual boundary. The local tame indices and Euler formula are proved internally. -/
@@ -80,8 +78,6 @@ theorem exists_hyperbolic_tame_cover_model
 end EtaleFundamentalGroups
 
 namespace AnabelianGeometry
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- On a nontrivial actual tame Galois cover of an open hyperbolic curve,
 some deck element acts nontrivially at a power of any invertible prime. -/

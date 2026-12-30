@@ -1,320 +1,238 @@
 /-
-Copyright 2026 Anthropic, PBC.
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-Authors of local additions: Naganori Yamaguchi (assisted by OpenAI Codex).
-
-Adapted Anthropic FLT sources at pinned comparison revision:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_ord_placeInfty_X.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_algebraMap_polynomial_mem_of_ne_placeInfty.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_deg_eq_one_of_forall_ne_ofHeightOneSpectrum.lean
-The exact upstream source-file correspondence remains unresolved for:
-RationalFunctionField_ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum
-RationalFunctionField_ord_placeInfty
-RationalFunctionField_ord_placeInfty_algebraMap
-RationalFunctionField_eq_placeInfty_of_ord_X_neg
-RationalFunctionField_deg_placeInfty
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.Algebra.Polynomial.Div
+public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.FieldTheory.RatFunc.Valuation
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OrdEqNegLogValuationSubringEq
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncToValuationSubringEq
 public import Mathlib.Util.WithWeakNamespace
 public import Lean.Elab.Tactic.Omega
 public import Nyll.AlgebraicCurves.Places.Rational.Infinity
 public import Nyll.AlgebraicCurves.Places.Rational.Classification
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
 public import Nyll.AlgebraicCurves.Places.Basic
+public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
+import Nyll.AlgebraicCurves.Places.RingEquiv
+import Nyll.SchemeTheory.FunctionFields.RatFuncAlgEquivApplyXEqMoebius
+import StacksFrontier.NumberTheory.Adeles.GlobalFunctionField.DedekindPlaces
 
 /-!
-# InfinityArithmetic
+# Arithmetic at the infinite place of a rational function field
 
-Orders, polynomial integrality, and residue degree at the place at infinity.
+The normalized valuation gives the order at infinity. Coordinate inversion identifies its
+residue field with that of the finite point at zero.
 -/
 
 @[expose] public section
 
-section
+namespace AlgebraicCurve.RationalFunctionField
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Rational.Proofs
-namespace RationalFunctionField_ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum
-
-open AlgebraicCurve
-open IsDedekindDomain WithZero IsLocalRing
+open IsDedekindDomain Polynomial WithZero
 open scoped Polynomial
 
-with_weak_namespace _root_.AlgebraicCurve.RationalFunctionField
-theorem ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum {K : Type*} [Field K] (v : Place K
-  (RatFunc K)) (hv : ∀ w : IsDedekindDomain.HeightOneSpectrum (Polynomial K),
-  v ≠ Place.ofHeightOneSpectrum w) {f : RatFunc K} (hf : f ≠ 0) : v.ord f = -f.intDegree := by
+private theorem adicValuation_placeInfty_eq (K : Type*) [Field K] [DecidableEq (RatFunc K)] :
+    (placeInfty K).adicValuation = RatFunc.inftyValuation K := by
+  have hsurj : Function.Surjective (RatFunc.inftyValuation K) := by
+    intro a
+    rcases eq_or_ne a 0 with rfl | ha
+    · exact ⟨0, map_zero _⟩
+    · exact ⟨RatFunc.X ^ log a, (RatFunc.inftyValuation.X_zpow K (log a)).trans (exp_log ha)⟩
+  exact Valuation.eq_of_valuationSubring_eq_of_surjective
+    ((placeInfty K).adicValuation_valuationSubring.trans (placeInfty_toValuationSubring K))
+    ((placeInfty K).heightOneSpectrum.valuation_surjective _) hsurj
+
+theorem ord_placeInfty {K : Type*} [Field K] [DecidableEq (RatFunc K)] {f : RatFunc K}
+    (hf : f ≠ 0) : (placeInfty K).ord f = -f.intDegree := by
+  rw [Place.ord, adicValuation_placeInfty_eq K, RatFunc.inftyValuation_apply,
+    RatFunc.inftyValuation_of_ne_zero K hf, log_exp]
+
+private theorem eq_placeInfty_of_not_finite {K : Type*} [Field K] [DecidableEq (RatFunc K)]
+    (v : Place K (RatFunc K)) (hv : ∀ w : HeightOneSpectrum K[X], v ≠ Place.ofHeightOneSpectrum w) :
+    v = placeInfty K :=
+  (eq_ofHeightOneSpectrum_or_eq_placeInfty v).resolve_left fun ⟨w, h⟩ => hv w h
+
+theorem ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum {K : Type*} [Field K]
+    (v : Place K (RatFunc K)) (hv : ∀ w : HeightOneSpectrum K[X], v ≠ Place.ofHeightOneSpectrum w)
+    {f : RatFunc K} (hf : f ≠ 0) : v.ord f = -f.intDegree := by
   classical
-  have hπ : RatFunc.inftyValuation K (RatFunc.X)⁻¹ = exp (-1 : ℤ) := by
-    rw [map_inv₀, RatFunc.inftyValuation.X]
-    exact (exp_neg (1 : ℤ)).symm
-  rw [v.ord_eq_neg_log_of_valuationSubring_eq (RatFunc.inftyValuation K)
-      (AlgebraicCurve.RationalFunctionField.toValuationSubring_eq_of_forall_ne_ofHeightOneSpectrum
-        v hv).symm hπ hf,
-    RatFunc.inftyValuation_apply, RatFunc.inftyValuation_of_ne_zero K hf, log_exp]
-end RationalFunctionField_ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum
-end AlgebraicCurves.Places.Rational.Proofs
-end ProofImplementation
+  rw [eq_placeInfty_of_not_finite v hv]
+  exact ord_placeInfty hf
 
-end
+theorem ord_placeInfty_X (K : Type*) [Field K] [DecidableEq (RatFunc K)] :
+    (placeInfty K).ord (RatFunc.X : RatFunc K) = -1 :=
+  (ord_placeInfty RatFunc.X_ne_zero).trans (congrArg Neg.neg RatFunc.intDegree_X)
 
-section
+theorem ord_placeInfty_algebraMap {K : Type*} [Field K] [DecidableEq (RatFunc K)]
+    {q : Polynomial K} (hq : q ≠ 0) :
+    (placeInfty K).ord (algebraMap (Polynomial K) (RatFunc K) q) = -(q.natDegree : ℤ) :=
+  (ord_placeInfty (RatFunc.algebraMap_ne_zero hq)).trans
+    (congrArg Neg.neg (RatFunc.intDegree_polynomial (p := q)))
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_ord_placeInfty
-
-open IsDedekindDomain AlgebraicCurve AlgebraicCurve.RationalFunctionField
-
-theorem _root_.AlgebraicCurve.RationalFunctionField.ord_placeInfty {K : Type*} [Field K]
-  [DecidableEq (RatFunc K)] {f : RatFunc K} (hf : f ≠ 0) : (placeInfty K).ord f = -f.intDegree :=
-  AlgebraicCurve.RationalFunctionField.ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum
-    (placeInfty K)
-    (AlgebraicCurve.RationalFunctionField.placeInfty_ne_ofHeightOneSpectrum K) hf
-end AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_ord_placeInfty
-end ProofImplementation
-
-end
-
-section
-
-namespace AlgebraicCurve.RationalFunctionField
-
-theorem ord_placeInfty_X (K : Type*) [Field K]
-  [DecidableEq (RatFunc K)] : (RationalFunctionField.placeInfty K).ord (RatFunc.X : RatFunc K) =
-  -1 := by
-  rw [ord_placeInfty (K := K) RatFunc.X_ne_zero, RatFunc.intDegree_X]
-
-end AlgebraicCurve.RationalFunctionField
-
-end
-
-section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_ord_placeInfty_algebraMap
-
-open AlgebraicCurve AlgebraicCurve.RationalFunctionField
-
-theorem _root_.AlgebraicCurve.RationalFunctionField.ord_placeInfty_algebraMap {K : Type*} [Field K]
-  [DecidableEq (RatFunc K)] {q : Polynomial K} (hq : q ≠ 0) : (placeInfty K).ord (algebraMap
-  (Polynomial K) (RatFunc K) q) = -(q.natDegree : ℤ) := by
-  rw [AlgebraicCurve.RationalFunctionField.ord_placeInfty (RatFunc.algebraMap_ne_zero hq),
-    RatFunc.intDegree_polynomial]
-end AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_ord_placeInfty_algebraMap
-end ProofImplementation
-
-end
-
-section
-
-namespace AlgebraicCurve.RationalFunctionField
-
-theorem algebraMap_polynomial_mem_of_ne_placeInfty (K :
-  Type*) [Field K] [DecidableEq (RatFunc K)]
-    {u : Place K (RatFunc K)} (hu : u ≠ RationalFunctionField.placeInfty K) (q : (Polynomial K)) :
+theorem algebraMap_polynomial_mem_of_ne_placeInfty (K : Type*) [Field K]
+    [DecidableEq (RatFunc K)] {u : Place K (RatFunc K)} (hu : u ≠ placeInfty K) (q : Polynomial K) :
     algebraMap (Polynomial K) (RatFunc K) q ∈ u.toValuationSubring := by
-  rcases eq_ofHeightOneSpectrum_or_eq_placeInfty u with ⟨w, hw⟩ | hw
-  · subst hw; exact algebraMap_mem_ofHeightOneSpectrum K w q
-  · exact absurd hw hu
+  obtain ⟨w, hw⟩ := (eq_ofHeightOneSpectrum_or_eq_placeInfty u).resolve_right hu
+  exact hw.symm ▸ algebraMap_mem_ofHeightOneSpectrum K w q
+
+theorem ord_X_nonneg_of_ne_placeInfty (K : Type*) [Field K] [DecidableEq (RatFunc K)]
+    {u : Place K (RatFunc K)} (hu : u ≠ placeInfty K) :
+    0 ≤ u.ord (RatFunc.X : RatFunc K) :=
+  RatFunc.algebraMap_X (K := K) ▸
+    u.ord_nonneg_of_mem (algebraMap_polynomial_mem_of_ne_placeInfty K hu X)
+
+theorem eq_placeInfty_of_ord_X_neg {K : Type*} [Field K] [DecidableEq (RatFunc K)]
+    (v : Place K (RatFunc K)) (hv : v.ord (RatFunc.X : RatFunc K) < 0) : v = placeInfty K :=
+  (eq_or_ne v (placeInfty K)).resolve_right fun h =>
+    (not_lt_of_ge (ord_X_nonneg_of_ne_placeInfty K h)) hv
+
+/-- Coordinate inversion transports the finite origin to infinity and preserves residue degree. -/
+theorem deg_placeInfty (K : Type*) [Field K] [DecidableEq (RatFunc K)] :
+    (placeInfty K).deg = 1 := by
+  obtain ⟨e, he⟩ := RatFunc.exists_algEquiv_apply_X_eq_moebius (0 : K) 1 1 0 (by norm_num)
+  have heX : e RatFunc.X = (RatFunc.X : RatFunc K)⁻¹ := by
+    rw [he, map_zero, map_one, zero_mul, zero_add, one_mul, add_zero, one_div]
+  let origin := placeOfPoint K (0 : K)
+  have horigin : origin.ord (RatFunc.X : RatFunc K) = 1 := by
+    have h := ord_placeOfPoint_algebraMap (K := K) 0 (X_sub_C_ne_zero (0 : K))
+    rw [Polynomial.rootMultiplicity_X_sub_C_self, Nat.cast_one, map_zero, sub_zero,
+      RatFunc.algebraMap_X] at h
+    exact h
+  let v := Place.congrRingEquiv e.symm.toRingEquiv (fun a => e.symm.commutes a) origin
+  have horder : v.ord (RatFunc.X : RatFunc K) = -1 := by
+    have h := Place.ord_congrRingEquiv e.symm.toRingEquiv (fun a => e.symm.commutes a)
+      origin (e RatFunc.X)
+    rw [show e.symm.toRingEquiv (e RatFunc.X) = RatFunc.X from e.symm_apply_apply _,
+      heX, Place.ord_inv, horigin] at h
+    exact h
+  have hv := eq_placeInfty_of_ord_X_neg v (horder ▸ (by norm_num : (-1 : ℤ) < 0))
+  rw [← hv]
+  exact (Place.deg_congrRingEquiv e.symm.toRingEquiv (fun a => e.symm.commutes a) origin).trans
+    (deg_placeOfPoint K 0)
+
+theorem deg_eq_one_of_forall_ne_ofHeightOneSpectrum {K : Type*} [Field K]
+    (v : Place K (RatFunc K)) (hv : ∀ w : HeightOneSpectrum K[X], v ≠ Place.ofHeightOneSpectrum w) :
+    v.deg = 1 := by
+  classical
+  rw [eq_placeInfty_of_not_finite v hv, deg_placeInfty]
+
+/-- A rational function evaluates to the constant with the same residue at infinity. -/
+theorem evalAt_placeInfty_eq (K : Type*) [Field K] [DecidableEq (RatFunc K)]
+    {f : RatFunc K} {c : K} (h : f - algebraMap K (RatFunc K) c = 0 ∨
+      (f - algebraMap K (RatFunc K) c).intDegree < 0) : (placeInfty K).evalAt f = c := by
+  let v := placeInfty K
+  let g := f - algebraMap K (RatFunc K) c
+  have hg : v.adicValuation g < 1 := by
+    rcases eq_or_ne g 0 with hz | hnz
+    · rw [hz, map_zero]
+      exact zero_lt_one
+    · have hdeg : g.intDegree < 0 := h.resolve_left hnz
+      rw [adicValuation_placeInfty_eq K, RatFunc.inftyValuation_apply,
+        RatFunc.inftyValuation_of_ne_zero K hnz]
+      exact exp_lt_exp.mpr hdeg
+  let a : v.toValuationSubring := ⟨g, (v.mem_iff_adicValuation_le_one).mpr hg.le⟩
+  have ha : IsLocalRing.residue v.toValuationSubring a = 0 :=
+    (IsLocalRing.residue_eq_zero_iff a).mpr ((v.mem_maximalIdeal_iff_adicValuation_lt_one a).mpr hg)
+  let b : v.toValuationSubring := a + algebraMap K v.toValuationSubring c
+  have hb : (b : RatFunc K) = f := sub_add_cancel f (algebraMap K (RatFunc K) c)
+  have hbmem : f ∈ v.toValuationSubring := hb ▸ b.property
+  change v.evalAt f = c
+  rw [v.evalAt_of_mem hbmem]
+  have hb' : (⟨f, hbmem⟩ : v.toValuationSubring) = b := Subtype.ext hb.symm
+  rw [hb', show b = a + algebraMap K v.toValuationSubring c from rfl,
+    map_add, ha, zero_add, ← IsLocalRing.ResidueField.algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply,
+    v.residueInv_algebraMap]
+
+/-- A nonzero rational function with order zero at every place is a nonzero constant. -/
+theorem exists_algebraMap_of_forall_ord_eq_zero {K : Type*} [Field K] {g : RatFunc K}
+    (hg : g ≠ 0) (h : ∀ v : Place K (RatFunc K), v.ord g = 0) :
+    ∃ c : K, c ≠ 0 ∧ g = algebraMap K (RatFunc K) c := by
+  classical
+  have hnum := RatFunc.num_ne_zero hg
+  have hden := g.denom_ne_zero
+  have hdenF := RatFunc.algebraMap_ne_zero hden
+  have hmul := (div_eq_iff hdenF).mp g.num_div_denom
+  have hunit : IsUnit g.denom := by
+    by_contra hn
+    obtain ⟨p, -, hp, hdvd⟩ := Polynomial.exists_monic_irreducible_factor g.denom hn
+    let v := finitePlace K hp
+    have hq := (ord_finitePlace_ne_zero_iff K hp hden).mpr hdvd
+    have hpnum : ¬p ∣ g.num :=
+      fun hd => hp.not_isUnit (g.isCoprime_num_denom.isUnit_of_dvd' hd hdvd)
+    have hpzero : v.ord (algebraMap K[X] (RatFunc K) g.num) = 0 :=
+      not_ne_iff.mp (fun hnz => hpnum ((ord_finitePlace_ne_zero_iff K hp hnum).mp hnz))
+    have hm := v.ord_mul hg hdenF
+    rw [← hmul, hpzero, h v, zero_add] at hm
+    exact hq hm.symm
+  have hdd : g.denom.natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hunit
+  have hden1 : g.denom = 1 := by
+    have hc : g.denom.coeff 0 = 1 := by
+      rw [← hdd]
+      exact g.monic_denom.leadingCoeff
+    rw [Polynomial.eq_C_of_natDegree_eq_zero hdd, hc, Polynomial.C_1]
+  have hnd : g.num.natDegree = 0 := by
+    have hi := h (placeInfty K)
+    rw [ord_placeInfty hg, RatFunc.intDegree, hdd, Nat.cast_zero, sub_zero, neg_eq_zero] at hi
+    exact Int.ofNat_eq_zero.mp hi
+  have heq : g = algebraMap K (RatFunc K) (g.num.coeff 0) := calc
+    g = algebraMap K[X] (RatFunc K) g.num :=
+      g.num_div_denom.symm.trans (by rw [hden1, map_one, div_one])
+    _ = algebraMap K[X] (RatFunc K) (Polynomial.C (g.num.coeff 0)) :=
+      congrArg (algebraMap K[X] (RatFunc K)) (Polynomial.eq_C_of_natDegree_eq_zero hnd)
+    _ = _ := by rw [RatFunc.algebraMap_C, RatFunc.algebraMap_eq_C]
+  exact ⟨g.num.coeff 0, fun hc => hg (heq.trans (hc ▸ map_zero _)), heq⟩
+
+/-- A finite place has the degree of its irreducible polynomial, and infinity has degree one. -/
+theorem deg_ne_zero {K : Type*} [Field K] (v : Place K (RatFunc K)) : v.deg ≠ 0 := by
+  classical
+  rcases eq_ofHeightOneSpectrum_or_eq_placeInfty v with ⟨w, rfl⟩ | rfl
+  · obtain ⟨p, hp, hw⟩ := exists_irreducible_span K w
+    exact (deg_ofHeightOneSpectrum K hw).trans_ne hp.natDegree_pos.ne'
+  · exact (deg_placeInfty K).trans_ne Nat.one_ne_zero
+
+theorem deg_eq_one_of_isAlgClosed (K : Type*) [Field K] [IsAlgClosed K]
+    (v : Place K (RatFunc K)) : v.deg = 1 := by
+  classical
+  rcases eq_placeOfPoint_or_eq_placeInfty K v with ⟨a, rfl⟩ | rfl
+  · exact deg_placeOfPoint K a
+  · exact deg_placeInfty K
 
 end AlgebraicCurve.RationalFunctionField
-
-end
-
-section
-
-namespace AlgebraicCurve.RationalFunctionField
-
-theorem ord_X_nonneg_of_ne_placeInfty (K : Type*)
-  [Field K] [DecidableEq (RatFunc K)]
-    {u : Place K (RatFunc K)} (hu : u ≠ RationalFunctionField.placeInfty K) :
-    0 ≤ u.ord (RatFunc.X : RatFunc K) := by
-  rw [← RatFunc.algebraMap_X]
-  exact u.ord_nonneg_of_mem (algebraMap_polynomial_mem_of_ne_placeInfty K hu Polynomial.X)
-
-end AlgebraicCurve.RationalFunctionField
-
-end
-
-section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_eq_placeInfty_of_ord_X_neg
-
-open AlgebraicCurve
-
-namespace S09CD
-
-theorem eq_placeInfty_of_ord_X_neg {K : Type*} [Field K] [DecidableEq (RatFunc K)] (v : Place K
-  (RatFunc K))
-    (hv : v.ord (RatFunc.X : RatFunc K) < 0) : v = RationalFunctionField.placeInfty K := by
-  rcases RationalFunctionField.eq_ofHeightOneSpectrum_or_eq_placeInfty v with ⟨w, rfl⟩ | h
-  · exfalso
-    have hmem := RationalFunctionField.algebraMap_mem_ofHeightOneSpectrum (K := K) w Polynomial.X
-    rw [RatFunc.algebraMap_X] at hmem
-    have := (Place.mem_iff_ord_nonneg _ RatFunc.X_ne_zero).mp hmem
-    omega
-  · exact h
-
-end S09CD
-
-theorem _root_.AlgebraicCurve.RationalFunctionField.eq_placeInfty_of_ord_X_neg {K : Type*} [Field
-  K] [DecidableEq (RatFunc K)] (v : Place K (RatFunc K)) (hv : v.ord (RatFunc.X : RatFunc K) < 0) :
-  v = RationalFunctionField.placeInfty K :=
-  S09CD.eq_placeInfty_of_ord_X_neg v hv
-end AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_eq_placeInfty_of_ord_X_neg
-end ProofImplementation
-
-end
-
-section
-
-section ProofImplementation
 
 namespace AlgebraicCurves.Places.Rational.Proofs
 namespace RationalFunctionField_deg_eq_one_of_forall_ne_ofHeightOneSpectrum
+namespace AlgebraicCurve.RationalFunctionField.WFg
 
-open _root_.AlgebraicCurve
-open IsDedekindDomain WithZero IsLocalRing
-open scoped Polynomial
+open _root_.AlgebraicCurve _root_.AlgebraicCurve.RationalFunctionField WithZero
 
-noncomputable section
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace RationalFunctionField
-open _root_.AlgebraicCurve.RationalFunctionField
-open _root_.AlgebraicCurve
-
-namespace WFg
 variable (K : Type*) [Field K] [DecidableEq (RatFunc K)]
 
 theorem exists_sub_algebraMap_intDegree_neg {x : RatFunc K}
     (hx : RatFunc.inftyValuation K x ≤ 1) :
     ∃ c : K, x - algebraMap K (RatFunc K) c = 0 ∨
       (x - algebraMap K (RatFunc K) c).intDegree < 0 := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · exact ⟨0, Or.inl (by rw [map_zero, sub_self])⟩
-  have hdeg : x.intDegree ≤ 0 := by
-    rw [RatFunc.inftyValuation_apply, RatFunc.inftyValuation_of_ne_zero K hx0,
-      show (1 : ℤᵐ⁰) = exp 0 from rfl, exp_le_exp] at hx
-    exact hx
-  have hnum0 : x.num ≠ 0 := RatFunc.num_ne_zero hx0
-  have hden0 : x.denom ≠ 0 := x.denom_ne_zero
-  rcases lt_or_eq_of_le hdeg with hlt | heq
-  · exact ⟨0, Or.inr (by simpa only [map_zero, sub_zero] using hlt)⟩
-  have hndeg : x.num.natDegree = x.denom.natDegree := by
-    have h2 := heq
-    rw [RatFunc.intDegree, sub_eq_zero] at h2
-    exact_mod_cast h2
-  set c : K := x.num.leadingCoeff / x.denom.leadingCoeff with hc
-  have hc0 : c ≠ 0 := by
-    rw [hc]
-    exact div_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hnum0)
-      (Polynomial.leadingCoeff_ne_zero.mpr hden0)
+  let u := placeInfty K
+  have hx' : x ∈ u.toValuationSubring :=
+    (Valuation.mem_valuationSubring_iff _ _).mpr hx
+  obtain ⟨c, hc⟩ := u.exists_sub_algebraMap_mem_maximalIdeal (deg_placeInfty K) ⟨x, hx'⟩
   refine ⟨c, ?_⟩
-  have hsub : x - algebraMap K (RatFunc K) c
-      = algebraMap K[X] (RatFunc K) (x.num - Polynomial.C c * x.denom)
-        / algebraMap K[X] (RatFunc K) x.denom := by
-    rw [map_sub, map_mul, sub_div, x.num_div_denom, mul_div_assoc,
-      div_self ((map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr hden0),
-      mul_one, IsScalarTower.algebraMap_apply K K[X] (RatFunc K), Polynomial.algebraMap_eq]
-  rcases eq_or_ne (x.num - Polynomial.C c * x.denom) 0 with hzero | hnz
-  · exact Or.inl (by rw [hsub, hzero, map_zero, zero_div])
-  refine Or.inr ?_
-  rw [hsub, RatFunc.intDegree_div ((map_ne_zero_iff _
-      (IsFractionRing.injective K[X] (RatFunc K))).mpr hnz)
-    ((map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr hden0),
-    RatFunc.intDegree_polynomial, RatFunc.intDegree_polynomial, sub_neg]
-  have hCdeg : (Polynomial.C c * x.denom).degree = x.denom.degree := by
-    rw [Polynomial.degree_mul, Polynomial.degree_C hc0, zero_add]
-  have hdegeq : x.num.degree = (Polynomial.C c * x.denom).degree := by
-    rw [hCdeg, Polynomial.degree_eq_natDegree hnum0, Polynomial.degree_eq_natDegree hden0,
-      hndeg]
-  have hlc : x.num.leadingCoeff = (Polynomial.C c * x.denom).leadingCoeff := by
-    rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, hc,
-      div_mul_cancel₀ _ (Polynomial.leadingCoeff_ne_zero.mpr hden0)]
-  have hlt := Polynomial.degree_sub_lt_left hdegeq hnum0 hlc
-  rw [hdegeq, hCdeg] at hlt
-  exact_mod_cast Polynomial.natDegree_lt_natDegree hnz hlt
+  rcases eq_or_ne (x - algebraMap K (RatFunc K) c) 0 with hz | hnz
+  · exact Or.inl hz
+  have hlt := (u.mem_maximalIdeal_iff_adicValuation_lt_one _).mp hc
+  change u.adicValuation (x - algebraMap K (RatFunc K) c) < 1 at hlt
+  rw [adicValuation_placeInfty_eq K, RatFunc.inftyValuation_apply,
+    RatFunc.inftyValuation_of_ne_zero K hnz] at hlt
+  exact Or.inr (exp_lt_exp.mp hlt)
 
-end WFg
-
-end AlgebraicCurve.RationalFunctionField
-
-end
-
-theorem _root_.AlgebraicCurve.RationalFunctionField.deg_eq_one_of_forall_ne_ofHeightOneSpectrum
-  {K : Type*} [Field K] (v : Place K (RatFunc K)) (hv : ∀ w : IsDedekindDomain.HeightOneSpectrum
-  (Polynomial K), v ≠ Place.ofHeightOneSpectrum w) : v.deg = 1 := by
-  classical
-  have hvS : v.toValuationSubring = (RatFunc.inftyValuation K).valuationSubring :=
-    AlgebraicCurve.RationalFunctionField.toValuationSubring_eq_of_forall_ne_ofHeightOneSpectrum v hv
-  have hequiv : (RatFunc.inftyValuation K).IsEquiv v.adicValuation :=
-    v.isEquiv_adicValuation_of_valuationSubring_eq hvS.symm
-  have hbij : Function.Bijective (Algebra.ofId K v.ResidueField) := by
-    constructor
-    · exact fun a b h => (algebraMap K v.ResidueField).injective h
-    · intro y
-      obtain ⟨⟨x, hx⟩, rfl⟩ := IsLocalRing.residue_surjective y
-      have hx' : RatFunc.inftyValuation K x ≤ 1 := by
-        rw [hvS] at hx
-        exact (Valuation.mem_valuationSubring_iff _ _).mp hx
-      obtain ⟨c, hc⟩ :=
-        AlgebraicCurve.RationalFunctionField.WFg.exists_sub_algebraMap_intDegree_neg K hx'
-      refine ⟨c, ?_⟩
-      change IsLocalRing.residue _ (algebraMap K v.toValuationSubring c) = _
-      rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff,
-        Place.mem_maximalIdeal_iff_adicValuation_lt_one]
-      change v.adicValuation (algebraMap K (RatFunc K) c - x) < 1
-      rw [← hequiv.lt_one_iff_lt_one,
-        show algebraMap K (RatFunc K) c - x = -(x - algebraMap K (RatFunc K) c) from
-          (neg_sub _ _).symm, Valuation.map_neg]
-      rcases hc with hc | hc
-      · rw [hc, map_zero]
-        exact zero_lt_one
-      · rw [RatFunc.inftyValuation_apply, RatFunc.inftyValuationDef]
-        split
-        · exact zero_lt_one
-        · rw [show (1 : ℤᵐ⁰) = exp 0 from rfl, exp_lt_exp]
-          exact hc
-  rw [Place.deg, ← (AlgEquiv.ofBijective _ hbij).toLinearEquiv.finrank_eq,
-    Module.finrank_self]
+end AlgebraicCurve.RationalFunctionField.WFg
 end RationalFunctionField_deg_eq_one_of_forall_ne_ofHeightOneSpectrum
 end AlgebraicCurves.Places.Rational.Proofs
-end ProofImplementation
-
-end
-
-section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_deg_placeInfty
-
-open IsDedekindDomain AlgebraicCurve AlgebraicCurve.RationalFunctionField
-
-theorem _root_.AlgebraicCurve.RationalFunctionField.deg_placeInfty (K : Type*) [Field K]
-  [DecidableEq (RatFunc K)] : (placeInfty K).deg = 1 :=
-  AlgebraicCurve.RationalFunctionField.deg_eq_one_of_forall_ne_ofHeightOneSpectrum (placeInfty K)
-    (AlgebraicCurve.RationalFunctionField.placeInfty_ne_ofHeightOneSpectrum K)
-end AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_deg_placeInfty
-end ProofImplementation
-
-end

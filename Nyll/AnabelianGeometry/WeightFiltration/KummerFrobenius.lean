@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.AdicKummer
 public import Nyll.AnabelianGeometry.WeightFiltration.KummerSemilinearPullback
 public import Nyll.EtaleCohomology.Frobenius.FiniteRootsAction
-public import Nyll.EtaleCohomology.Frobenius.Adic
+public import Nyll.EtaleCohomology.Frobenius.RationalAdic
 public import Nyll.AbelianVarieties.Tate.Representation
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.BaseChangeSemilinearAction
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.SemilinearFunctionField
@@ -30,6 +30,8 @@ Geometric Frobenius is its inverse on constant-coefficient cohomology.
 @[expose] public section
 
 universe uGeom uField₁ uField₂
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -85,7 +87,7 @@ theorem properKummerTateAdicEquiv_frobeniusPower
     (x : TateModule (p : ℕ) (Pic0 K F)) :
     properKummerTateAdicEquiv M p hp
         (TateModule.map (p : ℕ) (DistribSMul.toAddMonoidHom (Pic0 K F) g) x) =
-      Fintype.card k ^ r • ellAdicPullback θ.hom (p : ℕ) 1
+      Fintype.card k ^ r • ellAdicCohomologyPullback (p : ℕ) θ.hom 1
         (properKummerTateAdicEquiv M p hp x) := by
   apply ellAdicCohomology_ext M.C (p : ℕ) 1
   intro n
@@ -130,7 +132,7 @@ theorem exists_properKummerTateAdic_frobeniusPower
       ∀ x : TateModule (p : ℕ) (Pic0 K F),
         properKummerTateAdicEquiv M p hp
             (TateModule.map (p : ℕ) (DistribSMul.toAddMonoidHom (Pic0 K F) g) x) =
-          Fintype.card k ^ r • ellAdicPullback θ.hom (p : ℕ) 1
+          Fintype.card k ^ r • ellAdicCohomologyPullback (p : ℕ) θ.hom 1
             (properKummerTateAdicEquiv M p hp x) := by
   obtain ⟨θ, g, hproj, hbase, hg, hfun, _⟩ := M.exists_baseChange_semilinear_action c eC heC
     (FiniteField.frobeniusAlgEquivOfAlgebraic k K ^ r)

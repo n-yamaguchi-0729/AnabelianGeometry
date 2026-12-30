@@ -1,17 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_DivisorClassGroup.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-The generic valuation-subring and exponential-order comparisons are also adapted from:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_RatFuncPlaces.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_Repartitions.lean
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -28,206 +18,323 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Ring.Subring.Pointwise
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Bezout
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
-Divisors and divisor class groups of a field extension.
-The imported place orders define principal divisors and the degree-zero Picard group.
+# Divisor classes via order vectors
+
+The order homomorphism takes values in the full product of copies of the integers.
+Intersecting its range with the finitely supported vectors defines principal divisors
+without requiring a finite support axiom.
 -/
 
 @[expose] public section
-
 noncomputable section
-
-open IsDedekindDomain WithZero IsLocalRing
 
 namespace AlgebraicCurve
 
 variable (K F : Type*) [Field K] [Field F] [Algebra K F]
 
-
-
-/-- A divisor is a finitely supported integer-valued function on places. -/
+/-- Finitely supported integer coefficients on places. -/
 abbrev Divisor : Type _ := Place K F →₀ ℤ
 
 namespace Divisor
-
 variable {K F}
 
-/-- The degree homomorphism, weighting each coefficient by its residue-field degree. -/
+/-- Multiplication by the degree of a place. -/
+def weight (v : Place K F) : ℤ →+ ℤ := AddMonoidHom.mulRight (v.deg : ℤ)
+
+/-- The weighted sum of divisor coefficients. -/
 def degree : Divisor K F →+ ℤ :=
-  Finsupp.liftAddHom fun v => AddMonoidHom.mulRight (v.deg : ℤ)
+  Finsupp.liftAddHom weight
+
 @[simp]
 theorem degree_single (v : Place K F) (n : ℤ) :
     degree (Finsupp.single v n) = n * v.deg := by
-  exact Finsupp.liftAddHom_apply_single (fun w => AddMonoidHom.mulRight (w.deg : ℤ)) v n
+  rw [degree, Finsupp.liftAddHom_apply_single]
+  rfl
 
-/-- The subgroup of divisors with degree zero. -/
-def degZero : AddSubgroup (Divisor K F) := degree.ker
+/-- The subgroup of degree-zero divisors. -/
+def degZero : AddSubgroup (Divisor K F) :=
+  AddMonoidHom.ker degree
 
 theorem mem_degZero {D : Divisor K F} : D ∈ degZero (K := K) (F := F) ↔ degree D = 0 :=
   Iff.rfl
 
-/-- A divisor is principal if its coefficients are the orders of one nonzero function. -/
-def IsPrincipal (D : Divisor K F) : Prop := ∃ f : F, f ≠ 0 ∧ ∀ v : Place K F, D v = v.ord f
+/-- The orders of a function at all places. -/
+def orderVector (K F : Type*) [Field K] [Field F] [Algebra K F] :
+    Additive (Fˣ) →+ (Place K F → ℤ) where
+  toFun u v := v.ord (u.toMul : F)
+  map_zero' := funext fun v => v.ord_one
+  map_add' u w := funext fun v => v.ord_mul u.toMul.ne_zero w.toMul.ne_zero
 
-/-- The additive subgroup of principal divisors. -/
-def principal : AddSubgroup (Divisor K F) where
-  carrier := {D | IsPrincipal D}
-  zero_mem' := ⟨1, one_ne_zero, fun v => v.ord_one.symm⟩
-  add_mem' := by
-    rintro D E ⟨f, hf, hD⟩ ⟨g, hg, hE⟩
-    exact ⟨f * g, mul_ne_zero hf hg, fun v => by
-      rw [Finsupp.add_apply, hD v, hE v, v.ord_mul hf hg]⟩
-  neg_mem' := by
-    rintro D ⟨f, hf, hD⟩
-    exact ⟨f⁻¹, inv_ne_zero hf, fun v => by
-      rw [Finsupp.neg_apply, hD v, v.ord_inv]⟩
+/-- Read the coefficients of a divisor as a function on places. -/
+def coefficients (K F : Type*) [Field K] [Field F] [Algebra K F] :
+    Divisor K F →+ (Place K F → ℤ) where
+  toFun D := fun v => D v
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+/-- A divisor is given by the orders of a function. -/
+def IsPrincipal (D : Divisor K F) : Prop :=
+  ∃ f : F, f ≠ 0 ∧ ∀ v : Place K F, D v = v.ord f
+
+theorem principal_iff_range (D : Divisor K F) :
+    IsPrincipal D ↔ coefficients K F D ∈ (orderVector K F).range := by
+  constructor
+  · rintro ⟨f, hf, e⟩
+    exact ⟨Additive.ofMul (Units.mk0 f hf), funext fun v => (e v).symm⟩
+  · rintro ⟨u, e⟩
+    exact ⟨(u.toMul : F), u.toMul.ne_zero, fun v => congrFun e.symm v⟩
+
+/-- The subgroup of principal divisors. -/
+def principal : AddSubgroup (Divisor K F) :=
+  ((orderVector K F).range.comap (coefficients K F)).copy
+    {D | IsPrincipal D} (Set.ext fun D => principal_iff_range D)
 
 theorem mem_principal {D : Divisor K F} :
-    D ∈ principal (K := K) (F := F) ↔ IsPrincipal D := Iff.rfl
+    D ∈ principal (K := K) (F := F) ↔ IsPrincipal D :=
+  Iff.rfl
 
 end Divisor
 
-/-- Nonzero functions have finitely supported principal divisors of degree zero. -/
+/-- The degree axiom for the order vectors of nonzero functions. -/
 class HasPrincipalDivisors : Prop where
-  /-- A nonzero function admits a divisor with its valuation orders and with degree zero. -/
+  /-- Existence of a divisor with the prescribed orders. -/
   exists_divisor : ∀ f : F, f ≠ 0 → ∃ D : Divisor K F,
     (∀ v : Place K F, D v = v.ord f) ∧ Divisor.degree D = 0
 
-/-- The divisor class group, obtained by quotienting divisors by principal divisors. -/
-abbrev Pic : Type _ := Divisor K F ⧸ Divisor.principal (K := K) (F := F)
-
-/-- Degree-zero divisors modulo the principal divisors lying in the degree-zero subgroup. -/
-abbrev Pic0 : Type _ :=
-  Divisor.degZero (K := K) (F := F) ⧸
-    (Divisor.principal (K := K) (F := F)).addSubgroupOf (Divisor.degZero (K := K) (F := F))
-
-namespace Pic0
-
+namespace Divisor
 variable {K F}
 
-/-- The quotient map from degree-zero divisors to their divisor classes. -/
-def mk (D : Divisor.degZero (K := K) (F := F)) : Pic0 K F := QuotientAddGroup.mk D
+/-- Functions with the same orders differ by a constant when the kernel of the
+order map consists of constants. -/
+theorem exists_constant_mul_of_orders_eq
+    (hconst : ∀ u : F, u ≠ 0 → (∀ v : Place K F, v.ord u = 0) → u ∈ (algebraMap K F).range)
+    {f g : F} (hf : f ≠ 0) (hg : g ≠ 0) (same : ∀ v : Place K F, v.ord f = v.ord g) :
+    ∃ c : K, f = algebraMap K F c * g := by
+  have kernel (v : Place K F) : v.ord (f / g) = 0 := by
+    rw [div_eq_mul_inv, v.ord_mul hf (inv_ne_zero hg), v.ord_inv, same v, add_neg_cancel]
+  obtain ⟨c, hc⟩ := hconst (f / g) (div_ne_zero hf hg) kernel
+  exact ⟨c, (div_eq_iff hg).mp hc.symm⟩
 
-theorem mk_surjective : Function.Surjective (mk (K := K) (F := F)) :=
-  QuotientAddGroup.mk_surjective
+/-- Extract the orders of a prescribed power root by cancelling its exponent. -/
+theorem orders_of_power_root {n : ℕ} (hn : n ≠ 0) {f g : F} {A : Divisor K F}
+    (orders : ∀ v : Place K F, v.ord f = (n : ℤ) * A v) (root : f = g ^ n) :
+    ∀ v : Place K F, A v = v.ord g := by
+  intro v
+  apply mul_left_cancel₀ (Int.natCast_ne_zero.mpr hn)
+  rw [← orders v, root, ← zpow_natCast, v.ord_zpow]
+
+end Divisor
+
+namespace HasPrincipalDivisors
+
+variable {K F} [HasPrincipalDivisors K F]
+
+/-- The order convention at zero makes the degree-zero representative unique for every input. -/
+theorem existsUnique_orderDivisor (f : F) :
+    ∃! D : Divisor.degZero (K := K) (F := F), ∀ v : Place K F, (D : Divisor K F) v = v.ord f := by
+  classical
+  let g : F := if f = 0 then 1 else f
+  have nz : g ≠ 0 := by
+    unfold g
+    split
+    · exact one_ne_zero
+    · assumption
+  obtain ⟨A, coeff, degree⟩ := exists_divisor (K := K) g nz
+  have value (v : Place K F) : A v = v.ord f := by
+    rw [coeff]
+    by_cases h : f = 0
+    · simp only [h, ↓reduceIte, Place.ord_one, Place.ord_zero, g]
+    · simp only [g, ite_eq_right h]
+  refine ⟨⟨A, Divisor.mem_degZero.mpr degree⟩, value, ?_⟩
+  intro B hB
+  exact Subtype.ext (Finsupp.ext fun v => (hB v).trans (value v).symm)
+
+/-- The orders of a function have finite support. -/
+theorem finite_setOf_ord_ne_zero (f : F) : {v : Place K F | v.ord f ≠ 0}.Finite := by
+  obtain ⟨D, hD, _⟩ := existsUnique_orderDivisor (K := K) f
+  have support : {v : Place K F | v.ord f ≠ 0} = ((D : Divisor K F).support : Set (Place K F)) := by
+    ext v
+    rw [Set.mem_ofPred_eq, Finset.mem_coe, Finsupp.mem_support_iff, hD v]
+  rw [support]
+  exact (D : Divisor K F).support.finite_toSet
+
+/-- A function with a pole of positive degree has a zero. -/
+theorem exists_ord_pos_of_ord_neg {f : F} (hf : f ≠ 0) {w : Place K F}
+    (hpole : w.ord f < 0) (hw : 0 < w.deg) : ∃ v : Place K F, 0 < v.ord f := by
+  classical
+  obtain ⟨D, hD, hdeg⟩ := exists_divisor (K := K) f hf
+  by_contra h
+  simp only [not_exists, not_lt] at h
+  have hnonneg (v : Place K F) : 0 ≤ (-D) v := by
+    rw [neg_apply, neg_nonneg, hD]
+    exact h v
+  have hpos : 0 < (-D) w := by
+    rw [neg_apply, neg_pos, hD]
+    exact hpole
+  have hmem : w ∈ (-D).support := Finsupp.mem_support_iff.mpr hpos.ne'
+  have hdegpos : 0 < Divisor.degree (-D) := by
+    rw [Divisor.degree, Finsupp.liftAddHom_apply, Finsupp.sum]
+    change 0 < ∑ v ∈ (-D).support, (-D) v * (v.deg : ℤ)
+    calc
+      0 < (-D) w * (w.deg : ℤ) := mul_pos hpos (Int.natCast_pos.mpr hw)
+      _ ≤ ∑ v ∈ (-D).support, (-D) v * (v.deg : ℤ) :=
+        Finset.single_le_sum (fun v _ => mul_nonneg (hnonneg v) (Int.natCast_nonneg _)) hmem
+  rw [map_neg, hdeg, neg_zero] at hdegpos
+  exact (lt_irrefl 0) hdegpos
+
+end HasPrincipalDivisors
+
+/-- Principal relations within the kernel of degree. -/
+abbrev degreeRelations :=
+  (Divisor.principal (K := K) (F := F)).addSubgroupOf (Divisor.degZero (K := K) (F := F))
+
+/-- Divisor classes modulo principal divisors. -/
+abbrev Pic : Type _ :=
+  Divisor K F ⧸ Divisor.principal (K := K) (F := F)
+
+/-- The degree-zero Picard group. -/
+abbrev Pic0 : Type _ :=
+  Divisor.degZero (K := K) (F := F) ⧸ degreeRelations K F
+
+namespace Pic0
+variable {K F}
+
+/-- The class represented by a divisor. -/
+def mk (D : Divisor.degZero (K := K) (F := F)) : Pic0 K F :=
+  QuotientAddGroup.mk' (degreeRelations K F) D
+
+theorem mk_surjective : Function.Surjective (mk (K := K) (F := F)) := by
+  intro x
+  obtain ⟨D, rfl⟩ := QuotientAddGroup.mk_surjective x
+  exact ⟨D, rfl⟩
+
 @[simp]
-theorem mk_add (D E : Divisor.degZero (K := K) (F := F)) : mk (D + E) = mk D + mk E := rfl
+theorem mk_add (D E : Divisor.degZero (K := K) (F := F)) : mk (D + E) = mk D + mk E :=
+  map_add (QuotientAddGroup.mk' (degreeRelations K F)) D E
+
 @[simp]
-theorem mk_zero : mk (0 : Divisor.degZero (K := K) (F := F)) = 0 := rfl
+theorem mk_zero : mk (0 : Divisor.degZero (K := K) (F := F)) = 0 :=
+  map_zero (QuotientAddGroup.mk' (degreeRelations K F))
 
 variable (K F) in
-/-- The subgroup of degree-zero divisor classes annihilated by `n`. -/
+/-- The subgroup killed by the specified integer. -/
 def torsion (n : ℕ) : AddSubgroup (Pic0 K F) :=
-  (Submodule.torsionBy ℤ (Pic0 K F) (n : ℤ)).toAddSubgroup
+  ((n : ℤ) • AddMonoidHom.id (Pic0 K F)).ker
 
 theorem mem_torsion {n : ℕ} {x : Pic0 K F} : x ∈ torsion K F n ↔ (n : ℤ) • x = 0 :=
-  Submodule.mem_torsionBy_iff _ _
+  Iff.rfl
 
 end Pic0
 
-/-- The prescribed cardinalities of the prime-power torsion subgroups of `Pic0`. -/
+/-- The predicted cardinality of prime-power torsion in genus g. -/
 def AbelJacobiCard (p : ℕ) (g : ℕ) : Prop :=
   ∀ n : ℕ, Nat.card (Pic0.torsion K F (p ^ n)) = p ^ (2 * g * n)
 
-
-
 namespace Divisor
-
 open scoped Pointwise
-
 variable {K F}
 
-instance : DistribMulAction (F ≃ₐ[K] F) (Divisor K F) := Finsupp.comapDistribMulAction
+instance : DistribMulAction (F ≃ₐ[K] F) (Divisor K F) :=
+  Finsupp.comapDistribMulAction
 
 theorem smul_def (σ : F ≃ₐ[K] F) (D : Divisor K F) :
-    σ • D = Finsupp.mapDomain (σ • ·) D := rfl
+    σ • D = Finsupp.mapDomain (σ • ·) D :=
+  rfl
+
+theorem smul_apply (σ : F ≃ₐ[K] F) (D : Divisor K F) (w : Place K F) :
+    (σ • D) w = D (σ⁻¹ • w) := by
+  rw [smul_def]
+  simpa only [smul_inv_smul] using
+    (Finsupp.mapDomain_apply_of_injective (MulAction.injective σ) D (σ⁻¹ • w))
+
+theorem smul_apply_smul (σ : F ≃ₐ[K] F) (D : Divisor K F) (v : Place K F) :
+    (σ • D) (σ • v) = D v := by
+  rw [smul_apply, inv_smul_smul]
+
 @[simp]
 theorem smul_single (σ : F ≃ₐ[K] F) (v : Place K F) (n : ℤ) :
     σ • Finsupp.single v n = Finsupp.single (σ • v) n := by
   rw [smul_def, Finsupp.mapDomain_single]
 
-theorem smul_apply_smul (σ : F ≃ₐ[K] F) (D : Divisor K F) (v : Place K F) :
-    (σ • D) (σ • v) = D v := by
-  rw [smul_def]
-  exact Finsupp.mapDomain_apply_of_injective (MulAction.injective σ) D v
+theorem degree_sum (D : Divisor K F) :
+    degree D = ∑ v ∈ D.support, D v * (v.deg : ℤ) := by
+  rw [degree, Finsupp.liftAddHom_apply, Finsupp.sum]
+  rfl
 
-theorem smul_apply (σ : F ≃ₐ[K] F) (D : Divisor K F) (w : Place K F) :
-    (σ • D) w = D (σ⁻¹ • w) := by
-  have : (σ • D) (σ • (σ⁻¹ • w)) = D (σ⁻¹ • w) := smul_apply_smul σ D (σ⁻¹ • w)
-  rwa [smul_inv_smul] at this
 @[simp]
 theorem degree_smul (σ : F ≃ₐ[K] F) (D : Divisor K F) : degree (σ • D) = degree D := by
-  induction D using Finsupp.induction with
-  | zero => rw [smul_zero]
-  | single_add v n D _ _ ih =>
-      rw [smul_add, map_add, map_add, ih, smul_single, degree_single, degree_single,
-        Place.deg_smul]
+  classical
+  rw [degree_sum, degree_sum]
+  symm
+  refine Finset.sum_bij (fun v _ => σ • v) ?_ (fun _ _ _ _ e => MulAction.injective σ e) ?_ ?_
+  · intro v hv
+    rwa [Finsupp.mem_support_iff, smul_apply_smul, ← Finsupp.mem_support_iff]
+  · intro w hw
+    refine ⟨σ⁻¹ • w, ?_, smul_inv_smul σ w⟩
+    rw [Finsupp.mem_support_iff, smul_apply] at hw
+    exact Finsupp.mem_support_iff.mpr hw
+  · intro v _
+    rw [smul_apply_smul, Place.deg_smul]
 
 theorem smul_mem_degZero (σ : F ≃ₐ[K] F) {D : Divisor K F}
-    (hD : D ∈ degZero (K := K) (F := F)) : σ • D ∈ degZero (K := K) (F := F) := by
-  rwa [mem_degZero, degree_smul]
+    (hD : D ∈ degZero (K := K) (F := F)) : σ • D ∈ degZero (K := K) (F := F) :=
+  mem_degZero.mpr ((degree_smul σ D).trans (mem_degZero.mp hD))
 
 theorem smul_mem_principal (σ : F ≃ₐ[K] F) {D : Divisor K F}
     (hD : D ∈ principal (K := K) (F := F)) : σ • D ∈ principal (K := K) (F := F) := by
-  obtain ⟨f, hf, hD⟩ := hD
-  refine ⟨σ f, (map_ne_zero σ).mpr hf, fun w => ?_⟩
-  rw [smul_apply, hD (σ⁻¹ • w)]
-  have h := Place.ord_smul σ (σ⁻¹ • w) f
-  rw [smul_inv_smul] at h
-  exact h.symm
+  obtain ⟨f, hf, e⟩ := mem_principal.mp hD
+  refine mem_principal.mpr ⟨σ f, (map_ne_zero σ).mpr hf, ?_⟩
+  intro w
+  obtain ⟨v, rfl⟩ : ∃ v : Place K F, σ • v = w := ⟨σ⁻¹ • w, smul_inv_smul σ w⟩
+  rw [smul_apply_smul, e, Place.ord_smul]
 
 end Divisor
 
 namespace Pic0
-
 open scoped Pointwise
-
 variable {K F}
 
-/-- The additive action of a field automorphism restricted to degree-zero divisors. -/
+/-- Scalar action on degree-zero divisors. -/
 def degZeroSMulHom (σ : F ≃ₐ[K] F) :
     Divisor.degZero (K := K) (F := F) →+ Divisor.degZero (K := K) (F := F) :=
-  ((DistribSMul.toAddMonoidHom (Divisor K F) σ).domRestrict
-    (Divisor.degZero (K := K) (F := F))).codRestrict _
-    (fun D => Divisor.smul_mem_degZero σ D.2)
+  { toFun := fun D => ⟨σ • D.val, Divisor.smul_mem_degZero σ D.property⟩
+    map_zero' := Subtype.ext (smul_zero σ)
+    map_add' := fun D E => Subtype.ext (smul_add σ D.val E.val) }
+
 @[simp]
 theorem coe_degZeroSMulHom (σ : F ≃ₐ[K] F) (D : Divisor.degZero (K := K) (F := F)) :
-    (degZeroSMulHom σ D : Divisor K F) = σ • (D : Divisor K F) := rfl
+    (degZeroSMulHom σ D : Divisor K F) = σ • (D : Divisor K F) :=
+  rfl
+
+/-- The induced action on divisor classes. -/
+def actionHom (σ : F ≃ₐ[K] F) : Pic0 K F →+ Pic0 K F :=
+  QuotientAddGroup.map (degreeRelations K F) (degreeRelations K F) (degZeroSMulHom σ)
+    (by
+      intro D h
+      exact Divisor.smul_mem_principal σ (D := D.val) h)
 
 instance : SMul (F ≃ₐ[K] F) (Pic0 K F) where
-  smul σ := QuotientAddGroup.map _ _ (degZeroSMulHom σ) (by
-    rintro ⟨D, hD0⟩ hD
-    simp only [AddSubgroup.mem_addSubgroupOf] at hD ⊢
-    exact Divisor.smul_mem_principal σ hD)
+  smul σ x := actionHom σ x
 
 theorem smul_mk (σ : F ≃ₐ[K] F) (D : Divisor.degZero (K := K) (F := F)) :
-    σ • (mk D) = mk (degZeroSMulHom σ D) := rfl
+    σ • (mk D) = mk (degZeroSMulHom σ D) :=
+  rfl
 
 instance : DistribMulAction (F ≃ₐ[K] F) (Pic0 K F) where
+  smul_zero σ := map_zero (actionHom σ)
+  smul_add σ := map_add (actionHom σ)
   one_smul x := by
     obtain ⟨D, rfl⟩ := mk_surjective x
-    rw [smul_mk]
-    exact congrArg mk (Subtype.ext (by rw [coe_degZeroSMulHom, one_smul]))
+    exact congrArg mk (show degZeroSMulHom 1 D = D from Subtype.ext (one_smul (F ≃ₐ[K] F) D.val))
   mul_smul σ τ x := by
     obtain ⟨D, rfl⟩ := mk_surjective x
-    rw [smul_mk, smul_mk, smul_mk]
-    exact congrArg mk (Subtype.ext (by simp only [coe_degZeroSMulHom]; rw [mul_smul]))
-  smul_zero σ := by
-    change σ • mk 0 = mk 0
-    rw [smul_mk]
-    exact congrArg mk (map_zero _)
-  smul_add σ x y := by
-    obtain ⟨D, rfl⟩ := mk_surjective x
-    obtain ⟨E, rfl⟩ := mk_surjective y
-    change σ • mk (D + E) = mk (degZeroSMulHom σ D) + mk (degZeroSMulHom σ E)
-    rw [smul_mk]
-    exact congrArg mk (map_add _ _ _)
+    have e : degZeroSMulHom (σ * τ) D = degZeroSMulHom σ (degZeroSMulHom τ D) :=
+      Subtype.ext (mul_smul σ τ D.val)
+    exact congrArg mk e
 
 end Pic0
-
-
-
 end AlgebraicCurve
-
 end

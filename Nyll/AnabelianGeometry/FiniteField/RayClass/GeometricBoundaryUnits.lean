@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -104,8 +104,8 @@ private theorem normalizationInertia_map_of_constantExtension
       · intro z t _ _ hz ht
         rw [map_mul, map_mul, hz, ht]
     let γ' : Gal(Ω/L) :=
-      { toRingEquiv := γ.toRingEquiv
-        commutes' := fun z => DFunLike.congr_fun hf z }
+      AlgEquiv.ofCommutes γ.toRingEquiv
+        fun z => DFunLike.congr_fun hf z
     have hγ' : γ'.restrictScalars F = γ := AlgEquiv.ext fun _ => rfl
     refine ⟨γ', ?_, hγ'⟩
     rw [← hpre]
@@ -310,7 +310,7 @@ open AnabelianGeometry.WeightFiltration SchemeTheory FunctionField.RayClass
 
 open EtaleFundamentalGroups.Inertia
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
   normalizationCommAlgGaloisAction
 

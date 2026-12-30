@@ -11,7 +11,7 @@ public import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantSet
 public import Nyll.EtaleCohomology.Constructible.LocalRepresenters
 public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
@@ -26,12 +26,13 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 A finite locally constant set sheaf on a quasi-compact scheme becomes represented
 by a finite étale scheme after ordinary restriction to one affine surjective
 étale cover. We combine a finite affine family of local representers by its
-disjoint union. Over an affine base, the same cover supplies a faithfully flat
-étale map on global section rings. Neither construction assumes a ground field,
+disjoint union. The construction does not assume a ground field,
 noetherianity, or quasi-separatedness.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -49,20 +50,23 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_affine_localRepresenter
     [CompactSpace X] (hG : IsEtaleFiniteLocallyConstantSet G) :
     ∃ (V : Scheme.{u}) (f : V ⟶ X) (hf : Etale f),
       IsAffine V ∧ Surjective f ∧ ∃ W : FiniteEtale V,
-        Nonempty (((etalePostcompose (hf := hf) f).op ⋙ G.obj).RepresentableBy
-          ((finiteEtaleToEtale V).obj W)) := by
+        Nonempty (((smallEtaleCompose (hj := hf) f).op ⋙ G.obj).RepresentableBy
+          ((finiteEtaleInclusion V).obj W)) := by
   obtain ⟨𝒱, hfinite, hRep⟩ := hG.exists_finite_affine_localRepresenters
   have : Finite 𝒱.I₀ := hfinite
   let U : 𝒱.I₀ → X.Etale := fun b =>
     MorphismProperty.Over.mk ⊤ (𝒱.cover.f b) (𝒱.map_prop b)
   let W : ∀ b : 𝒱.I₀, FiniteEtale (U b).left := fun b => Classical.choose (hRep b)
   have hW (b : 𝒱.I₀) :
-      ((etalePostcompose (U b).hom).op ⋙ G.obj).RepresentableBy
-        ((finiteEtaleToEtale (U b).left).obj (W b)) :=
+      ((smallEtaleCompose (U b).hom).op ⋙ G.obj).RepresentableBy
+        ((finiteEtaleInclusion (U b).left).obj (W b)) :=
     Classical.choice (Classical.choose_spec (hRep b))
+  let T : FiniteEtale (∐ fun b : 𝒱.I₀ => (U b).left) :=
+    MorphismProperty.Over.mk ⊤ (Limits.Sigma.map (fun b => (W b).hom))
+      (IsFiniteEtale.sigmaMap (fun b => (W b).hom))
   refine ⟨(etaleSigma U).left, (etaleSigma U).hom, (etaleSigma U).prop, ?_, ?_,
-    finiteEtaleSigma (fun b => (U b).left) W,
-    ⟨finiteEtaleSigmaRestrictionRepresentableBy U G W hW⟩⟩
+    T, ⟨etaleSigmaRestrictionRepresentableBy U G
+      (fun b => (finiteEtaleInclusion (U b).left).obj (W b)) hW⟩⟩
   · change IsAffine (∐ fun b : 𝒱.I₀ => Spec (𝒱.X b))
     infer_instance
   · constructor
@@ -72,22 +76,5 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_affine_localRepresenter
     change (Sigma.desc 𝒱.f) (Sigma.ι (fun b : 𝒱.I₀ => Spec (𝒱.X b)) (𝒱.idx x) y) = x
     rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]
     exact hy
-
-/-- Over an affine base, the actual affine cover carrying the representer has
-a faithfully flat étale map on global sections, suitable for algebra descent. -/
-theorem IsEtaleFiniteLocallyConstantSet.exists_affine_localRepresenter_faithfullyFlat
-    [IsAffine X] (hG : IsEtaleFiniteLocallyConstantSet G) :
-    ∃ (V : Scheme.{u}) (f : V ⟶ X) (hf : Etale f),
-      IsAffine V ∧ Surjective f ∧ f.appTop.hom.FaithfullyFlat ∧ f.appTop.hom.Etale ∧
-        ∃ W : FiniteEtale V,
-          Nonempty (((etalePostcompose (hf := hf) f).op ⋙ G.obj).RepresentableBy
-            ((finiteEtaleToEtale V).obj W)) := by
-  obtain ⟨V, f, hf, hV, hSurj, W, hW⟩ := hG.exists_affine_localRepresenter
-  have : IsAffine V := hV
-  have : Etale f := hf
-  exact ⟨V, f, hf, hV, hSurj,
-    (Flat.flat_and_surjective_iff_faithfullyFlat_of_isAffine f).mp
-      ⟨inferInstance, hSurj⟩,
-    HasRingHomProperty.appTop (P := @Etale) f hf, W, hW⟩
 
 end EtaleCohomology

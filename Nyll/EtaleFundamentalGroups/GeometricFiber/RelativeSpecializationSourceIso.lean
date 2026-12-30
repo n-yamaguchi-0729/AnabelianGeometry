@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,9 +40,9 @@ local notation "t'" => relativePathOfSourceIso J a b h x y t
 /-- The relative homomorphisms on the two geometric presentations commute with the
 pointed group comparison associated to the source isomorphism. -/
 theorem relativeHom_comp_sourceIso :
-    ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
-      (fundamentalGroupHom b x')).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
-    (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    ((ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
+      (fundamentalGroupHom b x')).comp (ContinuousMonoidHom.ofClass e) =
+    (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x) := by
   apply ContinuousMonoidHom.ext
   intro v
@@ -57,11 +57,11 @@ theorem relativeAbelianLift_comp_sourceIso
     {A : Type v} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A] [T2Space A]
     (r : π₁ᵉᵗ(y) →ₜ* A) :
     (TopologicalAbelianization.lift (r.comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
         (fundamentalGroupHom b x')))).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr e)) =
+      (ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr e)) =
     TopologicalAbelianization.lift (r.comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
         (fundamentalGroupHom a x))) := by
   apply TopologicalAbelianization.hom_ext
   intro v

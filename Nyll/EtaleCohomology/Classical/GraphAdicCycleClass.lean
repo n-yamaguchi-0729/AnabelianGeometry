@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,14 +41,6 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 /-- The actual graph class in original finite cyclic étale cohomology. -/
 def finiteGraphCycleClass (n : ℕ) : finiteLevelCohomology (pullback f g) ℓ n 2 :=
   finiteEffectiveCartierCycleClass (pullback.snd f g ≫ g) ℓ hℓ n
-    (graphEffectiveCartierDivisor f g a ha)
-
-/-- The graph's finite classes satisfy the original coefficient reductions. -/
-theorem finiteGraphCycleClass_reduction (n : ℕ) :
-    finiteLevelReduction (pullback f g) ℓ n 2
-        (finiteGraphCycleClass f g a ha ℓ hℓ (n + 1)) =
-      finiteGraphCycleClass f g a ha ℓ hℓ n :=
-  finiteEffectiveCartierCycleClass_reduction (pullback.snd f g ≫ g) ℓ hℓ n
     (graphEffectiveCartierDivisor f g a ha)
 
 /-- The graph class in the original integral inverse limit. -/

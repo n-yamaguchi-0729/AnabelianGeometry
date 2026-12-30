@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFiniteEndKerStrNatCardEqEndDegree
+public import Nyll.SchemeTheory.Etale.GeometricFiberSplitSection
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperComponents
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.FrobeniusComponentFixedScheme
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.FrobeniusGraphIntersection
@@ -35,8 +35,6 @@ noncomputable section
 universe u
 
 open CategoryTheory Limits TopologicalSpace NeronModelInfra
-open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_isFinite_endKerStr_and_natCard_eq_endDegree_of_etale.P2mSepKer
 
 namespace AlgebraicGeometry.Scheme
 
@@ -57,8 +55,8 @@ local notation "e" => constantFieldTwistIso k K X
 scheme is the original number of its geometric fixed points. -/
 theorem constantBaseChangeFrobenius_componentFixedScheme_finrank_eq_pointCount
     (Z : irreducibleComponents Y) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
-    let C := Scheme.reducedIrreducibleComponent Y Z.1 Z.2
-    let d := Scheme.reducedIrreducibleComponentι Y Z.1 Z.2 ≫ g
+    let C := Scheme.reducedIrreducibleComponent Y Z.val Z.property
+    let d := Scheme.reducedIrreducibleComponentι Y Z.val Z.property ≫ g
     let v := constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
     (equalizer.ι v (𝟙 C) ≫ d).finrank (IsLocalRing.closedPoint K) =
       Nat.card {s : Spec (CommRingCat.of K) ⟶ C // s ≫ d = 𝟙 _ ∧ s ≫ v = s} := by
@@ -81,8 +79,8 @@ omit [IsAlgClosed K] in
 component point has original local length one. -/
 theorem constantBaseChangeFrobenius_componentGraph_diagonal_localIntersection_length
     (Z : irreducibleComponents Y) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
-    let C := Scheme.reducedIrreducibleComponent Y Z.1 Z.2
-    let d := Scheme.reducedIrreducibleComponentι Y Z.1 Z.2 ≫ g
+    let C := Scheme.reducedIrreducibleComponent Y Z.val Z.property
+    let d := Scheme.reducedIrreducibleComponentι Y Z.val Z.property ≫ g
     let v := constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
     let I := (graphOver d (𝟙 C) (Category.id_comp d)).ker.comap
       (graphOver d v (constantBaseChangeFrobeniusFixedComponent_toBase k K X m Z hZ))

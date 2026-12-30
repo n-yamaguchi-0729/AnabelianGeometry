@@ -48,10 +48,10 @@ theorem lift_comp_eq_of_lineBundle_iso_of_fieldMap
     [GeometricallyIntegral b] (G : RelativeGroupLaw K b) (sum : SchemeHomOver y b)
     (L : Type u) [Field L] (s : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of K))
     (D₀ D₁ : RelEffCartierDiv c r s) (e : D₀.lineBundle ≅ D₁.lineBundle) :
-    hU.lift D₀ ≫ sum.1 = hU.lift D₁ ≫ sum.1 := by
+    hU.lift D₀ ≫ sum.val = hU.lift D₁ ≫ sum.val := by
   have h : ∀ (E₀ E₁ : RelEffCartierDiv c r (𝟙 (Spec (CommRingCat.of L)) ≫ s)),
       (E₀.lineBundle ≅ E₁.lineBundle) →
-      hU.lift E₀ ≫ sum.1 = hU.lift E₁ ≫ sum.1 := by
+      hU.lift E₀ ≫ sum.val = hU.lift E₁ ≫ sum.val := by
     intro E₀ E₁ eE
     let cL : pullback c s ⟶ Spec (CommRingCat.of L) := pullback.snd c s
     let bL : pullback b s ⟶ Spec (CommRingCat.of L) := pullback.snd b s
@@ -67,10 +67,10 @@ theorem lift_comp_eq_of_lineBundle_iso_of_fieldMap
         (Scheme.Modules.pullback (pullbackLeftPullbackSndIso c s (𝟙 _)).hom).mapIso eE ≪≫ e₁
     let groupL : RelativeGroupLaw L bL := G.baseChange s
     let sumL : SchemeHomOver yL bL := fibreRestrictAlong s b y sum
-    have hsumL : sumL.1 ≫ pullback.fst b s = pullback.fst y s ≫ sum.1 :=
+    have hsumL : sumL.val ≫ pullback.fst b s = pullback.fst y s ≫ sum.val :=
       fibreRestrictAlong_coe_comp_fst s b y sum
-    have hL : (hU.changeBase s).lift E₀L ≫ sumL.1 =
-        (hU.changeBase s).lift E₁L ≫ sumL.1 :=
+    have hL : (hU.changeBase s).lift E₀L ≫ sumL.val =
+        (hU.changeBase s).lift E₁L ≫ sumL.val :=
       lift_comp_eq_of_lineBundle_iso cL (hU.changeBase s) groupL sumL E₀L E₁L eL
     have hproj := congrArg (fun a : Spec (CommRingCat.of L) ⟶ pullback b s =>
       a ≫ pullback.fst b s) hL
@@ -83,10 +83,10 @@ theorem lift_comp_eq_of_lineBundle_iso_of_fieldMap
     rw [h₀, h₁] at hproj
     exact hproj
   have h' : ∀ (E₀ E₁ : RelEffCartierDiv c r s), (E₀.lineBundle ≅ E₁.lineBundle) →
-      hU.lift E₀ ≫ sum.1 = hU.lift E₁ ≫ sum.1 :=
+      hU.lift E₀ ≫ sum.val = hU.lift E₁ ≫ sum.val :=
     Eq.mp (congrArg (fun t : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of K) =>
       ∀ (E₀ E₁ : RelEffCartierDiv c r t), (E₀.lineBundle ≅ E₁.lineBundle) →
-        hU.lift E₀ ≫ sum.1 = hU.lift E₁ ≫ sum.1) (Category.id_comp s)) h
+        hU.lift E₀ ≫ sum.val = hU.lift E₁ ≫ sum.val) (Category.id_comp s)) h
   exact h' D₀ D₁ e
 
 end JacobianVarieties.Albanese

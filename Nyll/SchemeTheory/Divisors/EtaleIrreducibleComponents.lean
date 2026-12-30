@@ -46,6 +46,20 @@ theorem isOpen_irreducibleComponent_of_isDomain_stalk
   have hVZ : closure V ⊆ Z := hZ.2 hirred.closure hZV
   exact ⟨V, subset_closure.trans hVZ, hV, hxV⟩
 
+/-- Two actual components meeting at a point are the same component. -/
+theorem irreducibleComponents_eq_of_mem
+    (X : Scheme.{u}) [IsLocallyNoetherian X]
+    (hdom : ∀ x : X, IsDomain (X.presheaf.stalk x))
+    (Z W : irreducibleComponents X) (x : X) (hxZ : x ∈ Z.val) (hxW : x ∈ W.val) :
+    Z = W := by
+  have hZW : Z.val ⊆ W.val := by
+    have hsubset : Z.val ⊆ closure W.val :=
+      (subset_closure_inter_of_isPreirreducible_of_isOpen Z.property.1.2
+        (isOpen_irreducibleComponent_of_isDomain_stalk X hdom W.val W.property)
+          ⟨x, hxZ, hxW⟩).trans (closure_mono Set.inter_subset_right)
+    rwa [(isClosed_of_mem_irreducibleComponents W.val W.property).closure_eq] at hsubset
+  exact Subtype.ext (Set.Subset.antisymm hZW (Z.property.2 W.property.1 hZW))
+
 /-- A closed immersion into a reduced scheme is open if its range is open. -/
 theorem isOpenImmersion_of_isClosedImmersion_of_isOpen_range
     {X Y : Scheme.{u}} [IsReduced Y] (f : X ⟶ Y) [IsClosedImmersion f]
@@ -60,7 +74,7 @@ theorem isOpenImmersion_of_isClosedImmersion_of_isOpen_range
   let : IsClosedImmersion g := IsClosedImmersion.of_comp g U.ι
   let : Surjective g := ⟨by
     intro y
-    obtain ⟨x, hx⟩ := y.2
+    obtain ⟨x, hx⟩ := y.property
     refine ⟨x, Subtype.ext ?_⟩
     exact (congrArg (fun k : X ⟶ Y => k x) hcomp).trans hx⟩
   let : IsIso g := isIso_of_isClosedImmersion_of_surjective g
@@ -85,7 +99,7 @@ theorem reducedIrreducibleComponentι_isFiniteEtale
     exact isOpen_irreducibleComponent_of_isDomain_stalk X hdom Z hZ
   let : IsOpenImmersion i := isOpenImmersion_of_isClosedImmersion_of_isOpen_range i hopen
   change IsFiniteEtale i
-  exact IsFiniteEtale.mk
+  exact IsFiniteEtale.of_stacks ⟨inferInstance, inferInstance⟩
 
 end Scheme
 

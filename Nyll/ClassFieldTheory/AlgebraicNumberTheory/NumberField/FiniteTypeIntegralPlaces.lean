@@ -66,13 +66,13 @@ theorem exists_finite_integral_places
     simpa only [algebraMap_adicCompletion, Function.comp_apply,
       Algebra.algebraMap_self, RingHom.id_apply] using hgen x hx
   let f : T →+* v.adicCompletionIntegers K :=
-    { toFun := fun t => ⟨algebraMap K (v.adicCompletion K) t.1, hTA t.2⟩
+    { toFun := fun t => ⟨algebraMap K (v.adicCompletion K) t.val, hTA t.property⟩
       map_zero' := Subtype.ext (map_zero (algebraMap K (v.adicCompletion K)))
       map_one' := Subtype.ext (map_one (algebraMap K (v.adicCompletion K)))
       map_add' a b :=
-        Subtype.ext (map_add (algebraMap K (v.adicCompletion K)) a.1 b.1)
+        Subtype.ext (map_add (algebraMap K (v.adicCompletion K)) a.val b.val)
       map_mul' a b :=
-        Subtype.ext (map_mul (algebraMap K (v.adicCompletion K)) a.1 b.1) }
+        Subtype.ext (map_mul (algebraMap K (v.adicCompletion K)) a.val b.val) }
   exact ⟨f, fun _ => rfl⟩
 
 /-- Including the inverse of a nonzero integer in the coefficient ring makes

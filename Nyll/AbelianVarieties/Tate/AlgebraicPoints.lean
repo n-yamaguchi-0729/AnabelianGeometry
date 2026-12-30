@@ -90,7 +90,7 @@ private theorem natCard_geometricPoints_torsionBy_of_isAlgClosed (n : ℕ) (hn :
   have hbc : MorphismProperty.IsStableUnderBaseChange
       (fun {X Y : Scheme.{u}} (h : X ⟶ Y) => SmoothOfRelativeDimension g h) :=
     smoothOfRelativeDimension_isStableUnderBaseChange g
-  have : SmoothOfRelativeDimension g (Limits.pullback.snd f ι) :=
+  have : SmoothOfRelativeDimension g (baseChangeStr ι f) :=
     hbc.of_isPullback (IsPullback.of_hasPullback f ι) inferInstance
   let e : G.AlgPoints hG Ω ≃+ L.AlgPoints hc Ω :=
     algPointsBaseChangeEquiv L hc G hG (fun _ _ _ => rfl)
@@ -125,7 +125,7 @@ private theorem natCard_torsionBy_eq_finrank [IsProper f]
       change ((n : ℕ) : ℤ) • x = 0 ↔ (n : ℕ) • x = 0
       rw [natCast_zsmul]
   let e₂ := L.torsionLevelEquivAlgSchemeKerPoints hc Ω n
-  let e₃ := schemeHomOverEquivOverHom (Spec.algebraMap K Ω) (L.schemeKerStr (n : ℕ))
+  let e₃ := triangleEquiv (Spec.algebraMap K Ω) (L.schemeKerStr (n : ℕ))
   let e₄ := (FiniteEtale.fiberObjEquivHom (Spec.algebraMap K Ω) X).symm
   calc
     Nat.card (Submodule.torsionBy ℤ (L.AlgPoints hc Ω) ((n : ℕ) : ℤ)) =
@@ -201,8 +201,8 @@ theorem compactSpace_geometricPrimePowerTateModule
     CompactSpace (TateModule p (L.AlgPoints hc Ω)) := by
   let q : ℕ+ := ⟨p, (Fact.out : p.Prime).pos⟩
   have finiteLevels (n : Submonoid.powers q) :
-      Finite (ProCGroups.torsionLevel (L.AlgPoints hc Ω) n.1) := by
-    apply L.finite_geometricPoints_torsionLevel hc hA g n.1
+      Finite (ProCGroups.torsionLevel (L.AlgPoints hc Ω) n.val) := by
+    apply L.finite_geometricPoints_torsionLevel hc hA g n.val
     obtain ⟨k, hk⟩ := n.property
     rw [← hk]
     change (((p ^ k : ℕ) : Ω)) ≠ 0
@@ -218,7 +218,7 @@ theorem geometricPrimePowerTateRep_eq_one_iff
     TateModule.rep p (L.AlgPoints hc Ω) (Ω ≃ₐ[K] Ω) σ = 1 ↔
       ∀ n : ℕ, ∀ x : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) f,
         L.IsTorsionPoint _ (p ^ n) x →
-          Spec.map (CommRingCat.ofHom (σ : Ω →+* Ω)) ≫ x.1 = x.1 := by
+          Spec.map (CommRingCat.ofHom (σ : Ω →+* Ω)) ≫ x.val = x.val := by
   have hcard (n : ℕ) :
       Nat.card (Submodule.torsionBy ℤ (L.AlgPoints hc Ω) ((p ^ n : ℕ) : ℤ)) =
         (p ^ n) ^ (2 * g) := by
@@ -231,7 +231,7 @@ theorem geometricPrimePowerTateRep_eq_one_iff
     let m : L.AlgPoints hc Ω := AlgPoints.ofPoint x
     have hm : m ∈ Submodule.torsionBy ℤ (L.AlgPoints hc Ω) ((p ^ n : ℕ) : ℤ) :=
       (AlgPoints.mem_torsionBy_iff (p ^ n) m).mpr hx
-    have heq := congrArg (fun y : L.AlgPoints hc Ω => (AlgPoints.toPoint y).1) (h n m hm)
+    have heq := congrArg (fun y : L.AlgPoints hc Ω => (AlgPoints.toPoint y).val) (h n m hm)
     exact heq
   · intro h n m hm
     apply AlgPoints.toPoint_injective

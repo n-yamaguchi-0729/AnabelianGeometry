@@ -1,17 +1,19 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
+
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.FiniteSigmaCohomology
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYonedaPullback
 public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
@@ -29,6 +31,8 @@ cohomology classes, in every degree and for every coefficient sheaf.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -37,6 +41,8 @@ open AlgebraicGeometry CategoryTheory Limits Opposite Abelian
 
 namespace EtaleCohomology
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 variable {X Y : Scheme.{u}} (p : X ⟶ Y)
   {ι : Type u} [Finite ι] (U : ι → Y.Etale)
   (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ)
@@ -44,16 +50,16 @@ variable {X Y : Scheme.{u}} (p : X ⟶ Y)
 /-- Original restrictions to the base changes of the actual finite
 summands jointly detect the original cohomology-presheaf class. -/
 theorem etaleBaseChangeFiniteSigmaCohomology_ext
-    (a b : Sheaf.H'.{u} F n ((etaleBaseChange p).obj (etaleSigma U)))
+    (a b : Sheaf.H'.{u} F n ((smallEtaleBaseChange p).obj (etaleSigma U)))
     (h : ∀ i, (F.cohomologyPresheaf n).map
-        ((etaleBaseChange p).map (etaleSigmaInj U i)).op a =
+        ((smallEtaleBaseChange p).map (etaleSigmaInj U i)).op a =
       (F.cohomologyPresheaf n).map
-        ((etaleBaseChange p).map (etaleSigmaInj U i)).op b) : a = b := by
+        ((smallEtaleBaseChange p).map (etaleSigmaInj U i)).op b) : a = b := by
   let : Fintype ι := Fintype.ofFinite ι
   let L := etaleAbelianPullback p
   let P := freeAbelianSheafYoneda Y.smallEtaleTopology
   let Q := freeAbelianSheafYoneda X.smallEtaleTopology
-  let B := etaleBaseChange p
+  let B := smallEtaleBaseChange p
   change Ext.{u} (Q.obj (B.obj (etaleSigma U))) F n at a b
   change @Eq (Ext.{u} (Q.obj (B.obj (etaleSigma U))) F n) a b
   let e := freeAbelianSheafYonedaPullbackIso p (etaleSigma U)
@@ -91,19 +97,19 @@ theorem etaleBaseChangeFiniteSigmaCohomology_ext
 decomposition of the original object, with its unchanged inclusion maps. -/
 theorem etaleBaseChangeFiniteSigmaCohomology_ext_of_iso
     {W : Y.Etale} (e : etaleSigma U ≅ W)
-    (a b : Sheaf.H'.{u} F n ((etaleBaseChange p).obj W))
+    (a b : Sheaf.H'.{u} F n ((smallEtaleBaseChange p).obj W))
     (h : ∀ i, (F.cohomologyPresheaf n).map
-        ((etaleBaseChange p).map (etaleSigmaInj U i ≫ e.hom)).op a =
+        ((smallEtaleBaseChange p).map (etaleSigmaInj U i ≫ e.hom)).op a =
       (F.cohomologyPresheaf n).map
-        ((etaleBaseChange p).map (etaleSigmaInj U i ≫ e.hom)).op b) : a = b := by
-  let E := (F.cohomologyPresheaf n).mapIso ((etaleBaseChange p).mapIso e).op
+        ((smallEtaleBaseChange p).map (etaleSigmaInj U i ≫ e.hom)).op b) : a = b := by
+  let E := (F.cohomologyPresheaf n).mapIso ((smallEtaleBaseChange p).mapIso e).op
   apply E.addCommGroupIsoToAddEquiv.injective
   apply etaleBaseChangeFiniteSigmaCohomology_ext p U F n
   intro i
-  change (F.cohomologyPresheaf n).map ((etaleBaseChange p).map (etaleSigmaInj U i)).op
-      ((F.cohomologyPresheaf n).map ((etaleBaseChange p).map e.hom).op a) =
-    (F.cohomologyPresheaf n).map ((etaleBaseChange p).map (etaleSigmaInj U i)).op
-      ((F.cohomologyPresheaf n).map ((etaleBaseChange p).map e.hom).op b)
+  change (F.cohomologyPresheaf n).map ((smallEtaleBaseChange p).map (etaleSigmaInj U i)).op
+      ((F.cohomologyPresheaf n).map ((smallEtaleBaseChange p).map e.hom).op a) =
+    (F.cohomologyPresheaf n).map ((smallEtaleBaseChange p).map (etaleSigmaInj U i)).op
+      ((F.cohomologyPresheaf n).map ((smallEtaleBaseChange p).map e.hom).op b)
   simpa only [Functor.map_comp, op_comp, ConcreteCategory.comp_apply] using h i
 
 end EtaleCohomology

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ namespace EtaleFundamentalGroups.Inertia
 universe u
 
 attribute [local instance] normalizationCommAlgGaloisAction
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 local instance placeKernelOpenDominant {X U : Scheme.{u}}
     [IsIntegral X] [IsIntegral U] (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=

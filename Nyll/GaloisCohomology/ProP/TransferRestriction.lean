@@ -39,7 +39,7 @@ theorem transfer_subtype_eq_pow_of_conjInvariant
   let T : H.LeftTransversal := default
   let := H.fintypeQuotientOfFiniteIndex
   have hsmul (q : G ⧸ H) : (h : G)⁻¹ • q = q := by
-    refine Quotient.inductionOn' q ?_
+    refine Quotient.inductionOn q ?_
     intro g
     change (((h : G)⁻¹ * g : G) : G ⧸ H) = (g : G ⧸ H)
     rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv,
@@ -50,12 +50,12 @@ theorem transfer_subtype_eq_pow_of_conjInvariant
     _ = ∏ q : G ⧸ H, φ h := by
       apply Finset.prod_congr rfl
       intro q hq
-      trans φ (MulAut.conjNormal ((T.2.leftQuotientEquiv q : G)⁻¹) h)
+      trans φ (MulAut.conjNormal ((T.property.leftQuotientEquiv q : G)⁻¹) h)
       · apply congrArg φ
         apply Subtype.ext
         simp only [Subgroup.smul_apply_eq_smul_apply_inv_smul, hsmul, smul_eq_mul,
           MulAut.conjNormal_apply, inv_inv, mul_assoc]
-      · exact hinv ((T.2.leftQuotientEquiv q : G)⁻¹) h
+      · exact hinv ((T.property.leftQuotientEquiv q : G)⁻¹) h
     _ = φ h ^ H.index := by
       simp only [Finset.prod_const, Finset.card_univ, Subgroup.index_eq_card,
         Nat.card_eq_fintype_card]

@@ -7,6 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.Basic
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.KummerTheory.RootExtraction
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.Localization.Away.Basic
 
@@ -31,29 +33,13 @@ open Polynomial
 
 universe u v
 
-/-- The defining equation of `AdjoinRoot (X ^ n - C a)`, over any commutative ring. -/
-theorem adjoinRoot_root_pow
-    {A : Type u} [CommRing A] (n : ℕ) (a : A) :
-    (AdjoinRoot.root (X ^ n - C a)) ^ n =
-      AdjoinRoot.of (X ^ n - C a) a := by
-  rw [← sub_eq_zero, ← AdjoinRoot.eval₂_root, eval₂_sub, eval₂_C, eval₂_pow, eval₂_X]
-
-/-- A root of `X ^ n - a` is a unit when `a` is a unit and `n` is positive. -/
-theorem isUnit_adjoinRoot_root_of_isUnit
-    {A : Type u} [CommRing A] {n : ℕ} (hn : 0 < n) {a : A}
-    (ha : IsUnit a) :
-    IsUnit (AdjoinRoot.root (X ^ n - C a)) := by
-  refine (isUnit_pow_iff hn.ne').mp ?_
-  rw [adjoinRoot_root_pow]
-  exact ha.map (AdjoinRoot.of (X ^ n - C a))
-
 /-- Evaluation of the derivative of the explicit Kummer polynomial at its adjoined root. -/
 theorem aeval_derivative_X_pow_sub_C
     {A : Type u} [CommRing A] (n : ℕ) (a : A) :
     aeval (AdjoinRoot.root (X ^ n - C a)) (X ^ n - C a).derivative =
       algebraMap A (AdjoinRoot (X ^ n - C a)) (n : A) *
         AdjoinRoot.root (X ^ n - C a) ^ (n - 1) := by
-  simp [Polynomial.derivative_X_pow]
+  rw [derivative_sub, derivative_X_pow, derivative_C, sub_zero, aeval_mul, aeval_C, aeval_X_pow]
 
 /--
 The positive-degree monic Kummer algebra is faithfully flat over a nontrivial
@@ -66,29 +52,14 @@ theorem faithfullyFlat_adjoinRoot_X_pow_sub_C
     {A : Type u} [CommRing A] [Nontrivial A] {n : ℕ} (hn : 0 < n)
     (a : A) :
     Module.FaithfullyFlat A (AdjoinRoot (X ^ n - C a)) := by
-  let : Nontrivial (AdjoinRoot (X ^ n - C a)) :=
-    Ideal.Quotient.nontrivial_iff.mpr (by
-      intro htop
-      have h : IsUnit (X ^ n - C a) :=
-        Ideal.span_singleton_eq_top.mp htop
-      apply hn.ne'
-      rw [← @Polynomial.natDegree_one A,
-        ← (Polynomial.monic_X_pow_sub_C a hn.ne').eq_one_of_isUnit h,
-        Polynomial.natDegree_X_pow_sub_C])
-  let : Module.Free A (AdjoinRoot (X ^ n - C a)) :=
-    (Polynomial.monic_X_pow_sub_C a hn.ne').free_adjoinRoot
+  have hmonic := Polynomial.monic_X_pow_sub_C a hn.ne'
+  have : Nontrivial (AdjoinRoot (X ^ n - C a)) :=
+    (AdjoinRoot.nontrivial_iff_of_monic hmonic).mpr (by
+      rw [Polynomial.degree_X_pow_sub_C hn]
+      exact_mod_cast hn)
+  have : Module.Free A (AdjoinRoot (X ^ n - C a)) :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free A _ a n ⟨hn.ne'⟩
   infer_instance
-
-/--
-The base ring detects units inside the positive-degree monic Kummer algebra.
--/
-theorem isUnit_algebraMap_adjoinRoot_X_pow_sub_C_iff
-    {A : Type u} [CommRing A] [Nontrivial A] {n : ℕ} (hn : 0 < n)
-    (a b : A) :
-    IsUnit (algebraMap A (AdjoinRoot (X ^ n - C a)) b) ↔ IsUnit b := by
-  let : Module.FaithfullyFlat A (AdjoinRoot (X ^ n - C a)) :=
-    faithfullyFlat_adjoinRoot_X_pow_sub_C hn a
-  exact isUnit_map_iff (algebraMap A (AdjoinRoot (X ^ n - C a))) b
 
 /--
 For a Kummer polynomial with invertible constant term, its formal derivative at the
@@ -99,17 +70,16 @@ theorem isUnit_aeval_derivative_iff_isUnit_natCast
     {a : A} (ha : IsUnit a) :
     IsUnit (aeval (AdjoinRoot.root (X ^ n - C a))
       (X ^ n - C a).derivative) ↔ IsUnit (n : A) := by
-  rw [aeval_derivative_X_pow_sub_C]
   constructor
   · intro h
-    have hmap :
-        IsUnit (algebraMap A (AdjoinRoot (X ^ n - C a)) (n : A)) :=
+    rw [aeval_derivative_X_pow_sub_C] at h
+    let : Module.FaithfullyFlat A (AdjoinRoot (X ^ n - C a)) :=
+      Stacks.Kummer.faithfullyFlat_adjoinRoot_unit hn.ne' ha.unit
+    exact (isUnit_map_iff (algebraMap A (AdjoinRoot (X ^ n - C a))) (n : A)).mp
       ((Commute.all _ _).isUnit_mul_iff.mp h).1
-    exact (isUnit_algebraMap_adjoinRoot_X_pow_sub_C_iff hn a (n : A)).mp hmap
   · intro h
-    exact
-      ((isUnit_algebraMap_adjoinRoot_X_pow_sub_C_iff hn a (n : A)).mpr h).mul
-        ((isUnit_adjoinRoot_root_of_isUnit hn ha).pow (n - 1))
+    rw [AdjoinRoot.aeval_eq]
+    exact Stacks.Kummer.isUnit_mk_derivative_X_pow_sub_C_unit h ha.unit
 
 /--
 On the complement of a prime boundary parameter `t`, derivative invertibility

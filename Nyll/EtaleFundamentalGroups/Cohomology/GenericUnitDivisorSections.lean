@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,10 @@ related to [Stacks Project, Theorem 59.68.1 (Tag 03RI)](https://stacks.math.colu
 it does not prove the completed global sheaf exact sequence.
 -/
 @[expose] public section
+
+open Stacks.EtaleCohomology (opensToEtaleTopIso)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite IsDedekindDomain
@@ -61,9 +65,9 @@ def genericRationalUnitQuotientSection
     (U : (Spec (CommRingCat.of R)).Opens) (a : Additive (FractionRing R)ˣ) :
     (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj U)) :=
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj U)) :=
   genericRationalUnitQuotientRepresentative R
-    ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj U) a
+    ((opensToEtale (Spec (CommRingCat.of R))).obj U) a
 
 /-- Zero order at every non-generic geometric point of an open makes the
 actual rational divisor class zero on that open. Generic-point vanishing
@@ -80,7 +84,7 @@ theorem genericRationalUnitQuotientSection_eq_zero
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
   let g := EtaleCohomology.etaleMultiplicativeGroupToPushforward j
   let Q := cokernel g
-  let W := (EtaleCohomology.zariskiToEtale X).obj U
+  let W := (opensToEtale X).obj U
   apply EtaleCohomology.etaleZariskiAbelianSection_eq_of_geometric_germs_eq
     Q U (genericRationalUnitQuotientSection R U a) 0
   intro Ω _ _ s ξ hU
@@ -127,7 +131,7 @@ theorem principalDivisor_eq_zero_of_genericRationalUnitQuotientSection_eq_zero
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
   let g := EtaleCohomology.etaleMultiplicativeGroupToPushforward j
   let Q := cokernel g
-  let W := (EtaleCohomology.zariskiToEtale X).obj U
+  let W := (opensToEtale X).obj U
   let Φ := Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))
   let t := EtaleCohomology.zariskiGeometricLift
     (Spec.map (CommRingCat.ofHom φ)) ξ U hU
@@ -176,7 +180,7 @@ theorem genericRationalUnitQuotientSection_sub
       genericRationalUnitQuotientSection R U a -
         genericRationalUnitQuotientSection R U b := by
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
-  let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj U
+  let W := (opensToEtale (Spec (CommRingCat.of R))).obj U
   let f := (Units.map
     (((Scheme.ΓSpecIso (CommRingCat.of (FractionRing R))).inv ≫
       (pullback.snd W.hom j).appTop).hom.toMonoidHom)).toAdditive
@@ -204,7 +208,7 @@ theorem genericRationalUnitQuotientSection_basicOpen_eq
       ((Scheme.ΓSpecIso (CommRingCat.of R)).inv s)) a b]
   apply genericRationalUnitQuotientSection_basicOpen_eq_zero
   intro v hv
-  rw [map_sub, Finsupp.sub_apply, h v hv, sub_self]
+  rw [map_sub, sub_apply, h v hv, sub_self]
 
 omit [IsDedekindDomain R] in
 /-- Rational quotient classes restrict along the actual inclusions of open subschemes. -/
@@ -213,14 +217,14 @@ theorem genericRationalUnitQuotientSection_restrict
     (a : Additive (FractionRing R)ˣ) :
     (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.map
-        ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).map
+        ((opensToEtale (Spec (CommRingCat.of R))).map
           (homOfLE hUV)).op
         (genericRationalUnitQuotientSection R V a) =
       genericRationalUnitQuotientSection R U a := by
   let X := Spec (CommRingCat.of R)
   let K := FractionRing R
   let j := Spec.map (CommRingCat.ofHom (algebraMap R K))
-  let Z := EtaleCohomology.zariskiToEtale X
+  let Z := opensToEtale X
   let WU := Z.obj U
   let WV := Z.obj V
   let g := Z.map (homOfLE hUV)
@@ -259,7 +263,7 @@ theorem genericRationalUnitQuotientSection_add
       genericRationalUnitQuotientSection R U a +
         genericRationalUnitQuotientSection R U b := by
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
-  let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj U
+  let W := (opensToEtale (Spec (CommRingCat.of R))).obj U
   let f := (Units.map
     (((Scheme.ΓSpecIso (CommRingCat.of (FractionRing R))).inv ≫
       (pullback.snd W.hom j).appTop).hom.toMonoidHom)).toAdditive
@@ -275,11 +279,11 @@ def IsGenericUnitDivisorSection
     (D : HeightOneSpectrum R →₀ ℤ)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))) : Prop :=
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))) : Prop :=
   let X := Spec (CommRingCat.of R)
   let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
     (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))
-  let Z := EtaleCohomology.zariskiToEtale X
+  let Z := opensToEtale X
   ∀ p : PrimeSpectrum R, ∃ (s : R) (a : Additive (FractionRing R)ˣ),
     s ∉ p.asIdeal ∧
     (∀ v : HeightOneSpectrum R, s ∉ v.asIdeal →
@@ -297,7 +301,7 @@ theorem exists_genericUnitQuotientSection_of_divisor
     let X := Spec (CommRingCat.of R)
     let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
     let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-    let Z := EtaleCohomology.zariskiToEtale X
+    let Z := opensToEtale X
     ∃ q : Q.obj.obj (op (Z.obj ⊤)), IsGenericUnitDivisorSection R D q := by
   intro X j Q Z
   classical
@@ -333,7 +337,7 @@ theorem exists_genericUnitQuotientSection_of_divisor
       rw [basicOpen_eq_of_affine] at hi
       have ht := (PrimeSpectrum.mem_basicOpen (s i) _).mp hi
       rwa [specMap_point_asIdeal_eq_ker R φ ξ, ← hv] at ht
-    rw [map_sub, Finsupp.sub_apply, hdiv p v (hnot p hU.1),
+    rw [map_sub, sub_apply, hdiv p v (hnot p hU.1),
       hdiv q v (hnot q hU.2), sub_self]
   obtain ⟨q, hq, _⟩ := H.existsUnique_gluing' U ⊤
     (fun p => homOfLE (show U p ≤ ⊤ from le_top)) hcover sf hcompatible
@@ -354,13 +358,13 @@ theorem IsGenericUnitDivisorSection.unique
     (D : HeightOneSpectrum R →₀ ℤ)
     {q q' : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))}
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))}
     (hq : IsGenericUnitDivisorSection R D q)
     (hq' : IsGenericUnitDivisorSection R D q') : q = q' := by
   let X := Spec (CommRingCat.of R)
   let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
     (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))
-  let Z := EtaleCohomology.zariskiToEtale X
+  let Z := opensToEtale X
   let H : TopCat.Sheaf AddCommGrpCat.{u} X :=
     ⟨Z.op ⋙ Q.obj, ((EtaleCohomology.etaleZariskiRestriction X AddCommGrpCat.{u}).obj Q).property⟩
   apply TopCat.Presheaf.section_ext H ⊤ q q'
@@ -399,7 +403,7 @@ theorem IsGenericUnitDivisorSection.unique
       rw [basicOpen_eq_of_affine] at hm
       have hm' := (PrimeSpectrum.mem_basicOpen t _).mp hm
       rwa [specMap_point_asIdeal_eq_ker R φ ξ, ← hv] at hm'
-    rw [map_sub, Finsupp.sub_apply, ha v hs', hb v ht', sub_self]
+    rw [map_sub, sub_apply, ha v hs', hb v ht', sub_self]
   have liftGerm (B : X.Opens) (hB : p ∈ B) (hWB : U ⊓ V ≤ B)
       (r : H.obj.obj (op ⊤)) (c : Additive (FractionRing R)ˣ)
       (hr : H.obj.map (homOfLE (show B ≤ ⊤ from le_top)).op r =
@@ -427,14 +431,14 @@ theorem IsGenericUnitDivisorSection.add
     {D E : HeightOneSpectrum R →₀ ℤ}
     {q r : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))}
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))}
     (hq : IsGenericUnitDivisorSection R D q)
     (hr : IsGenericUnitDivisorSection R E r) :
     IsGenericUnitDivisorSection R (D + E) (q + r) := by
   let X := Spec (CommRingCat.of R)
   let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
     (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))
-  let Z := EtaleCohomology.zariskiToEtale X
+  let Z := opensToEtale X
   let P := Z.op ⋙ Q.obj
   intro p
   obtain ⟨s, a, hs, ha, hqa⟩ := hq p
@@ -475,7 +479,7 @@ theorem IsGenericUnitDivisorSection.add
     have ht' : t ∉ v.asIdeal := by
       intro h
       exact hv (v.asIdeal.mul_mem_left s h)
-    rw [map_add, Finsupp.add_apply, ha v hs', hb v ht', Finsupp.add_apply]
+    rw [map_add, add_apply, ha v hs', hb v ht', add_apply]
   · change P.map (homOfLE (show W ≤ ⊤ from le_top)).op (q + r) =
       genericRationalUnitQuotientSection R W (a + b)
     rw [map_add, hrestrict U hWU q a hqa, hrestrict V hWV r b hrb,
@@ -485,7 +489,7 @@ theorem IsGenericUnitDivisorSection.add
 def divisorGenericUnitQuotientSection (D : HeightOneSpectrum R →₀ ℤ) :
     (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)) :=
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)) :=
   Classical.choose (exists_genericUnitQuotientSection_of_divisor R D)
 
 /-- The canonical divisor section has the constructed local rational representatives. -/
@@ -526,7 +530,7 @@ theorem genericRationalUnitQuotientSection_geometric_germ_image
     let s := Spec.map (CommRingCat.ofHom φ)
     let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
     let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-    let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj U
+    let W := (opensToEtale (Spec (CommRingCat.of R))).obj U
     let Φ := Scheme.pointSmallEtale s
     let t := EtaleCohomology.zariskiGeometricLift s ξ U hU
     (geometricGenericUnitQuotientStalkIso R φ).hom
@@ -534,14 +538,9 @@ theorem genericRationalUnitQuotientSection_geometric_germ_image
       cokernel.π (IsDiscreteValuationRing.fractionUnitInclusion
         (geometricStalk s) (FractionRing (geometricStalk s)))
         (Additive.ofMul (Units.map (geometricStalkFractionFieldMap φ).toMonoidHom a.toMul)) := by
+  intro s j Q W Φ t
   let X := Spec (CommRingCat.of R)
-  let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
   let g := EtaleCohomology.etaleMultiplicativeGroupToPushforward j
-  let Q := cokernel g
-  let W := (EtaleCohomology.zariskiToEtale X).obj U
-  let Φ := Scheme.pointSmallEtale (Spec.map (CommRingCat.ofHom φ))
-  let t := EtaleCohomology.zariskiGeometricLift
-    (Spec.map (CommRingCat.ofHom φ)) ξ U hU
   let P := etaleBaseChangedSections j
   let z : (CategoryTheory.GrothendieckTopology.Point.additiveUnitsPresheaf P).obj
       (Opposite.op W) := Additive.ofMul (Units.map
@@ -569,7 +568,7 @@ theorem genericRationalUnitQuotientSection_geometric_germ_surjective
     let s := Spec.map (CommRingCat.ofHom φ)
     let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
     let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-    let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj U
+    let W := (opensToEtale (Spec (CommRingCat.of R))).obj U
     let Φ := Scheme.pointSmallEtale s
     let t := EtaleCohomology.zariskiGeometricLift s ξ U hU
     Function.Surjective (fun a : Additive (FractionRing R)ˣ =>
@@ -589,7 +588,7 @@ theorem divisorGenericUnitQuotientSection_geometric_germ_surjective
     let s := Spec.map (CommRingCat.ofHom φ)
     let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
     let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-    let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤
+    let W := (opensToEtale (Spec (CommRingCat.of R))).obj ⊤
     let Φ := Scheme.pointSmallEtale s
     let t := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
     Function.Surjective (fun D : HeightOneSpectrum R →₀ ℤ =>
@@ -611,18 +610,18 @@ theorem genericUnitQuotientSection_exists_local_rational
     (U : (Spec (CommRingCat.of R)).Opens)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj U)))
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj U)))
     (p : PrimeSpectrum R) (hp : p ∈ U) :
     ∃ (V : (Spec (CommRingCat.of R)).Opens) (hVU : V ≤ U),
       p ∈ V ∧ ∃ a : Additive (FractionRing R)ˣ,
         (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
           (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.map
-          ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).map
+          ((opensToEtale (Spec (CommRingCat.of R))).map
             (homOfLE hVU)).op q = genericRationalUnitQuotientSection R V a := by
   let X := Spec (CommRingCat.of R)
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
   let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-  let Z := EtaleCohomology.zariskiToEtale X
+  let Z := opensToEtale X
   let Ω := SeparableClosure (p.asIdeal.ResidueField)
   let φ : R →+* Ω :=
     (algebraMap (p.asIdeal.ResidueField) Ω).comp
@@ -677,16 +676,13 @@ theorem divisorGenericUnitQuotientSection_geometric_germ_eq_zero_iff
     let s := Spec.map (CommRingCat.ofHom φ)
     let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
     let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-    let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤
+    let W := (opensToEtale (Spec (CommRingCat.of R))).obj ⊤
     let Φ := Scheme.pointSmallEtale s
     let t := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
     Φ.toPresheafFiber W t Q.obj (divisorGenericUnitQuotientSection R D) = 0 ↔ D v = 0 := by
+  intro s j Q W Φ t
   let X := Spec (CommRingCat.of R)
-  let s := Spec.map (CommRingCat.ofHom φ)
-  let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
-  let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-  let Z := EtaleCohomology.zariskiToEtale X
-  let Φ := Scheme.pointSmallEtale s
+  let Z := opensToEtale X
   let p : PrimeSpectrum R := s ξ
   obtain ⟨f, a, hf, ha, hqa⟩ := divisorGenericUnitQuotientSection_spec R D p
   let U := X.basicOpen ((Scheme.ΓSpecIso (CommRingCat.of R)).inv f)
@@ -700,9 +696,8 @@ theorem divisorGenericUnitQuotientSection_geometric_germ_eq_zero_iff
     rw [← hp]
     exact hf
   let tU := EtaleCohomology.zariskiGeometricLift s ξ U hU
-  let tTop := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
   have hrep :
-      Φ.toPresheafFiber (Z.obj ⊤) tTop Q.obj
+      Φ.toPresheafFiber W t Q.obj
         (divisorGenericUnitQuotientSection R D) =
       Φ.toPresheafFiber (Z.obj U) tU Q.obj
         (genericRationalUnitQuotientSection R U a) := by
@@ -710,8 +705,6 @@ theorem divisorGenericUnitQuotientSection_geometric_germ_eq_zero_iff
       s ξ Q (show U ≤ ⊤ from le_top) hU (by trivial)
       (divisorGenericUnitQuotientSection R D)
     exact hr.symm.trans (congrArg (Φ.toPresheafFiber (Z.obj U) tU Q.obj) hqa)
-  change Φ.toPresheafFiber (Z.obj ⊤) tTop Q.obj
-    (divisorGenericUnitQuotientSection R D) = 0 ↔ D v = 0
   rw [hrep]
   have him := genericRationalUnitQuotientSection_geometric_germ_image R φ ξ U hU a
   constructor
@@ -768,7 +761,7 @@ def divisorGenericUnitQuotientSectionAddHom :
     (HeightOneSpectrum R →₀ ℤ) →+
       (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
         (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-          (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)) where
+          (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)) where
   toFun := divisorGenericUnitQuotientSection R
   map_zero' := divisorGenericUnitQuotientSection_zero R
   map_add' := divisorGenericUnitQuotientSection_add R
@@ -838,7 +831,7 @@ def divisorGenericUnitQuotientGeometricGerm :
   let s := Spec.map (CommRingCat.ofHom φ)
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
   let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-  let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤
+  let W := (opensToEtale (Spec (CommRingCat.of R))).obj ⊤
   let t := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
   exact (ConcreteCategory.hom ((Scheme.pointSmallEtale s).toPresheafFiber W t Q.obj)).comp
     (divisorGenericUnitQuotientSectionAddHom R)
@@ -853,7 +846,7 @@ theorem divisorGenericUnitQuotientGeometricGerm_eq_single
   rw [← map_sub]
   apply (divisorGenericUnitQuotientSection_geometric_germ_eq_zero_iff
     R φ ξ v hv (D - Finsupp.single v (D v))).mpr
-  simp only [Finsupp.sub_apply, Finsupp.single_eq_same, sub_self]
+  simp only [sub_apply, Finsupp.single_eq_same, sub_self]
 
 /-- A canonical integer generator for the actual quotient stalk, normalized by
 the coefficient of the base divisor rather than a chosen stalk uniformizer. -/
@@ -901,7 +894,7 @@ defined using the normalized actual geometric stalk. -/
 def genericUnitQuotientSectionCoefficient (v : HeightOneSpectrum R) :
     (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)) →+ ℤ := by
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)) →+ ℤ := by
   let Ω := SeparableClosure (v.asIdeal.ResidueField)
   let φ : R →+* Ω :=
     (algebraMap (v.asIdeal.ResidueField) Ω).comp
@@ -915,7 +908,7 @@ def genericUnitQuotientSectionCoefficient (v : HeightOneSpectrum R) :
   let s := Spec.map (CommRingCat.ofHom φ)
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
   let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-  let W := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤
+  let W := (opensToEtale (Spec (CommRingCat.of R))).obj ⊤
   let t := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
   let e := divisorGenericUnitQuotientGeometricStalkEquiv R φ ξ v hker.symm
   exact e.symm.toAddMonoidHom.comp
@@ -948,25 +941,24 @@ theorem genericUnitQuotientSection_germ_of_local_rational
     (hU : (Spec.map (CommRingCat.ofHom φ)) ξ ∈ U)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)))
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)))
     (a : Additive (FractionRing R)ˣ)
     (hq : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.map
-        ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).map
+        ((opensToEtale (Spec (CommRingCat.of R))).map
           (homOfLE (show U ≤ ⊤ from le_top))).op q =
         genericRationalUnitQuotientSection R U a) :
     let s := Spec.map (CommRingCat.ofHom φ)
     let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
     let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-    let Z := EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))
+    let Z := opensToEtale (Spec (CommRingCat.of R))
     let t := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
     (Scheme.pointSmallEtale s).toPresheafFiber (Z.obj ⊤) t Q.obj q =
       divisorGenericUnitQuotientGeometricGerm R φ ξ
         (FractionalIdeal.principalDivisorAddHom R (FractionRing R) a) := by
-  intro s j Q Z
+  intro s j Q Z tTop
   let Φ := Scheme.pointSmallEtale s
   let tU := EtaleCohomology.zariskiGeometricLift s ξ U hU
-  let tTop := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
   have hr := EtaleCohomology.zariskiGeometricAbelianGerm_restrict
     s ξ Q (show U ≤ ⊤ from le_top) hU (by trivial) q
   have ha := EtaleCohomology.zariskiGeometricAbelianGerm_restrict
@@ -989,11 +981,11 @@ theorem genericUnitQuotientSectionCoefficient_of_local_rational
     (hvU : (⟨v.asIdeal, inferInstance⟩ : PrimeSpectrum R) ∈ U)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)))
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)))
     (a : Additive (FractionRing R)ˣ)
     (hq : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.map
-        ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).map
+        ((opensToEtale (Spec (CommRingCat.of R))).map
           (homOfLE (show U ≤ ⊤ from le_top))).op q =
         genericRationalUnitQuotientSection R U a) :
     genericUnitQuotientSectionCoefficient R v q =
@@ -1015,7 +1007,7 @@ theorem genericUnitQuotientSectionCoefficient_of_local_rational
   have hU : s ξ ∈ U := hpoint.symm ▸ hvU
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
   let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-  let Z := EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))
+  let Z := opensToEtale (Spec (CommRingCat.of R))
   let Φ := Scheme.pointSmallEtale s
   let tU := EtaleCohomology.zariskiGeometricLift s ξ U hU
   let tTop := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
@@ -1033,7 +1025,7 @@ theorem genericUnitQuotientSectionCoefficient_of_local_rational
 theorem genericUnitQuotientSectionCoefficient_finite_support
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
     (Function.support (fun v => genericUnitQuotientSectionCoefficient R v q)).Finite := by
   classical
   choose V hVle hV a ha using
@@ -1062,7 +1054,7 @@ theorem genericUnitQuotientSectionCoefficient_finite_support
 def genericUnitQuotientSectionDivisor
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
     HeightOneSpectrum R →₀ ℤ :=
   Finsupp.ofSupportFinite (fun v => genericUnitQuotientSectionCoefficient R v q)
     (genericUnitQuotientSectionCoefficient_finite_support R q)
@@ -1071,7 +1063,7 @@ def genericUnitQuotientSectionDivisor
 theorem genericUnitQuotientSectionDivisor_apply
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)))
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)))
     (v : HeightOneSpectrum R) :
     genericUnitQuotientSectionDivisor R q v = genericUnitQuotientSectionCoefficient R v q :=
   rfl
@@ -1091,16 +1083,16 @@ theorem genericUnitQuotientSectionCoefficient_eq_geometric_germ
     (v : HeightOneSpectrum R) (hv : v.asIdeal = RingHom.ker φ)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
     let s := Spec.map (CommRingCat.ofHom φ)
     let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
     let Q := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward j)
-    let Z := EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))
+    let Z := opensToEtale (Spec (CommRingCat.of R))
     let t := EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial)
     (divisorGenericUnitQuotientGeometricStalkEquiv R φ ξ v hv).symm
       ((Scheme.pointSmallEtale s).toPresheafFiber (Z.obj ⊤) t Q.obj q) =
         genericUnitQuotientSectionCoefficient R v q := by
-  intro s
+  intro s j Q Z t
   obtain ⟨U, hUle, hU, a, hq⟩ :=
     genericUnitQuotientSection_exists_local_rational R ⊤ q (s ξ) (by trivial)
   have hp : s ξ = (⟨v.asIdeal, inferInstance⟩ : PrimeSpectrum R) := by
@@ -1109,33 +1101,17 @@ theorem genericUnitQuotientSectionCoefficient_eq_geometric_germ
   have hvU : (⟨v.asIdeal, inferInstance⟩ : PrimeSpectrum R) ∈ U := hp ▸ hU
   have hg := genericUnitQuotientSection_germ_of_local_rational R φ ξ U hU q a hq
   let E := divisorGenericUnitQuotientGeometricStalkEquiv R φ ξ v hv
-  have htransport : E.symm
-      ((Scheme.pointSmallEtale s).toPresheafFiber
-        ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)
-        (EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial))
-        (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
-          (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj q) =
-      E.symm (divisorGenericUnitQuotientGeometricGerm R φ ξ
-        (FractionalIdeal.principalDivisorAddHom R (FractionRing R) a)) := by
-    exact congrArg E.symm hg
   have hdiv := divisorGenericUnitQuotientGeometricStalkEquiv_symm_germ
     R φ ξ v hv (FractionalIdeal.principalDivisorAddHom R (FractionRing R) a)
   have hcoeff := genericUnitQuotientSectionCoefficient_of_local_rational
     R v U hvU q a hq
-  change E.symm
-      ((Scheme.pointSmallEtale s).toPresheafFiber
-        ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)
-        (EtaleCohomology.zariskiGeometricLift s ξ ⊤ (by trivial))
-        (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
-          (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj q) =
-    genericUnitQuotientSectionCoefficient R v q
-  exact htransport.trans (hdiv.trans hcoeff.symm)
+  exact (congrArg E.symm hg).trans (hdiv.trans hcoeff.symm)
 
 /-- The actual global quotient section is determined by all of its divisor coefficients. -/
 theorem genericUnitQuotientSectionCoefficient_jointly_injective
     (q r : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)))
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)))
     (h : ∀ v, genericUnitQuotientSectionCoefficient R v q =
       genericUnitQuotientSectionCoefficient R v r) : q = r := by
   let j := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
@@ -1157,19 +1133,19 @@ theorem genericUnitQuotientSectionCoefficient_jointly_injective
     apply E.symm.injective
     calc
       E.symm ((Scheme.pointSmallEtale (Spec.map φ)).toPresheafFiber
-          ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)
+          ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)
           (EtaleCohomology.zariskiGeometricLift (Spec.map φ) ξ ⊤ htop) Q.obj q) =
         genericUnitQuotientSectionCoefficient R v q := hqg
       _ = genericUnitQuotientSectionCoefficient R v r := h v
       _ = E.symm ((Scheme.pointSmallEtale (Spec.map φ)).toPresheafFiber
-          ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)
+          ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)
           (EtaleCohomology.zariskiGeometricLift (Spec.map φ) ξ ⊤ htop) Q.obj r) := hrg.symm
 
 /-- Extracting and reconstructing an actual global quotient section returns that section. -/
 theorem divisorGenericUnitQuotientSection_sectionDivisor
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
     divisorGenericUnitQuotientSection R (genericUnitQuotientSectionDivisor R q) = q := by
   apply genericUnitQuotientSectionCoefficient_jointly_injective R
   intro v
@@ -1180,7 +1156,7 @@ on the spectrum of a Dedekind domain. -/
 def divisorGenericUnitQuotientGlobalSectionEquiv :
     (HeightOneSpectrum R →₀ ℤ) ≃+ (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤)) :=
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤)) :=
   AddEquiv.ofBijective (divisorGenericUnitQuotientSectionAddHom R)
     ⟨divisorGenericUnitQuotientSection_injective R,
       fun q => ⟨genericUnitQuotientSectionDivisor R q,
@@ -1204,7 +1180,7 @@ theorem genericRationalUnitQuotientRepresentative_naturality
       algKE.toSMul algRE.toSMul]
     (V : (Spec (CommRingCat.of S)).Etale)
     (W : (Spec (CommRingCat.of R)).Etale)
-    (m : (EtaleCohomology.etalePostcompose
+    (m : (smallEtaleCompose
       (Spec.map (CommRingCat.ofHom (algebraMap R S)))).obj V ⟶ W)
     (a : Additive (FractionRing R)ˣ) :
     let Q_R := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
@@ -1225,7 +1201,7 @@ theorem genericRationalUnitQuotientRepresentative_naturality
   let f := Spec.map (CommRingCat.ofHom (algebraMap R K))
   let p := Spec.map (CommRingCat.ofHom (algebraMap S E))
   let g := Spec.map (CommRingCat.ofHom (algebraMap K E))
-  let V' := (EtaleCohomology.etalePostcompose i).obj V
+  let V' := (smallEtaleCompose i).obj V
   let Q_R := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward f)
   let Q_S := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward p)
   let e := EtaleCohomology.etaleRestrictionFractionFieldUnitQuotientIso R S K E
@@ -1297,10 +1273,10 @@ def affineEtaleGenericUnitQuotientTopSectionMap
       (inferInstance : Algebra R (FractionRing R)).toSMul
       algKE.toSMul algRE.toSMul] :
     (EtaleCohomology.affineEtaleFractionRingUnitQuotient R).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of R))).obj ⊤)) →+
     (EtaleCohomology.affineEtaleFractionRingUnitQuotient S).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of S))).obj ⊤)) := by
   let X := Spec (CommRingCat.of R)
   let Y := Spec (CommRingCat.of S)
@@ -1309,12 +1285,12 @@ def affineEtaleGenericUnitQuotientTopSectionMap
   let Q_S := EtaleCohomology.affineEtaleFractionRingUnitQuotient S
   let e := EtaleCohomology.affineEtaleFractionRingUnitQuotientIso R S
   let eP := (sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).mapIso e
-  let W_R := (EtaleCohomology.zariskiToEtale X).obj ⊤
-  let W_S := (EtaleCohomology.zariskiToEtale Y).obj ⊤
-  let VTop := (EtaleCohomology.etalePostcompose i).obj W_S
+  let W_R := (opensToEtale X).obj ⊤
+  let W_S := (opensToEtale Y).obj ⊤
+  let VTop := (smallEtaleCompose i).obj W_S
   let t : VTop ⟶ Scheme.Etale.mk (𝟙 X) :=
     MorphismProperty.Over.homMk VTop.hom (Category.comp_id _)
-  let mTop := t ≫ (EtaleCohomology.zariskiToEtaleTopIso X).inv
+  let mTop := t ≫ (opensToEtaleTopIso X).inv
   exact AddCommGrpCat.Hom.hom (Q_R.obj.map mTop.op ≫ eP.hom.app (op W_S))
 
 
@@ -1334,17 +1310,18 @@ theorem genericUnitQuotientSectionCoefficient_map
     (hwv : w.asIdeal.under R = v.asIdeal)
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
+        (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
     let hS : IsDedekindDomain S :=
       IsDedekindDomain.of_essFiniteType_formallyUnramified R S
     @genericUnitQuotientSectionCoefficient S (inferInstance : CommRing S) hS w
       (affineEtaleGenericUnitQuotientTopSectionMap R S q) =
       genericUnitQuotientSectionCoefficient R v q := by
+  intro hS
   let X := Spec (CommRingCat.of R)
   let Y := Spec (CommRingCat.of S)
   let i := Spec.map (CommRingCat.ofHom (algebraMap R S))
-  let ZR := EtaleCohomology.zariskiToEtale X
-  let ZS := EtaleCohomology.zariskiToEtale Y
+  let ZR := opensToEtale X
+  let ZS := opensToEtale Y
   let KR := FractionRing R
   let KS := FractionRing S
   let Q_R := cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
@@ -1355,15 +1332,13 @@ theorem genericUnitQuotientSectionCoefficient_map
   let eP := (sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).mapIso e
   let W_R := ZR.obj ⊤
   let W_S := ZS.obj ⊤
-  let topIsoR := EtaleCohomology.zariskiToEtaleTopIso X
-  let VTop := (EtaleCohomology.etalePostcompose i).obj W_S
+  let topIsoR := opensToEtaleTopIso X
+  let VTop := (smallEtaleCompose i).obj W_S
   let tTop : VTop ⟶ Scheme.Etale.mk (𝟙 X) :=
     MorphismProperty.Over.homMk VTop.hom (Category.comp_id _)
   let mTop : VTop ⟶ W_R := tTop ≫ topIsoR.inv
   let qS : Q_S.obj.obj (op W_S) :=
     affineEtaleGenericUnitQuotientTopSectionMap R S q
-  let hS : IsDedekindDomain S :=
-    IsDedekindDomain.of_essFiniteType_formallyUnramified R S
   let p : PrimeSpectrum R := ⟨v.asIdeal, inferInstance⟩
   obtain ⟨U, hUtop, hvU, a, ha⟩ :=
     genericUnitQuotientSection_exists_local_rational R ⊤ q p (by trivial)
@@ -1379,14 +1354,14 @@ theorem genericUnitQuotientSectionCoefficient_map
     exact hvU
   let WU := ZR.obj U
   let VS := ZS.obj U'
-  let V := (EtaleCohomology.etalePostcompose i).obj VS
+  let V := (smallEtaleCompose i).obj VS
   let m : V ⟶ WU := MorphismProperty.Over.homMk
     (P := show MorphismProperty Scheme from @Etale) (Q := ⊤)
     (A := V) (B := WU) (i ∣_ U) (isPullback_morphismRestrict i U).w trivial
   let jU : WU ⟶ W_R := ZR.map (homOfLE hUtop)
   let nS : VS ⟶ W_S := ZS.map (homOfLE (show U' ≤ ⊤ from le_top))
-  let VTop := (EtaleCohomology.etalePostcompose i).obj W_S
-  let n : V ⟶ VTop := (EtaleCohomology.etalePostcompose i).map nS
+  let VTop := (smallEtaleCompose i).obj W_S
+  let n : V ⟶ VTop := (smallEtaleCompose i).map nS
   have hcomp : n ≫ mTop = m ≫ jU := by
     apply (cancel_mono topIsoR.hom).1
     apply MorphismProperty.Over.Hom.ext
@@ -1494,14 +1469,14 @@ def affineEtaleDivisorGenericUnitQuotientSectionEquiv
         (Spec.map (CommRingCat.ofHom (algebraMap R S))) AddCommGrpCat.{u}).obj
         (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
           (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R))))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)) := by
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)) := by
   have : IsDedekindDomain S :=
     IsDedekindDomain.of_essFiniteType_formallyUnramified R S
   let e := @EtaleCohomology.affineEtaleFractionRingUnitQuotientIso R S
     _ _ _ _ algRS _ algRE hRS algKE hKS
   let eP := (sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
     AddCommGrpCat.{u}).mapIso e
-  let V := op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)
+  let V := op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)
   simpa only [CategoryTheory.sheafToPresheaf, CategoryTheory.ObjectProperty.ι_obj] using
     (divisorGenericUnitQuotientGlobalSectionEquiv S).trans
       (eP.app V).symm.addCommGroupIsoToAddEquiv
@@ -1536,11 +1511,11 @@ theorem affineEtaleDivisorGenericUnitQuotientSectionEquiv_apply
     affineEtaleDivisorGenericUnitQuotientSectionEquiv R S
         (algRS := algRS) (algRE := algRE) (hRS := hRS) (algKE := algKE) (hKS := hKS) D =
       ConcreteCategory.hom (eP.inv.app
-        (op ((EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)))
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)))
         (divisorGenericUnitQuotientSection S D) := by
   intro hS Q_R Q_S e eP
   change ((divisorGenericUnitQuotientGlobalSectionEquiv S).trans
-    (eP.app (op ((EtaleCohomology.zariskiToEtale
+    (eP.app (op ((opensToEtale
       (Spec (CommRingCat.of S))).obj ⊤))).symm.addCommGroupIsoToAddEquiv) D = _
   rw [AddEquiv.trans_apply, Iso.addCommGroupIsoToAddEquiv_apply,
     Iso.symm_hom, Iso.app_inv]
@@ -1560,7 +1535,7 @@ theorem affineEtaleDivisorPullback_commutes_with_topSectionMap
     let e := EtaleCohomology.affineEtaleFractionRingUnitQuotientIso R S
     let eP := (sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
       AddCommGrpCat.{u}).mapIso e
-    let W_S := (EtaleCohomology.zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤
+    let W_S := (opensToEtale (Spec (CommRingCat.of S))).obj ⊤
     ConcreteCategory.hom (eP.hom.app (op W_S))
       (affineEtaleDivisorGenericUnitQuotientSectionEquiv R S
         (affineEtaleDivisorPullback D)) =
@@ -1576,7 +1551,7 @@ theorem affineEtaleDivisorPullback_commutes_with_topSectionMap
     (Spec.map (CommRingCat.ofHom (algebraMap S KS))))
   let e := EtaleCohomology.etaleRestrictionFractionFieldUnitQuotientIso R S KR KS
   let eP := (sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).mapIso e
-  let W_S := (EtaleCohomology.zariskiToEtale Y).obj ⊤
+  let W_S := (opensToEtale Y).obj ⊤
   have : IsDedekindDomain S :=
     IsDedekindDomain.of_essFiniteType_formallyUnramified R S
   let qR := divisorGenericUnitQuotientGlobalSectionEquiv R D
@@ -1628,13 +1603,11 @@ theorem affineEtaleTopSectionMap_on_divisor
       (divisorGenericUnitQuotientGlobalSectionEquiv R D) =
     divisorGenericUnitQuotientGlobalSectionEquiv S
       (affineEtaleDivisorPullback D) := by
-  dsimp only
-  have hS : IsDedekindDomain S :=
-    IsDedekindDomain.of_essFiniteType_formallyUnramified R S
+  intro hS
   let e := EtaleCohomology.affineEtaleFractionRingUnitQuotientIso R S
   let eP := (sheafToPresheaf (Spec (CommRingCat.of S)).smallEtaleTopology
     AddCommGrpCat.{u}).mapIso e
-  let W_S := (EtaleCohomology.zariskiToEtale
+  let W_S := (opensToEtale
     (Spec (CommRingCat.of S))).obj ⊤
   have hsection (E : HeightOneSpectrum S →₀ ℤ) :
       ConcreteCategory.hom (eP.hom.app (op W_S))
@@ -1666,7 +1639,7 @@ theorem affineEtaleTopSectionMap_id
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom
         (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of R))).obj ⊤))) :
     affineEtaleGenericUnitQuotientTopSectionMap R R q = q := by
   let eR := divisorGenericUnitQuotientGlobalSectionEquiv R
@@ -1712,7 +1685,7 @@ theorem affineEtaleTopSectionMap_comp
     (q : (cokernel (EtaleCohomology.etaleMultiplicativeGroupToPushforward
       (Spec.map (CommRingCat.ofHom
         (algebraMap R (FractionRing R)))))).obj.obj
-        (op ((EtaleCohomology.zariskiToEtale
+        (op ((opensToEtale
           (Spec (CommRingCat.of R))).obj ⊤))) :
     let _hS : IsDedekindDomain S :=
       IsDedekindDomain.of_essFiniteType_formallyUnramified R S
@@ -1721,11 +1694,7 @@ theorem affineEtaleTopSectionMap_comp
     affineEtaleGenericUnitQuotientTopSectionMap R T q =
       affineEtaleGenericUnitQuotientTopSectionMap S T
         (affineEtaleGenericUnitQuotientTopSectionMap R S q) := by
-  dsimp only
-  have hS : IsDedekindDomain S :=
-    IsDedekindDomain.of_essFiniteType_formallyUnramified R S
-  have hT : IsDedekindDomain T :=
-    IsDedekindDomain.of_essFiniteType_formallyUnramified R T
+  intro hS hT
   let eR := divisorGenericUnitQuotientGlobalSectionEquiv R
   obtain ⟨D, hq⟩ := eR.surjective q
   rw [← hq,

@@ -66,7 +66,7 @@ theorem completedArtin_finiteProjection
       ((localAbsoluteAbelianProfinite K).diagram.obj N : Type v) :=
     { toMonoidHom := QuotientGroup.mk' N.toSubgroup
       continuous_toFun := (continuous_apply N).comp
-        (continuous_subtype_val.comp (ProfiniteGrp.toLimitFun_continuous
+        (continuous_subtypeVal.comp (ProfiniteGrp.toLimitFun_continuous
           (localAbsoluteAbelianProfinite K))) }
   have heq := (topologicalProfiniteCompletionMap_denseRange (IdeleClassGroup k K)).equalizer
     (q.continuous.comp (completedArtin k K).continuous)

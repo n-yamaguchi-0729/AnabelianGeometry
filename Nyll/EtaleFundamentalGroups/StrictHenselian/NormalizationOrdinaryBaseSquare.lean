@@ -115,7 +115,7 @@ def normalizationOrdinaryBaseFundamentalGroupHom :
   intro actualFaithful actualFractionAlgebra actualOrdinaryAlgebra
   let f := Spec.map (CommRingCat.ofHom (ordinaryHenselizationMap A))
   let t := eqToIso (congrArg fiber (normalizationOrdinaryGenericBasePoint A K L Q hQ))
-  exact (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  exact (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
     (fundamentalGroupHom f (Spec.algebraMap (ordinaryHenselization A) L))
 
 variable [IsIntegrallyClosed A]

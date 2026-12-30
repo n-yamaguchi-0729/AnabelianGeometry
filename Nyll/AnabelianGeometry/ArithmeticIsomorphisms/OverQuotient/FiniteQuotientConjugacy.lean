@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -91,13 +91,13 @@ theorem geometricInnerRelated_iff_finite_quotients
     (e f : OverQuotientEquiv p q) (hq : IsClosed (q.ker : Set H)) :
     GeometricInnerRelated e f ↔
       ∀ U : OpenNormalSubgroup H, ∃ c : H, q c = 1 ∧
-        ∀ g : G, OpenNormalSubgroup.quotientProj U (f.1 g) =
-          OpenNormalSubgroup.quotientProj U (c * e.1 g * c⁻¹) := by
+        ∀ g : G, OpenNormalSubgroup.quotientProj U (f.val g) =
+          OpenNormalSubgroup.quotientProj U (c * e.val g * c⁻¹) := by
   constructor
   · rintro ⟨c, hc, h⟩ U
     exact ⟨c, hc, fun g => congrArg (OpenNormalSubgroup.quotientProj U) (h g)⟩
   · intro h
-    exact exists_simultaneous_conjugator_of_finite_quotients e.1 f.1 q.ker hq h
+    exact exists_simultaneous_conjugator_of_finite_quotients e.val f.val q.ker hq h
 
 /-- A center-free geometric kernel allows simultaneous conjugacy to be tested
 in the finite quotients of that kernel. -/

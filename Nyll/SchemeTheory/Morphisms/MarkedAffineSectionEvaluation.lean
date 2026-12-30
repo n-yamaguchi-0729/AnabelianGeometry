@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,16 +33,16 @@ def affineMarkedSectionEvaluation
   intro sectionAlgebra
   let γ := Scheme.ΓSpecIso (CommRingCat.of R)
   refine { toRingHom := (σ.appLE U ⊤ hU ≫ γ.hom).hom, commutes' := fun r => ?_ }
-  have hSection : c.appLE ⊤ U (c.le_preimage_top U) ≫ σ.appLE U ⊤ hU = 𝟙 _ := by
+  have hSection : c.appLE ⊤ U (c.opens_le_preimage_top U) ≫ σ.appLE U ⊤ hU = 𝟙 _ := by
     let identity : Spec (.of R) ⟶ Spec (.of R) := 𝟙 _
-    have hc := Scheme.Hom.appLE_comp_appLE σ c ⊤ U ⊤ (c.le_preimage_top U) hU
+    have hc := Scheme.Hom.appLE_comp_appLE σ c ⊤ U ⊤ (c.opens_le_preimage_top U) hU
     refine hc.trans ((Scheme.Hom.appLE_congr_hom hσ ⊤ ⊤
-      ((σ ≫ c).le_preimage_top ⊤) (identity.le_preimage_top ⊤)).trans ?_)
+      ((σ ≫ c).opens_le_preimage_top ⊤) (identity.opens_le_preimage_top ⊤)).trans ?_)
     exact (Scheme.Hom.appLE_top_eq_appTop identity).trans
       (Scheme.Hom.id_appTop (X := Spec (.of R)))
-  have hComp : (γ.inv ≫ c.appLE ⊤ U (c.le_preimage_top U)) ≫
+  have hComp : (γ.inv ≫ c.appLE ⊤ U (c.opens_le_preimage_top U)) ≫
       (σ.appLE U ⊤ hU ≫ γ.hom) = 𝟙 (CommRingCat.of R) := by
-    rw [Category.assoc, ← Category.assoc (c.appLE ⊤ U (c.le_preimage_top U)),
+    rw [Category.assoc, ← Category.assoc (c.appLE ⊤ U (c.opens_le_preimage_top U)),
       hSection, Category.id_comp, Iso.inv_hom_id]
   exact congrArg (fun f : CommRingCat.of R ⟶ CommRingCat.of R => f r) hComp
 
@@ -67,7 +67,7 @@ theorem affineMarkedSectionEvaluation_baseChange
       algebraMap R S (affineMarkedSectionEvaluation c σ hσ U hσU a) := by
   let f := CommRingCat.ofHom (algebraMap R S)
   let ι := Spec.map f
-  let hι := ι.le_preimage_top ⊤
+  let hι := ι.opens_le_preimage_top ⊤
   let hLeft := hτV.trans ((TopologicalSpace.Opens.map τ.base).map (homOfLE hV)).le
   let hRight := hι.trans ((TopologicalSpace.Opens.map ι.base).map (homOfLE hσU)).le
   have hCat : φ.appLE U V hV ≫ τ.appLE V ⊤ hτV = σ.appLE U ⊤ hσU ≫ ι.appTop := by

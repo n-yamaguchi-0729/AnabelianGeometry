@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,24 +80,11 @@ abbrev MarkedPointedCoverPlaceFiberCorrespondence
         (fiberObjEquivHom (ξ F₁ Ω₁ ≫ U₁.genericExtensionMorphism F₁) W₁ x₁)
       let j₁ := finiteEtaleGenericHomFunctionFieldAlgHom W₁ g₁
       let : Algebra L₁ Ω₁ := j₁.toRingHom.toAlgebra
-      let : IsScalarTower F₁ L₁ Ω₁ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext z
-        exact (j₁.commutes z).symm
+      let : IsScalarTower F₁ L₁ Ω₁ := IsScalarTower.of_algHom j₁
       let : Algebra k L₁ := ((algebraMap F₁ L₁).comp (algebraMap k F₁)).toAlgebra
       let : IsScalarTower k F₁ L₁ := IsScalarTower.of_algebraMap_eq' rfl
-      let : IsScalarTower v₁.toValuationSubring L₁ Ω₁ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext t
-        change algebraMap v₁.toValuationSubring Ω₁ t = j₁ (algebraMap v₁.toValuationSubring L₁ t)
-        calc
-          algebraMap v₁.toValuationSubring Ω₁ t =
-              algebraMap F₁ Ω₁ (algebraMap v₁.toValuationSubring F₁ t) :=
-            IsScalarTower.algebraMap_apply v₁.toValuationSubring F₁ Ω₁ t
-          _ = j₁ (algebraMap F₁ L₁ (algebraMap v₁.toValuationSubring F₁ t)) :=
-            (j₁.commutes (algebraMap v₁.toValuationSubring F₁ t)).symm
-          _ = j₁ (algebraMap v₁.toValuationSubring L₁ t) := by
-            rw [IsScalarTower.algebraMap_apply v₁.toValuationSubring F₁ L₁]
+      let : IsScalarTower v₁.toValuationSubring L₁ Ω₁ :=
+        IsScalarTower.to₁₃₄ v₁.toValuationSubring F₁ L₁ Ω₁
       let : IsGalois W₂ := hW₂
       let : IsIntegral W₂.left := isIntegral_left_of_isConnected_finiteEtale W₂
       let F₂ := U₂.functionField
@@ -114,24 +101,11 @@ abbrev MarkedPointedCoverPlaceFiberCorrespondence
         (fiberObjEquivHom (ξ F₂ Ω₂ ≫ U₂.genericExtensionMorphism F₂) W₂ x₂)
       let j₂ := finiteEtaleGenericHomFunctionFieldAlgHom W₂ g₂
       let : Algebra L₂ Ω₂ := j₂.toRingHom.toAlgebra
-      let : IsScalarTower F₂ L₂ Ω₂ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext z
-        exact (j₂.commutes z).symm
+      let : IsScalarTower F₂ L₂ Ω₂ := IsScalarTower.of_algHom j₂
       let : Algebra k L₂ := ((algebraMap F₂ L₂).comp (algebraMap k F₂)).toAlgebra
       let : IsScalarTower k F₂ L₂ := IsScalarTower.of_algebraMap_eq' rfl
-      let : IsScalarTower v₂.toValuationSubring L₂ Ω₂ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext t
-        change algebraMap v₂.toValuationSubring Ω₂ t = j₂ (algebraMap v₂.toValuationSubring L₂ t)
-        calc
-          algebraMap v₂.toValuationSubring Ω₂ t =
-              algebraMap F₂ Ω₂ (algebraMap v₂.toValuationSubring F₂ t) :=
-            IsScalarTower.algebraMap_apply v₂.toValuationSubring F₂ Ω₂ t
-          _ = j₂ (algebraMap F₂ L₂ (algebraMap v₂.toValuationSubring F₂ t)) :=
-            (j₂.commutes (algebraMap v₂.toValuationSubring F₂ t)).symm
-          _ = j₂ (algebraMap v₂.toValuationSubring L₂ t) := by
-            rw [IsScalarTower.algebraMap_apply v₂.toValuationSubring F₂ L₂]
+      let : IsScalarTower v₂.toValuationSubring L₂ Ω₂ :=
+        IsScalarTower.to₁₃₄ v₂.toValuationSubring F₂ L₂ Ω₂
       ∃ (D₁ : Gal(L₁/F₁) ≃* A) (D₂ : Gal(L₂/F₂) ≃* A)
         (ρ₁ : P₁ →* Gal(L₁/F₁)) (ρ₂ : P₂ →* Gal(L₂/F₂))
         (μ : Gal(L₁/F₁) ≃* Gal(L₂/F₂)),
@@ -207,74 +181,11 @@ theorem exists_markedPointedCoverPlaceFiber_equiv
     (U₁.genericExtensionMorphism Ω₁) W₁ A w₁ m₁ χ₁ hχ₁
   obtain ⟨hW₂, D₂, ρ₂, hρ₂, hcomp₂, hD₂⟩ := exists_retainedFunctionFieldDeck
     (U₂.genericExtensionMorphism Ω₂) W₂ A w₂ m₂ χ₂ hχ₂
-  let : IsGalois W₁ := hW₁
-  let : IsIntegral W₁.left := isIntegral_left_of_isConnected_finiteEtale W₁
-  let F₁ := U₁.functionField
-  let L₁ := W₁.left.functionField
-  let : Algebra F₁ L₁ := finiteEtaleFunctionFieldAlgebra W₁
-  let : FiniteDimensional F₁ L₁ := finiteDimensional_functionField_of_finiteEtale_isConnected W₁
-  let : _root_.IsGalois F₁ L₁ := isGalois_functionField_of_isGalois_finiteEtale W₁ hW₁
-  let h₁ : ξ F₁ Ω₁ ≫ U₁.genericExtensionMorphism F₁ = U₁.genericExtensionMorphism Ω₁ := by
-    simp only [Scheme.genericExtensionMorphism]
-    rw [← Spec.map_comp_assoc]
-    congr 1
-  let x₁ := (absoluteGenericFiberIso U₁ Ω₁).inv.app W₁ w₁
-  let g₁ := genericPointLiftRebase h₁ W₁
-    (fiberObjEquivHom (ξ F₁ Ω₁ ≫ U₁.genericExtensionMorphism F₁) W₁ x₁)
-  let j₁ := finiteEtaleGenericHomFunctionFieldAlgHom W₁ g₁
-  let : Algebra L₁ Ω₁ := j₁.toRingHom.toAlgebra
-  let : IsScalarTower F₁ L₁ Ω₁ := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext z
-    exact (j₁.commutes z).symm
-  let : Algebra k L₁ := ((algebraMap F₁ L₁).comp (algebraMap k F₁)).toAlgebra
-  let : IsScalarTower k F₁ L₁ := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower v₁.toValuationSubring L₁ Ω₁ := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext t
-    change algebraMap v₁.toValuationSubring Ω₁ t = j₁ (algebraMap v₁.toValuationSubring L₁ t)
-    calc
-      algebraMap v₁.toValuationSubring Ω₁ t =
-          algebraMap F₁ Ω₁ (algebraMap v₁.toValuationSubring F₁ t) :=
-        IsScalarTower.algebraMap_apply v₁.toValuationSubring F₁ Ω₁ t
-      _ = j₁ (algebraMap F₁ L₁ (algebraMap v₁.toValuationSubring F₁ t)) :=
-        (j₁.commutes (algebraMap v₁.toValuationSubring F₁ t)).symm
-      _ = j₁ (algebraMap v₁.toValuationSubring L₁ t) := by
-        rw [IsScalarTower.algebraMap_apply v₁.toValuationSubring F₁ L₁]
-  let : IsGalois W₂ := hW₂
-  let : IsIntegral W₂.left := isIntegral_left_of_isConnected_finiteEtale W₂
-  let F₂ := U₂.functionField
-  let L₂ := W₂.left.functionField
-  let : Algebra F₂ L₂ := finiteEtaleFunctionFieldAlgebra W₂
-  let : FiniteDimensional F₂ L₂ := finiteDimensional_functionField_of_finiteEtale_isConnected W₂
-  let : _root_.IsGalois F₂ L₂ := isGalois_functionField_of_isGalois_finiteEtale W₂ hW₂
-  let h₂ : ξ F₂ Ω₂ ≫ U₂.genericExtensionMorphism F₂ = U₂.genericExtensionMorphism Ω₂ := by
-    simp only [Scheme.genericExtensionMorphism]
-    rw [← Spec.map_comp_assoc]
-    congr 1
-  let x₂ := (absoluteGenericFiberIso U₂ Ω₂).inv.app W₂ w₂
-  let g₂ := genericPointLiftRebase h₂ W₂
-    (fiberObjEquivHom (ξ F₂ Ω₂ ≫ U₂.genericExtensionMorphism F₂) W₂ x₂)
-  let j₂ := finiteEtaleGenericHomFunctionFieldAlgHom W₂ g₂
-  let : Algebra L₂ Ω₂ := j₂.toRingHom.toAlgebra
-  let : IsScalarTower F₂ L₂ Ω₂ := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext z
-    exact (j₂.commutes z).symm
-  let : Algebra k L₂ := ((algebraMap F₂ L₂).comp (algebraMap k F₂)).toAlgebra
-  let : IsScalarTower k F₂ L₂ := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower v₂.toValuationSubring L₂ Ω₂ := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext t
-    change algebraMap v₂.toValuationSubring Ω₂ t = j₂ (algebraMap v₂.toValuationSubring L₂ t)
-    calc
-      algebraMap v₂.toValuationSubring Ω₂ t =
-          algebraMap F₂ Ω₂ (algebraMap v₂.toValuationSubring F₂ t) :=
-        IsScalarTower.algebraMap_apply v₂.toValuationSubring F₂ Ω₂ t
-      _ = j₂ (algebraMap F₂ L₂ (algebraMap v₂.toValuationSubring F₂ t)) :=
-        (j₂.commutes (algebraMap v₂.toValuationSubring F₂ t)).symm
-      _ = j₂ (algebraMap v₂.toValuationSubring L₂ t) := by
-        rw [IsScalarTower.algebraMap_apply v₂.toValuationSubring F₂ L₂]
+  refine ⟨hW₁, hW₂, ?_⟩
+  intro galW₁ intW₁ F₁ L₁ alg₁ fin₁ gal₁ h₁ x₁ g₁ j₁
+    emb₁ tower₁ base₁ baseTower₁ valTower₁
+    galW₂ intW₂ F₂ L₂ alg₂ fin₂ gal₂ h₂ x₂ g₂ j₂
+    emb₂ tower₂ base₂ baseTower₂ valTower₂
   have habs₁ : ρ₁.comp q₁ = AlgEquiv.restrictNormalHom (F := F₁) (K₁ := Ω₁) L₁ :=
     retainedFunctionFieldDeck_comp_absoluteGeneric Ω₁ W₁ hW₁ w₁ m₁ ρ₁ hcomp₁
   have habs₂ : ρ₂.comp q₂ = AlgEquiv.restrictNormalHom (F := F₂) (K₁ := Ω₂) L₂ :=
@@ -287,7 +198,7 @@ theorem exists_markedPointedCoverPlaceFiber_equiv
     ρ₁ ρ₂ D₁ D₂ χ₁ χ₂ hD₁ hD₂ e a ha
   obtain ⟨t, htrep, ht⟩ := exists_markedNormalizationPlaceFiber_equiv v₁ v₂ Q₁ Q₂
     P₁' P₂' hP₁' hP₂' q₁ q₂ ρ₁ ρ₂ hρ₁ hρ₂ habs₁ habs₂ e μ hdeck d hI
-  exact ⟨hW₁, hW₂, D₁, D₂, ρ₁, ρ₂, μ, hcomp₁, hcomp₂, fun γ => hD₁ (m₁ γ),
+  exact ⟨D₁, D₂, ρ₁, ρ₂, μ, hcomp₁, hcomp₂, fun γ => hD₁ (m₁ γ),
     fun γ => hD₂ (m₂ γ), hdeck, hμ,
     P₁', P₂', hP₁', hP₂', t, htrep, ht⟩
 

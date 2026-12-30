@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -92,7 +92,7 @@ def rationalConfigurationMetabelianBoundaryParameter
   let : ∀ w : M.openBoundaryPlaces j, (Q w).IsMaximal := fun w => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hf : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   let G := rationalConfigurationGeometricGroup k κ s Ω
   let T := (primeToRootsSystem κ κ).inverseLimit

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,7 +24,7 @@ variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ]
 
 private theorem zeroHomogeneousPoint_ne_rationalPuncturePoint
     {F : Type u} [Field F] (v : F × F) (hv : v ≠ 0) :
-    zeroHomogeneousPoint F 1 ≠ rationalPuncturePoint v hv := by
+    Stacks.AlgebraicGeometry.ProjPolyChart.genericPoint F 1 ≠ rationalPuncturePoint v hv := by
   intro hpoint
   have hmem := punctureForm_mem_rationalPuncturePoint v hv
   rw [← hpoint] at hmem
@@ -41,7 +41,7 @@ private theorem zeroHomogeneousPoint_ne_rationalPuncturePoint
 theorem rationalConfigurationOpen_nonempty
     (s : Finset (Projectivization k (k × k))) :
     Nonempty (rationalConfigurationOpen s : Scheme) := by
-  refine ⟨⟨zeroHomogeneousPoint k 1, ?_⟩⟩
+  refine ⟨⟨Stacks.AlgebraicGeometry.ProjPolyChart.genericPoint k 1, ?_⟩⟩
   apply (mem_rationalConfigurationOpen_iff s _).mpr
   intro p _
   exact zeroHomogeneousPoint_ne_rationalPuncturePoint p.rep p.rep_ne_zero
@@ -51,7 +51,7 @@ theorem rationalConfigurationBaseChange_nonempty
     (s : Finset (Projectivization k (k × k))) :
     Nonempty (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k κ)))
       ((rationalConfigurationOpen s).ι ≫ π k 1) : Scheme) := by
-  have hmem : zeroHomogeneousPoint κ 1 ∈
+  have hmem : Stacks.AlgebraicGeometry.ProjPolyChart.genericPoint κ 1 ∈
       Set.range (rationalConfigurationBaseChangeChart k κ s) := by
     apply (mem_range_rationalConfigurationBaseChangeChart_iff k κ s _).mpr
     intro p _
@@ -63,7 +63,8 @@ theorem rationalConfigurationBaseChange_nonempty
 theorem rationalConfigurationOpen_denseRange
     (s : Finset (Projectivization k (k × k))) :
     DenseRange (rationalConfigurationOpen s).ι := by
-  let : IsIntegral (projectiveLineScheme k) := projectiveSpace_isIntegral k 1
+  let : IsIntegral (projectiveLineScheme k) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
   let : Nonempty (rationalConfigurationOpen s : Scheme) :=
     rationalConfigurationOpen_nonempty k s
   have hopen := (rationalConfigurationOpen s).ι.isOpenEmbedding.isOpenMap
@@ -72,7 +73,8 @@ theorem rationalConfigurationOpen_denseRange
 theorem rationalConfigurationBaseChangeChart_denseRange
     (s : Finset (Projectivization k (k × k))) :
     DenseRange (rationalConfigurationBaseChangeChart k κ s) := by
-  let : IsIntegral (projectiveLineScheme κ) := projectiveSpace_isIntegral κ 1
+  let : IsIntegral (projectiveLineScheme κ) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1
   let : Nonempty (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k κ)))
       ((rationalConfigurationOpen s).ι ≫ π k 1) : Scheme) :=
     rationalConfigurationBaseChange_nonempty k κ s

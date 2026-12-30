@@ -91,7 +91,9 @@ theorem
     rw [f.map_genericPoint_of_denseRange
       (finiteEtale_hom_denseRange_of_isConnected Y)]
     exact ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
-      (by simpa using (inferInstance : Nonempty U))⟩⟩
+      (by
+        rw [Set.univ_inter]
+        exact Set.nonempty_coe_sort.mp (inferInstance : Nonempty U))⟩⟩
   have hV : IsAffineOpen V := hU.preimage f
   let R := Γ(X, U)
   let T := Γ(Y.left, V)
@@ -203,8 +205,8 @@ theorem
         (IsScalarTower.algebraMap_apply R S L r).symm
       _ = algebraMap A L (algebraMap R A r) :=
         IsScalarTower.algebraMap_apply R A L r
-  exact integralClosure_etale_of_baseRingEquiv
-    e.symm.toRingEquiv he hLocal
+  exact integralClosure_etale_of_baseAndAmbientEquiv
+    e.symm.toRingEquiv (RingEquiv.refl L) he.symm hLocal
 
 end EtaleFundamentalGroups
 

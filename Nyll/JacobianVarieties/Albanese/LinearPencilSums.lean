@@ -20,7 +20,7 @@ public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.UniqueSectionPullbackSectionClosedCover
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleZeroSchemeIdealEq
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -44,13 +44,12 @@ universe u
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.LinearPencil
 open NeronModelInfra GoodReductionJacobian
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_exists_unique_section_of_pullbackSection_closedCover
-open AlgebraicGeometry.Scheme.Modules.GlueSect
+open AlgebraicGeometry.Scheme.Modules (unitHomEquivTop)
 
 namespace JacobianVarieties.Albanese
 
-private theorem exists_universal_over_field
+/-- The universal effective divisor in each degree over a field. -/
+theorem universalDivisorOverField
     {K : Type u} [Field K] {C : Scheme.{u}}
     (c : C ⟶ Spec (CommRingCat.of K)) [IsProper c]
     [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c] (r : ℕ) :
@@ -67,7 +66,7 @@ private theorem exists_universal_over_field
     exact h
   · have hne : ((V : (Spec (CommRingCat.of K)).Opens) :
         Set (Spec (CommRingCat.of K))).Nonempty := by
-      apply Set.nonempty_iff_ne_empty.mpr
+      apply Set.ne_empty_iff_nonempty.mp
       intro h
       exact hV (SetLike.ext' h)
     obtain ⟨t, ht⟩ := hne
@@ -80,7 +79,8 @@ private theorem exists_universal_over_field
     rw [hVtop]
     exact le_top
 
-private theorem lift_pullbackAlong
+/-- The classifying map of a divisor commutes with pullback. -/
+theorem universalLiftPullback
     {C S Y T T' : Scheme.{u}} {c : C ⟶ S} {r : ℕ}
     {y : Y ⟶ S} {U : RelEffCartierDiv c r y} (hU : U.IsUniversal)
     {g : T ⟶ S} (D : RelEffCartierDiv c r g)
@@ -104,7 +104,7 @@ theorem pencilDivisor_fibre_ideal
     (hP : P.I = Scheme.Modules.zeroSchemeIdeal (pencilMorphism c M v)) (a : K) :
     (P.pullbackAlong (evaluate a) (evaluate_comp_lineMap a)).I.comap
         (inv (pullback.fst c (𝟙 (Spec (CommRingCat.of K))))) =
-      Scheme.Modules.zeroSchemeIdeal (homOfGsec
+      Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M
         ((1 - c.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv a)) • v 0 +
           c.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv a) • v 1)) := by
   have hmap : inv (pullback.fst c (𝟙 (Spec (CommRingCat.of K)))) ≫
@@ -117,7 +117,7 @@ theorem pencilDivisor_fibre_ideal
         simpa only [Category.comp_id] using (pullback.condition (f := c) (g := 𝟙 _)).symm
       rw [hsnd, ← Category.assoc, ← Category.assoc, IsIso.inv_hom_id, Category.id_comp]
   change (P.I.comap _).comap _ = _
-  rw [← Scheme.IdealSheafData.comap_comp, hmap, hP]
+  erw [← Scheme.IdealSheafData.comap_comp, hmap, hP]
   exact zeroSchemeIdeal_pencilMorphism_fibre c M hM v a
 
 /-- The two endpoint divisors have the original zero ideals, and both have
@@ -130,10 +130,10 @@ theorem pencilDivisor_endpoint_ideals
     (hP : P.I = Scheme.Modules.zeroSchemeIdeal (pencilMorphism c M v)) :
     (P.pullbackAlong (evaluate (0 : K)) (evaluate_comp_lineMap 0)).I.comap
         (inv (pullback.fst c (𝟙 (Spec (CommRingCat.of K))))) =
-      Scheme.Modules.zeroSchemeIdeal (homOfGsec (v 0)) ∧
+      Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M (v 0)) ∧
     (P.pullbackAlong (evaluate (1 : K)) (evaluate_comp_lineMap 1)).I.comap
         (inv (pullback.fst c (𝟙 (Spec (CommRingCat.of K))))) =
-      Scheme.Modules.zeroSchemeIdeal (homOfGsec (v 1)) := by
+      Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M (v 1)) := by
   constructor
   · rw [pencilDivisor_fibre_ideal c M hM v P hP, map_zero, map_zero, sub_zero,
       one_smul, zero_smul, add_zero]
@@ -151,8 +151,8 @@ theorem zeroSchemeIdeal_eq_of_dependent_sections
     let : Module K Γ(M, ⊤) := Module.compHom _ (algebraMap K Γ(C, ⊤))
     ∀ (v : Fin 2 → Γ(M, ⊤)), v 0 ≠ 0 → v 1 ≠ 0 →
       ¬ LinearIndependent K v →
-      Scheme.Modules.zeroSchemeIdeal (homOfGsec (v 0)) =
-        Scheme.Modules.zeroSchemeIdeal (homOfGsec (v 1)) := by
+      Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M (v 0)) =
+        Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M (v 1)) := by
   intro algK modK v h0 h1 hv
   classical
   have hn : ¬ ∀ a : K, a • v 1 ≠ v 0 := by
@@ -167,10 +167,12 @@ theorem zeroSchemeIdeal_eq_of_dependent_sections
   have hu : IsUnit (algebraMap K Γ(C, ⊤) a) :=
     (isUnit_iff_ne_zero.mpr ha0).map (algebraMap K Γ(C, ⊤))
   symm
-  apply hM.zeroSchemeIdeal_eq_of_app_eq_smul (homOfGsec (v 1)) (homOfGsec (v 0))
+  apply hM.zeroSchemeIdeal_eq_of_app_eq_smul
+    (unitHomEquivTop M (v 1)) (unitHomEquivTop M (v 0))
     (algebraMap K Γ(C, ⊤) a) hu
-  change gsec (homOfGsec (v 0)) = algebraMap K Γ(C, ⊤) a • gsec (homOfGsec (v 1))
-  rw [gsec_homOfGsec, gsec_homOfGsec]
+  change (unitHomEquivTop M).symm (unitHomEquivTop M (v 0)) =
+    algebraMap K Γ(C, ⊤) a • (unitHomEquivTop M).symm (unitHomEquivTop M (v 1))
+  rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
   exact heq.symm
 
 /-- An independent pencil has an actual universal classifying map and a descended
@@ -195,29 +197,29 @@ theorem exists_pencilSum
         (sum : SchemeHomOver y b),
         P.I = Scheme.Modules.zeroSchemeIdeal (pencilMorphism c M v) ∧
         U.I.comap (mapOnProdOver c σ hσ) = fibrePowOver.tautIdeal c r ∧
-        σ ≫ sum.1 = (G.finiteSumMap c q r).1 ∧
+        σ ≫ sum.val = (G.finiteSumMap c q r).val ∧
         (∀ (a a' : K),
-          hU.lift (P.pullbackAlong (evaluate a) (evaluate_comp_lineMap a)) ≫ sum.1 =
-          hU.lift (P.pullbackAlong (evaluate a') (evaluate_comp_lineMap a')) ≫ sum.1) := by
+          hU.lift (P.pullbackAlong (evaluate a) (evaluate_comp_lineMap a)) ≫ sum.val =
+          hU.lift (P.pullbackAlong (evaluate a') (evaluate_comp_lineMap a')) ≫ sum.val) := by
   intro algK modK v hv
   have : GeometricallyConnected c := GeometricallyIrreducible.geometricallyConnected c
   have : GeometricallyConnected b := GeometricallyIrreducible.geometricallyConnected b
   obtain ⟨r, P, hP, -⟩ := exists_pencilDivisor c M hM v hv
-  obtain ⟨Y, y, U, hU⟩ := exists_universal_over_field c r
+  obtain ⟨Y, y, U, hU⟩ := universalDivisorOverField c r
   obtain ⟨σ, hσ, sum, hI, -, -, -, hsum, -⟩ :=
     exists_finiteSumMap_desc c s hs G q hU
   let hB : GoodReductionJacobian.AbelianSchemePropertyBundle K b :=
-    ⟨inferInstance, inferInstance, b.isConnected_preimage_singleton, ⟨G⟩⟩
-  have hbase : (hU.lift P ≫ sum.1) ≫ b =
+    ⟨⟨inferInstance, inferInstance, b.isConnected_preimage_singleton⟩, ⟨G⟩⟩
+  have hbase : (hU.lift P ≫ sum.val) ≫ b =
       Spec.map (CommRingCat.ofHom (algebraMap K (Polynomial K))) := by
-    rw [Category.assoc, sum.2, hU.lift_comp]
+    rw [Category.assoc, sum.property, hU.lift_comp]
     rfl
   obtain ⟨a₀, -, hconst⟩ := GoodReductionJacobian.exists_eq_const_of_affineLine K hB
-    (hU.lift P ≫ sum.1) hbase
-  change hU.lift P ≫ sum.1 = lineMap ≫ a₀ at hconst
+    (hU.lift P ≫ sum.val) hbase
+  change hU.lift P ≫ sum.val = lineMap ≫ a₀ at hconst
   refine ⟨r, P, Y, y, U, hU, σ, hσ, sum, hP, hI, hsum, ?_⟩
   intro a a'
-  rw [lift_pullbackAlong, lift_pullbackAlong, Category.assoc, Category.assoc,
+  rw [universalLiftPullback, universalLiftPullback, Category.assoc, Category.assoc,
     hconst, ← Category.assoc, ← Category.assoc, evaluate_comp_lineMap,
     evaluate_comp_lineMap]
 

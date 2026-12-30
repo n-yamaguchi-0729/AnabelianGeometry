@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ private theorem smooth_pi_rootCharts_of_etale_coordinate
   let D (i : I) := AdjoinRoot (X ^ m i - C t)
   let P := (i : I) → D i
   let : ∀ i : I, Module.Finite A (D i) := fun i ↦
-    (monic_X_pow_sub_C t (hm i).ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ t _ ⟨(hm i).ne'⟩
   let : Module.Finite A P := inferInstanceAs (Module.Finite A ((i : I) → D i))
   let : Algebra.Smooth B B[X] := Algebra.Smooth.of_equiv (MvPolynomial.uniqueAlgEquiv B (Fin 1))
   let : Algebra.Smooth B A := Algebra.Smooth.comp B B[X] A

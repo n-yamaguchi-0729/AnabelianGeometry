@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,12 +56,14 @@ theorem finitelyGeneratedEtaleThreeStepAffineCurveReconstruction
     let b := Spec.algebraMap k K
     let Xbar := (pullback b f : Scheme)
     let Ybar := (pullback b g : Scheme)
-    let _ : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
-    let _ : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
+    let hIntXbar : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
+    let hIntYbar : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
     let M := tameGenericMarking k K f
     let N := tameGenericMarking k K g
     let Ω := SeparableClosure (U : Scheme).functionField
     let Λ := SeparableClosure (V : Scheme).functionField
+    let _ : IrreducibleSpace Xbar := @irreducibleSpace_of_isIntegral Xbar hIntXbar
+    let _ : IrreducibleSpace Ybar := @irreducibleSpace_of_isIntegral Ybar hIntYbar
     let _ : Algebra Xbar.functionField Ω := M.fieldAlgebra
     let _ : Algebra Ybar.functionField Λ := N.fieldAlgebra
     let x := Xbar.genericExtensionMorphism Ω
@@ -70,7 +72,8 @@ theorem finitelyGeneratedEtaleThreeStepAffineCurveReconstruction
     let y₀ := y ≫ pullback.snd b g
     let p := arithmeticFundamentalGroupHom k K f x₀
     let q := arithmeticFundamentalGroupHom k K g y₀
-    0 < 2 * (geometricGenus k c : ℤ) - 2 + (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
+    0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
+      (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
     ∀ sigma : Set ℕ, (∃ ℓ ∈ sigma, ℓ.Prime) →
     ∀ Ψ : OuterEquiv (arithmeticThreeStepProjection p).toMonoidHom
         (arithmeticThreeStepProjection q).toMonoidHom,
@@ -80,7 +83,8 @@ theorem finitelyGeneratedEtaleThreeStepAffineCurveReconstruction
         ∃ t : fiber (x ≫ Ibar.hom) ≅ fiber y,
           ∀ z, geometricAbelianMap x y Ibar.hom t z =
             geometricAbelianActionOfThreeStepOuter k K f g x y sigma Ψ z := by
-  intro K hUnonempty hVnonempty hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ algX algY x y x₀ y₀ p q
+  intro K hUnonempty hVnonempty hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ
+    hIrrX hIrrY algX algY x y x₀ y₀ p q
     hHyper sigma hPrimes Ψ
   let : GeometricallyConnected c := GeometricallyIrreducible.geometricallyConnected c
   let : GeometricallyConnected d := GeometricallyIrreducible.geometricallyConnected d
@@ -153,7 +157,7 @@ theorem finitelyGeneratedEtaleThreeStepAffineCurveReconstruction
     let β := arithmeticThreeStepCongr p pOld (continuousConjAut s) hs
     have hβ (r) : arithmeticThreeStepProjection pOld (β r) = arithmeticThreeStepProjection p r :=
       arithmeticThreeStepCongr_over_base p pOld (continuousConjAut s) hs r
-    let H₁ := preimageOpenSubgroup (ContinuousMonoidHom.toContinuousMonoidHom β) H.toOpenSubgroup
+    let H₁ := preimageOpenSubgroup (ContinuousMonoidHom.ofClass β) H.toOpenSubgroup
     let : H₁.toSubgroup.Normal :=
       H.isNormal'.comap β.toMulEquiv.toMonoidHom
     have hFirst₁ : arithmeticFirstKernel (arithmeticThreeStepProjection p).ker ≤ H₁.toSubgroup := by

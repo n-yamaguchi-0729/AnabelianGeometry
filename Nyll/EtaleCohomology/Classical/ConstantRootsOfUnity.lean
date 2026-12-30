@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -313,16 +313,6 @@ theorem constantRootsKernelPresentation_locallySurjective_of_primitiveRoot
     (ζ : Kˣ) = Units.map U.ι.appTop.hom.toMonoidHom a
   rw [Category.assoc]
   exact hζ.symm
-
-/-- Over an algebraically closed field, every kernel section is locally a constant root
-when its order is invertible. -/
-theorem constantRootsKernelPresentation_locallySurjective [IsAlgClosed K]
-    (c : X ⟶ Spec (.of K)) {n : ℕ} (hn : 0 < n) (hnK : IsUnit (n : K)) :
-    Presheaf.IsLocallySurjective X.smallEtaleTopology
-      (constantRootsKernelPresentation c n) := by
-  have : NeZero (n : K) := ⟨hnK.ne_zero⟩
-  exact constantRootsKernelPresentation_locallySurjective_of_primitiveRoot c hn hnK
-    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n)
 
 /-- Over a field containing a primitive root of the positive invertible order,
 the original structural map identifies constant roots with the Kummer kernel. -/

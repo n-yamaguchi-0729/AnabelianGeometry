@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,10 +52,10 @@ theorem actualNormalizationWild_map_fieldSource_of_scalarComparison
   let R := fieldSourceAbsoluteGaloisHom K Ω q
   let f : (actualNormalizationInertiaGroup A F Ω Q).carrier →ₜ* π₁ᵉᵗ(ξ F Ω ≫ p) :=
     { toMonoidHom := P.toMonoidHom.comp (actualNormalizationInertiaInclusion A F Ω Q).hom'
-      continuous_toFun := P.continuous.comp continuous_subtype_val }
+      continuous_toFun := P.continuous.comp continuous_subtypeVal }
   let g : (actualNormalizationInertiaGroup A K Ω Q).carrier →ₜ* π₁ᵉᵗ(ξ K Ω ≫ q) :=
     { toMonoidHom := R.toMonoidHom.comp (actualNormalizationInertiaInclusion A K Ω Q).hom'
-      continuous_toFun := R.continuous.comp continuous_subtype_val }
+      continuous_toFun := R.continuous.comp continuous_subtypeVal }
   have hsame (σ : Gal(Ω/K)) (z : W) :
       (σ.restrictScalars F) • z = σ • z := by
     apply Subtype.ext

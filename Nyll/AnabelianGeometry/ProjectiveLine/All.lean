@@ -12,8 +12,6 @@ public import Nyll.AnabelianGeometry.ProjectiveLine.ConfigurationScalarExtension
 public import Nyll.AnabelianGeometry.ProjectiveLine.ProjectiveRigidity
 public import Nyll.AnabelianGeometry.ProjectiveLine.LinearFieldMap
 public import Nyll.AnabelianGeometry.ProjectiveLine.GaloisDescent
-public import Nyll.AnabelianGeometry.ProjectiveLine.ConfigurationGaloisDescent
-public import Nyll.AnabelianGeometry.ProjectiveLine.RatFuncAutomorphism
 public import Nyll.AnabelianGeometry.ProjectiveLine.SchemeRigidity
 public import Nyll.AnabelianGeometry.ProjectiveLine.SemilinearConfigurationRigidity
 public import Nyll.AnabelianGeometry.ProjectiveLine.MultiplicativeRigidity

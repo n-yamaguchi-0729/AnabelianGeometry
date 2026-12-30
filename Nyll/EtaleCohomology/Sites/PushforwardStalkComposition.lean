@@ -19,6 +19,8 @@ pullback-pasting isomorphism. Passing to stalks retains this equation.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -42,11 +44,11 @@ lemma etalePushforwardGeometricLift_comp (U : X.Etale)
           (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) p q).hom.app U)
         (etalePushforwardGeometricLift (p ≫ q) t
           ⟨r.val, by rw [← Category.assoc, r.property, s.property]⟩ U a) =
-      etalePushforwardGeometricLift p s.val r ((etaleBaseChange q).obj U)
+      etalePushforwardGeometricLift p s.val r ((smallEtaleBaseChange q).obj U)
         (etalePushforwardGeometricLift q t s U a) := by
-  let B : Y.Etale := (etaleBaseChange q).obj U
-  let C : Z.Etale := (etaleBaseChange p).obj B
-  let D : Z.Etale := (etaleBaseChange (p ≫ q)).obj U
+  let B : Y.Etale := (smallEtaleBaseChange q).obj U
+  let C : Z.Etale := (smallEtaleBaseChange p).obj B
+  let D : Z.Etale := (smallEtaleBaseChange (p ≫ q)).obj U
   let e : D ⟶ C := (MorphismProperty.Over.pullbackComp
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) p q).hom.app U
   let b : Spec (CommRingCat.of Ω) ⟶ B.left :=
@@ -119,9 +121,9 @@ theorem etalePushforwardStalkComponent_comp
   change (Scheme.pointSmallEtale t).presheafFiber.map η ≫ k = cq ≫ cp
   apply (Scheme.pointSmallEtale t).presheafFiber_hom_ext
   intro U a
-  let B : Y.Etale := (etaleBaseChange q).obj U
-  let C : Z.Etale := (etaleBaseChange p).obj B
-  let D : Z.Etale := (etaleBaseChange (p ≫ q)).obj U
+  let B : Y.Etale := (smallEtaleBaseChange q).obj U
+  let C : Z.Etale := (smallEtaleBaseChange p).obj B
+  let D : Z.Etale := (smallEtaleBaseChange (p ≫ q)).obj U
   let e : D ⟶ C := (MorphismProperty.Over.pullbackComp
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) p q).hom.app U
   let b := etalePushforwardGeometricLift q t s U a
@@ -149,24 +151,5 @@ theorem etalePushforwardStalkComponent_comp
   refine ((Scheme.pointSmallEtale r.val).toPresheafFiber_w e d F.obj).trans ?_
   exact congrArg (fun z => (Scheme.pointSmallEtale r.val).toPresheafFiber C z F.obj)
     (etalePushforwardGeometricLift_comp p q t s r U a)
-
-variable (R : Type u) [CommRing R]
-
-/-- Transport along equality of scheme morphisms preserves the actual
-direct-image stalk component. -/
-theorem etalePushforwardStalkComponent_congr
-    {q₁ q₂ : Y ⟶ X} (h : q₁ = q₂)
-    (y : Spec (.of Ω) ⟶ Y) (h₁ : y ≫ q₁ = t) (h₂ : y ≫ q₂ = t)
-    (F : Sheaf Y.smallEtaleTopology (ModuleCat.{u} R)) :
-    (Scheme.pointSmallEtale t).sheafFiber.map
-        ((eqToIso (congrArg (fun q : Y ⟶ X => etalePushforward q R) h)).hom.app F) ≫
-        etalePushforwardStalkComponent q₂ t ⟨y, h₂⟩ F =
-      etalePushforwardStalkComponent q₁ t ⟨y, h₁⟩ F := by
-  subst q₂
-  change (Scheme.pointSmallEtale t).sheafFiber.map (𝟙 _) ≫ _ = _
-  let c := etalePushforwardStalkComponent q₁ t ⟨y, h₁⟩ F
-  exact (congrArg (fun a => a ≫ c)
-    ((Scheme.pointSmallEtale t).sheafFiber.map_id ((etalePushforward q₁ R).obj F))).trans
-    (Category.id_comp c)
 
 end EtaleCohomology

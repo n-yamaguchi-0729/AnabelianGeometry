@@ -1,11 +1,12 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.SourceTower
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantCoverArtinTransfer
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.MarkedConstantCoverRay
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedModels.NativeConstantCoverGroupComparison
@@ -407,6 +408,8 @@ theorem constantCoverRayRationalPlaceEquiv_restrict
     let _ : Algebra E KE₂ := (baseToFunctionField (jE₂ ≫ cE₂)).toAlgebra
     let _ : Algebra F KF₁ := (baseToFunctionField (jF₁ ≫ cF₁)).toAlgebra
     let _ : Algebra F KF₂ := (baseToFunctionField (jF₂ ≫ cF₂)).toAlgebra
+    let _ : SMul E (RatFunc E) := (inferInstance : Algebra E (RatFunc E)).toSMul
+    let _ : SMul F (RatFunc F) := (inferInstance : Algebra F (RatFunc F)).toSMul
     ∀ [Algebra (RatFunc E) KE₁] [IsScalarTower E (RatFunc E) KE₁]
       [FunctionField E KE₁] [HasPrincipalDivisors E KE₁]
       [Algebra (RatFunc E) KE₂] [IsScalarTower E (RatFunc E) KE₂]
@@ -419,33 +422,17 @@ theorem constantCoverRayRationalPlaceEquiv_restrict
       hr₁ hr₂ ℓ p hℓ hℓp
     let eF := constantCoverRayRationalPlaceEquiv k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
       hr₁ hr₂ ℓ p hℓ hℓp
-    let _ : Algebra E F := (IntermediateField.inclusion hEF).toRingHom.toAlgebra
-    let _ : Algebra KE₁ KF₁ := finiteEtaleFunctionFieldAlgebra
-      (FiniteEtale.mk r₁)
-    let _ : Algebra KE₂ KF₂ := finiteEtaleFunctionFieldAlgebra
-      (FiniteEtale.mk r₂)
-    let _ : Algebra E KF₁ := ((algebraMap F KF₁).comp (algebraMap E F)).toAlgebra
-    let _ : Algebra E KF₂ := ((algebraMap F KF₂).comp (algebraMap E F)).toAlgebra
-    have _ : IsScalarTower E F KF₁ := IsScalarTower.of_algebraMap_eq' rfl
-    have _ : IsScalarTower E F KF₂ := IsScalarTower.of_algebraMap_eq' rfl
-    have _ : IsScalarTower E KE₁ KF₁ :=
-      constantCoverSource_coefficientTower k κ E F hEF c₁ j₁
-    have _ : IsScalarTower E KE₂ KF₂ :=
-      constantCoverSource_coefficientTower k κ E F hEF c₂ j₂
-    have _ : FiniteDimensional KE₁ KF₁ :=
-      finiteDimensional_functionField_of_finiteEtale_isConnected
-        (FiniteEtale.mk r₁)
-    have _ : FiniteDimensional KE₂ KF₂ :=
-      finiteDimensional_functionField_of_finiteEtale_isConnected
-        (FiniteEtale.mk r₂)
+    let sourceTower₁ := constantCoverSourceTower k κ E F hEF c₁ j₁
+    let sourceTower₂ := constantCoverSourceTower k κ E F hEF c₂ j₂
     let modulusE₁ : FunctionField.RayClass.Modulus E KE₁ := mE₁
     let modulusF₁ : FunctionField.RayClass.Modulus F KF₁ :=
       Inertia.openSourceBoundaryModulus cF₁ jF₁
     ∀ (w : {w : Place F KF₁ // modulusF₁ w = 0 ∧ w.deg = 1})
       (v : {v : Place E KE₁ // modulusE₁ v = 0 ∧ v.deg = 1}),
-    (w.val.forgetConstants (K := E)).restrict KE₁ = v.val →
-      ((eF w).val.forgetConstants (K := E)).restrict KE₂ = (eE v).val := by
+    sourceTower₁.restrictPlace w.val = v.val →
+      sourceTower₂.restrictPlace (eF w).val = (eE v).val := by
   intro finiteE finiteF coefficientE₁ coefficientE₂ coefficientF₁ coefficientF₂
+    actionE actionF
     rationalE₁ towerE₁ functionFieldE₁ principalE₁
     rationalE₂ towerE₂ functionFieldE₂ principalE₂
     rationalF₁ towerF₁ functionFieldF₁ principalF₁
@@ -454,15 +441,10 @@ theorem constantCoverRayRationalPlaceEquiv_restrict
   let ρF := constantCoverRayEquivOfMarked k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
   let t₁ := constantCoverRayTransfer k κ E c₁ j₁ Ω₁ F hEF
   let t₂ := constantCoverRayTransfer k κ E c₂ j₂ Ω₂ F hEF
-  intro eE eF constantAlgebra
-    fieldAlgebra₁ fieldAlgebra₂ groundAlgebra₁ groundAlgebra₂
-    coefficientTower₁ coefficientTower₂ fieldTower₁ fieldTower₂ finiteField₁ finiteField₂
-    modulusE₁ modulusF₁ w v hv
+  intro eE eF sourceTower₁ sourceTower₂ modulusE₁ modulusF₁ w v hv
   let v₂ : Place E KE₂ := (eE v).val
   let w₂ : Place F KF₂ := (eF w).val
-  let restrictTarget (a : Place F KF₂) : Place E KE₂ :=
-    (a.forgetConstants (K := E)).restrict KE₂
-  change restrictTarget w₂ = v₂
+  let restrictTarget := sourceTower₂.restrictPlace
   let mE₂ : FunctionField.RayClass.Modulus E KE₂ := Inertia.openSourceBoundaryModulus cE₂ jE₂
   let mF₂ : FunctionField.RayClass.Modulus F KF₂ := Inertia.openSourceBoundaryModulus cF₂ jF₂
   have hrE₂ := ((eE v).val.isRational_iff_deg_eq_one).mpr (eE v).property.2

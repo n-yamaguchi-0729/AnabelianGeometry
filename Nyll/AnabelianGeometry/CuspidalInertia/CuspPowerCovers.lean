@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -184,13 +184,13 @@ theorem exists_cuspPowerCover_le_open
     obtain ⟨y, rfl⟩ := TopologicalAbelianization.surjective_mk G x
     exact ⟨y, hV hx, rfl⟩
   obtain ⟨U, hU⟩ := hP.exists_openNormalSubgroupInClass_sub_open_nhds_of_one hopen W.one_mem
-  let : Finite (TopologicalAbelianization G ⧸ (U.1 : Subgroup _)) := U.2.1
-  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp U.2.2
+  let : Finite (TopologicalAbelianization G ⧸ (U.val : Subgroup _)) := U.property.1
+  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp U.property.2
   have hx : (powMonoidHom (p ^ n)).range ≤ W := by
     rintro _ ⟨x, rfl⟩
     apply hU
-    let q := QuotientGroup.mk' (U.1 : Subgroup (TopologicalAbelianization G))
-    change x ^ (p ^ n) ∈ (U.1 : Subgroup (TopologicalAbelianization G))
+    let q := QuotientGroup.mk' (U.val : Subgroup (TopologicalAbelianization G))
+    change x ^ (p ^ n) ∈ (U.val : Subgroup (TopologicalAbelianization G))
     apply (QuotientGroup.eq_one_iff _).mp
     change q (x ^ (p ^ n)) = 1
     rw [map_pow, ← hn]

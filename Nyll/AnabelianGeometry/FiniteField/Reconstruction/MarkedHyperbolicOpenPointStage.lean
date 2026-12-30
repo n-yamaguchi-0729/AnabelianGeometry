@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
-  Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+  Inertia.smoothOpenCurve AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -83,7 +83,8 @@ local notation "O₂" => Over.mk (j₂ ≫ c₂)
 /-- Every native finite constant stage of a hyperbolic curve has the point
 correspondence prescribed by the original marked mixed isomorphism. -/
 theorem exists_originalMarkedHyperbolicOpenPointStage
-    (hHyp : 2 < 2 * geometricGenus k c₁ + Nat.card (GeometricBoundaryPoint k κ c₁ j₁))
+    (hHyp : 2 < 2 * SmoothProperCurve.geometricGenus k c₁ +
+      Nat.card (GeometricBoundaryPoint k κ c₁ j₁))
     (ℓ p : ℕ) [Fact ℓ.Prime] [CharP k p] (hℓ : ℓ ∈ sigma) (hℓp : ℓ ≠ p)
     (E : IntermediateField k κ) [FiniteDimensional k E] :
     ∃ e : (T[E] ⟶ O₁) ≃ (T[E] ⟶ O₂),
@@ -143,7 +144,8 @@ theorem exists_originalMarkedHyperbolicOpenPointStage
     k κ c₁ c₂ j₁ j₂ x₁ x₂ sigma Set.univ (Set.subset_univ _) ⟨ℓ, hℓ, Fact.out, hℓk⟩
     (TwoPrimeSet.outerUnivEquivOfMixed sigma π₁ π₂ Φ)
     (TwoPrimeSet.outerUnivEquivOfMixed_over_base sigma π₁ π₂ Φ hΦ)).2 hHyp
-  have hg : geometricGenus k c₁ = geometricGenus k c₂ := congrArg Prod.fst hgtype
+  have hg : SmoothProperCurve.geometricGenus k c₁ = SmoothProperCurve.geometricGenus k c₂ :=
+    congrArg Prod.fst hgtype
   have hr : Nat.card (GeometricBoundaryPoint k κ c₁ j₁) =
       Nat.card (GeometricBoundaryPoint k κ c₂ j₂) := congrArg Prod.snd hgtype
   have hgeometry : (((Set.range jE₁)ᶜ).Nonempty ∧ ((Set.range jE₂)ᶜ).Nonempty) ∨
@@ -165,16 +167,16 @@ theorem exists_originalMarkedHyperbolicOpenPointStage
       (originalConstantFieldCover k E).hom c₂))
   have hinj : Function.Injective (fun P => rationalPointRayFrobenius cE₁ jE₁ P) ∧
       Function.Injective (fun Q => rationalPointRayFrobenius cE₂ jE₂ Q) := by
-    by_cases hpos : 0 < geometricGenus k c₁
-    · have hgE₁ : 0 < geometricGenus E cE₁ := by
+    by_cases hpos : 0 < SmoothProperCurve.geometricGenus k c₁
+    · have hgE₁ : 0 < SmoothProperCurve.geometricGenus E cE₁ := by
         rw [constantCover_geometricGenus_eq k E κ c₁]
         exact hpos
-      have hgE₂ : 0 < geometricGenus E cE₂ := by
+      have hgE₂ : 0 < SmoothProperCurve.geometricGenus E cE₂ := by
         rw [constantCover_geometricGenus_eq k E κ c₂, ← hg]
         exact hpos
       exact ⟨rationalPointRayFrobenius_injective_of_genus_pos cE₁ jE₁ hgE₁,
         rationalPointRayFrobenius_injective_of_genus_pos cE₂ jE₂ hgE₂⟩
-    · have hzero : geometricGenus k c₁ = 0 := Nat.eq_zero_of_not_pos hpos
+    · have hzero : SmoothProperCurve.geometricGenus k c₁ = 0 := Nat.eq_zero_of_not_pos hpos
       have hr₁ : 3 ≤ Nat.card (GeometricBoundaryPoint k κ c₁ j₁) := by
         rw [hzero, mul_zero, zero_add] at hHyp
         exact hHyp

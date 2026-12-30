@@ -35,7 +35,7 @@ theorem openKummerCharacter_eq_one_iff_root_fixed
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω]
     (β : Ω) (hβ0 : β ≠ 0) (hβ : β ^ (n : ℕ) =
-      algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (u.val : F))))
+      algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (u.val : F))))
     (σ : Ω ≃ₐ[X.functionField] Ω) :
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     let η := Spec.map (CommRingCat.ofHom (algebraMap X.functionField Ω))

@@ -64,7 +64,7 @@ theorem kummer_trivial_action_criterion
     apply e.injective
     apply ContinuousMonoidHom.ext
     intro σ
-    rw [map_pow, ContinuousMonoidHom.pow_apply]
+    rw [map_pow, pow_apply]
     exact (h (e ((Units.map τ.toMonoidHom x : Kˣ) :
       Kˣ ⧸ (powMonoidHom (n : ℕ) : Kˣ →* Kˣ).range)) σ).symm.trans (hnat x σ)
   · intro h χ σ
@@ -84,6 +84,6 @@ theorem kummer_trivial_action_criterion
     refine hn.trans ?_
     change e (y : Kˣ ⧸ (powMonoidHom (n : ℕ) : Kˣ →* Kˣ).range) σ ^ a =
       e (x : Kˣ ⧸ (powMonoidHom (n : ℕ) : Kˣ →* Kˣ).range) σ
-    rw [hx, map_pow, ContinuousMonoidHom.pow_apply]
+    rw [hx, map_pow, pow_apply]
 
 end AbFaithfulness

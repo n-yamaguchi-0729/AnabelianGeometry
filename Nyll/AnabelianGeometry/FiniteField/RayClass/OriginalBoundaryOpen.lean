@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,7 +21,7 @@ open AlgebraicGeometry.GeneralizedJacobian
 
 namespace EtaleFundamentalGroups.Tame
 
-attribute [local instance] FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   Inertia.smoothOpenCurve CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {k : Type u} [Field k] {C U : Scheme.{u}} [IsIntegral C] [IsIntegral U]
@@ -46,10 +46,10 @@ theorem tameBoundaryComplement_range
     have htop : I.stalkIdeal (genericPoint C) = ⊤ :=
       (Ideal.eq_bot_or_top (I.stalkIdeal (genericPoint C))).resolve_left
         (hI.stalkIdeal_ne_bot (genericPoint C))
-    have hi := (I.stalkIdeal_eq_top_iff_notMem_support (genericPoint C)).mp htop
+    have hi := (I.stalkIdeal_eq_top_iff (x := genericPoint C)).mp htop
     have hj : genericPoint C ∈ Set.range j :=
       ((genericPoint_spec C).mem_open_set_iff j.isOpenEmbedding.isOpen_range).mpr
-        (by simpa using Set.range_nonempty j)
+        (by rw [Set.univ_inter]; exact Set.range_nonempty j)
     exact iff_of_true hi hj
   · let x' : closedPoints C := ⟨x, AlgebraicCurve.isClosed_singleton_of_ne_genericPoint c x hη⟩
     let v := Inertia.openSourcePlaceEquiv c j x'

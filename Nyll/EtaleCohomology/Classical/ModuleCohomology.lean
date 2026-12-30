@@ -120,11 +120,6 @@ def cohomology (F : Sheaf J (ModuleCat.{w} R)) (n : ℕ) : ModuleCat.{h} R :=
   letI := cohomologyModule F n
   ModuleCat.of R ((forgetCoefficients.obj F).H n)
 
-/-- Scalar multiplication is the cohomology map of the scalar endomorphism of the sheaf. -/
-lemma cohomology_smul (F : Sheaf J (ModuleCat.{w} R)) (n : ℕ) (r : R)
-    (x : cohomology F n) :
-    r • x = Sheaf.H.map (coefficientAction F r) n x := rfl
-
 /-- A morphism of coefficient sheaves induces a linear map on classical cohomology. -/
 def cohomologyMap {F G : Sheaf J (ModuleCat.{w} R)} (f : F ⟶ G) (n : ℕ) :
     cohomology F n →ₗ[R] cohomology G n where
@@ -139,11 +134,6 @@ def cohomologyMap {F G : Sheaf J (ModuleCat.{w} R)} (f : F ⟶ G) (n : ℕ) :
     rw [← Sheaf.H.map_comp_apply, coefficientAction_naturality,
       Sheaf.H.map_comp_apply]
 
-/-- The underlying function of the coefficient-linear map is the classical cohomology map. -/
-lemma cohomologyMap_apply {F G : Sheaf J (ModuleCat.{w} R)} (f : F ⟶ G) (n : ℕ)
-    (x : cohomology F n) :
-    cohomologyMap f n x = Sheaf.H.map (forgetCoefficients.map f) n x := rfl
-
 /-- The usual degree-zero comparison is linear over the coefficient ring. -/
 def cohomologyZeroEquiv (F : Sheaf J (ModuleCat.{w} R))
     {T : C} (hT : IsTerminal T) :
@@ -151,12 +141,5 @@ def cohomologyZeroEquiv (F : Sheaf J (ModuleCat.{w} R))
   toAddEquiv := Sheaf.H.equiv₀ (forgetCoefficients.obj F) hT
   map_smul' r x :=
     (Sheaf.H.equiv₀_naturality hT (coefficientAction F r) x).symm
-
-/-- Naturality of the coefficient-linear degree-zero comparison. -/
-lemma cohomologyZeroEquiv_naturality {F G : Sheaf J (ModuleCat.{w} R)}
-    (f : F ⟶ G) {T : C} (hT : IsTerminal T) (x : cohomology F 0) :
-    cohomologyZeroEquiv G hT (cohomologyMap f 0 x) =
-      f.hom.app (op T) (cohomologyZeroEquiv F hT x) :=
-  (Sheaf.H.equiv₀_naturality hT (forgetCoefficients.map f) x).symm
 
 end EtaleCohomology.Classical

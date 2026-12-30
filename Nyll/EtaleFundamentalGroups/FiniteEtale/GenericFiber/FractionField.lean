@@ -51,7 +51,7 @@ theorem finiteEtaleGenericFiberToFractionField_tmul (x : T) (y : K) :
     finiteEtaleGenericFiberToFractionField (R := R) (T := T) (K := K) (L := L)
         (x ⊗ₜ[R] y) =
       algebraMap T L x * algebraMap K L y := by
-  simp [finiteEtaleGenericFiberToFractionField]
+  rfl
 
 /-- If `K` and `L` are fraction fields of `R` and `T`, respectively, the
 canonical generic-fibre map `T ⊗[R] K ⟶ L` is surjective. -/
@@ -92,10 +92,8 @@ theorem finiteEtaleGenericFiberToFractionField_surjective
   let : IsDomain G :=
     IsLocalization.isDomain_of_le_nonZeroDivisors G hM
   let commK : (K ⊗[R] T) ≃ₐ[K] G :=
-    { toRingEquiv := (Algebra.TensorProduct.comm R K T).toRingEquiv
-      commutes' := by
-        intro k
-        exact (Algebra.TensorProduct.right_algebraMap_apply k).symm }
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm R K T).toRingEquiv fun k =>
+      (Algebra.TensorProduct.right_algebraMap_apply k).symm
   let : Module.Finite K G :=
     Module.Finite.of_surjective commK.toLinearMap commK.surjective
   let : IsArtinianRing G := isArtinian_of_tower K inferInstance
@@ -126,14 +124,13 @@ theorem integralClosure_etale_of_finiteEtale_fractionField
   have hf : Function.Surjective f :=
     finiteEtaleGenericFiberToFractionField_surjective
       (R := R) (T := T) (K := K) (L := L)
-  let m : Ideal (T ⊗[R] K) := RingHom.ker f
-  let : m.IsMaximal := RingHom.ker_isMaximal_of_surjective f hf
+  let m : Ideal (T ⊗[R] K) := RingHom.ker f.toRingHom
+  let : m.IsMaximal := RingHom.ker_isMaximal_of_surjective f.toRingHom hf
   have hComponent : Algebra.Etale R
       (integralClosure R (FiniteEtaleGenericFiberComponent m)) :=
     integralClosure_etale_genericFiberComponent m
   let e : FiniteEtaleGenericFiberComponent m ≃ₐ[R] L := by
-    simpa only [FiniteEtaleGenericFiberComponent, m] using
-      (Ideal.quotientKerAlgEquivOfSurjective (f := f) hf)
+    exact Ideal.quotientKerAlgEquivOfSurjective (f := f) hf
   exact Algebra.Etale.of_equiv e.mapIntegralClosure
 
 end EtaleFundamentalGroups

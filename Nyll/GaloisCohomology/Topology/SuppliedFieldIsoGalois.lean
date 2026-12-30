@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,16 +42,14 @@ isomorphism of the original Galois groups, including their Krull topology. -/
 def suppliedFieldIsoGaloisEquiv : Gal(Ω₁/K) ≃ₜ* Gal(Ω₂/F) := by
   let f : Gal(Ω₁/K) ≃* Gal(Ω₂/F) :=
     { toFun := fun σ =>
-        { toRingEquiv := a.symm.trans (σ.toRingEquiv.trans a)
-          commutes' := fun x => by
+        AlgEquiv.ofCommutes (a.symm.trans (σ.toRingEquiv.trans a)) fun x => by
             change a (σ (a.symm (algebraMap F Ω₂ x))) = algebraMap F Ω₂ x
             rw [suppliedFieldIso_symm_algebraMap Φ a ha, σ.commutes, ha,
-              Φ.apply_symm_apply] }
+              Φ.apply_symm_apply]
       invFun := fun σ =>
-        { toRingEquiv := a.trans (σ.toRingEquiv.trans a.symm)
-          commutes' := fun x => by
+        AlgEquiv.ofCommutes (a.trans (σ.toRingEquiv.trans a.symm)) fun x => by
             change a.symm (σ (a (algebraMap K Ω₁ x))) = algebraMap K Ω₁ x
-            rw [ha, σ.commutes, ← ha, a.symm_apply_apply] }
+            rw [ha, σ.commutes, ← ha, a.symm_apply_apply]
       left_inv := fun σ => by
         apply AlgEquiv.ext
         intro x

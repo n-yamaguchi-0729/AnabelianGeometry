@@ -51,7 +51,7 @@ theorem finite_fixed_scheme_points
   have hr : Set.range p.val.val ⊆ Set.range (𝒰.f i) := by
     rintro _ ⟨x, rfl⟩
     exact ((IsLocalRing.specializes_closedPoint x).map p.val.val.continuous).mem_open
-      (𝒰.f i).opensRange.2 (𝒰.covers _)
+      (𝒰.f i).opensRange.is_open' (𝒰.covers _)
   let l := IsOpenImmersion.lift (𝒰.f i) p.val.val hr
   have hl : l ≫ 𝒰.f i = p.val.val := IsOpenImmersion.lift_fac _ _ _
   have hf : θ ≫ l = l := by
@@ -63,16 +63,5 @@ theorem finite_fixed_scheme_points
   · apply Subtype.ext
     apply Subtype.ext
     exact hl
-
-/-- Frobenius-fixed points on a quasi-compact finite-type scheme form a finite type. -/
-theorem finite_frobenius_fixed_scheme_points
-    (k Ω : Type u) [Field k] [Fintype k] [Field Ω] [Algebra k Ω]
-    [Algebra.IsAlgebraic k Ω] (X : Scheme.{u}) [CompactSpace X]
-    (c : X ⟶ Spec (.of k)) [LocallyOfFiniteType c] :
-    Finite {x : SchemeHomOver (Spec.algebraMap k Ω) c //
-      Spec.map (CommRingCat.ofHom
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω).toRingHom) ≫ x.val = x.val} := by
-  have := finite_frobenius_fixed_values k Ω
-  exact finite_fixed_scheme_points k Ω (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω) X c
 
 end AnabelianGeometry.WeightFiltration

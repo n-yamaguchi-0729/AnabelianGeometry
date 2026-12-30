@@ -11,8 +11,8 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Existence
 public import Nyll.JacobianVarieties.Albanese.AbelJacobiMorphismDetectionField
 public import Nyll.AbelianVarieties.Basic
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
 /-!
@@ -41,7 +41,7 @@ variable {K : Type u} [Field K] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of
 
 local instance curveIntegral : GeometricallyIntegral c := by
   have _ : GeometricallyConnected c := GeometricallyIrreducible.geometricallyConnected c
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected c
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected c
 
 /-- All chosen pointed data are supplied by actual Picard existence and the
 proved point-minus-basepoint construction. -/
@@ -53,16 +53,17 @@ structure PointedAbelJacobiData where
   /-- The constructed point-minus-basepoint morphism. -/
   map : SchemeHomOver c designation.toBase
   /-- The original basepoint is carried to the Picard zero section. -/
-  basepoint : ε.1 ≫ map.1 = designation.zeroSection
+  basepoint : ε.val ≫ map.val = designation.zeroSection
   /-- The actual Poincare class is the point-minus-basepoint line bundle. -/
   pointClass : ∀ (L : Type u) [Field L] (t : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of K))
       (x : SchemeHomOver t c),
     Nonempty ((representation.poincare.pullbackAlong
-        ⟨x.1 ≫ map.1, (Category.assoc _ _ _).trans ((congrArg (x.1 ≫ ·) map.2).trans x.2)⟩).L ≅
-      (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-        (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+        ⟨x.val ≫ map.val, (Category.assoc _ _ _).trans ((congrArg
+          (x.val ≫ ·) map.property).trans x.property)⟩).L ≅
+      (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+        (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
           ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule)
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule)
   /-- Rigidity and geometric point generation detect every pointed factorization
   through this same constructed morphism. -/
   factorization_unique : ∀ (B : Scheme.{u}) (b : B ⟶ Spec (CommRingCat.of K))
@@ -70,7 +71,7 @@ structure PointedAbelJacobiData where
       ∀ (q : SchemeHomOver c b),
         NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 (Spec (CommRingCat.of K))) →
         ∀ (φ ψ : SchemeHomOver designation.toBase b),
-          map.1 ≫ φ.1 = q.1 → map.1 ≫ ψ.1 = q.1 → φ = ψ
+          map.val ≫ φ.val = q.val → map.val ≫ ψ.val = q.val → φ = ψ
 
 theorem nonempty_pointedAbelJacobiData : Nonempty (PointedAbelJacobiData c ε) := by
   obtain ⟨D, ⟨h⟩, hs, hp, hg⟩ := exists_representsRelSubPic_of_field K c ε
@@ -94,18 +95,18 @@ def abelJacobi : SchemeHomOver c (toBase K c) := by
   have he : e.inv ≫ toBase K c = M.designation.toBase := by
     rw [← pointedComparison_over c ε M.representation]
     exact e.inv_hom_id_assoc _
-  exact ⟨M.map.1 ≫ e.inv, by rw [Category.assoc, he]; exact M.map.2⟩
+  exact ⟨M.map.val ≫ e.inv, by rw [Category.assoc, he]; exact M.map.property⟩
 
 theorem abelJacobi_comp_comparison :
-    (abelJacobi c ε).1 ≫ (abelJacobiComparison c ε).hom =
-      (pointedAbelJacobiData c ε).map.1 := by
-  change ((pointedAbelJacobiData c ε).map.1 ≫ (abelJacobiComparison c ε).inv) ≫
+    (abelJacobi c ε).val ≫ (abelJacobiComparison c ε).hom =
+      (pointedAbelJacobiData c ε).map.val := by
+  change ((pointedAbelJacobiData c ε).map.val ≫ (abelJacobiComparison c ε).inv) ≫
     (abelJacobiComparison c ε).hom = _
   rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- The selected basepoint maps to the identity of the same fixed group law. -/
 theorem abelJacobi_basepoint :
-    ε.1 ≫ (abelJacobi c ε).1 = ((groupLaw K c).one (𝟙 (Spec (CommRingCat.of K)))).1 := by
+    ε.val ≫ (abelJacobi c ε).val = ((groupLaw K c).one (𝟙 (Spec (CommRingCat.of K)))).val := by
   apply (cancel_mono (abelJacobiComparison c ε).hom).1
   rw [Category.assoc, abelJacobi_comp_comparison]
   exact (pointedAbelJacobiData c ε).basepoint.trans
@@ -118,18 +119,18 @@ theorem abelJacobi_classifies_point_difference
     (x : SchemeHomOver t c) :
     let M := pointedAbelJacobiData c ε
     let z : SchemeHomOver t M.designation.toBase :=
-      ⟨x.1 ≫ (abelJacobi c ε).1 ≫ (abelJacobiComparison c ε).hom, by
-        rw [abelJacobi_comp_comparison, Category.assoc, M.map.2, x.2]⟩
+      ⟨x.val ≫ (abelJacobi c ε).val ≫ (abelJacobiComparison c ε).hom, by
+        rw [abelJacobi_comp_comparison, Category.assoc, M.map.property, x.property]⟩
     Nonempty ((M.representation.poincare.pullbackAlong z).L ≅
-      (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-        (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+      (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+        (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
           ((Category.assoc _ _ _).trans
-            ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule) := by
+            ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule) := by
   intro M z
-  have hz : z = ⟨x.1 ≫ M.map.1,
-      (Category.assoc _ _ _).trans ((congrArg (x.1 ≫ ·) M.map.2).trans x.2)⟩ := by
+  have hz : z = ⟨x.val ≫ M.map.val,
+      (Category.assoc _ _ _).trans ((congrArg (x.val ≫ ·) M.map.property).trans x.property)⟩ := by
     apply Subtype.ext
-    exact congrArg (x.1 ≫ ·) (abelJacobi_comp_comparison c ε)
+    exact congrArg (x.val ≫ ·) (abelJacobi_comp_comparison c ε)
   rw [hz]
   exact M.pointClass L t x
 
@@ -141,22 +142,22 @@ theorem abelJacobi_factorization_unique
     (q : SchemeHomOver c b)
     (hq : NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 (Spec (CommRingCat.of K))))
     (φ ψ : SchemeHomOver (toBase K c) b)
-    (hφ : (abelJacobi c ε).1 ≫ φ.1 = q.1)
-    (hψ : (abelJacobi c ε).1 ≫ ψ.1 = q.1) : φ = ψ := by
+    (hφ : (abelJacobi c ε).val ≫ φ.val = q.val)
+    (hψ : (abelJacobi c ε).val ≫ ψ.val = q.val) : φ = ψ := by
   let M : PointedAbelJacobiData c ε := pointedAbelJacobiData c ε
   let e : Jacobian K c ≅ M.designation.P := abelJacobiComparison c ε
   have he : e.inv ≫ toBase K c = M.designation.toBase := by
     rw [← pointedComparison_over c ε M.representation]
     exact e.inv_hom_id_assoc _
   let φ' : SchemeHomOver M.designation.toBase b :=
-    ⟨e.inv ≫ φ.1, by rw [Category.assoc, φ.2, he]⟩
+    ⟨e.inv ≫ φ.val, by rw [Category.assoc, φ.property, he]⟩
   let ψ' : SchemeHomOver M.designation.toBase b :=
-    ⟨e.inv ≫ ψ.1, by rw [Category.assoc, ψ.2, he]⟩
-  have hφ' : M.map.1 ≫ φ'.1 = q.1 := by
-    change M.map.1 ≫ e.inv ≫ φ.1 = q.1
+    ⟨e.inv ≫ ψ.val, by rw [Category.assoc, ψ.property, he]⟩
+  have hφ' : M.map.val ≫ φ'.val = q.val := by
+    change M.map.val ≫ e.inv ≫ φ.val = q.val
     exact (Category.assoc _ _ _).symm.trans hφ
-  have hψ' : M.map.1 ≫ ψ'.1 = q.1 := by
-    change M.map.1 ≫ e.inv ≫ ψ.1 = q.1
+  have hψ' : M.map.val ≫ ψ'.val = q.val := by
+    change M.map.val ≫ e.inv ≫ ψ.val = q.val
     exact (Category.assoc _ _ _).symm.trans hψ
   have h := M.factorization_unique B b G hB q hq φ' ψ' hφ' hψ'
   apply Subtype.ext

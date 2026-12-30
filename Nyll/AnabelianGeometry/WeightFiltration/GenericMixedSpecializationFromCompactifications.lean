@@ -60,7 +60,7 @@ theorem exists_genericMixedSpecialization_of_compactifications_with_abelianizati
     let Δ := Quotient (G := G) sigma
     let m₀ : G →ₜ* Δ := ⟨QuotientGroup.mk' (kernel sigma G), QuotientGroup.continuous_mk⟩
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let mη : Aut (fiber x) →ₜ* Quotient (G := Aut (fiber x)) sigma :=
       ⟨QuotientGroup.mk' (kernel sigma _), QuotientGroup.continuous_mk⟩
@@ -82,6 +82,8 @@ theorem exists_genericMixedSpecialization_of_compactifications_with_abelianizati
     totallyDisconnectedSpace_quotient_closedNormal (Subgroup.closedCommutator G)
       (Subgroup.isClosed_closedCommutator G)
   have hm : Function.Surjective m₀ := QuotientGroup.mk'_surjective (kernel sigma G)
+  have : Nonempty (pullback (Spec.algebraMap R L) (O.ι ≫ c) : Scheme) :=
+    ConnectedSpace.toNonempty
   obtain ⟨u, ⟨hu, hAb⟩, hUnique⟩ :=
     existsUnique_relativeTameMixedLift_of_compactifications
       (L := L) R p c O hbd y sigma hpSigma q hq r hr hC
@@ -94,6 +96,7 @@ theorem exists_genericMixedSpecialization_of_compactifications_with_abelianizati
     exact ⟨a z, (hr z).trans ((congrArg (TopologicalAbelianization.mk G) hz).trans hv)⟩
   have hη : Function.Surjective (r.comp α) :=
     surjective_generic_relativeAbelianLift R p c I O hO x y t r rₚ hp hr'
+  have : Nonempty (pullback s (O.ι ≫ c) : Scheme) := ConnectedSpace.toNonempty
   have hSurj : Function.Surjective (u.comp α) :=
     surjective_generic_mixedLift_of_compactifications (L := L)
       R p c O hbd x (y ≫ b) t r hC sigma hpSigma u hu' hη hAb
@@ -120,7 +123,7 @@ theorem exists_genericMixedSpecialization_of_compactifications
     let Δ := Quotient (G := G) sigma
     let m₀ : G →ₜ* Δ := ⟨QuotientGroup.mk' (kernel sigma G), QuotientGroup.continuous_mk⟩
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let mη : Aut (fiber x) →ₜ* Quotient (G := Aut (fiber x)) sigma :=
       ⟨QuotientGroup.mk' (kernel sigma _), QuotientGroup.continuous_mk⟩

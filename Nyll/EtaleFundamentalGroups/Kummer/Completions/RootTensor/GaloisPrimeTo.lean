@@ -80,7 +80,7 @@ theorem integralClosure_completeDVFRootTensorComponent_etale_of_galois_degree_co
     isDiscreteValuationRing_adjoinRoot_X_pow_sub_C_of_prime hN varpi hvarpiPrime
   have : IsScalarTower K₀ K F := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpiPrime
+    pureRadicalFractionField_finiteDimensional hN varpi
   let n := genericTensorTowerIntermediateIdeal (K := K₀) (F := K) (F' := F) (L := L) m
   have : n.IsMaximal :=
     genericTensorTowerIntermediateIdeal_isMaximal (K := K₀) (F := K) (F' := F) (L := L) m

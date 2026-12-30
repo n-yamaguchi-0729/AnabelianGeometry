@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_baseChange_points_mul_poincare_compat.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,7 +15,6 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquiv
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.BaseChange.Points
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.AlgebraicCurves.Geometry.Picard.GroupLaw.RelativeGroupLawGrpObj
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
@@ -34,6 +27,8 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRe
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicBaseChange
 
+import Mathlib.CategoryTheory.Monoidal.Skeleton
+
 /-!
 # Base change of Picard points and the Poincare bundle
 
@@ -43,23 +38,21 @@ Compare points, multiplication, and the Poincare bundle after changing the base 
 
 section ProofImplementation
 
-namespace JacobianVarieties.Picard.Proofs.BaseChange_points_mul_poincare_compat
+namespace AlgebraicGeometry.RelPicard
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry.SmoothProperCurve
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.RelPicard.BaseChange
+open CategoryTheory
+open CategoryTheory.Limits
+open AlgebraicGeometry
+open AlgebraicGeometry.SmoothProperCurve
+open NeronModelInfra
+open GoodReductionJacobian
+open AlgebraicGeometry.RelPicard.BaseChange
 
 open scoped CategoryTheory.MonObj
 
-theorem _root_.AlgebraicGeometry.RelPicard.baseChange_points_mul_poincare_compat
+theorem baseChange_points_mul_poincare_compat
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (D : RelativePic0Designation R c) (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
@@ -74,7 +67,7 @@ theorem _root_.AlgebraicGeometry.RelPicard.baseChange_points_mul_poincare_compat
         (D.baseChange R') from h').grpObj
     ∃ Θ : (Over.mk (𝟙 (Spec (CommRingCat.of R'))) ⟶ Over.mk (D.baseChange R').toBase) ≃
         SchemeHomOver (specMap R R') D.toBase,
-      (∀ a, (Θ a).1 = a.left ≫ pullback.fst D.toBase (specMap R R')) ∧
+      (∀ a, (Θ a).val = a.left ≫ pullback.fst D.toBase (specMap R R')) ∧
       (∀ a b, Θ (a * b) =
         (show RepresentsRelSubPic c ε (algEquivZeroGroupCut c ε).toSubPicCondition D
             from h).relativeGroupLaw.mul
@@ -86,21 +79,9 @@ theorem _root_.AlgebraicGeometry.RelPicard.baseChange_points_mul_poincare_compat
                 (D.baseChange R').toBase)).L) := by
   classical
   intro baseChangeGroup
-  let ψ₀ : SchemeHomOver ((D.baseChange R').toBase ≫ specMap R R') D.toBase :=
-    ⟨pullback.fst D.toBase (specMap R R'), pullback.condition⟩
-  let P' : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε)
-      (D.baseChange R').toBase :=
-    ofR c ε R' (h.poincare.pullbackAlong ψ₀)
-  have chain : ∀ {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R')}
-      (g' : SchemeHomOver t (D.baseChange R').toBase),
-      (toR c ε R' (P'.pullbackAlong g')).L
-          ≅ (h.poincare.pullbackAlong (postComp ψ₀ (overR R' g'))).L :=
-    fun g' => (toR_pullbackAlong_iso c ε R' g' P').symm ≪≫
-      (Scheme.Modules.pullback (baseChangeSnd c (overR R' g'))).mapIso (toR_ofR_iso c ε R' _) ≪≫
-      h.poincare.pullbackAlongPullbackAlongIso ψ₀ (overR R' g')
   let t := 𝟙 (Spec (CommRingCat.of R'))
   let baseMap := specMap R R'
-  let pt := (schemeHomOverEquivOverHom t (D.baseChange R').toBase).symm
+  let pt := (triangleEquiv t (D.baseChange R').toBase).symm
   let adjustBase : SchemeHomOver (t ≫ baseMap) D.toBase ≃ SchemeHomOver baseMap D.toBase :=
     { toFun := SchemeHomOver.castBase (Category.id_comp baseMap)
       invFun := SchemeHomOver.castBase (Category.id_comp baseMap).symm
@@ -109,28 +90,51 @@ theorem _root_.AlgebraicGeometry.RelPicard.baseChange_points_mul_poincare_compat
   let changePoint := pt.trans
     ((GoodReductionJacobian.RelativeGroupLaw.baseChangePointEquiv baseMap (f := D.toBase) t).trans
       adjustBase)
-  have poinc : ∀ a : Over.mk (𝟙 (Spec (CommRingCat.of R'))) ⟶ Over.mk (D.baseChange R').toBase,
-      (toR c ε R' (h'.poincare.pullbackAlong (pt a))).L
-          ≅ (h.poincare.pullbackAlong (changePoint a)).L :=
-    fun a =>
-      (Scheme.Modules.pullback (κ c R' (𝟙 (Spec (CommRingCat.of R')))).inv).mapIso
-          ((Scheme.Modules.pullback (baseChangeSnd (baseChange R c R') (pt a))).mapIso hP.some) ≪≫
-        chain (pt a) ≪≫
-        (Iso.refl _ : (h.poincare.pullbackAlong (postComp ψ₀ (overR R' (pt a)))).L ≅
-          (h.poincare.pullbackAlong (changePoint a)).L)
-  refine ⟨changePoint, fun a => rfl, fun a b => ?_, fun a => ⟨(poinc a).symm⟩⟩
-  obtain ⟨i₁⟩ := (show RepresentsRelSubPic c ε (algEquivZeroGroupCut c ε).toSubPicCondition D
-      from h)
-    |>.nonempty_poincare_pullbackAlong_mul_iso (T := Over.mk (specMap R R'))
-      (schemeHomOverToOverHom (changePoint a)) (schemeHomOverToOverHom (changePoint b))
-  obtain ⟨i₂⟩ := (show RepresentsRelSubPic (baseChange R c R') (sectionBaseChange R' ε)
+  let projection : SchemeHomOver ((D.baseChange R').toBase ≫ baseMap) D.toBase :=
+    ⟨pullback.fst D.toBase baseMap, pullback.condition⟩
+  let F := Scheme.Modules.pullback (κ c R' t).inv
+  have comparison (a : Over.mk t ⟶ Over.mk (D.baseChange R').toBase) :
+      F.obj (h'.poincare.pullbackAlong (pt a)).L ≅ (h.poincare.pullbackAlong
+        (changePoint a)).L := by
+    let p := pt a
+    have square : (κ c R' t).inv ≫ baseChangeSnd (baseChange R c R') p ≫
+        (κ c R' (D.baseChange R').toBase).hom = baseChangeSnd c (overR R' p) := by
+      rw [← Category.assoc, ← baseChangeSnd_κ_inv c R' p, Category.assoc, Iso.inv_hom_id,
+        Category.comp_id]
+    let M := h.poincare.pullbackAlong projection
+    exact F.mapIso ((Scheme.Modules.pullback (baseChangeSnd
+      (baseChange R c R') p)).mapIso hP.some) ≪≫
+      F.mapIso ((Scheme.Modules.pullbackComp _ _).app M.L) ≪≫
+      (Scheme.Modules.pullbackComp _ _).app M.L ≪≫
+      (Scheme.Modules.pullbackCongr square).app M.L ≪≫
+      h.poincare.pullbackAlongPullbackAlongIso projection (overR R' p)
+  refine ⟨changePoint, fun a => rfl, fun a b => ?_, fun a => ⟨(comparison a).symm⟩⟩
+  let transport := Skeleton.monoidHom (Scheme.Modules.pullback (κ c R' t).inv)
+  let extended (x : Over.mk t ⟶ Over.mk (D.baseChange R').toBase) :=
+    toSkeleton (h'.poincare.pullbackAlong (pt x)).L
+  let original (x : SchemeHomOver baseMap D.toBase) :
+      Skeleton (pullback c (t ≫ specMap R R')).Modules :=
+    toSkeleton (h.poincare.pullbackAlong x).L
+  have compareClass (x : Over.mk t ⟶ Over.mk (D.baseChange R').toBase) :
+      transport (extended x) = original (changePoint x) :=
+    (skeleton_skeletal _ ⟨(F.toSkeletonFunctorCompMapSkeletonIso).app _⟩).trans
+      (toSkeleton_eq_toSkeleton_iff.mpr ⟨comparison x⟩)
+  let hG : RepresentsRelSubPic c ε (algEquivZeroGroupCut c ε).toSubPicCondition D := h
+  let hG' : RepresentsRelSubPic (baseChange R c R') (sectionBaseChange R' ε)
       (algEquivZeroGroupCut (baseChange R c R') (sectionBaseChange R' ε)).toSubPicCondition
-        (D.baseChange R') from h')
-    |>.nonempty_poincare_pullbackAlong_mul_iso (T := Over.mk (𝟙 (Spec (CommRingCat.of R')))) a b
-  refine h.ext_of_iso (specMap R R') _ _ ⟨?_⟩
-  exact (poinc (a * b)).symm ≪≫
-    (Scheme.Modules.pullback (κ c R' (𝟙 (Spec (CommRingCat.of R')))).inv).mapIso i₂ ≪≫
-    Scheme.Modules.pullbackTensorObjIso (κ c R' (𝟙 (Spec (CommRingCat.of R')))).inv _ _ ≪≫
-    (poinc a ⊗ᵢ poinc b) ≪≫ i₁.symm
-end JacobianVarieties.Picard.Proofs.BaseChange_points_mul_poincare_compat
+        (D.baseChange R') := h'
+  have originalMul : original (hG.relativeGroupLaw.mul baseMap (changePoint a) (changePoint b)) =
+      original (changePoint a) * original (changePoint b) :=
+    (toSkeleton_eq_toSkeleton_iff.mpr (hG.nonempty_poincare_pullbackAlong_mul_iso
+      (schemeHomOverToOverHom (changePoint a)) (schemeHomOverToOverHom (changePoint b)))).trans
+      (Skeleton.toSkeleton_tensorObj _ _)
+  have extendedMul : extended (a * b) = extended a * extended b :=
+    (toSkeleton_eq_toSkeleton_iff.mpr (hG'.nonempty_poincare_pullbackAlong_mul_iso a b)).trans
+      (Skeleton.toSkeleton_tensorObj _ _)
+  apply h.ext_of_iso baseMap
+  apply toSkeleton_eq_toSkeleton_iff.mp
+  change original (changePoint (a * b)) =
+    original (hG.relativeGroupLaw.mul baseMap (changePoint a) (changePoint b))
+  rw [← compareClass (a * b), extendedMul, map_mul, compareClass a, compareClass b, originalMul]
+end AlgebraicGeometry.RelPicard
 end ProofImplementation

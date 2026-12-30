@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,17 +25,17 @@ theorem functionFieldMap_fixed_of_projection_square
     (π : Y ⟶ C) (hπ : DenseRange π) (θ : Y ≅ Y)
     (hsquare : θ.hom ≫ π = π) :
     θ.hom.functionFieldRingEquivOfIsOpenImmersion.toRingHom.comp
-      (π.functionFieldMap hπ) = π.functionFieldMap hπ := by
+      (π.denseFieldMap hπ) = π.denseFieldMap hπ := by
   let qC := C.fromSpecStalk (genericPoint C)
   let qY := Y.fromSpecStalk (genericPoint Y)
   let φ := θ.hom.functionFieldRingEquivOfIsOpenImmersion.toRingHom
-  let ψ := π.functionFieldMap hπ
+  let ψ := π.denseFieldMap hπ
   have hθdense : DenseRange θ.hom :=
     θ.hom.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace θ.hom
   have hθ : Spec.map (CommRingCat.ofHom φ) ≫ qY = qY ≫ θ.hom :=
-    functionFieldMap_genericPoint θ.hom hθdense
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk θ.hom hθdense
   have hp : Spec.map (CommRingCat.ofHom ψ) ≫ qC = qY ≫ π :=
-    functionFieldMap_genericPoint π hπ
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk π hπ
   have hspec : Spec.map (CommRingCat.ofHom (φ.comp ψ)) =
       Spec.map (CommRingCat.ofHom ψ) := by
     apply (cancel_mono qC).1
@@ -59,8 +59,8 @@ theorem semilinear_fixed_arithmeticFunctionField
       θ.hom.functionFieldRingEquivOfIsOpenImmersion (M.ffEquiv z) =
         M.ffEquiv (SemilinearAut.toRingAut g z))
     (z : C.functionField) :
-    SemilinearAut.toRingAut g (M.ffEquiv.symm (π.functionFieldMap hπ z)) =
-      M.ffEquiv.symm (π.functionFieldMap hπ z) := by
+    SemilinearAut.toRingAut g (M.ffEquiv.symm (π.denseFieldMap hπ z)) =
+      M.ffEquiv.symm (π.denseFieldMap hπ z) := by
   apply M.ffEquiv.injective
   rw [← hfun, M.ffEquiv.apply_symm_apply]
   exact congrArg (fun f : C.functionField →+* M.C.functionField => f z)

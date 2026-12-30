@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,8 +20,6 @@ open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 open EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The intermediate curve inherits its geometry from the original open
 curve. A nonidentity deck transformation over it forces strict H¹ growth. -/

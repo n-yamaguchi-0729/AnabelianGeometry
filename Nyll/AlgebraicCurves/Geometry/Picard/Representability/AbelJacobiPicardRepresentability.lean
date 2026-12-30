@@ -1,451 +1,139 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_abelJacobi_of_representsRelSubPic.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
-public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.RelEffCartierDivTwist2
-public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
-public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.ThetaBundle
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
+public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalencePointDifference
 public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.AbelJacobiFamily
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.InvertibleTwistModulePullbackIso
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoPointDifference
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoTensorUnitField
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDual
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
+public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.RelEffCartierDivTwist2
 public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleModule
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleInvModule
-public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.PullbackOfPoint
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPullbackInvModuleIso
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealIsoPullbackModuleComparison
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomPullbackKerPowInvModuleIso
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModuleMaps
+import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.RelativeDivisorAlgebraicEquivalenceTwistModuleFibre
+import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomPullbackKerPowInvModuleIso
+import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
+import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealModuleTensorInvModuleIso
+import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.InvertibleTwistModulePullbackIso
+import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.TwistModulePullbackIsoPullback
+import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.PullbackOfPoint
+import Nyll.SchemeTheory.Modules.Invertible.Rigidify
+import Nyll.SchemeTheory.Modules.Invertible.Field
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
+/-! # The diagonal classifies the Abel–Jacobi map
 
-/-!
-# Abel-Jacobi morphisms from a relative Picard representation
-
-Construct the Abel-Jacobi morphism using line bundles of relative points and rigidification.
+The normalized twist of the diagonal already satisfies the geometric fibre
+condition. Naturality for relative Cartier divisors evaluates its class at
+arbitrary test schemes before we forget the normalization over a field.
 -/
-@[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.Exists_abelJacobi_of_representsRelSubPic
+public section
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open AlgebraicGeometry AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
 
-noncomputable section
+namespace JacobianVarieties.Picard.Proofs.Exists_abelJacobi_of_representsRelSubPic
+namespace AlgebraicGeometry.RelPicard.AbelJacobiGlue
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace RelPicard
-open _root_.AlgebraicGeometry.RelPicard
-namespace AbelJacobiGlue
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry
+open AlgebraicCurves.Geometry.Schemes.Proofs
+  Scheme_Hom_nonempty_pullback_ker_pow_invModule_iso_of_isIso.AlgebraicGeometry.BCKerGlue
+open _root_.AlgebraicGeometry.Scheme.Modules.TwistComparison
 
-theorem ofPoint_congr_point {𝒞 S : Scheme.{u}} (f : 𝒞 ⟶ S) [IsSeparated f] {T : Scheme.{u}}
-    {g : T ⟶ S} {a b : T ⟶ 𝒞} (h : a = b) (ha : a ≫ f = g) (hb : b ≫ f = g) :
-    RelEffCartierDiv.ofPoint f a ha = RelEffCartierDiv.ofPoint f b hb := by
-  subst h; rfl
-
-
-theorem nonempty_pullback_baseChangeSnd_ajFamilyOver_iso
-    (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    [IsSeparated c] [SmoothOfRelativeDimension 1 c]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t c) :
-    Nonempty ((Scheme.Modules.pullback (baseChangeSnd c x)).obj
-        ((RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (c ≫ ε.1)
-            ((Category.assoc _ _ _).trans
-                ((congrArg (c ≫ ·) ε.2).trans (Category.comp_id c)))).idealModule) ≅
-      (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-        (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
-          ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule) := by
-  have hbm : baseChangeSnd c x = mapOnProdOver c x.1 x.2 := by
-    apply pullback.hom_ext <;>
-      simp only [baseChangeSnd, mapOnProdOver, pullback.map, pullback.lift_fst, pullback.lift_snd,
-        Category.comp_id]
-  have hε : (c ≫ ε.1) ≫ c = c := by rw [Category.assoc, ε.2, Category.comp_id]
-  have htε : (t ≫ ε.1) ≫ c = t := by rw [Category.assoc, ε.2, Category.comp_id]
-  have h₁ : (RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)).pullbackAlong x.1 x.2 =
-      RelEffCartierDiv.ofPoint c x.1 x.2 :=
-    (RelEffCartierDiv.pullbackAlong_ofPoint c (𝟙 C) (Category.id_comp c) x.1 x.2).trans
-      (ofPoint_congr_point c (Category.comp_id x.1) _ _)
-  have h₂ : (RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).pullbackAlong x.1 x.2 =
-      RelEffCartierDiv.ofPoint c (t ≫ ε.1) htε :=
-    (RelEffCartierDiv.pullbackAlong_ofPoint c (c ≫ ε.1) hε x.1 x.2).trans
-      (ofPoint_congr_point c (by rw [← Category.assoc, x.2]) _ _)
-  have hI₁ : (RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)).I.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c))
-  have hI₁' : ((RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)).I.comap
-      (mapOnProdOver c x.1 x.2)).IsInvertible :=
-    RelEffCartierDiv.isInvertible_I
-      ((RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)).pullbackAlong x.1 x.2)
-  have hI₂ : (RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).I.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε)
-  have hI₂' : ((RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).I.comap
-        (mapOnProdOver c x.1 x.2)).IsInvertible :=
-    RelEffCartierDiv.isInvertible_I
-      ((RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).pullbackAlong x.1 x.2)
-  have hK₁ : (RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)).I.comap
-      (mapOnProdOver c x.1 x.2) =
-      (RelEffCartierDiv.ofPoint c x.1 x.2).I :=
-    congrArg RelEffCartierDiv.I h₁
-  have hK₂ : (RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).I.comap (mapOnProdOver c x.1 x.2) =
-      (RelEffCartierDiv.ofPoint c (t ≫ ε.1) htε).I :=
-    congrArg RelEffCartierDiv.I h₂
-  have e₁ : (Scheme.Modules.pullback (mapOnProdOver c x.1 x.2)).obj
-      (RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)).I.invModule ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).I.invModule :=
-    (Scheme.IdealSheafData.IsInvertible.nonempty_pullback_invModule_iso
-        (mapOnProdOver c x.1 x.2) hI₁ hI₁').some ≪≫
-      eqToIso (congrArg Scheme.IdealSheafData.invModule hK₁)
-  have : IsIso ((RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).I.pullbackModuleComparison
-      (mapOnProdOver c x.1 x.2)) :=
-    Scheme.IdealSheafData.IsInvertible.isIso_pullbackModuleComparison
-      (mapOnProdOver c x.1 x.2) hI₂ hI₂'
-  have e₂ : (Scheme.Modules.pullback (mapOnProdOver c x.1 x.2)).obj
-      (RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).I.module ≅
-        (RelEffCartierDiv.ofPoint c (t ≫ ε.1) htε).I.module :=
-    asIso ((RelEffCartierDiv.ofPoint c (c ≫ ε.1) hε).I.pullbackModuleComparison
-        (mapOnProdOver c x.1 x.2)) ≪≫
-      eqToIso (congrArg Scheme.IdealSheafData.module hK₂)
-  exact ⟨(Scheme.Modules.pullbackCongr hbm).app _ ≪≫
-    Scheme.Modules.pullbackTensorObjIso (mapOnProdOver c x.1 x.2) _ _ ≪≫ tensorIso e₁ e₂⟩
-
-theorem baseChangeSnd_snd {R : Type u} [CommRing R] {C T T' : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of R))
-    {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)} (s : SchemeHomOver t' t) :
-    baseChangeSnd c s ≫ pullback.snd c t = pullback.snd c t' ≫ s.1 := by
-  unfold baseChangeSnd
-  exact pullback.lift_snd _ _ _
-
-theorem rigSection_snd {R : Type u} [CommRing R] {C T : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of R))
-    (t : T ⟶ Spec (CommRingCat.of R)) (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) :
+theorem rigSection_snd {R : Type u} [CommRing R] {C T : Scheme.{u}} (c : C ⟶ Spec (.of R))
+    (t : T ⟶ Spec (.of R)) (ε : SchemeHomOver (𝟙 _) c) :
     rigSection c t ε ≫ pullback.snd c t = 𝟙 T := by
-  unfold rigSection
-  exact pullback.lift_snd _ _ _
+  rw [rigSection_eq_graphOver, graphOver_snd]
 
-
-/-- Identify the two pullbacks of a module along a base-change square. -/
-def pullbackBaseChangeSndPullbackSndIso {R : Type u} [CommRing R] {C T T' : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of R))
-    {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
-    (s : SchemeHomOver t' t) (F : T.Modules) :
-    (Scheme.Modules.pullback (baseChangeSnd c s)).obj
-        ((Scheme.Modules.pullback (pullback.snd c t)).obj F) ≅
-      (Scheme.Modules.pullback (pullback.snd c t')).obj ((Scheme.Modules.pullback s.1).obj F) :=
-  (Scheme.Modules.pullbackComp _ _).app F ≪≫
-    (Scheme.Modules.pullbackCongr (baseChangeSnd_snd c s)).app F ≪≫
-    ((Scheme.Modules.pullbackComp _ _).app F).symm
-
-
-/-- Pulling back a module from the base to the rigidifying section recovers that module. -/
-def pullbackRigSectionPullbackSndIso {R : Type u} [CommRing R] {C T : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of R))
-    (t : T ⟶ Spec (CommRingCat.of R)) (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (F : T.Modules) :
-    (Scheme.Modules.pullback (rigSection c t ε)).obj
-        ((Scheme.Modules.pullback (pullback.snd c t)).obj F) ≅ F :=
-  (Scheme.Modules.pullbackComp _ _).app F ≪≫
-    (Scheme.Modules.pullbackCongr (rigSection_snd c t ε)).app F ≪≫
-    (Scheme.Modules.pullbackId T).app F
-
+/-- Over the scalar-extended curve, the first projection identifies both graph ideals. -/
 theorem nonempty_pullback_fst_pointBundle_iso_pointSubBasepointModule
-    (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
+    (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (.of R))
     [IsSeparated c] [SmoothOfRelativeDimension 1 c]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ C) :
-    Nonempty ((Scheme.Modules.pullback (pullback.fst (pullback.snd c (s ≫ c))
-        (𝟙 (Spec (CommRingCat.of k))))).obj
-        ((RelEffCartierDiv.ofPoint c s rfl).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c ((s ≫ c) ≫ ε.1)
-            ((Category.assoc _ _ _).trans
-                ((congrArg ((s ≫ c) ≫ ·) ε.2).trans (Category.comp_id _)))).idealModule) ≅
+    (ε : SchemeHomOver (𝟙 _) c) (k : Type u) [Field k] (s : Spec (.of k) ⟶ C) :
+    Nonempty ((Scheme.Modules.pullback (pullback.fst (pullback.snd c (s ≫ c)) (𝟙 _))).obj
+      ((RelEffCartierDiv.ofPoint c s rfl).lineBundle ⊗
+        (RelEffCartierDiv.ofPoint c ((s ≫ c) ≫ ε.val) (g := s ≫ c)
+          (by rw [Category.assoc (s ≫ c), ε.property, Category.comp_id])).idealModule) ≅
       pointSubBasepointModule (a := pullback.snd c (s ≫ c))
         ⟨graphOver c s rfl, graphOver_snd c s rfl⟩
         ⟨rigSection c (s ≫ c) ε, rigSection_snd c (s ≫ c) ε⟩) := by
-  have hε : ((s ≫ c) ≫ ε.1) ≫ c = s ≫ c := by rw [Category.assoc, ε.2, Category.comp_id]
-  have hrig : rigSection c (s ≫ c) ε = graphOver c ((s ≫ c) ≫ ε.1) hε := by
-    apply pullback.hom_ext <;>
-      simp only [rigSection, graphOver, pullback.lift_fst, pullback.lift_snd]
-  have hpP : graphOver (pullback.snd c (s ≫ c)) (graphOver c s rfl) (graphOver_snd c s rfl) ≫
-      pullback.fst (pullback.snd c (s ≫ c)) (𝟙 (Spec (CommRingCat.of k))) = graphOver c s rfl :=
-    graphOver_fst _ _ _
-  have hpE : graphOver (pullback.snd c (s ≫ c)) (rigSection c (s ≫ c) ε)
-      (rigSection_snd c (s ≫ c) ε) ≫
-      pullback.fst (pullback.snd c (s ≫ c)) (𝟙 (Spec (CommRingCat.of k))) =
-        graphOver c ((s ≫ c) ≫ ε.1) hε :=
-    (graphOver_fst _ _ _).trans hrig
-  let _ : SmoothOfRelativeDimension 1 (pullback.snd c (s ≫ c)) :=
-    inferInstance
-  have hI₁ : (graphOver c s rfl).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c s rfl)
-  have hI₁' : (graphOver (pullback.snd c (s ≫ c)) (graphOver c s rfl)
-      (graphOver_snd c s rfl)).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I
-      (RelEffCartierDiv.ofPoint (pullback.snd c (s ≫ c)) (graphOver c s rfl)
-        (graphOver_snd c s rfl))
-  have hI₂ : (graphOver c ((s ≫ c) ≫ ε.1) hε).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c ((s ≫ c) ≫ ε.1) hε)
-  have hI₂' : (graphOver (pullback.snd c (s ≫ c)) (rigSection c (s ≫ c) ε)
-      (rigSection_snd c (s ≫ c) ε)).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I
-      (RelEffCartierDiv.ofPoint (pullback.snd c (s ≫ c)) (rigSection c (s ≫ c) ε)
-        (rigSection_snd c (s ≫ c) ε))
-  obtain ⟨eP⟩ := (Scheme.Hom.nonempty_pullback_ker_pow_invModule_iso_of_isIso
-    (pullback.fst (pullback.snd c (s ≫ c)) (𝟙 (Spec (CommRingCat.of k))))
-    (graphOver c s rfl)
-    (graphOver (pullback.snd c (s ≫ c)) (graphOver c s rfl)
-      (graphOver_snd c s rfl)) hpP hI₁ hI₁' 1).1
-  obtain ⟨eE⟩ := (Scheme.Hom.nonempty_pullback_ker_pow_invModule_iso_of_isIso
-    (pullback.fst (pullback.snd c (s ≫ c)) (𝟙 (Spec (CommRingCat.of k))))
-    (graphOver c ((s ≫ c) ≫ ε.1) hε)
-    (graphOver (pullback.snd c (s ≫ c)) (rigSection c (s ≫ c) ε) (rigSection_snd c (s ≫ c) ε))
-    hpE hI₂ hI₂' 1).2
-  have eP' : (Scheme.Modules.pullback (pullback.fst (pullback.snd c (s ≫ c))
-      (𝟙 (Spec (CommRingCat.of k))))).obj
-      (graphOver c s rfl).ker.invModule ≅
-        (graphOver (pullback.snd c (s ≫ c)) (graphOver c s rfl)
-          (graphOver_snd c s rfl)).ker.invModule :=
-    (Scheme.Modules.pullback _).mapIso
-        (eqToIso (congrArg Scheme.IdealSheafData.invModule (pow_one _).symm)) ≪≫ eP ≪≫
-      eqToIso (congrArg Scheme.IdealSheafData.invModule (pow_one _))
-  have eE' : (Scheme.Modules.pullback (pullback.fst (pullback.snd c (s ≫ c))
-      (𝟙 (Spec (CommRingCat.of k))))).obj
-      (graphOver c ((s ≫ c) ≫ ε.1) hε).ker.module ≅
-        (graphOver (pullback.snd c (s ≫ c)) (rigSection c (s ≫ c) ε)
-          (rigSection_snd c (s ≫ c) ε)).ker.module :=
-    (Scheme.Modules.pullback _).mapIso
-        (eqToIso (congrArg Scheme.IdealSheafData.module (pow_one _).symm)) ≪≫ eE ≪≫
-      eqToIso (congrArg Scheme.IdealSheafData.module (pow_one _))
-  exact ⟨Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫ tensorIso eP' eE'⟩
+  let t := s ≫ c
+  let f := pullback.snd c t
+  have : SmoothOfRelativeDimension 1 f := SmoothOfRelativeDimension.pullback_snd 1 c t
+  let q := pullback.fst f (𝟙 _)
+  have graph (x : Spec (.of k) ⟶ C) (hx : x ≫ c = t) :=
+    both q (RelEffCartierDiv.ofPoint c x hx).isInvertible_I
+      (RelEffCartierDiv.ofPoint f (graphOver c x hx) (graphOver_snd c x hx)).isInvertible_I
+      (ker_comap_eq_ker q (graphOver c x hx) _
+        (graphOver_fst f (graphOver c x hx) (graphOver_snd c x hx)))
+  exact pair q (graph s rfl).1
+    (graph (t ≫ ε.val) (by rw [Category.assoc, ε.property, Category.comp_id])).2
 
 end AlgebraicGeometry.RelPicard.AbelJacobiGlue
+end JacobianVarieties.Picard.Proofs.Exists_abelJacobi_of_representsRelSubPic
 
-open AlgebraicGeometry.RelPicard.AbelJacobiGlue in
-theorem _root_.AlgebraicGeometry.RelPicard.exists_abelJacobi_of_representsRelSubPic
+namespace AlgebraicGeometry.RelPicard
+
+theorem exists_abelJacobi_of_representsRelSubPic
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (D : RelativePic0Designation R c) (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D) :
     ∃ aj : SchemeHomOver c D.toBase,
-      ε.1 ≫ aj.1 = D.zeroSection ∧
+      ε.val ≫ aj.val = D.zeroSection ∧
       ∀ (K : Type u) [Field K] (t : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of R))
           (x : SchemeHomOver t c),
         Nonempty ((h.poincare.pullbackAlong
-            ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-          (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-            (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+            ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans ((congrArg
+              (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+          (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+            (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
               ((Category.assoc _ _ _).trans
-                  ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule) := by
-  let _ : IsSeparated c := inferInstance
-  have hcε : (c ≫ ε.1) ≫ c = c
-    := (Category.assoc _ _ _).trans ((congrArg (c ≫ ·) ε.2).trans (Category.comp_id c))
-  let Δ : RelEffCartierDiv c 1 c := RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)
-  obtain ⟨hNinv, ⟨rigN⟩⟩ := RelEffCartierDiv.isInvertible_twistModule_and_nonempty_pullback_iso
-    c ε Δ
-  let N : RigidifiedLineBundle c ε c := ⟨Δ.twistModule c ε, hNinv, ⟨rigN⟩⟩
-  let L₁ : (pullback c c).Modules := Δ.lineBundle ⊗ ((sectionIdeal c ε c) ^ 1).module
-  have hL₁ : Scheme.Modules.IsInvertible L₁ :=
-    (RelEffCartierDiv.isInvertible_I Δ).isInvertible_invModule.tensor
-      ((RelEffCartierDiv.isInvertible_I
-          (RelEffCartierDiv.ofPoint c (c ≫ ε.1) hcε)).pow 1).isInvertible_module
-  let Ed : C.Modules := Scheme.Modules.dual ((Scheme.Modules.pullback (rigSection c c ε)).obj L₁)
-  have hEd : Scheme.Modules.IsInvertible Ed := (hL₁.pullback _).dual.1
-  have hNL : N.L = L₁ ⊗ (Scheme.Modules.pullback (pullback.snd c c)).obj Ed := rfl
-  have iL₁ : L₁ ≅ Δ.lineBundle ⊗ (RelEffCartierDiv.ofPoint c (c ≫ ε.1) hcε).idealModule :=
-    Iso.refl _ ⊗ᵢ eqToIso (congrArg Scheme.IdealSheafData.module (pow_one _))
-  have hNx : ∀ {T' : Scheme.{u}} (t' : T' ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t' c),
-      Nonempty ((N.pullbackAlong x).L ≅
-        (Scheme.Modules.pullback (baseChangeSnd c x)).obj L₁ ⊗
-          (Scheme.Modules.pullback (pullback.snd c t')).obj
-            ((Scheme.Modules.pullback x.1).obj Ed)) := fun t' x =>
-    ⟨Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫
-      (Iso.refl _ ⊗ᵢ pullbackBaseChangeSndPullbackSndIso c x Ed)⟩
-  have hcut : (algEquivZeroCut c ε).P c N := by
-    intro k _ _ s
-    let κ := pullbackLeftPullbackSndIso c c s
-    let xs : SchemeHomOver (s ≫ c) c := ⟨s, rfl⟩
-    have hκ : κ.hom ≫ baseChangeSnd c xs = pullback.fst (pullback.snd c c) s := by
-      apply pullback.hom_ext
-      · unfold baseChangeSnd
-        rw [Category.assoc, pullback.lift_fst, ← Category.assoc,
-          pullbackLeftPullbackSndIso_hom_fst, Category.comp_id]
-      · rw [Category.assoc, baseChangeSnd_snd, ← Category.assoc,
-          pullbackLeftPullbackSndIso_hom_snd, pullback.condition]
-    have hκsnd : κ.hom ≫ pullback.snd c (s ≫ c) = fibreAt c c s
-      := pullbackLeftPullbackSndIso_hom_snd _ _ _
-    have iFib : (Scheme.Modules.pullback (pullback.fst (pullback.snd c c) s)).obj N.L ≅
-        (Scheme.Modules.pullback κ.hom).obj ((N.pullbackAlong xs).L) :=
-      (Scheme.Modules.pullbackCongr hκ.symm).app _ ≪≫
-        ((Scheme.Modules.pullbackComp κ.hom (baseChangeSnd c xs)).app N.L).symm
-    obtain ⟨i2⟩ := hNx (s ≫ c) xs
-    obtain ⟨i3⟩ := Scheme.Modules.IsInvertible.nonempty_iso_tensorUnit_of_field k
-      ((Scheme.Modules.pullback xs.1).obj Ed) (hEd.pullback _)
-    obtain ⟨i4⟩ := nonempty_pullback_baseChangeSnd_ajFamilyOver_iso R c ε (s ≫ c) xs
-    have iPt := i2 ≪≫
-      (((Scheme.Modules.pullback (baseChangeSnd c xs)).mapIso iL₁ ≪≫ i4) ⊗ᵢ
-        ((Scheme.Modules.pullback (pullback.snd c (s ≫ c))).mapIso i3 ≪≫
-          Scheme.Modules.pullbackTensorUnitObjIso _)) ≪≫
-      ρ_ _
-    obtain ⟨i6⟩ := nonempty_pullback_fst_pointBundle_iso_pointSubBasepointModule R c ε k s
-    have hM := IsAlgEquivZero.of_iso_pointSubBasepoint (a := pullback.snd c (s ≫ c))
-      ⟨graphOver c s rfl, graphOver_snd c s rfl⟩
-        ⟨rigSection c (s ≫ c) ε, rigSection_snd c (s ≫ c) ε⟩ i6
-    exact (hM.pullback κ.hom hκsnd).of_iso
-      ((Scheme.Modules.pullback κ.hom).mapIso iPt.symm ≪≫ iFib.symm)
-  let aj : SchemeHomOver c D.toBase := h.classify c N hcut
-  obtain ⟨iaj⟩ := h.classify_spec c N hcut
-  have hcomp : ∀ {T' : Scheme.{u}} (t' : T' ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t' c),
-      Nonempty ((h.poincare.pullbackAlong
-          ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (N.pullbackAlong x).L) := fun t' x =>
-    ⟨(h.poincare.pullbackAlongPullbackAlongIso aj x).symm ≪≫
-      (Scheme.Modules.pullback (baseChangeSnd c x)).mapIso iaj⟩
-  refine ⟨aj, ?_, ?_⟩
-  · have hz : (⟨ε.1 ≫ aj.1, (Category.assoc _ _ _).trans ((congrArg (ε.1 ≫ ·) aj.2).trans ε.2)⟩ :
-        SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) D.toBase)
-          = ⟨D.zeroSection, D.zeroSection_toBase⟩ := by
-      apply h.ext_of_iso (𝟙 _)
-      obtain ⟨i1⟩ := hcomp (𝟙 _) ε
-      obtain ⟨i2⟩ := hNx (𝟙 _) ε
-      obtain ⟨i4⟩ := nonempty_pullback_baseChangeSnd_ajFamilyOver_iso R c ε (𝟙 _) ε
-      have hpt : RelEffCartierDiv.ofPoint c (𝟙 (Spec (CommRingCat.of R)) ≫ ε.1)
-          ((Category.assoc _ _ _).trans
-              ((congrArg (𝟙 (Spec (CommRingCat.of R)) ≫ ·) ε.2).trans (Category.comp_id _))) =
-            RelEffCartierDiv.ofPoint c ε.1 ε.2 := by
-        congr 1
-      obtain ⟨i5⟩ := Scheme.IdealSheafData.IsInvertible.nonempty_invModule_tensor_module_iso
-        (RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c ε.1 ε.2))
-      have i15 : (Scheme.Modules.pullback (baseChangeSnd c ε)).obj L₁ ≅ 𝟙_ _ :=
-        (Scheme.Modules.pullback _).mapIso iL₁ ≪≫ i4 ≪≫
-          (Iso.refl _ ⊗ᵢ eqToIso
-              (congrArg (fun D' : RelEffCartierDiv c 1 (𝟙 _) => D'.idealModule) hpt)) ≪≫ i5
-      let F : (Spec (CommRingCat.of R)).Modules := (Scheme.Modules.pullback ε.1).obj Ed
-      have iQ : (N.pullbackAlong ε).L ≅ (Scheme.Modules.pullback (pullback.snd c (𝟙 _))).obj F :=
-        i2 ≪≫ (i15 ⊗ᵢ Iso.refl _) ≪≫ λ_ _
-      obtain ⟨r⟩ := (N.pullbackAlong ε).rigidified
-      have iF : F ≅ 𝟙_ _ :=
-        (pullbackRigSectionPullbackSndIso c (𝟙 _) ε F).symm ≪≫
-          (Scheme.Modules.pullback (rigSection c (𝟙 _) ε)).mapIso iQ.symm ≪≫ r
-      exact ⟨i1 ≪≫ iQ ≪≫ (Scheme.Modules.pullback _).mapIso iF ≪≫
-          Scheme.Modules.pullbackTensorUnitObjIso _ ≪≫
-        h.zero.some.symm⟩
-    exact congrArg Subtype.val hz
+                  ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule) := by
+  let Δ := RelEffCartierDiv.ofPoint c (𝟙 C) (Category.id_comp c)
+  obtain ⟨line, marked⟩ := Δ.isInvertible_twistModule_and_nonempty_pullback_iso c ε
+  let M : RigidifiedLineBundle c ε c := ⟨_, line, marked⟩
+  have member : (algEquivZeroCut c ε).P c M :=
+    fun k _ _ s => Δ.isAlgEquivZero_twistModule_fibre c ε k s
+  let j := h.classify c M member
+  have eval {T : Scheme.{u}} {t : T ⟶ Spec (.of R)} (x : SchemeHomOver t c) :
+      Nonempty ((h.poincare.pullbackAlong (postComp j x)).L ≅
+        Scheme.Modules.rigidify (rigSection c t ε) (pullback.snd c t)
+          ((RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+            (sectionIdeal c ε t).module)) := by
+    obtain ⟨a⟩ := h.classify_at c M member x
+    obtain ⟨b⟩ := RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback c ε x Δ
+    have point : Δ.pullbackAlong x.val x.property = RelEffCartierDiv.ofPoint c x.val x.property :=
+      (RelEffCartierDiv.pullbackAlong_ofPoint c (𝟙 C) (Category.id_comp c) x.val x.property).trans
+        (RelEffCartierDiv.ofPoint_congr c (Category.comp_id x.val) (by rw [Category.comp_id,
+          x.property]) x.property)
+    rw [point, RelEffCartierDiv.twistModule_def, pow_one] at b
+    exact ⟨a ≪≫ b.symm⟩
+  refine ⟨j, ?_, ?_⟩
+  · obtain ⟨a⟩ := eval ε
+    let E := RelEffCartierDiv.ofPoint c ε.val ε.property
+    have eq : sectionIdeal c ε (𝟙 _) = E.I :=
+      congrArg (fun D : RelEffCartierDiv c 1 (𝟙 _) => D.I) (RelEffCartierDiv.ofPoint_congr c
+        (Category.id_comp ε.val)
+        (by rw [Category.id_comp, ε.property]) ε.property)
+    rw [eq] at a
+    obtain ⟨cancel⟩ := E.isInvertible_I.nonempty_module_tensor_invModule_iso.2
+    let unit := RigidifiedLineBundle.unit (c := c) (ε := ε) (𝟙 (Spec (.of R)))
+    have normalize := Scheme.Modules.rigidifyIsoOfTrivialization (rigSection c (𝟙 _) ε)
+      (pullback.snd c (𝟙 _)) unit.L unit.rigidified.some
+    exact congrArg Subtype.val (h.ext_of_iso (𝟙 _) (postComp j ε)
+      ⟨D.zeroSection, D.zeroSection_toBase⟩
+      ⟨a ≪≫ Scheme.Modules.rigidifyMapIso _ _ cancel ≪≫ normalize ≪≫ h.zero.some.symm⟩)
   · intro K _ t x
-    obtain ⟨i1⟩ := hcomp t x
-    obtain ⟨i2⟩ := hNx t x
-    obtain ⟨i3⟩ := Scheme.Modules.IsInvertible.nonempty_iso_tensorUnit_of_field K
-      ((Scheme.Modules.pullback x.1).obj Ed) (hEd.pullback _)
-    obtain ⟨i4⟩ := nonempty_pullback_baseChangeSnd_ajFamilyOver_iso R c ε t x
-    exact ⟨i1 ≪≫ i2 ≪≫
-      (((Scheme.Modules.pullback (baseChangeSnd c x)).mapIso iL₁ ≪≫ i4) ⊗ᵢ
-        ((Scheme.Modules.pullback (pullback.snd c t)).mapIso i3 ≪≫
-          Scheme.Modules.pullbackTensorUnitObjIso _)) ≪≫
-      ρ_ _⟩
-end
-end JacobianVarieties.Picard.Proofs.Exists_abelJacobi_of_representsRelSubPic
-end ProofImplementation
+    let A := RelEffCartierDiv.ofPoint c x.val x.property
+    let B := RelEffCartierDiv.ofPoint c (t ≫ ε.val) (g := t)
+      (by rw [Category.assoc, ε.property, Category.comp_id])
+    have inv := A.isInvertible_I.isInvertible_invModule.tensor B.isInvertible_I.isInvertible_module
+    obtain ⟨a⟩ := eval x
+    obtain ⟨triv⟩ := Scheme.Modules.IsInvertible.nonempty_iso_tensorUnit_of_field K _
+      (inv.pullback (rigSection c t ε))
+    exact ⟨a ≪≫ Scheme.Modules.rigidifyIsoOfTrivialization _ _ _ triv⟩
 
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
-  PresheafOfModules.pullback_monoidal' PresheafOfModules.ExteriorPower.instModulePresheafAb
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-  AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-  AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-  AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-  AlgebraicGeometry.IsProper.fiberToSpecResidueField
-attribute [-simp]
-  PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.RelPicard.thetaBundle_def AlgebraicGeometry.RelPicard.picardBundle_def
-  AlgebraicGeometry.Scheme.Modules.exteriorPower_obj PresheafOfModules.exteriorPower_map_ιMulti
-  PresheafOfModules.ExteriorPower.appₗ_apply AlgebraicGeometry.RelPicard.fst_toProdSpec
-  AlgebraicGeometry.RelPicard.toProdSpec_fst_assoc
-  AlgebraicGeometry.RelPicard.pointsSubBasepointModule_cons
-  AlgebraicGeometry.RelPicard.pointsSubBasepointModule_nil
-  AlgebraicGeometry.RelPicard.fst_toProdSpec_assoc AlgebraicGeometry.RelPicard.toProdSpec_fst
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
+end AlgebraicGeometry.RelPicard

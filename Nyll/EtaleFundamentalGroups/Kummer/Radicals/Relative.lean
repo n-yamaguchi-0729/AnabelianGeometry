@@ -58,9 +58,8 @@ theorem isUnit_natCast_of_formallyUnramified_relativeRadical
     have hMap :
         IsUnit (algebraMap T (AdjoinRoot f) (n : T)) :=
       ((Commute.all _ _).isUnit_mul_iff.mp hDerivative).1
-    exact
-      (isUnit_algebraMap_adjoinRoot_X_pow_sub_C_iff
-        (A := T) (a := a) hn (n : T)).mp hMap
+    let : Module.FaithfullyFlat T (AdjoinRoot f) := faithfullyFlat_adjoinRoot_X_pow_sub_C hn a
+    exact (isUnit_map_iff (algebraMap T (AdjoinRoot f)) (n : T)).mp hMap
   exact (isUnit_map_iff (algebraMap A T) (n : A)).mp (by
     simpa using hnT)
 

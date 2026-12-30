@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchange
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.BaseChange
@@ -68,7 +70,7 @@ theorem baseChange_trans (a : IdeleGroup k K) :
   intro u
   apply Units.ext
   have hu : u.restrict K = (u.restrict L).restrict K :=
-    (restrict_restrict (F := K) (E := L) u).symm
+    (AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u).symm
   have h := congrArg
     (fun f : ((u.restrict L).restrict K).adicCompletion →+* u.adicCompletion =>
       f (a ((u.restrict L).restrict K)))

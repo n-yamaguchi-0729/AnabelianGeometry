@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -132,26 +132,14 @@ theorem exists_closedPointSourceNormalization_inertia_wild
     actualNormalizationInertiaGroup_topologicalSpace R F Ω Q
   let iA : (actualNormalizationInertiaGroup A F Ω QA).carrier →ₜ* Gal(Ω/F) :=
     { toMonoidHom := (actualNormalizationInertiaInclusion A F Ω QA).hom'
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   let iR : (actualNormalizationInertiaGroup R F Ω Q).carrier →ₜ* Gal(Ω/F) :=
     { toMonoidHom := (actualNormalizationInertiaInclusion R F Ω Q).hom'
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   have hA : iA.toMonoidHom.range = QA.inertia Gal(Ω/F) := by
-    apply Subgroup.ext
-    intro σ
-    constructor
-    · rintro ⟨τ, rfl⟩
-      exact τ.property
-    · intro hσ
-      exact ⟨⟨σ, hσ⟩, rfl⟩
+    exact Subgroup.range_subtype (QA.inertia Gal(Ω/F))
   have hR : iR.toMonoidHom.range = Q.inertia Gal(Ω/F) := by
-    apply Subgroup.ext
-    intro σ
-    constructor
-    · rintro ⟨τ, rfl⟩
-      exact τ.property
-    · intro hσ
-      exact ⟨⟨σ, hσ⟩, rfl⟩
+    exact Subgroup.range_subtype (Q.inertia Gal(Ω/F))
   refine ⟨QA, hQA, hI, ?_⟩
   exact actualNormalizationWildSubgroup_map_eq_of_inertiaRange_eq
     A F Ω QA r R F Ω Q iA iR (hA.trans (hI.trans hR.symm))

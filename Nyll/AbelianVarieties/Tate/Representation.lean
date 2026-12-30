@@ -1,15 +1,9 @@
 /-
-Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from Anthropic's Fermat's Last Theorem formalization.
-Source: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/Definitions/Def_EllipticCurve_TateModule.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
--- Source: Definitions/Def_EllipticCurve_TateModule.lean, lines 174–195 and 651–657.
 module
 
 public import Nyll.AbelianVarieties.Tate.PrimePower
@@ -18,167 +12,139 @@ public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.CategoryTheory.CofilteredSystem
 public import Mathlib.CategoryTheory.Functor.OfSequence
 
-/-! Algebraic actions and functoriality for prime-power Tate modules. -/
+/-! # Tate module functor and finite conditions -/
 
 @[expose] public section
 
 universe u v w z
 
 namespace TateModule
-
-variable {p : ℕ} {M : Type u} [AddCommGroup M] [Fact p.Prime]
-variable {G : Type v} [Monoid G] [DistribMulAction G M]
-
-variable (p M G) in
-/-- The induced algebraic action on compatible prime-power torsion sequences. -/
-noncomputable def rep : G →* Module.End ℤ_[p] (TateModule p M) where
-  toFun g :=
-    { toFun := fun x => ⟨fun n => g • (x : ℕ → M) n, fun n =>
-        ⟨by
-          change ((p ^ n : ℕ) : ℤ) • DistribSMul.toAddMonoidHom M g ((x : ℕ → M) n) = 0
-          rw [← map_zsmul, torsion, map_zero],
-         by
-          change ((p : ℕ) : ℤ) • DistribSMul.toAddMonoidHom M g ((x : ℕ → M) (n + 1)) = _
-          rw [← map_zsmul, compat]; rfl⟩⟩
-      map_add' := fun x y => Subtype.ext (funext fun n => by
-        change g • ((x + y : TateModule p M) : ℕ → M) n = g • (x : ℕ → M) n + g • (y : ℕ → M) n
-        rw [coe_add, Pi.add_apply, smul_add])
-      map_smul' := fun a x => Subtype.ext (funext fun n => by
-        change g • (((a.appr n : ℕ) : ℤ) • (x : ℕ → M) n) =
-          ((a.appr n : ℕ) : ℤ) • (g • (x : ℕ → M) n)
-        exact map_zsmul (DistribSMul.toAddMonoidHom M g) _ _) }
-  map_one' := LinearMap.ext fun x => Subtype.ext (funext fun n => one_smul G ((x : ℕ → M) n))
-  map_mul' g h := LinearMap.ext fun x => Subtype.ext (funext fun n => mul_smul g h ((x : ℕ → M) n))
-
-@[simp] theorem rep_apply (g : G) (x : TateModule p M) (n : ℕ) :
-    ((rep p M G g x : TateModule p M) : ℕ → M) n = g • (x : ℕ → M) n := rfl
-
-theorem rep_eq_one_of_forall_torsionBy (g : G)
-    (h : ∀ n : ℕ, ∀ m ∈ Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ), g • m = m) :
-    rep p M G g = 1 := by
-  refine LinearMap.ext fun x => Subtype.ext (funext fun n => ?_)
-  rw [rep_apply, one_apply_eq_self]
-  exact h n _ (proj_mem_torsionBy n x)
-
-/-- Under the prime-power torsion cardinality condition, an element acts trivially on the
-Tate module exactly when it fixes every finite prime-power torsion point.
-
-The implication to finite torsion uses the constructed lifts to compatible sequences.
-In particular, this applies to each element of an inertia subgroup. -/
-theorem rep_eq_one_iff_forall_torsionBy (r : ℕ)
-    (hcard : ∀ n : ℕ,
-      Nat.card (Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) = (p ^ n) ^ r) (g : G) :
-    rep p M G g = 1 ↔
-      ∀ n : ℕ, ∀ m ∈ Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ), g • m = m := by
-  constructor
-  · intro hrep n m hm
-    obtain ⟨x, hx⟩ := exists_proj_eq_of_mem_torsionBy p r hcard n m hm
-    have hlevel := congrArg (fun φ : Module.End ℤ_[p] (TateModule p M) =>
-      proj p M n (φ x)) hrep
-    change g • proj p M n x = proj p M n x at hlevel
-    simpa only [hx] using hlevel
-  · exact rep_eq_one_of_forall_torsionBy g
-
-section Functoriality
-
 variable (p : ℕ) [Fact p.Prime] {M : Type u} {N : Type v} [AddCommGroup M] [AddCommGroup N]
 
-/-- An additive map of point groups induces a linear map on their
-actual prime-power Tate modules. -/
+omit [Fact p.Prime] in
+theorem levels {x y : TateModule p M} (h : ∀ n, proj p M n x = proj p M n y) : x = y :=
+  Subtype.ext (funext h)
+
+omit [Fact p.Prime] in
+open CategoryTheory in
+/-- Stable finite-level constraints admit a simultaneous solution. -/
+theorem exists_satisfying (P : ℕ → M → Prop)
+    (finite : ∀ n, Finite (Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ)))
+    (solvable : ∀ n : ℕ, ∃ x : M, ((p ^ n : ℕ) : ℤ) • x = 0 ∧ P n x)
+    (step : ∀ n x, P (n + 1) x → P n ((p : ℤ) • x)) :
+    ∃ x : TateModule p M, ∀ n, P n (proj p M n x) := by
+  let S (n : ℕ) := {a : Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ) // P n a.val}
+  let down (n : ℕ) (a : S (n + 1)) : S n := ⟨mulP p M n a.val, step n _ a.property⟩
+  let diagram : ℕᵒᵖ ⥤ Type u := Functor.ofOpSequence fun n => TypeCat.ofHom (down n)
+  have : ∀ j : ℕᵒᵖ, Finite (diagram.obj j) := by
+    intro j
+    have := finite j.unop
+    exact Finite.of_injective (fun a : S j.unop => a.val) Subtype.val_injective
+  have : ∀ j : ℕᵒᵖ, Nonempty (diagram.obj j) := by
+    intro j
+    obtain ⟨m, killed, ok⟩ := solvable j.unop
+    exact ⟨⟨⟨m, (Submodule.mem_torsionBy_iff _ _).mpr killed⟩, ok⟩⟩
+  obtain ⟨family, natural⟩ := _root_.nonempty_sections_of_finite_inverse_system diagram
+  let a (n : ℕ) : S n := family (Opposite.op n)
+  have coherent (n : ℕ) : down n (a (n + 1)) = a n := by
+    have eq := natural (homOfLE (Nat.le_succ n)).op
+    have transition : diagram.map (homOfLE (Nat.le_succ n)).op = TypeCat.ofHom (down n) :=
+      Functor.ofOpSequence_map_homOfLE_succ _ n
+    rw [transition] at eq
+    exact eq
+  refine ⟨⟨fun n => (a n).val.val, fun n => ⟨?_, ?_⟩⟩, fun n => (a n).property⟩
+  · exact (Submodule.mem_torsionBy_iff _ _).mp (a n).val.property
+  · exact congrArg (fun b : S n => b.val.val) (coherent n)
+
+/-- Postcompose the projections with an additive homomorphism. -/
 def map (f : M →+ N) : TateModule p M →ₗ[ℤ_[p]] TateModule p N where
-  toFun x := ⟨fun n => f ((x : ℕ → M) n), fun n =>
-    ⟨by rw [← map_zsmul, torsion, map_zero],
-      by rw [← map_zsmul, compat]⟩⟩
-  map_add' x y := Subtype.ext (funext fun n => f.map_add _ _)
-  map_smul' a x := Subtype.ext (funext fun n =>
-    map_zsmul f (((a.appr n : ℕ) : ℤ)) ((x : ℕ → M) n))
+  toFun x := ⟨fun n => f (proj p M n x), fun n =>
+    ⟨(map_zsmul f _ _).symm.trans ((congrArg f (torsion x n)).trans f.map_zero),
+      (map_zsmul f _ _).symm.trans (congrArg f (compat x n))⟩⟩
+  map_add' x y := levels p fun n => f.map_add (proj p M n x) (proj p M n y)
+  map_smul' r x := levels p fun n => map_zsmul f ((r.appr n : ℕ) : ℤ) (proj p M n x)
 
 @[simp] theorem map_apply (f : M →+ N) (x : TateModule p M) (n : ℕ) :
-    ((map p f x : TateModule p N) : ℕ → N) n = f ((x : ℕ → M) n) := rfl
+    ((map p f x : TateModule p N) : ℕ → N) n = f ((x : ℕ → M) n) :=
+  rfl
 
-/-- An additive equivalence of actual point groups induces an integral Tate-module equivalence. -/
+theorem undo (e : M ≃+ N) (x : TateModule p M) :
+    map p e.symm.toAddMonoidHom (map p e.toAddMonoidHom x) = x :=
+  levels p fun n => e.symm_apply_apply (proj p M n x)
+
+/-- The linear equivalence on Tate modules induced by an additive equivalence. -/
 def congr (e : M ≃+ N) : TateModule p M ≃ₗ[ℤ_[p]] TateModule p N :=
   { map p e.toAddMonoidHom with
     invFun := map p e.symm.toAddMonoidHom
-    left_inv := fun x => Subtype.ext (funext fun n => e.symm_apply_apply ((x : ℕ → M) n))
-    right_inv := fun x => Subtype.ext (funext fun n => e.apply_symm_apply ((x : ℕ → N) n)) }
+    left_inv := undo p e
+    right_inv := undo p e.symm }
 
-
-/-- A point map that lifts every prime-power torsion point induces a
-surjection of Tate modules when its source torsion levels are finite.
-The lift sets form a finite inverse system; their transitions need not be surjective. -/
 theorem map_surjective_of_surjective_on_torsion (f : M →+ N)
     (hfinite : ∀ n : ℕ, Finite (Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ)))
     (hlift : ∀ (n : ℕ) (y : N), ((p ^ n : ℕ) : ℤ) • y = 0 →
       ∃ x : M, ((p ^ n : ℕ) : ℤ) • x = 0 ∧ f x = y) :
-    Function.Surjective (map p f) := by
-  intro y
-  let D (n : ℕ) := {x : M // ((p ^ n : ℕ) : ℤ) • x = 0 ∧ f x = (y : ℕ → N) n}
-  have hfin : ∀ n, Finite (D n) := by
-    intro n
-    have := hfinite n
-    apply Finite.of_injective
-      (fun x : D n =>
-        (⟨x.val, (Submodule.mem_torsionBy_iff _ _).mpr x.property.1⟩ :
-          Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ)))
-    intro x z h
-    apply Subtype.ext
-    exact congrArg
-      (fun t : Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ) => (t : M)) h
-  have hne : ∀ n, Nonempty (D n) := by
-    intro n
-    obtain ⟨x, hx, hfx⟩ := hlift n ((y : ℕ → N) n) (torsion y n)
-    exact ⟨⟨x, hx, hfx⟩⟩
-  let step (n : ℕ) : D (n + 1) → D n := fun x =>
-    ⟨((p : ℕ) : ℤ) • x.val, by
-      rw [smul_smul, ← Nat.cast_mul, ← pow_succ]
-      exact x.property.1, by
-      rw [map_zsmul, x.property.2, compat]⟩
-  let F : CategoryTheory.Functor (Opposite ℕ) (Type u) :=
-    CategoryTheory.Functor.ofOpSequence (fun n => TypeCat.ofHom (step n))
-  have : ∀ j : Opposite ℕ, Finite (F.obj j) := fun j => hfin j.unop
-  have : ∀ j : Opposite ℕ, Nonempty (F.obj j) := fun j => hne j.unop
-  obtain ⟨s, hs⟩ := _root_.nonempty_sections_of_finite_inverse_system F
-  let x : TateModule p M := ⟨fun n => (s (Opposite.op n)).val, fun n => ⟨
-    (s (Opposite.op n)).property.1, by
-      have hstep := hs (CategoryTheory.homOfLE (Nat.le_add_right n 1)).op
-      have hm : F.map (CategoryTheory.homOfLE (Nat.le_add_right n 1)).op =
-          TypeCat.ofHom (step n) :=
-        CategoryTheory.Functor.ofOpSequence_map_homOfLE_succ _ n
-      rw [hm] at hstep
-      exact congrArg Subtype.val hstep⟩⟩
-  refine ⟨x, ?_⟩
-  apply Subtype.ext
-  funext n
-  exact (s (Opposite.op n)).property.2
+    Function.Surjective (map p f) :=
+  fun y => by
+    obtain ⟨x, hx⟩ := exists_satisfying p (fun n m => f m = (y : ℕ → N) n) hfinite
+      (fun n => hlift n _ (torsion y n))
+      (fun n m hm => (map_zsmul f _ m).trans ((congrArg ((p : ℤ) • ·) hm).trans (compat y n)))
+    exact ⟨x, levels p hx⟩
 
-/-- Tate transport preserves equivariance, including a change of the acting group. -/
+section Action
+variable {p} {G : Type v} [Monoid G] [DistribMulAction G M]
+
+variable (p M G) in
+/-- The representation on the Tate module induced by the group action. -/
+noncomputable def rep : G →* Module.End ℤ_[p] (TateModule p M) where
+  toFun g := map p (DistribSMul.toAddMonoidHom M g)
+  map_one' := LinearMap.ext fun x => levels p fun n => one_smul G (proj p M n x)
+  map_mul' g h := LinearMap.ext fun x => levels p fun n => mul_smul g h (proj p M n x)
+
+@[simp] theorem rep_apply (g : G) (x : TateModule p M) (n : ℕ) :
+    ((rep p M G g x : TateModule p M) : ℕ → M) n = g • (x : ℕ → M) n :=
+  rfl
+
+theorem rep_eq_one_of_forall_torsionBy (g : G)
+    (h : ∀ n : ℕ, ∀ m ∈ Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ), g • m = m) :
+    rep p M G g = 1 :=
+  LinearMap.ext fun x => levels p fun n => h n _ (proj_mem_torsionBy n x)
+
+theorem rep_eq_one_iff_forall_torsionBy (r : ℕ)
+    (hcard : ∀ n : ℕ,
+      Nat.card (Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) = (p ^ n) ^ r) (g : G) :
+    rep p M G g = 1 ↔
+      ∀ n : ℕ, ∀ m ∈ Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ), g • m = m :=
+  by
+    refine ⟨?_, rep_eq_one_of_forall_torsionBy g⟩
+    intro acts n m hm
+    obtain ⟨x, rfl⟩ := exists_proj_eq_of_mem_torsionBy p r hcard n m hm
+    exact congrArg (fun T : Module.End ℤ_[p] (TateModule p M) => proj p M n (T x)) acts
+
+end Action
+
 theorem map_rep {G : Type w} {H : Type z} [Monoid G] [Monoid H]
     [DistribMulAction G M] [DistribMulAction H N]
     (f : M →+ N) (g : G) (h : H) (hf : ∀ m, f (g • m) = h • f m)
     (x : TateModule p M) :
     map p f (rep p M G g x) = rep p N H h (map p f x) :=
-  Subtype.ext (funext fun n => hf ((x : ℕ → M) n))
+  levels p fun n => hf (proj p M n x)
 
-/-- Equivariant comparison of point groups preserves triviality of each Tate operator. -/
+private theorem fixed_transfer {G : Type w} {H : Type z} [Monoid G] [Monoid H]
+    [DistribMulAction G M] [DistribMulAction H N]
+    (e : M ≃+ N) (g : G) (h : H) (he : ∀ m, e (g • m) = h • e m)
+    (fixed : rep p M G g = 1) : rep p N H h = 1 := by
+  apply LinearMap.ext
+  intro y
+  obtain ⟨x, rfl⟩ := (congr p e).surjective y
+  exact (map_rep p e.toAddMonoidHom g h he x).symm.trans
+    (congrArg (fun T : Module.End ℤ_[p] (TateModule p M) => map p e.toAddMonoidHom (T x)) fixed)
+
 theorem rep_eq_one_iff_of_equivariant {G : Type w} {H : Type z} [Monoid G] [Monoid H]
     [DistribMulAction G M] [DistribMulAction H N]
     (e : M ≃+ N) (g : G) (h : H) (he : ∀ m, e (g • m) = h • e m) :
-    rep p M G g = 1 ↔ rep p N H h = 1 := by
-  constructor
-  · intro hg
-    apply LinearMap.ext
-    intro y
-    obtain ⟨x, rfl⟩ := (congr p e).surjective y
-    change rep p N H h (map p e.toAddMonoidHom x) = map p e.toAddMonoidHom x
-    rw [← map_rep p e.toAddMonoidHom g h he, hg, one_apply_eq_self]
-  · intro hh
-    apply LinearMap.ext
-    intro x
-    apply (congr p e).injective
-    change map p e.toAddMonoidHom (rep p M G g x) = map p e.toAddMonoidHom x
-    rw [map_rep p e.toAddMonoidHom g h he, hh, one_apply_eq_self]
-
-end Functoriality
+    rep p M G g = 1 ↔ rep p N H h = 1 :=
+  ⟨fixed_transfer p e g h he, fixed_transfer p e.symm h g (fun y => by
+    apply e.injective
+    rw [he, e.apply_symm_apply, e.apply_symm_apply])⟩
 
 end TateModule

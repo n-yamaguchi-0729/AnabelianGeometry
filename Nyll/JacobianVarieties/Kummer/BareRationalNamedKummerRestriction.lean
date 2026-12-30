@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,15 +73,15 @@ theorem rationalConfiguration_namedKummer_geometricRestriction
         (MG.place_not_mem_openBoundaryPlaces jG)
     let q := arithmeticFundamentalGroupHom k κ (jA ≫ MA.toBase) ξA
     let inc := rationalConfigurationGeometricInclusion k κ s Ω
-    let : MulAction (rootsOfUnity (n : ℕ) κ) ((fiber ξG).obj WG) :=
+    let : MulAction (_root_.rootsOfUnity (n : ℕ) κ) ((fiber ξG).obj WG) :=
       CurveModel.OpenKummer.kummerGeometricRootAction MG (MG.openBoundaryPlaces jG)
         n w jG hjG (MG.place_not_mem_openBoundaryPlaces jG) hnκ ξG
-    ∃ tA : Torsor (rootsOfUnity (n : ℕ) κ) ((fiber ξA).obj WA),
+    ∃ tA : Torsor (_root_.rootsOfUnity (n : ℕ) κ) ((fiber ξA).obj WA),
       ∃ E : (fiber ξG).obj WG ≃ (fiber ξA).obj WA,
-        (∀ (ζ : rootsOfUnity (n : ℕ) κ) x,
+        (∀ (ζ : _root_.rootsOfUnity (n : ℕ) κ) x,
           E (ζ • x) = tA.toMulAction.toSMul.smul ζ (E x)) ∧
         (∀ (g : π₁ᵉᵗ(ξG)) x, E (g • x) = inc g • E x) ∧
-        ∀ (p : π₁ᵉᵗ(ξA)) (ζ : rootsOfUnity (n : ℕ) κ) x,
+        ∀ (p : π₁ᵉᵗ(ξA)) (ζ : _root_.rootsOfUnity (n : ℕ) κ) x,
           p • (tA.toMulAction.toSMul.smul ζ x) =
             tA.toMulAction.toSMul.smul
               (restrictRootsOfUnity (q p).toRingHom (n : ℕ) ζ) (p • x) := by

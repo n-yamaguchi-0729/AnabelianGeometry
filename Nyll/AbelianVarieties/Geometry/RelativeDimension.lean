@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,95 +18,39 @@ public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.AlgebraicCurves.Geometry.Picard.GroupLaw.RelativeGroupLawGrpObj
 
-/-! # Smoothness and relative dimension of group schemes -/
+/-! # Relative dimension of a group scheme -/
 
-@[expose] public section
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_smooth_of_geometricallyReduced_of_locallyOfFiniteType.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace GoodReductionJacobian.RelativeGroupLaw
-
-open AlgebraicGeometry CategoryTheory NeronModelInfra GoodReductionJacobian
+public section
 
 universe u
 
-/-- Geometrically reduced finite-type group schemes over a field are smooth. -/
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
+
+namespace GoodReductionJacobian.RelativeGroupLaw
+
 theorem smooth_of_geometricallyReduced_of_locallyOfFiniteType
     {K : Type u} [Field K] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of K)}
     [GeometricallyReduced f] [LocallyOfFiniteType f] (G : RelativeGroupLaw K f) :
-    Smooth f := by
+    Smooth f :=
   let : GrpObj (Over.mk f) := G.grpObjOverMk
-  exact smooth_of_grpObj f
+  smooth_of_grpObj f
 
-end GoodReductionJacobian.RelativeGroupLaw
-end
+/-- A product presentation of a kernel pair determines the relative dimensions
+of the quotient map and its target. -/
+theorem dimensions_of_kernel_pair {k : Type u} [Field k] {N G Q R : Scheme.{u}}
+    [Nonempty G] {f : G ⟶ Spec (.of k)} {u : N ⟶ Spec (.of k)}
+    {a : R ⟶ N} {b c : R ⟶ G} (product : IsPullback a b u f)
+    {q : G ⟶ Q} [Flat q] [Surjective q] [QuasiCompact q] (pair : IsPullback b c q q)
+    {v : Q ⟶ Spec (.of k)} (over : q ≫ v = f)
+    (g h : ℕ) [SmoothOfRelativeDimension g f] [SmoothOfRelativeDimension h u] :
+    SmoothOfRelativeDimension h q ∧ SmoothOfRelativeDimension (g - h) v ∧ h ≤ g := by
+  have : SmoothOfRelativeDimension h b :=
+    (smoothOfRelativeDimension_isStableUnderBaseChange h).of_isPullback product inferInstance
+  have descent : SmoothOfRelativeDimension h q :=
+    SmoothOfRelativeDimension.of_isPullback_of_flat_of_surjective h pair
+  have : SmoothOfRelativeDimension g (q ≫ v) := over.symm ▸ ‹SmoothOfRelativeDimension g f›
+  exact ⟨descent, SmoothOfRelativeDimension.of_comp_of_surjective_of_field v q g h⟩
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_exists_smoothOfRelativeDimension_of_smooth.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace GoodReductionJacobian.RelativeGroupLaw
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
-universe u
-
-/-- A smooth group scheme over a field has constant relative dimension. -/
-theorem exists_smoothOfRelativeDimension_of_smooth
-    {K : Type u} [Field K] {X : Scheme.{u}} {g : X ⟶ Spec (CommRingCat.of K)} [Smooth g]
-    (L : RelativeGroupLaw K g) :
-    ∃ d : ℕ, SmoothOfRelativeDimension d g :=
-  L.exists_smoothOfRelativeDimension_of_smooth_of_isLocalRing
-
-end GoodReductionJacobian.RelativeGroupLaw
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_smoothOfRelativeDimension_of_isPullback_action_of_surjective.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace GoodReductionJacobian.RelativeGroupLaw
-
-universe u
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
-/-- A flat quotient by a smooth subgroup has the expected relative dimension. -/
 theorem smoothOfRelativeDimension_of_isPullback_action_of_surjective
     (k : Type u) [Field k] {G : Scheme.{u}} (f : G ⟶ Spec (CommRingCat.of k))
     (L : RelativeGroupLaw k f)
@@ -115,19 +60,9 @@ theorem smoothOfRelativeDimension_of_isPullback_action_of_surjective
     {Q : Scheme.{u}} (fQ : Q ⟶ Spec (CommRingCat.of k)) (q : G ⟶ Q) (hq : q ≫ fQ = f)
     [Flat q] [LocallyOfFinitePresentation q] [Surjective q] [QuasiCompact q]
     (hR : IsPullback (CategoryTheory.Limits.pullback.snd (i ≫ f) f) (L.action i) q q) :
-    SmoothOfRelativeDimension h q ∧ SmoothOfRelativeDimension (g - h) fQ ∧ h ≤ g := by
-  have hbc : MorphismProperty.IsStableUnderBaseChange (@SmoothOfRelativeDimension h) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange h
-  have h1 : SmoothOfRelativeDimension h (pullback.snd (i ≫ f) f) :=
-    hbc.of_isPullback (IsPullback.of_hasPullback (i ≫ f) f) inferInstance
-  have hq' : SmoothOfRelativeDimension h q :=
-    AlgebraicGeometry.SmoothOfRelativeDimension.of_isPullback_of_flat_of_surjective h hR
-  have : Nonempty G := Nonempty.map i.base inferInstance
-  have : SmoothOfRelativeDimension g (q ≫ fQ) := by rw [hq]; infer_instance
-  have : SmoothOfRelativeDimension h q := hq'
-  obtain ⟨hQ, hle⟩ :=
-    AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_of_surjective_of_field fQ q g h
-  exact ⟨hq', hQ, hle⟩
+    SmoothOfRelativeDimension h q ∧ SmoothOfRelativeDimension (g - h) fQ ∧ h ≤ g :=
+  by
+    have : Nonempty G := Nonempty.map i.base inferInstance
+    exact dimensions_of_kernel_pair (IsPullback.of_hasPullback (i ≫ f) f) hR hq g h
 
 end GoodReductionJacobian.RelativeGroupLaw
-end

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -174,9 +174,7 @@ private theorem normalized_primaryParameter_of_original
     let p := arithmeticProPMetabelianProjection ell q
     let qV := rationalConfigurationArithmeticProjection L κ s Ω
     let : CompactSpace qV.toMonoidHom.ker := by
-      let : T1Space Gal(κ/L) :=
-        @T2Space.t1Space Gal(κ/L) (krullTopology L κ)
-          (krullTopology_t2 (K := L) (L := κ))
+      let : T1Space Gal(κ/L) := intermediateGaloisT1 L
       exact ContinuousMonoidHom.compactSpace_ker qV
     let r := rationalConfigurationRetainedProjection L κ s Ω ell
     ∀ (_hAmbient : namedBaseTransportAmbientAlgebra B.symm Ω = P.functionAlgebra)
@@ -229,7 +227,9 @@ private theorem exists_conjugacy_equation {G Γ T : Type*} [Group G] [Group Γ]
   obtain ⟨d, hd⟩ := h
   exact ⟨d.val, d.property, hd⟩
 
-private theorem genusZeroCurveIso_of_normalizedModels
+section
+
+variable
     (k : Type) [Field k] [CharZero k] [Field.FG k]
     (X Y : GenusZeroHyperbolicCurve k)
     {Λ₁ Λ₂ : Type} [Field Λ₁] [Field Λ₂] [IsSepClosed Λ₁] [IsSepClosed Λ₂]
@@ -240,7 +240,11 @@ private theorem genusZeroCurveIso_of_normalizedModels
     (A : GenusZeroFiniteRationalModel k E X.compactificationToBase X.openCurve)
     (B : GenusZeroFiniteRationalModel k E Y.compactificationToBase Y.openCurve)
     (P : GenusZeroPeripheralModel X x (AlgebraicClosure X.toScheme.functionField))
-    (Q : GenusZeroPeripheralModel Y y (AlgebraicClosure Y.toScheme.functionField)) :
+    (Q : GenusZeroPeripheralModel Y y (AlgebraicClosure Y.toScheme.functionField))
+
+/-- Reconstruction from normalized models, with the Galois action and the multiplier
+both transported along the original boundary matching. -/
+private abbrev NormalizedModelRealization : Prop :=
     let κ := AlgebraicClosure k
     let M := projectiveLineRatFuncModel κ
     let Φ₀ := ((P.markedPointChange ell).symm.trans Φ).trans (Q.markedPointChange ell)
@@ -265,23 +269,17 @@ private theorem genusZeroCurveIso_of_normalizedModels
           (Q.retainedBoundaryParameter ell (τ w) (e (Multiplicative.ofAdd (u.val * z)))).val) →
       MatchedFiniteModelRadicalData k κ E (ell ^ cyclicKummerExponent ell)
         X.compactificationToBase Y.compactificationToBase X.openCurve Y.openCurve A B τE →
-      ∃ I : X.toScheme ≅ Y.toScheme, X.Realizes Y x y ell I Φ := by
+      ∃ I : X.toScheme ≅ Y.toScheme, X.Realizes Y x y ell I Φ
+
+private theorem genusZeroCurveIso_of_normalizedModels :
+    NormalizedModelRealization k X Y x y ell Φ E A B P Q := by
+  unfold NormalizedModelRealization
   classical
   intro κ M Φ₀ j₁ j₂ hP hQ τ e u d₁ d₂ τE hGalE hParameter hR
   let Ω₁ := AlgebraicClosure X.toScheme.functionField
   let Ω₂ := AlgebraicClosure Y.toScheme.functionField
-  let xGeom : Spec (.of Ω₁) ⟶ X.geometricScheme := by
-    let : Algebra X.geometricScheme.functionField Ω₁ := P.functionAlgebra
-    exact X.geometricScheme.genericExtensionMorphism Ω₁
-  let yGeom : Spec (.of Ω₂) ⟶ Y.geometricScheme := by
-    let : Algebra Y.geometricScheme.functionField Ω₂ := Q.functionAlgebra
-    exact Y.geometricScheme.genericExtensionMorphism Ω₂
-  let p := arithmeticProPMetabelianProjection ell
-    (arithmeticFundamentalGroupHom k κ X.toBase
-      (xGeom ≫ pullback.snd (specMap k κ) X.toBase))
-  let q := arithmeticProPMetabelianProjection ell
-    (arithmeticFundamentalGroupHom k κ Y.toBase
-      (yGeom ≫ pullback.snd (specMap k κ) Y.toBase))
+  let p := X.metabelianMarking P.arithmeticPoint ell
+  let q := Y.metabelianMarking Q.arithmeticPoint ell
   let l₁ := finiteRationalModelBoundaryLabels k E κ X.toBase A.labels A.openIso A.openBase
   let l₂ := finiteRationalModelBoundaryLabels k E κ Y.toBase B.labels B.openIso B.openBase
   let σ := finiteRationalModelBoundaryMatching k E κ
@@ -388,16 +386,10 @@ private theorem genusZeroCurveIso_of_normalizedModels
     exact h
   have hτL (w : M.openBoundaryPlaces P.chart) : place₂ (τ w) = τL (place₁ w) :=
     (hρ₂ (τ w)).trans ((hFiniteMatching w).trans (congrArg τL (hρ₁ w).symm))
-  let side₁ := @normalized_primaryParameter_of_original k _ _ X Λ₁ Ω₁ _ _ _ _ _ _ x P
-  let side₂ := @normalized_primaryParameter_of_original k _ _ Y Λ₂ Ω₂ _ _ _ _ _ _ y Q
-  let compare₁ := @side₁ L.toIntermediateField ‹Field.FG L› (inferInstance : Infinite L)
-    ‹IsSepClosure L κ› ‹IsAlgClosure L κ› AL.labels
-    AL.card_ge_three BLκ₁ AV₁ hV₁ ell ‹Fact ell.Prime›
-  let compare₂ := @side₂ L.toIntermediateField ‹Field.FG L› (inferInstance : Infinite L)
-    ‹IsSepClosure L κ› ‹IsAlgClosure L κ› BL.labels
-    BL.card_ge_three BLκ₂ AV₂ hV₂ ell ‹Fact ell.Prime›
-  let hSide₁ := compare₁ hAmbient₁ hCoeff₁ H₁ hH₁ hJ₁ HL ιL hιL S₁ c₁ δ₁ hδ₁ huv₁ hmk₁ e
-  let hSide₂ := compare₂ hAmbient₂ hCoeff₂ H₂ hH₂ hJ₂ HL ιL hιL S₂ c₂ δ₂ hδ₂ huv₂ hmk₂ e
+  let hSide₁ := normalized_primaryParameter_of_original P L.toIntermediateField AL.labels
+    AL.card_ge_three BLκ₁ ell hAmbient₁ hCoeff₁ H₁ hH₁ hJ₁ HL ιL hιL S₁ c₁ δ₁ hδ₁ huv₁ hmk₁ e
+  let hSide₂ := normalized_primaryParameter_of_original Q L.toIntermediateField BL.labels
+    BL.card_ge_three BLκ₂ ell hAmbient₂ hCoeff₂ H₂ hH₂ hJ₂ HL ιL hιL S₂ c₂ δ₂ hδ₂ huv₂ hmk₂ e
   have hNative : RationalConfigurationPrimaryMultiplier L κ AL.labels BL.labels Ω₁ Ω₂ ell
       βL τL e uL := by
     unfold RationalConfigurationPrimaryMultiplier
@@ -409,17 +401,15 @@ private theorem genusZeroCurveIso_of_normalizedModels
     with_reducible refine atPlaces ?_ ?_ ?_
     · intro w z
       have h := hSide₁ w z
-      dsimp only [p, f₀, v₁, place₁] at h ⊢
-      delta GenusZeroPeripheralModel.arithmeticPoint
-        GenusZeroHyperbolicCurve.metabelianMarking at h
-      dsimp only [xGeom, yGeom] at h ⊢
+      dsimp +instances only
+        [p, f₀, v₁, place₁, GenusZeroHyperbolicCurve.metabelianMarking,
+          GenusZeroPeripheralModel.arithmeticPoint] at h ⊢
       with_reducible exact h
     · intro w z
       have h := hSide₂ w z
-      dsimp only [q, g₀, v₂, place₂] at h ⊢
-      delta GenusZeroPeripheralModel.arithmeticPoint
-        GenusZeroHyperbolicCurve.metabelianMarking at h
-      dsimp only [xGeom, yGeom] at h ⊢
+      dsimp +instances only
+        [q, g₀, v₂, place₂, GenusZeroHyperbolicCurve.metabelianMarking,
+          GenusZeroPeripheralModel.arithmeticPoint] at h ⊢
       with_reducible exact h
     · intro w z
       have h := hOld w z
@@ -431,43 +421,27 @@ private theorem genusZeroCurveIso_of_normalizedModels
       (tL.injective.ne (by decide)) (tL.injective.ne (by decide)) (tL.injective.ne (by decide))
       hzero hinfinity hone hzero' hinfinity' hone' ell r₀ hm hRoots βL e uL hNative
   have hχ₁ : v₁ = cyclotomicCharacter κ ell
-      (rationalConfigurationChosenKummerLabel L κ AL.labels Ω₁).toRingEquiv := by
-    let : Algebra k Ω₁ := P.baseAlgebra
-    let : Algebra κ Ω₁ := P.coefficientAlgebra
-    let : IsScalarTower k κ Ω₁ := P.coefficientTower
-    exact aligned_constantCover_cyclotomic_eq_chosenKummerLabel k L κ Ω₁ X.toBase
-      P.arithmeticPoint P.arithmeticCoefficient P.arithmeticAlignment AL.labels hCoeff₁ ell
+      (rationalConfigurationChosenKummerLabel L κ AL.labels Ω₁).toRingEquiv :=
+    aligned_constantCover_cyclotomic_eq_chosenKummerLabel k L κ Ω₁
+      (Ak := P.baseAlgebra) (Aκ := P.coefficientAlgebra) (tk := P.coefficientTower)
+      X.toBase P.arithmeticPoint P.arithmeticCoefficient P.arithmeticAlignment AL.labels hCoeff₁ ell
   have hχ₂ : v₂ = cyclotomicCharacter κ ell
-      (rationalConfigurationChosenKummerLabel L κ BL.labels Ω₂).toRingEquiv := by
-    let : Algebra k Ω₂ := Q.baseAlgebra
-    let : Algebra κ Ω₂ := Q.coefficientAlgebra
-    let : IsScalarTower k κ Ω₂ := Q.coefficientTower
-    exact aligned_constantCover_cyclotomic_eq_chosenKummerLabel k L κ Ω₂ Y.toBase
-      Q.arithmeticPoint Q.arithmeticCoefficient Q.arithmeticAlignment BL.labels hCoeff₂ ell
-  rw [← hχ₂, ← hχ₁] at hUnit
+      (rationalConfigurationChosenKummerLabel L κ BL.labels Ω₂).toRingEquiv :=
+    aligned_constantCover_cyclotomic_eq_chosenKummerLabel k L κ Ω₂
+      (Ak := Q.baseAlgebra) (Aκ := Q.coefficientAlgebra) (tk := Q.coefficientTower)
+      Y.toBase Q.arithmeticPoint Q.arithmeticCoefficient Q.arithmeticAlignment BL.labels hCoeff₂ ell
   have hu : u = 1 := by
-    calc
-      u = v₂ * uL * v₁⁻¹ := by dsimp only [uL]; group
-      _ = 1 := hUnit
-  have hpro₁ : j₁ ≫ P.properIso.hom ≫ pullback.fst X.compactificationToBase (specMap k κ) =
-      pullback.snd (specMap k κ) X.toBase ≫ X.openCurve.ι := by
-    rw [← hP]
-    exact P.chartProjection
-  have hpro₂ : j₂ ≫ Q.properIso.hom ≫ pullback.fst Y.compactificationToBase (specMap k κ) =
-      pullback.snd (specMap k κ) Y.toBase ≫ Y.openCurve.ι := by
-    rw [← hQ]
-    exact Q.chartProjection
-  have hbase₁ : j₁ ≫ M.toBase = pullback.fst (specMap k κ) X.toBase := by
-    rw [← hP]
-    exact P.chartBase
-  have hbase₂ : j₂ ≫ M.toBase = pullback.fst (specMap k κ) Y.toBase := by
-    rw [← hQ]
-    exact Q.chartBase
+    rw [← hχ₂, ← hχ₁] at hUnit
+    simpa only [uL, mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left] using hUnit
   obtain ⟨I, hI, _, K, hK, hChart, hPlace, _⟩ :=
     exists_descended_normalizedFiniteModelProjectiveReconstruction
     k E L κ X.compactificationToBase Y.compactificationToBase X.openCurve Y.openCurve
     A A' B B' P.arithmeticPoint P.properIso Q.properIso P.properBase Q.properBase
-    hpro₁ hpro₂ hbase₁ hbase₂ τE σ hσ hGalE σ' a b hσ' F G hFA hGB hF hG H hH J hJ hJchart
+    (by have h := P.chartProjection; rw [hP] at h; exact h)
+    (by have h := Q.chartProjection; rw [hQ] at h; exact h)
+    (by have h := P.chartBase; rw [hP] at h; exact h)
+    (by have h := Q.chartBase; rw [hQ] at h; exact h)
+    τE σ hσ hGalE σ' a b hσ' F G hFA hGB hF hG H hH J hJ hJchart
   let C := pairLinearCoordinateIso K
   let Iκ := coefficientBaseChangeSchemeIso (specMap k κ) X.toBase Y.toBase I hI
   have hChart₀ : Iκ.hom ≫ Q.chart = P.chart ≫ C.hom := by
@@ -489,17 +463,15 @@ private theorem genusZeroCurveIso_of_normalizedModels
     (_hQ₁ := P.boundaryPrimeFamily.property) (_hQ₂ := Q.boundaryPrimeFamily.property) τ hPlace₀
     HL ιL hιL S₂ (Q.center_eq_bot ell hthree) e u hu Φ ?_⟩
   intro v
-  let f (z : ℤ_[ell]) := Φ₀.val (P.retainedBoundaryParameter ell v
-    (e (Multiplicative.ofAdd z))).val
-  let g (z : ℤ_[ell]) := (Q.retainedBoundaryParameter ell (τ v)
-    (e (Multiplicative.ofAdd (u.val * z)))).val
-  have hConjugacy := exists_conjugacy_equation q f g (hParameter v)
-  dsimp only [q, yGeom, f, g, Φ₀] at hConjugacy
+  have hConjugacy := exists_conjugacy_equation q _ _ (hParameter v)
+  dsimp only [q, Φ₀] at hConjugacy
   unfold GenusZeroPeripheralModel.retainedBoundaryParameter at hConjugacy
   delta GenusZeroPeripheralModel.arithmeticPoint GenusZeroPeripheralModel.markedPointChange
-    at hConjugacy
+    GenusZeroHyperbolicCurve.metabelianMarking at hConjugacy
   dsimp +instances only at hConjugacy ⊢
   with_reducible exact hConjugacy
+
+end
 
 /-- The prescribed marked metabelian isomorphism admits a realization on
 the original genus-zero curves at the originally specified points. -/

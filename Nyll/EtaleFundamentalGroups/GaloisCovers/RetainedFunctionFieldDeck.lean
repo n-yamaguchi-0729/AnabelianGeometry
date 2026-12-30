@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,9 +51,8 @@ theorem exists_retainedFunctionFieldDeck
           ρ.comp m = finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom xi W hW w ∧
           ∀ x, d (ρ x) = χ x := by
   obtain ⟨hW, d, hD⟩ := exists_functionFieldDeckEquiv_of_torsor xi W A w
-  let : IsGalois W := hW
-  let : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
-  let : Algebra X.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
+  refine ⟨hW, ?_⟩
+  intro galW intW algW
   let ρ₀ := finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom xi W hW w
   let ρ := d.symm.toMonoidHom.comp χ
   have hrep (g : π₁ᵉᵗ(xi)) : ρ (m g) = ρ₀ g := by
@@ -64,7 +63,7 @@ theorem exists_retainedFunctionFieldDeck
     obtain ⟨g, rfl⟩ :=
       finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom_surjective xi W hW w x
     exact ⟨m g, hrep g⟩
-  exact ⟨hW, d, ρ, hsurj, MonoidHom.ext hrep, fun x => d.apply_symm_apply (χ x)⟩
+  exact ⟨d, ρ, hsurj, MonoidHom.ext hrep, fun x => d.apply_symm_apply (χ x)⟩
 
 /-- The pointed original finite field quotient, once factored through a
 retained group, still evaluates absolute representatives by their literal
@@ -93,10 +92,7 @@ theorem retainedFunctionFieldDeck_comp_absoluteGeneric
       (fiberObjEquivHom (ξ F Ω ≫ U.genericExtensionMorphism F) W x)
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower F L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (j.commutes z).symm
+    let : IsScalarTower F L Ω := IsScalarTower.of_algHom j
     ∀ ρ : P →* Gal(L/F),
       ρ.comp m = finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom
         (U.genericExtensionMorphism Ω) W hW w →

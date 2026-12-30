@@ -48,7 +48,7 @@ theorem finiteNorm_range_eq_of_algEquiv (φ : L ≃ₐ[K] M) :
     IsScalarTower.of_algebraMap_eq (fun x => (φ.commutes x).symm)
   have hkLM : IsScalarTower k L M := IsScalarTower.to₁₃₄ k K L M
   let φL : L ≃ₐ[L] M :=
-    AlgEquiv.ofRingEquiv (R := L) (f := φ.toRingEquiv) (fun _ => rfl)
+    AlgEquiv.ofCommutes (R := L) φ.toRingEquiv (fun _ => rfl)
   have hLMfinite : FiniteDimensional L M := φL.toLinearEquiv.finiteDimensional
   have hdegree : Module.finrank L M = 1 :=
     Algebra.finrank_eq_one_iff_bijective_algebraMap.mpr φ.bijective
@@ -93,7 +93,7 @@ theorem norm_range_eq_of_algEquiv (φ : L ≃ₐ[K] M) :
     IsScalarTower.of_algebraMap_eq (fun x => (φ.commutes x).symm)
   have hkLM : IsScalarTower k L M := IsScalarTower.to₁₃₄ k K L M
   let φL : L ≃ₐ[L] M :=
-    AlgEquiv.ofRingEquiv (R := L) (f := φ.toRingEquiv) (fun _ => rfl)
+    AlgEquiv.ofCommutes (R := L) φ.toRingEquiv (fun _ => rfl)
   have hLMfinite : FiniteDimensional L M := φL.toLinearEquiv.finiteDimensional
   have hLMsep : Algebra.IsSeparable L M := AlgEquiv.Algebra.isSeparable φL
   have hdegree : Module.finrank L M = 1 :=

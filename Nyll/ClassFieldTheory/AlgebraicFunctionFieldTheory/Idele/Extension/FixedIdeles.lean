@@ -74,8 +74,8 @@ variable [Algebra.IsSeparable K L]
     [HasPrincipalDivisors k K] [HasPrincipalDivisors k L]
 
 private theorem completionTraceOver_sum_diagonal (v : Place k K) (x : L) :
-    (∑ u : v.fiberOver L, completionTraceOver v u.1
-      ((Place.mem_fiberOver v).mp u.2) (algebraMap L u.1.adicCompletion x)) =
+    (∑ u : v.fiberOver L, completionTraceOver v u.val
+      ((Place.mem_fiberOver v).mp u.property) (algebraMap L u.val.adicCompletion x)) =
       algebraMap K v.adicCompletion (Algebra.trace K L x) := by
   classical
   rw [AlgebraicCurve.completionTraceSum_of_isSeparable
@@ -93,31 +93,31 @@ variable [IsGalois K L]
 /-- The sum of local traces, included into an extending completion, is the sum
 of the actual completed Galois conjugates of arbitrary fiber components. -/
 theorem completionTraceSum_eq_sum_algAut (w : Place k L)
-    (x : (u : (w.restrict K).fiberOver L) → u.1.adicCompletion) :
+    (x : (u : (w.restrict K).fiberOver L) → u.val.adicCompletion) :
     AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl
         (∑ u : (w.restrict K).fiberOver L,
-          completionTraceOver (w.restrict K) u.1
-            ((Place.mem_fiberOver (w.restrict K)).mp u.2) (x u)) =
+          completionTraceOver (w.restrict K) u.val
+            ((Place.mem_fiberOver (w.restrict K)).mp u.property) (x u)) =
       ∑ σ : L ≃ₐ[K] L,
         (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ w).symm
           (x (conjugateFiberPoint σ w)) := by
   classical
-  have h : (fun x : (u : (w.restrict K).fiberOver L) → u.1.adicCompletion =>
+  have h : (fun x : (u : (w.restrict K).fiberOver L) → u.val.adicCompletion =>
       AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl
         (∑ u : (w.restrict K).fiberOver L,
-          completionTraceOver (w.restrict K) u.1
-            ((Place.mem_fiberOver (w.restrict K)).mp u.2) (x u))) =
-      (fun x : (u : (w.restrict K).fiberOver L) → u.1.adicCompletion =>
+          completionTraceOver (w.restrict K) u.val
+            ((Place.mem_fiberOver (w.restrict K)).mp u.property) (x u))) =
+      (fun x : (u : (w.restrict K).fiberOver L) → u.val.adicCompletion =>
         ∑ σ : L ≃ₐ[K] L,
           (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ w).symm
             (x (conjugateFiberPoint σ w))) := by
     apply (denseRange_pi_placeCompletion
-      (fun u : (w.restrict K).fiberOver L => u.1) Subtype.val_injective).equalizer
+      (fun u : (w.restrict K).fiberOver L => u.val) Subtype.val_injective).equalizer
     · apply (AlgebraicCurve.Place.continuous_completionMapOver (w.restrict K) w rfl).comp
       apply continuous_finsetSum Finset.univ
       intro u _
-      exact (continuous_completionTraceOver (w.restrict K) u.1
-        ((Place.mem_fiberOver (w.restrict K)).mp u.2)).comp (continuous_apply u)
+      exact (continuous_completionTraceOver (w.restrict K) u.val
+        ((Place.mem_fiberOver (w.restrict K)).mp u.property)).comp (continuous_apply u)
     · apply continuous_finsetSum Finset.univ
       intro σ _
       exact (continuous_placeCompletionRingEquiv_symm
@@ -126,9 +126,9 @@ theorem completionTraceSum_eq_sum_algAut (w : Place k L)
     · funext t
       change AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl
           (∑ u : (w.restrict K).fiberOver L,
-            completionTraceOver (w.restrict K) u.1
-              ((Place.mem_fiberOver (w.restrict K)).mp u.2)
-              (algebraMap L u.1.adicCompletion t)) = _
+            completionTraceOver (w.restrict K) u.val
+              ((Place.mem_fiberOver (w.restrict K)).mp u.property)
+              (algebraMap L u.val.adicCompletion t)) = _
       rw [completionTraceOver_sum_diagonal, AlgebraicCurve.Place.completionMapOver_algebraMap,
         trace_eq_sum_automorphisms, map_sum]
       apply Finset.sum_congr rfl
@@ -144,9 +144,9 @@ theorem completionTraceSum_eq_sum_algAut (w : Place k L)
 /-- A trace-weighted component in the actual base completion. -/
 def descentComponent (a : IdeleGroup k L) (y : L) (v : Place k K) :
     v.adicCompletion :=
-  ∑ u : v.fiberOver L, completionTraceOver v u.1
-    ((Place.mem_fiberOver v).mp u.2)
-    (algebraMap L u.1.adicCompletion y * (a u.1 : u.1.adicCompletion))
+  ∑ u : v.fiberOver L, completionTraceOver v u.val
+    ((Place.mem_fiberOver v).mp u.property)
+    (algebraMap L u.val.adicCompletion y * (a u.val : u.val.adicCompletion))
 
 /-- A trace-one coefficient reconstructs every component of a fixed idele. -/
 theorem completionMap_descentComponent (a : IdeleGroup k L)
@@ -160,8 +160,8 @@ theorem completionMap_descentComponent (a : IdeleGroup k L)
   calc
     (∑ σ : L ≃ₐ[K] L,
         (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ w).symm
-          (algebraMap L (conjugateFiberPoint σ w).1.adicCompletion y *
-            (a (conjugateFiberPoint σ w).1 : (conjugateFiberPoint σ w).1.adicCompletion))) =
+          (algebraMap L (conjugateFiberPoint σ w).val.adicCompletion y *
+            (a (conjugateFiberPoint σ w).val : (conjugateFiberPoint σ w).val.adicCompletion))) =
         ∑ σ : L ≃ₐ[K] L, algebraMap L w.adicCompletion (σ y) *
           (a w : w.adicCompletion) := by
       apply Finset.sum_congr rfl
@@ -212,7 +212,7 @@ theorem exists_baseChange_of_algAut_fixed (a : IdeleGroup k L)
     apply Units.ext
     exact completionMap_descentComponent a ha y hy w
   have hbad : {w : Place k L | a w ∉ w.adicCompletionIntegers.units}.Finite :=
-    Filter.eventually_cofinite.mp a.2
+    Filter.eventually_cofinite.mp a.property
   have haway : ∀ᶠ v : Place k K in Filter.cofinite,
       v ∉ (fun w : Place k L => w.restrict K) ''
         {w : Place k L | a w ∉ w.adicCompletionIntegers.units} :=

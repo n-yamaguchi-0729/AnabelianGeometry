@@ -43,7 +43,7 @@ def affineMorphismAlgEquiv (f : A ⟶ Spec (.of R)) (sigma : A ≅ A)
     Γ(A, ⊤) ≃ₐ[R] Γ(A, ⊤) := by
   intro hAlgebra
   let e := (Scheme.Γ.mapIso sigma.op).commRingCatIsoToRingEquiv
-  refine { e with commutes' := ?_ }
+  refine AlgEquiv.ofCommutes e ?_
   intro r
   have h : f.appTop ≫ sigma.hom.appTop = f.appTop := by
     rw [← Scheme.Hom.comp_appTop, hsigma]

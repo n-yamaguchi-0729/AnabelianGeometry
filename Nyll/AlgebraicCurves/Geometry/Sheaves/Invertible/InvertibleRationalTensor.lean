@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -118,7 +118,7 @@ private theorem tensorFrameRationalRatio_independent
   obtain ⟨x⟩ := (show Nonempty U from inferInstance)
   obtain ⟨y⟩ := (show Nonempty V from inferInstance)
   obtain ⟨z, hz⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen
-    ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
+    ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
   have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨z, hz⟩⟩
   let a : U ⊓ V ≤ U := inf_le_left
   let b : U ⊓ V ≤ V := inf_le_right

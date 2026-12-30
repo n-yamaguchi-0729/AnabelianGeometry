@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,7 @@ variable
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F X.functionField]
     (hfield : algebraMap F X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -69,12 +69,7 @@ theorem boundaryInertia_conjugate_eq_topologicalClosure_zpowers
       (genericPlaceInertia X p.val (Q p)).map (MulAut.conj a).toMonoidHom := by
     rw [← boundaryPlaceInertiaLift_range M j hj hfield Q p]
     change (c.comp f).toMonoidHom.range = f.toMonoidHom.range.map c.toMonoidHom
-    ext b
-    constructor
-    · rintro ⟨s, rfl⟩
-      exact ⟨f s, ⟨s, rfl⟩, rfl⟩
-    · rintro ⟨s, ⟨r, rfl⟩, rfl⟩
-      exact ⟨r, rfl⟩
+    exact MonoidHom.range_comp c.toMonoidHom f.toMonoidHom
   exact ⟨(c.comp f) t,
     (topologicalClosure_zpowers_image_eq_range (c.comp f) t ht).trans hrange⟩
 

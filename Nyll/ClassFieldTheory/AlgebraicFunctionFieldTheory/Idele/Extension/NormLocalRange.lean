@@ -52,12 +52,13 @@ theorem norm_component_mem_localNorm_range (w : Place k L) (b : IdeleGroup k L) 
   rw [normComponent_apply]
   apply Subgroup.prod_mem
   intro u _
-  have hr := localNormOver_range_eq (w.restrict K) u.1 w
-    ((Place.mem_fiberOver (w.restrict K)).mp u.2) rfl
-  exact hr ▸ (show localNormOver (w.restrict K) u.1
-    ((Place.mem_fiberOver (w.restrict K)).mp u.2) (b u.1) ∈
-      (localNormOver (w.restrict K) u.1 ((Place.mem_fiberOver (w.restrict K)).mp u.2)).range
-    from ⟨b u.1, rfl⟩)
+  have hr := localNormOver_range_eq (w.restrict K) u.val w
+    ((Place.mem_fiberOver (w.restrict K)).mp u.property) rfl
+  exact hr ▸ (show localNormOver (w.restrict K) u.val
+    ((Place.mem_fiberOver (w.restrict K)).mp u.property) (b u.val) ∈
+      (localNormOver (w.restrict K) u.val ((Place.mem_fiberOver
+        (w.restrict K)).mp u.property)).range
+    from ⟨b u.val, rfl⟩)
 
 variable [HasPrincipalDivisors k K]
 

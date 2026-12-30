@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,7 +54,8 @@ theorem ellAdicH0LinearEquiv_cupUnit :
         _ = (constantH0Equiv X (ellPowerCoefficients ℓ n)
             (finiteLevelCupUnit X ℓ n)).down :=
           ellAdicH0LinearEquiv_reduction X ℓ (ellAdicCupUnit X ℓ) n
-        _ = 1 := congrArg ULift.down (finiteLevelCupUnit_constantH0 X ℓ n)
+        _ = 1 := congrArg ULift.down
+          (etaleCohomologyCupUnit_constantH0 X (ULift.{u} (ZMod (ℓ ^ (n + 1)))))
         _ = _ := (map_one (PadicInt.toZModPow (n + 1))).symm
 
 /-- The original rational H⁰ comparison is scalar extension of its
@@ -109,13 +110,6 @@ theorem ellAdicCup_zero_right (i : ℕ)
     _ = _ := by
       rw [map_smul, ellAdicCup_unit_right]
 
-/-- Original integral H⁰ classes are central for the actual cup. -/
-theorem ellAdicCup_zero_comm (i : ℕ)
-    (x : ellAdicCohomology X ℓ 0) (y : ellAdicCohomology X ℓ i) :
-    ellAdicCup X ℓ 0 i i (zero_add i) x y =
-      ellAdicCup X ℓ i 0 i (add_zero i) y x := by
-  rw [ellAdicCup_zero_left, ellAdicCup_zero_right]
-
 /-- Rational cup with an original H⁰ class on the left is exactly its
 original adic-field scalar action. -/
 theorem rationalEllAdicCup_zero_left (i : ℕ)
@@ -143,26 +137,5 @@ theorem rationalEllAdicCup_zero_right (i : ℕ)
         (rationalEllAdicH0_eq_smul_unit X ℓ y)
     _ = _ := by
       rw [map_smul, rationalEllAdicCup_unit_right]
-
-/-- Original rational H⁰ classes are central for the actual cup. -/
-theorem rationalEllAdicCup_zero_comm (i : ℕ)
-    (x : rationalEllAdicCohomology ℓ X 0) (y : rationalEllAdicCohomology ℓ X i) :
-    rationalEllAdicCup X ℓ 0 i i (zero_add i) x y =
-      rationalEllAdicCup X ℓ i 0 i (add_zero i) y x := by
-  rw [rationalEllAdicCup_zero_left, rationalEllAdicCup_zero_right]
-
-/-- In degree zero the original integral comparison takes actual cup
-to multiplication of the original adic scalars. -/
-theorem ellAdicH0LinearEquiv_cup (x y : ellAdicCohomology X ℓ 0) :
-    ellAdicH0LinearEquiv X ℓ (ellAdicCup X ℓ 0 0 0 rfl x y) =
-      ellAdicH0LinearEquiv X ℓ x * ellAdicH0LinearEquiv X ℓ y := by
-  rw [ellAdicCup_zero_left, map_smul, smul_eq_mul]
-
-/-- In degree zero the original rational comparison takes actual cup
-to multiplication of the original adic-field scalars. -/
-theorem rationalEllAdicH0LinearEquiv_cup (x y : rationalEllAdicCohomology ℓ X 0) :
-    rationalEllAdicH0LinearEquiv X ℓ (rationalEllAdicCup X ℓ 0 0 0 rfl x y) =
-      rationalEllAdicH0LinearEquiv X ℓ x * rationalEllAdicH0LinearEquiv X ℓ y := by
-  rw [rationalEllAdicCup_zero_left, map_smul, smul_eq_mul]
 
 end EtaleCohomology.Classical

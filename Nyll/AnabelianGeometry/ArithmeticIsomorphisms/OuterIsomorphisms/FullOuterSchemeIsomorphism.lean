@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCategories.Functoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 public import Mathlib.Algebra.Group.PUnit
 
 /-!
@@ -64,7 +64,7 @@ theorem mk_surjective : Function.Surjective (mk (G := G) (H := H)) := by
   intro q
   refine Quotient.inductionOn q ?_
   intro e
-  exact ⟨e.1, rfl⟩
+  exact ⟨e.val, rfl⟩
 
 /-- Full outer classes agree exactly when their representatives differ by conjugation. -/
 theorem mk_eq_mk_iff (e f : G ≃ₜ* H) :
@@ -221,6 +221,6 @@ quotient maps. The relation is still conjugation by the entire target group. -/
 abbrev MarkedFullOuterEquiv {G : Type u} {H : Type v} {Γ : Type w}
     [Group G] [Group H] [Group Γ] [TopologicalSpace G] [TopologicalSpace H]
     (p : G →* Γ) (q : H →* Γ) : Type (max u v) :=
-  {o : FullOuterEquiv G H // ∃ e : OverQuotientEquiv p q, FullOuterEquiv.mk e.1 = o}
+  {o : FullOuterEquiv G H // ∃ e : OverQuotientEquiv p q, FullOuterEquiv.mk e.val = o}
 
 end AnabelianGeometry.ArithmeticIsomorphisms

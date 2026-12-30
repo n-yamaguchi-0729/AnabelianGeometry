@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,11 +31,9 @@ namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
 
-local instance compactPointedRationalModelKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
+local instance intermediateGaloisT1 {k κ : Type} [Field k] [Field κ] [Algebra k κ]
+    (E : IntermediateField k κ) [IsSepClosure E κ] : T1Space Gal(κ/E) :=
+  @T2Space.t1Space _ (krullTopology E κ) (krullTopology_t2 (K := E) (L := κ))
 
 /-- The actual pointed finite model gives the literal retained preimage, with
 the same full-group correction and the same pointed morphism on representatives. -/

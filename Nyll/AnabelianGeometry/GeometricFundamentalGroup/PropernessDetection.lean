@@ -1,17 +1,19 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.OpenCoverH1Numerics
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCoverH1Degree
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.PositiveGenusCover
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CoverCohomologyTransport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 
 /-! # Detecting properness from the full geometric fundamental group
 
@@ -26,14 +28,14 @@ full-group cover-detection argument; it makes no finite-derived-quotient claim.
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace NeronModelInfra
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 open AlgebraicGeometry.FiniteEtale
 open EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- Positive-genus proper curves and nonproper curves have nonisomorphic
 full geometric fundamental groups. Their genera need not be assumed equal. -/
@@ -53,10 +55,8 @@ theorem not_nonempty_fundamentalGroupEquiv_proper_open
   have : Smooth (j ≫ N.toBase) := inferInstance
   have : IsLocallyNoetherian N.C := LocallyOfFiniteType.isLocallyNoetherian N.toBase
   have : IsLocallyNoetherian X := isLocallyNoetherian_of_isOpenImmersion j
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ N.toBase) z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (j ≫ N.toBase) z).2)
   have : IsCurveOver K F :=
     isCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one M.toBase
       M.ffEquiv M.ffEquiv_algebraMap
@@ -132,9 +132,9 @@ theorem openBoundary_card_eq_zero_iff_of_positive_genus
       omega
     obtain ⟨v⟩ := Fintype.card_pos_iff.mp hNpos
     have : IsIso j := isIso_of_openBoundary_card_eq_zero M j hM
-    let T : FiniteEtale M.C ≌ FiniteEtale X :=
-      MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ (asIso j).symm
-    have : (pullback j).IsEquivalence := T.isEquivalence_functor
+    have : (pullback j).IsEquivalence := by
+      unfold AlgebraicGeometry.FiniteEtale.pullback
+      infer_instance
     let E := (fundamentalGroupEquivOfPullbackEquivalence j x).symm.trans e
     exact not_nonempty_fundamentalGroupEquiv_proper_open M N hgM k
       ⟨v.val, v.property⟩ (x ≫ j) y ⟨E⟩
@@ -145,9 +145,9 @@ theorem openBoundary_card_eq_zero_iff_of_positive_genus
       omega
     obtain ⟨v⟩ := Fintype.card_pos_iff.mp hMpos
     have : IsIso k := isIso_of_openBoundary_card_eq_zero N k hN
-    let T : FiniteEtale N.C ≌ FiniteEtale Y :=
-      MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ (asIso k).symm
-    have : (pullback k).IsEquivalence := T.isEquivalence_functor
+    have : (pullback k).IsEquivalence := by
+      unfold AlgebraicGeometry.FiniteEtale.pullback
+      infer_instance
     let E := (fundamentalGroupEquivOfPullbackEquivalence k y).symm.trans e.symm
     exact not_nonempty_fundamentalGroupEquiv_proper_open N M hgN j
       ⟨v.val, v.property⟩ (y ≫ k) x ⟨E⟩

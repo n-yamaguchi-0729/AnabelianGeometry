@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -97,9 +97,10 @@ local notation "A₂" => ArithmeticFirstQuotient (MonoidHom.ker (ContinuousMonoi
 
 /-- The original generic point is dominant. -/
 theorem fullDeckGenericDominant (U : Scheme) [IsIntegral U] :
-    IsDominant (U.fromSpecStalk (genericPoint U)) := genericPoint_isDominant U
+    IsDominant (U.fromSpecStalk (genericPoint U)) :=
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 local notation "ξ[" U "]" =>
   Scheme.genericExtensionMorphism U (SeparableClosure (Scheme.functionField U))
@@ -119,7 +120,7 @@ variable (f : U₁ ≅ U₂) (fbar : X₁ ≅ X₂) (hf : f.hom ≫ j₂ = j₁ 
     R (firstNormalizationGaloisMap (SeparableClosure U₁.functionField) (ρ[k, κ, c₁, j₁, U₁]) σ) =
     firstNormalizationGaloisMap (SeparableClosure U₂.functionField) (ρ[k, κ, c₂, j₂, U₂])
       (FunctionField.nativeFieldIsoGaloisEquiv Φ a ha σ))
-  (hhyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
   (e : π₁ᵉᵗ(ξ[U₁] ≫ v₁) ≃ₜ* π₁ᵉᵗ(ξ[U₂] ≫ v₂))
   (r : π₁ᵉᵗ(ξ[U₁]) ≃ₜ* π₁ᵉᵗ(ξ[U₂]))
@@ -369,7 +370,7 @@ theorem exists_descended_full_cover_reconstruction_with_pointing
   let q := arithmeticCongr Set.univ (π₁).toMonoidHom.ker (π₂).toMonoidHom.ker r hker
   have hq (z) : arithmeticProjection Set.univ π₂ (q z) = arithmeticProjection Set.univ π₁ z :=
     arithmeticCongr_over_base Set.univ π₁ π₂ r hker hmark z
-  have hhyper₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  have hhyper₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ) := by omega
   have hhyper₂ := (hyperbolic_iff_of_marked_mixed k κ c₁ c₂ j₁ j₂ x₁ x₂
     Set.univ q hq).mp hhyper₁

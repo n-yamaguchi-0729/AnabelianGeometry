@@ -48,7 +48,7 @@ theorem finiteKummerH1_exists_representative
 variable {X : Scheme.{uGeom}} [IsIntegral X] [IsNormalIntegral X] [CompactSpace X]
   (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
   [Algebra M.C.functionField X.functionField]
-  (hfield : algebraMap M.C.functionField X.functionField = j.functionFieldMap hj)
+  (hfield : algebraMap M.C.functionField X.functionField = j.denseFieldMap hj)
   {Ω : Type uGeom} [Field Ω] [Algebra X.functionField Ω]
   [hMp : Algebra M.C.functionField Ω]
   [htower : IsScalarTower M.C.functionField X.functionField Ω]

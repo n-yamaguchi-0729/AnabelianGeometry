@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TameArithmeticProjection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointSectionSeparation
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointSectionSeparation
 
 /-!
 # Actual marked first-quotient point sections
@@ -34,7 +34,7 @@ open AlgebraicGeometry.SmoothProperCurve ProCGroups.Abelian
 
 namespace EtaleFundamentalGroups.Tame
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   Inertia.smoothOpenCurve
 
 variable {k : Type u} [Field k] [Finite k]

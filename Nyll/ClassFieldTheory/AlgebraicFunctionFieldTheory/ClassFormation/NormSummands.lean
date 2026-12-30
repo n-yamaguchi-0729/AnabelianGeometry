@@ -54,7 +54,7 @@ theorem abstractFixedClassEquiv_relativeNormValue (H J : ClosedSubgroup Gal(Ω/K
       FiniteDimensional.right K _ _
     ∀ c : Additive (IdeleClassGroup k (abstractFixedField K Ω J)),
       (relativeNorm (ideleClassRepresentation k K Ω) H J hJH
-          (abstractFixedClassEquiv k K Ω J hfinite c)).1 =
+          (abstractFixedClassEquiv k K Ω J hfinite c)).val =
         Additive.ofMul (ofIntermediate (k := k) (abstractFixedField K Ω J)
           (∏ σ : Gal((abstractFixedField K Ω J)/(abstractFixedField K Ω H)),
             AlgebraicCurve.SemilinearAut.ofAlgAut (σ.restrictScalars k) • c.toMul)) := by

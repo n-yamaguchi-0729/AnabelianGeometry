@@ -1,1542 +1,140 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_tateChainRule.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Earlier source notices recorded for the cited upstream material:
-Copyright (c) 2025 Ruben Van de Velde. All rights reserved.
-Authors: Ruben Van de Velde, Kevin Buzzard, Salvatore Mercuri
-https://github.com/ImperialCollegeLondon/FLT/blob/a7dbce8494c29858093974a612a72b6454fc5cba/FLT/Mathlib/RingTheory/Valuation/ValuationSubring.lean
-Copyright (c) 2025 Salvatore Mercuri. All rights reserved.
-Authors: Salvatore Mercuri, Kevin Buzzard
-https://github.com/ImperialCollegeLondon/FLT/blob/a7dbce8494c29858093974a612a72b6454fc5cba/FLT/Mathlib/RingTheory/LocalRing/MaximalIdeal/Basic.lean
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Places.Restriction.ComapAlgebraMapNeTop
-public import Mathlib.Algebra.Module.Submodule.Range
-public import Mathlib.RingTheory.Valuation.Integers
-public import Mathlib.Algebra.Module.Submodule.Map
-public import Mathlib.Algebra.Order.GroupWithZero.Canonical
-public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-public import Mathlib.LinearAlgebra.Isomorphisms
-public import Mathlib.LinearAlgebra.Projection
-public import Mathlib.LinearAlgebra.Quotient.Basic
-public import Mathlib.NumberTheory.NumberField.Basic
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.Finiteness.Finsupp
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.Localization.FractionRing
-public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.Topology.Algebra.Valued.ValuationTopology
-public import Mathlib.Tactic.NthRewrite
-public import Mathlib.Tactic.Ring.RingNF
-public import Lean.Elab.Tactic.NormCast
-public import Lean.Elab.Tactic.Omega
-public import Lean.Elab.Tactic.Ext
-public import Lean.Elab.Tactic.RCases
-public import Aesop.Frontend.Tactic
-public import Aesop.BuiltinRules
-public import Mathlib.LinearAlgebra.Trace
-public import Mathlib.FieldTheory.RatFunc.Basic
-public import Mathlib.RingTheory.Derivation.Basic
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Kaehler.Basic
-public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.Tactic.Abel
-public import Mathlib.RingTheory.LocalRing.Module
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Places.Rational.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Local.Order
-public import Nyll.AlgebraicCurves.Differentials.Local.Uniformizer
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
-public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
-public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
-public import Nyll.ValuedFieldTheory.Valuation.Completion.AdicCompletion
-public import Nyll.AlgebraicCurves.Places.Completion
-public import Nyll.AlgebraicCurves.Places.CompletionQuotientFiniteness
-public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.Differentials.Residues.TateTrace
+public import Nyll.AlgebraicCurves.Differentials.Residues.TateCommFinite
 
-/-!
-The chain rule for Tate residue constructions.
+/-! # Chain rule for the Tate pairing
+
+On the submodule of operators of finite rank the trace is linear and
+kills commutators against arbitrary operators. The Leibniz identity for
+the pairing follows because the error in multiplying compressed
+operators has finite rank. Testing a bilinear pairing satisfying that
+identity against the dual module gives a derivation, to which one can
+apply the universal property of Kähler differentials.
 -/
 
 @[expose] public section
 
-open AlgebraicCurve.Place.CompletionQuotients
-
-section ProofImplementation
-
-attribute [-ext] IsDedekindDomain.HeightOneSpectrum.adicCompletion.ext
-namespace AlgebraicCurves.Differentials.Residues.Proofs.TateChainRule
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-end AlgebraicCurve
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
-end AlgebraicCurve.Place
-namespace Filter
-open _root_.Filter
-open _root_.Filter
-end Filter
-namespace IntermediateField
-open _root_.IntermediateField
-open _root_.IntermediateField
-end IntermediateField
-namespace IsDedekindDomain
-open _root_.IsDedekindDomain
-open _root_.IsDedekindDomain
-end IsDedekindDomain
-namespace IsDedekindDomain
-open _root_.IsDedekindDomain
-namespace HeightOneSpectrum
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsDedekindDomain
-end IsDedekindDomain.HeightOneSpectrum
-namespace IsLocalRing
-open _root_.IsLocalRing
-open _root_.IsLocalRing
-end IsLocalRing
-namespace KaehlerDifferential
-open _root_.KaehlerDifferential
-open _root_.KaehlerDifferential
-end KaehlerDifferential
-namespace LinearMap
-open _root_.LinearMap
-open _root_.LinearMap
-end LinearMap
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4R1V410a
-open _root_.ModularCurve
-end ModularCurve.KwF4R1V410a
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4R1V473a
-open _root_.ModularCurve
-end ModularCurve.KwF4R1V473a
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-end ModularCurve.KwF4gRRTate
-namespace ModularCurve
-open _root_.ModularCurve
-namespace Lg37
-open _root_.ModularCurve
-end ModularCurve.Lg37
-namespace Module
-open _root_.Module
-open _root_.Module
-end Module
-namespace MonoidWithZeroHom
-open _root_.MonoidWithZeroHom
-open _root_.MonoidWithZeroHom
-end MonoidWithZeroHom
-namespace Multiplicative
-open _root_.Multiplicative
-open _root_.Multiplicative
-end Multiplicative
-namespace NumberField
-open _root_.NumberField
-open _root_.NumberField
-end NumberField
-namespace Pointwise
-open _root_.Pointwise
-end Pointwise
-namespace Polynomial
-open _root_.Polynomial
-open _root_.Polynomial
-end Polynomial
-namespace Submodule
-open _root_.Submodule
-open _root_.Submodule
-end Submodule
-namespace Topology
-open _root_.Topology
-end Topology
-namespace WithZero
-open _root_.WithZero
-open _root_.WithZero
-end WithZero
-
-section
-namespace IsLocalRing
-open _root_.IsLocalRing
-end IsLocalRing
-open scoped _root_.IsLocalRing in
-theorem IsLocalRing.maximalIdeal_le {R : Type*} [CommSemiring R] [IsLocalRing R] {J : Ideal R}
-    (hJ : J ≠ ⊤) (h : IsLocalRing.maximalIdeal R ≤ J) :
-    J.IsMaximal :=
-  (IsLocalRing.maximalIdeal.isMaximal R).eq_of_le hJ h ▸ IsLocalRing.maximalIdeal.isMaximal R
-
-scoped instance instAlgebraSubtypeMemValuationSubring_fLT {K L : Type*} [Field K] [Semiring L]
-    (O : ValuationSubring K) [Algebra K L] : Algebra O L where
-  smul r x := r.1 • x
-  algebraMap := (algebraMap K L).comp (algebraMap O K)
-  commutes' _ _ := by simp [Algebra.commutes]
-  smul_def' _ _ := by simp [← Algebra.smul_def]; rfl
-end
-
-section
-section
-
-
-open _root_.LinearMap
-open _root_.Submodule
-
 noncomputable section
 
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
+open AlgebraicCurve KaehlerDifferential AlgebraicCurve.Place.CompletionQuotients
 
-section FinrankTrace
+namespace ModularCurve.KwF4gRRTate
+
+section Trace
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-end FinrankTrace
+theorem finite_range_sum {f g : Module.End K V}
+    (hf : FiniteDimensional K (LinearMap.range f))
+    (hg : FiniteDimensional K (LinearMap.range g)) :
+    FiniteDimensional K (LinearMap.range (f + g)) := by
+  have := Submodule.finiteDimensional_sup (LinearMap.range f) (LinearMap.range g)
+  refine Submodule.finiteDimensional_of_le (S₂ := LinearMap.range f ⊔ LinearMap.range g) ?_
+  rintro _ ⟨x, rfl⟩
+  exact Submodule.mem_sup.mpr ⟨_, ⟨x, rfl⟩, _, ⟨x, rfl⟩, rfl⟩
 
-section TateComm
+variable (K V) in
+/-- Endomorphisms with finite-dimensional image. -/
+def finiteOperators : Submodule K (Module.End K V) where
+  carrier := {f | FiniteDimensional K (LinearMap.range f)}
+  zero_mem' := by
+    change FiniteDimensional K (LinearMap.range (0 : Module.End K V))
+    rw [LinearMap.range_zero]
+    infer_instance
+  add_mem' := fun hf hg => finite_range_sum hf hg
+  smul_mem' c f hf := by
+    have : FiniteDimensional K (LinearMap.range f) := hf
+    refine Submodule.finiteDimensional_of_le (S₂ := LinearMap.range f) ?_
+    rintro _ ⟨x, rfl⟩
+    exact ⟨c • x, map_smul f c x⟩
+
+/-- Trace as a linear functional, without any finiteness condition on the ambient space. -/
+def operatorTrace : finiteOperators K V →ₗ[K] K where
+  toFun f := @finrankTrace K V _ _ _ f.val f.property
+  map_add' f g := by
+    have : FiniteDimensional K (LinearMap.range f.val) := f.property
+    have : FiniteDimensional K (LinearMap.range g.val) := g.property
+    have : FiniteDimensional K (LinearMap.range (f.val + g.val)) := (f + g).property
+    exact trace_sum_pair f.val g.val
+  map_smul' c f := by
+    have : FiniteDimensional K (LinearMap.range f.val) := f.property
+    have : FiniteDimensional K (LinearMap.range (c • f.val)) := (c • f).property
+    have inside : LinearMap.range (c • f.val) ≤ LinearMap.range f.val := by
+      rintro _ ⟨x, rfl⟩
+      exact ⟨c • x, map_smul _ _ _⟩
+    change finrankTrace (c • f.val) = c • finrankTrace f.val
+    rw [trace_in_window (LinearMap.range f.val) _ inside,
+      trace_in_window (LinearMap.range f.val) f.val le_rfl, ← map_smul]; rfl
+
+theorem finite_left_product (a : Module.End K V) (d : finiteOperators K V) :
+    FiniteDimensional K (LinearMap.range (a ∘ₗ d.val)) := by
+  have : FiniteDimensional K (LinearMap.range d.val) := d.property
+  rw [LinearMap.range_comp]
+  exact Module.Finite.map _ _
+
+theorem finite_right_product (a : Module.End K V) (d : finiteOperators K V) :
+    FiniteDimensional K (LinearMap.range (d.val ∘ₗ a)) := by
+  have : FiniteDimensional K (LinearMap.range d.val) := d.property
+  exact Submodule.finiteDimensional_of_le (LinearMap.range_comp_le_range _ _)
+
+/-- Commutator with a finite-rank operator. -/
+def finiteBracket (a : Module.End K V) (d : finiteOperators K V) : finiteOperators K V :=
+  have _left := finite_left_product a d
+  have _right := finite_right_product a d
+  ⟨a ∘ₗ d.val - d.val ∘ₗ a, instFinDimRangeSub (a ∘ₗ d.val) (d.val ∘ₗ a)⟩
+
+theorem trace_bracket (a : Module.End K V) (d : finiteOperators K V) :
+    operatorTrace (finiteBracket a d) = 0 := by
+  have _left := finite_left_product a d
+  have _right := finite_right_product a d
+  exact (finrankTrace_sub (a ∘ₗ d.val) (d.val ∘ₗ a)).symm.trans
+    (sub_eq_zero.mpr (finrankTrace_comp_comm d.val a))
+
+/-- Additivity only requires finiteness at the two given inputs. -/
+theorem trace_of_linear_sum {U : Type*} [AddCommGroup U] [Module K U]
+    (T : U →ₗ[K] Module.End K V) (x y : U)
+    [hx : FiniteDimensional K (LinearMap.range (T x))]
+    [hy : FiniteDimensional K (LinearMap.range (T y))] :
+    ∃ h : FiniteDimensional K (LinearMap.range (T (x + y))),
+      @finrankTrace K V _ _ _ (T (x + y)) h = finrankTrace (T x) + finrankTrace (T y) := by
+  have both := finite_range_sum hx hy
+  have h : FiniteDimensional K (LinearMap.range (T (x + y))) := by rw [map_add]; exact both
+  exact ⟨h, (finrankTrace_congr (map_add T x y)).trans (trace_sum_pair _ _)⟩
+
+end Trace
+
+section Compression
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-end TateComm
-
-section TateFactoring
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-end TateFactoring
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-noncomputable section
-
-open _root_.IsDedekindDomain
-open _root_.WithZero
-open _root_.IsLocalRing
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-
-variable (K F : Type*) [Field K] [Field F] [Algebra K F]
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable {K F}
-
-variable (v : Place K F)
-
-end Place
-
-namespace Divisor
-open _root_.AlgebraicCurve.Divisor
-open _root_.AlgebraicCurve.Divisor
-
-variable {K F}
-
-end Divisor
-
-namespace Pic0
-open _root_.AlgebraicCurve.Pic0
-open _root_.AlgebraicCurve.Pic0
-
-variable {K F}
-
-end Pic0
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-open scoped _root_.Pointwise
-
-variable {K F}
-variable (σ : F ≃ₐ[K] F)
-
-variable (v : Place K F)
-
-end Place
-
-namespace Divisor
-open _root_.AlgebraicCurve.Divisor
-open _root_.AlgebraicCurve.Divisor
-
-open scoped _root_.Pointwise
-
-variable {K F}
-
-end Divisor
-
-namespace Pic0
-open _root_.AlgebraicCurve.Pic0
-open _root_.AlgebraicCurve.Pic0
-
-open scoped _root_.Pointwise
-
-variable {K F}
-
-end Pic0
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable {K F}
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R F] [IsFractionRing R F]
-
-end Place
-
-end AlgebraicCurve
-
-end
-end
-
-end
-
-section
-section
-
-noncomputable section
-
-open _root_.IsDedekindDomain
-open _root_.WithZero
-open _root_.IsLocalRing
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-section SinglePlace
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
-
-open _root_.AlgebraicCurve.Place
-theorem exists_ord_pos : ∃ f : F, f ≠ 0 ∧ 0 < v.ord f := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  refine ⟨(π : F), ?_, ?_⟩
-  · simpa [ne_eq, ZeroMemClass.coe_eq_zero] using hπ.ne_zero
-  · rw [v.ord_coe_irreducible hπ]
-    exact one_pos
-
-end SinglePlace
-
-section Restrict
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F']
-  [Algebra K F'] [Algebra F F']
-
-private theorem algebraMap_ne_zero {f : F} (hf : f ≠ 0) : algebraMap F F' f ≠ 0 := by
-  simpa using hf
-
-variable (w : Place K F')
-
-open _root_.AlgebraicCurve.Place
-variable {w} in
-theorem mem_comap_iff_ord_nonneg {f : F} (hf : f ≠ 0) :
-    f ∈ w.toValuationSubring.comap (algebraMap F F') ↔
-      0 ≤ w.ord (algebraMap F F' f) := by
-  rw [ValuationSubring.mem_comap]
-  exact w.mem_iff_ord_nonneg (algebraMap_ne_zero hf)
-
-variable {w} in
-theorem isUnit_mk_comap_iff {f : F} (hf : f ≠ 0)
-    (hmem : f ∈ w.toValuationSubring.comap (algebraMap F F')) :
-    IsUnit (⟨f, hmem⟩ : w.toValuationSubring.comap (algebraMap F F')) ↔
-      w.ord (algebraMap F F' f) = 0 := by
-  constructor
-  · rintro h
-    obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.mp h
-    have hb' : f * (b : F) = 1 := by
-      simpa [Subtype.ext_iff] using hb
-    have hbne : (b : F) ≠ 0 := by
-      intro h0
-      rw [h0, mul_zero] at hb'
-      exact zero_ne_one hb'
-    have hsum : w.ord (algebraMap F F' f) + w.ord (algebraMap F F' (b : F)) = 0 := by
-      rw [← w.ord_mul (algebraMap_ne_zero hf) (algebraMap_ne_zero hbne), ← map_mul, hb',
-        map_one, w.ord_one]
-    have h1 : 0 ≤ w.ord (algebraMap F F' f) := (mem_comap_iff_ord_nonneg hf).mp hmem
-    have h2 : 0 ≤ w.ord (algebraMap F F' (b : F)) := (mem_comap_iff_ord_nonneg hbne).mp b.2
-    omega
-  · intro h0
-    have hinv : f⁻¹ ∈ w.toValuationSubring.comap (algebraMap F F') :=
-      (mem_comap_iff_ord_nonneg (inv_ne_zero hf)).mpr (by rw [map_inv₀, w.ord_inv]; omega)
-    exact ⟨⟨⟨f, hmem⟩, ⟨f⁻¹, hinv⟩, Subtype.ext (mul_inv_cancel₀ hf),
-      Subtype.ext (inv_mul_cancel₀ hf)⟩, rfl⟩
-
-private theorem _root_.AlgebraicCurve.Place.exists_ord_algebraMap_pos [Algebra.IsIntegral F F'] :
-    ∃ f : F, f ≠ 0 ∧ 0 < w.ord (algebraMap F F' f) := by
-  have h := w.comap_algebraMap_ne_top (F := F)
-  rw [ne_eq, SetLike.ext_iff, not_forall] at h
-  obtain ⟨g, hg⟩ := h
-  simp only [ValuationSubring.mem_top, iff_true] at hg
-  have hg0 : g ≠ 0 := by
-    rintro rfl
-    exact hg (zero_mem _)
-  refine ⟨g⁻¹, inv_ne_zero hg0, ?_⟩
-  rw [map_inv₀, w.ord_inv]
-  have := (mem_comap_iff_ord_nonneg hg0).not.mp hg
-  omega
-
-open _root_.AlgebraicCurve.Place
-variable [Algebra.IsIntegral F F']
-
-theorem isPrincipalIdealRing_comap :
-    IsPrincipalIdealRing (w.toValuationSubring.comap (algebraMap F F')) :=
-  _root_.AlgebraicCurve.Place.isPrincipalIdealRing_comap (F := F) w
-
-section RestrictDef
-
-variable [Algebra K F] [IsScalarTower K F F']
-
-end RestrictDef
-
-end Restrict
-
-end Place
-
-end AlgebraicCurve
-
-end
-end
-
-end
-
-section
-section
-
-end
-
-end
-
-section
-section
-
-
-noncomputable section
-
-open _root_.IsDedekindDomain
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsLocalRing
-open _root_.WithZero
-open _root_.MonoidWithZeroHom
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
-
-section AdicCompletion
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (V : Place K F)
-
-end AdicCompletion
-
-section Henselian
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (V : Place K F)
-
-end Henselian
-
-section WithValLevel
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-end WithValLevel
-
-section CompletionComap
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-end CompletionComap
-
-section Bridge
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-end Bridge
-
-end AlgebraicCurve.Place
-
-end
-end
-
-end
-
-section
-section
-
-noncomputable section
-
-open _root_.KaehlerDifferential
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-
-variable (K F : Type*) [Field K] [Field F] [Algebra K F]
-
-namespace IsCurveOver
-open _root_.AlgebraicCurve.IsCurveOver
-open _root_.AlgebraicCurve.IsCurveOver
-
-variable {K F}
-
-end IsCurveOver
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable {K F}
-variable (v : Place K F)
-
-end Place
-
-variable {K F}
-
-variable (K F)
-
-end AlgebraicCurve
-
-namespace ModularCurve
-open _root_.ModularCurve
-open _root_.ModularCurve
-
-open _root_.AlgebraicCurve
-
-end ModularCurve
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-
-variable (K F : Type*) [Field K] [Field F] [Algebra K F]
-
-end AlgebraicCurve
-
-namespace ModularCurve
-open _root_.ModularCurve
-open _root_.ModularCurve
-
-end ModularCurve
-
-end
-end
-
-end
-
-section
-section
-
-
-
-noncomputable section
-
-open _root_.IsDedekindDomain
-open _root_.WithZero
-open _root_.Module
-open _root_.IsLocalRing
-open _root_.Module.IsLocalRing
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-
-section Helpers
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-variable {E : Type*} [Field E] [Algebra K E] [Algebra E F] [IsScalarTower K E F]
-variable [Algebra.IsIntegral E F]
-variable [HasCanonicalLocalResidueKStar K E] [HasCanonicalLocalResidueKStar K F]
-
-end Helpers
-
-section NoGoEngine
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-variable {E : Type*} [Field E] [Algebra K E] [Algebra E F] [IsScalarTower K E F]
-variable [Algebra.IsIntegral E F]
-variable [HasCanonicalLocalResidueKStar K E] [HasCanonicalLocalResidueKStar K F]
-
-namespace FiberKaehlerLocalDatum
-
-end FiberKaehlerLocalDatum
-
-end NoGoEngine
-
-section FKRINoGo
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-variable [HasCanonicalLocalResidueKStar K F] [HasCanonicalDivisor (K := K) (F := F)]
-variable [∀ w : Place K F, w.DCoordGenerates] [Nontrivial Ω[F⁄K]]
-variable {E : Type*} [Field E] [Algebra K E]
-variable [HasCanonicalLocalResidueKStar K E] [HasCanonicalDivisor (K := K) (F := E)]
-variable [∀ v : Place K E, v.DCoordGenerates] [Nontrivial Ω[E⁄K]]
-variable [Algebra E F] [IsScalarTower K E F] [Algebra.IsIntegral E F]
-
-end FKRINoGo
-
-section CorrectedCarrier
-
-variable (K F : Type*) [Field K] [Field F] [Algebra K F]
-variable (E : Type*) [Field E] [Algebra K E] [Algebra E F] [IsScalarTower K E F]
-
-variable {K F E}
-
-@[scoped simp] theorem
-    kaehlerPullback_D (e : E) :
-    kaehlerPullback K F E (KaehlerDifferential.D K E e)
-      = KaehlerDifferential.D K F (algebraMap E F e) :=
-  KaehlerDifferential.map_D K K E F e
-
-variable (K F E)
-variable [HasCanonicalLocalResidueKStar K E] [HasCanonicalLocalResidueKStar K F]
-variable [Algebra.IsIntegral E F]
-
-end CorrectedCarrier
-
-section CorrectedEngine
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-variable [HasCanonicalLocalResidueKStar K F] [HasCanonicalDivisor (K := K) (F := F)]
-variable [∀ w : Place K F, w.DCoordGenerates] [Nontrivial Ω[F⁄K]]
-variable {E : Type*} [Field E] [Algebra K E]
-variable [HasCanonicalLocalResidueKStar K E] [HasCanonicalDivisor (K := K) (F := E)]
-variable [∀ v : Place K E, v.DCoordGenerates] [Nontrivial Ω[E⁄K]]
-variable [Algebra E F] [IsScalarTower K E F] [Algebra.IsIntegral E F]
-
-end CorrectedEngine
-
-end AlgebraicCurve
-
-namespace ModularCurve
-open _root_.ModularCurve
-open _root_.ModularCurve
-
-open _root_.AlgebraicCurve
-open _root_.Polynomial
-open _root_.IntermediateField
-
-attribute [local instance 2000] RatFunc.instAlgebraOfPolynomial
-
-section ProductionNondegeneracy
-
-end ProductionNondegeneracy
-
-section ProductionNoGo
-
-end ProductionNoGo
-
-section CorrectedProductionJoin
-
-variable (N : ℕ) [NeZero N]
-
-end CorrectedProductionJoin
-
-end ModularCurve
-
-section AxiomAudit
-
-end AxiomAudit
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section TateResDef
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
-
-end TateResDef
-
-section TateAtoms
-
-variable (K L : Type*) [Field K] [Field L] [Algebra K L]
-
-variable [HasCanonicalLocalResidueKStar K L]
-
-variable (F E : Type*) [Field F] [Algebra K F] [Field E] [Algebra K E]
-variable [Algebra E F] [IsScalarTower K E F] [Algebra.IsIntegral E F]
-variable [HasCanonicalLocalResidueKStar K F] [HasCanonicalLocalResidueKStar K E]
-
-end TateAtoms
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.IsDedekindDomain
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsLocalRing
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section PoleWindow
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
-
-end PoleWindow
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open scoped _root_.WithZero _root_.Multiplicative _root_.Topology
-open _root_.Filter
-
-namespace IsDedekindDomain
-open _root_.IsDedekindDomain
-namespace HeightOneSpectrum
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsDedekindDomain
-
-variable {A : Type*} (K : Type*) [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
-    [IsDedekindDomain A] (v : HeightOneSpectrum A)
-
-namespace adicCompletion
-open _root_.IsDedekindDomain.HeightOneSpectrum.adicCompletion
-open _root_.IsDedekindDomain.HeightOneSpectrum.adicCompletion
-
-end adicCompletion
-
-section NumberField
-
-open _root_.NumberField
-
-variable (F : Type*) [Field F] [NumberField F] (w : HeightOneSpectrum (𝓞 F))
-
-end NumberField
-
-end IsDedekindDomain.HeightOneSpectrum
-
-section AxiomAudit
-
-open _root_.IsDedekindDomain.HeightOneSpectrum
-
-end AxiomAudit
-
-end
-
-end
-
-section
-section
-
-
-noncomputable section
-
-open _root_.IsDedekindDomain
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsLocalRing
-open _root_.WithZero
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4R1V410a
-open _root_.ModularCurve
-
-section Bridge
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (w : Place K F)
-
-local notation "O_w" => w.toValuationSubring
-local notation "𝔪_w" => IsLocalRing.maximalIdeal w.toValuationSubring
-local notation "O_W" => w.adicCompletionIntegers
-local notation "𝔪_W" => w.heightOneSpectrum.completionIdeal F
-
-end Bridge
-
-end ModularCurve.KwF4R1V410a
-
-end
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.IsDedekindDomain
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsLocalRing
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section FinrankTraceCyclicity
-
-variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
-
-theorem range_comp_map_left (f : M →ₗ[K] N) (g : N →ₗ[K] M) :
-    ∀ x ∈ LinearMap.range (g ∘ₗ f), f x ∈ LinearMap.range (f ∘ₗ g) := by
-  rintro x ⟨y, rfl⟩
-  exact ⟨f y, rfl⟩
-
-theorem finrankTrace_comp_comm (f : M →ₗ[K] N) (g : N →ₗ[K] M)
-    [FiniteDimensional K (LinearMap.range (g ∘ₗ f))]
-    [FiniteDimensional K (LinearMap.range (f ∘ₗ g))] :
-    finrankTrace (g ∘ₗ f) = finrankTrace (f ∘ₗ g) := by
-  set W := LinearMap.range (g ∘ₗ f)
-  set W' := LinearMap.range (f ∘ₗ g)
-  let fR : W →ₗ[K] W' := f.restrict (range_comp_map_left f g)
-  let gR : W' →ₗ[K] W := g.restrict (range_comp_map_left g f)
-  have hgf : (g ∘ₗ f).restrict (fun x _ => LinearMap.mem_range_self _ x) = gR ∘ₗ fR := by
-    apply LinearMap.ext; intro x; apply Subtype.ext; rfl
-  have hfg : (f ∘ₗ g).restrict (fun x _ => LinearMap.mem_range_self _ x) = fR ∘ₗ gR := by
-    apply LinearMap.ext; intro x; apply Subtype.ext; rfl
-  unfold finrankTrace
-  rw [hgf, hfg, LinearMap.trace_comp_comm']
-
-end FinrankTraceCyclicity
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section TraceOnSuperspace
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-theorem finrankTrace_eq_trace_on_superspace
-    (φ : V →ₗ[K] V) (W : Submodule K V) [FiniteDimensional K W]
-    (hrange : LinearMap.range φ ≤ W) (hW : ∀ x ∈ W, φ x ∈ W) :
-    have : FiniteDimensional K (LinearMap.range φ) :=
-      Submodule.finiteDimensional_of_le hrange
-    finrankTrace φ = LinearMap.trace K W (φ.restrict hW) := by
-  have : FiniteDimensional K (LinearMap.range φ) := Submodule.finiteDimensional_of_le hrange
-  let i : LinearMap.range φ →ₗ[K] W := Submodule.inclusion hrange
-  let π : W →ₗ[K] LinearMap.range φ := φ.rangeRestrict.comp W.subtype
-  have hip : i ∘ₗ π = φ.restrict hW := by
-    apply LinearMap.ext; intro w; apply Subtype.ext; rfl
-  have hpi : π ∘ₗ i = φ.restrict (fun x _ => LinearMap.mem_range_self φ x) := by
-    apply LinearMap.ext; intro x; apply Subtype.ext; rfl
-  unfold finrankTrace
-  rw [← hpi, ← hip, LinearMap.trace_comp_comm']
-
-end TraceOnSuperspace
-
-section Additivity
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-theorem finrankTrace_sub_eq
-    (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range φ)]
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    have : FiniteDimensional K
-        ((LinearMap.range φ ⊔ LinearMap.range ψ : Submodule K V) : Type _) :=
-      Submodule.finiteDimensional_sup _ _
-    finrankTrace φ - finrankTrace ψ
-      = LinearMap.trace K (LinearMap.range φ ⊔ LinearMap.range ψ : Submodule K V)
-          ((φ - ψ).restrict
-            (p := (LinearMap.range φ ⊔ LinearMap.range ψ : Submodule K V))
-            (fun x _ => sub_mem
-              (Submodule.mem_sup_left (LinearMap.mem_range_self φ x))
-              (Submodule.mem_sup_right (LinearMap.mem_range_self ψ x)))) := by
-  set W' : Submodule K V := LinearMap.range φ ⊔ LinearMap.range ψ with hW'
-  have : FiniteDimensional K W' := Submodule.finiteDimensional_sup _ _
-  have hφW : ∀ x ∈ W', φ x ∈ W' := fun x _ =>
-    Submodule.mem_sup_left (LinearMap.mem_range_self φ x)
-  have hψW : ∀ x ∈ W', ψ x ∈ W' := fun x _ =>
-    Submodule.mem_sup_right (LinearMap.mem_range_self ψ x)
-  rw [finrankTrace_eq_trace_on_superspace φ W' le_sup_left hφW,
-    finrankTrace_eq_trace_on_superspace ψ W' le_sup_right hψW,
-    ← map_sub]
-  refine congrArg (LinearMap.trace K W') (LinearMap.ext fun x => Subtype.ext ?_)
-  rfl
-
-end Additivity
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.IsDedekindDomain
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsLocalRing
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.IsDedekindDomain
-open _root_.IsDedekindDomain.HeightOneSpectrum
-open _root_.IsLocalRing
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section DeltaQuotFactor
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-variable {pA pA' : V →ₗ[K] V}
-
-end DeltaQuotFactor
-
-section DiffTraceZero
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
-variable (pA' : u.adicCompletion →ₗ[K] u.adicCompletion)
-
-end DiffTraceZero
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section Additivity
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-theorem finrankTrace_congr {φ ψ : V →ₗ[K] V}
-    [hφ : FiniteDimensional K (LinearMap.range φ)]
-    [hψ : FiniteDimensional K (LinearMap.range ψ)]
-    (h : φ = ψ) : finrankTrace φ = finrankTrace ψ := by
-  subst h; rfl
-
-theorem range_sub_le (φ ψ : V →ₗ[K] V) :
-    LinearMap.range (φ - ψ) ≤ LinearMap.range φ ⊔ LinearMap.range ψ := by
-  rintro x ⟨y, rfl⟩
-  exact sub_mem (Submodule.mem_sup_left (mem_range_self φ y))
-    (Submodule.mem_sup_right (mem_range_self ψ y))
-
-scoped instance instFinDimRangeSub (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range φ)]
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    FiniteDimensional K (LinearMap.range (φ - ψ)) :=
-  have : FiniteDimensional K
-      ((LinearMap.range φ ⊔ LinearMap.range ψ : Submodule K V) : Type _) :=
-    Submodule.finiteDimensional_sup _ _
-  Submodule.finiteDimensional_of_le (range_sub_le φ ψ)
-
-theorem finrankTrace_sub (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range φ)]
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    finrankTrace φ - finrankTrace ψ = finrankTrace (φ - ψ) := by
-  set W' : Submodule K V := LinearMap.range φ ⊔ LinearMap.range ψ
-  have : FiniteDimensional K W' := Submodule.finiteDimensional_sup _ _
-  have hφψW : ∀ x ∈ W', (φ - ψ) x ∈ W' := fun x _ =>
-    sub_mem (Submodule.mem_sup_left (mem_range_self φ x))
-      (Submodule.mem_sup_right (mem_range_self ψ x))
-  rw [finrankTrace_sub_eq φ ψ,
-    finrankTrace_eq_trace_on_superspace (φ - ψ) W' (range_sub_le φ ψ) hφψW]
-
-end Additivity
-
-section ConjInvariance
-
-variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M]
-variable [AddCommGroup N] [Module K N]
-
-end ConjInvariance
-
-section TermMaps
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
-
-/-- Multiplication on the range of the Tate projection, followed by the quotient by that range. -/
-def alphaMap (c : u.adicCompletion) :
-    LinearMap.range (tateProj u) →ₗ[K] (u.adicCompletion ⧸ LinearMap.range (tateProj u)) :=
-  (LinearMap.range (tateProj u)).mkQ ∘ₗ lmulK u c ∘ₗ (LinearMap.range (tateProj u)).subtype
-
-variable [u.FiniteResidue]
-
-theorem finiteDimensional_range_alphaMap (c : u.adicCompletion) :
-    FiniteDimensional K (LinearMap.range (alphaMap u c)) := by
-  have hF21 := poleWindowImageFinite u c
-  set Q1 := u.adicCompletion ⧸ LinearMap.range (tateProj u)
-  set Q2 := u.adicCompletion ⧸ adicIntegersKSubmod u
-  let eQ : Q1 ≃ₗ[K] Q2 := Submodule.quotEquivOfEq _ _ (range_tateProj u)
-  have hmap : (LinearMap.range (alphaMap u c)).map (eQ : Q1 →ₗ[K] Q2)
-      = Submodule.map (adicIntegersKSubmod u).mkQ
-          (Submodule.map (lmulK u c) (adicIntegersKSubmod u)) := by
-    apply le_antisymm
-    · rintro x ⟨y, hy, rfl⟩
-      obtain ⟨a, rfl⟩ := hy
-      refine ⟨c * (a : u.adicCompletion), ⟨(a : u.adicCompletion), ?_, rfl⟩, ?_⟩
-      · exact (range_tateProj u) ▸ a.2
-      · rfl
-    · rintro x ⟨y, ⟨av, hav, rfl⟩, rfl⟩
-      refine ⟨alphaMap u c ⟨av, (range_tateProj u).symm ▸ hav⟩, ⟨_, rfl⟩, ?_⟩
-      rfl
-  have : FiniteDimensional K
-      ((LinearMap.range (alphaMap u c)).map (eQ : Q1 →ₗ[K] Q2)) := by
-    rw [hmap]; exact hF21
-  exact (Submodule.equivMapOfInjective (eQ : Q1 →ₗ[K] Q2) eQ.injective
-    (LinearMap.range (alphaMap u c))).symm.finiteDimensional
-
-end TermMaps
-
-section Cyclicity
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
-variable [u.FiniteResidue]
-variable {pA' : u.adicCompletion →ₗ[K] u.adicCompletion}
-
-end Cyclicity
-
-section Headline
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L]
-variable [∀ u : Place K L, u.FiniteResidue]
-
-end Headline
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section Additivity
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-scoped instance instFinDimRangeNeg (φ : V →ₗ[K] V) [FiniteDimensional K (LinearMap.range φ)] :
-    FiniteDimensional K (LinearMap.range (-φ)) := by
-  rw [LinearMap.range_neg]
-  infer_instance
-
-scoped instance instFinDimRangeZero : FiniteDimensional K (LinearMap.range (0 : V →ₗ[K] V)) := by
-  rw [LinearMap.range_zero]; infer_instance
-
-theorem finrankTrace_zero : finrankTrace (0 : V →ₗ[K] V) = 0 := by
-  unfold finrankTrace
-  have hrest : (0 : V →ₗ[K] V).restrict
-      (p := LinearMap.range (0 : V →ₗ[K] V))
-      (fun x _ => LinearMap.mem_range_self _ x) = 0 := by
-    apply LinearMap.ext; intro; apply Subtype.ext; rfl
-  rw [hrest, _root_.map_zero]
-
-theorem finrankTrace_neg (φ : V →ₗ[K] V) [FiniteDimensional K (LinearMap.range φ)] :
-    finrankTrace (-φ) = -finrankTrace φ := by
-  have hsub := finrankTrace_sub (0 : V →ₗ[K] V) φ
-  rw [finrankTrace_zero, zero_sub] at hsub
-  calc finrankTrace (-φ) = finrankTrace ((0 : V →ₗ[K] V) - φ) :=
-        finrankTrace_congr (zero_sub φ).symm
-    _ = -finrankTrace φ := hsub.symm
-
-scoped instance instFinDimRangeAdd (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range φ)]
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    FiniteDimensional K (LinearMap.range (φ + ψ)) := by
-  rw [show φ + ψ = φ - (-ψ) from (sub_neg_eq_add φ ψ).symm]
-  exact instFinDimRangeSub φ (-ψ)
-
-theorem finrankTrace_add (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range φ)]
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    finrankTrace (φ + ψ) = finrankTrace φ + finrankTrace ψ := by
-  have h := finrankTrace_sub φ (-ψ)
-  rw [finrankTrace_neg, sub_neg_eq_add] at h
-  calc finrankTrace (φ + ψ) = finrankTrace (φ - (-ψ)) :=
-        finrankTrace_congr (sub_neg_eq_add φ ψ).symm
-    _ = finrankTrace φ + finrankTrace ψ := h.symm
-
-end Additivity
-
-section TateCommAddFst
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-theorem tateComm_add_fst (pA φ₁ φ₂ ψ : V →ₗ[K] V) :
-    tateComm pA (φ₁ + φ₂) ψ = tateComm pA φ₁ ψ + tateComm pA φ₂ ψ := by
-  unfold tateComm
-  ext x
-  simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_add]
-  abel
-
-theorem tateCommRestrict_add_fst (pA φ₁ φ₂ ψ : V →ₗ[K] V) :
-    tateCommRestrict pA (φ₁ + φ₂) ψ
-      = tateCommRestrict pA φ₁ ψ + tateCommRestrict pA φ₂ ψ := by
-  apply LinearMap.ext; intro a; apply Subtype.ext
-  change (tateCommRestrict pA (φ₁ + φ₂) ψ a : V)
-    = (tateCommRestrict pA φ₁ ψ a : V) + (tateCommRestrict pA φ₂ ψ a : V)
-  rw [tateCommRestrict_apply, tateCommRestrict_apply, tateCommRestrict_apply]
-  exact congrFun (congrArg DFunLike.coe (tateComm_add_fst pA φ₁ φ₂ ψ)) (a : V)
-
-theorem tateCommTrace_add_fst (pA φ₁ φ₂ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range (tateCommRestrict pA φ₁ ψ))]
-    [FiniteDimensional K (LinearMap.range (tateCommRestrict pA φ₂ ψ))] :
-    have : FiniteDimensional K (LinearMap.range (tateCommRestrict pA (φ₁ + φ₂) ψ)) := by
-      rw [tateCommRestrict_add_fst]; exact instFinDimRangeAdd _ _
-    tateCommTrace pA (φ₁ + φ₂) ψ = tateCommTrace pA φ₁ ψ + tateCommTrace pA φ₂ ψ := by
-  have : FiniteDimensional K (LinearMap.range (tateCommRestrict pA (φ₁ + φ₂) ψ)) := by
-    rw [tateCommRestrict_add_fst]; exact instFinDimRangeAdd _ _
-  unfold tateCommTrace
-  rw [← finrankTrace_add]
-  exact finrankTrace_congr (tateCommRestrict_add_fst pA φ₁ φ₂ ψ)
-
-end TateCommAddFst
-
-section TateResAddFst
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
-
-theorem tateRes_add_fst (fh₁ fh₂ gh : u.adicCompletion)
-    [FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u fh₁) (lmulK u gh)))]
-    [FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u fh₂) (lmulK u gh)))] :
-    have : FiniteDimensional K (LinearMap.range
-        (tateCommRestrict (tateProj u) (lmulK u (fh₁ + fh₂)) (lmulK u gh))) := by
-      have heq : lmulK u (fh₁ + fh₂) = lmulK u fh₁ + lmulK u fh₂ := map_add _ _ _
-      rw [heq, tateCommRestrict_add_fst]; exact instFinDimRangeAdd _ _
-    tateRes u (fh₁ + fh₂) gh = tateRes u fh₁ gh + tateRes u fh₂ gh := by
-  have heq : lmulK u (fh₁ + fh₂) = lmulK u fh₁ + lmulK u fh₂ := map_add _ _ _
-  have : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u (fh₁ + fh₂)) (lmulK u gh))) := by
-    rw [heq, tateCommRestrict_add_fst]; exact instFinDimRangeAdd _ _
-  have : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u fh₁ + lmulK u fh₂) (lmulK u gh))) := by
-    rw [tateCommRestrict_add_fst]; exact instFinDimRangeAdd _ _
-  unfold tateRes
-  have hct := tateCommTrace_add_fst (tateProj u) (lmulK u fh₁) (lmulK u fh₂) (lmulK u gh)
-  unfold tateCommTrace at hct ⊢
-  rw [← hct]
-  exact finrankTrace_congr (by rw [heq])
-
-end TateResAddFst
-
-section CohenMint
-
-variable (K L : Type*) [Field K] [Field L] [Algebra K L]
-variable [HasCanonicalLocalResidueKStar K L]
-
-end CohenMint
-
-section Reprice
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L]
-variable [HasCanonicalLocalResidueKStar K L]
-variable [∀ u : Place K L, u.FiniteResidue]
-
-end Reprice
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section AddSnd
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-theorem tateComm_add_snd (pA φ ψ₁ ψ₂ : V →ₗ[K] V) :
-    tateComm pA φ (ψ₁ + ψ₂) = tateComm pA φ ψ₁ + tateComm pA φ ψ₂ := by
-  unfold tateComm
-  ext x
-  simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_add]
-  abel
-
-theorem tateCommRestrict_add_snd (pA φ ψ₁ ψ₂ : V →ₗ[K] V) :
-    tateCommRestrict pA φ (ψ₁ + ψ₂)
-      = tateCommRestrict pA φ ψ₁ + tateCommRestrict pA φ ψ₂ := by
-  apply LinearMap.ext; intro a; apply Subtype.ext
-  change (tateCommRestrict pA φ (ψ₁ + ψ₂) a : V)
-    = (tateCommRestrict pA φ ψ₁ a : V) + (tateCommRestrict pA φ ψ₂ a : V)
-  rw [tateCommRestrict_apply, tateCommRestrict_apply, tateCommRestrict_apply]
-  exact congrFun (congrArg DFunLike.coe (tateComm_add_snd pA φ ψ₁ ψ₂)) (a : V)
-
-theorem tateCommTrace_add_snd (pA φ ψ₁ ψ₂ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range (tateCommRestrict pA φ ψ₁))]
-    [FiniteDimensional K (LinearMap.range (tateCommRestrict pA φ ψ₂))] :
-    have : FiniteDimensional K (LinearMap.range (tateCommRestrict pA φ (ψ₁ + ψ₂))) := by
-      rw [tateCommRestrict_add_snd]; exact instFinDimRangeAdd _ _
-    tateCommTrace pA φ (ψ₁ + ψ₂) = tateCommTrace pA φ ψ₁ + tateCommTrace pA φ ψ₂ := by
-  have : FiniteDimensional K (LinearMap.range (tateCommRestrict pA φ (ψ₁ + ψ₂))) := by
-    rw [tateCommRestrict_add_snd]; exact instFinDimRangeAdd _ _
-  unfold tateCommTrace
-  rw [← finrankTrace_add]
-  exact finrankTrace_congr (tateCommRestrict_add_snd pA φ ψ₁ ψ₂)
-
-end AddSnd
-
-section CommutatorVanish
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-scoped instance instFinDimRangeCompRight (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    FiniteDimensional K (LinearMap.range (φ ∘ₗ ψ)) := by
-  rw [LinearMap.range_comp]; infer_instance
-
-scoped instance instFinDimRangeCompLeft (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    FiniteDimensional K (LinearMap.range (ψ ∘ₗ φ)) :=
-  Submodule.finiteDimensional_of_le (LinearMap.range_comp_le_range _ _)
-
-theorem finrankTrace_commutator_eq_zero (φ ψ : V →ₗ[K] V)
-    [FiniteDimensional K (LinearMap.range ψ)] :
-    finrankTrace (φ ∘ₗ ψ - ψ ∘ₗ φ) = 0 := by
-  rw [← finrankTrace_sub, finrankTrace_comp_comm ψ φ, sub_self]
-
-end CommutatorVanish
-
-section LeibnizAbstract
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-/-- The projected endomorphism restricted to the range of the projection. -/
-def piRestrict (pA φ : V →ₗ[K] V) : LinearMap.range pA →ₗ[K] LinearMap.range pA :=
-  (pA ∘ₗ φ).restrict (fun x _ => LinearMap.mem_range_self pA (φ x))
-
-theorem piRestrict_apply (pA φ : V →ₗ[K] V) (a : LinearMap.range pA) :
-    (piRestrict pA φ a : V) = pA (φ (a : V)) := rfl
-
-/-- The intermediate complementary projection term restricted to the projection range. -/
-def epsRestrict (pA φ ψ : V →ₗ[K] V) : LinearMap.range pA →ₗ[K] LinearMap.range pA :=
-  (pA ∘ₗ φ ∘ₗ (LinearMap.id - pA) ∘ₗ ψ).restrict
-    (fun _x _ => LinearMap.mem_range_self pA _)
-
-theorem epsRestrict_apply (pA φ ψ : V →ₗ[K] V) (a : LinearMap.range pA) :
-    (epsRestrict pA φ ψ a : V) = pA (φ (ψ (a : V) - pA (ψ (a : V)))) := by
-  change pA (φ ((LinearMap.id (R := K) (M := V) - pA) (ψ (a : V)))) = _
-  rw [LinearMap.sub_apply, LinearMap.id_apply]
+/-- Compress an operator to the image of the projection. -/
+def piRestrict (pA φ : V →ₗ[K] V) : Module.End K (LinearMap.range pA) :=
+  pA.rangeRestrict ∘ₗ φ ∘ₗ (LinearMap.range pA).subtype
+
+/-- Contribution to the compressed product through the complementary projection. -/
+def epsRestrict (pA φ ψ : V →ₗ[K] V) : Module.End K (LinearMap.range pA) :=
+  (pA.rangeRestrict ∘ₗ φ) ∘ₗ ((LinearMap.id - pA) ∘ₗ ψ ∘ₗ (LinearMap.range pA).subtype)
 
 theorem piRestrict_comp_eq (pA φ ψ : V →ₗ[K] V) :
     piRestrict pA (φ ∘ₗ ψ) = piRestrict pA φ ∘ₗ piRestrict pA ψ + epsRestrict pA φ ψ := by
-  apply LinearMap.ext; intro a; apply Subtype.ext
-  change pA (φ (ψ (a : V))) = pA (φ (pA (ψ (a : V)))) + (epsRestrict pA φ ψ a : V)
-  rw [epsRestrict_apply, ← map_add, ← map_add]
-  congr 2
+  refine LinearMap.ext fun a => Subtype.ext ?_
+  change pA (φ (ψ a)) = pA (φ (pA (ψ a))) + pA (φ (ψ a - pA (ψ a)))
+  rw [map_sub, map_sub]
   abel
 
 theorem tateCommRestrict_eq_bracket (pA f g : V →ₗ[K] V) :
     tateCommRestrict pA f g
-      = piRestrict pA f ∘ₗ piRestrict pA g - piRestrict pA g ∘ₗ piRestrict pA f := by
-  apply LinearMap.ext; intro a; apply Subtype.ext
-  simp only [LinearMap.sub_apply, AddSubgroupClass.coe_sub, LinearMap.comp_apply]
-  rw [tateCommRestrict_apply, tateComm_apply, piRestrict_apply, piRestrict_apply,
-    piRestrict_apply, piRestrict_apply]
+      = piRestrict pA f ∘ₗ piRestrict pA g - piRestrict pA g ∘ₗ piRestrict pA f :=
+  LinearMap.ext fun _ => Subtype.ext rfl
 
 theorem bracket_leibniz_defect {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W]
     (F G H : W →ₗ[R] W) :
@@ -1544,567 +142,252 @@ theorem bracket_leibniz_defect {R W : Type*} [CommRing R] [AddCommGroup W] [Modu
       - ((F ∘ₗ G) ∘ₗ H - H ∘ₗ (F ∘ₗ G))
       - ((F ∘ₗ H) ∘ₗ G - G ∘ₗ (F ∘ₗ H))
       = G ∘ₗ (F ∘ₗ H - H ∘ₗ F) - (F ∘ₗ H - H ∘ₗ F) ∘ₗ G := by
-  apply LinearMap.ext; intro x
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, map_sub]
+  ext x
+  simp only [LinearMap.comp_apply, LinearMap.sub_apply, map_sub]
   abel
 
+/-- Correcting for the failure of compression to preserve products requires four
+commutators, each with a finite-rank factor. -/
 theorem tateCommTrace_leibniz_snd (pA f g h : V →ₗ[K] V)
     (hfin_fh : FiniteDimensional K (LinearMap.range (tateCommRestrict pA f h)))
     (hfin_gh : FiniteDimensional K (LinearMap.range (epsRestrict pA g h)))
     (hfin_fg : FiniteDimensional K (LinearMap.range (epsRestrict pA f g)))
     (hfin_fh' : FiniteDimensional K (LinearMap.range (epsRestrict pA f h)))
-    [FiniteDimensional K (LinearMap.range (tateCommRestrict pA f (g ∘ₗ h)))]
-    [FiniteDimensional K (LinearMap.range (tateCommRestrict pA (f ∘ₗ g) h))]
-    [FiniteDimensional K (LinearMap.range (tateCommRestrict pA (f ∘ₗ h) g))] :
+    [hL : FiniteDimensional K (LinearMap.range (tateCommRestrict pA f (g ∘ₗ h)))]
+    [hR : FiniteDimensional K (LinearMap.range (tateCommRestrict pA (f ∘ₗ g) h))]
+    [hS : FiniteDimensional K (LinearMap.range (tateCommRestrict pA (f ∘ₗ h) g))] :
     tateCommTrace pA f (g ∘ₗ h)
       = tateCommTrace pA (f ∘ₗ g) h + tateCommTrace pA (f ∘ₗ h) g := by
-  set A := LinearMap.range pA
-  set F := piRestrict pA f
-  set G := piRestrict pA g
-  set H := piRestrict pA h
-  set εgh := epsRestrict pA g h
-  set εfg := epsRestrict pA f g
-  set εfh := epsRestrict pA f h
-  set CFH := F ∘ₗ H - H ∘ₗ F
-  have : FiniteDimensional K (LinearMap.range εgh) := hfin_gh
-  have : FiniteDimensional K (LinearMap.range εfg) := hfin_fg
-  have : FiniteDimensional K (LinearMap.range εfh) := hfin_fh'
-  have hCFH : FiniteDimensional K (LinearMap.range CFH) := by
-    have : CFH = tateCommRestrict pA f h := (tateCommRestrict_eq_bracket pA f h).symm
-    rw [this]; exact hfin_fh
-  have hLHS : tateCommRestrict pA f (g ∘ₗ h)
-      = (F ∘ₗ (G ∘ₗ H) - (G ∘ₗ H) ∘ₗ F)
-        + (F ∘ₗ εgh - εgh ∘ₗ F) := by
-    rw [tateCommRestrict_eq_bracket, piRestrict_comp_eq]
-    show piRestrict pA f ∘ₗ (piRestrict pA g ∘ₗ piRestrict pA h + epsRestrict pA g h)
-        - (piRestrict pA g ∘ₗ piRestrict pA h + epsRestrict pA g h) ∘ₗ piRestrict pA f = _
-    apply LinearMap.ext; intro a
-    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_add]
+  let X := piRestrict pA f
+  let Y := piRestrict pA g
+  let Z := piRestrict pA h
+  let A : finiteOperators K (LinearMap.range pA) := ⟨epsRestrict pA g h, hfin_gh⟩
+  let B : finiteOperators K (LinearMap.range pA) := ⟨epsRestrict pA f g, hfin_fg⟩
+  let C : finiteOperators K (LinearMap.range pA) := ⟨epsRestrict pA f h, hfin_fh'⟩
+  let D : finiteOperators K (LinearMap.range pA) := ⟨tateCommRestrict pA f h, hfin_fh⟩
+  let L : finiteOperators K (LinearMap.range pA) :=
+    ⟨tateCommRestrict pA f (g ∘ₗ h), hL⟩
+  let R : finiteOperators K (LinearMap.range pA) :=
+    ⟨tateCommRestrict pA (f ∘ₗ g) h, hR⟩
+  let S : finiteOperators K (LinearMap.range pA) :=
+    ⟨tateCommRestrict pA (f ∘ₗ h) g, hS⟩
+  have defect : L = R + S + finiteBracket X A + finiteBracket Z B + finiteBracket Y C +
+      finiteBracket Y D := by
+    apply Subtype.ext
+    change tateCommRestrict pA f (g ∘ₗ h) =
+      tateCommRestrict pA (f ∘ₗ g) h + tateCommRestrict pA (f ∘ₗ h) g +
+      (X ∘ₗ A.val - A.val ∘ₗ X) + (Z ∘ₗ B.val - B.val ∘ₗ Z) +
+      (Y ∘ₗ C.val - C.val ∘ₗ Y) + (Y ∘ₗ D.val - D.val ∘ₗ Y)
+    dsimp only [A, B, C, D, X, Y, Z]
+    rw [tateCommRestrict_eq_bracket, tateCommRestrict_eq_bracket,
+      tateCommRestrict_eq_bracket, tateCommRestrict_eq_bracket,
+      piRestrict_comp_eq, piRestrict_comp_eq, piRestrict_comp_eq]
+    refine LinearMap.ext fun x => ?_
+    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_add, map_sub]
     abel
-  have hRHS₁ : tateCommRestrict pA (f ∘ₗ g) h
-      = ((F ∘ₗ G) ∘ₗ H - H ∘ₗ (F ∘ₗ G))
-        + (εfg ∘ₗ H - H ∘ₗ εfg) := by
-    rw [tateCommRestrict_eq_bracket, piRestrict_comp_eq]
-    show (piRestrict pA f ∘ₗ piRestrict pA g + epsRestrict pA f g) ∘ₗ piRestrict pA h
-        - piRestrict pA h ∘ₗ (piRestrict pA f ∘ₗ piRestrict pA g + epsRestrict pA f g) = _
-    apply LinearMap.ext; intro a
-    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_add]
-    abel
-  have hRHS₂ : tateCommRestrict pA (f ∘ₗ h) g
-      = ((F ∘ₗ H) ∘ₗ G - G ∘ₗ (F ∘ₗ H))
-        + (εfh ∘ₗ G - G ∘ₗ εfh) := by
-    rw [tateCommRestrict_eq_bracket, piRestrict_comp_eq]
-    show (piRestrict pA f ∘ₗ piRestrict pA h + epsRestrict pA f h) ∘ₗ piRestrict pA g
-        - piRestrict pA g ∘ₗ (piRestrict pA f ∘ₗ piRestrict pA h + epsRestrict pA f h) = _
-    apply LinearMap.ext; intro a
-    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_add]
-    abel
-  have hDefect : tateCommRestrict pA f (g ∘ₗ h)
-      - tateCommRestrict pA (f ∘ₗ g) h - tateCommRestrict pA (f ∘ₗ h) g
-      = (G ∘ₗ CFH - CFH ∘ₗ G)
-        + (F ∘ₗ εgh - εgh ∘ₗ F)
-        - (εfg ∘ₗ H - H ∘ₗ εfg)
-        - (εfh ∘ₗ G - G ∘ₗ εfh) := by
-    rw [hLHS, hRHS₁, hRHS₂]
-    have := bracket_leibniz_defect (R := K) F G H
-    change _ = (G ∘ₗ CFH - CFH ∘ₗ G) + _ - _ - _
-    rw [show G ∘ₗ CFH - CFH ∘ₗ G
-      = (F ∘ₗ (G ∘ₗ H) - (G ∘ₗ H) ∘ₗ F)
-        - ((F ∘ₗ G) ∘ₗ H - H ∘ₗ (F ∘ₗ G))
-        - ((F ∘ₗ H) ∘ₗ G - G ∘ₗ (F ∘ₗ H)) from this.symm]
-    abel
-  have hT1 : finrankTrace (G ∘ₗ CFH - CFH ∘ₗ G) = 0 :=
-    finrankTrace_commutator_eq_zero G CFH
-  have hT2 : finrankTrace (F ∘ₗ εgh - εgh ∘ₗ F) = 0 :=
-    finrankTrace_commutator_eq_zero F εgh
-  have hT3' : finrankTrace (H ∘ₗ εfg - εfg ∘ₗ H) = 0 :=
-    finrankTrace_commutator_eq_zero H εfg
-  have hT3 : finrankTrace (εfg ∘ₗ H - H ∘ₗ εfg) = 0 := by
-    have hneg : εfg ∘ₗ H - H ∘ₗ εfg = -(H ∘ₗ εfg - εfg ∘ₗ H) := by abel
-    rw [show finrankTrace (εfg ∘ₗ H - H ∘ₗ εfg)
-        = finrankTrace (-(H ∘ₗ εfg - εfg ∘ₗ H)) from finrankTrace_congr hneg,
-      finrankTrace_neg, hT3', _root_.neg_zero]
-  have hT4' : finrankTrace (G ∘ₗ εfh - εfh ∘ₗ G) = 0 :=
-    finrankTrace_commutator_eq_zero G εfh
-  have hT4 : finrankTrace (εfh ∘ₗ G - G ∘ₗ εfh) = 0 := by
-    have hneg : εfh ∘ₗ G - G ∘ₗ εfh = -(G ∘ₗ εfh - εfh ∘ₗ G) := by abel
-    rw [show finrankTrace (εfh ∘ₗ G - G ∘ₗ εfh)
-        = finrankTrace (-(G ∘ₗ εfh - εfh ∘ₗ G)) from finrankTrace_congr hneg,
-      finrankTrace_neg, hT4', _root_.neg_zero]
-  unfold tateCommTrace
-  set L := tateCommRestrict pA f (g ∘ₗ h)
-  set R₁ := tateCommRestrict pA (f ∘ₗ g) h
-  set R₂ := tateCommRestrict pA (f ∘ₗ h) g
-  set D := L - R₁ - R₂ with hDdef
-  have : FiniteDimensional K (LinearMap.range D) := by
-    rw [hDdef]; exact instFinDimRangeSub _ _
-  have hDtrace : finrankTrace D = 0 := by
-    rw [finrankTrace_congr hDefect]
-    set T1 := G ∘ₗ CFH - CFH ∘ₗ G
-    set T2 := F ∘ₗ εgh - εgh ∘ₗ F
-    set T3 := εfg ∘ₗ H - H ∘ₗ εfg
-    set T4 := εfh ∘ₗ G - G ∘ₗ εfh
-    have : FiniteDimensional K (LinearMap.range T1) := instFinDimRangeSub _ _
-    have : FiniteDimensional K (LinearMap.range T2) := instFinDimRangeSub _ _
-    have : FiniteDimensional K (LinearMap.range T3) := instFinDimRangeSub _ _
-    have : FiniteDimensional K (LinearMap.range T4) := instFinDimRangeSub _ _
-    have : FiniteDimensional K (LinearMap.range (T1 + T2)) := instFinDimRangeAdd _ _
-    have : FiniteDimensional K (LinearMap.range (T1 + T2 - T3)) := instFinDimRangeSub _ _
-    calc finrankTrace (T1 + T2 - T3 - T4)
-        = finrankTrace (T1 + T2 - T3) - finrankTrace T4 := (finrankTrace_sub _ _).symm
-      _ = finrankTrace (T1 + T2) - finrankTrace T3 - finrankTrace T4 := by
-          rw [(finrankTrace_sub (T1 + T2) T3).symm]
-      _ = finrankTrace T1 + finrankTrace T2 - finrankTrace T3 - finrankTrace T4 := by
-          rw [finrankTrace_add T1 T2]
-      _ = 0 := by rw [hT1, hT2, hT3, hT4]; ring
-  have hLdecomp : L = R₁ + R₂ + D := by rw [hDdef]; abel
-  rw [finrankTrace_congr hLdecomp, finrankTrace_add, finrankTrace_add, hDtrace, add_zero]
+  change operatorTrace L = operatorTrace R + operatorTrace S
+  rw [defect]
+  simp only [map_add, trace_bracket, add_zero]
 
-end LeibnizAbstract
+/-- The commutator is bilinear before taking the trace. -/
+def compressionForm (p : Module.End K V) :
+    Module.End K V →ₗ[K] Module.End K V →ₗ[K] Module.End K (LinearMap.range p) := by
+  refine LinearMap.mk₂ K (tateCommRestrict p) ?_ ?_ ?_ ?_
+  · intro f g h
+    refine LinearMap.ext fun a => Subtype.ext ?_
+    change tateComm p (f + g) h a = tateComm p f h a + tateComm p g h a
+    simp only [tateComm_apply, LinearMap.add_apply, map_add]
+    abel
+  · intro c f g
+    refine LinearMap.ext fun a => Subtype.ext ?_
+    change tateComm p (c • f) g a = c • tateComm p f g a
+    simp only [tateComm_apply, LinearMap.smul_apply, map_smul, smul_sub]
+  · intro f g h
+    refine LinearMap.ext fun a => Subtype.ext ?_
+    change tateComm p f (g + h) a = tateComm p f g a + tateComm p f h a
+    simp only [tateComm_apply, LinearMap.add_apply, map_add]
+    abel
+  · intro c f g
+    refine LinearMap.ext fun a => Subtype.ext ?_
+    change tateComm p f (c • g) a = c • tateComm p f g a
+    simp only [tateComm_apply, LinearMap.smul_apply, map_smul, smul_sub]
 
-section TateResLeibniz
+end Compression
 
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
+section Pairings
+
+variable {K F : Type*} [Field K] [Field F] [Algebra K F] (u : Place K F)
+
+/-- Bilinear pairing on the completion, with the given local finite-rank estimates. -/
+def pairing (hfin : KwF4gRRTateCommFinite K F) :
+    u.adicCompletion →ₗ[K] u.adicCompletion →ₗ[K] K := by
+  let m := (Algebra.lmul K u.adicCompletion).toLinearMap
+  let C := (((compressionForm (tateProj u)).comp m).flip.comp m).flip
+  let P (x y : u.adicCompletion) : finiteOperators K (LinearMap.range (tateProj u)) :=
+    ⟨C x y, hfin u x y⟩
+  refine LinearMap.mk₂ K (fun x y => operatorTrace (P x y)) ?_ ?_ ?_ ?_
+  · intro x y z
+    rw [← map_add]
+    exact congrArg operatorTrace (Subtype.ext (LinearMap.congr_fun (map_add C x y) z))
+  · intro c x y
+    rw [← map_smul]
+    exact congrArg operatorTrace (Subtype.ext (LinearMap.congr_fun (map_smul C c x) y))
+  · intro x y z
+    rw [← map_add]
+    exact congrArg operatorTrace (Subtype.ext (map_add (C x) y z))
+  · intro c x y
+    rw [← map_smul]
+    exact congrArg operatorTrace (Subtype.ext (map_smul (C x) c y))
+
+theorem pairing_apply (hfin : KwF4gRRTateCommFinite K F) (x y : u.adicCompletion) :
+    pairing u hfin x y = @tateRes K F _ _ _ u x y (hfin u x y) := rfl
+
 variable [u.FiniteResidue]
 
 theorem finiteDimensional_range_epsRestrict_lmulK (φ ψ : u.adicCompletion) :
     FiniteDimensional K (LinearMap.range
       (epsRestrict (tateProj u) (lmulK u φ) (lmulK u ψ))) := by
-  have hα := finiteDimensional_range_alphaMap u ψ
-  set pA := tateProj u
-  set β : (u.adicCompletion ⧸ LinearMap.range pA) →ₗ[K] LinearMap.range pA :=
-    (LinearMap.range pA).liftQ
-      ((pA ∘ₗ lmulK u φ ∘ₗ (LinearMap.id - pA)).codRestrict (LinearMap.range pA)
-        (fun x => LinearMap.mem_range_self pA _))
-      (by
-        rintro x ⟨y, rfl⟩
-        apply Subtype.ext
-        change (pA ∘ₗ lmulK u φ ∘ₗ (LinearMap.id - pA)) (pA y) = (0 : u.adicCompletion)
-        simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply]
-        rw [show pA (pA y) = pA y from congrFun (congrArg DFunLike.coe (tateProj_idem u)) y,
-          sub_self, _root_.map_zero, _root_.map_zero])
-    with hβdef
-  have hfactor : epsRestrict pA (lmulK u φ) (lmulK u ψ) = β ∘ₗ alphaMap u ψ := by
-    apply LinearMap.ext; intro a; apply Subtype.ext
-    rw [epsRestrict_apply]
-    rfl
-  rw [hfactor, LinearMap.range_comp]
-  infer_instance
+  have small : FiniteDimensional K (LinearMap.range
+      ((LinearMap.id - tateProj u) ∘ₗ lmulK u ψ ∘ₗ (LinearMap.range (tateProj u)).subtype)) := by
+    rw [range_tateProj]
+    exact finiteDimensional_principalPart_range u ψ
+  rw [epsRestrict, LinearMap.range_comp]
+  exact Module.Finite.map _ _
 
-theorem tateRes_leibniz_snd (hfin : KwF4gRRTateCommFinite K L)
+theorem tateRes_leibniz_snd (hfin : KwF4gRRTateCommFinite K F)
     (f g h : u.adicCompletion) :
-    let := hfin u f (g * h)
-    let := hfin u (f * g) h
-    let := hfin u (f * h) g
-    tateRes u f (g * h) = tateRes u (f * g) h + tateRes u (f * h) g := by
-  intro sharedOwner1 sharedOwner2 sharedOwner3
-  let := hfin u f h
-  change tateRes u f (g * h) = tateRes u (f * g) h + tateRes u (f * h) g
-  have hlmul : ∀ x y : u.adicCompletion, lmulK u (x * y) = lmulK u x ∘ₗ lmulK u y := by
-    intro x y
-    apply LinearMap.ext; intro z
-    change (x * y) * z = x * (y * z)
-    ring
-  have hL : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u f) (lmulK u g ∘ₗ lmulK u h))) := by
-    rw [← hlmul g h]; exact hfin u f (g * h)
-  have hR₁ : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u f ∘ₗ lmulK u g) (lmulK u h))) := by
-    rw [← hlmul f g]; exact hfin u (f * g) h
-  have hR₂ : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u f ∘ₗ lmulK u h) (lmulK u g))) := by
-    rw [← hlmul f h]; exact hfin u (f * h) g
-  have hleib := tateCommTrace_leibniz_snd (tateProj u) (lmulK u f) (lmulK u g) (lmulK u h)
-    (hfin u f h)
+    pairing u hfin f (g * h) = pairing u hfin (f * g) h + pairing u hfin (f * h) g := by
+  have comp (x y : u.adicCompletion) : lmulK u (x * y) = lmulK u x ∘ₗ lmulK u y :=
+    LinearMap.ext fun a => mul_assoc x y a
+  have right (x y z : u.adicCompletion) : FiniteDimensional K (LinearMap.range
+      (tateCommRestrict (tateProj u) (lmulK u x) (lmulK u y ∘ₗ lmulK u z))) := by
+    rw [← comp]
+    exact hfin u _ _
+  have left (x y z : u.adicCompletion) : FiniteDimensional K (LinearMap.range
+      (tateCommRestrict (tateProj u) (lmulK u x ∘ₗ lmulK u y) (lmulK u z))) := by
+    rw [← comp]
+    exact hfin u _ _
+  have a := right f g h
+  have b := left f g h
+  have c := left f h g
+  simp only [pairing_apply, tateRes, comp]
+  exact tateCommTrace_leibniz_snd _ _ _ _ (hfin u f h)
     (finiteDimensional_range_epsRestrict_lmulK u g h)
     (finiteDimensional_range_epsRestrict_lmulK u f g)
     (finiteDimensional_range_epsRestrict_lmulK u f h)
-  unfold tateRes tateCommTrace at hleib ⊢
-  simpa only [hlmul] using hleib
 
-end TateResLeibniz
+end Pairings
 
-section TateResCongr
+section Universal
 
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (u : Place K L)
+variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-theorem tateRes_congr_fst {fh₁ fh₂ gh : u.adicCompletion} (heq : fh₁ = fh₂)
-    [h₁ : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u fh₁) (lmulK u gh)))]
-    [h₂ : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u fh₂) (lmulK u gh)))] :
-    tateRes u fh₁ gh = tateRes u fh₂ gh := by
-  subst heq; rfl
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module F M] [IsScalarTower K F M] in
+theorem derivation_apply_eq_diffCoeff_smul (w : Place K F) [w.DCoordGenerates]
+    (δ : Derivation K F M) (g : F) :
+    δ g = w.differentialCoeff (KaehlerDifferential.D K F g) • δ w.uniformizer := by
+  have h := congrArg δ.liftKaehlerDifferential
+    (w.differentialCoeff_smul_dCoord (D K F g)).symm
+  rw [map_smul, w.dCoord_eq, Derivation.liftKaehlerDifferential_comp_D,
+    Derivation.liftKaehlerDifferential_comp_D] at h
+  exact h
 
-end TateResCongr
+variable {A : Type*} [Field A] [Algebra K A] [Algebra F A] [IsScalarTower K F A]
 
-section DerivationFactor
+/-- Multiplication acts on the dual by precomposition. -/
+def dualMultiplication (K F A : Type*) [Field K] [Field F] [Field A]
+    [Algebra K F] [Algebra K A] [Algebra F A] [IsScalarTower K F A] :
+    F →+* Module.End K (Module.Dual K A) where
+  toFun a := (Algebra.lmul K A (algebraMap F A a)).dualMap
+  map_zero' := by
+    refine LinearMap.ext fun φ => LinearMap.ext fun x => ?_
+    change φ (algebraMap F A 0 * x) = 0
+    rw [map_zero, zero_mul, map_zero]
+  map_one' := by
+    refine LinearMap.ext fun φ => LinearMap.ext fun x => ?_
+    change φ (algebraMap F A 1 * x) = φ x
+    rw [map_one, one_mul]
+  map_add' a b := by
+    refine LinearMap.ext fun φ => LinearMap.ext fun x => ?_
+    change φ (algebraMap F A (a + b) * x) = φ (algebraMap F A a * x) + φ (algebraMap F A b * x)
+    rw [map_add, add_mul, map_add]
+  map_mul' a b := by
+    refine LinearMap.ext fun φ => LinearMap.ext fun x => ?_
+    change φ (algebraMap F A (a * b) * x) = φ (algebraMap F A b * (algebraMap F A a * x))
+    rw [mul_comm a b, map_mul (algebraMap F A), mul_assoc]
+
+/-- Factor any pairing with the product rule through the coefficient of the differential.
+There is no requirement that the coefficient differential be nonzero. -/
+theorem factor_pairing (w : Place K F) [w.DCoordGenerates]
+    (P : A →ₗ[K] A →ₗ[K] K)
+    (product : ∀ x y z, P x (y * z) = P (x * y) z + P (x * z) y)
+    (x : A) (g : F) :
+    P x (algebraMap F A g) =
+      P (x * algebraMap F A (w.differentialCoeff (D K F g))) (algebraMap F A w.uniformizer) := by
+  let : Module F (Module.Dual K A) := Module.compHom _ (dualMultiplication K F A)
+  have : IsScalarTower K F (Module.Dual K A) := by
+    apply IsScalarTower.of_algebraMap_smul
+    intro c φ
+    refine LinearMap.ext fun y => ?_
+    change φ (algebraMap F A (algebraMap K F c) * y) = c • φ y
+    rw [← IsScalarTower.algebraMap_apply, ← Algebra.smul_def, map_smul]
+  let i := (IsScalarTower.toAlgHom K F A).toLinearMap
+  let δ : Derivation K F (Module.Dual K A) :=
+    Derivation.mk' (P.flip.comp i) (fun a b => by
+      refine LinearMap.ext fun y => ?_
+      change P y (algebraMap F A (a * b)) =
+        P (algebraMap F A a * y) (algebraMap F A b) + P (algebraMap F A b * y) (algebraMap F A a)
+      rw [map_mul, product, mul_comm y (algebraMap F A a), mul_comm y (algebraMap F A b)])
+  rw [mul_comm x]
+  exact LinearMap.congr_fun (derivation_apply_eq_diffCoeff_smul w δ g) x
+
+end Universal
+
+section Conclusion
 
 variable (K F : Type*) [Field K] [Field F] [Algebra K F]
 
-/-- The equality expressing the second Tate residue argument through its differential
-coefficient. -/
+/-- Factorization of the Tate pairing in its second variable. -/
 def KwF4gRRTateDerivationFactorSnd [HasPrincipalDivisors K F] [Nontrivial Ω[F⁄K]]
     (hfinF : KwF4gRRTateCommFinite K F) : Prop :=
-  ∀ (w : Place K F) [w.DCoordGenerates] (f : w.adicCompletion) (g : F),
-    have := hfinF w f (algebraMap F w.adicCompletion g)
-    have := hfinF w (f * algebraMap F w.adicCompletion
-      (w.differentialCoeff (KaehlerDifferential.D K F g)))
-      (algebraMap F w.adicCompletion w.uniformizer)
-    tateRes w f (algebraMap F w.adicCompletion g)
-      = tateRes w (f * algebraMap F w.adicCompletion
-          (w.differentialCoeff (KaehlerDifferential.D K F g)))
-          (algebraMap F w.adicCompletion w.uniformizer)
+  ∀ (w : Place K F) [w.DCoordGenerates] (x : w.adicCompletion) (g : F),
+    pairing w hfinF x (algebraMap F w.adicCompletion g) =
+      pairing w hfinF (x * algebraMap F w.adicCompletion (w.differentialCoeff (D K F g)))
+        (algebraMap F w.adicCompletion w.uniformizer)
 
-end DerivationFactor
+variable {K F}
 
-section Reprice
+theorem derivationFactorSnd [HasPrincipalDivisors K F] [Nontrivial Ω[F⁄K]]
+    [∀ w : Place K F, w.FiniteResidue] (hfinF : KwF4gRRTateCommFinite K F) :
+    KwF4gRRTateDerivationFactorSnd K F hfinF :=
+  fun w _ => factor_pairing w (pairing w hfinF) (tateRes_leibniz_snd w hfinF)
 
-variable {K F E : Type*} [Field K] [Field F] [Algebra K F]
-variable [Field E] [Algebra K E] [Algebra E F] [IsScalarTower K E F]
-variable [Algebra.IsIntegral E F]
-variable [HasCanonicalLocalResidueKStar K F] [HasCanonicalLocalResidueKStar K E]
+variable {E : Type*} [Field E] [Algebra K E] [Algebra E F] [IsScalarTower K E F]
+  [Algebra.IsIntegral E F]
 
-omit [HasCanonicalLocalResidueKStar K F] [HasCanonicalLocalResidueKStar K E] in
 theorem chainRule_of_derivationFactor
     (hfinF : KwF4gRRTateCommFinite K F)
     (hDF : ∀ [HasPrincipalDivisors K F] [Nontrivial Ω[F⁄K]],
       KwF4gRRTateDerivationFactorSnd K F hfinF) :
     KwF4gRRTateChainRule K F E hfinF := by
-  intro _ _ _ _ _ v _ w _ _ fh
-  have hDFw := hDF w fh (algebraMap E F v.uniformizer)
-  have hker : KaehlerDifferential.D K F (algebraMap E F v.uniformizer)
-      = kaehlerPullback K F E v.dCoord :=
-    (TateChainRule.AlgebraicCurve.kaehlerPullback_D (K :=
-      K) (F := F) (E := E) v.uniformizer).symm
-  have hX : fh * algebraMap F w.adicCompletion
-        (w.differentialCoeff (kaehlerPullback K F E v.dCoord))
-      = fh * algebraMap F w.adicCompletion
-        (w.differentialCoeff (KaehlerDifferential.D K F (algebraMap E F v.uniformizer))) := by
-    rw [hker]
-  have := hfinF w fh (algebraMap F w.adicCompletion (algebraMap E F v.uniformizer))
-  have := hfinF w (fh * algebraMap F w.adicCompletion
-    (w.differentialCoeff (KaehlerDifferential.D K F (algebraMap E F v.uniformizer))))
-    (algebraMap F w.adicCompletion w.uniformizer)
-  have := hfinF w (fh * algebraMap F w.adicCompletion
-    (w.differentialCoeff (kaehlerPullback K F E v.dCoord)))
-    (algebraMap F w.adicCompletion w.uniformizer)
-  calc tateRes w fh (algebraMap F w.adicCompletion (algebraMap E F v.uniformizer))
-      = tateRes w (fh * algebraMap F w.adicCompletion
-          (w.differentialCoeff (KaehlerDifferential.D K F (algebraMap E F v.uniformizer))))
-          (algebraMap F w.adicCompletion w.uniformizer) := hDFw
-    _ = tateRes w (fh * algebraMap F w.adicCompletion
-          (w.differentialCoeff (kaehlerPullback K F E v.dCoord)))
-          (algebraMap F w.adicCompletion w.uniformizer) := tateRes_congr_fst w hX.symm
+  intro _ _ _ _ _ v _ w _ _ x
+  have h := hDF w x (algebraMap E F v.uniformizer)
+  have coord : D K F (algebraMap E F v.uniformizer) = kaehlerPullback K F E v.dCoord :=
+    (KaehlerDifferential.map_D K K E F v.uniformizer).symm
+  rw [coord] at h
+  exact h
 
-end Reprice
+end Conclusion
 
 end ModularCurve.KwF4gRRTate
 
-end
-
-end
-
-end
-
-section
-section
-
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
-open _root_.LinearMap
-open _root_.Submodule
-open _root_.ModularCurve.KwF4gRRTate
-
-noncomputable section
-
-namespace ModularCurve
-open _root_.ModularCurve
-namespace KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve.KwF4gRRTate
-open _root_.ModularCurve
-
-section DualDom
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-/-- The linear dual over the base field of the completed local field. -/
-def DualDom (w : Place K F) : Type _ := w.adicCompletion →ₗ[K] K
-
-scoped instance (w : Place K F) : AddCommGroup (DualDom w) :=
-  inferInstanceAs (AddCommGroup (w.adicCompletion →ₗ[K] K))
-
-/-- The underlying linear map of an element of the completed local dual. -/
-def DualDom.toLM {w : Place K F} (φ : DualDom w) : w.adicCompletion →ₗ[K] K := φ
-
-@[scoped ext] theorem DualDom.ext {w : Place K F} {φ ψ : DualDom w}
-    (h : ∀ x, φ.toLM x = ψ.toLM x) : φ = ψ := LinearMap.ext h
-
-@[scoped simp] theorem DualDom.toLM_add {w : Place K F} (φ ψ : DualDom w) :
-    (φ + ψ).toLM = φ.toLM + ψ.toLM := rfl
-
-scoped instance (w : Place K F) : Module F (DualDom w) where
-  smul h φ := φ.toLM ∘ₗ lmulK w (algebraMap F w.adicCompletion h)
-  one_smul φ := DualDom.ext fun x => by
-    change φ.toLM (algebraMap F w.adicCompletion 1 * x) = φ.toLM x
-    rw [_root_.map_one, one_mul]
-  mul_smul a b φ := DualDom.ext fun x => by
-    change φ.toLM (algebraMap F _ (a * b) * x) = φ.toLM (algebraMap F _ b * (algebraMap F _ a * x))
-    rw [(algebraMap F w.adicCompletion).map_mul, mul_comm (algebraMap F _ a), mul_assoc]
-  smul_zero a := DualDom.ext fun _ => rfl
-  smul_add a φ ψ := DualDom.ext fun _ => rfl
-  add_smul a b φ := DualDom.ext fun x => by
-    change φ.toLM (algebraMap F _ (a + b) * x)
-      = φ.toLM (algebraMap F _ a * x) + φ.toLM (algebraMap F _ b * x)
-    rw [(algebraMap F w.adicCompletion).map_add, add_mul, φ.toLM.map_add]
-  zero_smul φ := DualDom.ext fun x => by
-    change φ.toLM (algebraMap F _ 0 * x) = 0
-    rw [(algebraMap F w.adicCompletion).map_zero, zero_mul, φ.toLM.map_zero]
-
-@[scoped simp] theorem DualDom.smul_apply {w : Place K F} (h : F) (φ : DualDom w)
-    (x : w.adicCompletion) :
-    (h • φ).toLM x = φ.toLM (algebraMap F w.adicCompletion h * x) := rfl
-
-scoped instance (w : Place K F) : Module K (DualDom w) :=
-  inferInstanceAs (Module K (w.adicCompletion →ₗ[K] K))
-
-theorem DualDom.k_smul_apply {w : Place K F} (c : K) (φ : DualDom w)
-    (x : w.adicCompletion) :
-    (c • φ).toLM x = c • φ.toLM x := rfl
-
-scoped instance (w : Place K F) : IsScalarTower K F (DualDom w) where
-  smul_assoc c h φ := DualDom.ext fun x => by
-    change φ.toLM (algebraMap F _ (c • h) * x) = c • φ.toLM (algebraMap F _ h * x)
-    rw [Algebra.smul_def, (algebraMap F w.adicCompletion).map_mul,
-      ← IsScalarTower.algebraMap_apply K F w.adicCompletion,
-      Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, smul_mul_assoc, φ.toLM.map_smul]
-
-end DualDom
-
-section GenericFactor
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] [Nontrivial Ω[F⁄K]]
-variable {M : Type*} [AddCommGroup M] [Module K M] [Module F M] [IsScalarTower K F M]
-
-omit [Nontrivial Ω[F⁄K]] in
-theorem derivation_apply_eq_diffCoeff_smul (w : Place K F) [w.DCoordGenerates]
-    (δ : Derivation K F M) (g : F) :
-    δ g = w.differentialCoeff (KaehlerDifferential.D K F g) • δ w.uniformizer := by
-  have hL := Derivation.liftKaehlerDifferential_comp_D δ
-  have hLπ : δ.liftKaehlerDifferential w.dCoord = δ w.uniformizer := hL w.uniformizer
-  calc δ g = δ.liftKaehlerDifferential (KaehlerDifferential.D K F g) := (hL g).symm
-    _ = δ.liftKaehlerDifferential
-        (w.differentialCoeff (KaehlerDifferential.D K F g) • w.dCoord) := by
-          rw [w.differentialCoeff_smul_dCoord]
-    _ = w.differentialCoeff (KaehlerDifferential.D K F g) • δ w.uniformizer := by
-          rw [map_smul, hLπ]
-
-end GenericFactor
-
-section TateResDerivation
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-theorem range_smul_le {V : Type*} [AddCommGroup V] [Module K V]
-    (c : K) (φ : V →ₗ[K] V) : LinearMap.range (c • φ) ≤ LinearMap.range φ := by
-  rintro y ⟨x, rfl⟩
-  exact (LinearMap.range φ).smul_mem c (LinearMap.mem_range_self φ x)
-
-theorem finDimRangeSMul {V : Type*} [AddCommGroup V] [Module K V]
-    (c : K) (φ : V →ₗ[K] V) [FiniteDimensional K (LinearMap.range φ)] :
-    FiniteDimensional K (LinearMap.range (c • φ)) :=
-  Submodule.finiteDimensional_of_le (range_smul_le c φ)
-
-theorem finrankTrace_smul {V : Type*} [AddCommGroup V] [Module K V]
-    (c : K) (φ : V →ₗ[K] V) [FiniteDimensional K (LinearMap.range φ)] :
-    let := finDimRangeSMul c φ
-    finrankTrace (c • φ) = c • finrankTrace φ := by
-  intro sharedOwner1
-  have hW : ∀ x ∈ LinearMap.range φ, (c • φ) x ∈ LinearMap.range φ := fun x _ =>
-    range_smul_le c φ (LinearMap.mem_range_self _ x)
-  rw [finrankTrace_eq_trace_on_superspace (c • φ) (LinearMap.range φ) (range_smul_le c φ) hW]
-  unfold finrankTrace
-  rw [← LinearMap.map_smul]
-  exact congrArg (LinearMap.trace K _) (LinearMap.ext fun x => Subtype.ext rfl)
-
-theorem tateCommRestrict_smul_snd {V : Type*} [AddCommGroup V] [Module K V]
-    (pA φ ψ : V →ₗ[K] V) (c : K) :
-    tateCommRestrict pA φ (c • ψ) = c • tateCommRestrict pA φ ψ := by
-  apply LinearMap.ext; intro a; apply Subtype.ext
-  change (tateCommRestrict pA φ (c • ψ) a : V) = (c • tateCommRestrict pA φ ψ a : V)
-  rw [tateCommRestrict_apply, tateCommRestrict_apply]
-  unfold tateComm
-  simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_smul,
-    smul_sub]
-
-theorem tateCommRestrict_smul_fst {V : Type*} [AddCommGroup V] [Module K V]
-    (pA φ ψ : V →ₗ[K] V) (c : K) :
-    tateCommRestrict pA (c • φ) ψ = c • tateCommRestrict pA φ ψ := by
-  apply LinearMap.ext; intro a; apply Subtype.ext
-  change (tateCommRestrict pA (c • φ) ψ a : V) = (c • tateCommRestrict pA φ ψ a : V)
-  rw [tateCommRestrict_apply, tateCommRestrict_apply]
-  unfold tateComm
-  simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_smul,
-    smul_sub]
-
-theorem tateRes_congr_snd (u : Place K F) {fh gh₁ gh₂ : u.adicCompletion} (heq : gh₁ = gh₂)
-    [h₁ : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u fh) (lmulK u gh₁)))]
-    [h₂ : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u fh) (lmulK u gh₂)))] :
-    tateRes u fh gh₁ = tateRes u fh gh₂ := by
-  subst heq; rfl
-
-theorem tateRes_add_snd (u : Place K F) (hfin : KwF4gRRTateCommFinite K F)
-    (f g h : u.adicCompletion) :
-    have := hfin u f (g + h); have := hfin u f g; have := hfin u f h
-    tateRes u f (g + h) = tateRes u f g + tateRes u f h := by
-  have := hfin u f (g + h); have := hfin u f g; have := hfin u f h
-  have heq : lmulK u (g + h) = lmulK u g + lmulK u h := map_add _ _ _
-  have : FiniteDimensional K (LinearMap.range
-      (tateCommRestrict (tateProj u) (lmulK u f) (lmulK u g + lmulK u h))) := by
-    rw [← heq]; exact hfin u f (g + h)
-  unfold tateRes
-  have hct := tateCommTrace_add_snd (tateProj u) (lmulK u f) (lmulK u g) (lmulK u h)
-  unfold tateCommTrace at hct ⊢
-  have hmap : tateCommRestrict (tateProj u) (lmulK u f) (lmulK u (g + h)) =
-      tateCommRestrict (tateProj u) (lmulK u f) (lmulK u g + lmulK u h) :=
-    congrArg (tateCommRestrict (tateProj u) (lmulK u f)) heq
-  have htrace := finrankTrace_congr hmap
-  exact htrace.trans hct
-
-/-- The linear functional in the first Tate residue argument for a fixed second argument. -/
-def tateResFstLM (w : Place K F) (hfin : KwF4gRRTateCommFinite K F)
-    (gh : w.adicCompletion) : DualDom w where
-  toFun f := have := hfin w f gh; tateRes w f gh
-  map_add' f₁ f₂ := by
-    have := hfin w f₁ gh; have := hfin w f₂ gh
-    exact tateRes_add_fst w f₁ f₂ gh
-  map_smul' c f := by
-    have := hfin w f gh; have := hfin w (c • f) gh
-    change tateRes w (c • f) gh = c • tateRes w f gh
-    have heq : tateCommRestrict (tateProj w) (lmulK w (c • f)) (lmulK w gh)
-        = c • tateCommRestrict (tateProj w) (lmulK w f) (lmulK w gh) := by
-      rw [show lmulK w (c • f) = c • lmulK w f from map_smul _ _ _,
-        tateCommRestrict_smul_fst]
-    have := finDimRangeSMul c (tateCommRestrict (tateProj w) (lmulK w f) (lmulK w gh))
-    unfold tateRes tateCommTrace
-    rw [finrankTrace_congr heq, finrankTrace_smul]
-
-@[scoped simp] theorem tateResFstLM_apply (w : Place K F) (hfin : KwF4gRRTateCommFinite K F)
-    (gh f : w.adicCompletion) :
-    (tateResFstLM w hfin gh).toLM f = have := hfin w f gh; tateRes w f gh := rfl
-
-variable [HasPrincipalDivisors K F] [Nontrivial Ω[F⁄K]]
-
-/-- The derivation in the second Tate residue argument with values in the completed local dual. -/
-def tateResSndDer (w : Place K F) [w.DCoordGenerates] [w.FiniteResidue]
-    (hfin : KwF4gRRTateCommFinite K F) : Derivation K F (DualDom w) :=
-  Derivation.mk'
-    { toFun := fun g => tateResFstLM w hfin (algebraMap F w.adicCompletion g)
-      map_add' := fun g h => DualDom.ext fun f => by
-        simp only [tateResFstLM_apply, DualDom.toLM_add, map_add]
-        exact tateRes_add_snd w hfin f _ _
-      map_smul' := fun c g => DualDom.ext fun f => by
-        simp only [tateResFstLM_apply, RingHom.id_apply, DualDom.k_smul_apply]
-        have := hfin w f (algebraMap F _ (c • g))
-        have := hfin w f (algebraMap F _ g)
-        change tateRes w f (algebraMap F _ (c • g)) = c • tateRes w f (algebraMap F _ g)
-        have heq : tateCommRestrict (tateProj w) (lmulK w f)
-              (lmulK w (algebraMap F _ (c • g)))
-            = c • tateCommRestrict (tateProj w) (lmulK w f)
-              (lmulK w (algebraMap F _ g)) := by
-          rw [show lmulK w (algebraMap F _ (c • g)) = c • lmulK w (algebraMap F _ g) from by
-              rw [Algebra.smul_def, (algebraMap F w.adicCompletion).map_mul,
-                ← IsScalarTower.algebraMap_apply K F w.adicCompletion,
-                Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
-              exact map_smul _ _ _,
-            tateCommRestrict_smul_snd]
-        have := finDimRangeSMul c
-          (tateCommRestrict (tateProj w) (lmulK w f) (lmulK w (algebraMap F _ g)))
-        unfold tateRes tateCommTrace
-        rw [finrankTrace_congr heq, finrankTrace_smul] }
-    (fun g h => DualDom.ext fun f => by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, tateResFstLM_apply,
-        DualDom.toLM_add]
-      have := hfin w f (algebraMap F _ (g * h))
-      have := hfin w (algebraMap F _ g * f) (algebraMap F _ h)
-      have := hfin w (algebraMap F _ h * f) (algebraMap F _ g)
-      have := hfin w f (algebraMap F _ g * algebraMap F _ h)
-      have := hfin w (f * algebraMap F _ g) (algebraMap F _ h)
-      have := hfin w (f * algebraMap F _ h) (algebraMap F _ g)
-      change tateRes w f (algebraMap F _ (g * h))
-        = tateRes w (algebraMap F _ g * f) (algebraMap F _ h)
-          + tateRes w (algebraMap F _ h * f) (algebraMap F _ g)
-      rw [tateRes_congr_snd w ((algebraMap F w.adicCompletion).map_mul g h),
-        tateRes_leibniz_snd w hfin f (algebraMap F _ g) (algebraMap F _ h),
-        tateRes_congr_fst w (mul_comm f (algebraMap F _ g)),
-        tateRes_congr_fst w (mul_comm f (algebraMap F _ h))])
-
-omit [HasPrincipalDivisors K F] [Nontrivial Ω[F⁄K]] in
-@[scoped simp] theorem tateResSndDer_apply (w : Place K F) [w.DCoordGenerates] [w.FiniteResidue]
-    (hfin : KwF4gRRTateCommFinite K F) (g : F) (f : w.adicCompletion) :
-    ((tateResSndDer w hfin) g).toLM f
-      = have := hfin w f (algebraMap F _ g); tateRes w f (algebraMap F _ g) := rfl
-
-end TateResDerivation
-
-section Headline
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-variable [HasPrincipalDivisors K F] [Nontrivial Ω[F⁄K]]
-
-theorem derivationFactorSnd [∀ w : Place K F, w.FiniteResidue]
-    (hfinF : KwF4gRRTateCommFinite K F) :
-    KwF4gRRTateDerivationFactorSnd K F hfinF := by
-  intro w _ f g
-  have := hfinF w f (algebraMap F _ g)
-  have := hfinF w (f * algebraMap F _ (w.differentialCoeff (KaehlerDifferential.D K F g)))
-    (algebraMap F _ w.uniformizer)
-  have hδ := derivation_apply_eq_diffCoeff_smul (M := DualDom w) w (tateResSndDer w hfinF) g
-  have := hfinF w (algebraMap F _ (w.differentialCoeff (KaehlerDifferential.D K F g)) * f)
-    (algebraMap F _ w.uniformizer)
-  calc tateRes w f (algebraMap F _ g)
-      = ((tateResSndDer w hfinF) g).toLM f := (tateResSndDer_apply w hfinF g f).symm
-    _ = (w.differentialCoeff (KaehlerDifferential.D K F g)
-          • (tateResSndDer w hfinF) w.uniformizer).toLM f := by rw [hδ]
-    _ = ((tateResSndDer w hfinF) w.uniformizer).toLM
-          (algebraMap F _ (w.differentialCoeff (KaehlerDifferential.D K F g)) * f) :=
-        DualDom.smul_apply _ _ _
-    _ = tateRes w (algebraMap F _ (w.differentialCoeff (KaehlerDifferential.D K F g)) * f)
-          (algebraMap F _ w.uniformizer) := tateResSndDer_apply w hfinF w.uniformizer _
-    _ = tateRes w (f * algebraMap F _ (w.differentialCoeff (KaehlerDifferential.D K F g)))
-          (algebraMap F _ w.uniformizer) :=
-        tateRes_congr_fst w (mul_comm _ f)
-
-end Headline
-
-section Composite
-
-variable {K F E : Type*} [Field K] [Field F] [Algebra K F]
-variable [Field E] [Algebra K E] [Algebra E F] [IsScalarTower K E F]
-variable [Algebra.IsIntegral E F]
-variable [HasCanonicalLocalResidueKStar K F] [HasCanonicalLocalResidueKStar K E]
-
-end Composite
-
-end ModularCurve.KwF4gRRTate
-
-end
-
-end
-
-end
-
-theorem _root_.AlgebraicCurve.tateChainRule {K F : Type*} [Field K] [Field F] [Algebra K F] {E :
+open ModularCurve.KwF4gRRTate in
+theorem AlgebraicCurve.tateChainRule {K F : Type*} [Field K] [Field F] [Algebra K F] {E :
     Type*} [Field E] [Algebra K E] [Algebra E F] [IsScalarTower K E F] [Algebra.IsIntegral E F]
       [AlgebraicCurve.HasCanonicalLocalResidueKStar K F]
         [AlgebraicCurve.HasCanonicalLocalResidueKStar K E] [∀ w : AlgebraicCurve.Place K F,
           w.FiniteResidue] (hfinF : ModularCurve.KwF4gRRTate.KwF4gRRTateCommFinite K F) :
             ModularCurve.KwF4gRRTate.KwF4gRRTateChainRule K F E hfinF :=
-  ModularCurve.KwF4gRRTate.chainRule_of_derivationFactor hfinF
-    (fun {_ _} => ModularCurve.KwF4gRRTate.derivationFactorSnd hfinF)
-end AlgebraicCurves.Differentials.Residues.Proofs.TateChainRule
-end ProofImplementation
+  chainRule_of_derivationFactor hfinF (fun {_ _} => derivationFactorSnd hfinF)
+
+end

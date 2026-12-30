@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertiaRelations
 public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticOpenTateComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GeometricKernelNaturality
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.ProCGroups.Abelian.FullTateModule
 public import Nyll.ProCGroups.Abelian.FullTateModuleMap
 
@@ -52,7 +52,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -81,7 +81,7 @@ theorem exists_arithmetic_boundary_Tate_map
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase] :
     let : IsIntegral (pullback c (specMap k K)) :=
-      isIntegral_pullback_Spec_field k c (specMap k K)
+      isIntegral_pullback_Spec_field (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) :=
       IsIntegral.of_isIso (pullbackSymmetry c (specMap k K)).hom
     let J := EtaleFundamentalGroups.coefficientModelMap (specMap k K) c i
@@ -94,7 +94,7 @@ theorem exists_arithmetic_boundary_Tate_map
       (genericPoint (↑(pullback (specMap k K) (i ≫ c)) : Type))
     ∃ E : TopologicalAbelianization (Aut (fiber (xi ≫ J))) ≃ₜ*
         Multiplicative (ProCGroups.FullTateModule (G.AlgPoints hc K)),
-      let τ := (ContinuousMonoidHom.toContinuousMonoidHom E).comp
+      let τ := (ContinuousMonoidHom.ofClass E).comp
         (compactificationAbelianizationMap J xi)
       Function.Surjective τ ∧
         (boundaryInertiaMap M j hj hfield Q).toMonoidHom.range = τ.toMonoidHom.ker ∧

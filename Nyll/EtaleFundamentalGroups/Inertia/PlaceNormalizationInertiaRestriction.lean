@@ -80,6 +80,7 @@ local instance extendingPlaceNormalizationAction (w : Place k L) :
     MulSemiringAction Gal(Ω/L) (integralClosure w.toValuationSubring Ω) :=
   IsIntegralClosure.MulSemiringAction w.toValuationSubring L Ω _
 
+omit [Algebra.IsSeparable F L] in
 /-- At the same finite normalization prime, actual place inertia is the
 scalar-restriction comap of the original normalization inertia. -/
 theorem placeOfPrime_normalization_inertia_comap

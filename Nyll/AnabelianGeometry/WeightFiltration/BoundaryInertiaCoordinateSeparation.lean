@@ -32,7 +32,7 @@ variable
     {X : Scheme} [IsIntegral X] [CompactSpace X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -77,9 +77,8 @@ theorem boundaryPlaceInertiaHom_injective_of_ne
     exact div_eq_one.mpr hxy
   have hc :=
     (boundaryInertiaMap_eq_one_iff M j hj hfield Q _).mp ht p q
-  have hdiv : x / y = 1 := by
-    simpa [hpq, hpq.symm] using hc
-  exact div_eq_one.mp hdiv
+  rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hpq.symm] at hc
+  exact div_eq_one.mp hc
 
 include hfin in
 /-- Every coordinate is injective when there are at least two places. -/
@@ -149,11 +148,15 @@ theorem boundaryPlaceInertiaHom_eq_of_third
     exact div_eq_one.mpr hxy
   have hc :=
     (boundaryInertiaMap_eq_one_iff M j hj hfield Q t).mp ht
-  constructor
-  · simpa [t, hpq, hpq.symm, hpr, hpr.symm, hqr, hqr.symm]
-      using hc p r
-  · simpa [t, hpq, hpq.symm, hpr, hpr.symm, hqr, hqr.symm]
-      using hc q r
+  have hr : t r = 1 := by
+    dsimp only [t, Pi.div_apply]
+    rw [Pi.mulSingle_eq_of_ne hpr.symm, Pi.mulSingle_eq_of_ne hqr.symm, div_one]
+  have hx := (hc p r).trans hr
+  have hy := (hc q r).trans hr
+  dsimp only [t, Pi.div_apply] at hx hy
+  rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hpq, div_one] at hx
+  rw [Pi.mulSingle_eq_of_ne hpq.symm, Pi.mulSingle_eq_same, one_div, inv_eq_one] at hy
+  exact ⟨hx, hy⟩
 
 include hfin in
 /-- The two actual coordinate ranges have trivial intersection. -/

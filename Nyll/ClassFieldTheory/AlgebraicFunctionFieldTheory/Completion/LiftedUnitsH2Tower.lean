@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchange
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.LiftedUnitsH2Over
@@ -52,7 +54,8 @@ theorem liftedCompletionUnitsH2Map_inflation_eq_zero_iff
         := by
   let w := u.restrict L
   let v := w.restrict K
-  have huv : u.restrict K = v := (restrict_restrict (F := K) (E := L) u).symm
+  have huv : u.restrict K = v :=
+    (AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u).symm
   let avw : Algebra v.adicCompletion w.adicCompletion :=
     (AlgebraicCurve.Place.completionMapOver v w rfl).toAlgebra
   let awu : Algebra w.adicCompletion u.adicCompletion :=

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_place_notMem_ord_neg_and_forall_ord_eq_one.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -25,8 +19,18 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.SectionBounds
 public import Nyll.AlgebraicCurves.Places.Rational.RatFuncIndexOfSpecialtyFinite
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.RiemannGenusBoundedIndexFinite
 
+import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparableRationalCoordinate
+import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
+import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictEq
+
 /-!
-# Exists place not Mem ord neg and forall ord eq one
+# Prescribing simple zeros away from one pole
+
+The rational coordinate supplies infinitely many places by lifting the
+linear primes. Approximate local parameters on a finite subset and zero
+elsewhere, leaving just one place free. An extra simple zero ensures the
+result is transcendental even if the requested set was empty.
 -/
 
 @[expose] public section
@@ -59,392 +63,56 @@ attribute [-simp]
 attribute [-simp] AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
   AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
 
-namespace PlaceOrd
+open AlgebraicCurve WithZero
 
-open AlgebraicCurve
-
-variable {K : Type*} [Field K]
-variable {F : Type*} [Field F] [Algebra K F]
-
-private theorem ord_nonneg_of_mem' (v : Place K F) {f : F}
-    (hf : f ∈ v.toValuationSubring) : 0 ≤ v.ord f :=
-  _root_.AlgebraicCurve.Place.ord_nonneg_of_mem v hf
-
-private theorem mem_of_ord_nonneg' (v : Place K F) {f : F} (hf : f ≠ 0)
-    (h : 0 ≤ v.ord f) : f ∈ v.toValuationSubring := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  obtain ⟨u, hu⟩ := v.exists_unit_mul_zpow hf hπ
-  rw [hu, show v.ord f = (((v.ord f).toNat : ℕ) : ℤ) from (Int.toNat_of_nonneg h).symm,
-    zpow_natCast]
-  exact mul_mem (u : v.toValuationSubring).2 (pow_mem (π : v.toValuationSubring).2 _)
-
-private theorem ne_zero_of_ord_pos (v : Place K F) {f : F} (h : 1 ≤ v.ord f) : f ≠ 0 := by
-  intro hf0
-  rw [hf0, v.ord_zero] at h
-  omega
-
-private theorem ord_inv' (v : Place K F) {f : F} (hf : f ≠ 0) : v.ord f⁻¹ = -v.ord f := by
-  have h1 : v.ord (f * f⁻¹) = v.ord f + v.ord f⁻¹ := v.ord_mul hf (inv_ne_zero hf)
-  rw [mul_inv_cancel₀ hf, v.ord_one] at h1
-  omega
-
-private theorem ord_neg' (v : Place K F) (f : F) : v.ord (-f) = v.ord f := by
-  exact _root_.AlgebraicCurve.Place.ord_neg v f
-
-end PlaceOrd
-
-namespace OrdCalculus
-
-open AlgebraicCurve Polynomial
-
-section Minis
-variable {K : Type*} [Field K]
-variable {L : Type*} [Field L] [Algebra K L]
-
-private theorem min_core (v : Place K L) {x y : L} {m : ℤ}
-    (hx : x ≠ 0) (hy : y ≠ 0) (hxy : x + y ≠ 0)
-    (hmx : m ≤ v.ord x) (hmy : m ≤ v.ord y) : m ≤ v.ord (x + y) := by
-  have core : ∀ a b : L, a ≠ 0 → b ≠ 0 → a + b ≠ 0 → m ≤ v.ord a → v.ord a ≤ v.ord b →
-      m ≤ v.ord (a + b) := by
-    intro a b ha hb hab hma hord
-    have hq : b / a ∈ v.toValuationSubring := by
-      apply PlaceOrd.mem_of_ord_nonneg' v (div_ne_zero hb ha)
-      rw [div_eq_mul_inv, v.ord_mul hb (inv_ne_zero ha), PlaceOrd.ord_inv' v ha]
-      omega
-    have hsum : (1 : L) + b / a ∈ v.toValuationSubring := add_mem (one_mem _) hq
-    have has : a + b = a * (1 + b / a) := by field_simp
-    rcases eq_or_ne ((1 : L) + b / a) 0 with hz | hz
-    · exact absurd (by rw [has, hz, mul_zero]) hab
-    have h0s := PlaceOrd.ord_nonneg_of_mem' v hsum
-    rw [has, v.ord_mul ha hz]
-    omega
-  rcases le_total (v.ord x) (v.ord y) with hle | hle
-  · exact core x y hx hy hxy hmx hle
-  · have := core y x hy hx (by rwa [add_comm]) hmy hle
-    rwa [add_comm]
-
-private theorem ord_add_eq_of_lt (v : Place K L) {a b : L} (ha0 : a ≠ 0) (hb0 : b ≠ 0)
-    (h : v.ord b < v.ord a) : a + b ≠ 0 ∧ v.ord (a + b) = v.ord b := by
-  have hne : a + b ≠ 0 := by
-    intro h0
-    have hab : a = -b := eq_neg_of_add_eq_zero_left h0
-    rw [hab, PlaceOrd.ord_neg' v b] at h
-    omega
-  refine ⟨hne, ?_⟩
-  have hge : v.ord b ≤ v.ord (a + b) := min_core v ha0 hb0 hne (by omega) (by omega)
-  have hkey : min (v.ord (a + b)) (v.ord a) ≤ v.ord b := by
-    have hrepr : (a + b) + (-a) = b := by ring
-    have := min_core v hne (neg_ne_zero.mpr ha0)
-      (by rw [hrepr]; exact hb0) (min_le_left _ _)
-      (by rw [PlaceOrd.ord_neg' v a]; exact min_le_right _ _)
-    rwa [hrepr] at this
-  rcases min_cases (v.ord (a + b)) (v.ord a) with ⟨hmeq, _⟩ | ⟨hmeq, _⟩ <;>
-    (rw [hmeq] at hkey; omega)
-
-private theorem ord_algebraMap_ne (v : Place K L) {c : K} (hc : c ≠ 0) :
-    v.ord (algebraMap K L c) = 0 := by
-  have hA : algebraMap K L c ≠ 0 := (map_ne_zero (algebraMap K L)).mpr hc
-  have hB : algebraMap K L c⁻¹ ≠ 0 := (map_ne_zero (algebraMap K L)).mpr (inv_ne_zero hc)
-  have h1 := PlaceOrd.ord_nonneg_of_mem' v (v.algebraMap_mem' c)
-  have h2 := PlaceOrd.ord_nonneg_of_mem' v (v.algebraMap_mem' c⁻¹)
-  have h3 : v.ord (algebraMap K L c) + v.ord (algebraMap K L c⁻¹) = 0 := by
-    rw [← v.ord_mul hA hB, ← map_mul, mul_inv_cancel₀ hc, map_one, v.ord_one]
-  omega
-
-end Minis
-
-end OrdCalculus
-
-namespace PoleZeroPrescription
-
-open AlgebraicCurve
-open scoped nonZeroDivisors
-
-variable {K : Type*} [Field K]
-variable {F : Type*} [Field F] [Algebra K F]
-
-private theorem aeval_comap_nzd (t : F) (ht : Transcendental K t) :
-    (Polynomial K)⁰ ≤ F⁰.comap (Polynomial.aeval t : Polynomial K →ₐ[K] F).toRingHom := by
-  intro q hq
-  rw [Submonoid.mem_comap]
-  rw [mem_nonZeroDivisors_iff_ne_zero] at hq ⊢
-  exact fun h0 => ht ⟨q, hq, h0⟩
-
-private noncomputable def ratFuncEval (t : F) (ht : Transcendental K t) : RatFunc K →ₐ[K] F :=
-  RatFunc.liftAlgHom (Polynomial.aeval t) (aeval_comap_nzd t ht)
-
-private theorem ratFuncEval_apply_div (t : F) (ht : Transcendental K t) (p q : Polynomial K) :
-    ratFuncEval t ht (algebraMap (Polynomial K) (RatFunc K) p / algebraMap (Polynomial K) (RatFunc
-      K) q)
-      = Polynomial.aeval t p / Polynomial.aeval t q :=
-  RatFunc.liftAlgHom_apply_div _ _ p q
-
-private theorem ratFuncEval_X (t : F) (ht : Transcendental K t) : ratFuncEval t ht RatFunc.X = t :=
-  by
-  have h1 : (RatFunc.X : RatFunc K) = algebraMap (Polynomial K) (RatFunc K) Polynomial.X
-      / algebraMap (Polynomial K) (RatFunc K) 1 := by
-    rw [map_one, div_one, RatFunc.algebraMap_X]
-  rw [h1, ratFuncEval_apply_div, Polynomial.aeval_X, map_one, div_one]
-
-private theorem fieldRange_ratFuncEval (t : F) (ht : Transcendental K t) :
-    (ratFuncEval t ht).fieldRange = IntermediateField.adjoin K {t} := by
-  apply le_antisymm
-  · rintro - ⟨r, rfl⟩
-    induction r using RatFunc.induction_on with
-    | f p q hq =>
-      change ratFuncEval t ht (algebraMap (Polynomial K) (RatFunc K) p
-          / algebraMap (Polynomial K) (RatFunc K) q) ∈ IntermediateField.adjoin K {t}
-      rw [ratFuncEval_apply_div]
-      exact div_mem
-        ((IntermediateField.algebra_adjoin_le_adjoin K _)
-          (by rw [Algebra.adjoin_singleton_eq_range_aeval]; exact ⟨p, rfl⟩))
-        ((IntermediateField.algebra_adjoin_le_adjoin K _)
-          (by rw [Algebra.adjoin_singleton_eq_range_aeval]; exact ⟨q, rfl⟩))
-  · rw [IntermediateField.adjoin_le_iff]
-    intro z hz
-    rw [Set.mem_singleton_iff] at hz
-    rw [hz]
-    exact ⟨RatFunc.X, ratFuncEval_X t ht⟩
-
-private noncomputable def ratFuncEquivAdjoin (t : F) (ht : Transcendental K t) :
-    RatFunc K ≃ₐ[K] IntermediateField.adjoin K ({t} : Set F) :=
-  (AlgEquiv.ofInjectiveField (ratFuncEval t ht)).trans (IntermediateField.equivOfEq
-    (fieldRange_ratFuncEval t ht))
-
-private theorem coe_ratFuncEquivAdjoin (t : F) (ht : Transcendental K t) (r : RatFunc K) :
-    ((ratFuncEquivAdjoin t ht r : IntermediateField.adjoin K ({t} : Set F)) : F) = ratFuncEval t ht
-      r := rfl
-
-private theorem exists_genus_reached [CharZero K] [IsCurveOver K F] [Algebra.EssFiniteType K F]
-    [Nonempty (Place K F)] : ∃ (γ : ℤ) (D₀ : Divisor K F), RiemannGenusReachedAt γ D₀ := by
+private theorem interpolate {K F : Type*} [Field K] [Field F] [Algebra K F]
+    [IsCurveOver K F] [FiniteDimensional K (LSpace (0 : Divisor K F))]
+    {g : ℤ} {D : Divisor K F} (reached : RiemannGenusReachedAt g D)
+    (p : Place K F) (S : Finset (Place K F)) (free : p ∉ S) :
+    ∃ f : F, (∀ v ∈ S, v.ord f = 1) ∧ ∀ v : Place K F, v ≠ p → 0 ≤ v.ord f := by
   classical
-  have : FiniteDimensional K (LSpace (0 : Divisor K F)) := finiteDimensional_lSpace_zero K F
-  obtain ⟨t, ht, hfin, hsep⟩ := IsCurveOver.exists_separating_transcendental (K := K) (F := F)
-  have := hfin
-  have := hsep
-  let : Algebra (RatFunc K) F := (ratFuncEval t ht).toRingHom.toAlgebra
-  have : IsScalarTower K (RatFunc K) F :=
-    IsScalarTower.of_algebraMap_eq fun k => ((ratFuncEval t ht).commutes k).symm
-  have key : ∀ s : IntermediateField.adjoin K ({t} : Set F),
-      ratFuncEval t ht ((ratFuncEquivAdjoin t ht).symm s) = (s : F) := by
-    intro s
-    rw [← coe_ratFuncEquivAdjoin, AlgEquiv.apply_symm_apply]
-  have : FiniteDimensional (RatFunc K) F :=
-    Module.Finite.of_equiv_equiv (ratFuncEquivAdjoin t ht).symm.toRingEquiv (RingEquiv.refl F)
-      (by ext s; exact key s)
-  have : Algebra.IsSeparable (RatFunc K) F :=
-    Algebra.IsSeparable.of_equiv_equiv (ratFuncEquivAdjoin t ht).symm.toRingEquiv (RingEquiv.refl F)
-      (by ext s; exact key s)
-  exact exists_riemannGenusReachedAt_of_bounded
-    (riemannGenusBounded_of_indexFinite
-      (RationalFunctionField.indexOfSpecialtyFinite_of_ratFunc_tower K F))
-
-private theorem exists_const_ord_sub_nonpos [CharZero K] (t : F) (T : Finset (Place K F)) :
-    ∃ a : K, ∀ v ∈ T, v.ord (t - algebraMap K F a) ≤ 0 := by
-  classical
-  have : Infinite K := Infinite.of_injective (Nat.cast : ℕ → K) Nat.cast_injective
-  have hfin : {a : K | ∃ v ∈ T, 0 < v.ord (t - algebraMap K F a)}.Finite := by
-    refine Set.Finite.subset (Set.Finite.biUnion T.finite_toSet
-      (fun v _ => (?_ : {a : K | 0 < v.ord (t - algebraMap K F a)}.Finite))) ?_
-    · refine Set.Subsingleton.finite fun a ha b hb => ?_
-      by_contra hab
-      have ha1 : 0 < v.ord (t - algebraMap K F a) := ha
-      have hb1 : 0 < v.ord (t - algebraMap K F b) := hb
-      have ha' : t - algebraMap K F a ≠ 0 := PlaceOrd.ne_zero_of_ord_pos v (by omega)
-      have hb' : -(t - algebraMap K F b) ≠ 0 :=
-        neg_ne_zero.mpr (PlaceOrd.ne_zero_of_ord_pos v (by omega))
-      have hsum : (t - algebraMap K F a) + -(t - algebraMap K F b) = algebraMap K F (b - a) := by
-        rw [map_sub]; ring
-      have hba : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-      have hne : (t - algebraMap K F a) + -(t - algebraMap K F b) ≠ 0 := by
-        rw [hsum]; exact (map_ne_zero (algebraMap K F)).mpr hba
-      have h1 : (1 : ℤ) ≤ v.ord ((t - algebraMap K F a) + -(t - algebraMap K F b)) :=
-        OrdCalculus.min_core v ha' hb' hne (by omega) (by rw [PlaceOrd.ord_neg']; omega)
-      rw [hsum, OrdCalculus.ord_algebraMap_ne v hba] at h1
-      omega
-    · intro a ha
-      obtain ⟨v, hv, h⟩ := ha
-      exact Set.mem_biUnion (Finset.mem_coe.mpr hv) h
-  obtain ⟨a, ha⟩ := hfin.infinite_compl.nonempty
-  refine ⟨a, fun v hv => ?_⟩
-  by_contra h
-  exact ha ⟨v, hv, by omega⟩
-
-private theorem exists_place_notMem [CharZero K] [IsCurveOver K F] [Algebra.EssFiniteType K F]
-    (T : Finset (Place K F)) : ∃ u : Place K F, u ∉ T := by
-  obtain ⟨t, ht, hfin, -⟩ := IsCurveOver.exists_separating_transcendental (K := K) (F := F)
-  obtain ⟨a, ha⟩ := exists_const_ord_sub_nonpos t T
-  set s : F := t - algebraMap K F a with hs_def
-  have hts : t = s + algebraMap K F a := by rw [hs_def]; ring
-  have hs : Transcendental K s := by
-    intro hsalg
-    apply ht
-    rw [hts]
-    exact hsalg.add (isAlgebraic_algebraMap a)
-  have hy : Transcendental K s⁻¹ := by
-    intro h
-    apply hs
-    simpa using h.inv
-  have hadj : IntermediateField.adjoin K ({s⁻¹} : Set F) = IntermediateField.adjoin K ({t} : Set F)
-    := by
-    apply le_antisymm
-    · rw [IntermediateField.adjoin_le_iff]
-      intro z hz
-      rw [Set.mem_singleton_iff] at hz
-      rw [hz]
-      exact inv_mem (sub_mem (IntermediateField.mem_adjoin_simple_self K t)
-        (IntermediateField.algebraMap_mem _ a))
-    · rw [IntermediateField.adjoin_le_iff]
-      intro z hz
-      rw [Set.mem_singleton_iff] at hz
-      rw [hz, hts]
-      have h2 : s ∈ IntermediateField.adjoin K ({s⁻¹} : Set F) := by
-        simpa using inv_mem (IntermediateField.mem_adjoin_simple_self K s⁻¹)
-      exact add_mem h2 (IntermediateField.algebraMap_mem _ a)
-  have : FiniteDimensional (IntermediateField.adjoin K ({s⁻¹} : Set F)) F := hadj ▸ hfin
-  obtain ⟨u, hu⟩ := Place.exists_ord_neg_of_transcendental s⁻¹ hy
-  refine ⟨u, fun huT => ?_⟩
-  have h1 := ha u huT
-  rw [u.ord_inv] at hu
-  omega
-
-private theorem ord_neg_of_zero [IsCurveOver K F] (u₀ : Place K F) (x : F)
-    (hreg : ∀ v : Place K F, v ≠ u₀ → 0 ≤ v.ord x)
-    (hzero : ∃ v : Place K F, v ≠ u₀ ∧ 1 ≤ v.ord x) : u₀.ord x < 0 := by
-  classical
-  obtain ⟨v₁, hv₁, hx1⟩ := hzero
-  have hx0 : x ≠ 0 := PlaceOrd.ne_zero_of_ord_pos v₁ hx1
-  by_contra hcon
-  have hge : 0 ≤ u₀.ord x := not_lt.mp hcon
-  have hmem : x ∈ LSpace (-(Finsupp.single v₁ (1 : ℤ)) : Divisor K F) := by
-    rw [mem_lSpace_iff_ord]
-    right
-    intro v
-    rw [Finsupp.neg_apply, neg_neg, Finsupp.single_apply]
-    split_ifs with hv
-    · rw [← hv]
-      exact hx1
-    · by_cases hvu : v = u₀
-      · rw [hvu]
-        exact hge
-      · exact hreg v hvu
-  have hdeg : Divisor.degree (-(Finsupp.single v₁ (1 : ℤ)) : Divisor K F) < 0 := by
-    rw [map_neg, Divisor.degree_single, one_mul]
-    have := IsCurveOver.finite_residueField v₁
-    have hpos : 0 < Module.finrank K v₁.ResidueField := Module.finrank_pos
-    have hd : v₁.deg = Module.finrank K v₁.ResidueField := rfl
-    omega
-  rw [lSpace_eq_bot_of_degree_neg hdeg, Submodule.mem_bot K] at hmem
-  exact hx0 hmem
-
-private theorem strong_approx [IsCurveOver K F] [FiniteDimensional K (LSpace (0 : Divisor K F))]
-    {γ : ℤ} {D₀ : Divisor K F} (hreach : RiemannGenusReachedAt γ D₀)
-    (u₀ : Place K F) (T : Finset (Place K F)) (hT : u₀ ∉ T) (N : ℕ) (t : Place K F → F)
-    (ht : ∀ Q ∈ T, 0 ≤ Q.ord (t Q)) :
-    ∃ f : F, (∀ v : Place K F, v ≠ u₀ → 0 ≤ v.ord f) ∧
-      ∀ Q ∈ T, f - t Q = 0 ∨ (N : ℤ) ≤ Q.ord (f - t Q) := by
-  classical
-  obtain ⟨D, hD⟩ : ∃ D : Divisor K F, ∀ v, D v = if v ∈ T then -(N : ℤ) else 0 :=
-    ⟨Finsupp.onFinset T (fun v => if v ∈ T then -(N : ℤ) else 0)
-      (fun a ha => by by_contra h; exact ha (ite_eq_right h)), fun v => Finsupp.onFinset_apply⟩
-  obtain ⟨α, hα⟩ : ∃ α : Place K F → F, ∀ v, α v = if v ∈ T then t v else 0 :=
-    ⟨fun v => if v ∈ T then t v else 0, fun v => rfl⟩
-  have hbad : {v | v ∈ {v : Place K F | v ≠ u₀} ∧
-      ¬ v.adicValuation (α v) ≤ WithZero.exp (D v)}.Finite := by
-    refine T.finite_toSet.subset ?_
-    intro v hv
-    by_contra h
-    have h' : v ∉ T := fun hvT => h (Finset.mem_coe.mpr hvT)
-    exact hv.2 (by simp [hα v, h'])
-  obtain ⟨f, hf⟩ := exists_forall_adicValuation_sub_le_of_riemannGenusReachedAt hreach
-    {v : Place K F | v ≠ u₀} (v₀ := u₀) (fun h => h rfl) D α hbad
-  refine ⟨f, ?_, ?_⟩
-  · intro v hv
-    have h := (v.adicValuation_le_exp_iff).mp (hf v hv)
-    by_cases hvT : v ∈ T
-    · have hαv : α v = t v := by rw [hα v, ite_eq_left hvT]
-      have hDv : D v = -(N : ℤ) := by rw [hD v, ite_eq_left hvT]
-      rw [hαv, hDv, neg_neg] at h
-      have htv := ht v hvT
-      rcases h with h0 | hN
-      · rw [sub_eq_zero] at h0
-        rw [← h0]
-        exact htv
-      · rcases eq_or_ne f 0 with rfl | hf0
-        · rw [v.ord_zero]
-        rcases eq_or_ne (t v) 0 with htv0 | htv0
-        · rw [htv0, zero_sub, PlaceOrd.ord_neg' v] at hN
-          omega
-        rcases eq_or_ne (t v - f) 0 with hd0 | hd0
-        · rw [sub_eq_zero] at hd0
-          rw [← hd0]
-          exact htv
-        · have hrepr : f = t v + -(t v - f) := by ring
-          have hneg : v.ord (-(t v - f)) = v.ord (t v - f) := PlaceOrd.ord_neg' v _
-          have hmin : (0 : ℤ) ≤ v.ord (t v + -(t v - f)) :=
-            OrdCalculus.min_core v htv0 (neg_ne_zero.mpr hd0) (by rw [← hrepr]; exact hf0) htv
-              (by rw [hneg]; omega)
-          rwa [← hrepr] at hmin
-    · have hαv : α v = 0 := by rw [hα v, ite_eq_right hvT]
-      have hDv : D v = 0 := by rw [hD v, ite_eq_right hvT]
-      rw [hαv, hDv, zero_sub, PlaceOrd.ord_neg' v, neg_zero] at h
-      rcases h with h0 | h0
-      · rw [neg_eq_zero] at h0
-        rw [h0, v.ord_zero]
-      · exact h0
-  · intro Q hQT
-    have hQS : Q ≠ u₀ := fun h => hT (h ▸ hQT)
-    have h := (Q.adicValuation_le_exp_iff).mp (hf Q hQS)
-    have hαQ : α Q = t Q := by rw [hα Q, ite_eq_left hQT]
-    have hDQ : D Q = -(N : ℤ) := by rw [hD Q, ite_eq_left hQT]
-    rw [hαQ, hDQ, neg_neg] at h
-    rcases h with h0 | hN
-    · left
-      rw [sub_eq_zero] at h0 ⊢
-      exact h0.symm
-    · right
-      rw [show f - t Q = -(t Q - f) by ring, PlaceOrd.ord_neg' Q]
-      exact hN
-
-private theorem exists_simple_zeros [CharZero K] [IsCurveOver K F] [Algebra.EssFiniteType K F]
-    (T : Finset (Place K F)) (u₀ : Place K F) (hu₀ : u₀ ∉ T) :
-    ∃ x : F, (∀ v : Place K F, v ≠ u₀ → 0 ≤ v.ord x) ∧ (∀ v ∈ T, v.ord x = 1) ∧
-      ∃ v : Place K F, v ≠ u₀ ∧ 1 ≤ v.ord x := by
-  classical
-  obtain ⟨u₁, hu₁⟩ := exists_place_notMem (insert u₀ T)
-  have hu₁u₀ : u₁ ≠ u₀ := fun h => hu₁ (by rw [h]; exact Finset.mem_insert_self u₀ T)
-  have hu₀' : u₀ ∉ insert u₁ T := by
-    intro h
-    rcases Finset.mem_insert.mp h with h | h
-    · exact hu₁u₀ h.symm
-    · exact hu₀ h
-  have : Nonempty (Place K F) := ⟨u₀⟩
-  have : FiniteDimensional K (LSpace (0 : Divisor K F)) := finiteDimensional_lSpace_zero K F
-  obtain ⟨γ, D₀, hreach⟩ := exists_genus_reached (K := K) (F := F)
-  choose π hπ using fun v : Place K F => Place.exists_ord_eq_one v
-  obtain ⟨f, hreg, hjet⟩ := strong_approx hreach u₀ (insert u₁ T) hu₀' 2 π
-    (fun Q _ => by have := hπ Q; omega)
-  have hord : ∀ Q ∈ insert u₁ T, Q.ord f = 1 := by
-    intro Q hQ
-    have hπQ := hπ Q
-    rcases hjet Q hQ with h0 | h2
-    · rw [sub_eq_zero.mp h0]
-      exact hπQ
-    · have hπ0 : π Q ≠ 0 := PlaceOrd.ne_zero_of_ord_pos Q (by omega)
-      have hd0 : f - π Q ≠ 0 := by
-        intro h
-        rw [h, Q.ord_zero] at h2
-        omega
-      have hlt : Q.ord (π Q) < Q.ord (f - π Q) := by omega
-      obtain ⟨-, heq⟩ := OrdCalculus.ord_add_eq_of_lt Q hd0 hπ0 hlt
-      rw [sub_add_cancel] at heq
-      rw [heq]
-      exact hπQ
-  refine ⟨f, hreg, fun v hv => hord v (Finset.mem_insert_of_mem hv), u₁, hu₁u₀, ?_⟩
-  have := hord u₁ (Finset.mem_insert_self u₁ T)
-  omega
-
-end PoleZeroPrescription
+  choose t ht using fun v : Place K F => v.exists_ord_eq_one
+  let a (v : Place K F) := if v ∈ S then t v else 0
+  let B : Divisor K F := Finsupp.onFinset S (fun v => if v ∈ S then -2 else 0)
+    (fun v nz => Classical.byContradiction fun h => nz (ite_eq_right h))
+  have cut (v) : B v = if v ∈ S then -2 else 0 := Finsupp.onFinset_apply
+  let U := {v : Place K F | v ≠ p}
+  have bad : {v | v ∈ U ∧ ¬v.adicValuation (a v) ≤ exp (B v)}.Finite := by
+    refine S.finite_toSet.subset fun v h => ?_
+    by_contra outside
+    apply h.2
+    unfold a
+    rw [ite_eq_right (show v ∉ S from outside), map_zero]
+    exact zero_le
+  obtain ⟨f, approx⟩ := exists_forall_adicValuation_sub_le_of_riemannGenusReachedAt
+    reached U (v₀ := p) (fun h => h rfl) B a bad
+  have simple (v : Place K F) (mem : v ∈ S) : v.ord f = 1 := by
+    have close := approx v (fun eq => free (eq ▸ mem))
+    unfold a at close
+    rw [cut, ite_eq_left mem, ite_eq_left mem] at close
+    have nz : t v ≠ 0 := by
+      intro h
+      have ht0 := ht v
+      rw [h, v.ord_zero] at ht0
+      exact zero_ne_one ht0
+    have val := v.adicValuation_eq_exp_neg_ord nz
+    rw [ht] at val
+    have strict : v.adicValuation (t v - f) < v.adicValuation (t v) := by
+      rw [val]
+      exact close.trans_lt (exp_lt_exp.mpr (by decide))
+    apply v.ord_of_valuation
+    exact (congrArg v.adicValuation (sub_sub_cancel (t v) f).symm).trans
+      ((Valuation.map_sub_eq_of_lt_left _ strict).trans val)
+  refine ⟨f, simple, fun v hv => ?_⟩
+  by_cases mem : v ∈ S
+  · rw [simple v mem]
+    exact zero_le_one
+  have bound := approx v hv
+  unfold a at bound
+  rw [cut, ite_eq_right mem, ite_eq_right mem, zero_sub, Valuation.map_neg] at bound
+  have integral := v.valuation_bound_iff f 0
+  rw [neg_zero] at integral
+  exact (integral.mp bound).elim (fun h => by rw [h, v.ord_zero]) id
 
 theorem _root_.AlgebraicCurve.exists_place_notMem_ord_neg_and_forall_ord_eq_one
     {K : Type*} [Field K] [CharZero K] {F : Type*} [Field F] [Algebra K F]
@@ -453,18 +121,31 @@ theorem _root_.AlgebraicCurve.exists_place_notMem_ord_neg_and_forall_ord_eq_one
     ∃ (u₀ : AlgebraicCurve.Place K F) (x : F), u₀ ∉ T ∧ u₀.ord x < 0 ∧
       (∀ v : AlgebraicCurve.Place K F, v ≠ u₀ → 0 ≤ v.ord x) ∧
       ∀ v ∈ T, v.ord x = 1 := by
-  have hplace : ∃ u₀ : AlgebraicCurve.Place K F, u₀ ∉ T := by
-    exact PoleZeroPrescription.exists_place_notMem T
-  obtain ⟨u₀, hu₀⟩ := hplace
-  have hpole : ∀ x : F, (∀ v : AlgebraicCurve.Place K F, v ≠ u₀ → 0 ≤ v.ord x) →
-      (∃ v : AlgebraicCurve.Place K F, v ≠ u₀ ∧ 1 ≤ v.ord x) → u₀.ord x < 0 := by
-    exact fun x hreg hzero => PoleZeroPrescription.ord_neg_of_zero u₀ x hreg hzero
-  have hSA : ∃ x : F, (∀ v : AlgebraicCurve.Place K F, v ≠ u₀ → 0 ≤ v.ord x) ∧ (∀ v ∈ T, v.ord x =
-    1) ∧
-      ∃ v : AlgebraicCurve.Place K F, v ≠ u₀ ∧ 1 ≤ v.ord x := by
-    exact PoleZeroPrescription.exists_simple_zeros T u₀ hu₀
-  obtain ⟨x, hreg, hT, hzero⟩ := hSA
-  exact ⟨u₀, x, hu₀, hpole x hreg hzero, hreg, hT⟩
+  classical
+  obtain ⟨t, tr, fin, sep⟩ := IsCurveOver.exists_separating_transcendental (K := K) (F := F)
+  obtain ⟨_, _, _, _, _⟩ :=
+    AlgebraicCurve.FunctionField.exists_finite_separable_ratFunc_algebra_with_X_eq tr fin sep
+  have : Infinite (Place K (RatFunc K)) := Infinite.of_injective _
+    (RationalFunctionField.placeOfPoint_injective K)
+  have : Infinite (Place K F) :=
+    Infinite.of_surjective (fun v : Place K F => v.restrict (RatFunc K))
+      (fun w => Place.exists_restrict_eq (M := F) w)
+  obtain ⟨q, _⟩ := Infinite.exists_notMem_finset T
+  obtain ⟨p, free⟩ := Infinite.exists_notMem_finset (insert q T)
+  have : Nonempty (Place K F) := ⟨p⟩
+  have : FiniteDimensional K (LSpace (0 : Divisor K F)) := finiteDimensional_lSpace_zero K F
+  have index := RationalFunctionField.indexOfSpecialtyFinite_of_ratFunc_tower K F
+  obtain ⟨_, _, reached⟩ :=
+    exists_riemannGenusReachedAt_of_bounded (riemannGenusBounded_of_indexFinite index)
+  obtain ⟨x, simple, regular⟩ := interpolate reached p (insert q T) free
+  have tx := q.transcendental_of_ord_ne_zero
+    (show q.ord x ≠ 0 by rw [simple q (Finset.mem_insert_self q T)]; exact one_ne_zero)
+  have := finiteDimensional_adjoin_of_transcendental t tx
+  obtain ⟨r, pole⟩ := Place.exists_ord_neg_of_transcendental x tx
+  have only : r = p := Classical.byContradiction fun h => pole.not_ge (regular r h)
+  exact ⟨p, x, fun h => free (Finset.mem_insert_of_mem h), only ▸ pole, regular,
+    fun v hv => simple v (Finset.mem_insert_of_mem hv)⟩
+
 end AlgebraicCurves.Places.Proofs.Exists_place_notMem_ord_neg_and_forall_ord_eq_one
 end ProofImplementation
 

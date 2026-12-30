@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,7 +54,7 @@ attribute [local instance]
   SemilinearAut.instMulSemiringActionSubtypeProdRingAutMemSubgroup
   SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupPic0
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 private theorem originalCurveModel_genericSource
     {k : Type uGeom} [Field k] {C : Scheme.{uGeom}} [IsIntegral C]
@@ -152,6 +152,70 @@ private theorem hilbertSource_fixed_of_native_fixed_and_annihilating_norm
   rw [← hσ₀, hσzero]
   rfl
 
+/-- Compatibility of field embeddings follows by cancellation on the original
+generic source. -/
+private theorem embedding_comp_of_genericSquare
+    {K L Ω : Type uGeom} [Field K] [Field L] [Field Ω] [Algebra K L] [Algebra K Ω]
+    {C Y : Scheme.{uGeom}} (j : Spec (.of K) ⟶ C) [Mono j]
+    (f : Y ⟶ C) (y : Spec (.of L) ⟶ Y)
+    (hg : Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ j = y ≫ f)
+    (i : L →+* Ω)
+    (hi : (Spec.map (CommRingCat.ofHom i) ≫ y) ≫ f = ξ K Ω ≫ j) :
+    i.comp (algebraMap K L) = algebraMap K Ω := by
+  have hspec : Spec.map (CommRingCat.ofHom (i.comp (algebraMap K L))) =
+      Spec.map (CommRingCat.ofHom (algebraMap K Ω)) := by
+    apply (cancel_mono j).mp
+    rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, hg]
+    exact hi
+  exact congrArg (fun f : CommRingCat.of K ⟶ CommRingCat.of Ω => f.hom)
+    (Spec.map_injective hspec)
+
+/-- The normalization above a finite étale constant extension gives the
+geometric monodromy of a finite Galois field extension. -/
+private theorem geometricMonodromy_of_normalization
+    (k K κ Ω E H : Type uGeom) [Field k] [Field K] [Field κ] [Field Ω] [Field E] [Field H]
+    [Algebra k K] [Algebra k κ] [Algebra k Ω] [Algebra K Ω] [Algebra κ Ω]
+    [IsScalarTower k K Ω] [IsScalarTower k κ Ω]
+    [IsSepClosure k κ] [IsSepClosure K Ω] [IsSepClosed Ω]
+    [Algebra E κ] [Algebra E Ω] [IsScalarTower E κ Ω]
+    {C Y : Scheme.{uGeom}} [IsIntegral C] [IsNormalIntegral C] [IsIntegral Y]
+    (c : C ⟶ Spec (.of k)) (j : Spec (.of K) ⟶ C) [IsDominant j] [IsPreimmersion j]
+    (f : Y ⟶ C) [IsFiniteEtale f]
+    [Algebra K Y.functionField] [Algebra E Y.functionField] [Algebra Y.functionField Ω]
+    [IsScalarTower K Y.functionField Ω] [IsScalarTower E Y.functionField Ω]
+    [Algebra Y.functionField H] [FiniteDimensional Y.functionField H]
+    [FiniteDimensional K Y.functionField] [IsGalois Y.functionField H]
+    [IsFiniteEtale (Y.genericExtensionMorphism H).fromNormalization]
+    (hj : j ≫ c = ξ k K)
+    (hg : Spec.map (CommRingCat.ofHom (algebraMap K Y.functionField)) ≫ j =
+      Y.fromSpecStalk (genericPoint Y) ≫ f)
+    (hgen : Algebra.adjoin K (Set.range (algebraMap E Y.functionField)) = ⊤)
+    (i : H →ₐ[Y.functionField] Ω) :
+    let π := arithmeticFundamentalGroupHom k κ c (ξ K Ω ≫ j)
+    let q := fieldSourceAbsoluteGaloisHom K Ω j
+    ∃ χ : π.toMonoidHom.ker →ₜ* Gal(H/Y.functionField),
+      ∀ (σ : Gal(Ω/K)) (hσ : π (q σ) = 1) (a : H),
+        i (χ ⟨q σ, hσ⟩ a) = σ (i a) := by
+  let L := Y.functionField
+  let aKH : Algebra K H := ((algebraMap L H).comp (algebraMap K L)).toAlgebra
+  let : Module K H := aKH.toModule
+  have : IsScalarTower K L H := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  have : FiniteDimensional K H := Module.Finite.trans L H
+  let W : FiniteEtale C := FiniteEtale.mk ((Y.genericExtensionMorphism H).fromNormalization ≫ f)
+  let η : Spec (.of H) ⟶ W.left := (Y.genericExtensionMorphism H).toNormalization
+  have : IsPreimmersion η := genericExtensionNormalization_toNormalization_isPreimmersion Y H
+  have hη : η ≫ W.hom = Spec.map (CommRingCat.ofHom (algebraMap K H)) ≫ j := by
+    change (Y.genericExtensionMorphism H).toNormalization ≫
+      (Y.genericExtensionMorphism H).fromNormalization ≫ f = _
+    rw [Scheme.Hom.toNormalization_fromNormalization_assoc]
+    change (Spec.map (CommRingCat.ofHom (algebraMap L H)) ≫
+      Y.fromSpecStalk (genericPoint Y)) ≫ f = _
+    rw [Category.assoc, ← hg, ← Category.assoc, ← Spec.map_comp]
+    rfl
+  have hbase : (ξ K Ω ≫ j) ≫ c = ξ k Ω := by
+    rw [Category.assoc, hj, fieldGeometricPoint_comp k K Ω]
+  exact exists_geometricFiniteGaloisMonodromy k K κ Ω E L H c j hbase hgen W η hη i
+
 /-- Fixedness of an original geometric abelian source class under an
 actual Frobenius lift forces that source to fix every coefficient of the
 actual pointed Hilbert field. No finite family, norm comparison, or upper
@@ -197,7 +261,7 @@ theorem properHilbertSource_fixed_of_geometricAbelianization_fixed
     infer_instance
   let Cκ := pullback c (specMap k κ)
   let cκ := pullback.snd c (specMap k κ)
-  have hCκIntegral : IsIntegral Cκ := isIntegral_pullback_Spec_field k c (specMap k κ)
+  have hCκIntegral : IsIntegral Cκ := isIntegral_pullback_Spec_field (specMap k κ)
   let aκF : Algebra κ Cκ.functionField := (baseToFunctionField cκ).toAlgebra
   have hcurveκ : IsCurveOver κ Cκ.functionField :=
     isCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one cκ
@@ -207,18 +271,19 @@ theorem properHilbertSource_fixed_of_geometricAbelianization_fixed
   have he : e.hom ≫ pullback.snd M₀.toBase (specMap k κ) = M.toBase :=
     Category.id_comp _
   let S := M₀.constantPicardZeroFixedSubgroup M e he n
-  have hSfinite : Finite S := M₀.finite_constantPicardZeroFixedSubgroup M e he n hn
-  let d := n * Nat.card S
-  have hd : d ≠ 0 := Nat.mul_ne_zero hn Nat.card_pos.ne'
-  have hdinst : NeZero d := ⟨hd⟩
-  let E := FunctionField.finiteConstantsInClosure k κ d
-  have hEfinite : Finite E := FunctionField.finite_finiteConstantsInClosure k κ d
+  have hE : ∃ E : FiniteGaloisIntermediateField k κ,
+      Finite E ∧ Module.finrank k E = n * Nat.card S := by
+    have : Finite S := M₀.finite_constantPicardZeroFixedSubgroup M e he n hn
+    let d := n * Nat.card S
+    have : NeZero d := ⟨Nat.mul_ne_zero hn Nat.card_pos.ne'⟩
+    exact ⟨FunctionField.finiteConstantsInClosure k κ d,
+      FunctionField.finite_finiteConstantsInClosure k κ d,
+      FunctionField.finrank_finiteConstantsInClosure k κ d⟩
+  obtain ⟨E, hEfinite, hEdegree⟩ := hE
   let hEfintype : Fintype E := Fintype.ofFinite E
-  have hEdegree : Module.finrank k E = n * Nat.card S :=
-    FunctionField.finrank_finiteConstantsInClosure k κ d
   let CE := pullback c (specMap k E)
   let cE := pullback.snd c (specMap k E)
-  have hCEIntegral : IsIntegral CE := isIntegral_pullback_Spec_field k c (specMap k E)
+  have hCEIntegral : IsIntegral CE := isIntegral_pullback_Spec_field (specMap k E)
   let L : Type uGeom := CE.functionField
   let aEL : Algebra E L := (baseToFunctionField cE).toAlgebra
   let ME : CurveModel E L := CurveModel.ofSmoothProperCurve cE
@@ -268,13 +333,8 @@ theorem properHilbertSource_fixed_of_geometricAbelianization_fixed
       CE.fromSpecStalk (genericPoint CE) ≫ (𝟙 CE) ≫ pullback.fst c (specMap k E) at h
     simpa only [Category.id_comp] using h
   have hiLK : iL.comp (algebraMap K L) = algebraMap K Ω := by
-    have hspec : Spec.map (CommRingCat.ofHom (iL.comp (algebraMap K L))) =
-        Spec.map (CommRingCat.ofHom (algebraMap K Ω)) := by
-      apply (cancel_mono j).mp
-      rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, hgeneric]
-      exact hiLC
-    exact congrArg (fun f : CommRingCat.of K ⟶ CommRingCat.of Ω => f.hom)
-      (Spec.map_injective hspec)
+    exact embedding_comp_of_genericSquare j (pullback.fst c (specMap k E))
+      (CE.fromSpecStalk (genericPoint CE)) hgeneric iL hiLC
   let aLΩ : Algebra L Ω := iL.toAlgebra
   have hKLΩ : IsScalarTower K L Ω :=
     IsScalarTower.of_algebraMap_eq (fun a => (RingHom.congr_fun hiLK a).symm)
@@ -282,45 +342,18 @@ theorem properHilbertSource_fixed_of_geometricAbelianization_fixed
     IsScalarTower.of_algebraMap_eq (fun a => (RingHom.congr_fun hiLE a).symm)
   let H₁ := FunctionField.hilbertClassField k L {w.forgetConstants (K := k)}
     (Finset.singleton_nonempty _)
-  let aKH₁ : Algebra K H₁.val := ((algebraMap L H₁.val).comp (algebraMap K L)).toAlgebra
-  let mKH₁ : Module K H₁.val := aKH₁.toModule
-  have hKLH₁ : IsScalarTower K L H₁.val := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   have hLH₁finite : FiniteDimensional L H₁.val :=
     H₁.property.1
-  have hKH₁finite : FiniteDimensional K H₁.val := Module.Finite.trans L H₁.val
+  have : _root_.IsGalois L H₁.val := H₁.property.2.toIsGalois
   let i₁ : H₁.val →ₐ[L] Ω := IsSepClosed.lift
   have hnormEtale := constantHilbertClassField_normalization_finiteEtale k E cE w
   have hEtaleH₁ : IsFiniteEtale (CE.genericExtensionMorphism H₁.val).fromNormalization :=
     hnormEtale.2
   have hfiniteBase : IsFiniteEtale (specMap k E) := constantField_specMap_isFiniteEtale k E
-  let W : FiniteEtale C := FiniteEtale.mk
-    ((CE.genericExtensionMorphism H₁.val).fromNormalization ≫
-      pullback.fst c (specMap k E))
-  let η := (CE.genericExtensionMorphism H₁.val).toNormalization
-  have hηPreimmersion : IsPreimmersion η :=
-    genericExtensionNormalization_toNormalization_isPreimmersion CE H₁.val
-  have hη : η ≫ W.hom = Spec.map (CommRingCat.ofHom (algebraMap K H₁.val)) ≫ j := by
-    change η ≫ (CE.genericExtensionMorphism H₁.val).fromNormalization ≫
-      pullback.fst c (specMap k E) = _
-    rw [← Category.assoc, Scheme.Hom.toNormalization_fromNormalization]
-    change (Spec.map (CommRingCat.ofHom (algebraMap L H₁.val)) ≫
-      CE.fromSpecStalk (genericPoint CE)) ≫ pullback.fst c (specMap k E) = _
-    rw [Category.assoc, ← hgeneric, ← Category.assoc, ← Spec.map_comp]
-    rfl
-  have hbase : (ξ K Ω ≫ j) ≫ c = ξ k Ω := by
-    rw [Category.assoc, hjbase, fieldGeometricPoint_comp k K Ω]
   have hgen : Algebra.adjoin K (Set.range (algebraMap E L)) = ⊤ :=
     (M₀.constantModel_isIntegral_and_adjoin ME (Iso.refl _) (Category.id_comp _)).2
-  obtain ⟨χ, hχ⟩ := @exists_geometricFiniteGaloisMonodromy
-    k K κ Ω E L H₁.val
-    inferInstance inferInstance inferInstance inferInstance
-    inferInstance inferInstance inferInstance
-    akK inferInstance akΩ aKΩ aκΩ hkKΩ hkκΩ inferInstance hsepΩ hclosedΩ
-    aEκ aEΩ hEκΩ aKL aEL aLΩ hKLΩ hELΩ
-    inferInstance aKH₁ hKLH₁ hKH₁finite
-    hLH₁finite H₁.property.2.toIsGalois
-    C inferInstance inferInstance c j inferInstance inferInstance
-    hbase hgen W η hηPreimmersion hη i₁
+  obtain ⟨χ, hχ⟩ := geometricMonodromy_of_normalization k K κ Ω E H₁.val
+    c j (pullback.fst c (specMap k E)) hjbase hgeneric hgen i₁
   let ψ : L ≃ₐ[K] L := M₀.constantFiniteFrobenius M e he E
   let φ : SemilinearAut E L := M₀.constantFiniteSemilinearFrobenius M e he E
   have hambient (a : L) : ρ (algebraMap L Ω a) =

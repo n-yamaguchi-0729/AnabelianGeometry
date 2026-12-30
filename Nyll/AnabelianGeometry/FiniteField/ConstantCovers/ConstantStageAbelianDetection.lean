@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -145,23 +145,23 @@ theorem markedFirst_geometric_eq_and_inner_of_cofinalConstantAbelianizations
   have hstage (i : ι) :
       TopologicalAbelianization.map
           (arithmeticPreimageMap ρ ρ' (arithmeticPowerSubgroup γ (degree i))
-            (ContinuousMonoidHom.toContinuousMonoidHom e) he) =
+            (ContinuousMonoidHom.ofClass e) he) =
         TopologicalAbelianization.map
           (arithmeticPreimageMap ρ ρ' (arithmeticPowerSubgroup γ (degree i))
-            (ContinuousMonoidHom.toContinuousMonoidHom f) hf) :=
+            (ContinuousMonoidHom.ofClass f) hf) :=
     arithmeticPreimageFirstMap_abelian_eq_of_originalCover_eq π π' e f he hf
       (constantDegreeOpenNormal k κ (degree i)) (arithmeticPowerSubgroup γ (degree i))
       (arithmeticPowerSubgroup_frobenius_eq_constantDegree k κ (degree i)) (hab i)
   have hglobal :
-      TopologicalAbelianization.map (ContinuousMonoidHom.toContinuousMonoidHom e) =
-        TopologicalAbelianization.map (ContinuousMonoidHom.toContinuousMonoidHom f) := by
+      TopologicalAbelianization.map (ContinuousMonoidHom.ofClass e) =
+        TopologicalAbelianization.map (ContinuousMonoidHom.ofClass f) := by
     ext a
     exact DFunLike.congr_fun hab0
       (TopologicalAbelianization.mk (ArithmeticFirstQuotient π.toMonoidHom.ker) a)
   exact markedHoms_geometric_eq_and_inner_of_cofinalPowerAbelianizations
     ρ ρ' s hs γ (finiteField_frobenius_topologicallyGenerates k κ)
-    (ContinuousMonoidHom.toContinuousMonoidHom e)
-    (ContinuousMonoidHom.toContinuousMonoidHom f) he hf degree hcofinal hstage hglobal
+    (ContinuousMonoidHom.ofClass e)
+    (ContinuousMonoidHom.ofClass f) he hf degree hcofinal hstage hglobal
 
 variable (K Ω : Type) [Field K] [Field Ω]
   [Algebra k K] [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]

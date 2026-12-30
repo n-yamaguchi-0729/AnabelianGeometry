@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,19 +22,16 @@ open scoped TensorProduct
 
 namespace AnabelianGeometry.WeightFiltration
 
-/-- Every other marked section avoids the chosen positive pole power on
-each scalar fibre. -/
+/-- The complement of a positive power of the chosen section is nonempty
+on each scalar fibre of the smooth curve. -/
 private theorem nonempty_markedPolePower_fibre
-    {T Q M : Type} [CommRing T] [Field Q] [Algebra T Q] [Finite M]
-    {X : Scheme} (c : X ⟶ Spec (.of T)) [IsSeparated c]
-    (m : M → (Spec (.of T) ⟶ X)) (hm : ∀ i, m i ≫ c = 𝟙 _)
-    (hDistinct : ∀ z : Spec (.of T), Function.Injective (fun i => m i z))
-    (hCard : 3 ≤ Nat.card M) (pole : M) (n : ℕ) (hn : n ≠ 0) :
-    Nonempty (markedPoleIdeal (S := Q) c (m pole) (hm pole) n).supportComplement := by
-  change Nonempty ↥(((markedSectionAfterBaseChange (S := Q)
-    c (m pole) (hm pole)).ker ^ n).support.compl)
+    {T Q : Type} [CommRing T] [Field Q] [Algebra T Q]
+    {X : Scheme} (c : X ⟶ Spec (.of T)) [IsSeparated c] [SmoothOfRelativeDimension 1 c]
+    (s : Spec (.of T) ⟶ X) (hs : s ≫ c = 𝟙 _) (n : ℕ) (hn : n ≠ 0) :
+    Nonempty (markedPoleIdeal (S := Q) c s hs n).supportComplement := by
+  change Nonempty ↥(((markedSectionAfterBaseChange (S := Q) c s hs).ker ^ n).support.compl)
   rw [Scheme.IdealSheafData.support_pow _ n hn]
-  exact nonempty_markedPole_fibre (E := Q) c m hm hDistinct hCard pole
+  exact nonempty_markedPole_fibre_of_smooth (E := Q) c s hs
 
 /-- The selected equation coefficients give the two actual native presentations. -/
 theorem nativeParameterSides_on_selectedPoleStage
@@ -45,7 +42,6 @@ theorem nativeParameterSides_on_selectedPoleStage
     {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N]
     {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
     (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
-    (hThreeC : 3 ≤ Nat.card M) (hThreeD : 3 ≤ Nat.card N)
     (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
       Nonempty (C₀.marks m).ker.supportComplement)
     (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
@@ -76,6 +72,7 @@ theorem nativeParameterSides_on_selectedPoleStage
     let coords := coordinatesOfSelectedPoleStage E L T C₀ D₀ stage
     ∀ (P : Subalgebra ℤ E) (hRP : stage.higherRing ≤ P),
     let R := stage.higherRing
+    let _ : CommSemiring R := (Subalgebra.toCommRing R).toCommSemiring
     let _ : Algebra R P := (Subalgebra.inclusion hRP).toRingHom.toAlgebra
     let _ : ∀ τ, CommRing (coords.A τ) := coords.ringA
     let _ : ∀ τ, CommRing (coords.B τ) := coords.ringB
@@ -131,7 +128,7 @@ theorem nativeParameterSides_on_selectedPoleStage
       (aP τ) (raP τ) (pP τ) (coeffA τ).elements ∧
     HasNativeMarkedDVRParameterSide dA s rfl nA hnA (τ stage.pole) stage.degree
       (bP τ) (rbP τ) (qP τ) (coeffB τ).elements := by
-  intro algTL Xlo clo hProp hSmooth hIntegral stage coords P hRP R algRP
+  intro algTL Xlo clo hProp hSmooth hIntegral stage coords P hRP R scalarR algRP
     ringA ringB algA algB finI finJ finCA finCB aP bP₀ raP rbP pP qP coeffA coeffB
     hCoeffA hCoeffB hTP
   classical
@@ -148,17 +145,9 @@ theorem nativeParameterSides_on_selectedPoleStage
   let hHigherDegree := stage.higherDegree_ne
   let high := stage.higher
   let algTS : Algebra T S := (Subalgebra.inclusion hTS).toRingHom.toAlgebra
-  let : Algebra T S := algTS
-  let slo := markedDeltaLowPoleSection (C₀.marks m₀) D₀.marks
-  let hslo := markedDeltaLowPoleSection_comp C₀.base D₀.base (C₀.marks m₀) D₀.marks
-    (C₀.markSection m₀) D₀.markSection
-  let side := markedDeltaEquationSide_chart (N := N) m₀
   let algSR : Algebra S R := (Subalgebra.inclusion hSR).toRingHom.toAlgebra
-  let : Algebra S R := algSR
   let algTR : Algebra T R := (Subalgebra.inclusion (hTS.trans hSR)).toRingHom.toAlgebra
-  let : Algebra T R := algTR
-  let towerTSR : @IsScalarTower T S R algTS.toSMul algSR.toSMul algTR.toSMul :=
-    @IsScalarTower.of_algebraMap_eq T S R _ _ _ algTS algSR algTR (fun _ => rfl)
+  let towerTSR : IsScalarTower T S R := IsScalarTower.of_algebraMap_eq' rfl
   let : IsProper C₀.base := C₀.proper
   let : IsProper D₀.base := D₀.proper
   let : SmoothOfRelativeDimension 1 C₀.base := C₀.smooth
@@ -171,51 +160,31 @@ theorem nativeParameterSides_on_selectedPoleStage
   intro A Q rA da dva fQ η e τ ρ algPA algAQ algPQ bP bA s
     cP dP cA dA mP nP hmP hnP mA nA hmA hnA
   let algTP : Algebra T P := (Subalgebra.inclusion hTP).toRingHom.toAlgebra
-  let : Algebra T P := algTP
   let : Algebra P A := algPA
   let : Algebra A Q := algAQ
   let : Algebra P Q := algPQ
   let algSA : Algebra S A := (η.comp (Subalgebra.inclusion (hSR.trans hRP)).toRingHom).toAlgebra
-  let : Algebra S A := algSA
   let algRA : Algebra R A := (η.comp (algebraMap R P)).toAlgebra
-  let : Algebra R A := algRA
   let algTA : Algebra T A := (η.comp (algebraMap T P)).toAlgebra
-  let : Algebra T A := algTA
   let algSQ : Algebra S Q := (ρ.comp (algebraMap S A)).toAlgebra
-  let : Algebra S Q := algSQ
   let algRQ : Algebra R Q := (ρ.comp (algebraMap R A)).toAlgebra
-  let : Algebra R Q := algRQ
   let algTQ : Algebra T Q := (ρ.comp (algebraMap T A)).toAlgebra
-  let : Algebra T Q := algTQ
-  let towerTSA : @IsScalarTower T S A algTS.toSMul algSA.toSMul algTA.toSMul :=
-    @IsScalarTower.of_algebraMap_eq T S A _ _ _ algTS algSA algTA (fun _ => rfl)
-  let towerTRA : @IsScalarTower T R A algTR.toSMul algRA.toSMul algTA.toSMul :=
-    @IsScalarTower.of_algebraMap_eq T R A _ _ _ algTR algRA algTA (fun _ => rfl)
-  let towerTPA : @IsScalarTower T P A algTP.toSMul algPA.toSMul algTA.toSMul :=
-    @IsScalarTower.of_algebraMap_eq T P A _ _ _ algTP algPA algTA (fun _ => rfl)
-  let towerSRA : @IsScalarTower S R A algSR.toSMul algRA.toSMul algSA.toSMul :=
-    @IsScalarTower.of_algebraMap_eq S R A _ _ _ algSR algRA algSA (fun _ => rfl)
-  let towerRPA : @IsScalarTower R P A algRP.toSMul algPA.toSMul algRA.toSMul :=
-    @IsScalarTower.of_algebraMap_eq R P A _ _ _ algRP algPA algRA (fun _ => rfl)
-  let towerPAQ : @IsScalarTower P A Q algPA.toSMul algAQ.toSMul algPQ.toSMul :=
-    @IsScalarTower.of_algebraMap_eq P A Q _ _ _ algPA algAQ algPQ (fun _ => rfl)
-  let : IsScalarTower P A Q := towerPAQ
-  let towerTAQ : @IsScalarTower T A Q algTA.toSMul algAQ.toSMul algTQ.toSMul :=
-    @IsScalarTower.of_algebraMap_eq T A Q _ _ _ algTA algAQ algTQ (fun _ => rfl)
-  let towerRAQ : @IsScalarTower R A Q algRA.toSMul algAQ.toSMul algRQ.toSMul :=
-    @IsScalarTower.of_algebraMap_eq R A Q _ _ _ algRA algAQ algRQ (fun _ => rfl)
-  let towerTSQ : @IsScalarTower T S Q algTS.toSMul algSQ.toSMul algTQ.toSMul :=
-    @IsScalarTower.of_algebraMap_eq T S Q _ _ _ algTS algSQ algTQ (fun _ => rfl)
-  let towerTRQ : @IsScalarTower T R Q algTR.toSMul algRQ.toSMul algTQ.toSMul :=
-    @IsScalarTower.of_algebraMap_eq T R Q _ _ _ algTR algRQ algTQ (fun _ => rfl)
-  let towerSRQ : @IsScalarTower S R Q algSR.toSMul algRQ.toSMul algSQ.toSMul :=
-    @IsScalarTower.of_algebraMap_eq S R Q _ _ _ algSR algRQ algSQ (fun _ => rfl)
-  let towerRPQ : @IsScalarTower R P Q algRP.toSMul algPQ.toSMul algRQ.toSMul :=
-    @IsScalarTower.of_algebraMap_eq R P Q _ _ _ algRP algPQ algRQ (fun _ => rfl)
-  have hNeA := nonempty_markedPolePower_fibre (Q := Q) C₀.base C₀.marks C₀.markSection
-    C₀.marksDistinct hThreeC m₀ n hn
-  have hNeB := nonempty_markedPolePower_fibre (Q := Q) D₀.base D₀.marks D₀.markSection
-    D₀.marksDistinct hThreeD (τ m₀) n hn
+  let towerTSA : IsScalarTower T S A := IsScalarTower.of_algebraMap_eq' rfl
+  let towerTRA : IsScalarTower T R A := IsScalarTower.of_algebraMap_eq' rfl
+  let towerTPA : IsScalarTower T P A := IsScalarTower.of_algebraMap_eq' rfl
+  let towerSRA : IsScalarTower S R A := IsScalarTower.of_algebraMap_eq' rfl
+  let towerRPA : IsScalarTower R P A := IsScalarTower.of_algebraMap_eq' rfl
+  let towerPAQ : IsScalarTower P A Q := IsScalarTower.of_algebraMap_eq' rfl
+  let towerTAQ : IsScalarTower T A Q := IsScalarTower.of_algebraMap_eq' rfl
+  let towerRAQ : IsScalarTower R A Q := IsScalarTower.of_algebraMap_eq' rfl
+  let towerTSQ : IsScalarTower T S Q := IsScalarTower.of_algebraMap_eq' rfl
+  let towerTRQ : IsScalarTower T R Q := IsScalarTower.of_algebraMap_eq' rfl
+  let towerSRQ : IsScalarTower S R Q := IsScalarTower.of_algebraMap_eq' rfl
+  let towerRPQ : IsScalarTower R P Q := IsScalarTower.of_algebraMap_eq' rfl
+  have hNeA := nonempty_markedPolePower_fibre (Q := Q) C₀.base
+    (C₀.marks m₀) (C₀.markSection m₀) n hn
+  have hNeB := nonempty_markedPolePower_fibre (Q := Q) D₀.base
+    (D₀.marks (τ m₀)) (D₀.markSection (τ m₀)) n hn
   let rank (p : MarkedDeltaLowIndex N) := Fin (low p).rank
   let rel (p : MarkedDeltaLowIndex N) := (low p).relations
   let EQ := markedDeltaEquationSide_indices m₀ rank rel

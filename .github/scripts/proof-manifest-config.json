@@ -1,0 +1,130 @@
+{
+  "owners": {
+    "ProCGroups": [
+      "Nyll.ProCGroups"
+    ],
+    "ValuedFieldTheory": [
+      "Nyll.ValuedFieldTheory"
+    ],
+    "GaloisCohomology": [
+      "Nyll.GaloisCohomology"
+    ],
+    "SchemeTheory": [
+      "Nyll.SchemeTheory"
+    ],
+    "ClassFieldTheory": [
+      "Nyll.ClassFieldTheory"
+    ],
+    "AlgebraicCurves": [
+      "Nyll.AlgebraicCurves"
+    ],
+    "EtaleFundamentalGroups": [
+      "Nyll.EtaleFundamentalGroups"
+    ],
+    "EtaleCohomology": [
+      "Nyll.EtaleCohomology"
+    ],
+    "AbelianVarieties": [
+      "Nyll.AbelianVarieties"
+    ],
+    "ArithmeticProjectiveLine": [
+      "Nyll.ArithmeticProjectiveLine"
+    ],
+    "SawinTotallyRealTowers": [
+      "Nyll.SawinTotallyRealTowers"
+    ],
+    "JacobianVarieties": [
+      "Nyll.JacobianVarieties"
+    ],
+    "AnabelianGeometry": [
+      "Nyll.AnabelianGeometry"
+    ],
+    "Papers": [
+      "Nyll.Papers"
+    ],
+    "NeukirchUchida": [
+      "Nyll.NeukirchUchida"
+    ],
+    "ModuliOfCurves": [
+      "Nyll.ModuliOfCurves"
+    ],
+    "EntryPoint": [
+      "Nyll"
+    ]
+  },
+  "roots": [
+    "Nyll"
+  ],
+  "leanToolchain": "leanprover/lean4:v4.37.0",
+  "mathlibRevision": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+  "mathlibRepository": "https://github.com/leanprover-community/mathlib4",
+  "externalModuleRoots": [
+    "Mathlib",
+    "Lean",
+    "Init",
+    "Std",
+    "Batteries",
+    "Qq",
+    "Aesop",
+    "Plausible",
+    "StacksCore",
+    "StacksFrontier"
+  ],
+  "excludedDirectories": [
+    ".git",
+    ".lake",
+    "tmp",
+    "__pycache__",
+    "_site"
+  ],
+  "excludedPaths": [
+    ".github",
+    "tools",
+    "site"
+  ],
+  "enforceSourcePolicy": true,
+  "depths": {
+    "ProCGroups": 1,
+    "ValuedFieldTheory": 1,
+    "GaloisCohomology": 1,
+    "SchemeTheory": 1,
+    "ClassFieldTheory": 2,
+    "AlgebraicCurves": 2,
+    "EtaleFundamentalGroups": 2,
+    "EtaleCohomology": 2,
+    "AbelianVarieties": 2,
+    "ArithmeticProjectiveLine": 2,
+    "SawinTotallyRealTowers": 3,
+    "JacobianVarieties": 3,
+    "AnabelianGeometry": 3,
+    "Papers": 3,
+    "NeukirchUchida": 3,
+    "ModuliOfCurves": 3
+  },
+  "orderedLibraries": [
+    "ProCGroups",
+    "ValuedFieldTheory",
+    "GaloisCohomology",
+    "SchemeTheory",
+    "ClassFieldTheory",
+    "AlgebraicCurves",
+    "EtaleFundamentalGroups",
+    "EtaleCohomology",
+    "AbelianVarieties",
+    "ArithmeticProjectiveLine",
+    "SawinTotallyRealTowers",
+    "JacobianVarieties",
+    "AnabelianGeometry",
+    "Papers",
+    "NeukirchUchida",
+    "ModuliOfCurves"
+  ],
+  "primaryRoots": [
+    "Nyll.AnabelianGeometry.All",
+    "Nyll.NeukirchUchida.All",
+    "Nyll.ModuliOfCurves.Belyi.Projective",
+    "Nyll.Papers.Yamaguchi26MetabelianGeometryI"
+  ],
+  "stacksRevision": "eb0a4de82637b391b4d9847df34c25de628507db",
+  "proofGroupSize": 1650
+}

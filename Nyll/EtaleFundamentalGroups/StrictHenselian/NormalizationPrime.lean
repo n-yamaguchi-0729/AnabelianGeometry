@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.SeparablyClosedFractionHenselian
+public import StacksFrontier.RingTheory.Henselian.Criteria
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
@@ -45,7 +45,7 @@ private theorem primeLocalization_strictHenselian
     localizationAtPrimeToFractionFieldAlgebra (K := L) Q
   have : IsFractionRing (Localization.AtPrime Q) L :=
     localizationAtPrimeToFractionField_isFractionRing (K := L) Q
-  exact henselianLocalRing_and_isSepClosed_residueField_of_isSepClosed_fractionRing
+  exact normal_local_domain_sepClosed_fractionField_isStrictlyHenselian
     (Localization.AtPrime Q) L
 
 /-- The literal localization of the integral closure at any prime is strictly

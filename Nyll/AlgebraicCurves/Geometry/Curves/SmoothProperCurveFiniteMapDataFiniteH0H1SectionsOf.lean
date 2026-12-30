@@ -1,191 +1,97 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmoothProperCurve_FiniteMapData_finite_H0_H1_sectionsOf.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
-public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsFiniteH1
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsFiniteH0
-public import Nyll.SchemeTheory.Modules.Localization.LocallyTrivialSectionsLocalization
+public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsFiniteH1
 public import Nyll.SchemeTheory.Modules.Sections.FiniteSectionsLocallyTrivial
-public import Mathlib.RingTheory.Noetherian.Basic
-public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import StacksFrontier.AlgebraicGeometry.CartierComplementDense.Basic
 
-/-!
-# Finite cohomology from finite-map data on a curve
-
-Finite-map data on a smooth proper curve gives finite zeroth and first two-chart
-cohomology for a module that is locally trivial.
--/
+/-! # Cohomology of finite modules on reciprocal charts -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Curves.Proofs
-namespace SmoothProperCurve_FiniteMapData_finite_H0_H1_sectionsOf
-
-noncomputable section
+open CategoryTheory NeronModelInfra
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.NeronModelInfra
+open Stacks.AlgebraicGeometry.CartierComplementDense (res_trans)
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace SmoothProperCurve
-open _root_.AlgebraicGeometry.SmoothProperCurve
-namespace FiniteMapData
-open _root_.AlgebraicGeometry.SmoothProperCurve.FiniteMapData
-open _root_.AlgebraicGeometry.SmoothProperCurve.FiniteMapData
-open _root_.AlgebraicGeometry.SmoothProperCurve
-open _root_.AlgebraicGeometry
-namespace SectionsOfFinite
+namespace AlgebraicGeometry.SmoothProperCurve.FiniteMapData
 
-variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)}
-  {ε : SchemeHomOver (𝟙 (Spec (.of R))) c} (𝔉 : FiniteMapData c ε) (M : C.Modules)
-  (htriv : ∀ x : C, ∃ (V : C.Opens), x ∈ V ∧
-    Nonempty ((Scheme.Modules.pullback V.ι).obj M ≅ SheafOfModules.unit V.toScheme.ringCatSheaf))
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)}
+    {ε : SchemeHomOver (𝟙 _) c} (F : FiniteMapData c ε)
 
-open AlgebraicGeometry.Scheme.TwoAffineOpenCover
+local notation "𝒜" => F.twoAffineOpenCover.cover c
 
-/-- Restriction in the structure sheaf between the specified open subsets. -/
-abbrev rO {W₁ W₂ : C.Opens} (h : W₂ ≤ W₁) : Γ(C, W₁) → Γ(C, W₂) := fun x => (C.presheaf.map
-    (homOfLE h).op).hom x
+omit [IsNoetherianRing R] in
+private theorem finiteOverImage {A : Type u} [CommRing A] [Algebra R A] (x : A)
+    (fin : (Polynomial.aeval x : Polynomial R →ₐ[R] A).toRingHom.Finite) :
+    Module.Finite (Algebra.adjoin R ({x} : Set A)) A := by
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  let p : Polynomial R →ₐ[R] A := Polynomial.aeval x
+  have h : ((algebraMap p.range A).comp p.rangeRestrict.toRingHom).Finite := fin
+  exact RingHom.finite_algebraMap.mp (RingHom.Finite.of_comp_finite h)
 
-theorem VU_eq_basicOpen_g : 𝔉.V ⊓ 𝔉.U = C.basicOpen 𝔉.g := by rw [inf_comm, 𝔉.inf_eq_basicOpen_g]
-theorem VU_eq_basicOpen_f : 𝔉.V ⊓ 𝔉.U = C.basicOpen 𝔉.f := by rw [inf_comm, 𝔉.inf_eq_basicOpen]
-include htriv in
-theorem loc_transport {W₁ W₂ : C.Opens} (hW₁ : IsAffineOpen W₁) (h : Γ(C, W₁)) (hW₂ : W₂ =
-    C.basicOpen h)
-    (hle : W₂ ≤ W₁) :
-    (∀ x : Γ(M, W₂), ∃ (n : ℕ) (y : Γ(M, W₁)), M.presheaf.map (homOfLE hle).op y = rO hle h ^ n
-        • x) ∧
-    (∀ y : Γ(M, W₁), M.presheaf.map (homOfLE hle).op y = 0 → ∃ n : ℕ, (h ^ n : Γ(C, W₁)) • y =
-        0) := by
-  subst hW₂
-  have := AlgebraicGeometry.Scheme.Modules.isLocalization_basicOpen_of_locallyTrivial M htriv
-      ⟨W₁, hW₁⟩ h
-  refine ⟨fun x => ?_, fun y hy => this.2 y hy⟩
-  obtain ⟨n, y, hy⟩ := this.1 x
-  exact ⟨n, y, by rw [hy, map_pow]⟩
+omit [IsNoetherianRing R] in
+private theorem product_one : (𝒜).ρ0 F.g * (𝒜).ρ1 F.f = 1 := by
+  let i := (inf_comm F.V F.U).le
+  have eq := congrArg (C.presheaf.map (homOfLE i).op).hom F.res_f_mul_res_g
+  rw [map_mul, map_one, res_trans, res_trans, mul_comm] at eq
+  exact eq
 
-theorem finite_adjoin_of_aeval_finite {A : Type u} [CommRing A] [Algebra R A] (f : A)
-    (hf : (Polynomial.aeval f : Polynomial R →ₐ[R] A).toRingHom.Finite) :
-    Module.Finite (Algebra.adjoin R ({f} : Set A)) A := by
-  let : Algebra (Polynomial R) A := (Polynomial.aeval f : Polynomial R →ₐ[R] A).toRingHom.toAlgebra
-  have : Module.Finite (Polynomial R) A := hf
-  obtain ⟨s, hs⟩ := Module.finite_def.mp (inferInstance : Module.Finite (Polynomial R) A)
-  refine Module.finite_def.mpr ⟨s, ?_⟩
-  rw [eq_top_iff]
-  intro x _
-  have hx : x ∈ Submodule.span (Polynomial R) (s : Set A) := by rw [hs]; trivial
-  refine Submodule.span_induction (p := fun y _ => y ∈ Submodule.span (Algebra.adjoin R ({f} :
-      Set A)) (s : Set A))
-    (fun y hy => Submodule.subset_span hy) (Submodule.zero_mem _) (fun y z _ _ hy hz =>
-        Submodule.add_mem _ hy hz)
-    (fun p y _ hy => ?_) hx
-  have hp : (Polynomial.aeval f p : A) ∈ Algebra.adjoin R ({f} : Set A) := by
-    rw [Algebra.adjoin_singleton_eq_range_aeval]; exact ⟨p, rfl⟩
-  have : (p • y : A) = (⟨Polynomial.aeval f p, hp⟩ : Algebra.adjoin R ({f} : Set A)) • y := rfl
-  change p • y ∈ Submodule.span (Algebra.adjoin R ({f} : Set A)) (s : Set A)
-  rw [this]
-  exact Submodule.smul_mem _ _ hy
+theorem finite_of_reciprocal_restrictions (D : TwoChartCech.Sections.{u, u, u} 𝒜)
+    (left : Module.Finite (𝒜).A0 D.M0) (right : Module.Finite (𝒜).A1 D.M1)
+    (clear₀ : ∀ x : D.M01, ∃ n : ℕ, ((𝒜).ρ0 F.g) ^ n • x ∈ LinearMap.range D.r0)
+    (clear₁ : ∀ x : D.M01, ∃ n : ℕ, ((𝒜).ρ1 F.f) ^ n • x ∈ LinearMap.range D.r1)
+    (ker₀ : ∀ y : D.M0, D.r0 y = 0 → ∃ n : ℕ, (show (𝒜).A0 from F.g ^ n) • y = 0)
+    (ker₁ : ∀ y : D.M1, D.r1 y = 0 → ∃ n : ℕ, (show (𝒜).A1 from F.f ^ n) • y = 0) :
+    Module.Finite R D.H0 ∧ Module.Finite R D.H1 := by
+  have : Module.Finite (Algebra.adjoin R ({F.g} : Set (𝒜).A0)) (𝒜).A0 :=
+    finiteOverImage (R := R) (A := (𝒜).A0) F.g F.finite_g
+  have : Module.Finite (Algebra.adjoin R ({F.f} : Set (𝒜).A1)) (𝒜).A1 :=
+    finiteOverImage (R := R) (A := (𝒜).A1) F.f F.finite_f
+  have a : Module.Finite (Algebra.adjoin R ({F.g} : Set (𝒜).A0)) D.M0 :=
+    Module.Finite.trans (𝒜).A0 D.M0
+  have b : Module.Finite (Algebra.adjoin R ({F.f} : Set (𝒜).A1)) D.M1 :=
+    Module.Finite.trans (𝒜).A1 D.M1
+  exact ⟨D.finite_H0_of_chartFinite F.g F.f F.product_one a b clear₀ clear₁ ker₀ ker₁,
+    D.finite_H1_of_chartFinite F.g F.f F.product_one a clear₀ clear₁⟩
 
-end SectionsOfFinite
+omit [IsNoetherianRing R] in
+theorem restriction_at_coordinate (M : C.Modules)
+    (triv : ∀ x : C, ∃ V : C.Opens, x ∈ V ∧
+      Nonempty ((Scheme.Modules.pullback V.ι).obj M ≅ SheafOfModules.unit V.toScheme.ringCatSheaf))
+    {U W : C.Opens} (aff : IsAffineOpen U) (x : Γ(C, U)) (i : W ≤ U) (eq : W = C.basicOpen x) :
+    Module.Finite Γ(C, U) Γ(M, U) ∧
+    (∀ v : Γ(M, W), ∃ (n : ℕ) (w : Γ(M, U)), M.presheaf.map (homOfLE i).op w =
+      (C.presheaf.map (homOfLE i).op).hom x ^ n • v) ∧
+    (∀ w : Γ(M, U), M.presheaf.map (homOfLE i).op w = 0 → ∃ n : ℕ, x ^ n • w = 0) := by
+  subst W
+  obtain ⟨lift, kill⟩ := Scheme.Modules.isLocalization_basicOpen_of_locallyTrivial M triv ⟨U, aff⟩ x
+  refine ⟨Scheme.Modules.finite_sections_of_locallyTrivial M triv ⟨U, aff⟩, fun v => ?_, kill⟩
+  obtain ⟨n, w, eq⟩ := lift v
+  exact ⟨n, w, eq.trans (congrArg (fun a : Γ(C, C.basicOpen x) => a • v)
+    (map_pow (C.presheaf.map (homOfLE i).op).hom x n))⟩
 
-open SectionsOfFinite AlgebraicGeometry.Scheme.TwoAffineOpenCover
-theorem finite_H0_H1_sectionsOf'
-    {R : Type u} [CommRing R] [IsNoetherianRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)}
-    {ε : SchemeHomOver (𝟙 (Spec (.of R))) c} (𝔉 : SmoothProperCurve.FiniteMapData c ε)
-    (M : C.Modules)
-    (htriv : ∀ x : C, ∃ (V : C.Opens), x ∈ V ∧
+theorem finite_H0_H1_sectionsOf (M : C.Modules)
+    (triv : ∀ x : C, ∃ V : C.Opens, x ∈ V ∧
       Nonempty ((Scheme.Modules.pullback V.ι).obj M ≅ SheafOfModules.unit
-          V.toScheme.ringCatSheaf)) :
-    Module.Finite R (𝔉.twoAffineOpenCover.sectionsOf c M).H0 ∧
-      Module.Finite R (𝔉.twoAffineOpenCover.sectionsOf c M).H1 := by
-  let 𝒱 := 𝔉.twoAffineOpenCover
-  let 𝒰 := 𝒱.cover c
-  let S := 𝒱.sectionsOf c M
-  let gA0 : 𝒰.A0 := 𝔉.g
-  let fA1 : 𝒰.A1 := 𝔉.f
-  have hfg : 𝒰.ρ0 gA0 * 𝒰.ρ1 fA1 = 1 := by
-    rw [cover_ρ0_apply, cover_ρ1_apply]
-    erw [mul_comm]
-    have h := congrArg (rO (C := C) (inf_comm 𝔉.V 𝔉.U).le) 𝔉.res_f_mul_res_g
-    simp only [rO, map_mul, map_one] at h
-    rw [← CategoryTheory.ConcreteCategory.comp_apply, ← Functor.map_comp,
-      ← CategoryTheory.ConcreteCategory.comp_apply, ← Functor.map_comp] at h
-    exact h
-  have hfinV : Module.Finite Γ(C, 𝔉.V) Γ(M, 𝔉.V) :=
-    AlgebraicGeometry.Scheme.Modules.finite_sections_of_locallyTrivial M htriv ⟨𝔉.V,
-        𝔉.isAffineOpen_V⟩
-  have hfinU : Module.Finite Γ(C, 𝔉.U) Γ(M, 𝔉.U) :=
-    AlgebraicGeometry.Scheme.Modules.finite_sections_of_locallyTrivial M htriv ⟨𝔉.U,
-        𝔉.isAffineOpen_U⟩
-  let : Algebra R 𝒰.A0 := 𝒰.A0_algebra
-  let : Algebra R 𝒰.A1 := 𝒰.A1_algebra
-  have hfin0 : Module.Finite (Algebra.adjoin R ({gA0} : Set 𝒰.A0)) S.M0 := by
-    have : Module.Finite (Algebra.adjoin R ({gA0} : Set 𝒰.A0)) 𝒰.A0 :=
-        finite_adjoin_of_aeval_finite gA0 𝔉.finite_g
-    have : Module.Finite 𝒰.A0 S.M0 := hfinV
-    exact Module.Finite.trans 𝒰.A0 S.M0
-  have hfin1 : Module.Finite (Algebra.adjoin R ({fA1} : Set 𝒰.A1)) S.M1 := by
-    have : Module.Finite (Algebra.adjoin R ({fA1} : Set 𝒰.A1)) 𝒰.A1 :=
-        finite_adjoin_of_aeval_finite fA1 𝔉.finite_f
-    have : Module.Finite 𝒰.A1 S.M1 := hfinU
-    exact Module.Finite.trans 𝒰.A1 S.M1
-  obtain ⟨loc0, tors0⟩ := loc_transport M htriv 𝔉.isAffineOpen_V 𝔉.g
-      (SectionsOfFinite.VU_eq_basicOpen_g 𝔉) inf_le_left
-  obtain ⟨loc1, tors1⟩ := loc_transport M htriv 𝔉.isAffineOpen_U 𝔉.f
-      (SectionsOfFinite.VU_eq_basicOpen_f 𝔉) inf_le_right
-  have hloc0 : ∀ m : S.M01, ∃ n : ℕ, (𝒰.ρ0 gA0) ^ n • m ∈ LinearMap.range S.r0 := by
-    intro m
-    obtain ⟨n, y, hy⟩ := loc0 m
-    exact ⟨n, y, by erw [sectionsOf_r0_apply, cover_ρ0_apply]; exact hy⟩
-  have hloc1 : ∀ m : S.M01, ∃ n : ℕ, (𝒰.ρ1 fA1) ^ n • m ∈ LinearMap.range S.r1 := by
-    intro m
-    obtain ⟨n, y, hy⟩ := loc1 m
-    exact ⟨n, y, by erw [sectionsOf_r1_apply, cover_ρ1_apply]; exact hy⟩
-  have htors0 : ∀ x : S.M0, S.r0 x = 0 → ∃ n : ℕ, gA0 ^ n • x = 0 := by
-    intro x hx
-    erw [sectionsOf_r0_apply] at hx
-    exact tors0 x hx
-  have htors1 : ∀ y : S.M1, S.r1 y = 0 → ∃ n : ℕ, fA1 ^ n • y = 0 := by
-    intro y hy
-    erw [sectionsOf_r1_apply] at hy
-    exact tors1 y hy
-  exact ⟨TwoChartCech.Sections.finite_H0_of_chartFinite S gA0 fA1 hfg hfin0 hfin1 hloc0 hloc1
-      htors0 htors1,
-    TwoChartCech.Sections.finite_H1_of_chartFinite S gA0 fA1 hfg hfin0 hloc0 hloc1⟩
+        V.toScheme.ringCatSheaf)) :
+    Module.Finite R (F.twoAffineOpenCover.sectionsOf c M).H0 ∧
+      Module.Finite R (F.twoAffineOpenCover.sectionsOf c M).H1 := by
+  obtain ⟨a, lift₀, kill₀⟩ := restriction_at_coordinate M triv F.isAffineOpen_V F.g
+    inf_le_left ((inf_comm F.V F.U).trans F.inf_eq_basicOpen_g)
+  obtain ⟨b, lift₁, kill₁⟩ := restriction_at_coordinate M triv F.isAffineOpen_U F.f
+    inf_le_right ((inf_comm F.V F.U).trans F.inf_eq_basicOpen)
+  exact F.finite_of_reciprocal_restrictions (F.twoAffineOpenCover.sectionsOf c M)
+    a b lift₀ lift₁ kill₀ kill₁
 
 end AlgebraicGeometry.SmoothProperCurve.FiniteMapData
-
-theorem _root_.AlgebraicGeometry.SmoothProperCurve.FiniteMapData.finite_H0_H1_sectionsOf
-    {R : Type u} [CommRing R] [IsNoetherianRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)}
-    {ε : SchemeHomOver (𝟙 (Spec (.of R))) c} (𝔉 : SmoothProperCurve.FiniteMapData c ε)
-    (M : C.Modules)
-    (htriv : ∀ x : C, ∃ (V : C.Opens), x ∈ V ∧
-      Nonempty ((Scheme.Modules.pullback V.ι).obj M ≅ SheafOfModules.unit
-          V.toScheme.ringCatSheaf)) :
-    Module.Finite R (𝔉.twoAffineOpenCover.sectionsOf c M).H0 ∧
-      Module.Finite R (𝔉.twoAffineOpenCover.sectionsOf c M).H1 :=
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.finite_H0_H1_sectionsOf' 𝔉 M htriv
-
-end
-end SmoothProperCurve_FiniteMapData_finite_H0_H1_sectionsOf
-end AlgebraicCurves.Geometry.Curves.Proofs
-end ProofImplementation

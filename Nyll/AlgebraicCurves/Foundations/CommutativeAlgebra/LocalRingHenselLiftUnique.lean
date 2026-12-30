@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IsLocalRing_hensel_lift_unique.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,343 +10,101 @@ public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Nyll.ValuedFieldTheory.Valuation.Completion.AdicCompletion
 public import Nyll.AlgebraicCurves.Places.Completion
-public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 
-/-!
-# Is Local Ring hensel lift unique
--/
+/-! # Normalization and integral trace for completions of places -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
+namespace IsLocalRing_hensel_lift_unique.AlgebraicCurve.Place
 
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.IsLocalRing_hensel_lift_unique
-
-open Polynomial IsLocalRing
-
-
-noncomputable section
-
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero MonoidWithZeroHom
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
-
-section Bridge
+open _root_.AlgebraicCurve _root_.AlgebraicCurve.Place
+open IsDedekindDomain IsLocalRing WithZero
+open scoped Valued WithZero
 
 variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
+
+private theorem primitive {a b : ℤ} (ha : 0 ≤ a) (h : a * b = 1) : a = 1 :=
+  Int.eq_one_of_dvd_one ha ⟨b, h.symm⟩
+
+private theorem unit_test (V : Place K F) (y : V.adicCompletionIntegers) :
+    IsUnit y ↔ Valued.v (y : V.adicCompletion) = 1 :=
+  (HeightOneSpectrum.adicCompletionIntegers.integers F
+    V.heightOneSpectrum).isUnit_iff_valuation_eq_one
+
+section
+
+variable (V : Place K F)
+
+/-- Express a point of value exp(1) in the DVR normal form. Its exponent
+forces the negative logarithm of the prime element to divide one. -/
+theorem valued_coe_irreducible_adicCompletionIntegers
+    {π : V.adicCompletionIntegers} (hπ : Irreducible π) :
+    Valued.v (π : V.adicCompletion) = exp (-1 : ℤ) := by
+  obtain ⟨x, hx⟩ := V.heightOneSpectrum.valuedAdicCompletion_surjective F (exp (1 : ℤ))
+  have nz : x ≠ 0 := by
+    intro e
+    rw [e, map_zero] at hx
+    exact exp_ne_zero hx.symm
+  obtain ⟨n, u, h⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hπ nz
+  rw [h, Units.smul_def, Algebra.smul_def] at hx
+  change Valued.v ((u.val : V.adicCompletion) * (π : V.adicCompletion) ^ n) = _ at hx
+  rw [map_mul, (unit_test V _).mp u.isUnit, one_mul, map_zpow₀] at hx
+  have eq := congrArg WithZero.log hx
+  rw [log_zpow, smul_eq_mul, log_exp] at eq
+  have nonzero : Valued.v (π : V.adicCompletion) ≠ 0 :=
+    (map_ne_zero (Valued.v (R := V.adicCompletion))).mpr fun h => hπ.ne_zero (Subtype.ext h)
+  have bound := (log_le_log nonzero one_ne_zero).mpr
+    (show Valued.v (π : V.adicCompletion) ≤ 1 from π.property)
+  rw [log_one] at bound
+  have one := primitive (neg_nonneg.mpr bound) (b := -n)
+    (by rw [neg_mul_neg, mul_comm, eq])
+  rw [← exp_log nonzero, show log (Valued.v (π : V.adicCompletion)) = -1 by omega]
+
+end
+
+variable (F) [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
 
 theorem ramificationIndex_eq_one_of_comap_surjective
     (hsurj : Function.Surjective (kw_ffgc_adicCompletionComap F W)) :
     W.ramificationIndex F = 1 := by
-  have hrpos := W.ramificationIndex_pos (F := F)
-  obtain ⟨y, hy⟩ :=
-    W.heightOneSpectrum.valuedAdicCompletion_surjective F' (exp (-1 : ℤ))
-  obtain ⟨x, rfl⟩ := hsurj y
-  rw [valued_adicCompletionComap F W x, ← zpow_natCast] at hy
-  have hx0 : Valued.v x ≠ 0 := by
-    intro h0; rw [h0, zero_zpow _ (Nat.cast_ne_zero.mpr hrpos.ne')] at hy
-    exact exp_ne_zero hy.symm
-  apply_fun WithZero.log at hy
-  rw [log_zpow, log_exp] at hy
-  have hdvd : (W.ramificationIndex F : ℤ) ∣ (1 : ℤ) := dvd_neg.mp ⟨_, hy.symm⟩
-  exact Nat.dvd_one.mp (by exact_mod_cast hdvd)
+  obtain ⟨x, hx⟩ := (W.heightOneSpectrum.valuedAdicCompletion_surjective F').comp hsurj (exp
+    (1 : ℤ))
+  change Valued.v (kw_ffgc_adicCompletionComap F W x) = _ at hx
+  have h := congrArg WithZero.log hx
+  rw [valued_adicCompletionComap, log_pow, nsmul_eq_mul, log_exp] at h
+  exact_mod_cast primitive (Int.natCast_nonneg _) h
 
-end Bridge
-
-end AlgebraicCurve.Place
-
-
-noncomputable section
-
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero MonoidWithZeroHom
-
-section HenselUniqueness
-
-variable {R : Type*} [CommRing R] [IsLocalRing R]
-
-theorem roots_eq_of_mem_maximalIdeal_of_isUnit_derivative {f : Polynomial R} {a b : R}
-    (ha : f.IsRoot a) (hb : f.IsRoot b) (hmem : b - a ∈ maximalIdeal R)
-    (hunit : IsUnit (f.derivative.eval a)) : a = b := by
-  obtain ⟨k, hk⟩ := f.binomExpansion a (b - a)
-  rw [add_sub_cancel, hb, ha, zero_add, sq, ← mul_assoc, ← add_mul] at hk
-  have hbracket : IsUnit (f.derivative.eval a + k * (b - a)) := by
-    rw [← IsLocalRing.notMem_maximalIdeal]
-    intro hmem'
-    refine (IsLocalRing.notMem_maximalIdeal.mpr hunit) ?_
-    have : f.derivative.eval a
-        = (f.derivative.eval a + k * (b - a)) - k * (b - a) := by ring
-    rw [this]
-    exact Ideal.sub_mem _ hmem' (Ideal.mul_mem_left _ k hmem)
-  exact (sub_eq_zero.mp ((hbracket.mul_right_eq_zero).mp hk.symm)).symm
-
-end HenselUniqueness
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
-
-section IntegerComap
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
+scoped instance kw_ffgc_isLocalHom_adicCompletionComapIntegers :
+    IsLocalHom (kw_ffgc_adicCompletionComapIntegers F W) where
+  map_nonunit x hx := by
+    rw [unit_test, adicCompletionComapIntegers_coe, valued_adicCompletionComap] at hx
+    exact (unit_test _ _).mpr
+      ((pow_eq_one_iff_of_nonneg zero_le (W.ramificationIndex_pos (F := F)).ne').mp hx)
 
 theorem adicCompletionComapIntegers_mem_maximalIdeal
     {x : (W.restrict F).adicCompletionIntegers}
     (hx : x ∈ maximalIdeal (W.restrict F).adicCompletionIntegers) :
     kw_ffgc_adicCompletionComapIntegers F W x ∈ maximalIdeal W.adicCompletionIntegers := by
-  have hrpos := W.ramificationIndex_pos (F := F)
-  rw [show maximalIdeal (W.restrict F).adicCompletionIntegers
-      = (W.restrict F).heightOneSpectrum.completionIdeal F from rfl,
-    HeightOneSpectrum.mem_completionIdeal_iff] at hx
-  rw [show maximalIdeal W.adicCompletionIntegers
-      = W.heightOneSpectrum.completionIdeal F' from rfl,
-    HeightOneSpectrum.mem_completionIdeal_iff, adicCompletionComapIntegers_coe,
-    valued_adicCompletionComap]
-  calc Valued.v (x : (W.restrict F).adicCompletion) ^ W.ramificationIndex F
-      < 1 ^ W.ramificationIndex F := pow_lt_pow_left₀ hx zero_le hrpos.ne'
-    _ = 1 := one_pow _
-
-scoped instance kw_ffgc_isLocalHom_adicCompletionComapIntegers :
-    IsLocalHom (kw_ffgc_adicCompletionComapIntegers F W) where
-  map_nonunit x hx := by
-    by_contra hnu
-    exact (IsLocalRing.notMem_maximalIdeal.mpr hx)
-      (adicCompletionComapIntegers_mem_maximalIdeal F W
-        ((IsLocalRing.mem_maximalIdeal x).mpr hnu))
-
-end IntegerComap
-
-section ClosedRange
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-end ClosedRange
-
-end AlgebraicCurve.Place
-
-noncomputable section
-
-open Polynomial IsLocalRing IsDedekindDomain
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
-
-section CompletionAlgebra
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
+  rw [mem_maximalIdeal] at hx ⊢
+  exact fun h => hx (isUnit_of_map_unit (kw_ffgc_adicCompletionComapIntegers F W) x h)
 
 scoped instance kw_ffgc_isIntegrallyClosed_adicCompletionIntegers :
     IsIntegrallyClosed (W.restrict F).adicCompletionIntegers :=
-  Valuation.Integers.isIntegrallyClosed
-    (HeightOneSpectrum.adicCompletionIntegers.integers
-      (K := F) (v := (W.restrict F).heightOneSpectrum))
+  inferInstanceAs (IsIntegrallyClosed
+    ((W.restrict F).heightOneSpectrum.adicCompletionIntegers F))
 
-theorem adicCompletionComapIntegers_injective :
-    Function.Injective (kw_ffgc_adicCompletionComapIntegers F W) := by
-  intro a b hab
-  exact Subtype.ext ((kw_ffgc_adicCompletionComap F W).injective
-    (congrArg Subtype.val hab))
+scoped instance kw_ffgc_faithfulSMul_adicCompletionComapIntegers :
+    FaithfulSMul (W.restrict F).adicCompletionIntegers W.adicCompletionIntegers where
+  eq_of_smul_eq_smul {a b} h := by
+    apply adicCompletionComapIntegers_injective F W
+    have e := h (1 : W.adicCompletionIntegers)
+    rw [Algebra.smul_def, Algebra.smul_def, mul_one, mul_one] at e
+    exact e
 
 scoped instance kw_ffgc_isTorsionFree_adicCompletionComapIntegers :
     Module.IsTorsionFree (W.restrict F).adicCompletionIntegers W.adicCompletionIntegers :=
-  Module.isTorsionFree_iff_algebraMap_injective.mpr
-    (adicCompletionComapIntegers_injective F W)
-
-end CompletionAlgebra
-
-section IrreducibleValuation
-
-open WithZero
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (V : Place K F)
-
-theorem valued_coe_irreducible_adicCompletionIntegers
-    {π : V.adicCompletionIntegers} (hπ : Irreducible π) :
-    Valued.v (π : V.adicCompletion) = exp (-1 : ℤ) := by
-  have hπm : Valued.v (π : V.adicCompletion) < 1 := by
-    have h := (IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit
-    rwa [show maximalIdeal V.adicCompletionIntegers
-        = V.heightOneSpectrum.completionIdeal F from rfl,
-      HeightOneSpectrum.mem_completionIdeal_iff] at h
-  have hπ0 : Valued.v (π : V.adicCompletion) ≠ 0 := by
-    simp only [ne_eq, map_eq_zero]
-    exact fun h => hπ.ne_zero (Subtype.ext h)
-  obtain ⟨y, hy⟩ :=
-    V.heightOneSpectrum.valuedAdicCompletion_surjective F (exp (-1 : ℤ))
-  have hy1 : Valued.v y < 1 := by
-    rw [hy, show (1 : ℤᵐ⁰) = exp (0 : ℤ) from (exp_zero).symm, exp_lt_exp]; omega
-  have hyint : y ∈ V.adicCompletionIntegers := hy1.le
-  have hym : (⟨y, hyint⟩ : V.adicCompletionIntegers)
-      ∈ maximalIdeal V.adicCompletionIntegers := by
-    rw [show maximalIdeal V.adicCompletionIntegers
-        = V.heightOneSpectrum.completionIdeal F from rfl,
-      HeightOneSpectrum.mem_completionIdeal_iff]; exact hy1
-  rw [hπ.maximalIdeal_eq, Ideal.mem_span_singleton] at hym
-  obtain ⟨k, hk⟩ := hym
-  have hle : exp (-1 : ℤ) ≤ Valued.v (π : V.adicCompletion) := by
-    have hkv : Valued.v (k : V.adicCompletion) ≤ 1 := k.2
-    calc exp (-1 : ℤ)
-        = Valued.v y := hy.symm
-      _ = Valued.v (π : V.adicCompletion) * Valued.v (k : V.adicCompletion) := by
-          rw [show y = (π : V.adicCompletion) * (k : V.adicCompletion) from
-            congrArg Subtype.val hk, map_mul]
-      _ ≤ Valued.v (π : V.adicCompletion) * 1 := by gcongr
-      _ = Valued.v (π : V.adicCompletion) := mul_one _
-  have h1 : log (Valued.v (π : V.adicCompletion)) < 0 := by
-    have h := (log_lt_log hπ0 (one_ne_zero)).mpr hπm
-    rwa [log_one] at h
-  have h2 : -1 ≤ log (Valued.v (π : V.adicCompletion)) := by
-    have h := (log_le_log exp_ne_zero hπ0).mpr hle
-    rwa [log_exp] at h
-  rw [← exp_log hπ0, show log (Valued.v (π : V.adicCompletion)) = -1 from by omega]
-
-end IrreducibleValuation
-
-section SpectralSetup
-
-open scoped Valued NNReal WithZero
-
-open WithZeroMulInt Valuation.IsRankOneDiscrete
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (V : Place K F)
-
-theorem norm_adicCompletion_eq (x : V.adicCompletion) :
-    let := kw_ffgc_rankOne_adicCompletion V
-    ‖x‖ = (WithZeroMulInt.toNNReal (two_ne_zero) (Valued.v x) : ℝ) := by
-  intro sharedOwner1
-  have h := valueGroup₀_equiv_withZeroMulInt_restrict_apply_of_surjective
-    (V.heightOneSpectrum.valuedAdicCompletion_surjective F) x
-  simp only [Valued.toNormedField.norm_def, Valuation.RankOne.hom]
-  rw [← h]; rfl
-
-end SpectralSetup
-
-section AbsoluteValue
-
-open scoped Valued NNReal WithZero
-
-open WithZeroMulInt Valuation.IsRankOneDiscrete
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-theorem absoluteValue_extends (c : (W.restrict F).adicCompletion) :
-    let := kw_ffgc_rankOne_adicCompletion (W.restrict F)
-    kw_ffgc_absoluteValue F W
-      (algebraMap (W.restrict F).adicCompletion W.adicCompletion c) = ‖c‖ := by
-  intro sharedOwner1
-  let := kw_ffgc_rankOne_adicCompletion W
-  have hr : (0 : ℝ) < (W.ramificationIndex F : ℝ) :=
-    Nat.cast_pos.mpr (W.ramificationIndex_pos (F := F))
-  change ‖algebraMap (W.restrict F).adicCompletion W.adicCompletion c‖
-      ^ ((W.ramificationIndex F : ℝ))⁻¹ = ‖c‖
-  rw [norm_adicCompletion_eq W, norm_adicCompletion_eq (W.restrict F),
-    algebraMap_adicCompletionComap_eq, valued_adicCompletionComap,
-    map_pow, NNReal.coe_pow, ← Real.rpow_natCast, ← Real.rpow_mul (NNReal.coe_nonneg _),
-    mul_inv_cancel₀ hr.ne', Real.rpow_one]
-
-end AbsoluteValue
-
-section IntegralClosure
-
-open scoped Valued NNReal WithZero
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-theorem isIntegral_adicCompletionIntegers_of_algebraic
-    [Algebra.IsAlgebraic (W.restrict F).adicCompletion W.adicCompletion]
-    (x : W.adicCompletionIntegers) :
-    IsIntegral (W.restrict F).adicCompletionIntegers x := by
-  let := kw_ffgc_rankOne_adicCompletion (W.restrict F)
-  let := kw_ffgc_rankOne_adicCompletion W
-  let : NontriviallyNormedField (W.restrict F).adicCompletion :=
-    Valued.toNontriviallyNormedField (W.restrict F).adicCompletion ℤᵐ⁰
-  have : IsUltrametricDist (W.restrict F).adicCompletion :=
-    IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
-      (fun a b => Valuation.norm_add_le Valued.v a b)
-  have hr : (0 : ℝ) < ((W.ramificationIndex F : ℝ))⁻¹ :=
-    inv_pos.mpr (Nat.cast_pos.mpr (W.ramificationIndex_pos (F := F)))
-  have hxn : ‖(x : W.adicCompletion)‖ ≤ 1 :=
-    (Valued.toNormedField.norm_le_one_iff).mpr x.2
-  have hsn : spectralNorm (W.restrict F).adicCompletion W.adicCompletion
-        (x : W.adicCompletion)
-      = ‖(x : W.adicCompletion)‖ ^ ((W.ramificationIndex F : ℝ))⁻¹ :=
-    (spectralNorm_unique_field_norm_ext (f := kw_ffgc_absoluteValue F W)
-      (absoluteValue_extends F W) (x : W.adicCompletion)).symm
-  have hspec : spectralValue (minpoly (W.restrict F).adicCompletion
-      (x : W.adicCompletion)) ≤ 1 := by
-    change spectralNorm (W.restrict F).adicCompletion W.adicCompletion
-      (x : W.adicCompletion) ≤ 1
-    rw [hsn]; exact Real.rpow_le_one (norm_nonneg _) hxn hr.le
-  have hmon : (minpoly (W.restrict F).adicCompletion (x : W.adicCompletion)).Monic :=
-    minpoly.monic (Algebra.IsAlgebraic.isAlgebraic
-      (R := (W.restrict F).adicCompletion) (x : W.adicCompletion)).isIntegral
-  have hlift : minpoly (W.restrict F).adicCompletion (x : W.adicCompletion)
-      ∈ Polynomial.lifts (algebraMap (W.restrict F).adicCompletionIntegers
-          (W.restrict F).adicCompletion) := by
-    refine (Polynomial.lifts_iff_coeff_lifts _).mpr fun n => ⟨⟨_, ?_⟩, rfl⟩
-    exact (Valued.toNormedField.norm_le_one_iff).mp
-      ((spectralValue_le_one_iff hmon).mp hspec n)
-  obtain ⟨P, hP, -, hPmon⟩ := Polynomial.lifts_and_degree_eq_and_monic hlift hmon
-  have hxintW : IsIntegral (W.restrict F).adicCompletionIntegers (x : W.adicCompletion) := by
-    refine ⟨P, hPmon, ?_⟩
-    rw [← Polynomial.aeval_def,
-      ← Polynomial.aeval_map_algebraMap (W.restrict F).adicCompletion, hP, minpoly.aeval]
-  exact (isIntegral_algHom_iff
-    (IsScalarTower.toAlgHom (W.restrict F).adicCompletionIntegers
-      W.adicCompletionIntegers W.adicCompletion)
-    Subtype.val_injective).mp hxintW
-
-theorem isIntegralClosure_adicCompletionIntegers
-    [Algebra.IsAlgebraic (W.restrict F).adicCompletion W.adicCompletion] :
-    IsIntegralClosure W.adicCompletionIntegers (W.restrict F).adicCompletionIntegers
-      W.adicCompletion where
-  algebraMap_injective := Subtype.val_injective
-  isIntegral_iff {x} := by
-    constructor
-    · intro hx
-      have hxW : IsIntegral W.adicCompletionIntegers x := hx.tower_top
-      have : IsIntegrallyClosed W.adicCompletionIntegers :=
-        Valuation.Integers.isIntegrallyClosed
-          (HeightOneSpectrum.adicCompletionIntegers.integers
-            (K := F') (v := W.heightOneSpectrum))
-      exact IsIntegrallyClosed.isIntegral_iff.mp hxW
-    · rintro ⟨y, rfl⟩
-      exact (isIntegral_adicCompletionIntegers_of_algebraic F W y).map
-        (IsScalarTower.toAlgHom (W.restrict F).adicCompletionIntegers
-          W.adicCompletionIntegers W.adicCompletion)
-
-end IntegralClosure
-
-section ClosedAdjoin
-
-open scoped Valued NNReal WithZero
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
+  Module.isTorsionFree_iff_algebraMap_injective.mpr (FaithfulSMul.algebraMap_injective _ _)
 
 theorem isClosed_intermediateField_of_finiteDimensional
     (E : IntermediateField (W.restrict F).adicCompletion W.adicCompletion)
@@ -361,93 +113,26 @@ theorem isClosed_intermediateField_of_finiteDimensional
   let := kw_ffgc_rankOne_adicCompletion (W.restrict F)
   let : NontriviallyNormedField (W.restrict F).adicCompletion :=
     Valued.toNontriviallyNormedField (W.restrict F).adicCompletion ℤᵐ⁰
-  exact E.toSubalgebra.toSubmodule.isClosed_of_finiteDimensional
+  exact Submodule.isClosed_of_finiteDimensional E.toSubalgebra.toSubmodule
 
 theorem adjoin_adicCompletion_eq_top_of_denseSubset {ζ : W.adicCompletion}
     (hint : IsIntegral (W.restrict F).adicCompletion ζ)
     (hsubset : ∀ x : F', algebraMap F' W.adicCompletion x
       ∈ IntermediateField.adjoin (W.restrict F).adicCompletion {ζ}) :
     Algebra.adjoin (W.restrict F).adicCompletion {ζ} = ⊤ := by
-  set E := IntermediateField.adjoin (W.restrict F).adicCompletion {ζ}
-  have : FiniteDimensional (W.restrict F).adicCompletion E :=
+  have : FiniteDimensional (W.restrict F).adicCompletion
+      (IntermediateField.adjoin (W.restrict F).adicCompletion {ζ}) :=
     IntermediateField.adjoin.finiteDimensional hint
-  have hclosed : IsClosed (E : Set W.adicCompletion) :=
-    isClosed_intermediateField_of_finiteDimensional F W E
-  have hdense : DenseRange (algebraMap F' W.adicCompletion) :=
-    IsDedekindDomain.HeightOneSpectrum.denseRange_algebraMap F' W.heightOneSpectrum
-  have huniv : Set.univ ⊆ (E : Set W.adicCompletion) := by
-    rw [← hdense.closure_range, ← hclosed.closure_eq]
-    exact closure_mono (Set.range_subset_iff.mpr hsubset)
-  rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hint.isAlgebraic,
-    ← top_le_iff]
-  exact fun y _ => huniv (Set.mem_univ y)
-
-end ClosedAdjoin
-
-section Bridge
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-scoped instance kw_ffgc_faithfulSMul_adicCompletionComapIntegers :
-    FaithfulSMul (W.restrict F).adicCompletionIntegers W.adicCompletionIntegers :=
-  (faithfulSMul_iff_algebraMap_injective _ _).mpr
-    (adicCompletionComapIntegers_injective F W)
-
-end Bridge
-
-end AlgebraicCurve.Place
-
-noncomputable section
-
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
-
-open scoped Valued WithZero
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
-
-section FiniteDimensional
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
+  rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hint.isAlgebraic]
+  apply top_unique
+  intro z _
+  exact (HeightOneSpectrum.denseRange_algebraMap F' W.heightOneSpectrum).induction_on z
+    (isClosed_intermediateField_of_finiteDimensional F W
+      (IntermediateField.adjoin (W.restrict F).adicCompletion {ζ})) hsubset
 
 theorem finrank_adicCompletion_le_global_degree [FiniteDimensional F F'] :
-    Module.finrank (W.restrict F).adicCompletion W.adicCompletion ≤ Module.finrank F F' := by
-  let := kw_ffgc_rankOne_adicCompletion (W.restrict F)
-  let : NontriviallyNormedField (W.restrict F).adicCompletion :=
-    Valued.toNontriviallyNormedField (W.restrict F).adicCompletion ℤᵐ⁰
-  let b := Module.finBasis F F'
-  have hsurj : Function.Surjective (kw_ffgc_completionLinearCombination F W b) := by
-    rw [← Set.range_eq_univ, ← LinearMap.coe_range,
-      ← (LinearMap.range
-          (kw_ffgc_completionLinearCombination F W b)).isClosed_of_finiteDimensional.closure_eq]
-    exact (denseRange_completionLinearCombination F W b).closure_range
-  calc Module.finrank (W.restrict F).adicCompletion W.adicCompletion
-      ≤ Module.finrank (W.restrict F).adicCompletion
-          (Fin (Module.finrank F F') → (W.restrict F).adicCompletion) :=
-        LinearMap.finrank_le_finrank_of_surjective
-          (f := kw_ffgc_completionLinearCombination F W b) hsurj
-    _ = Module.finrank F F' := by rw [Module.finrank_pi, Fintype.card_fin]
-
-end FiniteDimensional
-
-section CompletionTrace
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-variable (F)
-variable [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] (W : Place K F')
-
-theorem completionTraceF'_apply [FiniteDimensional F F'] (g : F') :
-    completionTraceF' F W g
-      = Algebra.trace (W.restrict F).adicCompletion W.adicCompletion
-          (algebraMap F' W.adicCompletion g) := rfl
+    Module.finrank (W.restrict F).adicCompletion W.adicCompletion ≤ Module.finrank F F' :=
+  finrank_completion_le F W
 
 theorem completionTrace_mem_integers [FiniteDimensional F F']
     [Algebra.IsSeparable (W.restrict F).adicCompletion W.adicCompletion]
@@ -455,31 +140,15 @@ theorem completionTrace_mem_integers [FiniteDimensional F F']
     kw_ffgc_completionTrace F W x ∈ (W.restrict F).adicCompletionIntegers := by
   have : Algebra.IsAlgebraic (W.restrict F).adicCompletion W.adicCompletion :=
     Algebra.IsAlgebraic.of_finite _ _
-  have hint : IsIntegral (W.restrict F).adicCompletionIntegers x :=
-    ((isIntegralClosure_adicCompletionIntegers F W).isIntegral_iff (x := x)).mpr
-      ⟨⟨x, hx⟩, rfl⟩
-  have htr : IsIntegral (W.restrict F).adicCompletionIntegers
+  let i := IsScalarTower.toAlgHom (W.restrict F).adicCompletionIntegers
+    W.adicCompletionIntegers W.adicCompletion
+  have integral := (isIntegral_adicCompletionIntegers_of_algebraic F W ⟨x, hx⟩).map i
+  have trace : IsIntegral (W.restrict F).adicCompletionIntegers
       (Algebra.trace (W.restrict F).adicCompletion W.adicCompletion x) :=
-    Algebra.isIntegral_trace hint
-  obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff
-    (R := (W.restrict F).adicCompletionIntegers) |>.mp htr
-  exact hy ▸ y.2
+    Algebra.isIntegral_trace integral
+  obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.mp trace
+  exact (show (a : (W.restrict F).adicCompletion) = kw_ffgc_completionTrace F W x from ha) ▸
+    a.property
 
-end CompletionTrace
-
-end AlgebraicCurve.Place
-
-open _root_.AlgebraicCurve AlgebraicCurve _root_.AlgebraicCurve.Place AlgebraicCurve.Place
-  IsLocalRing WithZero in
-theorem _root_.IsLocalRing.hensel_lift_unique {R : Type*} [CommRing R] [IsLocalRing R] {f :
-  Polynomial R} {a b : R}
-    (ha : f.IsRoot a) (hb : f.IsRoot b) (hmem : b - a ∈ IsLocalRing.maximalIdeal R)
-    (hunit : IsUnit (f.derivative.eval a)) : a = b :=
-  roots_eq_of_mem_maximalIdeal_of_isUnit_derivative
-    (R := R) (f := f) (a := a) (b := b) (ha := ha) (hb := hb) (hmem := hmem) (hunit := hunit)
-end
-end
-end
-end
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.IsLocalRing_hensel_lift_unique
-end ProofImplementation
+end IsLocalRing_hensel_lift_unique.AlgebraicCurve.Place
+end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs

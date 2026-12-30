@@ -6,7 +6,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralDomainLocal
+public import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
+public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIdempotents
+public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import Mathlib.RingTheory.LocalRing.Basic
 public import Nyll.SchemeTheory.RingTheory.Henselian.ModuleFinite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
@@ -51,7 +58,8 @@ theorem finiteSeparableNormalization_strictHenselianDVR
     [Algebra K L] [Algebra B L] [IsScalarTower B K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] :
     let C := integralClosure B L
-    let : IsLocalRing C := isLocalRing_of_integral_domain_henselian B C
+    let : IsLocalRing C :=
+      Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing B C
     Module.Finite B C ∧ IsFractionRing C L ∧ IsDiscreteValuationRing C ∧
       HenselianLocalRing C ∧ IsSepClosed (IsLocalRing.ResidueField C) ∧
         IsLocalHom (algebraMap B C) := by

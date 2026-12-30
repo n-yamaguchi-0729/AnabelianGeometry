@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,18 +62,18 @@ noncomputable def kummerChangeFrameAlgEquiv (a b : R) (w : Rˣ) (h : b = (w : R)
     AdjoinRoot (X ^ n - C b) ≃ₐ[R] AdjoinRoot (X ^ n - C a) := by
   have hInv : a = (↑(w⁻¹) : R) ^ n * b := by
     calc
-      a = ((↑(w⁻¹) : R) * ↑w) ^ n * a := by simp
+      a = ((↑(w⁻¹) : R) * ↑w) ^ n * a := by simp only [Units.inv_mul, one_pow, one_mul]
       _ = (↑(w⁻¹) : R) ^ n * b := by rw [mul_pow, mul_assoc, ← h]
   refine AlgEquiv.ofAlgHom (kummerChangeFrameHom n a b w h)
     (kummerChangeFrameHom n b a w⁻¹ hInv) ?_ ?_
   · apply AdjoinRoot.algHom_ext
     rw [AlgHom.comp_apply, kummerChangeFrameHom_root, map_mul, AlgHom.commutes,
       kummerChangeFrameHom_root, ← mul_assoc, ← map_mul, AlgHom.id_apply]
-    simp
+    simp only [AdjoinRoot.algebraMap_eq, Units.inv_mul, map_one, one_mul]
   · apply AdjoinRoot.algHom_ext
     rw [AlgHom.comp_apply, kummerChangeFrameHom_root, map_mul, AlgHom.commutes,
       kummerChangeFrameHom_root, ← mul_assoc, ← map_mul, AlgHom.id_apply]
-    simp
+    simp only [AdjoinRoot.algebraMap_eq, Units.mul_inv, map_one, one_mul]
 
 @[simp]
 theorem kummerChangeFrameAlgEquiv_root (a b : R) (w : Rˣ) (h : b = (w : R) ^ n * a) :

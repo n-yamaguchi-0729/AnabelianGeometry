@@ -53,8 +53,8 @@ def decompositionGroup (w : Place k L) : Subgroup (L ≃ₐ[K] L) where
 omit [FiniteDimensional K L] in
 /-- Membership in the decomposition group states that the actual place is fixed. -/
 theorem decompositionGroup_smul_eq (w : Place k L) (σ : decompositionGroup (K := K) w) :
-    SemilinearAut.ofAlgAut (σ.1.restrictScalars k) • w = w :=
-  σ.2
+    SemilinearAut.ofAlgAut (σ.val.restrictScalars k) • w = w :=
+  σ.property
 
 /-- The decomposition group is a finite subgroup of the finite global automorphism group. -/
 instance decompositionGroupFintype (w : Place k L) :
@@ -96,33 +96,33 @@ private theorem completionCast_completionMapOver {u w : Place k L} (h : u = w)
 
 /-- A place-fixing automorphism extends to the actual completed extension. -/
 def decompositionCompletionAlgEquiv (w : Place k L) (σ : decompositionGroup (K := K) w) :
-    w.adicCompletion ≃ₐ[(w.restrict K).adicCompletion] w.adicCompletion where
-  __ := (placeCompletionRingEquiv
-    (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w).trans
-      (RingEquiv.cast (R := fun z : Place k L => z.adicCompletion) (decompositionGroup_smul_eq w σ))
-  commutes' x := by
+    w.adicCompletion ≃ₐ[(w.restrict K).adicCompletion] w.adicCompletion :=
+  AlgEquiv.ofCommutes (R := (w.restrict K).adicCompletion)
+    ((placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w).trans
+      (RingEquiv.cast (R := fun z : Place k L => z.adicCompletion)
+        (decompositionGroup_smul_eq w σ))) fun x => by
     change RingEquiv.cast (R := fun z : Place k L => z.adicCompletion)
       (decompositionGroup_smul_eq w σ)
-      (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w
+      (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w
         (AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl x)) =
       AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl x
     have h := DFunLike.congr_fun
-      (completionMapOver_algAut σ.1 (w.restrict K) w rfl) x
-    change placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w
+      (completionMapOver_algAut σ.val (w.restrict K) w rfl) x
+    change placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w
         (AlgebraicCurve.Place.completionMapOver (w.restrict K) w rfl x) =
       AlgebraicCurve.Place.completionMapOver (w.restrict K)
-        (SemilinearAut.ofAlgAut (σ.1.restrictScalars k) • w)
-        ((Place.restrict_ofAlgAut_smul σ.1 w).trans rfl) x at h
+        (SemilinearAut.ofAlgAut (σ.val.restrictScalars k) • w)
+        ((Place.restrict_ofAlgAut_smul σ.val w).trans rfl) x at h
     rw [h, completionCast_completionMapOver]
 
 @[simp]
 theorem decompositionCompletionAlgEquiv_algebraMap (w : Place k L)
     (σ : decompositionGroup (K := K) w) (x : L) :
     decompositionCompletionAlgEquiv w σ (algebraMap L w.adicCompletion x) =
-      algebraMap L w.adicCompletion (σ.1 x) := by
+      algebraMap L w.adicCompletion (σ.val x) := by
   change RingEquiv.cast (R := fun z : Place k L => z.adicCompletion)
     (decompositionGroup_smul_eq w σ)
-    (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w
+    (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w
       (algebraMap L w.adicCompletion x)) = _
   rw [placeCompletionRingEquiv_algebraMap, completionCast_algebraMap]
   rfl
@@ -132,7 +132,7 @@ theorem continuous_decompositionCompletionAlgEquiv (w : Place k L)
     (σ : decompositionGroup (K := K) w) :
     Continuous (decompositionCompletionAlgEquiv w σ) :=
   (continuous_completionCast (decompositionGroup_smul_eq w σ)).comp
-    (continuous_placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w)
+    (continuous_placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w)
 
 /-- Completion is a homomorphism from the actual decomposition group. -/
 def decompositionCompletionAut (w : Place k L) :
@@ -161,7 +161,7 @@ def decompositionCompletionAut (w : Place k L) :
 theorem decompositionCompletionAut_algebraMap (w : Place k L)
     (σ : decompositionGroup (K := K) w) (x : L) :
     decompositionCompletionAut (K := K) w σ (algebraMap L w.adicCompletion x) =
-      algebraMap L w.adicCompletion (σ.1 x) :=
+      algebraMap L w.adicCompletion (σ.val x) :=
   decompositionCompletionAlgEquiv_algebraMap w σ x
 
 /-- Completion does not identify distinct global decomposition automorphisms. -/
@@ -195,7 +195,7 @@ theorem decompositionCompletionAut_mem_integers_iff (w : Place k L)
       x ∈ w.adicCompletionIntegers := by
   change RingEquiv.cast (R := fun z : Place k L => z.adicCompletion)
     (decompositionGroup_smul_eq w σ)
-      (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w x) ∈
+      (placeCompletionRingEquiv (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w x) ∈
         w.adicCompletionIntegers ↔ x ∈ w.adicCompletionIntegers
   rw [completionCast_mem_integers_iff, placeCompletionRingEquiv_mem_integers_iff]
 
@@ -216,30 +216,30 @@ theorem decomposition_smul_mem_localUnits_iff (w : Place k L)
 the actual action on all-place ideles. -/
 theorem decomposition_smul_component (w : Place k L)
     (σ : decompositionGroup (K := K) w) (a : IdeleGroup k L) :
-    component w (SemilinearAut.ofAlgAut (σ.1.restrictScalars k) • a) =
+    component w (SemilinearAut.ofAlgAut (σ.val.restrictScalars k) • a) =
       σ • component w a := by
   apply Units.ext
   change (placeCompletionRingEquiv
-      (SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ w).symm
-        (a ((SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ • w) :
-          ((SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ • w).adicCompletion) =
+      (SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ w).symm
+        (a ((SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ • w) :
+          ((SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ • w).adicCompletion) =
     decompositionCompletionAut (K := K) w σ (a w : w.adicCompletion)
   apply (decompositionCompletionAut (K := K) w (σ⁻¹)).injective
   calc
     decompositionCompletionAut (K := K) w (σ⁻¹)
         ((placeCompletionRingEquiv
-          (SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ w).symm
-          (a ((SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ • w))) =
+          (SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ w).symm
+          (a ((SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ • w))) =
         RingEquiv.cast (R := fun z : Place k L => z.adicCompletion)
           (decompositionGroup_smul_eq w (σ⁻¹))
-          (a ((SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ • w) :
-            ((SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ • w).adicCompletion) := by
+          (a ((SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ • w) :
+            ((SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ • w).adicCompletion) := by
       change RingEquiv.cast (R := fun z : Place k L => z.adicCompletion)
         (decompositionGroup_smul_eq w (σ⁻¹))
         (placeCompletionRingEquiv
-          (SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ w
+          (SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ w
             ((placeCompletionRingEquiv
-              (SemilinearAut.ofAlgAut (σ.1.restrictScalars k))⁻¹ w).symm _)) = _
+              (SemilinearAut.ofAlgAut (σ.val.restrictScalars k))⁻¹ w).symm _)) = _
       rw [RingEquiv.apply_symm_apply]
     _ = (a w : w.adicCompletion) :=
       completionCast_apply_section (decompositionGroup_smul_eq w (σ⁻¹))

@@ -82,12 +82,7 @@ theorem twistingFractionCoefficientEquiv_restrict (d : ℕ)
     twistingFractionCoefficientEquiv R n d i (hIJ hi)
         (GradedModule.secIncl _ hIJ z) =
       (OModulePresheaf.unit ((𝟙 (Proj 𝒜)) ≫ π R n)).res
-        (by
-          change (𝟙 (Proj 𝒜)) ⁻¹ᵁ coordinateIntersection R n J ≤
-            (𝟙 (Proj 𝒜)) ⁻¹ᵁ coordinateIntersection R n I
-          rw [← ClosedImmCech.finsetInf_basicOpen (𝟙 (Proj 𝒜)),
-            ← ClosedImmCech.finsetInf_basicOpen (𝟙 (Proj 𝒜))]
-          exact biInf_mono hIJ)
+        (coordinateIntersection_mono R n hIJ)
         (twistingFractionCoefficientEquiv R n d i hi z) := by
   rw [twistingFractionCoefficientEquiv_apply, twistingFractionCoefficientEquiv_apply,
     GradedModule.coordinateShiftEquiv_restrict]

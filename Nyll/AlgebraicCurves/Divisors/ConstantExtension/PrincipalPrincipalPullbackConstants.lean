@@ -1,152 +1,74 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_isPrincipal_of_isPrincipal_pullbackConstants_of_isConstantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
-public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.BaseChange.LSpacePullbackConstantsEqSpan
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.MulMemLSpaceAdd
 
-/-!
-# Divisor is Principal of is Principal pullback Constants of is Constant Field Extension
--/
+/-! # Detecting principality by opposite linear systems -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs
-namespace Divisor_isPrincipal_of_isPrincipal_pullbackConstants_of_isConstantFieldExtension
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-
-open AlgebraicCurve
-
-namespace P2mConormPrincipalDescent
-
-section Basic
-
-variable {k L : Type*} [Field k] [Field L] [Algebra k L] (w : Place k L)
-
-theorem mem_range_of_isAlgebraic (hC : ConstantsAreBase k L) (y : L) (hy : IsAlgebraic k y) :
-    y ∈ (algebraMap k L).range := by
-  have hy' : y ∈ LSpace (0 : Divisor k L) := by
-    intro v
-    simp only [Finsupp.coe_zero, Pi.zero_apply, WithZero.exp_zero]
-    apply v.adicValuation_le_one_of_mem
-    have hint : IsIntegral v.toValuationSubring y := hy.isIntegral.tower_top
-    obtain ⟨x, hx⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-    rw [← hx]
-    exact x.2
-  rw [show LSpace (0 : Divisor k L) = _ from hC] at hy'
-  obtain ⟨c, hc⟩ := hy'
-  exact ⟨c, hc⟩
-
-theorem ord_eq_zero_of_mem_lSpace_zero (hC : ConstantsAreBase k L) {f : L}
-    (hf : f ∈ LSpace (0 : Divisor k L)) (v : Place k L) : v.ord f = 0 := by
-  rw [show LSpace (0 : Divisor k L) = _ from hC] at hf
-  obtain ⟨c, hc⟩ := hf
-  rw [← hc]
-  exact Place.ord_algebraMap v c
-
-end Basic
-
-section Main
-
-variable {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F']
-    [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-    [Algebra K F] [Algebra F F'] [IsScalarTower K F F']
-    [Algebra.IsAlgebraic K K'] [Algebra.IsSeparable K K'] [Algebra.IsIntegral F F']
-    [HasPrincipalDivisors K' F']
-
-theorem exists_ne_zero_mem_lSpace
-    (hgen : Algebra.adjoin F (Set.range (algebraMap K' F')) = ⊤)
-    (hconst : ∀ y : F, IsAlgebraic K y → y ∈ (algebraMap K F).range)
-    (E : Divisor K F) (hE : (Divisor.pullbackConstants K' F' E).IsPrincipal) :
-    ∃ x : F, x ≠ 0 ∧ x ∈ LSpace E := by
-  obtain ⟨g, hg0, hg⟩ := hE
-  have hmem : g⁻¹ ∈ LSpace (Divisor.pullbackConstants K' F' E) := by
-    rw [mem_lSpace_iff_ord]
-    right
-    intro W
-    rw [W.ord_inv, ← hg W]
-  rw [AlgebraicCurve.lSpace_pullbackConstants_eq_span_of_isConstantFieldExtension hgen hconst E]
-    at hmem
-  by_contra hne
-  push Not at hne
-  have hzero : (algebraMap F F' '' (LSpace E : Set F)) ⊆ ({0} : Set F') := by
-    rintro _ ⟨x, hx, rfl⟩
-    have hx0 : x = 0 := by
-      by_contra h
-      exact hne x h hx
-    exact Set.mem_singleton_iff.mpr
-      ((congrArg (algebraMap F F') hx0).trans (map_zero _))
-  have h0 : g⁻¹ ∈ Submodule.span K' ({0} : Set F') := Submodule.span_mono hzero hmem
-  rw [Submodule.span_zero_singleton, Submodule.mem_bot] at h0
-  exact inv_ne_zero hg0 h0
-
-theorem isPrincipal_of_isPrincipal_pullbackConstants
-    (hgen : Algebra.adjoin F (Set.range (algebraMap K' F')) = ⊤)
-    (hC : ConstantsAreBase K F)
-    {D : Divisor K F} (hD : (Divisor.pullbackConstants K' F' D).IsPrincipal) :
-    D.IsPrincipal := by
-  have hconst : ∀ y : F, IsAlgebraic K y → y ∈ (algebraMap K F).range :=
-    mem_range_of_isAlgebraic hC
-  obtain ⟨x, hx0, hx⟩ := exists_ne_zero_mem_lSpace hgen hconst D hD
-  obtain ⟨y, hy0, hy⟩ := exists_ne_zero_mem_lSpace hgen hconst (-D)
-    (by rw [map_neg]; exact (Divisor.principal (K := K') (F := F')).neg_mem hD)
-  have hx' := (mem_lSpace_iff_ord.mp hx).resolve_left hx0
-  have hy' := (mem_lSpace_iff_ord.mp hy).resolve_left hy0
-  have hxy : x * y ∈ LSpace (0 : Divisor K F) := by
-    rw [mem_lSpace_iff_ord]
-    right
-    intro v
-    have h1 := hx' v
-    have h2 := hy' v
-    rw [Finsupp.neg_apply, neg_neg] at h2
-    rw [v.ord_mul hx0 hy0, Finsupp.coe_zero, Pi.zero_apply, neg_zero]
-    linarith
-  refine ⟨y, hy0, fun v => le_antisymm ?_ ?_⟩
-  · have h2 := hy' v
-    rwa [Finsupp.neg_apply, neg_neg] at h2
-  · have h1 := hx' v
-    have h0 := ord_eq_zero_of_mem_lSpace_zero hC hxy v
-    rw [v.ord_mul hx0 hy0] at h0
-    linarith
-
-end Main
-
-end P2mConormPrincipalDescent
-
-end Divisor_isPrincipal_of_isPrincipal_pullbackConstants_of_isConstantFieldExtension
-end AlgebraicCurves.Divisors.Proofs
-
 namespace AlgebraicCurve.Divisor
 
+theorem principal_iff_opposite_sections {k L : Type*} [Field k] [Field L] [Algebra k L]
+    (constants : ConstantsAreBase k L) (D : Divisor k L) :
+    D.IsPrincipal ↔ LSpace D ≠ ⊥ ∧ LSpace (-D) ≠ ⊥ := by
+  constructor
+  · rintro ⟨x, nx, ord⟩
+    constructor
+    · apply (Submodule.ne_bot_iff _).mpr
+      refine ⟨x⁻¹, mem_lSpace_iff_ord.mpr (.inr fun v => ?_), inv_ne_zero nx⟩
+      rw [v.ord_inv, ord]
+    · apply (Submodule.ne_bot_iff _).mpr
+      refine ⟨x, mem_lSpace_iff_ord.mpr (.inr fun v => ?_), nx⟩
+      rw [neg_apply, neg_neg, ord]
+  · rintro ⟨left, right⟩
+    obtain ⟨a, ha, na⟩ := (Submodule.ne_bot_iff _).mp left
+    obtain ⟨b, hb, nb⟩ := (Submodule.ne_bot_iff _).mp right
+    have product := mul_mem_lSpace_add ha hb
+    rw [add_neg_cancel, constants] at product
+    obtain ⟨c, hc⟩ := LinearMap.mem_range.mp product
+    refine ⟨b, nb, fun v => ?_⟩
+    have balance : v.ord a + v.ord b = 0 := by
+      rw [← v.ord_mul na nb, ← hc]
+      exact v.ord_algebraMap c
+    have lower := (mem_lSpace_iff_ord.mp ha).resolve_left na v
+    have upper := (mem_lSpace_iff_ord.mp hb).resolve_left nb v
+    rw [neg_apply] at upper
+    omega
 
+/-- A divisor homomorphism whose sections are generated after scalar extension
+reflects principality. Only the original field needs the constant-field hypothesis. -/
+theorem principal_of_span_sections {K K' F F' : Type*}
+    [Field K] [Field K'] [Field F] [Field F'] [Algebra K F] [Algebra K' F'] [Algebra F F']
+    (T : Divisor K F →+ Divisor K' F') (hC : ConstantsAreBase K F)
+    (span : ∀ E, LSpace (T E) ≤ Submodule.span K' (algebraMap F F' '' (LSpace E : Set F)))
+    {D : Divisor K F} (hD : (T D).IsPrincipal) : D.IsPrincipal := by
+  have reflect (E : Divisor K F) (f : F') (nz : f ≠ 0)
+      (sectionUp : f ∈ LSpace (T E)) : LSpace E ≠ ⊥ := by
+    intro trivial
+    have generated := span E sectionUp
+    rw [trivial] at generated
+    have image : algebraMap F F' '' (↑(⊥ : Submodule K F) : Set F) = {0} := by
+      change algebraMap F F' '' ({0} : Set F) = {0}
+      rw [Set.image_singleton, map_zero]
+    rw [image, Submodule.span_zero_singleton, Submodule.mem_bot] at generated
+    exact nz generated
+  obtain ⟨f, nz, order⟩ := hD
+  apply (principal_iff_opposite_sections hC D).mpr
+  refine ⟨reflect D _ (inv_ne_zero nz) ?_, reflect (-D) f nz ?_⟩
+  · exact mem_lSpace_iff_ord.mpr (.inr fun v => by rw [v.ord_inv, order])
+  · rw [map_neg]
+    exact mem_lSpace_iff_ord.mpr (.inr fun v => by rw [neg_apply, neg_neg, order])
 
-open _root_.AlgebraicCurves.Divisors.Proofs in
-open Divisor_isPrincipal_of_isPrincipal_pullbackConstants_of_isConstantFieldExtension in
-open AlgebraicCurve in
-open P2mConormPrincipalDescent in
+open AlgebraicCurves.FunctionFields.Proofs
+open LinearIndependent_algebraMap_of_constantsAreBase_of_isAlgebraic
+
 theorem isPrincipal_of_isPrincipal_pullbackConstants_of_isConstantFieldExtension
     {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F']
     [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
@@ -157,7 +79,10 @@ theorem isPrincipal_of_isPrincipal_pullbackConstants_of_isConstantFieldExtension
     (hC : AlgebraicCurve.ConstantsAreBase K F)
     {D : AlgebraicCurve.Divisor K F}
     (hD : (AlgebraicCurve.Divisor.pullbackConstants K' F' D).IsPrincipal) :
-    D.IsPrincipal :=
-  isPrincipal_of_isPrincipal_pullbackConstants hgen hC hD
+    D.IsPrincipal := by
+  refine principal_of_span_sections (pullbackConstants K' F') hC ?_ hD
+  intro E
+  exact le_of_eq (lSpace_pullbackConstants_eq_span_of_isConstantFieldExtension hgen
+    (LdCab.mem_range_of_isAlgebraic hC) E)
+
 end AlgebraicCurve.Divisor
-end ProofImplementation

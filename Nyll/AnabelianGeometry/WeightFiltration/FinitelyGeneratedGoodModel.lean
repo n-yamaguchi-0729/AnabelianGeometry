@@ -44,10 +44,10 @@ theorem exists_finitelyGenerated_good_model_finite_residue
           AbelianSchemePropertyBundle T f₀ ∧ G₀.IsCommutative ∧
           ∀ (Z : Scheme) (t : Z ⟶ Spec (CommRingCat.of K))
             (P Q : SchemeHomOver t f),
-            (G.mul t P Q).1 ≫ a =
+            (G.mul t P Q).val ≫ a =
               (G₀.mul (t ≫ Spec.map (CommRingCat.ofHom (algebraMap T K)))
-                ⟨P.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.2]⟩
-                ⟨Q.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.2]⟩).1 := by
+                ⟨P.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.property]⟩
+                ⟨Q.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.property]⟩).val := by
   classical
   obtain ⟨s, hs⟩ := hfg.finitely_generated
   obtain ⟨T, hT, hcoeff, X₀, f₀, G₀, a, ha, hX₀, _, hc₀, hmul⟩ :=

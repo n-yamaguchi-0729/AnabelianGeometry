@@ -21,7 +21,7 @@ variable {G' : Type v} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G']
 /-- Transport actual finite cocycles along each induced open-subgroup isomorphism. -/
 theorem formalHilbert90_comp_continuousMulEquiv
     (θ : Orientation p G') (e : G ≃ₜ* G') (hθ : FormalHilbert90 θ) :
-    FormalHilbert90 (θ.comp (e : G →ₜ* G')) := by
+    FormalHilbert90 (θ.comp (ContinuousMonoidHom.ofClass e)) := by
   intro H n hn
   let H' : OpenSubgroup G' := H.comap e.symm.toMonoidHom e.symm.continuous
   let f : (H : Subgroup G) ≃ₜ* (H' : Subgroup G') :=
@@ -33,12 +33,12 @@ theorem formalHilbert90_comp_continuousMulEquiv
       left_inv := fun x => Subtype.ext (e.symm_apply_apply x)
       right_inv := fun y => Subtype.ext (e.apply_symm_apply y)
       map_mul' := fun x y => Subtype.ext (map_mul e (x : G) (y : G))
-      continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk
+      continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk
         (fun x => by
           change e.symm (e x) ∈ H
           rw [e.symm_apply_apply]
           exact x.property)
-      continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk
+      continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk
         (fun y => y.property) }
   apply h1_reduction_surjective_of_finiteCocycle_lifting
   intro c
@@ -53,7 +53,7 @@ theorem formalHilbert90_comp_continuousMulEquiv
         rw [e.apply_symm_apply] }
   obtain ⟨d', hd'⟩ := finiteCocycle_lift_mod_one_of_h1 θ (H' : Subgroup G') n hn
     (hθ H' n hn) c'
-  let d : FiniteCocycle (θ.comp (e : G →ₜ* G')) (H : Subgroup G) n :=
+  let d : FiniteCocycle (θ.comp (ContinuousMonoidHom.ofClass e)) (H : Subgroup G) n :=
     { toFun := fun x => d'.toFun (f x)
       continuous_toFun := d'.continuous_toFun.comp f.continuous
       cocycle := by

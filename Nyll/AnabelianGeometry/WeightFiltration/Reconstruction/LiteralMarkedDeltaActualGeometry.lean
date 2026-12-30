@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,7 +80,10 @@ def markedDeltaGeometricChart_of_normalizedPoleChart
     [SmoothOfRelativeDimension 1 c] (s : M → (Spec (.of L) ⟶ X))
     (hs : ∀ j, s j ≫ c = 𝟙 _)
     (hDistinct : Function.Injective (fun j => s j (IsLocalRing.closedPoint L)))
-    (m : M) (hCard : 3 ≤ Fintype.card M) (n : ℕ) (hn : 0 < n)
+    (m : M)
+    (hHyper : let _ : Algebra L X.functionField := (baseToFunctionField c).toAlgebra
+      2 < 2 * genusFF L X.functionField + Fintype.card M)
+    (n : ℕ) (hn : 0 < n)
     (P : X.IdealSheafData) (hP : P = (s m).ker ^ n) (hInv : P.IsInvertible)
     [Nonempty P.supportComplement] (hAff : IsAffineOpen P.supportComplement)
     (hInside : ∀ j : {j : M // j ≠ m}, ⊤ ≤ (s j.val) ⁻¹ᵁ P.supportComplement)
@@ -102,7 +105,8 @@ def markedDeltaGeometricChart_of_normalizedPoleChart
       (∀ j z, eval j (g z) = algebraMap R L (p j z)) →
       MarkedDeltaGeometricChart R L A Γ(X, U) I C {j : M // j ≠ m} a u r p := by
   intro U algebraFF algebraL algebraR sectionsModule eval basis hLarge g hGen hHigh hSurj hKer hEval
-  obtain ⟨hLow, hRigid⟩ := actualNormalizedMarkedChart_rigidity c s hs hDistinct m hCard n hn
+  obtain ⟨hLow, hRigid⟩ := actualNormalizedMarkedChart_rigidity_of_hyperbolic
+    c s hs hDistinct m hHyper n hn
     P hP hInv hAff hInside hLarge basis
   have hLow' : LinearIndependent L (g ∘ a) := hGen.symm ▸ hLow
   refine ⟨g, eval, hSurj, hKer, hEval, hLow', hHigh, ?_⟩
@@ -174,7 +178,7 @@ theorem exists_markedDeltaScalarChartData
     rw [hGen, hKer, markedDeltaCoefficientRelations,
       @Finset.coe_image _ _ (Classical.decEq _), Set.image_image]
     congr 1
-    apply Set.image_congr'
+    apply Set.image_congr' rfl
     intro z
     rw [MvPolynomial.map_map, ← IsScalarTower.algebraMap_eq R S Q]
   · intro m z

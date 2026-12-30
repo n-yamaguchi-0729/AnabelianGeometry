@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,7 +80,7 @@ variable (k F G : Type*) [Field k] [Finite k] [Field F] [Field G]
 def embeddedRayTransferModulusCongr :
     (localAbsoluteAbelianProfinite F ⧸ artinRaySubgroup m) →ₜ*
       (localAbsoluteAbelianProfinite G ⧸ artinRaySubgroup n) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom (rayAbelianModulusCongr h)).comp
+  (ContinuousMonoidHom.ofClass (rayAbelianModulusCongr h)).comp
     (nativeRayTransferOfEmbedding F G ι k m hm)
 
 /-- The two component formulas keep the original absolute transfer representative. -/

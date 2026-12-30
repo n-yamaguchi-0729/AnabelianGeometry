@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,12 +33,6 @@ namespace AnabelianGeometry.WeightFiltration
 attribute [local instance] placeBaseAmbientAlgebra placeBaseAmbientTower
   placeConstantAmbientTower proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
 
-local instance compactActualNormalizerKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (π : P →ₜ* Γ) :
-    CompactSpace π.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker π).isClosedEmbedding_subtypeVal.compactSpace
-
 section SourceChart
 
 open scoped RatFunc
@@ -69,7 +63,7 @@ variable
     (hbase : j ≫ M.toBase = Limits.pullback.fst (specMap k κ) (i ≫ c))
     [Algebra (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
     [Algebra (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω] [Algebra (RatFunc κ) Ω]
     [IsScalarTower (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω]
@@ -113,7 +107,7 @@ theorem actual_rationalCusp_metabelian_full_normalizer_cyclotomic
     (hπ : DenseRange (eC.hom ≫ Limits.pullback.fst c (specMap k κ)))
     (e0 : RatFunc k ≃+* C.functionField)
     (hchart : ∀ x : RatFunc k,
-      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).functionFieldMap hπ (e0 x) =
+      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).denseFieldMap hπ (e0 x) =
         M.ffEquiv (algebraMap (RatFunc k) (RatFunc κ) x))
     (p : M.openBoundaryPlaces j)
     (hord : ∀ x : RatFunc k,
@@ -136,7 +130,7 @@ theorem actual_rationalCusp_metabelian_full_normalizer_cyclotomic
     let E := geometricProPMetabelianKernelEquiv k κ X₁ (i ≫ c) xi ell
     let ι := (ContinuousMonoidHom.subtype
       (arithmeticProPMetabelianProjection ell q).toMonoidHom.ker).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom E)
+        (ContinuousMonoidHom.ofClass E)
     let psi := (proPMetabelianMk ell (Aut (fiber xi))).comp
       (boundaryPlaceInertiaLift M j hj hfield Q p)
     let I := psi.toMonoidHom.range.map ι.toMonoidHom
@@ -157,12 +151,11 @@ theorem actual_rationalCusp_metabelian_full_normalizer_cyclotomic
   have hι : Function.Injective ι := fun _ _ h => E.injective (Subtype.ext h)
   have hrange : ι.toMonoidHom.range =
       (arithmeticProPMetabelianProjection ell q).toMonoidHom.ker := by
-    ext a
-    constructor
-    · rintro ⟨z, rfl⟩
-      exact (E z).property
-    · intro ha
-      exact ⟨E.symm ⟨a, ha⟩, congrArg Subtype.val (E.apply_symm_apply ⟨a, ha⟩)⟩
+    change
+      ((arithmeticProPMetabelianProjection ell q).toMonoidHom.ker.subtype.comp
+        E.toMonoidHom).range = _
+    rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr E.surjective,
+      ← MonoidHom.range_eq_map, Subgroup.range_subtype]
   have hπmax : IsMaximalProCQuotient (FiniteGroupClass.pGroup ell) π.toMonoidHom :=
     isMaximalProCQuotient_residualCore
       (FiniteGroupClass.pGroup_formation ell) (FiniteGroupClass.pGroup_hereditary ell)

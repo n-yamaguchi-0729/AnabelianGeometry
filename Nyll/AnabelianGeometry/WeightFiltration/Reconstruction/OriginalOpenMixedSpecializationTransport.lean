@@ -43,7 +43,7 @@ theorem exists_originalOpenMixedSpecialization_of_completedComparison
     (sp : MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma →ₜ*
       MixedAbelianProSigma.Quotient (G := G) sigma)
     (hs : Function.Surjective sp) (hcrit : FiniteSpecializationFactorCriterion sp) :
-    let q := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let q := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom P x)
     let eₛ := MixedAbelianProSigma.congr sigma e
     ∃ (E : MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma ≃ₜ*
@@ -57,8 +57,8 @@ theorem exists_originalOpenMixedSpecialization_of_completedComparison
   intro q eₛ
   obtain ⟨E, _, hE, _, _, _⟩ :=
     exists_mixedAndAbelianEquiv_constantExtension_coefficientActions sigma K L c j P g hP x y t
-  let S := (ContinuousMonoidHom.toContinuousMonoidHom eₛ).comp
-    (sp.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm))
+  let S := (ContinuousMonoidHom.ofClass eₛ).comp
+    (sp.comp (ContinuousMonoidHom.ofClass E.symm))
   have hS (v : MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma) : S (E v) = eₛ (sp v) :=
     congrArg (fun w => eₛ (sp w)) (E.symm_apply_apply v)
   exact ⟨E, S, hE, hS, eₛ.surjective.comp (hs.comp E.symm.surjective),

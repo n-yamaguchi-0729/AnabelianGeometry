@@ -31,11 +31,4 @@ def sequentialLimit (M : ℕ → Type u) [∀ n, AddCommGroup (M n)]
   add_mem' ha hb n := (map_add (r n) _ _).trans (congrArg₂ (· + ·) (ha n) (hb n))
   neg_mem' ha n := (map_neg (r n) _).trans (congrArg Neg.neg (ha n))
 
-/-- Evaluation of a compatible family at one level. -/
-def sequentialLimitProjection (M : ℕ → Type u) [∀ n, AddCommGroup (M n)]
-    (r : ∀ n, M (n + 1) →+ M n) (n : ℕ) : sequentialLimit M r →+ M n where
-  toFun a := a.val n
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
 end EtaleCohomology.Classical

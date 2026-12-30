@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -83,7 +83,7 @@ theorem closedCusp_inertia_le_constantCompositum_restrictionRange
       simp only [map_inv₀, hx]
     · intro x y _ _ hx hy
       simp only [map_mul, hx, hy]
-  let γgeom : Gal(Ω/L) := { γ with commutes' := hL }
+  let γgeom : Gal(Ω/L) := AlgEquiv.ofCommutes γ hL
   exact ⟨γgeom, AlgEquiv.ext (fun _ => rfl)⟩
 
 end RestrictionRange

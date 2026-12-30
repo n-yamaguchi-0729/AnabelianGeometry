@@ -37,10 +37,10 @@ def localRigidificationCover :
     {V : T.OpenCover // ∀ j : V.I₀, Nonempty
       ((Scheme.Modules.pullback (rigSection c (V.f j ≫ t) ε)).obj
         ((Scheme.Modules.pullback
-          (baseChangeSnd c (⟨V.f j, rfl⟩ : SchemeHomOver (V.f j ≫ t) t))).obj M.1) ≅
+          (baseChangeSnd c (⟨V.f j, rfl⟩ : SchemeHomOver (V.f j ≫ t) t))).obj M.val) ≅
             𝟙_ (V.X j).Modules)} := by
   classical
-  choose U hx he using (M.2.pullback (rigSection c t ε)).exists_trivialization
+  choose U hx he using (M.property.pullback (rigSection c t ε)).exists_trivialization
   let V : T.OpenCover := Scheme.Cover.mkOfCovers
     (P := (@IsOpenImmersion : MorphismProperty Scheme.{u})) T
     (fun x => (U x).toScheme) (fun x => (U x).ι)
@@ -48,9 +48,9 @@ def localRigidificationCover :
   refine ⟨V, fun x => ⟨?_⟩⟩
   let f : SchemeHomOver ((U x).ι ≫ t) t := ⟨(U x).ι, rfl⟩
   exact (Scheme.Modules.pullbackComp (rigSection c ((U x).ι ≫ t) ε)
-      (baseChangeSnd c f)).app M.1 ≪≫
-    (Scheme.Modules.pullbackCongr (rigSection_baseChangeSnd c ε f)).app M.1 ≪≫
-    ((Scheme.Modules.pullbackComp (U x).ι (rigSection c t ε)).app M.1).symm ≪≫
+      (baseChangeSnd c f)).app M.val ≪≫
+    (Scheme.Modules.pullbackCongr (rigSection_baseChangeSnd c ε f)).app M.val ≪≫
+    ((Scheme.Modules.pullbackComp (U x).ι (rigSection c t ε)).app M.val).symm ≪≫
     (he x).some
 
 /-- The local pointed bundle keeps exactly the actual pulled underlying module. -/
@@ -58,8 +58,8 @@ def localPointedBundle (j : (localRigidificationCover ε M).val.I₀) :
     RelPicard.RigidifiedLineBundle c ε ((localRigidificationCover ε M).val.f j ≫ t) where
   L := (Scheme.Modules.pullback
     (baseChangeSnd c (⟨(localRigidificationCover ε M).val.f j, rfl⟩ :
-      SchemeHomOver ((localRigidificationCover ε M).val.f j ≫ t) t))).obj M.1
-  isInvertible := M.2.pullback _
+      SchemeHomOver ((localRigidificationCover ε M).val.f j ≫ t) t))).obj M.val
+  isInvertible := M.property.pullback _
   rigidified := (localRigidificationCover ε M).property j
 
 /-- The local pointed bundles retain the actual geometric-fibre zero condition. -/

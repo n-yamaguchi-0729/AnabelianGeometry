@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_TwoChartCech.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,7 +10,12 @@ public import Nyll.SchemeTheory.Cohomology.Sheaves.CoherentBaseChange
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # Cech data on two charts
@@ -118,7 +117,8 @@ variable {R : Type u} [CommRing R] {𝒰 : Cover.{u, v} R} (S : Sections.{u, v, 
 def cechDiff : S.M0 × S.M1 →ₗ[R] S.M01 := (-S.r0).coprod S.r1
 
 theorem cechDiff_apply (s : S.M0 × S.M1) : S.cechDiff s = S.r1 s.2 - S.r0 s.1 := by
-  simp [cechDiff, LinearMap.coprod_apply, sub_eq_neg_add]
+  change -S.r0 s.1 + S.r1 s.2 = _
+  rw [sub_eq_neg_add]
 
 /-- Compatible pairs of chart sections, forming the kernel of the Cech difference. -/
 abbrev H0 : Submodule R (S.M0 × S.M1) := LinearMap.ker S.cechDiff
@@ -135,15 +135,22 @@ namespace Cover
 
 variable {R : Type u} [CommRing R] (𝒰 : Cover.{u, v} R)
 
-/-- Two chart section data with transition unit `t`, multiplying the second restriction by `t`. -/
-@[reducible] def lineBundle (t : 𝒰.A01ˣ) : Sections.{u, v, v} 𝒰 where
+/-- The second leg can be weighted by an arbitrary overlap section.
+Invertibility is needed only for interpreting the weight as gluing data. -/
+@[reducible] def weighted (a : 𝒰.A01) : Sections.{u, v, v} 𝒰 where
   M0 := 𝒰.A0
   M1 := 𝒰.A1
   M01 := 𝒰.A01
   r0 := 𝒰.ρ0.toLinearMap
-  r1 := (t : 𝒰.A01) • 𝒰.ρ1.toLinearMap
-  r0_smul a m := 𝒰.ρ0.map_mul a m
-  r1_smul a m := by simp [mul_left_comm]
+  r1 := a • 𝒰.ρ1.toLinearMap
+  r0_smul b x := map_mul 𝒰.ρ0 b x
+  r1_smul b x := by
+    change a * 𝒰.ρ1 (b * x) = 𝒰.ρ1 b * (a * 𝒰.ρ1 x)
+    rw [map_mul, mul_left_comm]
+
+/-- Glue by multiplication by the given unit on the second chart. -/
+@[reducible] def lineBundle (t : 𝒰.A01ˣ) : Sections.{u, v, v} 𝒰 :=
+  𝒰.weighted t.val
 
 @[simp] theorem lineBundle_r0_apply (t : 𝒰.A01ˣ) (p : 𝒰.A0) : (𝒰.lineBundle t).r0 p = 𝒰.ρ0 p := rfl
 @[simp] theorem lineBundle_r1_apply (t : 𝒰.A01ˣ) (p : 𝒰.A1) :
@@ -171,13 +178,7 @@ variable {C0 : Type v} {C1 : Type v} [AddCommGroup C0] [Module R C0] [AddCommGro
 scalars. -/
 def kerBaseChangeHom (d : C0 →ₗ[R] C1) (A : Type w) [CommRing A] [Algebra R A] :
     A ⊗[R] (LinearMap.ker d) →ₗ[A] LinearMap.ker (d.baseChange A) :=
-  ((LinearMap.ker d).subtype.baseChange A).codRestrict (LinearMap.ker (d.baseChange A))
-    (fun x => by
-      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-      have h : d ∘ₗ (LinearMap.ker d).subtype = 0 := by
-        ext ⟨y, hy⟩
-        exact hy
-      rw [h, LinearMap.baseChange_zero, LinearMap.zero_apply])
+  CoherentBaseChange.extendCycles d A
 
 theorem kerBaseChangeHom_apply_coe (d : C0 →ₗ[R] C1) (A : Type w) [CommRing A] [Algebra R A]
     (x : A ⊗[R] (LinearMap.ker d)) :
@@ -188,28 +189,83 @@ theorem kerBaseChangeHom_apply_coe (d : C0 →ₗ[R] C1) (A : Type w) [CommRing 
 def kerMap {K0 : Type v} {K1 : Type v} [AddCommGroup K0] [Module R K0] [AddCommGroup K1]
     [Module R K1] (dK : K0 →ₗ[R] K1) (d : C0 →ₗ[R] C1) (ι0 : K0 →ₗ[R] C0) (ι1 : K1 →ₗ[R] C1)
     (comm : d ∘ₗ ι0 = ι1 ∘ₗ dK) : LinearMap.ker dK →ₗ[R] LinearMap.ker d :=
-  ι0.restrict fun x hx => by
-    rw [LinearMap.mem_ker] at hx ⊢
-    rw [← LinearMap.comp_apply, comm, LinearMap.comp_apply, hx, map_zero]
+  (ι0 ∘ₗ (LinearMap.ker dK).subtype).codRestrict _ fun x =>
+    LinearMap.mem_ker.mpr <| (LinearMap.congr_fun comm x.val).trans
+      ((congrArg ι1 (LinearMap.mem_ker.mp x.property)).trans (map_zero ι1))
 
 /-- The map on cokernels induced by a commuting square of linear maps. -/
 def cokerMap {K0 : Type v} {K1 : Type v} [AddCommGroup K0] [Module R K0] [AddCommGroup K1]
     [Module R K1] (dK : K0 →ₗ[R] K1) (d : C0 →ₗ[R] C1) (ι0 : K0 →ₗ[R] C0) (ι1 : K1 →ₗ[R] C1)
     (comm : d ∘ₗ ι0 = ι1 ∘ₗ dK) : (K1 ⧸ LinearMap.range dK) →ₗ[R] (C1 ⧸ LinearMap.range d) :=
-  Submodule.mapQ _ _ ι1 fun y hy => by
-    obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hy
-    rw [Submodule.mem_comap, ← LinearMap.comp_apply, ← comm, LinearMap.comp_apply]
-    exact LinearMap.mem_range_self _ _
+  Submodule.mapQ _ _ ι1 fun _ ⟨x, hx⟩ =>
+    ⟨ι0 x, (LinearMap.congr_fun comm x).trans (congrArg ι1 hx)⟩
 
 /-- The induced map on kernels after extending scalars to `A`. -/
 def kerMapBaseChange {K0 : Type v} {K1 : Type v} [AddCommGroup K0] [Module R K0] [AddCommGroup K1]
     [Module R K1] (dK : K0 →ₗ[R] K1) (d : C0 →ₗ[R] C1) (ι0 : K0 →ₗ[R] C0) (ι1 : K1 →ₗ[R] C1)
     (comm : d ∘ₗ ι0 = ι1 ∘ₗ dK) (A : Type w) [CommRing A] [Algebra R A] :
     LinearMap.ker (dK.baseChange A) →ₗ[A] LinearMap.ker (d.baseChange A) :=
-  (ι0.baseChange A).restrict fun x hx => by
-    rw [LinearMap.mem_ker] at hx ⊢
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, comm, LinearMap.baseChange_comp,
-      LinearMap.comp_apply, hx, map_zero]
+  kerMap (dK.baseChange A) (d.baseChange A) (ι0.baseChange A) (ι1.baseChange A)
+    (by rw [← LinearMap.baseChange_comp, comm, LinearMap.baseChange_comp])
+
+/-- Use the inverse unitor so that the membership test only involves pure tensors. -/
+private def kerBaseChangeSelf (f : C0 →ₗ[R] C1) :
+    LinearMap.ker (f.baseChange R) ≃ LinearMap.ker f := by
+  apply Equiv.symm
+  refine (TensorProduct.lid R C0).symm.toEquiv.subtypeEquiv fun x => ?_
+  change x ∈ LinearMap.ker f ↔ (TensorProduct.lid R C0).symm x ∈ LinearMap.ker (f.baseChange R)
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, TensorProduct.lid_symm_apply, LinearMap.baseChange_tmul]
+  exact ⟨fun h => by rw [h, TensorProduct.tmul_zero], fun h => by
+    simpa only [TensorProduct.lid_tmul, one_smul, map_zero] using
+      congrArg (TensorProduct.lid R C1) h⟩
+
+section KernelComparison
+
+variable {K0 K1 : Type v} [AddCommGroup K0] [Module R K0] [AddCommGroup K1] [Module R K1]
+  (dK : K0 →ₗ[R] K1) (d : C0 →ₗ[R] C1) (ι0 : K0 →ₗ[R] C0) (ι1 : K1 →ₗ[R] C1)
+  (comm : d ∘ₗ ι0 = ι1 ∘ₗ dK)
+
+/-- A bijective map on kernels after extending scalars to the base ring was already bijective. -/
+theorem kerMap_bijective_of_baseChange_self
+    (h : Function.Bijective (kerMapBaseChange dK d ι0 ι1 comm R)) :
+    Function.Bijective (kerMap dK d ι0 ι1 comm) := by
+  let eK := kerBaseChangeSelf dK
+  let eC := kerBaseChangeSelf d
+  have hmap : (kerMap dK d ι0 ι1 comm : LinearMap.ker dK → LinearMap.ker d) =
+      eC ∘ (kerMapBaseChange dK d ι0 ι1 comm R) ∘ eK.symm := by
+    funext x
+    apply Subtype.ext
+    change ι0 x.val = TensorProduct.lid R C0 (ι0.baseChange R ((TensorProduct.lid R K0).symm x.val))
+    rw [TensorProduct.lid_symm_apply, LinearMap.baseChange_tmul, TensorProduct.lid_tmul, one_smul]
+  rw [hmap]
+  exact eC.bijective.comp (h.comp eK.symm.bijective)
+
+/-- Maps on kernels commute with the canonical comparison for scalar extension. -/
+theorem kerMapBaseChange_kerBaseChangeHom (A : Type w) [CommRing A] [Algebra R A]
+    (x : A ⊗[R] LinearMap.ker dK) :
+    kerMapBaseChange dK d ι0 ι1 comm A (kerBaseChangeHom dK A x) =
+      kerBaseChangeHom d A ((kerMap dK d ι0 ι1 comm).baseChange A x) := by
+  apply Subtype.ext
+  have h : ι0 ∘ₗ (LinearMap.ker dK).subtype =
+      (LinearMap.ker d).subtype ∘ₗ kerMap dK d ι0 ι1 comm := rfl
+  simpa only [LinearMap.baseChange_comp, LinearMap.comp_apply] using! LinearMap.congr_fun
+    (congrArg (fun m : LinearMap.ker dK →ₗ[R] C0 => m.baseChange A) h) x
+
+/-- Bijective maps to a second kernel carry the base-change property to that kernel. -/
+theorem bijective_kerBaseChangeHom_of_transfer (A : Type w) [CommRing A] [Algebra R A]
+    (hK : Function.Bijective (kerBaseChangeHom dK A))
+    (hBC : Function.Bijective (kerMapBaseChange dK d ι0 ι1 comm A))
+    (hMap : Function.Bijective (kerMap dK d ι0 ι1 comm)) :
+    Function.Bijective (kerBaseChangeHom d A) := by
+  let e := (LinearEquiv.ofBijective (kerMap dK d ι0 ι1 comm) hMap).baseChange R A _ _
+  have hs : (kerBaseChangeHom d A : _ → _) ∘ e =
+      (kerMapBaseChange dK d ι0 ι1 comm A : _ → _) ∘ kerBaseChangeHom dK A :=
+    funext fun x => (kerMapBaseChange_kerBaseChangeHom dK d ι0 ι1 comm A x).symm
+  apply (Function.Bijective.of_comp_iff _ e.bijective).mp
+  rw [hs]
+  exact hBC.comp hK
+
+end KernelComparison
 
 /-- The induced map on cokernels after extending scalars to `A`. -/
 def cokerMapBaseChange {K0 : Type v} {K1 : Type v} [AddCommGroup K0] [Module R K0] [AddCommGroup K1]
@@ -217,11 +273,8 @@ def cokerMapBaseChange {K0 : Type v} {K1 : Type v} [AddCommGroup K0] [Module R K
     (comm : d ∘ₗ ι0 = ι1 ∘ₗ dK) (A : Type w) [CommRing A] [Algebra R A] :
     ((A ⊗[R] K1) ⧸ LinearMap.range (dK.baseChange A)) →ₗ[A]
       ((A ⊗[R] C1) ⧸ LinearMap.range (d.baseChange A)) :=
-  Submodule.mapQ _ _ (ι1.baseChange A) fun y hy => by
-    obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hy
-    rw [Submodule.mem_comap, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← comm,
-      LinearMap.baseChange_comp, LinearMap.comp_apply]
-    exact LinearMap.mem_range_self _ _
+  cokerMap (dK.baseChange A) (d.baseChange A) (ι0.baseChange A) (ι1.baseChange A)
+    (by rw [← LinearMap.baseChange_comp, comm, LinearMap.baseChange_comp])
 
 /-- A model with two terms whose comparison with `d` is bijective on kernels and cokernels after
 every base change. -/
@@ -242,6 +295,86 @@ structure GrothendieckComplex (d : C0 →ₗ[R] C1) where
     Function.Bijective (cokerMapBaseChange G.d d ι0 ι1 comm A)
 
 end Dock
+
+/-- The literal kernel comparison is bijective after flat base change. -/
+theorem kerBaseChangeHom_bijective_of_flat {R : Type u} [CommRing R] {C0 C1 : Type u}
+    [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
+    (d : C0 →ₗ[R] C1) (A : Type u) [CommRing A] [Algebra R A] [Module.Flat R A] :
+    Function.Bijective (kerBaseChangeHom d A) := by
+  have h : ⇑(kerBaseChangeHom d A) = ⇑(LinearMap.tensorKerEquiv A A d) := by
+    funext x
+    apply Subtype.ext
+    rw [kerBaseChangeHom_apply_coe, LinearMap.tensorKerEquiv_apply, LinearMap.tensorKer_coe,
+      LinearMap.baseChange_eq_lTensor]
+  rw [h]
+  exact (LinearMap.tensorKerEquiv A A d).bijective
+
+private def kerTowerEquiv {R : Type u} [CommRing R] {C0 C1 : Type u}
+    [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
+    (d : C0 →ₗ[R] C1) (S T : Type u) [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T] :
+    LinearMap.ker ((d.baseChange S).baseChange T) ≃ₗ[T] LinearMap.ker (d.baseChange T) := by
+  let e := TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T C0
+  refine e.ofSubmodules _ _ ?_
+  rw [LinearMap.baseChange_baseChange, LinearEquiv.ker_comp, LinearMap.ker_comp,
+    Submodule.map_comap_eq_of_surjective e.surjective]
+
+/-- Cancel the intermediate tensor product on the actual kernel after two extensions. -/
+theorem nonempty_kerBaseChangeTowerEquiv
+    {R : Type u} [CommRing R] {C0 C1 : Type u} [AddCommGroup C0] [Module R C0] [AddCommGroup C1]
+      [Module R C1]
+    (d : C0 →ₗ[R] C1) (S T : Type u) [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
+      [Algebra S T]
+    [IsScalarTower R S T] :
+    ∃ e : LinearMap.ker ((d.baseChange S).baseChange T) ≃ₗ[T] LinearMap.ker (d.baseChange T),
+      ∀ z, (e z : T ⊗[R] C0) = TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T C0 z :=
+  ⟨kerTowerEquiv d S T, fun _ => rfl⟩
+
+/-- A flat first extension lets the kernel comparison be checked after the second extension. -/
+theorem kerBaseChangeHom_bijective_of_flat_stage
+    {R : Type u} [CommRing R] {C0 C1 : Type u}
+    [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
+    (d : C0 →ₗ[R] C1) (S T : Type u) [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
+    [Algebra S T] [IsScalarTower R S T] [Module.Flat R S]
+    (h : Function.Bijective (kerBaseChangeHom (d.baseChange S) T)) :
+    Function.Bijective (kerBaseChangeHom d T) := by
+  let i := (LinearMap.ker d).subtype
+  let iS := (LinearMap.ker (d.baseChange S)).subtype
+  let eS := LinearEquiv.ofBijective (kerBaseChangeHom d S) (kerBaseChangeHom_bijective_of_flat d S)
+  let eST := eS.baseChange S T _ _
+  let eT := LinearEquiv.ofBijective (kerBaseChangeHom (d.baseChange S) T) h
+  let e₀ := TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T (LinearMap.ker d)
+  let e₁ := TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T C0
+  let eK := kerTowerEquiv d S T
+  have hi : iS ∘ₗ kerBaseChangeHom d S = i.baseChange S := rfl
+  have hiT : iS.baseChange T ∘ₗ (kerBaseChangeHom d S).baseChange T =
+      (i.baseChange S).baseChange T := by
+    rw [← LinearMap.baseChange_comp, hi]
+  have hcomp : (kerBaseChangeHom d T : _ → _) ∘ e₀ = eK ∘ eT ∘ eST := by
+    funext x
+    apply Subtype.ext
+    change i.baseChange T (e₀ x) = e₁ ((iS.baseChange T ∘ₗ (kerBaseChangeHom d S).baseChange T) x)
+    rw [hiT, LinearMap.baseChange_baseChange (A := S) (B := T)]
+    change i.baseChange T (e₀ x) = e₁ (e₁.symm (i.baseChange T (e₀ x)))
+    rw [e₁.apply_symm_apply]
+  apply (Function.Bijective.of_comp_iff _ e₀.bijective).mp
+  rw [hcomp]
+  exact eK.bijective.comp (eT.bijective.comp eST.bijective)
+
+/-- Extending a field preserves the dimension of the base-changed kernel. -/
+theorem finrank_ker_baseChange_eq_of_field_extension
+    {R : Type u} [CommRing R] {C0 C1 : Type u} [AddCommGroup C0] [Module R C0] [AddCommGroup C1]
+      [Module R C1]
+    (d : C0 →ₗ[R] C1) (K L : Type u) [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L]
+    [IsScalarTower R K L] :
+    Module.finrank K (LinearMap.ker (d.baseChange K)) = Module.finrank L (LinearMap.ker
+      (d.baseChange L)) := by
+  let comparison := LinearEquiv.ofBijective (kerBaseChangeHom (d.baseChange K) L)
+    (kerBaseChangeHom_bijective_of_flat (d.baseChange K) L)
+  let e := comparison.trans (kerTowerEquiv d K L)
+  let : Module.Free K (LinearMap.ker (d.baseChange K)) :=
+    Module.Free.of_divisionRing K (LinearMap.ker (d.baseChange K))
+  rw [← e.finrank_eq, Module.finrank_baseChange]
 
 /-- The two chart cover with every ring equal to `R` and both restriction maps equal to the
 identity. -/

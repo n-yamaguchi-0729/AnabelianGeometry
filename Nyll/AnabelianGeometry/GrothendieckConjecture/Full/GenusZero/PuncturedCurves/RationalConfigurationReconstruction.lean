@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -93,7 +93,7 @@ private theorem nakamura_reconstruct_literal_models
         WS.left.functionField :=
         finiteEtaleFunctionFieldAlgebra WS
       ∀ z : RatFunc κ,
-        JS.hom.functionFieldMap JS.hom.homeomorph.surjective.denseRange
+        JS.hom.denseFieldMap JS.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ tS (ratFuncPairSquareHom eS z)) =
           algebraMap (originalFieldGeometricScheme k κ sS).functionField
             WS.left.functionField
@@ -127,7 +127,7 @@ private theorem nakamura_reconstruct_literal_models
         WT.left.functionField :=
         finiteEtaleFunctionFieldAlgebra WT
       ∀ z : RatFunc κ,
-        JT.hom.functionFieldMap JT.hom.homeomorph.surjective.denseRange
+        JT.hom.denseFieldMap JT.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ tT (ratFuncPairSquareHom eT z)) =
           algebraMap (originalFieldGeometricScheme k κ sT).functionField
             WT.left.functionField
@@ -248,7 +248,9 @@ private theorem nakamura_reconstruct_literal_models
     k sS sT σ a b c₀ hab h₀a h₀b hmatch
   exact ⟨_, hlinear, I, hambient, hover⟩
 
-private theorem nakamura_finish_named_models
+section
+
+variable
     (k E κ : Type) [Field k] [CharZero k] [Field.FG k] [Field E] [CharZero E] [Field.FG E]
     [Field κ] [CharZero κ] [IsAlgClosed κ]
     [Algebra k κ] [Algebra k E] [Algebra E κ] [IsScalarTower k E κ]
@@ -268,39 +270,10 @@ private theorem nakamura_finish_named_models
         (rationalConfigurationArithmeticBasePoint k κ t Ω₂) (eP γ) =
       arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen s).ι ≫ π k 1)
         (rationalConfigurationArithmeticBasePoint k κ s Ω₁) γ)
-    (eΔ : rationalConfigurationGeometricGroup k κ s Ω₁ ≃ₜ*
-      rationalConfigurationGeometricGroup k κ t Ω₂)
-    (hΔ : ∀ v, rationalConfigurationGeometricInclusion k κ t Ω₂ (eΔ v) =
-      eP (rationalConfigurationGeometricInclusion k κ s Ω₁ v))
-    (σ : s ≃ t)
-    (hI : ∀ p : s, ∃ a : rationalConfigurationGeometricGroup k κ t Ω₂,
-      (rationalConfigurationChosenInertia k κ s Ω₁
-        (rationalConfigurationBoundaryPlace k κ s p)).map eΔ.toMonoidHom =
-      (rationalConfigurationChosenInertia k κ t Ω₂
-        (rationalConfigurationBoundaryPlace k κ t (σ p))).map (MulAut.conj a).toMonoidHom)
-    (hclasses : ∀ (a b c₀ c : s), a ≠ b → c₀ ≠ a → c₀ ≠ b → c ≠ a → c ≠ b →
-      ∃ A B : kˣ,
-        (A : k) = crossRatio a.val b.val c₀.val c.val ∧
-        (B : k) = crossRatio (σ a).val (σ b).val (σ c₀).val (σ c).val ∧
-        Subgroup.zpowers A = Subgroup.zpowers B)
-    (a b c₀ : s) (hab : a ≠ b) (h₀a : c₀ ≠ a) (h₀b : c₀ ≠ b)
-    (VS₀ VSinf VT₀ VTinf : Place k (RatFunc k))
-    (f g : RatFunc k) (hf : f ≠ 0) (hg : g ≠ 0)
-    (harithS : ∀ V : Place k (RatFunc k), V.ord f =
-      (if V = VS₀ then 1 else 0) - (if V = VSinf then 1 else 0))
-    (harithT : ∀ V : Place k (RatFunc k), V.ord g =
-      (if V = VT₀ then 1 else 0) - (if V = VTinf then 1 else 0))
-    (hgeomf : ∀ V : Place κ (RatFunc κ), V.ord (algebraMap (RatFunc k) (RatFunc κ) f) =
-      (if V = (rationalConfigurationBoundaryPlace k κ s a).val then 1 else 0) -
-      (if V = (rationalConfigurationBoundaryPlace k κ s b).val then 1 else 0))
-    (hgeomg : ∀ V : Place κ (RatFunc κ), V.ord (algebraMap (RatFunc k) (RatFunc κ) g) =
-      (if V = (rationalConfigurationBoundaryPlace k κ t (σ a)).val then 1 else 0) -
-      (if V = (rationalConfigurationBoundaryPlace k κ t (σ b)).val then 1 else 0))
-    (rS : s → E) (rT : t → E)
-    (hrS : ∀ x : s, rS x ^ 2 = algebraMap k E
-      ((literalRationalPuncturePlace k x.val.rep x.val.rep_ne_zero).evalAt f))
-    (hrT : ∀ x : t, rT x ^ 2 = algebraMap k E
-      ((literalRationalPuncturePlace k x.val.rep x.val.rep_ne_zero).evalAt g)) :
+
+/-- Realizing a puncture bijection by a linear map and the induced isomorphism of opens,
+uniformly for the pointed covers and their compatible square models over the extension. -/
+private abbrev NamedSquareRealization (σ : s ≃ t) (f g : RatFunc k) : Prop :=
     let fs := (rationalConfigurationOpen s).ι ≫ π k 1
     let ft := (rationalConfigurationOpen t).ι ≫ π k 1
     let xs := rationalConfigurationArithmeticBasePoint k κ s Ω₁
@@ -388,7 +361,7 @@ private theorem nakamura_finish_named_models
         let _AW : Algebra GS.functionField WS.left.functionField :=
           finiteEtaleFunctionFieldAlgebra WS
         ∀ z : RatFunc κ,
-          JκS.hom.functionFieldMap JκS.hom.homeomorph.surjective.denseRange
+          JκS.hom.denseFieldMap JκS.hom.homeomorph.surjective.denseRange
             (rationalConfigurationGeometricFunctionFieldEquiv E κ tS (ratFuncPairSquareHom eS z)) =
           algebraMap GS.functionField WS.left.functionField
             (((projectiveLineRatFuncModel κ).ffEquiv.trans
@@ -399,7 +372,7 @@ private theorem nakamura_finish_named_models
         let _AW : Algebra GT.functionField WT.left.functionField :=
           finiteEtaleFunctionFieldAlgebra WT
         ∀ z : RatFunc κ,
-          JκT.hom.functionFieldMap JκT.hom.homeomorph.surjective.denseRange
+          JκT.hom.denseFieldMap JκT.hom.homeomorph.surjective.denseRange
             (rationalConfigurationGeometricFunctionFieldEquiv E κ tT (ratFuncPairSquareHom eT z)) =
           algebraMap GT.functionField WT.left.functionField
             (((projectiveLineRatFuncModel κ).ffEquiv.trans
@@ -463,7 +436,45 @@ private theorem nakamura_finish_named_models
         I.hom ≫ (rationalConfigurationOpen t).ι =
           (rationalConfigurationOpen s).ι ≫ (pairLinearCoordinateIso F).hom ∧
         I.hom ≫ ((rationalConfigurationOpen t).ι ≫ π k 1) =
-          (rationalConfigurationOpen s).ι ≫ π k 1 := by
+          (rationalConfigurationOpen s).ι ≫ π k 1
+
+include hs ht in
+private theorem nakamura_finish_named_models
+    (eΔ : rationalConfigurationGeometricGroup k κ s Ω₁ ≃ₜ*
+      rationalConfigurationGeometricGroup k κ t Ω₂)
+    (hΔ : ∀ v, rationalConfigurationGeometricInclusion k κ t Ω₂ (eΔ v) =
+      eP (rationalConfigurationGeometricInclusion k κ s Ω₁ v))
+    (σ : s ≃ t)
+    (hI : ∀ p : s, ∃ a : rationalConfigurationGeometricGroup k κ t Ω₂,
+      (rationalConfigurationChosenInertia k κ s Ω₁
+        (rationalConfigurationBoundaryPlace k κ s p)).map eΔ.toMonoidHom =
+      (rationalConfigurationChosenInertia k κ t Ω₂
+        (rationalConfigurationBoundaryPlace k κ t (σ p))).map (MulAut.conj a).toMonoidHom)
+    (hclasses : ∀ (a b c₀ c : s), a ≠ b → c₀ ≠ a → c₀ ≠ b → c ≠ a → c ≠ b →
+      ∃ A B : kˣ,
+        (A : k) = crossRatio a.val b.val c₀.val c.val ∧
+        (B : k) = crossRatio (σ a).val (σ b).val (σ c₀).val (σ c).val ∧
+        Subgroup.zpowers A = Subgroup.zpowers B)
+    (a b c₀ : s) (hab : a ≠ b) (h₀a : c₀ ≠ a) (h₀b : c₀ ≠ b)
+    (VS₀ VSinf VT₀ VTinf : Place k (RatFunc k))
+    (f g : RatFunc k) (hf : f ≠ 0) (hg : g ≠ 0)
+    (harithS : ∀ V : Place k (RatFunc k), V.ord f =
+      (if V = VS₀ then 1 else 0) - (if V = VSinf then 1 else 0))
+    (harithT : ∀ V : Place k (RatFunc k), V.ord g =
+      (if V = VT₀ then 1 else 0) - (if V = VTinf then 1 else 0))
+    (hgeomf : ∀ V : Place κ (RatFunc κ), V.ord (algebraMap (RatFunc k) (RatFunc κ) f) =
+      (if V = (rationalConfigurationBoundaryPlace k κ s a).val then 1 else 0) -
+      (if V = (rationalConfigurationBoundaryPlace k κ s b).val then 1 else 0))
+    (hgeomg : ∀ V : Place κ (RatFunc κ), V.ord (algebraMap (RatFunc k) (RatFunc κ) g) =
+      (if V = (rationalConfigurationBoundaryPlace k κ t (σ a)).val then 1 else 0) -
+      (if V = (rationalConfigurationBoundaryPlace k κ t (σ b)).val then 1 else 0))
+    (rS : s → E) (rT : t → E)
+    (hrS : ∀ x : s, rS x ^ 2 = algebraMap k E
+      ((literalRationalPuncturePlace k x.val.rep x.val.rep_ne_zero).evalAt f))
+    (hrT : ∀ x : t, rT x ^ 2 = algebraMap k E
+      ((literalRationalPuncturePlace k x.val.rep x.val.rep_ne_zero).evalAt g)) :
+    NamedSquareRealization k E κ s t Ω₁ Ω₂ eP hP σ f g := by
+  unfold NamedSquareRealization
   intro fs ft xs xt ys yt bs bt hs0 ht0 cs ct φ bκS bκT GS GT hGS hGT hNS hNT hLS0 hLT0
     aS aT AS AT hclosureS hclosureT instS instT ξS ξT hpointS hpointT c αE αc hstrict
     WES WET hconnES hconnET instES instET ec hfiber wE wET WS WT hconnS hconnT instWS instWT
@@ -548,6 +559,8 @@ private theorem nakamura_finish_named_models
     AMS AMT hmodelLS hmodelLT hgeomLS hgeomLT αL βP hβP βΔ hβΔ σ hIL hsquareL
     hclasses a b c₀ hab h₀a h₀b VS₀ VSinf VT₀ VTinf
     f g hf hg heSE heTE harithS harithT hgeomf hgeomg rS rT hrS hrT
+
+end
 
 /-- Reconstruct the projective transformation while retaining the geometric
 fundamental-group comparison and the inertia characterization of its puncture

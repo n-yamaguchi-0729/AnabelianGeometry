@@ -35,7 +35,7 @@ namespace AlgebraicGeometry.Scheme.Modules
 /-- Evaluation of an actual dual-sheaf section as an original linear
 functional on sections over the same open. -/
 def dualSectionsEvaluation {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
-    Γ(dual M, U) →ₗ[Γ(X, U)] Module.Dual Γ(X, U) Γ(M, U) where
+    Γ(tensorDual M, U) →ₗ[Γ(X, U)] Module.Dual Γ(X, U) Γ(M, U) where
   toFun t :=
     { toFun := fun m => ihomEval M (𝟙_ X.Modules) U m t
       map_add' := fun m n => ihomEval_add_left U m n t
@@ -105,14 +105,14 @@ private def functionalFamily (l : Module.Dual Γ(X, U) Γ(M, U)) :
     intro W Z f g m
     exact localFunctional_naturality M e b hb l f.unop.le g.unop m⟩
 
-private def sectionOfFunctional (l : Module.Dual Γ(X, U) Γ(M, U)) : Γ(dual M, U) :=
+private def sectionOfFunctional (l : Module.Dual Γ(X, U) Γ(M, U)) : Γ(tensorDual M, U) :=
   (SheafOfModules.ihomSectionsEquivFamily X.sheaf.obj X.ringCatSheaf.property
     M (𝟙_ X.Modules) (op U)).symm (functionalFamily M e b hb l)
 
 private theorem sectionOfFunctional_eval (l : Module.Dual Γ(X, U) Γ(M, U))
     (W : X.Opens) (hWU : W ≤ U) (m : Γ(M, W)) :
     ihomEval M (𝟙_ X.Modules) W m
-        ((dual M).presheaf.map (homOfLE hWU).op (sectionOfFunctional M e b hb l)) =
+        ((tensorDual M).presheaf.map (homOfLE hWU).op (sectionOfFunctional M e b hb l)) =
       localFunctional M e b l W hWU m := by
   have h := SheafOfModules.ihomSectionsEquivFamily_app_eq_ihomEval
     X.sheaf.obj X.ringCatSheaf.property
@@ -146,15 +146,15 @@ theorem dualSectionsEvaluation_bijective_of_isFiniteFreeOn
   · intro t s hts
     apply ihom_sections_ext
     intro W i m
-    let lt := dualSectionsEvaluation M W ((dual M).presheaf.map i.op t)
-    let ls := dualSectionsEvaluation M W ((dual M).presheaf.map i.op s)
+    let lt := dualSectionsEvaluation M W ((tensorDual M).presheaf.map i.op t)
+    let ls := dualSectionsEvaluation M W ((tensorDual M).presheaf.map i.op s)
     have hlocal : lt = ls := by
       apply (b W i.le).ext
       intro a
       change ihomEval M (𝟙_ X.Modules) W (b W i.le a)
-          ((dual M).presheaf.map i.op t) =
+          ((tensorDual M).presheaf.map i.op t) =
         ihomEval M (𝟙_ X.Modules) W (b W i.le a)
-          ((dual M).presheaf.map i.op s)
+          ((tensorDual M).presheaf.map i.op s)
       rw [hb]
       exact (map_ihomEval (M := M) (N := 𝟙_ X.Modules) i (e a) t).symm.trans
         ((congrArg (fun r : Γ(X, U) => X.presheaf.map i.op r)
@@ -167,14 +167,14 @@ theorem dualSectionsEvaluation_bijective_of_isFiniteFreeOn
     have h := FiniteFreeDual.sectionOfFunctional_eval M e b hb l U le_rfl m
     have hid : (homOfLE (show U ≤ U from le_rfl)).op = 𝟙 (op U) :=
       Subsingleton.elim _ _
-    rw [hid, (dual M).presheaf.map_id] at h
+    rw [hid, (tensorDual M).presheaf.map_id] at h
     exact h.trans (LinearMap.congr_fun (FiniteFreeDual.localFunctional_top M e b hb l) m)
 
 /-- The original section module of the dual is identified with the
 linear dual by the actual evaluation map on a finite trivializing open. -/
 def dualSectionsEquivOfIsFiniteFreeOn
     {X : Scheme.{u}} (M : X.Modules) {U : X.Opens} (hU : IsFiniteFreeOn M U) :
-    Γ(dual M, U) ≃ₗ[Γ(X, U)] Module.Dual Γ(X, U) Γ(M, U) :=
+    Γ(tensorDual M, U) ≃ₗ[Γ(X, U)] Module.Dual Γ(X, U) Γ(M, U) :=
   LinearEquiv.ofBijective (dualSectionsEvaluation M U)
     (dualSectionsEvaluation_bijective_of_isFiniteFreeOn M hU)
 
@@ -182,13 +182,13 @@ def dualSectionsEquivOfIsFiniteFreeOn
 are the dual bases on all smaller opens. Thus finite local freeness is
 preserved by the actual internal dual sheaf. -/
 theorem IsFiniteFreeOn.dual {X : Scheme.{u}} {M : X.Modules} {U : X.Opens}
-    (hU : IsFiniteFreeOn M U) : IsFiniteFreeOn (Scheme.Modules.dual M) U := by
+    (hU : IsFiniteFreeOn M U) : IsFiniteFreeOn (Scheme.Modules.tensorDual M) U := by
   classical
   obtain ⟨n, e, he⟩ := hU
   choose b hb using he
   have hfree : IsFiniteFreeOn M U := ⟨n, e, fun W h => ⟨b W h, hb W h⟩⟩
   let E := dualSectionsEquivOfIsFiniteFreeOn M hfree
-  let d : Fin n → Γ(Scheme.Modules.dual M, U) :=
+  let d : Fin n → Γ(Scheme.Modules.tensorDual M, U) :=
     fun i => E.symm ((b U le_rfl).dualBasis i)
   refine ⟨n, d, ?_⟩
   intro W hWU
@@ -212,7 +212,7 @@ theorem IsFiniteFreeOn.dual {X : Scheme.{u}} {M : X.Modules} {U : X.Opens}
     exact h.trans (congrArg ((b U le_rfl).dualBasis i) (heU a).symm)
   change (b W hWU).dualBasis i (b W hWU j) =
     ihomEval M (𝟙_ X.Modules) W (b W hWU j)
-      ((Scheme.Modules.dual M).presheaf.map (homOfLE hWU).op (d i))
+      ((Scheme.Modules.tensorDual M).presheaf.map (homOfLE hWU).op (d i))
   have hres := map_ihomEval (M := M) (N := 𝟙_ X.Modules)
     (homOfLE hWU) (e j) (d i)
   rw [← hb W hWU j, hd, Module.Basis.dualBasis_apply_self] at hres
@@ -226,9 +226,9 @@ theorem IsFiniteFreeOn.dual {X : Scheme.{u}} {M : X.Modules} {U : X.Opens}
 /-- The actual finite locally free locus of a module is contained in
 the finite locally free locus of its internal dual. -/
 theorem finiteFreeLocus_le_dual {X : Scheme.{u}} (M : X.Modules) :
-    finiteFreeLocus M ≤ finiteFreeLocus (dual M) := by
+    finiteFreeLocus M ≤ finiteFreeLocus (tensorDual M) := by
   intro x hx
   obtain ⟨U, hxU, hU⟩ := (mem_finiteFreeLocus_iff M x).mp hx
-  exact (mem_finiteFreeLocus_iff (dual M) x).mpr ⟨U, hxU, hU.dual⟩
+  exact (mem_finiteFreeLocus_iff (tensorDual M) x).mpr ⟨U, hxU, hU.dual⟩
 
 end AlgebraicGeometry.Scheme.Modules

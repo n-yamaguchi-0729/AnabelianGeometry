@@ -12,7 +12,7 @@ public import Nyll.JacobianVarieties.Generalized.UnpointedConstruction
 public import Nyll.JacobianVarieties.Generalized.UnpointedEmptyConstruction
 public import Nyll.JacobianVarieties.Generalized.PointedAffineNeighborhood
 public import Nyll.JacobianVarieties.Generalized.PointedEmptyAffineNeighborhood
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 public import Nyll.AlgebraicCurves.Geometry.Descent.FiniteFaithfullyFlat
 public import Nyll.AlgebraicCurves.Geometry.Descent.FppfCoverRepresentation
 public import Nyll.AlgebraicCurves.Geometry.Descent.FaithfullyFlatFiniteTypeGeometry

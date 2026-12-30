@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FinitePlaceCompleteValuationModel
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.HenselianResidueAction
 public import Mathlib.FieldTheory.Perfect
+import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # Geometric coefficients across completion of a Henselian DVR -/
 
@@ -65,7 +66,7 @@ theorem exists_completedStrictDVRComparison_of_henselian
     g, _, hg, _, _, e, he⟩ := hC
   let : Field E := hE
   let : CharZero E := charZero_of_injective_ringHom b.injective
-  exact ⟨V, h, inferInstance, ValuationSubring.isAlgClosed_residueField V,
+  exact ⟨V, h, inferInstance, IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) L,
     E, hE, inferInstance, C, i, hi, b, r, hb, hr, Ω, hΩ, hAlg, hCl, g, e, hg, he⟩
 
 end AnabelianGeometry.WeightFiltration

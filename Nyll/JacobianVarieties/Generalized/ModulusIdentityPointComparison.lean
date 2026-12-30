@@ -33,14 +33,15 @@ variable {K : Type u} [Field K] {C D : Scheme.{u}}
 theorem closedModulusIdentityClassesEquiv_ofPoint
     (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) ((modulusComplement i).ι ≫ c))
     (ha : ∀ y : i.ker.subscheme,
-      i.ker.subschemeι.base y ∉ (x.1 ≫ (modulusComplement i).ι).ker.support) :
+      i.ker.subschemeι.base y ∉ (x.val ≫ (modulusComplement i).ι).ker.support) :
     closedModulusIdentityClassesEquiv c i (RigidifiedLineBundle.classOf
       (RigidifiedLineBundle.ofInvertibleIdeal i.ker.subschemeι
-        (x.1 ≫ (modulusComplement i).ι).ker
-        (Scheme.Hom.isInvertible_ker_of_comp_eq_id _ ((Category.assoc _ _ _).trans x.2)) ha)) =
+        (x.val ≫ (modulusComplement i).ι).ker
+        (Scheme.Hom.isInvertible_ker_of_comp_eq_id _
+          ((Category.assoc _ _ _).trans x.property)) ha)) =
       RigidifiedLineBundle.classOf (modulusAbelBundleAt c i x) := by
-  let p := x.1 ≫ (modulusComplement i).ι
-  have hp : p ≫ c = 𝟙 _ := (Category.assoc _ _ _).trans x.2
+  let p := x.val ≫ (modulusComplement i).ι
+  have hp : p ≫ c = 𝟙 _ := (Category.assoc _ _ _).trans x.property
   have hI : p.ker.IsInvertible := Scheme.Hom.isInvertible_ker_of_comp_eq_id p hp
   have hia : ∀ y : D, i.base y ∉ p.ker.support := by
     intro y

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,8 @@ theorem exists_originalAffineIso_of_matchedGeometricCoverAction
     let y := V.genericExtensionMorphism Λ
     ∀ [IsMulTorsionFree (TopologicalAbelianization π₁ᵉᵗ(y))]
       (F : TopologicalAbelianization π₁ᵉᵗ(x) →ₜ* TopologicalAbelianization π₁ᵉᵗ(y)),
-    0 < 2 * (geometricGenus k c : ℤ) - 2 + (Nat.card (GeometricBoundaryPoint k K c j) : ℤ) →
+    0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
+      (Nat.card (GeometricBoundaryPoint k K c j) : ℤ) →
     (∀ (σ : Gal(K/k)) (z : TopologicalAbelianization π₁ᵉᵗ(x)),
       F (geometricAbelianGaloisAction k K X f x σ z) =
         geometricAbelianGaloisAction k K Y g y σ (F z)) →

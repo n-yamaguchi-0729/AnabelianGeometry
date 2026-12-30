@@ -40,8 +40,8 @@ def restrictedTateCoefficientMap
     (a : T →ₐ[H] T') (I : Submonoid ℕ+) :
     Multiplicative (RestrictedTateModule (G.AlgPoints hc T) I) →ₜ*
       Multiplicative (RestrictedTateModule (G.AlgPoints hc T') I) :=
-  RestrictedTateModule.mapLevelsHom (fun n => G.torsionCoefficientMap hc a n.1)
-    (fun n m x => G.torsionCoefficientMap_transition hc a n.1 m.1 x)
+  RestrictedTateModule.mapLevelsHom (fun n => G.torsionCoefficientMap hc a n.val)
+    (fun n m x => G.torsionCoefficientMap_transition hc a n.val m.val x)
 
 variable [IsLocalRing H] [IsProper f] [Smooth f]
   (R L : Type) [CommRing R] [HenselianLocalRing R] [IsIntegrallyClosed R]
@@ -50,27 +50,27 @@ variable [IsLocalRing H] [IsProper f] [Smooth f]
 
 /-- Actual specialization is a continuous equivalence at every allowed unit index. -/
 def restrictedTateSpecialization
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H)) :
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H)) :
     Multiplicative (RestrictedTateModule (G.AlgPoints hc L) I) ≃ₜ*
       Multiplicative (RestrictedTateModule (G.AlgPoints hc (IsLocalRing.ResidueField R)) I) :=
   RestrictedTateModule.equivLevels
-    (fun n => G.torsionSpecializationAddEquiv hc R L n.1 (hI n))
+    (fun n => G.torsionSpecializationAddEquiv hc R L n.val (hI n))
     (fun n m x => G.torsionSpecializationAddEquiv_transition hc R L
-      n.1 m.1 (hI n) (hI (n * m)) x)
+      n.val m.val (hI n) (hI (n * m)) x)
 
 /-- The continuous comparison is the actual specialization at every torsion level. -/
 @[simp] theorem restrictedTateSpecialization_projection
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H))
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H))
     (x : Multiplicative (RestrictedTateModule (G.AlgPoints hc L) I)) (n : I) :
     RestrictedTateModule.projection (G.AlgPoints hc (IsLocalRing.ResidueField R)) I n
         (Multiplicative.toAdd (G.restrictedTateSpecialization hc R L I hI x)) =
-      G.torsionSpecializationAddEquiv hc R L n.1 (hI n)
+      G.torsionSpecializationAddEquiv hc R L n.val (hI n)
         (RestrictedTateModule.projection (G.AlgPoints hc L) I n
           (Multiplicative.toAdd x)) := rfl
 
 /-- The continuous specialization intertwines the actual compatible coefficient actions. -/
 theorem restrictedTateSpecialization_equivariant
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H))
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H))
     (τ : R ≃ₐ[H] R) (σ : L ≃ₐ[H] L)
     (hσ : ∀ r : R, σ (algebraMap R L r) = algebraMap R L (τ r))
     (x : Multiplicative (RestrictedTateModule (G.AlgPoints hc L) I)) :
@@ -82,14 +82,14 @@ theorem restrictedTateSpecialization_equivariant
   apply RestrictedTateModule.ext
   intro n
   exact congrArg Subtype.val (G.torsionSpecializationAddEquiv_equivariant hc R L τ σ hσ
-    n.1 (hI n) (RestrictedTateModule.projection (G.AlgPoints hc L) I n
+    n.val (hI n) (RestrictedTateModule.projection (G.AlgPoints hc L) I n
       (Multiplicative.toAdd x)))
 
 /-- Fixed vectors vanish on the original generic fibre if the induced residue
 coefficient action has finitely many fixed values. All coordinates use the same model. -/
 theorem restrictedTate_eq_one_of_specialization_fixed_values
     [CompactSpace A] (I : Submonoid ℕ+)
-    (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H))
+    (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H))
     (τ : R ≃ₐ[H] R) (σ : L ≃ₐ[H] L)
     [Finite {z : IsLocalRing.ResidueField R // SchemeTheory.residueAlgEquiv H R τ z = z}]
     (hσ : ∀ r : R, σ (algebraMap R L r) = algebraMap R L (τ r))
@@ -115,13 +115,13 @@ by proper specialization through the original valuation ring. -/
 theorem restrictedTateSpecialization_evaluation_eq_valuationSpecialization
     {Ω : Type} [Field Ω] (V : ValuationSubring Ω) [HenselianLocalRing V]
     [Algebra H V] [Algebra H Ω] [IsScalarTower H V Ω]
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H))
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H))
     (x : Multiplicative (RestrictedTateModule (G.AlgPoints hc Ω) I)) (n : I) :
     RestrictedTateModule.evaluation (G.AlgPoints hc (IsLocalRing.ResidueField V)) I n
         (Multiplicative.toAdd (G.restrictedTateSpecialization hc V Ω I hI x)) =
       valuationSpecialization V G hc
         (RestrictedTateModule.evaluation (G.AlgPoints hc Ω) I n (Multiplicative.toAdd x)) :=
-  G.torsionSpecializationAddEquiv_eq_valuationSpecialization hc V n.1 (hI n)
+  G.torsionSpecializationAddEquiv_eq_valuationSpecialization hc V n.val (hI n)
     (RestrictedTateModule.projection (G.AlgPoints hc Ω) I n (Multiplicative.toAdd x))
 
 /-- The original valuation inertia acts trivially on the restricted Tate
@@ -130,7 +130,7 @@ theorem restrictedTateCoefficientMap_inertia_eq_id
     {Ω : Type} [Field Ω] (V : ValuationSubring Ω) [HenselianLocalRing V]
     [Algebra H V] [Algebra H Ω] [IsScalarTower H V Ω]
     (K : Type) [Field K] [Algebra H K] [Algebra K Ω] [IsScalarTower H K Ω]
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H))
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H))
     (d : V.inertiaSubgroup K) :
     G.restrictedTateCoefficientMap hc
         ((d.val : Ω ≃ₐ[K] Ω).restrictScalars H).toAlgHom I =
@@ -213,10 +213,7 @@ def sigmaMonodromySpecialization :
       Multiplicative (RestrictedTateModule (G.AlgPoints hc (IsLocalRing.ResidueField V))
         (sigmaTorsionIndices sigma)) :=
     G.sigmaTateSpecialization hc V Ω sigma p hp
-  exact (s : Multiplicative (RestrictedTateModule (G.AlgPoints hc Ω)
-    (sigmaTorsionIndices sigma)) →ₜ*
-      Multiplicative (RestrictedTateModule (G.AlgPoints hc (IsLocalRing.ResidueField V))
-        (sigmaTorsionIndices sigma))).comp (a.comp b)
+  exact s.toContinuousMonoidHom.comp (a.comp b)
 
 /-- Specializing the actual geometric monodromy introduces no extra kernel
 at Sigma-indices when the model's residue characteristic lies outside Sigma. -/
@@ -313,9 +310,9 @@ theorem restrictedTateCoefficientMap_normalization_inertia_eq_id
   have : IsScalarTower H R₀ Ω := IsScalarTower.of_algebraMap_eq'
     (integralClosurePrimeToAmbientField_comp_baseMap H K Ω Q).symm
   let τ : R₀ ≃ₐ[H] R₀ :=
-    { normalizationPrimeInertiaRingEquiv H K Ω Q σ hσ with
-      commutes' := fun a => RingHom.congr_fun
-        (normalizationPrimeInertiaRingEquiv_comp_baseMap H K Ω Q σ hσ) a }
+    AlgEquiv.ofCommutes (normalizationPrimeInertiaRingEquiv H K Ω Q σ hσ)
+      (fun a => RingHom.congr_fun
+        (normalizationPrimeInertiaRingEquiv_comp_baseMap H K Ω Q σ hσ) a)
   have hcompat (r : R₀) : (σ.restrictScalars H) (algebraMap R₀ Ω r) =
       algebraMap R₀ Ω (τ r) :=
     RingHom.congr_fun (integralClosurePrimeToAmbientField_comp_inertia H K Ω Q σ hσ) r

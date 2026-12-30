@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,10 +41,7 @@ namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
 universe v w a b d
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{uGeom}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 private theorem image_mem_neighborhood_of_coverPoint_stabilizer
     {C : Type a} [Category.{b} C] [GaloisCategory C]
@@ -116,34 +113,18 @@ def IsGeometric : Prop :=
 
 end Predicate
 
-private theorem isClosed_base_of_absoluteNormalization_rationalPoint
-    {k : Type uGeom} [Field k] {X U : Scheme.{uGeom}}
-    [IsIntegral U] [IsNormalIntegral U] [IsLocallyNoetherian U]
-    (c : X ⟶ Spec (.of k)) (j : U ⟶ X)
-    (Ω : Type uGeom) [Field Ω] [IsSepClosed Ω] [Algebra U.functionField Ω]
-    (W : FiniteEtale U) [IsConnected W]
-    (w : (fiber (U.genericExtensionMorphism Ω)).obj W)
-    (z : (U.genericExtensionMorphism Ω ≫ j).normalization)
-    (y : Spec (.of k) ⟶ (connectedCoverGenericComposite W ≫ j).normalization)
-    (hy : y ≫ ((connectedCoverGenericComposite W ≫ j).fromNormalization ≫ c) = 𝟙 _)
-    (hz : connectedCoverAbsoluteNormalizationMap Ω j W w z = y (IsLocalRing.closedPoint k)) :
-    IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z} := by
-  let x : Spec (.of k) ⟶ X :=
-    y ≫ (connectedCoverGenericComposite W ≫ j).fromNormalization
-  have hx : x ≫ c = 𝟙 _ :=
-    (Category.assoc y (connectedCoverGenericComposite W ≫ j).fromNormalization c).trans hy
+private theorem isClosed_base_of_rationalPoint
+    {k : Type uGeom} [Field k] {X Y : Scheme.{uGeom}}
+    (c : X ⟶ Spec (.of k)) (p : Y ⟶ X) (y : Spec (.of k) ⟶ Y)
+    (hy : y ≫ p ≫ c = 𝟙 _) : IsClosed {p (y (IsLocalRing.closedPoint k))} := by
+  let x := y ≫ p
+  have hx : x ≫ c = 𝟙 _ := (Category.assoc y p c).trans hy
   have : IsClosedImmersion x := isClosedImmersion_of_comp_eq_id c x hx
   have hrange : Set.range x = {x (IsLocalRing.closedPoint k)} :=
     Set.range_eq_singleton_iff.mpr fun a => congrArg x (Subsingleton.elim _ _)
-  have hxclosed : IsClosed ({x (IsLocalRing.closedPoint k)} : Set X) := by
-    rw [← hrange]
-    exact x.isClosedEmbedding.isClosed_range
-  have hmap := congrArg (fun f => f z)
-    (connectedCoverAbsoluteNormalizationMap_fromNormalization Ω j W w)
-  have hzx : (U.genericExtensionMorphism Ω ≫ j).fromNormalization z =
-      x (IsLocalRing.closedPoint k) := hmap.symm.trans
-    (congrArg (connectedCoverGenericComposite W ≫ j).fromNormalization hz)
-  exact hzx.symm ▸ hxclosed
+  change IsClosed ({x (IsLocalRing.closedPoint k)} : Set X)
+  rw [← hrange]
+  exact x.isClosedEmbedding.isClosed_range
 
 section Criterion
 
@@ -227,8 +208,13 @@ theorem isGeometricAt_of_neighborhood_rationalPoints
   let Wtop := (s.coverDiagram (fiber (U.genericExtensionMorphism Ω)) ρ).obj Htop
   let wtop := s.coverPoint (fiber (U.genericExtensionMorphism Ω)) ρ Htop
   obtain ⟨y, hyz⟩ := hz Htop
-  have hclosed := isClosed_base_of_absoluteNormalization_rationalPoint
-    c j Ω Wtop wtop z y.val y.property hyz
+  let p := (connectedCoverGenericComposite Wtop ≫ j).fromNormalization
+  have hmap : p (connectedCoverAbsoluteNormalizationMap Ω j Wtop wtop z) =
+      (U.genericExtensionMorphism Ω ≫ j).fromNormalization z :=
+    congrArg (fun f => f z) (connectedCoverAbsoluteNormalizationMap_fromNormalization Ω j Wtop wtop)
+  have hclosed : IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z} := by
+    rw [← hmap, hyz]
+    exact isClosed_base_of_rationalPoint c p y.val y.property
   obtain ⟨V, hV, hzV, -⟩ := exists_isAffineOpen_mem_and_subset
     (X := X) (U := ⊤)
     (x := (U.genericExtensionMorphism Ω ≫ j).fromNormalization z) (by trivial)

@@ -97,7 +97,7 @@ def constantFunctionPeriodicAlgEquiv [IsCurveOver k F₀] [Algebra.EssFiniteType
         (Module.finrank k E)
     (CE).functionField ≃ₐ[F₀] RingAut.periodicSubfield σ (Module.finrank k E) := by
   intro algE alg₀ algP
-  apply AlgEquiv.ofRingEquiv (f := M₀.constantFunctionPeriodicEquiv M e he E)
+  apply AlgEquiv.ofCommutes (e := M₀.constantFunctionPeriodicEquiv M e he E)
   intro x
   apply Subtype.ext
   rw [constantFunctionPeriodicEquiv_apply]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,6 +55,7 @@ private def normalizationToPlaceResidue (w : Place k L) :
     Place.integralClosureAt L (w.restrict K) →+* w.ResidueField :=
   (IsLocalRing.residue w.toValuationSubring).comp (normalizationToPlaceValuation (K := K) w)
 
+omit [FiniteDimensional K L] in
 private theorem normalizationToPlaceResidue_ker (w : Place k L) :
     RingHom.ker (normalizationToPlaceResidue (K := K) w) =
       (Place.fiberCenter L (w.restrict K) (w := w) rfl).asIdeal := by
@@ -74,7 +75,7 @@ private theorem normalizationToPlaceResidue_surjective (w : Place k L) :
     RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
       (Place.toValuationSubring_eq_of_restrict_eq (w := w) rfl))
   let eB : w.toValuationSubring ≃ₐ[B] q.valuationSubringAtPrime L :=
-    { e with commutes' := fun b => Subtype.ext rfl }
+    AlgEquiv.ofCommutes e (fun b => Subtype.ext rfl)
   have : IsLocalization.AtPrime w.toValuationSubring q.asIdeal :=
     (IsLocalization.isLocalization_iff_of_algEquiv q.asIdeal.primeCompl eB).mpr
       inferInstance

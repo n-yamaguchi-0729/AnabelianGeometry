@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkAffineGe
 public import Nyll.SchemeTheory.Affine.SpecBaseChangeSectionsMap
 public import Nyll.SchemeTheory.Sheaves.StalkRefinement
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.SchemeTheory.Sheaves.UnitStalks
 
 /-!
@@ -25,6 +25,8 @@ between their colimits.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -71,7 +73,7 @@ def etaleGenericTensorSectionsMap :
       ((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫ V.unop.hom.appTop).hom.toAlgebra
     let : Algebra R Γ(W.unop.left, ⊤) :=
       ((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫ W.unop.hom.appTop).hom.toAlgebra
-    let k := ((EtaleCohomology.etaleBaseChange j).map g.unop).left
+    let k := ((smallEtaleBaseChange j).map g.unop).left
     let α : Γ(V.unop.left, ⊤) →ₐ[R] Γ(W.unop.left, ⊤) :=
       { toRingHom := g.unop.left.appTop.hom
         commutes' := fun r =>
@@ -103,11 +105,11 @@ def etaleGenericTensorSectionsMap :
       rfl
     have hfst : k ≫ pullback.fst V.unop.hom j =
         pullback.fst W.unop.hom j ≫ g.unop.left := by
-      dsimp only [k, EtaleCohomology.etaleBaseChange]
+      dsimp only [k, Stacks.EtaleCohomology.smallEtaleBaseChange]
       exact pullback.lift_fst _ _ _
     have hsnd : k ≫ pullback.snd V.unop.hom j =
         pullback.snd W.unop.hom j := by
-      dsimp only [k, EtaleCohomology.etaleBaseChange]
+      dsimp only [k, Stacks.EtaleCohomology.smallEtaleBaseChange]
       exact pullback.lift_snd _ _ _
     have hs :
         (Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫

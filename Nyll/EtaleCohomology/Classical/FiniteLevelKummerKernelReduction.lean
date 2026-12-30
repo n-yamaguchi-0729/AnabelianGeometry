@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,6 +30,8 @@ restricted original finite-level reductions are surjective.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory
 open EtaleCohomology.Classical
@@ -102,7 +104,7 @@ a lift at the next exponent. -/
 theorem ellPowerKummerH1QuotientReduction_surjective (X : Scheme.{u}) (ℓ n : ℕ) :
     Function.Surjective (ellPowerKummerH1QuotientReduction X ℓ n) := by
   intro a
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro b
   exact ⟨QuotientAddGroup.mk
     (s := (nsmulAddMonoidHom
@@ -154,7 +156,7 @@ theorem finiteLevelKummerH1QuotientEquivH2Kernel_reduction (n : ℕ)
         (finiteLevelKummerH1QuotientEquivH2Kernel c ℓ hℓ (n + 1) a) =
       finiteLevelKummerH1QuotientEquivH2Kernel c ℓ hℓ n
         (ellPowerKummerH1QuotientReduction X ℓ n a) := by
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro b
   rw [ellPowerKummerH1QuotientReduction_mk X ℓ n b]
   apply Subtype.ext
@@ -172,15 +174,5 @@ theorem finiteLevelKummerH1QuotientEquivH2Kernel_reduction (n : ℕ)
     (etaleKummerExponentUnit_of_base c hℓ)
     (etaleKummerExponentUnit_of_base c
       (by simpa only [Nat.cast_pow] using hℓ.pow ((n + 1) + 1))) b
-
-/-- Every original finite-level Kummer-kernel class lifts under the
-original coefficient reduction. -/
-theorem finiteLevelKummerH2KernelReduction_surjective (n : ℕ) :
-    Function.Surjective (finiteLevelKummerH2KernelReduction c ℓ hℓ n) := by
-  intro a
-  obtain ⟨b, hb⟩ := (finiteLevelKummerH1QuotientEquivH2Kernel c ℓ hℓ n).surjective a
-  obtain ⟨d, hd⟩ := ellPowerKummerH1QuotientReduction_surjective X ℓ n b
-  refine ⟨finiteLevelKummerH1QuotientEquivH2Kernel c ℓ hℓ (n + 1) d, ?_⟩
-  rw [finiteLevelKummerH1QuotientEquivH2Kernel_reduction, hd, hb]
 
 end EtaleCohomology

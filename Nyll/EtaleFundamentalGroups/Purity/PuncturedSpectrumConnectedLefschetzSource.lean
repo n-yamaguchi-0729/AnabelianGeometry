@@ -6,13 +6,15 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumFunctionField
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedNormalizationFinite
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedRestriction
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumQuotient
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Henselian.CompleteOrthogonalIdempotents
-public import Nyll.EtaleFundamentalGroups.Purity.Local.IdealAdicComplete
-public import Nyll.EtaleFundamentalGroups.Purity.Local.CompleteQuotient
+public import Mathlib.RingTheory.AdicCompletion.Noetherian
+import StacksFrontier.RingTheory.AdicCompletion.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import StacksFrontier.AlgebraicGeometry.Spaces.AffinePushforwardAlgebraFinite
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.HenselianFinite
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
@@ -45,15 +47,6 @@ namespace AlgebraicGeometry.FiniteEtale
 
 universe u
 
-local instance finiteHasAffinePropertyLefschetz : HasAffineProperty
-    (@IsFinite : MorphismProperty Scheme.{u}) (affineAnd RingHom.Finite) := by
-  rw [HasAffineProperty.affineAnd_iff
-    (@IsFinite : MorphismProperty Scheme.{u})
-    RingHom.finite_respectsIso RingHom.finite_localizationPreserves.away
-    RingHom.finite_ofLocalizationSpan]
-  intro X Y f
-  exact isFinite_iff f
-
 variable (R : Type u) [CommRing R] [IsDomain R] [IsLocalRing R]
   [IsNoetherianRing R] [IsIntegrallyClosed R]
 
@@ -75,8 +68,8 @@ theorem connectedSpace_spec_quotient_map_of_finiteDomain_of_maximalAdicComplete
   let Q := C ⧸ J
   let q : C →+* Q := Ideal.Quotient.mk J
   let : IsAdicComplete I R :=
-    EtaleFundamentalGroups.Purity.isAdicComplete_of_le_maximalIdeal
-      (M := R) I hI
+    isAdicComplete_of_le_of_fg_of_isAdicComplete hI
+      (inferInstance : IsAdicComplete (maximalIdeal R) R) I.fg_of_isNoetherianRing
   let : HenselianRing C J :=
     (open _root_.ValuationTheory.DiscreteValuationField in
       henselianRing_map_algebraMap_of_moduleFinite_of_isAdicComplete)
@@ -167,17 +160,9 @@ theorem connectedSpace_normalizationClosedFiber_of_isFinite_of_isIntegral
   let phi : R →+* C :=
     z.appTop.hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom
   let : Algebra R C := phi.toAlgebra
-  have hzApp : z.appTop.hom.Finite := by
-    have hz : IsFinite z := inferInstance
-    rw [HasAffineProperty.iff_of_isAffine (P := (@IsFinite : MorphismProperty Scheme.{u}))
-        (Q := affineAnd RingHom.Finite)] at hz
-    exact hz.2
-  have hphi : phi.Finite := by
-    exact RingHom.Finite.comp hzApp
+  let : Module.Finite R C :=
+    show phi.Finite from RingHom.Finite.comp z.finite_appTop
       (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv.finite
-  let : Module.Finite R C := by
-    change phi.Finite
-    exact hphi
   let e : Z ≅ Spec (.of C) := Z.isoSpec
   have he : e.hom ≫ Spec.map (CommRingCat.ofHom phi) = z := by
     have hphiCat : CommRingCat.ofHom phi =
@@ -214,73 +199,6 @@ theorem connectedSpace_normalizationClosedFiber_of_isFinite_of_isIntegral
         R I hI
   exact eFiber.hom.homeomorph.connectedSpace_iff.mpr inferInstance
 
-omit [IsNoetherianRing R] [IsIntegrallyClosed R] in
-private theorem puncturedSpectrumFunctionFieldRingEquiv_apply_germ_source
-    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
-    (r : Γ(Spec (.of R), ⊤)) :
-    let X := Spec (.of R)
-    let U := Scheme.puncturedSpectrum R
-    let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-    let : Nonempty U :=
-      Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    let : IsIntegral U := isIntegral_of_isOpenImmersion j
-    let : Nonempty (⊤ : X.Opens) :=
-      ⟨⟨genericPoint X, by trivial⟩⟩
-    let : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    let : Nonempty (⊤ : U.Opens) :=
-      ⟨⟨genericPoint U, by trivial⟩⟩
-    puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos
-        (X.germToFunctionField ⊤ r) =
-      U.germToFunctionField ⊤ (j.appTop r) := by
-  intro X U j sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4 sharedOwner5 sharedOwner6
-  let hgen : j (genericPoint U) = genericPoint X :=
-    genericPoint_eq_of_isOpenImmersion j
-  change j.stalkMap (genericPoint U)
-      ((X.presheaf.stalkCongr (.of_eq hgen.symm)).hom
-        (X.germToFunctionField ⊤ r)) =
-    U.germToFunctionField ⊤ (j.appTop r)
-  simp only [TopCat.Presheaf.stalkCongr_hom]
-  have htransport :
-      X.presheaf.stalkSpecializes
-          (Inseparable.of_eq hgen.symm).ge
-          (X.presheaf.germ ⊤ (genericPoint X) (by trivial) r) =
-        X.presheaf.germ ⊤ (j (genericPoint U)) (by trivial) r := by
-    exact DFunLike.congr_fun
-      (CommRingCat.hom_ext_iff.mp
-        (X.presheaf.germ_stalkSpecializes
-          (show genericPoint X ∈ (⊤ : X.Opens) by trivial)
-          (Inseparable.of_eq hgen.symm).ge)) r
-  rw [htransport]
-  exact j.germ_stalkMap_apply (⊤ : X.Opens) (genericPoint U)
-    (by trivial) r
-
-omit [IsLocalRing R] [IsNoetherianRing R] [IsIntegrallyClosed R] in
-private theorem specFunctionField_algebraMap_ΓSpecIso_hom_source
-    (r : Γ(Spec (.of R), ⊤)) :
-    let X := Spec (.of R)
-    let : Nonempty (⊤ : X.Opens) :=
-      ⟨⟨genericPoint X, by trivial⟩⟩
-    let : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    algebraMap R X.functionField ((Scheme.ΓSpecIso (.of R)).hom r) =
-      X.germToFunctionField ⊤ r := by
-  intro X sharedOwner1 sharedOwner2
-  change X.presheaf.germ ⊤ (genericPoint X) (by trivial)
-      ((Scheme.ΓSpecIso (.of R)).inv
-        ((Scheme.ΓSpecIso (.of R)).hom r)) =
-    X.germToFunctionField ⊤ r
-  change X.presheaf.germ ⊤ (genericPoint X) (by trivial)
-      ((Scheme.ΓSpecIso (.of R)).inv
-        ((Scheme.ΓSpecIso (.of R)).hom r)) =
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) r
-  exact congrArg (fun s ↦
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) s)
-      (Iso.hom_inv_id_apply (Scheme.ΓSpecIso (.of R)) r)
-
 /-- The relative function-field normalization attached to a connected
 finite-etale cover of a positive-dimensional punctured normal local
 spectrum is finite over the full spectrum. -/
@@ -289,23 +207,12 @@ theorem connectedPuncturedCoverGenericNormalization_isFinite
     (W : FiniteEtale (Scheme.puncturedSpectrum R)) [IsConnected W] :
     let U := Scheme.puncturedSpectrum R
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
-    letI : Nonempty U :=
+    let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    letI : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    letI : IsIntegral U := isIntegral_of_isOpenImmersion j
+    let : IsIntegral U := isIntegral_of_isOpenImmersion j
     IsFinite (connectedCoverGenericComposite W ≫ j).fromNormalization := by
-  dsimp only
+  intro U j hU intU
   let X := Spec (.of R)
-  let U := Scheme.puncturedSpectrum R
-  let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-  let : Nonempty U :=
-    Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
-  let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : IsNormalIntegral U := inferInstance
   let : IsLocallyNoetherian U := inferInstance
   let : Nonempty (⊤ : X.Opens) :=
@@ -355,13 +262,13 @@ theorem connectedPuncturedCoverGenericNormalization_isFinite
     change algebraMap K L (U.germToFunctionField ⊤ (j.appTop a)) =
       algebraMap K L (algebraMap R K (eBase a))
     congr 1
-    rw [← puncturedSpectrumFunctionFieldRingEquiv_apply_germ_source R hpos a]
+    rw [← puncturedSpectrumFunctionFieldRingEquiv_apply_germ R hpos a]
     change (puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos)
         (X.germToFunctionField ⊤ a) =
       (puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos)
         (algebraMap R X.functionField (eBase a))
     congr 1
-    exact (specFunctionField_algebraMap_ΓSpecIso_hom_source R a).symm
+    exact (specFunctionField_algebraMap_ΓSpecIso_hom R a).symm
   let C : Type u := integralClosure A S
   let CR : Type u := integralClosure R L
   let : Module.Finite R CR :=
@@ -376,19 +283,14 @@ theorem connectedPuncturedCoverGenericNormalization_isFinite
   let : IsScalarTower A R CR := IsScalarTower.of_algebraMap_eq' rfl
   let : Module.Finite A R := eBase.finite
   let : Module.Finite A CR := Module.Finite.trans R CR
-  let : Module.Finite A C := Module.Finite.equiv eC.symm.toLinearEquiv
-  have hfiniteC : (algebraMap A C).Finite := by
-    change Module.Finite A C
-    infer_instance
-  have hApp : g.fromNormalization.appTop.hom.Finite := by
-    change (g.fromNormalization.app (⊤ : X.Opens)).hom.Finite
-    rw [g.fromNormalization_app (isAffineOpen_top X)]
-    exact RingHom.Finite.comp
-      (g.normalizationObjIso (isAffineOpen_top X)).symm.commRingCatIsoToRingEquiv.finite
-      hfiniteC
-  rw [HasAffineProperty.iff_of_isAffine (P := (@IsFinite : MorphismProperty Scheme.{u}))
-        (Q := affineAnd RingHom.Finite)]
-  exact ⟨isAffine_of_isAffineHom g.fromNormalization, hApp⟩
+  let hfiniteC : Module.Finite A C := Module.Finite.equiv eC.symm.toLinearEquiv
+  let : IsAffine g.normalization := isAffine_of_isAffineHom g.fromNormalization
+  apply Space.isFinite_of_isAffine_of_finite_appTop g.fromNormalization
+  change (g.fromNormalization.app (⊤ : X.Opens)).hom.Finite
+  rw [g.fromNormalization_app (isAffineOpen_top X)]
+  exact RingHom.Finite.comp
+    (g.normalizationObjIso (isAffineOpen_top X)).symm.commRingCatIsoToRingEquiv.finite
+    (show (algebraMap A C).Finite from hfiniteC)
 
 /-- The finite closed-fibre normalization over a quotient of the local
 base.  Its further restriction to the quotient puncture is the concrete
@@ -401,55 +303,11 @@ noncomputable def connectedPuncturedCoverNormalizationClosedFiber
   let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
   letI : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  letI : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   letI : IsIntegral U := isIntegral_of_isOpenImmersion j
   let Z := (connectedCoverGenericComposite W ≫ j).fromNormalization
   let q : Spec (.of (R ⧸ I)) ⟶ Spec (.of R) :=
     Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
   exact Over.mk (Limits.pullback.snd Z q)
-
-/-- The normalization closed fibre is finite over the quotient spectrum. -/
-theorem connectedPuncturedCoverNormalizationClosedFiber_hom_isFinite
-    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
-    (W : FiniteEtale (Scheme.puncturedSpectrum R)) [IsConnected W]
-    (I : Ideal R) :
-    IsFinite
-      (connectedPuncturedCoverNormalizationClosedFiber R hpos W I).hom := by
-  let X := Spec (.of R)
-  let U := Scheme.puncturedSpectrum R
-  let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-  let : Nonempty U :=
-    Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
-  let : IsIntegral U := isIntegral_of_isOpenImmersion j
-  let Z : Scheme.{u} :=
-    (connectedCoverGenericComposite W ≫ j).normalization
-  let z : Z ⟶ X :=
-    (connectedCoverGenericComposite W ≫ j).fromNormalization
-  let : IsFinite z :=
-    connectedPuncturedCoverGenericNormalization_isFinite R hpos W
-  unfold connectedPuncturedCoverNormalizationClosedFiber
-  change IsFinite (Limits.pullback.snd z
-    (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))))
-  infer_instance
-
-/-- The normalization closed fibre is affine. -/
-theorem connectedPuncturedCoverNormalizationClosedFiber_isAffine
-    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
-    (W : FiniteEtale (Scheme.puncturedSpectrum R)) [IsConnected W]
-    (I : Ideal R) :
-    IsAffine
-      (connectedPuncturedCoverNormalizationClosedFiber R hpos W I).left := by
-  let : IsFinite
-      (connectedPuncturedCoverNormalizationClosedFiber R hpos W I).hom :=
-    connectedPuncturedCoverNormalizationClosedFiber_hom_isFinite
-      R hpos W I
-  exact isAffine_of_isAffineHom
-    (connectedPuncturedCoverNormalizationClosedFiber R hpos W I).hom
 
 /-- For a complete base, the entire normalization closed fibre is connected.
 The remaining local-Lefschetz issue is precisely whether deleting the finite
@@ -466,9 +324,6 @@ theorem connectedPuncturedCoverNormalizationClosedFiber_connectedSpace
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : IsIntegral W.left :=
     EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
@@ -515,9 +370,6 @@ noncomputable def connectedPuncturedCoverQuotientRestrictionIso
   letI : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-  letI : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   letI : IsIntegral U := isIntegral_of_isOpenImmersion j
   letI : IsNormalIntegral U := inferInstance
   letI : IsLocallyNoetherian U := inferInstance

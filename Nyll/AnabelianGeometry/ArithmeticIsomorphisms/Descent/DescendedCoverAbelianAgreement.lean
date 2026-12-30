@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,7 +33,7 @@ theorem abelianHom_eq_of_agreeOn_liftedCoverPath
     (h : f.comp (geometricAbelianMap y x C.hom t) =
       g.comp (geometricAbelianMap y x C.hom t)) : f = g := by
   let b := TopologicalAbelianization.congr (continuousConjAut t)
-  let b₀ := ContinuousMonoidHom.toContinuousMonoidHom b
+  let b₀ := ContinuousMonoidHom.ofClass b
   have heq : f.comp b₀ = g.comp b₀ := by
     apply abelianHom_eq_of_agreeOn_liftedCover C y
     intro u

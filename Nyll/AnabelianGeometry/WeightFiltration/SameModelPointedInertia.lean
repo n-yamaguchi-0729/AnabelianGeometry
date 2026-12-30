@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -91,9 +91,9 @@ theorem sameModel_genericPoint_comp
     (hjX : DenseRange jX) (hjY : DenseRange jY)
     [Algebra F X.functionField] [Algebra F Y.functionField]
     (hfieldX : algebraMap F X.functionField =
-      (jX.functionFieldMap hjX).comp M.ffEquiv.toRingHom)
+      (jX.denseFieldMap hjX).comp M.ffEquiv.toRingHom)
     (hfieldY : algebraMap F Y.functionField =
-      (jY.functionFieldMap hjY).comp M.ffEquiv.toRingHom)
+      (jY.denseFieldMap hjY).comp M.ffEquiv.toRingHom)
     [Algebra X.functionField Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω] [IsScalarTower F Y.functionField Ω]
     (f : X ⟶ Y) (hsquare : f ≫ jY = jX) :
@@ -125,9 +125,9 @@ theorem sameModel_pointed_inertia_image
     (hjX : DenseRange jX) (hjY : DenseRange jY)
     [Algebra F X.functionField] [Algebra F Y.functionField]
     (hfieldX : algebraMap F X.functionField =
-      (jX.functionFieldMap hjX).comp M.ffEquiv.toRingHom)
+      (jX.denseFieldMap hjX).comp M.ffEquiv.toRingHom)
     (hfieldY : algebraMap F Y.functionField =
-      (jY.functionFieldMap hjY).comp M.ffEquiv.toRingHom)
+      (jY.denseFieldMap hjY).comp M.ffEquiv.toRingHom)
     [Algebra X.functionField Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω] [IsScalarTower F Y.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω]

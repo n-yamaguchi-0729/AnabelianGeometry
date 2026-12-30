@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -31,8 +30,8 @@ variable {R : Type u} [CommRing R] {C D : Scheme.{u}}
 theorem modulusAbelBundleAt_normalized {T : Scheme.{u}}
     {t : T ⟶ Spec (CommRingCat.of R)}
     (x : SchemeHomOver t ((modulusComplement i).ι ≫ c)) :
-    Scheme.Modules.pullbackSection (modulusBaseChange c i t)
-      (Scheme.Modules.pullbackSection (baseChangeSnd c x)
+    Scheme.Modules.pullbackUnitHom (modulusBaseChange c i t)
+      (Scheme.Modules.pullbackUnitHom (baseChangeSnd c x)
         (modulusAbelDivisor c i).I.invModuleSection) ≫
       (modulusAbelBundleAt c i x).trivialization.hom = 𝟙 _ :=
   RigidifiedLineBundle.pullback_normalized_section (baseChangeSnd c x)
@@ -46,18 +45,18 @@ theorem modulusAbelBundleAt_zeroIdeal {T : Scheme.{u}}
     {t : T ⟶ Spec (CommRingCat.of R)}
     (x : SchemeHomOver t ((modulusComplement i).ι ≫ c)) :
     Scheme.Modules.zeroSchemeIdeal
-      (Scheme.Modules.pullbackSection (baseChangeSnd c x)
+      (Scheme.Modules.pullbackUnitHom (baseChangeSnd c x)
         (modulusAbelDivisor c i).I.invModuleSection) =
-      (RelEffCartierDiv.ofPoint c (x.1 ≫ (modulusComplement i).ι)
-        ((Category.assoc _ _ _).trans x.2)).I := by
+      (RelEffCartierDiv.ofPoint c (x.val ≫ (modulusComplement i).ι)
+        ((Category.assoc _ _ _).trans x.property)).I := by
   let E := modulusAbelDivisor c i
   let f := baseChangeSnd c x
   have hI : E.I.IsInvertible := RelEffCartierDiv.isInvertible_I E
   have he : E.I.comap f =
-      (RelEffCartierDiv.ofPoint c (x.1 ≫ (modulusComplement i).ι)
-        ((Category.assoc _ _ _).trans x.2)).I :=
+      (RelEffCartierDiv.ofPoint c (x.val ≫ (modulusComplement i).ι)
+        ((Category.assoc _ _ _).trans x.property)).I :=
     congrArg RelEffCartierDiv.I
-      (RelEffCartierDiv.pullbackAlong_ofPoint c (modulusComplement i).ι rfl x.1 x.2)
+      (RelEffCartierDiv.pullbackAlong_ofPoint c (modulusComplement i).ι rfl x.val x.property)
   exact (Scheme.Modules.IsInvertible.comap_zeroSchemeIdeal f
     hI.isInvertible_invModule E.I.invModuleSection).symm.trans
       ((congrArg (fun J => J.comap f) hI.zeroSchemeIdeal_invModuleSection).trans he)

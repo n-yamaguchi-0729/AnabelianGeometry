@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -424,7 +424,8 @@ theorem constantDegreeStageGenericSource_isDominant (n : ℕ) [NeZero n] :
   let := constantCoverGenericFieldAlgebra k κ Ω f E
   let := constantCover_genericField_isScalarTower k κ Ω f E
   let e := constantCoverFunctionFieldEquivFullConstantDegreeStage k κ Ω f n
-  have : IsDominant (W.left.fromSpecStalk (genericPoint W.left)) := genericPoint_isDominant W.left
+  have : IsDominant (W.left.fromSpecStalk (genericPoint W.left)) :=
+    AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint W.left
   change IsDominant ((Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.op).hom ≫
     W.left.fromSpecStalk (genericPoint W.left))
   infer_instance

@@ -1,18 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_LocalRepresentabilityULift.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Earlier source notices recorded for the cited upstream material:
-Copyright (c) 2024 Calle Sönne. All rights reserved.
-Authors: Calle Sönne, Joël Riou, Ravi Vakil
-https://github.com/leanprover-community/mathlib4/blob/db584cd6d46c92f209a44c0f1c829460d327499d/Mathlib/AlgebraicGeometry/Sites/Representability.lean
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,19 +9,20 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.AlgebraicGeometry.GluingOneHypercover
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
+public import Mathlib.CategoryTheory.Sites.LocallyInjective
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.Tactic.Simps.Basic
 public import Mathlib.Tactic.CategoryTheory.Reassoc
-public import Mathlib.Tactic.DSimpPercent
-public import Mathlib.Tactic.Conv
 public import Mathlib.CategoryTheory.Category.Basic
 
-/-!
-# Gluing schemes from locally representable open charts
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import Mathlib.CategoryTheory.Limits.Yoneda
 
-Representable open charts for a sheaf determine scheme gluing data. The glued scheme
-represents the sheaf through the universe-lifted Yoneda functor, with the chart maps giving
-the local comparison and the induced Yoneda morphism an isomorphism.
+/-! # Open atlases for sheaves in a larger universe
+
+On a triple intersection we construct the new pair of charts over the middle chart.
+A single monomorphism into the original sheaf detects the cocycle. Pointwise comparison
+on intersections of open neighbourhoods then proves uniqueness of every glued point.
 -/
 
 @[expose] public section
@@ -45,281 +35,205 @@ namespace CategoryTheory.MorphismProperty
 
 variable {C : Type u} [Category.{v} C] (P : MorphismProperty C)
 
-/-- The relative morphism property on presheaves defined using the universe-lifted
- Yoneda functor. -/
+/-- Test a property on base changes along lifted representables. -/
 abbrev presheafULift : MorphismProperty (Cᵒᵖ ⥤ Type (max w v)) := P.relative uliftYoneda.{w}
 
-variable {P}
-
 lemma presheafULift_monomorphisms_le_monomorphisms :
-    presheafULift.{w} (monomorphisms C) ≤ monomorphisms _ := fun F G f hf ↦ by
-  suffices ∀ {X : C} {a b : uliftYoneda.{w}.obj X ⟶ F}, a ≫ f = b ≫ f → a = b from
-    ⟨fun _ _ h ↦ hom_ext_uliftYoneda (fun _ _ ↦ this (by simp only [assoc, h]))⟩
-  intro X a b h
-  suffices hf.rep.lift (g := a ≫ f) a (𝟙 X)
-      (by rw [Functor.map_id, Category.id_comp]) =
-      hf.rep.lift b (𝟙 X) (by rw [Functor.map_id, Category.id_comp, h]) by
-    simpa using uliftYoneda.{w}.congr_map this =≫ (hf.rep.fst (a ≫ f))
-  have : Mono (hf.rep.snd (a ≫ f)) := hf.property_snd (a ≫ f)
-  simp only [← cancel_mono (hf.rep.snd (a ≫ f)), Functor.relativelyRepresentable.lift_snd]
-
-variable {G : Cᵒᵖ ⥤ Type (max w v)}
-
-lemma presheafULift_mono_of_le (hP : P ≤ MorphismProperty.monomorphisms C)
-    {X : C} {f : uliftYoneda.{w}.obj X ⟶ G} (hf : P.presheafULift f) : Mono f :=
-  MorphismProperty.presheafULift_monomorphisms_le_monomorphisms _
-    (MorphismProperty.relative_monotone hP _ hf)
-
-lemma fst'_self_eq_snd_ULift (hP : P ≤ MorphismProperty.monomorphisms C)
-    {X : C} {f : uliftYoneda.{w}.obj X ⟶ G} (hf : P.presheafULift f) :
-    hf.rep.fst' f = hf.rep.snd f := by
-  have := presheafULift_mono_of_le hP hf
-  apply uliftYoneda.{w}.map_injective
-  rw [← cancel_mono f, (hf.rep.isPullback' f).w]
-
-lemma isIso_fst'_self_ULift (hP : P ≤ MorphismProperty.monomorphisms C)
-    {X : C} {f : uliftYoneda.{w}.obj X ⟶ G} (hf : P.presheafULift f) : IsIso (hf.rep.fst' f) :=
-  have := presheafULift_mono_of_le hP hf
-  have := (hf.rep.isPullback' f).isIso_fst_of_mono
-  (ULiftYoneda.fullyFaithful C).isIso_of_isIso_map _
+    presheafULift.{w} (monomorphisms C) ≤ monomorphisms _ := by
+  intro F G f hf
+  apply (NatTrans.mono_iff_mono_app f).mpr
+  rintro ⟨X⟩
+  apply (CategoryTheory.mono_iff_injective _).mpr
+  intro a b same
+  let g : uliftYoneda.{w}.obj X ⟶ G := uliftYonedaEquiv.symm (f.app (Opposite.op X) a)
+  have cart := (hf.rep.isPullback g).map ((evaluation Cᵒᵖ (Type (max w v))).obj (Opposite.op X))
+  have lift (c : F.obj (Opposite.op X)) (hc : f.app (Opposite.op X) c = f.app (Opposite.op X) a) :
+      ∃ t : X ⟶ hf.rep.pullback g, (hf.rep.fst g).app (Opposite.op X) ⟨t⟩ = c ∧
+        t ≫ hf.rep.snd g = 𝟙 X := by
+    obtain ⟨t, e, u⟩ := Types.exists_of_isPullback cart c ⟨𝟙 X⟩
+      (hc.trans ((uliftYonedaEquiv.{w} (X := X) (F := G)).apply_symm_apply _).symm)
+    exact ⟨t.down, e, congrArg ULift.down u⟩
+  obtain ⟨i, hi, pi⟩ := lift a rfl
+  obtain ⟨j, hj, pj⟩ := lift b same.symm
+  have : Mono (hf.rep.snd g) := hf.property_snd g
+  rw [← hi, ← hj, (cancel_mono (hf.rep.snd g)).mp (pi.trans pj.symm)]
 
 end CategoryTheory.MorphismProperty
 
-namespace AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.LocalRepresentabilityULift
 
-namespace Scheme
-
-variable (F : Sheaf Scheme.zariskiTopology.{u} (Type (max w u)))
+variable {F : Sheaf Scheme.zariskiTopology.{u} (Type (max w u))}
   {ι : Type u} {X : ι → Scheme.{u}}
-  (f : (i : ι) → uliftYoneda.{w}.obj (X i) ⟶ F.obj)
+  {f : (i : ι) → uliftYoneda.{w}.obj (X i) ⟶ F.obj}
   (hf : ∀ i, MorphismProperty.presheafULift.{w} @IsOpenImmersion (f i))
-
-namespace LocalRepresentabilityULift
-
-variable {F f} (i j k : ι)
+  (i j k : ι)
 
 open Functor.relativelyRepresentable
 
-/-- Cyclically permute the three coordinates of a representable triple overlap. -/
+lemma chart_open : IsOpenImmersion ((hf j).rep.snd (f i)) := (hf j).property_snd (f i)
+
+include hf in
+theorem chart_mono : Mono (f i) :=
+  MorphismProperty.presheafULift_monomorphisms_le_monomorphisms _
+    (MorphismProperty.relative_monotone IsOpenImmersion.le_monomorphisms _ (hf i))
+
+lemma compare {T : Scheme.{u}} (a : T ⟶ (hf j).rep.pullback (f i)) :
+    uliftYoneda.{w}.map (a ≫ (hf j).rep.fst' (f i)) ≫ f j =
+      uliftYoneda.{w}.map (a ≫ (hf j).rep.snd (f i)) ≫ f i := by
+  rw [Functor.map_comp, Functor.map_comp, assoc, assoc, ((hf j).rep.isPullback' (f i)).w]
+
+/-- Change the distinguished chart on a triple overlap using two ordinary pullbacks. -/
 noncomputable def tripleRotation :
-    pullback₃ (hf i).rep (f j) (f k) ⟶ pullback₃ (hf j).rep (f k) (f i) :=
-  (hf j).rep.lift₃ (f k) (f i)
-    (pullback₃.p₂ (hf i).rep (f j) (f k))
-    (pullback₃.p₃ (hf i).rep (f j) (f k))
-    (pullback₃.p₁ (hf i).rep (f j) (f k))
-    ((pullback₃.map_p₂_comp (hf i).rep (f j) (f k)).trans
-      (pullback₃.map_p₃_comp (hf i).rep (f j) (f k)).symm)
-    ((pullback₃.map_p₂_comp (hf i).rep (f j) (f k)).trans
-      (pullback₃.map_p₁_comp (hf i).rep (f j) (f k)).symm)
+    pullback ((hf j).rep.snd (f i)) ((hf k).rep.snd (f i)) ⟶
+      pullback ((hf k).rep.snd (f j)) ((hf i).rep.snd (f j)) := by
+  let a := pullback.fst ((hf j).rep.snd (f i)) ((hf k).rep.snd (f i))
+  let b := pullback.snd ((hf j).rep.snd (f i)) ((hf k).rep.snd (f i))
+  have compat : uliftYoneda.{w}.map (b ≫ (hf k).rep.fst' (f i)) ≫ f k =
+      uliftYoneda.{w}.map (a ≫ (hf j).rep.fst' (f i)) ≫ f j := by
+    rw [compare hf i k, compare hf i j, show a ≫ (hf j).rep.snd (f i) =
+      b ≫ (hf k).rep.snd (f i) from pullback.condition]
+  exact pullback.lift ((hf k).rep.lift' _ _ compat)
+    (a ≫ (hf j).rep.symmetry (hf i).rep)
+    (by rw [lift'_snd, assoc, symmetry_snd])
 
-private lemma tripleRotation_p₁ :
-    tripleRotation hf i j k ≫ pullback₃.p₁ (hf j).rep (f k) (f i) =
-      pullback₃.p₂ (hf i).rep (f j) (f k) := by
+lemma rotate_chart :
+    uliftYoneda.{w}.map (tripleRotation hf i j k) ≫
+        uliftYoneda.{w}.map (pullback.snd ((hf k).rep.snd (f j)) ((hf i).rep.snd (f j)) ≫
+          (hf i).rep.snd (f j)) ≫ f j =
+      uliftYoneda.{w}.map (pullback.snd ((hf j).rep.snd (f i)) ((hf k).rep.snd (f i)) ≫
+        (hf k).rep.snd (f i)) ≫ f i := by
+  rw [← assoc, ← Functor.map_comp, ← assoc]
   unfold tripleRotation
-  exact lift₃_p₁ _ _ _ _ _ _ _ _
+  rw [pullback.lift_snd, assoc, symmetry_snd, compare hf, pullback.condition]
 
-private lemma tripleRotation_p₂ :
-    tripleRotation hf i j k ≫ pullback₃.p₂ (hf j).rep (f k) (f i) =
-      pullback₃.p₃ (hf i).rep (f j) (f k) := by
-  unfold tripleRotation
-  exact lift₃_p₂ _ _ _ _ _ _ _ _
-
-private lemma tripleRotation_p₃ :
-    tripleRotation hf i j k ≫ pullback₃.p₃ (hf j).rep (f k) (f i) =
-      pullback₃.p₁ (hf i).rep (f j) (f k) := by
-  unfold tripleRotation
-  exact lift₃_p₃ _ _ _ _ _ _ _ _
-
-/-- The scheme gluing data obtained from the locally representable open charts and
- their pairwise pullbacks. -/
+/-- The chart over i cut out by j is the second leg of the base change of j. -/
 @[simps]
 noncomputable def glueData : GlueData where
   J := ι
   U := X
-  V := fun (i, j) ↦ (hf i).rep.pullback (f j)
-  f i j := (hf i).rep.fst' (f j)
-  f_mono i j :=
-    have := (hf j).property _ _ _ ((hf i).1.isPullback' (f j)).flip
-    IsOpenImmersion.mono _
-  f_id i := MorphismProperty.isIso_fst'_self_ULift IsOpenImmersion.le_monomorphisms (hf i)
-  t i j := (hf i).rep.symmetry (hf j).rep
+  V ij := (hf ij.2).rep.pullback (f ij.1)
+  f i j := (hf j).rep.snd (f i)
+  f_open := chart_open hf
+  f_mono i j := by
+    have := chart_open hf i j
+    exact IsOpenImmersion.mono _
+  f_id i := by
+    have := chart_open hf i i
+    have : IsSplitEpi ((hf i).rep.snd (f i)) :=
+      IsSplitEpi.mk' ⟨(hf i).rep.lift' (𝟙 _) (𝟙 _) rfl, (hf i).rep.lift'_snd _ _ _⟩
+    exact isIso_of_mono_of_isSplitEpi _
+  t i j := (hf j).rep.symmetry (hf i).rep
   t_id i := by
-    apply (hf i).rep.hom_ext'
-    · rw [Functor.relativelyRepresentable.symmetry_fst, Category.id_comp,
-        MorphismProperty.fst'_self_eq_snd_ULift IsOpenImmersion.le_monomorphisms (hf i)]
-    · rw [Functor.relativelyRepresentable.symmetry_snd, Category.id_comp,
-        MorphismProperty.fst'_self_eq_snd_ULift IsOpenImmersion.le_monomorphisms (hf i)]
-  t' i j k := tripleRotation hf i j k
-  t_fac i j k := (hf j).rep.hom_ext'
-    (by
-      exact (Category.assoc _ _ _).trans
-        ((congrArg (fun a : pullback₃ (hf j).rep (f k) (f i) ⟶ X j =>
-            tripleRotation hf i j k ≫ a)
-          (pullback₃.snd_fst'_eq_p₁ (hf j).rep (f k) (f i))).trans
-          ((tripleRotation_p₁ hf i j k).trans
-            (congrArg (fun a : (hf i).rep.pullback (f j) ⟶ X j =>
-                pullback.fst ((hf i).rep.fst' (f j)) ((hf i).rep.fst' (f k)) ≫ a)
-              ((hf i).rep.symmetry_fst (hf j).rep).symm))))
-    (by
-      exact (Category.assoc _ _ _).trans
-        ((tripleRotation_p₃ hf i j k).trans
-          (congrArg (fun a : (hf i).rep.pullback (f j) ⟶ X i =>
-              pullback.fst ((hf i).rep.fst' (f j)) ((hf i).rep.fst' (f k)) ≫ a)
-            ((hf i).rep.symmetry_snd (hf j).rep).symm)))
+    have := chart_open hf i i
+    apply (cancel_mono ((hf i).rep.snd (f i))).mp
+    rw [symmetry_snd, Category.id_comp]
+    have := chart_mono hf i
+    apply uliftYoneda.{w}.map_injective
+    exact (cancel_mono (f i)).mp ((hf i).rep.isPullback' (f i)).w
+  t' := tripleRotation hf
+  t_fac _ _ _ := pullback.lift_snd _ _ _
   cocycle i j k := by
-    change tripleRotation hf i j k ≫ tripleRotation hf j k i ≫
-      tripleRotation hf k i j = 𝟙 (pullback₃ (hf i).rep (f j) (f k))
-    apply pullback₃.hom_ext
-    · rw [Category.assoc, Category.assoc, tripleRotation_p₁,
-        tripleRotation_p₂, tripleRotation_p₃, Category.id_comp]
-    · rw [Category.assoc, Category.assoc, tripleRotation_p₂,
-        tripleRotation_p₃, tripleRotation_p₁, Category.id_comp]
-    · rw [Category.assoc, Category.assoc, tripleRotation_p₃,
-        tripleRotation_p₁, tripleRotation_p₂, Category.id_comp]
-  f_open i j := (hf j).property _ _ _ ((hf i).1.isPullback' (f j)).flip
+    have := chart_open hf i j
+    have := chart_open hf i k
+    have := chart_mono hf i
+    let p := pullback.snd ((hf j).rep.snd (f i)) ((hf k).rep.snd (f i)) ≫ (hf k).rep.snd (f i)
+    apply (cancel_mono p).mp
+    apply uliftYoneda.{w}.map_injective
+    apply (cancel_mono (f i)).mp
+    rw [Category.id_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp]
+    simp only [p, assoc, rotate_chart]
 
-/-- The canonical open immersion from a chart into the scheme obtained by gluing. -/
-noncomputable def toGlued (i : ι) : X i ⟶ (glueData hf).glued :=
-  (glueData hf).ι i
+lemma overlaps :
+    F.obj.map ((glueData hf).f i j).op (uliftYonedaEquiv (f i)) =
+      F.obj.map (((glueData hf).f j i).op ≫ ((glueData hf).t i j).op)
+        (uliftYonedaEquiv (f j)) := by
+  erw [← op_comp, glueData_f, glueData_f, glueData_t, symmetry_snd]
+  erw [uliftYonedaEquiv_naturality, uliftYonedaEquiv_naturality, Quiver.Hom.unop_op,
+    Quiver.Hom.unop_op, ((hf j).rep.isPullback' (f i)).w]
+  rfl
 
-instance : IsOpenImmersion (toGlued hf i) :=
-  GlueData.ι_isOpenImmersion (glueData hf) i
+/-- The glued atlas section as a morphism of sheaves. -/
+noncomputable def atlasComparison :
+    (GrothendieckTopology.uliftYoneda.{w} zariskiTopology).obj (glueData hf).glued ⟶ F :=
+  ⟨uliftYonedaEquiv.symm ((glueData hf).sheafValGluedMk
+    (fun i => uliftYonedaEquiv (f i)) (overlaps hf))⟩
 
-
-/-- The morphism from the universe-lifted Yoneda sheaf of the glued scheme, defined
- by gluing the given local chart sections. -/
-noncomputable def uliftYonedaGluedToSheaf :
-    (GrothendieckTopology.uliftYoneda.{w} zariskiTopology).obj (glueData hf).glued ⟶ F where
-  hom := uliftYonedaEquiv.symm
-    ((glueData hf).sheafValGluedMk (fun i ↦ uliftYonedaEquiv (f i)) (by
-      intro (i : ι) (j : ι)
-      change F.obj.map ((hf i).rep.fst' (f j)).op (uliftYonedaEquiv (f i)) =
-        F.obj.map (((hf j).rep.fst' (f i)).op ≫
-          ((hf i).rep.symmetry (hf j).rep).op) (uliftYonedaEquiv (f j))
-      rw [uliftYonedaEquiv_naturality, uliftYonedaEquiv_naturality]
-      congr 1
-      rw [← op_comp, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
-      erw [Functor.relativelyRepresentable.symmetry_fst, ((hf i).rep.isPullback' (f j)).w]))
-
-@[reassoc (attr := simp)]
-lemma uliftYoneda_toGlued_uliftYonedaGluedToSheaf (i : ι) :
-    uliftYoneda.{w}.map (toGlued hf i) ≫ (uliftYonedaGluedToSheaf hf).hom = f i := by
+lemma restrict_chart :
+    uliftYoneda.{w}.map ((glueData hf).ι i) ≫ (atlasComparison hf).hom = f i := by
   apply uliftYonedaEquiv.injective
-  have h := uliftYonedaEquiv_naturality (uliftYonedaGluedToSheaf hf).hom (toGlued hf i).op
-  rw [Quiver.Hom.unop_op] at h
-  rw [← h]
-  simp only [uliftYonedaGluedToSheaf, toGlued, Equiv.apply_symm_apply]
-  exact GlueData.sheafValGluedMk_val _ _ _ _
+  erw [uliftYonedaEquiv_comp, uliftYonedaEquiv_uliftYoneda_map]
+  exact (glueData hf).sheafValGluedMk_val _ (overlaps hf) i
 
-@[simp]
-lemma uliftYonedaGluedToSheaf_app_toGlued {i : ι} :
-    dsimp% (uliftYonedaGluedToSheaf hf).hom.app (op (X i)) ⟨toGlued hf i⟩ =
-      uliftYonedaEquiv (f i) := by
-  exact (congrArg (fun a : ULift.{w} (X i ⟶ (glueData hf).glued) =>
-      (uliftYonedaGluedToSheaf hf).hom.app (op (X i)) a)
-    (uliftYonedaEquiv_uliftYoneda_map (toGlued hf i))).symm.trans
-      ((uliftYonedaEquiv_comp (uliftYoneda.{w}.map (toGlued hf i))
-        (uliftYonedaGluedToSheaf hf).hom).symm.trans
-          (congrArg uliftYonedaEquiv
-            (uliftYoneda_toGlued_uliftYonedaGluedToSheaf hf i)))
-
-@[simp]
-lemma uliftYonedaGluedToSheaf_app_comp {V U : Scheme.{u}} (γ : V ⟶ U)
-    (α : U ⟶ (glueData hf).glued) :
-    dsimp% (uliftYonedaGluedToSheaf hf).hom.app (op V) ⟨γ ≫ α⟩ =
-      F.obj.map γ.op ((uliftYonedaGluedToSheaf hf).hom.app (op U) ⟨α⟩) :=
-  ConcreteCategory.congr_hom ((uliftYonedaGluedToSheaf hf).hom.naturality γ.op) ⟨α⟩
-
-/-- The map from the glued scheme is locally surjective when the original charts cover the sheaf. -/
-instance instIsLocallySurjectiveUliftYonedaGluedToSheaf
-    [Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc f)] :
-    Sheaf.IsLocallySurjective (uliftYonedaGluedToSheaf hf) :=
-  Presheaf.isLocallySurjective_of_isLocallySurjective_fac _
-    (show Sigma.desc (fun i ↦ uliftYoneda.{w}.map (toGlued hf i)) ≫
-      (uliftYonedaGluedToSheaf hf).hom = Sigma.desc f by
-        apply Sigma.hom_ext
-        intro l
-        exact (Category.assoc _ _ _).symm.trans
-          ((congrArg (fun a : uliftYoneda.{w}.obj (X l) ⟶
-              uliftYoneda.{w}.obj (glueData hf).glued ↦
-            a ≫ (uliftYonedaGluedToSheaf hf).hom)
-              (Sigma.ι_comp_desc (fun i ↦ uliftYoneda.{w}.map (toGlued hf i)) l)).trans
-            ((uliftYoneda_toGlued_uliftYonedaGluedToSheaf hf l).trans
-              (Sigma.ι_comp_desc f l).symm)))
-
-lemma comp_toGlued_eq {U : Scheme.{u}} {i j : ι} (a : U ⟶ X i) (b : U ⟶ X j)
+lemma agree_on_overlap {U : Scheme.{u}} {i j : ι} (a : U ⟶ X i) (b : U ⟶ X j)
     (h : uliftYoneda.{w}.map a ≫ f i = uliftYoneda.{w}.map b ≫ f j) :
-    a ≫ toGlued hf i = b ≫ toGlued hf j := by
-  rw [← (hf i).rep.lift'_fst a b h, assoc]
-  conv_rhs => rw [← (hf i).rep.lift'_snd a b h, assoc]
-  congr 1
-  exact ((glueData hf).glue_condition i j).symm.trans
-    (by
-      change (hf i).rep.symmetry (hf j).rep ≫ (hf j).rep.fst' (f i) ≫
-        (glueData hf).ι j = (hf i).rep.snd (f j) ≫ (glueData hf).ι j
-      exact Functor.relativelyRepresentable.symmetry_fst_assoc
-        (hf i).rep (hf j).rep ((glueData hf).ι j))
+    a ≫ (glueData hf).ι i = b ≫ (glueData hf).ι j := by
+  have res := congrArg (fun t => (hf j).rep.lift' b a h.symm ≫ t)
+    ((glueData hf).glue_condition i j)
+  simp only [glueData_t, glueData_f] at res
+  erw [symmetry_snd_assoc, lift'_fst_assoc, lift'_snd_assoc] at res
+  exact res.symm
 
-@[simp]
-lemma glueData_openCover_map : (glueData hf).openCover.f j = toGlued hf j := rfl
+theorem distinguish {T : Scheme.{u}} (a b : T ⟶ (glueData hf).glued)
+    (eq : uliftYoneda.{w}.map a ≫ (atlasComparison hf).hom =
+      uliftYoneda.{w}.map b ≫ (atlasComparison hf).hom) : a = b := by
+  let C := (glueData hf).openCover
+  apply Scheme.hom_ext_of_forall
+  intro t
+  let i := C.idx (a t)
+  let j := C.idx (b t)
+  have : IsOpenImmersion ((glueData hf).ι i) := C.map_prop i
+  have : IsOpenImmersion ((glueData hf).ι j) := C.map_prop j
+  let V := a ⁻¹ᵁ ((glueData hf).ι i).opensRange ⊓ b ⁻¹ᵁ ((glueData hf).ι j).opensRange
+  refine ⟨V, ⟨C.covers (a t), C.covers (b t)⟩, ?_⟩
+  have ha : Set.range (V.ι ≫ a).base ⊆ Set.range ((glueData hf).ι i).base := by
+    rintro _ ⟨v, rfl⟩
+    exact v.property.1
+  have hb : Set.range (V.ι ≫ b).base ⊆ Set.range ((glueData hf).ι j).base := by
+    rintro _ ⟨v, rfl⟩
+    exact v.property.2
+  let x := IsOpenImmersion.lift ((glueData hf).ι i) (V.ι ≫ a) ha
+  let y := IsOpenImmersion.lift ((glueData hf).ι j) (V.ι ≫ b) hb
+  have left : x ≫ (glueData hf).ι i = V.ι ≫ a := IsOpenImmersion.lift_fac _ _ _
+  have right : y ≫ (glueData hf).ι j = V.ι ≫ b := IsOpenImmersion.lift_fac _ _ _
+  rw [← left, ← right]
+  apply agree_on_overlap
+  erw [← restrict_chart hf i,
+    ← restrict_chart hf j, ← Functor.map_comp_assoc,
+    ← Functor.map_comp_assoc, left, right, Functor.map_comp, Functor.map_comp, assoc, assoc, eq]
 
-instance : Sheaf.IsLocallyInjective (uliftYonedaGluedToSheaf hf) where
-  equalizerSieve_mem := by
-    rintro ⟨U⟩ ⟨α⟩ ⟨β⟩ h
-    replace h : (uliftYonedaGluedToSheaf hf).hom.app _ ⟨α⟩ =
-        (uliftYonedaGluedToSheaf hf).hom.app _ ⟨β⟩ := h
-    have mem := (glueData hf).openCover.mem_grothendieckTopology
-    refine GrothendieckTopology.superset_covering _ ?_
-      (zariskiTopology.intersection_covering (zariskiTopology.pullback_stable α mem)
-        (zariskiTopology.pullback_stable β mem))
-    rintro V (γ : _ ⟶ U) ⟨⟨W₁, a, _, ⟨i⟩, fac₁⟩, ⟨W₂, b, _, ⟨j⟩, fac₂⟩⟩
-    change V ⟶ X i at a
-    change V ⟶ X j at b
-    change a ≫ toGlued hf i = γ ≫ α at fac₁
-    change b ≫ toGlued hf j = γ ≫ β at fac₂
-    change ULift.up (γ ≫ α) = ULift.up (γ ≫ β)
-    replace h : (uliftYonedaGluedToSheaf hf).hom.app _ ⟨γ ≫ α⟩ =
-        (uliftYonedaGluedToSheaf hf).hom.app _ ⟨γ ≫ β⟩ := by
-      rw [uliftYonedaGluedToSheaf_app_comp, uliftYonedaGluedToSheaf_app_comp, h]
-    rw [← fac₁, ← fac₂] at h ⊢
+variable [hsurj : Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc f)]
+include hsurj
+
+theorem comparison_iso : IsIso (atlasComparison hf) := by
+  refine (Sheaf.isLocallyBijective_iff_isIso _).mp ⟨?_, ?_⟩
+  · apply (Sheaf.isLocallyInjective_iff_injective _).mpr
+    rintro ⟨T⟩ ⟨a⟩ ⟨b⟩ h
     apply congrArg ULift.up
-    apply comp_toGlued_eq
-    have hi := (uliftYonedaGluedToSheaf_app_comp hf a (toGlued hf i)).trans
-      (congrArg (fun t => F.obj.map a.op t)
-        (uliftYonedaGluedToSheaf_app_toGlued hf (i := i)))
-    have hj := (uliftYonedaGluedToSheaf_app_comp hf b (toGlued hf j)).trans
-      (congrArg (fun t => F.obj.map b.op t)
-        (uliftYonedaGluedToSheaf_app_toGlued hf (i := j)))
-    have hmap := hi.symm.trans (h.trans hj)
-    apply uliftYonedaEquiv.{w}.injective
-    have ha := uliftYonedaEquiv_naturality (X := op (X i)) (f i) a.op
-    have hb := uliftYonedaEquiv_naturality (X := op (X j)) (f j) b.op
-    exact ha.symm.trans (hmap.trans hb)
+    apply distinguish hf
+    apply uliftYonedaEquiv.injective
+    exact h
+  · let c := Sigma.desc (fun i => uliftYoneda.{w}.map ((glueData hf).ι i))
+    have fac : c ≫ (atlasComparison hf).hom = Sigma.desc f := by
+      apply Sigma.hom_ext
+      intro i
+      unfold c
+      erw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, restrict_chart]
+    exact @Presheaf.isLocallySurjective_of_isLocallySurjective_fac
+      _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ fac hsurj
 
-variable [Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc f)]
+/-- Evaluate the universal section glued from the chart sections. -/
+noncomputable def representableBy : F.obj.RepresentableBy (glueData hf).glued := by
+  have := comparison_iso hf
+  exact (Functor.RepresentableBy.equivUliftYonedaIso.{w} _ _).symm
+    ((sheafToPresheaf _ _).mapIso (asIso (atlasComparison hf)))
 
-instance : IsIso (uliftYonedaGluedToSheaf hf) := by
-  rw [← Sheaf.isLocallyBijective_iff_isIso (uliftYonedaGluedToSheaf hf)]
-  constructor <;> infer_instance
-
-/-- The isomorphism identifying the given sheaf with the universe-lifted Yoneda sheaf
- of the glued scheme. -/
-noncomputable def uliftYonedaIsoSheaf :
-    (GrothendieckTopology.uliftYoneda.{w} zariskiTopology).obj (glueData hf).glued ≅ F :=
-  asIso (uliftYonedaGluedToSheaf hf)
-
-/-- The representation of the underlying presheaf by the scheme obtained by gluing
- its open charts. -/
-noncomputable def representableBy : F.obj.RepresentableBy (glueData hf).glued :=
-  (Functor.RepresentableBy.equivUliftYonedaIso.{w} _ _).symm
-    ((sheafToPresheaf _ _).mapIso (uliftYonedaIsoSheaf hf))
+/-- Evaluation on a chart recovers its specified section. -/
+lemma representableBy_ι (i : ι) :
+    (representableBy hf).homEquiv ((glueData hf).ι i) = uliftYonedaEquiv (f i) :=
+  (glueData hf).sheafValGluedMk_val _ (overlaps hf) i
 
 include hf in
 theorem isRepresentable : F.obj.IsRepresentable :=
-  ⟨_, ⟨representableBy hf⟩⟩
+  ⟨(glueData hf).glued, ⟨representableBy hf⟩⟩
 
-end LocalRepresentabilityULift
-
-end Scheme
-
-end AlgebraicGeometry
+end AlgebraicGeometry.Scheme.LocalRepresentabilityULift

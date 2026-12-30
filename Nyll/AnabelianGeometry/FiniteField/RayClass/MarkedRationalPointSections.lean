@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,14 +29,15 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticFieldExtensio
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Functoriality
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenSubgroupDiagram
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.GenericPointBaseChange
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointFrobenius
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.ArtinFrobeniusDetection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.ArtinFrobeniusDetection
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Inertia.OpenSourceBoundaryPlaces
 public import Nyll.AlgebraicCurves.Models.Charts.ProperOpenAffine
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Descent.FlatMorphisms
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.ProCGroups.Abelian.TopologicalAbelianization
@@ -150,10 +151,10 @@ private theorem exists_markedTame_rationalPoint_section_of_firstCoverPoints
       (rationalPointSection_arithmetic k κ (j₁ ≫ c₁) P x₁ tP σ)
   let πA : A₂ →ₜ* TopologicalAbelianization Γ := TopologicalAbelianization.map π₂
   let s : ArithmeticSection πA (⊤ : OpenSubgroup (TopologicalAbelianization Γ)) :=
-    { hom := ((ContinuousMonoidHom.toContinuousMonoidHom eA).comp
+    { hom := ((ContinuousMonoidHom.ofClass eA).comp
         (TopologicalAbelianization.map s₁)).comp
           (ContinuousMonoidHom.subtype (⊤ : OpenSubgroup (TopologicalAbelianization Γ)).toSubgroup)
-      over := fun g => by
+      «over» := fun g => by
         change TopologicalAbelianization.map π₂
           (eA (TopologicalAbelianization.map s₁ g.val)) = g.val
         rw [originalAbelianEquivOfMarked_over_base]
@@ -171,7 +172,7 @@ private theorem exists_markedTame_rationalPoint_section_of_firstCoverPoints
       Nonempty (SchemeHomOver (𝟙 (Spec (.of k)))
         ((s.openCoverDiagram (j₂ ≫ c₂) x₂ ρ₂).obj H).hom) := by
     let a₁ : ArithmeticFirstQuotient D₁ →ₜ* A₂ :=
-      (ContinuousMonoidHom.toContinuousMonoidHom eA).comp
+      (ContinuousMonoidHom.ofClass eA).comp
         (arithmeticFirstToAbelianization D₁)
     let H₁ := H.val.comap a₁.toMonoidHom a₁.continuous_toFun
     let H₂ := transportFirstOpenSubgroup sigma π₁ π₂ Φ hΦ H₁
@@ -244,36 +245,6 @@ variable [IsNormalIntegral U₁] [IsLocallyNoetherian U₁] [QuasiSeparatedSpace
   [Algebra k Ω₁] [Algebra κ Ω₁] [IsScalarTower k κ Ω₁]
   [Algebra k Ω₂] [Algebra κ Ω₂] [IsScalarTower k κ Ω₂]
 
-/-- Rational points are obtained from the actual corresponding tame first
-covers and the compatible open-cover tower. No point correspondence or
-section geometricity is supplied as an assumption. -/
-theorem exists_markedTame_rationalPoint_section [IsAffine U₁] [IsAffine U₂]
-    (hX₁ : x₁ = U₁.genericExtensionMorphism Ω₁)
-    (hX₂ : x₂ = U₂.genericExtensionMorphism Ω₂)
-    (hκ₁ : xi₁ ≫ Limits.pullback.fst b (j₁ ≫ c₁) = Spec.algebraMap κ Ω₁)
-    (hκ₂ : xi₂ ≫ Limits.pullback.fst b (j₂ ≫ c₂) = Spec.algebraMap κ Ω₂)
-    (sigma : Set ℕ)
-    (ℓ p : ℕ) [Fact ℓ.Prime] [CharP k p] (hℓ : ℓ ∈ sigma) (hℓp : ℓ ≠ p)
-    (hboundary₁ : ((Set.range j₁)ᶜ).Nonempty)
-    (hboundary₂ : ((Set.range j₂)ᶜ).Nonempty) :
-    ∀ (Φ : ArithmeticQuotient sigma D₁ ≃ₜ* ArithmeticQuotient sigma D₂)
-      (hΦ : ∀ g, arithmeticProjection sigma π₂ (Φ g) = arithmeticProjection sigma π₁ g)
-      (P : SchemeHomOver (𝟙 (Spec (.of k))) (j₁ ≫ c₁))
-      (tP : fiber (ξ k κ ≫ P.val) ≅ fiber x₁),
-      ∃ (Q : SchemeHomOver (𝟙 (Spec (.of k))) (j₂ ≫ c₂))
-        (tQ : fiber (ξ k κ ≫ Q.val) ≅ fiber x₂),
-        ∀ σ : Gal(κ/k),
-          TopologicalAbelianization.mk (π₁ᵗ(c₂, j₂, x₂)) (tameProjection c₂ j₂ x₂
-              (repointedFieldPointGaloisHom k κ Q.val x₂ tQ σ)) =
-            originalAbelianEquivOfMarked sigma π₁ π₂ Φ hΦ
-              (TopologicalAbelianization.mk (π₁ᵗ(c₁, j₁, x₁)) (tameProjection c₁ j₁ x₁
-                (repointedFieldPointGaloisHom k κ P.val x₁ tP σ))) := by
-  intro Φ hΦ
-  refine exists_markedTame_rationalPoint_section_of_firstCoverPoints k κ c₁ j₁ c₂ j₂ xi₁ xi₂
-    sigma Φ hΦ (fun H hH => ?_)
-  exact nonempty_markedTameFirstCover_points_iff k κ c₁ j₁ c₂ j₂ xi₁ xi₂
-    hX₁ hX₂ hκ₁ hκ₂ sigma Φ hΦ H hH ℓ p hℓ hℓp hboundary₁ hboundary₂
-
 /-- The marked isomorphism transports the rational-point sections of proper curves. -/
 theorem exists_markedProperTame_rationalPoint_section [IsIso j₁] [IsIso j₂]
     [CompactSpace U₁] [CompactSpace U₂]
@@ -329,8 +300,11 @@ theorem exists_markedTame_rationalPoint_section_of_geometry
   · have : IsAlgClosed κ := IsAlgClosure.isAlgClosed k
     have : IsAffine U₁ := isAffine_of_nonempty_curve_boundary k κ c₁ j₁ h₁
     have : IsAffine U₂ := isAffine_of_nonempty_curve_boundary k κ c₂ j₂ h₂
-    exact exists_markedTame_rationalPoint_section k κ c₁ j₁ c₂ j₂ xi₁ xi₂
-      hX₁ hX₂ hκ₁ hκ₂ sigma ℓ p hℓ hℓp h₁ h₂
+    intro Φ hΦ
+    refine exists_markedTame_rationalPoint_section_of_firstCoverPoints k κ c₁ j₁ c₂ j₂ xi₁ xi₂
+      sigma Φ hΦ (fun H hH => ?_)
+    exact nonempty_markedTameFirstCover_points_iff k κ c₁ j₁ c₂ j₂ xi₁ xi₂
+      hX₁ hX₂ hκ₁ hκ₂ sigma Φ hΦ H hH ℓ p hℓ hℓp h₁ h₂
   · have : IsIso j₁ := h₁
     have : IsIso j₂ := h₂
     have : CompactSpace U₁ := QuasiCompact.compactSpace_of_compactSpace (j₁ ≫ c₁)

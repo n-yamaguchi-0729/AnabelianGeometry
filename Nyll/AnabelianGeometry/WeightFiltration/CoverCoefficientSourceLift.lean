@@ -6,9 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.FunctionFields.GenericPointNaturality
+
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CoefficientBaseChangeIso
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.SchemeTheory.FunctionFields.GenericSourceIso
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.SourceIsoConjugation
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceConjugation
@@ -95,7 +96,8 @@ theorem exists_coefficientSourceLift_of_cover
   let qY := Y.fromSpecStalk (genericPoint Y)
   let eF := θ.hom.functionFieldRingEquivOfIsOpenImmersion
   have hgen : Spec.map (CommRingCat.ofHom eF.toRingHom) ≫ qY = qY ≫ θ.hom :=
-    functionFieldMap_genericPoint θ.hom θ.hom.homeomorph.surjective.denseRange
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk θ.hom
+      θ.hom.homeomorph.surjective.denseRange
   have hcoeff : a.toRingHom.comp (algebraMap κ Ω) = (algebraMap κ Ω).comp σ.toRingHom := by
     have he := congrArg (fun h => h ≫ pullback.fst c f) hpoint
     rw [Category.assoc, hcoef, Category.assoc, hθ₁,

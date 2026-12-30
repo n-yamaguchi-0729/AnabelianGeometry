@@ -60,50 +60,6 @@ theorem hasPuncturedPurity_iff
   · intro h
     exact ⟨fun Y ↦ h Y⟩
 
-/-- On a positive-dimensional normal Noetherian local domain, restriction of
-finite-etale covers to the punctured spectrum is fully faithful.  Thus an
-extension, when it exists, and every morphism between extensions are uniquely
-determined on the puncture. -/
-noncomputable def puncturedSpectrumPullbackFullyFaithful
-    (R : Type u) [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
-    [IsLocalRing R] [IsNoetherianRing R]
-    (hdim : (1 : WithBot ℕ∞) ≤ ringKrullDim R) :
-    (pullback (Scheme.puncturedSpectrumInclusion R)).FullyFaithful := by
-  let X := Spec (.of R)
-  let U := Scheme.puncturedSpectrum R
-  let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-  letI : Nonempty U :=
-    Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hdim
-  letI : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
-  letI : IsIntegral U := isIntegral_of_isOpenImmersion j
-  letI : ConnectedSpace U := inferInstance
-  exact (pullback_fullyFaithful_of_preserves_connected j fun W hW ↦ by
-    let : CategoryTheory.PreGaloisCategory.IsConnected W := hW
-    exact EtaleFundamentalGroups.pullback_obj_isConnected_of_isOpenImmersion
-      j W).some
-
-/-- The punctured-spectrum map is always surjective on étale fundamental
-groups for a positive-dimensional normal Noetherian local domain.  This is
-the unconditional half of local purity: it uses only that the puncture is a
-nonempty open subscheme. -/
-theorem fundamentalGroupHom_surjective_puncturedSpectrum
-    (R : Type u) [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
-    [IsLocalRing R] [IsNoetherianRing R]
-    (hdim : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
-    {Omega : Type u} [Field Omega] [IsSepClosed Omega]
-    (xi : Spec (.of Omega) ⟶ Scheme.puncturedSpectrum R) :
-    Function.Surjective
-      (fundamentalGroupHom (Scheme.puncturedSpectrumInclusion R) xi) := by
-  let j := Scheme.puncturedSpectrumInclusion R
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
-  let : Nonempty (Scheme.puncturedSpectrum R) :=
-    Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hdim
-  exact fundamentalGroupHom_surjective_of_isOpenImmersion j xi
-
 /-- Local purity together with the usual normality hypotheses identifies the
 étale fundamental group of a positive-dimensional local spectrum with that
 of its punctured spectrum.  Injectivity is the finite-cover extension
@@ -118,9 +74,6 @@ theorem fundamentalGroupHom_bijective_puncturedSpectrum_of_hasPuncturedPurity
     Function.Bijective
       (fundamentalGroupHom (Scheme.puncturedSpectrumInclusion R) xi) := by
   let j := Scheme.puncturedSpectrumInclusion R
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : Nonempty (Scheme.puncturedSpectrum R) :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hdim
   let : IsIntegral (Scheme.puncturedSpectrum R) :=
@@ -129,7 +82,7 @@ theorem fundamentalGroupHom_bijective_puncturedSpectrum_of_hasPuncturedPurity
   let : (pullback j).EssSurj := hpurity
   constructor
   · exact fundamentalGroupHom_injective_of_pullback_essSurj j xi
-  · exact fundamentalGroupHom_surjective_puncturedSpectrum R hdim xi
+  · exact fundamentalGroupHom_surjective_of_isOpenImmersion j xi
 
 end FiniteEtale
 

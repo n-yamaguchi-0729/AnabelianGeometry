@@ -1,18 +1,19 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.IrreducibleSeparablyClosed
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusOriginalBase
 public import Nyll.AlgebraicCurves.Models.Ramification.RationalBoundaryConstantExtension
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CurveFullAbelianization
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.TameOriginalBoundaryChart
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.HomotopySequenceMaps
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AlgebraicallyClosedConstantExtension
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 
 /-! # Full abelianization under extension of algebraically closed constants -/
 
@@ -51,7 +52,7 @@ theorem injective_abelianizationMap_constantExtension
   let e : pullback b c ≅ Z := pullbackSymmetry b c
   let j : Y ⟶ Z := J ≫ e.hom
   let _ : GeometricallyIntegral c := geometricallyIntegral_of_isAlgClosed c
-  let _ : IsIntegral Z := isIntegral_pullback_Spec_field k c b
+  let _ : IsIntegral Z := isIntegral_pullback_Spec_field b
   let _ : IsIntegral Y := originalGeometricOpen_isIntegral k K c i
   let _ : IsOpenImmersion J := originalGeometricOpen_isOpenImmersion k K c i
   let _ : IsOpenImmersion j := inferInstanceAs (IsOpenImmersion (J ≫ e.hom))
@@ -96,7 +97,7 @@ theorem injective_abelianizationMap_constantExtension
   have hr := Nat.card_congr (rK.trans
     ((closedBoundaryPointsEquiv_of_constantExtension c i j hR).trans rk.symm))
   let _ : GeometricallyIrreducible b :=
-    GeometricallyIrreducible.of_irreducibleSpace_of_isAlgClosed b
+    geometricallyIrreducible_of_irreducibleSpace_of_isSepClosed k _ b
   let _ : GeometricallyConnected b := GeometricallyIrreducible.geometricallyConnected b
   let _ : GeometricallyConnected a := inferInstanceAs
     (GeometricallyConnected (pullback.snd b (i ≫ c)))

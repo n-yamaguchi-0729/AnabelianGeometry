@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.Descent.PullbackSectionsSheaf.UnitComparison
 
 public import Nyll.JacobianVarieties.Generalized.RigidifiedLineBundle
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
@@ -32,7 +33,6 @@ noncomputable section
 namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
 open AlgebraicCurves.Geometry.Sheaves.Proofs
-open PullbackUnitComposition.AlgebraicGeometry.Scheme.Modules
 open Scheme_Modules_pullbackTensorUnitObjIso_hom_app_pullbackLocalSection_unitSection
 open AlgebraicGeometry.Scheme.Modules.PullbackTensorSections
 
@@ -42,7 +42,7 @@ theorem pullbackUnitComparison {X Y : Scheme.{u}} (f : X ⟶ Y) :
   apply CategoryTheory.Iso.ext
   apply ((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv _ _).injective
   calc
-    _ = unitHom f := homEquiv_pullbackUnitIso_hom f
+    _ = Scheme.Modules.unitToPushforwardUnit f := Scheme.Modules.pullbackUnitIso_homEquiv f
     _ = _ := by
       apply Scheme.Modules.hom_ext
       intro U

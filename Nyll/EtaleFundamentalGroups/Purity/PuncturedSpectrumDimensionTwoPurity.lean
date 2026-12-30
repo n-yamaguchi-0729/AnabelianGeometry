@@ -6,15 +6,15 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedNormalization
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedRestriction
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumFunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.ConnectedReduction
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BaseRingEquiv
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Purity for two-dimensional regular local punctures
@@ -39,76 +39,6 @@ universe u
 
 variable (R : Type u) [CommRing R] [IsDomain R] [IsRegularLocalRing R]
 
-/-- The function-field equivalence induced by the punctured open immersion
-intertwines germs of global sections. -/
-theorem puncturedSpectrumFunctionFieldRingEquiv_apply_germ
-    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
-    (r : Γ(Spec (.of R), ⊤)) :
-    let X := Spec (.of R)
-    let U := Scheme.puncturedSpectrum R
-    let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-    let : Nonempty U :=
-      Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    let : IsIntegral U := isIntegral_of_isOpenImmersion j
-    let : Nonempty (⊤ : X.Opens) :=
-      ⟨⟨genericPoint X, by trivial⟩⟩
-    let : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    let : Nonempty (⊤ : U.Opens) :=
-      ⟨⟨genericPoint U, by trivial⟩⟩
-    puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos
-        (X.germToFunctionField ⊤ r) =
-      U.germToFunctionField ⊤ (j.appTop r) := by
-  intro X U j sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4 sharedOwner5 sharedOwner6
-  let hgen : j (genericPoint U) = genericPoint X :=
-    genericPoint_eq_of_isOpenImmersion j
-  change j.stalkMap (genericPoint U)
-      ((X.presheaf.stalkCongr (.of_eq hgen.symm)).hom
-        (X.germToFunctionField ⊤ r)) =
-    U.germToFunctionField ⊤ (j.appTop r)
-  simp only [TopCat.Presheaf.stalkCongr_hom]
-  have htransport :
-      X.presheaf.stalkSpecializes
-          (Inseparable.of_eq hgen.symm).ge
-          (X.presheaf.germ ⊤ (genericPoint X) (by trivial) r) =
-        X.presheaf.germ ⊤ (j (genericPoint U)) (by trivial) r := by
-    exact DFunLike.congr_fun
-      (CommRingCat.hom_ext_iff.mp
-        (X.presheaf.germ_stalkSpecializes
-          (show genericPoint X ∈ (⊤ : X.Opens) by trivial)
-          (Inseparable.of_eq hgen.symm).ge)) r
-  rw [htransport]
-  exact j.germ_stalkMap_apply (⊤ : X.Opens) (genericPoint U)
-    (by trivial) r
-
-omit [IsRegularLocalRing R] in
-/-- The literal fraction-field algebra on an affine spectrum is the germ of
-global sections, after the standard global-sections equivalence. -/
-theorem specFunctionField_algebraMap_ΓSpecIso_hom
-    (r : Γ(Spec (.of R), ⊤)) :
-    let X := Spec (.of R)
-    let : Nonempty (⊤ : X.Opens) :=
-      ⟨⟨genericPoint X, by trivial⟩⟩
-    let : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    algebraMap R X.functionField ((Scheme.ΓSpecIso (.of R)).hom r) =
-      X.germToFunctionField ⊤ r := by
-  intro X sharedOwner1 sharedOwner2
-  change X.presheaf.germ ⊤ (genericPoint X) (by trivial)
-      ((Scheme.ΓSpecIso (.of R)).inv
-        ((Scheme.ΓSpecIso (.of R)).hom r)) =
-    X.germToFunctionField ⊤ r
-  change X.presheaf.germ ⊤ (genericPoint X) (by trivial)
-      ((Scheme.ΓSpecIso (.of R)).inv
-        ((Scheme.ΓSpecIso (.of R)).hom r)) =
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) r
-  exact congrArg (fun s ↦
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) s)
-      (Iso.hom_inv_id_apply (Scheme.ΓSpecIso (.of R)) r)
-
 /-- The normalization of the full local spectrum in the function field of a
 connected punctured cover, packaged as a finite-etale cover. -/
 noncomputable def connectedPuncturedCoverGenericNormalizationExtension
@@ -122,13 +52,9 @@ noncomputable def connectedPuncturedCoverGenericNormalizationExtension
     rw [hdim]
     norm_num
   letI : IsIntegrallyClosed R :=
-    EtaleFundamentalGroups.SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdim
+    _root_.isIntegrallyClosed_of_isRegularLocalRing R
   letI : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  letI : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   letI : IsIntegral U := isIntegral_of_isOpenImmersion j
   letI : IsNormalIntegral U := inferInstance
   letI : IsLocallyNoetherian U := inferInstance
@@ -205,7 +131,7 @@ noncomputable def connectedPuncturedCoverGenericNormalizationExtension
   letI : Module.Finite A CR := Module.Finite.trans R CR
   letI : Module.Finite A C := Module.Finite.equiv eC.symm.toLinearEquiv
   have hFiniteEtaleC : (algebraMap A C).FiniteEtale := by
-    rw [RingHom.finiteEtale_algebraMap_iff, Algebra.finiteEtale_iff]
+    rw [RingHom.finiteEtale_algebraMap_iff]
     exact ⟨inferInstance, inferInstance⟩
   have hApp : g.fromNormalization.appTop.hom.FiniteEtale := by
     change (g.fromNormalization.app (⊤ : X.Opens)).hom.FiniteEtale
@@ -234,13 +160,9 @@ noncomputable def
     rw [hdim]
     norm_num
   letI : IsIntegrallyClosed R :=
-    EtaleFundamentalGroups.SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdim
+    _root_.isIntegrallyClosed_of_isRegularLocalRing R
   letI : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  letI : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   letI : IsIntegral U := isIntegral_of_isOpenImmersion j
   letI : IsNormalIntegral U := inferInstance
   letI : IsLocallyNoetherian U := inferInstance
@@ -262,13 +184,9 @@ theorem hasPuncturedPurity_of_isRegularLocalRing_dimension_two
     rw [hdim]
     norm_num
   let : IsIntegrallyClosed R :=
-    EtaleFundamentalGroups.SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdim
+    _root_.isIntegrallyClosed_of_isRegularLocalRing R
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : ConnectedSpace U := inferInstance
   change (pullback j).EssSurj

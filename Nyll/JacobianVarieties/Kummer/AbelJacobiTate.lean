@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,12 +63,12 @@ theorem exists_abelJacobi_fullTate_equiv
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
  :
     let G := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut M₀.toBase ε) hD
@@ -79,18 +79,18 @@ theorem exists_abelJacobi_fullTate_equiv
           Multiplicative (ProCGroups.FullTateModule (G.AlgPoints hc K)),
         ∀ γ : Aut (FiniteEtale.fiber ξ),
           e (ProCGroups.Abelian.TopologicalAbelianization.mk _ γ) =
-            G.fundamentalGroupEquivFullTateAt hc (ξ ≫ aj.1)
-              (FiniteEtale.fundamentalGroupHom aj.1 ξ γ) := by
+            G.fundamentalGroupEquivFullTateAt hc (ξ ≫ aj.val)
+              (FiniteEtale.fundamentalGroupHom aj.val ξ γ) := by
   intro G hc Ω hΩ hsep ξ
   have : ConnectedSpace D.P :=
     GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
-  let eT := G.fundamentalGroupEquivFullTateAt hc (ξ ≫ aj.1)
-  have : IsMulCommutative (Aut (FiniteEtale.fiber (ξ ≫ aj.1))) :=
+  let eT := G.fundamentalGroupEquivFullTateAt hc (ξ ≫ aj.val)
+  have : IsMulCommutative (Aut (FiniteEtale.fiber (ξ ≫ aj.val))) :=
     ⟨⟨fun a b => eT.injective
       ((eT.map_mul a b).trans ((mul_comm (eT a) (eT b)).trans
         (eT.map_mul b a).symm))⟩⟩
   let f := ProCGroups.Abelian.TopologicalAbelianization.lift
-    (FiniteEtale.fundamentalGroupHom aj.1 ξ)
+    (FiniteEtale.fundamentalGroupHom aj.val ξ)
   have hf (n : ℕ+) :
       let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
       let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
@@ -99,7 +99,7 @@ theorem exists_abelJacobi_fullTate_equiv
     have hn : IsUnit ((n : ℕ) : K) := isUnit_iff_ne_zero.mpr
       (Nat.cast_ne_zero.mpr n.ne_zero)
     let A := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) K))
-    exact (bijective_constantH1Pullback_iff_abelianCharacterPullback aj.1 A ξ).mp
+    exact (bijective_constantH1Pullback_iff_abelianCharacterPullback aj.val A ξ).mp
       (abelJacobi_finiteH1Pullback_bijective M₀ ε D hD aj hclass n hn)
   have : TotallyDisconnectedSpace
       (TopologicalAbelianization (Aut (FiniteEtale.fiber ξ))) :=
@@ -128,12 +128,12 @@ theorem exists_abelJacobi_sigmaTate_equiv
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (sigma : Set ℕ)
     (hI : ∀ n : ProCGroups.sigmaTorsionIndices sigma, IsUnit ((n.val : ℕ) : K)) :
     let G := RepresentsRelSubPic.relativeGroupLaw
@@ -206,12 +206,12 @@ theorem exists_abelJacobi_sigma_pointedGaloisCover
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (sigma : Set ℕ)
     (hI : ∀ n : ProCGroups.sigmaTorsionIndices sigma, IsUnit ((n.val : ℕ) : K))
     (Ω : Type u) [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ M₀.C)
@@ -260,8 +260,8 @@ theorem exists_abelJacobi_sigma_pointedGaloisCover
         (ProCGroups.FiniteGroupClass.sigmaGroup sigma) π₁ᵉᵗ(ξ ≫ aj.val) :=
     { toMonoidHom := QuotientGroup.mk' _
       continuous_toFun := QuotientGroup.continuous_mk }
-  let ψ := φSigma.comp ((ContinuousMonoidHom.toContinuousMonoidHom E.symm).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom ET).comp qJ))
+  let ψ := φSigma.comp ((ContinuousMonoidHom.ofClass E.symm).comp
+    ((ContinuousMonoidHom.ofClass ET).comp qJ))
   have hψ : ψ.comp (FiniteEtale.fundamentalGroupHom aj.val ξ) = φ := by
     apply ContinuousMonoidHom.ext
     intro γ
@@ -304,12 +304,12 @@ theorem exists_abelJacobi_sigma_pullbackCover
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (sigma : Set ℕ)
     (hI : ∀ n : ProCGroups.sigmaTorsionIndices sigma, IsUnit ((n.val : ℕ) : K))
     (Ω : Type u) [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ M₀.C)

@@ -50,7 +50,8 @@ theorem integralClosure_inertia_fixed_finite_representatives
     ∃ E : FiniteGaloisIntermediateField K L,
       ∀ b ∈ s, ∃ bE : integralClosure A E,
         (IsScalarTower.toAlgHom A E L).mapIntegralClosure bE = b ∧
-        ∀ τ ∈ (Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure).inertia Gal(E/K),
+        ∀ τ ∈ (Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure.toRingHom).inertia
+            Gal(E/K),
           τ • bE = bE := by
   classical
   let t : Finset L := s.image (fun b : integralClosure A L => (b : L))

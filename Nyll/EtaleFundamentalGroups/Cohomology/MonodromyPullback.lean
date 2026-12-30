@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -23,6 +22,8 @@ fundamental groups induced by the scheme morphism.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -40,8 +41,8 @@ def finiteEtaleMapOfSheafPushforward (V : FiniteEtale Y) (W : FiniteEtale X)
     (α : (finiteEtaleSheaf Y).obj V ⟶
       (etaleSetPushforward f).obj ((finiteEtaleSheaf X).obj W)) :
     (FiniteEtale.pullback f).obj V ⟶ W := by
-  let a : (etaleBaseChange f).obj ((finiteEtaleToEtale Y).obj V) ⟶
-      (finiteEtaleToEtale X).obj W := Y.smallEtaleTopology.yonedaEquiv α
+  let a : (smallEtaleBaseChange f).obj ((finiteEtaleInclusion Y).obj V) ⟶
+      (finiteEtaleInclusion X).obj W := Y.smallEtaleTopology.yonedaEquiv α
   exact MorphismProperty.Over.homMk a.hom.left (Over.w a.hom)
 
 private theorem finiteEtaleMapOfSheafPushforward_naturality
@@ -55,7 +56,7 @@ private theorem finiteEtaleMapOfSheafPushforward_naturality
       finiteEtaleMapOfSheafPushforward f V W α ≫ w := by
   have he := congrArg Y.smallEtaleTopology.yonedaEquiv h
   have hl := Y.smallEtaleTopology.yonedaEquiv_naturality α
-    ((finiteEtaleToEtale Y).map v)
+    ((finiteEtaleInclusion Y).map v)
   have hr := Y.smallEtaleTopology.yonedaEquiv_comp α
     ((etaleSetPushforward f).map ((finiteEtaleSheaf X).map w))
   have he' := hl.trans (he.trans hr)

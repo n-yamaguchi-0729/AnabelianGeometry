@@ -1,13 +1,13 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CurvePrimeToCharTorsion
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TamePreimageCharacters
+public import Nyll.EtaleFundamentalGroups.Tame.TamePreimageCharacters
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.AbelianActions.TameAbelianProPComparison
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PerfectOpenCoverSquare
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenSubgroupFundamentalGroup
@@ -31,8 +31,6 @@ open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups EtaleFundamentalGro
 open ProCGroups ProCGroups.ProC ProCGroups.Abelian
 
 namespace AnabelianGeometry
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) {X : Scheme}
@@ -70,14 +68,14 @@ theorem isMulTorsionFree_tame_openSubgroup_abelianProP_of_isUnit
     exact e
   let q : Aut (FiniteEtale.fiber y) →ₜ* H.toSubgroup :=
     (ContinuousMonoidHom.restrictPreimage f H.toSubgroup).comp
-      (eP : Aut (FiniteEtale.fiber y) →ₜ* H.toSubgroup.comap f.toMonoidHom)
+      (ContinuousMonoidHom.ofClass eP)
   have hq : Function.Surjective q :=
     (ContinuousMonoidHom.restrictPreimage_surjective f
       (tameProjection_surjective M.toBase j η) H.toSubgroup).comp eP.surjective
   let χ : H.toSubgroup.comap f.toMonoidHom →ₜ*
       AbelianProPQuotient p (Aut (FiniteEtale.fiber y)) :=
     (AbelianProPQuotient.mk p _).comp
-      (eP.symm : H.toSubgroup.comap f.toMonoidHom →ₜ* Aut (FiniteEtale.fiber y))
+      (ContinuousMonoidHom.ofClass eP.symm)
   have hker : q.toMonoidHom.ker ≤
       AbelianProPQuotient.kernel p (Aut (FiniteEtale.fiber y)) := by
     intro b hb

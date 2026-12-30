@@ -105,7 +105,7 @@ private lemma tensorPiAlgEquiv_map {C D : CommAlgCat.{u} R} (n : ℕ) (g : C ⟶
       g.hom (tensorPiAlgEquiv C n z i) := by
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  | tmul c a => simp [tensorPiAlgEquiv]
+  | tmul c a => exact (map_smul g.hom (a i) c).symm
 
 private def homTensorPiEquiv (B C : CommAlgCat.{u} R) (n : ℕ) :
     (B ⟶ (MonoidalCategory.tensorRight (of R (Fin n → R))).obj C) ≃

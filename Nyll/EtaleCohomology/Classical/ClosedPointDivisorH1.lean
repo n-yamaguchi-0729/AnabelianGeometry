@@ -1,15 +1,16 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
+
 public import Nyll.EtaleCohomology.Classical.AlgebraicallyClosedCohomology
 public import Nyll.EtaleCohomology.Classical.CechH1Vanishing
 public import Nyll.EtaleCohomology.Classical.ClosedPointDivisorSheaf
-public import Nyll.EtaleCohomology.Classical.ClosedPushforward
 public import Nyll.EtaleCohomology.Classical.FreeAbelianCechOverlap
 public import Nyll.EtaleCohomology.Classical.FreeAbelianCechRelations
 public import Nyll.EtaleCohomology.Classical.FreeAbelianCechSheaves
@@ -23,6 +24,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.CategoryTheory.Whiskering
+import Nyll.EtaleCohomology.Sites.GaloisSections
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.ClosedPointDirectSumCohomology
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleCoefficientLift
 
 /-!
 # First cohomology of the closed-point divisor sheaf
@@ -30,7 +34,7 @@ public import Mathlib.CategoryTheory.Whiskering
 An actual free Čech cocycle is a section on the self-overlap of its cover.
 On a quasi-compact overlap this section has finite support among the
 original closed-point summands. Each projected cocycle has a primitive:
-the existing closed-pushforward comparison and separably closed field
+the Stacks integral pushforward comparison and separably closed field
 vanishing kill its obstruction in degree one. Their finite sum is a
 primitive of the original cocycle. The native Čech criterion then kills
 the original divisor-sheaf cohomology class.
@@ -48,6 +52,8 @@ universe u v w
 open AlgebraicGeometry CategoryTheory Limits Opposite Abelian
 
 namespace EtaleCohomology
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 private theorem exists_primitive_of_extOne_eq_zero
     {C : Type u} [Category.{v} C] [Abelian C] [hExt : HasExt.{w} C]
@@ -117,27 +123,32 @@ private theorem freeYoneda_closedPointDivisor_finiteSupport
   rfl
 
 private theorem closedPointDivisorSummand_H1_eq_zero
-    (X : Scheme.{u}) (x : closedPoints X) [IsSepClosed (X.residueField x.1)]
+    (X : Scheme.{u}) (x : closedPoints X) [IsSepClosed (X.residueField x.val)]
     (c : Sheaf.H.{u} (closedPointDivisorSummand X x) 1) : c = 0 := by
   have : IsClosedImmersion (closedPointResidueFieldMap X x) :=
     closedPointResidueFieldMap_isClosedImmersion X x
-  let F := (constantSheaf (Spec (X.residueField x.1)).smallEtaleTopology
+  let F := (constantSheaf (Spec (X.residueField x.val)).smallEtaleTopology
     AddCommGrpCat.{u}).obj (AddCommGrpCat.of (ULift.{u} ℤ))
-  let e := etaleAbelianCohomologyClosedPushforwardEquiv
-    (closedPointResidueFieldMap X x) F 1
-  let c' : Sheaf.H.{u}
-      ((etaleAbelianPushforward (closedPointResidueFieldMap X x)).obj F) 1 := c
-  have hc' : c' = 0 := e.injective
-    ((fieldSheafCohomology_eq_zero_of_isSepClosed
-      (X.residueField x.1) F 0 (e c')).trans e.map_zero.symm)
-  exact hc'
+  have hF : Subsingleton (Sheaf.H.{u} F 1) :=
+    subsingleton_of_forall_eq 0
+      (fieldSheafCohomology_eq_zero_of_isSepClosed (X.residueField x.val) F 0)
+  have := (subsingleton_smallEtaleSheafH_ulift_iff _ F 1).mpr hF
+  let e := Stacks.EtaleCohomology.sheafHSmallEtalePushforwardAddEquiv
+    (closedPointResidueFieldMap X x)
+    ((sheafCompose (Spec (X.residueField x.val)).smallEtaleTopology
+      AddCommGrpCat.uliftFunctor.{u + 1, u}).obj F) 1
+  -- Lifting coefficients postcomposes the presheaf, direct image precomposes it.
+  have : Subsingleton (Sheaf.H.{u} (closedPointDivisorSummand X x) 1) :=
+    (subsingleton_smallEtaleSheafH_ulift_iff X (closedPointDivisorSummand X x) 1).mp
+      e.symm.injective.subsingleton
+  exact Subsingleton.elim c 0
 
 /-- Every actual free Čech cocycle of the closed-point divisor sheaf on
 an affine surjective cover has a primitive. Only the actual finitely many
 projected closed-point cocycles are used. -/
 theorem closedPointDivisorSheaf_exists_freeCech_primitive
     (X : Scheme.{u}) [QuasiSeparatedSpace X]
-    (hres : ∀ x : closedPoints X, IsSepClosed (X.residueField x.1))
+    (hres : ∀ x : closedPoints X, IsSepClosed (X.residueField x.val))
     (V : X.Etale) (f : V ⟶ Scheme.Etale.mk (𝟙 X))
     [IsAffine V.left] [Surjective f.left]
     (z : (presheafToSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj
@@ -157,12 +168,8 @@ theorem closedPointDivisorSheaf_exists_freeCech_primitive
   let U : X.Etale := Scheme.Etale.mk (𝟙 X)
   let hU : IsTerminal U := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @AlgebraicGeometry.Etale) X
-  have hf : Sieve.generate (Presieve.singleton f) ∈ X.smallEtaleTopology U := by
-    have hc : Sieve.ofArrows (fun _ : PUnit.{u + 1} => V) (fun _ => f) ∈
-        X.smallEtaleTopology U := by
-      rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.iUnion_const]
-      exact Set.range_eq_univ.mpr f.left.surjective
-    simpa only [Sieve.ofArrows, Presieve.ofArrows_pUnit] using hc
+  have hf : Sieve.generate (Presieve.singleton f) ∈ X.smallEtaleTopology U :=
+    singleton_mem_smallEtaleTopology_of_surjective f f.left.surjective
   have : Epi K.g := freeAbelianSheafYoneda_map_epi_of_cover X.smallEtaleTopology f hf
   have : QuasiSeparatedSpace (Scheme.Etale.mk (𝟙 X)).left :=
     inferInstanceAs (QuasiSeparatedSpace X)
@@ -180,7 +187,7 @@ theorem closedPointDivisorSheaf_exists_freeCech_primitive
   have hprimitive (x : closedPoints X) :
       ∃ b : K.X₂ ⟶ closedPointDivisorSummand X x,
         K.f ≫ b = z ≫ closedPointDivisorSheafComponentProjection X x := by
-    have : IsSepClosed (X.residueField x.1) := hres x
+    have : IsSepClosed (X.residueField x.val) := hres x
     have hH (c : Ext.{u} K.X₃ (closedPointDivisorSummand X x) 1) : c = 0 := by
       let eH := sheafCohomologyTerminalEquiv X.smallEtaleTopology hU
         (closedPointDivisorSummand X x) 1
@@ -217,7 +224,7 @@ cohomology on a quasi-compact, quasi-separated scheme whose closed
 residue fields are separably closed. -/
 theorem closedPointDivisorSheaf_H1_eq_zero
     (X : Scheme.{u}) [CompactSpace X] [QuasiSeparatedSpace X]
-    (hres : ∀ x : closedPoints X, IsSepClosed (X.residueField x.1))
+    (hres : ∀ x : closedPoints X, IsSepClosed (X.residueField x.val))
     (c : Sheaf.H.{u} (closedPointDivisorSheaf X) 1) : c = 0 := by
   apply etaleSheafH1_eq_zero_of_affine_freeCech_primitives X (closedPointDivisorSheaf X)
     (fun V f hV hsurj z hz => ?_) c
@@ -235,9 +242,9 @@ theorem closedPointDivisorSheaf_H1_eq_zero_of_proper
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
   apply closedPointDivisorSheaf_H1_eq_zero X (fun x => ?_) c
-  have : IsAlgClosed (X.residueField x.1) := IsAlgClosed.of_ringEquiv k
-    (X.residueField x.1)
-    (residueFieldIsoBase f x.1 x.2).symm.commRingCatIsoToRingEquiv
+  have : IsAlgClosed (X.residueField x.val) := IsAlgClosed.of_ringEquiv k
+    (X.residueField x.val)
+    (residueFieldIsoBase f x.val x.property).symm.commRingCatIsoToRingEquiv
   infer_instance
 
 end EtaleCohomology

@@ -67,7 +67,7 @@ theorem geometricStalkFractionField_image_le_boundaryKernel
         (Spec.map (CommRingCat.ofHom φ)))))) :
     fundamentalGroupImageOfMorphism
         (StrictHenselian.geometricStalkFractionFieldToComplement D x φ) point ≤
-      (fundamentalGroupHom D.1.supportComplement.ι
+      (fundamentalGroupHom D.val.supportComplement.ι
         (point ≫ StrictHenselian.geometricStalkFractionFieldToComplement D x φ)).toMonoidHom.ker :=
     by
   let S := StrictHenselian.geometricStalk (Spec.map (CommRingCat.ofHom φ))
@@ -80,7 +80,7 @@ theorem geometricStalkFractionField_image_le_boundaryKernel
   let : Subsingleton π₁ᵉᵗ(point ≫ q) :=
     StrictHenselian.subsingleton_fundamentalGroup_geometricStalk
       (Spec.map (CommRingCat.ofHom φ)) (point ≫ q)
-  apply image_le_ker_of_trivial_factorization j D.1.supportComplement.ι q b _ point
+  apply image_le_ker_of_trivial_factorization j D.val.supportComplement.ι q b _ point
   have hcomp := Spec.map_comp
     (CommRingCat.ofHom (StrictHenselian.geometricStalkStructureMap φ))
     (CommRingCat.ofHom (algebraMap S (FractionRing S)))

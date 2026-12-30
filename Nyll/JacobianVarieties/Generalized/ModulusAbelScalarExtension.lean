@@ -45,18 +45,16 @@ theorem scalarExtensionPointIdeal_comap {T : Over (Spec (CommRingCat.of R'))}
       ((Category.assoc _ _ _).trans (Over.w P))).I.comap (κ c R' T.hom).inv =
       (RelEffCartierDiv.ofPoint c (P₀.left ≫ (modulusComplement i).ι)
         ((Category.assoc _ _ _).trans (Over.w P₀))).I := by
-  let c' := baseChange R c R'
-  let i' := modulusBaseChange c i (specMap R R')
+  intro c' i' P₀
   let x : SchemeHomOver T.hom ((modulusComplement i').ι ≫ c') := ⟨P.left, Over.w P⟩
-  let P₀ := modulusScalarExtensionPoint c i R' P
   let x₀ : SchemeHomOver (T.hom ≫ specMap R R') ((modulusComplement i).ι ≫ c) :=
     ⟨P₀.left, Over.w P₀⟩
   let xc : SchemeHomOver T.hom c' :=
-    ⟨x.1 ≫ (modulusComplement i').ι, (Category.assoc _ _ _).trans x.2⟩
+    ⟨x.val ≫ (modulusComplement i').ι, (Category.assoc _ _ _).trans x.property⟩
   let xc₀ : SchemeHomOver (T.hom ≫ specMap R R') c :=
-    ⟨x₀.1 ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans x₀.2⟩
-  have hgraph : graphOver c' xc.1 xc.2 ≫ (κ c R' T.hom).hom =
-      graphOver c xc₀.1 xc₀.2 := by
+    ⟨x₀.val ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans x₀.property⟩
+  have hgraph : graphOver c' xc.val xc.property ≫ (κ c R' T.hom).hom =
+      graphOver c xc₀.val xc₀.property := by
     apply pullback.hom_ext
     · rw [Category.assoc, κ_hom_fst, graphOver_fst_assoc, graphOver_fst]
       change (P.left ≫ (modulusComplement i').ι) ≫ pullback.fst c (specMap R R') =
@@ -66,11 +64,11 @@ theorem scalarExtensionPointIdeal_comap {T : Over (Spec (CommRingCat.of R'))}
         (modulusComplementBaseChangeMap_ι c i (specMap R R'))).symm.trans
           (Category.assoc _ _ _).symm
     · rw [Category.assoc, κ_hom_snd, graphOver_snd, graphOver_snd]
-  have hgraphInv : graphOver c xc₀.1 xc₀.2 ≫ (κ c R' T.hom).inv =
-      graphOver c' xc.1 xc.2 := by
+  have hgraphInv : graphOver c xc₀.val xc₀.property ≫ (κ c R' T.hom).inv =
+      graphOver c' xc.val xc.property := by
     rw [← hgraph, Category.assoc, Iso.hom_inv_id, Category.comp_id]
   exact ker_comap_eq_ker (κ c R' T.hom).inv
-    (graphOver c' xc.1 xc.2) (graphOver c xc₀.1 xc₀.2) hgraphInv
+    (graphOver c' xc.val xc.property) (graphOver c xc₀.val xc₀.property) hgraphInv
 
 /-- The canonical graph bundle and its normalization are preserved by scalar extension. -/
 def modulusCanonicalPointScalarExtensionIso {T : Over (Spec (CommRingCat.of R'))}

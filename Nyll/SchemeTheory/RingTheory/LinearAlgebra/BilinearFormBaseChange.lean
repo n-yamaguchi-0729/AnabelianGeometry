@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ theorem Nondegenerate.baseChange_of_injective [Finite ι] [IsDomain R] [IsDomain
     (B.baseChange A).Nondegenerate := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
-  apply nondegenerate_of_det_ne_zero (B.baseChange A) (b.baseChange A)
+  apply Nondegenerate.of_det_ne_zero (B.baseChange A) (b.baseChange A)
   rw [toMatrix_baseChange]
   change ((algebraMap R A).mapMatrix (LinearMap.BilinForm.toMatrix b B)).det ≠ 0
   rw [← RingHom.map_det]

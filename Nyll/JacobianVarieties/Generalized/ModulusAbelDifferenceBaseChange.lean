@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertFunctorFpqcGluing
 public import Nyll.JacobianVarieties.Generalized.CoefficientClassTower
 public import Nyll.JacobianVarieties.Generalized.ModulusTwoPointDifference
 public import Nyll.JacobianVarieties.Generalized.ModulusIdentityPointComparison
@@ -58,14 +59,7 @@ theorem classesPullback_modulusAbelPointClass
   have hp' : p' ≫ c' = T'.hom := (Category.assoc _ _ _).trans (Over.w P')
   let E := RelEffCartierDiv.ofPoint c p hp
   let E' := RelEffCartierDiv.ofPoint c' p' hp'
-  have hI : E.I.comap f = E'.I := by
-    change (graphOver c p hp).ker.comap f = (graphOver c' p' hp').ker
-    calc
-      _ = (pullback.fst f (graphOver c p hp)).ker :=
-        (Scheme.IdealSheafData.ker_fst_of_isClosedImmersion (graphOver c p hp) f).symm
-      _ = (h.isoPullback.hom ≫ pullback.fst f (graphOver c p hp)).ker :=
-        (Scheme.Hom.ker_comp_of_isIso h.isoPullback.hom _).symm
-      _ = _ := congrArg Scheme.Hom.ker h.isoPullback_hom_fst
+  have hI : E.I.comap f = E'.I := (Stacks.Hilbert.ker_of_isPullback h).symm
   rw [modulusAbelPointClass_eq_canonical, modulusAbelPointClass_eq_canonical]
   exact (RigidifiedLineBundle.classOf_eq_iff _ _).mpr
     ⟨RigidifiedLineBundle.ofInvertibleIdealPullbackIsoOfEq f g w

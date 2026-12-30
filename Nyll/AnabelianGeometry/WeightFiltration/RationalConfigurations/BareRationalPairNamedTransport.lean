@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -110,9 +110,9 @@ def RationalConfigurationNamedTransport
       (∀ (z : rootsOfUnity (n : ℕ) κ) x, f (z • x) = z • f x) ∧
       ∀ (g : Aut Ft) x, f (g • x) = g • f x
 
-/-- One fixed arithmetic isomorphism supplies simultaneous pair-cover comparisons
-for all exponents, without a residue or inertia-preservation hypothesis. -/
-theorem bare_rationalConfiguration_pair_namedCoverTransport
+/-- Inertia conjugacy and the residue identity for the same permutation of
+cusps give the named cover transport, with its two commuting actions. -/
+theorem rationalConfigurationNamedTransport_of_inertia_and_residues
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
     (s t : Finset (Projectivization k (k × k))) (hs : 3 ≤ s.card) (ht : 3 ≤ t.card)
@@ -121,50 +121,28 @@ theorem bare_rationalConfiguration_pair_namedCoverTransport
     [Algebra (originalFieldGeometricScheme k κ t).functionField Ω₂]
     [IsAlgClosure (originalFieldGeometricScheme k κ s).functionField Ω₁]
     [IsAlgClosure (originalFieldGeometricScheme k κ t).functionField Ω₂]
-    (eP : rationalConfigurationArithmeticGroup k κ s Ω₁ ≃ₜ*
-      rationalConfigurationArithmeticGroup k κ t Ω₂)
-    (hP : ∀ γ,
-      arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen t).ι ≫ π k 1)
-        (rationalConfigurationArithmeticBasePoint k κ t Ω₂) (eP γ) =
-      arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen s).ι ≫ π k 1)
-        (rationalConfigurationArithmeticBasePoint k κ s Ω₁) γ) :
-    ∃ eΔ : rationalConfigurationGeometricGroup k κ s Ω₁ ≃ₜ*
-        rationalConfigurationGeometricGroup k κ t Ω₂,
-      (∀ v, rationalConfigurationGeometricInclusion k κ t Ω₂ (eΔ v) =
-        eP (rationalConfigurationGeometricInclusion k κ s Ω₁ v)) ∧
-      ∃ σ : s ≃ t,
-        (∀ p : s, ∃ a : rationalConfigurationGeometricGroup k κ t Ω₂,
-          (rationalConfigurationChosenInertia k κ s Ω₁
-            (rationalConfigurationBoundaryPlace k κ s p)).map eΔ.toMonoidHom =
-          (rationalConfigurationChosenInertia k κ t Ω₂
-            (rationalConfigurationBoundaryPlace k κ t (σ p))).map
-              (MulAut.conj a).toMonoidHom) ∧
-        ∀ a b : s, ∃ f g : RatFunc k, f ≠ 0 ∧ g ≠ 0 ∧
-          ∀ (n : ℕ+) (hn : IsUnit ((n : ℕ) : κ)),
-            ∃ ws : Pic0.openKummerUnits κ (RatFunc κ)
-              ((projectiveLineRatFuncModel κ).openBoundaryPlaces
-                (rationalConfigurationBaseChangeChart k κ s)) n,
-            ∃ wt : Pic0.openKummerUnits κ (RatFunc κ)
-              ((projectiveLineRatFuncModel κ).openBoundaryPlaces
-                (rationalConfigurationBaseChangeChart k κ t)) n,
-              (ws.val : RatFunc κ) = algebraMap (RatFunc k) (RatFunc κ) f ∧
-              (wt.val : RatFunc κ) = algebraMap (RatFunc k) (RatFunc κ) g ∧
-              (∀ x : s, rationalConfigurationNamedResidue k κ s Ω₁ n hn ws
-                (rationalConfigurationBoundaryPlace k κ s x) =
-                  (if x = a then 1 else 0) - (if x = b then 1 else 0)) ∧
-              (∀ p, rationalConfigurationNamedResidue k κ t Ω₂ n hn wt p =
-                rationalConfigurationNamedResidue k κ s Ω₁ n hn ws
-                  (rationalConfigurationBoundaryPlaceEquiv k κ s
-                    (σ.symm ((rationalConfigurationBoundaryPlaceEquiv k κ t).symm p)))) ∧
-              RationalConfigurationNamedTransport k κ s t Ω₁ Ω₂ n hn ws wt eΔ := by
+    (n : ℕ+) (hn : IsUnit ((n : ℕ) : κ))
+    (ws : Pic0.openKummerUnits κ (RatFunc κ)
+      ((projectiveLineRatFuncModel κ).openBoundaryPlaces
+        (rationalConfigurationBaseChangeChart k κ s)) n)
+    (wt : Pic0.openKummerUnits κ (RatFunc κ)
+      ((projectiveLineRatFuncModel κ).openBoundaryPlaces
+        (rationalConfigurationBaseChangeChart k κ t)) n)
+    (eΔ : rationalConfigurationGeometricGroup k κ s Ω₁ ≃ₜ*
+      rationalConfigurationGeometricGroup k κ t Ω₂)
+    (σ : s ≃ t)
+    (hI : ∀ p : s, ∃ a : rationalConfigurationGeometricGroup k κ t Ω₂,
+      (rationalConfigurationChosenInertia k κ s Ω₁
+        (rationalConfigurationBoundaryPlace k κ s p)).map eΔ.toMonoidHom =
+      (rationalConfigurationChosenInertia k κ t Ω₂
+        (rationalConfigurationBoundaryPlace k κ t (σ p))).map
+          (MulAut.conj a).toMonoidHom)
+    (hres : ∀ p, rationalConfigurationNamedResidue k κ t Ω₂ n hn wt p =
+      rationalConfigurationNamedResidue k κ s Ω₁ n hn ws
+        (rationalConfigurationBoundaryPlaceEquiv k κ s
+          (σ.symm ((rationalConfigurationBoundaryPlaceEquiv k κ t).symm p)))) :
+    RationalConfigurationNamedTransport k κ s t Ω₁ Ω₂ n hn ws wt eΔ := by
   classical
-  obtain ⟨eΔ, heΔ, σ, hI, hpair⟩ :=
-    bare_rationalConfiguration_pair_namedResidues k κ s t hs ht Ω₁ Ω₂ eP hP
-  refine ⟨eΔ, heΔ, σ, hI, fun a b => ?_⟩
-  obtain ⟨f, g, hf, hg, hfg⟩ := hpair a b
-  refine ⟨f, g, hf, hg, fun n hn => ?_⟩
-  obtain ⟨ws, wt, hws, hwt, hvector, hres⟩ := hfg n hn
-  refine ⟨ws, wt, hws, hwt, hvector, hres, ?_⟩
   let M := projectiveLineRatFuncModel κ
   let U₁ := originalFieldGeometricScheme k κ s
   let U₂ := originalFieldGeometricScheme k κ t
@@ -236,5 +214,63 @@ theorem bare_rationalConfiguration_pair_namedCoverTransport
     n hn (genusFF_ratFunc_eq_zero_of_isAlgClosed κ) ws wt e
     (Classical.choice (inferInstance : Nonempty (M.openBoundaryPlaces j₂)))
     eΔ hactual hres
+
+/-- One fixed arithmetic isomorphism supplies simultaneous pair-cover comparisons
+for all exponents, without a residue or inertia-preservation hypothesis. -/
+theorem bare_rationalConfiguration_pair_namedCoverTransport
+    (k κ : Type) [Field k] [CharZero k] [Field.FG k]
+    [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
+    (s t : Finset (Projectivization k (k × k))) (hs : 3 ≤ s.card) (ht : 3 ≤ t.card)
+    (Ω₁ Ω₂ : Type) [Field Ω₁] [Field Ω₂] [IsAlgClosed Ω₁] [IsAlgClosed Ω₂]
+    [Algebra (originalFieldGeometricScheme k κ s).functionField Ω₁]
+    [Algebra (originalFieldGeometricScheme k κ t).functionField Ω₂]
+    [IsAlgClosure (originalFieldGeometricScheme k κ s).functionField Ω₁]
+    [IsAlgClosure (originalFieldGeometricScheme k κ t).functionField Ω₂]
+    (eP : rationalConfigurationArithmeticGroup k κ s Ω₁ ≃ₜ*
+      rationalConfigurationArithmeticGroup k κ t Ω₂)
+    (hP : ∀ γ,
+      arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen t).ι ≫ π k 1)
+        (rationalConfigurationArithmeticBasePoint k κ t Ω₂) (eP γ) =
+      arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen s).ι ≫ π k 1)
+        (rationalConfigurationArithmeticBasePoint k κ s Ω₁) γ) :
+    ∃ eΔ : rationalConfigurationGeometricGroup k κ s Ω₁ ≃ₜ*
+        rationalConfigurationGeometricGroup k κ t Ω₂,
+      (∀ v, rationalConfigurationGeometricInclusion k κ t Ω₂ (eΔ v) =
+        eP (rationalConfigurationGeometricInclusion k κ s Ω₁ v)) ∧
+      ∃ σ : s ≃ t,
+        (∀ p : s, ∃ a : rationalConfigurationGeometricGroup k κ t Ω₂,
+          (rationalConfigurationChosenInertia k κ s Ω₁
+            (rationalConfigurationBoundaryPlace k κ s p)).map eΔ.toMonoidHom =
+          (rationalConfigurationChosenInertia k κ t Ω₂
+            (rationalConfigurationBoundaryPlace k κ t (σ p))).map
+              (MulAut.conj a).toMonoidHom) ∧
+        ∀ a b : s, ∃ f g : RatFunc k, f ≠ 0 ∧ g ≠ 0 ∧
+          ∀ (n : ℕ+) (hn : IsUnit ((n : ℕ) : κ)),
+            ∃ ws : Pic0.openKummerUnits κ (RatFunc κ)
+              ((projectiveLineRatFuncModel κ).openBoundaryPlaces
+                (rationalConfigurationBaseChangeChart k κ s)) n,
+            ∃ wt : Pic0.openKummerUnits κ (RatFunc κ)
+              ((projectiveLineRatFuncModel κ).openBoundaryPlaces
+                (rationalConfigurationBaseChangeChart k κ t)) n,
+              (ws.val : RatFunc κ) = algebraMap (RatFunc k) (RatFunc κ) f ∧
+              (wt.val : RatFunc κ) = algebraMap (RatFunc k) (RatFunc κ) g ∧
+              (∀ x : s, rationalConfigurationNamedResidue k κ s Ω₁ n hn ws
+                (rationalConfigurationBoundaryPlace k κ s x) =
+                  (if x = a then 1 else 0) - (if x = b then 1 else 0)) ∧
+              (∀ p, rationalConfigurationNamedResidue k κ t Ω₂ n hn wt p =
+                rationalConfigurationNamedResidue k κ s Ω₁ n hn ws
+                  (rationalConfigurationBoundaryPlaceEquiv k κ s
+                    (σ.symm ((rationalConfigurationBoundaryPlaceEquiv k κ t).symm p)))) ∧
+              RationalConfigurationNamedTransport k κ s t Ω₁ Ω₂ n hn ws wt eΔ := by
+  classical
+  obtain ⟨eΔ, heΔ, σ, hI, hpair⟩ :=
+    bare_rationalConfiguration_pair_namedResidues k κ s t hs ht Ω₁ Ω₂ eP hP
+  refine ⟨eΔ, heΔ, σ, hI, fun a b => ?_⟩
+  obtain ⟨f, g, hf, hg, hfg⟩ := hpair a b
+  refine ⟨f, g, hf, hg, fun n hn => ?_⟩
+  obtain ⟨ws, wt, hws, hwt, hvector, hres⟩ := hfg n hn
+  refine ⟨ws, wt, hws, hwt, hvector, hres, ?_⟩
+  exact rationalConfigurationNamedTransport_of_inertia_and_residues k κ s t hs ht
+    Ω₁ Ω₂ n hn ws wt eΔ σ hI hres
 
 end AnabelianGeometry.WeightFiltration

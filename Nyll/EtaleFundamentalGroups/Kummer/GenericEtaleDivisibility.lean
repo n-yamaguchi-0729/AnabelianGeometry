@@ -36,9 +36,7 @@ noncomputable section
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve TopologicalSpace
 open CategoryTheory.PreGaloisCategory
 open AlgebraicCurves.Models.Proofs
-open
-  CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-open AlgebraicCurve.CurveModel.ModelIndepSol
+open AlgebraicCurve.CurveModel
 open
   CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite.AlgebraicCurve
 
@@ -110,15 +108,15 @@ private theorem ord_dvd_of_model_root
   intro v
   let x := M.pointEquivPlace.symm v
   let W : FiniteEtale M.C := FiniteEtale.mk d
-  obtain ⟨y₀, hy₀⟩ := d.surjective (x.1 (IsLocalRing.closedPoint K))
-  obtain ⟨z, _, _⟩ := Scheme.Pullback.exists_preimage_pullback (f := d) (g := x.1) y₀
+  obtain ⟨y₀, hy₀⟩ := d.surjective (x.val (IsLocalRing.closedPoint K))
+  obtain ⟨z, _, _⟩ := Scheme.Pullback.exists_preimage_pullback (f := d) (g := x.val) y₀
     (IsLocalRing.closedPoint K) hy₀
-  let yHom : Over.mk x.1 ⟶ W.toComma :=
-    FiniteEtale.fiberObjEquivHom x.1 W z
+  let yHom : Over.mk x.val ⟶ W.toComma :=
+    FiniteEtale.fiberObjEquivHom x.val W z
   let yArrow : Spec (.of K) ⟶ N.C := yHom.left
-  have hyArrow : yArrow ≫ d = x.1 := yHom.w
+  have hyArrow : yArrow ≫ d = x.val := yHom.w
   let y : {q : Spec (.of K) ⟶ N.C // q ≫ N.toBase = 𝟙 _} :=
-    ⟨yArrow, by rw [← hd, ← Category.assoc, hyArrow]; exact x.2⟩
+    ⟨yArrow, by rw [← hd, ← Category.assoc, hyArrow]; exact x.property⟩
   let w : Place K E := N.pointEquivPlace y
   have hw : w.restrictAlong φ hφ = v := by
     apply M.pointEquivPlace.symm.injective

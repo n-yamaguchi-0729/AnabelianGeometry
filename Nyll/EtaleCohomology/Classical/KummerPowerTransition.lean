@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,15 +52,6 @@ def etaleKummerPowerTransition (X : Scheme.{u}) (n m : ℕ) :
     (etaleMultiplicativeGroupPower X n) (etaleMultiplicativeGroupPower X m)
     (𝟙 _) (by exact powerTransition_square X n m)
 
-/-- Inclusion in Gm identifies the kernel transition with the original
-m-th power map, without replacing the kernel sheaves. -/
-theorem etaleKummerPowerTransition_ι (X : Scheme.{u}) (n m : ℕ) :
-    etaleKummerPowerTransition X n m ≫
-      kernel.ι (etaleMultiplicativeGroupPower X n) =
-    kernel.ι (etaleMultiplicativeGroupPower X (n * m)) ≫
-      etaleMultiplicativeGroupPower X m :=
-  kernel.lift_ι _ _ _
-
 /-- The original Kummer power transition as a morphism of the original
 short complexes. The right-hand unit map is the identity. -/
 def etaleKummerPowerTransitionComplex (X : Scheme.{u}) (n m : ℕ) :
@@ -68,7 +59,7 @@ def etaleKummerPowerTransitionComplex (X : Scheme.{u}) (n m : ℕ) :
   τ₁ := etaleKummerPowerTransition X n m
   τ₂ := etaleMultiplicativeGroupPower X m
   τ₃ := 𝟙 _
-  comm₁₂ := etaleKummerPowerTransition_ι X n m
+  comm₁₂ := kernel.lift_ι _ _ _
   comm₂₃ := by exact (powerTransition_square X n m).symm
 
 /-- Every actual Kummer connecting homomorphism commutes with exponent

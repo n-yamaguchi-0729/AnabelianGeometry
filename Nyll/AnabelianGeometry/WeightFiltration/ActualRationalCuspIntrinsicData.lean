@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -72,7 +72,7 @@ variable
     (hbase : j ≫ M.toBase = Limits.pullback.fst (specMap k κ) (i ≫ c))
     [Algebra (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
     [Algebra (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω] [Algebra (RatFunc κ) Ω]
     [IsScalarTower (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω]
@@ -115,7 +115,7 @@ theorem actual_rationalCusp_intrinsic_cyclotomic_data
     (hπ : DenseRange (eC.hom ≫ Limits.pullback.fst c (specMap k κ)))
     (e0 : RatFunc k ≃+* C.functionField)
     (hchart : ∀ x : RatFunc k,
-      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).functionFieldMap hπ (e0 x) =
+      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).denseFieldMap hπ (e0 x) =
         M.ffEquiv (algebraMap (RatFunc k) (RatFunc κ) x))
     (p : M.openBoundaryPlaces j)
     (hord : ∀ x : RatFunc k,
@@ -154,12 +154,7 @@ theorem actual_rationalCusp_intrinsic_cyclotomic_data
     let J : ClosedSubgroup (Aut (fiber (xi ≫ Limits.pullback.snd (specMap k κ) (i ≫ c)))) :=
       ⟨a.toMonoidHom.range, a.continuous_toFun.isClosedMap.isClosed_range⟩
     have hJrange : (J : Subgroup _) = psi.toMonoidHom.range.map ι.toMonoidHom := by
-      ext y
-      constructor
-      · rintro ⟨t, rfl⟩
-        exact ⟨psi t, ⟨t, rfl⟩, rfl⟩
-      · rintro ⟨v, ⟨t, rfl⟩, rfl⟩
-        exact ⟨t, rfl⟩
+      exact MonoidHom.range_comp ι.toMonoidHom psi.toMonoidHom
     have hJI : (J : Subgroup _) =
         (genericPlaceInertia (Limits.pullback (specMap k κ) (i ≫ c)) p.val (Q p)).map
           ι.toMonoidHom := by

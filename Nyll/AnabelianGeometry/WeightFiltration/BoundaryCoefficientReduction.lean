@@ -29,6 +29,8 @@ open scoped BigOperators
 
 namespace AnabelianGeometry.WeightFiltration
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 /-- Coordinatewise reduction preserves the sum-zero boundary relation. -/
 def boundaryResidueReduce {ι : Type*} [Fintype ι] {m n : ℕ+}
     (h : (m : ℕ) ∣ (n : ℕ)) :

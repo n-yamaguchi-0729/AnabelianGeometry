@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,7 +57,8 @@ private theorem integralClosure_etale_of_range_eq
         congrArg (algebraMap F L)
           ((he (e.symm a)).symm.trans (congrArg Subtype.val (e.apply_symm_apply a)))
       _ = algebraMap V L a := (IsScalarTower.algebraMap_apply V F L a).symm
-  exact integralClosure_etale_of_baseRingEquiv e.symm hmap hEtale
+  exact integralClosure_etale_of_baseAndAmbientEquiv e.symm
+    (RingEquiv.refl L) hmap.symm hEtale
 
 /-- Every original function-field place of an actual connected finite
 étale cover of a smooth proper curve has ramification index one. -/

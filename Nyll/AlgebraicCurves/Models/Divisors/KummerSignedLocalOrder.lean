@@ -51,34 +51,34 @@ coefficients, its generic radicand has order equal to the difference of actual C
 multiplicities at the closed point. -/
 theorem ord_signedRootEquation_of_affineGenerators
     (P Q : M.C.IdealSheafData) (hP : P.IsInvertible) (hQ : Q.IsInvertible)
-    (U : M.C.affineOpens) [Nonempty U.1] [Nonempty (j ⁻¹ᵁ U.1)]
-    (x : closedPoints M.C) (hx : x.val ∈ U.1)
-    (bP bQ : Γ(M.C, U.1)) (eqP : P.ideal U = Ideal.span {bP})
+    (U : M.C.affineOpens) [Nonempty U.val] [Nonempty (j ⁻¹ᵁ U.val)]
+    (x : closedPoints M.C) (hx : x.val ∈ U.val)
+    (bP bQ : Γ(M.C, U.val)) (eqP : P.ideal U = Ideal.span {bP})
     (eqQ : Q.ideal U = Ideal.span {bQ})
-    (a : Γ(X, j ⁻¹ᵁ U.1)) (ha : a * j.app U.1 bP = j.app U.1 bQ) :
+    (a : Γ(X, j ⁻¹ᵁ U.val)) (ha : a * j.app U.val bP = j.app U.val bQ) :
     (M.placeOfPoint x).ord
       ((M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion).symm
-        (X.germToFunctionField (j ⁻¹ᵁ U.1) a)) =
+        (X.germToFunctionField (j ⁻¹ᵁ U.val) a)) =
       (M.cartierMultiplicity Q hQ x : ℤ) - (M.cartierMultiplicity P hP x : ℤ) := by
   let hj : DenseRange j := j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j
   let E := M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion
-  let s := M.C.presheaf.germ U.1 x.val hx
-  let G : Γ(X, j ⁻¹ᵁ U.1) →+* F := E.symm.toRingHom.comp
-    (X.germToFunctionField (j ⁻¹ᵁ U.1)).hom
-  let h : Γ(M.C, U.1) →+* F := M.ffEquiv.symm.toRingHom.comp (M.C.germToFunctionField U.1).hom
-  have hApp (b : Γ(M.C, U.1)) : G (j.app U.1 b) = h b := by
+  let s := M.C.presheaf.germ U.val x.val hx
+  let G : Γ(X, j ⁻¹ᵁ U.val) →+* F := E.symm.toRingHom.comp
+    (X.germToFunctionField (j ⁻¹ᵁ U.val)).hom
+  let h : Γ(M.C, U.val) →+* F := M.ffEquiv.symm.toRingHom.comp (M.C.germToFunctionField U.val).hom
+  have hApp (b : Γ(M.C, U.val)) : G (j.app U.val b) = h b := by
     apply E.injective
-    change E (E.symm (X.germToFunctionField (j ⁻¹ᵁ U.1) (j.app U.1 b))) =
-      j.functionFieldMap hj (M.ffEquiv (M.ffEquiv.symm (M.C.germToFunctionField U.1 b)))
+    change E (E.symm (X.germToFunctionField (j ⁻¹ᵁ U.val) (j.app U.val b))) =
+      j.denseFieldMap hj (M.ffEquiv (M.ffEquiv.symm (M.C.germToFunctionField U.val b)))
     rw [E.apply_symm_apply, M.ffEquiv.apply_symm_apply]
-    exact (DFunLike.congr_fun (j.functionFieldMap_comp_germToFunctionField hj U.1) b).symm
-  have hs (I : M.C.IdealSheafData) (b : Γ(M.C, U.1)) (hb : I.ideal U = Ideal.span {b}) :
+    exact (DFunLike.congr_fun (j.functionFieldMap_comp_germToFunctionField hj U.val) b).symm
+  have hs (I : M.C.IdealSheafData) (b : Γ(M.C, U.val)) (hb : I.ideal U = Ideal.span {b}) :
       I.stalkIdeal x.val = Ideal.span {s b} := by
     rw [I.stalkIdeal_eq_map_ideal x.val U hx, hb, Ideal.map_span, Set.image_singleton]
   have hn : h bP ≠ 0 := by
     have h0 := M.stalkGenerator_function_ne_zero P hP x (s bP) (hs P bP eqP)
     change M.ffEquiv.symm (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField
-      (M.C.presheaf.germ U.1 x.val hx bP)) ≠ 0 at h0
+      (M.C.presheaf.germ U.val x.val hx bP)) ≠ 0 at h0
     rw [M.C.algebraMap_germ_eq_germToFunctionField hx] at h0
     exact h0
   have hmul := congrArg G ha
@@ -88,9 +88,9 @@ theorem ord_signedRootEquation_of_affineGenerators
     (hs Q bQ eqQ) (hs P bP eqP)
   change (M.placeOfPoint x).ord
     (M.ffEquiv.symm (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField
-      (M.C.presheaf.germ U.1 x.val hx bQ)) /
+      (M.C.presheaf.germ U.val x.val hx bQ)) /
       M.ffEquiv.symm (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField
-        (M.C.presheaf.germ U.1 x.val hx bP))) = _ at ho
+        (M.C.presheaf.germ U.val x.val hx bP))) = _ at ho
   rw [M.C.algebraMap_germ_eq_germToFunctionField hx,
     M.C.algebraMap_germ_eq_germToFunctionField hx] at ho
   change (M.placeOfPoint x).ord (G a) = _
@@ -105,38 +105,39 @@ theorem ord_signedRootEquation_baseChange
     (openFibre : X ⟶ U₀) (hcomm : openFibre ≫ puncture = j ≫ closedFibre)
     (P Q : T.IdealSheafData)
     (hP : (P.comap closedFibre).IsInvertible) (hQ : (Q.comap closedFibre).IsInvertible)
-    (V₀ : T.affineOpens) (V : M.C.affineOpens) (hV : V.1 ≤ closedFibre ⁻¹ᵁ V₀.1)
-    [Nonempty V.1] [Nonempty (j ⁻¹ᵁ V.1)] (x : closedPoints M.C) (hx : x.val ∈ V.1)
-    (bP bQ : Γ(T, V₀.1)) (eqP : P.ideal V₀ = Ideal.span {bP}) (eqQ : Q.ideal V₀ = Ideal.span {bQ})
-    (a : Γ(U₀, puncture ⁻¹ᵁ V₀.1)) (ha : a * puncture.app V₀.1 bP = puncture.app V₀.1 bQ) :
-    let W := j ⁻¹ᵁ V.1
-    let hW : W ≤ openFibre ⁻¹ᵁ puncture ⁻¹ᵁ V₀.1 := by
+    (V₀ : T.affineOpens) (V : M.C.affineOpens) (hV : V.val ≤ closedFibre ⁻¹ᵁ V₀.val)
+    [Nonempty V.val] [Nonempty (j ⁻¹ᵁ V.val)] (x : closedPoints M.C) (hx : x.val ∈ V.val)
+    (bP bQ : Γ(T, V₀.val)) (eqP : P.ideal V₀ = Ideal.span {bP}) (eqQ : Q.ideal V₀ = Ideal.span {bQ})
+    (a : Γ(U₀, puncture ⁻¹ᵁ V₀.val)) (ha : a * puncture.app V₀.val bP = puncture.app V₀.val bQ) :
+    let W := j ⁻¹ᵁ V.val
+    let hW : W ≤ openFibre ⁻¹ᵁ puncture ⁻¹ᵁ V₀.val := by
       rw [← Scheme.Hom.comp_preimage, hcomm, Scheme.Hom.comp_preimage]
       exact (Opens.map j.base).monotone hV
-    let g := openFibre.appLE (puncture ⁻¹ᵁ V₀.1) W hW
+    let g := openFibre.appLE (puncture ⁻¹ᵁ V₀.val) W hW
     (M.placeOfPoint x).ord
       ((M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion).symm
         (X.germToFunctionField W (g a))) =
       (M.cartierMultiplicity (Q.comap closedFibre) hQ x : ℤ) -
         (M.cartierMultiplicity (P.comap closedFibre) hP x : ℤ) := by
   intro W hW g
-  let c := closedFibre.appLE V₀.1 V.1 hV
-  have hc : puncture.app V₀.1 ≫ g = c ≫ j.app V.1 := by
+  let c := closedFibre.appLE V₀.val V.val hV
+  have hc : puncture.app V₀.val ≫ g = c ≫ j.app V.val := by
     symm
     calc
-      _ = (j ≫ closedFibre).appLE V₀.1 W ((Opens.map j.base).monotone hV) := by
-        change closedFibre.appLE V₀.1 V.1 hV ≫ j.app V.1 = _
+      _ = (j ≫ closedFibre).appLE V₀.val W ((Opens.map j.base).monotone hV) := by
+        change closedFibre.appLE V₀.val V.val hV ≫ j.app V.val = _
         rw [j.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
-      _ = (openFibre ≫ puncture).appLE V₀.1 W hW :=
-        Scheme.Hom.appLE_congr_hom hcomm.symm V₀.1 W _ _
+      _ = (openFibre ≫ puncture).appLE V₀.val W hW :=
+        Scheme.Hom.appLE_congr_hom hcomm.symm V₀.val W _ _
       _ = _ := Scheme.Hom.comp_appLE _ _ _ _ _
-  have hc' (b : Γ(T, V₀.1)) : g (puncture.app V₀.1 b) = j.app V.1 (c b) :=
+  have hc' (b : Γ(T, V₀.val)) : g (puncture.app V₀.val b) = j.app V.val (c b) :=
     ConcreteCategory.congr_hom hc b
   have hmul := congrArg g.hom ha
   rw [map_mul, hc', hc'] at hmul
-  have hGen (I : T.IdealSheafData) (b : Γ(T, V₀.1)) (hb : I.ideal V₀ = Ideal.span {b}) :
+  have hGen (I : T.IdealSheafData) (b : Γ(T, V₀.val)) (hb : I.ideal V₀ = Ideal.span {b}) :
       (I.comap closedFibre).ideal V = Ideal.span {c b} := by
-    rw [I.ideal_comap_of_le closedFibre V₀ V hV, hb, Ideal.map_span, Set.image_singleton]
+    rw [Stacks.IdealSheaf.ideal_comap_appLE I closedFibre V₀ V hV, hb, Ideal.map_span,
+      Set.image_singleton]
   exact M.ord_signedRootEquation_of_affineGenerators j _ _ hP hQ V x hx
     (c bP) (c bQ) (hGen P bP eqP) (hGen Q bQ eqQ) (g a) hmul
 

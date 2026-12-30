@@ -96,7 +96,7 @@ theorem abelJacobi_geometricPoint_injective_of_genus_pos
   let b := Spec.map (CommRingCat.ofHom (algebraMap k Ω))
   let Y := pullback c b
   let d : Y ⟶ Spec (CommRingCat.of Ω) := pullback.snd c b
-  have : IsIntegral Y := isIntegral_pullback_Spec_field k c b
+  have : IsIntegral Y := isIntegral_pullback_Spec_field b
   let F := Y.functionField
   let : Algebra Ω F := (baseToFunctionField d).toAlgebra
   obtain ⟨hcurve, hft⟩ := literalCurveModel_functionField_properties d

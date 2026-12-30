@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,8 +41,6 @@ open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 
 /-- A positive-genus curve with nonempty boundary admits an actual proper
 Galois cover of prime degree invertible in the coefficient field, with at
@@ -70,10 +68,8 @@ theorem exists_primeDegree_boundary_growing_cover_of_isUnit
     exists_primeDegree_finiteEtale_cover_of_genus_pos_of_isUnit M hg ξ p hp hunit
   have : IsGalois W := hW
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
   let : Algebra K W.left.functionField :=
@@ -162,14 +158,12 @@ theorem exists_primeDegree_properCurve_cover
       M.ffEquiv M.ffEquiv_algebraMap
   obtain ⟨ε⟩ := M.nonempty_rationalPoint
   obtain ⟨W, hW, _ξW, _hξW, hWdegree⟩ :=
-    exists_primeDegree_finiteEtale_cover_of_genus_pos M hg ε.1 p hp
+    exists_primeDegree_finiteEtale_cover_of_genus_pos M hg ε.val p hp
   have : IsGalois W := hW
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
   let : Algebra K W.left.functionField :=
     (baseToFunctionField (show W.left ⟶ Spec (.of K) from W.hom ≫ M.toBase)).toAlgebra
@@ -190,8 +184,8 @@ theorem exists_primeDegree_properCurve_cover
       finrankAlong_openCover_eq_actual M N (𝟙 M.C) W d hd d.surjective i.inv hsquare
     _ = Nat.card (Aut W) :=
       (natCard_finiteEtaleAut_eq_finrank_functionField_of_isGalois W hW).symm
-    _ = Nat.card ((FiniteEtale.fiber ε.1).obj W) :=
-      (isGalois_iff_card_aut_eq_card_fiber (FiniteEtale.fiber ε.1) W).mp hW
+    _ = Nat.card ((FiniteEtale.fiber ε.val).obj W) :=
+      (isGalois_iff_card_aut_eq_card_fiber (FiniteEtale.fiber ε.val) W).mp hW
     _ = p := hWdegree
 
 /-- Proper hyperbolic curves admit actual finite étale covers with genus

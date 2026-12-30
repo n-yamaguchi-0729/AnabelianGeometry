@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.NormalDomainRoot
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootDivisorNormalization
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothBaseChange
@@ -17,9 +18,7 @@ public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.Basic
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.RegularBoundaryPurity
 public import Nyll.SchemeTheory.RingTheory.Descent.EtalePrimeLocalization
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.PrimeFractionRing
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRFiniteEtaleAlgebra
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularRingIntegralClosure
-public import Nyll.SchemeTheory.RingTheory.Smooth.RegularBase
+public import StacksFrontier.RingTheory.Smooth.RegularRing
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Defs
@@ -27,6 +26,7 @@ public import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # Extending a generic cover on a smooth affine chart
@@ -63,36 +63,18 @@ namespace EtaleFundamentalGroups.Kummer
 
 universe u
 
-private theorem charZero_residueField_of_uniformizer
-    (B V : Type u) [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
-    [CommRing V] [IsLocalRing V] [Algebra B V]
-    [CharZero (IsLocalRing.ResidueField B)]
-    (π : B) (hπ : Prime π)
-    (hπV : algebraMap B V π ∈ IsLocalRing.maximalIdeal V) :
-    CharZero (IsLocalRing.ResidueField V) := by
-  let f : B →+* IsLocalRing.ResidueField V :=
-    (IsLocalRing.residue V).comp (algebraMap B V)
-  have hker : IsLocalRing.maximalIdeal B ≤ RingHom.ker f := by
-    rw [hπ.irreducible.maximalIdeal_eq]
-    apply Ideal.span_le.mpr
-    intro b hb
-    obtain rfl := Set.mem_singleton_iff.mp hb
-    exact (IsLocalRing.residue_eq_zero_iff _).mpr hπV
-  let fbar : IsLocalRing.ResidueField B →+* IsLocalRing.ResidueField V :=
-    Ideal.Quotient.lift (IsLocalRing.maximalIdeal B) f hker
-  exact charZero_of_injective_ringHom fbar.injective
+/-- The normalization in G is finite étale over D and recovers G after base change to F. -/
+abbrev FiniteEtaleNormalization (D F G : Type u) [CommRing D] [CommRing F] [CommRing G]
+    [Algebra D F] [Algebra D G] [Algebra F G] : Prop :=
+  Module.Finite D (integralClosure D G) ∧ Algebra.Etale D (integralClosure D G) ∧
+    Nonempty (F ⊗[D] integralClosure D G ≃ₐ[F] G)
 
-/-- Over a smooth affine domain with prime special fibre, the actual
-factorial root base change makes a finite separable generic cover,
-initially étale off the special fibre, finite étale everywhere by its
-literal normalization. The entire generic tensor product is recovered. -/
-theorem finiteEtale_smoothPrimeFiberFactorial_normalization
-    (B R L : Type u)
-    [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
-    [CharZero (IsLocalRing.ResidueField B)]
-    [CommRing R] [IsDomain R] [Algebra B R] [Algebra.Smooth B R]
-    (π : B) (hπ : Prime π) (hp : Prime (algebraMap B R π)) :
-    let p := algebraMap B R π
+/-- On a regular root chart, étaleness off the parameter and at the root divisor
+suffices for finite étaleness of the normalization in the full tensor product.
+This purity step applies to every positive exponent and finite separable extension. -/
+theorem finiteEtale_primeParameter_normalization_of_root_etale
+    (R L : Type u) [CommRing R] [IsDomain R] [IsRegularRing R]
+    (p : R) (hp : Prime p) :
     let P := Ideal.span ({p} : Set R)
     let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
     let V := Localization.AtPrime P
@@ -100,68 +82,50 @@ theorem finiteEtale_smoothPrimeFiberFactorial_normalization
     ∀ [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
       [FiniteDimensional K L] [Algebra.IsSeparable K L],
       (Localization.awayMap (algebraMap R (integralClosure R L)) p).Etale →
-      let n := (Module.finrank K L).factorial
-      let D := AdjoinRoot (X ^ n - C p)
-      let q := Ideal.span ({AdjoinRoot.root (X ^ n - C p)} : Set D)
+      ∀ (n : ℕ) (hn : 0 < n),
+      let D := AdjoinRoot (Polynomial.X ^ n - C p)
+      IsRegularRing D →
+      let q := Ideal.span ({AdjoinRoot.root (Polynomial.X ^ n - C p)} : Set D)
       let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
-        (prime_adjoinRoot_root_of_prime (Nat.factorial_pos _) hp)
-      let : q.LiesOver P := span_root_liesOver_span_radicand (Nat.factorial_pos _) hp
+        (prime_adjoinRoot_root_of_prime hn hp)
+      let : q.LiesOver P := span_root_liesOver_span_radicand hn hp
       let W := Localization.AtPrime q
       let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
-      let : IsRegularRing R := Algebra.Smooth.isRegularRing_of_isRegularRing B R
       let : IsDomain W :=
-        adjoinRootLocalizationAtRootPrime_isDomain (Nat.factorial_pos _) hp
+        (adjoinRootLocalizationAtRootPrime_dvr hn hp).choose
       let : IsDiscreteValuationRing W :=
-        adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing (Nat.factorial_pos _) hp
-      let Rn := AdjoinRoot (X ^ n - C (algebraMap R V p))
+        (adjoinRootLocalizationAtRootPrime_dvr hn hp).choose_spec
+      let Rn := AdjoinRoot (Polynomial.X ^ n - C (algebraMap R V p))
       let eLocal : Rn ≃ₐ[V] W :=
-        adjoinRootLocalizationAtRootPrimeAlgEquiv (Nat.factorial_pos _) hp
+        adjoinRootLocalizationAtRootPrimeAlgEquiv hn hp
       let : Module.Free V Rn :=
-        (monic_X_pow_sub_C (algebraMap R V p) (Nat.factorial_pos _).ne').free_adjoinRoot
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ (algebraMap R V p) _ ⟨hn.ne'⟩
       let : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
       let F := FractionRing W
       let : Algebra K F := FractionRing.liftAlgebra V F
       let G := F ⊗[K] L
       let : Algebra D G := genericTensorProductLeftScalarAlgebra
-      Module.Finite D (integralClosure D G) ∧ Algebra.Etale D (integralClosure D G) ∧
-        Nonempty (F ⊗[D] integralClosure D G ≃ₐ[F] G) := by
-  intro p P hP V K hFieldL aKL aRL hRKL hFiniteL hSepL hAway
-    n D q hq hqP W aVW hRegularR hDomainW hDvrW Rn eLocal hFreeRn hFreeW F aKF G aDG
+      (let : Algebra W G := genericTensorProductLeftScalarAlgebra
+       Algebra.Etale W (integralClosure W G)) →
+      FiniteEtaleNormalization D F G := by
+  intro P hP V K hFieldL aKL aRL hRKL hFiniteL hSepL hAway
+    n hn D hRegularD q hq hqP W aVW hDomainW hDvrW Rn eLocal hFreeRn hFreeW F aKF G aDG hRootLocal
+  let : Algebra V K := OreLocalization.instAlgebra
+  let : Algebra W F := OreLocalization.instAlgebra
   have : IsFractionRing R K := SchemeTheory.isFractionRing_of_localizationAtPrime P
-  have : IsIntegrallyClosed R := SchemeTheory.isIntegrallyClosed_of_isRegularRing R
+  have : IsIntegrallyClosed R := IsRegularRing.isIntegrallyClosed R
   have : IsDomain D :=
-    isDomain_adjoinRoot_X_pow_sub_C_of_isIntegrallyClosed (Nat.factorial_pos _) hp
-  have : IsRegularRing D := by
-    let Bn := AdjoinRoot (X ^ n - C π)
-    let : Algebra Bn D := rootBaseChangeRootAlgebra B R n π
-    exact (uniformizerRoot_smoothBaseChange_regular B R n (Nat.factorial_pos _) π hπ).2.1
-  have : IsIntegrallyClosed D := SchemeTheory.isIntegrallyClosed_of_isRegularRing D
+    isDomain_adjoinRoot_X_pow_sub_C_of_prime hn _ hp
+  have : IsIntegrallyClosed D := IsRegularRing.isIntegrallyClosed D
   have : IsFractionRing D F := SchemeTheory.isFractionRing_of_localizationAtPrime q
   have : IsScalarTower V K F := FractionRing.isScalarTower_liftAlgebra V F
   have : IsScalarTower R V F := IsScalarTower.to₁₂₄ R V W F
   have : IsScalarTower R K F := IsScalarTower.to₁₃₄ R V K F
-  have hCharZero : CharZero (V ⧸ IsLocalRing.maximalIdeal V) := by
-    apply charZero_residueField_of_uniformizer B V π hπ
-    change algebraMap R V p ∈ IsLocalRing.maximalIdeal V
-    rw [← Localization.AtPrime.map_eq_maximalIdeal]
-    exact Ideal.mem_map_of_mem (algebraMap R V) (Ideal.mem_span_singleton_self p)
   let C₀ := integralClosure R L
   have : Module.Finite R C₀ := IsIntegralClosure.finite R K L C₀
   have : IsFractionRing C₀ L :=
     IsIntegralClosure.isFractionRing_of_finite_extension R K L C₀
-  have : FaithfulSMul R C₀ := by
-    apply (faithfulSMul_iff_algebraMap_injective R C₀).mpr
-    have hinj : Function.Injective (algebraMap R L) := by
-      rw [IsScalarTower.algebraMap_eq R K L]
-      exact (algebraMap K L).injective.comp (IsFractionRing.injective R K)
-    intro x y hxy
-    exact hinj (congrArg (fun c : C₀ ↦ (c : L)) hxy)
-  have hRootLocal :
-      let : Algebra W G := genericTensorProductLeftScalarAlgebra
-      Algebra.Etale W (integralClosure W G) := by
-    let : Algebra V L := ((algebraMap K L).comp (algebraMap V K)).toAlgebra
-    have : IsScalarTower V K L := IsScalarTower.of_algebraMap_eq' rfl
-    exact (finiteEtale_rootDivisorFactorial_normalization R p hp L hCharZero).2
+  have : FaithfulSMul R C₀ := FaithfulSMul.of_field_isFractionRing R C₀ K L
   have hEtale : Algebra.Etale D (integralClosure D G) := by
     apply integralClosure_genericTensorProduct_etale
     intro m hm
@@ -200,27 +164,79 @@ theorem finiteEtale_smoothPrimeFiberFactorial_normalization
         PrimeSpectrum.ext (Q.over_def s).symm
       apply SchemeTheory.isEtaleAt_of_localizedAlgebra_etale sPoint _ QPoint hUnder
       by_cases hsp : algebraMap R D p ∈ s
-      · have hRootMem : AdjoinRoot.root (X ^ n - C p) ∈ s := by
+      · have hRootMem : AdjoinRoot.root (Polynomial.X ^ n - C p) ∈ s := by
           apply (inferInstance : s.IsPrime).mem_of_pow_mem n
-          rw [adjoinRoot_root_pow n p]
+          rw [Stacks.Nagata.PthRootDescent.root_pow_eq (p := n) p]
           exact hsp
         have hsq : s = q := s.eq_span_singleton_of_height_eq_one hsHeight hRootMem
-          (prime_adjoinRoot_root_of_prime (Nat.factorial_pos _) hp)
+          (prime_adjoinRoot_root_of_prime hn hp)
         subst s
         exact hLocalRoot
       · exact hLocalAway s hsp
-  have : Algebra.FinitePresentation D (integralClosure D G) := hEtale.finitePresentation
-  have hFiniteType : Algebra.FiniteType D (integralClosure D G) :=
-    Algebra.FiniteType.of_finitePresentation (R := D) (A := integralClosure D G)
-  have hFinite : Module.Finite D (integralClosure D G) :=
-    Algebra.IsIntegral.finite (R := D) (A := integralClosure D G) (h' := hFiniteType)
-  have : Algebra.Etale K L :=
-    { formallyEtale := Algebra.FormallyEtale.of_isSeparable K L
-      finitePresentation := Algebra.FinitePresentation.of_finiteType.mp inferInstance }
-  have : Module.Finite F G := Module.Finite.base_change K F L
-  have : Algebra.Etale F G := inferInstance
-  have : IsScalarTower D F G :=
-    TensorProduct.isScalarTower_left (R := K) (R'₂ := D) (R' := F)
-  exact ⟨hFinite, hEtale, ⟨SchemeTheory.integralClosureFiniteEtaleGenericFiberEquiv D F G⟩⟩
+  exact finiteEtale_genericTensorProduct_of_etale D K F L hEtale
+
+/-- Over a smooth affine domain with prime special fibre, the actual
+factorial root base change makes a finite separable generic cover,
+initially étale off the special fibre, finite étale everywhere by its
+literal normalization. The entire generic tensor product is recovered. -/
+theorem finiteEtale_smoothPrimeFiberFactorial_normalization
+    (B R L : Type u)
+    [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
+    [CharZero (IsLocalRing.ResidueField B)]
+    [CommRing R] [IsDomain R] [Algebra B R] [Algebra.Smooth B R]
+    (π : B) (hπ : Prime π) (hp : Prime (algebraMap B R π)) :
+    let p := algebraMap B R π
+    let P := Ideal.span ({p} : Set R)
+    let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
+    let V := Localization.AtPrime P
+    let K := FractionRing V
+    ∀ [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
+      [FiniteDimensional K L] [Algebra.IsSeparable K L],
+      (Localization.awayMap (algebraMap R (integralClosure R L)) p).Etale →
+      let n := (Module.finrank K L).factorial
+      let D := AdjoinRoot (Polynomial.X ^ n - C p)
+      let q := Ideal.span ({AdjoinRoot.root (Polynomial.X ^ n - C p)} : Set D)
+      let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
+        (prime_adjoinRoot_root_of_prime (Nat.factorial_pos _) hp)
+      let : q.LiesOver P := span_root_liesOver_span_radicand (Nat.factorial_pos _) hp
+      let W := Localization.AtPrime q
+      let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
+      let : IsRegularRing R := Algebra.isRegularRing_of_smooth B R
+      let : IsDomain W :=
+        (adjoinRootLocalizationAtRootPrime_dvr (Nat.factorial_pos _) hp).choose
+      let : IsDiscreteValuationRing W :=
+        (adjoinRootLocalizationAtRootPrime_dvr (Nat.factorial_pos _) hp).choose_spec
+      let Rn := AdjoinRoot (Polynomial.X ^ n - C (algebraMap R V p))
+      let eLocal : Rn ≃ₐ[V] W :=
+        adjoinRootLocalizationAtRootPrimeAlgEquiv (Nat.factorial_pos _) hp
+      let : Module.Free V Rn :=
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ (algebraMap R V p) n
+          ⟨(Nat.factorial_pos _).ne'⟩
+      let : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
+      let F := FractionRing W
+      let : Algebra K F := FractionRing.liftAlgebra V F
+      let G := F ⊗[K] L
+      let : Algebra D G := genericTensorProductLeftScalarAlgebra
+      FiniteEtaleNormalization D F G := by
+  intro p P hP V K hFieldL aKL aRL hRKL hFiniteL hSepL hAway
+    n D q hq hqP W aVW hRegularR hDomainW hDvrW Rn eLocal hFreeRn hFreeW F aKF G aDG
+  have : IsRegularRing D := by
+    let Bn := AdjoinRoot (Polynomial.X ^ n - C π)
+    let : Algebra Bn D := rootBaseChangeRootAlgebra B R n π
+    exact (uniformizerRoot_smoothBaseChange_regular B R n (Nat.factorial_pos _) π hπ).2.1
+  have : IsLocalHom (algebraMap B V) := by
+    apply isLocalHom_of_uniformizer_mem_maximalIdeal hπ
+    change algebraMap R V p ∈ IsLocalRing.maximalIdeal V
+    exact (IsLocalization.AtPrime.to_map_mem_maximal_iff V P p).mpr
+      (Ideal.mem_span_singleton_self p)
+  have hCharZero : CharZero (V ⧸ IsLocalRing.maximalIdeal V) := by
+    let fbar := IsLocalRing.ResidueField.map (algebraMap B V)
+    exact charZero_of_injective_ringHom fbar.injective
+  apply finiteEtale_primeParameter_normalization_of_root_etale R L p hp hAway n
+    (Nat.factorial_pos _) (inferInstance : IsRegularRing D)
+  let : Algebra V K := OreLocalization.instAlgebra
+  let : Algebra V L := ((algebraMap K L).comp (algebraMap V K)).toAlgebra
+  have : IsScalarTower V K L := IsScalarTower.of_algebraMap_eq' rfl
+  exact (finiteEtale_rootDivisorFactorial_normalization R p hp L hCharZero).2
 
 end EtaleFundamentalGroups.Kummer

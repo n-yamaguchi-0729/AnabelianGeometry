@@ -114,56 +114,56 @@ theorem exists_le_maximalIdeal_pow_of_antitone_iInf_eq_bot
       Nat.rec (motive := fun n => L (k + n))
         ⟨x, by simpa only [Nat.add_zero] using hx⟩
         (fun n y =>
-          let h := hstep (k + n) y.1 y.2
+          let h := hstep (k + n) y.val y.property
           ⟨h.choose, by simpa only [Nat.add_assoc] using h.choose_spec.1⟩)
-    have ha0 : (a 0).1 = x := by rfl
+    have ha0 : (a 0).val = x := by rfl
     have haStep (n : ℕ) :
-        (a n).1 - (a (n + 1)).1 ∈ maximalIdeal C ^ (k + n) := by
-      change (a n).1 - (hstep (k + n) (a n).1 (a n).2).choose ∈
+        (a n).val - (a (n + 1)).val ∈ maximalIdeal C ^ (k + n) := by
+      change (a n).val - (hstep (k + n) (a n).val (a n).property).choose ∈
         maximalIdeal C ^ (k + n)
-      exact (hstep (k + n) (a n).1 (a n).2).choose_spec.2
+      exact (hstep (k + n) (a n).val (a n).property).choose_spec.2
     have haPair (i j : ℕ) (hij : i ≤ j) :
-        (a i).1 - (a j).1 ∈ maximalIdeal C ^ (k + i) := by
+        (a i).val - (a j).val ∈ maximalIdeal C ^ (k + i) := by
       induction j, hij using Nat.le_induction with
       | base =>
           rw [sub_self]
           exact (maximalIdeal C ^ (k + i)).zero_mem
       | succ j hij ih =>
-          have hstep' : (a j).1 - (a (j + 1)).1 ∈
+          have hstep' : (a j).val - (a (j + 1)).val ∈
               maximalIdeal C ^ (k + i) :=
             Ideal.pow_le_pow_right (Nat.add_le_add_left hij k) (haStep j)
           have hsum := (maximalIdeal C ^ (k + i)).add_mem ih hstep'
           simpa only [sub_add_sub_cancel] using hsum
     have hcauchy {i j : ℕ} (hij : i ≤ j) :
-        (a i).1 ≡ (a j).1
+        (a i).val ≡ (a j).val
           [SMOD ((maximalIdeal C ^ i) • ⊤ : Submodule C C)] := by
       apply SModEq.sub_mem.mpr
-      have hdiff : (a i).1 - (a j).1 ∈ maximalIdeal C ^ i :=
+      have hdiff : (a i).val - (a j).val ∈ maximalIdeal C ^ i :=
         Ideal.pow_le_pow_right (Nat.le_add_left i k) (haPair i j hij)
       simpa only [Ideal.smul_eq_mul, ← Ideal.one_eq_top, mul_one] using hdiff
     obtain ⟨z, hz⟩ := IsPrecomplete.prec
       (inferInstance : IsPrecomplete (maximalIdeal C) C)
-      (f := fun n => (a n).1) hcauchy
+      (f := fun n => (a n).val) hcauchy
     have hzJ (r : ℕ) : z ∈ J r := by
       apply mem_ideal_of_mem_sup_maximalIdeal_pow (J r) z
       intro n
-      have haIn : (a n).1 ∈ J r ⊔ maximalIdeal C ^ (k + n) :=
-        (Submodule.mem_iInf _).mp (a n).2 r
-      have haIn' : (a n).1 ∈ J r ⊔ maximalIdeal C ^ n :=
+      have haIn : (a n).val ∈ J r ⊔ maximalIdeal C ^ (k + n) :=
+        (Submodule.mem_iInf _).mp (a n).property r
+      have haIn' : (a n).val ∈ J r ⊔ maximalIdeal C ^ n :=
         (sup_le_sup_left (Ideal.pow_le_pow_right (Nat.le_add_left n k)) (J r)) haIn
-      have hdiff : z - (a n).1 ∈ maximalIdeal C ^ n := by
+      have hdiff : z - (a n).val ∈ maximalIdeal C ^ n := by
         have hdiff' := SModEq.sub_mem.mp (hz n).symm
         simpa only [Ideal.smul_eq_mul, ← Ideal.one_eq_top, mul_one] using hdiff'
-      have hdiffSup : z - (a n).1 ∈ J r ⊔ maximalIdeal C ^ n :=
+      have hdiffSup : z - (a n).val ∈ J r ⊔ maximalIdeal C ^ n :=
         (le_sup_right : maximalIdeal C ^ n ≤ J r ⊔ maximalIdeal C ^ n) hdiff
       have hsum := (J r ⊔ maximalIdeal C ^ n).add_mem hdiffSup haIn'
       simpa only [sub_add_cancel] using hsum
     have hz0 : z = 0 := by
       have hzinf : z ∈ ⨅ r : ℕ, J r := (Submodule.mem_iInf J).mpr hzJ
       simpa only [hinf, Submodule.mem_bot] using hzinf
-    have hfirst : x - (a k).1 ∈ maximalIdeal C ^ k := by
+    have hfirst : x - (a k).val ∈ maximalIdeal C ^ k := by
       simpa only [ha0, Nat.add_zero] using haPair 0 k (Nat.zero_le k)
-    have hlast : (a k).1 - z ∈ maximalIdeal C ^ k := by
+    have hlast : (a k).val - z ∈ maximalIdeal C ^ k := by
       have hlast' := SModEq.sub_mem.mp (hz k)
       simpa only [Ideal.smul_eq_mul, ← Ideal.one_eq_top, mul_one] using hlast'
     have hsum := (maximalIdeal C ^ k).add_mem hfirst hlast

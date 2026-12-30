@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -50,23 +49,23 @@ private theorem isIso_pullbackSection_of_avoids_support
     {M : X.Modules} (hM : Scheme.Modules.IsInvertible M)
     (s : 𝟙_ X.Modules ⟶ M)
     (havoid : ∀ y : D, i.base y ∉ (zeroSchemeIdeal s).support) :
-    IsIso (pullbackSection i s) := by
+    IsIso (pullbackUnitHom i s) := by
   have hpull : Scheme.Modules.IsInvertible ((Scheme.Modules.pullback i).obj M) :=
     hM.pullback i
   have hdisjoint : Disjoint ((⊤ : D.Opens) : Set D)
-      ((zeroSchemeIdeal (pullbackSection i s)).support : Set D) := by
+      ((zeroSchemeIdeal (pullbackUnitHom i s)).support : Set D) := by
     rw [← Scheme.Modules.IsInvertible.comap_zeroSchemeIdeal i hM s,
       Scheme.IdealSheafData.support_comap]
     exact Set.disjoint_left.mpr (fun y _ hy => havoid y hy)
   have hframe : IsFrameOn
-      ((pullbackSection i s).app ⊤ (toUnitSection ⊤ 1)) (⊤ : D.Opens) :=
+      ((pullbackUnitHom i s).app ⊤ (toUnitSection ⊤ 1)) (⊤ : D.Opens) :=
     hpull.isFrameOn_app_of_disjoint_support_zeroSchemeIdeal
-      (pullbackSection i s) ⊤ hdisjoint
+      (pullbackUnitHom i s) ⊤ hdisjoint
   exact Scheme.Modules.isIso_of_isFrameOn_of_iSup_eq_top
-    (pullbackSection i s) (fun _ : Unit => (⊤ : D.Opens))
+    (pullbackUnitHom i s) (fun _ : Unit => (⊤ : D.Opens))
     iSup_const
     (fun _ => unitSection (⊤ : D.Opens))
-    (fun _ => (pullbackSection i s).app ⊤ (toUnitSection ⊤ 1))
+    (fun _ => (pullbackUnitHom i s).app ⊤ (toUnitSection ⊤ 1))
     (fun _ => isFrameOn_unitSection (X := D) (U := ⊤) ⊤)
     (fun _ => hframe) (fun _ => rfl)
 
@@ -76,9 +75,9 @@ def sectionRestrictionIso {M : X.Modules} (hM : Scheme.Modules.IsInvertible M)
     (s : 𝟙_ X.Modules ⟶ M)
     (havoid : ∀ y : D, i.base y ∉ (zeroSchemeIdeal s).support) :
     (Scheme.Modules.pullback i).obj M ≅ 𝟙_ D.Modules := by
-  let hsection : IsIso (pullbackSection i s) :=
+  let hsection : IsIso (pullbackUnitHom i s) :=
     by exact isIso_pullbackSection_of_avoids_support i hM s havoid
-  exact (asIso (pullbackSection i s)).symm
+  exact (asIso (pullbackUnitHom i s)).symm
 
 /-- The inverse trivialization is the specified section, rather than an
 arbitrary isomorphism from the structure sheaf. -/
@@ -86,14 +85,14 @@ arbitrary isomorphism from the structure sheaf. -/
     {M : X.Modules} (hM : Scheme.Modules.IsInvertible M)
     (s : 𝟙_ X.Modules ⟶ M)
     (havoid : ∀ y : D, i.base y ∉ (zeroSchemeIdeal s).support) :
-    (sectionRestrictionIso i hM s havoid).inv = pullbackSection i s := rfl
+    (sectionRestrictionIso i hM s havoid).inv = pullbackUnitHom i s := rfl
 
 /-- The chosen trivialization takes the canonical pulled section to one. -/
 @[reassoc] theorem sectionRestrictionIso_section
     {M : X.Modules} (hM : Scheme.Modules.IsInvertible M)
     (s : 𝟙_ X.Modules ⟶ M)
     (havoid : ∀ y : D, i.base y ∉ (zeroSchemeIdeal s).support) :
-    pullbackSection i s ≫ (sectionRestrictionIso i hM s havoid).hom =
+    pullbackUnitHom i s ≫ (sectionRestrictionIso i hM s havoid).hom =
       𝟙 (𝟙_ D.Modules) :=
   (sectionRestrictionIso i hM s havoid).inv_hom_id
 
@@ -114,13 +113,13 @@ of the inverse ideal. -/
     (I : X.IdealSheafData) (hI : I.IsInvertible)
     (havoid : ∀ y : D, i.base y ∉ I.support) :
     (ofInvertibleIdeal i I hI havoid).trivialization.inv =
-      pullbackSection i I.invModuleSection := rfl
+      pullbackUnitHom i I.invModuleSection := rfl
 
 /-- The canonical divisor section becomes one under the chosen rigidification. -/
 @[reassoc] theorem ofInvertibleIdeal_section
     (I : X.IdealSheafData) (hI : I.IsInvertible)
     (havoid : ∀ y : D, i.base y ∉ I.support) :
-    pullbackSection i I.invModuleSection ≫
+    pullbackUnitHom i I.invModuleSection ≫
       (ofInvertibleIdeal i I hI havoid).trivialization.hom = 𝟙 (𝟙_ D.Modules) :=
   (ofInvertibleIdeal i I hI havoid).trivialization.inv_hom_id
 
@@ -129,7 +128,7 @@ theorem ofInvertibleIdeal_trivialization_unique
     (I : X.IdealSheafData) (hI : I.IsInvertible)
     (havoid : ∀ y : D, i.base y ∉ I.support)
     (e : (Scheme.Modules.pullback i).obj I.invModule ≅ 𝟙_ D.Modules)
-    (he : pullbackSection i I.invModuleSection ≫ e.hom = 𝟙 (𝟙_ D.Modules)) :
+    (he : pullbackUnitHom i I.invModuleSection ≫ e.hom = 𝟙 (𝟙_ D.Modules)) :
     e = (ofInvertibleIdeal i I hI havoid).trivialization := by
   apply CategoryTheory.Iso.ext
   apply (cancel_epi (ofInvertibleIdeal i I hI havoid).trivialization.inv).mp

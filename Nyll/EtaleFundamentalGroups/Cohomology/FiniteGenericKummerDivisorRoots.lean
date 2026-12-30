@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleCohomology.Classical.GenericUnitRationalSections
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberSectionDifference
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteGenericKummerDivisorExtension
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
@@ -25,9 +25,13 @@ map. In particular the original overlap need not be connected.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Abelian Limits Opposite
 open EtaleCohomology EtaleCohomology.Classical
@@ -77,7 +81,7 @@ of their rational roots. -/
 theorem finiteGenericKummerDivisorRootSection_naturality
     {V W : X.Etale} (m : V ⟶ W) (s : (T).obj.obj (op W)) :
     finiteGenericKummerDivisorRootSection c ℓ hℓ n d b hb V ((T).obj.map m.op s) =
-      Units.map (((etaleBaseChange j).map m).left.appTop.hom.toMonoidHom)
+      Units.map (((smallEtaleBaseChange j).map m).left.appTop.hom.toMonoidHom)
         (finiteGenericKummerDivisorRootSection c ℓ hℓ n d b hb W s) :=
   congrArg Additive.toMul (ConcreteCategory.congr_hom ((r).hom.naturality m.op) s.val)
 
@@ -135,9 +139,9 @@ theorem finiteGenericKummerDivisorRootSection_edgeDifference
     {V W : X.Etale} (m₀ m₁ : V ⟶ W) (s : (T).obj.obj (op W)) :
     let η := extensionFiberSectionDifference P (integerUnitSection X) hP (op V)
       ((T).obj.map m₀.op s) ((T).obj.map m₁.op s)
-    Units.map (((etaleBaseChange j).map m₁).left.appTop.hom.toMonoidHom)
+    Units.map (((smallEtaleBaseChange j).map m₁).left.appTop.hom.toMonoidHom)
         (finiteGenericKummerDivisorRootSection c ℓ hℓ n d b hb W s) /
-      Units.map (((etaleBaseChange j).map m₀).left.appTop.hom.toMonoidHom)
+      Units.map (((smallEtaleBaseChange j).map m₀).left.appTop.hom.toMonoidHom)
         (finiteGenericKummerDivisorRootSection c ℓ hℓ n d b hb W s) =
       Units.map (pullback.fst V.hom j).appTop.hom.toMonoidHom
         ((q).hom.app (op V) η).toMul := by

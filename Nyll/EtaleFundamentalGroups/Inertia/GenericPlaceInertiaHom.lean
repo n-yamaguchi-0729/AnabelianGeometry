@@ -59,7 +59,7 @@ def genericPlaceInertiaHom :
         { toFun := actualNormalizationInertiaElement p.toValuationSubring F Ω Q
           map_one' := rfl
           map_mul' := fun _ _ => rfl }
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   exact (FiniteEtale.fieldSourceAbsoluteGaloisHom X.functionField Ω
     (X.fromSpecStalk (genericPoint X))).comp (ec.comp ι)
 

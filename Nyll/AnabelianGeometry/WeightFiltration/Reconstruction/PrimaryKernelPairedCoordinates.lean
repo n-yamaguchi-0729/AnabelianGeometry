@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,8 +41,8 @@ theorem primarySpecialization_eq_one_iff_of_pointComparisons
   intro hH hH'
   let : TotallyDisconnectedSpace (TopologicalAbelianization H) := hH
   let : TotallyDisconnectedSpace (TopologicalAbelianization H') := hH'
-  let F := f.comp (ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr E))
-  have hF : f' = (ContinuousMonoidHom.toContinuousMonoidHom
+  let F := f.comp (ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr E))
+  have hF : f' = (ContinuousMonoidHom.ofClass
       (TopologicalAbelianization.congr B)).comp F :=
     ContinuousMonoidHom.ext h
   rw [hF, primaryQuotientMap_postcomp_equiv_eq_one_iff]

@@ -61,11 +61,11 @@ def scalarExtensionAbelBundleUnderlyingIso {T : Over (Spec (CommRingCat.of R'))}
   let x₀ : SchemeHomOver (T.hom ≫ specMap R R') ((modulusComplement i).ι ≫ c) :=
     ⟨P₀.left, Over.w P₀⟩
   let xc : SchemeHomOver T.hom c' :=
-    ⟨x.1 ≫ (modulusComplement i').ι, (Category.assoc _ _ _).trans x.2⟩
+    ⟨x.val ≫ (modulusComplement i').ι, (Category.assoc _ _ _).trans x.property⟩
   let xc₀ : SchemeHomOver (T.hom ≫ specMap R R') c :=
-    ⟨x₀.1 ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans x₀.2⟩
-  have hgraph : graphOver c' xc.1 xc.2 ≫ (κ c R' T.hom).hom =
-      graphOver c xc₀.1 xc₀.2 := by
+    ⟨x₀.val ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans x₀.property⟩
+  have hgraph : graphOver c' xc.val xc.property ≫ (κ c R' T.hom).hom =
+      graphOver c xc₀.val xc₀.property := by
     apply pullback.hom_ext
     · rw [Category.assoc, κ_hom_fst, graphOver_fst_assoc, graphOver_fst]
       change (P.left ≫ (modulusComplement i').ι) ≫ pullback.fst c (specMap R R') =
@@ -75,18 +75,19 @@ def scalarExtensionAbelBundleUnderlyingIso {T : Over (Spec (CommRingCat.of R'))}
         (modulusComplementBaseChangeMap_ι c i (specMap R R'))).symm.trans
           (Category.assoc _ _ _).symm
     · rw [Category.assoc, κ_hom_snd, graphOver_snd, graphOver_snd]
-  have hgraphInv : graphOver c xc₀.1 xc₀.2 ≫ (κ c R' T.hom).inv =
-      graphOver c' xc.1 xc.2 := by
+  have hgraphInv : graphOver c xc₀.val xc₀.property ≫ (κ c R' T.hom).inv =
+      graphOver c' xc.val xc.property := by
     rw [← hgraph, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  have hI : (graphOver c' xc.1 xc.2).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c' xc.1 xc.2)
-  have hI₀ : (graphOver c xc₀.1 xc₀.2).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c xc₀.1 xc₀.2)
+  have hI : (graphOver c' xc.val xc.property).ker.IsInvertible :=
+    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c' xc.val xc.property)
+  have hI₀ : (graphOver c xc₀.val xc₀.property).ker.IsInvertible :=
+    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c xc₀.val xc₀.property)
   let ePow := Classical.choice (Scheme.Hom.nonempty_pullback_ker_pow_invModule_iso_of_isIso
-    (κ c R' T.hom).inv (graphOver c' xc.1 xc.2) (graphOver c xc₀.1 xc₀.2)
+    (κ c R' T.hom).inv (graphOver c' xc.val xc.property) (graphOver c xc₀.val xc₀.property)
     hgraphInv hI hI₀ 1).1
   let eGraph : (Scheme.Modules.pullback (κ c R' T.hom).inv).obj
-      (graphOver c' xc.1 xc.2).ker.invModule ≅ (graphOver c xc₀.1 xc₀.2).ker.invModule :=
+      (graphOver c' xc.val xc.property).ker.invModule ≅
+        (graphOver c xc₀.val xc₀.property).ker.invModule :=
     (Scheme.Modules.pullback (κ c R' T.hom).inv).mapIso
         (eqToIso (congrArg Scheme.IdealSheafData.invModule (pow_one _).symm)) ≪≫
       ePow ≪≫ eqToIso (congrArg Scheme.IdealSheafData.invModule (pow_one _))

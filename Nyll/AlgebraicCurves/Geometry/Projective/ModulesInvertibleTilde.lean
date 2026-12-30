@@ -1,44 +1,41 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
 
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.SchemeTheory.Modules.Invertible.RankOne
+public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Modules.Quasicoherent.LocallyFreeTilde
 
-/-!
-# Scheme Modules is Invertible tilde of projective rank One
--/
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.InvertibleModules
+
+/-! # Invertible modules on affine schemes -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Projective.Proofs
-namespace Scheme_Modules_isInvertible_tilde_of_projective_rankOne
-attribute [-simp] AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
+open CategoryTheory MonoidalCategory TopologicalSpace
 
 universe u
 
-open CategoryTheory AlgebraicGeometry TensorProduct
+namespace AlgebraicGeometry.Scheme.Modules
 
-theorem _root_.AlgebraicGeometry.Scheme.Modules.isInvertible_tilde_of_projective_rankOne {R :
+open scoped TensorProduct
+
+theorem tilde_line {R : CommRingCat.{u}} (P : ModuleCat.{u} R) [Module.Invertible R P] :
+    IsInvertible (tilde P) :=
+  (isLocallyFreeOfRank_one_iff_isInvertible _).mp
+    (isLocallyFreeOfRank_tilde P 1 fun K _ _ => Module.Invertible.finrank_eq_one K (K ⊗[R] P))
+
+theorem isInvertible_tilde_of_projective_rankOne {R :
   CommRingCat.{u}} (P : ModuleCat.{u} R) [Module.Finite R P] [Module.Projective R P]
     (hrk : ∀ (K : Type u) [Field K] [Algebra R K], Module.finrank K (K ⊗[R] P) = 1) :
     Scheme.Modules.IsInvertible (tilde P) :=
-  (AlgebraicGeometry.Scheme.Modules.isLocallyFreeOfRank_one_iff_isInvertible (tilde P)).mp
-    (AlgebraicGeometry.Scheme.Modules.isLocallyFreeOfRank_tilde P 1 hrk)
-end Scheme_Modules_isInvertible_tilde_of_projective_rankOne
-end AlgebraicCurves.Geometry.Projective.Proofs
-end ProofImplementation
+  by
+    have := Module.Invertible.of_projective_of_forall_finrank_eq_one (A := R) P hrk
+    exact tilde_line P
+
+end AlgebraicGeometry.Scheme.Modules

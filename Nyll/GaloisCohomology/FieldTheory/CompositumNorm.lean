@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.GaloisCohomology.FieldTheory.ConstantTensorEquiv
-public import Nyll.ValuedFieldTheory.Valuation.Completion.BaseChangeNormTrace
+public import StacksFrontier.RingTheory.Norm.BaseChangeProduct
 
 /-!
 # Norm comparison in a compositum with unchanged degree
@@ -38,6 +38,6 @@ theorem norm_algebraMap_of_generated_of_finrank_eq
   have he : e (1 ⊗ₜ[k] x) = algebraMap E L x := by
     rw [constantTensorEquiv_tmul, map_one, one_mul]
   rw [← he, Algebra.norm_eq_of_algEquiv e]
-  exact ValuationTheory.Completion.algebra_norm_baseChange_tmul x
+  exact Stacks.Norm.norm_tmul_one (R := k) (A := K) x
 
 end FieldTheory

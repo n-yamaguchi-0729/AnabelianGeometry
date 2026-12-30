@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_comp_section_comp_eq_of_isClosedMap_of_surjective_app.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,92 +10,92 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.Tactic.CategoryTheory.Reassoc
 
-/-!
-# comp section comp eq of is Closed Map of surjective app
--/
+import Nyll.SchemeTheory.Morphisms.AppLECongr
+
+/-! # Detecting equality of maps along a section -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace comp_section_comp_eq_of_isClosedMap_of_surjective_app
-
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits TopologicalSpace Opposite
+open CategoryTheory
 
 universe u
 
-namespace SolRigidityBase
+namespace AlgebraicGeometry
 
-theorem appLE_self_eq_id_of_eq_id {B : Scheme.{u}} (q : B ⟶ B) (hq : q = 𝟙 B) (U : B.Opens)
-    (e : U ≤ q ⁻¹ᵁ U) : q.appLE U U e = 𝟙 _ := by
-  subst hq
-  rw [Scheme.Hom.appLE, Scheme.Hom.id_app]
-  erw [Category.id_comp]
-  exact B.presheaf.map_id _
-
-theorem main
-    {X B Y : Scheme.{u}} (p : X ⟶ B) (ε : B ⟶ X) (hε : ε ≫ p = 𝟙 B)
-    (hp : IsClosedMap p)
-    (hH0 : ∀ U : B.Opens, IsAffineOpen U → Function.Surjective (p.app U))
-    (f : X ⟶ Y) (hf : ∀ x : X, f (ε (p x)) = f x) :
-    p ≫ ε ≫ f = f := by
-  refine Scheme.hom_ext_of_forall _ _ fun x ↦ ?_
-  obtain ⟨V, hV, hxV, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (X := Y) (x := f x) (U := ⊤) trivial
-  have hC : IsClosed (p '' ((f ⁻¹ᵁ V : Set X)ᶜ)) :=
-    hp _ (f ⁻¹ᵁ V).isOpen.isClosed_compl
-  have hbC : p x ∈ (⟨(p '' ((f ⁻¹ᵁ V : Set X)ᶜ))ᶜ, hC.isOpen_compl⟩ : B.Opens) := by
-    rintro ⟨x', hx', e⟩
-    apply hx'
-    change f x' ∈ V
-    rw [← hf x', e, hf x]
-    exact hxV
-  obtain ⟨U, hU, hbU, hUC⟩ := exists_isAffineOpen_mem_and_subset hbC
-  have e₁ : p ⁻¹ᵁ U ≤ f ⁻¹ᵁ V := by
-    intro x' hx'
-    by_contra h
-    exact hUC hx' ⟨x', h, rfl⟩
-  have e₂ : p ⁻¹ᵁ U ≤ (p ≫ ε ≫ f) ⁻¹ᵁ V := by
-    intro x' hx'
-    change (p ≫ ε ≫ f) x' ∈ V
-    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hf]
-    exact e₁ hx'
-  refine ⟨p ⁻¹ᵁ U, hbU, ?_⟩
-  rw [← Scheme.Hom.resLE_comp_ι _ e₂, ← Scheme.Hom.resLE_comp_ι _ e₁]
+/-- A section detects equality on each affine chart where the images fit
+in a common affine open. -/
+theorem eq_on_preimage_of_section {X B Y : Scheme.{u}} (p : X ⟶ B) (ε : B ⟶ X)
+    (split : ε ≫ p = 𝟙 B)
+    (onto : ∀ U : B.Opens, IsAffineOpen U → Function.Surjective (p.app U))
+    (g f : X ⟶ Y) (same : ε ≫ g = ε ≫ f)
+    (U : B.Opens) (hu : IsAffineOpen U) (V : Y.Opens) (aff : IsAffineOpen V)
+    (hg : p ⁻¹ᵁ U ≤ g ⁻¹ᵁ V) (hf : p ⁻¹ᵁ U ≤ f ⁻¹ᵁ V) :
+    (p ⁻¹ᵁ U).ι ≫ g = (p ⁻¹ᵁ U).ι ≫ f := by
+  have he : U ≤ ε ⁻¹ᵁ (p ⁻¹ᵁ U) := by
+    change U ≤ (ε ≫ p) ⁻¹ᵁ U
+    rw [split]
+    exact le_rfl
+  have sub : U ≤ (ε ≫ f) ⁻¹ᵁ V := fun z hz => hf (he hz)
+  let r := ε.appLE (p ⁻¹ᵁ U) U he
+  have left : p.app U ≫ r = 𝟙 _ := by
+    rw [Scheme.Hom.app_eq_appLE]
+    exact (Scheme.Hom.appLE_comp_appLE ε p U _ U le_rfl he).trans
+      ((Scheme.Hom.appLE_congr_hom split U U _ le_rfl).trans
+        ((Scheme.Hom.appLE_eq_app (𝟙 B)).trans (Scheme.Hom.id_app U)))
+  have inj : Function.Injective r := by
+    intro a b hab
+    obtain ⟨a, rfl⟩ := onto U hu a
+    obtain ⟨b, rfl⟩ := onto U hu b
+    change (p.app U ≫ r) a = (p.app U ≫ r) b at hab
+    rw [left] at hab
+    exact congrArg (p.app U) (show a = b from hab)
+  have agree : g.appLE V _ hg ≫ r = f.appLE V _ hf ≫ r :=
+    (Scheme.Hom.appLE_comp_appLE ε g V _ U hg he).trans
+      ((Scheme.Hom.appLE_congr_hom same V U _ sub).trans
+        (Scheme.Hom.appLE_comp_appLE ε f V _ U hf he).symm)
+  rw [← Scheme.Hom.resLE_comp_ι _ hg, ← Scheme.Hom.resLE_comp_ι _ hf]
   congr 1
-  let _ : IsAffine V := hV
+  let _ : IsAffine V := aff
   apply ext_of_isAffine
   simp only [Scheme.Hom.appTop, Scheme.Hom.resLE_app_top]
   congr 2
-  have e₄ : U ≤ ε ⁻¹ᵁ (p ⁻¹ᵁ U) := by
-    intro b hb
-    change p (ε b) ∈ U
-    rwa [← Scheme.Hom.comp_apply, hε]
-  have key : p.app U ≫ ε.appLE (p ⁻¹ᵁ U) U e₄ = 𝟙 _ := by
-    rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
-    exact appLE_self_eq_id_of_eq_id _ hε _ _
-  have dec : (p ≫ ε ≫ f).appLE V (p ⁻¹ᵁ U) e₂ =
-      f.appLE V (p ⁻¹ᵁ U) e₁ ≫ ε.appLE (p ⁻¹ᵁ U) U e₄ ≫ p.app U := by
-    rw [Scheme.Hom.app_eq_appLE p, Scheme.Hom.appLE_comp_appLE_assoc ε f,
-      Scheme.Hom.appLE_comp_appLE p (ε ≫ f)]
-  rw [dec]
-  set θ := ε.appLE (p ⁻¹ᵁ U) U e₄ ≫ p.app U with hθ
-  have hθid : θ = 𝟙 _ := by
-    ext t
-    obtain ⟨r, rfl⟩ := hH0 U hU t
-    change (p.app U ≫ θ) r = p.app U r
-    rw [hθ, reassoc_of% key]
-  rw [hθid, Category.comp_id]
+  ext z
+  apply inj
+  exact ConcreteCategory.congr_hom agree z
 
-end SolRigidityBase
+private theorem detectAlongSection {X B Y : Scheme.{u}} (p : X ⟶ B) (ε : B ⟶ X)
+    (split : ε ≫ p = 𝟙 B)
+    (onto : ∀ U : B.Opens, IsAffineOpen U → Function.Surjective (p.app U))
+    (g f : X ⟶ Y) (same : ε ≫ g = ε ≫ f) (points : ∀ x, g x = f x)
+    (constant : ∀ x, g x = f (ε (p x))) : g = f := by
+  apply Scheme.hom_ext_of_forall
+  intro x
+  obtain ⟨V, aff, inside, _⟩ :=
+    exists_isAffineOpen_mem_and_subset (X := Y) (x := g x) (U := ⊤) trivial
+  have base : p x ∈ (ε ≫ f) ⁻¹ᵁ V := by
+    change f (ε (p x)) ∈ V
+    rw [← constant x]
+    exact inside
+  obtain ⟨U, hu, mem, sub⟩ := exists_isAffineOpen_mem_and_subset base
+  have hg : p ⁻¹ᵁ U ≤ g ⁻¹ᵁ V := by
+    intro y hy
+    change g y ∈ V
+    rw [constant]
+    exact sub hy
+  have hf : p ⁻¹ᵁ U ≤ f ⁻¹ᵁ V := by
+    intro y hy
+    change f y ∈ V
+    rw [← points]
+    exact hg hy
+  exact ⟨p ⁻¹ᵁ U, mem, eq_on_preimage_of_section p ε split onto g f same U hu V aff hg hf⟩
 
-theorem _root_.AlgebraicGeometry.comp_section_comp_eq_of_isClosedMap_of_surjective_app
+theorem comp_section_comp_eq_of_isClosedMap_of_surjective_app
     {X B Y : Scheme.{u}} (p : X ⟶ B) (ε : B ⟶ X) (hε : ε ≫ p = 𝟙 B)
-    (hp : IsClosedMap p)
+    (_hp : IsClosedMap p)
     (hH0 : ∀ U : B.Opens, IsAffineOpen U → Function.Surjective (p.app U))
     (f : X ⟶ Y) (hf : ∀ x : X, f (ε (p x)) = f x) :
     p ≫ ε ≫ f = f :=
-  SolRigidityBase.main p ε hε hp hH0 f hf
-end AlgebraicCurves.Geometry.Schemes.Proofs.comp_section_comp_eq_of_isClosedMap_of_surjective_app
-end ProofImplementation
+  detectAlongSection p ε hε hH0 (p ≫ ε ≫ f) f
+    (by rw [← Category.assoc, hε, Category.id_comp]) hf (fun _ => rfl)
+
+end AlgebraicGeometry

@@ -7,24 +7,51 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberFunctorExactness
-public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberFunctorUniqueness
+public import Mathlib.CategoryTheory.Action.Concrete
+public import Mathlib.CategoryTheory.Limits.FintypeCat
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.ContActionForget
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.Exactness
 
 /-!
 # Comparison of exact functors on a Galois category
 
 An exact functor from a Galois category to finite sets is isomorphic to any
-chosen fiber functor.  As a consequence, exact functors between Galois
-categories commute with fiber functors up to isomorphism.
+chosen fiber functor. For the comparison across categories, see Stacks
+Tag 0BN5, `CategoryTheory.nonempty_fiberIso_of_exact`.
 -/
 
 @[expose] public section
 
-universe u₁ u₂ v₁ v₂ w
+universe u u₁ u₂ w
 
 noncomputable section
 
 open CategoryTheory Limits
 open scoped FintypeCatDiscrete
+
+namespace CategoryTheory.FiniteContinuousAction
+
+variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- Lift the set-valued comparison of Tag 0BMV along the fully faithful inclusion. -/
+@[stacks 0BMV]
+theorem nonempty_iso_forget_of_exact
+    (F : ContAction FintypeCat.{u} G ⥤ FintypeCat.{u})
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
+    Nonempty
+      (forget₂ (ContAction FintypeCat.{u} G) FintypeCat ≅ F) := by
+  let U := forget₂ (ContAction FintypeCat.{u} G) FintypeCat
+  let T := F ⋙ FintypeCat.incl
+  have : PreservesFiniteLimits T := comp_preservesFiniteLimits F FintypeCat.incl
+  have : PreservesFiniteColimits T := comp_preservesFiniteColimits F FintypeCat.incl
+  have : ∀ X, Finite (T.obj X) := fun X => inferInstanceAs (Finite (F.obj X))
+  obtain ⟨e⟩ := CategoryTheory.nonempty_iso_forget_of_preservesFiniteLimits_and_colimits T
+  let comparison : U ⋙ FintypeCat.incl ≅ F ⋙ FintypeCat.incl :=
+    CategoryTheory.forget₂InclIso (G := G) ≪≫ e.symm
+  exact ⟨((Functor.FullyFaithful.ofFullyFaithful FintypeCat.incl).whiskeringRight
+    (ContAction FintypeCat.{u} G)).preimageIso comparison⟩
+
+end CategoryTheory.FiniteContinuousAction
 
 namespace CategoryTheory.PreGaloisCategory
 
@@ -58,8 +85,7 @@ theorem nonempty_iso_of_exact
   obtain ⟨e⟩ :=
     FiniteContinuousAction.nonempty_iso_forget_of_exact
       (Aut F') Q
-  let eF : E ⋙ U ≅ F' :=
-    NatIso.ofComponents (fun _ => Iso.refl _)
+  let eF : E ⋙ U ≅ F' := CategoryTheory.actionForgetFinIso F'
   let eP : E ⋙ Q ≅ P' :=
     (Functor.associator E E.asEquivalence.inverse P').symm ≪≫
       Functor.isoWhiskerRight E.asEquivalence.unitIso.symm P' ≪≫
@@ -68,25 +94,5 @@ theorem nonempty_iso_of_exact
     eF.symm ≪≫ Functor.isoWhiskerLeft E e ≪≫ eP
   exact ⟨
     ((Functor.FullyFaithful.ofFullyFaithful S.functor).whiskeringRight C).preimageIso e'⟩
-
-variable {C' : Type v₁} [Category.{v₂} C'] [GaloisCategory C']
-
-/-- An exact functor between Galois categories commutes with chosen fiber
-functors up to isomorphism. -/
-@[stacks 0BN5 "an exact functor commutes with chosen fiber functors up to isomorphism"]
-theorem nonempty_iso_comp_of_exact
-    (F : C ⥤ FintypeCat.{w}) [FiberFunctor F]
-    (F' : C' ⥤ FintypeCat.{w}) [FiberFunctor F']
-    (H : C ⥤ C')
-    [PreservesFiniteLimits H] [PreservesFiniteColimits H] :
-    Nonempty (H ⋙ F' ≅ F) := by
-  let : PreservesFiniteColimits F' :=
-    FiberFunctor.preservesFiniteColimits F'
-  let : PreservesFiniteLimits (H ⋙ F') := by
-    apply comp_preservesFiniteLimits
-  let : PreservesFiniteColimits (H ⋙ F') := by
-    apply comp_preservesFiniteColimits
-  exact Nonempty.map Iso.symm
-    (nonempty_iso_of_exact F (H ⋙ F'))
 
 end CategoryTheory.PreGaloisCategory

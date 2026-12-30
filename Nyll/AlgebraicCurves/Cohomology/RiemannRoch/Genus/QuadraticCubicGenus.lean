@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -96,7 +96,7 @@ theorem genusFF_eq_one_of_isSplittingField_quadratic_cubic {f : k[X]}
     [IsSplittingField (RatFunc k) F (X ^ 2 - C (algebraMap k[X] (RatFunc k) f))]
     (hfin : Module.finrank (RatFunc k) F = 2) : genusFF k F = 1 := by
   classical
-  let _ : IsCurveOver k (RatFunc k) := isCurveOver_ratFunc k
+  let _ : IsCurveOver k (RatFunc k) := instIsCurveOverRatFunc k
   let _ : Algebra.EssFiniteType k (RatFunc k) := by
     let _ : Algebra.EssFiniteType k[X] (RatFunc k) :=
       Algebra.EssFiniteType.of_isLocalization (RatFunc k) (nonZeroDivisors k[X])

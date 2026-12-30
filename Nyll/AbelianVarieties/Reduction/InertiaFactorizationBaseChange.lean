@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,6 +49,7 @@ theorem valuationInertiaFunctional_factors_of_baseChange
       F'.comp (valuationTateSpecialization V G hc p) = F := by
   let ι := Spec.algebraMap R S
   let Gₛ := G.baseChange ι
+  have : IsProper (baseChangeStr ι f) := inferInstanceAs (IsProper (Limits.pullback.snd f ι))
   have hcₛ : Gₛ.IsCommutative := IsCommutative.baseChange ι hc
   let ePoint : Gₛ.AlgPoints hcₛ Ω ≃+ G.AlgPoints hc Ω :=
     G.algPointsBaseChangeEquivOfTower (S := S) hc

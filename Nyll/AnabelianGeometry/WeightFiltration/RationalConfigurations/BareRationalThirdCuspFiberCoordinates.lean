@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,109 +43,9 @@ attribute [local instance] Classical.propDecidable
 
 attribute [local instance 2000] RatFunc.algebraSMul
 
-/-- Compose the retained root coordinates and prove the actual source-action
-formula over abstract fields and an abstract normalization subgroup. -/
-private theorem corrected_specialization_coordinates
-    (k F κ Ω : Type) [Field k] [Field F] [Field κ] [Field Ω]
-    [Algebra k F] [Algebra k κ] [Algebra k Ω] [Algebra F Ω] [Algebra κ Ω]
-    [IsScalarTower k F Ω] [IsScalarTower k κ Ω]
-    [IsSepClosure k κ] [IsSepClosure F Ω] [IsSepClosed Ω]
-    (X : Scheme) [IsIntegral X] (f : X ⟶ Spec (.of k))
-    (x : Spec (.of Ω) ⟶ X) (j : Spec (.of F) ⟶ X)
-    (n : ℕ) (w : F) (v : k) (W : FiniteEtale X)
-    (ts : Torsor (rootsOfUnity n κ) ((fiber x).obj W))
-    (α : Gal(κ/k))
-    (hα : ∀ (e : Spec (.of Ω) ≅ Spec (.of Ω)) (ρ : Ω →+* Ω)
-      (_he : e.hom = Spec.map (CommRingCat.ofHom ρ)) (σ : Gal(κ/k))
-      (_hρ : ρ.comp (algebraMap κ Ω) = (algebraMap κ Ω).comp σ.toRingHom)
-      (hsource : e.hom ≫ x = x),
-      arithmeticFundamentalGroupHom k κ f x
-          (Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource))) = α * σ * α⁻¹)
-    (eBare : (fiber x).obj W ≃ {z : Ω // z ^ n = algebraMap F Ω w})
-    (hscale : ∀ (ζ : rootsOfUnity n κ) y,
-      (eBare (ts.toMulAction.toSMul.smul ζ y)).val =
-        algebraMap κ Ω (ζ.val : κ) * (eBare y).val)
-    (hchart : Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ j = x)
-    (hfield : ∀ σ : Gal(Ω/F),
-      let e := Scheme.Spec.mapIso σ.toRingEquiv.toCommRingCatIso.op
-      ∃ hsource : e.hom ≫ x = x,
-        (∀ y : (fiber x).obj W,
-          (eBare ((show π₁ᵉᵗ(x) from
-            Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource))) • y)).val =
-            σ (eBare y).val) ∧
-        continuousConjAut (eqToIso (congrArg fiber hchart))
-            (fieldSourceAbsoluteGaloisHom F Ω j σ) =
-          Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource)))
-    (D : Subgroup π₁ᵉᵗ(x)) (R : Subgroup Gal(Ω/F))
-    (hraw : ∀ γ : π₁ᵉᵗ(x), γ ∈ D → ∃ δ : R,
-      continuousConjAut (eqToIso (congrArg fiber hchart))
-        (fieldSourceAbsoluteGaloisHom F Ω j δ.val) = γ)
-    (Esp : {z : Ω // z ^ n = algebraMap F Ω w} ≃
-      {z : κ // z ^ n = algebraMap k κ v})
-    (hEspScale : ∀ (ζ : rootsOfUnity n κ)
-      (z : {z : Ω // z ^ n = algebraMap F Ω w}),
-      (Esp ⟨algebraMap κ Ω (ζ.val : κ) * z.val, by
-        have hζ : (ζ.val : κ) ^ n = 1 :=
-          congrArg (fun t : κˣ => (t : κ)) ((mem_rootsOfUnity _ _).mp ζ.property)
-        rw [mul_pow, ← map_pow, hζ, map_one, one_mul, z.property]⟩).val =
-          (ζ.val : κ) * (Esp z).val)
-    (hEspAction : ∀ (δ : R) (z : {z : Ω // z ^ n = algebraMap F Ω w}),
-      (Esp ⟨δ.val z.val, by rw [← map_pow δ.val, z.property, δ.val.commutes]⟩).val =
-        ((δ.val.restrictScalars k).restrictNormal κ) (Esp z).val) :
-    ∃ S : (fiber x).obj W → κ,
-      (∀ y, S y ^ n = algebraMap k κ v) ∧
-      (∀ (ζ : rootsOfUnity n κ) y,
-        S (ts.toMulAction.toSMul.smul ζ y) = α (ζ.val : κ) * S y) ∧
-      ∀ γ : π₁ᵉᵗ(x), γ ∈ D → ∀ y,
-        S (γ • y) = arithmeticFundamentalGroupHom k κ f x γ (S y) := by
-  let S : (fiber x).obj W → κ := fun y => α (Esp (eBare y)).val
-  refine ⟨S, ?_, ?_, ?_⟩
-  · intro y
-    change α (Esp (eBare y)).val ^ n = _
-    rw [← map_pow α, (Esp (eBare y)).property, α.commutes]
-  · intro ζ y
-    let z' : {z : Ω // z ^ n = algebraMap F Ω w} :=
-      ⟨algebraMap κ Ω (ζ.val : κ) * (eBare y).val, by
-        have hζ : (ζ.val : κ) ^ n = 1 :=
-          congrArg (fun z : κˣ => (z : κ)) ((mem_rootsOfUnity _ _).mp ζ.property)
-        rw [mul_pow, ← map_pow, hζ, map_one, one_mul, (eBare y).property]⟩
-    have hz : eBare (ts.toMulAction.toSMul.smul ζ y) = z' := Subtype.ext (hscale ζ y)
-    have hspec : (Esp z').val = (ζ.val : κ) * (Esp (eBare y)).val :=
-      hEspScale ζ (eBare y)
-    change α (Esp (eBare (ts.toMulAction.toSMul.smul ζ y))).val =
-      α (ζ.val : κ) * α (Esp (eBare y)).val
-    rw [hz, hspec, map_mul α]
-  · intro γ hγ y
-    obtain ⟨δ, hδ⟩ := hraw γ hγ
-    obtain ⟨hsource, heval, haction⟩ := hfield δ.val
-    let e := Scheme.Spec.mapIso δ.val.toRingEquiv.toCommRingCatIso.op
-    have hγsource : Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource)) = γ :=
-      haction.symm.trans hδ
-    let ρ : Gal(κ/k) := (δ.val.restrictScalars k).restrictNormal κ
-    have hρ : δ.val.toRingHom.comp (algebraMap κ Ω) =
-        (algebraMap κ Ω).comp ρ.toRingHom := by
-      ext z
-      exact ((δ.val.restrictScalars k).restrictNormal_commutes κ z).symm
-    have hlabel : arithmeticFundamentalGroupHom k κ f x γ = α * ρ * α⁻¹ := by
-      rw [← hγsource]
-      exact hα e δ.val.toRingHom rfl ρ hρ hsource
-    have hy : (eBare (γ • y)).val = δ.val (eBare y).val := by
-      rw [← hγsource]
-      exact heval y
-    let z' : {z : Ω // z ^ n = algebraMap F Ω w} :=
-      ⟨δ.val (eBare y).val, by rw [← map_pow δ.val, (eBare y).property, δ.val.commutes]⟩
-    have hz : eBare (γ • y) = z' := Subtype.ext hy
-    have hspec : (Esp z').val = ρ (Esp (eBare y)).val := hEspAction δ (eBare y)
-    change α (Esp (eBare (γ • y))).val =
-      arithmeticFundamentalGroupHom k κ f x γ (α (Esp (eBare y)).val)
-    rw [hz, hspec, hlabel]
-    change α (ρ (Esp (eBare y)).val) =
-      α (ρ (α.symm (α (Esp (eBare y)).val)))
-    rw [α.symm_apply_apply]
-
-/-- The existing coordinate and the source-action comparison, kept together
-only to keep concrete supplier proof terms out of the final caller. -/
-private def FixedRootSourceData
+/-- Compatibility of a root coordinate with scaling, the field chart, and the
+arithmetic action corrected by the fixed label `α`. -/
+structure FixedRootSourceData
     (k F κ Ω : Type) [Field k] [Field F] [Field κ] [Field Ω]
     [Algebra k κ] [Algebra F Ω] [Algebra κ Ω]
     [IsSepClosure k κ] [IsSepClosure F Ω] [IsSepClosed Ω]
@@ -153,22 +53,26 @@ private def FixedRootSourceData
     (x : Spec (.of Ω) ⟶ X) (j : Spec (.of F) ⟶ X)
     (n : ℕ) (W : FiniteEtale X) (b : Ω)
     (ts : Torsor (rootsOfUnity n κ) ((fiber x).obj W))
-    (α : Gal(κ/k)) (eBare : (fiber x).obj W ≃ {z : Ω // z ^ n = b}) : Prop :=
-  (∀ (ζ : rootsOfUnity n κ) y,
+    (α : Gal(κ/k)) (eBare : (fiber x).obj W ≃ {z : Ω // z ^ n = b}) : Prop where
+  /-- Scaling on the torsor is multiplication on its root coordinates. -/
+  scale : ∀ (ζ : rootsOfUnity n κ) y,
     (eBare (ts.toMulAction.toSMul.smul ζ y)).val =
-      algebraMap κ Ω (ζ.val : κ) * (eBare y).val) ∧
-  ∃ hchart : Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ j = x,
-    (∀ σ : Gal(Ω/F),
+      algebraMap κ Ω (ζ.val : κ) * (eBare y).val
+  /-- The fixed field chart induces the chosen geometric point. -/
+  chart : Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ j = x
+  /-- Evaluation on roots intertwines the chart action with the field action. -/
+  fieldAction : ∀ σ : Gal(Ω/F),
       let e := Scheme.Spec.mapIso σ.toRingEquiv.toCommRingCatIso.op
       ∃ hsource : e.hom ≫ x = x,
         (∀ y : (fiber x).obj W,
           (eBare ((show π₁ᵉᵗ(x) from
             Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource))) • y)).val =
             σ (eBare y).val) ∧
-        continuousConjAut (eqToIso (congrArg fiber hchart))
+        continuousConjAut (eqToIso (congrArg fiber chart))
             (fieldSourceAbsoluteGaloisHom F Ω j σ) =
-          Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource))) ∧
-    ∀ (e : Spec (.of Ω) ≅ Spec (.of Ω)) (ρ : Ω →+* Ω)
+          Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource))
+  /-- The same arithmetic label corrects every source automorphism. -/
+  label : ∀ (e : Spec (.of Ω) ≅ Spec (.of Ω)) (ρ : Ω →+* Ω)
       (_he : e.hom = Spec.map (CommRingCat.ofHom ρ)) (σ : Gal(κ/k))
       (_hρ : ρ.comp (algebraMap κ Ω) = (algebraMap κ Ω).comp σ.toRingHom)
       (hsource : e.hom ≫ x = x),
@@ -199,7 +103,7 @@ private theorem fixed_root_source_data_of_suppliers
   obtain ⟨α, hα⟩ := arithmeticFundamentalGroupHom_sourceAction k κ Ω f x hbase
   obtain ⟨hchart, haction⟩ := fieldChart_arithmeticRootCoordinate_fieldSource_eval
     F Ω X E hfield n W b x hp eCan hCan eBare hBare
-  exact ⟨α, eBare, hscale, hchart, haction, hα⟩
+  exact ⟨α, eBare, ⟨hscale, hchart, haction, hα⟩⟩
 
 /-- Eliminate specialization and decomposition witnesses before substituting
 concrete normalization rings. Their retained lift assertion is an arbitrary
@@ -242,13 +146,52 @@ private theorem corrected_coordinates_of_suppliers
         S (ts.toMulAction.toSMul.smul ζ y) = α (ζ.val : κ) * S y) ∧
       ∀ γ : π₁ᵉᵗ(x), γ ∈ D → ∀ y,
         S (γ • y) = arithmeticFundamentalGroupHom k κ f x γ (S y) := by
-  obtain ⟨hscale, hchart, hfield, hα⟩ := hdata
   obtain ⟨h, Esp, _hLift, hEspScale, hEspAction⟩ := hspec
-  obtain ⟨hpoint, hraw⟩ := hprojection
-  refine ⟨h, ?_⟩
-  exact corrected_specialization_coordinates k F κ Ω X f x j n w (v h) W ts
-    α hα eBare hscale hchart hfield D R
-    (fun γ hγ => (hraw γ).mp hγ) Esp hEspScale hEspAction
+  obtain ⟨_hpoint, hraw⟩ := hprojection
+  let S : (fiber x).obj W → κ := fun y => α (Esp (eBare y)).val
+  refine ⟨h, S, ?_, ?_, ?_⟩
+  · intro y
+    change α (Esp (eBare y)).val ^ n = _
+    rw [← map_pow α, (Esp (eBare y)).property, α.commutes]
+  · intro ζ y
+    let z' : {z : Ω // z ^ n = algebraMap F Ω w} :=
+      ⟨algebraMap κ Ω (ζ.val : κ) * (eBare y).val, by
+        have hζ : (ζ.val : κ) ^ n = 1 :=
+          congrArg (fun z : κˣ => (z : κ)) ((mem_rootsOfUnity _ _).mp ζ.property)
+        rw [mul_pow, ← map_pow, hζ, map_one, one_mul, (eBare y).property]⟩
+    have hz : eBare (ts.toMulAction.toSMul.smul ζ y) = z' := Subtype.ext (hdata.scale ζ y)
+    have hspec : (Esp z').val = (ζ.val : κ) * (Esp (eBare y)).val :=
+      hEspScale ζ (eBare y)
+    change α (Esp (eBare (ts.toMulAction.toSMul.smul ζ y))).val =
+      α (ζ.val : κ) * α (Esp (eBare y)).val
+    rw [hz, hspec, map_mul α]
+  · intro γ hγ y
+    obtain ⟨δ, hδ⟩ := (hraw γ).mp hγ
+    obtain ⟨hsource, heval, haction⟩ := hdata.fieldAction δ.val
+    let e := Scheme.Spec.mapIso δ.val.toRingEquiv.toCommRingCatIso.op
+    have hγsource : Aut.of (fiberSourceIso x e ≪≫ eqToIso (congrArg fiber hsource)) = γ :=
+      haction.symm.trans hδ
+    let ρ : Gal(κ/k) := (δ.val.restrictScalars k).restrictNormal κ
+    have hρ : δ.val.toRingHom.comp (algebraMap κ Ω) =
+        (algebraMap κ Ω).comp ρ.toRingHom := by
+      ext z
+      exact ((δ.val.restrictScalars k).restrictNormal_commutes κ z).symm
+    have hlabel : arithmeticFundamentalGroupHom k κ f x γ = α * ρ * α⁻¹ := by
+      rw [← hγsource]
+      exact hdata.label e δ.val.toRingHom rfl ρ hρ hsource
+    have hy : (eBare (γ • y)).val = δ.val (eBare y).val := by
+      rw [← hγsource]
+      exact heval y
+    let z' : {z : Ω // z ^ n = algebraMap F Ω w} :=
+      ⟨δ.val (eBare y).val, by rw [← map_pow δ.val, (eBare y).property, δ.val.commutes]⟩
+    have hz : eBare (γ • y) = z' := Subtype.ext hy
+    have hspec : (Esp z').val = ρ (Esp (eBare y)).val := hEspAction δ (eBare y)
+    change α (Esp (eBare (γ • y))).val =
+      arithmeticFundamentalGroupHom k κ f x γ (α (Esp (eBare y)).val)
+    rw [hz, hspec, hlabel]
+    change α (ρ (Esp (eBare y)).val) =
+      α (ρ (α.symm (α (Esp (eBare y)).val)))
+    rw [α.symm_apply_apply]
 
 /-- Choose the original coordinate and the single correction before any
 normalization prime or third cusp is introduced. -/
@@ -289,9 +232,9 @@ private theorem bare_fixed_root_source_data
     ((rationalConfigurationOpen s).ι ≫ π k 1) x n W b ts
     (rationalConfigurationOriginalField_suppliers k κ s Ω).2.2.2.2.2.2.1 H
 
-/-- Use the prescribed correction and coordinate at one third cusp. This
-phase alone instantiates the original normalization-prime suppliers. -/
-private theorem bare_third_cusp_from_fixed_source
+/-- Specialization at a third cusp preserves the fixed label, the action on roots
+of unity, and the arithmetic action of the chosen decomposition group. -/
+theorem bare_third_cusp_from_fixed_source
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
     (s : Finset (Projectivization k (k × k))) (a b c : s)

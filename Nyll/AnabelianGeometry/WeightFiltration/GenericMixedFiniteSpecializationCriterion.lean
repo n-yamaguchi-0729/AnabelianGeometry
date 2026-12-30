@@ -65,7 +65,7 @@ theorem finiteSpecializationFactorCriterion_of_relativeLift
     let Δ := Quotient (G := G) sigma
     let m₀ : G →ₜ* Δ := ⟨QuotientGroup.mk' (kernel sigma G), QuotientGroup.continuous_mk⟩
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let Δη := Quotient (G := Aut (fiber x)) sigma
     let mη : Aut (fiber x) →ₜ* Δη :=
@@ -98,9 +98,11 @@ theorem finiteSpecializationFactorCriterion_of_relativeLift
       refine exists_finite_factor_mixedSpecialization sigma a q hq α r hr u sp hs f hf hk
         (hWild Q) hsp hu hAb ?_ ?_
       · intro v hv z hz hSurj
+        have : Nonempty (pullback s (O.ι ≫ c) : Scheme) := ConnectedSpace.toNonempty
         exact abelianProSigmaMap_genericFirstStage_bijective
           R p c O hbd x (y ≫ b) t r hC v hv z sigma hpSigma hz hSurj
       · intro v hv z hz hSurj
+        have : Nonempty (pullback η (O.ι ≫ c) : Scheme) := ConnectedSpace.toNonempty
         exact abelianProSigmaMap_closedFirstStage_bijective
           (L := L) R p c O hbd y r hC v hv z sigma hpSigma hz hSurj
   exact hcrit
@@ -126,7 +128,7 @@ theorem exists_genericMixedSpecialization_with_finiteCriterion_and_abelianizatio
     let Δ := Quotient (G := G) sigma
     let m₀ : G →ₜ* Δ := ⟨QuotientGroup.mk' (kernel sigma G), QuotientGroup.continuous_mk⟩
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let Δη := Quotient (G := Aut (fiber x)) sigma
     let mη : Aut (fiber x) →ₜ* Δη :=
@@ -188,7 +190,7 @@ theorem exists_genericMixedSpecialization_with_finiteCriterion
     let Δ := Quotient (G := G) sigma
     let m₀ : G →ₜ* Δ := ⟨QuotientGroup.mk' (kernel sigma G), QuotientGroup.continuous_mk⟩
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let Δη := Quotient (G := Aut (fiber x)) sigma
     let mη : Aut (fiber x) →ₜ* Δη :=

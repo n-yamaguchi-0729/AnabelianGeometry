@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -13,36 +14,56 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.FiniteStability
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
-public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.CharZeroLocal
+import Mathlib.Algebra.Field.ULift
+import Mathlib.RingTheory.TensorProduct.Maps
+import StacksFrontier.RingTheory.HopfAlgebra.ReducedCharacteristicZero
 
-/-! # Reducedness of finite type commutative Hopf algebras -/
+import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+
+/-! # Reduced Hopf algebras
+
+Over a perfect field the image of a sufficiently high Frobenius is the
+reduction. Compute its kernel first, then use ring and semilinear inverse
+images to check finite generation and stability.
+-/
 
 @[expose] public section
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_HopfAlgebra_exists_subalgebra_pow_char_pow_isReduced.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-namespace AbelianVarieties.NOSProofs.FrobeniusReducedness
-
+namespace HopfAlgebra
 
 open scoped TensorProduct
 
 universe u v
 
-theorem _root_.HopfAlgebra.exists_subalgebra_pow_char_pow_isReduced
+/-- A single Frobenius exponent removes all nilpotents of a finite type subalgebra. -/
+theorem exists_power_map_reduced_range {k : Type u} [Field k] (p : ℕ) [Fact p.Prime]
+    [CharP k p] {H : Type v} [CommRing H] [Nontrivial H] [Algebra k H]
+    (K : Subalgebra k H) (hfg : K.FG) :
+    ∃ (m : ℕ) (F : K →+* H), (∀ x : K, F x = (x : H) ^ p ^ m) ∧ IsReduced F.range := by
+  have : Algebra.FiniteType k K := (Subalgebra.fg_iff_finiteType K).mp hfg
+  have : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
+  have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
+  obtain ⟨m, hm⟩ := IsNoetherianRing.isNilpotent_nilradical K
+  let F := K.val.toRingHom.comp (iterateFrobenius K p m)
+  have eq : RingHom.ker F = nilradical K := by
+    ext x
+    rw [RingHom.mem_ker]
+    constructor
+    · intro hx
+      exact ⟨p ^ m, Subtype.ext hx⟩
+    · intro hx
+      have le : m ≤ p ^ m := (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le
+      have hz : x ^ p ^ m ∈ (nilradical K) ^ m :=
+        Ideal.pow_le_pow_right le (Ideal.pow_mem_pow hx _)
+      rw [hm, Ideal.zero_eq_bot, Ideal.mem_bot] at hz
+      exact congrArg Subtype.val hz
+  have : IsReduced (↥K ⧸ RingHom.ker F) := by
+    rw [eq]
+    exact (Ideal.isRadical_iff_quotient_reduced _).mp (Ideal.radical_isRadical ⊥)
+  let e := (RingHom.quotientKerEquivRange F).symm
+  exact ⟨m, F, fun _ => rfl, isReduced_of_injective e.toRingHom e.injective⟩
+
+theorem exists_subalgebra_pow_char_pow_isReduced
     {k : Type u} [Field k] [PerfectField k] (p : ℕ) [Fact p.Prime] [CharP k p]
     {H : Type v} [CommRing H] [HopfAlgebra k H]
     (K : Subalgebra k H)
@@ -55,187 +76,94 @@ theorem _root_.HopfAlgebra.exists_subalgebra_pow_char_pow_isReduced
         Submodule.span k {t : H ⊗[k] H | ∃ a ∈ K', ∃ b ∈ K', t = a ⊗ₜ[k] b}) ∧
       (∀ x ∈ K', HopfAlgebra.antipode k x ∈ K') := by
   classical
-  have hp : p.Prime := Fact.out
-  have : Algebra.FiniteType k ↥K := ⟨(Subalgebra.fg_top K).mpr hfg⟩
-  have : IsNoetherianRing ↥K := Algebra.FiniteType.isNoetherianRing k ↥K
-  obtain ⟨m, hm⟩ := IsNoetherianRing.isNilpotent_nilradical ↥K
-  obtain ⟨r, hr⟩ : ∃ r : ℕ, m ≤ p ^ r := ⟨m, (Nat.lt_pow_self hp.one_lt).le⟩
-  have hq0 : p ^ r ≠ 0 := pow_ne_zero r hp.ne_zero
-  have hadd : ∀ x y : H, (x + y) ^ p ^ r = x ^ p ^ r + y ^ p ^ r := by
-    rcases subsingleton_or_nontrivial H with hH | hH
-    · intro x y; exact Subsingleton.elim _ _
-    · have : CharP H p := charP_of_injective_algebraMap (algebraMap k H).injective p
-      intro x y; exact add_pow_char_pow x y p r
-  have hadd₂ : ∀ x y : H ⊗[k] H, (x + y) ^ p ^ r = x ^ p ^ r + y ^ p ^ r := by
-    rcases subsingleton_or_nontrivial (H ⊗[k] H) with hH | hH
-    · intro x y; exact Subsingleton.elim _ _
-    · have : CharP (H ⊗[k] H) p :=
-        charP_of_injective_algebraMap (algebraMap k (H ⊗[k] H)).injective p
-      intro x y; exact add_pow_char_pow x y p r
-  have hroot : ∀ c : k, ∃ d : k, d ^ p ^ r = c := fun c =>
-    ⟨(frobeniusEquiv k p).symm^[r] c, iterate_frobeniusEquiv_symm_pow_p_pow k p c r⟩
-  have hSpow (x : H) (n : ℕ) :
-      HopfAlgebra.antipode k (x ^ n) = (HopfAlgebra.antipode k x) ^ n :=
-    map_pow (HopfAlgebra.antipodeAlgHom k H) x n
-  let K' : Subalgebra k H :=
-    { carrier := {y : H | ∃ x ∈ K, y = x ^ p ^ r}
-      mul_mem' := by
-        rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
-        exact ⟨x * y, K.mul_mem hx hy, (mul_pow x y _).symm⟩
-      one_mem' := ⟨1, K.one_mem, (one_pow _).symm⟩
-      add_mem' := by
-        rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
-        exact ⟨x + y, K.add_mem hx hy, (hadd x y).symm⟩
-      zero_mem' := ⟨0, K.zero_mem, (zero_pow hq0).symm⟩
+  have : Nontrivial H := Bialgebra.nontrivial k
+  have : CharP H p := charP_of_injective_algebraMap (algebraMap k H).injective p
+  obtain ⟨m, F, value, red⟩ := exists_power_map_reduced_range p K hfg
+  let D : Subalgebra k H :=
+    { toSubsemiring := F.range.toSubsemiring
       algebraMap_mem' := fun c => by
-        obtain ⟨d, hd⟩ := hroot c
-        exact ⟨algebraMap k H d, K.algebraMap_mem d, by rw [← map_pow, hd]⟩ }
-  have memK' : ∀ y : H, y ∈ K' ↔ ∃ x ∈ K, y = x ^ p ^ r := fun _ => Iff.rfl
-  have hpowK' : ∀ x ∈ K, x ^ p ^ r ∈ K' := fun x hx => ⟨x, hx, rfl⟩
-  refine ⟨r, K', ?_, ?_, ?_, rfl, ?_, ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩; exact K.pow_mem hx _
-  · obtain ⟨t, ht⟩ := hfg
-    refine ⟨t.image fun x => x ^ p ^ r, le_antisymm ?_ ?_⟩
-    · apply Algebra.adjoin_le
-      intro y hy
-      rw [Finset.coe_image] at hy
-      obtain ⟨x, hx, rfl⟩ := hy
-      exact hpowK' x (ht ▸ Algebra.subset_adjoin hx)
-    · rintro _ ⟨x, hx, rfl⟩
-      rw [← ht] at hx
-      induction hx using Algebra.adjoin_induction with
-      | mem y hy =>
-          apply Algebra.subset_adjoin
-          rw [Finset.coe_image]
-          exact ⟨y, hy, rfl⟩
-      | algebraMap c => rw [← map_pow]; exact Subalgebra.algebraMap_mem _ _
-      | add y z _ _ hy hz => rw [hadd]; exact Subalgebra.add_mem _ hy hz
-      | mul y z _ _ hy hz => rw [mul_pow]; exact Subalgebra.mul_mem _ hy hz
-  · refine ⟨fun y hy => ?_⟩
-    obtain ⟨n, hn⟩ := hy
-    obtain ⟨x, hx, hxq⟩ := (memK' y).mp y.2
-    have hyn : (y : H) ^ n = 0 := by
-      exact congrArg Subtype.val hn
-    have hxn : (⟨x, hx⟩ : ↥K) ∈ nilradical ↥K := by
-      refine ⟨p ^ r * n, Subtype.ext ?_⟩
-      change x ^ (p ^ r * n) = 0
-      rw [pow_mul, ← hxq]
-      exact hyn
-    have hxm : x ^ m = 0 := by
-      have h1 := Ideal.pow_mem_pow hxn m
-      rw [hm, Ideal.zero_eq_bot, Ideal.mem_bot] at h1
-      exact congrArg Subtype.val h1
-    apply Subtype.ext
-    change (y : H) = 0
-    rw [hxq, ← Nat.add_sub_cancel' hr, pow_add, hxm, zero_mul]
-  · rintro _ ⟨x, hx, rfl⟩
-    have hpow : ∀ t ∈ Submodule.span k {t : H ⊗[k] H | ∃ a ∈ K, ∃ b ∈ K, t = a ⊗ₜ[k] b},
-        t ^ p ^ r ∈ Submodule.span k {t : H ⊗[k] H | ∃ a ∈ K', ∃ b ∈ K', t = a ⊗ₜ[k] b} := by
-      intro t ht
-      induction ht using Submodule.span_induction with
-      | mem s hs =>
-          obtain ⟨a, ha, b, hb, rfl⟩ := hs
-          rw [Algebra.TensorProduct.tmul_pow]
-          exact Submodule.subset_span ⟨_, hpowK' a ha, _, hpowK' b hb, rfl⟩
-      | zero => rw [zero_pow hq0]; exact Submodule.zero_mem _
-      | add s t _ _ hs ht => rw [hadd₂]; exact Submodule.add_mem _ hs ht
-      | smul c s _ hs => rw [smul_pow]; exact Submodule.smul_mem _ _ hs
-    have : Coalgebra.comul (R := k) (x ^ p ^ r) = (Coalgebra.comul (R := k) x) ^ p ^ r := by
-      rw [← Bialgebra.comulAlgHom_apply, map_pow, Bialgebra.comulAlgHom_apply]
-    rw [this]
-    exact hpow _ (hΔ x hx)
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [hSpow]
-    exact hpowK' _ (hS x hx)
+        let d := (frobeniusEquiv k p).symm^[m] c
+        refine ⟨⟨algebraMap k H d, K.algebraMap_mem d⟩, ?_⟩
+        rw [value]
+        exact (map_pow (algebraMap k H) d (p ^ m)).symm.trans
+          (congrArg (algebraMap k H) (iterate_frobeniusEquiv_symm_pow_p_pow k p c m)) }
+  have image : ∀ y, y ∈ D ↔ ∃ x ∈ K, y = x ^ p ^ m := by
+    intro y
+    exact ⟨fun ⟨x, e⟩ => ⟨x.val, x.property, e.symm.trans (value x)⟩,
+      fun ⟨x, hx, e⟩ => ⟨⟨x, hx⟩, (value _).trans e.symm⟩⟩
+  have into (x : H) (hx : x ∈ K) : x ^ p ^ m ∈ D := (image _).mpr ⟨x, hx, rfl⟩
+  refine ⟨m, D, ?_, ?_, red, Set.ext image, ?_, ?_⟩
+  · intro y hy
+    obtain ⟨x, hx, rfl⟩ := (image y).mp hy
+    exact K.pow_mem hx _
+  · obtain ⟨s, hs⟩ := hfg
+    let P := iterateFrobenius H p m
+    let M := Algebra.adjoin k (↑(s.image P) : Set H)
+    let U : Subalgebra k H :=
+      { toSubsemiring := M.toSubsemiring.comap P
+        algebraMap_mem' := fun c => by
+          change (algebraMap k H c) ^ p ^ m ∈ M
+          exact M.pow_mem (M.algebraMap_mem _) _ }
+    have sub : K ≤ U := by
+      rw [← hs]
+      exact Algebra.adjoin_le fun x hx =>
+        show P x ∈ M from Algebra.subset_adjoin (Finset.mem_image_of_mem P hx)
+    refine ⟨s.image P, le_antisymm (Algebra.adjoin_le ?_) ?_⟩
+    · intro y hy
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
+      exact into x (hs ▸ Algebra.subset_adjoin hx)
+    · intro y hy
+      obtain ⟨x, hx, rfl⟩ := (image y).mp hy
+      exact sub hx
+  · have : Nontrivial (H ⊗[k] H) := Bialgebra.nontrivial k
+    have : CharP (H ⊗[k] H) p :=
+      charP_of_injective_algebraMap (algebraMap k (H ⊗[k] H)).injective p
+    let P : (H ⊗[k] H) →ₛₗ[iterateFrobenius k p m] (H ⊗[k] H) :=
+      { toFun := iterateFrobenius (H ⊗[k] H) p m
+        map_add' := map_add _
+        map_smul' := fun a z => by
+          change (a • z) ^ p ^ m = a ^ p ^ m • z ^ p ^ m
+          rw [smul_pow] }
+    let W := Submodule.span k {t : H ⊗[k] H | ∃ a ∈ D, ∃ b ∈ D, t = a ⊗ₜ[k] b}
+    have stable : Submodule.span k {t : H ⊗[k] H | ∃ a ∈ K, ∃ b ∈ K, t = a ⊗ₜ[k] b} ≤
+        W.comap P := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨a, ha, b, hb, rfl⟩
+      change (a ⊗ₜ[k] b) ^ p ^ m ∈ W
+      rw [Algebra.TensorProduct.tmul_pow]
+      exact Submodule.subset_span ⟨_, into a ha, _, into b hb, rfl⟩
+    intro y hy
+    obtain ⟨x, hx, rfl⟩ := (image y).mp hy
+    change Bialgebra.comulAlgHom k H (x ^ p ^ m) ∈ W
+    rw [map_pow]
+    exact stable (hΔ x hx)
+  · intro y hy
+    obtain ⟨x, hx, rfl⟩ := (image y).mp hy
+    change antipodeAlgHom k H (x ^ p ^ m) ∈ D
+    rw [map_pow]
+    exact into _ (hS x hx)
 
-end AbelianVarieties.NOSProofs.FrobeniusReducedness
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_HopfAlgebra_isReduced_of_finiteType_of_isAlgClosed_of_charZero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-namespace AbelianVarieties.NOSProofs.GeometricReducedness
-
-noncomputable section
-
-theorem _root_.HopfAlgebra.isReduced_of_finiteType_of_isAlgClosed_of_charZero
-    (K : Type*) [Field K] [CharZero K] [IsAlgClosed K]
-    (A : Type*) [CommRing A] [HopfAlgebra K A] [Algebra.FiniteType K A] :
+/-- A finite-type commutative Hopf algebra over a characteristic-zero field is reduced. -/
+theorem isReduced_of_finiteType_of_charZero
+    (K : Type u) [Field K] [CharZero K]
+    (A : Type v) [CommRing A] [HopfAlgebra K A] [Algebra.FiniteType K A] :
     IsReduced A := by
-  refine isReduced_ofLocalizationMaximal A ?_
-  intro J hJ
-  obtain ⟨χ, hχ⟩ : ∃ χ : A →ₐ[K] K, J = RingHom.ker χ.toRingHom := by
-    have : J.IsMaximal := hJ
-    let : Field (A ⧸ J) := Ideal.Quotient.field J
-    have : Algebra.FiniteType K (A ⧸ J) :=
-      Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ K J) Ideal.Quotient.mk_surjective
-    have : Module.Finite K (A ⧸ J) := finite_of_finite_type_of_isJacobsonRing K (A ⧸ J)
-    have hbij : Function.Bijective (algebraMap K (A ⧸ J)) :=
-      IsAlgClosed.algebraMap_bijective_of_isIntegral
-    let e : K ≃ₐ[K] (A ⧸ J) := AlgEquiv.ofBijective (Algebra.ofId K (A ⧸ J)) hbij
-    refine ⟨e.symm.toAlgHom.comp (Ideal.Quotient.mkₐ K J), ?_⟩
-    ext a
-    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply]
-    rw [show ∀ x, e.symm.toAlgHom x = e.symm x from fun _ => rfl,
-      map_eq_zero_iff _ e.symm.injective, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem]
-  subst hχ
-  have : (RingHom.ker χ.toRingHom).IsPrime := RingHom.ker_isPrime χ.toRingHom
-  have : IsDomain (Localization.AtPrime (RingHom.ker χ.toRingHom)) :=
-    HopfAlgebra.isDomain_localization_atPrime_ker_algHom_of_finiteType_of_charZero K A χ
-  infer_instance
+  -- Lift the base so that the field and the scalar extension have the same universe.
+  let L := ULift.{v} K
+  let : CharZero L := (ULift.ringEquiv : L ≃+* K).toRingHom.charZero
+  let : IsReduced (L ⊗[K] A) :=
+    HopfAlgebra.isReduced_of_charZero_of_finiteType L (L ⊗[K] A)
+  let e : L ⊗[K] A ≃ₐ[K] A :=
+    (Algebra.TensorProduct.congr (ULift.algEquiv : L ≃ₐ[K] K)
+      AlgEquiv.refl).trans (Algebra.TensorProduct.lid K A)
+  exact isReduced_of_injective e.symm.toRingEquiv.toRingHom e.symm.injective
 
-end
+/-- A finite-type commutative Hopf algebra over an algebraically closed field of characteristic
+zero is reduced. -/
+theorem isReduced_of_finiteType_of_isAlgClosed_of_charZero
+    (K : Type u) [Field K] [CharZero K] [IsAlgClosed K]
+    (A : Type v) [CommRing A] [HopfAlgebra K A] [Algebra.FiniteType K A] :
+    IsReduced A :=
+  isReduced_of_finiteType_of_charZero K A
 
-end AbelianVarieties.NOSProofs.GeometricReducedness
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_HopfAlgebra_isReduced_of_finiteType_of_charZero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-namespace AbelianVarieties.NOSProofs.Reducedness
-
-open scoped TensorProduct
-
-theorem _root_.HopfAlgebra.isReduced_of_finiteType_of_charZero
-    (K : Type*) [Field K] [CharZero K]
-    (A : Type*) [CommRing A] [HopfAlgebra K A] [Algebra.FiniteType K A] :
-    IsReduced A := by
-  let Ω := AlgebraicClosure K
-  have : IsReduced (Ω ⊗[K] A) :=
-    HopfAlgebra.isReduced_of_finiteType_of_isAlgClosed_of_charZero Ω (Ω ⊗[K] A)
-  have hinj : Function.Injective
-      (Algebra.TensorProduct.includeRight : A →ₐ[K] Ω ⊗[K] A) :=
-    Algebra.TensorProduct.includeRight_injective (R := K) (A := Ω) (B := A)
-      (algebraMap K Ω).injective
-  exact isReduced_of_injective
-    (Algebra.TensorProduct.includeRight : A →ₐ[K] Ω ⊗[K] A).toRingHom hinj
-
-end AbelianVarieties.NOSProofs.Reducedness
-end
+end HopfAlgebra

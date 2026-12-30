@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.SplitBoundaryDescendedOpen
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.SchemeTheory.LocalGeometry.DVRStalks
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.SchemeTheory.Divisors.LocalComplement
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.OriginalResidueCurveGeometry
 
@@ -61,7 +61,7 @@ theorem completedSplitMarkedModel_geometry
   let _ : IsNormalIntegral D := IsNormalIntegral.of_stalks D fun z => by
     let _ : IsRegularLocalRing (D.presheaf.stalk z) :=
       Smooth.isRegularLocalRing_stalk_of_isDiscreteValuationRing R d z
-    exact SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing _
+    exact _root_.isIntegrallyClosed_of_isRegularLocalRing _
   let _ : IsLocallyNoetherian D := LocallyOfFiniteType.isLocallyNoetherian d
   obtain ⟨hFin, hSupport⟩ := splitBoundary_comap c b I m hm hI
   let _ : IsFiniteEtale (B.subschemeι ≫ d) := hFin

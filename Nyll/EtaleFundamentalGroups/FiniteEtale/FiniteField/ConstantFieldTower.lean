@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldCover
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Constant Field Tower

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -108,13 +108,13 @@ theorem exists_ordinaryDVRCompletedCoefficientActions
   let galCongr : Gal(κ/ResidueField N) ≃* Gal(κ/ResidueField A) :=
     { toFun := fun σ => σ.restrictScalars (ResidueField A)
       invFun := fun σ =>
-        { σ.toRingEquiv with
-          commutes' := fun z => by
+        AlgEquiv.ofCommutes σ.toRingEquiv
+          fun z => by
             obtain ⟨x, rfl⟩ := eₛ.surjective z
             change σ (algebraMap (ResidueField N) κ (algebraMap (ResidueField A)
               (ResidueField N) x)) = _
             rw [← IsScalarTower.algebraMap_apply, σ.commutes]
-            exact IsScalarTower.algebraMap_apply (ResidueField A) (ResidueField N) κ x }
+            exact IsScalarTower.algebraMap_apply (ResidueField A) (ResidueField N) κ x
       left_inv := fun σ => AlgEquiv.ext fun _ => rfl
       right_inv := fun σ => AlgEquiv.ext fun _ => rfl
       map_mul' := fun σ τ => AlgEquiv.ext fun _ => rfl }

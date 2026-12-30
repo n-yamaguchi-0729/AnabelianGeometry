@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,12 +31,6 @@ attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
   placeBaseAmbientAlgebra placeBaseAmbientTower placeConstantAmbientTower
   markedCuspSourceSMulRatFunc markedCuspSourceCurve
   proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
-
-local instance compactOriginalRationalModelKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 private theorem range_membership_of_eq {A B : Type*} [Group A] [Group B]
     (f : A →* B) (I : Subgroup B) (h : f.range = I) (x : B) :
@@ -91,7 +85,8 @@ theorem originalRationalModel_inertiaCorrespondence
     (ell : ℕ) [Fact ell.Prime]
     (H : Subgroup Gal(κ/k)) (i : Gal(κ/E) →* Gal(κ/k)) (hi : Function.Injective i) :
     let M := projectiveLineRatFuncModel κ
-    let _hM : IsIntegral (projectiveLineScheme κ) := projectiveSpace_isIntegral κ 1
+    let _hM : IsIntegral (projectiveLineScheme κ) :=
+      Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1
     let U₁ := pullback (specMap k κ) f₁
     let V₁ := originalFieldGeometricScheme E κ s₁
     let jV₁ : V₁ ⟶ M.C := rationalConfigurationBaseChangeChart E κ s₁
@@ -106,7 +101,7 @@ theorem originalRationalModel_inertiaCorrespondence
       rationalConfigurationGeometricFieldAlgebra E κ s₁
     let _AKV₁ : Algebra κ V₁.functionField := rationalConfigurationGeometricConstantAlgebra E κ s₁
     let _AFU₁ : Algebra (RatFunc κ) U₁.functionField :=
-      ((j₁.functionFieldMap hj₁).comp M.ffEquiv.toRingHom).toAlgebra
+      ((j₁.denseFieldMap hj₁).comp M.ffEquiv.toRingHom).toAlgebra
     let _AV₁ : Algebra U₁.functionField Ω₁ := namedBaseTransportAmbientAlgebra B₁.symm Ω₁
     let _A₁ : Algebra (RatFunc κ) Ω₁ := rationalConfigurationGeometricAmbientAlgebra E κ s₁ Ω₁
     let _AK₁ : Algebra κ Ω₁ := rationalConfigurationConstantAmbientAlgebra E κ s₁ Ω₁
@@ -154,7 +149,7 @@ theorem originalRationalModel_inertiaCorrespondence
       rationalConfigurationGeometricFieldAlgebra E κ s₂
     let _AKV₂ : Algebra κ V₂.functionField := rationalConfigurationGeometricConstantAlgebra E κ s₂
     let _AFU₂ : Algebra (RatFunc κ) U₂.functionField :=
-      ((j₂.functionFieldMap hj₂).comp M.ffEquiv.toRingHom).toAlgebra
+      ((j₂.denseFieldMap hj₂).comp M.ffEquiv.toRingHom).toAlgebra
     let _AV₂ : Algebra U₂.functionField Ω₂ := namedBaseTransportAmbientAlgebra B₂.symm Ω₂
     let _A₂ : Algebra (RatFunc κ) Ω₂ := rationalConfigurationGeometricAmbientAlgebra E κ s₂ Ω₂
     let _AK₂ : Algebra κ Ω₂ := rationalConfigurationConstantAmbientAlgebra E κ s₂ Ω₂

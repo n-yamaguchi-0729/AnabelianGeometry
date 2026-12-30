@@ -71,7 +71,7 @@ theorem exists_inf_pow_le_inf_pow (I J : Ideal R) [IsNoetherianRing R]
       exact mul_le_mul' le_rfl inf_le_right
     _ = (I * J) ^ m := (mul_pow I J m).symm
     _ ≤ (I ⊓ J) ^ m := by
-      exact pow_le_pow_left' Ideal.mul_le_inf m
+      exact pow_le_pow_left Ideal.mul_le_inf m
 
 section Noetherian
 
@@ -110,7 +110,7 @@ instance idealInfPowersToSelfLERadical_initial (I J : Ideal R) :
   out K := by
     apply +allowSynthFailures zigzag_isConnected
     · obtain ⟨m, hm⟩ := Ideal.exists_pow_le_of_le_radical_of_fg
-        K.2 (isNoetherian_def.mp (inferInstance : IsNoetherian R R) _)
+        K.property (isNoetherian_def.mp (inferInstance : IsNoetherian R R) _)
       obtain ⟨n, hn⟩ := exists_inf_pow_le_inf_pow I J m
       exact ⟨CostructuredArrow.mk
         (⟨⟨⟨hn.trans hm⟩⟩⟩ :
@@ -130,11 +130,11 @@ instance idealSupPowersToSelfLERadical_initial (I J : Ideal R) :
   out K := by
     apply +allowSynthFailures zigzag_isConnected
     · obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg
-        K.2 (isNoetherian_def.mp (inferInstance : IsNoetherian R R) _)
+        K.property (isNoetherian_def.mp (inferInstance : IsNoetherian R R) _)
       have hsup : I ^ n ⊔ J ^ n ≤ (I ⊔ J) ^ n :=
         sup_le
-          (pow_le_pow_left' le_sup_left n)
-          (pow_le_pow_left' le_sup_right n)
+          (pow_le_pow_left le_sup_left n)
+          (pow_le_pow_left le_sup_right n)
       exact ⟨CostructuredArrow.mk
         (⟨⟨⟨hsup.trans hn⟩⟩⟩ :
           (idealSupPowersToSelfLERadical I J).obj (op n) ⟶ K)⟩

@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -97,16 +96,16 @@ private theorem tensorTrivializationInverse_cancel {C : Type*} [Category C]
     id_tensorHom_id, Category.id_comp]
 
 /-- The evaluation isomorphism supplied by invertibility of the underlying sheaf. -/
-def evaluation (M : RigidifiedLineBundle i) : M.L ⊗ Scheme.Modules.dual M.L ≅ 𝟙_ X.Modules :=
+def evaluation (M : RigidifiedLineBundle i) : M.L ⊗ Scheme.Modules.tensorDual M.L ≅ 𝟙_ X.Modules :=
   M.isInvertible.dual.2.some
 
 /-- The dual has the unique trivialization compatible with the chosen evaluation and `M`. -/
 def dual (M : RigidifiedLineBundle i) : RigidifiedLineBundle i where
-  L := Scheme.Modules.dual M.L
+  L := Scheme.Modules.tensorDual M.L
   isInvertible := M.isInvertible.dual.1
-  trivialization := (λ_ ((Scheme.Modules.pullback i).obj (Scheme.Modules.dual M.L))).symm ≪≫
+  trivialization := (λ_ ((Scheme.Modules.pullback i).obj (Scheme.Modules.tensorDual M.L))).symm ≪≫
     (M.trivialization.symm ⊗ᵢ CategoryTheory.Iso.refl _) ≪≫
-    (Scheme.Modules.pullbackTensorObjIso i M.L (Scheme.Modules.dual M.L)).symm ≪≫
+    (Scheme.Modules.pullbackTensorObjIso i M.L (Scheme.Modules.tensorDual M.L)).symm ≪≫
     (Scheme.Modules.pullback i).mapIso M.evaluation ≪≫
     Scheme.Modules.pullbackTensorUnitObjIso i
 
@@ -116,11 +115,11 @@ def tensorDualIso (M : RigidifiedLineBundle i) : Iso (M.tensor M.dual) (unit i) 
   compatible := by
     change (Scheme.Modules.pullback i).map M.evaluation.hom ≫
       (Scheme.Modules.pullbackTensorUnitObjIso i).hom =
-      (Scheme.Modules.pullbackTensorObjIso i M.L (Scheme.Modules.dual M.L)).hom ≫
+      (Scheme.Modules.pullbackTensorObjIso i M.L (Scheme.Modules.tensorDual M.L)).hom ≫
       (M.trivialization.hom ⊗ₘ
-        ((λ_ ((Scheme.Modules.pullback i).obj (Scheme.Modules.dual M.L))).inv ≫
+        ((λ_ ((Scheme.Modules.pullback i).obj (Scheme.Modules.tensorDual M.L))).inv ≫
           (M.trivialization.inv ⊗ₘ 𝟙 _) ≫
-          (Scheme.Modules.pullbackTensorObjIso i M.L (Scheme.Modules.dual M.L)).inv ≫
+          (Scheme.Modules.pullbackTensorObjIso i M.L (Scheme.Modules.tensorDual M.L)).inv ≫
           (Scheme.Modules.pullback i).map M.evaluation.hom ≫
           (Scheme.Modules.pullbackTensorUnitObjIso i).hom)) ≫ (λ_ (𝟙_ D.Modules)).hom
     rw [tensorTrivializationInverse_cancel, CategoryTheory.Iso.hom_inv_id_assoc]

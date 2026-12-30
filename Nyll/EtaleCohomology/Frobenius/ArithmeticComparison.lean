@@ -27,6 +27,8 @@ cohomology or comparison with a separately supplied Galois action is assumed.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -47,8 +49,8 @@ attribute [local instance] Scheme.constantPullbackOver
 /-- The actual étale base-change functors for geometric Frobenius and
 inverse arithmetic Frobenius on the constants are naturally isomorphic. -/
 def finiteFieldGeometricArithmeticSiteIso :
-    etaleBaseChange (Scheme.constantBaseChangeFrobenius k Ω X) ≅
-      etaleBaseChange (Scheme.constantFieldTwist k Ω X
+    smallEtaleBaseChange (Scheme.constantBaseChangeFrobenius k Ω X) ≅
+      smallEtaleBaseChange (Scheme.constantFieldTwist k Ω X
         (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω).symm) := by
   let a : Y ⟶ Y := (Y).finiteFieldFrobenius k
   let c : Y ⟶ Y := Scheme.constantFieldTwist k Ω X
@@ -56,14 +58,14 @@ def finiteFieldGeometricArithmeticSiteIso :
   let r : Y ⟶ Y := Scheme.constantBaseChangeFrobenius k Ω X
   have h : r = a ≫ c :=
     Scheme.baseChangeFrobenius_eq_absolute_comp_inverseConstantTwist k Ω X
-  let e : etaleBaseChange r ≅ etaleBaseChange c ⋙ etaleBaseChange a :=
+  let e : smallEtaleBaseChange r ≅ smallEtaleBaseChange c ⋙ smallEtaleBaseChange a :=
     MorphismProperty.Over.pullbackComp
       (P := show MorphismProperty Scheme.{u} from @AlgebraicGeometry.Etale)
       (Q := ⊤) a c r h
-  let t : etaleBaseChange a ≅ 𝟭 (Y).Etale :=
+  let t : smallEtaleBaseChange a ≅ 𝟭 (Y).Etale :=
     (Scheme.Etale.finiteFieldFrobeniusPullbackIso k Y).symm
-  exact e ≪≫ Functor.isoWhiskerLeft (etaleBaseChange c) t ≪≫
-    Functor.rightUnitor (etaleBaseChange c)
+  exact e ≪≫ Functor.isoWhiskerLeft (smallEtaleBaseChange c) t ≪≫
+    Functor.rightUnitor (smallEtaleBaseChange c)
 
 /-- On actual constant abelian étale cohomology, the base change of the
 original q-power Frobenius has the action of inverse arithmetic Frobenius. -/

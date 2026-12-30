@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentKummerCovers
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentFundamentalGroupQuotients
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Mathlib.CategoryTheory.Galois.Topology
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 

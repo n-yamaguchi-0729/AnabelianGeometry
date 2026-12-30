@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,16 +42,16 @@ theorem exists_originalResidueArithmeticLift_at_Frobenius
       MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(y)) sigma) (γ : Γ) :
     let d := FullOuterEquiv.schemeIsoGroupEquiv x x F (pullbackFiberIso F.hom x ≪≫ t)
     let D := FullOuterEquiv.schemeIsoGroupEquiv y y B (pullbackFiberIso B.hom y ≪≫ s)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom F.hom x)
-    let β := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+    let β := (ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
       (fundamentalGroupHom B.hom y)
     (∃ z, ∀ v, M (MixedAbelianProSigma.map sigma α v) =
       z * MixedAbelianProSigma.map sigma β (M v) * z⁻¹) →
     ∀ (native : ClosedMixedFibreArithmeticLift sigma π q g sp d γ),
       let J := (MixedAbelianProSigma.congr sigma native.geometricEquiv).trans
         (arithmeticGeometricKernelEquiv sigma π)
-      let S := sp.comp (ContinuousMonoidHom.toContinuousMonoidHom M.symm)
+      let S := sp.comp (ContinuousMonoidHom.ofClass M.symm)
       ∃ b : ArithmeticQuotient sigma π.ker, arithmeticProjection sigma π b = γ ∧
         ∀ v, J (S (MixedAbelianProSigma.congr sigma D v)) = MulAut.conjNormal b (J (S v)) := by
   intro d D α β hInner native J S

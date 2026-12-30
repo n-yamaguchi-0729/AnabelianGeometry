@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import StacksFrontier.RingTheory.DiscreteValuationRing.StrictlyHenselianKummerUnits
 
 /-!
 # Prime-to-residue-characteristic unit roots in strictly local rings
@@ -36,27 +37,17 @@ theorem units_pow_root_of_sub_one_mem
     (I : Ideal R) (hI : I ≤ IsLocalRing.maximalIdeal R)
     (n : ℕ) (hn : IsUnit (n : R)) (u : Rˣ) (hu : (u : R) - 1 ∈ I) :
     ∃ v : Rˣ, (v : R) - 1 ∈ I ∧ v ^ n = u := by
-  have hn0 : n ≠ 0 := by
-    intro hzero
-    exact hn.ne_zero (by rw [hzero, Nat.cast_zero])
-  let f : Polynomial R := Polynomial.X ^ n - Polynomial.C (u : R)
-  have hroot : f.eval 1 ∈ IsLocalRing.maximalIdeal R := by
-    have hneg := hI (I.neg_mem hu)
-    simpa only [f, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_C, one_pow, neg_sub] using hneg
-  have hder : f.derivative.eval 1 = (n : R) := by
-    simp only [f, Polynomial.derivative_sub, Polynomial.derivative_X_pow,
-      Polynomial.derivative_C, sub_zero, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X, one_pow, mul_one]
-  obtain ⟨b, hb, hb1⟩ := HenselianRing.is_henselian f
-    (Polynomial.monic_X_pow_sub_C (u : R) hn0) 1 hroot
-    (by rw [hder]; exact hn.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal R)))
-  have hbpow : b ^ n = (u : R) := by
-    simpa only [f, Polynomial.IsRoot.def, Polynomial.eval_sub,
-      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C, sub_eq_zero] using hb
-  have hbred : IsLocalRing.residue R b = 1 := by
-    have h := (IsLocalRing.residue_eq_zero_iff (b - 1)).mpr hb1
-    rwa [map_sub, map_one, sub_eq_zero] at h
+  let : HenselianLocalRing R :=
+    { toIsLocalRing := inferInstance
+      is_henselian := fun f hf a hroot hder =>
+        HenselianRing.is_henselian f hf a hroot
+          (hder.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal R))) }
+  have hured : IsLocalRing.residue R (u : R) = 1 := by
+    simpa only [map_sub, map_one, sub_eq_zero] using
+      (IsLocalRing.residue_eq_zero_iff ((u : R) - 1)).mpr (hI hu)
+  obtain ⟨b, hbpow, hbred⟩ := Stacks.StrictlyHenselianKummer.exists_pow_eq_of_residue
+    R hn (u : R) 1 (by rw [map_one, one_pow, hured]) isUnit_one
+  rw [map_one] at hbred
   let S : R := ∑ i ∈ Finset.range n, b ^ i
   have hSred : IsLocalRing.residue R S = (n : IsLocalRing.ResidueField R) := by
     simp only [S, map_sum, map_pow, hbred, one_pow, Finset.sum_const,
@@ -91,49 +82,10 @@ theorem units_pow_surjective_of_isSepClosed
     [IsSepClosed (IsLocalRing.ResidueField R)]
     (n : ℕ) (hn : IsUnit (n : R)) :
     Function.Surjective (fun u : Rˣ => u ^ n) := by
-  let k := IsLocalRing.ResidueField R
-  let r : R →+* k := IsLocalRing.residue R
-  have hnr : IsUnit (n : k) := by
-    simpa only [map_natCast] using hn.map r
-  have : NeZero (n : k) := ⟨hnr.ne_zero⟩
-  have : NeZero n := .of_neZero_natCast k
   intro u
-  obtain ⟨a, ha⟩ := IsSepClosed.exists_pow_nat_eq (r (u : R)) n
-  have ha0 : a ≠ 0 := by
-    intro hz
-    rw [hz, zero_pow (NeZero.ne n)] at ha
-    exact (u.isUnit.map r).ne_zero ha.symm
-  obtain ⟨a₀, ha₀⟩ := IsLocalRing.residue_surjective a
-  have ha₀r : r a₀ = a := ha₀
-  have hu₀ : IsUnit a₀ := (IsLocalRing.residue_ne_zero_iff_isUnit a₀).mp (by
-    rw [ha₀]
-    exact ha0)
-  let f : Polynomial R := Polynomial.X ^ n - Polynomial.C (u : R)
-  have hroot : f.eval a₀ ∈ IsLocalRing.maximalIdeal R := by
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    change r (f.eval a₀) = 0
-    simp only [f, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_C, map_sub, map_pow]
-    rw [ha₀r, ha, sub_self]
-  have hder : IsUnit (f.derivative.eval a₀) := by
-    simpa only [f, Polynomial.derivative_sub, Polynomial.derivative_X_pow,
-      Polynomial.derivative_C, sub_zero, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X] using
-      hn.mul (hu₀.pow (n - 1))
-  obtain ⟨b, hb, hba⟩ := HenselianLocalRing.is_henselian f
-    (Polynomial.monic_X_pow_sub_C (u : R) (NeZero.ne n)) a₀ hroot hder
-  have hbpow : b ^ n = (u : R) := by
-    simpa only [f, Polynomial.IsRoot.def, Polynomial.eval_sub,
-      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C, sub_eq_zero] using hb
-  have hbr : r b = a := by
-    have h := Ideal.Quotient.eq_zero_iff_mem.mpr hba
-    change r (b - a₀) = 0 at h
-    rw [map_sub, ha₀r, sub_eq_zero] at h
-    exact h
-  have hbu : IsUnit b := (IsLocalRing.residue_ne_zero_iff_isUnit b).mp (by
-    change r b ≠ 0
-    rw [hbr]
-    exact ha0)
+  have hn0 : n ≠ 0 := fun h => hn.ne_zero (by rw [h, Nat.cast_zero])
+  obtain ⟨b, hbpow⟩ := Stacks.StrictlyHenselianKummer.exists_pow_eq_of_isUnit R hn u.isUnit
+  have hbu : IsUnit b := (isUnit_pow_iff hn0).mp (hbpow.symm ▸ u.isUnit)
   obtain ⟨v, hv⟩ := hbu
   refine ⟨v, Units.ext ?_⟩
   change (v : R) ^ n = (u : R)

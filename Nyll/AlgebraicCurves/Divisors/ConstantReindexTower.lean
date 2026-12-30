@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,6 @@ theorem picConstantEquiv_trans (x : Pic k L) :
 variable {K : Type*} [Field K] [Algebra k K] [Algebra C K] [IsScalarTower k C K]
   [Algebra K L] [IsScalarTower k K L] [IsScalarTower C K L]
   [FiniteDimensional K L] [Algebra.IsSeparable K L]
-  [HasPrincipalDivisors k L] [HasPrincipalDivisors C L]
 
 omit [IsScalarTower k C E] in
 /-- Computing over the initial constants and then reindexing is the

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,17 +53,17 @@ abbrev extensionFiberFiniteCover : FiniteEtale X :=
 the specified original quotient section on the representing scheme. -/
 def extensionFiberUniversalSection :
     (extensionFiber S t).obj.obj
-      (op ((finiteEtaleToEtale X).obj (extensionFiberFiniteCover S t hS hF))) :=
+      (op ((finiteEtaleInclusion X).obj (extensionFiberFiniteCover S t hS hF))) :=
   finiteLocalSystemUniversalSection (extensionFiberLocalSystem S t hS hF)
 
 /-- The original representing morphism is a cover of any terminal
 étale object. The covering sieve is supplied by the original epimorphism. -/
 theorem extensionFiberFiniteCover_covering {T : X.Etale} (hT : IsTerminal T) :
     Sieve.generate (Presieve.singleton
-      (hT.from ((finiteEtaleToEtale X).obj (extensionFiberFiniteCover S t hS hF)))) ∈
+      (hT.from ((finiteEtaleInclusion X).obj (extensionFiberFiniteCover S t hS hF)))) ∈
       X.smallEtaleTopology T := by
   let F := extensionFiberLocalSystem S t hS hF
-  let V := (finiteEtaleToEtale X).obj (extensionFiberFiniteCover S t hS hF)
+  let V := (finiteEtaleInclusion X).obj (extensionFiberFiniteCover S t hS hF)
   let E := finiteEtaleEquivFiniteLocallyConstantSetSheaf X
   have hle : Presheaf.imageSieve S.g.hom (t.app (op T) PUnit.unit) ≤
       Sieve.generate (Presieve.singleton (hT.from V)) := by
@@ -74,6 +74,7 @@ theorem extensionFiberFiniteCover_covering {T : X.Etale} (hT : IsTerminal T) :
     let k : W ⟶ V := (E.counitIso.inv.app F).hom.hom.app (op W) s
     exact ⟨V, k, hT.from V, Presieve.singleton_self _, hT.hom_ext _ _⟩
   exact X.smallEtaleTopology.superset_covering hle
-    (extensionFiber_locally_nonempty S t hS (op T))
+    (Stacks.Cohomology.Torsors.shortExact_locallySurjective S hS (op T)
+      (t.app (op T) PUnit.unit))
 
 end EtaleFundamentalGroups.Cohomology

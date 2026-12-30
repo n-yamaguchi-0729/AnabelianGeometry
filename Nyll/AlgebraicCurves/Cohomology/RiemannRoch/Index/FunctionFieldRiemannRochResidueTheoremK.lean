@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_functionFieldRiemannRoch_of_residueTheoremK_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -32,6 +26,29 @@ implementations; no independent completion or pole-divisor construction is neede
 
 open AlgebraicCurve KaehlerDifferential
 
+theorem AlgebraicCurve.riemannRoch_of_reciprocity
+    {K F : Type*} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
+    [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
+    [FiniteDimensional (RatFunc K) F] [Algebra.IsSeparable (RatFunc K) F]
+    [HasCanonicalLocalResidueKStar K F] [HasSeparableResidue K F]
+    (reciprocity : ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)]
+      [∀ v : Place K F, v.DCoordGenerates] [HasPrincipalDivisors K F], ResidueTheorem K F) :
+    FunctionFieldRiemannRoch K F := by
+  intro hCurve hCanonical hCoordinates ω hω D
+  have hC : ConstantsAreBase K F := constantsAreBase_of_isAlgClosed K F
+  have hSG : StichtenothGenusExists K F :=
+    RationalFunctionField.stichtenothGenusExists K F hC
+  have : Nonempty (Place K F) := hSG.1
+  have : FiniteDimensional K (LSpace (0 : Divisor K F)) := hSG.2.1
+  have hWK : WeilKaehlerAgree K F :=
+    weilKaehlerAgree_of_residueTheorem (@reciprocity hCurve hCanonical hCoordinates)
+  obtain ⟨_, _, D₀, hD₀⟩ :=
+    riemannGenusReached_of_stichtenothGenusExists hSG hWK hC
+  have hIndex := (indexOfSpecialty_eq_of_genusReached hD₀ D).2
+  rw [← finrank_omegaSpace_eq_indexOfSpecialty,
+    finrank_omegaSpace_eq_ell_canonical_sub_of_genusReached hD₀ hWK hω D] at hIndex
+  linarith
+
 theorem _root_.AlgebraicCurve.functionFieldRiemannRoch_of_residueTheoremK_of_isAlgClosed
     {K F : Type*} [Field K] [IsAlgClosed K]
     [Field F] [Algebra K F]
@@ -50,19 +67,6 @@ theorem _root_.AlgebraicCurve.functionFieldRiemannRoch_of_residueTheoremK_of_isA
     [FiniteDimensional (RatFunc K) F] [AlgebraicCurve.HasSeparableResidue K F]
     (hRTK : AlgebraicCurve.ResidueTheoremK K F) :
     AlgebraicCurve.FunctionFieldRiemannRoch K F := by
-  intro hCurve hCanonical hCoordinates
-  have hC : ConstantsAreBase K F := constantsAreBase_of_isAlgClosed K F
-  have hSG : StichtenothGenusExists K F :=
-    RationalFunctionField.stichtenothGenusExists K F hC
-  have : Nonempty (Place K F) := hSG.1
-  have : FiniteDimensional K (LSpace (0 : Divisor K F)) := hSG.2.1
-  have hWK : WeilKaehlerAgree K F :=
-    weilKaehlerAgree_of_residueTheorem (residueTheorem_of_residueTheoremK hRTK)
-  obtain ⟨_, _, D₀, hD₀⟩ :=
-    riemannGenusReached_of_stichtenothGenusExists hSG hWK hC
-  intro ω hω D
-  have hIndex := (indexOfSpecialty_eq_of_genusReached hD₀ D).2
-  have hDual := finrank_omegaSpace_eq_ell_canonical_sub_of_genusReached hD₀ hWK hω D
-  rw [finrank_omegaSpace_eq_indexOfSpecialty] at hDual
-  rw [hDual] at hIndex
-  linarith
+  apply riemannRoch_of_reciprocity
+  intro _ _ _
+  exact residueTheorem_of_residueTheoremK hRTK

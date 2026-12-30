@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -76,13 +75,12 @@ theorem exists_sumMap_with_sameDivisor_kernel
   · intro h
     have hD : D.pullbackAlong (u ≫ σ) huσ = D.pullbackAlong (v ≫ σ) hvσ :=
       pullback_congr h huσ hvσ
-    change prodKerGraph f _ _ = prodKerGraph f _ _
     exact (key g u hu).symm.trans ((congrArg RelEffCartierDiv.I hD).trans (key g v hv))
   · intro h
-    change prodKerGraph f _ _ = prodKerGraph f _ _ at h
     have hD : D.pullbackAlong (u ≫ σ) huσ = D.pullbackAlong (v ≫ σ) hvσ := by
       apply RelEffCartierDiv.ext
-      exact (key g u hu).trans (h.trans (key g v hv).symm)
+      rw [key g u hu, key g v hv]
+      exact h
     calc
       u ≫ σ = hU.lift (D.pullbackAlong (u ≫ σ) huσ) :=
         hU.eq_lift huσ (pullsBackOver_pullbackAlong D (u ≫ σ) huσ)

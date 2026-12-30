@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IsIrreducible_topologicalKrullDim_add_one_le_of_isClosed_of_ne.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,80 +9,53 @@ module
 public import Mathlib.Topology.KrullDimension
 
 /-!
-# Is Irreducible topological Krull Dim add one le of is Closed of ne
+# Dimension drop for a proper closed subspace
+
+Bound all heights simultaneously by that of the full space. This does
+not need a chain attaining the supremum or a Noetherian hypothesis.
 -/
 
 @[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace IsIrreducible_topologicalKrullDim_add_one_le_of_isClosed_of_ne
 
 open Set Order TopologicalSpace Topology
 
 universe u
 
-namespace P2mDim
-
-variable {X : Type u} [TopologicalSpace X] {Y Z : Set X}
-
-/-- The whole irreducible subspace as an irreducible closed subset of itself. -/
-def topIC (hZ : IsIrreducible Z) : IrreducibleCloseds Z where
-  carrier := univ
-  isIrreducible' := by
-    have : IrreducibleSpace Z := Subtype.irreducibleSpace hZ
-    exact IrreducibleSpace.isIrreducible_univ Z
-  isClosed' := isClosed_univ
-
-/-- The map on irreducible closed subsets induced by inclusion of the underlying subspaces. -/
-def push (hYZ : Y ⊆ Z) : IrreducibleCloseds Y → IrreducibleCloseds Z :=
-  IrreducibleCloseds.map (inclusion hYZ) (continuous_inclusion hYZ)
-
-theorem push_strictMono (hYZ : Y ⊆ Z) : StrictMono (push (X := X) hYZ) :=
-  IrreducibleCloseds.map_strictMono_of_isInducing (IsEmbedding.inclusion hYZ).isInducing
-
-theorem coe_push_subset (hYZ : Y ⊆ Z) (hY : IsClosed Y) (s : IrreducibleCloseds Y) :
-    ((push hYZ s : IrreducibleCloseds Z) : Set Z) ⊆ (Subtype.val ⁻¹' Y : Set Z) := by
-  change closure (inclusion hYZ '' (s : Set Y)) ⊆ _
-  refine closure_minimal ?_ (hY.preimage continuous_subtype_val)
-  rintro _ ⟨y, _, rfl⟩
-  exact y.2
-
-theorem push_lt_top (hZ : IsIrreducible Z) (hYZ : Y ⊆ Z) (hY : IsClosed Y) (hne : Y ≠ Z)
-    (s : IrreducibleCloseds Y) : push hYZ s < topIC hZ := by
-  refine lt_of_le_of_ne (fun _ _ => trivial) fun h => hne ?_
-  refine subset_antisymm hYZ fun z hz => ?_
-  have hmem : (⟨z, hz⟩ : Z) ∈ ((push hYZ s : IrreducibleCloseds Z) : Set Z) := by
-    rw [h]; trivial
-  exact coe_push_subset hYZ hY s hmem
-
-theorem main (hZ : IsIrreducible Z) (hY : IsClosed Y) (hYZ : Y ⊆ Z) (hne : Y ≠ Z) :
-    topologicalKrullDim Y + 1 ≤ topologicalKrullDim Z := by
-  unfold topologicalKrullDim
-  cases isEmpty_or_nonempty (IrreducibleCloseds Y) with
-  | inl h =>
+private theorem dimensionDrop {A B : Type u} [PartialOrder A] [PartialOrder B]
+    (f : A → B) (mono : StrictMono f) (b : B) (below : ∀ a, f a < b) :
+    krullDim A + 1 ≤ krullDim B := by
+  cases isEmpty_or_nonempty A with
+  | inl _ =>
     rw [krullDim_eq_bot]
     exact bot_le
-  | inr h =>
-    rw [← krullDim_WithTop]
-    let g : WithTop (IrreducibleCloseds Y) → IrreducibleCloseds Z :=
-      fun a => WithTop.recTopCoe (topIC hZ) (fun s => push hYZ s) a
-    refine krullDim_le_of_strictMono g fun a b hab => ?_
-    induction a using WithTop.recTopCoe with
-    | top => exact absurd hab (not_top_lt)
-    | coe s =>
-      induction b using WithTop.recTopCoe with
-      | top => exact push_lt_top hZ hYZ hY hne s
-      | coe t => exact push_strictMono hYZ (WithTop.coe_lt_coe.mp hab)
+  | inr _ =>
+    have h : (⨆ a : A, height a) + 1 ≤ height b := by
+      rw [ENat.iSup_add]
+      refine iSup_le fun a => ?_
+      exact (add_le_add (height_le_height_apply_of_strictMono f mono a) (le_refl 1)).trans
+        (height_add_one_le (below a))
+    rw [krullDim_eq_iSup_height_of_nonempty]
+    refine le_trans ?_ (height_le_krullDim b)
+    exact_mod_cast h
 
-end P2mDim
-
-theorem _root_.IsIrreducible.topologicalKrullDim_add_one_le_of_isClosed_of_ne
+theorem IsIrreducible.topologicalKrullDim_add_one_le_of_isClosed_of_ne
     {X : Type u} [TopologicalSpace X] {Y Z : Set X}
     (hZ : IsIrreducible Z) (hY : IsClosed Y) (hYZ : Y ⊆ Z) (hne : Y ≠ Z) :
-    topologicalKrullDim Y + 1 ≤ topologicalKrullDim Z :=
-  P2mDim.main hZ hY hYZ hne
-end IsIrreducible_topologicalKrullDim_add_one_le_of_isClosed_of_ne
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+    topologicalKrullDim Y + 1 ≤ topologicalKrullDim Z := by
+  have : IrreducibleSpace Z := Subtype.irreducibleSpace hZ
+  let whole : IrreducibleCloseds Z :=
+    { carrier := univ, isIrreducible' := IrreducibleSpace.isIrreducible_univ Z,
+      isClosed' := isClosed_univ }
+  let j := inclusion hYZ
+  obtain ⟨z, hz, outside⟩ := Set.exists_of_ssubset (show Y ⊂ Z from ⟨hYZ, fun h =>
+    hne (Set.Subset.antisymm hYZ h)⟩)
+  refine dimensionDrop (IrreducibleCloseds.map j (continuous_inclusion hYZ))
+    (IrreducibleCloseds.map_strictMono_of_isInducing (IsEmbedding.inclusion hYZ).isInducing)
+    whole fun C => lt_of_le_not_ge (fun _ _ => trivial) ?_
+  intro contains
+  have inside : ((IrreducibleCloseds.map j (continuous_inclusion hYZ) C) : Set Z) ⊆
+      Subtype.val ⁻¹' Y := by
+    rw [IrreducibleCloseds.coe_map]
+    exact (hY.preimage continuous_subtypeVal).closure_subset_iff.mpr
+      (by rintro _ ⟨y, _, rfl⟩; exact y.property)
+  exact outside (inside (contains (show (⟨z, hz⟩ : Z) ∈ whole from trivial)))

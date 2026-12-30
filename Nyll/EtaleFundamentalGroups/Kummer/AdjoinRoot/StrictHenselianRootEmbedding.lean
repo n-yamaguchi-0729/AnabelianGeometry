@@ -82,7 +82,8 @@ theorem exists_strictHenselianUniformizerRoot_embedding
   have hnUnit : IsUnit (n : C) := by
     apply (IsLocalRing.residue_ne_zero_iff_isUnit (n : C)).mp
     simpa only [map_natCast] using hnResidue
-  have hFinite : Module.Finite C W := (monic_X_pow_sub_C π hn.ne').finite_adjoinRoot
+  have hFinite : Module.Finite C W :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ π _ ⟨hn.ne'⟩
   have : Module.FaithfullyFlat C W := faithfullyFlat_adjoinRoot_X_pow_sub_C hn π
   have : IsLocalHom (algebraMap C W) := inferInstance
   have hHenselian : HenselianLocalRing W :=

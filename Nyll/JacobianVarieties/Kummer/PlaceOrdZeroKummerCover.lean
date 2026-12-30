@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,6 @@ module
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 public import Nyll.EtaleCohomology.Classical.KummerRootCover
-public import Nyll.SchemeTheory.RingTheory.Etale.AdjoinRootEtaleFiniteXPowSubC
 
 /-! # The literal Kummer cover at a place of order zero
 
@@ -69,8 +68,9 @@ theorem ordZeroKummerAlgebra_etale_finite
         (EtaleCohomology.kummerRootAlgebra n (ordZeroUnit v u hu)) := by
   have hnA : IsUnit (n : v.toValuationSubring) := by
     simpa only [map_natCast] using hn.map (algebraMap k v.toValuationSubring)
-  exact AdjoinRoot.etale_and_finite_X_pow_sub_C_of_isUnit
-    n (ordZeroUnit v u hu : v.toValuationSubring) hnA (ordZeroUnit v u hu).isUnit
+  have hn0 : n ≠ 0 := fun h => hn.ne_zero (by rw [h, Nat.cast_zero])
+  exact ⟨Stacks.Kummer.etale_adjoinRoot_unit hnA hn0 (ordZeroUnit v u hu),
+    Stacks.Kummer.finite_adjoinRoot_unit hn0 (ordZeroUnit v u hu)⟩
 
 /-- The actual finite-etale local cover at the prescribed order-zero place. -/
 def ordZeroKummerCover
@@ -108,7 +108,7 @@ def ordZeroKummerPointEquivRoots
       AdjoinRoot.liftAlgHom P (Algebra.ofId A Ω) β.val (hroot β.val β.property)
     left_inv := ?_
     right_inv := ?_ }
-  · rw [← map_pow, EtaleCohomology.kummerRootAlgebra_root_pow, φ.commutes, hcoeff]
+  · rw [← map_pow, Stacks.Kummer.root_pow_eq_unit, φ.commutes, hcoeff]
   · intro φ
     apply AdjoinRoot.algHom_ext
     exact AdjoinRoot.liftAlgHom_root _ _ _ _

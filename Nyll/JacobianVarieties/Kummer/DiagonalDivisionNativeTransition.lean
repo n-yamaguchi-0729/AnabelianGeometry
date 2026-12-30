@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,8 +46,6 @@ open EtaleCohomology.Classical
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F)
   (ε : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase)
@@ -62,10 +60,10 @@ local instance : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
 variable
     (hclass : ∀ x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase ε.1 ε.2).idealModule))
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property).idealModule))
     (e : Pic0 K F ≃+
       (hD.relativeGroupLaw (P := RelPicard.algEquivZeroGroupCut M.toBase ε)).AlgPoints
         (hD.relativeGroupLaw_isCommutative
@@ -74,7 +72,7 @@ variable
       ∃ Dv : Divisor.degZero (K := K) (F := F),
         (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
           Finsupp.single (M.pointEquivPlace ε) 1 ∧
-        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1)
+        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val)
 
 local notation "G" => RelPicard.RepresentsRelSubPic.relativeGroupLaw
   (P := RelPicard.algEquivZeroGroupCut M.toBase ε) hD
@@ -136,13 +134,13 @@ theorem divisionTransitionFiniteClass_exists_nativePicard
         (RelativeGroupLaw.AlgPoints.ofPoint p : (G).AlgPoints hc K)).mpr hp⟩
   have ht : RelativeGroupLaw.UnitMultiplication.torsionPointSection G hc ⟨N, hnK⟩ t = τ := by
     apply Subtype.ext
-    exact Category.id_comp τ.1
+    exact Category.id_comp τ.val
   refine ⟨t, by rw [ht]; exact hconstant, ?_⟩
   have he : e (τe.symm t).val = t.val :=
     (hτe (τe.symm t)).symm.trans (congrArg Subtype.val (τe.apply_symm_apply t))
-  have hpointτ : (RelativeGroupLaw.AlgPoints.toPoint (e (τe.symm t).val)).1 = τ.1 := by
+  have hpointτ : (RelativeGroupLaw.AlgPoints.toPoint (e (τe.symm t).val)).val = τ.val := by
     rw [he]
-    exact Category.id_comp τ.1
+    exact Category.id_comp τ.val
   let b := (finiteLevelKummerCohomologyEquiv M.toBase ℓ hℓ n 1).symm
     (etaleRootsOfUnityCohomologyPullback q₀ (N : ℕ) 1 κ)
   have hb : b = (M.nativeFiniteLevelH1PicardTorsionEquiv ℓ hℓ n).symm (τe.symm t) := by

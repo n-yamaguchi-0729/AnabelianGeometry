@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,11 +39,11 @@ theorem boundaryClass_linearCombination_injective
   let B := Finsupp.linearCombination R (fun t => boundaryClass (f t) (a t))
   have hcoord (s : A) :
       (boundaryDifference (R := R) (f s) j).comp B =
-        (Finsupp.lapply s).smulRight (a s) := by
+        (FunLike.evalLinearMap R (A →₀ R) s).smulRight (a s) := by
     apply Finsupp.lhom_ext
     intro t c
     rw [LinearMap.comp_apply, Finsupp.linearCombination_single, map_smul,
-      LinearMap.smulRight_apply, Finsupp.lapply_apply]
+      LinearMap.smulRight_apply, FunLike.evalLinearMap_apply]
     by_cases h : t = s
     · subst t
       rw [Finsupp.single_eq_same, boundaryDifference_boundaryClass (f s) j]

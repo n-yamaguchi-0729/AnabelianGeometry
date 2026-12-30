@@ -6,10 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Descent.EtaleAtPrimeNormality
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
+public import StacksFrontier.RingTheory.GeometricallyNormal.TFAE
 
 /-!
 # Local normality under an etale algebra
@@ -48,8 +48,7 @@ theorem isDomain_and_isIntegrallyClosed_atPrime_of_etale
   have hcontract : q'.under C = q :=
     IsLocalization.under_map_of_isPrime_disjoint M Cp inferInstance
       (Ideal.disjoint_primeCompl_of_liesOver q p)
-  have hn := Algebra.Etale.isDomain_and_isIntegrallyClosed_of_isLocalization_atPrime
-    Rp Cp q' (Localization.AtPrime q')
+  have hn := (IsNormalRing.of_etale_of_isDomain Rp Cp).atPrime q' (Localization.AtPrime q')
   let : IsDomain (Localization.AtPrime q') := hn.1
   let : IsIntegrallyClosed (Localization.AtPrime q') := hn.2
   have hcompl : (q'.under C).primeCompl = q.primeCompl := by

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_TranscendenceTower_poleDivisor_apply.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -26,7 +20,13 @@ theorem TranscendenceTower.poleDivisor_apply
     [Algebra K E] [Algebra K F] [Algebra E F] [IsScalarTower K E F]
     [Algebra.IsSeparable E F] [HasPrincipalDivisors K F]
     (T : TranscendenceTower K E F) (w : Place K F) :
-    T.poleDivisor w = (w.ramificationIndex E : ℤ) * (Finsupp.single T.v 1) (w.restrict E) :=
-  Divisor.pullback_apply (Finsupp.single T.v 1) w
+    T.poleDivisor w = (w.ramificationIndex E : ℤ) * (Finsupp.single T.v 1) (w.restrict E) := by
+  classical
+  change Divisor.pullback F (Finsupp.single T.v 1) w = _
+  by_cases hw : w.restrict E = T.v
+  · rw [Divisor.pullback_single_apply_of_restrict_eq hw, hw, Finsupp.single_eq_same,
+      one_mul, mul_one]
+  · rw [Divisor.pullback_single_apply_of_restrict_ne hw, Finsupp.single_eq_of_ne hw,
+      mul_zero]
 
 end AlgebraicCurve

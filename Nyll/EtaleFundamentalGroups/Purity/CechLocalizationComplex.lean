@@ -112,19 +112,19 @@ theorem cechLocalizationComplex_flat_X (xs : List R) (n : ℕ) :
     let B := (cechLocalizationComplex xs).X
     let J := {p : ℕ × ℕ // p.1 + p.2 = n}
     let f : J → Fin (n + 1) × Fin (n + 1) := fun p =>
-      (⟨p.1.1, by have hp := p.2; omega⟩, ⟨p.1.2, by have hp := p.2; omega⟩)
+      (⟨p.val.1, by have hp := p.property; omega⟩, ⟨p.val.2, by have hp := p.property; omega⟩)
     have hf : Function.Injective f := by
       intro p q hpq
       apply Subtype.ext
       exact Prod.ext (congrArg (fun z => z.1.val) hpq) (congrArg (fun z => z.2.val) hpq)
     let : Finite J := Finite.of_injective f hf
-    change Module.Flat R (∐ (fun p : J => A p.1.1 ⊗ B p.1.2) : ModuleCat.{u} R)
+    change Module.Flat R (∐ (fun p : J => A p.val.1 ⊗ B p.val.2) : ModuleCat.{u} R)
     apply flat_finite_coproduct
     intro p
-    let : Module.Flat R (A p.1.1) :=
-      principalLocalizationComplex_flat_X x (ModuleCat.of R R) p.1.1
-    let : Module.Flat R (B p.1.2) := ih p.1.2
-    change Module.Flat R ((A p.1.1) ⊗[R] (B p.1.2))
+    let : Module.Flat R (A p.val.1) :=
+      principalLocalizationComplex_flat_X x (ModuleCat.of R R) p.val.1
+    let : Module.Flat R (B p.val.2) := ih p.val.2
+    change Module.Flat R ((A p.val.1) ⊗[R] (B p.val.2))
     infer_instance
 
 end EtaleFundamentalGroups.Purity

@@ -66,7 +66,7 @@ theorem exists_power_witness_of_invariant_absoluteKummerCharacter
         congrArg (fun z : DiscreteNthRootsSubgroup (AlgebraicClosure K) (n : ℕ) => z ^ a)
           hcσ.symm
       _ = (c ^ a) (absoluteGaloisConjugate τ σ) :=
-        (ContinuousMonoidHom.pow_apply c a (absoluteGaloisConjugate τ σ)).symm
+        (pow_apply c a (absoluteGaloisConjugate τ σ)).symm
       _ = (c ^ a) ρ := congrArg (c ^ a) hσ
   have hclass : ((Units.map τ.toMonoidHom u : Kˣ) : Q) = (u : Q) ^ a := by
     apply κ.injective

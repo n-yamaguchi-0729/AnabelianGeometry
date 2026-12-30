@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,6 +14,7 @@ public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.CanonicalConstan
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationPointArithmeticImage
 public import Nyll.GaloisCohomology.Topology.OpenConstantField
 public import Nyll.GaloisCohomology.Kummer.Concrete.FixedSubgroupTopology
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Genus-zero geometric orbits of the original first cover
@@ -40,10 +41,9 @@ open scoped Pointwise
 
 namespace AnabelianGeometry.FiniteField
 
-attribute [local instance] AlgebraicCurve.CurveModel.isIntegral
-  AlgebraicCurve.CurveModel.isProper AlgebraicCurve.CurveModel.smooth
-
 open ArithmeticSection
+
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
 
 /-- Equal decomposition stabilizers of arbitrary closed original first-cover
 points have the same geometric orbit in genus zero with at least three actual
@@ -59,7 +59,7 @@ theorem firstCoverGeometricNormalizationOrbit_eq_of_stabilizer_eq_of_genus_zero
     [GeometricallyIntegral c] (j : U ⟶ X) [IsOpenImmersion j]
     [GeometricallyConnected (j ≫ c)]
     [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-    (hg : geometricGenus k c = 0)
+    (hg : SmoothProperCurve.geometricGenus k c = 0)
     (hboundary : 2 < Nat.card (GeometricBoundaryPoint k κ c j))
     (z z' : (U.genericExtensionMorphism Ω ≫ j).normalization)
     (hz : IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z})
@@ -75,11 +75,8 @@ theorem firstCoverGeometricNormalizationOrbit_eq_of_stabilizer_eq_of_genus_zero
       firstCoverGeometricNormalizationOrbit j Ω π (firstCoverNormalizationPointMk j Ω π z') := by
   classical
   intro π
-  have : GeometricallyConnected c := by
-    constructor
-    intro K instK y Z fst snd h
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd h
-    infer_instance
+  have : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let Dz := MulAction.stabilizer (ArithmeticFirstQuotient π.toMonoidHom.ker)
     (firstCoverNormalizationPointMk j Ω π z)
   let G : OpenSubgroup Gal(κ/k) :=

@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Models.FunctionFields.FunctionFieldAutomorphisms
-public import Nyll.SchemeTheory.Morphisms.ConstantTwist
+public import Nyll.AlgebraicCurves.Models.ConstantExtension.BaseChangeSemilinearAction
 
 /-!
 # The actual action of constant-field automorphisms
@@ -38,17 +38,6 @@ variable {k Ω : Type u} {F : Type v} [Field k] [Field Ω] [Algebra k Ω] [Field
     (M : CurveModel Ω F) {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
     (e : M.C ≅ pullback c (specMap k Ω))
 
-/-- The actual coefficient twist transported to the chosen curve model. -/
-def coefficientIso (σ : Ω ≃ₐ[k] Ω) : M.C ≅ M.C :=
-  e ≪≫ Scheme.constantTwist c σ ≪≫ e.symm
-
-/-- The coefficient action fixes the original curve projection. -/
-theorem coefficientIso_fst (σ : Ω ≃ₐ[k] Ω) :
-    (M.coefficientIso c e σ).hom ≫ e.hom ≫ pullback.fst c (specMap k Ω) =
-      e.hom ≫ pullback.fst c (specMap k Ω) := by
-  simp only [coefficientIso, Iso.trans_hom, Iso.symm_hom, Category.assoc,
-    e.inv_hom_id_assoc, Scheme.constantTwist_fst]
-
 /-- The coefficient action composes in the same order as pullback of rational functions. -/
 theorem coefficientIso_mul (σ τ : Ω ≃ₐ[k] Ω) :
     M.coefficientIso c e (σ * τ) = M.coefficientIso c e σ ≪≫ M.coefficientIso c e τ := by
@@ -63,15 +52,6 @@ theorem coefficientIso_one : M.coefficientIso c e (1 : Ω ≃ₐ[k] Ω) = Iso.re
     Iso.refl_hom, Category.id_comp, e.hom_inv_id]
 
 variable (he : e.hom ≫ pullback.snd c (specMap k Ω) = M.toBase)
-
-include he in
-/-- The base projection is twisted by the specified coefficient automorphism. -/
-theorem coefficientIso_base (σ : Ω ≃ₐ[k] Ω) :
-    (M.coefficientIso c e σ).hom ≫ M.toBase =
-      M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) := by
-  change (e.hom ≫ (Scheme.constantTwist c σ).hom ≫ e.inv) ≫ M.toBase = _
-  rw [Category.assoc, Category.assoc, ← he, e.inv_hom_id_assoc,
-    Scheme.constantTwist_snd, ← Category.assoc, he]
 
 /-- The actual homomorphism from coefficient automorphisms to semilinear field automorphisms. -/
 def constantSemilinearAction : (Ω ≃ₐ[k] Ω) →* SemilinearAut Ω F where

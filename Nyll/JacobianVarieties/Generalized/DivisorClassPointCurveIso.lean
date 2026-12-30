@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertFunctorFpqcGluing
 public import Nyll.JacobianVarieties.Generalized.CurveModulusIso
 public import Nyll.JacobianVarieties.Generalized.DivisorClassPointScalarPullback
 
@@ -24,8 +25,7 @@ universe u
 
 open AlgebraicGeometry AlgebraicGeometry.GeneralizedJacobian RigidifiedLineBundle TopologicalSpace
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-  filteredCommGrpHasColimitsOfShape
+attribute [local instance] filteredCommGrpHasColimitsOfShape
 
 variable {K F : Type u} [Field K] [Field F] [Algebra K F] [HasPrincipalDivisors K F]
   (M N : CurveModel K F) [GeometricallyIntegral M.toBase] [GeometricallyIntegral N.toBase]
@@ -67,12 +67,10 @@ private theorem modulusCurveIdeal_curveIso :
     modulusCurveIdeal D' = (modulusCurveIdeal D).comap e.hom := by
   have hs : IsPullback (modulusCurveMap D') a.hom e.hom (modulusCurveMap D) :=
     (IsPullback.of_horiz_isIso ⟨w.symm⟩).flip
-  change (modulusCurveMap D').ker = (modulusCurveMap D).ker.comap e.hom
-  rw [← Scheme.IdealSheafData.ker_fst_of_isClosedImmersion, ← hs.isoPullback_hom_fst,
-    Scheme.Hom.ker_comp_of_isIso]
+  exact Stacks.Hilbert.ker_of_isPullback hs
 
 variable (hfield : ∀ x : F, N.ffEquiv x =
-  e.hom.functionFieldMap e.hom.surjective.denseRange (M.ffEquiv x))
+  e.hom.denseFieldMap e.hom.surjective.denseRange (M.ffEquiv x))
 
 include w hfield in
 /-- Pulling the entire modulus through a curve isomorphism that preserves
@@ -80,7 +78,7 @@ the function-field coordinate gives the same multiplicity at each place. -/
 theorem functionFieldModulus_curveIso :
     N.functionFieldModulus D' = M.functionFieldModulus D := by
   have hfield' (x : F) : N.ffEquiv (algebraMap F F x) =
-      e.hom.functionFieldMap e.hom.surjective.denseRange (M.ffEquiv x) := by
+      e.hom.denseFieldMap e.hom.surjective.denseRange (M.ffEquiv x) := by
     rw [Algebra.algebraMap_self, RingHom.id_apply]
     exact hfield x
   have hId := modulusCurveIdeal_curveIso M N D D' e a w
@@ -98,7 +96,7 @@ private theorem rigidifiedDivisorHom_curveIso
       (Additive.toMul (M.rigidifiedDivisorHom I hI A.val)) =
     Additive.toMul (N.rigidifiedDivisorHom (I.comap e.hom) hI' A.val) := by
   have hfield' (x : F) : N.ffEquiv (algebraMap F F x) =
-      e.hom.functionFieldMap e.hom.surjective.denseRange (M.ffEquiv x) := by
+      e.hom.denseFieldMap e.hom.surjective.denseRange (M.ffEquiv x) := by
     rw [Algebra.algebraMap_self, RingHom.id_apply]
     exact hfield x
   have h := M.pullback_rigidifiedDivisorHom_of_constantExtension N e.hom
@@ -114,7 +112,7 @@ private theorem modulusCurveIdeal_curveIso_of_modulus
     (hmod : N.functionFieldModulus D' = M.functionFieldModulus D) :
     modulusCurveIdeal D' = (modulusCurveIdeal D).comap e.hom := by
   have hfield' (x : F) : N.ffEquiv (algebraMap F F x) =
-      e.hom.functionFieldMap e.hom.surjective.denseRange (M.ffEquiv x) := by
+      e.hom.denseFieldMap e.hom.surjective.denseRange (M.ffEquiv x) := by
     rw [Algebra.algebraMap_self, RingHom.id_apply]
     exact hfield x
   let I := modulusCurveIdeal D

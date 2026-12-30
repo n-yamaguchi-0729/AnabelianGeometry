@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -97,8 +97,7 @@ theorem ratFunc_constantsRestriction_ker_eq :
       rw [← IsScalarTower.algebraMap_apply κ (RatFunc κ) Ω]
       exact hconstants c
     let γgeom : Gal(Ω/RatFunc κ) :=
-      { γ with
-        commutes' := fun z => DFunLike.congr_fun hj z }
+      AlgEquiv.ofCommutes γ (fun z => DFunLike.congr_fun hj z)
     exact ⟨γgeom, AlgEquiv.ext (fun _ => rfl)⟩
   · rintro ⟨γ, rfl⟩
     apply MonoidHom.mem_ker.mpr
@@ -255,7 +254,7 @@ private theorem rationalPlace_residueRetraction :
   rw [← IsLocalRing.residue_eq_zero_iff]
   constructor
   · intro h
-    exact e.symm.injective (h.trans (map_zero e.symm).symm)
+    exact (_root_.map_eq_zero_iff e.symm e.symm.injective).mp h
   · intro h
     rw [h, map_zero]
 

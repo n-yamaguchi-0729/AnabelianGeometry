@@ -35,7 +35,7 @@ theorem finiteH1_inertia_value_eq_tameCoefficient_pow_residue
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     (hn : IsUnit ((n : ℕ) : K))
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -76,7 +76,8 @@ theorem finiteH1_inertia_value_eq_tameCoefficient_pow_residue
       exact hp
     have h := zpow_eq_zpow_emod' z hv
     rw [← ZMod.val_intCast z, zpow_natCast] at h
-    simpa [v] using congrArg (fun a : Q.ResidueFieldˣ => (a : Q.ResidueField)) h
+    simpa only [v, Units.val_zpow_eq_zpow_val, Units.val_pow_eq_pow_val, Units.val_mk0]
+      using congrArg (fun a : Q.ResidueFieldˣ => (a : Q.ResidueField)) h
   dsimp only [δ]
   change _ = t ^ _
   obtain ⟨q, rfl⟩ :=

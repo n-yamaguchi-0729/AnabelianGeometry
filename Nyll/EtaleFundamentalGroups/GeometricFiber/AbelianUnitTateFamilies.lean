@@ -40,7 +40,7 @@ variable {K : Type u} [Field K] [IsSepClosed K]
 
 /-- The actual multiplication transition preserves the distinguished unit fibre point. -/
 theorem transition_unit (n m : unitIndices K) :
-    (fiber (G.one (𝟙 (Spec (.of K)))).1).map (transition G hc n m)
+    (fiber (G.one (𝟙 (Spec (.of K)))).val).map (transition G hc n m)
       (unit G hc (n * m)) = unit G hc n := by
   apply (fiberEquivTorsion G hc n).injective
   rw [fiberEquivTorsion_transition G]
@@ -49,10 +49,10 @@ theorem transition_unit (n m : unitIndices K) :
 /-- Monodromy is compatible with the actual full Tate transition, without
 choosing independent identifications of the torsion levels. -/
 theorem monodromy_compatible (n m : unitIndices K)
-    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) :
-    ProCGroups.torsionTransition (G.AlgPoints hc K) n.1 m.1
+    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) :
+    ProCGroups.torsionTransition (G.AlgPoints hc K) n.val m.val
       (monodromy G hc (n * m) g) = monodromy G hc n g := by
-  change ProCGroups.torsionTransition (G.AlgPoints hc K) n.1 m.1
+  change ProCGroups.torsionTransition (G.AlgPoints hc K) n.val m.val
     (fiberEquivTorsion G hc (n * m)
       (g • unit G hc (n * m))) =
     fiberEquivTorsion G hc n (g • unit G hc n)
@@ -61,7 +61,7 @@ theorem monodromy_compatible (n m : unitIndices K)
 
 /-- The actual compatible family of torsion points obtained by unit monodromy. -/
 def toTate
-    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) :
+    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) :
     ProCGroups.RestrictedTateModule (G.AlgPoints hc K) (unitIndices K) :=
   ⟨fun n => monodromy G hc n g,
     fun n m => monodromy_compatible G hc n m g⟩
@@ -84,30 +84,30 @@ theorem toTate_surjective [GeometricallyConnected f] :
   classical
   have : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
   intro x
-  let P := π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)
+  let P := π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)
   let Z : unitIndices K → Set P := fun n =>
-    {g | monodromy G hc n g = x.1 n}
+    {g | monodromy G hc n g = x.val n}
   have hclosed : ∀ n, IsClosed (Z n) := fun n =>
     isClosed_eq (monodromy_continuous G hc n) continuous_const
   have hfinite : ∀ s : Finset (unitIndices K), (⋂ n ∈ s, Z n).Nonempty := by
     intro s
     let N : unitIndices K := ∏ n ∈ s, n
-    obtain ⟨g, hg⟩ := monodromy_surjective G hc N (x.1 N)
+    obtain ⟨g, hg⟩ := monodromy_surjective G hc N (x.val N)
     refine ⟨g, Set.mem_iInter.mpr fun n => Set.mem_iInter.mpr fun hn => ?_⟩
     obtain ⟨m, hm⟩ := Finset.dvd_prod_of_mem (fun i : unitIndices K => i) hn
-    change monodromy G hc n g = x.1 n
+    change monodromy G hc n g = x.val n
     have hN : N = n * m := hm
     calc
       monodromy G hc n g =
-          ProCGroups.torsionTransition (G.AlgPoints hc K) n.1 m.1
+          ProCGroups.torsionTransition (G.AlgPoints hc K) n.val m.val
             (monodromy G hc (n * m) g) :=
         (monodromy_compatible G hc n m g).symm
-      _ = ProCGroups.torsionTransition (G.AlgPoints hc K) n.1 m.1 (x.1 (n * m)) := by
-        have hi : monodromy G hc (n * m) g = x.1 (n * m) := by
+      _ = ProCGroups.torsionTransition (G.AlgPoints hc K) n.val m.val (x.val (n * m)) := by
+        have hi : monodromy G hc (n * m) g = x.val (n * m) := by
           rw [← hN]
           exact hg
-        exact congrArg (ProCGroups.torsionTransition (G.AlgPoints hc K) n.1 m.1) hi
-      _ = x.1 n := x.2 n m
+        exact congrArg (ProCGroups.torsionTransition (G.AlgPoints hc K) n.val m.val) hi
+      _ = x.val n := x.property n m
   obtain ⟨g, hg⟩ := CompactSpace.iInter_nonempty hclosed hfinite
   refine ⟨g, ?_⟩
   apply Subtype.ext
@@ -116,7 +116,7 @@ theorem toTate_surjective [GeometricallyConnected f] :
 
 /-- Actual unit monodromy as a continuous homomorphism to compatible torsion families. -/
 def toTateHom :
-    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) →ₜ*
+    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) →ₜ*
       Multiplicative (ProCGroups.RestrictedTateModule (G.AlgPoints hc K) (unitIndices K)) where
   toFun g := Multiplicative.ofAdd (toTate G hc g)
   map_one' := by

@@ -48,9 +48,9 @@ theorem exists_cyclotomic_power_cocycle_lift_open
     exact H.isOpen)
   let e₀ : (H : Subgroup Gal(Ω/K)) ≃ₜ* E.fixingSubgroup :=
     { toMulEquiv := MulEquiv.subgroupCongr hfix.symm
-      continuous_toFun := Continuous.subtype_mk continuous_subtype_val
+      continuous_toFun := Continuous.subtype_mk continuous_subtypeVal
         (fun x => hfix.symm ▸ x.property)
-      continuous_invFun := Continuous.subtype_mk continuous_subtype_val
+      continuous_invFun := Continuous.subtype_mk continuous_subtypeVal
         (fun x => hfix ▸ x.property) }
   let e : (H : Subgroup Gal(Ω/K)) ≃ₜ* Gal(Ω/E) :=
     e₀.trans (fixingSubgroupContinuousEquiv E)

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ local notation "πB" => ContinuousMonoidHom.comp π (ContinuousMonoidHom.subtype
 local notation "ρC" => ContinuousMonoidHom.comp ρ (ContinuousMonoidHom.subtype C)
 local notation "f" => ContinuousMonoidHom.restrictPreimage q C
 local notation "H" => OpenSubgroup.comap (Subgroup.subtype ρ.toMonoidHom.ker)
-  continuous_subtype_val W
+  continuous_subtypeVal W
 local notation "h" => arithmeticPrimaryGeometricMap π ρ q hq
 local notation "V" => Subgroup.comap (ContinuousMonoidHom.toMonoidHom h)
   (OpenSubgroup.toSubgroup H)
@@ -72,8 +72,8 @@ theorem preimageCoverPrimaryGeometricMap_injective
       (arithmeticPrimaryGeometricMap πB ρC f (fun x => hq x.val))) := by
   let g := arithmeticPrimaryGeometricMap πB ρC f (fun x => hq x.val)
   let r := ContinuousMonoidHom.restrictPreimage h (H).toSubgroup
-  let e := ContinuousMonoidHom.toContinuousMonoidHom (originalCoverKernelCoordinate π ρ q hq W)
-  let e' := ContinuousMonoidHom.toContinuousMonoidHom (imageCoverKernelCoordinate ρ W)
+  let e := ContinuousMonoidHom.ofClass (originalCoverKernelCoordinate π ρ q hq W)
+  let e' := ContinuousMonoidHom.ofClass (imageCoverKernelCoordinate ρ W)
   have hcmp (x : AbelianProPQuotient p (πB).toMonoidHom.ker) :
       AbelianProPQuotient.map p r (AbelianProPQuotient.map p e x) =
         AbelianProPQuotient.map p e' (AbelianProPQuotient.map p g x) := by
@@ -82,7 +82,7 @@ theorem preimageCoverPrimaryGeometricMap_injective
   have he : Function.Injective (AbelianProPQuotient.map p e) := by
     let E := originalCoverKernelCoordinate π ρ q hq W
     have hinv (x : AbelianProPQuotient p (πB).toMonoidHom.ker) :
-        AbelianProPQuotient.map p (ContinuousMonoidHom.toContinuousMonoidHom E.symm)
+        AbelianProPQuotient.map p (ContinuousMonoidHom.ofClass E.symm)
           (AbelianProPQuotient.map p e x) = x := by
       obtain ⟨d, rfl⟩ := AbelianProPQuotient.surjective_mk p _ x
       exact congrArg (AbelianProPQuotient.mk p (πB).toMonoidHom.ker) (E.symm_apply_apply d)
@@ -136,15 +136,15 @@ local notation "πB₂" => ContinuousMonoidHom.comp π (ContinuousMonoidHom.subt
 local notation "ρC₂" => ContinuousMonoidHom.comp ρ (ContinuousMonoidHom.subtype C₂)
 local notation "f₂" => ContinuousMonoidHom.restrictPreimage q C₂
 local notation "H₂" => OpenSubgroup.comap (Subgroup.subtype ρ.toMonoidHom.ker)
-  continuous_subtype_val U
+  continuous_subtypeVal U
 
 /-- The inclusion between the two preimages of nested open subgroups. -/
 def originalOpenCoverInclusion : B →ₜ* B₂ :=
-  ⟨Subgroup.inclusion (Subgroup.comap_mono hWU), continuous_subtype_val.subtype_mk _⟩
+  ⟨Subgroup.inclusion (Subgroup.comap_mono hWU), continuous_subtypeVal.subtype_mk _⟩
 
 /-- The inclusion of the two nested open subgroups themselves. -/
 def imageOpenCoverInclusion : C →ₜ* C₂ :=
-  ⟨Subgroup.inclusion hWU, continuous_subtype_val.subtype_mk _⟩
+  ⟨Subgroup.inclusion hWU, continuous_subtypeVal.subtype_mk _⟩
 
 /-- The original finite covering inclusion yields the vertical comparison
 on arithmetic primary quotients before taking the mixed quotient. -/
@@ -184,10 +184,10 @@ theorem preimageCoverArithmeticPrimaryEquiv_inclusion (hq' : Function.Surjective
       (ContinuousMonoidHom.restrictPreimage h (H).toSubgroup)))
     (hinj₂ : Function.Injective (AbelianProPQuotient.map p
       (ContinuousMonoidHom.restrictPreimage h (H₂).toSubgroup))) :
-    (ContinuousMonoidHom.toContinuousMonoidHom (preimageCoverArithmeticPrimaryEquiv
+    (ContinuousMonoidHom.ofClass (preimageCoverArithmeticPrimaryEquiv
       π ρ q hq U p hq' hinj₂)).comp (arithmeticPrimaryOpenCoverInclusion π q W p U hWU) =
       (arithmeticPrimaryOpenImageInclusion ρ W p U hWU).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom (preimageCoverArithmeticPrimaryEquiv
+        (ContinuousMonoidHom.ofClass (preimageCoverArithmeticPrimaryEquiv
           π ρ q hq W p hq' hinj)) := by
   apply ContinuousMonoidHom.ext
   intro x

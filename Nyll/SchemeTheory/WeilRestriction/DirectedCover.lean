@@ -39,8 +39,8 @@ variable {X : Scheme.{u}} (𝒰 : Scheme.OpenCover.{v} X)
 of a member of `𝒰`. -/
 def subordinateOpenCover : Scheme.OpenCover.{u} X where
   I₀ := {V : X.Opens // ∃ i : 𝒰.I₀, V ≤ (𝒰.f i).opensRange}
-  X V := V.1
-  f V := V.1.ι
+  X V := V.val
+  f V := V.val.ι
   mem₀ := by
     rw [Scheme.presieve₀_mem_precoverage_iff]
     refine ⟨?_, ?_⟩
@@ -50,7 +50,7 @@ def subordinateOpenCover : Scheme.OpenCover.{u} X where
       rw [Scheme.Opens.range_ι]
       exact 𝒰.covers x
     · intro V
-      exact inferInstanceAs (IsOpenImmersion V.1.ι)
+      exact inferInstanceAs (IsOpenImmersion V.val.ι)
 
 instance subordinateOpenCoverPreorder : Preorder (subordinateOpenCover 𝒰).I₀ :=
   inferInstanceAs (Preorder {V : X.Opens // ∃ i : 𝒰.I₀, V ≤ (𝒰.f i).opensRange})
@@ -73,12 +73,12 @@ instance subordinateOpenCoverLocallyDirected :
   refine Scheme.Cover.LocallyDirected.ofIsBasisOpensRange ?_
     (subordinateOpenCover_isBasis 𝒰)
   intro i j
-  change i.1 ≤ j.1 ↔ i.1.ι.opensRange ≤ j.1.ι.opensRange
+  change i.val ≤ j.val ↔ i.val.ι.opensRange ≤ j.val.ι.opensRange
   rw [Scheme.Opens.opensRange_ι, Scheme.Opens.opensRange_ι]
 
 /-- Choose a member of `𝒰` containing a given subordinate open subset. -/
 def subordinateOpenCoverRefinementIndex (i : (subordinateOpenCover 𝒰).I₀) : 𝒰.I₀ :=
-  i.2.choose
+  i.property.choose
 
 /-- The map from a subordinate open subset to its chosen containing member
 of the original cover. -/
@@ -87,9 +87,9 @@ def subordinateOpenCoverRefinementMap (i : (subordinateOpenCover 𝒰).I₀) :
   IsOpenImmersion.lift
     (𝒰.f (subordinateOpenCoverRefinementIndex 𝒰 i))
     ((subordinateOpenCover 𝒰).f i) (by
-      change Set.range i.1.ι ⊆ Set.range (𝒰.f (subordinateOpenCoverRefinementIndex 𝒰 i))
+      change Set.range i.val.ι ⊆ Set.range (𝒰.f (subordinateOpenCoverRefinementIndex 𝒰 i))
       rw [Scheme.Opens.range_ι]
-      exact i.2.choose_spec)
+      exact i.property.choose_spec)
 
 /-- The refinement maps commute with the structure maps to the base. -/
 @[reassoc]
@@ -100,8 +100,8 @@ lemma subordinateOpenCoverRefinementMap_comp (i : (subordinateOpenCover 𝒰).I�
   IsOpenImmersion.lift_fac
     (𝒰.f (subordinateOpenCoverRefinementIndex 𝒰 i))
     ((subordinateOpenCover 𝒰).f i) (by
-      change Set.range i.1.ι ⊆ Set.range (𝒰.f (subordinateOpenCoverRefinementIndex 𝒰 i))
+      change Set.range i.val.ι ⊆ Set.range (𝒰.f (subordinateOpenCoverRefinementIndex 𝒰 i))
       rw [Scheme.Opens.range_ι]
-      exact i.2.choose_spec)
+      exact i.property.choose_spec)
 
 end SchemeTheory.WeilRestriction

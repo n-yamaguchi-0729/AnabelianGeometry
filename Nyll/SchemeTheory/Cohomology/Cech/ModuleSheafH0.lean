@@ -86,23 +86,23 @@ private theorem h0_pair_agrees_of_lt (F : OModulePresheaf f)
   have hz := congrFun (LinearMap.mem_ker.mp z.property) ρ
   rw [OModulePresheaf.d_apply] at hz
   change (∑ j : Fin 2, (-1 : ℤ) ^ (j : ℕ) •
-    F.res (K.inter_le_inter_face ρ j) (z.val (K.face ρ j))) = 0 at hz
+    F.res (CechCochains.inter_le_omit K.U ρ.val j) (z.val (K.face ρ j))) = 0 at hz
   rw [Fin.sum_univ_two] at hz
   have hδ :
-      F.res (K.inter_le_inter_face ρ 0) (z.val (K.face ρ 0)) =
-        F.res (K.inter_le_inter_face ρ 1) (z.val (K.face ρ 1)) := by
+      F.res (CechCochains.inter_le_omit K.U ρ.val 0) (z.val (K.face ρ 0)) =
+        F.res (CechCochains.inter_le_omit K.U ρ.val 1) (z.val (K.face ρ 1)) := by
     simpa only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_one_smul,
       add_neg_eq_zero] using hz
   have he := congrArg (F.res hW) hδ
-  rw [OModulePresheaf.res_res, OModulePresheaf.res_res] at he
+  erw [OModulePresheaf.res_res, OModulePresheaf.res_res] at he
   calc
     F.res hs (z.val s) =
-        F.res (hW.trans (K.inter_le_inter_face ρ 1)) (z.val (K.face ρ 1)) :=
+        F.res (hW.trans (CechCochains.inter_le_omit K.U ρ.val 1)) (z.val (K.face ρ 1)) :=
       (restrictedCochainValue_eq f F K z.val hρ1 _ hs).symm
-    _ = F.res (hW.trans (K.inter_le_inter_face ρ 0)) (z.val (K.face ρ 0)) := he.symm
+    _ = F.res (hW.trans (CechCochains.inter_le_omit K.U ρ.val 0)) (z.val (K.face ρ 0)) := he.symm
     _ = F.res ht (z.val t) := restrictedCochainValue_eq f F K z.val hρ0 _ ht
 
-private theorem h0_compatible (F : OModulePresheaf f)
+theorem h0_compatible (F : OModulePresheaf f)
     (K : X.OrderedAffineCover) (z : F.H0 K) (s t : K.Idx 0) :
     F.res (inf_le_left : K.inter s ⊓ K.inter t ≤ K.inter s) (z.val s) =
       F.res (inf_le_right : K.inter s ⊓ K.inter t ≤ K.inter t) (z.val t) := by
@@ -111,46 +111,34 @@ private theorem h0_compatible (F : OModulePresheaf f)
   · exact restrictedCochainValue_eq f F K z.val (zeroIdx_ext K h) inf_le_left inf_le_right
   · exact (h0_pair_agrees_of_lt f F K z h inf_le_right inf_le_left).symm
 
+/-- The augmentation only requires a presheaf, even if gluing is unavailable. -/
+def presheafAugmentation (F : OModulePresheaf f) (K : X.OrderedAffineCover) :
+    F.obj ⊤ →ₗ[R] F.H0 K := by
+  refine (LinearMap.pi fun s => F.res (le_top : K.inter s ≤ ⊤)).codRestrict
+    (F.H0 K) (fun y => ?_)
+  apply LinearMap.mem_ker.mpr
+  funext s
+  rw [OModulePresheaf.d_apply, Fin.sum_univ_two]
+  simp only [LinearMap.pi_apply, Fin.val_zero, Fin.val_one, pow_zero, pow_one,
+    one_smul, neg_one_smul, Pi.zero_apply]
+  erw [OModulePresheaf.res_res, OModulePresheaf.res_res, add_neg_cancel]
+  rfl
+
 /-- Restriction of the original global section to every zeroth Čech chart. -/
 def cechAugmentationCochain (M : X.Modules) (K : X.OrderedAffineCover) :
     sectionModuleOverBase f M ⊤ →ₗ[R] (toOModulePresheaf f M).cochain K 0 :=
   LinearMap.pi fun _s => (toOModulePresheaf f M).res le_top
 
-/-- The augmentation cochain evaluates to the original restriction. -/
-theorem cechAugmentationCochain_apply (M : X.Modules) (K : X.OrderedAffineCover)
-    (x : sectionModuleOverBase f M ⊤) (s : K.Idx 0) :
-    cechAugmentationCochain f M K x s =
-      (toOModulePresheaf f M).res (show K.inter s ≤ ⊤ from le_top) x := rfl
-
 theorem cechAugmentationCochain_mem_ker (M : X.Modules)
     (K : X.OrderedAffineCover) (x : sectionModuleOverBase f M ⊤) :
     cechAugmentationCochain f M K x ∈ ((toOModulePresheaf f M).d K 0).ker := by
-  apply LinearMap.mem_ker.mpr
-  funext s
-  rw [OModulePresheaf.d_apply, Fin.sum_univ_two]
-  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_one_smul,
-    Pi.zero_apply]
-  rw [cechAugmentationCochain_apply, cechAugmentationCochain_apply]
-  let F : OModulePresheaf f := toOModulePresheaf f M
-  let y : F.obj ⊤ := x
-  change F.res (K.inter_le_inter_face s 0)
-      (F.res (show K.inter (K.face s 0) ≤ ⊤ from le_top) y) +
-      -F.res (K.inter_le_inter_face s 1)
-        (F.res (show K.inter (K.face s 1) ≤ ⊤ from le_top) y) = 0
-  rw [OModulePresheaf.res_res, OModulePresheaf.res_res]
-  exact add_neg_cancel _
+  exact (presheafAugmentation f (toOModulePresheaf f M) K x).property
 
 /-- Restriction gives the actual native global section as a zeroth Čech cocycle. -/
 def cechAugmentation (M : X.Modules) (K : X.OrderedAffineCover) :
     sectionModuleOverBase f M ⊤ →ₗ[R] (toOModulePresheaf f M).H0 K :=
   (cechAugmentationCochain f M K).codRestrict _
     (cechAugmentationCochain_mem_ker f M K)
-
-/-- The constructed cocycle keeps the literal restriction of the given section. -/
-theorem cechAugmentation_apply (M : X.Modules) (K : X.OrderedAffineCover)
-    (x : sectionModuleOverBase f M ⊤) (s : K.Idx 0) :
-    (cechAugmentation f M K x).val s =
-      M.presheaf.map (homOfLE (show K.inter s ≤ ⊤ from le_top)).op x := rfl
 
 /-- Native sheaf separatedness makes the original augmentation injective. -/
 theorem cechAugmentation_injective (M : X.Modules) (K : X.OrderedAffineCover) :
@@ -180,12 +168,6 @@ def globalSectionsCechH0Equiv (M : X.Modules) (K : X.OrderedAffineCover) :
     sectionModuleOverBase f M ⊤ ≃ₗ[R] (toOModulePresheaf f M).H0 K :=
   LinearEquiv.ofBijective (cechAugmentation f M K)
     ⟨cechAugmentation_injective f M K, cechAugmentation_surjective f M K⟩
-
-/-- The comparison is induced by the original restriction maps. -/
-theorem globalSectionsCechH0Equiv_apply (M : X.Modules) (K : X.OrderedAffineCover)
-    (x : sectionModuleOverBase f M ⊤) (s : K.Idx 0) :
-    (globalSectionsCechH0Equiv f M K x).val s =
-      M.presheaf.map (homOfLE (show K.inter s ≤ ⊤ from le_top)).op x := rfl
 
 /-- Gluing the cocycle recovers each of its prescribed original sections. -/
 theorem globalSectionsCechH0Equiv_symm_restrict (M : X.Modules)

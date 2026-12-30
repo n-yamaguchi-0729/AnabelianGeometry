@@ -39,7 +39,7 @@ def finitePlaceOriginalResidueHom : D →ₜ* Γ := by
   have he : Continuous e := by
     apply continuous_induced_rng.2
     change Continuous (fun σ : D => (σ : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F))
-    exact continuous_subtype_val
+    exact continuous_subtypeVal
   exact ⟨(decompositionGroupResidueAction F V).comp e.toMonoidHom,
     (decompositionGroupResidueAction_continuous F V).comp he⟩
 

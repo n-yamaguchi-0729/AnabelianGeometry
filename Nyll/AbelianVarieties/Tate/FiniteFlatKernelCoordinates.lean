@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -76,8 +76,9 @@ theorem exists_finiteFlatHopf_torsionLevelComparison
     apply (G.torsionLevelEquivAlgSchemeKerPoints hc T' n).injective
     apply Subtype.ext
     rw [hEq, G.torsionLevelEquivAlgSchemeKerPoints_map hc σ n x y rfl]
-    change (e T' (WithConv.toConv (σ.comp φ.ofConv))).1 = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
-      (G.torsionLevelEquivAlgSchemeKerPoints hc T n (E T (Additive.ofMul φ))).1
+    change (e T' (WithConv.toConv (σ.comp φ.ofConv))).val =
+      Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
+      (G.torsionLevelEquivAlgSchemeKerPoints hc T n (E T (Additive.ofMul φ))).val
     rw [hEq]
     exact hnat T T' σ φ
   exact congrArg Subtype.val hEy

@@ -6,11 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
+public import Nyll.EtaleCohomology.Classical.AbelianUnderlying
 public import Nyll.EtaleCohomology.Sites.ModuleSetComparison
 public import Mathlib.CategoryTheory.Sites.Whiskering
 public import Mathlib.CategoryTheory.Whiskering
-public import Nyll.EtaleCohomology.Sites.MateComparison
+import StacksFrontier.CategoryTheory.Adjunction.MateConjugateEquivalence
 
 /-!
 # Canonical inverse-image comparison for underlying abelian sheaves
@@ -22,30 +22,26 @@ retains the adjunction compatibility needed to transport constant sections.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
+open Stacks.EtaleCohomology (coverPreserving_smallEtaleBaseChange)
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite EtaleCohomology
 
 universe u
 
 namespace EtaleFundamentalGroups.Cohomology
-variable (X : Scheme.{u})
-
-/-- Forget the abelian group structure of an étale sheaf. -/
-def abelianUnderlying :
-    Sheaf X.smallEtaleTopology (AddCommGrpCat.{u}) ⥤ Sheaf X.smallEtaleTopology (Type u) :=
-  sheafCompose X.smallEtaleTopology (forget (AddCommGrpCat.{u}))
-
-variable {X} {Y : Scheme.{u}} (f : X ⟶ Y)
+variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 /-- Direct image commutes with forgetting abelian group structure, by restriction of presheaves. -/
 def abelianPushforwardUnderlyingIso :
-    etaleAbelianPushforward f ⋙ abelianUnderlying Y ≅
-      abelianUnderlying X ⋙ etaleSetPushforward f := Iso.refl _
+    etaleAbelianPushforward f ⋙ etaleAbelianUnderlying Y ≅
+      etaleAbelianUnderlying X ⋙ etaleSetPushforward f := Iso.refl _
 
 /-- The canonical inverse-image comparison, obtained as the mate of the direct-image identity. -/
 def abelianPullbackUnderlyingComparison :
-    abelianUnderlying Y ⋙ etaleSetPullback f ⟶
-      etaleAbelianPullback f ⋙ abelianUnderlying X :=
+    etaleAbelianUnderlying Y ⋙ etaleSetPullback f ⟶
+      etaleAbelianPullback f ⋙ etaleAbelianUnderlying X :=
   ((mateEquiv (etaleAbelianPullbackPushforwardAdjunction f)
     (etaleSetPullbackPushforwardAdjunction f)).symm
       ((abelianPushforwardUnderlyingIso f).hom))
@@ -58,20 +54,20 @@ theorem abelianPullbackUnderlyingComparison_homEquiv
     (k : (etaleAbelianPullback f).obj F ⟶ G) :
     (etaleSetPullbackPushforwardAdjunction f).homEquiv _ _
         ((abelianPullbackUnderlyingComparison f).app F ≫
-          (abelianUnderlying X).map k) =
-      (abelianUnderlying Y).map
+          (etaleAbelianUnderlying X).map k) =
+      (etaleAbelianUnderlying Y).map
         ((etaleAbelianPullbackPushforwardAdjunction f).homEquiv _ _ k) := by
   let adjA := etaleAbelianPullbackPushforwardAdjunction f
   let adjT := etaleSetPullbackPushforwardAdjunction f
   have hu := unit_mateEquiv_symm adjA adjT
     (abelianPushforwardUnderlyingIso f).hom F
-  change (abelianUnderlying Y).map (adjA.unit.app F) ≫ 𝟙 _ =
-    adjT.unit.app ((abelianUnderlying Y).obj F) ≫
+  change (etaleAbelianUnderlying Y).map (adjA.unit.app F) ≫ 𝟙 _ =
+    adjT.unit.app ((etaleAbelianUnderlying Y).obj F) ≫
       (etaleSetPushforward f).map ((abelianPullbackUnderlyingComparison f).app F) at hu
   rw [Category.comp_id] at hu
-  change adjT.homEquiv ((abelianUnderlying Y).obj F) ((abelianUnderlying X).obj G)
-    ((abelianPullbackUnderlyingComparison f).app F ≫ (abelianUnderlying X).map k) =
-      (abelianUnderlying Y).map (adjA.homEquiv F G k)
+  change adjT.homEquiv ((etaleAbelianUnderlying Y).obj F) ((etaleAbelianUnderlying X).obj G)
+    ((abelianPullbackUnderlyingComparison f).app F ≫ (etaleAbelianUnderlying X).map k) =
+      (etaleAbelianUnderlying Y).map (adjA.homEquiv F G k)
   rw [Adjunction.homEquiv_unit, Functor.map_comp, ← Category.assoc, ← hu,
     Adjunction.homEquiv_unit, Functor.map_comp]
   rfl
@@ -137,12 +133,10 @@ open scoped TwoSquare
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X)
 
-local instance : RepresentablyFlat (etaleBaseChange f) := flat_of_preservesFiniteLimits _
-
 private lemma skyscraperAbelianUnderlyingSquare_comap :
     Sites.skyscraperAbelianUnderlyingSquare
-        ((Scheme.pointSmallEtale s).comap (etaleBaseChange f)
-          (etaleBaseChange_coverPreserving f)) =
+        ((Scheme.pointSmallEtale s).comap (smallEtaleBaseChange f)
+          (coverPreserving_smallEtaleBaseChange f)) =
       (Sites.skyscraperAbelianUnderlyingSquare (Scheme.pointSmallEtale s)) ≫ₕ
         (abelianPushforwardUnderlyingIso f).hom := by
   apply NatTrans.ext
@@ -158,10 +152,10 @@ private lemma skyscraperAbelianUnderlyingSquare_comap :
     abelianPushforwardUnderlyingIso, Iso.refl_hom]
   simp only [Category.id_comp, Category.comp_id]
   exact (Sites.skyscraperAbelianUnderlyingSquare_app_π
-    ((Scheme.pointSmallEtale s).comap (etaleBaseChange f)
-      (etaleBaseChange_coverPreserving f)) M V.unop v).trans
+    ((Scheme.pointSmallEtale s).comap (smallEtaleBaseChange f)
+      (coverPreserving_smallEtaleBaseChange f)) M V.unop v).trans
     (Sites.skyscraperAbelianUnderlyingSquare_app_π (Scheme.pointSmallEtale s)
-      M ((etaleBaseChange f).obj V.unop) v).symm
+      M ((smallEtaleBaseChange f).obj V.unop) v).symm
 
 /-- The inverse-image comparison is an isomorphism at every geometric point. -/
 lemma abelianPullbackUnderlyingComparison_stalk_isIso
@@ -169,22 +163,22 @@ lemma abelianPullbackUnderlyingComparison_stalk_isIso
     IsIso ((Scheme.pointSmallEtale s).sheafFiber.map
       ((abelianPullbackUnderlyingComparison f).app F)) := by
   let Φ := Scheme.pointSmallEtale s
-  let Ψ := Φ.comap (etaleBaseChange f) (etaleBaseChange_coverPreserving f)
+  let Ψ := Φ.comap (smallEtaleBaseChange f) (coverPreserving_smallEtaleBaseChange f)
   let adjM := (etaleAbelianPullbackPushforwardAdjunction f).comp
     (Φ.skyscraperSheafAdjunction (A := AddCommGrpCat.{u}))
   let adjT := (etaleSetPullbackPushforwardAdjunction f).comp
     (Φ.skyscraperSheafAdjunction (A := Type u))
-  let α : TwoSquare (abelianUnderlying Y) (etaleAbelianPullback f)
-      (etaleSetPullback f) (abelianUnderlying X) :=
+  let α : TwoSquare (etaleAbelianUnderlying Y) (etaleAbelianPullback f)
+      (etaleSetPullback f) (etaleAbelianUnderlying X) :=
     abelianPullbackUnderlyingComparison f
-  let β : TwoSquare (abelianUnderlying X) (Φ.sheafFiber (A := AddCommGrpCat.{u}))
+  let β : TwoSquare (etaleAbelianUnderlying X) (Φ.sheafFiber (A := AddCommGrpCat.{u}))
       (Φ.sheafFiber (A := Type u)) (forget (AddCommGrpCat.{u})) :=
     Sites.stalkAbelianUnderlyingSquare Φ
   have hc : IsIso (((mateEquiv adjM adjT).symm
       (Sites.skyscraperAbelianUnderlyingSquare Ψ))) := by
-    apply (EtaleCohomology.Sites.isIso_inverseMate_iff adjM adjT
-      Ψ.skyscraperSheafAdjunction Ψ.skyscraperSheafAdjunction
-        (Sites.skyscraperAbelianUnderlyingSquare Ψ)).mpr
+    apply Stacks.CategoryTheory.isIso_mateEquiv_symm_of_isIso
+      Ψ.skyscraperSheafAdjunction Ψ.skyscraperSheafAdjunction adjM adjT
+      (Sites.skyscraperAbelianUnderlyingSquare Ψ)
     change IsIso (((mateEquiv Ψ.skyscraperSheafAdjunction Ψ.skyscraperSheafAdjunction).symm
       (mateEquiv Ψ.skyscraperSheafAdjunction Ψ.skyscraperSheafAdjunction
         (Sites.stalkAbelianUnderlyingSquare Ψ))))
@@ -233,8 +227,8 @@ lemma abelianPullbackUnderlyingComparison_isIso :
 
 /-- Underlying set sheaves commute with inverse image for every morphism of schemes. -/
 def abelianPullbackUnderlyingMateIso :
-    etaleAbelianPullback f ⋙ abelianUnderlying X ≅
-      abelianUnderlying Y ⋙ etaleSetPullback f := by
+    etaleAbelianPullback f ⋙ etaleAbelianUnderlying X ≅
+      etaleAbelianUnderlying Y ⋙ etaleSetPullback f := by
   have := abelianPullbackUnderlyingComparison_isIso f
   exact (asIso (abelianPullbackUnderlyingComparison f)).symm
 

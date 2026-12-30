@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -71,8 +71,7 @@ theorem isSigmaAbFaithful_quotient_of_relative_deckFaithful
   have hei : ∀ b, (e b).val = i b := fun b =>
     (he0 b).trans (FiniteEtale.pointedFundamentalGroupHom_apply B.hom y η hy b).symm
   let q : Aut (FiniteEtale.fiber y) →ₜ* H.toSubgroup :=
-    (ContinuousMonoidHom.restrictPreimage f H.toSubgroup).comp
-      (e : Aut (FiniteEtale.fiber y) →ₜ* H.toSubgroup.comap f.toMonoidHom)
+    (ContinuousMonoidHom.restrictPreimage f H.toSubgroup).comp (ContinuousMonoidHom.ofClass e)
   have hq : Function.Surjective q :=
     (ContinuousMonoidHom.restrictPreimage_surjective f hf H.toSubgroup).comp e.surjective
   have hBmono : trivialMonodromy (FiniteEtale.fiber η) f.toMonoidHom.ker B := by
@@ -83,9 +82,7 @@ theorem isSigmaAbFaithful_quotient_of_relative_deckFaithful
     rw [← FiniteEtale.pointedFundamentalGroupHom_range_eq_stabilizer B y η hy]
     have hgP : g ∈ P.toSubgroup := by
       change f g ∈ H.toSubgroup
-      have hg' : f g = 1 := hg
-      rw [hg']
-      exact H.one_mem
+      exact (show f g = 1 from hg).symm ▸ H.one_mem
     obtain ⟨b, hb⟩ := e.surjective (⟨g, hgP⟩ : P)
     exact ⟨b, (hei b).symm.trans (congrArg Subtype.val hb)⟩
   apply sigmaQuotientResidualAction_injective_of_fixedPrime_deckFaithful

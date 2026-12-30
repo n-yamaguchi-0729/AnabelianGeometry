@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,10 +48,10 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 cycle class of the actual inverse-image ideal. -/
 theorem finiteEffectiveCartierCycleClass_pullback
     (n : ℕ) (D : Scheme.EffectiveCartierDivisor X)
-    (hD : (D.1.comap f).IsEffectiveCartier) :
+    (hD : (D.val.comap f).IsEffectiveCartier) :
     finiteLevelCohomologyPullback ℓ f n 2
         (finiteEffectiveCartierCycleClass c ℓ hℓ n D) =
-      finiteEffectiveCartierCycleClass (f ≫ c) ℓ hℓ n ⟨D.1.comap f, hD⟩ := by
+      finiteEffectiveCartierCycleClass (f ≫ c) ℓ hℓ n ⟨D.val.comap f, hD⟩ := by
   have h := congrArg Subtype.val
     (finiteLevelKummerH1QuotientEquivH2Kernel_pullback f c ℓ hℓ n
       (QuotientAddGroup.mk (effectiveCartierMultiplicativeGroupH1 D)))
@@ -64,9 +64,9 @@ theorem finiteEffectiveCartierCycleClass_pullback
 integral cycle class of the actual pulled-back Cartier ideal. -/
 theorem integralEffectiveCartierCycleClass_pullback
     (D : Scheme.EffectiveCartierDivisor X)
-    (hD : (D.1.comap f).IsEffectiveCartier) :
+    (hD : (D.val.comap f).IsEffectiveCartier) :
     ellAdicCohomologyPullback ℓ f 2 (integralEffectiveCartierCycleClass c ℓ hℓ D) =
-      integralEffectiveCartierCycleClass (f ≫ c) ℓ hℓ ⟨D.1.comap f, hD⟩ := by
+      integralEffectiveCartierCycleClass (f ≫ c) ℓ hℓ ⟨D.val.comap f, hD⟩ := by
   apply ellAdicCohomology_ext Y ℓ 2
   intro n
   exact (ellAdicProjection_pullback ℓ f 2 n
@@ -75,15 +75,15 @@ theorem integralEffectiveCartierCycleClass_pullback
       (integralEffectiveCartierCycleClass_projection c ℓ hℓ D n)).trans
       ((finiteEffectiveCartierCycleClass_pullback f c ℓ hℓ n D hD).trans
         (integralEffectiveCartierCycleClass_projection (f ≫ c) ℓ hℓ
-          (⟨D.1.comap f, hD⟩ : Scheme.EffectiveCartierDivisor Y) n).symm))
+          (⟨D.val.comap f, hD⟩ : Scheme.EffectiveCartierDivisor Y) n).symm))
 
 /-- Actual rational scalar extension retains the genuine Cartier
 pullback equality in the original rational ℓ-adic groups. -/
 theorem rationalEffectiveCartierCycleClass_pullback
     (D : Scheme.EffectiveCartierDivisor X)
-    (hD : (D.1.comap f).IsEffectiveCartier) :
+    (hD : (D.val.comap f).IsEffectiveCartier) :
     rationalEllAdicCohomologyPullback ℓ f 2 (rationalEffectiveCartierCycleClass c ℓ hℓ D) =
-      rationalEffectiveCartierCycleClass (f ≫ c) ℓ hℓ ⟨D.1.comap f, hD⟩ := by
+      rationalEffectiveCartierCycleClass (f ≫ c) ℓ hℓ ⟨D.val.comap f, hD⟩ := by
   exact (rationalEllAdicCohomologyPullback_tmul ℓ f 2 1
     (integralEffectiveCartierCycleClass c ℓ hℓ D)).trans
     (congrArg (fun a : ellAdicCohomology Y ℓ 2 => (1 : ℚ_[ℓ]) ⊗ₜ[ℤ_[ℓ]] a)

@@ -132,14 +132,12 @@ theorem residueEquation_mem_stabilizer
     g ∈ MulAction.stabilizer G q := by
   have hmem (b : B) : g • b ∈ q ↔ b ∈ q := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.eq_zero_iff_mem]
-    have hb : Ideal.Quotient.mk q (g • b) = φ (Ideal.Quotient.mk q b) := by
-      simpa only [RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_coe,
-        RingEquiv.coe_toRingHom] using hg b
+    have hb : Ideal.Quotient.mk q (g • b) = φ (Ideal.Quotient.mk q b) :=
+      hg b
     rw [hb]
     constructor
     · intro hz
-      apply φ.injective
-      exact hz.trans (map_zero φ).symm
+      exact (map_eq_zero_iff φ φ.injective).mp hz
     · intro hz
       rw [hz]
       exact map_zero φ
@@ -199,7 +197,7 @@ theorem nativeResidueStabilizerHom_surjective
   intro y
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
   have h := (nativeResidueStabilizerHom_apply_coefficient A B G p q d b).trans (hg b)
-  simpa only [RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] using h
+  exact h
 
 /-- The kernel of the actual residue action, included in the original group,
 is exactly the original inertia subgroup. This is the native kernel theorem. -/

@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -58,11 +57,11 @@ private theorem equivariant_monoidal_tower_apply
     (b₁ : G₁ ⟶ F₁.obj G₀) (p₁ : P₁ ⟶ F₁.obj P₀)
     (b₂ : G₂ ⟶ F₂.obj G₁) (p₂ : P₂ ⟶ F₂.obj P₁)
     (b₀ : F.obj G₀ ⟶ G₃) (p₀ : F.obj P₀ ⟶ P₃) :
-    let _mod₁ : ModObj (F₁.obj G₀) (F₁.obj P₀) := F₁.modObjObj G₀ P₀
-    let _mod₂ : ModObj (F₂.obj G₁) (F₂.obj P₁) := F₂.modObjObj G₁ P₁
+    let _mod₁ : ModObj (F₁.obj G₀) (F₁.obj P₀) := F₁.mapModObj G₀ P₀
+    let _mod₂ : ModObj (F₂.obj G₁) (F₂.obj P₁) := F₂.mapModObj G₁ P₁
     let _mod₁₂ : ModObj (F₂.obj (F₁.obj G₀)) (F₂.obj (F₁.obj P₀)) :=
-      F₂.modObjObj (F₁.obj G₀) (F₁.obj P₀)
-    let _mod₀ : ModObj (F.obj G₀) (F.obj P₀) := F.modObjObj G₀ P₀
+      F₂.mapModObj (F₁.obj G₀) (F₁.obj P₀)
+    let _mod₀ : ModObj (F.obj G₀) (F.obj P₀) := F.mapModObj G₀ P₀
     ∀ (_h₁ : ∀ (T : B) (g : T ⟶ G₁) (x : T ⟶ P₁),
         (g • x) ≫ p₁ = (g ≫ b₁) • (x ≫ p₁))
       (_h₂ : ∀ (T : C) (g : T ⟶ G₂) (x : T ⟶ P₂),
@@ -115,9 +114,9 @@ theorem equivariant_commGrp_tower_apply
     (b₁ : G₁ ≅ F₁.mapCommGrp.obj G₀) (p₁ : P₁ ≅ F₁.obj P₀)
     (b₂ : G₂ ≅ F₂.mapCommGrp.obj G₁) (p₂ : P₂ ≅ F₂.obj P₁)
     (b₀ : F.mapCommGrp.obj G₀ ≅ G₃) (p₀ : F.obj P₀ ≅ P₃) :
-    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.modObjObj G₀.X P₀
-    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.modObjObj G₁.X P₁
-    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.modObjObj G₀.X P₀
+    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.mapModObj G₀.X P₀
+    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.mapModObj G₁.X P₁
+    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.mapModObj G₀.X P₀
     ∀ (_h₁ : ∀ (T : B) (g : T ⟶ G₁.X) (x : T ⟶ P₁),
         (g • x) ≫ p₁.hom = (g ≫ (show G₁.X ⟶ F₁.obj G₀.X from b₁.hom.hom.hom.hom)) • (x ≫ p₁.hom))
       (_h₂ : ∀ (T : C) (g : T ⟶ G₂.X) (x : T ⟶ P₂),
@@ -152,9 +151,9 @@ theorem equivariant_commGrp_tower_comparison_apply
     (b₁ : G₁ ≅ F₁.mapCommGrp.obj G₀) (p₁ : P₁ ≅ F₁.obj P₀)
     (b₂ : G₂ ≅ F₂.mapCommGrp.obj G₁) (p₂ : P₂ ≅ F₂.obj P₁)
     (b₀ : F.mapCommGrp.obj G₀ ≅ G₃) (p₀ : F.obj P₀ ≅ P₃) :
-    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.modObjObj G₀.X P₀
-    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.modObjObj G₁.X P₁
-    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.modObjObj G₀.X P₀
+    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.mapModObj G₀.X P₀
+    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.mapModObj G₁.X P₁
+    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.mapModObj G₀.X P₀
     ∀ (_h₁ : ∀ (T : B) (g : T ⟶ G₁.X) (x : T ⟶ P₁),
         (g • x) ≫ p₁.hom = (g ≫ (show G₁.X ⟶ F₁.obj G₀.X from b₁.hom.hom.hom.hom)) • (x ≫ p₁.hom))
       (_h₂ : ∀ (T : C) (g : T ⟶ G₂.X) (x : T ⟶ P₂),
@@ -190,9 +189,9 @@ theorem exists_equivariant_commGrp_tower_comparison
     (b₁ : G₁ ≅ F₁.mapCommGrp.obj G₀) (p₁ : P₁ ≅ F₁.obj P₀)
     (b₂ : G₂ ≅ F₂.mapCommGrp.obj G₁) (p₂ : P₂ ≅ F₂.obj P₁)
     (b₀ : F.mapCommGrp.obj G₀ ≅ G₃) (p₀ : F.obj P₀ ≅ P₃) :
-    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.modObjObj G₀.X P₀
-    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.modObjObj G₁.X P₁
-    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.modObjObj G₀.X P₀
+    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.mapModObj G₀.X P₀
+    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.mapModObj G₁.X P₁
+    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.mapModObj G₀.X P₀
     ∀ (_h₁ : ∀ (T : B) (g : T ⟶ G₁.X) (x : T ⟶ P₁),
         (g • x) ≫ p₁.hom = (g ≫ (show G₁.X ⟶ F₁.obj G₀.X from b₁.hom.hom.hom.hom)) • (x ≫ p₁.hom))
       (_h₂ : ∀ (T : C) (g : T ⟶ G₂.X) (x : T ⟶ P₂),
@@ -231,9 +230,9 @@ theorem equivariant_commGrp_tower_comp_apply
       (a • x) ≫ f = (a ≫ φ.hom.hom.hom) • (x ≫ f))
     (hq : ∀ (T : C) (a : T ⟶ H₀.X) (x : T ⟶ Q₀),
       (a • x) ≫ q = (a ≫ τ.hom.hom.hom) • (x ≫ q)) :
-    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.modObjObj G₀.X P₀
-    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.modObjObj G₁.X P₁
-    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.modObjObj G₀.X P₀
+    let _mod₁ : ModObj (F₁.obj G₀.X) (F₁.obj P₀) := F₁.mapModObj G₀.X P₀
+    let _mod₂ : ModObj (F₂.obj G₁.X) (F₂.obj P₁) := F₂.mapModObj G₁.X P₁
+    let _mod₀ : ModObj (F.obj G₀.X) (F.obj P₀) := F.mapModObj G₀.X P₀
     ∀ (_h₁ : ∀ (T : B) (g : T ⟶ G₁.X) (x : T ⟶ P₁),
         (g • x) ≫ p₁.hom =
           (g ≫ (show G₁.X ⟶ F₁.obj G₀.X from b₁.hom.hom.hom.hom)) • (x ≫ p₁.hom))

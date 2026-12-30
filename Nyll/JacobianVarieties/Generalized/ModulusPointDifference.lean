@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -41,10 +40,10 @@ theorem pointDifference_algEquivZero
     (k : Type u) [Field k] (t : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
     (x : SchemeHomOver t c) :
     IsAlgEquivZero (pullback.snd c t)
-      ((RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-        (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+      ((RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+        (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
           ((Category.assoc _ _ _).trans
-            ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule) := by
+            ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule) := by
   rcases x with ⟨s, hs⟩
   subst t
   obtain ⟨e⟩ := nonempty_pullback_fst_pointBundle_iso_pointSubBasepointModule R c ε k s
@@ -57,14 +56,14 @@ theorem rigidifiedPointDifference_algEquivZero
     (k : Type u) [Field k] (t : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
     (x : SchemeHomOver t c) {D : Scheme.{u}} (i : D ⟶ pullback c t)
     (M N : RigidifiedLineBundle i)
-    (eM : M.L ≅ (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle)
-    (eN : N.L ≅ (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+    (eM : M.L ≅ (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle)
+    (eN : N.L ≅ (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
       ((Category.assoc _ _ _).trans
-        ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).lineBundle) :
+        ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).lineBundle) :
     IsAlgEquivZero (pullback.snd c t) (M.tensor N.dual).L := by
-  let E := RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+  let E := RelEffCartierDiv.ofPoint c (t ≫ ε.val)
     ((Category.assoc _ _ _).trans
-      ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))
+      ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))
   have hE : E.I.IsInvertible := RelEffCartierDiv.isInvertible_I E
   have hInv : Nonempty (E.lineBundle ⊗ E.idealModule ≅ 𝟙_ (pullback c t).Modules) :=
     Scheme.IdealSheafData.IsInvertible.nonempty_invModule_tensor_module_iso hE

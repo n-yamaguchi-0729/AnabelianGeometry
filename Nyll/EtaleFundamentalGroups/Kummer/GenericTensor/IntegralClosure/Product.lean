@@ -6,9 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.SchemeTheory.Normalization.GenericFiber.IntegralClosure
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
 public import Nyll.SchemeTheory.Normalization.IntegralClosure.FiniteProduct
 public import Mathlib.RingTheory.Etale.Field
+import Mathlib.RingTheory.FinitePresentation
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Normalization of all generic tensor components
@@ -81,8 +84,8 @@ noncomputable def genericTensorProductEquivFieldComponents
   letI : Algebra R G := genericTensorProductLeftScalarAlgebra
   letI : ∀ M, Algebra R (A M) := fun M =>
     genericTensorFieldComponentLeftScalarAlgebra (R := R) M.asIdeal
-  exact AlgEquiv.ofRingEquiv
-    (R := R) (f := (IsArtinianRing.equivPi G).toRingEquiv) fun r => by
+  exact AlgEquiv.ofCommutes
+    (R := R) (IsArtinianRing.equivPi G).toRingEquiv fun r => by
       funext M
       rfl
 
@@ -123,7 +126,7 @@ theorem integralClosure_genericTensorFieldComponents_etale
     genericTensorFieldComponentLeftScalarAlgebra (R := R) M.asIdeal
   let : ∀ M, Algebra.Etale R (integralClosure R (A M)) := fun M =>
     hlocal M.asIdeal
-  exact integralClosure_pi_etale A
+  exact Algebra.Etale.of_equiv (integralClosurePiEquiv R A).symm
 
 /-- Integral closure transports canonically across the product decomposition
 of the finite separable generic tensor product. -/
@@ -173,6 +176,29 @@ theorem integralClosure_genericTensorProduct_etale
     integralClosureGenericTensorProductEquivComponents
       (R := R) (K := K) (F := F) (L := L)
   exact Algebra.Etale.of_equiv E.symm
+
+/-- Once the normalization in the generic tensor product is étale,
+integrality gives finiteness and localization recovers the full generic algebra. -/
+theorem finiteEtale_genericTensorProduct_of_etale
+    (R : Type uR) (K : Type uK) (F : Type uF) (L : Type uL)
+    [CommRing R] [Field K] [Field F] [Field L]
+    [Algebra R F] [IsFractionRing R F] [Algebra K F] [Algebra K L]
+    [FiniteDimensional K L] :
+    let G := F ⊗[K] L
+    let : Algebra R G := genericTensorProductLeftScalarAlgebra
+    Algebra.Etale R (integralClosure R G) →
+      Module.Finite R (integralClosure R G) ∧ Algebra.Etale R (integralClosure R G) ∧
+        Nonempty (F ⊗[R] integralClosure R G ≃ₐ[F] G) := by
+  intro G aRG hEtale
+  have : Algebra.FinitePresentation R (integralClosure R G) := hEtale.finitePresentation
+  have hFiniteType : Algebra.FiniteType R (integralClosure R G) :=
+    Algebra.FiniteType.of_finitePresentation (R := R) (A := integralClosure R G)
+  have hFinite : Module.Finite R (integralClosure R G) :=
+    Algebra.IsIntegral.finite (R := R) (A := integralClosure R G) (h' := hFiniteType)
+  have : Module.Finite F G := Module.Finite.base_change K F L
+  have : IsScalarTower R F G :=
+    TensorProduct.isScalarTower_left (R := K) (R'₂ := R) (R' := F)
+  exact ⟨hFinite, hEtale, ⟨integralClosureGenericFiberAlgEquiv R F G⟩⟩
 
 end EtaleFundamentalGroups
 

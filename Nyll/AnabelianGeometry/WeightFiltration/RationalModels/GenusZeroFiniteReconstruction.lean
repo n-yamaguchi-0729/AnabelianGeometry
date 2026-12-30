@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.RationalModels.AlignedRati
 public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticAlignedCoefficientEmbedding
 public import Nyll.AnabelianGeometry.WeightFiltration.RationalModels.AlignedRationalModelReconstruction
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Nyll.ProCGroups.Topologies.ArithmeticInnerCorrectionFiberTransport
 
 /-! # Finite reconstruction from the original genus-zero opens

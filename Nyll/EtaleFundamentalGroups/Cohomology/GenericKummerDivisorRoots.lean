@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberSquare
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiberTranslation
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 public import Nyll.EtaleFundamentalGroups.Cohomology.IntegerH0Sections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 
 /-!
 # Actual rational roots of the generic-divisor extension
@@ -26,9 +26,13 @@ coefficient translations to multiplication by the same root of unity.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Abelian Limits Opposite
 open EtaleCohomology
@@ -78,7 +82,7 @@ theorem genericKummerDivisorRootSection_naturality
     (s : (extensionFiber P (integerUnitSection X)).obj.obj (op W)) :
     genericKummerDivisorRootSection c hn hnK d b hb V
         ((extensionFiber P (integerUnitSection X)).obj.map m.op s) =
-      Units.map (((etaleBaseChange j).map m).left.appTop.hom.toMonoidHom)
+      Units.map (((smallEtaleBaseChange j).map m).left.appTop.hom.toMonoidHom)
         (genericKummerDivisorRootSection c hn hnK d b hb W s) := by
   have h := ConcreteCategory.congr_hom ((r).hom.naturality m.op) s.val
   exact congrArg Additive.toMul h

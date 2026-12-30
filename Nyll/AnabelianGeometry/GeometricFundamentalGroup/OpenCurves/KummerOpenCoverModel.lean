@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -151,8 +151,10 @@ theorem exists_kummer_model_of_irreducible
   let Q : Polynomial U.toScheme.functionField :=
     Polynomial.X ^ (n : ℕ) - Polynomial.C (c (u.val : F))
   have hpoly : Associated (Q.map c.symm) P := by
-    simpa only [Q, P, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X,
-      Polynomial.map_C, RingEquiv.coe_toRingHom, c.symm_apply_apply] using (Associated.refl P)
+    dsimp only [Q]
+    rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]
+    change Associated (Polynomial.X ^ (n : ℕ) - Polynomial.C (c.symm (c (u.val : F)))) P
+    rw [c.symm_apply_apply]
   let eRoot : AdjoinRoot Q ≃+* L := AdjoinRoot.mapRingEquiv c.symm Q P hpoly
   have hcoeff (z : U.toScheme.functionField) :
       eRoot (AdjoinRoot.of Q z) = φ (c.symm z) := by

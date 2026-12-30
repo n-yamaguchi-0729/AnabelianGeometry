@@ -1,17 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RigKerDualNumber.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.AlgebraicCurves.Geometry.Deformation.SquareZeroDeformation
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Nyll.AbelianVarieties.Basic
@@ -22,9 +17,7 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquiv
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 
-/-!
-# Rig Ker Dual Number
--/
+/-! # The kernel of restriction from dual numbers -/
 
 @[expose] public section
 
@@ -42,45 +35,38 @@ section Thickening
 
 variable (R : Type u) [CommRing R] (A : Type u) [CommRing A] [Algebra R A]
 
-/-- The Spec morphism induced by projection from dual numbers to the base algebra. -/
+/-- Reduction of the dual numbers. -/
 abbrev dualNumberReduction : Spec (.of A) ⟶ Spec (.of (DualNumber A)) :=
-  Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R A A).toRingHom)
+  SquareZero.spectrumMap (TrivSqZeroExt.fstHom R A A)
 
 theorem dualNumberReduction_comp_specMap :
     dualNumberReduction R A ≫ Scheme.TwoAffineOpenCover.specMap R (DualNumber A)
-      = Scheme.TwoAffineOpenCover.specMap R A := by
-  change Spec.map _ ≫ Spec.map (CommRingCat.ofHom (algebraMap R (DualNumber A))) =
-    Spec.map (CommRingCat.ofHom (algebraMap R A))
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 2
+      = Scheme.TwoAffineOpenCover.specMap R A :=
+  SquareZero.spectrumMap_over (TrivSqZeroExt.fstHom R A A)
 
-/-- The reduction morphism of dual numbers viewed over the original base scheme. -/
+/-- Reduction as a morphism over the base. -/
 abbrev dualNumberReductionOver :
-    SchemeHomOver (Scheme.TwoAffineOpenCover.specMap R A) (Scheme.TwoAffineOpenCover.specMap R
-      (DualNumber A)) :=
-  ⟨dualNumberReduction R A, dualNumberReduction_comp_specMap R A⟩
+    SchemeHomOver (Scheme.TwoAffineOpenCover.specMap R A)
+      (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)) :=
+  ⟨_, dualNumberReduction_comp_specMap R A⟩
+
+private theorem factor_projection {k : Type u} [Field k] (g : DualNumber A →+* k) :
+    (g.comp (algebraMap A (DualNumber A))).comp (TrivSqZeroExt.fstHom R A A).toRingHom = g := by
+  apply DualNumber.ringHom_ext
+  · exact RingHom.ext fun _ => rfl
+  · change g (algebraMap A (DualNumber A) (DualNumber.eps : DualNumber A).fst) = g DualNumber.eps
+    rw [DualNumber.fst_eps, map_zero, map_zero]
+    exact (mul_self_eq_zero.mp ((map_mul g _ _).symm.trans
+      ((congrArg g DualNumber.eps_mul_eps).trans (map_zero g)))).symm
 
 theorem dualNumberReduction_catches_geometric_points
     (k : Type u) [Field k] [IsAlgClosed k] (s : Spec (.of k) ⟶ Spec (.of (DualNumber A))) :
     ∃ s₀ : Spec (.of k) ⟶ Spec (.of A), s₀ ≫ dualNumberReduction R A = s := by
-  obtain ⟨φ, rfl⟩ := Spec.map_surjective s
-  have hε : φ.hom DualNumber.eps = 0 := by
-    have h2 : φ.hom DualNumber.eps * φ.hom DualNumber.eps = 0 := by
-      rw [← map_mul, DualNumber.eps_mul_eps, map_zero]
-    exact mul_self_eq_zero.mp h2
-  let φ₀ : A →+* k := φ.hom.comp (algebraMap A (DualNumber A))
-  refine ⟨Spec.map (CommRingCat.ofHom φ₀), ?_⟩
-  change Spec.map _ ≫ Spec.map _ = Spec.map φ
-  rw [← Spec.map_comp]
-  congr 1
-  apply CommRingCat.hom_ext
-  rw [CommRingCat.hom_comp, CommRingCat.hom_ofHom, CommRingCat.hom_ofHom]
-  refine DualNumber.ringHom_ext ?_ ?_
-  · ext a
-    simp only [φ₀, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      TrivSqZeroExt.fstHom_apply, TrivSqZeroExt.algebraMap_eq_inl, TrivSqZeroExt.fst_inl]
-  · simp only [φ₀, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      TrivSqZeroExt.fstHom_apply, DualNumber.fst_eps, map_zero, hε]
+  obtain ⟨h, rfl⟩ := Spec.map_surjective s
+  let a := CommRingCat.ofHom (h.hom.comp (algebraMap A (DualNumber A)))
+  let p := CommRingCat.ofHom (TrivSqZeroExt.fstHom R A A).toRingHom
+  have ha : p ≫ a = h := CommRingCat.hom_ext (factor_projection R A h.hom)
+  exact ⟨Spec.map a, (Spec.map_comp p a).symm.trans (congrArg Spec.map ha)⟩
 
 end Thickening
 
@@ -90,46 +76,55 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}}
 variable (c : C ⟶ Spec (.of R)) (ε : SchemeHomOver (𝟙 (Spec (.of R))) c)
 variable (A : Type u) [CommRing A] [Algebra R A]
 
-/-- Rigidified dual number line bundles whose underlying line bundle becomes trivial after
-reduction. -/
+/-- Underlying type of the rigidified kernel. -/
 def RigKerDualNumber.Carrier : Type (u + 1) :=
-  { M : RigidifiedLineBundle c ε (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)) //
-      Nonempty ((M.pullbackAlong (dualNumberReductionOver R A)).L ≅
-        (RigidifiedLineBundle.unit (c := c) (ε := ε) (Scheme.TwoAffineOpenCover.specMap R A)).L) }
+  TrivialRestriction c ε (dualNumberReductionOver R A)
 
 instance RigKerDualNumber.setoid : Setoid (RigKerDualNumber.Carrier c ε A) :=
-  (RigidifiedLineBundle.setoid (c := c) (ε := ε) (Scheme.TwoAffineOpenCover.specMap R (DualNumber
-    A))).comap
-    Subtype.val
+  (isIsomorphicSetoid _).comap (fun M : RigKerDualNumber.Carrier c ε A => M.val.L)
 
-/-- Classes of rigidified dual number line bundles with trivial underlying reduction. -/
+/-- The rigidified kernel over the dual numbers. -/
 def RigKerDualNumber : Type (u + 1) := Quotient (RigKerDualNumber.setoid c ε A)
 
 theorem RigKerDualNumber.tensor_mem (M N : RigKerDualNumber.Carrier c ε A) :
-    Nonempty (((M.1.tensor N.1).pullbackAlong (dualNumberReductionOver R A)).L ≅
+    Nonempty (((M.val.tensor N.val).pullbackAlong (dualNumberReductionOver R A)).L ≅
       (RigidifiedLineBundle.unit (c := c) (ε := ε) (Scheme.TwoAffineOpenCover.specMap R A)).L) :=
-  ⟨(RigidifiedLineBundle.nonempty_tensor_pullbackAlong_iso (dualNumberReductionOver R A) M.1
-    N.1).some ≪≫
-    (M.2.some ⊗ᵢ N.2.some) ≪≫ λ_ _⟩
+  by
+    let j := dualNumberReductionOver R A
+    let e := RigidifiedLineBundle.nonempty_tensor_pullbackAlong_iso j M.val N.val
+    let u₀ := RigidifiedLineBundle.unit (c := c) (ε := ε) (Scheme.TwoAffineOpenCover.specMap R A)
+    have h := RigidifiedLineBundle.tensor_congr (L := M.val.pullbackAlong j)
+      (L' := u₀) (M := N.val.pullbackAlong j) (M' := u₀) M.property N.property
+    obtain ⟨i⟩ := e
+    obtain ⟨u⟩ := h
+    exact ⟨i ≪≫ u ≪≫ ρ_ _⟩
 
 theorem RigKerDualNumber.unit_mem :
     Nonempty (((RigidifiedLineBundle.unit (c := c) (ε := ε)
         (Scheme.TwoAffineOpenCover.specMap R (DualNumber A))).pullbackAlong
           (dualNumberReductionOver R A)).L ≅
       (RigidifiedLineBundle.unit (c := c) (ε := ε) (Scheme.TwoAffineOpenCover.specMap R A)).L) :=
-  ⟨Scheme.Modules.pullbackUnitIso _⟩
+  ⟨Scheme.Modules.pullbackUnitIso (baseChangeSnd c (dualNumberReductionOver R A))⟩
 
-/-- Multiplication of dual number kernel classes induced by tensor product of rigidified line
-bundles. -/
-def RigKerDualNumber.mul : RigKerDualNumber c ε A → RigKerDualNumber c ε A → RigKerDualNumber c ε A
-  :=
-  Quotient.map₂ (fun M N => ⟨M.1.tensor N.1, RigKerDualNumber.tensor_mem c ε A M N⟩)
-    (fun _ _ hM _ _ hN => RigidifiedLineBundle.tensor_congr hM hN)
+/-- Representative of the product. -/
+def RigKerDualNumber.productRep
+  (M N : RigKerDualNumber.Carrier c ε A) : RigKerDualNumber.Carrier c ε A :=
+  ⟨M.val.tensor N.val, RigKerDualNumber.tensor_mem c ε A M N⟩
 
-/-- The dual number kernel class of the unit rigidified line bundle. -/
+/-- Multiplication on the kernel. -/
+def RigKerDualNumber.mul : RigKerDualNumber c ε A → RigKerDualNumber c ε A →
+  RigKerDualNumber c ε A :=
+  Quotient.map₂ (RigKerDualNumber.productRep c ε A) (by
+    intro M M' hM N N' hN
+    exact RigidifiedLineBundle.tensor_congr
+      (L := M.val) (L' := M'.val) (M := N.val) (M' := N'.val) hM hN)
+
+/-- The identity of the kernel. -/
 def RigKerDualNumber.one : RigKerDualNumber c ε A :=
-  Quotient.mk _ ⟨RigidifiedLineBundle.unit (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)),
-    RigKerDualNumber.unit_mem c ε A⟩
+  let neutral : RigKerDualNumber.Carrier c ε A :=
+    ⟨RigidifiedLineBundle.unit (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)),
+      RigKerDualNumber.unit_mem c ε A⟩
+  Quotient.mk _ neutral
 
 end Kernel
 

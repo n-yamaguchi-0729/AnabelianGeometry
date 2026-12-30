@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,7 +24,7 @@ public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Classical.InvertibleRootCechDescent
 public import Nyll.EtaleCohomology.Classical.KummerRestriction
 public import Nyll.EtaleCohomology.Classical.KummerSequence
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionBaseChangeDescent
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionDescentTransition
@@ -48,7 +48,11 @@ or tensor comparison.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -57,8 +61,6 @@ open AlgebraicGeometry.RelPicard AlgebraicCurve NeronModelInfra GoodReductionJac
 open EtaleCohomology EtaleCohomology.Classical
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F)
@@ -71,10 +73,10 @@ variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
 variable
   (hclass : ∀ x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
     Nonempty ((hD.poincare.pullbackAlong
-      ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-        ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-      (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-        (RelEffCartierDiv.ofPoint M.toBase ε.1 ε.2).idealModule))
+      ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+        ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+      (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+        (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property).idealModule))
   (e : Pic0 K F ≃+
     (hD.relativeGroupLaw (P := algEquivZeroGroupCut M.toBase ε)).AlgPoints
       (hD.relativeGroupLaw_isCommutative (P := algEquivZeroGroupCut M.toBase ε)) K)
@@ -82,7 +84,7 @@ variable
     ∃ Dv : Divisor.degZero (K := K) (F := F),
       (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
         Finsupp.single (M.pointEquivPlace ε) 1 ∧
-      (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1)
+      (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val)
 
 local notation "𝒫" => algEquivZeroGroupCut M.toBase ε
 local notation "G" => RepresentsRelSubPic.relativeGroupLaw (P := 𝒫) hD
@@ -106,7 +108,7 @@ theorem divisionRootDescent_exists_nativePicard_overlap
       (⟨B.hom, rfl⟩ : SchemeHomOver (B.hom ≫ M.toBase) M.toBase))
     (W : FiniteEtale M.C) [IsIntegral W.left] (m₀ m₁ : W ⟶ B)
     {T : (pullback M.toBase M.toBase).Etale} (hT : IsTerminal T)
-    (q : (etaleBaseChange (pullback.snd M.toBase M.toBase)).obj
+    (q : (smallEtaleBaseChange (pullback.snd M.toBase M.toBase)).obj
       ((finiteEtaleInclusion M.C).obj B) ⟶ T) :
     let c := M.toBase
     let Y := pullback c c
@@ -114,7 +116,7 @@ theorem divisionRootDescent_exists_nativePicard_overlap
     let hnK : IsUnit ((N : ℕ) : K) := by
       change IsUnit ((ℓ ^ (n + 1) : ℕ) : K)
       simpa only [Nat.cast_pow] using hℓ.pow (n + 1)
-    let BC := etaleBaseChange (pullback.snd c c)
+    let BC := smallEtaleBaseChange (pullback.snd c c)
     let VB := BC.obj ((finiteEtaleInclusion M.C).obj B)
     let eB := diagonalParameterProductCoverBaseChangeIso c B
     let _ : IsIntegral (diagonalParameterProductCover c B).left :=

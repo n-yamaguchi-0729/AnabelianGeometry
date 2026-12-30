@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,7 +33,8 @@ open AlgebraicGeometry.SmoothProperCurve
 
 namespace AnabelianGeometry.WeightFiltration
 
-private theorem retained_pointedFiniteEtale_range_isOpen
+/-- The image of the pointed map for a finite étale cover is open. -/
+theorem pointedFiniteEtale_range_isOpen
     {X Y : Scheme} [ConnectedSpace X]
     (a : Y ⟶ X) [IsFiniteEtale a]
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
@@ -106,7 +107,7 @@ theorem recoveredRetainedCandidate_mem_primary_span
   let : ConnectedSpace X := connectedSpace_of_connected_constantField k κ f
   let H : OpenSubgroup PX :=
     ⟨(coverMap).toMonoidHom.range,
-      retained_pointedFiniteEtale_range_isOpen a
+      pointedFiniteEtale_range_isOpen a
         (x ≫ Limits.pullback.snd (specMap E κ) c)
         (xi ≫ Limits.pullback.snd (specMap k κ) f) hpoint⟩
   have hq : Function.Surjective (pN) :=

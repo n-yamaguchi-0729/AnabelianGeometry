@@ -46,10 +46,8 @@ theorem etale_of_surjective_of_domain_of_faithful
   let : Algebra K G := Algebra.TensorProduct.rightAlgebra
   let : IsScalarTower R K G := Algebra.TensorProduct.right_isScalarTower
   let commK : (K ⊗[R] A) ≃ₐ[K] G :=
-    { toRingEquiv := (Algebra.TensorProduct.comm R K A).toRingEquiv
-      commutes' := by
-        intro k
-        exact (Algebra.TensorProduct.right_algebraMap_apply k).symm }
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm R K A).toRingEquiv fun k =>
+      (Algebra.TensorProduct.right_algebraMap_apply k).symm
   let : Algebra.Etale K G := Algebra.Etale.of_equiv commK
   let : Module.Finite K G := Algebra.FormallyUnramified.finite_of_free K G
   let : IsArtinianRing G := isArtinian_of_tower K inferInstance

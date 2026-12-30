@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,8 @@ theorem exists_geometricPoint_lift_through
       q ≫ Y.hom = xi ∧ q (IsLocalRing.closedPoint Ω) = y := by
   obtain ⟨z, hzy, _⟩ := Scheme.Pullback.exists_preimage_pullback
     (f := Y.hom) (g := xi) y (IsLocalRing.closedPoint Ω) hy
-  have : IsFiniteEtale (𝟙 (Spec (.of Ω))) := .mk
+  have : IsFiniteEtale (𝟙 (Spec (.of Ω))) :=
+    IsFiniteEtale.of_stacks (finiteEtale.id_mem (Spec (.of Ω)))
   let T : FiniteEtale (Spec (.of Ω)) := FiniteEtale.mk (𝟙 (Spec (.of Ω)))
   let Z : FiniteEtale (Spec (.of Ω)) := (pullback xi).obj Y
   let t : T ⟶ Z := (forgetScheme Ω).preimage

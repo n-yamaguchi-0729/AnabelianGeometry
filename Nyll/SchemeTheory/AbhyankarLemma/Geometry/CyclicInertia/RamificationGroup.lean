@@ -111,7 +111,7 @@ private theorem residue_natCast_eq_zero_of_ramification_prime_order
         congr 1
         apply Finset.sum_congr rfl
         intro i _hi
-        simp [y, map_sub, pow_succ, AlgEquiv.mul_apply]
+        simp only [map_sub, AlgEquiv.coe_pow, pow_succ, AlgEquiv.mul_apply, y]
       _ = ((g ^ ell) x - (g ^ 0) x) / y := by
         congr 1
         exact Finset.sum_range_sub (fun i ↦ (g ^ i) x) ell

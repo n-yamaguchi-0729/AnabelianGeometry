@@ -85,7 +85,7 @@ theorem constantExtension_generatorRanges :
   change D = ⊤
   apply top_unique
   intro x _
-  exact (Subfield.map_mem_map E.val.toRingHom).mp (hE x.2)
+  exact (Subfield.map_mem_map E.val.toRingHom).mp (hE x.property)
 
 variable [Finite k] [FiniteDimensional k C]
 

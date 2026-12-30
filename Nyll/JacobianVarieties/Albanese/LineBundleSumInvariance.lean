@@ -28,7 +28,7 @@ public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.AffineLineConstancy
 public import Nyll.AbelianVarieties.Basic
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
@@ -55,8 +55,7 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.LinearPencil
 open NeronModelInfra GoodReductionJacobian
 open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_exists_unique_section_of_pullbackSection_closedCover
-open AlgebraicGeometry.Scheme.Modules.GlueSect
+open AlgebraicGeometry.Scheme.Modules (unitHomEquivTop)
 open AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_exists_I_eq_zeroSchemeIdeal
 
 namespace JacobianVarieties.Albanese
@@ -86,11 +85,11 @@ private theorem gsec_ne_zero_of_zeroSchemeIdeal
     {X : Scheme.{u}} [Nonempty X] {M : X.Modules}
     (t : 𝟙_ X.Modules ⟶ M) {I : X.IdealSheafData}
     (hI : I.IsInvertible) (ht : Scheme.Modules.zeroSchemeIdeal t = I) :
-    gsec t ≠ 0 := by
+    (unitHomEquivTop M).symm t ≠ 0 := by
   intro hz
   have ht0 : t = 0 := by
-    apply hom_ext_of_gsec_eq
-    change gsec t = (0 : 𝟙_ X.Modules ⟶ M).app ⊤
+    apply (unitHomEquivTop M).symm.injective
+    change (unitHomEquivTop M).symm t = (0 : 𝟙_ X.Modules ⟶ M).app ⊤
       (Scheme.Modules.toUnitSection ⊤ 1)
     rw [hz]
     rfl
@@ -98,11 +97,6 @@ private theorem gsec_ne_zero_of_zeroSchemeIdeal
     rw [← ht, ht0]
     exact EmptyIdealSupportIntersection.P2mAvoid.zeroSchemeIdeal_zero
   exact invertible_ideal_ne_bot hI hbot
-
-private theorem homOfGsec_gsec {X : Scheme.{u}} {M : X.Modules}
-    (t : 𝟙_ X.Modules ⟶ M) : homOfGsec (gsec t) = t := by
-  apply hom_ext_of_gsec_eq
-  exact gsec_homOfGsec (gsec t)
 
 private theorem degree_eq_of_ideal_eq
     {K : Type u} [Field K] {C : Scheme.{u}}
@@ -116,20 +110,6 @@ private theorem degree_eq_of_ideal_eq
     _ = (E.I.subschemeι ≫ pullback.snd c (𝟙 _)).finrank x := by rw [h]
     _ = d := E.finrank_eq x
 
-private theorem lift_pullbackAlong
-    {C S Y T T' : Scheme.{u}} {c : C ⟶ S} {r : ℕ}
-    {y : Y ⟶ S} {U : RelEffCartierDiv c r y} (hU : U.IsUniversal)
-    {g : T ⟶ S} (D : RelEffCartierDiv c r g)
-    {g' : T' ⟶ S} (φ : T' ⟶ T) (hφ : φ ≫ g = g') :
-    hU.lift (D.pullbackAlong φ hφ) = φ ≫ hU.lift D := by
-  symm
-  apply hU.eq_lift (by rw [Category.assoc, hU.lift_comp, hφ])
-  have h : U.pullbackAlong (φ ≫ hU.lift D)
-      (by rw [Category.assoc, hU.lift_comp, hφ]) = D.pullbackAlong φ hφ := by
-    rw [← U.pullbackAlong_comp (hU.lift D) (hU.lift_comp D) φ hφ,
-      hU.pullbackAlong_lift]
-  exact congrArg RelEffCartierDiv.I h
-
 private theorem pencil_fibres_comp_eq
     {K : Type u} [Field K] {C B Y : Scheme.{u}}
     {c : C ⟶ Spec (CommRingCat.of K)} {r : ℕ}
@@ -138,19 +118,19 @@ private theorem pencil_fibres_comp_eq
     {b : B ⟶ Spec (CommRingCat.of K)} [Smooth b] [IsProper b]
     [GeometricallyIntegral b] (G : RelativeGroupLaw K b) (sum : SchemeHomOver y b)
     (P : RelEffCartierDiv c r lineMap) (a a' : K) :
-    hU.lift (P.pullbackAlong (evaluate a) (evaluate_comp_lineMap a)) ≫ sum.1 =
-      hU.lift (P.pullbackAlong (evaluate a') (evaluate_comp_lineMap a')) ≫ sum.1 := by
+    hU.lift (P.pullbackAlong (evaluate a) (evaluate_comp_lineMap a)) ≫ sum.val =
+      hU.lift (P.pullbackAlong (evaluate a') (evaluate_comp_lineMap a')) ≫ sum.val := by
   have : GeometricallyConnected b := GeometricallyIrreducible.geometricallyConnected b
   let hB : AbelianSchemePropertyBundle K b :=
-    ⟨inferInstance, inferInstance, b.isConnected_preimage_singleton, ⟨G⟩⟩
-  have hbase : (hU.lift P ≫ sum.1) ≫ b =
+    ⟨⟨inferInstance, inferInstance, b.isConnected_preimage_singleton⟩, ⟨G⟩⟩
+  have hbase : (hU.lift P ≫ sum.val) ≫ b =
       Spec.map (CommRingCat.ofHom (algebraMap K (Polynomial K))) := by
-    rw [Category.assoc, sum.2, hU.lift_comp]
+    rw [Category.assoc, sum.property, hU.lift_comp]
     rfl
   obtain ⟨a₀, -, hconst⟩ := exists_eq_const_of_affineLine K hB
-    (hU.lift P ≫ sum.1) hbase
-  change hU.lift P ≫ sum.1 = lineMap ≫ a₀ at hconst
-  rw [lift_pullbackAlong, lift_pullbackAlong, Category.assoc, Category.assoc,
+    (hU.lift P ≫ sum.val) hbase
+  change hU.lift P ≫ sum.val = lineMap ≫ a₀ at hconst
+  rw [universalLiftPullback, universalLiftPullback, Category.assoc, Category.assoc,
     hconst, ← Category.assoc, ← Category.assoc, evaluate_comp_lineMap,
     evaluate_comp_lineMap]
 
@@ -167,24 +147,24 @@ theorem lift_comp_eq_of_lineBundle_iso
     [GeometricallyIntegral b] (G : RelativeGroupLaw K b) (sum : SchemeHomOver y b)
     (D₀ D₁ : RelEffCartierDiv c r (𝟙 (Spec (CommRingCat.of K))))
     (e : D₀.lineBundle ≅ D₁.lineBundle) :
-    hU.lift D₀ ≫ sum.1 = hU.lift D₁ ≫ sum.1 := by
+    hU.lift D₀ ≫ sum.val = hU.lift D₁ ≫ sum.val := by
   classical
   have : IsIntegral C := GeometricallyIntegral.isIntegral_of_subsingleton c
   let j : C ⟶ pullback c (𝟙 (Spec (CommRingCat.of K))) := inv (pullback.fst c (𝟙 _))
   let M : C.Modules := (Scheme.Modules.pullback j).obj D₀.lineBundle
   have hM : Scheme.Modules.IsInvertible M :=
     D₀.isInvertible_I.isInvertible_invModule.pullback j
-  let t₀ : 𝟙_ C.Modules ⟶ M := Scheme.Modules.pullbackSection j D₀.I.invModuleSection
+  let t₀ : 𝟙_ C.Modules ⟶ M := Scheme.Modules.pullbackUnitHom j D₀.I.invModuleSection
   let t₁ : 𝟙_ C.Modules ⟶ M :=
-    Scheme.Modules.pullbackSection j (D₁.I.invModuleSection ≫ e.inv)
+    Scheme.Modules.pullbackUnitHom j (D₁.I.invModuleSection ≫ e.inv)
   have hz₀ : Scheme.Modules.zeroSchemeIdeal t₀ = D₀.I.comap j := by
     change Scheme.Modules.zeroSchemeIdeal
-      (Scheme.Modules.pullbackSection j D₀.I.invModuleSection) = _
+      (Scheme.Modules.pullbackUnitHom j D₀.I.invModuleSection) = _
     rw [← D₀.isInvertible_I.isInvertible_invModule.comap_zeroSchemeIdeal,
       D₀.isInvertible_I.zeroSchemeIdeal_invModuleSection]
   have hz₁ : Scheme.Modules.zeroSchemeIdeal t₁ = D₁.I.comap j := by
     change Scheme.Modules.zeroSchemeIdeal
-      (Scheme.Modules.pullbackSection j (D₁.I.invModuleSection ≫ e.inv)) = _
+      (Scheme.Modules.pullbackUnitHom j (D₁.I.invModuleSection ≫ e.inv)) = _
     rw [← D₀.isInvertible_I.isInvertible_invModule.comap_zeroSchemeIdeal,
       Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso,
       D₁.isInvertible_I.zeroSchemeIdeal_invModuleSection]
@@ -192,18 +172,18 @@ theorem lift_comp_eq_of_lineBundle_iso
     ZDHeadG.isInvertible_comap_of_isIso D₀.isInvertible_I j
   have hinv₁ : (D₁.I.comap j).IsInvertible :=
     ZDHeadG.isInvertible_comap_of_isIso D₁.isInvertible_I j
-  let v : Fin 2 → Γ(M, ⊤) := ![gsec t₀, gsec t₁]
+  let v : Fin 2 → Γ(M, ⊤) := ![(unitHomEquivTop M).symm t₀, (unitHomEquivTop M).symm t₁]
   let algK : Algebra K Γ(C, ⊤) :=
     ((Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫ c.appTop).hom.toAlgebra
   let modK : Module K Γ(M, ⊤) := Module.compHom _ (algebraMap K Γ(C, ⊤))
   have hv₀ : v 0 ≠ 0 := gsec_ne_zero_of_zeroSchemeIdeal t₀ hinv₀ hz₀
   have hv₁ : v 1 ≠ 0 := gsec_ne_zero_of_zeroSchemeIdeal t₁ hinv₁ hz₁
-  have hideal₀ : Scheme.Modules.zeroSchemeIdeal (homOfGsec (v 0)) = D₀.I.comap j := by
-    change Scheme.Modules.zeroSchemeIdeal (homOfGsec (gsec t₀)) = _
-    rw [homOfGsec_gsec, hz₀]
-  have hideal₁ : Scheme.Modules.zeroSchemeIdeal (homOfGsec (v 1)) = D₁.I.comap j := by
-    change Scheme.Modules.zeroSchemeIdeal (homOfGsec (gsec t₁)) = _
-    rw [homOfGsec_gsec, hz₁]
+  have hideal₀ : Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M (v 0)) = D₀.I.comap j := by
+    change Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M ((unitHomEquivTop M).symm t₀)) = _
+    erw [(unitHomEquivTop M).apply_symm_apply, hz₀]
+  have hideal₁ : Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M (v 1)) = D₁.I.comap j := by
+    change Scheme.Modules.zeroSchemeIdeal (unitHomEquivTop M ((unitHomEquivTop M).symm t₁)) = _
+    erw [(unitHomEquivTop M).apply_symm_apply, hz₁]
   by_cases hv : LinearIndependent K v
   · obtain ⟨d, P, hP, -⟩ := exists_pencilDivisor c M hM v hv
     obtain ⟨h₀, h₁⟩ := pencilDivisor_endpoint_ideals c M hM v P hP
@@ -240,10 +220,10 @@ theorem exists_unique_finiteSumMap_desc_lineBundle_invariant
       U.I.comap (mapOnProdOver c σ hσ) = fibrePowOver.tautIdeal c r ∧
       IsFinite σ ∧ Flat σ ∧ Surjective σ ∧
       ∃! sum : SchemeHomOver y b,
-        σ ≫ sum.1 = (G.finiteSumMap c q r).1 ∧
+        σ ≫ sum.val = (G.finiteSumMap c q r).val ∧
         ∀ (D₀ D₁ : RelEffCartierDiv c r (𝟙 (Spec (CommRingCat.of K)))),
           Nonempty (D₀.lineBundle ≅ D₁.lineBundle) →
-          hU.lift D₀ ≫ sum.1 = hU.lift D₁ ≫ sum.1 := by
+          hU.lift D₀ ≫ sum.val = hU.lift D₁ ≫ sum.val := by
   have : GeometricallyConnected c := GeometricallyIrreducible.geometricallyConnected c
   obtain ⟨σ, hσ, sum, hI, hfin, hflat, hsurj, hfac, -⟩ :=
     exists_finiteSumMap_desc c s hs G q hU

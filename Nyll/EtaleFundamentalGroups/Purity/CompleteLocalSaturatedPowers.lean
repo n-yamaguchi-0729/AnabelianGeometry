@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Purity.CompleteLocalChevalley
 public import Nyll.EtaleFundamentalGroups.Purity.CompleteLocalSymbolicPowers
-public import Nyll.EtaleFundamentalGroups.Purity.FinitePowerTorsionLength
+public import StacksFrontier.RingTheory.Ideal.SymbolicPower
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import Mathlib.RingTheory.Artinian.Module
@@ -16,6 +16,8 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.Tactic.Push
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.MaximalPowerTorsion
+import StacksFrontier.RingTheory.Dualizing.MaximalIdealPowerTorsion
 
 /-!
 # Maximal-ideal saturation of powers
@@ -51,21 +53,10 @@ theorem mem_maximalIdealSaturation_iff (I : Ideal R) (x : R) :
     x ∈ maximalIdealSaturation I ↔
       ∃ k : ℕ, ∀ a ∈ maximalIdeal R ^ k, a * x ∈ I := by
   change I.mkQ x ∈ Ideal.primaryComponent (R ⧸ I) (maximalIdeal R) ↔ _
-  rw [Ideal.primaryComponent_mem]
-  constructor
-  · rintro ⟨k, hk⟩
-    refine ⟨k, fun a ha => ?_⟩
-    apply (Submodule.Quotient.mk_eq_zero I).mp
-    change I.mkQ (a • x) = 0
-    rw [map_smul]
-    exact (Submodule.mem_torsionBySet_iff (R := R) (M := R ⧸ I)
-      (s := ((maximalIdeal R ^ k : Ideal R) : Set R)) (I.mkQ x)).mp hk ⟨a, ha⟩
-  · rintro ⟨k, hk⟩
-    refine ⟨k, ?_⟩
-    rw [Submodule.mem_torsionBySet_iff]
-    intro a
-    rw [← map_smul]
-    exact (Submodule.Quotient.mk_eq_zero I).mpr (hk a a.property)
+  rw [Stacks.mem_primaryComponent_iff]
+  refine exists_congr fun k => forall_congr' fun a => forall_congr' fun _ => ?_
+  rw [← map_smul]
+  exact Submodule.Quotient.mk_eq_zero I
 
 /-- Every ideal is contained in its saturation. -/
 theorem le_maximalIdealSaturation (I : Ideal R) : I ≤ maximalIdealSaturation I := by
@@ -99,14 +90,14 @@ nonmaximal prime. -/
 theorem maximalIdealSaturatedPower_le_primeSymbolicPower
     (I P : Ideal R) [P.IsPrime] (hIP : I ≤ P)
     (hP : P ≠ maximalIdeal R) (n : ℕ) :
-    maximalIdealSaturatedPower I n ≤ primeSymbolicPower P n := by
-  obtain ⟨s, hsm, hsp⟩ := IsConcreteLE.exists_of_lt
+    maximalIdealSaturatedPower I n ≤ P.symbolicPower n := by
+  obtain ⟨s, hsm, hsp⟩ := exists_mem_notMem_of_lt
     (lt_of_le_of_ne (le_maximalIdeal_of_isPrime P) hP)
   intro x hx
   obtain ⟨k, hk⟩ := (mem_maximalIdealSaturation_iff (I ^ n) x).mp hx
-  exact (mem_primeSymbolicPower_iff P n x).mpr
+  exact (_root_.mem_symbolicPower_iff P n x).mpr
     ⟨s ^ k, P.primeCompl.pow_mem hsp k,
-      (pow_le_pow_left' hIP n) (hk (s ^ k) (Ideal.pow_mem_pow hsm k))⟩
+      (pow_le_pow_left hIP n) (hk (s ^ k) (Ideal.pow_mem_pow hsm k))⟩
 
 /-- Saturated powers have zero intersection when the ideal lies in a
 nonmaximal prime of a Noetherian local domain. -/
@@ -130,19 +121,6 @@ theorem exists_maximalIdealSaturatedPower_le_maximalIdeal_pow
     (maximalIdealSaturatedPower I) (maximalIdealSaturatedPower_antitone I)
     (iInf_maximalIdealSaturatedPower_eq_bot I P hIP hP) k
 
-/-- The error module introduced by saturation has finite length. -/
-theorem isFiniteLength_primaryComponent_quotient
-    [IsNoetherianRing R] (I : Ideal R) :
-    IsFiniteLength R (Ideal.primaryComponent (R ⧸ I) (maximalIdeal R)) := by
-  apply isFiniteLength_of_finite_of_maximalIdealPower_torsion
-  intro z
-  obtain ⟨k, hk⟩ := (Ideal.primaryComponent_mem
-    (M := R ⧸ I) (I := maximalIdeal R) (z : R ⧸ I)).mp z.property
-  refine ⟨k, fun a ha => ?_⟩
-  apply Subtype.ext
-  exact (Submodule.mem_torsionBySet_iff (R := R) (M := R ⧸ I)
-    (s := ((maximalIdeal R ^ k : Ideal R) : Set R)) (z : R ⧸ I)).mp hk ⟨a, ha⟩
-
 /-- In a complete Noetherian local domain, saturated powers of an ideal
 contained in a nonmaximal prime eventually lie in each ordinary power. -/
 theorem exists_maximalIdealSaturatedPower_le_pow_of_le_prime
@@ -154,7 +132,7 @@ theorem exists_maximalIdealSaturatedPower_le_pow_of_le_prime
   let K : Submodule R (R ⧸ I ^ n) :=
     Ideal.primaryComponent (R ⧸ I ^ n) (maximalIdeal R)
   let : IsArtinian R K := (isFiniteLength_iff_isNoetherian_isArtinian.mp
-    (isFiniteLength_primaryComponent_quotient (I ^ n))).2
+    (Dualizing.isFiniteLength_maximalIdealPowerTorsion.{u, u} R (R ⧸ I ^ n))).2
   let F : ℕ → Submodule R (R ⧸ I ^ n) :=
     fun i => Submodule.map q (maximalIdealSaturatedPower I (n + i))
   have hF (i : ℕ) : F i ≤ K := by

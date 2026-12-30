@@ -41,15 +41,13 @@ theorem prime_eq_ker_coordinateEval_of_le_of_ne
   let f := Pi.evalRingHom A i
   let e : ∀ j, A j := Pi.single i 1
   have heP : e ∉ productCoordinatePrime A i := by
-    rw [mem_productCoordinatePrime]
-    simp [e]
+    dsimp only [e]
+    rw [mem_productCoordinatePrime, Pi.single_eq_same, IsLocalRing.mem_maximalIdeal]
+    exact one_notMem_nonunits
   have heN : e ∉ N := fun he ↦ heP (hNP he)
   have heMul : e * (1 - e) = 0 := by
-    ext j
-    by_cases hij : i = j
-    · subst j
-      simp [e]
-    · simp [e, hij]
+    dsimp only [e]
+    rw [mul_sub, mul_one, ← Pi.single_mul, mul_one, sub_self]
   have honeSub : 1 - e ∈ N :=
     ((inferInstance : N.IsPrime).mem_or_mem_of_mul_eq_zero heMul).resolve_left heN
   have hker : RingHom.ker f ≤ N := by

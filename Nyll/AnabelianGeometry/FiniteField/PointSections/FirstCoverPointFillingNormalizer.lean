@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -96,7 +96,7 @@ theorem firstCoverPointFilling_inertiaQuotient_frobenius_fixed_eq_one
   let : Algebra κ Ω := α.toRingHom.toAlgebra
   have : IsScalarTower k κ Ω := IsScalarTower.of_algebraMap_eq fun a => (α.commutes a).symm
   let g := U.fromSpecStalk (genericPoint U)
-  have : IsDominant g := genericPoint_isDominant U
+  have : IsDominant g := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
   have hgbase : (g ≫ j) ≫ (i ≫ c) = ξ k F := by
     rw [Category.assoc]
     exact fromSpecStalk_comp_eq_specMap_algebraMap_stalkAlgebra
@@ -191,7 +191,7 @@ geometric orbit. Therefore the actual original first-cover points are
 separated at a rational boundary point whose filling is affine. -/
 theorem firstCoverPointFilling_eq_of_stabilizer_eq_of_genus_pos
     [Finite k]
-    (hg : 0 < geometricGenus k c)
+    (hg : 0 < SmoothProperCurve.geometricGenus k c)
     (z z' : (U.genericExtensionMorphism Ω ≫ (j ≫ i)).normalization)
     (hcenter : (U.genericExtensionMorphism Ω ≫ (j ≫ i)).fromNormalization z =
       i (P (IsLocalRing.closedPoint k)))

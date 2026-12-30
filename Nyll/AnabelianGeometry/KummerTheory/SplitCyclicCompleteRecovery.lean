@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,8 @@ open scoped RatFunc Pointwise
 namespace AnabelianGeometry.KummerTheory
 
 attribute [local instance] Classical.decEq Classical.propDecidable
-  MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+  MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
   rationalConfigurationGeometricFieldAlgebra rationalConfigurationGeometricConstantAlgebra
   normalizationCommAlgGaloisAction
   rationalConfigurationOriginalFieldAlgebra rationalConfigurationOriginalConstantAlgebra
@@ -73,7 +74,7 @@ private theorem splitCyclicRecovery_of_matched_covers
     curveY₁ curveY₂ charY₁ charY₂ sepY₁ sepY₂ y₁ y₂ mG₁ mG₂ eG nz power
     hq₁ hq₂ z₁ z₂ v₁ v₂ C₁ C₂ modelAmb₁ modelAmb₂
     hz₁ hz₂ hzA₁ hzA₂ hCoeff₁ hCoeff₂ hGPower₁ hGPower₂ hGΩ₁ hGΩ₂ labels N hNative hFinite hInfinite
-    closureS closureT π₁ π₂ η₁ η₂ ηS ηT iA₁ iA₂ fRaw gRaw τY εS εT τB decomp inertia
+    closureS closureT ηS ηT iA₁ iA₂ fRaw gRaw τY εS εT τB decomp inertia
   let atCovers (P : Prop → Prop → ℤ_[p]ˣ → Prop)
       (h : MatchedCyclicCovers k κ Ω s t τ a b c p r P) : P decomp inertia u := by
     let onGroups := h Φ hΦ
@@ -95,7 +96,7 @@ private theorem splitCyclicRecovery_of_matched_covers
     (splitCyclic_decomposition_of_matched_covers k κ Ω s t hs ht τ a b c ha hb hc p r)
   let hInertia := atCovers (fun _ I _ => I)
     (splitCyclic_inertia_of_matched_covers k κ Ω s t hs ht τ a b c ha hb hc p r hm)
-  let raw : NativeCyclicRawPeripheralData k κ S T τY τB Ω Ω p π₁ π₂ Φ iA₁ iA₂
+  let raw : NativeCyclicRawPeripheralData k κ S T τY τB Ω Ω p πA₁ πA₂ Φ iA₁ iA₂
       fRaw gRaw e (u : ℤ_[p]) := ⟨hDecomposition, hInertia⟩
   let qA₁ := arithmeticFundamentalGroupHom k κ (A₁.hom ≫ F₁) x₁
   let qA₂ := arithmeticFundamentalGroupHom k κ (A₂.hom ≫ F₂) x₂
@@ -107,7 +108,7 @@ private theorem splitCyclicRecovery_of_matched_covers
   let onLabels := onMarking e u hχ labels
   have hRecover := onLabels (by
     intro f g hf hg
-    let onComparison := nativeCyclicChartPeripheral_of_raw k κ S T τY τB Ω Ω p π₁ π₂ Φ
+    let onComparison := nativeCyclicChartPeripheral_of_raw k κ S T τY τB Ω Ω p πA₁ πA₂ Φ
       iA₁ iA₂ fRaw gRaw e (u : ℤ_[p]) qA₁ qA₂ f g
     exact onComparison hf hg raw)
   exact ⟨hRecover.1, _, hRecover.2.1, hRecover.2.2⟩

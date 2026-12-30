@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,7 +58,7 @@ def fixedFieldAbsoluteArtinOfClosure
     IdeleClassGroup k (abstractFixedField K Ω H.field) →ₜ*
       TopologicalAbelianization H.field.toSubgroup := by
   intro hfinite hprincipal
-  exact (ContinuousMonoidHom.toContinuousMonoidHom
+  exact (ContinuousMonoidHom.ofClass
     (fixedFieldAbsoluteAbelianEquivOfClosure K Ω H e)).comp
       (absoluteArtin k (abstractFixedField K Ω H.field))
 

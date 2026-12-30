@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -45,6 +44,8 @@ function field may live in an independent universe.
 @[expose] public section
 
 universe w
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -173,7 +174,7 @@ theorem kummerMonodromyCharacter_surjective :
   let t := Classical.choice (FiniteEtale.nonempty_fiber_iso xig xi)
   let b := FiniteEtale.fundamentalGroupIsoOfFiberIso xig xi t
   let χg := (genericRootCoefficient M n).comp
-    (χ.comp (ContinuousMonoidHom.toContinuousMonoidHom b))
+    (χ.comp (ContinuousMonoidHom.ofClass b))
   obtain ⟨a, β, hβ, hχ, Y, f, hfinite, hetale, e, he⟩ :=
     EtaleFundamentalGroups.Kummer.exists_finiteEtale_genericKummerRoot M.C n
       (functionField_primitiveRoots_nonempty M n hn) χg

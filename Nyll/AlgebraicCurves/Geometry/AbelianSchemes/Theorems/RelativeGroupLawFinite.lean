@@ -1,16 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_isFinite_of_isFinite_endKerStr.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.Morphisms.QuasiFinite.ProperFiniteFibre
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -18,308 +14,86 @@ public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.Action
 
-/-!
-# Relative Group Law is Finite of is Finite end Ker Str
--/
+/-! # Recovering finite fibres from a finite group kernel -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-namespace RelativeGroupLaw_isFinite_of_isFinite_endKerStr
-
-noncomputable section
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits NeronModelInfra
 
 universe u
 
-namespace P2mIsogFin
+namespace GoodReductionJacobian.RelativeGroupLaw
 
-variable {K : Type u} [Field K] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of K)}
-
-local infixl:80 " ⊚ " => NeronModelInfra.schemeHomOverComp
-
-/-- Compatibility of an endomorphism over the base with the relative group multiplication. -/
-def IsHom (L : RelativeGroupLaw K f) (β : SchemeHomOver f f) : Prop :=
-  ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K)) (x y : SchemeHomOver t f),
-    (L.mul t x y) ⊚ β = L.mul t (x ⊚ β) (y ⊚ β)
-
-section Points
-
-variable (L : RelativeGroupLaw K f)
-
-theorem pull_comp {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    {t' : T' ⟶ Spec (CommRingCat.of K)} (ψ : T' ⟶ T) (hψ : ψ ≫ t = t')
-    (x : SchemeHomOver t f) (β : SchemeHomOver f f) :
-    GoodReductionJacobian.schemeHomOverComp ψ hψ (x ⊚ β) =
-      (GoodReductionJacobian.schemeHomOverComp ψ hψ x) ⊚ β :=
-  Subtype.ext (Category.assoc _ _ _).symm
-
-theorem one_coe {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K)) :
-    (L.one t).1 = t ≫ (L.one (𝟙 (Spec (CommRingCat.of K)))).1 := by
-  have h := L.one_natural (𝟙 (Spec (CommRingCat.of K))) t t (Category.comp_id t)
-  exact (congrArg Subtype.val h).symm
-
-theorem pull_one {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    {t' : T' ⟶ Spec (CommRingCat.of K)} (ψ : T' ⟶ T) (hψ : ψ ≫ t = t') :
-    GoodReductionJacobian.schemeHomOverComp ψ hψ (L.one t) = L.one t' :=
-  L.one_natural t t' ψ hψ
-
-theorem pull_inv {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    {t' : T' ⟶ Spec (CommRingCat.of K)} (ψ : T' ⟶ T) (hψ : ψ ≫ t = t')
-    (x : SchemeHomOver t f) :
-    GoodReductionJacobian.schemeHomOverComp ψ hψ (L.inv t x) =
-      L.inv t' (GoodReductionJacobian.schemeHomOverComp ψ hψ x) := by
-  let := L.pointGroup t'
-  have h1 : L.mul t' (GoodReductionJacobian.schemeHomOverComp ψ hψ (L.inv t x))
-      (GoodReductionJacobian.schemeHomOverComp ψ hψ x) = L.one t' := by
-    rw [← L.mul_natural t t' ψ hψ, L.inv_mul_cancel, pull_one]
-  change (GoodReductionJacobian.schemeHomOverComp ψ hψ (L.inv t x)) *
-      (GoodReductionJacobian.schemeHomOverComp ψ hψ x) = 1 at h1
-  exact eq_inv_of_mul_eq_one_left h1
-
-variable {L}
-variable {β : SchemeHomOver f f} (hβ : IsHom L β)
-include hβ
-
-theorem hom_one {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K)) :
-    (L.one t) ⊚ β = L.one t := by
-  let := L.pointGroup t
-  have h : (L.one t) ⊚ β = L.mul t ((L.one t) ⊚ β) ((L.one t) ⊚ β) := by
-    conv_lhs => rw [← L.one_mul t (L.one t)]
-    exact hβ t _ _
-  change (L.one t) ⊚ β = ((L.one t) ⊚ β) * ((L.one t) ⊚ β) at h
-  exact (mul_eq_left.mp h.symm)
-
-theorem hom_inv {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K)) (x : SchemeHomOver t f) :
-    (L.inv t x) ⊚ β = L.inv t (x ⊚ β) := by
-  let := L.pointGroup t
-  have h1 : L.mul t ((L.inv t x) ⊚ β) (x ⊚ β) = L.one t := by
-    rw [← hβ, L.inv_mul_cancel, hom_one hβ]
-  change ((L.inv t x) ⊚ β) * (x ⊚ β) = 1 at h1
-  exact eq_inv_of_mul_eq_one_left h1
-
-end Points
-
-section Translate
-
-variable (L : RelativeGroupLaw K f) {β : SchemeHomOver f f} (hβ : IsHom L β)
-  {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K)) (ξ : SchemeHomOver t f)
-
-/-- The base change of the endomorphism kernel along the chosen test scheme. -/
-abbrev P₀ : Scheme.{u} := pullback (L.endKerStr β) t
-
-/-- The pullback of the endomorphism along the image of the chosen point. -/
-abbrev P₁ : Scheme.{u} := pullback β.1 (ξ.1 ≫ β.1)
-
-/-- The structure morphism of the kernel base change to the base field spectrum. -/
-abbrev t₀ : P₀ L t (β := β) ⟶ Spec (CommRingCat.of K) := pullback.snd (L.endKerStr β) t ≫ t
-
-/-- The structure morphism of the endomorphism fibre pullback to the base field spectrum. -/
-abbrev t₁ : P₁ t ξ (β := β) ⟶ Spec (CommRingCat.of K) := pullback.snd β.1 (ξ.1 ≫ β.1) ≫ t
-
-/-- The kernel point on its base change, viewed as a point of the group scheme. -/
-def k₀ : SchemeHomOver (t₀ L t (β := β)) f :=
-  ⟨pullback.fst (L.endKerStr β) t ≫ L.endKerι β, by
-    rw [Category.assoc, RelativeGroupLaw.endKerι_comp_base, pullback.condition]⟩
-
-/-- The chosen test point pulled back to the kernel base change. -/
-def x₀ : SchemeHomOver (t₀ L t (β := β)) f :=
-  ⟨pullback.snd (L.endKerStr β) t ≫ ξ.1, by rw [Category.assoc, ξ.2]⟩
-
-/-- The group scheme point given by the first projection of the endomorphism fibre pullback. -/
-def q₁ : SchemeHomOver (t₁ t ξ (β := β)) f :=
-  ⟨pullback.fst β.1 (ξ.1 ≫ β.1), by
-    have h : pullback.fst β.1 (ξ.1 ≫ β.1) ≫ f = pullback.fst β.1 (ξ.1 ≫ β.1) ≫ (β.1 ≫ f) := by
-      rw [β.2]
-    rw [h, ← Category.assoc, pullback.condition, Category.assoc, Category.assoc, β.2, ξ.2]⟩
-
-/-- The chosen test point pulled back to the endomorphism fibre pullback. -/
-def x₁ : SchemeHomOver (t₁ t ξ (β := β)) f :=
-  ⟨pullback.snd β.1 (ξ.1 ≫ β.1) ≫ ξ.1, by rw [Category.assoc, ξ.2]⟩
-
-theorem k₀_comp : (k₀ L t (β := β)) ⊚ β = L.one (t₀ L t (β := β)) := by
-  apply Subtype.ext
-  change (pullback.fst (L.endKerStr β) t ≫ L.endKerι β) ≫ β.1 = (L.one _).1
-  rw [one_coe L (t₀ L t)]
-  change _ = (pullback.snd (L.endKerStr β) t ≫ t) ≫ _
-  rw [Category.assoc, RelativeGroupLaw.endKerι_comp, ← Category.assoc, pullback.condition,
-    Category.assoc]
-
-theorem q₁_comp : (q₁ t ξ (β := β)) ⊚ β = (x₁ t ξ (β := β)) ⊚ β := by
-  apply Subtype.ext
-  change pullback.fst β.1 (ξ.1 ≫ β.1) ≫ β.1 = (pullback.snd β.1 (ξ.1 ≫ β.1) ≫ ξ.1) ≫ β.1
-  rw [pullback.condition, Category.assoc]
-include hβ
-
-/-- Translation by the chosen point from the kernel base change to the endomorphism fibre. -/
-def Φ : P₀ L t (β := β) ⟶ P₁ t ξ (β := β) :=
-  pullback.lift (L.mul _ (k₀ L t) (x₀ L t ξ)).1 (pullback.snd (L.endKerStr β) t) (by
-    have h : (L.mul _ (k₀ L t (β := β)) (x₀ L t ξ)) ⊚ β = (x₀ L t ξ) ⊚ β := by
-      rw [hβ, k₀_comp, L.one_mul]
-    have h' := congrArg Subtype.val h
-    change (L.mul _ (k₀ L t (β := β)) (x₀ L t ξ)).1 ≫ β.1 =
-      (pullback.snd (L.endKerStr β) t ≫ ξ.1) ≫ β.1 at h'
-    rw [h', Category.assoc])
-@[reassoc (attr := simp)]
-theorem Φ_fst : Φ L hβ t ξ ≫ pullback.fst β.1 (ξ.1 ≫ β.1) = (L.mul _ (k₀ L t) (x₀ L t ξ)).1 :=
-  pullback.lift_fst _ _ _
-@[reassoc (attr := simp)]
-theorem Φ_snd : Φ L hβ t ξ ≫ pullback.snd β.1 (ξ.1 ≫ β.1) = pullback.snd (L.endKerStr β) t :=
-  pullback.lift_snd _ _ _
-
-/-- The difference from the chosen point, giving a morphism into the endomorphism kernel. -/
-def c : P₁ t ξ (β := β) ⟶ L.endKer β :=
-  pullback.lift (L.mul _ (q₁ t ξ) (L.inv _ (x₁ t ξ))).1 (t₁ t ξ (β := β)) (by
-    have h : (L.mul _ (q₁ t ξ (β := β)) (L.inv _ (x₁ t ξ))) ⊚ β = L.one _ := by
-      rw [hβ, hom_inv hβ, q₁_comp]
-      let := L.pointGroup (t₁ t ξ (β := β))
-      change ((x₁ t ξ (β := β)) ⊚ β) * ((x₁ t ξ (β := β)) ⊚ β)⁻¹ = 1
-      exact mul_inv_cancel _
-    have h' := congrArg Subtype.val h
-    change (L.mul _ (q₁ t ξ (β := β)) (L.inv _ (x₁ t ξ))).1 ≫ β.1 = (L.one _).1 at h'
-    rw [h', one_coe L])
-@[reassoc (attr := simp)]
-theorem c_fst : c L hβ t ξ ≫ L.endKerι β = (L.mul _ (q₁ t ξ) (L.inv _ (x₁ t ξ))).1 :=
-  pullback.lift_fst _ _ _
-@[reassoc (attr := simp)]
-theorem c_snd : c L hβ t ξ ≫ L.endKerStr β = t₁ t ξ (β := β) :=
-  pullback.lift_snd _ _ _
-
-/-- The inverse translation from the endomorphism fibre to the kernel base change. -/
-def Ψ : P₁ t ξ (β := β) ⟶ P₀ L t (β := β) :=
-  pullback.lift (c L hβ t ξ) (pullback.snd β.1 (ξ.1 ≫ β.1)) (by rw [c_snd])
-@[reassoc (attr := simp)]
-theorem Ψ_fst : Ψ L hβ t ξ ≫ pullback.fst (L.endKerStr β) t = c L hβ t ξ :=
-  pullback.lift_fst _ _ _
-@[reassoc (attr := simp)]
-theorem Ψ_snd : Ψ L hβ t ξ ≫ pullback.snd (L.endKerStr β) t = pullback.snd β.1 (ξ.1 ≫ β.1) :=
-  pullback.lift_snd _ _ _
-
-theorem Ψ_t₀ : Ψ L hβ t ξ ≫ t₀ L t (β := β) = t₁ t ξ (β := β) := by
-  rw [← Category.assoc, Ψ_snd]
-
-theorem Ψ_pull_k₀ :
-    GoodReductionJacobian.schemeHomOverComp (Ψ L hβ t ξ) (Ψ_t₀ L hβ t ξ) (k₀ L t) =
-      L.mul _ (q₁ t ξ) (L.inv _ (x₁ t ξ)) := by
-  apply Subtype.ext
-  change Ψ L hβ t ξ ≫ (pullback.fst (L.endKerStr β) t ≫ L.endKerι β) = _
-  rw [← Category.assoc, Ψ_fst, c_fst]
-
-theorem Ψ_pull_x₀ :
-    GoodReductionJacobian.schemeHomOverComp (Ψ L hβ t ξ) (Ψ_t₀ L hβ t ξ) (x₀ L t ξ) = x₁ t ξ := by
-  apply Subtype.ext
-  change Ψ L hβ t ξ ≫ (pullback.snd (L.endKerStr β) t ≫ ξ.1) = pullback.snd β.1 (ξ.1 ≫ β.1) ≫ ξ.1
-  rw [← Category.assoc, Ψ_snd]
-
-theorem Ψ_Φ : Ψ L hβ t ξ ≫ Φ L hβ t ξ = 𝟙 _ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, Φ_fst, Category.id_comp]
-    have h := L.mul_natural _ _ (Ψ L hβ t ξ) (Ψ_t₀ L hβ t ξ) (k₀ L t) (x₀ L t ξ)
-    have h' := congrArg Subtype.val h
-    change Ψ L hβ t ξ ≫ (L.mul _ (k₀ L t) (x₀ L t ξ)).1 = _ at h'
-    rw [h', Ψ_pull_k₀, Ψ_pull_x₀]
-    let := L.pointGroup (t₁ t ξ (β := β))
-    change ((q₁ t ξ (β := β)) * (x₁ t ξ (β := β))⁻¹ * (x₁ t ξ (β := β))).1 = _
-    rw [inv_mul_cancel_right]
-    rfl
-  · rw [Category.assoc, Φ_snd, Ψ_snd, Category.id_comp]
-
-theorem Φ_surjective : Function.Surjective (Φ L hβ t ξ) := by
-  intro z
-  refine ⟨Ψ L hβ t ξ z, ?_⟩
-  rw [← Scheme.Hom.comp_apply, Ψ_Φ]
-  rfl
-
-theorem preimage_subset_range :
-    β.1 ⁻¹' Set.range (ξ.1 ≫ β.1) =
-      Set.range (Φ L hβ t ξ ≫ pullback.fst β.1 (ξ.1 ≫ β.1)) := by
-  rw [← Scheme.Pullback.range_fst β.1 (ξ.1 ≫ β.1)]
-  ext a
-  constructor
-  · rintro ⟨z, rfl⟩
-    obtain ⟨w, rfl⟩ := Φ_surjective L hβ t ξ z
-    exact ⟨w, by rw [Scheme.Hom.comp_apply]⟩
-  · rintro ⟨w, rfl⟩
-    exact ⟨Φ L hβ t ξ w, by rw [Scheme.Hom.comp_apply]⟩
-omit hβ in
-theorem finite_P₀ [IsFinite (L.endKerStr β)] [Finite T] : Finite (P₀ L t (β := β)) := by
-  have h : (Set.univ : Set (P₀ L t (β := β))).Finite := by
-    have h1 : (Set.univ : Set (P₀ L t (β := β))) =
-        (pullback.snd (L.endKerStr β) t) ⁻¹' Set.univ := by rw [Set.preimage_univ]
-    rw [h1]
-    exact Set.finite_univ.preimage' fun b _ =>
-      (pullback.snd (L.endKerStr β) t).finite_preimage_singleton b
-  exact Set.finite_univ_iff.mp h
-
-theorem finite_preimage [IsFinite (L.endKerStr β)] [Finite T] :
-    (β.1 ⁻¹' Set.range (ξ.1 ≫ β.1)).Finite := by
-  have := finite_P₀ L t (β := β)
-  rw [preimage_subset_range L hβ t ξ]
-  exact Set.finite_range _
-
-end Translate
-
-variable (L : RelativeGroupLaw K f) {β : SchemeHomOver f f} (hβ : IsHom L β)
-include hβ
-
-private theorem finite_preimage_singleton [IsFinite (L.endKerStr β)] (y : A) :
-    (β.1 ⁻¹' {y}).Finite := by
-  by_cases hy : y ∈ Set.range β.1
-  · obtain ⟨x, rfl⟩ := hy
-    let ξ : SchemeHomOver (A.fromSpecResidueField x ≫ f) f := ⟨A.fromSpecResidueField x, rfl⟩
-    have h := finite_preimage L hβ (A.fromSpecResidueField x ≫ f) ξ
-    have hr : Set.range (ξ.1 ≫ β.1) = {β.1 x} := by
-      change Set.range (A.fromSpecResidueField x ≫ β.1) = _
-      ext a
-      constructor
-      · rintro ⟨s, rfl⟩
-        rw [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
-        rfl
-      · rintro rfl
-        let s : Spec (A.residueField x) := IsLocalRing.closedPoint (A.residueField x)
-        refine ⟨s, ?_⟩
-        exact (Scheme.Hom.comp_apply (A.fromSpecResidueField x) β.1 s).trans
-          (congrArg (fun z : A => β.1 z) (Scheme.fromSpecResidueField_apply x s))
-    rwa [hr] at h
-  · have h : β.1 ⁻¹' {y} = ∅ := by
-      ext a
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
-      rintro rfl
-      exact hy ⟨a, rfl⟩
-    rw [h]
+/-- If the projections from the self-product factor through a finite
+family over the second coordinate, every set-theoretic fibre is finite. -/
+private theorem finiteFibres {X Y Z : Scheme.{u}} (f : X ⟶ Y)
+    (a b : Z ⟶ X) [IsFinite b] (δ : pullback f f ⟶ Z)
+    (first : δ ≫ a = pullback.fst f f) (second : δ ≫ b = pullback.snd f f)
+    (y : Y) : (f ⁻¹' {y}).Finite := by
+  rcases Set.eq_empty_or_nonempty (f ⁻¹' {y}) with empty | ⟨x, hx⟩
+  · rw [empty]
     exact Set.finite_empty
+  refine ((b.finite_preimage_singleton x).image a).subset ?_
+  intro u hu
+  obtain ⟨z, left, right⟩ := Scheme.Pullback.exists_preimage_pullback (f := f) (g := f)
+    u x ((show f u = y from hu).trans (show f x = y from hx).symm)
+  refine ⟨δ z, show b (δ z) = x from ?_, ?_⟩
+  · rw [← Scheme.Hom.comp_apply, second, right]
+  · rw [← Scheme.Hom.comp_apply, first, left]
 
-theorem locallyQuasiFinite [LocallyOfFiniteType f] [IsFinite (L.endKerStr β)] :
-    LocallyQuasiFinite β.1 := by
-  have : LocallyOfFiniteType β.1 := by
-    have : LocallyOfFiniteType (β.1 ≫ f) := by rw [β.2]; infer_instance
-    exact locallyOfFiniteType_of_comp β.1 f
-  exact LocallyQuasiFinite.of_finite_preimage_singleton β.1 (finite_preimage_singleton L hβ)
-
-theorem isFinite [IsProper f] [IsFinite (L.endKerStr β)] : IsFinite β.1 := by
-  have : IsProper β.1 := by
-    have : IsProper (β.1 ≫ f) := by rw [β.2]; infer_instance
-    exact IsProper.of_comp β.1 f
-  have := locallyQuasiFinite L hβ
-  exact IsFinite.of_isProper_of_locallyQuasiFinite β.1
-
-end P2mIsogFin
-
-theorem _root_.GoodReductionJacobian.RelativeGroupLaw.isFinite_of_isFinite_endKerStr
+theorem isFinite_of_isFinite_endKerStr
     (K : Type u) [Field K] {A : Scheme.{u}} (f : A ⟶ Spec (CommRingCat.of K)) [IsProper f]
     (L : RelativeGroupLaw K f) (β : SchemeHomOver f f)
     (hβ : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K)) (x y : SchemeHomOver t f),
       NeronModelInfra.schemeHomOverComp (L.mul t x y) β =
         L.mul t (NeronModelInfra.schemeHomOverComp x β) (NeronModelInfra.schemeHomOverComp y β))
     [IsFinite (L.endKerStr β)] :
-    IsFinite β.1 :=
-  P2mIsogFin.isFinite L (fun t x y => hβ t x y)
+    IsFinite β.val := by
+  have : IsProper (β.val ≫ f) := β.property.symm ▸ (inferInstance : IsProper f)
+  refine (isFinite_iff_isProper_and_forall_finite_preimage_singleton β.val).mpr
+    ⟨IsProper.of_comp _ f, ?_⟩
+  let p := pullback.fst β.val β.val
+  let q := pullback.snd β.val β.val
+  let t := q ≫ f
+  have triangle : p ≫ f = t := by
+    have eq := congrArg (fun z => z ≫ f) (pullback.condition (f := β.val) (g := β.val))
+    simp only [Category.assoc, β.property] at eq
+    exact eq
+  let x : SchemeHomOver t f := ⟨p, triangle⟩
+  let y : SchemeHomOver t f := ⟨q, rfl⟩
+  have equal : NeronModelInfra.schemeHomOverComp x β = NeronModelInfra.schemeHomOverComp y β :=
+    Subtype.ext pullback.condition
+  have hom : L.IsHom L β := hβ
+  let d := L.mul t x (L.inv t y)
+  have kernel : NeronModelInfra.schemeHomOverComp d β = L.one t := by
+    unfold d
+    rw [hom.mul, hom.inv, equal, L.mul_inv_cancel]
+  let u := (L.unitKernelPointEquiv β t).symm ⟨d, kernel⟩
+  let i := L.endKerι β
+  have ui : u.val ≫ i = d.val := L.unitKernelPointEquiv_symm_comp_fst β t ⟨d, kernel⟩
+  have fin : IsFinite (i ≫ f) := by
+    rw [show i ≫ f = L.endKerStr β from L.endKerι_comp_base β]
+    infer_instance
+  let δ := pullback.lift u.val q (show u.val ≫ i ≫ f = q ≫ f by
+    rw [← Category.assoc, ui, d.property])
+  refine finiteFibres β.val (L.action i) (pullback.snd (i ≫ f) f) δ ?_ (pullback.lift_snd _ _ _)
+  have over : δ ≫ actionSource f i = t := by
+    unfold δ
+    rw [actionSource, pullback.lift_snd_assoc]
+  have first : GoodReductionJacobian.schemeHomOverComp δ over (L.actionFstPoint i) = d := by
+    apply Subtype.ext
+    unfold δ
+    rw [GoodReductionJacobian.schemeHomOverComp_coe, actionFstPoint_coe,
+      pullback.lift_fst_assoc, ui]
+  have second : GoodReductionJacobian.schemeHomOverComp δ over (L.actionSndPoint i) = y :=
+    Subtype.ext (pullback.lift_snd _ _ _)
+  have eq := L.mul_natural _ t δ over (L.actionFstPoint i) (L.actionSndPoint i)
+  rw [first, second] at eq
+  unfold d at eq
+  rw [ L.mul_assoc, L.inv_mul_cancel, L.mul_one] at eq
+  exact congrArg Subtype.val eq
 
-end
-end RelativeGroupLaw_isFinite_of_isFinite_endKerStr
-end AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-end ProofImplementation
+end GoodReductionJacobian.RelativeGroupLaw

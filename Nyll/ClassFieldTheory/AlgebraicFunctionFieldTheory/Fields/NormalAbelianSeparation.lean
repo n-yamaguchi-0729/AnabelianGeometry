@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,7 +70,7 @@ theorem topologicalAbelianization_mk_eq_of_normal_abelian
     Subgroup.Normal.quotient_commutative_iff_commutator_le.mpr hcomm
   let S : Subgroup G := V.map H.field.toSubgroup.subtype
   have hSclosed : IsClosed (S : Set G) :=
-    (hVclosed.isCompact.image continuous_subtype_val).isClosed
+    (hVclosed.isCompact.image continuous_subtypeVal).isClosed
   have hSH : S ≤ H.field.toSubgroup := by
     rintro ρ ⟨ρ', _, rfl⟩
     exact ρ'.property

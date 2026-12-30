@@ -13,7 +13,6 @@ public import Nyll.SchemeTheory.Modules.Tensor.PullbackTensorObjIsoHomAppPullbac
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackTensorUnitObjIsoHomAppPullbackLocalSectionUnitSection
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerComparison
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
-public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionMaps
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf

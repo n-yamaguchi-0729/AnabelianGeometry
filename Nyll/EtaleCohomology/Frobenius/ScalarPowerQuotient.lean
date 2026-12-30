@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,22 +51,11 @@ def scalarPowerQuotient (F : Module.End K V) (a : K) :
   (scalarPowerCore F a).mapQ (scalarPowerCore F a) F
     (fun _ hx => map_mem_scalarPowerCore F a hx)
 
-/-- The quotient operator is induced by the original operator. -/
-theorem scalarPowerQuotient_mk (F : Module.End K V) (a : K) (x : V) :
-    scalarPowerQuotient F a (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (F x) := rfl
-
 /-- An intertwining equivalence induces the original quotient equivalence. -/
 def scalarPowerQuotientEquiv (F : Module.End K V) (G : Module.End K W)
     (e : V ≃ₗ[K] W) (he : ∀ x, e (F x) = G (e x)) (a : K) :
     (V ⧸ scalarPowerCore F a) ≃ₗ[K] (W ⧸ scalarPowerCore G a) :=
   Submodule.Quotient.equiv _ _ e (scalarPowerCore_map_eq F G e he a)
-
-/-- Quotient transport is literally induced by the same ambient equivalence. -/
-theorem scalarPowerQuotientEquiv_mk (F : Module.End K V) (G : Module.End K W)
-    (e : V ≃ₗ[K] W) (he : ∀ x, e (F x) = G (e x)) (a : K) (x : V) :
-    scalarPowerQuotientEquiv F G e he a (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (e x) := rfl
 
 /-- The induced equivalence intertwines the induced operators. -/
 theorem scalarPowerQuotientEquiv_intertwines

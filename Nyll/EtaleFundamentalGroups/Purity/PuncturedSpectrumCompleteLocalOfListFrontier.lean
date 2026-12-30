@@ -84,19 +84,15 @@ theorem minimalPrime_quotient_ofList_ne_maximalIdeal
     (hdim :
       ((((xs.length + 2 : ℕ) : ℕ∞) : WithBot ℕ∞) ≤ ringKrullDim C))
     (Q : Ideal (C ⧸ I)) (hQ : Q ∈ minimalPrimes (C ⧸ I)) :
-    letI : Nontrivial (C ⧸ I) :=
+    let : Nontrivial (C ⧸ I) :=
       Ideal.Quotient.nontrivial_iff.mpr <|
         ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top hI
-    letI : IsLocalRing (C ⧸ I) :=
+    let : IsLocalRing (C ⧸ I) :=
       IsLocalRing.of_surjective' (Ideal.Quotient.mk I)
         Ideal.Quotient.mk_surjective
     Q ≠ maximalIdeal (C ⧸ I) := by
+  intro hnontrivial hlocal
   let q : C →+* C ⧸ I := Ideal.Quotient.mk I
-  let : Nontrivial (C ⧸ I) :=
-    Ideal.Quotient.nontrivial_iff.mpr <|
-      ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top hI
-  let : IsLocalRing (C ⧸ I) :=
-    IsLocalRing.of_surjective' q Ideal.Quotient.mk_surjective
   let : IsLocalHom q :=
     IsLocalHom.of_surjective q Ideal.Quotient.mk_surjective
   have hcomap : Q.comap q ∈ I.minimalPrimes := by
@@ -121,21 +117,16 @@ theorem irreducibleComponent_quotient_ofList_inter_puncture_nonempty
       ((((xs.length + 2 : ℕ) : ℕ∞) : WithBot ℕ∞) ≤ ringKrullDim C))
     (Z : Set (PrimeSpectrum (C ⧸ I)))
     (hZ : Z ∈ irreducibleComponents (PrimeSpectrum (C ⧸ I))) :
-    letI : Nontrivial (C ⧸ I) :=
+    let : Nontrivial (C ⧸ I) :=
       Ideal.Quotient.nontrivial_iff.mpr <|
         ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top hI
-    letI : IsLocalRing (C ⧸ I) :=
+    let : IsLocalRing (C ⧸ I) :=
       IsLocalRing.of_surjective' (Ideal.Quotient.mk I)
         Ideal.Quotient.mk_surjective
     (Z ∩ ({closedPoint (C ⧸ I)}ᶜ :
       Set (PrimeSpectrum (C ⧸ I)))).Nonempty := by
+  intro hnontrivial hlocal
   let D := C ⧸ I
-  let : Nontrivial D :=
-    Ideal.Quotient.nontrivial_iff.mpr <|
-      ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top hI
-  let : IsLocalRing D :=
-    IsLocalRing.of_surjective'
-      (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
   let Q : Ideal D := PrimeSpectrum.vanishingIdeal Z
   have hQ : Q ∈ minimalPrimes D := by
     rw [← PrimeSpectrum.vanishingIdeal_irreducibleComponents D]
@@ -297,7 +288,7 @@ exists_radical_nonmaximal_componentIntersectionIdeals_of_open_puncture_partition
     have hpClosed : p = closedPoint D := by
       apply PrimeSpectrum.ext
       apply le_antisymm
-      · exact IsLocalRing.le_maximalIdeal p.2.ne_top
+      · exact IsLocalRing.le_maximalIdeal p.isPrime.ne_top
       · change maximalIdeal D ≤ p.asIdeal
         exact hPmax ▸ hpP
     simpa only [Set.mem_compl_iff, Set.mem_singleton_iff] using hpClosed
@@ -311,7 +302,7 @@ exists_radical_nonmaximal_componentIntersectionIdeals_of_open_puncture_partition
     have hqClosed : q = closedPoint D := by
       apply PrimeSpectrum.ext
       apply le_antisymm
-      · exact IsLocalRing.le_maximalIdeal q.2.ne_top
+      · exact IsLocalRing.le_maximalIdeal q.isPrime.ne_top
       · change maximalIdeal D ≤ q.asIdeal
         exact hQmax ▸ hqQ
     simpa only [Set.mem_compl_iff, Set.mem_singleton_iff] using hqClosed
@@ -424,14 +415,14 @@ exists_radical_nonmaximal_componentIntersectionIdeals_of_not_connectedSpace_of_c
     have hab' : a = b := Subtype.ext hab.symm
     exact hb (hab' ▸ ha)
   have hAnonempty : A₀.Nonempty := by
-    obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr hAne
-    exact ⟨a.1, ⟨a, ha, rfl⟩⟩
+    obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hAne
+    exact ⟨a.val, ⟨a, ha, rfl⟩⟩
   have hBnonempty : B₀.Nonempty := by
     have hB : B.Nonempty := by
       dsimp only [B]
       exact Set.nonempty_compl.mpr hAuniv
     obtain ⟨b, hb⟩ := hB
-    exact ⟨b.1, ⟨b, hb, rfl⟩⟩
+    exact ⟨b.val, ⟨b, hb, rfl⟩⟩
   exact
     (
 exists_radical_nonmaximal_componentIntersectionIdeals_of_open_puncture_partition_of_components_meet
@@ -461,7 +452,7 @@ theorem exists_radical_nonmaximal_componentIntersectionIdeals_of_not_connectedSp
         a.IsRadical ∧ b.IsRadical ∧
         a ⊓ b = nilradical (C ⧸ I) ∧
         (a ⊔ b).radical = maximalIdeal (C ⧸ I) := by
-  intro sharedOwner1 sharedOwner2
+  intro hnontrivial hlocal
   apply
     exists_radical_nonmaximal_componentIntersectionIdeals_of_not_connectedSpace_of_components_meet
   intro Z hZ
@@ -478,10 +469,10 @@ exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_not_connectedSp
     (xs : List C) (hxs : I = Ideal.ofList xs)
     (hdim :
       ((((xs.length + 2 : ℕ) : ℕ∞) : WithBot ℕ∞) ≤ ringKrullDim C)) :
-    letI : Nontrivial (C ⧸ I) :=
+    let : Nontrivial (C ⧸ I) :=
       Ideal.Quotient.nontrivial_iff.mpr <|
         ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top hI
-    letI : IsLocalRing (C ⧸ I) :=
+    let : IsLocalRing (C ⧸ I) :=
       IsLocalRing.of_surjective' (Ideal.Quotient.mk I)
         Ideal.Quotient.mk_surjective
     ¬ ConnectedSpace (Scheme.puncturedSpectrum (C ⧸ I)) →
@@ -492,82 +483,13 @@ exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_not_connectedSp
         a.IsRadical ∧ b.IsRadical ∧
         a ⊓ b = I.radical ∧
         (a ⊔ b).radical = maximalIdeal C := by
-  let D := C ⧸ I
-  let q : C →+* D := Ideal.Quotient.mk I
-  let : Nontrivial D :=
-    Ideal.Quotient.nontrivial_iff.mpr <|
-      ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top hI
-  let : IsLocalRing D :=
-    IsLocalRing.of_surjective' q Ideal.Quotient.mk_surjective
-  let : IsLocalHom q :=
-    IsLocalHom.of_surjective q Ideal.Quotient.mk_surjective
-  intro hnot
-  obtain ⟨a, b, ha, hb, hamax, hbmax, haRadical, hbRadical,
-      hinf, hradical⟩ :=
-    exists_radical_nonmaximal_componentIntersectionIdeals_of_not_connectedSpace_quotient_ofList
-      I hI xs hxs hdim hnot
-  let A : Ideal C := a.comap q
-  let B : Ideal C := b.comap q
-  have hIA : I ≤ A := by
-    rw [← Ideal.mk_ker (I := I), RingHom.ker_eq_comap_bot]
-    exact Ideal.comap_mono bot_le
-  have hIB : I ≤ B := by
-    rw [← Ideal.mk_ker (I := I), RingHom.ker_eq_comap_bot]
-    exact Ideal.comap_mono bot_le
-  have hA : A ≠ ⊤ := Ideal.comap_ne_top q ha
-  have hB : B ≠ ⊤ := Ideal.comap_ne_top q hb
-  have hAmax : A ≠ maximalIdeal C := by
-    intro h
-    apply hamax
-    calc
-      a = A.map q :=
-        (Ideal.map_comap_of_surjective q
-          Ideal.Quotient.mk_surjective a).symm
-      _ = (maximalIdeal C).map q := congrArg (Ideal.map q) h
-      _ = maximalIdeal D :=
-        IsLocalRing.map_maximalIdeal_of_surjective q
-          Ideal.Quotient.mk_surjective
-  have hBmax : B ≠ maximalIdeal C := by
-    intro h
-    apply hbmax
-    calc
-      b = B.map q :=
-        (Ideal.map_comap_of_surjective q
-          Ideal.Quotient.mk_surjective b).symm
-      _ = (maximalIdeal C).map q := congrArg (Ideal.map q) h
-      _ = maximalIdeal D :=
-        IsLocalRing.map_maximalIdeal_of_surjective q
-          Ideal.Quotient.mk_surjective
-  have hARadical : A.IsRadical := haRadical.comap q
-  have hBRadical : B.IsRadical := hbRadical.comap q
-  have hABinf : A ⊓ B = I.radical := by
-    calc
-      A ⊓ B = Ideal.comap q (a ⊓ b) := (Ideal.comap_inf q a b).symm
-      _ = Ideal.comap q (nilradical D) := by rw [hinf]
-      _ = Ideal.comap q (Ideal.radical ⊥) := rfl
-      _ = Ideal.radical (Ideal.comap q ⊥) := Ideal.comap_radical q ⊥
-      _ = I.radical := by
-        rw [← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
-  have hcomapSup : Ideal.comap q (a ⊔ b) = A ⊔ B := by
-    calc
-      Ideal.comap q (a ⊔ b) =
-          Ideal.comap q ((A ⊔ B).map q) := by
-        congr 1
-        dsimp only [A, B]
-        exact (Ideal.map_sup_comap_of_surjective q
-          Ideal.Quotient.mk_surjective a b).symm
-      _ = (A ⊔ B) ⊔ Ideal.comap q ⊥ :=
-        Ideal.comap_map_of_surjective q Ideal.Quotient.mk_surjective (A ⊔ B)
-      _ = A ⊔ B := by
-        rw [sup_eq_left]
-        exact (Ideal.comap_mono bot_le).trans le_sup_left
-  have hABradical : (A ⊔ B).radical = maximalIdeal C := by
-    have h := congrArg (Ideal.comap q) hradical
-    rw [Ideal.comap_radical, hcomapSup,
-      IsLocalRing.maximalIdeal_comap q] at h
-    exact h
-  exact ⟨A, B, hIA, hIB, hA, hB, hAmax, hBmax,
-    hARadical, hBRadical, hABinf, hABradical⟩
+  intro hnontrivial hlocal hnot
+  exact exists_ambient_componentIntersectionIdeals_of_quotient I
+    (exists_radical_nonmaximal_componentIntersectionIdeals_of_not_connectedSpace_quotient_ofList
+      I hI xs hxs hdim hnot)
+
+local notation "ambientComponentIdeals" =>
+ exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_not_connectedSpace_quotient_ofList
 
 /-- The ambient component ideals retain the two power containments used by
 complete-local intersection arguments.  In particular, this formulation
@@ -595,14 +517,11 @@ theorem exists_radical_completeIntersectionPowerData_of_not_connectedSpace_quoti
         (a ⊔ b).radical = maximalIdeal C ∧
         (maximalIdeal C) ^ n ≤ a ⊔ b ∧
         (a * b) ^ k ≤ I := by
-  intro sharedOwner1 sharedOwner2 hnot
+  intro hnontrivial hlocal hnot
   obtain ⟨a, b, hIa, hIb, ha, hb, haMax, hbMax,
       haRadical, hbRadical, hinf, hsup⟩ :=
-    (
-exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_not_connectedSpace_quotient_ofList
-      I hI xs hxs hdim hnot)
-  obtain ⟨n, hn⟩ := exists_maximalIdeal_pow_le_of_radical_eq hsup
-  obtain ⟨k, hk⟩ := exists_product_pow_le_of_inf_eq_radical hinf
+    ambientComponentIdeals I hI xs hxs hdim hnot
+  obtain ⟨n, k, hn, hk⟩ := exists_componentIdeal_powers_of_radical_eq hinf hsup
   exact ⟨a, b, n, k, hIa, hIb, ha, hb, haMax, hbMax,
     haRadical, hbRadical, hinf, hsup, hn, hk⟩
 
@@ -637,12 +556,10 @@ theorem exists_bounded_minimalPrime_pair_of_not_connectedSpace_quotient_ofList
         (P ⊔ Q).radical = maximalIdeal C ∧
         (((P ⊔ Q).height : ℕ∞) : WithBot ℕ∞) = ringKrullDim C ∧
         ((xs.length + 2 : ℕ) : ℕ∞) ≤ (P ⊔ Q).height := by
-  intro sharedOwner1 sharedOwner2 hnot
+  intro hnontrivial hlocal hnot
   obtain ⟨a, b, _hIa, _hIb, _ha, _hb, haMax, hbMax,
       haRadical, hbRadical, hinf, hsup⟩ :=
-    (
-exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_not_connectedSpace_quotient_ofList
-      I hI xs hxs hdim hnot)
+    ambientComponentIdeals I hI xs hxs hdim hnot
   obtain ⟨P, Q, hP, hQ, _haP, _hbQ, hPMax, hQMax, hPQ⟩ :=
     exists_nonmaximal_minimalPrime_pair_of_radical_componentIntersection
       haRadical hbRadical haMax hbMax hinf hsup

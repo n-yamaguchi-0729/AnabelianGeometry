@@ -20,8 +20,6 @@ open AnabelianGeometry.GeometricFundamentalGroup
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- The original full abelian specialization induces a bijection modulo any
 positive integer invertible on the base. The kernel is trivial in residue
 characteristic zero and pro-residue-primary in positive characteristic. -/

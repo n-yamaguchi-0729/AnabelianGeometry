@@ -10,6 +10,8 @@ public import Nyll.ValuedFieldTheory.Valuation.HenselLemma
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.Algebra.Order.GroupWithZero.Basic
 
+import Nyll.ValuedFieldTheory.Valuation.PrincipalUnitTorsion
+
 /-!
 # Reduction of roots of unity over a Henselian DVF
 
@@ -36,60 +38,28 @@ noncomputable def rootsOfUnityReduction (n : ℕ) :
     ((rootsOfUnityReduction F n ζ : F.residueFieldˣ) : F.residueField) =
       F.residueMap ((ζ : F.valuationSubringˣ) : F.valuationSubring) := rfl
 
-private theorem rootPolynomial_derivative_isUnit
-    (n : ℕ) [NeZero (n : F.residueField)] (a : F.valuationSubringˣ) :
-    IsUnit (((Polynomial.X ^ n - 1 : Polynomial F.valuationSubring).derivative).eval
-      (a : F.valuationSubring)) := by
-  have hn : IsUnit (n : F.valuationSubring) :=
-    (F.toDVF.residue_ne_zero_iff_isUnit (n : F.valuationSubring)).mp
-      (by simpa only [map_natCast] using (NeZero.ne (n : F.residueField)))
-  simpa only [Polynomial.derivative_sub, Polynomial.derivative_X_pow,
-    Polynomial.derivative_one, sub_zero, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_X] using hn.mul (a.isUnit.pow (n - 1))
-
 /-- Reduction is injective when the root order is nonzero in the residue field. -/
 theorem rootsOfUnityReduction_injective (n : ℕ) [NeZero (n : F.residueField)] :
     Function.Injective (rootsOfUnityReduction F n) := by
   intro x y hxy
-  have hres : F.residueMap ((y : F.valuationSubringˣ) : F.valuationSubring) =
-      F.residueMap ((x : F.valuationSubringˣ) : F.valuationSubring) :=
+  have hres : F.residueMap ((x : F.valuationSubringˣ) : F.valuationSubring) =
+      F.residueMap ((y : F.valuationSubringˣ) : F.valuationSubring) :=
     congrArg (fun z : rootsOfUnity n F.residueField =>
-      ((z : F.residueFieldˣ) : F.residueField)) hxy.symm
-  have heq := F.eq_of_isRoot_of_isRoot_of_residue_eq_of_derivative_isUnit
-    ((mem_rootsOfUnity_iff_isRoot n (x : F.valuationSubringˣ)).mp x.property)
-    ((mem_rootsOfUnity_iff_isRoot n (y : F.valuationSubringˣ)).mp y.property)
-    hres (rootPolynomial_derivative_isUnit F n (x : F.valuationSubringˣ))
-  exact rootsOfUnity.coe_injective heq.symm
+      ((z : F.residueFieldˣ) : F.residueField)) hxy
+  exact rootsOfUnity.coe_injective
+    (IsLocalRing.eq_of_pow_eq_one_of_residue_eq_of_natCast_ne_zero (NeZero.ne (n : F.residueField))
+      ((mem_rootsOfUnity' n (x : F.valuationSubringˣ)).mp x.property)
+      ((mem_rootsOfUnity' n (y : F.valuationSubringˣ)).mp y.property) hres)
 
 /-- Each residual root of unity lifts to an actual root in the valuation ring. -/
 theorem rootsOfUnityReduction_surjective (n : ℕ) [NeZero (n : F.residueField)] :
     Function.Surjective (rootsOfUnityReduction F n) := by
-  have : NeZero n := .of_neZero_natCast F.residueField
+  let : NeZero n := .of_neZero_natCast F.residueField
+  let : HenselianRing F.valuationSubring F.maximalIdeal := F.instHenselian
   intro y
-  let f : Polynomial F.valuationSubring := Polynomial.X ^ n - 1
-  have hf : f.Monic := Polynomial.monic_X_pow_sub_C 1 (NeZero.ne n)
-  have hroot : (f.map F.residueMap).eval ((y : F.residueFieldˣ) : F.residueField) = 0 := by
-    simpa only [f, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X,
-      Polynomial.map_one, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_one, sub_eq_zero] using
-      (mem_rootsOfUnity' n (y : F.residueFieldˣ)).mp y.property
-  have hsimple : ((f.map F.residueMap).derivative).eval
-      ((y : F.residueFieldˣ) : F.residueField) ≠ 0 := by
-    simpa only [f, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X,
-      Polynomial.map_one, Polynomial.derivative_sub, Polynomial.derivative_X_pow,
-      Polynomial.derivative_one, sub_zero, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X] using
-      mul_ne_zero (NeZero.ne (n : F.residueField))
-        (pow_ne_zero (n - 1) (y : F.residueFieldˣ).ne_zero)
-  obtain ⟨a, _q, haroot, hares, _⟩ :=
-    F.exists_monic_linear_factor_lift_of_reduced_simple_root
-      f hf ((y : F.residueFieldˣ) : F.residueField) hroot hsimple
-  have hapow : a ^ n = 1 := by
-    simpa only [f, Polynomial.IsRoot.def, Polynomial.eval_sub, Polynomial.eval_pow,
-      Polynomial.eval_X, Polynomial.eval_one, sub_eq_zero] using haroot
-  refine ⟨rootsOfUnity.mkOfPowEq a hapow, ?_⟩
-  apply rootsOfUnity.coe_injective
-  exact hares
+  obtain ⟨a, hapow, hares⟩ := HenselianRing.exists_pow_eq_one_residue_eq_of_natCast_ne_zero
+    (NeZero.ne (n : F.residueField)) ((mem_rootsOfUnity' n (y : F.residueFieldˣ)).mp y.property)
+  exact ⟨rootsOfUnity.mkOfPowEq a hapow, rootsOfUnity.coe_injective hares⟩
 
 /-- Reduction is a bijection on roots whose order is invertible in the residue field. -/
 theorem rootsOfUnityReduction_bijective (n : ℕ) [NeZero (n : F.residueField)] :
@@ -117,11 +87,8 @@ theorem rootsOfUnity_toField_bijective (D : DVF.{u, v} K)
   · intro ζ
     have hpow : ((ζ : Kˣ) : K) ^ n = 1 :=
       (mem_rootsOfUnity' n (ζ : Kˣ)).mp ζ.property
-    have hvalpow : D.valuation ((ζ : Kˣ) : K) ^ n = 1 := by
-      rw [← map_pow, hpow, map_one]
-    have hval : D.valuation ((ζ : Kˣ) : K) = 1 :=
-      (pow_eq_one_iff_of_nonneg zero_le (NeZero.ne n)).mp hvalpow
-    let a : D.valuationSubring := ⟨((ζ : Kˣ) : K), hval.le⟩
+    let a : D.valuationSubring := ⟨((ζ : Kˣ) : K),
+      D.valuation.valuationSubring.mem_of_nat_pow_eq_one (NeZero.ne n) hpow⟩
     have hapow : a ^ n = 1 := by
       apply Subtype.ext
       exact hpow

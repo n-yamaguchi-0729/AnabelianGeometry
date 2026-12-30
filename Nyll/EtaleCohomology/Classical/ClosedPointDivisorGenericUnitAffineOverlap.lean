@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,7 +67,8 @@ private theorem sheafIso_component_injective
   exact (hleft x).symm.trans
     ((congrArg (fun z => e.inv.hom.app (op T) z) h).trans (hleft y))
 
-private theorem presheafHom_component_native_apply
+/-- Evaluate a presheaf Hom section at the object represented by a map to its base. -/
+theorem presheafHom_component_native_apply
     {Cat : Type*} [Category Cat] (F G : Catᵒᵖ ⥤ AddCommGrpCat.{u})
     (U : Cat) (f : (presheafHom F G).obj (op U)) {V : Cat} (m : V ⟶ U)
     (s : F.obj (op V)) :
@@ -82,9 +83,9 @@ private theorem normalizedTopSection_injective
     (G : Sheaf (Spec S).smallEtaleTopology AddCommGrpCat.{u})
     (e : (etaleRestriction q AddCommGrpCat.{u}).obj F ≅ G) :
     Function.Injective (fun t : F.obj.obj (op (Scheme.Etale.mk q)) =>
-      e.hom.hom.app (op ((zariskiToEtale (Spec S)).obj ⊤))
+      e.hom.hom.app (op ((opensToEtale (Spec S)).obj ⊤))
         ((etaleRestrictionTopObjectSectionIso q F).inv t)) := by
-  exact (sheafIso_component_injective e ((zariskiToEtale (Spec S)).obj ⊤)).comp
+  exact (sheafIso_component_injective e ((opensToEtale (Spec S)).obj ⊤)).comp
     (addCommGroupIso_inv_injective (etaleRestrictionTopObjectSectionIso q F))
 
 -- Use the original-source section formula rather than unfold the chart normalization.
@@ -164,7 +165,7 @@ private theorem commonCoordinate_sections_eq
   have hD :=
     affineChartDivisorSourceSection_finsupp_independent
       R U e hR S q hqR B W d hB hqB ((closedPointDivisorSheaf X).obj.map p.op s)
-  let T := (zariskiToEtale (Spec S)).obj ⊤
+  let T := (opensToEtale (Spec S)).obj ⊤
   let Top := etaleRestrictionTopObjectSectionIso q (etaleGenericUnitQuotient X)
   let E := divisorGenericUnitQuotientGlobalSectionEquiv S
   let N : (etaleGenericUnitQuotient X).obj.obj (op (Scheme.Etale.mk q)) →

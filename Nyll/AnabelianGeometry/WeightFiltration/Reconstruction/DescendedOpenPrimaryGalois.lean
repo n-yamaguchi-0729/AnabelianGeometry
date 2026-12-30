@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,9 +10,8 @@ public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoP
 public import Nyll.AnabelianGeometry.WeightFiltration.GeometricPrimaryFunctoriality
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.ProperLocalPrimaryGalois
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperFieldBaseChange
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.CharacteristicPrimarySpecialization
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimarySpecialization
 
 /-! # Local inertia invariance for the original descended open curve -/
 
@@ -25,8 +24,6 @@ open CategoryTheory CategoryTheory.Limits EtaleFundamentalGroups EtaleFundamenta
 open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The direct geometric proper fibre is the coefficient extension of the original fibre. -/
 def descendedOpenProperIso
@@ -149,7 +146,7 @@ theorem characteristicPrimarySpecialization_descendedOpen_geometricGaloisAut
         specialize (AbelianProPQuotient.mk p (π₁ᵗ(Limits.pullback.snd f η, jη, x)) (e₀ a)) =
           closed (AbelianProPQuotient.mk p (π₁ᵉᵗ(zs)) (new (sp (toProper (e₀.symm (e₀ a)))))) :=
       congrArg closed (AbelianProPQuotient.map_apply_mk p
-        (new.comp (sp.comp (toProper.comp (ContinuousMonoidHom.toContinuousMonoidHom e₀.symm))))
+        (new.comp (sp.comp (toProper.comp (ContinuousMonoidHom.ofClass e₀.symm))))
         (e₀ a))
     have htarget :
         Q (P (J (AbelianProPQuotient.mk p (π₁ᵉᵗ(x)) a))) =

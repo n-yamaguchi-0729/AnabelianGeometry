@@ -12,7 +12,7 @@ public import Nyll.SchemeTheory.LocalGeometry.AffineAwayChart
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
 public import Nyll.SchemeTheory.LocalGeometry.SmoothPrimeFiberCharts
 public import Nyll.SchemeTheory.Normalization.Normal
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Group.Affine

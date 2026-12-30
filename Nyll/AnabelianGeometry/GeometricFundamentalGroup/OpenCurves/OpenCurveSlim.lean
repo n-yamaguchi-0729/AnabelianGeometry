@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -86,6 +86,6 @@ theorem isSlim_fundamentalGroup_open_hyperbolic
         have hmap := congrArg eA.symm hcomm
         change eA.symm z * a = a * eA.symm z
         simpa only [map_mul, eA.symm_apply_apply] using hmap)
-  exact eA.symm.injective (he.trans (map_one eA.symm).symm)
+  exact (_root_.map_eq_one_iff eA.symm eA.symm.injective).mp he
 
 end AnabelianGeometry

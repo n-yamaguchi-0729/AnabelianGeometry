@@ -28,11 +28,11 @@ namespace AlgebraicGeometry.CartierBoundary
 
 /-- The prime components of the divisor (their schemes have reduced structure). -/
 abbrev Component {X : Scheme.{u}} (D : X.EffectiveCartierDivisor) :=
-  { Z : Set D.1.subscheme // Z ∈ irreducibleComponents D.1.subscheme }
+  { Z : Set D.val.subscheme // Z ∈ irreducibleComponents D.val.subscheme }
 
 /-- The generic point of a prime component, regarded as a point of `X`. -/
 def componentPoint {X : Scheme.{u}} (D : X.EffectiveCartierDivisor)
     (E : Component D) : X :=
-  D.1.subschemeι E.property.1.genericPoint
+  D.val.subschemeι E.property.1.genericPoint
 
 end AlgebraicGeometry.CartierBoundary

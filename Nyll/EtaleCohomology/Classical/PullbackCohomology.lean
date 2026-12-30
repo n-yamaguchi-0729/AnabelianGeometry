@@ -148,26 +148,4 @@ def etaleCohomologyPullbackMap
     rw [etaleAbelianCohomologyPullbackMap_naturality, ← Sheaf.H.map_comp_apply,
       etalePullbackForgetCoefficientsIso_coefficientAction, Sheaf.H.map_comp_apply]
 
-/-- The coefficient-linear pullback is natural in the original module sheaf. -/
-theorem etaleCohomologyPullbackMap_naturality
-    {F G : Sheaf Y.smallEtaleTopology (ModuleCat.{u} R)} (φ : F ⟶ G) (n : ℕ)
-    (x : etaleCohomology Y R F n) :
-    etaleCohomologyPullbackMap f R G n (Classical.cohomologyMap.{u + 1, u, u, u, u} φ n x) =
-      Classical.cohomologyMap.{u + 1, u, u, u, u} ((etalePullback f R).map φ) n
-        (etaleCohomologyPullbackMap f R F n x) := by
-  change Sheaf.H.{u} (Classical.forgetCoefficients.{u + 1, u, u, u}.obj F) n at x
-  change Sheaf.H.map ((etalePullbackForgetCoefficientsIso f R).inv.app G) n
-      (etaleAbelianCohomologyPullbackMap f (Classical.forgetCoefficients.{u + 1, u, u, u}.obj G) n
-        (Sheaf.H.map (Classical.forgetCoefficients.{u + 1, u, u, u}.map φ) n x)) =
-    Sheaf.H.map (Classical.forgetCoefficients.{u + 1, u, u, u}.map ((etalePullback f R).map φ)) n
-      (Sheaf.H.map ((etalePullbackForgetCoefficientsIso f R).inv.app F) n
-        (etaleAbelianCohomologyPullbackMap f
-            (Classical.forgetCoefficients.{u + 1, u, u, u}.obj F) n x))
-  rw [etaleAbelianCohomologyPullbackMap_naturality, ← Sheaf.H.map_comp_apply,
-    ← Sheaf.H.map_comp_apply]
-  exact congrArg (fun ψ => Sheaf.H.map ψ n
-    (etaleAbelianCohomologyPullbackMap f
-            (Classical.forgetCoefficients.{u + 1, u, u, u}.obj F) n x))
-      ((etalePullbackForgetCoefficientsIso f R).inv.naturality φ)
-
 end EtaleCohomology

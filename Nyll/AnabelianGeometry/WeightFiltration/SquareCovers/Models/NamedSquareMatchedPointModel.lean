@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,6 @@ open AnabelianGeometry.KummerTheory
 open scoped RatFunc
 attribute [local instance] Classical.propDecidable
   MvPolynomial.gradedAlgebra Polynomial.algebra
-attribute [local instance] CurveModel.isIntegral
 namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleOverCategory
@@ -50,7 +49,7 @@ def namedSquareModelAmbientAlgebra
   let emb := finiteEtaleGenericHomFunctionFieldAlgHom W
     (fiberObjEquivHom (U.genericExtensionMorphism Ω) W w)
   (emb.toRingHom.comp
-    (J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange)).toAlgebra
+    (J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange)).toAlgebra
 
 theorem namedSquareMatchedBase_isNormalIntegral
     (k E κ : Type) [Field k] [Field E] [Field κ] [Infinite k]
@@ -195,7 +194,7 @@ private theorem namedSquareModel_at_retained_point
       let cR := rationalConfigurationGeometricFunctionFieldEquiv E κ t
       let hJdense : DenseRange Jκ.hom := Jκ.hom.homeomorph.surjective.denseRange
       (∀ z : RatFunc κ,
-        Jκ.hom.functionFieldMap hJdense (cR (ratFuncPairSquareHom eκ z)) =
+        Jκ.hom.denseFieldMap hJdense (cR (ratFuncPairSquareHom eκ z)) =
           algebraMap Uκ.functionField Wκ.left.functionField (cU z)) ∧
       let _A : Algebra (originalFieldGeometricScheme E κ t).functionField Ω :=
         namedSquareModelAmbientAlgebra Wκ wκ Jκ
@@ -339,7 +338,7 @@ theorem namedSquare_pair_matchedPoint_exists_actual_model
       let cR := rationalConfigurationGeometricFunctionFieldEquiv E κ t
       let hJdense : DenseRange Jκ.hom := Jκ.hom.homeomorph.surjective.denseRange
       (∀ z : RatFunc κ,
-        Jκ.hom.functionFieldMap hJdense (cR (ratFuncPairSquareHom eκ z)) =
+        Jκ.hom.denseFieldMap hJdense (cR (ratFuncPairSquareHom eκ z)) =
           algebraMap G.functionField Wκ.left.functionField (cU z)) ∧
       let _A : Algebra (originalFieldGeometricScheme E κ t).functionField Ω :=
         namedSquareModelAmbientAlgebra Wκ wκ Jκ

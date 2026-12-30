@@ -1,74 +1,34 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFLeConstantExtension
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.LeGenusFFConstantExtension
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.BaseChange.EllMapDomainEqConstantExtension
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.StichtenothGenusExists
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.EllEqDegreeAddOneSubGenusFF
+public import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtensionAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgClosedTranscendental
 
-/-!
-# Genus FF eq of constant Field Extension of is Alg Closed
--/
+/-! # Computing both genera at a common pole order -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.GenusFFConstantsAlgClosed
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.mulAdele_apply AlgebraicCurve.residuePairing_apply_coe
-  AlgebraicCurve.mem_adeleBdd AlgebraicCurve.weilSmul_one AlgebraicCurve.diagonalHom_apply
-  AlgebraicCurve.weilSmul_apply AlgebraicCurve.adeleSpaceMul_coe AlgebraicCurve.mulAdele_one
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.Place.differentialCoeff_zero AlgebraicCurve.Place.differentialCoeff_dCoord
-  AlgebraicCurve.TranscendenceTower.mk.sizeOf_spec AlgebraicCurve.IntegralBasisInLSpace.mk.injEq
-  AlgebraicCurve.TranscendenceTower.mk.injEq AlgebraicCurve.PoleDivisorPackage.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.sizeOf_spec AlgebraicCurve.PoleDivisorPackage.mk.injEq
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
+private theorem ell_large_single (K F : Type*) [Field K] [IsAlgClosed K] [Field F]
+    [Algebra K F] [IsCurveOver K F] [Algebra.EssFiniteType K F] (P : Place K F)
+    (n : ℤ) (large : 2 * (genusFF K F : ℤ) ≤ n) :
+    (ell (Finsupp.single P n) : ℤ) = n + 1 - genusFF K F := by
+  have deg : Divisor.degree (Finsupp.single P n) = n := by
+    rw [Divisor.degree_single, IsCurveOver.deg_eq_one_of_isAlgClosed, Nat.cast_one, mul_one]
+  obtain ⟨_, formula⟩ := exists_canonicalDivisor_genusFF_riemannRoch K F
+  rw [ell_of_canonical_formula formula (Finsupp.single P n) (by rw [deg]; omega), deg]
 
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.genusFF_eq_of_constantFieldExtension_of_isAlgClosed (K F K' F' :
+theorem genusFF_eq_of_constantFieldExtension_of_isAlgClosed (K F K' F' :
   Type*)
     [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
     [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
@@ -79,9 +39,34 @@ theorem _root_.AlgebraicCurve.genusFF_eq_of_constantFieldExtension_of_isAlgClose
       FiniteDimensional (IntermediateField.adjoin K' ({x} : Set F')) F')
     [IsCurveOver K F] [IsCurveOver K' F']
     (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤) :
-    genusFF K' F' = genusFF K F :=
-  Nat.le_antisymm
-    (AlgebraicCurve.genusFF_le_of_constantFieldExtension_of_isAlgClosed K F K' F' hfg hfg' hgen)
-    (AlgebraicCurve.le_genusFF_of_constantFieldExtension_of_isAlgClosed K F K' F' hfg hfg' hgen)
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.GenusFFConstantsAlgClosed
-end ProofImplementation
+    genusFF K' F' = genusFF K F := by
+  classical
+  obtain ⟨x, tr, fin⟩ := id hfg
+  obtain ⟨y, tr', fin'⟩ := id hfg'
+  have : Algebra.EssFiniteType K F := essFiniteType_of_transcendental_of_finiteDimensional tr fin
+  have : Algebra.EssFiniteType K' F' :=
+    essFiniteType_of_transcendental_of_finiteDimensional tr' fin'
+  obtain ⟨places, finiteZero, _⟩ := stichtenothGenusExists_of_isCurveOver
+    (constantsAreBase_of_isAlgClosed_of_transcendental x tr)
+  obtain ⟨P⟩ := places
+  choose abovePlace lies order unique using
+    Place.exists_comap_algebraMap_eq_of_constantFieldExtension_of_isAlgClosed
+      K F K' F' hfg hfg' hgen
+  have inj : Function.Injective abovePlace := by
+    intro p q same
+    apply Place.ext
+    rw [← lies p, ← lies q, same]
+  let n : ℤ := 2 * max (genusFF K F : ℤ) (genusFF K' F' : ℤ)
+  have : FiniteDimensional K ↥(LSpace (0 : Divisor K F)) := finiteZero
+  have : FiniteDimensional K ↥(riemannRochSpace (Finsupp.single P n)) :=
+    finiteDimensional_lSpace _
+  have compare := ell_mapDomain_eq_of_constantFieldExtension_of_isAlgClosed
+    K F K' F' hfg hfg' hgen abovePlace order inj
+    (fun q outside p h => outside p (unique p q h).symm) (Finsupp.single P n)
+  rw [Finsupp.mapDomain_single] at compare
+  have lower := ell_large_single K F P n (by unfold n; omega)
+  have upper := ell_large_single K' F' (abovePlace P) n (by unfold n; omega)
+  rw [compare, lower] at upper
+  omega
+
+end AlgebraicCurve

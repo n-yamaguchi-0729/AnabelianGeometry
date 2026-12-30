@@ -52,6 +52,7 @@ variable {L : Type w} [Field L] [Algebra k L] [Algebra E L] [Algebra F₀ L]
     [IsScalarTower k E L] [IsScalarTower k F₀ L]
     [FiniteDimensional F₀ L] [IsGalois F₀ L] [HasPrincipalDivisors k L]
 
+omit [HasPrincipalDivisors k L] in
 include he algEΩ towerEΩ hAlgEΩ in
 /-- Any actual constant compositum of the expected degree has the proved Picard norm image. -/
 theorem mem_picardNorm_range_iff_of_constantExtension

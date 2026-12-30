@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,8 +8,9 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootFrameChange
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothBaseChange
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.KummerTheory.RootExtraction
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 
 /-! # Affine overlaps of the local cyclic Kummer covers -/
 
@@ -40,15 +41,9 @@ def kummerAffineRootRestriction (n : ℕ) (f : A →+* S) (a : A) :
 theorem isFiniteEtale_kummerAffineRootProjection {n : ℕ} (hn : 0 < n)
     (hnUnit : IsUnit (n : A)) (a : A) (ha : IsUnit a) :
     IsFiniteEtale (kummerAffineRootProjection n a) := by
-  let W := AdjoinRoot (X ^ n - C a)
-  have hMonic : (X ^ n - C a).Monic := monic_X_pow_sub_C a hn.ne'
-  let : Module.Finite A W := hMonic.finite_adjoinRoot
-  have hFormal : Algebra.FormallyEtale A W :=
-    formallyEtale_adjoinRoot_X_pow_sub_C hn hnUnit ha
-  let : Algebra.Etale A W := { formallyEtale := hFormal }
-  have h : (algebraMap A W).FiniteEtale :=
-    RingHom.finiteEtale_algebraMap_iff.mpr ⟨⟩
-  exact IsFiniteEtale.SpecMap_iff.mpr h
+  exact IsFiniteEtale.SpecMap_iff.mpr (RingHom.finiteEtale_algebraMap_iff.mpr
+    ⟨Stacks.Kummer.etale_adjoinRoot_unit hnUnit hn.ne' ha.unit,
+      Stacks.Kummer.finite_adjoinRoot_unit hn.ne' ha.unit⟩)
 
 /-- The affine chart after any coefficient map is the actual scheme pullback. -/
 theorem isPullback_kummerAffineRootRestriction (n : ℕ) (f : A →+* S) (a : A) :

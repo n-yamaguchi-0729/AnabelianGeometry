@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.Basic
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
 
 /-!
 # A normalization prime after localization at a larger base prime
@@ -68,33 +69,17 @@ theorem ramificationIdx_map_eq_of_isLocalization
   have hbij : Function.Bijective
       (algebraMap (Localization.AtPrime q) (Localization.AtPrime q')) :=
     (Localization.algEquiv q.primeCompl (Localization.AtPrime q')).bijective
-  have key : p.map (algebraMap R (Localization.AtPrime q)) =
-      (p'.map (algebraMap R' (Localization.AtPrime q'))).comap
-        (algebraMap (Localization.AtPrime q) (Localization.AtPrime q')) := by
-    change p.map (algebraMap R (Localization.AtPrime q)) =
-      ((p.map (algebraMap R R')).map
-        (algebraMap R' (Localization.AtPrime q'))).comap
-          (algebraMap (Localization.AtPrime q) (Localization.AtPrime q'))
-    rw [p.map_map, ← IsScalarTower.algebraMap_eq R R'
-        (Localization.AtPrime q'),
-      IsScalarTower.algebraMap_eq R (Localization.AtPrime q)
-        (Localization.AtPrime q'), ← p.map_map,
-      Ideal.comap_map_of_bijective _ hbij]
   apply congrArg ENat.toNat
-  calc
-    _ = Order.coheight
-        (p'.map (algebraMap R' (Localization.AtPrime q'))) :=
-      Module.length_quotient
-    _ = Order.coheight
-          ((p'.map (algebraMap R' (Localization.AtPrime q'))).comap
-            (algebraMap (Localization.AtPrime q)
-              (Localization.AtPrime q'))) :=
-      (Ideal.coheight_comap_of_surjective _ hbij.2
-        (p'.map (algebraMap R' (Localization.AtPrime q')))).symm
-    _ = Order.coheight
-        (p.map (algebraMap R (Localization.AtPrime q))) :=
-      congrArg Order.coheight key.symm
-    _ = _ := Module.length_quotient.symm
+  refine (Stacks.DiscreteValuationRing.EppLevelInduction.quotient_length_eq _ _
+    (RingEquiv.ofBijective (algebraMap (Localization.AtPrime q) (Localization.AtPrime q')) hbij)
+    (p.map (algebraMap R (Localization.AtPrime q)))
+    (p'.map (algebraMap R' (Localization.AtPrime q'))) ?_).symm
+  change (p.map (algebraMap R R')).map (algebraMap R' (Localization.AtPrime q')) =
+    (p.map (algebraMap R (Localization.AtPrime q))).map
+      (algebraMap (Localization.AtPrime q) (Localization.AtPrime q'))
+  rw [Ideal.map_map, Ideal.map_map,
+    ← IsScalarTower.algebraMap_eq R R' (Localization.AtPrime q'),
+    ← IsScalarTower.algebraMap_eq R (Localization.AtPrime q) (Localization.AtPrime q')]
 
 end LocalizationRamification
 

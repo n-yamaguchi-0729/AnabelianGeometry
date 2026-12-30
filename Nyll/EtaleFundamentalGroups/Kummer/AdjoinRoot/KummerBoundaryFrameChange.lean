@@ -10,7 +10,7 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootFrameChange
 public import Nyll.SchemeTheory.Modules.Descent.GlueOfCocycle
 public import Nyll.SchemeTheory.Modules.Frames.FrameLocality
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
 public import Mathlib.AlgebraicGeometry.FunctionField
 
@@ -52,7 +52,7 @@ theorem kummerFrameRadicand_smul (α : L.tensorPow n ≅ 𝟙_ X.Modules)
     kummerFrameRadicand α (b • s) = b ^ n * kummerFrameRadicand α s := by
   change ofUnitSection U (α.hom.app U (tensorPowSection (b • s) n)) =
     b ^ n * ofUnitSection U (α.hom.app U (tensorPowSection s n))
-  rw [tensorPowSection_smul_monoidalV2, Hom.app_smul, ofUnitSection_smul]
+  rw [tensorPowSection_smul, Hom.app_smul, ofUnitSection_smul]
 
 /-- A secondary Kummer frame, for example one coming from a relative
 section chart, changes the exact radicand by a unit nth power on the overlap. -/

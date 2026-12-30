@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.FieldExtensions.DVRFractionFieldAway
+public import StacksFrontier.RingTheory.DiscreteValuationRing.BaseChangeClosure
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -67,7 +67,7 @@ theorem exists_dvrGenericBaseChangeIso
           pullback.snd (pullback.snd f β) ε ≫ δ.hom := by
   intro β η ψ μ ε
   have : IsLocalization.Away π L :=
-    isLocalizationAway_fractionField_of_isDiscreteValuationRing C L π hπ0 hπ
+    IsDiscreteValuationRing.isLocalization_away_of_ne_zero_of_not_isUnit C L hπ0 hπ
   let eRing : L ≃ₐ[C] Localization.Away π :=
     IsLocalization.algEquiv (Submonoid.powers π) L (Localization.Away π)
   let δ : Spec (.of (Localization.Away π)) ≅ Spec (.of L) :=

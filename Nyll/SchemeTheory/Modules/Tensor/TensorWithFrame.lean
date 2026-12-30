@@ -9,28 +9,24 @@ module
 public import Nyll.SchemeTheory.Modules.Frames.Frames
 public import Nyll.SchemeTheory.Modules.Sections.SectionsGluing
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
-public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Monoidal
-public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
-public import Mathlib.Tactic.Choose
 
-/-!
-# Tensoring sections with a local frame
+import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
+import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
+import Nyll.SchemeTheory.Modules.OpenImmersionUnit
+import Nyll.SchemeTheory.Modules.Tensor.PullbackTensorObjIsoHomAppPullbackLocalSection
+import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
+import Nyll.SchemeTheory.Modules.Tensor.TensorSectionRightUnitor
 
-Tensoring an arbitrary module sheaf with a chosen local frame gives a
-bijection on sections over every subordinate open. The presheaf tensor
-comparison has actual local preimages and locally detects equality.
-The frame identifies each such presheaf tensor with a unique section of
-the first factor. These local sections agree and glue in that factor.
+/-! # Tensoring sections with a frame
 
-The first factor is arbitrary; quasicoherence or local freeness of that
-factor is not needed.
+Over the whole scheme a frame gives an isomorphism from the unit. For
+an arbitrary open use the Stacks comparison for the adjunction unit on
+the image of an open immersion, applied to both sides of the tensor map.
 -/
 
 @[expose] public section
@@ -39,12 +35,9 @@ noncomputable section
 
 universe u
 
-open CategoryTheory MonoidalCategory Opposite TopologicalSpace TensorProduct
+open CategoryTheory MonoidalCategory TensorProduct
 
 namespace AlgebraicGeometry.Scheme.Modules
-
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_IsFrameOn_tensorSections_monoidalV2.AlgebraicGeometry.Scheme.Modules.FrameTensor
 
 /-- Tensoring with a chosen basis of a rank-one module gives the actual
 tensor-product linear equivalence on underlying elements. -/
@@ -66,27 +59,69 @@ theorem bijective_tmul_of_bijective_smul {R : Type*} [CommRing R]
   rw [he]
   exact e.bijective
 
-private abbrev res {X : Scheme.{u}} (M : X.Modules) {U V : X.Opens}
-    (hVU : V ≤ U) : Γ(M, U) →+ Γ(M, V) :=
-  (M.presheaf.map (homOfLE hVU).op).hom
-
-private theorem res_res {X : Scheme.{u}} (M : X.Modules) {U V W : X.Opens}
-    (hVU : V ≤ U) (hWV : W ≤ V) (s : Γ(M, U)) :
-    res M hWV (res M hVU s) = res M (hWV.trans hVU) s := by
-  change (M.presheaf.map (homOfLE hVU).op ≫ M.presheaf.map (homOfLE hWV).op) s = _
-  rw [← Functor.map_comp]
-  rfl
-
-private theorem res_tensor_frame {X : Scheme.{u}} {F L : X.Modules}
-    {U V W : X.Opens} (hVU : V ≤ U) (hWV : W ≤ V)
-    (s : Γ(L, U)) (m : Γ(F, V)) :
-    res (F ⊗ L) hWV (Modules.tensorSections m (res L hVU s)) =
-      Modules.tensorSections (res F hWV m) (res L (hWV.trans hVU) s) :=
-  (map_tensorSections (homOfLE hWV) m (res L hVU s)).trans
-    (congrArg (Modules.tensorSections (res F hWV m)) (res_res L hVU hWV s))
-
 variable {X : Scheme.{u}} (F : X.Modules) {L : X.Modules}
   {U V W : X.Opens} {s : Γ(L, U)}
+
+private theorem tensorGlobalFrame {A : X.Opens} (hA : A = ⊤)
+    {t : Γ(L, A)} (ht : IsFrameOn t A) :
+    Function.Bijective (fun m : Γ(F, A) => tensorSections m t) := by
+  subst A
+  let φ : 𝟙_ X.Modules ⟶ L := unitHomEquivTop L t
+  have iso : IsIso φ := by
+    apply Hom.isIso_iff_isIso_app.mpr
+    intro B
+    rw [ConcreteCategory.isIso_iff_bijective]
+    exact ht (W := B) le_top le_top
+  have one : φ.app ⊤ (unitSection ⊤) = t := by
+    change (SheafOfModules.unitHomEquiv L φ).val (Opposite.op ⊤) = t
+    exact (congrArg (fun a : L.sections => a.val (Opposite.op ⊤))
+      (unitHomEquiv_unitHomEquivTop L t)).trans
+        ((sectionsTopEquiv L).symm_apply_apply t)
+  let e : F ≅ F ⊗ L := (ρ_ F).symm ≪≫ whiskerLeftIso F (asIso φ)
+  have eq : (fun m : Γ(F, ⊤) => tensorSections m t) =
+      (e.hom.app ⊤ : Γ(F, ⊤) → Γ(F ⊗ L, ⊤)) := by
+    funext m
+    have cancel : (ρ_ F).hom.app ⊤ (tensorSections m (unitSection ⊤)) = m :=
+      (rightUnitor_hom_app_tensorSections m (1 : Γ(X, ⊤))).trans (one_smul _ _)
+    have unit : (ρ_ F).inv.app ⊤ m = tensorSections m (unitSection ⊤) := by
+      exact (congrArg ((ρ_ F).inv.app ⊤) cancel.symm).trans (by
+        rw [← CategoryTheory.comp_apply, ← Hom.comp_app, Iso.hom_inv_id, Hom.id_app,
+          CategoryTheory.id_apply])
+    change tensorSections m t = (F ◁ φ).app ⊤ ((ρ_ F).inv.app ⊤ m)
+    rw [unit, whiskerLeft_app_tensorSections, one]
+  rw [eq]
+  exact ConcreteCategory.bijective_of_isIso _
+
+/-- Tensoring with the given section is bijective on any subordinate open. -/
+theorem IsFrameOn.bijective_tensorSections (hs : IsFrameOn s V)
+    (hWU : W ≤ U) (hWV : W ≤ V) :
+    Function.Bijective (fun m : Γ(F, W) =>
+      Modules.tensorSections m (L.presheaf.map (homOfLE hWU).op s)) := by
+  let t := L.presheaf.map (homOfLE hWU).op s
+  have ht : IsFrameOn t W := (hs.map (homOfLE hWU)).mono hWV
+  have onOpen (M : X.Modules) : Function.Bijective
+      (fun m : Γ(M, W) => Modules.pullbackLocalSection W.ι m) :=
+    bijective_unit_app_of_le_opensRange W.ι M W W.opensRange_ι.ge
+  let e := pullbackTensorObjIso W.ι F L
+  have hb := (ConcreteCategory.bijective_of_isIso (e.hom.app (W.ι ⁻¹ᵁ W))).comp (onOpen (F ⊗ L))
+  apply (Function.Bijective.of_comp_iff' hb (fun m : Γ(F, W) => tensorSections m t)).mp
+  have localPair := tensorGlobalFrame ((pullback W.ι).obj F) W.ι_preimage_self
+    (ht.pullbackLocalSection W.ι)
+  have eq : (fun m : Γ(F, W) =>
+      e.hom.app (W.ι ⁻¹ᵁ W) (Modules.pullbackLocalSection W.ι (tensorSections m t))) =
+      (fun m : Γ(F, W) => tensorSections (Modules.pullbackLocalSection W.ι m)
+        (Modules.pullbackLocalSection W.ι t)) :=
+    funext fun m => pullbackTensorObjIso_hom_app_pullbackLocalSection W.ι m t
+  change Function.Bijective (fun m : Γ(F, W) =>
+    e.hom.app (W.ι ⁻¹ᵁ W) (Modules.pullbackLocalSection W.ι (tensorSections m t)))
+  rw [eq]
+  exact localPair.comp (onOpen F)
+
+theorem IsFrameOn.injective_tensorSections (hs : IsFrameOn s V)
+    (hWU : W ≤ U) (hWV : W ≤ V) :
+    Function.Injective (fun m : Γ(F, W) =>
+      Modules.tensorSections m (L.presheaf.map (homOfLE hWU).op s)) := by
+  exact (hs.bijective_tensorSections F hWU hWV).injective
 
 /-- Every tensor section is locally a pure tensor with a specified frame
 of its second factor. -/
@@ -96,90 +131,10 @@ theorem IsFrameOn.exists_local_tensor_preimage (hs : IsFrameOn s V)
       ∃ m : Γ(F, W'),
         Modules.tensorSections m (L.presheaf.map (homOfLE (hW'W.trans hWU)).op s) =
           (F ⊗ L).presheaf.map (homOfLE hW'W).op y := by
-  obtain ⟨W', i, hxW', z, hz⟩ := exists_local_preimage (L := F) (M := L) y hx
-  obtain ⟨m, hm⟩ := (bijective_tmul_of_bijective_smul
-    (M := Γ(F, W')) (res L (i.le.trans hWU) s)
-    (hs (i.le.trans hWU) (i.le.trans hWV))).2 z
-  refine ⟨W', i.le, hxW', m, ?_⟩
-  exact (congrArg (tsApp F L W') hm).trans hz
-
-/-- Tensoring with a local frame is injective on actual section modules. -/
-theorem IsFrameOn.injective_tensorSections (hs : IsFrameOn s V)
-    (hWU : W ≤ U) (hWV : W ≤ V) :
-    Function.Injective (fun m : Γ(F, W) =>
-      Modules.tensorSections m (L.presheaf.map (homOfLE hWU).op s)) := by
-  classical
-  intro m m' hmm'
-  have hlocal : ∀ x : W, ∃ W' : X.Opens, ∃ hW'W : W' ≤ W,
-      x.val ∈ W' ∧ res F hW'W m = res F hW'W m' := by
-    intro x
-    let z : Γ(F, W) ⊗[Γ(X, W)] Γ(L, W) := m ⊗ₜ[Γ(X, W)] res L hWU s
-    let z' : Γ(F, W) ⊗[Γ(X, W)] Γ(L, W) := m' ⊗ₜ[Γ(X, W)] res L hWU s
-    have heq : tsApp F L W z = tsApp F L W z' := hmm'
-    obtain ⟨W', i, hxW', hzz'⟩ := exists_local_eq (L := F) (M := L) z z' heq x.property
-    dsimp only [z, z'] at hzz'
-    erw [PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul,
-      PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul] at hzz'
-    have hres : L.presheaf.map i.op (res L hWU s) =
-        res L (i.le.trans hWU) s := res_res L hWU i.le s
-    change (res F i.le m) ⊗ₜ[Γ(X, W')] (L.presheaf.map i.op (res L hWU s)) =
-      (res F i.le m') ⊗ₜ[Γ(X, W')] (L.presheaf.map i.op (res L hWU s)) at hzz'
-    rw [hres] at hzz'
-    exact ⟨W', i.le, hxW', (bijective_tmul_of_bijective_smul
-      (M := Γ(F, W')) (res L (i.le.trans hWU) s)
-      (hs (i.le.trans hWU) (i.le.trans hWV))).1 hzz'⟩
-  choose W' hW'W hxW' heq using hlocal
-  have hcover : W ≤ ⨆ x : W, W' x := by
-    intro x hx
-    exact Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hxW' ⟨x, hx⟩⟩
-  exact (eq_of_forall_map_homOfLE_eq_and_exists_of_compatible F W' W hW'W hcover).1
-    m m' heq
-
-/-- The actual tensor product with a local frame gives a bijection on
-sections over every subordinate open subset. -/
-theorem IsFrameOn.bijective_tensorSections (hs : IsFrameOn s V)
-    (hWU : W ≤ U) (hWV : W ≤ V) :
-    Function.Bijective (fun m : Γ(F, W) =>
-      Modules.tensorSections m (L.presheaf.map (homOfLE hWU).op s)) := by
-  classical
-  refine ⟨hs.injective_tensorSections F hWU hWV, ?_⟩
-  intro y
-  have hlocal := fun x : W => hs.exists_local_tensor_preimage F hWU hWV y x.property
-  choose W' hW'W hxW' m hm using hlocal
-  have hcover : W ≤ ⨆ x : W, W' x := by
-    intro x hx
-    exact Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hxW' ⟨x, hx⟩⟩
-  have hcompatible : ∀ x x' : W,
-      res F (inf_le_left : W' x ⊓ W' x' ≤ W' x) (m x) =
-        res F (inf_le_right : W' x ⊓ W' x' ≤ W' x') (m x') := by
-    intro x x'
-    apply hs.injective_tensorSections F
-      ((inf_le_left.trans (hW'W x)).trans hWU)
-      ((inf_le_left.trans (hW'W x)).trans hWV)
-    calc
-      Modules.tensorSections (res F (inf_le_left : W' x ⊓ W' x' ≤ W' x) (m x))
-          (res L ((inf_le_left.trans (hW'W x)).trans hWU) s) =
-        res (F ⊗ L) inf_le_left (res (F ⊗ L) (hW'W x) y) :=
-          (res_tensor_frame ((hW'W x).trans hWU) inf_le_left s (m x)).symm.trans
-            (congrArg (res (F ⊗ L) (V := W' x ⊓ W' x') inf_le_left) (hm x))
-      _ = res (F ⊗ L) (inf_le_left.trans (hW'W x)) y :=
-        res_res (F ⊗ L) (hW'W x) inf_le_left y
-      _ = res (F ⊗ L) (inf_le_right.trans (hW'W x')) y := rfl
-      _ = res (F ⊗ L) inf_le_right (res (F ⊗ L) (hW'W x') y) :=
-        (res_res (F ⊗ L) (hW'W x') inf_le_right y).symm
-      _ = Modules.tensorSections (res F (inf_le_right : W' x ⊓ W' x' ≤ W' x') (m x'))
-          (res L ((inf_le_left.trans (hW'W x)).trans hWU) s) :=
-        (congrArg (res (F ⊗ L) (V := W' x ⊓ W' x') inf_le_right) (hm x')).symm.trans
-          (res_tensor_frame ((hW'W x').trans hWU) inf_le_right s (m x'))
-  obtain ⟨a, ha⟩ :=
-    (eq_of_forall_map_homOfLE_eq_and_exists_of_compatible F W' W hW'W hcover).2
-      m hcompatible
-  refine ⟨a, ?_⟩
-  apply (eq_of_forall_map_homOfLE_eq_and_exists_of_compatible (F ⊗ L)
-    W' W hW'W hcover).1
-  intro x
-  exact (res_tensor_frame hWU (hW'W x) s a).trans
-    ((congrArg (fun b : Γ(F, W' x) =>
-      Modules.tensorSections b (res L ((hW'W x).trans hWU) s)) (ha x)).trans (hm x))
+  obtain ⟨m, hm⟩ := (hs.bijective_tensorSections F hWU hWV).surjective y
+  refine ⟨W, le_rfl, hx, m, ?_⟩
+  change tensorSections m (L.presheaf.map (homOfLE hWU).op s) = (F ⊗ L).presheaf.map (𝟙 _) y
+  rw [(F ⊗ L).presheaf.map_id, CategoryTheory.id_apply]
+  exact hm
 
 end AlgebraicGeometry.Scheme.Modules

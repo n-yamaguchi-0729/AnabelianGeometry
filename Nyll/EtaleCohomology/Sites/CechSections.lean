@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -51,33 +50,6 @@ def etaleCechPullbackIso :
     pullback_eq_iso Λ (pullback.condition (f := q) (g := q)) ≪≫
     etalePullbackCompIso (pullback.snd q q) q Λ
 
-private lemma sheaf_iso_chain_hom_app_app
-    {A B C : Type*} [Category* A] [Category* B] [Category* C]
-    {J : GrothendieckTopology B} {L₀ L₁ L₂ L₃ : A ⥤ Sheaf J C}
-    (e₁ : L₀ ≅ L₁) (e : L₀ ≅ L₂) (e₂ : L₂ ≅ L₃) (a : A) (b : Bᵒᵖ) :
-    (((e₁.symm ≪≫ e ≪≫ e₂).hom.app a).hom.app b) =
-      (e₁.inv.app a).hom.app b ≫ (e.hom.app a).hom.app b ≫
-        (e₂.hom.app a).hom.app b := by
-  rfl
-
-/-- Evaluation of the actual Čech comparison uses the three individual
-comparison maps. The equality is supplied by functoriality of evaluation. -/
-theorem etaleCechPullbackIso_hom_app_app
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    ((etaleCechPullbackIso q Λ).hom.app F).hom.app
-        (op (Scheme.Etale.mk (𝟙 (pullback q q)))) =
-      ((etalePullbackCompIso (pullback.fst q q) q Λ).inv.app F).hom.app
-          (op (Scheme.Etale.mk (𝟙 (pullback q q)))) ≫
-        ((pullback_eq_iso Λ (pullback.condition (f := q) (g := q))).hom.app F).hom.app
-          (op (Scheme.Etale.mk (𝟙 (pullback q q)))) ≫
-        ((etalePullbackCompIso (pullback.snd q q) q Λ).hom.app F).hom.app
-          (op (Scheme.Etale.mk (𝟙 (pullback q q)))) := by
-  exact sheaf_iso_chain_hom_app_app
-    (etalePullbackCompIso (pullback.fst q q) q Λ)
-    (pullback_eq_iso Λ (pullback.condition (f := q) (g := q)))
-    (etalePullbackCompIso (pullback.snd q q) q Λ) F
-    (op (Scheme.Etale.mk (𝟙 (pullback q q))))
-
 /-- The first Čech section map, transported to the second iterated pullback. -/
 def etaleCechFirstSectionsMap (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
     ((etalePullback q Λ).obj F).obj.obj (op (Scheme.Etale.mk (𝟙 Y))) ⟶
@@ -94,64 +66,9 @@ def etaleCechSecondSectionsMap (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ
         (op (Scheme.Etale.mk (𝟙 (pullback q q)))) :=
   etalePullbackGlobalSectionsMap (pullback.snd q q) Λ ((etalePullback q Λ).obj F)
 
-private lemma globalSectionsMap_eqToIso
-    {Z : Scheme.{u}} {f g : Z ⟶ X} (h : f = g)
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    etalePullbackGlobalSectionsMap f Λ F ≫
-        ((pullback_eq_iso Λ h).hom.app F).hom.app
-          (op (Scheme.Etale.mk (𝟙 Z))) =
-      etalePullbackGlobalSectionsMap g Λ F := by
-  cases h
-  change etalePullbackGlobalSectionsMap f Λ F ≫ 𝟙 _ = _
-  exact Category.comp_id _
-
-private lemma cech_diagram_condition
-    {C : Type*} [Category* C] {A B C₁ C₂ D₁ D₂ : C}
-    (a : A ⟶ B) (b₁ : B ⟶ D₁) (b₂ : B ⟶ D₂)
-    (c₁ : A ⟶ C₁) (c₂ : A ⟶ C₂)
-    (e₁ : C₁ ⟶ D₁) (d₁ : D₁ ⟶ C₁) (e : C₁ ⟶ C₂) (e₂ : C₂ ⟶ D₂)
-    (hinv : e₁ ≫ d₁ = 𝟙 C₁)
-    (hc₁ : c₁ ≫ e₁ = a ≫ b₁) (hc₂ : c₂ ≫ e₂ = a ≫ b₂)
-    (he : c₁ ≫ e = c₂) :
-    a ≫ (b₁ ≫ (d₁ ≫ e ≫ e₂)) = a ≫ b₂ := by
-  calc
-    a ≫ (b₁ ≫ (d₁ ≫ e ≫ e₂)) =
-        (c₁ ≫ e₁) ≫ (d₁ ≫ e ≫ e₂) := by rw [← Category.assoc a, ← hc₁]
-    _ = (c₁ ≫ e) ≫ e₂ := by
-      rw [Category.assoc, ← Category.assoc e₁, hinv, Category.id_comp, ← Category.assoc]
-    _ = a ≫ b₂ := by rw [he, hc₂]
-
-/-- The actual global pullback map equalizes the two Čech section maps. -/
-theorem etaleCechSections_condition
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    etalePullbackGlobalSectionsMap q Λ F ≫ etaleCechFirstSectionsMap q Λ F =
-      etalePullbackGlobalSectionsMap q Λ F ≫ etaleCechSecondSectionsMap q Λ F := by
-  let W : Scheme.{u} := pullback q q
-  let W₀ : W.Etale := Scheme.Etale.mk (𝟙 W)
-  let p₁ : W ⟶ Y := pullback.fst q q
-  let p₂ : W ⟶ Y := pullback.snd q q
-  let h : p₁ ≫ q = p₂ ≫ q := pullback.condition
-  let e₁ := ((etalePullbackCompIso p₁ q Λ).hom.app F).hom.app (op W₀)
-  let d₁ := ((etalePullbackCompIso p₁ q Λ).inv.app F).hom.app (op W₀)
-  let e₂ := ((etalePullbackCompIso p₂ q Λ).hom.app F).hom.app (op W₀)
-  let e := ((pullback_eq_iso Λ h).hom.app F).hom.app
-    (op W₀)
-  let a := etalePullbackGlobalSectionsMap q Λ F
-  let b₁ := etalePullbackGlobalSectionsMap p₁ Λ ((etalePullback q Λ).obj F)
-  let b₂ := etalePullbackGlobalSectionsMap p₂ Λ ((etalePullback q Λ).obj F)
-  let c₁ := etalePullbackGlobalSectionsMap (p₁ ≫ q) Λ F
-  let c₂ := etalePullbackGlobalSectionsMap (p₂ ≫ q) Λ F
-  have hc₁ : c₁ ≫ e₁ = a ≫ b₁ := etalePullbackGlobalSectionsMap_comp p₁ q Λ F
-  have hc₂ : c₂ ≫ e₂ = a ≫ b₂ := etalePullbackGlobalSectionsMap_comp p₂ q Λ F
-  have he : c₁ ≫ e = c₂ := globalSectionsMap_eqToIso Λ h F
-  have hinv : e₁ ≫ d₁ = 𝟙 _ := congrArg
-    (fun k : (etalePullback (p₁ ≫ q) Λ).obj F ⟶ (etalePullback (p₁ ≫ q) Λ).obj F =>
-      k.hom.app (op W₀)) ((etalePullbackCompIso p₁ q Λ).hom_inv_id_app F)
-  change a ≫ (b₁ ≫ ((etaleCechPullbackIso q Λ).hom.app F).hom.app (op W₀)) = a ≫ b₂
-  rw [etaleCechPullbackIso_hom_app_app]
-  exact cech_diagram_condition a b₁ b₂ c₁ c₂ e₁ d₁ e e₂ hinv hc₁ hc₂ he
-
-private lemma stalkUnit_eqToIso
+/-- Transporting an inverse image along equality of scheme morphisms preserves
+the unit at a geometric lift. -/
+lemma stalkUnit_eqToIso
     {Z : Scheme.{u}} {f g : Z ⟶ X} (h : f = g)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (t : Spec (CommRingCat.of Ω) ⟶ X)

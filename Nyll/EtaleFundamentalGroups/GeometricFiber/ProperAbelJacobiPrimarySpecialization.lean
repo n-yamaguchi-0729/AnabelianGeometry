@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OriginalPrimaryReductionMonodromy
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationNaturality
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationBaseChange
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.UnitSectionFiberComparison
 
 /-! # Proper curve specialization and the Abel–Jacobi map -/
@@ -34,11 +34,11 @@ variable {R A : Type u} [CommRing R] [CommRing A] {C J : Scheme.{u}}
 
 /-- The literal point of the actual fibre supplied by the original section. -/
 def markedProperFiberPoint : Spec (.of A) ⟶ pullback c v :=
-  pullback.lift (v ≫ mark.1) (𝟙 _) ((Category.assoc v mark.1 c).trans
-    ((congrArg (v ≫ ·) mark.2).trans ((Category.comp_id v).trans (Category.id_comp v).symm)))
+  pullback.lift (v ≫ mark.val) (𝟙 _) ((Category.assoc v mark.val c).trans
+    ((congrArg (v ≫ ·) mark.property).trans ((Category.comp_id v).trans (Category.id_comp v).symm)))
 
 theorem markedProperFiberPoint_fst :
-    markedProperFiberPoint c mark v ≫ pullback.fst c v = v ≫ mark.1 :=
+    markedProperFiberPoint c mark v ≫ pullback.fst c v = v ≫ mark.val :=
   pullback.lift_fst _ _ _
 
 theorem markedProperFiberPoint_snd :
@@ -49,30 +49,31 @@ theorem markedProperFiberPoint_snd :
 literal point of every fibre to the original base-changed unit. -/
 theorem markedProperFiberPoint_abelJacobi_eq_unit
     (G : RelativeGroupLaw R j) (aj : SchemeHomOver c j)
-    (haj : mark.1 ≫ aj.1 = (G.one (𝟙 (Spec (.of R)))).1) :
-    markedProperFiberPoint c mark v ≫ properFamilyFiberMap c j aj.1 aj.2 v =
-      ((G.baseChange v).one (𝟙 (Spec (.of A)))).1 := by
+    (haj : mark.val ≫ aj.val = (G.one (𝟙 (Spec (.of R)))).val) :
+    markedProperFiberPoint c mark v ≫ properFamilyFiberMap c j aj.val aj.property v =
+      ((G.baseChange v).one (𝟙 (Spec (.of A)))).val := by
   let x := markedProperFiberPoint c mark v
-  let q := properFamilyFiberMap c j aj.1 aj.2 v
+  let q := properFamilyFiberMap c j aj.val aj.property v
   let y := (G.baseChange v).one (𝟙 (Spec (.of A)))
-  let e := (G.one (𝟙 (Spec (.of R)))).1
-  change x ≫ q = y.1
+  let e := (G.one (𝟙 (Spec (.of R)))).val
+  change x ≫ q = y.val
   apply pullback.hom_ext
   · calc
       (x ≫ q) ≫ pullback.fst j v = x ≫ (q ≫ pullback.fst j v) := Category.assoc _ _ _
-      _ = x ≫ (pullback.fst c v ≫ aj.1) :=
-        congrArg (x ≫ ·) (properFamilyFiberMap_fst c j aj.1 aj.2 v)
-      _ = (x ≫ pullback.fst c v) ≫ aj.1 := (Category.assoc _ _ _).symm
-      _ = (v ≫ mark.1) ≫ aj.1 := congrArg (· ≫ aj.1) (markedProperFiberPoint_fst c mark v)
-      _ = v ≫ (mark.1 ≫ aj.1) := Category.assoc _ _ _
+      _ = x ≫ (pullback.fst c v ≫ aj.val) :=
+        congrArg (x ≫ ·) (properFamilyFiberMap_fst c j aj.val aj.property v)
+      _ = (x ≫ pullback.fst c v) ≫ aj.val := (Category.assoc _ _ _).symm
+      _ = (v ≫ mark.val) ≫ aj.val := congrArg (· ≫ aj.val) (markedProperFiberPoint_fst c mark v)
+      _ = v ≫ (mark.val ≫ aj.val) := Category.assoc _ _ _
       _ = v ≫ e := congrArg (v ≫ ·) haj
       _ = (𝟙 (Spec (.of A)) ≫ v) ≫ e := congrArg (· ≫ e) (Category.id_comp v).symm
-      _ = y.1 ≫ pullback.fst j v := (baseChange_unit_point_fst G v (𝟙 _)).symm
+      _ = y.val ≫ pullback.fst j v := (baseChange_unit_point_fst G v (𝟙 _)).symm
   · calc
       (x ≫ q) ≫ pullback.snd j v = x ≫ (q ≫ pullback.snd j v) := Category.assoc _ _ _
-      _ = x ≫ pullback.snd c v := congrArg (x ≫ ·) (properFamilyFiberMap_snd c j aj.1 aj.2 v)
+      _ = x ≫ pullback.snd c v :=
+        congrArg (x ≫ ·) (properFamilyFiberMap_snd c j aj.val aj.property v)
       _ = 𝟙 _ := markedProperFiberPoint_snd c mark v
-      _ = y.1 ≫ pullback.snd j v := y.2.symm
+      _ = y.val ≫ pullback.snd j v := y.property.symm
 
 end MarkedPoint
 
@@ -89,7 +90,7 @@ variable {R Ω : Type u} [CommRing R] [IsDomain R] [HenselianLocalRing R]
   [Algebra (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField V)]
   [IsScalarTower R (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField V)]
   (mark : SchemeHomOver (𝟙 (Spec (.of R))) c)
-  (aj : SchemeHomOver c j) (haj : mark.1 ≫ aj.1 = (G.one (𝟙 (Spec (.of R)))).1)
+  (aj : SchemeHomOver c j) (haj : mark.val ≫ aj.val = (G.one (𝟙 (Spec (.of R)))).val)
 
 local notation "η" => Spec.algebraMap R Ω
 local notation "xη" => markedProperFiberPoint c mark (Spec.algebraMap R Ω)
@@ -114,26 +115,29 @@ theorem valuationTateSpecialization_markedAbelJacobi_of_curve_specialization_eq_
       (pointedFundamentalGroupHom qη xη yη
         (markedProperFiberPoint_abelJacobi_eq_unit c mark η G aj haj) γ)) = 0 := by
   let xs := markedProperFiberPoint c mark s
-  let qs := properFamilyFiberMap c j aj.1 aj.2 s
+  let qs := properFamilyFiberMap c j aj.val aj.property s
   let ys := xs ≫ qs
-  have hg : (xη ≫ qη) ≫ pullback.fst j η = (xη ≫ pullback.fst c η) ≫ aj.1 :=
+  have hg : (xη ≫ qη) ≫ pullback.fst j η = (xη ≫ pullback.fst c η) ≫ aj.val :=
     (Category.assoc _ _ _).trans
-      ((congrArg (xη ≫ ·) (properFamilyFiberMap_fst c j aj.1 aj.2 η)).trans
+      ((congrArg (xη ≫ ·) (properFamilyFiberMap_fst c j aj.val aj.property η)).trans
         (Category.assoc _ _ _).symm)
-  have hs' : ys ≫ pullback.fst j s = (xs ≫ pullback.fst c s) ≫ aj.1 :=
+  have hs' : ys ≫ pullback.fst j s = (xs ≫ pullback.fst c s) ≫ aj.val :=
     (Category.assoc _ _ _).trans
-      ((congrArg (xs ≫ ·) (properFamilyFiberMap_fst c j aj.1 aj.2 s)).trans
+      ((congrArg (xs ≫ ·) (properFamilyFiberMap_fst c j aj.val aj.property s)).trans
         (Category.assoc _ _ _).symm)
-  let pa := (pullbackFiberIso aj.1 (xη ≫ pullback.fst c η)).symm ≪≫
-    Functor.isoWhiskerLeft (FiniteEtale.pullback aj.1) path ≪≫
-    pullbackFiberIso aj.1 (xs ≫ pullback.fst c s)
+  let pa := (pullbackFiberIso aj.val (xη ≫ pullback.fst c η)).symm ≪≫
+    Functor.isoWhiskerLeft (FiniteEtale.pullback aj.val) path ≪≫
+    pullbackFiberIso aj.val (xs ≫ pullback.fst c s)
   let pJ : fiber ((xη ≫ qη) ≫ pullback.fst j η) ≅ fiber (ys ≫ pullback.fst j s) :=
     eqToIso (congrArg fiber hg) ≪≫ pa ≪≫ (eqToIso (congrArg fiber hs')).symm
   let b := fundamentalGroupHom qη xη γ
   have hnat : fundamentalGroupHom qs xs
       (properCompleteGeometricSpecializationHom R c s ι hs η xη xs path γ) =
       properCompleteGeometricSpecializationHom R j s ι hs η (xη ≫ qη) ys pJ b :=
-    properCompleteGeometricSpecializationHom_naturality R c j aj.1 aj.2 s ι hs η xη xs path γ
+    properCompleteGeometricSpecializationHom_naturality_of_fiberSquares
+      R R c j aj.val s ι hs s ι hs η η qη qs
+      (properFamilyFiberMap_fst c j aj.val aj.property η)
+      (properFamilyFiberMap_fst c j aj.val aj.property s) xη xs path γ
   have hJ : properCompleteGeometricSpecializationHom R j s ι hs η (xη ≫ qη) ys pJ b = 1 :=
     hnat.symm.trans ((congrArg (fundamentalGroupHom qs xs) hγ).trans (map_one _))
   have hTransport {z : Spec (.of Ω) ⟶ pullback j η} (h : z = yη)

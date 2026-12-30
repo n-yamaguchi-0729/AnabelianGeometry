@@ -18,7 +18,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteNormalizationLocal
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteNormalizationDedekind
 public import Nyll.EtaleFundamentalGroups.Inertia.OriginalNormalizationInertiaAction
 public import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.CanonicalCharacterTower
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 
@@ -59,10 +59,10 @@ theorem actualFiniteTameNormalizationMap_tower
   let pE := finiteAbsoluteNormalizationPrime_isPrime A K L Q E
   let pF := finiteAbsoluteNormalizationPrime_isPrime A K L Q F
   let dF := finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L F
-  let vF := localizationAtPrime_isDiscreteValuationRing
+  let vF := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
     (finiteAbsoluteNormalizationAlgebra A K L F)
-    (finiteAbsoluteNormalizationPrime A K L Q F)
     (finiteAbsoluteNormalizationPrime_ne_bot A K L Q F)
+    (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q F))
   obtain ⟨π, hπ, hraw⟩ := actualFiniteRawTameValue_tower A K L Q E F h σ
   let xE : Q.ResidueField := actualFiniteRawTameValue A K L Q E σ
   let xF : Q.ResidueField := actualFiniteRawTameValue A K L Q F σ

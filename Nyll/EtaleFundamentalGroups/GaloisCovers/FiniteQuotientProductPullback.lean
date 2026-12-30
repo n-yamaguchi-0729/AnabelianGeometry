@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiniteQuotientRealization
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.EquivariantFiberCoverIso
+import Nyll.EtaleFundamentalGroups.GaloisCategories.PointedOver
 
 /-! # The pointed cover of a finite product quotient -/
 
@@ -50,26 +51,6 @@ private theorem exists_pointed_fibre_coordinates
   obtain ⟨h, rfl⟩ := MulAction.exists_smul_eq (π₁ᵉᵗ(x)) b z
   rw [← mul_smul, hl, hl, map_mul]
 
-private theorem binary_fibre_first
-    {C : Type u} [Category C] [GaloisCategory C] {F : C ⥤ FintypeCat.{v}}
-    [FiberFunctor F] (L R : C) (z : F.obj (L ⨯ R)) :
-    (fiberBinaryProductEquiv F L R z).1 = F.map prod.fst z := by
-  let e := fiberBinaryProductEquiv F L R
-  have h := fiberBinaryProductEquiv_symm_fst_apply F (e z).1 (e z).2
-  change F.map prod.fst (e.symm ((e z).1, (e z).2)) = (e z).1 at h
-  rw [Prod.eta, e.symm_apply_apply] at h
-  exact h.symm
-
-private theorem binary_fibre_second
-    {C : Type u} [Category C] [GaloisCategory C] {F : C ⥤ FintypeCat.{v}}
-    [FiberFunctor F] (L R : C) (z : F.obj (L ⨯ R)) :
-    (fiberBinaryProductEquiv F L R z).2 = F.map prod.snd z := by
-  let e := fiberBinaryProductEquiv F L R
-  have h := fiberBinaryProductEquiv_symm_snd_apply F (e z).1 (e z).2
-  change F.map prod.snd (e.symm ((e z).1, (e z).2)) = (e z).2 at h
-  rw [Prod.eta, e.symm_apply_apply] at h
-  exact h.symm
-
 /-- A finite quotient with two factors, one pulled back from the base,
 has a pointed cover isomorphic to the product of these actual covers. -/
 theorem exists_galoisCover_of_open_and_proper_quotients
@@ -110,10 +91,12 @@ theorem exists_galoisCover_of_open_and_proper_quotients
   have hProd (g : π₁ᵉᵗ(x)) (z : F.obj (Q ⨯ P')) : eProd (g • z) = s g * eProd z := by
     apply Prod.ext
     · change eQ (eBin (g • z)).1 = q g * eQ (eBin z).1
-      rw [binary_fibre_first, binary_fibre_first, ← mulAction_naturality]
+      simp only [eBin, fiberBinaryProductEquiv_apply]
+      rw [← mulAction_naturality]
       exact hEQ g (F.map prod.fst z)
     · change eP' (eBin (g • z)).2 = r (f g) * eP' (eBin z).2
-      rw [binary_fibre_second, binary_fibre_second, ← mulAction_naturality]
+      simp only [eBin, fiberBinaryProductEquiv_apply]
+      rw [← mulAction_naturality]
       exact hP' g (F.map prod.snd z)
   let e := eV.trans eProd.symm
   have hE (g : π₁ᵉᵗ(x)) (z : F.obj V) : e (g • z) = g • e z := by

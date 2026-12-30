@@ -81,7 +81,7 @@ theorem charZero_quotient_algebraMap_localizationAtPrime
     charZero_of_injective_algebraMap
       (Ideal.algebraMap_quotient_injective (R := A) (A := V) (I := I))
   have hI : I = Ideal.span {algebraMap A V t} := by
-    simp [I, J, Ideal.map_span]
+    simp only [Ideal.map_span, Set.image_singleton, I, J]
   rw [← hI]
   exact htarget
 

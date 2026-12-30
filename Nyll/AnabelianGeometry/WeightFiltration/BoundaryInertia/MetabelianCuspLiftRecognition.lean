@@ -9,6 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.MetabelianCuspidalCriterion
 public import Nyll.AnabelianGeometry.CuspidalInertia.RecognizedCuspLifts
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.PrimaryBoundarySeparation
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-! # The original geometric cusp lifts in the arithmetic metabelian group -/
 
@@ -38,33 +39,14 @@ theorem marked_model_range_eq_coefficient_preimage
     (hbase : j ≫ e.hom ≫ pullback.snd c b = pullback.fst b (i ≫ c))
     (hproj : j ≫ e.hom ≫ pullback.fst c b = pullback.snd b (i ≫ c) ≫ i) :
     Set.range j = (e.hom ≫ pullback.fst c b) ⁻¹' Set.range i := by
-  let E := e ≪≫ pullbackSymmetry c b
-  let d := coefficientModelMap b c i
-  have hE : j ≫ E.hom = d := by
-    apply pullback.hom_ext
-    · simpa only [E, d, Iso.trans_hom, Category.assoc,
-        pullbackSymmetry_hom_comp_fst, coefficientModelMap, pullback.lift_fst] using hbase
-    · simpa only [E, d, Iso.trans_hom, Category.assoc,
-        pullbackSymmetry_hom_comp_snd, coefficientModelMap, pullback.lift_snd] using hproj
-  have hr : E.hom ≫ pullback.snd b c = e.hom ≫ pullback.fst c b := by
-    simp only [E, Iso.trans_hom, Category.assoc, pullbackSymmetry_hom_comp_snd]
-  let sq := coefficientBaseChange_isPullback b c i
-  have hf : sq.isoPullback.hom ≫ pullback.fst (pullback.snd b c) i = d :=
-    sq.isoPullback_hom_fst
-  have hd : Set.range d = (pullback.snd b c) ⁻¹' Set.range i := by
-    rw [← hf]
-    change Set.range (pullback.fst (pullback.snd b c) i ∘ sq.isoPullback.hom) = _
-    have hs : Function.Surjective sq.isoPullback.hom := sq.isoPullback.hom.homeomorph.surjective
-    rw [Set.range_comp, Set.range_eq_univ.mpr hs, Set.image_univ, Scheme.Pullback.range_fst]
-  rw [← hr]
-  change Set.range j = E.hom ⁻¹' ((pullback.snd b c) ⁻¹' Set.range i)
-  rw [← hd, ← hE]
-  ext x
-  constructor
-  · rintro ⟨z, rfl⟩
-    exact ⟨z, rfl⟩
-  · rintro ⟨z, hz⟩
-    exact ⟨z, E.hom.homeomorph.injective hz⟩
+  have hC : IsPullback (e.hom ≫ pullback.fst c b) (e.hom ≫ pullback.snd c b) c b :=
+    IsPullback.of_iso_pullback ⟨by rw [Category.assoc, Category.assoc, pullback.condition]⟩
+      e rfl rfl
+  have hU : IsPullback j (pullback.snd b (i ≫ c)) (e.hom ≫ pullback.fst c b) i := by
+    refine IsPullback.of_right ?_ hproj hC.flip
+    rw [hbase]
+    exact IsPullback.of_hasPullback b (i ≫ c)
+  exact Stacks.Hilbert.DoubledLine.range_fst_of_isPullback hU
 
 private theorem cuspConjugates_map_iff
     {S G K : Type*} [Group G] [Group K] (e : G ≃* K) (C : S → Subgroup G)
@@ -136,7 +118,7 @@ variable
     [QuasiCompact j] [QuasiSeparated j] (hj : DenseRange j)
     (hfield : algebraMap (pullback (specMap k κ) (i ≫ c) : Scheme).functionField
       (pullback (specMap k κ) (i ≫ c) : Scheme).functionField =
-       (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+       (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hproj : j ≫ Miso.hom ≫ pullback.fst c (specMap k κ) =
       pullback.snd (specMap k κ) (i ≫ c) ≫ i)
     (hbase : j ≫ M.toBase = pullback.fst (specMap k κ) (i ≫ c))
@@ -169,7 +151,7 @@ local instance liftRecognitionKernelCompact : CompactSpace (r).toMonoidHom.ker :
 
 local notation "hG" => proPMetabelian_hasPGroupOpenNormalBasis p Δ
 local notation "hP" => HasOpenNormalBasisInClass.of_surjective
-  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.toContinuousMonoidHom e)
+  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.ofClass e)
     (ContinuousMulEquiv.surjective e)
 
 local notation "I" => criterionCuspKernel k κ c i M j hj hfield Q p

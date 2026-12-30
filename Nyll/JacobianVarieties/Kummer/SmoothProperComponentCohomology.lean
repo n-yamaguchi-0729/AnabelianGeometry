@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,7 +50,7 @@ the original smooth proper curve. -/
 def nativeRationalComponentCohomologyEquiv (i : ℕ) :
     rationalEllAdicCohomology ℓ X i ≃ₗ[ℚ_[ℓ]]
       ∀ Z : irreducibleComponents X,
-        rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) i :=
+        rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) i :=
   let _ : IsNoetherian X := smoothProperScheme_isNoetherian c
   rationalEllAdicComponentCohomologyEquiv X (smoothSchemeDomainStalks c) ℓ i
 
@@ -59,16 +59,17 @@ private theorem componentCoordinate_eq_pullback
     (p : ℕ) [Fact p.Prime] (i : ℕ)
     (E : rationalEllAdicCohomology p Y i ≃ₗ[ℚ_[p]]
       ∀ Z : irreducibleComponents Y,
-        rationalEllAdicCohomology p (Y.reducedIrreducibleComponent Z.1 Z.2) i)
+        rationalEllAdicCohomology p (Y.reducedIrreducibleComponent Z.val Z.property) i)
     (hE : E = rationalEllAdicComponentCohomologyEquiv Y hdom p i)
     (a : rationalEllAdicCohomology p Y i) (Z : irreducibleComponents Y) :
-    E a Z = rationalEllAdicCohomologyPullback p (Y.reducedIrreducibleComponentι Z.1 Z.2) i a := by
+    E a Z = rationalEllAdicCohomologyPullback p
+      (Y.reducedIrreducibleComponentι Z.val Z.property) i a := by
   have hι :
       (reducedIrreducibleComponentEtale Y hdom Z).hom =
-        Y.reducedIrreducibleComponentι Z.1 Z.2 := rfl
+        Y.reducedIrreducibleComponentι Z.val Z.property := rfl
   exact (congrArg (fun F => F a Z) hE).trans
     ((rationalEllAdicComponentCohomologyEquiv_eq_pullback Y hdom p i a Z).trans
-      (congrArg (fun f : Y.reducedIrreducibleComponent Z.1 Z.2 ⟶ Y =>
+      (congrArg (fun f : Y.reducedIrreducibleComponent Z.val Z.property ⟶ Y =>
         rationalEllAdicCohomologyPullback p f i a) hι))
 
 omit [IsAlgClosed K] in
@@ -77,7 +78,8 @@ the original component inclusion. -/
 theorem nativeRationalComponentCohomologyEquiv_eq_pullback (i : ℕ)
     (a : rationalEllAdicCohomology ℓ X i) (Z : irreducibleComponents X) :
     nativeRationalComponentCohomologyEquiv K c ℓ i a Z =
-      rationalEllAdicCohomologyPullback ℓ (X.reducedIrreducibleComponentι Z.1 Z.2) i a := by
+      rationalEllAdicCohomologyPullback ℓ
+        (X.reducedIrreducibleComponentι Z.val Z.property) i a := by
   let _ : IsNoetherian X := smoothProperScheme_isNoetherian c
   exact componentCoordinate_eq_pullback (smoothSchemeDomainStalks c) ℓ i
     (nativeRationalComponentCohomologyEquiv K c ℓ i) rfl a Z
@@ -101,9 +103,9 @@ theorem nativeRationalH0_finiteDimensional :
   let : Fintype (irreducibleComponents X) := smoothProperComponentsFintype c
   exact finiteDimensional_of_component_decomposition
     (W := fun Z : irreducibleComponents X =>
-      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) 0)
+      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) 0)
     (nativeRationalComponentCohomologyEquiv K c ℓ 0) (fun Z =>
-      finiteDimensional_rationalEllAdicH0 (X.reducedIrreducibleComponent Z.1 Z.2) ℓ)
+      finiteDimensional_rationalEllAdicH0 (X.reducedIrreducibleComponent Z.val Z.property) ℓ)
 
 variable (hℓ : IsUnit (ℓ : K))
 
@@ -125,8 +127,8 @@ include c hℓ in
 the model on that same component and its original function field. -/
 theorem nativeRationalComponentH1_finiteDimensional (Z : irreducibleComponents X) :
     FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) 1) := by
-  let d := X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c
+      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) 1) := by
+  let d := X.reducedIrreducibleComponentι Z.val Z.property ≫ c
   have : IsProper d := reducedIrreducibleComponent_isProper c Z
   have : SmoothOfRelativeDimension 1 d := reducedIrreducibleComponent_smooth_one c Z
   exact finiteDimensional_of_integral_smooth_proper d ℓ hℓ
@@ -139,7 +141,7 @@ theorem nativeRationalH1_finiteDimensional :
   let : Fintype (irreducibleComponents X) := smoothProperComponentsFintype c
   exact finiteDimensional_of_component_decomposition
     (W := fun Z : irreducibleComponents X =>
-      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) 1)
+      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) 1)
     (nativeRationalComponentCohomologyEquiv K c ℓ 1) (fun Z =>
       nativeRationalComponentH1_finiteDimensional K c ℓ hℓ Z)
 
@@ -148,8 +150,8 @@ include c hℓ in
 native degree comparison and is therefore finite-dimensional. -/
 theorem nativeRationalComponentH2_finiteDimensional (Z : irreducibleComponents X) :
     FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) 2) := by
-  let d := X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c
+      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) 2) := by
+  let d := X.reducedIrreducibleComponentι Z.val Z.property ≫ c
   have : IsProper d := reducedIrreducibleComponent_isProper c Z
   have : SmoothOfRelativeDimension 1 d := reducedIrreducibleComponent_smooth_one c Z
   exact nativeRationalEllAdicH2_finiteDimensional K d ℓ hℓ
@@ -162,7 +164,7 @@ theorem nativeRationalH2_finiteDimensional :
   let : Fintype (irreducibleComponents X) := smoothProperComponentsFintype c
   exact finiteDimensional_of_component_decomposition
     (W := fun Z : irreducibleComponents X =>
-      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) 2)
+      rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) 2)
     (nativeRationalComponentCohomologyEquiv K c ℓ 2) (fun Z =>
       nativeRationalComponentH2_finiteDimensional K c ℓ hℓ Z)
 
@@ -171,10 +173,10 @@ include c hℓ in
 are finite-dimensional, with the hypotheses supplied by the same curve. -/
 theorem nativeRationalComponent_finiteDimensional_of_le_two (i : ℕ) (hi : i ≤ 2)
     (Z : irreducibleComponents X) : FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) i) := by
+      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val Z.property) i) := by
   cases i with
   | zero =>
-      exact finiteDimensional_rationalEllAdicH0 (X.reducedIrreducibleComponent Z.1 Z.2) ℓ
+      exact finiteDimensional_rationalEllAdicH0 (X.reducedIrreducibleComponent Z.val Z.property) ℓ
   | succ i =>
       cases i with
       | zero => exact nativeRationalComponentH1_finiteDimensional K c ℓ hℓ Z

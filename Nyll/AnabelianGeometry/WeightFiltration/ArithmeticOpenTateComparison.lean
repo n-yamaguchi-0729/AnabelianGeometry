@@ -51,7 +51,7 @@ theorem exists_arithmetic_fullTate_equiv_at_open_generic
     let : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
     let : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
     let Y := pullback c (specMap k K)
-    let : IsIntegral Y := isIntegral_pullback_Spec_field k c (specMap k K)
+    let : IsIntegral Y := isIntegral_pullback_Spec_field (specMap k K)
     let s := pullbackSymmetry c (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) := IsIntegral.of_isIso s.hom
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD
@@ -88,7 +88,8 @@ theorem exists_arithmetic_fullTate_equiv_at_open_generic
   have hη : ηY = η ≫ Spec.map (CommRingCat.ofHom e.toRingHom) :=
     Spec.map_comp _ _
   have hq : Spec.map (CommRingCat.ofHom e.toRingHom) ≫ qY =
-      X.fromSpecStalk (genericPoint X) ≫ v := functionFieldMap_genericPoint v hv
+      X.fromSpecStalk (genericPoint X) ≫ v :=
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk v hv
   have hpoint : (ηY ≫ qY) ≫ s.hom = xi ≫ j := by
     rw [hη, Category.assoc η, hq]
     simp only [v, xi, η, Category.assoc, s.inv_hom_id, Category.comp_id]
@@ -138,7 +139,7 @@ theorem geometricSigmaAbelianGaloisAction_inertia_eq_one
     let : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
     let : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
     let Y := pullback c (specMap k K)
-    let : IsIntegral Y := isIntegral_pullback_Spec_field k c (specMap k K)
+    let : IsIntegral Y := isIntegral_pullback_Spec_field (specMap k K)
     let s := pullbackSymmetry c (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) := IsIntegral.of_isIso s.hom
     ∀ (Ω : Type) [Field Ω] [IsAlgClosed Ω] [Algebra Y.functionField Ω]
@@ -226,7 +227,7 @@ theorem exists_finitelyGenerated_sigma_inertia_trivial_good_model
           let _ : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
           let _ : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
           let Y := pullback c (specMap k K)
-          let _ : IsIntegral Y := isIntegral_pullback_Spec_field k c (specMap k K)
+          let _ : IsIntegral Y := isIntegral_pullback_Spec_field (specMap k K)
           let s := pullbackSymmetry c (specMap k K)
           let _ : IsIntegral (pullback (specMap k K) c) := IsIntegral.of_isIso s.hom
           ∀ (Ω : Type) [Field Ω] [IsAlgClosed Ω] [Algebra Y.functionField Ω]

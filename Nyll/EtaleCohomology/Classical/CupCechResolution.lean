@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,7 +74,8 @@ theorem moduleCechUnitAugmentationComplex_exact :
       (by change 𝟙 _ ≫ S.f = S.f ≫ 𝟙 _; rw [Category.id_comp, Category.comp_id])
       (by change 𝟙 _ ≫ (S.g ≫ _) = S.g ≫ _; rw [Category.id_comp])
   exact ShortComplex.exact_of_iso e
-    (freeModuleCechAugmentationComplex_sheaf_exact R J (yoneda.map f))
+    ((freeModuleCechAugmentationComplex_exact R (yoneda.map f)).map
+      (presheafToSheaf J (ModuleCat.{v} R)))
 
 /-- The actual kernel sequence of the covering augmentation. -/
 abbrev moduleCechAugmentationSequence : ShortComplex (Sheaf J (ModuleCat.{v} R)) :=
@@ -87,7 +88,7 @@ theorem moduleCechAugmentationSequence_shortExact [HasPullback f f]
     (hf : Sieve.generate (Presieve.singleton f) ∈ J T) :
     (moduleCechAugmentationSequence J R hT f).ShortExact := by
   have : Epi ((freeModuleSheafYoneda J R).map f) :=
-    freeModuleSheafYoneda_map_epi_of_cover J R f hf
+    epi_of_isColimit_cofork (freeModuleSheafYonedaCoverIsColimit J R f hf)
   have : Epi (moduleCechUnitAugmentation J R hT f) :=
     inferInstanceAs (Epi ((freeModuleSheafYoneda J R).map f ≫
       (freeModuleSheafYonedaTerminalIso J R hT).hom))
@@ -101,15 +102,10 @@ def moduleCechFirstRelationMap :
     (presheafToSheaf J (ModuleCat.{v} R)).obj
       (cechEdgeFunctor (yoneda.map f) ⋙ ModuleCat.free R) ⟶
         kernel (moduleCechUnitAugmentation J R hT f) :=
-  kernel.lift _ _ (moduleCechUnitAugmentationComplex J R hT f).zero
-
-/-- The actual relation map retains the original alternating edge boundary. -/
-theorem moduleCechFirstRelationMap_comp :
-    moduleCechFirstRelationMap J R hT f ≫
-        kernel.ι (moduleCechUnitAugmentation J R hT f) =
-      (presheafToSheaf J (ModuleCat.{v} R)).map
-        (freeModuleCechEdgeBoundaryNat R (yoneda.map f)) :=
-  kernel.lift_ι _ _ _
+  kernel.lift (moduleCechUnitAugmentation J R hT f)
+    ((presheafToSheaf J (ModuleCat.{v} R)).map
+      (freeModuleCechEdgeBoundaryNat R (yoneda.map f)))
+    (moduleCechUnitAugmentationComplex J R hT f).zero
 
 /-- Original edges cover the actual augmentation kernel. -/
 theorem moduleCechFirstRelationMap_epi :
@@ -132,12 +128,13 @@ theorem moduleCechFirstRelationSequence_shortExact :
       mono_f := inferInstanceAs (Mono (kernel.ι (moduleCechFirstRelationMap J R hT f)))
       epi_g := inferInstanceAs (Epi (moduleCechFirstRelationMap J R hT f)) }
 
-private theorem moduleCechTriangle_firstRelation_zero :
+theorem moduleCechTriangle_firstRelation_zero :
     (presheafToSheaf J (ModuleCat.{v} R)).map
         (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) ≫
       moduleCechFirstRelationMap J R hT f = 0 := by
   apply (cancel_mono (kernel.ι (moduleCechUnitAugmentation J R hT f))).mp
-  rw [Category.assoc, moduleCechFirstRelationMap_comp, zero_comp]
+  erw [Category.assoc, moduleCechFirstRelationMap,
+    kernel.lift_ι _ _ (moduleCechUnitAugmentationComplex J R hT f).zero, zero_comp]
   exact ((freeModuleCechRelationComplex R (yoneda.map f)).map
     (presheafToSheaf J (ModuleCat.{v} R))).zero
 
@@ -151,14 +148,6 @@ def moduleCechSecondRelationMap :
     ((presheafToSheaf J (ModuleCat.{v} R)).map
       (freeModuleCechTriangleBoundaryNat R (yoneda.map f)))
     (by exact moduleCechTriangle_firstRelation_zero J R hT f)
-
-/-- The second relation map retains the actual triangle boundary. -/
-theorem moduleCechSecondRelationMap_comp :
-    moduleCechSecondRelationMap J R hT f ≫
-        kernel.ι (moduleCechFirstRelationMap J R hT f) =
-      (presheafToSheaf J (ModuleCat.{v} R)).map
-        (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) :=
-  kernel.lift_ι _ _ _
 
 /-- Actual triangles cover the second kernel. Thus an equality of
 second differences can be checked on the original triangle generators. -/
@@ -177,13 +166,14 @@ theorem moduleCechSecondRelationMap_epi :
       τ₃ := kernel.ι (moduleCechUnitAugmentation J R hT f)
       comm₁₂ := by change 𝟙 _ ≫ S.f = S.f ≫ 𝟙 _; rw [Category.id_comp, Category.comp_id]
       comm₂₃ := (Category.id_comp S'.g).trans
-        (moduleCechFirstRelationMap_comp J R hT f).symm }
+        (kernel.lift_ι _ _ (moduleCechUnitAugmentationComplex J R hT f).zero).symm }
   have : Epi φ.τ₁ := inferInstanceAs (Epi (𝟙 S.X₁))
   have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 S.X₂))
   have : Mono φ.τ₃ := inferInstanceAs (Mono
     (kernel.ι (moduleCechUnitAugmentation J R hT f)))
   have hS : S.Exact := (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).mpr
-    (freeModuleCechRelationComplex_sheaf_exact R J (yoneda.map f))
+    ((freeModuleCechRelationComplex_exact R (yoneda.map f)).map
+      (presheafToSheaf J (ModuleCat.{v} R)))
   exact hS.epi_kernelLift
 
 end EtaleCohomology

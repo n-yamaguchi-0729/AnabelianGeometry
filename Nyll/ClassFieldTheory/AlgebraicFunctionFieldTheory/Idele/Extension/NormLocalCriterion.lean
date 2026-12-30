@@ -71,6 +71,6 @@ theorem mem_norm_range_iff_forall_localNorm (a : IdeleGroup k K) :
     apply mem_norm_range_of_normComponent_preimages a b hb
     have haway : ∀ᶠ v : Place k K in Filter.cofinite, v ∉ S :=
       S.finite_toSet.compl_mem_cofinite
-    exact (haway.and a.2).mono (fun v hv => hbi v hv)
+    exact (haway.and a.property).mono (fun v hv => hbi v hv)
 
 end FunctionField.IdeleGroup

@@ -40,20 +40,20 @@ variable {K : Type u} [Field K] [IsSepClosed K]
 /-- The distinguished torsion-fibre unit is the actual lift of the unit section. -/
 theorem unit_eq_liftedPoint (n : unitIndices K) :
     unit G hc n =
-      (fiberObjEquivHom (G.one (𝟙 (Spec (.of K)))).1 (cover G hc n)).symm
-        (Over.homMk (G.one (𝟙 (Spec (.of K)))).1 (G.unit_comp_schemeNsmul (n.1 : ℕ))) := by
-  apply (fiberObjEquivHom (G.one (𝟙 (Spec (.of K)))).1 (cover G hc n)).injective
+      (fiberObjEquivHom (G.one (𝟙 (Spec (.of K)))).val (cover G hc n)).symm
+        (Over.homMk (G.one (𝟙 (Spec (.of K)))).val (G.unit_comp_schemeNsmul (n.val : ℕ))) := by
+  apply (fiberObjEquivHom (G.one (𝟙 (Spec (.of K)))).val (cover G hc n)).injective
   rw [Equiv.apply_symm_apply]
   apply Over.OverMorphism.ext
   have hz : fiberEquivTorsion G hc n (unit G hc n) = 0 :=
     (fiberEquivTorsion G hc n).apply_symm_apply 0
   have hp :
-      (AlgPoints.toPoint (fiberEquivTorsion G hc n (unit G hc n)).1).1 =
-        (AlgPoints.toPoint (0 : G.AlgPoints hc K)).1 :=
-    congrArg (fun t : ProCGroups.torsionLevel (G.AlgPoints hc K) n.1 =>
-      (AlgPoints.toPoint t.1).1) hz
-  have hzero : (AlgPoints.toPoint (0 : G.AlgPoints hc K)).1 =
-      (G.one (𝟙 (Spec (.of K)))).1 := by
+      (AlgPoints.toPoint (fiberEquivTorsion G hc n (unit G hc n)).val).val =
+        (AlgPoints.toPoint (0 : G.AlgPoints hc K)).val :=
+    congrArg (fun t : ProCGroups.torsionLevel (G.AlgPoints hc K) n.val =>
+      (AlgPoints.toPoint t.val).val) hz
+  have hzero : (AlgPoints.toPoint (0 : G.AlgPoints hc K)).val =
+      (G.one (𝟙 (Spec (.of K)))).val := by
     rw [AlgPoints.toPoint_zero]
     have hs : Spec.map (CommRingCat.ofHom (algebraMap K K)) = 𝟙 (Spec (.of K)) := by
       change Spec.map (CommRingCat.ofHom (RingHom.id K)) = _
@@ -65,11 +65,11 @@ theorem unit_eq_liftedPoint (n : unitIndices K) :
 /-- Vanishing at the actual torsion level means being an actual n-th power
 in the original fundamental group. -/
 theorem monodromy_eq_zero_iff_exists_pow [GeometricallyConnected f]
-    (n : unitIndices K) (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) :
+    (n : unitIndices K) (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) :
     monodromy G hc n g = 0 ↔
-      ∃ a : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1), a ^ (n.1 : ℕ) = g := by
+      ∃ a : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val), a ^ (n.val : ℕ) = g := by
   have _ : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
-  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).1
+  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).val
   have hunit : fiberEquivTorsion G hc n (unit G hc n) = 0 :=
     (fiberEquivTorsion G hc n).apply_symm_apply 0
   have hfix : monodromy G hc n g = 0 ↔ g • unit G hc n = unit G hc n := by
@@ -79,16 +79,16 @@ theorem monodromy_eq_zero_iff_exists_pow [GeometricallyConnected f]
   rw [hfix, unit_eq_liftedPoint G hc n]
   change g ∈ MulAction.stabilizer π₁ᵉᵗ(e)
     ((fiberObjEquivHom e (cover G hc n)).symm
-      (Over.homMk e (G.unit_comp_schemeNsmul (n.1 : ℕ)))) ↔ _
+      (Over.homMk e (G.unit_comp_schemeNsmul (n.val : ℕ)))) ↔ _
   rw [← pointedFundamentalGroupHom_range_eq_stabilizer (cover G hc n) e e
-    (G.unit_comp_schemeNsmul (n.1 : ℕ))]
-  change (∃ a : π₁ᵉᵗ(e), pointedFundamentalGroupHom (G.schemeNsmul (n.1 : ℕ)) e e
-    (G.unit_comp_schemeNsmul (n.1 : ℕ)) a = g) ↔ _
+    (G.unit_comp_schemeNsmul (n.val : ℕ))]
+  change (∃ a : π₁ᵉᵗ(e), pointedFundamentalGroupHom (G.schemeNsmul (n.val : ℕ)) e e
+    (G.unit_comp_schemeNsmul (n.val : ℕ)) a = g) ↔ _
   constructor
   · rintro ⟨a, ha⟩
-    exact ⟨a, (G.pointedFundamentalGroupHom_schemeNsmul (n.1 : ℕ) a).symm.trans ha⟩
+    exact ⟨a, (G.pointedFundamentalGroupHom_schemeNsmul (n.val : ℕ) a).symm.trans ha⟩
   · rintro ⟨a, ha⟩
-    exact ⟨a, (G.pointedFundamentalGroupHom_schemeNsmul (n.1 : ℕ) a).trans ha⟩
+    exact ⟨a, (G.pointedFundamentalGroupHom_schemeNsmul (n.val : ℕ) a).trans ha⟩
 
 /-- A character annihilated by an invertible index factors through the
 actual multiplication monodromy at that same index, in arbitrary characteristic. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,6 +47,8 @@ comparison and the original Kummer coefficient inclusion.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory
 open NeronModelInfra GoodReductionJacobian EtaleCohomology
@@ -113,7 +115,7 @@ theorem divisionTransitionKummerClass_exists_constant
   let hL := (h.poincare.pullbackAlong τ).isInvertible
   have hkill : n • invertibleModuleMultiplicativeGroupH1 hL = 0 := by
     have he := invertibleModuleMultiplicativeGroupH1_iso (hL.tensorPow n)
-      (Scheme.Modules.isInvertible_unit C₀) (ePow.symm ≪≫ eOne)
+      (Scheme.Modules.IsInvertible.unit C₀) (ePow.symm ≪≫ eOne)
     rw [invertibleModuleMultiplicativeGroupH1_tensorPow,
       invertibleModuleMultiplicativeGroupH1_unit] at he
     exact he

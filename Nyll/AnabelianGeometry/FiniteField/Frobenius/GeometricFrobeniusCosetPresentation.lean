@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.RationalPointsDegreeOne
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 
 public import Nyll.AnabelianGeometry.FiniteField.Frobenius.FrobeniusSectionCosets
@@ -51,9 +52,11 @@ namespace AnabelianGeometry.FiniteField
 
 open ArithmeticSection
 
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
+
 attribute [local instance] normalizationCommAlgGaloisAction
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
 
 variable (k κ Ω : Type u) [Field k] [Finite k] [Field κ] [Field Ω]
@@ -304,14 +307,14 @@ def interiorAbelianizedFrobeniusValues [Fintype k] : Set (TopologicalAbelianizat
 omit [IsIntegral C] [IsNormalIntegral C] [IsIntegral U]
   [IsNormalIntegral U] [IsOpenImmersion j] in
 theorem rationalBoundaryPointOfOpen_finite : Finite (RationalBoundaryPointOfOpen k c j) := by
-  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
-  have : Finite RC := finite_rationalPoints k C c
+  have : Finite RC :=
+    Stacks.EtaleCohomology.finite_rationalPoints c
   infer_instance
 
 theorem interiorAbelianizedFrobeniusValues_finite [Fintype k] :
     (interiorAbelianizedFrobeniusValues k κ Ω c j).Finite := by
-  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
-  have : Finite RC := finite_rationalPoints k C c
+  have : Finite RC :=
+    Stacks.EtaleCohomology.finite_rationalPoints c
   exact Set.finite_range _
 
 /-- At an actual interior rational point, the whole original inertia

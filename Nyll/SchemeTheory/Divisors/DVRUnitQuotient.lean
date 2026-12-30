@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -116,10 +116,11 @@ def fractionUnitCokernelMap :
     (AddCommGrpCat.ofHom (Units.map f.toMonoidHom).toAdditive)
     (AddCommGrpCat.ofHom (Units.map g.toMonoidHom).toAdditive) (by
       apply AddCommGrpCat.hom_ext
-      ext a
+      apply AddMonoidHom.ext
+      intro a
       apply Additive.toMul.injective
       apply Units.ext
-      exact RingHom.congr_fun h (a.toMul.val))
+      exact (RingHom.congr_fun h a.toMul.val).symm)
 
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K]
   [IsDomain S] [IsDiscreteValuationRing S] [IsFractionRing S L] in

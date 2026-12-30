@@ -30,6 +30,8 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 variable {X : Scheme.{u}} [ConnectedSpace X] (A : AddCommGrpCat.{u}) [Finite A]
   {E : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}}
   (i : (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A ⟶ E)
@@ -44,7 +46,7 @@ properness, or characteristic hypothesis is required. -/
 theorem extensionMonodromyCharacter_eq_one_iff :
     let : TopologicalSpace (Multiplicative A) := ⊥
     extensionMonodromyCharacter A i p h hs (integerUnitSection X) ξ = 1 ↔
-      hs.extClass = 0 := by
+      ShortComplex.ShortExact.extClass.{u} hs = 0 := by
   intro sharedOwner1
   let T := extensionMonodromyTorsor A i p h hs (integerUnitSection X) ξ
   have := extensionMonodromy_commutes A i p h hs (integerUnitSection X) ξ

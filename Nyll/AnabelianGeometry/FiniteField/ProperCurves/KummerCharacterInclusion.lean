@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -108,10 +108,8 @@ theorem properKummerTorsionCharacter_generic_inclusion
       ((M.kummerTorsionCharacter m hm ξ (Multiplicative.ofAdd x) a : Kˣ) : K) := by
   intro η ξ topm discm topmk discmk a
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   obtain ⟨σ, rfl⟩ := FiniteEtale.genericFieldAction_surjective M.C Ω a
   obtain ⟨u, hu⟩ := Pic0.kummerClass_surjective m (Multiplicative.ofAdd x)
   have hx : x = Multiplicative.toAdd (Pic0.kummerClass m u) :=

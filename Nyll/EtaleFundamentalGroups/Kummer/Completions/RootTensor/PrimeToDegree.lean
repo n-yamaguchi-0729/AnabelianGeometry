@@ -10,7 +10,6 @@ public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.Actua
 public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.IntegralClosure.Product
 public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.IntegralClosure.TameUniformizerRoot
 public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ActualCompositum.TensorComponent
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRFiniteEtaleAlgebra
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteIntegralClosure
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.IntegralClosure
 public import Mathlib.Algebra.Algebra.Basic
@@ -75,14 +74,12 @@ theorem finiteEtale_completeDVFUniformizerRoot_normalization_of_degree_coprime
       Algebra.Etale Rn (integralClosure Rn G) ∧
         Nonempty (F ⊗[Rn] integralClosure Rn G ≃ₐ[F] G) := by
   intro V Rn hDomain F aKF hTower G aRnG
-  obtain ⟨target, hExt, hIntegral⟩ :=
-    exists_integralClosure_standard_fundamental_identity (K := K) (L := L) base
+  obtain ⟨target, hExt, hFiniteTarget, _, _⟩ :=
+    exists_completeTarget_finite_ramificationIndex_le_finrank (L := L) base
   have : base.valuation.HasExtension target.valuation := hExt
-  have : IsIntegralClosure target.valuationSubring V L := hIntegral.1
   have : IsScalarTower V target.valuationSubring L :=
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : Module.Finite V target.valuationSubring :=
-    moduleFinite_target_valuationSubring_of_isIntegralClosure (K := K) (L := L) base target
+  have : Module.Finite V target.valuationSubring := hFiniteTarget
   have hEtale : Algebra.Etale Rn (integralClosure Rn G) := by
     apply integralClosure_genericTensorProduct_etale
     intro m hm
@@ -103,18 +100,6 @@ theorem finiteEtale_completeDVFUniformizerRoot_normalization_of_degree_coprime
         let : Algebra Rn P := aLeft
         Algebra.Etale Rn (integralClosure Rn P) := hAlgebra ▸ hRoot
     exact hLeft
-  have : Algebra.FinitePresentation Rn (integralClosure Rn G) := hEtale.finitePresentation
-  have hFiniteType : Algebra.FiniteType Rn (integralClosure Rn G) :=
-    Algebra.FiniteType.of_finitePresentation (R := Rn) (A := integralClosure Rn G)
-  have hFinite : Module.Finite Rn (integralClosure Rn G) :=
-    Algebra.IsIntegral.finite (R := Rn) (A := integralClosure Rn G) (h' := hFiniteType)
-  have : Algebra.Etale K L :=
-    { formallyEtale := Algebra.FormallyEtale.of_isSeparable K L
-      finitePresentation := Algebra.FinitePresentation.of_finiteType.mp inferInstance }
-  have : Module.Finite F G := Module.Finite.base_change K F L
-  have : Algebra.Etale F G := inferInstance
-  have : IsScalarTower Rn F G :=
-    TensorProduct.isScalarTower_left (R := K) (R'₂ := Rn) (R' := F)
-  exact ⟨hFinite, hEtale, ⟨SchemeTheory.integralClosureFiniteEtaleGenericFiberEquiv Rn F G⟩⟩
+  exact finiteEtale_genericTensorProduct_of_etale Rn K F L hEtale
 
 end EtaleFundamentalGroups.Kummer

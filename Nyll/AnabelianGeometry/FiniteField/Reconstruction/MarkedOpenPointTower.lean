@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
-  Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+  Inertia.smoothOpenCurve AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -141,6 +141,7 @@ theorem originalMarkedOpenPointFrobenius_compatible
   let ZE₂ := constantBaseChangeCompactification k E (j₂ ≫ c₂)
   let _ : Algebra E ZE₁.functionField := (baseToFunctionField (jE₁ ≫ cE₁)).toAlgebra
   let _ : Algebra E ZE₂.functionField := (baseToFunctionField (jE₂ ≫ cE₂)).toAlgebra
+  let _ : SMul E (RatFunc E) := (inferInstance : Algebra E (RatFunc E)).toSMul
   let sE₁ := jacobianBoundaryStageFieldAlgebra k E c₁ j₁
   let sE₂ := jacobianBoundaryStageFieldAlgebra k E c₂ j₂
   let _ : Algebra (RatFunc E) ZE₁.functionField := sE₁.val
@@ -172,6 +173,7 @@ theorem originalMarkedOpenPointFrobenius_compatible
   let ZF₂ := constantBaseChangeCompactification k F (j₂ ≫ c₂)
   let _ : Algebra F ZF₁.functionField := (baseToFunctionField (jF₁ ≫ cF₁)).toAlgebra
   let _ : Algebra F ZF₂.functionField := (baseToFunctionField (jF₂ ≫ cF₂)).toAlgebra
+  let _ : SMul F (RatFunc F) := (inferInstance : Algebra F (RatFunc F)).toSMul
   let sF₁ := jacobianBoundaryStageFieldAlgebra k F c₁ j₁
   let sF₂ := jacobianBoundaryStageFieldAlgebra k F c₂ j₂
   let _ : Algebra (RatFunc F) ZF₁.functionField := sF₁.val

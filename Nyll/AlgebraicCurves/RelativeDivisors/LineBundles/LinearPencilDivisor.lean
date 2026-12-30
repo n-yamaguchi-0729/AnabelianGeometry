@@ -2,13 +2,6 @@
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The finite-flat zero-scheme argument adapts the following Anthropic FLT source:
-Copyright 2026 Anthropic, PBC. Released under Apache 2.0.
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelEffCartierDiv_exists_I_eq_zeroSchemeIdeal.lean
-Upstream NOTICE and ATTRIBUTION:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
 
 module
@@ -16,7 +9,6 @@ module
 public import Nyll.SchemeTheory.Modules.Functoriality.FlatSectionsBaseChange
 public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.LinearPencilSections
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.UniqueSectionPullbackSectionClosedCover
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleComapZeroSchemeIdeal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleInvertibleZeroSchemeIdealFlat
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIsoInvModuleZeroSchemeIdeal
@@ -56,40 +48,40 @@ namespace AlgebraicGeometry.LinearPencil
 
 open Scheme.Modules
 open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_exists_unique_section_of_pullbackSection_closedCover
-open AlgebraicGeometry.Scheme.Modules.GlueSect
+open Scheme_Modules_IsInvertible_comap_zeroSchemeIdeal.ZeroSchemeBC (pullbackSection_app)
 
 /-- The actual module morphism associated to the section of the pencil. -/
 def pencilMorphism {K : Type u} [Field K] {X : Scheme.{u}}
     (c : X ⟶ Spec (CommRingCat.of K)) (M : X.Modules) (v : Fin 2 → Γ(M, ⊤)) :
     𝟙_ (pullback c lineMap).Modules ⟶
       (Scheme.Modules.pullback (pullback.fst c lineMap)).obj M :=
-  homOfGsec (pencilSection c M (v 0) (v 1))
+  unitHomEquivTop _ (pencilSection c M (v 0) (v 1))
 
 theorem pencilMorphism_apply_one {K : Type u} [Field K] {X : Scheme.{u}}
     (c : X ⟶ Spec (CommRingCat.of K)) (M : X.Modules) (v : Fin 2 → Γ(M, ⊤)) :
-    (pencilMorphism c M v).app ⊤ (toUnitSection ⊤ 1) =
+    (pencilMorphism c M v).app ⊤ (unitSection ⊤) =
       pencilSection c M (v 0) (v 1) :=
-  gsec_homOfGsec _
+  (unitHomEquivTop _).symm_apply_apply _
 
 /-- Restriction of the actual zero ideal to a rational fibre of the pencil. -/
 theorem zeroSchemeIdeal_pencilMorphism_fibre
     {K : Type u} [Field K] {X : Scheme.{u}}
-    (c : X ⟶ Spec (CommRingCat.of K)) (M : X.Modules) (hM : IsInvertible M)
+    (c : X ⟶ Spec (CommRingCat.of K)) (M : X.Modules) (hM : Scheme.Modules.IsInvertible M)
     (v : Fin 2 → Γ(M, ⊤)) (a : K) :
     (zeroSchemeIdeal (pencilMorphism c M v)).comap (fibre c a) =
-      zeroSchemeIdeal (homOfGsec
+      zeroSchemeIdeal (unitHomEquivTop _
         ((1 - c.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv a)) • v 0 +
           c.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv a) • v 1)) := by
   let e := fibreModuleIso c a M
-  have hsec : pullbackSection (fibre c a) (pencilMorphism c M v) ≫ e.hom =
-      homOfGsec
+  have hsec : pullbackUnitHom (fibre c a) (pencilMorphism c M v) ≫ e.hom =
+      unitHomEquivTop _
         ((1 - c.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv a)) • v 0 +
           c.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv a) • v 1) := by
-    apply hom_ext_of_gsec_eq
-    rw [gsec_homOfGsec]
-    change e.hom.app ⊤ (gsec (pullbackSection (fibre c a) (pencilMorphism c M v))) = _
-    rw [gsec_pullbackSection, gsec_def, pencilMorphism_apply_one]
+    apply (unitHomEquivTop _).symm.injective
+    rw [Equiv.symm_apply_apply]
+    change e.hom.app ⊤ (sectionAt (pullbackUnitHom (fibre c a) (pencilMorphism c M v))
+      ((fibre c a) ⁻¹ᵁ ⊤)) = _
+    rw [pullbackSection_app, sectionAt, pencilMorphism_apply_one]
     exact section_fibre c a M (v 0) (v 1)
   rw [(hM.pullback (pullback.fst c lineMap)).comap_zeroSchemeIdeal]
   rw [← zeroSchemeIdeal_comp_eq_of_isIso _ e.hom, hsec]
@@ -100,7 +92,7 @@ private theorem independent_pullback
     [QuasiCompact c] [IsSeparated c]
     (c' : X' ⟶ Spec (CommRingCat.of L)) (p : X' ⟶ X)
     (hp : IsPullback p c' c (Spec.map (CommRingCat.ofHom (algebraMap K L))))
-    (M : X.Modules) (hM : IsInvertible M) :
+    (M : X.Modules) (hM : Scheme.Modules.IsInvertible M) :
     let : Algebra K Γ(X, ⊤) :=
       ((Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫ c.appTop).hom.toAlgebra
     let : Module K Γ(M, ⊤) := Module.compHom _ (algebraMap K Γ(X, ⊤))
@@ -140,7 +132,7 @@ private theorem combination_ne_zero
 theorem pencilSection_fibre_ne_zero
     {K : Type u} [Field K] {X : Scheme.{u}}
     (c : X ⟶ Spec (CommRingCat.of K)) [QuasiCompact c] [IsSeparated c]
-    (M : X.Modules) (hM : IsInvertible M) :
+    (M : X.Modules) (hM : Scheme.Modules.IsInvertible M) :
     let : Algebra K Γ(X, ⊤) :=
       ((Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫ c.appTop).hom.toAlgebra
     let : Module K Γ(M, ⊤) := Module.compHom _ (algebraMap K Γ(X, ⊤))
@@ -193,12 +185,11 @@ theorem pencilSection_fibre_ne_zero
   exact hcomb (hcalc.symm.trans
     (((pullbackComp F (pullback.fst c lineMap)).hom.app M).app ⊤).hom.map_zero)
 
-open AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_exists_I_eq_zeroSchemeIdeal.ZDHeadG in
 private theorem exists_divisor_of_fibre_divisors
     {C S T : Scheme.{u}} {c : C ⟶ S} [IsProper c]
     [SmoothOfRelativeDimension 1 c] (g : T ⟶ S)
     [IsLocallyNoetherian T] [ConnectedSpace T]
-    {M : (pullback c g).Modules} (hM : IsInvertible M)
+    {M : (pullback c g).Modules} (hM : Scheme.Modules.IsInvertible M)
     (s : 𝟙_ (pullback c g).Modules ⟶ M)
     (hfib : ∀ (k : Type u) [Field k] [IsAlgClosed k]
       (x : Spec (CommRingCat.of k) ⟶ T),
@@ -207,57 +198,19 @@ private theorem exists_divisor_of_fibre_divisors
     ∃ (r : ℕ) (D : RelEffCartierDiv c r g),
       D.I = zeroSchemeIdeal s ∧
       ∃ e : M ≅ D.lineBundle, s ≫ e.hom = D.I.invModuleSection := by
-  classical
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  let Z := zeroSchemeIdeal s
-  have hgeo : ∀ t : T, ∃ (k : Type u) (_ : Field k) (_ : IsAlgClosed k)
-      (x : Spec (CommRingCat.of k) ⟶ T) (pt : Spec (CommRingCat.of k)), x pt = t := by
-    intro t
-    let k := AlgebraicClosure (T.residueField t)
-    exact ⟨k, inferInstance, inferInstance,
-      Spec.map (CommRingCat.ofHom (algebraMap (T.residueField t) k)) ≫
-        T.fromSpecResidueField t, IsLocalRing.closedPoint k,
-      (Scheme.Hom.comp_apply _ _ _).trans (Scheme.fromSpecResidueField_apply t _)⟩
-  have hinv : ∀ (k : Type u) [Field k] [IsAlgClosed k]
-      (x : Spec (CommRingCat.of k) ⟶ T),
-      (Z.comap (pullback.fst (pullback.snd c g) x)).IsInvertible := by
-    intro k _ _ x
-    obtain ⟨r, D, hD⟩ := hfib k x
-    have hDx : (Z.comap (mapOnProdOver c x rfl)).IsInvertible := hD ▸ D.isInvertible_I
-    rw [← pullbackLeftPullbackSndIso_hom_comp_eq
-      c g x (mapOnProdOver c x rfl) (mapOnProdOver_fst c x rfl)
-      (mapOnProdOver_snd c x rfl), Scheme.IdealSheafData.comap_comp]
-    exact isInvertible_comap_of_isIso hDx _
-  obtain ⟨hZ, hflat⟩ := hM.isInvertible_zeroSchemeIdeal_and_flat (pullback.snd c g) s hinv
-  have : Flat (Z.subschemeι ≫ pullback.snd c g) := hflat
-  have : LocallyQuasiFinite (Z.subschemeι ≫ pullback.snd c g) := by
-    rw [locallyQuasiFinite_iff_finite_preimage_singleton]
-    intro t
-    obtain ⟨k, _, _, x, pt, hpt⟩ := hgeo t
-    obtain ⟨r, D, hD⟩ := hfib k x
-    have : IsFinite ((Z.comap (mapOnProdOver c x rfl)).subschemeι ≫
-        pullback.snd c (x ≫ g)) := hD ▸ D.isFinite
-    have : Finite (Z.comap (mapOnProdOver c x rfl)).subscheme :=
-      finite_of_isFinite ((Z.comap (mapOnProdOver c x rfl)).subschemeι ≫
-        pullback.snd c (x ≫ g))
-    have : Finite ↥(Limits.pullback (mapOnProdOver c x rfl) Z.subschemeι) :=
-      Finite.of_injective
-        (fun z : ↥(Limits.pullback (mapOnProdOver c x rfl) Z.subschemeι) =>
-          (Z.comapIso (mapOnProdOver c x rfl)).inv z)
-        (Z.comapIso (mapOnProdOver c x rfl)).inv.injective
-    exact finite_preimage_singleton_of_isPullback
-      (isPullback_snd_comap
-        c g x (mapOnProdOver c x rfl) (mapOnProdOver_fst c x rfl)
-        (mapOnProdOver_snd c x rfl) Z) ⟨pt, hpt⟩
-  have : IsFinite (Z.subschemeι ≫ pullback.snd c g) :=
-    IsFinite.of_isProper_of_locallyQuasiFinite _
-  let r := (Z.subschemeι ≫ pullback.snd c g).finrank (Classical.arbitrary T)
-  let D : RelEffCartierDiv c r g :=
-    ⟨Z, inferInstance, inferInstance, inferInstance, fun t =>
-      (Z.subschemeι ≫ pullback.snd c g).isLocallyConstant_finrank.apply_eq_of_preconnectedSpace
-        t (Classical.arbitrary T)⟩
-  obtain ⟨e, he⟩ := hM.exists_iso_invModule_zeroSchemeIdeal s hZ
-  exact ⟨r, D, rfl, e, he⟩
+  obtain ⟨inv, flat, fin⟩ := RelEffCartierDiv.finiteFlatZeros hM s (by
+    intro K _ _ x
+    obtain ⟨_, D, eq⟩ := hfib K x
+    dsimp only
+    rw [← eq]
+    exact ⟨D.isInvertible_I, D.isFinite⟩)
+  let q := (zeroSchemeIdeal s).subschemeι ≫ pullback.snd c g
+  obtain ⟨t⟩ : Nonempty ↥T := inferInstance
+  have rank := (Stacks.Morphisms.isFiniteLocallyFreeOfRank_iff_forall_finrank_eq q
+    (q.finrank t)).mpr (fun z => q.isLocallyConstant_finrank.apply_eq_of_preconnectedSpace z t)
+  obtain ⟨e, he⟩ := hM.exists_iso_invModule_zeroSchemeIdeal s inv
+  exact ⟨_, RelEffCartierDiv.ofFiniteLocallyFreeOfRank c g (zeroSchemeIdeal s) _ rank, rfl, e, he⟩
 
 /-- The zero scheme of an independent pencil on a smooth proper geometrically
 irreducible curve is an effective relative Cartier divisor of a single degree.
@@ -266,7 +219,7 @@ theorem exists_pencilDivisor
     {K : Type u} [Field K] {X : Scheme.{u}}
     (c : X ⟶ Spec (CommRingCat.of K)) [IsProper c]
     [SmoothOfRelativeDimension 1 c] [GeometricallyIrreducible c]
-    (M : X.Modules) (hM : IsInvertible M) :
+    (M : X.Modules) (hM : Scheme.Modules.IsInvertible M) :
     let : Algebra K Γ(X, ⊤) :=
       ((Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫ c.appTop).hom.toAlgebra
     let : Module K Γ(M, ⊤) := Module.compHom _ (algebraMap K Γ(X, ⊤))
@@ -276,21 +229,22 @@ theorem exists_pencilDivisor
         ∃ e : (Scheme.Modules.pullback (pullback.fst c lineMap)).obj M ≅ D.lineBundle,
           pencilMorphism c M v ≫ e.hom = D.I.invModuleSection := by
   intro algK modK v hv
-  have hN : IsInvertible ((Scheme.Modules.pullback (pullback.fst c lineMap)).obj M) :=
+  have hN : Scheme.Modules.IsInvertible ((Scheme.Modules.pullback
+    (pullback.fst c lineMap)).obj M) :=
     hM.pullback (pullback.fst c lineMap)
   apply exists_divisor_of_fibre_divisors lineMap hN (pencilMorphism c M v)
   intro k _ _ x
   let F : pullback c (x ≫ lineMap) ⟶ pullback c lineMap := mapOnProdOver c x rfl
-  have hnonzero : pullbackSection F (pencilMorphism c M v) ≠ 0 := by
+  have hnonzero : pullbackUnitHom F (pencilMorphism c M v) ≠ 0 := by
     intro hz
-    have h := congrArg gsec hz
-    rw [gsec_pullbackSection, gsec_def, pencilMorphism_apply_one] at h
+    have h := congrArg (fun σ => sectionAt σ (F ⁻¹ᵁ ⊤)) hz
+    rw [pullbackSection_app, sectionAt, pencilMorphism_apply_one] at h
     apply pencilSection_fibre_ne_zero c M hM v hv k x
-    exact h.trans (show gsec (0 : 𝟙_ (pullback c (x ≫ lineMap)).Modules ⟶
+    exact h.trans (show sectionAt (0 : 𝟙_ (pullback c (x ≫ lineMap)).Modules ⟶
       (Scheme.Modules.pullback F).obj
-        ((Scheme.Modules.pullback (pullback.fst c lineMap)).obj M)) = 0 from rfl)
+        ((Scheme.Modules.pullback (pullback.fst c lineMap)).obj M)) (F ⁻¹ᵁ ⊤) = 0 from rfl)
   obtain ⟨r, D, hD⟩ := RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal_of_ne_zero_of_isProper
-    (x ≫ lineMap) (hN.pullback F) (pullbackSection F (pencilMorphism c M v)) hnonzero
+    (x ≫ lineMap) (hN.pullback F) (pullbackUnitHom F (pencilMorphism c M v)) hnonzero
   refine ⟨r, D, ?_⟩
   exact hD.trans (hN.comap_zeroSchemeIdeal F (pencilMorphism c M v)).symm
 

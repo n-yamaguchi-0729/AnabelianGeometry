@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -73,26 +72,26 @@ variable {X Y Z : Scheme.{u}} (π : Y ⟶ X) (V : X.Opens)
 
 /-- A lift over a morphism pulls back the chosen open to the whole source. -/
 theorem rootLift_preimage (hz : z ⁻¹ᵁ V = ⊤) (s : {s : Z ⟶ Y // s ≫ π = z}) :
-    s.1 ⁻¹ᵁ (π ⁻¹ᵁ V) = ⊤ :=
-  (Scheme.Hom.comp_preimage s.1 π V).symm.trans
-    ((congrArg (fun q : Z ⟶ X => q ⁻¹ᵁ V) s.2).trans hz)
+    s.val ⁻¹ᵁ (π ⁻¹ᵁ V) = ⊤ :=
+  (Scheme.Hom.comp_preimage s.val π V).symm.trans
+    ((congrArg (fun q : Z ⟶ X => q ⁻¹ᵁ V) s.property).trans hz)
 
 /-- The section coordinate of an actual lift over a scheme morphism. -/
 def rootLiftCoordinate (hz : z ⁻¹ᵁ V = ⊤) (T : Γ(Y, π ⁻¹ᵁ V))
     (s : {s : Z ⟶ Y // s ≫ π = z}) : Γ(Z, ⊤) :=
-  s.1.appLE (π ⁻¹ᵁ V) ⊤ (rootLift_preimage π V z hz s).ge T
+  s.val.appLE (π ⁻¹ᵁ V) ⊤ (rootLift_preimage π V z hz s).ge T
 
 /-- The coordinate of a lifted base section is its original pullback. -/
 theorem rootLift_app_base (hz : z ⁻¹ᵁ V = ⊤) (v : Γ(X, V))
     (s : {s : Z ⟶ Y // s ≫ π = z}) :
-    s.1.appLE (π ⁻¹ᵁ V) ⊤ (rootLift_preimage π V z hz s).ge (π.app V v) =
+    s.val.appLE (π ⁻¹ᵁ V) ⊤ (rootLift_preimage π V z hz s).ge (π.app V v) =
       z.appLE V ⊤ hz.ge v := by
   let hpre := rootLift_preimage π V z hz s
-  have happ : π.app V ≫ s.1.appLE (π ⁻¹ᵁ V) ⊤ hpre.ge = z.appLE V ⊤ hz.ge := by
-    have hcomp := Scheme.Hom.appLE_comp_appLE s.1 π V (π ⁻¹ᵁ V) ⊤ le_rfl hpre.ge
-    exact (congrArg (fun q => q ≫ s.1.appLE (π ⁻¹ᵁ V) ⊤ hpre.ge)
+  have happ : π.app V ≫ s.val.appLE (π ⁻¹ᵁ V) ⊤ hpre.ge = z.appLE V ⊤ hz.ge := by
+    have hcomp := Scheme.Hom.appLE_comp_appLE s.val π V (π ⁻¹ᵁ V) ⊤ le_rfl hpre.ge
+    exact (congrArg (fun q => q ≫ s.val.appLE (π ⁻¹ᵁ V) ⊤ hpre.ge)
       π.app_eq_appLE).trans
-      (hcomp.trans (appLE_congr_hom s.2 V ⊤ _ hz.ge))
+      (hcomp.trans (appLE_congr_hom s.property V ⊤ _ hz.ge))
   exact ConcreteCategory.congr_hom happ v
 
 /-- A lift coordinate satisfies the given root equation. -/
@@ -100,7 +99,7 @@ theorem rootLiftCoordinate_pow (hz : z ⁻¹ᵁ V = ⊤)
     (T : Γ(Y, π ⁻¹ᵁ V)) (n : ℕ) (v : Γ(X, V))
     (hT : T ^ n = π.app V v) (s : {s : Z ⟶ Y // s ≫ π = z}) :
     rootLiftCoordinate π V z hz T s ^ n = z.appLE V ⊤ hz.ge v := by
-  change (s.1.appLE (π ⁻¹ᵁ V) ⊤ (rootLift_preimage π V z hz s).ge T) ^ n = _
+  change (s.val.appLE (π ⁻¹ᵁ V) ⊤ (rootLift_preimage π V z hz s).ge T) ^ n = _
   rw [← map_pow, hT]
   exact rootLift_app_base π V z hz v s
 
@@ -111,14 +110,14 @@ theorem rootLiftCoordinate_comp (hz : z ⁻¹ᵁ V = ⊤)
     (hscale : e.appLE (π ⁻¹ᵁ V) (π ⁻¹ᵁ V) hW T = π.app V c * T)
     (s : {s : Z ⟶ Y // s ≫ π = z}) :
     rootLiftCoordinate π V z hz T
-      ⟨s.1 ≫ e, (Category.assoc s.1 e π).trans ((congrArg (s.1 ≫ ·) he).trans s.2)⟩ =
+      ⟨s.val ≫ e, (Category.assoc s.val e π).trans ((congrArg (s.val ≫ ·) he).trans s.property)⟩ =
       z.appLE V ⊤ hz.ge c * rootLiftCoordinate π V z hz T s := by
   let hpre := rootLift_preimage π V z hz s
   have happ := ConcreteCategory.congr_hom
-    (Scheme.Hom.appLE_comp_appLE s.1 e (π ⁻¹ᵁ V) (π ⁻¹ᵁ V) ⊤ hW hpre.ge) T
-  change s.1.appLE (π ⁻¹ᵁ V) ⊤ hpre.ge
+    (Scheme.Hom.appLE_comp_appLE s.val e (π ⁻¹ᵁ V) (π ⁻¹ᵁ V) ⊤ hW hpre.ge) T
+  change s.val.appLE (π ⁻¹ᵁ V) ⊤ hpre.ge
       (e.appLE (π ⁻¹ᵁ V) (π ⁻¹ᵁ V) hW T) = _ at happ
-  change (s.1 ≫ e).appLE (π ⁻¹ᵁ V) ⊤ _ T = _
+  change (s.val ≫ e).appLE (π ⁻¹ᵁ V) ⊤ _ T = _
   rw [← happ, hscale, map_mul, rootLift_app_base π V z hz c s]
   rfl
 
@@ -132,16 +131,16 @@ theorem rootLiftCoordinate_injective (hz : z ⁻¹ᵁ V = ⊤)
     Function.Injective (rootLiftCoordinate π V z hz T) := by
   intro s t hst
   let τ := rootLiftCoordinate π V z hz T s
-  have hs : s.1.app (π ⁻¹ᵁ V) T = Z.presheaf.map (homOfLE le_top).op τ :=
-    app_of_appLE s.1 (π ⁻¹ᵁ V) (rootLift_preimage π V z hz s) T
-  have ht : t.1.app (π ⁻¹ᵁ V) T = Z.presheaf.map (homOfLE le_top).op τ :=
-    (app_of_appLE t.1 (π ⁻¹ᵁ V) (rootLift_preimage π V z hz t) T).trans
+  have hs : s.val.app (π ⁻¹ᵁ V) T = Z.presheaf.map (homOfLE le_top).op τ :=
+    app_of_appLE s.val (π ⁻¹ᵁ V) (rootLift_preimage π V z hz s) T
+  have ht : t.val.app (π ⁻¹ᵁ V) T = Z.presheaf.map (homOfLE le_top).op τ :=
+    (app_of_appLE t.val (π ⁻¹ᵁ V) (rootLift_preimage π V z hz t) T).trans
       (congrArg (Z.presheaf.map (homOfLE le_top).op) hst.symm)
   have hτ : Z.presheaf.map (homOfLE le_top).op τ ^ n = z.app V v := by
     rw [← map_pow, rootLiftCoordinate_pow π V z hz T n v hT s]
     exact (app_of_appLE z V hz v).symm
   apply Subtype.ext
-  exact (hlift τ hτ).unique ⟨s.2, hs⟩ ⟨t.2, ht⟩
+  exact (hlift τ hτ).unique ⟨s.property, hs⟩ ⟨t.property, ht⟩
 
 /-- The root-lifting universal property realizes each solution coordinate. -/
 theorem exists_rootLiftCoordinate (hz : z ⁻¹ᵁ V = ⊤)
@@ -163,15 +162,15 @@ def fiberLiftEquiv {S : Scheme.{u}} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (ξ : Spec (.of Ω) ⟶ S) (W : FiniteEtale S) :
     (FiniteEtale.fiber ξ).obj W ≃ {s : Spec (.of Ω) ⟶ W.left // s ≫ W.hom = ξ} :=
   (FiniteEtale.fiberObjEquivHom ξ W).trans
-    (NeronModelInfra.schemeHomOverEquivOverHom ξ W.hom).symm
+    (NeronModelInfra.triangleEquiv ξ W.hom).symm
 
 /-- The geometric-fiber identification respects a morphism of covers. -/
 theorem fiberLiftEquiv_naturality
     {S : Scheme.{u}} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (ξ : Spec (.of Ω) ⟶ S) {W W' : FiniteEtale S} (f : W ⟶ W')
     (x : (FiniteEtale.fiber ξ).obj W) :
-    (fiberLiftEquiv ξ W' ((FiniteEtale.fiber ξ).map f x)).1 =
-      (fiberLiftEquiv ξ W x).1 ≫ f.left := by
+    (fiberLiftEquiv ξ W' ((FiniteEtale.fiber ξ).map f x)).val =
+      (fiberLiftEquiv ξ W x).val ≫ f.left := by
   exact (congrArg (fun q => q.left)
     (FiniteEtale.fiberObjEquivHom_naturality ξ f x)).symm
 
@@ -241,8 +240,8 @@ private theorem exists_kummerFiberCoordinate :
       (M.toBase.appLE ⊤ V le_top ((Scheme.ΓSpecIso (.of K)).inv ((ζ : Kˣ) : K)))
       hscale (l x)
     have hl : l (ζ • x) =
-        ⟨(l x).1 ≫ e.hom,
-          (Category.assoc _ _ _).trans ((congrArg ((l x).1 ≫ ·) he).trans (l x).2)⟩ := by
+        ⟨(l x).val ≫ e.hom,
+          (Category.assoc _ _ _).trans ((congrArg ((l x).val ≫ ·) he).trans (l x).property)⟩ := by
       apply Subtype.ext
       exact fiberLiftEquiv_naturality ξ (M.kummerCoverRootScale n u hn ζ).asIso.hom x
     change (Scheme.ΓSpecIso (.of Ω)).hom (c (l (ζ • x))) = _

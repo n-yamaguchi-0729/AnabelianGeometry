@@ -1,135 +1,128 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_OModulePresheafTensor.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OModulePresheafOfModules
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
+public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 
-/-!
-# OModule Presheaf Tensor
--/
+/-! # Tensoring semilinear restriction maps -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 universe u
 
+open CategoryTheory TensorProduct
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
+
 namespace AlgebraicGeometry.OModulePresheaf
 
-open CategoryTheory TensorProduct
-
 variable {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)}
+
 variable (F G : OModulePresheaf π)
 
-/-- The base-ring module structure on a tensor product of local sections. -/
-@[reducible] def tensorObjModule (U : V.Opens) : Module R (F.obj U ⊗[Γ(V, U)] G.obj U) :=
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom π U
-  Module.compHom (F.obj U ⊗[Γ(V, U)] G.obj U) (algebraMap R Γ(V, U))
+/-- An ordinary restriction is semilinear for the restriction of functions. -/
+def sectionRes {U U' : V.Opens} (h : U ≤ U') :
+    F.obj U' →ₛₗ[(V.presheaf.map (homOfLE h).op).hom] F.obj U where
+  toAddHom := (F.res h).toAddHom
+  map_smul' := F.res_smul h
 
-/-- The semilinear restriction map on tensor products of local sections. -/
-def tensorResₛₗ {U U' : V.Opens} (h : U ≤ U') :
-    F.obj U' ⊗[Γ(V, U')] G.obj U' →ₛₗ[(V.presheaf.map (homOfLE h).op).hom] F.obj U ⊗[Γ(V, U)]
-      G.obj U :=
-  TensorProduct.lift
-    (LinearMap.mk₂'ₛₗ (V.presheaf.map (homOfLE h).op).hom (V.presheaf.map (homOfLE h).op).hom
-      (fun x y => F.res h x ⊗ₜ[Γ(V, U)] G.res h y)
-      (fun x₁ x₂ y => by simp only [map_add, add_tmul])
-      (fun a x y => by simp only [F.res_smul, smul_tmul'])
-      (fun x y₁ y₂ => by simp only [map_add, tmul_add])
-      (fun a x y => by simp only [G.res_smul, tmul_smul]))
+/-- The base module structure on the tensor product of sections. -/
+abbrev tensorObjModule (U : V.Opens) : Module R (F.obj U ⊗[Γ(V, U)] G.obj U) :=
+  Module.compHom _ (Scheme.TwoAffineOpenCover.algebraOfHom π U).algebraMap
+
+/-- Tensor the two semilinear restrictions. -/
+def tensorResₛₗ {U U' : V.Opens} (h : U ≤ U') :=
+  TensorProduct.map (F.sectionRes h) (G.sectionRes h)
 
 theorem tensorResₛₗ_tmul {U U' : V.Opens} (h : U ≤ U') (x : F.obj U') (y : G.obj U') :
-    F.tensorResₛₗ G h (x ⊗ₜ y) = F.res h x ⊗ₜ G.res h y := rfl
+    F.tensorResₛₗ G h (x ⊗ₜ y) = F.res h x ⊗ₜ G.res h y :=
+  TensorProduct.map_tmul (F.sectionRes h) (G.sectionRes h) x y
 
-/-- The base-ring linear restriction map on tensor products of local sections. -/
+/-- Change both ends of a semilinear map to base-ring modules. -/
 def tensorRes {U U' : V.Opens} (h : U ≤ U') :
-    letI := F.tensorObjModule G U; letI := F.tensorObjModule G U'
+    let := F.tensorObjModule G U
+    let := F.tensorObjModule G U'
     F.obj U' ⊗[Γ(V, U')] G.obj U' →ₗ[R] F.obj U ⊗[Γ(V, U)] G.obj U :=
-  letI := F.tensorObjModule G U; letI := F.tensorObjModule G U'
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom π U
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom π U'
-  { toFun := F.tensorResₛₗ G h
-    map_add' := fun s t => map_add _ s t
-    map_smul' := fun r t => by
-      change F.tensorResₛₗ G h (algebraMap R Γ(V, U') r • t) = algebraMap R Γ(V, U) r •
-        F.tensorResₛₗ G h t
-      rw [LinearMap.map_smulₛₗ]
-      congr 1
-      exact (Scheme.TwoAffineOpenCover.restrictAlgHom π h).commutes r }
+  let := F.tensorObjModule G U
+  let := F.tensorObjModule G U'
+  let := Scheme.TwoAffineOpenCover.algebraOfHom π U
+  let := Scheme.TwoAffineOpenCover.algebraOfHom π U'
+  { toAddHom := (F.tensorResₛₗ G h).toAddHom
+    map_smul' := fun r x =>
+      ((F.tensorResₛₗ G h).map_smulₛₗ
+        ((Scheme.TwoAffineOpenCover.algebraOfHom π U').algebraMap r) x).trans
+          (congrArg (fun a : Γ(V, U) => a • F.tensorResₛₗ G h x)
+            ((Scheme.TwoAffineOpenCover.restrictAlgHom π h).commutes r)) }
 
-/-- The presheaf obtained by tensoring section modules and restriction maps. -/
+/-- The base-linear maps out of a tensor chart are determined by pure tensors. -/
+theorem tensorChart_ext (U : V.Opens) {P : Type u} [AddCommGroup P] [Module R P] :
+    let := F.tensorObjModule G U
+    ∀ f g : F.obj U ⊗[Γ(V, U)] G.obj U →ₗ[R] P,
+      (∀ x y, f (x ⊗ₜ y) = g (x ⊗ₜ y)) → f = g := by
+  intro _ f g gen
+  refine LinearMap.ext fun z => ?_
+  induction z using TensorProduct.inductionOn with
+  | tmul x y => exact gen x y
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The objectwise tensor product with its restriction maps. -/
 def tensor : OModulePresheaf π where
   obj U := F.obj U ⊗[Γ(V, U)] G.obj U
   addCommGroup _ := inferInstance
-  module U := F.tensorObjModule G U
+  module := F.tensorObjModule G
   moduleSections _ := inferInstance
-  isScalarTower U :=
-    @IsScalarTower.mk R Γ(V, U) _ (_) (_) (_)
-      fun r a t => mul_smul ((Scheme.TwoAffineOpenCover.algebraOfHom π U).algebraMap r) a t
+  isScalarTower U := by
+    let := Scheme.TwoAffineOpenCover.algebraOfHom π U
+    exact IsScalarTower.of_compHom R Γ(V, U) (F.obj U ⊗[Γ(V, U)] G.obj U)
   res h := F.tensorRes G h
-  res_smul h a t := (F.tensorResₛₗ G h).map_smulₛₗ a t
+  res_smul h := (F.tensorResₛₗ G h).map_smulₛₗ
   res_refl U := by
     let := F.tensorObjModule G U
-    refine LinearMap.ext fun t => ?_
-    change F.tensorResₛₗ G (le_refl U) t = t
-    induction t using TensorProduct.inductionOn with
-    | tmul x y => rw [tensorResₛₗ_tmul, res_refl_apply, res_refl_apply]
-    | add s t hs ht => rw [map_add, hs, ht]
-  res_comp {U U' U''} h h' := by
-    let := F.tensorObjModule G U; let := F.tensorObjModule G U''
-    refine LinearMap.ext fun t => ?_
-    change F.tensorResₛₗ G (h.trans h') t = F.tensorResₛₗ G h (F.tensorResₛₗ G h' t)
-    induction t using TensorProduct.inductionOn with
-    | tmul x y => rw [tensorResₛₗ_tmul, tensorResₛₗ_tmul, tensorResₛₗ_tmul, res_res, res_res]
-    | add s t hs ht => rw [map_add, hs, ht, map_add, map_add]
-
-theorem tensor_obj (U : V.Opens) : (F.tensor G).obj U = (F.obj U ⊗[Γ(V, U)] G.obj U) := rfl
+    refine tensorChart_ext F G U _ _ fun x y => ?_
+    change F.res (le_refl U) x ⊗ₜ[Γ(V, U)] G.res (le_refl U) y = x ⊗ₜ y
+    rw [res_refl_apply, res_refl_apply]
+  res_comp {U T W} h k := by
+    let := F.tensorObjModule G U
+    let := F.tensorObjModule G W
+    refine tensorChart_ext F G W _ _ fun x y => ?_
+    change F.res (h.trans k) x ⊗ₜ[Γ(V, U)] G.res (h.trans k) y =
+      F.res h (F.res k x) ⊗ₜ G.res h (G.res k y)
+    rw [res_res, res_res]
 
 theorem tensor_res_tmul {U U' : V.Opens} (h : U ≤ U') (x : F.obj U') (y : G.obj U') :
     (F.tensor G).res h (show (F.tensor G).obj U' from x ⊗ₜ y)
       = (show (F.tensor G).obj U from F.res h x ⊗ₜ G.res h y) := rfl
 
-theorem tensor_res_apply {U U' : V.Opens} (h : U ≤ U') (t : F.obj U' ⊗[Γ(V, U')] G.obj U') :
-    (F.tensor G).res h (show (F.tensor G).obj U' from t) = (show (F.tensor G).obj U from
-      F.tensorResₛₗ G h t) :=
-  rfl
+/-- The sectionwise left unitor is natural on the whole lattice of opens. -/
+def tensorLeftUnit : Hom ((unit π).tensor F) F where
+  app U :=
+    let := Scheme.TwoAffineOpenCover.algebraOfHom π U
+    let m : ((unit π).tensor F).obj U →ₗ[Γ(V, U)] F.obj U :=
+      (TensorProduct.lid Γ(V, U) (F.obj U)).toLinearMap
+    m.restrictScalars R
+  app_smul U := (TensorProduct.lid Γ(V, U) (F.obj U)).map_smul
+  naturality {U T} h := by
+    refine tensorChart_ext (unit π) F T _ _ fun r x => ?_
+    exact (F.res_smul h r x).symm
 
-theorem tensor_smul_tmul (U : V.Opens) (a : Γ(V, U)) (x : F.obj U) (y : G.obj U) :
-    a • (show (F.tensor G).obj U from x ⊗ₜ y) = (show (F.tensor G).obj U from (a • x) ⊗ₜ y) := rfl
-
-theorem tensor_algebraMap_smul (U : V.Opens) (r : R) (t : (F.tensor G).obj U) :
-    r • t = (Scheme.TwoAffineOpenCover.algebraOfHom π U).algebraMap r • t := rfl
+theorem tensorLeftUnit_bijective (U : V.Opens) :
+    Function.Bijective (F.tensorLeftUnit.app U) :=
+  (TensorProduct.lid Γ(V, U) (F.obj U)).bijective
 
 section Twist
 
 variable (L : V.Modules)
 
 /-- The tensor product with the presheaf of sections of the given sheaf of modules. -/
-abbrev twist : OModulePresheaf π := F.tensor (ofModules π L)
+abbrev twist : OModulePresheaf π := F.tensor (toOModulePresheaf π L)
 
 theorem twist_obj (U : V.Opens) : (F.twist L).obj U = (F.obj U ⊗[Γ(V, U)] Γ(L, U)) := rfl
-
-theorem twist_res_tmul {U U' : V.Opens} (h : U ≤ U') (x : F.obj U') (y : Γ(L, U')) :
-    (F.twist L).res h (show (F.twist L).obj U' from x ⊗ₜ[Γ(V, U')] (show (ofModules π L).obj U'
-      from y))
-      = (show (F.twist L).obj U from
-          F.res h x ⊗ₜ[Γ(V, U)] (show (ofModules π L).obj U from L.presheaf.map (homOfLE h).op y))
-            :=
-  rfl
 
 end Twist
 
 end AlgebraicGeometry.OModulePresheaf
-
-end

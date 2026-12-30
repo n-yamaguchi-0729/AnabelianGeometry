@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,6 +24,8 @@ separatedness on the original small site.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -41,11 +43,11 @@ private theorem divisorCoefficient_map
         ((closedPointDivisorSheaf X).obj.map m.op s)) z =
     closedPointDivisorSummandSectionsAddEquiv X x W
       ((closedPointDivisorSheafComponentProjection X x).hom.app (op W) s)
-      ⟨m.left z.1, by
-        have hm := congrArg (fun f => f z.1)
+      ⟨m.left z.val, by
+        have hm := congrArg (fun f => f z.val)
           (MorphismProperty.Over.w
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-        exact hm.trans z.2⟩ := by
+        exact hm.trans z.property⟩ := by
   let p := closedPointDivisorSheafComponentProjection X x
   have hp := ConcreteCategory.congr_hom (p.hom.naturality m.op) s
   change p.hom.app (op V) ((closedPointDivisorSheaf X).obj.map m.op s) =
@@ -67,9 +69,9 @@ private theorem affineOpenDivisorIso_iso_naturality_app
         (closedPointDivisorSheaf X) ≫
       (affineOpenDivisorIso R (q ≫ e.hom)).hom).hom.app (op V)) := by
   let DX := closedPointDivisorSheaf X
-  let VY := (etalePostcompose q).obj V
-  let Vn := (etalePostcompose e.hom).obj VY
-  let Vd := (etalePostcompose (q ≫ e.hom)).obj V
+  let VY := (smallEtaleCompose q).obj V
+  let Vn := (smallEtaleCompose e.hom).obj VY
+  let Vd := (smallEtaleCompose (q ≫ e.hom)).obj V
   let c : Vd ≅ Vn :=
     (MorphismProperty.Over.mapComp
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
@@ -85,14 +87,14 @@ private theorem affineOpenDivisorIso_iso_naturality_app
   apply closedPointDivisorSection_ext_of_quasiCompact (Spec (CommRingCat.of R)) V
   intro y z
   let yY : closedPoints Y := affineOpenClosedPoint R q y
-  have hy : q y.1 = yY.1 := affineOpenClosedPoint_coe R q y
+  have hy : q y.val = yY.val := affineOpenClosedPoint_coe R q y
   let x : closedPoints X := (e.hom.homeomorph.sets
     e.hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv yY
-  have hx : (q ≫ e.hom) y.1 = x.1 := congrArg e.hom hy
+  have hx : (q ≫ e.hom) y.val = x.val := congrArg e.hom hy
   let zY : closedPointResidueFiber Y yY VY :=
-    ⟨z.1, (congrArg q z.2).trans hy⟩
+    ⟨z.val, (congrArg q z.property).trans hy⟩
   let zX : closedPointResidueFiber X x Vd :=
-    ⟨z.1, (congrArg (q ≫ e.hom) z.2).trans hx⟩
+    ⟨z.val, (congrArg (q ≫ e.hom) z.property).trans hx⟩
   let t := (closedPointDivisorIsoRestrictionIso e).hom.hom.app (op VY) s
   have hl := affineOpenDivisorIso_coefficient R q y yY hy V t z
   have he := closedPointDivisorIsoRestrictionIso_coefficient e yY VY s zY

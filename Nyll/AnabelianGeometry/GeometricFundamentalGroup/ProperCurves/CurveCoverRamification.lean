@@ -41,11 +41,11 @@ theorem exists_functionFieldMap_ramification_eq_one_at_unramified_stalk
     (hsurj : Function.Surjective π.base) :
     ∃ φ : F →ₐ[K] E, FiniteAlong K φ ∧ ∃ hint : φ.toRingHom.IsIntegral,
       (∀ w : Place K E,
-        (M.pointEquivPlace.symm (w.restrictAlong φ hint)).1 =
-          (N.pointEquivPlace.symm w).1 ≫ π) ∧
+        (M.pointEquivPlace.symm (w.restrictAlong φ hint)).val =
+          (N.pointEquivPlace.symm w).val ≫ π) ∧
       ∀ w : Place K E,
         RingHom.FormallyUnramified
-          (π.stalkMap (pointEquivClosedPoint N.toBase (N.pointEquivPlace.symm w)).1).hom →
+          (π.stalkMap (pointEquivClosedPoint N.toBase (N.pointEquivPlace.symm w)).val).hom →
           w.ramificationIndexAlong φ = 1 := by
   obtain ⟨φ, hfin, hint, -, hpoints⟩ :=
     CurveModel.exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite
@@ -56,7 +56,7 @@ theorem exists_functionFieldMap_ramification_eq_one_at_unramified_stalk
   have fieldIntegral : Algebra.IsIntegral F E := isIntegral_along φ hint
   have hplace : ∀ (y : {q : Spec (CommRingCat.of K) ⟶ N.C // q ≫ N.toBase = 𝟙 _})
       (x : {q : Spec (CommRingCat.of K) ⟶ M.C // q ≫ M.toBase = 𝟙 _}),
-      y.1 ≫ π = x.1 → (N.pointEquivPlace y).restrict F = M.pointEquivPlace x := by
+      y.val ≫ π = x.val → (N.pointEquivPlace y).restrict F = M.pointEquivPlace x := by
     intro y x hxy
     have hc := hpoints (N.pointEquivPlace y)
     rw [Equiv.symm_apply_apply] at hc
@@ -67,25 +67,25 @@ theorem exists_functionFieldMap_ramification_eq_one_at_unramified_stalk
   intro w hu
   let y := N.pointEquivPlace.symm w
   let p := pointEquivClosedPoint N.toBase y
-  let stalkAlgebra : Algebra (M.C.presheaf.stalk (π.base p.1)) (N.C.presheaf.stalk p.1) :=
-    (π.stalkMap p.1).hom.toAlgebra
-  have stalkFiniteType : Algebra.EssFiniteType (M.C.presheaf.stalk (π.base p.1))
-      (N.C.presheaf.stalk p.1) := LocallyOfFiniteType.stalkMap π p.1
-  have stalkUnramified : Algebra.FormallyUnramified (M.C.presheaf.stalk (π.base p.1))
-      (N.C.presheaf.stalk p.1) := hu
+  let stalkAlgebra : Algebra (M.C.presheaf.stalk (π.base p.val)) (N.C.presheaf.stalk p.val) :=
+    (π.stalkMap p.val).hom.toAlgebra
+  have stalkFiniteType : Algebra.EssFiniteType (M.C.presheaf.stalk (π.base p.val))
+      (N.C.presheaf.stalk p.val) := LocallyOfFiniteType.stalkMap π p.val
+  have stalkUnramified : Algebra.FormallyUnramified (M.C.presheaf.stalk (π.base p.val))
+      (N.C.presheaf.stalk p.val) := hu
   have stalkLocal : IsLocalHom
-      (algebraMap (M.C.presheaf.stalk (π.base p.1)) (N.C.presheaf.stalk p.1)) :=
-    show IsLocalHom (π.stalkMap p.1).hom from inferInstance
+      (algebraMap (M.C.presheaf.stalk (π.base p.val)) (N.C.presheaf.stalk p.val)) :=
+    show IsLocalHom (π.stalkMap p.val).hom from inferInstance
   have hmap := Algebra.FormallyUnramified.map_maximalIdeal
-    (R := M.C.presheaf.stalk (π.base p.1)) (S := N.C.presheaf.stalk p.1)
+    (R := M.C.presheaf.stalk (π.base p.val)) (S := N.C.presheaf.stalk p.val)
   have he := CurveModel.map_stalkMap_maximalIdeal_eq_pow_ramificationIndex M N π hπ hplace y
-  have hdvr : IsDiscreteValuationRing (N.C.presheaf.stalk p.1) :=
-    SmoothOfRelativeDimension.isDiscreteValuationRing_stalk_of_isClosed N.toBase p.1 p.2
-  have hp : maximalIdeal (N.C.presheaf.stalk p.1) ^ w.ramificationIndex F =
-      maximalIdeal (N.C.presheaf.stalk p.1) ^ 1 := by
+  have hdvr : IsDiscreteValuationRing (N.C.presheaf.stalk p.val) :=
+    SmoothOfRelativeDimension.isDiscreteValuationRing_stalk_of_isClosed N.toBase p.val p.property
+  have hp : maximalIdeal (N.C.presheaf.stalk p.val) ^ w.ramificationIndex F =
+      maximalIdeal (N.C.presheaf.stalk p.val) ^ 1 := by
     rw [pow_one]
-    change (maximalIdeal (M.C.presheaf.stalk (π.base p.1))).map (π.stalkMap p.1).hom =
-      maximalIdeal (N.C.presheaf.stalk p.1) ^
+    change (maximalIdeal (M.C.presheaf.stalk (π.base p.val))).map (π.stalkMap p.val).hom =
+      maximalIdeal (N.C.presheaf.stalk p.val) ^
         (N.pointEquivPlace (N.pointEquivPlace.symm w)).ramificationIndex F at he
     rw [Equiv.apply_symm_apply] at he
     exact he.symm.trans hmap
@@ -105,8 +105,8 @@ theorem exists_functionFieldMap_unramified_of_finite_etale
     [IsFinite π] [Etale π] (hsurj : Function.Surjective π.base) :
     ∃ φ : F →ₐ[K] E, FiniteAlong K φ ∧ ∃ hint : φ.toRingHom.IsIntegral,
       (∀ w : Place K E,
-        (M.pointEquivPlace.symm (w.restrictAlong φ hint)).1 =
-          (N.pointEquivPlace.symm w).1 ≫ π) ∧
+        (M.pointEquivPlace.symm (w.restrictAlong φ hint)).val =
+          (N.pointEquivPlace.symm w).val ≫ π) ∧
       ∀ w : Place K E, w.ramificationIndexAlong φ = 1 := by
   obtain ⟨φ, hfin, hint, hpoints, hunram⟩ :=
     exists_functionFieldMap_ramification_eq_one_at_unramified_stalk M N π hπ hsurj

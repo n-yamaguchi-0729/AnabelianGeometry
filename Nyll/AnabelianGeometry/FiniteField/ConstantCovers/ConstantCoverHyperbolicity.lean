@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,7 +19,6 @@ public import Nyll.AlgebraicCurves.Geometry.AlgEquivFunctionFieldIso
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFEqAlgEquiv
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 
 /-!
 # Hyperbolicity of the original finite constant cover
@@ -150,17 +149,18 @@ variable [IsIntegral X] [IsProper c] [SmoothOfRelativeDimension 1 c]
 include κ in
 /-- The actual constant-cover genus is computed in the same prescribed
 closure as the original genus, using the iterated-pullback isomorphism. -/
-theorem constantCover_geometricGenus_eq : geometricGenus E cE = geometricGenus k c := by
+theorem constantCover_geometricGenus_eq :
+    SmoothProperCurve.geometricGenus E cE = SmoothProperCurve.geometricGenus k c := by
   let cstd := baseChange k c E
   let eC := Limits.pullbackSymmetry b c
-  have hCE : geometricGenus E cE = geometricGenus E cstd :=
+  have hCE : SmoothProperCurve.geometricGenus E cE = SmoothProperCurve.geometricGenus E cstd :=
     geometricGenus_eq_of_iso E cE cstd eC
       (Limits.pullbackSymmetry_hom_comp_snd b c)
   let e : Limits.pullback cstd (specMap E κ) ≅ Limits.pullback c (specMap k κ) :=
     Limits.pullbackLeftPullbackSndIso c (specMap k E) (specMap E κ) ≪≫
       Limits.pullback.congrHom rfl (constantCoverSpectrum_tower k E κ)
   have he : e.hom ≫ baseChange k c κ = baseChange E cstd κ := by
-    simp only [e, cstd, Iso.trans_hom, Category.assoc, baseChange,
+    simp only [e, cstd, Iso.trans_hom, Category.assoc, SmoothProperCurve.baseChange,
       Limits.pullback.congrHom_hom, Limits.pullback.map, Limits.pullback.lift_snd,
       Category.comp_id, Limits.pullbackLeftPullbackSndIso_hom_snd]
   let := (baseToFunctionField (baseChange E cstd κ)).toAlgebra
@@ -173,9 +173,9 @@ theorem constantCover_geometricGenus_eq : geometricGenus E cE = geometricGenus k
 /-- The hyperbolic inequality for the original affine curve remains the
 same inequality on the actual finite constant cover. -/
 theorem constantCover_hyperbolic_iff [IsOpenImmersion j] :
-    (0 < 2 * (geometricGenus E cE : ℤ) - 2 +
+    (0 < 2 * (SmoothProperCurve.geometricGenus E cE : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint E κ cE jE) : ℤ)) ↔
-    (0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c j) : ℤ)) := by
   rw [constantCover_geometricGenus_eq k E κ c,
     geometricBoundaryPoint_card_constantCover k E κ c j]
@@ -240,8 +240,8 @@ of the unchanged proper scheme. -/
 theorem geometricGenus_fieldIdentification [IsAlgClosed L]
     {C : Scheme.{u}} [IsIntegral C] (d : C ⟶ Spec (.of K₂))
     [IsProper d] [SmoothOfRelativeDimension 1 d] [GeometricallyIntegral d] :
-    geometricGenus K₁ (d ≫ Spec.map (CommRingCat.ofHom θ.toRingHom)) =
-      geometricGenus K₂ d := by
+    SmoothProperCurve.geometricGenus K₁ (d ≫ Spec.map (CommRingCat.ofHom θ.toRingHom)) =
+      SmoothProperCurve.geometricGenus K₂ d := by
   let β : Spec (.of K₂) ≅ Spec (.of K₁) := Scheme.Spec.mapIso θ.toCommRingCatIso.op
   let d₁ := d ≫ β.hom
   let b₁ := Spec.algebraMap K₁ L
@@ -289,11 +289,11 @@ theorem hyperbolic_fieldIdentification_iff [IsAlgClosed L]
     {C V : Scheme.{u}} [IsIntegral C] (d : C ⟶ Spec (.of K₂))
     [IsProper d] [SmoothOfRelativeDimension 1 d] [GeometricallyIntegral d]
     (i : V ⟶ C) :
-    (0 < 2 * (geometricGenus K₁
+    (0 < 2 * (SmoothProperCurve.geometricGenus K₁
         (d ≫ Spec.map (CommRingCat.ofHom θ.toRingHom)) : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint K₁ L
         (d ≫ Spec.map (CommRingCat.ofHom θ.toRingHom)) i) : ℤ)) ↔
-    (0 < 2 * (geometricGenus K₂ d : ℤ) - 2 +
+    (0 < 2 * (SmoothProperCurve.geometricGenus K₂ d : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint K₂ L d i) : ℤ)) := by
   rw [geometricGenus_fieldIdentification K₁ K₂ L θ hθ d,
     Nat.card_congr (geometricBoundaryPoint_fieldIdentificationEquiv K₁ K₂ L θ hθ d i)]
@@ -315,7 +315,7 @@ theorem geometricGenus_eq_genusFF_coefficientPullback
         (Limits.pullback.snd (Spec.algebraMap K L) d) dL
         (CategoryTheory.IsPullback.of_hasPullback (Spec.algebraMap K L) d).flip
     let _ : Algebra L Y.functionField := (baseToFunctionField dL).toAlgebra
-    geometricGenus K d = genusFF L Y.functionField := by
+    SmoothProperCurve.geometricGenus K d = genusFF L Y.functionField := by
   intro Y dL hI alg
   let J := Limits.pullbackSymmetry (Spec.algebraMap K L) d
   let : Algebra L (Limits.pullback d (specMap K L)).functionField :=
@@ -348,9 +348,9 @@ theorem hyperbolic_iff_of_marked_mixed
         (arithmeticFundamentalGroupHom K L (i₂ ≫ d₂) x₂) (e z) =
       ProCGroups.Abelian.MixedAbelianProSigma.arithmeticProjection sigma
         (arithmeticFundamentalGroupHom K L (i₁ ≫ d₁) x₁) z) :
-    (0 < 2 * (geometricGenus K d₁ : ℤ) - 2 +
+    (0 < 2 * (SmoothProperCurve.geometricGenus K d₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint K L d₁ i₁) : ℤ)) ↔
-    (0 < 2 * (geometricGenus K d₂ : ℤ) - 2 +
+    (0 < 2 * (SmoothProperCurve.geometricGenus K d₂ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint K L d₂ i₂) : ℤ)) := by
   let b := Spec.algebraMap K L
   let Y₁ := Limits.pullback b d₁
@@ -365,8 +365,12 @@ theorem hyperbolic_iff_of_marked_mixed
   let : IsIntegral Y₂ :=
     GeometricallyIntegral.geometrically_isIntegral (f := d₂) b
       (Limits.pullback.snd b d₂) c₂ (CategoryTheory.IsPullback.of_hasPullback b d₂).flip
+  have : Surjective (i₁ ≫ d₁) :=
+    ⟨fun y => ⟨Nonempty.some inferInstance, Subsingleton.elim _ y⟩⟩
   let : GeometricallyIntegral (i₁ ≫ d₁) :=
     GeometricallyIntegral.comp_of_isOpenImmersion i₁ d₁
+  have : Surjective (i₂ ≫ d₂) :=
+    ⟨fun y => ⟨Nonempty.some inferInstance, Subsingleton.elim _ y⟩⟩
   let : GeometricallyIntegral (i₂ ≫ d₂) :=
     GeometricallyIntegral.comp_of_isOpenImmersion i₂ d₂
   let : IsIntegral W₁ :=
@@ -408,9 +412,9 @@ theorem hyperbolic_iff_of_marked_mixed
     · exact (Nat.not_succ_le_self l) (heq ▸ hbound)
   have h := GeometricFundamentalGroup.hyperbolic_iff_of_affine_abelianization_equiv
     M₁ M₂ j₁ j₂ y₁ y₂ eAb n hn hprime.two_le
-  have hg₁ : geometricGenus K d₁ = genusFF L Y₁.functionField :=
+  have hg₁ : SmoothProperCurve.geometricGenus K d₁ = genusFF L Y₁.functionField :=
     geometricGenus_eq_genusFF_coefficientPullback K L d₁
-  have hg₂ : geometricGenus K d₂ = genusFF L Y₂.functionField :=
+  have hg₂ : SmoothProperCurve.geometricGenus K d₂ = genusFF L Y₂.functionField :=
     geometricGenus_eq_genusFF_coefficientPullback K L d₂
   have hr₁ : Nat.card (GeometricBoundaryPoint K L d₁ i₁) =
       Nat.card (M₁.openBoundaryPlaces j₁) :=
@@ -422,6 +426,8 @@ theorem hyperbolic_iff_of_marked_mixed
   exact h
 
 end MarkedMixedHyperbolicity
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 /-- A cohomological predicate for the specified field extension `κ/k`: one invertible finite
 H¹ group of the base change has more elements than its coefficient group. The definition itself
@@ -445,7 +451,7 @@ theorem geometricallyHyperbolicAffine_iff
     (c : C ⟶ Spec (.of k)) [IsProper c] [SmoothOfRelativeDimension 1 c]
     [GeometricallyIntegral c] (j : X ⟶ C) [IsOpenImmersion j] :
     GeometricallyHyperbolicAffine k κ (j ≫ c) ↔
-      0 < 2 * (geometricGenus k c : ℤ) - 2 +
+      0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
         (Nat.card (GeometricBoundaryPoint k κ c j) : ℤ) := by
   let b := Spec.algebraMap k κ
   let Cκ := Limits.pullback b c
@@ -454,6 +460,8 @@ theorem geometricallyHyperbolicAffine_iff
   have : IsIntegral Cκ :=
     GeometricallyIntegral.geometrically_isIntegral (f := c) b
       (Limits.pullback.snd b c) cκ (CategoryTheory.IsPullback.of_hasPullback b c).flip
+  have : Surjective (j ≫ c) :=
+    ⟨fun y => ⟨Nonempty.some inferInstance, Subsingleton.elim _ y⟩⟩
   have : GeometricallyIntegral (j ≫ c) := GeometricallyIntegral.comp_of_isOpenImmersion j c
   have : IsIntegral Xκ :=
     GeometricallyIntegral.geometrically_isIntegral (f := j ≫ c) b
@@ -470,12 +478,12 @@ theorem geometricallyHyperbolicAffine_iff
   let x := Xκ.genericExtensionMorphism Ω
   have hboundary : 0 < Nat.card (Mκ.openBoundaryPlaces jκ) :=
     GeometricFundamentalGroup.openBoundary_card_pos_of_isAffine Mκ jκ
-  have hg : geometricGenus k c = genusFF κ Cκ.functionField :=
+  have hg : SmoothProperCurve.geometricGenus k c = genusFF κ Cκ.functionField :=
     geometricGenus_eq_genusFF_coefficientPullback k κ c
   have hr : Nat.card (GeometricBoundaryPoint k κ c j) = Nat.card (Mκ.openBoundaryPlaces jκ) :=
     Nat.card_congr (geometricBoundaryPointEquiv_baseChangeBoundaryPlaces k κ c j)
   let d := 2 * genusFF κ Cκ.functionField + (Nat.card (Mκ.openBoundaryPlaces jκ) - 1)
-  have hd : 1 < d ↔ 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+  have hd : 1 < d ↔ 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c j) : ℤ) := by
     rw [hg, hr]
     dsimp only [d]

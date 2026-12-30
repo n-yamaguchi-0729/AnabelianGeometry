@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,8 @@ theorem proj_eq_zero_iff_exists_pow_zsmul (n : ℕ) (x : TateModule p M) :
     change ((p ^ n : ℕ) : ℤ) • (x : ℕ → M) (n + k) = (x : ℕ → M) k
     rw [Nat.add_comm n k, compat_pow]
   · rintro ⟨y, rfl⟩
-    rw [map_zsmul, torsionBy_proj]
+    rw [map_zsmul]
+    exact torsion y n
 
 /-- Projection to the subgroup annihilated by `p ^ n`. -/
 def torsionProjection (n : ℕ) :

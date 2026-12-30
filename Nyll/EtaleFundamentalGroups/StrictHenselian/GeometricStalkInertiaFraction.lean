@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.StrictStalkValuationActionCompletion
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.ResidueExactSequence
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # The original inertia and the exact geometric-stalk fraction field -/
 
@@ -29,8 +30,10 @@ theorem geometricStalk_fixed_iff_inertia
     (V : ValuationSubring Ω)
     [Algebra R V] [Algebra R Ω] [IsScalarTower R V Ω] [IsScalarTower R K Ω]
     [IsLocalHom (algebraMap R V)] :
-    let _ : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-    let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+    let _ : HenselianLocalRing V :=
+      (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) Ω).toHenselianLocalRing
+    let _ : IsAlgClosed (ResidueField V) :=
+      IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) Ω
     let δ := (residue V).comp (algebraMap R V)
     let _ : IsLocalHom δ := RingHom.isLocalHom_comp _ _
     let S := geometricStalk (Spec.map (CommRingCat.ofHom δ))
@@ -76,8 +79,10 @@ theorem exists_geometricStalk_inertiaFractionEquiv
     (V : ValuationSubring Ω)
     [Algebra R V] [Algebra R Ω] [IsScalarTower R V Ω] [IsScalarTower R K Ω]
     [IsLocalHom (algebraMap R V)] :
-    let _ : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-    let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+    let _ : HenselianLocalRing V :=
+      (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) Ω).toHenselianLocalRing
+    let _ : IsAlgClosed (ResidueField V) :=
+      IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) Ω
     let δ := (residue V).comp (algebraMap R V)
     let _ : IsLocalHom δ := RingHom.isLocalHom_comp _ _
     let S := geometricStalk (Spec.map (CommRingCat.ofHom δ))
@@ -119,7 +124,7 @@ theorem exists_geometricStalk_inertiaFractionEquiv
     rw [hz]
     exact (geometricStalk_fixed_iff_inertia R K Ω V (f s)).mpr ⟨s, rfl⟩ a
   let H : V.inertiaSubgroup K →* (Ω ≃ₐ[M] Ω) :=
-    { toFun := fun s => { (f s).toRingEquiv with commutes' := RingHom.congr_fun (hs s) }
+    { toFun := fun s => AlgEquiv.ofCommutes (f s).toRingEquiv (RingHom.congr_fun (hs s))
       map_one' := by ext z; rfl
       map_mul' := by intro x y; ext z; rfl }
   have hKj : ∃ b : K →+* M, jM.comp b = algebraMap K Ω := by
@@ -156,10 +161,10 @@ theorem exists_geometricStalk_inertiaFractionEquiv
       exact DFunLike.congr_fun he z
     · intro τ
       let τ' : Ω ≃ₐ[K] Ω :=
-        { τ.toRingEquiv with
-          commutes' := fun z =>
+        AlgEquiv.ofCommutes τ.toRingEquiv
+          fun z =>
             (congrArg τ (RingHom.congr_fun hb z).symm).trans
-              ((τ.commutes (b z)).trans (RingHom.congr_fun hb z)) }
+              ((τ.commutes (b z)).trans (RingHom.congr_fun hb z))
       have hfix (a : S) : τ' (j a) = j a := by
         rw [← hz a]
         exact τ.commutes (algebraMap S M a)

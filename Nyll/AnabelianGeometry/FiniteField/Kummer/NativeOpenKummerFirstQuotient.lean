@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,14 +54,14 @@ local notation "P" => ObjectProperty.FullSubcategory.obj
 /-- The specified Kummer function, as a unit in the actual function
 field of the original open curve. -/
 def openKummerFunctionUnit : X.functionFieldˣ :=
-  Units.map ((j.functionFieldMap hj).toMonoidHom.comp M.ffEquiv.toMonoidHom) w.val
+  Units.map ((j.denseFieldMap hj).toMonoidHom.comp M.ffEquiv.toMonoidHom) w.val
 
 omit [CompactSpace X] [IsOpenImmersion j] in
 /-- The retained generic unit is the original function through the
 actual open-immersion map. -/
 theorem openKummerFunctionUnit_val :
     (openKummerFunctionUnit k F M S w j hj : X.functionField) =
-      j.functionFieldMap hj (M.ffEquiv (w.val : F)) := rfl
+      j.denseFieldMap hj (M.ffEquiv (w.val : F)) := rfl
 
 /-- Full arithmetic monodromy on the actual normalized open Kummer
 cover factors through the original first quotient. -/
@@ -80,11 +80,11 @@ theorem openKummer_smul_eq_of_arithmeticFirstMk_eq
     change (e ((finiteScalarRoot k k u) • x)).val = _
     exact hscale (finiteScalarRoot k k u) x
   have hg : algebraMap X.functionField Ω
-      (j.functionFieldMap hj (M.ffEquiv (w.val : F))) ≠ 0 := by
+      (j.denseFieldMap hj (M.ffEquiv (w.val : F))) ≠ 0 := by
     intro hzero
     apply Units.ne_zero w.val
     apply M.ffEquiv.injective
-    apply (j.functionFieldMap hj).injective
+    apply (j.denseFieldMap hj).injective
     apply (algebraMap X.functionField Ω).injective
     simpa only [map_zero] using hzero
   have hnonzero (x : P) : (e x).val ≠ 0 := by
@@ -129,7 +129,7 @@ theorem openKummer_root_eq_of_fieldSource_firstMk_eq
         (fieldSourceAbsoluteGaloisHom X.functionField Ω
           (X.fromSpecStalk (genericPoint X)) τ))
     (r : Ω) (hr : r ^ Nat.card kˣ = algebraMap X.functionField Ω
-      (j.functionFieldMap hj (M.ffEquiv (w.val : F)))) : σ r = τ r := by
+      (j.denseFieldMap hj (M.ffEquiv (w.val : F)))) : σ r = τ r := by
   let aroot : MulAction (rootsOfUnity (n : ℕ) k) P :=
     kummerGeometricRootAction M S n w j hj hi hn xi
   obtain ⟨e, _hscale, hfield⟩ :=

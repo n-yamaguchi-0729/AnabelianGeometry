@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,18 +51,17 @@ theorem residueAbsoluteDegreeIn_restrictScalars_tower
   let ι : E →ₐ[k] Ω := IsScalarTower.toAlgHom k E Ω
   let E' : IntermediateField k Ω := ι.fieldRange
   let b : E ≃ₐ[k] E' := ι.equivFieldRange
-  have : FiniteDimensional k E' := Module.Finite.of_surjective
-    b.toLinearMap b.surjective
+  have : FiniteDimensional k E' := Module.Finite.equiv b.toLinearEquiv
   have : Finite E' := Finite.of_surjective b b.surjective
   let _ : Fintype E' := Fintype.ofFinite E'
   have hb (a : E) :
       (RingEquiv.refl Ω) (algebraMap E Ω a) = algebraMap E' Ω (b a) := rfl
   let σ' : Ω ≃ₐ[E'] Ω :=
-    { σ.toRingEquiv with
-      commutes' := fun a => by
+    AlgEquiv.ofCommutes σ.toRingEquiv
+      fun a => by
         obtain ⟨a, rfl⟩ := b.surjective a
         change σ (algebraMap E Ω a) = algebraMap E Ω a
-        exact σ.commutes a }
+        exact σ.commutes a
   have hdegree := residueAbsoluteDegreeIn_semilinear_conjugation
     E Ω b.toRingEquiv (RingEquiv.refl Ω) hb σ
   change residueAbsoluteDegreeIn E' Ω σ' = residueAbsoluteDegreeIn E Ω σ at hdegree
@@ -121,8 +120,8 @@ theorem absoluteConstantDegree_eq_fullConstantDegree_scaled
     absoluteConstantRestriction C K Ω σ
   let δk := δ.restrictScalars k
   let δ' : separableClosure k Ω ≃ₐ[k] separableClosure k Ω :=
-    { e.symm.trans (δk.toRingEquiv.trans e) with
-      commutes' := fun a => by
+    AlgEquiv.ofCommutes (e.symm.trans (δk.toRingEquiv.trans e))
+      fun a => by
         change e (δk (e.symm (algebraMap k (separableClosure k Ω) a))) =
           algebraMap k (separableClosure k Ω) a
         have hpre : e.symm (algebraMap k (separableClosure k Ω) a) =
@@ -132,7 +131,6 @@ theorem absoluteConstantDegree_eq_fullConstantDegree_scaled
           rfl
         rw [hpre, δk.commutes, he]
         rfl
-        }
   have hδ : δ' = absoluteConstantRestriction k K Ω σ := by
     apply AlgEquiv.ext
     intro x

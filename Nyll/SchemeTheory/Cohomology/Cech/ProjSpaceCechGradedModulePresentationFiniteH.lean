@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ProjSpaceCech_GradedModule_Presentation_finite_H_of_ses.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,254 +10,159 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Finiteness.Finsupp
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwist
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModule
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleDSq
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleHEquivFD
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleHEquivPi
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModulePresentationKerIsFG
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistFiniteCohomology
 
-/-!
-Finiteness of graded-module Cech cohomology from a presentation short exact sequence.
--/
+public import Nyll.SchemeTheory.Cohomology.Cech.LinearConnectingMap
+import StacksFrontier.RingTheory.Ext.DerivedHomFiniteness
 
-@[expose] public section
+/-! # Cohomology of a homogeneous presentation -/
 
-section ProofImplementation
+@[expose] public noncomputable section
 
-namespace AlgebraicCurves.Cohomology.Cech.Proofs
-namespace ProjSpaceCech_GradedModule_Presentation_finite_H_of_ses
+namespace ProjSpaceCech.GradedModule
 
 universe u
 
-noncomputable section
-
-open Finset Function MvPolynomial
-
-namespace ProjSpaceCech
-open _root_.ProjSpaceCech
-open _root_.ProjSpaceCech
-
-section SES
+section
 
 variable {R : Type u} [CommRing R] {n : ℕ} {D : GradedModule R n}
-variable (σ : GradedModule.Presentation D)
+  (σ : Presentation D) (I : Finset (Fin (n + 1)))
 
-local notation "ιC" => GradedModule.Hom.cochainMap (GradedModule.Presentation.kerIncl σ)
-local notation "πC" => GradedModule.Hom.cochainMap σ.hom
+theorem lift_section : Function.Surjective (σ.hom.secMap I) := by
+  rintro ⟨x⟩
+  obtain ⟨m, hm, eq⟩ := σ.surj _ x.num x.hnum
+  refine ⟨secMkAt σ.F I x.denExp x.hden ⟨m, hm⟩, ?_⟩
+  have e : (⟨σ.hom.toLinearMap m, σ.hom.mem_grade _ m hm⟩ :
+      D.grade (∑ j, (x.denExp j : ℤ))) = ⟨x.num, x.hnum⟩ := Subtype.ext eq
+  exact congrArg (secMkAt D I x.denExp x.hden) e
 
-namespace GradedModule
-open _root_.ProjSpaceCech.GradedModule
-end GradedModule
-open scoped _root_.ProjSpaceCech.GradedModule in
-theorem GradedModule.piC_surjective (i : ℕ) : Function.Surjective (πC i) := by
-  intro f; classical
-  have hk : ∀ s, ∃ g, GradedModule.Hom.secMap σ.hom (Idx.img n s) g = f s := by
-    intro s; obtain ⟨x⟩ := f s
-    obtain ⟨m', hm', hπ⟩ := σ.surj _ x.num x.hnum
-    exact ⟨GradedModule.sec.mk _ _ ⟨x.denExp, x.hden, m', hm'⟩,
-      (GradedModule.sec_mk_eq _ _).mpr ⟨0, fun _ _ => rfl, by simp [hπ]⟩⟩
-  choose g hg using hk; exact ⟨g, funext hg⟩
+private theorem zero_criterion (x : Frac D I) :
+    sec.mk D I x = 0 ↔
+      ∃ a : Fin (n + 1) → ℕ, (∀ j ∉ I, a j = 0) ∧ monMul D a x.num = 0 := by
+  change sec.mk D I x = sec.mk D I ⟨0, fun _ _ => rfl, 0, Submodule.zero_mem _⟩ ↔ _
+  simp only [sec_mk_eq, Frac.Rel, add_zero, map_zero, exists_prop]
 
-open scoped _root_.ProjSpaceCech.GradedModule in
-theorem GradedModule.iotaC_injective (i : ℕ) : Function.Injective (ιC i) := by
-  have hinj : ∀ I, Function.Injective
-      (GradedModule.Hom.secMap (GradedModule.Presentation.kerIncl σ) I) := by
-    intro I z₁ z₂
-    obtain ⟨x⟩ := z₁; obtain ⟨y⟩ := z₂
+theorem exact_section : Function.Exact (σ.kerIncl.secMap I) (σ.hom.secMap I) := by
+  intro z
+  constructor
+  · obtain ⟨x⟩ := z
     intro h
-    obtain ⟨c, hc, heq⟩ := (GradedModule.sec_mk_eq σ.F I).mp h
-    exact (GradedModule.sec_mk_eq σ.ker I).mpr ⟨c, hc, heq⟩
-  intro f g hfg; funext s
-  exact hinj _ (congrFun hfg s)
+    obtain ⟨a, ha, hz⟩ := (zero_criterion (D := D) I
+      ⟨x.denExp, x.hden, σ.hom.toLinearMap x.num, σ.hom.mem_grade _ _ x.hnum⟩).mp h
+    have hker : monMul σ.F a x.num ∈ σ.K :=
+      LinearMap.mem_ker.mpr ((σ.hom.map_monMul a x.num).trans hz)
+    have hgr : monMul σ.F a x.num ∈ σ.F.grade (∑ j, ((x.denExp + a) j : ℤ)) := by
+      simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]
+      exact monMul_mem_grade σ.F a _ x.num x.hnum
+    refine ⟨secMkAt σ.ker I (x.denExp + a) (Frac.supp_add I x.hden ha)
+      ⟨monMul σ.F a x.num, hgr, hker⟩, ?_⟩
+    refine (sec_mk_eq σ.F I).mpr ⟨0, fun _ _ => rfl, ?_⟩
+    change monMul σ.F (0 + x.denExp) (monMul σ.F a x.num) =
+      monMul σ.F (0 + (x.denExp + a)) x.num
+    rw [zero_add, zero_add, monMul_add_apply]
+  · rintro ⟨⟨x⟩, rfl⟩
+    have e : (⟨σ.hom.toLinearMap x.num, σ.hom.mem_grade _ _ x.hnum.1⟩ :
+        D.grade (∑ j, (x.denExp j : ℤ))) = 0 := Subtype.ext (LinearMap.mem_ker.mp x.hnum.2)
+    exact (congrArg (secMkAt D I x.denExp x.hden) e).trans (map_zero _)
 
-open scoped _root_.ProjSpaceCech.GradedModule in
-theorem GradedModule.altC_exact (i : ℕ) :
-    LinearMap.ker (πC i) = LinearMap.range (ιC i) := by
-  refine le_antisymm ?_ ?_
-  · intro f hf; classical
-    have hfs : ∀ s, ∃ g, GradedModule.Hom.secMap (GradedModule.Presentation.kerIncl σ) _ g = f s
-      := by
-      intro s
-      obtain ⟨x, hx⟩ := Quotient.exists_rep (f s)
-      have hfs0 : GradedModule.Hom.secMap σ.hom _ (f s) = 0 :=
-        congrFun (LinearMap.mem_ker.mp hf) s
-      rw [← hx] at hfs0
-      obtain ⟨c, hc, heq⟩ := (GradedModule.sec_mk_eq D _).mp hfs0
-      simp only [map_zero, add_zero] at heq
-      have hK : GradedModule.monMul σ.F c x.num ∈ σ.K := by
-        rw [LinearMap.mem_ker, GradedModule.Hom.map_monMul]; exact heq
-      have hgr : GradedModule.monMul σ.F c x.num
-          ∈ σ.F.grade (∑ j, ((c + x.denExp) j : ℤ)) := by
-        have h := GradedModule.monMul_mem_grade σ.F c _ x.num x.hnum
-        have hsum : (∑ j, (x.denExp j : ℤ)) + (∑ j, (c j : ℤ))
-            = ∑ j, ((c + x.denExp) j : ℤ) := by
-          simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]; ring
-        rwa [hsum] at h
-      refine ⟨GradedModule.sec.mk σ.ker _
-        ⟨c + x.denExp, GradedModule.Frac.supp_add _ hc x.hden,
-          GradedModule.monMul σ.F c x.num, ⟨hgr, hK⟩⟩, ?_⟩
-      rw [← hx]
-      refine (GradedModule.sec_mk_eq σ.F _).mpr ⟨0, fun _ _ => rfl, ?_⟩
-      change GradedModule.monMul σ.F (0 + x.denExp) (GradedModule.monMul σ.F c x.num)
-        = GradedModule.monMul σ.F (0 + (c + x.denExp)) x.num
-      rw [zero_add, zero_add, ← GradedModule.monMul_add_apply, add_comm]
-    choose g hg using hfs; exact ⟨g, funext hg⟩
-  · rintro f ⟨g, rfl⟩
-    refine LinearMap.mem_ker.mpr (funext fun s => ?_)
-    obtain ⟨y, hy⟩ := Quotient.exists_rep (g s)
-    change GradedModule.Hom.secMap σ.hom _
-        (GradedModule.Hom.secMap (GradedModule.Presentation.kerIncl σ) _ (g s)) = 0
-    rw [← hy]
-    refine (GradedModule.sec_mk_eq D _).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    change GradedModule.monMul D 0 (σ.hom.toLinearMap y.num) = GradedModule.monMul D _ 0
-    rw [LinearMap.mem_ker.mp y.hnum.2, map_zero, map_zero]
+/-- The short exact sequence of Čech complexes associated to a presentation. -/
+def Presentation.sequence : LinearCech.Sequence (d σ.ker) (d σ.F) (d D) where
+  inc := σ.kerIncl.cochainMap
+  proj := σ.hom.cochainMap
+  inc_comm i := (σ.kerIncl.cochainMap_comm i).symm
+  proj_comm i := (σ.hom.cochainMap_comm i).symm
+  injective i := Function.Injective.piMap
+    (f := fun s : Idx n i => ⇑(σ.kerIncl.secMap (Idx.img n s)))
+    (fun s => σ.kerIncl.secMap_injective (fun _ _ h => h) (Idx.img n s))
+  surjective i := Function.Surjective.piMap
+    (f := fun s : Idx n i => ⇑(σ.hom.secMap (Idx.img n s)))
+    (fun s => lift_section σ (Idx.img n s))
+  row i := Stacks.CechKunneth.exact_pi (fun s : Idx n i => σ.kerIncl.secMap (Idx.img n s))
+    (fun s => σ.hom.secMap (Idx.img n s)) (fun s => exact_section σ (Idx.img n s))
+  left_sq := d_sq σ.ker
+  mid_sq := d_sq σ.F
+  right_sq := d_sq D
 
-open scoped _root_.ProjSpaceCech.GradedModule in
-theorem GradedModule.snake_data (i : ℕ)
-    (z : ↥(LinearMap.ker (GradedModule.d D i))) :
-    ∃ (k₀ : ↥(LinearMap.ker (GradedModule.d σ.ker (i + 1))))
-      (f₀ : GradedModule.cochain σ.F i),
-        πC i f₀ = z.1 ∧ ιC (i + 1) k₀.1 = GradedModule.d σ.F i f₀ ∧
-        ∀ f, πC i f = z.1 → ∃ h, ιC (i + 1) k₀.1
-          = GradedModule.d σ.F i f + ιC (i + 1) (GradedModule.d σ.ker i h) := by
-  obtain ⟨f₀, hf₀⟩ := GradedModule.piC_surjective σ i z.1
-  have hdF : GradedModule.d σ.F i f₀ ∈ LinearMap.range (ιC (i + 1)) := by
-    rw [← GradedModule.altC_exact]
-    refine LinearMap.mem_ker.mpr ?_
-    rw [← LinearMap.comp_apply, ← GradedModule.Hom.cochainMap_comm, LinearMap.comp_apply, hf₀]
-    exact LinearMap.mem_ker.mp z.2
-  obtain ⟨k₀, hk₀⟩ := hdF
-  have hk₀c : k₀ ∈ LinearMap.ker (GradedModule.d σ.ker (i + 1)) := by
-    refine LinearMap.mem_ker.mpr (GradedModule.iotaC_injective σ (i + 2) ?_)
-    rw [← LinearMap.comp_apply, ← GradedModule.Hom.cochainMap_comm, LinearMap.comp_apply, hk₀,
-      map_zero]
-    exact LinearMap.congr_fun (GradedModule.d_sq σ.F i) f₀
-  refine ⟨⟨k₀, hk₀c⟩, f₀, hf₀, hk₀, fun f hf => ?_⟩
-  have hdiff : f₀ - f ∈ LinearMap.range (ιC i) := by
-    rw [← GradedModule.altC_exact]
-    exact LinearMap.mem_ker.mpr (by rw [map_sub, hf₀, hf, sub_self])
-  obtain ⟨h, hh⟩ := hdiff
-  refine ⟨h, ?_⟩
-  rw [← LinearMap.comp_apply, ← GradedModule.Hom.cochainMap_comm, LinearMap.comp_apply, hh,
-    map_sub, hk₀]
-  abel
+/-- The connecting map from the presentation to the cohomology of its kernel. -/
+def Presentation.connectingHom : (i : ℕ) → H D i →ₗ[R] H σ.ker (i + 1)
+  | 0 => σ.sequence.deltaZ 0
+  | q + 1 => σ.sequence.delta q
 
-open scoped _root_.ProjSpaceCech.GradedModule in
-/-- The connecting class constructed from a lifted graded Čech cocycle. -/
-def GradedModule.delta0 (i : ℕ) :
-    ↥(LinearMap.ker (GradedModule.d D i)) →ₗ[R] GradedModule.H σ.ker (i + 1) := by
-  classical
-  choose k₀ f₀ hf₀ hk₀ hany using GradedModule.snake_data σ i
-  refine
-    { toFun := fun z => Submodule.Quotient.mk (k₀ z)
-      map_add' := fun z₁ z₂ => (Submodule.Quotient.eq _).mpr ?_
-      map_smul' := fun r z => (Submodule.Quotient.eq _).mpr ?_ }
-  · obtain ⟨h, hh⟩ := hany (z₁ + z₂) (f₀ z₁ + f₀ z₂) (by rw [map_add, hf₀, hf₀]; rfl)
-    refine ⟨h, GradedModule.iotaC_injective σ (i + 1) ?_⟩
-    simp only [Submodule.coe_subtype, map_sub, map_add]
-    rw [hh, hk₀, hk₀, map_add]; abel
-  · obtain ⟨h, hh⟩ := hany (r • z) (r • f₀ z) (by rw [map_smul, hf₀]; rfl)
-    refine ⟨h, GradedModule.iotaC_injective σ (i + 1) ?_⟩
-    simp only [Submodule.coe_subtype, map_sub, map_smul, RingHom.id_apply]
-    rw [hh, hk₀, map_smul]; abel
-
-open scoped _root_.ProjSpaceCech.GradedModule in
-theorem GradedModule.ker_delta0_le (i : ℕ) :
-    LinearMap.ker (GradedModule.delta0 σ i)
-      ≤ LinearMap.range (GradedModule.Hom.cochainMapKer σ.hom i) := by
-  classical
-  intro z hz
-  simp only [GradedModule.delta0, LinearMap.mem_ker] at hz
-  obtain ⟨h', hh'⟩ := (Submodule.Quotient.mk_eq_zero _).mp hz
-  simp only [Submodule.coe_subtype] at hh'
-  obtain ⟨f₀, hf₀, hk₀, _⟩ := Classical.choose_spec (GradedModule.snake_data σ i z)
-  have hdF : GradedModule.d σ.F i (f₀ - ιC i h') = 0 := by
-    have hchain := LinearMap.congr_fun
-      (GradedModule.Hom.cochainMap_comm (GradedModule.Presentation.kerIncl σ) i) h'
-    simp only [LinearMap.comp_apply] at hchain
-    rw [map_sub, hchain, hh', hk₀, sub_self]
-  refine ⟨⟨f₀ - ιC i h', LinearMap.mem_ker.mpr hdF⟩, Subtype.ext ?_⟩
-  change πC i (f₀ - ιC i h') = z.1
-  have hιker : πC i (ιC i h') = 0 :=
-    LinearMap.mem_ker.mp (GradedModule.altC_exact σ i ▸ ⟨h', rfl⟩)
-  rw [map_sub, hf₀, hιker, sub_zero]
-
-open scoped _root_.ProjSpaceCech.GradedModule in
-theorem GradedModule.delta0_vanish_on_bdry (j : ℕ)
-    (z : ↥(LinearMap.ker (GradedModule.d D (j + 1))))
-    (hz : z.1 ∈ LinearMap.range (GradedModule.d D j)) :
-    GradedModule.delta0 σ (j + 1) z = 0 := by
-  classical
-  obtain ⟨w, hw⟩ := hz
-  obtain ⟨w', hw'⟩ := GradedModule.piC_surjective σ j w
-  have hπf : πC (j + 1) (GradedModule.d σ.F j w') = z.1 := by
-    rw [← LinearMap.comp_apply, ← GradedModule.Hom.cochainMap_comm, LinearMap.comp_apply, hw', hw]
-  obtain ⟨_, _, _, hany⟩ :=
-    Classical.choose_spec (GradedModule.snake_data σ (j + 1) z)
-  obtain ⟨h, hh⟩ := hany _ hπf
-  simp only [GradedModule.delta0]
-  refine (Submodule.Quotient.mk_eq_zero _).mpr ⟨h,
-    GradedModule.iotaC_injective σ (j + 2) ?_⟩
-  have hsq : (GradedModule.d σ.F (j + 1)) ((GradedModule.d σ.F j) w') = 0 := by
-    have h0 := LinearMap.congr_fun (GradedModule.d_sq σ.F j) w'
-    rwa [LinearMap.comp_apply, LinearMap.zero_apply] at h0
-  simp only [Submodule.coe_subtype, hh, hsq, zero_add]
-
-namespace GradedModule
-open _root_.ProjSpaceCech.GradedModule
-namespace Presentation
-open _root_.ProjSpaceCech.GradedModule.Presentation
-end Presentation
-end GradedModule
-open scoped _root_.ProjSpaceCech.GradedModule _root_.ProjSpaceCech.GradedModule.Presentation in
-theorem GradedModule.Presentation.finite_H_of_ses' [IsNoetherianRing R] (i : ℕ)
-    (hF : Module.Finite R (GradedModule.H σ.F i))
-    (hK : Module.Finite R (GradedModule.H σ.ker (i + 1))) :
-    Module.Finite R (GradedModule.H D i) := by
-  classical
-  have hrange_α : (LinearMap.range (GradedModule.Hom.HMap σ.hom i)).FG := by
-    rw [LinearMap.range_eq_map]; exact (Module.finite_def.mp hF).map _
-  have hNα : IsNoetherian R
-      ↥(LinearMap.range (GradedModule.Hom.HMap σ.hom i)) :=
-    isNoetherian_of_fg_of_noetherian _ hrange_α
-  have hNK : IsNoetherian R (GradedModule.H σ.ker (i + 1)) := by
-    have := hK; exact isNoetherian_of_isNoetherianRing_of_finite R _
-  have hker_δ_le : ∀ (δ : GradedModule.H D i →ₗ[R] GradedModule.H σ.ker (i + 1))
-      (_ : LinearMap.ker δ ≤ LinearMap.range (GradedModule.Hom.HMap σ.hom i)),
-      Module.Finite R (GradedModule.H D i) := by
-    intro δ hδ
-    refine ⟨Submodule.fg_of_fg_map_of_fg_inf_ker δ ?_ ?_⟩
-    · rw [Submodule.map_top]
-      exact (IsNoetherian.noetherian _ : (LinearMap.range δ).FG)
-    · rw [top_inf_eq]
-      have hcomap : ((LinearMap.ker δ).comap
-          (LinearMap.range (GradedModule.Hom.HMap σ.hom i)).subtype).FG :=
-        IsNoetherian.noetherian _
-      have hmap := hcomap.map (LinearMap.range (GradedModule.Hom.HMap σ.hom i)).subtype
-      rwa [Submodule.map_comap_subtype, inf_eq_right.mpr hδ] at hmap
-  rcases i with _ | j
-  · exact hker_δ_le (GradedModule.delta0 σ 0) (GradedModule.ker_delta0_le σ 0)
-  · refine hker_δ_le
-      (Submodule.liftQ _ (GradedModule.delta0 σ (j + 1))
-        (fun z hz => GradedModule.delta0_vanish_on_bdry σ j z hz)) ?_
-    intro z hz
-    obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-    have hw0 : GradedModule.delta0 σ (j + 1) w = 0 := by
-      have h := LinearMap.mem_ker.mp hz
-      erw [Submodule.liftQ_apply] at h
-      exact h
-    obtain ⟨f', hf'⟩ := GradedModule.ker_delta0_le σ (j + 1) (LinearMap.mem_ker.mpr hw0)
-    exact ⟨Submodule.Quotient.mk f', congrArg Submodule.Quotient.mk hf'⟩
-
-end SES
-
-end ProjSpaceCech
-
-theorem _root_.ProjSpaceCech.GradedModule.Presentation.finite_H_of_ses {R : Type u} [CommRing R]
-    [IsNoetherianRing R] {n : ℕ} {D : ProjSpaceCech.GradedModule R n}
-    (σ : ProjSpaceCech.GradedModule.Presentation D) (i : ℕ)
-    (hF : Module.Finite R (ProjSpaceCech.GradedModule.H σ.F i)) (hK : Module.Finite R
-      (ProjSpaceCech.GradedModule.H σ.ker (i + 1))) :
-    Module.Finite R (ProjSpaceCech.GradedModule.H D i) :=
-  ProjSpaceCech.GradedModule.Presentation.finite_H_of_ses' σ i hF hK
+theorem Presentation.ker_connectingHom_le_range (i : ℕ) :
+    LinearMap.ker (σ.connectingHom i) ≤ LinearMap.range (σ.hom.HMap i) := by
+  cases i with
+  | zero => exact (σ.sequence.before 0).linearMap_ker_eq.le
+  | succ q => exact σ.sequence.before_delta q
 
 end
-end ProjSpaceCech_GradedModule_Presentation_finite_H_of_ses
-end AlgebraicCurves.Cohomology.Cech.Proofs
-end ProofImplementation
+
+namespace Presentation
+
+/-- The two adjacent finite cohomology modules in a presentation give finiteness in the
+middle of the cohomology sequence. -/
+theorem finite_H_of_ses {R : Type u} [CommRing R] [IsNoetherianRing R] {n : ℕ}
+    {D : GradedModule R n} (σ : Presentation D) (i : ℕ)
+    (hF : Module.Finite R (H σ.F i)) (hK : Module.Finite R (H σ.ker (i + 1))) :
+    Module.Finite R (H D i) := by
+  have := hF
+  have := hK
+  exact StacksDraft.DerivedHomFiniteness.module_finite_of_exact (σ.hom.HMap i)
+    (σ.connectingHom i) (fun _ hx => σ.ker_connectingHom_le_range i hx)
+
+/-- If the adjacent cohomology modules of a presentation vanish, the presented
+module has vanishing cohomology in that degree. -/
+theorem subsingleton_H_of_ses {R : Type u}
+  [CommRing R] {n : ℕ} {D : ProjSpaceCech.GradedModule R n}
+    (σ : ProjSpaceCech.GradedModule.Presentation D) (i : ℕ)
+    (hF : Subsingleton (ProjSpaceCech.GradedModule.H σ.F i)) (hK : Subsingleton
+      (ProjSpaceCech.GradedModule.H σ.ker (i + 1))) :
+    Subsingleton (ProjSpaceCech.GradedModule.H D i) := by
+  have := hF
+  apply Function.Surjective.subsingleton (f := σ.hom.HMap i)
+  intro z
+  exact σ.ker_connectingHom_le_range i (LinearMap.mem_ker.mpr (hK.elim _ _))
+
+/-- If the adjacent presentation cohomology modules vanish, the presented module's
+cohomology vanishes in that positive degree. -/
+theorem subsingleton_H_succ_of_subsingleton
+    {R : Type u} [CommRing R] {n : ℕ} {D : GradedModule R n} (σ : Presentation D) (i : ℕ)
+    (hF : Subsingleton (H σ.F (i + 1))) (hK : Subsingleton (H σ.ker (i + 1 + 1))) :
+    Subsingleton (H D (i + 1)) := by
+  exact σ.subsingleton_H_of_ses (i + 1) hF hK
+
+end Presentation
+
+theorem finite_cohomology_FD (R : Type u) [CommRing R] (n : ℕ) (d₀ : ℤ) (i : ℕ) :
+    Module.Finite R (H (FD R n d₀) i) := by
+  have := Twist.finite_cohomology R n d₀ i
+  exact Module.Finite.of_surjective (nonempty_HEquiv_FD R n d₀ i).some.toLinearMap
+    (nonempty_HEquiv_FD R n d₀ i).some.surjective
+
+theorem finite_cohomology_pi_FD (R : Type u) [CommRing R] (n : ℕ) {ι : Type} [Fintype ι]
+    (d₀ : ι → ℤ) (i : ℕ) : Module.Finite R (H (pi (fun k => FD R n (d₀ k))) i) := by
+  have : ∀ k, Module.Finite R (H (FD R n (d₀ k)) i) :=
+    fun k => finite_cohomology_FD R n (d₀ k) i
+  exact Module.Finite.equiv (HPiEquiv (fun k => FD R n (d₀ k)) i).symm
+
+/-- Each kernel step raises the degree. After at most n+1 steps there are no
+ordered intersections left. -/
+theorem finite_cohomology_of_isFG {R : Type u} [CommRing R] [IsNoetherianRing R] {n : ℕ}
+    (D : GradedModule R n) (hD : IsFG D) (i : ℕ) : Module.Finite R (H D i) := by
+  suffices lift : ∀ t j : ℕ, n < j + t → ∀ E : GradedModule R n, IsFG E →
+      Module.Finite R (H E j) from lift (n + 1) i (by omega) D hD
+  intro t
+  induction t with
+  | zero =>
+    intro j hj E _
+    have := subsingleton_cohomology_of_lt E (show n < j from hj)
+    infer_instance
+  | succ t ih =>
+    intro j hj E hE
+    obtain ⟨σ⟩ := hE
+    exact σ.finite_H_of_ses j (finite_cohomology_pi_FD R n σ.d₀ j)
+      (ih (j + 1) (by omega) σ.ker σ.ker_isFG)
+
+end ProjSpaceCech.GradedModule

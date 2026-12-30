@@ -78,7 +78,8 @@ theorem absoluteGenericGaloisToFundamentalGroup_eq_fieldSourceAbsoluteGaloisHom
   intro σ
   have hgen : U.genericExtensionMorphism U.functionField =
       U.fromSpecStalk (genericPoint U) := by
-    simp [Scheme.genericExtensionMorphism]
+    simp only [Scheme.genericExtensionMorphism, Algebra.algebraMap_self, CommRingCat.ofHom_id,
+      Spec.map_id, Category.id_comp]
   have hiso : absoluteGenericFiberIso U Ω =
       eqToIso (congrArg fiber
         (congrArg (fun q : Spec (.of U.functionField) ⟶ U =>

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ theorem isGeometric_transport_iff
     (s : ArithmeticSection π G)
     (ρ : π₁ᵉᵗ(U.genericExtensionMorphism Ω) →ₜ* P) :
     (s.transport e he).IsGeometric j Ω
-        ((ContinuousMonoidHom.toContinuousMonoidHom e).comp ρ) ↔
+        ((ContinuousMonoidHom.ofClass e).comp ρ) ↔
       s.IsGeometric j Ω ρ := by
   unfold IsGeometric
   apply exists_congr
@@ -166,10 +166,7 @@ end GeometricPoint
 
 section ConstantCover
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{uGeom}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 variable (k κ Ω : Type uGeom) [Field k] [Field κ] [Field Ω]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]

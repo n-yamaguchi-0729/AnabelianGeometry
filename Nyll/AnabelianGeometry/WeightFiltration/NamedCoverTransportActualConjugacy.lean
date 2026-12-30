@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,7 +32,7 @@ variable
     (j₁ : X₁ ⟶ M.C) [IsOpenImmersion j₁] (hj₁ : DenseRange j₁)
     [Algebra F X₁.functionField]
     (hfield₁ : algebraMap F X₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M.ffEquiv.toRingHom)
+      (j₁.denseFieldMap hj₁).comp M.ffEquiv.toRingHom)
     {Ω₁ : Type} [Field Ω₁] [Algebra X₁.functionField Ω₁] [Algebra F Ω₁]
     [IsScalarTower F X₁.functionField Ω₁]
     [IsSepClosed Ω₁] [IsSepClosure X₁.functionField Ω₁] [IsSepClosure F Ω₁]
@@ -48,7 +48,7 @@ variable
     (j₂ : X₂ ⟶ M.C) [IsOpenImmersion j₂] (hj₂ : DenseRange j₂)
     [Algebra F X₂.functionField]
     (hfield₂ : algebraMap F X₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M.ffEquiv.toRingHom)
+      (j₂.denseFieldMap hj₂).comp M.ffEquiv.toRingHom)
     {Ω₂ : Type} [Field Ω₂] [Algebra X₂.functionField Ω₂] [Algebra F Ω₂]
     [IsScalarTower F X₂.functionField Ω₂]
     [IsSepClosed Ω₂] [IsSepClosure X₂.functionField Ω₂] [IsSepClosure F Ω₂]
@@ -72,7 +72,7 @@ theorem exists_namedCoverTransport_of_actualInertiaConjugacy
     (i₀ : M.openBoundaryPlaces j₂) :
     let : NeZero (n : ℕ) := ⟨n.ne_zero⟩
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-    letI : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+    let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     let ξ₁ := Spec.map (CommRingCat.ofHom (algebraMap X₁.functionField Ω₁)) ≫
       X₁.fromSpecStalk (genericPoint X₁)
     let ξ₂ := Spec.map (CommRingCat.ofHom (algebraMap X₂.functionField Ω₂)) ≫
@@ -85,9 +85,9 @@ theorem exists_namedCoverTransport_of_actualInertiaConjugacy
       n ws j₁ hj₁ (M.place_not_mem_openBoundaryPlaces j₁) hn ξ₁
     let yt := CurveModel.OpenKummer.kummerEtaleClass M (M.openBoundaryPlaces j₂)
       n wt j₂ hj₂ (M.place_not_mem_openBoundaryPlaces j₂) hn ξ₂
-    letI := CurveModel.OpenKummer.kummerGeometricRootTorsor M (M.openBoundaryPlaces j₁)
+    let _ := CurveModel.OpenKummer.kummerGeometricRootTorsor M (M.openBoundaryPlaces j₁)
       n ws j₁ hj₁ (M.place_not_mem_openBoundaryPlaces j₁) hn ξ₁
-    letI := CurveModel.OpenKummer.kummerGeometricRootAction_commutes M
+    let _ := CurveModel.OpenKummer.kummerGeometricRootAction_commutes M
       (M.openBoundaryPlaces j₁) n ws j₁ hj₁ (M.place_not_mem_openBoundaryPlaces j₁) hn ξ₁
     ∀ (α : Aut Fs ≃ₜ* Aut Ft),
       (∀ p, ∃ a : Aut Ft,
@@ -110,13 +110,7 @@ theorem exists_namedCoverTransport_of_actualInertiaConjugacy
           ∀ (g : Aut Ft) x, f (g • x) = g • f x := by
   let : Fintype (M.openBoundaryPlaces j₁) := (M.openBoundaryPlaces_finite j₁).fintype
   let : Fintype (M.openBoundaryPlaces j₂) := (M.openBoundaryPlaces_finite j₂).fintype
-  intro nn topology ξ₁ ξ₂ Fs Ft U ys yt
-  let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
-  let := CurveModel.OpenKummer.kummerGeometricRootTorsor M (M.openBoundaryPlaces j₁)
-    n ws j₁ hj₁ (M.place_not_mem_openBoundaryPlaces j₁) hn ξ₁
-  let := CurveModel.OpenKummer.kummerGeometricRootAction_commutes M
-    (M.openBoundaryPlaces j₁) n ws j₁ hj₁ (M.place_not_mem_openBoundaryPlaces j₁) hn ξ₁
-  intro α hI hres
+  intro nn topology discrete ξ₁ ξ₂ Fs Ft U ys yt torsor commute α hI hres
   let c := fun p => (boundaryPlaceInertiaHom M j₁ hj₁ hfield₁ Q₁ (e p)).toMonoidHom
   refine exists_coverTransport_equiv_namedKummerPower M j₂ hj₂ hfield₂ Q₂
     n hn hg wt Fs U i₀ α c ?_ ?_ ?_

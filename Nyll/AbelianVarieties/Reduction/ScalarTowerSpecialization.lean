@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,9 +34,9 @@ theorem AbelianSchemePropertyBundle.baseChange_algebra (hA : AbelianSchemeProper
     intro K _ y Z fst snd h
     let : IsIntegral Z := hGI.geometrically_isIntegral y fst snd h
     infer_instance⟩
-  exact ⟨smooth_isStableUnderBaseChange.of_isPullback (IsPullback.of_hasPullback f i) hA.smooth,
+  exact ⟨⟨smooth_isStableUnderBaseChange.of_isPullback (IsPullback.of_hasPullback f i) hA.smooth,
     IsProper.isStableUnderBaseChange.of_isPullback (IsPullback.of_hasPullback f i) hA.proper,
-    fun y ↦ (Limits.pullback.snd f i).isConnected_preimage_singleton y,
+    fun y ↦ (Limits.pullback.snd f i).isConnected_preimage_singleton y⟩,
     hA.hasGroupLaw.map fun G ↦ G.baseChange i⟩
 
 namespace RelativeGroupLaw
@@ -55,6 +55,9 @@ local notation "ι" => Spec.algebraMap R S
 local notation "Gₛ" => G.baseChange ι
 local notation "hₛ" => IsCommutative.baseChange ι hc
 local notation "κ" => IsLocalRing.ResidueField V
+
+local instance : IsProper (baseChangeStr ι f) :=
+  inferInstanceAs (IsProper (pullback.snd f ι))
 
 /-- Changing the base of the group scheme commutes with the literal reduction
 through a valuation ring of the common geometric coefficient field. -/

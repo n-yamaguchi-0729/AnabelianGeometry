@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.CompletedOriginalGeometricComparison
-public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.GenericMixedArithmeticLift
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.AbelianActions.SelectedMarkingAbelianCoefficientAction
 
 /-! # The mixed and abelian comparison at aligned points -/
 
@@ -22,28 +22,6 @@ open ProCGroups ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 open AnabelianGeometry.ArithmeticIsomorphisms AnabelianGeometry.GeometricFundamentalGroup
 
 namespace AnabelianGeometry.WeightFiltration
-
-private theorem geometricAbelianMap_of_selectedMarking
-    (k K : Type) [Field k] [Field K] [Algebra k K] [IsSepClosure k K] [IsSepClosed K]
-    {X : Scheme} [IsIntegral X] [CompactSpace X] [QuasiSeparatedSpace X] (f : X ⟶ Spec (.of k))
-    [IsIntegral (pullback (Spec.algebraMap k K) f : Scheme)]
-    (m : TameGenericMarking k K f) :
-    let U := pullback (Spec.algebraMap k K) f
-    let Ω := SeparableClosure X.functionField
-    let _ : Algebra U.functionField Ω := m.fieldAlgebra
-    let x := U.genericExtensionMorphism Ω
-    ∀ (σ : Gal(K/k)) (t : fiber (x ≫ (coefficientBaseChangeIso k K f σ).hom) ≅ fiber x) z,
-      geometricAbelianMap x x (coefficientBaseChangeIso k K f σ).hom t z =
-        geometricAbelianGaloisAction k K X f x σ⁻¹ z := by
-  intro U Ω hAlg x σ t z
-  let _ : IsSepClosure U.functionField Ω := m.geometricClosure
-  let _ : Algebra K Ω := m.geometricAlgebra
-  let _ : Algebra k Ω := m.baseAlgebra
-  let _ : IsScalarTower k K Ω := m.coefficientTower
-  have hbase : (x ≫ pullback.snd (Spec.algebraMap k K) f) ≫ f = Spec.algebraMap k Ω :=
-    (congrArg (· ≫ f) m.overOriginal).trans m.overBase
-  exact coefficientAbelianMap_of_alignedGenericPoint k K f x rfl m.overCoefficient hbase
-    (m.aligned_overGeometricProjection k K f hbase) σ t z
 
 /-- A Cartesian projection of actual aligned geometric fibres identifies the
 mixed and fully abelian geometric groups and transports the inertia action.
@@ -93,9 +71,9 @@ theorem exists_descendedOriginalAlignedGeometricComparison
           geometricAbelianGaloisAction k K X f y σ (A z)) ∧
       ∀ (a : U ⟶ U) (b : V ⟶ V), a ≫ P = P ≫ b →
         ∀ (s : fiber (x ≫ a) ≅ fiber x) (t : fiber (y ≫ b) ≅ fiber y),
-        let da := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+        let da := (ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
           (fundamentalGroupHom a x)
-        let db := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        let db := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom b y)
         ∃ z, ∀ v, M (MixedAbelianProSigma.map sigma da v) =
           z * MixedAbelianProSigma.map sigma db (M v) * z⁻¹ := by
@@ -126,8 +104,8 @@ theorem exists_descendedOriginalAlignedGeometricComparison
   obtain ⟨t⟩ := nonempty_fiber_iso (y ≫ G) y
   have hh := (hAct F G (hCompat τ⁻¹ σ⁻¹ hinv).symm s t).1 z
   change A (geometricAbelianMap x x F s z) = geometricAbelianMap y y G t (A z) at hh
-  rw [geometricAbelianMap_of_selectedMarking E L g mₑ,
-    geometricAbelianMap_of_selectedMarking k K f mₖ, inv_inv, inv_inv] at hh
+  rw [geometricAbelianMap_of_tameGenericMarking E L g mₑ,
+    geometricAbelianMap_of_tameGenericMarking k K f mₖ, inv_inv, inv_inv] at hh
   exact hh
 
 end AnabelianGeometry.WeightFiltration

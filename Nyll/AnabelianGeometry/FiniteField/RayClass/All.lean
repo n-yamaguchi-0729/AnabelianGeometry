@@ -6,11 +6,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.AnabelianGeometry.FiniteField.RayClass.CompatibleStageDescent
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantPointStageGeometry
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStageClosedBaseTower
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStageNativeCoordinatesTransfer
-public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStageOrderDescent
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStagePointPlaceConjugation
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStagePointPlaceRestriction
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStagePointPlaces
@@ -40,9 +38,7 @@ public import Nyll.AnabelianGeometry.FiniteField.RayClass.ConstantStageRayTransi
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.FirstRayReconstruction
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.GenericFirstRayReconstruction
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.GenericMarkedRayReconstruction
-public import Nyll.AnabelianGeometry.FiniteField.RayClass.MarkedRayReconstruction
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.NativeRayCompatibilityStatements
-public import Nyll.AnabelianGeometry.FiniteField.RayClass.NativeRayCoordinateSquare
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.NativeRayTransferSquare
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.NativeRestrictedRayTransfer
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.RayFunctionFieldData

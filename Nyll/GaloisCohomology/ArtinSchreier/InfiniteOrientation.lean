@@ -29,7 +29,7 @@ theorem exists_infinite_formalHilbert90_orientation_of_character
   have hF : FormalHilbert90 (1 : Orientation p Gal(AlgebraicClosure K/K)) := by
     apply formalHilbert90_absolute_of_charP p K
     intro σ
-    rw [ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one, map_one]
+    rw [FunLike.coe_one, Pi.one_apply, Units.val_one, map_one]
   obtain ⟨ν, hν⟩ := exists_surjective_padic_character_of_formalHilbert90_trivial hF χ hχ
   obtain ⟨φ, hφ, hmod⟩ := PadicInt.exists_infinite_principal_unit_character p
   let θ : Orientation p Gal(AlgebraicClosure K/K) := φ.comp ν
@@ -52,7 +52,7 @@ theorem exists_infinite_formalHilbert90_orientation_of_artinSchreier
       p (K := K) (Ω := SeparableClosure K) hAS
   let e := ValuationTheory.Completion.separableClosureAutContinuousEquiv K
   let χ : Gal(AlgebraicClosure K/K) →ₜ* Multiplicative (ZMod p) :=
-    χsep.comp (e : Gal(AlgebraicClosure K/K) →ₜ* Gal(SeparableClosure K/K))
+    χsep.comp (ContinuousMonoidHom.ofClass e)
   have hχ : ∃ σ : Gal(AlgebraicClosure K/K), χ σ ≠ 1 := by
     obtain ⟨σ, hσ⟩ := e.surjective σsep
     exact ⟨σ, by change χsep (e σ) ≠ 1; rw [hσ]; exact hσsep⟩

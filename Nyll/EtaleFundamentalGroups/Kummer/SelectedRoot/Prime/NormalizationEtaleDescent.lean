@@ -6,14 +6,15 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.RegularRing.GlobalDimension
 public import Nyll.EtaleFundamentalGroups.Completions.DVR.IntegralExtensionEtaleDescent
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.UniformizerNormalizationEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.RootTensor.EtalePrescribedExponent
 public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.Refinement.NormalizationLocal
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.Completion
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.NormalizationEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.StandardCompletionField
 public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BaseRingEquiv
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoRegularRing
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Torsion.Field
@@ -37,6 +38,8 @@ noncomputable section
 
 open scoped TensorProduct
 
+attribute [-instance] instAlgebraAtPrimeFractionRing
+
 namespace EtaleFundamentalGroups.Kummer
 
 open Polynomial
@@ -52,7 +55,7 @@ theorem spanSingletonIsPrime
 
 attribute [local instance] spanSingletonIsPrime
 
-/-- The selected-root completion algebra uses the literal right tensor inclusion.
+/-- The completion maps from both tensor factors agree on the base ring.
 This computation is checked before entering the larger descent proof. -/
 private theorem selectedRootCompletion_algebraMap
     {R : Type uR} [CommRing R] [IsDomain R] [IsRegularRing R]
@@ -66,9 +69,10 @@ private theorem selectedRootCompletion_algebraMap
       (prime_adjoinRoot_root_of_prime hN hp)
     let V := Localization.AtPrime P
     let : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        R p hp
+      (localizationAtSpan_dvr_and_prime R p hp).1
+    let : IsDomain V := inferInstanceAs (IsDomain (Localization.AtPrime P))
     let K := FractionRing V
+    let : IsFractionRing V K := inferInstance
     let Vhat := standardDVFCompletionValuationSubring V K
     let : Algebra V Vhat :=
       standardDVFCompletionValuationSubringAlgebra V K
@@ -80,178 +84,92 @@ private theorem selectedRootCompletion_algebraMap
       Localization.AtPrime.algebraOfLiesOver P q
     let : Algebra (Localization.AtPrime q) Rhat :=
       adjoinRootLocalizationAtRootPrimeCompletionAlgebra hN hp
-    ∀ w : Localization.AtPrime q,
-      adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv hN hp
-          ((Algebra.TensorProduct.includeRight :
-            Localization.AtPrime q →ₐ[V] Vhat ⊗[V] Localization.AtPrime q) w) =
-        algebraMap (Localization.AtPrime q) Rhat w := by
-  intro P D q hP hq V hV K Vhat aVVhat pV pHat Rhat hqP aVW aWRhat w
-  rfl
+    ∀ v : V, algebraMap Vhat Rhat (algebraMap V Vhat v) =
+      algebraMap (Localization.AtPrime q) Rhat (algebraMap V (Localization.AtPrime q) v) := by
+  intro P D q hP hq V hV hDomainV K hK Vhat aVVhat pV pHat Rhat hqP aVW aWRhat v
+  let W := Localization.AtPrime q
+  let T := Vhat ⊗[V] W
+  let inLeft : Vhat →ₐ[V] T := Algebra.TensorProduct.includeLeft
+  let inRight : W →ₐ[V] T := Algebra.TensorProduct.includeRight
+  let e : T ≃ₐ[Vhat] Rhat := adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv hN hp
+  exact (e.commutes (algebraMap V Vhat v)).symm.trans
+    (congrArg e ((inLeft.commutes v).trans (inRight.commutes v).symm))
 
-/-- A finite separable normalization is etale when all its standard completed
-local factors are etale. The normalization properties needed to form those
-factors are constructed here, before the supplied factor proof is applied. -/
-private theorem integralClosure_etale_of_completedFactors
-    (W : Type uR) (K : Type uC) (M : Type uL)
-    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W]
-    [Field K] [Algebra W K] [IsFractionRing W K]
-    [Field M] [Algebra K M] [Algebra W M] [IsScalarTower W K M]
-    [FiniteDimensional K M] [Algebra.IsSeparable K M]
-    (hlocal :
-      let Croot := integralClosure W M
-      ∀ [IsFractionRing Croot M] [IsDedekindDomain Croot]
-        [Module.IsTorsionFree W Croot] [Module.Finite W Croot],
-      let pRoot := IsLocalRing.maximalIdeal W
-      let Hw := standardDVFCompletionCompleteDVF W K
-      let What := Hw.valuationSubring
-      let Aroot := fun Q : pRoot.primesOver Croot =>
-        completedPrimeValuationSubring (L := M) Q
-      let : Algebra W What := standardDVFCompletionValuationSubringAlgebra W K
-      let : ∀ Q, Algebra What (Aroot Q) := fun Q =>
-        completedPrimeValuationSubringCompletionAlgebra
-          (V := W) (C := Croot) (K := K) (L := M) Q
-      ∀ Q, Algebra.Etale What (Aroot Q)) :
-    Algebra.Etale W (integralClosure W M) := by
-  let Croot := integralClosure W M
-  let : IsFractionRing Croot M :=
-    IsIntegralClosure.isFractionRing_of_finite_extension W K M Croot
-  let : IsDedekindDomain Croot :=
-    IsIntegralClosure.isDedekindDomain W K M Croot
-  let : Module.IsTorsionFree W M := by
-    let : Module.IsTorsionFree K M :=
-      DivisionSemiring.to_moduleIsTorsionFree (𝕜 := K) (M := M)
-    exact Module.IsTorsionFree.trans_faithfulSMul W K M
-  let : Module.IsTorsionFree W Croot := IsIntegralClosure.isTorsionFree W M
-  let : Module.Finite W Croot := IsIntegralClosure.finite W K M Croot
-  exact etale_of_completedPrimeValuationSubring_etale
-    (V := W) (C := Croot) (K := K) (L := M) hlocal
+private theorem completionTower_apply
+    {V K A B C D : Type*} [CommRing V] [CommRing K] [CommRing A]
+    [CommRing B] [CommRing C] [CommRing D]
+    [Algebra V K] [Algebra V A] [Algebra V B] [Algebra K B] [Algebra A B]
+    [Algebra A C] [Algebra A D] [Algebra B D] [Algebra C D]
+    [IsScalarTower V K B] [IsScalarTower V A B]
+    [IsScalarTower A B D] [IsScalarTower A C D] (v : V) :
+    algebraMap B D (algebraMap K B (algebraMap V K v)) =
+      algebraMap C D (algebraMap A C (algebraMap V A v)) := by
+  rw [← IsScalarTower.algebraMap_apply V K B,
+    IsScalarTower.algebraMap_apply V A B, ← IsScalarTower.algebraMap_apply A B D,
+    IsScalarTower.algebraMap_apply A C D]
 
-/-- Transport completed tensor components along an equivalence of the completed
-base rings, and descend their normalization etaleness to the original DVR.
-The fraction-field lift, chosen component, and compatible quotient map are
-constructed here from the given base equivalence. -/
-private theorem integralClosure_etale_of_completedTensorTransport
-    (W : Type uR) (K : Type uC) (M : Type uL)
-    (Rhat : Type uB) (Fhat : Type uF)
-    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W]
-    [Field K] [Algebra W K] [IsFractionRing W K]
-    [Field M] [Algebra K M] [Algebra W M] [IsScalarTower W K M]
-    [FiniteDimensional K M] [Algebra.IsSeparable K M]
-    [CommRing Rhat] [Algebra W Rhat]
-    [Field Fhat] [Algebra Rhat Fhat] [IsFractionRing Rhat Fhat]
-    [Algebra W Fhat] [IsScalarTower W Rhat Fhat]
-    [Algebra K Fhat] [IsScalarTower W K Fhat]
-    (eBase :
-      let Hw := standardDVFCompletionCompleteDVF W K
-      let What := Hw.valuationSubring
-      let : Algebra W What := standardDVFCompletionValuationSubringAlgebra W K
-      What ≃ₐ[W] Rhat)
-    (hlocal : ∀ (qF : Ideal (Fhat ⊗[K] M)) [qF.IsMaximal],
-      let : Algebra Rhat (GenericTensorFieldComponent qF) :=
-        genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) qF
-      Algebra.Etale Rhat (integralClosure Rhat (GenericTensorFieldComponent qF))) :
-    Algebra.Etale W (integralClosure W M) := by
-  classical
-  apply integralClosure_etale_of_completedFactors W K M
-  intro Croot hCrootFraction hCrootDedekind hCrootTorsion hCrootFinite
-    pRoot Hw What Aroot wWhatAlgebra completedAlgebras Qroot
-  let Lhat := standardDVFCompletionField W K
-  let : IsLocalHom (R := W) (S := What) (F := W →+* What)
-      (algebraMap W What) :=
-    standardDVRToCompletion_isLocalHom W K
-  let : Module.FaithfullyFlat W What :=
-    standardDVRCompletionValuationSubring_faithfullyFlat (V := W) (K := K)
-  let kLhatAlgebra : Algebra K Lhat := standardDVFCompletionAlgebra W K
-  let wLhatAlgebra : Algebra W Lhat :=
-    standardDVFCompletionBaseAlgebra (V := W) (K := K)
-  let : SMul K Lhat := kLhatAlgebra.toSMul
-  let : Module K Lhat := kLhatAlgebra.toModule
-  let : SMul W Lhat := wLhatAlgebra.toSMul
-  let : Module W Lhat := wLhatAlgebra.toModule
-  let : IsScalarTower W K Lhat :=
-    standardDVFCompletion_isScalarTower (V := W) (K := K)
-  let whatLhatAlgebra : Algebra What Lhat :=
-    Algebra.ofSubsemiring Hw.valuation.valuationSubring
-  let : SMul What Lhat := whatLhatAlgebra.toSMul
-  let : IsScalarTower W What Lhat :=
-    standardDVRCompletionValuationSubring_isScalarTower (V := W) (K := K)
-  let hmaxW : (IsLocalRing.maximalIdeal W).map (algebraMap W What) =
-      IsLocalRing.maximalIdeal What :=
-    standardDVRToCompletion_maximalIdeal_map_eq W K
-  let hresW : Function.Bijective
-      (IsLocalRing.ResidueField.map (algebraMap W What)) :=
-    standardDVRToCompletion_residueFieldMap_bijective W K
-  let qstd : Ideal (Lhat ⊗[K] M) := completedGenericTensorChosenIdeal
-    (R := W) (R' := What) (C := Croot) (K := K) (L := M)
-    (K' := Lhat) hmaxW hresW Qroot.1
-  let : qstd.IsMaximal :=
-    completedGenericTensorChosenIdeal_isMaximal
-      (R := W) (R' := What) (C := Croot) (K := K) (L := M)
-      (K' := Lhat) hmaxW hresW Qroot.1
-  let hFrac : IsFractionRing What Lhat :=
-    Hw.toDVF.valuationSubring_isFractionRing
-  let eField : Lhat ≃ₐ[K] Fhat :=
-    IsFractionRing.fieldEquivOfAlgEquiv K Lhat Fhat eBase
-  let : IsScalarTower K K Lhat :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let : IsScalarTower K K Fhat :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let eTensor : (Lhat ⊗[K] M) ≃ₐ[K] (Fhat ⊗[K] M) :=
-    Algebra.TensorProduct.congr eField (AlgEquiv.refl : M ≃ₐ[K] M)
-  let qF : Ideal (Fhat ⊗[K] M) := qstd.map eTensor.toRingEquiv
-  let : qF.IsMaximal :=
-    (inferInstance : qstd.IsMaximal).map_bijective
-      (f := eTensor.toRingEquiv) eTensor.bijective
-  let eQuot : GenericTensorFieldComponent qstd ≃ₐ[K]
-      GenericTensorFieldComponent qF :=
-    Ideal.quotientEquivAlg qstd qF eTensor rfl
-  let Pstd := GenericTensorFieldComponent qstd
-  let PqF := GenericTensorFieldComponent qF
-  let : Algebra Rhat PqF :=
-    genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) qF
-  have hRoot : Algebra.Etale Rhat (integralClosure Rhat PqF) := hlocal qF
-  have heQuot (z : Lhat) :
-      eQuot (algebraMap Lhat Pstd z) =
-        algebraMap Fhat PqF (eField z) := by
-    change Ideal.Quotient.mk qF
-        (eTensor ((Algebra.TensorProduct.includeLeft :
-          Lhat →ₐ[K] Lhat ⊗[K] M) z)) =
-      Ideal.Quotient.mk qF
-        ((Algebra.TensorProduct.includeLeft :
-          Fhat →ₐ[K] Fhat ⊗[K] M) (eField z))
-    apply congrArg (Ideal.Quotient.mk qF)
-    change (Algebra.TensorProduct.congr eField
-        (AlgEquiv.refl : M ≃ₐ[K] M)) (z ⊗ₜ[K] (1 : M)) =
-      eField z ⊗ₜ[K] (1 : M)
-    exact Algebra.TensorProduct.map_tmul
-      (eField : Lhat →ₐ[K] Fhat) (AlgHom.id K M) z 1
-  have hcompat : eQuot.toRingEquiv.toRingHom.comp (algebraMap What Pstd) =
-      (algebraMap Rhat PqF).comp eBase.toRingEquiv.toRingHom := by
-    apply RingHom.ext
-    intro x
-    change eQuot (algebraMap What Pstd x) = algebraMap Rhat PqF (eBase x)
-    calc
-      eQuot (algebraMap What Pstd x) =
-          algebraMap Fhat PqF (eField (algebraMap What Lhat x)) :=
-        heQuot (algebraMap What Lhat x)
-      _ = algebraMap Fhat PqF (algebraMap Rhat Fhat (eBase x)) :=
-        congrArg (algebraMap Fhat PqF)
-          (IsFractionRing.fieldEquivOfAlgEquiv_algebraMap K Lhat Fhat eBase x)
-      _ = algebraMap Rhat PqF (eBase x) := rfl
-  have hStd : Algebra.Etale What (integralClosure What Pstd) :=
-    integralClosure_etale_of_baseAndAmbientEquiv
-      eBase.toRingEquiv eQuot.toRingEquiv hcompat hRoot
-  let eChosen : integralClosure What Pstd ≃ₐ[What] Aroot Qroot :=
-    completedGenericTensorChosenIntegralClosureAlgEquiv
-      (V := W) (C := Croot) (K := K) (L := M) Qroot
-  exact Algebra.Etale.of_equiv eChosen
+/-- The two factorizations through the completed fields agree because they
+agree on the base of the fraction field. -/
+private theorem completionTower_of_agreement
+    {V K A B W E C D : Type*}
+    [CommRing V] [Field K] [CommRing A] [CommRing B]
+    [CommRing W] [CommRing E] [CommRing C] [Field D]
+    [Algebra V K] [IsFractionRing V K]
+    [Algebra V A] [Algebra V B] [Algebra K B] [Algebra A B]
+    [Algebra A C] [Algebra A D] [Algebra B D] [Algebra C D]
+    [IsScalarTower V K B] [IsScalarTower V A B]
+    [IsScalarTower A B D] [IsScalarTower A C D]
+    [Algebra V W] [Algebra V E] [Algebra K E] [Algebra W E]
+    [Algebra W C] [Algebra W D] [Algebra E D]
+    [IsScalarTower V K E] [IsScalarTower V W E]
+    [IsScalarTower W E D] [IsScalarTower W C D]
+    [Algebra K D] [IsScalarTower K B D]
+    (h : ∀ v : V, algebraMap A C (algebraMap V A v) =
+      algebraMap W C (algebraMap V W v)) :
+    IsScalarTower K E D := by
+  apply IsScalarTower.of_algebraMap_eq'
+  apply IsFractionRing.ringHom_ext (A := V)
+  intro v
+  rw [IsScalarTower.algebraMap_apply K B D, RingHom.comp_apply]
+  exact (completionTower_apply (K := K) (A := A) (B := B) (C := C) (D := D) v).trans
+    ((congrArg (algebraMap C D) (h v)).trans
+      (completionTower_apply (K := K) (A := W) (B := E) (C := C) (D := D) v).symm)
+
+private theorem etale_refined_component
+    {K : Type*} {Kroot : Type*} {Fhat : Type*} {L : Type*} {Rhat : Type*}
+    [Field K] [Field Kroot] [Field Fhat] [Field L]
+    [CommRing Rhat] [Algebra K Kroot] [Algebra Kroot Fhat] [Algebra K Fhat]
+    [IsScalarTower K Kroot Fhat] [Algebra K L] [Algebra Rhat Fhat]
+    (m : Ideal (Kroot ⊗[K] L)) [m.IsMaximal]
+    (h : ∀ (n : Ideal (Fhat ⊗[K] L)) [n.IsMaximal],
+      let : Algebra Rhat (GenericTensorFieldComponent n) :=
+        genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) n
+      Algebra.Etale Rhat (integralClosure Rhat (GenericTensorFieldComponent n)))
+    (qF : Ideal (Fhat ⊗[Kroot] GenericTensorFieldComponent m)) [qF.IsMaximal] :
+    let : Algebra Rhat (GenericTensorFieldComponent qF) :=
+      genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) qF
+    Algebra.Etale Rhat (integralClosure Rhat (GenericTensorFieldComponent qF)) := by
+  intro rhatPqFAlgebra
+  let n : Ideal (Fhat ⊗[K] L) := genericTensorRefineChosenComponentIdeal
+    (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
+  let : n.IsMaximal :=
+    genericTensorRefineChosenComponentIdeal_isMaximal
+      (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
+  let Pn := GenericTensorFieldComponent n
+  let : Algebra Rhat Pn :=
+    genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) n
+  have hRoot : Algebra.Etale Rhat (integralClosure Rhat Pn) := h n
+  let eNormalization : integralClosure Rhat Pn ≃ₐ[Rhat]
+      integralClosure Rhat (GenericTensorFieldComponent qF) :=
+    genericTensorRefineChosenComponentIntegralClosureAlgEquiv
+      (B := Rhat) (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
+  exact Algebra.Etale.of_equiv eNormalization
 
 /-- If every ramification index over the original DVR divides `N`, then the
 normalization of the selected-root DVR in every fixed post-root generic
 tensor component is etale. -/
 theorem integralClosure_selectedRootPrime_genericTensorComponent_etale_of_ramification_dvd
     {R : Type uR} [CommRing R] [IsDomain R] [IsRegularLocalRing R]
-    (hdim : ringKrullDim R = ((2 : ℕ∞) : WithBot ℕ∞))
     {N : ℕ} (hN : 0 < N) {p : R} [hp : Fact (Prime p)]
     {C : Type uC} [CommRing C] [IsDedekindDomain C]
     [Algebra (Localization.AtPrime (Ideal.span ({p} : Set R))) C]
@@ -271,14 +189,14 @@ theorem integralClosure_selectedRootPrime_genericTensorComponent_etale_of_ramifi
       (FractionRing (Localization.AtPrime (Ideal.span ({p} : Set R)))) L]
     (hdiv : ∀ Q : (IsLocalRing.maximalIdeal
         (Localization.AtPrime (Ideal.span ({p} : Set R)))).primesOver C,
-      Q.1.ramificationIdx
+      Q.val.ramificationIdx
         (Localization.AtPrime (Ideal.span ({p} : Set R))) ∣ N)
     (hCharZero : CharZero
       (Localization.AtPrime (Ideal.span ({p} : Set R)) ⧸
         IsLocalRing.maximalIdeal
           (Localization.AtPrime (Ideal.span ({p} : Set R))))) :
     let : IsRegularRing R :=
-      EtaleFundamentalGroups.isRegularRing_of_isRegularLocalRing_dimension_two hdim
+      ((IsLocalRing.isRegularRing_tfae (R := R)).out 1 3).mp (inferInstance : IsRegularLocalRing R)
     let P := Ideal.span ({p} : Set R)
     let D := AdjoinRoot (X ^ N - Polynomial.C p)
     let q := Ideal.span
@@ -289,20 +207,20 @@ theorem integralClosure_selectedRootPrime_genericTensorComponent_etale_of_ramifi
     let : q.LiesOver P := span_root_liesOver_span_radicand hN hp.out
     let V := Localization.AtPrime P
     let : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        R p hp.out
+      (localizationAtSpan_dvr_and_prime R p hp.out).1
     let K := FractionRing V
+    let : IsFractionRing V K := inferInstance
     let pV := algebraMap R V p
     let Rn := AdjoinRoot (X ^ N - Polynomial.C pV)
     let W := Localization.AtPrime q
     let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
-    let : IsDomain W := adjoinRootLocalizationAtRootPrime_isDomain hN hp.out
+    let : IsDomain W := (adjoinRootLocalizationAtRootPrime_dvr hN hp.out).choose
     let : IsDiscreteValuationRing W :=
-      adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing hN hp.out
+      (adjoinRootLocalizationAtRootPrime_dvr hN hp.out).choose_spec
     let eLocal : Rn ≃ₐ[V] W :=
       adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp.out
     let : Module.Free V Rn :=
-      (Polynomial.monic_X_pow_sub_C pV hN.ne').free_adjoinRoot
+      @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ pV _ ⟨hN.ne'⟩
     let : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
     let Kroot := FractionRing W
     let : FaithfulSMul V W := inferInstance
@@ -315,7 +233,7 @@ theorem integralClosure_selectedRootPrime_genericTensorComponent_etale_of_ramifi
         genericTensorFieldComponentLeftScalarAlgebra (R := W) m
       Algebra.Etale W (integralClosure W M) := by
   classical
-  intro hRegular P D q hP hq hqP V hV K pV Rn W aVW hDomainW hDvrW eLocal
+  intro hRegular P D q hP hq hqP V hV K hK pV Rn W aVW hDomainW hDvrW eLocal
     hFreeRn hFreeW Kroot hFaithVW hFaithVKroot aKKroot
   let : IsScalarTower V K Kroot :=
     FractionRing.isScalarTower_liftAlgebra V Kroot
@@ -374,7 +292,6 @@ theorem integralClosure_selectedRootPrime_genericTensorComponent_etale_of_ramifi
       (fun _x : K => rfl)
   let : FiniteDimensional Khat Fhat :=
     pureRadicalFractionField_finiteDimensional hN pHat
-      (completeDVFUniformizer_prime H pHat hpHat)
   let : Algebra W Rhat :=
     adjoinRootLocalizationAtRootPrimeCompletionAlgebra hN hp.out
   let : Module.FaithfullyFlat W Rhat :=
@@ -386,90 +303,17 @@ theorem integralClosure_selectedRootPrime_genericTensorComponent_etale_of_ramifi
   let : SMul Kroot Fhat := krootFhatAlgebra.toSMul
   let : IsScalarTower W Kroot Fhat :=
     FractionRing.isScalarTower_liftAlgebra W Fhat
-  let : IsScalarTower K Kroot Fhat := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro x
-    have hMaps : algebraMap K Fhat =
-        (algebraMap Kroot Fhat).comp (algebraMap K Kroot) := by
-      apply IsFractionRing.ringHom_ext (A := V)
-      intro v
-      change algebraMap Khat Fhat
-          (algebraMap K Khat (algebraMap V K v)) =
-        algebraMap Kroot Fhat
-          (algebraMap K Kroot (algebraMap V K v))
-      have hLeft :
-          algebraMap Khat Fhat (algebraMap K Khat (algebraMap V K v)) =
-            algebraMap Rhat Fhat
-              (algebraMap Vhat Rhat (algebraMap V Vhat v)) := by
-        calc
-          _ = algebraMap Khat Fhat (algebraMap V Khat v) :=
-            congrArg (algebraMap Khat Fhat)
-              (IsScalarTower.algebraMap_apply V K Khat v).symm
-          _ = algebraMap Khat Fhat
-                (algebraMap Vhat Khat (algebraMap V Vhat v)) :=
-            congrArg (algebraMap Khat Fhat)
-              (IsScalarTower.algebraMap_apply V Vhat Khat v)
-          _ = algebraMap Vhat Fhat (algebraMap V Vhat v) :=
-            (IsScalarTower.algebraMap_apply Vhat Khat Fhat _).symm
-          _ = algebraMap Rhat Fhat
-                (algebraMap Vhat Rhat (algebraMap V Vhat v)) :=
-            IsScalarTower.algebraMap_apply Vhat Rhat Fhat _
-      have hRight :
-          algebraMap Kroot Fhat (algebraMap K Kroot (algebraMap V K v)) =
-            algebraMap Rhat Fhat
-              (algebraMap W Rhat (algebraMap V W v)) := by
-        calc
-          _ = algebraMap Kroot Fhat (algebraMap V Kroot v) :=
-            congrArg (algebraMap Kroot Fhat)
-              (IsScalarTower.algebraMap_apply V K Kroot v).symm
-          _ = algebraMap Kroot Fhat
-                (algebraMap W Kroot (algebraMap V W v)) :=
-            congrArg (algebraMap Kroot Fhat)
-              (IsScalarTower.algebraMap_apply V W Kroot v)
-          _ = algebraMap W Fhat (algebraMap V W v) :=
-            (IsScalarTower.algebraMap_apply W Kroot Fhat _).symm
-          _ = algebraMap Rhat Fhat
-                (algebraMap W Rhat (algebraMap V W v)) :=
-            IsScalarTower.algebraMap_apply W Rhat Fhat _
-      let T := Vhat ⊗[V] W
-      let inLeft : Vhat →ₐ[V] T := Algebra.TensorProduct.includeLeft
-      let inRight : W →ₐ[V] T := Algebra.TensorProduct.includeRight
-      let eCompletion : T ≃ₐ[Vhat] Rhat :=
-        adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv hN hp.out
-      have hVRhat :
-          algebraMap Vhat Rhat (algebraMap V Vhat v) =
-            algebraMap W Rhat (algebraMap V W v) := by
-        calc
-          algebraMap Vhat Rhat (algebraMap V Vhat v) =
-              eCompletion (inLeft (algebraMap V Vhat v)) :=
-            (eCompletion.commutes _).symm
-          _ = eCompletion (inRight (algebraMap V W v)) :=
-            congrArg eCompletion ((inLeft.commutes v).trans (inRight.commutes v).symm)
-          _ = algebraMap W Rhat (algebraMap V W v) :=
-            selectedRootCompletion_algebraMap (R := R) hN hp.out (algebraMap V W v)
-      exact hLeft.trans ((congrArg (algebraMap Rhat Fhat) hVRhat).trans hRight.symm)
-    exact DFunLike.congr_fun hMaps x
-  apply integralClosure_etale_of_completedTensorTransport W Kroot M Rhat Fhat
+  let : IsScalarTower K Kroot Fhat :=
+    completionTower_of_agreement (V := V) (K := K) (A := Vhat) (B := Khat)
+      (W := W) (E := Kroot) (C := Rhat) (D := Fhat)
+      (selectedRootCompletion_algebraMap (R := R) hN hp.out)
+  apply integralClosure_etale_of_standardCompletion_equiv_components W Kroot M Rhat Fhat
     (adjoinRootLocalizationAtRootPrimeStandardCompletionAlgEquiv hN hp.out)
-  intro qF hqF rhatPqFAlgebra
-  let n : Ideal (Fhat ⊗[K] L) := genericTensorRefineChosenComponentIdeal
-    (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
-  let : n.IsMaximal :=
-    genericTensorRefineChosenComponentIdeal_isMaximal
-      (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
-  let Pn := GenericTensorFieldComponent n
-  let : Algebra Rhat Pn :=
-    genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) n
-  have hRoot : Algebra.Etale Rhat (integralClosure Rhat Pn) := by
-    exact
-      integralClosure_completedRootTensorComponent_etale_of_ramification_dvd
-        (V := V) (C := C) (K := K) (L := L)
-        pV hpiV N hN hdiv hCharZero n inferInstance
-  let eNormalization : integralClosure Rhat Pn ≃ₐ[Rhat]
-      integralClosure Rhat (GenericTensorFieldComponent qF) :=
-    genericTensorRefineChosenComponentIntegralClosureAlgEquiv
-      (B := Rhat) (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
-  exact Algebra.Etale.of_equiv eNormalization
+  apply etale_refined_component (K := K) (Kroot := Kroot) (Fhat := Fhat)
+    (Rhat := Rhat) (L := L) m
+  intro n hn
+  exact integralClosure_completedRootTensorComponent_etale_of_ramification_dvd
+    (V := V) (C := C) (K := K) (L := L) pV hpiV N hN hdiv hCharZero n hn
 
 end EtaleFundamentalGroups.Kummer
 

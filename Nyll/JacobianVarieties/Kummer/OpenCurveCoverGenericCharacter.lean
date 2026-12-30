@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -51,12 +50,12 @@ variable {K : Type u} [Field K]
   (hinterior : ∀ (y : X) (x : closedPoints M.C),
     x.val = j y → M.placeOfPoint x ∉ S)
   {Ω : Type u} [Field Ω] [Algebra X.functionField Ω]
-  (β : Ω) (hβ : β ^ (n : ℕ) = algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv
+  (β : Ω) (hβ : β ^ (n : ℕ) = algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv
     (w.val : F))))
 
 private def genericKummerRootLift :
     AdjoinRoot (Polynomial.X ^ (n : ℕ) -
-      Polynomial.C (j.functionFieldMap hj (M.ffEquiv (w.val : F))) : Polynomial
+      Polynomial.C (j.denseFieldMap hj (M.ffEquiv (w.val : F))) : Polynomial
         X.functionField) →ₐ[X.functionField]
         Ω :=
   AdjoinRoot.liftAlgHom _ (Algebra.ofId X.functionField Ω) β (by
@@ -73,7 +72,7 @@ omit [CompactSpace X] [IsOpenImmersion j] in
 private theorem openKummerGenericMap_quasiCompact :
     QuasiCompact (M.openKummerGenericMap S n w j hj) := by
   let p : Polynomial X.functionField := Polynomial.X ^ (n : ℕ) -
-    Polynomial.C (j.functionFieldMap hj (M.ffEquiv (w.val : F)))
+    Polynomial.C (j.denseFieldMap hj (M.ffEquiv (w.val : F)))
   have : IsPrincipalIdealRing X.functionField :=
     DivisionSemiring.isPrincipalIdealRing X.functionField
   have : IsNoetherianRing X.functionField :=
@@ -119,7 +118,7 @@ private theorem genericKummerRootPoint_scale
       (baseToFunctionField (j ≫ M.toBase) ((ζ : Kˣ) : K)) * β = σ β) :
     genericKummerRootPoint M S n w j hj β hβ ≫ (kummerNormalizationRootScale M S n w j hj ζ).hom =
       Spec.map (CommRingCat.ofHom (σ : Ω →+* Ω)) ≫ genericKummerRootPoint M S n w j hj β hβ := by
-  let a := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+  let a := j.denseFieldMap hj (M.ffEquiv (w.val : F))
   let η : rootsOfUnity (n : ℕ) X.functionField :=
     restrictRootsOfUnity (baseToFunctionField (j ≫ M.toBase)) (n : ℕ) ζ
   let l := genericKummerRootLift M S n w j hj β hβ
@@ -164,15 +163,15 @@ theorem kummerMonodromyCharacter_generic_mul_root
   let ι : K →+* Ω := (algebraMap X.functionField Ω).comp (baseToFunctionField (j ≫ M.toBase))
   have hβ0 : β ≠ 0 := by
     intro hz
-    have hzero : algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (w.val : F)))
+    have hzero : algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (w.val : F)))
       = 0 := by
       rw [← hβ, hz, zero_pow n.ne_zero]
-    have hzero' : j.functionFieldMap hj (M.ffEquiv (w.val : F)) = 0 :=
+    have hzero' : j.denseFieldMap hj (M.ffEquiv (w.val : F)) = 0 :=
       (algebraMap X.functionField Ω).injective
         (hzero.trans (map_zero (algebraMap X.functionField Ω)).symm)
     have hzero'' : M.ffEquiv (w.val : F) = 0 :=
-      (j.functionFieldMap hj).injective
-        (hzero'.trans (map_zero (j.functionFieldMap hj)).symm)
+      (j.denseFieldMap hj).injective
+        (hzero'.trans (map_zero (j.denseFieldMap hj)).symm)
     exact (Units.ne_zero w.val) (M.ffEquiv.injective
       (hzero''.trans (map_zero M.ffEquiv).symm))
   have hpow : β ^ (n : ℕ) = (σ β) ^ (n : ℕ) := by

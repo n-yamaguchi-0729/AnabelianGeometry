@@ -20,6 +20,8 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 universe u
 
 /-- A class on a connected scheme descends along a surjective map of

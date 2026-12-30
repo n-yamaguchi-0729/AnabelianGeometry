@@ -63,6 +63,20 @@ private theorem inverseBaseChangePoint_eq
           (congrArg (t ≫ ·) hj)).symm))
   · exact (hp _).trans ht.symm
 
+/-- Conjugating through the point comparison intertwines the two additive actions. -/
+private theorem baseChange_transport_comp
+    {P U V : Type*} [AddCommGroup P] [AddCommGroup U] [AddCommGroup V]
+    (e : P ≃+ V) (B : U ≃+ V) (g : P →+ P) (s : V →+ V)
+    (he : ∀ z : P, e (g z) = s (e z)) :
+    let e₀ := e.trans B.symm
+    B.toAddMonoidHom.comp (e₀.toAddMonoidHom.comp (g.comp e₀.symm.toAddMonoidHom)) =
+      s.comp B.toAddMonoidHom := by
+  intro e₀
+  apply AddMonoidHom.ext
+  intro z
+  change B (B.symm (e (g (e.symm (B z))))) = s (B z)
+  rw [B.apply_symm_apply, he, e.apply_symm_apply]
+
 /-- Intertwining additive maps transports their action on the existing full Tate module. -/
 private theorem fullTateMapEquivariant
     {P U V : Type*} [AddCommGroup P] [AddCommGroup U] [AddCommGroup V]
@@ -77,18 +91,9 @@ private theorem fullTateMapEquivariant
   let e₀ : P ≃+ U := e.trans B.symm
   let f : U →+ U :=
     e₀.toAddMonoidHom.comp (g.comp e₀.symm.toAddMonoidHom)
-  have hmap : B.toAddMonoidHom.comp f = s.comp B.toAddMonoidHom := by
-    apply AddMonoidHom.ext
-    intro z
-    change B (e₀ (g (e₀.symm z))) = s (B z)
-    calc
-      B (e₀ (g (e₀.symm z))) = e (g (e₀.symm z)) := B.apply_symm_apply _
-      _ = s (e (e₀.symm z)) := he _
-      _ = s (B z) := congrArg s
-        ((B.apply_symm_apply (e (e₀.symm z))).symm.trans
-          (congrArg B (e₀.apply_symm_apply z)))
-  have htB := congrArg (ProCGroups.FullTateModule.mapEquiv B) hxy
-  apply htB.trans
+  have hmap : B.toAddMonoidHom.comp f = s.comp B.toAddMonoidHom :=
+    baseChange_transport_comp e B g s he
+  rw [hxy]
   apply Multiplicative.toAdd.injective
   change ProCGroups.FullTateModule.map B.toAddMonoidHom
       (ProCGroups.FullTateModule.map f (Multiplicative.toAdd y)) =
@@ -116,12 +121,12 @@ private theorem transported_generic_fullTate_semilinear
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     :
     let G := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut M₀.toBase ε) hD
@@ -134,8 +139,8 @@ private theorem transported_generic_fullTate_semilinear
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (B.symm (e (Pic0.mk Dv)))).1 =
-            v.1 ≫ aj.1) →
+          (RelativeGroupLaw.AlgPoints.toPoint (B.symm (e (Pic0.mk Dv)))).val =
+            v.val ≫ aj.val) →
     ∀ (g : SemilinearAut K F₀) (φ : M₀.C.functionField ≃+* M₀.C.functionField)
       (_hφ : ∀ r : F₀, φ (M₀.ffEquiv r) = M₀.ffEquiv (SemilinearAut.toRingAut g r))
       (a : Ω ≃+* Ω)
@@ -144,8 +149,8 @@ private theorem transported_generic_fullTate_semilinear
       (σ : Ω ≃ₐ[M₀.C.functionField] Ω) (s : V →+ V)
       (_he : ∀ z : Pic0 K F₀, e (g • z) = s (e z)),
       let μ := fun ρ : Ω ≃ₐ[M₀.C.functionField] Ω =>
-        G.fundamentalGroupEquivFullTateAt hc (η ≫ q ≫ aj.1)
-          (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+        G.fundamentalGroupEquivFullTateAt hc (η ≫ q ≫ aj.val)
+          (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
             (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ))
       ProCGroups.FullTateModule.mapEquiv B
           (μ (KummerTheory.semilinearGaloisConjugate φ a ha σ)) =
@@ -171,12 +176,12 @@ theorem abelJacobi_generic_fullTate_coefficient_equivariant
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of k))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (hbar : RepresentsRelSubPic (baseChange k c K) (sectionBaseChange K ε)
       (algEquivZeroCut (baseChange k c K) (sectionBaseChange K ε)) (D.baseChange K))
     (hP : Nonempty (hbar.poincare.L ≅ (BaseChange.ofR c ε K
@@ -184,29 +189,37 @@ theorem abelJacobi_generic_fullTate_coefficient_equivariant
         ⟨pullback.fst D.toBase (specMap k K), pullback.condition⟩)).L)) :
     let Y := pullback c (specMap k K)
     let : IsIntegral Y :=
-      SmoothProperCurve.isIntegral_pullback_Spec_field k c (specMap k K)
+      SmoothProperCurve.isIntegral_pullback_Spec_field (specMap k K)
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD
     let hc : G.IsCommutative :=
       RepresentsRelSubPic.relativeGroupLaw_isCommutative (P := algEquivZeroGroupCut c ε) hD
+    let : IsProper (D.baseChange K).toBase :=
+      inferInstanceAs (IsProper (pullback.snd D.toBase (specMap k K)))
+    let : Smooth (D.baseChange K).toBase :=
+      inferInstanceAs (Smooth (pullback.snd D.toBase (specMap k K)))
+    let : GeometricallyConnected (D.baseChange K).toBase :=
+      inferInstanceAs (GeometricallyConnected (pullback.snd D.toBase (specMap k K)))
     let H := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
     let hH : H.IsCommutative := RepresentsRelSubPic.relativeGroupLaw_isCommutative
       (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
-    let B := G.algPointsBaseChangeEquiv hc H hH
+    let : AddCommGroup (H.AlgPoints hH K) :=
+      RelativeGroupLaw.AlgPoints.instAddCommGroup (L := H) (hc := hH) (T := K)
+    let B : H.AlgPoints hH K ≃+ G.AlgPoints hc K := G.algPointsBaseChangeEquiv hc H hH
       (RepresentsRelSubPic.relativeGroupLaw_mul_eq_baseChange_mul_of_nonempty_poincare_iso_ofR
         k c ε D hD K hbar hP)
     let ajK : SchemeHomOver (baseChange k c K) (D.baseChange K).toBase :=
-      ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.1)
+      ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.val)
         (pullback.snd c (specMap k K))
-        (by rw [Category.assoc, aj.2, pullback.condition]), pullback.lift_snd _ _ _⟩
+        (by rw [Category.assoc, aj.property, pullback.condition]), pullback.lift_snd _ _ _⟩
     ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] [Algebra Y.functionField Ω]
       [IsSepClosure Y.functionField Ω],
     let η := Spec.map (CommRingCat.ofHom (algebraMap Y.functionField Ω))
     let q := Y.fromSpecStalk (genericPoint Y)
     let μ := fun ρ : Ω ≃ₐ[Y.functionField] Ω =>
       ProCGroups.FullTateModule.mapEquiv B
-        (H.fundamentalGroupEquivFullTateAt hH (η ≫ q ≫ ajK.1)
-          (FiniteEtale.fundamentalGroupHom (q ≫ ajK.1) η
+        (H.fundamentalGroupEquivFullTateAt hH (η ≫ q ≫ ajK.val)
+          (FiniteEtale.fundamentalGroupHom (q ≫ ajK.val) η
             (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ)))
     ∀ σ : K ≃ₐ[k] K,
     ∃ (θ : Y ≅ Y) (a : Ω ≃+* Ω)
@@ -221,7 +234,7 @@ theorem abelJacobi_generic_fullTate_coefficient_equivariant
           θ.hom.functionFieldRingEquivOfIsOpenImmersion a ha ρ) =
         ProCGroups.FullTateModule.mapHom
           (RelativeGroupLaw.AlgPoints.map (L := G) (hc := hc) σ.toAlgHom) (μ ρ) := by
-  intro Y hY G hc H hH B ajK Ω hΩ hΩclosed hEΩ hsep η q μ
+  intro Y hY G hc properK smoothK connectedK H hH pointsK B ajK Ω hΩ hΩclosed hEΩ hsep η q μ
   classical
   let : Algebra K Y.functionField :=
     (baseToFunctionField (pullback.snd c (specMap k K))).toAlgebra
@@ -239,14 +252,14 @@ theorem abelJacobi_generic_fullTate_coefficient_equivariant
       c ε D hD aj hclass M (Iso.refl Y) (Category.id_comp _)
   have hid : (Iso.refl Y).hom ≫ pullback.fst c (specMap k K) =
       pullback.fst c (specMap k K) := CategoryTheory.Category.id_comp _
-  have hidaj : (Iso.refl Y).hom ≫ pullback.fst c (specMap k K) ≫ aj.1 =
-      pullback.fst c (specMap k K) ≫ aj.1 := CategoryTheory.Category.id_comp _
+  have hidaj : (Iso.refl Y).hom ≫ pullback.fst c (specMap k K) ≫ aj.val =
+      pullback.fst c (specMap k K) ≫ aj.val := CategoryTheory.Category.id_comp _
   have hpoint : ∀ v : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
       ∃ Dv : Divisor.degZero (K := K) (F := Y.functionField),
         (Dv : Divisor K Y.functionField) = Finsupp.single (M.pointEquivPlace v) 1 -
           Finsupp.single (M.pointEquivPlace (sectionBaseChange K ε)) 1 ∧
         (RelativeGroupLaw.AlgPoints.toPoint (L := H) (hc := hH) (T := K)
-          (B.symm (e (Pic0.mk Dv)))).1 = v.1 ≫ ajK.1 := by
+          (B.symm (e (Pic0.mk Dv)))).val = v.val ≫ ajK.val := by
     intro v
     obtain ⟨Dv, hDv, hval⟩ := hepoint v (sectionBaseChange K ε)
       ((congrArg (fun t : Y ⟶ C => (sectionBaseChange K ε).val ≫ t) hid).trans
@@ -307,18 +320,9 @@ private theorem restrictedTateMapEquivariant
   let e₀ : P ≃+ U := e.trans B.symm
   let f : U →+ U :=
     e₀.toAddMonoidHom.comp (g.comp e₀.symm.toAddMonoidHom)
-  have hmap : B.toAddMonoidHom.comp f = s.comp B.toAddMonoidHom := by
-    apply AddMonoidHom.ext
-    intro z
-    change B (e₀ (g (e₀.symm z))) = s (B z)
-    calc
-      B (e₀ (g (e₀.symm z))) = e (g (e₀.symm z)) := B.apply_symm_apply _
-      _ = s (e (e₀.symm z)) := he _
-      _ = s (B z) := congrArg s
-        ((B.apply_symm_apply (e (e₀.symm z))).symm.trans
-          (congrArg B (e₀.apply_symm_apply z)))
-  have htB := congrArg (ProCGroups.RestrictedTateModule.mapEquiv B) hxy
-  apply htB.trans
+  have hmap : B.toAddMonoidHom.comp f = s.comp B.toAddMonoidHom :=
+    baseChange_transport_comp e B g s he
+  rw [hxy]
   apply Multiplicative.toAdd.injective
   change ProCGroups.RestrictedTateModule.map B.toAddMonoidHom
       (ProCGroups.RestrictedTateModule.map f (Multiplicative.toAdd y)) =
@@ -345,12 +349,12 @@ private theorem transported_generic_sigmaTate_semilinear
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (Sigma : Set ℕ)
     (hI : ∀ n : ProCGroups.sigmaTorsionIndices Sigma, IsUnit ((n.val : ℕ) : K)) :
     let G := RepresentsRelSubPic.relativeGroupLaw
@@ -364,8 +368,8 @@ private theorem transported_generic_sigmaTate_semilinear
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (B.symm (e (Pic0.mk Dv)))).1 =
-            v.1 ≫ aj.1) →
+          (RelativeGroupLaw.AlgPoints.toPoint (B.symm (e (Pic0.mk Dv)))).val =
+            v.val ≫ aj.val) →
     ∀ (g : SemilinearAut K F₀) (φ : M₀.C.functionField ≃+* M₀.C.functionField)
       (_hφ : ∀ r : F₀, φ (M₀.ffEquiv r) = M₀.ffEquiv (SemilinearAut.toRingAut g r))
       (a : Ω ≃+* Ω)
@@ -375,11 +379,11 @@ private theorem transported_generic_sigmaTate_semilinear
       (_he : ∀ z : Pic0 K F₀, e (g • z) = s (e z)),
       let μ := fun ρ : Ω ≃ₐ[M₀.C.functionField] Ω =>
         RelativeGroupLaw.UnitMultiplication.fundamentalGroupSigmaEquivTateAt
-          G hc Sigma hI (η ≫ q ≫ aj.1)
+          G hc Sigma hI (η ≫ q ≫ aj.val)
           (QuotientGroup.mk'
             (ProCGroups.ProC.proCResidualCore (ProCGroups.FiniteGroupClass.sigmaGroup Sigma)
-              (Aut (FiniteEtale.fiber (η ≫ q ≫ aj.1))))
-            (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+              (Aut (FiniteEtale.fiber (η ≫ q ≫ aj.val))))
+            (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
               (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ)))
       ProCGroups.RestrictedTateModule.mapEquiv B
           (μ (KummerTheory.semilinearGaloisConjugate φ a ha σ)) =
@@ -407,12 +411,12 @@ theorem abelJacobi_generic_sigmaTate_coefficient_equivariant
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of k))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (hbar : RepresentsRelSubPic (baseChange k c K) (sectionBaseChange K ε)
       (algEquivZeroCut (baseChange k c K) (sectionBaseChange K ε)) (D.baseChange K))
     (hP : Nonempty (hbar.poincare.L ≅ (BaseChange.ofR c ε K
@@ -422,21 +426,29 @@ theorem abelJacobi_generic_sigmaTate_coefficient_equivariant
     (hI : ∀ n : ProCGroups.sigmaTorsionIndices Sigma, IsUnit ((n.val : ℕ) : K)) :
     let Y := pullback c (specMap k K)
     let : IsIntegral Y :=
-      SmoothProperCurve.isIntegral_pullback_Spec_field k c (specMap k K)
+      SmoothProperCurve.isIntegral_pullback_Spec_field (specMap k K)
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD
     let hc : G.IsCommutative :=
       RepresentsRelSubPic.relativeGroupLaw_isCommutative (P := algEquivZeroGroupCut c ε) hD
+    let : IsProper (D.baseChange K).toBase :=
+      inferInstanceAs (IsProper (pullback.snd D.toBase (specMap k K)))
+    let : Smooth (D.baseChange K).toBase :=
+      inferInstanceAs (Smooth (pullback.snd D.toBase (specMap k K)))
+    let : GeometricallyConnected (D.baseChange K).toBase :=
+      inferInstanceAs (GeometricallyConnected (pullback.snd D.toBase (specMap k K)))
     let H := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
     let hH : H.IsCommutative := RepresentsRelSubPic.relativeGroupLaw_isCommutative
       (P := algEquivZeroGroupCut (baseChange k c K) (sectionBaseChange K ε)) hbar
-    let B := G.algPointsBaseChangeEquiv hc H hH
+    let : AddCommGroup (H.AlgPoints hH K) :=
+      RelativeGroupLaw.AlgPoints.instAddCommGroup (L := H) (hc := hH) (T := K)
+    let B : H.AlgPoints hH K ≃+ G.AlgPoints hc K := G.algPointsBaseChangeEquiv hc H hH
       (RepresentsRelSubPic.relativeGroupLaw_mul_eq_baseChange_mul_of_nonempty_poincare_iso_ofR
         k c ε D hD K hbar hP)
     let ajK : SchemeHomOver (baseChange k c K) (D.baseChange K).toBase :=
-      ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.1)
+      ⟨pullback.lift (pullback.fst c (specMap k K) ≫ aj.val)
         (pullback.snd c (specMap k K))
-        (by rw [Category.assoc, aj.2, pullback.condition]), pullback.lift_snd _ _ _⟩
+        (by rw [Category.assoc, aj.property, pullback.condition]), pullback.lift_snd _ _ _⟩
     ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] [Algebra Y.functionField Ω]
       [IsAlgClosure Y.functionField Ω],
     let η := Spec.map (CommRingCat.ofHom (algebraMap Y.functionField Ω))
@@ -444,11 +456,11 @@ theorem abelJacobi_generic_sigmaTate_coefficient_equivariant
     let μ := fun ρ : Ω ≃ₐ[Y.functionField] Ω =>
       ProCGroups.RestrictedTateModule.mapEquiv B
         (RelativeGroupLaw.UnitMultiplication.fundamentalGroupSigmaEquivTateAt
-          H hH Sigma hI (η ≫ q ≫ ajK.1)
+          H hH Sigma hI (η ≫ q ≫ ajK.val)
           (QuotientGroup.mk'
             (ProCGroups.ProC.proCResidualCore (ProCGroups.FiniteGroupClass.sigmaGroup Sigma)
-              (Aut (FiniteEtale.fiber (η ≫ q ≫ ajK.1))))
-            (FiniteEtale.fundamentalGroupHom (q ≫ ajK.1) η
+              (Aut (FiniteEtale.fiber (η ≫ q ≫ ajK.val))))
+            (FiniteEtale.fundamentalGroupHom (q ≫ ajK.val) η
               (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[Y.functionField] Ω) ρ))))
     ∀ σ : K ≃ₐ[k] K,
     ∃ (θ : Y ≅ Y) (a : Ω ≃+* Ω)
@@ -463,7 +475,7 @@ theorem abelJacobi_generic_sigmaTate_coefficient_equivariant
           θ.hom.functionFieldRingEquivOfIsOpenImmersion a ha ρ) =
         ProCGroups.RestrictedTateModule.mapHom
           (RelativeGroupLaw.AlgPoints.map (L := G) (hc := hc) σ.toAlgHom) (μ ρ) := by
-  intro Y hY G hc H hH B ajK Ω hΩ hΩclosed hEΩ hsep η q μ
+  intro Y hY G hc properK smoothK connectedK H hH pointsK B ajK Ω hΩ hΩclosed hEΩ hsep η q μ
   classical
   let : Algebra K Y.functionField :=
     (baseToFunctionField (pullback.snd c (specMap k K))).toAlgebra
@@ -481,14 +493,14 @@ theorem abelJacobi_generic_sigmaTate_coefficient_equivariant
       c ε D hD aj hclass M (Iso.refl Y) (Category.id_comp _)
   have hid : (Iso.refl Y).hom ≫ pullback.fst c (specMap k K) =
       pullback.fst c (specMap k K) := CategoryTheory.Category.id_comp _
-  have hidaj : (Iso.refl Y).hom ≫ pullback.fst c (specMap k K) ≫ aj.1 =
-      pullback.fst c (specMap k K) ≫ aj.1 := CategoryTheory.Category.id_comp _
+  have hidaj : (Iso.refl Y).hom ≫ pullback.fst c (specMap k K) ≫ aj.val =
+      pullback.fst c (specMap k K) ≫ aj.val := CategoryTheory.Category.id_comp _
   have hpoint : ∀ v : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
       ∃ Dv : Divisor.degZero (K := K) (F := Y.functionField),
         (Dv : Divisor K Y.functionField) = Finsupp.single (M.pointEquivPlace v) 1 -
           Finsupp.single (M.pointEquivPlace (sectionBaseChange K ε)) 1 ∧
         (RelativeGroupLaw.AlgPoints.toPoint (L := H) (hc := hH) (T := K)
-          (B.symm (e (Pic0.mk Dv)))).1 = v.1 ≫ ajK.1 := by
+          (B.symm (e (Pic0.mk Dv)))).val = v.val ≫ ajK.val := by
     intro v
     obtain ⟨Dv, hDv, hval⟩ := hepoint v (sectionBaseChange K ε)
       ((congrArg (fun t : Y ⟶ C => (sectionBaseChange K ε).val ≫ t) hid).trans

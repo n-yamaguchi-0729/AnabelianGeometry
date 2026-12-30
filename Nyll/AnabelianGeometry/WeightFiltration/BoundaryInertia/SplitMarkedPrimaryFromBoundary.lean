@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -125,7 +125,7 @@ theorem bare_rationalConfiguration_markedPrimary_eq_of_boundary_parameters
   let : ∀ v, (Q v).IsMaximal := fun v => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hf : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   let π := rationalConfigurationProPProjection k κ s Ω₁ ell
   let R := proCResidualCore (FiniteGroupClass.pGroup ell) (primeToRootsSystem κ κ).inverseLimit
@@ -135,7 +135,7 @@ theorem bare_rationalConfiguration_markedPrimary_eq_of_boundary_parameters
     exact rationalConfigurationPrimaryBoundaryHom_apply_mk k κ s Ω₁ ell v z
   have he := continuousMonoidHom_eq_of_proP_boundary_parameters M j hj hf Q
     (genusFF_ratFunc_eq_zero_of_isAlgClosed κ) ell
-    (ContinuousMonoidHom.toContinuousMonoidHom α) (ContinuousMonoidHom.toContinuousMonoidHom β)
+    (ContinuousMonoidHom.ofClass α) (ContinuousMonoidHom.ofClass β)
     (fun v z => by
       change α (TopologicalAbelianization.map π (boundaryPlaceInertiaHom M j hj hf Q v z)) =
         β (TopologicalAbelianization.map π (boundaryPlaceInertiaHom M j hj hf Q v z))

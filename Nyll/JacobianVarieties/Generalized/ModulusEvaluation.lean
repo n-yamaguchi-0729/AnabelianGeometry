@@ -79,12 +79,12 @@ def HasModulus.classEvaluation (ha : D.HasModulus a) : D.ClassGroup →+ A :=
 
 /-- On a representative, the quotient map gives the actual divisor evaluation. -/
 theorem HasModulus.classEvaluation_mk (ha : D.HasModulus a) (E : D.divAway) :
-    ha.classEvaluation (QuotientAddGroup.mk E) = Divisor.evaluation a E.1 := rfl
+    ha.classEvaluation (QuotientAddGroup.mk E) = Divisor.evaluation a E.val := rfl
 
 /-- The full class-group evaluation is uniquely determined by its values on
 actual divisors avoiding the modulus. -/
 theorem HasModulus.classEvaluation_unique (ha : D.HasModulus a) (φ : D.ClassGroup →+ A)
-    (hφ : ∀ E : D.divAway, φ (QuotientAddGroup.mk E) = Divisor.evaluation a E.1) :
+    (hφ : ∀ E : D.divAway, φ (QuotientAddGroup.mk E) = Divisor.evaluation a E.val) :
     φ = ha.classEvaluation := by
   apply AddMonoidHom.ext
   intro x
@@ -99,13 +99,13 @@ def HasModulus.classEvaluationZero (ha : D.HasModulus a) : D.ClassGroupZero →+
 
 /-- A degree-zero divisor representative is evaluated by its finite sum. -/
 theorem HasModulus.classEvaluationZero_mk (ha : D.HasModulus a) (E : D.divAwayZero) :
-    ha.classEvaluationZero (D.mkZero E) = Divisor.evaluation a E.1 := rfl
+    ha.classEvaluationZero (D.mkZero E) = Divisor.evaluation a E.val := rfl
 
 /-- Uniqueness on the actual degree-zero class group follows from its proved
 quotient presentation. -/
 theorem HasModulus.classEvaluationZero_unique (ha : D.HasModulus a)
     (φ : D.ClassGroupZero →+ A)
-    (hφ : ∀ E : D.divAwayZero, φ (D.mkZero E) = Divisor.evaluation a E.1) :
+    (hφ : ∀ E : D.divAwayZero, φ (D.mkZero E) = Divisor.evaluation a E.val) :
     φ = ha.classEvaluationZero := by
   apply AddMonoidHom.ext
   intro x

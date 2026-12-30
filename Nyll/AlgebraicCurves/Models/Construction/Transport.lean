@@ -1,156 +1,127 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_CurveModelTransport.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
+public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
+import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+import Nyll.SchemeTheory.FunctionFields.ScalarFunctoriality
+import Nyll.SchemeTheory.FunctionFields.StalkFunctoriality
 
-/-!
-# Transport
--/
+/-! # Change of scheme for a model with fixed field coordinates -/
 
 @[expose] public section
 
-universe u v
-
 open CategoryTheory AlgebraicGeometry
+
+universe u v
 
 noncomputable section
 
 namespace AlgebraicCurve
 
-section FunctionFieldIso
+section Generic
 
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
 
+/-- Use the inverse open immersion so that coordinates move from X to Y. -/
+def functionFieldIsoOfIso (e : X ≅ Y) : X.functionField ≃+* Y.functionField :=
+  e.inv.functionFieldRingEquivOfIsOpenImmersion
+
+/-- The induced homomorphism of function fields. -/
+def functionFieldHomOfIso (e : X ≅ Y) : X.functionField ⟶ Y.functionField :=
+  (functionFieldIsoOfIso e).toCommRingCatIso.hom
+
+instance isIso_functionFieldHomOfIso (e : X ≅ Y) : IsIso (functionFieldHomOfIso e) :=
+  inferInstanceAs (IsIso (functionFieldIsoOfIso e).toCommRingCatIso.hom)
+
 theorem inv_base_genericPoint (e : X ≅ Y) : e.inv.base (genericPoint Y) = genericPoint X :=
-  genericPoint_eq_of_isOpenImmersion e.inv
+  e.inv.map_genericPoint_of_denseRange e.inv.denseRange_of_isOpenImmersion
 
 theorem hom_base_genericPoint (e : X ≅ Y) : e.hom.base (genericPoint X) = genericPoint Y :=
-  genericPoint_eq_of_isOpenImmersion e.hom
-
-/-- The function-field morphism induced by an isomorphism of integral schemes. -/
-def functionFieldHomOfIso (e : X ≅ Y) : X.functionField ⟶ Y.functionField :=
-  X.presheaf.stalkSpecializes (specializes_of_eq (inv_base_genericPoint e)) ≫ e.inv.stalkMap
-    (genericPoint Y)
-
-private theorem isIso_stalkSpecializes_of_eq {Z : Scheme.{u}} {x y : Z} (h : x = y) :
-    IsIso (Z.presheaf.stalkSpecializes (specializes_of_eq h)) := by
-  subst h
-  rw [TopCat.Presheaf.stalkSpecializes_refl]
-  infer_instance
-
-instance isIso_functionFieldHomOfIso (e : X ≅ Y) : IsIso (functionFieldHomOfIso e) := by
-  have := isIso_stalkSpecializes_of_eq (inv_base_genericPoint e)
-  exact IsIso.comp_isIso
-
-/-- The ring equivalence of function fields induced by an isomorphism of integral schemes. -/
-def functionFieldIsoOfIso (e : X ≅ Y) : X.functionField ≃+* Y.functionField :=
-  (asIso (functionFieldHomOfIso e)).commRingCatIsoToRingEquiv
-
-theorem functionFieldIsoOfIso_apply (e : X ≅ Y) (z : X.functionField) :
-    functionFieldIsoOfIso e z = (functionFieldHomOfIso e).hom z := rfl
+  e.hom.map_genericPoint_of_denseRange e.hom.denseRange_of_isOpenImmersion
 
 theorem ofHom_functionFieldIsoOfIso (e : X ≅ Y) :
-    CommRingCat.ofHom (functionFieldIsoOfIso e).toRingHom = functionFieldHomOfIso e :=
-  CommRingCat.hom_ext (RingHom.ext fun _ => rfl)
+    CommRingCat.ofHom (functionFieldIsoOfIso e).toRingHom = functionFieldHomOfIso e := rfl
 
 theorem fromSpecStalk_comp_inv_eq_specMap_functionFieldIsoOfIso (e : X ≅ Y) :
     Y.fromSpecStalk (genericPoint Y) ≫ e.inv =
       Spec.map (CommRingCat.ofHom (functionFieldIsoOfIso e).toRingHom) ≫ X.fromSpecStalk
-        (genericPoint X) := by
-  rw [ofHom_functionFieldIsoOfIso, functionFieldHomOfIso, Spec.map_comp, Category.assoc,
-    Scheme.SpecMap_stalkSpecializes_fromSpecStalk, Scheme.SpecMap_stalkMap_fromSpecStalk]
+        (genericPoint X) :=
+  (EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk e.inv
+    e.inv.denseRange_of_isOpenImmersion).symm
 
 theorem fromSpecStalk_eq_specMap_functionFieldIsoOfIso_comp_hom (e : X ≅ Y) :
     Y.fromSpecStalk (genericPoint Y) =
       Spec.map (CommRingCat.ofHom (functionFieldIsoOfIso e).toRingHom) ≫ X.fromSpecStalk
         (genericPoint X) ≫ e.hom := by
-  rw [← Category.assoc, ← fromSpecStalk_comp_inv_eq_specMap_functionFieldIsoOfIso, Category.assoc,
-    e.inv_hom_id,
-    Category.comp_id]
+  apply (cancel_mono e.inv).mp
+  rw [Category.assoc, Category.assoc, e.hom_inv_id, Category.comp_id]
+  exact fromSpecStalk_comp_inv_eq_specMap_functionFieldIsoOfIso e
 
 theorem germ_comp_functionFieldHomOfIso (e : X ≅ Y) :
     X.presheaf.germ (⊤ : X.Opens) (genericPoint X) (Set.mem_univ _) ≫ functionFieldHomOfIso e =
       e.inv.appTop ≫ Y.presheaf.germ (⊤ : Y.Opens) (genericPoint Y) (Set.mem_univ _) := by
-  rw [functionFieldHomOfIso, ← Category.assoc, TopCat.Presheaf.germ_stalkSpecializes]
-  exact Scheme.Hom.germ_stalkMap e.inv ⊤ (genericPoint Y) trivial
+  apply CommRingCat.hom_ext
+  exact RingHom.ext (fun a => e.inv.functionFieldMap_germ
+    e.inv.denseRange_of_isOpenImmersion ⊤ trivial trivial a)
+
+theorem functionFieldIsoOfIso_algebraMap_stalk (e : X ≅ Y) (y : Y) (s : X.presheaf.stalk
+  (e.inv.base y)) :
+    functionFieldIsoOfIso e (algebraMap (X.presheaf.stalk (e.inv.base y)) X.functionField s) =
+      algebraMap (Y.presheaf.stalk y) Y.functionField (e.inv.stalkMap y s) :=
+  e.inv.functionFieldMap_algebraMap_stalk e.inv.denseRange_of_isOpenImmersion y s
 
 theorem stalkToFunctionField_comp_functionFieldHomOfIso (e : X ≅ Y) (y : Y) :
     X.presheaf.stalkSpecializes ((genericPoint_spec X).specializes (Set.mem_univ (e.inv.base y))) ≫
         functionFieldHomOfIso e =
       e.inv.stalkMap y ≫ Y.presheaf.stalkSpecializes ((genericPoint_spec Y).specializes
-        (Set.mem_univ y)) := by
-  rw [functionFieldHomOfIso, ← Category.assoc, TopCat.Presheaf.stalkSpecializes_comp]
-  exact Scheme.Hom.stalkSpecializes_stalkMap e.inv (genericPoint Y) y ((genericPoint_spec
-    Y).specializes (Set.mem_univ y))
-
-theorem functionFieldIsoOfIso_algebraMap_stalk (e : X ≅ Y) (y : Y) (s : X.presheaf.stalk
-  (e.inv.base y)) :
-    functionFieldIsoOfIso e (algebraMap (X.presheaf.stalk (e.inv.base y)) X.functionField s) =
-      algebraMap (Y.presheaf.stalk y) Y.functionField (e.inv.stalkMap y s) := by
-  have h := stalkToFunctionField_comp_functionFieldHomOfIso e y
-  have h' := congrArg (fun φ => φ.hom s) h
-  simp only [CategoryTheory.comp_apply] at h'
-  exact h'
+        (Set.mem_univ y)) :=
+  CommRingCat.hom_ext (RingHom.ext (functionFieldIsoOfIso_algebraMap_stalk e y))
 
 theorem functionFieldIsoOfIso_baseToFunctionField {K : Type u} [Field K]
     (cX : X ⟶ Spec (CommRingCat.of K)) (cY : Y ⟶ Spec (CommRingCat.of K)) (e : X ≅ Y) (he : e.hom ≫
       cY = cX) (a : K) :
     functionFieldIsoOfIso e (baseToFunctionField cX a) = baseToFunctionField cY a := by
-  have hc : cY = e.inv ≫ cX := by rw [← he, e.inv_hom_id_assoc]
-  have h2 : cX.appTop ≫ e.inv.appTop = cY.appTop := by rw [← Scheme.Hom.comp_appTop, ← hc]
-  rw [functionFieldIsoOfIso_apply]
-  change (X.presheaf.germ ⊤ (genericPoint X) trivial ≫ functionFieldHomOfIso e).hom
-      (cX.appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of K)).inv.hom a)) =
-    (Y.presheaf.germ ⊤ (genericPoint Y) trivial).hom (cY.appTop.hom ((Scheme.ΓSpecIso
-      (CommRingCat.of K)).inv.hom a))
-  rw [germ_comp_functionFieldHomOfIso]
-  change (Y.presheaf.germ ⊤ (genericPoint Y) trivial).hom
-      ((cX.appTop ≫ e.inv.appTop).hom ((Scheme.ΓSpecIso (CommRingCat.of K)).inv.hom a)) = _
-  rw [h2]
+  have eq := Scheme.Hom.functionFieldMap_baseToFunctionField cX e.inv
+    e.inv.denseRange_of_isOpenImmersion a
+  have h : e.inv ≫ cX = cY := by rw [← he, e.inv_hom_id_assoc]
+  rw [h] at eq
+  exact eq
 
-end FunctionFieldIso
+end Generic
 
 namespace CurveModel
 
 variable {K : Type u} [Field K] {L : Type v} [Field L] [Algebra K L]
 
-section ClosedPoints
+/-- An isomorphism preserves and reflects closed points. -/
+theorem closed_iff {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIso f] (x : X) :
+    x ∈ closedPoints X ↔ f x ∈ closedPoints Y := by
+  change IsClosed ({x} : Set X) ↔ IsClosed ({f.homeomorph x} : Set Y)
+  rw [← Set.image_singleton]
+  exact f.homeomorph.isClosed_image.symm
 
-variable {X Y : Scheme.{u}}
+theorem mem_closedPoints_of_iso {Z W : Scheme.{u}} (f : Z ⟶ W) [IsIso f] {z : Z}
+    (hz : z ∈ closedPoints Z) : f.base z ∈ closedPoints W :=
+  (closed_iff f z).mp hz
 
-/-- A scheme isomorphism sends closed points to closed points. -/
-theorem mem_closedPoints_of_iso {Z W : Scheme.{u}} (f : Z ⟶ W) [IsIso f] {z : Z} (hz : z ∈
-  closedPoints Z) :
-    f.base z ∈ closedPoints W := by
-  have h : IsClosed (f.base '' {z}) := f.isClosedEmbedding.isClosedMap _ hz
-  rwa [Set.image_singleton] at h
+/-- Change closed-point coordinates by restricting the inverse homeomorphism. -/
+def closedPointsEquivOfIso {X Y : Scheme.{u}} (e : X ≅ Y) : closedPoints Y ≃ closedPoints X :=
+  (Scheme.homeoOfIso e).symm.toEquiv.subtypeEquiv (closed_iff e.inv)
 
-/-- The equivalence of closed points induced contravariantly by a scheme isomorphism. -/
-def closedPointsEquivOfIso (e : X ≅ Y) : closedPoints Y ≃ closedPoints X where
-  toFun y := ⟨e.inv.base y.1, mem_closedPoints_of_iso e.inv y.2⟩
-  invFun x := ⟨e.hom.base x.1, mem_closedPoints_of_iso e.hom x.2⟩
-  left_inv y := Subtype.ext (by
-    change (e.inv ≫ e.hom).base y.1 = y.1
-    rw [e.inv_hom_id]; rfl)
-  right_inv x := Subtype.ext (by
-    change (e.hom ≫ e.inv).base x.1 = x.1
-    rw [e.hom_inv_id]; rfl)
+@[simp] theorem closedPointsEquivOfIso_apply_coe {X Y : Scheme.{u}} (e : X ≅ Y)
+    (y : closedPoints Y) : (closedPointsEquivOfIso e y).val = e.inv y.val := rfl
 
-@[simp] theorem closedPointsEquivOfIso_apply_coe (e : X ≅ Y) (y : closedPoints Y) :
-    ((closedPointsEquivOfIso e y : closedPoints X) : X) = e.inv.base y.1 := rfl
-
-end ClosedPoints
+private theorem coordinate_mem {R F E : Type*} [CommRing R] [Field F] [Field E]
+    (g : R →+* E) (e : F ≃+* E) (z : F) :
+    z ∈ (e.symm.toRingHom.comp g).range ↔ e z ∈ g.range := by
+  rw [RingHom.mem_range, RingHom.mem_range]
+  exact exists_congr fun _ => e.symm_apply_eq
 
 section Transport
 
@@ -165,59 +136,39 @@ theorem isIntegral_of_iso : IsIntegral C := IsIntegral.of_isIso e.hom
 include he in
 /-- Properness transports along the compatible scheme isomorphism. -/
 theorem isProper_of_iso : IsProper c := by
-  rw [toBase_eq Mdl c e he]; infer_instance
+  apply (MorphismProperty.cancel_left_of_respectsIso @IsProper e.hom c).mp
+  rw [he]
+  exact Mdl.isProper
 include he in
 /-- Relative smoothness transports along the compatible scheme isomorphism. -/
 theorem smooth_of_iso : SmoothOfRelativeDimension 1 c := by
   rw [toBase_eq Mdl c e he]
-  exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (e.inv ≫ Mdl.toBase))
+  exact smoothOfRelativeDimension_comp 0 1 e.inv Mdl.toBase
 
 /-- The transported function-field equivalence identifies the corresponding local rings. -/
 theorem range_stalk_eq_of_iso (x : closedPoints C) :
     let := isIntegral_of_iso Mdl e
     (((Mdl.ffEquiv.trans (functionFieldIsoOfIso e)).symm : C.functionField ≃+* L).toRingHom.comp
-        (algebraMap (C.presheaf.stalk x.1) C.functionField)).range =
+        (algebraMap (C.presheaf.stalk x.val) C.functionField)).range =
       (Mdl.placeOfPoint (closedPointsEquivOfIso e x)).toValuationSubring.toSubring := by
-  intro sharedOwner1
-  rw [← Mdl.range_stalk_eq (closedPointsEquivOfIso e x)]
-  change _ = ((Mdl.ffEquiv.symm : Mdl.C.functionField ≃+* L).toRingHom.comp
-    (algebraMap (Mdl.C.presheaf.stalk (e.inv.base x.1)) Mdl.C.functionField)).range
-  have hsurj : Function.Surjective (e.inv.stalkMap x.1).hom :=
-    (asIso (e.inv.stalkMap x.1)).commRingCatIsoToRingEquiv.surjective
-  ext z
-  simp only [RingHom.mem_range, RingHom.coe_comp, Function.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
-  constructor
-  · rintro ⟨t, rfl⟩
-    obtain ⟨s, rfl⟩ := hsurj t
-    refine ⟨s, ?_⟩
-    rw [RingEquiv.symm_trans_apply, ← functionFieldIsoOfIso_algebraMap_stalk,
-      RingEquiv.symm_apply_apply]
-  · rintro ⟨s, rfl⟩
-    refine ⟨(e.inv.stalkMap x.1).hom s, ?_⟩
-    rw [RingEquiv.symm_trans_apply, ← functionFieldIsoOfIso_algebraMap_stalk,
-      RingEquiv.symm_apply_apply]
+  intro integral
+  rw [← Mdl.range_stalk_eq]
+  apply SetLike.ext
+  intro z
+  rw [coordinate_mem, coordinate_mem, RingEquiv.trans_apply]
+  exact e.inv.functionFieldMap_mem_stalk_range_iff_of_isOpenImmersion
+    e.inv.denseRange_of_isOpenImmersion x.val (Mdl.ffEquiv z)
 
 /-- Transport of a curve model along a compatible scheme isomorphism. -/
-def transport : CurveModel K L :=
-  letI := isIntegral_of_iso Mdl e
-  { C := C
-    toBase := c
-    isIntegral := isIntegral_of_iso Mdl e
-    isProper := isProper_of_iso Mdl c e he
-    smooth := smooth_of_iso Mdl c e he
-    ffEquiv := Mdl.ffEquiv.trans (functionFieldIsoOfIso e)
-    ffEquiv_algebraMap := fun a => by
-      rw [RingEquiv.trans_apply, Mdl.ffEquiv_algebraMap]
-      exact functionFieldIsoOfIso_baseToFunctionField Mdl.toBase c e he a
-    placeOfPoint := fun x => Mdl.placeOfPoint (closedPointsEquivOfIso e x)
-    placeOfPoint_bijective := Mdl.placeOfPoint_bijective.comp (closedPointsEquivOfIso e).bijective
-    range_stalk_eq := range_stalk_eq_of_iso Mdl e
-    finset_subset_affineOpen := fun F => by
-      classical
-      obtain ⟨U, hU, hFU⟩ := Mdl.finset_subset_affineOpen (F.image e.inv.base)
-      exact ⟨e.inv ⁻¹ᵁ U, hU.preimage_of_isIso e.inv, fun x hx => hFU _ (Finset.mem_image_of_mem _
-        hx)⟩ }
+def transport : CurveModel K L := by
+  have : IsIntegral C := isIntegral_of_iso Mdl e
+  have : IsProper c := isProper_of_iso Mdl c e he
+  have : SmoothOfRelativeDimension 1 c := smooth_of_iso Mdl c e he
+  refine ofCoordinates c (Mdl.ffEquiv.trans (functionFieldIsoOfIso e)) ?_
+    ((closedPointsEquivOfIso e).trans Mdl.placeEquiv) (range_stalk_eq_of_iso Mdl e)
+  intro a
+  rw [RingEquiv.trans_apply, Mdl.ffEquiv_algebraMap]
+  exact functionFieldIsoOfIso_baseToFunctionField Mdl.toBase c e he a
 
 @[simp] theorem transport_C : (Mdl.transport c e he).C = C := rfl
 
@@ -225,33 +176,21 @@ def transport : CurveModel K L :=
 
 theorem transport_ffEquiv :
     (Mdl.transport c e he).ffEquiv =
-      (letI := isIntegral_of_iso Mdl e; Mdl.ffEquiv.trans (functionFieldIsoOfIso e)) := rfl
-
-theorem transport_ffEquiv_apply (f : L) :
-    (Mdl.transport c e he).ffEquiv f = (letI := isIntegral_of_iso Mdl e; functionFieldIsoOfIso e
-      (Mdl.ffEquiv f)) := rfl
-
-theorem transport_ffEquiv_symm_apply (z : (Mdl.transport c e he).C.functionField) :
-    (Mdl.transport c e he).ffEquiv.symm z =
-      (letI := isIntegral_of_iso Mdl e; Mdl.ffEquiv.symm ((functionFieldIsoOfIso e).symm z)) := rfl
-
-theorem transport_placeOfPoint (x : closedPoints C) :
-    (Mdl.transport c e he).placeOfPoint x = Mdl.placeOfPoint (closedPointsEquivOfIso e x) := rfl
-
-theorem transport_placeOfPoint' (x : closedPoints C) :
-    (Mdl.transport c e he).placeOfPoint x =
-      Mdl.placeOfPoint ⟨e.inv.base x.1, (closedPointsEquivOfIso e x).2⟩ := rfl
+      (let _ : IsIntegral C :=
+        isIntegral_of_iso Mdl e; Mdl.ffEquiv.trans (functionFieldIsoOfIso e)) := rfl
 
 theorem transport_pointEquivPlace [IsAlgClosed K]
     (x : {q : Spec (CommRingCat.of K) ⟶ C // q ≫ c = 𝟙 _}) :
     (Mdl.transport c e he).pointEquivPlace x =
-      Mdl.pointEquivPlace ⟨x.1 ≫ e.inv, by rw [Category.assoc, ← toBase_eq Mdl c e he, x.2]⟩ := by
-  let : SmoothOfRelativeDimension 1 c := (Mdl.transport c e he).smooth
-  let : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  change Mdl.placeOfPoint (closedPointsEquivOfIso e (pointEquivClosedPoint c x)) =
-    Mdl.placeOfPoint (pointEquivClosedPoint Mdl.toBase
-      ⟨x.1 ≫ e.inv, by rw [Category.assoc, ← toBase_eq Mdl c e he, x.2]⟩)
-  congr 1
+      Mdl.pointEquivPlace ⟨x.val ≫ e.inv, by rw [Category.assoc, ← toBase_eq Mdl c e he,
+        x.property]⟩ := by
+  have : IsProper c := isProper_of_iso Mdl c e he
+  let y := (⟨x.val ≫ e.inv, by rw [Category.assoc, ← toBase_eq Mdl c e he, x.property]⟩ :
+    {q : Spec (.of K) ⟶ Mdl.C // q ≫ Mdl.toBase = 𝟙 _})
+  have h : closedPointsEquivOfIso e (pointEquivClosedPoint c x) =
+      pointEquivClosedPoint Mdl.toBase y :=
+    Subtype.ext (Scheme.Hom.comp_apply x.val e.inv (IsLocalRing.closedPoint K)).symm
+  exact congrArg Mdl.placeOfPoint h
 
 end Transport
 

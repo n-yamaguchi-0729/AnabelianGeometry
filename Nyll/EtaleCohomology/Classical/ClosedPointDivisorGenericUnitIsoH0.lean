@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,9 +23,13 @@ therefore undergo the actual closed-point permutation of the isomorphism.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 
@@ -101,14 +105,14 @@ theorem smoothCurveClosedPointDivisorGenericUnitIso_inv_zero_sections
   have hm :
       (MorphismProperty.Over.homMk
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-        (A := (etalePostcompose e.hom).obj (Scheme.Etale.mk (𝟙 Y)))
+        (A := (smallEtaleCompose e.hom).obj (Scheme.Etale.mk (𝟙 Y)))
         (B := Scheme.Etale.mk (𝟙 X)) e.hom he) =
-      hX.from ((etalePostcompose e.hom).obj (Scheme.Etale.mk (𝟙 Y))) :=
+      hX.from ((smallEtaleCompose e.hom).obj (Scheme.Etale.mk (𝟙 Y))) :=
     hX.hom_ext _ _
   change _ = (closedPointDivisorIsoRestrictionIso e).hom.hom.app
     (op (Scheme.Etale.mk (𝟙 Y)))
     ((closedPointDivisorSheaf X).obj.map
-      (hX.from ((etalePostcompose e.hom).obj (Scheme.Etale.mk (𝟙 Y)))).op
+      (hX.from ((smallEtaleCompose e.hom).obj (Scheme.Etale.mk (𝟙 Y)))).op
       (Sheaf.H.equiv₀ (closedPointDivisorSheaf X) hX
         (Sheaf.H.map (smoothCurveClosedPointDivisorGenericUnitIso fX).inv 0 a)))
   rw [smoothCurveClosedPointDivisorGenericUnitIso_inv_cohomology_pullback fX fY e 0 a]

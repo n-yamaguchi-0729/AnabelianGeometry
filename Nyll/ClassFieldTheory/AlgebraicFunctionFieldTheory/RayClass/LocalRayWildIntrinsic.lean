@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -78,7 +78,7 @@ theorem placeArtinUnitImage_one_eq_residualCore (v : Place k K) :
     { toMonoidHom := (localAbsoluteAbelianizationQuotientMap K).comp
         (actualNormalizationInertiaInclusion v.toValuationSubring K
           (SeparableClosure K) Q).hom'
-      continuous_toFun := QuotientGroup.continuous_mk.comp continuous_subtype_val }
+      continuous_toFun := QuotientGroup.continuous_mk.comp continuous_subtypeVal }
   have hrange : f.toMonoidHom.range = placeArtinUnitImage v 0 := by
     calc
       f.toMonoidHom.range = placeAbsoluteInertia v Q := by

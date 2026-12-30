@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TamePrimaryCharacterDescent
+public import Nyll.EtaleFundamentalGroups.Tame.TamePrimaryCharacterDescent
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCharacteristicPrimaryTorsion
 
 /-!
@@ -28,17 +28,13 @@ open ProCGroups ProCGroups.Abelian ProCGroups.ProC
 
 namespace AnabelianGeometry
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 local instance curveModelNormal
     {K F : Type} [Field K] [Field F] [Algebra K F] (M : CurveModel K F) :
     IsNormalIntegral M.C := by
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   exact IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
 
 variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) {X : Scheme}
@@ -49,7 +45,7 @@ variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
 local notation "η" => X.genericExtensionMorphism (SeparableClosure X.functionField)
 local notation "G" => π₁ᵗ(M.toBase, j, η)
 
-local instance (n : ℕ) : NeZero (p ^ n) := ⟨pow_ne_zero n (Fact.out : p.Prime).ne_zero⟩
+attribute [local instance] curvePrimePower_neZero
 
 /-- Every original tame characteristic-primary cyclic character lifts to
 the next power through the actual proper compactification. -/

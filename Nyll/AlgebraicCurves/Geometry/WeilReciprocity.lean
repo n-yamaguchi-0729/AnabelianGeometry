@@ -1,151 +1,103 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_weilReciprocity.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Nyll.AlgebraicCurves.Places.Rational.RatFuncWeilReciprocity
 public import Nyll.AlgebraicCurves.FunctionFields.NormTrace.WeilReciprocityAlgebraMap
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldFiniteRatFuncAlgHom
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldRatFuncAlgHomApplyXEq
+public import Nyll.AlgebraicCurves.FunctionFields.NormTrace.WeilReciprocityAlgebraMapSeparable
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparableRationalCoordinate
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.RatFuncCoordinateFromAdjoin
 public import Nyll.AlgebraicCurves.Places.Degree.IsRationalAlgClosed
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegEqOneAlgClosed
 public import Nyll.AlgebraicCurves.Places.Rational.RatFuncHasPrincipalDivisors
-public import Nyll.AlgebraicCurves.Places.Basic
+public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
 
-/-!
-# Weil Reciprocity
--/
+/-! # Weil reciprocity via powers of separating parameters -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Proofs.WeilReciprocity
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-
-open _root_.AlgebraicCurve
+public section
 
 namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace WeilReciprocityAnchor
-open _root_.AlgebraicCurve
 
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
+namespace Reciprocity
 
-theorem finsupp_prod_zpow_const {c : K} (hc : c ≠ 0) (D : Divisor K F) :
-    (D.prod fun _ n => c ^ n) = c ^ (D.sum fun _ n => n) := by
-  classical
-  unfold Finsupp.prod Finsupp.sum
-  induction D.support using Finset.cons_induction with
-  | empty => rw [Finset.prod_empty, Finset.sum_empty, zpow_zero]
-  | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, zpow_add₀ hc, ih]
+variable (K F : Type*) [Field K] [Field F] [Algebra K F]
 
-theorem degree_eq_sum_of_rational (D : Divisor K F)
-    (hrat : ∀ v ∈ D.support, Place.IsRational v) :
-    Divisor.degree D = D.sum fun _ n => n := by
-  unfold Divisor.degree
-  rw [Finsupp.liftAddHom_apply]
-  refine Finsupp.sum_congr fun v hv => ?_
-  rw [AddMonoidHom.mulRight_apply, (AlgebraicCurve.Place.isRational_iff_deg_eq_one v).1 (hrat v hv),
-    Nat.cast_one, mul_one]
+/-- A change of rational coordinate making the given function a positive power of X. -/
+@[expose] def SeparatingPower (g : F) : Prop :=
+  ∃ (_ : Algebra (RatFunc K) F) (_ : IsScalarTower K (RatFunc K) F)
+    (_ : FiniteDimensional (RatFunc K) F) (_ : Algebra.IsSeparable (RatFunc K) F)
+    (n : ℕ), n ≠ 0 ∧ g = algebraMap (RatFunc K) F RatFunc.X ^ n
 
-end AlgebraicCurve.WeilReciprocityAnchor
+variable [IsAlgClosed K] [HasPrincipalDivisors K F]
 
-open AlgebraicCurve.WeilReciprocityAnchor in
-theorem _root_.AlgebraicCurve.weilReciprocity (K F : Type*) [Field K] [IsAlgClosed K] [CharZero K]
+open AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_weilReciprocity
+
+omit [IsAlgClosed K] in
+private theorem constantValue {f : F} (hf : f ≠ 0) (D : Divisor K F)
+    (df : ∀ v, D v = v.ord f) (rat : ∀ v ∈ D.support, Place.IsRational v)
+    (c : K) (hc : c ≠ 0) : Divisor.evalFun (algebraMap K F c) D = 1 := by
+  obtain ⟨E, de, degree⟩ := HasPrincipalDivisors.exists_divisor (K := K) f hf
+  have eq : D = E := Finsupp.ext fun v => (df v).trans (de v).symm
+  have sum : ∑ v ∈ D.support, D v = 0 := by
+    refine Eq.trans ?_ ((congrArg Divisor.degree eq).trans degree)
+    rw [Divisor.degree_eq_sum_support]
+    refine Finset.sum_congr rfl fun v hv => ?_
+    rw [(Place.isRational_iff_deg_eq_one v).mp (rat v hv), Nat.cast_one, mul_one]
+  simp only [Divisor.evalFun_def, Place.evalAt_algebraMap,
+    AlgebraicCurve.RationalFunctionField.zpow_sum_eq_prod hc, sum, zpow_zero]
+
+theorem ofSeparatingPowers
+    (supply : ∀ g : F, g ∉ Set.range (algebraMap K F) → SeparatingPower K F g) :
+    WeilReciprocity K F := by
+  intro f g D E hf hg df dg disjoint rational _
+  by_cases constant : g ∈ Set.range (algebraMap K F)
+  · obtain ⟨c, rfl⟩ := constant
+    have empty : E = 0 := Finsupp.ext fun v => (dg v).trans (Place.ord_algebraMap v c)
+    rw [empty, Divisor.evalFun_zero]
+    exact (constantValue K F hf D df rational c (by rintro rfl; exact hg (map_zero _))).symm
+  obtain ⟨alg, tower, finite, sep, n, hn, rfl⟩ := supply g constant
+  let t := algebraMap (RatFunc K) F RatFunc.X
+  have ht : t ≠ 0 := (map_ne_zero_iff _ (algebraMap (RatFunc K) F).injective).mpr RatFunc.X_ne_zero
+  obtain ⟨A, da, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) t ht
+  have order (v : Place K F) : v.ord (t ^ n) = (n : ℤ) * v.ord t := by
+    rw [← zpow_natCast, Place.ord_zpow]
+  have power : E = (n : ℤ) • A := by
+    ext v
+    exact (dg v).trans ((order v).trans (by rw [smul_apply, smul_eq_mul, da]))
+  have apart (v : Place K F) : v.ord f = 0 ∨ v.ord t = 0 :=
+    (disjoint v).imp_right fun h =>
+      (mul_eq_zero.mp ((order v).symm.trans h)).resolve_left (Int.natCast_ne_zero.mpr hn)
+  have regular (v : Place K F) (hv : v ∈ D.support) : v.ord t = 0 :=
+    (apart v).resolve_left fun h => Finsupp.mem_support_iff.mp hv ((df v).trans h)
+  have : HasPrincipalDivisors K (RatFunc K) := RationalFunctionField.hasPrincipalDivisors K
+  have simple := weilReciprocity_algebraMap_of_isSeparable
+    (RationalFunctionField.weilReciprocity K) hf RatFunc.X_ne_zero D A df da apart rational
+    (fun v => (Place.isRational_iff_deg_eq_one v).mpr
+      (RationalFunctionField.deg_eq_one_of_isAlgClosed K v))
+    (fun _ _ w _ => Place.isRational_of_isAlgClosed w)
+  change Divisor.evalFun f E = Divisor.evalFun (t ^ n) D
+  rw [power, Divisor.evalFun_zsmul_divisor, ← zpow_natCast t n,
+    Divisor.evalFun_zpow_left_of_ord_eq_zero ht _ rational regular, simple]
+
+end Reciprocity
+
+theorem weilReciprocity (K F : Type*) [Field K] [IsAlgClosed K] [CharZero K]
   [Field F] [Algebra K F] [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
   [FiniteDimensional (RatFunc K) F] [HasPrincipalDivisors K F] : WeilReciprocity K F := by
-  classical
-  intro f g Df Dg hf hg hDf hDg hdisj hratf hratg
-  by_cases hconst : g ∈ Set.range (algebraMap K F)
-  · obtain ⟨c, rfl⟩ := hconst
-    have hc : c ≠ 0 := fun h => hg (by rw [h, map_zero])
-    have hDg0 : Dg = 0 := by
-      ext v
-      rw [hDg v, AlgebraicCurve.Place.ord_algebraMap, Finsupp.coe_zero, Pi.zero_apply]
-    obtain ⟨D', hD', hdeg⟩ := HasPrincipalDivisors.exists_divisor (K := K) (F := F) f hf
-    have hDfD' : Df = D' := by
-      ext v; rw [hDf v, hD' v]
-    have hsum : (Df.sum fun _ n => n) = 0 := by
-      rw [← degree_eq_sum_of_rational Df hratf, hDfD', hdeg]
-    rw [hDg0, Divisor.evalFun_zero, Divisor.evalFun_def]
-    rw [show (∏ v ∈ Df.support, Place.evalAt v (algebraMap K F c) ^ Df v)
-        = Df.prod fun _ n => c ^ n from
-      Finset.prod_congr rfl fun v _ => by rw [AlgebraicCurve.Place.evalAt_algebraMap]]
-    rw [finsupp_prod_zpow_const hc, hsum, zpow_zero]
-  · obtain ⟨φ, hφ⟩ := AlgebraicCurve.FunctionField.exists_ratFuncAlgHom_apply_X_eq hconst
-    have finφ : @Module.Finite (RatFunc K) F _ _ (φ.toRingHom.toAlgebra).toModule :=
-      AlgebraicCurve.FunctionField.finite_of_ratFuncAlgHom φ
-    let algφ : Algebra (RatFunc K) F := φ.toRingHom.toAlgebra
-    have stφ : @IsScalarTower K (RatFunc K) F _ algφ.toSMul _ :=
-      @IsScalarTower.of_algebraMap_eq K (RatFunc K) F _ _ _ _ algφ _ fun x => (φ.commutes x).symm
-    have : CharZero (RatFunc K) :=
-      charZero_of_injective_algebraMap (algebraMap K (RatFunc K)).injective
-    have algc : @Algebra.IsAlgebraic (RatFunc K) F _ _ algφ :=
-      @Algebra.IsAlgebraic.of_finite (RatFunc K) F _ _ _ algφ finφ
-    have sepφ : @Algebra.IsSeparable (RatFunc K) F _ _ algφ :=
-      @Algebra.IsAlgebraic.isSeparable_of_perfectField (RatFunc K) F _ _ algφ algc _
-    have : HasPrincipalDivisors K (RatFunc K) :=
-      AlgebraicCurve.RationalFunctionField.hasPrincipalDivisors K
-    have hXg : @algebraMap (RatFunc K) F _ _ algφ RatFunc.X = g := hφ
-    have hratF : ∀ v : Place K (RatFunc K), v.IsRational := fun v =>
-      (AlgebraicCurve.Place.isRational_iff_deg_eq_one v).2
-        (AlgebraicCurve.RationalFunctionField.deg_eq_one_of_isAlgClosed K v)
-    have hratAll : ∀ w : Place K F, w.IsRational := fun w =>
-      @AlgebraicCurve.Place.isRational_of_isAlgClosed K F _ _ _ _ algφ stφ finφ w
-    have key := @AlgebraicCurve.weilReciprocity_algebraMap K (RatFunc K) F _ _ _ _ _ algφ stφ finφ
-      sepφ
-      _ _ _ (AlgebraicCurve.RationalFunctionField.weilReciprocity K) f RatFunc.X hf
-        RatFunc.X_ne_zero
-      Df Dg hDf (fun w =>
-        by rw [hDg w, ← hXg]) (fun w => by rw [← hXg] at hdisj; exact hdisj w) hratf hratF
-      (fun v _ w _ => hratAll w)
-    rw [hXg] at key
-    exact key
-end AlgebraicCurves.Geometry.Proofs.WeilReciprocity
-end ProofImplementation
+  apply Reciprocity.ofSeparatingPowers
+  intro g nonconstant
+  obtain ⟨φ, image⟩ := FunctionField.exists_ratFuncAlgHom_apply_X_eq nonconstant
+  have finite := FunctionField.finite_of_ratFuncAlgHom φ
+  let alg := φ.toRingHom.toAlgebra
+  have : CharZero (RatFunc K) :=
+    charZero_of_injective_algebraMap (algebraMap K (RatFunc K)).injective
+  refine ⟨alg, IsScalarTower.of_algHom φ, finite, ?_, 1, one_ne_zero, ?_⟩
+  · exact @Algebra.IsAlgebraic.isSeparable_of_perfectField (RatFunc K) F _ _ alg
+      (@Algebra.IsAlgebraic.of_finite (RatFunc K) F _ _ _ alg finite) _
+  · rw [pow_one]
+    exact image.symm
 
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+end AlgebraicCurve

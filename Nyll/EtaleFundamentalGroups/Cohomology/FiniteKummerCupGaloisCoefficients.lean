@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,6 +37,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory
 open EtaleCohomology EtaleCohomology.Classical
@@ -48,10 +50,17 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
   (c : X ⟶ Spec (.of K)) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) (n : ℕ)
   (Y : FiniteEtale X) [IsConnected Y]
 
+/-- The constant sheaf of the lifted cyclic coefficient module. -/
+abbrev kummerConstantSheaf (X : Scheme.{u}) (N : ℕ) :=
+  (constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+    (ModuleCat.of (ULift.{u} (ZMod N)) (ULift.{u} (ZMod N)))
+
+/-- Cyclic coefficients in the universe of the scheme. -/
+abbrev kummerCoefficientRing (_X : Scheme.{u}) (N : ℕ) := ULift.{u} (ZMod N)
+
 local notation "N" => ℓ ^ (n + 1)
-local notation "R" => ULift (ZMod N)
-local notation "C₀" =>
-  CategoryTheory.Functor.obj (constantSheaf X.smallEtaleTopology (ModuleCat R)) (ModuleCat.of R R)
+local notation "R" => kummerCoefficientRing X N
+local notation "C₀" => kummerConstantSheaf X N
 local notation "W" => CategoryTheory.Functor.obj (finiteEtaleInclusion X) Y
 local notation "η" =>
   NatTrans.app (toSheafify X.smallEtaleTopology
@@ -77,15 +86,24 @@ theorem finiteEtaleKummerCoefficientMap_injective :
     Function.Injective (finiteEtaleKummerCoefficientMap c ℓ hℓ n Y) := by
   intro hY
   let δ := (etaleConstantModuleForgetIso X R).app (ModuleCat.of R R)
-  let κ := (ellPowerConstantKummerKernelIso c ℓ hℓ n).hom ≫
-    kernel.ι (etaleMultiplicativeGroupPower X N)
   have : Mono (etaleGenericUnitShortComplex X).f :=
     (etaleGenericUnitShortComplex_shortExact X).mono_f
-  exact (finiteEtaleGenericUnitSectionsEquiv Y).injective.comp
-    (((AddCommGrpCat.mono_iff_injective
-      ((etaleGenericUnitShortComplex X).f.hom.app (op W))).mp inferInstance).comp
-      (((AddCommGrpCat.mono_iff_injective (κ.hom.app (op W))).mp inferInstance).comp
-        ((AddCommGrpCat.mono_iff_injective (δ.hom.hom.app (op W))).mp inferInstance)))
+  intro x y hxy
+  have hf := (AddCommGrpCat.mono_iff_injective
+    ((etaleGenericUnitShortComplex X).f.hom.app (op W))).mp inferInstance
+  have : Mono (kernel.ι (etaleMultiplicativeGroupPower X N)) :=
+    equalizer.ι_mono
+  have : Mono ((kernel.ι (etaleMultiplicativeGroupPower X N)).hom) :=
+    (sheafToPresheaf X.smallEtaleTopology AddCommGrpCat.{u}).map_mono
+      (kernel.ι (etaleMultiplicativeGroupPower X N))
+  have hk := (AddCommGrpCat.mono_iff_injective
+    ((kernel.ι (etaleMultiplicativeGroupPower X N)).hom.app (op W))).mp inferInstance
+  let e := ((sheafToPresheaf X.smallEtaleTopology AddCommGrpCat.{u}).mapIso
+    (ellPowerConstantKummerKernelIso c ℓ hℓ n)).app (op W)
+  have he := (AddCommGrpCat.mono_iff_injective e.hom).mp inferInstance
+  let eδ := ((sheafToPresheaf X.smallEtaleTopology AddCommGrpCat.{u}).mapIso δ).app (op W)
+  have hd := (AddCommGrpCat.mono_iff_injective eδ.hom).mp inferInstance
+  exact hd (he (hk (hf ((finiteEtaleGenericUnitSectionsEquiv Y).injective hxy))))
 
 /-- A literal original constant generator maps to the structural
 image of its same coherent root of unity. -/

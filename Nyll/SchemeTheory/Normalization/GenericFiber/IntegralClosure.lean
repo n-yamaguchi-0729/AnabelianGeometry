@@ -35,7 +35,11 @@ namespace EtaleFundamentalGroups
 
 universe u
 
-variable (R K L : Type u) [CommRing R] [Field K] [CommRing L]
+section Algebra
+
+universe v w
+
+variable (R : Type u) (K : Type v) (L : Type w) [CommRing R] [Field K] [CommRing L]
   [Algebra R K] [IsFractionRing R K] [Algebra K L] [Algebra R L]
   [IsScalarTower R K L] [Algebra.IsAlgebraic K L]
 
@@ -72,6 +76,12 @@ theorem integralClosureGenericFiberAlgEquiv_tmul
   have : Algebra.IsPushout R K (integralClosure R L) L :=
     (integralClosure_generic_isPushout R K L).symm
   exact Algebra.IsPushout.equiv_tmul R K (integralClosure R L) L k b
+
+end Algebra
+
+variable (R K L : Type u) [CommRing R] [Field K] [CommRing L]
+  [Algebra R K] [IsFractionRing R K] [Algebra K L] [Algebra R L]
+  [IsScalarTower R K L] [Algebra.IsAlgebraic K L]
 
 /-- The generic fibre of the spectrum of the integral closure is the actual `Spec L`,
 using the actual inclusion of the integral closure into `L`. -/

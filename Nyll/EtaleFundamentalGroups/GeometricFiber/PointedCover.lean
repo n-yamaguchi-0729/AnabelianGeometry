@@ -37,7 +37,7 @@ variable {S : Scheme.{u}}
 abbrev overBaseObj (A : FiniteEtale S) (B : FiniteEtale A.left) :
     FiniteEtale S :=
   MorphismProperty.Over.mk ⊤ (B.hom ≫ A.hom) (by
-    exact @IsFiniteEtale.instCompScheme B.left A.left S B.hom A.hom B.2 A.2)
+    exact @IsFiniteEtale.instCompScheme B.left A.left S B.hom A.hom B.prop A.prop)
 
 /-- The source cover has its structural map to the original finite étale cover. -/
 abbrev overBaseHom (A : FiniteEtale S) (B : FiniteEtale A.left) :
@@ -150,15 +150,15 @@ noncomputable def sourcePointOfFiberOver
       (toOverObj A B)) :
     Over.mk xi' ⟶ B.toComma := by
   let q : Over.mk (basePoint A xi') ⟶ (overBaseObj A B).toComma :=
-    fiberObjEquivHom (basePoint A xi') (overBaseObj A B) y.1
+    fiberObjEquivHom (basePoint A xi') (overBaseObj A B) y.val
   have hq : q ≫ (overBaseHom A B).hom = liftedPointHom A xi' := by
     calc
       q ≫ (overBaseHom A B).hom =
           fiberObjEquivHom (basePoint A xi') A
-            ((fiber (basePoint A xi')).map (overBaseHom A B) y.1) :=
-        fiberObjEquivHom_naturality (basePoint A xi') (overBaseHom A B) y.1
+            ((fiber (basePoint A xi')).map (overBaseHom A B) y.val) :=
+        fiberObjEquivHom_naturality (basePoint A xi') (overBaseHom A B) y.val
       _ = fiberObjEquivHom (basePoint A xi') A (liftedFiberPoint A xi') :=
-        congrArg (fiberObjEquivHom (basePoint A xi') A) y.2
+        congrArg (fiberObjEquivHom (basePoint A xi') A) y.property
       _ = liftedPointHom A xi' := Equiv.apply_symm_apply _ _
   refine Over.homMk q.left ?_
   exact congrArg (fun f ↦ f.left) hq
@@ -209,8 +209,8 @@ theorem fiberOverOfSourcePoint_sourcePointOfFiberOver
     fiberOverOfSourcePoint A xi' B (sourcePointOfFiberOver A xi' B y) = y := by
   apply Subtype.ext
   change (fiberObjEquivHom (basePoint A xi') (overBaseObj A B)).symm
-    (fiberObjEquivHom (basePoint A xi') (overBaseObj A B) y.1) = y.1
-  exact Equiv.symm_apply_apply (fiberObjEquivHom (basePoint A xi') (overBaseObj A B)) y.1
+    (fiberObjEquivHom (basePoint A xi') (overBaseObj A B) y.val) = y.val
+  exact Equiv.symm_apply_apply (fiberObjEquivHom (basePoint A xi') (overBaseObj A B)) y.val
 
 /-- Identify the fiber over the lifted point with the geometric fiber on the source. -/
 noncomputable def fiberOverEquiv
@@ -252,10 +252,10 @@ private theorem sourcePointOfFiberOver_naturality
   apply Over.OverMorphism.ext
   change
     (fiberObjEquivHom (basePoint A xi') (overBaseObj A C)
-      ((fiber (basePoint A xi')).map (toOverMap A f).left y.1)).left =
-    (fiberObjEquivHom (basePoint A xi') (overBaseObj A B) y.1).left ≫ f.left
+      ((fiber (basePoint A xi')).map (toOverMap A f).left y.val)).left =
+    (fiberObjEquivHom (basePoint A xi') (overBaseObj A B) y.val).left ≫ f.left
   exact congrArg (fun q ↦ q.left)
-    (fiberObjEquivHom_naturality (basePoint A xi') (toOverMap A f).left y.1).symm
+    (fiberObjEquivHom_naturality (basePoint A xi') (toOverMap A f).left y.val).symm
 
 private theorem fiberObjEquivHom_map_symm
     (xi' : Spec (.of Omega) ⟶ S) {B C : FiniteEtale S} (f : B ⟶ C)
@@ -387,7 +387,7 @@ private theorem fiberOver_map_pullbackToProductOver
         ((overEquivFiberIso A xi').inv.app ((pullback A.hom).obj B)
           (transportedPointOfCompIso (pullback A.hom)
             (pullbackFiberIso A.hom xi') B b)) =
-      productFiberEquivComparison
+      productFiberEquiv
         (fiber (basePoint A xi')) (liftedFiberPoint A xi') B b := by
   let PB : FiniteEtale A.left := (pullback A.hom).obj B
   let p : (fiber xi').obj PB :=
@@ -400,11 +400,11 @@ private theorem fiberOver_map_pullbackToProductOver
   have hySource : sourcePointOfFiberOver A xi' PB y =
       fiberObjEquivHom xi' PB p := by
     exact sourcePointOf_overEquivFiberIso_inv A xi' PB p
-  have hp : (fiber (basePoint A xi')).map pB y.1 = b := by
+  have hp : (fiber (basePoint A xi')).map pB y.val = b := by
     apply (fiberObjEquivHom (basePoint A xi') B).injective
-    rw [← fiberObjEquivHom_naturality (basePoint A xi') pB y.1]
+    rw [← fiberObjEquivHom_naturality (basePoint A xi') pB y.val]
     apply Over.OverMorphism.ext
-    change ((fiberObjEquivHom (basePoint A xi') (overBaseObj A PB) y.1).left ≫
+    change ((fiberObjEquivHom (basePoint A xi') (overBaseObj A PB) y.val).left ≫
         pB.left : Spec (.of Omega) ⟶ B.left) =
       (fiberObjEquivHom (basePoint A xi') B b).left
     have htransport : (pullbackFiberIso A.hom xi').hom.app B p = b := by
@@ -422,7 +422,7 @@ private theorem fiberOver_map_pullbackToProductOver
           ((pullbackFiberIso A.hom xi').hom.app B p)).left at h
       exact h
     let q0 : Spec (.of Omega) ⟶ B.left :=
-      (fiberObjEquivHom (basePoint A xi') (overBaseObj A PB) y.1).left ≫ pB.left
+      (fiberObjEquivHom (basePoint A xi') (overBaseObj A PB) y.val).left ≫ pB.left
     let q1 : Spec (.of Omega) ⟶ B.left :=
       (sourcePointOfFiberOver A xi' PB y).left ≫
         Limits.pullback.fst B.hom A.hom
@@ -444,32 +444,32 @@ private theorem fiberOver_map_pullbackToProductOver
         (fun q ↦ ((fiberObjEquivHom (basePoint A xi') B q).left :
           Spec (.of Omega) ⟶ B.left)) htransport
     exact h01.trans (h12.trans (h23.trans h34))
-  apply (productFiberEquivComparison
+  apply (productFiberEquiv
     (fiber (basePoint A xi')) (liftedFiberPoint A xi') B).symm.injective
-  rw [Equiv.symm_apply_apply, productFiberEquivComparison_symm_apply]
+  rw [Equiv.symm_apply_apply, productFiberEquiv_symm_apply]
   change (fiber (basePoint A xi')).map Limits.prod.fst
       (((fiberOver (fiber (basePoint A xi')) (liftedFiberPoint A xi')).map
-        (pullbackToProductOver A B)) y).1 = b
+        (pullbackToProductOver A B)) y).val = b
   change (fiber (basePoint A xi')).map Limits.prod.fst
-    ((fiber (basePoint A xi')).map (pullbackToProductOver A B).left y.1) = b
+    ((fiber (basePoint A xi')).map (pullbackToProductOver A B).left y.val) = b
   have hq : (pullbackToProductOver A B).left ≫ Limits.prod.fst = pB := by
     change Limits.prod.lift _ _ ≫ Limits.prod.fst = pB
     exact Limits.prod.lift_fst _ _
   calc
     (fiber (basePoint A xi')).map Limits.prod.fst
-        ((fiber (basePoint A xi')).map (pullbackToProductOver A B).left y.1) =
+        ((fiber (basePoint A xi')).map (pullbackToProductOver A B).left y.val) =
       (fiber (basePoint A xi')).map
-        ((pullbackToProductOver A B).left ≫ Limits.prod.fst) y.1 := by
+        ((pullbackToProductOver A B).left ≫ Limits.prod.fst) y.val := by
           change
             ((fiber (basePoint A xi')).map (pullbackToProductOver A B).left ≫
-              (fiber (basePoint A xi')).map Limits.prod.fst) y.1 =
+              (fiber (basePoint A xi')).map Limits.prod.fst) y.val =
               (fiber (basePoint A xi')).map
-                ((pullbackToProductOver A B).left ≫ Limits.prod.fst) y.1
-          exact congrArg (fun q ↦ q y.1)
+                ((pullbackToProductOver A B).left ≫ Limits.prod.fst) y.val
+          exact congrArg (fun q ↦ q y.val)
             ((fiber (basePoint A xi')).map_comp
               (pullbackToProductOver A B).left Limits.prod.fst).symm
-    _ = (fiber (basePoint A xi')).map pB y.1 :=
-      congrArg (fun q ↦ (fiber (basePoint A xi')).map q y.1) hq
+    _ = (fiber (basePoint A xi')).map pB y.val :=
+      congrArg (fun q ↦ (fiber (basePoint A xi')).map q y.val) hq
     _ = b := hp
 
 theorem fundamentalGroupEquivStabilizerOfLift_coe
@@ -484,8 +484,8 @@ theorem fundamentalGroupEquivStabilizerOfLift_coe
   apply Aut.ext
   apply Iso.ext
   ext B b
-  rw [extendFiberOverAut_hom_app_apply_eq]
-  apply (productFiberEquivComparison
+  rw [extendFiberOverAut_hom_app_apply]
+  apply (productFiberEquiv
     (fiber (basePoint A xi')) (liftedFiberPoint A xi') B).injective
   rw [Equiv.apply_symm_apply]
   let F := fiber (basePoint A xi')
@@ -541,11 +541,11 @@ theorem fundamentalGroupEquivStabilizerOfLift_coe
   have hy := fiberOver_map_pullbackToProductOver A xi' B b
   have hy' := fiberOver_map_pullbackToProductOver A xi' B b'
   change d.asIso.hom.app ((productOver (X := A)).obj B)
-      (productFiberEquivComparison F x B b) =
-    productFiberEquivComparison F x B b'
+      (productFiberEquiv F x B b) =
+    productFiberEquiv F x B b'
   calc
     d.asIso.hom.app ((productOver (X := A)).obj B)
-        (productFiberEquivComparison F x B b) =
+        (productFiberEquiv F x B b) =
       d.asIso.hom.app ((productOver (X := A)).obj B)
         ((fiberOver F x).map (pullbackToProductOver A B) y) :=
       congrArg (d.asIso.hom.app ((productOver (X := A)).obj B)) hy.symm
@@ -560,7 +560,7 @@ theorem fundamentalGroupEquivStabilizerOfLift_coe
         (d.asIso.hom.naturality (pullbackToProductOver A B)) y
     _ = (fiberOver F x).map (pullbackToProductOver A B) y' :=
       congrArg ((fiberOver F x).map (pullbackToProductOver A B)) hdp
-    _ = productFiberEquivComparison F x B b' := hy'
+    _ = productFiberEquiv F x B b' := hy'
 
 /-- The lifted-point stabilizer equivalence with the base point written as
 the literal composite with the finite-etale covering map. -/

@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.SemilinearAction
 public import Nyll.AlgebraicCurves.Models.Points.AlgEquivPointPlaceCompHomEqAlgAutSmulPointPlace
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.GenericPointMemPreimageCompPullbackFst
+public import Nyll.SchemeTheory.FunctionFields.Functoriality
 
 /-!
 # The original function field inside a constant base change
@@ -28,8 +28,6 @@ open AlgebraicGeometry.SmoothProperCurve
 open AlgebraicCurves.Models.Proofs
 open CurveModel_exists_semilinearAut_baseAut_eq_and_pointEquivPlace_eq_smul
 open AlgebraicCurve.CurveModel.GalPtSol
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-open AlgebraicCurve.CurveModel.ModelIndepSol
 
 namespace AlgebraicCurve.CurveModel
 

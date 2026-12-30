@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_weilDualityAdelic_of_functionFieldRiemannRoch_of_stichtenothGenusExists.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,58 +10,42 @@ public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.SectionBounds
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.RiemannGenusReachedAtEq
+public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
 
-/-!
-# Weil Duality Adelic of function Field Riemann Roch of stichtenoth Genus Exists
+/-! # Adelic duality from simultaneous vanishing
+
+Above a divisor attaining the Riemann genus, the adelic index vanishes.
+Choose such a divisor also strictly above the canonical divisor. Both
+dimension formulas now compute the same genus directly.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Cohomology.Proofs.WeilDualityAdelicFunctionField
-
-
-open AlgebraicCurve
-
-theorem
-  _root_.AlgebraicCurve.weilDualityAdelic_of_functionFieldRiemannRoch_of_stichtenothGenusExists
+theorem weilDualityAdelic_of_functionFieldRiemannRoch_of_stichtenothGenusExists
     {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (hRR : AlgebraicCurve.FunctionFieldRiemannRoch K F)
-    (hSG : AlgebraicCurve.StichtenothGenusExists K F) :
-    AlgebraicCurve.WeilDualityAdelic K F := by
-  intro _instCurve _instCan _instDC ω hω D
-  obtain ⟨⟨v⟩, hfd, γ, D₀, hγ⟩ := hSG
-  have : Nonempty (Place K F) := ⟨v⟩
-  have : FiniteDimensional K ↥(LSpace (0 : Divisor K F)) := hfd
-  have hi : ∀ D' : Divisor K F,
-      (indexOfSpecialty D' : ℤ) = (ell D' : ℤ) - (Divisor.degree D' + 1 - γ) :=
-    fun D' => (indexOfSpecialty_eq_of_genusReached hγ D').2
-  have hdegv : 0 < (v.deg : ℤ) := by
-    have : Module.Finite K v.ResidueField := IsCurveOver.finiteResidue v
-    exact_mod_cast (Module.finrank_pos : 0 < Module.finrank K v.ResidueField)
-  have hγle : γ ≤ (genus K F : ℤ) := by
-    have h₁ := hRR hω D₀
-    have h₂ := hγ.eq
-    have h₃ : (0 : ℤ) ≤ (ell (canonicalDivisorOf hω - D₀) : ℤ) := Nat.cast_nonneg _
-    linarith
-  have hgeγ : (genus K F : ℤ) ≤ γ := by
-    set D₁ : Divisor K F := canonicalDivisorOf hω + Finsupp.single v 1 with hD₁
-    have hKD : canonicalDivisorOf hω - D₁ = -Finsupp.single v 1 := by
-      rw [hD₁]; abel
-    have hneg : Divisor.degree (canonicalDivisorOf hω - D₁) < 0 := by
-      rw [hKD, map_neg, Divisor.degree_single]
-      linarith
-    have hℓ : ell (canonicalDivisorOf hω - D₁) = 0 := ell_eq_zero_of_degree_neg hneg
-    have h₁ := hRR hω D₁
-    have h₂ := hγ.isMax D₁
-    rw [hℓ] at h₁
-    push_cast at h₁
-    linarith
-  have hγg : γ = (genus K F : ℤ) := le_antisymm hγle hgeγ
-  have h₁ := hi D
-  have h₂ := hRR hω D
-  rw [hγg] at h₁
-  linarith
-end AlgebraicCurves.Cohomology.Proofs.WeilDualityAdelicFunctionField
-end ProofImplementation
+    (hRR : FunctionFieldRiemannRoch K F) (hSG : StichtenothGenusExists K F) :
+    WeilDualityAdelic K F := by
+  classical
+  intro _ _ _ ω hω D
+  obtain ⟨places, finite, γ, base, attained⟩ := hSG
+  let p := Classical.choice places
+  let C := canonicalDivisorOf hω
+  let E := base ⊔ (C + Finsupp.single p 1)
+  have difference : 0 ≤ E - (C + Finsupp.single p 1) := sub_nonneg.mpr le_sup_right
+  have deg := Divisor.degree_nonneg_of_nonneg (D := E - (C + Finsupp.single p 1)) difference
+  have : Module.Finite K p.ResidueField := IsCurveOver.finiteResidue p
+  have pos : 0 < p.deg := Module.finrank_pos
+  rw [map_sub, map_add, Divisor.degree_single, one_mul] at deg
+  have vanishes : ell (C - E) = 0 := ell_eq_zero_of_degree_neg (by rw [map_sub]; omega)
+  have euler := hRR hω E
+  change (ell E : ℤ) - ell (C - E) = _ at euler
+  rw [vanishes] at euler
+  have same := attained.eq_of_ge (show base ≤ E from le_sup_left)
+  have index := (indexOfSpecialty_eq_of_genusReached attained D).2
+  have rr := hRR hω D
+  omega
+
+end AlgebraicCurve

@@ -9,7 +9,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.PurelyInseparableDegree
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.Norm
-public import Nyll.ValuedFieldTheory.Valuation.Completion.BaseChangeNormTrace
+public import StacksFrontier.RingTheory.Norm.BaseChangeProduct
 public import Nyll.ValuedFieldTheory.Valuation.Completion.DenseTensorProduct
 
 /-!
@@ -73,7 +73,7 @@ theorem completionNorm_of_isPurelyInseparable (w : Place k L) (x : L) :
     algebraMap K (w.restrict K).adicCompletion (Algebra.norm K x) =
         Algebra.norm (w.restrict K).adicCompletion
           (1 ⊗ₜ[K] x : (w.restrict K).adicCompletion ⊗[K] L) :=
-      (ValuationTheory.Completion.algebra_norm_baseChange_tmul
+      (Stacks.Norm.norm_tmul_one (R := K)
         (A := (w.restrict K).adicCompletion) x).symm
     _ = Algebra.norm (w.restrict K).adicCompletion (e (1 ⊗ₜ[K] x)) :=
       (Algebra.norm_eq_of_algEquiv e (1 ⊗ₜ[K] x)).symm

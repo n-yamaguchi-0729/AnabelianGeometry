@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +52,8 @@ def literalMarkedGeometricChart_from_scalarPresentation
     [GeometricallyIntegral c] (marks : M → (Spec (.of T) ⟶ X))
     (hMarks : ∀ a, marks a ≫ c = 𝟙 _)
     (hDistinct : ∀ z : Spec (.of T), Function.Injective (fun a => marks a z))
-    (pole : M) (hCard : 3 ≤ Fintype.card M) (n : ℕ) (hn : n ≠ 0)
+    (pole : M) (hHyper : 2 < markedPoleDegreeMinimum (L := L) c + Fintype.card M)
+    (n : ℕ) (hn : n ≠ 0)
     (hAffine : IsAffineOpen (marks pole).ker.supportComplement) :
     let bR := specMap T R
     let bL := specMap T L
@@ -83,7 +84,7 @@ def literalMarkedGeometricChart_from_scalarPresentation
     MarkedDeltaGeometricChart R L Γ(XR, UR) Γ(XL, UL) I J {j : M // j ≠ pole} a u r p := by
   intro bR bL XR XL cR cL PR PL UR UL algR algL algRL moduleL p
     a u r φ hProj hBase hOpen hInv basis pull hLarge hNe hGen hLI hSurj hKer
-  let : IsIntegral XL := SmoothProperCurve.isIntegral_pullback_Spec_field T c bL
+  let : IsIntegral XL := SmoothProperCurve.isIntegral_pullback_Spec_field bL
   let : IsProper cL := inferInstanceAs (IsProper (pullback.snd c bL))
   let : SmoothOfRelativeDimension 1 cL :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd c bL))
@@ -98,7 +99,7 @@ def literalMarkedGeometricChart_from_scalarPresentation
   let hInside (j : {j : M // j ≠ pole}) : ⊤ ≤ sL j.val ⁻¹ᵁ PL.supportComplement :=
     markedSectionAfterBaseChange_lies_in_poleComplement c (marks pole) (marks j.val)
       (hMarks pole) (hMarks j.val) (hDisj j.val pole j.property) n hn
-  exact markedDeltaGeometricChart_of_normalizedPoleChart cL sL hSL hDist pole hCard n
+  exact markedDeltaGeometricChart_of_normalizedPoleChart cL sL hSL hDist pole hHyper n
     (Nat.pos_of_ne_zero hn) PL rfl hInv hAff hInside a u r p basis hLarge pull hGen hLI hSurj hKer
     (fun j z => normalizedChart_scalarEvaluations c marks hMarks pole n hn
       (fun a h => hDisj a pole h) φ hProj hBase hOpen j z)

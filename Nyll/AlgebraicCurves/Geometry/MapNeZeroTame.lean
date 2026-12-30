@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_map_ne_zero_of_tame.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -31,7 +25,5 @@ theorem _root_.AlgebraicCurve.map_ne_zero_of_tame {K : Type*} {F : Type*} {F' : 
         ∨ 0 ≤ w.ord (w.differentialCoeff (KaehlerDifferential.D K F' u)))
     (htame : ∀ w : Place K F', ((w.ramificationIndex F : ℕ) : F') ≠ 0)
     (w₀ : Place K F') {ω₀ : Ω[F⁄K]} (hω₀ : ω₀ ≠ 0) :
-    KaehlerDifferential.map K K F F' ω₀ ≠ 0 :=
-  AlgebraicCurves.Differentials.Proofs.OrdDifferential_map_eq.AlgebraicCurve.map_ne_zero_of_tame
-    (K := K) (F := F) (F' := F') (hreg := hreg) (htame := htame)
-    (w₀ := w₀) (ω₀ := ω₀) (hω₀ := hω₀)
+    KaehlerDifferential.map K K F F' ω₀ ≠ 0 := by
+  exact (tame_map_data w₀ (hreg w₀) (htame w₀) hω₀).1

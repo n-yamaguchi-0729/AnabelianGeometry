@@ -57,7 +57,7 @@ def normalizationDecompositionOrdinaryFractionHom :
   intro actualDomain actualFractionAlgebra
   refine
     { toFun := fun d => by
-        refine { d.val.toRingEquiv with commutes' := ?_ }
+        refine AlgEquiv.ofCommutes d.val.toRingEquiv ?_
         intro x
         exact RingHom.congr_fun
           (ordinaryHenselizationFractionToNormalizationField_comp_decomposition

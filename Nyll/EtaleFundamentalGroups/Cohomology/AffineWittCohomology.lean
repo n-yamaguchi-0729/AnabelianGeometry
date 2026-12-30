@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import Nyll.SchemeTheory.FunctionFields.GenericPointNaturality
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineWittCharacters
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineBaseChangeFrobenius
@@ -58,7 +60,7 @@ theorem affineWittGenericCoefficient_pullback
   have hd : DenseRange θ.hom :=
     θ.hom.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace θ.hom
   have hs : Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ q = q ≫ θ.hom :=
-    functionFieldMap_genericPoint θ.hom hd
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk θ.hom hd
   apply TruncatedWittVector.ext
   intro i
   simp only [affineWittGenericCoefficient, TruncatedWittVector.map_coeff,

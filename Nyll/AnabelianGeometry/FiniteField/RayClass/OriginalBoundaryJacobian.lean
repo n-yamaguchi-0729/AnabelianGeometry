@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,8 @@ namespace EtaleFundamentalGroups.Tame
 section OriginalBoundary
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
-  GeometricallyIrreducible.geometricallyConnected FiniteEtale.genericPoint_isDominant
+  GeometricallyIrreducible.geometricallyConnected
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ] [IsAlgClosure k κ]
   (E : IntermediateField k κ)
@@ -90,16 +91,16 @@ theorem constantCoverCartierBoundary_eq_comap [FiniteDimensional k E] :
   let hj' := j'.denseRange_of_isOpenImmersion
   let hj := j.denseRange_of_isOpenImmersion
   have hfield (x : KU) :
-      N.ffEquiv (algebraMap KU KE x) = f.functionFieldMap hf (M.ffEquiv x) := by
-    apply (j'.functionFieldMap hj').injective
-    have hcomp : (j'.functionFieldMap hj').comp (f.functionFieldMap hf) =
-        (p.functionFieldMap hp).comp (j.functionFieldMap hj) := by
+      N.ffEquiv (algebraMap KU KE x) = f.denseFieldMap hf (M.ffEquiv x) := by
+    apply (j'.denseFieldMap hj').injective
+    have hcomp : (j'.denseFieldMap hj').comp (f.denseFieldMap hf) =
+        (p.denseFieldMap hp).comp (j.denseFieldMap hj) := by
       rw [functionFieldMap_comp_of_dense, functionFieldMap_comp_of_dense]
       have hh : j' ≫ f = p ≫ j := constantBaseChangeOpen_original k E c j
       congr
     have hN := CurveModel.functionFieldMap_boundaryCurveModel_ffEquiv cE jE (algebraMap KU KE x)
     have hM := CurveModel.functionFieldMap_boundaryCurveModel_ffEquiv c j x
-    exact hN.trans ((congrArg (p.functionFieldMap hp) hM).symm.trans
+    exact hN.trans ((congrArg (p.denseFieldMap hp) hM).symm.trans
       (DFunLike.congr_fun hcomp (M.ffEquiv x)).symm)
   let I := modulusCurveIdeal D
   let IE := modulusCurveIdeal DE

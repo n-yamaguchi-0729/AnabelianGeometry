@@ -58,7 +58,7 @@ variable
     [QuasiCompact j₁] [QuasiSeparated j₁] (hj₁ : DenseRange j₁)
     (hfield₁ : algebraMap (pullback (specMap k κ) (i₁ ≫ c₁) : Scheme).functionField
       (pullback (specMap k κ) (i₁ ≫ c₁) : Scheme).functionField =
-       (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
+       (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
     (hproj₁ : j₁ ≫ Miso₁.hom ≫ pullback.fst c₁ (specMap k κ) =
       pullback.snd (specMap k κ) (i₁ ≫ c₁) ≫ i₁)
     (hbase₁ : j₁ ≫ M₁.toBase = pullback.fst (specMap k κ) (i₁ ≫ c₁))
@@ -92,7 +92,7 @@ variable
     [QuasiCompact j₂] [QuasiSeparated j₂] (hj₂ : DenseRange j₂)
     (hfield₂ : algebraMap (pullback (specMap k κ) (i₂ ≫ c₂) : Scheme).functionField
       (pullback (specMap k κ) (i₂ ≫ c₂) : Scheme).functionField =
-       (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
+       (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
     (hproj₂ : j₂ ≫ Miso₂.hom ≫ pullback.fst c₂ (specMap k κ) =
       pullback.snd (specMap k κ) (i₂ ≫ c₂) ≫ i₂)
     (hbase₂ : j₂ ≫ M₂.toBase = pullback.fst (specMap k κ) (i₂ ≫ c₂))
@@ -126,7 +126,7 @@ private local instance liftEquivKernelCompact₁ : CompactSpace (r₁).toMonoidH
 
 local notation "hG₁" => proPMetabelian_hasPGroupOpenNormalBasis p Δ₁
 local notation "hP₁" => HasOpenNormalBasisInClass.of_surjective
-  (FiniteGroupClass.pGroup_formation p) hG₁ (ContinuousMonoidHom.toContinuousMonoidHom e₁)
+  (FiniteGroupClass.pGroup_formation p) hG₁ (ContinuousMonoidHom.ofClass e₁)
     (ContinuousMulEquiv.surjective e₁)
 
 local notation "I₁" => criterionCuspKernel k κ c₁ i₁ M₁ j₁ hj₁ hfield₁ Q₁ p
@@ -155,7 +155,7 @@ private local instance liftEquivKernelCompact₂ : CompactSpace (r₂).toMonoidH
 
 local notation "hG₂" => proPMetabelian_hasPGroupOpenNormalBasis p Δ₂
 local notation "hP₂" => HasOpenNormalBasisInClass.of_surjective
-  (FiniteGroupClass.pGroup_formation p) hG₂ (ContinuousMonoidHom.toContinuousMonoidHom e₂)
+  (FiniteGroupClass.pGroup_formation p) hG₂ (ContinuousMonoidHom.ofClass e₂)
     (ContinuousMulEquiv.surjective e₂)
 
 local notation "I₂" => criterionCuspKernel k κ c₂ i₂ M₂ j₂ hj₂ hfield₂ Q₂ p

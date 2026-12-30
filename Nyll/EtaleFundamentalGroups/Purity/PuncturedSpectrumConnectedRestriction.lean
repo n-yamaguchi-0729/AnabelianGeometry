@@ -108,26 +108,14 @@ theorem connectedCoverGenericCompositeSectionsIso_hom_appTop
     rw [W.left.genericExtensionSectionsIso_hom_app]
     exact Algebra.algebraMap_self_apply _
   rw [hGeneric]
-  have hFieldMap :
-      (@Scheme.Hom.functionFieldMap X W.left W.hom inferInstance
-        (EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W)
-          hDense).comp (X.germToFunctionField ⊤).hom =
-        (W.left.germToFunctionField ⊤).hom.comp W.hom.appTop.hom :=
-    @Scheme.Hom.functionFieldMap_comp_germToFunctionField_top
-      X W.left W.hom inferInstance
-        (EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W)
-          hDense
-  have hMap := DFunLike.congr_fun hFieldMap r
-  change (@Scheme.Hom.functionFieldMap X W.left W.hom inferInstance
-      (EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W)
-        hDense) (X.germToFunctionField ⊤ r) =
-    W.left.germToFunctionField ⊤ (W.hom.appTop r) at hMap
-  change W.left.germToFunctionField ⊤ (W.hom.appTop r) =
-    (@Scheme.Hom.functionFieldMap X W.left W.hom inferInstance
-      (EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W)
-        (EtaleFundamentalGroups.finiteEtale_hom_denseRange_of_isConnected W))
-          (X.germToFunctionField ⊤ r)
-  simpa only [hDense] using hMap.symm
+  let f : W.left ⟶ X := W.hom
+  have : IsDominant f := ⟨hDense⟩
+  have hMap := f.functionFieldMap_germToFunctionField (U := ⊤) (V := ⊤) le_top r
+  have app : f.appLE ⊤ ⊤ le_top = f.appTop := by
+    unfold Scheme.Hom.appLE
+    erw [CategoryTheory.Functor.map_id, Category.comp_id]
+  rw [app] at hMap
+  exact hMap.symm
 
 /-- The original finite cover receives the canonical map from its generic normalization. -/
 noncomputable def connectedCoverGenericNormalizationDesc

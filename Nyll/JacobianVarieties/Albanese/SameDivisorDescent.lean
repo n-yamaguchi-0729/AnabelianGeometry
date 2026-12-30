@@ -167,14 +167,13 @@ private theorem isIso_sigmaDesc_of_card_eq_finrank
   have : IsIso (Sigma.desc a ≫ Z.isoSpec.hom) := heq ▸ hsplit
   exact IsIso.of_isIso_comp_right (Sigma.desc a) Z.isoSpec.hom
 
-open AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_IsUniversal_geometricallyConnected in
 private theorem integral_finFibrePow
     {K : Type u} [Field K] {C : Scheme.{u}}
     (c : C ⟶ Spec (CommRingCat.of K)) [Smooth c] [GeometricallyConnected c]
     (r : ℕ) : IsIntegral (finFibrePow c r) := by
   have : MorphismProperty.IsMultiplicative
       (@GeometricallyConnected ⊓ @UniversallyOpen : MorphismProperty Scheme.{u}) :=
-    isMultiplicative_geometricallyConnected_inf_universallyOpen
+    RelEffCartierDiv.connectedOpenMultiplicative
   have : MorphismProperty.IsStableUnderBaseChange (@GeometricallyConnected :
       MorphismProperty Scheme.{u}) := by
     rw [GeometricallyConnected.eq_geometrically, geometrically_eq_universally]
@@ -274,7 +273,7 @@ theorem exists_finiteSumMap_desc_of_commutative
       (sum : SchemeHomOver y b),
       D.I.comap (mapOnProdOver c σ hσ) = fibrePowOver.tautIdeal c r ∧
       IsFinite σ ∧ Flat σ ∧ Surjective σ ∧
-      σ ≫ sum.1 = (G.finiteSumMap c q r).1 ∧
+      σ ≫ sum.val = (G.finiteSumMap c q r).val ∧
       ∀ {T : Scheme.{u}} (g : T ⟶ Spec (CommRingCat.of K))
         (v w : T ⟶ finFibrePow c r)
         (hv : v ≫ finFibrePow.toBase c r = g)
@@ -309,7 +308,6 @@ theorem exists_finiteSumMap_desc_of_commutative
       (finFibrePow.permHom c r τ) (𝟙 X)
       (finFibrePow.permHom_toBase c r τ) (Category.id_comp _)).mpr
     refine (h ?_).trans (Category.id_comp σ)
-    change prodKerGraph c _ _ = prodKerGraph c _ _
     simp only [finFibrePow.permHom_proj]
     exact prodKerGraph_comp_equiv c τ⁻¹ (finFibrePow.proj c r)
       (finFibrePow.proj_comp c r)
@@ -353,10 +351,10 @@ theorem exists_finiteSumMap_desc_of_commutative
     infer_instance
   have : IsReduced Z := isReduced_of_isOpenImmersion (inv (Sigma.desc a))
   have : IsReduced R := IsSchemeTheoreticallyDominant.isReduced (pullback.fst p η)
-  let e : X ⟶ B := (G.finiteSumMap c q r).1
+  let e : X ⟶ B := (G.finiteSumMap c q r).val
   have hpair : pullback.fst σ σ ≫ e = pullback.snd σ σ ≫ e := by
     refine ext_of_isDominant_of_isSeparated b ?_ (pullback.fst p η) ?_
-    · rw [Category.assoc, Category.assoc, (G.finiteSumMap c q r).2]
+    · rw [Category.assoc, Category.assoc, (G.finiteSumMap c q r).property]
       change pullback.fst σ σ ≫ fibrePowOver.toBase c r =
         pullback.snd σ σ ≫ fibrePowOver.toBase c r
       rw [← hσ, ← Category.assoc, ← Category.assoc, pullback.condition]
@@ -379,7 +377,7 @@ theorem exists_finiteSumMap_desc_of_commutative
   have hdb : d ≫ b = y := by
     apply (cancel_epi σ).mp
     rw [← Category.assoc, hd]
-    exact (G.finiteSumMap c q r).2.trans hσ.symm
+    exact (G.finiteSumMap c q r).property.trans hσ.symm
   exact ⟨σ, hσ, ⟨d, hdb⟩, hI, hfin, hflat, hsurj, hd, hkernel⟩
 
 /-- The proper geometrically integral case follows from geometric commutativity. -/
@@ -396,7 +394,7 @@ theorem exists_finiteSumMap_desc
       (sum : SchemeHomOver y b),
       D.I.comap (mapOnProdOver c σ hσ) = fibrePowOver.tautIdeal c r ∧
       IsFinite σ ∧ Flat σ ∧ Surjective σ ∧
-      σ ≫ sum.1 = (G.finiteSumMap c q r).1 ∧
+      σ ≫ sum.val = (G.finiteSumMap c q r).val ∧
       ∀ {T : Scheme.{u}} (g : T ⟶ Spec (CommRingCat.of K))
         (v w : T ⟶ finFibrePow c r)
         (hv : v ≫ finFibrePow.toBase c r = g)
@@ -421,23 +419,23 @@ theorem sumList_eq_of_sameDivisor_of_commutative
     {r : ℕ} {y : Y ⟶ Spec (CommRingCat.of K)} {D : RelEffCartierDiv c r y}
     (hU : D.IsUniversal) {T : Scheme.{u}} (g : T ⟶ Spec (CommRingCat.of K))
     (a a' : Fin r → SchemeHomOver g c)
-    (h : SameDivisor c (fun i => (a i).1) (fun i => (a i).2)
-      (fun i => (a' i).1) (fun i => (a' i).2)) :
+    (h : SameDivisor c (fun i => (a i).val) (fun i => (a i).property)
+      (fun i => (a' i).val) (fun i => (a' i).property)) :
     G.sumList g (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (a i) q) =
       G.sumList g (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (a' i) q) := by
   obtain ⟨σ, -, sum, -, -, -, -, hfac, hkernel⟩ :=
     exists_finiteSumMap_desc_of_commutative c s hs G hc q hU
   let v : T ⟶ finFibrePow c r :=
-    WidePullback.lift g (fun i => (a i).1) (fun i => (a i).2)
+    WidePullback.lift g (fun i => (a i).val) (fun i => (a i).property)
   let w : T ⟶ finFibrePow c r :=
-    WidePullback.lift g (fun i => (a' i).1) (fun i => (a' i).2)
+    WidePullback.lift g (fun i => (a' i).val) (fun i => (a' i).property)
   have hσvw : v ≫ σ = w ≫ σ := by
     apply (hkernel g v w (WidePullback.lift_base _ _ _ _)
       (WidePullback.lift_base _ _ _ _)).mpr
     simpa only [v, w, WidePullback.lift_π] using h
   rw [← G.finiteSumMap_evaluate c q g a, ← G.finiteSumMap_evaluate c q g a']
   apply Subtype.ext
-  change v ≫ (G.finiteSumMap c q r).1 = w ≫ (G.finiteSumMap c q r).1
+  change v ≫ (G.finiteSumMap c q r).val = w ≫ (G.finiteSumMap c q r).val
   rw [← hfac, ← Category.assoc, ← Category.assoc, hσvw]
 
 /-- Geometric commutativity supplies the proper-target special case. -/
@@ -451,8 +449,8 @@ theorem sumList_eq_of_sameDivisor
     {r : ℕ} {y : Y ⟶ Spec (CommRingCat.of K)} {D : RelEffCartierDiv c r y}
     (hU : D.IsUniversal) {T : Scheme.{u}} (g : T ⟶ Spec (CommRingCat.of K))
     (a a' : Fin r → SchemeHomOver g c)
-    (h : SameDivisor c (fun i => (a i).1) (fun i => (a i).2)
-      (fun i => (a' i).1) (fun i => (a' i).2)) :
+    (h : SameDivisor c (fun i => (a i).val) (fun i => (a i).property)
+      (fun i => (a' i).val) (fun i => (a' i).property)) :
     G.sumList g (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (a i) q) =
       G.sumList g (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (a' i) q) :=
   sumList_eq_of_sameDivisor_of_commutative c s hs G

@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildQuotient
 public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildCharZero
@@ -84,11 +85,9 @@ theorem boundaryWildKernel_eq_bot_of_charZero :
     boundaryWildKernel k F Ω c j p = ⊥ := by
   apply le_antisymm ?_ bot_le
   change (Subgroup.normalClosure (boundaryWildGenerators k F Ω c j p)).topologicalClosure ≤ ⊥
-  apply Subgroup.topologicalClosure_minimal
-  · apply Subgroup.normalClosure_le_normal
-    rintro γ ⟨x, hx, _, hγ⟩
-    rwa [normalizationWildImageAt_eq_bot_of_charZero k F Ω c j p x hx] at hγ
-  · exact isClosed_singleton
+  refine Stacks.FundamentalGroup.normalClosure_topologicalClosure_le (isClosed_singleton) ?_
+  rintro γ ⟨x, hx, _, hγ⟩
+  rwa [normalizationWildImageAt_eq_bot_of_charZero k F Ω c j p x hx] at hγ
 
 /-- The existing boundary-wild projection is bijective in characteristic zero. -/
 theorem boundaryWildProjection_bijective_of_charZero :

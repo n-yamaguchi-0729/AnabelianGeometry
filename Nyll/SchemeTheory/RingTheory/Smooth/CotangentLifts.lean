@@ -1,158 +1,129 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgHom_existsUnique_lift_trivSqZeroExt_of_cotangent_linearMap.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgHom_exists_cotangent_linearMap_of_fst_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import Mathlib.RingTheory.Ideal.Cotangent
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import StacksFrontier.RingTheory.Smooth.CotangentAtMaximalIdeal
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
+import Mathlib.RingTheory.Derivation.ToSquareZero
 
 /-!
-# Alg Hom exists Unique lift triv Sq Zero Ext of cotangent linear Map
+# Lifts from an augmented algebra to a trivial square-zero extension
 -/
 
-@[expose] public section
-
-section AlgHom_existsUnique_lift_trivSqZeroExt_of_cotangent_linearMap
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Algebra.Proofs
-namespace AlgHom_existsUnique_lift_trivSqZeroExt_of_cotangent_linearMap
+public section
 
 universe u v x
 
-theorem _root_.AlgHom.existsUnique_lift_trivSqZeroExt_of_cotangent_linearMap
+/-- A linear map out of the conormal module determines a unique lift of the augmentation. -/
+theorem AlgHom.existsUnique_lift_trivSqZeroExt_of_cotangent_linearMap
     {𝒪 : Type u} [CommRing 𝒪] {R : Type v} [CommRing R] [Algebra 𝒪 R] (πR : R →ₐ[𝒪] 𝒪)
     {N : Type x} [AddCommGroup N] [Module 𝒪 N] [Module 𝒪ᵐᵒᵖ N] [IsCentralScalar 𝒪 N]
-    (f : (RingHom.ker πR).Cotangent →ₗ[𝒪] N) :
+    (f : (RingHom.ker πR.toRingHom).Cotangent →ₗ[𝒪] N) :
     ∃! ψ : R →ₐ[𝒪] TrivSqZeroExt 𝒪 N, (∀ r : R, (ψ r).fst = πR r) ∧
-      ∀ a : RingHom.ker πR, (ψ (a : R)).snd = f ((RingHom.ker πR).toCotangent a) := by
-  have hmem : ∀ r : R, r - algebraMap 𝒪 R (πR r) ∈ RingHom.ker πR := fun r => by
-    rw [RingHom.mem_ker, map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_self]
-  let E : R →ₗ[𝒪] RingHom.ker πR :=
-    { toFun := fun r => ⟨r - algebraMap 𝒪 R (πR r), hmem r⟩
-      map_add' := fun r s => Subtype.ext (by
-        change r + s - algebraMap 𝒪 R (πR (r + s)) =
-          (r - algebraMap 𝒪 R (πR r)) + (s - algebraMap 𝒪 R (πR s))
-        simp only [map_add]
-        ring)
-      map_smul' := fun c r => Subtype.ext (by
-        change c • r - algebraMap 𝒪 R (πR (c • r)) = c • (r - algebraMap 𝒪 R (πR r))
-        rw [map_smul, smul_eq_mul, map_mul, Algebra.smul_def, Algebra.smul_def, mul_sub]) }
-  have hE : ∀ r : R, ((E r : RingHom.ker πR) : R) = r - algebraMap 𝒪 R (πR r) := fun _ => rfl
-  let F : R → N := fun r => f ((RingHom.ker πR).toCotangent (E r))
-  have hF : ∀ r : R, F r = f ((RingHom.ker πR).toCotangent (E r)) := fun _ => rfl
-  have hF_add : ∀ r s : R, F (r + s) = F r + F s := fun r s => by
-    rw [hF, hF, hF, map_add, map_add, map_add]
-  have hF_zero : F 0 = 0 := by
-    rw [hF, map_zero, map_zero, map_zero]
-  have hF_alg : ∀ c : 𝒪, F (algebraMap 𝒪 R c) = 0 := fun c => by
-    have h0 : E (algebraMap 𝒪 R c) = 0 := Subtype.ext (by
-      rw [hE, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_self, Submodule.coe_zero])
-    rw [hF, h0, map_zero, map_zero]
-  have hF_one : F 1 = 0 := by
-    simpa only [map_one] using hF_alg 1
-  have hF_mul : ∀ r s : R, F (r * s) = πR r • F s + πR s • F r := fun r s => by
-    have hprod : (r - algebraMap 𝒪 R (πR r)) * (s - algebraMap 𝒪 R (πR s)) ∈ RingHom.ker πR :=
-      (RingHom.ker πR).mul_mem_left _ (hmem s)
-    have hsplit : E (r * s) = πR r • E s + πR s • E r + ⟨_, hprod⟩ := Subtype.ext (by
-      simp only [hE, Submodule.coe_add, Submodule.coe_smul_of_tower, Algebra.smul_def, map_mul]
-      ring)
-    have hsq : (RingHom.ker πR).toCotangent ⟨_, hprod⟩ = 0 :=
-      ((RingHom.ker πR).toCotangent_eq_zero _).mpr (by
-        rw [pow_two]
-        exact Ideal.mul_mem_mul (hmem r) (hmem s))
-    rw [hF, hF, hF, hsplit]
-    simp only [map_add, LinearMap.map_smul_of_tower, hsq, add_zero, map_smul]
-  let ψ : R →ₐ[𝒪] TrivSqZeroExt 𝒪 N :=
-    { toFun := fun r => ⟨πR r, F r⟩
-      map_one' := TrivSqZeroExt.ext (map_one πR) hF_one
-      map_mul' := fun r s => TrivSqZeroExt.ext (map_mul πR r s) (by
-        change F (r * s) = πR r • F s + MulOpposite.op (πR s) • F r
-        rw [op_smul_eq_smul]
-        exact hF_mul r s)
-      map_zero' := TrivSqZeroExt.ext (map_zero πR) hF_zero
-      map_add' := fun r s => TrivSqZeroExt.ext (map_add πR r s) (hF_add r s)
-      commutes' := fun c => TrivSqZeroExt.ext (by
-        change πR (algebraMap 𝒪 R c) = c
-        rw [AlgHom.commutes, Algebra.algebraMap_self_apply]) (hF_alg c) }
-  have hψ_fst : ∀ r : R, (ψ r).fst = πR r := fun _ => rfl
-  have hψ_snd : ∀ r : R, (ψ r).snd = F r := fun _ => rfl
-  have hE_ker : ∀ a : RingHom.ker πR, E (a : R) = a := fun a => Subtype.ext (by
-    rw [hE, RingHom.mem_ker.mp a.2, map_zero, sub_zero])
-  have hsnd : ∀ ψ' : R →ₐ[𝒪] TrivSqZeroExt 𝒪 N,
-      (∀ a : RingHom.ker πR, (ψ' (a : R)).snd = f ((RingHom.ker πR).toCotangent a)) →
-      ∀ r : R, (ψ' r).snd = F r := fun ψ' h2 r => by
-    have hr : algebraMap 𝒪 R (πR r) + ((E r : RingHom.ker πR) : R) = r := by
-      rw [hE]; ring
-    calc (ψ' r).snd = (ψ' (algebraMap 𝒪 R (πR r) + ((E r : RingHom.ker πR) : R))).snd := by rw [hr]
-      _ = F r := by
-          rw [map_add, TrivSqZeroExt.snd_add, AlgHom.commutes, TrivSqZeroExt.algebraMap_eq_inl,
-            TrivSqZeroExt.snd_inl, zero_add, h2 (E r), hF]
-  refine ⟨ψ, ⟨hψ_fst, fun a => ?_⟩, fun ψ' ⟨h1', h2'⟩ => ?_⟩
-  · rw [hψ_snd, hF, hE_ker]
-  · refine AlgHom.ext fun r => TrivSqZeroExt.ext ?_ ?_
-    · rw [h1' r, hψ_fst r]
-    · rw [hsnd ψ' h2' r, hψ_snd r]
-end AlgHom_existsUnique_lift_trivSqZeroExt_of_cotangent_linearMap
-end AlgebraicCurves.Foundations.Algebra.Proofs
-end ProofImplementation
+      ∀ a : RingHom.ker πR.toRingHom,
+        (ψ (a : R)).snd = f ((RingHom.ker πR.toRingHom).toCotangent a) := by
+  let I := RingHom.ker πR.toRingHom
+  have hπ (c : 𝒪) : πR (algebraMap 𝒪 R c) = c := by
+    rw [πR.commutes, Algebra.algebraMap_self_apply]
+  let e : (R ⧸ I) ≃ₐ[𝒪] 𝒪 := Ideal.quotientKerAlgEquivOfSurjective (f := πR)
+    (fun c => ⟨algebraMap 𝒪 R c, hπ c⟩)
+  have he (r : R) : e (Ideal.Quotient.mk I r) = πR r :=
+    Ideal.quotientKerAlgEquivOfSurjective_mk _ r
+  let σ := (Algebra.ofId 𝒪 R).comp e.toAlgHom
+  have hσ (c : R ⧸ I) : Ideal.Quotient.mk I (σ c) = c := by
+    apply e.injective
+    rw [he]
+    exact hπ (e c)
+  have hmem (r : R) : r - algebraMap 𝒪 R (πR r) ∈ I := by
+    change πR (r - algebraMap 𝒪 R (πR r)) = 0
+    rw [map_sub, hπ, sub_self]
+  let d := cotangentDerivationOfSection σ hσ
+  have hd (r : R) : d r = I.toCotangent ⟨_, hmem r⟩ := by
+    refine (cotangentDerivationOfSection_apply σ hσ r).trans ?_
+    apply congrArg I.toCotangent
+    apply Subtype.ext
+    change r - algebraMap 𝒪 R (e (Ideal.Quotient.mk I r)) = r - algebraMap 𝒪 R (πR r)
+    rw [he]
+  have hscalar (r : R) (m : I.Cotangent) : r • m = πR r • m := by
+    have h := Ideal.Cotangent.smul_eq_zero_of_mem (hmem r) m
+    rw [sub_smul, algebraMap_smul] at h
+    exact sub_eq_zero.mp h
+  let E := TrivSqZeroExt 𝒪 N
+  let J := TrivSqZeroExt.kerIdeal 𝒪 N
+  let g : R →ₐ[𝒪] E := (TrivSqZeroExt.inlAlgHom 𝒪 𝒪 N).comp πR
+  let : Algebra R E := g.toRingHom.toAlgebra
+  have : IsScalarTower 𝒪 R E := IsScalarTower.of_algebraMap_eq fun a => (g.commutes a).symm
+  let fJ : I.Cotangent →ₗ[R] J := {
+    toFun m := ⟨TrivSqZeroExt.inr (f m), rfl⟩
+    map_add' m n := by
+      apply Subtype.ext
+      change TrivSqZeroExt.inr (f (m + n)) =
+        TrivSqZeroExt.inr (f m) + (TrivSqZeroExt.inr (f n) : E)
+      rw [map_add, TrivSqZeroExt.inr_add]
+    map_smul' r m := by
+      apply Subtype.ext
+      change TrivSqZeroExt.inr (f (r • m)) =
+        TrivSqZeroExt.inl (πR r) * (TrivSqZeroExt.inr (f m) : E)
+      rw [hscalar, map_smul, TrivSqZeroExt.inl_mul_inr] }
+  let ψ := liftOfDerivationToSquareZero J (TrivSqZeroExt.kerIdeal_sq 𝒪 N) (fJ.compDer d)
+  have hsnd (r : R) : (ψ r).snd = f (d r) := by
+    change ((TrivSqZeroExt.inr (f (d r)) : E) + TrivSqZeroExt.inl (πR r)).snd = _
+    rw [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inr, TrivSqZeroExt.snd_inl, add_zero]
+  have hdI (a : I) : d a = I.toCotangent a := by
+    rw [hd]
+    apply congrArg I.toCotangent
+    apply Subtype.ext
+    change (a : R) - algebraMap 𝒪 R (πR a) = a
+    have ha : πR a = 0 := RingHom.mem_ker.mp a.property
+    rw [ha, map_zero, sub_zero]
+  have hfst (r : R) : (ψ r).fst = πR r := by
+    change ((TrivSqZeroExt.inr (f (d r)) : E) + TrivSqZeroExt.inl (πR r)).fst = _
+    rw [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inr, TrivSqZeroExt.fst_inl, zero_add]
+  refine ⟨ψ, ⟨hfst, fun a => (hsnd a).trans (congrArg f (hdI a))⟩, ?_⟩
+  intro ψ' hψ'
+  apply AlgHom.ext
+  intro r
+  apply TrivSqZeroExt.ext ((hψ'.1 r).trans (hfst r).symm)
+  let a : I := ⟨r - algebraMap 𝒪 R (πR r), hmem r⟩
+  have heq := (hψ'.2 a).trans (congrArg f (hd r).symm)
+  change (ψ' (r - algebraMap 𝒪 R (πR r))).snd = f (d r) at heq
+  rw [map_sub, TrivSqZeroExt.snd_sub, AlgHom.commutes, TrivSqZeroExt.algebraMap_eq_inl,
+    TrivSqZeroExt.snd_inl, sub_zero] at heq
+  exact heq.trans (hsnd r).symm
 
-end AlgHom_existsUnique_lift_trivSqZeroExt_of_cotangent_linearMap
-
-section AlgHom_exists_cotangent_linearMap_of_fst_eq
-
-/-!
-# Alg Hom exists cotangent linear Map of fst eq
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Algebra.Proofs.AlgHom_exists_cotangent_linearMap_of_fst_eq
-
-universe u v x
-
-theorem _root_.AlgHom.exists_cotangent_linearMap_of_fst_eq
+/-- The second component of a lift of the augmentation factors through the conormal module. -/
+theorem AlgHom.exists_cotangent_linearMap_of_fst_eq
     {𝒪 : Type u} [CommRing 𝒪] {R : Type v} [CommRing R] [Algebra 𝒪 R] (πR : R →ₐ[𝒪] 𝒪)
     {N : Type x} [AddCommGroup N] [Module 𝒪 N] [Module 𝒪ᵐᵒᵖ N] [IsCentralScalar 𝒪 N]
     (ψ : R →ₐ[𝒪] TrivSqZeroExt 𝒪 N) (hψ : ∀ r : R, (ψ r).fst = πR r) :
-    ∃ f : (RingHom.ker πR).Cotangent →ₗ[𝒪] N,
-      ∀ a : RingHom.ker πR, (ψ (a : R)).snd = f ((RingHom.ker πR).toCotangent a) := by
-  let g : RingHom.ker πR →ₗ[𝒪] N :=
-    { toFun := fun a => (ψ (a : R)).snd
-      map_add' := fun a b => by
-        simp only [Submodule.coe_add, map_add, TrivSqZeroExt.snd_add]
-      map_smul' := fun c a => by
-        simp only [Submodule.coe_smul_of_tower, map_smul, TrivSqZeroExt.snd_smul, RingHom.id_apply]
-          }
-  have hg : ∀ x y : RingHom.ker πR, g (x * y) = 0 := fun x y => by
-    change (ψ ((x * y : RingHom.ker πR) : R)).snd = 0
-    have hxy : ((x * y : RingHom.ker πR) : R) = (x : R) * (y : R) := rfl
-    rw [hxy, map_mul, TrivSqZeroExt.snd_mul, hψ, hψ, RingHom.mem_ker.mp x.2, RingHom.mem_ker.mp y.2,
-      MulOpposite.op_zero, zero_smul, zero_smul, add_zero]
-  exact ⟨Ideal.Cotangent.lift g hg, fun a => (Ideal.Cotangent.lift_toCotangent g hg a).symm⟩
-end AlgebraicCurves.Foundations.Algebra.Proofs.AlgHom_exists_cotangent_linearMap_of_fst_eq
-end ProofImplementation
-
-end AlgHom_exists_cotangent_linearMap_of_fst_eq
+    ∃ f : (RingHom.ker πR.toRingHom).Cotangent →ₗ[𝒪] N,
+      ∀ a : RingHom.ker πR.toRingHom,
+        (ψ (a : R)).snd = f ((RingHom.ker πR.toRingHom).toCotangent a) := by
+  let I := RingHom.ker πR.toRingHom
+  let J := TrivSqZeroExt.kerIdeal 𝒪 N
+  have hIJ : I ≤ J.comap ψ := by
+    intro r hr
+    change (ψ r).fst = 0
+    exact (hψ r).trans (RingHom.mem_ker.mp hr)
+  let q : J →ₗ[𝒪] J.Cotangent := J.toCotangent.restrictScalars 𝒪
+  have hq : Function.Bijective q := by
+    refine ⟨?_, J.toCotangent_surjective⟩
+    intro a b hab
+    apply Subtype.ext
+    have h := J.toCotangent_eq.mp hab
+    rw [TrivSqZeroExt.kerIdeal_sq, Ideal.mem_bot] at h
+    exact sub_eq_zero.mp h
+  let e := LinearEquiv.ofBijective q hq
+  let proj : J →ₗ[𝒪] N := (TrivSqZeroExt.sndHom 𝒪 N).comp (J.restrictScalars 𝒪).subtype
+  refine ⟨proj.comp (e.symm.toLinearMap.comp (Ideal.mapCotangent I J ψ hIJ)), ?_⟩
+  intro a
+  change _ = proj (e.symm (Ideal.mapCotangent I J ψ hIJ (I.toCotangent a)))
+  rw [Ideal.mapCotangent_toCotangent]
+  exact (congrArg proj (e.symm_apply_apply ⟨ψ a, hIJ a.property⟩)).symm

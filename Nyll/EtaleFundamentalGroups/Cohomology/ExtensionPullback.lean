@@ -8,13 +8,14 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
+import StacksFrontier.Algebra.Homology.DerivedCategory.Ext.ExtensionClassesBaerSum
 
 /-!
 # Pulling an extension back with its original coefficient identification
 
 The middle object is the actual categorical pullback. Its kernel is identified
 using a specified isomorphism to the original kernel, and its short exactness
-is proved from the pullback and kernel universal properties.
+follows by transporting the Stacks pullback extension along that isomorphism.
 -/
 
 @[expose] public section
@@ -46,29 +47,13 @@ theorem coefficientPullbackExtension_f_fst :
 identification; no new exactness hypothesis is imposed on the pullback. -/
 theorem coefficientPullbackExtension_shortExact (hS : S.ShortExact) :
     (coefficientPullbackExtension S e f).ShortExact := by
-  have : Mono S.f := hS.mono_f
-  have : Epi S.g := hS.epi_g
-  let P := coefficientPullbackExtension S e f
-  have hi : P.f ≫ pullback.fst S.g f = e.hom ≫ S.f :=
-    coefficientPullbackExtension_f_fst S e f
-  have : Mono P.f := mono_of_mono_fac hi
-  have hk : IsLimit (KernelFork.ofι P.f P.zero) := by
-    apply KernelFork.IsLimit.ofι'
-    intro Z k hk
-    have hk' : (k ≫ pullback.fst S.g f) ≫ S.g = 0 := by
-      rw [Category.assoc, pullback.condition, ← Category.assoc]
-      exact (congrArg (· ≫ f) hk).trans (zero_comp)
-    obtain ⟨a, ha⟩ := KernelFork.IsLimit.lift' hS.fIsKernel
-      (k ≫ pullback.fst S.g f) hk'
-    refine ⟨a ≫ e.inv, ?_⟩
-    apply pullback.hom_ext
-    · rw [Category.assoc, hi, Category.assoc, e.inv_hom_id_assoc]
-      exact ha
-    · change ((a ≫ e.inv) ≫ P.f) ≫ P.g = k ≫ P.g
-      rw [Category.assoc, P.zero, comp_zero, hk]
-  exact
-    { exact := P.exact_of_f_is_kernel hk
-      mono_f := (show Mono P.f from inferInstance)
-      epi_g := (show Epi (pullback.snd S.g f) from inferInstance) }
+  let E : CategoryTheory.Abelian.Extension S.X₃ S.X₁ := ⟨S.X₂, S.f, S.g, S.zero, hS⟩
+  let P := E.pullback f
+  refine ShortComplex.shortExact_of_iso ?_ P.shortExact
+  refine ShortComplex.isoMk e.symm (Iso.refl _) (Iso.refl _) ?_ ?_
+  · change e.inv ≫ e.hom ≫ P.f = P.f ≫ 𝟙 _
+    rw [e.inv_hom_id_assoc, Category.comp_id]
+  · change 𝟙 _ ≫ P.g = P.g ≫ 𝟙 _
+    rw [Category.id_comp, Category.comp_id]
 
 end EtaleFundamentalGroups.Cohomology

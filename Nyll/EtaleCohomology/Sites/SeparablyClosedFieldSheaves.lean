@@ -48,9 +48,9 @@ def etaleSetSheafConstantIso_of_isSepClosed
     (k : Type u) [Field k] [IsSepClosed k]
     (F : Sheaf (Spec (CommRingCat.of k)).smallEtaleTopology (Type u)) :
     (constantSheaf (Spec (CommRingCat.of k)).smallEtaleTopology (Type u)).obj
-      (F.obj.obj (op (etaleBaseObject (Spec (CommRingCat.of k))))) ≅ F := by
+      (F.obj.obj (op (Scheme.Etale.mk (𝟙 (Spec (CommRingCat.of k)))))) ≅ F := by
   let S : Scheme.{u} := Spec (CommRingCat.of k)
-  let T : S.Etale := etaleBaseObject S
+  let T : S.Etale := Scheme.Etale.mk (𝟙 S)
   let Φ := Scheme.pointSmallEtale (𝟙 S)
   let ff := Functor.FullyFaithful.ofFullyFaithful (Scheme.Etale.forget S)
   let E : Φ.fiber.CorepresentableBy T :=
@@ -109,7 +109,7 @@ def etaleModuleSheafConstantIso_of_isSepClosed
     (Λ : Type u) [CommRing Λ]
     (F : Sheaf (Spec (CommRingCat.of k)).smallEtaleTopology (ModuleCat.{u} Λ)) :
     (constantSheaf (Spec (CommRingCat.of k)).smallEtaleTopology (ModuleCat.{u} Λ)).obj
-      (F.obj.obj (op (etaleBaseObject (Spec (CommRingCat.of k))))) ≅ F := by
+      (F.obj.obj (op (Scheme.Etale.mk (𝟙 (Spec (CommRingCat.of k)))))) ≅ F := by
   let S : Scheme.{u} := Spec (CommRingCat.of k)
   let cff := etaleConstantSheafFullyFaithful S
   have : (constantSheaf S.smallEtaleTopology (Type u)).Full := cff.full

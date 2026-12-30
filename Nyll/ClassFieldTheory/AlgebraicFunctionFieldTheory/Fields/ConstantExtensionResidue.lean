@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.AlgebraicCurves.Places.Residue.ConstantResidueDegree
 public import Nyll.AlgebraicCurves.Places.Ramification.CardFiberOverMulRamificationIndexMulInertiaDeg
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantExtensionUnramified
@@ -115,6 +116,6 @@ theorem card_fiberOver_fullConstantDegreeStage (n : ℕ) [NeZero n]
   have hg : Nat.gcd n (w.restrict K).deg * w.inertiaDeg K = n := by
     rw [inertiaDeg_fullConstantDegreeStage k K Ω n w]
     exact Nat.mul_div_cancel' (Nat.gcd_dvd_left n (w.restrict K).deg)
-  exact mul_right_cancel₀ (Nat.ne_of_gt (w.inertiaDeg_pos (F := K))) (hc.trans hg.symm)
+  exact mul_right_cancel₀ (w.inertiaDeg_pos_of_finiteDimensional (F := K)).ne' (hc.trans hg.symm)
 
 end FunctionField

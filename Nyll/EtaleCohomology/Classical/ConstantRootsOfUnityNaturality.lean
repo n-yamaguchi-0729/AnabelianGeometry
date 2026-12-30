@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleCohomology.Classical.AbelianPullbackConstants
+public import Nyll.EtaleCohomology.Sites.ConstantPullbackSections
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.Adic
 public import Nyll.EtaleCohomology.Classical.AdicPullback
@@ -17,7 +17,7 @@ public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleFundamentalGroups.Cohomology.KummerPowerCoefficients
 public import Nyll.EtaleFundamentalGroups.Cohomology.SchemePullback
 public import Nyll.EtaleFundamentalGroups.Inertia.PrimeToRootsInverseSystem
@@ -46,9 +46,13 @@ No new roots are chosen.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open EtaleFundamentalGroups.Inertia EtaleFundamentalGroups.Cohomology
@@ -70,7 +74,7 @@ private theorem constantSource_pushforward_ext
       b.hom.app (op V) (a.hom.app (op V)
         ((toSheafify Y.smallEtaleTopology
           ((Functor.const Y.Etaleᵒᵖ).obj A)).app (op V) x)) =
-      r.hom.app (op ((etaleBaseChange f).obj V))
+      r.hom.app (op ((smallEtaleBaseChange f).obj V))
         (q.hom.app (op V) ((toSheafify Y.smallEtaleTopology
           ((Functor.const Y.Etaleᵒᵖ).obj A)).app (op V) x))) :
     a ≫ b = q ≫ (etaleAbelianPushforward f).map r := by
@@ -113,13 +117,14 @@ private theorem constantRoots_units_pushforward
   apply constantSource_pushforward_ext f A MY MX CX bY T q bX
   intro V
   refine fun (ζ : Additive (rootsOfUnity n K)) => ?_
-  let W : X.Etale := (etaleBaseChange f).obj V
+  let W : X.Etale := (smallEtaleBaseChange f).obj V
   let ηY : A ⟶ CY.obj.obj (op V) :=
     (toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app (op V)
   let ηX : A ⟶ CX.obj.obj (op W) :=
     (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app (op W)
   have hq : ηY ≫ q.hom.app (op V) = ηX :=
-    etaleAbelianPullbackConstantIso_hom_section f A V
+    Sites.constantSheafCompLeftAdjointIso_hom_section f (etaleAbelianPullback f)
+      (etaleAbelianPullbackPushforwardAdjunction f) A V
   have hY : bY.hom.app (op V) (ηY ζ) =
       Additive.ofMul (Units.map
         (((Scheme.ΓSpecIso (.of K)).inv ≫ (V.hom ≫ c).appTop).hom.toMonoidHom)
@@ -185,30 +190,11 @@ theorem constantRootsOfUnityToKummerKernel_pullback
     _ = L.map (constantRootsOfUnityToKummerKernel c n) ≫
         (L.map (kernel.ι (etaleMultiplicativeGroupPower Y n)) ≫
           etaleMultiplicativeGroupPullback f) := by
-      rw [Category.assoc, etaleRootsOfUnityPullback_ι]
+      rw [Category.assoc, etaleRootsOfUnityPullback, kernel.lift_ι]
     _ = L.map bY ≫ etaleMultiplicativeGroupPullback f := by
       rw [Functor.map_comp, Category.assoc]
     _ = e.hom ≫ bX := hu
     _ = _ := (Category.assoc _ _ _).symm
-
-/-- For roots of invertible order over an algebraically closed field,
-the original Kummer inverse-image coefficient map is an isomorphism.
-The original structural constant-root square identifies this very map. -/
-theorem etaleRootsOfUnityPullback_isIso
-    (f : X ⟶ Y) (c : Y ⟶ Spec (.of K)) {n : ℕ}
-    (hn : 0 < n) (hnK : IsUnit (n : K)) :
-    IsIso (etaleRootsOfUnityPullback f n) := by
-  have : IsIso (constantRootsOfUnityToKummerKernel c n) :=
-    inferInstanceAs (IsIso (constantRootsOfUnityKummerKernelIso c hn hnK).hom)
-  have : IsIso (constantRootsOfUnityToKummerKernel (f ≫ c) n) :=
-    inferInstanceAs (IsIso (constantRootsOfUnityKummerKernelIso (f ≫ c) hn hnK).hom)
-  have : IsIso ((etaleAbelianPullback f).map (constantRootsOfUnityToKummerKernel c n) ≫
-      etaleRootsOfUnityPullback f n) := by
-    rw [constantRootsOfUnityToKummerKernel_pullback f c hn hnK]
-    exact inferInstance
-  exact IsIso.of_isIso_comp_left
-    ((etaleAbelianPullback f).map (constantRootsOfUnityToKummerKernel c n))
-    (etaleRootsOfUnityPullback f n)
 
 /-- The existing roots power map agrees with the original Kummer kernel
 transition under the structural constant-root comparison. -/
@@ -234,7 +220,7 @@ theorem constantRootsOfUnityToKummerKernel_powerTransition
       (toSheafify_naturality X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).map ρ))
     exact h.symm
   apply (cancel_mono (kernel.ι (etaleMultiplicativeGroupPower X n))).mp
-  rw [Category.assoc, Category.assoc, etaleKummerPowerTransition_ι]
+  rw [Category.assoc, Category.assoc, etaleKummerPowerTransition, kernel.map, kernel.lift_ι]
   apply ((constantSheafAdj X.smallEtaleTopology AddCommGrpCat.{u}
     (terminalIsTerminal : IsTerminal V)).homEquiv A
       (etaleMultiplicativeGroupSheaf X)).injective

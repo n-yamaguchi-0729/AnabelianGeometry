@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,7 +38,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -334,6 +334,15 @@ private theorem arithmeticRayFrobenius_of_place_eq
   subst w
   rfl
 
+/-- Evaluate a cusp comparison at a supported point with the given value. -/
+private theorem matched_cusp_value {A B C D : Type*} {S : Finset A} {T : Finset B}
+    (e : S ≃ T) (a : C → A) (b : D → B) (τ : C ≃ D)
+    (h : ∀ s (hs : a s ∈ S), (e ⟨a s, hs⟩).val = b (τ s))
+    (s : C) (v : S) (hv : a s = v.val) : (e v).val = b (τ s) := by
+  have hmem : a s ∈ S := hv.symm ▸ v.property
+  have hsub : (⟨a s, hmem⟩ : S) = v := Subtype.ext hv
+  exact (congrArg (fun q : S => (e q).val) hsub).symm.trans (h s hmem)
+
 /-- Compatibility of the two native rational-place correspondences with
 restriction along an inclusion of finite constant covers. -/
 @[expose] def NativeRationalPlaceRestriction
@@ -371,6 +380,8 @@ restriction along an inclusion of finite constant covers. -/
   let _ : Algebra E KE₂ := (baseToFunctionField (jE₂ ≫ cE₂)).toAlgebra
   let _ : Algebra F KF₁ := (baseToFunctionField (jF₁ ≫ cF₁)).toAlgebra
   let _ : Algebra F KF₂ := (baseToFunctionField (jF₂ ≫ cF₂)).toAlgebra
+  let _ : SMul E (RatFunc E) := (inferInstance : Algebra E (RatFunc E)).toSMul
+  let _ : SMul F (RatFunc F) := (inferInstance : Algebra F (RatFunc F)).toSMul
   ∀ [Algebra (RatFunc E) KE₁] [IsScalarTower E (RatFunc E) KE₁]
     [FunctionField E KE₁] [HasPrincipalDivisors E KE₁]
     [Algebra (RatFunc E) KE₂] [IsScalarTower E (RatFunc E) KE₂]
@@ -441,6 +452,7 @@ theorem original_native_rationalPlaceEquiv_restrict
   intro finiteE finiteF closureE closureF separableE separableF etaleE etaleF
     cE₁ cE₂ cF₁ cF₂ jE₁ jE₂ jF₁ jF₂ KE₁ KE₂ KF₁ KF₂
     coefficientE₁ coefficientE₂ coefficientF₁ coefficientF₂
+    actionE actionF
     rationalE₁ towerE₁ functionFieldE₁ principalE₁
     rationalE₂ towerE₂ functionFieldE₂ principalE₂
     rationalF₁ towerF₁ functionFieldF₁ principalF₁
@@ -452,21 +464,15 @@ theorem original_native_rationalPlaceEquiv_restrict
     lower upper hdegree v w hvw
   let e := lower.equiv
   let f := upper.equiv
-  have hz := lower.zero_iff
-  have hz' := upper.zero_iff
-  have hE := lower.frobenius
-  have hF := upper.frobenius
-  have hτE := lower.cusp
-  have hτF := upper.cusp
   have : IsScalarTower k E F := sourceTower₁.baseTower
   have : FiniteDimensional E F := sourceTower₁.finiteConstants
-  have hrat : ((w.val.forgetConstants (K := E)).restrict KE₁).IsRational := by
-    rw [hvw]
+  have hrestrict₁ : sourceTower₁.restrictPlace w.val = v.val := hvw
+  have hrat : (sourceTower₁.restrictPlace w.val).IsRational := by
+    rw [hrestrict₁]
     exact (v.val.isRational_iff_deg_eq_one).mpr
       ((mem_rationalPlaceSupport E KE₁ v.val).mp v.property)
   by_cases hv : m₁ v.val = 0
   · have hmod₁ := constantCoverSourceTower_boundaryModulus_apply k κ E F hEF c₁ j₁ w.val
-    have hrestrict₁ : sourceTower₁.restrictPlace w.val = v.val := hvw
     have hw : n₁ w.val = 0 := hmod₁.trans ((congrArg m₁ hrestrict₁).trans hv)
     let target := (e v).val
     have htarget : target.IsRational := target.isRational_iff_deg_eq_one.mpr
@@ -475,41 +481,32 @@ theorem original_native_rationalPlaceEquiv_restrict
       target htarget
     obtain ⟨z, hzr, hzrat⟩ := hlift.exists
     have hmod₂ := constantCoverSourceTower_boundaryModulus_apply k κ E F hEF c₂ j₂ z
-    have hz₀ : n₂ z = 0 := hmod₂.trans ((congrArg m₂ hzr).trans ((hz v).mp hv))
-    have hzr' : (z.forgetConstants (K := E)).restrict KE₂ = (e v).val := hzr
-    have hzrational : ((z.forgetConstants (K := E)).restrict KE₂).IsRational :=
-      Eq.mp (congrArg (fun q : Place E KE₂ => q.IsRational) hzr'.symm) htarget
+    have hz₀ : n₂ z = 0 := hmod₂.trans ((congrArg m₂ hzr).trans ((lower.zero_iff v).mp hv))
+    have hzrational : (sourceTower₂.restrictPlace z).IsRational :=
+      Eq.mp (congrArg (fun q : Place E KE₂ => q.IsRational) hzr.symm) htarget
     let t₁ := constantCoverRayTransfer k κ E c₁ j₁ Ω₁ F hEF
     let t₂ := constantCoverRayTransfer k κ E c₂ j₂ Ω₂ F hEF
-    have hv₀ := (congrArg m₁ hvw).trans hv
-    have hz₁ := (congrArg m₂ hzr').trans ((hz v).mp hv)
+    have hv₀ := (congrArg m₁ hrestrict₁).trans hv
+    have hz₁ := (congrArg m₂ hzr).trans ((lower.zero_iff v).mp hv)
     have htransfer₁ := constantCoverRayTransfer_arithmeticFrobenius k κ E F hEF c₁ j₁ Ω₁
       w.val hw hrat
     have htransfer₂ := constantCoverRayTransfer_arithmeticFrobenius k κ E F hEF c₂ j₂ Ω₂
       z hz₀ hzrational
-    have ht₁ : t₁ (arithmeticRayFrobenius m₁ v.val hv) =
-        arithmeticRayFrobenius n₁ w.val hw :=
-      (congrArg t₁ (arithmeticRayFrobenius_of_place_eq m₁ hv hv₀ hvw.symm)).trans htransfer₁
-    have ht₂ : t₂ (arithmeticRayFrobenius m₂ (e v).val ((hz v).mp hv)) =
-        arithmeticRayFrobenius n₂ z hz₀ :=
-      (congrArg t₂ (arithmeticRayFrobenius_of_place_eq m₂ ((hz v).mp hv) hz₁ hzr'.symm)).trans
+    have ht₁ :=
+      (congrArg t₁ (arithmeticRayFrobenius_of_place_eq m₁ hv hv₀ hrestrict₁.symm)).trans htransfer₁
+    have ht₂ := (congrArg t₂
+      (arithmeticRayFrobenius_of_place_eq m₂ ((lower.zero_iff v).mp hv) hz₁ hzr.symm)).trans
         htransfer₂
-    have hsymbols : arithmeticRayFrobenius n₂ (f w).val ((hz' w).mp hw) =
-        arithmeticRayFrobenius n₂ z hz₀ := calc
-      _ = σ (arithmeticRayFrobenius n₁ w.val hw) := (hF w hw).symm
-      _ = σ (t₁ (arithmeticRayFrobenius m₁ v.val hv)) := congrArg σ ht₁.symm
-      _ = t₂ (ρ (arithmeticRayFrobenius m₁ v.val hv)) :=
-        constantCoverRayEquivOfMarked_transfer k κ E c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
-          F hEF (arithmeticRayFrobenius m₁ v.val hv)
-      _ = t₂ (arithmeticRayFrobenius m₂ (e v).val ((hz v).mp hv)) := congrArg t₂ (hE v hv)
-      _ = arithmeticRayFrobenius n₂ z hz₀ := ht₂
+    have square := constantCoverRayEquivOfMarked_transfer k κ E c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
+      F hEF (arithmeticRayFrobenius m₁ v.val hv)
+    have hsymbols := (upper.frobenius w hw).symm.trans ((congrArg σ ht₁.symm).trans
+      (square.trans ((congrArg t₂ (lower.frobenius v hv)).trans ht₂)))
     have hdeg : (z.deg : ℤ) < ∑ P ∈ n₂.support, (P.deg : ℤ) := by
       rw [(z.isRational_iff_deg_eq_one).mp hzrat]
       exact hdegree
     have heq : (f w).val = z := eq_of_arithmeticRayFrobenius_eq_of_support_degree
-      n₂ (f w).val z ((hz' w).mp hw) hz₀ hdeg hsymbols
-    exact (congrArg (fun P : Place F KF₂ =>
-      (P.forgetConstants (K := E)).restrict KE₂) heq).trans hzr'
+      n₂ (f w).val z ((upper.zero_iff w).mp hw) hz₀ hdeg hsymbols
+    exact (congrArg sourceTower₂.restrictPlace heq).trans hzr
   · obtain ⟨W, hW, _⟩ := constantCoverGeometricPlaceRestrict_fiber k κ F c₁ j₁ w.val
     have hWE : constantCoverGeometricPlaceRestrict k κ E c₁ j₁ W = v.val := by
       apply Place.ext
@@ -532,14 +529,8 @@ theorem original_native_rationalPlaceEquiv_restrict
       (congrArg (constantCoverGeometricPlaceRestrict k κ E c₁ j₁) hs).trans hWE
     have hsF : vF₁ s = w.val :=
       (congrArg (constantCoverGeometricPlaceRestrict k κ F c₁ j₁) hs).trans hW
-    have he : (e v).val = vE₂ (τ s) := by
-      have h := hτE s (hsE.symm ▸ v.property)
-      have hsub : (⟨vE₁ s, hsE.symm ▸ v.property⟩ : S₁) = v := Subtype.ext hsE
-      exact (congrArg (fun q : S₁ => (e q).val) hsub).symm.trans h
-    have hf : (f w).val = vF₂ (τ s) := by
-      have h := hτF s (hsF.symm ▸ w.property)
-      have hsub : (⟨vF₁ s, hsF.symm ▸ w.property⟩ : T₁) = w := Subtype.ext hsF
-      exact (congrArg (fun q : T₁ => (f q).val) hsub).symm.trans h
+    have he := matched_cusp_value e vE₁ vE₂ τ lower.cusp s v hsE
+    have hf := matched_cusp_value f vF₁ vF₂ τ upper.cusp s w hsF
     rw [hf, he]
     exact Place.ext (constantCoverGeometricPlaceRestrict_inclusion k κ E c₂ j₂ F hEF
       (originalGeometricBoundaryEquiv k κ c₂ j₂ (τ s)).val)

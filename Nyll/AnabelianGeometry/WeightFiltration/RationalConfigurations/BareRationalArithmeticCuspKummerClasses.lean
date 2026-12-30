@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -137,9 +137,9 @@ private theorem sameIsom_cusp_class_of_actual_coordinates
   exact hratio
 
 
-/-- Same covers, exponent, Isom, scalar and fiber point give a class relation
-at every third rational cusp. The two coefficient units are common to all cusps. -/
-theorem rationalConfiguration_scalarRoots_cusp_classes
+section
+
+variable
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
     (s t : Finset (Projectivization k (k × k))) (hs : 3 ≤ s.card) (ht : 3 ≤ t.card)
@@ -152,6 +152,11 @@ theorem rationalConfiguration_scalarRoots_cusp_classes
       rationalConfigurationArithmeticGroup k κ t Ω₂)
     (eΔ : rationalConfigurationGeometricGroup k κ s Ω₁ ≃ₜ*
       rationalConfigurationGeometricGroup k κ t Ω₂)
+
+include hs ht in
+/-- Same covers, exponent, Isom, scalar and fiber point give a class relation
+at every third rational cusp. The two coefficient units are common to all cusps. -/
+theorem rationalConfiguration_scalarRoots_cusp_classes
     (hP : ∀ p, arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen t).ι ≫ π k 1)
         (rationalConfigurationArithmeticBasePoint k κ t Ω₂) (eP p) =
       arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen s).ι ≫ π k 1)
@@ -259,11 +264,12 @@ theorem rationalConfiguration_scalarRoots_cusp_classes
   let ξG := (originalFieldGeometricScheme k κ t).genericExtensionMorphism Ω₂
   have hex := arithmetic_exactSequence_of_isSepClosure k κ
     (rationalConfigurationOpen t : Scheme) ((rationalConfigurationOpen t).ι ≫ π k 1) ξG
+  have hker : q.toMonoidHom.ker = inc.toMonoidHom.range := hex.2.2
   have heker : ∀ p : rationalConfigurationArithmeticGroup k κ t Ω₂,
       q p = 1 → ∀ x, E (p • x) = p • E x := by
     intro p hp x
     have hpker : p ∈ q.toMonoidHom.ker := hp
-    have hprange : p ∈ inc.toMonoidHom.range := hex.2.2 ▸ hpker
+    have hprange : p ∈ inc.toMonoidHom.range := hker ▸ hpker
     obtain ⟨d, rfl⟩ := hprange
     exact hEH d x
   let e : KernelTorsorIso (X := Ft.obj ATs) (Y := Ft.obj AT)
@@ -305,12 +311,11 @@ theorem rationalConfiguration_scalarRoots_cusp_classes
   let Dt := rationalConfigurationChosenDecomposition k κ t Ω₂
     (rationalConfigurationBoundaryPlace k κ t (σ c))
   let D := Ds.map eP.toMonoidHom
-  have hqD : ∀ τ : Gal(κ/k), ∃ p : rationalConfigurationArithmeticGroup k κ t Ω₂,
-      p ∈ D ∧ q p = τ := by
+  have hqD' : Function.Surjective (fun p : D => q.toMonoidHom p.val) := by
     intro τ
     obtain ⟨p, hp⟩ := rationalConfigurationChosenDecomposition_arithmetic_surjective
       k κ s Ω₁ (rationalConfigurationBoundaryPlace k κ s c) τ
-    exact ⟨eP p.val, ⟨p.val, p.property, rfl⟩, (hP p.val).trans hp⟩
+    exact ⟨⟨eP p.val, p.val, p.property, rfl⟩, (hP p.val).trans hp⟩
   obtain ⟨d, hd⟩ := hI c
   have hD : D = Dt.map (MulAut.conj (inc d)).toMonoidHom :=
     rationalConfigurationChosenDecomposition_map_of_inertia
@@ -319,12 +324,10 @@ theorem rationalConfiguration_scalarRoots_cusp_classes
       (rationalConfigurationBoundaryPlace k κ t (σ c)) d hd
   let γ := (inc d)⁻¹
   have hqγ : q γ = 1 := by
-    have hker : q.toMonoidHom.ker = inc.toMonoidHom.range := hex.2.2
-    have hqinc : inc d ∈ q.toMonoidHom.ker := by
-      rw [hker]
-      exact ⟨d, rfl⟩
+    have hmem : inc d ∈ inc.toMonoidHom.range := ⟨d, rfl⟩
+    rw [← hker] at hmem
     change q ((inc d)⁻¹) = 1
-    rw [map_inv, show q (inc d) = 1 from hqinc, inv_one]
+    rw [map_inv, show q (inc d) = 1 from hmem, inv_one]
   have hSource (p : rationalConfigurationArithmeticGroup k κ t Ω₂) (hp : p ∈ D)
       (x : Ft.obj ATs) : S (p • x) = q p (S x) := by
     obtain ⟨ps, hps, rfl⟩ := hp
@@ -334,23 +337,11 @@ theorem rationalConfiguration_scalarRoots_cusp_classes
   have hTarget (p : rationalConfigurationArithmeticGroup k κ t Ω₂) (hp : p ∈ D)
       (y : Ft.obj AT) : T ((γ * p * γ⁻¹) • y) = q p (T y) := by
     have hmem : γ * p * γ⁻¹ ∈ Dt := by
-      rw [hD] at hp
-      obtain ⟨pt, hpt, hptEq⟩ := hp
-      have hpEq : p = inc d * pt * (inc d)⁻¹ := hptEq.symm
-      have hconj : γ * p * γ⁻¹ = pt := by
-        rw [hpEq]
-        simp only [γ, inv_inv, mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one]
-      rw [hconj]
-      exact hpt
+      rw [hD, Subgroup.mem_map_equiv, MulAut.conj_symm_apply] at hp
+      simpa only [γ, inv_inv] using hp
     rw [hTD _ hmem]
     change q (γ * p * γ⁻¹) (T y) = q p (T y)
-    have hqconj : q (γ * p * γ⁻¹) = q p := by
-      simp only [map_mul, map_inv, hqγ, one_mul, inv_one, mul_one]
-    exact congrArg (fun τ : Gal(κ/k) => τ (T y)) hqconj
-  have hqD' : Function.Surjective (fun p : D => q.toMonoidHom p.val) := by
-    intro τ
-    obtain ⟨p, hp, hq⟩ := hqD τ
-    exact ⟨⟨p, hp⟩, hq⟩
+    simp only [map_mul, map_inv, hqγ, one_mul, inv_one, mul_one]
   obtain ⟨dc, hdc⟩ := sameIsom_cusp_class_of_actual_coordinates
     (k := k) (κ := κ) (P := rationalConfigurationArithmeticGroup k κ t Ω₂)
     (X := Ft.obj ATs) (Y := Ft.obj AT)
@@ -362,5 +353,7 @@ theorem rationalConfiguration_scalarRoots_cusp_classes
     (hSn := hSroot) (hTn := hTroot) (hSμ := hSscale') (hTμ := hTscale)
     (hSD := hSource) (hTD := hTarget)
   exact ⟨dc, congrArg Units.val hdc⟩
+
+end
 
 end AnabelianGeometry.WeightFiltration

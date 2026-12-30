@@ -244,18 +244,18 @@ theorem constantEquiv_mem_degreeZero_iff (c : IdeleClassGroup k K) :
 def degreeZeroConstantEquiv :
     degreeZero (k := k) (K := K) ≃ₜ* degreeZero (k := C) (K := K) where
   toFun c := ⟨constantEquiv k C K c,
-    (constantEquiv_mem_degreeZero_iff k C K c).2 c.2⟩
+    (constantEquiv_mem_degreeZero_iff k C K c).2 c.property⟩
   invFun c := ⟨(constantEquiv k C K).symm c,
     (constantEquiv_mem_degreeZero_iff k C K ((constantEquiv k C K).symm c)).1 (by
       rw [ContinuousMulEquiv.apply_symm_apply]
-      exact c.2)⟩
+      exact c.property)⟩
   left_inv c := Subtype.ext ((constantEquiv k C K).symm_apply_apply c)
   right_inv c := Subtype.ext ((constantEquiv k C K).apply_symm_apply c)
   map_mul' c d := Subtype.ext ((constantEquiv k C K).map_mul c d)
   continuous_toFun :=
-    ((constantEquiv k C K).continuous.comp continuous_subtype_val).subtype_mk _
+    ((constantEquiv k C K).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((constantEquiv k C K).symm.continuous.comp continuous_subtype_val).subtype_mk _
+    ((constantEquiv k C K).symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 end IdeleClassGroup
 

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -154,6 +154,8 @@ constant-cover field maps. -/
   let _ : Algebra E KE₂ := (baseToFunctionField (jE₂ ≫ cE₂)).toAlgebra
   let _ : Algebra F KF₁ := (baseToFunctionField (jF₁ ≫ cF₁)).toAlgebra
   let _ : Algebra F KF₂ := (baseToFunctionField (jF₂ ≫ cF₂)).toAlgebra
+  let _ : SMul E (RatFunc E) := (inferInstance : Algebra E (RatFunc E)).toSMul
+  let _ : SMul F (RatFunc F) := (inferInstance : Algebra F (RatFunc F)).toSMul
   ∀ [Algebra (RatFunc E) KE₁] [IsScalarTower E (RatFunc E) KE₁]
     [FunctionField E KE₁] [HasPrincipalDivisors E KE₁]
     [Algebra (RatFunc E) KE₂] [IsScalarTower E (RatFunc E) KE₂]
@@ -274,6 +276,7 @@ theorem original_native_rationalSupportSemilocalEquiv_inclusion
   intro originalCoefficient₂ finiteE finiteF closureE closureF separableE separableF etaleE etaleF
     cE₁ cE₂ cF₁ cF₂ jE₁ jE₂ jF₁ jF₂ KE₁ KE₂ KF₁ KF₂
     coefficientE₁ coefficientE₂ coefficientF₁ coefficientF₂
+    actionE actionF
     rationalE₁ towerE₁ functionFieldE₁ principalE₁
     rationalE₂ towerE₂ functionFieldE₂ principalE₂
     rationalF₁ towerF₁ functionFieldF₁ principalF₁

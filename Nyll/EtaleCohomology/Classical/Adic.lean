@@ -63,30 +63,19 @@ def finiteLevelReduction (X : Scheme.{u}) (ℓ n i : ℕ) :
   Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map
     (AddCommGrpCat.ofHom (ellPowerReduction ℓ n))) i
 
-/-- The inverse limit subgroup of the finite-level cohomology groups. -/
-def compatibleCohomology (X : Scheme.{u}) (ℓ i : ℕ) :
-    AddSubgroup (∀ n : ℕ, finiteLevelCohomology X ℓ n i) :=
-  sequentialLimit (fun n => finiteLevelCohomology X ℓ n i)
-    (fun n => finiteLevelReduction X ℓ n i)
-
 /-- Classical integral ℓ-adic cohomology: the inverse limit of ordinary
 étale cohomology with coefficients `ℤ/ℓ^(n+1)ℤ`. No geometric finiteness
 hypothesis is imposed merely to define this group. -/
 abbrev ellAdicCohomology (X : Scheme.{u}) (ℓ : ℕ) [Fact ℓ.Prime] (i : ℕ) : Type u :=
-  compatibleCohomology X ℓ i
+  sequentialLimit (fun n => finiteLevelCohomology X ℓ n i)
+    (fun n => finiteLevelReduction X ℓ n i)
 
 /-- Evaluation at a finite level is an additive homomorphism. -/
 def ellAdicProjection (X : Scheme.{u}) (ℓ : ℕ) [Fact ℓ.Prime] (i n : ℕ) :
-    ellAdicCohomology X ℓ i →+ finiteLevelCohomology X ℓ n i :=
-  sequentialLimitProjection (fun n => finiteLevelCohomology X ℓ n i)
-    (fun n => finiteLevelReduction X ℓ n i) n
-
-/-- Finite-level projections satisfy the original cohomological transitions. -/
-theorem ellAdicProjection_compatible (X : Scheme.{u}) (ℓ : ℕ) [Fact ℓ.Prime]
-    (i n : ℕ) (a : ellAdicCohomology X ℓ i) :
-    finiteLevelReduction X ℓ n i (ellAdicProjection X ℓ i (n + 1) a) =
-      ellAdicProjection X ℓ i n a :=
-  a.property n
+    ellAdicCohomology X ℓ i →+ finiteLevelCohomology X ℓ n i where
+  toFun a := a.val n
+  map_zero' := rfl
+  map_add' _ _ := rfl
 
 /-- Equality in classical ℓ-adic cohomology is detected at every finite level. -/
 theorem ellAdicCohomology_ext (X : Scheme.{u}) (ℓ : ℕ) [Fact ℓ.Prime]

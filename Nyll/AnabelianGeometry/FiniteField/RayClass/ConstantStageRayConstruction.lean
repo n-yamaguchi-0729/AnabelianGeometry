@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -149,13 +149,13 @@ local instance constantStageRayReconstruction_secondStageOpenConnected [Finite k
 omit [Fintype k] in
 local instance constantStageRayReconstruction_firstStageAffine [Finite k] : IsAffine (W₁).left := by
   have : IsAffineHom (show (W₁).left ⟶ U₁ from (W₁).hom) :=
-    (show IsFiniteEtale (W₁).hom from (W₁).2).toIsFinite.toIsAffineHom
+    (show IsFiniteEtale (W₁).hom from (W₁).prop).toIsFinite.toIsAffineHom
   exact isAffine_of_isAffineHom (X := (W₁).left) (Y := U₁) (W₁).hom
 omit [Fintype k] in
 local instance constantStageRayReconstruction_secondStageAffine [Finite k] :
     IsAffine (W₂).left := by
   have : IsAffineHom (show (W₂).left ⟶ U₂ from (W₂).hom) :=
-    (show IsFiniteEtale (W₂).hom from (W₂).2).toIsFinite.toIsAffineHom
+    (show IsFiniteEtale (W₂).hom from (W₂).prop).toIsFinite.toIsAffineHom
   exact isAffine_of_isAffineHom (X := (W₂).left) (Y := U₂) (W₂).hom
 
 local notation "hp₁" => constantStageGenericSource_base k κ Ω₁ c₁ j₁ n
@@ -208,9 +208,9 @@ variable
     arithmeticProjection sigma
       (arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)
         (U₁.genericExtensionMorphism Ω₁)) z)
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 local notation "eN" => constantStageMarkedEquiv k κ Ω₁ Ω₂ (j₁ ≫ c₁) (j₂ ≫ c₂) n sigma e he

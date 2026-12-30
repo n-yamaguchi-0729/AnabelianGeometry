@@ -9,6 +9,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Separation.Hausdorff
+import Nyll.ProCGroups.Abelian.FiniteQuotientDescent
 
 /-!
 # Continuous character descent through compact quotients
@@ -38,20 +39,7 @@ theorem exists_continuousHom_factor_iff_ker_le
     change ψ (f g) = χ g at he
     rw [← he, hg, map_one]
   · intro hker
-    let ψ := f.toMonoidHom.liftOfSurjective hf ⟨χ.toMonoidHom, hker⟩
-    have he (g : G) : ψ (f g) = χ g :=
-      MonoidHom.liftOfRightInverse_comp_apply f.toMonoidHom (Function.surjInv hf)
-        (Function.rightInverse_surjInv hf) ⟨χ.toMonoidHom, hker⟩ g
-    have hq : Topology.IsQuotientMap (f : G → H) :=
-      Topology.IsQuotientMap.of_surjective_continuous hf f.continuous
-    have hcont : Continuous (ψ : H → A) := by
-      apply hq.continuous_iff.mpr
-      have heq : (ψ : H → A) ∘ (f : G → H) = χ := funext he
-      rw [heq]
-      exact χ.continuous
-    refine ⟨⟨ψ, hcont⟩, ?_⟩
-    apply ContinuousMonoidHom.ext
-    exact he
+    exact (ProCGroups.Abelian.existsUnique_continuous_factor_of_ker_le f hf χ hker).exists
 
 /-- A descended continuous character is unique for a surjective quotient map. -/
 theorem continuousHom_factor_unique

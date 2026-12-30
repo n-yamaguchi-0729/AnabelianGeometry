@@ -98,13 +98,13 @@ theorem finiteCyclicCarry_mapCocycles₂_of_generator_power
     (hcard : Nat.card G = d * Nat.card H) (hf : f h = g ^ d)
     (a : LinearMap.ker (Rep.applyAsHom A g - 𝟙 A).hom.toLinearMap)
     (b : LinearMap.ker (Rep.applyAsHom B h - 𝟙 B).hom.toLinearMap)
-    (hab : φ.hom a.1 = b.1) :
+    (hab : φ.hom a.val = b.val) :
     groupCohomology.mapCocycles₂ f φ (finiteCyclicCarryTwoCocycle A g hg a) =
       finiteCyclicCarryTwoCocycle B h hh b := by
   apply Subtype.ext
   funext st
-  change φ.hom (finiteCyclicCarry g hg (f st.1) (f st.2) • a.1) =
-    finiteCyclicCarry h hh st.1 st.2 • b.1
+  change φ.hom (finiteCyclicCarry g hg (f st.1) (f st.2) • a.val) =
+    finiteCyclicCarry h hh st.1 st.2 • b.val
   rw [map_nsmul, hab, finiteCyclicCarry_map_of_generator_power g hg h hh f d hd hcard hf]
 
 end

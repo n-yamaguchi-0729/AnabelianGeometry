@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -103,7 +103,7 @@ theorem closedPointSourceNormalizationWild_image (x : closedPoints X) :
       TopologicalAbelianization Gal(Ω/F) :=
     { toMonoidHom := a.toMonoidHom.comp
         (Inertia.actualNormalizationInertiaInclusion A F Ω Q.asIdeal).hom'
-      continuous_toFun := a.continuous_toFun.comp continuous_subtype_val }
+      continuous_toFun := a.continuous_toFun.comp continuous_subtypeVal }
   have hf : f.toMonoidHom.range = FunctionField.RayClass.placeArtinUnitImage v 0 := by
     have hrange : f.toMonoidHom.range =
         (Q.asIdeal.inertia Gal(Ω/F)).map a.toMonoidHom := by
@@ -315,7 +315,7 @@ constructed through the actual native boundary-wild quotient. -/
 def genericBoundaryRayHom :
     π₁ᵉᵗ(ξ F Ω ≫ p) →ₜ*
       (localAbsoluteAbelianProfinite F ⧸ FunctionField.RayClass.artinRaySubgroup m) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom (genericBoundaryWildRayEquiv c j p hp)).comp
+  (ContinuousMonoidHom.ofClass (genericBoundaryWildRayEquiv c j p hp)).comp
     ((ProCGroups.Abelian.TopologicalAbelianization.mkₜ B).comp
       (boundaryWildProjection k F Ω c j p))
 
@@ -351,11 +351,7 @@ end GenericOpen
 
 section CanonicalOpen
 
-/-- The original generic-point source of an integral scheme is dominant. -/
-theorem canonicalSourceDominant (U : Scheme.{u}) [IsIntegral U] :
-    IsDominant (U.fromSpecStalk (genericPoint U)) := genericPoint_isDominant U
-
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable {k : Type u} [Field k] [Finite k]
   {X U : Scheme.{u}} [IsIntegral X] [IsIntegral U]

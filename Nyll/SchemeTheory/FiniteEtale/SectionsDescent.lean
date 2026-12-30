@@ -7,11 +7,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Affine.FlatBaseChangeAffinization
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.RingTheory.Etale.Descent
 public import Mathlib.RingTheory.Finiteness.Descent
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Algebra.Basic
 
 /-!
 # Descending finite étale global sections
@@ -43,21 +42,23 @@ theorem of_isPushout
   let : Algebra A C := g.hom.toAlgebra
   let : Algebra C D := j.hom.toAlgebra
   let : Module.FaithfullyFlat A C := hg
-  let : Algebra.FiniteEtale C D := hj
+  let : Module.Finite C D := RingHom.finite_algebraMap.mp hj.1
+  let : Algebra.Etale C D := RingHom.etale_algebraMap.mp hj.2
   let e₀ := (CommRingCat.isPushout_tensorProduct A C B).isoPushout ≪≫
     h.flip.isoPushout.symm
   let e : C ⊗[A] B ≃ₐ[C] D :=
-    { toRingEquiv := e₀.commRingCatIsoToRingEquiv
-      commutes' c := by
+    AlgEquiv.ofCommutes e₀.commRingCatIsoToRingEquiv
+      fun c => by
         change (CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom ≫ e₀.hom) c = j c
         congr 2
         simp only [e₀, Iso.trans_hom, Iso.symm_hom,
-          IsPushout.inl_isoPushout_hom_assoc, IsPushout.inl_isoPushout_inv] }
+          IsPushout.inl_isoPushout_hom_assoc, IsPushout.inl_isoPushout_inv]
   let : Module.Finite C (C ⊗[A] B) := Module.Finite.equiv e.symm.toLinearEquiv
   let : Algebra.Etale C (C ⊗[A] B) := Algebra.Etale.of_equiv e.symm
   let : Algebra.Etale A B := Algebra.Etale.of_etale_tensorProduct_of_faithfullyFlat C
   let : Module.Finite A B := Module.Finite.of_finite_tensorProduct_of_faithfullyFlat C
-  exact ⟨⟩
+  exact ⟨RingHom.finite_algebraMap.mpr inferInstance,
+    RingHom.etale_algebraMap.mpr inferInstance⟩
 
 end RingHom.FiniteEtale
 
@@ -72,7 +73,7 @@ theorem finiteEtale_appTop_of_flat_baseChange
     (h : (pullback.snd f g).appTop.hom.FiniteEtale) : f.appTop.hom.FiniteEtale := by
   exact RingHom.FiniteEtale.of_isPushout f.appTop g.appTop
     (pullback.fst f g).appTop (pullback.snd f g).appTop
-    (isPushout_appTop_of_flat f g)
+    (isPushout_pullback_appTop_of_flat f g)
     ((Flat.flat_and_surjective_iff_faithfullyFlat_of_isAffine g).mp
       ⟨inferInstance, inferInstance⟩) h
 

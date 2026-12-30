@@ -25,6 +25,8 @@ open ProCGroups ProCGroups.Abelian ProCGroups.Duality ProCGroups.ProC
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 universe u
 
 /-- Bijective pullback of the actual finite H¹ classes identifies the
@@ -135,8 +137,8 @@ theorem exists_abelianProSigmaSpecialization_of_cyclicH1_bijective
   obtain ⟨ex, hx⟩ := exists_abelianProSigmaComparison_of_cyclicH1_bijective g x K sigma hI hg
   obtain ⟨ey, hy⟩ := exists_abelianProSigmaComparison_of_cyclicH1_bijective h y K sigma hI hh
   let d := continuousConjAut t
-  let a := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.toContinuousMonoidHom d)
-  let b := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.toContinuousMonoidHom d.symm)
+  let a := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.ofClass d)
+  let b := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.ofClass d.symm)
   have ha : Function.Bijective a := by
     have hab : Function.LeftInverse b a := by
       intro z

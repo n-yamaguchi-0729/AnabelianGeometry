@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,7 +58,7 @@ def constantCoverOriginalTransfer :
     TopologicalAbelianization π₁ᵉᵗ(xi) →ₜ* TopologicalAbelianization π₁ᵉᵗ(pE) := by
   have : Finite (π₁ᵉᵗ(xi) ⧸ H) := Subgroup.quotient_finite_of_isOpen H
     (arithmeticPreimageCover π G).isOpen'
-  exact (ContinuousMonoidHom.toContinuousMonoidHom
+  exact (ContinuousMonoidHom.ofClass
     (TopologicalAbelianization.congr T).symm).comp
       (openNormalTransferTopologicalAbelianization (arithmeticPreimageCover π G))
 

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,7 +54,7 @@ variable [IsIntegral (geometricOpen (κ := κ) (j ≫ c))]
   (hbase : i ≫ M.toBase = pullback.fst (Spec.algebraMap k κ) (j ≫ c))
   (hboundary : Set.range i = (eC.hom ≫ pullback.fst c (Spec.algebraMap k κ)) ⁻¹' Set.range j)
   (hfield : ∀ z : (geometricOpen (κ := κ) (j ≫ c)).functionField,
-    i.functionFieldMap hi (M.ffEquiv z) = z)
+    i.denseFieldMap hi (M.ffEquiv z) = z)
   (Ω : Type) [Field Ω] [Algebra (geometricOpen (κ := κ) (j ≫ c)).functionField Ω]
   [IsSepClosure (geometricOpen (κ := κ) (j ≫ c)).functionField Ω]
   [IsSepClosed Ω] [Algebra κ Ω] [Algebra k Ω] [IsScalarTower k κ Ω]

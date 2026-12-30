@@ -72,9 +72,9 @@ theorem exists_completedOriginalGeometricComparison
           geometricAbelianGaloisAction k K X f y σ (A z)) ∧
       ∀ (a' : U ⟶ U) (b' : V ⟶ V), P ≫ b' = a' ≫ P →
         ∀ (sa : fiber (x ≫ a') ≅ fiber x) (sb : fiber (y ≫ b') ≅ fiber y),
-        let da := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut sa)).comp
+        let da := (ContinuousMonoidHom.ofClass (continuousConjAut sa)).comp
           (fundamentalGroupHom a' x)
-        let db := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut sb)).comp
+        let db := (ContinuousMonoidHom.ofClass (continuousConjAut sb)).comp
           (fundamentalGroupHom b' y)
         ∃ z, ∀ v, M (MixedAbelianProSigma.map sigma da v) =
           z * MixedAbelianProSigma.map sigma db (M v) * z⁻¹ := by

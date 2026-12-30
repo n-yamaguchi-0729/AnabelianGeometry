@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,7 @@ def fieldIsoAsAlgEquiv (τ : K ≃+* F) :
     let : Algebra K F := τ.toRingHom.toAlgebra
     K ≃ₐ[K] F := by
   intro fieldAlgebra
-  exact { τ with commutes' := fun _ => rfl }
+  exact AlgEquiv.ofCommutes τ (fun _ => rfl)
 
 /-- The inverse closure comparison is linear for precisely the coefficient
 map determined by the specified original field isomorphism. -/
@@ -58,11 +58,10 @@ def fieldIsoClosureBackEquiv
       ((algebraMap F (SeparableClosure F)).comp τ.toRingHom).toAlgebra
     SeparableClosure F ≃ₐ[K] SeparableClosure K := by
   intro closureAlgebra
-  exact { a.symm with
-    commutes' := fun x => by
+  exact AlgEquiv.ofCommutes a.symm (fun x => by
       change a.symm (algebraMap F (SeparableClosure F) (τ x)) =
         algebraMap K (SeparableClosure K) x
-      rw [← ha, a.symm_apply_apply] }
+      rw [← ha, a.symm_apply_apply])
 
 /-- Native Galois conjugation by the specified original field and closure
 isomorphisms, with continuity obtained from the original degree-one

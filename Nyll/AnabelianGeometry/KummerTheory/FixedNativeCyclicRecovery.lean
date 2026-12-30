@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,12 +80,6 @@ theorem FixedNativeCyclicLabels.card_ge_three
   have hST : S.card = T.card := by
     simpa only [Fintype.card_coe] using Fintype.card_congr labels.projective.matching
   exact ⟨hS, hST ▸ hS⟩
-
-local instance compactFixedNativeCyclicKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 universe u₁ u₂
 

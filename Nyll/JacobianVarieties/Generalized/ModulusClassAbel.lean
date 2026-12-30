@@ -46,7 +46,7 @@ theorem awayProjection_coe (D : Modulus K F) (E : D.divAway) :
   change (if D v = 0 then (E : Divisor K F) v else 0) = (E : Divisor K F) v
   by_cases hv : D v = 0
   · exact ite_eq_left hv
-  · rw [ite_eq_right hv, E.2 v hv]
+  · rw [ite_eq_right hv, E.property v hv]
 
 /-- A point outside the modulus as a supported-away divisor. -/
 def awayPoint (D : Modulus K F) (v : Place K F) (hv : D v = 0) : D.divAway := by
@@ -61,7 +61,7 @@ degree-one base place. -/
 def normalizeAway (D : Modulus K F) (v₀ : Place K F) (h₀ : D v₀ = 0)
     (hdeg : v₀.deg = 1) : D.divAway →+ D.divAwayZero where
   toFun E := ⟨(E : Divisor K F) - Divisor.degree (E : Divisor K F) • Finsupp.single v₀ 1,
-    D.divAway.sub_mem E.2 (D.divAway.zsmul_mem (D.awayPoint v₀ h₀).2 _), by
+    D.divAway.sub_mem E.property (D.divAway.zsmul_mem (D.awayPoint v₀ h₀).property _), by
       apply Divisor.mem_degZero.mpr
       rw [map_sub, map_zsmul, Divisor.degree_single, hdeg, Nat.cast_one,
         mul_one, zsmul_eq_mul, mul_one, Int.cast_id, sub_self]⟩
@@ -81,10 +81,10 @@ def normalizeAway (D : Modulus K F) (v₀ : Place K F) (h₀ : D v₀ = 0)
 /-- Normalization fixes an actual degree-zero divisor. -/
 theorem normalizeAway_degreeZero (D : Modulus K F) (v₀ : Place K F)
     (h₀ : D v₀ = 0) (hdeg : v₀.deg = 1) (E : D.divAwayZero) :
-    D.normalizeAway v₀ h₀ hdeg ⟨E.1, E.2.1⟩ = E := by
+    D.normalizeAway v₀ h₀ hdeg ⟨E.val, E.property.1⟩ = E := by
   apply Subtype.ext
-  change E.1 - Divisor.degree E.1 • Finsupp.single v₀ 1 = E.1
-  rw [Divisor.mem_degZero.mp E.2.2, zero_zsmul, sub_zero]
+  change E.val - Divisor.degree E.val • Finsupp.single v₀ 1 = E.val
+  rw [Divisor.mem_degZero.mp E.property.2, zero_zsmul, sub_zero]
 
 /-- The divisor-class Abel map, extended by zero at the modulus. -/
 def classAbel (D : Modulus K F) (v₀ : Place K F) (h₀ : D v₀ = 0)
@@ -118,10 +118,10 @@ theorem evaluation_classAbel (D : Modulus K F) (v₀ : Place K F)
 original quotient map. -/
 theorem evaluation_classAbel_degreeZero (D : Modulus K F) (v₀ : Place K F)
     (h₀ : D v₀ = 0) (hdeg : v₀.deg = 1) (E : D.divAwayZero) :
-    Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E.1 = D.mkZero E := by
+    Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E.val = D.mkZero E := by
   rw [D.evaluation_classAbel v₀ h₀ hdeg]
-  change D.mkZero (D.normalizeAway v₀ h₀ hdeg (D.awayProjection E.1)) = D.mkZero E
-  rw [D.awayProjection_coe ⟨E.1, E.2.1⟩, D.normalizeAway_degreeZero]
+  change D.mkZero (D.normalizeAway v₀ h₀ hdeg (D.awayProjection E.val)) = D.mkZero E
+  rw [D.awayProjection_coe ⟨E.val, E.property.1⟩, D.normalizeAway_degreeZero]
 
 variable [HasPrincipalDivisors K F]
 
@@ -134,7 +134,7 @@ theorem hasModulus_classAbel (D : Modulus K F) (v₀ : Place K F)
   have haway : E ∈ D.divAway := fun v hv => (hE v).trans (hg.ord_eq_zero v hv)
   let E₀ : D.divAwayZero := ⟨E, haway, Divisor.mem_degZero.mpr hdegE⟩
   have hs : (∑ᶠ v : Place K F, v.ord (g : F) • D.classAbel v₀ h₀ hdeg v) =
-      Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E₀.1 := by
+      Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E₀.val := by
     rw [Divisor.evaluation_eq_finsum]
     apply finsum_congr
     intro v
@@ -159,9 +159,9 @@ theorem unitBoundary_eq_neg_classAbel_localSymbol (D : Modulus K F)
     (v₀ : Place K F) (h₀ : D v₀ = 0) (hdeg : v₀.deg = 1)
     (f : D.awayUnits) (v : Place K F) (hv : D v ≠ 0)
     (hisolated : ∀ w : Place K F, D w ≠ 0 → w ≠ v →
-      w.CongruentOne (D w) (f.1 : F)) :
+      w.CongruentOne (D w) (f.val : F)) :
     D.unitBoundary (Additive.ofMul f) =
-      -(D.hasModulus_classAbel v₀ h₀ hdeg).localSymbol v (Additive.ofMul f.1) := by
+      -(D.hasModulus_classAbel v₀ h₀ hdeg).localSymbol v (Additive.ofMul f.val) := by
   have h := (D.hasModulus_classAbel v₀ h₀ hdeg).classEvaluationZero_isolated_unitBoundary
     f v hv hisolated
   rw [D.classEvaluationZero_classAbel v₀ h₀ hdeg] at h

@@ -44,15 +44,15 @@ theorem exists_constantFrobenius_place_period (w : Place Ω F) :
       (M.constantSemilinearAction c e he (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω)) ^ n •
         w = w := by
   obtain ⟨p, rfl⟩ := M.pointEquivPlace.surjective w
-  let q := p.1 ≫ e.hom ≫ pullback.fst c (specMap k Ω)
+  let q := p.val ≫ e.hom ≫ pullback.fst c (specMap k Ω)
   have hq : q ≫ c = specMap k Ω := by
-    change (p.1 ≫ e.hom ≫ pullback.fst c (specMap k Ω)) ≫ c = specMap k Ω
+    change (p.val ≫ e.hom ≫ pullback.fst c (specMap k Ω)) ≫ c = specMap k Ω
     rw [Category.assoc, Category.assoc, pullback.condition, ← Category.assoc e.hom,
       he, ← Category.assoc, p.property, Category.id_comp]
   obtain ⟨n, hn, hp⟩ := exists_frobenius_period_of_algebraic_point k Ω c q hq
   let τ := (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω) ^ n
-  have hpoint : p.1 ≫ (M.coefficientIso c e τ).hom =
-      Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ p.1 := by
+  have hpoint : p.val ≫ (M.coefficientIso c e τ).hom =
+      Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ p.val := by
     apply (cancel_mono e.hom).mp
     apply pullback.hom_ext
     · simp only [Category.assoc, coefficientIso_fst]

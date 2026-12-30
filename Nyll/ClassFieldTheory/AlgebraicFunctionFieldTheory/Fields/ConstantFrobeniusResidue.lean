@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.DecompositionResidue
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantFrobeniusPlace
 public import Nyll.AlgebraicCurves.Places.Residue.ResidueFieldEqCompositum
@@ -51,7 +52,7 @@ theorem decompositionResidueAut_eq_frobenius_of_constant_action
   have : Finite v.ResidueField := Module.finite_of_finite k
   let : Fintype v.ResidueField := Fintype.ofFinite _
   have : Module.Finite v.ResidueField w.ResidueField :=
-    Module.finite_of_finrank_pos (w.inertiaDeg_pos (F := K))
+    Module.finite_of_finrank_pos (w.inertiaDeg_pos_of_finiteDimensional (F := K))
   let : Algebra C w.ResidueField := (inferInstance : Algebra C W.ResidueField)
   let a := decompositionResidueAut (K := K) w σ
   let f := FiniteField.frobeniusAlgEquivOfAlgebraic v.ResidueField w.ResidueField
@@ -167,7 +168,7 @@ theorem decompositionResidueAut_bijective_fullConstantDegreeStage (n : ℕ) [NeZ
   have : Finite v.ResidueField := Module.finite_of_finite (algebraicClosure k K)
   let : Fintype v.ResidueField := Fintype.ofFinite _
   have : Module.Finite v.ResidueField w.ResidueField :=
-    Module.finite_of_finrank_pos (w.inertiaDeg_pos (F := K))
+    Module.finite_of_finrank_pos (w.inertiaDeg_pos_of_finiteDimensional (F := K))
   have : Finite w.ResidueField := Module.finite_of_finite v.ResidueField
   let σ := fullConstantDegreeFrobeniusDecomposition k K Ω n w
   have hσ : IdeleGroup.decompositionResidueAut (K := K) w σ =

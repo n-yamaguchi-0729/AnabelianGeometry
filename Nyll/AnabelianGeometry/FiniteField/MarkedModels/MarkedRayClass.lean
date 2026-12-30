@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.MarkedFullAbelianization
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TameArithmeticProjection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.ArtinFrobeniusDetection
+public import Nyll.EtaleFundamentalGroups.Tame.ArtinFrobeniusDetection
 
 /-!
 # The original ray map induced by the marked mixed isomorphism
@@ -36,7 +36,7 @@ open ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace EtaleFundamentalGroups.Tame
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   Inertia.smoothOpenCurve
 
 section OneCurve

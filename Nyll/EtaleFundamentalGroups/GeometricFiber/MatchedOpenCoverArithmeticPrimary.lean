@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -77,10 +77,10 @@ theorem arithmeticPrimaryCongrOfMarkedOpenCover_apply_mk (x : W.toSubgroup) :
 /-- The marked open-cover isomorphism and base isomorphism commute with
 the inclusions on the arithmetic primary quotients. -/
 theorem arithmeticPrimaryCongrOfMarkedOpenCover_coverToBase :
-    (ContinuousMonoidHom.toContinuousMonoidHom (arithmeticPrimaryCongr p π ρ e he)).comp
+    (ContinuousMonoidHom.ofClass (arithmeticPrimaryCongr p π ρ e he)).comp
       (arithmeticPrimaryMap p πW π i (fun _ => rfl)) =
     (arithmeticPrimaryMap p ρV ρ j (fun _ => rfl)).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (arithmeticPrimaryCongrOfMarkedOpenCover e W π ρ he p)) := by
   apply ContinuousMonoidHom.ext
   intro x
@@ -98,12 +98,12 @@ omit [CompactSpace π.toMonoidHom.ker] [CompactSpace ρ.toMonoidHom.ker] in
 /-- Marked isomorphisms on nested open subgroups commute with their
 inclusions on the arithmetic primary quotients. -/
 theorem arithmeticPrimaryCongrOfMarkedOpenCover_inclusion (U : OpenSubgroup P) (hWU : W ≤ U) :
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (arithmeticPrimaryCongrOfMarkedOpenCover e U π ρ he p)).comp
       (arithmeticPrimaryOpenImageInclusion π W p U hWU) =
     (arithmeticPrimaryOpenImageInclusion ρ V p (markedOpenCoverImage e U)
         (markedOpenCoverImage_mono e W hWU)).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (arithmeticPrimaryCongrOfMarkedOpenCover e W π ρ he p)) := by
   apply ContinuousMonoidHom.ext
   intro x

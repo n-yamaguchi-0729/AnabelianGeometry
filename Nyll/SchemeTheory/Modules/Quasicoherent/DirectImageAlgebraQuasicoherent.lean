@@ -6,8 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+
 public import Nyll.SchemeTheory.Modules.Functoriality.DirectImageAlgebra
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentPushforward
+public import Nyll.SchemeTheory.Modules.Localization.SectionLocalization
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
+public import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
+public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 
@@ -50,7 +54,8 @@ theorem isQuasicoherent_underlyingModule {T X : Scheme.{u}}
     Modules.isQuasicoherent_unit T
   have hPushforward : ((Modules.pushforward g).obj
       (SheafOfModules.unit T.ringCatSheaf)).IsQuasicoherent :=
-    Modules.isQuasicoherent_pushforward_of_isAffineHom g (SheafOfModules.unit T.ringCatSheaf)
+    Stacks.AlgebraicGeometry.AffinePushforward.pushforward_isQuasicoherent_of_isAffineHom g
+      (SheafOfModules.unit T.ringCatSheaf)
   exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
     (underlyingModuleIso g).symm hPushforward
 

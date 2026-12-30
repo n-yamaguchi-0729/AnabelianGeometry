@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,12 +29,6 @@ attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
   markedCuspSourceSMulRatFunc markedCuspSourceCurve
   proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
 
-local instance compactAlignedBoundaryParameterKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
-
 /-- A comparison of the two original geometric inclusions carries every
 literal boundary element, computed with the same normalization prime. -/
 theorem alignedRationalModel_boundaryParameter_mk
@@ -53,7 +47,8 @@ theorem alignedRationalModel_boundaryParameter_mk
     (ell : ℕ) [Fact ell.Prime] :
     let U := pullback (Spec.map (CommRingCat.ofHom (algebraMap k κ))) f
     let V := originalFieldGeometricScheme E κ s
-    let _hP : IsIntegral (projectiveLineScheme κ) := projectiveSpace_isIntegral κ 1
+    let _hP : IsIntegral (projectiveLineScheme κ) :=
+      Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1
     let M := projectiveLineRatFuncModel κ
     let jV : V ⟶ M.C := rationalConfigurationBaseChangeChart E κ s
     let _hVopen : IsOpenImmersion jV := rationalConfigurationBaseChangeChart_isOpenImmersion E κ s
@@ -67,7 +62,7 @@ theorem alignedRationalModel_boundaryParameter_mk
       rationalConfigurationGeometricFieldAlgebra E κ s
     let _AKV : Algebra κ V.functionField := rationalConfigurationGeometricConstantAlgebra E κ s
     let _AFU : Algebra (RatFunc κ) U.functionField :=
-      ((j.functionFieldMap hj).comp M.ffEquiv.toRingHom).toAlgebra
+      ((j.denseFieldMap hj).comp M.ffEquiv.toRingHom).toAlgebra
     let _AU : Algebra U.functionField Ω := namedBaseTransportAmbientAlgebra B.symm Ω
     let _A : Algebra (RatFunc κ) Ω := rationalConfigurationGeometricAmbientAlgebra E κ s Ω
     let _AK : Algebra κ Ω := rationalConfigurationConstantAmbientAlgebra E κ s Ω

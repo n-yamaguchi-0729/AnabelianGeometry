@@ -248,7 +248,7 @@ def idealQuotientMayerVietorisDerivedExtPowersDiagram
     (ℕᵒᵖ)ᵒᵖ ⥤ ComposableArrows AddCommGrpCat.{u} 5 :=
   derivedExtContravariantSequenceDiagram
     (idealQuotientMayerVietorisPowersDiagram I J)
-    (idealQuotientMayerVietorisPowersDiagram_obj_shortExact I J)
+    (fun i => idealQuotientMayerVietorisShortComplex_shortExact (I ^ unop i) (J ^ unop i))
     M n₀ n₁ h
 
 /-- Every object of the powers-derived-Ext diagram is an exact six-term
@@ -260,7 +260,7 @@ theorem idealQuotientMayerVietorisDerivedExtPowersDiagram_obj_exact
       I J M n₀ n₁ h).obj d).Exact :=
   derivedExtContravariantSequenceDiagram_obj_exact
     (idealQuotientMayerVietorisPowersDiagram I J)
-    (idealQuotientMayerVietorisPowersDiagram_obj_shortExact I J)
+    (fun i => idealQuotientMayerVietorisShortComplex_shortExact (I ^ unop i) (J ^ unop i))
     M n₀ n₁ h d
 
 end IdealPowers

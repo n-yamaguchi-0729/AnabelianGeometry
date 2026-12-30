@@ -42,12 +42,7 @@ universe u
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard NeronModelInfra
 open GoodReductionJacobian
-open AlgebraicCurves.RelativeDivisors.Proofs
-open RelEffCartierDiv_IsUniversal_exists_sumMap.AlgebraicGeometry
 open AlgebraicGeometry.RelPicard.Scheme.IdealSheafData.IsInvertible
-open JacobianVarieties.Picard.Proofs
-open Nonempty_invModule_prodKerGraph_tensor_module_pow_iso_pointsSubBasepointModule
-open AlgebraicGeometry.RelPicard.TensorList
 
 namespace JacobianVarieties.Albanese
 
@@ -61,21 +56,21 @@ theorem exists_padded_divisor_twist_iso_of_fieldMap
     (L : Type u) [Field L] (s : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of K))
     (x : SchemeHomOver s c) (n : ℕ) :
     let ζ : SchemeHomOver s c :=
-      ⟨s ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+      ⟨s ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
     let points : Fin (n + 1) → SchemeHomOver s c := Fin.cons x (fun _ => ζ)
     ∃ D : RelEffCartierDiv c (n + 1) s,
-      D.I = prodKerGraph c (fun i => (points i).1) (fun i => (points i).2) ∧
+      D.I = prodKerGraph c (fun i => (points i).val) (fun i => (points i).property) ∧
       Nonempty (D.twistModule c ε ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c ζ.1 ζ.2).idealModule) := by
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c ζ.val ζ.property).idealModule) := by
   intro ζ points
   obtain ⟨D, hD⟩ := RelEffCartierDiv.exists_I_eq_prodKerGraph
-    (fun i => (points i).1) (fun i => (points i).2)
+    (fun i => (points i).val) (fun i => (points i).property)
   refine ⟨D, hD, ?_⟩
-  let Ix := (RelEffCartierDiv.ofPoint c x.1 x.2).I
-  let Iε := (RelEffCartierDiv.ofPoint c ζ.1 ζ.2).I
-  have hxI : Ix.IsInvertible := (RelEffCartierDiv.ofPoint c x.1 x.2).isInvertible_I
-  have hεI : Iε.IsInvertible := (RelEffCartierDiv.ofPoint c ζ.1 ζ.2).isInvertible_I
+  let Ix := (RelEffCartierDiv.ofPoint c x.val x.property).I
+  let Iε := (RelEffCartierDiv.ofPoint c ζ.val ζ.property).I
+  have hxI : Ix.IsInvertible := (RelEffCartierDiv.ofPoint c x.val x.property).isInvertible_I
+  have hεI : Iε.IsInvertible := (RelEffCartierDiv.ofPoint c ζ.val ζ.property).isInvertible_I
   have hpI : (Iε ^ n).IsInvertible := hεI.pow n
   have hsection : sectionIdeal c ε s = Iε := rfl
   have hsI : (sectionIdeal c ε s).IsInvertible := by
@@ -105,7 +100,8 @@ theorem exists_padded_divisor_twist_iso_of_fieldMap
   have hM' : M = (Ix * Iε ^ n).invModule ⊗ (Iε * Iε ^ n).module := by
     change D.I.invModule ⊗ _ = _
     rw [hprod, hsection, pow_succ']
-  exact ⟨e₁ ≪≫ eqToIso hM' ≪≫ (e₂ ⊗ᵢ e₃) ≪≫ shuffle _ _ _ _ ≪≫
+  exact ⟨e₁ ≪≫ eqToIso hM' ≪≫ (e₂ ⊗ᵢ e₃) ≪≫ ⟨tensorμ _ _ _ _,
+    tensorδ _ _ _ _, tensorμ_tensorδ _ _ _ _, tensorδ_tensorμ _ _ _ _⟩ ≪≫
     (Iso.refl _ ⊗ᵢ e₄) ≪≫ ρ_ _⟩
 
 private theorem sumList_replicate_one
@@ -131,16 +127,16 @@ theorem padded_divisor_sum_of_fieldMap
     (hI : U.I.comap (mapOnProdOver c σ hσ) = fibrePowOver.tautIdeal c (n + 1))
     {b : B ⟶ Spec (CommRingCat.of K)} (G : RelativeGroupLaw K b)
     (q : SchemeHomOver c b) (hq : NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 _))
-    (sum : SchemeHomOver y b) (hsum : σ ≫ sum.1 = (G.finiteSumMap c q (n + 1)).1) :
+    (sum : SchemeHomOver y b) (hsum : σ ≫ sum.val = (G.finiteSumMap c q (n + 1)).val) :
     let ζ : SchemeHomOver s c :=
-      ⟨s ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+      ⟨s ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
     let points : Fin (n + 1) → SchemeHomOver s c := Fin.cons x (fun _ => ζ)
     ∀ D : RelEffCartierDiv c (n + 1) s,
-      D.I = prodKerGraph c (fun i => (points i).1) (fun i => (points i).2) →
-      hU.lift D ≫ sum.1 = x.1 ≫ q.1 := by
+      D.I = prodKerGraph c (fun i => (points i).val) (fun i => (points i).property) →
+      hU.lift D ≫ sum.val = x.val ≫ q.val := by
   intro ζ points D hD
   let v : Spec (CommRingCat.of L) ⟶ finFibrePow c (n + 1) :=
-    WidePullback.lift s (fun i => (points i).1) (fun i => (points i).2)
+    WidePullback.lift s (fun i => (points i).val) (fun i => (points i).property)
   have hv : v ≫ finFibrePow.toBase c (n + 1) = s := WidePullback.lift_base _ _ _ _
   have hvs : (v ≫ σ) ≫ y = s := by rw [Category.assoc, hσ, hv]
   have hlift : hU.lift D = v ≫ σ := by
@@ -151,17 +147,19 @@ theorem padded_divisor_sum_of_fieldMap
     rw [← hcomp]
     change (U.I.comap (mapOnProdOver c σ hσ)).comap (mapOnProdOver c v hv) = D.I
     rw [hI, fibrePowOver.tautIdeal, prodKerGraph_comap_mapOnProdOver, hD]
-    exact prodKerGraph_congr c (funext fun i => WidePullback.lift_π _ _ _ _ _) _ _
+    rw [prodKerGraph_eq_prod, prodKerGraph_eq_prod]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    simp only [v, fibrePowOver.proj, WidePullback.lift_π]
   have hζq : NeronModelInfra.schemeHomOverComp ζ q = G.one s := by
     apply Subtype.ext
-    change (s ≫ ε.1) ≫ q.1 = (G.one s).1
-    have hbase : ε.1 ≫ q.1 = (G.one (𝟙 _)).1 := congrArg Subtype.val hq
+    change (s ≫ ε.val) ≫ q.val = (G.one s).val
+    have hbase : ε.val ≫ q.val = (G.one (𝟙 _)).val := congrArg Subtype.val hq
     rw [Category.assoc, hbase]
     exact congrArg Subtype.val (G.one_natural (𝟙 _) s s (Category.comp_id s))
   have heval := congrArg Subtype.val (G.finiteSumMap_evaluate c q s points)
-  change v ≫ (G.finiteSumMap c q (n + 1)).1 =
+  change v ≫ (G.finiteSumMap c q (n + 1)).val =
     (G.sumList s (List.ofFn fun i =>
-      NeronModelInfra.schemeHomOverComp (points i) q)).1 at heval
+      NeronModelInfra.schemeHomOverComp (points i) q)).val at heval
   have hxq : (fun i => NeronModelInfra.schemeHomOverComp (points i) q) =
       Fin.cons (NeronModelInfra.schemeHomOverComp x q)
         (fun _ : Fin n => G.one s) := by

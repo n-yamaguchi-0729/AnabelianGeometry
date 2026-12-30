@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -125,15 +125,10 @@ private theorem exists_pow_bundle {R : Type u} [CommRing R] {C T : Scheme.{u}}
     let x : Q.obj X := ⟨Quot.mk _ M, hM⟩
     ∃ N : LineBundle c t, N.val = M.val.tensorPow n ∧
       (Quot.mk _ N : Classes c t) = (x ^ n).val := by
-  dsimp only
-  let Q := zeroCommGrpPresheaf c
-  let U := op (Over.mk t)
-  let x : Q.obj U := ⟨Quot.mk _ M, hM⟩
-  change ∃ N : LineBundle c t, N.val = M.val.tensorPow n ∧
-    (Quot.mk _ N : Classes c t) = (x ^ n).val
+  intro Q U x
   induction n with
   | zero =>
-    exact ⟨⟨𝟙_ _, Scheme.Modules.isInvertible_unit _⟩, rfl,
+    exact ⟨⟨𝟙_ _, Scheme.Modules.IsInvertible.unit _⟩, rfl,
       congrArg (fun z : Q.obj U => z.val) (pow_zero x).symm⟩
   | succ n ih =>
     obtain ⟨N, hN, h⟩ := ih

@@ -49,42 +49,42 @@ theorem affineNormalizationInertiaGenerators_eq_stalk
   intro σ
   constructor
   · rintro ⟨U, hU, Q, hQ, hσ⟩
-    have : Nonempty U.1 := hU
-    let : Algebra Γ(X, U.1) (SeparableClosure X.functionField) :=
-      X.affineExtensionAlgebra U.1 (SeparableClosure X.functionField)
-    have : IsFractionRing Γ(X, U.1) X.functionField :=
-      functionField_isFractionRing_of_isAffineOpen X U.1 U.2
-    have : IsScalarTower Γ(X, U.1) X.functionField
+    have : Nonempty U.val := hU
+    let : Algebra Γ(X, U.val) (SeparableClosure X.functionField) :=
+      X.affineExtensionAlgebra U.val (SeparableClosure X.functionField)
+    have : IsFractionRing Γ(X, U.val) X.functionField :=
+      functionField_isFractionRing_of_isAffineOpen X U.val U.property
+    have : IsScalarTower Γ(X, U.val) X.functionField
         (SeparableClosure X.functionField) := IsScalarTower.of_algebraMap_eq' rfl
     have : Q.IsPrime := hQ
-    let p : PrimeSpectrum Γ(X, U.1) := ⟨Q.under Γ(X, U.1), inferInstance⟩
-    let chartIso : U.1.toScheme ≅ Spec Γ(X, U.1) :=
-      (show IsAffineOpen U.1 from U.2).isoSpec
-    let x : U.1 := chartIso.inv p
-    have hx : U.2.primeIdealOf x = p := by
+    let p : PrimeSpectrum Γ(X, U.val) := ⟨Q.under Γ(X, U.val), inferInstance⟩
+    let chartIso : U.val.toScheme ≅ Spec Γ(X, U.val) :=
+      (show IsAffineOpen U.val from U.property).isoSpec
+    let x : U.val := chartIso.inv p
+    have hx : U.property.primeIdealOf x = p := by
       change chartIso.hom (chartIso.inv p) = p
       exact (Scheme.Hom.comp_apply chartIso.inv chartIso.hom p).symm.trans
-        (congrArg (fun a : Spec Γ(X, U.1) ⟶ Spec Γ(X, U.1) => a p) chartIso.inv_hom_id)
-    let : Algebra Γ(X, U.1) (X.presheaf.stalk x.val) :=
-      (X.presheaf.germ U.1 x.val x.property).hom.toAlgebra
+        (congrArg (fun a : Spec Γ(X, U.val) ⟶ Spec Γ(X, U.val) => a p) chartIso.inv_hom_id)
+    let : Algebra Γ(X, U.val) (X.presheaf.stalk x.val) :=
+      (X.presheaf.germ U.val x.val x.property).hom.toAlgebra
     let : Algebra (X.presheaf.stalk x.val) (SeparableClosure X.functionField) :=
       X.stalkExtensionAlgebra x.val (SeparableClosure X.functionField)
     have : IsScalarTower (X.presheaf.stalk x.val) X.functionField
         (SeparableClosure X.functionField) := IsScalarTower.of_algebraMap_eq' rfl
-    have : IsScalarTower Γ(X, U.1) (X.presheaf.stalk x.val)
+    have : IsScalarTower Γ(X, U.val) (X.presheaf.stalk x.val)
         (SeparableClosure X.functionField) :=
       IsScalarTower.of_algebraMap_eq fun a => by
         change algebraMap X.functionField (SeparableClosure X.functionField)
-            (X.germToFunctionField U.1 a) =
+            (X.germToFunctionField U.val a) =
           algebraMap X.functionField (SeparableClosure X.functionField)
             (algebraMap (X.presheaf.stalk x.val) X.functionField
-              (X.presheaf.germ U.1 x.val x.property a))
+              (X.presheaf.germ U.val x.val x.property a))
         exact congrArg (algebraMap X.functionField (SeparableClosure X.functionField))
           (X.algebraMap_germ_eq_germToFunctionField x.property a).symm
-    have : Q.LiesOver (U.2.primeIdealOf x).asIdeal :=
-      (Ideal.liesOver_iff Q (U.2.primeIdealOf x).asIdeal).mpr
+    have : Q.LiesOver (U.property.primeIdealOf x).asIdeal :=
+      (Ideal.liesOver_iff Q (U.property.primeIdealOf x).asIdeal).mpr
         (congrArg PrimeSpectrum.asIdeal hx)
-    let q := Q.map (normalizationBaseLocalizationRingMap Γ(X, U.1)
+    let q := Q.map (normalizationBaseLocalizationRingMap Γ(X, U.val)
       (X.presheaf.stalk x.val) (SeparableClosure X.functionField))
     have hlocal : q.IsMaximal ∧
         Q.inertia Gal(SeparableClosure X.functionField/X.functionField) =

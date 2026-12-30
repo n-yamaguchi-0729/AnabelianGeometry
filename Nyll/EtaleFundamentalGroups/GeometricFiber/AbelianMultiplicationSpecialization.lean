@@ -6,7 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategory.InertiaDiagram
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianUnitMultiplicationCover
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationFunctor
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackFiberPoint
@@ -39,6 +40,21 @@ namespace GoodReductionJacobian.RelativeGroupLaw
 
 attribute [local instance] finiteEtaleOverCategory
   finiteEtaleHasPullbacksAlong finiteEtaleIsStableUnderBaseChangeAlong
+
+local instance {R R' : Type u} [CommRing R] [CommRing R']
+    {A : Scheme.{u}} {f : A ⟶ Spec (.of R)} [IsProper f]
+    (ι : Spec (.of R') ⟶ Spec (.of R)) : IsProper (baseChangeStr ι f) :=
+  inferInstanceAs (IsProper (Limits.pullback.snd f ι))
+
+local instance {R R' : Type u} [CommRing R] [CommRing R']
+    {A : Scheme.{u}} {f : A ⟶ Spec (.of R)} [Smooth f]
+    (ι : Spec (.of R') ⟶ Spec (.of R)) : Smooth (baseChangeStr ι f) :=
+  inferInstanceAs (Smooth (Limits.pullback.snd f ι))
+
+local instance {R R' : Type u} [CommRing R] [CommRing R']
+    {A : Scheme.{u}} {f : A ⟶ Spec (.of R)} [GeometricallyConnected f]
+    (ι : Spec (.of R') ⟶ Spec (.of R)) : GeometricallyConnected (baseChangeStr ι f) :=
+  inferInstanceAs (GeometricallyConnected (Limits.pullback.snd f ι))
 
 /-- Base change retains the actual multiplication morphism as a finite étale cover. -/
 def unitMultiplicationCoverBaseChangeIso
@@ -73,16 +89,17 @@ def unitMultiplicationCoverSpecializationIso (n : ℕ) (hn : IsUnit (n : R)) :
     let η := Spec.map (CommRingCat.ofHom aη)
     let hnₛ : IsUnit (n : k) := by simpa only [map_natCast] using hn.map aₛ
     let hnη : IsUnit (n : K) := by simpa only [map_natCast] using hn.map aη
-    (properCompleteGeometricSpecializationFunctor R f s ι hs η).obj
+    (properHenselianGeometricSpecializationFunctor R f s ι hs η).obj
         ((G.baseChange s).unitMultiplicationCover (IsCommutative.baseChange s hc) n hnₛ) ≅
       (G.baseChange η).unitMultiplicationCover (IsCommutative.baseChange η hc) n hnη := by
   intro s η hnₛ hnη
-  exact (properCompleteGeometricSpecializationFunctor R f s ι hs η).mapIso
+  exact (properHenselianGeometricSpecializationFunctor R f s ι hs η).mapIso
       (G.unitMultiplicationCoverBaseChangeIso hc s n hn hnₛ) ≪≫
-    (properCompleteGeometricSpecializationFunctor_recovery R f s ι hs η).app
+    (properHenselianGeometricSpecializationFunctor_recovery R f s ι hs η).app
       (G.unitMultiplicationCover hc n hn) ≪≫
     (G.unitMultiplicationCoverBaseChangeIso hc η n hn hnη).symm
 
+omit [IsNoetherianRing R] in
 /-- The kernel of the original specialization homomorphism acts trivially on
 an original generic multiplication fibre at every invertible base index. -/
 theorem specialization_kernel_fixes_unitMultiplicationCover
@@ -126,6 +143,7 @@ theorem specialization_kernel_fixes_unitMultiplicationCover
   exact (mulAction_naturality (fiber xη) γ e.hom z).symm.trans hv
 
 include hc hSmooth in
+omit [IsNoetherianRing R] in
 /-- Multiplication-cover domination shows that the actual specialization
 kernel fixes every connected generic cover whose degree is invertible in the
 original base ring. -/
@@ -143,14 +161,14 @@ theorem specialization_kernel_fixes_cover_of_degree_isUnit
     let η := Spec.map (CommRingCat.ofHom aη)
     let Gη := G.baseChange η
     ∀ (W : FiniteEtale (Limits.pullback f η)) [IsConnected W],
-      IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).1).obj W)) : R) →
+      IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).val).obj W)) : R) →
       ∀ z : (fiber xη).obj W, γ • z = z := by
   intro η Gη W hW hn z
   let hGη : Gη.IsCommutative := IsCommutative.baseChange η hc
   have : ConnectedSpace ↑(Limits.pullback f η) :=
     GeometricallyConnected.connectedSpace (baseChangeStr η f)
       (baseChangeStr η f).isOpenMap
-  let n := Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).1).obj W)
+  let n := Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).val).obj W)
   have hnη : IsUnit (n : K) := by simpa only [map_natCast] using hn.map aη
   obtain ⟨q⟩ := Gη.nonempty_unitMultiplicationCover_hom hGη W hnη
   have : IsConnected (Gη.unitMultiplicationCover hGη n hnη) :=
@@ -172,7 +190,7 @@ theorem exists_unitDegree_cover_model
     let η := Spec.map (CommRingCat.ofHom aη)
     let Gη := G.baseChange η
     ∀ (W : FiniteEtale (Limits.pullback f η)) [IsConnected W],
-      IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).1).obj W)) : R) →
+      IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).val).obj W)) : R) →
       ∃ Z : FiniteEtale A,
         Nonempty ((FiniteEtale.pullback (Limits.pullback.fst f η)).obj Z ≅ W) := by
   intro η Gη W hW hn
@@ -182,24 +200,17 @@ theorem exists_unitDegree_cover_model
       is_henselian := fun q hq a ha hder =>
         HenselianRing.is_henselian q hq a ha
           (hder.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal R))) }
-  have : PreconnectedSpace (Spec (.of R)) := by
-    refine ⟨?_⟩
-    intro U V hU hV hcover hneU hneV
-    rcases hcover (Set.mem_univ (IsLocalRing.closedPoint R)) with h | h
-    · obtain ⟨v, _, hv⟩ := hneV
-      exact ⟨v, trivial, (IsLocalRing.specializes_closedPoint v).mem_open hU h, hv⟩
-    · obtain ⟨v, _, hv⟩ := hneU
-      exact ⟨v, trivial, hv, (IsLocalRing.specializes_closedPoint v).mem_open hV h⟩
-  have : ConnectedSpace (Spec (.of R)) := ⟨⟨IsLocalRing.closedPoint R⟩⟩
+  have : ConnectedSpace (Spec (.of R)) := connectedSpace_spec_of_isLocalRing R
   have : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
   have : ConnectedSpace ↑(Limits.pullback f η) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (Limits.pullback.snd f η)
-  let xi := (Gη.one (𝟙 (Spec (.of K)))).1
+  let xi := (Gη.one (𝟙 (Spec (.of K)))).val
   let n := Nat.card ((fiber xi).obj W)
   have hnη : IsUnit (n : K) := by simpa only [map_natCast] using hn.map aη
   obtain ⟨q⟩ := Gη.nonempty_unitMultiplicationCover_hom hGη W hnη
   have : IsConnected (Gη.unitMultiplicationCover hGη n hnη) :=
     Gη.isConnected_unitMultiplicationCover hGη n hnη
+  have : FiberFunctor (fiber xi) := fiberFunctor (X := Limits.pullback f η) xi
   have : Epi q := epi_of_nonempty_of_isConnected (fiber xi) q
   let e := G.unitMultiplicationCoverBaseChangeIso hc η n hn hnη
   let p := e.inv ≫ q
@@ -212,6 +223,7 @@ theorem exists_unitDegree_cover_model
     (G.unitMultiplicationCover hc n hn) W p
 
 include hc hSmooth in
+omit [IsNoetherianRing R] in
 /-- The preceding actual extension gives a closed-fibre cover whose proper
 specialization is the specified generic cover, with the original generic
 cover retained in the conclusion. -/
@@ -221,13 +233,13 @@ theorem exists_unitDegree_specialization_cover
     let η := Spec.map (CommRingCat.ofHom aη)
     let Gη := G.baseChange η
     ∀ (W : FiniteEtale (Limits.pullback f η)) [IsConnected W],
-      IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).1).obj W)) : R) →
+      IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K)))).val).obj W)) : R) →
       ∃ V : FiniteEtale (Limits.pullback f s),
-        Nonempty ((properCompleteGeometricSpecializationFunctor R f s ι hs η).obj V ≅ W) := by
+        Nonempty ((properHenselianGeometricSpecializationFunctor R f s ι hs η).obj V ≅ W) := by
   intro s η Gη W hW hn
   obtain ⟨Z, ⟨e⟩⟩ := G.exists_unitDegree_cover_model hc aη W hn
   exact ⟨(FiniteEtale.pullback (Limits.pullback.fst f s)).obj Z,
-    ⟨(properCompleteGeometricSpecializationFunctor_recovery R f s ι hs η).app Z ≪≫ e⟩⟩
+    ⟨(properHenselianGeometricSpecializationFunctor_recovery R f s ι hs η).app Z ≪≫ e⟩⟩
 
 end CompleteLocal
 
@@ -259,7 +271,7 @@ theorem exists_genericMap_unitDegree_cover_extension
         let η := Spec.map (CommRingCat.ofHom a)
         let Gη := G.baseChange η
         ∀ (V : FiniteEtale (Limits.pullback f η)) [IsConnected V],
-          IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K')))).1).obj V)) : R) →
+          IsUnit ((Nat.card ((fiber (Gη.one (𝟙 (Spec (.of K')))).val).obj V)) : R) →
           ∃ Z : FiniteEtale T,
             Nonempty ((FiniteEtale.pullback (Limits.pullback.fst t η)).obj Z ≅
               (FiniteEtale.pullback (properFamilyFiberMap t f u.val u.property η)).obj V) := by

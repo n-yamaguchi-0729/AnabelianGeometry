@@ -125,14 +125,14 @@ theorem exists_minimal_semilocalUnit_prescribed_pole
   have hzQ : Q.ord z = -1 := by
     have h := ord_eq_neg_of_mem_lSpace_not_mem_sub_single Q hz hnot
     have hDQ := hDzero Q (Finset.mem_insert_self _ _)
-    simpa only [B, Finsupp.add_apply, hDQ, Finsupp.single_eq_same, zero_add] using h
+    simpa only [B, add_apply, hDQ, Finsupp.single_eq_same, zero_add] using h
   have hBzero (P : Place K F) (hP : P ∈ S ∪ T) : B P = 0 := by
     have hPQ : P ≠ Q := by
       intro h
       subst P
       exact (Finset.mem_union.mp hP).elim hQ hQT
     have hDP := hDzero P (Finset.mem_insert_of_mem hP)
-    simp only [B, Finsupp.add_apply, hDP, Finsupp.single_eq_of_ne hPQ, add_zero]
+    simp only [B, add_apply, hDP, Finsupp.single_eq_of_ne hPQ, add_zero]
   have hregular (P : Place K F) (hP : P ∈ S ∪ T) : 0 ≤ P.ord z := by
     have h := (mem_lSpace_iff_ord.mp hz).resolve_left hz0 P
     rwa [hBzero P hP, neg_zero] at h
@@ -157,7 +157,7 @@ theorem exists_minimal_semilocalUnit_prescribed_pole
     have hfirst := mem_lSpace_sub_single_of_hasValue_zero P hy
       (hBzero P (Finset.mem_union_left T hP)) hyP
     have hsecondBound : (B - Finsupp.single P 1 : Divisor K F) R = 0 := by
-      rw [Finsupp.sub_apply, hBzero R (Finset.mem_union_left T hR),
+      rw [sub_apply, hBzero R (Finset.mem_union_left T hR),
         Finsupp.single_eq_of_ne (Ne.symm hPR), sub_zero]
     let E : Divisor K F := B - Finsupp.single P 1 - Finsupp.single R 1
     have hsecond : y ∈ LSpace E :=

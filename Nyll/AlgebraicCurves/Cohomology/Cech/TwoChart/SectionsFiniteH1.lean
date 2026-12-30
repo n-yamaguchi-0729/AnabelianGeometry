@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Sections_finite_H1_of_chartFinite.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,147 +13,92 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Adjoin.Basic
 
-/-!
-Finiteness of first Cech cohomology from finite sections on a chart.
-Localization conditions reduce the quotient to finitely many translated generators.
+/-! # A finite presentation of the first Čech quotient
+
+On the first chart test all iterates of the inverse coordinate at once.
+This test defines a submodule stable under the forward coordinate.
+For a finite family of generators all tests past a finite prefix vanish
+in the quotient, by extension to the second chart.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+universe u v w
 
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCech_Sections_finite_H1_of_chartFinite
+namespace TwoChartCech.Sections
 
-universe u
+variable {R : Type u} [CommRing R]
 
-open Polynomial
+theorem span_le_of_stable {A : Type*} [CommRing A] [Algebra R A]
+    {M : Type*} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+    (a : A) (P : Submodule R M) (stable : ∀ m ∈ P, a • m ∈ P)
+    {s : Set M} (contains : s ⊆ P) :
+    ∀ m ∈ Submodule.span (Algebra.adjoin R ({a} : Set A)) s, m ∈ P := by
+  have closed (b : A) (hb : b ∈ Algebra.adjoin R ({a} : Set A)) : ∀ m ∈ P, b • m ∈ P := by
+    induction hb using Algebra.adjoin_induction with
+    | mem b hb => exact (Set.mem_singleton_iff.mp hb).symm ▸ stable
+    | algebraMap r =>
+      intro m hm
+      rw [IsScalarTower.algebraMap_smul A]
+      exact P.smul_mem r hm
+    | add b c _ _ h k =>
+      intro m hm
+      rw [add_smul]
+      exact P.add_mem (h _ hm) (k _ hm)
+    | mul b c _ _ h k =>
+      intro m hm
+      rw [mul_smul]
+      exact h _ (k _ hm)
+  intro m hm
+  induction hm using Submodule.span_induction with
+  | mem m h => exact contains h
+  | zero => exact P.zero_mem
+  | add _ _ _ _ h k => exact P.add_mem h k
+  | smul b _ _ ih => exact closed b.val b.property _ ih
 
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace ChartFinite
-open _root_.TwoChartCech
-
-variable {R : Type u} [CommRing R] {𝒰 : TwoChartCech.Cover.{u, u} R}
-    (S : TwoChartCech.Sections.{u, u, u} 𝒰)
-
-theorem vpow_mul_upow (f : 𝒰.A0) (g : 𝒰.A1) (hfg : 𝒰.ρ0 f * 𝒰.ρ1 g = 1) (n j : ℕ) :
-    𝒰.ρ1 g ^ n * 𝒰.ρ0 f ^ j = if j ≤ n then 𝒰.ρ1 g ^ (n - j) else 𝒰.ρ0 f ^ (j - n) := by
-  have hvu : 𝒰.ρ1 g * 𝒰.ρ0 f = 1 := by rw [mul_comm]; exact hfg
-  induction n generalizing j with
-  | zero =>
-    cases j with
-    | zero => simp only [ite_eq_left (le_refl 0), Nat.sub_self, pow_zero, mul_one]
-    | succ j => rw [ite_eq_right (Nat.not_succ_le_zero j), Nat.sub_zero, pow_zero, one_mul]
-  | succ n ih =>
-    cases j with
-    | zero => rw [ite_eq_left (Nat.zero_le _), Nat.sub_zero, pow_zero, mul_one]
-    | succ j =>
-      have : 𝒰.ρ1 g ^ (n + 1) * 𝒰.ρ0 f ^ (j + 1) = 𝒰.ρ1 g ^ n * 𝒰.ρ0 f ^ j := by
-        rw [pow_succ, pow_succ', mul_assoc, ← mul_assoc (𝒰.ρ1 g) (𝒰.ρ0 f), hvu, one_mul]
-      rw [this, ih j]
-      simp only [Nat.succ_le_succ_iff, Nat.succ_sub_succ]
-
-/-- The finite set of restriction generators multiplied by powers below a fixed bound. -/
-noncomputable def T (g : 𝒰.A1) (s : Finset S.M0) (N : ℕ) : Finset S.M01 := by
-  classical exact (s ×ˢ Finset.range N).image fun ek => 𝒰.ρ1 g ^ ek.2 • S.r0 ek.1
-
-/-- The span of the finite translated generators together with Cech boundaries. -/
-noncomputable def W (g : 𝒰.A1) (s : Finset S.M0) (N : ℕ) : Submodule R S.M01 :=
-  Submodule.span R (T S g s N : Set S.M01) ⊔ LinearMap.range S.cechDiff
-
-theorem range_r0_le (g : 𝒰.A1) (s : Finset S.M0) (N : ℕ) : LinearMap.range S.r0 ≤ W S g s N := by
-  rintro _ ⟨x, rfl⟩
-  apply Submodule.mem_sup_right
-  refine ⟨((-x : S.M0), (0 : S.M1)), ?_⟩
-  rw [TwoChartCech.Sections.cechDiff_apply, map_zero, map_neg, zero_sub, neg_neg]
-
-theorem range_r1_le (g : 𝒰.A1) (s : Finset S.M0) (N : ℕ) : LinearMap.range S.r1 ≤ W S g s N := by
-  rintro _ ⟨y, rfl⟩
-  apply Submodule.mem_sup_right
-  refine ⟨((0 : S.M0), y), ?_⟩
-  rw [TwoChartCech.Sections.cechDiff_apply, map_zero, sub_zero]
-
-theorem vpow_smul_mem_range_r1 (g : 𝒰.A1) {m : S.M01} {n : ℕ} (h : 𝒰.ρ1 g ^ n • m ∈
-    LinearMap.range S.r1)
-    (k : ℕ) (hk : n ≤ k) : 𝒰.ρ1 g ^ k • m ∈ LinearMap.range S.r1 := by
-  obtain ⟨y, hy⟩ := h
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
-  refine ⟨g ^ d • y, ?_⟩
-  rw [S.r1_smul, map_pow, hy, ← mul_smul, ← pow_add, add_comm]
-
-theorem upow_smul_r0_mem (f : 𝒰.A0) (x : S.M0) (i : ℕ) : 𝒰.ρ0 f ^ i • S.r0 x ∈ LinearMap.range
-    S.r0 :=
-  ⟨f ^ i • x, by rw [S.r0_smul, map_pow]⟩
-
-variable {S}
-
-theorem vpow_smul_r0_mem_W {g : 𝒰.A1} {s : Finset S.M0} {N : ℕ}
-    (hN : ∀ e ∈ s, 𝒰.ρ1 g ^ N • S.r0 e ∈ LinearMap.range S.r1)
-    {e : S.M0} (he : e ∈ s) (k : ℕ) : 𝒰.ρ1 g ^ k • S.r0 e ∈ W S g s N := by
+theorem finite_H1_of_shift {𝒰 : Cover.{u, v} R} (S : Sections.{u, v, w} 𝒰)
+    (X : S.M0 → S.M0) (Y : ℕ → S.M01 →ₗ[R] S.M01)
+    (start : ∀ a, Y 0 a = a)
+    (cancel : ∀ n a, Y (n + 1) (S.r0 (X a)) = Y n (S.r0 a))
+    (cover : ∀ m, ∃ n a, Y n (S.r0 a) = m)
+    (tail : ∀ m, ∃ n, ∀ k ≥ n, Y k m ∈ LinearMap.range S.r1)
+    {ι : Type*} [Finite ι] (g : ι → S.M0)
+    (generate : ∀ P : Submodule R S.M0, (∀ i, g i ∈ P) → (∀ a ∈ P, X a ∈ P) → P = ⊤) :
+    Module.Finite R S.H1 := by
   classical
-  by_cases hk : k < N
-  · apply Submodule.mem_sup_left
-    apply Submodule.subset_span
-    rw [T, Finset.coe_image]
-    exact ⟨(e, k), Finset.mem_product.mpr ⟨he, Finset.mem_range.mpr hk⟩, rfl⟩
-  · exact range_r1_le S g s N (vpow_smul_mem_range_r1 S g (hN e he) k (not_lt.mp hk))
+  let q := (LinearMap.range S.cechDiff).mkQ
+  choose n bound using fun i => tail (S.r0 (g i))
+  let h (j : Σ i, Fin (n i)) := q (Y j.2 (S.r0 (g j.1)))
+  let W := Submodule.span R (Set.range h)
+  let P := ⨅ k, W.comap (q.comp ((Y k).comp S.r0))
+  have test (a) : a ∈ P ↔ ∀ k, q (Y k (S.r0 a)) ∈ W := Submodule.mem_iInf _
+  have zero (z) (hz : z ∈ LinearMap.range S.cechDiff) : q z ∈ W :=
+    (show q z = 0 from (Submodule.Quotient.mk_eq_zero _).mpr hz).symm ▸ W.zero_mem
+  have all : P = ⊤ := by
+    apply generate
+    · intro i
+      apply (test _).mpr
+      intro k
+      rcases lt_or_ge k (n i) with lt | ge
+      · exact Submodule.subset_span ⟨⟨i, ⟨k, lt⟩⟩, rfl⟩
+      obtain ⟨b, hb⟩ := bound i k ge
+      exact zero _ ⟨(0, b), by rw [cechDiff_apply, map_zero, sub_zero, hb]⟩
+    · intro a ha
+      apply (test _).mpr
+      rintro (_ | k)
+      · rw [start]
+        exact zero _ ⟨(-X a, 0), by rw [cechDiff_apply, map_zero, map_neg, zero_sub, neg_neg]⟩
+      · rw [cancel]
+        exact (test a).mp ha k
+  have full : W = ⊤ := by
+    apply eq_top_iff.mpr
+    intro z _
+    obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective (LinearMap.range S.cechDiff) z
+    obtain ⟨k, a, rfl⟩ := cover m
+    exact (test a).mp (all.symm ▸ Submodule.mem_top) k
+  exact ⟨full ▸ (show W.FG from Submodule.fg_span (Set.finite_range h))⟩
 
-theorem vpow_smul_smul_mem_W {f : 𝒰.A0} {g : 𝒰.A1} (hfg : 𝒰.ρ0 f * 𝒰.ρ1 g = 1) {s : Finset S.M0}
-    {N : ℕ} {y : S.M01}
-    (hv : ∀ i : ℕ, 𝒰.ρ1 g ^ i • y ∈ W S g s N) (hu : ∀ i : ℕ, 𝒰.ρ0 f ^ i • y ∈ W S g s N)
-    (p : Algebra.adjoin R ({f} : Set 𝒰.A0)) (n : ℕ) :
-    𝒰.ρ1 g ^ n • ((𝒰.ρ0 (p : 𝒰.A0)) • y) ∈ W S g s N := by
-  have hp : (p : 𝒰.A0) ∈ (Polynomial.aeval (R := R) f).range := by
-    rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact p.2
-  obtain ⟨P, hP⟩ := hp
-  rw [← hP]
-  change 𝒰.ρ1 g ^ n • (𝒰.ρ0 (Polynomial.aeval f P) • y) ∈ _
-  rw [← Polynomial.aeval_algHom_apply, Polynomial.aeval_eq_sum_range, Finset.sum_smul,
-    Finset.smul_sum]
-  refine Submodule.sum_mem _ fun j _ => ?_
-  have hterm : 𝒰.ρ1 g ^ n • ((P.coeff j • 𝒰.ρ0 f ^ j) • y)
-      = P.coeff j • ((𝒰.ρ1 g ^ n * 𝒰.ρ0 f ^ j) • y) := by
-    rw [smul_assoc, smul_comm (𝒰.ρ1 g ^ n) (P.coeff j), ← mul_smul]
-  rw [hterm, vpow_mul_upow f g hfg]
-  refine Submodule.smul_mem _ _ ?_
-  split_ifs
-  · exact hv _
-  · exact hu _
-
-theorem vpow_smul_r0_mem_W_of_mem_span {f : 𝒰.A0} {g : 𝒰.A1} (hfg : 𝒰.ρ0 f * 𝒰.ρ1 g = 1) {s :
-    Finset S.M0} {N : ℕ}
-    (hN : ∀ e ∈ s, 𝒰.ρ1 g ^ N • S.r0 e ∈ LinearMap.range S.r1)
-    {x : S.M0} (hx : x ∈ Submodule.span (Algebra.adjoin R ({f} : Set 𝒰.A0)) (s : Set S.M0)) (n :
-      ℕ) :
-    𝒰.ρ1 g ^ n • S.r0 x ∈ W S g s N := by
-  induction hx using Submodule.span_induction generalizing n with
-  | mem e he => exact vpow_smul_r0_mem_W hN he n
-  | zero => rw [map_zero, smul_zero]; exact Submodule.zero_mem _
-  | add x y _ _ hx hy => rw [map_add, smul_add]; exact Submodule.add_mem _ (hx n) (hy n)
-  | smul p x _ hx =>
-    have : S.r0 ((p : Algebra.adjoin R ({f} : Set 𝒰.A0)) • x) = 𝒰.ρ0 (p : 𝒰.A0) • S.r0 x := by
-      rw [← S.r0_smul]; rfl
-    rw [this]
-    exact vpow_smul_smul_mem_W hfg hx (fun i => range_r0_le S g s N (upow_smul_r0_mem S f x i)) p n
-
-theorem W_eq_top {f : 𝒰.A0} {g : 𝒰.A1} (hfg : 𝒰.ρ0 f * 𝒰.ρ1 g = 1) {s : Finset S.M0}
-    (hs : Submodule.span (Algebra.adjoin R ({f} : Set 𝒰.A0)) (s : Set S.M0) = ⊤) {N : ℕ}
-    (hN : ∀ e ∈ s, 𝒰.ρ1 g ^ N • S.r0 e ∈ LinearMap.range S.r1)
-    (hloc0 : ∀ m : S.M01, ∃ n : ℕ, 𝒰.ρ0 f ^ n • m ∈ LinearMap.range S.r0) :
-    W S g s N = ⊤ := by
-  rw [eq_top_iff]
-  intro m _
-  obtain ⟨n, x, hx⟩ := hloc0 m
-  have hvu : 𝒰.ρ1 g ^ n * 𝒰.ρ0 f ^ n = 1 := by
-    rw [vpow_mul_upow f g hfg, ite_eq_left (le_refl n), Nat.sub_self, pow_zero]
-  have hm : m = 𝒰.ρ1 g ^ n • S.r0 x := by rw [hx, ← mul_smul, hvu, one_smul]
-  rw [hm]
-  exact vpow_smul_r0_mem_W_of_mem_span hfg hN (hs ▸ Submodule.mem_top) n
-
-end TwoChartCech.ChartFinite
-
-open TwoChartCech.ChartFinite in
-theorem _root_.TwoChartCech.Sections.finite_H1_of_chartFinite
+theorem finite_H1_of_chartFinite
     {R : Type u} [CommRing R] {𝒰 : TwoChartCech.Cover.{u, u} R}
     (S : TwoChartCech.Sections.{u, u, u} 𝒰)
     (f : 𝒰.A0) (g : 𝒰.A1) (hfg : 𝒰.ρ0 f * 𝒰.ρ1 g = 1)
@@ -167,21 +106,23 @@ theorem _root_.TwoChartCech.Sections.finite_H1_of_chartFinite
     (hloc0 : ∀ m : S.M01, ∃ n : ℕ, (𝒰.ρ0 f) ^ n • m ∈ LinearMap.range S.r0)
     (hloc1 : ∀ m : S.M01, ∃ n : ℕ, (𝒰.ρ1 g) ^ n • m ∈ LinearMap.range S.r1) :
     Module.Finite R S.H1 := by
-  classical
-  obtain ⟨s, hs⟩ := Module.finite_def.mp hfin0
-  choose nOf hnOf using fun m => hloc1 m
-  let N : ℕ := s.sup fun e => nOf (S.r0 e)
-  have hN : ∀ e ∈ s, 𝒰.ρ1 g ^ N • S.r0 e ∈ LinearMap.range S.r1 := fun e he =>
-    vpow_smul_mem_range_r1 S g (hnOf (S.r0 e)) N (Finset.le_sup (f := fun e => nOf (S.r0 e)) he)
-  have hW := W_eq_top (S := S) hfg hs hN hloc0
-  refine Module.finite_def.mpr ⟨(T S g s N).image (LinearMap.range S.cechDiff).mkQ, ?_⟩
-  rw [Finset.coe_image, ← Submodule.map_span, eq_top_iff]
-  rintro q -
-  obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective _ q
-  have hm : m ∈ W S g s N := by rw [hW]; trivial
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hm
-  have hb0 : (LinearMap.range S.cechDiff).mkQ b = 0 := (Submodule.Quotient.mk_eq_zero _).mpr hb
-  rw [map_add, hb0, add_zero]
-  exact Submodule.mem_map_of_mem ha
-end AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCech_Sections_finite_H1_of_chartFinite
-end ProofImplementation
+  obtain ⟨G, span⟩ := Module.finite_def.mp hfin0
+  let Y (n : ℕ) : S.M01 →ₗ[R] S.M01 := 𝒰.ρ1 g ^ n • LinearMap.id
+  have act (n) (m) : Y n m = 𝒰.ρ1 g ^ n • m := rfl
+  have inv : 𝒰.ρ1 g * 𝒰.ρ0 f = 1 := (mul_comm _ _).trans hfg
+  refine S.finite_H1_of_shift (f • ·) Y (fun a => by rw [act, pow_zero, one_smul])
+    ?_ ?_ ?_ (fun a : G => a.val) ?_
+  · intro n a
+    rw [act, act, S.r0_smul, ← mul_smul, pow_succ, mul_assoc, inv, mul_one]
+  · intro m
+    obtain ⟨n, a, ha⟩ := hloc0 m
+    exact ⟨n, a, by rw [act, ha, ← mul_smul, ← mul_pow, inv, one_pow, one_smul]⟩
+  · intro m
+    obtain ⟨n, b, hb⟩ := hloc1 m
+    refine ⟨n, fun k hk => ⟨g ^ (k - n) • b, ?_⟩⟩
+    rw [S.r1_smul, map_pow, hb, ← mul_smul, ← pow_add, Nat.sub_add_cancel hk, act]
+  · intro P mem step
+    exact eq_top_iff.mpr fun a ha => span_le_of_stable f P step
+      (s := (G : Set S.M0)) (fun x hx => mem ⟨x, hx⟩) a (span.symm ▸ ha)
+
+end TwoChartCech.Sections

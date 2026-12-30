@@ -75,12 +75,12 @@ def componentGeometricPoint (D : X.EffectiveCartierDivisor) (E : Component D) :
 /-- A deck transformation extends canonically to the relative normalization
 of the finite cover over the ambient scheme. -/
 def normalizationDeck (D : X.EffectiveCartierDivisor)
-    (W : FiniteEtale D.1.supportComplement) (σ : Aut W) :
-    (W.hom ≫ D.1.supportComplement.ι).normalization ⟶
-      (W.hom ≫ D.1.supportComplement.ι).normalization :=
-  (W.hom ≫ D.1.supportComplement.ι).normalizationDesc
-    (σ.asIso.hom.left ≫ (W.hom ≫ D.1.supportComplement.ι).toNormalization)
-    (W.hom ≫ D.1.supportComplement.ι).fromNormalization (by
+    (W : FiniteEtale D.val.supportComplement) (σ : Aut W) :
+    (W.hom ≫ D.val.supportComplement.ι).normalization ⟶
+      (W.hom ≫ D.val.supportComplement.ι).normalization :=
+  (W.hom ≫ D.val.supportComplement.ι).normalizationDesc
+    (σ.asIso.hom.left ≫ (W.hom ≫ D.val.supportComplement.ι).toNormalization)
+    (W.hom ≫ D.val.supportComplement.ι).fromNormalization (by
       rw [Category.assoc, Scheme.Hom.toNormalization_fromNormalization]
       have hw : σ.asIso.hom.left ≫ W.hom = W.hom := σ.asIso.hom.w
       rw [← Category.assoc, hw])
@@ -88,14 +88,14 @@ def normalizationDeck (D : X.EffectiveCartierDivisor)
 /-- Extending the identity deck transformation gives the identity on the
 relative normalization, by uniqueness in its universal property. -/
 private theorem normalizationDeck_one (D : X.EffectiveCartierDivisor)
-    (W : FiniteEtale D.1.supportComplement) :
+    (W : FiniteEtale D.val.supportComplement) :
     normalizationDeck D W 1 =
-      𝟙 (W.hom ≫ D.1.supportComplement.ι).normalization := by
-  refine Scheme.Hom.normalization.hom_ext (W.hom ≫ D.1.supportComplement.ι)
-    _ _ (W.hom ≫ D.1.supportComplement.ι).fromNormalization ?_ ?_ ?_
+      𝟙 (W.hom ≫ D.val.supportComplement.ι).normalization := by
+  refine Scheme.Hom.normalization.hom_ext (W.hom ≫ D.val.supportComplement.ι)
+    _ _ (W.hom ≫ D.val.supportComplement.ι).fromNormalization ?_ ?_ ?_
   · rw [normalizationDeck, Scheme.Hom.toNormalization_normalizationDesc]
-    change (𝟙 W.left) ≫ (W.hom ≫ D.1.supportComplement.ι).toNormalization =
-      (W.hom ≫ D.1.supportComplement.ι).toNormalization ≫ 𝟙 _
+    change (𝟙 W.left) ≫ (W.hom ≫ D.val.supportComplement.ι).toNormalization =
+      (W.hom ≫ D.val.supportComplement.ι).toNormalization ≫ 𝟙 _
     rw [Category.id_comp, Category.comp_id]
   · exact Scheme.Hom.normalizationDesc_comp _ _ _ _
   · exact Category.id_comp _
@@ -103,11 +103,11 @@ private theorem normalizationDeck_one (D : X.EffectiveCartierDivisor)
 /-- Extending a product agrees with composing the extensions. Multiplication
 in `Aut W` reverses the order of categorical composition. -/
 private theorem normalizationDeck_mul (D : X.EffectiveCartierDivisor)
-    (W : FiniteEtale D.1.supportComplement) (σ τ : Aut W) :
+    (W : FiniteEtale D.val.supportComplement) (σ τ : Aut W) :
     normalizationDeck D W (σ * τ) =
       normalizationDeck D W τ ≫ normalizationDeck D W σ := by
-  refine Scheme.Hom.normalization.hom_ext (W.hom ≫ D.1.supportComplement.ι)
-    _ _ (W.hom ≫ D.1.supportComplement.ι).fromNormalization ?_ ?_ ?_
+  refine Scheme.Hom.normalization.hom_ext (W.hom ≫ D.val.supportComplement.ι)
+    _ _ (W.hom ≫ D.val.supportComplement.ι).fromNormalization ?_ ?_ ?_
   · simp only [normalizationDeck, Scheme.Hom.toNormalization_normalizationDesc,
       Scheme.Hom.toNormalization_normalizationDesc_assoc, Aut.mul_asIso,
       Category.assoc]
@@ -119,9 +119,9 @@ private theorem normalizationDeck_mul (D : X.EffectiveCartierDivisor)
 point of the normalization. The condition that the point lies above the
 chosen boundary component is supplied separately, by its displayed equation. -/
 def finiteCoverInertia (D : X.EffectiveCartierDivisor)
-    (W : FiniteEtale D.1.supportComplement) (E : Component D)
+    (W : FiniteEtale D.val.supportComplement) (E : Component D)
     (z : Spec (.of (AlgebraicClosure (X.residueField (componentPoint D E)))) ⟶
-      (W.hom ≫ D.1.supportComplement.ι).normalization) : Subgroup (Aut W) where
+      (W.hom ≫ D.val.supportComplement.ι).normalization) : Subgroup (Aut W) where
   carrier := {σ | z ≫ normalizationDeck D W σ = z}
   one_mem' := by
     change z ≫ normalizationDeck D W 1 = z
@@ -147,20 +147,20 @@ def finiteCoverInertia (D : X.EffectiveCartierDivisor)
 The quantification is over geometric points of the actual normalization,
 including every component of the divisor. -/
 def IsBoundaryUnramified (D : X.EffectiveCartierDivisor)
-    (W : FiniteEtale D.1.supportComplement) : Prop :=
+    (W : FiniteEtale D.val.supportComplement) : Prop :=
   ∀ (E : Component D)
     (z : Spec (.of (AlgebraicClosure (X.residueField (componentPoint D E)))) ⟶
-      (W.hom ≫ D.1.supportComplement.ι).normalization),
-    z ≫ (W.hom ≫ D.1.supportComplement.ι).fromNormalization =
+      (W.hom ≫ D.val.supportComplement.ι).normalization),
+    z ≫ (W.hom ≫ D.val.supportComplement.ι).fromNormalization =
         componentGeometricPoint D E →
       finiteCoverInertia D W E z = ⊥
 
 /-- The intersection of the kernels of all finite Galois quotients with trivial boundary inertia. -/
 def boundaryUnramifiedKernelIntersection (D : X.EffectiveCartierDivisor)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (ξ : Spec (.of Ω) ⟶ D.1.supportComplement) : Subgroup π₁ᵉᵗ(ξ) :=
-  ⨅ (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (ξ : Spec (.of Ω) ⟶ D.val.supportComplement) : Subgroup π₁ᵉᵗ(ξ) :=
+  ⨅ (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (w : (fiber ξ).obj W) (_h : IsBoundaryUnramified D W),
     (letI : IsGalois W := hW
      galoisObjectQuotientMonoidHom (fiber ξ) π₁ᵉᵗ(ξ) W w).ker

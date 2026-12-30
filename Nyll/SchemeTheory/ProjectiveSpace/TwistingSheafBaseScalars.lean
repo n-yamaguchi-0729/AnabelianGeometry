@@ -28,6 +28,8 @@ morphism. Homogeneous coordinate fractions therefore respect precisely
 the original base scalar action.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section
@@ -99,7 +101,8 @@ theorem homogeneousRatioSection_smul (d : ℕ) (p : 𝒜 d)
   rw [← map_mul]
   apply congrArg (Proj.awayToSection 𝒜 (MvPolynomial.X i)).hom
   apply HomogeneousLocalization.val_injective
-  rw [HomogeneousLocalization.val_mul, Away.val_mk, Away.val_mk, val_algebraMap,
+  rw [HomogeneousLocalization.val_mul, Away.val_mk, Away.val_mk,
+    Stacks.SymmetricAway.val_algebraMap_eq,
     ← Localization.mk_one_eq_algebraMap, Localization.mk_mul]
   apply congrArg₂ Localization.mk
   · exact MvPolynomial.smul_eq_C_mul p.val r

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,8 @@ attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
 namespace AnabelianGeometry.WeightFiltration
 
 local instance literalPoint_projectiveIntegral (F : Type) [Field F] :
-    IsIntegral (projectiveLineScheme F) := projectiveSpace_isIntegral F 1
+    IsIntegral (projectiveLineScheme F) :=
+      Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj F 1
 
 theorem namedModelAmbientAlgebra_eq_of_genericPoint
     {U N : Scheme} [IsIntegral U] [IsNormalIntegral U] [IsLocallyNoetherian U]
@@ -127,7 +128,7 @@ theorem namedSquareLiteralModel_field
       let _hW : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
       let _AW : Algebra (G).functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
       ∀ z : RatFunc κ,
-        J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange
+        J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ t (ratFuncPairSquareHom eκ z)) =
         algebraMap (G).functionField W.left.functionField
           (((projectiveLineRatFuncModel κ).ffEquiv.trans
@@ -138,7 +139,7 @@ theorem namedSquareLiteralModel_field
     let _hW : IsIntegral WL.left := isIntegral_left_of_isConnected_finiteEtale WL
     let _AW : Algebra (V).functionField WL.left.functionField := finiteEtaleFunctionFieldAlgebra WL
     ∀ z : RatFunc κ,
-      (show WL.left ⟶ originalFieldGeometricScheme E κ t from J.hom).functionFieldMap
+      (show WL.left ⟶ originalFieldGeometricScheme E κ t from J.hom).denseFieldMap
         J.hom.homeomorph.surjective.denseRange
         (rationalConfigurationGeometricFunctionFieldEquiv E κ t (ratFuncPairSquareHom eκ z)) =
       algebraMap (V).functionField WL.left.functionField
@@ -178,7 +179,7 @@ theorem namedSquare_matchedModel_exists_literal_model
       let _hW : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
       let _AW : Algebra (G).functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
       ∀ z : RatFunc κ,
-        J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange
+        J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ t (ratFuncPairSquareHom eκ z)) =
         algebraMap (G).functionField W.left.functionField
           (((projectiveLineRatFuncModel κ).ffEquiv.trans
@@ -203,7 +204,7 @@ theorem namedSquare_matchedModel_exists_literal_model
        let _AW : Algebra (V).functionField WL.left.functionField :=
          finiteEtaleFunctionFieldAlgebra WL
        ∀ z : RatFunc κ,
-         (show WL.left ⟶ originalFieldGeometricScheme E κ t from J.hom).functionFieldMap
+         (show WL.left ⟶ originalFieldGeometricScheme E κ t from J.hom).denseFieldMap
            J.hom.homeomorph.surjective.denseRange
            (rationalConfigurationGeometricFunctionFieldEquiv E κ t (ratFuncPairSquareHom eκ z)) =
          algebraMap (V).functionField WL.left.functionField

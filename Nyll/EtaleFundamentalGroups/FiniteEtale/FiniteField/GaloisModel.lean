@@ -10,9 +10,9 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldT
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteTowerModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GaloisStage
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GlobalModel
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.Model
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.IsomorphismTransport
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated

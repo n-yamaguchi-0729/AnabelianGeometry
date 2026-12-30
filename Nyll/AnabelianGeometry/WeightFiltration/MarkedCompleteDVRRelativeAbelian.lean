@@ -44,7 +44,7 @@ private theorem exists_relativeAbelianLift_of_primary_pair
     totallyDisconnectedSpace_quotient_closedNormal
       (Subgroup.closedCommutator G) (Subgroup.isClosed_closedCommutator G)
   let u := primaryQuotientPairEquiv p A
-  let r := (ContinuousMonoidHom.toContinuousMonoidHom u.symm).comp ((rₚ.comp g).prod r₀)
+  let r := (ContinuousMonoidHom.ofClass u.symm).comp ((rₚ.comp g).prod r₀)
   refine ⟨r, ?_, ?_⟩
   · intro v
     apply u.injective
@@ -54,8 +54,6 @@ private theorem exists_relativeAbelianLift_of_primary_pair
   · intro v
     change (u (u.symm (rₚ (g v), r₀ v))).1 = rₚ (g v)
     rw [u.apply_symm_apply]
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {E L : Type} [Field E] [CharZero E] [Field L] [IsAlgClosed L] [Algebra E L]
   (R : ValuationSubring E) [IsDiscreteValuationRing R] [HenselianLocalRing R]
@@ -115,7 +113,7 @@ theorem exists_markedCompleteDVR_relativeTameAbelianLift_with_proper_primary
   have hpSigma : p ∉ sigma := fun hmem => hmem (Set.mem_singleton p)
   obtain ⟨q, _, hq, _⟩ := exists_markedCompleteDVR_tameAbelianPrimeToSpecialization
     R p c I O hO x y M.toBase j hPic i₀ m hDistinct hRange t sigma hpSigma
-  let r₀ := (ContinuousMonoidHom.toContinuousMonoidHom q.symm).comp
+  let r₀ := (ContinuousMonoidHom.ofClass q.symm).comp
     (AbelianProSigmaQuotient.mk sigma (Aut (fiber (y ≫ b))))
   have hr₀ (v : Aut (fiber y)) :
       r₀ (fundamentalGroupHom b y v) =

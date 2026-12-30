@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem boundaryInertia_abelianImage_galois_of_alignedComparison
       pullback.snd (Spec.algebraMap k K) (i ≫ c) ≫ i)
     (hbase : j ≫ M.toBase = pullback.fst (Spec.algebraMap k K) (i ≫ c))
     (hfield : ∀ z : constantBaseChangeField k K (i ≫ c),
-      j.functionFieldMap hj (M.ffEquiv z) = z)
+      j.denseFieldMap hj (M.ffEquiv z) = z)
     {Ω : Type} [Field Ω] [Algebra (constantBaseChangeField k K (i ≫ c)) Ω]
     [IsSepClosed Ω] [IsSepClosure (constantBaseChangeField k K (i ≫ c)) Ω]
     [Algebra K Ω] [Algebra k Ω] [IsScalarTower k K Ω]

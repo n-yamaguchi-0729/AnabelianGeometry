@@ -1,22 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_smoothOfRelativeDimension_of_finrank_cotangentSpace_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimension
+public import Nyll.SchemeTheory.Morphisms.SmoothDimensionCharts
+import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallyEtaleFormallySmooth
 
-/-!
-# smooth Of Relative Dimension of finrank cotangent Space eq
--/
+/-! # Reading the global smooth dimension at a rational point -/
 
 @[expose] public section
 
@@ -31,6 +24,29 @@ universe u
 
 namespace P2mRelDim
 
+/-- At a rational point the conormal sequence identifies the cotangent
+space with the fibre of the module of differentials. -/
+private noncomputable def rationalFibre {R S : Type u} [CommRing R] [CommRing S]
+    [IsLocalRing S] [Algebra R S] [Algebra.FormallySmooth R S]
+    (h : Function.Bijective (algebraMap R (IsLocalRing.ResidueField S))) :
+    IsLocalRing.CotangentSpace S ≃ₗ[IsLocalRing.ResidueField S]
+      IsLocalRing.ResidueField S ⊗[S] Ω[S⁄R] := by
+  let F := IsLocalRing.ResidueField S
+  have quotient : Function.Surjective (algebraMap S F) := Ideal.Quotient.mk_surjective
+  have smooth : Algebra.FormallySmooth R F :=
+    Algebra.FormallySmooth.of_equiv (AlgEquiv.ofBijective (Algebra.ofId R F) h)
+  have iso : Function.Bijective (KaehlerDifferential.kerCotangentToTensor R S F) := by
+    refine ⟨(Algebra.FormallySmooth.kerCotangentToTensor_injective_iff
+      (R := R) (P := S) (A := F) quotient).mpr inferInstance, ?_⟩
+    have : Subsingleton Ω[F⁄R] := KaehlerDifferential.subsingleton_of_surjective R F h.2
+    intro v
+    exact (KaehlerDifferential.exact_kerCotangentToTensor_mapBaseChange R S F quotient v).mp
+      (Subsingleton.elim _ _)
+  have ideal : IsLocalRing.maximalIdeal S = RingHom.ker (algebraMap S F) := by
+    rw [IsLocalRing.ResidueField.algebraMap_eq, IsLocalRing.ker_residue]
+  let identify := Ideal.Cotangent.equivOfEq _ _ ideal
+  exact (identify.trans (LinearEquiv.ofBijective _ iso)).extendScalarsOfSurjective quotient
+
 theorem finrank_cotangentSpace_eq_of_isLocalization
     {R A S : Type u} [CommRing R] [CommRing A] [CommRing S] [IsLocalRing S]
     [Algebra R A] [Algebra A S] [Algebra R S] [IsScalarTower R A S]
@@ -38,79 +54,43 @@ theorem finrank_cotangentSpace_eq_of_isLocalization
     (m : ℕ) [Algebra.IsStandardSmoothOfRelativeDimension m R A]
     (hres : Function.Bijective (algebraMap R (IsLocalRing.ResidueField S))) :
     Module.finrank (IsLocalRing.ResidueField S) (IsLocalRing.CotangentSpace S) = m := by
-  set κ := IsLocalRing.ResidueField S
   have : Algebra.IsStandardSmooth R A :=
     Algebra.IsStandardSmoothOfRelativeDimension.isStandardSmooth m
-  have : Algebra.FormallySmooth R A := Algebra.Smooth.formallySmooth
-  have : Algebra.FormallySmooth A S := Algebra.FormallySmooth.of_isLocalization M
-  have : Algebra.FormallySmooth R S := Algebra.FormallySmooth.comp R A S
   have : Algebra.FormallyEtale A S := Algebra.FormallyEtale.of_isLocalization M
-  have hsurj : Function.Surjective (algebraMap S κ) := Ideal.Quotient.mk_surjective
-  have : Algebra.FormallySmooth R κ :=
-    Algebra.FormallySmooth.of_equiv (AlgEquiv.ofBijective (Algebra.ofId R κ) hres)
-  have hinj : Function.Injective (KaehlerDifferential.kerCotangentToTensor R S κ) :=
-    (Algebra.FormallySmooth.kerCotangentToTensor_injective_iff (R := R) (P := S) (A := κ) hsurj).mpr
-      inferInstance
-  have : Subsingleton (Ω[κ⁄R]) := KaehlerDifferential.subsingleton_of_surjective R κ hres.2
-  have hsurjK : Function.Surjective (KaehlerDifferential.kerCotangentToTensor R S κ) := fun y =>
-    (KaehlerDifferential.exact_kerCotangentToTensor_mapBaseChange R S κ hsurj y).mp
-      (Subsingleton.elim _ _)
-  let e₁ : (RingHom.ker (algebraMap S κ)).Cotangent ≃ₗ[S] κ ⊗[S] Ω[S⁄R] :=
-    LinearEquiv.ofBijective _ ⟨hinj, hsurjK⟩
-  have hker : IsLocalRing.maximalIdeal S = RingHom.ker (algebraMap S κ) := by
-    rw [IsLocalRing.ResidueField.algebraMap_eq, IsLocalRing.ker_residue]
-  let e₀ : IsLocalRing.CotangentSpace S ≃ₗ[S] (RingHom.ker (algebraMap S κ)).Cotangent :=
-    Ideal.Cotangent.equivOfEq _ _ hker
-  let e : IsLocalRing.CotangentSpace S ≃ₗ[κ] κ ⊗[S] Ω[S⁄R] :=
-    (e₀.trans e₁).extendScalarsOfSurjective hsurj
-  let ebc : S ⊗[A] Ω[A⁄R] ≃ₗ[S] Ω[S⁄R] := KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A
-    S
-  have : Module.Free S (Ω[S⁄R]) := Module.Free.of_equiv ebc
-  have hA : Module.finrank A (Ω[A⁄R]) = m :=
-    Module.finrank_eq_of_rank_eq
-      (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential m)
-  have hS : Module.finrank S (Ω[S⁄R]) = m := by
-    rw [← ebc.finrank_eq, Module.finrank_baseChange, hA]
-  rw [e.finrank_eq, Module.finrank_baseChange, hS]
+  have : Algebra.FormallySmooth A S := Algebra.FormallySmooth.of_isLocalization M
+  have : Algebra.FormallySmooth R A := Algebra.Smooth.formallySmooth
+  have : Algebra.FormallySmooth R S := Algebra.FormallySmooth.comp R A S
+  let changeOfRing := KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A S
+  have : Module.Free S Ω[S⁄R] := Module.Free.of_equiv changeOfRing
+  rw [(rationalFibre hres).finrank_eq, Module.finrank_baseChange,
+    ← changeOfRing.finrank_eq, Module.finrank_baseChange]
+  exact Module.finrank_eq_of_rank_eq
+    (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential m)
 
 theorem surjective_residueFieldMap_of_section {X Y : Scheme.{u}} (f : X ⟶ Y) (z : Y ⟶ X)
     (hz : z ≫ f = 𝟙 Y) (y : Y) :
     Function.Surjective (f.residueFieldMap (z.base y)) := by
-  have h1 : (z ≫ f).residueFieldMap y = f.residueFieldMap (z.base y) ≫ z.residueFieldMap y :=
-    Scheme.residueFieldMap_comp z f y
-  have hy : (z ≫ f).base y = (𝟙 Y : Y ⟶ Y).base y := by rw [hz]
-  set ε := Y.residueFieldCongr hy with hε
-  have h2 : (z ≫ f).residueFieldMap y = ε.hom ≫ (𝟙 Y : Y ⟶ Y).residueFieldMap y :=
-    Scheme.Hom.residueFieldMap_congr hz y
-  have key : f.residueFieldMap (z.base y) ≫ z.residueFieldMap y = ε.hom ≫ (𝟙 Y : Y ⟶
-    Y).residueFieldMap y :=
-    h1.symm.trans h2
-  rw [Scheme.residueFieldMap_id] at key
-  intro c
-  refine ⟨ε.inv (z.residueFieldMap y c), ?_⟩
-  apply (z.residueFieldMap y).hom.injective
-  have h3 := congrArg (fun φ => φ.hom (ε.inv (z.residueFieldMap y c))) key
-  exact h3.trans (congrArg (fun φ => φ.hom (z.residueFieldMap y c))
-    (Iso.inv_hom_id_assoc ε (𝟙 _)))
+  have onto : Function.Surjective ((z ≫ f).residueFieldMap y) := by
+    rw [hz, Scheme.residueFieldMap_id]
+    exact Function.surjective_id
+  rw [Scheme.residueFieldMap_comp] at onto
+  intro a
+  obtain ⟨b, hb⟩ := onto (z.residueFieldMap y a)
+  exact ⟨b, (z.residueFieldMap y).hom.injective hb⟩
 
 theorem surjective_evaluation_top_Spec_field (K : Type u) [Field K] (y : Spec (CommRingCat.of K)) :
     Function.Surjective ((Spec (CommRingCat.of K)).evaluation ⊤ y trivial) := by
-  let _ : y.asIdeal.IsPrime := y.isPrime
-  have hy : y.asIdeal = ⊥ := Ideal.eq_bot_of_prime _
-  have : y.asIdeal.IsMaximal := by rw [hy]; exact Ideal.bot_isMaximal
-  have hs : Function.Surjective (algebraMap K y.asIdeal.ResidueField) :=
-    Ideal.algebraMap_residueField_surjective _
-  have key := Scheme.Spec.algebraMap_residueFieldIso_inv (CommRingCat.of K) y
-  have h1 : Function.Surjective ((Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫
-      (Spec (CommRingCat.of K)).presheaf.germ ⊤ y trivial ≫ (Spec (CommRingCat.of K)).residue y) :=
-        by
-    rw [← key]
-    simp only [CommRingCat.hom_comp, RingHom.coe_comp]
-    exact (Scheme.Spec.residueFieldIso (CommRingCat.of K)
-      y).symm.commRingCatIsoToRingEquiv.surjective.comp hs
-  intro c
-  obtain ⟨a, ha⟩ := h1 c
-  exact ⟨(Scheme.ΓSpecIso (CommRingCat.of K)).inv a, ha⟩
+  let : y.asIdeal.IsPrime := y.isPrime
+  have : y.asIdeal.IsMaximal := by
+    rw [Ideal.eq_bot_of_prime y.asIdeal]
+    exact Ideal.bot_isMaximal
+  let e := Scheme.Spec.residueFieldIso (CommRingCat.of K) y
+  intro a
+  obtain ⟨b, hb⟩ := e.symm.commRingCatIsoToRingEquiv.surjective a
+  obtain ⟨k, rfl⟩ := Ideal.algebraMap_residueField_surjective y.asIdeal b
+  refine ⟨(Scheme.ΓSpecIso (CommRingCat.of K)).inv k, ?_⟩
+  have h := Scheme.Spec.algebraMap_residueFieldIso_inv (CommRingCat.of K) y
+  exact (congrArg (fun g => g.hom k) h).symm.trans hb
 
 theorem main {K : Type u} [Field K] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of K))
     [Smooth f] [IrreducibleSpace X]
@@ -119,76 +99,48 @@ theorem main {K : Type u} [Field K] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCa
         (IsLocalRing.ResidueField (X.presheaf.stalk (z.base (IsLocalRing.closedPoint K))))
         (IsLocalRing.CotangentSpace (X.presheaf.stalk (z.base (IsLocalRing.closedPoint K)))) = n) :
     SmoothOfRelativeDimension n f := by
-  set x : X := z.base (IsLocalRing.closedPoint K) with hxdef
-  obtain ⟨U, hU, V, hV, hxV, e, hstd⟩ := Smooth.exists_isStandardSmooth f x
-  obtain rfl : U = ⊤ := by
-    refine eq_top_iff.mpr fun p _ => ?_
-    rw [Subsingleton.elim p (f.base x)]
-    exact e hxV
-  set R : Type u := ↥(Γ(Spec (CommRingCat.of K), (⊤ : (Spec (CommRingCat.of K)).Opens))) with hR
-  set A : Type u := ↥(Γ(X, V)) with hA
-  set S : Type u := ↥(X.presheaf.stalk x) with hS
-  let φ : R →+* A := (f.appLE ⊤ V e).hom
-  let algRA : Algebra R A := φ.toAlgebra
-  let algAS : Algebra A S := X.presheaf.algebra_section_stalk (⟨x, hxV⟩ : V)
-  let algRS : Algebra R S := ((algebraMap A S).comp φ).toAlgebra
-  have : IsScalarTower R A S := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have : IsLocalization.AtPrime S (hV.primeIdealOf ⟨x, hxV⟩).asIdeal := hV.isLocalization_stalk ⟨x,
-    hxV⟩
-  have hstd' : Algebra.IsStandardSmooth R A := hstd
-  obtain ⟨ι, σ, _, hι, ⟨P⟩⟩ := hstd'
-  have := hι
-  set m : ℕ := P.dimension with hm
-  have hstdm : Algebra.IsStandardSmoothOfRelativeDimension m R A :=
-    P.isStandardSmoothOfRelativeDimension rfl
-  have : Nonempty V := ⟨⟨x, hxV⟩⟩
+  obtain ⟨d, hd⟩ := Smooth.exists_smoothOfRelativeDimension_of_preconnectedSpace f
+  let x := z.base (IsLocalRing.closedPoint K)
+  obtain ⟨U, -, V, aff, hx, le, chart⟩ :=
+    SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension (n := d) (f := f) x
+  have full : U = ⊤ := (IsLocalRing.closedPoint_mem_iff U).mp (by
+    rw [Subsingleton.elim (IsLocalRing.closedPoint K) (f.base x)]
+    exact le hx)
+  subst U
+  let e := Scheme.ΓSpecIso (CommRingCat.of K)
+  let A : Type u := ↥(Γ(X, V))
+  let S : Type u := ↥(X.presheaf.stalk x)
+  let p : V := ⟨x, hx⟩
+  let a := e.inv ≫ f.appLE ⊤ V le
+  have he : e.inv.hom.IsStandardSmoothOfRelativeDimension 0 :=
+    RingHom.IsStandardSmoothOfRelativeDimension.equiv
+      (RingEquiv.ofBijective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv))
+  let : Algebra K A := a.hom.toAlgebra
+  let : Algebra A S := X.presheaf.algebra_section_stalk p
+  let : Algebra K S := ((algebraMap A S).comp a.hom).toAlgebra
+  have : IsScalarTower K A S := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : Algebra.IsStandardSmoothOfRelativeDimension d K A := chart.comp he
+  have : Nonempty V := ⟨p⟩
   have : Nontrivial A := inferInstance
-  have hcomp : algebraMap R (IsLocalRing.ResidueField S) =
-      (f.residueFieldMap x).hom.comp ((Spec (CommRingCat.of K)).evaluation ⊤ (f.base x)
-        trivial).hom := by
-    have h1 : algebraMap R (IsLocalRing.ResidueField S) =
-        (f.appLE ⊤ V e ≫ X.presheaf.germ V x hxV ≫ X.residue x).hom := by
-      rw [IsScalarTower.algebraMap_eq R S (IsLocalRing.ResidueField S),
-        IsLocalRing.ResidueField.algebraMap_eq]
-      rfl
-    rw [h1, ← CommRingCat.hom_comp, Scheme.evaluation_naturality f x (V := ⊤) trivial]
-    congr 1
+  have : IsLocalization.AtPrime S (aff.primeIdealOf p).asIdeal := aff.isLocalization_stalk p
+  have ev : f.appLE ⊤ V le ≫ X.presheaf.germ V x hx ≫ X.residue x =
+      (Spec (CommRingCat.of K)).evaluation ⊤ (f.base x) trivial ≫ f.residueFieldMap x := by
+    rw [Scheme.evaluation_naturality f x (V := ⊤) trivial]
     simp only [Scheme.Hom.appLE, Category.assoc]
     rw [TopCat.Presheaf.germ_res_assoc]
     rfl
-  have hres : Function.Bijective (algebraMap R (IsLocalRing.ResidueField S)) := by
-    constructor
-    · let ιK := Scheme.ΓSpecIso (CommRingCat.of K)
-      have hfac : algebraMap R (IsLocalRing.ResidueField S) =
-          ((algebraMap R (IsLocalRing.ResidueField S)).comp ιK.inv.hom).comp ιK.hom.hom := by
-        ext r
-        simp only [RingHom.coe_comp, Function.comp_apply]
-        rw [← CommRingCat.comp_apply, Iso.hom_inv_id]
-        rfl
-      rw [hfac]
-      exact (RingHom.injective ((algebraMap R (IsLocalRing.ResidueField S)).comp ιK.inv.hom)).comp
-        ιK.commRingCatIsoToRingEquiv.injective
-    · rw [hcomp]
-      exact (surjective_residueFieldMap_of_section f z hz _).comp
-        (surjective_evaluation_top_Spec_field K (f.base x))
-  have hmS : Module.finrank (IsLocalRing.ResidueField S) (IsLocalRing.CotangentSpace S) = m :=
-    finrank_cotangentSpace_eq_of_isLocalization (hV.primeIdealOf ⟨x, hxV⟩).asIdeal.primeCompl m hres
-  have hmn : m = n := hmS.symm.trans hn
-  have hV' : SmoothOfRelativeDimension m (f.resLE ⊤ V e) := by
-    have : IsAffine V := hV
-    have : IsAffine (⊤ : (Spec (CommRingCat.of K)).Opens) := isAffineOpen_top _
-    rw [HasRingHomProperty.iff_of_isAffine (P := @SmoothOfRelativeDimension m)]
-    have hQ := RingHom.locally_respectsIso (RingHom.isStandardSmoothOfRelativeDimension_respectsIso
-      (n := m))
-    refine (hQ.arrow_mk_iso_iff (AlgebraicGeometry.arrowResLEAppIso f ⊤ V e)).mpr ?_
-    exact RingHom.locally_of (RingHom.isStandardSmoothOfRelativeDimension_respectsIso (n := m)) _
-      hstdm
-  have := hV'
-  have hVf : SmoothOfRelativeDimension (m + 0) (V.ι ≫ f) := by
-    rw [← Scheme.Hom.resLE_comp_ι f e]
-    infer_instance
-  have : SmoothOfRelativeDimension n (V.ι ≫ f) := by rw [← hmn]; exact hVf
-  exact AlgebraicGeometry.smoothOfRelativeDimension_of_irreducibleSpace n f V ⟨x, hxV⟩
+  have surj : Function.Surjective (algebraMap K (IsLocalRing.ResidueField S)) := by
+    rw [IsScalarTower.algebraMap_eq K S (IsLocalRing.ResidueField S),
+      IsLocalRing.ResidueField.algebraMap_eq]
+    change Function.Surjective ((e.inv ≫ f.appLE ⊤ V le ≫ X.presheaf.germ V x hx ≫ X.residue x).hom)
+    rw [ev]
+    exact (surjective_residueFieldMap_of_section f z hz (IsLocalRing.closedPoint K)).comp
+      ((surjective_evaluation_top_Spec_field K (f.base x)).comp
+        e.symm.commRingCatIsoToRingEquiv.surjective)
+  have dim := finrank_cotangentSpace_eq_of_isLocalization
+    (R := K) (S := S) (aff.primeIdealOf p).asIdeal.primeCompl d
+    ⟨(algebraMap K (IsLocalRing.ResidueField S)).injective, surj⟩
+  exact (dim.symm.trans hn) ▸ hd
 
 end P2mRelDim
 

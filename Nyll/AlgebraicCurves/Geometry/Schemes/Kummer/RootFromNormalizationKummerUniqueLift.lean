@@ -1,774 +1,356 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_root_fromNormalization_kummer_existsUnique_lift.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Kummer.UniqueLiftFromNormalizationKummer
+import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import Mathlib.FieldTheory.KummerPolynomial
 
-/-!
-# Kummer roots and unique lifts from normalization
+/-! # The Kummer root on arbitrary trivializations
+
+Schematic dominance detects equality of sections of the normalization.
+This gives root gluing and transition identities, even over nonaffine
+intersections. The lifting property descends on the test scheme.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_root_fromNormalization_kummer_existsUnique_lift
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Polynomial
-open _root_.TopologicalSpace
-open _root_.Opposite
+namespace AlgebraicGeometry.Kummer
 
-namespace KummerLift
+section Pullback
 
-variable {X : Scheme.{u}} [IsIntegral X]
+variable {X Y Z : Scheme.{u}} {U V : X.Opens} {p : Y ⟶ X}
+    {u : Γ(X, U)} {b : Γ(Y, ⊤)}
 
-theorem genericPoint_mem (V : X.Opens) [hV : Nonempty V] : genericPoint X ∈ V :=
-  ((genericPoint_spec X).mem_open_set_iff V.isOpen).mpr (by simpa using hV)
+private abbrev Reads (p : Y ⟶ X) {U : X.Opens} (u : Γ(X, U)) (b : Γ(Y, ⊤)) : Prop :=
+  p.app U u = Y.presheaf.map (homOfLE le_top).op b
 
-theorem preimage_eq_top {A : CommRingCat.{u}} (φ : X.functionField ⟶ A) (V : X.Opens) [hV :
-  Nonempty V] :
-    (Spec.map φ ≫ X.fromSpecStalk (genericPoint X)) ⁻¹ᵁ V = ⊤ := by
-  apply top_le_iff.mp
-  intro p _
-  change (Spec.map φ ≫ X.fromSpecStalk (genericPoint X)) p ∈ V
-  have hmem : (X.fromSpecStalk (genericPoint X)) ((Spec.map φ) p) ∈
-      Set.range (X.fromSpecStalk (genericPoint X)) := Set.mem_range_self _
-  rw [Scheme.range_fromSpecStalk] at hmem
-  rw [Scheme.Hom.comp_apply]
-  exact hmem.mem_open V.isOpen (genericPoint_mem V)
-
-theorem app_eq {A : CommRingCat.{u}} (φ : X.functionField ⟶ A) (V : X.Opens) [hV : Nonempty V] :
-    (Spec.map φ ≫ X.fromSpecStalk (genericPoint X)).app V =
-      X.presheaf.germ V (genericPoint X) (genericPoint_mem V) ≫ φ ≫ (Scheme.ΓSpecIso A).inv ≫
-        (Spec A).presheaf.map (homOfLE (le_top :
-          (Spec.map φ ≫ X.fromSpecStalk (genericPoint X)) ⁻¹ᵁ V ≤ ⊤)).op := by
-  rw [Scheme.Hom.comp_app, Scheme.fromSpecStalk_app (genericPoint_mem V)]
-  simp only [Category.assoc]
-  have hnat := (Spec.map φ).naturality
-    (homOfLE (le_top : (X.fromSpecStalk (genericPoint X)) ⁻¹ᵁ V ≤ ⊤)).op
-  rw [Quiver.Hom.unop_op] at hnat
-  erw [hnat]
-  have h2 : (Scheme.ΓSpecIso _).inv ≫ (Spec.map φ).app ⊤ = φ ≫ (Scheme.ΓSpecIso A).inv :=
-    (Scheme.ΓSpecIso_inv_naturality φ).symm
-  rw [← Category.assoc (Scheme.ΓSpecIso _).inv, h2]
-  erw [Category.assoc]
+private theorem smaller (h : Reads p u b) (i : V ≤ U) :
+    Reads p (X.presheaf.map (homOfLE i).op u) b := by
+  refine (ConcreteCategory.congr_hom (p.naturality (homOfLE i).op) u).trans ?_
+  change Y.presheaf.map (homOfLE (p.preimage_mono i)).op (p.app U u) = _
+  unfold Reads at h
+  rw [h, ← CommRingCat.comp_apply, ← Functor.map_comp]
   rfl
 
-section KummerAlgebra
+private theorem read_along (h : Reads p u b) (a : Z ⟶ Y) :
+    Reads (a ≫ p) u (a.appTop b) := by
+  change a.app (p ⁻¹ᵁ U) (p.app U u) = _
+  unfold Reads at h
+  rw [h]
+  exact ConcreteCategory.congr_hom
+    (a.naturality (homOfLE (le_top : p ⁻¹ᵁ U ≤ ⊤)).op) b
 
-variable (k : ℕ) (g : X.functionField)
-
-/-- The algebra obtained by adjoining a root of the Kummer polynomial over the function field. -/
-abbrev KA : Type u := AdjoinRoot (Polynomial.X ^ k - Polynomial.C g : Polynomial X.functionField)
-
-/-- The inclusion of the function field into the Kummer root algebra as a ring morphism. -/
-noncomputable abbrev φK : X.functionField ⟶ CommRingCat.of (KA k g) :=
-  CommRingCat.ofHom (algebraMap X.functionField (KA k g))
-
-/-- The morphism from the spectrum of the Kummer root algebra through the generic point. -/
-noncomputable abbrev fK : Spec (CommRingCat.of (KA k g)) ⟶ X :=
-  Spec.map (φK k g) ≫ X.fromSpecStalk (genericPoint X)
-
-/--
-The identification of sections over a nonempty inverse-image open with the Kummer root algebra.
--/
-noncomputable def secIso (V : X.Opens) [Nonempty V] :
-    Γ(Spec (CommRingCat.of (KA k g)), (fK k g) ⁻¹ᵁ V) ≅ CommRingCat.of (KA k g) :=
-  (Spec (CommRingCat.of (KA k g))).presheaf.mapIso (eqToIso (preimage_eq_top (φK k g) V).symm).op ≪≫
-    Scheme.ΓSpecIso _
-
-theorem secIso_inv (V : X.Opens) [Nonempty V] :
-    (secIso k g V).inv = (Scheme.ΓSpecIso (CommRingCat.of (KA k g))).inv ≫
-      (Spec (CommRingCat.of (KA k g))).presheaf.map (homOfLE (le_top : (fK k g) ⁻¹ᵁ V ≤ ⊤)).op := by
-  simp only [secIso, Iso.trans_inv, Functor.mapIso_inv, Iso.op_inv]
-  congr 2
-
-theorem secIso_hom (V : X.Opens) [Nonempty V] :
-    (secIso k g V).hom = (Spec (CommRingCat.of (KA k g))).presheaf.map
-        (homOfLE (le_of_eq (preimage_eq_top (φK k g) V).symm) : ⊤ ⟶ (fK k g) ⁻¹ᵁ V).op ≫
-      (Scheme.ΓSpecIso (CommRingCat.of (KA k g))).hom := by
-  simp only [secIso, Iso.trans_hom, Functor.mapIso_hom, Iso.op_hom]
-  congr 2
-
-theorem secIso_hom_app (V : X.Opens) [Nonempty V] (r : Γ(X, V)) :
-    (secIso k g V).hom (((fK k g).app V) r) = algebraMap X.functionField (KA k g)
-      (X.germToFunctionField V r) := by
-  have h1 : ((fK k g).app V) r = (secIso k g V).inv (algebraMap X.functionField (KA k g)
-    (X.germToFunctionField V r)) := by
-    rw [secIso_inv]
-    change ((fK k g).app V) r = ((φK k g) ≫ (Scheme.ΓSpecIso (CommRingCat.of (KA k g))).inv ≫
-      (Spec (CommRingCat.of (KA k g))).presheaf.map (homOfLE (le_top : (fK k g) ⁻¹ᵁ V ≤ ⊤)).op)
-        (X.germToFunctionField V r)
-    rw [← CommRingCat.comp_apply]
-    erw [app_eq (φK k g) V]
-  rw [h1, ← CommRingCat.comp_apply, Iso.inv_hom_id]
-  rfl
-
-theorem secIso_hom_res {V V' : X.Opens} [Nonempty V] [Nonempty V'] (i : (fK k g) ⁻¹ᵁ V' ⟶ (fK k g)
-  ⁻¹ᵁ V)
-    (z : Γ(Spec (CommRingCat.of (KA k g)), (fK k g) ⁻¹ᵁ V)) :
-    (secIso k g V').hom ((Spec (CommRingCat.of (KA k g))).presheaf.map i.op z) = (secIso k g V).hom
-      z := by
-  have hc : (Spec (CommRingCat.of (KA k g))).presheaf.map i.op ≫ (Spec (CommRingCat.of (KA k
-    g))).presheaf.map
-      (homOfLE (le_of_eq (preimage_eq_top (φK k g) V').symm) : ⊤ ⟶ (fK k g) ⁻¹ᵁ V').op =
-      (Spec (CommRingCat.of (KA k g))).presheaf.map
-        (homOfLE (le_of_eq (preimage_eq_top (φK k g) V).symm) : ⊤ ⟶ (fK k g) ⁻¹ᵁ V).op := by
-    rw [← Functor.map_comp]; rfl
-  rw [secIso_hom, secIso_hom, CommRingCat.comp_apply, CommRingCat.comp_apply,
-    ← CommRingCat.comp_apply ((Spec (CommRingCat.of (KA k g))).presheaf.map i.op), hc]
-
-/--
-The algebra equivalence identifying sections over the inverse-image open with the Kummer root
-algebra.
--/
-noncomputable def secAlgEquiv (V : X.Opens) [Nonempty V] :
-    letI := ((fK k g).app V).hom.toAlgebra
-    Γ(Spec (CommRingCat.of (KA k g)), (fK k g) ⁻¹ᵁ V) ≃ₐ[Γ(X, V)] KA k g :=
-  letI := ((fK k g).app V).hom.toAlgebra
-  AlgEquiv.ofRingEquiv (f := (secIso k g V).commRingCatIsoToRingEquiv) (fun r => by
-    change (secIso k g V).hom (((fK k g).app V) r) = _
-    rw [secIso_hom_app, IsScalarTower.algebraMap_apply Γ(X, V) X.functionField (KA k g)]
-    rfl)
-
-theorem secAlgEquiv_apply (V : X.Opens) [Nonempty V] (z : Γ(Spec (CommRingCat.of (KA k g)), (fK k
-  g) ⁻¹ᵁ V)) :
-    letI := ((fK k g).app V).hom.toAlgebra
-    secAlgEquiv k g V z = (secIso k g V).hom z := rfl
-
-end KummerAlgebra
-
-theorem algebraMap_germ (U : X.Opens) (x : X) (hx : x ∈ U) (s : Γ(X, U)) :
-    algebraMap (X.presheaf.stalk x) X.functionField (X.presheaf.germ U x hx s) =
-      @Scheme.germToFunctionField X _ U ⟨⟨x, hx⟩⟩ s := by
-  rw [RingHom.algebraMap_toAlgebra]
-  change (X.presheaf.germ U x hx ≫ X.presheaf.stalkSpecializes _) s = _
-  rw [TopCat.Presheaf.germ_stalkSpecializes]
-
-/-- A section has the specified rational value at every germ on its open domain. -/
-def HasValue (U : X.Opens) (s : Γ(X, U)) (t : X.functionField) : Prop :=
-  ∀ (x : X) (hx : x ∈ U), algebraMap (X.presheaf.stalk x) X.functionField (X.presheaf.germ U x hx
-    s) = t
-
-theorem hasValue_iff_of_mem (U : X.Opens) (s : Γ(X, U)) (t : X.functionField) (x : X) (hx : x ∈ U) :
-    HasValue U s t ↔ @Scheme.germToFunctionField X _ U ⟨⟨x, hx⟩⟩ s = t := by
-  constructor
-  · intro h; rw [← algebraMap_germ U x hx s]; exact h x hx
-  · intro h y hy
-    rw [algebraMap_germ U y hy s]
-    exact h
-
-theorem HasValue.germToFunctionField_eq {U : X.Opens} {s : Γ(X, U)} {t : X.functionField} (h :
-  HasValue U s t)
-    [hU : Nonempty U] : X.germToFunctionField U s = t := by
-  obtain ⟨⟨x, hx⟩⟩ := hU
-  exact (hasValue_iff_of_mem U s t x hx).mp h
-
-theorem HasValue.res {U V : X.Opens} {s : Γ(X, U)} {t : X.functionField} (h : HasValue U s t) (i :
-  V ⟶ U) :
-    HasValue V (X.presheaf.map i.op s) t := by
-  intro x hx
-  rw [TopCat.Presheaf.germ_res_apply]
-  exact h x (i.le hx)
-
-theorem HasValue.mul {U : X.Opens} {s s' : Γ(X, U)} {t t' : X.functionField} (h : HasValue U s t)
-    (h' : HasValue U s' t') : HasValue U (s * s') (t * t') := by
-  intro x hx
-  rw [map_mul, map_mul, h x hx, h' x hx]
-
-theorem HasValue.pow {U : X.Opens} {s : Γ(X, U)} {t : X.functionField} (h : HasValue U s t) (n : ℕ)
-  :
-    HasValue U (s ^ n) (t ^ n) := by
-  intro x hx
-  rw [map_pow, map_pow, h x hx]
-
-theorem HasValue.eq {U : X.Opens} {s s' : Γ(X, U)} {t : X.functionField} (h : HasValue U s t)
-    (h' : HasValue U s' t) : s = s' := by
-  apply TopCat.Presheaf.section_ext X.sheaf U
-  intro x hx
-  apply IsFractionRing.injective (X.presheaf.stalk x) X.functionField
-  change algebraMap _ _ (X.presheaf.germ U x hx s) = algebraMap _ _ (X.presheaf.germ U x hx s')
-  rw [h x hx, h' x hx]
-
-theorem HasValue.isUnit {U : X.Opens} {s : Γ(X, U)} {t : X.functionField} (h : HasValue U s t) (ht
-  : t ≠ 0)
-    (hinv : ∀ (x : X), x ∈ U → t⁻¹ ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range) :
-      IsUnit s := by
-  apply AlgebraicGeometry.RingedSpace.isUnit_of_isUnit_germ X.toLocallyRingedSpace.toRingedSpace U s
-  intro x hx
-  obtain ⟨tx, htx⟩ := hinv x hx
-  refine isUnit_iff_exists_inv.mpr ⟨tx, ?_⟩
-  apply IsFractionRing.injective (X.presheaf.stalk x) X.functionField
-  rw [map_mul, map_one, htx]
-  change algebraMap _ _ (X.presheaf.germ U x hx s) * t⁻¹ = 1
-  rw [h x hx, mul_inv_cancel₀ ht]
-
-theorem exists_hasValue (U : X.Opens) (t : X.functionField)
-    (ht : ∀ (x : X), x ∈ U → t ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range) :
-    ∃ s : Γ(X, U), HasValue U s t := by
-  classical
-  have hloc : ∀ x : U, ∃ (V : X.Opens) (_ : x.1 ∈ V) (_ : V ≤ U) (s : Γ(X, V)), HasValue V s t := by
-    rintro ⟨x, hx⟩
-    obtain ⟨sx, hsx⟩ := ht x hx
-    obtain ⟨V, hVU, hxV, s, hs⟩ := X.presheaf.exists_le_germ_eq sx hx
-    refine ⟨V, hxV, hVU, s, (hasValue_iff_of_mem V s t x hxV).mpr ?_⟩
-    rw [← algebraMap_germ V x hxV s, hs, hsx]
-  choose V hxV hVU sf hsf using hloc
-  have hcover : U ≤ iSup V := fun x hx => Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩
-  have hcompat : TopCat.Presheaf.IsCompatible X.sheaf.1 V sf := by
-    intro i j
-    exact ((hsf i).res _).eq ((hsf j).res _)
-  obtain ⟨s, hs, -⟩ := TopCat.Sheaf.existsUnique_gluing' X.sheaf V U (fun i => homOfLE (hVU i))
-    hcover sf hcompat
-  change Γ(X, U) at s
-  refine ⟨s, fun x hx => ?_⟩
-  have hres : X.presheaf.map (homOfLE (hVU ⟨x, hx⟩)).op s = sf ⟨x, hx⟩ := hs ⟨x, hx⟩
-  have := (hsf ⟨x, hx⟩) x (hxV ⟨x, hx⟩)
-  rw [← hres, TopCat.Presheaf.germ_res_apply] at this
-  exact this
-
-section Yside
-
-variable (k : ℕ) (g : X.functionField)
-
-theorem root_pow : (AdjoinRoot.root (Polynomial.X ^ k - Polynomial.C g : Polynomial
-  X.functionField)) ^ k =
-    algebraMap X.functionField (KA k g) g := by
-  have h := AdjoinRoot.eval₂_root (Polynomial.X ^ k - Polynomial.C g : Polynomial X.functionField)
-  rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, sub_eq_zero] at h
-  rw [h]; rfl
-
-/--
-The homomorphism realizing sections of the normalization as elements of the Kummer root algebra.
--/
-noncomputable def yval (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V) :
-    Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ V) →+* KA k g :=
-  letI := ((fK k g).app V).hom.toAlgebra
-  ((secIso k g V).hom.hom.comp
-    (integralClosure Γ(X, V) Γ(Spec (CommRingCat.of (KA k g)), (fK k g) ⁻¹ᵁ V)).val.toRingHom).comp
-    ((fK k g).normalizationObjIso hV).hom.hom
-
-theorem yval_apply (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V)
-    (s : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ V)) :
-    letI := ((fK k g).app V).hom.toAlgebra
-    yval k g V hV s = (secIso k g V).hom (((fK k g).normalizationObjIso hV).hom s).val := rfl
-
-theorem yval_injective (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V) : Function.Injective (yval
-  k g V hV) := by
-  let := ((fK k g).app V).hom.toAlgebra
-  intro s s' hss'
-  rw [yval_apply, yval_apply] at hss'
-  have h1 := (secIso k g V).commRingCatIsoToRingEquiv.injective hss'
-  have h2 := Subtype.val_injective h1
-  exact ((fK k g).normalizationObjIso hV).commRingCatIsoToRingEquiv.injective h2
-
-theorem preimage_toNormalization (V : X.Opens) :
-    (fK k g).toNormalization ⁻¹ᵁ ((fK k g).fromNormalization ⁻¹ᵁ V) = (fK k g) ⁻¹ᵁ V := by
-  rw [← Scheme.Hom.comp_preimage, Scheme.Hom.toNormalization_fromNormalization]
-
-theorem yval_eq_appLE (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V)
-    (s : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ V)) :
-    yval k g V hV s = (secIso k g V).hom ((fK k g).toNormalization.appLE ((fK k
-      g).fromNormalization ⁻¹ᵁ V)
-      ((fK k g) ⁻¹ᵁ V) (preimage_toNormalization k g V).ge s) := by
-  let := ((fK k g).app V).hom.toAlgebra
-  rw [yval_apply, ← (fK k g).normalizationObjIso_hom_val hV]
-  rfl
-
-theorem yval_res {V V' : X.Opens} [Nonempty V] [Nonempty V'] (hV : IsAffineOpen V) (hV' :
-  IsAffineOpen V')
-    (i : (fK k g).fromNormalization ⁻¹ᵁ V' ⟶ (fK k g).fromNormalization ⁻¹ᵁ V)
-    (s : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ V)) :
-    yval k g V' hV' (((fK k g).normalization).presheaf.map i.op s) = yval k g V hV s := by
-  have hi : (fK k g) ⁻¹ᵁ V' ≤ (fK k g) ⁻¹ᵁ V := by
-    rw [preimage_eq_top, preimage_eq_top]
-  rw [yval_eq_appLE, yval_eq_appLE, ← CommRingCat.comp_apply (((fK k g).normalization).presheaf.map
-    i.op),
-    Scheme.Hom.map_appLE, ← Scheme.Hom.appLE_map _ (preimage_toNormalization k g V).ge (homOfLE
-      hi).op,
-    CommRingCat.comp_apply, secIso_hom_res]
-
-theorem yval_app (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V) (r : Γ(X, V)) :
-    yval k g V hV ((fK k g).fromNormalization.app V r) = algebraMap X.functionField (KA k g)
-      (X.germToFunctionField V r) := by
-  let := ((fK k g).app V).hom.toAlgebra
-  have h1 : ((fK k g).normalizationObjIso hV).hom ((fK k g).fromNormalization.app V r) =
-      algebraMap Γ(X, V) (integralClosure Γ(X, V) Γ(Spec (CommRingCat.of (KA k g)), (fK k g) ⁻¹ᵁ
-        V)) r := by
-    rw [(fK k g).fromNormalization_app hV]
-    change (((fK k g).normalizationObjIso hV).inv ≫ ((fK k g).normalizationObjIso hV).hom)
-      (algebraMap _ _ r) = _
-    rw [Iso.inv_hom_id]
-    rfl
-  rw [yval_apply, h1, ← secIso_hom_app]
-  rfl
-
-theorem exists_yval_eq_root (hk : k ≠ 0) (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V) (h :
-  X.functionField)
-    (uV : Γ(X, V)) (huV : X.germToFunctionField V uV = g / h ^ k) :
-    ∃ T : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ V),
-      yval k g V hV T = algebraMap X.functionField (KA k g) h⁻¹ * AdjoinRoot.root _ := by
-  let := ((fK k g).app V).hom.toAlgebra
-  set e := secAlgEquiv k g V with he
-  set ρ : KA k g := algebraMap X.functionField (KA k g) h⁻¹ * AdjoinRoot.root _ with hρ
-  have hρk : ρ ^ k = algebraMap X.functionField (KA k g) (g / h ^ k) := by
-    rw [hρ, mul_pow, root_pow, ← map_pow, ← map_mul, div_eq_mul_inv, mul_comm, inv_pow]
-  have hint : IsIntegral Γ(X, V) (e.symm ρ) := by
-    refine ⟨Polynomial.X ^ k - Polynomial.C uV, Polynomial.monic_X_pow_sub_C uV hk, ?_⟩
-    rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, sub_eq_zero, ← map_pow,
-      hρk, ← huV]
-    apply e.injective
-    rw [e.apply_symm_apply, e.commutes, IsScalarTower.algebraMap_apply Γ(X, V) X.functionField (KA
-      k g)]
-    rfl
-  refine ⟨((fK k g).normalizationObjIso hV).inv ⟨e.symm ρ, hint⟩, ?_⟩
-  rw [yval_apply, ← CommRingCat.comp_apply, Iso.inv_hom_id, CommRingCat.id_apply]
-  change e (e.symm ρ) = ρ
-  exact e.apply_symm_apply ρ
-
-end Yside
-
-section YGlue
-
-variable (k : ℕ) (g : X.functionField)
-
-theorem map_map {Z : Scheme.{u}} {A B C : Z.Opens} (i : B ⟶ A) (j : C ⟶ B) (l : C ⟶ A) (s : Γ(Z,
-  A)) :
-    Z.presheaf.map j.op (Z.presheaf.map i.op s) = Z.presheaf.map l.op s := by
-  have hl : j ≫ i = l := Subsingleton.elim _ _
-  rw [← hl, op_comp, Functor.map_comp, CommRingCat.comp_apply]
-
-/-- The nonempty affine opens contained in a fixed open, used to compare sections locally. -/
-def GoodIdx (W₀ : X.Opens) : Type u := {V : X.Opens // IsAffineOpen V ∧ Nonempty V ∧ V ≤ W₀}
-
-theorem preimage_le_iSup (W₀ : X.Opens) :
-    (fK k g).fromNormalization ⁻¹ᵁ W₀ ≤ ⨆ i : GoodIdx W₀, (fK k g).fromNormalization ⁻¹ᵁ i.1 := by
-  intro y hy
-  have hy' : (fK k g).fromNormalization y ∈ (W₀ : Set X) := hy
-  obtain ⟨_, ⟨V, hVaff, rfl⟩, hyV, hVle⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hy'
-    W₀.isOpen
-  exact Opens.mem_iSup.mpr ⟨⟨V, hVaff, ⟨⟨_, hyV⟩⟩, hVle⟩, hyV⟩
-
-/-- A section of the normalization has the specified value on every nonempty affine subopen. -/
-def HasYVal (W₀ : X.Opens) (s : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ W₀)) (t :
-  KA k g) : Prop :=
-  ∀ (V : X.Opens) (hV : IsAffineOpen V) (hne : Nonempty V) (hle : V ≤ W₀),
-    @yval X _ k g V hne hV (((fK k g).normalization).presheaf.map
-      (homOfLE ((fK k g).fromNormalization.preimage_mono hle)).op s) = t
-
-variable {k g}
-
-theorem hasYVal_of_yval_eq {V₀ : X.Opens} [Nonempty V₀] (hV₀ : IsAffineOpen V₀)
-    {T : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ V₀)} {t : KA k g} (hT : yval k g
-      V₀ hV₀ T = t) :
-    HasYVal k g V₀ T t := by
-  intro V hV hne hle
-  rw [yval_res k g hV₀ hV]
-  exact hT
-
-theorem HasYVal.res {W₀ W₁ : X.Opens} {s : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ
-  W₀)} {t : KA k g}
-    (h : HasYVal k g W₀ s t) (hW : W₁ ≤ W₀) :
-    HasYVal k g W₁ (((fK k g).normalization).presheaf.map (homOfLE ((fK k
-      g).fromNormalization.preimage_mono hW)).op s) t := by
-  intro V hV hne hle
-  rw [map_map]
-  exact h V hV hne (hle.trans hW)
-
-theorem HasYVal.mul {W₀ : X.Opens} {s s' : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ
-  W₀)} {t t' : KA k g}
-    (h : HasYVal k g W₀ s t) (h' : HasYVal k g W₀ s' t') : HasYVal k g W₀ (s * s') (t * t') := by
-  intro V hV hne hle
-  rw [map_mul, map_mul, h V hV hne hle, h' V hV hne hle]
-
-theorem HasYVal.pow {W₀ : X.Opens} {s : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ
-  W₀)} {t : KA k g}
-    (h : HasYVal k g W₀ s t) (n : ℕ) : HasYVal k g W₀ (s ^ n) (t ^ n) := by
-  intro V hV hne hle
-  rw [map_pow, map_pow, h V hV hne hle]
-
-theorem HasYVal.eq {W₀ : X.Opens} {s s' : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ
-  W₀)} {t : KA k g}
-    (h : HasYVal k g W₀ s t) (h' : HasYVal k g W₀ s' t) : s = s' := by
-  apply TopCat.Sheaf.eq_of_locally_eq' ((fK k g).normalization).sheaf
-    (fun i : GoodIdx W₀ => (fK k g).fromNormalization ⁻¹ᵁ i.1) _
-    (fun i => homOfLE ((fK k g).fromNormalization.preimage_mono i.2.2.2)) (preimage_le_iSup k g W₀)
+private theorem read_on_cover {I : Type u} (D : I → X.Opens) (sub : ∀ i, D i ≤ U)
+    (cov : U ≤ ⨆ i, D i)
+    (h : ∀ i, Reads p (X.presheaf.map (homOfLE (sub i)).op u) b) : Reads p u b := by
+  have full : p ⁻¹ᵁ U ≤ ⨆ i, p ⁻¹ᵁ D i := by
+    rw [← Scheme.Hom.preimage_iSup]
+    exact p.preimage_mono cov
+  unfold Reads
+  apply Y.sheaf.eq_of_locally_eq' (fun i => p ⁻¹ᵁ D i) _
+    (fun i => homOfLE (p.preimage_mono (sub i))) full
   intro i
-  have := i.2.2.1
-  apply yval_injective k g i.1 i.2.1
-  exact (h i.1 i.2.1 i.2.2.1 i.2.2.2).trans (h' i.1 i.2.1 i.2.2.1 i.2.2.2).symm
+  refine (ConcreteCategory.congr_hom (p.naturality (homOfLE (sub i)).op) u).symm.trans
+    ((h i).trans ?_)
+  erw [← CommRingCat.comp_apply, ← Functor.map_comp]
+  rfl
 
-theorem hasYVal_app {W₀ : X.Opens} {u : Γ(X, W₀)} {t : X.functionField} (hu : HasValue W₀ u t) :
-    HasYVal k g W₀ ((fK k g).fromNormalization.app W₀ u) (algebraMap X.functionField (KA k g) t) :=
-      by
-  intro V hV hne hle
-  have hnat : ((fK k g).normalization).presheaf.map (homOfLE ((fK k
-    g).fromNormalization.preimage_mono hle)).op
-      ((fK k g).fromNormalization.app W₀ u) = (fK k g).fromNormalization.app V (X.presheaf.map
-        (homOfLE hle).op u) := by
-    rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply]
-    erw [← Scheme.Hom.naturality]
-  rw [hnat, yval_app, (hu.res _).germToFunctionField_eq]
+private theorem read_iff (i : V ≤ U) (full : p ⁻¹ᵁ V = ⊤) :
+    Reads p (X.presheaf.map (homOfLE i).op u) b ↔ Reads p u b := by
+  have inc : ⊤ ≤ p ⁻¹ᵁ U := full.ge.trans (p.preimage_mono i)
+  unfold Reads
+  rw [p.app_eq_restrict_iff full.ge, p.app_eq_restrict_iff inc,
+    ← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
 
-theorem exists_hasYVal_root (hk : k ≠ 0) (W₀ : X.Opens) (h : X.functionField) (u : Γ(X, W₀))
-    (hu : HasValue W₀ u (g / h ^ k)) :
-    ∃ T : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ W₀),
-      HasYVal k g W₀ T (algebraMap X.functionField (KA k g) h⁻¹ * AdjoinRoot.root _) := by
-  set t : KA k g := algebraMap X.functionField (KA k g) h⁻¹ * AdjoinRoot.root _ with ht
-  have hloc : ∀ i : GoodIdx W₀, ∃ T : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ i.1),
-      @yval X _ k g i.1 i.2.2.1 i.2.1 T = t := by
-    intro i
-    have := i.2.2.1
-    exact exists_yval_eq_root k g hk i.1 i.2.1 h (X.presheaf.map (homOfLE i.2.2.2).op u)
-      ((hu.res _).germToFunctionField_eq)
-  choose T hT using hloc
-  have hTval : ∀ i : GoodIdx W₀, @HasYVal X _ k g i.1 (T i) t := fun i => by
-    have := i.2.2.1
-    exact hasYVal_of_yval_eq i.2.1 (hT i)
-  have hcompat : TopCat.Presheaf.IsCompatible ((fK k g).normalization).sheaf.1
-      (fun i : GoodIdx W₀ => (fK k g).fromNormalization ⁻¹ᵁ i.1) T := by
+end Pullback
+
+private theorem refine_affine {X : Scheme.{u}} (U : X.Opens) :
+    ∃ D : U → X.Opens, (∀ i, D i ≤ U) ∧ (∀ i, IsAffineOpen (D i)) ∧
+      (∀ i, Nonempty (D i)) ∧ U ≤ ⨆ i, D i := by
+  choose D aff mem sub using fun x : U => exists_isAffineOpen_mem_and_subset x.property
+  exact ⟨D, sub, aff, fun x => ⟨⟨x, mem x⟩⟩,
+    fun x hx => Opens.mem_iSup.mpr ⟨⟨x, hx⟩, mem ⟨x, hx⟩⟩⟩
+
+section Sections
+
+variable {X : Scheme.{u}} [IsIntegral X] {k : ℕ} {g : X.functionField}
+
+private theorem generic_unique {U : X.Opens}
+    {s t : Γ((genericMap k g).normalization, (genericMap k g).fromNormalization ⁻¹ᵁ U)}
+    {b : RootAlgebra k g} (hs : HasGenericValue k g U s b) (ht : HasGenericValue k g U t b) :
+    s = t := by
+  let q := genericMap k g
+  have : IsSchemeTheoreticallyDominant q.toNormalization := ⟨q.ker_toNormalization⟩
+  exact q.toNormalization.app_injective _ (hs.trans ht.symm)
+
+theorem regular_generic (k : ℕ) (g : X.functionField) {U : X.Opens} {a : X.functionField}
+    {s : Γ(X, U)} (h : Scheme.RepresentsOn a s) :
+    HasGenericValue k g U ((genericMap k g).fromNormalization.app U s)
+      (algebraMap X.functionField (RootAlgebra k g) a) := by
+  let q := genericMap k g
+  let p := q.fromNormalization
+  obtain ⟨D, sub, aff, ne, cover⟩ := refine_affine U
+  have full : p ⁻¹ᵁ U ≤ ⨆ i, p ⁻¹ᵁ D i := by
+    rw [← Scheme.Hom.preimage_iSup]
+    exact p.preimage_mono cover
+  refine read_on_cover (p := q.toNormalization) (fun i => p ⁻¹ᵁ D i)
+    (fun i => p.preimage_mono (sub i)) full ?_
+  intro i
+  have := ne i
+  let v := X.presheaf.map (homOfLE (sub i)).op s
+  have val : X.germToFunctionField (D i) v = a := by
+    obtain ⟨⟨y, hy⟩⟩ := ne i
+    exact (X.algebraMap_germ_eq_germToFunctionField hy v).symm.trans
+      (h.restrict (homOfLE (sub i)) y hy)
+  have eq : q.normalization.presheaf.map (homOfLE (p.preimage_mono (sub i))).op
+      (p.app U s) = p.app (D i) v :=
+    (ConcreteCategory.congr_hom (p.naturality (homOfLE (sub i)).op) s).symm
+  rw [eq]
+  apply (hasGenericValue_iff k g (D i) (aff i) _ _).mpr
+  let := (p.app (D i)).hom.toAlgebra
+  rw [show p.app (D i) v = algebraMap Γ(X, D i) Γ(q.normalization, p ⁻¹ᵁ D i) v from rfl,
+    AlgEquiv.commutes, ← val]
+  rfl
+
+private theorem scaled_power (k : ℕ) (g h : X.functionField) :
+    scaled k g h ^ k = algebraMap X.functionField (RootAlgebra k g) (g / h ^ k) := by
+  rw [scaled, mul_pow, root_X_pow_sub_C_pow, ← map_pow, div_eq_mul_inv, inv_pow, map_mul]
+  exact mul_comm _ _
+
+private theorem root_section {U : X.Opens} (hk : k ≠ 0) {h : X.functionField}
+    {u : Γ(X, U)} (val : Scheme.RepresentsOn (g / h ^ k) u) :
+    ∃ t, HasGenericValue k g U t (scaled k g h) := by
+  let q := genericMap k g
+  let p := q.fromNormalization
+  let b := scaled k g h
+  obtain ⟨D, sub, aff, ne, cover⟩ := refine_affine U
+  have localRoot (i : U) : ∃ t, HasGenericValue k g (D i) t b := by
+    have := ne i
+    let v := X.presheaf.map (homOfLE (sub i)).op u
+    have hv : X.germToFunctionField (D i) v = g / h ^ k := by
+      obtain ⟨⟨x, hx⟩⟩ := ne i
+      exact (X.algebraMap_germ_eq_germToFunctionField hx v).symm.trans
+        (val.restrict (homOfLE (sub i)) x hx)
+    have integ : _root_.IsIntegral Γ(X, D i) b := by
+      apply IsIntegral.of_pow (Nat.pos_of_ne_zero hk : 0 < k)
+      rw [show b ^ k = _ from scaled_power k g h, ← hv]
+      exact isIntegral_algebraMap (R := Γ(X, D i)) (A := RootAlgebra k g) (x := v)
+    let := ((genericMap k g).fromNormalization.app (D i)).hom.toAlgebra
+    let E := coordinates k g (D i) (aff i)
+    let r : integralClosure Γ(X, D i) (RootAlgebra k g) := ⟨b, integ⟩
+    exact ⟨E.symm r, (hasGenericValue_iff k g _ (aff i) _ b).mpr
+      (congrArg Subtype.val (E.apply_symm_apply r))⟩
+  choose t ht using localRoot
+  let W := fun i => p ⁻¹ᵁ D i
+  have full : p ⁻¹ᵁ U ≤ ⨆ i, W i := by
+    dsimp only [W]
+    rw [← Scheme.Hom.preimage_iSup]
+    exact p.preimage_mono cover
+  have compatible : TopCat.Presheaf.IsCompatible q.normalization.presheaf W t := by
     intro i j
-    have h1 := (hTval i).res (inf_le_left : i.1 ⊓ j.1 ≤ i.1)
-    have h2 := (hTval j).res (inf_le_right : i.1 ⊓ j.1 ≤ j.1)
-    exact h1.eq h2
-  obtain ⟨T₀, hT₀, -⟩ := TopCat.Sheaf.existsUnique_gluing' ((fK k g).normalization).sheaf
-    (fun i : GoodIdx W₀ => (fK k g).fromNormalization ⁻¹ᵁ i.1) ((fK k g).fromNormalization ⁻¹ᵁ W₀)
-    (fun i => homOfLE ((fK k g).fromNormalization.preimage_mono i.2.2.2)) (preimage_le_iSup k g W₀)
-      T hcompat
-  refine ⟨T₀, fun V hV hne hle => ?_⟩
-  have := hT₀ ⟨V, hV, hne, hle⟩
-  change ((fK k g).normalization).presheaf.map _ T₀ = _ at this
-  rw [this]
-  exact hT ⟨V, hV, hne, hle⟩
+    exact generic_unique (U := D i ⊓ D j) (k := k) (g := g) (b := b)
+      (smaller (p := q.toNormalization) (ht i) (inf_le_left : W i ⊓ W j ≤ W i))
+      (smaller (p := q.toNormalization) (ht j) (inf_le_right : W i ⊓ W j ≤ W j))
+  obtain ⟨T, res, _⟩ := q.normalization.sheaf.existsUnique_gluing' W (p ⁻¹ᵁ U)
+    (fun i => homOfLE (p.preimage_mono (sub i))) full t compatible
+  refine ⟨T, read_on_cover (p := q.toNormalization) W
+    (fun i => p.preimage_mono (sub i)) full ?_⟩
+  intro i
+  rw [show q.normalization.presheaf.map (homOfLE (p.preimage_mono (sub i))).op T = t i from res i]
+  exact ht i
 
-end YGlue
+/-- A scaled generic root extends to the normalization, with its power
+identified on the entire inverse image of the open. -/
+theorem exists_scaled_section {U : X.Opens} (hk : k ≠ 0) {h : X.functionField}
+    {u : Γ(X, U)} (val : Scheme.RepresentsOn (g / h ^ k) u) :
+    ∃ t, HasGenericValue k g U t (scaled k g h) ∧
+      t ^ k = (genericMap k g).fromNormalization.app U u := by
+  obtain ⟨t, eq⟩ := root_section hk val
+  refine ⟨t, eq, generic_unique ?_ (regular_generic k g val)⟩
+  rw [← scaled_power]
+  unfold HasGenericValue at eq ⊢
+  rw [map_pow, eq, map_pow, map_pow]
 
-section Data
+end Sections
 
-variable (k : ℕ) (g : X.functionField)
+section Descent
 
-theorem root_div_pow (h : X.functionField) :
-    (algebraMap X.functionField (KA k g) h⁻¹ * AdjoinRoot.root _) ^ k = algebraMap X.functionField
-      (KA k g) (g / h ^ k) := by
-  rw [mul_pow, root_pow, ← map_pow, ← map_mul, div_eq_mul_inv, mul_comm, inv_pow]
+variable {X Y Z : Scheme.{u}} {U : X.Opens}
 
-variable {k g}
+private abbrev Solves (π : Y ⟶ X) (T : Γ(Y, π ⁻¹ᵁ U))
+    (z : Z ⟶ X) (τ : Γ(Z, ⊤)) (s : Z ⟶ Y) : Prop :=
+  s ≫ π = z ∧ Reads s T τ
 
-theorem mem_range_div (hnorm : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x)) (hk0 : k ≠ 0) (hg
-  : g ≠ 0)
-    {ha hb : X.functionField} (x : X)
-    (h1 : g / ha ^ k ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range)
-    (h2 : hb ^ k / g ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range) :
-    hb / ha ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range := by
-  have := hnorm x
-  have hpow : (hb / ha) ^ k ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range := by
-    have heq : hb ^ k / g * (g / ha ^ k) = (hb / ha) ^ k := by
-      rw [div_mul_div_comm, mul_comm (hb ^ k) g, mul_div_mul_left _ _ hg, div_pow]
-    rw [← heq]
-    exact mul_mem h2 h1
-  obtain ⟨y, hy⟩ := hpow
-  have hint : IsIntegral (X.presheaf.stalk x) ((hb / ha) ^ k) := hy ▸ isIntegral_algebraMap
-  exact IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow (Nat.pos_of_ne_zero hk0) hint
+private theorem pull_solution {π : Y ⟶ X} {T : Γ(Y, π ⁻¹ᵁ U)}
+    {z : Z ⟶ X} {τ : Γ(Z, ⊤)} {s : Z ⟶ Y} (sol : Solves π T z τ s)
+    {A : Scheme.{u}} (p : A ⟶ Z) :
+    Solves π T (p ≫ z) (p.appTop τ) (p ≫ s) :=
+  ⟨(Category.assoc _ _ _).trans (congrArg (p ≫ ·) sol.1), read_along sol.2 p⟩
 
-theorem exists_data (hnorm : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x)) (hk0 : k ≠ 0) (hg :
-  g ≠ 0)
-    (r : ℕ) (U : Fin r → X.Opens) (h : Fin r → X.functionField) (hh : ∀ a, h a ≠ 0)
+private theorem descend_solutions (π : Y ⟶ X) (T : Γ(Y, π ⁻¹ᵁ U))
+    (z : Z ⟶ X) (τ : Γ(Z, ⊤)) (C : Z.OpenCover)
+    (localSol : ∀ i : C.I₀, ∀ (A : Scheme.{u}) (p : A ⟶ C.X i),
+      ∃! s, Solves π T ((p ≫ C.f i) ≫ z) ((p ≫ C.f i).appTop τ) s) :
+    ∃! s, Solves π T z τ s := by
+  have atChart (i : C.I₀) : ∃! s, Solves π T (C.f i ≫ z) ((C.f i).appTop τ) s := by
+    simpa only [Category.id_comp] using localSol i _ (𝟙 _)
+  choose lifts hl using fun i => (atChart i).exists
+  have agree : ∀ i j, pullback.fst (C.f i) (C.f j) ≫ lifts i =
+      pullback.snd (C.f i) (C.f j) ≫ lifts j := by
+    intro i j
+    have triangle (a : C.I₀) {A : Scheme.{u}} (p : A ⟶ C.X a) :
+        Solves π T ((p ≫ C.f a) ≫ z) ((p ≫ C.f a).appTop τ) (p ≫ lifts a) := by
+      rw [Category.assoc]
+      exact pull_solution (hl a) p
+    apply (localSol i _ (pullback.fst (C.f i) (C.f j))).unique (triangle _ _)
+    rw [pullback.condition]
+    exact triangle _ _
+  let s := C.glueMorphisms lifts agree
+  have res (i : C.I₀) : C.f i ≫ s = lifts i := C.ι_glueMorphisms lifts agree i
+  have base : s ≫ π = z := C.hom_ext _ _ fun i =>
+    (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ π) (res i)).trans (hl i).1)
+  refine ⟨s, ⟨base, ?_⟩, fun t ht => C.hom_ext _ _ fun i => ?_⟩
+  · unfold Reads
+    apply Scheme.OpenCover.ext_elem _ _ C
+    intro i
+    have he : Reads (C.f i ≫ s) T ((C.f i).appTop τ) := by
+      rw [res i]
+      exact (hl i).2
+    exact he.trans (ConcreteCategory.congr_hom ((C.f i).naturality
+      (homOfLE (le_top : s ⁻¹ᵁ (π ⁻¹ᵁ U) ≤ ⊤)).op) τ).symm
+  · exact ((atChart i).unique (pull_solution ht (C.f i)) (hl i)).trans (res i).symm
+
+end Descent
+
+private theorem lift_over_open {X : Scheme.{u}} [IsIntegral X]
+    (hnorm : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x))
+    (k : ℕ) (g h : X.functionField) (hh : h ≠ 0)
+    (hk : ∀ V : X.Opens, IsUnit (k : Γ(X, V))) {U : X.Opens}
+    {u : Γ(X, U)} (unit : IsUnit u) (val : Scheme.RepresentsOn (g / h ^ k) u)
+    {T : Γ((genericMap k g).normalization, (genericMap k g).fromNormalization ⁻¹ᵁ U)}
+    (target : HasGenericValue k g U T (scaled k g h))
+    (Z : Scheme.{u}) (z : Z ⟶ X) (hz : z ⁻¹ᵁ U = ⊤)
+    (τ : Γ(Z, ⊤)) (root : Reads z u (τ ^ k)) :
+    ∃! s, Solves (genericMap k g).fromNormalization T z τ s := by
+  let π := (genericMap k g).fromNormalization
+  obtain ⟨D, sub, aff, ne, cover⟩ := refine_affine U
+  have full : IsOpenCover (fun i => z ⁻¹ᵁ D i) := by
+    apply IsOpenCover.mk
+    rw [← Scheme.Hom.preimage_iSup]
+    exact top_unique (hz.ge.trans (z.preimage_mono cover))
+  refine descend_solutions π T z τ (Z.openCoverOfIsOpenCover _ full) ?_
+  intro i A p
+  let l := p ≫ (z ⁻¹ᵁ D i).ι
+  have small : (l ≫ z) ⁻¹ᵁ D i = ⊤ := by
+    dsimp only [l]
+    erw [Scheme.Hom.comp_preimage, Scheme.Hom.comp_preimage, Scheme.Opens.ι_preimage_self,
+      Scheme.Hom.preimage_top]
+  let a := X.presheaf.map (homOfLE (sub i)).op
+  let b := (genericMap k g).normalization.presheaf.map (homOfLE (π.preimage_mono (sub i))).op
+  have v : Reads (l ≫ z) (a u) (l.appTop τ ^ k) := by
+    rw [← map_pow]
+    exact read_along (smaller root (sub i)) l
+  have gt : HasGenericValue k g (D i) (b T) (scaled k g h) :=
+    smaller (p := (genericMap k g).toNormalization) target (π.preimage_mono (sub i))
+  have uniq := existsUnique_lift_fromNormalization_kummer_of_isAffineOpen hnorm k g
+    (D i) (aff i) (ne i) (hk _) (a u) (unit.map a.hom) h hh (val.restrict (homOfLE (sub i)))
+    (b T) gt A (l ≫ z) small (l.appTop τ) (by rw [← map_pow]; exact v.symm)
+  have equiv (s : A ⟶ (genericMap k g).normalization) (base : s ≫ π = l ≫ z) :
+      Reads s (b T) (l.appTop τ) ↔ Reads s T (l.appTop τ) := by
+    apply read_iff (π.preimage_mono (sub i))
+    rw [← Scheme.Hom.comp_preimage, base, small]
+  obtain ⟨s, ⟨base, eq⟩, unique⟩ := uniq
+  exact ⟨s, ⟨base, (equiv s base).mp eq⟩, fun t ht =>
+    unique t ⟨ht.1, (equiv t ht.1).mpr ht.2⟩⟩
+
+end AlgebraicGeometry.Kummer
+
+namespace AlgebraicGeometry
+
+open Kummer
+
+private theorem root_overlap {X : Scheme.{u}} [IsIntegral X]
+    (hnorm : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x))
+    (k : ℕ) (pos : 0 < k) (g : X.functionField) (hg : g ≠ 0)
+    {r : ℕ} (U : Fin r → X.Opens) (h : Fin r → X.functionField) (hh : ∀ a, h a ≠ 0)
     (hdiv : ∀ a (x : X), x ∈ U a →
       g / h a ^ k ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range ∧
-      h a ^ k / g ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range) :
-    ∃ (u : ∀ a, Γ(X, U a)) (T : ∀ a, Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ (U
-      a))),
-      (∀ a, HasValue (U a) (u a) (g / h a ^ k)) ∧
-      (∀ a, IsUnit (u a)) ∧
-      (∀ a, HasYVal k g (U a) (T a) (algebraMap X.functionField (KA k g) (h a)⁻¹ * AdjoinRoot.root
-        _)) ∧
-      (∀ a, T a ^ k = (fK k g).fromNormalization.app (U a) (u a)) ∧
-      (∀ a b, ∃ w : Γ(X, U a ⊓ U b), HasValue (U a ⊓ U b) w (h b / h a) ∧
+      h a ^ k / g ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range)
+    (u : ∀ a, Γ(X, U a)) (val : ∀ a, Scheme.RepresentsOn (g / h a ^ k) (u a))
+    (T : ∀ a, Γ((genericMap k g).normalization, (genericMap k g).fromNormalization ⁻¹ᵁ U a))
+    (target : ∀ a, HasGenericValue k g (U a) (T a) (scaled k g (h a))) (a b : Fin r) :
+    let π := (genericMap k g).fromNormalization
+    let Y := (genericMap k g).normalization
+    ∃ w : Γ(X, U a ⊓ U b),
+        (∀ (x : X) (hx : x ∈ U a ⊓ U b),
+          algebraMap (X.presheaf.stalk x) X.functionField (X.presheaf.germ (U a ⊓ U b) x hx w) = h
+            b / h a) ∧
         X.presheaf.map (homOfLE inf_le_left).op (u a) = w ^ k * X.presheaf.map (homOfLE
           inf_le_right).op (u b) ∧
-        ((fK k g).normalization).presheaf.map (homOfLE ((fK k g).fromNormalization.preimage_mono
-          inf_le_left)).op (T a) =
-          (fK k g).fromNormalization.app (U a ⊓ U b) w *
-          ((fK k g).normalization).presheaf.map (homOfLE ((fK k g).fromNormalization.preimage_mono
-            inf_le_right)).op (T b)) := by
-  have hu : ∀ a, ∃ ua : Γ(X, U a), HasValue (U a) ua (g / h a ^ k) := fun a =>
-    exists_hasValue (U a) _ (fun x hx => (hdiv a x hx).1)
-  choose u hu using hu
-  have huunit : ∀ a, IsUnit (u a) := fun a =>
-    (hu a).isUnit (div_ne_zero hg (pow_ne_zero _ (hh a))) (fun x hx =>
-      by rw [inv_div]; exact (hdiv a x hx).2)
-  have hT : ∀ a, ∃ Ta : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ (U a)),
-      HasYVal k g (U a) Ta (algebraMap X.functionField (KA k g) (h a)⁻¹ * AdjoinRoot.root _) := fun
-        a =>
-    exists_hasYVal_root hk0 (U a) (h a) (u a) (hu a)
-  choose T hT using hT
-  refine ⟨u, T, hu, huunit, hT, fun a => ?_, fun a b => ?_⟩
-  · apply ((hT a).pow k).eq
-    rw [root_div_pow]
-    exact hasYVal_app (hu a)
-  · have hw : ∃ w : Γ(X, U a ⊓ U b), HasValue (U a ⊓ U b) w (h b / h a) :=
-      exists_hasValue _ _ (fun x hx => mem_range_div hnorm hk0 hg x (hdiv a x hx.1).1 (hdiv b x
-        hx.2).2)
-    obtain ⟨w, hw⟩ := hw
-    refine ⟨w, hw, ?_, ?_⟩
-    · apply ((hu a).res _).eq
-      have hval : (h b / h a) ^ k * (g / h b ^ k) = g / h a ^ k := by
-        rw [div_pow, div_mul_div_comm, mul_comm (h b ^ k) g, mul_div_mul_right _ _ (pow_ne_zero _
-          (hh b))]
-      rw [← hval]
-      exact (hw.pow k).mul ((hu b).res _)
-    · apply ((hT a).res inf_le_left).eq
-      have hval : algebraMap X.functionField (KA k g) (h b / h a) *
-          (algebraMap X.functionField (KA k g) (h b)⁻¹ * AdjoinRoot.root _) =
-          algebraMap X.functionField (KA k g) (h a)⁻¹ * AdjoinRoot.root _ := by
-        rw [← mul_assoc, ← map_mul, div_mul_eq_mul_div, mul_inv_cancel₀ (hh b), one_div]
-      rw [← hval]
-      exact (hasYVal_app hw).mul ((hT b).res inf_le_right)
+        Y.presheaf.map (homOfLE (π.preimage_mono inf_le_left)).op (T a) =
+          π.app (U a ⊓ U b) w *
+            Y.presheaf.map (homOfLE (π.preimage_mono inf_le_right)).op (T b) := by
+  intro π Y
+  let q := genericMap k g
+  let L := RootAlgebra k g
+  let W := U a ⊓ U b
+  let d := h b / h a
+  have ratio : d ^ k * (g / h b ^ k) = g / h a ^ k := by
+    dsimp only [d]
+    rw [div_pow, div_mul_div_comm, mul_comm (h b ^ k) g,
+      mul_div_mul_right _ _ (pow_ne_zero _ (hh b))]
+  have mem (x : X) (hx : x ∈ W) :
+      d ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range := by
+    have := hnorm x
+    have power : d ^ k ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range := by
+      have eq : d ^ k = g / h a ^ k * (h b ^ k / g) := by
+        rw [← ratio, mul_assoc, show h b ^ k / g = (g / h b ^ k)⁻¹ from (inv_div _ _).symm,
+          mul_inv_cancel₀ (div_ne_zero hg
+          (pow_ne_zero _ (hh b))), mul_one]
+      rw [eq]
+      exact mul_mem (hdiv a x hx.1).1 (hdiv b x hx.2).2
+    obtain ⟨v, eq⟩ := power
+    apply IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow pos
+    rw [← eq]
+    exact isIntegral_algebraMap
+  obtain ⟨w, hw, _⟩ := Scheme.existsUnique_section_algebraMap_germ_eq_of_forall_mem_range W d mem
+  refine ⟨w, hw, ((val a).restrict (homOfLE (inf_le_left : W ≤ U a))).unique ?_, ?_⟩
+  · intro x hx
+    rw [map_mul, map_mul, map_pow, map_pow, hw x hx, TopCat.Presheaf.germ_res_apply,
+      val b x hx.2, ratio]
+  · have gen : HasGenericValue k g W (π.app W w) (algebraMap X.functionField L d) :=
+      regular_generic k g (show Scheme.RepresentsOn d w from hw)
+    have left : HasGenericValue k g W
+        (Y.presheaf.map (homOfLE (π.preimage_mono inf_le_left)).op (T a)) (scaled k g (h a)) :=
+      smaller (p := q.toNormalization) (target a) (π.preimage_mono (inf_le_left : W ≤ U a))
+    have right : HasGenericValue k g W
+        (Y.presheaf.map (homOfLE (π.preimage_mono inf_le_right)).op (T b)) (scaled k g (h b)) :=
+      smaller (p := q.toNormalization) (target b) (π.preimage_mono (inf_le_right : W ≤ U b))
+    refine generic_unique left ?_
+    have mul : scaled k g (h a) = algebraMap X.functionField L d * scaled k g (h b) := by
+      dsimp only [scaled, d, L]
+      rw [← mul_assoc, ← map_mul, div_eq_mul_inv, mul_comm (h b),
+        mul_assoc (h a)⁻¹, mul_inv_cancel₀ (hh b), mul_one]
+    unfold HasGenericValue at gen right ⊢
+    rw [map_mul, gen, right, mul]
+    simp only [map_mul]
 
-end Data
-
-section Lift
-
-variable (k : ℕ) (g : X.functionField)
-
-omit [IsIntegral X] in
-theorem map_injective_of_eq {Z : Scheme.{u}} {A B : Z.Opens} (e : A = B) (i : A ⟶ B) :
-    Function.Injective (Z.presheaf.map i.op) := by
-  subst e
-  rw [Subsingleton.elim i (𝟙 _), op_id, Z.presheaf.map_id]
-  exact fun _ _ h => h
-omit [IsIntegral X] in
-theorem app_map {Z Z' : Scheme.{u}} (q : Z' ⟶ Z) {A B : Z.Opens} (i : B ⟶ A) (j : q ⁻¹ᵁ B ⟶ q ⁻¹ᵁ A)
-    (x : Γ(Z, A)) : q.app B (Z.presheaf.map i.op x) = Z'.presheaf.map j.op (q.app A x) := by
-  have hn := q.naturality i.op
-  have hj : (Opens.map q.base).map i.op.unop = j := Subsingleton.elim _ _
-  rw [hj] at hn
-  have h2 := ConcreteCategory.congr_hom hn x
-  exact h2
-
-/-- The equation saying that the chosen global section is a root of the pulled-back section. -/
-def RootHyp (W : X.Opens) (uW : Γ(X, W)) (Z : Scheme.{u}) (z : Z ⟶ X) (τ : Γ(Z, ⊤)) : Prop :=
-  Z.presheaf.map (homOfLE le_top).op τ ^ k = z.app W uW
-
-/--
-A lift to the normalization lies over the given morphism and pulls the distinguished section to
-the chosen root.
--/
-def LiftProp (W : X.Opens) (TW : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ W))
-    (Z : Scheme.{u}) (z : Z ⟶ X) (τ : Γ(Z, ⊤)) (s : Z ⟶ (fK k g).normalization) : Prop :=
-  s ≫ (fK k g).fromNormalization = z ∧
-    s.app ((fK k g).fromNormalization ⁻¹ᵁ W) TW = Z.presheaf.map (homOfLE le_top).op τ
-
-/--
-The universal property asserting existence and uniqueness of a lift carrying the distinguished
-section to each root.
--/
-def HasLift (W : X.Opens) (uW : Γ(X, W)) (TW : Γ((fK k g).normalization, (fK k g).fromNormalization
-  ⁻¹ᵁ W)) : Prop :=
-  ∀ (Z : Scheme.{u}) (z : Z ⟶ X), z ⁻¹ᵁ W = ⊤ → ∀ τ : Γ(Z, ⊤), RootHyp k W uW Z z τ →
-    ∃! s : Z ⟶ (fK k g).normalization, LiftProp k g W TW Z z τ s
-
-variable {k g}
-
-omit [IsIntegral X] in
-theorem rootHyp_comp {W : X.Opens} {uW : Γ(X, W)} {Z Z' : Scheme.{u}} (q : Z' ⟶ Z) {z : Z ⟶ X} {τ :
-  Γ(Z, ⊤)}
-    (h : RootHyp k W uW Z z τ) : RootHyp k W uW Z' (q ≫ z) (q.appTop τ) := by
-  unfold RootHyp at h ⊢
-  have e1 : (q ≫ z).app W uW = q.app (z ⁻¹ᵁ W) (z.app W uW) := rfl
-  rw [e1, ← h, map_pow]
-  congr 1
-  change Z'.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ (z ⁻¹ᵁ W) ≤ ⊤)).op (q.app ⊤ τ) =
-    q.app (z ⁻¹ᵁ W) (Z.presheaf.map (homOfLE le_top).op τ)
-  exact (app_map q (B := z ⁻¹ᵁ W) (homOfLE le_top) (homOfLE le_top) τ).symm
-
-theorem liftProp_comp {W : X.Opens} {TW : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ
-  W)}
-    {Z Z' : Scheme.{u}} (q : Z' ⟶ Z) {z : Z ⟶ X} {τ : Γ(Z, ⊤)} {s : Z ⟶ (fK k g).normalization}
-    (h : LiftProp k g W TW Z z τ s) : LiftProp k g W TW Z' (q ≫ z) (q.appTop τ) (q ≫ s) := by
-  refine ⟨by rw [Category.assoc, h.1], ?_⟩
-  have e1 : (q ≫ s).app ((fK k g).fromNormalization ⁻¹ᵁ W) TW =
-      q.app _ (s.app ((fK k g).fromNormalization ⁻¹ᵁ W) TW) := rfl
-  rw [e1, h.2]
-  exact app_map q (homOfLE le_top) (homOfLE le_top) τ
-omit [IsIntegral X] in
-theorem rootHyp_res {W W' : X.Opens} (hle : W' ≤ W) {uW : Γ(X, W)} {Z : Scheme.{u}} {z : Z ⟶ X} {τ
-  : Γ(Z, ⊤)}
-    (h : RootHyp k W uW Z z τ) : RootHyp k W' (X.presheaf.map (homOfLE hle).op uW) Z z τ := by
-  unfold RootHyp at h ⊢
-  rw [app_map z (homOfLE hle) (homOfLE (z.preimage_mono hle)) uW, ← h, map_pow,
-    map_map _ _ (homOfLE le_top)]
-
-theorem app_res_iff {W W' : X.Opens} (hle : W' ≤ W) {TW : Γ((fK k g).normalization, (fK k
-  g).fromNormalization ⁻¹ᵁ W)}
-    {Z : Scheme.{u}} {z : Z ⟶ X} (hz : z ⁻¹ᵁ W' = ⊤) {τ : Γ(Z, ⊤)} {s : Z ⟶ (fK k g).normalization}
-    (hs : s ≫ (fK k g).fromNormalization = z) :
-    s.app ((fK k g).fromNormalization ⁻¹ᵁ W) TW = Z.presheaf.map (homOfLE le_top).op τ ↔
-      s.app ((fK k g).fromNormalization ⁻¹ᵁ W')
-        (((fK k g).normalization).presheaf.map (homOfLE ((fK k g).fromNormalization.preimage_mono
-          hle)).op TW) =
-        Z.presheaf.map (homOfLE le_top).op τ := by
-  have htop' : s ⁻¹ᵁ ((fK k g).fromNormalization ⁻¹ᵁ W') = ⊤ := by
-    rw [← Scheme.Hom.comp_preimage, hs, hz]
-  have htop : s ⁻¹ᵁ ((fK k g).fromNormalization ⁻¹ᵁ W) = ⊤ :=
-    top_le_iff.mp (htop'.ge.trans (s.preimage_mono ((fK k g).fromNormalization.preimage_mono hle)))
-  set j : s ⁻¹ᵁ ((fK k g).fromNormalization ⁻¹ᵁ W') ⟶ s ⁻¹ᵁ ((fK k g).fromNormalization ⁻¹ᵁ W) :=
-    homOfLE (s.preimage_mono ((fK k g).fromNormalization.preimage_mono hle)) with hj
-  rw [app_map s (homOfLE ((fK k g).fromNormalization.preimage_mono hle)) j TW]
-  constructor
-  · intro h
-    rw [h, map_map _ _ (homOfLE le_top)]
-  · intro h
-    refine map_injective_of_eq (htop'.trans htop.symm) j ?_
-    exact h.trans (map_map (homOfLE le_top) j (homOfLE le_top) τ).symm
-omit [IsIntegral X] in
-theorem isOpenCover_preimage (W₀ : X.Opens) {Z : Scheme.{u}} (z : Z ⟶ X) (hz : z ⁻¹ᵁ W₀ = ⊤) :
-    IsOpenCover (fun i : GoodIdx W₀ => z ⁻¹ᵁ i.1) := by
-  apply IsOpenCover.mk
-  apply top_le_iff.mp
-  rw [← hz]
-  intro y hy
-  have hy' : z y ∈ (W₀ : Set X) := hy
-  obtain ⟨_, ⟨V, hVaff, rfl⟩, hyV, hVle⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hy'
-    W₀.isOpen
-  exact Opens.mem_iSup.mpr ⟨⟨V, hVaff, ⟨⟨_, hyV⟩⟩, hVle⟩, hyV⟩
-
-theorem lift_unique {W₀ : X.Opens} {u₀ : Γ(X, W₀)}
-    {T₀ : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ W₀)}
-    (hloc : ∀ i : GoodIdx W₀, HasLift k g i.1 (X.presheaf.map (homOfLE i.2.2.2).op u₀)
-      (((fK k g).normalization).presheaf.map (homOfLE ((fK k g).fromNormalization.preimage_mono
-        i.2.2.2)).op T₀))
-    {Z : Scheme.{u}} {z : Z ⟶ X} (hz : z ⁻¹ᵁ W₀ = ⊤) {τ : Γ(Z, ⊤)} (hτ : RootHyp k W₀ u₀ Z z τ)
-    {s₁ s₂ : Z ⟶ (fK k g).normalization} (h₁ : LiftProp k g W₀ T₀ Z z τ s₁) (h₂ : LiftProp k g W₀
-      T₀ Z z τ s₂) :
-    s₁ = s₂ := by
-  apply Scheme.Cover.hom_ext (Z.openCoverOfIsOpenCover _ (isOpenCover_preimage W₀ z hz))
-  intro i
-  change (z ⁻¹ᵁ i.1).ι ≫ s₁ = (z ⁻¹ᵁ i.1).ι ≫ s₂
-  have hz' : ((z ⁻¹ᵁ i.1).ι ≫ z) ⁻¹ᵁ i.1 = ⊤ := by
-    rw [Scheme.Hom.comp_preimage, Scheme.Opens.ι_preimage_self]
-  have hτ' : RootHyp k i.1 (X.presheaf.map (homOfLE i.2.2.2).op u₀) _ ((z ⁻¹ᵁ i.1).ι ≫ z) ((z ⁻¹ᵁ
-    i.1).ι.appTop τ) :=
-    rootHyp_res i.2.2.2 (rootHyp_comp _ hτ)
-  obtain ⟨s, -, hsuniq⟩ := hloc i _ ((z ⁻¹ᵁ i.1).ι ≫ z) hz' ((z ⁻¹ᵁ i.1).ι.appTop τ) hτ'
-  have h₁' := liftProp_comp (z ⁻¹ᵁ i.1).ι h₁
-  have h₂' := liftProp_comp (z ⁻¹ᵁ i.1).ι h₂
-  have e₁ := hsuniq ((z ⁻¹ᵁ i.1).ι ≫ s₁) ⟨h₁'.1, (app_res_iff i.2.2.2 hz' h₁'.1).mp h₁'.2⟩
-  have e₂ := hsuniq ((z ⁻¹ᵁ i.1).ι ≫ s₂) ⟨h₂'.1, (app_res_iff i.2.2.2 hz' h₂'.1).mp h₂'.2⟩
-  rw [e₁, e₂]
-
-theorem hasLift_of_forall {W₀ : X.Opens} {u₀ : Γ(X, W₀)}
-    {T₀ : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ W₀)}
-    (hloc : ∀ i : GoodIdx W₀, HasLift k g i.1 (X.presheaf.map (homOfLE i.2.2.2).op u₀)
-      (((fK k g).normalization).presheaf.map (homOfLE ((fK k g).fromNormalization.preimage_mono
-        i.2.2.2)).op T₀)) :
-    HasLift k g W₀ u₀ T₀ := by
-  intro Z z hz τ hτ
-  refine existsUnique_of_exists_of_unique ?_ (fun s₁ s₂ h₁ h₂ => lift_unique hloc hz hτ h₁ h₂)
-  let 𝒰 := Z.openCoverOfIsOpenCover _ (isOpenCover_preimage W₀ z hz)
-  have hloc' : ∀ i : 𝒰.I₀, ∃ s : (𝒰.X i) ⟶ (fK k g).normalization,
-      LiftProp k g W₀ T₀ _ (𝒰.f i ≫ z) ((𝒰.f i).appTop τ) s := by
-    intro i
-    change ∃ s : ↑(z ⁻¹ᵁ i.1) ⟶ (fK k g).normalization,
-      LiftProp k g W₀ T₀ _ ((z ⁻¹ᵁ i.1).ι ≫ z) (((z ⁻¹ᵁ i.1).ι).appTop τ) s
-    have hz' : ((z ⁻¹ᵁ i.1).ι ≫ z) ⁻¹ᵁ i.1 = ⊤ := by
-      rw [Scheme.Hom.comp_preimage, Scheme.Opens.ι_preimage_self]
-    have hτ' : RootHyp k i.1 (X.presheaf.map (homOfLE i.2.2.2).op u₀) _ ((z ⁻¹ᵁ i.1).ι ≫ z)
-        ((z ⁻¹ᵁ i.1).ι.appTop τ) :=
-      rootHyp_res i.2.2.2 (rootHyp_comp _ hτ)
-    obtain ⟨s, hs, -⟩ := hloc i _ ((z ⁻¹ᵁ i.1).ι ≫ z) hz' ((z ⁻¹ᵁ i.1).ι.appTop τ) hτ'
-    exact ⟨s, hs.1, (app_res_iff i.2.2.2 hz' hs.1).mpr hs.2⟩
-  choose sf hsf using hloc'
-  have hcompat : ∀ i j : 𝒰.I₀,
-      pullback.fst (𝒰.f i) (𝒰.f j) ≫ sf i = pullback.snd (𝒰.f i) (𝒰.f j) ≫ sf j := by
-    intro i j
-    have hzz : pullback.fst (𝒰.f i) (𝒰.f j) ≫ (𝒰.f i ≫ z) = pullback.snd (𝒰.f i) (𝒰.f j) ≫ (𝒰.f j ≫
-      z) := by
-      rw [← Category.assoc, pullback.condition, Category.assoc]
-    have hττ : (pullback.fst (𝒰.f i) (𝒰.f j)).appTop ((𝒰.f i).appTop τ) =
-        (pullback.snd (𝒰.f i) (𝒰.f j)).appTop ((𝒰.f j).appTop τ) := by
-      have e1 : (pullback.fst (𝒰.f i) (𝒰.f j)).appTop ((𝒰.f i).appTop τ) =
-          (pullback.fst (𝒰.f i) (𝒰.f j) ≫ 𝒰.f i).appTop τ := rfl
-      have e2 : (pullback.snd (𝒰.f i) (𝒰.f j)).appTop ((𝒰.f j).appTop τ) =
-          (pullback.snd (𝒰.f i) (𝒰.f j) ≫ 𝒰.f j).appTop τ := rfl
-      rw [e1, e2, pullback.condition]
-    have hz'' : (pullback.fst (𝒰.f i) (𝒰.f j) ≫ (𝒰.f i ≫ z)) ⁻¹ᵁ W₀ = ⊤ := by
-      rw [Scheme.Hom.comp_preimage, Scheme.Hom.comp_preimage, hz]
-      rfl
-    have h₁ := liftProp_comp (pullback.fst (𝒰.f i) (𝒰.f j)) (hsf i)
-    have h₂ := liftProp_comp (pullback.snd (𝒰.f i) (𝒰.f j)) (hsf j)
-    rw [← hzz, ← hττ] at h₂
-    exact lift_unique hloc hz'' (rootHyp_comp _ (rootHyp_comp _ hτ)) h₁ h₂
-  refine ⟨Scheme.Cover.glueMorphisms 𝒰 sf hcompat, ?_, ?_⟩
-  · apply Scheme.Cover.hom_ext 𝒰
-    intro i
-    rw [Scheme.Cover.ι_glueMorphisms_assoc, (hsf i).1]
-  · apply Scheme.OpenCover.ext_elem _ _ 𝒰
-    intro i
-    have hgl := Scheme.Cover.ι_glueMorphisms 𝒰 sf hcompat i
-    have e1 : (𝒰.f i).app _ ((Scheme.Cover.glueMorphisms 𝒰 sf hcompat).app ((fK k
-      g).fromNormalization ⁻¹ᵁ W₀) T₀) =
-        (𝒰.f i ≫ Scheme.Cover.glueMorphisms 𝒰 sf hcompat).app ((fK k g).fromNormalization ⁻¹ᵁ W₀)
-          T₀ := rfl
-    rw [e1, Scheme.Hom.congr_app hgl]
-    erw [CommRingCat.comp_apply]
-    rw [(hsf i).2, map_map _ _ (homOfLE le_top), app_map (𝒰.f i) (homOfLE le_top) (homOfLE le_top)
-      τ]
-    rfl
-
-end Lift
-
-section Bridge
-
-variable (k : ℕ) (g : X.functionField)
-
-theorem toNormalization_app_eq (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V)
-    (T : Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ V)) (ρ : KA k g) (hT : yval k g V
-      hV T = ρ) :
-    (fK k g).toNormalization.app ((fK k g).fromNormalization ⁻¹ᵁ V) T =
-      (Spec (CommRingCat.of (KA k g))).presheaf.map (homOfLE le_top).op
-        ((Scheme.ΓSpecIso (CommRingCat.of (KA k g))).inv ρ) := by
-  set W := (fK k g).toNormalization ⁻¹ᵁ ((fK k g).fromNormalization ⁻¹ᵁ V) with hWdef
-  set x := (fK k g).toNormalization.app ((fK k g).fromNormalization ⁻¹ᵁ V) T with hx
-  have hW : W = ⊤ := by rw [hWdef, preimage_toNormalization, preimage_eq_top]
-  have h1 : yval k g V hV T = (Scheme.ΓSpecIso (CommRingCat.of (KA k g))).hom
-      ((Spec (CommRingCat.of (KA k g))).presheaf.map (homOfLE hW.ge).op x) := by
-    rw [yval_eq_appLE, secIso_hom, Scheme.Hom.appLE]
-    change (Scheme.ΓSpecIso _).hom ((Spec _).presheaf.map _ ((Spec _).presheaf.map _ x)) = _
-    rw [map_map _ _ (homOfLE hW.ge)]
-  have h2 := congrArg (Scheme.ΓSpecIso (CommRingCat.of (KA k g))).inv (h1.symm.trans hT)
-  rw [Iso.hom_inv_id_apply] at h2
-  rw [← h2, map_map _ _ (𝟙 W), op_id, CategoryTheory.Functor.map_id]
-  rfl
-
-end Bridge
-
-end KummerLift
-
-open KummerLift in
-theorem _root_.AlgebraicGeometry.exists_root_fromNormalization_kummer_existsUnique_lift
+theorem exists_root_fromNormalization_kummer_existsUnique_lift
     {R : Type u} [CommRing R]
     {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (CommRingCat.of R))
     (hnorm : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x))
     (k : ℕ) (hk : IsUnit ((k : ℕ) : R))
     (g : X.functionField) (hg : g ≠ 0)
-    (r : ℕ) (U : Fin r → X.Opens) (hU : (⨆ a, U a) = ⊤) (h : Fin r → X.functionField) (hh : ∀ a, h
+    (r : ℕ) (U : Fin r → X.Opens) (_hU : (⨆ a, U a) = ⊤) (h : Fin r → X.functionField) (hh : ∀ a, h
       a ≠ 0)
     (hdiv : ∀ a (x : X), x ∈ U a →
       g / h a ^ k ∈ (algebraMap (X.presheaf.stalk x) X.functionField).range ∧
@@ -798,57 +380,21 @@ theorem _root_.AlgebraicGeometry.exists_root_fromNormalization_kummer_existsUniq
           ∃! s : Z ⟶ Y, s ≫ π = z ∧ s.app (π ⁻¹ᵁ (U a)) (T a) = Z.presheaf.map (homOfLE le_top).op
             τ) := by
   intro π Y
-  change ∃ (u : ∀ a, Γ(X, U a)) (T : ∀ a, Γ((fK k g).normalization, (fK k g).fromNormalization ⁻¹ᵁ
-    (U a))),
-      (∀ a (x : X) (hx : x ∈ U a),
-        algebraMap (X.presheaf.stalk x) X.functionField (X.presheaf.germ (U a) x hx (u a)) = g / h
-          a ^ k) ∧
-      (∀ a, IsUnit (u a)) ∧
-      (∀ a, T a ^ k = (fK k g).fromNormalization.app (U a) (u a)) ∧
-      (∀ a b, ∃ w : Γ(X, U a ⊓ U b),
-        (∀ (x : X) (hx : x ∈ U a ⊓ U b),
-          algebraMap (X.presheaf.stalk x) X.functionField (X.presheaf.germ (U a ⊓ U b) x hx w) = h
-            b / h a) ∧
-        X.presheaf.map (homOfLE inf_le_left).op (u a) = w ^ k * X.presheaf.map (homOfLE
-          inf_le_right).op (u b) ∧
-        ((fK k g).normalization).presheaf.map (homOfLE ((fK k g).fromNormalization.preimage_mono
-          inf_le_left)).op (T a) =
-          (fK k g).fromNormalization.app (U a ⊓ U b) w *
-          ((fK k g).normalization).presheaf.map (homOfLE ((fK k g).fromNormalization.preimage_mono
-            inf_le_right)).op (T b)) ∧
-      (∀ a (Z : Scheme.{u}) (z : Z ⟶ X), z ⁻¹ᵁ (U a) = ⊤ →
-        ∀ τ : Γ(Z, ⊤), Z.presheaf.map (homOfLE le_top).op τ ^ k = z.app (U a) (u a) →
-          ∃! s : Z ⟶ (fK k g).normalization, s ≫ (fK k g).fromNormalization = z ∧
-            s.app ((fK k g).fromNormalization ⁻¹ᵁ (U a)) (T a) = Z.presheaf.map (homOfLE le_top).op
-              τ)
-  have hkX : ∀ V : X.Opens, IsUnit ((k : ℕ) : Γ(X, V)) := fun V => by
-    have := hk.map ((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫ f.appLE ⊤ V le_top).hom
-    rwa [map_natCast] at this
-  have hk0 : k ≠ 0 := by
-    rintro rfl
-    have h1 := hkX (⨆ a, U a)
-    rw [hU, Nat.cast_zero, isUnit_zero_iff] at h1
-    exact zero_ne_one h1
-  obtain ⟨u, T, hrest⟩ := exists_data (k := k) (g := g) hnorm hk0 hg r U h hh hdiv
-  refine ⟨u, T, fun a x hx => hrest.1 a x hx, hrest.2.1, hrest.2.2.2.1, fun a b => ?_, fun a => ?_⟩
-  · exact (hrest.2.2.2.2 a b).elim fun w hw => ⟨w, hw.1, hw.2.1, hw.2.2⟩
-  · have hu : HasValue (U a) (u a) (g / h a ^ k) := hrest.1 a
-    have huunit : IsUnit (u a) := hrest.2.1 a
-    have hT : HasYVal k g (U a) (T a) (algebraMap X.functionField (KA k g) (h a)⁻¹ *
-      AdjoinRoot.root _) :=
-      hrest.2.2.1 a
-    have hL : HasLift k g (U a) (u a) (T a) := by
-      apply hasLift_of_forall
-      intro i
-      have := i.2.2.1
-      have hchar := toNormalization_app_eq k g i.1 i.2.1 _ _ (hT i.1 i.2.1 i.2.2.1 i.2.2.2)
-      have hmain := AlgebraicGeometry.existsUnique_lift_fromNormalization_kummer_of_isAffineOpen
-        hnorm k g i.1 i.2.1
-        i.2.2.1 (hkX i.1) (X.presheaf.map (homOfLE i.2.2.2).op (u a)) (huunit.map _) (h a) (hh a)
-        (hu.res (homOfLE i.2.2.2)) _ hchar
-      intro Z z hz τ hτ
-      exact hmain Z z hz τ hτ
-    intro Z z hz τ hτ
-    exact hL Z z hz τ hτ
-end AlgebraicCurves.Geometry.Schemes.Proofs.exists_root_fromNormalization_kummer_existsUnique_lift
-end ProofImplementation
+  have invertible (W : X.Opens) : IsUnit (k : Γ(X, W)) := by
+    let b := (Scheme.ΓSpecIso (.of R)).inv ≫ f.appLE ⊤ W le_top
+    simpa only [map_natCast] using hk.map b.hom
+  have pos : 0 < k := by
+    have : Nonempty (⊤ : X.Opens) := Nonempty.map (fun x : X => ⟨x, trivial⟩) inferInstance
+    have : IsDomain Γ(X, ⊤) := IsIntegral.component_integral ⊤
+    exact Nat.pos_of_ne_zero fun hz => (invertible ⊤).ne_zero (by rw [hz, Nat.cast_zero])
+  have data (a : Fin r) := Scheme.exists_unit_section_algebraMap_germ_eq (U a) (g / h a ^ k)
+    (div_ne_zero hg (pow_ne_zero _ (hh a))) (fun x hx => (hdiv a x hx).1)
+    (fun x hx => by rw [inv_div]; exact (hdiv a x hx).2)
+  choose u val unit using data
+  choose T target powers using fun a => exists_scaled_section pos.ne' (val a)
+  refine ⟨u, T, val, unit, powers, fun a b => ?_, fun a Z z hz τ hτ => ?_⟩
+  · exact root_overlap hnorm k pos g hg U h hh hdiv u val T target a b
+  · exact lift_over_open hnorm k g (h a) (hh a) invertible (unit a) (val a)
+      (target a) Z z hz τ (by unfold Reads; rw [map_pow]; exact hτ.symm)
+
+end AlgebraicGeometry

@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProPrimePowerCover
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AbelianityClassification
@@ -25,14 +27,14 @@ its actual Riemann--Hurwitz formula forces a strict increase.
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve NeronModelInfra
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 open ProCGroups ProCGroups.ProC
 open scoped IsMulCommutative
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 private theorem not_isMulCommutative_maximalProP_proper_hyperbolic
     {K F : Type} [Field K] [IsAlgClosed K] [CharZero K]
@@ -132,10 +134,9 @@ theorem isMulCommutative_maximalProP_iff
     by_cases hr : Nat.card (M.openBoundaryPlaces U.ι) = 0
     · have hg : 2 ≤ genusFF K F := by omega
       have : IsIso U.ι := isIso_of_openBoundary_card_eq_zero M U.ι hr
-      let E : FiniteEtale M.C ≌ FiniteEtale U.toScheme :=
-        MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤
-          (asIso U.ι).symm
-      have : (pullback U.ι).IsEquivalence := E.isEquivalence_functor
+      have : (pullback U.ι).IsEquivalence := by
+        unfold AlgebraicGeometry.FiniteEtale.pullback
+        infer_instance
       let e := residualQuotientContinuousMulEquiv (FiniteGroupClass.pGroup_hereditary p)
         (fundamentalGroupEquivOfPullbackEquivalence U.ι xi)
       have : IsMulCommutative
@@ -147,10 +148,8 @@ theorem isMulCommutative_maximalProP_iff
             (e.symm.map_mul b a).symm))⟩⟩
       exact not_isMulCommutative_maximalProP_proper_hyperbolic M hg (xi ≫ U.ι) p hc
     · have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-      have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-        (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
       have : IsNormalIntegral U.toScheme := IsNormalIntegral.of_stalks U.toScheme
-        (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk (U.ι ≫ M.toBase) x).2)
+        (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (U.ι ≫ M.toBase) x).2)
       let : Fintype (M.openBoundaryPlaces U.ι) := (M.openBoundaryPlaces_finite U.ι).fintype
       have hpos : 0 < Fintype.card (M.openBoundaryPlaces U.ι) := by
         rw [← Nat.card_eq_fintype_card]

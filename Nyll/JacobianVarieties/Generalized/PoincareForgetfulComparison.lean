@@ -86,7 +86,7 @@ theorem poincareFrameTotalToModulusPicardZero_forget :
   change a = b
   ext T x
   apply (((isSheaf_iff_isSheaf_of_type _ _).1
-    (ordinaryRelativePicardZeroSheaf c).2).isSeparated _
+    (ordinaryRelativePicardZeroSheaf c).property).isSeparated _
       (Presheaf.imageSieve_mem (Scheme.fppfTopology.over (Spec (CommRingCat.of K)))
         (poincareRawToFrameFamily D h) x)).ext
   rintro Y f ⟨s, hs⟩

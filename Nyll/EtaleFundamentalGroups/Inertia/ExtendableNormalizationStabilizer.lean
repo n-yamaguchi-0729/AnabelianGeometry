@@ -78,8 +78,6 @@ theorem aut_eq_one_of_fixes_normalizationPoint_of_extension
         exact congrArg (fun k => k ≫ j) σ.asIso.hom.w) = z) :
     σ = 1 := by
   let H := FiniteEtale.pullback j
-  let : PreservesLimitsOfShape (Discrete PEmpty.{1}) H :=
-    pullback_preservesLimitsOfShape_pempty j
   have hff : Nonempty H.FullyFaithful :=
     ((autHomOfCompIso_surjective_tfae (fiber (xi ≫ j)) (fiber xi) H
       (pullbackFiberIso j xi)).out 1 2).mp hsurj

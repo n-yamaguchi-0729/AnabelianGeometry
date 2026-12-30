@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,7 @@ private theorem abelianSpecialization_primaryKernel_comp_equiv
     have hx' : e x ∈ f.ker := (he x).symm.trans hx
     have h := map_proCResidualCore_le_of_continuousMonoidHom
       (FiniteGroupClass.sigmaGroup_fullFormation sigma).hereditary
-      (ContinuousMonoidHom.toContinuousMonoidHom e.symm) ⟨e x, hK hx', rfl⟩
+      (ContinuousMonoidHom.ofClass e.symm) ⟨e x, hK hx', rfl⟩
     change e.symm (e x) ∈ proCResidualCore (FiniteGroupClass.sigmaGroup sigma) A' at h
     rwa [e.symm_apply_apply] at h
 
@@ -91,7 +91,7 @@ theorem relativeAbelianSpecialization_primaryKernel_of_sourceIso
     [SmoothOfRelativeDimension 1 d] (j : Xₛ ⟶ Z) [IsOpenImmersion j] :
     let G := π₁ᵗ(d, j, y)
     let q := tameProjection d j y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (r : π₁ᵉᵗ(y ≫ b) →ₜ* TopologicalAbelianization G)
       (rₚ : π₁ᵉᵗ((y ≫ b) ≫ O.ι) →ₜ* AbelianProPQuotient p G),
@@ -106,7 +106,7 @@ theorem relativeAbelianSpecialization_primaryKernel_of_sourceIso
   let : ConnectedSpace (Xη : Scheme) := J.hom.homeomorph.connectedSpace_iff.mp
     (inferInstance : ConnectedSpace W)
   let t' := relativePathOfSourceIso J a gη ha x (y ≫ b) t
-  let α' := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
+  let α' := (ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
     (fundamentalGroupHom gη (x ≫ J.hom))
   let f' := TopologicalAbelianization.lift (r.comp α')
   let e := TopologicalAbelianization.congr (namedModelPointedGroupEquiv J x (x ≫ J.hom) rfl)

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.SheafFunctors
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
@@ -27,6 +27,8 @@ image along any scheme morphism preserves constant coefficient sheaves.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -59,16 +61,8 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Type u) [CommRing R]
 def etalePullbackConstantIso :
     constantSheaf Y.smallEtaleTopology (ModuleCat.{u} R) ⋙ etalePullback f R ≅
       constantSheaf X.smallEtaleTopology (ModuleCat.{u} R) :=
-  Sites.constantSheafCompLeftAdjointIso (etaleBaseChange f) (ModuleCat.{u} R)
-    terminalIsTerminal (terminalIsTerminal.isTerminalObj (etaleBaseChange f) (⊤_ Y.Etale))
+  Sites.constantSheafCompLeftAdjointIso (smallEtaleBaseChange f) (ModuleCat.{u} R)
+    terminalIsTerminal (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange f) (⊤_ Y.Etale))
     (etalePullback f R) (etalePullbackPushforwardAdjunction f R)
-
-/-- Inverse image preserves the existing constant-sheaf predicate. -/
-lemma etalePullback_isConstant (G : Sheaf Y.smallEtaleTopology (ModuleCat.{u} R))
-    [Sheaf.IsConstant Y.smallEtaleTopology G] :
-    Sheaf.IsConstant X.smallEtaleTopology ((etalePullback f R).obj G) := by
-  obtain ⟨M, ⟨e⟩⟩ := G.mem_essImage_of_isConstant
-  exact Sheaf.isConstant_of_iso X.smallEtaleTopology
-    ((etalePullback f R).mapIso e.symm ≪≫ (etalePullbackConstantIso f R).app M)
 
 end EtaleCohomology

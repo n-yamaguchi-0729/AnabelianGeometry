@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.ValuedFieldTheory.Valuation.Subring.DirectedFieldUnion
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.GeometricArtinBoundaryStages
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.GeometricRestrictedRayTransitions
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.GeometricConstantCurveModel
-public import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringSeparable
+public import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringFiniteDimensional
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.GeometricConstantTower
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 
@@ -151,7 +151,7 @@ theorem exists_unique_geometricPlace_of_stage_family
       (IntermediateField.adjoin C ({algebraMap K G s} : Set G)) G := hfin
   have _ : Algebra.IsSeparable
       (IntermediateField.adjoin C ({algebraMap K G s} : Set G)) G := hsep
-  obtain ⟨W, hW⟩ := Place.exists_of_valuationSubring_of_isSeparable
+  obtain ⟨W, hW⟩ := Place.exists_of_valuationSubring_of_finiteDimensional
     (algebraMap K G s) A hC hA
   have hWstage : ∀ i : ι, geometricArtinPlaceAtStage k K Ω (t i) W = w i := by
     intro i
@@ -221,12 +221,7 @@ theorem exists_unique_geometricPlaceEquiv_of_stageEquivs :
       (fun i => v i (geometricArtinPlaceAtStage k₁ K₁ Ω₁ i W))
     intro i j hij
     rw [hv i j hij, geometricArtinStagePlaceRestrict_stage]
-  let f : Place C₁ G₁ → Place C₂ G₂ := fun W => Classical.choose (hex W).exists
-  have hf : ∀ (W : Place C₁ G₁) (i : I₁),
-      geometricArtinPlaceAtStage k₂ K₂ Ω₂ (q i) (f W) =
-        v i (geometricArtinPlaceAtStage k₁ K₁ Ω₁ i W) := by
-    intro W
-    exact Classical.choose_spec (hex W).exists
+  obtain ⟨f, hf⟩ := Classical.axiomOfChoice (fun W => (hex W).exists)
   have hfinj : Function.Injective f := by
     intro W V hWV
     apply geometricPlace_eq_of_stage_eq k₁ K₁ Ω₁ W V

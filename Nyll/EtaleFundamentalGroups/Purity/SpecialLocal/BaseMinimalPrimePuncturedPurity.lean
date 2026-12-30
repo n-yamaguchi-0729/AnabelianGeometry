@@ -15,7 +15,9 @@ public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackComponentFunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumFunctionField
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+import StacksFrontier.AlgebraicGeometry.Morphisms.Differentials.EtaleDescent
 
 /-!
 # The punctured cover at a minimal non-etale base point
@@ -38,43 +40,6 @@ open AlgebraicGeometry
 namespace EtaleFundamentalGroups.SpecialLocalPurity
 
 universe u
-
-private theorem eqToHom_stalk_eq_stalkCongr
-    (Z : Scheme.{u}) {z z' : Z} (h : z = z') :
-    eqToHom (congrArg (fun w ↦ Z.presheaf.stalk w) h) =
-      (Z.presheaf.stalkCongr (.of_eq h)).hom := by
-  subst z'
-  exact (Z.presheaf.stalkSpecializes_refl z).symm
-
-private theorem functionFieldMap_eq_of_eq
-    {T S : Scheme.{u}} [IsIntegral T] [IsIntegral S]
-    (a b : S ⟶ T) (hab : a = b)
-    (ha : DenseRange a) (hb : DenseRange b) :
-    a.functionFieldMap ha = b.functionFieldMap hb := by
-  subst b
-  rfl
-
-private theorem specFunctionField_algebraMap_ΓSpecIso_hom
-    (R : Type u) [CommRing R] [IsDomain R]
-    (r : Γ(Spec (.of R), ⊤)) :
-    let X := Spec (.of R)
-    letI : Nonempty (⊤ : X.Opens) :=
-      ⟨⟨genericPoint X, by trivial⟩⟩
-    letI : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    algebraMap R X.functionField ((Scheme.ΓSpecIso (.of R)).hom r) =
-      X.germToFunctionField ⊤ r := by
-  dsimp only
-  let X := Spec (.of R)
-  let : Nonempty (⊤ : X.Opens) :=
-    ⟨⟨genericPoint X, by trivial⟩⟩
-  change X.presheaf.germ ⊤ (genericPoint X) (by trivial)
-      ((Scheme.ΓSpecIso (.of R)).inv
-        ((Scheme.ΓSpecIso (.of R)).hom r)) =
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) r
-  exact congrArg (fun s ↦
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) s)
-      (Iso.hom_inv_id_apply (Scheme.ΓSpecIso (.of R)) r)
 
 /-- If the finite algebra map is injective and the local base has positive
 dimension, the inverse image of its puncture is nonempty: it contains the
@@ -158,11 +123,11 @@ theorem puncturedRestriction_isFiniteEtale_of_isEtaleAt_away_from_closedPoint
   have hwEtale : Etale (f ∣_ U) := by
     apply EtaleFundamentalGroups.etale_of_stalkMap_formallyEtale
     intro y
-    let Q : PrimeSpectrum B := y.1
+    let Q : PrimeSpectrum B := y.val
     have hQaway :
         PrimeSpectrum.comap (algebraMap A B) Q ≠
           ⟨maximalIdeal A, inferInstance⟩ := by
-      have hy : f Q ∈ Scheme.puncturedSpectrumOpen A := y.2
+      have hy : f Q ∈ Scheme.puncturedSpectrumOpen A := y.property
       have hne : f Q ≠ closedPoint (CommRingCat.of A) :=
         (Scheme.mem_puncturedSpectrumOpen_iff A (f Q)).mp hy
       change PrimeSpectrum.comap (algebraMap A B) Q ≠
@@ -182,14 +147,14 @@ theorem puncturedRestriction_isFiniteEtale_of_isEtaleAt_away_from_closedPoint
       exact Algebra.FormallyEtale.localization_base q.primeCompl
     have hSpec : (f.stalkMap Q).hom.FormallyEtale := by
       apply
-        (EtaleFundamentalGroups.RingHom.FormallyEtale.respectsIso.arrow_mk_iso_iff
+        (AlgebraicGeometry.formallyEtale_respectsIso.arrow_mk_iso_iff
           (Scheme.arrowStalkMapSpecIso
             (CommRingCat.ofHom (algebraMap A B)) Q)).mpr
       change (Localization.localRingHom q Q.asIdeal
         (algebraMap A B) rfl).FormallyEtale
       exact hlocal
     exact
-      (EtaleFundamentalGroups.RingHom.FormallyEtale.respectsIso.arrow_mk_iso_iff
+      (AlgebraicGeometry.formallyEtale_respectsIso.arrow_mk_iso_iff
         (morphismRestrictStalkMap f U y)).mpr hSpec
   let : Etale (f ∣_ U) := hwEtale
   exact ⟨⟩
@@ -231,9 +196,6 @@ theorem puncturedRestrictionFiniteEtale_isConnected
     Spec.map (CommRingCat.ofHom (algebraMap A B))
   let : Nonempty (Scheme.puncturedSpectrum A) :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim A hpos
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion A) := by
-    dsimp only [Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral (Scheme.puncturedSpectrum A) :=
     isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion A)
   let : ConnectedSpace (Scheme.puncturedSpectrum A) := inferInstance
@@ -270,9 +232,6 @@ theorem finiteNormalDomainAlgebra_etale_of_hasPuncturedPurity_of_isEtaleAt_away_
     f ∣_ Scheme.puncturedSpectrumOpen A
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim A hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : IsNormalIntegral U := inferInstance
   let : IsLocallyNoetherian U := inferInstance
@@ -283,20 +242,14 @@ theorem finiteNormalDomainAlgebra_etale_of_hasPuncturedPurity_of_isEtaleAt_away_
     puncturedRestriction_isFiniteEtale_of_isEtaleAt_away_from_closedPoint
       haway
   let W : FiniteEtale U := FiniteEtale.mk w
-  let : ConnectedSpace W.left := by
-    change ConnectedSpace V
-    exact puncturedRestriction_connectedSpace_of_injective hinj hpos
+  let : ConnectedSpace W.left := puncturedRestriction_connectedSpace_of_injective hinj hpos
   let : IsConnected W :=
     FiniteEtale.isConnected_of_connectedSpace_left W
-  let : IsIntegral W.left := by
-    change IsIntegral (V : Scheme)
-    infer_instance
+  let : IsIntegral W.left := inferInstanceAs (IsIntegral (V : Scheme))
   let : Algebra A X.functionField :=
     AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of A)
-  let : Nonempty (⊤ : X.Opens) :=
-    ⟨⟨genericPoint X, by trivial⟩⟩
-  let : Nonempty (⊤ : Y.Opens) :=
-    ⟨⟨genericPoint Y, by trivial⟩⟩
+  let : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
+  let : Nonempty (⊤ : Y.Opens) := ⟨⟨genericPoint Y, trivial⟩⟩
   let : Algebra A U.functionField :=
     AlgebraicGeometry.FiniteEtale.puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension
       A hpos
@@ -345,14 +298,14 @@ theorem finiteNormalDomainAlgebra_etale_of_hasPuncturedPurity_of_isEtaleAt_away_
   let : IsFractionRing B W.left.functionField :=
     i.functionField_isFractionRing_of_isOpenImmersionSpec (.of B)
   have hfieldSquare :
-      (@Scheme.Hom.functionFieldMap Y W.left i inferInstance
+      (@Scheme.Hom.denseFieldMap Y W.left i inferInstance
         inferInstance hi).comp
-          (@Scheme.Hom.functionFieldMap X Y f inferInstance
+          (@Scheme.Hom.denseFieldMap X Y f inferInstance
             inferInstance hf) =
-        (@Scheme.Hom.functionFieldMap
+        (@Scheme.Hom.denseFieldMap
           ((Functor.fromPUnit U).obj W.right)
           ((Functor.id Scheme).obj W.left) W.hom hUright hWleft hw).comp
-          (@Scheme.Hom.functionFieldMap X U j inferInstance
+          (@Scheme.Hom.denseFieldMap X U j inferInstance
             inferInstance hj) := by
     let hif : DenseRange (i ≫ f) := by
       change DenseRange (f.base ∘ i.base)
@@ -364,27 +317,22 @@ theorem finiteNormalDomainAlgebra_etale_of_hasPuncturedPurity_of_isEtaleAt_away_
       change w ≫ j = V.ι ≫ f
       exact morphismRestrict_ι f (Scheme.puncturedSpectrumOpen A)
     calc
-      _ = (i ≫ f).functionFieldMap hif := by
+      _ = (i ≫ f).denseFieldMap hif := by
         simpa only [hif] using
-          Scheme.Hom.functionFieldMap_comp_of_denseRange f hf i hi
-      _ = (W.hom ≫ j).functionFieldMap hwj := by
-        exact functionFieldMap_eq_of_eq _ _ hsquare.symm _ _
+          EtaleFundamentalGroups.functionFieldMap_comp_of_dense f hf i hi
+      _ = (W.hom ≫ j).denseFieldMap hwj := by
+        exact Scheme.Hom.functionFieldMap_congr _ _ hsquare.symm _ _
       _ = _ := by
         symm
-        have hcomp :=
-          Scheme.Hom.functionFieldMap_comp_of_denseRange j hj W.hom hw
-        exact hcomp.trans (functionFieldMap_eq_of_eq _ _ rfl _ _)
+        exact EtaleFundamentalGroups.functionFieldMap_comp_of_dense j hj W.hom hw
   have hpunc :
       (AlgebraicGeometry.FiniteEtale.puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension
-        A hpos).toRingHom = j.functionFieldMap hj := by
-    unfold AlgebraicGeometry.FiniteEtale.puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension
-    unfold Scheme.Hom.functionFieldMap
-    rw [eqToHom_stalk_eq_stalkCongr]
-    · ext x
-      rfl
-    · exact (genericPoint_eq_of_isOpenImmersion j).symm
+        A hpos).toRingHom = j.denseFieldMap hj := by
+    have : IsDominant j := ⟨hj⟩
+    ext x
+    rfl
   have hspec :
-      (f.functionFieldMap hf).comp (algebraMap A X.functionField) =
+      (f.denseFieldMap hf).comp (algebraMap A X.functionField) =
         (algebraMap B Y.functionField).comp (algebraMap A B) := by
     have htop := f.functionFieldMap_comp_germToFunctionField_top hf
     apply RingHom.ext
@@ -394,12 +342,12 @@ theorem finiteNormalDomainAlgebra_etale_of_hasPuncturedPurity_of_isEtaleAt_away_
     have hmap := DFunLike.congr_fun htop rA
     have hA : X.germToFunctionField ⊤ rA =
         algebraMap A X.functionField a := by
-      rw [← specFunctionField_algebraMap_ΓSpecIso_hom A rA]
+      rw [← AlgebraicGeometry.FiniteEtale.specFunctionField_algebraMap_ΓSpecIso_hom A rA]
       congr 1
       exact Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of A)) a
     have hB : Y.germToFunctionField ⊤ rB =
         algebraMap B Y.functionField (algebraMap A B a) := by
-      rw [← specFunctionField_algebraMap_ΓSpecIso_hom B rB]
+      rw [← AlgebraicGeometry.FiniteEtale.specFunctionField_algebraMap_ΓSpecIso_hom B rB]
       congr 1
       change (Scheme.ΓSpecIso (.of B)).hom (f.appTop rA) =
         algebraMap A B a
@@ -409,14 +357,14 @@ theorem finiteNormalDomainAlgebra_etale_of_hasPuncturedPurity_of_isEtaleAt_away_
         algebraMap A B a
       rw [show (Scheme.ΓSpecIso (.of A)).hom rA = a by
         exact Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of A)) a]
-    change f.functionFieldMap hf (algebraMap A X.functionField a) =
+    change f.denseFieldMap hf (algebraMap A X.functionField a) =
       algebraMap B Y.functionField (algebraMap A B a)
     rw [← hA, ← hB]
     exact hmap
   let : IsScalarTower A B W.left.functionField := by
     apply IsScalarTower.of_algebraMap_eq
     intro a
-    change W.hom.functionFieldMap hw
+    change W.hom.denseFieldMap hw
         ((AlgebraicGeometry.FiniteEtale.puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension
           A hpos) (algebraMap A X.functionField a)) =
       i.functionFieldRingEquivOfIsOpenImmersion
@@ -427,26 +375,26 @@ theorem finiteNormalDomainAlgebra_etale_of_hasPuncturedPurity_of_isEtaleAt_away_
     have hsq := DFunLike.congr_fun hfieldSquare
       (algebraMap A X.functionField a)
     have hs' :
-        f.functionFieldMap hf (algebraMap A X.functionField a) =
+        f.denseFieldMap hf (algebraMap A X.functionField a) =
           algebraMap B Y.functionField (algebraMap A B a) := by
       simpa only [RingHom.comp_apply] using hs
     have hp' :
         (AlgebraicGeometry.FiniteEtale.puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension
           A hpos) (algebraMap A X.functionField a) =
-          j.functionFieldMap hj (algebraMap A X.functionField a) := hp
+          j.denseFieldMap hj (algebraMap A X.functionField a) := hp
     calc
-      _ = W.hom.functionFieldMap hw
-          (j.functionFieldMap hj (algebraMap A X.functionField a)) :=
-        congrArg (W.hom.functionFieldMap hw) hp'
-      _ = ((W.hom.functionFieldMap hw).comp (j.functionFieldMap hj))
+      _ = W.hom.denseFieldMap hw
+          (j.denseFieldMap hj (algebraMap A X.functionField a)) :=
+        congrArg (W.hom.denseFieldMap hw) hp'
+      _ = ((W.hom.denseFieldMap hw).comp (j.denseFieldMap hj))
           (algebraMap A X.functionField a) := rfl
-      _ = ((i.functionFieldMap hi).comp (f.functionFieldMap hf))
+      _ = ((i.denseFieldMap hi).comp (f.denseFieldMap hf))
           (algebraMap A X.functionField a) := hsq.symm
-      _ = i.functionFieldMap hi
-          (f.functionFieldMap hf (algebraMap A X.functionField a)) := rfl
-      _ = i.functionFieldMap hi
+      _ = i.denseFieldMap hi
+          (f.denseFieldMap hf (algebraMap A X.functionField a)) := rfl
+      _ = i.denseFieldMap hi
           (algebraMap B Y.functionField (algebraMap A B a)) :=
-        congrArg (i.functionFieldMap hi) hs'
+        congrArg (i.denseFieldMap hi) hs'
       _ = _ := by rfl
   let : Algebra.IsIntegral A B := Algebra.IsIntegral.of_finite A B
   let : IsIntegralClosure B A W.left.functionField := inferInstance

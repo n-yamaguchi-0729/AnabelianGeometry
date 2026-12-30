@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,10 +9,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.AnabelianGeometry.FiniteField.BoundaryCoefficientPeriod
 public import Nyll.AnabelianGeometry.FiniteField.BoundaryFrobeniusPointCount
 public import Nyll.AnabelianGeometry.FiniteField.BoundaryFrobeniusPowers
-public import Nyll.AnabelianGeometry.FiniteField.BoundaryInertiaSeparation
 public import Nyll.AnabelianGeometry.FiniteField.BoundaryPermutationTrace
 public import Nyll.AnabelianGeometry.FiniteField.CompactificationH1
-public import Nyll.AnabelianGeometry.FiniteField.ConstantCoverFunctionFieldImage
 public import Nyll.AnabelianGeometry.FiniteField.ConstantCoverModel
 public import Nyll.AnabelianGeometry.FiniteField.CuspCosetGeometry
 public import Nyll.AnabelianGeometry.FiniteField.DecompositionLiftSeparation
@@ -33,7 +31,6 @@ public import Nyll.AnabelianGeometry.FiniteField.PicardNormAnnihilation
 public import Nyll.AnabelianGeometry.FiniteField.PicardNormFixed
 public import Nyll.AnabelianGeometry.FiniteField.PointCount
 public import Nyll.AnabelianGeometry.FiniteField.ProperGeometricHilbertDetection
-public import Nyll.AnabelianGeometry.FiniteField.RationalConfigurationUnitChart
 public import Nyll.AnabelianGeometry.FiniteField.RationalPointTower
 public import Nyll.AnabelianGeometry.FiniteField.FullConstantOpenCoverDomination
 public import Nyll.AnabelianGeometry.FiniteField.GrownCoverCompactification
@@ -48,6 +45,5 @@ public import Nyll.AnabelianGeometry.FiniteField.BoundaryDeckTrace
 public import Nyll.AnabelianGeometry.FiniteField.GeometricBoundaryAction
 public import Nyll.AnabelianGeometry.FiniteField.MarkedModels.All
 public import Nyll.AnabelianGeometry.FiniteField.TameMixedInertiaLiteralBoundary
-public import Nyll.AnabelianGeometry.FiniteField.AffineCurves.All
 public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.All
 public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.All

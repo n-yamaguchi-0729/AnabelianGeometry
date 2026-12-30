@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildQuotient
 public import Nyll.EtaleFundamentalGroups.Inertia.WildPrimeToCharacters
@@ -53,7 +54,7 @@ def normalizationWildFieldSourceHom :
   (fieldSourceAbsoluteGaloisHom F Ω p).comp
     { toMonoidHom := (Inertia.actualNormalizationInertiaInclusion A F Ω Q).hom'.comp
         (Inertia.actualNormalizationWildSubgroup A F Ω Q).subtype
-      continuous_toFun := continuous_subtype_val.comp continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal.comp continuous_subtypeVal }
 
 omit [IsIntegral U] in
 /-- Its original automorphism representative is unchanged. -/
@@ -70,7 +71,7 @@ private theorem embeddedResidual_normal
     ((proCResidualCore (FiniteGroupClass.pGroup ℓ) D).map D.subtype).Normal := by
   refine ⟨?_⟩
   rintro x ⟨d, hd, rfl⟩ g
-  let c : D →ₜ* D := ContinuousMonoidHom.toContinuousMonoidHom
+  let c : D →ₜ* D := ContinuousMonoidHom.ofClass
     (Subgroup.conjNormalContinuousMulEquiv D g)
   exact ⟨c d, map_proCResidualCore_le_of_continuousMonoidHom
     (FiniteGroupClass.pGroup_fullFormation ℓ).hereditary c ⟨d, hd, rfl⟩, rfl⟩
@@ -81,7 +82,7 @@ private theorem embeddedResidual_isClosed
     IsClosed (((proCResidualCore (FiniteGroupClass.pGroup ℓ) D).map D.subtype) : Set P) := by
   change IsClosed (D.subtype '' (proCResidualCore (FiniteGroupClass.pGroup ℓ) D : Set D))
   exact ((proCResidualCore_isClosed (FiniteGroupClass.pGroup ℓ) D).isCompact.image
-    (show Continuous (D.subtype : D → P) from continuous_subtype_val)).isClosed
+    (show Continuous (D.subtype : D → P) from continuous_subtypeVal)).isClosed
 
 private theorem nativeWild_range_le_embeddedResidual
     (A F Ω : Type u) [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
@@ -184,11 +185,10 @@ theorem boundaryWildKernel_le_geometricProPrimeResidual :
     (ContinuousMonoidHom.isClosed_ker π).isCompact
   have : ((proCResidualCore (FiniteGroupClass.pGroup ℓ) D).map D.subtype).Normal :=
     embeddedResidual_normal ℓ D
-  apply Subgroup.topologicalClosure_minimal
-  · apply Subgroup.normalClosure_le_normal
-    rintro γ ⟨x, hx, _hboundary, hγ⟩
-    exact normalizationWildImageAt_le_embeddedResidual k F Ω c j p κ hp r ℓ hrℓ x hx hγ
-  · exact embeddedResidual_isClosed ℓ D
+  refine Stacks.FundamentalGroup.normalClosure_topologicalClosure_le
+    (embeddedResidual_isClosed ℓ D) ?_
+  rintro γ ⟨x, hx, _hboundary, hγ⟩
+  exact normalizationWildImageAt_le_embeddedResidual k F Ω c j p κ hp r ℓ hrℓ x hx hγ
 
 include hp hrℓ in
 /-- Every continuous pro-ell character of the original geometric group

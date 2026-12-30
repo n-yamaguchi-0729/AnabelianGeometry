@@ -10,8 +10,8 @@ public import Nyll.JacobianVarieties.Picard.Unpointed.UnpointedExistence
 public import Nyll.JacobianVarieties.Picard.Unpointed.UnpointedGroup
 public import Nyll.JacobianVarieties.Picard.Unpointed.UnpointedDimension
 public import Nyll.AbelianVarieties.Basic
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 
 /-!
 # A Jacobian over an arbitrary field without a rational basepoint
@@ -77,7 +77,7 @@ variable [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIrreducible 
 
 local instance curveGeometricallyIntegral : GeometricallyIntegral c := by
   have _ : GeometricallyConnected c := GeometricallyIrreducible.geometricallyConnected c
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected c
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected c
 
 /-- Construct the entire presentation using a closed point and effective descent. -/
 theorem nonempty_presentation : Nonempty (Presentation K c) := by

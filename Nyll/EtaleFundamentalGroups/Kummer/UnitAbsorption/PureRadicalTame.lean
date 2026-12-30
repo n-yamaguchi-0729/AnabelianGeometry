@@ -8,10 +8,9 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.UniformizerRamification
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DimensionOne
 public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.ResidueSeparableTower
-public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.Extensions
+public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Ideal.GoingUp
@@ -124,22 +123,13 @@ theorem unitFactor_etale_over_uniformizerRadical_of_residue_isSeparable
   have : IsDiscreteValuationRing V := base.valuationSubring_isDiscreteValuationRing
   have : IsDiscreteValuationRing W := target.valuationSubring_isDiscreteValuationRing
   have : IsFractionRing W L := target.valuationSubring_isFractionRing
-  have he : 0 < e := by
-    apply Nat.pos_of_ne_zero
-    simpa only [e, ramificationIndex] using
-      (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero
-        (maximalIdeal_map_integerMap_ne_bot base target)
-        (IsLocalRing.maximalIdeal.isMaximal W).isPrime
-        (maximalIdeal_map_integerMap_le base target))
-  have hvarpiPrime : Prime varpi := by
-    have hne : varpi ≠ 0 := fun hz ↦ hvarpi.ne_zero (congrArg Subtype.val hz)
-    apply (Ideal.span_singleton_prime hne).mp
-    rw [← Valuation.IsUniformizer.is_generator hvarpi]
-    exact (IsLocalRing.maximalIdeal.isMaximal V).isPrime
+  have he : 0 < e := dvfRamificationIndex_pos base target
+  have hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
   have : IsDomain R := isDomain_adjoinRoot_X_pow_sub_C_of_prime he varpi hvarpiPrime
   have : IsDiscreteValuationRing R :=
     isDiscreteValuationRing_adjoinRoot_X_pow_sub_C_of_prime he varpi hvarpiPrime
-  have : Module.Finite V R := (monic_X_pow_sub_C varpi he.ne').finite_adjoinRoot
+  have : Module.Finite V R :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ varpi _ ⟨he.ne'⟩
   have hqIrreducible : Irreducible q := by
     apply (hqMonic.irreducible_iff_irreducible_map_fraction_map (K := L)).mpr
     rw [hqMap]
@@ -169,10 +159,7 @@ theorem unitFactor_etale_over_uniformizerRadical_of_residue_isSeparable
     Module.isTorsionFree_iff_algebraMap_injective.mpr (integerMap_injective base target)
   have hramR : (IsLocalRing.maximalIdeal R).ramificationIdx V = e :=
     ramificationIdx_adjoinRoot_uniformizer he varpi hvarpiPrime
-  have hramW : (IsLocalRing.maximalIdeal W).ramificationIdx V = e := by
-    rw [← Ideal.ramificationIdx'_eq_ramificationIdx
-      (IsLocalRing.maximalIdeal V) (IsLocalRing.maximalIdeal W) base.maximalIdeal_ne_bot]
-    rfl
+  have hramW : (IsLocalRing.maximalIdeal W).ramificationIdx V = e := rfl
   have : Algebra.HasSeparableResidueFieldsAt V W (IsLocalRing.maximalIdeal V) :=
     SchemeTheory.hasSeparableResidueFieldsAt_maximalIdeal_of_isLocalRing V W
   have : Algebra.HasSeparableResidueFieldsAt V T (IsLocalRing.maximalIdeal V) :=

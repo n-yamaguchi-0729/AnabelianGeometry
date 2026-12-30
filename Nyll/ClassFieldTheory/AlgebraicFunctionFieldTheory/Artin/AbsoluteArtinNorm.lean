@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -161,13 +161,13 @@ theorem absoluteArtin_norm [Algebra.IsSeparable K F] (c : IdeleClassGroup k F) :
 the independently constructed continuous Galois restriction. -/
 theorem profiniteReciprocity_finiteNorm :
     (nativeAbsoluteAbelianMap (algebraMap K F)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom (profiniteReciprocity k F)) =
-      (ContinuousMonoidHom.toContinuousMonoidHom (profiniteReciprocity k K)).comp
+        (ContinuousMonoidHom.ofClass (profiniteReciprocity k F)) =
+      (ContinuousMonoidHom.ofClass (profiniteReciprocity k K)).comp
         (topologicalProfiniteCompletionMapHom
           (IdeleClassGroup.finiteNormContinuous (k := k) (K := K) (L := F))) := by
   let left := (nativeAbsoluteAbelianMap (algebraMap K F)).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom (profiniteReciprocity k F))
-  let right := (ContinuousMonoidHom.toContinuousMonoidHom (profiniteReciprocity k K)).comp
+    (ContinuousMonoidHom.ofClass (profiniteReciprocity k F))
+  let right := (ContinuousMonoidHom.ofClass (profiniteReciprocity k K)).comp
     (topologicalProfiniteCompletionMapHom
       (IdeleClassGroup.finiteNormContinuous (k := k) (K := K) (L := F)))
   have heq := (topologicalProfiniteCompletionMap_denseRange (IdeleClassGroup k F)).equalizer
@@ -191,8 +191,8 @@ theorem profiniteReciprocity_finiteNorm :
 homomorphism with its original topology. -/
 theorem profiniteReciprocity_norm [Algebra.IsSeparable K F] :
     (nativeAbsoluteAbelianMap (algebraMap K F)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom (profiniteReciprocity k F)) =
-      (ContinuousMonoidHom.toContinuousMonoidHom (profiniteReciprocity k K)).comp
+        (ContinuousMonoidHom.ofClass (profiniteReciprocity k F)) =
+      (ContinuousMonoidHom.ofClass (profiniteReciprocity k K)).comp
         (topologicalProfiniteCompletionMapHom
           (IdeleClassGroup.normContinuous (k := k) (K := K) (L := F))) := by
   exact profiniteReciprocity_finiteNorm k K F

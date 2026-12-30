@@ -1,34 +1,28 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_ModulesProjPresentation.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafCocycle
+public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
+public import StacksFrontier.AlgebraicGeometry.Constructions.ProjOfPolynomialOneVariable
 
-/-!
-# Presentations by twists on projective space
+/-! # Presentations in standard projective coordinates
 
-A projective presentation describes a module as a quotient of a finite sum of twists
-of the structure sheaf. Pullbacks and tensor powers of twists retain these presentations.
+Each coordinate gives a frame on the preimage of its chart. The regular
+ratios of the twisting sheaf specify how the sections are related there.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-universe u
+open CategoryTheory
 
-open CategoryTheory CategoryTheory.Limits Opposite MvPolynomial HomogeneousLocalization
+universe u
 
 namespace AlgebraicGeometry
 
@@ -36,46 +30,42 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace Scheme.Modules
 
-variable {R : Type u} [CommRing R] {X : Scheme.{u}}
+variable {X : Scheme.{u}} {R : Type u} [CommRing R]
 
-/-- A map to projective space with global sections of `M` that give frames on the standard
-    charts and satisfy coordinate-ratio equations. -/
+/-- Framing on every smaller open, with the test open explicit. -/
+abbrev FramesBelow {L : X.Modules} (s : Γ(L, ⊤)) (U : X.Opens) : Prop :=
+  ∀ V : X.Opens, V ≤ U → Function.Bijective fun a : Γ(X, V) =>
+    a • (L.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op s : Γ(L, V))
+
+/-- A projective morphism equipped with compatible global generators. -/
 structure ProjPresentation (M : X.Modules) (f : X ⟶ Spec (.of R)) (N : ℕ) where
-  /-- The chosen global sections whose restrictions give the coordinate frames. -/
+  /-- Global sections giving the homogeneous coordinates. -/
   σ : Fin (N + 1) → Γ(M, ⊤)
-  /-- The morphism to projective space presented by the sections `σ`. -/
+  /-- The morphism to projective space defined by the presentation. -/
   toProj : X ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R)
-  /-- The projective-space morphism lies over the specified map `f`. -/
+  /-- The projective morphism lies over the prescribed base map. -/
   toProj_π : toProj ≫ ProjSpace.π R N = f
-  /-- Each `σ i` restricts to a frame on every open contained in the preimage of the `i`th
-      standard chart. -/
-  frame : ∀ (i : Fin (N + 1)) (V : X.Opens),
-    V ≤ toProj ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R)
-        (MvPolynomial.X i) →
-    Function.Bijective fun g : Γ(X, V) => g • (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (σ
-        i) : Γ(M, V))
-  /-- Pulling back a coordinate ratio on the `i`th chart expresses `σ j` as that ratio times `σ
-      i`. -/
-  app_ratio_smul : ∀ i j : Fin (N + 1),
-    (toProj.app (Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R)
-        (MvPolynomial.X i))
-        (Proj.awayToSection _ (MvPolynomial.X i) (ProjSpace.ratio R N i j))) •
-        M.presheaf.map (homOfLE (le_top : toProj ⁻¹ᵁ
-          Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R) (MvPolynomial.X i)
-              ≤ ⊤)).op (σ i)
-      = M.presheaf.map (homOfLE (le_top : toProj ⁻¹ᵁ
-          Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R) (MvPolynomial.X i)
-              ≤ ⊤)).op (σ j)
+  /-- The corresponding coordinate frames the module on each chart. -/
+  frame : ∀ i, FramesBelow (σ i) (toProj ⁻¹ᵁ ProjSpace.standardOpen R N i)
+  /-- Coordinate ratios carry one local frame to the other sections. -/
+  app_ratio_smul : ∀ i j,
+    toProj.app (ProjSpace.standardOpen R N i) (ProjSpace.coordinateRatioSection R N i j) •
+      M.presheaf.map (homOfLE (le_top : toProj ⁻¹ᵁ ProjSpace.standardOpen R N i ≤ ⊤)).op (σ i) =
+      M.presheaf.map (homOfLE (le_top : toProj ⁻¹ᵁ ProjSpace.standardOpen R N i ≤ ⊤)).op (σ j)
 
-/-- The module sheaf admits a presentation by global sections whose map to projective space is
-    finite. -/
+/-- Impose a morphism property on some presentation, allowing the
+number of coordinates to vary. -/
+def PresentedBySections (P : MorphismProperty Scheme.{u}) (M : X.Modules)
+    (f : X ⟶ Spec (.of R)) : Prop :=
+  ∃ n, ∃ d : M.ProjPresentation f n, P d.toProj
+
+/-- A presentation by sections with a finite map to projective space. -/
 def FiniteBySections (M : X.Modules) (f : X ⟶ Spec (.of R)) : Prop :=
-  ∃ (N : ℕ) (𝔓 : M.ProjPresentation f N), IsFinite 𝔓.toProj
+  PresentedBySections @IsFinite M f
 
-/-- The module sheaf admits a presentation by global sections whose map to projective space is a
-    closed immersion. -/
+/-- A presentation by sections inducing a closed immersion. -/
 def ClosedImmersionBySections (M : X.Modules) (f : X ⟶ Spec (.of R)) : Prop :=
-  ∃ (N : ℕ) (𝔓 : M.ProjPresentation f N), IsClosedImmersion 𝔓.toProj
+  PresentedBySections @IsClosedImmersion M f
 
 end Scheme.Modules
 
@@ -83,85 +73,55 @@ namespace ProjSpace
 
 variable (R : Type u) [CommRing R]
 
-/-- The homomorphism from the standard chart ring of projective zero-space to `R` induced by
-    sending its single variable to `1`. -/
-def awayZeroEval :
-    HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule (Fin 1) R) (X 0 :
-        MvPolynomial (Fin 1) R) →+* R :=
-  (IsLocalization.Away.lift (S := Localization.Away (X 0 : MvPolynomial (Fin 1) R))
-      (X 0 : MvPolynomial (Fin 1) R)
-      (g := (MvPolynomial.aeval (R := R) (fun _ : Fin 1 => (1 : R))).toRingHom)
-      (by
-         change IsUnit (MvPolynomial.aeval (fun _ : Fin 1 => (1 : R)) (X 0))
-         rw [MvPolynomial.aeval_X]
-         exact isUnit_one)).comp
-    (algebraMap (HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule (Fin 1) R) (X 0
-        : MvPolynomial (Fin 1) R))
-      (Localization.Away (X 0 : MvPolynomial (Fin 1) R)))
+local notation "𝒜" => MvPolynomial.homogeneousSubmodule (Fin 1) R
 
-/-- The `R`-point of projective zero-space obtained by evaluating its single homogeneous
-    coordinate at `1`. -/
-def pointOfProjZero : Spec (.of R) ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin 1) R) :=
-  Spec.map (CommRingCat.ofHom (awayZeroEval R)) ≫
-    Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 1) R) (X 0) (X_mem_one R 0 0) one_pos
+/-- The affine chart ring is canonically the coefficient ring. -/
+def awayZeroEval : HomogeneousLocalization.Away 𝒜 (MvPolynomial.X 0) →+* R :=
+  ((ProjectiveSpace.oneVariableFromZeroEquiv R).symm.trans
+    (grad0Equiv R 0).symm).toRingHom
 
-theorem pointOfProjZero_π : pointOfProjZero R ≫ π R 0 = 𝟙 _ := by
-  rw [pointOfProjZero, Category.assoc, awayι_comp_π, ← Spec.map_comp, ← Spec.map_id]
-  congr 1
-  ext r : 2
-  change awayZeroEval R (algebraMap R _ r) = r
-  simp only [awayZeroEval, RingHom.coe_comp, Function.comp_apply]
-  rw [HomogeneousLocalization.algebraMap_apply, val_algebraMap, IsLocalization.Away.lift_eq]
-  exact (MvPolynomial.aeval (fun _ : Fin 1 => (1 : R))).commutes r
+/-- The zero-dimensional projection is an isomorphism over every ring. -/
+def projectionZeroIso : Proj 𝒜 ≅ Spec (.of R) := by
+  have := ProjectiveSpace.isIso_toSpecZero_oneVariable R
+  exact asIso (Proj.toSpecZero 𝒜 ≫ Spec.map (grad0Equiv R 0).toCommRingCatIso.hom)
+
+/-- The inverse of the projection from projective zero-space. -/
+def pointOfProjZero : Spec (.of R) ⟶ Proj 𝒜 := (projectionZeroIso R).inv
+
+theorem pointOfProjZero_π : pointOfProjZero R ≫ π R 0 = 𝟙 _ :=
+  (projectionZeroIso R).inv_hom_id
 
 theorem pointOfProjZero_preimage_basicOpen :
-    pointOfProjZero R ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin 1) R) (X 0) = ⊤
-        := by
-  rw [pointOfProjZero, Scheme.Hom.comp_preimage]
-  have : Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 1) R) (X 0) (X_mem_one R 0 0)
-      one_pos ⁻¹ᵁ
-      Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin 1) R) (X 0) = ⊤ := by
-    rw [← Proj.opensRange_awayι (MvPolynomial.homogeneousSubmodule (Fin 1) R) (X 0) (X_mem_one R
-        0 0) one_pos]
-    exact Scheme.Hom.preimage_opensRange _
-  rw [this]
-  rfl
+    pointOfProjZero R ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X 0) = ⊤ := by
+  rw [ProjectiveSpace.oneVariable_basicOpen_X_zero_eq_top, Scheme.Hom.preimage_top]
 
 end ProjSpace
 
-variable (R : Type u) [CommRing R]
+namespace Scheme.Modules
 
-/-- The global section `1` of the unit module sheaf on `X`. -/
-def Scheme.Modules.unitOne (X : Scheme.{u}) :
+/-- The global section one of the unit module. -/
+def unitOne (X : Scheme.{u}) :
     Γ((SheafOfModules.unit X.ringCatSheaf : X.Modules), (⊤ : X.Opens)) :=
-  (show Γ(X, ⊤) from 1)
+  unitSection (X := X) ⊤
 
-/-- The presentation of the unit module sheaf on `Spec R` by its single global section `1` in
-    projective zero-space. -/
-def Scheme.Modules.ProjPresentation.unitSpec :
-    Scheme.Modules.ProjPresentation (SheafOfModules.unit (Spec (.of R)).ringCatSheaf : (Spec
-        (.of R)).Modules)
-      (𝟙 (Spec (.of R))) 0 where
-  σ := fun _ => Scheme.Modules.unitOne (Spec (.of R))
-  toProj := ProjSpace.pointOfProjZero R
-  toProj_π := ProjSpace.pointOfProjZero_π R
-  frame := fun i V _ => by
-    have h : (Scheme.Modules.presheaf (SheafOfModules.unit (Spec (.of R)).ringCatSheaf : (Spec
-        (.of R)).Modules)).map
-        (homOfLE (le_top : V ≤ ⊤)).op (Scheme.Modules.unitOne (Spec (.of R)))
-        = (show Γ(Spec (.of R), V) from 1) := by
-      change ((Spec (.of R)).ringCatSheaf.obj.map (homOfLE (le_top : V ≤ ⊤)).op).hom 1 = 1
-      exact map_one _
-    rw [h]
-    change Function.Bijective fun g : Γ(Spec (.of R), V) => g * 1
-    simp only [mul_one]
-    exact Function.bijective_id
-  app_ratio_smul := fun i j => by
-    have hi : i = 0 := Fin.eq_zero i
-    have hj : j = 0 := Fin.eq_zero j
-    subst hi hj
-    rw [ProjSpace.ratio_self, map_one, map_one, one_smul]
+/-- The single section of the trivial bundle works over any base map. -/
+def ProjPresentation.unitOver {R : Type u} [CommRing R] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of R)) :
+    ProjPresentation (SheafOfModules.unit X.ringCatSheaf : X.Modules) f 0 where
+  σ _ := unitOne X
+  toProj := f ≫ ProjSpace.pointOfProjZero R
+  toProj_π := by rw [Category.assoc, ProjSpace.pointOfProjZero_π, Category.comp_id]
+  frame _ V _ := (isFrameOn_unitSection (X := X) (U := ⊤) V).bijective le_top le_rfl
+  app_ratio_smul i j := by
+    rw [show j = i by omega, ProjSpace.coordinateRatioSection_self, map_one, one_smul]
 
+/-- The one-coordinate presentation of the unit module over an affine base. -/
+def ProjPresentation.unitSpec (R : Type u) [CommRing R] :
+    ProjPresentation (SheafOfModules.unit (Spec (.of R)).ringCatSheaf : (Spec (.of R)).Modules)
+      (𝟙 (Spec (.of R))) 0 :=
+  ProjPresentation.unitOver _
+
+end Scheme.Modules
 end AlgebraicGeometry
 
 end

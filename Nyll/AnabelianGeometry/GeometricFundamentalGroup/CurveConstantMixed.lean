@@ -1,11 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
+public import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.IrreducibleSeparablyClosed
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CurveConstantAbelianization
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ArithmeticCoverCompactification
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackComponentNaturality
@@ -22,6 +25,8 @@ public import Nyll.ProCGroups.Abelian.SigmaMixedMap
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
@@ -57,9 +62,9 @@ private theorem abelianization_kills_of_sourceIso
       (fundamentalGroupHom e.hom x t) = 1 := by
     apply hAb
     rw [TopologicalAbelianization.map_apply_mk, h, map_one, map_one]
-  let _ : (FiniteEtale.pullback e.hom).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤
-      e.symm).isEquivalence_functor
+  let _ : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let E := fundamentalGroupEquivOfPullbackEquivalence e.hom x
   apply (TopologicalAbelianization.congr E).injective
   rw [TopologicalAbelianization.congr_apply_mk, map_one]
@@ -108,7 +113,7 @@ private theorem exists_smoothProperPair_of_curveCover
   let _ : IrreducibleSpace A.left := inferInstance
   let m : A.left ⟶ Spec (.of k) := A.hom ≫ i ≫ c
   let _ : GeometricallyIrreducible m :=
-    GeometricallyIrreducible.of_irreducibleSpace_of_isAlgClosed (X := A.left) m
+    geometricallyIrreducible_of_irreducibleSpace_of_isSepClosed k A.left m
   let _ : GeometricallyConnected (A.hom ≫ i ≫ c) :=
     GeometricallyIrreducible.geometricallyConnected _
   let _ : ConnectedSpace ↑(pullback b (A.hom ≫ i ≫ c)) :=
@@ -166,7 +171,7 @@ theorem ker_le_mixedKernel_constantExtension
   let _ : GeometricallyIntegral c := geometricallyIntegral_of_isAlgClosed c
   let _ : IsIntegral (pullback b (i ≫ c)) := originalGeometricOpen_isIntegral k K c i
   let _ : GeometricallyIrreducible b :=
-    GeometricallyIrreducible.of_irreducibleSpace_of_isAlgClosed b
+    geometricallyIrreducible_of_irreducibleSpace_of_isSepClosed k _ b
   let _ : GeometricallyConnected b := GeometricallyIrreducible.geometricallyConnected b
   let _ : GeometricallyConnected f := inferInstanceAs
     (GeometricallyConnected (pullback.snd b (i ≫ c)))
@@ -240,7 +245,7 @@ theorem exists_mixedAndAbelianEquiv_constantExtension
   let _ : GeometricallyIntegral c := geometricallyIntegral_of_isAlgClosed c
   let _ : IsIntegral (pullback b (i ≫ c)) := originalGeometricOpen_isIntegral k K c i
   let _ : GeometricallyIrreducible b :=
-    GeometricallyIrreducible.of_irreducibleSpace_of_isAlgClosed b
+    geometricallyIrreducible_of_irreducibleSpace_of_isSepClosed k _ b
   let _ : GeometricallyConnected b := GeometricallyIrreducible.geometricallyConnected b
   let _ : GeometricallyConnected f := inferInstanceAs
     (GeometricallyConnected (pullback.snd b (i ≫ c)))
@@ -287,7 +292,7 @@ theorem exists_mixedAndAbelianEquiv_constantExtension_coefficientActions
     (hP : IsPullback d P (Spec.algebraMap k K) (i ≫ c))
     {Ω Λ : Type u} [Field Ω] [Field Λ] [IsSepClosed Ω]
     (x : Spec (.of Ω) ⟶ W) (y : Spec (.of Λ) ⟶ U) (r : fiber (x ≫ P) ≅ fiber y) :
-    let q := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r)).comp
+    let q := (ContinuousMonoidHom.ofClass (continuousConjAut r)).comp
       (fundamentalGroupHom P x)
     let G := Aut (fiber x)
     let H := Aut (fiber y)
@@ -303,9 +308,9 @@ theorem exists_mixedAndAbelianEquiv_constantExtension_coefficientActions
         TopologicalAbelianization.map (MixedAbelianProSigma.mk sigma) (E v)) ∧
       ∀ (a : W ⟶ W) (b : U ⟶ U), P ≫ b = a ≫ P →
         ∀ (s : fiber (x ≫ a) ≅ fiber x) (t : fiber (y ≫ b) ≅ fiber y),
-        let h := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+        let h := (ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
           (fundamentalGroupHom a x)
-        let h' := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        let h' := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom b y)
         (∀ v, E (TopologicalAbelianization.map h v) = TopologicalAbelianization.map h' (E v)) ∧
         ∃ z, ∀ v, e (MixedAbelianProSigma.map sigma h v) =
@@ -318,9 +323,9 @@ theorem exists_mixedAndAbelianEquiv_constantExtension_coefficientActions
   let _ : GeometricallyIntegral c := geometricallyIntegral_of_isAlgClosed c
   let _ : IsIntegral (Limits.pullback (Spec.algebraMap k K) (i ≫ c)) :=
     originalGeometricOpen_isIntegral k K c i
-  let F := MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u})
-    ⊤ J.symm
-  let _ : (FiniteEtale.pullback J.hom).IsEquivalence := F.isEquivalence_functor
+  let _ : (FiniteEtale.pullback J.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let L := fundamentalGroupEquivOfPullbackEquivalence J.hom x
   obtain ⟨e₀, E₀, he₀, hE₀, _⟩ :=
     exists_mixedAndAbelianEquiv_constantExtension sigma k K c i x₀

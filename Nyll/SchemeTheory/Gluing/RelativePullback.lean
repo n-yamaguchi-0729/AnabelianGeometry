@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2021 Andrew Yang. All rights reserved.
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Andrew Yang, Naganori Yamaguchi (assisted by OpenAI Codex)
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -10,15 +9,14 @@ module
 public import Nyll.SchemeTheory.Gluing.RelativeOverlap
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
+public import Nyll.SchemeTheory.Gluing.CoefficientCover
 
 /-!
 # Scheme gluing after actual pullback equations
 
 Once the diagonal and triple relations have been proved after a base
 change, the transported cartesian overlap maps form actual scheme gluing
-data. The triple comparison construction adapts `GlueData.mapGlueData`:
-https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/CategoryTheory/GlueData.lean
-
+data. We construct the cyclic map by its two overlap projections.
 The inverse-limit consumer supplies both relations using actual eventual
 equality, with no equality-reflection assumption on the limit projection.
 -/
@@ -32,20 +30,6 @@ universe u
 open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme.Cover
-
-/-- The native pullback of a morphism over the base is cartesian over its
-original underlying morphism. -/
-theorem relativePullback_map_isPullback
-    {B B' : Scheme.{u}} (ψ : B' ⟶ B) {A C : Over B} (m : A ⟶ C) :
-    IsPullback ((Over.pullback ψ).map m).left (pullback.fst A.hom ψ)
-      (pullback.fst C.hom ψ) m.left := by
-  refine IsPullback.of_right ?_ ?_ (IsPullback.of_hasPullback C.hom ψ).flip
-  · have h₁ : ((Over.pullback ψ).map m).left ≫ pullback.snd C.hom ψ =
-        pullback.snd A.hom ψ := ((Over.pullback ψ).map m).w
-    have h₂ : m.left ≫ C.hom = A.hom := m.w
-    rw [h₁, h₂]
-    exact (IsPullback.of_hasPullback A.hom ψ).flip
-  · exact pullback.lift_fst _ _ _
 
 variable {B S B' : Scheme.{u}} (𝒰 : S.OpenCover)
 variable (A : 𝒰.I₀ → Over B) (V : 𝒰.I₀ × 𝒰.I₀ → Over B)
@@ -77,7 +61,7 @@ def relativeGlueDataOfPullbackEquations : Scheme.GlueData.{u} := by
     have : IsOpenImmersion (d i j).left :=
       relativeOverlapInclusion_isOpenImmersion 𝒰 A V d y ℓ hV i j
     exact MorphismProperty.of_isPullback (P := @IsOpenImmersion)
-      (relativePullback_map_isPullback ψ (d i j)).flip inferInstance
+      (overCoefficientPullback_isPullback ψ (d i j)).flip inferInstance
   have hd (i : 𝒰.I₀) : F.map (t i i) = 𝟙 (F.obj (V (i, i))) :=
     congrArg (fun m ↦ (Over.forget B').map m) (hdiag i)
   have hc (i j k : 𝒰.I₀) :
@@ -86,6 +70,18 @@ def relativeGlueDataOfPullbackEquations : Scheme.GlueData.{u} := by
           relativeTripleTransition 𝒰 A V d y ℓ hV t ht k i j) =
         𝟙 (F.obj (relativeTriple 𝒰 A V d i j k)) :=
     congrArg (fun m ↦ (Over.forget B').map m) (hcycle i j k)
+  let cmp (i j k : 𝒰.I₀) := PreservesPullback.iso F (d i j) (d i k)
+  let turn (i j k : 𝒰.I₀) := F.map (relativeTripleTransition 𝒰 A V d y ℓ hV t ht i j k)
+  let rotate (i j k : 𝒰.I₀) :=
+    pullback.lift (f := F.map (d j k)) (g := F.map (d j i))
+      ((cmp i j k).inv ≫ turn i j k ≫ F.map (pullback.fst (d j k) (d j i)))
+      ((cmp i j k).inv ≫ turn i j k ≫ F.map (pullback.snd (d j k) (d j i)))
+      (by simp only [Category.assoc, ← F.map_comp, pullback.condition])
+  have rotate_cmp (i j k : 𝒰.I₀) :
+      (cmp i j k).hom ≫ rotate i j k = turn i j k ≫ (cmp j k i).hom := by
+    apply pullback.hom_ext <;>
+      simp only [rotate, Category.assoc, pullback.lift_fst, pullback.lift_snd,
+        Iso.hom_inv_id_assoc, cmp, PreservesPullback.iso_hom_fst, PreservesPullback.iso_hom_snd]
   exact
     { J := 𝒰.I₀
       U := fun i ↦ F.obj (A i)
@@ -95,34 +91,20 @@ def relativeGlueDataOfPullbackEquations : Scheme.GlueData.{u} := by
       f_id := fun i ↦ inferInstanceAs (IsIso (F.map (d i i)))
       t := fun i j ↦ F.map (t i j)
       t_id := hd
-      t' := fun i j k ↦
-        (PreservesPullback.iso F (d i j) (d i k)).inv ≫
-          F.map (relativeTripleTransition 𝒰 A V d y ℓ hV t ht i j k) ≫
-            (PreservesPullback.iso F (d j k) (d j i)).hom
+      t' := rotate
       t_fac := by
         intro i j k
-        rw [Category.assoc, Category.assoc, PreservesPullback.iso_hom_snd,
-          ← F.map_comp, relativeTripleTransition_fac, F.map_comp,
-          ← Category.assoc, PreservesPullback.iso_inv_fst]
+        rw [← cancel_epi (cmp i j k).hom, ← Category.assoc, rotate_cmp]
+        dsimp only [cmp, turn]
+        rw [Category.assoc, PreservesPullback.iso_hom_snd, ← F.map_comp,
+          relativeTripleTransition_fac, F.map_comp, ← Category.assoc
+            (PreservesPullback.iso F (d i j) (d i k)).hom, PreservesPullback.iso_hom_fst]
       cocycle := by
         intro i j k
-        simp only [Category.assoc, Iso.hom_inv_id_assoc,
-          ← CategoryTheory.Functor.map_comp_assoc, hc, Category.id_comp, Iso.inv_hom_id]
+        rw [← cancel_epi (cmp i j k).hom]
+        simp only [reassoc_of% (rotate_cmp i j k),
+          reassoc_of% (rotate_cmp j k i), rotate_cmp k i j, Category.comp_id]
+        simp only [turn, ← CategoryTheory.Functor.map_comp_assoc, hc, Category.id_comp]
       f_open := hopen }
-
-/-- The glued charts are the actual pullbacks of the original local models. -/
-theorem relativeGlueDataOfPullbackEquations_U (i : 𝒰.I₀) :
-    (relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle).U i =
-      (relativeRecoveryFunctor ψ).obj (A i) := rfl
-
-/-- The glued overlap inclusions are the actual pulled-back inclusions. -/
-theorem relativeGlueDataOfPullbackEquations_f (i j : 𝒰.I₀) :
-    (relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle).f i j =
-      (relativeRecoveryFunctor ψ).map (d i j) := rfl
-
-/-- The glued transition maps are the actual pulled-back transitions. -/
-theorem relativeGlueDataOfPullbackEquations_t (i j : 𝒰.I₀) :
-    (relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle).t i j =
-      (relativeRecoveryFunctor ψ).map (t i j) := rfl
 
 end AlgebraicGeometry.Scheme.Cover

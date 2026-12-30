@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,6 +29,10 @@ Restriction of the actual unit sheaf is the actual unit sheaf.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (overSmallEtaleEquivalence)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 universe u
 open CategoryTheory Limits AlgebraicGeometry
@@ -56,7 +60,7 @@ instance etaleAbelianRestriction_preservesFiniteLimits :
     change PreservesLimitsOfShape K
       (sheafToPresheaf X.smallEtaleTopology AddCommGrpCat.{u} ⋙
         (Functor.whiskeringLeft U.Etaleᵒᵖ X.Etaleᵒᵖ AddCommGrpCat.{u}).obj
-          (etalePostcompose f).op)
+          (smallEtaleCompose f).op)
     infer_instance
   exact preservesLimitsOfShape_of_reflects_of_preserves
     (etaleRestriction f AddCommGrpCat.{u})
@@ -78,21 +82,18 @@ def etaleRestrictionMultiplicativeGroupIso :
   (fullyFaithfulSheafToPresheaf U.smallEtaleTopology AddCommGrpCat.{u}).preimageIso
     (Iso.refl _)
 
-/-- The actual abelian restriction of a short exact sequence is short exact. -/
-theorem etaleRestriction_shortExact
-    (S : ShortComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))
-    (hS : S.ShortExact) :
-    (S.map (etaleRestriction f AddCommGrpCat.{u})).ShortExact :=
-  hS.map_of_exact _
-
 section SliceCohomology
 
 variable {Y : Scheme.{u}} (V : Y.Etale)
 
 instance etaleOverAbelianHasSheafify :
     HasSheafify (Y.smallEtaleTopology.over V) AddCommGrpCat.{u} :=
-  (etaleSliceEquiv V).hasSheafify (Y.smallEtaleTopology.over V)
+  (overSmallEtaleEquivalence V).hasSheafify (Y.smallEtaleTopology.over V)
     V.left.smallEtaleTopology AddCommGrpCat.{u}
+
+local instance smallEtaleGrothendieck (S : Scheme.{u}) :
+    IsGrothendieckAbelian.{u} (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) :=
+  Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology.{u, u + 1, u} S AddCommGrpCat.{u}
 
 instance etaleOverAbelianGrothendieck :
     IsGrothendieckAbelian.{u}
@@ -134,7 +135,7 @@ def etaleSliceAbelianConstantIso :
         (etaleSliceAbelianSheafEquivalence V).toAdjunction).leftAdjointUniq
     (constantSheafAdj V.left.smallEtaleTopology AddCommGrpCat.{u}
       ((Over.mkIdTerminal (X := V)).isTerminalObj
-        (etaleSliceEquiv V).functor (Over.mk (𝟙 V))))
+        (overSmallEtaleEquivalence V).functor (Over.mk (𝟙 V))))
 
 /-- Actual derived cohomology is unchanged by the equivalence of the localized
 site with the small étale site of its structural scheme. -/
@@ -145,12 +146,12 @@ def etaleSliceAbelianCohomologyEquiv
   let E := etaleSliceAbelianSheafEquivalence V
   let Z := (constantSheaf (Y.smallEtaleTopology.over V) AddCommGrpCat.{u}).obj
     (AddCommGrpCat.of (ULift.{u} ℤ))
-  let eUnit := ((Abelian.extFunctor n).obj (Opposite.op Z)).mapIso (E.unitIso.app F)
+  let eUnit := ((Abelian.extFunctor.{u} n).obj (Opposite.op Z)).mapIso (E.unitIso.app F)
   let eConst := (etaleSliceAbelianConstantIso V).app
     (AddCommGrpCat.of (ULift.{u} ℤ))
-  let eExt := ((Abelian.extFunctor n).mapIso eConst.symm.op).app (E.functor.obj F)
+  let eExt := ((Abelian.extFunctor.{u} n).mapIso eConst.symm.op).app (E.functor.obj F)
   exact eUnit.addCommGroupIsoToAddEquiv.trans
-    (E.toAdjunction.extEquiv.symm.trans eExt.addCommGroupIsoToAddEquiv)
+    (E.toAdjunction.extEquiv.{u, u}.symm.trans eExt.addCommGroupIsoToAddEquiv)
 
 /-- Evaluation of the actual cohomology presheaf at an étale object is the
 actual derived cohomology on that scheme, with the restricted sheaf. -/

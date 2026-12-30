@@ -8,6 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.GenericMixedFiniteSpecializationCriterion
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildProSigmaImage
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # The tame mixed specialization kernel over a marked complete DVR -/
 
@@ -21,8 +22,6 @@ open EtaleFundamentalGroups.Kummer EtaleFundamentalGroups.Tame NeronModelInfra G
 open ProCGroups ProCGroups.Abelian ProCGroups.ProC MixedAbelianProSigma
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {E L : Type} [Field E] [CharZero E] [Field L] [IsAlgClosed L] [Algebra E L]
   (R : ValuationSubring E) [IsDiscreteValuationRing R] [HenselianLocalRing R]
@@ -69,7 +68,7 @@ theorem exists_markedCompleteDVR_tameMixedSpecialization_finiteCriterion
     let m₀ : G →ₜ* Δ := ⟨QuotientGroup.mk' (kernel sigma G), QuotientGroup.continuous_mk⟩
     let q := tameProjection M.toBase j y
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let Δη := MixedAbelianProSigma.Quotient (G := Aut (fiber x)) sigma
     let mη : Aut (fiber x) →ₜ* Δη :=
@@ -94,11 +93,8 @@ theorem exists_markedCompleteDVR_tameMixedSpecialization_finiteCriterion
     rw [Scheme.Opens.range_ι, hO, compl_compl, ← I.range_subschemeι] at hbd
     obtain ⟨_, z, _⟩ := hbd
     exact ⟨z⟩
-  let : GeometricallyConnected c := by
-    constructor
-    intro K _ z Z fst snd hPB
-    let : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral z fst snd hPB
-    infer_instance
+  let : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   have hq : Function.Surjective q := tameProjection_surjective M.toBase j y
   have hWild (Q : Type 1) [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
       [Finite Q] [DiscreteTopology Q] (z : Aut (fiber y) →ₜ* Q)

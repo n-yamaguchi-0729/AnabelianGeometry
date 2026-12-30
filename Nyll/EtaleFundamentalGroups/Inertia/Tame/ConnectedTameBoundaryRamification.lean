@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TameBoundaryRamification
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TameGaloisDomination
+public import Nyll.EtaleFundamentalGroups.Tame.TameGaloisDomination
 public import Nyll.AlgebraicCurves.Models.Ramification.NormalizationIndexDescent
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteEtaleFunctionFieldTower
 
@@ -32,7 +32,7 @@ local instance connectedOpenDominant {X U : Scheme} [IsIntegral X] [IsIntegral U
     (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=
   ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- The original boundary normalization of any connected tame cover has
 prime-to-characteristic indices; Galois domination and index divisibility are supplied. -/
@@ -46,7 +46,8 @@ theorem connected_original_boundary_ramification_coprime_of_isTame
     (p : ℕ) [Fact p.Prime] [CharP k p] :
     let _ : IsDominant j :=
       ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
-    let _ : IsDominant (U.fromSpecStalk (genericPoint U)) := genericSourceDominant U
+    let _ : IsDominant (U.fromSpecStalk (genericPoint U)) :=
+      AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
     let A := X.presheaf.stalk x
     let _ : Algebra A U.functionField :=
       genericFieldSourceStalkAlgebra (L := U.functionField) (U.fromSpecStalk (genericPoint U) ≫ j) x
@@ -56,7 +57,7 @@ theorem connected_original_boundary_ramification_coprime_of_isTame
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap A U.functionField)).toAlgebra
     ∀ (q : Ideal (integralClosure A W.left.functionField)) [q.IsMaximal],
-      p.Coprime ((IsLocalRing.maximalIdeal A).ramificationIdx' q) := by
+      p.Coprime (q.ramificationIdx A) := by
   intro domJ domSource A alg hIntegral algW algAW q hq
   have : IsDiscreteValuationRing A :=
     SmoothOfRelativeDimension.isDiscreteValuationRing_stalk_of_isClosed c x hx

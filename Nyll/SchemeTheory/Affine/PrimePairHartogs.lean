@@ -34,7 +34,7 @@ universe u v
 larger open, because the defining global section acts injectively there. -/
 theorem exists_restrict_eq_pow_mul_of_basicOpen_le
     (X : Scheme.{u}) [IsAffine X] (U : X.Opens)
-    (hU : IsCompact U.1) (hU' : IsQuasiSeparated U.1)
+    (hU : IsCompact U.carrier) (hU' : IsQuasiSeparated U.carrier)
     (r : Γ(X, ⊤)) (hr : r ∈ nonZeroDivisors Γ(X, ⊤))
     (hRU : X.basicOpen r ≤ U) (s : Γ(X, U)) :
     ∃ (a : Γ(X, ⊤)) (n : ℕ),
@@ -72,7 +72,7 @@ theorem restrict_bijective_of_primePair
     (X : Scheme.{u}) [IsAffine X]
     [Algebra R Γ(X, ⊤)] [Module.Flat R Γ(X, ⊤)]
     {x y : R} (hx : Prime x) (hy : y ≠ 0) (hxy : ¬x ∣ y)
-    (U : X.Opens) (hU : IsCompact U.1) (hU' : IsQuasiSeparated U.1)
+    (U : X.Opens) (hU : IsCompact U.carrier) (hU' : IsQuasiSeparated U.carrier)
     (hxU : X.basicOpen (algebraMap R Γ(X, ⊤) x) ≤ U)
     (hyU : X.basicOpen (algebraMap R Γ(X, ⊤) y) ≤ U) :
     Function.Bijective (X.presheaf.map (homOfLE (show U ≤ ⊤ from le_top)).op) := by

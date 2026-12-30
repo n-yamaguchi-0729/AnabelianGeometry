@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,6 +75,6 @@ theorem invariantSubmoduleTopRep_action_continuous [TopologicalSpace G]
       (invariantSubmoduleTopRep R G X W hW).ρ gw.1 gw.2) :=
   Continuous.subtype_mk
     (hX.comp (continuous_fst.prodMk
-      (continuous_subtype_val.comp continuous_snd))) _
+      (continuous_subtypeVal.comp continuous_snd))) _
 
 end TopRep

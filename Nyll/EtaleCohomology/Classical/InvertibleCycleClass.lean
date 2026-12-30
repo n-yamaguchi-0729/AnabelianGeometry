@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,6 +38,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Abelian Limits Opposite
 open Scheme.Modules
 
@@ -69,9 +71,9 @@ theorem invertibleModuleGenericUnitH0_iso
   let hT := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
   let ev : Sheaf.H.{u} (etaleGenericUnitQuotient X) 0 →+
-      (etaleGenericUnitQuotient X).obj.obj (op ((zariskiToEtale X).obj U)) :=
+      (etaleGenericUnitQuotient X).obj.obj (op ((opensToEtale X).obj U)) :=
     ((etaleGenericUnitQuotient X).obj.map
-      (hT.from ((zariskiToEtale X).obj U)).op).hom.comp
+      (hT.from ((opensToEtale X).obj U)).op).hom.comp
         (Sheaf.H.equiv₀.{u} (etaleGenericUnitQuotient X) hT).toAddMonoidHom
   change ev (invertibleModuleGenericUnitH0 hN) = ev (m + invertibleModuleGenericUnitH0 hM)
   have hsecN : ev (invertibleModuleGenericUnitH0 hN) =
@@ -81,11 +83,11 @@ theorem invertibleModuleGenericUnitH0_iso
       invertibleFrameGenericUnitQuotient hM U s hs :=
     invertibleModuleGenericUnitH0_section hM U s hs
   have himage : ev m = genericPointRationalUnitQuotientSection X
-      ((zariskiToEtale X).obj U) (Additive.ofMul a) :=
-    genericPointUnitQuotientH0_section X (Additive.ofMul a) ((zariskiToEtale X).obj U)
-  let q := genericPointRationalUnitQuotientHom X ((zariskiToEtale X).obj U)
+      ((opensToEtale X).obj U) (Additive.ofMul a) :=
+    genericPointUnitQuotientH0_section X (Additive.ofMul a) ((opensToEtale X).obj U)
+  let q := genericPointRationalUnitQuotientHom X ((opensToEtale X).obj U)
   have hq : invertibleFrameGenericUnitQuotient hN U (e.hom.app U s) (hs.map_iso e) =
-      genericPointRationalUnitQuotientSection X ((zariskiToEtale X).obj U)
+      genericPointRationalUnitQuotientSection X ((opensToEtale X).obj U)
         (Additive.ofMul a) + invertibleFrameGenericUnitQuotient hM U s hs :=
     (congrArg (fun b : X.functionFieldˣ => q (Additive.ofMul b)) hunit).trans
       (map_add q (Additive.ofMul a) (Additive.ofMul (hM.frameRationalUnit U s hs)))
@@ -93,8 +95,20 @@ theorem invertibleModuleGenericUnitH0_iso
     (hq.trans
       ((congrArg₂
         (fun v w : (etaleGenericUnitQuotient X).obj.obj
-          (op ((zariskiToEtale X).obj U)) => v + w) himage.symm hsecM.symm).trans
+          (op ((opensToEtale X).obj U)) => v + w) himage.symm hsecM.symm).trans
         (ev.map_add m (invertibleModuleGenericUnitH0 hM)).symm))
+
+omit [IsIntegral X] in
+/-- The connecting map kills the image of the preceding map in every degree. -/
+theorem boundary_map_zero
+    {S : ShortComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})} (hS : S.ShortExact)
+    (n : ℕ) (b : Sheaf.H.{u} S.X₂ n) :
+    Sheaf.H.δ hS n (n + 1) rfl (Sheaf.H.map S.g n b) = 0 := by
+  have hz : AddCommGrpCat.ofHom (Sheaf.H.map S.g n) ≫
+      AddCommGrpCat.ofHom (Sheaf.H.δ hS n (n + 1) rfl) = 0 :=
+    (Sheaf.H.longSequence_exact hS n (n + 1) rfl).zero 1
+  have he := ConcreteCategory.congr_hom hz b
+  exact he
 
 /-- The original generic-unit boundary vanishes on the original
 image of every global rational unit. -/
@@ -102,15 +116,8 @@ theorem genericPointUnitH0_boundary_zero (a : Additive X.functionFieldˣ) :
     Sheaf.H.δ (etaleGenericUnitShortComplex_shortExact X) 0 1 rfl
       (Sheaf.H.map (etaleGenericUnitShortComplex X).g 0
         ((genericPointUnitsH0Equiv X).symm a)) = 0 := by
-  let S := etaleGenericUnitShortComplex X
-  have hS : S.ShortExact := etaleGenericUnitShortComplex_shortExact X
-  let b : Sheaf.H.{u} S.X₂ 0 := (genericPointUnitsH0Equiv X).symm a
-  change (b.comp (Ext.mk₀ S.g) (add_zero 0)).comp hS.extClass (zero_add 1) = 0
-  exact (Ext.comp_assoc_of_second_deg_zero b (Ext.mk₀ S.g) hS.extClass
-    (zero_add 1)).trans
-      ((congrArg
-        (fun q : Ext.{u} S.X₂ S.X₁ 1 => b.comp q (zero_add 1))
-        hS.comp_extClass).trans (Ext.comp_zero b S.X₁ 1 1 (zero_add 1)))
+  exact boundary_map_zero (etaleGenericUnitShortComplex_shortExact X) 0
+    ((genericPointUnitsH0Equiv X).symm a)
 
 /-- The actual native H¹(Gm) class of the original line bundle. -/
 def invertibleModuleMultiplicativeGroupH1 (hM : IsInvertible M) :
@@ -172,7 +179,7 @@ theorem invertibleModuleGenericUnitH0_of_globalFrame
   refine ⟨⊤, trivial, ?_⟩
   exact (invertibleModuleGenericUnitH0_section hM ⊤ s hs).trans
     (genericPointUnitQuotientH0_section X
-      (Additive.ofMul (hM.frameRationalUnit ⊤ s hs)) ((zariskiToEtale X).obj ⊤)).symm
+      (Additive.ofMul (hM.frameRationalUnit ⊤ s hs)) ((opensToEtale X).obj ⊤)).symm
 
 /-- The original native class vanishes for an actual globally framed
 line bundle. -/

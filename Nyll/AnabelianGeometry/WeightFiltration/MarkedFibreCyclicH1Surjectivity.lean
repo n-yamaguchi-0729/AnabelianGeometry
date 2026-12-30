@@ -24,8 +24,6 @@ open scoped BigOperators
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- On an original marked fibre, lifting all balanced residue vectors and
 the unramified classes lifts every finite cyclic class. The same statement
 applies to the geometric generic and closed fibres. -/
@@ -43,9 +41,9 @@ theorem marked_constantCohomologyPullback_cyclic_surjective_of_residues
     (eBC : B ≅ AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) K)))
     (hProper : Function.Surjective (constantCohomologyPullback z B 1))
     (hResidues : ∀ ρ : ι → ZMod (n : ℕ), ∑ i, ρ i = 0 →
-      ∃ a : Sheaf.H ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
+      ∃ a : Sheaf.H.{0} ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
         ∀ i, finiteResidue M n j hj hn x
-          (Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map eBC.hom) 1
+          (Sheaf.H.map.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map eBC.hom) 1
             (constantCohomologyPullback g B 1 a)) (v i) = ρ i) :
     Function.Surjective
       (constantCohomologyPullback g (AddCommGrpCat.of (ZMod (n : ℕ))) 1) := by
@@ -54,7 +52,7 @@ theorem marked_constantCohomologyPullback_cyclic_surjective_of_residues
   let eAC : A ≅ C := (primeToRootsCoordinate K ⟨n, hn⟩).toAddCommGrpIso
   let eAB : A ≅ B := eAC ≪≫ eBC.symm
   let H (Y : Scheme) := constantSheaf Y.smallEtaleTopology AddCommGrpCat ⋙
-    Sheaf.functorH Y.smallEtaleTopology 1
+    Sheaf.functorH.{0} Y.smallEtaleTopology 1
   let E := ((H X).mapIso eAC).addCommGroupIsoToAddEquiv
   intro a₀
   let b : FiniteKummerH1 K X n := E a₀
@@ -66,7 +64,7 @@ theorem marked_constantCohomologyPullback_cyclic_surjective_of_residues
     (eBoundary.sum_comp (residue b)).trans (sum_finiteResidue_eq_zero M n j hj hn x b)
   obtain ⟨a, ha⟩ := hResidues ρ hρ
   have hres : residue b = residue
-      (Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map eBC.hom) 1
+      (Sheaf.H.map.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map eBC.hom) 1
         (constantCohomologyPullback g B 1 a)) := by
     funext w
     obtain ⟨i, rfl⟩ := hv.2 w
@@ -74,17 +72,18 @@ theorem marked_constantCohomologyPullback_cyclic_surjective_of_residues
   obtain ⟨a', ha'⟩ :=
     exists_relativeKummerClass_lift_of_matchedResidues
       M n hn j hj x g q z hSq B eBC hProper a b hres
-  let aA := Sheaf.H.map ((constantSheaf U.smallEtaleTopology AddCommGrpCat).map eAB.inv) 1 a'
+  let aA := Sheaf.H.map.{0} ((constantSheaf U.smallEtaleTopology AddCommGrpCat).map eAB.inv) 1 a'
   have hA :
-      Sheaf.H.map ((constantSheaf U.smallEtaleTopology AddCommGrpCat).map eAB.hom) 1 aA = a' := by
+      Sheaf.H.map.{0} ((constantSheaf U.smallEtaleTopology AddCommGrpCat).map eAB.hom) 1 aA =
+        a' := by
     let E₀ := (constantSheaf U.smallEtaleTopology AddCommGrpCat).mapIso eAB
-    have h := congrArg (fun f ↦ Sheaf.H.map f 1 a') E₀.inv_hom_id
+    have h := congrArg (fun f ↦ Sheaf.H.map.{0} f 1 a') E₀.inv_hom_id
     exact (Sheaf.H.map_comp_apply E₀.inv E₀.hom a').symm.trans
       (h.trans (Sheaf.H.map_id_apply a'))
   refine ⟨aA, E.injective ?_⟩
   have hcomp : eAB.hom ≫ eBC.hom = eAC.hom := by
     simp only [eAB, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  change Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map eAC.hom) 1
+  change Sheaf.H.map.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map eAC.hom) 1
     (constantCohomologyPullback g A 1 aA) = b
   rw [← hcomp, Functor.map_comp, Sheaf.H.map_comp_apply,
     constantCohomologyPullback_naturality g A B eAB.hom, hA]

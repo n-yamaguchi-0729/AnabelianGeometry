@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,6 +10,7 @@ public import Nyll.EtaleCohomology.Classical.CupTwoStepExtension
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
+import StacksFrontier.Algebra.Homology.DerivedCategory.Ext.ExtensionClassesBaerSum
 
 /-!
 # Actual pushout representatives of connecting classes
@@ -43,33 +44,16 @@ theorem inl_projection (S : ShortComplex C) {F : C} (k : S.X₁ ⟶ F) :
     pushout.inl S.f k ≫ projection S k = S.g :=
   pushout.inl_desc S.g 0 _
 
-theorem inr_projection (S : ShortComplex C) {F : C} (k : S.X₁ ⟶ F) :
-    pushout.inr S.f k ≫ projection S k = 0 :=
-  pushout.inr_desc S.g 0 _
-
 /-- The original coefficient object is the actual kernel of the
 pushout quotient. -/
 def sequence (S : ShortComplex C) {F : C} (k : S.X₁ ⟶ F) : ShortComplex C :=
-  ShortComplex.mk (pushout.inr S.f k) (projection S k) (inr_projection S k)
+  ShortComplex.mk (pushout.inr S.f k) (projection S k) (pushout.inr_desc S.g 0 _)
 
-/-- Exactness follows from the original cokernel universal property
-and the actual pushout universal property. -/
+/-- The canonical sequence is the pushout extension of Stacks 06XV. -/
 theorem shortExact (S : ShortComplex C) (hS : S.ShortExact)
     {F : C} (k : S.X₁ ⟶ F) : (sequence S k).ShortExact := by
-  have : Mono S.f := hS.mono_f
-  have : Epi S.g := hS.epi_g
-  have hmono : Mono (pushout.inr S.f k) := Abelian.mono_pushout_of_mono_f S.f k
-  have hepi : Epi (projection S k) := epi_of_epi_fac (inl_projection S k)
-  refine { exact := ?_, mono_f := hmono, epi_g := hepi }
-  apply (sequence S k).exact_of_g_is_cokernel
-  refine CokernelCofork.IsColimit.ofπ' (projection S k) (inr_projection S k) ?_
-  intro W t ht
-  have hft : S.f ≫ (pushout.inl S.f k ≫ t) = 0 := by
-    rw [← Category.assoc, pushout.condition, Category.assoc, ht, comp_zero]
-  refine ⟨hS.exact.desc (pushout.inl S.f k ≫ t) hft, ?_⟩
-  apply pushout.hom_ext
-  · rw [← Category.assoc, inl_projection, hS.exact.g_desc]
-  · rw [← Category.assoc, inr_projection, zero_comp, ht]
+  let E : CategoryTheory.Abelian.Extension S.X₃ S.X₁ := ⟨S.X₂, S.f, S.g, S.zero, hS⟩
+  exact (E.pushout k).shortExact
 
 /-- The same actual pushout square is a morphism of short complexes. -/
 def morphism (S : ShortComplex C) {F : C} (k : S.X₁ ⟶ F) :

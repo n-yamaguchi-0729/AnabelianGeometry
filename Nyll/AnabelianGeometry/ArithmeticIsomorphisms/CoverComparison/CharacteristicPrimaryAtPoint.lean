@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoPrimeSetArithmeticPrimary
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.CharacteristicPrimaryCompactification
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimaryCompactification
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceBasePointComparison
 
 /-! # Characteristic-primary compactification at a specified geometric point -/
@@ -21,8 +21,6 @@ open AlgebraicGeometry.FiniteEtale ProCGroups ProCGroups.Abelian
 open ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace EtaleFundamentalGroups.Tame
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The intrinsic characteristic-primary compactification isomorphism at
 the specified point of the original open curve. -/

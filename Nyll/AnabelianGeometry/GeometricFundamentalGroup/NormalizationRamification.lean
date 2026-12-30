@@ -94,7 +94,7 @@ theorem ramificationIndex_eq_one_of_etale_integralClosure
     congrArg ValuationSubring.toSubring
       (Place.toValuationSubring_eq_of_restrict_eq (w := w) (v := v) rfl)
   let e : w.toValuationSubring ≃ₐ[v.toValuationSubring] S :=
-    AlgEquiv.ofRingEquiv (f := RingEquiv.subringCongr hring) fun _ => Subtype.ext rfl
+    AlgEquiv.ofCommutes (e := RingEquiv.subringCongr hring) fun _ => Subtype.ext rfl
   have finiteTypeW : Algebra.EssFiniteType v.toValuationSubring w.toValuationSubring :=
     Algebra.EssFiniteType.of_surjective e.symm.toAlgHom e.symm.surjective
   have unramifiedW : Algebra.FormallyUnramified v.toValuationSubring w.toValuationSubring :=

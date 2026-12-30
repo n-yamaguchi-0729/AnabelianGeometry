@@ -1,142 +1,30 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_PresheafOfModules_PullbackMonoidal.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Monoidal
-public import Mathlib.Algebra.Category.ModuleCat.Presheaf.PushforwardZeroMonoidal
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
-public import Mathlib.Tactic.CategoryTheory.Reassoc
-public import Mathlib.Tactic.Ext
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
+public import Mathlib.CategoryTheory.Limits.Final
+public import StacksFrontier.Algebra.Category.ModuleCat.Sheaf.PullbackMonoidal
 
-/-!
-# Monoidal pullback of module presheaves
+/-! # Strong monoidality for finite-product preserving inverse image
 
-Restriction of scalars, free module presheaves, and free representables provide the tensor
-and unit comparisons for module-presheaf pullback. Preservation of finite products on the
-base category makes these pullback comparisons invertible.
+Use the Stacks unit and tensor comparisons. The tensor calculation is made
+on a limiting binary fan, so it can be repeated on its image without a
+change of chosen products. Free representables then detect invertibility.
 -/
 
 @[expose] public section
 
-universe v u v₁ u₁ v₂ u₂
+universe u u₁ v₁ u₂ v₂
 
-open CategoryTheory MonoidalCategory Limits Functor.LaxMonoidal Functor.OplaxMonoidal
-
-local instance PresheafOfModules.PullbackMonoidal.commRingAt {E : Type u₁} [Category.{v₁} E]
-    (T : Eᵒᵖ ⥤ CommRingCat.{u}) (X : Eᵒᵖ) :
-    CommRing ((T ⋙ forget₂ CommRingCat RingCat).obj X) :=
-  inferInstanceAs (CommRing (T.obj X))
-
-local instance PresheafOfModules.PullbackMonoidal.moduleAt {E : Type u₁} [Category.{v₁} E]
-    (T : Eᵒᵖ ⥤ CommRingCat.{u})
-    (M : PresheafOfModules.{u} (T ⋙ forget₂ CommRingCat RingCat)) (X : Eᵒᵖ) :
-    Module (T.obj X) (M.obj X) := (M.obj X).isModule
-
-namespace PresheafOfModules
-
-section restrictScalars
-
-variable {C : Type u₁} [Category.{v₁} C] {R S : Cᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ R)
-
-/-- The morphism of underlying ring presheaves induced by the commutative-ring presheaf morphism. -/
-abbrev ringCatHom : S ⋙ forget₂ CommRingCat RingCat ⟶ R ⋙ forget₂ CommRingCat RingCat :=
-  Functor.whiskerRight φ (forget₂ CommRingCat RingCat)
-
-/-- Restriction of scalars along the component ring homomorphism at `U`. -/
-noncomputable abbrev restrictScalarsAt (U : Cᵒᵖ) : ModuleCat.{u} (R.obj U) ⥤ ModuleCat.{u} (S.obj U)
-  :=
-  ModuleCat.restrictScalars (φ.app U).hom
-
-/-- The tensor-unit comparison for restriction of scalars on module presheaves. -/
-noncomputable def restrictScalarsε :
-    𝟙_ (PresheafOfModules.{u} (S ⋙ forget₂ _ _)) ⟶
-      (restrictScalars (ringCatHom φ)).obj (𝟙_ (PresheafOfModules.{u} (R ⋙ forget₂ _ _))) where
-  app U := ε (restrictScalarsAt φ U)
-  naturality {U V} i := by
-    refine ModuleCat.hom_ext (LinearMap.ext fun (s : S.obj U) => ?_)
-    change ε (restrictScalarsAt φ V) (S.map i s) = R.map i (ε (restrictScalarsAt φ U) s)
-    erw [ModuleCat.restrictScalars_η, ModuleCat.restrictScalars_η]
-    exact ConcreteCategory.congr_hom (φ.naturality i) s
-
-/-- The tensor-product comparison for restriction of scalars on module presheaves. -/
-noncomputable def restrictScalarsμ (M N : PresheafOfModules.{u} (R ⋙ forget₂ _ _)) :
-    (restrictScalars (ringCatHom φ)).obj M ⊗ (restrictScalars (ringCatHom φ)).obj N ⟶
-      (restrictScalars (ringCatHom φ)).obj (M ⊗ N) where
-  app U := μ (restrictScalarsAt φ U) (M.obj U) (N.obj U)
-  naturality {U V} i := by
-    apply ModuleCat.MonoidalCategory.tensor_ext
-    intro m n
-    have hS := PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul
-      (M₁ := (restrictScalars (ringCatHom φ)).obj M)
-      (M₂ := (restrictScalars (ringCatHom φ)).obj N) i m n
-    have hR := PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul
-      (M₁ := M) (M₂ := N) i m n
-    have hU := ModuleCat.restrictScalars_μ_tmul (φ.app U).hom (M.obj U) (N.obj U) m n
-    have hV := ModuleCat.restrictScalars_μ_tmul (φ.app V).hom (M.obj V) (N.obj V)
-      (M.map i m) (N.map i n)
-    exact ((congrArg (μ (restrictScalarsAt φ V) (M.obj V) (N.obj V)) hS).trans hV).trans
-      ((congrArg ((M ⊗ N).map i) hU).trans hR).symm
-
-noncomputable instance restrictScalars_laxMonoidal :
-    (restrictScalars (ringCatHom φ)).LaxMonoidal where
-  ε := restrictScalarsε φ
-  μ M N := restrictScalarsμ φ M N
-  μ_natural_left f N := by
-    ext1 U
-    simp only [comp_app, PresheafOfModulesOfCommRing.whiskerRight_app, restrictScalars_map_app]
-    exact μ_natural_left (restrictScalarsAt φ U) (f.app U) (N.obj U)
-  μ_natural_right M f := by
-    ext1 U
-    simp only [comp_app, PresheafOfModulesOfCommRing.whiskerLeft_app, restrictScalars_map_app]
-    exact μ_natural_right (restrictScalarsAt φ U) (M.obj U) (f.app U)
-  associativity M N P := by
-    ext1 U
-    simp only [comp_app, PresheafOfModulesOfCommRing.whiskerRight_app,
-      PresheafOfModulesOfCommRing.whiskerLeft_app, restrictScalars_map_app,
-      PresheafOfModulesOfCommRing.associator_hom_app]
-    exact associativity (restrictScalarsAt φ U) (M.obj U) (N.obj U) (P.obj U)
-  left_unitality M := by
-    ext1 U
-    simp only [comp_app, PresheafOfModulesOfCommRing.whiskerRight_app, restrictScalars_map_app,
-      PresheafOfModulesOfCommRing.leftUnitor_hom_app]
-    exact left_unitality (restrictScalarsAt φ U) (M.obj U)
-  right_unitality M := by
-    ext1 U
-    simp only [comp_app, PresheafOfModulesOfCommRing.whiskerLeft_app, restrictScalars_map_app,
-      PresheafOfModulesOfCommRing.rightUnitor_hom_app]
-    exact right_unitality (restrictScalarsAt φ U) (M.obj U)
-
-end restrictScalars
-
-section pushforward
-
-variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D)
-  {R : Dᵒᵖ ⥤ CommRingCat.{u}} {S : Cᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ F.op ⋙ R)
-
-noncomputable instance pushforward_laxMonoidal :
-    (pushforward (R := R ⋙ forget₂ _ _) (ringCatHom φ)).LaxMonoidal :=
-  inferInstanceAs (pushforward₀OfCommRingCat F R ⋙
-    restrictScalars (ringCatHom (R := F.op ⋙ R) φ)).LaxMonoidal
-
-noncomputable instance pullback_oplaxMonoidal
-    [(pushforward (R := R ⋙ forget₂ _ _) (ringCatHom φ)).IsRightAdjoint] :
-    (pullback (R := R ⋙ forget₂ _ _) (ringCatHom φ)).OplaxMonoidal :=
-  (pullbackPushforwardAdjunction (R := R ⋙ forget₂ _ _) (ringCatHom φ)).leftAdjointOplaxMonoidal
-
-end pushforward
-
-end PresheafOfModules
+open CategoryTheory CategoryTheory.Limits MonoidalCategory Opposite
+open Functor.LaxMonoidal Functor.OplaxMonoidal
 
 namespace CategoryTheory.Limits
 
@@ -144,469 +32,338 @@ lemma isIso_app_of_isColimit {𝒜 : Type*} [Category 𝒜] {ℬ : Type*} [Categ
     {J : Type*} [Category J] {H₁ H₂ : 𝒜 ⥤ ℬ} (τ : H₁ ⟶ H₂) {K : J ⥤ 𝒜} {c : Cocone K}
     (hc : IsColimit c) [PreservesColimit K H₁] [PreservesColimit K H₂]
     (h : ∀ j, IsIso (τ.app (K.obj j))) : IsIso (τ.app c.pt) := by
-  let hc₁ := isColimitOfPreserves H₁ hc
-  let hc₂ := isColimitOfPreserves H₂ hc
-  let s : Cocone (K ⋙ H₂) :=
-    { pt := H₁.obj c.pt
-      ι := { app := fun j => inv (τ.app (K.obj j)) ≫ H₁.map (c.ι.app j)
-             naturality := fun j j' g => by
-               dsimp
-               rw [← cancel_epi (τ.app (K.obj j))]
-               simp only [Category.comp_id, IsIso.hom_inv_id_assoc]
-               rw [← τ.naturality_assoc, IsIso.hom_inv_id_assoc, ← H₁.map_comp, Cocone.w] } }
-  refine ⟨hc₂.desc s, ?_, ?_⟩
-  · apply hc₁.hom_ext
+  let e : K ⋙ H₁ ≅ K ⋙ H₂ := NatIso.ofComponents (fun j => asIso (τ.app (K.obj j)))
+    (fun f => τ.naturality (K.map f))
+  let a := isColimitOfPreserves H₁ hc
+  let b := (IsColimit.precomposeHomEquiv e (H₂.mapCocone c)).symm
+    (isColimitOfPreserves H₂ hc)
+  have eq : τ.app c.pt = (a.coconePointUniqueUpToIso b).hom := by
+    apply a.hom_ext
     intro j
-    have := hc₂.fac s j
-    dsimp [s] at this ⊢
-    rw [Category.comp_id, τ.naturality_assoc, this, IsIso.hom_inv_id_assoc]
-  · apply hc₂.hom_ext
-    intro j
-    have := hc₂.fac s j
-    dsimp [s] at this ⊢
-    rw [Category.comp_id, reassoc_of% this, τ.naturality, IsIso.inv_hom_id_assoc]
+    rw [IsColimit.comp_coconePointUniqueUpToIso_hom]
+    exact τ.naturality (c.ι.app j)
+  rw [eq]
+  infer_instance
 
 end CategoryTheory.Limits
 
 namespace PresheafOfModules
 
-variable {C : Type u₁} [Category.{v₁} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}}
+section Scalars
 
+variable {C : Type u₁} [Category.{v₁} C] {S T : Cᵒᵖ ⥤ CommRingCat.{u}}
+
+/-- Forget commutativity in a morphism of presheaves of rings. -/
+abbrev ringCatHom (φ : S ⟶ T) : S ⋙ forget₂ CommRingCat RingCat ⟶ T ⋙ forget₂ CommRingCat RingCat :=
+  Functor.whiskerRight φ (forget₂ CommRingCat RingCat)
+
+noncomputable instance restrictScalars_laxMonoidal (φ : S ⟶ T) :
+    (restrictScalars (ringCatHom φ)).LaxMonoidal :=
+  pushforwardLaxMonoidal (F := 𝟭 C) (R := T) (S := S) (ringCatHom φ)
+
+variable {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) {R : Dᵒᵖ ⥤ CommRingCat.{u}}
+    (φ : S ⟶ F.op ⋙ R)
+
+noncomputable instance pushforward_laxMonoidal :
+    (pushforward (R := R ⋙ forget₂ _ _) (ringCatHom φ)).LaxMonoidal :=
+  pushforwardLaxMonoidal (F := F) (R := R) (S := S) (ringCatHom φ)
+
+noncomputable instance pullback_oplaxMonoidal
+    [(pushforward (R := R ⋙ forget₂ _ _) (ringCatHom φ)).IsRightAdjoint] :
+    (pullback (R := R ⋙ forget₂ _ _) (ringCatHom φ)).OplaxMonoidal :=
+  pullbackOplaxMonoidal (F := F) (R := R) (S := S) (ringCatHom φ)
+
+end Scalars
+
+local instance PullbackMonoidal.commRingAt {E : Type u₁} [Category.{v₁} E]
+    (T : Eᵒᵖ ⥤ CommRingCat.{u}) (X : Eᵒᵖ) :
+    CommRing ((T ⋙ forget₂ CommRingCat RingCat).obj X) :=
+  inferInstanceAs (CommRing (T.obj X))
+
+local instance PullbackMonoidal.moduleAt {E : Type u₁} [Category.{v₁} E]
+    (T : Eᵒᵖ ⥤ CommRingCat.{u})
+    (M : PresheafOfModules.{u} (T ⋙ forget₂ CommRingCat RingCat)) (X : Eᵒᵖ) :
+    Module (T.obj X) (M.obj X) := (M.obj X).isModule
+
+section Free
+
+variable {C : Type u₁} [Category.{v₁} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}}
 local notation "R'" => R ⋙ forget₂ CommRingCat RingCat
 
 lemma freeObj_map_freeMk (T : Cᵒᵖ ⥤ Type u) {X Y : Cᵒᵖ} (f : X ⟶ Y) (x : T.obj X) :
-    (freeObj (R := R') T).map f (ModuleCat.freeMk x) = ModuleCat.freeMk (T.map f x) := by
-  exact ModuleCat.freeDesc_apply
-    (R := R.obj X)
-    (M := (ModuleCat.restrictScalars ((R ⋙ forget₂ CommRingCat RingCat).map f).hom).obj ((freeObj (R
-      := R') T).obj Y))
-    (↾fun z => ModuleCat.freeMk (T.map f z)) x
+    (freeObj (R := R') T).map f (ModuleCat.freeMk x) = ModuleCat.freeMk (T.map f x) :=
+  (ConcreteCategory.congr_hom ((freeAdjunctionUnit R' T).naturality f) x).symm
 
-/-- The isomorphism from the module-presheaf tensor unit to the free presheaf on the type-valued
-  tensor unit. -/
+/-- The augmentation of the free module on a singleton is an isomorphism. -/
 noncomputable def freeεIso :
-    𝟙_ (PresheafOfModules.{u} R') ≅ (free R').obj (𝟙_ (Cᵒᵖ ⥤ Type u)) :=
-  isoMk (fun X => ModuleCat.FreeMonoidal.εIso (R.obj X)) (by
-    intro X Y f
-    refine ModuleCat.hom_ext (LinearMap.ext fun (r : R.obj X) => ?_)
-    have h1 : ∀ (Z : Cᵒᵖ) (s : R.obj Z), (ModuleCat.FreeMonoidal.εIso (R.obj Z)).hom s =
-        s • ModuleCat.freeMk PUnit.unit := fun Z s => by
-      have := (ModuleCat.FreeMonoidal.εIso (R.obj Z)).hom.hom.map_smul s (1 : R.obj Z)
-      rw [smul_eq_mul, mul_one] at this
-      exact this
-    change (ModuleCat.FreeMonoidal.εIso (R.obj Y)).hom ((unit R').map f r) =
-      ((free R').obj (𝟙_ (Cᵒᵖ ⥤ Type u))).map f
-        ((ModuleCat.FreeMonoidal.εIso (R.obj X)).hom r)
-    let P : PresheafOfModules.{u} R' := (free R').obj (𝟙_ (Cᵒᵖ ⥤ Type u))
-    have hm := P.map_smul f r (ModuleCat.freeMk PUnit.unit)
-    have hz : P.map f (ModuleCat.freeMk PUnit.unit) = ModuleCat.freeMk PUnit.unit :=
-      freeObj_map_freeMk (R := R) (𝟙_ (Cᵒᵖ ⥤ Type u)) f PUnit.unit
-    exact (h1 Y (R.map f r)).trans
-      ((congrArg (fun z : P.obj Y => R.map f r • z) hz).symm.trans
-        (hm.symm.trans (congrArg (P.map f) (h1 X r).symm))))
+    𝟙_ (PresheafOfModules.{u} R') ≅ (free R').obj (𝟙_ (Cᵒᵖ ⥤ Type u)) := by
+  refine Iso.symm ?_
+  refine isoMk (fun X => (ModuleCat.FreeMonoidal.εIso (R.obj X)).symm) ?_
+  intro X Y f
+  apply ModuleCat.free_hom_ext
+  intro x
+  change (ModuleCat.FreeMonoidal.εIso (R.obj Y)).inv
+      ((freeObj (R := R') (𝟙_ (Cᵒᵖ ⥤ Type u))).map f (ModuleCat.freeMk x)) =
+    R.map f ((ModuleCat.FreeMonoidal.εIso (R.obj X)).inv (ModuleCat.freeMk x))
+  erw [freeObj_map_freeMk, ModuleCat.FreeMonoidal.εIso_inv_freeMk,
+    ModuleCat.FreeMonoidal.εIso_inv_freeMk, map_one]
 
-/-- The isomorphism identifying the tensor product of free module presheaves with the free presheaf
-  on their product. -/
+/-- Define the tensor comparison in the direction taking pairs to pure tensors. -/
 noncomputable def freeμIso (F G : Cᵒᵖ ⥤ Type u) :
-    (free R').obj F ⊗ (free R').obj G ≅ (free R').obj (F ⊗ G) :=
-  isoMk (fun X => ModuleCat.FreeMonoidal.μIso (R.obj X) (F.obj X) (G.obj X)) (by
-    intro X Y f
-    apply (cancel_epi (C := ModuleCat (R.obj X))
-      (ModuleCat.FreeMonoidal.μIso (R.obj X) (F.obj X) (G.obj X)).inv).mp
-    erw [Iso.inv_hom_id_assoc]
-    apply ModuleCat.free_hom_ext
-    rintro ⟨x, y⟩
-    change (ModuleCat.FreeMonoidal.μIso (R.obj Y) (F.obj Y) (G.obj Y)).hom
-      (((free R').obj F ⊗ (free R').obj G).map f
-        ((ModuleCat.FreeMonoidal.μIso (R.obj X) (F.obj X) (G.obj X)).inv (ModuleCat.freeMk (x, y))))
-          =
-      ((free R').obj (F ⊗ G)).map f (ModuleCat.freeMk (x, y))
-    erw [ModuleCat.FreeMonoidal.μIso_inv_freeMk]
-    erw [PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul]
-    erw [freeObj_map_freeMk, freeObj_map_freeMk, freeObj_map_freeMk]
-    erw [ModuleCat.FreeMonoidal.μIso_hom_freeMk_tmul_freeMk]
-    rfl)
+    (free R').obj F ⊗ (free R').obj G ≅ (free R').obj (F ⊗ G) := by
+  refine Iso.symm ?_
+  refine isoMk (fun X => (ModuleCat.FreeMonoidal.μIso (R.obj X) (F.obj X) (G.obj X)).symm) ?_
+  intro X Y f
+  apply ModuleCat.free_hom_ext
+  intro z
+  change (ModuleCat.FreeMonoidal.μIso (R.obj Y) (F.obj Y) (G.obj Y)).inv
+      ((freeObj (R := R') (F ⊗ G)).map f (ModuleCat.freeMk z)) =
+    ((free R').obj F ⊗ (free R').obj G).map f
+      ((ModuleCat.FreeMonoidal.μIso (R.obj X) (F.obj X) (G.obj X)).inv (ModuleCat.freeMk z))
+  erw [freeObj_map_freeMk, ModuleCat.FreeMonoidal.μIso_inv_freeMk,
+    ModuleCat.FreeMonoidal.μIso_inv_freeMk, PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul,
+    freeObj_map_freeMk, freeObj_map_freeMk]
+  rfl
+
+@[simp] lemma freeεIso_hom_app (X : Cᵒᵖ) :
+    (freeεIso (R := R)).hom.app X = (ModuleCat.FreeMonoidal.εIso (R.obj X)).hom := rfl
 
 @[simp] lemma freeμIso_hom_app (F G : Cᵒᵖ ⥤ Type u) (X : Cᵒᵖ) :
     (freeμIso (R := R) F G).hom.app X =
       (ModuleCat.FreeMonoidal.μIso (R.obj X) (F.obj X) (G.obj X)).hom := rfl
-@[simp] lemma freeεIso_hom_app (X : Cᵒᵖ) :
-    (freeεIso (R := R)).hom.app X = (ModuleCat.FreeMonoidal.εIso (R.obj X)).hom := rfl
+
+/-- The tensor and unit isomorphisms of the free module functor. -/
+noncomputable def freeStructure : (free R').CoreMonoidal where
+  εIso := freeεIso
+  μIso := freeμIso
+  left_unitality F := by
+    ext1 X
+    exact left_unitality (ModuleCat.free (R.obj X)) (F.obj X)
+  right_unitality F := by
+    ext1 X
+    exact right_unitality (ModuleCat.free (R.obj X)) (F.obj X)
+  associativity F G H := by
+    ext1 X
+    exact associativity (ModuleCat.free (R.obj X)) (F.obj X) (G.obj X) (H.obj X)
+  μIso_hom_natural_left {F F'} f G := by
+    ext1 X
+    exact μ_natural_left (ModuleCat.free (R.obj X)) (f.app X) (G.obj X)
+  μIso_hom_natural_right {F F'} G f := by
+    ext1 X
+    exact μ_natural_right (ModuleCat.free (R.obj X)) (G.obj X) (f.app X)
 
 noncomputable instance free_monoidal : (free R').Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := freeεIso
-      μIso := freeμIso
-      μIso_hom_natural_left := fun {F F'} f G => by
-        ext1 X
-        simp only [comp_app, PresheafOfModulesOfCommRing.whiskerRight_app, free_map_app,
-          freeμIso_hom_app,
-          Monoidal.whiskerRight_app]
-        exact μ_natural_left (ModuleCat.free (R.obj X)) (f.app X) (G.obj X)
-      μIso_hom_natural_right := fun {F F'} G f => by
-        ext1 X
-        simp only [comp_app, PresheafOfModulesOfCommRing.whiskerLeft_app, free_map_app,
-          freeμIso_hom_app,
-          Monoidal.whiskerLeft_app]
-        exact μ_natural_right (ModuleCat.free (R.obj X)) (G.obj X) (f.app X)
-      associativity := fun F G H => by
-        ext1 X
-        simp only [comp_app, PresheafOfModulesOfCommRing.whiskerRight_app,
-          PresheafOfModulesOfCommRing.whiskerLeft_app, free_map_app, freeμIso_hom_app,
-          PresheafOfModulesOfCommRing.associator_hom_app, Monoidal.associator_hom_app]
-        exact associativity (ModuleCat.free (R.obj X)) (F.obj X) (G.obj X) (H.obj X)
-      left_unitality := fun F => by
-        ext1 X
-        simp only [comp_app, PresheafOfModulesOfCommRing.whiskerRight_app, free_map_app,
-          freeμIso_hom_app,
-          PresheafOfModulesOfCommRing.leftUnitor_hom_app, Monoidal.leftUnitor_hom_app]
-        exact left_unitality (ModuleCat.free (R.obj X)) (F.obj X)
-      right_unitality := fun F => by
-        ext1 X
-        simp only [comp_app, PresheafOfModulesOfCommRing.whiskerLeft_app, free_map_app,
-          freeμIso_hom_app,
-          PresheafOfModulesOfCommRing.rightUnitor_hom_app, Monoidal.rightUnitor_hom_app]
-        exact right_unitality (ModuleCat.free (R.obj X)) (F.obj X) }
+  Functor.CoreMonoidal.toMonoidal (freeStructure (R := R))
 
-end PresheafOfModules
-
-namespace PresheafOfModules
+end Free
 
 namespace PullbackMonoidal
 
--- Match Mathlib's instance comparison for presheaf tensor products over a
--- commutative ring viewed through `forget₂ CommRingCat RingCat`.
+section Product
 
-open Opposite Functor.LaxMonoidal Functor.OplaxMonoidal
+variable {E : Type u} [SmallCategory E] {T : Eᵒᵖ ⥤ CommRingCat.{u}}
+    {U V W : E} (a : W ⟶ U) (b : W ⟶ V)
 
-variable {C D : Type u} [SmallCategory C] [SmallCategory D]
-  [HasFiniteProducts C] [HasFiniteProducts D]
-  (F : C ⥤ D) [PreservesFiniteProducts F]
-  {R : Dᵒᵖ ⥤ CommRingCat.{u}} {S : Cᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ F.op ⋙ R)
+local notation "T'" => T ⋙ forget₂ CommRingCat RingCat
 
-local notation "R'" => R ⋙ forget₂ CommRingCat RingCat
-local notation "S'" => S ⋙ forget₂ CommRingCat RingCat
+private noncomputable def fanEquiv (Z : E) (h : IsLimit (BinaryFan.mk a b)) :
+    (Z ⟶ W) ≃ ((Z ⟶ U) × (Z ⟶ V)) where
+  toFun t := (t ≫ a, t ≫ b)
+  invFun p := h.lift (BinaryFan.mk p.1 p.2)
+  left_inv t := by
+    apply h.hom_ext
+    rintro ⟨j⟩
+    cases j
+    · exact h.fac (BinaryFan.mk (t ≫ a) (t ≫ b)) ⟨WalkingPair.left⟩
+    · exact h.fac (BinaryFan.mk (t ≫ a) (t ≫ b)) ⟨WalkingPair.right⟩
+  right_inv p := Prod.ext (h.fac (BinaryFan.mk p.1 p.2) ⟨WalkingPair.left⟩)
+    (h.fac (BinaryFan.mk p.1 p.2) ⟨WalkingPair.right⟩)
 
-/-- The pushforward functor on module presheaves along `F` and the ring-presheaf morphism. -/
-noncomputable abbrev pf : PresheafOfModules.{u} R' ⥤ PresheafOfModules.{u} S' :=
-  pushforward (R := R') (ringCatHom φ)
+private noncomputable def projectPair (h : IsLimit (BinaryFan.mk a b)) :
+    yoneda.obj W ≅ yoneda.obj U ⊗ yoneda.obj V :=
+  NatIso.ofComponents (fun Z => (fanEquiv a b Z.unop h).toIso) (by
+    intro X Y f
+    apply ConcreteCategory.hom_ext
+    intro t
+    exact Prod.ext (Category.assoc f.unop t a) (Category.assoc f.unop t b))
 
-/-- The pullback functor on module presheaves along `F` and the ring-presheaf morphism. -/
-noncomputable abbrev pb : PresheafOfModules.{u} S' ⥤ PresheafOfModules.{u} R' :=
-  pullback (R := R') (ringCatHom φ)
+private noncomputable def splitPair (h : IsLimit (BinaryFan.mk a b)) :
+    (free T').obj (yoneda.obj W) ≅
+      (free T').obj (yoneda.obj U) ⊗ (free T').obj (yoneda.obj V) :=
+  (free T').mapIso (projectPair a b h) ≪≫ (freeμIso _ _).symm
 
-/-- The pullback-pushforward adjunction on module presheaves. -/
-noncomputable abbrev adj : pb F φ ⊣ pf F φ := pullbackPushforwardAdjunction (R := R') (ringCatHom φ)
+private theorem splitGenerator (h : IsLimit (BinaryFan.mk a b)) :
+    (splitPair (T := T) a b h).hom.app (op W) (ModuleCat.freeMk (𝟙 W)) =
+      (ModuleCat.freeMk a ⊗ₜ[T.obj (op W)] ModuleCat.freeMk b :
+        (((free T').obj (yoneda.obj U)).obj (op W) ⊗
+          ((free T').obj (yoneda.obj V)).obj (op W) :)) := by
+  have move := ModuleCat.free_map_apply (R := T.obj (op W))
+    ((projectPair a b h).hom.app (op W)) (𝟙 W)
+  change (ModuleCat.FreeMonoidal.μIso (T.obj (op W)) _ _).inv
+    ((ModuleCat.free (T.obj (op W))).map ((projectPair a b h).hom.app (op W))
+      (ModuleCat.freeMk (𝟙 W))) = _
+  erw [move, ModuleCat.FreeMonoidal.μIso_inv_freeMk]
+  change ModuleCat.freeMk (𝟙 W ≫ a) ⊗ₜ[T.obj (op W)] ModuleCat.freeMk (𝟙 W ≫ b) = _
+  rw [Category.id_comp, Category.id_comp]
+  rfl
 
-/-- The free module presheaf on a representable presheaf on the source category. -/
-noncomputable abbrev gS (U : C) : PresheafOfModules.{u} S' := (free S').obj (yoneda.obj U)
-/-- The free module presheaf on a representable presheaf on the target category. -/
-noncomputable abbrev gR (V : D) : PresheafOfModules.{u} R' := (free R').obj (yoneda.obj V)
+end Product
 
-/-- The corepresentation of pushforward maps out of a free representable by the corresponding target
-  free representable. -/
-noncomputable abbrev h₂ (U : C) :
-    (pf F φ ⋙ coyoneda.obj (op (gS U))).CorepresentableBy (gR (F.obj U)) :=
-  pushforwardCompCoyonedaFreeYonedaCorepresentableBy (R := R') (ringCatHom φ) U
-
-/-- The universal map into the pushforward of the corresponding target free representable. -/
-noncomputable def u₂ (U : C) : gS U ⟶ (pf F φ).obj (gR (F.obj U)) :=
-  (h₂ F φ U).homEquiv (𝟙 _)
-
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma freeYonedaEquiv_apply' {M : PresheafOfModules.{u} S'} {X : C}
-    (f : gS X ⟶ M) : freeYonedaEquiv f = f.app (op X) (ModuleCat.freeMk (𝟙 X)) := rfl
-
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma gS_map_freeMk {U W W' : C} (a : W ⟶ U) (b : W' ⟶ W) :
-    (gS (S := S) U).map b.op (ModuleCat.freeMk a) = ModuleCat.freeMk (b ≫ a) := by
-  exact freeObj_map_freeMk (R := S) (yoneda.obj U) b.op a
-
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma gR_map_freeMk {U W W' : D} (a : W ⟶ U) (b : W' ⟶ W) :
-    (gR (R := R) U).map b.op (ModuleCat.freeMk a) = ModuleCat.freeMk (b ≫ a) := by
-  exact freeObj_map_freeMk (R := R) (yoneda.obj U) b.op a
-
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma free_map_app_freeMk {E : Type u} [SmallCategory E] {T : Eᵒᵖ ⥤ CommRingCat.{u}}
-    {P Q : Eᵒᵖ ⥤ Type u} (ψ : P ⟶ Q) (X : Eᵒᵖ) (x : P.obj X) :
-    ((free (T ⋙ forget₂ CommRingCat RingCat)).map ψ).app X (ModuleCat.freeMk x) =
-      (ModuleCat.freeMk (ψ.app X x) : ((free (T ⋙ forget₂ CommRingCat RingCat)).obj Q).obj X) := by
-  exact ModuleCat.free_map_apply (R := T.obj X) (ψ.app X) x
-
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma freeμIso_inv_app_freeMk {E : Type u} [SmallCategory E] {T : Eᵒᵖ ⥤ CommRingCat.{u}}
-    (P Q : Eᵒᵖ ⥤ Type u) (X : Eᵒᵖ) (z : (P ⊗ Q).obj X) :
-    (freeμIso (R := T) P Q).inv.app X (ModuleCat.freeMk z) =
-      (ModuleCat.freeMk z.1 ⊗ₜ[T.obj X] ModuleCat.freeMk z.2 :
-        (((free (T ⋙ forget₂ CommRingCat RingCat)).obj P).obj X ⊗
-          ((free (T ⋙ forget₂ CommRingCat RingCat)).obj Q).obj X :)) :=
-  ModuleCat.FreeMonoidal.μIso_inv_freeMk _ z
-
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
 lemma tensorHom_app_tmul {E : Type u} [SmallCategory E] {T : Eᵒᵖ ⥤ CommRingCat.{u}}
     {M₁ M₂ M₃ M₄ : PresheafOfModules.{u} (T ⋙ forget₂ CommRingCat RingCat)}
     (f : M₁ ⟶ M₂) (g : M₃ ⟶ M₄) (X : Eᵒᵖ) (m : M₁.obj X) (n : M₃.obj X) :
     DFunLike.coe (α := (M₁.obj X ⊗ M₃.obj X :)) (β := fun _ => (M₂.obj X ⊗ M₄.obj X :))
       ((f ⊗ₘ g).app X).hom (m ⊗ₜ[T.obj X] n) = f.app X m ⊗ₜ[T.obj X] g.app X n := by
-  exact ModuleCat.MonoidalCategory.tensorHom_tmul _ _ _ _
+  exact ModuleCat.MonoidalCategory.tensorHom_tmul (f.app X) (g.app X) m n
 
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma u₂_app_freeMk (U : C) {W : C} (a : W ⟶ U) :
-    (u₂ F φ U).app (op W) (ModuleCat.freeMk a) =
-      (ModuleCat.freeMk (F.map a) : (gR (R := R) (F.obj U)).obj (op (F.obj W))) := by
-  have h1 : (u₂ F φ U).app (op U) (ModuleCat.freeMk (𝟙 U)) =
-      (ModuleCat.freeMk (𝟙 (F.obj U)) : (gR (R := R) (F.obj U)).obj (op (F.obj U))) := by
-    erw [freeYonedaEquiv_symm_app]; rfl
-  have h2 := naturality_apply (u₂ F φ U) a.op (ModuleCat.freeMk (𝟙 U))
-  rw [gS_map_freeMk, Category.comp_id] at h2
-  rw [h2, h1]
-  erw [pushforward_obj_map_apply]
-  change (gR (R := R) (F.obj U)).map (F.map a).op (ModuleCat.freeMk (𝟙 (F.obj U))) = _
-  rw [gR_map_freeMk, Category.comp_id]
+variable {C D : Type u} [SmallCategory C] [SmallCategory D] (F : C ⥤ D)
+  {R : Dᵒᵖ ⥤ CommRingCat.{u}} {S : Cᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ F.op ⋙ R)
 
-/-- The pullback comparison isomorphism for the free presheaf on a representable. -/
-noncomputable def e (U : C) : (pb F φ).obj (gS U) ≅ gR (F.obj U) where
-  hom := ((adj F φ).homEquiv _ _).symm (u₂ F φ U)
-  inv := (h₂ F φ U).homEquiv.symm ((adj F φ).unit.app (gS U))
-  hom_inv_id := ((adj F φ).homEquiv _ _).injective (by
-    rw [Adjunction.homEquiv_naturality_right, Equiv.apply_symm_apply]
-    have := (h₂ F φ U).homEquiv_comp ((h₂ F φ U).homEquiv.symm ((adj F φ).unit.app (gS U))) (𝟙 _)
-    rw [Category.id_comp, Equiv.apply_symm_apply] at this
-    erw [Adjunction.homEquiv_unit, CategoryTheory.Functor.map_id, Category.comp_id]
-    exact this.symm)
-  inv_hom_id := (h₂ F φ U).homEquiv.injective (by
-    rw [(h₂ F φ U).homEquiv_comp, Equiv.apply_symm_apply]
-    change (adj F φ).unit.app (gS U) ≫ (pf F φ).map (((adj F φ).homEquiv _ _).symm (u₂ F φ U)) =
-      (h₂ F φ U).homEquiv (𝟙 _)
-    erw [← (adj F φ).homEquiv_unit, Equiv.apply_symm_apply]
-    rfl)
+local notation "R'" => R ⋙ forget₂ CommRingCat RingCat
+local notation "S'" => S ⋙ forget₂ CommRingCat RingCat
 
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma unit_comp_map_e_hom (U : C) :
-    (adj F φ).unit.app (gS U) ≫ (pf F φ).map (e F φ U).hom = u₂ F φ U := by
-  change (adj F φ).unit.app (gS U) ≫ (pf F φ).map (((adj F φ).homEquiv _ _).symm (u₂ F φ U)) = _
-  erw [← (adj F φ).homEquiv_unit, Equiv.apply_symm_apply]
+/-- Direct image of modules along the given ring map. -/
+noncomputable abbrev pf : PresheafOfModules.{u} R' ⥤ PresheafOfModules.{u} S' :=
+  pushforward (F := F) (ringCatHom φ)
+/-- Inverse image of modules along the given ring map. -/
+noncomputable abbrev pb : PresheafOfModules.{u} S' ⥤ PresheafOfModules.{u} R' :=
+  pullback (F := F) (ringCatHom φ)
+/-- The inverse image and direct image adjunction. -/
+noncomputable abbrev adj : pb F φ ⊣ pf F φ :=
+  pullbackPushforwardAdjunction (F := F) (R := R') (S := S') (ringCatHom φ)
 
-/-- The Yoneda comparison identifying the product of representable presheaves with the representable
-  of the product. -/
-noncomputable def yonedaTensorIso {E : Type u} [SmallCategory E] [HasFiniteProducts E] (U V : E) :
-    yoneda.obj U ⊗ yoneda.obj V ≅ yoneda.obj (U ⨯ V) :=
-  NatIso.ofComponents (fun W => Equiv.toIso
-    { toFun := fun p => prod.lift p.1 p.2
-      invFun := fun c => (c ≫ prod.fst, c ≫ prod.snd)
-      left_inv := fun p => Prod.ext (prod.lift_fst _ _) (prod.lift_snd _ _)
-      right_inv := fun c => by
-        apply Limits.prod.hom_ext
-        · exact prod.lift_fst _ _
-        · exact prod.lift_snd _ _ }) (by
-    intro W W' f
-    ext p
-    change prod.lift ((yoneda.obj U ⊗ yoneda.obj V).map f p).1
-        ((yoneda.obj U ⊗ yoneda.obj V).map f p).2 = f.unop ≫ prod.lift p.1 p.2
-    erw [Monoidal.tensorObj_map, tensor_apply]
-    change prod.lift (f.unop ≫ p.1) (f.unop ≫ p.2) = f.unop ≫ prod.lift p.1 p.2
-    apply Limits.prod.hom_ext <;>
-      simp only [Category.assoc, prod.lift_fst, prod.lift_snd])
+/-- The free module on a representable presheaf on the source. -/
+noncomputable abbrev gS (U : C) : PresheafOfModules.{u} S' := (free S').obj (yoneda.obj U)
+/-- The free module on a representable presheaf on the target. -/
+noncomputable abbrev gR (V : D) : PresheafOfModules.{u} R' := (free R').obj (yoneda.obj V)
 
-lemma yonedaTensorIso_inv_app_apply {E : Type u} [SmallCategory E] [HasFiniteProducts E] (U V : E)
-    {W : E} (c : W ⟶ U ⨯ V) :
-    (yonedaTensorIso U V).inv.app (op W) c = (c ≫ prod.fst, c ≫ prod.snd) := rfl
-
-/-- The identification of the type-valued tensor unit with the representable of the terminal object.
--/
-noncomputable def tensorUnitIso (E : Type u) [SmallCategory E] [HasFiniteProducts E] :
-    𝟙_ (Eᵒᵖ ⥤ Type u) ≅ yoneda.obj (⊤_ E) :=
-  NatIso.ofComponents (fun W => Equiv.toIso
-    { toFun := fun _ => terminal.from _
-      invFun := fun _ => PUnit.unit
-      left_inv := fun _ => rfl
-      right_inv := fun c => (terminal.hom_ext _ _) }) (by
-    intro W W' f; ext p; apply terminal.hom_ext)
-
-/-- The tensor comparison from source free representables to the free representable of their
-  product. -/
-noncomputable def j (U V : C) : gS (S := S) U ⊗ gS V ≅ gS (U ⨯ V) :=
-  freeμIso (yoneda.obj U) (yoneda.obj V) ≪≫ (free S').mapIso (yonedaTensorIso U V)
-
-/-- The tensor-unit comparison with the source free representable of the terminal object. -/
-noncomputable def j₀ : 𝟙_ (PresheafOfModules.{u} S') ≅ gS (S := S) (⊤_ C) :=
-  freeεIso ≪≫ (free S').mapIso (tensorUnitIso C)
-
-/-- The target free-representable tensor comparison induced by preservation of binary products. -/
-noncomputable def r (U V : C) : gR (R := R) (F.obj (U ⨯ V)) ≅ gR (F.obj U) ⊗ gR (F.obj V) :=
-  (free R').mapIso (yoneda.mapIso (PreservesLimitPair.iso F U V)) ≪≫
-    ((free R').mapIso (yonedaTensorIso (F.obj U) (F.obj V))).symm ≪≫
-    (freeμIso (yoneda.obj (F.obj U)) (yoneda.obj (F.obj V))).symm
-
-/-- The target free-representable tensor-unit comparison induced by preservation of the terminal
-  object. -/
-noncomputable def r₀ : gR (R := R) (F.obj (⊤_ C)) ≅ 𝟙_ _ :=
-  (free R').mapIso (yoneda.mapIso (PreservesTerminal.iso F)) ≪≫
-    ((free R').mapIso (tensorUnitIso D)).symm ≪≫ freeεIso.symm
-
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
 lemma pf_μ_app_tmul (M N : PresheafOfModules.{u} R') (W : C)
     (m : M.obj (op (F.obj W))) (n : N.obj (op (F.obj W))) :
     DFunLike.coe (α := (((pf F φ).obj M).obj (op W) ⊗ ((pf F φ).obj N).obj (op W) :))
       (β := fun _ => ((pf F φ).obj (M ⊗ N)).obj (op W))
       ((μ (pf F φ) M N).app (op W)).hom ((show ((pf F φ).obj M).obj (op W) from m) ⊗ₜ[S.obj (op W)]
         (show ((pf F φ).obj N).obj (op W) from n)) = m ⊗ₜ[R.obj (op (F.obj W))] n := by
-  change DFunLike.coe (α := (((pf F φ).obj M).obj (op W) ⊗ ((pf F φ).obj N).obj (op W) :))
-      (β := fun _ => ((pf F φ).obj (M ⊗ N)).obj (op W))
-    ((μ (restrictScalars (ringCatHom (R := F.op ⋙ R) φ))
-        ((pushforward₀OfCommRingCat F R).obj M) ((pushforward₀OfCommRingCat F R).obj N) ≫
-      (restrictScalars (ringCatHom (R := F.op ⋙ R) φ)).map
-        (μ (pushforward₀OfCommRingCat F R) M N)).app (op W)).hom ((show ((pf F φ).obj M).obj (op W)
-          from m) ⊗ₜ[S.obj (op W)]
-        (show ((pf F φ).obj N).obj (op W) from n)) = _
-  erw [show μ (pushforward₀OfCommRingCat F R) M N = 𝟙 _ from rfl, CategoryTheory.Functor.map_id,
-    Category.comp_id]
-  exact ModuleCat.restrictScalars_μ_tmul (S := R.obj (op (F.obj W))) _ _ _ m n
+  exact pushforwardMu_app_tmul (S := S) (R := R) (F := F) (ringCatHom φ) M N (op W) m n
 
-omit [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma keyL (U V : C) :
-    ((j (S := S) U V).inv ≫ ((u₂ F φ U ⊗ₘ u₂ F φ V) ≫
-      μ (pf F φ) (gR (F.obj U)) (gR (F.obj V)))).app (op (U ⨯ V)) (ModuleCat.freeMk (𝟙 (U ⨯ V))) =
-    (ModuleCat.freeMk (F.map prod.fst) ⊗ₜ[R.obj (op (F.obj (U ⨯ V)))]
-      ModuleCat.freeMk (F.map prod.snd) :
-      ((gR (R := R) (F.obj U)).obj (op (F.obj (U ⨯ V))) ⊗
-        (gR (R := R) (F.obj V)).obj (op (F.obj (U ⨯ V))) :)) := by
-  change (μ (pf F φ) (gR (F.obj U)) (gR (F.obj V))).app (op (U ⨯ V))
-    (((u₂ F φ U ⊗ₘ u₂ F φ V).app (op (U ⨯ V)))
-      ((freeμIso (yoneda.obj U) (yoneda.obj V)).inv.app (op (U ⨯ V))
-        (((free S').map (yonedaTensorIso U V).inv).app (op (U ⨯ V))
-          (ModuleCat.freeMk (𝟙 (U ⨯ V)))))) = _
-  erw [free_map_app_freeMk, yonedaTensorIso_inv_app_apply, freeμIso_inv_app_freeMk]
-  erw [tensorHom_app_tmul]
-  erw [u₂_app_freeMk, u₂_app_freeMk]
-  erw [pf_μ_app_tmul]
-  simp only [Category.id_comp]
-  rfl
+/-- The adjunction represents evaluation at a free generator after pullback. -/
+noncomputable def adjointRepresentation (U : C) :
+    (pf F φ ⋙ coyoneda.obj (op (gS U))).CorepresentableBy ((pb F φ).obj (gS U)) where
+  homEquiv {N} := (adj F φ).homEquiv _ N
+  homEquiv_comp g f := (adj F φ).homEquiv_naturality_right f g
 
-lemma keyR (U V : C) :
-    (u₂ F φ (U ⨯ V) ≫ (pf F φ).map (r (R := R) F U V).hom).app (op (U ⨯ V))
-      (ModuleCat.freeMk (𝟙 (U ⨯ V))) =
-    (ModuleCat.freeMk (F.map prod.fst) ⊗ₜ[R.obj (op (F.obj (U ⨯ V)))]
-      ModuleCat.freeMk (F.map prod.snd) :
-      ((gR (R := R) (F.obj U)).obj (op (F.obj (U ⨯ V))) ⊗
-        (gR (R := R) (F.obj V)).obj (op (F.obj (U ⨯ V))) :)) := by
-  change ((pf F φ).map (r (R := R) F U V).hom).app (op (U ⨯ V))
-    ((u₂ F φ (U ⨯ V)).app (op (U ⨯ V)) (ModuleCat.freeMk (𝟙 (U ⨯ V)))) = _
-  erw [u₂_app_freeMk]
-  erw [pushforward_map_app_apply]
-  change (freeμIso (yoneda.obj (F.obj U)) (yoneda.obj (F.obj V))).inv.app (op (F.obj (U ⨯ V)))
-    (((free R').map (yonedaTensorIso (F.obj U) (F.obj V)).inv).app (op (F.obj (U ⨯ V)))
-      (((free R').map (yoneda.map (PreservesLimitPair.iso F U V).hom)).app (op (F.obj (U ⨯ V)))
-        (ModuleCat.freeMk (F.map (𝟙 (U ⨯ V)))))) = _
-  erw [free_map_app_freeMk, free_map_app_freeMk, yonedaTensorIso_inv_app_apply,
-    freeμIso_inv_app_freeMk]
-  change ModuleCat.freeMk ((F.map (𝟙 (U ⨯ V)) ≫ (PreservesLimitPair.iso F U V).hom) ≫ prod.fst)
-      ⊗ₜ[R.obj (op (F.obj (U ⨯ V)))]
-    ModuleCat.freeMk ((F.map (𝟙 (U ⨯ V)) ≫ (PreservesLimitPair.iso F U V).hom) ≫ prod.snd) = _
-  simp only [CategoryTheory.Functor.map_id, Category.id_comp,
-    PreservesLimitPair.iso_hom, prodComparison_fst, prodComparison_snd]
-  rfl
+/-- Both objects corepresent evaluation at the image of U. -/
+noncomputable def e (U : C) : (pb F φ).obj (gS U) ≅ gR (F.obj U) :=
+  (adjointRepresentation F φ U).uniqueUpToIso
+    (pushforwardCompCoyonedaFreeYonedaCorepresentableBy
+      (F := F) (R := R') (S := S') (ringCatHom φ) U)
 
-lemma key_δ (U V : C) :
-    (j (S := S) U V).inv ≫ ((u₂ F φ U ⊗ₘ u₂ F φ V) ≫
-      μ (pf F φ) (gR (F.obj U)) (gR (F.obj V))) =
-      u₂ F φ (U ⨯ V) ≫ (pf F φ).map (r (R := R) F U V).hom := by
-  apply freeYonedaEquiv.injective
-  rw [freeYonedaEquiv_apply', freeYonedaEquiv_apply', keyL, keyR]
+private theorem liftBasis {U W : C} (a : W ⟶ U) :
+    (e F φ U).hom.app (op (F.obj W))
+      (pullbackAdjUnit (S := S) (R := R) (F := F) (ringCatHom φ) (gS U)
+        (op W) (ModuleCat.freeMk a)) =
+        (ModuleCat.freeMk (F.map a) : (gR (R := R) (F.obj U)).obj (op (F.obj W))) := by
+  let t := ((adj F φ).homEquiv _ _) (e F φ U).hom
+  have start : t.app (op U) (ModuleCat.freeMk (𝟙 U)) =
+      (ModuleCat.freeMk (𝟙 (F.obj U)) : (gR (R := R) (F.obj U)).obj (op (F.obj U))) := by
+    change freeYonedaEquiv (((adj F φ).homEquiv _ _)
+      (((adj F φ).homEquiv _ _).symm
+        ((pushforwardCompCoyonedaFreeYonedaCorepresentableBy
+      (F := F) (R := R') (S := S') (ringCatHom φ) U).homEquiv (𝟙 _)))) = _
+    rw [Equiv.apply_symm_apply]
+    change freeYonedaEquiv ((freeYonedaEquiv
+      (M := (pf F φ).obj (gR (F.obj U))) (X := U)).symm
+      (ModuleCat.freeMk (𝟙 (F.obj U)))) = _
+    exact Equiv.apply_symm_apply _ _
+  refine (homEquiv_app_pullbackAdjUnit (F := F) (S := S) (R := R) (ringCatHom φ) (e F φ U).hom
+    (op W) (ModuleCat.freeMk a)).symm.trans ?_
+  have res : (gS (S := S) U).map a.op (ModuleCat.freeMk (𝟙 U)) = ModuleCat.freeMk a := by
+    refine (freeObj_map_freeMk (R := S) (yoneda.obj U) a.op (𝟙 U)).trans ?_
+    change ModuleCat.freeMk (a ≫ 𝟙 U) = _
+    rw [Category.comp_id]
+  have nat := naturality_apply t a.op (ModuleCat.freeMk (𝟙 U))
+  rw [res, start] at nat
+  refine nat.trans ?_
+  refine (freeObj_map_freeMk (R := R) (yoneda.obj (F.obj U)) (F.map a).op (𝟙 (F.obj U))).trans ?_
+  change ModuleCat.freeMk (F.map a ≫ 𝟙 (F.obj U)) = _
+  rw [Category.comp_id]
 
-lemma δ_gS_comp (U V : C) :
-    δ (pb F φ) (gS U) (gS V) ≫ ((e F φ U).hom ⊗ₘ (e F φ V).hom) =
-      (pb F φ).map (j (S := S) U V).hom ≫ (e F φ (U ⨯ V)).hom ≫ (r (R := R) F U V).hom := by
+/-- A commuting square for any binary fan whose image is also limiting. -/
+private theorem mapFan {W U V : C} (a : W ⟶ U) (b : W ⟶ V)
+    (h : IsLimit (BinaryFan.mk a b)) (k : IsLimit (BinaryFan.mk (F.map a) (F.map b))) :
+    (pb F φ).map (splitPair (T := S) a b h).hom ≫
+      δ (pb F φ) (gS U) (gS V) ≫ ((e F φ U).hom ⊗ₘ (e F φ V).hom) =
+    (e F φ W).hom ≫ (splitPair (T := R) (F.map a) (F.map b) k).hom := by
   apply ((adj F φ).homEquiv _ _).injective
-  rw [Adjunction.homEquiv_naturality_right]
-  erw [Adjunction.leftAdjointOplaxMonoidal_δ, Equiv.apply_symm_apply]
-  rw [Category.assoc, ← Functor.LaxMonoidal.μ_natural, tensorHom_comp_tensorHom_assoc,
-    unit_comp_map_e_hom, unit_comp_map_e_hom,
-    Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right,
-    Adjunction.homEquiv_unit, unit_comp_map_e_hom,
-    ← cancel_epi (j (S := S) U V).inv, Iso.inv_hom_id_assoc]
-  exact key_δ F φ U V
+  rw [Adjunction.homEquiv_naturality_left]
+  apply freeYonedaEquiv.injective
+  let r := splitPair (T := R) (F.map a) (F.map b) k
+  let c := δ (pb F φ) (gS U) (gS V) ≫ ((e F φ U).hom ⊗ₘ (e F φ V).hom)
+  change (((adj F φ).homEquiv _ _ c).app (op W))
+      ((splitPair (T := S) a b h).hom.app (op W) (ModuleCat.freeMk (𝟙 W))) =
+    (((adj F φ).homEquiv _ _ ((e F φ W).hom ≫ r.hom)).app (op W)) (ModuleCat.freeMk (𝟙 W))
+  rw [splitGenerator]
+  erw [homEquiv_app_pullbackAdjUnit (F := F) (S := S) (R := R) (ringCatHom φ),
+    homEquiv_app_pullbackAdjUnit (F := F) (S := S) (R := R) (ringCatHom φ)]
+  unfold c
+  simp only [comp_app, ModuleCat.comp_apply]
+  erw [delta_pullbackAdjUnit_tmul (F := F) (S := S) (R := R) (ringCatHom φ), tensorHom_app_tmul,
+    liftBasis, liftBasis, liftBasis, F.map_id]
+  exact (splitGenerator (T := R) (F.map a) (F.map b) k).symm
 
-instance isIso_δ_gS (U V : C) : IsIso (δ (pb F φ) (gS U) (gS V)) := by
-  have h : δ (pb F φ) (gS U) (gS V) =
-      ((pb F φ).map (j (S := S) U V).hom ≫ (e F φ (U ⨯ V)).hom ≫ (r (R := R) F U V).hom) ≫
-        inv ((e F φ U).hom ⊗ₘ (e F φ V).hom) := by
-    rw [← δ_gS_comp, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
-  rw [h]
-  infer_instance
+private theorem coproductTest {ℬ : Type*} [Category ℬ] {A B : PresheafOfModules.{u} S' ⥤ ℬ}
+    [PreservesColimitsOfSize.{u, u} A] [PreservesColimitsOfSize.{u, u} B]
+    (t : A ⟶ B) (test : ∀ U : C, IsIso (t.app (gS U))) (P : PresheafOfModules.{u} S') :
+    IsIso (t.app P.freeYonedaCoproduct) := by
+  apply isIso_app_of_isColimit t (coproductIsCoproduct (Elements.freeYoneda (M := P)))
+  intro z
+  exact test z.as.obj.unop
 
-omit [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F] in
 lemma isIso_app_of_freeYoneda {ℬ : Type*} [Category ℬ]
     {H₁ H₂ : PresheafOfModules.{u} S' ⥤ ℬ}
     [PreservesColimitsOfSize.{u, u} H₁] [PreservesColimitsOfSize.{u, u} H₂] (τ : H₁ ⟶ H₂)
     (h : ∀ U : C, IsIso (τ.app (gS U))) (M : PresheafOfModules.{u} S') : IsIso (τ.app M) := by
-  have hcop : ∀ (N : PresheafOfModules.{u} S'), IsIso (τ.app N.freeYonedaCoproduct) := fun N =>
-    isIso_app_of_isColimit τ (coproductIsCoproduct (Elements.freeYoneda (M := N)))
-      (fun m => h m.as.1.unop)
   have : PreservesColimitsOfSize.{0, 0} H₁ := preservesSmallestColimits_of_preservesColimits H₁
   have : PreservesColimitsOfSize.{0, 0} H₂ := preservesSmallestColimits_of_preservesColimits H₂
-  exact isIso_app_of_isColimit τ M.isColimitFreeYonedaCoproductsCokernelCofork
-    (by rintro (_ | _) <;> exact hcop _)
+  apply isIso_app_of_isColimit τ M.isColimitFreeYonedaCoproductsCokernelCofork
+  intro j
+  cases j <;> exact coproductTest (S := S) τ h _
 
-instance : PreservesColimitsOfSize.{u, u} (pb F φ) := (adj F φ).leftAdjoint_preservesColimits
+instance : PreservesColimitsOfSize.{u, u} (pb F φ) :=
+  (adj F φ).leftAdjoint_preservesColimits
+
+variable [HasFiniteProducts C] [HasFiniteProducts D] [PreservesFiniteProducts F]
+
+instance isIso_δ_gS (U V : C) : IsIso (δ (pb F φ) (gS U) (gS V)) := by
+  let a := (pb F φ).map (splitPair (T := S) _ _ (prodIsProd U V)).hom
+  let b := (e F φ U).hom ⊗ₘ (e F φ V).hom
+  let d := δ (pb F φ) (gS U) (gS V)
+  have : IsIso (a ≫ d ≫ b) := by
+    unfold a d b
+    rw [mapFan F φ _ _ (prodIsProd U V)
+      (mapIsLimitOfPreservesOfIsLimit F _ _ (prodIsProd U V))]
+    infer_instance
+  have : IsIso (d ≫ b) := IsIso.of_isIso_comp_left a _
+  exact IsIso.of_isIso_comp_right d b
+
+omit [HasFiniteProducts D] in
+private theorem δ_rightFree (A : PresheafOfModules.{u} S') (V : C) :
+    IsIso (δ (pb F φ) A (gS V)) := by
+  let t : tensorRight (gS (S := S) V) ⋙ pb F φ ⟶ pb F φ ⋙ tensorRight ((pb F φ).obj (gS V)) :=
+    { app := fun P => δ (pb F φ) P (gS V)
+      naturality := fun _ _ f => (δ_natural_left (pb F φ) f (gS V)).symm }
+  exact isIso_app_of_freeYoneda (S := S) t (fun U => isIso_δ_gS F φ U V) A
 
 instance isIso_δ (A B : PresheafOfModules.{u} S') : IsIso (δ (pb F φ) A B) := by
-  have h1 : ∀ (U : C) (B : PresheafOfModules.{u} S'), IsIso (δ (pb F φ) (gS U) B) := fun U => by
-    let σ : tensorLeft (gS (S := S) U) ⋙ pb F φ ⟶ pb F φ ⋙ tensorLeft ((pb F φ).obj (gS U)) :=
-      { app := fun B => δ (pb F φ) (gS U) B
-        naturality := fun B B' g => (δ_natural_right (pb F φ) (gS U) g).symm }
-    exact isIso_app_of_freeYoneda (S := S) σ (fun V => isIso_δ_gS F φ U V)
-  let τ : tensorRight B ⋙ pb F φ ⟶ pb F φ ⋙ tensorRight ((pb F φ).obj B) :=
-    { app := fun A => δ (pb F φ) A B
-      naturality := fun A A' f => (δ_natural_left (pb F φ) f B).symm }
-  exact isIso_app_of_freeYoneda (S := S) τ (fun U => h1 U B) A
+  let t : tensorLeft A ⋙ pb F φ ⟶ pb F φ ⋙ tensorLeft ((pb F φ).obj A) :=
+    { app := fun P => δ (pb F φ) A P
+      naturality := fun _ _ f => (δ_natural_right (pb F φ) A f).symm }
+  exact isIso_app_of_freeYoneda (S := S) t (δ_rightFree F φ A) B
 
-omit [HasFiniteProducts D] [PreservesFiniteProducts F] in
-lemma keyL₀ : ((j₀ (S := S)).inv ≫ ε (pf F φ)).app (op (⊤_ C))
-      (ModuleCat.freeMk (𝟙 (⊤_ C))) = (1 : R.obj (op (F.obj (⊤_ C)))) := by
-  change (ε (pf F φ)).app (op (⊤_ C)) ((freeεIso (R := S)).inv.app (op (⊤_ C))
-    (((free S').map (tensorUnitIso C).inv).app (op (⊤_ C)) (ModuleCat.freeMk (𝟙 (⊤_ C))))) = _
-  erw [free_map_app_freeMk]
-  erw [ModuleCat.FreeMonoidal.εIso_inv_freeMk]
-  change (ε (restrictScalars (ringCatHom (R := F.op ⋙ R) φ)) ≫
-      (restrictScalars (ringCatHom (R := F.op ⋙ R) φ)).map
-        (ε (pushforward₀OfCommRingCat F R))).app (op (⊤_ C)) (1 : S.obj (op (⊤_ C))) = _
-  erw [show ε (pushforward₀OfCommRingCat F R) = 𝟙 _ from rfl, CategoryTheory.Functor.map_id,
-    Category.comp_id]
-  erw [ModuleCat.restrictScalars_η]
-  exact (φ.app (op (⊤_ C))).hom.map_one
+instance isIso_η : IsIso (η (pb F φ)) :=
+  isIso_eta (S := S) (R := R) (F := F) (ringCatHom φ)
 
-lemma keyR₀ : (u₂ F φ (⊤_ C) ≫ (pf F φ).map (r₀ (R := R) F).hom).app (op (⊤_ C))
-      (ModuleCat.freeMk (𝟙 (⊤_ C))) = (1 : R.obj (op (F.obj (⊤_ C)))) := by
-  change ((pf F φ).map (r₀ (R := R) F).hom).app (op (⊤_ C))
-    ((u₂ F φ (⊤_ C)).app (op (⊤_ C)) (ModuleCat.freeMk (𝟙 (⊤_ C)))) = _
-  erw [u₂_app_freeMk]
-  erw [pushforward_map_app_apply]
-  change (freeεIso (R := R)).inv.app (op (F.obj (⊤_ C)))
-    (((free R').map (tensorUnitIso D).inv).app (op (F.obj (⊤_ C)))
-      (((free R').map (yoneda.map (PreservesTerminal.iso F).hom)).app (op (F.obj (⊤_ C)))
-        (ModuleCat.freeMk (F.map (𝟙 (⊤_ C)))))) = _
-  erw [free_map_app_freeMk, free_map_app_freeMk]
-  exact ModuleCat.FreeMonoidal.εIso_inv_freeMk _ _
-
-lemma key_η : (j₀ (S := S)).inv ≫ ε (pf F φ) = u₂ F φ (⊤_ C) ≫ (pf F φ).map (r₀ (R := R) F).hom :=
-  by
-  apply freeYonedaEquiv.injective
-  rw [freeYonedaEquiv_apply', freeYonedaEquiv_apply', keyL₀, keyR₀]
-
-lemma η_eq : η (pb F φ) = (pb F φ).map (j₀ (S := S)).hom ≫ (e F φ (⊤_ C)).hom ≫ (r₀ (R := R) F).hom
-  := by
-  apply ((adj F φ).homEquiv _ _).injective
-  erw [Adjunction.leftAdjointOplaxMonoidal_η, Equiv.apply_symm_apply]
-  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right,
-    Adjunction.homEquiv_unit, unit_comp_map_e_hom,
-    ← cancel_epi (j₀ (S := S)).inv, Iso.inv_hom_id_assoc]
-  exact key_η F φ
-
-instance isIso_η : IsIso (η (pb F φ)) := by rw [η_eq]; infer_instance
-
-noncomputable instance pullback_monoidal : (pb F φ).Monoidal := Functor.Monoidal.ofOplaxMonoidal _
+noncomputable instance pullback_monoidal : (pb F φ).Monoidal :=
+  Functor.Monoidal.ofOplaxMonoidal (pb F φ)
 
 end PullbackMonoidal
 

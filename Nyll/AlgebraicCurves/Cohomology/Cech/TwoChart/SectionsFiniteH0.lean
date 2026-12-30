@@ -1,765 +1,189 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Sections_finite_H0_of_chartFinite.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.LinearAlgebra.Pi
-
-public import Mathlib.Algebra.Module.LinearMap.Defs
-
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsFiniteH1
-public import Nyll.AlgebraicCurves.Cohomology.Cech.BaseChange.TwoChartCechKerMapInjective
-public import Mathlib.Algebra.Polynomial.Laurent
-public import Mathlib.RingTheory.Adjoin.Basic
-public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.Tactic.Choose
+import Lean.Elab.Tactic.Omega
 
-/-!
-Finiteness of matching sections from finite chart modules and localization on the overlap.
-A projective-line presentation and its kernel section system supply the comparison.
+/-! # Bounding the two projections of the space of matching sections
+
+For generators in a finite submodule E, filter by the first n powers of
+the chart coordinate. The coefficients in E whose leading term can be
+removed form an ascending chain. Once it stabilizes, a bound after clearing
+denominators already bounds the original section. Apply this on both charts.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCech_Sections_finite_H0_of_chartFinite
-
+public section
 universe u
+namespace TwoChartCech.Sections
 
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace SerreH0
-open _root_.TwoChartCech
+section Filtration
+variable {R A M : Type u} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
 
-open Polynomial LaurentPolynomial
+private noncomputable def layer (f : A) (E : Submodule R M) : ℕ → Submodule R M
+  | 0 => ⊥
+  | n + 1 => layer f E n ⊔ E.map (f ^ n • (LinearMap.id : M →ₗ[R] M))
 
-variable (R : Type u) [CommRing R]
+variable (f : A) (E : Submodule R M)
 
-/-- The standard polynomial and Laurent-polynomial two-chart cover of the projective line. -/
-@[reducible] noncomputable def P1Cover : TwoChartCech.Cover.{u, u} R where
-  A0 := R[X]
-  A1 := R[X]
-  A01 := R[T;T⁻¹]
-  ρ0 := Polynomial.toLaurentAlg
-  ρ1 := (LaurentPolynomial.invert (R := R)).toAlgHom.comp Polynomial.toLaurentAlg
+private theorem increasing : Monotone (layer f E) :=
+  monotone_nat_of_le_succ fun n => by rw [layer]; exact le_sup_left
 
-theorem P1Cover_ρ0_apply (p : R[X]) : (P1Cover R).ρ0 p = Polynomial.toLaurent p := rfl
-theorem P1Cover_ρ1_apply (p : R[X]) :
-    (P1Cover R).ρ1 p = LaurentPolynomial.invert (Polynomial.toLaurent p) := rfl
+private theorem starts : E ≤ layer f E 1 := by
+  intro x hx
+  rw [layer]
+  refine Submodule.mem_sup.mpr ⟨0, zero_mem _, x, ⟨x, hx, ?_⟩, zero_add _⟩
+  change f ^ 0 • x = x
+  rw [pow_zero, one_smul]
 
-/-- The section system of a finite free twist on the standard projective-line cover. -/
-@[reducible] noncomputable def twistSections (m a : ℕ) : TwoChartCech.Sections.{u, u, u} (P1Cover
-  R) where
-  M0 := Fin m → R[X]
-  M1 := Fin m → R[X]
-  M01 := Fin m → R[T;T⁻¹]
-  r0 := LinearMap.pi fun i =>
-    (Polynomial.toLaurentAlg (R := R)).toLinearMap.comp (LinearMap.proj i)
-  r1 := LinearMap.pi fun i =>
-    (LinearMap.mulLeft R (T (-(a : ℤ)))).comp
-      ((LaurentPolynomial.invert (R := R)).toLinearEquiv.toLinearMap.comp
-        ((Polynomial.toLaurentAlg (R := R)).toLinearMap.comp (LinearMap.proj i)))
-  r0_smul p v := funext fun i => by
-    change Polynomial.toLaurent ((p • v) i) = Polynomial.toLaurent p * Polynomial.toLaurent (v i)
-    simp only [Pi.smul_apply, smul_eq_mul, map_mul]
-  r1_smul p v := funext fun i => by
-    change T (-(a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent ((p • v) i))
-      = LaurentPolynomial.invert (Polynomial.toLaurent p)
-          * (T (-(a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent (v i)))
-    simp only [Pi.smul_apply, smul_eq_mul, map_mul]
-    ring
+private theorem shift {n : ℕ} {x : M} (hx : x ∈ layer f E n) : f • x ∈ layer f E (n + 1) := by
+  induction n generalizing x with
+  | zero =>
+    rw [layer, Submodule.mem_bot] at hx
+    rw [hx, smul_zero]
+    exact zero_mem _
+  | succ n ih =>
+    rw [layer] at hx
+    obtain ⟨u, hu, v, ⟨a, ha, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hx
+    rw [smul_add, layer]
+    exact Submodule.mem_sup.mpr ⟨_, ih hu, _, ⟨a, ha, by
+      change f ^ (n + 1) • a = f • f ^ n • a
+      rw [pow_succ', mul_smul]⟩, rfl⟩
 
-end TwoChartCech.SerreH0
+private theorem shift_many {n : ℕ} {x : M} (hx : x ∈ layer f E n) (m : ℕ) :
+    f ^ m • x ∈ layer f E (n + m) := by
+  induction m with
+  | zero => rw [pow_zero, one_smul, Nat.add_zero]; exact hx
+  | succ m ih => rw [pow_succ', mul_smul]; exact shift f E ih
 
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace SerreH0
-open _root_.TwoChartCech
-open Polynomial LaurentPolynomial
+private theorem finite_layer (finite : E.FG) (n : ℕ) : (layer f E n).FG := by
+  induction n with
+  | zero => rw [layer]; exact Submodule.fg_bot
+  | succ n ih => rw [layer]; exact ih.sup (finite.map _)
 
-variable {R : Type u} [CommRing R]
+private theorem degree_bound [IsNoetherianRing R] (finite : E.FG)
+    (exhaust : ∀ x, ∃ n, x ∈ layer f E n) :
+    ∃ N, ∀ x : M, (∃ m : ℕ, f ^ m • x ∈ layer f E (m + 1)) → x ∈ layer f E N := by
+  have : Module.Finite R E := Module.Finite.of_fg finite
+  let leading (n : ℕ) := (layer f E n).comap (f ^ n • E.subtype)
+  have mono : Monotone leading := by
+    apply monotone_nat_of_le_succ
+    intro n x hx
+    change f ^ (n + 1) • x.val ∈ layer f E (n + 1)
+    rw [pow_succ', mul_smul]
+    exact shift f E (show f ^ n • x.val ∈ layer f E n from hx)
+  obtain ⟨N, stable⟩ := (monotone_stabilizes_iff_noetherian (R := R) (M := ↥E)).mpr
+    inferInstance (⟨leading, mono⟩ : ℕ →o Submodule R E)
+  refine ⟨N + 1, fun x hx => ?_⟩
+  obtain ⟨m, hm⟩ := hx
+  obtain ⟨n, hn⟩ := exhaust x
+  induction n with
+  | zero => exact increasing f E (Nat.zero_le _) hn
+  | succ n ih =>
+    by_cases low : n ≤ N
+    · exact increasing f E (Nat.succ_le_succ low) hn
+    apply ih
+    rw [layer] at hn
+    obtain ⟨u, hu, _, ⟨a, ha, rfl⟩, eq⟩ := Submodule.mem_sup.mp hn
+    change u + f ^ n • a = x at eq
+    have relation : (⟨a, ha⟩ : E) ∈ leading (n + m) := by
+      change f ^ (n + m) • a ∈ layer f E (n + m)
+      rw [add_comm n m, pow_add, mul_smul, show f ^ n • a = x - u by rw [← eq, add_sub_cancel_left],
+        smul_sub]
+      rw [add_comm m n]
+      exact (layer f E _).sub_mem (increasing f E (by omega : m + 1 ≤ n + m) hm)
+        (shift_many f E hu m)
+    have relation' : (⟨a, ha⟩ : E) ∈ leading n := by
+      have a₁ : leading N = leading n := stable n (by omega)
+      have a₂ : leading N = leading (n + m) := stable _ (by omega)
+      rw [← a₁, a₂]
+      exact relation
+    rw [← eq]
+    exact (layer f E n).add_mem hu relation'
 
-theorem twistSections_r0_apply (m a : ℕ) (v : Fin m → R[X]) (i : Fin m) :
-    ((twistSections R m a).r0 v : Fin m → R[T;T⁻¹]) i = Polynomial.toLaurent (v i) := rfl
+end Filtration
 
-theorem twistSections_r1_apply (m a : ℕ) (v : Fin m → R[X]) (i : Fin m) :
-    ((twistSections R m a).r1 v : Fin m → R[T;T⁻¹]) i
-      = T (-(a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent (v i)) := rfl
+section Chart
+variable {R A B C M N T : Type u} [CommRing R] [IsNoetherianRing R]
+    [CommRing A] [CommRing B] [CommRing C] [Algebra R A] [Algebra R B] [Algebra R C]
+    [AddCommGroup M] [AddCommGroup N] [AddCommGroup T]
+    [Module R M] [Module R N] [Module R T] [Module A M] [Module B N] [Module C T]
+    [IsScalarTower R A M] [IsScalarTower R B N] [IsScalarTower R C T]
 
-theorem twistSections_cechDiff_apply (m a : ℕ) (p : (Fin m → R[X]) × (Fin m → R[X])) (i : Fin m) :
-    ((twistSections R m a).cechDiff p : Fin m → R[T;T⁻¹]) i
-      = T (-(a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent (p.2 i))
-        - Polynomial.toLaurent (p.1 i) := by
-  rw [TwoChartCech.Sections.cechDiff_apply]; rfl
-
-theorem toLaurent_apply_natCast (p : R[X]) (k : ℕ) :
-    (Polynomial.toLaurent p : R[T;T⁻¹]).coeff (k : ℤ) = p.coeff k := by
-  rw [LaurentPolynomial.coeff_toLaurent]
-  exact Finsupp.mapDomain_apply_of_injective Nat.cast_injective _ _
-
-theorem toLaurent_apply_of_neg (p : R[X]) {n : ℤ} (hn : n < 0) :
-    (Polynomial.toLaurent p : R[T;T⁻¹]).coeff n = 0 := by
-  rw [LaurentPolynomial.coeff_toLaurent]
-  apply Finsupp.mapDomain_of_notMem_range
-  rintro ⟨k, rfl⟩
-  exact (not_le.mpr hn) (Int.natCast_nonneg k)
-
-theorem T_mul_apply (n : ℤ) (f : R[T;T⁻¹]) (k : ℤ) :
-    (T n * f : R[T;T⁻¹]).coeff k = f.coeff (k - n) := by
-  have : (T n * f : R[T;T⁻¹]) = AddMonoidAlgebra.single n (1 : R) * f := rfl
-  rw [this, AddMonoidAlgebra.coeff_single_mul_eq_mul_coeff (k - n)]
-  · rw [one_mul]
-  · intro a _
-    omega
-
-theorem eq_zero_of_toLaurent_eq_T_neg_mul_invert {a : ℕ} (ha : 1 ≤ a) {p q : R[X]}
-    (h : (Polynomial.toLaurent p : R[T;T⁻¹])
-      = T (-(a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent q)) : p = 0 ∧ q = 0 := by
-  have hcoef : ∀ n : ℤ, (Polynomial.toLaurent p : R[T;T⁻¹]).coeff n
-      = (Polynomial.toLaurent q : R[T;T⁻¹]).coeff (-(n + a)) := by
-    intro n
-    rw [h, T_mul_apply, LaurentPolynomial.invert_apply]
-    congr 1
-    omega
-  constructor
-  · apply AddMonoidAlgebra.ext
-    apply DFunLike.ext
-    intro k
-    rw [Polynomial.coeff_zero, ← toLaurent_apply_natCast, hcoef]
-    exact toLaurent_apply_of_neg q (by omega)
-  · apply AddMonoidAlgebra.ext
-    apply DFunLike.ext
-    intro k
-    have := hcoef (-((k : ℤ) + a))
-    rw [show (-(-((k : ℤ) + a) + a)) = (k : ℤ) by omega, toLaurent_apply_natCast] at this
-    rw [Polynomial.coeff_zero, ← this]
-    exact toLaurent_apply_of_neg p (by omega)
-
-theorem ker_cechDiff_twistSections_eq_bot (m a : ℕ) (ha : 1 ≤ a) :
-    LinearMap.ker (twistSections R m a).cechDiff = ⊥ := by
-  rw [LinearMap.ker_eq_bot']
-  rintro ⟨v, w⟩ hvw
-  have h : ∀ i, (Polynomial.toLaurent (v i) : R[T;T⁻¹])
-      = T (-(a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent (w i)) := by
-    intro i
-    have := congrFun hvw i
-    rw [twistSections_cechDiff_apply] at this
-    change T (-(a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent (w i)) -
-      Polynomial.toLaurent (v i)
-      = (0 : R[T;T⁻¹]) at this
-    rw [sub_eq_zero] at this
-    exact this.symm
-  apply Prod.ext
-  · funext i; exact (eq_zero_of_toLaurent_eq_T_neg_mul_invert ha (h i)).1
-  · funext i; exact (eq_zero_of_toLaurent_eq_T_neg_mul_invert ha (h i)).2
-
-end TwoChartCech.SerreH0
-
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace SerreH0
-open _root_.TwoChartCech
-open Polynomial LaurentPolynomial
-
-variable {R : Type u} [CommRing R]
-
-section evalUnit
-variable {A : Type u} [CommRing A] [Algebra R A] (u : A) (hu : IsUnit u)
-
-/-- Evaluate a Laurent polynomial at the specified unit. -/
-noncomputable def evalUnit : R[T;T⁻¹] →+* A :=
-  IsLocalization.Away.lift (X : R[X]) (g := (Polynomial.aeval u : R[X] →ₐ[R] A).toRingHom)
-    (by
-      change IsUnit (Polynomial.aeval u (X : R[X]))
-      rw [Polynomial.aeval_X]
-      exact hu)
-
-theorem evalUnit_toLaurent (p : R[X]) : evalUnit u hu (Polynomial.toLaurent p) = Polynomial.aeval
-    u p := by
-  rw [← LaurentPolynomial.algebraMap_eq_toLaurent]
-  exact IsLocalization.Away.lift_eq (X : R[X]) _ p
-
-theorem evalUnit_C (r : R) : evalUnit u hu (LaurentPolynomial.C r) = algebraMap R A r := by
-  rw [← Polynomial.toLaurent_C, evalUnit_toLaurent, Polynomial.aeval_C]
-
-theorem evalUnit_algebraMap (r : R) : evalUnit u hu (algebraMap R R[T;T⁻¹] r) = algebraMap R A r
-    := by
-  have : algebraMap R R[T;T⁻¹] r = LaurentPolynomial.C r := by
-    rfl
-  rw [this, evalUnit_C]
-
-/-- Laurent-polynomial evaluation at the unit as an algebra homomorphism. -/
-noncomputable def evalUnitAlg : R[T;T⁻¹] →ₐ[R] A :=
-  { evalUnit u hu with commutes' := evalUnit_algebraMap u hu }
-
-theorem evalUnitAlg_apply (ℓ : R[T;T⁻¹]) : evalUnitAlg u hu ℓ = evalUnit u hu ℓ := rfl
-
-theorem evalUnit_T_one : evalUnit u hu (T 1 : R[T;T⁻¹]) = u := by
-  rw [← Polynomial.toLaurent_X, evalUnit_toLaurent, Polynomial.aeval_X]
-
-theorem evalUnit_T_natCast (n : ℕ) : evalUnit u hu (T (n : ℤ) : R[T;T⁻¹]) = u ^ n := by
-  rw [← Polynomial.toLaurent_X_pow, evalUnit_toLaurent, map_pow, Polynomial.aeval_X]
-
-theorem evalUnit_T_neg_one_mul : evalUnit u hu (T (-1) : R[T;T⁻¹]) * u = 1 := by
-  have : evalUnit u hu (T (-1) : R[T;T⁻¹]) * evalUnit u hu (T 1 : R[T;T⁻¹]) = 1 := by
-    rw [← map_mul, ← T_add]
-    change evalUnit u hu (T 0 : R[T;T⁻¹]) = 1
-    rw [LaurentPolynomial.T_zero, map_one]
-  rwa [evalUnit_T_one] at this
-
-theorem evalUnit_smul (r : R) (ℓ : R[T;T⁻¹]) : evalUnit u hu (r • ℓ) = r • evalUnit u hu ℓ :=
-  map_smul (evalUnitAlg u hu) r ℓ
-
-theorem evalUnit_invert_toLaurent {w : A} (hw : u * w = 1) (p : R[X]) :
-    evalUnit u hu (LaurentPolynomial.invert (Polynomial.toLaurent p)) = Polynomial.aeval w p := by
-  have key : ((evalUnitAlg u hu).comp ((LaurentPolynomial.invert (R := R)).toAlgHom.comp
-      Polynomial.toLaurentAlg)) = Polynomial.aeval w := by
-    apply Polynomial.algHom_ext
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      Polynomial.toLaurentAlg_apply, Polynomial.toLaurent_X, LaurentPolynomial.invert_T,
-      Polynomial.aeval_X, evalUnitAlg_apply]
-    have h1 := evalUnit_T_neg_one_mul (R := R) u hu
-    calc
-      evalUnit u hu (T (-1) : R[T;T⁻¹]) = evalUnit u hu (T (-1) : R[T;T⁻¹]) * (u * w) :=
-        by rw [hw, mul_one]
-      _ = (evalUnit u hu (T (-1) : R[T;T⁻¹]) * u) * w := by ring
-      _ = w := by rw [h1, one_mul]
-  have := congrArg (fun F : R[X] →ₐ[R] A => F p) key
-  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    Polynomial.toLaurentAlg_apply, evalUnitAlg_apply] using this
-
-end evalUnit
-
-end TwoChartCech.SerreH0
-
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace SerreH0
-open _root_.TwoChartCech
-open Polynomial LaurentPolynomial
-
-variable {R : Type u} [CommRing R] {𝒰 : TwoChartCech.Cover.{u, u} R}
-
-/--
-A surjective two-chart presentation by a finite free twist, compatible with overlap restriction.
--/
-structure SerreData (S : TwoChartCech.Sections.{u, u, u} 𝒰) (f : 𝒰.A0) (g : 𝒰.A1) where
-  /-- The number of free generators in the presentation. -/
-  m : ℕ
-  /-- The positive twist parameter in the presentation. -/
-  a : ℕ
-  /-- The twist parameter is at least one. -/
-  one_le_a : 1 ≤ a
-  /-- The image of the first chart coordinate is a unit on the overlap. -/
-  hu : IsUnit (𝒰.ρ0 f)
-  /-- The presentation map on the first chart. -/
-  π0 : (Fin m → R[X]) →ₗ[R] S.M0
-  /-- The presentation map on the second chart. -/
-  π1 : (Fin m → R[X]) →ₗ[R] S.M1
-  /-- The presentation map on the Laurent-polynomial overlap. -/
-  π01 : (Fin m → R[T;T⁻¹]) →ₗ[R] S.M01
-  /--
-  The first presentation map respects polynomial scalar multiplication evaluated at the chart
-  coordinate.
-  -/
-  π0_smul : ∀ (p : R[X]) (v : Fin m → R[X]), π0 (p • v) = Polynomial.aeval f p • π0 v
-  /--
-  The second presentation map respects polynomial scalar multiplication evaluated at the chart
-  coordinate.
-  -/
-  π1_smul : ∀ (p : R[X]) (v : Fin m → R[X]), π1 (p • v) = Polynomial.aeval g p • π1 v
-  /--
-  The overlap presentation map respects Laurent-polynomial scalar multiplication evaluated at the
-  unit.
-  -/
-  π01_smul : ∀ (ℓ : R[T;T⁻¹]) (w : Fin m → R[T;T⁻¹]), π01 (ℓ • w) = evalUnit (𝒰.ρ0 f) hu ℓ • π01 w
-  /-- The first presentation map commutes with overlap restriction. -/
-  comm0 : S.r0 ∘ₗ π0 = π01 ∘ₗ (twistSections R m a).r0
-  /-- The second presentation map commutes with overlap restriction. -/
-  comm1 : S.r1 ∘ₗ π1 = π01 ∘ₗ (twistSections R m a).r1
-  /-- The first chart presentation map is surjective. -/
-  surj0 : Function.Surjective π0
-  /-- The second chart presentation map is surjective. -/
-  surj1 : Function.Surjective π1
-  /-- The overlap presentation map is surjective. -/
-  surj01 : Function.Surjective π01
-
-namespace SerreData
-
-variable {S : TwoChartCech.Sections.{u, u, u} 𝒰} {f : 𝒰.A0} {g : 𝒰.A1} (D : SerreData S f g)
-
-/-- The polynomial submodule killed by the first chart presentation map. -/
-noncomputable def K0 : Submodule R[X] (Fin D.m → R[X]) where
-  carrier := {v | D.π0 v = 0}
-  add_mem' {v w} hv hw := by
-    simp only [Set.mem_ofPred_eq] at hv hw ⊢
-    rw [map_add, hv, hw, add_zero]
-  zero_mem' := by simp only [Set.mem_ofPred_eq, map_zero]
-  smul_mem' p v hv := by
-    simp only [Set.mem_ofPred_eq] at hv ⊢
-    rw [D.π0_smul, hv, smul_zero]
-
-/-- The polynomial submodule killed by the second chart presentation map. -/
-noncomputable def K1 : Submodule R[X] (Fin D.m → R[X]) where
-  carrier := {v | D.π1 v = 0}
-  add_mem' {v w} hv hw := by
-    simp only [Set.mem_ofPred_eq] at hv hw ⊢
-    rw [map_add, hv, hw, add_zero]
-  zero_mem' := by simp only [Set.mem_ofPred_eq, map_zero]
-  smul_mem' p v hv := by
-    simp only [Set.mem_ofPred_eq] at hv ⊢
-    rw [D.π1_smul, hv, smul_zero]
-
-/-- The Laurent-polynomial submodule killed by the overlap presentation map. -/
-noncomputable def K01 : Submodule R[T;T⁻¹] (Fin D.m → R[T;T⁻¹]) where
-  carrier := {w | D.π01 w = 0}
-  add_mem' {v w} hv hw := by
-    simp only [Set.mem_ofPred_eq] at hv hw ⊢
-    rw [map_add, hv, hw, add_zero]
-  zero_mem' := by simp only [Set.mem_ofPred_eq, map_zero]
-  smul_mem' p v hv := by
-    simp only [Set.mem_ofPred_eq] at hv ⊢
-    rw [D.π01_smul, hv, smul_zero]
-
-theorem mem_K0_iff (v) : v ∈ D.K0 ↔ D.π0 v = 0 := Iff.rfl
-theorem mem_K1_iff (v) : v ∈ D.K1 ↔ D.π1 v = 0 := Iff.rfl
-theorem mem_K01_iff (w) : w ∈ D.K01 ↔ D.π01 w = 0 := Iff.rfl
-
-theorem r0_mem_K01 {v} (hv : v ∈ D.K0) : (twistSections R D.m D.a).r0 v ∈ D.K01 := by
-  rw [mem_K01_iff]
-  have := congrArg (fun F => F v) D.comm0
-  simp only [LinearMap.comp_apply] at this
-  rw [← this, (D.mem_K0_iff v).mp hv, map_zero]
-
-theorem r1_mem_K01 {v} (hv : v ∈ D.K1) : (twistSections R D.m D.a).r1 v ∈ D.K01 := by
-  rw [mem_K01_iff]
-  have := congrArg (fun F => F v) D.comm1
-  simp only [LinearMap.comp_apply] at this
-  rw [← this, (D.mem_K1_iff v).mp hv, map_zero]
-
-/-- The kernel section system of the two-chart presentation. -/
-@[reducible] noncomputable def kerSections : TwoChartCech.Sections.{u, u, u} (P1Cover R) where
-  M0 := ↥D.K0
-  M1 := ↥D.K1
-  M01 := ↥D.K01
-  r0 :=
-    { toFun := fun v => ⟨(twistSections R D.m D.a).r0 (v : Fin D.m → R[X]), D.r0_mem_K01 v.2⟩
-      map_add' := fun v w => Subtype.ext (map_add _ _ _)
-      map_smul' := fun r v => Subtype.ext (by
-        simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
-        exact map_smul _ r (v : Fin D.m → R[X])) }
-  r1 :=
-    { toFun := fun v => ⟨(twistSections R D.m D.a).r1 (v : Fin D.m → R[X]), D.r1_mem_K01 v.2⟩
-      map_add' := fun v w => Subtype.ext (map_add _ _ _)
-      map_smul' := fun r v => Subtype.ext (by
-        simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
-        exact map_smul _ r (v : Fin D.m → R[X])) }
-  r0_smul p v := Subtype.ext ((twistSections R D.m D.a).r0_smul p (v : Fin D.m → R[X]))
-  r1_smul p v := Subtype.ext ((twistSections R D.m D.a).r1_smul p (v : Fin D.m → R[X]))
-
-end SerreData
-
-end TwoChartCech.SerreH0
-
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace SerreH0
-open _root_.TwoChartCech
-open Polynomial LaurentPolynomial
-
-variable {R : Type u} [CommRing R] {𝒰 : TwoChartCech.Cover.{u, u} R}
-
-section construction
-
-variable (S : TwoChartCech.Sections.{u, u, u} 𝒰) (f : 𝒰.A0) (g : 𝒰.A1)
-
-theorem eq_of_mul_eq_one_of_mul_eq_one {A : Type*} [CommMonoid A] {x y z : A}
-    (hx : x * z = 1) (hy : y * z = 1) : x = y := by
-  calc x = x * (y * z) := by rw [hy, mul_one]
-    _ = y * (x * z) := by rw [mul_left_comm]
-    _ = y := by rw [hx, mul_one]
-
-theorem exists_generators_aeval {A : Type u} [CommRing A] [Algebra R A] (a : A)
-    (M : Type u) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-    (hfin : Module.Finite (Algebra.adjoin R ({a} : Set A)) M) :
-    ∃ (p : ℕ) (e : Fin p → M), ∀ x : M, ∃ c : Fin p → R[X], x = ∑ i, Polynomial.aeval a (c i) • e
-      i := by
-  obtain ⟨s, hs⟩ := hfin.fg_top
-  refine ⟨s.card, fun i => (s.equivFin.symm i : M), fun x => ?_⟩
-  have hx : x ∈ Submodule.span (Algebra.adjoin R ({a} : Set A)) (Set.range fun i =>
-    ((s.equivFin.symm i : ↥s) : M)) := by
-    have hrange : (Set.range fun i => ((s.equivFin.symm i : ↥s) : M)) = (s : Set M) := by
-      ext y
-      constructor
-      · rintro ⟨i, rfl⟩; exact (s.equivFin.symm i).2
-      · intro hy
-        exact ⟨s.equivFin ⟨y, hy⟩, congrArg Subtype.val (s.equivFin.symm_apply_apply ⟨y, hy⟩)⟩
-    rw [hrange, hs]
-    exact Submodule.mem_top
-  rw [Submodule.mem_span_range_iff_exists_fun] at hx
-  obtain ⟨c, hc⟩ := hx
-  have hc' : ∀ i, ∃ q : R[X], ((c i : Algebra.adjoin R ({a} : Set A)) : A) = Polynomial.aeval a q
-    := by
-    intro i
-    have : ((c i : Algebra.adjoin R ({a} : Set A)) : A) ∈ (Polynomial.aeval a : R[X] →ₐ[R]
-      A).range := by
-      rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact (c i).2
-    obtain ⟨q, hq⟩ := this
-    exact ⟨q, hq.symm⟩
-  choose q hq using hc'
-  refine ⟨q, ?_⟩
-  rw [← hc]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← hq i]
-  rfl
-
-variable {S f g}
-
-theorem exists_serreData (hfg : 𝒰.ρ0 f * 𝒰.ρ1 g = 1)
-    (hfin0 : Module.Finite (Algebra.adjoin R ({f} : Set 𝒰.A0)) S.M0)
-    (hfin1 : Module.Finite (Algebra.adjoin R ({g} : Set 𝒰.A1)) S.M1)
-    (hloc0 : ∀ m : S.M01, ∃ n : ℕ, (𝒰.ρ0 f) ^ n • m ∈ LinearMap.range S.r0)
-    (hloc1 : ∀ m : S.M01, ∃ n : ℕ, (𝒰.ρ1 g) ^ n • m ∈ LinearMap.range S.r1) :
-    Nonempty (SerreData S f g) := by
+private theorem finite_projection (f : A) (g : B) (u v : C) (inv : u * v = 1)
+    (r : M →ₗ[R] T) (s : N →ₗ[R] T)
+    (left : ∀ (n : ℕ) x, r (f ^ n • x) = u ^ n • r x)
+    (right : ∀ y, s (g • y) = v • s y)
+    (gen : Module.Finite (Algebra.adjoin R ({f} : Set A)) M)
+    (gen' : Module.Finite (Algebra.adjoin R ({g} : Set B)) N)
+    (clear : ∀ z, ∃ n : ℕ, u ^ n • z ∈ LinearMap.range r)
+    (tors : ∀ x, r x = 0 → ∃ n : ℕ, f ^ n • x = 0) :
+    ∃ P : Submodule R M, P.FG ∧ ∀ x y, r x = s y → x ∈ P := by
   classical
-  set u : 𝒰.A01 := 𝒰.ρ0 f with hudef
-  set w : 𝒰.A01 := 𝒰.ρ1 g with hwdef
-  have huw : u * w = 1 := hfg
-  have hwu : w * u = 1 := by rw [mul_comm]; exact hfg
-  have hu : IsUnit u := ⟨⟨u, w, huw, hwu⟩, rfl⟩
-  obtain ⟨p, e, he⟩ := exists_generators_aeval f S.M0 hfin0
-  obtain ⟨q, t, ht⟩ := exists_generators_aeval g S.M1 hfin1
-  choose n hn using fun j => hloc0 (S.r1 (t j))
-  choose n' hn' using fun i => hloc1 (S.r0 (e i))
-  choose x hx using fun j => LinearMap.mem_range.mp (hn j)
-  choose x' hx' using fun i => LinearMap.mem_range.mp (hn' i)
-  let a : ℕ := 1 + (∑ j, n j) + (∑ i, n' i)
-  have ha : 1 ≤ a := by omega
-  have hna : ∀ j, n j ≤ a := fun j => by
-    have := Finset.single_le_sum (f := n) (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-    omega
-  have hn'a : ∀ i, n' i ≤ a := fun i => by
-    have := Finset.single_le_sum (f := n') (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-    omega
-  let y : Fin q → S.M0 := fun j => f ^ (a - n j) • x j
-  let z : Fin p → S.M1 := fun i => g ^ (a - n' i) • x' i
-  have hy : ∀ j, S.r0 (y j) = u ^ a • S.r1 (t j) := by
-    intro j
-    change S.r0 (f ^ (a - n j) • x j) = _
-    rw [S.r0_smul, map_pow, hx j, ← hudef, smul_smul, ← pow_add, Nat.sub_add_cancel (hna j)]
-  have hz : ∀ i, S.r1 (z i) = w ^ a • S.r0 (e i) := by
-    intro i
-    change S.r1 (g ^ (a - n' i) • x' i) = _
-    rw [S.r1_smul, map_pow, hx' i, ← hwdef, smul_smul, ← pow_add, Nat.sub_add_cancel (hn'a i)]
-  let m := p + q
-  let t0 : Fin m → S.M0 := Fin.append e y
-  let t1 : Fin m → S.M1 := Fin.append z t
-  let c : Fin m → S.M01 := Fin.append (fun i => S.r0 (e i)) (fun j => u ^ a • S.r1 (t j))
-  have hwaua : w ^ a * u ^ a = 1 := by rw [← mul_pow, hwu, one_pow]
-  have ht0 : ∀ k, S.r0 (t0 k) = c k := by
-    intro k
-    refine Fin.addCases (fun i => ?_) (fun j => ?_) k
-    · simp only [t0, c, Fin.append_left]
-    · simp only [t0, c, Fin.append_right, hy]
-  have ht1 : ∀ k, S.r1 (t1 k) = w ^ a • c k := by
-    intro k
-    refine Fin.addCases (fun i => ?_) (fun j => ?_) k
-    · simp only [t1, c, Fin.append_left, hz]
-    · simp only [t1, c, Fin.append_right, smul_smul, hwaua, one_smul]
-  have hevT : ∀ k : ℕ, evalUnit u hu (T (-(k : ℤ)) : R[T;T⁻¹]) = w ^ k := by
-    intro k
-    apply eq_of_mul_eq_one_of_mul_eq_one (z := u ^ k)
-    · rw [← evalUnit_T_natCast (R := R) u hu k, ← map_mul, ← T_add]
-      have h0 : (-(k : ℤ) + k) = 0 := by omega
-      rw [h0, LaurentPolynomial.T_zero, map_one]
-    · rw [← mul_pow, hwu, one_pow]
-  let π0 : (Fin m → R[X]) →ₗ[R] S.M0 :=
-    { toFun := fun v => ∑ k, Polynomial.aeval f (v k) • t0 k
-      map_add' := fun v v' => by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Pi.add_apply, map_add, add_smul]
-      map_smul' := fun r v => by
-        rw [RingHom.id_apply, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Pi.smul_apply, map_smul, smul_assoc] }
-  let π1 : (Fin m → R[X]) →ₗ[R] S.M1 :=
-    { toFun := fun v => ∑ k, Polynomial.aeval g (v k) • t1 k
-      map_add' := fun v v' => by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Pi.add_apply, map_add, add_smul]
-      map_smul' := fun r v => by
-        rw [RingHom.id_apply, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Pi.smul_apply, map_smul, smul_assoc] }
-  let π01 : (Fin m → R[T;T⁻¹]) →ₗ[R] S.M01 :=
-    { toFun := fun v => ∑ k, evalUnit u hu (v k) • c k
-      map_add' := fun v v' => by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Pi.add_apply, map_add, add_smul]
-      map_smul' := fun r v => by
-        rw [RingHom.id_apply, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Pi.smul_apply, evalUnit_smul, smul_assoc] }
-  have π0_apply : ∀ v, π0 v = ∑ k, Polynomial.aeval f (v k) • t0 k := fun _ => rfl
-  have π1_apply : ∀ v, π1 v = ∑ k, Polynomial.aeval g (v k) • t1 k := fun _ => rfl
-  have π01_apply : ∀ v, π01 v = ∑ k, evalUnit u hu (v k) • c k := fun _ => rfl
-  have hπ0_smul : ∀ (P : R[X]) (v : Fin m → R[X]), π0 (P • v) = Polynomial.aeval f P • π0 v := by
-    intro P v
-    rw [π0_apply, π0_apply, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Pi.smul_apply, smul_eq_mul, map_mul, mul_smul]
-  have hπ1_smul : ∀ (P : R[X]) (v : Fin m → R[X]), π1 (P • v) = Polynomial.aeval g P • π1 v := by
-    intro P v
-    rw [π1_apply, π1_apply, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Pi.smul_apply, smul_eq_mul, map_mul, mul_smul]
-  have hπ01_smul : ∀ (ℓ : R[T;T⁻¹]) (v : Fin m → R[T;T⁻¹]),
-      π01 (ℓ • v) = evalUnit u hu ℓ • π01 v := by
-    intro ℓ v
-    rw [π01_apply, π01_apply, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Pi.smul_apply, smul_eq_mul, map_mul, mul_smul]
-  have hcomm0 : S.r0 ∘ₗ π0 = π01 ∘ₗ (twistSections R m a).r0 := by
-    apply LinearMap.ext
-    intro v
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, π0_apply, π01_apply, map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [S.r0_smul, ht0 k, ← Polynomial.aeval_algHom_apply, ← hudef]
-    congr 1
-    exact (evalUnit_toLaurent u hu (v k)).symm
-  have hcomm1 : S.r1 ∘ₗ π1 = π01 ∘ₗ (twistSections R m a).r1 := by
-    apply LinearMap.ext
-    intro v
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, π1_apply, π01_apply, map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [S.r1_smul, ht1 k, ← Polynomial.aeval_algHom_apply, ← hwdef, smul_smul]
-    rw [twistSections_r1_apply]
-    congr 1
-    rw [map_mul, hevT a, evalUnit_invert_toLaurent u hu huw, mul_comm]
-  have hsurj0 : Function.Surjective π0 := by
-    intro xm
-    obtain ⟨cf, hcf⟩ := he xm
-    refine ⟨Fin.append cf 0, ?_⟩
-    rw [π0_apply, hcf, Fin.sum_univ_add]
-    simp only [t0, Fin.append_left, Fin.append_right, Pi.zero_apply, map_zero, zero_smul,
-      Finset.sum_const_zero, add_zero]
-  have hsurj1 : Function.Surjective π1 := by
-    intro xm
-    obtain ⟨cg, hcg⟩ := ht xm
-    refine ⟨Fin.append 0 cg, ?_⟩
-    rw [π1_apply, hcg, Fin.sum_univ_add]
-    simp only [t1, Fin.append_left, Fin.append_right, Pi.zero_apply, map_zero, zero_smul,
-      Finset.sum_const_zero, zero_add]
-  have hsurj01 : Function.Surjective π01 := by
-    intro mv
-    obtain ⟨N, hN⟩ := hloc0 mv
-    obtain ⟨x0, hx0⟩ := LinearMap.mem_range.mp hN
-    obtain ⟨v, rfl⟩ := hsurj0 x0
-    have hc0v : S.r0 (π0 v) = π01 ((twistSections R m a).r0 v) := by
-      have := congrArg (fun F => F v) hcomm0
-      simpa only [LinearMap.comp_apply] using this
-    refine ⟨(T (-(N : ℤ)) : R[T;T⁻¹]) • (twistSections R m a).r0 v, ?_⟩
-    have hwNuN : w ^ N * u ^ N = 1 := by rw [← mul_pow, hwu, one_pow]
-    rw [hπ01_smul, hevT N, ← hc0v, hx0, smul_smul, hwNuN, one_smul]
-  exact ⟨⟨m, a, ha, hu, π0, π1, π01, hπ0_smul, hπ1_smul, hπ01_smul, hcomm0, hcomm1,
-    hsurj0, hsurj1, hsurj01⟩⟩
+  obtain ⟨G, hG⟩ := gen.fg_top
+  obtain ⟨H, hH⟩ := gen'.fg_top
+  have lifts (i : H) : ∃ n : ℕ, ∃ x, r x = u ^ n • s i.val := clear (s i.val)
+  choose n a ha using lifts
+  let E := Submodule.span R (G : Set M) ⊔ Submodule.span R (Set.range a)
+  have fin : E.FG := (Submodule.fg_span G.finite_toSet).sup
+    (Submodule.fg_span (Set.finite_range a))
+  have exhaust (x : M) : ∃ n, x ∈ layer f E n := by
+    let L := ⨆ n, layer f E n
+    have mem (z : M) : z ∈ L ↔ ∃ n, z ∈ layer f E n :=
+      Submodule.mem_iSup_of_directed _ (increasing f E).directed_le
+    apply (mem x).mp
+    refine span_le_of_stable f L ?_ (s := (G : Set M)) ?_ x (hG.symm ▸ Submodule.mem_top)
+    · intro z hz
+      obtain ⟨k, hk⟩ := (mem z).mp hz
+      exact (mem _).mpr ⟨_, shift f E hk⟩
+    · intro z hz
+      exact (mem _).mpr ⟨1, starts f E (Submodule.mem_sup.mpr ⟨z, Submodule.subset_span hz, 0,
+        zero_mem _, add_zero _⟩)⟩
+  obtain ⟨d, bound⟩ := degree_bound f E fin exhaust
+  let goal (k : ℕ) := ((layer f E (k + 1)).map r).comap (u ^ k • s)
+  have mono : Monotone goal := by
+    apply monotone_nat_of_le_succ
+    intro k y hy
+    obtain ⟨x, hx, eq⟩ := Submodule.mem_map.mp (Submodule.mem_comap.mp hy)
+    change r x = u ^ k • s y at eq
+    refine ⟨f • x, shift f E hx, ?_⟩
+    change r (f • x) = u ^ (k + 1) • s y
+    have one := left 1 x
+    rw [pow_one, pow_one] at one
+    rw [one, eq, pow_succ', mul_smul]
+  let Q := ⨆ k, goal k
+  have test (y : N) : y ∈ Q ↔ ∃ k, y ∈ goal k := Submodule.mem_iSup_of_directed _ mono.directed_le
+  have all (y : N) : y ∈ Q := by
+    refine span_le_of_stable g Q ?_ (s := (H : Set N)) ?_ y (hH.symm ▸ Submodule.mem_top)
+    · intro z hz
+      obtain ⟨k, x, hx, eq⟩ := (test _).mp hz
+      change r x = u ^ k • s z at eq
+      refine (test _).mpr ⟨k + 1, x, increasing f E (Nat.le_succ _) hx, ?_⟩
+      change r x = u ^ (k + 1) • s (g • z)
+      rw [right, ← mul_smul, pow_succ, mul_assoc, inv, mul_one, eq]
+    · intro z hz
+      let i : H := ⟨z, hz⟩
+      have seed : a i ∈ E := Submodule.mem_sup.mpr
+        ⟨0, zero_mem _, a i, Submodule.subset_span ⟨i, rfl⟩, zero_add _⟩
+      exact (test z).mpr ⟨n i, a i, increasing f E (by omega : 1 ≤ n i + 1)
+        (starts f E seed), ha i⟩
+  refine ⟨layer f E d, finite_layer f E fin d, fun x y eq => bound x ?_⟩
+  obtain ⟨k, z, hz, value⟩ := (test y).mp (all y)
+  change r z = u ^ k • s y at value
+  obtain ⟨m, kill⟩ := tors (f ^ k • x - z) (by rw [map_sub, left, eq, value, sub_self])
+  rw [smul_sub, sub_eq_zero, ← mul_smul, ← pow_add] at kill
+  exact ⟨m + k, by rw [kill, show m + k + 1 = k + 1 + m by omega]; exact shift_many f E hz m⟩
 
-end construction
+end Chart
 
-end TwoChartCech.SerreH0
-
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace SerreH0
-open _root_.TwoChartCech
-open Polynomial LaurentPolynomial
-
-variable {R : Type u} [CommRing R] {𝒰 : TwoChartCech.Cover.{u, u} R}
-
-namespace SerreData
-variable {S : TwoChartCech.Sections.{u, u, u} 𝒰} {f : 𝒰.A0} {g : 𝒰.A1} (D : SerreData S f g)
-
-theorem kerSections_hfin0 [IsNoetherianRing R] :
-    Module.Finite (Algebra.adjoin R ({X} : Set (P1Cover R).A0)) D.kerSections.M0 := by
-  have hKfg : D.K0.FG := IsNoetherian.noetherian D.K0
-  have : Module.Finite R[X] ↥D.K0 := Module.Finite.iff_fg.mpr hKfg
-  have : Module.Finite (Algebra.adjoin R ({X} : Set R[X])) R[X] := by
-    refine ⟨⟨{1}, ?_⟩⟩
-    rw [Finset.coe_singleton, eq_top_iff]
-    rintro p -
-    have hp : p ∈ Algebra.adjoin R ({X} : Set R[X]) := by
-      rw [Polynomial.adjoin_X]; exact Algebra.mem_top
-    have : p = (⟨p, hp⟩ : Algebra.adjoin R ({X} : Set R[X])) • (1 : R[X]) := by
-      rw [Subalgebra.smul_def, smul_eq_mul, mul_one]
-    rw [this]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self 1)
-  exact Module.Finite.trans R[X] ↥D.K0
-
-theorem exists_T_pow_smul_eq (m : ℕ) (kv : Fin m → R[T;T⁻¹]) :
-    ∃ (N : ℕ) (ev : Fin m → R[X]), ∀ i, T (N : ℤ) * kv i = Polynomial.toLaurent (ev i) := by
-  choose Nf ef hef using fun i => (kv i).exists_T_pow
-  refine ⟨∑ i, Nf i, fun i => ef i * X ^ ((∑ i, Nf i) - Nf i), fun i => ?_⟩
-  have hle : Nf i ≤ ∑ i, Nf i :=
-    Finset.single_le_sum (f := Nf) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-  rw [map_mul, hef, map_pow, Polynomial.toLaurent_X, LaurentPolynomial.T_pow, mul_assoc, ← T_add,
-    mul_comm]
-  congr 2
-  push_cast [Nat.cast_sub hle]
-  ring
-
-theorem kerSections_hloc0 (htors0 : ∀ x : S.M0, S.r0 x = 0 → ∃ n : ℕ, f ^ n • x = 0) :
-    ∀ k : D.kerSections.M01, ∃ n : ℕ, ((P1Cover R).ρ0 X) ^ n • k ∈ LinearMap.range
-      D.kerSections.r0 := by
-  rintro ⟨kv, hk⟩
-  obtain ⟨N, ev, hev⟩ := exists_T_pow_smul_eq D.m kv
-  have hr0ev : (twistSections R D.m D.a).r0 ev = (T (N : ℤ) : R[T;T⁻¹]) • kv := by
-    funext i
-    change Polynomial.toLaurent (ev i) = T (N : ℤ) * kv i
-    exact (hev i).symm
-  have hc0 : S.r0 (D.π0 ev) = 0 := by
-    have := congrArg (fun F => F ev) D.comm0
-    simp only [LinearMap.comp_apply] at this
-    rw [this, hr0ev, D.π01_smul, (D.mem_K01_iff kv).mp hk, smul_zero]
-  obtain ⟨M, hM⟩ := htors0 _ hc0
-  have hmem : (X : R[X]) ^ M • ev ∈ D.K0 := by
-    rw [mem_K0_iff, D.π0_smul, map_pow, Polynomial.aeval_X, hM]
-  refine ⟨M + N, ⟨⟨(X : R[X]) ^ M • ev, hmem⟩, Subtype.ext ?_⟩⟩
-  change (twistSections R D.m D.a).r0 ((X : R[X]) ^ M • ev) = ((P1Cover R).ρ0 X) ^ (M + N) • kv
-  rw [(twistSections R D.m D.a).r0_smul, hr0ev, map_pow, smul_smul]
-  congr 1
-  change Polynomial.toLaurent (X : R[X]) ^ M * T (N : ℤ) = Polynomial.toLaurent (X : R[X]) ^ (M + N)
-  rw [Polynomial.toLaurent_X, LaurentPolynomial.T_pow, LaurentPolynomial.T_pow, ← T_add]
-  congr 1
-  push_cast
-  ring
-
-theorem kerSections_hloc1
-    (htors1 : ∀ y : S.M1, S.r1 y = 0 → ∃ n : ℕ, g ^ n • y = 0) :
-    ∀ k : D.kerSections.M01, ∃ n : ℕ, ((P1Cover R).ρ1 X) ^ n • k ∈ LinearMap.range
-      D.kerSections.r1 := by
-  rintro ⟨kv, hk⟩
-  obtain ⟨N, ev, hev⟩ := exists_T_pow_smul_eq D.m (fun i => LaurentPolynomial.invert (kv i))
-  have hev' : ∀ i, LaurentPolynomial.invert (Polynomial.toLaurent (ev i)) = T (-(N : ℤ)) * kv i :=
-    by
-    intro i
-    rw [← hev i, map_mul, LaurentPolynomial.invert_T]
-    congr 1
-    exact LaurentPolynomial.invert.apply_symm_apply (kv i)
-  have hr1ev : (twistSections R D.m D.a).r1 ev = (T (-((N : ℤ) + D.a)) : R[T;T⁻¹]) • kv := by
-    funext i
-    change T (-(D.a : ℤ)) * LaurentPolynomial.invert (Polynomial.toLaurent (ev i)) = T (-((N : ℤ)
-      + D.a)) * kv i
-    rw [hev', ← mul_assoc, ← T_add]
-    congr 2
-    ring
-  have hc1 : S.r1 (D.π1 ev) = 0 := by
-    have := congrArg (fun F => F ev) D.comm1
-    simp only [LinearMap.comp_apply] at this
-    rw [this, hr1ev, D.π01_smul, (D.mem_K01_iff kv).mp hk, smul_zero]
-  obtain ⟨M, hM⟩ := htors1 _ hc1
-  have hmem : (X : R[X]) ^ M • ev ∈ D.K1 := by
-    rw [mem_K1_iff, D.π1_smul, map_pow, Polynomial.aeval_X, hM]
-  refine ⟨M + N + D.a, ⟨⟨(X : R[X]) ^ M • ev, hmem⟩, Subtype.ext ?_⟩⟩
-  change (twistSections R D.m D.a).r1 ((X : R[X]) ^ M • ev) = ((P1Cover R).ρ1 X) ^ (M + N + D.a) •
-    kv
-  rw [(twistSections R D.m D.a).r1_smul, hr1ev, map_pow, smul_smul]
-  congr 1
-  change (LaurentPolynomial.invert (Polynomial.toLaurent (X : R[X]))) ^ M * T (-((N : ℤ) + D.a))
-    = (LaurentPolynomial.invert (Polynomial.toLaurent (X : R[X]))) ^ (M + N + D.a)
-  rw [Polynomial.toLaurent_X, LaurentPolynomial.invert_T, LaurentPolynomial.T_pow,
-    LaurentPolynomial.T_pow,
-    ← T_add]
-  congr 1
-  push_cast
-  ring
-
-end SerreData
-
-end TwoChartCech.SerreH0
-
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace SerreH0
-open _root_.TwoChartCech
-open Polynomial LaurentPolynomial
-
-variable {R : Type u} [CommRing R] {𝒰 : TwoChartCech.Cover.{u, u} R}
-
-theorem P1Cover_hfg : (P1Cover R).ρ0 X * (P1Cover R).ρ1 X = 1 := by
-  change Polynomial.toLaurent (X : R[X]) * LaurentPolynomial.invert (Polynomial.toLaurent (X :
-    R[X])) = 1
-  rw [Polynomial.toLaurent_X, LaurentPolynomial.invert_T, ← T_add]
-  rw [add_neg_cancel, LaurentPolynomial.T_zero]
-
-namespace SerreData
-variable {S : TwoChartCech.Sections.{u, u, u} 𝒰} {f : 𝒰.A0} {g : 𝒰.A1} (D : SerreData S f g)
-
-theorem finite_H0 [IsNoetherianRing R] (D : SerreData S f g)
-    (htors0 : ∀ x : S.M0, S.r0 x = 0 → ∃ n : ℕ, f ^ n • x = 0)
-    (htors1 : ∀ y : S.M1, S.r1 y = 0 → ∃ n : ℕ, g ^ n • y = 0) :
-    Module.Finite R S.H0 := by
-  have hK1 : Module.Finite R D.kerSections.H1 :=
-    TwoChartCech.Sections.finite_H1_of_chartFinite D.kerSections X X P1Cover_hfg
-      D.kerSections_hfin0 (D.kerSections_hloc0 htors0) (D.kerSections_hloc1 htors1)
-  let E := twistSections R D.m D.a
-  let i0 : D.kerSections.M0 × D.kerSections.M1 →ₗ[R] E.M0 × E.M1 :=
-    LinearMap.prodMap (D.K0.subtype.restrictScalars R) (D.K1.subtype.restrictScalars R)
-  let i1 : D.kerSections.M01 →ₗ[R] E.M01 := D.K01.subtype.restrictScalars R
-  let p0 : E.M0 × E.M1 →ₗ[R] S.M0 × S.M1 := LinearMap.prodMap D.π0 D.π1
-  let p1 : E.M01 →ₗ[R] S.M01 := D.π01
-  have hi : E.cechDiff ∘ₗ i0 = i1 ∘ₗ D.kerSections.cechDiff := by
-    apply LinearMap.ext; intro x; rfl
-  have hp : S.cechDiff ∘ₗ p0 = p1 ∘ₗ E.cechDiff := by
-    apply LinearMap.ext
-    rintro ⟨v, w⟩
-    simp only [LinearMap.comp_apply, TwoChartCech.Sections.cechDiff_apply, map_sub]
-    have h0 := congrArg (fun F => F v) D.comm0
-    have h1 := congrArg (fun F => F w) D.comm1
-    simp only [LinearMap.comp_apply] at h0 h1
-    change S.r1 (D.π1 w) - S.r0 (D.π0 v) = D.π01 (E.r1 w) - D.π01 (E.r0 v)
-    rw [h0, h1]
-  have hi1 : Function.Injective i1 := fun x y hxy => Subtype.ext hxy
-  have hp0 : Function.Surjective p0 := fun ⟨x, y⟩ => by
-    obtain ⟨v, rfl⟩ := D.surj0 x
-    obtain ⟨w, rfl⟩ := D.surj1 y
-    exact ⟨(v, w), rfl⟩
-  have hex0 : LinearMap.range i0 = LinearMap.ker p0 := by
-    apply le_antisymm
-    · rintro _ ⟨⟨v, w⟩, rfl⟩
-      rw [LinearMap.mem_ker]
-      exact Prod.ext v.2 w.2
-    · rintro ⟨v, w⟩ hvw
-      rw [LinearMap.mem_ker] at hvw
-      exact ⟨(⟨v, congrArg Prod.fst hvw⟩, ⟨w, congrArg Prod.snd hvw⟩), rfl⟩
-  have hex1 : LinearMap.range i1 = LinearMap.ker p1 := by
-    apply le_antisymm
-    · rintro _ ⟨w, rfl⟩
-      exact w.2
-    · intro w hw
-      exact ⟨⟨w, hw⟩, rfl⟩
-  have hE : LinearMap.ker E.cechDiff = ⊥ := ker_cechDiff_twistSections_eq_bot D.m D.a D.one_le_a
-  exact TwoChartCech.kerMap_injective_of_H0_eq_zero D.kerSections.cechDiff E.cechDiff S.cechDiff
-    i0 i1 p0 p1 hi hp hi1 hp0 hex0 hex1 hE
-
-end SerreData
-
-end TwoChartCech.SerreH0
-
-theorem _root_.TwoChartCech.Sections.finite_H0_of_chartFinite
+theorem finite_H0_of_chartFinite
     {R : Type u} [CommRing R] [IsNoetherianRing R] {𝒰 : TwoChartCech.Cover.{u, u} R}
     (S : TwoChartCech.Sections.{u, u, u} 𝒰)
     (f : 𝒰.A0) (g : 𝒰.A1) (hfg : 𝒰.ρ0 f * 𝒰.ρ1 g = 1)
@@ -770,7 +194,20 @@ theorem _root_.TwoChartCech.Sections.finite_H0_of_chartFinite
     (htors0 : ∀ x : S.M0, S.r0 x = 0 → ∃ n : ℕ, f ^ n • x = 0)
     (htors1 : ∀ y : S.M1, S.r1 y = 0 → ∃ n : ℕ, g ^ n • y = 0) :
     Module.Finite R S.H0 := by
-  obtain ⟨D⟩ := TwoChartCech.SerreH0.exists_serreData hfg hfin0 hfin1 hloc0 hloc1
-  exact D.finite_H0 htors0 htors1
-end AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCech_Sections_finite_H0_of_chartFinite
-end ProofImplementation
+  obtain ⟨P, pfin, first⟩ := finite_projection f g _ _ hfg S.r0 S.r1
+    (fun n x => by rw [S.r0_smul, map_pow]) (S.r1_smul g) hfin0 hfin1 hloc0 htors0
+  obtain ⟨Q, qfin, second⟩ := finite_projection g f _ _ ((mul_comm _ _).trans hfg) S.r1 S.r0
+    (fun n y => by rw [S.r1_smul, map_pow]) (S.r0_smul f) hfin1 hfin0 hloc1 htors1
+  have : Module.Finite R P := Module.Finite.of_fg pfin
+  have : Module.Finite R Q := Module.Finite.of_fg qfin
+  have pair (z : S.H0) : S.r1 z.val.2 = S.r0 z.val.1 := by
+    have h := LinearMap.mem_ker.mp z.property
+    rwa [cechDiff_apply, sub_eq_zero] at h
+  let inclusion : S.H0 →ₗ[R] (↥P × ↥Q) :=
+    { toFun := fun z => (⟨z.val.1, first _ _ (pair z).symm⟩, ⟨z.val.2, second _ _ (pair z)⟩)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  exact Module.Finite.of_injective inclusion fun x y eq =>
+    Subtype.ext (Prod.ext (congrArg (fun z => z.1.val) eq) (congrArg (fun z => z.2.val) eq))
+
+end TwoChartCech.Sections

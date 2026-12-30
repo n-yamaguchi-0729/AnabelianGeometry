@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,7 +80,7 @@ theorem exists_alignedConstant_genericAmbient
   have : IsIntegralHom b :=
     inferInstanceAs (IsIntegralHom
       (pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap E κ))) c))
-  have : IsFiniteEtale wHom := W.2
+  have : IsFiniteEtale wHom := W.prop
   have : IsIntegralHom (b ≫ wHom) := inferInstance
   have hzbase : (b ≫ wHom) (z (IsLocalRing.closedPoint Ω)) = genericPoint X :=
     (congrArg (fun q : Spec (.of Ω) ⟶ X => q (IsLocalRing.closedPoint Ω)) hpoint).trans
@@ -110,7 +110,7 @@ theorem exists_alignedConstant_genericAmbient
     rw [hgen]
     exact hpoint
   have hcomp := matchedGeneric_arithmeticFunctionFieldMap_eq (b ≫ wHom) hdense Ω hpoint'
-  let : Algebra X.functionField Y.functionField := ((b ≫ wHom).functionFieldMap hdense).toAlgebra
+  let : Algebra X.functionField Y.functionField := ((b ≫ wHom).denseFieldMap hdense).toAlgebra
   let : IsScalarTower X.functionField Y.functionField Ω :=
     IsScalarTower.of_algebraMap_eq' hcomp.symm
   have : Algebra.IsAlgebraic Y.functionField Ω :=

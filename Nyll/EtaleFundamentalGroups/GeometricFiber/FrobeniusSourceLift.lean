@@ -12,6 +12,8 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticMap
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldFunctoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CoefficientBaseChangeIso
 public import Nyll.SchemeTheory.Morphisms.FiniteFieldConstantAction
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedBaseChange
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedSeparablyClosed
 
 /-!
 # Actual generic-source lifts of coefficient Frobenius
@@ -113,9 +115,13 @@ theorem exists_inverseFrobeniusFieldSource
   let : IsSepClosed L := IsSepClosure.sep_closed k
   let φ := FiniteField.frobeniusAlgEquivOfAlgebraic k L
   let π := arithmeticFundamentalGroupHom k L f (ξ F Ω ≫ j)
+  have : GeometricallyConnected f := by
+    let b := Spec.map (CommRingCat.ofHom (algebraMap k L))
+    rw [geometricallyConnected_iff_baseChange_fieldExtension k L f,
+      geometricallyConnected_iff_connectedSpace L]
+    exact ((Limits.pullbackSymmetry f b).hom.homeomorph.connectedSpace_iff.mpr inferInstance)
   obtain ⟨g, hg⟩ :=
-    arithmeticFundamentalGroupHom_surjective_of_connected_constantField
-      k L L f (ξ F Ω ≫ j) φ.symm
+    arithmeticFundamentalGroupHom_surjective k L f (ξ F Ω ≫ j) φ.symm
   obtain ⟨ρ, hsource, hρg⟩ := exists_genericSourceAutomorphism F Ω j g
   let e := Scheme.Spec.mapIso ρ.toRingEquiv.toCommRingCatIso.op
   let σ := (ρ.restrictScalars k).restrictNormal L

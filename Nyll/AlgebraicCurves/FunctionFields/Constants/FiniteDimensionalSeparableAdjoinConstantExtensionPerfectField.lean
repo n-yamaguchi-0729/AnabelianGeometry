@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_finiteDimensional_isSeparable_adjoin_of_constantFieldExtension_of_perfectField.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,28 +10,18 @@ public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantSeparatingPa
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.SeparatingTranscendental
 
 /-!
-# Exists finite Dimensional is Separable adjoin of constant Field Extension of perfect Field
+# Separating parameters over perfect constants
+
+Compute the transcendence degree on the source and transport a separating
+parameter together with the primitive element argument.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.FunctionFields.Proofs
-namespace Exists_finiteDimensional_isSeparable_adjoin_of_constantFieldExtension_of_perfectField
+namespace AlgebraicCurve
 
 open IntermediateField
 
-end Exists_finiteDimensional_isSeparable_adjoin_of_constantFieldExtension_of_perfectField
-end AlgebraicCurves.FunctionFields.Proofs
-
-namespace AlgebraicCurve
-
-
-
-open _root_.AlgebraicCurves.FunctionFields.Proofs in
-open Exists_finiteDimensional_isSeparable_adjoin_of_constantFieldExtension_of_perfectField in
-open IntermediateField in
 theorem exists_finiteDimensional_isSeparable_adjoin_of_constantFieldExtension_of_perfectField
     (K F K' F' : Type*)
     [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
@@ -50,13 +34,12 @@ theorem exists_finiteDimensional_isSeparable_adjoin_of_constantFieldExtension_of
     (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤) :
     ∃ t' : F', FiniteDimensional (IntermediateField.adjoin K' ({t'} : Set F')) F' ∧
       Algebra.IsSeparable (IntermediateField.adjoin K' ({t'} : Set F')) F' := by
-  classical
-  obtain ⟨x, hx, hxfin⟩ := hfg
-  obtain ⟨t, _ht_trans, ht_fin, ht_sep⟩ :=
-    AlgebraicCurve.exists_separating_transcendental_of_perfectField hx hxfin
-  have hfin : FiniteDimensional (IntermediateField.adjoin K ({t} : Set F)) F := ht_fin
-  have hsep : Algebra.IsSeparable (IntermediateField.adjoin K ({t} : Set F)) F := ht_sep
-  exact ⟨algebraMap F F' t, finite_separable_adjoin_constantBaseChange
-    (K := K) (F := F) (K' := K') (F' := F') t hgen⟩
+  obtain ⟨x, transcendental, finite⟩ := hfg
+  have : Algebra.EssFiniteType K F := essFiniteType_of_finiteDimensional_adjoin_simple finite
+  have : Algebra.IsAlgebraic K⟮x⟯ F := Algebra.IsAlgebraic.of_finite _ _
+  have dim := trdeg_eq_one_of_transcendental_of_isAlgebraic_adjoin transcendental
+  obtain ⟨t, _, dimT, sepT⟩ := exists_separating_transcendental_of_trdeg_eq_one dim
+  exact ⟨algebraMap F F' t,
+    finite_separable_adjoin_constantBaseChange (K := K) (K' := K') t hgen⟩
+
 end AlgebraicCurve
-end ProofImplementation

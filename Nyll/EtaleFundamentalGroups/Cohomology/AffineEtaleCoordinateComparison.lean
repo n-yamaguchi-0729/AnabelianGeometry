@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,8 +35,8 @@ variable (A : (integralAffineEtaleObjectProperty
 
 /-- The affine spectrum presentation of an integral affine étale object. -/
 noncomputable def integralAffineCoordinateIso :
-    A.obj.left ≅ Spec Γ(A.obj.left, ⊤) := by
-  exact @Scheme.isoSpec ((𝟭 Scheme).obj A.obj.left) (by simpa using A.property.1)
+    A.obj.left ≅ Spec Γ(A.obj.left, ⊤) :=
+  @Scheme.isoSpec A.obj.left A.property.1
 
 /-- The base map on global sections of an integral affine étale object. -/
 noncomputable def integralAffineCoordinateBaseMap :
@@ -64,10 +64,8 @@ theorem integralAffineCoordinateSpecMap_eq :
     Spec.map (integralAffineCoordinateBaseMap R A) =
       (integralAffineCoordinateIso R A).inv ≫ A.obj.hom := by
   rw [integralAffineCoordinateBaseMap, Spec.map_comp, ← Scheme.isoSpec_Spec_inv]
-  have hA : IsAffine ((𝟭 Scheme).obj A.obj.left) := by
-    simpa using A.property.1
   exact @Scheme.isoSpec_inv_naturality A.obj.left (Spec (CommRingCat.of R))
-    hA (isAffine_Spec _) A.obj.hom
+    A.property.1 (isAffine_Spec _) A.obj.hom
 
 /-- The coordinate presentation, as an object of the small étale site.
 Its target is the same native object used by the divisor section comparison. -/
@@ -123,21 +121,8 @@ theorem integralAffineCoordinateArrow_left_eq :
       Spec.map (Scheme.Hom.appTop f.hom.left) := by
   change (integralAffineCoordinateIso R A).inv ≫ f.hom.left ≫
       (integralAffineCoordinateIso R B).hom = Spec.map (Scheme.Hom.appTop f.hom.left)
-  let hA : IsAffine ((𝟭 Scheme).obj A.obj.left) := by simpa using A.property.1
-  let hB : IsAffine ((𝟭 Scheme).obj B.obj.left) := by simpa using B.property.1
-  have h := @Scheme.isoSpec_hom_naturality _ _ hA hB f.hom.left
-  have h' : (integralAffineCoordinateIso R A).hom ≫
-      Spec.map (Scheme.Hom.appTop f.hom.left) =
-      f.hom.left ≫ (integralAffineCoordinateIso R B).hom := by
-    simpa [integralAffineCoordinateIso] using h
-  calc
-    (integralAffineCoordinateIso R A).inv ≫ f.hom.left ≫
-        (integralAffineCoordinateIso R B).hom =
-      (integralAffineCoordinateIso R A).inv ≫
-        ((integralAffineCoordinateIso R A).hom ≫
-          Spec.map (Scheme.Hom.appTop f.hom.left)) := by rw [h']
-    _ = Spec.map (Scheme.Hom.appTop f.hom.left) := by
-      simp only [← Category.assoc, Iso.inv_hom_id, Category.id_comp]
+  apply (integralAffineCoordinateIso R A).inv_comp_eq.mpr
+  exact (@Scheme.isoSpec_hom_naturality _ _ A.property.1 B.property.1 f.hom.left).symm
 
 /-- The coordinate presentations form a functor, obtained by transporting
 arrows along the objectwise coordinate isomorphisms. -/
@@ -147,8 +132,11 @@ noncomputable def integralAffineCoordinateEtaleFunctor :
       (Spec (CommRingCat.of R)).Etale where
   obj A := integralAffineCoordinateEtaleObj R A
   map f := integralAffineCoordinateArrow R f
-  map_id A := by simp [integralAffineCoordinateArrow]
-  map_comp f g := by simp [integralAffineCoordinateArrow]
+  map_id A := by simp only [integralAffineCoordinateArrow, ObjectProperty.FullSubcategory.id_hom,
+                   Category.id_comp, Iso.inv_hom_id]
+  map_comp f g := by simp only [integralAffineCoordinateArrow,
+                       ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
+                       Iso.hom_inv_id_assoc]
 
 /-- The functor of coordinate presentations is naturally isomorphic to the
 inclusion of the integral affine basis. -/
@@ -357,6 +345,8 @@ theorem integralAffineClosedPointDivisorGenericUnitObject_naturality
   let : @IsScalarTower R (FractionRing R) (FractionRing T)
       (inferInstance : Algebra R (FractionRing R)).toSMul algKT.toSMul algRFT.toSMul :=
     FractionRing.isScalarTower_liftAlgebra R _
+  let : Module.Flat S T := inferInstance
+  let ht : Module.IsTorsionFree S T := Module.Flat.isTorsionFree
   let algSFT : Algebra S (FractionRing T) :=
     ((algebraMap T (FractionRing T)).comp (algebraMap S T)).toAlgebra
   let : @IsScalarTower S T (FractionRing T) algST.toSMul
@@ -365,7 +355,7 @@ theorem integralAffineClosedPointDivisorGenericUnitObject_naturality
   let : @FaithfulSMul S (FractionRing T) algSFT.toSMul :=
     (faithfulSMul_iff_algebraMap_injective S (FractionRing T)).mpr
       ((IsFractionRing.injective T (FractionRing T)).comp
-        (FaithfulSMul.algebraMap_injective S T))
+        (Module.isTorsionFree_iff_algebraMap_injective.mp ht))
   let algL : Algebra (FractionRing S) (FractionRing T) := FractionRing.liftAlgebra S _
   let : @IsScalarTower S (FractionRing S) (FractionRing T)
       (inferInstance : Algebra S (FractionRing S)).toSMul algL.toSMul algSFT.toSMul :=

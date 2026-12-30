@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperDeckFaithfulness
 public import Nyll.EtaleFundamentalGroups.Cohomology.DeckH1Centralizer
@@ -24,6 +26,8 @@ open-subgroup criterion gives the full centralizer quantification of IsSlim.
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
@@ -49,19 +53,16 @@ theorem isSlim_fundamentalGroup_proper_hyperbolic
     FiniteEtale.exists_connectedCover_lift_fundamentalGroup_equiv_openSubgroup geom H
   have : IsConnected A := FiniteEtale.isConnected_of_connectedSpace_left A
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsIntegral A.left := isIntegral_left_of_isConnected_finiteEtale A
   let : Algebra K A.left.functionField :=
     (baseToFunctionField (show A.left ⟶ Spec (.of K) from A.hom ≫ M.toBase)).toAlgebra
   obtain ⟨hC, hFT, N, i, _, hgenus⟩ :=
     exists_curveModel_of_connected_finiteEtale M A
-  let E : FiniteEtale N.C ≌ FiniteEtale A.left :=
-    MorphismProperty.Over.pullbackIso
-      (@IsFiniteEtale : MorphismProperty Scheme) ⊤ i
-  have : (FiniteEtale.pullback i.inv).IsEquivalence := E.isEquivalence_functor
+  have : (FiniteEtale.pullback i.inv).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let e : H ≃ₜ* Aut (FiniteEtale.fiber (geomA ≫ i.inv)) :=
     eA.symm.trans (FiniteEtale.fundamentalGroupEquivOfPullbackEquivalence i.inv geomA)
   have he : e z = 1 :=
@@ -74,6 +75,6 @@ theorem isSlim_fundamentalGroup_proper_hyperbolic
       have hmap := congrArg e hcomm
       change e z * a = a * e z
       simpa only [map_mul, e.apply_symm_apply] using hmap)
-  exact e.injective (he.trans (map_one e).symm)
+  exact (_root_.map_eq_one_iff e e.injective).mp he
 
 end AnabelianGeometry

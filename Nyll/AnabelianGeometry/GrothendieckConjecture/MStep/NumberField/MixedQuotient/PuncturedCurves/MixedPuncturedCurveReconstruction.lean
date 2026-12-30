@@ -1,17 +1,22 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.MixedGeometricPrimeReduction
-public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.AlignedAbelianComparisonModulus
-public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.ReconstructionFromModPowerComparison
-public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.GeometricBoundaryCount
-public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.DegreeOneResidueLift
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.GeometricGaloisDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.MixedGeometricAction
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.OuterIsomorphisms.SchemeIsoGeometricArithmeticComparison
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.FinitelyGeneratedMixedPuncturedCurveReconstruction
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.GeometricAbelianCoefficientAction
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.PrimeValuationResidueLift
+public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.TameOriginalBoundaryChart
+public import Nyll.AnabelianGeometry.WeightFiltration.MarkedModels.TameGenericMarking
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.GaloisCohomology.FieldTheory.NumberFieldFiniteGeneration
+public import Nyll.ProCGroups.Abelian.AbelianModPower
 
 /-! # Reconstruction from the marked mixed quotient over a number field -/
 
@@ -22,6 +27,62 @@ noncomputable section
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale AlgebraicGeometry.SmoothProperCurve
 open CategoryTheory CategoryTheory.Limits EtaleFundamentalGroups EtaleFundamentalGroups.Tame
 open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma AnabelianGeometry.WeightFiltration
+
+open AnabelianGeometry.ArithmeticIsomorphisms
+
+namespace AnabelianGeometry.WeightFiltration
+
+/-- Construct a finite-field-of-definition isomorphism whose geometric
+abelian action agrees with the input mixed map modulo the prescribed power. -/
+theorem exists_numberField_geometricIso_modPower_of_mixed
+    (k K : Type) [Field k] [NumberField k] [Field K]
+    [Algebra k K] [IsSepClosure k K] [IsAlgClosed K] [CharZero K]
+    {C D X Y : Scheme} [IsIntegral X] [IsIntegral Y]
+    [CompactSpace X] [QuasiSeparatedSpace X] [CompactSpace Y] [QuasiSeparatedSpace Y]
+    (c : C ⟶ Spec (.of k)) (d : D ⟶ Spec (.of k)) [IsProper c] [IsProper d]
+    [SmoothOfRelativeDimension 1 c] [SmoothOfRelativeDimension 1 d]
+    [GeometricallyConnected c] [GeometricallyConnected d]
+    [GeometricallyIntegral c] [GeometricallyIntegral d]
+    (j : X ⟶ C) (i : Y ⟶ D) [IsOpenImmersion j] [IsOpenImmersion i] :
+    let f := j ≫ c
+    let g := i ≫ d
+    let b := Spec.algebraMap k K
+    let U := (pullback b f : Scheme)
+    let V := (pullback b g : Scheme)
+    let hU : IsIntegral U := originalGeometricOpen_isIntegral k K c j
+    let hV : IsIntegral V := originalGeometricOpen_isIntegral k K d i
+    let Ω₁ := SeparableClosure X.functionField
+    let Ω₂ := SeparableClosure Y.functionField
+    let m₁ := tameGenericMarking k K f
+    let m₂ := tameGenericMarking k K g
+    let _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U hU
+    let _ : IrreducibleSpace V := @irreducibleSpace_of_isIntegral V hV
+    let _ : Algebra U.functionField Ω₁ := m₁.fieldAlgebra
+    let _ : Algebra V.functionField Ω₂ := m₂.fieldAlgebra
+    let x := U.genericExtensionMorphism Ω₁
+    let y := V.genericExtensionMorphism Ω₂
+    let p₁ := arithmeticFundamentalGroupHom k K f (x ≫ pullback.snd b f)
+    let p₂ := arithmeticFundamentalGroupHom k K g (y ≫ pullback.snd b g)
+    let B₁ := {z : (pullback b c : Scheme) // z ∉ Set.range (coefficientModelMap b c j)}
+    (3 ≤ Nat.card B₁) →
+    ∀ (ℓ : ℕ) (_hℓ : ℓ.Prime) (N : ℕ) (_hN : 0 < N) (_hℓN : ℓ ∣ N),
+    ∀ [Finite (abelianModPower (Aut (fiber x)) N)] [Finite (abelianModPower (Aut (fiber y)) N)],
+    let tau : Set ℕ := {ℓ}
+    ∀ (Φ : ArithmeticQuotient tau p₁.ker ≃ₜ* ArithmeticQuotient tau p₂.ker)
+      (hΦ : ∀ z, arithmeticProjection tau p₂ (Φ z) = arithmeticProjection tau p₁ z),
+      ∃ (F : FiniteGaloisIntermediateField k K),
+        let bF := Spec.algebraMap k F
+        ∃ (I : pullback bF f ≅ pullback bF g)
+          (hI : I.hom ≫ pullback.fst bF g = pullback.fst bF f),
+        let J := constantCoverIsoScalarExtension k F K f g I hI
+        ∃ t : fiber (x ≫ J.hom) ≅ fiber y, ∀ v,
+          let q := QuotientGroup.mk'
+            (powMonoidHom (α := TopologicalAbelianization (Aut (fiber y))) N).range
+          q (geometricAbelianMap x y J.hom t v) =
+            q (geometricAbelianEquivOfMixed k K f g x y tau Φ hΦ v) := by
+  exact exists_finitelyGenerated_geometricIso_modPower_of_mixed k K c d j i
+
+end AnabelianGeometry.WeightFiltration
 
 namespace AnabelianGeometry.ArithmeticIsomorphisms
 
@@ -48,12 +109,14 @@ theorem numberFieldMixedCurveReconstruction_of_isSepClosure
       Smooth.geometricallyIntegral_of_geometricallyConnected c
     let _ : GeometricallyIntegral d :=
       Smooth.geometricallyIntegral_of_geometricallyConnected d
-    let _ : IsIntegral U := originalGeometricOpen_isIntegral k K c j
-    let _ : IsIntegral V := originalGeometricOpen_isIntegral k K d i
+    let hIntU : IsIntegral U := originalGeometricOpen_isIntegral k K c j
+    let hIntV : IsIntegral V := originalGeometricOpen_isIntegral k K d i
     let Ω₁ := SeparableClosure X.functionField
     let Ω₂ := SeparableClosure Y.functionField
     let m₁ := tameGenericMarking k K f
     let m₂ := tameGenericMarking k K g
+    let _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U hIntU
+    let _ : IrreducibleSpace V := @irreducibleSpace_of_isIntegral V hIntV
     let _ : Algebra U.functionField Ω₁ := m₁.fieldAlgebra
     let _ : Algebra V.functionField Ω₂ := m₂.fieldAlgebra
     let x := U.genericExtensionMorphism Ω₁
@@ -71,29 +134,7 @@ theorem numberFieldMixedCurveReconstruction_of_isSepClosure
           ∃ t : fiber (x ≫ Ibar.hom) ≅ fiber y, ∀ v,
             geometricAbelianMap x y Ibar.hom t v =
               geometricAbelianEquivOfMixed k K f g x y sigma Φ hΦ v := by
-  intro f g b U V hSmoothC hSmoothD hC hD hU hV Ω₁ Ω₂ m₁ m₂ hΩ₁ hΩ₂ x y p q
-    hCard sigma hSigma Φ hΦ
-  obtain ⟨ℓ, hℓσ, hℓ⟩ := hSigma
-  let τ : Set ℕ := {ℓ}
-  have hτσ : τ ⊆ sigma := Set.singleton_subset_iff.mpr hℓσ
-  obtain ⟨Φℓ, hΦℓ, _, hAb⟩ :=
-    exists_geometricAbelianEquivOfMixed_eq_of_subset k K f g x y hτσ Φ hΦ
-  obtain ⟨N, hN, hℓN, hFin₁, hFin₂, hModulus⟩ :=
-    exists_alignedGeometricAbelianComparisonModulus k K c d j i hCard sigma Φ hΦ ℓ hℓ.pos
-  let : Finite (abelianModPower (Aut (fiber x)) N) := hFin₁
-  let : Finite (abelianModPower (Aut (fiber y)) N) := hFin₂
-  obtain ⟨F, I, hI, t, hCompare⟩ :=
-    exists_numberField_geometricIso_modPower_of_mixed k K c d j i hCard ℓ hℓ N hN hℓN Φℓ hΦℓ
-  refine existsUnique_originalIso_of_literalGeometricAbelianComparison_modPower
-    k F K c d j i hCard sigma Φ hΦ N hModulus I hI t ?_
-  intro v
-  let Q := QuotientGroup.mk'
-    (powMonoidHom (α := TopologicalAbelianization (Aut (fiber y))) N).range
-  have hv :
-      geometricAbelianEquivOfMixed k K f g x y τ Φℓ hΦℓ v =
-        geometricAbelianEquivOfMixed k K f g x y sigma Φ hΦ v :=
-    DFunLike.congr_fun hAb v
-  exact (hCompare v).trans (congrArg Q hv)
+  exact finitelyGeneratedMixedCurveReconstruction_of_isSepClosure k K c d j i
 
 /-- Over a number field, an isomorphism of marked mixed quotients over the
 absolute Galois group induces the full geometric abelian action of a unique
@@ -118,12 +159,14 @@ theorem numberFieldMixedCurveReconstruction
       Smooth.geometricallyIntegral_of_geometricallyConnected c
     let _ : GeometricallyIntegral d :=
       Smooth.geometricallyIntegral_of_geometricallyConnected d
-    let _ : IsIntegral U := originalGeometricOpen_isIntegral k K c j
-    let _ : IsIntegral V := originalGeometricOpen_isIntegral k K d i
+    let hIntU : IsIntegral U := originalGeometricOpen_isIntegral k K c j
+    let hIntV : IsIntegral V := originalGeometricOpen_isIntegral k K d i
     let Ω₁ := SeparableClosure X.functionField
     let Ω₂ := SeparableClosure Y.functionField
     let m₁ := tameGenericMarking k K f
     let m₂ := tameGenericMarking k K g
+    let _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U hIntU
+    let _ : IrreducibleSpace V := @irreducibleSpace_of_isIntegral V hIntV
     let _ : Algebra U.functionField Ω₁ := m₁.fieldAlgebra
     let _ : Algebra V.functionField Ω₂ := m₂.fieldAlgebra
     let x := U.genericExtensionMorphism Ω₁

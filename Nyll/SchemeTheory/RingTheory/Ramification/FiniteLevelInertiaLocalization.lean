@@ -83,7 +83,7 @@ def inertiaInvariantPrime : Ideal CI :=
   Q.comap (FixedPoints.subalgebra A C (Q.inertia Gal(L/K))).val
 
 local instance inertiaInvariantPrime_isPrime : (inertiaInvariantPrime A K L Q).IsPrime :=
-  Ideal.IsPrime.comap (FixedPoints.subalgebra A C (Q.inertia Gal(L/K))).val
+  Ideal.IsPrime.comap (FixedPoints.subalgebra A C (Q.inertia Gal(L/K))).val.toRingHom
 
 /-- Its literal contraction to the finite invariant stage. -/
 def finiteLevelInertiaPrime (E : FiniteGaloisIntermediateField K L) :
@@ -92,7 +92,7 @@ def finiteLevelInertiaPrime (E : FiniteGaloisIntermediateField K L) :
 
 local instance finiteLevelInertiaPrime_isPrime (E : FiniteGaloisIntermediateField K L) :
     (finiteLevelInertiaPrime A K L Q E).IsPrime :=
-  Ideal.IsPrime.comap (finiteLevelInertiaSubalgebraInclusion A K L Q E)
+  Ideal.IsPrime.comap (finiteLevelInertiaSubalgebraInclusion A K L Q E).toRingHom
 
 /-- The native localization map between the actual contracted-prime stages. -/
 def finiteLevelInertiaLocalizationMap {E F : FiniteGaloisIntermediateField K L} (h : E ≤ F) :

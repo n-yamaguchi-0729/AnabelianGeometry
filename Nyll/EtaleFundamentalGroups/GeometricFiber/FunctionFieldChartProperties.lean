@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,7 @@ theorem functionFieldChartPoint_isDominant_isPreimmersion_quasiCompact
   let p := X.fromSpecStalk (genericPoint X)
   let g : Spec (.of F) ⟶ Spec X.functionField := Spec.map e.symm.toCommRingCatIso.hom
   let : IsIso g := inferInstanceAs (IsIso (Spec.map e.symm.toCommRingCatIso.hom))
-  let : IsDominant p := genericPoint_isDominant X
+  let : IsDominant p := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint X
   let : IsPreimmersion p := inferInstanceAs (IsPreimmersion (X.fromSpecStalk (genericPoint X)))
   have hd : IsDominant (g ≫ p) := inferInstance
   have hi : IsPreimmersion (g ≫ p) := inferInstance

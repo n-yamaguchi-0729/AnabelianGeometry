@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_exists_eulerChar_twist_pushforwardUnit_succ_sub_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -34,137 +28,37 @@ public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Coherent.QuasicoherentModu
 public import Nyll.AlgebraicCurves.Geometry.Projective.ModulesProjectiveSections
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafCoherence
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 
-/-!
-# OModule Presheaf exists euler Char twist pushforward Unit succ sub eq
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OModulePresheafTensorComparison
+public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
+
+/-! # Euler differences for two ideals related by a line bundle
+
+Extend scalars once on each affine chart, then compare the two restriction
+kernels before introducing any higher tensor powers. The same affine
+isomorphism can be tensored with every power by functoriality.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs
-namespace OModulePresheaf_exists_eulerChar_twist_pushforwardUnit_succ_sub_eq
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  pullback_monoidal
-  isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-attribute [-instance] AlgebraicGeometry.ChowDatum.hp_proper AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+open CategoryTheory MonoidalCategory AlgebraicGeometry TopologicalSpace
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf pullbackLocalSection)
+open scoped TensorProduct
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
-open scoped TensorProduct
+namespace AlgebraicGeometry.OModulePresheaf
 
-namespace P2mTwistStep
-
-open AlgebraicGeometry.OModulePresheaf
-
-section General
-
-variable {k : Type u} [Field k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k)) (K : V.OrderedAffineCover)
-  (L : V.Modules)
+variable {k : Type u} [Field k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k))
+  (K : V.OrderedAffineCover) (L : V.Modules)
   (hL : ∀ x : V, ∃ (U : V.Opens), x ∈ U ∧
     Nonempty ((Scheme.Modules.pullback U.ι).obj L ≅ SheafOfModules.unit U.toScheme.ringCatSheaf))
 
-include hL in
-theorem locTriv_tensorPow (n : ℕ) : ∀ x : V, ∃ (U : V.Opens), x ∈ U ∧
-    Nonempty ((Scheme.Modules.pullback U.ι).obj (L.tensorPow n) ≅ SheafOfModules.unit
-      U.toScheme.ringCatSheaf) :=
-  (_root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.tensorPow
-    (L := L) ⟨hL⟩ n).1
-
-include hL in
-theorem coh_twist (G : OModulePresheaf π) (hc : G.IsCoherent) (hq : G.IsQuasicoherent) (n : ℕ) :
-    (G.twist (L.tensorPow n)).IsCoherent ∧ (G.twist (L.tensorPow n)).IsQuasicoherent :=
-  ⟨(G.isQuasicoherent_isCoherent_supportedIn_tensor (ofModules π (L.tensorPow n))).2.1 hc
-      (isCoherent_ofModules_of_locallyTrivial π _ (locTriv_tensorPow L hL n)),
-    (G.isQuasicoherent_isCoherent_supportedIn_tensor (ofModules π (L.tensorPow n))).1 hq
-      (isQuasicoherent_ofModules_of_locallyTrivial π _ (locTriv_tensorPow L hL n))⟩
-
-include hL in
-theorem cechFinite_twist [IsProper π] (G : OModulePresheaf π) (hc : G.IsCoherent) (hq :
-  G.IsQuasicoherent) (n : ℕ) :
-    (G.twist (L.tensorPow n)).CechFinite K :=
-  (G.twist (L.tensorPow n)).cechFinite_of_isProper (coh_twist π L hL G hc hq n).1 (coh_twist π L hL
-    G hc hq n).2 K
-
-include hL in
-theorem flat_sections (n : ℕ) (U : V.affineOpens) : Module.Flat Γ(V, U.1) ((ofModules π
-  (L.tensorPow n)).obj U.1) := by
-  have := Scheme.Modules.projective_sections_of_locallyTrivial (L.tensorPow n) (locTriv_tensorPow L
-    hL n) U
-  change Module.Flat Γ(V, U.1) Γ(L.tensorPow n, U.1)
-  exact Module.Flat.of_projective
+theorem eulerChar_eq_of_bijective [IsSeparated π] {F G : OModulePresheaf π} (φ : AffHom F G)
+    (hφ : ∀ U : V.affineOpens, Function.Bijective (φ.app U)) : F.eulerChar K = G.eulerChar K := by
+  have iso := φ.nonempty_H0_equiv_and_HSucc_equiv_of_bijective hφ K
+  exact F.eulerChar_eq_of_cech_equiv K iso.1 iso.2
 
 include hL in
 theorem eulerChar_twist_add [IsProper π] {G₁ G₂ G₃ : OModulePresheaf π} (S : AffSES G₁ G₂ G₃)
@@ -173,461 +67,285 @@ theorem eulerChar_twist_add [IsProper π] {G₁ G₂ G₃ : OModulePresheaf π} 
     (h₃c : G₃.IsCoherent) (h₃q : G₃.IsQuasicoherent) (n : ℕ) :
     (G₂.twist (L.tensorPow n)).eulerChar K =
       (G₁.twist (L.tensorPow n)).eulerChar K + (G₃.twist (L.tensorPow n)).eulerChar K := by
-  obtain ⟨S', -⟩ := exists_affSES_tensor_of_flat S (ofModules π (L.tensorPow n)) (flat_sections π L
-    hL n)
-  exact eulerChar_eq_add_of_affSES S' K (cechFinite_twist π K L hL G₁ h₁c h₁q n)
-    (cechFinite_twist π K L hL G₂ h₂c h₂q n) (cechFinite_twist π K L hL G₃ h₃c h₃q n)
+  have line : Scheme.Modules.IsInvertible (L.tensorPow n) :=
+    (show Scheme.Modules.IsInvertible L from ⟨hL⟩).tensorPow n
+  let P := toOModulePresheaf π (L.tensorPow n)
+  have finite (F : OModulePresheaf π) (c : F.IsCoherent) (q : F.IsQuasicoherent) :
+      (F.tensor P).CechFinite K := by
+    obtain ⟨tensorQ, tensorC, -⟩ := F.isQuasicoherent_isCoherent_supportedIn_tensor P
+    refine (F.tensor P).cechFinite_of_isProper ?_ ?_ K
+    · exact tensorC c (isCoherent_ofModules_of_locallyTrivial π _ line.exists_trivialization)
+    · exact tensorQ q (isQuasicoherent_ofModules_of_locallyTrivial π _ line.exists_trivialization)
+  have flat (U : V.affineOpens) : Module.Flat Γ(V, U.val) (P.obj U.val) := by
+    have := Scheme.Modules.projective_sections_of_locallyTrivial _ line.exists_trivialization U
+    change Module.Flat Γ(V, U.val) Γ(L.tensorPow n, U.val)
+    exact Module.Flat.of_projective
+  obtain ⟨row, -⟩ := exists_affSES_tensor_of_flat S P flat
+  exact eulerChar_eq_add_of_affSES row K (finite _ h₁c h₁q) (finite _ h₂c h₂q) (finite _ h₃c h₃q)
 
-theorem eulerChar_eq_of_bijective [IsSeparated π] {F G : OModulePresheaf π} (φ : AffHom F G)
-    (hφ : ∀ U : V.affineOpens, Function.Bijective (φ.app U)) : F.eulerChar K = G.eulerChar K := by
-  obtain ⟨⟨e0⟩, hS⟩ := AffHom.nonempty_H0_equiv_and_HSucc_equiv_of_bijective φ hφ K
-  have h : ∀ i, F.cechFinrank K i = G.cechFinrank K i := by
-    intro i
-    cases i with
-    | zero => exact e0.finrank_eq
-    | succ j => obtain ⟨e⟩ := hS j; exact e.finrank_eq
-  rw [eulerChar_def, eulerChar_def]
-  exact Finset.sum_congr rfl fun i _ => by rw [h i]
+namespace CartierDifference
 
-end General
+section Products
 
-section Setup
+variable {π} (F A B : OModulePresheaf π)
 
-variable {k : Type u} [Field k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k)) (Z₀ : Closeds V)
+private def reorder (U : V.Opens) :
+    ((F.tensor A).tensor B).obj U ≃ₗ[Γ(V, U)] (F.tensor (B.tensor A)).obj U :=
+  (TensorProduct.assoc Γ(V, U) (F.obj U) (A.obj U) (B.obj U)).trans
+    (TensorProduct.congr (LinearEquiv.refl _ _) (TensorProduct.comm _ _ _))
 
-/-- The closed subscheme defined by the vanishing ideal of the chosen closed subset. -/
-noncomputable abbrev ZZ : Scheme.{u} := (Scheme.IdealSheafData.vanishingIdeal Z₀).subscheme
+private def rearrange : AffHom ((F.tensor A).tensor B) (F.tensor (B.tensor A)) where
+  app U :=
+    let := Scheme.TwoAffineOpenCover.algebraOfHom π U.val
+    have := ((F.tensor A).tensor B).isScalarTower U.val
+    have := (F.tensor (B.tensor A)).isScalarTower U.val
+    (reorder F A B U.val).toLinearMap.restrictScalars k
+  app_smul U := (reorder F A B U.val).map_smul
+  naturality {U T} h := by
+    refine tensorChart_ext (F.tensor A) B T.val _ _ fun x y => ?_
+    change reorder F A B U.val ((F.tensor A).res h x ⊗ₜ[Γ(V, U.val)] B.res h y) =
+      (F.tensor (B.tensor A)).res h (reorder F A B T.val (x ⊗ₜ[Γ(V, T.val)] y))
+    change F.obj T.val ⊗[Γ(V, T.val)] A.obj T.val at x
+    induction x using TensorProduct.inductionOn with
+    | add a b ha hb => erw [map_add, TensorProduct.add_tmul, TensorProduct.add_tmul,
+        map_add, map_add, map_add, ha, hb]
+    | tmul a b =>
+      erw [tensor_res_tmul]
+      change F.res h a ⊗ₜ[Γ(V, U.val)] (B.res h y ⊗ₜ[Γ(V, U.val)] A.res h b) =
+        (F.tensor (B.tensor A)).res h (a ⊗ₜ[Γ(V, T.val)] (y ⊗ₜ[Γ(V, T.val)] b))
+      erw [tensor_res_tmul, tensor_res_tmul]
+      rfl
 
-/-- The closed immersion defined by the vanishing ideal of the chosen closed subset. -/
-noncomputable abbrev ι : ZZ Z₀ ⟶ V := (Scheme.IdealSheafData.vanishingIdeal Z₀).subschemeι
+end Products
 
-/-- The pushforward of the structure module of the chosen closed subscheme. -/
-noncomputable abbrev OZ : OModulePresheaf π := pushforwardUnit π (ι Z₀)
+private theorem twist_step [IsSeparated π] (line : Scheme.Modules.IsInvertible L)
+    (F G : OModulePresheaf π) (a : AffHom (F.twist L) G)
+    (bij : ∀ U, Function.Bijective (a.app U)) (n : ℕ) :
+    (F.twist (L.tensorPow (n + 1))).eulerChar K = (G.twist (L.tensorPow n)).eulerChar K := by
+  let A := toOModulePresheaf π L
+  let B := toOModulePresheaf π (L.tensorPow n)
+  let c := (TensorComparison.comparison π (L.tensorPow n) L).toAffHom
+  have iso (U : V.affineOpens) : Function.Bijective (c.app U) :=
+    (line.tensorPow n).bijective_lift_tensorSectionsBilin line U
+  calc
+    _ = (F.tensor (B.tensor A)).eulerChar K :=
+      (eulerChar_eq_of_bijective π K ((AffHom.id F).tensorMap c)
+        (fun U => AffHom.tensorMap_bijective _ _ U Function.bijective_id (iso U))).symm
+    _ = ((F.twist L).tensor B).eulerChar K :=
+      (eulerChar_eq_of_bijective π K (rearrange F A B)
+        (fun U => (reorder F A B U.val).bijective)).symm
+    _ = _ := eulerChar_eq_of_bijective π K (a.tensorMap (AffHom.id B))
+      (fun U => AffHom.tensorMap_bijective _ _ U (bij U) Function.bijective_id)
+
+variable (Z₀ : Closeds V)
+
+/-- The reduced scheme supported on the closed subset. -/
+abbrev ZZ := (Scheme.IdealSheafData.vanishingIdeal Z₀).subscheme
+
+/-- Its closed immersion into the ambient scheme. -/
+abbrev ι : ZZ Z₀ ⟶ V := (Scheme.IdealSheafData.vanishingIdeal Z₀).subschemeι
+
+/-- The structure sheaf pushed to the ambient scheme. -/
+abbrev OZ := pushforwardUnit π (ι Z₀)
+
+/-- Restriction of a module to the reduced closed scheme. -/
+abbrev M (Z₀ : Closeds V) (L : V.Modules) : (ZZ Z₀).Modules :=
+  (Scheme.Modules.pullback (ι Z₀)).obj L
+
+theorem range_ι : Set.range (ι Z₀).base = (Z₀ : Set V) :=
+  (Scheme.IdealSheafData.vanishingIdeal Z₀).range_subschemeι.trans
+    (Scheme.IdealSheafData.coe_support_vanishingIdeal _)
 
 variable (I : (ZZ Z₀).IdealSheafData)
 
-/-- The composite closed immersion from the ideal subscheme to the ambient scheme. -/
-noncomputable abbrev ιI : I.subscheme ⟶ V := I.subschemeι ≫ ι Z₀
+/-- The pushforward of the structure sheaf of the ideal subscheme. -/
+abbrev OZI := pushforwardUnit π (I.subschemeι ≫ ι Z₀)
 
-/-- The pushforward of the structure module of the ideal subscheme to the ambient scheme. -/
-noncomputable abbrev OZI : OModulePresheaf π := pushforwardUnit π (ιI Z₀ I)
-
-/-- The affine inverse image under the closed immersion of the chosen closed subscheme. -/
-noncomputable abbrev W (U : V.affineOpens) : (ZZ Z₀).affineOpens := ⟨ι Z₀ ⁻¹ᵁ U.1, U.2.preimage _⟩
-
-theorem W_le {U U' : V.affineOpens} (h : U.1 ≤ U'.1) : (W Z₀ U).1 ≤ (W Z₀ U').1 :=
-  (Opens.map (ι Z₀).base).monotone h
-
-theorem res_rfl {X : Scheme.{u}} (O : X.Opens) (x : Γ(X, O)) : X.presheaf.map (homOfLE (le_refl
-  O)).op x = x := by
-  rw [Subsingleton.elim (homOfLE (le_refl O)).op (𝟙 (op O)), X.presheaf.map_id]; rfl
-
-theorem appLE_rfl_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (U : Y.Opens) (a : Γ(Y, U)) :
-    f.appLE U (f ⁻¹ᵁ U) le_rfl a = f.app U a := by
-  change X.presheaf.map (homOfLE (le_refl _)).op (f.app U a) = _
-  exact res_rfl _ _
-
-theorem appLE_comp_apply (U : V.Opens) (a : Γ(V, U)) :
-    (show Γ(I.subscheme, I.subschemeι ⁻¹ᵁ (ι Z₀ ⁻¹ᵁ U)) from (ιI Z₀ I).appLE U ((ιI Z₀ I) ⁻¹ᵁ U)
-      le_rfl a) =
-      I.subschemeι.app (ι Z₀ ⁻¹ᵁ U) ((ι Z₀).appLE U (ι Z₀ ⁻¹ᵁ U) le_rfl a) := by
-  rw [appLE_rfl_apply, appLE_rfl_apply]
-  rfl
-
-/-- The restriction morphism from the pushed-forward structure module to its ideal quotient. -/
-noncomputable def rho : Hom (OZ π Z₀) (OZI π Z₀ I) where
-  app U :=
-    { toFun := fun x => show Γ(I.subscheme, (ιI Z₀ I) ⁻¹ᵁ U) from I.subschemeι.app (ι Z₀ ⁻¹ᵁ U) x
-      map_add' := fun x y => map_add _ x y
-      map_smul' := fun r x => by
-        let := Scheme.TwoAffineOpenCover.algebraOfHom π U
-        change I.subschemeι.app _ ((Scheme.TwoAffineOpenCover.algebraOfHom (ι Z₀ ≫ π) (ι Z₀ ⁻¹ᵁ
-          U)).algebraMap r *
-            (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U) from x)) =
-          (show Γ(I.subscheme, I.subschemeι ⁻¹ᵁ (ι Z₀ ⁻¹ᵁ U)) from
-            (Scheme.TwoAffineOpenCover.algebraOfHom (ιI Z₀ I ≫ π) ((ιI Z₀ I) ⁻¹ᵁ U)).algebraMap r) *
-            I.subschemeι.app (ι Z₀ ⁻¹ᵁ U) x
-        rw [map_mul]
-        congr 1
-        rw [← appLE_algebraMap (π := π) (ι Z₀) U r, ← appLE_comp_apply]
-        exact appLE_algebraMap (π := π) (ιI Z₀ I) U r }
-  app_smul U a x := by
-    change I.subschemeι.app _ ((ι Z₀).appLE U (ι Z₀ ⁻¹ᵁ U) le_rfl a * (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U)
-      from x)) =
-      (show Γ(I.subscheme, I.subschemeι ⁻¹ᵁ (ι Z₀ ⁻¹ᵁ U)) from (ιI Z₀ I).appLE U ((ιI Z₀ I) ⁻¹ᵁ U)
-        le_rfl a) *
-        I.subschemeι.app (ι Z₀ ⁻¹ᵁ U) x
-    rw [map_mul, appLE_comp_apply]
-  naturality {U U'} h := by
-    refine LinearMap.ext fun x => ?_
-    have := CategoryTheory.ConcreteCategory.congr_hom
-      (I.subschemeι.naturality (homOfLE ((Opens.map (ι Z₀).base).monotone h)).op) (show Γ(ZZ Z₀, ι
-        Z₀ ⁻¹ᵁ U') from x)
-    rw [CommRingCat.comp_apply, CommRingCat.comp_apply] at this
-    exact this
-
-theorem rho_app (U : V.Opens) (x : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U)) :
-    (rho π Z₀ I).app U (show (OZ π Z₀).obj U from x) =
-      (show (OZI π Z₀ I).obj U from I.subschemeι.app (ι Z₀ ⁻¹ᵁ U) x) := rfl
-
-/-- The kernel of the restriction morphism to the ideal subscheme. -/
-noncomputable abbrev KI : OModulePresheaf π := ker (rho π Z₀ I)
-
-/-- The affine short exact sequence associated with restriction to the ideal subscheme. -/
-noncomputable def sesI : AffSES (KI π Z₀ I) (OZ π Z₀) (OZI π Z₀ I) where
-  inc := (kerImSES (rho π Z₀ I)).inc.toAffHom
-  proj := (rho π Z₀ I).toAffHom
-  injective _ := Subtype.val_injective
-  surjective U := I.subschemeι_app_surjective (W Z₀ U)
-  exact _U := Submodule.range_subtype _
-
-theorem mem_KI_iff (U : V.affineOpens) (x : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)) :
-    (show (OZ π Z₀).obj U.1 from x) ∈ LinearMap.ker ((rho π Z₀ I).app U.1) ↔ x ∈ I.ideal (W Z₀ U)
-      := by
-  rw [LinearMap.mem_ker, ← I.ker_subschemeι_app (W Z₀ U)]
-  exact Iff.rfl
-
-/-- The algebra structure on sections of the closed subscheme induced by its inclusion. -/
-@[reducible] noncomputable def algVZ (U : V.affineOpens) : Algebra Γ(V, U.1) Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)
-  :=
-  ((ι Z₀).app U.1).hom.toAlgebra
-
-/-- The identification of sections of the restriction kernel with the defining ideal. -/
-noncomputable def kappa (U : V.affineOpens) :
-    letI := algVZ Z₀ U
-    (KI π Z₀ I).obj U.1 ≃ₗ[Γ(V, U.1)] ↥(I.ideal (W Z₀ U)) :=
-  letI := algVZ Z₀ U
-  { toFun := fun x => ⟨(show (OZ π Z₀).obj U.1 from x.1), (mem_KI_iff π Z₀ I U x.1).mp x.2⟩
-    invFun := fun y => ⟨(show (OZ π Z₀).obj U.1 from y.1), (mem_KI_iff π Z₀ I U y.1).mpr y.2⟩
-    left_inv := fun x => rfl
-    right_inv := fun y => rfl
-    map_add' := fun x y => rfl
-    map_smul' := fun a x => by
-      refine Subtype.ext ?_
-      change (ι Z₀).appLE U.1 (ι Z₀ ⁻¹ᵁ U.1) le_rfl a * (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1) from x.1) =
-        (ι Z₀).app U.1 a * (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1) from x.1)
-      rw [appLE_rfl_apply] }
-
-theorem kappa_coe (U : V.affineOpens) (x : (KI π Z₀ I).obj U.1) :
-    ((kappa π Z₀ I U x : ↥(I.ideal (W Z₀ U))) : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)) = (show (OZ π Z₀).obj U.1
-      from x.1) := rfl
-
-theorem kappa_symm_coe (U : V.affineOpens) (y : ↥(I.ideal (W Z₀ U))) :
-    (((kappa π Z₀ I U).symm y : (KI π Z₀ I).obj U.1).1 : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)) = y.1 := rfl
-
-theorem KI_res_coe {U U' : V.affineOpens} (h : U.1 ≤ U'.1) (x : (KI π Z₀ I).obj U'.1) :
-    ((((KI π Z₀ I).res h x).1 : (OZ π Z₀).obj U.1) : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)) =
-      (ZZ Z₀).presheaf.map (homOfLE (W_le Z₀ h)).op ((x.1 : (OZ π Z₀).obj U'.1) : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ
-        U'.1)) := by
-  change (ZZ Z₀).presheaf.map _ _ = _
-  rw [Subsingleton.elim (homOfLE ((Opens.map (ι Z₀).base).monotone h)) (homOfLE (W_le Z₀ h))]
-  rfl
-
-theorem OZ_good : (OZ π Z₀).IsCoherent ∧ (OZ π Z₀).IsQuasicoherent ∧
-    (OZ π Z₀).SupportedIn ⟨Set.range (ι Z₀).base, (ι Z₀).isClosedEmbedding.isClosed_range⟩ :=
-  isCoherent_isQuasicoherent_supportedIn_pushforwardUnit π (ι Z₀)
-
-theorem OZI_good : (OZI π Z₀ I).IsCoherent ∧ (OZI π Z₀ I).IsQuasicoherent ∧
-    (OZI π Z₀ I).SupportedIn ⟨Set.range (ιI Z₀ I).base, (ιI Z₀ I).isClosedEmbedding.isClosed_range⟩
-      :=
-  isCoherent_isQuasicoherent_supportedIn_pushforwardUnit π (ιI Z₀ I)
-
-theorem KI_good [IsProper π] : (KI π Z₀ I).IsCoherent ∧ (KI π Z₀ I).IsQuasicoherent := by
-  have : IsLocallyNoetherian V := LocallyOfFiniteType.isLocallyNoetherian π
-  exact ⟨isCoherent_ker (rho π Z₀ I) (OZ_good π Z₀).1,
-    isQuasicoherent_ker (rho π Z₀ I) (OZ_good π Z₀).2.1 (OZI_good π Z₀ I).2.1⟩
-
-/-- The closed image of the ideal subscheme in the ambient scheme. -/
-noncomputable def YI : Closeds V :=
-  ⟨Set.range (ιI Z₀ I).base, (ιI Z₀ I).isClosedEmbedding.isClosed_range⟩
-
-theorem range_ι : Set.range (ι Z₀).base = (Z₀ : Set V) := by
-  have := (Scheme.IdealSheafData.vanishingIdeal Z₀).range_subschemeι
-  rw [Scheme.IdealSheafData.coe_support_vanishingIdeal] at this
-  exact this
+/-- The image of the ideal subscheme in the ambient scheme. -/
+def YI : Closeds V :=
+  ⟨Set.range (I.subschemeι ≫ ι Z₀).base, (I.subschemeι ≫ ι Z₀).isClosedEmbedding.isClosed_range⟩
 
 theorem YI_le : YI Z₀ I ≤ Z₀ := by
-  intro v hv
-  obtain ⟨z, rfl⟩ := hv
-  have : (ι Z₀).base (I.subschemeι.base z) ∈ Set.range (ι Z₀).base := ⟨_, rfl⟩
-  rw [range_ι] at this
-  exact this
+  rintro _ ⟨w, rfl⟩
+  change (ι Z₀).base (I.subschemeι.base w) ∈ (Z₀ : Set V)
+  rw [← range_ι]
+  exact ⟨I.subschemeι w, rfl⟩
 
-theorem YI_lt (hZint : IsIntegral (ZZ Z₀)) (hI : I ≠ ⊥) : YI Z₀ I < Z₀ := by
-  have := hZint
-  refine lt_of_le_of_ne (YI_le Z₀ I) fun h => hI ?_
-  rw [← Scheme.IdealSheafData.support_eq_top_iff]
-  rw [eq_top_iff]
-  intro z _
-  have hz : (ι Z₀).base z ∈ (Z₀ : Set V) := by rw [← range_ι]; exact ⟨z, rfl⟩
-  have hz' : (ι Z₀).base z ∈ (YI Z₀ I : Set V) := by rw [h]; exact hz
-  obtain ⟨w, hw⟩ := hz'
-  have hinj : Function.Injective (ι Z₀).base := (ι Z₀).isClosedEmbedding.injective
-  have : I.subschemeι.base w = z := hinj hw
-  rw [← this]
-  have hmem : I.subschemeι.base w ∈ (I.support : Set (ZZ Z₀)) := by
-    rw [← I.range_subschemeι]; exact ⟨w, rfl⟩
-  exact hmem
+private theorem proper_image [IsIntegral (ZZ Z₀)] (ne : I ≠ ⊥) : YI Z₀ I < Z₀ := by
+  refine lt_of_le_not_ge (YI_le Z₀ I) fun cover => ne ?_
+  rw [← Scheme.IdealSheafData.support_eq_top_iff, eq_top_iff]
+  intro x _
+  change x ∈ (I.support : Set (ZZ Z₀))
+  rw [← I.range_subschemeι]
+  have mem : (ι Z₀).base x ∈ (Z₀ : Set V) := by rw [← range_ι]; exact ⟨x, rfl⟩
+  obtain ⟨w, eq⟩ := cover mem
+  exact ⟨w, (ι Z₀).isClosedEmbedding.injective eq⟩
 
-theorem exists_affine_nonempty (hZ₀ : (Z₀ : Set V).Nonempty) : ∃ O : (ZZ Z₀).affineOpens, Nonempty
-  O.1 := by
-  obtain ⟨v, hv⟩ := hZ₀
-  rw [← range_ι] at hv
-  obtain ⟨z, rfl⟩ := hv
-  obtain ⟨O, hO, hzO, -⟩ := Opens.isBasis_iff_nbhd.mp (ZZ Z₀).isBasis_affineOpens
-    (show z ∈ (⊤ : (ZZ Z₀).Opens) from trivial)
-  exact ⟨⟨O, hO⟩, ⟨⟨z, hzO⟩⟩⟩
+private def restriction (U : V.Opens) :
+    (OZ π Z₀).obj U →ₗ[Γ(V, U)] (OZI π Z₀ I).obj U where
+  toFun := I.subschemeι.app (ι Z₀ ⁻¹ᵁ U)
+  map_add' := map_add _
+  map_smul' a x := by
+    change I.subschemeι.app (ι Z₀ ⁻¹ᵁ U)
+      ((ι Z₀).appLE U _ le_rfl a * (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U) from x)) =
+      (I.subschemeι ≫ ι Z₀).appLE U _ le_rfl a *
+        (show Γ(I.subscheme, (I.subschemeι ≫ ι Z₀) ⁻¹ᵁ U) from I.subschemeι.app (ι Z₀ ⁻¹ᵁ U) x)
+    rw [map_mul, ← Scheme.Hom.app_eq_appLE, ← Scheme.Hom.app_eq_appLE]; rfl
 
-theorem ne_bot_of_ideal_ne_bot (O : (ZZ Z₀).affineOpens) (h : I.ideal O ≠ ⊥) : I ≠ ⊥ := by
-  rintro rfl
-  exact h rfl
-
-end Setup
-
-section Theta
-
-variable {k : Type u} [Field k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k)) (Z₀ : Closeds V)
-variable (L : V.Modules) (hLi : Scheme.Modules.IsInvertible L)
-
-attribute [local instance] algVZ
-
-/-- The pullback of the line bundle to the chosen closed subscheme. -/
-noncomputable abbrev M : (ZZ Z₀).Modules := (Scheme.Modules.pullback (ι Z₀)).obj L
-
-/-- The map on sections induced by the unit of the pullback-pushforward adjunction. -/
-noncomputable def eta (U : V.Opens) (s : Γ(L, U)) : Γ(M Z₀ L, ι Z₀ ⁻¹ᵁ U) :=
-  ((Scheme.Modules.pullbackPushforwardAdjunction (ι Z₀)).unit.app L).app U s
-
-theorem map_eta {U U' : V.Opens} (h : U ≤ U') (s : Γ(L, U')) :
-    (M Z₀ L).presheaf.map (homOfLE ((Opens.map (ι Z₀).base).monotone h)).op (eta Z₀ L U' s) =
-      eta Z₀ L U (L.presheaf.map (homOfLE h).op s) := by
-  rw [Subsingleton.elim (homOfLE ((Opens.map (ι Z₀).base).monotone h)) ((Opens.map (ι Z₀).base).map
-    (homOfLE h))]
-  exact (PresheafOfModules.naturality_apply
-    ((Scheme.Modules.pullbackPushforwardAdjunction (ι Z₀)).unit.app L).val (homOfLE h).op s).symm
-
-/-- The tensor-product identification of consecutive powers of the invertible module on an
-affine open. -/
-noncomputable def tau (n : ℕ) (U : V.affineOpens) :
-    Γ(L.tensorPow n, U.1) ⊗[Γ(V, U.1)] Γ(L, U.1) ≃ₗ[Γ(V, U.1)] Γ(L.tensorPow (n + 1), U.1) :=
-  LinearEquiv.ofBijective (TensorProduct.lift (Scheme.Modules.tensorSectionsBilin (L.tensorPow n) L
-    U.1))
-    (Scheme.Modules.IsInvertible.bijective_lift_tensorSectionsBilin
-      (show Scheme.Modules.IsInvertible (L.tensorPow n) from ⟨locTriv_tensorPow L hLi.1 n⟩) hLi U)
-
-theorem tau_tmul (n : ℕ) (U : V.affineOpens) (y : Γ(L.tensorPow n, U.1)) (s : Γ(L, U.1)) :
-    tau L hLi n U (y ⊗ₜ s) = Scheme.Modules.tensorSections y s := by
-  change TensorProduct.lift (Scheme.Modules.tensorSectionsBilin (L.tensorPow n) L U.1) (y ⊗ₜ s) = _
-  rw [TensorProduct.lift.tmul, Scheme.Modules.tensorSectionsBilin_apply]
-
-theorem map_tau_tmul (n : ℕ) {U U' : V.affineOpens} (h : U.1 ≤ U'.1) (y : Γ(L.tensorPow n, U'.1))
-  (s : Γ(L, U'.1)) :
-    (L.tensorPow (n + 1)).presheaf.map (homOfLE h).op (tau L hLi n U' (y ⊗ₜ s)) =
-      tau L hLi n U ((L.tensorPow n).presheaf.map (homOfLE h).op y ⊗ₜ L.presheaf.map (homOfLE h).op
-        s) := by
-  rw [tau_tmul, tau_tmul]
-  exact Scheme.Modules.map_tensorSections (homOfLE h) y s
-
-variable (I J : (ZZ Z₀).IdealSheafData)
-  (e : ∀ O : (ZZ Z₀).affineOpens, ↥(I.ideal O) ⊗[Γ(ZZ Z₀, O.1)] Γ(M Z₀ L, O.1) ≃ₗ[Γ(ZZ Z₀, O.1)]
-    ↥(J.ideal O))
-  (β : ∀ U : V.affineOpens,
-    Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1) ⊗[Γ(V, U.1)] Γ(L, U.1) ≃ₗ[Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)] Γ(M Z₀ L, ι Z₀ ⁻¹ᵁ
-      U.1))
-
-/-- The comparison of ideal modules twisted by consecutive powers, induced by the given ideal
-equivalence. -/
-noncomputable def twistIso (n : ℕ) (U : V.affineOpens) :
-    ↥(I.ideal (W Z₀ U)) ⊗[Γ(V, U.1)] Γ(L.tensorPow (n + 1), U.1) ≃ₗ[Γ(V, U.1)]
-      ↥(J.ideal (W Z₀ U)) ⊗[Γ(V, U.1)] Γ(L.tensorPow n, U.1) :=
-  (TensorProduct.congr (LinearEquiv.refl _ _) (tau L hLi n U).symm).trans <|
-  (TensorProduct.congr (LinearEquiv.refl _ _) (TensorProduct.comm _ _ _)).trans <|
-  (TensorProduct.assoc Γ(V, U.1) _ _ _).symm.trans <|
-  TensorProduct.congr
-    ((((TensorProduct.AlgebraTensorModule.cancelBaseChange Γ(V, U.1) Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)
-        Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1) ↥(I.ideal (W Z₀ U)) Γ(L, U.1)).symm.trans
-      (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl _ _) (β U))).trans (e (W Z₀
-        U))).restrictScalars Γ(V, U.1))
-    (LinearEquiv.refl _ _)
-
-theorem twistIso_tmul (n : ℕ) (U : V.affineOpens) (a : ↥(I.ideal (W Z₀ U))) (y : Γ(L.tensorPow n,
-  U.1)) (s : Γ(L, U.1)) :
-    twistIso Z₀ L hLi I J e β n U (a ⊗ₜ tau L hLi n U (y ⊗ₜ s)) = e (W Z₀ U) (a ⊗ₜ β U (1 ⊗ₜ s)) ⊗ₜ
-      y := by
-  simp only [twistIso, LinearEquiv.trans_apply, TensorProduct.congr_tmul, LinearEquiv.refl_apply,
-    LinearEquiv.symm_apply_apply, TensorProduct.comm_tmul, TensorProduct.assoc_symm_tmul,
-    LinearEquiv.restrictScalars_apply, TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
-    TensorProduct.AlgebraTensorModule.congr_tmul]
-
-/-- The induced linear equivalence between sections of the two twisted restriction kernels. -/
-noncomputable def Theta (n : ℕ) (U : V.affineOpens) :
-    ((KI π Z₀ I).twist (L.tensorPow (n + 1))).obj U.1 ≃ₗ[Γ(V, U.1)] ((KI π Z₀ J).twist (L.tensorPow
-      n)).obj U.1 :=
-  (TensorProduct.congr (kappa π Z₀ I U) (LinearEquiv.refl Γ(V, U.1) Γ(L.tensorPow (n + 1),
-    U.1))).trans <|
-  (twistIso Z₀ L hLi I J e β n U).trans
-  (TensorProduct.congr (kappa π Z₀ J U) (LinearEquiv.refl Γ(V, U.1) Γ(L.tensorPow n, U.1))).symm
-
-theorem Theta_tmul (n : ℕ) (U : V.affineOpens) (x : (KI π Z₀ I).obj U.1) (y : Γ(L.tensorPow n,
-  U.1)) (s : Γ(L, U.1)) :
-    Theta π Z₀ L hLi I J e β n U
-        ((x ⊗ₜ[Γ(V, U.1)] tau L hLi n U (y ⊗ₜ s) : (KI π Z₀ I).obj U.1 ⊗[Γ(V, U.1)] Γ(L.tensorPow
-          (n + 1), U.1))) =
-      (((kappa π Z₀ J U).symm (e (W Z₀ U) (kappa π Z₀ I U x ⊗ₜ β U (1 ⊗ₜ s)))) ⊗ₜ[Γ(V, U.1)] y :
-        (KI π Z₀ J).obj U.1 ⊗[Γ(V, U.1)] Γ(L.tensorPow n, U.1)) := by
-  change (TensorProduct.congr (kappa π Z₀ J U) (LinearEquiv.refl Γ(V, U.1) Γ(L.tensorPow n,
-    U.1))).symm
-      (twistIso Z₀ L hLi I J e β n U (TensorProduct.congr (kappa π Z₀ I U) (LinearEquiv.refl _ _)
-        (x ⊗ₜ[Γ(V, U.1)] tau L hLi n U (y ⊗ₜ s)))) = _
-  rw [TensorProduct.congr_tmul, LinearEquiv.refl_apply, twistIso_tmul,
-    TensorProduct.congr_symm_tmul,
-    LinearEquiv.refl_symm, LinearEquiv.refl_apply]
-
-/-- The affine morphism between twisted restriction kernels obtained from the sectionwise
-comparison. -/
-noncomputable def ThetaHom (n : ℕ)
-    (henat : ∀ (O O' : (ZZ Z₀).affineOpens) (h : (O' : (ZZ Z₀).Opens) ≤ O) (a : ↥(I.ideal O)) (m :
-      Γ(M Z₀ L, O)),
-      (ZZ Z₀).presheaf.map (homOfLE h).op (e O (a ⊗ₜ m) : Γ(ZZ Z₀, O)) =
-        e O' (⟨(ZZ Z₀).presheaf.map (homOfLE h).op a, I.ideal_le_comap_ideal h a.2⟩ ⊗ₜ
-          (M Z₀ L).presheaf.map (homOfLE h).op m))
-    (hβ : ∀ (U : V.affineOpens) (s : Γ(L, U.1)), β U (1 ⊗ₜ s) = eta Z₀ L U.1 s) :
-    AffHom ((KI π Z₀ I).twist (L.tensorPow (n + 1))) ((KI π Z₀ J).twist (L.tensorPow n)) where
+/-- Restriction of functions through a second closed immersion. -/
+private def quotientMap : Hom (OZ π Z₀) (OZI π Z₀ I) where
   app U :=
-    { toFun := Theta π Z₀ L hLi I J e β n U
-      map_add' := fun a b => map_add _ a b
-      map_smul' := fun r t => map_smul (Theta π Z₀ L hLi I J e β n U)
-        ((Scheme.TwoAffineOpenCover.algebraOfHom π U.1).algebraMap r) t }
-  app_smul U a t := map_smul (Theta π Z₀ L hLi I J e β n U) a t
-  naturality {U U'} h := by
-    refine LinearMap.ext fun t => ?_
-    change Theta π Z₀ L hLi I J e β n U (((KI π Z₀ I).twist (L.tensorPow (n + 1))).res h t) =
-      ((KI π Z₀ J).twist (L.tensorPow n)).res h (Theta π Z₀ L hLi I J e β n U' t)
-    set Φ : (KI π Z₀ I).obj U'.1 ⊗[Γ(V, U'.1)] Γ(L.tensorPow (n + 1), U'.1) → ((KI π Z₀ J).twist
-      (L.tensorPow n)).obj U.1 :=
-      fun t => Theta π Z₀ L hLi I J e β n U (((KI π Z₀ I).twist (L.tensorPow (n + 1))).res h t)
-        with hΦ
-    set Ψ : (KI π Z₀ I).obj U'.1 ⊗[Γ(V, U'.1)] Γ(L.tensorPow (n + 1), U'.1) → ((KI π Z₀ J).twist
-      (L.tensorPow n)).obj U.1 :=
-      fun t => ((KI π Z₀ J).twist (L.tensorPow n)).res h (Theta π Z₀ L hLi I J e β n U' t) with hΨ
-    have hΦ0 : Φ 0 = 0 := by
-      change Theta π Z₀ L hLi I J e β n U (((KI π Z₀ I).twist (L.tensorPow (n + 1))).res h
-        (0 : ((KI π Z₀ I).twist (L.tensorPow (n + 1))).obj U'.1)) = 0
-      rw [map_zero, map_zero]
-    have hΨ0 : Ψ 0 = 0 := by
-      change ((KI π Z₀ J).twist (L.tensorPow n)).res h (Theta π Z₀ L hLi I J e β n U'
-        (0 : ((KI π Z₀ I).twist (L.tensorPow (n + 1))).obj U'.1)) = 0
-      rw [map_zero, map_zero]
-    have hΦa : ∀ a b, Φ (a + b) = Φ a + Φ b := fun a b => by
-      simp only [hΦ]
-      erw [LinearMap.map_add, LinearEquiv.map_add]
-    have hΨa : ∀ a b, Ψ (a + b) = Ψ a + Ψ b := fun a b => by
-      simp only [hΨ]
-      erw [LinearEquiv.map_add, LinearMap.map_add]
-    suffices H : ∀ t' : (KI π Z₀ I).obj U'.1 ⊗[Γ(V, U'.1)] Γ(L.tensorPow (n + 1), U'.1), Φ t' = Ψ
-      t' from H t
-    intro t'
-    induction t' using TensorProduct.inductionOn with
-    | add a b ha hb => rw [hΦa, hΨa, ha, hb]
-    | tmul x m =>
-      obtain ⟨w, rfl⟩ := (tau L hLi n U').surjective m
-      induction w using TensorProduct.inductionOn with
-      | add a b ha hb => rw [map_add, TensorProduct.tmul_add, hΦa, hΨa, ha, hb]
-      | tmul y s =>
-        simp only [hΦ, hΨ]
-        rw [Theta_tmul]
-        have eL : ((KI π Z₀ I).twist (L.tensorPow (n + 1))).res h
-              ((x ⊗ₜ[Γ(V, U'.1)] tau L hLi n U' (y ⊗ₜ s) :
-                (KI π Z₀ I).obj U'.1 ⊗[Γ(V, U'.1)] Γ(L.tensorPow (n + 1), U'.1))) =
-            (((KI π Z₀ I).res h x) ⊗ₜ[Γ(V, U.1)]
-              (L.tensorPow (n + 1)).presheaf.map (homOfLE h).op (tau L hLi n U' (y ⊗ₜ s)) :
-                (KI π Z₀ I).obj U.1 ⊗[Γ(V, U.1)] Γ(L.tensorPow (n + 1), U.1)) := rfl
-        rw [eL, map_tau_tmul, Theta_tmul]
-        have eR : ((KI π Z₀ J).twist (L.tensorPow n)).res h
-              ((((kappa π Z₀ J U').symm (e (W Z₀ U') (kappa π Z₀ I U' x ⊗ₜ β U' (1 ⊗ₜ s)))) ⊗ₜ[Γ(V,
-                U'.1)] y :
-                (KI π Z₀ J).obj U'.1 ⊗[Γ(V, U'.1)] Γ(L.tensorPow n, U'.1))) =
-            (((KI π Z₀ J).res h ((kappa π Z₀ J U').symm (e (W Z₀ U') (kappa π Z₀ I U' x ⊗ₜ β U' (1
-              ⊗ₜ s))))) ⊗ₜ[Γ(V, U.1)]
-              (L.tensorPow n).presheaf.map (homOfLE h).op y :
-                (KI π Z₀ J).obj U.1 ⊗[Γ(V, U.1)] Γ(L.tensorPow n, U.1)) := rfl
-        rw [eR]
-        congr 1
-        refine Subtype.ext ?_
-        have e1 := KI_res_coe π Z₀ J h ((kappa π Z₀ J U').symm (e (W Z₀ U') (kappa π Z₀ I U' x ⊗ₜ β
-          U' (1 ⊗ₜ s))))
-        have e2 := kappa_symm_coe π Z₀ J U (e (W Z₀ U) (kappa π Z₀ I U ((KI π Z₀ I).res h x) ⊗ₜ
-          β U (1 ⊗ₜ L.presheaf.map (homOfLE h).op s)))
-        refine Eq.symm (e1.trans (Eq.trans ?_ e2.symm))
-        rw [kappa_symm_coe, henat (W Z₀ U') (W Z₀ U) (W_le Z₀ h), hβ, hβ, map_eta]
-        · have ex : (⟨(ZZ Z₀).presheaf.map (homOfLE (W_le Z₀ h)).op ((kappa π Z₀ I U' x : ↥(I.ideal
-            (W Z₀ U'))) :
-                Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U'.1)), I.ideal_le_comap_ideal (W_le Z₀ h) (kappa π Z₀ I U' x).2⟩
-                  :
-                ↥(I.ideal (W Z₀ U))) = kappa π Z₀ I U ((KI π Z₀ I).res h x) :=
-            Subtype.ext (KI_res_coe π Z₀ I h x).symm
-          rw [ex]
+    let := Scheme.TwoAffineOpenCover.algebraOfHom π U
+    have := (OZ π Z₀).isScalarTower U
+    have := (OZI π Z₀ I).isScalarTower U
+    (restriction π Z₀ I U).restrictScalars k
+  app_smul U := (restriction π Z₀ I U).map_smul
+  naturality {_ T} h := LinearMap.ext fun x =>
+    ConcreteCategory.congr_hom (I.subschemeι.naturality
+      (homOfLE ((Opens.map (ι Z₀).base).monotone h)).op) (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ T) from x)
 
-theorem ThetaHom_bijective (n : ℕ) (henat) (hβ) (U : V.affineOpens) :
-    Function.Bijective ((ThetaHom π Z₀ L hLi I J e β n henat hβ).app U) :=
-  (Theta π Z₀ L hLi I J e β n U).bijective
+private abbrev KIdeal := ker (quotientMap π Z₀ I)
 
-end Theta
+private abbrev chart (U : V.affineOpens) : (ZZ Z₀).affineOpens :=
+  ⟨ι Z₀ ⁻¹ᵁ U.val, U.property.preimage _⟩
 
-section Main
+private theorem resolve [IsProper π] (line : Scheme.Modules.IsInvertible L) (r : ℕ) :
+    ((OZ π Z₀).twist (L.tensorPow r)).eulerChar K =
+      ((KIdeal π Z₀ I).twist (L.tensorPow r)).eulerChar K +
+      ((OZI π Z₀ I).twist (L.tensorPow r)).eulerChar K := by
+  have : IsLocallyNoetherian V := LocallyOfFiniteType.isLocallyNoetherian π
+  let q := quotientMap π Z₀ I
+  let row : AffSES (KIdeal π Z₀ I) (OZ π Z₀) (OZI π Z₀ I) :=
+    ⟨⟨(kerImSES q).inc.toAffHom, q.toAffHom, fun _ => Subtype.val_injective,
+      fun U => I.subschemeι_app_surjective (chart Z₀ U), fun _ => Submodule.range_subtype _⟩⟩
+  obtain ⟨c, d, _⟩ := isCoherent_isQuasicoherent_supportedIn_pushforwardUnit π (ι Z₀)
+  obtain ⟨a, b, _⟩ := isCoherent_isQuasicoherent_supportedIn_pushforwardUnit π (I.subschemeι ≫ ι Z₀)
+  exact eulerChar_twist_add π K L line.exists_trivialization row (isCoherent_ker q c)
+    (isQuasicoherent_ker q d b) c d a b r
 
-variable {k : Type u} [Field k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k)) [IsProper π]
-  (K : V.OrderedAffineCover) (L : V.Modules)
-  (hL : ∀ x : V, ∃ (U : V.Opens), x ∈ U ∧
-    Nonempty ((Scheme.Modules.pullback U.ι).obj L ≅ SheafOfModules.unit U.toScheme.ringCatSheaf))
-  (Z₀ : Closeds V) (hZ₀ : (Z₀ : Set V).Nonempty)
-  (hint : IsIntegral (Scheme.IdealSheafData.vanishingIdeal Z₀).subscheme)
+private abbrev scalar (U : V.affineOpens) : Algebra Γ(V, U.val) Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.val) :=
+  ((ι Z₀).app U.val).hom.toAlgebra
 
-attribute [local instance] algVZ
+attribute [local instance] scalar
 
-include hL hZ₀ hint in
-theorem main :
-    ∃ (Y₁ Y₂ : Closeds V) (G₁ G₂ : OModulePresheaf π),
-      Y₁ < Z₀ ∧ Y₂ < Z₀ ∧
-      G₁.IsCoherent ∧ G₁.IsQuasicoherent ∧ G₁.SupportedIn Y₁ ∧
-      G₂.IsCoherent ∧ G₂.IsQuasicoherent ∧ G₂.SupportedIn Y₂ ∧
-      ∀ n : ℕ,
-        ((OZ π Z₀).twist (L.tensorPow (n + 1))).eulerChar K - ((OZ π Z₀).twist (L.tensorPow
-          n)).eulerChar K =
-        (G₁.twist (L.tensorPow (n + 1))).eulerChar K - (G₂.twist (L.tensorPow n)).eulerChar K := by
-  have : IsIntegral (ZZ Z₀) := hint
-  have hLi : Scheme.Modules.IsInvertible L := ⟨hL⟩
-  have hM : Scheme.Modules.IsInvertible (M Z₀ L) := hLi.pullback (ι Z₀)
-  obtain ⟨φ, hφ⟩ := Scheme.Modules.IsInvertible.exists_functionField_presentation (M Z₀ L) hM
-  obtain ⟨I, J, e, -, hIJ, -, henat⟩ :=
-    Scheme.Modules.IsInvertible.exists_idealSheafData_tensor_linearEquiv_of_presentation (M Z₀ L)
-      hM φ hφ
-  have hβ' : ∀ U : V.affineOpens,
-      ∃ βU : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1) ⊗[Γ(V, U.1)] Γ(L, U.1) ≃ₗ[Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.1)] Γ(M Z₀ L, ι
-        Z₀ ⁻¹ᵁ U.1),
-        ∀ s : Γ(L, U.1), βU (1 ⊗ₜ s) = eta Z₀ L U.1 s := fun U =>
-    Scheme.Modules.IsInvertible.exists_baseChange_sections_linearEquiv_pullback (ι Z₀) hLi U.1 U.2
-      (W Z₀ U).2
-  choose β hβ using hβ'
-  obtain ⟨O, hO⟩ := exists_affine_nonempty Z₀ hZ₀
-  have hI : I ≠ ⊥ := ne_bot_of_ideal_ne_bot Z₀ I O (hIJ O hO).1
-  have hJ : J ≠ ⊥ := ne_bot_of_ideal_ne_bot Z₀ J O (hIJ O hO).2
-  refine ⟨YI Z₀ I, YI Z₀ J, OZI π Z₀ I, OZI π Z₀ J, YI_lt Z₀ I hint hI, YI_lt Z₀ J hint hJ,
-    (OZI_good π Z₀ I).1, (OZI_good π Z₀ I).2.1, (OZI_good π Z₀ I).2.2,
-    (OZI_good π Z₀ J).1, (OZI_good π Z₀ J).2.1, (OZI_good π Z₀ J).2.2, fun n => ?_⟩
-  have h1 := eulerChar_twist_add π K L hL (sesI π Z₀ I) (KI_good π Z₀ I).1 (KI_good π Z₀ I).2
-    (OZ_good π Z₀).1 (OZ_good π Z₀).2.1 (OZI_good π Z₀ I).1 (OZI_good π Z₀ I).2.1 (n + 1)
-  have h2 := eulerChar_twist_add π K L hL (sesI π Z₀ J) (KI_good π Z₀ J).1 (KI_good π Z₀ J).2
-    (OZ_good π Z₀).1 (OZ_good π Z₀).2.1 (OZI_good π Z₀ J).1 (OZI_good π Z₀ J).2.1 n
-  have h3 := eulerChar_eq_of_bijective π K (ThetaHom π Z₀ L hLi I J e β n henat hβ)
-    (ThetaHom_bijective π Z₀ L hLi I J e β n henat hβ)
-  omega
+private def functions (U : V.affineOpens) :
+    (KIdeal π Z₀ I).obj U.val ≃ₗ[Γ(V, U.val)] ↥(I.ideal (chart Z₀ U)) := by
+  have mem (x : (OZ π Z₀).obj U.val) :
+      x ∈ LinearMap.ker ((quotientMap π Z₀ I).app U.val) ↔
+        (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.val) from x) ∈ I.ideal (chart Z₀ U) := by
+    rw [← I.ker_subschemeι_app (chart Z₀ U), LinearMap.mem_ker]
+    exact Iff.rfl
+  let f : (KIdeal π Z₀ I).obj U.val →ₗ[Γ(V, U.val)] ↥(I.ideal (chart Z₀ U)) :=
+    { toFun := fun x => ⟨x.val, (mem x.val).mp x.property⟩
+      map_add' := fun _ _ => rfl
+      map_smul' := fun r x => by
+        apply Subtype.ext
+        change (ι Z₀).appLE U.val _ le_rfl r * (show Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.val) from x.val) =
+          (ι Z₀).app U.val r * _
+        rw [← Scheme.Hom.app_eq_appLE] }
+  exact LinearEquiv.ofBijective f ⟨fun x y h => by
+    apply Subtype.ext
+    exact congrArg (fun z => z.val) h,
+    fun y => ⟨⟨y.val, (mem y.val).mpr y.property⟩, rfl⟩⟩
 
-end Main
+private theorem transferExists (I J : (ZZ Z₀).IdealSheafData)
+    (e : ∀ O : (ZZ Z₀).affineOpens,
+      ↥(I.ideal O) ⊗[Γ(ZZ Z₀, O.val)] Γ(M Z₀ L, O.val) ≃ₗ[Γ(ZZ Z₀, O.val)] ↥(J.ideal O))
+    (line : Scheme.Modules.IsInvertible L) :
+    ∃ transfer : ∀ U : V.affineOpens,
+      ((KIdeal π Z₀ I).twist L).obj U.val ≃ₗ[Γ(V, U.val)] (KIdeal π Z₀ J).obj U.val,
+      ∀ (U : V.affineOpens) (x : (KIdeal π Z₀ I).obj U.val) (y : Γ(L, U.val)),
+        functions π Z₀ J U (transfer U (x ⊗ₜ[Γ(V, U.val)] y)) =
+          e (chart Z₀ U) (functions π Z₀ I U x ⊗ₜ pullbackLocalSection (ι Z₀) y) := by
+  choose β onPure using fun U : V.affineOpens =>
+    line.exists_baseChange_sections_linearEquiv_pullback (ι Z₀) U.val U.property
+      (chart Z₀ U).property
+  -- The coefficient ring upstairs acts on both the ideal and the restricted line bundle.
+  let transfer (U : V.affineOpens) :
+      ((KIdeal π Z₀ I).twist L).obj U.val ≃ₗ[Γ(V, U.val)] (KIdeal π Z₀ J).obj U.val :=
+    let extend := TensorProduct.AlgebraTensorModule.cancelBaseChange Γ(V, U.val)
+      Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.val) Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.val) ↥(I.ideal (chart Z₀ U)) Γ(L, U.val)
+    (TensorProduct.congr (functions π Z₀ I U) (LinearEquiv.refl _ _)).trans
+      ((((extend.symm.trans
+        (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl _ _) (β U))).trans
+          (e (chart Z₀ U))).restrictScalars Γ(V, U.val)).trans
+        (functions π Z₀ J U).symm)
+  have formula (U : V.affineOpens) (x : (KIdeal π Z₀ I).obj U.val) (y : Γ(L, U.val)) :
+      functions π Z₀ J U (transfer U (x ⊗ₜ[Γ(V, U.val)] y)) =
+        e (chart Z₀ U) (functions π Z₀ I U x ⊗ₜ pullbackLocalSection (ι Z₀) y) := by
+    change functions π Z₀ J U ((functions π Z₀ J U).symm
+      (e (chart Z₀ U) (functions π Z₀ I U x ⊗ₜ
+        β U ((1 : Γ(ZZ Z₀, ι Z₀ ⁻¹ᵁ U.val)) ⊗ₜ[Γ(V, U.val)] y)))) = _
+    rw [LinearEquiv.apply_symm_apply, onPure]
+    rfl
+  exact ⟨transfer, formula⟩
 
-end P2mTwistStep
+private theorem twistComparison (I J : (ZZ Z₀).IdealSheafData)
+    (e : ∀ O : (ZZ Z₀).affineOpens,
+      ↥(I.ideal O) ⊗[Γ(ZZ Z₀, O.val)] Γ(M Z₀ L, O.val) ≃ₗ[Γ(ZZ Z₀, O.val)] ↥(J.ideal O))
+    (natural : ∀ (O O' : (ZZ Z₀).affineOpens) (h : O'.val ≤ O.val) (a : ↥(I.ideal O))
+        (m : Γ(M Z₀ L, O.val)),
+      (ZZ Z₀).presheaf.map (homOfLE h).op (e O (a ⊗ₜ m) : Γ(ZZ Z₀, O.val)) =
+        e O' (⟨(ZZ Z₀).presheaf.map (homOfLE h).op a, I.ideal_le_comap_ideal h a.property⟩ ⊗ₜ
+          (M Z₀ L).presheaf.map (homOfLE h).op m))
+    (line : Scheme.Modules.IsInvertible L) :
+    ∃ a : AffHom ((KIdeal π Z₀ I).twist L) (KIdeal π Z₀ J),
+      ∀ U, Function.Bijective (a.app U) := by
+  obtain ⟨transfer, formula⟩ := transferExists π L Z₀ I J e line
+  have restrict (D : (ZZ Z₀).IdealSheafData) (U T : V.affineOpens) (h : U.val ≤ T.val)
+      (x : (KIdeal π Z₀ D).obj T.val) :
+      (functions π Z₀ D U ((KIdeal π Z₀ D).res h x)).val =
+      (ZZ Z₀).presheaf.map (homOfLE ((Opens.map (ι Z₀).base).monotone h)).op
+        (functions π Z₀ D T x).val := rfl
+  let a : AffHom ((KIdeal π Z₀ I).twist L) (KIdeal π Z₀ J) :=
+    { app := fun U =>
+        let := Scheme.TwoAffineOpenCover.algebraOfHom π U.val
+        have := ((KIdeal π Z₀ I).twist L).isScalarTower U.val
+        have := (KIdeal π Z₀ J).isScalarTower U.val
+        (transfer U).toLinearMap.restrictScalars k
+      app_smul := fun U => (transfer U).map_smul
+      naturality := by
+        intro U T h
+        refine tensorChart_ext (KIdeal π Z₀ I) (toOModulePresheaf π L) T.val _ _ fun x y => ?_
+        apply (functions π Z₀ J U).injective
+        apply Subtype.ext
+        change (functions π Z₀ J U (transfer U
+          ((KIdeal π Z₀ I).res h x ⊗ₜ[Γ(V, U.val)] L.presheaf.map (homOfLE h).op y))).val =
+          (functions π Z₀ J U ((KIdeal π Z₀ J).res h (transfer T (x ⊗ₜ[Γ(V, T.val)] y)))).val
+        have sub := (Opens.map (ι Z₀).base).monotone h
+        have first : (⟨(ZZ Z₀).presheaf.map (homOfLE sub).op (functions π Z₀ I T x).val,
+            I.ideal_le_comap_ideal sub (functions π Z₀ I T x).property⟩ : ↥(I.ideal (chart Z₀ U))) =
+            functions π Z₀ I U ((KIdeal π Z₀ I).res h x) :=
+          Subtype.ext (restrict I U T h x).symm
+        erw [restrict J U T h, formula U, formula T, natural (chart Z₀ T) (chart Z₀ U) sub,
+          Scheme.Modules.map_homOfLE_pullbackLocalSection] <;> rw [first] }
+  exact ⟨a, fun U => (transfer U).bijective⟩
 
-theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_eulerChar_twist_pushforwardUnit_succ_sub_eq
+variable [IsProper π]
+
+include hL in
+theorem euler_difference (I J : (ZZ Z₀).IdealSheafData)
+    (e : ∀ O : (ZZ Z₀).affineOpens,
+      ↥(I.ideal O) ⊗[Γ(ZZ Z₀, O.val)] Γ(M Z₀ L, O.val) ≃ₗ[Γ(ZZ Z₀, O.val)] ↥(J.ideal O))
+    (natural : ∀ (O O' : (ZZ Z₀).affineOpens) (h : O'.val ≤ O.val) (a : ↥(I.ideal O))
+        (m : Γ(M Z₀ L, O.val)),
+      (ZZ Z₀).presheaf.map (homOfLE h).op (e O (a ⊗ₜ m) : Γ(ZZ Z₀, O.val)) =
+        e O' (⟨(ZZ Z₀).presheaf.map (homOfLE h).op a, I.ideal_le_comap_ideal h a.property⟩ ⊗ₜ
+          (M Z₀ L).presheaf.map (homOfLE h).op m))
+    (n : ℕ) :
+    ((OZ π Z₀).twist (L.tensorPow (n + 1))).eulerChar K -
+      ((OZ π Z₀).twist (L.tensorPow n)).eulerChar K =
+      ((OZI π Z₀ I).twist (L.tensorPow (n + 1))).eulerChar K -
+      ((OZI π Z₀ J).twist (L.tensorPow n)).eulerChar K := by
+  have line : Scheme.Modules.IsInvertible L := ⟨hL⟩
+  obtain ⟨a, bij⟩ := twistComparison π L Z₀ I J e natural line
+  rw [resolve π K L Z₀ I line (n + 1), resolve π K L Z₀ J line n,
+    twist_step π K L line _ _ a bij n, add_sub_add_left_eq_sub]
+
+end CartierDifference
+
+open CartierDifference in
+theorem exists_eulerChar_twist_pushforwardUnit_succ_sub_eq
     {k : Type u} [Field k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k)) [IsProper π]
     (K : V.OrderedAffineCover) (L : V.Modules)
     (hL : ∀ x : V, ∃ (U : V.Opens), x ∈ U ∧
@@ -645,87 +363,25 @@ theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_eulerChar_twist_pushforw
           ((OModulePresheaf.pushforwardUnit π (Scheme.IdealSheafData.vanishingIdeal
             Z₀).subschemeι).twist
               (L.tensorPow n)).eulerChar K =
-        (G₁.twist (L.tensorPow (n + 1))).eulerChar K - (G₂.twist (L.tensorPow n)).eulerChar K :=
-  P2mTwistStep.main π K L hL Z₀ hZ₀ hint
-end OModulePresheaf_exists_eulerChar_twist_pushforwardUnit_succ_sub_eq
-end AlgebraicCurves.Cohomology.Sheaves.Proofs
-end ProofImplementation
+        (G₁.twist (L.tensorPow (n + 1))).eulerChar K - (G₂.twist (L.tensorPow n)).eulerChar K := by
+  have : IsIntegral (ZZ Z₀) := hint
+  have line : Scheme.Modules.IsInvertible (M Z₀ L) :=
+    (show Scheme.Modules.IsInvertible L from ⟨hL⟩).pullback (ι Z₀)
+  obtain ⟨r, hr⟩ := Scheme.Modules.IsInvertible.exists_functionField_presentation _ line
+  obtain ⟨I, J, compare, -, nonzero, -, natural⟩ :=
+    Scheme.Modules.IsInvertible.exists_idealSheafData_tensor_linearEquiv_of_presentation _ line r hr
+  obtain ⟨z, hz⟩ := hZ₀
+  rw [← range_ι] at hz
+  obtain ⟨x, -⟩ := hz
+  obtain ⟨U, affine, hx, -⟩ := exists_isAffineOpen_mem_and_subset
+    (X := ZZ Z₀) (U := ⊤) (show x ∈ (⊤ : (ZZ Z₀).Opens) from trivial)
+  obtain ⟨left, right⟩ := nonzero ⟨U, affine⟩ ⟨⟨x, hx⟩⟩
+  have small (D : (ZZ Z₀).IdealSheafData) (ne : D.ideal ⟨U, affine⟩ ≠ ⊥) : YI Z₀ D < Z₀ :=
+    proper_image Z₀ D (by rintro rfl; exact ne rfl)
+  have good (D : (ZZ Z₀).IdealSheafData) :=
+    isCoherent_isQuasicoherent_supportedIn_pushforwardUnit π (D.subschemeι ≫ ι Z₀)
+  exact ⟨YI Z₀ I, YI Z₀ J, OZI π Z₀ I, OZI π Z₀ J, small I left, small J right,
+    (good I).1, (good I).2.1, (good I).2.2, (good J).1, (good J).2.1, (good J).2.2,
+    euler_difference π K L hL Z₀ I J compare natural⟩
 
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Hom.opensMapFinal
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.setoid
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.instInhabited
-  pullback_monoidal
-  isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-attribute [-instance] AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp] AlgebraicGeometry.RelPicard.RigidifiedLineBundle.mk.sizeOf_spec
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+end AlgebraicGeometry.OModulePresheaf

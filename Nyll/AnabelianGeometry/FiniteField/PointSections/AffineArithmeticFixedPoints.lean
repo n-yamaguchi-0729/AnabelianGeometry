@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -128,7 +128,7 @@ theorem affineGeometricAbelian_frobenius_fixed_eq_one
     apply affineGeometricAbelianProP_frobenius_fixed_eq_one
       k L F₀ Ω U (i ≫ c) j₀ x p hU hL n hn g hg q
     have hmap : AbelianProPQuotient.map p
-        (ContinuousMonoidHom.toContinuousMonoidHom Cg) q =
+        (ContinuousMonoidHom.ofClass Cg) q =
         residualQuotientContinuousMulEquiv
           (ProCGroups.FiniteGroupClass.pGroup_hereditary p) Fg q := by
       obtain ⟨v, rfl⟩ := AbelianProPQuotient.surjective_mk p π.toMonoidHom.ker q

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,7 +42,7 @@ variable {k K : Type*} [Field k] [Field K] [Algebra k K]
 /-- An actual restricted ray family has only finitely many nonidentity coordinates. -/
 theorem restrictedRay_finite_support (m : Modulus k K) (a : RayRestrictedProduct m) :
     Set.Finite {v : Place k K | a v ≠ 1} := by
-  have h := Filter.eventually_cofinite.mp a.2
+  have h := Filter.eventually_cofinite.mp a.property
   apply h.subset
   intro v hv
   change a v ∉ (⊥ : Subgroup (RayLocalFactor m v))
@@ -122,27 +122,27 @@ ray factors, including its actual finite-support condition. -/
 def restrictedRayEquiv (e : Place k₁ K₁ ≃ Place k₂ K₂)
     (φ : ∀ v, RayLocalFactor m₁ v ≃* RayLocalFactor m₂ (e v)) :
     RayRestrictedProduct m₁ ≃* RayRestrictedProduct m₂ where
-  toFun a := ⟨e.piCongr (fun v => (φ v).toEquiv) a.1, by
-    filter_upwards [e.symm.injective.tendsto_cofinite.eventually a.2] with w hw
+  toFun a := ⟨e.piCongr (fun v => (φ v).toEquiv) a.val, by
+    filter_upwards [e.symm.injective.tendsto_cofinite.eventually a.property] with w hw
     obtain ⟨v, rfl⟩ := e.surjective w
     have hv : a v = 1 := by
       have hv' : a (e.symm (e v)) = 1 := Subgroup.mem_bot.mp hw
-      exact Eq.mp (congrArg (fun w : Place k₁ K₁ => a.1 w = 1)
+      exact Eq.mp (congrArg (fun w : Place k₁ K₁ => a.val w = 1)
         (e.symm_apply_apply v)) hv'
-    change (e.piCongr (fun v => (φ v).toEquiv) a.1) (e v) = 1
-    exact (Equiv.piCongr_apply_apply e (fun v => (φ v).toEquiv) a.1 v).trans
+    change (e.piCongr (fun v => (φ v).toEquiv) a.val) (e v) = 1
+    exact (Equiv.piCongr_apply_apply e (fun v => (φ v).toEquiv) a.val v).trans
       ((congrArg (φ v) hv).trans (map_one (φ v)))⟩
   invFun b := ⟨fun v => (φ v).symm (b (e v)), by
-    filter_upwards [e.injective.tendsto_cofinite.eventually b.2] with v hv
+    filter_upwards [e.injective.tendsto_cofinite.eventually b.property] with v hv
     change (φ v).symm (b (e v)) = 1
     have hv' : b (e v) = 1 := Subgroup.mem_bot.mp hv
     rw [hv', map_one]⟩
   left_inv a := by
     apply RestrictedProduct.ext
     intro v
-    change (φ v).symm ((e.piCongr (fun v => (φ v).toEquiv) a.1) (e v)) = a v
+    change (φ v).symm ((e.piCongr (fun v => (φ v).toEquiv) a.val) (e v)) = a v
     exact (congrArg (φ v).symm
-      (Equiv.piCongr_apply_apply e (fun v => (φ v).toEquiv) a.1 v)).trans
+      (Equiv.piCongr_apply_apply e (fun v => (φ v).toEquiv) a.val v)).trans
         ((φ v).symm_apply_apply (a v))
   right_inv b := by
     apply RestrictedProduct.ext
@@ -157,9 +157,9 @@ def restrictedRayEquiv (e : Place k₁ K₁ ≃ Place k₂ K₂)
     apply RestrictedProduct.ext
     intro w
     obtain ⟨v, rfl⟩ := e.surjective w
-    change (e.piCongr (fun v => (φ v).toEquiv) (a * b).1) (e v) =
-      (e.piCongr (fun v => (φ v).toEquiv) a.1) (e v) *
-        (e.piCongr (fun v => (φ v).toEquiv) b.1) (e v)
+    change (e.piCongr (fun v => (φ v).toEquiv) (a * b).val) (e v) =
+      (e.piCongr (fun v => (φ v).toEquiv) a.val) (e v) *
+        (e.piCongr (fun v => (φ v).toEquiv) b.val) (e v)
     rw [Equiv.piCongr_apply_apply, Equiv.piCongr_apply_apply,
       Equiv.piCongr_apply_apply]
     exact map_mul (φ v) (a v) (b v)
@@ -169,7 +169,7 @@ theorem restrictedRayEquiv_apply (e : Place k₁ K₁ ≃ Place k₂ K₂)
     (φ : ∀ v, RayLocalFactor m₁ v ≃* RayLocalFactor m₂ (e v))
     (a : RayRestrictedProduct m₁) (v : Place k₁ K₁) :
     restrictedRayEquiv e φ a (e v) = φ v (a v) :=
-  Equiv.piCongr_apply_apply e (fun v => (φ v).toEquiv) a.1 v
+  Equiv.piCongr_apply_apply e (fun v => (φ v).toEquiv) a.val v
 
 /-- The inverse reads the same matched coordinate, with the inverse local map. -/
 theorem restrictedRayEquiv_symm_apply (e : Place k₁ K₁ ≃ Place k₂ K₂)

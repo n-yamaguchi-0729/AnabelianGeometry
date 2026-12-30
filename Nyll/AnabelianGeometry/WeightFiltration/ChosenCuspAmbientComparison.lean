@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,19 +26,6 @@ namespace AnabelianGeometry.WeightFiltration
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
   placeBaseAmbientAlgebra placeBaseAmbientTower placeConstantAmbientTower
   normalizationCommAlgGaloisAction
-
-private theorem chosenAmbient_map_cancel
-    {G P : Type*} [Group G] [Group P] (i : G →* P)
-    (hi : Function.Injective i) (H K : Subgroup G) (h : H.map i = K.map i) : H = K := by
-  apply le_antisymm
-  · intro x hx
-    have hm : i x ∈ K.map i := h ▸ (show i x ∈ H.map i from ⟨x, hx, rfl⟩)
-    obtain ⟨y, hy, hyx⟩ := hm
-    exact hi hyx ▸ hy
-  · intro x hx
-    have hm : i x ∈ H.map i := h.symm ▸ (show i x ∈ K.map i from ⟨x, hx, rfl⟩)
-    obtain ⟨y, hy, hyx⟩ := hm
-    exact hi hyx ▸ hy
 
 theorem rationalConfigurationChosenInertia_commonPoint_conjugate
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
@@ -115,8 +102,7 @@ theorem rationalConfigurationChosenInertia_commonPoint_conjugate
   have hex := commonArithmeticPoint_projection_exact k κ X f x₁ z h₁
   obtain ⟨g, _, _, _, hg⟩ := arithmeticCorrection_exists_geometric_inertia_conjugator
     i₁ q hex.2 I₁ D hDN hfull (a σ)
-  refine ⟨g, chosenAmbient_map_cancel i₁ hex.1 (I₀.map e.toMonoidHom)
-    (I₁.map (MulAut.conj g).toMonoidHom) ?_⟩
+  refine ⟨g, Subgroup.map_injective (f := i₁) hex.1 ?_⟩
   have hehom : i₁.comp e.toMonoidHom = i₀ := by
     apply MonoidHom.ext
     intro t

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,6 +35,18 @@ private theorem quotientMulEquivOfEq_apply_mk'
     {G : Type*} [Group G] {M N : Subgroup G} [M.Normal] [N.Normal] (h : M = N) (x : G) :
     QuotientGroup.quotientMulEquivOfEq h (QuotientGroup.mk' M x) = QuotientGroup.mk' N x :=
   QuotientGroup.quotientMulEquivOfEq_mk h x
+
+/-- Two transfers induced by the same map on representatives agree after
+identifying the target subgroups. -/
+private theorem quotientTransfer_of_mk
+    {G H : Type*} [Group G] [Group H] (M : Subgroup G) [M.Normal]
+    {N N' : Subgroup H} [N.Normal] [N'.Normal] (h : N = N') (f : G → H)
+    (T : (G ⧸ M) → (H ⧸ N')) (U : (G ⧸ M) → (H ⧸ N))
+    (hT : ∀ b, T (QuotientGroup.mk' M b) = QuotientGroup.mk' N' (f b))
+    (hU : ∀ b, U (QuotientGroup.mk' M b) = QuotientGroup.mk' N (f b))
+    (a : G ⧸ M) : T a = QuotientGroup.quotientMulEquivOfEq h (U a) := by
+  obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective M a
+  rw [hT, hU, quotientMulEquivOfEq_apply_mk']
 
 section RationalPlaceTransfer
 
@@ -127,6 +139,20 @@ private theorem nativeRayTransfer_frobenius_of_unique
   @LocalClassFieldTheory.abelianLocalArtinMonoidHom A B
     _ _ a r _ localField degree galois x z
 
+/-- Evaluate a reciprocity identity before specializing the two local fields. -/
+private theorem completedArtinValue_of_automorphism
+    {A B : Type u} [Field A] [Field B] [TopologicalSpace A]
+    (r : ValuativeRel A) (localField : @IsNonarchimedeanLocalField A _ r _)
+    (a : Algebra A B) (degree : @FiniteDimensional A B _ _ a.toModule)
+    (galois : @IsAbelianGalois A B _ _ a) (x : Aˣ)
+    (σ : @AlgEquiv A B B _ _ _ _ a.toSMul a.toSMul)
+    (h : σ = @LocalClassFieldTheory.abelianLocalArtinMonoidHom A B
+      _ _ a r _ localField degree galois x) (z : B) :
+    σ z = completedArtinValue r localField a degree galois x z := by
+  subst σ
+  unfold completedArtinValue
+  rfl
+
 /-- A native local symbol and its completed symbol agree on the original
 field inside the completion. -/
 private theorem localArtin_algebraMap
@@ -141,25 +167,20 @@ private theorem localArtin_algebraMap
     let r : ValuativeRel A := placeCompletionValuativeRel (w.restrict L)
     have localField : @IsNonarchimedeanLocalField A _ r _ :=
       placeCompletion_isNonarchimedeanLocalField (w.restrict L)
-    let f : A →+* B := Place.kw_ffgc_adicCompletionComap L w
-    have degree : @FiniteDimensional A B _ _ f.toAlgebra.toModule :=
+    let α : Algebra A B := Place.kw_ffgc_algebraAdicCompletionComap L w
+    have degree : @FiniteDimensional A B _ _ α.toModule :=
       Place.kw_ffgc_finiteDimensional_adicCompletion L w
-    have galois : @IsAbelianGalois A B _ _ f.toAlgebra :=
+    have galois : @IsAbelianGalois A B _ _ α :=
       IdeleGroup.completionIsAbelianGalois (K := L) w
     algebraMap D B (localArtin (K := L) w x z) =
-      completedArtinValue r localField f.toAlgebra degree galois x⁻¹
+      completedArtinValue r localField α degree galois x⁻¹
         (algebraMap D B z) := by
-  intro A B relation localField f degree galois
-  unfold completedArtinValue
-  let Z := w.adicCompletion
-  let j : D →+* Z := algebraMap D Z
+  intro A B relation localField α degree galois
   let s := localDecompositionArtin (K := L) w x
-  let σ := IdeleGroup.decompositionCompletionEquiv (K := L) w s
-  have hf : σ (j z) = j (localArtin (K := L) w x z) :=
-    IdeleGroup.decompositionCompletionEquiv_algebraMap (K := L) w s z
-  have hg := DFunLike.congr_fun
-    (localDecompositionArtin_completion_universe (K := L) w x) (j z)
-  exact hf.symm.trans hg
+  have h := completedArtinValue_of_automorphism relation localField α degree galois x⁻¹
+    (IdeleGroup.decompositionCompletionEquiv (K := L) w s)
+    (localDecompositionArtin_completion_universe (K := L) w x) (algebraMap D B z)
+  exact (IdeleGroup.decompositionCompletionEquiv_algebraMap (K := L) w s z).symm.trans h
 
 /-- The maps on the actual completions agree on the dense original field,
 independently of which finite constant field indexes the places. -/
@@ -365,6 +386,56 @@ private theorem forgetConstants_arithmeticRayFrobenius
   subst d
   exact rayForgetConstantsEquiv_arithmeticFrobenius a b L n hn w hw
 
+private theorem forgetConstants_ramificationIndex_eq_one
+    {a b K L : Type*} [Field a] [Field b] [Field K] [Field L]
+    [Algebra a b] [Algebra a K] [Algebra a L] [Algebra b L] [Algebra K L]
+    [IsScalarTower a b L] [IsScalarTower a K L]
+    [Algebra.IsAlgebraic a b] [Algebra.IsSeparable a b]
+    (hgen : IntermediateField.adjoin b (Set.range (algebraMap K L)) = ⊤)
+    (w : Place b L) :
+    (w.forgetConstants (K := a)).ramificationIndex K = 1 := by
+  obtain ⟨integral, h⟩ := Algebra.isIntegral_and_adjoin_of_adjoin_original_eq_top (k := a) hgen
+  let : Algebra.IsIntegral K L := integral
+  exact Place.ramificationIndex_forgetConstants_eq_one_of_adjoin_range_eq_top h w
+
+/-- At a unique unramified prolongation, transfer of the Frobenius class
+is compatible with forgetting constants in the upstairs modulus. -/
+private theorem rayTransfer_arithmeticFrobenius_of_rational
+    {a b K L : Type u} [Field a] [Finite a] [Field b] [Finite b] [Field K] [Field L]
+    [Algebra a b] [Algebra a K] [Algebra a L] [Algebra b L] [Algebra K L]
+    [IsScalarTower a K L] [IsScalarTower a b L] [Algebra.IsIntegral a b]
+    [Algebra (RatFunc a) K] [IsScalarTower a (RatFunc a) K] [FunctionField a K]
+    [Algebra (RatFunc a) L] [IsScalarTower a (RatFunc a) L] [FunctionField a L]
+    [Algebra (RatFunc b) L] [IsScalarTower b (RatFunc b) L] [FunctionField b L]
+    [HasPrincipalDivisors a K] [HasPrincipalDivisors a L] [HasPrincipalDivisors b L]
+    [FiniteDimensional K L] [IsGalois K L]
+    (i : L →ₐ[K] SeparableClosure K)
+    (m : FunctionField.RayClass.Modulus a K) (n : FunctionField.RayClass.Modulus b L)
+    (T : (localAbsoluteAbelianProfinite K ⧸ artinRaySubgroup m) →
+      (localAbsoluteAbelianProfinite L ⧸ artinRaySubgroup n))
+    (hT : ∀ z, T (QuotientGroup.mk' (artinRaySubgroup m) z) =
+      QuotientGroup.mk' (artinRaySubgroup n) (nativeAbsoluteTransferOfEmbedding K L i z))
+    (hm : ∀ v, m v ≤ 1) (hn : ∀ w, n w ≤ 1)
+    (hmod : modulusForgetConstants a b L n = reindexAlongPlaces L m)
+    (hgen : IntermediateField.adjoin b (Set.range (algebraMap K L)) = ⊤)
+    (w : Place b L) (hw : n w = 0) (hv : m ((w.forgetConstants (K := a)).restrict K) = 0)
+    (hrat : ((w.forgetConstants (K := a)).restrict K).IsRational) :
+    T (arithmeticRayFrobenius m ((w.forgetConstants (K := a)).restrict K) hv) =
+      arithmeticRayFrobenius n w hw := by
+  have hq : artinRaySubgroup (reindexAlongPlaces L m) = artinRaySubgroup n :=
+    (congrArg artinRaySubgroup hmod.symm).trans (artinRaySubgroup_modulusForgetConstants a b L n hn)
+  let v := w.forgetConstants (K := a)
+  have hunique := forgetConstants_unique_place_of_rational (a := a) hgen w hrat
+  have : Algebra.IsSeparable a b := Algebra.IsAlgebraic.isSeparable_of_perfectField
+  have he := forgetConstants_ramificationIndex_eq_one (a := a) hgen w
+  have htransfer := quotientTransfer_of_mk (artinRaySubgroup m) hq
+    (nativeAbsoluteTransferOfEmbedding K L i) T (nativeRayTransferOfEmbedding K L i a m hm)
+    hT (nativeRayTransferOfEmbedding_mk K L i a m hm) (arithmeticRayFrobenius m (v.restrict K) hv)
+  have hnative := nativeRayTransfer_frobenius_of_unique i m hm v hv hunique he
+  have hchange := forgetConstants_arithmeticRayFrobenius n hn w hw
+    (reindexAlongPlaces L m) hmod.symm hq hv
+  exact htransfer.trans ((congrArg (QuotientGroup.quotientMulEquivOfEq hq) hnative).trans hchange)
+
 /-- A local principal symbol transfers to the symbol at its unique extending
 place by literal base change on the completion. -/
 private theorem rayTransfer_principalLocal_of_unique
@@ -418,6 +489,22 @@ private theorem rayTransfer_principalLocal_of_unique
   exact ht.trans (hc.trans (congrArg (fun z : w.adicCompletionˣ =>
     absoluteArtin b L (IdeleClassGroup.mk (IdeleGroup.placeIdele w z))) hy))
 
+/-- In a finite extension of constants all places have ramification index one,
+so pulling back the divisor only reindexes its coefficients. -/
+private theorem pullbackDivisor_eq_reindexAlongPlaces_of_constantExtension
+    {a b K L : Type*} [Field a] [Finite a] [Field b] [Field K] [Field L]
+    [Algebra a b] [Algebra a K] [Algebra a L] [Algebra b L] [Algebra K L]
+    [IsScalarTower a K L] [IsScalarTower a b L] [Algebra.IsIntegral a b]
+    [FiniteDimensional K L] (hgen : IntermediateField.adjoin b (Set.range (algebraMap K L)) = ⊤)
+    (m : FunctionField.RayClass.Modulus a K) : pullbackDivisor L m = reindexAlongPlaces L m := by
+  have : Algebra.IsSeparable a b := Algebra.IsAlgebraic.isSeparable_of_perfectField
+  apply pullbackDivisor_eq_reindexAlongPlaces_of_unramified
+  intro z
+  have h := forgetConstants_ramificationIndex_eq_one (a := a) hgen (z.extendConstants b)
+  have hz : (z.extendConstants b).forgetConstants (K := a) = z := Place.ext rfl
+  rw [hz] at h
+  exact h
+
 /-- On Frobenius classes, the ray norm is determined by its original
 absolute restriction and the change of boundary modulus. -/
 private theorem rayNorm_arithmeticFrobenius_of_modulus_eq
@@ -457,7 +544,7 @@ end RationalPlaceTransfer
 
 section NativeConstantSourceRay
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
   (E F : IntermediateField k κ) [FiniteDimensional k E] [FiniteDimensional k F]
@@ -554,37 +641,31 @@ theorem constantCoverRayTransfer_artin :
     have _ : IsSepClosure KE Ω := constantCoverSource_isSepClosure k κ E c j Ω
     let eE := IsSepClosure.equiv KE (SeparableClosure KE) Ω
     let i := coverSourceNativeEmbedding KE KF Ω eE
-    have hmod : modulusForgetConstants E F KF mF = reindexAlongPlaces KF mE :=
+    let modulusE : FunctionField.RayClass.Modulus E KE := mE
+    let modulusF : FunctionField.RayClass.Modulus F KF := mF
+    have hmod : modulusForgetConstants E F KF modulusF = reindexAlongPlaces KF modulusE :=
       constantCoverSource_boundaryModulus k κ E F hEF c j
-    have hquot : artinRaySubgroup (reindexAlongPlaces KF mE) = artinRaySubgroup mF :=
+    have hquot : artinRaySubgroup (reindexAlongPlaces KF modulusE) = artinRaySubgroup modulusF :=
       (congrArg artinRaySubgroup hmod.symm).trans
-        (artinRaySubgroup_modulusForgetConstants E F KF mF
+        (artinRaySubgroup_modulusForgetConstants E F KF modulusF
           (Inertia.openSourceBoundaryModulus_le_one cF jF))
-    ∀ a : localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup mE,
+    ∀ a : localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup modulusE,
     constantCoverRayTransfer k κ E c j Ω F hEF a =
       QuotientGroup.quotientMulEquivOfEq hquot
-        (nativeRayTransferOfEmbedding KE KF i E mE
+        (nativeRayTransferOfEmbedding KE KF i E modulusE
           (Inertia.openSourceBoundaryModulus_le_one cE jE) a) := by
   intro finiteE finiteF coefficientE coefficientF rationalE towerE functionFieldE principalE
     rationalF towerF functionFieldF principalF constantAlgebra fieldAlgebra groundAlgebra
     coefficientTower fieldTower constantIntegral finiteField galoisField presentation
     rationalEF towerEF functionFieldEF principalEF closureE closureF ambientTower
-    sepClosureE eE i hmod hquot a
-  obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective (artinRaySubgroup mE) a
-  rw [constantCoverRayTransfer_mk, nativeRayTransferOfEmbedding_mk,
-    quotientMulEquivOfEq_apply_mk']
-
-private theorem forgetConstants_ramificationIndex_eq_one
-    {a b K L : Type*} [Field a] [Field b] [Field K] [Field L]
-    [Algebra a b] [Algebra a K] [Algebra a L] [Algebra b L] [Algebra K L]
-    [IsScalarTower a b L] [IsScalarTower a K L]
-    [Algebra.IsAlgebraic a b] [Algebra.IsSeparable a b]
-    (hgen : IntermediateField.adjoin b (Set.range (algebraMap K L)) = ⊤)
-    (w : Place b L) :
-    (w.forgetConstants (K := a)).ramificationIndex K = 1 := by
-  obtain ⟨integral, h⟩ := Algebra.isIntegral_and_adjoin_of_adjoin_original_eq_top (k := a) hgen
-  let : Algebra.IsIntegral K L := integral
-  exact Place.ramificationIndex_forgetConstants_eq_one_of_adjoin_range_eq_top h w
+    sepClosureE eE i modulusE modulusF hmod hquot a
+  let hE := Inertia.openSourceBoundaryModulus_le_one cE jE
+  exact quotientTransfer_of_mk (artinRaySubgroup modulusE) hquot
+    (nativeAbsoluteTransferOfEmbedding KE KF i)
+    (constantCoverRayTransfer k κ E c j Ω F hEF)
+    (nativeRayTransferOfEmbedding KE KF i E modulusE hE)
+    (fun z => constantCoverRayTransfer_mk k κ E c j Ω F hEF z)
+    (nativeRayTransferOfEmbedding_mk KE KF i E modulusE hE) a
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ]
   [QuasiSeparatedSpace X] in
@@ -612,31 +693,33 @@ theorem constantCoverRayTransfer_arithmeticFrobenius :
       exact Algebra.IsIntegral.of_finite E F
     have _ : FiniteDimensional KE KF :=
       finiteDimensional_functionField_of_finiteEtale_isConnected (FiniteEtale.mk r)
-    have hmod : modulusForgetConstants E F KF mF = reindexAlongPlaces KF mE :=
+    let modulusE : FunctionField.RayClass.Modulus E KE := mE
+    let modulusF : FunctionField.RayClass.Modulus F KF := mF
+    have hmod : modulusForgetConstants E F KF modulusF = reindexAlongPlaces KF modulusE :=
       constantCoverSource_boundaryModulus k κ E F hEF c j
-    ∀ (w : Place F KF) (hw : mF w = 0)
+    ∀ (w : Place F KF) (hw : modulusF w = 0)
       (_hrat : ((w.forgetConstants (K := E)).restrict KE).IsRational),
-    have hv : mE ((w.forgetConstants (K := E)).restrict KE) = 0 :=
+    have hv : modulusE ((w.forgetConstants (K := E)).restrict KE) = 0 :=
       (congrArg (fun m : FunctionField.RayClass.Modulus E KF =>
         m (w.forgetConstants (K := E))) hmod).symm.trans
-          ((modulusForgetConstants_forgetConstants E F KF mF w).trans hw)
-    constantCoverRayTransfer k κ E c j Ω F hEF
-        (arithmeticRayFrobenius mE ((w.forgetConstants (K := E)).restrict KE) hv) =
-      arithmeticRayFrobenius mF w hw := by
+          ((modulusForgetConstants_forgetConstants E F KF modulusF w).trans hw)
+    let T := constantCoverRayTransfer k κ E c j Ω F hEF
+    T (arithmeticRayFrobenius modulusE ((w.forgetConstants (K := E)).restrict KE) hv) =
+      arithmeticRayFrobenius modulusF w hw := by
   intro finiteE finiteF coefficientE coefficientF rationalE towerE functionFieldE principalE
     rationalF towerF functionFieldF principalF constantAlgebra fieldAlgebra groundAlgebra
-    coefficientTower fieldTower constantIntegral finiteField hmod w hw hrat hv
+    coefficientTower fieldTower constantIntegral finiteField modulusE modulusF hmod w hw hrat hv T
   let : IsScalarTower E KE KF := fieldTower
   let : Algebra.IsIntegral KE KF := Algebra.IsIntegral.of_finite KE KF
-  have : _root_.IsGalois KE KF :=
+  have galoisField : _root_.IsGalois KE KF :=
     isGalois_functionField_of_isGalois_finiteEtale (FiniteEtale.mk r)
       (constantIntermediatePullback_isGalois k κ E (j ≫ c)
         (X.genericExtensionMorphism Ω) F hEF)
   let presentation := ClassFieldTheory.FunctionField.finiteExtensionRatFuncAlgebra E KE KF
-  let : Algebra (RatFunc E) KF := presentation.val
-  have : IsScalarTower E (RatFunc E) KF := presentation.property.1
-  have : FunctionField E KF := presentation.property.2
-  have : HasPrincipalDivisors E KF :=
+  let rationalEF : Algebra (RatFunc E) KF := presentation.val
+  have towerEF : IsScalarTower E (RatFunc E) KF := presentation.property.1
+  have functionFieldEF : FunctionField E KF := presentation.property.2
+  have principalEF : HasPrincipalDivisors E KF :=
     FunctionField.hasPrincipalDivisors_of_extendedConstants E F KF
   let : Algebra KE Ω := (constantCoverSourceEmbedding k κ E c j Ω).toAlgebra
   let : Algebra KF Ω := (constantCoverSourceEmbedding k κ F c j Ω).toAlgebra
@@ -644,35 +727,19 @@ theorem constantCoverRayTransfer_arithmeticFrobenius :
   have : IsSepClosure KE Ω := constantCoverSource_isSepClosure k κ E c j Ω
   let eE := IsSepClosure.equiv KE (SeparableClosure KE) Ω
   let i := coverSourceNativeEmbedding KE KF Ω eE
-  have hquot : artinRaySubgroup (reindexAlongPlaces KF mE) = artinRaySubgroup mF :=
-    (congrArg artinRaySubgroup hmod.symm).trans
-      (artinRaySubgroup_modulusForgetConstants E F KF mF
-        (Inertia.openSourceBoundaryModulus_le_one cF jF))
-  let wE := w.forgetConstants (K := E)
   have hgen := constantCoverSource_adjoin_constants k κ E F hEF c j
-  have hunique := @forgetConstants_unique_place_of_rational E F KE KF
-    inferInstance inferInstance inferInstance inferInstance
-    constantAlgebra coefficientE coefficientF groundAlgebra fieldAlgebra
-    coefficientTower fieldTower constantIntegral finiteField hgen w hrat
-  have sepConstants : Algebra.IsSeparable E F :=
-    Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have he : wE.ramificationIndex KE = 1 :=
-    @forgetConstants_ramificationIndex_eq_one E F KE KF _ _ _ _
-      constantAlgebra coefficientE groundAlgebra coefficientF fieldAlgebra
-      coefficientTower fieldTower inferInstance sepConstants hgen w
-  let v := wE.restrict KE
-  let hE := Inertia.openSourceBoundaryModulus_le_one cE jE
-  let hF := Inertia.openSourceBoundaryModulus_le_one cF jF
-  let f := arithmeticRayFrobenius mE v hv
-  let e := QuotientGroup.quotientMulEquivOfEq hquot
-  have htransfer : constantCoverRayTransfer k κ E c j Ω F hEF f =
-      e (nativeRayTransferOfEmbedding KE KF i E mE hE f) :=
-    constantCoverRayTransfer_artin k κ E F hEF c j Ω f
-  have hnative := nativeRayTransfer_frobenius_of_unique (a := E) (K := KE) (L := KF)
-    i mE hE wE hv hunique he
-  have hchange := forgetConstants_arithmeticRayFrobenius (a := E) (b := F) (L := KF)
-    mF hF w hw (reindexAlongPlaces KF mE) hmod.symm hquot hv
-  exact Eq.trans htransfer (Eq.trans (congrArg e hnative) hchange)
+  have hT (z : localAbsoluteAbelianProfinite KE) :
+      T (QuotientGroup.mk' (artinRaySubgroup modulusE) z) =
+        QuotientGroup.mk' (artinRaySubgroup modulusF)
+          (nativeAbsoluteTransferOfEmbedding KE KF i z) :=
+    constantCoverRayTransfer_mk k κ E c j Ω F hEF z
+  exact @rayTransfer_arithmeticFrobenius_of_rational E F KE KF _ finiteE _ finiteF _ _
+    constantAlgebra coefficientE groundAlgebra coefficientF fieldAlgebra
+    fieldTower coefficientTower constantIntegral
+    rationalE towerE functionFieldE rationalEF towerEF functionFieldEF
+    rationalF towerF functionFieldF principalE principalEF principalF finiteField galoisField
+    i modulusE modulusF T hT (Inertia.openSourceBoundaryModulus_le_one cE jE)
+    (Inertia.openSourceBoundaryModulus_le_one cF jF) hmod hgen w hw hv hrat
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ]
   [QuasiSeparatedSpace X] in
@@ -777,49 +844,41 @@ theorem constantCoverRayNorm_arithmeticFrobenius :
       exact Algebra.IsIntegral.of_finite E F
     have _ : FiniteDimensional KE KF :=
       finiteDimensional_functionField_of_finiteEtale_isConnected (FiniteEtale.mk r)
-    have hmod : modulusForgetConstants E F KF mF = reindexAlongPlaces KF mE :=
+    let modulusE : FunctionField.RayClass.Modulus E KE := mE
+    let modulusF : FunctionField.RayClass.Modulus F KF := mF
+    have hmod : modulusForgetConstants E F KF modulusF = reindexAlongPlaces KF modulusE :=
       constantCoverSource_boundaryModulus k κ E F hEF c j
-    ∀ (w : Place F KF) (hw : mF w = 0),
-    have hv : mE ((w.forgetConstants (K := E)).restrict KE) = 0 :=
+    ∀ (w : Place F KF) (hw : modulusF w = 0),
+    have hv : modulusE ((w.forgetConstants (K := E)).restrict KE) = 0 :=
       (congrArg (fun m : FunctionField.RayClass.Modulus E KF =>
         m (w.forgetConstants (K := E))) hmod).symm.trans
-          ((modulusForgetConstants_forgetConstants E F KF mF w).trans hw)
-    constantCoverRayNorm k κ E c j Ω F hEF (arithmeticRayFrobenius mF w hw) =
-      arithmeticRayFrobenius mE ((w.forgetConstants (K := E)).restrict KE) hv ^
+          ((modulusForgetConstants_forgetConstants E F KF modulusF w).trans hw)
+    let T := constantCoverRayNorm k κ E c j Ω F hEF
+    T (arithmeticRayFrobenius modulusF w hw) =
+      arithmeticRayFrobenius modulusE ((w.forgetConstants (K := E)).restrict KE) hv ^
         (w.forgetConstants (K := E)).inertiaDeg KE := by
   intro finiteE finiteF coefficientE coefficientF rationalE towerE functionFieldE principalE
     rationalF towerF functionFieldF principalF constantAlgebra fieldAlgebra groundAlgebra
-    coefficientTower fieldTower constantIntegral finiteField hmod w hw hv
+    coefficientTower fieldTower constantIntegral finiteField modulusE modulusF hmod w hw hv T
   let : IsScalarTower E KE KF := fieldTower
   let : Algebra.IsIntegral KE KF := Algebra.IsIntegral.of_finite KE KF
   let presentation := ClassFieldTheory.FunctionField.finiteExtensionRatFuncAlgebra E KE KF
-  let : Algebra (RatFunc E) KF := presentation.val
-  have : IsScalarTower E (RatFunc E) KF := presentation.property.1
-  have : FunctionField E KF := presentation.property.2
-  have : HasPrincipalDivisors E KF :=
+  let rationalEF : Algebra (RatFunc E) KF := presentation.val
+  have towerEF : IsScalarTower E (RatFunc E) KF := presentation.property.1
+  have functionFieldEF : FunctionField E KF := presentation.property.2
+  have principalEF : HasPrincipalDivisors E KF :=
     FunctionField.hasPrincipalDivisors_of_extendedConstants E F KF
   have hgen := constantCoverSource_adjoin_constants k κ E F hEF c j
-  have hconstants := (@Algebra.isIntegral_and_adjoin_of_adjoin_original_eq_top E F KE KF
-      inferInstance inferInstance inferInstance inferInstance
-      constantAlgebra inferInstance coefficientE groundAlgebra coefficientF fieldAlgebra
-      coefficientTower fieldTower hgen).2
-  have constantSeparable : Algebra.IsSeparable E F :=
-    Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have he (z : Place E KF) : z.ramificationIndex KE = 1 := by
-    have h := @Place.ramificationIndex_forgetConstants_eq_one_of_adjoin_range_eq_top
-      E F KE KF inferInstance inferInstance inferInstance inferInstance
-      constantAlgebra coefficientF groundAlgebra coefficientTower coefficientE fieldAlgebra
-      fieldTower inferInstance constantSeparable (Algebra.IsIntegral.of_finite KE KF)
-      hconstants (z.extendConstants F)
-    have hz : (z.extendConstants F).forgetConstants (K := E) = z := Place.ext rfl
-    rw [hz] at h
-    exact h
-  have hmod' : pullbackDivisor KF mE = modulusForgetConstants E F KF mF :=
-    (pullbackDivisor_eq_reindexAlongPlaces_of_unramified mE he).trans hmod.symm
-  exact rayNorm_arithmeticFrobenius_of_modulus_eq mE mF
-    (Inertia.openSourceBoundaryModulus_le_one cF jF) hmod'
-    (constantCoverRayNorm k κ E c j Ω F hEF)
-    (constantCoverRayNorm_mk k κ E c j Ω F hEF) w hw hv
+  have hr := @pullbackDivisor_eq_reindexAlongPlaces_of_constantExtension E F KE KF
+    _ finiteE _ _ _ constantAlgebra coefficientE groundAlgebra coefficientF fieldAlgebra
+    fieldTower coefficientTower constantIntegral finiteField hgen modulusE
+  exact @rayNorm_arithmeticFrobenius_of_modulus_eq E F KE KF _ finiteE _ finiteF _ _
+    constantAlgebra coefficientE groundAlgebra coefficientF fieldAlgebra
+    fieldTower coefficientTower constantIntegral
+    rationalE towerE functionFieldE rationalEF towerEF functionFieldEF
+    rationalF towerF functionFieldF principalE principalEF principalF finiteField
+    modulusE modulusF (Inertia.openSourceBoundaryModulus_le_one cF jF) (hr.trans hmod.symm) T
+    (fun z => constantCoverRayNorm_mk k κ E c j Ω F hEF z) w hw hv
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ]
   [QuasiSeparatedSpace X] in

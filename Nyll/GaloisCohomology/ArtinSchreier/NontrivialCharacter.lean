@@ -8,6 +8,7 @@ module
 
 public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
 public import Mathlib.FieldTheory.Galois.Infinite
+import StacksFrontier.RingTheory.WittVector.FrobeniusSubOneSurjective
 
 /-! # Nontrivial cyclic characters from Artin–Schreier obstructions -/
 
@@ -25,7 +26,8 @@ theorem exists_nontrivial_character_of_artinSchreier_not_surjective
     ∃ χ : Gal(Ω/K) →ₜ* Multiplicative (ZMod p), ∃ σ : Gal(Ω/K), χ σ ≠ 1 := by
   classical
   obtain ⟨a, ha⟩ := hAS
-  obtain ⟨β, hβ⟩ := exists_root p Ω (algebraMap K Ω a)
+  obtain ⟨β, hβ⟩ := Stacks.ArtinSchreier.exists_pow_sub_self_eq_of_isSepClosed
+    (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero Ω p) (algebraMap K Ω a)
   let χ := rootCharacter p Ω a β hβ
   refine ⟨χ, ?_⟩
   by_contra! h

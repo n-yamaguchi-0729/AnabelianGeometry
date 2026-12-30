@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.ClassGroupNormCore
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.FieldTheory.SeparableDegree
@@ -105,16 +107,16 @@ open AlgebraicCurves.Places.Proofs.Place_sum_ramificationIndex_mul_inertiaDeg_ex
 /-- An extending place has exactly one intermediate restricted place. This gives
 an equivalence of the actual finite fibers, without choosing extending places. -/
 private def fiberTowerEquiv (v : AlgebraicCurve.Place k K) :
-    (Σ w : v.fiberOver L, w.1.fiberOver M) ≃ v.fiberOver M where
-  toFun p := ⟨p.2.1, (AlgebraicCurve.Place.mem_fiberOver v).mpr
-    ((restrict_restrict (F := K) (E := L) p.2.1).symm.trans
+    (Σ w : v.fiberOver L, w.val.fiberOver M) ≃ v.fiberOver M where
+  toFun p := ⟨p.2.val, (AlgebraicCurve.Place.mem_fiberOver v).mpr
+    ((AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) p.2.val).symm.trans
       ((congrArg (fun w : AlgebraicCurve.Place k L => w.restrict K)
-        ((AlgebraicCurve.Place.mem_fiberOver p.1.1).mp p.2.2)).trans
-        ((AlgebraicCurve.Place.mem_fiberOver v).mp p.1.2)))⟩
-  invFun u := ⟨⟨u.1.restrict L, (AlgebraicCurve.Place.mem_fiberOver v).mpr
-    ((restrict_restrict (F := K) (E := L) u.1).trans
-      ((AlgebraicCurve.Place.mem_fiberOver v).mp u.2))⟩,
-    ⟨u.1, AlgebraicCurve.Place.restrict_mem_fiberOver u.1⟩⟩
+        ((AlgebraicCurve.Place.mem_fiberOver p.1.val).mp p.2.property)).trans
+        ((AlgebraicCurve.Place.mem_fiberOver v).mp p.1.property)))⟩
+  invFun u := ⟨⟨u.val.restrict L, (AlgebraicCurve.Place.mem_fiberOver v).mpr
+    ((AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u.val).trans
+      ((AlgebraicCurve.Place.mem_fiberOver v).mp u.property))⟩,
+    ⟨u.val, AlgebraicCurve.Place.restrict_mem_fiberOver u.val⟩⟩
   left_inv := by
     rintro ⟨⟨w, hw⟩, ⟨u, hu⟩⟩
     have h : u.restrict L = w := (AlgebraicCurve.Place.mem_fiberOver w).mp hu
@@ -133,30 +135,30 @@ theorem norm_trans (a : IdeleGroup k M) :
   classical
   apply RestrictedProduct.ext
   intro v
-  let e : (Σ w : v.fiberOver L, w.1.fiberOver M) ≃ v.fiberOver M :=
+  let e : (Σ w : v.fiberOver L, w.val.fiberOver M) ≃ v.fiberOver M :=
     fiberTowerEquiv (L := L) v
   change normComponent (k := k) (K := K) (L := L) v
       (norm (K := L) (L := M) a) = normComponent (k := k) (K := K) (L := M) v a
   rw [normComponent_apply, normComponent_apply]
   calc
-    (∏ w : v.fiberOver L, localNormOver v w.1
-        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) ((norm (K := L) (L := M) a) w.1)) =
-        ∏ w : v.fiberOver L, ∏ u : w.1.fiberOver M,
-          localNormOver v (e ⟨w, u⟩).1
-            ((AlgebraicCurve.Place.mem_fiberOver v).mp (e ⟨w, u⟩).2) (a (e ⟨w, u⟩).1) := by
+    (∏ w : v.fiberOver L, localNormOver v w.val
+        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) ((norm (K := L) (L := M) a) w.val)) =
+        ∏ w : v.fiberOver L, ∏ u : w.val.fiberOver M,
+          localNormOver v (e ⟨w, u⟩).val
+            ((AlgebraicCurve.Place.mem_fiberOver v).mp (e ⟨w, u⟩).property) (a (e ⟨w, u⟩).val) := by
       apply Finset.prod_congr rfl
       intro w _
-      change localNormOver v w.1 ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2)
-        (normComponent (k := k) (K := L) (L := M) w.1 a) = _
+      change localNormOver v w.val ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property)
+        (normComponent (k := k) (K := L) (L := M) w.val a) = _
       rw [normComponent_apply, map_prod]
       apply Finset.prod_congr rfl
       intro u _
-      exact localNormOver_trans v w.1 u.1
-        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2)
-        ((AlgebraicCurve.Place.mem_fiberOver w.1).mp u.2)
-        ((AlgebraicCurve.Place.mem_fiberOver v).mp (e ⟨w, u⟩).2) (a u.1)
+      exact localNormOver_trans v w.val u.val
+        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property)
+        ((AlgebraicCurve.Place.mem_fiberOver w.val).mp u.property)
+        ((AlgebraicCurve.Place.mem_fiberOver v).mp (e ⟨w, u⟩).property) (a u.val)
     _ = ∏ u : v.fiberOver M,
-        localNormOver v u.1 ((AlgebraicCurve.Place.mem_fiberOver v).mp u.2) (a u.1) := by
+        localNormOver v u.val ((AlgebraicCurve.Place.mem_fiberOver v).mp u.property) (a u.val) := by
       rw [Finset.prod_sigma', Finset.univ_sigma_univ]
       exact Fintype.prod_equiv e _ _ (fun _ => rfl)
 

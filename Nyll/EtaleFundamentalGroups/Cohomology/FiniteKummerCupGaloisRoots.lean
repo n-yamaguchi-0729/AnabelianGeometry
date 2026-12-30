@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -16,7 +16,7 @@ public import Nyll.EtaleCohomology.Classical.GenericUnitFiniteRestriction
 public import Nyll.EtaleCohomology.Classical.GenericUnitRationalSections
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFibers
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteKummerCupCocycle
@@ -42,6 +42,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory
 open EtaleCohomology EtaleCohomology.Classical
@@ -62,8 +64,6 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 
 local notation "N" => ℓ ^ (n + 1)
 local notation "R" => ULift (ZMod N)
-local notation "C" =>
-  (CategoryTheory.Functor.obj (constantSheaf X.smallEtaleTopology (ModuleCat R))) (ModuleCat.of R R)
 local notation "I" => finiteEtaleInclusion X
 local notation "V" => finiteKummerCupCommonCover c ℓ hℓ n d b hb hT
 local notation "f" => hT.from V
@@ -90,7 +90,7 @@ theorem finiteKummerCupGaloisRoot_nsmul (i : Bool) :
     let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
     N • finiteKummerCupGaloisRoot c ℓ hℓ n d b hb hT Y g i =
       Additive.ofMul (Units.map
-        ((show Y.left ⟶ X from Y.hom).functionFieldMap
+        ((show Y.left ⟶ X from Y.hom).denseFieldMap
           (finiteEtale_hom_denseRange_of_isConnected Y)).toMonoidHom
         (genericPointUnitsH0Equiv X (b i)).toMul) := by
   intro hY
@@ -115,13 +115,15 @@ theorem finiteKummerCupGaloisRoot_deckRatio (i : Bool) (σ : Aut Y) :
     let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
     let a : (cechEdgeFunctor (yoneda.map f)).obj (op ((I).obj Y)) :=
       ⟨g, (I).map σ.asIso.hom ≫ g, hT.hom_ext _ _⟩
-    let η := (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f)) C
+    let η := (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f))
+      ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R))
       (finiteKummerCupCommonCocycle c ℓ hℓ n d b hb hT i)).app (op ((I).obj Y)) a
     let δ := (etaleConstantModuleForgetIso X R).app (ModuleCat.of R R)
     let κ := (ellPowerConstantKummerKernelIso c ℓ hℓ n).hom ≫
       kernel.ι (etaleMultiplicativeGroupPower X N)
     Additive.ofMul (Units.map
-        (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+        (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
         (finiteKummerCupGaloisRoot c ℓ hℓ n d b hb hT Y g i).toMul) -
       finiteKummerCupGaloisRoot c ℓ hℓ n d b hb hT Y g i =
         finiteEtaleGenericUnitSectionsEquiv Y
@@ -149,7 +151,7 @@ theorem finiteKummerCupGaloisRoot_deckRatio (i : Bool) (σ : Aut Y) :
     ((G).obj.map g.op r)).symm.trans (congrArg e hratio)
   let action : Additive Y.left.functionFieldˣ → Additive Y.left.functionFieldˣ :=
     fun z => Additive.ofMul (Units.map
-      (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+      (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
         z.toMul)
   have hdeck : e ((G).obj.map ((I).map σ.asIso.hom).op ((G).obj.map g.op r)) =
       action (e ((G).obj.map g.op r)) :=

@@ -51,25 +51,21 @@ subextension. -/
 noncomputable def absoluteNormalizationPrimeContraction
     (Q : Ideal C) : Ideal B :=
   Q.comap (finiteNormalizationToAbsoluteNormalization
-    (A := A) (L := L) (Omega := Omega))
+    (A := A) (L := L) (Omega := Omega)).toRingHom
 
 instance absoluteNormalizationPrimeContraction_isPrime
     (Q : Ideal C) [Q.IsPrime] :
     (absoluteNormalizationPrimeContraction
-      (A := A) (L := L) (Omega := Omega) Q).IsPrime := by
-  change (Q.comap (finiteNormalizationToAbsoluteNormalization
-    (A := A) (L := L) (Omega := Omega))).IsPrime
-  exact Ideal.IsPrime.comap
+      (A := A) (L := L) (Omega := Omega) Q).IsPrime :=
+  Ideal.comap_isPrime Q
     (finiteNormalizationToAbsoluteNormalization
-      (A := A) (L := L) (Omega := Omega))
+      (A := A) (L := L) (Omega := Omega)).toRingHom
 
 instance absoluteNormalizationPrimeContraction_liesOver
     (P : Ideal A) (Q : Ideal C) [Q.LiesOver P] :
     (absoluteNormalizationPrimeContraction
-      (A := A) (L := L) (Omega := Omega) Q).LiesOver P := by
-  change (Q.comap (finiteNormalizationToAbsoluteNormalization
-    (A := A) (L := L) (Omega := Omega))).LiesOver P
-  exact Ideal.comap_liesOver Q P
+      (A := A) (L := L) (Omega := Omega) Q).LiesOver P :=
+  Ideal.comap_liesOver Q P
     (finiteNormalizationToAbsoluteNormalization
       (A := A) (L := L) (Omega := Omega))
 

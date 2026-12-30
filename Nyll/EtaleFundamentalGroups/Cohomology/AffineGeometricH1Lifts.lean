@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ local instance (n : ℕ) : NeZero (p ^ n) := ⟨pow_ne_zero n (Fact.out : p.Prim
 include c in
 /-- Actual finite cyclic H¹ reduction is surjective on the original normal affine scheme. -/
 theorem affine_primePowerH1_reduction_surjective (n : ℕ) :
-    Function.Surjective (Sheaf.H.map
+    Function.Surjective (Sheaf.H.map.{0}
       ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map
         (AddCommGrpCat.ofHom
           (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))).toAddMonoidHom)) 1) := by

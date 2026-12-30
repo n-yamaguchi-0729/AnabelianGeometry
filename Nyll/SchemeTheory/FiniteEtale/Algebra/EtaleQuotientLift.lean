@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.RingTheory.Smooth.JacobianLocalization
-public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Group.Units.Equiv
@@ -93,7 +92,9 @@ def tensorJacobianModelEquiv :
   let g : M := (Q.toPreSubmersivePresentation.ofHasCoeffs R₀).jacobian
   let e : R ⊗[R₀] M ≃ₐ[R] S := Q.toPresentation.tensorModelOfHasCoeffsEquiv R₀
   have hg : IsUnit ((1 : R) ⊗ₜ[R₀] g) := by
-    apply (MulEquiv.isUnit_map (f := e.toRingEquiv.toMulEquiv)).mp
+    have pull {C : Type _} [CommRing C] [Algebra R C] (φ : C ≃ₐ[R] S) (x : C) :
+        IsUnit (φ x) → IsUnit x := (MulEquiv.isUnit_map φ).mp
+    apply pull (C := R ⊗[R₀] M) e
     change IsUnit (Q.toPresentation.tensorModelOfHasCoeffsEquiv R₀
       (1 ⊗ₜ[R₀] (Q.toPreSubmersivePresentation.ofHasCoeffs R₀).jacobian))
     rw [tensorModel_jacobian]
@@ -105,6 +106,7 @@ def tensorJacobianModelEquiv :
 end Lift
 
 /-- Every étale algebra over a quotient lifts to an étale algebra over the original ring. -/
+@[stacks 04D1]
 lemma exists_etale_lift_of_surjective (R₀ : Type u₀) [CommRing R₀]
     [Algebra R₀ R]
     (h : Function.Surjective (algebraMap R₀ R)) [Algebra.Etale R S] :
@@ -121,18 +123,5 @@ lemma exists_etale_lift_of_surjective (R₀ : Type u₀) [CommRing R₀]
   refine ⟨Localization.Away Q₀.jacobian, inferInstance, inferInstance,
     PreSubmersivePresentation.jacobianLocalization_etale Q₀ ?_, ⟨tensorJacobianModelEquiv R₀ Q⟩⟩
   exact hQ
-
-/-- Every étale algebra over an arbitrary quotient is the reduction of an étale algebra
-over the original ring. The constructed lift need not be finite as a module. -/
-@[stacks 04D1]
-theorem exists_etale_lift_of_quotient
-    {R A : Type u} [CommRing R] [CommRing A] (I : Ideal R)
-    [Algebra (R ⧸ I) A] [Algebra.Etale (R ⧸ I) A] :
-    ∃ C : CommAlgCat.{u} R, Algebra.Etale R C ∧
-      Nonempty ((R ⧸ I) ⊗[R] C ≃ₐ[R ⧸ I] A) := by
-  obtain ⟨T, _, _, hT, hEquiv⟩ :=
-    exists_etale_lift_of_surjective (R := R ⧸ I) (S := A) R
-      Ideal.Quotient.mk_surjective
-  exact ⟨CommAlgCat.of R T, hT, hEquiv⟩
 
 end Algebra.Etale

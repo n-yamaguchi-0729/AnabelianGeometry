@@ -61,8 +61,8 @@ theorem mem_support_fromSpecStalk_of_stalkIdeal_le
       (hU.fromSpec_preimage_zeroLocus
         (I.ideal ⟨U, hU⟩ : Set Γ(X, U))) q).mpr hq
   have hqU : hU.fromSpec q ∈ U := by
-    change (hU.isoSpec.inv q).1 ∈ U
-    exact (hU.isoSpec.inv q).2
+    change (hU.isoSpec.inv q).val ∈ U
+    exact (hU.isoSpec.inv q).property
   have hsupport : hU.fromSpec q ∈ I.support :=
     (I.mem_support_iff_of_mem hqU).mpr hq'
   have heq : X.fromSpecStalk x p = hU.fromSpec q := by
@@ -91,8 +91,8 @@ theorem map_stalkIdeal_stalkFromSpecStalkEquivLocalization
     Spec.map (X.presheaf.germ U x hx) p
   have hy : X.fromSpecStalk x p ∈ U := by
     rw [← hU.fromSpecStalk_eq_fromSpecStalk hx]
-    change (hU.isoSpec.inv q).1 ∈ U
-    exact (hU.isoSpec.inv q).2
+    change (hU.isoSpec.inv q).val ∈ U
+    exact (hU.isoSpec.inv q).property
   rw [stalkIdeal_eq_map_ideal I (X.fromSpecStalk x p) ⟨U, hU⟩ hy,
     stalkIdeal_eq_map_ideal I x ⟨U, hU⟩ hx,
     Ideal.map_map, Ideal.map_map]

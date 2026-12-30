@@ -9,10 +9,8 @@ module
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCoverSteinComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.HomotopySequenceMaps
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperNormalization
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.NormalImage
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialComposite
-public import Nyll.SchemeTheory.Morphisms.FiniteEtaleGeometricallyReduced
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
 
 /-!
@@ -46,29 +44,18 @@ theorem essImage_pullback_of_connected_fiber_section
     (pullback f).essImage Y := by
   have hY : ConnectedSpace Y.left := connectedSpace_left_of_isConnected Y
   let g : Y.left ⟶ X := Y.hom
-  have hg : IsFiniteEtale g := Y.2
-  let c : Y.left ⟶ S := g ≫ f
-  have hc : GeometricallyReduced c :=
-    GeometricallyReduced.comp_of_isFinite_of_etale g f
-  obtain ⟨hfinite, hetale⟩ :=
-    finite_etale_fromNormalization_of_proper_flat_geometricallyReduced c
-  have hb : IsFiniteEtale c.fromNormalization := .mk
-  let A : FiniteEtale S := mk c.fromNormalization
-  let r : Y.left ⟶ Limits.pullback f c.fromNormalization :=
-    Limits.pullback.lift g c.toNormalization c.toNormalization_fromNormalization.symm
+  have hg : IsFiniteEtale g := Y.prop
+  let hfp : FinitePresentation f := ⟨inferInstance, inferInstance, inferInstance⟩
+  let A := (equivStacks S).inverse.obj (steinImage f hfp g)
   let e := Limits.pullbackSymmetry s f
   have ha' : (e.inv ≫ a) ≫ g = Limits.pullback.fst f s := by
     rw [Category.assoc, ha]
     exact Limits.pullbackSymmetry_inv_comp_snd s f
-  have hr : IsIso r := isIso_steinComparison_of_fiber_section f g s (e.inv ≫ a) ha'
-  let q : Y.left ≅ ((pullback f).obj A).left :=
-    asIso r ≪≫ Limits.pullbackSymmetry f c.fromNormalization
-  have hq : q.hom ≫ ((pullback f).obj A).hom = Y.hom := by
-    change (r ≫ (Limits.pullbackSymmetry f c.fromNormalization).hom) ≫
-      Limits.pullback.snd c.fromNormalization f = g
-    rw [Category.assoc, Limits.pullbackSymmetry_hom_comp_snd]
-    exact Limits.pullback.lift_fst _ _ _
-  let eY : Y ≅ (pullback f).obj A := MorphismProperty.Over.isoMk q hq
+  have hIso : IsIso (steinComparison f hfp g) :=
+    isIso_steinComparison_of_fiber_section f g s (e.inv ≫ a) ha'
+  let eY : Y ≅ (pullback f).obj A :=
+    MorphismProperty.Over.isoMk (@asIso _ _ _ _ _ hIso)
+      (steinComparison_comp_snd f hfp g)
   exact ⟨A, ⟨eY.symm⟩⟩
 
 /-- The image of the actual geometric-fibre fundamental group in a proper
@@ -90,7 +77,8 @@ theorem fundamentalGroupHom_proper_geometricFiber_range_normal
     (pullback p) (pullbackFiberIso p xi)).2
   intro Y hY hs
   have hConnected : IsConnected Y := hY
-  have hIdentity : IsFiniteEtale (𝟙 (Limits.pullback s f)) := .mk
+  have hIdentity : IsFiniteEtale (𝟙 (Limits.pullback s f)) :=
+    IsFiniteEtale.of_stacks (MorphismProperty.id_mem finiteEtale _)
   let T : FiniteEtale (Limits.pullback s f) := mk (𝟙 _)
   let hT : IsTerminal T :=
     MorphismProperty.Over.mkIdTerminal (@IsFiniteEtale : MorphismProperty Scheme.{u}) _

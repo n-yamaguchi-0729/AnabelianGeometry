@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,6 @@ public import Nyll.EtaleCohomology.Classical.CupCoefficientRestriction
 public import Nyll.EtaleCohomology.Classical.Etale
 public import Nyll.EtaleCohomology.Classical.ModuleCohomology
 public import Nyll.EtaleCohomology.Classical.ModuleExtCohomology
-public import Nyll.SchemeTheory.HomologicalAlgebra.ExtAdjunctionAcyclic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Adjunction.Basic
@@ -35,6 +34,8 @@ universe u
 open AlgebraicGeometry CategoryTheory Limits Opposite Abelian
 
 namespace EtaleCohomology
+
+open Stacks.Cohomology.ExtComparison
 
 variable (X : Scheme.{u}) (R : Type u) [CommRing R]
 
@@ -60,23 +61,17 @@ theorem etaleConstantModuleExtCohomologyEquiv_forget
       (Ext.mk₀ (etaleConstantIntegerHom X R)).comp
         (a.mapExactFunctor (Classical.forgetCoefficients.{u + 1, u, u, u}
           (J := X.smallEtaleTopology) (R := R))) (zero_add n) := by
-  let C := (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
-  let Z := (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj
-    (AddCommGrpCat.of (ULift.{u} ℤ))
-  let U := Classical.forgetCoefficients.{u + 1, u, u, u}
-    (J := X.smallEtaleTopology) (R := R)
   let e := etaleFreeIntegerModuleSheafIsoConstant X R
   change etaleModuleExtCohomologyMap X R F n
     ((Ext.mk₀ e.hom).comp a (zero_add n)) = _
-  have h : etaleModuleExtCohomologyMap X R F n
-      ((Ext.mk₀ e.hom).comp a (zero_add n)) =
-        (etaleModuleExtCohomologyMap X R C 0 (Ext.mk₀ e.hom)).comp
-          (a.mapExactFunctor U) (zero_add n) := by
-    unfold etaleModuleExtCohomologyMap
-    exact Adjunction.extMapOfExactRight_comp _ Z (Ext.mk₀ e.hom) a (zero_add n)
-  exact h.trans (congrArg (fun z : Ext.{u} Z (U.obj C) 0 =>
-    z.comp (a.mapExactFunctor U) (zero_add n))
-      (etaleModuleExtCohomologyMap_mk₀ X R e.hom))
+  unfold etaleModuleExtCohomologyMap
+  erw [extMapAlong_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
+  exact Ext.mk₀_comp_mk₀_assoc
+    ((coefficientExtensionAdjunction X R).unit.app
+      ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj
+        (AddCommGrpCat.of (ULift.{u} ℤ))))
+    ((Classical.forgetCoefficients.{u + 1, u, u, u}
+      (J := X.smallEtaleTopology) (R := R)).map e.hom) _
 
 private theorem constantIntegerHom_sections :
     Sheaf.H.equiv₀.{u}

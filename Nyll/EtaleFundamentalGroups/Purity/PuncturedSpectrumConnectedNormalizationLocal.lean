@@ -47,7 +47,7 @@ theorem isLocalRing_of_isArtinianRing_of_connectedSpace_spec
     rcases (connectedSpace_iff_clopen.mp
       (show ConnectedSpace (PrimeSpectrum Q) from inferInstance)).2
         {p} hclopen with hempty | huniv
-    · exact False.elim (Set.singleton_ne_empty p hempty)
+    · exact False.elim ((Set.singleton_nonempty p).ne_empty hempty)
     · have hqp : q ∈ ({p} : Set (PrimeSpectrum Q)) := by
         rw [huniv]
         trivial
@@ -170,50 +170,26 @@ theorem connectedPuncturedCover_integralClosure_isLocalRing
     (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
     (W : FiniteEtale (Scheme.puncturedSpectrum R)) [IsConnected W] :
     let U := Scheme.puncturedSpectrum R
-    letI : Nonempty U :=
+    let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    letI : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-      dsimp only [Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    letI : IsIntegral U :=
+    let : IsIntegral U :=
       isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
-    letI : Algebra R U.functionField :=
+    let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
-    letI : IsFractionRing R U.functionField :=
+    let : IsFractionRing R U.functionField :=
       puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension R hpos
-    letI : IsIntegral W.left :=
+    let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    letI : Algebra U.functionField W.left.functionField :=
+    let : Algebra U.functionField W.left.functionField :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
-    letI : Algebra R W.left.functionField :=
+    let : Algebra R W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap R U.functionField)).toAlgebra
-    letI : IsScalarTower R U.functionField W.left.functionField :=
+    let : IsScalarTower R U.functionField W.left.functionField :=
       IsScalarTower.of_algebraMap_eq' rfl
     IsLocalRing (integralClosure R W.left.functionField) := by
-  dsimp only
-  let U := Scheme.puncturedSpectrum R
-  let : Nonempty U :=
-    Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-    dsimp only [Scheme.puncturedSpectrumInclusion]
-    infer_instance
-  let : IsIntegral U :=
-    isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
-  let K : Type u := U.functionField
-  let : Algebra R K :=
-    puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
-  let : IsFractionRing R K :=
-    puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension R hpos
-  let : IsIntegral W.left :=
-    EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-  let L : Type u := W.left.functionField
-  let : Algebra K L :=
-    EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
-  let : Algebra R L :=
-    ((algebraMap K L).comp (algebraMap R K)).toAlgebra
-  let : IsScalarTower R K L := IsScalarTower.of_algebraMap_eq' rfl
-  let C := integralClosure R L
+  intro U hU intU algRU fracRU intW algUW algRW tower
+  let C := integralClosure R W.left.functionField
   let : Module.Finite R C :=
     connectedPuncturedCover_integralClosure_finite_of_positiveDimension
       R hpos W
@@ -229,58 +205,34 @@ theorem connectedPuncturedCover_integralClosure_ringKrullDim_eq
     (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
     (W : FiniteEtale (Scheme.puncturedSpectrum R)) [IsConnected W] :
     let U := Scheme.puncturedSpectrum R
-    letI : Nonempty U :=
+    let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    letI : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-      dsimp only [Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    letI : IsIntegral U :=
+    let : IsIntegral U :=
       isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
-    letI : Algebra R U.functionField :=
+    let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
-    letI : IsFractionRing R U.functionField :=
+    let : IsFractionRing R U.functionField :=
       puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension R hpos
-    letI : IsIntegral W.left :=
+    let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    letI : Algebra U.functionField W.left.functionField :=
+    let : Algebra U.functionField W.left.functionField :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
-    letI : Algebra R W.left.functionField :=
+    let : Algebra R W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap R U.functionField)).toAlgebra
-    letI : IsScalarTower R U.functionField W.left.functionField :=
+    let : IsScalarTower R U.functionField W.left.functionField :=
       IsScalarTower.of_algebraMap_eq' rfl
     ringKrullDim (integralClosure R W.left.functionField) =
       ringKrullDim R := by
-  dsimp only
-  let U := Scheme.puncturedSpectrum R
-  let : Nonempty U :=
-    Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-    dsimp only [Scheme.puncturedSpectrumInclusion]
-    infer_instance
-  let : IsIntegral U :=
-    isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
-  let K : Type u := U.functionField
-  let : Algebra R K :=
-    puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
-  let : IsFractionRing R K :=
-    puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension R hpos
-  let : IsIntegral W.left :=
-    EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-  let L : Type u := W.left.functionField
-  let : Algebra K L :=
-    EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
-  let : Algebra R L :=
-    ((algebraMap K L).comp (algebraMap R K)).toAlgebra
-  let : IsScalarTower R K L := IsScalarTower.of_algebraMap_eq' rfl
-  let C := integralClosure R L
+  intro U hU intU algRU fracRU intW algUW algRW tower
+  let C := integralClosure R W.left.functionField
   let : Module.Finite R C :=
     connectedPuncturedCover_integralClosure_finite_of_positiveDimension
       R hpos W
   let : Algebra.IsIntegral R C := integralClosure.algebraIsIntegral
   let : FaithfulSMul R C :=
     integralClosure_faithfulSMul_of_fractionField
-      (R := R) (K := K) (L := L)
+      (R := R) (K := U.functionField) (L := W.left.functionField)
   exact
     ringKrullDim_eq_of_finiteIntegralDomain_of_maximalAdicComplete
       (R := R) (C := C)

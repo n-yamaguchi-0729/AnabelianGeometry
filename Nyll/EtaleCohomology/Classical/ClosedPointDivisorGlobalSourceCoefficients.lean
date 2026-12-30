@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,7 +50,7 @@ theorem affineChartDivisorSourceSection_global_coefficient :
     let hT := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) X
     ∀ (w : HeightOneSpectrum S) (x : closedPoints X)
-      (_ : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.1)
+      (_ : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.val)
       (s : (closedPointDivisorSheaf X).obj.obj (op (Scheme.Etale.mk (𝟙 X)))),
       affineEtaleClosedPointDivisorSectionFinsupp (R := R) (S := S) hR
         (affineChartDivisorSourceSection R U e S q hq
@@ -60,7 +60,7 @@ theorem affineChartDivisorSourceSection_global_coefficient :
   let a := affineChartDivisorSourceFiberPoint R U e hR S q hq w
   have hax : a.1 = x := by
     apply Subtype.ext
-    exact a.2.2.symm.trans
+    exact a.2.property.symm.trans
       ((congrArg q
         (affineChartDivisorSourceFiberPoint_point R U e hR S q hq w)).trans hx)
   let V : X.Etale := Scheme.Etale.mk q
@@ -68,12 +68,12 @@ theorem affineChartDivisorSourceSection_global_coefficient :
   let m := hT.from V
   let p := closedPointDivisorSheafComponentProjection X a.1
   let z : closedPointResidueFiber X a.1 T :=
-    ⟨m.left a.2.1, by
-      have hm := congrArg (fun f => f a.2.1)
+    ⟨m.left a.2.val, by
+      have hm := congrArg (fun f => f a.2.val)
         (MorphismProperty.Over.w
           (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-      exact hm.trans a.2.2⟩
-  have hz : z = ⟨a.1.1, rfl⟩ := Subtype.ext z.2
+      exact hm.trans a.2.property⟩
+  have hz : z = ⟨a.1.val, rfl⟩ := Subtype.ext z.property
   have hp := ConcreteCategory.congr_hom (p.hom.naturality m.op) s
   change p.hom.app (op V) ((closedPointDivisorSheaf X).obj.map m.op s) =
     (closedPointDivisorSummand X a.1).obj.map m.op (p.hom.app (op T) s) at hp
@@ -101,7 +101,7 @@ theorem affineChartDivisorSourceSection_global_coefficient :
       (closedPointDivisorSummandSectionsAddEquiv X a.1 T
         (p.hom.app (op T) s) y).down) hz
   have ht : (closedPointDivisorSummandSectionsAddEquiv X a.1 T
-      (p.hom.app (op T) s) ⟨a.1.1, rfl⟩).down =
+      (p.hom.app (op T) s) ⟨a.1.val, rfl⟩).down =
       closedPointDivisorGlobalCoefficient X a.1 s := rfl
   exact hc.trans (hp'.trans (hn'.trans (hz'.trans (ht.trans
     (congrArg (fun y => closedPointDivisorGlobalCoefficient X y s) hax)))))

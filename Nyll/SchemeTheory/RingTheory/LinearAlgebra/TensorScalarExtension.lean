@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,7 +51,7 @@ theorem exists_nonzero_smul_eq_baseChangeTensorMap [IsDomain R]
   let e := (AlgebraTensorModule.distribBaseChange R A M N).symm
   obtain ⟨⟨s, c⟩, hc⟩ := IsLocalizedModule.surj (nonZeroDivisors R)
     (TensorProduct.mk R A (M ⊗[R] N) 1) (e t)
-  refine ⟨c, mem_nonZeroDivisors_iff_ne_zero.mp c.2, s, ?_⟩
+  refine ⟨c, mem_nonZeroDivisors_iff_ne_zero.mp c.property, s, ?_⟩
   apply e.injective
   change e (e.symm (1 ⊗ₜ[R] s)) = e (algebraMap R A (c : R) • t)
   rw [e.apply_symm_apply, map_smul]

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,8 @@ open scoped RatFunc
 
 namespace AnabelianGeometry.KummerTheory
 
-attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 
 /-- On the actual geometric generic point, the absolute-field action on a
 chosen Kummer root has the original named character. -/
@@ -40,7 +41,7 @@ theorem openKummer_absoluteGeneric_character_mul_root
     (hi : ∀ (y : U) (x : closedPoints M.C), x.val = j y → M.placeOfPoint x ∉ S)
     [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
     (β : Ω) (hβ : β ^ (n : ℕ) = algebraMap U.functionField Ω
-      (j.functionFieldMap hj (M.ffEquiv (w.val : F))))
+      (j.denseFieldMap hj (M.ffEquiv (w.val : F))))
     (hn : IsUnit ((n : ℕ) : k)) (σ : Gal(Ω/U.functionField)) :
     let : TopologicalSpace (rootsOfUnity (n : ℕ) k) := ⊥
     let η := U.genericExtensionMorphism Ω

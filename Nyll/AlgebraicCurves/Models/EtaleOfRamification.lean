@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.AlgebraicCurves.Models.Ramification.Ramification
 public import Nyll.AlgebraicCurves.Places.Restriction.RestrictEqMem
 public import Nyll.AlgebraicCurves.Geometry.IsClosedSingletonNeGenericPoint
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
 public import Nyll.SchemeTheory.FunctionFields.StalkFunctoriality
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -32,7 +32,6 @@ flat curve map, gives étaleness in every characteristic.
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry TopologicalSpace
-open AlgebraicCurves.Models.Proofs.Ramification
 
 namespace AlgebraicCurve.Place
 
@@ -49,55 +48,7 @@ theorem map_maximalIdeal_eq_of_ramificationIndex_eq_one_of_local_map
       algebraMap F L ((eA a : v.toValuationSubring) : F))
     (he : w.ramificationIndex F = 1) :
     (IsLocalRing.maximalIdeal A).map (algebraMap A B) = IsLocalRing.maximalIdeal B := by
-  have hrestrict : w.restrict F = v := by
-    apply v.restrict_eq_of_forall_mem w
-    intro a ha
-    let b : A := eA.symm ⟨a, ha⟩
-    have hb : ((eA b : v.toValuationSubring) : F) = a :=
-      congrArg Subtype.val (eA.apply_symm_apply ⟨a, ha⟩)
-    rw [← hb, ← hcompat b]
-    exact (eB (algebraMap A B b)).property
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  let a : A := eA.symm t
-  let b : w.toValuationSubring := eB (algebraMap A B a)
-  have hord : w.ord (b : L) = 1 := by
-    rw [hcompat a, w.ord_restrict, he, Nat.cast_one, one_mul, hrestrict]
-    change v.ord ((eA (eA.symm t) : v.toValuationSubring) : F) = 1
-    rw [eA.apply_symm_apply]
-    exact v.ord_coe_irreducible ht
-  have hb : b ≠ 0 := by
-    intro hzero
-    rw [hzero, ZeroMemClass.coe_zero, w.ord_zero] at hord
-    exact zero_ne_one hord
-  obtain ⟨s, hs⟩ := IsDiscreteValuationRing.exists_irreducible w.toValuationSubring
-  obtain ⟨u, n, hbn, hnord⟩ := HG1b.eq_unit_mul_pow_ord w hs hb
-  have hn : n = 1 := by
-    have h : (n : ℤ) = 1 := hnord.symm.trans hord
-    exact_mod_cast h
-  have hbunit : b = (u : w.toValuationSubring) * s := by
-    rw [hbn, hn, pow_one]
-  have hspan : Ideal.span ({b} : Set w.toValuationSubring) = Ideal.span {s} := by
-    apply le_antisymm
-    · rw [Ideal.span_le, Set.singleton_subset_iff]
-      rw [hbunit]
-      exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_singleton s))
-    · rw [Ideal.span_le, Set.singleton_subset_iff]
-      have hmem : (u : w.toValuationSubring) * s ∈
-          Ideal.span ({b} : Set w.toValuationSubring) := by
-        rw [← hbunit]
-        exact Ideal.subset_span (Set.mem_singleton b)
-      have h := Ideal.mul_mem_left (Ideal.span ({b} : Set w.toValuationSubring))
-        (↑u⁻¹ : w.toValuationSubring) hmem
-      rwa [← mul_assoc, Units.inv_mul, one_mul] at h
-  have hA : IsLocalRing.maximalIdeal A = Ideal.span {a} := by
-    rw [← IsLocalRing.map_ringEquiv_maximalIdeal eA.symm,
-      ht.maximalIdeal_eq, Ideal.map_span, Set.image_singleton]
-  have hB : IsLocalRing.maximalIdeal B = Ideal.span {algebraMap A B a} := by
-    rw [← IsLocalRing.map_ringEquiv_maximalIdeal eB.symm,
-      hs.maximalIdeal_eq, ← hspan, Ideal.map_span, Set.image_singleton]
-    change Ideal.span {eB.symm (eB (algebraMap A B a))} = _
-    rw [eB.symm_apply_apply]
-  rw [hA, Ideal.map_span, Set.image_singleton, hB]
+  rw [map_maximalIdeal_eq_pow_of_local_map v w eA eB hcompat, he, pow_one]
 
 end AlgebraicCurve.Place
 
@@ -146,9 +97,9 @@ theorem finiteFlat_etale_of_ramificationIndex_eq_one
     intro z
     apply (genericPoint_specializes z).mem_closed isClosed_closure
     exact subset_closure ⟨genericPoint N.C, hη⟩
-  have hfield : π.functionFieldMap hdense = N.ffEquiv.toRingHom.comp
+  have hfield : π.denseFieldMap hdense = N.ffEquiv.toRingHom.comp
       ((algebraMap F L).comp M.ffEquiv.symm.toRingHom) := by
-    have h : CommRingCat.ofHom (π.functionFieldMap hdense) =
+    have h : CommRingCat.ofHom (π.denseFieldMap hdense) =
         CommRingCat.ofHom (N.ffEquiv.toRingHom.comp
           ((algebraMap F L).comp M.ffEquiv.symm.toRingHom)) := by
       apply Spec.map_injective
@@ -164,13 +115,13 @@ theorem finiteFlat_etale_of_ramificationIndex_eq_one
     · subst y
       have hsep : Algebra.FormallyUnramified F L :=
         Algebra.FormallyUnramified.of_isSeparable F L
-      have hff : (π.functionFieldMap hdense).FormallyUnramified := by
+      have hff : (π.denseFieldMap hdense).FormallyUnramified := by
         rw [hfield]
         exact ((RingHom.FormallyUnramified.of_surjective
           M.ffEquiv.symm.surjective).comp
             (RingHom.formallyUnramified_algebraMap.mpr hsep)).comp
               (RingHom.FormallyUnramified.of_surjective N.ffEquiv.surjective)
-      unfold Scheme.Hom.functionFieldMap at hff
+      unfold Scheme.Hom.denseFieldMap AlgebraicGeometry.functionFieldMap at hff
       rw [CommRingCat.hom_comp] at hff
       exact RingHom.FormallyUnramified.of_comp hff
     · have hyclosed : IsClosed ({y} : Set N.C) :=
@@ -181,8 +132,8 @@ theorem finiteFlat_etale_of_ramificationIndex_eq_one
       let y' : closedPoints N.C := ⟨y, hyclosed⟩
       let A := M.C.presheaf.stalk (π y)
       let B := N.C.presheaf.stalk y
-      let eA := HG1b.stalkEquivOfRange M x.1 (M.placeOfPoint x) (M.range_stalk_eq x)
-      let eB := HG1b.stalkEquivOfRange N y (N.placeOfPoint y') (N.range_stalk_eq y')
+      let eA := M.stalkValuationEquiv x
+      let eB := N.stalkValuationEquiv y'
       let : Algebra A B := (π.stalkMap y).hom.toAlgebra
       have : IsLocalHom (algebraMap A B) :=
         inferInstanceAs (IsLocalHom (π.stalkMap y).hom)

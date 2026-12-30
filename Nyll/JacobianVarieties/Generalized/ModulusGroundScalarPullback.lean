@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -61,18 +61,6 @@ local notation "cL" => baseChange K c L
 local notation "DL" => D.changeBaseOfIdentity s
 local notation "i" => modulusCurveMap D
 local notation "iL" => modulusCurveMap DL
-
-/-- The kernel ideal on the scalar-extended curve is the pullback of the
-whole original modulus ideal. -/
-theorem modulusCurveIdeal_changeBaseOfIdentity :
-    modulusCurveIdeal DL = (modulusCurveIdeal D).comap (pullback.fst c s) := by
-  let a := divisorScalarExtensionModulusIso D L
-  let h := isPullback_modulusBaseChange c i s
-  have he : iL = a.hom ≫ modulusBaseChange c i s :=
-    divisorScalarExtensionModulusIso_square D L
-  change (iL).ker = (i).ker.comap (pullback.fst c s)
-  rw [he, Scheme.Hom.ker_comp_of_isIso, ← Scheme.IdealSheafData.ker_fst_of_isClosedImmersion,
-    ← h.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso]
 
 /-- The scalar comparison is pullback along the canonical test-scheme square. -/
 theorem divisorScalarExtensionClassesEquiv_apply {T : Scheme.{u}}

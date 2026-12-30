@@ -30,6 +30,8 @@ characteristic-zero or full Tate-module requirement.
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
@@ -73,12 +75,12 @@ theorem actual_abelJacobi_weil_cohomology_pullback
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (M : CurveModel Ω F) (eC : M.C ≅ pullback M₀.toBase (specMap K Ω))
     (heC : eC.hom ≫ pullback.snd M₀.toBase (specMap K Ω) = M.toBase)
     (hsq : ∀ (U : M₀.C.Opens) [Nonempty (Scheme.Opens.toScheme U)]
@@ -108,23 +110,23 @@ theorem actual_abelJacobi_weil_cohomology_pullback
     ∀ (e₀ : Pic0 K F₀ ≃+ G.AlgPoints hc K)
       (τn : Pic0.torsion K F₀ (n : ℕ) ≃+
         ProCGroups.torsionLevel (G.AlgPoints hc K) n),
-      (∀ t, (τn t).1 = e₀ t.1) →
+      (∀ t, (τn t).val = e₀ t.val) →
       (∀ v : SchemeHomOver (𝟙 (Spec (.of K))) M₀.toBase,
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).1 = v.1 ≫ aj.1) →
+          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).val = v.val ≫ aj.val) →
     ∀ (w : DivisorialWeilPairingData K F₀ (n : ℕ))
       (ν : Pic0.torsion K F₀ (n : ℕ) →+
         Sheaf.H.{u} ((constantSheaf D.P.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1),
       (∀ (x : Pic0.torsion K F₀ (n : ℕ))
-        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)),
-        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)),
+        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
           rootsOfUnity (n : ℕ) K).val.val =
             w.pair x (τn.symm
               (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩ g))) →
       ∀ a : Pic0.torsion K F₀ (n : ℕ),
-        constantCohomologyPullback aj.1 A 1 (ν a) =
+        constantCohomologyPullback aj.val A 1 (ν a) =
           M₀.kummerTorsionCohomology n hn ξ a := by
   intro hfinite A hconnected G hc η q ξ htop hdiscrete hAtop hAdiscrete
     e₀ τn hτn hpoint₀ w ν hν a
@@ -132,12 +134,10 @@ theorem actual_abelJacobi_weil_cohomology_pullback
   have : NeZero (n : ℕ) := ⟨n.ne_zero⟩
   have : NeZero ((n : ℕ) : K) := ⟨hn.ne_zero⟩
   have : Smooth M₀.toBase := SmoothOfRelativeDimension.smooth 1 M₀.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M₀.C := IsNormalIntegral.of_stalks M₀.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M₀.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M₀.toBase x).2)
   let τ := Classical.choice
-    (FiniteEtale.nonempty_fiber_iso (η ≫ q ≫ aj.1) (G.one (𝟙 (Spec (.of K)))).1)
+    (FiniteEtale.nonempty_fiber_iso (η ≫ q ≫ aj.val) (G.one (𝟙 (Spec (.of K)))).val)
   let z := τ.inv.app (RelativeGroupLaw.UnitMultiplication.cover G hc ⟨n, hn⟩)
     (RelativeGroupLaw.UnitMultiplication.unit G hc ⟨n, hn⟩)
   obtain ⟨u, hu, hgeneric⟩ := exists_actual_abelJacobi_generic_weil_kummer
@@ -148,7 +148,7 @@ theorem actual_abelJacobi_weil_cohomology_pullback
   let γ := toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) σ
   let δ := FiniteEtale.fundamentalGroupHom q η γ
   have hchain := h1Character_pullback_fundamentalGroupHom_conj
-    q aj.1 η (G.one (𝟙 (Spec (.of K)))).1 τ A (ν a) γ
+    q aj.val η (G.one (𝟙 (Spec (.of K)))).val τ A (ν a) γ
   have hk : (finiteH1CharacterEquiv A ξ
       (M₀.kummerTorsionCohomology n hn ξ a)).toMul δ =
       M₀.kummerMonodromyCharacter n u hn ξ δ := by

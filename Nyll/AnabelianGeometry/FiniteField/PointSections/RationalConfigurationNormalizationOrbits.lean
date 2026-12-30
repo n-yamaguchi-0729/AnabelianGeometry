@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,8 +39,6 @@ open scoped Pointwise
 
 namespace AnabelianGeometry.FiniteField
 
-attribute [local instance] AlgebraicCurve.CurveModel.isIntegral
-  AlgebraicCurve.CurveModel.isProper AlgebraicCurve.CurveModel.smooth
 attribute [local instance]
   AlgebraicCurve.Place.instAlgebraSubtypeMemValuationSubringToValuationSubring
   AlgebraicCurve.Place.instIsScalarTowerSubtypeMemValuationSubringToValuationSubring
@@ -113,7 +111,7 @@ theorem rationalConfiguration_exists_nativePrime_of_chart
   let : Algebra R A := (M.C.presheaf.germ V (projectiveRationalPoint x) hx).hom.toAlgebra
   let : Algebra R p.toValuationSubring :=
     (e.toRingHom.comp (M.C.presheaf.germ V (projectiveRationalPoint x) hx).hom).toAlgebra
-  let eR : A ≃ₐ[R] p.toValuationSubring := { e with commutes' := fun _ => rfl }
+  let eR : A ≃ₐ[R] p.toValuationSubring := AlgEquiv.ofCommutes e (fun _ => rfl)
   have : IsLocalization.AtPrime A P := hV.isLocalization_stalk ⟨projectiveRationalPoint x, hx⟩
   have : IsLocalization.AtPrime p.toValuationSubring P :=
     (IsLocalization.isLocalization_iff_of_algEquiv P.primeCompl eR).mp inferInstance
@@ -181,10 +179,8 @@ theorem rationalConfiguration_exists_geometric_normalization_displacement
   have : IsScalarTower k κ Ω := IsScalarTower.of_algebraMap_eq fun a => (α.commutes a).symm
   have : IsAlgClosure k κ := ⟨inferInstance, inferInstance⟩
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of k), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun t => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase t).2)
+    (fun t => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase t).2)
   let π := arithmeticFundamentalGroupHom k κ (j ≫ M.toBase) (U.genericExtensionMorphism Ω)
   let qFirst := (arithmeticFirstMk π.toMonoidHom.ker).toMonoidHom.comp
     (fieldSourceAbsoluteGaloisHom F Ω (U.fromSpecStalk (genericPoint U))).toMonoidHom

@@ -43,7 +43,7 @@ theorem descendedOpen_geometricPrimary_tameBoundaryKernel
     {I : Type v} [Monoid I] (l : I →* Gal(K/E)) :
     let ρ := (geometricPrimaryGaloisRepresentation E K s x p (ContinuousMulEquiv.refl Q)).comp l
     let ρ' := (geometricPrimaryGaloisRepresentation E K s x p τ).comp l
-    let op := (fundamentalGroupHom j x).comp (ContinuousMonoidHom.toContinuousMonoidHom (eqv).symm)
+    let op := (fundamentalGroupHom j x).comp (ContinuousMonoidHom.ofClass (eqv).symm)
     LinearMap.ker (AbelianProPQuotient.mapLinear p (π₁ᵉᵗ(x)) (fundamentalGroupHom j x)) ≤
       LinearMap.ker (inertiaTorsionFreeProjection p ρ) →
     LinearMap.ker (AbelianProPQuotient.mapLinear p T op) ≤
@@ -52,7 +52,7 @@ theorem descendedOpen_geometricPrimary_tameBoundaryKernel
   let f : Additive Q →ₗ[ℤ_[p]] Additive P := continuousHom_padicLinearMap p
     (AbelianProPQuotient.hasOpenNormalBasisInClass p (π₁ᵉᵗ(x)))
     (AbelianProPQuotient.hasOpenNormalBasisInClass p T)
-    (ContinuousMonoidHom.toContinuousMonoidHom τ)
+    (ContinuousMonoidHom.ofClass τ)
   have hBij : Function.Bijective f := (τ).bijective
   let e := LinearEquiv.ofBijective f hBij
   have he (a : Additive Q) : (e a).toMul = τ a.toMul := rfl

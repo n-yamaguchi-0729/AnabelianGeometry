@@ -121,54 +121,17 @@ theorem exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_not_con
     have hab' : a = b := Subtype.ext hab.symm
     exact hb (hab' ▸ ha)
   have hAnonempty : A₀.Nonempty := by
-    obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr hAne
-    exact ⟨a.1, ⟨a, ha, rfl⟩⟩
+    obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hAne
+    exact ⟨a.val, ⟨a, ha, rfl⟩⟩
   have hBnonempty : B₀.Nonempty := by
     have hB : B.Nonempty := by
       dsimp only [B]
       exact Set.nonempty_compl.mpr hAuniv
     obtain ⟨b, hb⟩ := hB
-    exact ⟨b.1, ⟨b, hb, rfl⟩⟩
+    exact ⟨b.val, ⟨b, hb, rfl⟩⟩
   exact
     exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_open_puncture_partition
       hdim x hx hAopen hBopen hcover hdisjoint hAnonempty hBnonempty
-
-/-- If a punctured principal hypersurface is disconnected, its ambient local
-ring contains the corresponding pair of proper component-intersection
-ideals. -/
-theorem exists_ambient_componentIntersectionIdeals_of_not_connectedSpace
-    {C : Type u} [CommRing C] [IsLocalRing C] [IsNoetherianRing C]
-    (hdim : ((3 : ℕ∞) : WithBot ℕ∞) ≤ ringKrullDim C)
-    (x : C) (hx : x ∈ maximalIdeal C) :
-    letI : Nontrivial (C ⧸ Ideal.span {x}) :=
-      Ideal.Quotient.nontrivial_iff.mpr <|
-        ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top <|
-          (maximalIdeal C).span_singleton_le_iff_mem.mpr hx
-    letI : IsLocalRing (C ⧸ Ideal.span {x}) :=
-      IsLocalRing.of_surjective' (Ideal.Quotient.mk (Ideal.span {x}))
-        Ideal.Quotient.mk_surjective
-    ¬ ConnectedSpace
-        (Scheme.puncturedSpectrum (C ⧸ Ideal.span {x})) →
-      ∃ a b : Ideal C,
-        Ideal.span {x} ≤ a ∧ Ideal.span {x} ≤ b ∧
-        a ≠ ⊤ ∧ b ≠ ⊤ ∧
-        a ≠ maximalIdeal C ∧ b ≠ maximalIdeal C ∧
-        a ⊓ b = (Ideal.span {x}).radical ∧
-        (a ⊔ b).radical = maximalIdeal C := by
-  let D := C ⧸ Ideal.span {x}
-  let : Nontrivial D :=
-    Ideal.Quotient.nontrivial_iff.mpr <|
-      ne_top_of_le_ne_top (maximalIdeal.isMaximal C).ne_top <|
-        (maximalIdeal C).span_singleton_le_iff_mem.mpr hx
-  let : IsLocalRing D :=
-    IsLocalRing.of_surjective'
-      (Ideal.Quotient.mk (Ideal.span {x})) Ideal.Quotient.mk_surjective
-  intro hnot
-  obtain ⟨a, b, hxa, hxb, ha, hb, hamax, hbmax, _haRadical,
-      _hbRadical, hinf, hradical⟩ :=
-    exists_radical_nonmaximal_ambient_componentIntersectionIdeals_of_not_connectedSpace
-      hdim x hx hnot
-  exact ⟨a, b, hxa, hxb, ha, hb, hamax, hbmax, hinf, hradical⟩
 
 end AlgebraicGeometry.FiniteEtale
 

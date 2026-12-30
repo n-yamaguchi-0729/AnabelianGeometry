@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameCharacter
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.LocalTameRootsPowerMap
 public import Mathlib.RingTheory.RamificationInertia.Ramification
@@ -44,7 +44,8 @@ def finiteIdealCanonicalTameCharacterGroupMap
     [Algebra A B] (G : Type v) [Group G] [Finite G] [MulSemiringAction G B]
     (Q : Ideal B) [Q.IsPrime] (hQ : Q ≠ ⊥) :
     let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-      SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ
+        (Localization.AtPrime Q)
     idealInertiaGroupObject B G Q →*
       localTameRootsGroupObject (Localization.AtPrime Q) (MulAction.stabilizer G Q) := by
   intro sharedDefinitionOwner1

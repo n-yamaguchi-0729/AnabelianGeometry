@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,6 +15,8 @@ public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 The coefficientwise extension commutes with the projective-space projection
 as a scheme morphism, including the pullback on regular functions.
 -/
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffGradedHom)
 
 @[expose] public section
 
@@ -56,17 +58,18 @@ private theorem coordinateForm_fieldMap
     exact (congrArg (linearEquivFieldMap (algebraMap K L) f) hc.symm).trans
       (linearEquivFieldMap_apply (algebraMap K L) f (0, 1))
   simp only [coordinateForm, hK0, hK1, hL0, hL1,
-    LinearEquiv.coe_coe, finCoordinateEquiv_pairCoordinates, h0, h1,
+    LinearEquiv.coe_toLinearMap, finCoordinateEquiv_pairCoordinates, h0, h1,
     map_add, map_mul, MvPolynomial.map_C, MvPolynomial.map_X]
   fin_cases i <;> rfl
 
 /-- Homogeneous polynomial substitution commutes with extension of coefficients. -/
 theorem linearSubstitution_fieldMap
     (f : (K × K) ≃ₗ[K] (K × K)) :
-    (mvMapGraded K L 1).comp (linearSubstitution (finCoordinateEquiv f).toLinearMap) =
+    (coeffGradedHom K 1 (algebraMap K L)).comp (linearSubstitution
+      (finCoordinateEquiv f).toLinearMap) =
       (linearSubstitution
         (finCoordinateEquiv (linearEquivFieldMap (algebraMap K L) f)).toLinearMap).comp
-          (mvMapGraded K L 1) := by
+          (coeffGradedHom K 1 (algebraMap K L)) := by
   apply GradedRingHom.ext
   intro p
   change MvPolynomial.map (algebraMap K L)
@@ -90,8 +93,8 @@ theorem pairLinearCoordinateIso_fieldMap [Infinite K] [Infinite L]
   change Proj.map
       (linearSubstitution
         (finCoordinateEquiv (linearEquivFieldMap (algebraMap K L) f)).toLinearMap) _ ≫
-      Proj.map (mvMapGraded K L 1) _ =
-    Proj.map (mvMapGraded K L 1) _ ≫
+      Proj.map (coeffGradedHom K 1 (algebraMap K L)) _ =
+    Proj.map (coeffGradedHom K 1 (algebraMap K L)) _ ≫
       Proj.map (linearSubstitution (finCoordinateEquiv f).toLinearMap) _
   rw [← Proj.map_comp, ← Proj.map_comp]
   congr 1

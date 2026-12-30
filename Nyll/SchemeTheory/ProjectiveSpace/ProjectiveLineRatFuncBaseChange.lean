@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
 theorem functionFieldMap_eq_of_eq
     {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
     (f g : Y ⟶ X) (hf : DenseRange f) (hg : DenseRange g) (h : f = g) :
-    f.functionFieldMap hf = g.functionFieldMap hg := by
+    f.denseFieldMap hf = g.denseFieldMap hg := by
   subst g
   rfl
 
@@ -51,7 +51,7 @@ variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ]
 
 local instance projectiveLineBaseChange_integral (F : Type u) [Field F] :
     IsIntegral (Proj (MvPolynomial.homogeneousSubmodule (Fin (1 + 1)) F)) :=
-  projectiveSpace_isIntegral F 1
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj F 1
 
 /-- Density of the actual coefficient map on affine polynomial charts. -/
 theorem polynomialCoefficientSpecMap_denseRange :
@@ -85,13 +85,13 @@ theorem ratFuncCoefficientMap_polynomial (p : Polynomial k) :
 
 /-- Naturality of the canonical polynomial fraction-field equivalences. -/
 theorem polynomialFunctionFieldEquiv_coefficientMap (z : RatFunc k) :
-    Scheme.Hom.functionFieldMap
+    Scheme.Hom.denseFieldMap
       (Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom (algebraMap k κ))))
         (polynomialCoefficientSpecMap_denseRange k κ)
         (polynomialFunctionFieldEquiv k z) =
       polynomialFunctionFieldEquiv κ (algebraMap (RatFunc k) (RatFunc κ) z) := by
   have hp : ∀ p : Polynomial k,
-      Scheme.Hom.functionFieldMap
+      Scheme.Hom.denseFieldMap
         (Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom (algebraMap k κ))))
           (polynomialCoefficientSpecMap_denseRange k κ)
           (polynomialFunctionFieldEquiv k (algebraMap (Polynomial k) (RatFunc k) p)) =
@@ -110,7 +110,7 @@ theorem polynomialFunctionFieldEquiv_coefficientMap (z : RatFunc k) :
 /-- The explicit x0/x1 identification intertwines the actual projective
 coefficient map with the standard extension k(t) → κ(t). -/
 theorem projectiveLineRatFuncEquiv_coefficientMap (z : RatFunc k) :
-    (map k κ 1).functionFieldMap (projectiveLineMap_denseRange k κ)
+    (map k κ 1).denseFieldMap (projectiveLineMap_denseRange k κ)
         (projectiveLineRatFuncEquiv k z) =
       projectiveLineRatFuncEquiv κ (algebraMap (RatFunc k) (RatFunc κ) z) := by
   let jk := projectiveLinePolynomialChart k
@@ -124,19 +124,19 @@ theorem projectiveLineRatFuncEquiv_coefficientMap (z : RatFunc k) :
   have hmap := projectiveLineMap_denseRange k κ
   have hsquare : jκ ≫ map k κ 1 = f ≫ jk :=
     projectiveLinePolynomialChart_comp_map k κ
-  have hcomp : (jκ.functionFieldMap hjκ).comp ((map k κ 1).functionFieldMap hmap) =
-      (f.functionFieldMap hf).comp (jk.functionFieldMap hjk) := by
+  have hcomp : (jκ.denseFieldMap hjκ).comp ((map k κ 1).denseFieldMap hmap) =
+      (f.denseFieldMap hf).comp (jk.denseFieldMap hjk) := by
     calc
-      _ = (jκ ≫ map k κ 1).functionFieldMap (hmap.comp hjκ (map k κ 1).continuous) :=
+      _ = (jκ ≫ map k κ 1).denseFieldMap (hmap.comp hjκ (map k κ 1).continuous) :=
         functionFieldMap_comp_of_dense (map k κ 1) hmap jκ hjκ
-      _ = (f ≫ jk).functionFieldMap (hjk.comp hf jk.continuous) :=
+      _ = (f ≫ jk).denseFieldMap (hjk.comp hf jk.continuous) :=
         functionFieldMap_eq_of_eq _ _ _ _ hsquare
       _ = _ := (functionFieldMap_comp_of_dense jk hjk f hf).symm
   apply jκ.functionFieldRingEquivOfIsOpenImmersion.injective
   have h := DFunLike.congr_fun hcomp (projectiveLineRatFuncEquiv k z)
   change jκ.functionFieldRingEquivOfIsOpenImmersion
-      ((map k κ 1).functionFieldMap hmap (projectiveLineRatFuncEquiv k z)) =
-    f.functionFieldMap hf
+      ((map k κ 1).denseFieldMap hmap (projectiveLineRatFuncEquiv k z)) =
+    f.denseFieldMap hf
       (jk.functionFieldRingEquivOfIsOpenImmersion (projectiveLineRatFuncEquiv k z)) at h
   have hk : jk.functionFieldRingEquivOfIsOpenImmersion
       (projectiveLineRatFuncEquiv k z) = polynomialFunctionFieldEquiv k z := by

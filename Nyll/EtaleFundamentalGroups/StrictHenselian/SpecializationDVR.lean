@@ -83,6 +83,12 @@ private theorem exists_strictlyHenselianDVRFactor_of_injective
   let k : Type u := AlgebraicClosure (IsLocalRing.ResidueField V)
   let δ : V →+* k :=
     (algebraMap (IsLocalRing.ResidueField V) k).comp (IsLocalRing.residue V)
+  have : IsLocalHom (algebraMap (IsLocalRing.ResidueField V) k) := by
+    constructor
+    intro a ha
+    apply isUnit_iff_ne_zero.mpr
+    rintro rfl
+    exact ha.ne_zero (map_zero _)
   have : IsLocalHom δ := RingHom.isLocalHom_comp _ _
   let D : CommRingCat.{u} := geometricStalk (Spec.map (CommRingCat.ofHom δ))
   have hDomain : IsDomain D := inferInstance

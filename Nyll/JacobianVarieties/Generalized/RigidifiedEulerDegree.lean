@@ -24,8 +24,6 @@ noncomputable section
 universe u
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits MonoidalCategory
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-  Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq.Ws31ChiA
 
 namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
@@ -91,7 +89,7 @@ theorem moduleEulerCharacteristic_tensor (L N : X.Modules)
       (congrArg₂ (· + ·) (moduleEulerCharacteristic_baseChange c 𝒱 A L hL)
         (moduleEulerCharacteristic_baseChange c 𝒱 A N hN))
       (moduleEulerCharacteristic_baseChange c 𝒱 A (𝟙_ X.Modules)
-        (Scheme.Modules.isInvertible_unit X))))
+        (Scheme.Modules.IsInvertible.unit X))))
 
 /-- Over any ground field, Euler degree zero is equivalent to algebraic
 triviality after pullback to each algebraically closed field. -/
@@ -124,7 +122,7 @@ theorem moduleEulerCharacteristic_eq_unit_iff_geometricPullbacks
     rw [← moduleEulerCharacteristic_iso π W (Scheme.Modules.pullbackTensorUnitObjIso p)] at h
     rw [moduleEulerCharacteristic_baseChange c 𝒱 A L hL,
       moduleEulerCharacteristic_baseChange c 𝒱 A (𝟙_ X.Modules)
-        (Scheme.Modules.isInvertible_unit X)] at h
+        (Scheme.Modules.IsInvertible.unit X)] at h
     exact h
   constructor
   · intro h A _ _ s
@@ -177,7 +175,7 @@ theorem eulerDegree_eq_zero_of_isAlgEquivZero (M : RigidifiedLineBundle i)
     eulerDegree c 𝒱 i (Additive.ofMul (classOf M)) = 0 := by
   rw [eulerDegree_classOf]
   have h := RelPicard.IsAlgEquivZero.eulerChar_sectionsOf_tensor_eq c 𝒱 M.L
-    (𝟙_ X.Modules) M.isInvertible (Scheme.Modules.isInvertible_unit X) hM
+    (𝟙_ X.Modules) M.isInvertible (Scheme.Modules.IsInvertible.unit X) hM
   change moduleEulerCharacteristic c 𝒱 (M.L ⊗ 𝟙_ X.Modules) =
     moduleEulerCharacteristic c 𝒱 (𝟙_ X.Modules) at h
   rw [moduleEulerCharacteristic_iso c 𝒱 (ρ_ M.L)] at h

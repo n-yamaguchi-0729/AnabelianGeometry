@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,12 +22,6 @@ open EtaleFundamentalGroups
 namespace ProCGroups.ProC
 
 universe u v
-
-local instance compactNativeCyclicKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (π : P →ₜ* Γ) :
-    CompactSpace π.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker π).isClosedEmbedding_subtypeVal.compactSpace
 
 local instance compactNativeCyclicOpen
     {P : Type*} [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
@@ -70,7 +64,7 @@ theorem exists_arithmeticProPFirstEquiv_of_marked
     (arithmeticProPKernel p q₂.toMonoidHom.ker) E
     (arithmeticProPKernel_map_eq_of_baseEmbedding p E q₁ q₂ (ContinuousMonoidHom.id Γ)
       Function.injective_id hE)
-  let e := ContinuousMonoidHom.toContinuousMonoidHom E₀
+  let e := ContinuousMonoidHom.ofClass E₀
   have he (x) : z₂ (e x) = z₁ x := by
     obtain ⟨y, rfl⟩ := QuotientGroup.mk'_surjective (arithmeticProPKernel p q₁.toMonoidHom.ker) x
     exact hE y

@@ -1,24 +1,22 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_FGSubalgebra.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.CategoryTheory.Filtered.Basic
+public import Mathlib.CategoryTheory.Limits.IsLimit
 public import Mathlib.RingTheory.Adjoin.FG
+public import Nyll.SchemeTheory.Descent.SubalgebraStagesIsLimitCone
 
-/-!
-Finitely generated subalgebras, their inclusion diagram and its affine inverse-limit
-construction.
+/-! # The directed family of all finite type coefficient rings
+
+Use the same inclusion diagram as for Noetherian image rings. The
+singleton stages witness exhaustivity and the join of two stages supplies
+an upper bound, also above any prescribed subalgebra.
 -/
 
 @[expose] public section
@@ -31,109 +29,110 @@ open CategoryTheory CategoryTheory.Limits Opposite
 
 variable (R : Type u) [CommRing R] (A : Type u) [CommRing A] [Algebra R A]
 
-/-- Finitely generated subalgebras of the given algebra. -/
-abbrev FGSubalgebra : Type u := {A₀ : Subalgebra R A // A₀.FG}
+/-- A coefficient ring together with evidence of finite generation. -/
+abbrev FGSubalgebra : Type u := Subtype (fun T : Subalgebra R A => T.FG)
 
 namespace FGSubalgebra
 
-instance : Nonempty (FGSubalgebra R A) := ⟨⟨⊥, Subalgebra.fg_bot⟩⟩
+/-- The underlying order map indexing the coefficient diagram. -/
+def stages : FGSubalgebra R A →o Subalgebra R A where
+  toFun := Subtype.val
+  monotone' := fun _ _ h => h
 
-instance : IsDirected (FGSubalgebra R A) (· ≤ ·) :=
-  ⟨fun A₀ A₁ ↦ ⟨⟨A₀.1 ⊔ A₁.1, A₀.2.sup A₁.2⟩,
-    (le_sup_left : A₀.1 ≤ A₀.1 ⊔ A₁.1), (le_sup_right : A₁.1 ≤ A₀.1 ⊔ A₁.1)⟩⟩
+/-- Every coefficient belongs to the stage it generates. -/
+theorem exhaustive (a : A) : ∃ i, a ∈ stages R A i := by
+  let T := Algebra.adjoin R ({a} : Set A)
+  have fg : T.FG := by
+    simpa only [Finset.coe_singleton] using Subalgebra.fg_adjoin_finset (R := R) ({a} : Finset A)
+  exact ⟨⟨T, fg⟩, Algebra.self_mem_adjoin_singleton R a⟩
+
+instance : Nonempty (FGSubalgebra R A) :=
+  ⟨(exhaustive R A 0).choose⟩
+
+instance : IsDirected (FGSubalgebra R A) (· ≤ ·) := by
+  constructor
+  intro i j
+  let T : FGSubalgebra R A := ⟨i.val ⊔ j.val, i.property.sup j.property⟩
+  exact ⟨T, show i.val ≤ i.val ⊔ j.val from le_sup_left,
+    show j.val ≤ i.val ⊔ j.val from le_sup_right⟩
 
 instance : IsFiltered (FGSubalgebra R A) := inferInstance
 
-instance (A₀ : Subalgebra R A) : IsDirected {A₁ : FGSubalgebra R A // A₀ ≤ A₁.1} (· ≤ ·) :=
-  ⟨fun A₁ A₂ ↦ ⟨⟨⟨A₁.1.1 ⊔ A₂.1.1, A₁.1.2.sup A₂.1.2⟩, A₁.2.trans (le_sup_left : A₁.1.1 ≤ _)⟩,
-    (le_sup_left : A₁.1.1 ≤ A₁.1.1 ⊔ A₂.1.1), (le_sup_right : A₂.1.1 ≤ A₁.1.1 ⊔ A₂.1.1)⟩⟩
-
-instance (A₀ : FGSubalgebra R A) : Nonempty {A₁ : FGSubalgebra R A // A₀.1 ≤ A₁.1} := ⟨⟨A₀, le_rfl⟩⟩
+instance (A₀ : Subalgebra R A) : IsDirected {A₁ : FGSubalgebra R A // A₀ ≤ A₁.val} (· ≤ ·) := by
+  constructor
+  intro i j
+  obtain ⟨k, hi, hj⟩ := exists_ge_ge i.val j.val
+  exact ⟨⟨k, i.property.trans hi⟩, hi, hj⟩
 
 lemma nonempty_subtype_le (A₀ : Subalgebra R A) (h : A₀.FG) :
-    Nonempty {A₁ : FGSubalgebra R A // A₀ ≤ A₁.1} := ⟨⟨⟨A₀, h⟩, le_rfl⟩⟩
+    Nonempty {A₁ : FGSubalgebra R A // A₀ ≤ A₁.val} :=
+  Nonempty.intro ⟨⟨A₀, h⟩, le_rfl⟩
+
+instance (A₀ : FGSubalgebra R A) : Nonempty {A₁ : FGSubalgebra R A // A₀.val ≤ A₁.val} :=
+  nonempty_subtype_le R A A₀.val A₀.property
 
 instance : IsCofiltered (FGSubalgebra R A)ᵒᵖ := inferInstance
 
-/-- The diagram of finitely generated subalgebras and their inclusions. -/
-noncomputable def diagram : FGSubalgebra R A ⥤ CommRingCat.{u} where
-  obj A₀ := CommRingCat.of A₀.1
-  map {A₀ A₁} h := CommRingCat.ofHom (Subalgebra.inclusion (R := R) (show A₀.1 ≤ A₁.1 from
-    h.le)).toRingHom
-  map_id _ := by ext; rfl
-  map_comp _ _ := by ext; rfl
+/-- Inclusions of the underlying finite type rings. -/
+noncomputable def diagram : FGSubalgebra R A ⥤ CommRingCat.{u} :=
+  SubalgebraStages.ringDiagram (stages R A)
 
-/-- The inclusion cocone from finitely generated subalgebras to the ambient algebra. -/
-noncomputable def cocone : Cocone (diagram R A) where
-  pt := CommRingCat.of A
-  ι := { app A₀ := CommRingCat.ofHom A₀.1.val.toRingHom
-         naturality _ _ _ := by ext; rfl }
+/-- All inclusions have the same target. -/
+noncomputable def cocone : Cocone (diagram R A) :=
+  SubalgebraStages.ringCocone (stages R A)
 
-lemma diagram_obj (A₀ : FGSubalgebra R A) : (diagram R A).obj A₀ = CommRingCat.of A₀.1 := rfl
+lemma diagram_obj (A₀ : FGSubalgebra R A) : (diagram R A).obj A₀ = CommRingCat.of A₀.val := rfl
 
 lemma diagram_map {A₀ A₁ : FGSubalgebra R A} (h : A₀ ⟶ A₁) :
     (diagram R A).map h =
-      CommRingCat.ofHom (Subalgebra.inclusion (R := R) (show A₀.1 ≤ A₁.1 from h.le)).toRingHom
+      CommRingCat.ofHom (Subalgebra.inclusion (R := R) (show A₀.val ≤ A₁.val from h.le)).toRingHom
         := rfl
 
-lemma cocone_pt : (cocone R A).pt = CommRingCat.of A := rfl
-
-lemma cocone_ι_app (A₀ : FGSubalgebra R A) :
-    (cocone R A).ι.app A₀ = CommRingCat.ofHom A₀.1.val.toRingHom := rfl
-
-@[simp] lemma cocone_ι_app_apply (A₀ : FGSubalgebra R A) (x : A₀.1) :
+@[simp] lemma cocone_ι_app_apply (A₀ : FGSubalgebra R A) (x : A₀.val) :
     (cocone R A).ι.app A₀ x = (x : A) := rfl
 
-/-- The inverse diagram of spectra of finitely generated subalgebras. -/
+/-- Apply the Stacks injective colimit criterion to the exhaustive family. -/
+theorem nonempty_isColimit_cocone : Nonempty (IsColimit (cocone R A)) :=
+  ⟨SubalgebraStages.ringColimit (stages R A) (exhaustive R A)⟩
+
+/-- Inverse system of affine models. -/
 noncomputable def specDiagram : (FGSubalgebra R A)ᵒᵖ ⥤ Scheme.{u} :=
-  (diagram R A).op ⋙ Scheme.Spec
+  SubalgebraStages.specDiagram (stages R A)
 
-/-- The cone of affine schemes induced by the subalgebra inclusion cocone. -/
+/-- The spectrum of the ambient ring maps to every model. -/
 noncomputable def specCone : Cone (specDiagram R A) :=
-  Scheme.Spec.mapCone (cocone R A).op
+  SubalgebraStages.specCone (stages R A)
 
-/-- The structure maps from the affine subalgebra spectra to the base spectrum. -/
+/-- Taking spectra turns the filtered union into a limit. -/
+theorem nonempty_isLimit_specCone : Nonempty (IsLimit (specCone R A)) :=
+  ⟨SubalgebraStages.spectrumLimit (stages R A) (exhaustive R A)⟩
+
+/-- The structure morphisms exhibit the diagram over the base. -/
 noncomputable def specOver :
     specDiagram R A ⟶ (Functor.const _).obj (Spec (CommRingCat.of R)) where
-  app i := Spec.map (CommRingCat.ofHom (algebraMap R i.unop.1))
-  naturality i j f := by
-    obtain ⟨A₁⟩ := i; obtain ⟨A₀⟩ := j
-    simp only [Functor.const_obj_obj, Functor.const_obj_map]
-    change (Spec.map (CommRingCat.ofHom (Subalgebra.inclusion (R := R)
-        (show A₀.1 ≤ A₁.1 from f.unop.le)).toRingHom) : Spec (CommRingCat.of A₁.1) ⟶ Spec
-          (CommRingCat.of A₀.1)) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap R A₀.1)) = Spec.map (CommRingCat.ofHom (algebraMap
-        R A₁.1))
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    congr 2
+  app i := SubalgebraStages.specHom (stages R A) i.unop
+  naturality _ _ h := (SubalgebraStages.specDiagram_map_specHom (stages R A) h).trans
+    (Category.comp_id _).symm
 
 lemma specDiagram_obj (A₀ : FGSubalgebra R A) :
-    (specDiagram R A).obj (op A₀) = Spec (CommRingCat.of A₀.1) := rfl
+    (specDiagram R A).obj (op A₀) = Spec (CommRingCat.of A₀.val) := rfl
 
 lemma specDiagram_map {A₀ A₁ : FGSubalgebra R A} (h : A₀ ⟶ A₁) :
     (specDiagram R A).map h.op =
-      Spec.map (CommRingCat.ofHom (Subalgebra.inclusion (R := R) (show A₀.1 ≤ A₁.1 from
+      Spec.map (CommRingCat.ofHom (Subalgebra.inclusion (R := R) (show A₀.val ≤ A₁.val from
         h.le)).toRingHom) :=
   rfl
 
 lemma specCone_pt : (specCone R A).pt = Spec (CommRingCat.of A) := rfl
 
 lemma specCone_π_app (A₀ : FGSubalgebra R A) :
-    (specCone R A).π.app (op A₀) = Spec.map (CommRingCat.ofHom A₀.1.val.toRingHom) := rfl
-
-lemma specOver_app (A₀ : FGSubalgebra R A) :
-    (specOver R A).app (op A₀) = Spec.map (CommRingCat.ofHom (algebraMap R A₀.1)) := rfl
+    (specCone R A).π.app (op A₀) = Spec.map (CommRingCat.ofHom A₀.val.val.toRingHom) := rfl
 
 lemma specCone_π_comp_specOver :
     (specCone R A).π ≫ specOver R A =
       (Functor.const _).map (Spec.map (CommRingCat.ofHom (algebraMap R A))) := by
-  ext ⟨A₀⟩
-  change (Spec.map (CommRingCat.ofHom A₀.1.val.toRingHom) : Spec (CommRingCat.of A) ⟶ Spec
-    (CommRingCat.of A₀.1)) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap R A₀.1)) = Spec.map (CommRingCat.ofHom (algebraMap
-        R A))
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 2
+  ext i
+  exact SubalgebraStages.specCone_π_app_specHom (stages R A) i
 
 instance (i : (FGSubalgebra R A)ᵒᵖ) : IsAffine ((specDiagram R A).obj i) :=
   inferInstanceAs (IsAffine (Spec _))

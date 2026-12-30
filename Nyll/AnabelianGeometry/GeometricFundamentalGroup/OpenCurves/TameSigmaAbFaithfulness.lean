@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.TameRelativeFixedPrimeFaithfulness
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TamePreimageCharacters
+public import Nyll.EtaleFundamentalGroups.Tame.TamePreimageCharacters
 public import Nyll.EtaleFundamentalGroups.Cohomology.SigmaRelativeQuotientFaithfulness
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.RelativeMonodromyComposition
 public import Nyll.ProCGroups.Topologies.RestrictedPreimageCharacters
@@ -34,8 +34,7 @@ open ProCGroups.FiniteStepSolvableQuotients
 
 namespace AnabelianGeometry
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- Actual relative monodromy converts the original tame Euler argument into
 faithfulness for a relative quotient kernel. -/

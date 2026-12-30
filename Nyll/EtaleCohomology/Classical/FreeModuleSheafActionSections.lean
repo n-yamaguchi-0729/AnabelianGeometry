@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,17 +64,6 @@ def freeModuleSheafActionAddHomLeft
   toFun a := freeModuleSheafAction X R a b
   map_zero' := freeModuleSheafAction_zero_left X R b
   map_add' a a' := freeModuleSheafAction_add_left X R a a' b
-
-/-- A literal natural multiple of the actual counit acts by the
-same natural multiple on the original cochain. -/
-theorem freeModuleSheafAction_nsmul_counit
-    (m : ℕ) (b : (freeModuleSheafFunctor X R).obj P ⟶ F) :
-    freeModuleSheafAction X R (m • freeModuleSheafCounit X R P) b = m • b := by
-  let ε : (freeModuleSheafFunctor X R).obj P ⟶
-      (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R) :=
-    freeModuleSheafCounit X R P
-  exact (map_nsmul (freeModuleSheafActionAddHomLeft X R b) m ε).trans
-    (congrArg (fun a => m • a) (freeModuleSheafAction_counit_left X R b))
 
 /-- The same calculation retains signed integer coefficients. -/
 theorem freeModuleSheafAction_zsmul_counit

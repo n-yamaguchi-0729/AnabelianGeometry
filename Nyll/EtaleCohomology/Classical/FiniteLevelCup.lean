@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -164,19 +164,6 @@ theorem finiteLevelCupUnit_reduction (ℓ n : ℕ) :
       finiteLevelCupUnit X ℓ n := by
   simp only [finiteLevelCupUnit, ← finiteLevelConstantModuleEquiv_reduction,
     etaleCohomologyCoefficientMap_unit]
-
-/-- The original finite-level cup is associative. -/
-theorem finiteLevelCup_assoc
-    (ℓ n a b c ab bc abc : ℕ) (hab : a + b = ab) (hbc : b + c = bc)
-    (habc : a + b + c = abc)
-    (x : finiteLevelCohomology X ℓ n a) (y : finiteLevelCohomology X ℓ n b)
-    (z : finiteLevelCohomology X ℓ n c) :
-    finiteLevelCup X ℓ n ab c abc (by omega) (finiteLevelCup X ℓ n a b ab hab x y) z =
-      finiteLevelCup X ℓ n a bc abc (by omega) x (finiteLevelCup X ℓ n b c bc hbc y z) := by
-  simp only [finiteLevelCup_apply, AddEquiv.symm_apply_apply]
-  exact congrArg (finiteLevelConstantModuleEquiv X ℓ n abc)
-    (etaleCohomologyCup_assoc X (ULift.{u} (ZMod (ℓ ^ (n + 1)))) _
-      a b c ab bc abc hab hbc habc _ _ _)
 
 /-- The finite-level unit acts on the left. -/
 theorem finiteLevelCup_unit_left (ℓ n i : ℕ) (x : finiteLevelCohomology X ℓ n i) :

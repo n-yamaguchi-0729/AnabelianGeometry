@@ -172,13 +172,6 @@ def idealQuotientMayerVietorisPowersDiagram (I J : Ideal R) :
   map_comp f g := by
     rw [idealQuotientMayerVietorisHom_comp]
 
-/-- Every object of the powers diagram is the standard short exact
-ideal-quotient Mayer--Vietoris sequence. -/
-theorem idealQuotientMayerVietorisPowersDiagram_obj_shortExact
-    (I J : Ideal R) (n : ℕᵒᵖ) :
-    ((idealQuotientMayerVietorisPowersDiagram I J).obj n).ShortExact :=
-  idealQuotientMayerVietorisShortComplex_shortExact _ _
-
 end EtaleFundamentalGroups
 
 end

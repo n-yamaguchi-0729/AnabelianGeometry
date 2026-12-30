@@ -105,6 +105,7 @@ theorem
         (baseUnitsEquivGaloisAmbientFixed K (SeparableClosure K)).symm.toAddMonoidHom =
       (LocalFieldTheory.uniformizerPrincipalSubgroup K
         (inverseIntegerRingUniformizerFieldUnit K) 1 (m + 1)).toAddSubgroup := by
+  intro T
   let hπ := standardLocalFieldUniformizer_isUniformizer K
   let E := standardLubinTateLevelField hπ m
   let : FiniteDimensional K E :=
@@ -113,22 +114,17 @@ theorem
     standardLubinTateLevelField_isAbelianGalois
       (standardLocalField K) hπ m
   let i : E →ₐ[K] SeparableClosure K := E.val
-  let T := standardLubinTateFiniteAbelianSubextension K m
   calc
     (T.normSubgroup (intrinsicAbsoluteUnits K)).map
           (baseUnitsEquivGaloisAmbientFixed K (SeparableClosure K)).symm.toAddMonoidHom =
-        CyclicCohomology.additiveNormSubgroup K E := by
-      simpa [T, standardLubinTateFiniteAbelianSubextension, i, E, hπ] using
-        map_finiteAbelianAbstractExtension_normSubgroup_eq K E i
+        CyclicCohomology.additiveNormSubgroup K E :=
+      map_finiteAbelianAbstractExtension_normSubgroup_eq K E i
     _ =
         (LocalFieldTheory.uniformizerPrincipalSubgroup K
           (inverseIntegerRingUniformizerFieldUnit K)
           1 (m + 1)).toAddSubgroup := by
-      simpa [CyclicCohomology.additiveNormSubgroup, E, hπ,
-        standardLubinTateNormSubgroup] using
-          congrArg Subgroup.toAddSubgroup
-            (standardLubinTateCanonicalNormSubgroup_eq_normalizedUniformizerPrincipalSubgroup
-              K m)
+      exact congrArg Subgroup.toAddSubgroup
+        (standardLubinTateCanonicalNormSubgroup_eq_normalizedUniformizerPrincipalSubgroup K m)
 
 /-- The characteristic-independent standard finite abelian compositum:
 the canonical unramified degree-`d` factor together with standard
@@ -149,10 +145,9 @@ theorem standardLubinTateFiniteAbelianCompositum_fixedField_eq_sup
           (localFiniteUnramifiedAbelianSubextension K d hd).field ⊔
         abstractFixedField K (SeparableClosure K)
           (standardLubinTateFiniteAbelianSubextension K (n - 1)).field := by
-  simpa [standardLubinTateFiniteAbelianCompositum] using
-    (finiteAbelianSubextension_compositum_fixedField K
-      (localFiniteUnramifiedAbelianSubextension K d hd)
-      (standardLubinTateFiniteAbelianSubextension K (n - 1)))
+  exact finiteAbelianSubextension_compositum_fixedField K
+    (localFiniteUnramifiedAbelianSubextension K d hd)
+    (standardLubinTateFiniteAbelianSubextension K (n - 1))
 
 /-- If an overgroup contains the canonical standard subgroup
 `⟨ϖ^d⟩ U_K^n`, the ordinary norm subgroup of the standard unramified /
@@ -177,9 +172,7 @@ theorem standardLubinTateFiniteAbelianCompositum_nativeNormSubgroup_le
       (U.normSubgroup (intrinsicAbsoluteUnits K)).map
           (baseUnitsEquivGaloisAmbientFixed K (SeparableClosure K)).symm.toAddMonoidHom ≤
         (unramifiedNormSubgroup K d).toAddSubgroup := by
-    simpa only [U] using
-      localFiniteUnramifiedAbelianSubextension_normSubgroup_map_le
-        K d hd
+    exact localFiniteUnramifiedAbelianSubextension_normSubgroup_map_le K d hd
   have hTle :
       (T.normSubgroup (intrinsicAbsoluteUnits K)).map
           (baseUnitsEquivGaloisAmbientFixed K (SeparableClosure K)).symm.toAddMonoidHom ≤
@@ -194,9 +187,7 @@ theorem standardLubinTateFiniteAbelianCompositum_nativeNormSubgroup_le
           (baseUnitsEquivGaloisAmbientFixed K (SeparableClosure K)).toAddMonoidHom :=
     finiteAbelianCompositum_normSubgroup_le_of_standard
       K H ϖ d n hϖ hstandard U T hUle hTle
-  simpa [standardLubinTateFiniteAbelianCompositum, U, T] using
-    (finiteAbelianNormSubgroup_le_of_abstractNormSubgroup_le_map
-      K (U.compositum T) H hP)
+  exact finiteAbelianNormSubgroup_le_of_abstractNormSubgroup_le_map K (U.compositum T) H hP
 
 end NativeNormComparison
 

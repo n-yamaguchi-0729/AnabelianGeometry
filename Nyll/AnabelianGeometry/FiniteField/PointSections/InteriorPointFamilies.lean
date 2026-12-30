@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,7 +70,7 @@ private theorem exists_section_range_eq_of_compact_inf_ker_eq_bot
     { toFun := fun d => ⟨π d.val, ⟨d.val, d.property, rfl⟩⟩
       map_one' := Subtype.ext π.map_one
       map_mul' := fun d e => Subtype.ext (π.map_mul d.val e.val)
-      continuous_toFun := (π.continuous_toFun.comp continuous_subtype_val).subtype_mk
+      continuous_toFun := (π.continuous_toFun.comp continuous_subtypeVal).subtype_mk
         (fun d => ⟨d.val, d.property, rfl⟩) }
   have hf : Function.Bijective f := by
     constructor
@@ -83,8 +83,8 @@ private theorem exists_section_range_eq_of_compact_inf_ker_eq_bot
   let s : ArithmeticSection π G :=
     { hom :=
         { toMonoidHom := D.subtype.comp e.symm.toMonoidHom
-          continuous_toFun := continuous_subtype_val.comp e.symm.continuous_toFun }
-      over := fun g => congrArg Subtype.val (e.apply_symm_apply g) }
+          continuous_toFun := continuous_subtypeVal.comp e.symm.continuous_toFun }
+      «over» := fun g => congrArg Subtype.val (e.apply_symm_apply g) }
   refine ⟨s, ?_⟩
   ext x
   constructor

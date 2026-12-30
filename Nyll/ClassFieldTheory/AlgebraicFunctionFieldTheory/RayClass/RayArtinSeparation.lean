@@ -107,7 +107,7 @@ def artinRaySubgroup (m : Modulus k K) : Subgroup (localAbsoluteAbelianProfinite
 instance artinRaySubgroup_normal (m : Modulus k K) : (artinRaySubgroup m).Normal := by
   have : IsMulCommutative (localAbsoluteAbelianProfinite K) := by
     change IsMulCommutative (TopologicalAbelianization (intrinsicAbsoluteGalois K))
-    infer_instance
+    exact IsMulCommutative.of_comm (fun x y => mul_comm x y)
   infer_instance
 
 /-- This Artin image is compact, with its actual Krull quotient topology. -/

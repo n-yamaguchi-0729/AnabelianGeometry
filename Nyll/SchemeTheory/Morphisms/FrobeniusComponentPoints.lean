@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,11 +50,11 @@ local notation "e" => constantFieldTwistIso k Ω X (σ ^ m)
 geometric fixed points through the original inclusions. -/
 def frobeniusFixedComponentPointMap :
     (Σ Z : {Z : irreducibleComponents Y // irreducibleComponentsIsoEquiv e Z = Z},
-      {s : Spec (CommRingCat.of Ω) ⟶ (Y).reducedIrreducibleComponent Z.val.1 Z.val.2 //
-        s ≫ ((Y).reducedIrreducibleComponentι Z.val.1 Z.val.2 ≫ g) = 𝟙 _ ∧
+      {s : Spec (CommRingCat.of Ω) ⟶ (Y).reducedIrreducibleComponent Z.val.val Z.val.property //
+        s ≫ ((Y).reducedIrreducibleComponentι Z.val.val Z.val.property ≫ g) = 𝟙 _ ∧
           s ≫ constantBaseChangeFrobeniusFixedComponent k Ω X m Z.val Z.property = s}) →
       {p : Spec (CommRingCat.of Ω) ⟶ Y // p ≫ g = 𝟙 _ ∧ p ≫ v = p} := fun p =>
-  ⟨p.2.val ≫ (Y).reducedIrreducibleComponentι p.1.val.1 p.1.val.2,
+  ⟨p.2.val ≫ (Y).reducedIrreducibleComponentι p.1.val.val p.1.val.property,
     (Category.assoc _ _ _).trans p.2.property.1, by
       rw [Category.assoc,
         ← constantBaseChangeFrobeniusFixedComponent_ι k Ω X m p.1.val p.1.property,
@@ -76,7 +76,7 @@ theorem frobeniusFixedComponentPointMap_injective
   have hfixed : Z = W := Subtype.ext hZW
   cases hfixed
   have hpq' : p.val = q.val :=
-    (cancel_mono ((Y).reducedIrreducibleComponentι Z.val.1 Z.val.2)).mp hhom
+    (cancel_mono ((Y).reducedIrreducibleComponentι Z.val.val Z.val.property)).mp hhom
   have hpq'' : p = q := Subtype.ext hpq'
   cases hpq''
   rfl
@@ -88,32 +88,32 @@ theorem frobeniusFixedComponentPointMap_surjective
     Function.Surjective (frobeniusFixedComponentPointMap k Ω X m) := by
   intro p
   obtain ⟨⟨Z, s⟩, hs⟩ := @reducedComponentHomMap_surjective Ω _ Y hY hdom p.val
-  change s ≫ (Y).reducedIrreducibleComponentι Z.1 Z.2 = p.val at hs
-  have hxZ : p.val default ∈ Z.1 := by
+  change s ≫ (Y).reducedIrreducibleComponentι Z.val Z.property = p.val at hs
+  have hxZ : p.val default ∈ Z.val := by
     rw [← hs]
     exact Eq.mp
       (congrArg (fun S : Set Y =>
-        (s ≫ (Y).reducedIrreducibleComponentι Z.1 Z.2) default ∈ S)
-        (range_reducedIrreducibleComponentι Y Z.1 Z.2)) ⟨s default, rfl⟩
-  have hxW : p.val default ∈ (irreducibleComponentsIsoEquiv e Z).1 := by
+        (s ≫ (Y).reducedIrreducibleComponentι Z.val Z.property) default ∈ S)
+        (range_reducedIrreducibleComponentι Y Z.val Z.property)) ⟨s default, rfl⟩
+  have hxW : p.val default ∈ (irreducibleComponentsIsoEquiv e Z).val := by
     rw [← constantBaseChangeFrobenius_pow_component_image k Ω X m Z]
     exact ⟨p.val default, hxZ, congrArg (fun a : Spec (CommRingCat.of Ω) ⟶ Y => a default)
       p.property.2⟩
   have hZ : irreducibleComponentsIsoEquiv e Z = Z :=
     @irreducibleComponents_eq_of_mem Y hY hdom
       (irreducibleComponentsIsoEquiv e Z) Z (p.val default) hxW hxZ
-  have hsbase : s ≫ ((Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ g) = 𝟙 _ := by
+  have hsbase : s ≫ ((Y).reducedIrreducibleComponentι Z.val Z.property ≫ g) = 𝟙 _ := by
     rw [← Category.assoc, hs]
     exact p.property.1
   have hsfix : s ≫ constantBaseChangeFrobeniusFixedComponent k Ω X m Z hZ = s := by
-    apply (cancel_mono ((Y).reducedIrreducibleComponentι Z.1 Z.2)).mp
+    apply (cancel_mono ((Y).reducedIrreducibleComponentι Z.val Z.property)).mp
     calc
-      _ = s ≫ ((Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ v) := by
+      _ = s ≫ ((Y).reducedIrreducibleComponentι Z.val Z.property ≫ v) := by
         rw [Category.assoc, constantBaseChangeFrobeniusFixedComponent_ι]
-      _ = (s ≫ (Y).reducedIrreducibleComponentι Z.1 Z.2) ≫ v := (Category.assoc _ _ _).symm
+      _ = (s ≫ (Y).reducedIrreducibleComponentι Z.val Z.property) ≫ v := (Category.assoc _ _ _).symm
       _ = p.val ≫ v := congrArg (fun a => a ≫ v) hs
       _ = p.val := p.property.2
-      _ = s ≫ (Y).reducedIrreducibleComponentι Z.1 Z.2 := hs.symm
+      _ = s ≫ (Y).reducedIrreducibleComponentι Z.val Z.property := hs.symm
   exact ⟨⟨⟨Z, hZ⟩, ⟨s, hsbase, hsfix⟩⟩, Subtype.ext hs⟩
 
 /-- The original geometric fixed-point type is exactly the actual
@@ -121,8 +121,8 @@ disjoint union of the original fixed points on the fixed components. -/
 def frobeniusFixedComponentPointEquiv
     [hY : IsLocallyNoetherian Y] (hdom : ∀ x : Y, IsDomain ((Y).presheaf.stalk x)) :
     (Σ Z : {Z : irreducibleComponents Y // irreducibleComponentsIsoEquiv e Z = Z},
-      {s : Spec (CommRingCat.of Ω) ⟶ (Y).reducedIrreducibleComponent Z.val.1 Z.val.2 //
-        s ≫ ((Y).reducedIrreducibleComponentι Z.val.1 Z.val.2 ≫ g) = 𝟙 _ ∧
+      {s : Spec (CommRingCat.of Ω) ⟶ (Y).reducedIrreducibleComponent Z.val.val Z.val.property //
+        s ≫ ((Y).reducedIrreducibleComponentι Z.val.val Z.val.property ≫ g) = 𝟙 _ ∧
           s ≫ constantBaseChangeFrobeniusFixedComponent k Ω X m Z.val Z.property = s}) ≃
       {p : Spec (CommRingCat.of Ω) ⟶ Y // p ≫ g = 𝟙 _ ∧ p ≫ v = p} :=
   Equiv.ofBijective (frobeniusFixedComponentPointMap k Ω X m)

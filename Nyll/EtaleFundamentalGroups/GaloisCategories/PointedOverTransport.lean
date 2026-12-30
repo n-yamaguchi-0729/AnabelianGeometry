@@ -34,18 +34,18 @@ variable {X : C} (x : F.obj X) (g : Aut F)
 /-- Transport fibers along a fiber-functor automorphism. -/
 def fiberOverOrbitEquiv (U : Over X) :
     (fiberOver F x).obj U ≃ (fiberOver F (g • x)).obj U where
-  toFun z := ⟨g • z.1, by
-    exact ((mulAction_naturality F g U.hom z.1).symm).trans
-      (congrArg (g • ·) z.2)⟩
-  invFun z := ⟨g⁻¹ • z.1, by
-    exact ((mulAction_naturality F g⁻¹ U.hom z.1).symm).trans
-      ((congrArg (g⁻¹ • ·) z.2).trans (inv_smul_smul g x))⟩
+  toFun z := ⟨g • z.val, by
+    exact ((mulAction_naturality F g U.hom z.val).symm).trans
+      (congrArg (g • ·) z.property)⟩
+  invFun z := ⟨g⁻¹ • z.val, by
+    exact ((mulAction_naturality F g⁻¹ U.hom z.val).symm).trans
+      ((congrArg (g⁻¹ • ·) z.property).trans (inv_smul_smul g x))⟩
   left_inv z := by
     apply Subtype.ext
-    exact inv_smul_smul g z.1
+    exact inv_smul_smul g z.val
   right_inv z := by
     apply Subtype.ext
-    exact smul_inv_smul g z.1
+    exact smul_inv_smul g z.val
 
 /-- Transport in the actual fibers of objects over a cover. -/
 def fiberOverOrbitIso : fiberOver F x ≅ fiberOver F (g • x) :=
@@ -55,14 +55,14 @@ def fiberOverOrbitIso : fiberOver F x ≅ fiberOver F (g • x) :=
       apply FintypeCat.hom_ext
       intro z
       apply Subtype.ext
-      exact mulAction_naturality F g f.left z.1)
+      exact mulAction_naturality F g f.left z.val)
 
 /-- Conjugation sends the stabilizer of a point into the stabilizer of its translate. -/
 def orbitStabilizerConjugate (a : MulAction.stabilizer (Aut F) x) :
     MulAction.stabilizer (Aut F) (g • x) :=
-  ⟨g * a.1 * g⁻¹, by
-    change (g * a.1 * g⁻¹) • (g • x) = g • x
-    rw [mul_smul, mul_smul, inv_smul_smul, a.2]⟩
+  ⟨g * a.val * g⁻¹, by
+    change (g * a.val * g⁻¹) • (g • x) = g • x
+    rw [mul_smul, mul_smul, inv_smul_smul, a.property]⟩
 
 omit [PreGaloisCategory C] [FiberFunctor F] in
 /-- Fiber transport acts on restricted automorphisms by actual conjugation. -/
@@ -75,7 +75,7 @@ theorem fiberOverOrbitIso_conj_restrict
   apply Iso.ext
   ext U z
   apply Subtype.ext
-  change g • (a.1 • (g⁻¹ • z.1)) = (g * a.1 * g⁻¹) • z.1
+  change g • (a.val • (g⁻¹ • z.val)) = (g * a.val * g⁻¹) • z.val
   rw [mul_smul, mul_smul]
 
 /-- The established stabilizer identification intertwines fiber transport

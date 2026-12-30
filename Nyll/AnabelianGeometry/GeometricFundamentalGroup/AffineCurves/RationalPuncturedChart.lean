@@ -14,89 +14,75 @@ public import Nyll.AlgebraicCurves.Places.Rational.Classification
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
-/-!
-# The affine chart obtained by removing infinity
+import Nyll.AlgebraicCurves.Models.Charts.ProperOpenAffine
 
-Affineness is obtained from the proved finite-coordinate construction for pointed proper curves.
-The actual image of the section ring in the function field is then identified with the
-intersection of the finite valuation rings, hence with the polynomial ring. Both steps are
-proved for the given open subset, rather than supplied as comparison assumptions.
--/
+/-! # Recover an affine chart from the places on its domain -/
 
 @[expose] public section
 
-noncomputable section
-
-open CategoryTheory AlgebraicGeometry AlgebraicCurve NeronModelInfra
+open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open scoped Polynomial
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
 universe u
 
-/-- The complement of a degree-one closed point on a smooth proper curve model is affine. -/
-theorem isAffineOpen_complement_of_degree_one
+/-- The complement of a closed point on a smooth proper curve model is affine. -/
+theorem isAffineOpen_complement_closedPoint
     {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
-    (M : CurveModel K F) (x : closedPoints M.C) (hx : (M.placeOfPoint x).deg = 1)
-    (U : M.C.Opens) (hU : (U : Set M.C) = {x.1}ᶜ) : IsAffineOpen U := by
-  obtain ⟨pt, hpt, hpoint⟩ :=
-    M.exists_comp_toBase_eq_id_and_base_closedPoint_eq_of_deg_eq_one x hx
-  have geom : GeometricallyIntegral M.toBase := geometricallyIntegral_of_isAlgClosed M.toBase
-  let ε : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase := ⟨pt, hpt⟩
-  obtain ⟨d, _, _⟩ := SmoothProperCurve.exists_finiteMapData_le_isUnit K M.toBase ε 0
-  have hrange : Set.range pt.base = {x.1} := by
-    apply Set.ext
-    intro y
-    constructor
-    · rintro ⟨z, rfl⟩
-      rw [Subsingleton.elim z (IsLocalRing.closedPoint K), hpoint]
-      exact Set.mem_singleton _
-    · intro hy
-      exact ⟨IsLocalRing.closedPoint K, hpoint.trans (Set.mem_singleton_iff.mp hy).symm⟩
-  have heq : U = d.U := by
-    apply SetLike.coe_injective
-    rw [hU, d.coe_U_eq_compl]
-    change {x.1}ᶜ = (Set.range pt.base)ᶜ
-    rw [hrange]
-  rw [heq]
-  exact d.isAffineOpen_U
+    (M : CurveModel K F) (x : closedPoints M.C)
+    (U : M.C.Opens) (hU : (U : Set M.C) = {x.val}ᶜ) : IsAffineOpen U := by
+  have : Nonempty U := by
+    refine ⟨⟨genericPoint M.C, ?_⟩⟩
+    rw [← SetLike.mem_coe, hU, Set.mem_compl_singleton_iff]
+    exact (M.closed_ne_generic x).symm
+  apply isAffineOpen_of_ne_top_of_isAlgClosed M.toBase U
+  intro eq
+  have mem : x.val ∈ U := eq.symm ▸ TopologicalSpace.Opens.mem_top _
+  rw [← SetLike.mem_coe, hU, Set.mem_compl_singleton_iff] at mem
+  exact mem rfl
 
-open AlgebraicCurves.Models.Proofs
-open CurveModel_range_sections_eq_map_eval2_polyPart_invPolyPart_of_coe_eq_compl
-open AlgebraicCurve.S1c Classical in
+/-- An affine open whose regular functions agree with the image of an
+injective coordinate map is the spectrum of that coordinate ring. -/
+theorem affineChartOfPlaceTest {K F A : Type u} [Field K] [Field F] [Algebra K F] [CommRing A]
+    (M : CurveModel K F) (U : M.C.Opens) [Nonempty U] (aff : IsAffineOpen U)
+    (p : A →+* F) (inj : Function.Injective p)
+    (test : ∀ g, (∀ w, (M.placeEquiv.symm w).val ∈ U → g ∈ w.toValuationSubring) ↔
+      g ∈ p.range) : Nonempty (U.toScheme ≅ Spec (.of A)) := by
+  let f := M.ffEquiv.symm.toRingHom.comp (algebraMap Γ(M.C, U) M.C.functionField)
+  have hf : Function.Injective f :=
+    M.ffEquiv.symm.injective.comp (M.C.germToFunctionField_injective U)
+  have eq : f.range = p.range := Subring.ext fun g => (M.mem_sectionRange_iff U g).trans (test g)
+  let left := RingEquiv.ofBijective f.rangeRestrict
+    ⟨fun _ _ h => hf (congrArg Subtype.val h), f.rangeRestrict_surjective⟩
+  let right := RingEquiv.ofBijective p.rangeRestrict
+    ⟨fun _ _ h => inj (congrArg Subtype.val h), p.rangeRestrict_surjective⟩
+  let e := (left.trans (RingEquiv.subringCongr eq)).trans right.symm
+  exact ⟨aff.isoSpec ≪≫ Scheme.Spec.mapIso e.symm.toCommRingCatIso.op⟩
+
+open Classical in
 /-- Removing the point at infinity from any proper rational curve model gives the actual
 affine line as a scheme. No affine-chart or coordinate-ring isomorphism is assumed. -/
 theorem nonempty_affineLine_iso_of_complement_infinity
     {K : Type u} [Field K] [IsAlgClosed K] (M : CurveModel K (RatFunc K))
     (U : M.C.Opens)
-    (hU : (U : Set M.C) = {(M.placeEquiv.symm (RationalFunctionField.placeInfty K)).1}ᶜ) :
+    (hU : (U : Set M.C) = {(M.placeEquiv.symm (RationalFunctionField.placeInfty K)).val}ᶜ) :
     Nonempty (U.toScheme ≅ Spec (.of K[X])) := by
   classical
-  have haff : IsAffineOpen U := isAffineOpen_complement_of_degree_one M _
-    (by rw [← CurveModel.placeEquiv_apply, Equiv.apply_symm_apply]
-        exact RationalFunctionField.deg_placeInfty K) U hU
+  have haff : IsAffineOpen U := isAffineOpen_complement_closedPoint M _ U hU
   have inhabited : Nonempty U := by
-    refine ⟨⟨(M.placeEquiv.symm (RationalFunctionField.placeOfPoint K 0)).1, ?_⟩⟩
+    refine ⟨⟨(M.placeEquiv.symm (RationalFunctionField.placeOfPoint K 0)).val, ?_⟩⟩
     rw [← SetLike.mem_coe, hU, Set.mem_compl_singleton_iff]
     intro heq
     exact RationalFunctionField.placeOfPoint_ne_placeInfty K 0
       (M.placeEquiv.symm.injective (Subtype.ext heq))
-  let f : Γ(M.C, U) →+* RatFunc K :=
-    M.ffEquiv.symm.toRingHom.comp (algebraMap Γ(M.C, U) M.C.functionField)
-  have hf : Function.Injective f :=
-    M.ffEquiv.symm.injective.comp (M.C.germToFunctionField_injective U)
-  have hr : f.range = (algebraMap K[X] (RatFunc K)).range := by
-    rw [show f.range = _ from range_sections_eq_iInf K M U haff,
-      ← map_polyPart_eq_range_algebraMap K, ← iInf_ne_placeInfty_eq K]
-    exact iInf_congr fun v => iInf_congr_Prop
-      (coe_placeEquiv_symm_mem_iff_ne K M U _ hU v) (fun _ => rfl)
-  let ef : Γ(M.C, U) ≃+* f.range := RingEquiv.ofBijective f.rangeRestrict
-    ⟨fun a b h => hf (congrArg Subtype.val h), f.rangeRestrict_surjective⟩
-  let p : K[X] →+* RatFunc K := algebraMap K[X] (RatFunc K)
-  let ep : K[X] ≃+* p.range := RingEquiv.ofBijective p.rangeRestrict
-    ⟨fun a b h => IsFractionRing.injective K[X] (RatFunc K) (congrArg Subtype.val h),
-      p.rangeRestrict_surjective⟩
-  let e : Γ(M.C, U) ≃+* K[X] := (ef.trans (RingEquiv.subringCongr hr)).trans ep.symm
-  exact ⟨haff.isoSpec ≪≫ Scheme.Spec.mapIso e.symm.toCommRingCatIso.op⟩
+  apply affineChartOfPlaceTest M U haff (algebraMap K[X] (RatFunc K))
+    (RatFunc.algebraMap_injective K)
+  intro g
+  have inj : Function.Injective (fun w => (M.placeEquiv.symm w).val) :=
+    fun _ _ h => M.placeEquiv.symm.injective (Subtype.ext h)
+  simp only [← SetLike.mem_coe, hU, Set.mem_compl_singleton_iff]
+  refine Iff.trans ?_ (CurveModel.polynomialCriterion g)
+  exact forall_congr' fun w => imp_congr (not_congr inj.eq_iff) Iff.rfl
 
 end AnabelianGeometry.GeometricFundamentalGroup

@@ -1,16 +1,10 @@
+module
+
 /-
-Copyright (c) 2024 Thomas Browning. All rights reserved.
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Thomas Browning, Naganori Yamaguchi (assisted by OpenAI Codex)
-
-Adapted from Ideal.map_stabilizer_of_surjective and Ideal.map_inertia_of_surjective:
-https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/RingTheory/Invariant/Basic.lean#L486-L532
-The finite-kernel calls are replaced by the existing profinite transitivity
-and quotient-action surjectivity owners, with a separate quotient scope.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-
-module
 
 public import Mathlib.RingTheory.Invariant.Basic
 public import Mathlib.RingTheory.Invariant.Profinite
@@ -65,26 +59,26 @@ private theorem exists_inertia_correction_of_profinite
     (g : stabilizer G q)
     (hg : ∀ x : R, (g : G) • algebraMap R S x - algebraMap R S x ∈ q) :
     ∃ h : H, (h : G)⁻¹ * (g : G) ∈ q.inertia G := by
-  let φ : (S ⧸ q) ≃ₐ[R ⧸ p] (S ⧸ q) :=
-    { toRingEquiv := (Ideal.Quotient.stabilizerHom q (q.under ℤ) G g).toRingEquiv
-      commutes' x := by
-        obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-        have hx := hg x
-        rw [← Ideal.Quotient.eq] at hx
-        change (Ideal.Quotient.stabilizerHom q (q.under ℤ) G g)
-            (algebraMap (R ⧸ p) (S ⧸ q) (Ideal.Quotient.mk p x)) =
-          algebraMap (R ⧸ p) (S ⧸ q) (Ideal.Quotient.mk p x)
-        rw [Ideal.Quotient.algebraMap_mk_of_liesOver,
-          Ideal.Quotient.stabilizerHom_apply]
-        exact hx }
-  obtain ⟨h, hh⟩ := Ideal.Quotient.stabilizerHom_surjective_of_profinite (G := H) p q φ
-  let v : stabilizer G q := ⟨(h.val : G), h.property⟩⁻¹ * g
-  refine ⟨h.val, ?_⟩
-  change (v : G) ∈ q.inertia G
-  rw [Ideal.coe_mem_inertia, ← Ideal.Quotient.ker_stabilizerHom q (q.under ℤ) G,
-    MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
-  rw [AlgEquiv.ext_iff] at hh ⊢
-  exact hh
+  let res := Ideal.Quotient.stabilizerHom q (q.under ℤ) G g
+  have linear (z : R ⧸ p) :
+      res (algebraMap (R ⧸ p) (S ⧸ q) z) = algebraMap (R ⧸ p) (S ⧸ q) z := by
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
+    rw [Ideal.Quotient.algebraMap_mk_of_liesOver]
+    exact Ideal.Quotient.eq.mpr (hg x)
+  let action : (S ⧸ q) ≃ₐ[R ⧸ p] (S ⧸ q) :=
+    AlgEquiv.ofCommutes res.toRingEquiv linear
+  obtain ⟨u, hu⟩ := Ideal.Quotient.stabilizerHom_surjective_of_profinite (G := H) p q action
+  let h : G := u.val
+  have agrees (x : S) : (g : G) • x - h • x ∈ q :=
+    Ideal.Quotient.eq.mp (congrArg (fun a : (S ⧸ q) ≃ₐ[R ⧸ p] (S ⧸ q) =>
+      a (Ideal.Quotient.mk q x)) hu.symm)
+  have stable : h • q = q := u.property
+  refine ⟨u.val, fun x => ?_⟩
+  have diff : (g : G) • x - h • x ∈ h • q := by rw [stable]; exact agrees x
+  rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, smul_sub, inv_smul_smul] at diff
+  change (h⁻¹ * (g : G)) • x - x ∈ q
+  rw [mul_smul]
+  exact diff
 
 section Maps
 
@@ -102,26 +96,28 @@ theorem map_stabilizer_of_surjective_of_profinite
     (hf : ∀ g x, algebraMap R S (f g • x) = g • algebraMap R S x) :
     (stabilizer G q).map f = stabilizer G' p := by
   have : SMulCommClass H R S := kernel_smulCommClass f H hf_ker hf
-  apply le_antisymm
-  · rintro _ ⟨g, hg, rfl⟩
-    ext x
-    rw [SetLike.mem_coe, mem_stabilizer_iff] at hg
-    simp_rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, q.over_def p, Ideal.mem_under,
-      ← map_inv, hf, ← Ideal.mem_pointwise_smul_iff_inv_smul_mem, hg]
-  · intro g hg
-    obtain ⟨g, rfl⟩ := hf_surj g
-    have h : (g • q).under R = q.under R := by
-      ext x
-      rw [Ideal.mem_under, Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← hf,
-        ← Ideal.mem_under, ← q.over_def p, map_inv,
-        ← Ideal.mem_pointwise_smul_iff_inv_smul_mem, hg]
-    obtain ⟨g', hg'⟩ :=
-      Algebra.IsInvariant.exists_smul_of_under_eq_of_profinite (G := H) (g • q) q h
-    refine ⟨(g' : G) * g, ?_, ?_⟩
-    · change ((g' : G) * g) • q = q
-      rw [mul_smul]
-      exact hg'.symm
-    · rw [map_mul, show f (g' : G) = 1 from hf_ker g'.property, one_mul]
+  have contraction (g : G) : (g • q).under R = f g • p := by
+    ext r
+    rw [Ideal.mem_under, Ideal.mem_pointwise_smul_iff_inv_smul_mem,
+      Ideal.mem_pointwise_smul_iff_inv_smul_mem, q.over_def p, Ideal.mem_under,
+      ← map_inv, hf]
+  ext y
+  constructor
+  · rintro ⟨g, stable, rfl⟩
+    change f g • p = p
+    exact (contraction g).symm.trans
+      ((congrArg (fun I : Ideal S => I.under R) (show g • q = q from stable)).trans
+        (q.over_def p).symm)
+  · intro stable
+    obtain ⟨g, rfl⟩ := hf_surj y
+    have e := (contraction g).trans ((show f g • p = p from stable).trans (q.over_def p))
+    obtain ⟨h, he⟩ := Algebra.IsInvariant.exists_smul_of_under_eq_of_profinite
+      (G := H) q (g • q) e.symm
+    refine ⟨(h : G)⁻¹ * g, ?_, ?_⟩
+    · change ((h : G)⁻¹ * g) • q = q
+      rw [mul_smul, he]
+      exact inv_smul_smul (h : G) q
+    · rw [map_mul, map_inv, show f (h : G) = 1 from hf_ker h.property, inv_one, one_mul]
 
 /-- The original finite invariant-kernel inertia-image theorem with a
 profinite kernel. Every residue correction is supplied by the existing
@@ -130,25 +126,23 @@ theorem map_inertia_of_surjective_of_profinite
     (hf_surj : Function.Surjective f) (hf_ker : H ≤ f.ker)
     (hf : ∀ g x, algebraMap R S (f g • x) = g • algebraMap R S x) :
     (q.inertia G).map f = p.inertia G' := by
-  have hstab := (map_stabilizer_of_surjective_of_profinite f H p q hf_surj hf_ker hf).ge
   have : SMulCommClass H R S := kernel_smulCommClass f H hf_ker hf
-  apply le_antisymm
-  · rintro _ ⟨g, hg, rfl⟩ x
-    change f g • x - x ∈ p
+  have compare (g : G) (x : R) :
+      f g • x - x ∈ p ↔ g • algebraMap R S x - algebraMap R S x ∈ q := by
     rw [q.over_def p, Ideal.mem_under, map_sub, hf]
-    exact hg (algebraMap R S x)
-  · intro g hg
-    obtain ⟨g, hgq, rfl⟩ := hstab (p.inertia_le_stabilizer hg)
-    let s : stabilizer G q := ⟨g, hgq⟩
-    have hbase : ∀ x : R, (s : G) • algebraMap R S x - algebraMap R S x ∈ q := by
-      intro x
-      have hx : f g • x - x ∈ p := hg x
-      rw [q.over_def p, Ideal.mem_under, map_sub, hf] at hx
-      exact hx
-    obtain ⟨h, hh⟩ := exists_inertia_correction_of_profinite H p q s hbase
-    refine ⟨(h : G)⁻¹ * (s : G), hh, ?_⟩
-    change f ((h : G)⁻¹ * g) = f g
-    rw [map_mul, map_inv, show f (h : G) = 1 from hf_ker h.property, inv_one, one_mul]
+  ext y
+  constructor
+  · rintro ⟨g, inert, rfl⟩ x
+    exact (compare g x).mpr (inert (algebraMap R S x))
+  · intro inert
+    have lift : y ∈ (stabilizer G q).map f := by
+      rw [map_stabilizer_of_surjective_of_profinite f H p q hf_surj hf_ker hf]
+      exact p.inertia_le_stabilizer inert
+    obtain ⟨g, stable, rfl⟩ := lift
+    obtain ⟨u, fixes⟩ := exists_inertia_correction_of_profinite H p q ⟨g, stable⟩
+      (fun x => (compare g x).mp (inert x))
+    refine ⟨(u : G)⁻¹ * g, fixes, ?_⟩
+    rw [map_mul, map_inv, show f (u : G) = 1 from hf_ker u.property, inv_one, one_mul]
 
 end Maps
 

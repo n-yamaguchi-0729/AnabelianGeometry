@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 
 /-!
 # Automorphisms of a Galois cover and of its function field
@@ -51,12 +51,7 @@ noncomputable def finiteEtaleAutOpFunctionFieldMonoidHom
       map_mul' := ?_ }
   · have h := finiteEtaleAutFunctionFieldAlgEquiv_mul_rev Y
       (1 : Aut Y) (1 : Aut Y)
-    let x := finiteEtaleAutFunctionFieldAlgEquiv Y (1 : Aut Y)
-    have hx : x = x * x := by simpa only [one_mul] using h
-    have hone : 1 = x := by
-      simpa [mul_assoc] using
-        congrArg (fun z ↦ x⁻¹ * z) hx
-    exact hone.symm
+    simpa only [MulOpposite.unop_one, one_mul, mul_eq_left] using h.symm
   · intro σ τ
     change finiteEtaleAutFunctionFieldAlgEquiv Y (τ.unop * σ.unop) = _
     exact finiteEtaleAutFunctionFieldAlgEquiv_mul_rev Y τ.unop σ.unop
@@ -93,41 +88,6 @@ theorem finiteEtaleAutOpFunctionFieldMonoidHom_injective
   apply MulOpposite.unop_injective
   apply finiteEtaleAutFunctionFieldAlgEquiv_injective Y
   simpa only [finiteEtaleAutOpFunctionFieldMonoidHom_apply] using h
-
-/-- For a categorical Galois cover, its automorphism group has the degree of
-the induced extension of function fields. -/
-theorem natCard_finiteEtaleAut_eq_finrank_functionField_of_isGalois
-    {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
-    [IsLocallyNoetherian X]
-    (Y : FiniteEtale X) (hY : IsGalois Y) :
-    let : IsGalois Y := hY
-    let : IsIntegral Y.left :=
-      isIntegral_left_of_isConnected_finiteEtale Y
-    let : Algebra X.functionField Y.left.functionField :=
-      finiteEtaleFunctionFieldAlgebra Y
-    Nat.card (Aut Y) =
-      Module.finrank X.functionField Y.left.functionField := by
-  intro sharedOwner1 sharedOwner2 sharedOwner3
-  let : FiniteDimensional X.functionField Y.left.functionField :=
-    finiteDimensional_functionField_of_finiteEtale_isConnected Y
-  let : Algebra.IsSeparable X.functionField Y.left.functionField :=
-    isSeparable_functionField_of_finiteEtale_isConnected Y
-  let Ω := AlgebraicClosure X.functionField
-  let ξ : Spec (.of Ω) ⟶ X := X.genericExtensionMorphism Ω
-  let F := AlgebraicGeometry.FiniteEtale.fiber ξ
-  let a : F.obj Y := Classical.choice inferInstance
-  let e : F.obj Y ≃
-      (Y.left.functionField →ₐ[X.functionField] Ω) :=
-    (AlgebraicGeometry.FiniteEtale.fiberObjEquivHom ξ Y).trans
-      (finiteEtaleGenericHomEquivFunctionFieldAlgHom (Ω := Ω) Y)
-  calc
-    Nat.card (Aut Y) = Nat.card (F.obj Y) :=
-      Nat.card_congr (evaluationEquivOfIsGalois F Y a)
-    _ = Nat.card
-        (Y.left.functionField →ₐ[X.functionField] Ω) := Nat.card_congr e
-    _ = Module.finrank X.functionField Y.left.functionField :=
-      AlgHom.natCard_of_splits X.functionField Y.left.functionField Ω
-        (fun _ ↦ IsAlgClosed.splits _)
 
 /-- A categorical finite-etale Galois cover supplies every automorphism of
 its induced function-field extension. -/

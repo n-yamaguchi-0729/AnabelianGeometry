@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.TameGeneralizedJacobianKernel
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.GeneralizedJacobianRayArtin
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
 public import Nyll.EtaleFundamentalGroups.Inertia.CurveModelSourcePlaceComparison
 
 /-! # The reduced tame boundary Abel–Jacobi map and rational-point Frobenius -/
@@ -26,7 +26,7 @@ open scoped CategoryTheory.MonObj
 
 namespace EtaleFundamentalGroups.Tame
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion Inertia.smoothOpenCurve
 
 variable {k : Type u} [Field k] {C U : Scheme.{u}}

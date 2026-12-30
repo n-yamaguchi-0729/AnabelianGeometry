@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,8 +75,8 @@ theorem exists_originalAbelianSpecialization_of_coefficientComparisons
       inertiaTorsionFreeProjection p
         ((geometricPrimaryGaloisRepresentation E L d₁ x₁ p q).comp l₁)
         (Additive.ofMul (q (AbelianProPQuotient.mk p G₁ z))) = 0) →
-    let S := (ContinuousMonoidHom.toContinuousMonoidHom j).comp
-      (s.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm))
+    let S := (ContinuousMonoidHom.ofClass j).comp
+      (s.comp (ContinuousMonoidHom.ofClass e.symm))
     Function.Surjective S ∧ HasOpenNormalBasisInClass C S.ker ∧
     ∃ d : Q₀ ≃ₜ* AbelianProPQuotient p T,
     let ρ : Representation ℤ_[p] I (Additive (AbelianProPQuotient p T)) :=
@@ -89,7 +89,7 @@ theorem exists_originalAbelianSpecialization_of_coefficientComparisons
   intro hB₁ hB₀ hK S
   let : TotallyDisconnectedSpace (TopologicalAbelianization B₁) := hB₁
   let : TotallyDisconnectedSpace (TopologicalAbelianization B₀) := hB₀
-  let S₀ := s.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  let S₀ := s.comp (ContinuousMonoidHom.ofClass e.symm)
   have hS₀ (z : A₁) : S₀ (e z) = s z := congrArg s (e.symm_apply_apply z)
   have hSK : S.ker = S₀.ker :=
     MonoidHom.ker_comp_of_injective S₀.toMonoidHom j.toMonoidHom j.injective

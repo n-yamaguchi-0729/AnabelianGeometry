@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -99,19 +99,19 @@ theorem abelianProSigmaMap_markedCompleteDVR_fibres_bijective_residueCharZero
   obtain ⟨e, sp, he, hsp⟩ := exists_markedCompleteDVR_abelianSpecialization_residueCharZero
     R c I O hO x y hD i₀ m hDistinct hRange t sigma
   have he' : AbelianProSigmaQuotient.map sigma (fundamentalGroupHom h y) =
-      ContinuousMonoidHom.toContinuousMonoidHom e := by
+      ContinuousMonoidHom.ofClass e := by
     apply AbelianProSigmaQuotient.hom_ext
     intro v
     exact (he v).symm
   refine ⟨he'.symm ▸ e.bijective, ?_⟩
   let w := AbelianProSigmaQuotient.congr sigma (continuousConjAut t)
   let a := AbelianProSigmaQuotient.map sigma (fundamentalGroupHom g x)
-  have hEq : (ContinuousMonoidHom.toContinuousMonoidHom w).comp a =
-      ContinuousMonoidHom.toContinuousMonoidHom (sp.trans e) := by
+  have hEq : (ContinuousMonoidHom.ofClass w).comp a =
+      ContinuousMonoidHom.ofClass (sp.trans e) := by
     apply AbelianProSigmaQuotient.hom_ext
     intro v
     exact (hsp v).symm
-  have hcomp : Function.Bijective ((ContinuousMonoidHom.toContinuousMonoidHom w).comp a) :=
+  have hcomp : Function.Bijective ((ContinuousMonoidHom.ofClass w).comp a) :=
     hEq.symm ▸ (sp.trans e).bijective
   exact (Function.Bijective.of_comp_iff' w.bijective a).mp hcomp
 

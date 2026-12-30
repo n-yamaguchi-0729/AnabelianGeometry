@@ -8,7 +8,7 @@ module
 
 public import Nyll.JacobianVarieties.Generalized.PointedEmptyAffineNeighborhood
 public import Nyll.JacobianVarieties.Generalized.DivisorScalarExtensionSheaf
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 public import Nyll.AlgebraicCurves.Geometry.Descent.FiniteFaithfullyFlat
 public import Nyll.AlgebraicCurves.Geometry.Descent.FppfCoverRepresentation
 public import Nyll.AlgebraicCurves.Geometry.Descent.FaithfullyFlatProperties

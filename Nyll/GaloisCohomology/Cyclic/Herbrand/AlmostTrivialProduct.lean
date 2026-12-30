@@ -43,7 +43,7 @@ private def piTrivialOutsideEquiv {ι : Type*} (B : ι → Type*) [∀ i, Group 
       right_inv := fun f => by
         funext i
         change (if hi : i.val ∈ S then f ⟨i.val, hi⟩ else 1) = f i
-        simp only [i.2, ↓reduceDIte] }
+        simp only [i.property, ↓reduceDIte] }
 
 variable {G ι : Type*} [Group G] [Fintype G] (A : ι → Type*)
     [∀ i, CommGroup (A i)] [∀ i, MulDistribMulAction G (A i)]

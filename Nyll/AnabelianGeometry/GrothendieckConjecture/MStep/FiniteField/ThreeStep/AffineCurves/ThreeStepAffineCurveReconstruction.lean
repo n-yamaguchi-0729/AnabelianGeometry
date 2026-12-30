@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,6 @@ public import Nyll.AlgebraicCurves.Models.Ramification.OpenBoundary
 public import Nyll.AnabelianGeometry.FiniteField.GenusZeroConstantModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIso
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.CompactificationBoundary
@@ -44,7 +43,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ThreeStepCoverConstants
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.NativeThreeStepCoverRepointing
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Scheme reconstruction from original geometric three-step quotients
@@ -162,7 +161,7 @@ theorem exists_schemeIso_of_threeStep_and_source_cover
   let πT := arithmeticFundamentalGroupHom k κ (jT ≫ M.toBase) (xB ≫ B.hom)
   let en := βA.trans (e₀.trans βB.symm)
   let Hn := ProCGroups.FiniteStepSolvableQuotients.preimageOpenSubgroup
-    (ContinuousMonoidHom.toContinuousMonoidHom βA) H
+    (ContinuousMonoidHom.ofClass βA) H
   let : Hn.toSubgroup.Normal := hHAnormal
   obtain ⟨hen, _, htransport⟩ := paired_threeStep_repointing_cover_transport
     πS₀ πT₀ πS πT βA βB hβA hβB e₀ he₀ H
@@ -235,7 +234,7 @@ theorem finiteField_threeStep_affine_scheme_isomorphism
     [IsAffine U] [IsAffine V]
     {ΩS ΩT : Type} [Field ΩS] [Field ΩT] [IsSepClosed ΩS] [IsSepClosed ΩT]
     (xS : Spec (.of ΩS) ⟶ U) (xT : Spec (.of ΩT) ⟶ V)
-    (hhyper : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c U.ι) : ℤ)) :
     let πS := arithmeticFundamentalGroupHom k κ (U.ι ≫ c) xS
     let πT := arithmeticFundamentalGroupHom k κ (V.ι ≫ M.toBase) xT
@@ -340,16 +339,8 @@ theorem finiteField_threeStep_affine_scheme_isomorphism
     let jκ := coefficientModelMap b c U.ι
     have hrange : Set.range jκ = Set.range W.ι := by
       let sq := coefficientBaseChange_isPullback b c U.ι
-      have hv : sq.isoPullback.hom ≫ Limits.pullback.fst pr U.ι = jκ :=
-        sq.isoPullback_hom_fst
-      rw [← hv]
-      change Set.range ((Limits.pullback.fst pr U.ι) ∘ sq.isoPullback.hom) = _
-      have hsurj : Function.Surjective sq.isoPullback.hom :=
-        sq.isoPullback.hom.homeomorph.surjective
-      rw [Set.range_comp, Set.range_eq_univ.mpr hsurj,
-        Set.image_univ, Scheme.Pullback.range_fst, Scheme.Opens.range_ι,
-        Scheme.Opens.range_ι]
-      rfl
+      simpa only [Set.preimage_univ, Set.image_univ, Scheme.Opens.range_ι] using!
+        (Scheme.image_preimage_eq_of_isPullback sq.flip Set.univ)
     have hplaces : Mκ.openBoundaryPlaces jκ = Mκ.openBoundaryPlaces W.ι := by
       ext w
       change (Mκ.placeEquiv.symm w).val ∉ Set.range jκ ↔
@@ -359,7 +350,7 @@ theorem finiteField_threeStep_affine_scheme_isomorphism
         Nat.card (Mκ.openBoundaryPlaces W.ι) := by
       rw [← hplaces]
       exact Nat.card_congr (geometricBoundaryPointEquiv_baseChangeBoundaryPlaces k κ c U.ι)
-    have hg : geometricGenus k c = genusFF κ Cκ.functionField :=
+    have hg : SmoothProperCurve.geometricGenus k c = genusFF κ Cκ.functionField :=
       geometricGenus_eq_genusFF_coefficientPullback k κ c
     have hsmall : Nat.card (Mκ.openBoundaryPlaces W.ι) ≤ 2 := by omega
     have hhyperκ : 0 < 2 * (genusFF κ Cκ.functionField : ℤ) - 2 +
@@ -484,10 +475,10 @@ theorem finiteField_threeStep_smoothAffine_scheme_isomorphism
     have h := arithmeticThreeStepCongr_over_base πX πU aX haX (βX.symm z)
     rw [ContinuousMulEquiv.apply_symm_apply] at h
     exact h.symm
-  have hh : 0 < 2 * (geometricGenus k M.toBase : ℤ) - 2 +
+  have hh : 0 < 2 * (SmoothProperCurve.geometricGenus k M.toBase : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ M.toBase j) : ℤ) :=
     (geometricallyHyperbolicAffine_iff k κ M.toBase j).mp (hjBase.symm ▸ hhyper)
-  have hU : 0 < 2 * (geometricGenus k M.toBase : ℤ) - 2 +
+  have hU : 0 < 2 * (SmoothProperCurve.geometricGenus k M.toBase : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ M.toBase U.ι) : ℤ) := by
     have hRange : Set.range U.ι = Set.range j := by
       rw [Scheme.Opens.range_ι]

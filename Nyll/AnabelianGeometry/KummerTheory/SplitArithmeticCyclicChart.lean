@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,7 +25,7 @@ open scoped RatFunc
 namespace AnabelianGeometry.KummerTheory
 
 attribute [local instance] Classical.decEq MvPolynomial.gradedAlgebra Polynomial.algebra
-  projectiveSpace_isIntegral rationalConfigurationOriginalFieldAlgebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj rationalConfigurationOriginalFieldAlgebra
 
 /-- The original arithmetic normalization has the literal split cover chart
 supplied by the chosen finite roots, with every label and the power map retained. -/

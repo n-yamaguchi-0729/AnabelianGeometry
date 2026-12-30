@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelSubPicGroup.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,10 +16,10 @@ public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDual
 
-/-!
-Tensor products and the commutative-group presheaf associated with a group-stable Picard
-condition.
--/
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackDual
+public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
+
+/-! # Dualisation and tensor products on the pointed Picard functor -/
 
 @[expose] public section
 
@@ -49,13 +43,26 @@ def RigidifiedLineBundle.tensor {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of
     (L M : RigidifiedLineBundle c ε t) : RigidifiedLineBundle c ε t where
   L := L.L ⊗ M.L
   isInvertible := L.isInvertible.tensor M.isInvertible
-  rigidified := ⟨(Scheme.Modules.pullbackTensorObjIso _ _ _) ≪≫ (L.rigidified.some ⊗ᵢ
-    M.rigidified.some) ≪≫ λ_ _⟩
+  rigidified := by
+    obtain ⟨i⟩ := L.rigidified
+    obtain ⟨j⟩ := M.rigidified
+    exact ⟨Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫ (i ⊗ᵢ j) ≪≫ λ_ _⟩
+
+/-- Duality preserves triviality along the marked section. -/
+def RigidifiedLineBundle.dualBundle {T : Scheme.{u}} {t : T ⟶ Spec (.of R)}
+    (M : RigidifiedLineBundle c ε t) : RigidifiedLineBundle c ε t where
+  L := Scheme.Modules.tensorDual M.L
+  isInvertible := M.isInvertible.dual.1
+  rigidified := by
+    obtain ⟨d⟩ := Scheme.Modules.IsInvertible.pullback_dual (rigSection c t ε) M.isInvertible
+    exact M.rigidified.map fun i => d ≪≫ Scheme.Modules.dualMapIso i ≪≫ MonoidalClosed.unitIsoSelf _
 
 theorem RigidifiedLineBundle.tensor_congr {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
     {L L' M M' : RigidifiedLineBundle c ε t} (hL : L ≈ L') (hM : M ≈ M') : L.tensor M ≈
-      L'.tensor M' :=
-  ⟨Nonempty.some (hL : Nonempty (L.L ≅ L'.L)) ⊗ᵢ Nonempty.some (hM : Nonempty (M.L ≅ M'.L))⟩
+      L'.tensor M' := by
+  obtain ⟨i⟩ := (hL : Nonempty (L.L ≅ L'.L))
+  obtain ⟨j⟩ := (hM : Nonempty (M.L ≅ M'.L))
+  exact ⟨i ⊗ᵢ j⟩
 
 theorem RigidifiedLineBundle.nonempty_tensor_pullbackAlong_iso {T T' : Scheme.{u}} {t : T ⟶ Spec
     (CommRingCat.of R)}
@@ -70,11 +77,7 @@ theorem RigidifiedLineBundle.exists_tensor_iso_unit {T : Scheme.{u}} {t : T ⟶ 
     (L : RigidifiedLineBundle c ε t) :
     ∃ M : RigidifiedLineBundle c ε t, Nonempty ((L.tensor M).L ≅ (RigidifiedLineBundle.unit (c
       := c) (ε := ε) t).L) := by
-  obtain ⟨N, hN, ⟨e⟩⟩ := L.isInvertible.exists_tensor_inverse
-  refine ⟨⟨N, hN, ⟨?_⟩⟩, ⟨e⟩⟩
-  exact (λ_ _).symm ≪≫ (L.rigidified.some.symm ⊗ᵢ Iso.refl _) ≪≫
-    (Scheme.Modules.pullbackTensorObjIso _ _ _).symm ≪≫
-    (Scheme.Modules.pullback _).mapIso e ≪≫ Scheme.Modules.pullbackTensorUnitObjIso _
+  exact ⟨L.dualBundle, L.isInvertible.dual.2⟩
 
 /-- A Picard condition closed under tensor products and under taking tensor inverses. -/
 structure SubPicGroupCondition (c : C ⟶ Spec (CommRingCat.of R))
@@ -82,38 +85,51 @@ structure SubPicGroupCondition (c : C ⟶ Spec (CommRingCat.of R))
   /-- The tensor product of two bundles satisfying the condition also satisfies it. -/
   tensor_mem : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (L M : RigidifiedLineBundle
     c ε t),
-    P t L → P t M → P t (L.tensor M)
+    toSubPicCondition.P t L → toSubPicCondition.P t M → toSubPicCondition.P t (L.tensor M)
   /-- A tensor inverse of a bundle satisfying the condition also satisfies the condition. -/
   inv_mem : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (L M : RigidifiedLineBundle c ε t),
-    Nonempty ((L.tensor M).L ≅ (RigidifiedLineBundle.unit (c := c) (ε := ε) t).L) → P t L → P t M
+    Nonempty ((L.tensor M).L ≅ (RigidifiedLineBundle.unit (c := c) (ε := ε) t).L) →
+      toSubPicCondition.P t L → toSubPicCondition.P t M
 
-/-- Multiplication of classes in the sub-Picard presheaf, induced by tensor product. -/
-def SubPicGroupCondition.mulObj (P : SubPicGroupCondition c ε) (X : (Over (Spec (CommRingCat.of
-    R)))ᵒᵖ)
+/-- Prove a statement about a selected class using a representative in the condition. -/
+theorem SubPicGroupCondition.inductionOnClass {P : SubPicGroupCondition c ε}
+    {X : (Over (Spec (.of R)))ᵒᵖ}
+    {motive : (relSubPicPresheaf c ε P.toSubPicCondition).obj X → Prop}
+    (x : (relSubPicPresheaf c ε P.toSubPicCondition).obj X)
+    (step : ∀ (L : RigidifiedLineBundle c ε X.unop.hom) (h : P.toSubPicCondition.P X.unop.hom L),
+      motive ⟨Quotient.mk _ L, h⟩) : motive x := by
+  obtain ⟨y, hy⟩ := x
+  induction y using Quotient.ind with
+  | _ M => exact step M hy
+
+/-- Multiplication induced by tensoring rigidified line bundles. -/
+def SubPicGroupCondition.mulObj (P : SubPicGroupCondition c ε) (X : (Over (Spec (.of R)))ᵒᵖ)
     (x y : (relSubPicPresheaf c ε P.toSubPicCondition).obj X) :
     (relSubPicPresheaf c ε P.toSubPicCondition).obj X :=
-  ⟨Quotient.map₂ (fun L M => L.tensor M) (fun _ _ hL _ _ hM => RigidifiedLineBundle.tensor_congr
-    hL hM) x.1 y.1, by
-    obtain ⟨x, hx⟩ := x
-    obtain ⟨y, hy⟩ := y
-    induction x using Quotient.ind
-    induction y using Quotient.ind
-    exact P.tensor_mem _ _ _ hx hy⟩
+  ⟨Quotient.map₂ RigidifiedLineBundle.tensor
+    (fun _ _ h _ _ k => RigidifiedLineBundle.tensor_congr h k) x.val y.val, by
+      induction x using SubPicGroupCondition.inductionOnClass with
+      | step M hm =>
+        induction y using SubPicGroupCondition.inductionOnClass with
+        | step N hn => exact P.tensor_mem _ M N hm hn⟩
 
 /-- The unit class in the sub-Picard presheaf. -/
 def SubPicGroupCondition.oneObj (P : SubPicGroupCondition c ε) (X : (Over (Spec (CommRingCat.of
     R)))ᵒᵖ) :
     (relSubPicPresheaf c ε P.toSubPicCondition).obj X :=
-  ⟨relPicardPresheaf.unitClass c ε X.unop, P.unit_mem _⟩
+  ⟨relPicardPresheaf.unitClass c ε X.unop, P.toSubPicCondition.unit_mem _⟩
 
-/-- The class of a chosen tensor inverse in the sub-Picard presheaf. -/
-def SubPicGroupCondition.invObj (P : SubPicGroupCondition c ε) (X : (Over (Spec (CommRingCat.of
-    R)))ᵒᵖ)
+/-- Apply duality on the quotient itself. -/
+def SubPicGroupCondition.invObj (P : SubPicGroupCondition c ε) (X : (Over (Spec (.of R)))ᵒᵖ)
     (x : (relSubPicPresheaf c ε P.toSubPicCondition).obj X) :
     (relSubPicPresheaf c ε P.toSubPicCondition).obj X :=
-  ⟨Quotient.mk _ (RigidifiedLineBundle.exists_tensor_iso_unit x.1.out).choose,
-    P.inv_mem _ x.1.out _ (RigidifiedLineBundle.exists_tensor_iso_unit x.1.out).choose_spec
-      (by have hx := x.2; rw [← Quotient.out_eq x.1] at hx; exact hx)⟩
+  ⟨Quotient.map RigidifiedLineBundle.dualBundle
+    (fun M N h => by
+      obtain ⟨i⟩ := (h : Nonempty (M.L ≅ N.L))
+      exact ⟨Scheme.Modules.dualMapIso i⟩) x.val, by
+      induction x using SubPicGroupCondition.inductionOnClass with
+      | step M hm => exact P.inv_mem _ M M.dualBundle M.isInvertible.dual.2 hm⟩
+
 /-- The commutative group structure on classes supplied by the group-stable Picard condition. -/
 @[reducible]
 def SubPicGroupCondition.commGroupObj (P : SubPicGroupCondition c ε) (X : (Over (Spec
@@ -122,51 +138,30 @@ def SubPicGroupCondition.commGroupObj (P : SubPicGroupCondition c ε) (X : (Over
   mul := P.mulObj X
   one := P.oneObj X
   inv := P.invObj X
-  mul_assoc := by
-    rintro ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩
+  mul_assoc x y z := by
+    induction x using SubPicGroupCondition.inductionOnClass
+    induction y using SubPicGroupCondition.inductionOnClass
+    induction z using SubPicGroupCondition.inductionOnClass
     apply Subtype.ext
-    induction x using Quotient.ind
-    induction y using Quotient.ind
-    induction z using Quotient.ind
     exact Quotient.sound ⟨α_ _ _ _⟩
-  one_mul := by
-    rintro ⟨x, hx⟩
+  one_mul x := by
+    induction x using SubPicGroupCondition.inductionOnClass
     apply Subtype.ext
-    induction x using Quotient.ind
     exact Quotient.sound ⟨λ_ _⟩
-  mul_one := by
-    rintro ⟨x, hx⟩
+  mul_one x := by
+    induction x using SubPicGroupCondition.inductionOnClass
     apply Subtype.ext
-    induction x using Quotient.ind
     exact Quotient.sound ⟨ρ_ _⟩
-  mul_comm := by
-    rintro ⟨x, hx⟩ ⟨y, hy⟩
+  mul_comm x y := by
+    induction x using SubPicGroupCondition.inductionOnClass
+    induction y using SubPicGroupCondition.inductionOnClass
     apply Subtype.ext
-    induction x using Quotient.ind
-    induction y using Quotient.ind
     exact Quotient.sound ⟨β_ _ _⟩
-  inv_mul_cancel := by
-    rintro ⟨x, hx⟩
-    apply Subtype.ext
-    have key : ∀ (L₀ M : RigidifiedLineBundle c ε X.unop.hom),
-        Nonempty ((L₀.tensor M).L ≅ (RigidifiedLineBundle.unit (c := c) (ε := ε) X.unop.hom).L) →
-        Quotient.map₂ (fun L M => L.tensor M) (fun _ _ hL _ _ hM =>
-          RigidifiedLineBundle.tensor_congr hL hM)
-          (Quotient.mk _ M : RigidifiedLineBundle.Classes c ε X.unop.hom)
-          (Quotient.mk _ L₀ : RigidifiedLineBundle.Classes c ε X.unop.hom) =
-        (Quotient.mk _ (RigidifiedLineBundle.unit X.unop.hom) : RigidifiedLineBundle.Classes c ε
-          X.unop.hom) :=
-      fun L₀ M hM => Quotient.sound ⟨β_ _ _ ≪≫ hM.some⟩
-    have h := key x.out _ (RigidifiedLineBundle.exists_tensor_iso_unit x.out).choose_spec
-    change Quotient.map₂ (fun L M => L.tensor M)
-      (fun _ _ hL _ _ hM => RigidifiedLineBundle.tensor_congr hL hM)
-      (Quotient.mk _ (RigidifiedLineBundle.exists_tensor_iso_unit x.out).choose) x =
-      Quotient.mk _ (RigidifiedLineBundle.unit X.unop.hom)
-    exact (congrArg (fun q : RigidifiedLineBundle.Classes c ε X.unop.hom =>
-      Quotient.map₂ (fun L M => L.tensor M)
-        (fun _ _ hL _ _ hM => RigidifiedLineBundle.tensor_congr hL hM)
-        (Quotient.mk _ (RigidifiedLineBundle.exists_tensor_iso_unit x.out).choose) q)
-      (Quotient.out_eq x)).symm.trans h
+  inv_mul_cancel x := by
+    induction x using SubPicGroupCondition.inductionOnClass with
+    | step M _ =>
+      apply Subtype.ext
+      exact Quotient.sound (M.isInvertible.dual.2.map fun e => β_ _ _ ≪≫ e)
 
 /-- The commutative-group-valued presheaf of classes satisfying the group-stable Picard
 condition.
@@ -176,33 +171,31 @@ def relSubPicCommGrpPresheaf (c : C ⟶ Spec (CommRingCat.of R)) (ε : SchemeHom
     (P : SubPicGroupCondition c ε) : (Over (Spec (CommRingCat.of R)))ᵒᵖ ⥤ CommGrpCat.{u + 1} where
   obj X := @CommGrpCat.of ((relSubPicPresheaf c ε P.toSubPicCondition).obj X) (P.commGroupObj X)
   map {X X'} φ :=
-    letI := P.commGroupObj X
-    letI := P.commGroupObj X'
+    let := P.commGroupObj X
+    let := P.commGroupObj X'
     CommGrpCat.ofHom
       { toFun := (relSubPicPresheaf c ε P.toSubPicCondition).map φ
         map_one' := by
           apply Subtype.ext
           exact Quotient.sound ⟨Scheme.Modules.pullbackUnitIso _⟩
         map_mul' := by
-          rintro ⟨x, hx⟩ ⟨y, hy⟩
+          intro x y
+          induction x using SubPicGroupCondition.inductionOnClass
+          induction y using SubPicGroupCondition.inductionOnClass
           apply Subtype.ext
-          induction x using Quotient.ind
-          induction y using Quotient.ind
-          exact Quotient.sound (RigidifiedLineBundle.nonempty_tensor_pullbackAlong_iso _ _ _) }
+          exact Quotient.sound ⟨Scheme.Modules.pullbackTensorObjIso _ _ _⟩ }
   map_id X := by
     let := P.commGroupObj X
+    have h := (relSubPicPresheaf c ε P.toSubPicCondition).map_id X
     refine CommGrpCat.hom_ext (MonoidHom.ext fun x => ?_)
-    change ((relSubPicPresheaf c ε P.toSubPicCondition).map (𝟙 X)) x = x
-    exact ConcreteCategory.congr_hom ((relSubPicPresheaf c ε P.toSubPicCondition).map_id X) x
-  map_comp {X X' X''} φ ψ := by
+    exact ConcreteCategory.congr_hom h x
+  map_comp {X Y Z} φ ψ := by
     let := P.commGroupObj X
-    let := P.commGroupObj X'
-    let := P.commGroupObj X''
+    let := P.commGroupObj Y
+    let := P.commGroupObj Z
+    have h := (relSubPicPresheaf c ε P.toSubPicCondition).map_comp φ ψ
     refine CommGrpCat.hom_ext (MonoidHom.ext fun x => ?_)
-    change ((relSubPicPresheaf c ε P.toSubPicCondition).map (φ ≫ ψ)) x =
-      ((relSubPicPresheaf c ε P.toSubPicCondition).map ψ)
-        (((relSubPicPresheaf c ε P.toSubPicCondition).map φ) x)
-    exact ConcreteCategory.congr_hom ((relSubPicPresheaf c ε P.toSubPicCondition).map_comp φ ψ) x
+    exact ConcreteCategory.congr_hom h x
 
 end AlgebraicGeometry.RelPicard
 

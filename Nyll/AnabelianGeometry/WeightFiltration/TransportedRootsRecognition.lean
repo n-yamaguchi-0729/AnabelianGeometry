@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,7 +66,7 @@ theorem transportedRoots_eq_conjugate_boundaryInertia
     (hjU : DenseRange jU)
     (hfield : algebraMap ((Limits.pullback (specMap k κ) (jX ≫ c₀) : Scheme)).functionField
       ((Limits.pullback (specMap k κ) (jX ≫ c₀) : Scheme)).functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (hUbase : jU ≫ M.toBase = Limits.pullback.fst (specMap k κ) (jX ≫ c₀))
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
@@ -110,8 +110,7 @@ theorem transportedRoots_eq_conjugate_boundaryInertia
     (inferInstance : Nonempty (Limits.pullback (specMap k κ) (jX ≫ c₀) : Scheme))
   let : IsIntegral X := isIntegral_of_isOpenImmersion jX
   let G₂ := π₁ᵉᵗ(((Limits.pullback (specMap k κ) (jX ≫ c₀) : Scheme)).genericExtensionMorphism Ω)
-  let econt : G₁ →ₜ* G₂ :=
-    { toMonoidHom := eΔ.toMonoidHom, continuous_toFun := eΔ.continuous_toFun }
+  let econt : G₁ →ₜ* G₂ := ContinuousMonoidHom.ofClass eΔ
   let psi : (primeToRootsSystem κ κ).inverseLimit →ₜ* G₂ := econt.comp f₁
   let I : ClosedSubgroup G₂ :=
     ⟨psi.toMonoidHom.range, psi.continuous_toFun.isClosedMap.isClosed_range⟩

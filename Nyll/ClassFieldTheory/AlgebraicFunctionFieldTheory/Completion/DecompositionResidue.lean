@@ -39,18 +39,18 @@ private theorem valuationCast_coe {u w : Place k L} (h : u = w)
 def decompositionValuationEquiv (w : Place k L) (σ : decompositionGroup (K := K) w) :
     w.toValuationSubring ≃+* w.toValuationSubring :=
   (SemilinearAut.smulValuationSubringEquiv
-    (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w.toValuationSubring).trans
+    (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w.toValuationSubring).trans
       (RingEquiv.cast (R := fun v : Place k L => v.toValuationSubring)
         (decompositionGroup_smul_eq w σ))
 
 @[simp]
 theorem decompositionValuationEquiv_coe (w : Place k L)
     (σ : decompositionGroup (K := K) w) (x : w.toValuationSubring) :
-    ((decompositionValuationEquiv w σ x : w.toValuationSubring) : L) = σ.1 (x : L) := by
+    ((decompositionValuationEquiv w σ x : w.toValuationSubring) : L) = σ.val (x : L) := by
   change ((RingEquiv.cast (R := fun v : Place k L => v.toValuationSubring)
     (decompositionGroup_smul_eq w σ)
     (SemilinearAut.smulValuationSubringEquiv
-      (SemilinearAut.ofAlgAut (σ.1.restrictScalars k)) w.toValuationSubring x) :
+      (SemilinearAut.ofAlgAut (σ.val.restrictScalars k)) w.toValuationSubring x) :
         w.toValuationSubring) : L) = _
   rw [valuationCast_coe]
   rfl
@@ -93,9 +93,9 @@ variable [Algebra.IsIntegral K L]
 /-- A decomposition automorphism acts over the residue field of the place below. -/
 def decompositionResidueAlgEquiv (w : Place k L)
     (σ : decompositionGroup (K := K) w) :
-    w.ResidueField ≃ₐ[(w.restrict K).ResidueField] w.ResidueField where
-  __ := decompositionResidueRingAut (K := K) w σ
-  commutes' x := by
+    w.ResidueField ≃ₐ[(w.restrict K).ResidueField] w.ResidueField :=
+  AlgEquiv.ofCommutes (R := (w.restrict K).ResidueField)
+    (decompositionResidueRingAut (K := K) w σ) fun x => by
     obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
     change decompositionResidueRingAut (K := K) w σ
       (w.restrictResidueMap K (IsLocalRing.residue _ a)) =
@@ -104,7 +104,7 @@ def decompositionResidueAlgEquiv (w : Place k L)
     congr 1
     apply Subtype.ext
     rw [decompositionValuationEquiv_coe, Place.coe_restrictInclusion]
-    exact σ.1.commutes (a : K)
+    exact σ.val.commutes (a : K)
 
 /-- Reduction is a homomorphism from the actual decomposition group to residue automorphisms. -/
 def decompositionResidueAut (w : Place k L) :

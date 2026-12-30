@@ -1,11 +1,13 @@
-# Anthropic FLT sources included in this extract
+# Anthropic FLT source history
 
-[ANTHROPIC_FLT_NOTICE](ANTHROPIC_FLT_NOTICE) and
-[ANTHROPIC_FLT_ATTRIBUTION.md](ANTHROPIC_FLT_ATTRIBUTION.md) preserve
-the upstream documents byte-for-byte, including earlier FLT and Mathlib
-credits. References to “this repository” in those copies mean the upstream
-repository, not this extract. The included local source files are listed below.
+[Upstream notice](ANTHROPIC_FLT_NOTICE) · [Earlier attributions](ANTHROPIC_FLT_ATTRIBUTION.md)
 
-| Included source | Upstream attribution |
+The two upstream documents are preserved byte for byte. Their repository references refer to upstream.
+The links below preserve the [earlier NYLL source map](https://github.com/n-yamaguchi-0729/NYLL/blob/62bbd45d58434d117905b0afd54fd487db8dd101/Nyll/ClassFieldTheory/ANTHROPIC_FLT_SOURCE.md).
+A matching path records the history of a module. Proofs and imports may have changed since this map was compiled.
+
+## Paths in this edition
+
+| NYLL source | Upstream attribution |
 | --- | --- |
 | [Nyll/ClassFieldTheory/AlgebraicFunctionFieldTheory/Fields/RiemannRoch.lean](AlgebraicFunctionFieldTheory/Fields/RiemannRoch.lean) | [S_AlgebraicCurve_stichtenothGenusExists_of_isCurveOver.lean](https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_stichtenothGenusExists_of_isCurveOver.lean) |

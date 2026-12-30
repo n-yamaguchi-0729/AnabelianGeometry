@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -86,8 +86,8 @@ theorem fixedComponent_pointCount_eq_alternatingTrace
     (hZ : Scheme.irreducibleComponentsIsoEquiv
       (inverseArithmeticFrobeniusPowerIso k K X m) Z = Z) :
     let X_K := pullback (X ↘ Spec (CommRingCat.of k)) (Spec.algebraMap k K)
-    let C := X_K.reducedIrreducibleComponent Z.1 Z.2
-    let d := X_K.reducedIrreducibleComponentι Z.1 Z.2 ≫
+    let C := X_K.reducedIrreducibleComponent Z.val Z.property
+    let d := X_K.reducedIrreducibleComponentι Z.val Z.property ≫
       pullback.snd (X ↘ Spec (CommRingCat.of k)) (Spec.algebraMap k K)
     let v := Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
     let count : ℕ := Nat.card {s : Spec (CommRingCat.of K) ⟶ C //

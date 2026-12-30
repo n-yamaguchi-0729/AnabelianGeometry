@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Localization.Submodule
 
 /-!
 # Native subalgebra-prime localization maps with closed coefficient squares
@@ -155,3 +156,66 @@ theorem subalgebraPrimeLocalizationBaseMap_eq_algebraMap
     (Localization.AtPrime (Q.comap S.val.toRingHom))).symm
 
 end SchemeTheory
+
+universe u
+
+/-- The image of a Noetherian subalgebra localized at the contracted maximal
+ideal is a Noetherian local subalgebra with the same units as the ambient ring
+on its elements. -/
+theorem IsLocalRing.exists_subalgebra_coe_eq_isNoetherianRing_isLocalRing_isUnit_iff
+    {A₀ : Type u} [CommRing A₀] {R : Type u} [CommRing R] [IsLocalRing R] [Algebra A₀ R]
+    (T : Subalgebra A₀ R) [IsNoetherianRing ↥T] :
+    ∃ S : Subalgebra A₀ R,
+      (S : Set R) = {x : R | ∃ t ∈ T, ∃ u ∈ T, u ∉ IsLocalRing.maximalIdeal R ∧ x * u = t} ∧
+      IsNoetherianRing ↥S ∧ IsLocalRing ↥S ∧ ∀ x : ↥S, IsUnit x ↔ IsUnit (x : R) := by
+  let fractions : Set R := {x | ∃ u ∈ T, IsUnit u ∧ x * u ∈ T}
+  have includeT {x : R} (h : x ∈ T) : x ∈ fractions :=
+    ⟨1, T.one_mem, isUnit_one, (mul_one x).symm ▸ h⟩
+  let S : Subalgebra A₀ R :=
+    { carrier := fractions
+      algebraMap_mem' := fun a => includeT (T.algebraMap_mem a)
+      zero_mem' := includeT T.zero_mem
+      one_mem' := includeT T.one_mem
+      mul_mem' := by
+        rintro x y ⟨u, hu, iu, xu⟩ ⟨v, hv, iv, yv⟩
+        refine ⟨u * v, T.mul_mem hu hv, iu.mul iv, ?_⟩
+        rw [mul_mul_mul_comm]
+        exact T.mul_mem xu yv
+      add_mem' := by
+        rintro x y ⟨u, hu, iu, xu⟩ ⟨v, hv, iv, yv⟩
+        refine ⟨u * v, T.mul_mem hu hv, iu.mul iv, ?_⟩
+        rw [add_mul, ← mul_assoc x, mul_comm u v, ← mul_assoc y]
+        exact T.add_mem (T.mul_mem xu hv) (T.mul_mem yv hu) }
+  have inc : T ≤ S := fun _ ha => includeT ha
+  have units (x : S) : IsUnit x ↔ IsUnit (x : R) := by
+    refine ⟨fun h => h.map S.val, fun h => ?_⟩
+    obtain ⟨v, hv⟩ := h.exists_right_inv
+    obtain ⟨u, hu, iu, xu⟩ := x.property
+    have inv : v ∈ S := by
+      refine ⟨_, xu, h.mul iu, ?_⟩
+      rw [← mul_assoc, mul_comm v, hv, one_mul]
+      exact hu
+    exact IsUnit.of_mul_eq_one (⟨v, inv⟩ : S) (Subtype.ext hv)
+  let m := (IsLocalRing.maximalIdeal R).comap T.val.toRingHom
+  have : m.IsPrime := Ideal.IsPrime.comap T.val.toRingHom
+  let : Algebra T S := (Subalgebra.inclusion inc).toRingHom.toAlgebra
+  have localize : IsLocalization.AtPrime S m := by
+    refine (isLocalization_iff m.primeCompl S).mpr ⟨?_, ?_, ?_⟩
+    · intro u
+      exact (units _).mpr (IsLocalRing.notMem_maximalIdeal.mp
+        (show ((u : T) : R) ∉ IsLocalRing.maximalIdeal R from u.property))
+    · intro x
+      obtain ⟨u, hu, iu, xu⟩ := x.property
+      let d : m.primeCompl := ⟨⟨u, hu⟩, IsLocalRing.notMem_maximalIdeal.mpr iu⟩
+      exact ⟨(⟨(x : R) * u, xu⟩, d), Subtype.ext rfl⟩
+    · intro a b eq
+      have ab : a = b := Subtype.ext (congrArg S.val eq)
+      exact ⟨1, congrArg (fun y : T => (1 : T) * y) ab⟩
+  refine ⟨S, ?_, IsLocalization.isNoetherianRing m.primeCompl S inferInstance,
+    IsLocalization.AtPrime.isLocalRing S m, units⟩
+  ext x
+  constructor
+  · rintro ⟨u, hu, iu, xu⟩
+    exact ⟨_, xu, u, hu, IsLocalRing.notMem_maximalIdeal.mpr iu, rfl⟩
+  · rintro ⟨_, hx, u, hu, hm, rfl⟩
+    exact ⟨u, hu, IsLocalRing.notMem_maximalIdeal.mp hm, hx⟩

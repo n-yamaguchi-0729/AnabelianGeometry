@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_TwoAffineOpenCover_exists_isPullback_snd_specMap_algebraOfHom.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -37,30 +31,17 @@ theorem
       g' ≫ Limits.pullback.fst c t = Limits.pullback.fst c (Scheme.TwoAffineOpenCover.specMap R
           Γ(T, W)) := by
   intro algebraStructure
-  have key : hW.fromSpec ≫ t = specMap R Γ(T, W) := by
-    have h := IsAffineOpen.SpecMap_appLE_fromSpec t (isAffineOpen_top _) hW (le_top (a := W))
-    rw [IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp] at h
-    change _ = Spec.map (CommRingCat.ofHom ((Scheme.ΓSpecIso (.of R)).inv ≫ t.appLE ⊤ W le_top).hom)
-    rw [CommRingCat.ofHom_hom]
-    exact h.symm
-  let e₁ : Limits.pullback (Limits.pullback.snd c t) hW.fromSpec ≅ Limits.pullback c (specMap R
-      Γ(T, W)) :=
-    pullbackLeftPullbackSndIso c t hW.fromSpec ≪≫ Limits.pullback.congrHom rfl key
-  have h1 : IsPullback (Limits.pullback.fst (Limits.pullback.snd c t) hW.fromSpec)
-      (Limits.pullback.snd (Limits.pullback.snd c t) hW.fromSpec) (Limits.pullback.snd c t)
-          hW.fromSpec :=
-    IsPullback.of_hasPullback _ _
-  refine ⟨e₁.inv ≫ Limits.pullback.fst (Limits.pullback.snd c t) hW.fromSpec, ?_, ?_⟩
-  swap
-  · rw [Category.assoc, Iso.inv_comp_eq]
-    simp only [e₁, Iso.trans_hom, Category.assoc, Limits.pullback.congrHom_hom]
-    delta CategoryTheory.Limits.pullback.map
-    rw [Limits.pullback.lift_fst, Category.comp_id, pullbackLeftPullbackSndIso_hom_fst]
-  refine h1.of_iso e₁ (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (by simp only [Iso.refl_hom, Category.comp_id, Iso.hom_inv_id_assoc]) ?_
-    (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
-    (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
-  simp only [e₁, Iso.trans_hom, Iso.refl_hom, Category.comp_id, Category.assoc,
-      Limits.pullback.congrHom_hom]
-  delta CategoryTheory.Limits.pullback.map
-  rw [Limits.pullback.lift_snd, Category.comp_id, pullbackLeftPullbackSndIso_hom_snd]
+  let b := specMap R Γ(T, W)
+  let j := hW.fromSpec
+  have hb : b = j ≫ t := specMap_algebraMap_eq_fromSpec_comp t hW
+  let g' : Limits.pullback c b ⟶ Limits.pullback c t :=
+    Limits.pullback.lift (Limits.pullback.fst c b) (Limits.pullback.snd c b ≫ j) (by
+      rw [Category.assoc, ← hb, Limits.pullback.condition])
+  have hf : g' ≫ Limits.pullback.fst c t = Limits.pullback.fst c b :=
+    Limits.pullback.lift_fst _ _ _
+  have hs : g' ≫ Limits.pullback.snd c t = Limits.pullback.snd c b ≫ j :=
+    Limits.pullback.lift_snd _ _ _
+  refine ⟨g', IsPullback.of_right (h₁₂ := Limits.pullback.fst c t) (v₁₃ := c) (h₂₂ := t)
+    ?_ hs (IsPullback.of_hasPullback c t), hf⟩
+  rw [hf, ← hb]
+  exact IsPullback.of_hasPullback c b

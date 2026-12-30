@@ -6,11 +6,15 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.Topology.Category.FinTopCat
+
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.ConnectedActions
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Functoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PointedCover
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Mathlib.CategoryTheory.Galois.Equivalence
+import Nyll.EtaleFundamentalGroups.ContinuousActions.FiniteLimitsAndColimits
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FunctorsHomomorphisms.Comparison
 
 /-!
 # Actual finite étale covers for arbitrary open subgroups
@@ -27,6 +31,7 @@ induced by the covering morphism.
 noncomputable section
 
 open CategoryTheory
+open scoped FintypeCatDiscrete
 
 namespace CategoryTheory.PreGaloisCategory
 
@@ -34,37 +39,38 @@ universe u₁ u₂ w
 
 variable {C : Type u₁} [Category.{u₂} C] [GaloisCategory C]
 
-private theorem exists_connected_object_point_stabilizer_eq
-    (F : C ⥤ FintypeCat.{u₁}) [FiberFunctor F]
-    (U : OpenSubgroup (Aut F)) :
-    ∃ (X : C) (_ : IsConnected X) (x : F.obj X),
-      MulAction.stabilizer (Aut F) x = (U : Subgroup (Aut F)) := by
-  obtain ⟨X, ⟨e⟩⟩ := exists_lift_of_quotient_openSubgroup (F := F) U
-  let ef : F.obj X ≅ FintypeCat.of (Aut F ⧸ (U : Subgroup (Aut F))) :=
+private theorem connected_and_stabilizer_of_action
+    (F : C ⥤ FintypeCat.{w}) [FiberFunctor F]
+    (X : C) (Y : Action FintypeCat.{w} (Aut F))
+    (e : (functorToAction F).obj X ≅ Y) (y : Y.V)
+    [MulAction.IsPretransitive (Aut F) Y.V] :
+    IsConnected X ∧ ∃ x : F.obj X,
+      MulAction.stabilizer (Aut F) x = MulAction.stabilizer (Aut F) y := by
+  let ef : F.obj X ≅ Y.V :=
     (forget₂ (Action FintypeCat (Aut F)) FintypeCat).mapIso e
-  let q : Aut F ⧸ (U : Subgroup (Aut F)) := QuotientGroup.mk (1 : Aut F)
-  let x : F.obj X := ef.inv q
-  have : Nonempty (F.obj X) := ⟨x⟩
-  have : MulAction.IsPretransitive (Aut F) (F.obj X) := by
-    constructor
-    intro a b
-    obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (Aut F) (ef.hom a) (ef.hom b)
-    refine ⟨g, (ConcreteCategory.bijective_of_isIso ef.hom).injective ?_⟩
-    exact (ConcreteCategory.congr_hom (e.hom.comm g) a).trans hg
-  refine ⟨X, FiberFunctor.isConnected_of_isPretransitive F X, x, ?_⟩
+  have : Nonempty (F.obj X) := ⟨ef.inv y⟩
+  have : MulAction.IsPretransitive (Aut F) (F.obj X) :=
+    CategoryTheory.pretransitive_of_actionIso e.symm
+  refine ⟨FiberFunctor.isConnected_of_isPretransitive F X, ef.inv y, ?_⟩
   ext g
-  rw [← MulAction.stabilizer_quotient (U : Subgroup (Aut F))]
-  change g • x = x ↔ g • q = q
-  have hx : ef.hom x = q := FintypeCat.inv_hom_id_apply ef q
-  have he : ef.hom (g • x) = g • ef.hom x :=
-    ConcreteCategory.congr_hom (e.hom.comm g) x
-  constructor
-  · intro hg
-    exact (congrArg (g • ·) hx).symm.trans
-      (he.symm.trans ((congrArg ef.hom.hom hg).trans hx))
-  · intro hg
-    apply (ConcreteCategory.bijective_of_isIso ef.hom).injective
-    exact he.trans ((congrArg (g • ·) hx).trans (hg.trans hx.symm))
+  have he : ef.inv (g • y) = g • ef.inv y :=
+    ConcreteCategory.congr_hom (e.inv.comm g) y
+  change g • ef.inv y = ef.inv y ↔ g • y = y
+  rw [← he]
+  exact (ConcreteCategory.bijective_of_isIso ef.inv).injective.eq_iff
+
+/-- Transport transitivity along the specified action isomorphism and use
+the inverse image of the identity coset as the distinguished point. -/
+theorem connected_and_stabilizer_of_quotient_action
+    (F : C ⥤ FintypeCat.{u₁}) [FiberFunctor F]
+    (U : OpenSubgroup (Aut F)) (X : C)
+    (e : (functorToAction F).obj X ≅ Aut F ⧸ₐ U.toSubgroup) :
+    IsConnected X ∧ ∃ x : F.obj X, MulAction.stabilizer (Aut F) x = U.toSubgroup := by
+  have : MulAction.IsPretransitive (Aut F) (Aut F ⧸ₐ U.toSubgroup).V :=
+    MulAction.isPretransitive_quotient (Aut F) U.toSubgroup
+  obtain ⟨hX, x, hx⟩ := connected_and_stabilizer_of_action F X _ e
+    (⟦1⟧ : Aut F ⧸ U.toSubgroup)
+  exact ⟨hX, x, hx.trans (MulAction.stabilizer_quotient U.toSubgroup)⟩
 
 /-- Every open subgroup is the stabilizer of a point of a connected object,
 even when the fiber functor and its source category have different universes. -/
@@ -73,33 +79,15 @@ theorem exists_connected_object_point_stabilizer_eq_any_universe
     (U : OpenSubgroup (Aut F)) :
     ∃ (X : C) (_ : IsConnected X) (x : F.obj X),
       MulAction.stabilizer (Aut F) x = (U : Subgroup (Aut F)) := by
-  let F' : C ⥤ FintypeCat.{u₁} := F ⋙ FintypeCat.uSwitch.{w, u₁}
-  let : FiberFunctor F' := FiberFunctor.comp_right _
-  let eF : Aut F ≃ₜ* Aut F' :=
-    autEquivAutWhiskerRight F
-      (FintypeCat.uSwitchEquivalence.{w, u₁}).fullyFaithfulFunctor
-  let U' : OpenSubgroup (Aut F') :=
-    U.comap eF.symm.toMonoidHom eF.symm.continuous
-  obtain ⟨X, hX, x', hx'⟩ := exists_connected_object_point_stabilizer_eq F' U'
-  let eX : F'.obj X ≃ F.obj X := FintypeCat.uSwitchEquiv (F.obj X)
-  refine ⟨X, hX, eX x', ?_⟩
-  ext g
-  change g • eX x' = eX x' ↔ g ∈ (U : Subgroup (Aut F))
-  have he : eX ((eF g) • x') = g • eX x' := by
-    change (F.obj X).uSwitchEquiv
-        (FintypeCat.uSwitch.map (g.asIso.hom.app X) x') =
-      g.asIso.hom.app X ((F.obj X).uSwitchEquiv x')
-    exact (FintypeCat.uSwitchEquiv_naturality (g.asIso.hom.app X) x').symm
-  calc
-    g • eX x' = eX x' ↔ (eF g) • x' = x' := by
-      rw [← he]
-      exact eX.injective.eq_iff
-    _ ↔ eF g ∈ MulAction.stabilizer (Aut F') x' :=
-      MulAction.mem_stabilizer_iff.symm
-    _ ↔ eF g ∈ (U' : Subgroup (Aut F')) := by rw [hx']
-    _ ↔ g ∈ (U : Subgroup (Aut F)) := by
-      change eF.symm (eF g) ∈ U ↔ g ∈ U
-      rw [eF.symm_apply_apply]
+  obtain ⟨Y, y, htrans, hstab⟩ :=
+    ContAction.exists_pretransitive_stabilizer_eq.{max u₁ w, w} U
+  let E := functorToContAction F
+  let X := E.objPreimage Y
+  let e : (functorToAction F).obj X ≅ Y.obj :=
+    (ObjectProperty.ι (Action.IsContinuous (V := FintypeCat.{w}) (G := Aut F))).mapIso
+      (E.objObjPreimageIso Y)
+  obtain ⟨hX, x, hx⟩ := connected_and_stabilizer_of_action F X Y.obj e y
+  exact ⟨X, hX, x, hx.trans hstab⟩
 
 end CategoryTheory.PreGaloisCategory
 

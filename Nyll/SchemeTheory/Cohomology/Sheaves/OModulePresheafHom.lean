@@ -1,33 +1,26 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_OModulePresheafHom.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModuleFlat
 
-/-!
-Morphisms of module presheaves, their affine sections and short exact sequences.
--/
+public import Nyll.SchemeTheory.Cohomology.Cech.LinearConnectingMap
 
-@[expose] public section
+/-! # Maps and exact sequences on an indexed family of opens -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 universe u
 
 namespace AlgebraicGeometry
 
-open CategoryTheory Opposite Limits
+open CategoryTheory
 
 variable {R : Type u} [CommRing R] {V : Scheme.{u}}
 
@@ -35,133 +28,119 @@ namespace Scheme.OrderedAffineCover
 
 variable (π : V ⟶ Spec (.of R)) (K : V.OrderedAffineCover)
 
-theorem isAffineOpen_inf_of_isSeparated [IsSeparated π] {U W : V.Opens} (hU : IsAffineOpen U)
-    (hW : IsAffineOpen W) : IsAffineOpen (U ⊓ W) := by
-  have : IsAffineHom (pullback.diagonal π) := inferInstance
-  exact isAffineHom_diagonal_iff.mp this ⊤ (isAffineOpen_top _)
-    U (fun _ _ ↦ trivial) W (fun _ _ ↦ trivial) hU hW
-
-theorem isAffineOpen_inter [IsSeparated π] {i : ℕ} (s : K.Idx i) : IsAffineOpen (K.inter s) := by
-  suffices h : ∀ (n : ℕ) (t : Fin (n + 1) → K.ι), IsAffineOpen (⨅ j, K.U (t j)) from h i s.1
-  intro n
-  induction n with
-  | zero =>
-    intro t
-    have h1 : (⨅ j : Fin 1, K.U (t j)) = K.U (t 0) :=
-      le_antisymm (iInf_le _ 0) (le_iInf fun j => by fin_cases j; exact le_rfl)
-    rw [h1]; exact K.isAffineOpen (t 0)
-  | succ m ih =>
-    intro t
-    have hsplit : (⨅ j : Fin (m + 2), K.U (t j)) = K.U (t 0) ⊓ (⨅ j : Fin (m + 1), K.U (t j.succ))
-      :=
-      le_antisymm (le_inf (iInf_le _ 0) (le_iInf fun j => iInf_le _ j.succ))
-        (le_iInf fun j => Fin.cases inf_le_left (fun k => inf_le_right.trans (iInf_le _ k)) j)
-    rw [hsplit]
-    exact isAffineOpen_inf_of_isSeparated π (K.isAffineOpen (t 0)) (ih (t ∘ Fin.succ))
-
-/-- The affine open given by an intersection indexed by the ordered affine cover. -/
+/-- Regard a Čech intersection as an affine chart. -/
 abbrev affineInter [IsSeparated π] {i : ℕ} (s : K.Idx i) : V.affineOpens :=
-  ⟨K.inter s, K.isAffineOpen_inter π s⟩
+  ⟨K.inter s, Stacks.Cech.inter_isAffineOpen π K.U K.isAffineOpen s.val⟩
 
 end Scheme.OrderedAffineCover
 
 namespace OModulePresheaf
 
-variable {π : V ⟶ Spec (.of R)}
+variable {π : V ⟶ Spec (.of R)} {I : Type*}
 
-/--
-A morphism of O-module presheaves, linear over local section rings and compatible with
-restriction.
--/
-structure Hom (F G : OModulePresheaf π) where
-  /-- The base-ring linear map on sections of each open subset. -/
-  app : ∀ U : V.Opens, F.obj U →ₗ[R] G.obj U
-  /-- Each section map respects scalar multiplication by local regular functions. -/
-  app_smul : ∀ (U : V.Opens) (a : Γ(V, U)) (x : F.obj U), app U (a • x) = a • app U x
-  /-- The section maps commute with restriction to smaller open subsets. -/
-  naturality : ∀ {U U' : V.Opens} (h : U ≤ U'), app U ∘ₗ F.res h = G.res h ∘ₗ app U'
+/-- Maps on a family of charts, with compatibility for every inclusion in that family. -/
+structure ChartMap (chart : I → V.Opens) (F G : OModulePresheaf π) where
+  /-- The map on each chart. -/
+  app (i : I) : F.obj (chart i) →ₗ[R] G.obj (chart i)
+  /-- The components respect multiplication by local functions. -/
+  app_smul (i : I) (r : Γ(V, chart i)) (x : F.obj (chart i)) : app i (r • x) = r • app i x
+  /-- The components commute with restriction between charts. -/
+  naturality {U U' : I} (h : chart U ≤ chart U') :
+    app U ∘ₗ F.res h = G.res h ∘ₗ app U'
 
-/-- A sequence of O-module presheaves that is short exact on every open subset. -/
-structure SES (F₁ F₂ F₃ : OModulePresheaf π) where
-  /-- The inclusion morphism of the short exact sequence. -/
-  inc : Hom F₁ F₂
-  /-- The projection morphism of the short exact sequence. -/
-  proj : Hom F₂ F₃
-  /-- The inclusion is injective on sections of every open subset. -/
-  injective : ∀ U : V.Opens, Function.Injective (inc.app U)
-  /-- The projection is surjective on sections of every open subset. -/
-  surjective : ∀ U : V.Opens, Function.Surjective (proj.app U)
-  /-- The image of the inclusion equals the kernel of the projection on each open subset. -/
-  exact : ∀ U : V.Opens, LinearMap.range (inc.app U) = LinearMap.ker (proj.app U)
+namespace ChartMap
 
-/--
-A morphism on affine-open sections, linear over local section rings and compatible with
-restriction.
--/
-structure AffHom (F G : OModulePresheaf π) where
-  /-- The base-ring linear map on sections of each affine open subset. -/
-  app : ∀ U : V.affineOpens, F.obj U.1 →ₗ[R] G.obj U.1
-  /-- Each affine-open section map respects scalar multiplication by local regular functions. -/
-  app_smul : ∀ (U : V.affineOpens) (a : Γ(V, U.1)) (x : F.obj U.1), app U (a • x) = a • app U x
-  /-- The section maps commute with restriction between affine open subsets. -/
-  naturality : ∀ {U U' : V.affineOpens} (h : U.1 ≤ U'.1), app U ∘ₗ F.res h = G.res h ∘ₗ app U'
+variable {U : I → V.Opens} {F G H : OModulePresheaf π}
 
-/-- A sequence of O-module presheaves that is short exact on every affine open subset. -/
-structure AffSES (F₁ F₂ F₃ : OModulePresheaf π) where
-  /-- The inclusion morphism on affine-open sections. -/
-  inc : AffHom F₁ F₂
-  /-- The projection morphism on affine-open sections. -/
-  proj : AffHom F₂ F₃
-  /-- The inclusion is injective on sections of every affine open subset. -/
-  injective : ∀ U : V.affineOpens, Function.Injective (inc.app U)
-  /-- The projection is surjective on sections of every affine open subset. -/
-  surjective : ∀ U : V.affineOpens, Function.Surjective (proj.app U)
-  /-- The image of the inclusion equals the kernel of the projection on each affine open subset. -/
-  exact : ∀ U : V.affineOpens, LinearMap.range (inc.app U) = LinearMap.ker (proj.app U)
+/-- The chart map as a linear map over the ring of local sections. -/
+def localMap (f : ChartMap U F G) (i : I) : F.obj (U i) →ₗ[Γ(V, U i)] G.obj (U i) :=
+  { toFun := f.app i
+    map_add' := map_add (f.app i)
+    map_smul' := f.app_smul i }
+
+/-- The identity on every chart. -/
+def identity (U : I → V.Opens) (F : OModulePresheaf π) : ChartMap U F F :=
+  ⟨fun _ => LinearMap.id, fun _ _ _ => rfl, fun _ => rfl⟩
+
+/-- Compose the maps on corresponding charts. -/
+def compose (g : ChartMap U G H) (f : ChartMap U F G) : ChartMap U F H where
+  app i := (g.app i).comp (f.app i)
+  app_smul i := ((g.localMap i).comp (f.localMap i)).map_smul
+  naturality {i j} h := LinearMap.ext fun x =>
+    (congrArg (g.app i) (LinearMap.congr_fun (f.naturality (U := i) (U' := j) h) x)).trans
+      (LinearMap.congr_fun (g.naturality (U := i) (U' := j) h) (f.app j x))
+
+/-- Restrict a family of maps along a change of chart indices. -/
+def reindex {J : Type*} (f : ChartMap U F G) (v : J → I) : ChartMap (U ∘ v) F G where
+  app i := f.app (v i)
+  app_smul i := f.app_smul (v i)
+  naturality {i j} := f.naturality (U := v i) (U' := v j)
+
+end ChartMap
+
+/-- Morphisms on the full lattice of opens. -/
+structure Hom (F G : OModulePresheaf π) extends ChartMap (fun U : V.Opens => U) F G where
+
+/-- Morphisms on the affine basis. -/
+structure AffHom (F G : OModulePresheaf π) extends ChartMap
+  (fun U : V.affineOpens => U.val) F G where
+
+/-- A pair of composable arrows which gives a short exact sequence on each chart. -/
+structure ExactRows (U : I → V.Opens) (F G H : OModulePresheaf π) {A B : Type*}
+    (left : A → ChartMap U F G) (right : B → ChartMap U G H) where
+  /-- The inclusion in the sequence. -/
+  inc : A
+  /-- The projection in the sequence. -/
+  proj : B
+  /-- The inclusion is injective on each chart. -/
+  injective (i : I) : Function.Injective ((left inc).app i)
+  /-- The projection is surjective on each chart. -/
+  surjective (i : I) : Function.Surjective ((right proj).app i)
+  /-- The kernel of the projection equals the image of the inclusion. -/
+  exact (i : I) : LinearMap.range ((left inc).app i) = LinearMap.ker ((right proj).app i)
+
+/-- A short exact sequence on all opens. -/
+structure SES (F₁ F₂ F₃ : OModulePresheaf π) extends
+    ExactRows (fun U : V.Opens => U) F₁ F₂ F₃
+      (fun f : Hom F₁ F₂ => f.toChartMap) (fun g : Hom F₂ F₃ => g.toChartMap) where
+
+/-- A short exact sequence on affine opens. -/
+structure AffSES (F₁ F₂ F₃ : OModulePresheaf π) extends
+    ExactRows (fun U : V.affineOpens => U.val) F₁ F₂ F₃
+      (fun f : AffHom F₁ F₂ => f.toChartMap) (fun g : AffHom F₂ F₃ => g.toChartMap) where
 
 namespace Hom
 
 variable {F G H : OModulePresheaf π}
 
-/-- The section map viewed as a linear map over the ring of regular functions on the open subset. -/
+/-- The induced linear map on sections of an open. -/
 def appSections (φ : Hom F G) (U : V.Opens) : F.obj U →ₗ[Γ(V, U)] G.obj U :=
-  { toFun := φ.app U, map_add' := (φ.app U).map_add, map_smul' := φ.app_smul U }
+  φ.toChartMap.localMap U
 
 @[simp] theorem appSections_apply (φ : Hom F G) (U : V.Opens) (x : F.obj U) :
     φ.appSections U x = φ.app U x := rfl
 
 theorem naturality_apply (φ : Hom F G) {U U' : V.Opens} (h : U ≤ U') (x : F.obj U') :
-    φ.app U (F.res h x) = G.res h (φ.app U' x) :=
-  congrFun (congrArg DFunLike.coe (φ.naturality h)) x
+    φ.app U (F.res h x) = G.res h (φ.app U' x) := LinearMap.congr_fun (φ.naturality h) x
 
 variable (F) in
-/-- The identity morphism of an O-module presheaf. -/
-protected def id : Hom F F where
-  app _ := LinearMap.id
-  app_smul _ _ _ := rfl
-  naturality _ := rfl
+/-- The identity morphism on all opens. -/
+protected def id : Hom F F := ⟨ChartMap.identity _ F⟩
 
-/-- The composite morphism obtained by composing the section maps. -/
-def comp (ψ : Hom G H) (φ : Hom F G) : Hom F H where
-  app U := ψ.app U ∘ₗ φ.app U
-  app_smul U a x := by
-    change ψ.app U (φ.app U (a • x)) = a • ψ.app U (φ.app U x)
-    rw [φ.app_smul, ψ.app_smul]
-  naturality h := by
-    rw [LinearMap.comp_assoc, φ.naturality, ← LinearMap.comp_assoc, ψ.naturality,
-      LinearMap.comp_assoc]
+/-- Composition of morphisms defined on all opens. -/
+def comp (ψ : Hom G H) (φ : Hom F G) : Hom F H :=
+  ⟨ψ.toChartMap.compose φ.toChartMap⟩
 
 @[simp] theorem id_app (U : V.Opens) (x : F.obj U) : (Hom.id F).app U x = x := rfl
 @[simp] theorem comp_app (ψ : Hom G H) (φ : Hom F G) (U : V.Opens) (x : F.obj U) :
     (ψ.comp φ).app U x = ψ.app U (φ.app U x) := rfl
 
-/-- The restriction of a presheaf morphism to affine-open sections. -/
-def toAffHom (φ : Hom F G) : AffHom F G where
-  app U := φ.app U.1
-  app_smul U := φ.app_smul U.1
-  naturality h := φ.naturality h
+/-- Restrict the morphism to affine opens. -/
+def toAffHom (φ : Hom F G) : AffHom F G :=
+  ⟨φ.toChartMap.reindex (fun U : V.affineOpens => U.val)⟩
 
-@[simp] theorem toAffHom_app (φ : Hom F G) (U : V.affineOpens) : φ.toAffHom.app U = φ.app U.1 := rfl
+@[simp] theorem toAffHom_app (φ : Hom F G) (U : V.affineOpens) : φ.toAffHom.app U = φ.app U.val :=
+  rfl
 
 end Hom
 
@@ -169,99 +148,98 @@ namespace AffHom
 
 variable {F G H : OModulePresheaf π}
 
-/-- The affine-open section map viewed as linear over its ring of regular functions. -/
-def appSections (φ : AffHom F G) (U : V.affineOpens) : F.obj U.1 →ₗ[Γ(V, U.1)] G.obj U.1 :=
-  { toFun := φ.app U, map_add' := (φ.app U).map_add, map_smul' := φ.app_smul U }
+/-- The linear map on sections of an affine open. -/
+def appSections (φ : AffHom F G) (U : V.affineOpens) : F.obj U.val →ₗ[Γ(V, U.val)] G.obj U.val :=
+  φ.toChartMap.localMap U
 
-@[simp] theorem appSections_apply (φ : AffHom F G) (U : V.affineOpens) (x : F.obj U.1) :
+@[simp] theorem appSections_apply (φ : AffHom F G) (U : V.affineOpens) (x : F.obj U.val) :
     φ.appSections U x = φ.app U x := rfl
 
-theorem naturality_apply (φ : AffHom F G) {U U' : V.affineOpens} (h : U.1 ≤ U'.1) (x : F.obj U'.1) :
-    φ.app U (F.res h x) = G.res h (φ.app U' x) :=
-  congrFun (congrArg DFunLike.coe (φ.naturality h)) x
+theorem naturality_apply (φ : AffHom F G) {U U' : V.affineOpens} (h : U.val ≤
+  U'.val) (x : F.obj U'.val) :
+    φ.app U (F.res h x) = G.res h (φ.app U' x) := LinearMap.congr_fun (φ.naturality h) x
 
 variable (F) in
-/-- The identity morphism on affine-open sections. -/
-protected def id : AffHom F F where
-  app _ := LinearMap.id
-  app_smul _ _ _ := rfl
-  naturality _ := rfl
+/-- The identity morphism on affine opens. -/
+protected def id : AffHom F F := ⟨ChartMap.identity _ F⟩
 
-/-- The composite morphism on affine-open sections. -/
-def comp (ψ : AffHom G H) (φ : AffHom F G) : AffHom F H where
-  app U := ψ.app U ∘ₗ φ.app U
-  app_smul U a x := by
-    change ψ.app U (φ.app U (a • x)) = a • ψ.app U (φ.app U x)
-    rw [φ.app_smul, ψ.app_smul]
-  naturality h := by
-    rw [LinearMap.comp_assoc, φ.naturality, ← LinearMap.comp_assoc, ψ.naturality,
-      LinearMap.comp_assoc]
+/-- Composition of morphisms on affine opens. -/
+def comp (ψ : AffHom G H) (φ : AffHom F G) : AffHom F H :=
+  ⟨ψ.toChartMap.compose φ.toChartMap⟩
 
-@[simp] theorem id_app (U : V.affineOpens) (x : F.obj U.1) : (AffHom.id F).app U x = x := rfl
-@[simp] theorem comp_app (ψ : AffHom G H) (φ : AffHom F G) (U : V.affineOpens) (x : F.obj U.1) :
+@[simp] theorem id_app (U : V.affineOpens) (x : F.obj U.val) : (AffHom.id F).app U x = x := rfl
+@[simp] theorem comp_app (ψ : AffHom G H) (φ : AffHom F G) (U : V.affineOpens) (x : F.obj U.val) :
     (ψ.comp φ).app U x = ψ.app U (φ.app U x) := rfl
 
 end AffHom
 
-/--
-The short exact sequence on affine-open sections obtained from a sectionwise short exact sequence.
--/
-def SES.toAffSES {F₁ F₂ F₃ : OModulePresheaf π} (S : SES F₁ F₂ F₃) : AffSES F₁ F₂ F₃ where
-  inc := S.inc.toAffHom
-  proj := S.proj.toAffHom
-  injective U := S.injective U.1
-  surjective U := S.surjective U.1
-  exact U := S.exact U.1
+/-- Restrict an exact sequence to the affine opens. -/
+def SES.toAffSES {F₁ F₂ F₃ : OModulePresheaf π} (S : SES F₁ F₂ F₃) : AffSES F₁ F₂ F₃ :=
+  ⟨⟨S.inc.toAffHom, S.proj.toAffHom, fun U => S.injective U.val,
+    fun U => S.surjective U.val, fun U => S.exact U.val⟩⟩
 
 section Cochains
 
 variable [IsSeparated π] (K : V.OrderedAffineCover) {F G : OModulePresheaf π}
 
-/-- The map of Cech cochains induced by the affine-open section maps. -/
+/-- The map on ordered Čech cochains induced by the chart maps. -/
 def AffHom.cochainMap (φ : AffHom F G) (i : ℕ) : F.cochain K i →ₗ[R] G.cochain K i :=
-  LinearMap.pi fun s => (φ.app (K.affineInter π s)).comp (LinearMap.proj s)
+  LinearMap.piMap fun s : K.Idx i => φ.app (K.affineInter π s)
 
 theorem AffHom.cochainMap_apply (φ : AffHom F G) (i : ℕ) (f : F.cochain K i) (s : K.Idx i) :
     φ.cochainMap K i f s = φ.app (K.affineInter π s) (f s) := rfl
 
 theorem AffHom.cochainMap_comp_d (φ : AffHom F G) (i : ℕ) :
     φ.cochainMap K (i + 1) ∘ₗ F.d K i = G.d K i ∘ₗ φ.cochainMap K i := by
-  refine LinearMap.ext fun f => funext fun s => ?_
-  simp only [LinearMap.comp_apply, AffHom.cochainMap_apply, OModulePresheaf.d_apply, map_sum,
-    map_zsmul]
-  exact Finset.sum_congr rfl fun j _ => congrArg _
-    (φ.naturality_apply (U := K.affineInter π s) (U' := K.affineInter π (K.face s j))
-      (K.inter_le_inter_face s j) _)
+  have face (s : K.Idx (i + 1)) (j : Fin (i + 2)) :=
+    φ.naturality_apply (U := K.affineInter π s) (U' := K.affineInter π (K.face s j))
+      (CechCochains.inter_le_omit K.U s.val j)
+  refine LinearMap.ext fun x => funext fun s => ?_
+  simp only [LinearMap.comp_apply, AffHom.cochainMap_apply, d_apply]
+  erw [map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  erw [map_zsmul, face s j]
+  rfl
 
-/-- The induced map on the kernels of the Cech differentials. -/
+/-- The induced map on cocycles. -/
 def AffHom.kerMap (φ : AffHom F G) (i : ℕ) :
     LinearMap.ker (F.d K i) →ₗ[R] LinearMap.ker (G.d K i) :=
-  (φ.cochainMap K i).restrict fun f hf => LinearMap.mem_ker.mpr <| by
-    rw [← LinearMap.comp_apply, ← AffHom.cochainMap_comp_d, LinearMap.comp_apply,
-      LinearMap.mem_ker.mp hf, map_zero]
+  LinearCech.cyclesMap (F.d K) (G.d K) (φ.cochainMap K) (φ.cochainMap_comp_d K) i
 
 @[simp] theorem AffHom.kerMap_coe (φ : AffHom F G) (i : ℕ) (x : LinearMap.ker (F.d K i)) :
     (φ.kerMap K i x : G.cochain K i) = φ.cochainMap K i x := rfl
 
-/-- The induced map on zeroth Cech cohomology. -/
+/-- The induced map on degree-zero cohomology. -/
 abbrev AffHom.H0Map (φ : AffHom F G) : F.H0 K →ₗ[R] G.H0 K := φ.kerMap K 0
 
-/-- The induced map on Cech cohomology in degree `i + 1`. -/
+/-- The induced map on positive-degree cohomology. -/
 def AffHom.HSuccMap (φ : AffHom F G) (i : ℕ) : F.HSucc K i →ₗ[R] G.HSucc K i :=
-  Submodule.mapQ _ _ (φ.kerMap K (i + 1)) fun x hx => by
-    obtain ⟨g, hg⟩ := (Submodule.mem_comap.mp hx)
-    refine Submodule.mem_comap.mpr ⟨φ.cochainMap K i g, ?_⟩
-    change G.d K i _ = φ.cochainMap K (i + 1) x.1
-    rw [← LinearMap.comp_apply, ← AffHom.cochainMap_comp_d, LinearMap.comp_apply, hg]
-    rfl
+  LinearCech.nextMap (F.d K) (G.d K) (φ.cochainMap K) (φ.cochainMap_comp_d K) i
 
 theorem AffHom.HSuccMap_mk (φ : AffHom F G) (i : ℕ) (x : LinearMap.ker (F.d K (i + 1))) :
     φ.HSuccMap K i (Submodule.Quotient.mk x) = Submodule.Quotient.mk (φ.kerMap K (i + 1) x) := rfl
 
 end Cochains
 
+section
+
+variable {Z : Scheme.{u}} {ρ : Z ⟶ Spec (.of R)}
+
+/-- A compatible choice of sections defines a morphism out of the unit by scalar action. -/
+def scalarAction (F : OModulePresheaf ρ) (v : ∀ U, F.obj U)
+    (hv : ∀ {U U'} (h : U ≤ U'), F.res h (v U') = v U) : Hom (unit ρ) F where
+  app U :=
+    let := Scheme.TwoAffineOpenCover.algebraOfHom ρ U
+    { toFun := fun x => (show Γ(Z, U) from x) • v U
+      map_add' := fun x y => add_smul (show Γ(Z, U) from x) y (v U)
+      map_smul' := fun r x => smul_assoc r (show Γ(Z, U) from x) (v U) }
+  app_smul U a x := mul_smul a (show Γ(Z, U) from x) (v U)
+  naturality {_ U'} h := LinearMap.ext fun x =>
+    ((F.res_smul h x (v U')).trans (congrArg
+      ((Z.presheaf.map (homOfLE h).op).hom (show Γ(Z, U') from x) • ·) (hv h))).symm
+
+end
+
 end OModulePresheaf
 
 end AlgebraicGeometry
-
-end

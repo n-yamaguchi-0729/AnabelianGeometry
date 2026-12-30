@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -69,7 +69,7 @@ theorem geometricAbelianActionOfThreeStepOuter_mk_of_geometricSquare
         (fundamentalGroupHom (pullback.snd (Spec.algebraMap k K) f) x z)) =
         arithmeticThreeStepMk (q).toMonoidHom.ker
           (fundamentalGroupHom (pullback.snd (Spec.algebraMap k K) g) y (d z))) :
-    ContinuousMonoidHom.toContinuousMonoidHom
+    ContinuousMonoidHom.ofClass
       (geometricAbelianActionOfThreeStepOuter k K f g x y sigma (OuterEquiv.mk e)) =
         TopologicalAbelianization.map d := by
   apply TopologicalAbelianization.hom_ext

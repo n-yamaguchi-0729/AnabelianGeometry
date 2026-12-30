@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,6 +24,8 @@ open scoped TensorProduct
 
 universe u v
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 /-- An automorphism defined over the geometric base acts on the actual
 boundary quotient by the corresponding permutation, with trace given by
 its fixed boundary places. -/
@@ -34,8 +36,8 @@ theorem exists_boundaryDeck_trace
     (hj : DenseRange j) [Finite (M.openBoundaryPlaces j)] [Nonempty (M.openBoundaryPlaces j)]
     (θ : X ≅ X) (g : SemilinearAut K F) (hg : SemilinearAut.baseAut g = RingEquiv.refl K)
     (hfield : ∀ z : F, θ.hom.functionFieldRingEquivOfIsOpenImmersion
-      (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
+      (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
     (hboundary : ∀ p : Place K F,
       p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j)
     {Ω : Type u} [Field Ω] [Algebra X.functionField Ω]
@@ -47,14 +49,15 @@ theorem exists_boundaryDeck_trace
         (fun p => (hboundary p).symm)
     let B := ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicBoundarySpace M j ℓ
     ∃ T : Module.End ℚ_[ℓ] B,
-      (rationalEllAdicBoundaryMap M j hj ξ ℓ hℓ).comp (rationalEllAdicPullback θ.inv ℓ 1) =
+      (rationalEllAdicBoundaryMap M j hj ξ ℓ hℓ).comp
+        (rationalEllAdicCohomologyPullback ℓ θ.inv 1) =
         T.comp (rationalEllAdicBoundaryMap M j hj ξ ℓ hℓ) ∧
       LinearMap.trace ℚ_[ℓ] B T =
         (Nat.card {p : M.openBoundaryPlaces j // e p = p} : ℚ_[ℓ]) - 1 := by
   intro ξ e B
   let P := (ellAdicBoundaryPermutation M j ℓ e).toLinearMap
   have hact (a : ellAdicCohomology X ℓ 1) :
-      ellAdicBoundaryMap M j hj ξ ℓ hℓ (ellAdicPullback θ.inv ℓ 1 a) =
+      ellAdicBoundaryMap M j hj ξ ℓ hℓ (ellAdicCohomologyPullback ℓ θ.inv 1 a) =
         P (ellAdicBoundaryMap M j hj ξ ℓ hℓ a) := by
     apply Subtype.ext
     funext v
@@ -66,7 +69,7 @@ theorem exists_boundaryDeck_trace
         exact Subsingleton.elim _ _
     | succ n =>
         change PadicInt.toZModPow (n + 1)
-            ((ellAdicBoundaryMap M j hj ξ ℓ hℓ (ellAdicPullback θ.inv ℓ 1 a)).val v) =
+            ((ellAdicBoundaryMap M j hj ξ ℓ hℓ (ellAdicCohomologyPullback ℓ θ.inv 1 a)).val v) =
           PadicInt.toZModPow (n + 1) ((ellAdicBoundaryMap M j hj ξ ℓ hℓ a).val (e v))
         rw [ellAdicBoundaryMap_reduce, ellAdicBoundaryMap_reduce]
         let m : ℕ+ := ⟨ℓ ^ (n + 1), pow_pos (Fact.out : ℓ.Prime).pos _⟩
@@ -96,16 +99,16 @@ theorem exists_boundaryDeck_trace
         rw [CategoryTheory.Functor.map_id, Sheaf.H.map_id_apply, U.apply_symm_apply] at hstep
         change finiteResidue M m j hj hm ξ
             (finiteLevelKummerEquiv K X ℓ hℓ n 1
-              (finiteLevelPullback θ.inv ℓ n 1 (ellAdicProjection X ℓ 1 n a))) v = _
+              (finiteLevelCohomologyPullback ℓ θ.inv n 1 (ellAdicProjection X ℓ 1 n a))) v = _
         have hK : finiteLevelKummerEquiv K X ℓ hℓ n 1
-            (finiteLevelPullback θ.inv ℓ n 1 (ellAdicProjection X ℓ 1 n a)) = U.symm z :=
+            (finiteLevelCohomologyPullback ℓ θ.inv n 1 (ellAdicProjection X ℓ 1 n a)) = U.symm z :=
           finiteLevelKummerEquiv_pullback K θ.inv ℓ hℓ n 1 (ellAdicProjection X ℓ 1 n a)
         exact (congrArg (fun t => finiteResidue M m j hj hm ξ t v) hK).trans hstep.symm
   refine ⟨P.baseChange ℚ_[ℓ], ?_, ?_⟩
   · have h := congrArg (fun f : ellAdicCohomology X ℓ 1 →ₗ[ℤ_[ℓ]]
         ellAdicBoundarySpace M j ℓ => f.baseChange ℚ_[ℓ])
         (LinearMap.ext hact :
-          (ellAdicBoundaryMap M j hj ξ ℓ hℓ).comp (ellAdicPullback θ.inv ℓ 1) =
+          (ellAdicBoundaryMap M j hj ξ ℓ hℓ).comp (ellAdicCohomologyPullback ℓ θ.inv 1) =
             P.comp (ellAdicBoundaryMap M j hj ξ ℓ hℓ))
     rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at h
     exact h

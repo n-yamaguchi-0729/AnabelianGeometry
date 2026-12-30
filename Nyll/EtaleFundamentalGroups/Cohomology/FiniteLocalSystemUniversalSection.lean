@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,19 +41,19 @@ abbrev finiteLocalSystemRepresenter (F : EtaleFiniteLocallyConstantSetSheaf X) :
 /-- The image of the literal identity section under the original
 representability counit. -/
 def finiteLocalSystemUniversalSection (F : EtaleFiniteLocallyConstantSetSheaf X) :
-    F.obj.obj.obj (op ((finiteEtaleToEtale X).obj (finiteLocalSystemRepresenter F))) :=
+    F.obj.obj.obj (op ((finiteEtaleInclusion X).obj (finiteLocalSystemRepresenter F))) :=
   ((finiteEtaleEquivFiniteLocallyConstantSetSheaf X).counitIso.hom.app F).hom.hom.app
-    (op ((finiteEtaleToEtale X).obj (finiteLocalSystemRepresenter F))) (𝟙 _)
+    (op ((finiteEtaleInclusion X).obj (finiteLocalSystemRepresenter F))) (𝟙 _)
 
 /-- Restricting the original universal section evaluates the original
 counit on that same actual morphism to the representing cover. -/
 theorem finiteLocalSystemUniversalSection_restrict
     (F : EtaleFiniteLocallyConstantSetSheaf X) {U : X.Etale}
-    (f : U ⟶ (finiteEtaleToEtale X).obj (finiteLocalSystemRepresenter F)) :
+    (f : U ⟶ (finiteEtaleInclusion X).obj (finiteLocalSystemRepresenter F)) :
     F.obj.obj.map f.op (finiteLocalSystemUniversalSection F) =
       ((finiteEtaleEquivFiniteLocallyConstantSetSheaf X).counitIso.hom.app F).hom.hom.app
         (op U) f := by
-  let V := (finiteEtaleToEtale X).obj (finiteLocalSystemRepresenter F)
+  let V := (finiteEtaleInclusion X).obj (finiteLocalSystemRepresenter F)
   let e := (finiteEtaleEquivFiniteLocallyConstantSetSheaf X).counitIso.hom.app F
   have h := ConcreteCategory.congr_hom (e.hom.hom.naturality f.op) (𝟙 V)
   change e.hom.hom.app (op U) (f ≫ 𝟙 V) =
@@ -67,15 +67,15 @@ along the actual map of their original representing covers. -/
 theorem finiteLocalSystemUniversalSection_naturality
     {F G : EtaleFiniteLocallyConstantSetSheaf X} (f : F ⟶ G) :
     G.obj.obj.map
-        ((finiteEtaleToEtale X).map
+        ((finiteEtaleInclusion X).map
           ((finiteEtaleEquivFiniteLocallyConstantSetSheaf X).inverse.map f)).op
         (finiteLocalSystemUniversalSection G) =
       f.hom.hom.app
-        (op ((finiteEtaleToEtale X).obj (finiteLocalSystemRepresenter F)))
+        (op ((finiteEtaleInclusion X).obj (finiteLocalSystemRepresenter F)))
           (finiteLocalSystemUniversalSection F) := by
   let E := finiteEtaleEquivFiniteLocallyConstantSetSheaf X
-  let V := (finiteEtaleToEtale X).obj (finiteLocalSystemRepresenter F)
-  let k := (finiteEtaleToEtale X).map (E.inverse.map f)
+  let V := (finiteEtaleInclusion X).obj (finiteLocalSystemRepresenter F)
+  let k := (finiteEtaleInclusion X).map (E.inverse.map f)
   have h := ConcreteCategory.congr_hom
     (congrArg (fun t : E.functor.obj (E.inverse.obj F) ⟶ G =>
       t.hom.hom.app (op V)) (E.counitIso.hom.naturality f)) (𝟙 V)

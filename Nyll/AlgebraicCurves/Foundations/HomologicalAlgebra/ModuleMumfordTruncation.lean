@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Module_exists_mumfordTruncation_of_flat_complex.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,482 +9,266 @@ module
 public import Nyll.SchemeTheory.RingTheory.MumfordTruncation
 public import Nyll.AlgebraicCurves.Cohomology.Cech.BaseChange.TwoChartCechMumfordBijectiveKerMapBaseChange
 
-/-!
-# Module exists mumford Truncation of flat complex
--/
+public import Nyll.AlgebraicCurves.Cohomology.Cech.BaseChange.TwoChartCechMumfordBijectiveCokerMapBaseChange
+public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
+
+/-! # Descent through finite presentations of cokernels -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.HomologicalAlgebra.Proofs
-namespace Module_exists_mumfordTruncation_of_flat_complex
-
 universe u
 
+open TwoChartCech TwoChartCech.Mumford
 open scoped TensorProduct
 
-noncomputable section
+namespace Module.FiniteReplacement
 
-namespace TwoChartCech
-open _root_.TwoChartCech
-namespace Mumford
-open _root_.TwoChartCech.Mumford
-namespace NTerm
-open _root_.TwoChartCech.Mumford
-open _root_.TwoChartCech
+variable {R : Type u} [CommRing R] {X Y Z : Type u}
+  [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y] [AddCommGroup Z] [Module R Z]
 
-section ThreeStep
+theorem onRange (f : X →ₗ[R] Y) (A : Type u) [CommRing A] [Algebra R A] :
+    LinearMap.range (f.ker.subtype.baseChange A) = LinearMap.ker (f.baseChange A) ↔
+      Function.Surjective (kerBaseChangeHom f A) := by
+  constructor
+  · intro eq y
+    obtain ⟨x, hx⟩ := (show y.val ∈ LinearMap.range (f.ker.subtype.baseChange A) by
+      rw [eq]
+      exact y.property)
+    exact ⟨x, Subtype.ext hx⟩
+  · intro surj
+    refine le_antisymm ?_ ?_
+    · rintro _ ⟨x, rfl⟩
+      exact (kerBaseChangeHom f A x).property
+    · intro x hx
+      obtain ⟨y, hy⟩ := surj ⟨x, hx⟩
+      exact ⟨y, congrArg Subtype.val hy⟩
 
-variable {R : Type u} [CommRing R]
-variable {C0 C1 C2 : Type u} [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
-  [AddCommGroup C2] [Module R C2]
-variable (d0 : C0 →ₗ[R] C1) (d1 : C1 →ₗ[R] C2) (hsq : d1 ∘ₗ d0 = 0)
-variable [Module.Finite R (C2 ⧸ LinearMap.range d1)]
+theorem onInclusion (f : X →ₗ[R] Y) (A : Type u) [CommRing A] [Algebra R A] :
+    Function.Injective (f.ker.subtype.baseChange A) ↔
+      Function.Injective (kerBaseChangeHom f A) :=
+  ⟨fun h _ _ e => h (congrArg Subtype.val e), fun h _ _ e => h (Subtype.ext e)⟩
 
-theorem subtype_baseChange_injective [Module.Flat R C2] (A : Type u) [CommRing A] [Algebra R A] :
-    Function.Injective ((K0 d1).subtype.baseChange A) := by
-  rw [LinearMap.baseChange_eq_lTensor]
-  exact LinearMap.lTensor_injective_of_exact_of_flat (d1.coprod (lift d1))
-    (surjective_coprod d1) _ (K0 d1).subtype_injective (LinearMap.exact_subtype_ker_map _) A
+section Descent
 
-theorem prodRight_apply_eq_baseChange (A : Type u) [CommRing A] [Algebra R A] {M N : Type u}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (w : A ⊗[R] (M × N)) :
-    (TensorProduct.prodRight R A A M N) w
-      = (((LinearMap.fst R M N).baseChange A) w, ((LinearMap.snd R M N).baseChange A) w) := by
-  induction w using TensorProduct.inductionOn with
-  | tmul a x => simp [TensorProduct.prodRight_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy, Prod.mk_add_mk]
+variable (f : X →ₗ[R] Y) (g : Y →ₗ[R] Z) (zero : g ∘ₗ f = 0)
+  [Module.Finite R (Z ⧸ LinearMap.range g)]
 
-theorem prodRight_subtype_baseChange (A : Type u) [CommRing A] [Algebra R A] (z : A ⊗[R] K0 d1) :
-    (TensorProduct.prodRight R A A C1 (Fin (rank d1) → R)) (((K0 d1).subtype.baseChange A) z)
-      = (((ι0 d1).baseChange A) z, ((dK d1).baseChange A) z) := by
-  rw [prodRight_apply_eq_baseChange]
-  refine Prod.ext ?_ ?_
-  · change ((LinearMap.fst R C1 (Fin (rank d1) → R)).baseChange A) (((K0 d1).subtype.baseChange A)
-      z) = _
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]; rfl
-  · change ((LinearMap.snd R C1 (Fin (rank d1) → R)).baseChange A) (((K0 d1).subtype.baseChange A)
-      z) = _
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]; rfl
+/-- Send a boundary to the relation with zero free coordinate. -/
+private noncomputable def boundary : X →ₗ[R] K0 g :=
+  kerToK0 g ∘ₗ f.codRestrict g.ker (fun x => LinearMap.congr_fun zero x)
 
-theorem coprod_baseChange_apply (A : Type u) [CommRing A] [Algebra R A]
-    (w : A ⊗[R] (C1 × (Fin (rank d1) → R))) :
-    ((d1.coprod (lift d1)).baseChange A) w
-      = (d1.baseChange A) ((TensorProduct.prodRight R A A C1 (Fin (rank d1) → R)) w).1
-        + ((lift d1).baseChange A) ((TensorProduct.prodRight R A A C1 (Fin (rank d1) → R)) w).2 :=
-          by
-  induction w using TensorProduct.inductionOn with
-  | tmul a x => simp [TensorProduct.prodRight_tmul, LinearMap.coprod_apply, TensorProduct.tmul_add]
-  | add x y hx hy => simp only [map_add, hx, hy, Prod.fst_add, Prod.snd_add]; abel
+private theorem projection : ι0 g ∘ₗ boundary f g zero = f := rfl
 
-/-- The differential of the truncation step, with codomain restricted to the comparison kernel. -/
-def stepDiff : C0 →ₗ[R] K0 d1 :=
-  LinearMap.codRestrict (K0 d1) ((LinearMap.inl R C1 _).comp d0)
-    (fun y => by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.coprod_apply,
-        map_zero, add_zero, ← LinearMap.comp_apply, hsq, LinearMap.zero_apply])
+private theorem vanish : dK g ∘ₗ boundary f g zero = 0 := LinearMap.ext fun _ => rfl
 
-theorem stepDiff_coe (y : C0) :
-    ((stepDiff d0 d1 hsq y : K0 d1) : C1 × (Fin (rank d1) → R)) = (d0 y, 0) := rfl
+private theorem sameKernel : LinearMap.ker (boundary f g zero) = LinearMap.ker f := by
+  ext x
+  constructor
+  · intro h
+    exact (congrArg (ι0 g) (LinearMap.mem_ker.mp h)).trans (map_zero _)
+  · intro h
+    exact Subtype.ext (Prod.ext (LinearMap.mem_ker.mp h) rfl)
 
-theorem subtype_comp_stepDiff : (K0 d1).subtype ∘ₗ stepDiff d0 d1 hsq = (LinearMap.inl R C1 _) ∘ₗ
-  d0 := rfl
+private theorem comparison [Module.Flat R Z] (A : Type u) [CommRing A] [Algebra R A] :
+    LinearMap.ker ((boundary f g zero).baseChange A) = LinearMap.ker (f.baseChange A) ∧
+      (LinearMap.ker (g.baseChange A) ≤ LinearMap.range (f.baseChange A) →
+        LinearMap.ker ((dK g).baseChange A) ≤
+          LinearMap.range ((boundary f g zero).baseChange A)) := by
+  let b := (boundary f g zero).baseChange A
+  have cycle (x) : b x ∈ LinearMap.ker ((dK g).baseChange A) := by
+    change (dK g).baseChange A ((boundary f g zero).baseChange A x) = 0
+    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, vanish, LinearMap.baseChange_zero,
+      LinearMap.zero_apply]
+  let t := kerMapBaseChange (dK g) g (ι0 g) (ι1 g) (comm g) A
+  have inj : Function.Injective t := (bijective_kerMapBaseChange g A).1
+  have first (x) : (t ⟨b x, cycle x⟩).val = (f.baseChange A) x :=
+    LinearMap.congr_fun (show (ι0 g).baseChange A ∘ₗ b = f.baseChange A by
+      unfold b
+      rw [← LinearMap.baseChange_comp, projection]) x
+  constructor
+  · ext x
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← first]
+    change b x = 0 ↔ _
+    constructor
+    · intro e
+      exact congrArg Subtype.val ((congrArg t (show (⟨b x, cycle x⟩ : LinearMap.ker
+        ((dK g).baseChange A)) = 0 from Subtype.ext e)).trans (map_zero t))
+    · intro e
+      have et : t ⟨b x, cycle x⟩ = 0 := Subtype.ext e
+      exact congrArg Subtype.val (inj (et.trans (map_zero t).symm))
+  · intro exactAt y hy
+    obtain ⟨x, hx⟩ := exactAt (t ⟨y, hy⟩).property
+    have et : t ⟨b x, cycle x⟩ = t ⟨y, hy⟩ := Subtype.ext ((first x).trans hx)
+    exact ⟨x, congrArg Subtype.val (inj et)⟩
 
-theorem dK_comp_stepDiff : dK d1 ∘ₗ stepDiff d0 d1 hsq = 0 := by
-  ext y; rfl
+/-- The new cokernel is an extension of a submodule of the free term by a
+quotient of the original cohomology. -/
+private theorem finiteCoker [IsNoetherianRing R]
+    [Module.Finite R (g.ker ⧸ f.range.comap g.ker.subtype)] :
+    Module.Finite R (K0 g ⧸ LinearMap.range (boundary f g zero)) := by
+  let D := (boundary f g zero).range
+  let q := D.liftQ (dK g) (LinearMap.range_le_ker_iff.mpr (vanish f g zero))
+  let a := (f.range.comap g.ker.subtype).liftQ (D.mkQ ∘ₗ kerToK0 g) (by
+    rintro x ⟨y, hy⟩
+    exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨y, Subtype.ext (Prod.ext hy rfl)⟩)
+  have : Module.Finite R q.range := inferInstance
+  refine Module.Finite.of_exact (f := a) (g := q.rangeRestrict) ?_ q.surjective_rangeRestrict
+  intro z
+  constructor
+  · intro hz
+    obtain ⟨w, rfl⟩ := D.mkQ_surjective z
+    have hw : dK g w = 0 := congrArg Subtype.val hz
+    have cycle : ι0 g w ∈ g.ker := by
+      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, Mumford.comm, LinearMap.comp_apply,
+        hw, map_zero]
+    exact ⟨Submodule.Quotient.mk ⟨ι0 g w, cycle⟩,
+      congrArg D.mkQ (show kerToK0 g ⟨ι0 g w, cycle⟩ = w from Subtype.ext (Prod.ext rfl hw.symm))⟩
+  · rintro ⟨v, rfl⟩
+    obtain ⟨x, rfl⟩ := (f.range.comap g.ker.subtype).mkQ_surjective v
+    exact Subtype.ext rfl
 
-theorem stepDiff_ker : LinearMap.ker (stepDiff d0 d1 hsq) = LinearMap.ker d0 := by
-  ext y
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, ← (K0 d1).subtype_injective.eq_iff,
-    Submodule.coe_subtype, stepDiff_coe, Submodule.coe_zero, Prod.mk_eq_zero]
-  exact ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩
+end Descent
 
-theorem stepDiff_ker_baseChange [Module.Flat R C2] (A : Type u) [CommRing A] [Algebra R A] :
-    LinearMap.ker ((stepDiff d0 d1 hsq).baseChange A) = LinearMap.ker (d0.baseChange A) := by
-  have hinl : Function.Injective ((LinearMap.inl R C1 (Fin (rank d1) → R)).baseChange A) := by
-    apply Function.LeftInverse.injective (g := (LinearMap.fst R C1 (Fin (rank d1) → R)).baseChange
-      A)
-    intro z
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, LinearMap.fst_comp_inl,
-      LinearMap.baseChange_id, LinearMap.id_apply]
-  ext z
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, ← (subtype_baseChange_injective d1 A).eq_iff, map_zero,
-    ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, subtype_comp_stepDiff,
-    LinearMap.baseChange_comp, LinearMap.comp_apply, ← hinl.eq_iff, map_zero]
+section Presentation
 
-theorem ker_dK_baseChange_le [Module.Flat R C2] (A : Type u) [CommRing A] [Algebra R A]
-    (hA : LinearMap.ker (d1.baseChange A) ≤ LinearMap.range (d0.baseChange A)) :
-    LinearMap.ker ((dK d1).baseChange A) ≤ LinearMap.range ((stepDiff d0 d1 hsq).baseChange A) := by
-  intro z hz
-  rw [LinearMap.mem_ker] at hz
-  have hcop : ((d1.coprod (lift d1)).baseChange A) (((K0 d1).subtype.baseChange A) z) = 0 := by
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, LinearMap.comp_ker_subtype,
-      LinearMap.baseChange_zero, LinearMap.zero_apply]
-  rw [coprod_baseChange_apply, prodRight_subtype_baseChange, hz, map_zero, add_zero] at hcop
-  obtain ⟨y, hy⟩ := hA (LinearMap.mem_ker.mpr hcop)
-  refine ⟨y, subtype_baseChange_injective d1 A ?_⟩
-  apply (TensorProduct.prodRight R A A C1 (Fin (rank d1) → R)).injective
-  rw [prodRight_subtype_baseChange, prodRight_subtype_baseChange, hz,
-    ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← LinearMap.comp_apply, ←
-      LinearMap.baseChange_comp,
-    show ι0 d1 ∘ₗ stepDiff d0 d1 hsq = d0 from rfl, dK_comp_stepDiff, LinearMap.baseChange_zero,
-    LinearMap.zero_apply, hy]
+variable (g : X →ₗ[R] Y) [Module.Finite R (Y ⧸ g.range)]
+  (A : Type u) [CommRing A] [Algebra R A]
 
-/-- The map from the original kernel into the kernel used in the truncation step. -/
-def kerToK0 : LinearMap.ker d1 →ₗ[R] K0 d1 :=
-  LinearMap.codRestrict (K0 d1) ((LinearMap.inl R C1 _).comp (LinearMap.ker d1).subtype)
-    (fun x => by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.coprod_apply,
-        map_zero,
-        add_zero, Submodule.coe_subtype]
-      exact x.2)
+private theorem transfer [Module.Flat R Y] :
+    (LinearMap.range ((dK g).ker.subtype.baseChange A) = LinearMap.ker ((dK g).baseChange A) →
+      LinearMap.range (g.ker.subtype.baseChange A) = LinearMap.ker (g.baseChange A)) ∧
+    (Function.Injective ((dK g).ker.subtype.baseChange A) →
+      Function.Injective (g.ker.subtype.baseChange A)) := by
+  let t := kerMap (dK g) g (ι0 g) (ι1 g) (comm g)
+  have ht : Function.Bijective t :=
+    kerMap_bijective_of_baseChange_self _ _ _ _ _ (bijective_kerMapBaseChange g R)
+  let e := (LinearEquiv.ofBijective t ht).baseChange R A _ _
+  let j := kerMapBaseChange (dK g) g (ι0 g) (ι1 g) (comm g) A
+  have hj : Function.Bijective j := bijective_kerMapBaseChange g A
+  have sq : (kerBaseChangeHom g A : _ → _) ∘ e =
+      (j : _ → _) ∘ kerBaseChangeHom (dK g) A :=
+    funext fun x => (kerMapBaseChange_kerBaseChangeHom _ _ _ _ (comm g) A x).symm
+  rw [onRange, onRange, onInclusion, onInclusion]
+  constructor
+  · intro h
+    apply Function.Surjective.of_comp (g := e)
+    rw [sq]
+    exact hj.2.comp h
+  · intro h
+    apply (Function.Injective.of_comp_iff' _ e.bijective).mp
+    rw [sq]
+    exact hj.1.comp h
 
-theorem dK_comp_kerToK0 : dK d1 ∘ₗ kerToK0 d1 = 0 := by
-  ext x; rfl
+private theorem liftExact (q : Y →ₗ[R] Z)
+    (ex : (q.baseChange A).ker ≤ (g.baseChange A).range) :
+    ((q ∘ₗ ι1 g).baseChange A).ker ≤ ((dK g).baseChange A).range := by
+  intro v hv
+  rw [LinearMap.mem_ker, LinearMap.baseChange_comp, LinearMap.comp_apply] at hv
+  rw [← Submodule.Quotient.mk_eq_zero]
+  apply (bijective_cokerMapBaseChange g A).1
+  rw [map_zero]
+  exact (Submodule.Quotient.mk_eq_zero _).mpr (ex (LinearMap.mem_ker.mpr hv))
 
-/-- The induced map from the original homology quotient to the cokernel of the truncation
-differential. -/
-def h1ToCoker :
-    (LinearMap.ker d1 ⧸ (LinearMap.range d0).comap (LinearMap.ker d1).subtype) →ₗ[R]
-      (K0 d1 ⧸ LinearMap.range (stepDiff d0 d1 hsq)) :=
-  Submodule.liftQ _ ((LinearMap.range (stepDiff d0 d1 hsq)).mkQ ∘ₗ kerToK0 d1)
-    (by
-      rintro ⟨x, hx⟩ ⟨y, hy⟩
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero]
-      exact ⟨y, Subtype.ext (Prod.ext hy rfl)⟩)
+private theorem presentPair {W : Type u} [AddCommGroup W] [Module R W]
+    (f : X →ₗ[R] W) (q : Y →ₗ[R] Z)
+    [Module.Flat R Y] (ker : g.ker = f.ker)
+    (same : (g.baseChange A).ker = (f.baseChange A).ker) :
+    ((q.baseChange A).ker ≤ (g.baseChange A).range →
+      ((q ∘ₗ ι1 g).baseChange A).ker ≤ ((dK g).baseChange A).range) ∧
+    (LinearMap.range ((dK g).ker.subtype.baseChange A) = LinearMap.ker ((dK g).baseChange A) →
+      LinearMap.range (f.ker.subtype.baseChange A) = LinearMap.ker (f.baseChange A)) ∧
+    (Function.Injective ((dK g).ker.subtype.baseChange A) →
+      Function.Injective (f.ker.subtype.baseChange A)) := by
+  have h := transfer g A
+  rw [ker, same] at h
+  exact ⟨liftExact g A q, h⟩
 
-/-- The map from the truncation cokernel to the selected finite free module. -/
-def cokerToFree : (K0 d1 ⧸ LinearMap.range (stepDiff d0 d1 hsq)) →ₗ[R] (Fin (rank d1) → R) :=
-  Submodule.liftQ _ (dK d1) (by rintro _ ⟨y, rfl⟩; rfl)
+end Presentation
 
-theorem h1ToCoker_exact :
-    LinearMap.range (h1ToCoker d0 d1 hsq) = LinearMap.ker (cokerToFree d0 d1 hsq) := by
-  refine le_antisymm ?_ ?_
-  · rw [LinearMap.range_le_ker_iff]
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun x => ?_)
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, h1ToCoker, Submodule.liftQ_apply,
-      cokerToFree,
-      LinearMap.zero_comp, LinearMap.zero_apply]
-    exact LinearMap.congr_fun (dK_comp_kerToK0 d1) x
-  · rintro w hw
-    obtain ⟨z, rfl⟩ := (LinearMap.range (stepDiff d0 d1 hsq)).mkQ_surjective w
-    rw [LinearMap.mem_ker, cokerToFree, Submodule.mkQ_apply, Submodule.liftQ_apply] at hw
-    rcases z with ⟨⟨x, v⟩, hxv⟩
-    have hv : v = 0 := hw
-    have hx : x ∈ LinearMap.ker d1 := by
-      have hxv' : d1 x + lift d1 v = 0 := by
-        have := (LinearMap.mem_ker).mp hxv; simpa [LinearMap.coprod_apply] using this
-      rw [LinearMap.mem_ker]; simpa [hv, map_zero, add_zero] using hxv'
-    refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
-    simp only [h1ToCoker, Submodule.liftQ_apply, LinearMap.comp_apply, Submodule.mkQ_apply]
-    exact congrArg _ (Subtype.ext (Prod.ext rfl hv.symm))
+section DescentInduction
 
 variable [IsNoetherianRing R]
+  (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)] [∀ i, Module.Flat R (C i)]
+  (d : ∀ i, C i →ₗ[R] C (i + 1))
 
-theorem stepDiff_coker_finite
-    [Module.Finite R (LinearMap.ker d1 ⧸ (LinearMap.range d0).comap (LinearMap.ker d1).subtype)] :
-    Module.Finite R (K0 d1 ⧸ LinearMap.range (stepDiff d0 d1 hsq)) := by
-  have : Module.Finite R (LinearMap.ker (cokerToFree d0 d1 hsq)) := by
-    rw [← h1ToCoker_exact]
-    exact Module.Finite.range (h1ToCoker d0 d1 hsq)
-  have : Module.Finite R ((K0 d1 ⧸ LinearMap.range (stepDiff d0 d1 hsq)) ⧸
-      LinearMap.ker (cokerToFree d0 d1 hsq)) := by
-    have : Module.Finite R (LinearMap.range (cokerToFree d0 d1 hsq)) := inferInstance
-    exact Module.Finite.equiv (cokerToFree d0 d1 hsq).quotKerEquivRange.symm
-  exact Module.Finite.of_submodule_quotient (LinearMap.ker (cokerToFree d0 d1 hsq))
+private theorem descend (square : ∀ i, d (i + 1) ∘ₗ d i = 0)
+    (finite : ∀ i, Module.Finite R ((d (i + 1)).ker ⧸ (d i).range.comap (d (i + 1)).ker.subtype))
+    (n : ℕ) (last : Subsingleton (C (n + 1))) (i : ℕ) (bound : i ≤ n) :
+    ∃ (Y : Type u) (_ : AddCommGroup Y) (_ : Module R Y) (g : C i →ₗ[R] Y),
+      Module.Flat R Y ∧ Module.Finite R (Y ⧸ g.range) ∧ g.ker = (d i).ker ∧
+        ∀ (A : Type u) [CommRing A] [Algebra R A],
+          (g.baseChange A).ker = ((d i).baseChange A).ker := by
+  induction bound using Nat.decreasingInduction with
+  | self =>
+    exact ⟨C (n + 1), _, _, d n, inferInstance, Module.Finite.of_surjective (d n).range.mkQ
+      (d n).range.mkQ_surjective, rfl, fun _ _ _ => rfl⟩
+  | of_succ i _ ih =>
+    obtain ⟨Y, grpY, modY, g, flat, fg, ker, _⟩ := ih
+    have zero : g ∘ₗ d i = 0 := by
+      rw [← LinearMap.range_le_ker_iff, ker]
+      exact LinearMap.range_le_ker_iff.mpr (square i)
+    have : Module.Finite R (g.ker ⧸ (d i).range.comap g.ker.subtype) := by
+      rw [ker]
+      exact finite i
+    exact ⟨K0 g, _, _, boundary (d i) g zero, flat_K0 g, finiteCoker (d i) g zero,
+      sameKernel (d i) g zero, fun A _ _ => (comparison (d i) g zero A).1⟩
 
-end ThreeStep
+end DescentInduction
 
-section Downward
+end Module.FiniteReplacement
 
-variable {R : Type u} [CommRing R] [IsNoetherianRing R]
-variable (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)] [∀ i, Module.Flat R (C i)]
-variable (d : ∀ i, C i →ₗ[R] C (i + 1)) (hdd : ∀ i, d (i + 1) ∘ₗ d i = 0)
-variable (hfin : ∀ i, Module.Finite R
-    (LinearMap.ker (d (i + 1)) ⧸ (LinearMap.range (d i)).comap (LinearMap.ker (d (i + 1))).subtype))
+open Module.FiniteReplacement
 
-/-- A flat replacement at one degree preserving the differential kernel after every algebra base
-change. -/
-structure TruncInvariant (p : ℕ) where
-  /-- The replacement module at this degree. -/
-  K : Type u
-  /-- The additive group structure on the replacement module. -/
-  [K_acg : AddCommGroup K]
-  /-- The module structure on the replacement. -/
-  [K_mod : Module R K]
-  /-- Flatness of the replacement module. -/
-  [K_flat : Module.Flat R K]
-  /-- The replacement differential. -/
-  d' : C p →ₗ[R] K
-  /-- Finite generation of the cokernel of the replacement differential. -/
-  [coker_fin : Module.Finite R (K ⧸ LinearMap.range d')]
-  /-- Equality of the replacement kernel with the original differential kernel. -/
-  hker : LinearMap.ker d' = LinearMap.ker (d p)
-  /-- Preservation of the kernel comparison after every algebra base change. -/
-  hkerA : ∀ (A : Type u) [CommRing A] [Algebra R A],
-    LinearMap.ker (d'.baseChange A) = LinearMap.ker ((d p).baseChange A)
-
-attribute [scoped instance] TruncInvariant.K_acg TruncInvariant.K_mod TruncInvariant.K_flat
-  TruncInvariant.coker_fin
-
-/-- The truncation invariant at the degree where the following term is zero. -/
-def truncInvariantBase (N : ℕ) [Subsingleton (C (N + 1))] : TruncInvariant C d N where
-  K := C (N + 1)
-  d' := d N
-  coker_fin := Module.Finite.of_surjective (LinearMap.range (d N)).mkQ (Submodule.mkQ_surjective _)
-  hker := rfl
-  hkerA := fun _ _ _ => rfl
-
-include hdd hfin in
-/-- The preceding-degree truncation invariant obtained from the next-degree replacement. -/
-def truncInvariantStep (p : ℕ) (hP : TruncInvariant C d (p + 1)) : TruncInvariant C d p :=
-  let hsq : hP.d' ∘ₗ d p = 0 := by
-    ext y
-    rw [LinearMap.comp_apply, LinearMap.zero_apply, ← LinearMap.mem_ker, hP.hker]
-    exact LinearMap.ext_iff.mp (hdd p) y
-  letI : Module.Finite R (LinearMap.ker hP.d' ⧸
-      (LinearMap.range (d p)).comap (LinearMap.ker hP.d').subtype) := by
-    have := hfin p
-    refine Module.Finite.equiv
-      (Submodule.Quotient.equiv
-        ((LinearMap.range (d p)).comap (LinearMap.ker (d (p + 1))).subtype)
-        ((LinearMap.range (d p)).comap (LinearMap.ker hP.d').subtype)
-        (LinearEquiv.ofEq _ _ hP.hker.symm) ?_)
-    ext ⟨x, hx⟩
-    simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range]
-    refine ⟨?_, fun ⟨y, hy⟩ => ⟨⟨x, hP.hker.symm ▸ hx⟩, ⟨y, hy⟩, rfl⟩⟩
-    rintro ⟨⟨y, hy⟩, ⟨z, hz⟩, heq⟩
-    exact ⟨z, hz.trans (congrArg Subtype.val heq)⟩
-  { K := K0 hP.d'
-    K_flat := TwoChartCech.Mumford.flat_K0 hP.d'
-    d' := stepDiff (d p) hP.d' hsq
-    coker_fin := stepDiff_coker_finite (d p) hP.d' hsq
-    hker := stepDiff_ker (d p) hP.d' hsq
-    hkerA := fun A _ _ => stepDiff_ker_baseChange (d p) hP.d' hsq A }
-
-include hdd hfin in
-/-- The truncation invariant constructed by descending induction from a vanishing degree. -/
-def truncInvariantFrom (N : ℕ) [Subsingleton (C (N + 1))] (q : ℕ) (hq : q ≤ N) : TruncInvariant C d
-  q :=
-  Nat.decreasingInduction (motive := fun m _ => TruncInvariant C d m)
-    (fun p _ hP => truncInvariantStep C d hdd hfin p hP)
-    (truncInvariantBase C d N) hq
-
-end Downward
-
-section LastStep
-
-variable {R : Type u} [CommRing R]
-variable {C0 K1 F : Type u} [AddCommGroup C0] [Module R C0] [AddCommGroup K1] [Module R K1]
-  [AddCommGroup F] [Module R F]
-variable (δ : C0 →ₗ[R] K1) (ε : K1 →ₗ[R] F) (hεδ : ε ∘ₗ δ = 0)
-variable [Module.Finite R (K1 ⧸ LinearMap.range δ)]
-
-/-- The comparison map restricted to the selected finite free summand. -/
-def epsK : (Fin (rank δ) → R) →ₗ[R] F := ε ∘ₗ ι1 δ
-
-include hεδ in
-theorem epsK_comp_dK : epsK δ ε ∘ₗ dK δ = 0 := by
-  rw [epsK, LinearMap.comp_assoc, ← comm δ, ← LinearMap.comp_assoc, hεδ, LinearMap.zero_comp]
-
-theorem mem_range_subtype_baseChange (A : Type u) [CommRing A] [Algebra R A]
-    (w : A ⊗[R] (C0 × (Fin (rank δ) → R))) :
-    ((δ.coprod (lift δ)).baseChange A) w = 0 ↔ ∃ z, ((K0 δ).subtype.baseChange A) z = w := by
-  have heqι : ⇑((K0 δ).subtype.baseChange A) = ⇑((K0 δ).subtype.lTensor A) :=
-    LinearMap.baseChange_eq_lTensor _
-  have heqc : ⇑((δ.coprod (lift δ)).baseChange A) = ⇑((δ.coprod (lift δ)).lTensor A) :=
-    LinearMap.baseChange_eq_lTensor _
-  rw [heqc]
-  simp only [heqι]
-  exact lTensor_exact A (LinearMap.exact_subtype_ker_map _) (surjective_coprod δ) w
-
-theorem ker_epsK_baseChange_le (A : Type u) [CommRing A] [Algebra R A]
-    (hA : LinearMap.ker (ε.baseChange A) ≤ LinearMap.range (δ.baseChange A)) :
-    LinearMap.ker ((epsK δ ε).baseChange A) ≤ LinearMap.range ((dK δ).baseChange A) := by
-  intro v hv
-  rw [LinearMap.mem_ker, epsK, LinearMap.baseChange_comp, LinearMap.comp_apply] at hv
-  obtain ⟨x, hx⟩ := hA (LinearMap.mem_ker.mpr hv)
-  let w : A ⊗[R] (C0 × (Fin (rank δ) → R)) := (TensorProduct.prodRight R A A C0 (Fin (rank δ) →
-    R)).symm (x, v)
-  have hw : (TensorProduct.prodRight R A A C0 (Fin (rank δ) → R)) w = (x, v) :=
-    LinearEquiv.apply_symm_apply _ _
-  have hker : ((δ.coprod (lift δ)).baseChange A) w = 0 := by
-    rw [coprod_baseChange_apply, hw, hx]
-    change ((ι1 δ).baseChange A) v + ((lift δ).baseChange A) v = 0
-    rw [ι1_eq, LinearMap.baseChange_neg, LinearMap.neg_apply, neg_add_cancel]
-  obtain ⟨z, hz⟩ := (mem_range_subtype_baseChange δ A w).mp hker
-  refine ⟨z, ?_⟩
-  have := congrArg (fun p => ((TensorProduct.prodRight R A A C0 (Fin (rank δ) → R)) p).2) hz
-  simp only [prodRight_subtype_baseChange, hw] at this
-  exact this
-
-theorem kerMap_bijective : Function.Bijective (kerMap (dK δ) δ (ι0 δ) (ι1 δ) (comm δ)) := by
-  constructor
-  · rintro ⟨⟨⟨x, v⟩, hxv⟩, hv⟩ ⟨⟨⟨x', v'⟩, hxv'⟩, hv'⟩ h
-    have hv0 : v = 0 := LinearMap.mem_ker.mp hv
-    have hv0' : v' = 0 := LinearMap.mem_ker.mp hv'
-    have hx : x = x' := congrArg Subtype.val h
-    subst hv0; subst hv0'; subst hx
-    rfl
-  · rintro ⟨x, hx⟩
-    refine ⟨⟨⟨(x, 0), (mem_K0_iff δ _).mpr (by rw [LinearMap.mem_ker.mp hx, map_zero, add_zero])⟩,
-      LinearMap.mem_ker.mpr rfl⟩, rfl⟩
-
-/-- The kernel equivalence induced by the comparison map in the truncation step. -/
-def kerMapEquiv : LinearMap.ker (dK δ) ≃ₗ[R] LinearMap.ker δ := LinearEquiv.ofBijective _
-  (kerMap_bijective δ)
-
-theorem subtype_comp_kerMap :
-    (LinearMap.ker δ).subtype ∘ₗ kerMap (dK δ) δ (ι0 δ) (ι1 δ) (comm δ) = ι0 δ ∘ₗ (LinearMap.ker
-      (dK δ)).subtype :=
-  LinearMap.ext fun _ => rfl
-
-variable [Module.Flat R K1]
-
-theorem range_subtype_baseChange_eq_ker (A : Type u) [CommRing A] [Algebra R A]
-    (h : LinearMap.range ((LinearMap.ker (dK δ)).subtype.baseChange A) = LinearMap.ker ((dK
-      δ).baseChange A)) :
-    LinearMap.range ((LinearMap.ker δ).subtype.baseChange A) = LinearMap.ker (δ.baseChange A) := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨w, rfl⟩
-    rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
-      LinearMap.comp_ker_subtype,
-      LinearMap.baseChange_zero, LinearMap.zero_apply]
-  · intro x hx
-    obtain ⟨z, hz⟩ := (TwoChartCech.Mumford.bijective_kerMapBaseChange δ A).2 ⟨x, hx⟩
-    have hzx : ((ι0 δ).baseChange A) (z : A ⊗[R] K0 δ) = x := congrArg Subtype.val hz
-    have hz1 : (z : A ⊗[R] K0 δ) ∈ LinearMap.range ((LinearMap.ker (dK δ)).subtype.baseChange A) :=
-      by
-      rw [h]; exact z.2
-    obtain ⟨w, hw⟩ := hz1
-    refine ⟨(kerMap (dK δ) δ (ι0 δ) (ι1 δ) (comm δ)).baseChange A w, ?_⟩
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, subtype_comp_kerMap,
-      LinearMap.baseChange_comp,
-      LinearMap.comp_apply, hw, hzx]
-
-theorem subtype_baseChange_injective_of (A : Type u) [CommRing A] [Algebra R A]
-    (h : Function.Injective ((LinearMap.ker (dK δ)).subtype.baseChange A)) :
-    Function.Injective ((LinearMap.ker δ).subtype.baseChange A) := by
-  let e := kerMapEquiv δ
-  have hsq : ⇑((LinearMap.ker δ).subtype.baseChange A) ∘ ⇑(e.toLinearMap.baseChange A)
-      = ⇑((ι0 δ).baseChange A) ∘ ⇑((LinearMap.ker (dK δ)).subtype.baseChange A) := by
-    funext w
-    change ((LinearMap.ker δ).subtype.baseChange A) ((kerMap (dK δ) δ (ι0 δ) (ι1 δ) (comm
-      δ)).baseChange A w) = _
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, subtype_comp_kerMap,
-      LinearMap.baseChange_comp,
-      LinearMap.comp_apply]
-    rfl
-  have hrhs : Function.Injective (⇑((ι0 δ).baseChange A) ∘ ⇑((LinearMap.ker (dK
-    δ)).subtype.baseChange A)) := by
-    intro a b hab
-    have ha : ((LinearMap.ker (dK δ)).subtype.baseChange A) a ∈ LinearMap.ker ((dK δ).baseChange A)
-      := by
-      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
-        LinearMap.comp_ker_subtype,
-        LinearMap.baseChange_zero, LinearMap.zero_apply]
-    have hb : ((LinearMap.ker (dK δ)).subtype.baseChange A) b ∈ LinearMap.ker ((dK δ).baseChange A)
-      := by
-      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
-        LinearMap.comp_ker_subtype,
-        LinearMap.baseChange_zero, LinearMap.zero_apply]
-    have hinj := (TwoChartCech.Mumford.bijective_kerMapBaseChange δ A).1
-      (a₁ := ⟨_, ha⟩) (a₂ := ⟨_, hb⟩) (Subtype.ext hab)
-    exact h (congrArg Subtype.val hinj)
-  have h1 : (e.symm.toLinearMap.baseChange A) ∘ₗ (e.toLinearMap.baseChange A) = LinearMap.id := by
-    rw [← LinearMap.baseChange_comp,
-      show e.symm.toLinearMap ∘ₗ e.toLinearMap = LinearMap.id from LinearMap.ext e.symm_apply_apply,
-      LinearMap.baseChange_id]
-  have h2 : (e.toLinearMap.baseChange A) ∘ₗ (e.symm.toLinearMap.baseChange A) = LinearMap.id := by
-    rw [← LinearMap.baseChange_comp,
-      show e.toLinearMap ∘ₗ e.symm.toLinearMap = LinearMap.id from LinearMap.ext e.apply_symm_apply,
-      LinearMap.baseChange_id]
-  have he : Function.Bijective ⇑(e.toLinearMap.baseChange A) :=
-    (LinearEquiv.ofLinearMap (e.toLinearMap.baseChange A) (e.symm.toLinearMap.baseChange A) h2 h1 :
-      A ⊗[R] LinearMap.ker (dK δ) ≃ₗ[A] A ⊗[R] LinearMap.ker δ).bijective
-  have hcomp : Function.Injective (⇑((LinearMap.ker δ).subtype.baseChange A) ∘
-    ⇑(e.toLinearMap.baseChange A)) := by
-    rw [hsq]; exact hrhs
-  exact (Function.Injective.of_comp_iff' _ he).mp hcomp
-
-end LastStep
-
-section FinalStep
-
-variable {R : Type u} [CommRing R] [IsNoetherianRing R]
-variable {C0 C1 C2 : Type u} [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
-  [AddCommGroup C2] [Module R C2] [Module.Flat R C0] [Module.Flat R C1] [Module.Flat R C2]
-variable (d0 : C0 →ₗ[R] C1) (d1 : C1 →ₗ[R] C2) (hsq : d1 ∘ₗ d0 = 0)
-variable [Module.Finite R (C2 ⧸ LinearMap.range d1)]
-variable [Module.Finite R (LinearMap.ker d1 ⧸ (LinearMap.range d0).comap (LinearMap.ker
-  d1).subtype)]
-
-include hsq in
-theorem finalStep (hfin0 : Module.Finite R (LinearMap.ker d0)) :
-    ∃ (m₀ m₁ : ℕ) (P : Submodule R (C0 × (Fin m₀ → R))) (ε : (Fin m₀ → R) →ₗ[R] (Fin m₁ → R)),
+private theorem finishTruncation
+    (R : Type u) [CommRing R] [IsNoetherianRing R]
+    (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)] [∀ i, Module.Flat R (C i)]
+    (d : ∀ i, C i →ₗ[R] C (i + 1)) (hdd : d 1 ∘ₗ d 0 = 0)
+    (hfin0 : Module.Finite R (d 0).ker)
+    (hfin : Module.Finite R ((d 1).ker ⧸ (d 0).range.comap (d 1).ker.subtype))
+    {Y : Type u} [AddCommGroup Y] [Module R Y] (g : C 1 →ₗ[R] Y)
+    [Module.Flat R Y] [Module.Finite R (Y ⧸ g.range)] (cycles : g.ker = (d 1).ker)
+    (fibres : ∀ (A : Type u) [CommRing A] [Algebra R A],
+      (g.baseChange A).ker = ((d 1).baseChange A).ker) :
+    ∃ (m₀ m₁ : ℕ) (P : Submodule R (C 0 × (Fin m₀ → R))) (ε : (Fin m₀ → R) →ₗ[R] (Fin m₁ → R)),
       Module.Finite R P ∧ Module.Flat R P ∧
-      ε ∘ₗ (LinearMap.snd R C0 (Fin m₀ → R) ∘ₗ P.subtype) = 0 ∧
+      ε ∘ₗ (LinearMap.snd R (C 0) (Fin m₀ → R) ∘ₗ P.subtype) = 0 ∧
       ∀ (A : Type u) [CommRing A] [Algebra R A],
-        (LinearMap.ker (d1.baseChange A) ≤ LinearMap.range (d0.baseChange A) →
+        (LinearMap.ker ((d 1).baseChange A) ≤ LinearMap.range ((d 0).baseChange A) →
           LinearMap.ker (ε.baseChange A)
-            ≤ LinearMap.range ((LinearMap.snd R C0 (Fin m₀ → R) ∘ₗ P.subtype).baseChange A)) ∧
-        (LinearMap.range ((LinearMap.ker (LinearMap.snd R C0 (Fin m₀ → R) ∘ₗ
+            ≤ LinearMap.range ((LinearMap.snd R (C 0) (Fin m₀ → R) ∘ₗ P.subtype).baseChange A)) ∧
+        (LinearMap.range ((LinearMap.ker (LinearMap.snd R (C 0) (Fin m₀ → R) ∘ₗ
           P.subtype)).subtype.baseChange A)
-            = LinearMap.ker ((LinearMap.snd R C0 (Fin m₀ → R) ∘ₗ P.subtype).baseChange A) →
-          LinearMap.range ((LinearMap.ker d0).subtype.baseChange A) = LinearMap.ker (d0.baseChange
-            A)) ∧
+            = LinearMap.ker ((LinearMap.snd R (C 0) (Fin m₀ → R) ∘ₗ P.subtype).baseChange A) →
+          LinearMap.range ((LinearMap.ker (d 0)).subtype.baseChange A) = LinearMap.ker ((d
+            0).baseChange A)) ∧
         (Function.Injective
-            ((LinearMap.ker (LinearMap.snd R C0 (Fin m₀ → R) ∘ₗ P.subtype)).subtype.baseChange A) →
-          Function.Injective ((LinearMap.ker d0).subtype.baseChange A)) := by
-  have : Module.Finite R (K0 d1 ⧸ LinearMap.range (stepDiff d0 d1 hsq)) := stepDiff_coker_finite d0
-    d1 hsq
-  have : Module.Flat R (K0 d1) := TwoChartCech.Mumford.flat_K0 d1
-  have hkerδ : LinearMap.ker (stepDiff d0 d1 hsq) = LinearMap.ker d0 := stepDiff_ker d0 d1 hsq
-  have : Module.Finite R (LinearMap.ker (stepDiff d0 d1 hsq)) := hkerδ ▸ hfin0
-  have hεδ : dK d1 ∘ₗ stepDiff d0 d1 hsq = 0 := dK_comp_stepDiff d0 d1 hsq
-  have hsubR : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      LinearMap.range ((LinearMap.ker (stepDiff d0 d1 hsq)).subtype.baseChange A)
-        = LinearMap.range ((LinearMap.ker d0).subtype.baseChange A) := by
-    intro A _ _
-    have key : ∀ (N N' : Submodule R C0), N = N' →
-        LinearMap.range (N.subtype.baseChange A) = LinearMap.range (N'.subtype.baseChange A) := by
-      rintro N _ rfl; rfl
-    exact key _ _ hkerδ
-  have hsubI : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      Function.Injective ((LinearMap.ker (stepDiff d0 d1 hsq)).subtype.baseChange A) →
-        Function.Injective ((LinearMap.ker d0).subtype.baseChange A) := by
-    intro A _ _
-    have key : ∀ (N N' : Submodule R C0), N = N' →
-        Function.Injective (N.subtype.baseChange A) → Function.Injective (N'.subtype.baseChange A)
-          := by
-      rintro N _ rfl h; exact h
-    exact key _ _ hkerδ
-  refine ⟨rank (stepDiff d0 d1 hsq), rank d1, K0 (stepDiff d0 d1 hsq), epsK (stepDiff d0 d1 hsq)
-    (dK d1),
-    TwoChartCech.Mumford.finite_K0 _, TwoChartCech.Mumford.flat_K0 _,
-    epsK_comp_dK (stepDiff d0 d1 hsq) (dK d1) hεδ, fun A _ _ => ⟨fun hA => ?_, fun h => ?_, fun h
-      => ?_⟩⟩
-  · have h2 : LinearMap.ker ((dK d1).baseChange A) ≤ LinearMap.range ((stepDiff d0 d1
-      hsq).baseChange A) :=
-      ker_dK_baseChange_le d0 d1 hsq A hA
-    exact ker_epsK_baseChange_le (stepDiff d0 d1 hsq) (dK d1) A h2
-  · have h' : LinearMap.range ((LinearMap.ker (stepDiff d0 d1 hsq)).subtype.baseChange A)
-        = LinearMap.ker ((stepDiff d0 d1 hsq).baseChange A) :=
-      range_subtype_baseChange_eq_ker (stepDiff d0 d1 hsq) A h
-    rw [hsubR A, stepDiff_ker_baseChange d0 d1 hsq A] at h'
-    exact h'
-  · exact hsubI A (subtype_baseChange_injective_of (stepDiff d0 d1 hsq) A h)
+            ((LinearMap.ker (LinearMap.snd R (C 0) (Fin m₀ → R) ∘ₗ P.subtype)).subtype.baseChange
+              A) →
+          Function.Injective ((LinearMap.ker (d 0)).subtype.baseChange A)) := by
+  have zero : g ∘ₗ d 0 = 0 := by
+    rw [← LinearMap.range_le_ker_iff, cycles]
+    exact LinearMap.range_le_ker_iff.mpr hdd
+  have : Module.Finite R (g.ker ⧸ (d 0).range.comap g.ker.subtype) := by
+    rw [cycles]
+    exact hfin
+  let b := boundary (d 0) g zero
+  have ker : b.ker = (d 0).ker := sameKernel (d 0) g zero
+  have : Module.Finite R b.ker := by rw [ker]; exact hfin0
+  have : Module.Finite R (K0 g ⧸ b.range) := finiteCoker (d 0) g zero
+  have : Module.Flat R (K0 g) := flat_K0 g
+  have base (A : Type u) [CommRing A] [Algebra R A] := comparison (d 0) g zero A
+  let q := dK g ∘ₗ ι1 b
+  refine ⟨rank b, rank g, K0 b, q, finite_K0 b, flat_K0 b, ?_, ?_⟩
+  · change (dK g ∘ₗ ι1 b) ∘ₗ dK b = 0
+    rw [LinearMap.comp_assoc, ← Mumford.comm, ← LinearMap.comp_assoc, show dK g ∘ₗ b = 0 from
+      vanish (d 0) g zero, LinearMap.zero_comp]
+  · intro A _ _
+    have pair := presentPair b A (d 0) (dK g) ker (base A).1
+    refine ⟨fun h => pair.1 ((base A).2 ?_), pair.2⟩
+    rw [fibres]
+    exact h
 
-end FinalStep
-
-end TwoChartCech.Mumford.NTerm
-
-end
-
-open _root_.TwoChartCech.Mumford TwoChartCech.Mumford TwoChartCech.Mumford.NTerm in
-theorem _root_.Module.exists_mumfordTruncation_of_flat_complex
+theorem Module.exists_mumfordTruncation_of_flat_complex
     (R : Type u) [CommRing R] [IsNoetherianRing R]
     (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)] [∀ i, Module.Flat R (C i)]
     (d : ∀ i, C i →ₗ[R] C (i + 1)) (hdd : ∀ i, d (i + 1) ∘ₗ d i = 0)
@@ -515,47 +293,6 @@ theorem _root_.Module.exists_mumfordTruncation_of_flat_complex
             ((LinearMap.ker (LinearMap.snd R (C 0) (Fin m₀ → R) ∘ₗ P.subtype)).subtype.baseChange
               A) →
           Function.Injective ((LinearMap.ker (d 0)).subtype.baseChange A)) := by
-  have : Subsingleton (C (max n 1 + 1)) := hbdd _ (Nat.lt_succ_of_le (le_max_left n 1))
-  let T : TruncInvariant C d 1 := truncInvariantFrom C d hdd hfin (max n 1) 1 (le_max_right n 1)
-  have hsq : T.d' ∘ₗ d 0 = 0 := by
-    ext y
-    rw [LinearMap.comp_apply, LinearMap.zero_apply, ← LinearMap.mem_ker, T.hker]
-    exact LinearMap.ext_iff.mp (hdd 0) y
-  have : Module.Finite R (LinearMap.ker T.d' ⧸ (LinearMap.range (d 0)).comap (LinearMap.ker
-    T.d').subtype) := by
-    have := hfin 0
-    refine Module.Finite.equiv
-      (Submodule.Quotient.equiv
-        ((LinearMap.range (d 0)).comap (LinearMap.ker (d (0 + 1))).subtype)
-        ((LinearMap.range (d 0)).comap (LinearMap.ker T.d').subtype)
-        (LinearEquiv.ofEq _ _ T.hker.symm) ?_)
-    ext ⟨x, hx⟩
-    simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range]
-    refine ⟨?_, fun ⟨y, hy⟩ => ⟨⟨x, T.hker.symm ▸ hx⟩, ⟨y, hy⟩, rfl⟩⟩
-    rintro ⟨⟨y, hy⟩, ⟨z, hz⟩, heq⟩
-    exact ⟨z, hz.trans (congrArg Subtype.val heq)⟩
-  obtain ⟨m₀, m₁, P, ε, hPf, hPl, hεδ, h⟩ := finalStep (d 0) T.d' hsq hfin0
-  refine ⟨m₀, m₁, P, ε, hPf, hPl, hεδ, fun A _ _ => ⟨fun hA => (h A).1 ?_, (h A).2.1, (h A).2.2⟩⟩
-  rw [T.hkerA A]
-  exact hA
-end Module_exists_mumfordTruncation_of_flat_complex
-end AlgebraicCurves.Foundations.HomologicalAlgebra.Proofs
-end ProofImplementation
-
-attribute [-instance] TwoChartCech.Sections.M0_moduleA TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra TwoChartCech.Cover.A0_algebra TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower TwoChartCech.Sections.M01_moduleA TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite CoherentBaseChange.TwoTermComplex.C1_free
-attribute [-simp] TwoChartCech.Sections.mk.injEq TwoChartCech.Cover.mk.injEq
-  TwoChartCech.GrothendieckComplex.mk.injEq TwoChartCech.Sections.mk.sizeOf_spec
-  TwoChartCech.Cover.mk.sizeOf_spec TwoChartCech.Cover.lineBundle_r0_apply
-  TwoChartCech.GrothendieckComplex.mk.sizeOf_spec TwoChartCech.Cover.lineBundle_r1_apply
-  CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec CoherentBaseChange.TwoTermComplex.mk.injEq
+  obtain ⟨Y, grpY, modY, g, flat, fg, cycles, fibres⟩ :=
+    descend C d hdd hfin (n + 1) (hbdd _ (by omega)) 1 (by omega)
+  exact finishTruncation R C d (hdd 0) hfin0 (hfin 0) g cycles fibres

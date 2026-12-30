@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ theorem markedDeltaCoefficientRelations_image_tower
         (↑(markedDeltaCoefficientRelations (S := R) r) : Set (MvPolynomial I R)) =
       MvPolynomial.map (algebraMap T Q) '' (↑r : Set (MvPolynomial I T)) := by
   rw [markedDeltaCoefficientRelations, @Finset.coe_image _ _ (Classical.decEq _), Set.image_image]
-  apply Set.image_congr'
+  apply Set.image_congr' rfl
   intro z
   rw [MvPolynomial.map_map, ← IsScalarTower.algebraMap_eq T R Q]
 

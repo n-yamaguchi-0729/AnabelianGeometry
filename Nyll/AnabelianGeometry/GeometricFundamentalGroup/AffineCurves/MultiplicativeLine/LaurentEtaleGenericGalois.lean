@@ -29,12 +29,14 @@ open scoped TensorProduct
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
+universe u
+
 /-- The actual fraction field of any finite etale Laurent domain in characteristic zero is
 cyclic Galois over the rational function field. Its scalar action is constructed compatibly
 with the given Laurent algebra map. Its actual automorphisms act through constant roots of
 unity on a generating coordinate. Neither a field extension nor its normality is an input. -/
 theorem exists_cyclic_galois_fractionField_of_finite_etale_laurent
-    {K T : Type} [Field K] [IsAlgClosed K] [CharZero K]
+    {K T : Type u} [Field K] [IsAlgClosed K] [CharZero K]
     [CommRing T] [IsDomain T] [Algebra (LaurentPolynomial K) T]
     [Module.Finite (LaurentPolynomial K) T] [Algebra.Etale (LaurentPolynomial K) T] :
     let E := FractionRing T
@@ -67,10 +69,10 @@ theorem exists_cyclic_galois_fractionField_of_finite_etale_laurent
   let G := T ⊗[LaurentPolynomial K] RatFunc K
   let rightAlgebra : Algebra (RatFunc K) G := Algebra.TensorProduct.rightAlgebra
   let e : (RatFunc K ⊗[LaurentPolynomial K] T) ≃ₐ[RatFunc K] G :=
-    { toRingEquiv := (Algebra.TensorProduct.comm (LaurentPolynomial K) (RatFunc K) T).toRingEquiv
-      commutes' := fun x => (Algebra.TensorProduct.right_algebraMap_apply x).symm }
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm (LaurentPolynomial K) (RatFunc K) T).toRingEquiv
+      fun x => (Algebra.TensorProduct.right_algebraMap_apply x).symm
   have finiteG : Module.Finite (RatFunc K) G :=
-    Module.Finite.of_surjective e.toLinearMap e.surjective
+    Module.Finite.equiv e.toLinearEquiv
   let f : G →ₐ[LaurentPolynomial K] E := finiteEtaleGenericFiberToFractionField
     (R := LaurentPolynomial K) (T := T) (K := RatFunc K) (L := E)
   let fField : G →ₐ[RatFunc K] E :=

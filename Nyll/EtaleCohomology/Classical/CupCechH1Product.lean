@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,12 +70,6 @@ def moduleCechCocycleExtensionLift :
   pushout.inl (moduleCechAugmentationSequence X.smallEtaleTopology R hT f).f
     (moduleCechCocycleDesc X R hT f z hz)
 
-theorem moduleCechCocycleExtensionLift_comp :
-    moduleCechCocycleExtensionLift X R hT f z hz ≫
-        (moduleCechCocycleExtension X R hT f z hz).g =
-      moduleCechUnitAugmentation X.smallEtaleTopology R hT f :=
-  CupPushoutExtension.inl_projection _ _
-
 /-- The extension retains the original descended coefficient map,
 before any passage to cohomology. -/
 theorem moduleCechCocycleExtension_firstDifference :
@@ -85,7 +79,9 @@ theorem moduleCechCocycleExtension_firstDifference :
         (moduleCechCocycleExtension X R hT f z hz).zero
         (moduleCechCocycleExtension_shortExact X R hT f hf z hz)
         (moduleCechCocycleExtensionLift X R hT f z hz)
-        (moduleCechCocycleExtensionLift_comp X R hT f z hz) =
+        (CupPushoutExtension.inl_projection
+          (moduleCechAugmentationSequence X.smallEtaleTopology R hT f)
+            (moduleCechCocycleDesc X R hT f z hz)) =
       moduleCechCocycleDesc X R hT f z hz :=
   CupPushoutExtension.difference _
     (moduleCechAugmentationSequence_shortExact X.smallEtaleTopology R hT f hf) _
@@ -124,7 +120,9 @@ def moduleCechCocycleProduct :
     (moduleCechCocycleExtension_shortExact X R hT f hf b hb)
     (moduleCechCocycleDesc X R hT f a ha)
     (moduleCechCocycleExtensionLift X R hT f b hb)
-    (moduleCechCocycleExtensionLift_comp X R hT f b hb)
+    (CupPushoutExtension.inl_projection
+      (moduleCechAugmentationSequence X.smallEtaleTopology R hT f)
+        (moduleCechCocycleDesc X R hT f b hb))
 
 /-- The constructed representative is the product of the original
 edge values `a₁₂ b₀₁` on every original triangle. -/
@@ -144,7 +142,9 @@ theorem moduleCechCocycleProduct_triangles :
     (moduleCechCocycleExtension_shortExact X R hT f hf b hb)
     (moduleCechCocycleDesc X R hT f a ha)
     (moduleCechCocycleExtensionLift X R hT f b hb)
-    (moduleCechCocycleExtensionLift_comp X R hT f b hb)
+    (CupPushoutExtension.inl_projection
+      (moduleCechAugmentationSequence X.smallEtaleTopology R hT f)
+        (moduleCechCocycleDesc X R hT f b hb))
   have hfirst := moduleCechCocycleExtension_firstDifference X R hT f hf b hb
   have hb' := (congrArg
     (fun k : kernel (moduleCechUnitAugmentation X.smallEtaleTopology R hT f) ⟶ C =>
@@ -175,9 +175,13 @@ theorem moduleCechH1Class_comp :
     (moduleCechCocycleExtension X R hT f b hb).zero
     (moduleCechCocycleExtension_shortExact X R hT f hf b hb)
     (moduleCechCocycleExtensionLift X R hT f a ha)
-    (moduleCechCocycleExtensionLift_comp X R hT f a ha)
+    (CupPushoutExtension.inl_projection
+      (moduleCechAugmentationSequence X.smallEtaleTopology R hT f)
+        (moduleCechCocycleDesc X R hT f a ha))
     (moduleCechCocycleExtensionLift X R hT f b hb)
-    (moduleCechCocycleExtensionLift_comp X R hT f b hb)
+    (CupPushoutExtension.inl_projection
+      (moduleCechAugmentationSequence X.smallEtaleTopology R hT f)
+        (moduleCechCocycleDesc X R hT f b hb))
   rw [← moduleCechCocycleExtension_extClass X R hT f hf a ha,
     ← moduleCechCocycleExtension_extClass X R hT f hf b hb]
   let C := (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)
@@ -190,7 +194,9 @@ theorem moduleCechH1Class_comp :
       (moduleCechCocycleExtension X R hT f b hb).zero
       (moduleCechCocycleExtension_shortExact X R hT f hf b hb) k
       (moduleCechCocycleExtensionLift X R hT f b hb)
-      (moduleCechCocycleExtensionLift_comp X R hT f b hb)
+      (CupPushoutExtension.inl_projection
+        (moduleCechAugmentationSequence X.smallEtaleTopology R hT f)
+          (moduleCechCocycleDesc X R hT f b hb))
   have hp := congrArg product
     (moduleCechCocycleExtension_firstDifference X R hT f hf a ha)
   exact h.trans (congrArg

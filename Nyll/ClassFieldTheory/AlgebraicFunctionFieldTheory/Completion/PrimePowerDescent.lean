@@ -9,7 +9,7 @@ module
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.Curve
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Nyll.AlgebraicCurves.Places.Taylor.UniquePDigitsTranscendental
-public import Nyll.AlgebraicCurves.Places.Orders.TranscendentalOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
 public import Nyll.SchemeTheory.FunctionFields.FrobeniusSubfield
 

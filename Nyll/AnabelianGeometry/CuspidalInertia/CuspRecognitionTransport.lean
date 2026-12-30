@@ -52,7 +52,7 @@ theorem map_recognizedCusp
   obtain ⟨z, hz, hI⟩ := hgen
   have hJ : (Subgroup.zpowers (ψ z)).topologicalClosure = J.toSubgroup :=
     (ContinuousMonoidHom.map_closure_zpowers
-      (ContinuousMonoidHom.toContinuousMonoidHom ψ) z).symm.trans
+      (ContinuousMonoidHom.ofClass ψ) z).symm.trans
       (congrArg (fun H => H.map ψ.toMonoidHom) hI)
   exact ⟨⟨ψ z, fun h => hz (ψ.injective (h.trans ψ.map_one.symm)), hJ⟩,
     (isCyclotomicType_map_iff p q₁ q₂ hP₁ hP₂ φ hφ I).mpr hcyc,

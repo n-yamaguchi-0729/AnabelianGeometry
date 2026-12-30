@@ -7,7 +7,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.CartierLocalFractionField
-public import Nyll.SchemeTheory.RingTheory.FieldExtensions.DVRFractionFieldAway
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Localization.FractionRing
+public import StacksFrontier.RingTheory.DiscreteValuationRing.BaseChangeClosure
 public import Nyll.SchemeTheory.Divisors.RegularCartier
 public import Nyll.SchemeTheory.Divisors.LocalComplement
 
@@ -49,8 +52,8 @@ theorem IsEffectiveCartier.isPullback_fractionStalkToSupportComplement
     rw [hgen]
     exact Ideal.mem_span_singleton_self a)
   let : IsLocalization.Away a (FractionRing (X.presheaf.stalk x)) :=
-    SchemeTheory.isLocalizationAway_fractionField_of_isDiscreteValuationRing
-      (X.presheaf.stalk x) (FractionRing (X.presheaf.stalk x)) a ha.ne_zero hanu
+    IsDiscreteValuationRing.isLocalization_away_of_ne_zero_of_not_isUnit (X.presheaf.stalk x)
+      (FractionRing (X.presheaf.stalk x)) ha.ne_zero hanu
   let : IsOpenImmersion
       (Spec.map (CommRingCat.ofHom (algebraMap (X.presheaf.stalk x)
         (FractionRing (X.presheaf.stalk x))))) :=

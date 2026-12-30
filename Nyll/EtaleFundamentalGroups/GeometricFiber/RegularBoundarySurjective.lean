@@ -38,7 +38,7 @@ variable {X : Scheme.{u}} [ConnectedSpace X] [IsLocallyNoetherian X]
 /-- Removing a Cartier boundary with regular ambient stalks preserves connectedness. -/
 theorem boundaryComplement_connectedSpace
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport) :
-    ConnectedSpace D.1.supportComplement := by
+    ConnectedSpace D.val.supportComplement := by
   apply D.connectedSpace_supportComplement_of_domain_stalks
   intro x hx
   let : IsRegularLocalRing (X.presheaf.stalk x) := hreg x hx
@@ -47,9 +47,9 @@ theorem boundaryComplement_connectedSpace
 /-- Connected finite étale covers remain connected on the boundary complement. -/
 theorem boundaryComplement_pullback_isConnected
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     (W : FiniteEtale X) [IsConnected W] :
-    IsConnected ((pullback D.1.supportComplement.ι).obj W) := by
+    IsConnected ((pullback D.val.supportComplement.ι).obj W) := by
   let : ConnectedSpace W.left := connectedSpace_left_of_isConnected W
   let f : W.left ⟶ X := W.hom
   let : IsFiniteEtale f := W.prop
@@ -57,24 +57,22 @@ theorem boundaryComplement_pullback_isConnected
     LocallyOfFiniteType.isLocallyNoetherian f
   let D' : W.left.EffectiveCartierDivisor := D.comapFiniteEtale W
   have hreg' : D'.IsAmbientRegularAlongSupport :=
-    Scheme.IdealSheafData.IsAmbientRegularAlongSupport.comap_of_etale D.1 W.hom hreg
-  let : ConnectedSpace D'.1.supportComplement := boundaryComplement_connectedSpace D' hreg'
-  let e : ((pullback D.1.supportComplement.ι).obj W).left ≅ D'.1.supportComplement :=
-    pullbackSupportComplementIso D.1 W
-  let : ConnectedSpace ((pullback D.1.supportComplement.ι).obj W).left :=
+    Scheme.IdealSheafData.IsAmbientRegularAlongSupport.comap_of_etale D.val W.hom hreg
+  let : ConnectedSpace D'.val.supportComplement := boundaryComplement_connectedSpace D' hreg'
+  let e : ((pullback D.val.supportComplement.ι).obj W).left ≅ D'.val.supportComplement :=
+    pullbackSupportComplementIso D.val W
+  let : ConnectedSpace ((pullback D.val.supportComplement.ι).obj W).left :=
     e.hom.homeomorph.connectedSpace_iff.mpr inferInstance
-  exact isConnected_of_connectedSpace_left ((pullback D.1.supportComplement.ι).obj W)
+  exact isConnected_of_connectedSpace_left ((pullback D.val.supportComplement.ι).obj W)
 
 /-- The morphism on fundamental groups in Lemma 1.1 is surjective. -/
 theorem boundaryComplement_fundamentalGroupHom_surjective
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) :
-    Function.Surjective (fundamentalGroupHom D.1.supportComplement.ι point) := by
-  let j : (D.1.supportComplement : Scheme) ⟶ X := D.1.supportComplement.ι
-  let : Limits.PreservesLimitsOfShape (Discrete PEmpty.{1}) (pullback j) :=
-    pullback_preservesLimitsOfShape_pempty j
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) :
+    Function.Surjective (fundamentalGroupHom D.val.supportComplement.ι point) := by
+  let j : (D.val.supportComplement : Scheme) ⟶ X := D.val.supportComplement.ι
   change Function.Surjective (autHomOfCompIso (pullback j) (pullbackFiberIso j point))
   apply ((autHomOfCompIso_surjective_tfae (fiber (point ≫ j)) (fiber point)
     (pullback j) (pullbackFiberIso j point)).out 3 1).mp

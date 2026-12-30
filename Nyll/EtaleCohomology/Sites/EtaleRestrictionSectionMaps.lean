@@ -25,10 +25,14 @@ base-change counit on the small étale sites.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u v w
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleComposeBaseChangeAdj)
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
@@ -49,20 +53,20 @@ theorem etaleRestrictionUnit_app
     {A : Type v} [Category.{w} A]
     (F : Sheaf X.smallEtaleTopology A) (U : X.Etale) :
     ((etaleRestrictionPushforwardAdjunction q A).unit.app F).hom.app
-        (op U) = F.obj.map ((etalePostcomposeBaseChangeAdjunction q).counit.app U).op := by
+        (op U) = F.obj.map ((smallEtaleComposeBaseChangeAdj q).counit.app U).op := by
   change (𝟙 _) ≫ F.obj.map
-    ((etalePostcomposeBaseChangeAdjunction q).counit.app U).op ≫ (𝟙 _) = _
+    ((smallEtaleComposeBaseChangeAdj q).counit.app U).op ≫ (𝟙 _) = _
   rw [Category.id_comp, Category.comp_id]
 
 /-- The original site counit cancels the actual lifted local factor. -/
 theorem etalePostcomposeBaseChangeLift_counit
     {U : X.Etale} {V : Y.Etale}
     (l : V.left ⟶ U.left) (hl : l ≫ U.hom = V.hom ≫ q) :
-    (etalePostcompose q).map (etaleBaseChangeLift q l hl) ≫
-        (etalePostcomposeBaseChangeAdjunction q).counit.app U =
+    (smallEtaleCompose q).map (etaleBaseChangeLift q l hl) ≫
+        (smallEtaleComposeBaseChangeAdj q).counit.app U =
       MorphismProperty.Over.homMk
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-        (A := (etalePostcompose q).obj V) (B := U) l hl := by
+        (A := (smallEtaleCompose q).obj V) (B := U) l hl := by
   apply MorphismProperty.Over.Hom.ext
   change pullback.lift l V.hom hl ≫ pullback.fst U.hom q = l
   exact pullback.lift_fst _ _ _
@@ -73,8 +77,8 @@ private theorem pullbackRestrictionUnit_app
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)) (U : X.Etale) :
     ((etalePullbackPushforwardAdjunction q R).unit.app F).hom.app (op U) ≫
       ((etalePullbackRestrictionIso q R).hom.app F).hom.app
-        (op ((etaleBaseChange q).obj U)) =
-      F.obj.map ((etalePostcomposeBaseChangeAdjunction q).counit.app U).op := by
+        (op ((smallEtaleBaseChange q).obj U)) =
+      F.obj.map ((smallEtaleComposeBaseChangeAdj q).counit.app U).op := by
   exact (congrArg (fun a => a.hom.app (op U))
     (Adjunction.unit_leftAdjointUniq_hom_app
       (etalePullbackPushforwardAdjunction q R)
@@ -91,41 +95,19 @@ theorem etalePullbackSectionMap_restrictionIso
         ((etalePullbackRestrictionIso q R).hom.app F).hom.app (op V) =
       F.obj.map (MorphismProperty.Over.homMk
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-        (A := (etalePostcompose q).obj V) (B := U) l hl).op := by
+        (A := (smallEtaleCompose q).obj V) (B := U) l hl).op := by
   apply sectionRestrictionDiagram
     (((etalePullbackPushforwardAdjunction q R).unit.app F).hom.app (op U))
     (((etalePullback q R).obj F).obj.map (etaleBaseChangeLift q l hl).op)
     (((etalePullbackRestrictionIso q R).hom.app F).hom.app (op V))
     (((etalePullbackRestrictionIso q R).hom.app F).hom.app
-      (op ((etaleBaseChange q).obj U)))
-    (F.obj.map ((etalePostcompose q).map (etaleBaseChangeLift q l hl)).op)
-    (F.obj.map ((etalePostcomposeBaseChangeAdjunction q).counit.app U).op)
+      (op ((smallEtaleBaseChange q).obj U)))
+    (F.obj.map ((smallEtaleCompose q).map (etaleBaseChangeLift q l hl)).op)
+    (F.obj.map ((smallEtaleComposeBaseChangeAdj q).counit.app U).op)
   · exact ((etalePullbackRestrictionIso q R).hom.app F).hom.naturality
       (etaleBaseChangeLift q l hl).op
   · exact pullbackRestrictionUnit_app q R F U
   · exact (F.obj.map_comp _ _).symm.trans
       (congrArg (fun a => F.obj.map a.op) (etalePostcomposeBaseChangeLift_counit q l hl))
-
-omit [Etale q] in
-/-- Pulling global sections through a scheme isomorphism is invertible
-for the actual inverse-image unit map. -/
-theorem etalePullbackGlobalSectionsMap_isIso_of_isIso [IsIso q]
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)) :
-    IsIso (etalePullbackGlobalSectionsMap q R F) := by
-  let e₀ : Y ≅ X := asIso q
-  let e : (etalePostcompose q).obj (Scheme.Etale.mk (𝟙 Y)) ≅
-      Scheme.Etale.mk (𝟙 X) := MorphismProperty.Over.isoMk
-    (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) e₀
-    ((Category.comp_id q).trans (Category.id_comp q).symm)
-  let eR := ((sheafToPresheaf Y.smallEtaleTopology (ModuleCat.{u} R)).mapIso
-    ((etalePullbackRestrictionIso q R).app F)).app (op (Scheme.Etale.mk (𝟙 Y)))
-  have h : etalePullbackGlobalSectionsMap q R F ≫ eR.hom = F.obj.map e.hom.op :=
-    etalePullbackSectionMap_restrictionIso q R F
-      (U := Scheme.Etale.mk (𝟙 X)) (V := Scheme.Etale.mk (𝟙 Y)) q
-      ((Category.comp_id q).trans (Category.id_comp q).symm)
-  have : IsIso (etalePullbackGlobalSectionsMap q R F ≫ eR.hom) := by
-    rw [h]
-    exact inferInstanceAs (IsIso (F.obj.mapIso e.op).hom)
-  exact IsIso.of_isIso_comp_right (etalePullbackGlobalSectionsMap q R F) eR.hom
 
 end EtaleCohomology

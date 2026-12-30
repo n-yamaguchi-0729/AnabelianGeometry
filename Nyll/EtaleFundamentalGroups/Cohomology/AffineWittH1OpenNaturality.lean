@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import Nyll.SchemeTheory.FunctionFields.GenericPointNaturality
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineWittOpenRestriction
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineWittCohomology
@@ -87,7 +89,7 @@ theorem affineWittCohomologyClass_openImmersion
   have hpoint : ξY ≫ f = ξX := by
     have hd : DenseRange f := f.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace f
     have hq : Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ qX = qY ≫ f :=
-      AnabelianGeometry.WeightFiltration.functionFieldMap_genericPoint f hd
+      EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk f hd
     change (ηY ≫ qY) ≫ f = ηX ≫ qX
     rw [Category.assoc, ← hq, ← Category.assoc, ← Spec.map_comp]
     rfl
@@ -103,8 +105,8 @@ theorem affineWittCohomologyClass_openImmersion
   apply finiteH1_ext_genericFieldAction Y Ω A
   intro σ
   let σX : Ω ≃ₐ[X.functionField] Ω :=
-    { σ.toRingEquiv with
-      commutes' := fun k => σ.commutes (τ k) }
+    AlgEquiv.ofCommutes σ.toRingEquiv
+      fun k => σ.commutes (τ k)
   let γX := FiniteEtale.fieldSourceAbsoluteGaloisHom X.functionField Ω qX σX
   let γY := FiniteEtale.fieldSourceAbsoluteGaloisHom Y.functionField Ω qY σ
   have hγY (Z : FiniteEtale Y) (z : (FiniteEtale.fiber ξY).obj Z) :

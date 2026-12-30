@@ -21,8 +21,6 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 section DescendedOpen
 
 variable (R : Type) [CommRing R] [HenselianLocalRing R] [IsNoetherianRing R]

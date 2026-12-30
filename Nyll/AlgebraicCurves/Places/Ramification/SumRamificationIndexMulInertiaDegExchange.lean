@@ -1,19 +1,13 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_sum_ramificationIndex_mul_inertiaDeg_exchange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPos
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Mathlib.FieldTheory.Galois.Basic
@@ -27,7 +21,11 @@ public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Mathlib.FieldTheory.Separable
 
 /-!
-# Place sum ramification Index mul inertia Deg exchange
+# Exchanging the two local degree factors
+
+First remove the factors constant on a simultaneous fibre. This calculation
+only uses the tower laws. A normal closure supplies the total fibre weight
+for a separable extension.
 -/
 
 @[expose] public section
@@ -40,135 +38,73 @@ open _root_.AlgebraicCurve
 
 namespace BifibreW2
 
-section AlongBridge
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-
-theorem inertiaDegAlong_congr {φ φ' : F →ₐ[K] F'} (h : φ = φ') (hφ : φ.toRingHom.IsIntegral)
-    (hφ' : φ'.toRingHom.IsIntegral) (w : Place K F') :
-    w.inertiaDegAlong φ hφ = w.inertiaDegAlong φ' hφ' := by
-  subst h; rfl
-
-variable [Algebra F F'] [IsScalarTower K F F']
-
-theorem isIntegral_toAlgHom [Algebra.IsIntegral F F'] :
-    (IsScalarTower.toAlgHom K F F').toRingHom.IsIntegral :=
-  fun x => Algebra.IsIntegral.isIntegral (R := F) x
-
-end AlongBridge
-
-section Tower
-
-variable {K F E M : Type*} [Field K] [Field F] [Field E] [Field M]
-    [Algebra K F] [Algebra K E] [Algebra K M] [Algebra F E] [Algebra E M] [Algebra F M]
-    [IsScalarTower F E M] [IsScalarTower K F E] [IsScalarTower K E M] [IsScalarTower K F M]
-
-theorem toAlgHom_comp_toAlgHom :
-    (IsScalarTower.toAlgHom K E M).comp (IsScalarTower.toAlgHom K F E) =
-      IsScalarTower.toAlgHom K F M :=
-  AlgHom.ext fun x => (IsScalarTower.algebraMap_apply F E M x).symm
-
-theorem restrict_restrict [Algebra.IsIntegral F E] [Algebra.IsIntegral E M]
-    [Algebra.IsIntegral F M] (W : Place K M) : (W.restrict E).restrict F = W.restrict F :=
-  Place.ext (by
-    simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-      ← IsScalarTower.algebraMap_eq])
-
-end Tower
-
-end BifibreW2
-
-section TowerRows
-
-variable {K F E M : Type*} [Field K] [Field F] [Field E] [Field M]
-    [Algebra K F] [Algebra K E] [Algebra K M] [Algebra F E] [Algebra E M] [Algebra F M]
-    [IsScalarTower F E M] [IsScalarTower K F E] [IsScalarTower K E M] [IsScalarTower K F M]
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-end AlgebraicCurve.Place
-open scoped _root_.AlgebraicCurve _root_.AlgebraicCurve.Place in
-theorem AlgebraicCurve.Place.ramificationIndex_eq_mul_ramificationIndex_restrict
-    [Algebra.IsIntegral F E] [Algebra.IsIntegral E M] (W : Place K M) :
-    W.ramificationIndex F = W.ramificationIndex E * (W.restrict E).ramificationIndex F := by
-  have h := Place.ramificationIndexAlong_comp (IsScalarTower.toAlgHom K F E)
-    (IsScalarTower.toAlgHom K E M) BifibreW2.isIntegral_toAlgHom BifibreW2.isIntegral_toAlgHom
-    (by rw [BifibreW2.toAlgHom_comp_toAlgHom]
-        have : Algebra.IsIntegral F M := Algebra.IsIntegral.trans E
-        exact BifibreW2.isIntegral_toAlgHom) W
-  rw [BifibreW2.toAlgHom_comp_toAlgHom] at h
-  exact h
-
-open scoped _root_.AlgebraicCurve _root_.AlgebraicCurve.Place in
-theorem AlgebraicCurve.Place.inertiaDeg_eq_mul_inertiaDeg_restrict
-    [Algebra.IsIntegral F E] [Algebra.IsIntegral E M] [Algebra.IsIntegral F M] (W : Place K M) :
-    W.inertiaDeg F = W.inertiaDeg E * (W.restrict E).inertiaDeg F := by
-  have h := Place.inertiaDegAlong_comp (IsScalarTower.toAlgHom K F E)
-    (IsScalarTower.toAlgHom K E M) BifibreW2.isIntegral_toAlgHom BifibreW2.isIntegral_toAlgHom
-    (by rw [BifibreW2.toAlgHom_comp_toAlgHom]; exact BifibreW2.isIntegral_toAlgHom) W
-  rw [BifibreW2.inertiaDegAlong_congr BifibreW2.toAlgHom_comp_toAlgHom _
-    BifibreW2.isIntegral_toAlgHom] at h
-  exact h
-
-end TowerRows
-
-namespace BifibreW2
-
 section Envelope
 
 variable (F E : Type*) [Field F] [Field E] [Algebra F E]
 
-/-- The normal closure of the field extension inside the chosen algebraic closure. -/
-abbrev Env : Type _ := ↥(IntermediateField.normalClosure F E (AlgebraicClosure E))
+/-- A common overfield for the two towers ending in `E`. -/
+abbrev Env : Type _ := (IntermediateField.normalClosure F E (AlgebraicClosure E) : Type _)
 
 theorem isGalois_env [FiniteDimensional F E] [Algebra.IsSeparable F E] : IsGalois F (Env F E) := by
   have : Normal F (AlgebraicClosure E) := IsAlgClosure.normal F _
-  have : ∀ f : E →ₐ[F] AlgebraicClosure E, Algebra.IsSeparable F f.fieldRange := fun f =>
-    AlgEquiv.Algebra.isSeparable (AlgEquiv.ofInjectiveField f)
-  have : Algebra.IsSeparable F (Env F E) :=
-    IntermediateField.isSeparable_iSup (F := F) (E := AlgebraicClosure E)
-      (t := fun f : E →ₐ[F] AlgebraicClosure E => f.fieldRange)
-  exact ⟨⟩
+  exact IsGalois.normalClosure_of_isSeparable F E (AlgebraicClosure E)
 
 variable (R : Type*) [Field R] [Algebra R E]
 
-/-- The base-ring algebra structure on the normal closure induced through the extension field. -/
+/-- Restriction of the scalar action on the common overfield. -/
 @[reducible] noncomputable def algebraEnv : Algebra R (Env F E) :=
-  ((algebraMap E (Env F E)).comp (algebraMap R E)).toAlgebra
+  Algebra.compHom (Env F E) (algebraMap R E)
 
 theorem isScalarTower_env_mid : letI := algebraEnv F E R; IsScalarTower R E (Env F E) :=
-  letI := algebraEnv F E R
-  IsScalarTower.of_algebraMap_eq fun _ => rfl
+  by
+    let : Algebra R (Env F E) := algebraEnv F E R
+    exact IsScalarTower.of_algebraMap_eq' rfl
 
 theorem isScalarTower_env_base [Algebra F R] [IsScalarTower F R E] :
-    letI := algebraEnv F E R; IsScalarTower F R (Env F E) :=
-  letI := algebraEnv F E R
-  IsScalarTower.of_algebraMap_eq fun x => Subtype.ext (by
-    change algebraMap F (AlgebraicClosure E) x =
-      algebraMap E (AlgebraicClosure E) (algebraMap R E (algebraMap F R x))
-    rw [← IsScalarTower.algebraMap_apply F R E x,
-      ← IsScalarTower.algebraMap_apply F E (AlgebraicClosure E) x])
+    letI := algebraEnv F E R; IsScalarTower F R (Env F E) := by
+  let : Algebra R (Env F E) := algebraEnv F E R
+  have : IsScalarTower R E (Env F E) := isScalarTower_env_mid F E R
+  exact IsScalarTower.to₁₂₄ F R E (Env F E)
 
 variable (K : Type*) [Field K] [Algebra K F] [Algebra K E] [IsScalarTower K F E]
 
-theorem isScalarTower_env_bot [Algebra K R] [IsScalarTower K R E] :
-    letI := algebraEnv F E R; IsScalarTower K R (Env F E) :=
-  letI := algebraEnv F E R
-  IsScalarTower.of_algebraMap_eq fun x => Subtype.ext (by
-    change algebraMap K (AlgebraicClosure E) x =
-      algebraMap E (AlgebraicClosure E) (algebraMap R E (algebraMap K R x))
-    rw [← IsScalarTower.algebraMap_apply K R E x,
-      ← IsScalarTower.algebraMap_apply K E (AlgebraicClosure E) x])
 omit [Algebra R E] in
 theorem isScalarTower_env_const : IsScalarTower K E (Env F E) :=
-  IsScalarTower.of_algebraMap_eq fun x => Subtype.ext (by
-    change algebraMap K (AlgebraicClosure E) x =
-      algebraMap E (AlgebraicClosure E) (algebraMap K E x)
-    rw [← IsScalarTower.algebraMap_apply K E (AlgebraicClosure E) x])
+  IsScalarTower.to₁₃₄ K F E (Env F E)
+
+theorem isScalarTower_env_bot [Algebra K R] [IsScalarTower K R E] :
+    letI := algebraEnv F E R; IsScalarTower K R (Env F E) := by
+  let : Algebra R (Env F E) := algebraEnv F E R
+  have : IsScalarTower K E (Env F E) := isScalarTower_env_const F E K
+  have : IsScalarTower R E (Env F E) := isScalarTower_env_mid F E R
+  exact IsScalarTower.to₁₂₄ K R E (Env F E)
 
 end Envelope
+
+private theorem exchange_of_total
+    {K F F₁ F₂ E : Type*} [Field K] [Field F] [Field F₁] [Field F₂] [Field E]
+    [Algebra K F] [Algebra K F₁] [Algebra K F₂] [Algebra K E]
+    [Algebra F F₁] [Algebra F F₂] [Algebra F E] [Algebra F₁ E] [Algebra F₂ E]
+    [IsScalarTower K F F₁] [IsScalarTower K F F₂] [IsScalarTower K F E]
+    [IsScalarTower K F₁ E] [IsScalarTower K F₂ E] [IsScalarTower F F₁ E] [IsScalarTower F F₂ E]
+    [FiniteDimensional F F₁] [FiniteDimensional F F₂] [FiniteDimensional F E]
+    [FiniteDimensional F₁ E] [FiniteDimensional F₂ E]
+    (w₁ : Place K F₁) (w₂ : Place K F₂) (T : Finset (Place K E))
+    (fiber : ∀ W, W ∈ T ↔ W.restrict F₁ = w₁ ∧ W.restrict F₂ = w₂)
+    (total : ∑ W ∈ T, W.ramificationIndex F * W.inertiaDeg F =
+      (w₁.ramificationIndex F * w₁.inertiaDeg F) * (w₂.ramificationIndex F * w₂.inertiaDeg F)) :
+    ∑ W ∈ T, W.ramificationIndex F₁ * W.inertiaDeg F₂ =
+      w₁.inertiaDeg F * w₂.ramificationIndex F := by
+  have positive := Nat.mul_pos (w₁.ramificationIndex_pos (F := F))
+    (w₂.inertiaDeg_pos_of_finiteDimensional (F := F))
+  apply Nat.eq_of_mul_eq_mul_left positive
+  rw [Finset.mul_sum]
+  refine Eq.trans ?_ (total.trans (by ac_rfl))
+  refine Finset.sum_congr rfl fun W mem => ?_
+  obtain ⟨left, right⟩ := (fiber W).mp mem
+  rw [W.ramificationIndex_eq_mul_ramificationIndex_restrict (F := F) (E := F₁),
+    W.inertiaDeg_eq_mul_inertiaDeg_restrict (F := F) (E := F₂), left, right]
+  ac_rfl
 
 theorem exchange_of_isGalois {K F F₁ F₂ E : Type*} (M : Type*)
     [Field K] [Field F] [Field F₁] [Field F₂] [Field E] [Field M]
@@ -190,24 +126,8 @@ theorem exchange_of_isGalois {K F F₁ F₂ E : Type*} (M : Type*)
     (T : Finset (Place K E)) (hT : ∀ W, W ∈ T ↔ W.restrict F₁ = w₁ ∧ W.restrict F₂ = w₂) :
     ∑ W ∈ T, W.ramificationIndex F₁ * W.inertiaDeg F₂ =
       w₁.inertiaDeg F * w₂.ramificationIndex F := by
-  have hB := AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_bifiber M hgen hLD v w₁ w₂
-    hw₁ hw₂ T hT
-  have hsum : ∑ W ∈ T, W.ramificationIndex F * W.inertiaDeg F =
-      (∑ W ∈ T, W.ramificationIndex F₁ * W.inertiaDeg F₂) *
-        (w₁.ramificationIndex F * w₂.inertiaDeg F) := by
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun W hW => ?_
-    obtain ⟨h₁, h₂⟩ := (hT W).mp hW
-    rw [Place.ramificationIndex_eq_mul_ramificationIndex_restrict (F := F) (E := F₁) W, h₁,
-      Place.inertiaDeg_eq_mul_inertiaDeg_restrict (F := F) (E := F₂) W, h₂]
-    ring
-  have he₁ : 0 < w₁.ramificationIndex F := Place.ramificationIndex_pos (F := F) w₁
-  have hf₂ : 0 < w₂.inertiaDeg F := by
-    have : Algebra.IsSeparable F F₂ := Algebra.isSeparable_tower_bot_of_isSeparable F F₂ M
-    exact Place.inertiaDeg_pos (F := F) w₂
-  apply Nat.eq_of_mul_eq_mul_right (Nat.mul_pos he₁ hf₂)
-  rw [← hsum, hB]
-  ring
+  exact exchange_of_total (F := F) w₁ w₂ T hT
+    (Place.sum_ramificationIndex_mul_inertiaDeg_bifiber M hgen hLD v w₁ w₂ hw₁ hw₂ T hT)
 
 end BifibreW2
 
@@ -228,18 +148,18 @@ theorem AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_bifiber_of_isS
     (T : Finset (Place K E)) (hT : ∀ W, W ∈ T ↔ W.restrict F₁ = w₁ ∧ W.restrict F₂ = w₂) :
     ∑ W ∈ T, W.ramificationIndex F * W.inertiaDeg F =
       (w₁.ramificationIndex F * w₁.inertiaDeg F) * (w₂.ramificationIndex F * w₂.inertiaDeg F) := by
-  let : Algebra F₁ (Env F E) := algebraEnv F E F₁
-  let : Algebra F₂ (Env F E) := algebraEnv F E F₂
-  have : IsScalarTower F₁ E (Env F E) := isScalarTower_env_mid F E F₁
-  have : IsScalarTower F₂ E (Env F E) := isScalarTower_env_mid F E F₂
-  have : IsScalarTower F F₁ (Env F E) := isScalarTower_env_base F E F₁
-  have : IsScalarTower F F₂ (Env F E) := isScalarTower_env_base F E F₂
-  have : IsScalarTower K F₁ (Env F E) := isScalarTower_env_bot F E F₁ K
-  have : IsScalarTower K F₂ (Env F E) := isScalarTower_env_bot F E F₂ K
-  have : IsScalarTower K E (Env F E) := isScalarTower_env_const F E K
-  have : IsGalois F (Env F E) := isGalois_env F E
-  exact AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_bifiber (Env F E) hgen hLD v w₁ w₂
-    hw₁ hw₂ T hT
+  let L := Env F E
+  have : IsGalois F L := isGalois_env F E
+  have : IsScalarTower K E L := isScalarTower_env_const F E K
+  let : Algebra F₁ L := algebraEnv F E F₁
+  have : IsScalarTower F₁ E L := isScalarTower_env_mid F E F₁
+  have : IsScalarTower F F₁ L := IsScalarTower.to₁₂₄ F F₁ E L
+  have : IsScalarTower K F₁ L := IsScalarTower.to₁₂₄ K F₁ E L
+  let : Algebra F₂ L := algebraEnv F E F₂
+  have : IsScalarTower F₂ E L := isScalarTower_env_mid F E F₂
+  have : IsScalarTower F F₂ L := IsScalarTower.to₁₂₄ F F₂ E L
+  have : IsScalarTower K F₂ L := IsScalarTower.to₁₂₄ K F₂ E L
+  exact Place.sum_ramificationIndex_mul_inertiaDeg_bifiber L hgen hLD v w₁ w₂ hw₁ hw₂ T hT
 
 open BifibreW2 in
 theorem _root_.AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_exchange
@@ -257,17 +177,10 @@ theorem _root_.AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_exchang
     (T : Finset (Place K E)) (hT : ∀ W, W ∈ T ↔ W.restrict F₁ = w₁ ∧ W.restrict F₂ = w₂) :
     ∑ W ∈ T, W.ramificationIndex F₁ * W.inertiaDeg F₂ =
       w₁.inertiaDeg F * w₂.ramificationIndex F := by
-  let : Algebra F₁ (Env F E) := algebraEnv F E F₁
-  let : Algebra F₂ (Env F E) := algebraEnv F E F₂
-  have : IsScalarTower F₁ E (Env F E) := isScalarTower_env_mid F E F₁
-  have : IsScalarTower F₂ E (Env F E) := isScalarTower_env_mid F E F₂
-  have : IsScalarTower F F₁ (Env F E) := isScalarTower_env_base F E F₁
-  have : IsScalarTower F F₂ (Env F E) := isScalarTower_env_base F E F₂
-  have : IsScalarTower K F₁ (Env F E) := isScalarTower_env_bot F E F₁ K
-  have : IsScalarTower K F₂ (Env F E) := isScalarTower_env_bot F E F₂ K
-  have : IsScalarTower K E (Env F E) := isScalarTower_env_const F E K
-  have : IsGalois F (Env F E) := isGalois_env F E
-  exact exchange_of_isGalois (Env F E) hgen hLD v w₁ w₂ hw₁ hw₂ T hT
+  exact exchange_of_total (F := F) w₁ w₂ T hT
+    (AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_bifiber_of_isSeparable
+      hgen hLD v w₁ w₂ hw₁ hw₂ T hT)
+
 end AlgebraicCurves.Places.Proofs.Place_sum_ramificationIndex_mul_inertiaDeg_exchange
 end ProofImplementation
 

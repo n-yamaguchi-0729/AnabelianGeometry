@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,12 +55,14 @@ noncomputable def finitelyGeneratedEtaleThreeStepAffineCurveIsomEquiv
     let b := Spec.algebraMap k K
     let Xbar := (pullback b f : Scheme)
     let Ybar := (pullback b g : Scheme)
-    let _ : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
-    let _ : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
+    let hIntXbar : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
+    let hIntYbar : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
     let M := tameGenericMarking k K f
     let N := tameGenericMarking k K g
     let Ω := SeparableClosure (U : Scheme).functionField
     let Λ := SeparableClosure (V : Scheme).functionField
+    let _ : IrreducibleSpace Xbar := @irreducibleSpace_of_isIntegral Xbar hIntXbar
+    let _ : IrreducibleSpace Ybar := @irreducibleSpace_of_isIntegral Ybar hIntYbar
     let _ : Algebra Xbar.functionField Ω := M.fieldAlgebra
     let _ : Algebra Ybar.functionField Λ := N.fieldAlgebra
     let x := Xbar.genericExtensionMorphism Ω
@@ -70,11 +72,12 @@ noncomputable def finitelyGeneratedEtaleThreeStepAffineCurveIsomEquiv
     let _ : GeometricallyIntegral g := GeometricallyIntegral.comp_of_isOpenImmersion V.ι d
     let _ : GeometricallyConnected g :=
       GeometricallyIrreducible.geometricallyConnected g
-    0 < 2 * (geometricGenus k c : ℤ) - 2 + (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
+    0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
+      (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
     ∀ sigma : Set ℕ, (∃ ℓ ∈ sigma, ℓ.Prime) →
     let action := geometricAbelianActionOfThreeStepOuter k K f g x y sigma
     (Over.mk f ≅ Over.mk g) ≃ Set.range action := by
-  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ algX algY x y x₀ y₀ hGi hGc
+  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ hIrrX hIrrY algX algY x y x₀ y₀ hGi hGc
     hHyper sigma hPrime action
   let F := Over.forget (Spec (.of k))
   let canon (I : Over.mk f ≅ Over.mk g) :=
@@ -90,18 +93,9 @@ noncomputable def finitelyGeneratedEtaleThreeStepAffineCurveIsomEquiv
         k c d U V hU hV hHyper sigma hPrime Ψ
     let I : Over.mk f ≅ Over.mk g := Over.isoMk J hJ
     refine ⟨I, Subtype.ext ?_⟩
-    have hIJ : F.mapIso I = J := by
-      apply Iso.ext
-      rfl
-    have hCanon : canon I = threeStepOuterOfSchemeIso k f g x₀ y₀ J hJ := by
-      change threeStepOuterOfSchemeIso k f g x₀ y₀ (F.mapIso I) I.hom.w = _
-      generalize_proofs hI
-      cases hIJ
-      rfl
     change action (canon I) = action Ψ
     obtain ⟨s, hs⟩ := exists_threeStepOuter_geometricAbelianAction_of_schemeIso
-      k (inferInstance : Field.FG k) f g M N J hJ sigma
-    rw [hCanon]
+      k (inferInstance : Field.FG k) f g M N (F.mapIso I) I.hom.w sigma
     ext z
     exact (DFunLike.congr_fun hs z).trans
       ((DFunLike.congr_fun (geometricAbelianMap_eq_at_paths x y _ s t) z).trans (ht z))
@@ -126,12 +120,14 @@ noncomputable def finitelyGeneratedTameThreeStepAffineCurveIsomEquiv
     let b := Spec.algebraMap k K
     let Xbar := (pullback b f : Scheme)
     let Ybar := (pullback b g : Scheme)
-    let _ : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
-    let _ : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
+    let hIntXbar : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
+    let hIntYbar : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
     let M := tameGenericMarking k K f
     let N := tameGenericMarking k K g
     let Ω := SeparableClosure (U : Scheme).functionField
     let Λ := SeparableClosure (V : Scheme).functionField
+    let _ : IrreducibleSpace Xbar := @irreducibleSpace_of_isIntegral Xbar hIntXbar
+    let _ : IrreducibleSpace Ybar := @irreducibleSpace_of_isIntegral Ybar hIntYbar
     let _ : Algebra Xbar.functionField Ω := M.fieldAlgebra
     let _ : Algebra Ybar.functionField Λ := N.fieldAlgebra
     let x := Xbar.genericExtensionMorphism Ω
@@ -141,12 +137,13 @@ noncomputable def finitelyGeneratedTameThreeStepAffineCurveIsomEquiv
     let _ : GeometricallyIntegral g := GeometricallyIntegral.comp_of_isOpenImmersion V.ι d
     let _ : GeometricallyConnected g :=
       GeometricallyIrreducible.geometricallyConnected g
-    0 < 2 * (geometricGenus k c : ℤ) - 2 + (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
+    0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
+      (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
     ∀ sigma : Set ℕ, (∃ ℓ ∈ sigma, ℓ.Prime) →
     let comparison := etaleTameThreeStepOuterEquivOfCharZero k K c U.ι x₀ d V.ι y₀
     let action := geometricAbelianActionOfThreeStepOuter k K f g x y sigma
     (Over.mk f ≅ Over.mk g) ≃ Set.range (action ∘ comparison.symm) := by
-  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ algX algY x y x₀ y₀ hGi hGc
+  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ hIrrX hIrrY algX algY x y x₀ y₀ hGi hGc
     hHyper sigma hPrime comparison action
   let e := finitelyGeneratedEtaleThreeStepAffineCurveIsomEquiv
     k c d U V hU hV hHyper sigma hPrime
@@ -171,12 +168,14 @@ theorem finitelyGeneratedTameThreeStepAffineCurveReconstruction
     let b := Spec.algebraMap k K
     let Xbar := (pullback b f : Scheme)
     let Ybar := (pullback b g : Scheme)
-    let _ : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
-    let _ : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
+    let hIntXbar : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
+    let hIntYbar : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
     let M := tameGenericMarking k K f
     let N := tameGenericMarking k K g
     let Ω := SeparableClosure (U : Scheme).functionField
     let Λ := SeparableClosure (V : Scheme).functionField
+    let _ : IrreducibleSpace Xbar := @irreducibleSpace_of_isIntegral Xbar hIntXbar
+    let _ : IrreducibleSpace Ybar := @irreducibleSpace_of_isIntegral Ybar hIntYbar
     let _ : Algebra Xbar.functionField Ω := M.fieldAlgebra
     let _ : Algebra Ybar.functionField Λ := N.fieldAlgebra
     let x := Xbar.genericExtensionMorphism Ω
@@ -186,7 +185,8 @@ theorem finitelyGeneratedTameThreeStepAffineCurveReconstruction
     let _ : GeometricallyIntegral g := GeometricallyIntegral.comp_of_isOpenImmersion V.ι d
     let _ : GeometricallyConnected g :=
       GeometricallyIrreducible.geometricallyConnected g
-    0 < 2 * (geometricGenus k c : ℤ) - 2 + (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
+    0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
+      (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ) →
     ∀ sigma : Set ℕ, (∃ ℓ ∈ sigma, ℓ.Prime) →
     let comparison := etaleTameThreeStepOuterEquivOfCharZero k K c U.ι x₀ d V.ι y₀
     let action := geometricAbelianActionOfThreeStepOuter k K f g x y sigma
@@ -195,7 +195,7 @@ theorem finitelyGeneratedTameThreeStepAffineCurveReconstruction
         let Ibar := coefficientBaseChangeSchemeIso b f g I hI
         ∃ t : fiber (x ≫ Ibar.hom) ≅ fiber y,
           ∀ z, geometricAbelianMap x y Ibar.hom t z = action (comparison.symm Ψ) z := by
-  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ algX algY x y x₀ y₀ hGi hGc
+  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ hIrrX hIrrY algX algY x y x₀ y₀ hGi hGc
     hHyper sigma hPrime comparison action Ψ
   exact finitelyGeneratedEtaleThreeStepAffineCurveReconstruction
     k c d U V hU hV hHyper sigma hPrime (comparison.symm Ψ)

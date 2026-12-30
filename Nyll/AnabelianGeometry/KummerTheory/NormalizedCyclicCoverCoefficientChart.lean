@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,24 +22,6 @@ open scoped Polynomial RatFunc
 attribute [local instance] Polynomial.algebra
 
 namespace AnabelianGeometry.KummerTheory
-
-/-- A rational-function homomorphism is determined by its constants and coordinate. -/
-theorem ratFuncRingHom_eq_of_C_X
-    {k L : Type*} [Field k] [Field L] {f g : RatFunc k →+* L}
-    (hC : ∀ c : k, f (RatFunc.C c) = g (RatFunc.C c)) (hX : f RatFunc.X = g RatFunc.X) : f = g := by
-  have hpoly (p : Polynomial k) :
-      f (algebraMap (Polynomial k) (RatFunc k) p) =
-        g (algebraMap (Polynomial k) (RatFunc k) p) := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => simpa only [map_add] using congrArg₂ (· + ·) hp hq
-    | monomial n c =>
-      rw [RatFunc.algebraMap_monomial]
-      simpa only [map_mul, map_pow] using
-        congrArg₂ (· * ·) (hC c) (congrArg (· ^ n) hX)
-  apply RingHom.ext
-  intro z
-  induction z using RatFunc.induction_on with
-  | f p q _ => simpa only [map_div₀] using congrArg₂ (· / ·) (hpoly p) (hpoly q)
 
 /-- A cover field map that preserves constants and the original power of the
 root is the coefficient extension followed by an actual deck automorphism.

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,8 @@ local notation "κ" => AlgebraicClosure k
 local notation "b" => specMap k κ
 local notation "c" => π k 1
 
-attribute [local instance] projectiveSpace_isIntegral projectiveSpace_geometricallyIntegral
+attribute [local instance] Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
+  projectiveSpace_geometricallyIntegral
 
 omit [CharZero k] in
 /-- The geometric genus of the literal projective line over the original base. -/

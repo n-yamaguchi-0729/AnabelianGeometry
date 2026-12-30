@@ -69,7 +69,7 @@ theorem pointed_fullAbelianAction_eq_id_of_fullAbelianAction_eq_id
     (f : X ⟶ X) (x : Spec (.of Ω) ⟶ X) (y : Spec (.of κ) ⟶ X)
     (hy : y ≫ f = y) (t : fiber (x ≫ f) ≅ fiber x)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom f x)) =
       ContinuousMonoidHom.id (TopologicalAbelianization π₁ᵉᵗ(x))) :
     TopologicalAbelianization.map (pointedFundamentalGroupHom f y y hy) =
@@ -108,7 +108,7 @@ theorem pointed_fullAbelianAction_eq_id_of_fullAbelianAction_eq_id
           TopologicalAbelianization.mk π₁ᵉᵗ(x) a :=
         DFunLike.congr_fun hAb (TopologicalAbelianization.mk π₁ᵉᵗ(x) a)
       exact congrArg (TopologicalAbelianization.map
-        (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s))) ha
+        (ContinuousMonoidHom.ofClass (continuousConjAut s))) ha
 
 private theorem pointedFundamentalGroupHom_congr
     {X Y : Scheme.{u}} {Ω : Type u} [Field Ω]
@@ -151,12 +151,12 @@ theorem exists_fullAbelianAction_eq_id_of_surjective_square
     (hj : Function.Surjective (fundamentalGroupHom j x))
     (t : fiber (x ≫ f) ≅ fiber x)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom f x)) =
       ContinuousMonoidHom.id (TopologicalAbelianization π₁ᵉᵗ(x))) :
     ∃ s : fiber ((x ≫ j) ≫ g) ≅ fiber (x ≫ j),
       TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
           (fundamentalGroupHom g (x ≫ j))) =
         ContinuousMonoidHom.id (TopologicalAbelianization π₁ᵉᵗ(x ≫ j)) := by
   have hpoint : (x ≫ f) ≫ j = (x ≫ j) ≫ g := by
@@ -203,13 +203,13 @@ theorem fullAbelianMap_comp
     (t : fiber (x ≫ f) ≅ fiber y) (s : fiber (y ≫ g) ≅ fiber z)
     (r : fiber (x ≫ (f ≫ g)) ≅ fiber z) :
     TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut r)).comp
           (fundamentalGroupHom (f ≫ g) x)) =
       (TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
           (fundamentalGroupHom g y))).comp
         (TopologicalAbelianization.map
-          ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+          ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
             (fundamentalGroupHom f x))) := by
   let q : fiber ((x ≫ f) ≫ g) ≅ fiber (y ≫ g) :=
     (pullbackFiberIso g (x ≫ f)).symm ≪≫
@@ -250,7 +250,7 @@ theorem fullAbelianMap_id
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (x : Spec (.of Ω) ⟶ X) (t : fiber (x ≫ 𝟙 X) ≅ fiber x) :
     TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom (𝟙 X) x)) =
       ContinuousMonoidHom.id (TopologicalAbelianization π₁ᵉᵗ(x)) := by
   let s : fiber (x ≫ 𝟙 X) ≅ fiber x :=
@@ -275,7 +275,7 @@ theorem fullAbelianMap_comp_eq_of_over
     (t : fiber (x ≫ f) ≅ fiber x) :
     (TopologicalAbelianization.map (fundamentalGroupHom j x)).comp
       (TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom f x))) =
       TopologicalAbelianization.map (fundamentalGroupHom j x) := by
   have hp : x ≫ (f ≫ j) = x ≫ j := congrArg (fun g => x ≫ g) hf

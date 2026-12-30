@@ -28,7 +28,7 @@ theorem comap_listProd {X Y : Scheme.{u}} (I : List X.IdealSheafData) (f : Y ⟶
     I.prod.comap f = (I.map fun J => J.comap f).prod := by
   induction I with
   | nil => simp only [List.map_nil, List.prod_nil, one_eq_top, comap_top]
-  | cons J I ih => simp only [List.map_cons, List.prod_cons, comap_mul, ih]
+  | cons J I ih => simp only [List.map_cons, List.prod_cons, Stacks.IdealSheaf.comap_mul, ih]
 
 /-- At a marked point, the product of the actual rational point ideals has
 the ideal exponent given by the number of occurrences of that mark. -/
@@ -45,7 +45,7 @@ theorem pointKernelProduct_stalk_eq_pow
   change ((d.map fun j => (p j).ker).prod).stalkIdeal x =
     m ^ (d.map fun j => if j = i then 1 else 0).sum
   have hAway (j : ι) (hj : j ≠ i) : (p j).ker.stalkIdeal x = ⊤ := by
-    apply (stalkIdeal_eq_top_iff_notMem_support _ x).mpr
+    apply (p j).ker.stalkIdeal_eq_top_of_notMem_support
     change x ∉ ((p j).ker.support : Set X)
     rw [Scheme.Hom.support_ker, (p j).isClosedEmbedding.isClosed_range.closure_eq]
     rintro ⟨y, hy⟩

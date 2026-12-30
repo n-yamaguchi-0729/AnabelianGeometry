@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
 public import Nyll.EtaleCohomology.Classical.Adic
@@ -65,7 +65,7 @@ private theorem finiteFieldH2BaseChange_isIntegral : IsIntegral XK := by
   have : Smooth (X ↘ Spec (CommRingCat.of k)) :=
     SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (CommRingCat.of k))
   have : GeometricallyIntegral (X ↘ Spec (CommRingCat.of k)) :=
-    geometricallyIntegral_of_smooth_of_geometricallyConnected (X ↘ Spec (CommRingCat.of k))
+    Smooth.geometricallyIntegral_of_geometricallyConnected (X ↘ Spec (CommRingCat.of k))
   infer_instance
 
 variable (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K))
@@ -129,7 +129,7 @@ theorem rationalEllAdicH2_geometricFrobenius_pow (m : ℕ) :
   let : Algebra K (Scheme.functionField XK) :=
     (AlgebraicCurve.baseToFunctionField cK).toAlgebra
   let M := AlgebraicCurve.CurveModel.ofSmoothProperCurve cK
-  rw [finiteFieldFrobeniusRationalEllAdicCohomology_pow_eq_inverseArithmetic]
+  rw [finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic]
   exact M.nativeRationalEllAdicH2_inverseArithmetic_pow k K ℓ hℓ
     (Scheme.constantFieldTwistIso k K X (FiniteField.frobeniusAlgEquivOfAlgebraic k K).symm)
     (Scheme.constantFieldTwist_snd k K X (FiniteField.frobeniusAlgEquivOfAlgebraic k K).symm) m
@@ -144,7 +144,7 @@ theorem trace_rationalEllAdicH2_frobenius_pow (m : ℕ) :
   let : Algebra K (Scheme.functionField XK) :=
     (AlgebraicCurve.baseToFunctionField cK).toAlgebra
   let M := AlgebraicCurve.CurveModel.ofSmoothProperCurve cK
-  rw [finiteFieldFrobeniusRationalEllAdicCohomology_pow_eq_inverseArithmetic]
+  rw [finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic]
   exact M.trace_nativeRationalEllAdicH2_inverseArithmetic_pow k K ℓ hℓ
     (Scheme.constantFieldTwistIso k K X (FiniteField.frobeniusAlgEquivOfAlgebraic k K).symm)
     (Scheme.constantFieldTwist_snd k K X (FiniteField.frobeniusAlgEquivOfAlgebraic k K).symm) m

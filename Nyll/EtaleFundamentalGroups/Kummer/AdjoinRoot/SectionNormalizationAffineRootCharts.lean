@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,6 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.AffineRootChartDesce
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.StrictHenselianNormalizationBaseChange
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkStrictQuotient
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkNormalDomain
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkNormal
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
 
 /-! # Root charts for the original normalization at a closed section -/
@@ -64,7 +63,8 @@ theorem exists_affine_rootCharts_integralClosure_of_section
     StrictHenselian.geometricStalk_prime_coordinate_of_surjective q hq ψ a ha hker
   obtain ⟨I, hI, m, hm, ⟨e⟩⟩ :=
     exists_strictHenselianBaseChange_integralClosure_algEquiv_pi R H L a n hn ζ hζ hPrime hMax
-  let : Module.Finite R D := (monic_X_pow_sub_C a hn.ne').finite_adjoinRoot
+  let : Module.Finite R D :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ a _ ⟨hn.ne'⟩
   let E_R := E.restrictScalars R
   let : Module.Finite R E_R := @Module.Finite.trans R D E _ _ _ _ _ _ hETower _ hFinite
   let : IsNoetherian R E_R := inferInstance

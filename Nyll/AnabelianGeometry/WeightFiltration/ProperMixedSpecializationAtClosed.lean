@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,11 +29,11 @@ private theorem finiteSpecializationFactorCriterion_mixed_map_postcomp_equiv
     (sigma : Set ℕ) (s : G →ₜ* H) (e : H ≃ₜ* J)
     (h : FiniteSpecializationFactorCriterion (MixedAbelianProSigma.map sigma s)) :
     FiniteSpecializationFactorCriterion
-      (MixedAbelianProSigma.map sigma ((ContinuousMonoidHom.toContinuousMonoidHom e).comp s)) := by
+      (MixedAbelianProSigma.map sigma ((ContinuousMonoidHom.ofClass e).comp s)) := by
   let E := MixedAbelianProSigma.congr sigma e
   let m := MixedAbelianProSigma.map sigma s
-  have hMap : (ContinuousMonoidHom.toContinuousMonoidHom E).comp m =
-      MixedAbelianProSigma.map sigma ((ContinuousMonoidHom.toContinuousMonoidHom e).comp s) := by
+  have hMap : (ContinuousMonoidHom.ofClass E).comp m =
+      MixedAbelianProSigma.map sigma ((ContinuousMonoidHom.ofClass e).comp s) := by
     apply ContinuousMonoidHom.ext
     intro q
     obtain ⟨z, rfl⟩ := QuotientGroup.mk'_surjective (kernel sigma G) q

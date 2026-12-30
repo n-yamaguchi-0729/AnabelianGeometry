@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCurveSlim
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.OpenCurveSlim
@@ -16,10 +18,9 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIso
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenus
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Nyll.GaloisCohomology.FieldTheory.AbFaithfulness.FinitelyGeneratedCharZero
 public import Nyll.ProCGroups.FiniteStepSolvableQuotients.Faithful
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -40,14 +41,14 @@ It does not assert center-freeness of arbitrary finite-step quotients.
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve EtaleFundamentalGroups
 open CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry.SmoothProperCurve AlgebraicGeometry.FiniteEtale
 open ProCGroups.FiniteStepSolvableQuotients
 
 namespace AnabelianGeometry.ArithmeticIsomorphisms
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 private theorem center_eq_bot_of_mulEquiv
     {G H : Type*} [Group G] [Group H] (e : G ≃* H)
@@ -61,7 +62,7 @@ private theorem center_eq_bot_of_mulEquiv
     exact (map_mul e b z).symm.trans
       ((congrArg e (Subgroup.mem_center_iff.mp hz b)).trans (map_mul e z b))
   have he1 : e z = 1 := Subgroup.mem_bot.mp (hH ▸ he)
-  exact e.injective (he1.trans (map_one e).symm)
+  exact (_root_.map_eq_one_iff e e.injective).mp he1
 
 private theorem center_eq_bot_of_kernel_and_quotient
     {P G : Type*} [Group P] [Group G] (q : P →* G)
@@ -137,10 +138,8 @@ theorem arithmeticFundamentalGroupKernel_center_eq_bot
   have : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace cκ
   have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace j
   have : Smooth cκ := SmoothOfRelativeDimension.smooth 1 cκ
-  have : IsIntegrallyClosed Γ(Spec (.of κ), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of κ)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral Z := IsNormalIntegral.of_stalks Z
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk cκ z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field cκ z).2)
   have : IsNormalIntegral Y := IsNormalIntegral.of_isOpenImmersion j
   let : Algebra κ Z.functionField := (baseToFunctionField cκ).toAlgebra
   have : IsCurveOver κ Z.functionField := (literalCurveModel_functionField_properties cκ).1
@@ -179,10 +178,9 @@ theorem arithmeticFundamentalGroupKernel_center_eq_bot
       have hz : Nat.card B = 0 := Nat.card_of_isEmpty
       have : IsIso jM := isIso_of_openBoundary_card_eq_zero M jM hz
       have hg : 2 ≤ genusFF κ Z.functionField := by rw [hz] at hh; omega
-      let E : FiniteEtale M.C ≌ FiniteEtale Y :=
-        MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤
-          (asIso jM).symm
-      have : (FiniteEtale.pullback jM).IsEquivalence := E.isEquivalence_functor
+      have : (FiniteEtale.pullback jM).IsEquivalence := by
+        unfold AlgebraicGeometry.FiniteEtale.pullback
+        infer_instance
       exact center_eq_bot_of_mulEquiv
         (fundamentalGroupEquivOfPullbackEquivalence jM xκ).toMulEquiv
         (center_eq_bot_of_isSlim (isSlim_fundamentalGroup_proper_hyperbolic M hg (xκ ≫ jM)))

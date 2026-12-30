@@ -1,14 +1,25 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverModelIso
+public import Mathlib.Algebra.CharZero.Infinite
+public import Nyll.AlgebraicCurves.Models.Construction.BasicPerfectField
+public import Nyll.AlgebraicCurves.Models.FunctionFields.FiniteFlatHomAlgHom
+public import Nyll.AlgebraicCurves.Models.Construction.CurveIsIntegral
+public import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveIffTranscendentalFiniteDimensional
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenPlaceTransport
+public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+public import Nyll.EtaleFundamentalGroups.Purity.ConnectedCoverGenericNormalizationFinite
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.CompactificationBoundary
+public import Nyll.EtaleFundamentalGroups.Normalization.FiniteNormalFieldSourceGeneric
+public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.RecoveredCoverGeometricIntegrality
 public import Nyll.SchemeTheory.LocalGeometry.IntegralSmooth
+import StacksFrontier.AlgebraicGeometry.FunctionField.DominantMap
 
 /-!
 # Actual covering compactifications over any perfect field
@@ -16,11 +27,6 @@ public import Nyll.SchemeTheory.LocalGeometry.IntegralSmooth
 The original finite-cover function field has a smooth proper model over a
 perfect field, including finite fields. The same finite map and normalization
 comparison retain the original base morphism and generic embedding.
-
-This generalizes the characteristic-zero supplier in `OpenCoverFiniteModel`
-and `OpenCoverModelIso`; its proofs reuse their existing characteristic-free
-constructions. At integration, the old characteristic-zero statements become
-specializations of this perfect-field version.
 -/
 
 @[expose] public section
@@ -78,7 +84,7 @@ theorem exists_finite_curveModel_map_of_open_cover_of_perfectField
   let E := M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion
   let : Algebra K X.functionField := (baseToFunctionField (j ≫ M.toBase)).toAlgebra
   let e : F ≃ₐ[K] X.functionField :=
-    AlgEquiv.ofRingEquiv (f := E) (M.openFunctionFieldEquiv_algebraMap j)
+    AlgEquiv.ofCommutes (e := E) (M.openFunctionFieldEquiv_algebraMap j)
   let φ : F →ₐ[K] W.left.functionField :=
     (Scheme.Hom.functionFieldAlgHomOver (X := X) (Y := W.left)
       (j ≫ M.toBase) W.hom hw).comp e.toAlgHom
@@ -92,7 +98,7 @@ theorem exists_finite_curveModel_map_of_open_cover_of_perfectField
         (RingEquiv.refl W.left.functionField).toRingHom.comp
           (algebraMap X.functionField W.left.functionField) := by
     ext a
-    change W.hom.functionFieldMap hw (E (E.symm a)) = W.hom.functionFieldMap hw a
+    change W.hom.denseFieldMap hw (E (E.symm a)) = W.hom.denseFieldMap hw a
     rw [E.apply_symm_apply]
   have hfin : FiniteAlong K φ :=
     Module.Finite.of_equiv_equiv E.symm (RingEquiv.refl W.left.functionField) hcompat
@@ -103,10 +109,10 @@ theorem exists_finite_curveModel_map_of_open_cover_of_perfectField
     M.exists_finite_flat_hom_of_algHom N φ hφ hfin
   refine ⟨N, d, hd, hdfinite, ?_⟩
   have hmap : φ.toRingHom.comp M.ffEquiv.symm.toRingHom =
-      (W.hom.functionFieldMap hw).comp (j.functionFieldMap hj) := by
+      (W.hom.denseFieldMap hw).comp (j.denseFieldMap hj) := by
     ext a
-    change W.hom.functionFieldMap hw
-      (j.functionFieldMap hj (M.ffEquiv (M.ffEquiv.symm a))) = _
+    change W.hom.denseFieldMap hw
+      (j.denseFieldMap hj (M.ffEquiv (M.ffEquiv.symm a))) = _
     rw [M.ffEquiv.apply_symm_apply]
     rfl
   rw [Category.assoc, hgeneric, ← Category.assoc, ← Spec.map_comp]
@@ -114,15 +120,15 @@ theorem exists_finite_curveModel_map_of_open_cover_of_perfectField
       CommRingCat.ofHom (N.ffEquiv.toRingHom.comp
         (φ.toRingHom.comp M.ffEquiv.symm.toRingHom)) ≫
         CommRingCat.ofHom N.ffEquiv.symm.toRingHom =
-      CommRingCat.ofHom ((W.hom.functionFieldMap hw).comp (j.functionFieldMap hj)) := by
+      CommRingCat.ofHom ((W.hom.denseFieldMap hw).comp (j.denseFieldMap hj)) := by
     apply CommRingCat.hom_ext
     ext a
     change N.ffEquiv.symm (N.ffEquiv (φ (M.ffEquiv.symm a))) = _
     rw [N.ffEquiv.symm_apply_apply]
     exact DFunLike.congr_fun hmap a
   rw [hcancel]
-  change Spec.map (CommRingCat.ofHom (j.functionFieldMap hj) ≫
-    CommRingCat.ofHom (W.hom.functionFieldMap hw)) ≫ _ = _
+  change Spec.map (CommRingCat.ofHom (j.denseFieldMap hj) ≫
+    CommRingCat.ofHom (W.hom.denseFieldMap hw)) ≫ _ = _
   rw [Spec.map_comp, Category.assoc, Spec_functionFieldMap_fromSpecStalk j hj,
     ← Category.assoc, Spec_functionFieldMap_fromSpecStalk (X := X) (Y := W.left) W.hom hw,
     Category.assoc]
@@ -169,13 +175,7 @@ theorem exists_curveModel_iso_open_cover_normalization_with_generic_of_perfectFi
     (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk N.toBase x).2)
   let eF := Scheme.Spec.mapIso N.ffEquiv.symm.toCommRingCatIso.op
   let η := N.C.fromSpecStalk (genericPoint N.C)
-  have : IsDominant η := by
-    rw [isDominant_iff, DenseRange, dense_iff_closure_eq]
-    apply Set.eq_univ_of_forall
-    intro z
-    apply (genericPoint_specializes z).mem_closed isClosed_closure
-    exact subset_closure ⟨IsLocalRing.closedPoint N.C.functionField,
-      Scheme.fromSpecStalk_closedPoint (X := N.C) (x := genericPoint N.C)⟩
+  have : IsDominant η := isDominant_fromSpecStalk_genericPoint N.C
   let p : Spec (.of W.left.functionField) ⟶ N.C := eF.hom ≫ η
   have : IsDominant p := by dsimp only [p]; infer_instance
   have : IsPreimmersion p := by dsimp only [p, η]; infer_instance

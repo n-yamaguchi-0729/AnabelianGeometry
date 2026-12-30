@@ -47,7 +47,7 @@ theorem absoluteKummerContinuousNthRootsCharacterEquiv_apply_of_pow_eq
     nthRootsOfUnityInBase_of_primitiveRoots
       (K := K) (L := AlgebraicClosure K) n hmu
   let hfixed := nthRootsOfUnity_fixed (K := K) (L := AlgebraicClosure K) n hbase
-  have hδ : δ.1 = a := by
+  have hδ : δ.val = a := by
     dsimp only [δ, unitsEquivAbsoluteRadicalCarrier, MulEquiv.trans_apply]
     exact MulEquiv.subgroupCongr_apply
       (finiteKummerRadicalSubgroup_algebraicClosure_eq_top K n).symm

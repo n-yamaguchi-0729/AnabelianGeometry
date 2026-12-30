@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,6 +19,7 @@ public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 public import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusTower
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.GlobalClassFields.HilbertClassFieldConstruction
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Native all-prime fixed-point vanishing on a pointed proper curve
@@ -47,7 +48,116 @@ open AlgebraicCurve EtaleFundamentalGroups ProCGroups.Abelian TopologicalSpace
 
 namespace AnabelianGeometry.FiniteField
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
+
+private theorem firstGeometric_fixed_pow {P Γ : Type*} [Group P] [TopologicalSpace P]
+    [IsTopologicalGroup P] [T2Space P] [Group Γ] [TopologicalSpace Γ]
+    (π : P →ₜ* Γ) [CompactSpace π.toMonoidHom.ker]
+    (g : P) (y : π.toMonoidHom.ker)
+    {δ : ArithmeticFirstQuotient π.toMonoidHom.ker}
+    {a : (arithmeticFirstProjection π).toMonoidHom.ker}
+    (hg : arithmeticFirstMk π.toMonoidHom.ker g = δ)
+    (hy : arithmeticFirstGeometricEquiv π
+      (TopologicalAbelianization.mk π.toMonoidHom.ker y) = a)
+    (ha : MulAut.conjNormal δ a = a) (t : ℕ) :
+    TopologicalAbelianization.mk π.toMonoidHom.ker (MulAut.conjNormal (g ^ t) y) =
+      TopologicalAbelianization.mk π.toMonoidHom.ker y := by
+  have hc := arithmeticFirstGeometricEquiv_conjugation π (g ^ t)
+    (TopologicalAbelianization.mk π.toMonoidHom.ker y)
+  rw [conjugationTopologicalAbelianizationContinuousAut_toMulAut_apply_mk,
+    quotientConjugationTopologicalAbelianizationMap_mk_apply_mk] at hc
+  apply (arithmeticFirstGeometricEquiv π).injective
+  rw [hc, map_pow, hg, hy]
+  clear hc
+  induction t with
+  | zero => rw [pow_zero, map_one, MulAut.one_apply]
+  | succ t ih => rw [pow_succ', map_mul, MulAut.mul_apply, ih, ha]
+
+private theorem lift_nontrivial_fixed_point {P Γ G : Type*}
+    [Group P] [TopologicalSpace P] [IsTopologicalGroup P] [T2Space P]
+    [Group Γ] [TopologicalSpace Γ] [Group G] [TopologicalSpace G]
+    (π : P →ₜ* Γ) [CompactSpace π.toMonoidHom.ker]
+    (q : G →ₜ* P) (hq : Function.Surjective q)
+    (δ : ArithmeticFirstQuotient π.toMonoidHom.ker)
+    (a : (arithmeticFirstProjection π).toMonoidHom.ker)
+    (ha : MulAut.conjNormal δ a = a) (hane : a ≠ 1) :
+    ∃ ρ σ : G, π (q ρ) = arithmeticFirstProjection π δ ∧
+      ∃ hσ : π (q σ) = 1,
+      let y : π.toMonoidHom.ker := ⟨q σ, hσ⟩
+      TopologicalAbelianization.mk π.toMonoidHom.ker y ≠ 1 ∧
+        ∀ t : ℕ, TopologicalAbelianization.mk π.toMonoidHom.ker
+          (MulAut.conjNormal (q ρ ^ t) y) = TopologicalAbelianization.mk π.toMonoidHom.ker y := by
+  let A := arithmeticFirstGeometricEquiv π
+  obtain ⟨g, hg⟩ := QuotientGroup.mk'_surjective (arithmeticFirstKernel π.toMonoidHom.ker) δ
+  obtain ⟨ρ, hρg⟩ := hq g
+  have hρδ : arithmeticFirstMk π.toMonoidHom.ker (q ρ) = δ :=
+    (congrArg (arithmeticFirstMk π.toMonoidHom.ker) hρg).trans hg
+  obtain ⟨x, hx⟩ := arithmeticFirstGeometricMap_surjective π a
+  obtain ⟨σ, hσx⟩ := hq x.val
+  have hσ : π (q σ) = 1 := (congrArg π hσx).trans x.property
+  refine ⟨ρ, σ, congrArg (arithmeticFirstProjection π) hρδ, hσ, ?_⟩
+  intro y
+  have hyx : y = x := Subtype.ext hσx
+  have hya : A (TopologicalAbelianization.mk π.toMonoidHom.ker y) = a :=
+    (congrArg (arithmeticFirstGeometricMap π) hyx).trans hx
+  refine ⟨?_, firstGeometric_fixed_pow π (q ρ) y hρδ hya ha⟩
+  intro hz
+  apply hane
+  rw [← hya, hz, map_one]
+
+private theorem frobenius_power_over_constants
+    {k κ K Ω : Type*} [Field k] [Fintype k] [Field κ] [Field K] [Field Ω]
+    [Algebra k κ] [Algebra κ Ω] [Algebra K Ω] [Algebra.IsAlgebraic k κ]
+    (E : Type*) [Field E] [Fintype E] [Algebra k E] [Algebra E κ]
+    [IsScalarTower k E κ] [Algebra.IsAlgebraic E κ]
+    (ρ : Gal(Ω/K)) (n : ℕ)
+    (hρκ : ∀ z : κ, ρ (algebraMap κ Ω z) =
+      algebraMap κ Ω ((FiniteField.frobeniusAlgEquivOfAlgebraic k κ ^ n) z))
+    (z : κ) : (ρ ^ Module.finrank k E) (algebraMap κ Ω z) =
+      algebraMap κ Ω ((FiniteField.frobeniusAlgEquivOfAlgebraic E κ ^ n) z) := by
+  let d := Module.finrank k E
+  let φk := FiniteField.frobeniusAlgEquivOfAlgebraic k κ
+  let φE := FiniteField.frobeniusAlgEquivOfAlgebraic E κ
+  let restriction : Gal(κ/E) →* Gal(κ/k) :=
+    { toFun τ := τ.restrictScalars k
+      map_one' := rfl
+      map_mul' _ _ := rfl }
+  have hφ : restriction φE = φk ^ d := FiniteField.frobeniusAlgEquiv_restrictScalars k E κ
+  have hφpow : restriction (φE ^ n) = (φk ^ n) ^ d := by
+    rw [map_pow, hφ, ← pow_mul, ← pow_mul, Nat.mul_comm d n]
+  have hρκpow (t : ℕ) (z : κ) : (ρ ^ t) (algebraMap κ Ω z) =
+      algebraMap κ Ω (((φk ^ n) ^ t) z) := by
+    induction t with
+    | zero => rw [pow_zero, pow_zero]; rfl
+    | succ t ih =>
+      rw [pow_succ', AlgEquiv.mul_apply, ih, hρκ, pow_succ', AlgEquiv.mul_apply]
+  exact (hρκpow d z).trans (congrArg (algebraMap κ Ω)
+    (congrArg (fun τ : Gal(κ/k) => τ z) hφpow.symm))
+
+private theorem pointed_transport {Ω : Type uGeom} [Field Ω] [IsSepClosed Ω]
+    {V S : Scheme.{uGeom}} (g : V ⟶ S)
+      (x : Spec (.of Ω) ⟶ V) (y : Spec (.of Ω) ⟶ S) (h : x ≫ g = y)
+      (z : π₁ᵉᵗ(x)) : pointedFundamentalGroupHom g x y h z =
+        continuousConjAut (eqToIso (congrArg fiber h)) (fundamentalGroupHom g x z) := by
+    subst y
+    rfl
+
+private theorem tower_of_generic_square
+    {K L Ω : Type uGeom} [Field K] [Field L] [Field Ω]
+    [Algebra K L] [Algebra L Ω] [Algebra K Ω]
+    {C V : Scheme.{uGeom}} (j : Spec (.of K) ⟶ C) [IsPreimmersion j]
+    (jE : Spec (.of L) ⟶ V) (w : V ⟶ C)
+    (hg : Spec.algebraMap K L ≫ j = jE ≫ w)
+    (hp : (Spec.algebraMap L Ω ≫ jE) ≫ w = Spec.algebraMap K Ω ≫ j) :
+    IsScalarTower K L Ω := by
+  apply IsScalarTower.of_algebraMap_eq'
+  suffices h : CommRingCat.ofHom (algebraMap K Ω) =
+      CommRingCat.ofHom ((algebraMap L Ω).comp (algebraMap K L)) from
+    congrArg (fun f : CommRingCat.of K ⟶ CommRingCat.of Ω => f.hom) h
+  apply Spec.map_injective
+  apply (cancel_mono j).mp
+  rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, hg, ← Category.assoc]
+  exact hp.symm
 
 /-- Every nonzero Frobenius power has trivial fixed subgroup in the
 entire original first geometric kernel of a proper curve with its actual
@@ -76,56 +186,21 @@ theorem properArithmeticFirstKernel_frobenius_fixed_eq_one
   have hCnoetherian : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
   have hCcompact : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
   have hCquasiSeparated : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
-  have hCgeometricallyConnected : GeometricallyConnected c := by
-    constructor
-    intro F _ f Y fst snd h
-    have hY : IsIntegral Y := GeometricallyIntegral.geometrically_isIntegral f fst snd h
-    infer_instance
+  have hCgeometricallyConnected : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let q := fieldSourceAbsoluteGaloisHom K Ω j
   have hcompact : CompactSpace π.toMonoidHom.ker :=
     isCompact_iff_compactSpace.mp (ProCGroups.ContinuousMonoidHom.isClosed_ker π).isCompact
-  let A := arithmeticFirstGeometricEquiv π
-  obtain ⟨g, hg⟩ := QuotientGroup.mk'_surjective (arithmeticFirstKernel π.toMonoidHom.ker) δ
-  obtain ⟨ρ, hρg⟩ := fieldSourceAbsoluteGaloisHom_surjective K Ω j g
-  have hρδ : arithmeticFirstMk π.toMonoidHom.ker (q ρ) = δ :=
-    (congrArg (arithmeticFirstMk π.toMonoidHom.ker) hρg).trans hg
-  obtain ⟨x, hx⟩ := arithmeticFirstGeometricMap_surjective π a
-  obtain ⟨σ, hσx⟩ := fieldSourceAbsoluteGaloisHom_surjective K Ω j x.val
-  have hσ : π (q σ) = 1 := (congrArg π hσx).trans x.property
-  let y : π.toMonoidHom.ker := ⟨q σ, hσ⟩
-  have hyx : y = x := Subtype.ext hσx
-  have hya : A (TopologicalAbelianization.mk π.toMonoidHom.ker y) = a :=
-    (congrArg (arithmeticFirstGeometricMap π) hyx).trans hx
   by_contra hane
-  have hnon : TopologicalAbelianization.mk π.toMonoidHom.ker y ≠ 1 := by
-    intro hz
-    apply hane
-    rw [← hya, hz, map_one]
-  have hfixedPower (t : ℕ) :
-      TopologicalAbelianization.mk π.toMonoidHom.ker
-          (MulAut.conjNormal (q (ρ ^ t)) y) =
-        TopologicalAbelianization.mk π.toMonoidHom.ker y := by
-    have hpow : MulAut.conjNormal (δ ^ t) a = a := by
-      induction t with
-      | zero => rw [pow_zero, map_one, MulAut.one_apply]
-      | succ t ih => rw [pow_succ', map_mul, MulAut.mul_apply, ih, ha]
-    have hqpow : arithmeticFirstMk π.toMonoidHom.ker (q (ρ ^ t)) = δ ^ t := by
-      rw [map_pow, map_pow, hρδ]
-    have hc := arithmeticFirstGeometricEquiv_conjugation π (q (ρ ^ t))
-      (TopologicalAbelianization.mk π.toMonoidHom.ker y)
-    rw [conjugationTopologicalAbelianizationContinuousAut_toMulAut_apply_mk,
-      quotientConjugationTopologicalAbelianizationMap_mk_apply_mk] at hc
-    apply A.injective
-    rw [hc, hqpow, hya]
-    exact hpow
+  obtain ⟨ρ, σ, hρδ, hσ, hnon, hfixed⟩ := lift_nontrivial_fixed_point π q
+    (fieldSourceAbsoluteGaloisHom_surjective K Ω j) δ a ha hane
+  let y : π.toMonoidHom.ker := ⟨q σ, hσ⟩
   have hbase : (ξ K Ω ≫ j) ≫ c = ξ k Ω := by
     rw [Category.assoc, hjbase, fieldGeometricPoint_comp k K Ω]
-  have hρlabel : π (q ρ) = FiniteField.frobeniusAlgEquivOfAlgebraic k κ ^ n :=
-    (congrArg (arithmeticFirstProjection π) hρδ).trans hδ
   have hρrestriction : (ρ.restrictScalars k).restrictNormal κ =
       FiniteField.frobeniusAlgEquivOfAlgebraic k κ ^ n :=
     (fieldSource_arithmetic_restriction_of_finite_base k K κ Ω c j hbase ρ).symm.trans
-      hρlabel
+      (hρδ.trans hδ)
   have hρκ (b : κ) : ρ (algebraMap κ Ω b) =
       algebraMap κ Ω (((FiniteField.frobeniusAlgEquivOfAlgebraic k κ) ^ n) b) := by
     have h := AlgEquiv.restrictNormal_commutes (ρ.restrictScalars k) κ b
@@ -181,7 +256,7 @@ theorem properArithmeticFirstKernel_frobenius_fixed_eq_one
   have hELΩ : IsScalarTower E L Ω :=
     IsScalarTower.of_algebraMap_eq (fun z => (RingHom.congr_fun hiLE z).symm)
   let jE : Spec (.of L) ⟶ W.left := CE.fromSpecStalk (genericPoint CE)
-  have : IsDominant jE := genericPoint_isDominant CE
+  have : IsDominant jE := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint CE
   have : IsPreimmersion jE :=
     inferInstanceAs (IsPreimmersion (CE.fromSpecStalk (genericPoint CE)))
   have hpoint : (ξ L Ω ≫ jE) ≫ wX = ξ K Ω ≫ j := by
@@ -203,61 +278,31 @@ theorem properArithmeticFirstKernel_frobenius_fixed_eq_one
     rw [CurveModel.ofGenericFieldSource_generic c j hjbase] at h
     change Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ j =
       (Spec.map (𝟙 (.of L)) ≫ jE) ≫ 𝟙 CE ≫ wC at h
-    have hsource : Spec.map (𝟙 (.of L)) ≫ jE = jE :=
-      (congrArg (fun f : Spec (.of L) ⟶ Spec (.of L) => f ≫ jE)
-        (Spec.map_id (.of L))).trans (Category.id_comp jE)
-    exact h.trans ((congrArg (fun f : Spec (.of L) ⟶ CE => f ≫ 𝟙 CE ≫ wC)
-      hsource).trans (congrArg (fun f : CE ⟶ C => jE ≫ f) (Category.id_comp wC)))
-  have hiLK : iL.comp (algebraMap K L) = algebraMap K Ω := by
-    have hpointC : (Spec.map (CommRingCat.ofHom iL) ≫ jE) ≫ wC = ξ K Ω ≫ j := hpoint
-    have hbundled : CommRingCat.ofHom (iL.comp (algebraMap K L)) =
-        CommRingCat.ofHom (algebraMap K Ω) := by
-      apply Spec.map_injective
-      apply (cancel_mono j).mp
-      calc
-        Spec.map (CommRingCat.ofHom (iL.comp (algebraMap K L))) ≫ j =
-            (Spec.map (CommRingCat.ofHom iL) ≫
-              Spec.map (CommRingCat.ofHom (algebraMap K L))) ≫ j := by
-          rw [CommRingCat.ofHom_comp, Spec.map_comp]
-        _ = Spec.map (CommRingCat.ofHom iL) ≫
-            (Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ j) := Category.assoc _ _ _
-        _ = Spec.map (CommRingCat.ofHom iL) ≫ (jE ≫ wC) :=
-          congrArg (fun f => Spec.map (CommRingCat.ofHom iL) ≫ f) hgeneric
-        _ = (Spec.map (CommRingCat.ofHom iL) ≫ jE) ≫ wC := (Category.assoc _ _ _).symm
-        _ = ξ K Ω ≫ j := hpointC
-    exact congrArg (fun f : CommRingCat.of K ⟶ CommRingCat.of Ω => f.hom) hbundled
-  have hKLΩ : IsScalarTower K L Ω :=
-    IsScalarTower.of_algebraMap_eq (fun z => (RingHom.congr_fun hiLK z).symm)
+    rw [Spec.map_id] at h
+    exact h.trans (congrArg₂ (· ≫ ·) (Category.id_comp jE) (Category.id_comp wC))
+  have hKLΩ : IsScalarTower K L Ω := tower_of_generic_square j jE wC hgeneric hpoint
   have hLΩsep : IsSepClosure L Ω :=
     ⟨inferInstance, Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
   have hgen : Algebra.adjoin K (Set.range (algebraMap E L)) = ⊤ :=
     (M₀.constantModel_isIntegral_and_adjoin ME (Iso.refl _) (Category.id_comp _)).2
   have hbaseSource : jE ≫ cW = ξ E L := fromSpecStalk_genericPoint_comp_base cE
-  have hbaseE : (ξ L Ω ≫ jE) ≫ cW = ξ E Ω :=
-    (Category.assoc _ _ _).trans
-      ((congrArg (fun g : Spec (.of L) ⟶ Spec (.of E) => ξ L Ω ≫ g) hbaseSource).trans
-        (fieldGeometricPoint_comp E L Ω))
+  have hbaseE : (ξ L Ω ≫ jE) ≫ cW = ξ E Ω := by
+    rw [Category.assoc, hbaseSource, fieldGeometricPoint_comp E L Ω]
   let πE := arithmeticFundamentalGroupHom E κ cW (ξ L Ω ≫ jE)
   let qE := fieldSourceAbsoluteGaloisHom L Ω jE
   let p := pointedFundamentalGroupHom wX (ξ L Ω ≫ jE) (ξ K Ω ≫ j) hpoint
   obtain ⟨eG, heG⟩ := exists_nativeConstantGeometricKernelEquiv
     k E K L κ Ω c W cW j jE hbase hbaseE hpoint hgen
   have heGpoint : ∀ z : πE.toMonoidHom.ker, (eG z).val = p z.val := heG
-  have htransport {V S : Scheme.{uGeom}} (g : V ⟶ S)
-      (x : Spec (.of Ω) ⟶ V) (y : Spec (.of Ω) ⟶ S) (h : x ≫ g = y)
-      (z : π₁ᵉᵗ(x)) : pointedFundamentalGroupHom g x y h z =
-        continuousConjAut (eqToIso (congrArg fiber h)) (fundamentalGroupHom g x z) := by
-    subst y
-    rfl
   have hsource (τ : Gal(Ω/L)) : p (qE τ) = q (τ.restrictScalars K) :=
-    (htransport wX (ξ L Ω ≫ jE) (ξ K Ω ≫ j) hpoint (qE τ)).trans
+    (pointed_transport wX (ξ L Ω ≫ jE) (ξ K Ω ≫ j) hpoint (qE τ)).trans
       (fieldSourceAbsoluteGaloisHom_naturality K L Ω wX jE j hpoint τ)
   have hσκ := fieldSource_arithmeticKernel_fixes_constants k K κ Ω c j hbase σ hσ
   have hσL : ∀ z : L, σ (algebraMap L Ω z) = algebraMap L Ω z :=
     constantFunctionField_fixed_of_fixed_constants hgen σ (fun z => by
       rw [IsScalarTower.algebraMap_apply E κ Ω]
       exact hσκ (algebraMap E κ z))
-  let σE : Gal(Ω/L) := { σ.toRingEquiv with commutes' := hσL }
+  let σE : Gal(Ω/L) := AlgEquiv.ofCommutes σ.toRingEquiv hσL
   have hσE : πE (qE σE) = 1 :=
     (fieldSource_arithmeticKernel_iff_fixes_constants E L κ Ω cW jE hbaseE σE).mpr hσκ
   let yE : πE.toMonoidHom.ker := ⟨qE σE, hσE⟩
@@ -265,37 +310,20 @@ theorem properArithmeticFirstKernel_frobenius_fixed_eq_one
     apply Subtype.ext
     exact (heGpoint yE).trans (hsource σE)
   let d := Module.finrank k E
-  let φk := FiniteField.frobeniusAlgEquivOfAlgebraic k κ
   let φE := FiniteField.frobeniusAlgEquivOfAlgebraic E κ
-  let restriction : Gal(κ/E) →* Gal(κ/k) :=
-    { toFun τ := τ.restrictScalars k
-      map_one' := rfl
-      map_mul' _ _ := rfl }
-  have hφ : restriction φE = φk ^ d := FiniteField.frobeniusAlgEquiv_restrictScalars k E κ
-  have hφpow : restriction (φE ^ n) = (φk ^ n) ^ d := by
-    rw [map_pow, hφ, ← pow_mul, ← pow_mul, Nat.mul_comm d n]
-  have hρκpow (t : ℕ) (z : κ) : (ρ ^ t) (algebraMap κ Ω z) =
-      algebraMap κ Ω (((φk ^ n) ^ t) z) := by
-    induction t with
-    | zero => rw [pow_zero, pow_zero]; rfl
-    | succ t ih =>
-      rw [pow_succ', AlgEquiv.mul_apply, ih, hρκ, pow_succ', AlgEquiv.mul_apply]
   have hρEκ (z : κ) : (ρ ^ d) (algebraMap κ Ω z) =
       algebraMap κ Ω ((φE ^ n) z) :=
-    (hρκpow d z).trans (congrArg (algebraMap κ Ω)
-      (congrArg (fun τ : Gal(κ/k) => τ z) hφpow.symm))
+    frobenius_power_over_constants (k := k) E ρ n hρκ z
   have hρL : ∀ z : L, (ρ ^ d) (algebraMap L Ω z) = algebraMap L Ω z :=
     constantFunctionField_fixed_of_fixed_constants hgen (ρ ^ d) (fun z => by
       rw [IsScalarTower.algebraMap_apply E κ Ω, hρEκ, (φE ^ n).commutes z])
-  let ρE : Gal(Ω/L) := { (ρ ^ d).toRingEquiv with commutes' := hρL }
+  let ρE : Gal(Ω/L) := AlgEquiv.ofCommutes (ρ ^ d).toRingEquiv hρL
   have hpρ : p (qE ρE) = q (ρ ^ d) := hsource ρE
   have hfixedQ : TopologicalAbelianization.mk π.toMonoidHom.ker
         (MulAut.conjNormal (p (qE ρE)) (eG yE)) =
-      TopologicalAbelianization.mk π.toMonoidHom.ker (eG yE) :=
-    (congrArg₂ (fun (g : π₁ᵉᵗ(ξ K Ω ≫ j)) (z : π.toMonoidHom.ker) =>
-      TopologicalAbelianization.mk π.toMonoidHom.ker (MulAut.conjNormal g z)) hpρ hey).trans
-        ((hfixedPower d).trans
-          (congrArg (TopologicalAbelianization.mk π.toMonoidHom.ker) hey.symm))
+      TopologicalAbelianization.mk π.toMonoidHom.ker (eG yE) := by
+    rw [hpρ, hey, map_pow q]
+    exact hfixed d
   have hfixedE : TopologicalAbelianization.mk πE.toMonoidHom.ker
         (MulAut.conjNormal (qE ρE) yE) =
       TopologicalAbelianization.mk πE.toMonoidHom.ker yE :=

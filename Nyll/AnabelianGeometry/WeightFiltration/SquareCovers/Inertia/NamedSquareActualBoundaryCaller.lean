@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,7 +23,6 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve
 open AlgebraicGeometry.FiniteEtale AlgebraicGeometry.ProjSpace
 open EtaleFundamentalGroups CategoryTheory.PreGaloisCategory
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleOverCategory

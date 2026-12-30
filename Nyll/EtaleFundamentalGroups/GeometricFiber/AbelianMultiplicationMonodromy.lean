@@ -45,12 +45,12 @@ variable {K : Type u} [Field K] [IsAlgClosed K] [CharZero K]
 
 /-- The unit in the actual geometric fibre of the multiplication cover. -/
 def multiplicationCoverUnit (n : ℕ+) :
-    (fiber (G.one (𝟙 (Spec (.of K)))).1).obj (G.multiplicationCover hc n) :=
+    (fiber (G.one (𝟙 (Spec (.of K)))).val).obj (G.multiplicationCover hc n) :=
   (G.multiplicationCoverFiberEquivTorsion hc n).symm 0
 
 /-- Evaluation of actual monodromy at the unit, expressed in actual torsion points. -/
 def multiplicationMonodromy (n : ℕ+)
-    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) :
+    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) :
     ProCGroups.torsionLevel (G.AlgPoints hc K) n :=
   G.multiplicationCoverFiberEquivTorsion hc n (g • G.multiplicationCoverUnit hc n)
 
@@ -61,7 +61,7 @@ theorem multiplicationMonodromy_surjective (n : ℕ+) :
   have : IsConnected (G.multiplicationCover hc n) := G.isConnected_multiplicationCover hc n
   intro x
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq
-    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) (G.multiplicationCoverUnit hc n)
+    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) (G.multiplicationCoverUnit hc n)
       ((G.multiplicationCoverFiberEquivTorsion hc n).symm x)
   refine ⟨g, ?_⟩
   exact (congrArg (G.multiplicationCoverFiberEquivTorsion hc n) hg).trans
@@ -80,11 +80,11 @@ theorem multiplicationMonodromy_continuous (n : ℕ+) :
 
 /-- All actual multiplication fibres together detect the fundamental group. -/
 theorem fundamentalGroup_ext_of_multiplicationMonodromy
-    (g h : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1))
+    (g h : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val))
     (hgh : ∀ n : ℕ+, G.multiplicationMonodromy hc n g = G.multiplicationMonodromy hc n h) :
     g = h := by
   have : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
-  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).1
+  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).val
   let F := fiber e
   have heq (n : ℕ+) (x : F.obj (G.multiplicationCover hc n)) : g • x = h • x := by
     have : IsConnected (G.multiplicationCover hc n) := G.isConnected_multiplicationCover hc n

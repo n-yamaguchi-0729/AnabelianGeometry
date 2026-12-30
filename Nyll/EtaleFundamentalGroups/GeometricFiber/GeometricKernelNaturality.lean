@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GeometricAbelianGaloisAction
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticKernelNaturality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedMaps
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 
 /-!
 # Naturality of the actual geometric-kernel comparison
@@ -90,9 +90,9 @@ theorem geometricFundamentalGroupKernelEquiv_naturality :
     let eY : Aut (fiber (xi ≫ c)) ≃ₜ*
         (arithmeticFundamentalGroupHom k L f z).toMonoidHom.ker :=
       h ▸ geometricFundamentalGroupKernelEquiv k L Y f (xi ≫ c)
-    (ContinuousMonoidHom.toContinuousMonoidHom eY).comp (fundamentalGroupHom c xi) =
+    (ContinuousMonoidHom.ofClass eY).comp (fundamentalGroupHom c xi) =
       (arithmeticKernelHom k L j f (xi ≫ Limits.pullback.snd φ (j ≫ f))).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom eX) := by
+        (ContinuousMonoidHom.ofClass eX) := by
   intro φ c z h eX eY
   apply ContinuousMonoidHom.ext
   intro g
@@ -224,7 +224,7 @@ theorem continuous_geometricBaseChangeKernelGaloisAction_joint :
   intro φ c H
   have hp : Continuous (fun z : (L ≃ₐ[k] L) × H =>
       (z.1, (z.2 : TopologicalAbelianization (Aut (fiber xi))))) :=
-    continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)
+    continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)
   have ha := continuous_geometricAbelianGaloisAction_joint k L X (j ≫ f) xi
   have h := ha.comp hp
   have hsub (g : (L ≃ₐ[k] L) × H → H)

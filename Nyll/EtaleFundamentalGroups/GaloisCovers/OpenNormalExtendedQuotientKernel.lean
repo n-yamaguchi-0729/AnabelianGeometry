@@ -44,7 +44,7 @@ theorem finiteDiscreteAbelianMapsKillKernel_of_continuousMulEquiv
     FiniteDiscreteAbelianMapsKillKernel f := by
   intro A _hAfinite _hAtopology _hAcomm _hAdiscrete phi x hx
   let phi' : G' →ₜ* A :=
-    phi.comp (ContinuousMonoidHom.toContinuousMonoidHom eG)
+    phi.comp (ContinuousMonoidHom.ofClass eG)
   have hx' : eG.symm x ∈ f'.ker := by
     apply MonoidHom.mem_ker.mpr
     apply eQ.injective

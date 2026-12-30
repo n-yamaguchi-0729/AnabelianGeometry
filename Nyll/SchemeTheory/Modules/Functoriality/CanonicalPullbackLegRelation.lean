@@ -1,25 +1,183 @@
-/-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
-
-The prescribed module pseudofunctor is fixed throughout. Native category,
-object and Iso.hom projections are set while all scheme maps remain abstract.
-The mathematical overlap law is the existing canonical descent comparison.
--/
 module
 
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 public import Nyll.SchemeTheory.Modules.Descent.ToDescentDataMapBijective
-public import Nyll.SchemeTheory.CategoryTheory.DescentComparison
-/-!
-Canonical pullback transitions and their comparison with the prescribed descent data.
-All scheme maps and module objects retain their original canonical owners.
+public import Mathlib.CategoryTheory.Sites.Descent.DescentData
+
+/-! # Transport of canonical descent along a pullback
+
+First compare overlap arrows in an abstract fibre using pullHom_hom. The
+components of Mathlib's base-change isomorphism commute with these arrows.
+After cancelling the target comparison, specialize the result to modules.
 -/
 
 @[expose] public section
 
 universe t u
+
+section
+
+universe t' v v' u'
+
+open CategoryTheory Opposite CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Pseudofunctor.DescentComparison
+
+/-- Pulling a descent overlap through two genuinely commuting squares gives
+the overlap of the existing pullFunctor, conjugated by its square components. -/
+private theorem pullback_overlap_square
+    {C : Type u} [Category.{v} C]
+    (F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'})
+    {ι : Type t} {ι' : Type t'} {S S' : C}
+    {X : ι → C} {X' : ι' → C}
+    (f : ∀ i, X i ⟶ S) (f' : ∀ j, X' j ⟶ S')
+    (p : S' ⟶ S) (α : ι' → ι) (p' : ∀ j, X' j ⟶ X (α j))
+    (w : ∀ j, p' j ≫ f (α j) = f' j ≫ p)
+    (D : F.DescentData f)
+    {Y V : C} (d : Y ⟶ S) (m : V ⟶ S') (s : V ⟶ Y)
+    (i j : ι') (a₁ : Y ⟶ X (α i)) (a₂ : Y ⟶ X (α j))
+    (r₁ : V ⟶ X' i) (r₂ : V ⟶ X' j)
+    (e₁ : a₁ ≫ f (α i) = d) (e₂ : a₂ ≫ f (α j) = d)
+    (G₁ : r₁ ≫ f' i = m) (G₂ : r₂ ≫ f' j = m)
+    (E₁ : s ≫ a₁ = r₁ ≫ p' i) (E₂ : s ≫ a₂ = r₂ ≫ p' j)
+    (hq : s ≫ d = m ≫ p) :
+    let P := (Pseudofunctor.DescentData.pullFunctor F
+      (f := f) (f' := f') (p := p) (p' := p') (α := α) w).obj D
+    let C₁ := (Cat.Hom.toNatIso
+      (F.isoMapOfCommSq (CommSq.mk E₁).op.toLoc)).symm.app (D.obj (α i))
+    let C₂ := (Cat.Hom.toNatIso
+      (F.isoMapOfCommSq (CommSq.mk E₂).op.toLoc)).symm.app (D.obj (α j))
+    (F.map s.op.toLoc).toFunctor.map (D.hom d a₁ a₂ e₁ e₂) ≫ C₂.hom =
+      C₁.hom ≫ P.hom m r₁ r₂ G₁ G₂ := by
+  intro P C₁ C₂
+  let A₁ := (Cat.Hom.toNatIso (F.mapComp' a₁.op.toLoc s.op.toLoc
+    (r₁ ≫ p' i).op.toLoc (by rw [← E₁]; rfl))).symm.app (D.obj (α i))
+  let A₂ := (Cat.Hom.toNatIso (F.mapComp' a₂.op.toLoc s.op.toLoc
+    (r₂ ≫ p' j).op.toLoc (by rw [← E₂]; rfl))).symm.app (D.obj (α j))
+  let B₁ := (Cat.Hom.toNatIso (F.mapComp' (p' i).op.toLoc r₁.op.toLoc
+    (r₁ ≫ p' i).op.toLoc rfl)).symm.app (D.obj (α i))
+  let B₂ := (Cat.Hom.toNatIso (F.mapComp' (p' j).op.toLoc r₂.op.toLoc
+    (r₂ ≫ p' j).op.toLoc rfl)).symm.app (D.obj (α j))
+  let N := (F.map s.op.toLoc).toFunctor.map (D.hom d a₁ a₂ e₁ e₂)
+  have k₁ : (r₁ ≫ p' i) ≫ f (α i) = m ≫ p := by
+    rw [Category.assoc, w i, ← Category.assoc, G₁]
+  have k₂ : (r₂ ≫ p' j) ≫ f (α j) = m ≫ p := by
+    rw [Category.assoc, w j, ← Category.assoc, G₂]
+  have hC₁ : C₁ = A₁ ≪≫ B₁.symm := by
+    apply Iso.ext
+    change (F.isoMapOfCommSq (CommSq.mk E₁).op.toLoc).inv.toNatTrans.app
+        (D.obj (α i)) = A₁.hom ≫ B₁.inv
+    rw [F.isoMapOfCommSq_eq (CommSq.mk E₁).op.toLoc (r₁ ≫ p' i).op.toLoc rfl]
+    rfl
+  have hC₂ : C₂ = A₂ ≪≫ B₂.symm := by
+    apply Iso.ext
+    change (F.isoMapOfCommSq (CommSq.mk E₂).op.toLoc).inv.toNatTrans.app
+        (D.obj (α j)) = A₂.hom ≫ B₂.inv
+    rw [F.isoMapOfCommSq_eq (CommSq.mk E₂).op.toLoc (r₂ ≫ p' j).op.toLoc rfl]
+    rfl
+  have hD : A₁.inv ≫ N ≫ A₂.hom =
+      D.hom (m ≫ p) (r₁ ≫ p' i) (r₂ ≫ p' j) k₁ k₂ := by
+    exact D.pullHom_hom (i₁ := α i) (i₂ := α j)
+      s d (m ≫ p) hq a₁ a₂ e₁ e₂ (r₁ ≫ p' i) (r₂ ≫ p' j) E₁ E₂
+  have hproj : P.hom m r₁ r₂ G₁ G₂ =
+      Pseudofunctor.DescentData.pullFunctorObjHom
+        (F := F) (f := f) (f' := f') (p := p) (p' := p') (α := α)
+        w D m r₁ r₂ G₁ G₂ := by
+    dsimp only [P, Pseudofunctor.DescentData.pullFunctor,
+      Pseudofunctor.DescentData.pullFunctorObj]
+    simp only [G₁]
+  have hPraw := Pseudofunctor.DescentData.pullFunctorObjHom_eq
+    (F := F) (f := f) (f' := f') (p := p) (p' := p') (α := α)
+    w D (j₁ := i) (j₂ := j) m r₁ r₂
+    (m ≫ p) (r₁ ≫ p' i) (r₂ ≫ p' j) G₁ G₂ rfl rfl rfl
+  have hP := hproj.trans hPraw
+  rw [← hD] at hP
+  change N ≫ C₂.hom = C₁.hom ≫ P.hom m r₁ r₂ G₁ G₂
+  rw [hC₁, hC₂, hP]
+  change N ≫ (A₂.hom ≫ B₂.inv) =
+    (A₁.hom ≫ B₁.inv) ≫ (B₁.hom ≫ ((A₁.inv ≫ N ≫ A₂.hom) ≫ B₂.inv))
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
+
+private theorem compareLegs
+    {C : Type u} [Category.{v} C]
+    (F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'})
+    {ι : Type t} {S S' : C} {X X' : ι → C}
+    (f : ∀ i, X i ⟶ S) (f' : ∀ i, X' i ⟶ S')
+    (p : S' ⟶ S) (p' : ∀ i, X' i ⟶ X i)
+    (w : ∀ i, p' i ≫ f i = f' i ≫ p)
+    (M : F.obj (.mk (op S)))
+    {Y V : C} (d : Y ⟶ S) (m : V ⟶ S') (s : V ⟶ Y)
+    (i j : ι) (a₁ : Y ⟶ X i) (a₂ : Y ⟶ X j)
+    (r₁ : V ⟶ X' i) (r₂ : V ⟶ X' j)
+    (e₁ : a₁ ≫ f i = d) (e₂ : a₂ ≫ f j = d)
+    (G₁ : r₁ ≫ f' i = m) (G₂ : r₂ ≫ f' j = m)
+    (E₁ : s ≫ a₁ = r₁ ≫ p' i) (E₂ : s ≫ a₂ = r₂ ≫ p' j)
+    (hq : s ≫ d = m ≫ p) :
+    let N :
+        (F.map a₁.op.toLoc ≫ F.map s.op.toLoc).toFunctor.obj
+            ((F.map (f i).op.toLoc).toFunctor.obj M) ⟶
+          (F.map a₂.op.toLoc ≫ F.map s.op.toLoc).toFunctor.obj
+            ((F.map (f j).op.toLoc).toFunctor.obj M) :=
+      (F.map s.op.toLoc).toFunctor.map
+        ((F.mapComp' (f i).op.toLoc a₁.op.toLoc d.op.toLoc
+          (by rw [← e₁]; rfl)).inv.toNatTrans.app M ≫
+         (F.mapComp' (f j).op.toLoc a₂.op.toLoc d.op.toLoc
+          (by rw [← e₂]; rfl)).hom.toNatTrans.app M)
+    let C₁ := (Cat.Hom.toNatIso
+      (F.isoMapOfCommSq (CommSq.mk E₁).op.toLoc)).symm.app
+        ((F.map (f i).op.toLoc).toFunctor.obj M)
+    let C₂ := (Cat.Hom.toNatIso
+      (F.isoMapOfCommSq (CommSq.mk E₂).op.toLoc)).symm.app
+        ((F.map (f j).op.toLoc).toFunctor.obj M)
+    let K₁ := (Cat.Hom.toNatIso
+      (F.isoMapOfCommSq (CommSq.mk (w i)).op.toLoc)).symm.app M
+    let K₂ := (Cat.Hom.toNatIso
+      (F.isoMapOfCommSq (CommSq.mk (w j)).op.toLoc)).symm.app M
+    let T₁ := (Cat.Hom.toNatIso (F.mapComp' (f' i).op.toLoc r₁.op.toLoc
+      m.op.toLoc (by rw [← G₁]; rfl))).symm.app
+        ((F.map p.op.toLoc).toFunctor.obj M)
+    let T₂ := (Cat.Hom.toNatIso (F.mapComp' (f' j).op.toLoc r₂.op.toLoc
+      m.op.toLoc (by rw [← G₂]; rfl))).symm.app
+        ((F.map p.op.toLoc).toFunctor.obj M)
+    N ≫ (C₂ ≪≫ (F.map r₂.op.toLoc).toFunctor.mapIso K₂ ≪≫ T₂).hom =
+      (C₁ ≪≫ (F.map r₁.op.toLoc).toFunctor.mapIso K₁ ≪≫ T₁).hom := by
+  intro N C₁ C₂ K₁ K₂ T₁ T₂
+  let D : F.DescentData f := (F.toDescentData f).obj M
+  let P : F.DescentData f' :=
+    (Pseudofunctor.DescentData.pullFunctor F (f := f) (f' := f')
+      (p := p) (p' := p') (α := (fun k : ι => k)) w).obj D
+  let Z := (F.map p.op.toLoc).toFunctor.obj M
+  let D' : F.DescentData f' := (F.toDescentData f').obj Z
+  let κ : F.toDescentData f ⋙
+      Pseudofunctor.DescentData.pullFunctor F (f := f) (f' := f')
+        (p := p) (p' := p') (α := (fun k : ι => k)) w ≅
+      (F.map p.op.toLoc).toFunctor ⋙ F.toDescentData f' :=
+    Pseudofunctor.DescentData.toDescentDataCompPullFunctorIso F
+      (f := f) (f' := f') (p := p) (p' := p') (α := (fun k : ι => k)) w
+  let φ : P ⟶ D' := κ.hom.app M
+  have hcomm :
+      (F.map r₁.op.toLoc).toFunctor.map K₁.hom ≫ D'.hom m r₁ r₂ G₁ G₂ =
+        P.hom m r₁ r₂ G₁ G₂ ≫ (F.map r₂.op.toLoc).toFunctor.map K₂.hom :=
+    φ.comm (i₁ := i) (i₂ := j) m r₁ r₂ G₁ G₂
+  have source : N ≫ C₂.hom = C₁.hom ≫ P.hom m r₁ r₂ G₁ G₂ :=
+    pullback_overlap_square F f f' p _root_.id p' w D d m s i j
+      a₁ a₂ r₁ r₂ e₁ e₂ G₁ G₂ E₁ E₂ hq
+  have target : D'.hom m r₁ r₂ G₁ G₂ ≫ T₂.hom = T₁.hom := by
+    change (T₁.hom ≫ T₂.inv) ≫ T₂.hom = T₁.hom
+    rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  change N ≫ (C₂.hom ≫ (F.map r₂.op.toLoc).toFunctor.map K₂.hom ≫ T₂.hom) =
+    C₁.hom ≫ (F.map r₁.op.toLoc).toFunctor.map K₁.hom ≫ T₁.hom
+  erw [← Category.assoc N, source, Category.assoc, ← Category.assoc (P.hom m r₁ r₂ G₁ G₂),
+    ← hcomm, Category.assoc ((F.map r₁.op.toLoc).toFunctor.map K₁.hom), target]
+
+end CategoryTheory.Pseudofunctor.DescentComparison
+
+end
 
 open CategoryTheory Opposite AlgebraicGeometry
 open AlgebraicCurves.Geometry.Sheaves.Proofs
@@ -65,18 +223,6 @@ theorem canonicalTransition_eq_fourfold
         (Scheme.Modules.pullback a₂).obj ((Scheme.Modules.pullback q₂).obj L)) => x ≫ y) ha hb
   exact hab.trans (Category.assoc _ _ _)
 
-/-- Expose only the prescribed transition value in its native Hom type. -/
-theorem canonicalTransition_eq_prescribed
-    {S X₁ X₂ Y : Scheme.{u}}
-    (q₁ : X₁ ⟶ S) (q₂ : X₂ ⟶ S) (d : Y ⟶ S)
-    (a₁ : Y ⟶ X₁) (a₂ : Y ⟶ X₂)
-    (e₁ : a₁ ≫ q₁ = d) (e₂ : a₂ ≫ q₂ = d) (L : S.Modules) :
-    canonicalTransition q₁ q₂ d a₁ a₂ e₁ e₂ L =
-      (Mdl.mapComp' q₁.op.toLoc a₁.op.toLoc d.op.toLoc
-        (by rw [← e₁]; rfl)).inv.toNatTrans.app L ≫
-      (Mdl.mapComp' q₂.op.toLoc a₂.op.toLoc d.op.toLoc
-        (by rw [← e₂]; rfl)).hom.toNatTrans.app L := rfl
-
 /-- Identify the prescribed square component in a fixed native module category. -/
 theorem square_component_eq
     {W X Y Z : Scheme.{u}} (f : W ⟶ X) (g : X ⟶ Z)
@@ -118,28 +264,6 @@ theorem composition_component_eq
   apply Iso.ext
   exact Mdl_mapComp'_inv_app f g L m e
 
-/-- Canonical overlap coherence in the native module categories.
-Every commutative square is supplied by the original geometric maps. -/
-theorem prescribed_pullback_leg_relation
-    {ι : Type t} {S S' : Scheme.{u}} {X X' : ι → Scheme.{u}}
-    (f : ∀ i, X i ⟶ S) (f' : ∀ i, X' i ⟶ S')
-    (p : S' ⟶ S) (p' : ∀ i, X' i ⟶ X i)
-    (w : ∀ i, p' i ≫ f i = f' i ≫ p)
-    (M : S.Modules)
-    {Y V : Scheme.{u}} (d : Y ⟶ S) (m : V ⟶ S') (s : V ⟶ Y)
-    (i j : ι) (a₁ : Y ⟶ X i) (a₂ : Y ⟶ X j)
-    (r₁ : V ⟶ X' i) (r₂ : V ⟶ X' j)
-    (e₁ : a₁ ≫ f i = d) (e₂ : a₂ ≫ f j = d)
-    (G₁ : r₁ ≫ f' i = m) (G₂ : r₂ ≫ f' j = m)
-    (E₁ : s ≫ a₁ = r₁ ≫ p' i) (E₂ : s ≫ a₂ = r₂ ≫ p' j)
-    (hq : s ≫ d = m ≫ p) :
-    CategoryTheory.Pseudofunctor.DescentComparison.CanonicalPullbackLegRelation
-      Mdl f f' p p' w M d m s i j a₁ a₂ r₁ r₂ e₁ e₂ G₁ G₂ E₁ E₂ :=
-  CategoryTheory.Pseudofunctor.DescentComparison.canonical_pullback_leg_relation
-    Mdl f f' p p' w M d m s i j a₁ a₂ r₁ r₂ e₁ e₂ G₁ G₂ E₁ E₂ hq
-
-/-- Canonical overlap coherence in the native module categories.
-Every commutative square is supplied by the original geometric maps. -/
 theorem canonical_pullback_leg_relation
     {ι : Type t} {S S' : Scheme.{u}} {X X' : ι → Scheme.{u}}
     (f : ∀ i, X i ⟶ S) (f' : ∀ i, X' i ⟶ S')
@@ -196,9 +320,9 @@ theorem canonical_pullback_leg_relation
         m.op.toLoc (by rw [← G₂]; rfl))).symm.app ((Scheme.Modules.pullback p).obj M)
     N ≫ (C₂ ≪≫ (Scheme.Modules.pullback r₂).mapIso K₂ ≪≫ T₂).hom =
       (C₁ ≪≫ (Scheme.Modules.pullback r₁).mapIso K₁ ≪≫ T₁).hom := by
-  have h := prescribed_pullback_leg_relation
-    f f' p p' w M d m s i j a₁ a₂ r₁ r₂ e₁ e₂ G₁ G₂ E₁ E₂ hq
-  simpa only [CategoryTheory.Pseudofunctor.DescentComparison.CanonicalPullbackLegRelation,
+  have h := CategoryTheory.Pseudofunctor.DescentComparison.compareLegs
+    Mdl f f' p p' w M d m s i j a₁ a₂ r₁ r₂ e₁ e₂ G₁ G₂ E₁ E₂ hq
+  simpa only [
     Cat.Hom.comp_toFunctor, Functor.comp_obj, mdl_map_toFunctor, canonicalTransition] using! h
 
 /-- Canonical overlap coherence in the native module categories.

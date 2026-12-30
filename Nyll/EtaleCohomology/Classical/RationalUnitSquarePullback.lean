@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,7 @@ public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.GenericUnitRationalSections
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.UnitDirectImageSquares
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.PullbackSections
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
@@ -25,6 +25,8 @@ its actual second projections and the original Γ–Spec naturality suffice.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -52,7 +54,7 @@ theorem rationalUnitDirectImageSection_square
         (Additive.ofMul (Units.map φ.toMonoidHom a.toMul)) := by
   let g : Spec (CommRingCat.of S) ⟶ Spec (CommRingCat.of R) :=
     Spec.map (CommRingCat.ofHom φ)
-  let m : W ⟶ (etaleBaseChange f).obj V := etaleBaseChangeLift f l hl
+  let m : W ⟶ (smallEtaleBaseChange f).obj V := etaleBaseChangeLift f l hl
   let k₀ : pullback V.hom (j ≫ f) ⟶ pullback V.hom i :=
     etaleUnitDirectImageOverSchemeMap i (j ≫ f) g h V
   let e := (MorphismProperty.Over.pullbackComp
@@ -61,7 +63,7 @@ theorem rationalUnitDirectImageSection_square
     (Scheme.Etale.forget (Spec (CommRingCat.of S)) ⋙
       CategoryTheory.Over.forget (Spec (CommRingCat.of S))).mapIso e
   let k : pullback W.hom j ⟶ pullback (pullback.snd V.hom f) j :=
-    ((etaleBaseChange j).map m).left
+    ((smallEtaleBaseChange j).map m).left
   let b : pullback W.hom j ⟶ pullback V.hom i := k ≫ e'.inv ≫ k₀
   have hk₀ : k₀ ≫ pullback.snd V.hom i = pullback.snd V.hom (j ≫ f) ≫ g :=
     pullback.lift_snd _ _ _

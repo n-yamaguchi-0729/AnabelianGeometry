@@ -11,7 +11,11 @@ public import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusFixed
 public import Nyll.JacobianVarieties.Picard.Points.ActualPicardPointGeometry
 public import Nyll.JacobianVarieties.Picard.Torsion.TorsionAlgebraicPoints
 public import Nyll.AnabelianGeometry.WeightFiltration.FrobeniusFixedTate
-public import Nyll.AnabelianGeometry.WeightFiltration.FiniteTorsionCoefficients
+public import Nyll.AbelianVarieties.Tate.FiniteTorsion
+public import Nyll.AnabelianGeometry.WeightFiltration.TorsionCoefficientMaps
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.RingTheory.LocalRing.Module
+public import Nyll.ProCGroups.Abelian.FullTateModule
 public import Nyll.ProCGroups.Abelian.RestrictedTatePairingWeights
 
 /-!
@@ -68,21 +72,21 @@ theorem representedJacobian_restrictedTate_eq_zero_of_frobenius_pow_scalar
     (D : RelativePic0Designation k c)
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase]
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : k))
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : k))
     (r : ℕ) (hr : r ≠ 0) :
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD
     let hc : G.IsCommutative :=
       RepresentsRelSubPic.relativeGroupLaw_isCommutative (P := algEquivZeroGroupCut c ε) hD
     ∀ x : RestrictedTateModule (G.AlgPoints hc Ω) I,
       (∀ n : I, G.torsionCoefficientMap hc
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω ^ r).toAlgHom n.1
+        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω ^ r).toAlgHom n.val
           (RestrictedTateModule.projection (G.AlgPoints hc Ω) I n x) =
         Fintype.card k ^ r • RestrictedTateModule.projection (G.AlgPoints hc Ω) I n x) →
       x = 0 := by
   intro G hc x hx
   have : CompactSpace D.P := QuasiCompact.compactSpace_of_compactSpace D.toBase
   let Y := pullback c (specMap k Ω)
-  have : IsIntegral Y := isIntegral_pullback_Spec_field k c (specMap k Ω)
+  have : IsIntegral Y := isIntegral_pullback_Spec_field (specMap k Ω)
   let F := Y.functionField
   let : Algebra Ω F := (baseToFunctionField (pullback.snd c (specMap k Ω))).toAlgebra
   obtain ⟨hcurve, hfg, e, he⟩ :=
@@ -90,20 +94,20 @@ theorem representedJacobian_restrictedTate_eq_zero_of_frobenius_pow_scalar
   have : IsCurveOver Ω F := hcurve
   let σ := FiniteField.frobeniusAlgEquivOfAlgebraic k Ω ^ r
   obtain ⟨g, hg, hge⟩ := he σ
-  let E (n : I) := JacobianVarieties.Picard.torsionEquivOfAddEquiv e n.1
-  let W (n : I) : DivisorialWeilPairingData Ω F (n.1 : ℕ) := by
-    have : NeZero (n.1 : ℕ) := ⟨n.1.ne_zero⟩
+  let E (n : I) := JacobianVarieties.Picard.torsionEquivOfAddEquiv e n.val
+  let W (n : I) : DivisorialWeilPairingData Ω F (n.val : ℕ) := by
+    have : NeZero (n.val : ℕ) := ⟨n.val.ne_zero⟩
     exact Classical.choice (Pic0.nonempty_divisorialWeilPairingData_of_isAlgClosed
-      Ω F hfg (n.1 : ℕ))
+      Ω F hfg (n.val : ℕ))
   let T := RelativeGroupLaw.AlgPoints.map (L := G) (hc := hc) σ.toAlgHom
   let S := T.eqLocus (AddMonoidHom.id (G.AlgPoints hc Ω))
   have := FiniteField.finite_fixed_frobenius_pow k Ω r hr
   have : Finite S := WeightFiltration.finite_fixed_algebraicPoints
     k Ω D.P D.toBase G hc σ
-  have : ∀ n : I, Finite (torsionLevel (G.AlgPoints hc Ω) n.1) :=
-    fun n => G.finite_torsionLevel_of_isUnit hc Ω n.1 (hI n)
-  let Tn (n : I) := G.torsionCoefficientMap hc σ.toAlgHom n.1
-  let j (n : I) : (Tn n - AddMonoidHom.id (torsionLevel (G.AlgPoints hc Ω) n.1)).ker →+ S :=
+  have : ∀ n : I, Finite (torsionLevel (G.AlgPoints hc Ω) n.val) :=
+    fun n => G.finite_torsionLevel_of_isUnit hc Ω n.val (hI n)
+  let Tn (n : I) := G.torsionCoefficientMap hc σ.toAlgHom n.val
+  let j (n : I) : (Tn n - AddMonoidHom.id (torsionLevel (G.AlgPoints hc Ω) n.val)).ker →+ S :=
     { toFun := fun a => ⟨a.val.val, by
         have ha : Tn n a.val = a.val := sub_eq_zero.mp a.property
         exact congrArg Subtype.val ha⟩
@@ -114,26 +118,26 @@ theorem representedJacobian_restrictedTate_eq_zero_of_frobenius_pow_scalar
     apply Subtype.ext
     apply Subtype.ext
     exact congrArg (fun z : S => z.val) hab
-  let P (n : I) : torsionLevel (G.AlgPoints hc Ω) n.1 →+
-      Additive (AddChar (torsionLevel (G.AlgPoints hc Ω) n.1) Ω) := by
-    have : NeZero (n.1 : ℕ) := ⟨n.1.ne_zero⟩
+  let P (n : I) : torsionLevel (G.AlgPoints hc Ω) n.val →+
+      Additive (AddChar (torsionLevel (G.AlgPoints hc Ω) n.val) Ω) := by
+    have : NeZero (n.val : ℕ) := ⟨n.val.ne_zero⟩
     exact (W n).pairingOn (E n)
   have hP (n : I) : Function.Injective (P n) := by
-    have : NeZero (n.1 : ℕ) := ⟨n.1.ne_zero⟩
-    have hnΩ : IsUnit ((n.1 : ℕ) : Ω) := by
+    have : NeZero (n.val : ℕ) := ⟨n.val.ne_zero⟩
+    have hnΩ : IsUnit ((n.val : ℕ) : Ω) := by
       simpa only [map_natCast] using (hI n).map (algebraMap k Ω)
     exact (W n).pairingOn_injective_finiteField k (E n) hfg hnΩ.ne_zero
-  have hq₁ (n : I) : Nat.Coprime (Fintype.card k) (n.1 : ℕ) := by
+  have hq₁ (n : I) : Nat.Coprime (Fintype.card k) (n.val : ℕ) := by
     obtain ⟨r, hp, hcard⟩ := FiniteField.card k (ringChar k)
     rw [hcard]
     exact (hp.coprime_pow_of_not_dvd
-      ((CharP.cast_eq_zero_iff k (ringChar k) (n.1 : ℕ)).not.mp (hI n).ne_zero)).symm
-  have hq (n : I) : Nat.Coprime (Fintype.card k ^ r) (n.1 : ℕ) :=
+      ((CharP.cast_eq_zero_iff k (ringChar k) (n.val : ℕ)).not.mp (hI n).ne_zero)).symm
+  have hq (n : I) : Nat.Coprime (Fintype.card k ^ r) (n.val : ℕ) :=
     (hq₁ n).pow_left r
-  have hpair (n : I) (a b : torsionLevel (G.AlgPoints hc Ω) n.1) :
+  have hpair (n : I) (a b : torsionLevel (G.AlgPoints hc Ω) n.val) :
       Additive.toMul (P n (Tn n a)) (Tn n b) =
         (Additive.toMul (P n a) b) ^ (Fintype.card k ^ r) := by
-    have : NeZero (n.1 : ℕ) := ⟨n.1.ne_zero⟩
+    have : NeZero (n.val : ℕ) := ⟨n.val.ne_zero⟩
     apply (W n).pairingOn_multiplier (E n) g (Tn n) ?_ (Fintype.card k ^ r) ?_ a b
     · intro z
       apply Subtype.ext
@@ -157,13 +161,13 @@ theorem representedJacobian_restrictedTate_eq_zero_of_frobenius_scalar
     (D : RelativePic0Designation k c)
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase]
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : k)) :
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : k)) :
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD
     let hc : G.IsCommutative :=
       RepresentsRelSubPic.relativeGroupLaw_isCommutative (P := algEquivZeroGroupCut c ε) hD
     ∀ x : RestrictedTateModule (G.AlgPoints hc Ω) I,
       (∀ n : I, G.torsionCoefficientMap hc
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω).toAlgHom n.1
+        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω).toAlgHom n.val
           (RestrictedTateModule.projection (G.AlgPoints hc Ω) I n x) =
         Fintype.card k • RestrictedTateModule.projection (G.AlgPoints hc Ω) I n x) →
       x = 0 := by

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,6 +48,12 @@ theorem finiteStage_arithmetic_geometry
   let : IsFiniteEtale a := MorphismProperty.pullback_snd
     (P := (show MorphismProperty Scheme from @IsFiniteEtale)) b f inferInstance
   let : IsFiniteEtale w := W.prop
+  let : IsFinite a := ((isFiniteEtale_iff a).mp inferInstance).left
+  let : IsFinite w := ((isFiniteEtale_iff w).mp W.prop).left
+  let : IsSeparated a := inferInstance
+  let : IsSeparated w := inferInstance
+  let : QuasiSeparated a := IsSeparated.instQuasiSeparated a
+  let : QuasiSeparated w := IsSeparated.instQuasiSeparated w
   let V : FiniteEtale X := FiniteEtale.mk (w ≫ a)
   let : ConnectedSpace V.left := h
   let : IsConnected V := isConnected_of_connectedSpace_left V

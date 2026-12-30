@@ -93,9 +93,8 @@ theorem localNormOver_algAut (σ : L ≃ₐ[K] L) (v : Place k K)
     (AlgebraicCurve.Place.completionMapOver v (g • w)
         ((Place.restrict_ofAlgAut_smul σ w).trans hw)).toAlgebra
   let e : w.adicCompletion ≃ₐ[v.adicCompletion] (g • w).adicCompletion :=
-    { __ := placeCompletionRingEquiv g w
-      commutes' := fun y => congrArg (fun f : v.adicCompletion →+* (g • w).adicCompletion =>
-        f y) (completionMapOver_algAut σ v w hw) }
+    AlgEquiv.ofCommutes (R := v.adicCompletion) (placeCompletionRingEquiv g w) fun y =>
+      DFunLike.congr_fun (completionMapOver_algAut σ v w hw) y
   rw [localNormOver_eq_norm, localNormOver_eq_norm]
   apply Units.ext
   change Algebra.norm v.adicCompletion (e (x : w.adicCompletion)) =
@@ -104,14 +103,14 @@ theorem localNormOver_algAut (σ : L ≃ₐ[K] L) (v : Place k K)
 
 private def inverseAutomorphismFiberEquiv (σ : L ≃ₐ[K] L) (v : Place k K) :
     v.fiberOver L ≃ v.fiberOver L where
-  toFun w := ⟨(SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ • w.1,
-    (Place.mem_fiberOver v).mpr ((Place.restrict_ofAlgAut_smul σ.symm w.1).trans
-      ((Place.mem_fiberOver v).mp w.2))⟩
-  invFun w := ⟨SemilinearAut.ofAlgAut (σ.restrictScalars k) • w.1,
-    (Place.mem_fiberOver v).mpr ((Place.restrict_ofAlgAut_smul σ w.1).trans
-      ((Place.mem_fiberOver v).mp w.2))⟩
-  left_inv w := Subtype.ext (smul_inv_smul (SemilinearAut.ofAlgAut (σ.restrictScalars k)) w.1)
-  right_inv w := Subtype.ext (inv_smul_smul (SemilinearAut.ofAlgAut (σ.restrictScalars k)) w.1)
+  toFun w := ⟨(SemilinearAut.ofAlgAut (σ.restrictScalars k))⁻¹ • w.val,
+    (Place.mem_fiberOver v).mpr ((Place.restrict_ofAlgAut_smul σ.symm w.val).trans
+      ((Place.mem_fiberOver v).mp w.property))⟩
+  invFun w := ⟨SemilinearAut.ofAlgAut (σ.restrictScalars k) • w.val,
+    (Place.mem_fiberOver v).mpr ((Place.restrict_ofAlgAut_smul σ w.val).trans
+      ((Place.mem_fiberOver v).mp w.property))⟩
+  left_inv w := Subtype.ext (smul_inv_smul (SemilinearAut.ofAlgAut (σ.restrictScalars k)) w.val)
+  right_inv w := Subtype.ext (inv_smul_smul (SemilinearAut.ofAlgAut (σ.restrictScalars k)) w.val)
 
 /-- The all-place norm is invariant under the actual completed action of every
 automorphism of the finite extension, including its inseparable part. -/
@@ -127,23 +126,23 @@ theorem norm_algAut_smul (σ : L ≃ₐ[K] L) (a : IdeleGroup k L) :
   rw [component_norm, component_norm]
   let e : v.fiberOver L ≃ v.fiberOver L := inverseAutomorphismFiberEquiv σ v
   calc
-    (∏ w : v.fiberOver L, localNormOver v w.1 ((Place.mem_fiberOver v).mp w.2)
-        ((g • a) w.1)) =
-        ∏ w : v.fiberOver L, localNormOver v (e w).1
-          ((Place.mem_fiberOver v).mp (e w).2) (a (e w).1) := by
+    (∏ w : v.fiberOver L, localNormOver v w.val ((Place.mem_fiberOver v).mp w.property)
+        ((g • a) w.val)) =
+        ∏ w : v.fiberOver L, localNormOver v (e w).val
+          ((Place.mem_fiberOver v).mp (e w).property) (a (e w).val) := by
       apply Finset.prod_congr rfl
       intro w _
-      have h := localNormOver_algAut σ.symm v w.1 ((Place.mem_fiberOver v).mp w.2)
-        ((placeCompletionUnitsEquiv g⁻¹ w.1).symm (a (g⁻¹ • w.1)))
-      change localNormOver v (g⁻¹ • w.1) _
-          (placeCompletionUnitsEquiv g⁻¹ w.1
-            ((placeCompletionUnitsEquiv g⁻¹ w.1).symm (a (g⁻¹ • w.1)))) =
-        localNormOver v w.1 _ ((placeCompletionUnitsEquiv g⁻¹ w.1).symm
-          (a (g⁻¹ • w.1))) at h
+      have h := localNormOver_algAut σ.symm v w.val ((Place.mem_fiberOver v).mp w.property)
+        ((placeCompletionUnitsEquiv g⁻¹ w.val).symm (a (g⁻¹ • w.val)))
+      change localNormOver v (g⁻¹ • w.val) _
+          (placeCompletionUnitsEquiv g⁻¹ w.val
+            ((placeCompletionUnitsEquiv g⁻¹ w.val).symm (a (g⁻¹ • w.val)))) =
+        localNormOver v w.val _ ((placeCompletionUnitsEquiv g⁻¹ w.val).symm
+          (a (g⁻¹ • w.val))) at h
       rw [ContinuousMulEquiv.apply_symm_apply] at h
       exact h.symm
     _ = ∏ w : v.fiberOver L,
-        localNormOver v w.1 ((Place.mem_fiberOver v).mp w.2) (a w.1) :=
+        localNormOver v w.val ((Place.mem_fiberOver v).mp w.property) (a w.val) :=
       Fintype.prod_equiv e _ _ (fun _ => rfl)
 
 end IdeleGroup

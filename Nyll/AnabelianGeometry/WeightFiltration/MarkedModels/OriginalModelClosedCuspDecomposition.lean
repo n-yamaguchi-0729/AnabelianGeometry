@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,12 +25,6 @@ open ProCGroups ProCGroups.ProC NeronModelInfra
 
 namespace AnabelianGeometry.WeightFiltration
 
-local instance compactOriginalClosedCuspKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (f : A →ₜ* B) :
-    CompactSpace f.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker f).isClosedEmbedding_subtypeVal.compactSpace
-
 /-- A field chart carries the given algebraic closure along the same
 geometric function-field embedding. -/
 theorem modelFieldChart_isAlgClosure
@@ -54,14 +48,14 @@ theorem modelFieldChart_coefficient_scalarTower
     (M : CurveModel κ L) {Y : Scheme} [IsIntegral Y] (j : Y ⟶ M.C) (hj : DenseRange j)
     [Algebra L Y.functionField] [Algebra Y.functionField Ω] [Algebra L Ω]
     [IsScalarTower L Y.functionField Ω]
-    (hfield : algebraMap L Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap L Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (b : Y ⟶ Spec (.of κ)) (hbase : j ≫ M.toBase = b)
     (hconst : Y.genericExtensionMorphism Ω ≫ b = ξ κ Ω) :
     IsScalarTower κ L Ω := by
   have hbaseMap (a : κ) : algebraMap L Y.functionField (algebraMap κ L a) =
       baseToFunctionField b a := by
     calc
-      _ = j.functionFieldMap hj (M.ffEquiv (algebraMap κ L a)) := DFunLike.congr_fun hfield _
+      _ = j.denseFieldMap hj (M.ffEquiv (algebraMap κ L a)) := DFunLike.congr_fun hfield _
       _ = baseToFunctionField b a := by
         rw [M.ffEquiv_algebraMap, Scheme.Hom.functionFieldMap_baseToFunctionField, hbase]
   have hpointMap : Y.genericExtensionMorphism Ω ≫ b = Spec.map (CommRingCat.ofHom
@@ -170,7 +164,7 @@ theorem originalModel_closedCusp_metabelianDecomposition_eq_normalizer
     t q r E ι ρ d μ I
   let hj := j.denseRange_of_isOpenImmersion
   have hfield : algebraMap L Y.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom := rfl
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom := rfl
   have : IsScalarTower F L Ω := IsScalarTower.of_algebraMap_eq' rfl
   have : IsScalarTower κ L Ω :=
     modelFieldChart_coefficient_scalarTower M j hj hfield _ hbase hconst

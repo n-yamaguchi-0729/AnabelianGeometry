@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentEtaleAutomorphisms
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 
@@ -27,10 +27,12 @@ open CategoryTheory AlgebraicGeometry
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
+universe u
+
 /-- The categorical automorphism group of an actual connected finite etale cover of the
 multiplicative line is cyclic in characteristic zero. -/
 theorem isCyclic_aut_of_connected_finite_etale_laurent
-    {K : Type} [Field K] [IsAlgClosed K] [CharZero K]
+    {K : Type u} [Field K] [IsAlgClosed K] [CharZero K]
     (Y : FiniteEtale (Spec (CommRingCat.of (LaurentPolynomial K))))
     [ConnectedSpace Y.left] : IsCyclic (Aut Y) := by
   let R := CommRingCat.of (LaurentPolynomial K)
@@ -50,10 +52,10 @@ theorem isCyclic_aut_of_connected_finite_etale_laurent
   let baseAlgebra : Algebra (LaurentPolynomial K) Γ(X, ⊤) :=
     (Scheme.ΓSpecIso R).inv.hom.toAlgebra
   let eBase : LaurentPolynomial K ≃ₐ[LaurentPolynomial K] Γ(X, ⊤) :=
-    AlgEquiv.ofRingEquiv (f := (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv)
+    AlgEquiv.ofCommutes (e := (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv)
       fun _ => rfl
   have finiteBase : Module.Finite (LaurentPolynomial K) Γ(X, ⊤) :=
-    Module.Finite.of_surjective eBase.toLinearMap eBase.surjective
+    Module.Finite.equiv eBase.toLinearEquiv
   have etaleBase : Algebra.Etale (LaurentPolynomial K) Γ(X, ⊤) := Algebra.Etale.of_equiv eBase
   let laurentAlgebra : Algebra (LaurentPolynomial K) Γ(Y.left, ⊤) :=
     (Y.hom.appTop.hom.comp (Scheme.ΓSpecIso R).inv.hom).toAlgebra
@@ -67,14 +69,14 @@ theorem isCyclic_aut_of_connected_finite_etale_laurent
     isCyclic_algEquiv_of_connected_finite_etale_laurent
   let forgetCover : FiniteEtale X ⥤ Scheme := FiniteEtale.forget X ⋙ Over.forget X
   let sectionsAut (σ : Aut Y) : Γ(Y.left, ⊤) ≃ₐ[LaurentPolynomial K] Γ(Y.left, ⊤) :=
-    { toRingEquiv :=
-        (Scheme.Γ.mapIso ((forgetCover.mapIso σ.asIso).symm.op)).commRingCatIsoToRingEquiv
-      commutes' := fun r => by
+    AlgEquiv.ofCommutes
+      (Scheme.Γ.mapIso ((forgetCover.mapIso σ.asIso).symm.op)).commRingCatIsoToRingEquiv
+      fun r => by
         change σ.asIso.inv.hom.left.appTop.hom
           (Y.hom.appTop.hom ((Scheme.ΓSpecIso R).inv.hom r)) =
             Y.hom.appTop.hom ((Scheme.ΓSpecIso R).inv.hom r)
         have hw := congrArg Scheme.Hom.appTop (MorphismProperty.Over.w σ.asIso.inv)
-        exact ConcreteCategory.congr_hom hw ((Scheme.ΓSpecIso R).inv.hom r) }
+        exact ConcreteCategory.congr_hom hw ((Scheme.ΓSpecIso R).inv.hom r)
   let sectionsHom : Aut Y →* (Γ(Y.left, ⊤) ≃ₐ[LaurentPolynomial K] Γ(Y.left, ⊤)) :=
     { toFun := sectionsAut
       map_one' := by

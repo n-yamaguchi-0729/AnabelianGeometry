@@ -8,7 +8,7 @@ module
 
 public import Nyll.JacobianVarieties.Generalized.PointedConstruction
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataLeIsUnit
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsAffineOpenPicardRepresentabilityAlgEquivZeroCut
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.FiniteProjPicardRepresentabilityAlgEquivZeroCut
 
 /-!
 # Affine neighborhoods of finite sets in the actual modulus Picard scheme

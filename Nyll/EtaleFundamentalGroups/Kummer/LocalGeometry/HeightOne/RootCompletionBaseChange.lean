@@ -6,9 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.LocalGeometry.HeightOne.NormalLocalizationDVR
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Completions.Chosen.DVRProductCoordinate
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.RegularLocalDimensionTwoDVR
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothBaseChange
 
 /-!
 # Completion base change for a height-one radical cover
@@ -107,145 +108,32 @@ are constructed from the height-one geometry. -/
 theorem
     exists_heightOneLocalizationElement_with_completed_uniformizer
     {D : Type uV} [CommRing D] [IsDomain D] [IsRegularLocalRing D]
-    (hdim : ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞))
+    (_hdim : ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞))
     (q : Ideal D) [q.IsPrime] (hqHeight : q.height = 1) :
     let V := Localization.AtPrime q
     ∃ hV : IsDiscreteValuationRing V,
       letI : IsDiscreteValuationRing V := hV
       let K := FractionRing V
+      let : Algebra V K := OreLocalization.instAlgebra
       ∃ pi : V,
         (standardDVFCompletionCompleteDVF V K).valuation.IsUniformizer
           (standardDVRCompletionValuationSubringElement V K pi :
             standardDVFCompletionField V K) := by
   dsimp only
   let V := Localization.AtPrime q
-  let hV : IsDiscreteValuationRing V :=
-    (open _root_.EtaleFundamentalGroups in
-      isDiscreteValuationRing_localizationAtPrime_of_isRegularLocalRing_dimension_two
-        hdim q hqHeight)
+  let hV : IsDiscreteValuationRing V := by
+    let : IsIntegrallyClosed D := _root_.isIntegrallyClosed_of_isRegularLocalRing D
+    exact
+      isDiscreteValuationRing_localizationAtPrime_of_normal_noetherian_height_one
+        q hqHeight
   refine ⟨hV, ?_⟩
   let : IsDiscreteValuationRing V := hV
   let K := FractionRing V
+  let : Algebra V K := OreLocalization.instAlgebra
   obtain ⟨pi, hpi⟩ := IsDiscreteValuationRing.exists_irreducible V
   refine ⟨pi, ?_⟩
   exact standardDVRCompletionValuationSubringElement_isUniformizer
     V K pi ((IsDiscreteValuationRing.irreducible_iff_uniformizer pi).mp hpi)
-
-/-- Completion base change of a pure root ring, expressed using the image of
-the original DVR element in the completed valuation ring. -/
-noncomputable def standardDVRRootCompletionAlgEquiv
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    (N : ℕ) (pi : V) :
-    let Vhat := standardDVFCompletionValuationSubring V K
-    let : Algebra V Vhat :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    Vhat ⊗[V] AdjoinRoot (X ^ N - C pi) ≃ₐ[Vhat]
-      AdjoinRoot
-        (X ^ N - C (standardDVRCompletionValuationSubringElement V K pi)) := by
-  intro Vhat sharedOwner5
-  let p : V[X] := X ^ N - C pi
-  let pHat : Vhat[X] :=
-    X ^ N - C (standardDVRCompletionValuationSubringElement V K pi)
-  have hpi : algebraMap V Vhat pi = standardDVRCompletionValuationSubringElement V K pi := rfl
-  have hp : p.map (algebraMap V Vhat) = pHat := by
-    change (X ^ N - C pi : V[X]).map (algebraMap V Vhat) =
-      X ^ N - C (standardDVRCompletionValuationSubringElement V K pi)
-    rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C, hpi]
-  exact (adjoinRootBaseChangeAlgEquiv p).trans
-    (AdjoinRoot.algEquivOfEq Vhat _ _ hp)
-
-@[simp]
-theorem standardDVRRootCompletionAlgEquiv_tmul_root
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    (N : ℕ) (pi : V) :
-    let Vhat := standardDVFCompletionValuationSubring V K
-    let : Algebra V Vhat :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    standardDVRRootCompletionAlgEquiv V K N pi
-        (1 ⊗ₜ[V] AdjoinRoot.root (X ^ N - C pi)) =
-      AdjoinRoot.root
-        (X ^ N - C (standardDVRCompletionValuationSubringElement V K pi)) := by
-  intro Vhat sharedOwner1
-  let p : V[X] := X ^ N - C pi
-  let pHat : Vhat[X] :=
-    X ^ N - C (standardDVRCompletionValuationSubringElement V K pi)
-  change ((adjoinRootBaseChangeAlgEquiv p).trans
-      (AdjoinRoot.algEquivOfEq Vhat _ _ _))
-        (1 ⊗ₜ[V] AdjoinRoot.root p) = AdjoinRoot.root pHat
-  rw [AlgEquiv.trans_apply, adjoinRootBaseChangeAlgEquiv_tmul_root,
-    AdjoinRoot.algEquivOfEq_root]
-
-/-- The canonical algebra structure on the completed root ring.  Its map is
-the completion base change of the original root ring. -/
-@[reducible]
-noncomputable def standardDVRRootCompletionAlgebra
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    (N : ℕ) (pi : V) :
-    let Vhat := standardDVFCompletionValuationSubring V K
-    let : Algebra V Vhat :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    Algebra (AdjoinRoot (X ^ N - C pi))
-      (AdjoinRoot
-        (X ^ N - C (standardDVRCompletionValuationSubringElement V K pi))) := by
-  intro Vhat
-  let Rn := AdjoinRoot (X ^ N - C pi)
-  let Rhat := AdjoinRoot
-    (X ^ N - C (standardDVRCompletionValuationSubringElement V K pi))
-  intro sharedOwner8
-  exact
-    ((standardDVRRootCompletionAlgEquiv V K N pi).toRingHom.comp
-      (Algebra.TensorProduct.includeRight : Rn →ₐ[V] Vhat ⊗[V] Rn).toRingHom).toAlgebra
-
-/-- The completion base-change equivalence, now read over the original root
-ring. -/
-noncomputable def standardDVRRootCompletionAlgEquivOverRoot
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    (N : ℕ) (pi : V) :
-    let Vhat := standardDVFCompletionValuationSubring V K
-    let Rn := AdjoinRoot (X ^ N - C pi)
-    let Rhat := AdjoinRoot
-      (X ^ N - C (standardDVRCompletionValuationSubringElement V K pi))
-    let : Algebra V Vhat :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    let : Algebra Rn (Vhat ⊗[V] Rn) :=
-      Algebra.TensorProduct.rightAlgebra
-    let : Algebra Rn Rhat :=
-      standardDVRRootCompletionAlgebra V K N pi
-    (Vhat ⊗[V] Rn) ≃ₐ[Rn] Rhat := by
-  intro Vhat Rn Rhat sharedOwner5 sharedOwner6 sharedOwner7
-  exact AlgEquiv.ofRingEquiv (R := Rn)
-    (f := (standardDVRRootCompletionAlgEquiv V K N pi).toRingEquiv)
-    (fun _ ↦ rfl)
-
-@[simp]
-theorem standardDVRRootCompletionAlgebra_map_root
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    (N : ℕ) (pi : V) :
-    let Vhat := standardDVFCompletionValuationSubring V K
-    let Rn := AdjoinRoot (X ^ N - C pi)
-    let Rhat := AdjoinRoot
-      (X ^ N - C (standardDVRCompletionValuationSubringElement V K pi))
-    let : Algebra V Vhat :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    let : Algebra Rn Rhat :=
-      standardDVRRootCompletionAlgebra V K N pi
-    algebraMap Rn Rhat (AdjoinRoot.root (X ^ N - C pi)) =
-      AdjoinRoot.root
-        (X ^ N - C (standardDVRCompletionValuationSubringElement V K pi)) := by
-  intro Vhat Rn Rhat sharedOwner1 sharedOwner2
-  change standardDVRRootCompletionAlgEquiv V K N pi
-      (1 ⊗ₜ[V] AdjoinRoot.root (X ^ N - C pi)) = _
-  exact standardDVRRootCompletionAlgEquiv_tmul_root V K N pi
 
 /-- The pure-root cover of a DVR remains a faithfully flat cover after
 passing to the canonical completed valuation ring. -/
@@ -261,27 +149,15 @@ theorem standardDVRRootCompletion_faithfullyFlat
     let : Algebra V Vhat :=
       standardDVFCompletionValuationSubringAlgebra V K
     let : Algebra Rn Rhat :=
-      standardDVRRootCompletionAlgebra V K N pi
+      rootBaseChangeRootAlgebra V Vhat N pi
     Module.FaithfullyFlat Rn Rhat := by
   intro Vhat Rn Rhat sharedOwner3 sharedOwner4
-  let T := Vhat ⊗[V] Rn
-  let T' := Rn ⊗[V] Vhat
+  let T := Rn ⊗[V] Vhat
   let : Module.FaithfullyFlat V Vhat :=
-    standardDVRCompletionValuationSubring_faithfullyFlat
-      (V := V) (K := K)
-  let : Algebra Rn T := Algebra.TensorProduct.rightAlgebra
-  let : Module.FaithfullyFlat Rn T' := inferInstance
-  let eComm : T ≃ₐ[Rn] T' :=
-    AlgEquiv.ofRingEquiv (R := Rn)
-      (f := (Algebra.TensorProduct.comm V Vhat Rn).toRingEquiv)
-      (fun _ ↦ rfl)
-  let : Module.FaithfullyFlat Rn T :=
-    Module.FaithfullyFlat.of_linearEquiv
-      (R := Rn) (M := T') eComm.toLinearEquiv
-  let eRoot : T ≃ₐ[Rn] Rhat :=
-    standardDVRRootCompletionAlgEquivOverRoot V K N pi
-  exact Module.FaithfullyFlat.of_linearEquiv
-    (R := Rn) (M := T) eRoot.symm.toLinearEquiv
+    standardDVRCompletionValuationSubring_faithfullyFlat (V := V) (K := K)
+  let : Module.FaithfullyFlat Rn T := inferInstance
+  let eRoot : T ≃ₐ[Rn] Rhat := rootBaseChangeOverRootAlgEquiv V Vhat N pi
+  exact Module.FaithfullyFlat.of_linearEquiv Rn T eRoot.symm.toLinearEquiv
 
 end EtaleFundamentalGroups.Kummer
 

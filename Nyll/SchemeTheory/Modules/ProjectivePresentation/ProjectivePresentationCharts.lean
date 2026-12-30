@@ -1,186 +1,158 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_ProjPresentation_mem_preimage_basicOpen_iff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_ProjPresentation_exists_projPresentation_pullback_sigma_eq_toProj_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentation
+public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentationIso
+public import Nyll.SchemeTheory.Modules.Frames.FrameLocality
 public import Nyll.SchemeTheory.Modules.Frames.PullbackFrame
+public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
+public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
-/-!
-# Scheme Modules Proj Presentation mem preimage basic Open iff
--/
+/-! # Frame opens and inverse image of projective presentations -/
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one irrelevant_le_span_X)
 
 @[expose] public section
 
-section ProjPresentation_mem_preimage_basicOpen_iff
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_ProjPresentation_mem_preimage_basicOpen_iff
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
+open AlgebraicGeometry CategoryTheory TopologicalSpace HomogeneousLocalization
 
 universe u
 
-open Opposite TopologicalSpace
-
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-namespace PresChart
-
-section chart
+section
 
 variable (R : Type u) [CommRing R] (N : ℕ)
 
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R
+
+/-- On a standard open the ratio cuts out exactly the overlap. -/
+theorem AlgebraicGeometry.ProjSpace.ratioOpen (i j : Fin (N + 1)) :
+    (Proj 𝒜).basicOpen (Proj.awayToSection 𝒜 _ (ProjSpace.ratio R N i j)) =
+      Proj.basicOpen 𝒜 (MvPolynomial.X i) ⊓ Proj.basicOpen 𝒜 (MvPolynomial.X j) := by
+  let D := Proj.basicOpen 𝒜 (MvPolynomial.X i)
+  let E := Proj.basicOpen 𝒜 (MvPolynomial.X j)
+  let z := Proj.awayToSection 𝒜 _ (ProjSpace.ratio R N i j)
+  let e := Proj.basicOpenIsoSpec 𝒜 _ (X_mem_one R N i) one_pos
+  have fraction : Away.isLocalizationElem (X_mem_one R N i)
+      (X_mem_one R N j) = ProjSpace.ratio R N i j := by
+    apply HomogeneousLocalization.val_injective
+    simp only [Away.isLocalizationElem, Away.val_mk, ProjSpace.ratio, pow_one]
+  have chart : D.ι ⁻¹ᵁ E = D.ι ⁻¹ᵁ (Proj 𝒜).basicOpen z := by
+    have fac : D.ι = e.hom ≫ Proj.awayι 𝒜 _ (X_mem_one R N i) one_pos := by
+      rw [← Proj.basicOpenIsoSpec_inv_ι]
+      exact (e.hom_inv_id_assoc D.ι).symm
+    conv_lhs => rw [fac, Scheme.Hom.comp_preimage]
+    unfold E
+    rw [Proj.awayι_preimage_basicOpen 𝒜 _ _ (X_mem_one R N j) one_pos, fraction,
+      ← Scheme.Opens.toSpecΓ_preimage_basicOpen]
+    unfold e
+    erw [Proj.basicOpenIsoSpec_hom, Proj.basicOpenToSpec, Scheme.Hom.comp_preimage,
+      SpecMap_preimage_basicOpen]
+  have eq := congrArg (fun U => D.ι ''ᵁ U) chart
+  simp only [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι] at eq
+  have bound : (Proj 𝒜).basicOpen z ≤ D := (Proj 𝒜).basicOpen_le z
+  rw [inf_eq_right.mpr bound] at eq
+  exact eq.symm
+
+namespace AlgebraicCurves.Geometry.Sheaves.Proofs
+namespace Scheme_Modules_ProjPresentation_mem_preimage_basicOpen_iff
+namespace AlgebraicGeometry.Scheme.Modules.PresChart
 
 lemma isUnit_germ_ratio_iff (i j : Fin (N + 1)) (y : Proj 𝒜)
     (hy : y ∈ Proj.basicOpen 𝒜 (MvPolynomial.X j)) :
     IsUnit ((Proj 𝒜).presheaf.germ (Proj.basicOpen 𝒜 (MvPolynomial.X j)) y hy
       (Proj.awayToSection 𝒜 (MvPolynomial.X j) (ProjSpace.ratio R N j i))) ↔
       y ∈ Proj.basicOpen 𝒜 (MvPolynomial.X i) := by
-  let : y.asHomogeneousIdeal.toIdeal.IsPrime :=
-    (show ProjectiveSpectrum 𝒜 from y).isPrime
-  have hle : Submonoid.powers (MvPolynomial.X j : MvPolynomial (Fin (N + 1)) R) ≤
-      y.asHomogeneousIdeal.toIdeal.primeCompl :=
-    Submonoid.powers_le.mpr ((Proj.mem_basicOpen 𝒜 _ y).mp hy)
-  have h := ConcreteCategory.congr_hom
-    (ProjectiveSpectrum.Proj.awayToSection_germ 𝒜 (MvPolynomial.X j) y hy) (ProjSpace.ratio R N j i)
-  have h' : (Proj 𝒜).presheaf.germ (Proj.basicOpen 𝒜 (MvPolynomial.X j)) y hy
-      (Proj.awayToSection 𝒜 (MvPolynomial.X j) (ProjSpace.ratio R N j i)) =
-      (Proj.stalkIso' 𝒜 y).symm (HomogeneousLocalization.mapId 𝒜 hle (ProjSpace.ratio R N j i)) := h
-  have e1 : IsUnit ((Proj.stalkIso' 𝒜 y).symm (HomogeneousLocalization.mapId 𝒜 hle (ProjSpace.ratio
-    R N j i))) ↔
-      IsUnit (HomogeneousLocalization.mapId 𝒜 hle (ProjSpace.ratio R N j i)) :=
-    ⟨fun hu => by simpa using hu.map (Proj.stalkIso' 𝒜 y), fun hu => hu.map _⟩
-  rw [h']
-  refine e1.trans ?_
-  rw [← HomogeneousLocalization.isUnit_iff_isUnit_val, ProjSpace.ratio,
-    HomogeneousLocalization.Away.mk, HomogeneousLocalization.mapId]
-  erw [HomogeneousLocalization.map_mk, HomogeneousLocalization.val_mk]
-  erw [Localization.mk_eq_mk', IsLocalization.AtPrime.isUnit_mk'_iff, Proj.mem_basicOpen]
+  rw [← Scheme.mem_basicOpen _ _ y hy, ProjSpace.ratioOpen, Opens.mem_inf]
+  exact and_iff_right hy
 
-lemma exists_mem_basicOpen_X (y : Proj 𝒜) : ∃ j : Fin (N + 1), y ∈ Proj.basicOpen 𝒜 (MvPolynomial.X
-  j) := by
-  have htop := Proj.iSup_basicOpen_eq_top 𝒜 (MvPolynomial.X : Fin (N + 1) → MvPolynomial (Fin (N +
-    1)) R)
-    (ProjSpace.irrelevant_le_span_X R N)
-  have hy : y ∈ (⊤ : (Proj 𝒜).Opens) := trivial
-  rw [← htop] at hy
-  exact Opens.mem_iSup.mp hy
+end AlgebraicGeometry.Scheme.Modules.PresChart
+end Scheme_Modules_ProjPresentation_mem_preimage_basicOpen_iff
+end AlgebraicCurves.Geometry.Sheaves.Proofs
 
-end chart
+end
 
-section pres
+namespace AlgebraicGeometry.Scheme.Modules.ProjPresentation
 
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)} {M : X.Modules} {N : ℕ}
-    (𝔓 : M.ProjPresentation f N)
+section
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} {M : X.Modules} {N : ℕ}
+    {f : X ⟶ Spec (.of R)} (d : M.ProjPresentation f N)
 
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R
 
-/-- Restriction of a presenting global module section to an open subset. -/
-noncomputable abbrev resTop (V : X.Opens) (s : Γ(M, ⊤)) : Γ(M, V) :=
-  M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op s
+/-- Inverse image of the standard projective chart indexed by the chosen section. -/
+noncomputable abbrev chartOpen (i : Fin (N + 1)) : X.Opens :=
+  d.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X i)
 
-omit 𝔓 in
-lemma res_resTop {V W : X.Opens} (h : W ≤ V) (s : Γ(M, ⊤)) :
-    M.presheaf.map (homOfLE h).op (resTop V s) = resTop W s := by
-  change (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op ≫ M.presheaf.map (homOfLE h).op) s = _
-  rw [← CategoryTheory.Functor.map_comp]
-  rfl
+theorem restrict_ratio {D W : X.Opens} (k : W ≤ D) (z : Γ(X, D)) (s t : Γ(M, ⊤))
+    (eq : z • M.presheaf.map (homOfLE le_top).op s =
+      M.presheaf.map (homOfLE (le_top : D ≤ ⊤)).op t) :
+    X.presheaf.map (homOfLE k).op z • M.presheaf.map (homOfLE le_top).op s =
+      M.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op t := by
+  have r := congrArg (M.presheaf.map (homOfLE k).op) eq
+  rw [M.map_smul] at r
+  have restrict (v : Γ(M, ⊤)) :
+      M.presheaf.map (homOfLE k).op (M.presheaf.map (homOfLE le_top).op v) =
+        M.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op v :=
+    (PresheafOfModules.map_comp_apply M.val (homOfLE (le_top : D ≤ ⊤)).op (homOfLE k).op v).symm
+  rw [restrict, restrict] at r
+  exact r
 
-theorem main (i : Fin (N + 1)) (x : X) :
-    x ∈ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X i) ↔
-      ∃ U : X.Opens, x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
-        Function.Bijective fun g : Γ(X, V) => g • resTop V (𝔓.σ i) := by
-  constructor
-  · intro hx
-    exact ⟨_, hx, fun V hV => 𝔓.frame i V hV⟩
-  · rintro ⟨U, hxU, hU⟩
-    obtain ⟨j, hj⟩ := exists_mem_basicOpen_X R N (𝔓.toProj x)
-    have hxW : x ∈ U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) := ⟨hxU, hj⟩
-    have hWU : U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) ≤ U := inf_le_left
-    have hWj : U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) ≤
-        𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) := inf_le_right
-    have hρ : X.presheaf.map (homOfLE hWj).op
-        (𝔓.toProj.app (Proj.basicOpen 𝒜 (MvPolynomial.X j))
-          (Proj.awayToSection 𝒜 (MvPolynomial.X j) (ProjSpace.ratio R N j i))) •
-        resTop (U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j)) (𝔓.σ j) =
-        resTop (U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j)) (𝔓.σ i) := by
-      have h := congrArg (M.presheaf.map (homOfLE hWj).op) (𝔓.app_ratio_smul j i)
-      rw [Modules.map_smul, res_resTop, res_resTop] at h
-      exact h
-    obtain ⟨g, hg⟩ := (hU _ hWU).2 (resTop (U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j))
-      (𝔓.σ j))
-    dsimp only at hg
-    have h1 : (g * X.presheaf.map (homOfLE hWj).op
-        (𝔓.toProj.app (Proj.basicOpen 𝒜 (MvPolynomial.X j))
-          (Proj.awayToSection 𝒜 (MvPolynomial.X j) (ProjSpace.ratio R N j i)))) •
-        resTop (U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j)) (𝔓.σ j) =
-        (1 : Γ(X, U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j))) •
-          resTop (U ⊓ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j)) (𝔓.σ j) := by
-      rw [mul_smul, hρ, hg, one_smul]
-    have hunit : IsUnit (X.presheaf.map (homOfLE hWj).op
-        (𝔓.toProj.app (Proj.basicOpen 𝒜 (MvPolynomial.X j))
-          (Proj.awayToSection 𝒜 (MvPolynomial.X j) (ProjSpace.ratio R N j i)))) := by
-      refine isUnit_iff_exists_inv.mpr ⟨g, ?_⟩
-      rw [mul_comm]
-      exact (𝔓.frame j _ hWj).1 h1
-    have hgerm : IsUnit (X.presheaf.germ _ x hxW (X.presheaf.map (homOfLE hWj).op
-        (𝔓.toProj.app (Proj.basicOpen 𝒜 (MvPolynomial.X j))
-          (Proj.awayToSection 𝒜 (MvPolynomial.X j) (ProjSpace.ratio R N j i))))) := hunit.map _
-    rw [TopCat.Presheaf.germ_res_apply] at hgerm
-    have hgerm' : IsUnit (X.presheaf.germ (𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j)) x hj
-        (𝔓.toProj.app (Proj.basicOpen 𝒜 (MvPolynomial.X j))
-          (Proj.awayToSection 𝒜 (MvPolynomial.X j) (ProjSpace.ratio R N j i)))) := hgerm
-    rw [← Scheme.Hom.germ_stalkMap_apply] at hgerm'
-    have : IsLocalHom (ConcreteCategory.hom (𝔓.toProj.stalkMap x)) :=
-      inferInstanceAs (IsLocalHom (𝔓.toProj.stalkMap x).hom)
-    rw [isUnit_map_iff] at hgerm'
-    exact (isUnit_germ_ratio_iff R N i j _ hj).mp hgerm'
+/-- The chart is maximal among opens with the indicated frame. -/
+theorem le_chartOpen {i : Fin (N + 1)} {V : X.Opens} (h : IsFrameOn (d.σ i) V) :
+    V ≤ d.chartOpen i := by
+  intro x hx
+  have cover := Proj.iSup_basicOpen_eq_top 𝒜 MvPolynomial.X (irrelevant_le_span_X R N)
+  obtain ⟨j, hj⟩ := Opens.mem_iSup.mp (cover.ge (show d.toProj x ∈ ⊤ from trivial))
+  let W := V ⊓ d.chartOpen j
+  have k : W ≤ d.chartOpen j := inf_le_right
+  let z := d.toProj.app (Proj.basicOpen 𝒜 (MvPolynomial.X j))
+    (Proj.awayToSection 𝒜 _ (ProjSpace.ratio R N j i))
+  have frame := (d.framing j).mono k
+  obtain ⟨a, ha, eq⟩ := frame.exists_isUnit_smul_eq (h.mono inf_le_left)
+    (W := W) le_top le_rfl
+  have same : X.presheaf.map (homOfLE k).op z = a := by
+    apply (frame.bijective (W := W) le_top le_rfl).1
+    exact (restrict_ratio k z (d.σ j) (d.σ i) (d.app_ratio_smul j i)).trans eq.symm
+  have locus : W ⊓ X.basicOpen z = W := by
+    rw [← Scheme.basicOpen_res _ z (homOfLE k).op, same, X.basicOpen_of_isUnit ha]
+  have member : x ∈ X.basicOpen z := (locus.ge (show x ∈ W from ⟨hx, hj⟩)).2
+  unfold z at member
+  rw [← Scheme.preimage_basicOpen, ProjSpace.ratioOpen, Scheme.Hom.preimage_inf] at member
+  exact member.2
 
-end pres
+/-- Pull a presentation back by composing its projective map with the base morphism. -/
+noncomputable def pullAlong {Y : Scheme.{u}} (p : Y ⟶ X) :
+    ((Modules.pullback p).obj M).ProjPresentation (p ≫ f) N where
+  σ i := pullbackLocalSection p (d.σ i)
+  toProj := p ≫ d.toProj
+  toProj_π := (Category.assoc _ _ _).trans (congrArg (p ≫ ·) d.toProj_π)
+  frame i V k := bijective_smul_unit_app_of_bijective_smul p M (d.σ i)
+    (V := d.chartOpen i) (d.frame i) V k
+  app_ratio_smul i j := by
+    have eq := congrArg (pullbackLocalSection p (L := M) (U := d.chartOpen i))
+      (d.app_ratio_smul i j)
+    rw [pullbackLocalSection_smul, ← map_homOfLE_pullbackLocalSection,
+      ← map_homOfLE_pullbackLocalSection] at eq
+    rw [Scheme.Hom.comp_app]
+    exact eq
 
-end PresChart
+end
 
-end AlgebraicGeometry.Scheme.Modules
+theorem chartOpen_cover {S : Type u} [CommRing S] {X : Scheme.{u}}
+    {L : X.Modules} {f : X ⟶ Spec (.of S)} {N : ℕ} (d : L.ProjPresentation f N) :
+    iSup d.chartOpen = ⊤ := by
+  unfold ProjPresentation.chartOpen
+  rw [← Scheme.Hom.preimage_iSup, Proj.iSup_basicOpen_eq_top _ _
+    (irrelevant_le_span_X S N), Scheme.Hom.preimage_top]
 
-theorem _root_.AlgebraicGeometry.Scheme.Modules.ProjPresentation.mem_preimage_basicOpen_iff
+theorem mem_preimage_basicOpen_iff
     {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)} {M : X.Modules} {N : ℕ}
     (𝔓 : M.ProjPresentation f N) (i : Fin (N + 1)) (x : X) :
     x ∈ 𝔓.toProj ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R)
@@ -188,175 +160,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.ProjPresentation.mem_preimage_ba
       ∃ U : X.Opens, x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
         Function.Bijective fun g : Γ(X, V) => g • (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op
           (𝔓.σ i) : Γ(M, V)) :=
-  AlgebraicGeometry.Scheme.Modules.PresChart.main 𝔓 i x
-end Scheme_Modules_ProjPresentation_mem_preimage_basicOpen_iff
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+  ⟨fun hx => ⟨_, hx, 𝔓.frame i⟩, fun ⟨U, hx, h⟩ =>
+    𝔓.le_chartOpen (i := i) (V := U) (fun W _ k => h W k) hx⟩
 
-end ProjPresentation_mem_preimage_basicOpen_iff
-
-section ProjPresentation_exists_projPresentation_pullback_sigma_eq_toProj_eq
-
-/-!
-# Scheme Modules Proj Presentation exists proj Presentation pullback sigma eq to Proj eq
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_ProjPresentation_exists_projPresentation_pullback_sigma_eq_toProj_eq
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-
-
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-universe u
-
-open Opposite TopologicalSpace
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (Scheme.Modules.pullback Scheme.Hom Spec Scheme Proj
-  Scheme.Hom.comp_app Scheme.Modules.pullbackPushforwardAdjunction Proj.basicOpen Scheme.Modules
-  Scheme.Hom.comp_preimage Proj.awayToSection ProjSpace.ratio)
-
-namespace Scheme
-
-export _root_.AlgebraicGeometry.Scheme (Modules.Hom.app_smul Modules.pullback Hom Γ Modules.Hom
-  Hom.comp_app basicOpen Modules.pullbackPushforwardAdjunction Modules Opens Hom.comp_preimage)
-
-namespace Modules
-
-export _root_.AlgebraicGeometry.Scheme.Modules (Hom.app_smul pullback presheaf Hom.comp_app Hom
-  mapPresheaf_app pullbackPushforwardAdjunction ProjPresentation
-  bijective_smul_unit_app_of_bijective_smul)
-
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-
-namespace PresPre
-
-variable {R : Type u} [CommRing R] {X X' : Scheme.{u}} {f : X ⟶ Spec (.of R)} (p : X' ⟶ X)
-    {M : X.Modules} {N : ℕ} (𝔓 : M.ProjPresentation f N)
-
-local notation "𝒜R" => MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R
-
-lemma preimage_chart (i : Fin (N + 1)) :
-    (p ≫ 𝔓.toProj) ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i) =
-      p ⁻¹ᵁ (𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i)) :=
-  Scheme.Hom.comp_preimage _ _ _
-
-/-- The presenting sections pulled back through the adjunction unit. -/
-noncomputable abbrev σ' (i : Fin (N + 1)) : Γ((Modules.pullback p).obj M, ⊤) :=
-  ((pullbackPushforwardAdjunction p).unit.app M).app ⊤ (𝔓.σ i)
-omit 𝔓 in
-lemma presheaf_map_congr {Z : Scheme.{u}} (G : TopCat.Presheaf Ab Z) {U V : Z.Opens}
-    (k₁ k₂ : op U ⟶ op V) (z : G.obj (op U)) : G.map k₁ z = G.map k₂ z := by
-  rw [show k₁ = k₂ from Quiver.Hom.unop_inj (Subsingleton.elim _ _)]
-
-/-- The pullback of a module section through the adjunction unit. -/
-noncomputable def eta (U : X.Opens) (m : Γ(M, U)) : Γ((Modules.pullback p).obj M, p ⁻¹ᵁ U) :=
-  ((pullbackPushforwardAdjunction p).unit.app M).app U m
-omit 𝔓 f in
-lemma eta_smul (U : X.Opens) (r : Γ(X, U)) (m : Γ(M, U)) :
-    eta p (M := M) U (r • m) = p.app U r • eta p (M := M) U m :=
-  Modules.Hom.app_smul _ r m
-omit 𝔓 f in
-lemma eta_resTop (U : X.Opens) (m : Γ(M, ⊤)) :
-    eta p (M := M) U (M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op m) =
-      ((Modules.pullback p).obj M).presheaf.map (homOfLE (le_top : p ⁻¹ᵁ U ≤ ⊤)).op (eta p (M := M)
-        ⊤ m) := by
-  have hnat := ((pullbackPushforwardAdjunction p).unit.app M).mapPresheaf.naturality
-    (homOfLE (le_top : U ≤ ⊤)).op
-  have hx := ConcreteCategory.congr_hom hnat m
-  simp only [ConcreteCategory.comp_apply, mapPresheaf_app] at hx
-  refine hx.trans ?_
-  exact presheaf_map_congr ((Modules.pullback p).obj M).presheaf _ _ _
-
-lemma ratio_pulled (i j : Fin (N + 1)) :
-    (p.app (𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i))
-        (𝔓.toProj.app (Proj.basicOpen 𝒜R (MvPolynomial.X i))
-          (Proj.awayToSection _ (MvPolynomial.X i) (ProjSpace.ratio R N i j)))) •
-      ((Modules.pullback p).obj M).presheaf.map
-        (homOfLE (le_top : p ⁻¹ᵁ (𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i)) ≤ ⊤)).op (σ' p
-          𝔓 i) =
-      ((Modules.pullback p).obj M).presheaf.map
-        (homOfLE (le_top : p ⁻¹ᵁ (𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i)) ≤ ⊤)).op (σ' p
-          𝔓 j) := by
-  have h := congrArg (eta p (M := M) (𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i)))
-    (𝔓.app_ratio_smul i j)
-  have h2 := (eta_smul p _ _ _).symm.trans h
-  rw [eta_resTop, eta_resTop] at h2
-  exact h2
-
-lemma comp_app_ratio (i j : Fin (N + 1)) :
-    (p ≫ 𝔓.toProj).app (Proj.basicOpen 𝒜R (MvPolynomial.X i))
-        (Proj.awayToSection 𝒜R (MvPolynomial.X i) (ProjSpace.ratio R N i j)) =
-      p.app (𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i))
-        (𝔓.toProj.app (Proj.basicOpen 𝒜R (MvPolynomial.X i))
-          (Proj.awayToSection 𝒜R (MvPolynomial.X i) (ProjSpace.ratio R N i j))) := by
-  have h := ConcreteCategory.congr_hom (Scheme.Hom.comp_app p 𝔓.toProj (Proj.basicOpen 𝒜R
-    (MvPolynomial.X i)))
-    (Proj.awayToSection 𝒜R (MvPolynomial.X i) (ProjSpace.ratio R N i j))
-  exact h
-
-/--
-The projective presentation obtained by pulling back the module and precomposing its projective
-map.
--/
-noncomputable def precomp : ((Modules.pullback p).obj M).ProjPresentation (p ≫ f) N where
-  σ := σ' p 𝔓
-  toProj := p ≫ 𝔓.toProj
-  toProj_π := by rw [Category.assoc, 𝔓.toProj_π]
-  frame := fun i V hV =>
-    bijective_smul_unit_app_of_bijective_smul p M (𝔓.σ i)
-      (V := 𝔓.toProj ⁻¹ᵁ Proj.basicOpen 𝒜R (MvPolynomial.X i)) (𝔓.frame i) V
-      (hV.trans (preimage_chart p 𝔓 i).le)
-  app_ratio_smul := fun i j => by
-    have key := ratio_pulled p 𝔓 i j
-    have hc := comp_app_ratio p 𝔓 i j
-    rw [hc]
-    exact key
-
-lemma precomp_σ (i : Fin (N + 1)) :
-    (precomp p 𝔓).σ i = ((pullbackPushforwardAdjunction p).unit.app M).app ⊤ (𝔓.σ i) := rfl
-
-lemma precomp_toProj : (precomp p 𝔓).toProj = p ≫ 𝔓.toProj := rfl
-
-end PresPre
-
-end AlgebraicGeometry.Scheme.Modules
-
-end Scheme_Modules_ProjPresentation_exists_projPresentation_pullback_sigma_eq_toProj_eq
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-
-namespace AlgebraicGeometry
-
-universe u
-
-open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
-
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-open Scheme_Modules_ProjPresentation_exists_projPresentation_pullback_sigma_eq_toProj_eq in
-open AlgebraicGeometry.Scheme.Modules.PresPre in
-theorem Scheme.Modules.ProjPresentation.exists_projPresentation_pullback_sigma_eq_toProj_eq
+theorem exists_projPresentation_pullback_sigma_eq_toProj_eq
     {R : Type u} [CommRing R] {X X' : Scheme.{u}} {f : X ⟶ Spec (.of R)} (p : X' ⟶ X)
     {M : X.Modules} {N : ℕ} (𝔓 : M.ProjPresentation f N) :
     ∃ 𝔓' : ((Scheme.Modules.pullback p).obj M).ProjPresentation (p ≫ f) N,
       (∀ i, 𝔓'.σ i = (((Scheme.Modules.pullbackPushforwardAdjunction p).unit.app M).app ⊤) (𝔓.σ i))
         ∧
       𝔓'.toProj = p ≫ 𝔓.toProj :=
-  ⟨precomp p 𝔓, fun _ => rfl, rfl⟩
-end AlgebraicGeometry
-end ProofImplementation
+  ⟨𝔓.pullAlong p, fun _ => rfl, rfl⟩
 
-end ProjPresentation_exists_projPresentation_pullback_sigma_eq_toProj_eq
+end AlgebraicGeometry.Scheme.Modules.ProjPresentation

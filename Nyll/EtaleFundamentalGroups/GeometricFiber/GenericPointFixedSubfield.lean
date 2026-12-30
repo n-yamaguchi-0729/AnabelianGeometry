@@ -11,7 +11,7 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.GenericPointEssentialIm
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalSubgroupEmbeddings
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.RingTheory.Etale.Field
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Finite subfields fixed by the generic Galois kernel

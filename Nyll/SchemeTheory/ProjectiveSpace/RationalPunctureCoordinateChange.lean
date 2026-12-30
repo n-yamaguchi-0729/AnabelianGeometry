@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,7 +82,8 @@ theorem linearCoordinateMap_rationalPuncturePoint
         _ = 0 := by
           change MvPolynomial.eval (![(f v).1, (f v).2] : Fin 2 → K)
             (punctureForm (f v)) = 0
-          simp [punctureForm, mul_comm]
+          simp only [punctureForm, map_sub, map_mul, eval_C, eval_X]
+          exact sub_eq_zero.mpr (mul_comm (f v).2 (f v).1)
     by_contra hnot
     have hin : rationalPuncturePoint v hv ∈ linearCoordinateMap (finCoordinateEquiv f) ⁻¹ᵁ
         Proj.basicOpen 𝒜 (punctureForm (f v)) := hnot

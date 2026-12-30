@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -118,7 +117,7 @@ end Iso
 /-- The unit line bundle, with its canonical chosen trivialization. -/
 def unit (i : D ⟶ X) : RigidifiedLineBundle i where
   L := (𝟙_ X.Modules)
-  isInvertible := Scheme.Modules.isInvertible_unit X
+  isInvertible := Scheme.Modules.IsInvertible.unit X
   trivialization := Scheme.Modules.pullbackTensorUnitObjIso i
 
 /-- Tensor product with the tensor product of the two chosen trivializations. -/
@@ -195,7 +194,7 @@ def unitWith (i : D ⟶ X)
     (a : (𝟙_ D.Modules) ≅ (𝟙_ D.Modules)) :
     RigidifiedLineBundle i where
   L := (𝟙_ X.Modules)
-  isInvertible := Scheme.Modules.isInvertible_unit X
+  isInvertible := Scheme.Modules.IsInvertible.unit X
   trivialization := Scheme.Modules.pullbackTensorUnitObjIso i ≪≫ a
 
 /-- Restrict an automorphism of the unit sheaf on `X` to `D`. -/

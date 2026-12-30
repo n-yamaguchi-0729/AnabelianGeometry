@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,7 +82,7 @@ theorem exists_outerCompatible_lift_of_generator
           apply Continuous.subtype_mk
           change Continuous (fun w : G × H => w.1 * (x : G) * w.1⁻¹)
           exact (continuous_fst.mul continuous_const).mul continuous_fst.inv
-        exact isClosed_eq (continuous_subtype_val.comp (e.continuous.comp hc))
+        exact isClosed_eq (continuous_subtypeVal.comp (e.continuous.comp hc))
           ((continuous_snd.mul continuous_const).mul continuous_snd.inv))
   let F := p.toMonoidHom.comp (MonoidHom.fst G H)
   let U := S.map F

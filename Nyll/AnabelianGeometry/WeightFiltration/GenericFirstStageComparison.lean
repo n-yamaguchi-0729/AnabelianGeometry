@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,7 +51,7 @@ theorem abelianProSigmaMap_genericFirstStage_bijective
     (q : π₁ᵉᵗ(x) →ₜ* Q)
     (sigma : Set ℕ) (hpSigma : p ∉ sigma) :
     let g := pullback.snd (Spec.algebraMap R L) (O.ι ≫ c)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let a := v.comp r
     ∀ (h : a.comp α = (TopologicalAbelianization.mkₜ Q).comp q),
@@ -59,9 +59,11 @@ theorem abelianProSigmaMap_genericFirstStage_bijective
       Function.Bijective (AbelianProSigmaQuotient.map sigma
         (relativeFirstStageMap α q a h)) := by
   intro g α a h ha
+  have : Nonempty (pullback (Spec.algebraMap R L) (O.ι ≫ c) : Scheme) :=
+    ConnectedSpace.toNonempty
   let : IsIntegral (O : Scheme) := isIntegral_of_isOpenImmersion O.ι
   let e := continuousConjAut t
-  let a₀ := a.comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let a₀ := a.comp (ContinuousMonoidHom.ofClass e)
   let : DiscreteTopology (TopologicalAbelianization Q) :=
     QuotientGroup.discreteTopology (isOpen_discrete _)
   obtain ⟨V, hV, w, Z, n, i, I, hZ, hstab, hNorm, hFin, hPB, hOpen, hRange,

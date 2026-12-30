@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackIdentity
 
 public import Nyll.EtaleFundamentalGroups.Inertia.GenericSourceAbelianKernel
 public import Nyll.GaloisCohomology.Topology.GaloisConjugation
@@ -137,7 +139,6 @@ theorem genericSourceAbsoluteGaloisEquiv_ker :
   let : Algebra X.functionField Ω := genericFieldSourceClosureAlgebra p Ω
   have : IsScalarTower X.functionField F Ω := genericFieldSourceClosure_isScalarTower p Ω
   have : IsSepClosure X.functionField Ω := genericFieldSourceClosure_isSepClosure p Ω
-  have : IsSepClosed Ω := IsSepClosure.sep_closed F
   let e := IsSepClosure.equiv X.functionField (SeparableClosure X.functionField) Ω
   let E := genericSourceAbsoluteGaloisEquiv p Ω
   let q₀ := fieldSourceAbsoluteGaloisHom X.functionField (SeparableClosure X.functionField)
@@ -152,10 +153,8 @@ theorem genericSourceAbsoluteGaloisEquiv_ker :
         X.fromSpecStalk (genericPoint X) = _
     rw [← Spec.map_comp]
     rfl
-  let EId : FiniteEtale X ≌ FiniteEtale X :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤
-      (Iso.refl X)
-  have : (pullback (𝟙 X)).IsEquivalence := EId.isEquivalence_functor
+  have : (pullback (𝟙 X)).IsEquivalence :=
+    Functor.isEquivalence_of_iso (FiniteEtale.pullbackIdIso X).symm
   let T := (fundamentalGroupEquivOfPullbackEquivalence (𝟙 X) (ξ F Ω ≫ p)).trans
     (continuousConjAut (eqToIso (congrArg fiber hpoint)))
   let T₀ := fieldSourceClosureGroupEquiv (X.fromSpecStalk (genericPoint X)) e
@@ -312,7 +311,7 @@ theorem fieldSourceAbsoluteGaloisHom_ker_closedPoint_image
   rw [hsquare, ← Subgroup.map_map,
     canonicalFieldSourceAbsoluteGaloisHom_ker_closedPoint_image X c]
   have hclosure := subgroup_map_topologicalClosure
-    (ContinuousMonoidHom.toContinuousMonoidHom Eab)
+    (ContinuousMonoidHom.ofClass Eab)
     (⨆ x : closedPoints X, (absoluteStalkInertiaImage X x.val).map a₀)
   apply hclosure.trans
   congr 1

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -96,7 +96,7 @@ variable
 the actual constant cover. The only transport is its proved point equality. -/
 def constantCoverSourceNativeAbelianHom :
     localAbsoluteAbelianProfinite L →ₜ* TopologicalAbelianization π₁ᵉᵗ(y) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (TopologicalAbelianization.congr (continuousConjAut
       (eqToIso (congrArg fiber hq))))).comp
         (nativeSourceAbelianHomOfClosure q eL)

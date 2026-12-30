@@ -1,10 +1,9 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 public import Nyll.JacobianVarieties.Generalized.DivisorClasses
@@ -55,7 +54,7 @@ theorem classDegree_includeZero [HasPrincipalDivisors K F] (D : Modulus K F)
     (x : D.ClassGroupZero) :
     D.classDegree (D.includeZero x) = 0 := by
   obtain ⟨E, rfl⟩ := QuotientAddGroup.mk_surjective x
-  exact E.2.2
+  exact E.property.2
 
 /-- The image of degree-zero classes is exactly the kernel of degree. -/
 theorem range_includeZero [HasPrincipalDivisors K F] (D : Modulus K F) :
@@ -66,7 +65,7 @@ theorem range_includeZero [HasPrincipalDivisors K F] (D : Modulus K F) :
     exact classDegree_includeZero D y
   · intro hx
     obtain ⟨E, rfl⟩ := QuotientAddGroup.mk_surjective x
-    exact ⟨D.mkZero ⟨E.1, E.2, hx⟩, rfl⟩
+    exact ⟨D.mkZero ⟨E.val, E.property, hx⟩, rfl⟩
 
 /-- The canonical map into the degree kernel. -/
 def toDegreeKernel [HasPrincipalDivisors K F] (D : Modulus K F) :
@@ -80,9 +79,9 @@ def degreeKernelEquiv [HasPrincipalDivisors K F] (D : Modulus K F) :
     intro x y h
     exact D.includeZero_injective (congrArg Subtype.val h)), (by
     intro x
-    have hx : x.1 ∈ D.includeZero.range := by
+    have hx : x.val ∈ D.includeZero.range := by
       rw [range_includeZero]
-      exact x.2
+      exact x.property
     obtain ⟨y, hy⟩ := hx
     exact ⟨y, Subtype.ext hy⟩)⟩
 

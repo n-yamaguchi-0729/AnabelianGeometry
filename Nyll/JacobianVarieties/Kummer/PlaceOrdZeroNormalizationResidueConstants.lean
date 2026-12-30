@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,7 +70,7 @@ theorem ordZero_normalizationResidue_constants
     rw [← IsLocalRing.residue_eq_zero_iff]
     constructor
     · intro h
-      exact e.symm.injective (h.trans (map_zero e.symm).symm)
+      exact (_root_.map_eq_zero_iff e.symm e.symm.injective).mp h
     · intro h
       rw [h, map_zero]
   have hrvalue : r (ordZeroUnit v u hu : v.toValuationSubring) = (ordZeroValue v hv u hu : k) := by

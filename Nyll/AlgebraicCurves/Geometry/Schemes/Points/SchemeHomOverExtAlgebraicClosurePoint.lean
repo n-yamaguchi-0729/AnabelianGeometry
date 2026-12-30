@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SchemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced_of_flat.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,146 +16,91 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.Topology.JacobsonSpace
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
-/-!
-# Scheme Hom Over ext of forall algebraic Closure point of is Reduced of flat
--/
+import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import StacksFrontier.AlgebraicGeometry.Limits.ReducedInducedSubscheme
+import Nyll.SchemeTheory.FunctionFields.AffineFunctionFieldNaturality
+import Nyll.SchemeTheory.Morphisms.SectionRigidity
+
+/-! # Testing morphisms on the reduced geometric generic fibre -/
 
 @[expose] public section
 
-section ProofImplementation
-
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace SchemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced_of_flat
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra TopologicalSpace
+open AlgebraicGeometry.Scheme.IdealSheafData
 
 universe u
 
-open CategoryTheory AlgebraicGeometry NeronModelInfra
-
-open Topology CategoryTheory.Limits
-
-namespace RigKerGeomPoints
+namespace AlgebraicCurves.Geometry.Schemes.Proofs
+namespace SchemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced_of_flat.RigKerGeomPoints
 
 variable {R L : Type u} [CommRing R] [IsDomain R] [Field L] [IsAlgClosed L] [Algebra R L]
-
-local notation "bL" => Spec.map (CommRingCat.ofHom (algebraMap R L))
-
-omit [IsAlgClosed L] in
-theorem range_specMap_eq (hinj : Function.Injective (algebraMap R L)) :
-    Set.range (bL).base = {(⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum R)} := by
-  ext p
-  simp only [Set.mem_range]
-  constructor
-  · rintro ⟨q, rfl⟩
-    rw [Spec.map_base]
-    apply PrimeSpectrum.ext
-    change Ideal.comap (algebraMap R L) q.asIdeal = ⊥
-    have hq : q.asIdeal = ⊥ := by
-      let _ := q.isPrime
-      exact Ideal.eq_bot_of_prime q.asIdeal
-    rw [hq, Ideal.comap_bot_of_injective _ hinj]
-  · rintro rfl
-    refine ⟨⟨⊥, Ideal.isPrime_bot⟩, ?_⟩
-    rw [Spec.map_base]
-    apply PrimeSpectrum.ext
-    change Ideal.comap (algebraMap R L) ⊥ = ⊥
-    exact Ideal.comap_bot_of_injective _ hinj
-omit [IsAlgClosed L] [Algebra R L] in
-theorem dense_preimage_genericPoint {D : Scheme.{u}} (t : D ⟶ Spec (CommRingCat.of R)) [Flat t] :
-    Dense (t.base ⁻¹' {(⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum R)}) := by
-  intro p
-  let η : Spec (CommRingCat.of R) := ⟨⊥, Ideal.isPrime_bot⟩
-  have hgen : η ⤳ t.base p :=
-    (PrimeSpectrum.le_iff_specializes (R := R) η (t.base p)).mp bot_le
-  obtain ⟨q, hq, htq⟩ := Flat.generalizingMap t hgen
-  have hqmem : q ∈ t.base ⁻¹' {(⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum R)} := htq
-  apply closure_mono (Set.singleton_subset_iff.mpr hqmem)
-  exact hq.mem_closure
-
-theorem dense_range_of_points (hinj : Function.Injective (algebraMap R L))
-    {D : Scheme.{u}} (t : D ⟶ Spec (CommRingCat.of R)) [Flat t] [LocallyOfFiniteType t] :
-    Dense (⋃ x : {x : Spec (CommRingCat.of L) ⟶ D // x ≫ t = bL},
-      Set.range x.1.base) := by
-  let P := pullback t bL
-  let _ : LocallyOfFiniteType (pullback.snd t bL) := inferInstance
-  let _ : JacobsonSpace P := LocallyOfFiniteType.jacobsonSpace (pullback.snd t bL)
-  have hsub : (pullback.fst t bL).base '' closedPoints P ⊆
-      ⋃ x : {x : Spec (CommRingCat.of L) ⟶ D // x ≫ t = bL}, Set.range x.1.base := by
-    rintro _ ⟨p, hp, rfl⟩
-    let y := (pointEquivClosedPoint (pullback.snd t bL)).symm ⟨p, hp⟩
-    have hy : y.1 ≫ pullback.fst t bL ≫ t = bL := by
-      rw [pullback.condition, ← Category.assoc, y.2, Category.id_comp]
-    refine Set.mem_iUnion.mpr ⟨⟨y.1 ≫ pullback.fst t bL, by rw [Category.assoc]; exact hy⟩,
-      ⟨IsLocalRing.closedPoint L, ?_⟩⟩
-    change (pullback.fst t bL).base (y.1.base (IsLocalRing.closedPoint L)) = _
-    congr 1
-    exact congrArg Subtype.val ((pointEquivClosedPoint (pullback.snd t bL)).apply_symm_apply ⟨p,
-      hp⟩)
-  have hdenseP : Dense (closedPoints P) := by
-    rw [dense_iff_closure_eq]
-    have := JacobsonSpace.closure_inter_closedPoints_eq_closure (X := P) isOpen_univ.isLocallyClosed
-    rw [Set.univ_inter, closure_univ] at this
-    exact this
-  have hrange : Set.range (pullback.fst t bL).base = t.base ⁻¹' {(⟨⊥, Ideal.isPrime_bot⟩ :
-    PrimeSpectrum R)} := by
-    rw [Scheme.Pullback.range_fst, range_specMap_eq hinj]
-  rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
-  intro d
-  have h1 : d ∈ closure (t.base ⁻¹' {(⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum R)}) :=
-    dense_preimage_genericPoint t d
-  have h2 : t.base ⁻¹' {(⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum R)} ⊆
-      closure ((pullback.fst t bL).base '' closedPoints P) := by
-    rw [← hrange]
-    rintro _ ⟨p, rfl⟩
-    have : p ∈ closure (closedPoints P) := hdenseP p
-    exact (map_mem_closure (pullback.fst t bL).base.hom.continuous this fun q hq => ⟨q, hq, rfl⟩)
-  have h3 := closure_mono h2
-  rw [closure_closure] at h3
-  exact closure_mono hsub (h3 h1)
 
 theorem ext_of_forall_geometric_point (hinj : Function.Injective (algebraMap R L))
     {Y X : Scheme.{u}} (t : Y ⟶ Spec (CommRingCat.of R)) (s : X ⟶ Spec (CommRingCat.of R))
     [Flat t] [LocallyOfFiniteType t] [IsSeparated s] [IsReduced Y]
     (φ ψ : Y ⟶ X) (hφ : φ ≫ s = t) (hψ : ψ ≫ s = t)
-    (h : ∀ x : Spec (CommRingCat.of L) ⟶ Y, x ≫ t = bL → x ≫ φ = x ≫ ψ) : φ = ψ := by
-  let I := {x : Spec (CommRingCat.of L) ⟶ Y // x ≫ t = bL}
-  let W : Scheme.{u} := ∐ fun _ : I => Spec (CommRingCat.of L)
-  let ι : W ⟶ Y := Sigma.desc fun x : I => x.1
-  let _ : IsDominant ι := by
-    rw [isDominant_iff]
-    have hd := dense_range_of_points (L := L) hinj t
-    refine Dense.mono ?_ hd
-    intro d hd'
-    obtain ⟨x, ⟨p, rfl⟩⟩ := Set.mem_iUnion.mp hd'
-    refine ⟨(Sigma.ι (fun _ : I => Spec (CommRingCat.of L)) x).base p, ?_⟩
-    change (Sigma.ι (fun _ : I => Spec (CommRingCat.of L)) x ≫ ι).base p = _
-    rw [Sigma.ι_comp_desc]
-  refine ext_of_isDominant_of_isSeparated s (hφ.trans hψ.symm) ι ?_
-  apply Sigma.hom_ext
-  intro x
-  rw [← Category.assoc, ← Category.assoc, Sigma.ι_comp_desc]
-  exact h x.1 x.2
+    (h : ∀ x : Spec (CommRingCat.of L) ⟶ Y, x ≫ t = Spec.map (CommRingCat.ofHom (algebraMap R L)) →
+      x ≫ φ = x ≫ ψ) : φ = ψ := by
+  let b := Spec.map (CommRingCat.ofHom (algebraMap R L))
+  have : IsDominant b := ⟨Scheme.Hom.affineSpecMap_denseRange_of_injective _ hinj⟩
+  have : IsSchemeTheoreticallyDominant b :=
+    (isSchemeTheoreticallyDominant_iff_isDominant b).mpr inferInstance
+  have : IsDominant (pullback.fst t b) :=
+    (isSchemeTheoreticallyDominant_iff_isDominant _).mp
+      (IsSchemeTheoreticallyDominant.pullbackFst t b)
+  let I := vanishingIdeal (⊤ : Closeds ↥(Limits.pullback t b))
+  have : IsReduced I.subscheme := isReduced_subscheme_vanishingIdeal _
+  have : Surjective I.subschemeι :=
+    ⟨Set.range_eq_univ.mp (range_subschemeι_vanishingIdeal (⊤ : Closeds ↥(Limits.pullback t b)))⟩
+  let q := I.subschemeι ≫ pullback.fst t b
+  let r := I.subschemeι ≫ pullback.snd t b
+  have square : q ≫ t = r ≫ b := by
+    unfold q r
+    rw [Category.assoc, Category.assoc, pullback.condition]
+  apply ext_of_isDominant_of_isSeparated s (hφ.trans hψ.symm) q
+  let lift (a : Y ⟶ X) (ha : a ≫ s = t) := pullback.lift (q ≫ a) r
+    (show (q ≫ a) ≫ s = r ≫ b by rw [Category.assoc, ha, square])
+  suffices e : lift φ hφ = lift ψ hψ by
+    have eq := congrArg (fun z => z ≫ pullback.fst s b) e
+    unfold lift at eq
+    rwa [pullback.lift_fst, pullback.lift_fst] at eq
+  refine ext_of_forall_comp_eq_of_isAlgClosed r (pullback.snd s b)
+    (pullback.lift_snd _ _ _) (pullback.lift_snd _ _ _) ?_
+  intro x hx
+  apply pullback.hom_ext
+  · have base : (x ≫ q) ≫ t = b := by
+      rw [Category.assoc, square, ← Category.assoc, hx, Category.id_comp]
+    unfold lift
+    rw [Category.assoc x, Category.assoc x, pullback.lift_fst, pullback.lift_fst,
+      ← Category.assoc, ← Category.assoc]
+    exact h _ base
+  · unfold lift
+    rw [Category.assoc x, Category.assoc x, pullback.lift_snd, pullback.lift_snd]
 
-end RigKerGeomPoints
+end SchemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced_of_flat.RigKerGeomPoints
+end AlgebraicCurves.Geometry.Schemes.Proofs
 
-theorem
-  _root_.AlgebraicGeometry.SchemeHomOver.ext_of_forall_algebraicClosure_point_of_isReduced_of_flat
+namespace AlgebraicGeometry
+
+open AlgebraicCurves.Geometry.Schemes.Proofs
+open SchemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced_of_flat
+
+theorem SchemeHomOver.ext_of_forall_algebraicClosure_point_of_isReduced_of_flat
     {R : Type u} [CommRing R] [IsDomain R] (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
     (Kbar : Type u) [Field Kbar] [Algebra K Kbar] [IsAlgClosure K Kbar] [Algebra R Kbar]
       [IsScalarTower R K Kbar]
     {Y X : Scheme.{u}} {gY : Y ⟶ Spec (CommRingCat.of R)} {gX : X ⟶ Spec (CommRingCat.of R)}
     [Flat gY] [LocallyOfFiniteType gY] [IsReduced Y] [IsSeparated gX]
     (φ ψ : SchemeHomOver gY gX)
-    (h : ∀ x : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap R Kbar))) gY, x.1 ≫ φ.1 = x.1
-      ≫ ψ.1) :
+    (h : ∀ x : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap R Kbar))) gY,
+      x.val ≫ φ.val = x.val
+      ≫ ψ.val) :
     φ = ψ := by
-  let _ : IsAlgClosed Kbar := IsAlgClosure.isAlgClosed K
-  have hinj : Function.Injective (algebraMap R Kbar) := by
-    rw [IsScalarTower.algebraMap_eq R K Kbar]
-    exact (algebraMap K Kbar).injective.comp (IsFractionRing.injective R K)
+  have : IsAlgClosed Kbar := IsAlgClosure.isAlgClosed K
   apply Subtype.ext
-  exact RigKerGeomPoints.ext_of_forall_geometric_point (L := Kbar) hinj gY gX φ.1 ψ.1 φ.2 ψ.2
-    (fun x hx => h ⟨x, hx⟩)
-end SchemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced_of_flat
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+  refine RigKerGeomPoints.ext_of_forall_geometric_point (L := Kbar) ?_
+    gY gX φ.val ψ.val φ.property ψ.property (fun x hx => h ⟨x, hx⟩)
+  rw [IsScalarTower.algebraMap_eq R K Kbar]
+  exact (algebraMap K Kbar).injective.comp (IsFractionRing.injective R K)
+
+end AlgebraicGeometry

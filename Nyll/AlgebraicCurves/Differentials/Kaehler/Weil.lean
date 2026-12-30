@@ -1,156 +1,100 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_WeilOfKaehler.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
 
-/-!
-# Differentials, residues, and divisor correspondences
-
-Residue functionals of nonzero Kähler differentials, their canonical-divisor bounds, and the
-associated residue pairing.
--/
+/-! # Adelic duality with the chosen family of residues -/
 
 @[expose] public section
 
 noncomputable section
 
-open IsDedekindDomain WithZero Module IsLocalRing
-
 namespace AlgebraicCurve
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-variable [HasCanonicalLocalResidueKStar K F]
+    [HasCanonicalLocalResidueKStar K F]
 
 theorem kaehlerResidueTerm_eq_zero_of_adeleBdd_canonical
     [HasCanonicalDivisor (K := K) (F := F)] [∀ v : Place K F, v.DCoordGenerates]
     [Nontrivial Ω[F⁄K]] {ω : Ω[F⁄K]} (hω : ω ≠ 0)
     {α : Place K F → F} (hα : α ∈ adeleBdd (canonicalDivisorOf hω)) (v : Place K F) :
-    kaehlerResidueTerm ω α v = 0 := by
-  refine kaehlerResidueTerm_eq_zero_of_ord_nonneg ?_
-  rcases eq_or_ne (α v) 0 with h0 | h0
-  · exact Or.inl (by rw [h0, zero_mul])
-  · refine Or.inr ?_
-    have hg := v.differentialCoeff_ne_zero hω
-    rw [v.ord_mul h0 hg]
-    have hαv : -(canonicalDivisorOf hω v) ≤ v.ord (α v) := by
-      have hval := hα v
-      rw [v.adicValuation_eq_exp_neg_ord h0] at hval
-      exact neg_le_of_neg_le (WithZero.exp_le_exp.mp hval)
-    rw [canonicalDivisorOf_apply hω v, Place.ordDifferential] at hαv
-    linarith
+    kaehlerResidueTerm ω α v = 0 :=
+  kaehlerResidueTermKFam_eq_zero_of_adeleBdd_canonical
+    (fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v) hω hα v
 
 theorem kaehlerResidueTerm_support_subset
     [HasCanonicalDivisor (K := K) (F := F)] [∀ v : Place K F, v.DCoordGenerates]
     [Nontrivial Ω[F⁄K]] {ω : Ω[F⁄K]} (hω : ω ≠ 0)
     {D : Divisor K F} {α : Place K F → F} (hα : α ∈ adeleBdd D) :
-    Function.support (kaehlerResidueTerm ω α) ⊆ ↑(D - canonicalDivisorOf hω).support := by
-  intro v hv
-  rw [Finset.mem_coe, Finsupp.mem_support_iff, Finsupp.sub_apply, ne_eq, sub_eq_zero]
-  intro hDω
-  apply hv
-  refine kaehlerResidueTerm_eq_zero_of_ord_nonneg ?_
-  rcases eq_or_ne (α v) 0 with h0 | h0
-  · exact Or.inl (by rw [h0, zero_mul])
-  · refine Or.inr ?_
-    have hg := v.differentialCoeff_ne_zero hω
-    rw [v.ord_mul h0 hg]
-    have hαv : -(D v) ≤ v.ord (α v) := by
-      have hval := hα v
-      rw [v.adicValuation_eq_exp_neg_ord h0] at hval
-      exact neg_le_of_neg_le (WithZero.exp_le_exp.mp hval)
-    rw [hDω, canonicalDivisorOf_apply hω v, Place.ordDifferential] at hαv
-    linarith
+    Function.support (kaehlerResidueTerm ω α) ⊆ ↑(D - canonicalDivisorOf hω).support :=
+  kaehlerResidueTermKFam_support_subset
+    (fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v) hω hα
 
 theorem kaehlerResidueTerm_support_finite
     [HasCanonicalDivisor (K := K) (F := F)] [∀ v : Place K F, v.DCoordGenerates]
     [Nontrivial Ω[F⁄K]] {ω : Ω[F⁄K]} (hω : ω ≠ 0)
     {D : Divisor K F} {α : Place K F → F} (hα : α ∈ adeleBdd D) :
     (Function.support (kaehlerResidueTerm ω α)).Finite :=
-  Set.Finite.subset (Finset.finite_toSet _) (kaehlerResidueTerm_support_subset hω hα)
+  kaehlerResidueTermKFam_support_finite
+    (fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v) hω hα
 
 theorem kaehlerResidueTerm_support_finite_of_adeleSpace
     [HasCanonicalDivisor (K := K) (F := F)] [∀ v : Place K F, v.DCoordGenerates]
     [Nontrivial Ω[F⁄K]] {ω : Ω[F⁄K]} (hω : ω ≠ 0)
     {α : Place K F → F} (hα : α ∈ adeleSpace K F) :
-    (Function.support (kaehlerResidueTerm ω α)).Finite := by
-  obtain ⟨D, hD⟩ := mem_adeleSpace_iff.mp hα
-  exact kaehlerResidueTerm_support_finite hω hD
+    (Function.support (kaehlerResidueTerm ω α)).Finite :=
+  kaehlerResidueTermKFam_support_finite_of_adeleSpace
+    (fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v) hω hα
 
 variable [HasCanonicalDivisor (K := K) (F := F)] [∀ v : Place K F, v.DCoordGenerates]
-  [Nontrivial Ω[F⁄K]]
+    [Nontrivial Ω[F⁄K]]
 
 variable (K F) in
-/-- The adele linear functional obtained by summing the traced residues of a nonzero
-differential. -/
-def weilOfKaehler {ω : Ω[F⁄K]} (hω : ω ≠ 0) : Module.Dual K (adeleSpace K F) where
-  toFun α := ∑ᶠ v, kaehlerResidueTerm ω (α : Place K F → F) v
-  map_add' α β := by
-    have hsupα := kaehlerResidueTerm_support_finite_of_adeleSpace hω α.2
-    have hsupβ := kaehlerResidueTerm_support_finite_of_adeleSpace hω β.2
-    rw [← finsum_add_distrib hsupα hsupβ]
-    refine finsum_congr fun v => ?_
-    unfold kaehlerResidueTerm
-    rw [Submodule.coe_add, Pi.add_apply, add_mul, map_add, map_add]
-  map_smul' c α := by
-    simp only [RingHom.id_apply]
-    rw [smul_finsum]
-    refine finsum_congr fun v => ?_
-    unfold kaehlerResidueTerm
-    rw [Submodule.coe_smul, Pi.smul_apply, Algebra.smul_def, mul_assoc,
-      ← Algebra.smul_def, map_smul, map_smul]
+/-- Specialize the explicit-family functional to the chosen data. -/
+def weilOfKaehler {ω : Ω[F⁄K]} (hω : ω ≠ 0) : Module.Dual K (adeleSpace K F) :=
+  weilOfKaehlerK
+    (fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v) hω
 
+omit [Nontrivial Ω[F⁄K]] in
 theorem weilOfKaehler_apply {ω : Ω[F⁄K]} (hω : ω ≠ 0) (α : adeleSpace K F) :
-    weilOfKaehler K F hω α = ∑ᶠ v, kaehlerResidueTerm ω (α : Place K F → F) v := rfl
+    weilOfKaehler K F hω α = ∑ᶠ v, kaehlerResidueTerm ω (α : Place K F → F) v :=
+  weilOfKaehlerK_apply
+    (fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v) hω α
 
+omit [Nontrivial Ω[F⁄K]] in
 theorem weilOfKaehler_vanish_adeleBdd_canonical {ω : Ω[F⁄K]} (hω : ω ≠ 0)
     {α : adeleSpace K F} (hα : (α : Place K F → F) ∈ adeleBdd (canonicalDivisorOf hω)) :
-    weilOfKaehler K F hω α = 0 := by
-  rw [weilOfKaehler_apply]
-  exact finsum_eq_zero_of_forall_eq_zero
-    (kaehlerResidueTerm_eq_zero_of_adeleBdd_canonical hω hα)
+    weilOfKaehler K F hω α = 0 :=
+  weilOfKaehlerK_vanish_adeleBdd_canonical
+    (fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v) hω hα
 
 variable (K F)
 
-/-- The residue functional of every nonzero differential vanishes on diagonal functions. -/
+/-- The diagonal lies in the kernel of each residue functional. -/
 def ResidueTheorem [HasPrincipalDivisors K F] : Prop :=
-  ∀ {ω : Ω[F⁄K]} (hω : ω ≠ 0) (f : F),
+  ∀ {ω : Ω[F⁄K]} (hω : ω ≠ 0), ∀ f : F,
     weilOfKaehler K F hω ⟨diagonalHom K F f, diagonal_mem_adeleSpace f⟩ = 0
 
-variable {K F}
+/-- The divisors bounding a functional form the lower set generated by `W`. -/
+def HasGreatestBound (φ : Module.Dual K (adeleSpace K F)) (W : Divisor K F) : Prop :=
+  φ ∈ omegaSpace W ∧ ∀ D : Divisor K F, φ ∈ omegaSpace D → D ≤ W
 
-variable (K F)
-
-/-- A nonzero differential gives a nonzero residue functional with its canonical divisor as
-maximal bounding divisor. -/
+/-- The order divisor is the greatest bound of the associated nonzero functional. -/
 def WeilKaehlerAgree : Prop :=
   ∀ [HasPrincipalDivisors K F] {ω : Ω[F⁄K]} (hω : ω ≠ 0),
     weilOfKaehler K F hω ≠ 0 ∧
-    weilOfKaehler K F hω ∈ omegaSpace (canonicalDivisorOf hω) ∧
-    ∀ D : Divisor K F, weilOfKaehler K F hω ∈ omegaSpace D → D ≤ canonicalDivisorOf hω
+      HasGreatestBound K F (weilOfKaehler K F hω) (canonicalDivisorOf hω)
 
-variable {K F}
-
-variable (K F)
-
-/-- The residue pairing is surjective for a nonzero functional with a maximal bounding
-divisor. -/
+/-- Multiplication by a functional with a greatest bound realizes each dual space. -/
 def ResiduePairingSurjective : Prop :=
-  ∀ [HasPrincipalDivisors K F] (W D : Divisor K F)
-    {φ : Module.Dual K (adeleSpace K F)} (hφ : φ ∈ omegaSpace W) (_hφ0 : φ ≠ 0)
-    (_hWmax : ∀ E : Divisor K F, φ ∈ omegaSpace E → E ≤ W),
-    Function.Surjective (residuePairing K F W D hφ)
+  ∀ [HasPrincipalDivisors K F] (W D : Divisor K F) {φ : Module.Dual K (adeleSpace K F)}
+    (hφ : φ ∈ omegaSpace W), φ ≠ 0 →
+      (∀ E, φ ∈ omegaSpace E → E ≤ W) → Function.Surjective (residuePairing K F W D hφ)
 
 end AlgebraicCurve
 

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,13 +24,7 @@ open ProCGroups ProCGroups.ProC
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-local instance compactNormalizedMarkedModelKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (r : P →ₜ* Γ) :
-    CompactSpace r.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker r).isClosedEmbedding_subtypeVal.compactSpace
+attribute [local instance] MvPolynomial.gradedAlgebra intermediateGaloisT1
 
 /-- Use the aligned normalized points and original finite preimage, with
 the same correction and exact comparison on all geometric representatives. -/
@@ -91,29 +85,20 @@ theorem with_genusZeroNormalizedMarkedModel
             correction * arithmeticProPMetabelianMk ell q (fundamentalGroupHom t u z) *
               correction⁻¹)
         (_hδ : r correction = i δ), R) : R := by
+  extract_lets -descend κ f U V J hJ c Y T Jκ B intY AU Aκ Ak tower u u₀ t at useModel
   obtain ⟨a, hV, hAmbient, hCoeff, hyu, hyv, huv, hy, hx⟩ := P.exists_normalized_points L A
-  let κ := AlgebraicClosure k
-  let f := X.toBase
-  let U := X.geometricScheme
-  let V := originalFieldGeometricScheme L κ A.labels
-  let Y := pullback (specMap L κ) (pullback.fst (specMap k L) f)
-  let T := geometricConstantCoverIso k L κ f
-  let Jκ := rationalModelGeometricIso k L κ f A.labels A.openIso A.openBase
-  let : IsIntegral Y := IsIntegral.of_isIso T.inv
   let : ConnectedSpace ↑(pullback (specMap L κ)
       (pullback.fst (originalConstantFieldCover k L).hom f)) :=
     inferInstanceAs (ConnectedSpace Y)
-  let : Algebra Y.functionField Ω := a.toAlgebra
-  let : Algebra V.functionField Ω := namedBaseTransportAmbientAlgebra Jκ Ω
+  have finish := useModel a
+  extract_lets -descend at finish
   let : IsAlgClosure V.functionField Ω := hV
-  let : Algebra U.functionField Ω := P.functionAlgebra
-  let u := U.genericExtensionMorphism Ω
   let y := Y.genericExtensionMorphism Ω
-  let S := nativePointedRationalModelPreimageData k κ L ell f P.arithmeticPoint
-    A.labels A.openIso A.openBase hx
+  let S := nativePointedRationalModelPreimageData k κ L ell f u₀
+    A.labels J hJ hx
   have hmk := pointedRationalModelPreimage_geometricInclusion_mk k κ L ell
-    f A.labels A.openIso A.openBase u y hyu hyv huv hx S.comparison S.onRepresentatives hy
-  have hδ := nativeConstantCoverProPMetabelian_correctionLabel k κ L ell f P.arithmeticPoint
-  exact useModel a hV hAmbient hCoeff huv S.comparison hmk hδ
+    f A.labels J hJ u y hyu hyv huv hx S.comparison S.onRepresentatives hy
+  have hδ := nativeConstantCoverProPMetabelian_correctionLabel k κ L ell f u₀
+  exact finish hV hAmbient hCoeff huv S.comparison hmk hδ
 
 end AnabelianGeometry.WeightFiltration

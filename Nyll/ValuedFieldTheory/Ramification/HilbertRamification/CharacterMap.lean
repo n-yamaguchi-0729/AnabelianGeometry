@@ -44,24 +44,23 @@ theorem automorphismUnitQuotient_mul_arg
     automorphismUnitQuotient K A σ (x * y) =
       automorphismUnitQuotient K A σ x *
         automorphismUnitQuotient K A σ y := by
-  ext
-  simp [automorphismUnitQuotient, div_eq_mul_inv, mul_assoc, mul_left_comm,
-    mul_comm]
+  unfold automorphismUnitQuotient
+  rw [map_mul, mul_div_mul_comm]
 
 /-- The unit quotient is trivial on the unit `1`. -/
 theorem automorphismUnitQuotient_one_arg
     (A : _root_.ValuationSubring L) (σ : decompositionGroup K A) :
     automorphismUnitQuotient K A σ 1 = 1 := by
-  ext
-  simp [automorphismUnitQuotient]
+  unfold automorphismUnitQuotient
+  rw [map_one, div_self']
 
 /-- A `K`-unit contributes trivially to the unit quotient. -/
 theorem automorphismUnitQuotient_algebraMapUnit
     (A : _root_.ValuationSubring L) (σ : decompositionGroup K A) (a : Kˣ) :
     automorphismUnitQuotient K A σ
         (Units.map (algebraMap K L).toMonoidHom a) = 1 := by
-  ext
-  simp [automorphismUnitQuotient]
+  unfold automorphismUnitQuotient
+  exact div_eq_one.mpr (Units.ext (σ.val.commutes a.val))
 
 /-- Prime-decomposition statement:
 an inertia element sends valuation-ring units to the same residue class, hence
@@ -379,8 +378,10 @@ def valueTrivialInertiaGroup
         automorphismUnitQuotient K A
             ((σ⁻¹ : inertiaGroup K A) : decompositionGroup K A) x =
           (automorphismUnitQuotient K A (σ : decompositionGroup K A) y)⁻¹ := by
-      ext
-      simp [automorphismUnitQuotient, y, div_eq_mul_inv]
+      have h := automorphismUnitQuotient_mul K A (σ : decompositionGroup K A)
+        (σ : decompositionGroup K A)⁻¹ x
+      rw [mul_inv_cancel, automorphismUnitQuotient_one] at h
+      exact eq_inv_of_mul_eq_one_right h.symm
     rw [hquot]
     exact A.unitGroup.inv_mem hy
 
@@ -418,8 +419,7 @@ def valueTrivialAutomorphismUnit
     (A : _root_.ValuationSubring L)
     (σ : valueTrivialInertiaGroup K A) :
     valueTrivialAutomorphismUnit K A σ 1 = 1 := by
-  ext
-  simp [valueTrivialAutomorphismUnit, automorphismUnitQuotient_one_arg]
+  exact Subtype.ext (automorphismUnitQuotient_one_arg K A σ.val.val)
 
 /-- States the theorem `valueTrivialAutomorphismUnit_mul_arg`. -/
 theorem valueTrivialAutomorphismUnit_mul_arg
@@ -428,8 +428,7 @@ theorem valueTrivialAutomorphismUnit_mul_arg
     valueTrivialAutomorphismUnit K A σ (x * y) =
       valueTrivialAutomorphismUnit K A σ x *
         valueTrivialAutomorphismUnit K A σ y := by
-  ext
-  simp [valueTrivialAutomorphismUnit, automorphismUnitQuotient_mul_arg]
+  exact Subtype.ext (automorphismUnitQuotient_mul_arg K A σ.val.val x y)
 
 /-- The character `χ_σ` is defined by:
 for value-trivial inertia, `x ↦ σ x / x mod P` is a homomorphism
@@ -527,8 +526,7 @@ theorem valueTrivialInertiaResidueUnitHom_mapEquiv_arg
           ((((τ : inertiaGroup K A) : decompositionGroup K A) :
             L ≃ₐ[K] L).toMulEquiv) x =
         q * x := by
-    ext
-    simp [q, automorphismUnitQuotient, div_eq_mul_inv, mul_comm]
+    exact (div_mul_cancel _ x).symm
   rw [harg, map_mul]
   have hq :
       valueTrivialInertiaResidueUnitHom K A σ q = 1 :=
@@ -546,8 +544,7 @@ theorem valueTrivialInertiaResidueUnitHom_one
   have hunit :
       valueTrivialAutomorphismUnit K A
           (1 : valueTrivialInertiaGroup K A) x = 1 := by
-    ext
-    simp [valueTrivialAutomorphismUnit, automorphismUnitQuotient_one]
+    exact Subtype.ext (automorphismUnitQuotient_one K A x)
   rw [hunit]
   exact map_one A.unitGroupToResidueFieldUnits
 
@@ -567,8 +564,7 @@ theorem valueTrivialInertiaResidueUnitHom_mul
             ((((τ : inertiaGroup K A) : decompositionGroup K A) :
               L ≃ₐ[K] L).toMulEquiv) x) *
         valueTrivialAutomorphismUnit K A τ x := by
-    ext
-    simp [valueTrivialAutomorphismUnit, automorphismUnitQuotient_mul]
+    exact Subtype.ext (automorphismUnitQuotient_mul K A σ.val.val τ.val.val x)
   rw [hunit, map_mul]
   change
     valueTrivialInertiaResidueUnitHom K A σ

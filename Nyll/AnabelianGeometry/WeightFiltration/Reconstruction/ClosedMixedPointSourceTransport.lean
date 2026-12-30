@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.SpecializationFiniteCriterionTransport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.SourceIsoConjugation
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.ProCGroups.Abelian.SigmaMixedMap
 
 /-! # Transporting pointed mixed specialization to another source field -/
@@ -60,9 +60,9 @@ theorem exists_mixedSpecialization_transport_closedPointSourceIso
   let E := continuousConjAut p
   let q := tameBasepointChange c j v
   let Q := MixedAbelianProSigma.congr sigma q
-  let r' := (ContinuousMonoidHom.toContinuousMonoidHom Q).comp
-    (r.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm))
-  let s' := (ContinuousMonoidHom.toContinuousMonoidHom Q).comp s
+  let r' := (ContinuousMonoidHom.ofClass Q).comp
+    (r.comp (ContinuousMonoidHom.ofClass E.symm))
+  let s' := (ContinuousMonoidHom.ofClass Q).comp s
   have hGroup (z : π₁ᵉᵗ(y)) : fundamentalGroupHom b y' (v.conjAut z) =
       E (fundamentalGroupHom b y z) := by
     have h := fundamentalGroupHom_sourceIso y e b z

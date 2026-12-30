@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ include 𝒱 c in
 /-- Coefficient reduction on the original proper H¹ is surjective in the
 characteristic prime; the actual finite cover and all local data are retained. -/
 theorem primePowerH1_reduction_surjective (n : ℕ) :
-    Function.Surjective (Sheaf.H.map
+    Function.Surjective (Sheaf.H.map.{0}
       ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map
         (AddCommGrpCat.ofHom
           (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))).toAddMonoidHom)) 1) := by
@@ -47,7 +47,7 @@ theorem primePowerH1_reduction_surjective (n : ℕ) :
     obtain ⟨x₀⟩ := (inferInstance : Nonempty 𝒱.U0)
     obtain ⟨x₁⟩ := (inferInstance : Nonempty 𝒱.U1)
     obtain ⟨x, hx⟩ := nonempty_preirreducible_inter 𝒱.U0.isOpen 𝒱.U1.isOpen
-      ⟨x₀.1, x₀.2⟩ ⟨x₁.1, x₁.2⟩
+      ⟨x₀.val, x₀.property⟩ ⟨x₁.val, x₁.property⟩
     exact ⟨⟨x, hx⟩⟩
   let W := (𝒱.U0 ⊓ 𝒱.U1).toScheme
   let Ω := SeparableClosure W.functionField
@@ -79,7 +79,7 @@ theorem primePowerH1_reduction_surjective (n : ℕ) :
     𝒱.U0.ι (η ≫ j₀) A
     (FiniteEtale.fundamentalGroupHom_surjective_of_isOpenImmersion 𝒱.U0.ι (η ≫ j₀))
   change constantCohomologyPullback 𝒱.U0.ι A 1
-      (Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map α) 1 b) = a₀
+      (Sheaf.H.map.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map α) 1 b) = a₀
   rw [← constantCohomologyPullback_naturality 𝒱.U0.ι B A α 1 b, hb0]
   exact hb₀
 

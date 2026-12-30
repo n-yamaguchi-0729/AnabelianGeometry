@@ -61,17 +61,17 @@ theorem exists_integral_decomposition_coboundary_of_ramificationIndex_eq_one
 instance decompositionLocalUnitsAction (w : Place k L) :
     MulDistribMulAction (decompositionGroup (K := K) w) w.adicCompletionIntegers.units where
   smul σ x := ⟨σ • (x : w.adicCompletionˣ),
-    (decomposition_smul_mem_localUnits_iff (K := K) w σ x.1).mpr x.2⟩
-  one_smul x := Subtype.ext (one_smul (decompositionGroup (K := K) w) x.1)
-  mul_smul σ τ x := Subtype.ext (mul_smul σ τ x.1)
+    (decomposition_smul_mem_localUnits_iff (K := K) w σ x.val).mpr x.property⟩
+  one_smul x := Subtype.ext (one_smul (decompositionGroup (K := K) w) x.val)
+  mul_smul σ τ x := Subtype.ext (mul_smul σ τ x.val)
   smul_one σ := Subtype.ext (smul_one σ)
-  smul_mul σ x y := Subtype.ext (smul_mul' σ x.1 y.1)
+  smul_mul σ x y := Subtype.ext (smul_mul' σ x.val y.val)
 
 /-- Inclusion of integral units respects the actual decomposition action. -/
 @[simp]
 theorem coe_decomposition_localUnits_smul (w : Place k L)
     (σ : decompositionGroup (K := K) w) (x : w.adicCompletionIntegers.units) :
-    ((σ • x : w.adicCompletionIntegers.units) : w.adicCompletionˣ) = σ • x.1 :=
+    ((σ • x : w.adicCompletionIntegers.units) : w.adicCompletionˣ) = σ • x.val :=
   rfl
 
 /-- The actual completed field-unit module has vanishing cyclic Tate norm obstruction. -/

@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.GenericAbelianFromRelativeLift
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.PrimeToTameProjection
+public import Nyll.EtaleFundamentalGroups.Tame.PrimeToTameProjection
 public import Nyll.ProCGroups.Abelian.RelativeAbelianSpecialization
 
 /-! # The abelian specialization kernel over a marked complete DVR -/
@@ -56,7 +56,7 @@ theorem relativeAbelianSpecialization_primaryKernel
     let G := π₁ᵗ(d, j, y)
     let q := tameProjection d j y
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     ∀ (r : π₁ᵉᵗ(y ≫ b) →ₜ* TopologicalAbelianization G)
       (rₚ : π₁ᵉᵗ((y ≫ b) ≫ O.ι) →ₜ* AbelianProPQuotient p G),
@@ -92,7 +92,7 @@ theorem relativeAbelianSpecialization_primaryKernel
     have h := abelianProSigmaMap_markedCompleteDVR_fibres_bijective R p c I O hO x y sigma hpSigma
     refine ⟨h.1, ?_, tameAbelianProSigmaMap_bijective d j p hpSigma y⟩
     change Function.Bijective (AbelianProSigmaQuotient.map sigma
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
         (fundamentalGroupHom g x)))
     rw [AbelianProSigmaQuotient.map_comp]
     exact (AbelianProSigmaQuotient.congr sigma (continuousConjAut t)).bijective.comp h.2

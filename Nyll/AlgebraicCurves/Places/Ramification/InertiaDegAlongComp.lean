@@ -1,100 +1,122 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+import StacksFrontier.RingTheory.DiscreteValuationRing.RamificationIndex
+public import Mathlib.RingTheory.RamificationInertia.Inertia
 
-/-!
-# Place inertia Deg Along comp
--/
+/-! # Composition of inertia degrees via the tower of local valuation rings -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Place
 
-namespace AlgebraicCurves.Places.Proofs.Place_inertiaDegAlong_comp
+section Restriction
 
-open IsDedekindDomain AlgebraicCurve
+variable {K F L : Type*} [Field K] [Field F] [Field L] [Algebra K F] [Algebra K L]
+    [Algebra F L] [IsScalarTower K F L] [Algebra.IsIntegral F L]
 
-private noncomputable def valuationSubringEquivOfEq
-    {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (v v' : Place K F) (h : v = v') : v.toValuationSubring ≃+* v'.toValuationSubring := by
-  subst v'
-  exact RingEquiv.refl _
+theorem inclusion_faithful (w : Place K L) :
+    let : Algebra (w.restrict F).toValuationSubring w.toValuationSubring :=
+      (restrictInclusion F w).toAlgebra
+    FaithfulSMul (w.restrict F).toValuationSubring w.toValuationSubring := by
+  intro alg
+  apply (faithfulSMul_iff_algebraMap_injective
+    (w.restrict F).toValuationSubring w.toValuationSubring).mpr
+  intro x y eq
+  apply Subtype.ext
+  apply (algebraMap F L).injective
+  exact congrArg (fun z : w.toValuationSubring => (z : L)) eq
 
-private theorem coe_valuationSubringEquivOfEq
-    {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (v v' : Place K F) (h : v = v') (a : v.toValuationSubring) :
-    ((valuationSubringEquivOfEq v v' h a : v'.toValuationSubring) : F) = (a : F) := by
-  subst v'
+/-- The place residue action agrees with multiplication by the image of a quotient class. -/
+theorem inertia_at_maximalIdeal (w : Place K L) :
+    let : Algebra (w.restrict F).toValuationSubring w.toValuationSubring :=
+      (restrictInclusion F w).toAlgebra
+    Ideal.inertiaDeg (IsLocalRing.maximalIdeal w.toValuationSubring)
+      (w.restrict F).toValuationSubring = w.inertiaDeg F := by
+  intro alg
+  let A := (w.restrict F).toValuationSubring
+  let B := w.toValuationSubring
+  have : IsLocalHom (algebraMap A B) := inferInstanceAs (IsLocalHom (restrictInclusion F w))
+  have over := (IsLocalRing.maximalIdeal_comap (algebraMap A B)).symm
+  have : (IsLocalRing.maximalIdeal B).LiesOver (IsLocalRing.maximalIdeal A) := ⟨over⟩
+  rw [Ideal.inertiaDeg_eq_of_isMaximal (IsLocalRing.maximalIdeal A)]
+  let quotient : Algebra (↥A ⧸ IsLocalRing.maximalIdeal A) (↥B ⧸ IsLocalRing.maximalIdeal B) :=
+    Ideal.Quotient.algebraQuotientOfLEComap over.le
+  let placeAction : Algebra (w.restrict F).ResidueField w.ResidueField :=
+    instAlgebraResidueFieldRestrictPushforward (F := F) w
+  have same : quotient = placeAction := by
+    apply Algebra.algebra_ext
+    intro x
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact (restrictResidueMap_residue (F := F) w a).symm
+  change @Module.finrank (w.restrict F).ResidueField w.ResidueField _ _ quotient.toModule =
+    @Module.finrank (w.restrict F).ResidueField w.ResidueField _ _ placeAction.toModule
+  rw [same]
   rfl
 
-private noncomputable def residueFieldEquivOfEq
-    {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (v v' : Place K F) (h : v = v') : v.ResidueField ≃+* v'.ResidueField :=
-  IsLocalRing.ResidueField.mapEquiv (valuationSubringEquivOfEq v v' h)
+end Restriction
 
-theorem _root_.AlgebraicCurve.Place.inertiaDegAlong_comp {K F F' F'' : Type*} [Field K] [Field F]
+theorem inertiaDegAlong_comp {K F F' F'' : Type*} [Field K] [Field F]
   [Field F'] [Field F''] [Algebra K F] [Algebra K F'] [Algebra K F''] (φ : F →ₐ[K] F') (χ : F'
   →ₐ[K] F'') (hφ : φ.toRingHom.IsIntegral) (hχ : χ.toRingHom.IsIntegral) (hχφ : (χ.comp
   φ).toRingHom.IsIntegral) (W : Place K F'') : W.inertiaDegAlong (χ.comp φ) hχφ = W.inertiaDegAlong
   χ hχ * (W.restrictAlong χ hχ).inertiaDegAlong φ hφ := by
-  let iχ : Algebra F' F'' := algebraAlong χ
-  have := isScalarTower_along χ
-  have := isIntegral_along χ hχ
-  let iφ : Algebra F F' := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
-  let iχφ : Algebra F F'' := algebraAlong (χ.comp φ)
-  have := isScalarTower_along (χ.comp φ)
-  have := isIntegral_along (χ.comp φ) hχφ
-  have : IsScalarTower F F' F'' := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  let w : Place K F' := W.restrict F'
-  let v : Place K F := w.restrict F
-  have hres : v = W.restrict F := rfl
+  let : Algebra F F' := algebraAlong φ
+  let : Algebra F' F'' := algebraAlong χ
+  let : Algebra F F'' := algebraAlong (χ.comp φ)
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : IsScalarTower K F' F'' := isScalarTower_along χ
+  have : IsScalarTower K F F'' := isScalarTower_along (χ.comp φ)
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+  have : Algebra.IsIntegral F' F'' := isIntegral_along χ hχ
+  have : Algebra.IsIntegral F F'' := isIntegral_along (χ.comp φ) hχφ
+  let w := W.restrict F'
+  let A := (w.restrict F).toValuationSubring
+  let B := w.toValuationSubring
+  let C := W.toValuationSubring
+  let : Algebra A B := (restrictInclusion F w).toAlgebra
+  let : Algebra B C := (restrictInclusion F' W).toAlgebra
+  let : Algebra A C := (restrictInclusion F W).toAlgebra
+  have : IsScalarTower A B C := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : FaithfulSMul A B := inclusion_faithful (F := F) w
+  have : FaithfulSMul B C := inclusion_faithful (F := F') W
+  have : IsLocalHom (algebraMap A B) := inferInstanceAs (IsLocalHom (restrictInclusion F w))
+  have : IsLocalHom (algebraMap B C) := inferInstanceAs (IsLocalHom (restrictInclusion F' W))
+  have tower := (IsDiscreteValuationRing.ramificationIdx_and_inertiaDeg_tower A B C).2
   change W.inertiaDeg F = W.inertiaDeg F' * w.inertiaDeg F
-  rw [mul_comm]
-  let iFF' : Algebra v.ResidueField w.ResidueField :=
-    Place.instAlgebraResidueFieldRestrictPushforward (F := F) w
-  let iFF'' : Algebra v.ResidueField W.ResidueField :=
-    ((algebraMap w.ResidueField W.ResidueField).comp
-      (algebraMap v.ResidueField w.ResidueField)).toAlgebra
-  have : IsScalarTower v.ResidueField w.ResidueField W.ResidueField :=
-    IsScalarTower.of_algebraMap_eq fun _ => rfl
-  unfold Place.inertiaDeg
-  calc
-    Module.finrank (W.restrict F).ResidueField W.ResidueField =
-        Module.finrank v.ResidueField W.ResidueField :=
-      (Algebra.finrank_eq_of_equiv_equiv
-        (residueFieldEquivOfEq v (W.restrict F) hres) (RingEquiv.refl _) (by
-          ext x
-          obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
-          change Place.restrictResidueMap F W
-              (residueFieldEquivOfEq v (W.restrict F) hres (IsLocalRing.residue _ a)) =
-            Place.restrictResidueMap F' W
-              (Place.restrictResidueMap F w (IsLocalRing.residue _ a))
-          rw [residueFieldEquivOfEq, IsLocalRing.ResidueField.mapEquiv_apply,
-            IsLocalRing.ResidueField.map_residue, Place.restrictResidueMap_residue,
-            Place.restrictResidueMap_residue, Place.restrictResidueMap_residue]
-          apply congrArg (IsLocalRing.residue W.toValuationSubring)
-          apply Subtype.ext
-          change algebraMap F F''
-              (((valuationSubringEquivOfEq v (W.restrict F) hres) a :
-                (W.restrict F).toValuationSubring) : F) =
-            algebraMap F' F'' (algebraMap F F' (a : F))
-          rw [coe_valuationSubringEquivOfEq, ← IsScalarTower.algebraMap_apply])).symm
-    _ = Module.finrank v.ResidueField w.ResidueField *
-        Module.finrank w.ResidueField W.ResidueField :=
-      (Module.finrank_mul_finrank v.ResidueField w.ResidueField W.ResidueField).symm
-end AlgebraicCurves.Places.Proofs.Place_inertiaDegAlong_comp
-end ProofImplementation
+  rw [mul_comm, ← inertia_at_maximalIdeal (F := F) W,
+    ← inertia_at_maximalIdeal (F := F') W, ← inertia_at_maximalIdeal (F := F) w]
+  exact tower
+
+/-- The inertia degree of a place in a tower is the product of the two restriction degrees. -/
+theorem inertiaDeg_eq_mul_inertiaDeg_restrict
+    {K F E M : Type*} [Field K] [Field F] [Field E] [Field M]
+    [Algebra K F] [Algebra K E] [Algebra K M] [Algebra F E] [Algebra E M] [Algebra F M]
+    [IsScalarTower F E M] [IsScalarTower K F E] [IsScalarTower K E M] [IsScalarTower K F M]
+    [Algebra.IsIntegral F E] [Algebra.IsIntegral E M] [Algebra.IsIntegral F M] (W : Place K M) :
+    W.inertiaDeg F = W.inertiaDeg E * (W.restrict E).inertiaDeg F := by
+  let f := IsScalarTower.toAlgHom K F E
+  let g := IsScalarTower.toAlgHom K E M
+  have eq : g.comp f = IsScalarTower.toAlgHom K F M :=
+    AlgHom.ext fun x => (IsScalarTower.algebraMap_apply F E M x).symm
+  have integral : (IsScalarTower.toAlgHom K F M).toRingHom.IsIntegral :=
+    fun x => Algebra.IsIntegral.isIntegral (R := F) x
+  have comp := inertiaDegAlong_comp f g
+    (fun x => Algebra.IsIntegral.isIntegral (R := F) x)
+    (fun x => Algebra.IsIntegral.isIntegral (R := E) x) (eq.symm ▸ integral) W
+  have h : (g.comp f).toRingHom.IsIntegral := eq.symm ▸ integral
+  have e : W.inertiaDegAlong (g.comp f) h = W.inertiaDeg F := by
+    generalize hg : g.comp f = i at h ⊢
+    have he := hg.symm.trans eq
+    clear hg
+    subst i
+    rfl
+  exact e.symm.trans comp
+
+end AlgebraicCurve.Place

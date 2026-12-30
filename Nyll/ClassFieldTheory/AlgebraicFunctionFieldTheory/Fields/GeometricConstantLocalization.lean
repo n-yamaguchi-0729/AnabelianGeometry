@@ -1,16 +1,16 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantExtensionGalois
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ConstantExtensionGeneration
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
 public import Nyll.AlgebraicCurves.Places.ConstantExtension.RamificationIndexForgetConstantsEqOneAdjoinRangeEqTop
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
-public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
+public import Mathlib.RingTheory.Adjoin.Basic
 
 /-!
 # Places in the full algebraic constant compositum
@@ -38,32 +38,6 @@ local notation "L" => IntermediateField.adjoin K (C : Set Ω)
 
 attribute [local instance] constantAlgebra constantScalarTower
 
-/-- Arbitrarily many algebraic constants generate their actual compositum as
-an algebra, without a finite-dimensionality assumption on the constants. -/
-theorem algebraicConstantExtension_adjoin_constants :
-    Algebra.adjoin K (Set.range (algebraMap C L)) = ⊤ := by
-  let iC : C →ₐ[k] L := constantEmbedding (K := K) C
-  have himage : (IntermediateField.adjoin K (C : Set Ω)).val '' Set.range iC =
-      (C : Set Ω) := by
-    apply Set.ext
-    intro x
-    constructor
-    · rintro ⟨y, ⟨c, rfl⟩, rfl⟩
-      exact c.property
-    · intro hx
-      exact ⟨iC ⟨x, hx⟩, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
-  have hfield : IntermediateField.adjoin K (Set.range iC) = ⊤ := by
-    apply IntermediateField.map_injective (IntermediateField.adjoin K (C : Set Ω)).val
-    rw [IntermediateField.adjoin_map, himage,
-      ← AlgHom.fieldRange_eq_map, IntermediateField.fieldRange_val]
-  apply (IntermediateField.adjoin_eq_top_iff_of_isAlgebraic
-    (F := K) (S := Set.range iC) ?_).mp hfield
-  rintro x ⟨c, rfl⟩
-  have hc : IsIntegral k (iC c) :=
-    (Algebra.IsIntegral.isIntegral (R := k) c).map iC
-  have hcK : IsIntegral K (iC c) := hc.tower_top
-  exact hcK.isAlgebraic
-
 variable (E : Type*) [Field E] [Algebra K E] [Algebra k E]
     [IsScalarTower k K E] [Algebra E (IntermediateField.adjoin K (C : Set Ω))]
     [IsScalarTower K E (IntermediateField.adjoin K (C : Set Ω))]
@@ -75,15 +49,9 @@ omit [Algebra k E] [IsScalarTower k K E]
 function field, with its given inclusion. -/
 theorem algebraicConstantExtension_adjoin_over_intermediate :
     Algebra.adjoin E (Set.range (algebraMap C L)) = ⊤ := by
-  let A : Subalgebra E L := Algebra.adjoin E (Set.range (algebraMap C L))
-  have hle : Algebra.adjoin K (Set.range (algebraMap C L)) ≤ A.restrictScalars K :=
-    Algebra.adjoin_le (R := K) (A := L) (S := A.restrictScalars K) (fun x hx =>
-      show x ∈ Algebra.adjoin E (Set.range (algebraMap C L)) from
-        Algebra.subset_adjoin hx)
-  rw [algebraicConstantExtension_adjoin_constants (K := K) C] at hle
-  apply top_unique
-  intro x _
-  exact hle Algebra.mem_top
+  have h : Algebra.adjoin K (Set.range (algebraMap C L)) = ⊤ :=
+    constantExtension_adjoin_constants (K := K) C
+  rw [← Algebra.adjoin_adjoin_of_tower K, h, Algebra.coe_top, Algebra.adjoin_univ]
 
 omit [IsScalarTower k K E] in
 /-- Integrality over an intermediate function field follows from the actual

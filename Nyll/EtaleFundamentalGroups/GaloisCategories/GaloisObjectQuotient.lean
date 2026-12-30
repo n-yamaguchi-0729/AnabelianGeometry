@@ -6,8 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.GaloisCategories.FundamentalGroup
 public import Mathlib.CategoryTheory.Galois.GaloisObjects
+public import Mathlib.CategoryTheory.Galois.IsFundamentalgroup
 public import Mathlib.CategoryTheory.Galois.Decomposition
 public import Mathlib.CategoryTheory.Conj
 
@@ -48,7 +48,8 @@ noncomputable def galoisObjectQuotientMonoidHom
       map_mul' := ?_ }
   · apply MulOpposite.unop_injective
     apply e.injective
-    simp [e]
+    change e (e.symm ((1 : G) • a)) = F.map (𝟙 A) a
+    rw [e.apply_symm_apply, one_smul, F.map_id, FintypeCat.id_apply]
   · intro g h
     apply MulOpposite.unop_injective
     apply e.injective

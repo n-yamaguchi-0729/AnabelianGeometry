@@ -7,5 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FiniteField.All
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FinitelyGenerated.All
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.GenusZero.All
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.NumberField.All

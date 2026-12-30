@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,6 +50,8 @@ product; it is not yet a Čech transgression or a decomposition of H².
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory TopologicalSpace
 open NeronModelInfra GoodReductionJacobian
@@ -164,7 +166,7 @@ theorem divisionTransitionH1_nsmul_eq_zero (x y : SchemeHomOver w s)
   obtain ⟨e⟩ := h.divisionTransitionFamily_tensorPowIso_unit a n x y hxy
   have hclass := invertibleModuleMultiplicativeGroupH1_iso
     ((h.divisionTransitionFamily a n x y).isInvertible.tensorPow n)
-    (Scheme.Modules.isInvertible_unit Y) e
+    (Scheme.Modules.IsInvertible.unit Y) e
   rw [invertibleModuleMultiplicativeGroupH1_tensorPow,
     invertibleModuleMultiplicativeGroupH1_unit] at hclass
   exact hclass
@@ -347,13 +349,13 @@ omit [IsProper c] [Fact ℓ.Prime] in
 /-- The actual component product of the division overlap supplies
 its own properness and integrality, before any native Kummer comparison. -/
 theorem divisionOverlapComponentProduct_geometry (Z : irreducibleComponents O) :
-    IsIntegral (pullback c ((O).reducedIrreducibleComponentι Z.1 Z.2 ≫ o)) ∧
-      IsProper ((O).reducedIrreducibleComponentι Z.1 Z.2 ≫ o) := by
+    IsIntegral (pullback c ((O).reducedIrreducibleComponentι Z.val Z.property ≫ o)) ∧
+      IsProper ((O).reducedIrreducibleComponentι Z.val Z.property ≫ o) := by
   have : IsProper o := h.divisionOverlap_isProper a ℓ hℓ r
-  have hi : IsProper ((O).reducedIrreducibleComponentι Z.1 Z.2 ≫ o) :=
+  have hi : IsProper ((O).reducedIrreducibleComponentι Z.val Z.property ≫ o) :=
     reducedIrreducibleComponent_isProper o Z
   exact ⟨isIntegral_pullback_of_smooth_of_isAlgClosed c
-    ((O).reducedIrreducibleComponentι Z.1 Z.2 ≫ o), hi⟩
+    ((O).reducedIrreducibleComponentι Z.val Z.property ≫ o), hi⟩
 
 /-- The actual two overlap projections, restricted to an actual
 component, give an original finite Kummer transition class on its
@@ -361,8 +363,8 @@ whole product with the curve. All comparison hypotheses are supplied
 by the original proper schemes and the actual finite division cover. -/
 def divisionOverlapComponentFiniteClass (Z : irreducibleComponents O) :
     finiteLevelCohomology
-      (pullback c ((O).reducedIrreducibleComponentι Z.1 Z.2 ≫ o)) ℓ r 1 := by
-  let i := (O).reducedIrreducibleComponentι Z.1 Z.2
+      (pullback c ((O).reducedIrreducibleComponentι Z.val Z.property ≫ o)) ℓ r 1 := by
+  let i := (O).reducedIrreducibleComponentι Z.val Z.property
   let w := i ≫ o
   let v : SchemeHomOver w o := ⟨i, rfl⟩
   let x := postComp (h.divisionOverlapFirst a N) v
@@ -373,8 +375,8 @@ def divisionOverlapComponentFiniteClass (Z : irreducibleComponents O) :
   have hxy : postComp (h.divisionBaseMap a N) x =
       postComp (h.divisionBaseMap a N) y := by
     apply Subtype.ext
-    change (i ≫ (h.divisionOverlapFirst a N).1) ≫ (h.divisionProjection a N) =
-      (i ≫ (h.divisionOverlapSecond a N).1) ≫ (h.divisionProjection a N)
+    change (i ≫ (h.divisionOverlapFirst a N).val) ≫ (h.divisionProjection a N) =
+      (i ≫ (h.divisionOverlapSecond a N).val) ≫ (h.divisionProjection a N)
     rw [Category.assoc, Category.assoc]
     exact congrArg (i ≫ ·)
       (congrArg Subtype.val (h.divisionOverlap_projection_eq a N))
@@ -384,10 +386,10 @@ def divisionOverlapComponentFiniteClass (Z : irreducibleComponents O) :
 comparison and the original Kummer inclusion recover the transition
 bundle of the two original overlap projections. -/
 theorem divisionOverlapComponentFiniteClass_inclusion (Z : irreducibleComponents O) :
-    let w := (O).reducedIrreducibleComponentι Z.1 Z.2 ≫ o
+    let w := (O).reducedIrreducibleComponentι Z.val Z.property ≫ o
     let _ : IsIntegral (pullback c w) :=
       (h.divisionOverlapComponentProduct_geometry a ℓ hℓ r Z).1
-    let v : SchemeHomOver w o := ⟨(O).reducedIrreducibleComponentι Z.1 Z.2, rfl⟩
+    let v : SchemeHomOver w o := ⟨(O).reducedIrreducibleComponentι Z.val Z.property, rfl⟩
     etaleRootsOfUnityH1ToMultiplicativeGroup (pullback c w) N
         (finiteLevelKummerCohomologyEquiv (pullback.snd c w ≫ w) ℓ hℓ r 1
           (h.divisionOverlapComponentFiniteClass a ℓ hℓ r Z)) =

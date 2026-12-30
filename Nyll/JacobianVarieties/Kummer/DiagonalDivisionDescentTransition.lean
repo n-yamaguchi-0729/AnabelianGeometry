@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,11 +25,11 @@ public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionDescent
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionKummerTransition
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRoot
-public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
+import StacksFrontier.AlgebraicGeometry.Variety.Smooth.RegularStalk
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Normalization.Normal
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -58,6 +58,8 @@ It makes no assertion about a tensor decomposition of H².
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory Opposite Abelian
 open NeronModelInfra GoodReductionJacobian EtaleCohomology
@@ -98,9 +100,9 @@ theorem parameterOverlapMaps_division_projection_eq
         (postComp z (parameterOverlapMap (c := c) B W₀ m₁)) := by
   apply Subtype.ext
   have hz' := congrArg Subtype.val hz
-  change z.1 ≫ (h.divisionBaseMap aj n).1 = B.hom at hz'
-  change (m₀.left ≫ z.1) ≫ (h.divisionBaseMap aj n).1 =
-    (m₁.left ≫ z.1) ≫ (h.divisionBaseMap aj n).1
+  change z.val ≫ (h.divisionBaseMap aj n).val = B.hom at hz'
+  change (m₀.left ≫ z.val) ≫ (h.divisionBaseMap aj n).val =
+    (m₁.left ≫ z.val) ≫ (h.divisionBaseMap aj n).val
   rw [Category.assoc, Category.assoc, hz']
   exact (show m₀.left ≫ B.hom = W₀.hom from m₀.w).trans
     (show m₁.left ≫ B.hom = W₀.hom from m₁.w).symm
@@ -141,8 +143,9 @@ private theorem parameterProduct_isNormalIntegral
   apply IsNormalIntegral.of_stalks
   intro u
   have : IsRegularLocalRing ((pullback c (B.hom ≫ c)).presheaf.stalk u) :=
-    Smooth.isRegularLocalRing_stalk (f := pullback.snd c (B.hom ≫ c) ≫ (B.hom ≫ c)) u
-  exact SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing _
+    AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth_over_field
+      (pullback.snd c (B.hom ≫ c) ≫ (B.hom ≫ c)) u
+  exact _root_.isIntegrallyClosed_of_isRegularLocalRing _
 
 include hz in
 /-- Any two original maps from an integral finite parameter cover give
@@ -210,9 +213,10 @@ theorem divisionRootDescent_overlap_maps_of_iso
       (freeCechEdgeSheafIso Y.smallEtaleTopology f).inv ≫
         abelianCechFirstRelationMap Y.smallEtaleTopology hT f) ≫
           kernel.ι (abelianCechUnitAugmentation Y.smallEtaleTopology hT f) = _
-    rw [Category.assoc, Category.assoc, abelianCechFirstRelationMap_comp,
+    rw [Category.assoc, Category.assoc, abelianCechFirstRelationMap, kernel.lift_ι,
       freeCechEdgeSheafIso_boundary, Preadditive.comp_sub,
       ← Functor.map_comp, ← Functor.map_comp, pullback.lift_snd, pullback.lift_fst]
+    exact (abelianCechUnitAugmentationComplex Y.smallEtaleTopology hT f).zero
   have : IsIso e.inv.left := inferInstanceAs
     (IsIso ((Scheme.Etale.forget Y ⋙ Over.forget Y).map e.inv))
   have : IsFinite e.inv.left := inferInstance

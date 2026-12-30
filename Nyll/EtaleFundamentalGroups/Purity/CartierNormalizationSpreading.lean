@@ -11,9 +11,9 @@ public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationOpenStalk
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationSourceIso
 public import Nyll.SchemeTheory.Divisors.AffineComplement
 public import Nyll.SchemeTheory.Divisors.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.Affine.ChartStalkLocalization
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Normalization
@@ -61,27 +61,27 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 
 private theorem finiteEtale_normalization_affineChart
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    (W : FiniteEtale D.1.supportComplement)
-    (hboundary : ∀ x : X, x ∈ D.1.support →
-      IsFiniteEtale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+    (W : FiniteEtale D.val.supportComplement)
+    (hboundary : ∀ x : X, x ∈ D.val.support →
+      IsFiniteEtale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
         (X.fromSpecStalk x)))
     {U : X.Opens} (hU : IsAffineOpen U) (d : Γ(X, U))
-    (hd : D.1.ideal ⟨U, hU⟩ = Ideal.span {d}) :
-    IsFiniteEtale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+    (hd : D.val.ideal ⟨U, hU⟩ = Ideal.span {d}) :
+    IsFiniteEtale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
       hU.fromSpec) := by
   let R := Γ(X, U)
   let : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   let A := Localization.Away d
-  let c := D.1.affineAwayToSupportComplement hU d hd
+  let c := D.val.affineAwayToSupportComplement hU d hd
   let V := (FiniteEtale.pullback c).obj W
   let a := Spec.map (CommRingCat.ofHom (algebraMap R A))
   let b := hU.fromSpec
-  let F : W.left ⟶ X := W.hom ≫ D.1.supportComplement.ι
+  let F : W.left ⟶ X := W.hom ≫ D.val.supportComplement.ι
   let g : V.left ⟶ Spec (.of A) := V.hom
   let f : V.left ⟶ Spec R := g ≫ a
   have H : IsPullback (pullback.fst W.hom c) f F b :=
     (IsPullback.of_hasPullback W.hom c).paste_vert
-      (D.1.isPullback_affineAwayToSupportComplement hU d hd)
+      (D.val.isPullback_affineAwayToSupportComplement hU d hd)
   let e : pullback F b ≅ V.left := (IsPullback.of_hasPullback F b).isoIsPullback _ _ H
   have he : e.hom ≫ f = pullback.snd F b :=
     IsPullback.isoIsPullback_hom_snd W.left (Spec R)
@@ -96,13 +96,13 @@ private theorem finiteEtale_normalization_affineChart
   have hnormal (p : Ideal R) [p.IsPrime] (hp : d ∈ p) :
       IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p) := by
     let q : Spec R := ⟨p, inferInstance⟩
-    have hy : hU.fromSpec q ∈ D.1.support :=
-      (D.1.fromSpec_mem_support_iff_of_ideal_eq_span hU d hd q).mpr hp
+    have hy : hU.fromSpec q ∈ D.val.support :=
+      (D.val.fromSpec_mem_support_iff_of_ideal_eq_span hU d hd q).mpr hp
     let : IsRegularLocalRing (X.presheaf.stalk (hU.fromSpec q)) := hreg _ hy
     let : IsRegularLocalRing (Localization.AtPrime p) :=
       IsRegularLocalRing.of_ringEquiv (hU.stalkIsoLocalization q).commRingCatIsoToRingEquiv
     exact ⟨IsRegularLocalRing.isDomain (Localization.AtPrime p),
-      SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing (Localization.AtPrime p)⟩
+      _root_.isIntegrallyClosed_of_isRegularLocalRing (Localization.AtPrime p)⟩
   have hlocal (p : PrimeSpectrum R) :
       IsFiniteEtale (pullback.snd f.fromNormalization
         (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.AtPrime p.asIdeal))))) := by
@@ -111,9 +111,9 @@ private theorem finiteEtale_normalization_affineChart
     let l := Spec.map (hU.stalkIsoLocalization q).hom
     have hs : IsFiniteEtale (pullback.snd F.fromNormalization
         (X.fromSpecStalk (hU.fromSpec q))) := by
-      by_cases hy : hU.fromSpec q ∈ D.1.support
+      by_cases hy : hU.fromSpec q ∈ D.val.support
       · exact hboundary _ hy
-      · exact finiteEtale_normalization_stalk_of_mem_open D.1.supportComplement W _ hy
+      · exact finiteEtale_normalization_stalk_of_mem_open D.val.supportComplement W _ hy
     have hcomp : IsFiniteEtale (pullback.snd F.fromNormalization
         (l ≫ X.fromSpecStalk (hU.fromSpec q))) :=
       finiteEtale_pullback_snd_comp F.fromNormalization _ l
@@ -142,28 +142,28 @@ relative normalization when that normalization is finite étale at every
 boundary stalk. Only regularity along the boundary is used. -/
 theorem finiteEtale_normalization_of_cartier_boundary_stalks
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    (W : FiniteEtale D.1.supportComplement)
-    (hboundary : ∀ x : X, x ∈ D.1.support →
-      IsFiniteEtale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+    (W : FiniteEtale D.val.supportComplement)
+    (hboundary : ∀ x : X, x ∈ D.val.support →
+      IsFiniteEtale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
         (X.fromSpecStalk x))) :
-    IsFiniteEtale (W.hom ≫ D.1.supportComplement.ι).fromNormalization := by
-  choose U hx d hregular hd using D.2
+    IsFiniteEtale (W.hom ≫ D.val.supportComplement.ι).fromNormalization := by
+  choose U hx d hregular hd using D.property
   let cover : X.OpenCover :=
     { I₀ := X
-      X := fun x => Spec Γ(X, (U x).1)
-      f := fun x => (U x).2.fromSpec
+      X := fun x => Spec Γ(X, (U x).val)
+      f := fun x => (U x).property.fromSpec
       mem₀ := by
         rw [Scheme.presieve₀_mem_precoverage_iff]
-        refine ⟨?_, fun x => (U x).2.isOpenImmersion_fromSpec⟩
+        refine ⟨?_, fun x => (U x).property.isOpenImmersion_fromSpec⟩
         intro x
         refine ⟨x, ?_⟩
-        rw [(U x).2.range_fromSpec]
+        rw [(U x).property.range_fromSpec]
         exact hx x }
   let : IsZariskiLocalAtTarget (@IsFiniteEtale : MorphismProperty Scheme.{u}) :=
     (HasAffineProperty.iff (P := (@IsFiniteEtale : MorphismProperty Scheme.{u}))
       (Q := affineAnd RingHom.FiniteEtale)).mp inferInstance |>.1
   apply IsZariskiLocalAtTarget.of_openCover (P := @IsFiniteEtale) cover
   intro x
-  exact finiteEtale_normalization_affineChart D hreg W hboundary (U x).2 (d x) (hd x)
+  exact finiteEtale_normalization_affineChart D hreg W hboundary (U x).property (d x) (hd x)
 
 end EtaleFundamentalGroups

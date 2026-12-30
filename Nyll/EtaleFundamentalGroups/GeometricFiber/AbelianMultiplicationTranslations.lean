@@ -8,7 +8,6 @@ module
 
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.Translation
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawSchemeNsmulCompEqCompSchemeNsmul
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawSurjectiveSchemeNsmulFlat
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
@@ -32,7 +31,6 @@ noncomputable section
 
 open CategoryTheory AlgebraicGeometry NeronModelInfra
 open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_schemeNsmul_comp_eq_comp_schemeNsmul_of_hom.S17Glue
 open RelativeGroupLaw_surjective_schemeNsmul_of_flat_of_field.GoodReductionJacobian.RelativeGroupLaw
   (nsmul_mul)
 
@@ -45,19 +43,19 @@ variable (G : RelativeGroupLaw K f)
 same section pulled back to the test scheme. -/
 theorem point_comp_translate {T : Scheme.{u}} (s : T ⟶ Spec (CommRingCat.of K))
     (x : SchemeHomOver s f) (t : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) f) :
-    x.1 ≫ G.translate t =
-      (G.mul s x (GoodReductionJacobian.schemeHomOverComp s (Category.comp_id s) t)).1 := by
+    x.val ≫ G.translate t =
+      (G.mul s x (GoodReductionJacobian.schemeHomOverComp s (Category.comp_id s) t)).val := by
   let u : SchemeHomOver f f :=
     GoodReductionJacobian.schemeHomOverComp f (Category.comp_id f) t
-  have hx : GoodReductionJacobian.schemeHomOverComp x.1 x.2
+  have hx : GoodReductionJacobian.schemeHomOverComp x.val x.property
       (idPoint : SchemeHomOver f f) = x :=
-    Subtype.ext (Category.comp_id x.1)
-  have hu : GoodReductionJacobian.schemeHomOverComp x.1 x.2 u =
+    Subtype.ext (Category.comp_id x.val)
+  have hu : GoodReductionJacobian.schemeHomOverComp x.val x.property u =
       GoodReductionJacobian.schemeHomOverComp s (Category.comp_id s) t := by
     apply Subtype.ext
-    change x.1 ≫ (f ≫ t.1) = s ≫ t.1
-    rw [← Category.assoc, x.2]
-  have h := G.mul_natural f s x.1 x.2 idPoint u
+    change x.val ≫ (f ≫ t.val) = s ≫ t.val
+    rw [← Category.assoc, x.property]
+  have h := G.mul_natural f s x.val x.property idPoint u
   rw [hx, hu] at h
   exact congrArg Subtype.val h
 
@@ -68,9 +66,9 @@ theorem translate_comp_translate
   rw [G.point_comp_translate f ⟨G.translate t, G.translate_over t⟩ u]
   change (G.mul f
       (G.mul f idPoint (GoodReductionJacobian.schemeHomOverComp f (Category.comp_id f) t))
-      (GoodReductionJacobian.schemeHomOverComp f (Category.comp_id f) u)).1 =
+      (GoodReductionJacobian.schemeHomOverComp f (Category.comp_id f) u)).val =
     (G.mul f idPoint
-      (GoodReductionJacobian.schemeHomOverComp f (Category.comp_id f) (G.mul (𝟙 _) t u))).1
+      (GoodReductionJacobian.schemeHomOverComp f (Category.comp_id f) (G.mul (𝟙 _) t u))).val
   rw [G.mul_assoc, G.mul_natural]
 
 /-- Translation is an actual scheme isomorphism, with inverse translation by
@@ -92,8 +90,8 @@ theorem translate_comp_schemeNsmul (hc : G.IsCommutative) (n : ℕ)
     GoodReductionJacobian.schemeHomOverComp f (Category.comp_id f) t
   have hu : G.nsmul f n u = G.one f :=
     G.isTorsionPoint_schemeHomOverComp (𝟙 _) f f (Category.comp_id f) n ht
-  change (G.mul f idPoint u).1 ≫ G.schemeNsmul n = _
-  rw [← nsmul_coe_eq_comp_schemeNsmul G n (G.mul f idPoint u)]
+  change (G.mul f idPoint u).val ≫ G.schemeNsmul n = _
+  rw [← G.nsmul_point_coe n (G.mul f idPoint u)]
   have hm := nsmul_mul G hc f n idPoint u
   rw [hm, hu, G.mul_one]
   rfl
@@ -124,8 +122,8 @@ theorem point_comp_multiplicationCoverTranslation (hc : G.IsCommutative) [CharZe
     (t : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) f)
     (ht : G.IsTorsionPoint (𝟙 _) (n : ℕ) t)
     {T : Scheme.{u}} (s : T ⟶ Spec (CommRingCat.of K)) (x : SchemeHomOver s f) :
-    x.1 ≫ (G.multiplicationCoverTranslation hc n t ht).asIso.hom.left =
-      (G.mul s x (GoodReductionJacobian.schemeHomOverComp s (Category.comp_id s) t)).1 :=
+    x.val ≫ (G.multiplicationCoverTranslation hc n t ht).asIso.hom.left =
+      (G.mul s x (GoodReductionJacobian.schemeHomOverComp s (Category.comp_id s) t)).val :=
   G.point_comp_translate s x t
 
 /-- The actual division point in any multiplication fibre whose original

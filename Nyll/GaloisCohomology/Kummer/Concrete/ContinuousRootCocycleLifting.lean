@@ -6,7 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.GaloisCohomology.Kummer.Concrete.ContinuousHilbert90
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.GaloisCohomology.Hilbert90
+
+public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.Profinite
 public import Nyll.GaloisCohomology.Kummer.Concrete.RootCharacters
 public import Nyll.GaloisCohomology.Topology.AlgebraicGaloisOrbits
 public import Mathlib.FieldTheory.IsSepClosed
@@ -43,7 +46,8 @@ theorem exists_mulCocycle_root_of_isLocallyConstant
     (hlc : IsLocallyConstant c) (m : ℕ) [NeZero (m : Ω)] :
     ∃ d : Gal(Ω/K) → Ωˣ, IsMulCocycle₁ d ∧ IsLocallyConstant d ∧
       ∀ σ : Gal(Ω/K), d σ ^ m = c σ := by
-  obtain ⟨β, hβ⟩ := noetherHilbert90_of_isLocallyConstant c hc hlc
+  obtain ⟨β, hβ⟩ :=
+    Stacks.GaloisCohomology.isMulCoboundary₁_of_isLocallyConstant_of_isMulCocycle₁ c hlc hc
   obtain ⟨γ, hγ⟩ := IsSepClosed.exists_pow_nat_eq (β : Ω) m
   have hm : m ≠ 0 := by
     intro h

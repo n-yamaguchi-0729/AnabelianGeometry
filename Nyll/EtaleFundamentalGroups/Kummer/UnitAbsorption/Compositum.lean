@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.RingTheory.Etale.ResidueFieldColimit
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.GaussLemma
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.Basic
@@ -136,9 +137,11 @@ theorem exists_finiteEtale_integralFactor_of_pow_eq_unit
   let p : B[X] := X ^ n - C (unit : B)
   have hpMonic : p.Monic :=
     Polynomial.monic_X_pow_sub_C (unit : B) hn.ne'
-  have hdeltaIntegral : IsIntegral B delta := by
-    refine ⟨p, hpMonic, ?_⟩
-    simp [p, hdelta, IsScalarTower.algebraMap_apply B L Omega]
+  have hpRoot : aeval delta p = 0 := by
+    unfold p
+    rw [aeval_sub, aeval_X_pow, aeval_C, IsScalarTower.algebraMap_apply B L Omega,
+      hdelta, sub_self]
+  have hdeltaIntegral : IsIntegral B delta := ⟨p, hpMonic, hpRoot⟩
   let q : B[X] := minpoly B delta
   have hqMonic : q.Monic := minpoly.monic hdeltaIntegral
   have hqMap : q.map (algebraMap B L) = minpoly L delta := by
@@ -146,8 +149,6 @@ theorem exists_finiteEtale_integralFactor_of_pow_eq_unit
     simpa [q] using
       (minpoly.isIntegrallyClosed_eq_field_fractions'
         (R := B) (S := Omega) L hdeltaIntegral)
-  have hpRoot : aeval delta p = 0 := by
-    simp [p, hdelta, IsScalarTower.algebraMap_apply B L Omega]
   have hpMapRoot :
       aeval delta (p.map (algebraMap B L)) = 0 := by
     simpa [aeval_map_algebraMap] using hpRoot
@@ -192,12 +193,9 @@ theorem exists_finiteEtale_integralFactor_of_pow_eq_unit
     rw [isUnit_iff_dvd_one]
     exact hqDerivativeDvd.trans
       (isUnit_iff_dvd_one.mp hpDerivativeUnit)
-  have hFormal : Algebra.FormallyEtale B A :=
-    formallyEtale_adjoinRoot_of_monic_of_isUnit_aeval_derivative
-      hqMonic hqDerivativeUnit
   have hEtale : Algebra.Etale B A :=
-    { formallyEtale := hFormal
-      finitePresentation := inferInstance }
+    Stacks.Etale.ResidueFieldColimit.etale_adjoinRoot hqMonic
+      (by rw [← AdjoinRoot.aeval_eq]; exact hqDerivativeUnit)
   have hFinite : Module.Finite B A := hqMonic.finite_adjoinRoot
   have hdeltaLIntegral : IsIntegral L delta :=
     hdeltaIntegral.tower_top
@@ -210,8 +208,8 @@ theorem exists_finiteEtale_integralFactor_of_pow_eq_unit
   have hFactorRoot :
       factorEquiv (AdjoinRoot.root (q.map (algebraMap B L))) =
         IntermediateField.AdjoinSimple.gen L delta := by
-    simp [factorEquiv, AdjoinRoot.algEquivOfEq_root,
-      IntermediateField.adjoinRootEquivAdjoin_apply_root]
+    simp only [AlgEquiv.trans_apply, AdjoinRoot.algEquivOfEq_root,
+      IntermediateField.adjoinRootEquivAdjoin_apply_root, factorEquiv]
   exact ⟨q, factorEquiv, hqMonic, hqMap, hqDvdOut, hEtale,
     hFinite, hFactorRoot⟩
 
@@ -274,12 +272,7 @@ theorem exists_finiteEtale_unitFactor_for_prescribed_uniformizerRoot
                             algebraMap target.valuationSubring
                               (AdjoinRoot q) pi := by
   let e := ramificationIndex base target
-  have he_ne : e ≠ 0 := by
-    simpa [e, ramificationIndex] using
-      (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero
-        (maximalIdeal_map_integerMap_ne_bot base target)
-        (IsLocalRing.maximalIdeal.isMaximal target.valuationSubring).isPrime
-        (maximalIdeal_map_integerMap_le base target))
+  have he_ne : e ≠ 0 := (dvfRamificationIndex_pos base target).ne'
   have he : 0 < e := Nat.pos_of_ne_zero he_ne
   have heBase : IsUnit (e : base.valuationSubring) := by
     apply (base.residue_ne_zero_iff_isUnit (e : base.valuationSubring)).mp
@@ -373,7 +366,7 @@ theorem exists_finiteEtale_unitFactor_for_prescribed_uniformizerRoot
             target.valuationSubring (AdjoinRoot q) varpi).symm
   have hRootInFactor :
       aeval rootInFactor (X ^ e - C varpi) = 0 := by
-    simp [hRootInFactorPow]
+    rw [aeval_sub, aeval_X_pow, aeval_C, hRootInFactorPow, sub_self]
   let radicalToUnitFactor :
       AdjoinRoot (X ^ e - C varpi) →ₐ[base.valuationSubring] AdjoinRoot q :=
     AdjoinRoot.liftAlgHom (X ^ e - C varpi)
@@ -452,12 +445,7 @@ theorem exists_finiteEtale_unitAbsorption_actualCompositum
                                       (X ^ n - C (varpi : K))) =
                                   IntermediateField.AdjoinSimple.gen K alpha := by
   intro n
-  have hn_ne : n ≠ 0 := by
-    simpa [n, ramificationIndex] using
-      (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero
-        (maximalIdeal_map_integerMap_ne_bot base target)
-        (IsLocalRing.maximalIdeal.isMaximal target.valuationSubring).isPrime
-        (maximalIdeal_map_integerMap_le base target))
+  have hn_ne : n ≠ 0 := (dvfRamificationIndex_pos base target).ne'
   have hn : 0 < n := Nat.pos_of_ne_zero hn_ne
   have hnBase : IsUnit (n : base.valuationSubring) := by
     apply (base.residue_ne_zero_iff_isUnit (n : base.valuationSubring)).mp

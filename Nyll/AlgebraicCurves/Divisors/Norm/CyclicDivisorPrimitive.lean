@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -135,7 +135,7 @@ theorem exists_cyclic_norm_divisor [IsGalois F L]
   obtain ⟨D, hD, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) u hu
   have hpush : pushforward F D = (N : ℤ) • E :=
     pushforward_div_of_isSeparable hu hD (fun v => by
-      rw [Finsupp.smul_apply, smul_eq_mul, hnorm])
+      rw [_root_.smul_apply, smul_eq_mul, hnorm])
   have hzero : pushforward F (D - (N : ℤ) • B) = 0 := by
     rw [map_sub, map_zsmul, hpush, hB, sub_self]
   obtain ⟨C, hC, _⟩ := exists_cyclic_smul_sub_of_pushforward_zero

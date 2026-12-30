@@ -122,11 +122,4 @@ def finiteFieldPointsEquivFrobeniusPowFixed
     apply Subtype.ext
     exact hq
 
-/-- The point equivalence uses the original extension-of-constants morphism. -/
-theorem finiteFieldPointsEquivFrobeniusPowFixed_apply
-    (X : Scheme.{u}) (c : X ⟶ Spec (.of k))
-    (p : SchemeHomOver (Spec.algebraMap k E) c) :
-    (finiteFieldPointsEquivFrobeniusPowFixed k E Ω m hm X c p).val.val =
-      Spec.algebraMap E Ω ≫ p.val := rfl
-
 end AlgebraicGeometry

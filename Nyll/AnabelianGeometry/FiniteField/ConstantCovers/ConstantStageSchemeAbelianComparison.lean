@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,7 +38,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
 attribute [local instance] GeometricallyIrreducible.geometricallyConnected
-  GeometricallyIntegral.comp_of_isOpenImmersion
+  constantStageBoundary_openGeometricallyIntegral
 
 /-- The full abelian map induced by the specified field-compatible scheme isomorphism. -/
 def genericSchemeIsoFieldSourceAbelianEquiv
@@ -203,9 +203,9 @@ variable
     arithmeticProjection sigma
       (arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)
         (U₁.genericExtensionMorphism Ω₁)) z)
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 local notation "eN" => constantStageMarkedEquiv k κ Ω₁ Ω₂ (j₁ ≫ c₁) (j₂ ≫ c₂) n sigma e he
@@ -1133,14 +1133,10 @@ theorem exists_constantStageSchemeIso_with_abelian :
       (sigma := sigma) (p := p) (hpSigma := hpSigma) (q := q) (hpq := hpq)
       (e := e) (he := he) (hhyperbolic₁ := hhyperbolic₁) (hhyperbolic₂ := hhyperbolic₂) := by
   delta constantStageSchemeIsoWithAbelianStatement
-  let _ : IsLocallyNoetherian X₁ :=
-    LocallyOfFiniteType.isLocallyNoetherian c₁
-  let _ : IsLocallyNoetherian X₂ :=
-    LocallyOfFiniteType.isLocallyNoetherian c₂
-  let _ : IsLocallyNoetherian U₁ :=
-    isLocallyNoetherian_of_isOpenImmersion j₁
-  let _ : IsLocallyNoetherian U₂ :=
-    isLocallyNoetherian_of_isOpenImmersion j₂
+  let _ : IsLocallyNoetherian X₁ := LocallyOfFiniteType.isLocallyNoetherian c₁
+  let _ : IsLocallyNoetherian X₂ := LocallyOfFiniteType.isLocallyNoetherian c₂
+  let _ : IsLocallyNoetherian U₁ := isLocallyNoetherian_of_isOpenImmersion j₁
+  let _ : IsLocallyNoetherian U₂ := isLocallyNoetherian_of_isOpenImmersion j₂
   let nativeAbelian := constantStageSchemeNativeAbelianEquiv
     (k := k) (κ := κ) (Ω₁ := Ω₁) (Ω₂ := Ω₂) (c₁ := c₁) (c₂ := c₂)
     (j₁ := j₁) (j₂ := j₂) (n := n) (sigma := sigma) (e := e) (he := he)
@@ -1264,15 +1260,10 @@ theorem exists_constantStageSchemeIso_with_abelian :
   let secondStageSourcePreimmersion : IsPreimmersion actualSource₂ :=
     constantDegreeStageGenericSource_isPreimmersion k κ Ω₂ (j₂ ≫ c₂) n
   have rayOrders (w : Place k L₁) (b : L₁) :
-      (stagePlaces w).ord (Φ b) = w.ord b := by
-    have h := reconstructedRayFunction_order
-      stageModulus₁ stageModulus₂ stagePlaces stageRay stageClosure stageDegree
-      hb₁ hb₂ hz₁ hz₂ b w
-    have hvalue : Φ b = reconstructedRayFunction
-        stageModulus₁ stageModulus₂ stagePlaces stageRay stageClosure stageDegree
-        hb₁ hb₂ hz₁ hz₂ b := congrArg (fun f : L₁ ≃* L₂ => f b) hΦ
-    rw [← hvalue] at h
-    exact h
+      (stagePlaces w).ord (Φ b) = w.ord b :=
+    (congrArg (stagePlaces w).ord (congrArg (fun f : L₁ ≃* L₂ => f b) hΦ)).trans
+      (reconstructedRayFunction_order stageModulus₁ stageModulus₂ stagePlaces
+        stageRay stageClosure stageDegree hb₁ hb₂ hz₁ hz₂ b w)
   have hord (x : closedPoints Y₁) (b : L₁) :
       (vE₂ (stageClosedPoints x)).ord (Φ b) = (vE₁ x).ord b := by
     exact constantStageSchemeClosedPointEquiv_order
@@ -1304,7 +1295,7 @@ theorem exists_constantStageSchemeIso_with_abelian :
     AnabelianGeometry.FunctionField.exists_genericSourceSchemeIso_of_place_order
       cE₁ jE₁ p₁ hp₁ cE₂ jE₂ p₂ hp₂ Φ stageClosedPoints hord hboundary
   refine ⟨τ, hτ, eC, u, heC, hclosed, hu, hsource, ?_⟩
-  have comparisonArgs0 :=
+  have compareClosedPoints :=
     constantStageSchemeNativeAbelianEquiv_eq_schemeIso_of_closedPoints
       (k := k) (κ := κ) (Ω₁ := Ω₁) (Ω₂ := Ω₂) (c₁ := c₁) (c₂ := c₂)
       (j₁ := j₁) (j₂ := j₂) (n := n)
@@ -1316,17 +1307,8 @@ theorem exists_constantStageSchemeIso_with_abelian :
       (secondOriginalFunctionField := secondOriginalFunctionField)
       (sigma := sigma) (p := p) (hpSigma := hpSigma) (q := q) (hpq := hpq)
       (e := e) (he := he) (hhyperbolic₁ := hhyperbolic₁) (hhyperbolic₂ := hhyperbolic₂)
-  have comparisonArgs1 := comparisonArgs0 Φ
-  have comparisonArgs2 := comparisonArgs1 τ
-  have comparisonArgs3 := comparisonArgs2 hτ
-  have comparisonArgs4 := comparisonArgs3 eC
-  have comparisonArgs5 := comparisonArgs4 u
-  have comparisonArgs6 := comparisonArgs5 hu
-  have comparisonArgs7 := comparisonArgs6 hclosed
-  have comparisonArgs8 := comparisonArgs7 hsource
-  have comparisonArgs9 := comparisonArgs8 a
-  have comparisonArgs10 := comparisonArgs9 ha
-  have suppliedComparison := comparisonArgs10
+  have compareModels := compareClosedPoints Φ τ hτ eC u
+  have suppliedComparison := compareModels hu hclosed hsource a ha
   dsimp (config := { zetaDelta := true, instances := true }) only
     [constantStageSchemeNativeAbelianEquivType] at suppliedComparison ⊢
   with_reducible_and_instances exact suppliedComparison

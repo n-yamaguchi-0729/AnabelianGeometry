@@ -34,7 +34,7 @@ principal-divisor sum. -/
 theorem HasModulus.classEvaluationZero_unitBoundary (ha : D.HasModulus a)
     (f : D.awayUnits) :
     ha.classEvaluationZero (D.unitBoundary (Additive.ofMul f)) =
-      principalEvaluation a (Additive.ofMul f.1) := by
+      principalEvaluation a (Additive.ofMul f.val) := by
   change ha.classEvaluationZero (D.mkZero (D.unitDivisor f)) = _
   rw [ha.classEvaluationZero_mk, Divisor.evaluation_eq_finsum, principalEvaluation_apply]
   apply finsum_congr
@@ -46,26 +46,26 @@ sum of local symbols at the full modulus. -/
 theorem HasModulus.classEvaluationZero_unitBoundary_eq_neg_sum (ha : D.HasModulus a)
     (f : D.awayUnits) :
     ha.classEvaluationZero (D.unitBoundary (Additive.ofMul f)) =
-      -∑ v ∈ D.support, ha.localSymbol v (Additive.ofMul f.1) := by
+      -∑ v ∈ D.support, ha.localSymbol v (Additive.ofMul f.val) := by
   classical
   have hsupp : Function.support (fun v : Place K F =>
-      ha.localSymbol v (Additive.ofMul f.1) - v.ord (f.1 : F) • a v) ⊆
+      ha.localSymbol v (Additive.ofMul f.val) - v.ord (f.val : F) • a v) ⊆
         (D.support : Set (Place K F)) := by
     intro v hv
     apply Finsupp.mem_support_iff.mpr
     intro hDv
     apply hv
-    change ha.localSymbol v (Additive.ofMul f.1) - v.ord (f.1 : F) • a v = 0
-    rw [ha.isLocalSymbol.2.1 v hDv f.1, sub_self]
+    change ha.localSymbol v (Additive.ofMul f.val) - v.ord (f.val : F) • a v = 0
+    rw [ha.isLocalSymbol.2.1 v hDv f.val, sub_self]
   have hsum : (∑ᶠ v : Place K F,
-      (ha.localSymbol v (Additive.ofMul f.1) - v.ord (f.1 : F) • a v)) =
-        ∑ v ∈ D.support, ha.localSymbol v (Additive.ofMul f.1) := by
+      (ha.localSymbol v (Additive.ofMul f.val) - v.ord (f.val : F) • a v)) =
+        ∑ v ∈ D.support, ha.localSymbol v (Additive.ofMul f.val) := by
     rw [finsum_eq_sum_of_support_subset _ hsupp]
     apply Finset.sum_congr rfl
     intro v hv
-    rw [f.2 v (Finsupp.mem_support_iff.mp hv), zero_zsmul, sub_zero]
-  rw [finsum_sub_distrib (ha.isLocalSymbol.finiteSupport f.1)
-      (principalEvaluation_finiteSupport a f.1), ha.isLocalSymbol.2.2,
+    rw [f.property v (Finsupp.mem_support_iff.mp hv), zero_zsmul, sub_zero]
+  rw [finsum_sub_distrib (ha.isLocalSymbol.finiteSupport f.val)
+      (principalEvaluation_finiteSupport a f.val), ha.isLocalSymbol.2.2,
     zero_sub] at hsum
   rw [ha.classEvaluationZero_unitBoundary, principalEvaluation_apply]
   exact (neg_eq_iff_eq_neg).mp hsum
@@ -75,15 +75,15 @@ local symbol, with the sign fixed by global reciprocity. -/
 theorem HasModulus.classEvaluationZero_isolated_unitBoundary
     (ha : D.HasModulus a) (f : D.awayUnits) (v : Place K F) (hv : D v ≠ 0)
     (hisolated : ∀ w : Place K F, D w ≠ 0 → w ≠ v →
-      w.CongruentOne (D w) (f.1 : F)) :
+      w.CongruentOne (D w) (f.val : F)) :
     ha.classEvaluationZero (D.unitBoundary (Additive.ofMul f)) =
-      -ha.localSymbol v (Additive.ofMul f.1) := by
+      -ha.localSymbol v (Additive.ofMul f.val) := by
   classical
   rw [ha.classEvaluationZero_unitBoundary_eq_neg_sum]
   congr 1
   apply Finset.sum_eq_single v
   · intro w hw hwv
-    exact ha.isLocalSymbol.1 w f.1 (hisolated w (Finsupp.mem_support_iff.mp hw) hwv)
+    exact ha.isLocalSymbol.1 w f.val (hisolated w (Finsupp.mem_support_iff.mp hw) hwv)
   · intro hnot
     exact (hnot (Finsupp.mem_support_iff.mpr hv)).elim
 

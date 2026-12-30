@@ -1,1034 +1,479 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_exists_d_eq_d_of_forall_d_mem_pow_of_isProper.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
-public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafConstructions
 public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteProper
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafDCompD
+public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafCoherence
 public import Nyll.SchemeTheory.Morphisms.AppLECongr
+public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ReesTensorNaturality
+public import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModuleBaseChange
 
 /-!
-# Ideal-power control of proper Čech coboundaries
+# Adic bounds on Čech coboundaries
 
-The Rees algebra and proper Čech finiteness give a uniform loss of ideal power when
-replacing a zero-cochain by one with the same coboundary.
+The affine base change squares of Stacks identify the polynomial charts. The image of the
+Rees projection in these coordinates is determined by the degree-one generators of the ideal.
+A filtration on cocycles then bounds the loss of precision of primitives.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
-
-open AlgebraicGeometry.Scheme.Hom (le_preimage_top)
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.ReesCechApproximation
-attribute [-instance]
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ
-attribute [-instance]
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.TopologicalSpace
-open _root_.AlgebraicGeometry
-open _root_.Polynomial
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Polynomial
+open AlgebraicGeometry.Scheme.Hom (opens_le_preimage_top)
+open Stacks.Cech (baseRingHom)
 
 universe u
 
-noncomputable section
+namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.ReesCechApproximation.SolKS
 
-namespace SolKS
+variable {A : Type u} [CommRing A] (I : Ideal A) {P : Scheme.{u}} (q : P ⟶ Spec (.of A))
 
-lemma preimage_iInf {X Y : Scheme.{u}} (f : X ⟶ Y) {ι : Type*} [Finite ι] (U : ι → Y.Opens) :
-    f ⁻¹ᵁ (⨅ j, U j) = ⨅ j, f ⁻¹ᵁ (U j) := by
-  classical
-  let : Fintype ι := Fintype.ofFinite ι
-  rw [← Finset.inf_univ_eq_iInf, ← Finset.inf_univ_eq_iInf]
-  induction (Finset.univ : Finset ι) using Finset.induction_on with
-  | empty => rfl
-  | insert a s ha ih => rw [Finset.inf_insert, Finset.inf_insert, Scheme.Hom.preimage_inf, ih]
+/-- Coefficients for the adic base change. -/
+abbrev Rr := ↥(reesAlgebra I)
+/-- The spectrum map of the Rees algebra. -/
+abbrev sA := Spec.map (CommRingCat.ofHom (algebraMap A (Rr I)))
+/-- Base change to the Rees algebra. -/
+abbrev P' := pullback q (sA I)
+/-- Projection to the original scheme. -/
+abbrev fst' := pullback.fst q (sA I)
+/-- Structure map of the Rees base change. -/
+abbrev π' := pullback.snd q (sA I)
 
-lemma appLE_congr_hom {Y Z : Scheme.{u}} {f g : Y ⟶ Z} (h : f = g) (U : Z.Opens) (V : Y.Opens)
-    (e : V ≤ f ⁻¹ᵁ U) (e' : V ≤ g ⁻¹ᵁ U) : f.appLE U V e = g.appLE U V e' :=
-  _root_.AlgebraicGeometry.Scheme.Hom.appLE_congr_hom h U V e e'
+/-- Further base change along the inclusion into the polynomial ring. -/
+abbrev sX := Spec.map (CommRingCat.ofHom (reesAlgebra I).val.toRingHom)
+/-- The further base change to the polynomial ring. -/
+abbrev P₁ := pullback (π' I q) (sX I)
+/-- Projection to the Rees base change. -/
+abbrev g := pullback.fst (π' I q) (sX I)
+/-- Composite projection to the original scheme. -/
+abbrev projection := g I q ≫ fst' I q
+/-- Projection to the polynomial base. -/
+abbrev coordinate := pullback.snd (π' I q) (sX I)
 
-section Setup
+scoped instance : IsAffineHom (fst' I q) :=
+  isAffineHom_isStableUnderBaseChange.of_isPullback (IsPullback.of_hasPullback q (sA I)).flip
+    (isAffineHom_of_isAffine _)
 
-variable {A : Type u} [CommRing A] (I : Ideal A) {P : Scheme.{u}} (q : P ⟶ Spec (CommRingCat.of A))
+scoped instance : IsAffineHom (g I q) :=
+  isAffineHom_isStableUnderBaseChange.of_isPullback (IsPullback.of_hasPullback (π' I q) (sX I)).flip
+    (isAffineHom_of_isAffine _)
 
-/-- The Rees algebra of the ideal, retained as a named coefficient ring. -/
-def Rr : Type u := ↥(reesAlgebra I)
+/-- The base ring map on an open set. -/
+abbrev alg (U : P.Opens) := (baseRingHom q U).hom
 
-scoped instance : CommRing (Rr I) := inferInstanceAs (CommRing ↥(reesAlgebra I))
-scoped instance : Algebra A (Rr I) := inferInstanceAs (Algebra A ↥(reesAlgebra I))
-scoped instance [IsNoetherianRing A] : IsNoetherianRing (Rr I) :=
-  inferInstanceAs (IsNoetherianRing ↥(reesAlgebra I))
-
-/-- The polynomial represented by an element of the Rees algebra. -/
-abbrev Rr.val (r : Rr I) : A[X] := (show ↥(reesAlgebra I) from r).1
-
-lemma Rr.coeff_mem (r : Rr I) (i : ℕ) : (Rr.val I r).coeff i ∈ I ^ i :=
-  (mem_reesAlgebra_iff _ _).mp (show ↥(reesAlgebra I) from r).2 i
-
-/-- View a polynomial satisfying the Rees coefficient conditions as an element of `Rr`. -/
-abbrev Rr.mk (p : A[X]) (hp : p ∈ reesAlgebra I) : Rr I := (show ↥(reesAlgebra I) from ⟨p, hp⟩)
-
-/-- The canonical inclusion of the Rees algebra into the polynomial ring. -/
-abbrev Rr.incl : Rr I →+* A[X] := (reesAlgebra I).val.toRingHom
-
-/-- The structure morphism from the spectrum of the Rees algebra to the base. -/
-abbrev sA : Spec (CommRingCat.of (Rr I)) ⟶ Spec (CommRingCat.of A) :=
-  Spec.map (CommRingCat.ofHom (algebraMap A (Rr I)))
-
-/-- The spectrum morphism induced by the inclusion of the Rees algebra. -/
-abbrev sX : Spec (CommRingCat.of A[X]) ⟶ Spec (CommRingCat.of (Rr I)) :=
-  Spec.map (CommRingCat.ofHom (Rr.incl I))
-
-/-- The base change of the proper scheme to the Rees algebra. -/
-abbrev P' : Scheme.{u} := pullback q (sA I)
-
-/-- The projection from the Rees base change to the original scheme. -/
-abbrev fst' : P' I q ⟶ P := pullback.fst q (sA I)
-
-/-- The structure morphism of the Rees base change. -/
-abbrev π' : P' I q ⟶ Spec (CommRingCat.of (Rr I)) := pullback.snd q (sA I)
-
-/-- The further base change from the Rees algebra to the polynomial ring. -/
-abbrev P₁ : Scheme.{u} := pullback (π' I q) (sX I)
-
-/-- The projection from the polynomial base change to the Rees base change. -/
-abbrev g : P₁ I q ⟶ P' I q := pullback.fst (π' I q) (sX I)
-
-/-- The structure morphism of the polynomial base change. -/
-abbrev snd₁ : P₁ I q ⟶ Spec (CommRingCat.of A[X]) := pullback.snd (π' I q) (sX I)
-
-/-- The composite projection from the polynomial base change to the original scheme. -/
-abbrev p₁ : P₁ I q ⟶ P := g I q ≫ fst' I q
-
-lemma sX_sA : sX I ≫ sA I = Spec.map (CommRingCat.ofHom (algebraMap A A[X])) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  rfl
-
-lemma isPullback_P' : IsPullback (fst' I q) (π' I q) q (sA I) := IsPullback.of_hasPullback _ _
-
-lemma isPullback_P₁ :
-    IsPullback (p₁ I q) (snd₁ I q) q (Spec.map (CommRingCat.ofHom (algebraMap A A[X]))) := by
-  rw [← sX_sA]
-  exact IsPullback.paste_horiz (IsPullback.of_hasPullback (π' I q) (sX I)) (isPullback_P' I q)
-
-scoped instance : IsAffineHom (g I q) := by
-  have hBase : MorphismProperty.IsStableUnderBaseChange (@IsAffineHom.{u}) :=
-    isAffineHom_isStableUnderBaseChange
-  exact MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsAffineHom.{u})
-    (self := hBase) (IsPullback.of_hasPullback (π' I q) (sX I)).flip
-    (isAffineHom_of_isAffine (sX I))
-scoped instance : IsAffineHom (fst' I q) := by
-  have hBase : MorphismProperty.IsStableUnderBaseChange (@IsAffineHom.{u}) :=
-    isAffineHom_isStableUnderBaseChange
-  exact MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsAffineHom.{u})
-    (self := hBase) (isPullback_P' I q).flip (isAffineHom_of_isAffine (sA I))
-
-/-- The base-ring action on sections over an open of the original scheme. -/
-def alg (U : P.Opens) : A →+* Γ(P, U) :=
-  ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫ q.appLE ⊤ U (le_preimage_top q U)).hom
-
-lemma alg_res {U V : P.Opens} (h : V ≤ U) (a : A) :
-    P.presheaf.map (homOfLE h).op (alg q U a) = alg q V a := by
-  simp only [alg, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
-
-/-- The section obtained by pulling back the polynomial variable. -/
-def T (W : (P₁ I q).Opens) : Γ(P₁ I q, W) :=
-  ((snd₁ I q).appLE ⊤ W (le_preimage_top (snd₁ I q) W)).hom
-    ((Scheme.ΓSpecIso (CommRingCat.of A[X])).inv.hom X)
-
-/-- Evaluate a polynomial in sections at the pulled-back polynomial variable. -/
-def θ (U : P.Opens) (W : (P₁ I q).Opens) (e : W ≤ p₁ I q ⁻¹ᵁ U) : Γ(P, U)[X] →+* Γ(P₁ I q, W) :=
-  eval₂RingHom ((p₁ I q).appLE U W e).hom (T I q W)
-
-lemma θ_C (U : P.Opens) (W : (P₁ I q).Opens) (e : W ≤ p₁ I q ⁻¹ᵁ U) (c : Γ(P, U)) :
-    θ I q U W e (C c) = ((p₁ I q).appLE U W e).hom c := by
-  exact Polynomial.eval₂_C _ _
-
-lemma θ_X (U : P.Opens) (W : (P₁ I q).Opens) (e : W ≤ p₁ I q ⁻¹ᵁ U) :
-    θ I q U W e X = T I q W := by
-  exact Polynomial.eval₂_X _ _
-
-lemma ΓSpecIso_inv_C (a : A) :
-    (Scheme.ΓSpecIso (CommRingCat.of A[X])).inv.hom (C a) =
-      ((Spec.map (CommRingCat.ofHom (algebraMap A A[X]))).appTop).hom
-        ((Scheme.ΓSpecIso (CommRingCat.of A)).inv.hom a) := by
-  have hn := Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap A A[X]))
-  have := congrArg (fun ψ : CommRingCat.of A ⟶ _ => ψ.hom a) hn
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, CommRingCat.hom_ofHom,
-    Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at this
-  exact this
-
-lemma θ_map (U : P.Opens) (W : (P₁ I q).Opens) (e : W ≤ p₁ I q ⁻¹ᵁ U) (r : A[X]) :
-    θ I q U W e (Polynomial.map (alg q U) r) =
-      ((snd₁ I q).appLE ⊤ W (le_preimage_top (snd₁ I q) W)).hom
-        ((Scheme.ΓSpecIso (CommRingCat.of A[X])).inv.hom r) := by
-  have key : ((θ I q U W e).comp (mapRingHom (alg q U))) =
-      ((snd₁ I q).appLE ⊤ W (le_preimage_top (snd₁ I q) W)).hom.comp
-        (Scheme.ΓSpecIso (CommRingCat.of A[X])).inv.hom := by
-    refine Polynomial.ringHom_ext (fun a => ?_) ?_
-    · simp only [RingHom.coe_comp, Function.comp_apply, coe_mapRingHom, map_C, θ_C]
-      have lhs : ((p₁ I q).appLE U W e).hom (alg q U a) =
-          ((p₁ I q ≫ q).appLE ⊤ W (le_preimage_top (p₁ I q ≫ q) W)).hom
-            ((Scheme.ΓSpecIso (CommRingCat.of A)).inv.hom a) := by
-        simp only [alg, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-        rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
-      have rhs : ((snd₁ I q).appLE ⊤ W (le_preimage_top (snd₁ I q) W)).hom
-            ((Scheme.ΓSpecIso (CommRingCat.of A[X])).inv.hom (C a)) =
-          ((snd₁ I q ≫ Spec.map (CommRingCat.ofHom (algebraMap A A[X]))).appLE ⊤ W
-            (le_preimage_top (snd₁ I q ≫ Spec.map (CommRingCat.ofHom (algebraMap A A[X]))) W)).hom
-            ((Scheme.ΓSpecIso (CommRingCat.of A)).inv.hom a) := by
-        rw [ΓSpecIso_inv_C, ← Scheme.Hom.appLE_top_eq_appTop,
-          ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
-      rw [lhs, rhs]
-      exact congrArg (fun φ => (CommRingCat.Hom.hom φ)
-          ((Scheme.ΓSpecIso (CommRingCat.of A)).inv.hom a))
-        (appLE_congr_hom (isPullback_P₁ I q).w ⊤ W _ _)
-    · simp only [RingHom.coe_comp, Function.comp_apply, coe_mapRingHom, map_X, θ_X, T]
-  exact congrArg (fun φ : A[X] →+* Γ(P₁ I q, W) => φ r) key
-
-lemma θ_res {U U' : P.Opens} {W W' : (P₁ I q).Opens} (e : W ≤ p₁ I q ⁻¹ᵁ U)
-    (e' : W' ≤ p₁ I q ⁻¹ᵁ U') (hU : U' ≤ U) (hW : W' ≤ W) (p : Γ(P, U)[X]) :
-    (P₁ I q).presheaf.map (homOfLE hW).op (θ I q U W e p) =
-      θ I q U' W' e' (Polynomial.map (P.presheaf.map (homOfLE hU).op).hom p) := by
-  have key : ((P₁ I q).presheaf.map (homOfLE hW).op).hom.comp (θ I q U W e) =
-      (θ I q U' W' e').comp (mapRingHom (P.presheaf.map (homOfLE hU).op).hom) := by
-    refine Polynomial.ringHom_ext (fun c => ?_) ?_
-    · simp only [RingHom.coe_comp, Function.comp_apply, coe_mapRingHom, map_C, θ_C]
-      rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, Scheme.Hom.appLE_map,
-        Scheme.Hom.map_appLE]
-    · simp only [RingHom.coe_comp, Function.comp_apply, coe_mapRingHom, map_X, θ_X, T]
-      rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
-  exact congrArg (fun φ : Γ(P, U)[X] →+* Γ(P₁ I q, W') => φ p) key
-
-lemma θ_bijective {U : P.Opens} (hU : IsAffineOpen U) {W : (P₁ I q).Opens}
-    (hW : W = p₁ I q ⁻¹ᵁ U ⊓ snd₁ I q ⁻¹ᵁ ⊤) :
-    Function.Bijective (θ I q U W (hW.le.trans inf_le_left)) := by
-  have H := isPullback_P₁ I q
-  have h1 := isIso_pushoutSection_of_isAffineOpen H (US := ⊤) (UT := ⊤) (UX := U)
-    (le_preimage_top (Spec.map (CommRingCat.ofHom (algebraMap A A[X]))) ⊤)
-    (le_preimage_top q U) hW (isAffineOpen_top _) (isAffineOpen_top _) hU
-  have hP := (isIso_pushoutSection_iff H (US := ⊤) (UT := ⊤) (UX := U)
-    (le_preimage_top (Spec.map (CommRingCat.ofHom (algebraMap A A[X]))) ⊤)
-    (le_preimage_top q U) hW).mp h1
-  let ΦC : Γ(P, U) ⟶ CommRingCat.of Γ(P, U)[X] := CommRingCat.ofHom C
-  let ΦX : Γ(Spec (CommRingCat.of A[X]), ⊤) ⟶ CommRingCat.of Γ(P, U)[X] :=
-    (Scheme.ΓSpecIso (CommRingCat.of A[X])).hom ≫ CommRingCat.ofHom (mapRingHom (alg q U))
-  have w : q.appLE ⊤ U (le_preimage_top q U) ≫ ΦC =
-      (Spec.map (CommRingCat.ofHom (algebraMap A A[X]))).appLE ⊤ ⊤
-        (le_preimage_top (Spec.map (CommRingCat.ofHom (algebraMap A A[X]))) ⊤) ≫ ΦX := by
-    refine CommRingCat.hom_ext (RingHom.ext fun x => ?_)
-    simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, ΦC, ΦX,
-      CommRingCat.hom_ofHom, coe_mapRingHom]
-    rw [Scheme.Hom.appLE_top_eq_appTop]
-    change C ((q.appLE ⊤ U (le_preimage_top q U)).hom x) = Polynomial.map (alg q U)
-      (((Spec.map (CommRingCat.ofHom (algebraMap A A[X]))).appTop ≫
-        (Scheme.ΓSpecIso (CommRingCat.of A[X])).hom).hom x)
-    rw [Scheme.ΓSpecIso_naturality]
-    simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, CommRingCat.hom_ofHom,
-      Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, map_C]
-    congr 1
-    simp only [alg, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-    rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, Iso.hom_inv_id_assoc]
-  let Φ : Γ(P₁ I q, W) ⟶ CommRingCat.of Γ(P, U)[X] := hP.desc ΦC ΦX w
-  have hΦl : (p₁ I q).appLE U W _ ≫ Φ = ΦC := hP.inl_desc _ _ _
-  have hΦr : (snd₁ I q).appLE ⊤ W _ ≫ Φ = ΦX := hP.inr_desc _ _ _
-  set θ' := θ I q U W (hW.le.trans inf_le_left)
-  have h1 : Φ.hom.comp θ' = RingHom.id _ := by
-    refine Polynomial.ringHom_ext (fun c => ?_) ?_
-    · simp only [RingHom.coe_comp, Function.comp_apply, θ', θ_C, RingHom.id_apply]
-      change (((p₁ I q).appLE U W _) ≫ Φ).hom c = C c
-      rw [hΦl]; rfl
-    · simp only [RingHom.coe_comp, Function.comp_apply, θ', θ_X, T, RingHom.id_apply]
-      change ((snd₁ I q).appLE ⊤ W _ ≫ Φ).hom _ = X
-      rw [hΦr]
-      change Polynomial.map (alg q U) (((Scheme.ΓSpecIso (CommRingCat.of A[X])).inv ≫
-        (Scheme.ΓSpecIso (CommRingCat.of A[X])).hom).hom X) = X
-      rw [Iso.inv_hom_id]
-      change Polynomial.map (alg q U) X = X
-      exact Polynomial.map_X (alg q U)
-  have h2 : Φ ≫ CommRingCat.ofHom θ' = 𝟙 _ := by
-    refine hP.hom_ext ?_ ?_
-    · rw [← Category.assoc, hΦl, Category.comp_id]
-      ext c
-      exact θ_C I q U W _ c
-    · rw [← Category.assoc, hΦr, Category.comp_id]
-      ext r
-      change θ' (Polynomial.map (alg q U) ((Scheme.ΓSpecIso (CommRingCat.of A[X])).hom.hom r)) = _
-      rw [θ_map]
-      congr 1
-      rw [← CommRingCat.comp_apply, Iso.hom_inv_id]; rfl
-  constructor
-  · intro x y hxy
-    have := congrArg Φ.hom hxy
-    rwa [← RingHom.comp_apply, ← RingHom.comp_apply, h1] at this
-  · intro z
-    refine ⟨Φ.hom z, ?_⟩
-    change (Φ ≫ CommRingCat.ofHom θ').hom z = z
-    rw [h2]; rfl
-
-lemma closure_eq_top {U : P.Opens} (hU : IsAffineOpen U) {W' : (P' I q).Opens}
-    (hW' : W' = fst' I q ⁻¹ᵁ U ⊓ π' I q ⁻¹ᵁ ⊤) :
-    Subring.closure (Set.range ((fst' I q).appLE U W' (hW'.le.trans inf_le_left)).hom ∪
-      Set.range ((π' I q).appLE ⊤ W' (le_preimage_top (π' I q) W')).hom) = ⊤ := by
-  have H := isPullback_P' I q
-  have h1 := isIso_pushoutSection_of_isAffineOpen H (US := ⊤) (UT := ⊤) (UX := U)
-      (le_preimage_top (sA I) ⊤) (le_preimage_top q U) hW'
-        (isAffineOpen_top _) (isAffineOpen_top _) hU
-  have hP := (isIso_pushoutSection_iff H (US := ⊤) (UT := ⊤) (UX := U)
-    (le_preimage_top (sA I) ⊤) (le_preimage_top q U) hW').mp h1
-  exact CommRingCat.closure_range_union_range_eq_top_of_isPushout hP
-
-/-- The Rees-algebra action on sections of the Rees base change. -/
-def algR (W' : (P' I q).Opens) : Rr I →+* Γ(P' I q, W') :=
-  ((Scheme.ΓSpecIso (CommRingCat.of (Rr I))).inv ≫ (π' I q).appLE ⊤ W'
-    (le_preimage_top (π' I q) W')).hom
-
-/-- The Rees-algebra action on sections of the polynomial base change. -/
-def algR₁ (W : (P₁ I q).Opens) : Rr I →+* Γ(P₁ I q, W) :=
-  ((Scheme.ΓSpecIso (CommRingCat.of (Rr I))).inv ≫ (g I q ≫ π' I q).appLE ⊤ W
-    (le_preimage_top (g I q ≫ π' I q) W)).hom
-
-lemma algR₁_eq_θ (U : P.Opens) (W : (P₁ I q).Opens) (e : W ≤ p₁ I q ⁻¹ᵁ U) (r : Rr I) :
-    algR₁ I q W r = θ I q U W e (Polynomial.map (alg q U) (Rr.val I r)) := by
-  rw [θ_map]
-  simp only [algR₁, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-  rw [appLE_congr_hom (pullback.condition (f := π' I q) (g := sX I)) ⊤ W _
-    (le_preimage_top (snd₁ I q ≫ sX I) W),
-    ← Scheme.Hom.appLE_comp_appLE (snd₁ I q) (sX I) ⊤ ⊤ W
-        (le_preimage_top (sX I) ⊤) (le_preimage_top (snd₁ I q) W),
-          CommRingCat.comp_apply, Scheme.Hom.appLE_top_eq_appTop]
-  congr 1
-  have hn := Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (Rr.incl I))
-  have := congrArg (fun ψ : CommRingCat.of (Rr I) ⟶ _ => ψ.hom r) hn
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply,
-    CommRingCat.hom_ofHom] at this
-  exact this.symm
-
-lemma g_appLE_algR (W' : (P' I q).Opens) (r : Rr I) :
-    ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom (algR I q W' r) = algR₁ I q (g I q ⁻¹ᵁ W') r := by
-  simp only [algR, algR₁, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
-
-lemma algR_res {W W' : (P' I q).Opens} (h : W ≤ W') (r : Rr I) :
-    (P' I q).presheaf.map (homOfLE h).op (algR I q W' r) = algR I q W r := by
-  simp only [algR, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
-
-lemma g_appLE_res {W W' : (P' I q).Opens} (h : W ≤ W') (x : Γ(P' I q, W')) :
-    (P₁ I q).presheaf.map (homOfLE ((g I q).preimage_mono h)).op
-        (((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom x) =
-      ((g I q).appLE W (g I q ⁻¹ᵁ W) le_rfl).hom ((P' I q).presheaf.map (homOfLE h).op x) := by
-  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, Scheme.Hom.appLE_map,
-    Scheme.Hom.map_appLE]
-
-/-- Pullback of structure sections along the polynomial base-change projection. -/
+/-- The section 1 induces the structural map on the two base changes. -/
 def φg : OModulePresheaf.Hom (OModulePresheaf.unit (π' I q))
-    (OModulePresheaf.pushforwardUnit (π' I q) (g I q)) where
-  app W' :=
-    { toFun := fun x => ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom x
-      map_add' := fun x y => map_add _ x y
-      map_smul' := fun r x => by
-        change ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom
-            (algR I q W' r * (show Γ(P' I q, W') from x)) =
-          algR₁ I q (g I q ⁻¹ᵁ W') r * ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom x
-        rw [map_mul, g_appLE_algR] }
-  app_smul W' a x := by
-    change ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom (a * (show Γ(P' I q, W') from x)) =
-      ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom a *
-        ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom x
-    exact map_mul _ a x
-  naturality {W W'} h := by
-    refine LinearMap.ext fun x => ?_
-    exact (g_appLE_res I q h x).symm
+    (OModulePresheaf.pushforwardUnit (π' I q) (g I q)) :=
+  OModulePresheaf.scalarAction _ (fun U => (1 : Γ(P₁ I q, g I q ⁻¹ᵁ U))) fun {_ _} h =>
+    map_one ((P₁ I q).presheaf.map (homOfLE ((g I q).preimage_mono h)).op).hom
 
-lemma φg_app (W' : (P' I q).Opens) (x : Γ(P' I q, W')) :
-    (φg I q).app W' x = ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom x := rfl
+theorem φg_app (U : (P' I q).Opens) (x : Γ(P' I q, U)) :
+    (φg I q).app U x = ((g I q).appLE U (g I q ⁻¹ᵁ U) le_rfl).hom x :=
+  mul_one (((g I q).appLE U (g I q ⁻¹ᵁ U) le_rfl).hom x)
 
-/-- The image presheaf of sections pulled back from the Rees base change. -/
-abbrev F' : OModulePresheaf (π' I q) := OModulePresheaf.im (φg I q)
+/-- Image presheaf of the structural map. -/
+abbrev F' := OModulePresheaf.im (φg I q)
 
-/-- The section of the polynomial base change underlying an image-presheaf section. -/
-abbrev F'val {W' : (P' I q).Opens} (y : (F' I q).obj W') : Γ(P₁ I q, g I q ⁻¹ᵁ W') := y.1
+/-- The underlying section on the polynomial base change. -/
+abbrev F'val {U : (P' I q).Opens} (x : (F' I q).obj U) : Γ(P₁ I q, g I q ⁻¹ᵁ U) :=
+  (OModulePresheaf.imCokerSES (φg I q)).inc.app U x
 
-lemma F'_exists {W' : (P' I q).Opens} (y : (F' I q).obj W') :
-    ∃ x, ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom x = F'val I q y :=
-  LinearMap.mem_range.mp y.2
+theorem F'_ext {U : (P' I q).Opens} {x y : (F' I q).obj U}
+    (h : F'val I q x = F'val I q y) : x = y :=
+  (OModulePresheaf.imCokerSES (φg I q)).injective U h
 
-lemma mem_F'_iff (W' : (P' I q).Opens)
-    (y : (OModulePresheaf.pushforwardUnit (π' I q) (g I q)).obj W') :
-    y ∈ LinearMap.range ((φg I q).app W') ↔
-      ∃ x, ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom x = (show Γ(P₁ I q, g I q ⁻¹ᵁ W') from y) :=
-  LinearMap.mem_range
+theorem F'_res_val {W U : (P' I q).Opens} (h : W ≤ U) (x : (F' I q).obj U) :
+    F'val I q ((F' I q).res h x) =
+      (P₁ I q).presheaf.map (homOfLE ((g I q).preimage_mono h)).op (F'val I q x) :=
+  (OModulePresheaf.imCokerSES (φg I q)).inc.naturality_apply h x
 
-lemma F'_res_val {W W' : (P' I q).Opens} (h : W ≤ W') (y : (F' I q).obj W') :
-    F'val I q ((F' I q).res h y) =
-      (P₁ I q).presheaf.map (homOfLE ((g I q).preimage_mono h)).op (F'val I q y) := rfl
+/-- Sections of the affine line commute with extension of the coefficient ring. -/
+theorem polynomialSquare {S : CommRingCat.{u}} (f : CommRingCat.of A ⟶ S) :
+    IsPushout f (CommRingCat.ofHom (algebraMap A A[X])) (CommRingCat.ofHom (C : S →+* S[X]))
+      (CommRingCat.ofHom (mapRingHom f.hom)) := by
+  let b := CommRingCat.ofHom (algebraMap A A[X])
+  let c := CommRingCat.ofHom (C : S →+* S[X])
+  let d := CommRingCat.ofHom (mapRingHom f.hom)
+  have comm : f ≫ c = b ≫ d := by
+    refine CommRingCat.hom_ext (RingHom.ext fun a => ?_)
+    change C (f a) = Polynomial.map f.hom (C a)
+    rw [Polynomial.map_C]
+  let lift (t : PushoutCocone f b) : CommRingCat.of S[X] ⟶ t.pt :=
+    CommRingCat.ofHom (eval₂RingHom t.inl.hom (t.inr X))
+  refine IsPushout.of_isColimit (PushoutCocone.IsColimit.mk comm lift ?_ ?_ ?_)
+  · intro t
+    exact CommRingCat.hom_ext (RingHom.ext fun x => Polynomial.eval₂_C _ _)
+  · intro t
+    refine CommRingCat.hom_ext (Polynomial.ringHom_ext (fun a => ?_) ?_)
+    · change eval₂ t.inl.hom (t.inr X) (Polynomial.map f.hom (C a)) = t.inr (C a)
+      rw [Polynomial.map_C, Polynomial.eval₂_C]
+      exact congrArg (fun k : CommRingCat.of A ⟶ t.pt => k a) t.condition
+    · change eval₂ t.inl.hom (t.inr X) (Polynomial.map f.hom X) = t.inr X
+      rw [Polynomial.map_X, Polynomial.eval₂_X]
+  · intro t m hm hn
+    refine CommRingCat.hom_ext (Polynomial.ringHom_ext (fun a => ?_) ?_)
+    · exact (congrArg (fun k : S ⟶ t.pt => k a) hm).trans (Polynomial.eval₂_C _ _).symm
+    · have he : m (Polynomial.map f.hom X) = t.inr X :=
+        congrArg (fun k : CommRingCat.of A[X] ⟶ t.pt => k X) hn
+      rw [Polynomial.map_X] at he
+      exact he.trans (Polynomial.eval₂_X _ _).symm
 
-lemma F'_smul_val (W' : (P' I q).Opens) (a : Γ(P' I q, W')) (y : (F' I q).obj W') :
-    F'val I q (a • y) = ((g I q).appLE W' (g I q ⁻¹ᵁ W') le_rfl).hom a * F'val I q y := rfl
+private theorem pushoutOver {B : Type u} [CommRing B] (f : A →+* B)
+    {Y : Scheme.{u}} (r : Y ⟶ Spec (.of B)) (p : Y ⟶ P)
+    (h : IsPullback p r q (Spec.map (CommRingCat.ofHom f))) {U : P.Opens} (hU : IsAffineOpen U)
+    {W : Y.Opens} (e : W = p ⁻¹ᵁ U) :
+    IsPushout (baseRingHom q U) (CommRingCat.ofHom f) (p.appLE U W e.le) (baseRingHom r W) := by
+  subst W
+  rw [Scheme.Hom.appLE_eq_app]
+  exact Stacks.Cech.isPushout_baseRingHom f q r p h hU
 
-lemma F'_rsmul_val (W' : (P' I q).Opens) (r : Rr I) (y : (F' I q).obj W') :
-    F'val I q (r • y) = algR₁ I q (g I q ⁻¹ᵁ W') r * F'val I q y := rfl
+/-- The polynomial range of any compatible map from the pushout is the extended Rees algebra. -/
+private theorem polynomialRange {S T : CommRingCat.{u}} (f : CommRingCat.of A ⟶ S)
+    (a : S ⟶ T) (b : CommRingCat.of (Rr I) ⟶ T)
+    (sq : IsPushout f (CommRingCat.ofHom (algebraMap A (Rr I))) a b)
+    (u : T →+* S[X]) (ha : ∀ x, u (a x) = C x)
+    (hb : ∀ r : Rr I, u (b r) = Polynomial.map f.hom r.val) :
+    u.range = (reesAlgebra (I.map f.hom)).toSubring := by
+  let image : Subalgebra S S[X] :=
+    { u.range with
+      algebraMap_mem' := fun x => ⟨a x, ha x⟩ }
+  have generated : reesAlgebra (I.map f.hom) ≤ image := by
+    rw [← adjoin_monomial_eq_reesAlgebra, Algebra.adjoin_le_iff]
+    change Submodule.map (monomial 1 : S →ₗ[S] S[X])
+      (Submodule.span S (f.hom '' (I : Set A))) ≤ image.toSubmodule
+    rw [Submodule.map_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+    let r : Rr I := ⟨monomial 1 x, reesAlgebra.monomial_mem.mpr (by rw [pow_one]; exact hx)⟩
+    exact ⟨b r, (hb r).trans (Polynomial.map_monomial _)⟩
+  refine le_antisymm ?_ (fun _ h => generated h)
+  have all : (⊤ : Subring T) ≤ (reesAlgebra (I.map f.hom)).toSubring.comap u := by
+    rw [← CommRingCat.closure_range_union_range_eq_top_of_isPushout sq, Subring.closure_le]
+    rintro _ (⟨x, rfl⟩ | ⟨r, rfl⟩)
+    · change u (a x) ∈ reesAlgebra (I.map f.hom)
+      rw [ha]
+      exact (reesAlgebra (I.map f.hom)).algebraMap_mem x
+    · change u (b r) ∈ reesAlgebra (I.map f.hom)
+      rw [hb]
+      exact (ReesTensorCoefficients.reesMap f.hom I r).property
+  rintro _ ⟨x, rfl⟩
+  exact all (Subring.mem_top x)
 
-lemma F'_add_val (W' : (P' I q).Opens) (y y' : (F' I q).obj W') :
-    F'val I q (y + y') = F'val I q y + F'val I q y' := rfl
+lemma isCoherent_F' : (F' I q).IsCoherent :=
+  OModulePresheaf.isCoherent_im (φg I q) (OModulePresheaf.isCoherent_unit _)
 
-lemma F'_zero_val (W' : (P' I q).Opens) : F'val I q (0 : (F' I q).obj W') = 0 := rfl
-
-lemma F'_ext {W' : (P' I q).Opens} {y y' : (F' I q).obj W'} (h : F'val I q y = F'val I q y') :
-    y = y' := Subtype.ext h
-
-lemma isCoherent_F' : (F' I q).IsCoherent := fun U => by
-  have : Module.Finite Γ(P' I q, U.1) ((OModulePresheaf.unit (π' I q)).obj U.1) :=
-    inferInstanceAs (Module.Finite Γ(P' I q, U.1) Γ(P' I q, U.1))
-  exact Module.Finite.of_surjective ((OModulePresheaf.kerImSES (φg I q)).proj.appSections U.1)
-    ((OModulePresheaf.kerImSES (φg I q)).surjective U.1)
-
-lemma res_eq_zero_iff_of_eq {X : Scheme.{u}} {W V₁ V₂ : X.Opens} (h : V₁ = V₂) (e₁ : V₁ ≤ W)
-    (e₂ : V₂ ≤ W) (s : Γ(X, W)) :
-    X.presheaf.map (homOfLE e₁).op s = 0 ↔ X.presheaf.map (homOfLE e₂).op s = 0 := by
-  subst h; rfl
-
-lemma isQuasicoherent_F' : (F' I q).IsQuasicoherent := by
-  intro U f
-  have hle : (P' I q).basicOpen f ≤ U.1 := (P' I q).basicOpen_le f
-  constructor
-  · intro x
-    obtain ⟨a', ha'⟩ := F'_exists I q x
-    have := U.2.isLocalization_basicOpen f
-    obtain ⟨⟨a₀, ⟨_, n, rfl⟩⟩, h⟩ := IsLocalization.surj (Submonoid.powers f) a'
-    let a₀' : (OModulePresheaf.unit (π' I q)).obj U.1 := a₀
-    let y : (F' I q).obj U.1 := ⟨(φg I q).app U.1 a₀', ⟨a₀', rfl⟩⟩
-    refine ⟨n, y, F'_ext I q ?_⟩
-    rw [F'_res_val, F'_smul_val, ← ha']
-    change (P₁ I q).presheaf.map (homOfLE ((g I q).preimage_mono hle)).op
-        (((g I q).appLE U.1 (g I q ⁻¹ᵁ U.1) le_rfl).hom a₀) = _
-    dsimp only at h
-    rw [mul_comm] at h
-    change ((P' I q).presheaf.map (homOfLE hle).op).hom (f ^ n) * a' =
-      ((P' I q).presheaf.map (homOfLE hle).op).hom a₀ at h
-    rw [← map_mul, h, g_appLE_res]
-  · intro y hy
-    obtain ⟨x, hx⟩ := F'_exists I q y
-    have h0 : (P₁ I q).presheaf.map (homOfLE ((g I q).preimage_mono hle)).op (F'val I q y) = 0 :=
-      congrArg Subtype.val hy
-    set f₁ : Γ(P₁ I q, g I q ⁻¹ᵁ U.1) := ((g I q).appLE U.1 (g I q ⁻¹ᵁ U.1) le_rfl).hom f with hf₁
-    have hopen : g I q ⁻¹ᵁ (P' I q).basicOpen f = (P₁ I q).basicOpen f₁ := by
-      rw [Scheme.preimage_basicOpen, hf₁, Scheme.Hom.appLE_eq_app]
-    rw [res_eq_zero_iff_of_eq hopen _ ((P₁ I q).basicOpen_le f₁)] at h0
-    have := (U.2.preimage (g I q)).isLocalization_basicOpen f₁
-    have h0' : algebraMap Γ(P₁ I q, g I q ⁻¹ᵁ U.1) Γ(P₁ I q, (P₁ I q).basicOpen f₁)
-        (F'val I q y) = 0 := by
-      rw [RingHom.algebraMap_toAlgebra]; exact h0
-    obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalization.map_eq_zero_iff (Submonoid.powers f₁) _ _).mp h0'
-    refine ⟨n, F'_ext I q ?_⟩
-    rw [F'_smul_val, map_pow]
-    exact hn
+lemma isQuasicoherent_F' : (F' I q).IsQuasicoherent :=
+  OModulePresheaf.isQuasicoherent_im (φg I q) (OModulePresheaf.isQuasicoherent_unit _)
+    (OModulePresheaf.isQuasicoherent_pushforward (g I q) (OModulePresheaf.unit _)
+      (OModulePresheaf.isQuasicoherent_unit _))
 
 variable (K : P.OrderedAffineCover)
 
-/-- The ordered affine cover obtained by pulling back the original cover. -/
-def K' : (P' I q).OrderedAffineCover where
-  ι := K.ι
-  U i := fst' I q ⁻¹ᵁ K.U i
-  isAffineOpen i := (K.isAffineOpen i).preimage _
-  iSup_eq_top := Scheme.Hom.iSup_preimage_eq_top _ K.iSup_eq_top
+variable [IsSeparated q]
 
-/-- Identify cover indices by retaining their increasing tuples under base change. -/
-def indexEquiv {i : ℕ} : K.Idx i ≃ (K' I q K).Idx i where
-  toFun s := ⟨s.1, s.2⟩
-  invFun s := ⟨s.1, s.2⟩
-  left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
+/-- Intersection of the lifted cover on the Rees base change. -/
+abbrev chart {i : ℕ} (s : K.Idx i) := (K.preimage (fst' I q)).inter s
+/-- The corresponding open on the polynomial base change. -/
+abbrev overChart {i : ℕ} (s : K.Idx i) := g I q ⁻¹ᵁ chart I q K s
+/-- Restriction of functions along the composite projection. -/
+abbrev leftMap {i : ℕ} (s : K.Idx i) :=
+  (projection I q).appLE (K.inter s) (overChart I q K s)
+    (by rw [Scheme.Hom.comp_preimage]; exact (g I q).preimage_mono (K.preimage_inter
+      (fst' I q) s).le)
 
-lemma indexEquiv_face {i : ℕ} (s : K.Idx (i + 1)) (j : Fin (i + 2)) :
-    (K' I q K).face (indexEquiv I q K s) j = indexEquiv I q K (K.face s j) := rfl
+theorem square {i : ℕ} (s : K.Idx i) :
+    IsPushout (baseRingHom q (K.inter s)) (CommRingCat.ofHom (algebraMap A A[X]))
+      (leftMap I q K s) (baseRingHom (coordinate I q) (overChart I q K s)) := by
+  have cart : IsPullback (projection I q) (coordinate I q) q
+      (Spec.map (CommRingCat.ofHom (algebraMap A A[X]))) := by
+    have eq : Spec.map (CommRingCat.ofHom (algebraMap A A[X])) = sX I ≫ sA I := by
+      rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      rfl
+    rw [eq]
+    exact (IsPullback.of_hasPullback (π' I q) (sX I)).paste_horiz (IsPullback.of_hasPullback _ _)
+  have eq : overChart I q K s = projection I q ⁻¹ᵁ K.inter s := by
+    unfold overChart chart projection
+    rw [Scheme.Hom.comp_preimage, K.preimage_inter (fst' I q) s]
+  exact pushoutOver q (algebraMap A A[X]) (coordinate I q) (projection I q) cart
+    (Stacks.Cech.inter_isAffineOpen q K.U K.isAffineOpen s.val) eq
 
-lemma K'_inter_le_inter_face {i : ℕ} (s : K.Idx (i + 1)) (j : Fin (i + 2)) :
-    (K' I q K).inter (indexEquiv I q K s) ≤
-      (K' I q K).inter (indexEquiv I q K (K.face s j)) := by
-  rw [← indexEquiv_face]
-  exact (K' I q K).inter_le_inter_face (indexEquiv I q K s) j
+/-- Identify sections on the lifted chart with polynomials. -/
+def chartIso {i : ℕ} (s : K.Idx i) :
+    Γ(P₁ I q, overChart I q K s) ≅ CommRingCat.of Γ(P, K.inter s)[X] :=
+  (square I q K s).isoIsPushout _ _ (polynomialSquare (baseRingHom q (K.inter s)))
 
-lemma K'_inter {i : ℕ} (s : K.Idx i) :
-    (K' I q K).inter (indexEquiv I q K s) = fst' I q ⁻¹ᵁ K.inter s :=
-  (preimage_iInf (fst' I q) fun j => K.U (s.1 j)).symm
-
-lemma hW' {i : ℕ} (s : K.Idx i) :
-    (K' I q K).inter (indexEquiv I q K s) = fst' I q ⁻¹ᵁ K.inter s ⊓ π' I q ⁻¹ᵁ ⊤ := by
-  rw [K'_inter, Scheme.Hom.preimage_top, inf_top_eq]
-
-lemma hW {i : ℕ} (s : K.Idx i) :
-    g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s) = p₁ I q ⁻¹ᵁ K.inter s ⊓ snd₁ I q ⁻¹ᵁ ⊤ := by
-  rw [K'_inter, Scheme.Hom.preimage_top, inf_top_eq, Scheme.Hom.comp_preimage]
-
-lemma e_s {i : ℕ} (s : K.Idx i) :
-    g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s) ≤ p₁ I q ⁻¹ᵁ K.inter s :=
-  (hW I q K s).le.trans inf_le_left
-
-lemma e'_s {i : ℕ} (s : K.Idx i) : (K' I q K).inter (indexEquiv I q K s) ≤ fst' I q ⁻¹ᵁ K.inter s :=
-  (hW' I q K s).le.trans inf_le_left
-
-/-- Evaluate the differential with indices and restriction modules transported together. -/
-lemma d_reindex_apply (i : ℕ) (z : (F' I q).cochain (K' I q K) i)
-    (s : K.Idx (i + 1)) :
-    (F' I q).d (K' I q K) i z (indexEquiv I q K s) =
-      ∑ j : Fin (i + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-        (F' I q).res (K'_inter_le_inter_face I q K s j)
-          (z (indexEquiv I q K (K.face s j))) :=
-  (F' I q).d_apply (K' I q K) i z (indexEquiv I q K s)
-
-end Setup
-
-section Cochains
-
-variable {A : Type u} [CommRing A] (I : Ideal A) {P : Scheme.{u}} (q : P ⟶ Spec (CommRingCat.of A))
-  [IsSeparated q] (K : P.OrderedAffineCover)
-
-include q in
-lemma haff {i : ℕ} (s : K.Idx i) : IsAffineOpen (K.inter s) := K.isAffineOpen_inter q s
-
-/-- Identify sections on a polynomial base change with polynomials in affine sections. -/
+/-- Identify sections on a polynomial chart by comparing two pushout squares. -/
 def ΦC {i : ℕ} (s : K.Idx i) :
-    Γ(P₁ I q, g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) ≃+* Γ(P, K.inter s)[X] :=
-  (RingEquiv.ofBijective (θ I q (K.inter s)
-      (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) (e_s I q K s))
-    (θ_bijective I q (haff q K s) (hW I q K s))).symm
+    Γ(P₁ I q, g I q ⁻¹ᵁ (K.preimage (fst' I q)).inter s) ≃+* Γ(P, K.inter s)[X] :=
+  (chartIso I q K s).commRingCatIsoToRingEquiv
 
-lemma ΦC_θ {i : ℕ} (s : K.Idx i) (p : Γ(P, K.inter s)[X]) :
-    ΦC I q K s (θ I q (K.inter s)
-      (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) (e_s I q K s) p) = p :=
-  (RingEquiv.ofBijective _ (θ_bijective I q (haff q K s) (hW I q K s))).symm_apply_apply p
+private theorem onLeft {i : ℕ} (s : K.Idx i) :
+    leftMap I q K s ≫ (chartIso I q K s).hom =
+      CommRingCat.ofHom (C : Γ(P, K.inter s) →+* Γ(P, K.inter s)[X]) :=
+  IsPushout.inl_isoIsPushout_hom _ _ (square I q K s) (polynomialSquare _)
 
-lemma θ_ΦC {i : ℕ} (s : K.Idx i) (v : Γ(P₁ I q, g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s))) :
-    θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s))
-      (e_s I q K s) (ΦC I q K s v) = v :=
-  (RingEquiv.ofBijective _ (θ_bijective I q (haff q K s) (hW I q K s))).apply_symm_apply v
+private theorem onRight {i : ℕ} (s : K.Idx i) :
+    baseRingHom (coordinate I q) (overChart I q K s) ≫ (chartIso I q K s).hom =
+      CommRingCat.ofHom (mapRingHom (alg q (K.inter s))) :=
+  IsPushout.inr_isoIsPushout_hom _ _ (square I q K s) (polynomialSquare _)
 
-lemma ΦC_res {i : ℕ} (s : K.Idx (i + 1)) (j : Fin (i + 2))
-    (v : Γ(P₁ I q, g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K (K.face s j)))) :
+private theorem commuteSquare {A B C D E F : CommRingCat.{u}}
+    (a : A ⟶ C) (b : B ⟶ D) (r : A ⟶ B) (r' : C ⟶ D)
+    (f : C ⟶ E) (g : D ⟶ F) (t : E ⟶ F) (i : A ⟶ E) (j : B ⟶ F)
+    (h : a ≫ r' = r ≫ b) (ha : a ≫ f = i) (hb : b ≫ g = j) (e : r ≫ j = i ≫ t) :
+    a ≫ r' ≫ g = a ≫ f ≫ t := by
+  rw [← Category.assoc, h, Category.assoc, hb, ← Category.assoc, ha, e]
+
+theorem ΦC_res {i : ℕ} (s : K.Idx (i + 1)) (j : Fin (i + 2))
+    (v : Γ(P₁ I q, g I q ⁻¹ᵁ (K.preimage (fst' I q)).inter (K.face s j))) :
     ΦC I q K s ((P₁ I q).presheaf.map
-        (homOfLE ((g I q).preimage_mono (K'_inter_le_inter_face I q K s j))).op v) =
-      Polynomial.map (P.presheaf.map (homOfLE (K.inter_le_inter_face s j)).op).hom
+        (homOfLE ((g I q).preimage_mono
+          (CechCochains.inter_le_omit (K.preimage (fst' I q)).U s.val j))).op v) =
+      Polynomial.map (P.presheaf.map (homOfLE (CechCochains.inter_le_omit K.U s.val j)).op).hom
         (ΦC I q K (K.face s j) v) := by
-  have h := θ_res I q (e_s I q K (K.face s j)) (e_s I q K s) (K.inter_le_inter_face s j)
-    ((g I q).preimage_mono (K'_inter_le_inter_face I q K s j)) (ΦC I q K (K.face s j) v)
-  rw [θ_ΦC] at h
-  exact (congrArg (ΦC I q K s) h).trans (ΦC_θ I q K s _)
+  let t := K.face s j
+  let r := P.presheaf.map (homOfLE (CechCochains.inter_le_omit K.U s.val j)).op
+  let r' := (P₁ I q).presheaf.map
+    (homOfLE ((g I q).preimage_mono
+          (CechCochains.inter_le_omit (K.preimage (fst' I q)).U s.val j))).op
+  have natural : r' ≫ (chartIso I q K s).hom =
+      (chartIso I q K t).hom ≫ CommRingCat.ofHom (mapRingHom r.hom) := by
+    apply (square I q K t).hom_ext
+    · have eq : leftMap I q K t ≫ r' = r ≫ leftMap I q K s := by
+        unfold leftMap r r'
+        erw [Scheme.Hom.appLE_map, Scheme.Hom.map_appLE]
+        rfl
+      refine commuteSquare _ _ _ _ _ _ _ _ _ eq (onLeft I q K t) (onLeft I q K s) ?_
+      refine CommRingCat.hom_ext (RingHom.ext fun x => ?_)
+      change C (r x) = Polynomial.map r.hom (C x)
+      exact (Polynomial.map_C r.hom).symm
+    · refine commuteSquare _ _ (𝟙 _) _ _ _ _ _ _ ?_ (onRight I q K t) (onRight I q K s) ?_
+      · erw [Category.id_comp]
+        exact Stacks.Cech.baseRingHom_map (coordinate I q)
+          (homOfLE ((g I q).preimage_mono
+            (CechCochains.inter_le_omit (K.preimage (fst' I q)).U s.val j))).op
+      rw [Category.id_comp]
+      refine CommRingCat.hom_ext (RingHom.ext fun p => ?_)
+      change Polynomial.map (alg q (K.inter s)) p =
+        Polynomial.map r.hom (Polynomial.map (alg q (K.inter t)) p)
+      erw [Polynomial.map_map]
+      exact congrArg (fun k => Polynomial.map k p)
+        (congrArg CommRingCat.Hom.hom (Stacks.Cech.baseRingHom_map q
+          (homOfLE (CechCochains.inter_le_omit K.U s.val j)).op)).symm
+  exact congrArg (fun k : Γ(P₁ I q, overChart I q K t) ⟶
+    CommRingCat.of Γ(P, K.inter s)[X] => k v) natural
 
-lemma ΦC_algR₁ {i : ℕ} (s : K.Idx i) (r : Rr I) :
-    ΦC I q K s (algR₁ I q _ r) = Polynomial.map (alg q (K.inter s)) (Rr.val I r) := by
-  rw [algR₁_eq_θ I q (K.inter s) _ (e_s I q K s), ΦC_θ]
+theorem polynomial_projection_scalar {i : ℕ} (s : K.Idx i) (a : Γ(P, K.inter s)) :
+    ΦC I q K s ((g I q).app (chart I q K s)
+      ((fst' I q).appLE (K.inter s) (chart I q K s) (K.preimage_inter (fst' I q) s).le a)) =
+        C a := by
+  have eq : (fst' I q).appLE (K.inter s) (chart I q K s) (K.preimage_inter (fst' I q) s).le ≫
+      (g I q).app (chart I q K s) = leftMap I q K s := by
+    rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
+  exact congrArg (fun k : Γ(P, K.inter s) ⟶ CommRingCat.of Γ(P, K.inter s)[X] => k a)
+    ((congrArg (· ≫ (chartIso I q K s).hom) eq).trans (onLeft I q K s))
 
-/-- Extract one polynomial coefficient from a cochain of the image presheaf. -/
-def coeffC (i j : ℕ) (z : (F' I q).cochain (K' I q K) i) : (OModulePresheaf.unit q).cochain K i :=
-  fun s => (ΦC I q K s (F'val I q (z (indexEquiv I q K s)))).coeff j
+private theorem polynomial_projection_base {i : ℕ} (s : K.Idx i) (r : Rr I) :
+    ΦC I q K s ((g I q).app (chart I q K s) (baseRingHom (π' I q) (chart I q K s) r)) =
+      Polynomial.map (alg q (K.inter s)) r.val := by
+  have eq := Stacks.Cech.baseRingHom_comp_app (reesAlgebra I).val.toRingHom
+    (π' I q) (coordinate I q) (g I q) (IsPullback.of_hasPullback _ _) (chart I q K s)
+  have key := congrArg (· ≫ (chartIso I q K s).hom) eq
+  rw [Category.assoc, Category.assoc, onRight] at key
+  exact congrArg (fun k : CommRingCat.of (Rr I) ⟶ CommRingCat.of Γ(P, K.inter s)[X] => k r) key
 
-lemma coeffC_apply (i j : ℕ) (z : (F' I q).cochain (K' I q K) i) (s : K.Idx i) :
-    coeffC I q K i j z s = (ΦC I q K s (F'val I q (z (indexEquiv I q K s)))).coeff j := rfl
+/-- Polynomial coordinates characterize the image on each intersection. -/
+theorem polynomial_image_iff {i : ℕ} (s : K.Idx i) (p : Γ(P, K.inter s)[X]) :
+    p ∈ reesAlgebra (I.map (alg q (K.inter s))) ↔
+      ∃ x : (F' I q).obj (chart I q K s), ΦC I q K s (F'val I q x) = p := by
+  let W := chart I q K s
+  let a := (fst' I q).appLE (K.inter s) W (K.preimage_inter (fst' I q) s).le
+  let b := baseRingHom (π' I q) W
+  let u := (ΦC I q K s).toRingHom.comp ((g I q).app W).hom
+  have range := polynomialRange I (baseRingHom q (K.inter s)) a b
+    (pushoutOver q (algebraMap A (Rr I)) (π' I q) (fst' I q)
+      (IsPullback.of_hasPullback q (sA I)) (Stacks.Cech.inter_isAffineOpen q K.U K.isAffineOpen
+        s.val) (K.preimage_inter (fst' I q) s))
+    u (polynomial_projection_scalar I q K s) (polynomial_projection_base I q K s)
+  have formula (y : Γ(P' I q, W)) :
+      ΦC I q K s ((φg I q).app W y) = u y := by
+    rw [φg_app, Scheme.Hom.appLE_eq_app]
+    rfl
+  change p ∈ (reesAlgebra (I.map (alg q (K.inter s)))).toSubring ↔ _
+  rw [← range, RingHom.mem_range]
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨⟨(φg I q).app W y, y, rfl⟩, formula y⟩
+  · rintro ⟨x, hx⟩
+    obtain ⟨y, hy⟩ := LinearMap.mem_range.mp x.property
+    exact ⟨y, (formula y).symm.trans ((congrArg (ΦC I q K s) hy).trans hx)⟩
 
-lemma coeffC_add (i j : ℕ) (z z' : (F' I q).cochain (K' I q K) i) :
-    coeffC I q K i j (z + z') = coeffC I q K i j z + coeffC I q K i j z' := by
-  funext s
-  change (ΦC I q K s (F'val I q
-      (z (indexEquiv I q K s) + z' (indexEquiv I q K s)))).coeff j =
-    (ΦC I q K s (F'val I q (z (indexEquiv I q K s)))).coeff j +
-      (ΦC I q K s (F'val I q (z' (indexEquiv I q K s)))).coeff j
-  rw [F'_add_val, map_add, coeff_add]
+private def coefficient {i : ℕ} (s : K.Idx i) (j : ℕ) :
+    (F' I q).obj (chart I q K s) →+ Γ(P, K.inter s) :=
+  (lcoeff Γ(P, K.inter s) j).toAddMonoidHom.comp
+    ((ΦC I q K s).toRingHom.toAddMonoidHom.comp
+      ((OModulePresheaf.imCokerSES (φg I q)).inc.app (chart I q K s)).toAddMonoidHom)
 
-lemma coeffC_zero (i j : ℕ) : coeffC I q K i j 0 = 0 := by
-  funext s
-  change (ΦC I q K s (F'val I q (0 : (F' I q).obj _))).coeff j = 0
-  rw [F'_zero_val, map_zero, coeff_zero]
+private def coeffC (i j : ℕ) :
+    (F' I q).cochain (K.preimage (fst' I q)) i →+ (OModulePresheaf.unit q).cochain K i where
+  toFun z s := coefficient I q K s j (z s)
+  map_zero' := funext fun s => map_zero (coefficient I q K s j)
+  map_add' _ _ := funext fun s => map_add (coefficient I q K s j) _ _
 
-lemma coeffC_sub (i j : ℕ) (z z' : (F' I q).cochain (K' I q K) i) :
-    coeffC I q K i j (z - z') = coeffC I q K i j z - coeffC I q K i j z' := by
-  rw [eq_sub_iff_add_eq, ← coeffC_add, sub_add_cancel]
+private theorem coeffC_mem (i j : ℕ) (z : (F' I q).cochain (K.preimage (fst' I q)) i)
+  (s : K.Idx i) :
+    (show Γ(P, K.inter s) from coeffC I q K i j z s) ∈ Ideal.map (alg q (K.inter s)) (I ^ j) := by
+  rw [Ideal.map_pow]
+  let x := z s
+  have h := (polynomial_image_iff I q K s (ΦC I q K s (F'val I q x))).mpr ⟨x, rfl⟩
+  exact (mem_reesAlgebra_iff _ _).mp h j
 
-/-- The additive map forgetting membership in the image presheaf. -/
-def F'valHom (W' : (P' I q).Opens) : (F' I q).obj W' →+ Γ(P₁ I q, g I q ⁻¹ᵁ W') :=
-  { toFun := F'val I q, map_zero' := rfl, map_add' := fun _ _ => rfl }
-
-omit [IsSeparated q] in
-lemma F'valHom_apply (W' : (P' I q).Opens) (y : (F' I q).obj W') :
-    F'valHom I q W' y = F'val I q y := rfl
-
-lemma coeffC_d (i j : ℕ) (z : (F' I q).cochain (K' I q K) i) :
-    coeffC I q K (i + 1) j ((F' I q).d (K' I q K) i z) =
+private theorem coeffC_d (i j : ℕ) (z : (F' I q).cochain (K.preimage (fst' I q)) i) :
+    coeffC I q K (i + 1) j ((F' I q).d (K.preimage (fst' I q)) i z) =
       (OModulePresheaf.unit q).d K i (coeffC I q K i j z) := by
   funext s
-  rw [coeffC_apply, d_reindex_apply, OModulePresheaf.d_apply]
-  change _ = ∑ j' : Fin (i + 2), ((-1 : ℤ) ^ (j' : ℕ)) •
-    (P.presheaf.map (homOfLE (K.inter_le_inter_face s j')).op).hom
-      (coeffC I q K i j z (K.face s j'))
-  rw [← F'valHom_apply, map_sum, map_sum, ← lcoeff_apply, map_sum]
-  refine Finset.sum_congr rfl fun j' _ => ?_
-  rw [map_zsmul, map_zsmul, map_zsmul, lcoeff_apply, F'valHom_apply, F'_res_val, ΦC_res, coeff_map]
-  rfl
+  change coefficient I q K s j ((F' I q).d (K.preimage (fst' I q)) i z s) = _
+  erw [(F' I q).d_apply (K.preimage (fst' I q)) i z s, map_sum, OModulePresheaf.d_apply]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  erw [map_zsmul]
+  refine congrArg (((-1 : ℤ) ^ k.val) • ·) ?_
+  let x := z (K.face s k)
+  have h := ΦC_res I q K s k (F'val I q x)
+  exact (congrArg (fun p : Γ(P, K.inter s)[X] => p.coeff j) h).trans (Polynomial.coeff_map _ _)
 
-lemma coeffC_smul (i j : ℕ) (r : Rr I) (z : (F' I q).cochain (K' I q K) i) :
+private theorem coords_smul {i : ℕ} (s : K.Idx i) (r : Rr I)
+    (x : (F' I q).obj (chart I q K s)) :
+    ΦC I q K s (F'val I q (r • x)) =
+      Polynomial.map (alg q (K.inter s)) r.val * ΦC I q K s (F'val I q x) := by
+  let W := chart I q K s
+  have h : ((g I q).app W).hom ((baseRingHom (π' I q) W).hom r) =
+      (baseRingHom (g I q ≫ π' I q) (g I q ⁻¹ᵁ W)).hom r := by
+    rw [Scheme.Hom.app_eq_appLE]
+    exact OModulePresheaf.appLE_algebraMap (π := π' I q) (g I q) W r
+  change ΦC I q K s ((baseRingHom (g I q ≫ π' I q) (g I q ⁻¹ᵁ W)).hom r * F'val I q x) = _
+  rw [← h, map_mul, polynomial_projection_base]
+
+private theorem coeffC_smul (i j : ℕ) (r : Rr I) (z : (F' I q).cochain (K.preimage (fst' I q)) i) :
     coeffC I q K i j (r • z) =
-      ∑ x ∈ Finset.HasAntidiagonal.antidiagonal j,
-        ((Rr.val I r).coeff x.1) • coeffC I q K i x.2 z := by
+      ∑ t ∈ Finset.HasAntidiagonal.antidiagonal j, r.val.coeff t.1 • coeffC I q K i t.2 z := by
   funext s
-  rw [Finset.sum_apply, coeffC_apply, Pi.smul_apply, F'_rsmul_val, map_mul, ΦC_algR₁, coeff_mul]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [coeff_map]
-  rfl
+  rw [Finset.sum_apply]
+  let x := z s
+  change (ΦC I q K s (F'val I q (r • x))).coeff j = _
+  rw [coords_smul, coeff_mul]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  exact congrArg (· * (ΦC I q K s (F'val I q x)).coeff t.2) (Polynomial.coeff_map _ _)
 
-lemma coeffC_mem (i j : ℕ) (z : (F' I q).cochain (K' I q K) i) (s : K.Idx i) :
-    (show Γ(P, K.inter s) from coeffC I q K i j z s) ∈
-      Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-        q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom
-        (I ^ j) := by
-  obtain ⟨x, hx⟩ := F'_exists I q (z (indexEquiv I q K s))
-  rw [coeffC_apply, ← hx]
-  set J : Ideal Γ(P, K.inter s) := I.map (alg q (K.inter s)) with hJ
-  let S : Subring Γ(P' I q, (K' I q K).inter (indexEquiv I q K s)) :=
-    (reesAlgebra J).toSubring.comap
-      ((ΦC I q K s).toRingHom.comp
-        ((g I q).appLE ((K' I q K).inter (indexEquiv I q K s)) _ le_rfl).hom)
-  have hS : Subring.closure (Set.range ((fst' I q).appLE (K.inter s)
-      ((K' I q K).inter (indexEquiv I q K s))
-      (e'_s I q K s)).hom ∪ Set.range ((π' I q).appLE ⊤ ((K' I q K).inter (indexEquiv I q K s))
-        (le_preimage_top (π' I q) ((K' I q K).inter (indexEquiv I q K s)))).hom) ≤ S := by
-    rw [Subring.closure_le]
-    rintro _ (⟨c, rfl⟩ | ⟨r₀, rfl⟩)
-    · change ΦC I q K s (((g I q).appLE ((K' I q K).inter (indexEquiv I q K s)) _ le_rfl).hom
-        (((fst' I q).appLE (K.inter s) ((K' I q K).inter (indexEquiv I q K s))
-          (e'_s I q K s)).hom c)) ∈ reesAlgebra J
-      rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE, ← θ_C I q _ _ (e_s I q K s), ΦC_θ]
-      exact Subalgebra.algebraMap_mem (reesAlgebra J) c
-    · change ΦC I q K s (((g I q).appLE ((K' I q K).inter (indexEquiv I q K s)) _ le_rfl).hom
-        (((π' I q).appLE ⊤ ((K' I q K).inter (indexEquiv I q K s))
-          (le_preimage_top (π' I q) ((K' I q K).inter (indexEquiv I q K s)))).hom r₀)) ∈
-        reesAlgebra J
-      have hr₀ : r₀ = (Scheme.ΓSpecIso (CommRingCat.of (Rr I))).inv.hom
-          ((Scheme.ΓSpecIso (CommRingCat.of (Rr I))).hom.hom r₀) := by
-        rw [← CommRingCat.comp_apply, Iso.hom_inv_id]; rfl
-      rw [hr₀]
-      change ΦC I q K s (((g I q).appLE
-        ((K' I q K).inter (indexEquiv I q K s)) _ le_rfl).hom (algR I q _ _)) ∈ _
-      rw [g_appLE_algR, ΦC_algR₁]
-      intro n
-      rw [coeff_map, hJ, ← Ideal.map_pow]
-      exact Ideal.mem_map_of_mem _ (Rr.coeff_mem I _ n)
-  rw [closure_eq_top I q (haff q K s) (hW' I q K s)] at hS
-  have hxS : x ∈ S := hS (Subring.mem_top x)
-  have : ΦC I q K s (((g I q).appLE
-      ((K' I q K).inter (indexEquiv I q K s)) _ le_rfl).hom x) ∈ reesAlgebra J := hxS
-  have := (mem_reesAlgebra_iff _ _).mp this j
-  rwa [hJ, ← Ideal.map_pow] at this
-
-/-- Polynomials whose evaluations lift from sections of the Rees base change. -/
-def Sθ {i : ℕ} (s : K.Idx i) : Subring Γ(P, K.inter s)[X] :=
-  (((g I q).appLE ((K' I q K).inter (indexEquiv I q K s)) _ le_rfl).hom.range).comap
-    (θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) (e_s I q K s))
-
-omit [IsSeparated q] in
-lemma mem_range_of_mem_Sθ {i : ℕ} (s : K.Idx i) {p : Γ(P, K.inter s)[X]} (hp : p ∈ Sθ I q K s) :
-    (show (OModulePresheaf.pushforwardUnit (π' I q) (g I q)).obj
-      ((K' I q K).inter (indexEquiv I q K s)) from
-      θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) (e_s I q K s) p) ∈
-      LinearMap.range ((φg I q).app ((K' I q K).inter (indexEquiv I q K s))) :=
-  (mem_F'_iff I q _ _).mpr (RingHom.mem_range.mp (Subring.mem_comap.mp hp))
-
-omit [IsSeparated q] in
-lemma C_mem_Sθ {i : ℕ} (s : K.Idx i) (c : Γ(P, K.inter s)) : C c ∈ Sθ I q K s := by
-  refine Subring.mem_comap.mpr (RingHom.mem_range.mpr
-    ⟨((fst' I q).appLE (K.inter s)
-      ((K' I q K).inter (indexEquiv I q K s)) (e'_s I q K s)).hom c, ?_⟩)
-  rw [θ_C, ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
-
-omit [IsSeparated q] in
-lemma map_mem_Sθ {i : ℕ} (s : K.Idx i) (r : Rr I) :
-    Polynomial.map (alg q (K.inter s)) (Rr.val I r) ∈ Sθ I q K s := by
-  refine Subring.mem_comap.mpr (RingHom.mem_range.mpr ⟨algR I q _ r, ?_⟩)
-  rw [g_appLE_algR, algR₁_eq_θ I q (K.inter s) _ (e_s I q K s)]
-
-omit [IsSeparated q] in
-lemma monomial_mem_Sθ {i : ℕ} (s : K.Idx i) {k : ℕ} {x : Γ(P, K.inter s)}
-    (hx : x ∈ Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-      q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k)) :
-    monomial k x ∈ Sθ I q K s := by
-  change x ∈ Ideal.map (alg q (K.inter s)) (I ^ k) at hx
-  unfold Ideal.map at hx
-  induction hx using Submodule.span_induction with
-  | mem x h =>
-    obtain ⟨a, ha, rfl⟩ := h
-    have : monomial k (alg q (K.inter s) a) = Polynomial.map (alg q (K.inter s))
-        (Rr.val I (Rr.mk I (monomial k a) (reesAlgebra.monomial_mem.mpr ha))) :=
-      (Polynomial.map_monomial _).symm
-    rw [this]
-    exact map_mem_Sθ I q K s _
-  | zero => rw [map_zero]; exact Subring.zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact Subring.add_mem _ hx hy
-  | smul c x _ hx =>
-    rw [smul_eq_mul, ← C_mul_monomial]
-    exact Subring.mul_mem _ (C_mem_Sθ I q K s c) hx
-
-/-- Lift a cochain with coefficients in an ideal power to a homogeneous Rees cochain. -/
-def zC (i k : ℕ) (b : (OModulePresheaf.unit q).cochain K i)
-    (hb : ∀ s : K.Idx i, b s ∈ Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-      q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k)) :
-    (F' I q).cochain (K' I q K) i :=
-  fun t =>
-    let s : K.Idx i := (indexEquiv I q K).symm t
-    ⟨_, mem_range_of_mem_Sθ I q K s (monomial_mem_Sθ I q K s (hb s))⟩
-
-omit [IsSeparated q] in
-lemma F'val_zC (i k : ℕ) (b : (OModulePresheaf.unit q).cochain K i)
-    (hb : ∀ s : K.Idx i, b s ∈
-      Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-        q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k)) (s : K.Idx i) :
-    F'val I q (zC I q K i k b hb (indexEquiv I q K s)) =
-      θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s))
-        (e_s I q K s) (monomial k (b s)) := rfl
-
-lemma coeffC_zC (i k j : ℕ) (b : (OModulePresheaf.unit q).cochain K i)
-    (hb : ∀ s : K.Idx i, b s ∈
-      Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-        q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k)) :
-    coeffC I q K i j (zC I q K i k b hb) = if j = k then b else 0 := by
+private theorem homogeneous (k : ℕ) (b : (OModulePresheaf.unit q).cochain K 1)
+    (hb : ∀ s : K.Idx 1, b s ∈ Ideal.map (alg q (K.inter s)) (I ^ k)) :
+    ∃ z : (F' I q).cochain (K.preimage (fst' I q)) 1, ∀ j,
+      coeffC I q K 1 j z = if j = k then b else 0 := by
+  have each (s : K.Idx 1) := (polynomial_image_iff I q K s (monomial k (b s))).mp
+    (reesAlgebra.monomial_mem.mpr (by rw [← Ideal.map_pow]; exact hb s))
+  choose x hx using each
+  refine ⟨x, fun j => ?_⟩
   funext s
-  rw [coeffC_apply, F'val_zC, ΦC_θ]
-  let bs : Γ(P, K.inter s) := b s
-  by_cases hj : j = k
-  · have hcoef : (monomial k bs).coeff j = bs := by
-      rw [hj]
-      exact coeff_monomial_same k bs
-    have hite : (if j = k then b else 0) = b := ite_eq_left hj
-    exact hcoef.trans (congr_fun hite s).symm
-  · have hcoef : (monomial k bs).coeff j = 0 := coeff_monomial_of_ne bs hj
-    have hite : (if j = k then b else 0) = 0 := ite_eq_right hj
-    exact hcoef.trans (congr_fun hite s).symm
+  change (ΦC I q K s (F'val I q (x s))).coeff j = _
+  rw [hx]
+  split
+  next h => subst j; exact coeff_monomial_same _ _
+  next h => exact coeff_monomial_of_ne _ h
 
-omit [IsSeparated q] in
-lemma F'val_d_zC (i k : ℕ) (b : (OModulePresheaf.unit q).cochain K i)
-    (hb : ∀ s : K.Idx i, b s ∈
-      Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-        q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k)) (s : K.Idx (i + 1)) :
-    F'val I q ((F' I q).d (K' I q K) i (zC I q K i k b hb) (indexEquiv I q K s)) =
-      θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) (e_s I q K s)
-        (monomial k ((OModulePresheaf.unit q).d K i b s)) := by
-  rw [d_reindex_apply, OModulePresheaf.d_apply]
-  change _ = θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) (e_s I q K s)
-    (monomial k (∑ j : Fin (i + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-      (P.presheaf.map (homOfLE (K.inter_le_inter_face s j)).op).hom (b (K.face s j))))
-  rw [← F'valHom_apply, map_sum, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_zsmul, map_zsmul, map_zsmul, F'valHom_apply, F'_res_val, F'val_zC,
-    θ_res I q (e_s I q K (K.face s j)) (e_s I q K s) (K.inter_le_inter_face s j)]
-  let bs : Γ(P, K.inter (K.face s j)) := b (K.face s j)
-  let ρ : Γ(P, K.inter (K.face s j)) →+* Γ(P, K.inter s) :=
-    (P.presheaf.map (homOfLE (K.inter_le_inter_face s j)).op).hom
-  have hmap : Polynomial.map ρ (monomial k bs) = monomial k (ρ bs) :=
-    Polynomial.map_monomial ρ (n := k) (a := bs)
-  exact congrArg (fun p : Γ(P, K.inter s)[X] => ((-1 : ℤ) ^ (j : ℕ)) •
-    θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s)) (e_s I q K s) p) hmap
-
-omit [IsSeparated q] in
-lemma d_zC_eq_zero (i k : ℕ) (b : (OModulePresheaf.unit q).cochain K i)
-    (hb : ∀ s : K.Idx i, b s ∈
-      Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-        q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k))
-    (hdb : (OModulePresheaf.unit q).d K i b = 0) :
-    (F' I q).d (K' I q K) i (zC I q K i k b hb) = 0 := by
-  funext t
-  obtain ⟨s, rfl⟩ := (indexEquiv I q K).surjective t
+private theorem coeff_ext {i : ℕ} {x y : (F' I q).cochain (K.preimage (fst' I q)) i}
+    (h : ∀ j, coeffC I q K i j x = coeffC I q K i j y) : x = y := by
+  funext s
   apply F'_ext I q
-  rw [F'val_d_zC]
-  let dbs : Γ(P, K.inter s) := (OModulePresheaf.unit q).d K i b s
-  have hdbs : dbs = 0 := congr_fun hdb s
-  change θ I q (K.inter s) (g I q ⁻¹ᵁ (K' I q K).inter (indexEquiv I q K s))
-      (e_s I q K s) (monomial k dbs) =
-    F'val I q (0 : (F' I q).obj ((K' I q K).inter (indexEquiv I q K s)))
-  rw [hdbs, map_zero, map_zero, F'_zero_val]
+  apply (ΦC I q K s).injective
+  ext j
+  exact congrFun (h j) s
 
-end Cochains
+end AlgebraicCurves.Cohomology.Sheaves.Proofs.ReesCechApproximation.SolKS
+
+namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.ReesCechApproximation.SolKS
+
+/-- Stabilization lifts from a Noetherian quotient if the chain contains the kernel. -/
+private theorem stableQuotient {S X : Type u} [CommRing S] [AddCommGroup X] [Module S X]
+    (B : Submodule S X) [_root_.IsNoetherian S (X ⧸ B)]
+    (L : ℕ → Submodule S X) (mono : Monotone L) (bound : B ≤ L 0) :
+    ∃ c, ∀ k ≥ c, L k ≤ L c :=
+by
+  let f := B.mkQ
+  have ker : LinearMap.ker f ≤ L 0 := by
+    unfold f
+    rwa [Submodule.ker_mkQ]
+  let chain : ℕ →o Submodule S (X ⧸ B) :=
+    ⟨fun k => (L k).map f, fun _ _ h => Submodule.map_mono (mono h)⟩
+  obtain ⟨c, hc⟩ := (monotone_stabilizes_iff_noetherian (R := S) (M := X ⧸ B)).mpr
+    inferInstance chain
+  refine ⟨c, fun k hk x hx => ?_⟩
+  have mem : f x ∈ chain k := Submodule.mem_map.mpr ⟨x, hx, rfl⟩
+  rw [← hc k hk] at mem
+  obtain ⟨y, hy, he⟩ := Submodule.mem_map.mp mem
+  have diff : x - y ∈ LinearMap.ker f := LinearMap.mem_ker.mpr (by rw [map_sub, he, sub_self])
+  exact (sub_add_cancel x y) ▸ (L c).add_mem (mono (Nat.zero_le c) (ker diff)) hy
 
 section Main
 
-variable {A : Type u} [CommRing A] [IsNoetherianRing A] (I : Ideal A) {P : Scheme.{u}}
+variable {A : Type u} [CommRing A] (I : Ideal A) {P : Scheme.{u}}
   (q : P ⟶ Spec (CommRingCat.of A)) [IsProper q] (K : P.OrderedAffineCover)
 
-/-- The submodule of zero-cochains taking values in a fixed power of the base ideal. -/
-def IC (m : ℕ) : Submodule A ((OModulePresheaf.unit q).cochain K 0) where
-  carrier := {w | ∀ s, (show Γ(P, K.inter s) from w s) ∈
-    Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-      q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ m)}
-  add_mem' hw hw' s := Ideal.add_mem _ (hw s) (hw' s)
-  zero_mem' _ := Ideal.zero_mem _
-  smul_mem' a _ hw s := Ideal.mul_mem_left _ (alg q (K.inter s) a) (hw s)
+private abbrev allowed (m : ℕ) : Submodule A ((OModulePresheaf.unit q).cochain K 0) :=
+  Submodule.pi Set.univ fun s : K.Idx 0 =>
+    let := Scheme.TwoAffineOpenCover.algebraOfHom q (K.inter s)
+    (Ideal.map (alg q (K.inter s)) (I ^ m)).restrictScalars A
 
-omit [IsNoetherianRing A] [IsProper q] in
-lemma mem_IC {m : ℕ} (w : (OModulePresheaf.unit q).cochain K 0) :
-    w ∈ IC I q K m ↔ ∀ s, (show Γ(P, K.inter s) from w s) ∈
-      Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-        q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ m) := Iff.rfl
+private abbrev imageAt (m : ℕ) := (allowed I q K m).map ((OModulePresheaf.unit q).d K 0)
 
-omit [IsNoetherianRing A] [IsProper q] in
-lemma IC_anti {m m' : ℕ} (h : m ≤ m') : IC I q K m' ≤ IC I q K m := fun _ hw s =>
-  Ideal.map_mono (Ideal.pow_le_pow_right h) (hw s)
+omit [IsProper q] in
+private theorem weaker {m n : ℕ} (h : m ≤ n) : imageAt I q K n ≤ imageAt I q K m :=
+  Submodule.map_mono fun _ hx s hs =>
+    Ideal.map_mono (f := alg q (K.inter s)) (Ideal.pow_le_pow_right h) (hx s hs)
 
-omit [IsNoetherianRing A] [IsProper q] in
-lemma smul_mem_IC {a : A} {l m : ℕ} (ha : a ∈ I ^ l) {w : (OModulePresheaf.unit q).cochain K 0}
-    (hw : w ∈ IC I q K m) : a • w ∈ IC I q K (l + m) := by
-  intro s
-  change alg q (K.inter s) a * (show Γ(P, K.inter s) from w s) ∈
-    Ideal.map (alg q (K.inter s)) (I ^ (l + m))
-  rw [pow_add, Ideal.map_mul]
-  exact Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ ha) (hw s)
-
-/-- Coboundaries of zero-cochains whose values lie in the specified ideal power. -/
-abbrev Dg (m : ℕ) : Submodule A ((OModulePresheaf.unit q).cochain K 1) :=
-  (IC I q K m).map ((OModulePresheaf.unit q).d K 0)
-
-/-- One-cocycles of the image presheaf on the Rees base change. -/
-def Z1 : Submodule (Rr I) ((F' I q).cochain (K' I q K) (0 + 1)) :=
-  LinearMap.ker ((F' I q).d (K' I q K) (0 + 1))
-
-/-- One-coboundaries regarded as a submodule of the one-cocycles. -/
-def B1 : Submodule (Rr I) (Z1 I q K) :=
-  (LinearMap.range ((F' I q).d (K' I q K) 0)).comap (Z1 I q K).subtype
-
-omit [IsNoetherianRing A] [IsProper q] in
-lemma mem_Z1 (z : (F' I q).cochain (K' I q K) (0 + 1)) :
-    z ∈ Z1 I q K ↔ (F' I q).d (K' I q K) (0 + 1) z = 0 := LinearMap.mem_ker
-
-omit [IsNoetherianRing A] [IsProper q] in
-lemma mem_B1 (z : Z1 I q K) :
-    z ∈ B1 I q K ↔ ∃ w', (F' I q).d (K' I q K) 0 w' = z.1 := by
-  unfold B1; rw [Submodule.mem_comap]; exact LinearMap.mem_range
-
-/-- The first Čech cohomology module of the image presheaf. -/
-def M : Type u := Z1 I q K ⧸ B1 I q K
-
-scoped instance : AddCommGroup (M I q K) := Submodule.Quotient.addCommGroup _
-scoped instance : Module (Rr I) (M I q K) := Submodule.Quotient.module _
-
-scoped instance : Module.Finite (Rr I) (M I q K) :=
-  (AlgebraicGeometry.OModulePresheaf.cechFinite_of_isProper (F' I q) (isCoherent_F' I q)
-    (isQuasicoherent_F' I q) (K' I q K)).2 0
-
-scoped instance : _root_.IsNoetherian (Rr I) (M I q K) :=
-  isNoetherian_of_isNoetherianRing_of_finite (Rr I) (M I q K)
-
-/-- The cohomology class of a one-cocycle. -/
-def mkM (z : Z1 I q K) : M I q K := Submodule.Quotient.mk (p := B1 I q K) z
-
-omit [IsNoetherianRing A] [IsProper q] in
-lemma mkM_add (z z' : Z1 I q K) : mkM I q K (z + z') = mkM I q K z + mkM I q K z' := rfl
-omit [IsNoetherianRing A] [IsProper q] in
-lemma mkM_smul (r : Rr I) (z : Z1 I q K) : mkM I q K (r • z) = r • mkM I q K z := rfl
-omit [IsNoetherianRing A] [IsProper q] in
-lemma mkM_zero : mkM I q K 0 = 0 := rfl
-omit [IsNoetherianRing A] [IsProper q] in
-lemma mkM_eq_mkM {z z' : Z1 I q K} : mkM I q K z = mkM I q K z' ↔ z - z' ∈ B1 I q K :=
-  Submodule.Quotient.eq _
-
-/-- The homogeneous Rees cocycle attached to a coboundary in an ideal power. -/
-def zZ (k : ℕ) (b : (OModulePresheaf.unit q).cochain K 1)
-    (hb₁ : b ∈ LinearMap.range ((OModulePresheaf.unit q).d K 0))
-    (hb₂ : ∀ s : K.Idx 1, b s ∈ Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-      q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k)) : Z1 I q K :=
-  ⟨zC I q K 1 k b hb₂, (mem_Z1 I q K _).mpr (d_zC_eq_zero I q K 1 k b hb₂ (by
-    obtain ⟨w, rfl⟩ := hb₁
-    exact LinearMap.congr_fun (AlgebraicGeometry.OModulePresheaf.d_comp_d
-      (OModulePresheaf.unit q) K 0) w))⟩
-
-/-- The cohomology class attached to a coboundary in an ideal power. -/
-def cls (k : ℕ) (b : (OModulePresheaf.unit q).cochain K 1)
-    (hb₁ : b ∈ LinearMap.range ((OModulePresheaf.unit q).d K 0))
-    (hb₂ : ∀ s : K.Idx 1, b s ∈ Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-      q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ k)) : M I q K :=
-  mkM I q K (zZ I q K k b hb₁ hb₂)
-
-/-- Classes arising from ideal powers up to a specified degree. -/
-def gens (m : ℕ) : Set (M I q K) :=
-  {x | ∃ k, k ≤ m ∧ ∃ b hb₁ hb₂, x = cls I q K k b hb₁ hb₂}
-
-/-- The Rees submodule generated by classes through a specified degree. -/
-def N (m : ℕ) : Submodule (Rr I) (M I q K) := Submodule.span (Rr I) (gens I q K m)
-
-omit [IsNoetherianRing A] [IsProper q] in
-lemma N_mono : Monotone (N I q K) := fun _ _ h =>
-  Submodule.span_mono fun _ ⟨k, hk, b, hb₁, hb₂, hx⟩ => ⟨k, hk.trans h, b, hb₁, hb₂, hx⟩
-
-/-- A class has a representative whose coefficients are controlled coboundaries. -/
-def Good (c₀ : ℕ) (x : M I q K) : Prop :=
-  ∃ z : Z1 I q K, mkM I q K z = x ∧ ∀ j, coeffC I q K 1 j z.1 ∈ Dg I q K (j - c₀)
-
-omit [IsNoetherianRing A] in
-lemma good_of_mem (c₀ : ℕ) {x : M I q K} (hx : x ∈ N I q K c₀) : Good I q K c₀ x := by
-  unfold N at hx
-  induction hx using Submodule.span_induction with
-  | mem x h =>
-    obtain ⟨k, hk, b, hb₁, hb₂, rfl⟩ := h
-    refine ⟨zZ I q K k b hb₁ hb₂, rfl, fun j => ?_⟩
-    change coeffC I q K 1 j (zC I q K 1 k b hb₂) ∈ _
-    rw [coeffC_zC]
-    split_ifs with hj
-    · subst hj
-      obtain ⟨w, rfl⟩ := hb₁
-      refine Submodule.mem_map.mpr ⟨w, fun s => ?_, rfl⟩
-      rw [Nat.sub_eq_zero_of_le hk, pow_zero, Ideal.one_eq_top, Ideal.map_top]
-      trivial
-    · exact Submodule.zero_mem _
-  | zero =>
-    exact ⟨0, mkM_zero I q K, fun j => by
-      rw [Submodule.coe_zero, coeffC_zero]; exact Submodule.zero_mem _⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨z, rfl, hz⟩ := hx
-    obtain ⟨z', rfl, hz'⟩ := hy
-    refine ⟨z + z', mkM_add I q K z z', fun j => ?_⟩
-    rw [Submodule.coe_add, coeffC_add]
-    exact Submodule.add_mem _ (hz j) (hz' j)
-  | smul r x _ hx =>
-    obtain ⟨z, rfl, hz⟩ := hx
-    refine ⟨r • z, mkM_smul I q K r z, fun j => ?_⟩
+/-- In filtration level c, the degree j coefficient has a primitive in I^(j-c). -/
+private def filtration (c : ℕ) :
+    Submodule (Rr I) (LinearMap.ker ((F' I q).d (K.preimage (fst' I q)) 1)) where
+  carrier := {z | ∀ j, coeffC I q K 1 j z.val ∈ imageAt I q K (j - c)}
+  zero_mem' j := by
+    rw [Submodule.coe_zero, map_zero]
+    exact Submodule.zero_mem _
+  add_mem' := by
+    intro x y hx hy j
+    rw [Submodule.coe_add, map_add]
+    exact Submodule.add_mem _ (hx j) (hy j)
+  smul_mem' := by
+    intro r z hz j
     rw [Submodule.coe_smul, coeffC_smul]
-    refine Submodule.sum_mem _ fun x hx => ?_
-    obtain ⟨w, hw, hdw⟩ := Submodule.mem_map.mp (hz x.2)
-    rw [← hdw, ← LinearMap.map_smul]
-    refine Submodule.mem_map.mpr ⟨_, IC_anti I q K ?_ (smul_mem_IC I q K (Rr.coeff_mem I r x.1) hw),
-      rfl⟩
-    have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
-    omega
+    refine Submodule.sum_mem _ fun t ht => ?_
+    have deg := Finset.HasAntidiagonal.mem_antidiagonal.mp ht
+    obtain ⟨w, hw, eq⟩ := Submodule.mem_map.mp (hz t.2)
+    rw [← eq, ← LinearMap.map_smul]
+    refine weaker I q K (show j - c ≤ t.1 + (t.2 - c) by omega) ?_
+    refine Submodule.mem_map.mpr ⟨r.val.coeff t.1 • w, ?_, rfl⟩
+    intro s hs
+    change alg q (K.inter s) (r.val.coeff t.1) * (show Γ(P, K.inter s) from w s) ∈
+      Ideal.map (alg q (K.inter s)) (I ^ (t.1 + (t.2 - c)))
+    rw [pow_add, Ideal.map_mul]
+    exact Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ (r.property t.1)) (hw s hs)
 
-theorem main (n : ℕ) :
-    ∃ c : ℕ, ∀ w : (OModulePresheaf.unit q).cochain K 0,
-      (∀ s : K.Idx 1, (OModulePresheaf.unit q).d K 0 w s ∈
-        Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-          q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom
-          (I ^ (n + c))) →
-      ∃ w' : (OModulePresheaf.unit q).cochain K 0,
-        (∀ s : K.Idx 0, w' s ∈
-          Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-            q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom
-            (I ^ n)) ∧
-        (OModulePresheaf.unit q).d K 0 w' = (OModulePresheaf.unit q).d K 0 w := by
-  obtain ⟨c₀, hc₀⟩ := (monotone_stabilizes_iff_noetherian (R := Rr I) (M := M I q K)).mpr
-    inferInstance ⟨N I q K, N_mono I q K⟩
-  refine ⟨c₀, fun w hw => ?_⟩
-  set b := (OModulePresheaf.unit q).d K 0 w with hb
-  have hb₁ : b ∈ LinearMap.range ((OModulePresheaf.unit q).d K 0) := ⟨w, rfl⟩
-  have hmem : cls I q K (n + c₀) b hb₁ hw ∈ N I q K (n + c₀) :=
-    Submodule.subset_span ⟨n + c₀, le_rfl, b, hb₁, hw, rfl⟩
-  have hstab : N I q K c₀ = N I q K (n + c₀) := hc₀ (n + c₀) (Nat.le_add_left c₀ n)
-  rw [← hstab] at hmem
-  obtain ⟨z, hz, hgood⟩ := good_of_mem I q K c₀ hmem
-  have hdiff : zZ I q K (n + c₀) b hb₁ hw - z ∈ B1 I q K := (mkM_eq_mkM I q K).mp hz.symm
-  obtain ⟨w', hw'⟩ := (mem_B1 I q K _).mp hdiff
-  change (F' I q).d (K' I q K) 0 w' = zC I q K 1 (n + c₀) b hw - z.1 at hw'
-  have key := congrArg (coeffC I q K 1 (n + c₀)) hw'
-  rw [coeffC_d, coeffC_sub, coeffC_zC, ite_eq_left rfl] at key
-  obtain ⟨w₁, hw₁, hdw₁⟩ := Submodule.mem_map.mp (hgood (n + c₀))
-  rw [Nat.add_sub_cancel] at hw₁
-  refine ⟨w₁ + coeffC I q K 0 (n + c₀) w', fun s => ?_, ?_⟩
-  · have h2 := Ideal.map_mono (Ideal.pow_le_pow_right (Nat.le_add_right n c₀))
-      (coeffC_mem I q K 0 (n + c₀) w' s)
-    change (show Γ(P, K.inter s) from w₁ s) +
-        (show Γ(P, K.inter s) from coeffC I q K 0 (n + c₀) w' s) ∈
-      Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-        q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom (I ^ n)
-    exact Ideal.add_mem _ (hw₁ s) h2
-  · rw [map_add, hdw₁, key, add_sub_cancel]
+private theorem stable [IsNoetherianRing A] :
+    ∃ c, ∀ k ≥ c, filtration I q K k ≤ filtration I q K c := by
+  let G := F' I q
+  let L := K.preimage (fst' I q)
+  have : Module.Finite (Rr I) (G.HSucc L 0) :=
+    (G.cechFinite_of_isProper (isCoherent_F' I q) (isQuasicoherent_F' I q) L).2 0
+  have : _root_.IsNoetherian (Rr I) (G.HSucc L 0) :=
+    isNoetherian_of_isNoetherianRing_of_finite _ _
+  refine stableQuotient (LinearCech.boundaries (G.d L) 0)
+    (filtration I q K) (fun _ _ h _ hz j => weaker I q K (Nat.sub_le_sub_left h j) (hz j)) ?_
+  intro z hz j
+  obtain ⟨x, hx⟩ := LinearMap.mem_range.mp
+    (show z.val ∈ LinearMap.range (G.d L 0) from hz)
+  rw [← hx, coeffC_d, Nat.sub_zero]
+  exact Submodule.mem_map.mpr ⟨_, fun s _ => coeffC_mem I q K 0 j x s, rfl⟩
 
-end Main
-
-end SolKS
-
-open SolKS in
 theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_d_eq_d_of_forall_d_mem_pow_of_isProper
     {A : Type u} [CommRing A] [IsNoetherianRing A] (I : Ideal A)
     {P : Scheme.{u}} (q : P ⟶ Spec (CommRingCat.of A)) [IsProper q]
@@ -1036,121 +481,46 @@ theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_d_eq_d_of_forall_d_mem_p
     ∃ c : ℕ, ∀ w : (OModulePresheaf.unit q).cochain K 0,
       (∀ s : K.Idx 1, (OModulePresheaf.unit q).d K 0 w s ∈
         Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-          q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom
+          q.appLE ⊤ (K.inter s) (opens_le_preimage_top q (K.inter s))).hom
           (I ^ (n + c))) →
       ∃ w' : (OModulePresheaf.unit q).cochain K 0,
         (∀ s : K.Idx 0, w' s ∈
           Ideal.map ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
-            q.appLE ⊤ (K.inter s) (le_preimage_top q (K.inter s))).hom
+            q.appLE ⊤ (K.inter s) (opens_le_preimage_top q (K.inter s))).hom
             (I ^ n)) ∧
-        (OModulePresheaf.unit q).d K 0 w' = (OModulePresheaf.unit q).d K 0 w :=
-  SolKS.main I q K n
-end
-end AlgebraicCurves.Cohomology.Sheaves.Proofs.ReesCechApproximation
-end ProofImplementation
+        (OModulePresheaf.unit q).d K 0 w' = (OModulePresheaf.unit q).d K 0 w := by
+  obtain ⟨c, hc⟩ := stable I q K
+  refine ⟨c, fun w hw => ?_⟩
+  let b := (OModulePresheaf.unit q).d K 0 w
+  let k := n + c
+  obtain ⟨z, hz⟩ := homogeneous I q K k b hw
+  have closed : (F' I q).d (K.preimage (fst' I q)) 1 z = 0 := by
+    apply coeff_ext I q K
+    intro j
+    rw [map_zero, coeffC_d, hz]
+    split
+    · exact CechCochains.ordD_ordD K.U (OModulePresheaf.unit q).cechAb 0 w
+    · exact map_zero _
+  let cycle := (⟨z, LinearMap.mem_ker.mpr closed⟩ : LinearMap.ker ((F' I q).d (K.preimage
+    (fst' I q)) 1))
+  have entry : cycle ∈ filtration I q K k := by
+    intro j
+    change coeffC I q K 1 j z ∈ imageAt I q K (j - k)
+    rw [hz]
+    split
+    next eq =>
+      rw [eq, Nat.sub_self]
+      refine Submodule.mem_map.mpr ⟨w, fun s _ => ?_, rfl⟩
+      change (show Γ(P, K.inter s) from w s) ∈ Ideal.map (alg q (K.inter s)) (I ^ 0)
+      rw [pow_zero, Ideal.one_eq_top, Ideal.map_top]
+      exact Submodule.mem_top
+    next => exact Submodule.zero_mem _
+  have last : coeffC I q K 1 k z ∈ imageAt I q K (k - c) :=
+    hc k (Nat.le_add_left c n) entry k
+  rw [hz, ite_eq_left rfl, show k - c = n from Nat.add_sub_cancel n c] at last
+  obtain ⟨x, hx, hdx⟩ := Submodule.mem_map.mp last
+  exact ⟨x, fun s => hx s (Set.mem_univ _), hdx⟩
 
-attribute [-instance]
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-attribute [-instance]
-  ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj
-  AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj
-  AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj
-  AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-attribute [-simp]
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+end Main
+
+end AlgebraicCurves.Cohomology.Sheaves.Proofs.ReesCechApproximation.SolKS

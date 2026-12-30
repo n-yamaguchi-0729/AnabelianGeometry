@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameExactness
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameCharacter
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameOrder
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.SchemeTheory.RingTheory.Ramification.StabilizerLocalizationInertiaEquivalence
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RingTameQuotientCardinality
 public import Mathlib.GroupTheory.Index
@@ -42,7 +42,7 @@ theorem finiteIdealTameOrder_eq_card_quotient_wild
     finiteIdealTameOrder B G Q hQ =
       Nat.card (idealInertiaGroupObject B G Q ⧸ finiteIdealWildSubgroup B G Q hQ) := by
   let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   calc
     finiteIdealTameOrder B G Q hQ = Nat.card
         ((IsLocalRing.maximalIdeal (Localization.AtPrime Q)).inertia

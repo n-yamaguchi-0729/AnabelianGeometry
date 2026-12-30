@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -84,7 +84,7 @@ theorem rationalConfiguration_exists_functionFieldBoundaryPrime_parameter
   refine ⟨Q, hQ, ?_⟩
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hf : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hsurj : Function.Surjective (algebraMap (RatFunc κ) U.functionField) := et.surjective
   let E := AlgEquiv.extendScalarsHomOfSurjective (A := Ω) hsurj

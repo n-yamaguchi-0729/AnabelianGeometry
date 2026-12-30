@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,6 +63,9 @@ local instance : QuasiCompact (U₂.genericExtensionMorphism
     (SeparableClosure U₂.functionField) ≫ j₂) :=
   quasiCompact_of_noetherianSpace_source _
 
+local instance : QuasiSeparated (f₁) := QuasiSeparated.of_quasiSeparatedSpace _
+local instance : QuasiSeparated (f₂) := QuasiSeparated.of_quasiSeparatedSpace _
+
 local notation "R" => FunctionField.nativeFieldIsoGaloisEquiv Φ a ha
 
 include hu hsource ha in
@@ -104,8 +107,6 @@ theorem schemeIsoNormalization_sourceIso :
   exact (congrArg (fun q => q ≫ f₂) hspec).trans
     (schemeIsoNormalization_source j₁ j₂ u v hu Φ hsource a ha)
 
-variable [IsOpenImmersion j₁] [IsOpenImmersion j₂]
-
 /-- The absolute normalization isomorphism obtained from the original
 target isomorphism and the actual closure spectrum isomorphism. -/
 def schemeIsoGenericNormalizationIso : (f₁).normalization ≅ (f₂).normalization :=
@@ -144,6 +145,8 @@ theorem toNormalization_schemeIsoGenericNormalizationIso :
   have hspec : (Scheme.Spec.mapIso a.symm.toCommRingCatIso.op).hom =
       Spec.map (CommRingCat.ofHom a.symm.toRingHom) := rfl
   exact congrArg (fun q => q ≫ (f₂).toNormalization) hspec
+
+variable [IsOpenImmersion j₁] [IsOpenImmersion j₂]
 
 /-- The actual normalization points transform by the native Galois
 conjugation of the same closure extension. -/

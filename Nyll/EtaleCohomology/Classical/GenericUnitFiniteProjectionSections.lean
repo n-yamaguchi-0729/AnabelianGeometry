@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.EtaleCohomology.Classical.GenericUnitRationalSections
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
 public import Nyll.EtaleCohomology.Classical.SheafH0TerminalTransport
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.EtaleRestrictionSections
 public import Nyll.EtaleCohomology.Sites.ZariskiGlobalSections
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
@@ -33,9 +33,16 @@ function-field unit and native cohomology class.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (opensToEtaleTopIso)
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
@@ -51,7 +58,7 @@ private theorem finiteGenericUnitPushforward_top
         (op ((finiteEtaleInclusion X).obj Y))) :
     let GX := (etaleAbelianPushforward (X.fromSpecStalk (genericPoint X))).obj
       (etaleMultiplicativeGroupSheaf (Spec X.functionField))
-    let W := (zariskiToEtale Y.left).obj ⊤
+    let W := (opensToEtale Y.left).obj ⊤
     (etaleRestrictionFiniteGenericUnitPushforwardIso Y).hom.hom.app (op W)
         ((etaleRestrictionTopObjectSectionIso Y.hom GX).inv s) =
       rationalUnitDirectImageSection (Y.left.fromSpecStalk (genericPoint Y.left)) W
@@ -60,28 +67,28 @@ private theorem finiteGenericUnitPushforward_top
   let jX := X.fromSpecStalk (genericPoint X)
   let jY := Y.left.fromSpecStalk (genericPoint Y.left)
   let g := Spec.map (CommRingCat.ofHom
-    ((show Y.left ⟶ X from Y.hom).functionFieldMap
+    ((show Y.left ⟶ X from Y.hom).denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected Y)))
   have H : IsPullback jY g Y.hom jX := finiteEtaleGenericPointIsPullback Y
   have : Etale g := MorphismProperty.of_isPullback (P := @Etale) H Y.prop.toEtale
   let e := H.isoPullback
   let t := (etalePostcomposeTopObjectIso Y.hom).hom
-  let k := ((etaleBaseChange jX).map t).left
+  let k := ((smallEtaleBaseChange jX).map t).left
   let H' := (IsPullback.of_hasPullback W.hom jY).paste_vert H
   let c := H'.isoPullback.hom
   have ht : t.left = W.hom := by
-    change (zariskiToEtaleTopIso Y.left).hom.left ≫ 𝟙 Y.left = W.hom
-    exact (zariskiToEtaleTopIso Y.left).hom.w
+    change (opensToEtaleTopIso Y.left).hom.left ≫ 𝟙 Y.left = W.hom
+    exact (opensToEtaleTopIso Y.left).hom.w
   have hk : k ≫ pullback.fst Y.hom jX =
       pullback.fst (W.hom ≫ Y.hom) jX ≫ W.hom := by
     have h : k ≫ pullback.fst Y.hom jX =
         pullback.fst (W.hom ≫ Y.hom) jX ≫ t.left := by
-      dsimp only [k, etaleBaseChange]
+      dsimp only [k, Stacks.EtaleCohomology.smallEtaleBaseChange]
       exact pullback.lift_fst _ _ _
     exact h.trans (congrArg (fun z => pullback.fst (W.hom ≫ Y.hom) jX ≫ z) ht)
   have hk' : k ≫ pullback.snd Y.hom jX =
       pullback.snd (W.hom ≫ Y.hom) jX := by
-    dsimp only [k, etaleBaseChange]
+    dsimp only [k, Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_snd _ _ _
   have hc : c ≫ k = pullback.snd W.hom jY ≫ e.hom := by
     apply pullback.hom_ext
@@ -153,10 +160,10 @@ theorem finiteEtaleGenericUnitQuotientSectionsEquiv_projection
           (op ((finiteEtaleInclusion X).obj Y)) s) =
       Sheaf.H.map (etaleGenericUnitShortComplex Y.left).g 0
         ((genericPointUnitsH0Equiv Y.left).symm (finiteEtaleGenericUnitSectionsEquiv Y s)) := by
-  let W := (zariskiToEtale Y.left).obj ⊤
+  let W := (opensToEtale Y.left).obj ⊤
   let hT := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) Y.left
-  let hW : IsTerminal W := hT.ofIso (zariskiToEtaleTopIso Y.left).symm
+  let hW : IsTerminal W := isTerminal_opensToEtale_top Y.left
   let GX := (etaleGenericUnitShortComplex X).X₂
   let GY := (etaleGenericUnitShortComplex Y.left).X₂
   let QX := etaleGenericUnitQuotient X
@@ -173,7 +180,7 @@ theorem finiteEtaleGenericUnitQuotientSectionsEquiv_projection
           (rationalUnitDirectImageSection (Y.left.fromSpecStalk (genericPoint Y.left)) W)
           ((genericPointUnitsH0Equiv Y.left).apply_symm_apply
             (finiteEtaleGenericUnitSectionsEquiv Y s))))
-  have hnat : πX.hom.app (op ((etalePostcompose Y.hom).obj W))
+  have hnat : πX.hom.app (op ((smallEtaleCompose Y.hom).obj W))
       ((etaleRestrictionTopObjectSectionIso Y.hom GX).inv s) =
     (etaleRestrictionTopObjectSectionIso Y.hom QX).inv
       (πX.hom.app (op ((finiteEtaleInclusion X).obj Y)) s) :=
@@ -183,7 +190,7 @@ theorem finiteEtaleGenericUnitQuotientSectionsEquiv_projection
     (congrArg (fun z => z.hom.app (op W)) (etaleRestrictionFiniteGenericUnitQuotientIso_π Y))
     ((etaleRestrictionTopObjectSectionIso Y.hom GX).inv s)
   change (etaleRestrictionFiniteGenericUnitQuotientIso Y).hom.hom.app (op W)
-      (πX.hom.app (op ((etalePostcompose Y.hom).obj W))
+      (πX.hom.app (op ((smallEtaleCompose Y.hom).obj W))
         ((etaleRestrictionTopObjectSectionIso Y.hom GX).inv s)) =
     πY.hom.app (op W)
       ((etaleRestrictionFiniteGenericUnitPushforwardIso Y).hom.hom.app (op W)

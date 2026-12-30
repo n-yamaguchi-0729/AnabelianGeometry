@@ -43,7 +43,7 @@ variable {K : Type u} [Field K] [IsAlgClosed K] [CharZero K]
 
 /-- The actual multiplication transition preserves the distinguished unit fibre point. -/
 theorem multiplicationCoverTransition_unit (n m : ℕ+) :
-    (fiber (G.one (𝟙 (Spec (.of K)))).1).map (G.multiplicationCoverTransition hc n m)
+    (fiber (G.one (𝟙 (Spec (.of K)))).val).map (G.multiplicationCoverTransition hc n m)
       (G.multiplicationCoverUnit hc (n * m)) = G.multiplicationCoverUnit hc n := by
   apply (G.multiplicationCoverFiberEquivTorsion hc n).injective
   rw [G.multiplicationCoverFiberEquivTorsion_transition]
@@ -52,7 +52,7 @@ theorem multiplicationCoverTransition_unit (n m : ℕ+) :
 /-- Monodromy is compatible with the actual full Tate transition, without
 choosing independent identifications of the torsion levels. -/
 theorem multiplicationMonodromy_compatible (n m : ℕ+)
-    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) :
+    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) :
     ProCGroups.torsionTransition (G.AlgPoints hc K) n m
       (G.multiplicationMonodromy hc (n * m) g) = G.multiplicationMonodromy hc n g := by
   change ProCGroups.torsionTransition (G.AlgPoints hc K) n m
@@ -64,7 +64,7 @@ theorem multiplicationMonodromy_compatible (n m : ℕ+)
 
 /-- The actual compatible family of torsion points obtained by unit monodromy. -/
 def fundamentalGroupToFullTate
-    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) :
+    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) :
     ProCGroups.FullTateModule (G.AlgPoints hc K) :=
   ⟨fun n => G.multiplicationMonodromy hc n g,
     fun n m => G.multiplicationMonodromy_compatible hc n m g⟩
@@ -95,30 +95,30 @@ theorem fundamentalGroupToFullTate_surjective [GeometricallyConnected f] :
   classical
   have : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
   intro x
-  let P := π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)
+  let P := π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)
   let Z : ℕ+ → Set P := fun n =>
-    {g | G.multiplicationMonodromy hc n g = x.1 n}
+    {g | G.multiplicationMonodromy hc n g = x.val n}
   have hclosed : ∀ n, IsClosed (Z n) := fun n =>
     isClosed_eq (G.multiplicationMonodromy_continuous hc n) continuous_const
   have hfinite : ∀ s : Finset ℕ+, (⋂ n ∈ s, Z n).Nonempty := by
     intro s
     let N : ℕ+ := ∏ n ∈ s, n
-    obtain ⟨g, hg⟩ := G.multiplicationMonodromy_surjective hc N (x.1 N)
+    obtain ⟨g, hg⟩ := G.multiplicationMonodromy_surjective hc N (x.val N)
     refine ⟨g, Set.mem_iInter.mpr fun n => Set.mem_iInter.mpr fun hn => ?_⟩
     obtain ⟨m, hm⟩ := Finset.dvd_prod_of_mem (fun i : ℕ+ => i) hn
-    change G.multiplicationMonodromy hc n g = x.1 n
+    change G.multiplicationMonodromy hc n g = x.val n
     have hN : N = n * m := hm
     calc
       G.multiplicationMonodromy hc n g =
           ProCGroups.torsionTransition (G.AlgPoints hc K) n m
             (G.multiplicationMonodromy hc (n * m) g) :=
         (G.multiplicationMonodromy_compatible hc n m g).symm
-      _ = ProCGroups.torsionTransition (G.AlgPoints hc K) n m (x.1 (n * m)) := by
-        have hi : G.multiplicationMonodromy hc (n * m) g = x.1 (n * m) := by
+      _ = ProCGroups.torsionTransition (G.AlgPoints hc K) n m (x.val (n * m)) := by
+        have hi : G.multiplicationMonodromy hc (n * m) g = x.val (n * m) := by
           rw [← hN]
           exact hg
         exact congrArg (ProCGroups.torsionTransition (G.AlgPoints hc K) n m) hi
-      _ = x.1 n := x.2 n m
+      _ = x.val n := x.property n m
   obtain ⟨g, hg⟩ := CompactSpace.iInter_nonempty hclosed hfinite
   refine ⟨g, ?_⟩
   apply Subtype.ext

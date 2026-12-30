@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,28 +43,28 @@ private theorem restriction_at_composite_point_rooted
     {X Y : Scheme} (a : Y ⟶ X) (x : Spec (.of Ω) ⟶ Y)
     (y : Spec (.of Ω) ⟶ X) (h : x ≫ a = y)
     (c : X ⟶ Spec (.of k)) (n : ℕ) (WA : FiniteEtale X) (WG : FiniteEtale Y)
-    [MulAction (rootsOfUnity n κ) ((fiber x).obj WG)]
+    [MulAction (_root_.rootsOfUnity n κ) ((fiber x).obj WG)]
     (b : Ω) (ρ : κ →+* Ω)
     (e : (fiber y).obj WA ≃ {z : Ω // z ^ n = b})
-    (H : ∃ t : Torsor (rootsOfUnity n κ) ((fiber y).obj WA),
+    (H : ∃ t : Torsor (_root_.rootsOfUnity n κ) ((fiber y).obj WA),
       ∃ E : (fiber x).obj WG ≃ (fiber y).obj WA,
-        (∀ (ζ : rootsOfUnity n κ) z,
+        (∀ (ζ : _root_.rootsOfUnity n κ) z,
           (e (t.toMulAction.toSMul.smul ζ z)).val = ρ (ζ.val : κ) * (e z).val) ∧
-        (∀ (ζ : rootsOfUnity n κ) z, E (ζ • z) = t.toMulAction.toSMul.smul ζ (E z)) ∧
+        (∀ (ζ : _root_.rootsOfUnity n κ) z, E (ζ • z) = t.toMulAction.toSMul.smul ζ (E z)) ∧
         (∀ (g : π₁ᵉᵗ(x)) z,
           E (g • z) = pointedFundamentalGroupHom a x y h g • E z) ∧
-        ∀ (p : π₁ᵉᵗ(y)) (ζ : rootsOfUnity n κ) z,
+        ∀ (p : π₁ᵉᵗ(y)) (ζ : _root_.rootsOfUnity n κ) z,
           p • (t.toMulAction.toSMul.smul ζ z) = t.toMulAction.toSMul.smul
             (restrictRootsOfUnity (arithmeticFundamentalGroupHom k κ c y p).toRingHom n ζ)
             (p • z)) :
-    ∃ t : Torsor (rootsOfUnity n κ) ((fiber (x ≫ a)).obj WA),
+    ∃ t : Torsor (_root_.rootsOfUnity n κ) ((fiber (x ≫ a)).obj WA),
       ∃ E : (fiber x).obj WG ≃ (fiber (x ≫ a)).obj WA,
       ∃ e' : (fiber (x ≫ a)).obj WA ≃ {z : Ω // z ^ n = b},
-        (∀ (ζ : rootsOfUnity n κ) z,
+        (∀ (ζ : _root_.rootsOfUnity n κ) z,
           (e' (t.toMulAction.toSMul.smul ζ z)).val = ρ (ζ.val : κ) * (e' z).val) ∧
-        (∀ (ζ : rootsOfUnity n κ) z, E (ζ • z) = t.toMulAction.toSMul.smul ζ (E z)) ∧
+        (∀ (ζ : _root_.rootsOfUnity n κ) z, E (ζ • z) = t.toMulAction.toSMul.smul ζ (E z)) ∧
         (∀ (g : π₁ᵉᵗ(x)) z, E (g • z) = fundamentalGroupHom a x g • E z) ∧
-        (∀ (p : π₁ᵉᵗ(x ≫ a)) (ζ : rootsOfUnity n κ) z,
+        (∀ (p : π₁ᵉᵗ(x ≫ a)) (ζ : _root_.rootsOfUnity n κ) z,
           p • (t.toMulAction.toSMul.smul ζ z) = t.toMulAction.toSMul.smul
             (restrictRootsOfUnity
               (arithmeticFundamentalGroupHom k κ c (x ≫ a) p).toRingHom n ζ) (p • z)) ∧
@@ -119,7 +119,7 @@ theorem rationalConfiguration_namedKummer_geometricRestriction_with_rootCoordina
         (MG.place_not_mem_openBoundaryPlaces jG)
     let q := arithmeticFundamentalGroupHom k κ (jA ≫ MA.toBase) ξA
     let inc := rationalConfigurationGeometricInclusion k κ s Ω
-    let : MulAction (rootsOfUnity (n : ℕ) κ) ((fiber ξG).obj WG) :=
+    let : MulAction (_root_.rootsOfUnity (n : ℕ) κ) ((fiber ξG).obj WG) :=
       CurveModel.OpenKummer.kummerGeometricRootAction MG (MG.openBoundaryPlaces jG)
         n w jG hjG (MG.place_not_mem_openBoundaryPlaces jG) hnκ ξG
     let ξCan := (rationalConfigurationOpen s : Scheme).genericExtensionMorphism Ω
@@ -136,16 +136,16 @@ theorem rationalConfiguration_namedKummer_geometricRestriction_with_rootCoordina
               (toAut (fib (rationalConfigurationOpen s : Scheme).functionField Ω)
                 Gal(Ω/(rationalConfigurationOpen s : Scheme).functionField) σ)) • x)).val =
                   σ (eCan x).val) ∧
-        ∃ tA : Torsor (rootsOfUnity (n : ℕ) κ) ((fiber ξA).obj WA),
+        ∃ tA : Torsor (_root_.rootsOfUnity (n : ℕ) κ) ((fiber ξA).obj WA),
         ∃ E : (fiber ξG).obj WG ≃ (fiber ξA).obj WA,
         ∃ eBare : (fiber ξA).obj WA ≃ {z : Ω // z ^ (n : ℕ) = b},
-          (∀ (ζ : rootsOfUnity (n : ℕ) κ) x,
+          (∀ (ζ : _root_.rootsOfUnity (n : ℕ) κ) x,
             (eBare (tA.toMulAction.toSMul.smul ζ x)).val =
               algebraMap κ Ω (ζ.val : κ) * (eBare x).val) ∧
-          (∀ (ζ : rootsOfUnity (n : ℕ) κ) x,
+          (∀ (ζ : _root_.rootsOfUnity (n : ℕ) κ) x,
             E (ζ • x) = tA.toMulAction.toSMul.smul ζ (E x)) ∧
           (∀ (g : π₁ᵉᵗ(ξG)) x, E (g • x) = inc g • E x) ∧
-          (∀ (p : π₁ᵉᵗ(ξA)) (ζ : rootsOfUnity (n : ℕ) κ) x,
+          (∀ (p : π₁ᵉᵗ(ξA)) (ζ : _root_.rootsOfUnity (n : ℕ) κ) x,
             p • (tA.toMulAction.toSMul.smul ζ x) =
               tA.toMulAction.toSMul.smul
                 (restrictRootsOfUnity (q p).toRingHom (n : ℕ) ζ) (p • x)) ∧
@@ -171,12 +171,14 @@ theorem rationalConfiguration_namedKummer_geometricRestriction_with_rootCoordina
   let : CharZero Y.functionField :=
     Algebra.charZero_of_charZero (R := κ) (A := Y.functionField)
   let : IsSepClosure Y.functionField Ω := inferInstance
-  let : IsIntegral (projectiveLineScheme k) := projectiveSpace_isIntegral k 1
-  let : IsIntegral (projectiveLineScheme κ) := projectiveSpace_isIntegral κ 1
+  let : IsIntegral (projectiveLineScheme k) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
+  let : IsIntegral (projectiveLineScheme κ) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1
   have hfieldA : algebraMap (RatFunc k) X.functionField =
-      (jA.functionFieldMap hjA).comp MA.ffEquiv.toRingHom := rfl
+      (jA.denseFieldMap hjA).comp MA.ffEquiv.toRingHom := rfl
   have hfieldG : algebraMap (RatFunc κ) Y.functionField =
-      (jG.functionFieldMap hjG).comp MG.ffEquiv.toRingHom := rfl
+      (jG.denseFieldMap hjG).comp MG.ffEquiv.toRingHom := rfl
   obtain ⟨tCan, ECan, eA, htA, hgA, hμ, hI, hsemi⟩ :=
     exists_namedKummer_geometricRestriction_equiv_with_coefficientRootCoordinate
       MA MG (MA.openBoundaryPlaces jA) (MG.openBoundaryPlaces jG) n u w hunit

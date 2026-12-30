@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -175,7 +175,7 @@ theorem exists_geometricFiniteGaloisMonodromy
       exact hκ (algebraMap E κ b)
     exact hle (hgen.symm ▸ (show a ∈ (⊤ : Subalgebra K L) from trivial))
   let rΩ : A →* Gal(Ω/L) :=
-    { toFun σ := { σ.val.toRingEquiv with commutes' := hfixL σ }
+    { toFun σ := AlgEquiv.ofCommutes σ.val.toRingEquiv (hfixL σ)
       map_one' := by ext a; rfl
       map_mul' σ τ := by ext a; rfl }
   let aHΩ : Algebra H Ω := i.toRingHom.toAlgebra
@@ -204,12 +204,12 @@ theorem exists_geometricFiniteGaloisMonodromy
   have hrcontinuous : Continuous r := by
     apply ProCGroups.MonoidHom.continuous_of_isOpen_ker_to_discrete
     rw [hrker]
-    exact iK.fieldRange.fixingSubgroup_isOpen.preimage continuous_subtype_val
+    exact iK.fieldRange.fixingSubgroup_isOpen.preimage continuous_subtypeVal
   let f : A →ₜ* π.toMonoidHom.ker :=
     { toFun σ := ⟨q σ.val, σ.property⟩
       map_one' := Subtype.ext q.map_one
       map_mul' σ τ := Subtype.ext (q.map_mul σ.val τ.val)
-      continuous_toFun := (q.continuous.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (q.continuous.comp continuous_subtypeVal).subtype_mk _ }
   have hf : Function.Surjective f := by
     rintro ⟨g, hg⟩
     obtain ⟨σ, rfl⟩ := fieldSourceAbsoluteGaloisHom_surjective K Ω j g

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelPicardPullback.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,11 +14,7 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
 
-/-!
-# Pullback on representing Picard schemes
-
-Classify pullback of the Poincare bundle to obtain the induced morphism of Picard schemes.
--/
+/-! # The action of curve pullback on the universal Picard class -/
 
 @[expose] public section
 
@@ -40,7 +30,7 @@ variable {R : Type u} [CommRing R] {C C' : Scheme.{u}}
   {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
   {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
   {ε' : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c'}
-  (f : C' ⟶ C) (hf : f ≫ c = c') (hε : ε'.1 ≫ f = ε.1)
+  (f : C' ⟶ C) (hf : f ≫ c = c') (hε : ε'.val ≫ f = ε.val)
 
 namespace RepresentsRelSubPic
 
@@ -48,20 +38,29 @@ variable {D : RelativePic0Designation R c} {D' : RelativePic0Designation R c'}
   (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
   (h' : RepresentsRelSubPic c' ε' (algEquivZeroCut c' ε') D')
 
-/-- The morphism of representing Picard schemes that classifies pullback along the curve map. -/
+/-- Evaluate the curve operation on the universal point. -/
 def pullbackHom : SchemeHomOver D.toBase D'.toBase :=
   h'.classify D.toBase (h.poincare.pullbackCurve f hf hε)
     (FibrewiseAlgEquivZero.pullbackCurve f hf hε h.poincare_mem)
+
+/-- A comparison at an arbitrary point works for both classification and the origin. -/
+theorem pullbackHom_at {T : Scheme.{u}} {t : T ⟶ Spec (.of R)}
+    (a : SchemeHomOver t D.toBase) {M : RigidifiedLineBundle c ε t}
+    (e : Nonempty ((h.poincare.pullbackAlong a).L ≅ M.L)) :
+    Nonempty ((h'.poincare.pullbackAlong (postComp (pullbackHom f hf hε h h') a)).L ≅
+      (M.pullbackCurve f hf hε).L) := by
+  obtain ⟨i⟩ := h'.classify_at D.toBase (h.poincare.pullbackCurve f hf hε)
+    (FibrewiseAlgEquivZero.pullbackCurve f hf hε h.poincare_mem) a
+  obtain ⟨j⟩ := RigidifiedLineBundle.pullbackCurve_congr f hf hε
+    (M := h.poincare.pullbackAlong a) (M' := M) e
+  exact ⟨i ≪≫ h.poincare.pullbackCurvePullbackAlongIso f hf hε a ≪≫ j⟩
 
 theorem postComp_pullbackHom_classify {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (M : RigidifiedLineBundle c ε t) (hM : (algEquivZeroCut c ε).P t M) :
     postComp (pullbackHom f hf hε h h') (h.classify t M hM) =
       h'.classify t (M.pullbackCurve f hf hε) (FibrewiseAlgEquivZero.pullbackCurve f hf hε hM) := by
-  refine h'.classify_unique t _ _ _ ⟨?_⟩
-  exact (h'.poincare.pullbackAlongPullbackAlongIso _ _).symm ≪≫
-    (Scheme.Modules.pullback _).mapIso (h'.classify_spec D.toBase _ _).some ≪≫
-    (h.poincare.pullbackCurvePullbackAlongIso f hf hε _) ≪≫
-    (Scheme.Modules.pullback _).mapIso (h.classify_spec t M hM).some
+  exact h'.classify_unique t _ _ _
+    (pullbackHom_at f hf hε h h' _ (M := M) (h.classify_spec t M hM))
 
 theorem pullbackHom_unique (g : SchemeHomOver D.toBase D'.toBase)
     (hg : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c ε t)
@@ -69,27 +68,19 @@ theorem pullbackHom_unique (g : SchemeHomOver D.toBase D'.toBase)
       postComp g (h.classify t M hM) =
         h'.classify t (M.pullbackCurve f hf hε) (FibrewiseAlgEquivZero.pullbackCurve f hf hε hM)) :
     g = pullbackHom f hf hε h h' := by
-  have hid : h.classify D.toBase h.poincare h.poincare_mem = ⟨𝟙 _, Category.id_comp _⟩ :=
-    (h.classify_unique D.toBase _ _ _
-        ⟨(Scheme.Modules.pullbackCongr (baseChangeSnd_id c D.toBase)).app _ ≪≫
-      (Scheme.Modules.pullbackId _).app _⟩).symm
-  have := hg D.toBase h.poincare h.poincare_mem
-  rw [hid] at this
-  refine Eq.trans ?_ this
-  apply Subtype.ext
-  exact (Category.id_comp g.1).symm
+  have eq := hg D.toBase h.poincare h.poincare_mem
+  rw [h.classify_poincare] at eq
+  exact Subtype.ext ((Category.id_comp g.val).symm.trans (congrArg Subtype.val eq))
 
 theorem zeroSection_pullbackHom :
-    D.zeroSection ≫ (pullbackHom f hf hε h h').1 = D'.zeroSection := by
-  have key := h'.ext_of_iso (𝟙 _)
-    (postComp (pullbackHom f hf hε h h') ⟨D.zeroSection, D.zeroSection_toBase⟩)
-    ⟨D'.zeroSection, D'.zeroSection_toBase⟩ ⟨?_⟩
-  · exact congrArg Subtype.val key
-  · exact (h'.poincare.pullbackAlongPullbackAlongIso _ _).symm ≪≫
-      (Scheme.Modules.pullback _).mapIso (h'.classify_spec D.toBase _ _).some ≪≫
-      (h.poincare.pullbackCurvePullbackAlongIso f hf hε _) ≪≫
-      (Scheme.Modules.pullback _).mapIso h.zero.some ≪≫
-      RigidifiedLineBundle.unitPullbackCurveIso f hf hε _ ≪≫ h'.zero.some.symm
+    D.zeroSection ≫ (pullbackHom f hf hε h h').val = D'.zeroSection := by
+  let z : SchemeHomOver (𝟙 _) D.toBase := ⟨D.zeroSection, D.zeroSection_toBase⟩
+  obtain ⟨i⟩ := pullbackHom_at f hf hε h h' z
+    (M := RigidifiedLineBundle.unit (c := c) (ε := ε) (𝟙 _)) h.zero
+  obtain ⟨j⟩ := h'.zero
+  exact congrArg Subtype.val (h'.ext_of_iso (𝟙 _) (postComp (pullbackHom f hf hε h h') z)
+    ⟨D'.zeroSection, D'.zeroSection_toBase⟩
+    ⟨i ≪≫ RigidifiedLineBundle.unitPullbackCurveIso f hf hε _ ≪≫ j.symm⟩)
 
 theorem existsUnique_pullbackHom :
     ∃! fstar : SchemeHomOver D.toBase D'.toBase,

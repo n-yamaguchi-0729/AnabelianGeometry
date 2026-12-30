@@ -227,7 +227,7 @@ theorem congruentOne_single (v : Place K F) (n : ℕ) (f : F) :
     by_cases h : v = w
     · subst w
       simpa using hv (by simpa using hw)
-    · simp [h] at hw
+    · exact (hw (Finsupp.single_eq_of_ne' h)).elim
 
 /-- Congruence-one rational functions form an actual subgroup of `Fˣ`. -/
 def congruentOneSubgroup (D : Modulus K F) : Subgroup Fˣ where

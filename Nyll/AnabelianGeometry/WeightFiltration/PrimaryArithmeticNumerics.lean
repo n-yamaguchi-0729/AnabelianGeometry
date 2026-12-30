@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -185,12 +185,10 @@ theorem primary_geometricGenus_and_truncatedBoundary_of_mapped_kernel
     LocallyOfFiniteType.isLocallyNoetherian cbar₁
   let : IsLocallyNoetherian (pullback b c₂ : Scheme) :=
     LocallyOfFiniteType.isLocallyNoetherian cbar₂
-  let : IsIntegrallyClosed Γ(Spec (.of κ), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of κ)).symm.commRingCatIsoToRingEquiv
   let : IsNormalIntegral (pullback b c₁ : Scheme) := IsNormalIntegral.of_stalks _
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk cbar₁ z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field cbar₁ z).2)
   let : IsNormalIntegral (pullback b c₂ : Scheme) := IsNormalIntegral.of_stalks _
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk cbar₂ z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field cbar₂ z).2)
   have hf₁ := primary_map_surjective p (fundamentalGroupHom J₁ y₁)
     (fundamentalGroupHom_surjective_of_isOpenImmersion J₁ y₁)
   have hf₂ := primary_map_surjective p (fundamentalGroupHom J₂ y₂)

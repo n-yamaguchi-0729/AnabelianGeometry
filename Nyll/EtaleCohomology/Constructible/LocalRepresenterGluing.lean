@@ -11,7 +11,7 @@ public import Nyll.EtaleCohomology.Sites.EtaleRestriction
 public import Nyll.EtaleCohomology.Sites.EtaleSlice
 public import Nyll.SchemeTheory.WeilRestriction.LocalRepresenters
 public import Nyll.SchemeTheory.WeilRestriction.LocalRepresenterDiagram
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 public import Mathlib.AlgebraicGeometry.RelativeGluing
@@ -31,6 +31,10 @@ local schemes. No gluing comparisons or cocycle laws are assumed.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (overSmallEtaleEquivalence)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits SchemeTheory.WeilRestriction
@@ -49,27 +53,23 @@ def etaleOpenCoverDiagram : 𝒰.I₀ ⥤ X.Etale :=
     (fun i => show Etale (𝒰.f i) from inferInstance) (fun _ => trivial) (fun _ => trivial)
 
 variable (W : ∀ i : 𝒰.I₀, FiniteEtale (𝒰.X i))
-  (h : ∀ i : 𝒰.I₀, ((etalePostcompose (𝒰.f i)).op ⋙ G.obj).RepresentableBy
-    ((finiteEtaleToEtale (𝒰.X i)).obj (W i)))
+  (h : ∀ i : 𝒰.I₀, ((smallEtaleCompose (𝒰.f i)).op ⋙ G.obj).RepresentableBy
+    ((finiteEtaleInclusion (𝒰.X i)).obj (W i)))
 
 /-- Ordinary local representations give actual relative gluing data via the
 slice equivalences of the small étale category. -/
 def etaleLocalRepresenterGluingData : 𝒰.RelativeGluingData := by
   let D : 𝒰.I₀ ⥤ X.Etale := etaleOpenCoverDiagram 𝒰
   let W' : ∀ i : 𝒰.I₀, Over (D.obj i) := fun i =>
-    (etaleSliceEquiv (D.obj i)).inverse.obj ((finiteEtaleToEtale (𝒰.X i)).obj (W i))
+    (overSmallEtaleEquivalence (D.obj i)).inverse.obj ((finiteEtaleInclusion (𝒰.X i)).obj (W i))
   let h' : ∀ i : 𝒰.I₀, (sliceRestriction G.obj (D.obj i)).RepresentableBy (W' i) :=
     fun i => representableByEtaleSlice (D.obj i) G.obj
-      ((finiteEtaleToEtale (𝒰.X i)).obj (W i)) (h i)
+      ((finiteEtaleInclusion (𝒰.X i)).obj (W i)) (h i)
   let H : X.Etale ⥤ Scheme.{u} := Scheme.Etale.forget X ⋙ Over.forget X
   exact
     { functor := localRepresenterDiagram G.obj D W' h' ⋙ H
       natTrans := Functor.whiskerRight (localRepresenterProjection G.obj D W' h') H
       equifibered := (localRepresenterProjection_equifibered G.obj D W' h').whiskerRight H }
-
-/-- The local structural maps of the gluing data are the original finite étale maps. -/
-lemma etaleLocalRepresenterGluingData_app (i : 𝒰.I₀) :
-    (etaleLocalRepresenterGluingData G 𝒰 W h).natTrans.app i = (W i).hom := rfl
 
 variable [Quiver.IsThin 𝒰.I₀] [Small.{u} 𝒰.I₀]
 

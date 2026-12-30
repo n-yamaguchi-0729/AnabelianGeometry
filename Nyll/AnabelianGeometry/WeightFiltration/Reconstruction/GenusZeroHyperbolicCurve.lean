@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -83,19 +83,11 @@ instance : IsNoetherian X.compactification := by
   let : CompactSpace X.compactification := QuasiCompact.compactSpace_of_compactSpace c
   exact ⟨⟩
 
-instance : CompactSpace X.toScheme := by
-  change CompactSpace (X.openCurve : Set X.compactification)
-  infer_instance
+instance : CompactSpace X.toScheme :=
+  inferInstanceAs (CompactSpace (X.openCurve : Set X.compactification))
 
-instance : QuasiSeparatedSpace X.toScheme := by
-  change QuasiSeparatedSpace (X.openCurve : Scheme)
-  infer_instance
-
-local instance compactCurveArithmeticKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
+instance : QuasiSeparatedSpace X.toScheme :=
+  inferInstanceAs (QuasiSeparatedSpace (X.openCurve : Scheme))
 
 /-- The projection of the arithmetic geometrically pro-ℓ metabelian group
 to the absolute Galois group of the base field. -/

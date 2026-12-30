@@ -39,7 +39,7 @@ theorem proper_open_genericKummerCharacter
     (hinterior : ∀ (y : X) (x : closedPoints M.C),
       x.val = j y → M.placeOfPoint x ∉ S)
     [Algebra M.C.functionField X.functionField]
-    (hfield : algebraMap M.C.functionField X.functionField = j.functionFieldMap hj)
+    (hfield : algebraMap M.C.functionField X.functionField = j.denseFieldMap hj)
     {Ω : Type uGeom} [Field Ω] [Algebra X.functionField Ω] [Algebra M.C.functionField Ω]
     [IsScalarTower M.C.functionField X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure M.C.functionField Ω] [IsSepClosure X.functionField Ω]
@@ -60,9 +60,9 @@ theorem proper_open_genericKummerCharacter
         (ηo ≫ X.fromSpecStalk (genericPoint X)) go := by
   intro htop ηp ηo gp go
   have hβo : β ^ (n : ℕ) = algebraMap X.functionField Ω
-      (j.functionFieldMap hj (M.ffEquiv ((Pic0.kummerUnitsToOpen S n u).val : F))) := by
+      (j.denseFieldMap hj (M.ffEquiv ((Pic0.kummerUnitsToOpen S n u).val : F))) := by
     change β ^ (n : ℕ) = algebraMap X.functionField Ω
-      (j.functionFieldMap hj (M.ffEquiv (u.val : F)))
+      (j.denseFieldMap hj (M.ffEquiv (u.val : F)))
     rw [← hfield, ← IsScalarTower.algebraMap_apply]
     exact hβ
   have hβ0 : β ≠ 0 := by

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,12 +25,6 @@ open AnabelianGeometry.ArithmeticIsomorphisms
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
 attribute [local instance] proCResidualCore_isClosed
-
-local instance compactPrimaryNaturalityKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 /-- A compatible comparison of the original groups induces the same
 primary geometric action on each original representative. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -106,18 +106,6 @@ theorem ellAdicComponentCohomologyEquiv_projection
     (a : ellAdicCohomology X ℓ i) (Z : irreducibleComponents X) (n : ℕ) :
     ellAdicProjection (U Z).left ℓ i n (ellAdicComponentCohomologyEquiv X hdom ℓ i a Z) =
       finiteLevelComponentCohomologyEquiv X hdom ℓ n i (ellAdicProjection X ℓ i n a) Z := rfl
-
-/-- The inverse component comparison retains the original inverse
-finite coefficient maps at every level. -/
-theorem ellAdicComponentCohomologyEquiv_symm_projection
-    (b : ∀ Z : irreducibleComponents X, ellAdicCohomology (U Z).left ℓ i) (n : ℕ) :
-    ellAdicProjection X ℓ i n ((ellAdicComponentCohomologyEquiv X hdom ℓ i).symm b) =
-      (finiteLevelComponentCohomologyEquiv X hdom ℓ n i).symm
-        (fun Z => ellAdicProjection (U Z).left ℓ i n (b Z)) := by
-  apply (finiteLevelComponentCohomologyEquiv X hdom ℓ n i).injective
-  rw [AddEquiv.apply_symm_apply]
-  funext Z
-  rw [← ellAdicComponentCohomologyEquiv_projection, LinearEquiv.apply_symm_apply]
 
 /-- Scalar extension of the original integral comparison gives the
 original rational cohomology on the actual finite components. -/

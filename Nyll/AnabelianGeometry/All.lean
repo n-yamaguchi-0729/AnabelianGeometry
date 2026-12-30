@@ -12,7 +12,6 @@ public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.All
 public import Nyll.AnabelianGeometry.ProjectiveLine.All
 public import Nyll.AnabelianGeometry.KummerTheory.All
 public import Nyll.AnabelianGeometry.CuspidalInertia.All
-public import Nyll.AnabelianGeometry.GaloisRepresentations.All
 public import Nyll.AnabelianGeometry.WeightFiltration.All
 public import Nyll.AnabelianGeometry.FiniteField.All
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.All

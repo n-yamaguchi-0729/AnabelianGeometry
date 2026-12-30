@@ -56,27 +56,27 @@ def stalkExtensionAlgebra (x : X)
 section AffineIntegralClosure
 
 variable [IsNormalIntegral X] [IsLocallyNoetherian X]
-variable (U : X.affineOpens) [Nonempty U.1]
+variable (U : X.affineOpens) [Nonempty U.val]
 variable (L : Type u) [Field L] [Algebra X.functionField L]
 variable [FiniteDimensional X.functionField L] [Algebra.IsSeparable X.functionField L]
 
-local instance : Algebra Γ(X, U.1) L := X.affineExtensionAlgebra U.1 L
-local instance : IsScalarTower Γ(X, U.1) X.functionField L :=
+local instance : Algebra Γ(X, U.val) L := X.affineExtensionAlgebra U.val L
+local instance : IsScalarTower Γ(X, U.val) X.functionField L :=
   IsScalarTower.of_algebraMap_eq' rfl
 
 /-- On a nonempty affine chart of a normal locally Noetherian integral scheme,
 the integral closure in a finite separable extension of the function field is
 module-finite. -/
 theorem affineIntegralClosure_finite :
-    Module.Finite Γ(X, U.1) (integralClosure Γ(X, U.1) L) := by
-  let : IsNoetherianRing Γ(X, U.1) :=
+    Module.Finite Γ(X, U.val) (integralClosure Γ(X, U.val) L) := by
+  let : IsNoetherianRing Γ(X, U.val) :=
     IsLocallyNoetherian.component_noetherian U
-  let : IsIntegrallyClosed Γ(X, U.1) :=
-    IsNormalIntegral.affine_isIntegrallyClosed U.1 U.2
-  let : IsFractionRing Γ(X, U.1) X.functionField :=
-    functionField_isFractionRing_of_isAffineOpen X U.1 U.2
-  exact IsIntegralClosure.finite Γ(X, U.1) X.functionField L
-    (integralClosure Γ(X, U.1) L)
+  let : IsIntegrallyClosed Γ(X, U.val) :=
+    IsNormalIntegral.affine_isIntegrallyClosed U.val U.property
+  let : IsFractionRing Γ(X, U.val) X.functionField :=
+    functionField_isFractionRing_of_isAffineOpen X U.val U.property
+  exact IsIntegralClosure.finite Γ(X, U.val) X.functionField L
+    (integralClosure Γ(X, U.val) L)
 
 end AffineIntegralClosure
 
@@ -127,63 +127,66 @@ lemma genericExtensionMorphism_apply_closedPoint (L : Type u) [Field L]
   erw [genericExtensionMorphism, Scheme.Hom.comp_apply, Spec_closedPoint,
     Scheme.fromSpecStalk_closedPoint]
 
-lemma genericExtensionMorphism_preimage_eq_top (L : Type u) [Field L]
+theorem generic_coordinates {X : Scheme.{u}} {V : X.Opens} {x : X} (hx : x ∈ V)
+    {B : CommRingCat.{u}} (i : X.presheaf.stalk x ⟶ B) :
+    (Spec.map i ≫ X.fromSpecStalk x).app V =
+      X.presheaf.germ V x hx ≫ i ≫ (Scheme.ΓSpecIso B).inv ≫
+        (Spec B).presheaf.map (homOfLE le_top).op := by
+  rw [Scheme.Hom.comp_app, Scheme.fromSpecStalk_app hx, Category.assoc, Category.assoc]
+  rw [(Spec.map i).naturality (homOfLE (le_top :
+    X.fromSpecStalk x ⁻¹ᵁ V ≤ ⊤)).op]
+  erw [← Category.assoc (Scheme.ΓSpecIso _).inv, ← Scheme.ΓSpecIso_inv_naturality,
+    Category.assoc]
+  rfl
+
+lemma genericExtensionMorphism_preimage_eq_top (L : Type u) [CommRing L]
     [Algebra X.functionField L] (U : X.Opens) [Nonempty U] :
     X.genericExtensionMorphism L ⁻¹ᵁ U = ⊤ := by
-  apply top_unique
-  rintro y -
-  change X.genericExtensionMorphism L y ∈ U
-  rw [Subsingleton.elim y (IsLocalRing.closedPoint (CommRingCat.of L)),
-    genericExtensionMorphism_apply_closedPoint]
-  exact ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
-    (by simpa using (inferInstance : Nonempty U))
+  have h : genericPoint X ∈ U := by
+    obtain ⟨⟨x, hx⟩⟩ := (inferInstance : Nonempty U)
+    exact ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr ⟨x, trivial, hx⟩
+  have all : X.fromSpecStalk (genericPoint X) ⁻¹ᵁ U = ⊤ := by
+    apply Scheme.preimage_eq_top_of_closedPoint_mem
+    rw [Scheme.fromSpecStalk_closedPoint]
+    exact h
+  rw [genericExtensionMorphism, Scheme.Hom.comp_preimage, all, Scheme.Hom.preimage_top]
 
-/-- Sections on the inverse image of a nonempty open under the generic
-extension morphism identify canonically with the extension field. -/
-def genericExtensionSectionsIso (L : Type u) [Field L]
+/-- The generic algebra is recovered over every nonempty open, including
+when the algebra is reducible or nonreduced. -/
+def genericExtensionSectionsIso (L : Type u) [CommRing L]
     [Algebra X.functionField L] (U : X.Opens) [Nonempty U] :
     Γ(Spec (.of L), X.genericExtensionMorphism L ⁻¹ᵁ U) ≅ CommRingCat.of L :=
-  let hU : X.genericExtensionMorphism L (IsLocalRing.closedPoint (CommRingCat.of L)) ∈ U := by
-    rw [genericExtensionMorphism_apply_closedPoint]
-    exact ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
-      (by simpa using (inferInstance : Nonempty U))
   (Spec (.of L)).presheaf.mapIso
-      (eqToIso (Scheme.preimage_eq_top_of_closedPoint_mem
-        (X.genericExtensionMorphism L) hU).symm).op ≪≫
-    Scheme.ΓSpecIso (.of L)
+    (eqToIso (X.genericExtensionMorphism_preimage_eq_top L U).symm).op ≪≫
+      Scheme.ΓSpecIso (.of L)
 
-lemma genericExtensionSectionsIso_hom_app (L : Type u) [Field L]
+lemma genericExtensionSectionsIso_inv (L : Type u) [CommRing L]
+    [Algebra X.functionField L] (U : X.Opens) [Nonempty U] :
+    (X.genericExtensionSectionsIso L U).inv =
+      (Scheme.ΓSpecIso (.of L)).inv ≫ (Spec (.of L)).presheaf.map (homOfLE le_top).op := by
+  simp only [genericExtensionSectionsIso, Iso.trans_inv, Functor.mapIso_inv, Iso.op_inv]
+  congr 2
+
+lemma genericExtensionSectionsIso_hom_app (L : Type u) [CommRing L]
     [Algebra X.functionField L] (U : X.Opens) [Nonempty U] (r : Γ(X, U)) :
     (X.genericExtensionSectionsIso L U).hom
         ((X.genericExtensionMorphism L).app U r) =
       algebraMap X.functionField L (X.germToFunctionField U r) := by
-  let hU : X.genericExtensionMorphism L
-      (IsLocalRing.closedPoint (CommRingCat.of L)) ∈ U := by
-    rw [genericExtensionMorphism_apply_closedPoint]
-    exact ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
-      (by simpa using (inferInstance : Nonempty U))
-  have h₁ := Scheme.germ_stalkClosedPointTo
-    (f := X.genericExtensionMorphism L) U hU
-  have h₂ := Scheme.germ_stalkClosedPointTo_Spec_fromSpecStalk
-    (X := X) (R := CommRingCat.of L)
-    (CommRingCat.ofHom (algebraMap X.functionField L)) U hU
-  have H : (X.genericExtensionMorphism L).app U ≫
-      (X.genericExtensionSectionsIso L U).hom =
-      X.germToFunctionField U ≫
-        CommRingCat.ofHom (algebraMap X.functionField L) := by
-    calc
-      _ = X.presheaf.germ U _ hU ≫
-          Scheme.stalkClosedPointTo (X.genericExtensionMorphism L) := by
-        simpa [genericExtensionSectionsIso] using h₁.symm
-      _ = _ := by
-        unfold genericExtensionMorphism
-        convert h₂ using 1
-        rfl
-  exact congrArg (fun q : Γ(X, U) ⟶ CommRingCat.of L ↦ q.hom r) H
+  have mem : genericPoint X ∈ U := by
+    obtain ⟨⟨x, hx⟩⟩ := (inferInstance : Nonempty U)
+    exact ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr ⟨x, trivial, hx⟩
+  let i := CommRingCat.ofHom (algebraMap X.functionField L)
+  have eq : (X.genericExtensionMorphism L).app U ≫ (X.genericExtensionSectionsIso L U).hom =
+      X.presheaf.germ U (genericPoint X) mem ≫ i := by
+    apply (cancel_mono (X.genericExtensionSectionsIso L U).inv).mp
+    rw [Category.assoc, Iso.hom_inv_id, Category.comp_id,
+      genericExtensionSectionsIso_inv, Category.assoc]
+    exact generic_coordinates mem i
+  exact ConcreteCategory.congr_hom eq r
 
 section ExtensionSections
 
-variable (L : Type u) [Field L] [Algebra X.functionField L]
+variable (L : Type u) [CommRing L] [Algebra X.functionField L]
 variable (U : X.Opens) [Nonempty U]
 
 local instance : Algebra Γ(X, U)
@@ -196,8 +199,8 @@ local instance : Algebra Γ(X, U) L := X.affineExtensionAlgebra U L
 equivalence over the base chart. -/
 def genericExtensionSectionsAlgEquiv :
     Γ(Spec (.of L), X.genericExtensionMorphism L ⁻¹ᵁ U) ≃ₐ[Γ(X, U)] L :=
-  AlgEquiv.ofRingEquiv
-    (f := (X.genericExtensionSectionsIso L U).commRingCatIsoToRingEquiv)
+  AlgEquiv.ofCommutes
+    (e := (X.genericExtensionSectionsIso L U).commRingCatIsoToRingEquiv)
     (X.genericExtensionSectionsIso_hom_app L U)
 
 end ExtensionSections

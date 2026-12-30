@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -18,12 +18,6 @@ noncomputable section
 open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace ProCGroups.ProC
-
-local instance compactCyclicPeripheralKernel
-    {G H : Type*} [Group G] [TopologicalSpace G] [CompactSpace G]
-    [Group H] [TopologicalSpace H] [T2Space H] (q : G →ₜ* H) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 local instance compactCyclicPeripheralCover
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]

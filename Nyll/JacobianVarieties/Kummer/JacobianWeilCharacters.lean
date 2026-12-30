@@ -39,6 +39,8 @@ open GoodReductionJacobian.RelativeGroupLaw.UnitMultiplication
 
 namespace JacobianVarieties.Kummer
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open JacobianVarieties.Picard.Proofs.Pic0PointsAbelJacobi.AlgebraicGeometry.RelPicard
 
 attribute [local instance] IsCurveOver.toHasPrincipalDivisors
@@ -53,7 +55,7 @@ private def weilMonodromyCharacter
     (τ : Pic0.torsion K F (n : ℕ) ≃+ ProCGroups.torsionLevel (G.AlgPoints hc K) n)
     (w : DivisorialWeilPairingData K F (n : ℕ)) (x : Pic0.torsion K F (n : ℕ)) :
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) →ₜ* rootsOfUnity (n : ℕ) K := by
+    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) →ₜ* rootsOfUnity (n : ℕ) K := by
   let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
   let : TopologicalSpace (ProCGroups.torsionLevel (G.AlgPoints hc K) n) :=
     ProCGroups.FullTateModule.torsionLevelTopology (G.AlgPoints hc K) n
@@ -92,9 +94,8 @@ private def weilMonodromyHom
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     Pic0.torsion K F (n : ℕ) →+
-      Additive (π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) →ₜ* rootsOfUnity (n : ℕ) K) := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+      Additive (π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) →ₜ* rootsOfUnity (n : ℕ) K) := by
+  intro topology discrete
   refine
     { toFun := fun x => Additive.ofMul (weilMonodromyCharacter G hc n hn τ w x)
       map_zero' := ?_
@@ -126,12 +127,12 @@ theorem exists_jacobian_weil_cohomology
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (n : ℕ+) (hn : IsUnit ((n : ℕ) : K)) :
     let G := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut M.toBase ε) hD
@@ -148,18 +149,18 @@ theorem exists_jacobian_weil_cohomology
         ∃ Dv : Divisor.degZero (K := K) (F := F),
           (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
             Finsupp.single (M.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val) ∧
       ∃ τ : Pic0.torsion K F (n : ℕ) ≃+ ProCGroups.torsionLevel (G.AlgPoints hc K) n,
-        (∀ x, (τ x).1 = e x.1) ∧
-        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc n (τ x)).1 ≫
-          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).1 =
-            (RelativeGroupLaw.AlgPoints.toPoint (e x.1)).1) ∧
+        (∀ x, (τ x).val = e x.val) ∧
+        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc n (τ x)).val ≫
+          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).val =
+            (RelativeGroupLaw.AlgPoints.toPoint (e x.val)).val) ∧
         ∃ w : DivisorialWeilPairingData K F (n : ℕ),
           ∃ ν : Pic0.torsion K F (n : ℕ) →+
               Sheaf.H.{u} ((constantSheaf D.P.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1,
             ∀ (x : Pic0.torsion K F (n : ℕ))
-              (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)),
-              ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+              (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)),
+              ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
                 rootsOfUnity (n : ℕ) K).val.val =
                   w.pair x (τ.symm (monodromy G hc ⟨n, hn⟩ g)) := by
   intro G hc htop hdiscrete A hAtop hAdiscrete hconnected
@@ -172,13 +173,13 @@ theorem exists_jacobian_weil_cohomology
     JacobianVarieties.Picard.exists_pic0_addEquiv_algPoints_of_abelJacobi M ε D hD aj hclass
   obtain ⟨τ, hτ, hker⟩ := htorsion n
   let κ : Pic0.torsion K F (n : ℕ) →+
-      Additive (π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) →ₜ* Multiplicative A) :=
+      Additive (π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) →ₜ* Multiplicative A) :=
     weilMonodromyHom G hc n hn τ w
-  let ν := (finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1).symm.toAddMonoidHom.comp κ
+  let ν := (finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val).symm.toAddMonoidHom.comp κ
   refine ⟨e, hpoint, τ, hτ, hker, w, ν, ?_⟩
   intro x g
-  change ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1
-    ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1).symm (κ x))).toMul g :
+  change ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val
+    ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val).symm (κ x))).toMul g :
       rootsOfUnity (n : ℕ) K).val.val = _
   rw [AddEquiv.apply_symm_apply]
   rfl

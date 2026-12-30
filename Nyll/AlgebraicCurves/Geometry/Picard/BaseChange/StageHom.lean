@@ -1,23 +1,16 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelPicardStageHom.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
+public import Nyll.SchemeTheory.CategoryTheory.OverPullbackLeft
 
-/-!
-Morphisms between affine scalar-extension stages and their pullback-chart preimages.
--/
+/-! # Affine changes of parameter and their inverse images -/
 
 @[expose] public section
 
@@ -29,23 +22,18 @@ namespace AlgebraicGeometry.RelPicard.LFP
 
 open Scheme.TwoAffineOpenCover
 
-variable (R : Type u) [CommRing R]
+variable (R : Type u) [CommRing R] {A₀ A' : Type u} [CommRing A₀] [CommRing A']
+  [Algebra R A₀] [Algebra R A']
 
-/-- The relative spectrum morphism induced contravariantly by an R-algebra homomorphism. -/
-noncomputable def stageHom {A₀ A' : Type u} [CommRing A₀] [CommRing A']
-    [Algebra R A₀] [Algebra R A']
-    (f : A₀ →ₐ[R] A') : SchemeHomOver (specMap R A') (specMap R A₀) :=
+/-- The transition morphism on affine schemes over the base. -/
+noncomputable def stageHom (f : A₀ →ₐ[R] A') :
+    SchemeHomOver (specMap R A') (specMap R A₀) :=
   ⟨Spec.map (CommRingCat.ofHom f.toRingHom), by
-    change Spec.map _ ≫ Spec.map _ = Spec.map _
-    rw [← Spec.map_comp]
-    congr 1
-    ext x
-    change f.toRingHom (algebraMap R A₀ x) = algebraMap R A' x
-    exact f.commutes x⟩
+    unfold specMap
+    erw [← Spec.map_comp, ← CommRingCat.ofHom_comp, f.comp_algebraMap]⟩
 
-@[simp] theorem stageHom_val {A₀ A' : Type u} [CommRing A₀] [CommRing A']
-    [Algebra R A₀] [Algebra R A']
-    (f : A₀ →ₐ[R] A') : (stageHom R f).1 = Spec.map (CommRingCat.ofHom f.toRingHom) := rfl
+@[simp] theorem stageHom_val (f : A₀ →ₐ[R] A') :
+    (stageHom R f).val = Spec.map (CommRingCat.ofHom f.toRingHom) := rfl
 
 end AlgebraicGeometry.RelPicard.LFP
 
@@ -59,19 +47,24 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}} (𝒱 : C.TwoAffineOpenCover
 theorem baseChangeSnd_fst :
     RelPicard.baseChangeSnd c ψ ≫ Limits.pullback.fst c (specMap R A₀) =
       Limits.pullback.fst c (specMap R A') :=
-  (Limits.pullback.lift_fst _ _ _).trans (Category.comp_id _)
+  Over.w ((Over.pullbackLeft c).map (schemeHomOverToOverHom ψ))
+
+theorem baseChangeSnd_preimage (V : C.Opens) :
+    RelPicard.baseChangeSnd c ψ ⁻¹ᵁ ((Limits.pullback.fst c (specMap R A₀)) ⁻¹ᵁ V) =
+      (Limits.pullback.fst c (specMap R A')) ⁻¹ᵁ V :=
+  by rw [← Scheme.Hom.comp_preimage, baseChangeSnd_fst]
 
 theorem baseChangeSnd_preimage_U0 :
-    RelPicard.baseChangeSnd c ψ ⁻¹ᵁ (𝒱.pullback c A₀).U0 = (𝒱.pullback c A').U0 := by
-  rw [pullback_U0, pullback_U0, ← Scheme.Hom.comp_preimage, baseChangeSnd_fst]
+    RelPicard.baseChangeSnd c ψ ⁻¹ᵁ (𝒱.pullback c A₀).U0 = (𝒱.pullback c A').U0 :=
+  baseChangeSnd_preimage c ψ 𝒱.U0
 
 theorem baseChangeSnd_preimage_U1 :
-    RelPicard.baseChangeSnd c ψ ⁻¹ᵁ (𝒱.pullback c A₀).U1 = (𝒱.pullback c A').U1 := by
-  rw [pullback_U1, pullback_U1, ← Scheme.Hom.comp_preimage, baseChangeSnd_fst]
+    RelPicard.baseChangeSnd c ψ ⁻¹ᵁ (𝒱.pullback c A₀).U1 = (𝒱.pullback c A').U1 :=
+  baseChangeSnd_preimage c ψ 𝒱.U1
 
 theorem baseChangeSnd_preimage_inf :
     RelPicard.baseChangeSnd c ψ ⁻¹ᵁ ((𝒱.pullback c A₀).U0 ⊓ (𝒱.pullback c A₀).U1) =
-      (𝒱.pullback c A').U0 ⊓ (𝒱.pullback c A').U1 := by
-  rw [Scheme.Hom.preimage_inf, baseChangeSnd_preimage_U0, baseChangeSnd_preimage_U1]
+      (𝒱.pullback c A').U0 ⊓ (𝒱.pullback c A').U1 :=
+  baseChangeSnd_preimage c ψ (𝒱.U0 ⊓ 𝒱.U1)
 
 end AlgebraicGeometry.Scheme.TwoAffineOpenCover

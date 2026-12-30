@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,13 +11,13 @@ public import Nyll.AlgebraicCurves.Models.FunctionFields.OpenPairFunctionField
 public import Nyll.AnabelianGeometry.FiniteField.TameMixedInertiaLiteralBoundary
 public import Nyll.AnabelianGeometry.FiniteField.GenusZeroConstantModel
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Properties
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-! # The actual geometric boundary chart of the given smooth pair -/
 
@@ -75,14 +75,8 @@ omit [IsAlgClosed κ] [IsIntegral X] [IsProper c] [SmoothOfRelativeDimension 1 c
   [GeometricallyIntegral c] [IsOpenImmersion j] in
 /-- The open supplement on the actual geometric compactification is the pullback
 of the original open supplement. -/
-theorem range_originalGeometricOpen : Set.range jbar = pC ⁻¹' Set.range j := by
-  let sq := coefficientBaseChange_isPullback b c j
-  have hv : sq.isoPullback.hom ≫ Limits.pullback.fst pC j = jbar := sq.isoPullback_hom_fst
-  rw [← hv]
-  change Set.range ((Limits.pullback.fst pC j) ∘ sq.isoPullback.hom) = _
-  have hs : Function.Surjective sq.isoPullback.hom := sq.isoPullback.hom.homeomorph.surjective
-  rw [Set.range_comp, Set.range_eq_univ.mpr hs,
-    Set.image_univ, Scheme.Pullback.range_fst]
+theorem range_originalGeometricOpen : Set.range jbar = pC ⁻¹' Set.range j :=
+  Stacks.Hilbert.DoubledLine.range_fst_of_isPullback (coefficientBaseChange_isPullback b c j)
 
 omit [IsAlgClosed κ] [IsIntegral X] [IsProper c] [SmoothOfRelativeDimension 1 c]
   [GeometricallyIntegral c] [IsOpenImmersion j] in

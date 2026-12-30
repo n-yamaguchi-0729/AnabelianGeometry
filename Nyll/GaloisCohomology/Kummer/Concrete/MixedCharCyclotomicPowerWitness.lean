@@ -77,7 +77,7 @@ theorem exists_cyclotomic_power_witness_of_trivial_lowerH1Action
       Multiplicative (ZMod (n : ℕ)) :=
     discreteNthRootsContinuousMulEquivMultiplicativeZMod E n hmu
   let f : Gal(AlgebraicClosure E/E) →ₜ* Multiplicative (ZMod (n : ℕ)) :=
-    (ContinuousMonoidHom.toContinuousMonoidHom coordinate).comp c
+    (ContinuousMonoidHom.ofClass coordinate).comp c
   have hinv : ∀ (δ : Gal(E/K)) (σ : Gal(AlgebraicClosure E/E)),
       f (absoluteGaloisConjugate δ.toRingEquiv σ) = f σ := by
     intro δ σ

@@ -40,12 +40,12 @@ theorem t2Space_connectedComponents_of_prespectral {X : Type u} [TopologicalSpac
   let V : Set (ConnectedComponents X) := (↑) '' (U : Set X)
   have hpre : (↑) ⁻¹' V = (U : Set X) :=
     (connectedComponents_preimage_image (U : Set X)).trans
-      U.2.1.biUnion_connectedComponent_eq
+      U.property.1.biUnion_connectedComponent_eq
   have hV : IsClopen V := by
     apply ConnectedComponents.isQuotientMap_coe.isClopen_preimage.mp
     rw [hpre]
-    exact U.2.1
-  refine ⟨Vᶜ, V, hV.compl.isOpen, hV.isOpen, ?_, ⟨b, U.2.2, rfl⟩,
+    exact U.property.1
+  refine ⟨Vᶜ, V, hV.compl.isOpen, hV.isOpen, ?_, ⟨b, U.property.2, rfl⟩,
     disjoint_compl_left⟩
   change a ∉ (↑) ⁻¹' V
   rwa [hpre]

@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
 public import Nyll.AlgebraicCurves.Models.Divisors.CartierRelativeDegree
@@ -74,11 +74,11 @@ def constantBaseChangeFrobeniusFixedCartierDivisor : EffectiveCartierDivisor Y :
 /-- The constructed divisor's ideal is the original diagonal ideal
 pulled back along the original Frobenius graph. -/
 theorem constantBaseChangeFrobeniusFixedCartierDivisor_ideal :
-    (constantBaseChangeFrobeniusFixedCartierDivisor k K X m).1 = I := rfl
+    (constantBaseChangeFrobeniusFixedCartierDivisor k K X m).val = I := rfl
 
 /-- Its same full ideal is the kernel of the original fixed equalizer. -/
 theorem constantBaseChangeFrobeniusFixedCartierDivisor_ideal_eq_equalizer_ker :
-    (constantBaseChangeFrobeniusFixedCartierDivisor k K X m).1 =
+    (constantBaseChangeFrobeniusFixedCartierDivisor k K X m).val =
       (equalizer.ι v (𝟙 Y)).ker :=
   diagonalIdeal_comap_graphOver_eq_equalizer_ker g v
     (constantBaseChangeFrobenius_pow_snd k K X m)
@@ -93,7 +93,7 @@ theorem constantBaseChange_smoothProperCurve_isIntegral : IsIntegral Y := by
   have : Smooth (X ↘ Spec (CommRingCat.of k)) :=
     SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (CommRingCat.of k))
   have : GeometricallyIntegral (X ↘ Spec (CommRingCat.of k)) :=
-    geometricallyIntegral_of_smooth_of_geometricallyConnected (X ↘ Spec (CommRingCat.of k))
+    Smooth.geometricallyIntegral_of_geometricallyConnected (X ↘ Spec (CommRingCat.of k))
   infer_instance
 
 omit [Fintype k] [IsAlgClosed K] [Algebra.IsAlgebraic k K]
@@ -106,7 +106,7 @@ theorem constantBaseChange_smoothProperCurve_selfProduct_isIntegral :
   have : Smooth (X ↘ Spec (CommRingCat.of k)) :=
     SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (CommRingCat.of k))
   have : GeometricallyIntegral (X ↘ Spec (CommRingCat.of k)) :=
-    geometricallyIntegral_of_smooth_of_geometricallyConnected (X ↘ Spec (CommRingCat.of k))
+    Smooth.geometricallyIntegral_of_geometricallyConnected (X ↘ Spec (CommRingCat.of k))
   have : IsIntegral Y := constantBaseChange_smoothProperCurve_isIntegral k K X
   have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian g
   infer_instance

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,7 +20,8 @@ variable {A : Type*} [AddCommGroup A]
 private theorem affineIterate_sub_eq_sum (f : A ≃ᵃ[ℤ] A) (x : A) (n : ℕ) :
     (f ^ n) x - x = ∑ i ∈ Finset.range n, (f.linear ^ i) (f x - x) := by
   induction n with
-  | zero => simp
+  | zero => simp only [pow_zero, AffineEquiv.coe_one, id_eq, sub_self, Finset.range_zero, map_sub,
+      Finset.sum_sub_distrib, Finset.sum_empty]
   | succ n ih =>
     have hlin : (f ^ n).linear = f.linear ^ n := map_pow AffineEquiv.linearHom f n
     have hmove : (f ^ n) (f x) - (f ^ n) x = (f.linear ^ n) (f x - x) := by
@@ -50,7 +51,7 @@ private theorem affine_pow_sub_exists_nsmul_succ (f : A ≃ᵃ[ℤ] A) (p r : �
     abel
   have hlinpow (i : ℕ) (v : A) : ∃ t : A, (f.linear ^ i) v - v = p • t := by
     induction i with
-    | zero => exact ⟨0, by simp⟩
+    | zero => exact ⟨0, by simp only [pow_zero, one_apply_eq_self, sub_self, nsmul_zero]⟩
     | succ i ih =>
       obtain ⟨a, ha⟩ := hlinear v
       obtain ⟨b, hb⟩ := ih

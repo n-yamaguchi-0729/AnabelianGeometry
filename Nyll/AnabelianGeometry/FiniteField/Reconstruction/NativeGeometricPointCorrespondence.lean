@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,7 +28,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
-  Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+  Inertia.smoothOpenCurve AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 section FiniteOpenPoints
 

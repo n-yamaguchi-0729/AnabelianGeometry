@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,8 +36,6 @@ open AlgebraicGeometry.FiniteEtale EtaleFundamentalGroups EtaleFundamentalGroups
 open ProCGroups ProCGroups.Abelian
 
 namespace AnabelianGeometry.FiniteField
-
-attribute [local instance] CurveModel.isIntegral
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosure k κ] [IsSepClosure k κ]
@@ -96,10 +94,8 @@ theorem exists_tameFirstCover_compactification_geometry
   have : QuasiCompact j := inferInstance
   have : QuasiSeparated j := inferInstance
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  have : IsIntegrallyClosed Γ(Spec (.of k), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral C := IsNormalIntegral.of_stalks C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk c z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field c z).2)
   have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
   let algC : Algebra k C.functionField := (baseToFunctionField c).toAlgebra
   let M₀ : CurveModel k C.functionField := CurveModel.ofSmoothProperCurve c

@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.CompactificationH1FromOpenCurve
 public import Nyll.EtaleFundamentalGroups.Cohomology.FrobeniusKernelCharacters
 public import Nyll.EtaleCohomology.Classical.AdicIsomorphism
-public import Nyll.EtaleCohomology.Frobenius.Adic
+public import Nyll.EtaleCohomology.Frobenius.RationalAdic
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CoefficientActionComparison
 public import Nyll.EtaleCohomology.Frobenius.ScalarPowerRanges
 
@@ -32,6 +32,8 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory Limits AlgebraicCurve
 open AlgebraicGeometry.SmoothProperCurve AlgebraicGeometry.FiniteEtale
 open EtaleCohomology.Classical EtaleFundamentalGroups.Cohomology
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology
+  finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic)
 
 namespace AnabelianGeometry.FiniteField
 
@@ -41,9 +43,9 @@ theorem rationalEllAdicPullback_iso_intertwines
     {X Y : Scheme.{uGeom}} (s : X ≅ Y) (a : X ⟶ X) (b : Y ⟶ Y)
     (h : a ≫ s.hom = s.hom ≫ b) (ℓ : ℕ) [Fact ℓ.Prime]
     (G : Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 1))
-    (hG : G = rationalEllAdicPullback b ℓ 1) :
+    (hG : G = rationalEllAdicCohomologyPullback ℓ b 1) :
     let E := rationalEllAdicCohomologyIso ℓ s.symm 1
-    ∀ v, E (rationalEllAdicPullback a ℓ 1 v) = G (E v) := by
+    ∀ v, E (rationalEllAdicCohomologyPullback ℓ a 1 v) = G (E v) := by
   intro E v
   have hinv : b ≫ s.inv = s.inv ≫ a := by
     apply (cancel_mono s.hom).1
@@ -54,7 +56,7 @@ theorem rationalEllAdicPullback_iso_intertwines
         rw [Category.assoc, h, ← Category.assoc, s.inv_hom_id, Category.id_comp]
   have hleft := rationalEllAdicCohomologyPullback_comp s.inv a ℓ 1
   have hright := rationalEllAdicCohomologyPullback_comp b s.inv ℓ 1
-  have hmaps := congrArg (fun g : Y ⟶ X => rationalEllAdicPullback g ℓ 1) hinv.symm
+  have hmaps := congrArg (fun g : Y ⟶ X => rationalEllAdicCohomologyPullback ℓ g 1) hinv.symm
   have hcomp := hleft.symm.trans (hmaps.trans hright)
   exact (LinearMap.congr_fun hcomp v).trans (LinearMap.congr_fun hG (E v)).symm
 
@@ -73,15 +75,15 @@ private theorem pullbackIso_range_eq_scalarPowerCore
     {X Y Z : Scheme.{uGeom}} (s : X ≅ Y) (a : X ⟶ X) (b : Y ⟶ Y)
     (h : a ≫ s.hom = s.hom ≫ b) (ℓ : ℕ) [Fact ℓ.Prime]
     (j : X ⟶ Z) (G : Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 1))
-    (hG : G = rationalEllAdicPullback b ℓ 1) (q : ℚ_[ℓ])
-    (hcore : LinearMap.range (rationalEllAdicPullback j ℓ 1) =
-      LinearMap.scalarPowerCore (rationalEllAdicPullback a ℓ 1) q) :
-    LinearMap.range (rationalEllAdicPullback (s.inv ≫ j) ℓ 1) =
+    (hG : G = rationalEllAdicCohomologyPullback ℓ b 1) (q : ℚ_[ℓ])
+    (hcore : LinearMap.range (rationalEllAdicCohomologyPullback ℓ j 1) =
+      LinearMap.scalarPowerCore (rationalEllAdicCohomologyPullback ℓ a 1) q) :
+    LinearMap.range (rationalEllAdicCohomologyPullback ℓ (s.inv ≫ j) 1) =
       LinearMap.scalarPowerCore G q := by
   let E := rationalEllAdicCohomologyIso ℓ s.symm 1
   exact range_eq_scalarPowerCore_of_equivariant E
-    (rationalEllAdicPullback a ℓ 1) G (rationalEllAdicPullback j ℓ 1)
-    (rationalEllAdicPullback (s.inv ≫ j) ℓ 1) q
+    (rationalEllAdicCohomologyPullback ℓ a 1) G (rationalEllAdicCohomologyPullback ℓ j 1)
+    (rationalEllAdicCohomologyPullback ℓ (s.inv ≫ j) 1) q
     (rationalEllAdicPullback_iso_intertwines s a b h ℓ G hG)
     (rationalEllAdicCohomologyPullback_comp s.inv j ℓ 1) hcore
 
@@ -105,8 +107,8 @@ private theorem properH1_intrinsicRange_of_structureMap
     [IsSepClosed Ω] [hSepClosure : IsSepClosure (pullback (specMap k K) fU).functionField Ω]
     (p : ℕ+) [Fact (p : ℕ).Prime] (hp : IsUnit ((p : ℕ) : K)) :
     let θ := coefficientBaseChangeIso k K fU (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
-    LinearMap.range (rationalEllAdicPullback j (p : ℕ) 1) =
-      LinearMap.scalarPowerCore (rationalEllAdicPullback θ.inv (p : ℕ) 1)
+    LinearMap.range (rationalEllAdicCohomologyPullback (p : ℕ) j 1) =
+      LinearMap.scalarPowerCore (rationalEllAdicCohomologyPullback (p : ℕ) θ.inv 1)
         (Fintype.card k : ℚ_[p]) := by
   revert hIntegral hCompact j hOpen hj hproj hbase hAlgebra hSepClosure
   cases hcompat
@@ -135,9 +137,9 @@ theorem properH1_traceRange_eq_scalarPowerCore
     [IsSepClosed Ω] [IsSepClosure (pullback (specMap k K) fU).functionField Ω]
     (p : ℕ+) [Fact (p : ℕ).Prime] (hp : IsUnit ((p : ℕ) : K)) :
     let _overU : U.Over (Spec (.of k)) := ⟨fU⟩
-    LinearMap.range (rationalEllAdicPullback
-        ((pullbackSymmetry (specMap k K) fU).inv ≫ j) (p : ℕ) 1) =
-      LinearMap.scalarPowerCore (rationalEllAdicFrobenius (p : ℕ) k K U 1)
+    LinearMap.range (rationalEllAdicCohomologyPullback (p : ℕ)
+        ((pullbackSymmetry (specMap k K) fU).inv ≫ j) 1) =
+      LinearMap.scalarPowerCore (finiteFieldFrobeniusRationalEllAdicCohomology k K U (p : ℕ) 1)
         (Fintype.card k : ℚ_[p]) := by
   intro _overU
   let b := specMap k K
@@ -147,8 +149,8 @@ theorem properH1_traceRange_eq_scalarPowerCore
   let τ : pullback fU b ⟶ pullback fU b := Scheme.constantFieldTwist k K U σ.symm
   exact pullbackIso_range_eq_scalarPowerCore s θ.inv τ
     (coefficientBaseChangeIso_inv_pullbackSymmetry k K U σ) (p : ℕ) j
-    (rationalEllAdicFrobenius (p : ℕ) k K U 1)
-    (rationalEllAdicFrobenius_eq_inverseArithmetic (p : ℕ) k K U 1)
+    (finiteFieldFrobeniusRationalEllAdicCohomology k K U (p : ℕ) 1)
+    (finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic k K U (p : ℕ) 1)
     (Fintype.card k : ℚ_[p])
     (properH1_intrinsicRange_of_structureMap c i fU hcompat M eC heC j hj hproj hbase
       (Ω := Ω) p hp)

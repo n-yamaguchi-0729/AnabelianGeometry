@@ -9,6 +9,7 @@ module
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.Integral
 public import Mathlib.RingTheory.TensorProduct.Finite
+import StacksFrontier.RingTheory.Etale.GenericFiniteEtale
 
 /-!
 # Generic fibre of a finite domain extension
@@ -32,6 +33,26 @@ open scoped TensorProduct
 
 universe uR uC uK uE
 
+/-- Stacks' generic finite étale denominator lemma makes the base
+denominators cofinal among the nonzero elements of an algebraic domain. -/
+theorem fractionField_isLocalization_of_algebraic
+    (R : Type uR) (C : Type uC) (E : Type uE)
+    [CommRing R] [IsDomain R] [CommRing C] [IsDomain C]
+    [Algebra R C] [Algebra.IsAlgebraic R C]
+    [Field E] [Algebra C E] [IsFractionRing C E]
+    (hinj : Function.Injective (algebraMap R C)) :
+    IsLocalization (Algebra.algebraMapSubmonoid C (nonZeroDivisors R)) E := by
+  let M := Algebra.algebraMapSubmonoid C (nonZeroDivisors R)
+  have hM : M ≤ nonZeroDivisors C := by
+    rintro _ ⟨r, hr, rfl⟩
+    exact (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective (algebraMap R C) hinj) hr
+  refine (IsLocalization.iff_of_le_of_exists_dvd M (nonZeroDivisors C) hM ?_).mpr inferInstance
+  intro c hc
+  obtain ⟨r, hr, hcr⟩ :=
+    Stacks.GenericFiniteEtale.exists_dvd_algebraMap (R := R) (nonZeroDivisors.ne_zero hc)
+  exact ⟨algebraMap R C r, Algebra.mem_algebraMapSubmonoid_of_mem
+    ⟨r, mem_nonZeroDivisors_iff_ne_zero.mpr hr⟩, hcr⟩
+
 /-- The generic fibre of a finite extension of domains is its fraction field.
 
 The equivalence is the natural product map induced by `K → E` and `C → E`.
@@ -46,75 +67,13 @@ def finiteGenericFiberAlgEquiv
     [Algebra R E] [IsScalarTower R C E]
     [Algebra K E] [IsScalarTower R K E] :
     (K ⊗[R] C) ≃ₐ[K] E := by
-  let M : Submonoid C :=
-    Algebra.algebraMapSubmonoid C (nonZeroDivisors R)
-  have hRE : Function.Injective (algebraMap R E) := by
-    rw [IsScalarTower.algebraMap_eq R K E]
-    exact (algebraMap K E).injective.comp
-      (FaithfulSMul.algebraMap_injective R K)
-  have hRC : Function.Injective (algebraMap R C) := by
-    intro x y hxy
-    apply hRE
-    rw [IsScalarTower.algebraMap_apply R C E,
-      IsScalarTower.algebraMap_apply R C E, hxy]
-  letI : IsLocalization M E :=
-    (isLocalization_iff M E).2 ⟨
-      (by
-        intro y
-        obtain ⟨r, hr, hyr⟩ := y.property
-        apply IsUnit.mk0
-        intro hy
-        apply (nonZeroDivisors.coe_ne_zero ⟨r, hr⟩)
-        apply hRE
-        rw [IsScalarTower.algebraMap_apply R C E, hyr]
-        simpa using hy),
-      (by
-        intro z
-        obtain ⟨a, b, hab⟩ :=
-          IsLocalization.exists_mk'_eq (nonZeroDivisors C) z
-        obtain ⟨c, d, hd, hden⟩ :=
-          Algebra.IsAlgebraic.exists_smul_eq_mul R a
-            (nonZeroDivisors.coe_ne_zero b)
-        have hdC : algebraMap R C d ≠ 0 := by
-          intro hdC
-          exact hd (hRC (by simpa using hdC))
-        let dC : nonZeroDivisors C :=
-          ⟨algebraMap R C d, mem_nonZeroDivisors_iff_ne_zero.mpr hdC⟩
-        let dM : M :=
-          ⟨algebraMap R C d,
-            Algebra.mem_algebraMapSubmonoid_of_mem
-              ⟨d, mem_nonZeroDivisors_iff_ne_zero.mpr hd⟩⟩
-        refine ⟨⟨c, dM⟩, ?_⟩
-        rw [← hab]
-        have hfrac : IsLocalization.mk' E a b =
-            IsLocalization.mk' E c dC := by
-          apply IsLocalization.mk'_eq_of_eq
-          simpa only [dC, Algebra.smul_def] using hden.symm
-        rw [hfrac]
-        simpa only [dC, dM] using
-          (IsLocalization.mk'_spec E c dC)),
-      (by
-        intro x y hxy
-        refine ⟨1, ?_⟩
-        have hxy' : x = y :=
-          (FaithfulSMul.algebraMap_injective C E) hxy
-        simp only [Submonoid.coe_one, one_mul, hxy'])⟩
-  letI : Algebra C (K ⊗[R] C) :=
-    Algebra.TensorProduct.rightAlgebra
-  letI : IsLocalization M (K ⊗[R] C) :=
-    IsLocalization.tensorRight (R := R) (S := C) (A := K)
-      (nonZeroDivisors R)
-  let f : (K ⊗[R] C) →ₐ[K] E :=
-    (AlgHom.liftEquiv R K C E)
-      (IsScalarTower.toAlgHom R C E)
-  have hfC : f.toRingHom.comp (algebraMap C (K ⊗[R] C)) =
-      algebraMap C E := by
-    ext c
-    change f (1 ⊗ₜ[R] c) = algebraMap C E c
-    change (1 : K) • algebraMap C E c = algebraMap C E c
-    exact one_smul K (algebraMap C E c)
-  exact AlgEquiv.ofBijective f
-    (IsLocalization.bijective (M := M) f.toRingHom hfC)
+  have : FaithfulSMul R C := FaithfulSMul.of_field_isFractionRing R C K E
+  have hloc : IsLocalization (Algebra.algebraMapSubmonoid C (nonZeroDivisors R)) E :=
+    fractionField_isLocalization_of_algebraic R C E
+      (FaithfulSMul.algebraMap_injective R C)
+  have : Algebra.IsPushout R K C E :=
+    (Algebra.isPushout_of_isLocalization (nonZeroDivisors R) K C E).symm
+  exact Algebra.IsPushout.equiv R K C E
 
 /-- The generic-fibre equivalence is the natural product map on pure
 tensors.  Keeping this computation theorem public avoids unfolding the
@@ -133,8 +92,7 @@ theorem finiteGenericFiberAlgEquiv_tmul
     finiteGenericFiberAlgEquiv
         (R := R) (C := C) (K := K) (E := E) (x ⊗ₜ[R] c) =
       algebraMap K E x * algebraMap C E c := by
-  change x • algebraMap C E c = algebraMap K E x * algebraMap C E c
-  exact Algebra.smul_def x (algebraMap C E c)
+  simp only [finiteGenericFiberAlgEquiv, Algebra.IsPushout.equiv_tmul]
 
 end EtaleFundamentalGroups
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,7 @@ theorem exists_rationalPoint_lift
     (W : FiniteEtale X) [Nonempty W.left]
     (x : Spec (.of K) ⟶ X) :
     ∃ y : Spec (.of K) ⟶ W.left, y ≫ W.hom = x := by
-  have : IsFiniteEtale W.hom := W.2
+  have : IsFiniteEtale W.hom := W.prop
   have : PreconnectedSpace ↑((Functor.fromPUnit X).obj W.right) :=
     inferInstanceAs (PreconnectedSpace X)
   have : Nonempty ((Functor.id Scheme).obj W.left) :=
@@ -52,7 +52,7 @@ theorem exists_closedPoint_above
     ∃ y : closedPoints W.left, W.hom y.val = x.val := by
   let p := pointOfClosedPoint c x.val x.property
   obtain ⟨q, hq⟩ := exists_rationalPoint_lift W p
-  have : IsFiniteEtale W.hom := W.2
+  have : IsFiniteEtale W.hom := W.prop
   let cY := W.hom ≫ c
   have : LocallyOfFiniteType cY := by dsimp only [cY]; infer_instance
   have hqbase : q ≫ cY = 𝟙 _ := by

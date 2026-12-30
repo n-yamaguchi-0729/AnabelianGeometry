@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.CommAlgIdealTameGroups
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealCanonicalTameCharacter
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 
 /-!
 # Canonical tame characters of coefficient algebras
@@ -33,7 +33,7 @@ def commAlgCanonicalTameCharacter (A : Type u) [CommRing A] (B : CommAlgCat.{v} 
     (Q : Ideal B) [Q.IsPrime] (hQ : Q ≠ ⊥) :
     commAlgIdealInertiaGroup A B Q →* commAlgIdealTameRootsGroup A B Q hQ := by
   letI : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   exact finiteIdealCanonicalTameCharacterGroupMap A B (B ≃ₐ[A] B) Q hQ
 
 end EtaleFundamentalGroups.Inertia

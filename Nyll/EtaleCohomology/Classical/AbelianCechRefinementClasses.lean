@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,23 +51,18 @@ def abelianCechAugmentationKernelRefinement :
   kernel.map _ _ ((freeAbelianSheafYoneda J).map g) (𝟙 _) (by
     rw [Category.comp_id, abelianCechUnitAugmentation_refinement])
 
-theorem abelianCechAugmentationKernelRefinement_comp :
-    abelianCechAugmentationKernelRefinement J hT f g ≫
-        kernel.ι (abelianCechUnitAugmentation J hT f) =
-      kernel.ι (abelianCechUnitAugmentation J hT (g ≫ f)) ≫
-        (freeAbelianSheafYoneda J).map g :=
-  kernel.lift_ι _ _ _
-
 /-- Edge refinement induces the same map on the augmentation kernel. -/
 theorem abelianCechFirstRelationMap_refinement :
     abelianCechFirstRelationMap J hT (g ≫ f) ≫
         abelianCechAugmentationKernelRefinement J hT f g =
       abelianCechEdgeRefinement f g J ≫ abelianCechFirstRelationMap J hT f := by
   apply (cancel_mono (kernel.ι (abelianCechUnitAugmentation J hT f))).mp
-  rw [Category.assoc, abelianCechAugmentationKernelRefinement_comp,
-    ← Category.assoc, abelianCechFirstRelationMap_comp,
+  rw [Category.assoc, abelianCechAugmentationKernelRefinement, kernel.map, kernel.lift_ι,
+    ← Category.assoc, abelianCechFirstRelationMap, kernel.lift_ι,
     ← abelianCechEdgeRefinement_boundary, Category.assoc,
-    abelianCechFirstRelationMap_comp]
+    abelianCechFirstRelationMap, kernel.lift_ι]
+  · exact (abelianCechUnitAugmentationComplex J hT f).zero
+  · exact (abelianCechUnitAugmentationComplex J hT (g ≫ f)).zero
 
 /-- The actual induced map on the second covering kernel. -/
 def abelianCechSecondKernelRefinement :
@@ -77,23 +72,16 @@ def abelianCechSecondKernelRefinement :
     (abelianCechAugmentationKernelRefinement J hT f g)
     (abelianCechFirstRelationMap_refinement J hT f g)
 
-theorem abelianCechSecondKernelRefinement_comp :
-    abelianCechSecondKernelRefinement J hT f g ≫
-        kernel.ι (abelianCechFirstRelationMap J hT f) =
-      kernel.ι (abelianCechFirstRelationMap J hT (g ≫ f)) ≫
-        abelianCechEdgeRefinement f g J :=
-  kernel.lift_ι _ _ _
-
 /-- The second kernel map retains the actual original triangle values. -/
 theorem abelianCechSecondRelationMap_refinement :
     abelianCechSecondRelationMap J hT (g ≫ f) ≫
         abelianCechSecondKernelRefinement J hT f g =
       abelianCechTriangleRefinement f g J ≫ abelianCechSecondRelationMap J hT f := by
   apply (cancel_mono (kernel.ι (abelianCechFirstRelationMap J hT f))).mp
-  rw [Category.assoc, abelianCechSecondKernelRefinement_comp,
-    ← Category.assoc, abelianCechSecondRelationMap_comp,
+  rw [Category.assoc, abelianCechSecondKernelRefinement, kernel.map, kernel.lift_ι,
+    ← Category.assoc, abelianCechSecondRelationMap, kernel.lift_ι,
     ← abelianCechTriangleRefinement_boundary, Category.assoc,
-    abelianCechSecondRelationMap_comp]
+    abelianCechSecondRelationMap, kernel.lift_ι]
 
 /-- Restricting a two-cocycle along an actual refinement preserves its
 original two-step Ext class. -/
@@ -126,7 +114,7 @@ theorem abelianCechTwoStepClass_refinement
     { τ₁ := α
       τ₂ := (freeAbelianSheafYoneda J).map g
       τ₃ := 𝟙 _
-      comm₁₂ := abelianCechAugmentationKernelRefinement_comp J hT f g
+      comm₁₂ := kernel.lift_ι _ _ _
       comm₂₃ := by
         change (freeAbelianSheafYoneda J).map g ≫
           abelianCechUnitAugmentation J hT f =
@@ -137,7 +125,7 @@ theorem abelianCechTwoStepClass_refinement
     { τ₁ := β
       τ₂ := abelianCechEdgeRefinement f g J
       τ₃ := α
-      comm₁₂ := abelianCechSecondKernelRefinement_comp J hT f g
+      comm₁₂ := kernel.lift_ι _ _ _
       comm₂₃ := (abelianCechFirstRelationMap_refinement J hT f g).symm }
   let Z := (constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift.{v} ℤ))
   let cA : Ext.{w} Z (kernel (abelianCechUnitAugmentation J hT f)) 1 := hA.extClass

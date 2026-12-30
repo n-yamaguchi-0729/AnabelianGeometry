@@ -11,11 +11,9 @@ public import Nyll.EtaleCohomology.Sites.ConstantRepresentable
 public import Nyll.EtaleCohomology.Sites.SetSheafFunctors
 public import Nyll.EtaleCohomology.Sites.SetPullbackComposition
 public import Nyll.SchemeTheory.FiniteEtale.LocalSplitting
-public import Nyll.SchemeTheory.FiniteEtale.Forget.FiniteCoproducts
 public import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
 
@@ -39,6 +37,8 @@ The full converse for locally constant sheaves requires effective descent.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits
@@ -48,41 +48,6 @@ universe u
 namespace EtaleCohomology
 
 variable {X Y : Scheme.{u}}
-
-/-- The projection from finitely many copies of a scheme is a finite morphism. -/
-lemma finite_copies_projection (X : Scheme.{u}) (ι : Type u) [Finite ι] :
-    IsFinite (Sigma.desc (fun _ : ι => 𝟙 X)) := by
-  let T : FiniteEtale X := MorphismProperty.Over.mk ⊤ (𝟙 X)
-    (show IsFiniteEtale (𝟙 X) from ⟨⟩)
-  let F := FiniteEtale.forget X ⋙ CategoryTheory.Over.forget X
-  let W : FiniteEtale X := ∐ fun _ : ι => T
-  let S : Over X := (FiniteEtale.forget X).obj W
-  have : PreservesFiniteCoproducts F :=
-    inferInstanceAs (PreservesFiniteCoproducts (FiniteEtale.forget X ⋙ Over.forget X))
-  have : IsIso (sigmaComparison F (fun _ : ι => T)) := inferInstance
-  have : IsFinite S.hom := W.prop.toIsFinite
-  have he : sigmaComparison F (fun _ : ι => T) ≫ S.hom =
-      Sigma.desc (fun _ : ι => ((FiniteEtale.forget X).obj T).hom) := by
-    apply Sigma.hom_ext
-    intro i
-    rw [Sigma.ι_comp_desc, ← Category.assoc, ι_comp_sigmaComparison]
-    exact Over.w ((FiniteEtale.forget X).map (Sigma.ι (fun _ : ι => T) i))
-  have hfin : IsFinite (sigmaComparison F (fun _ : ι => T) ≫ S.hom) := inferInstance
-  rw [he] at hfin
-  exact hfin
-
-/-- A finite disjoint union of copies of the base as a finite étale scheme.
-Finiteness follows from the existing finite-coproduct preservation theorem. -/
-def finiteEtaleCopies (X : Scheme.{u}) (ι : Type u) [Finite ι] : FiniteEtale X := by
-  have : IsFinite (etaleCopies X ι).hom := by exact finite_copies_projection X ι
-  have : Etale (etaleCopies X ι).hom := (etaleCopies X ι).prop
-  exact MorphismProperty.Over.mk ⊤ (etaleCopies X ι).hom ⟨⟩
-
-/-- The finite constant sheaf is represented by the corresponding finite étale scheme. -/
-def finiteEtaleCopiesSheafIso (X : Scheme.{u}) (ι : Type u) [Finite ι] :
-    (finiteEtaleSheaf X).obj (finiteEtaleCopies X ι) ≅
-      (constantSheaf X.smallEtaleTopology (Type u)).obj ι :=
-  etaleCopiesSheafIso X ι
 
 /-- An actual étale cover trivializes the sheaf with finite set models. -/
 def IsEtaleFiniteLocallyConstantSet (G : Sheaf X.smallEtaleTopology (Type u)) : Prop :=
@@ -144,10 +109,10 @@ theorem finiteEtaleSheaf_isEtaleFiniteLocallyConstantSet (W : FiniteEtale X) :
   refine ⟨𝒰, fun a => ?_⟩
   obtain ⟨n, E, hE⟩ := h𝒰 a
   let e : etaleCopies (𝒰.X a) (ULift.{u} (Fin n)) ≅
-      (etaleBaseChange (𝒰.f a)).obj ((finiteEtaleToEtale X).obj W) :=
+      (smallEtaleBaseChange (𝒰.f a)).obj ((finiteEtaleInclusion X).obj W) :=
     MorphismProperty.Over.isoMk E hE
   exact ⟨ULift.{u} (Fin n), inferInstance,
-    ⟨etaleSetPullbackYonedaObjIso (𝒰.f a) ((finiteEtaleToEtale X).obj W) ≪≫
+    ⟨etaleSetPullbackYonedaObjIso (𝒰.f a) ((finiteEtaleInclusion X).obj W) ≪≫
       (𝒰.X a).smallEtaleTopology.yoneda.mapIso e.symm ≪≫
       etaleCopiesSheafIso (𝒰.X a) (ULift.{u} (Fin n))⟩⟩
 

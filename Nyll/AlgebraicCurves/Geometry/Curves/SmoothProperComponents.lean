@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.SchemeTheory.Morphisms.GeometricallyIntegralAlgClosed
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.SchemeTheory.Divisors.IrreducibleComponentDecomposition
-public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
+import StacksFrontier.AlgebraicGeometry.Variety.Smooth.RegularStalk
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -43,7 +43,8 @@ include c in
 /-- The actual stalks of a scheme smooth over a field are domains. -/
 theorem smoothSchemeDomainStalks : ∀ x : X, IsDomain (X.presheaf.stalk x) := by
   intro x
-  have : IsRegularLocalRing (X.presheaf.stalk x) := Smooth.isRegularLocalRing_stalk (f := c) x
+  have : IsRegularLocalRing (X.presheaf.stalk x) :=
+    AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth_over_field c x
   exact IsRegularLocalRing.isDomain _
 
 variable [IsProper c]
@@ -65,32 +66,32 @@ def smoothProperComponentsFintype : Fintype (irreducibleComponents X) := by
 /-- Smoothness supplies the hypotheses of the actual component
 coproduct isomorphism on the original scheme. -/
 def smoothProperReducedComponentsIso :
-    (∐ fun Z : irreducibleComponents X => X.reducedIrreducibleComponent Z.1 Z.2) ≅ X := by
+    (∐ fun Z : irreducibleComponents X => X.reducedIrreducibleComponent Z.val Z.property) ≅ X := by
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian c
   exact X.reducedIrreducibleComponentsIso (smoothSchemeDomainStalks c)
 
 omit [Smooth c] in
 /-- Each original component retains the actual proper structure map. -/
 theorem reducedIrreducibleComponent_isProper (Z : irreducibleComponents X) :
-    IsProper (X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c) := by
+    IsProper (X.reducedIrreducibleComponentι Z.val Z.property ≫ c) := by
   infer_instance
 
 /-- The original component immersion is open, so the actual
 restricted curve retains relative dimension one. -/
 theorem reducedIrreducibleComponent_smooth_one [SmoothOfRelativeDimension 1 c]
     (Z : irreducibleComponents X) :
-    SmoothOfRelativeDimension 1 (X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c) := by
+    SmoothOfRelativeDimension 1 (X.reducedIrreducibleComponentι Z.val Z.property ≫ c) := by
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian c
-  have : IsOpenImmersion (X.reducedIrreducibleComponentι Z.1 Z.2) :=
-    X.reducedIrreducibleComponentι_isOpenImmersion (smoothSchemeDomainStalks c) Z.1 Z.2
-  exact smoothOfRelativeDimension_comp 0 1 (X.reducedIrreducibleComponentι Z.1 Z.2) c
+  have : IsOpenImmersion (X.reducedIrreducibleComponentι Z.val Z.property) :=
+    X.reducedIrreducibleComponentι_isOpenImmersion (smoothSchemeDomainStalks c) Z.val Z.property
+  exact smoothOfRelativeDimension_comp 0 1 (X.reducedIrreducibleComponentι Z.val Z.property) c
 
 omit [Smooth c] in
 /-- Over the actual algebraically closed base, each original reduced
 component is geometrically integral. -/
 theorem reducedIrreducibleComponent_geometricallyIntegral [IsAlgClosed K]
     (Z : irreducibleComponents X) :
-    GeometricallyIntegral (X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c) := by
-  exact geometricallyIntegral_of_isAlgClosed (X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c)
+    GeometricallyIntegral (X.reducedIrreducibleComponentι Z.val Z.property ≫ c) := by
+  exact geometricallyIntegral_of_isAlgClosed (X.reducedIrreducibleComponentι Z.val Z.property ≫ c)
 
 end AlgebraicGeometry

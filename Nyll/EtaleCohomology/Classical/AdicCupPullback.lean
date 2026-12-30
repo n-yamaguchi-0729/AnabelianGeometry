@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,6 @@ module
 public import Nyll.EtaleCohomology.Classical.Adic
 public import Nyll.EtaleCohomology.Classical.AdicCup
 public import Nyll.EtaleCohomology.Classical.AdicPullback
-public import Nyll.EtaleCohomology.Classical.FiniteLevelCup
 public import Nyll.EtaleCohomology.Classical.FiniteLevelCupPullback
 public import Nyll.EtaleCohomology.Classical.RationalAdic
 public import Nyll.EtaleCohomology.Classical.RationalAdicCup
@@ -46,13 +45,6 @@ theorem ellAdicCohomologyPullback_cup (a b c : ℕ) (h : a + b = c)
   apply ellAdicCohomology_ext X ℓ c
   intro n
   exact finiteLevelCohomologyPullback_cup ℓ f n a b c h (x.val n) (y.val n)
-
-/-- Original integral pullback preserves the compatible cup unit. -/
-theorem ellAdicCohomologyPullback_cupUnit :
-    ellAdicCohomologyPullback ℓ f 0 (ellAdicCupUnit Y ℓ) = ellAdicCupUnit X ℓ := by
-  apply ellAdicCohomology_ext X ℓ 0
-  intro n
-  exact finiteLevelCohomologyPullback_cupUnit ℓ f n
 
 /-- Original rational pullback preserves cup on the original scalar extension. -/
 theorem rationalEllAdicCohomologyPullback_cup (a b c : ℕ) (h : a + b = c)
@@ -94,13 +86,5 @@ theorem rationalEllAdicCohomologyPullback_cup (a b c : ℕ) (h : a + b = c)
       exact (F.map_add x z).trans
         ((congrArg₂ (fun u v : rationalEllAdicCohomology ℓ X c => u + v)
           hx hz).trans (G.map_add x z).symm)
-
-/-- Original rational pullback preserves the scalar-extended cup unit. -/
-theorem rationalEllAdicCohomologyPullback_cupUnit :
-    rationalEllAdicCohomologyPullback ℓ f 0 (rationalEllAdicCupUnit Y ℓ) =
-      rationalEllAdicCupUnit X ℓ := by
-  simp only [rationalEllAdicCupUnit, rationalEllAdicCohomologyPullback_tmul,
-    ellAdicCohomologyPullback_cupUnit]
-  rfl
 
 end EtaleCohomology.Classical

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +52,7 @@ theorem exists_hyperbolic_open_cover_model
   have : IsIntegral ((Functor.fromPUnit X).obj W.right) :=
     inferInstanceAs (IsIntegral X)
   obtain ⟨N, d, k, hd, hfinite, hk, hsquare, hboundary⟩ :=
-    exists_open_cover_curveModel_square_boundary M j W
+    exists_open_cover_curveModel_square_boundary_of_perfectField M j W
   have : IsOpenImmersion k := hk
   have : IsFinite d := hfinite
   have : IsFiniteEtale W.hom := W.prop

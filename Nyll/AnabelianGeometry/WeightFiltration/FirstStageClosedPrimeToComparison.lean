@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,7 +25,8 @@ namespace AnabelianGeometry.WeightFiltration
 
 open EtaleFundamentalGroups
 
-private theorem relative_open_fibre_integral
+/-- A nonempty open fibre of a geometrically integral model is integral. -/
+theorem relative_open_fibre_integral
     {C U B : Scheme} (c : C ⟶ B) [GeometricallyIntegral c]
     (i : U ⟶ C) [IsOpenImmersion i] {K : Type} [Field K] (b : Spec (.of K) ⟶ B)
     [Nonempty (pullback b (i ≫ c) : Scheme)] :

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,8 +30,8 @@ def topMaxSolvQuotCongr
     {G : Type u} {H : Type v} [Group G] [Group H]
     [TopologicalSpace G] [TopologicalSpace H] [IsTopologicalGroup G] [IsTopologicalGroup H]
     (e : G ≃ₜ* H) (n : ℕ) : MaxSolvQuot G n ≃ₜ* MaxSolvQuot H n := by
-  let f := topMaxSolvQuotMap (ContinuousMonoidHom.toContinuousMonoidHom e) n
-  let g := topMaxSolvQuotMap (ContinuousMonoidHom.toContinuousMonoidHom e.symm) n
+  let f := topMaxSolvQuotMap (ContinuousMonoidHom.ofClass e) n
+  let g := topMaxSolvQuotMap (ContinuousMonoidHom.ofClass e.symm) n
   apply ContinuousMulEquiv.ofHomInv f g
   · intro q
     obtain ⟨x, rfl⟩ := continuousToMaxSolvQuot_surjective G n q
@@ -57,7 +57,7 @@ variable (D : Subgroup P) [D.Normal]
 def arithmeticMetabelianGeometricInclusion : D →ₜ* ArithmeticMetabelianQuotient D :=
   (arithmeticMetabelianMk D).comp
     { toMonoidHom := D.subtype
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
 
 /-- Restriction of arithmetic metabelianization kills exactly the second geometric derived group. -/
 theorem arithmeticMetabelianGeometricInclusion_ker :

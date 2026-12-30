@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -72,10 +72,7 @@ theorem connectedCover_cuspDoubleCoset_eq_of_primeContraction
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext a
-      exact (j.commutes a).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let q := absoluteGenericGaloisToFundamentalGroup U Ω
     let H := MulAction.stabilizer π₁ᵉᵗ(U.genericExtensionMorphism Ω) w
     let I := genericPlaceInertia U v Q
@@ -128,11 +125,46 @@ theorem connectedCover_cuspDoubleCoset_eq_of_primeContraction
   rw [hρker, hI] at hcoset
   exact hcoset
 
-/-- The abelian cusp coordinates of a connected cover match the actual
-contraction of each translated normalization prime.
-The compactification and its field identification come from the original
-cover, and the cover is not assumed Galois. -/
-theorem connectedCover_abelianized_cuspCoordinates_with_base
+private theorem conjugate_coordinate_images
+    {P R Γ H G A : Type*} [Group H] [Group G] [Group A]
+    (i : H →* G) (ab : H →* A) (q : Γ → G) (I : P → Subgroup G)
+    (J : P → Γ → Subgroup H) (C : R → Subgroup A) (z : P → Γ → R)
+    (hi : Function.Injective i) (hq : Function.Surjective q)
+    (hz : ∀ r, ∃ p σ, z p σ = r)
+    (hJ : ∀ p σ, (J p σ).map i = (I p).map (MulAut.conj (q σ)).toMonoidHom ⊓ i.range)
+    (hC : ∀ p σ, (J p σ).map ab = C (z p σ)) :
+    (∀ p σ, ab '' {h | i h ∈ (I p).map (MulAut.conj (q σ)).toMonoidHom} =
+      (C (z p σ) : Set A)) ∧
+    ab '' {h | i h ∈ conjugacySaturation (⋃ p, (I p : Set G))} = ⋃ r, (C r : Set A) := by
+  have coord (p : P) (σ : Γ) :
+      ab '' {h | i h ∈ (I p).map (MulAut.conj (q σ)).toMonoidHom} =
+        (C (z p σ) : Set A) := by
+    let T := (I p).map (MulAut.conj (q σ)).toMonoidHom
+    have hpre : T.comap i = J p σ := by
+      apply Subgroup.map_injective hi
+      rw [Subgroup.map_comap_eq, hJ, inf_comm]
+    change ((T.comap i).map ab : Set A) = _
+    rw [hpre, hC]
+  refine ⟨coord, ?_⟩
+  ext a
+  constructor
+  · rintro ⟨h, ⟨g, t, ht, hgt⟩, rfl⟩
+    obtain ⟨p, hp⟩ := Set.mem_iUnion.mp ht
+    obtain ⟨σ, rfl⟩ := hq g
+    apply Set.mem_iUnion.mpr
+    refine ⟨z p σ, ?_⟩
+    rw [← coord p σ]
+    exact ⟨h, ⟨t, hp, hgt⟩, rfl⟩
+  · intro ha
+    obtain ⟨r, hr⟩ := Set.mem_iUnion.mp ha
+    obtain ⟨p, σ, rfl⟩ := hz r
+    rw [← coord p σ] at hr
+    obtain ⟨h, ⟨t, ht, hti⟩, rfl⟩ := hr
+    exact ⟨h, ⟨q σ, t, Set.mem_iUnion.mpr ⟨p, ht⟩, hti⟩, rfl⟩
+
+section
+
+variable
     {κ : Type} [Field κ] [CharZero κ] [IsAlgClosed κ]
     {U : Scheme} [IsIntegral U] [IsNormalIntegral U]
     [IsLocallyNoetherian U] [ConnectedSpace U] [CompactSpace U]
@@ -145,12 +177,19 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
     [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
     [hQfamily : ∀ p, (Qfamily p).IsMaximal]
     (W : FiniteEtale U) [IsConnected W]
-    (w : (fiber (U.genericExtensionMorphism Ω)).obj W) :
+    (w : (fiber (U.genericExtensionMorphism Ω)).obj W)
+
+include hbase in
+/-- The abelian cusp coordinates of a connected cover match the actual
+contraction of each translated normalization prime.
+The compactification and its field identification come from the original
+cover, and the cover is not assumed Galois. -/
+theorem connectedCover_abelianized_cuspCoordinates_with_base :
     let : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let K := U.functionField
     let L := W.left.functionField
@@ -162,10 +201,7 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext a
-      exact (j.commutes a).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K,
         Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -189,7 +225,7 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
     ∃ (Mc : CurveModel κ L) (jW : W.left ⟶ Mc.C) (hopen : IsOpenImmersion jW),
       letI : IsOpenImmersion jW := hopen
       ∃ (hjW : DenseRange jW)
-        (hcover : algebraMap L L = (jW.functionFieldMap hjW).comp Mc.ffEquiv.toRingHom),
+        (hcover : algebraMap L L = (jW.denseFieldMap hjW).comp Mc.ffEquiv.toRingHom),
       (jW ≫ Mc.toBase = W.hom ≫ jU ≫ M.toBase) ∧
       ∀ (Qc : ∀ r : Mc.openBoundaryPlaces jW,
           Ideal (normalizationCommAlgCat r.val.toValuationSubring Ω))
@@ -217,9 +253,7 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
           (TopologicalAbelianization.mk H) ''
             {h : H | i h ∈ conjugacySaturation
               (⋃ p : M.openBoundaryPlaces jU,
-                (genericPlaceInertia U p.val (Qfamily p) :
-                  Set (Aut (fiber (Spec.map (CommRingCat.ofHom (algebraMap U.functionField Ω)) ≫
-                    U.fromSpecStalk (genericPoint U))))))} =
+                SetLike.coe (genericPlaceInertia U p.val (Qfamily p)))} =
             ⋃ r : Mc.openBoundaryPlaces jW,
               ((boundaryPlaceInertiaHom Mc jW hjW hcover Qc r).toMonoidHom.range :
                 Set (TopologicalAbelianization H)) := by
@@ -227,9 +261,9 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
     ambientAlgebra ambientTower sepClosure jL hpoint H i coefficientAlgebra
     coefficientTower constantAmbientTower finiteEtale compact
   classical
-  let G := Aut (fiber (Spec.map (CommRingCat.ofHom (algebraMap U.functionField Ω)) ≫
-                  U.fromSpecStalk (genericPoint U)))
-  have hcompact := exists_open_cover_curveModel_square_boundary_with_functionField M jU W
+  let G := π₁ᵉᵗ(U.genericExtensionMorphism Ω)
+  have hcompact := exists_open_cover_curveModel_square_boundary_with_functionField_of_perfectField M
+    jU W
   have hcAlg := finiteEtaleFunctionField_constantAlgebra_eq M jU hjU hbase W
   dsimp only at hcompact hcAlg
   rw [← hcAlg] at hcompact
@@ -239,11 +273,8 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
   have hjW : DenseRange jW :=
     jW.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace jW
   have hcoverLiteral := hcover hjW
-  have hWsurj : Function.Surjective W.hom := by
-    intro x
-    have hx := (finiteEtale_hom_denseRange_of_isConnected W) x
-    rw [W.hom.isClosedMap.isClosed_range.closure_eq] at hx
-    exact hx
+  have hWsurj : Function.Surjective W.hom := fun x =>
+    W.hom.isClosedMap.isClosed_range.closure_eq.le (finiteEtale_hom_denseRange_of_isConnected W x)
   have hdsurj : Function.Surjective d :=
     surjective_finite_extension_of_open_square jU W.hom hWsurj jW d hsquare
   have hfield : (M.finiteCurveFieldMap Mc d hd hdsurj).toRingHom = algebraMap K L :=
@@ -251,21 +282,14 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
       jU jW W.hom hjU hjW (finiteEtale_hom_denseRange_of_isConnected W)
       hsquare hbase hcoverLiteral
   have hstruct : jW ≫ Mc.toBase = W.hom ≫ jU ≫ M.toBase := by
-    calc
-      jW ≫ Mc.toBase = jW ≫ (d ≫ M.toBase) :=
-        congrArg (fun q => jW ≫ q) hd.symm
-      _ = (jW ≫ d) ≫ M.toBase := (Category.assoc _ _ _).symm
-      _ = (W.hom ≫ jU) ≫ M.toBase := congrArg (fun q => q ≫ M.toBase) hsquare
-      _ = W.hom ≫ jU ≫ M.toBase := Category.assoc _ _ _
+    rw [← hd, ← Category.assoc, hsquare, Category.assoc]
   refine ⟨Mc, jW, hopen, hjW, hcoverLiteral, hstruct, ?_⟩
-  intro Qc hQc boundaryMaximal _q
+  intro Qc hQc boundaryMaximal qU
   let : ∀ p : M.openBoundaryPlaces jU,
       (show Ideal (integralClosure p.val.toValuationSubring Ω) from Qfamily p).IsMaximal :=
     hQfamily
-  let qU : Gal(Ω/K) →* G := absoluteGenericGaloisToFundamentalGroup U Ω
   let I (p : M.openBoundaryPlaces jU) : Subgroup G :=
     genericPlaceInertia U p.val (Qfamily p)
-  let S : Set G := conjugacySaturation (⋃ p : M.openBoundaryPlaces jU, (I p : Set G))
   let ab := TopologicalAbelianization.mk H
   let C (r : Mc.openBoundaryPlaces jW) : Subgroup (TopologicalAbelianization H) :=
     (boundaryPlaceInertiaHom Mc jW hjW hcoverLiteral Qc r).toMonoidHom.range
@@ -289,13 +313,10 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
       (L := L) p.val (Qσ p σ)
   let φ := M.finiteCurveFieldMap Mc d hd hdsurj
   have hrestrict (r : Place κ L) :
-      r.restrictAlong φ (M.finiteCurveFieldMap_integral Mc d hd hdsurj) =
-        r.restrict K := by
+      r.restrictAlong φ (M.finiteCurveFieldMap_integral Mc d hd hdsurj) = r.restrict K := by
     apply Place.ext
     ext a
-    change φ.toRingHom a ∈ r.toValuationSubring ↔
-      algebraMap K L a ∈ r.toValuationSubring
-    rw [DFunLike.congr_fun hfield a]
+    exact iff_of_eq (congrArg (· ∈ r.toValuationSubring) (DFunLike.congr_fun hfield a))
   have hboundaryPlace (r : Place κ L) :
       r ∈ Mc.openBoundaryPlaces jW ↔
         r.restrict K ∈ M.openBoundaryPlaces jU := by
@@ -353,74 +374,20 @@ theorem connectedCover_abelianized_cuspCoordinates_with_base
       from qloc p σ).IsMaximal := (hactual p σ).1
     exact boundaryInertia_abelianized_range_eq_coordinate_of_maximal
       Mc jW hjW hcoverLiteral Qc (z p σ) (qloc p σ)
-  refine ⟨z, (fun p σ => ⟨P p σ, hP p σ, rfl⟩), ?_, ?_, ?_, ?_⟩
+  refine ⟨z, (fun p σ => ⟨P p σ, hP p σ, rfl⟩), ?_, ?_,
+    conjugate_coordinate_images i ab qU I J C z hi
+      (absoluteGenericGaloisToFundamentalGroup_surjective U Ω) hzsurj hJ hC⟩
   · intro p σ
     exact Place.restrict_placeOfPrime (P p σ)
   · intro hW p σ τ he
     let : _root_.IsGalois K L := isGalois_functionField_of_isGalois_finiteEtale W hW
     apply connectedCover_cuspDoubleCoset_eq_of_primeContraction p.val (Qfamily p) W hW w
-    apply (hP p σ).symm.trans
-    apply Eq.trans _ (hP p τ)
-    let t (γ : Gal(Ω/K)) : Place.galoisPlaceFiber (L := L) p.val :=
-      ⟨(z p γ).val, Place.restrict_placeOfPrime (P p γ)⟩
-    have ht : t σ = t τ :=
-      Subtype.ext (congrArg (fun r : Mc.openBoundaryPlaces jW => r.val) he)
-    have hcenter (γ : Gal(Ω/K)) : Place.fiberCenter L p.val (t γ).property = P p γ :=
-      Place.fiberCenter_placeOfPrime (P p γ)
-    rw [← hcenter σ, ← hcenter τ]
-    exact congrArg (fun a : Place.galoisPlaceFiber (L := L) p.val =>
-      (Place.fiberCenter L p.val a.property).asIdeal) ht
-  · intro p σ
-    change ab '' {h : H | i h ∈ (I p).map (MulAut.conj (qU σ)).toMonoidHom} =
-      (C (z p σ) : Set (TopologicalAbelianization H))
-    rw [← hC p σ]
-    ext a
-    constructor
-    · rintro ⟨h, hh, rfl⟩
-      have him : i h ∈ (J p σ).map i := by
-        rw [hJ p σ]
-        exact ⟨hh, ⟨h, rfl⟩⟩
-      obtain ⟨h', hh', he⟩ := him
-      exact ⟨h', hh', congrArg ab (hi he)⟩
-    · rintro ⟨h, hh, rfl⟩
-      have him : i h ∈ (J p σ).map i := ⟨h, hh, rfl⟩
-      rw [hJ p σ] at him
-      exact ⟨h, him.1, rfl⟩
-  · change ab '' {h : H | i h ∈ S} =
-      ⋃ r : Mc.openBoundaryPlaces jW, (C r : Set (TopologicalAbelianization H))
-    ext a
-    constructor
-    · rintro ⟨h, hh, rfl⟩
-      obtain ⟨b, t, ht, hbt⟩ := hh
-      obtain ⟨p, htp⟩ := Set.mem_iUnion.mp ht
-      obtain ⟨σ, hσ⟩ := absoluteGenericGaloisToFundamentalGroup_surjective U Ω b
-      have hσ' : qU σ = b := hσ
-      have him : i h ∈ (J p σ).map i := by
-        rw [hJ p σ]
-        refine ⟨⟨t, htp, ?_⟩, ⟨h, rfl⟩⟩
-        change qU σ * t * (qU σ)⁻¹ = i h
-        rw [hσ']
-        exact hbt
-      obtain ⟨h', hh', heq⟩ := him
-      have heq' : h' = h := hi heq
-      rw [heq'] at hh'
-      apply Set.mem_iUnion.mpr
-      refine ⟨z p σ, ?_⟩
-      change ab h ∈ C (z p σ)
-      rw [← hC p σ]
-      exact ⟨h, hh', rfl⟩
-    · intro ha
-      obtain ⟨r, har⟩ := Set.mem_iUnion.mp ha
-      obtain ⟨p, σ, hz⟩ := hzsurj r
-      rw [← hz, ← hC p σ] at har
-      obtain ⟨h, hh, rfl⟩ := har
-      refine ⟨h, ?_, rfl⟩
-      have him : i h ∈
-          (I p).map (MulAut.conj (qU σ)).toMonoidHom ⊓ i.range := by
-        rw [← hJ p σ]
-        exact ⟨h, hh, rfl⟩
-      obtain ⟨t, ht, hti⟩ := him.1
-      exact ⟨qU σ, t, Set.mem_iUnion.mpr ⟨p, ht⟩, hti⟩
+    have hprime : P p σ = P p τ :=
+      (Place.fiberEquiv L p.val).symm.injective
+        (Subtype.ext (congrArg (fun r : Mc.openBoundaryPlaces jW => r.val) he))
+    exact (hP p σ).symm.trans ((congrArg HeightOneSpectrum.asIdeal hprime).trans (hP p τ))
+
+end
 
 /-- The abelian images of all cuspidal elements lying in the prescribed
 connected cover are exactly the boundary coordinate ranges of that cover.
@@ -439,7 +406,7 @@ theorem connectedCover_abelianized_cuspSaturation_eq_boundaryRanges_with_base
     [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
     [hQfamily : ∀ p, (Qfamily p).IsMaximal]
@@ -456,10 +423,7 @@ theorem connectedCover_abelianized_cuspSaturation_eq_boundaryRanges_with_base
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext a
-      exact (j.commutes a).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K,
         Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -483,7 +447,7 @@ theorem connectedCover_abelianized_cuspSaturation_eq_boundaryRanges_with_base
     ∃ (Mc : CurveModel κ L) (jW : W.left ⟶ Mc.C) (hopen : IsOpenImmersion jW),
       letI : IsOpenImmersion jW := hopen
       ∃ (hjW : DenseRange jW)
-        (hcover : algebraMap L L = (jW.functionFieldMap hjW).comp Mc.ffEquiv.toRingHom),
+        (hcover : algebraMap L L = (jW.denseFieldMap hjW).comp Mc.ffEquiv.toRingHom),
       (jW ≫ Mc.toBase = W.hom ≫ jU ≫ M.toBase) ∧
       ∀ (Qc : ∀ r : Mc.openBoundaryPlaces jW,
           Ideal (normalizationCommAlgCat r.val.toValuationSubring Ω))
@@ -522,7 +486,7 @@ theorem connectedCover_abelianized_cuspSaturation_eq_boundaryRanges
     [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
     [hQfamily : ∀ p, (Qfamily p).IsMaximal]
@@ -539,10 +503,7 @@ theorem connectedCover_abelianized_cuspSaturation_eq_boundaryRanges
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext a
-      exact (j.commutes a).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K,
         Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -566,7 +527,7 @@ theorem connectedCover_abelianized_cuspSaturation_eq_boundaryRanges
     ∃ (Mc : CurveModel κ L) (jW : W.left ⟶ Mc.C) (hopen : IsOpenImmersion jW),
       letI : IsOpenImmersion jW := hopen
       ∃ (hjW : DenseRange jW)
-        (hcover : algebraMap L L = (jW.functionFieldMap hjW).comp Mc.ffEquiv.toRingHom),
+        (hcover : algebraMap L L = (jW.denseFieldMap hjW).comp Mc.ffEquiv.toRingHom),
       ∀ (Qc : ∀ r : Mc.openBoundaryPlaces jW,
           Ideal (normalizationCommAlgCat r.val.toValuationSubring Ω))
         (hQc : ∀ r, (Qc r).IsMaximal),

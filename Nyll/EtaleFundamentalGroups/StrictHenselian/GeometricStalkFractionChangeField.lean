@@ -86,7 +86,7 @@ theorem geometricStalkFractionChangeFieldEquiv_toComplement
     (Spec.map_comp (CommRingCat.ofHom a) (CommRingCat.ofHom e.toRingHom)).symm.trans
       (congrArg (fun f : X.presheaf.stalk x →+* FractionRing S' =>
         Spec.map (CommRingCat.ofHom f)) he)
-  apply (cancel_mono D.1.supportComplement.ι).mp
+  apply (cancel_mono D.val.supportComplement.ι).mp
   rw [Category.assoc, geometricStalkFractionFieldToComplement_comp_ι,
     geometricStalkFractionFieldToComplement_comp_ι]
   change Spec.map (CommRingCat.ofHom e.toRingHom) ≫

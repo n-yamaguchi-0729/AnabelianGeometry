@@ -10,12 +10,12 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.FamilySpecializationDia
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroupComposition
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalk
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationLift
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.LocalGeometricStalkNaturality
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback

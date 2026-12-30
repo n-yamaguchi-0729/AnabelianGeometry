@@ -204,7 +204,7 @@ theorem finiteTorsionH1Character_basePoint
     (a : finiteTorsionCohomology X 1) :
     (finiteTorsionH1Character η a).toMul.comp
         (ProCGroups.Abelian.TopologicalAbelianization.map
-          (ContinuousMonoidHom.toContinuousMonoidHom
+          (ContinuousMonoidHom.ofClass
             (PreGaloisCategory.continuousConjAut τ))) =
       (finiteTorsionH1Character ξ a).toMul := by
   apply ProCGroups.Abelian.TopologicalAbelianization.hom_ext

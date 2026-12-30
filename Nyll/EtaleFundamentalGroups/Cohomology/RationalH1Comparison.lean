@@ -89,7 +89,7 @@ def integralCharacterInclusion :
       map_mul' g h := congrArg (fun z : Multiplicative ℤ_[ℓ] =>
         Multiplicative.ofAdd (z.toAdd : ℚ_[ℓ])) (map_mul χ.toMul g h)
       continuous_toFun := continuous_ofAdd.comp
-        (continuous_subtype_val.comp (continuous_toAdd.comp χ.toMul.continuous)) }
+        (continuous_subtypeVal.comp (continuous_toAdd.comp χ.toMul.continuous)) }
   map_add' _ _ := ContinuousMonoidHom.ext fun _ => rfl
   map_smul' _ _ := ContinuousMonoidHom.ext fun _ => rfl
 

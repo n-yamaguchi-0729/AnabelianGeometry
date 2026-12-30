@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,6 +14,7 @@ public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverSeparat
 public import Nyll.GaloisCohomology.Topology.FiniteFieldAbelian
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Group.Subgroup.Ker
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Decomposition descent from the actual finite constant cover
@@ -46,13 +47,7 @@ namespace AnabelianGeometry.FiniteField
 
 open ArithmeticSection
 
-private local instance geometricallyIntegralConnected
-    {K : Type u} [Field K] {X : Scheme.{u}}
-    (c : X ⟶ Spec (.of K)) [GeometricallyIntegral c] : GeometricallyConnected c := by
-  constructor
-  intro L instL v Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-  infer_instance
+attribute [local instance] AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
 
 section NativeStabilizer
 
@@ -99,12 +94,9 @@ theorem constantCoverFirstNormalizationPointEquiv_stabilizer_image
       MulAction.stabilizer (ArithmeticFirstQuotient (π).toMonoidHom.ker) x ⊓ H.toSubgroup := by
   intro instConnected instIntegral instNormal instFL instLΩ towerFLΩ instSep πE φ H ι actionE
   have hrange : ι.range = H.toSubgroup := by
-    ext δ
-    constructor
-    · rintro ⟨γ, rfl⟩
-      exact (φ γ).property
-    · intro hδ
-      exact ⟨φ.symm ⟨δ, hδ⟩, congrArg Subtype.val (φ.apply_symm_apply ⟨δ, hδ⟩)⟩
+    change ((H.toSubgroup).subtype.comp φ.toMonoidHom).range = _
+    rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr φ.surjective,
+      ← MonoidHom.range_eq_map, Subgroup.range_subtype]
   obtain ⟨z, rfl⟩ := Quotient.exists_rep x
   let D := MulAction.stabilizer (ArithmeticFirstQuotient (π).toMonoidHom.ker)
     (firstCoverNormalizationPointMk j Ω π z)
@@ -144,7 +136,7 @@ variable (k κ Ω : Type u) [Field k] [Finite k] [Field κ] [Field Ω]
   (G : OpenSubgroup Gal(κ/k)) (hfix : E.fixingSubgroup = G.toSubgroup)
   (a : G ≃ₜ* Gal(κ/E))
   (ha : ∀ (σ : G) (t : κ), a σ t = (σ : Gal(κ/k)) t)
-  (hhyperbolic : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c j) : ℤ))
 
 local notation "π" => arithmeticFundamentalGroupHom k κ (j ≫ c) (U.genericExtensionMorphism Ω)
@@ -195,7 +187,7 @@ theorem firstCoverNormalizationPoint_eq_of_constantRestriction_stabilizer_eq
         (hD.trans (constantCoverFirstNormalizationPointEquiv_stabilizer_image
           k κ Ω c j E G hfix a ha y).symm)
   have : IsAffineHom (show W.left ⟶ U from W.hom) :=
-    (show IsFiniteEtale W.hom from W.2).toIsFinite.toIsAffineHom
+    (show IsFiniteEtale W.hom from W.prop).toIsFinite.toIsAffineHom
   have : IsAffine W.left := isAffine_of_isAffineHom (X := W.left) (Y := U) W.hom
   have : SmoothOfRelativeDimension 1 cE := inferInstanceAs
     (SmoothOfRelativeDimension 1 (Limits.pullback.fst (originalConstantFieldCover k E).hom c))
@@ -203,10 +195,9 @@ theorem firstCoverNormalizationPoint_eq_of_constantRestriction_stabilizer_eq
     (GeometricallyIntegral (Limits.pullback.fst (originalConstantFieldCover k E).hom c))
   have : GeometricallyConnected (jE ≫ cE) := by
     rw [constantBaseChangeOpen_structure]
-    exact MorphismProperty.IsStableUnderBaseChange.of_isPullback
+    exact MorphismProperty.pullback_fst
       («P» := (show MorphismProperty Scheme from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j ≫ c)).flip
-      (inferInstance : GeometricallyConnected (j ≫ c))
+      (originalConstantFieldCover k E).hom (j ≫ c) inferInstance
   have hhyperE := (constantCover_hyperbolic_iff k E κ c j).mpr hhyperbolic
   have hxE := (constantCoverFirstNormalizationPointEquiv_closed_iff
     k κ Ω c j E G hfix a ha x).mp hx
@@ -287,9 +278,9 @@ variable (k κ Ω₁ Ω₂ : Type u) [Field k] [Finite k] [Field κ] [Field Ω�
   (G : OpenSubgroup Gal(κ/k)) (hfix : E.fixingSubgroup = G.toSubgroup)
   (a : G ≃ₜ* Gal(κ/E))
   (ha : ∀ (σ : G) (t : κ), a σ t = (σ : Gal(κ/k)) t)
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 local notation "π₁" => arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)

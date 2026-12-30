@@ -92,7 +92,7 @@ theorem finitelyGenerated_cyclotomicHom_eq_one
   have : IsProper f₀ := hY.proper
   have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace f₀
   let CL := pullback c (specMap K Kbar)
-  have : IsIntegral CL := isIntegral_pullback_Spec_field K c (specMap K Kbar)
+  have : IsIntegral CL := isIntegral_pullback_Spec_field (specMap K Kbar)
   let F := CL.functionField
   let : Algebra Kbar F :=
     (baseToFunctionField (pullback.snd c (specMap K Kbar))).toAlgebra
@@ -113,7 +113,7 @@ theorem finitelyGenerated_cyclotomicHom_eq_one
     exact (congrArg eModel (hge z)).trans
       (G₀.algPointsPullbackEquiv_equivariant hc₀ G hc a ha hmul Kbar σ (ePic z))
   let I := Submonoid.powers n
-  have hI (m : I) : IsUnit ((m.1 : ℕ) : H) := by
+  have hI (m : I) : IsUnit ((m.val : ℕ) : H) := by
     obtain ⟨b, hb⟩ := m.property
     rw [← hb]
     change IsUnit (((n : ℕ) ^ b : ℕ) : H)
@@ -143,8 +143,8 @@ theorem finitelyGenerated_cyclotomicHom_eq_one
     apply hsep x
     intro m
     apply Subtype.ext
-    exact cyclotomicHom_coefficient_scalar_coordinate Φ m.1
-      (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr m.1.ne_zero))
+    exact cyclotomicHom_coefficient_scalar_coordinate Φ m.val
+      (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr m.val.ne_zero))
       σ.toRingHom Fσ (Nat.card (IsLocalRing.ResidueField H)) (hroots m) hΦ t
   have hmem : n ∈ I := ⟨1, pow_one n⟩
   have hz := congrArg

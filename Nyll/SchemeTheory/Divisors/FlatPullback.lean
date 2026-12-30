@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,16 +38,16 @@ theorem IsEffectiveCartier.comap_of_flat
   intro y
   obtain ⟨U, hyU, r, hr, hIr⟩ := hI (f y)
   obtain ⟨V, hV, hyV, hVU⟩ :=
-    exists_isAffineOpen_mem_and_subset (X := Y) (U := f ⁻¹ᵁ U.1) hyU
-  let φ : Γ(X, U.1) →+* Γ(Y, V) := (f.appLE U.1 V hVU).hom
-  let : Algebra Γ(X, U.1) Γ(Y, V) := φ.toAlgebra
-  have : Module.Flat Γ(X, U.1) Γ(Y, V) :=
-    Scheme.Hom.flat_appLE f U.2 hV hVU
+    exists_isAffineOpen_mem_and_subset (X := Y) (U := f ⁻¹ᵁ U.val) hyU
+  let φ : Γ(X, U.val) →+* Γ(Y, V) := (f.appLE U.val V hVU).hom
+  let : Algebra Γ(X, U.val) Γ(Y, V) := φ.toAlgebra
+  have : Module.Flat Γ(X, U.val) Γ(Y, V) :=
+    Scheme.Hom.flat_appLE f U.property hV hVU
   have hregular := IsSMulRegular.of_flat (S := Γ(Y, V)) hr.left
   change IsSMulRegular Γ(Y, V) (φ r) at hregular
   refine ⟨⟨V, hV⟩, hyV, φ r,
     (Commute.isRegular_iff (Commute.all (φ r))).mpr hregular, ?_⟩
-  rw [I.ideal_comap_of_le f U ⟨V, hV⟩ hVU, hIr,
+  rw [Stacks.IdealSheaf.ideal_comap_appLE I f U ⟨V, hV⟩ hVU, hIr,
     Ideal.map_span, Set.image_singleton]
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -121,11 +121,11 @@ theorem exists_linearAmbient_inertia_parameter
   let τ := actualNormalizationInertiaElement w.toValuationSubring L Λ Q
     (placeInertiaConstantRootsEquiv K L Λ w Q t)
   let σ : Gal(Ω/F) :=
-    { toRingEquiv := (a.toRingEquiv.trans τ.toRingEquiv).trans a.symm.toRingEquiv
-      commutes' := fun x => by
+    AlgEquiv.ofCommutes ((a.toRingEquiv.trans τ.toRingEquiv).trans a.symm.toRingEquiv)
+      fun x => by
         apply a.injective
         change a (a.symm (τ (a (algebraMap F Ω x)))) = a (algebraMap F Ω x)
-        rw [a.apply_symm_apply, ha, τ.commutes] }
+        rw [a.apply_symm_apply, ha, τ.commutes]
   have hconj (u : Ω) : a (σ u) = τ (a u) := a.apply_symm_apply _
   have hτ : τ ∈ Q.inertia Gal(Λ/L) := (placeInertiaConstantRootsEquiv K L Λ w Q t).property
   have hσ : σ ∈ R.inertia Gal(Ω/F) := by

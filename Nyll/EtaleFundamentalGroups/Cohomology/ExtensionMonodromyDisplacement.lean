@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,11 +53,10 @@ theorem extensionMonodromyCharacter_smul
       (extensionMonodromy A i p h hs t ξ).obj.V :=
     (extensionMonodromy A i p h hs t ξ).property
   let q₀ := Classical.choice coefficientTorsor.nonempty
-  have hq := DFunLike.congr_fun
-    (torsorCharacter_eq (G := Aut (FiniteEtale.fiber ξ)) q₀ q) g
-  change (((g • q₀) /ₛ q₀ : Multiplicative A) • q) = g • q
-  change ((g • q₀) /ₛ q₀ : Multiplicative A) = (g • q) /ₛ q at hq
-  rw [hq]
+  have eq : extensionMonodromyCharacter A i p h hs t ξ =
+      torsorCharacter (G := Aut (FiniteEtale.fiber ξ)) q₀ := rfl
+  dsimp only
+  rw [eq, torsorCharacter_eq q₀ q]
   exact sdiv_smul _ _
 
 end EtaleFundamentalGroups.Cohomology

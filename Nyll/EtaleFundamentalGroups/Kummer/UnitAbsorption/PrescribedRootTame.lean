@@ -86,13 +86,7 @@ theorem exists_finiteEtale_unitFactor_for_prescribed_tame_uniformizerRoot
   intro e
   let V := base.valuationSubring
   let W := target.valuationSubring
-  have he : 0 < e := by
-    apply Nat.pos_of_ne_zero
-    simpa only [e, ramificationIndex] using
-      (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero
-        (maximalIdeal_map_integerMap_ne_bot base target)
-        (IsLocalRing.maximalIdeal.isMaximal W).isPrime
-        (maximalIdeal_map_integerMap_le base target))
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have heW : IsUnit (e : W) := by
     simpa only [map_natCast] using heUnit.map (integerMap base target)
   have hdecompL : algebraMap K L (varpi : K) = (unit : L) * (pi : L) ^ e :=

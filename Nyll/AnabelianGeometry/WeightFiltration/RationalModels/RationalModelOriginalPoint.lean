@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -118,7 +118,8 @@ theorem rationalConfiguration_fixedConstant_scalarTower
     let _AFΩ : Algebra (RatFunc κ) Ω := rationalConfigurationGeometricAmbientAlgebra k κ s Ω
     IsScalarTower κ (RatFunc κ) Ω := by
   intro AFΩ
-  let : IsIntegral (projectiveLineScheme κ) := projectiveSpace_isIntegral κ 1
+  let : IsIntegral (projectiveLineScheme κ) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1
   let M := projectiveLineRatFuncModel κ
   let Z := originalFieldGeometricScheme k κ s
   let j : Z ⟶ M.C := rationalConfigurationBaseChangeChart k κ s

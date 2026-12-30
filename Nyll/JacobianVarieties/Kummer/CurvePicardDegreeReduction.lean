@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ theorem quotientReduction_comp {n N L : ℕ} (h : n ∣ N) (k : N ∣ L) :
       quotientReduction (h.trans k) := by
   apply AddMonoidHom.ext
   intro a
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro x
   simp only [AddMonoidHom.comp_apply, quotientReduction_mk]
 
@@ -72,7 +72,7 @@ representative at the larger exponent. -/
 theorem quotientReduction_surjective {n N : ℕ} (h : n ∣ N) :
     Function.Surjective (quotientReduction (K := K) (F := F) h) := by
   intro a
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro x
   exact ⟨QuotientAddGroup.mk x, quotientReduction_mk h x⟩
 
@@ -105,7 +105,7 @@ theorem picQuotientMap_reduction (g : SemilinearAut K F)
     (a : Pic K F ⧸ (nsmulAddMonoidHom (α := Pic K F) N).range) :
     Pic.quotientReduction h (picQuotientMap g N a) =
       picQuotientMap g n (Pic.quotientReduction h a) := by
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro x
   simp only [picQuotientMap_mk, Pic.quotientReduction_mk]
 
@@ -125,7 +125,7 @@ theorem picardDegreeQuotientEquiv_reduction (M : CurveModel K F)
     (a : Pic K F ⧸ (nsmulAddMonoidHom (α := Pic K F) N).range) :
     M.picardDegreeQuotientEquiv n hn hnK (Pic.quotientReduction h a) =
       ZMod.castHom h (ZMod n) (M.picardDegreeQuotientEquiv N hN hNK a) := by
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro x
   obtain ⟨D, rfl⟩ := H1Gm.mk_surjective x
   rw [Pic.quotientReduction_mk, picardDegreeQuotientEquiv_apply_mk_divisor,
@@ -138,7 +138,7 @@ theorem picardDegreeQuotientEquiv_semilinear (M : CurveModel K F)
     (a : Pic K F ⧸ (nsmulAddMonoidHom (α := Pic K F) n).range) :
     M.picardDegreeQuotientEquiv n hn hnK (SemilinearAut.picQuotientMap g n a) =
       M.picardDegreeQuotientEquiv n hn hnK a := by
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro x
   obtain ⟨D, rfl⟩ := H1Gm.mk_surjective x
   rw [SemilinearAut.picQuotientMap_mk, SemilinearAut.pic_smul_mk,

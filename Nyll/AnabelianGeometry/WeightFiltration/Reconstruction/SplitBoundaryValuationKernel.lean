@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -80,7 +80,7 @@ theorem splitBoundary_valuationInertia_compactificationKernel_conjugateLabel :
       ∃ (mark : SchemeHomOver (𝟙 (Spec (.of k))) c)
         (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase),
         M.pointEquivPlace x = p.val ∧
-        x.1 ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.1) →
+        x.val ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.val) →
     let δ := coefficientProjectionConjugator k K Ω (i ≫ c)
       (xi ≫ pullback.snd (specMap k K) (i ≫ c)) hactualBase
     ∀ (f : (V.inertiaSubgroup k) →* (V.inertiaSubgroup k)),
@@ -101,10 +101,8 @@ theorem splitBoundary_valuationInertia_compactificationKernel_conjugateLabel :
       M.toBase M.ffEquiv M.ffEquiv_algebraMap
   let : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   let : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
-  let : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   let : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   let b := boundaryPlaceInertiaHom M j hj hfield Q
   let hp : IsUnit (q : K) := isUnit_iff_ne_zero.mpr
     (Nat.cast_ne_zero.mpr (Fact.out : q.Prime).ne_zero)
@@ -152,7 +150,7 @@ theorem splitBoundary_valuationInertia_compactificationKernel :
       ∃ (mark : SchemeHomOver (𝟙 (Spec (.of k))) c)
         (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase),
         M.pointEquivPlace x = p.val ∧
-        x.1 ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.1) →
+        x.val ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.val) →
     let ι := (V.decompositionSubgroup k).subtype.comp (V.inertiaSubgroup k).subtype
     let ρ := (geometricPrimaryGaloisRepresentation k K (i ≫ c) xi q
       (ContinuousMulEquiv.refl (AbelianProPQuotient q (π₁ᵉᵗ(xi))))).comp ι

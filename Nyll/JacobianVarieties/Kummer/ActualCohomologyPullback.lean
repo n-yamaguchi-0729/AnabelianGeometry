@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,12 +67,12 @@ theorem actual_abelJacobi_finiteH1Pullback_bijective
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (M : CurveModel Ω F) (eC : M.C ≅ pullback M₀.toBase (specMap K Ω))
     (heC : eC.hom ≫ pullback.snd M₀.toBase (specMap K Ω) = M.toBase)
     (hsq : ∀ (U : M₀.C.Opens) [Nonempty (Scheme.Opens.toScheme U)]
@@ -87,7 +87,7 @@ theorem actual_abelJacobi_finiteH1Pullback_bijective
     let A := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) K))
     let : ConnectedSpace D.P :=
       GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
-    Function.Bijective (constantCohomologyPullback aj.1 A 1) := by
+    Function.Bijective (constantCohomologyPullback aj.val A 1) := by
   intro A hconnected
   classical
   have : Algebra.EssFiniteType K F₀ := DictGlue.essFiniteType_of_curveModel M₀

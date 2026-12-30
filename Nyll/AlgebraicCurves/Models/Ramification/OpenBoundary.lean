@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,8 +11,8 @@ public import Nyll.AlgebraicCurves.Models.Charts.FiniteComplIsOpen
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedEtale
-public import Nyll.SchemeTheory.Morphisms.FiniteEtaleGeometricallyReduced
+public import StacksFrontier.AlgebraicGeometry.Limits.ReducedInducedSubscheme
+public import StacksFrontier.AlgebraicGeometry.ProperSectionsGeom.FiniteReducedEtale
 
 /-! # The actual finite boundary of an open subscheme of a proper curve -/
 
@@ -87,7 +87,6 @@ theorem finite_openBoundaryIdeal_subscheme
     exact AlgebraicCurve.finite_compl_of_isOpen M.toBase V hV
   exact (Set.finite_range_iff (M.openBoundaryIdeal j).subschemeι.injective).mp hfinite
 
-open AlgebraicCurves.Geometry.Schemes.Proofs.isReduced_of_etale.L3gen in
 /-- The reduced boundary of a nonempty open of a proper smooth curve is a
 finite étale scheme over the original perfect coefficient field. -/
 theorem finite_etale_openBoundaryIdeal_toBase
@@ -102,8 +101,9 @@ theorem finite_etale_openBoundaryIdeal_toBase
   have : IsFinite ((M.openBoundaryIdeal j).subschemeι ≫ M.toBase) :=
     IsFinite.of_locallyQuasiFinite _
   have : IsReduced (M.openBoundaryIdeal j).subscheme :=
-    isReduced_subscheme_vanishingIdeal _
-  exact ⟨inferInstance, etale_of_isFinite_of_isReduced_over_perfectField _⟩
+    Scheme.IdealSheafData.isReduced_subscheme_vanishingIdeal _
+  exact ⟨inferInstance,
+    Stacks.AlgebraicGeometry.ProperSectionsGeom.etale_of_isFinite_of_isReduced _⟩
 
 /-- Every place outside the actual boundary is represented by a closed
 point of the actual open curve. -/

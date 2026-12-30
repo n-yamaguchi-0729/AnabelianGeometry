@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ public import Nyll.EtaleCohomology.Classical.FiniteLevelScalarApproximation
 public import Nyll.EtaleCohomology.Classical.GraphCartierCycleClass
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.RationalKunnethSections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.JacobianVarieties.Kummer.CurveDiagonalFirstRelation
@@ -50,8 +50,8 @@ public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRoot
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRootNativeOverlap
 public import Nyll.JacobianVarieties.Kummer.CurveNativeCupPairing
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 
@@ -68,6 +68,8 @@ one used by the finite and adic cohomology constructions.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 universe u
 
 noncomputable section
@@ -75,6 +77,8 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory Abelian
 open AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
 open EtaleCohomology EtaleCohomology.Classical
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 namespace AlgebraicCurve.CurveModel
 
@@ -125,8 +129,8 @@ private theorem finiteDiagonalSignedCycleClass_eq_integralCupSum_of_root_descent
     let hT : IsTerminal T := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) C
     let q := finiteEtaleCoverBaseMap C B
-    let hq := finiteEtaleCoverBaseMap_covering C B
-    let BC := etaleBaseChange p₂
+    let hq := singleton_mem_smallEtaleTopology_of_surjective q B.hom.surjective
+    let BC := smallEtaleBaseChange p₂
     let V := BC.obj ((finiteEtaleInclusion C).obj B)
     let eB := diagonalParameterProductCoverBaseChangeIso c B
     let cB : B.left ⟶ Spec (.of K) := B.hom ≫ c
@@ -149,12 +153,13 @@ private theorem finiteDiagonalSignedCycleClass_eq_integralCupSum_of_root_descent
     ∀ (r : ℤ_[ℓ]) (S : Finset (ellAdicCohomology C ℓ 1 × ellAdicCohomology C ℓ 1)),
       M.IsNativeIntegralCupExpansion ℓ hℓ r S →
       ∀ (aμ : Ext.{u} A.X₁ (etaleRootsOfUnitySheaf Y (ℓ ^ (n + 1))) 1),
-        (aμ.comp (Ext.mk₀ (kernel.ι (etaleMultiplicativeGroupPower Y (ℓ ^ (n + 1))))) (add_zero 1) =
-          (Ext.mk₀ A.f).comp
+        (aμ.comp (Ext.mk₀.{u} (kernel.ι (etaleMultiplicativeGroupPower Y (ℓ ^ (n + 1)))))
+            (add_zero 1) =
+          (Ext.mk₀.{u} A.f).comp
             (invertibleModuleCohomologyPresheafH1 V (hL.pullback eB.inv.left))
             (zero_add 1)) →
         let aFinite : Ext.{u} A.X₁ F 1 :=
-          aμ.comp (Ext.mk₀ (ellPowerConstantKummerKernelIso cY ℓ hℓ n).inv) (add_zero 1)
+          aμ.comp (Ext.mk₀.{u} (ellPowerConstantKummerKernelIso cY ℓ hℓ n).inv) (add_zero 1)
         hA.extClass.comp aFinite (show 1 + 1 = 2 from rfl) =
           -(finiteEffectiveCartierCycleClass (pullback.snd c c ≫ c) ℓ hℓ n
               (graphEffectiveCartierDivisor c c (𝟙 C) (Category.id_comp c)) -
@@ -197,7 +202,7 @@ private theorem finiteDiagonalSignedCycleClass_eq_integralCupSum_of_root_descent
   have hexternal : finiteLevelCohomologyPullback ℓ σ n 2 externalSum = 0 :=
     finiteExternalCupSum_kunnethSectionRight_eq_zero c c p hp ℓ n S
       (fun v => ellAdicProjection C ℓ 1 n v.1) (fun v => ellAdicProjection C ℓ 1 n v.2)
-  exact finiteTensor_eq_of_first_relation p₂ σ (kunnethSectionRight_snd c c p hp)
+  exact finiteTensor_eq_of_first_relation p₂ σ (pullback.lift_snd _ _ _)
     ℓ n hT q hq aFinite cupSum α externalSum r ha hcup hedge hα hexternal
 
 /-- An actual Picard division root identifies the finite signed diagonal with its cup sum. -/
@@ -220,8 +225,8 @@ theorem finiteDiagonalSignedCycleClass_eq_integralCupSum_of_division_root
           (congrArg (fun q => q ≫ c) hi)⟩
       ((Scheme.Modules.pullback
           (baseChangeSnd c (⟨B.hom, rfl⟩ : SchemeHomOver (B.hom ≫ c) c))).obj
-          ((graphEffectiveCartierDivisor c c (𝟙 C) (Category.id_comp c)).1.invModule ⊗
-            (diagonalEdgeEffectiveCartierDivisor c p hp).1.module) ≅
+          ((graphEffectiveCartierDivisor c c (𝟙 C) (Category.id_comp c)).val.invModule ⊗
+            (diagonalEdgeEffectiveCartierDivisor c p hp).val.module) ≅
         ((Scheme.Modules.pullback (baseChangeSnd c z)).obj
           (hD.divisionRootFamily aj N).L).tensorPow N) →
     let _ : Algebra K C.functionField := (baseToFunctionField c).toAlgebra
@@ -264,8 +269,8 @@ theorem finiteDiagonalSignedCycleClass_eq_integralCupSum_of_division_root
   let hT : IsTerminal T := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) C
   let q := finiteEtaleCoverBaseMap C B
-  let hq := finiteEtaleCoverBaseMap_covering C B
-  let BC := etaleBaseChange p₂
+  let hq := singleton_mem_smallEtaleTopology_of_surjective q B.hom.surjective
+  let BC := smallEtaleBaseChange p₂
   let hTB := hT.isTerminalObj BC T
   let qB := BC.map q
   let hqB := etaleBaseChange_singleton_covering p₂ q hq
@@ -275,7 +280,7 @@ theorem finiteDiagonalSignedCycleClass_eq_integralCupSum_of_division_root
   obtain ⟨aμ, hcoeff, haμ⟩ := diagonalParameterProductBaseChange_root_descent
     c B N DD EE hL eRoot hn (etaleKummerExponentUnit_of_base cY hnK)
   let aFinite : Ext.{u} A.X₁ F 1 :=
-    aμ.comp (Ext.mk₀ (ellPowerConstantKummerKernelIso cY ℓ hℓ n).inv) (add_zero 1)
+    aμ.comp (Ext.mk₀.{u} (ellPowerConstantKummerKernelIso cY ℓ hℓ n).inv) (add_zero 1)
   let tr : Ext.{u} A.X₁ F 1 →+ finiteLevelCohomology Y ℓ n 2 :=
     hA.extClass.precomp F (show 1 + 1 = 2 from rfl)
   have ha : tr aFinite = -α :=

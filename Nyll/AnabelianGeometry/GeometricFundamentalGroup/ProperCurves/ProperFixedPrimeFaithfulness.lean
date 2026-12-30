@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,10 +47,8 @@ theorem not_all_fixedPrime_finiteH1_trivial_intermediate
         (AddCommGrpCat.of (Additive (rootsOfUnity (p ^ m) K))) 1 c = c) := by
   have : IsConnected B := FiniteEtale.isConnected_of_connectedSpace_left B
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsIntegral A.left := isIntegral_left_of_isConnected_finiteEtale A
   have : IsIntegral B.left := isIntegral_left_of_isConnected_finiteEtale B
   let cA : A.left ⟶ Spec (.of K) := A.hom ≫ M.toBase
@@ -63,7 +61,7 @@ theorem not_all_fixedPrime_finiteH1_trivial_intermediate
     exists_curveModel_of_connected_finiteEtale M B
   have : Smooth P.toBase := SmoothOfRelativeDimension.smooth 1 P.toBase
   have : IsNormalIntegral P.C := IsNormalIntegral.of_stalks P.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk P.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field P.toBase x).2)
   have : GeometricallyIntegral P.toBase := geometricallyIntegral_of_isAlgClosed P.toBase
   have : GeometricallyIntegral N.toBase := geometricallyIntegral_of_isAlgClosed N.toBase
   obtain ⟨εP⟩ := P.nonempty_rationalPoint

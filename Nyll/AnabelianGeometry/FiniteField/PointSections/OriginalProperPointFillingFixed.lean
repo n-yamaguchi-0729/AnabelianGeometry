@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -281,7 +281,7 @@ theorem originalProperBoundaryPoint_inertiaQuotient_frobenius_fixed_eq_one
   let : Algebra κ Ω := α.toRingHom.toAlgebra
   have : IsScalarTower k κ Ω := IsScalarTower.of_algebraMap_eq fun a => (α.commutes a).symm
   let g := U.fromSpecStalk (genericPoint U)
-  have : IsDominant g := genericPoint_isDominant U
+  have : IsDominant g := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
   have : IsDominant (g ≫ j) :=
     ⟨(j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j).comp
       g.denseRange j.continuous⟩

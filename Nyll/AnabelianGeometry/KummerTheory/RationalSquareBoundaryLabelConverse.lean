@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -77,7 +77,7 @@ theorem ratFuncPairSquare_fiber_iff_root_or_neg
     · rw [h]
       exact ratFuncPairSquare_restrict_placeOfPoint_root e f hf V a r hr hV
     · rw [h]
-      exact ratFuncPairSquare_restrict_placeOfPoint_root e f hf V a (-r) (by simpa using hr) hV
+      exact ratFuncPairSquare_restrict_placeOfPoint_root e f hf V a (-r) ((neg_sq r).trans hr) hV
 
 /-- Both literal signs of a selected root belong to the boundary of the
 same square-model open above the original finite-value target boundary place. -/
@@ -106,6 +106,6 @@ theorem rationalSquareModel_root_labels_mem_actual_boundary
       hplaces j (RationalFunctionField.placeOfPoint k z)).mpr
     rw [ratFuncPairSquare_restrict_placeOfPoint_root e f hf V.val a z hz hV]
     exact V.property
-  exact ⟨hroot r hr, hroot (-r) (by simpa using hr)⟩
+  exact ⟨hroot r hr, hroot (-r) ((neg_sq r).trans hr)⟩
 
 end AnabelianGeometry.KummerTheory

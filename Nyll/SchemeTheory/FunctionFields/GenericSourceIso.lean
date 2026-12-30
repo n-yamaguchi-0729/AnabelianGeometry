@@ -65,7 +65,7 @@ theorem exists_genericPoint_sourceIso
     θ.hom.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace θ.hom
   have hgeneric : Spec.map (CommRingCat.ofHom τ.toRingHom) ≫
       X.fromSpecStalk (genericPoint X) = X.fromSpecStalk (genericPoint X) ≫ θ.hom :=
-    functionFieldMap_genericPoint θ.hom hd
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk θ.hom hd
   rw [← Category.assoc, hspec, Category.assoc, hgeneric, ← Category.assoc]
 
 /-- Every scheme automorphism lifts to the supplied generic algebraic closure,
@@ -100,7 +100,7 @@ theorem exists_genericPoint_sourceIso_of_isAlgClosure
     θ.hom.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace θ.hom
   have hgeneric : Spec.map (CommRingCat.ofHom τ.toRingHom) ≫
       X.fromSpecStalk (genericPoint X) = X.fromSpecStalk (genericPoint X) ≫ θ.hom :=
-    functionFieldMap_genericPoint θ.hom hd
+    EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk θ.hom hd
   rw [← Category.assoc, hspec, Category.assoc, hgeneric, ← Category.assoc]
 
 end AnabelianGeometry.WeightFiltration

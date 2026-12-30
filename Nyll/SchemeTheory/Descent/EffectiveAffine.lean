@@ -10,14 +10,13 @@ public import Nyll.SchemeTheory.Descent.AlgebraCoaction
 public import Nyll.SchemeTheory.Descent.AffineCocycle
 public import Nyll.SchemeTheory.Descent.FaithfullyFlatAlgebra
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.FaithfullyFlatDescent
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.AffineAnd
 public import Mathlib.RingTheory.TensorProduct.Maps
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Algebra.Basic
 
 /-!
 # Effective affine descent in schemes
@@ -143,9 +142,8 @@ theorem tensorDescent_isFiniteEtale [Module.Finite B C] [Algebra.Etale B C]
     (nativeCoactionAxioms f C θ hdiag hcocycle).2
   have : Module.Finite R A := hfin
   have : Algebra.Etale R A := het
-  have : Algebra.FiniteEtale R A := ⟨⟩
   apply (HasAffineProperty.SpecMap_iff_of_affineAnd (P := @IsFiniteEtale)
     inferInstance RingHom.FiniteEtale.respectsIso _).mpr
-  exact (RingHom.finiteEtale_algebraMap_iff).mpr inferInstance
+  exact RingHom.finiteEtale_algebraMap_iff.mpr ⟨inferInstance, inferInstance⟩
 
 end Algebra.Descent

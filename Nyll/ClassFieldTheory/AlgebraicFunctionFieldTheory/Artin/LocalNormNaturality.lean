@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchange
@@ -122,12 +124,13 @@ theorem localArtin_norm_restrictScalars (u : Place k M) :
       (localArtin (K := L) u x).restrictScalars K =
         localArtin (K := K) u
           (IdeleGroup.localNormOver (u.restrict K) (u.restrict L)
-            (restrict_restrict (F := K) (E := L) u) x) := by
+            (AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u) x) := by
   intro hLMfinite hLMabelian hLfunction x
   have hKLabelian : IsAbelianGalois K L := IsAbelianGalois.tower_bot K L M
   let v : Place k K := u.restrict K
   let w : Place k L := u.restrict L
-  have hw : w.restrict K = v := restrict_restrict (F := K) (E := L) u
+  have hw : w.restrict K = v :=
+    AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u
   let avw : Algebra v.adicCompletion w.adicCompletion :=
     (AlgebraicCurve.Place.completionMapOver v w hw).toAlgebra
   let rv : ValuativeRel v.adicCompletion := placeCompletionValuativeRel v

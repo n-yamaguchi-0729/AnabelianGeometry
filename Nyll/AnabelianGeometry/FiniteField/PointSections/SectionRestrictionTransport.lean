@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,8 +50,8 @@ def arithmeticPreimageEquiv : arithmeticPreimage π G ≃ₜ* arithmeticPreimage
       left_inv x := Subtype.ext (e.symm_apply_apply x.val)
       right_inv y := Subtype.ext (e.apply_symm_apply y.val)
       map_mul' x y := Subtype.ext (e.map_mul x.val y.val)
-      continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk hf
-      continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk hg }
+      continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk hf
+      continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk hg }
 
 /-- Restriction retains the original marked map on every representative. -/
 theorem arithmeticPreimageEquiv_coe (x : arithmeticPreimage π G) :

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionLeTopologicalKrullDim
-public import Nyll.SchemeTheory.LocalGeometry.Normality
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 public import Nyll.SchemeTheory.Morphisms.SmoothRelativeDimension
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -19,6 +18,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.KrullDimension.Field
 public import Mathlib.Topology.KrullDimension
+import StacksFrontier.AlgebraicGeometry.Properties.Normal
 
 /-!
 # Actual Dedekind charts of a smooth integral curve
@@ -74,9 +74,11 @@ theorem isDedekindDomain_sections (f : X ⟶ Spec (CommRingCat.of k))
   have hBaseNormal : IsIntegrallyClosed Γ(Spec (CommRingCat.of k), ⊤) :=
     IsIntegrallyClosed.of_equiv
       (Scheme.ΓSpecIso (CommRingCat.of k)).symm.commRingCatIsoToRingEquiv
-  have hNormal : IsIntegrallyClosed Γ(X, U) :=
-    IsIntegral.isIntegrallyClosed_sections_of_forall_isIntegrallyClosed_stalk
-      (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk f x).2) U hU
+  have hNormalX : IsNormal X :=
+    ⟨fun x => inferInstance, fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk f x).2⟩
+  have normal : IsNormal X ↔ ∀ J : X.affineOpens, IsNormalRing Γ(X, J) :=
+    (isNormal_tfae X).out 1 2
+  have hNormal := (normal.mp hNormalX ⟨U, hU⟩).isIntegrallyClosed
   have hDim : Ring.KrullDimLE 1 Γ(X, U) :=
     Ring.krullDimLE_iff.mpr (ringKrullDim_sections f 1 hU).le
   have hDimensionLEOne : Ring.DimensionLEOne Γ(X, U) :=

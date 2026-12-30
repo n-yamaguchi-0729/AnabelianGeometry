@@ -42,7 +42,7 @@ theorem hasProd_placeIdele (a : IdeleGroup k K) :
   let S : Set (AlgebraicCurve.Place k K) :=
     {v | a v ∈ v.adicCompletionIntegers.units}
   have hS : Filter.cofinite ≤ Filter.principal S :=
-    Filter.le_principal_iff.mpr a.2
+    Filter.le_principal_iff.mpr a.property
   let b : Πʳ v : AlgebraicCurve.Place k K,
       [v.adicCompletionˣ, v.adicCompletionIntegers.units]_[Filter.principal S] :=
     ⟨a, Filter.eventually_principal.mpr (fun _ hv => hv)⟩

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,6 +14,8 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackD
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoTensorUnitSectionNeZero
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import StacksFrontier.AlgebraicGeometry.ProperSectionsGeom.ReducedConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # Field extension reflects triviality of a line bundle -/
 
@@ -74,16 +76,12 @@ theorem nonempty_iso_tensorUnit_of_fieldExtension [IsIntegral X] [IsProper c]
     Nonempty (L ≅ 𝟙_ X.Modules) := by
   have : IsIntegral Y :=
     GeometricallyIntegral.geometrically_isIntegral (f := c) _ _ _ (IsPullback.of_hasPullback _ _)
-  have : GeometricallyConnected c := by
-    constructor
-    intro B _ s Z f g hcart
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral s f g hcart
-    infer_instance
-  have hc :=
-    bijective_appTop_of_universallyClosed_of_geometricallyReduced_of_geometricallyConnected
-      c
+  have : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
+  let : IsIso ((Scheme.ΓSpecIso (.of K)).inv ≫ c.appTop) :=
+    Stacks.AlgebraicGeometry.ProperSectionsGeom.isIso_globalSections_of_isProper K c
   have hsigma : Function.Bijective ((c.appTop.hom.comp (Scheme.ΓSpecIso (.of K)).inv.hom)) :=
-    hc.comp (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv.bijective
+    ConcreteCategory.bijective_of_isIso ((Scheme.ΓSpecIso (.of K)).inv ≫ c.appTop)
   let kΓ := RingEquiv.ofBijective _ hsigma
   have hu (t : Γ(X, ⊤)) (ht : t ≠ 0) : IsUnit t := by
     have hne : kΓ.symm t ≠ 0 := by
@@ -93,9 +91,9 @@ theorem nonempty_iso_tensorUnit_of_fieldExtension [IsIntegral X] [IsProper c]
     exact (isUnit_iff_ne_zero.mpr hne).map kΓ
   obtain ⟨e⟩ := h
   obtain ⟨e'⟩ := hL.pullback_dual p
-  let eu : Scheme.Modules.dual (𝟙_ (Y).Modules) ≅ 𝟙_ (Y).Modules :=
-    (λ_ _).symm ≪≫ (Scheme.Modules.IsInvertible.dual (Scheme.Modules.isInvertible_unit Y)).2.some
-  let ed : Scheme.Modules.dual ((Scheme.Modules.pullback p).obj L) ≅ 𝟙_ (Y).Modules :=
+  let eu : Scheme.Modules.tensorDual (𝟙_ (Y).Modules) ≅ 𝟙_ (Y).Modules :=
+    (λ_ _).symm ≪≫ (Scheme.Modules.IsInvertible.dual (Scheme.Modules.IsInvertible.unit Y)).2.some
+  let ed : Scheme.Modules.tensorDual ((Scheme.Modules.pullback p).obj L) ≅ 𝟙_ (Y).Modules :=
     ((MonoidalClosed.internalHom (C := (Y).Modules)).mapIso e.symm.op).app (𝟙_ (Y).Modules) ≪≫ eu
   exact nonempty_iso_tensorUnit_of_section_ne_zero_of_dual_section_ne_zero hu L hL
     (exists_section_ne_zero_of_pullback_iso_unit c 𝒱 A L hL e)

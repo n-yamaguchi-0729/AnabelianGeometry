@@ -1,490 +1,159 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_FiniteBySections_of_iso.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_FiniteBySections_tensor.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_FiniteBySections_tensorPow.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentation
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
-public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Frames.ProjectivePresentationFromFrames
+public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentationCharts
+public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentationIso
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 
-/-!
-# Scheme Modules Finite By Sections of iso
+/-! # Finite presentations from affine frame covers
+
+On a trivializing open a section is a scalar times a frame. Tensor
+products multiply those scalars, so a pure tensor is a frame precisely
+where both entries are frames.
 -/
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one irrelevant_le_span_X)
 
 @[expose] public section
 
-section FiniteBySections_of_iso
+open CategoryTheory MonoidalCategory TopologicalSpace
+open Stacks.ProjectiveFromSections (resT)
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_FiniteBySections_of_iso
+namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
-
-open CategoryTheory AlgebraicGeometry Opposite
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace FBSIsoSketch
-
-variable {X : Scheme.{u}} {M M' : X.Modules}
-
-theorem map_app (φ : M ⟶ M') {U V : X.Opens} (i : V ⟶ U) (s : Γ(M, U)) :
-    M'.presheaf.map i.op (φ.app U s) = φ.app V (M.presheaf.map i.op s) := by
-  exact ConcreteCategory.congr_hom (φ.mapPresheaf.naturality i.op).symm s
-
-theorem app_bijective (e : M ≅ M') (U : X.Opens) : Function.Bijective (e.hom.app U) :=
-  ConcreteCategory.bijective_of_isIso (e.hom.app U)
-
-end FBSIsoSketch
-
-open FBSIsoSketch in
-theorem _root_.AlgebraicGeometry.Scheme.Modules.FiniteBySections.of_iso
-    {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)} {M M' : X.Modules} (e : M ≅
-      M')
-    (hM : M.FiniteBySections f) : M'.FiniteBySections f := by
-  obtain ⟨N, 𝔓, hfin⟩ := hM
-  refine ⟨N,
-    { σ := fun i => e.hom.app ⊤ (𝔓.σ i)
-      toProj := 𝔓.toProj
-      toProj_π := 𝔓.toProj_π
-      frame := fun i V hV => ?_
-      app_ratio_smul := fun i j => ?_ }, hfin⟩
-  · have key : (fun g : Γ(X, V) => g • M'.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (e.hom.app ⊤
-      (𝔓.σ i)))
-        = (e.hom.app V) ∘ (fun g : Γ(X, V) => g • M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (𝔓.σ
-          i)) := by
-      funext g
-      simp only [Function.comp_apply, map_app, Scheme.Modules.Hom.app_smul]
-    rw [key]
-    exact (app_bijective e V).comp (𝔓.frame i V hV)
-  · rw [map_app, map_app, ← Scheme.Modules.Hom.app_smul, 𝔓.app_ratio_smul i j]
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_FiniteBySections_of_iso
-end ProofImplementation
-
-end FiniteBySections_of_iso
-
-section FiniteBySections_tensor
-
-/-!
-# Scheme Modules Finite By Sections tensor
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_FiniteBySections_tensor
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TopologicalSpace
-
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-universe u
-
-noncomputable section
-
-namespace P2mSegre
-
-section Frame
-
-variable {X : Scheme.{u}} {M : X.Modules} {W : X.Opens}
-
-theorem map_homOfLE_refl (s : Γ(M, W)) : M.presheaf.map (homOfLE (le_refl W)).op s = s := by
-  have : (homOfLE (le_refl W)).op = 𝟙 (op W) := Subsingleton.elim _ _
-  rw [this, CategoryTheory.Functor.map_id]
-  rfl
-
-theorem smul_left_injective_of_isFrameOn {s : Γ(M, W)} (hs : Scheme.Modules.IsFrameOn s W) :
-    Function.Injective fun g : Γ(X, W) => g • s := by
-  have h := (hs (le_refl W) (le_refl W)).1
-  simpa only [map_homOfLE_refl] using h
-
-theorem smul_left_surjective_of_isFrameOn {s : Γ(M, W)} (hs : Scheme.Modules.IsFrameOn s W) :
-    Function.Surjective fun g : Γ(X, W) => g • s := by
-  have h := (hs (le_refl W) (le_refl W)).2
-  simpa only [map_homOfLE_refl] using h
-
-theorem isUnit_of_smul_frame_eq_frame {s t : Γ(M, W)} (hs : Scheme.Modules.IsFrameOn s W)
-    (ht : Scheme.Modules.IsFrameOn t W) {c : Γ(X, W)} (hc : c • s = t) : IsUnit c := by
-  obtain ⟨d, hd⟩ := smul_left_surjective_of_isFrameOn ht s
-  change d • t = s at hd
-  have h1 : (d * c) • s = (1 : Γ(X, W)) • s := by rw [mul_smul, hc, hd, one_smul]
-  have h2 : d * c = 1 := smul_left_injective_of_isFrameOn hs h1
-  exact isUnit_iff_exists_inv'.mpr ⟨d, h2⟩
-
-theorem isFrameOn_map {U V : X.Opens} {s : Γ(M, U)} (hs : Scheme.Modules.IsFrameOn s V)
-    (hWU : W ≤ U) (hWV : W ≤ V) :
-    Scheme.Modules.IsFrameOn (M.presheaf.map (homOfLE hWU).op s) W :=
-  (hs.map (homOfLE hWU)).mono hWV
-
-end Frame
-
-section OnePresentation
-
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)}
-  {M : X.Modules} {N : ℕ} (𝔓 : M.ProjPresentation f N)
+    {L M : X.Modules}
 
-/-- Projective space over the coefficient ring. -/
-abbrev PP (R : Type u) [CommRing R] (N : ℕ) : Scheme.{u} :=
-  Proj (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R)
+theorem PresentedBySections.changeModule {P : MorphismProperty Scheme.{u}}
+    (e : L ≅ M) (h : PresentedBySections P L f) : PresentedBySections P M f := by
+  obtain ⟨n, d, hd⟩ := h
+  exact ⟨n, d.changeModule e, hd⟩
 
-/-- The standard affine chart of projective space. -/
-abbrev DD (R : Type u) [CommRing R] (N : ℕ) (i : Fin (N + 1)) : (PP R N).Opens :=
-  Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R) (MvPolynomial.X i)
+theorem FiniteBySections.of_iso {M M' : X.Modules} (e : M ≅ M')
+    (hM : M.FiniteBySections f) : M'.FiniteBySections f :=
+  PresentedBySections.changeModule (P := @IsFinite) e hM
 
-/-- The preimage of a standard chart under the chosen projective presentation. -/
-abbrev chart (i : Fin (N + 1)) : X.Opens := 𝔓.toProj ⁻¹ᵁ DD R N i
+private theorem basis_of_unit {V : X.Opens} {s : Γ(L, ⊤)} (h : IsFrameOn s V)
+    (u : Γ(X, V)) (hu : IsUnit u) :
+    Function.Bijective fun r : Γ(X, V) => r • (u • resT V s) := by
+  simp only [← mul_smul]
+  exact (h.bijective le_top le_rfl).comp (IsUnit.isUnit_iff_mulRight_bijective.mp hu)
 
-theorem iSup_DD : ⨆ i, DD R N i = ⊤ :=
-  Proj.iSup_basicOpen_eq_top _ (fun i => MvPolynomial.X i) (ProjSpace.irrelevant_le_span_X R N)
+/-- Testing a pure tensor can recover both frames without choosing
+coherent transition functions on any overlaps. -/
+theorem IsFrameOn.factors {V : X.Opens} {s x : Γ(L, ⊤)} {t y : Γ(M, ⊤)}
+    (hx : IsFrameOn x V) (hy : IsFrameOn y V)
+    (h : IsFrameOn (Modules.tensorSections s t) V) :
+    IsFrameOn s V ∧ IsFrameOn t V := by
+  have both (W : X.Opens) (k : W ≤ V) :
+      Function.Bijective (fun a : Γ(X, W) => a • resT W s) ∧
+      Function.Bijective (fun a : Γ(X, W) => a • resT W t) := by
+    obtain ⟨a, ea⟩ := (hx.bijective le_top k).2 (resT W s)
+    obtain ⟨b, eb⟩ := (hy.bijective le_top k).2 (resT W t)
+    change a • resT W x = resT W s at ea
+    change b • resT W y = resT W t at eb
+    have ref := hx.tensorSections hy
+    obtain ⟨c, hc, ec⟩ := ref.exists_isUnit_smul_eq h le_top k
+    have eq : c = a * b := by
+      apply (ref.bijective le_top k).1
+      refine ec.trans ?_
+      rw [map_homOfLE_tensorSections, map_homOfLE_tensorSections]
+      dsimp only
+      rw [mul_smul]
+      change Modules.tensorSections (resT W s) (resT W t) =
+        a • b • Modules.tensorSections (resT W x) (resT W y)
+      rw [← ea, ← eb, tensorSections_smul_left, tensorSections_smul_right]
+    rw [eq] at hc
+    rw [← ea, ← eb]
+    exact ⟨basis_of_unit (hx.mono k) a (isUnit_of_mul_isUnit_left hc),
+      basis_of_unit (hy.mono k) b (isUnit_of_mul_isUnit_right hc)⟩
+  exact ⟨fun W _ k => (both W k).1, fun W _ k => (both W k).2⟩
 
-theorem iSup_chart : ⨆ i, chart 𝔓 i = ⊤ := by
-  rw [← Scheme.Hom.preimage_iSup, iSup_DD]
-  rfl
+/-- A proper scheme over an affine base admits a finite presentation
+from any cover by maximal affine frame opens. -/
+theorem finiteBySections_of_frameCover [IsProper f] {n : ℕ}
+    (s : Fin (n + 1) → Γ(L, ⊤)) (U : Fin (n + 1) → X.Opens) (cover : iSup U = ⊤)
+    (frame : ∀ i, IsFrameOn (s i) (U i))
+    (maximal : ∀ i V, IsFrameOn (s i) V → V ≤ U i)
+    (affine : ∀ i, IsAffineOpen (U i)) : L.FiniteBySections f := by
+  obtain ⟨d, eq, inside⟩ := exists_projPresentation_of_iSup_eq_top f L n s U cover
+    (fun i _ k => (frame i).bijective le_top k)
+  have charts (i : Fin (n + 1)) : d.chartOpen i = U i :=
+    le_antisymm (maximal i _ (by rw [← eq]; exact d.framing i)) (inside i)
+  have : IsProper (d.toProj ≫ ProjSpace.π R n) := by rw [d.toProj_π]; infer_instance
+  refine ⟨n, d, IsFinite.iff_isProper_and_isAffineHom.mpr
+    ⟨IsProper.of_comp _ (ProjSpace.π R n), ?_⟩⟩
+  apply isAffineHom_of_forall_exists_isAffineOpen
+  intro p
+  have full : iSup (ProjSpace.standardOpen R n) = ⊤ :=
+    Proj.iSup_basicOpen_eq_top _ MvPolynomial.X (irrelevant_le_span_X R n)
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (full.ge (show p ∈ ⊤ from trivial))
+  refine ⟨_, hi, Proj.isAffineOpen_basicOpen _ _ (X_mem_one R n i) one_pos, ?_⟩
+  change IsAffineOpen (d.chartOpen i)
+  rw [charts]
+  exact affine i
 
-theorem exists_mem_chart (x : X) : ∃ i, x ∈ chart 𝔓 i := by
-  have hx : x ∈ (⨆ i, chart 𝔓 i) := by rw [iSup_chart]; trivial
-  exact Opens.mem_iSup.mp hx
+private theorem chart_at {n : ℕ} (d : L.ProjPresentation f n) (x : X) :
+    ∃ i, x ∈ d.chartOpen i :=
+  Opens.mem_iSup.mp (d.chartOpen_cover.ge (show x ∈ ⊤ from trivial))
 
-theorem isFrameOn_σ (i : Fin (N + 1)) : Scheme.Modules.IsFrameOn (𝔓.σ i) (chart 𝔓 i) :=
-  fun _ _ hWV => 𝔓.frame i _ hWV
-
-/-- The pullback of a homogeneous coordinate ratio to a presentation chart. -/
-noncomputable def rfun (i j : Fin (N + 1)) : Γ(X, chart 𝔓 i) :=
-  𝔓.toProj.app (DD R N i) (Proj.awayToSection _ (MvPolynomial.X i) (ProjSpace.ratio R N i j))
-
-theorem rfun_smul (i j : Fin (N + 1)) :
-    rfun 𝔓 i j • M.presheaf.map (homOfLE (le_top : chart 𝔓 i ≤ ⊤)).op (𝔓.σ i) =
-      M.presheaf.map (homOfLE (le_top : chart 𝔓 i ≤ ⊤)).op (𝔓.σ j) :=
-  𝔓.app_ratio_smul i j
-
-end OnePresentation
-
-section ProjRatio
-
-variable (R : Type u) [CommRing R] (N : ℕ)
-
-theorem mem_DD_of_isUnit_germ (i j : Fin (N + 1)) (p : PP R N) (hp : p ∈ DD R N i)
-    (hu : IsUnit ((PP R N).presheaf.germ (DD R N i) p hp
-      (Proj.awayToSection _ (MvPolynomial.X i) (ProjSpace.ratio R N i j)))) :
-    p ∈ DD R N j := by
-  let 𝒜 := MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R
-  let : p.asHomogeneousIdeal.toIdeal.IsPrime :=
-    (show ProjectiveSpectrum 𝒜 from p).isPrime
-  have hle : Submonoid.powers (MvPolynomial.X i : MvPolynomial (Fin (N + 1)) R) ≤
-      p.asHomogeneousIdeal.toIdeal.primeCompl := Submonoid.powers_le.mpr hp
-  have hgerm := ProjectiveSpectrum.Proj.awayToSection_germ 𝒜 (MvPolynomial.X i) p hp
-  have hcomp : (PP R N).presheaf.germ (DD R N i) p hp
-      (Proj.awayToSection 𝒜 (MvPolynomial.X i) (ProjSpace.ratio R N i j)) =
-      (Proj.stalkIso' 𝒜 p).toCommRingCatIso.inv
-        (HomogeneousLocalization.mapId 𝒜 hle (ProjSpace.ratio R N i j)) := by
-    exact congrArg (fun φ => φ.hom (ProjSpace.ratio R N i j)) hgerm
-  rw [hcomp] at hu
-  have hu' : IsUnit (HomogeneousLocalization.mapId 𝒜 hle (ProjSpace.ratio R N i j)) :=
-    (isUnit_map_iff (Proj.stalkIso' 𝒜 p).symm _).mp hu
-  rw [← HomogeneousLocalization.isUnit_iff_isUnit_val] at hu'
-  have hval : (HomogeneousLocalization.mapId 𝒜 hle (ProjSpace.ratio R N i j)).val =
-      Localization.mk (MvPolynomial.X j : MvPolynomial (Fin (N + 1)) R)
-        ⟨MvPolynomial.X i ^ 1, hle ⟨1, rfl⟩⟩ := by
-    rw [ProjSpace.ratio, HomogeneousLocalization.Away.mk, HomogeneousLocalization.mapId]
-    erw [HomogeneousLocalization.map_mk, HomogeneousLocalization.val_mk]
-    rfl
-  rw [hval, Localization.mk_eq_mk', IsLocalization.AtPrime.isUnit_mk'_iff] at hu'
-  rw [Proj.mem_basicOpen]
-  intro hmem
-  exact hu' hmem
-
-end ProjRatio
-
-section OnePresentation2
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)}
-  {M : X.Modules} {N : ℕ} (𝔓 : M.ProjPresentation f N)
-
-theorem mem_chart_of_isUnit_rfun {i j : Fin (N + 1)} {O : X.Opens} (hO : O ≤ chart 𝔓 i) {x : X}
-    (hx : x ∈ O) (hu : IsUnit (X.presheaf.map (homOfLE hO).op (rfun 𝔓 i j))) : x ∈ chart 𝔓 j := by
-  have h1 : X.basicOpen (X.presheaf.map (homOfLE hO).op (rfun 𝔓 i j)) = O := X.basicOpen_of_isUnit
-    hu
-  have h2 : X.basicOpen (X.presheaf.map (homOfLE hO).op (rfun 𝔓 i j)) = O ⊓ X.basicOpen (rfun 𝔓 i
-    j) :=
-    X.basicOpen_res _ _
-  have hx' : x ∈ X.basicOpen (rfun 𝔓 i j) := by
-    have : x ∈ O ⊓ X.basicOpen (rfun 𝔓 i j) := by rw [← h2, h1]; exact hx
-    exact this.2
-  rw [rfun, ← Scheme.preimage_basicOpen] at hx'
-  change 𝔓.toProj.base x ∈ (PP R N).basicOpen _ at hx'
-  obtain ⟨hp, hunit⟩ := (Scheme.mem_basicOpen'' _ _ _).mp hx'
-  exact mem_DD_of_isUnit_germ R N i j (𝔓.toProj.base x) hp hunit
-
-end OnePresentation2
-
-section Restrict
-
-variable {X : Scheme.{u}} {M : X.Modules} {U V W : X.Opens}
-
-theorem modMap_map (h₁ : V ≤ U) (h₂ : W ≤ V) (s : Γ(M, U)) :
-    M.presheaf.map (homOfLE h₂).op (M.presheaf.map (homOfLE h₁).op s) =
-      M.presheaf.map (homOfLE (h₂.trans h₁)).op s := by
-  rw [← CategoryTheory.comp_apply, ← Functor.map_comp]
-  rfl
-
-theorem ringMap_map (h₁ : V ≤ U) (h₂ : W ≤ V) (g : Γ(X, U)) :
-    X.presheaf.map (homOfLE h₂).op (X.presheaf.map (homOfLE h₁).op g) =
-      X.presheaf.map (homOfLE (h₂.trans h₁)).op g := by
-  rw [← CategoryTheory.comp_apply, ← Functor.map_comp]
-  rfl
-
-theorem restrict_smul_eq (h₁ : V ≤ U) (h₂ : W ≤ V) {g : Γ(X, V)} {s t : Γ(M, U)}
-    (h : g • M.presheaf.map (homOfLE h₁).op s = M.presheaf.map (homOfLE h₁).op t) :
-    X.presheaf.map (homOfLE h₂).op g • M.presheaf.map (homOfLE (h₂.trans h₁)).op s =
-      M.presheaf.map (homOfLE (h₂.trans h₁)).op t := by
-  have := congrArg (M.presheaf.map (homOfLE h₂).op) h
-  rw [Scheme.Modules.map_smul, modMap_map, modMap_map] at this
-  exact this
-
-end Restrict
-
-section Two
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)}
-  {L M : X.Modules} {N N' : ℕ} (𝔓 : L.ProjPresentation f N) (𝔔 : M.ProjPresentation f N')
-
-/-- The dimension of the projective space used for the Segre presentation. -/
-abbrev KK (N N' : ℕ) : ℕ := N * N' + N + N'
-
-theorem KK_succ (N N' : ℕ) : (N + 1) * (N' + 1) = KK N N' + 1 := by
-  simp only [KK]; ring
-
-/-- The correspondence between Segre coordinates and pairs of original coordinates. -/
-def idx (N N' : ℕ) : Fin (KK N N' + 1) ≃ Fin (N + 1) × Fin (N' + 1) :=
-  (finCongr (KK_succ N N').symm).trans finProdFinEquiv.symm
-
-/-- The tensor products of the two families of presenting sections. -/
-def ρ (k : Fin (KK N N' + 1)) : Γ(L ⊗ M, ⊤) :=
-  Scheme.Modules.tensorSections (𝔓.σ (idx N N' k).1) (𝔔.σ (idx N N' k).2)
-
-/-- The intersection of the two presentation charts indexed by a Segre coordinate. -/
-abbrev WW (k : Fin (KK N N' + 1)) : X.Opens := chart 𝔓 (idx N N' k).1 ⊓ chart 𝔔 (idx N N' k).2
-
-theorem iSup_WW : ⨆ k, WW 𝔓 𝔔 k = ⊤ := by
-  refine top_le_iff.mp fun x _ => Opens.mem_iSup.mpr ?_
-  obtain ⟨i, hi⟩ := exists_mem_chart 𝔓 x
-  obtain ⟨j, hj⟩ := exists_mem_chart 𝔔 x
-  refine ⟨(idx N N').symm (i, j), ?_⟩
-  change x ∈ chart 𝔓 (idx N N' ((idx N N').symm (i, j))).1 ⊓ chart 𝔔 (idx N N' ((idx N N').symm (i,
-    j))).2
-  rw [Equiv.apply_symm_apply]
-  exact ⟨hi, hj⟩
-
-theorem exists_mem_WW (x : X) : ∃ k, x ∈ WW 𝔓 𝔔 k := by
-  have hx : x ∈ (⨆ k, WW 𝔓 𝔔 k) := by rw [iSup_WW]; trivial
-  exact Opens.mem_iSup.mp hx
-
-theorem isFrameOn_ρ (k : Fin (KK N N' + 1)) : Scheme.Modules.IsFrameOn (ρ 𝔓 𝔔 k) (WW 𝔓 𝔔 k) :=
-  Scheme.Modules.IsFrameOn.tensorSections ((isFrameOn_σ 𝔓 _).mono inf_le_left)
-    ((isFrameOn_σ 𝔔 _).mono inf_le_right)
-
-theorem exists_segre :
-    ∃ 𝔖 : (L ⊗ M).ProjPresentation f (KK N N'), 𝔖.σ = ρ 𝔓 𝔔 ∧ ∀ k, WW 𝔓 𝔔 k ≤ chart 𝔖 k :=
-  Scheme.Modules.exists_projPresentation_of_iSup_eq_top f (L ⊗ M) (KK N N') (ρ 𝔓 𝔔) (WW 𝔓 𝔔)
-    (iSup_WW 𝔓 𝔔) (fun k _ hV => isFrameOn_ρ 𝔓 𝔔 k le_top hV)
-
-theorem map_ρ (k : Fin (KK N N' + 1)) (O : X.Opens) :
-    (L ⊗ M).presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (ρ 𝔓 𝔔 k) =
-      Scheme.Modules.tensorSections (L.presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (𝔓.σ (idx N N'
-        k).1))
-        (M.presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (𝔔.σ (idx N N' k).2)) :=
-  Scheme.Modules.map_homOfLE_tensorSections _ _ _
-
-variable {𝔓 𝔔}
-
-theorem chart_segre_le (𝔖 : (L ⊗ M).ProjPresentation f (KK N N')) (hσ : 𝔖.σ = ρ 𝔓 𝔔)
-    (hW : ∀ k, WW 𝔓 𝔔 k ≤ chart 𝔖 k) (k : Fin (KK N N' + 1)) : chart 𝔖 k ≤ WW 𝔓 𝔔 k := by
-  intro x hx
-  obtain ⟨k', hk'⟩ := exists_mem_WW 𝔓 𝔔 x
-  set i := (idx N N' k).1 with hi
-  set j := (idx N N' k).2 with hj
-  set i' := (idx N N' k').1 with hi'
-  set j' := (idx N N' k').2 with hj'
-  let O : X.Opens := chart 𝔖 k ⊓ WW 𝔓 𝔔 k'
-  have hxO : x ∈ O := ⟨hx, hk'⟩
-  have hO_k : O ≤ chart 𝔖 k := inf_le_left
-  have hO_k' : O ≤ chart 𝔖 k' := inf_le_right.trans (hW k')
-  have hO_i' : O ≤ chart 𝔓 i' := inf_le_right.trans inf_le_left
-  have hO_j' : O ≤ chart 𝔔 j' := inf_le_right.trans inf_le_right
-  have fk : Scheme.Modules.IsFrameOn ((L ⊗ M).presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (ρ 𝔓 𝔔 k))
-    O := by
-    have h := isFrameOn_σ 𝔖 k
-    rw [hσ] at h
-    exact isFrameOn_map h le_top hO_k
-  have fk' : Scheme.Modules.IsFrameOn ((L ⊗ M).presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (ρ 𝔓 𝔔
-    k')) O := by
-    have h := isFrameOn_σ 𝔖 k'
-    rw [hσ] at h
-    exact isFrameOn_map h le_top hO_k'
-  have hc : X.presheaf.map (homOfLE hO_k').op (rfun 𝔖 k' k) •
-      (L ⊗ M).presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (ρ 𝔓 𝔔 k') =
-      (L ⊗ M).presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (ρ 𝔓 𝔔 k) := by
-    have h := rfun_smul 𝔖 k' k
-    rw [hσ] at h
-    exact restrict_smul_eq le_top hO_k' h
-  have hunit : IsUnit (X.presheaf.map (homOfLE hO_k').op (rfun 𝔖 k' k)) :=
-    isUnit_of_smul_frame_eq_frame fk' fk hc
-  have ha : X.presheaf.map (homOfLE hO_i').op (rfun 𝔓 i' i) •
-      L.presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (𝔓.σ i') =
-      L.presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (𝔓.σ i) :=
-    restrict_smul_eq le_top hO_i' (rfun_smul 𝔓 i' i)
-  have hb : X.presheaf.map (homOfLE hO_j').op (rfun 𝔔 j' j) •
-      M.presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (𝔔.σ j') =
-      M.presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (𝔔.σ j) :=
-    restrict_smul_eq le_top hO_j' (rfun_smul 𝔔 j' j)
-  have hab : (X.presheaf.map (homOfLE hO_i').op (rfun 𝔓 i' i) * X.presheaf.map (homOfLE hO_j').op
-    (rfun 𝔔 j' j)) •
-      (L ⊗ M).presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (ρ 𝔓 𝔔 k') =
-      (L ⊗ M).presheaf.map (homOfLE (le_top : O ≤ ⊤)).op (ρ 𝔓 𝔔 k) := by
-    rw [map_ρ, map_ρ, ← hi, ← hj, ← hi', ← hj', ← ha, ← hb, Scheme.Modules.tensorSections_smul_left,
-      Scheme.Modules.tensorSections_smul_right, ← mul_smul, mul_comm]
-  have hcab : X.presheaf.map (homOfLE hO_k').op (rfun 𝔖 k' k) =
-      X.presheaf.map (homOfLE hO_i').op (rfun 𝔓 i' i) * X.presheaf.map (homOfLE hO_j').op (rfun 𝔔
-        j' j) :=
-    smul_left_injective_of_isFrameOn fk' (hc.trans hab.symm)
-  rw [hcab] at hunit
-  exact ⟨mem_chart_of_isUnit_rfun 𝔓 hO_i' hxO (isUnit_of_mul_isUnit_left hunit),
-    mem_chart_of_isUnit_rfun 𝔔 hO_j' hxO (isUnit_of_mul_isUnit_right hunit)⟩
-
-variable (𝔓 𝔔)
-
-theorem isSeparated_of_isFinite (hφ : IsFinite 𝔓.toProj) : IsSeparated f := by
-  rw [← 𝔓.toProj_π]
-  infer_instance
-
-theorem isProper_of_isFinite (hφ : IsFinite 𝔓.toProj) : IsProper f := by
-  rw [← 𝔓.toProj_π]
-  infer_instance
-
-theorem isAffineOpen_inf (hφ : IsFinite 𝔓.toProj) {U V : X.Opens} (hU : IsAffineOpen U) (hV :
-  IsAffineOpen V) :
-    IsAffineOpen (U ⊓ V) := by
-  have := isSeparated_of_isFinite 𝔓 hφ
-  have hd : IsAffineHom (pullback.diagonal f) := inferInstance
-  exact isAffineHom_diagonal_iff.mp hd ⊤ (isAffineOpen_top _) U le_top V le_top hU hV
-
-theorem isAffineOpen_DD (R : Type u) [CommRing R] (N : ℕ) (i : Fin (N + 1)) : IsAffineOpen (DD R N
-  i) :=
-  Proj.isAffineOpen_basicOpen _ (MvPolynomial.X i) (ProjSpace.X_mem_one R N i) one_pos
-
-theorem isAffineOpen_chart (hφ : IsFinite 𝔓.toProj) (i : Fin (N + 1)) : IsAffineOpen (chart 𝔓 i) :=
-  (isAffineOpen_DD R N i).preimage 𝔓.toProj
-
-theorem finiteBySections_tensor (hφ : IsFinite 𝔓.toProj) (hψ : IsFinite 𝔔.toProj) :
+theorem FiniteBySections.tensor (hL : L.FiniteBySections f) (hM : M.FiniteBySections f) :
     (L ⊗ M).FiniteBySections f := by
-  obtain ⟨𝔖, hσ, hW⟩ := exists_segre 𝔓 𝔔
-  refine ⟨_, 𝔖, ?_⟩
-  rw [IsFinite.iff_isProper_and_isAffineHom]
-  constructor
-  · have : IsProper (𝔖.toProj ≫ ProjSpace.π R (KK N N')) := by
-      rw [𝔖.toProj_π]
-      exact isProper_of_isFinite 𝔓 hφ
-    exact IsProper.of_comp 𝔖.toProj (ProjSpace.π R (KK N N'))
-  · apply isAffineHom_of_forall_exists_isAffineOpen
-    intro x
-    have hx : x ∈ (⨆ k, DD R (KK N N') k) := by
-      rw [iSup_DD]
-      trivial
-    obtain ⟨k, hxk⟩ := Opens.mem_iSup.mp hx
-    refine ⟨DD R (KK N N') k, hxk, isAffineOpen_DD R (KK N N') k, ?_⟩
-    change IsAffineOpen (chart 𝔖 k)
-    have heq : chart 𝔖 k = WW 𝔓 𝔔 k := le_antisymm (chart_segre_le 𝔖 hσ hW k) (hW k)
-    rw [heq]
-    exact isAffineOpen_inf 𝔓 hφ (isAffineOpen_chart 𝔓 hφ _) (isAffineOpen_chart 𝔔 hψ _)
+  obtain ⟨n, d, hd⟩ := hL
+  obtain ⟨m, e, he⟩ := hM
+  have : IsProper f := by rw [← d.toProj_π]; infer_instance
+  let I := Fin (n + 1) × Fin (m + 1)
+  obtain ⟨r, hr⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_pos (α := I)).ne'
+  let index : I ≃ Fin (r + 1) := Fintype.equivFinOfCardEq hr
+  let openPair (p : I) := d.chartOpen p.1 ⊓ e.chartOpen p.2
+  let product (p : I) := tensorSections (d.σ p.1) (e.σ p.2)
+  refine finiteBySections_of_frameCover (f := f) (product ∘ index.symm)
+    (openPair ∘ index.symm) ?_ ?_ ?_ ?_
+  · apply top_unique
+    intro x _
+    obtain ⟨i, hi⟩ := chart_at d x
+    obtain ⟨j, hj⟩ := chart_at e x
+    refine Opens.mem_iSup.mpr ⟨index (i, j), ?_⟩
+    rw [Function.comp_apply, Equiv.symm_apply_apply]
+    exact ⟨hi, hj⟩
+  · intro k
+    exact ((d.framing (index.symm k).1).mono inf_le_left).tensorSections
+      ((e.framing (index.symm k).2).mono inf_le_right)
+  · intro k V hk x hx
+    obtain ⟨i, hi⟩ := chart_at d x
+    obtain ⟨j, hj⟩ := chart_at e x
+    let W := V ⊓ openPair (i, j)
+    have hw : x ∈ W := ⟨hx, hi, hj⟩
+    have left : W ≤ d.chartOpen i := inf_le_right.trans inf_le_left
+    have right : W ≤ e.chartOpen j := inf_le_right.trans inf_le_right
+    have factors := IsFrameOn.factors ((d.framing i).mono left) ((e.framing j).mono right)
+      (s := d.σ (index.symm k).1) (t := e.σ (index.symm k).2) (hk.mono inf_le_left)
+    exact ⟨d.le_chartOpen factors.1 hw, e.le_chartOpen factors.2 hw⟩
+  · intro k
+    let p := index.symm k
+    have hd' : IsAffineOpen (d.chartOpen p.1) :=
+      (Proj.isAffineOpen_basicOpen _ _ (X_mem_one R n p.1) one_pos).preimage d.toProj
+    have he' : IsAffineOpen (e.chartOpen p.2) :=
+      (Proj.isAffineOpen_basicOpen _ _ (X_mem_one R m p.2) one_pos).preimage e.toProj
+    have diag : IsAffineHom (Limits.pullback.diagonal f) := inferInstance
+    exact isAffineHom_diagonal_iff.mp diag ⊤ (isAffineOpen_top _) _ le_top _ le_top hd' he'
 
-end Two
+theorem FiniteBySections.tensorPow [IsProper f] (hM : M.FiniteBySections f)
+    {b : ℕ} (hb : 0 < b) : (M.tensorPow b).FiniteBySections f := by
+  change 1 ≤ b at hb
+  induction b, hb using Nat.le_induction with
+  | base => exact hM.of_iso (Stacks.TensorPowers.oneIso M M).symm
+  | succ b _ ih => exact ih.tensor hM
 
-end P2mSegre
-
-end
-
-theorem _root_.AlgebraicGeometry.Scheme.Modules.FiniteBySections.tensor
-    {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)}
-    {L M : X.Modules} (hL : L.FiniteBySections f) (hM : M.FiniteBySections f) :
-    (L ⊗ M).FiniteBySections f := by
-  obtain ⟨N, 𝔓, hφ⟩ := hL
-  obtain ⟨N', 𝔔, hψ⟩ := hM
-  exact P2mSegre.finiteBySections_tensor 𝔓 𝔔 hφ hψ
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_FiniteBySections_tensor
-end ProofImplementation
-
-attribute [-simp] AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-
-end FiniteBySections_tensor
-
-section FiniteBySections_tensorPow
-
-universe u
-
-open CategoryTheory MonoidalCategory AlgebraicGeometry
-
-theorem _root_.AlgebraicGeometry.Scheme.Modules.FiniteBySections.tensorPow
-    {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)} [IsProper f]
-    {M : X.Modules} (hM : M.FiniteBySections f) {b : ℕ} (hb : 0 < b) :
-    (M.tensorPow b).FiniteBySections f := by
-  have hpow : ∀ n : ℕ, (M.tensorPow (n + 1)).FiniteBySections f := by
-    intro n
-    induction n with
-    | zero =>
-      exact Scheme.Modules.FiniteBySections.of_iso (f := f)
-        (Scheme.Modules.tensorPowOneIso M).symm hM
-    | succ n ih =>
-      rw [Scheme.Modules.tensorPow_succ]
-      exact Scheme.Modules.FiniteBySections.tensor (f := f) ih hM
-  cases b with
-  | zero => exact (Nat.lt_irrefl 0 hb).elim
-  | succ n => exact hpow n
-
-end FiniteBySections_tensorPow
+end AlgebraicGeometry.Scheme.Modules

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,11 +17,10 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 /-!
 # Native degree-one Kummer comparison for proper integral schemes
 
-The actual global-section calculation supplies roots of every original
-global unit. The original Kummer coefficient inclusion therefore identifies
-H¹ of its original kernel with the original torsion subgroup of H¹(Gm).
-The existing coherent roots identify the original finite cyclic H¹ with
-that subgroup and retain its original coefficient reductions.
+Properness makes the power map on global units surjective. The Kummer
+sequence then identifies H¹(μn) with the n-torsion in H¹(Gm). Coherent
+roots of unity identify the finite cyclic reductions with multiplication
+by ℓ on these subgroups.
 -/
 
 @[expose] public section
@@ -29,6 +28,8 @@ that subgroup and retain its original coefficient reductions.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open EtaleCohomology.Classical
@@ -40,8 +41,7 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
   (c : X ⟶ Spec (CommRingCat.of K)) [IsProper c]
 
 include c in
-/-- The actual power map on original degree-zero multiplicative-group
-cohomology is surjective, as a consequence of properness. -/
+/-- Properness gives roots of all global units. -/
 theorem properIntegralMultiplicativeGroupH0_nsmul_surjective
     {n : ℕ} (hn : 0 < n) :
     Function.Surjective
@@ -61,8 +61,7 @@ theorem properIntegralMultiplicativeGroupH0_nsmul_surjective
   change Additive.ofMul (b ^ n) = e a
   exact congrArg Additive.ofMul hb
 
-/-- The original coefficient inclusion identifies actual H¹(μn) with
-actual n-torsion in H¹(Gm), with global roots supplied by properness. -/
+/-- The Kummer inclusion identifies H¹(μn) with the n-torsion in H¹(Gm). -/
 def properIntegralKummerH1EquivPowerKernel
     {n : ℕ} (hn : 0 < n) (hnK : IsUnit (n : K)) :
     Sheaf.H.{u} (etaleRootsOfUnitySheaf X n) 1 ≃+
@@ -87,16 +86,13 @@ private theorem kummerH1_powerTransition_of_eq
           etaleKummerPowerTransition X n m) 1 a) =
       m • etaleRootsOfUnityH1ToMultiplicativeGroup X N a := by
   subst N
-  simpa only [eqToHom_refl, Category.id_comp] using
-    etaleRootsOfUnityH1ToMultiplicativeGroup_power_transition X n m a
+  rw [eqToHom_refl, Category.id_comp]
+  exact etaleRootsOfUnityH1ToMultiplicativeGroup_power_transition X n m a
 
-/-- Multiplication by ℓ gives the original torsion transition on
-H¹(Gm), with the original consecutive exponents. -/
-def ellPowerKummerH1PowerKernelTransition (X : Scheme.{u}) (ℓ n : ℕ) :
-    (nsmulAddMonoidHom (α := Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 1)
-      (ℓ ^ ((n + 1) + 1))).ker →+
-    (nsmulAddMonoidHom (α := Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 1)
-      (ℓ ^ (n + 1))).ker where
+/-- Multiplication by ℓ carries the kernel of ℓ^(n+2) into that of ℓ^(n+1). -/
+def successivePowerKernelMap {A : Type u} [AddCommGroup A] (ℓ n : ℕ) :
+    (nsmulAddMonoidHom (α := A) (ℓ ^ ((n + 1) + 1))).ker →+
+      (nsmulAddMonoidHom (α := A) (ℓ ^ (n + 1))).ker where
   toFun a := ⟨ℓ • a.val, by
     change (ℓ ^ (n + 1)) • (ℓ • a.val) = 0
     rw [← mul_smul, ← pow_succ]
@@ -104,7 +100,15 @@ def ellPowerKummerH1PowerKernelTransition (X : Scheme.{u}) (ℓ n : ℕ) :
   map_zero' := Subtype.ext (smul_zero ℓ)
   map_add' a b := Subtype.ext (smul_add ℓ a.val b.val)
 
-/-- The torsion transition uses the same original ambient H¹ class. -/
+/-- The transition on successive torsion subgroups of H¹(Gm). -/
+def ellPowerKummerH1PowerKernelTransition (X : Scheme.{u}) (ℓ n : ℕ) :
+    (nsmulAddMonoidHom (α := Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 1)
+      (ℓ ^ ((n + 1) + 1))).ker →+
+    (nsmulAddMonoidHom (α := Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 1)
+      (ℓ ^ (n + 1))).ker :=
+  successivePowerKernelMap ℓ n
+
+/-- The transition multiplies the ambient H¹ class by ℓ. -/
 theorem ellPowerKummerH1PowerKernelTransition_val (X : Scheme.{u}) (ℓ n : ℕ)
     (a : (nsmulAddMonoidHom
       (α := Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 1)
@@ -113,8 +117,7 @@ theorem ellPowerKummerH1PowerKernelTransition_val (X : Scheme.{u}) (ℓ n : ℕ)
 
 variable (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K))
 
-/-- The original finite cyclic H¹ is the actual power kernel of H¹(Gm),
-using the existing coherent primitive-root coefficient map. -/
+/-- Coherent primitive roots identify finite cyclic H¹ with the power kernel of H¹(Gm). -/
 def properIntegralFiniteLevelH1EquivPowerKernel (n : ℕ) :
     finiteLevelCohomology X ℓ n 1 ≃+
       (nsmulAddMonoidHom (α := Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 1)
@@ -124,28 +127,24 @@ def properIntegralFiniteLevelH1EquivPowerKernel (n : ℕ) :
       (pow_pos (Fact.out : ℓ.Prime).pos (n + 1))
       (by simpa only [Nat.cast_pow] using hℓ.pow (n + 1)))
 
-/-- Each original finite H¹ class maps through the original finite
-coefficient comparison and the original Kummer-kernel inclusion. -/
+/-- The equivalence applies the coefficient comparison followed by the Kummer inclusion. -/
 theorem properIntegralFiniteLevelH1EquivPowerKernel_apply (n : ℕ)
     (a : finiteLevelCohomology X ℓ n 1) :
     (properIntegralFiniteLevelH1EquivPowerKernel c ℓ hℓ n a).val =
       etaleRootsOfUnityH1ToMultiplicativeGroup X (ℓ ^ (n + 1))
         (finiteLevelKummerCohomologyEquiv c ℓ hℓ n 1 a) := rfl
 
-/-- The original finite coefficient reductions become the actual
-torsion multiplication transitions of native H¹(Gm). -/
+/-- Reduction of coefficients corresponds to multiplication by ℓ on H¹(Gm). -/
 theorem properIntegralFiniteLevelH1EquivPowerKernel_reduction (n : ℕ)
     (a : finiteLevelCohomology X ℓ (n + 1) 1) :
     properIntegralFiniteLevelH1EquivPowerKernel c ℓ hℓ n
         (finiteLevelReduction X ℓ n 1 a) =
       ellPowerKummerH1PowerKernelTransition X ℓ n
         (properIntegralFiniteLevelH1EquivPowerKernel c ℓ hℓ (n + 1) a) := by
-  apply Subtype.ext
-  rw [properIntegralFiniteLevelH1EquivPowerKernel_apply,
-    finiteLevelKummerCohomologyEquiv_reduction,
-    ellPowerKummerH1PowerKernelTransition_val,
-    properIntegralFiniteLevelH1EquivPowerKernel_apply]
-  exact kummerH1_powerTransition_of_eq (pow_succ ℓ (n + 1))
+  have h := finiteLevelKummerCohomologyEquiv_reduction c ℓ hℓ n 1 a
+  have ht := kummerH1_powerTransition_of_eq (pow_succ ℓ (n + 1))
     (finiteLevelKummerCohomologyEquiv c ℓ hℓ (n + 1) 1 a)
+  exact Subtype.ext ((congrArg
+    (etaleRootsOfUnityH1ToMultiplicativeGroup X (ℓ ^ (n + 1))) h).trans ht)
 
 end EtaleCohomology

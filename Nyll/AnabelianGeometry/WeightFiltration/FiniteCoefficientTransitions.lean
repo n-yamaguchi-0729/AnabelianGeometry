@@ -21,6 +21,8 @@ composition are inherited from derived cohomology, with no transported model.
 
 universe uGeom uField₁ uField₂
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory

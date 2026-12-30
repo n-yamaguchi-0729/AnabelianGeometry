@@ -19,6 +19,7 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LocalizedModule.Away
 public import Mathlib.Algebra.Group.Action.Basic
 public import Mathlib.Geometry.RingedSpace.Basic
+import StacksFrontier.AlgebraicGeometry.Properties.PrincipalOpens.Sections
 
 
 /-!
@@ -62,7 +63,7 @@ lemma sectionEnd_pow_app {X : Scheme.{u}} (M : X.Modules) (f : Γ(X, ⊤))
     ((sectionEnd M f) ^ n).asHom.app (op V) =
       (M.smul (X.presheaf.map V.leTop.op (f ^ n))).asHom := by
   have h := congrArg End.asHom ((Functor.mapEnd M.presheaf
-    ((evaluation X.Opensᵒᵖ Ab).obj (op V))).map_pow (sectionEnd M f) n)
+    ((CategoryTheory.evaluation X.Opensᵒᵖ Ab).obj (op V))).map_pow (sectionEnd M f) n)
   change ((sectionEnd M f) ^ n).asHom.app (op V) =
     ((M.smul (X.presheaf.map V.leTop.op f)) ^ n).asHom at h
   calc
@@ -130,22 +131,22 @@ private lemma top_restriction {X : Scheme.{u}} (f : Γ(X, ⊤)) :
   rfl
 
 private lemma affine_clauses_restrict {X Y : Scheme.{u}} (M : X.Modules)
-    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.1), BasicOpenLocalization M V.1 f)
+    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.val), BasicOpenLocalization M V.val f)
     (j : Y ⟶ X) [IsOpenImmersion j] :
-    ∀ V : Y.affineOpens, ∀ f : Γ(Y, V.1), BasicOpenLocalization (M.restrict j) V.1 f := by
+    ∀ V : Y.affineOpens, ∀ f : Γ(Y, V.val), BasicOpenLocalization (M.restrict j) V.val f := by
   intro V f
-  have hV : IsAffineOpen (j ''ᵁ V.1) := j.isAffineOpen_iff_of_isOpenImmersion.mpr V.2
-  exact (basicOpenLocalization_restrict_iff M j V.1 f).mpr
-    (hlocal ⟨j ''ᵁ V.1, hV⟩ ((j.appIso V.1).inv f))
+  have hV : IsAffineOpen (j ''ᵁ V.val) := j.isAffineOpen_iff_of_isOpenImmersion.mpr V.property
+  exact (basicOpenLocalization_restrict_iff M j V.val f).mpr
+    (hlocal ⟨j ''ᵁ V.val, hV⟩ ((j.appIso V.val).inv f))
 
 private lemma clauses_top_of_affine {X : Scheme.{u}} (M : X.Modules)
-    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.1), BasicOpenLocalization M V.1 f)
+    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.val), BasicOpenLocalization M V.val f)
     [CompactSpace X] [QuasiSeparatedSpace X] (f : Γ(X, ⊤)) :
     BasicOpenLocalization M ⊤ f := by
   have h : ∀ V : X.affineOpens,
-      AbelianSectionLocalization.Clauses M.presheaf (sectionEnd M f) (X.basicOpen f) V.1 := by
+      AbelianSectionLocalization.Clauses M.presheaf (sectionEnd M f) (X.basicOpen f) V.val := by
     intro V
-    exact (clauses_iff M f V.1).mp (hlocal V (X.presheaf.map V.1.leTop.op f))
+    exact (clauses_iff M f V.val).mp (hlocal V (X.presheaf.map V.val.leTop.op f))
   have htop := AbelianSectionLocalization.clauses_of_qcqs M.presheaf M.isSheaf
     (sectionEnd M f) (X.basicOpen f) h (U := ⊤) isCompact_univ isQuasiSeparated_univ
   have h' := (clauses_iff M f ⊤).mpr htop
@@ -154,7 +155,7 @@ private lemma clauses_top_of_affine {X : Scheme.{u}} (M : X.Modules)
 /-- The compact-open kernel bound from the shared gluing core. -/
 theorem exists_pow_smul_eq_zero_of_affine_localization {X : Scheme.{u}}
     (M : X.Modules)
-    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.1), BasicOpenLocalization M V.1 f)
+    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.val), BasicOpenLocalization M V.val f)
     {U : X.Opens} (hU : IsCompact (U : Set X)) (f : Γ(X, U)) (y : Γ(M, U))
     (hy : M.presheaf.map (homOfLE (X.basicOpen_le f)).op y = 0) :
     ∃ n : ℕ, (f ^ n : Γ(X, U)) • y = 0 := by
@@ -166,9 +167,9 @@ theorem exists_pow_smul_eq_zero_of_affine_localization {X : Scheme.{u}}
         ∃ n : ℕ, (g ^ n : Γ(U.toScheme, ⊤)) • z = 0 := by
     have ha : ∀ V : U.toScheme.affineOpens,
         AbelianSectionLocalization.Clauses N.presheaf (sectionEnd N g)
-          (U.toScheme.basicOpen g) V.1 := by
+          (U.toScheme.basicOpen g) V.val := by
       intro V
-      exact (clauses_iff N g V.1).mp (hN V (U.toScheme.presheaf.map V.1.leTop.op g))
+      exact (clauses_iff N g V.val).mp (hN V (U.toScheme.presheaf.map V.val.leTop.op g))
     have hc := AbelianSectionLocalization.ker_of_isCompact N.presheaf N.isSheaf
       (sectionEnd N g) (U.toScheme.basicOpen g) ha (U := ⊤) isCompact_univ
     intro z hz
@@ -207,12 +208,13 @@ theorem exists_pow_smul_eq_zero_of_affine_localization {X : Scheme.{u}}
 to the actual affine localization property. -/
 theorem basicOpenLocalization_of_affine_localization {X : Scheme.{u}}
     (M : X.Modules)
-    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.1), BasicOpenLocalization M V.1 f)
+    (hlocal : ∀ V : X.affineOpens, ∀ f : Γ(X, V.val), BasicOpenLocalization M V.val f)
     {U : X.Opens} (hU : IsCompact (U : Set X))
     (hqs : IsQuasiSeparated (U : Set X)) (f : Γ(X, U)) :
     BasicOpenLocalization M U f := by
   have : CompactSpace U := isCompact_iff_compactSpace.mp hU
-  have : QuasiSeparatedSpace U := (isQuasiSeparated_iff_quasiSeparatedSpace (U : Set X) U.2).mp hqs
+  have : QuasiSeparatedSpace U :=
+    (isQuasiSeparated_iff_quasiSeparatedSpace (U : Set X) U.is_open').mp hqs
   have hN := affine_clauses_restrict M hlocal U.ι
   have hImage (g : Γ(X, U.ι ''ᵁ ⊤)) : BasicOpenLocalization M (U.ι ''ᵁ ⊤) g := by
     have h := (basicOpenLocalization_restrict_iff M U.ι ⊤ ((U.ι.appIso ⊤).hom g)).mp
@@ -243,32 +245,6 @@ theorem isLocalizedModule_basicOpen_of_isQuasicoherent_of_qcqs {X : Scheme.{u}}
         (ModuleCat.restrictScalars (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom).obj
           (ModuleCat.of Γ(X, X.basicOpen f) Γ(M, X.basicOpen f)) from
         (M.val.map (homOfLE (X.basicOpen_le f)).op).hom) := by
-  have h := basicOpenLocalization_of_isQuasicoherent_of_qcqs M hU hqs f
-  apply IsLocalizedModule.Away.mk_of_addCommGroup
-  · rw [Module.End.isUnit_iff]
-    change Function.Bijective (fun x :
-      (ModuleCat.restrictScalars
-        (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom).obj
-          (ModuleCat.of Γ(X, X.basicOpen f) Γ(M, X.basicOpen f)) => f • x)
-    have hf : IsUnit ((X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom f) :=
-      RingedSpace.isUnit_res_basicOpen X.toRingedSpace f
-    have hfun : (fun x :
-        (ModuleCat.restrictScalars
-          (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom).obj
-            (ModuleCat.of Γ(X, X.basicOpen f) Γ(M, X.basicOpen f)) => f • x) =
-        (fun x : ModuleCat.of Γ(X, X.basicOpen f) Γ(M, X.basicOpen f) =>
-          (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom f • x) := by
-      funext x
-      exact ModuleCat.restrictScalars.smul_def
-        (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom f x
-    rw [hfun]
-    exact hf.smul_bijective (β := ModuleCat.of Γ(X, X.basicOpen f) Γ(M, X.basicOpen f))
-  · intro x
-    obtain ⟨n, y, hy⟩ := h.1 x
-    refine ⟨n, y, ?_⟩
-    rw [ModuleCat.restrictScalars.smul_def]
-    exact hy.symm
-  · intro y hy
-    exact h.2 y hy
+  exact isLocalizedModule_restriction_basicOpen_of_qcqs M hU hqs f
 
 end AlgebraicGeometry.Scheme.Modules

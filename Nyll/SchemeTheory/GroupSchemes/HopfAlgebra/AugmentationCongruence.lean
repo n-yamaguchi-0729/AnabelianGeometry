@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +52,7 @@ theorem convPow_apply_sub_nsmul_mem_sq (J : Ideal B) (f : A →ₐ[R] B)
     abel
   have hpower (m : ℕ) : (1 + L) ^ m = 1 + m • L := by
     induction m with
-    | zero => simp
+    | zero => simp only [pow_zero, zero_nsmul, add_zero]
     | succ m ih =>
       have hzero : (m • L) * L = 0 := by
         rw [nsmul_eq_mul, mul_assoc, hLsq, mul_zero]

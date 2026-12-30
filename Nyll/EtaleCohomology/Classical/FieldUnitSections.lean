@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -18,6 +18,8 @@ and its proved unit-sheaf comparison supply the transport.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 universe u
@@ -69,7 +71,7 @@ theorem exists_section_lift_of_units_kernel_at_field
     (q : Q.obj.obj (op (Scheme.Etale.mk f))) :
     ∃ b : B.obj.obj (op (Scheme.Etale.mk f)), p.hom.app _ b = q := by
   let T := Scheme.Etale.mk (𝟙 (Spec (.of L)))
-  let V := (etalePostcompose f).obj T
+  let V := (smallEtaleCompose f).obj T
   let e : V ≅ Scheme.Etale.mk f :=
     MorphismProperty.Over.isoMk (Iso.refl _) (by rfl)
   let q' : ((etaleRestriction f AddCommGrpCat.{u}).obj Q).obj.obj (op T) :=

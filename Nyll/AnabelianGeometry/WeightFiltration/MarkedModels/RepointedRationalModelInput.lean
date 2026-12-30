@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,12 +28,6 @@ open ProCGroups ProCGroups.ProC
 namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
-
-local instance compactRepointedModelKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 /-- Transfer an aligned arithmetic fiber comparison and its coefficient
 embedding to the literal projection of the original geometric point. -/

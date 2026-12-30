@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,6 +66,8 @@ private theorem rationalConfigurationSchemeIso_eq_refl_of_preserves_closed_subgr
   let : IsAlgClosed Ω := IsAlgClosure.isAlgClosed (R := (U).functionField) (K := Ω)
   let : Algebra K Ω := ((algebraMap F Ω).comp (algebraMap K F)).toAlgebra
   let : IsScalarTower K F Ω := IsScalarTower.of_algebraMap_eq' rfl
+  let valuationScalar (A : ValuationSubring F) : SMul A F :=
+    (inferInstance : Algebra A F).toSMul
   let : ∀ v : M.openBoundaryPlaces j, Algebra v.val.toValuationSubring Ω := fun _ => inferInstance
   let : ∀ v : M.openBoundaryPlaces j, IsScalarTower v.val.toValuationSubring F Ω :=
     fun _ => IsScalarTower.of_algebraMap_eq (fun _ => rfl)

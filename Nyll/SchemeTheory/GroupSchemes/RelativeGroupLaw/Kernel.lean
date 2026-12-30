@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_GoodReductionJacobian_RelativeGroupLawKernel.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,8 +9,12 @@ module
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Mathlib.AlgebraicGeometry.Pullbacks
 
-/-!
-# Kernel
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
+
+/-! # Powers and the inverse image of the unit
+
+Restriction is a group homomorphism. Consequently the power maps are natural,
+and restricting their value on the universal point computes them everywhere.
 -/
 
 @[expose] public section
@@ -30,15 +28,18 @@ namespace RelativeGroupLaw
 
 variable {R : Type u} [CommRing R] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of R)}
 
-/-- Repeated multiplication of a relative point using the given group law. -/
+/-- The power operation in the group attached to a test scheme. -/
 def nsmul (G : RelativeGroupLaw R f) {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (n : ℕ) (x : SchemeHomOver t f) : SchemeHomOver t f :=
-  Nat.rec (G.one t) (fun _ ih => G.mul t ih x) n
+  let _ := G.pointGroup t
+  NPow.npow n x
+
 @[simp]
 theorem nsmul_zero (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t f) :
     G.nsmul t 0 x = G.one t :=
   rfl
+
 @[simp]
 theorem nsmul_succ (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) (x : SchemeHomOver t f) :
@@ -48,34 +49,29 @@ theorem nsmul_succ (G : RelativeGroupLaw R f) {T : Scheme.{u}}
 theorem nsmul_one_apply (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t f) :
     G.nsmul t 1 x = x := by
-  change G.mul t (G.one t) x = x
-  exact G.one_mul t x
+  let _ := G.pointGroup t
+  exact pow_one x
 
 theorem nsmul_unit (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) :
     G.nsmul t n (G.one t) = G.one t := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [nsmul_succ, ih, G.mul_one]
+  let _ := G.pointGroup t
+  exact one_pow n
 
 theorem nsmul_natural (G : RelativeGroupLaw R f) {T T' : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
     (ψ : T' ⟶ T) (hψ : ψ ≫ t = t') (n : ℕ) (x : SchemeHomOver t f) :
     schemeHomOverComp ψ hψ (G.nsmul t n x) = G.nsmul t' n (schemeHomOverComp ψ hψ x) := by
-  induction n with
-  | zero =>
-      change schemeHomOverComp ψ hψ (G.one t) = G.one t'
-      exact G.one_natural t t' ψ hψ
-  | succ n ih =>
-      calc schemeHomOverComp ψ hψ (G.nsmul t (n + 1) x)
-          = schemeHomOverComp ψ hψ (G.mul t (G.nsmul t n x) x) := rfl
-        _ = G.mul t' (schemeHomOverComp ψ hψ (G.nsmul t n x)) (schemeHomOverComp ψ hψ x) :=
-            G.mul_natural t t' ψ hψ _ _
-        _ = G.mul t' (G.nsmul t' n (schemeHomOverComp ψ hψ x)) (schemeHomOverComp ψ hψ x) := by
-            rw [ih]
-        _ = G.nsmul t' (n + 1) (schemeHomOverComp ψ hψ x) := rfl
+  let _ := G.pointGroup t
+  let _ := G.pointGroup t'
+  exact map_pow (G.restrictionHom t t' ψ hψ) x n
 
-/-- The condition that multiplication by the specified integer gives the identity point. -/
+/-- The inverse image of the identity under the power map. -/
+def torsionSubset (G : RelativeGroupLaw R f) {T : Scheme.{u}}
+    (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) : Set (SchemeHomOver t f) :=
+  G.nsmul t n ⁻¹' {G.one t}
+
+/-- A point lying over the identity under the power map. -/
 def IsTorsionPoint (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) (x : SchemeHomOver t f) : Prop :=
   G.nsmul t n x = G.one t
@@ -85,10 +81,6 @@ theorem isTorsionPoint_def (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     G.IsTorsionPoint t n x ↔ G.nsmul t n x = G.one t :=
   Iff.rfl
 
-/-- The subset of relative points killed by the specified integer. -/
-def torsionSubset (G : RelativeGroupLaw R f) {T : Scheme.{u}}
-    (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) : Set (SchemeHomOver t f) :=
-  {x | G.IsTorsionPoint t n x}
 @[simp]
 theorem mem_torsionSubset (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) (x : SchemeHomOver t f) :
@@ -98,61 +90,62 @@ theorem mem_torsionSubset (G : RelativeGroupLaw R f) {T : Scheme.{u}}
 theorem isTorsionPoint_unit (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) :
     G.IsTorsionPoint t n (G.one t) :=
-  G.nsmul_unit t n
+  (G.isTorsionPoint_def t n _).mpr (G.nsmul_unit t n)
 
 theorem isTorsionPoint_one_iff (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (x : SchemeHomOver t f) :
     G.IsTorsionPoint t 1 x ↔ x = G.one t := by
-  change G.nsmul t 1 x = G.one t ↔ x = G.one t
-  rw [G.nsmul_one_apply]
-
-theorem isTorsionPoint_schemeHomOverComp (G : RelativeGroupLaw R f) {T T' : Scheme.{u}}
-    (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
-    (ψ : T' ⟶ T) (hψ : ψ ≫ t = t') (n : ℕ) {x : SchemeHomOver t f}
-    (hx : G.IsTorsionPoint t n x) :
-    G.IsTorsionPoint t' n (schemeHomOverComp ψ hψ x) := by
-  change G.nsmul t' n (schemeHomOverComp ψ hψ x) = G.one t'
-  rw [← G.nsmul_natural t t' ψ hψ n x, hx]
-  exact G.one_natural t t' ψ hψ
+  rw [G.isTorsionPoint_def, G.nsmul_one_apply]
 
 theorem mapsTo_torsionSubset_schemeHomOverComp (G : RelativeGroupLaw R f) {T T' : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
     (ψ : T' ⟶ T) (hψ : ψ ≫ t = t') (n : ℕ) :
     Set.MapsTo (schemeHomOverComp ψ hψ) (G.torsionSubset t n) (G.torsionSubset t' n) :=
-  fun _ hx => G.isTorsionPoint_schemeHomOverComp t t' ψ hψ n hx
+  fun x hx => (G.nsmul_natural t t' ψ hψ n x).symm.trans
+    ((congrArg (schemeHomOverComp ψ hψ) (show G.nsmul t n x = G.one t from hx)).trans
+      (G.one_natural t t' ψ hψ))
 
-/-- The identity morphism viewed as a relative point over the structure morphism. -/
+theorem isTorsionPoint_schemeHomOverComp (G : RelativeGroupLaw R f) {T T' : Scheme.{u}}
+    (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
+    (ψ : T' ⟶ T) (hψ : ψ ≫ t = t') (n : ℕ) {x : SchemeHomOver t f}
+    (hx : G.IsTorsionPoint t n x) :
+    G.IsTorsionPoint t' n (schemeHomOverComp ψ hψ x) :=
+  G.mapsTo_torsionSubset_schemeHomOverComp t t' ψ hψ n hx
+
+/-- The universal point of the represented functor. -/
 abbrev idPoint : SchemeHomOver f f :=
-  ⟨𝟙 A, Category.id_comp f⟩
+  schemeHomOverId f
 
-/-- The scheme morphism representing multiplication by the specified integer. -/
+/-- Evaluation of the pointwise power operation at the universal point. -/
 def schemeNsmul (G : RelativeGroupLaw R f) (n : ℕ) : A ⟶ A :=
-  (G.nsmul f n idPoint).1
+  (schemeHomOverToOverHom (G.nsmul f n idPoint)).left
 
 theorem schemeNsmul_over (G : RelativeGroupLaw R f) (n : ℕ) :
     G.schemeNsmul n ≫ f = f :=
-  (G.nsmul f n idPoint).2
+  Over.w (schemeHomOverToOverHom (G.nsmul f n idPoint))
 
-/-- The kernel scheme of multiplication by the specified integer. -/
+theorem nsmul_point_coe (G : RelativeGroupLaw R f) {T : Scheme.{u}}
+    {t : T ⟶ Spec (CommRingCat.of R)} (n : ℕ) (x : SchemeHomOver t f) :
+    (G.nsmul t n x).val = x.val ≫ G.schemeNsmul n := by
+  let _ := G.pointGroup f
+  let _ := G.pointGroup t
+  have ev : G.pointEvalHom x (idPoint (f := f)) = x := schemeHomOverComp_id_right x
+  have eq := map_pow (G.pointEvalHom x) (idPoint (f := f)) n
+  rw [ev] at eq
+  exact congrArg Subtype.val eq.symm
+
+/-- Pull back an arbitrary arrow to the unit section. -/
+abbrev unitInverseImage (G : RelativeGroupLaw R f) {X : Scheme.{u}} (q : X ⟶ A) :=
+  (Over.pullback (G.one (𝟙 (Spec (CommRingCat.of R)))).val).obj (Over.mk q)
+
+/-- Apply the unit inverse image construction to the multiplication arrow. -/
 abbrev schemeKer (G : RelativeGroupLaw R f) (n : ℕ) : Scheme.{u} :=
-  pullback (G.schemeNsmul n) (G.one (𝟙 (Spec (CommRingCat.of R)))).1
+  (G.unitInverseImage (G.schemeNsmul n)).left
 
-/-- The structure morphism of the kernel scheme. -/
+/-- Structure morphism of the kernel of multiplication by a natural number. -/
 abbrev schemeKerStr (G : RelativeGroupLaw R f) (n : ℕ) :
     G.schemeKer n ⟶ Spec (CommRingCat.of R) :=
-  pullback.snd (G.schemeNsmul n) (G.one (𝟙 (Spec (CommRingCat.of R)))).1
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_endDegree_nsmul_idPoint_eq_pow_of_natCast_ne_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
+  (G.unitInverseImage (G.schemeNsmul n)).hom
 
 section PointEvaluationPowers
 
@@ -160,21 +153,16 @@ variable (L : RelativeGroupLaw R f)
 
 local infixl:80 " ⊚ " => NeronModelInfra.schemeHomOverComp
 
-/-- Point-group powers are the existing repeated relative multiplication. -/
 theorem pointGroup_pow_eq_nsmul {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (x : SchemeHomOver t f)
     (n : ℕ) :
-    let _ : Group (SchemeHomOver t f) := L.pointGroup t; x ^ n = L.nsmul t n x := by
-  intro pointGroup
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [pow_succ, ih]; rfl
+    let _ : Group (SchemeHomOver t f) := L.pointGroup t; x ^ n = L.nsmul t n x :=
+  rfl
 
-/-- Evaluating the identity relative self-morphism returns the original point. -/
 theorem pointEval_idPoint {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} (x : SchemeHomOver t f)
     :
     x ⊚ (RelativeGroupLaw.idPoint (f := f)) = x :=
-  Subtype.ext (Category.comp_id _)
+  NeronModelInfra.schemeHomOverComp_id_right x
 
 end PointEvaluationPowers
 

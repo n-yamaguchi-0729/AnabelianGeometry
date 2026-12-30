@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelPicardThetaBundle.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_chart_subsingleton_H1_fibre.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,12 +9,9 @@ module
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
+public import Nyll.SchemeTheory.Modules.Functoriality.IsoPullbackPullback
 
-/-!
-# Twists by a rigidifying section
-
-Defines the ideal and module twists of the rigidifying section after base change.
--/
+/-! # Section thickenings and functorial restriction to fibres -/
 
 @[expose] public section
 
@@ -39,16 +29,21 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat
   (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) {T : Scheme.{u}} (t : T ⟶ Spec
     (CommRingCat.of R))
 
-/-- The ideal sheaf of the rigidifying section after base change. -/
-def sectionIdeal : (pullback c t).IdealSheafData := (rigSection c t ε).ker
+/-- The defining ideal of the marked graph. -/
+def sectionIdeal : (pullback c t).IdealSheafData :=
+  Scheme.Hom.ker (rigSection c t ε)
 
-/-- The inverse ideal module of the rigidifying section raised to the given power. -/
-def sectionTwist (r : ℕ) : (pullback c t).Modules := ((sectionIdeal c ε t) ^ r).invModule
+/-- Allow poles of order at most r along the marked graph. -/
+def sectionTwist (r : ℕ) : (pullback c t).Modules :=
+  ((sectionIdeal c ε t) ^ r).twistPair.2
 
-/-- The pullback of a module to the fibre over the given field-valued point. -/
+/-- Restriction along the projection from a test scheme over the base. -/
+abbrev restrictToTest {Y : Scheme.{u}} (s : Y ⟶ T) :=
+  Scheme.Modules.pullback (pullback.fst (pullback.snd c t) s)
+
+/-- Restriction to a field valued point. -/
 abbrev fibreModule {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ T)
-    (F : (pullback c t).Modules) : (pullback (pullback.snd c t) s).Modules :=
-  (Scheme.Modules.pullback (pullback.fst (pullback.snd c t) s)).obj F
+    (F : (pullback c t).Modules) := (restrictToTest c t s).obj F
 
 end RigidifyingSection
 
@@ -61,19 +56,25 @@ variable {R : Type u} [CommRing R]
     (x : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
   (hx : s ≫ t = x)
 
+/-- Compare both ways of restricting all coefficients at once. -/
+def fibreComparison :
+    restrictToTest c t s ≅ Scheme.Modules.pullback
+      (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t)) ⋙
+        Scheme.Modules.pullback (fibreIso c t s x hx).hom :=
+  (Scheme.Modules.pullbackCongr (fibreIso_hom_baseChangeSnd c t s x hx)).symm ≪≫
+    (Scheme.Modules.pullbackComp _ _).symm
+
 /-- Identify fibre modules using the canonical fibre isomorphism. -/
 def fibreModuleIso (F : (pullback c t).Modules) :
     fibreModule c t s F ≅ (Scheme.Modules.pullback (fibreIso c t s x hx).hom).obj
       ((Scheme.Modules.pullback (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t))).obj F) :=
-  (Scheme.Modules.pullbackCongr (fibreIso_hom_baseChangeSnd c t s x hx).symm).app F ≪≫
-    ((Scheme.Modules.pullbackComp (fibreIso c t s x hx).hom
-      (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t))).app F).symm
+  (fibreComparison c t s x hx).app F
 
 /-- Identify the unit module under the canonical fibre isomorphism. -/
 def fibreUnitIso :
     (𝟙_ (pullback (pullback.snd c t) s).Modules) ≅
       (Scheme.Modules.pullback (fibreIso c t s x hx).hom).obj (𝟙_ (pullback c x).Modules) :=
-  (Scheme.Modules.pullbackTensorUnitObjIso (fibreIso c t s x hx).hom).symm
+  (Scheme.Modules.pullbackUnitIso (fibreIso c t s x hx).hom).symm
 
 end FibreIso
 

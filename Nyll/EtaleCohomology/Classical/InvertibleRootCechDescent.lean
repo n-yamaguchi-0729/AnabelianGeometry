@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,6 +50,8 @@ noncomputable section
 
 universe u v w
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory Opposite Abelian
 
 namespace EtaleCohomology
@@ -82,7 +84,7 @@ theorem invertibleModuleCohomologyPresheafH1_finiteEtale_restriction
     ((etaleMultiplicativeGroupSheaf X).cohomologyPresheaf 1).map g.op
         (invertibleModuleCohomologyPresheafH1 V hL) =
       invertibleModuleCohomologyPresheafH1 W (hL.pullback g.left) := by
-  have : IsFiniteEtale g.left := IsFiniteEtale.mk
+  have : IsFiniteEtale g.left := IsFiniteEtale.of_stacks ⟨inferInstance, inferInstance⟩
   let B : FiniteEtale V.left := FiniteEtale.mk g.left
   have : ConnectedSpace B.left := inferInstanceAs (ConnectedSpace W.left)
   have : CategoryTheory.PreGaloisCategory.IsConnected B :=
@@ -114,7 +116,7 @@ theorem invertibleModuleCohomologyPresheafH1_finiteEtale_restriction
 
 variable [IsIntegral X] {T : X.Etale} (hT : IsTerminal T) (f : V ⟶ T)
   (n : ℕ) (D E : Scheme.EffectiveCartierDivisor X)
-  (e : (Scheme.Modules.pullback V.hom).obj (D.1.invModule ⊗ E.1.module) ≅ L.tensorPow n)
+  (e : (Scheme.Modules.pullback V.hom).obj (D.val.invModule ⊗ E.val.module) ≅ L.tensorPow n)
 
 include e in
 /-- The actual tensor root supplies the root equation on the original

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.Localization.Submodule
+public import StacksFrontier.RingTheory.Ideal.SymbolicPower
 
 /-!
 # Symbolic powers in the complete-local vanishing argument
@@ -35,31 +36,9 @@ universe u
 
 variable {R : Type u} [CommRing R]
 
-/-- The `n`-th symbolic power of a prime ideal, defined by contraction from
-the localization at that prime. -/
-def primeSymbolicPower (P : Ideal R) [P.IsPrime] (n : ℕ) : Ideal R :=
-  Ideal.comap (algebraMap R (Localization.AtPrime P))
-    ((P ^ n).map (algebraMap R (Localization.AtPrime P)))
-
-/-- Symbolic-power membership is ordinary-power membership after multiplying
-by a denominator outside the prime. -/
-theorem mem_primeSymbolicPower_iff
-    (P : Ideal R) [P.IsPrime] (n : ℕ) (x : R) :
-    x ∈ primeSymbolicPower P n ↔
-      ∃ s : R, s ∉ P ∧ s * x ∈ P ^ n := by
-  change algebraMap R (Localization.AtPrime P) x ∈
-    (P ^ n).map (algebraMap R (Localization.AtPrime P)) ↔ _
-  exact IsLocalization.algebraMap_mem_map_algebraMap_iff
-    P.primeCompl (Localization.AtPrime P) (P ^ n) x
-
-/-- The ordinary prime power is contained in its symbolic power. -/
-theorem pow_le_primeSymbolicPower (P : Ideal R) [P.IsPrime] (n : ℕ) :
-    P ^ n ≤ primeSymbolicPower P n :=
-  Ideal.le_comap_map
-
 /-- Symbolic powers form a decreasing filtration. -/
 theorem primeSymbolicPower_antitone (P : Ideal R) [P.IsPrime] :
-    Antitone (primeSymbolicPower P) := by
+    Antitone P.symbolicPower := by
   intro n m hnm
   exact Ideal.comap_mono (Ideal.map_mono (Ideal.pow_le_pow_right hnm))
 
@@ -68,8 +47,8 @@ domain is zero.  Krull intersection is applied in the localized ring. -/
 theorem iInf_primeSymbolicPower_eq_bot
     [IsDomain R] [IsNoetherianRing R]
     (P : Ideal R) [P.IsPrime] :
-    (⨅ n : ℕ, primeSymbolicPower P n) = ⊥ := by
-  simp only [primeSymbolicPower, Ideal.map_pow,
+    (⨅ n : ℕ, P.symbolicPower n) = ⊥ := by
+  simp only [Ideal.symbolicPower, Ideal.under, Ideal.map_pow,
     IsLocalization.AtPrime.map_eq_maximalIdeal P (Localization.AtPrime P)]
   rw [← Ideal.comap_iInf,
     Ideal.iInf_pow_eq_bot_of_isLocalRing
@@ -111,11 +90,11 @@ into the corresponding ordinary power. -/
 theorem exists_mul_primeSymbolicPower_mem_pow
     [IsNoetherianRing R] (P : Ideal R) [P.IsPrime] (n : ℕ) :
     ∃ s : R, s ∉ P ∧
-      ∀ x : R, x ∈ primeSymbolicPower P n → s * x ∈ P ^ n := by
-  apply exists_common_primeCompl_multiplier P (P ^ n) (primeSymbolicPower P n)
-    (IsNoetherian.noetherian (primeSymbolicPower P n))
+      ∀ x : R, x ∈ P.symbolicPower n → s * x ∈ P ^ n := by
+  apply exists_common_primeCompl_multiplier P (P ^ n) (P.symbolicPower n)
+    (IsNoetherian.noetherian (P.symbolicPower n))
   intro x hx
-  exact (mem_primeSymbolicPower_iff P n x).mp hx
+  exact (_root_.mem_symbolicPower_iff P n x).mp hx
 
 /-- In a complete Noetherian local domain, symbolic powers eventually lie
 in any prescribed power of the maximal ideal. -/
@@ -123,9 +102,9 @@ theorem exists_primeSymbolicPower_le_maximalIdeal_pow
     [IsDomain R] [IsLocalRing R] [IsNoetherianRing R]
     [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
     (P : Ideal R) [P.IsPrime] (k : ℕ) :
-    ∃ n : ℕ, primeSymbolicPower P n ≤ IsLocalRing.maximalIdeal R ^ k :=
+    ∃ n : ℕ, P.symbolicPower n ≤ IsLocalRing.maximalIdeal R ^ k :=
   EtaleFundamentalGroups.exists_le_maximalIdeal_pow_of_antitone_iInf_eq_bot
-    (primeSymbolicPower P) (primeSymbolicPower_antitone P)
+    P.symbolicPower (primeSymbolicPower_antitone P)
     (iInf_primeSymbolicPower_eq_bot P) k
 
 end EtaleFundamentalGroups.Purity

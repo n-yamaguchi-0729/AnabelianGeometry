@@ -1,224 +1,143 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Opens_finite_preimage_singleton_toSpecPolynomial.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Util.WithWeakNamespace
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.OpensProperToSpecPolynomial
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.Models.Charts.FiniteComplIsOpen
 public import Nyll.AlgebraicCurves.Geometry.IsClosedSingletonNeGenericPoint
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
+import Nyll.SchemeTheory.Morphisms.SmoothRelativeDimension
+import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import StacksFrontier.Topology.Dimension.DimensionLEOne
+import StacksFrontier.AlgebraicGeometry.Perfect.SupportClosedSubset.EquationsBaseChange
 
-/-!
-# Finite fibres of a polynomial map from an open of a curve
+/-! # Dominant polynomial coordinates on open curves
 
-A transcendental section on a nonempty open of an integral smooth curve defines
-a map to the polynomial spectrum whose point fibres are finite.
+The transposed coefficient map is injective after evaluation at the generic
+point. A dominant morphism cannot have a closed fibre equal to the whole
+source. The Stacks dimension bound gives finiteness for all such fibres.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_Opens_finite_preimage_singleton_toSpecPolynomial
+open CategoryTheory AlgebraicGeometry Polynomial TopologicalSpace
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Polynomial
-open _root_.TopologicalSpace
-open _root_.Opposite
+namespace AlgebraicCurve
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry
+theorem dominant_of_coordinate_injective {k : Type u} [Field k]
+    {Y : Scheme.{u}} [NoetherianSpace Y] (a : k[X] →+* Γ(Y, ⊤)) (inj : Function.Injective a) :
+    IsDominant (Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom a)) := by
+  have : QuasiCompact Y.toSpecΓ := (quasiCompact_iff_compactSpace _).mpr inferInstance
+  have : IsSchemeTheoreticallyDominant Y.toSpecΓ := ⟨Y.ker_toSpecΓ⟩
+  have : IsDominant (Spec.map (CommRingCat.ofHom a)) := by
+    rw [isDominant_iff]
+    change DenseRange (PrimeSpectrum.comap a)
+    apply (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical a).mpr
+    rw [(RingHom.injective_iff_ker_eq_bot _).mp inj]
+    exact bot_le
+  infer_instance
 
-variable {k : Type u} [Field k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
+theorem coordinate_injective {k : Type u} [Field k] {C : Scheme.{u}}
+    (c : C ⟶ Spec (.of k)) [IsIntegral C] (U : C.Opens) [Nonempty U] (s : Γ(C, U))
+    (hs : let := (baseToFunctionField c).toAlgebra
+      Transcendental k (C.germToFunctionField U s)) :
+    Function.Injective (eval₂RingHom (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s)) := by
+  let _ := (baseToFunctionField c).toAlgebra
+  let a := eval₂RingHom (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s)
+  let j := (U.topIso.hom ≫ C.germToFunctionField U).hom
+  have evaluation : j.comp a = (aeval (C.germToFunctionField U s) :
+      k[X] →ₐ[k] C.functionField).toRingHom := by
+    refine Polynomial.ringHom_ext (fun r => ?_) ?_
+    · change j (eval₂ (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s) (Polynomial.C r)) =
+        (aeval (C.germToFunctionField U s) : k[X] →ₐ[k] C.functionField) (Polynomial.C r)
+      rw [eval₂_C, aeval_C]
+      have res : (U.ι ≫ c).affineCoefficients ≫ U.topIso.hom ≫ C.germToFunctionField U =
+          c.affineCoefficients ≫ C.germToFunctionField ⊤ := by
+        change ((Scheme.ΓSpecIso _).inv ≫ (U.ι ≫ c).appTop) ≫ _ =
+          ((Scheme.ΓSpecIso _).inv ≫ c.appTop) ≫ _
+        simp only [Scheme.Hom.comp_appTop, Category.assoc]
+        rw [← Category.assoc U.ι.appTop, Stacks.IdealSheaf.ι_appTop_comp_topIso_hom,
+          Scheme.germToFunctionField, C.presheaf.germ_res]
+      exact congrArg (fun (f : CommRingCat.of k ⟶ C.functionField) => f.hom r) res
+    · change j (eval₂ (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s) X) =
+        (aeval (C.germToFunctionField U s) :
+        k[X] →ₐ[k] C.functionField) X
+      rw [eval₂_X, aeval_X]
+      change (U.topIso.inv ≫ U.topIso.hom ≫ C.germToFunctionField U).hom s = _
+      rw [Iso.inv_hom_id_assoc]
+  have inj : Function.Injective (j.comp a) := by
+    rw [evaluation]
+    exact transcendental_iff_injective.mp hs
+  exact fun _ _ h => inj (congrArg j h)
 
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Opens
-open _root_.AlgebraicGeometry.Scheme.Opens
-end Scheme.Opens
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-/-- The base field homomorphism into global sections on the open subscheme. -/
-noncomputable abbrev Scheme.Opens.baseRingHom (U : C.Opens) : k →+* Γ((U : Scheme.{u}), ⊤) :=
-  (U.ι ≫ c).appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom
+end AlgebraicCurve
 
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-/-- The morphism to the affine line defined by a section on the open subscheme. -/
-noncomputable abbrev Scheme.Opens.toSpecPolynomial (U : C.Opens) (s : Γ(C, U)) :
-    (U : Scheme.{u}) ⟶ Spec (CommRingCat.of k[X]) :=
-  (U : Scheme.{u}).toSpecΓ ≫ Spec.map (CommRingCat.ofHom
-    (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s)))
+namespace AlgebraicGeometry.Scheme.Opens
 
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-theorem Scheme.Opens.toSpecPolynomial_comp_C (U : C.Opens) (s : Γ(C, U)) :
-    Scheme.Opens.toSpecPolynomial c U s ≫ Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])) =
-      U.ι ≫ c := by
-  simp only [Scheme.Opens.toSpecPolynomial, Category.assoc]
-  have h1 : CommRingCat.ofHom (Polynomial.C : k →+* k[X]) ≫ CommRingCat.ofHom
-      (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s)) =
-      (Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ (U.ι ≫ c).appTop := by
-    ext a
-    simp [Scheme.Opens.baseRingHom]
-  have hc : Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X]) ≫ CommRingCat.ofHom
-        (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s))) =
-      Spec.map (CommRingCat.ofHom
-        (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s))) ≫
-          Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])) := Spec.map_comp _ _
-  refine ((congrArg (fun m : Spec Γ(↑U, ⊤) ⟶ Spec (CommRingCat.of k) =>
-    (U : Scheme.{u}).toSpecΓ ≫ m) hc).symm.trans
-      (congrArg (fun m : CommRingCat.of k ⟶ Γ(↑U, ⊤) =>
-        (U : Scheme.{u}).toSpecΓ ≫ Spec.map m) h1)).trans ?_
-  rw [Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality, Category.assoc,
-    AlgebraicGeometry.toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+variable {k : Type u} [Field k] {C : Scheme.{u}} (c : C ⟶ Spec (.of k))
 
-namespace QFin
+theorem finite_fibre_to_line {Y : Scheme.{u}} [IrreducibleSpace Y] [NoetherianSpace Y]
+    (f : Y ⟶ Spec (.of k[X])) [IsDominant f] [LocallyOfFiniteType f]
+    (dim : topologicalKrullDim Y ≤ 1) (p : Spec (.of k[X])) :
+    (f.base ⁻¹' {p}).Finite := by
+  by_cases hp : IsClosed ({p} : Set (Spec (.of k[X])))
+  · apply Stacks.Topology.Dimension.finite_of_isClosed_of_ne_univ dim (hp.preimage f.continuous)
+    intro full
+    have all : Set.range f ⊆ {p} := by
+      rintro _ ⟨x, rfl⟩
+      exact (show x ∈ f.base ⁻¹' {p} by rw [full]; exact Set.mem_univ _)
+    let η : PrimeSpectrum k[X] := ⟨⊥, Ideal.isPrime_bot⟩
+    have eq : η = p := closure_minimal all hp (f.denseRange η)
+    have hm := (PrimeSpectrum.isClosed_singleton_iff_isMaximal p).mp hp
+    exact Polynomial.not_isField k (Ring.isField_iff_maximal_bot.mpr
+      (show η.asIdeal.IsMaximal from eq.symm ▸ hm))
+  · refine (Set.finite_singleton (genericPoint Y)).subset ?_
+    intro x hx
+    change f x = p at hx
+    by_contra diff
+    have proper : closure ({x} : Set Y) ≠ Set.univ :=
+      fun e => diff ((isGenericPoint_def.mpr e).eq (genericPoint_spec Y))
+    have closed := Stacks.Topology.Dimension.isClosed_singleton_of_mem_of_ne_univ dim
+      isClosed_closure proper (subset_closure (Set.mem_singleton x))
+    apply hp
+    rw [← hx]
+    exact f.closedPoints_subset_preimage_closedPoints closed
 
-theorem germToFunctionField_map [IsIntegral C] {U V : C.Opens} [Nonempty U] [Nonempty V]
-    (i : V ⟶ U) (t : Γ(C, U)) :
-    (C.germToFunctionField V).hom ((C.presheaf.map i.op).hom t) = (C.germToFunctionField U).hom
-        t := by
-  change (C.presheaf.map i.op ≫ C.germToFunctionField V).hom t = _
-  rw [Scheme.germToFunctionField, C.presheaf.germ_res]
-
-theorem mem_toSpecΓ_asIdeal_iff (X : Scheme.{u}) (x : X) (t : Γ(X, ⊤)) :
-    t ∈ (X.toSpecΓ.base x).asIdeal ↔ x ∉ X.basicOpen t := by
-  have h : x ∈ X.basicOpen t ↔ t ∉ (X.toSpecΓ.base x).asIdeal := by
-    rw [← X.toSpecΓ_preimage_basicOpen t]; rfl
-  rw [h, not_not]
-
-theorem mem_fibre_iff (U : C.Opens) (s : Γ(C, U)) (x : (U : Scheme.{u})) (q : k[X]) :
-    q ∈ ((Scheme.Opens.toSpecPolynomial c U s).base x).asIdeal ↔
-      x.1 ∉ C.basicOpen
-        (Polynomial.eval₂ (Scheme.Opens.baseRingHom c U) (U.topIso.inv s) q) := by
-  let t : Γ(↑U, ⊤) := Polynomial.eval₂ (Scheme.Opens.baseRingHom c U) (U.topIso.inv s) q
-  have hb : x ∈ (U : Scheme.{u}).basicOpen t ↔ x.1 ∈ C.basicOpen t :=
-    Scheme.Opens.mem_basicOpen_toScheme (x := (show U from x))
-  exact (mem_toSpecΓ_asIdeal_iff (U : Scheme.{u}) x t).trans (not_congr hb)
-
-variable [IsIntegral C]
-
-theorem germToFunctionField_eval₂ (U : C.Opens) [Nonempty U] (s : Γ(C, U)) (q : k[X]) :
-    let := (AlgebraicCurve.baseToFunctionField c).toAlgebra
-    haveI : Nonempty (U.ι ''ᵁ (⊤ : (U : Scheme.{u}).Opens)) := by
-      rw [Scheme.Hom.image_top_eq_opensRange, Scheme.Opens.opensRange_ι]; infer_instance
-    (C.germToFunctionField (U.ι ''ᵁ ⊤)).hom
-        (Polynomial.eval₂ (Scheme.Opens.baseRingHom c U) (U.topIso.inv s) q) =
-      Polynomial.aeval (C.germToFunctionField U s) q := by
-  intro sharedOwner1
-  have : Nonempty (U.ι ''ᵁ (⊤ : (U : Scheme.{u}).Opens)) := by
-    rw [Scheme.Hom.image_top_eq_opensRange, Scheme.Opens.opensRange_ι]; infer_instance
-  dsimp only
-  rw [Polynomial.aeval_def]
-  have he := Polynomial.hom_eval₂ (p := q) (f := Scheme.Opens.baseRingHom c U)
-    (g := (C.germToFunctionField (U.ι ''ᵁ ⊤)).hom) (x := U.topIso.inv s)
-  refine he.trans ?_
-  congr 1
-  · ext a
-    change (C.germToFunctionField (U.ι ''ᵁ ⊤)).hom ((U.ι ≫ c).appTop.hom _) =
-      AlgebraicCurve.baseToFunctionField c a
-    rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Scheme.Opens.ι_appTop]
-    have hc : C.presheaf.map (homOfLE (le_top : U.ι ''ᵁ ⊤ ≤ ⊤)).op ≫
-        C.germToFunctionField (U.ι ''ᵁ ⊤) = C.presheaf.germ ⊤ (genericPoint C) trivial := by
-      rw [Scheme.germToFunctionField, C.presheaf.germ_res]
-    exact congrArg (fun φ => φ.hom (c.appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom
-        a))) hc
-  · rw [Scheme.Opens.topIso_inv]
-    exact germToFunctionField_map _ s
-
-end QFin
-
-end AlgebraicGeometry
-
-with_weak_namespace _root_.AlgebraicCurves.Geometry.Schemes.Proofs
-open _root_.AlgebraicGeometry
-    Scheme_Opens_finite_preimage_singleton_toSpecPolynomial.AlgebraicGeometry
-    Scheme_Opens_finite_preimage_singleton_toSpecPolynomial.AlgebraicGeometry.QFin in
-with_weak_namespace Scheme_Opens_finite_preimage_singleton_toSpecPolynomial
-theorem _root_.AlgebraicGeometry.Scheme.Opens.finite_preimage_singleton_toSpecPolynomial
+theorem finite_preimage_singleton_toSpecPolynomial
     {k : Type u} [Field k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
     [IsIntegral C] [SmoothOfRelativeDimension 1 c] [QuasiCompact c]
     (U : C.Opens) [Nonempty U] (s : Γ(C, U))
-    (hs : letI := (AlgebraicCurve.baseToFunctionField c).toAlgebra
+    (hs : let := (AlgebraicCurve.baseToFunctionField c).toAlgebra
       Transcendental k (C.germToFunctionField U s))
     (p : Spec (CommRingCat.of k[X])) :
     (((U : Scheme.{u}).toSpecΓ ≫ Spec.map (CommRingCat.ofHom
       (Polynomial.eval₂RingHom ((U.ι ≫ c).appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of
           k)).inv.hom)
         (U.topIso.inv s)))).base ⁻¹' {p}).Finite := by
-  change ((Scheme.Opens.toSpecPolynomial c U s).base ⁻¹' {p}).Finite
-  classical
-  let := (AlgebraicCurve.baseToFunctionField c).toAlgebra
-  have hne' : Nonempty (U.ι ''ᵁ (⊤ : (U : Scheme.{u}).Opens)) := by
-    rw [Scheme.Hom.image_top_eq_opensRange, Scheme.Opens.opensRange_ι]; infer_instance
-  have hsec : ∀ q : k[X], q ≠ 0 →
-      Polynomial.eval₂ (Scheme.Opens.baseRingHom c U) (U.topIso.inv s) q ≠ 0 := by
-    intro q hq h0
-    apply hs
-    refine ⟨q, hq, ?_⟩
-    rw [← germToFunctionField_eval₂ c U s q]
-    exact (map_eq_zero_iff (C.germToFunctionField (U.ι ''ᵁ ⊤)).hom
-      (C.germToFunctionField_injective _)).mpr h0
-  by_cases hp : p.asIdeal = ⊥
-  · have : Smooth c := SmoothOfRelativeDimension.smooth (n := 1) (f := c)
-    have : LocallyOfFiniteType (Scheme.Opens.toSpecPolynomial c U s ≫
-        Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X]))) := by
-      rw [Scheme.Opens.toSpecPolynomial_comp_C]; infer_instance
-    have : LocallyOfFiniteType (Scheme.Opens.toSpecPolynomial c U s) :=
-      locallyOfFiniteType_of_comp _ (Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])))
-    apply Set.Subsingleton.finite
-    intro x hx y hy
-    have hx' : (Scheme.Opens.toSpecPolynomial c U s).base x = p := hx
-    have hy' : (Scheme.Opens.toSpecPolynomial c U s).base y = p := hy
-    have hgen : ∀ z : (U : Scheme.{u}), (Scheme.Opens.toSpecPolynomial c U s).base z = p →
-        z.1 = genericPoint C := by
-      intro z hz
-      by_contra hzη
-      have hzC : IsClosed ({z.1} : Set C) :=
-        AlgebraicCurve.isClosed_singleton_of_ne_genericPoint c z.1 hzη
-      have hzU : IsClosed ({z} : Set (U : Scheme.{u})) := by
-        have : ({z} : Set (U : Scheme.{u})) = Subtype.val ⁻¹' {z.1} := by
-          ext w
-          simp only [Set.mem_singleton_iff]
-          exact Subtype.ext_iff
-        rw [this]
-        exact hzC.preimage continuous_subtype_val
-      have hcl :=
-        (Scheme.Opens.toSpecPolynomial c U s).closedPoints_subset_preimage_closedPoints hzU
-      have hcl' : IsClosed ({p} : Set (PrimeSpectrum k[X])) := by rw [← hz]; exact hcl
-      have hmax : p.asIdeal.IsMaximal := (PrimeSpectrum.isClosed_singleton_iff_isMaximal p).mp hcl'
-      rw [hp] at hmax
-      exact Polynomial.not_isField k (Ring.isField_iff_maximal_bot.mpr hmax)
-    exact Subtype.ext ((hgen x hx').trans (hgen y hy').symm)
-  · obtain ⟨q, hqp, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hp
-    set r := Polynomial.eval₂ (Scheme.Opens.baseRingHom c U) (U.topIso.inv s) q with hrdef
-    have hr0 : r ≠ 0 := hsec q hq0
-    have hopen : ((C.basicOpen r : C.Opens) : Set C).Nonempty := by
-      rw [Set.nonempty_iff_ne_empty, Ne, ← Opens.coe_bot, SetLike.coe_set_eq]
-      intro hbot
-      exact hr0 ((basicOpen_eq_bot_iff (X := C) (U := U.ι ''ᵁ ⊤) r).mp hbot)
-    have hfin := AlgebraicCurve.finite_compl_of_isOpen c (C.basicOpen r) hopen
-    refine (hfin.preimage Subtype.val_injective.injOn).subset ?_
-    intro x hx
-    have hx' : (Scheme.Opens.toSpecPolynomial c U s).base x = p := hx
-    change x.1 ∈ ((C.basicOpen r : C.Opens) : Set C)ᶜ
-    rw [Set.mem_compl_iff, SetLike.mem_coe]
-    exact (mem_fibre_iff c U s x q).mp (hx' ▸ hqp)
-end Scheme_Opens_finite_preimage_singleton_toSpecPolynomial
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+  have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
+  have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
+  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
+  have : IsNoetherian C := ⟨⟩
+  have : NoetherianSpace U.toScheme := U.ι.isOpenEmbedding.isInducing.noetherianSpace
+  let a := eval₂RingHom (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s)
+  let f := U.toScheme.toSpecΓ ≫ Spec.map (CommRingCat.ofHom a)
+  let π := Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X]))
+  have : IsDominant f := AlgebraicCurve.dominant_of_coordinate_injective a
+    (AlgebraicCurve.coordinate_injective c U s hs)
+  have : LocallyOfFiniteType (f ≫ π) := by
+    rw [show f ≫ π = U.ι ≫ c from coordinate_over c U s]
+    infer_instance
+  have : LocallyOfFiniteType f := locallyOfFiniteType_of_comp f π
+  exact finite_fibre_to_line f
+    ((Topology.IsInducing.topologicalKrullDim_le U.ι.isOpenEmbedding.isInducing).trans
+      (SmoothOfRelativeDimension.topologicalKrullDim_le c 1)) p
+
+end AlgebraicGeometry.Scheme.Opens

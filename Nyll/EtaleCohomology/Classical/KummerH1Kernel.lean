@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -153,16 +153,6 @@ def etaleKummerH1EquivPowerKernel
         X hn hnX hpower (congrArg Subtype.val h),
       etaleKummerH1ToPowerKernel_surjective X hn hnX⟩
 
-/-- The comparison retains the literal original coefficient inclusion. -/
-theorem etaleKummerH1EquivPowerKernel_apply
-    (X : Scheme.{u}) {n : ℕ} (hn : 0 < n)
-    (hnX : IsUnit (n : Γ(X, ⊤)))
-    (hpower : Function.Surjective
-      (fun a : Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 0 => n • a))
-    (a : Sheaf.H.{u} (etaleRootsOfUnitySheaf X n) 1) :
-    (etaleKummerH1EquivPowerKernel X hn hnX hpower a).val =
-      Sheaf.H.map (kernel.ι (etaleMultiplicativeGroupPower X n)) 1 a := rfl
-
 /-- On original degree-one cohomology, exponent reduction induces
 the original multiplication by the exponent ratio on H¹(Gm). -/
 theorem etaleRootsOfUnityH1ToMultiplicativeGroup_power_transition
@@ -174,7 +164,7 @@ theorem etaleRootsOfUnityH1ToMultiplicativeGroup_power_transition
   change Sheaf.H.map (kernel.ι (etaleMultiplicativeGroupPower X n)) 1
       (Sheaf.H.map (etaleKummerPowerTransition X n m) 1 a) =
     m • Sheaf.H.map (kernel.ι (etaleMultiplicativeGroupPower X (n * m))) 1 a
-  rw [← Sheaf.H.map_comp_apply, etaleKummerPowerTransition_ι,
+  rw [← Sheaf.H.map_comp_apply, etaleKummerPowerTransition, kernel.map, kernel.lift_ι,
     Sheaf.H.map_comp_apply, etaleMultiplicativeGroupPower_cohomology_apply]
 
 end EtaleCohomology

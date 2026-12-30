@@ -7,9 +7,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.RingTheory.Localization.BaseChange
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
-public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Basic
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.Abhyankar.KummerCodimensionOne
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.ReducedBoundary
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.Basic
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # Localizing a Kummer cover at its root divisor
@@ -28,7 +29,6 @@ noncomputable section
 namespace EtaleFundamentalGroups.Kummer
 
 open Polynomial
-open scoped TensorProduct
 
 universe u
 
@@ -45,121 +45,8 @@ theorem span_root_liesOver_span_radicand
     letI : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
       (prime_adjoinRoot_root_of_prime hN hp)
     q.LiesOver P := by
-  dsimp only
-  let P := Ideal.span ({p} : Set R)
-  let D := AdjoinRoot (X ^ N - C p)
-  let q := Ideal.span
-    ({AdjoinRoot.root (X ^ N - C p)} : Set D)
-  let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
-    (prime_adjoinRoot_root_of_prime hN hp)
-  apply Ideal.LiesOver.mk
-  symm
-  ext x
-  change algebraMap R D x ∈ q ↔ x ∈ P
-  have hqker : q = RingHom.ker (adjoinRootToQuotient hN p) :=
-    (ker_adjoinRootToQuotient hN p).symm
-  rw [hqker]
-  change adjoinRootToQuotient hN p (algebraMap R D x) = 0 ↔ x ∈ P
-  simp [adjoinRootToQuotient, P, D,
-    Ideal.Quotient.eq_zero_iff_mem]
-
-/-- The scalar-extension equivalence used by the root-divisor localization. -/
-noncomputable def adjoinRootLocalizationBaseChangeAlgEquiv
-    (R : Type u) [CommRing R] (N : ℕ) (p : R) (hp : Prime p) :
-    let P := Ideal.span ({p} : Set R)
-    letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-    let V := Localization.AtPrime P
-    let D := AdjoinRoot (X ^ N - C p)
-    let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
-    (V ⊗[R] D) ≃ₐ[V] Rn := by
-  dsimp only
-  let P := Ideal.span ({p} : Set R)
-  letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  let V := Localization.AtPrime P
-  let fR : R[X] := X ^ N - C p
-  let fV : V[X] := X ^ N - C (algebraMap R V p)
-  exact (adjoinRootBaseChangeAlgEquiv fR).trans
-    (AdjoinRoot.algEquivOfEq V _ _ (by simp [fR]))
-
-/-- The canonical map from the original root ring to its scalar extension
-over the localization at the radicand. -/
-@[reducible]
-noncomputable def adjoinRootLocalizationBaseChangeAlgebra
-    (R : Type u) [CommRing R] (N : ℕ) (p : R) (hp : Prime p) :
-    let P := Ideal.span ({p} : Set R)
-    letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-    let V := Localization.AtPrime P
-    let D := AdjoinRoot (X ^ N - C p)
-    let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
-    Algebra D Rn := by
-  dsimp only
-  let P := Ideal.span ({p} : Set R)
-  letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  let V := Localization.AtPrime P
-  let D := AdjoinRoot (X ^ N - C p)
-  let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
-  exact
-    ((adjoinRootLocalizationBaseChangeAlgEquiv R N p hp).toRingHom.comp
-      (Algebra.TensorProduct.includeRight :
-        D →ₐ[R] V ⊗[R] D).toRingHom).toAlgebra
-
-@[simp]
-theorem adjoinRootLocalizationBaseChangeAlgebra_root
-    {R : Type u} [CommRing R] (N : ℕ) (p : R) (hp : Prime p) :
-    let P := Ideal.span ({p} : Set R)
-    letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-    let V := Localization.AtPrime P
-    let D := AdjoinRoot (X ^ N - C p)
-    let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
-    letI : Algebra D Rn :=
-      adjoinRootLocalizationBaseChangeAlgebra R N p hp
-    algebraMap D Rn (AdjoinRoot.root (X ^ N - C p)) =
-      AdjoinRoot.root (X ^ N - C (algebraMap R V p)) := by
-  dsimp only
-  let P := Ideal.span ({p} : Set R)
-  let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  let V := Localization.AtPrime P
-  let fR : R[X] := X ^ N - C p
-  let fV : V[X] := X ^ N - C (algebraMap R V p)
-  let D := AdjoinRoot fR
-  let Rn := AdjoinRoot fV
-  let : Algebra D Rn :=
-    adjoinRootLocalizationBaseChangeAlgebra R N p hp
-  have hmap : fR.map (algebraMap R V) = fV := by simp [fR, fV]
-  change ((adjoinRootBaseChangeAlgEquiv fR).trans
-      (AdjoinRoot.algEquivOfEq V _ _ hmap))
-    (1 ⊗ₜ[R] AdjoinRoot.root fR) = AdjoinRoot.root fV
-  rw [AlgEquiv.trans_apply, adjoinRootBaseChangeAlgEquiv_tmul_root,
-    AdjoinRoot.algEquivOfEq_root]
-
-@[simp]
-theorem adjoinRootLocalizationBaseChangeAlgebra_base
-    {R : Type u} [CommRing R] (N : ℕ) (p r : R) (hp : Prime p) :
-    let P := Ideal.span ({p} : Set R)
-    letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-    let V := Localization.AtPrime P
-    let D := AdjoinRoot (X ^ N - C p)
-    let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
-    letI : Algebra D Rn :=
-      adjoinRootLocalizationBaseChangeAlgebra R N p hp
-    algebraMap D Rn (algebraMap R D r) =
-      algebraMap V Rn (algebraMap R V r) := by
-  dsimp only
-  let P := Ideal.span ({p} : Set R)
-  let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  let V := Localization.AtPrime P
-  let D := AdjoinRoot (X ^ N - C p)
-  let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
-  let eV := adjoinRootLocalizationBaseChangeAlgEquiv R N p hp
-  change eV (1 ⊗ₜ[R] algebraMap R D r) =
-    algebraMap V Rn (algebraMap R V r)
-  calc
-    eV (1 ⊗ₜ[R] algebraMap R D r) =
-        eV (algebraMap V (V ⊗[R] D) (algebraMap R V r)) := by
-      congr 1
-      exact (Algebra.TensorProduct.tmul_one_eq_one_tmul r).symm
-    _ = _ := eV.commutes _
+  let : NeZero N := ⟨hN.ne'⟩
+  exact Ideal.LiesOver.mk (AlgebraicGeometry.Abhyankar.comap_span_root R p N).symm
 
 /-- The root cover of the localized radicand is already the localization
 of the original root cover at the root divisor. -/
@@ -176,111 +63,45 @@ theorem isLocalization_adjoinRootLocalizationAtRootPrime
     let V := Localization.AtPrime P
     let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
     letI : Algebra D Rn :=
-      adjoinRootLocalizationBaseChangeAlgebra R N p hp
+      rootBaseChangeRootAlgebra R V N p
     letI : q.LiesOver P := span_root_liesOver_span_radicand hN hp
     IsLocalization q.primeCompl Rn := by
-  dsimp only
-  let P := Ideal.span ({p} : Set R)
-  let fR : R[X] := X ^ N - C p
-  let D := AdjoinRoot fR
-  let q := Ideal.span ({AdjoinRoot.root fR} : Set D)
-  let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
+  intro P D q V Rn
+  have : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
+  have : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
     (prime_adjoinRoot_root_of_prime hN hp)
-  let : q.LiesOver P := span_root_liesOver_span_radicand hN hp
-  let V := Localization.AtPrime P
-  let pV : V := algebraMap R V p
-  let fV : V[X] := X ^ N - C pV
-  let Rn := AdjoinRoot fV
-  let eV : (V ⊗[R] D) ≃ₐ[V] Rn :=
-    adjoinRootLocalizationBaseChangeAlgEquiv R N p hp
-  let : Algebra D (V ⊗[R] D) := Algebra.TensorProduct.rightAlgebra
-  let : Algebra D Rn :=
-    adjoinRootLocalizationBaseChangeAlgebra R N p hp
-  let eD : (V ⊗[R] D) ≃ₐ[D] Rn :=
-    { eV.toRingEquiv with commutes' := fun _ ↦ rfl }
-  let M := Algebra.algebraMapSubmonoid D P.primeCompl
-  have hTensor : IsLocalization M (V ⊗[R] D) := by
-    infer_instance
-  have hRnM : IsLocalization M Rn :=
-    IsLocalization.isLocalization_of_algEquiv M eD
-  have hpMem : pV ∈ IsLocalRing.maximalIdeal V := by
-    change algebraMap R V p ∈ IsLocalRing.maximalIdeal V
-    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P]
-    exact Ideal.mem_map_of_mem (algebraMap R V)
-      (Ideal.mem_span_singleton_self p)
-  let : IsLocalRing Rn :=
-    isLocalRing_adjoinRoot_X_pow_sub_C hN hpMem
-  let J : Ideal D :=
-    (IsLocalRing.maximalIdeal Rn).comap (algebraMap D Rn)
-  have hrootMap : algebraMap D Rn (AdjoinRoot.root fR) =
-      AdjoinRoot.root fV := by
-    exact adjoinRootLocalizationBaseChangeAlgebra_root N p hp
-  have hbaseMap (r : R) : algebraMap D Rn (algebraMap R D r) =
-      algebraMap V Rn (algebraMap R V r) := by
-    exact adjoinRootLocalizationBaseChangeAlgebra_base N p r hp
+  let : Algebra D Rn := rootBaseChangeRootAlgebra R V N p
+  have : q.LiesOver P := span_root_liesOver_span_radicand hN hp
+  have hpP : p ∈ P := Ideal.mem_span_singleton_self p
+  let : IsLocalRing Rn := isLocalRing_adjoinRoot_X_pow_sub_C hN
+    ((IsLocalization.AtPrime.to_map_mem_maximal_iff V P p).mpr hpP)
+  let J := (IsLocalRing.maximalIdeal Rn).comap (algebraMap D Rn)
+  let hJ : J.IsPrime := Ideal.comap_isPrime _ (algebraMap D Rn)
+  have hclosed : J.under R = P ∧ IsLocalization J.primeCompl Rn :=
+    isLocalization_adjoinRootAtPrime_closedPoint P hN p hpP
   have hqJ : q ≤ J := by
-    rw [Ideal.span_le]
-    rintro _ (rfl : _ = AdjoinRoot.root fR)
-    change algebraMap D Rn (AdjoinRoot.root fR) ∈
-      IsLocalRing.maximalIdeal Rn
-    rw [hrootMap]
-    apply (inferInstance : (IsLocalRing.maximalIdeal Rn).IsPrime).mem_of_pow_mem N
-    rw [adjoinRoot_root_pow]
-    rw [maximalIdeal_adjoinRoot_X_pow_sub_C hN hpMem]
-    exact
-      (show Ideal.map (AdjoinRoot.of fV) (IsLocalRing.maximalIdeal V) ≤
-          localRootCoverClosedIdeal V N pV from le_sup_left)
-        (Ideal.mem_map_of_mem (AdjoinRoot.of fV) hpMem)
-  have hJUnder : J.under R = P := by
-    apply le_antisymm
-    · intro r hr
-      by_contra hrP
-      have hrUnitV : IsUnit (algebraMap R V r) :=
-        IsLocalization.map_units V (⟨r, hrP⟩ : P.primeCompl)
-      have hrUnitRn : IsUnit (algebraMap V Rn (algebraMap R V r)) :=
-        hrUnitV.map (algebraMap V Rn)
-      have hnonmem : algebraMap D Rn (algebraMap R D r) ∉
-          IsLocalRing.maximalIdeal Rn := by
-        rw [hbaseMap]
-        exact IsLocalRing.notMem_maximalIdeal.mpr hrUnitRn
-      exact hnonmem hr
-    · rw [Ideal.LiesOver.over (P := q) (p := P)]
-      exact Ideal.comap_mono hqJ
-  have hJq : J = q := by
-    apply le_antisymm
-    · by_contra hnot
-      have hne : q ≠ J := by
-        intro heq
-        exact hnot heq.ge
-      have hlt : q < J := lt_of_le_of_ne hqJ hne
-      have : Module.Finite R D :=
-        (Polynomial.monic_X_pow_sub_C p hN.ne').finite_adjoinRoot
-      have : Algebra.IsIntegral R D := Algebra.IsIntegral.of_finite R D
-      have hstrict :=
-        Ideal.IsIntegral.under_lt_under (R := R) (A := D) hlt
-      exact (ne_of_lt hstrict)
-        ((Ideal.LiesOver.over (P := q) (p := P)).symm.trans
-          hJUnder.symm)
-    · exact hqJ
-  have hMle : M ≤ q.primeCompl := by
-    rintro _ ⟨r, hr, rfl⟩
-    change algebraMap R D r ∉ q
-    intro hmem
-    exact hr ((Ideal.mem_of_liesOver (P := q) (p := P) r).mpr hmem)
-  have hCofinal : ∀ d ∈ q.primeCompl, ∃ m ∈ M, d ∣ m := by
-    intro d hd
-    have hdUnit : IsUnit (algebraMap D Rn d) := by
-      rw [← IsLocalRing.notMem_maximalIdeal]
-      intro hdMax
-      have : d ∈ J := hdMax
-      rw [hJq] at this
-      exact hd this
-    exact (IsLocalization.algebraMap_isUnit_iff (M := M)).mp hdUnit
-  have hRnq : IsLocalization q.primeCompl Rn :=
-    (IsLocalization.iff_of_le_of_exists_dvd (M := M)
-      q.primeCompl hMle hCofinal).mp hRnM
-  exact hRnq
+    change Ideal.span ({AdjoinRoot.root (X ^ N - C p)} : Set D) ≤ J
+    apply J.span_singleton_le_iff_mem.mpr
+    apply hJ.mem_of_pow_mem N
+    rw [Stacks.Nagata.PthRootDescent.root_pow_eq]
+    change p ∈ J.under R
+    rw [hclosed.1]
+    exact hpP
+  have hEq : q = J := by
+    have : Module.Finite R D :=
+      @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ p _ ⟨hN.ne'⟩
+    have : Algebra.IsIntegral R D := Algebra.IsIntegral.of_finite R D
+    by_contra hne
+    have hstrict := Ideal.IsIntegral.under_lt_under (R := R) (A := D)
+      (lt_of_le_of_ne hqJ hne)
+    exact (ne_of_lt hstrict)
+      ((Ideal.LiesOver.over (P := q) (p := P)).symm.trans hclosed.1.symm)
+  have hcompl : q.primeCompl = J.primeCompl := by
+    ext x
+    change x ∉ q ↔ x ∉ J
+    rw [hEq]
+  rw [hcompl]
+  exact hclosed.2
 
 /-- Localizing a positive pure-root cover at the divisor generated by its
 root is canonically the pure-root cover of the localization at the
@@ -298,7 +119,7 @@ noncomputable def adjoinRootLocalizationAtRootPrimeAlgEquiv
     let V := Localization.AtPrime P
     let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
     let : Algebra D Rn :=
-      adjoinRootLocalizationBaseChangeAlgebra R N p hp
+      rootBaseChangeRootAlgebra R V N p
     let : q.LiesOver P := span_root_liesOver_span_radicand hN hp
     let : Algebra V (Localization.AtPrime q) :=
       Localization.AtPrime.algebraOfLiesOver P q
@@ -317,16 +138,14 @@ noncomputable def adjoinRootLocalizationAtRootPrimeAlgEquiv
     ext r
     change eRoot (algebraMap V Rn (algebraMap R V r)) =
       algebraMap V Dq (algebraMap R V r)
-    rw [← adjoinRootLocalizationBaseChangeAlgebra_base N p r hp]
+    rw [← rootBaseChangeRootAlgebra_base R V N p r]
     calc
       eRoot (algebraMap D Rn (algebraMap R D r)) =
           algebraMap D Dq (algebraMap R D r) := eRoot.commutes _
       _ = algebraMap V Dq (algebraMap R V r) := by
         rw [← IsScalarTower.algebraMap_apply R D Dq,
           ← IsScalarTower.algebraMap_apply R V Dq]
-  exact
-    { eRoot.toRingEquiv with
-      commutes' := fun v ↦ DFunLike.congr_fun hcommutes v }
+  exact AlgEquiv.ofCommutes eRoot.toRingEquiv (DFunLike.congr_fun hcommutes)
 
 @[simp]
 theorem adjoinRootLocalizationAtRootPrimeAlgEquiv_root
@@ -342,7 +161,7 @@ theorem adjoinRootLocalizationAtRootPrimeAlgEquiv_root
     let V := Localization.AtPrime P
     let Rn := AdjoinRoot (X ^ N - C (algebraMap R V p))
     let : Algebra D Rn :=
-      adjoinRootLocalizationBaseChangeAlgebra R N p hp
+      rootBaseChangeRootAlgebra R V N p
     let : q.LiesOver P := span_root_liesOver_span_radicand hN hp
     let : Algebra V (Localization.AtPrime q) :=
       Localization.AtPrime.algebraOfLiesOver P q
@@ -360,7 +179,7 @@ theorem adjoinRootLocalizationAtRootPrimeAlgEquiv_root
     sharedOwner5
   change eRoot (AdjoinRoot.root (X ^ N - C (algebraMap R V p))) =
     algebraMap D Dq (AdjoinRoot.root (X ^ N - C p))
-  rw [← adjoinRootLocalizationBaseChangeAlgebra_root N p hp]
+  rw [← rootBaseChangeRootAlgebra_root R V N p]
   exact eRoot.commutes _
 
 end EtaleFundamentalGroups.Kummer

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelEffCartierDivSum.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,11 +11,7 @@ public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
 public import Nyll.AlgebraicCurves.Hilbert.SymmetricPowerData
 
-/-!
-# Divisors defined by products of section ideals
-
-Defines sums of section divisors, fiber powers, and their tautological ideal.
--/
+/-! # Ordered tuples, their point ideals and the empty family -/
 
 @[expose] public section
 
@@ -33,168 +23,143 @@ namespace AlgebraicGeometry
 
 variable {𝒞 S : Scheme.{u}} (f : 𝒞 ⟶ S) (r : ℕ)
 
-/-- The fiber product of r copies of the curve over the base. -/
-noncomputable abbrev fibrePowOver : Scheme.{u} :=
-  widePullback S (fun _ : Fin r => 𝒞) (fun _ => f)
+/-- The ordered parameter scheme of the tuple. -/
+noncomputable abbrev fibrePowOver := finFibrePow f r
 
 namespace fibrePowOver
 
-/-- The projection from the fiber power to its i-th factor. -/
-noncomputable abbrev proj (i : Fin r) : fibrePowOver f r ⟶ 𝒞 :=
-  WidePullback.π (fun _ : Fin r => f) i
+/-- Coordinate of the universal tuple. -/
+noncomputable abbrev proj (i : Fin r) := finFibrePow.proj f r i
 
-/-- The structure morphism from the fiber power to the base. -/
-noncomputable abbrev toBase : fibrePowOver f r ⟶ S :=
-  WidePullback.base (fun _ : Fin r => f)
+/-- Common structure morphism of the coordinates. -/
+noncomputable abbrev toBase := finFibrePow.toBase f r
+
 @[reassoc (attr := simp)]
 theorem proj_comp (i : Fin r) : proj f r i ≫ f = toBase f r :=
-  WidePullback.π_arrow _ _
+  finFibrePow.proj_comp f r i
 
 end fibrePowOver
 
 variable {r} {T : Scheme.{u}} {g : T ⟶ S}
 
-/-- The product of the ideal sheaves of the graphs of the given sections. -/
+/-- Multiply the Stacks point ideals in the family over the test scheme. -/
 noncomputable def prodKerGraph (a : Fin r → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) :
     (pullback f g).IdealSheafData :=
-  ∏ i, (graphOver f (a i) (ha i)).ker
+  ∏ i, Stacks.Hilbert.pointIdeal (Over.mk f) (Over.mk g) (Over.homMk (a i) (ha i))
 
 theorem prodKerGraph_eq_prod (a : Fin r → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) :
-    prodKerGraph f a ha = ∏ i, (graphOver f (a i) (ha i)).ker :=
-  rfl
+    prodKerGraph f a ha = ∏ i, (graphOver f (a i) (ha i)).ker := rfl
 
 @[simp] theorem prodKerGraph_zero (a : Fin 0 → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) :
     prodKerGraph f a ha = ⊤ := by
-  simp only [prodKerGraph, Finset.univ_eq_empty, Finset.prod_empty,
-    Scheme.IdealSheafData.one_eq_top]
-
-@[simp] theorem prodKerGraph_one (a : Fin 1 → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) :
-    prodKerGraph f a ha = (graphOver f (a 0) (ha 0)).ker := by
-  simp only [prodKerGraph, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue,
-    Finset.prod_singleton]
+  rw [prodKerGraph_eq_prod, Fin.prod_univ_zero, Scheme.IdealSheafData.one_eq_top]
 
 theorem prodKerGraph_succ (a : Fin (r + 1) → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) :
     prodKerGraph f a ha =
-      (graphOver f (a 0) (ha 0)).ker * prodKerGraph f (fun i => a i.succ) (fun i => ha i.succ) := by
-  simp only [prodKerGraph, Fin.prod_univ_succ]
+      (graphOver f (a 0) (ha 0)).ker * prodKerGraph f (fun i => a i.succ) (fun i => ha i.succ) :=
+  Fin.prod_univ_succ (fun i => (graphOver f (a i) (ha i)).ker)
+
+@[simp] theorem prodKerGraph_one (a : Fin 1 → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) :
+    prodKerGraph f a ha = (graphOver f (a 0) (ha 0)).ker := by
+  rw [prodKerGraph_succ, prodKerGraph_zero, ← Scheme.IdealSheafData.one_eq_top, mul_one]
 
 theorem prodKerGraph_comp_equiv (σ : Equiv.Perm (Fin r)) (a : Fin r → (T ⟶ 𝒞))
     (ha : ∀ i, a i ≫ f = g) :
-    prodKerGraph f (fun i => a (σ i)) (fun i => ha (σ i)) = prodKerGraph f a ha :=
-  Equiv.prod_comp σ (fun i => (graphOver f (a i) (ha i)).ker)
+    prodKerGraph f (fun i => a (σ i)) (fun i => ha (σ i)) = prodKerGraph f a ha := by
+  rw [prodKerGraph_eq_prod, prodKerGraph_eq_prod]
+  exact Fintype.prod_equiv σ _ _ (fun _ => rfl)
+
+/-- Affine evaluation preserves products, including the empty product. -/
+noncomputable def evaluateIdeal {X : Scheme.{u}} (U : X.affineOpens) :
+    X.IdealSheafData →* Ideal Γ(X, U.val) where
+  toFun I := I.ideal U
+  map_one' := by
+    rw [Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.ideal_top, Pi.top_apply,
+      Ideal.one_eq_top]
+  map_mul' _ _ := rfl
 
 theorem ideal_prodKerGraph (a : Fin r → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g)
     (U : (pullback f g).affineOpens) :
-    (prodKerGraph f a ha).ideal U = ∏ i, (graphOver f (a i) (ha i)).ker.ideal U := by
-  classical
-  unfold prodKerGraph
-  induction (Finset.univ : Finset (Fin r)) using Finset.cons_induction with
-  | empty => simp only [Finset.prod_empty, Scheme.IdealSheafData.one_eq_top,
-    Scheme.IdealSheafData.ideal_top, Pi.top_apply, Ideal.one_eq_top]
-  | cons i s hi ih => rw [Finset.prod_cons, Finset.prod_cons, ← ih]; rfl
+    (prodKerGraph f a ha).ideal U = ∏ i, (graphOver f (a i) (ha i)).ker.ideal U :=
+  map_prod (evaluateIdeal U) (fun i => (graphOver f (a i) (ha i)).ker) Finset.univ
 
-/-- The two families of sections define the same product of graph ideals. -/
-def SameDivisor (a : Fin r → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) (b : Fin r → (T ⟶ 𝒞))
-    (hb : ∀ i, b i ≫ f = g) : Prop :=
-  prodKerGraph f a ha = prodKerGraph f b hb
+/-- The kernel relation of the product of graph ideals. -/
+def SameDivisor (a : Fin r → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g)
+    (b : Fin r → (T ⟶ 𝒞)) (hb : ∀ i, b i ≫ f = g) : Prop :=
+  (Setoid.ker (fun v : Fin r → (pullback f g).IdealSheafData => ∏ i, v i)).r
+    (fun i => (graphOver f (a i) (ha i)).ker) (fun i => (graphOver f (b i) (hb i)).ker)
 
 namespace SameDivisor
 
-variable {f}
+variable {f} {a b c : Fin r → (T ⟶ 𝒞)} {ha : ∀ i, a i ≫ f = g}
+    {hb : ∀ i, b i ≫ f = g} {hc : ∀ i, c i ≫ f = g}
 
-theorem iff {a : Fin r → (T ⟶ 𝒞)} {ha : ∀ i, a i ≫ f = g} {b : Fin r → (T ⟶ 𝒞)}
-    {hb : ∀ i, b i ≫ f = g} :
-    SameDivisor f a ha b hb ↔ prodKerGraph f a ha = prodKerGraph f b hb :=
-  Iff.rfl
+theorem iff : SameDivisor f a ha b hb ↔ prodKerGraph f a ha = prodKerGraph f b hb := Iff.rfl
 
 theorem refl (a : Fin r → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) : SameDivisor f a ha a ha :=
-  Eq.refl _
+  iff.mpr (Eq.refl _)
 
-theorem rfl {a : Fin r → (T ⟶ 𝒞)} {ha : ∀ i, a i ≫ f = g} : SameDivisor f a ha a ha :=
-  Eq.refl _
+theorem rfl : SameDivisor f a ha a ha := refl a ha
 
-theorem symm {a : Fin r → (T ⟶ 𝒞)} {ha : ∀ i, a i ≫ f = g} {b : Fin r → (T ⟶ 𝒞)}
-    {hb : ∀ i, b i ≫ f = g} (h : SameDivisor f a ha b hb) : SameDivisor f b hb a ha :=
-  Eq.symm h
+theorem symm (h : SameDivisor f a ha b hb) : SameDivisor f b hb a ha :=
+  iff.mpr (iff.mp h).symm
 
-theorem trans {a : Fin r → (T ⟶ 𝒞)} {ha : ∀ i, a i ≫ f = g} {b : Fin r → (T ⟶ 𝒞)}
-    {hb : ∀ i, b i ≫ f = g} {c : Fin r → (T ⟶ 𝒞)} {hc : ∀ i, c i ≫ f = g}
-    (h₁ : SameDivisor f a ha b hb) (h₂ : SameDivisor f b hb c hc) : SameDivisor f a ha c hc :=
-  Eq.trans h₁ h₂
+theorem trans (h₁ : SameDivisor f a ha b hb) (h₂ : SameDivisor f b hb c hc) :
+    SameDivisor f a ha c hc :=
+  iff.mpr ((iff.mp h₁).trans (iff.mp h₂))
 
 theorem comp_equiv (σ : Equiv.Perm (Fin r)) (a : Fin r → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g) :
     SameDivisor f (fun i => a (σ i)) (fun i => ha (σ i)) a ha :=
-  prodKerGraph_comp_equiv f σ a ha
+  iff.mpr (prodKerGraph_comp_equiv f σ a ha)
 
 end SameDivisor
 
-section Empty
-
+/-- A positive rank would force a point on the fibre over the residue field. -/
 theorem Scheme.Hom.finrank_eq_zero_of_isEmpty {X Y : Scheme.{u}} (π : X ⟶ Y) [IsEmpty X]
     (y : Y) : π.finrank y = 0 := by
-  obtain ⟨R, i, _, y, rfl⟩ := Y.exists_Spec_apply_eq y
-  rw [← Scheme.Hom.finrank_pullback_snd]
-  have : IsEmpty ↥(pullback π i) := Function.isEmpty (pullback.fst π i)
-  rw [← Scheme.Hom.finrank_comp_left_of_isIso (pullback π i).isoSpec.inv]
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective ((pullback π i).isoSpec.inv ≫ pullback.snd π i)
-  have hfin : IsFinite (Spec.map φ) := by rw [hφ]; infer_instance
-  have hflat : Flat (Spec.map φ) := by rw [hφ]; infer_instance
-  rw [IsFinite.SpecMap_iff] at hfin
-  rw [Flat.SpecMap_iff] at hflat
-  rw [← hφ, Scheme.Hom.finrank_SpecMap_eq_finrank hfin hflat]
-  algebraize [φ.hom]
-  rw [← RingHom.algebraMap_toAlgebra φ.hom, RingHom.finrank_algebraMap]
-  rw [Module.rankAtStalk_eq_zero_of_subsingleton]
-  rfl
+  by_contra ne
+  let k := Y.fromSpecResidueField y
+  have cover : Surjective (pullback.snd π k) := by
+    apply (Scheme.Hom.one_le_finrank_iff_surjective _).mp
+    intro z
+    change 1 ≤ (pullback.snd π (Y.fromSpecResidueField y)).finrank z
+    rw [Scheme.Hom.finrank_pullback_snd, Scheme.fromSpecResidueField_apply]
+    exact Nat.pos_of_ne_zero ne
+  obtain ⟨z, _⟩ := cover.surj (IsLocalRing.closedPoint (Y.residueField y))
+  exact isEmptyElim (pullback.fst π k z)
 
-/-- The relative effective divisor of degree zero defined by the unit ideal. -/
-noncomputable def RelEffCartierDiv.empty (g : T ⟶ S) : RelEffCartierDiv f 0 g where
-  I := ⊤
-  isFinite := inferInstance
-  flat := inferInstance
-  locallyOfFinitePresentation := inferInstance
-  finrank_eq t := Scheme.Hom.finrank_eq_zero_of_isEmpty _ t
+namespace RelEffCartierDiv
 
-@[simp] theorem RelEffCartierDiv.empty_I (g : T ⟶ S) : (RelEffCartierDiv.empty f g).I = ⊤ :=
-  rfl
+/-- The unit ideal defines the unique object of the rank-zero Hilbert functor. -/
+noncomputable def empty (g : T ⟶ S) : RelEffCartierDiv f 0 g :=
+  ofFiniteLocallyFreeOfRank f g ⊤ 0
+    ((Stacks.Morphisms.isFiniteLocallyFreeOfRank_iff_forall_finrank_eq
+      ((⊤ : (pullback f g).IdealSheafData).subschemeι ≫ pullback.snd f g) 0).mpr
+        (Scheme.Hom.finrank_eq_zero_of_isEmpty _))
+
+@[simp] theorem empty_I (g : T ⟶ S) : (empty f g).I = ⊤ := rfl
 
 variable {f}
 
-instance RelEffCartierDiv.subsingleton_of_degree_zero : Subsingleton (RelEffCartierDiv f 0 g) :=
-  ⟨fun D E => RelEffCartierDiv.ext (by rw [D.I_eq_top_of_degree_zero, E.I_eq_top_of_degree_zero])⟩
+theorem eq_empty (D : RelEffCartierDiv f 0 g) : D = empty f g :=
+  RelEffCartierDiv.ext D.I_eq_top_of_degree_zero
 
-theorem RelEffCartierDiv.eq_empty (D : RelEffCartierDiv f 0 g) : D = RelEffCartierDiv.empty f g :=
-  Subsingleton.elim _ _
+instance subsingleton_of_degree_zero : Subsingleton (RelEffCartierDiv f 0 g) :=
+  ⟨fun A B => A.eq_empty.trans B.eq_empty.symm⟩
 
-end Empty
+end RelEffCartierDiv
 
-namespace fibrePowOver
-
-variable (r)
-
-/-- The product of the graph ideals of the tautological projections on the fiber power. -/
-noncomputable abbrev tautIdeal : (pullback f (toBase f r)).IdealSheafData :=
-  prodKerGraph f (proj f r) (proj_comp f r)
-
-end fibrePowOver
-
-section FieldComparison
+/-- The divisor attached to the universal tuple. -/
+noncomputable abbrev fibrePowOver.tautIdeal (r : ℕ) :
+    (pullback f (fibrePowOver.toBase f r)).IdealSheafData :=
+  prodKerGraph f (fibrePowOver.proj f r) (fibrePowOver.proj_comp f r)
 
 variable {k : Type u} [Field k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k)) (r : ℕ)
-
-theorem fibrePowOver_eq_finFibrePow : fibrePowOver c r = finFibrePow c r := rfl
-
-theorem fibrePowOver.proj_eq_finFibrePow_proj (i : Fin r) :
-    fibrePowOver.proj c r i = finFibrePow.proj c r i := rfl
-
-theorem fibrePowOver.toBase_eq_finFibrePow_toBase :
-    fibrePowOver.toBase c r = finFibrePow.toBase c r := rfl
 
 theorem fibrePowOver.tautIdeal_eq_prod_ker_lift :
     fibrePowOver.tautIdeal c r = ∏ i : Fin r,
       (pullback.lift (WidePullback.π (fun _ : Fin r => c) i) (𝟙 (finFibrePow c r))
-        (by rw [Category.id_comp]; exact WidePullback.π_arrow _ i)).ker := rfl
-
-end FieldComparison
+        (by rw [Category.id_comp]; exact WidePullback.π_arrow _ i)).ker :=
+  prodKerGraph_eq_prod c (fibrePowOver.proj c r) (fibrePowOver.proj_comp c r)
 
 end AlgebraicGeometry

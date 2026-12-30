@@ -66,6 +66,6 @@ theorem exists_divisor_of_algPoint_division
   intro v
   have hv := (hord v).symm
   change v.ord f = (n • (E : Divisor Ω F) - (B : Divisor Ω F)) v at hv
-  simpa only [Finsupp.sub_apply, Finsupp.smul_apply, nsmul_eq_mul] using hv
+  simpa only [sub_apply, smul_apply, nsmul_eq_mul] using hv
 
 end JacobianVarieties.Picard

@@ -1,30 +1,21 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_SmoothProperCurveBase.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 
-/-!
-Scalar extensions of smooth proper curves, their sections and their basic fibre properties.
--/
+/-! # Graph sections and scalar extension of pointed curves -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 open CategoryTheory CategoryTheory.Limits NeronModelInfra
 
@@ -32,80 +23,80 @@ universe u
 
 namespace AlgebraicGeometry
 
-instance SmoothOfRelativeDimension.smooth_one {X S : Scheme.{u}} (f : X ⟶ S)
+section Projections
+
+variable {X Y S : Scheme.{u}}
+
+instance SmoothOfRelativeDimension.smooth_one (f : X ⟶ S)
     [SmoothOfRelativeDimension 1 f] : Smooth f :=
   SmoothOfRelativeDimension.smooth 1 f
 
-instance SmoothOfRelativeDimension.pullback_snd (n : ℕ) {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
-    [SmoothOfRelativeDimension n f] : SmoothOfRelativeDimension n (pullback.snd f g) :=
-  have hbc : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (h : X ⟶ Y) => SmoothOfRelativeDimension n h) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange n
-  hbc.of_isPullback (IsPullback.of_hasPullback f g) ‹SmoothOfRelativeDimension n f›
+private abbrev smoothAtDimension (n : ℕ) : MorphismProperty Scheme.{u} :=
+  fun {_ _} h => SmoothOfRelativeDimension n h
 
-instance SmoothOfRelativeDimension.pullback_fst (n : ℕ) {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
-    [SmoothOfRelativeDimension n g] : SmoothOfRelativeDimension n (pullback.fst f g) :=
-  have hbc : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (h : X ⟶ Y) => SmoothOfRelativeDimension n h) :=
+instance SmoothOfRelativeDimension.pullback_fst (n : ℕ) (f : X ⟶ S) (g : Y ⟶ S)
+    [hg : SmoothOfRelativeDimension n g] : SmoothOfRelativeDimension n (pullback.fst f g) := by
+  have : (smoothAtDimension n).IsStableUnderBaseChange :=
     smoothOfRelativeDimension_isStableUnderBaseChange n
-  hbc.of_isPullback (IsPullback.of_hasPullback f g).flip ‹SmoothOfRelativeDimension n g›
+  exact (smoothAtDimension n).pullback_fst f g hg
 
-instance SmoothOfRelativeDimension.fiberToSpecResidueField (n : ℕ) {X S : Scheme.{u}} (f : X ⟶ S)
+instance SmoothOfRelativeDimension.pullback_snd (n : ℕ) (f : X ⟶ S) (g : Y ⟶ S)
+    [hf : SmoothOfRelativeDimension n f] : SmoothOfRelativeDimension n (pullback.snd f g) := by
+  have : (smoothAtDimension n).IsStableUnderBaseChange :=
+    smoothOfRelativeDimension_isStableUnderBaseChange n
+  exact (smoothAtDimension n).pullback_snd f g hf
+
+instance SmoothOfRelativeDimension.fiberToSpecResidueField (n : ℕ) (f : X ⟶ S)
     [SmoothOfRelativeDimension n f] (s : S) :
     SmoothOfRelativeDimension n (f.fiberToSpecResidueField s) :=
-  have hbc : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (h : X ⟶ Y) => SmoothOfRelativeDimension n h) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange n
-  hbc.of_isPullback (IsPullback.of_hasPullback f (S.fromSpecResidueField s))
-    ‹SmoothOfRelativeDimension n f›
+  SmoothOfRelativeDimension.pullback_snd n f (S.fromSpecResidueField s)
 
-instance IsProper.fiberToSpecResidueField {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] (s : S) :
-    IsProper (f.fiberToSpecResidueField s) :=
-  have hbc : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (h : X ⟶ Y) => IsProper h) :=
+instance IsProper.fiberToSpecResidueField (f : X ⟶ S) [hf : IsProper f] (s : S) :
+    IsProper (f.fiberToSpecResidueField s) := by
+  have : MorphismProperty.IsStableUnderBaseChange (@IsProper : MorphismProperty Scheme.{u}) :=
     IsProper.isStableUnderBaseChange
-  hbc.of_isPullback (IsPullback.of_hasPullback f (S.fromSpecResidueField s)) ‹IsProper f›
+  change IsProper (pullback.snd f (S.fromSpecResidueField s))
+  infer_instance
+
+end Projections
 
 namespace SmoothProperCurve
 
+/-- Any point over a test scheme gives a section on that test scheme. -/
+def graphOfPoint {X S T : Scheme.{u}} {p : X ⟶ S} {t : T ⟶ S}
+    (x : SchemeHomOver t p) : SchemeHomOver (𝟙 T) (pullback.snd p t) :=
+  ⟨pullback.lift x.val (𝟙 T) (x.property.trans (Category.id_comp t).symm),
+    pullback.lift_snd _ _ _⟩
+
 variable (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (.of R))
+  (T : Type u) [CommRing T] [Algebra R T]
 
-section BaseChange
+/-- Map of spectra induced by extension of scalars. -/
+abbrev specMap := Scheme.TwoAffineOpenCover.specMap R T
 
-variable (T : Type u) [CommRing T] [Algebra R T]
-
-/-- The spectrum map induced by the scalar extension. -/
-abbrev specMap : Spec (CommRingCat.of T) ⟶ Spec (CommRingCat.of R) :=
-  Spec.map (CommRingCat.ofHom (algebraMap R T))
-
-/-- The pullback curve along the spectrum map of a scalar extension. -/
-abbrev baseChange : pullback c (specMap R T) ⟶ Spec (CommRingCat.of T) :=
-  pullback.snd c (specMap R T)
+/-- Structure map of the base-changed curve. -/
+abbrev baseChange := pullback.snd c (specMap R T)
 
 variable {R c}
 
-/-- The section of the scalar-extension pullback induced by the original section. -/
+/-- Section obtained by base change. -/
 def sectionBaseChange (ε : SchemeHomOver (𝟙 _) c) : SchemeHomOver (𝟙 _) (baseChange R c T) :=
-  ⟨pullback.lift (specMap R T ≫ ε.1) (𝟙 _)
-      (by rw [Category.assoc, ε.2, Category.comp_id, Category.id_comp]),
-    pullback.lift_snd _ _ _⟩
-@[simp]
-theorem sectionBaseChange_coe_fst (ε : SchemeHomOver (𝟙 _) c) :
-    (sectionBaseChange T ε).1 ≫ pullback.fst c (specMap R T) = specMap R T ≫ ε.1 :=
-  pullback.lift_fst _ _ _
-@[simp]
-theorem sectionBaseChange_coe_snd (ε : SchemeHomOver (𝟙 _) c) :
-    (sectionBaseChange T ε).1 ≫ pullback.snd c (specMap R T) = 𝟙 _ :=
-  pullback.lift_snd _ _ _
+  graphOfPoint (NeronModelInfra.schemeHomOverComp
+    (show SchemeHomOver (specMap R T) (𝟙 _) from ⟨specMap R T, Category.comp_id _⟩) ε)
 
-end BaseChange
+@[simp] theorem sectionBaseChange_coe_snd (ε : SchemeHomOver (𝟙 _) c) :
+    (sectionBaseChange T ε).val ≫ pullback.snd c (specMap R T) = 𝟙 _ :=
+  (sectionBaseChange T ε).property
 
-instance isIntegral_pullback_Spec_field [GeometricallyIntegral c] {K : Type u} [Field K]
-    (ξ : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of R)) : IsIntegral (pullback c ξ) :=
-  GeometricallyIntegral.geometrically_isIntegral _ _ _ (.of_hasPullback c ξ)
+@[simp] theorem sectionBaseChange_coe_fst (ε : SchemeHomOver (𝟙 _) c) :
+    (sectionBaseChange T ε).val ≫ pullback.fst c (specMap R T) = specMap R T ≫ ε.val := by
+  simp only [sectionBaseChange, graphOfPoint, pullback.lift_fst,
+    NeronModelInfra.schemeHomOverComp_coe]
+
+instance isIntegral_pullback_Spec_field [h : GeometricallyIntegral c] {K : Type u} [Field K]
+    (ξ : Spec (.of K) ⟶ Spec (.of R)) : IsIntegral (pullback c ξ) :=
+  h.geometrically_isIntegral _ _ _ (IsPullback.of_hasPullback c ξ)
 
 end SmoothProperCurve
 
 end AlgebraicGeometry
-
-end

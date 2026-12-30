@@ -6,14 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Constructible.FiniteEtaleSheaf
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.EtaleCohomology.Sites.Subcanonical
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.Topologies.Etale.RepresentableSheaves
 public import Nyll.SchemeTheory.Morphisms.SigmaPullback
 public import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 public import Mathlib.AlgebraicGeometry.Limits
-public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -24,6 +21,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.Logic.Function.Basic
+public import StacksFrontier.AlgebraicGeometry.Limits.SigmaDescent
 
 /-!
 # Representers over a disjoint union
@@ -39,12 +37,12 @@ represented sheaves. The local universal sections therefore glue to a section
 on the disjoint union of the representers. Cartesian squares for the component
 inclusions identify its local Yoneda maps with the given representing
 equivalences, proving actual representability on the union of the bases.
-
-Finite étale local models give a finite étale representer, since finiteness
-of a morphism is local on its target. The index set need not be finite.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -58,7 +56,7 @@ variable {X : Scheme.{u}}
   (𝒰 : X.Cover.{v} (Scheme.precoverage (show MorphismProperty Scheme.{u} from @Etale)))
 
 private def coverRestrictionObject (T : X.Etale) (i : 𝒰.I₀) : X.Etale :=
-  (etalePostcompose (𝒰.f i)).obj ((etaleBaseChange (𝒰.f i)).obj T)
+  (smallEtaleCompose (𝒰.f i)).obj ((smallEtaleBaseChange (𝒰.f i)).obj T)
 
 private def coverRestrictionMap (T : X.Etale) (i : 𝒰.I₀) :
     coverRestrictionObject 𝒰 T i ⟶ T :=
@@ -75,7 +73,7 @@ of set-valued sheaves on the small étale site. -/
 lemma isIso_of_bijective_on_etaleCover
     {F G : Sheaf X.smallEtaleTopology (Type u)} (η : F ⟶ G)
     (h : ∀ (i : 𝒰.I₀) (T : (𝒰.X i).Etale),
-      Function.Bijective (η.hom.app (op ((etalePostcompose (𝒰.f i)).obj T)))) :
+      Function.Bijective (η.hom.app (op ((smallEtaleCompose (𝒰.f i)).obj T)))) :
     IsIso η := by
   have hInjective : Presheaf.IsLocallyInjective X.smallEtaleTopology η.hom := by
     refine ⟨?_⟩
@@ -85,7 +83,7 @@ lemma isIso_of_bijective_on_etaleCover
     intro i
     change F.obj.map (coverRestrictionMap 𝒰 T.unop i).op x =
       F.obj.map (coverRestrictionMap 𝒰 T.unop i).op y
-    apply (h i ((etaleBaseChange (𝒰.f i)).obj T.unop)).injective
+    apply (h i ((smallEtaleBaseChange (𝒰.f i)).obj T.unop)).injective
     change η.hom.app (op (coverRestrictionObject 𝒰 T.unop i))
         (F.obj.map (coverRestrictionMap 𝒰 T.unop i).op x) =
       η.hom.app (op (coverRestrictionObject 𝒰 T.unop i))
@@ -97,7 +95,7 @@ lemma isIso_of_bijective_on_etaleCover
     apply X.smallEtaleTopology.superset_covering ?_ (coverRestrictionSieve_mem 𝒰 T)
     rw [Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
     intro i
-    exact (h i ((etaleBaseChange (𝒰.f i)).obj T)).surjective
+    exact (h i ((smallEtaleBaseChange (𝒰.f i)).obj T)).surjective
       (G.obj.map (coverRestrictionMap 𝒰 T i).op s)
   exact (Sheaf.isLocallyBijective_iff_isIso η).mp ⟨hInjective, hSurjective⟩
 
@@ -106,11 +104,9 @@ section Sigma
 variable {ι : Type v} [Small.{u} ι] (U : ι → X.Etale)
 
 /-- The disjoint union of étale objects, with its induced map to the base. -/
-def etaleSigma : X.Etale := by
-  let : IsZariskiLocalAtSource (show MorphismProperty Scheme.{u} from @Etale) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  exact MorphismProperty.Over.mk ⊤ (Sigma.desc (fun i => (U i).hom))
-    (IsZariskiLocalAtSource.sigmaDesc (fun i => (U i).prop))
+def etaleSigma : X.Etale :=
+  MorphismProperty.Over.mk ⊤ (Sigma.desc (fun i => (U i).hom))
+    (etale_sigmaDesc (fun i => (U i).hom) (fun i => (U i).prop))
 
 /-- Inclusion of one component into the disjoint union on the small étale site. -/
 def etaleSigmaInj (i : ι) : U i ⟶ etaleSigma U :=
@@ -226,9 +222,9 @@ theorem etaleSigma_sections_surjective {X : Scheme.{u}} {ι : Type u}
 /-- The universal property of a Cartesian square, in the small étale categories. -/
 lemma etalePostcompose_hom_bijective_of_isPullback
     {A B : Scheme.{u}} (f : A ⟶ B) [Etale f] (W : A.Etale) (V : B.Etale)
-    (k : (etalePostcompose f).obj W ⟶ V)
+    (k : (smallEtaleCompose f).obj W ⟶ V)
     (h : IsPullback W.hom k.left f V.hom) (T : A.Etale) :
-    Function.Bijective (fun g : T ⟶ W => (etalePostcompose f).map g ≫ k) := by
+    Function.Bijective (fun g : T ⟶ W => (smallEtaleCompose f).map g ≫ k) := by
   constructor
   · intro g g' hgg'
     apply MorphismProperty.Over.Hom.ext
@@ -246,10 +242,10 @@ lemma etalePostcompose_hom_bijective_of_isPullback
 whole disjoint union. No finiteness hypothesis on the family is required. -/
 def sigmaRepresentableBy {ι : Type v} [Small.{u} ι] (U : ι → Scheme.{u})
     (G : Sheaf (∐ U).smallEtaleTopology (Type u)) (W : ∀ i : ι, (U i).Etale)
-    (h : ∀ i : ι, ((etalePostcompose (Sigma.ι U i)).op ⋙ G.obj).RepresentableBy (W i)) :
+    (h : ∀ i : ι, ((smallEtaleCompose (Sigma.ι U i)).op ⋙ G.obj).RepresentableBy (W i)) :
     G.obj.RepresentableBy
-      (etaleSigma (fun i => (etalePostcompose (Sigma.ι U i)).obj (W i))) := by
-  let Z : ι → (∐ U).Etale := fun i => (etalePostcompose (Sigma.ι U i)).obj (W i)
+      (etaleSigma (fun i => (smallEtaleCompose (Sigma.ι U i)).obj (W i))) := by
+  let Z : ι → (∐ U).Etale := fun i => (smallEtaleCompose (Sigma.ι U i)).obj (W i)
   let s : ∀ i : ι, G.obj.obj (op (Z i)) := fun i => (h i).homEquiv (𝟙 (W i))
   let η := etaleSigmaSheafHom Z G s
   have hη : IsIso η := by
@@ -259,21 +255,21 @@ def sigmaRepresentableBy {ι : Type v} [Small.{u} ι] (U : ι → Scheme.{u})
     intro i T
     have hCart : IsPullback (W i).hom (etaleSigmaInj Z i).left
         (Sigma.ι U i) (etaleSigma Z).hom :=
-      isPullback_sigmaι_sigmaMap (fun j => (W j).hom) i
+      Scheme.isPullback_sigmaι_sigmaMap (fun j => (W j).hom) i
     have hHom := etalePostcompose_hom_bijective_of_isPullback
       (Sigma.ι U i) (W i) (etaleSigma Z) (etaleSigmaInj Z i) hCart T
     apply (Function.Bijective.of_comp_iff _ hHom).mp
     have heq : (fun g : T ⟶ W i =>
-        η.hom.app (op ((etalePostcompose (Sigma.ι U i)).obj T))
-          ((etalePostcompose (Sigma.ι U i)).map g ≫ etaleSigmaInj Z i)) =
+        η.hom.app (op ((smallEtaleCompose (Sigma.ι U i)).obj T))
+          ((smallEtaleCompose (Sigma.ι U i)).map g ≫ etaleSigmaInj Z i)) =
         (h i).homEquiv := by
       funext g
       exact (etaleSigmaSheafHom_apply_component Z G s i
-        ((etalePostcompose (Sigma.ι U i)).map g)).trans
+        ((smallEtaleCompose (Sigma.ι U i)).map g)).trans
           ((h i).homEquiv_eq g).symm
     change Function.Bijective (fun g : T ⟶ W i =>
-      η.hom.app (op ((etalePostcompose (Sigma.ι U i)).obj T))
-        ((etalePostcompose (Sigma.ι U i)).map g ≫ etaleSigmaInj Z i))
+      η.hom.app (op ((smallEtaleCompose (Sigma.ι U i)).obj T))
+        ((smallEtaleCompose (Sigma.ι U i)).map g ≫ etaleSigmaInj Z i))
     rw [heq]
     exact (h i).homEquiv.bijective
   exact Functor.representableByEquiv.symm
@@ -284,40 +280,20 @@ its ordinary restriction to their disjoint union. -/
 def etaleSigmaRestrictionRepresentableBy {ι : Type v} [Small.{u} ι]
     (U : ι → X.Etale) (G : Sheaf X.smallEtaleTopology (Type u))
     (W : ∀ i : ι, (U i).left.Etale)
-    (h : ∀ i : ι, ((etalePostcompose (U i).hom).op ⋙ G.obj).RepresentableBy (W i)) :
-    ((etalePostcompose (hf := (etaleSigma U).prop) (etaleSigma U).hom).op ⋙ G.obj).RepresentableBy
+    (h : ∀ i : ι, ((smallEtaleCompose (U i).hom).op ⋙ G.obj).RepresentableBy (W i)) :
+    ((smallEtaleCompose (hj := (etaleSigma U).prop) (etaleSigma U).hom).op ⋙ G.obj).RepresentableBy
       (etaleSigma (fun i =>
-        (etalePostcompose (Sigma.ι (fun j => (U j).left) i)).obj (W i))) := by
+        (smallEtaleCompose (Sigma.ι (fun j => (U j).left) i)).obj (W i))) := by
   apply sigmaRepresentableBy (fun i => (U i).left)
     ((etaleRestriction (hf := (etaleSigma U).prop) (etaleSigma U).hom (Type u)).obj G) W
   intro i
-  let e : etalePostcompose (U i).hom ≅
-      etalePostcompose (Sigma.ι (fun j => (U j).left) i) ⋙
-        etalePostcompose (hf := (etaleSigma U).prop) (etaleSigma U).hom :=
+  let e : smallEtaleCompose (U i).hom ≅
+      smallEtaleCompose (Sigma.ι (fun j => (U j).left) i) ⋙
+        smallEtaleCompose (hj := (etaleSigma U).prop) (etaleSigma U).hom :=
     MorphismProperty.Over.mapComp
       (P := show MorphismProperty Scheme.{u} from @Etale) ⊤
       (inferInstance : Etale (Sigma.ι (fun j => (U j).left) i))
       (etaleSigma U).prop (U i).hom (Sigma.ι_comp_desc (fun j => (U j).hom) i).symm
   exact (h i).ofIso (Functor.isoWhiskerRight (NatIso.op e).symm G.obj)
-
-/-- The finite étale scheme over a disjoint union obtained by taking the
-disjoint union of the given finite étale schemes. The index set may be infinite. -/
-def finiteEtaleSigma {ι : Type v} [Small.{u} ι] (U : ι → Scheme.{u})
-    (W : ∀ i : ι, FiniteEtale (U i)) : FiniteEtale (∐ U) :=
-  MorphismProperty.Over.mk ⊤ (Limits.Sigma.map (fun i => (W i).hom))
-    (IsFiniteEtale.sigmaMap (fun i => (W i).hom))
-
-/-- Finite étale local representers combine into an actual finite étale
-representer after restricting to the disjoint union of the local bases. -/
-def finiteEtaleSigmaRestrictionRepresentableBy {ι : Type v} [Small.{u} ι]
-    (U : ι → X.Etale) (G : Sheaf X.smallEtaleTopology (Type u))
-    (W : ∀ i : ι, FiniteEtale (U i).left)
-    (h : ∀ i : ι, ((etalePostcompose (U i).hom).op ⋙ G.obj).RepresentableBy
-      ((finiteEtaleToEtale (U i).left).obj (W i))) :
-    ((etalePostcompose (hf := (etaleSigma U).prop) (etaleSigma U).hom).op ⋙ G.obj).RepresentableBy
-      ((finiteEtaleToEtale (etaleSigma U).left).obj
-        (finiteEtaleSigma (fun i => (U i).left) W)) :=
-  etaleSigmaRestrictionRepresentableBy U G
-    (fun i => (finiteEtaleToEtale (U i).left).obj (W i)) h
 
 end EtaleCohomology

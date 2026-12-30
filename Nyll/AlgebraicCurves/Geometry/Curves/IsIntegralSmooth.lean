@@ -1,52 +1,38 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
-public import Nyll.SchemeTheory.LocalGeometry.IntegralNoetherian
-public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+
+import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 
 /-!
-# is Integral of smooth of geometrically Connected
+# Integrality of a smooth geometrically connected scheme over a field
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Curves.Proofs.isIntegral_of_smooth_of_geometricallyConnected
+open CategoryTheory
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+namespace AlgebraicGeometry
 
-theorem _root_.AlgebraicGeometry.isIntegral_of_smooth_of_geometricallyConnected
+/-- A smooth geometrically connected scheme over an algebraically closed field is integral. -/
+theorem isIntegral_of_smooth_of_geometricallyConnected
     (k : Type u) [Field k] [IsAlgClosed k] {X : Scheme.{u}} (t : X ⟶ Spec (CommRingCat.of k))
     (hsm : Smooth t) (hgc : GeometricallyConnected t)
     (e : Spec (CommRingCat.of k) ⟶ X) (_he : e ≫ t = 𝟙 _) :
     IsIntegral X := by
-  have := hsm
-  have := hgc
-  have : LocallyOfFiniteType t := inferInstance
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian t
-  have : ConnectedSpace X := by
-    exact GeometricallyConnected.connectedSpace_of_subsingleton t
-  exact
-    AlgebraicGeometry.isIntegral_of_isLocallyNoetherian_of_connectedSpace_of_forall_isDomain_stalk X
-    fun x => by
-      have := AlgebraicGeometry.Smooth.isRegularLocalRing_stalk (f := t) x
-      exact IsRegularLocalRing.isDomain _
-end AlgebraicCurves.Geometry.Curves.Proofs.isIntegral_of_smooth_of_geometricallyConnected
-end ProofImplementation
+  let : Smooth t := hsm
+  let : GeometricallyConnected t := hgc
+  let : GeometricallyIntegral t := Smooth.geometricallyIntegral_of_geometricallyConnected t
+  exact GeometricallyIntegral.isIntegral_of_subsingleton t
+
+end AlgebraicGeometry

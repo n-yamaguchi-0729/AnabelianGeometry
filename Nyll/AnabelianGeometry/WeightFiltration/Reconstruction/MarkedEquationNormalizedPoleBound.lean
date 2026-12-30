@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -65,7 +65,7 @@ theorem exists_marked_equations_normalizedPoleBound
   intro bK XK cK πK σK
   let U := σ.ker.supportComplement
   let U₁ := σK.ker.supportComplement
-  let : IsIntegral XK := SmoothProperCurve.isIntegral_pullback_Spec_field R c bK
+  let : IsIntegral XK := SmoothProperCurve.isIntegral_pullback_Spec_field bK
   let : IsProper cK := inferInstanceAs (IsProper (pullback.snd c bK))
   let : SmoothOfRelativeDimension 1 cK :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd c bK))

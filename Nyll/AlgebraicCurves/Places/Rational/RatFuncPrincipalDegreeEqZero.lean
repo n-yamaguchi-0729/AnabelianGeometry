@@ -1,29 +1,27 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_isPrincipal_of_degree_eq_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.FieldTheory.RatFunc.Degree
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncNeOfHeightOneSpectrum
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncSubsingletonSetOfNeOfHeightOneSpectrum
+public import Nyll.AlgebraicCurves.Places.Rational.Classification
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
 public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
 public import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+import Nyll.AlgebraicCurves.Places.Rational.RatFuncHasPrincipalDivisors
 
 /-!
-# Rational Function Field is Principal of degree eq zero
+# Degree-zero divisors on the rational line
+
+Normalize the polynomial at a finite place to be monic. Subtracting the
+degree at infinity is additive, and the image of each singleton is principal.
+This reduces the claim for all divisors to the formula for one polynomial.
 -/
 
 @[expose] public section
@@ -31,14 +29,6 @@ public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 section ProofImplementation
 
 namespace AlgebraicCurves.Places.Rational.Proofs.RationalFunctionField_isPrincipal_of_degree_eq_zero
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
 
 open _root_.AlgebraicCurve
 open _root_.IsDedekindDomain
@@ -59,138 +49,132 @@ variable {K : Type*} [Field K]
 theorem ord_prod {F : Type*} [Field F] [Algebra K F] (v : Place K F) {ι : Type*} (s : Finset ι)
     (g : ι → F) (hg : ∀ i ∈ s, g i ≠ 0) :
     v.ord (∏ i ∈ s, g i) = ∑ i ∈ s, v.ord (g i) := by
-  classical
-  induction s using Finset.cons_induction with
-  | empty => rw [Finset.prod_empty, v.ord_one, Finset.sum_empty]
-  | cons a s ha ih =>
-    rw [Finset.prod_cons, Finset.sum_cons,
-      v.ord_mul (hg a (Finset.mem_cons_self ..))
-        (Finset.prod_ne_zero_iff.mpr fun i hi => hg i (Finset.mem_cons_of_mem hi)),
-      ih fun i hi => hg i (Finset.mem_cons_of_mem hi)]
+  let order : Fˣ →* Multiplicative ℤ :=
+    { toFun := fun a => Multiplicative.ofAdd (v.ord (a : F))
+      map_one' := congrArg Multiplicative.ofAdd v.ord_one
+      map_mul' := fun a b => congrArg Multiplicative.ofAdd (v.ord_mul a.ne_zero b.ne_zero) }
+  let unitAt (i : ↥s) : Fˣ := Units.mk0 (g i) (hg i i.property)
+  have h := congrArg Multiplicative.toAdd (map_prod order unitAt s.attach)
+  rw [toAdd_prod] at h
+  change v.ord ((↑(∏ i ∈ s.attach, unitAt i) : F)) =
+    ∑ i ∈ s.attach, v.ord (g i) at h
+  rw [Units.coe_prod] at h
+  change v.ord (∏ i ∈ s.attach, g i) = ∑ i ∈ s.attach, v.ord (g i) at h
+  rw [Finset.prod_attach] at h
+  exact h.trans (Finset.sum_attach s (fun i => v.ord (g i)))
 
-/-- The condition that a rational-function place comes from a height-one prime of the
-polynomial ring. -/
+/-- Finite places are those represented on the affine chart. -/
 abbrev IsFinite (v : Place K (RatFunc K)) : Prop :=
   ∃ w : HeightOneSpectrum K[X], v = Place.ofHeightOneSpectrum w
 
-/-- A height-one prime representing the given finite rational-function place. -/
+/-- Height-one prime representing the finite place. -/
 def spec {v : Place K (RatFunc K)} (hv : IsFinite v) : HeightOneSpectrum K[X] := hv.choose
 
 theorem eq_ofHeightOneSpectrum_spec {v : Place K (RatFunc K)} (hv : IsFinite v) :
     v = Place.ofHeightOneSpectrum (spec hv) := hv.choose_spec
 
-open Classical in
-/-- A generator of the prime of a finite place, with polynomial one assigned at infinity. -/
-def gen (v : Place K (RatFunc K)) : K[X] :=
-  if hv : IsFinite v then Submodule.IsPrincipal.generator (spec hv).asIdeal else 1
+theorem monicRepresentative (v : Place K (RatFunc K)) :
+    ∃ q : K[X], q.Monic ∧ (∀ hv : IsFinite v, (spec hv).asIdeal = Ideal.span {q}) ∧
+      (¬ IsFinite v → q = 1) := by
+  classical
+  by_cases h : IsFinite v
+  · obtain ⟨p, hp, span⟩ := exists_irreducible_span K (spec h)
+    refine ⟨normalize p, Polynomial.monic_normalize hp.ne_zero, fun _ => ?_,
+      fun no => (no h).elim⟩
+    exact span.trans (Ideal.span_singleton_eq_span_singleton.mpr (associated_normalize p))
+  · exact ⟨1, Polynomial.monic_one, fun hv => (h hv).elim, fun _ => rfl⟩
+
+/-- The monic equation of the finite point, or the constant one at infinity. -/
+def gen (v : Place K (RatFunc K)) : K[X] := (monicRepresentative v).choose
 
 theorem span_gen {v : Place K (RatFunc K)} (hv : IsFinite v) :
-    (spec hv).asIdeal = Ideal.span {gen v} := by
-  simp only [gen, dite_eq_left hv]
-  exact (Ideal.span_singleton_generator _).symm
+    (spec hv).asIdeal = Ideal.span {gen v} :=
+  (monicRepresentative v).choose_spec.2.1 hv
 
-theorem gen_of_not_isFinite {v : Place K (RatFunc K)} (hv : ¬ IsFinite v) : gen v = 1 := by
-  simp only [gen, dite_eq_right hv]
+theorem gen_of_not_isFinite {v : Place K (RatFunc K)} (hv : ¬ IsFinite v) : gen v = 1 :=
+  (monicRepresentative v).choose_spec.2.2 hv
 
-theorem gen_ne_zero (v : Place K (RatFunc K)) : gen v ≠ 0 := by
-  by_cases hv : IsFinite v
-  · intro h
-    exact (spec hv).ne_bot (by rw [span_gen hv, h, Ideal.span_singleton_eq_bot])
-  · rw [gen_of_not_isFinite hv]; exact one_ne_zero
+theorem gen_ne_zero (v : Place K (RatFunc K)) : gen v ≠ 0 :=
+  (monicRepresentative v).choose_spec.1.ne_zero
 
 theorem algebraMap_gen_ne_zero (v : Place K (RatFunc K)) :
     algebraMap K[X] (RatFunc K) (gen v) ≠ 0 :=
-  (map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr (gen_ne_zero v)
+  RatFunc.algebraMap_ne_zero (gen_ne_zero v)
+
+open _root_.AlgebraicCurves.Places.Rational.Proofs in
+open RationalFunctionField_degree_eq_zero_of_forall_eq_ord_algebraMap in
+private theorem divisorEquation [DecidableEq (RatFunc K)] (u v : Place K (RatFunc K)) :
+    u.ord (algebraMap K[X] (RatFunc K) (gen v)) =
+      (Finsupp.single v (1 : ℤ) + Finsupp.single (placeInfty K) (-(v.deg : ℤ))) u := by
+  classical
+  by_cases h : IsFinite v
+  · have prime := (spec h).isPrime
+    rw [span_gen h] at prime
+    have irr := ((Ideal.span_singleton_prime (gen_ne_zero v)).mp prime).irreducible
+    have eq : heightOneSpectrumOfIrreducible K irr = spec h :=
+      HeightOneSpectrum.ext (span_gen h).symm
+    have point : finitePlace K irr = v :=
+      (congrArg (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K)) eq).trans
+        (eq_ofHeightOneSpectrum_spec h).symm
+    have degree : v.deg = (gen v).natDegree :=
+      (congrArg Place.deg (eq_ofHeightOneSpectrum_spec h)).trans (deg_ofHeightOneSpectrum K
+        (span_gen h))
+    have formula := AlgebraicCurve.RationalFunctionField.WFj.single_add_single_apply_eq_ord
+      (placeInfty_ne_ofHeightOneSpectrum K) irr u
+    rw [point, ← degree] at formula
+    exact formula.symm
+  · have inf := (eq_ofHeightOneSpectrum_or_eq_placeInfty v).resolve_left h
+    rw [gen_of_not_isFinite h, map_one, Place.ord_one, inf, deg_placeInfty, Nat.cast_one,
+      ← Finsupp.single_add, add_neg_cancel, Finsupp.single_zero, FunLike.coe_zero, Pi.zero_apply]
 
 open Classical in
 theorem ord_gen_of_isFinite {u : Place K (RatFunc K)} (hu : IsFinite u) (v : Place K (RatFunc K)) :
     u.ord (algebraMap K[X] (RatFunc K) (gen v)) = if v = u then 1 else 0 := by
   classical
-  by_cases hvu : v = u
-  · subst hvu
-    rw [ite_eq_left rfl]
-    have h := ord_ofHeightOneSpectrum_of_span (spec hu) (gen_ne_zero v) (span_gen hu)
-    rwa [← eq_ofHeightOneSpectrum_spec hu] at h
-  rw [ite_eq_right hvu]
-  by_cases hv : IsFinite v
-  · by_contra hne
-    rw [eq_ofHeightOneSpectrum_spec hu] at hne
-    have hmem : gen v ∈ (spec hu).asIdeal :=
-      (Place.ord_ofHeightOneSpectrum_ne_zero_iff (K := K) (F := RatFunc K) (spec hu)
-        (gen_ne_zero v)).mp hne
-    have hle : (spec hv).asIdeal ≤ (spec hu).asIdeal := by
-      rw [span_gen hv, Ideal.span_singleton_le_iff_mem]
-      exact hmem
-    have heq : (spec hv).asIdeal = (spec hu).asIdeal :=
-      (spec hv).isMaximal.eq_of_le (spec hu).isPrime.ne_top hle
-    exact hvu (by rw [eq_ofHeightOneSpectrum_spec hv, eq_ofHeightOneSpectrum_spec hu,
-      HeightOneSpectrum.ext heq])
-  · rw [gen_of_not_isFinite hv, map_one, Place.ord_one]
+  have ne : u ≠ placeInfty K := by
+    intro eq
+    exact placeInfty_ne_ofHeightOneSpectrum K (spec hu)
+      (eq.symm.trans (eq_ofHeightOneSpectrum_spec hu))
+  rw [divisorEquation, add_apply, Finsupp.single_eq_of_ne ne, add_zero,
+    Finsupp.single_apply, eq_comm (a := u) (b := v)]
 
 open Classical in
 theorem ord_gen_of_not_isFinite {u : Place K (RatFunc K)} (hu : ¬ IsFinite u)
     (v : Place K (RatFunc K)) :
     u.ord (algebraMap K[X] (RatFunc K) (gen v)) = -(v.deg : ℤ) + if v = u then 1 else 0 := by
   classical
-  have hu' : ∀ w : HeightOneSpectrum K[X], u ≠ Place.ofHeightOneSpectrum w :=
-    fun w h => hu ⟨w, h⟩
-  by_cases hv : IsFinite v
-  · have hvu : v ≠ u := fun h => hu (h ▸ hv)
-    rw [ite_eq_right hvu, add_zero,
-      ord_eq_neg_intDegree_of_forall_ne_ofHeightOneSpectrum u hu' (algebraMap_gen_ne_zero v),
-      RatFunc.intDegree_polynomial]
-    conv_rhs => rw [eq_ofHeightOneSpectrum_spec hv, deg_ofHeightOneSpectrum K (span_gen hv)]
-  · have hv' : ∀ w : HeightOneSpectrum K[X], v ≠ Place.ofHeightOneSpectrum w :=
-      fun w h => hv ⟨w, h⟩
-    have hvu : v = u := subsingleton_setOf_forall_ne_ofHeightOneSpectrum hv' hu'
-    rw [ite_eq_left hvu, gen_of_not_isFinite hv, map_one, Place.ord_one,
-      deg_eq_one_of_forall_ne_ofHeightOneSpectrum v hv']
-    norm_num
+  have inf := (eq_ofHeightOneSpectrum_or_eq_placeInfty u).resolve_left hu
+  rw [divisorEquation, add_apply, ← inf, Finsupp.single_eq_same, add_comm,
+    Finsupp.single_apply, eq_comm (a := u) (b := v)]
 
-/-- The rational-function factor obtained by raising the place generator to its divisor
-coefficient. -/
+/-- Signed powers of the monic point equations. -/
 def genFactor (D : Divisor K (RatFunc K)) (v : Place K (RatFunc K)) : RatFunc K :=
-  algebraMap K[X] (RatFunc K) (gen v) ^ (D v)
+  (algebraMap K[X] (RatFunc K) (gen v)) ^ D v
 
 theorem genFactor_ne_zero (D : Divisor K (RatFunc K)) (v : Place K (RatFunc K)) :
-    genFactor D v ≠ 0 :=
-  zpow_ne_zero _ (algebraMap_gen_ne_zero v)
+    genFactor D v ≠ 0 := zpow_ne_zero _ (algebraMap_gen_ne_zero v)
+
+theorem principalCorrection [DecidableEq (RatFunc K)] (D : Divisor K (RatFunc K)) :
+    D - Finsupp.single (placeInfty K) (Divisor.degree D) ∈ Divisor.principal := by
+  classical
+  refine Finsupp.induction_linear D ?_ ?_ ?_
+  · rw [map_zero, Finsupp.single_zero, sub_zero]
+    exact Divisor.principal.zero_mem
+  · intro A B hA hB
+    rw [map_add, Finsupp.single_add, add_sub_add_comm]
+    exact Divisor.principal.add_mem hA hB
+  intro v n
+  refine Divisor.mem_principal.mpr ⟨_, zpow_ne_zero n (algebraMap_gen_ne_zero v), fun u => ?_⟩
+  rw [sub_apply, Divisor.degree_single, u.ord_zpow, divisorEquation, add_apply]
+  simp only [Finsupp.single_apply]
+  split_ifs <;> ring
 
 theorem isPrincipal_of_degree_eq_zero' (D : Divisor K (RatFunc K)) (hD : Divisor.degree D = 0) :
     D.IsPrincipal := by
   classical
-  refine ⟨∏ v ∈ D.support, genFactor D v,
-    Finset.prod_ne_zero_iff.mpr fun v _ => genFactor_ne_zero D v, fun u => ?_⟩
-  rw [ord_prod u _ _ fun v _ => genFactor_ne_zero D v]
-  have hfactor : ∀ v : Place K (RatFunc K),
-      u.ord (genFactor D v) = D v * u.ord (algebraMap K[X] (RatFunc K) (gen v)) := by
-    intro v
-    rw [genFactor, u.ord_zpow]
-  have hdeg : ∑ v ∈ D.support, D v * (v.deg : ℤ) = 0 := by
-    rw [← Divisor.degree_eq_sum D, hD]
-  by_cases hu : IsFinite u
-  · have hcong : ∀ v ∈ D.support, u.ord (genFactor D v) = if v = u then D u else 0 := by
-      intro v _
-      rw [hfactor v, ord_gen_of_isFinite hu v]
-      by_cases hvu : v = u
-      · rw [ite_eq_left hvu, ite_eq_left hvu, hvu, mul_one]
-      · rw [ite_eq_right hvu, ite_eq_right hvu, mul_zero]
-    rw [Finset.sum_congr rfl hcong, Finset.sum_ite_eq']
-    by_cases hmem : u ∈ D.support
-    · rw [ite_eq_left hmem]
-    · rw [ite_eq_right hmem, Finsupp.notMem_support_iff.mp hmem]
-  · have hcong : ∀ v ∈ D.support, u.ord (genFactor D v)
-        = -(D v * (v.deg : ℤ)) + (if v = u then D v else 0) := by
-      intro v _
-      rw [hfactor v, ord_gen_of_not_isFinite hu v]
-      by_cases hv : v = u
-      · rw [ite_eq_left hv, ite_eq_left hv]; ring
-      · rw [ite_eq_right hv, ite_eq_right hv]; ring
-    rw [Finset.sum_congr rfl hcong, Finset.sum_add_distrib, Finset.sum_neg_distrib, hdeg,
-      neg_zero, zero_add, Finset.sum_ite_eq']
-    by_cases hmem : u ∈ D.support
-    · rw [ite_eq_left hmem]
-    · rw [ite_eq_right hmem, Finsupp.notMem_support_iff.mp hmem]
+  have h := principalCorrection D
+  rw [hD, Finsupp.single_zero, sub_zero] at h
+  exact Divisor.mem_principal.mp h
 
 end AlgebraicCurve.RationalFunctionField.W2B
 

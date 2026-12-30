@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -69,7 +69,7 @@ private theorem exists_identityChart_geometric_repointing
     {K F Ω Λ : Type} [Field K] [CharZero K] [IsAlgClosed K] [Field F] [Algebra K F]
     [Field Ω] [Field Λ] (M : CurveModel K F) {V : Scheme} [IsIntegral V] [CompactSpace V]
     (j : V ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j) :
-    let coord := (j.functionFieldMap hj).comp M.ffEquiv.toRingHom
+    let coord := (j.denseFieldMap hj).comp M.ffEquiv.toRingHom
     let : Algebra F V.functionField := coord.toAlgebra
     ∀ [Algebra V.functionField Ω] [Algebra V.functionField Λ],
     let : Algebra F Ω := ((algebraMap V.functionField Ω).comp coord).toAlgebra
@@ -223,7 +223,7 @@ private theorem exists_chart_geometric_path
     (j : V ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra V.functionField Ω] [Algebra V.functionField Λ]
     [IsAlgClosure V.functionField Ω] [IsAlgClosure V.functionField Λ] :
-  let coord := (j.functionFieldMap hj).comp M.ffEquiv.toRingHom
+  let coord := (j.denseFieldMap hj).comp M.ffEquiv.toRingHom
   let coordinate := M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion
   let : Algebra F V.functionField := coord.toAlgebra
   let : Algebra F Ω := ((algebraMap V.functionField Ω).comp coord).toAlgebra
@@ -327,18 +327,6 @@ theorem exists_rationalConfiguration_marked_ambient_repointing
   let sepVΛ : IsSepClosure V.functionField Λ := inferInstance
   let tfΩ : Module.IsTorsionFree V.functionField Ω := DivisionSemiring.to_moduleIsTorsionFree
   let tfΛ : Module.IsTorsionFree V.functionField Λ := DivisionSemiring.to_moduleIsTorsionFree
-  let aO : ∀ v : M.openBoundaryPlaces j, Algebra v.val.toValuationSubring Ω :=
-    fun v => Algebra.ofSubsemiring v.val.toValuationSubring
-  let aL : ∀ v : M.openBoundaryPlaces j, Algebra v.val.toValuationSubring Λ :=
-    fun v => Algebra.ofSubsemiring v.val.toValuationSubring
-  let tO : ∀ v : M.openBoundaryPlaces j, IsScalarTower v.val.toValuationSubring (RatFunc κ) Ω :=
-    fun _ => IsScalarTower.of_algebraMap_eq' rfl
-  let tL : ∀ v : M.openBoundaryPlaces j, IsScalarTower v.val.toValuationSubring (RatFunc κ) Λ :=
-    fun _ => IsScalarTower.of_algebraMap_eq' rfl
-  let cO : ∀ v : M.openBoundaryPlaces j, IsScalarTower κ v.val.toValuationSubring Ω :=
-    fun v => IsScalarTower.to₁₂₄ κ v.val.toValuationSubring (RatFunc κ) Ω
-  let cL : ∀ v : M.openBoundaryPlaces j, IsScalarTower κ v.val.toValuationSubring Λ :=
-    fun v => IsScalarTower.to₁₂₄ κ v.val.toValuationSubring (RatFunc κ) Λ
   let Q := M.boundaryNormalizationPrimes (Ω := Ω) j
   let R := M.boundaryNormalizationPrimes (Ω := Λ) j
   let maxQ : ∀ v, (Q v).IsMaximal := M.boundaryNormalizationPrimes_isMaximal (Ω := Ω) j
@@ -348,7 +336,7 @@ theorem exists_rationalConfiguration_marked_ambient_repointing
   let hRepoint := exists_chart_geometric_path (Ω := Ω) (Λ := Λ) M j hj
   let a₀ := hRepoint.choose
   let a : Λ ≃ₐ[κ] Ω :=
-    AlgEquiv.ofRingEquiv (f := a₀.toRingEquiv) (fun c => a₀.commutes c)
+    AlgEquiv.ofCommutes (e := a₀.toRingEquiv) (fun c => a₀.commutes c)
   let hpt₀ := hRepoint.choose_spec.choose
   have hInertia := hRepoint.choose_spec.choose_spec
   let x := V.genericExtensionMorphism Ω

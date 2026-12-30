@@ -132,7 +132,7 @@ theorem pullbackDivisor_trans (m : Modulus k K) :
   apply Finsupp.ext
   intro w
   have hplace : (w.restrict L).restrict K = w.restrict K :=
-    restrict_restrict (F := K) (E := L) w
+    Place.restrict_restrict_eq_restrict (F := K) (E := L) w
   have he : w.ramificationIndex K = w.ramificationIndex L *
       (w.restrict L).ramificationIndex K :=
     Place.ramificationIndex_eq_mul_ramificationIndex_restrict (F := K) (E := L) w

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -77,7 +77,7 @@ theorem exists_semilinearInvariantsAlgEquiv_of_split
       right_inv := fun y ↦ Subtype.ext (s.apply_symm_apply y.val)
       map_mul' := fun x y ↦ Subtype.ext (map_mul s x.val y.val)
       map_add' := fun x y ↦ Subtype.ext (map_add s x.val y.val)
-      commutes' := fun r ↦ Subtype.ext (sR.commutes r) }
+      map_smul' := fun r x ↦ Subtype.ext (map_smul sR r x.val) }
   exact ⟨e, fun _ ↦ rfl⟩
 
 end EtaleFundamentalGroups.Kummer

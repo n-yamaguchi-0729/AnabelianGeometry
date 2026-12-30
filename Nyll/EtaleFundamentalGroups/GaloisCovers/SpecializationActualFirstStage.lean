@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -110,7 +110,7 @@ theorem restrictPreimage_ker_le_sigmaResidual_of_coverBaseChange
   intro a ha
   have hMap := map_proCResidualCore_le_of_continuousMonoidHom
     (FiniteGroupClass.sigmaGroup_fullFormation sigma).hereditary
-    (ContinuousMonoidHom.toContinuousMonoidHom A)
+    (ContinuousMonoidHom.ofClass A)
   exact hMap ⟨a, hCover M.targetCover M.hom _ hP M.geometricPoint ha, rfl⟩
 
 /-- The abelian pro-Sigma kernel of the actual first-stage cover is enough
@@ -135,7 +135,7 @@ theorem restrictPreimage_ker_le_abelianProSigmaResidual_of_coverBaseChange
   apply restrictPreimage_ker_le_of_pullbackModel g x U M
   intro a ha
   exact AbelianProSigmaQuotient.map_kernel_le sigma
-    (ContinuousMonoidHom.toContinuousMonoidHom A)
+    (ContinuousMonoidHom.ofClass A)
     ⟨a, hCover M.targetCover M.hom _ hP M.geometricPoint ha, rfl⟩
 
 end AlgebraicGeometry.FiniteEtale

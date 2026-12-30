@@ -25,6 +25,8 @@ particular, a finite constant kernel makes the fiber finite locally constant.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite EtaleCohomology
@@ -38,14 +40,14 @@ variable {X : Scheme.{u}} (S : ShortComplex (Sheaf X.smallEtaleTopology AddCommG
 
 /-- The original étale object receives the structural map of an object over its source. -/
 abbrev toEtaleObject (Y : X.Etale) (V : Y.left.Etale) :
-    (etalePostcompose Y.hom).obj V ⟶ Y :=
+    (smallEtaleCompose Y.hom).obj V ⟶ Y :=
   MorphismProperty.Over.homMk V.hom rfl
 
 /-- Restrict a chosen lift along an étale object over its source. -/
 def restrictedLift (Y : X.Etale)
     (e : {b : S.X₂.obj.obj (op Y) // S.g.hom.app (op Y) b = t.app (op Y) PUnit.unit})
     (V : Y.left.Etaleᵒᵖ) :
-    {b : S.X₂.obj.obj ((etalePostcompose Y.hom).op.obj V) //
+    {b : S.X₂.obj.obj ((smallEtaleCompose Y.hom).op.obj V) //
       S.g.hom.app _ b = t.app _ PUnit.unit} := by
   let k := toEtaleObject Y V.unop
   refine ⟨S.X₂.obj.map k.op e.val, ?_⟩
@@ -59,7 +61,7 @@ def restrictedLift (Y : X.Etale)
 lemma restrictedLift_naturality (Y : X.Etale)
     (e : {b : S.X₂.obj.obj (op Y) // S.g.hom.app (op Y) b = t.app (op Y) PUnit.unit})
     {V W : Y.left.Etaleᵒᵖ} (k : V ⟶ W) :
-    S.X₂.obj.map ((etalePostcompose Y.hom).op.map k) (restrictedLift S t Y e V).val =
+    S.X₂.obj.map ((smallEtaleCompose Y.hom).op.map k) (restrictedLift S t Y e V).val =
       (restrictedLift S t Y e W).val := by
   change S.X₂.obj.map _ (S.X₂.obj.map _ e.val) = S.X₂.obj.map _ e.val
   rw [← ConcreteCategory.comp_apply, ← S.X₂.obj.map_comp]
@@ -83,7 +85,7 @@ def translationHom (Y : X.Etale)
           rw [map_add]
           have hz := ConcreteCategory.congr_hom
             (congrArg (fun k : S.X₁ ⟶ S.X₃ => k.hom.app
-              ((etalePostcompose Y.hom).op.obj V)) S.zero) a
+              ((smallEtaleCompose Y.hom).op.obj V)) S.zero) a
           change S.g.hom.app _ (S.f.hom.app _ a) = 0 at hz
           rw [hz, zero_add]
           exact (restrictedLift S t Y e V).property⟩)
@@ -96,7 +98,7 @@ def translationHom (Y : X.Etale)
         rw [map_add, restrictedLift_naturality]
         exact congrArg (fun b => b + (restrictedLift S t Y e W).val)
           (ConcreteCategory.congr_hom
-            (S.f.hom.naturality ((etalePostcompose Y.hom).op.map k)) a) }
+            (S.f.hom.naturality ((smallEtaleCompose Y.hom).op.map k)) a) }
 
 /-- A lift on an étale object identifies the restricted kernel and fiber. -/
 def extensionFiberRestrictionIso (hS : S.ShortExact) (Y : X.Etale)
@@ -124,14 +126,15 @@ theorem extensionFiber_exists_lift_cover (hS : S.ShortExact) :
         (op (MorphismProperty.Over.mk ⊤ (𝒰.f a) (𝒰.map_prop a))),
         S.g.hom.app _ e = t.app _ PUnit.unit := by
   classical
-  let W := etaleBaseObject X
+  let W := Scheme.Etale.mk (𝟙 X)
   have hlocal : ∀ x : X, ∃ (Y : X.Etale) (y : Y.left)
       (e : S.X₂.obj.obj (op Y)), Y.hom y = x ∧
         S.g.hom.app (op Y) e = t.app (op Y) PUnit.unit := by
     intro x
     obtain ⟨Y, g, y, hg, hy⟩ := exists_etale_neighborhood_in_sieve
       (Presheaf.imageSieve S.g.hom (t.app (op W) PUnit.unit))
-      (extensionFiber_locally_nonempty S t hS (op W)) x
+      (Stacks.Cohomology.Torsors.shortExact_locallySurjective S hS (op W)
+        (t.app (op W) PUnit.unit)) x
     obtain ⟨e, he⟩ := hg
     refine ⟨Y, y, e, ?_, ?_⟩
     · have hw : g.left ≫ W.hom = Y.hom := g.w

@@ -10,7 +10,7 @@ public import Nyll.JacobianVarieties.Kummer.ActualGenericWeilComparison
 public import Nyll.AlgebraicCurves.Models.Kummer.SemilinearGenericCharacter
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianUnitMonodromy
 public import Nyll.JacobianVarieties.WeilPairing.PrimeToCharacteristicNondegeneracy
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPairSemilinearSmul
+public import Nyll.JacobianVarieties.WeilPairing.Divisorial
 public import Nyll.GaloisCohomology.Kummer.Concrete.SemilinearConjugation
 public import Nyll.ProCGroups.Abelian.FullTateModule
 
@@ -66,12 +66,12 @@ theorem actual_abelJacobi_generic_monodromy_semilinear
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (M : CurveModel Ω F) (eC : M.C ≅ pullback M₀.toBase (specMap K Ω))
     (heC : eC.hom ≫ pullback.snd M₀.toBase (specMap K Ω) = M.toBase)
     (hsq : ∀ (U : M₀.C.Opens) [Nonempty (Scheme.Opens.toScheme U)]
@@ -93,15 +93,15 @@ theorem actual_abelJacobi_generic_monodromy_semilinear
     ∀ (e₀ : Pic0 K F₀ ≃+ G.AlgPoints hc K)
       (τn : Pic0.torsion K F₀ (n : ℕ) ≃+
         ProCGroups.torsionLevel (G.AlgPoints hc K) n),
-      (∀ t, (τn t).1 = e₀ t.1) →
+      (∀ t, (τn t).val = e₀ t.val) →
       (∀ v : SchemeHomOver (𝟙 (Spec (.of K))) M₀.toBase,
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).1 = v.1 ≫ aj.1) →
-    ∀ (b : FiniteEtale.fiber (η ≫ q ≫ aj.1) ≅
-        FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
-      (_z : (FiniteEtale.fiber (η ≫ q ≫ aj.1)).obj
+          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).val = v.val ≫ aj.val) →
+    ∀ (b : FiniteEtale.fiber (η ≫ q ≫ aj.val) ≅
+        FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
+      (_z : (FiniteEtale.fiber (η ≫ q ≫ aj.val)).obj
         (RelativeGroupLaw.UnitMultiplication.cover G hc ⟨n, hn⟩))
       (g : SemilinearAut K F₀) (φ : M₀.C.functionField ≃+* M₀.C.functionField)
       (_hφ : ∀ r : F₀, φ (M₀.ffEquiv r) = M₀.ffEquiv (SemilinearAut.toRingAut g r))
@@ -110,11 +110,11 @@ theorem actual_abelJacobi_generic_monodromy_semilinear
         a (algebraMap M₀.C.functionField Ω r) = algebraMap M₀.C.functionField Ω (φ r))
       (σ : Ω ≃ₐ[M₀.C.functionField] Ω),
       τn.symm (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
-        (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+        (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
           (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω)
             (KummerTheory.semilinearGaloisConjugate φ a ha σ))))) =
         g • τn.symm (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
-          (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+          (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
             (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) σ)))) := by
   intro G hc η q e₀ τn hτn hpoint b z g φ hφ a ha σ
   have : Algebra.EssFiniteType K F₀ := DictGlue.essFiniteType_of_curveModel M₀
@@ -125,7 +125,7 @@ theorem actual_abelJacobi_generic_monodromy_semilinear
       (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ)
   let t := fun ρ : Ω ≃ₐ[M₀.C.functionField] Ω =>
     τn.symm (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
-      (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+      (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
         (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ))))
   have hpair (x : Pic0.torsion K F₀ n) (ρ : Ω ≃ₐ[M₀.C.functionField] Ω) :
       w.pair x (t ρ) =

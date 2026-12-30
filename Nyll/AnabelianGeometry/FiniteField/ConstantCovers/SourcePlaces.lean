@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ section NativeConstantSourceRay
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
   (E F : IntermediateField k κ) [FiniteDimensional k E] [FiniteDimensional k F]
@@ -216,7 +216,7 @@ theorem constantCoverSource_coefficientTower :
     let _ : Algebra E F := (IntermediateField.inclusion hEF).toRingHom.toAlgebra
     let _ : Algebra E KE := (baseToFunctionField (jE ≫ cE)).toAlgebra
     let _ : Algebra F KF := (baseToFunctionField (jF ≫ cF)).toAlgebra
-    let _ : Algebra KE KF := ((r).functionFieldMap (rDense)).toAlgebra
+    let _ : Algebra KE KF := ((r).denseFieldMap (rDense)).toAlgebra
     let _ : Algebra E KF := ((algebraMap F KF).comp (algebraMap E F)).toAlgebra
     IsScalarTower E KE KF := by
   intro constantAlgebra sourceAlgebra targetAlgebra fieldAlgebra groundAlgebra
@@ -233,7 +233,7 @@ omit [Finite k] [FiniteDimensional k E] [FiniteDimensional k F] [IsIntegral C]
 smaller covering field and its literal enlarged constants. -/
 theorem constantCoverSource_adjoin_constants :
     let _ : Algebra F KF := (baseToFunctionField (jF ≫ cF)).toAlgebra
-    let _ : Algebra KE KF := ((r).functionFieldMap (rDense)).toAlgebra
+    let _ : Algebra KE KF := ((r).denseFieldMap (rDense)).toAlgebra
     IntermediateField.adjoin F (Set.range (algebraMap KE KF)) = ⊤ := by
   intro targetAlgebra fieldAlgebra
   let : Algebra E F := (IntermediateField.inclusion hEF).toRingHom.toAlgebra
@@ -252,7 +252,7 @@ theorem constantCoverSource_boundaryModulus :
     let _ : Algebra E F := (IntermediateField.inclusion hEF).toRingHom.toAlgebra
     let _ : Algebra E KE := (baseToFunctionField (jE ≫ cE)).toAlgebra
     let _ : Algebra F KF := (baseToFunctionField (jF ≫ cF)).toAlgebra
-    let _ : Algebra KE KF := ((r).functionFieldMap (rDense)).toAlgebra
+    let _ : Algebra KE KF := ((r).denseFieldMap (rDense)).toAlgebra
     let _ : Algebra E KF := ((algebraMap F KF).comp (algebraMap E F)).toAlgebra
     let _ : IsScalarTower E F KF := IsScalarTower.of_algebraMap_eq' rfl
     let _ : IsScalarTower E KE KF :=
@@ -293,7 +293,7 @@ theorem constantCoverSource_existsUnique_rationalPlace_above :
     let _ : Algebra E F := (IntermediateField.inclusion hEF).toRingHom.toAlgebra
     let _ : Algebra E KE := (baseToFunctionField (jE ≫ cE)).toAlgebra
     let _ : Algebra F KF := (baseToFunctionField (jF ≫ cF)).toAlgebra
-    let _ : Algebra KE KF := ((r).functionFieldMap (rDense)).toAlgebra
+    let _ : Algebra KE KF := ((r).denseFieldMap (rDense)).toAlgebra
     let _ : Algebra E KF := ((algebraMap F KF).comp (algebraMap E F)).toAlgebra
     have _ : IsScalarTower E F KF := IsScalarTower.of_algebraMap_eq' rfl
     have _ : IsScalarTower E KE KF :=
@@ -322,9 +322,9 @@ theorem constantCoverSource_existsUnique_rationalPlace_above :
       rDense
   have : GeometricallyConnected (jE ≫ cE) := by
     rw [constantBaseChangeOpen_structure]
-    exact MorphismProperty.of_isPullback (P := @GeometricallyConnected)
-      (IsPullback.of_hasPullback (Spec.algebraMap k E) (j ≫ c)).flip
-      (show GeometricallyConnected (j ≫ c) from inferInstance)
+    exact MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom (j ≫ c) inferInstance
   have : GeometricallyIntegral (jE ≫ cE) :=
     Smooth.geometricallyIntegral_of_geometricallyConnected (jE ≫ cE)
   let pE := (ZE).fromSpecStalk (genericPoint ZE)

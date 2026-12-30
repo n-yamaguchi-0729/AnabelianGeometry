@@ -77,6 +77,8 @@ theorem exists_descendedOpen_tate_inertia_representatives
   have hE : (i ≫ aE) ≫ jE = s := (Category.assoc _ _ _).trans
     (congrArg (i ≫ ·) (properFamilyFiberMap_snd c j a ha bRE))
   let q := coefficientModelMapOver (K := K) s (i ≫ aE) hE
+  have : ConnectedSpace (pullback bEK jE : Scheme) :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (pullback.fst bEK jE)
   let t : fiber (x ≫ q) ≅ fiber UnitZ := (nonempty_fiber_iso _ _).some
   have haK := coefficientModelMapOver_comp_descendedOpenAbelJacobi c j a ha i h
   exact exists_originalPrimePowerTateHom_direct_inertia_of_tower_conjugateLabel

@@ -44,7 +44,7 @@ theorem exists_retainedCoverCuspBoundaryOrbitEquiv
     (j : U ⟶ M.C) [IsOpenImmersion j] [QuasiCompact j] [QuasiSeparated j]
     (hj : DenseRange j)
     (hf : algebraMap U.functionField U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (Q : ∀ s : M.openBoundaryPlaces j,
       Ideal (normalizationCommAlgCat s.val.toValuationSubring Ω))
     [∀ s, (Q s).IsMaximal]

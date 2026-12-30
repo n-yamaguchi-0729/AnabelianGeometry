@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,8 +11,8 @@ public import Nyll.AnabelianGeometry.WeightFiltration.SeparableGenericPointAlgeb
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.TameOriginalBoundaryChart
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.TameOriginalBoundaryPlaces
 public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
-public import Nyll.EtaleFundamentalGroups.Pi1.GeometricFiber.FieldPoints
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldPointAction
 public import Nyll.SchemeTheory.Normalization.FiniteSeparable
 public import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
 public import Mathlib.Algebra.Algebra.Defs

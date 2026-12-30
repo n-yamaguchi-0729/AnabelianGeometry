@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,7 +22,7 @@ open AnabelianGeometry.ProjectiveLine
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra Classical.propDecidable
 namespace AnabelianGeometry.WeightFiltration
 
-theorem namedSquare_actual_matched_models_reconstruct_same_punctures
+variable
     (k E κ : Type) [Field k] [CharZero k] [Field.FG k] [Field E] [CharZero E] [Field.FG E]
     [Field κ] [CharZero κ] [IsAlgClosed κ]
     [Algebra k κ] [Algebra E κ] [Algebra k E] [IsScalarTower k E κ]
@@ -31,6 +31,8 @@ theorem namedSquare_actual_matched_models_reconstruct_same_punctures
     (sS sT : Finset (Projectivization k (k × k)))
     (tS tT : Finset (Projectivization E (E × E)))
     (hsT : 3 ≤ sT.card) (htS : 3 ≤ tS.card) (htT : 3 ≤ tT.card)
+
+variable
     [IsNormalIntegral (originalFieldGeometricScheme k κ sS)]
     [IsLocallyNoetherian (originalFieldGeometricScheme k κ sS)]
     [ConnectedSpace (originalFieldGeometricScheme k κ sS)]
@@ -60,11 +62,13 @@ theorem namedSquare_actual_matched_models_reconstruct_same_punctures
         WS.left.functionField :=
         finiteEtaleFunctionFieldAlgebra WS
       ∀ z : RatFunc κ,
-        JS.hom.functionFieldMap JS.hom.homeomorph.surjective.denseRange
+        JS.hom.denseFieldMap JS.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ tS (ratFuncPairSquareHom eS z)) =
           algebraMap (originalFieldGeometricScheme k κ sS).functionField
             WS.left.functionField
             (rationalConfigurationGeometricFunctionFieldEquiv k κ sS z))
+
+variable
     [IsNormalIntegral (originalFieldGeometricScheme k κ sT)]
     [IsLocallyNoetherian (originalFieldGeometricScheme k κ sT)]
     [ConnectedSpace (originalFieldGeometricScheme k κ sT)]
@@ -94,11 +98,15 @@ theorem namedSquare_actual_matched_models_reconstruct_same_punctures
         WT.left.functionField :=
         finiteEtaleFunctionFieldAlgebra WT
       ∀ z : RatFunc κ,
-        JT.hom.functionFieldMap JT.hom.homeomorph.surjective.denseRange
+        JT.hom.denseFieldMap JT.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ tT (ratFuncPairSquareHom eT z)) =
           algebraMap (originalFieldGeometricScheme k κ sT).functionField
             WT.left.functionField
             (rationalConfigurationGeometricFunctionFieldEquiv k κ sT z))
+
+omit [Field.FG k] in
+include hsT htS htT wS hJS hplacesS hboundaryS hfieldS wT hJT hplacesT hboundaryT hfieldT in
+theorem namedSquare_actual_matched_models_reconstruct_same_punctures
     (pSE : (projectiveLineRatFuncModel E).C ⟶ (projectiveLineRatFuncModel E).C)
     (eSE : RatFunc E ≃ₐ[E] RatFunc E)
     (hcoeffS : pS ≫ map E κ 1 = map E κ 1 ≫ pSE)

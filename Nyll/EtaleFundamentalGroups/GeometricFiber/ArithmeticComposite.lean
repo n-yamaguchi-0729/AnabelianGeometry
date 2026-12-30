@@ -78,6 +78,6 @@ theorem arithmeticFundamentalGroupHom_constantField_comp_eq_one
   change fundamentalGroupHom f (xi ≫ Limits.pullback.snd _ f)
     (fundamentalGroupHom (Limits.pullback.snd _ f) xi a) = 1 at hc
   simp only [arithmeticFundamentalGroupHom, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    hc, map_one, ContinuousMonoidHom.coe_one, Pi.one_apply]
+    hc, map_one, FunLike.coe_one, Pi.one_apply]
 
 end AlgebraicGeometry.FiniteEtale

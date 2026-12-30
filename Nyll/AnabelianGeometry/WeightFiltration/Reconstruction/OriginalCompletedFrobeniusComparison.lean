@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -119,8 +119,8 @@ theorem nonempty_originalCompletedFrobeniusComparison_of_transport
     (hA : ∀ z : M[∆],
       geometricMixedArithmeticKernelEquiv k K f x sigma (D z) =
         MulAut.conjNormal aη (geometricMixedArithmeticKernelEquiv k K f x sigma z)) :
-    let F := fRaw.comp (ContinuousMonoidHom.toContinuousMonoidHom B.symm)
-    let S := sp.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm)
+    let F := fRaw.comp (ContinuousMonoidHom.ofClass B.symm)
+    let S := sp.comp (ContinuousMonoidHom.ofClass E.symm)
     let J := (MixedAbelianProSigma.congr sigma geometric).trans
       (arithmeticGeometricKernelEquiv sigma q)
     (∀ z : ∆, primaryQuotientMap p F (AbelianProPQuotient.mk p ∆ z) = 1 ↔

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -97,7 +97,9 @@ theorem lid_map_counit_id (z : F ⊗[R] F) (a : G) :
       (Algebra.TensorProduct.map (identityEval R G) (AlgHom.id R F) z) a =
         tensorCoeffs R G z a 1 := by
   induction z using TensorProduct.inductionOn with
-  | tmul f g => simp [identityEval]
+  | tmul f g => simp only [identityEval, Algebra.TensorProduct.map_tmul, Pi.evalAlgHom_apply,
+      AlgHom.coe_id, id_eq, Algebra.TensorProduct.lid_tmul, Pi.smul_apply, smul_eq_mul,
+      tensorCoeffs_tmul]
   | add z₁ z₂ h₁ h₂ => simp only [map_add, Pi.add_apply, h₁, h₂]
 
 theorem rid_map_id_counit (z : F ⊗[R] F) (a : G) :
@@ -105,7 +107,9 @@ theorem rid_map_id_counit (z : F ⊗[R] F) (a : G) :
       (Algebra.TensorProduct.map (AlgHom.id R F) (identityEval R G) z) a =
         tensorCoeffs R G z 1 a := by
   induction z using TensorProduct.inductionOn with
-  | tmul f g => simp [identityEval, mul_comm]
+  | tmul f g => simp only [identityEval, Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq,
+      Pi.evalAlgHom_apply, Algebra.TensorProduct.rid_tmul, Pi.smul_apply, smul_eq_mul, mul_comm,
+      tensorCoeffs_tmul]
   | add z₁ z₂ h₁ h₂ => simp only [map_add, Pi.add_apply, h₁, h₂]
 
 /-- The functions on a finite monoid form a bialgebra by pulling back
@@ -154,7 +158,8 @@ theorem lift_evalHom_evalHom (z : F ⊗[R] F) (a b : G) :
     Algebra.TensorProduct.lift (evalHom (S := S) R G a) (evalHom (S := S) R G b)
       (fun _ _ => Commute.all _ _) z = algebraMap R S (tensorCoeffs R G z b a) := by
   induction z using TensorProduct.inductionOn with
-  | tmul f g => simp [evalHom]
+  | tmul f g => simp only [evalHom, lift_tmul, AlgHom.coe_comp, Function.comp_apply,
+      Pi.evalAlgHom_apply, Algebra.ofId_apply, tensorCoeffs_tmul, map_mul]
   | add z₁ z₂ h₁ h₂ => simp only [map_add, Pi.add_apply, h₁, h₂]
 
 /-- Evaluations on the constant group multiply by the convolution law. -/
@@ -193,14 +198,16 @@ theorem lift_invertPullback_id (z : F ⊗[R] F) (a : G) :
     Algebra.TensorProduct.lift (invertPullback R G) (AlgHom.id R F)
       (fun _ _ => Commute.all _ _) z a = tensorCoeffs R G z a a⁻¹ := by
   induction z using TensorProduct.inductionOn with
-  | tmul f g => simp [invertPullback]
+  | tmul f g => simp only [invertPullback, lift_tmul, AlgHom.coe_id, id_eq, Pi.mul_apply,
+      AlgHom.pi_apply, Pi.evalAlgHom_apply, tensorCoeffs_tmul]
   | add z₁ z₂ h₁ h₂ => simp only [map_add, Pi.add_apply, h₁, h₂]
 
 theorem lift_id_invertPullback (z : F ⊗[R] F) (a : G) :
     Algebra.TensorProduct.lift (AlgHom.id R F) (invertPullback R G)
       (fun _ _ => Commute.all _ _) z a = tensorCoeffs R G z a⁻¹ a := by
   induction z using TensorProduct.inductionOn with
-  | tmul f g => simp [invertPullback]
+  | tmul f g => simp only [invertPullback, lift_tmul, AlgHom.coe_id, id_eq, Pi.mul_apply,
+      AlgHom.pi_apply, Pi.evalAlgHom_apply, tensorCoeffs_tmul]
   | add z₁ z₂ h₁ h₂ => simp only [map_add, Pi.add_apply, h₁, h₂]
 
 /-- Inversion supplies the antipode on the coordinate bialgebra

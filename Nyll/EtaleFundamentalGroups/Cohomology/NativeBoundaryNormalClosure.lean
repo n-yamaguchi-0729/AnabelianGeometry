@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.NativeBoundaryFillingInertia
 
@@ -22,6 +24,8 @@ abelian quotient and retains the entire wild inertia subgroup.
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 open EtaleFundamentalGroups.CartierBoundary AlgebraicGeometry.CartierBoundary
@@ -36,7 +40,7 @@ def geometricSourceHom {U T : Scheme.{u}} {Ω Ξ : Type u} [Field Ω] [Field Ξ]
     (j : T ⟶ U) (xi : Spec (.of Ω) ⟶ T)
     (point : Spec (.of Ξ) ⟶ U) (t : fiber (xi ≫ j) ≅ fiber point) :
     π₁ᵉᵗ(xi) →ₜ* π₁ᵉᵗ(point) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
     (fundamentalGroupHom j xi)
 
 private theorem conjAut_eqToIso_point_eq {Ω : Type u} [Field Ω] {S : Scheme.{u}}
@@ -58,9 +62,9 @@ theorem exists_path_geometricSourceHom_range_eq_of_iso
       (geometricSourceHom j xi point t).toMonoidHom.range =
         (geometricSourceHom j' xi' point t').toMonoidHom.range := by
   subst j'
-  let E : FiniteEtale T ≌ FiniteEtale T' :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ e.symm
-  have : (pullback e.hom).IsEquivalence := E.isEquivalence_functor
+  have : (pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let eπ := fundamentalGroupEquivOfPullbackEquivalence e.hom xi'
   obtain ⟨s⟩ := nonempty_fiber_iso (xi' ≫ e.hom) xi
   let sU := (pullbackFiberIso j (xi' ≫ e.hom)).symm ≪≫
@@ -101,31 +105,6 @@ theorem exists_path_geometricSourceHom_range_eq_of_iso
   · rintro ⟨a, rfl⟩
     exact ⟨s.conjAut (eπ a), (hvalue a).symm⟩
 
-/-- The actual field-source map commutes with scalar restriction under the
-specified equality of the original generic geometric points. -/
-theorem fieldSource_restriction_eq_point_transport
-    (F E Ω : Type u) [Field F] [Field E] [Field Ω]
-    [Algebra F E] [Algebra F Ω] [Algebra E Ω] [IsScalarTower F E Ω]
-    [IsSepClosure F Ω] [IsSepClosure E Ω] [IsSepClosed Ω]
-    {U : Scheme.{u}} [IsIntegral U]
-    (p : Spec (.of F) ⟶ U) (r : Spec (.of E) ⟶ U)
-    (hpoint : ξ E Ω ≫ r = ξ F Ω ≫ p) (σ : Gal(Ω/E)) :
-    continuousConjAut (eqToIso (congrArg fiber hpoint))
-        (fieldSourceAbsoluteGaloisHom E Ω r σ) =
-      fieldSourceAbsoluteGaloisHom F Ω p (σ.restrictScalars F) := by
-  have hE := fundamentalGroupHom_point_of_point_action r (ξ E Ω)
-    (suppliedGaloisEquivFundamentalGroup E Ω σ) σ.toRingHom
-    (suppliedGaloisEquivFundamentalGroup_point E Ω σ)
-  have hF := fundamentalGroupHom_point_of_point_action p (ξ F Ω)
-    (suppliedGaloisEquivFundamentalGroup F Ω (σ.restrictScalars F))
-    (σ.restrictScalars F).toRingHom
-    (suppliedGaloisEquivFundamentalGroup_point F Ω (σ.restrictScalars F))
-  apply Aut.ext
-  ext W w
-  apply (fiberObjEquivHom (ξ F Ω ≫ p) W).injective
-  apply Over.OverMorphism.ext
-  exact (point_action_of_eqToIso hpoint _ σ.toRingHom hE W w).trans (hF W w).symm
-
 /-- The original strict-local source image is the restriction image of its
 actual absolute Galois group, before taking any abelian quotient. -/
 theorem geometricSourceHom_range_fieldTower
@@ -158,7 +137,7 @@ theorem boundaryStrictInertiaClosure_eq_single_range
     {X : Scheme.{u}} [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     [Subsingleton (Component D)] {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) (E : Component D) :
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) (E : Component D) :
     let : Field (boundaryStrictFractionField D E) := boundaryStrictFractionFieldField D hreg E
     ∀ t : fiber (boundaryStrictGenericPoint D hreg E ≫ boundaryStrictGenericMorphism D hreg E) ≅
         fiber point,
@@ -192,19 +171,19 @@ normal subgroup, by the original inertia image at the chosen prime. -/
 theorem boundaryFilling_ker_eq_normalClosure_normalizationInertia
     {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [Subsingleton (Component D)] [IsIntegral (D.1.supportComplement : Scheme)]
+    [Subsingleton (Component D)] [IsIntegral (D.val.supportComplement : Scheme)]
     (E₀ : Component D) (K Ω : Type u) [Field K] [Field Ω]
     [Algebra K Ω] [IsSepClosure K Ω] [IsSepClosed Ω]
     [Algebra (X.presheaf.stalk (componentPoint D E₀)) K]
     [IsFractionRing (X.presheaf.stalk (componentPoint D E₀)) K]
     [Algebra (X.presheaf.stalk (componentPoint D E₀)) Ω]
     [IsScalarTower (X.presheaf.stalk (componentPoint D E₀)) K Ω]
-    (p : Spec (.of K) ⟶ D.1.supportComplement)
-    (hp : p ≫ D.1.supportComplement.ι =
+    (p : Spec (.of K) ⟶ D.val.supportComplement)
+    (hp : p ≫ D.val.supportComplement.ι =
       Spec.map (CommRingCat.ofHom (algebraMap (X.presheaf.stalk (componentPoint D E₀)) K)) ≫
         X.fromSpecStalk (componentPoint D E₀))
     (Q : Ideal (integralClosure (X.presheaf.stalk (componentPoint D E₀)) Ω)) [Q.IsMaximal] :
-    (fundamentalGroupHom D.1.supportComplement.ι (ξ K Ω ≫ p)).toMonoidHom.ker =
+    (fundamentalGroupHom D.val.supportComplement.ι (ξ K Ω ≫ p)).toMonoidHom.ker =
       (Subgroup.normalClosure
         ((Q.inertia Gal(Ω/K)).map (fieldSourceAbsoluteGaloisHom K Ω p).toMonoidHom :
           Set π₁ᵉᵗ(ξ K Ω ≫ p))).topologicalClosure := by
@@ -229,18 +208,18 @@ theorem boundaryFilling_ker_eq_normalClosure_normalizationInertia
   let : Algebra E Ω := (geometricStalkFractionToNormalizationField A Ω Q).toAlgebra
   have : IsScalarTower K E Ω := normalizationStalkFractionField_isScalarTower A K Ω Q
   have : IsSepClosure E Ω := normalizationStalkFractionField_isSepClosure A K Ω Q
-  let r : Spec (.of E) ⟶ D.1.supportComplement := geometricStalkFractionFieldToComplement D x ψ
+  let r : Spec (.of E) ⟶ D.val.supportComplement := geometricStalkFractionFieldToComplement D x ψ
   have hcoeff : (algebraMap K E).comp (algebraMap A K) =
       (algebraMap S E).comp (geometricStalkStructureMap ψ) := by
     apply RingHom.ext
     intro a
     exact normalizationStalkFractionBaseMap_algebraMap A K Ω Q a
   have hr : ξ K E ≫ p = r := by
-    apply (cancel_mono D.1.supportComplement.ι).mp
+    apply (cancel_mono D.val.supportComplement.ι).mp
     rw [Category.assoc, hp]
     change Spec.map (CommRingCat.ofHom (algebraMap K E)) ≫
         (Spec.map (CommRingCat.ofHom (algebraMap A K)) ≫ X.fromSpecStalk x) =
-      r ≫ D.1.supportComplement.ι
+      r ≫ D.val.supportComplement.ι
     have hspec : Spec.map (CommRingCat.ofHom (algebraMap K E)) ≫
         Spec.map (CommRingCat.ofHom (algebraMap A K)) =
       Spec.map (CommRingCat.ofHom ((algebraMap S E).comp (geometricStalkStructureMap ψ))) :=

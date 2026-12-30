@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,6 +46,8 @@ same coherent primitive root.
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
@@ -54,8 +56,6 @@ open EtaleCohomology EtaleCohomology.Classical EtaleFundamentalGroups
 open EtaleFundamentalGroups.Cohomology
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 section Representatives
 
@@ -106,6 +106,13 @@ end Representatives
 
 section Comparison
 
+-- Reassociate before specializing to the Kummer sheaf morphisms.
+private theorem rootCup_assoc {C : Type*} [Category* C]
+    {A B D E F G H I : C} (a : A ⟶ B) (b : B ⟶ D) (c : D ⟶ E) (d : E ⟶ F)
+    (e : F ⟶ G) (f : G ⟶ H) (g : H ⟶ I) :
+    a ≫ (b ≫ c) ≫ d ≫ (e ≫ f) ≫ g = a ≫ b ≫ (c ≫ d ≫ e) ≫ f ≫ g := by
+  simp only [Category.assoc]
+
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {X : Scheme.{u}} [IsIntegral X]
   (c : X ⟶ Spec (.of K)) [IsProper c] [SmoothOfRelativeDimension 1 c]
@@ -128,10 +135,8 @@ private theorem weilSections_cup_degree :
   intro algKF M df d b hb
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian c
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk c x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field c x).2)
   have hMNormal : IsNormalIntegral M.C := inferInstanceAs (IsNormalIntegral X)
   have : IsLocallyNoetherian M.C := inferInstanceAs (IsLocallyNoetherian X)
   let : Algebra K M.C.functionField := algKF
@@ -158,21 +163,20 @@ private theorem weilSections_cup_degree :
   have : FiniteDimensional M.C.functionField Y.left.functionField :=
     finiteDimensional_functionField_of_finiteEtale_isConnected Y
   have hleft : (genericPointUnitsH0Equiv M.C (b false)).toMul =
-      Units.mk0 dfM.f₁ dfM.f₁_ne_zero := by
-    exact M.genericPointUnitsH0Equiv_fieldUnit (Units.mk0 df.f₁ df.f₁_ne_zero)
+      Units.mk0 dfM.f₁ dfM.f₁_ne_zero :=
+    M.genericPointUnitsH0Equiv_fieldUnit (Units.mk0 df.f₁ df.f₁_ne_zero)
   have hright : (genericPointUnitsH0Equiv M.C (b true)).toMul =
-      Units.mk0 dfM.f₂ dfM.f₂_ne_zero := by
-    exact M.genericPointUnitsH0Equiv_fieldUnit (Units.mk0 df.f₂ df.f₂_ne_zero)
+      Units.mk0 dfM.f₂ dfM.f₂_ne_zero :=
+    M.genericPointUnitsH0Equiv_fieldUnit (Units.mk0 df.f₂ df.f₂_ne_zero)
   obtain ⟨a, D, m, hpairing, hdegree, hdivisor, hcup⟩ :=
     WeilDatum.exists_nativeCyclicNormCupPrimitive M.toBase ℓ hℓ n d b hb hT Y g
       dfM hleft hright
   let r := finiteKummerCupGaloisFieldCochain M.toBase ℓ hℓ n d b hb hT Y g a
   let v := M.galoisGenericUnitDivisorVertex Y D
   have hr := finiteKummerCupGaloisFieldCochain_boundary M.toBase ℓ hℓ n d b hb hT Y g a hcup
-  let τ : Aut Y → Y.left.functionField ≃ₐ[K] Y.left.functionField :=
-    fun σ => (finiteEtaleAutFunctionFieldAlgEquiv Y σ).restrictScalars K
+  let τ (σ : Aut Y) := (finiteEtaleAutFunctionFieldAlgEquiv Y σ).restrictScalars K
   have hτ (σ : Aut Y) (z : Y.left.functionField) :
-      σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange z = τ σ z :=
+      σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange z = τ σ z :=
     (DFunLike.congr_fun (finiteEtaleAutFunctionFieldAlgEquiv_eq_functionFieldMap Y σ) z).symm
   have hv := M.galoisGenericUnitDivisorVertex_boundary Y hT (g ≫ f) D a τ hτ hdivisor
   have : IsFiniteEtale Y.hom := Y.prop
@@ -183,21 +187,7 @@ private theorem weilSections_cup_degree :
   have : QuasiCompact (terminal.from ((finiteEtaleInclusion M.C).obj Y).left) := hYCompact
   obtain ⟨t₀, z, _, hz, _, hnative⟩ :=
     M.finiteKummerCup_exists_descendedDivisor_of_primitives ℓ hℓ n d b hb hT g hgf r v
-      (hr.trans (by
-        simp only [Category.assoc]
-        let δ := (etaleConstantModuleForgetIso M.C (ULift.{u} (ZMod (ℓ ^ (n + 1))))).app
-          (ModuleCat.of (ULift.{u} (ZMod (ℓ ^ (n + 1))))
-            (ULift.{u} (ZMod (ℓ ^ (n + 1)))))
-        let ι : etaleMultiplicativeGroupSheaf M.C ⟶
-            (etaleGenericUnitShortComplex M.C).X₂ := (etaleGenericUnitShortComplex M.C).f
-        exact congrArg
-          (fun k : (constantSheaf M.C.smallEtaleTopology AddCommGrpCat).obj
-              (ellPowerCoefficients ℓ n) ⟶ (etaleGenericUnitShortComplex M.C).X₂ =>
-            abelianCechTriangleRefinement f g M.C.smallEtaleTopology ≫
-              abelianCechSecondRelationMap M.C.smallEtaleTopology hT f ≫
-                finiteKummerCupSecondCocycle M.toBase ℓ hℓ n d b hb hT ≫ δ.hom ≫ k)
-          (Category.assoc (ellPowerConstantKummerKernelIso M.toBase ℓ hℓ n).hom
-            (kernel.ι (etaleMultiplicativeGroupPower M.C (ℓ ^ (n + 1)))) ι))) hv
+      (hr.trans (rootCup_assoc _ _ _ _ _ _ _)) hv
   have hdesc := M.degree_finiteCechDescendedDivisor Y hT (g ≫ f) (ℓ ^ (n + 1)) z t₀ v hz
   let q := finiteEtaleGenericUnitQuotientSectionsEquiv Y
   let N := M.finiteEtaleModel Y

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -136,7 +136,8 @@ theorem nonempty_markedDeltaGeometricChart_of_normalizedScalarBases
     [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
     (s : M → (Spec (.of T) ⟶ X)) (hs : ∀ i, s i ≫ c = 𝟙 _)
     (hDistinct : ∀ z : Spec (.of T), Function.Injective (fun i => s i z))
-    (pole : M) (hCard : 3 ≤ Fintype.card M) (n m q : ℕ) (hn : n ≠ 0) (hm : m ≠ 0)
+    (pole : M) (hHyper : 2 < markedPoleDegreeMinimum (L := L) c + Fintype.card M)
+    (n m q : ℕ) (hn : n ≠ 0) (hm : m ≠ 0)
     (hAffine : IsAffineOpen (s pole).ker.supportComplement)
     (hLarge : markedPoleDegreeMinimum (L := L) c ≤ n)
     (low : NormalizedLowChart (S := S) c (s pole) (hs pole) n) :
@@ -195,7 +196,7 @@ theorem nonempty_markedDeltaGeometricChart_of_normalizedScalarBases
       c (s pole) (hs pole) n m q hn hm low gR hCartR hProjR hOpenR hHighOpenR
       hInvertR basisR η hη hBase hHigher hInvertL basisL hBasisL hNe
   exact ⟨literalMarkedGeometricChart_from_scalarPresentation (T := T) (R := R) (L := L)
-    c s hs hDistinct pole hCard n hn
+    c s hs hDistinct pole hHyper n hn
     hAffine a u rel φ hProjφ hCartφ.w hOpenφ.le hInvLowL basisLowL hLarge hNe
     hFunctions hLI hSurj hRel⟩
 

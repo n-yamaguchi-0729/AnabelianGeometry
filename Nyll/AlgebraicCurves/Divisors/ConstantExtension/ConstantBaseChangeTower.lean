@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardDegree
-public import Nyll.AlgebraicCurves.Places.Ramification.NcardAlgHomCompEqPreimageEqRamificationIndex
+public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
 
 /-!
 # Actual divisor and Picard pullbacks in constant towers
@@ -23,9 +23,6 @@ divisor pullbacks and their induced Picard maps.
 noncomputable section
 
 namespace AlgebraicCurve
-
-open AlgebraicCurves.Places.Proofs
-open Place_ncard_algHom_comp_eq_preimage_eq_ramificationIndexAlong.AlgebraicCurve
 
 variable {k E Ω K L M : Type*} [Field k] [Field E] [Field Ω]
     [Field K] [Field L] [Field M]
@@ -48,13 +45,14 @@ theorem Place.restrictConstants_tower (w : Place Ω M) :
     w.toValuationSubring.comap (algebraMap K M)
   rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq K L M]
 
+omit [Algebra.IsIntegral K M] in
 /-- Actual ramification indices multiply across simultaneous constant and function-field towers. -/
 theorem Place.ramificationIndex_constantTower (w : Place Ω M) :
     (w.forgetConstants (K := k)).ramificationIndex K =
       (w.forgetConstants (K := E)).ramificationIndex L *
         ((Place.restrictConstants L (K := E) w).forgetConstants (K := k)).ramificationIndex K := by
-  have h := SpecialisationCount.ramificationIndex_tower
-    (F := K) (F' := L) (w.forgetConstants (K := k))
+  have h := Place.ramificationIndex_eq_mul_ramificationIndex_restrict
+    (F := K) (E := L) (w.forgetConstants (K := k))
   have hw : (w.forgetConstants (K := k)).restrict L =
       (Place.restrictConstants L (K := E) w).forgetConstants (K := k) := Place.ext rfl
   rw [hw] at h

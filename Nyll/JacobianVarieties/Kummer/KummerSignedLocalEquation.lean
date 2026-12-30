@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.KummerSignedSectionF
 public import Nyll.JacobianVarieties.Generalized.RigidifiedDivisor
 public import Nyll.JacobianVarieties.Generalized.RigidifiedPullback
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerSectionMaps
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Frames.FrameFromTrivialization
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealZeroSchemeIdealEqSpan
@@ -67,7 +67,7 @@ theorem pullbackSignedPowerIso_app_tensorPow (f : Y ⟶ X) (β : L.tensorPow n �
 
 private theorem pullbackSection_app_unitSection (f : Y ⟶ X)
     (s : 𝟙_ X.Modules ⟶ P) (U : X.Opens) :
-    (pullbackSection f s).app (f ⁻¹ᵁ U) (unitSection (f ⁻¹ᵁ U)) =
+    (pullbackUnitHom f s).app (f ⁻¹ᵁ U) (unitSection (f ⁻¹ᵁ U)) =
       pullbackLocalSection f (s.app U (unitSection U)) := by
   let U' := f ⁻¹ᵁ U
   let e := pullbackUnitIso f
@@ -108,13 +108,13 @@ theorem signedPowerTrivialization_radicand_mul_pullbackCoefficient
   let p' := pullbackLocalSection f p
   let q' := pullbackLocalSection f q
   let z' := tensorPowSection (pullbackLocalSection f s) n
-  have hFrame := ((hs.tensorPowSection_monoidalV2 n).tensorSections_monoidalV2 hq).map_iso β
+  have hFrame := ((hs.tensorPowSection n).tensorSections hq).map_iso β
   have hp : IsFrameOn p' V := hFrame.pullbackLocalSection f
   have hSp : sP.hom.app V (unitSection V) = f.app U bP • p' := by
-    change (pullbackSection f σP).app V (unitSection V) = _
+    change (pullbackUnitHom f σP).app V (unitSection V) = _
     rw [pullbackSection_app_unitSection, eqP, pullbackLocalSection_smul]
   have hSq : sQ.hom.app V (unitSection V) = f.app U bQ • q' := by
-    change (pullbackSection f σQ).app V (unitSection V) = _
+    change (pullbackUnitHom f σQ).app V (unitSection V) = _
     rw [pullbackSection_app_unitSection, eqQ, pullbackLocalSection_smul]
   have h := signedPowerTrivialization_radicand_smul γ sP sQ (pullbackLocalSection f s)
   change γ.hom.app V (tensorSections z' (sQ.hom.app V (unitSection V))) =
@@ -135,11 +135,11 @@ chosen through a specialization and its generization. -/
 theorem exists_signedRootFrames_of_specializes
     (β : L.tensorPow n ⊗ Q ≅ P) (hL : IsInvertible L) (hP : IsInvertible P) (hQ : IsInvertible Q)
     (σP : 𝟙_ X.Modules ⟶ P) (σQ : 𝟙_ X.Modules ⟶ Q) {x y : X} (hxy : x ⤳ y) :
-    ∃ (U : X.affineOpens) (s : Γ(L, U.1)) (q : Γ(Q, U.1)) (bP bQ : Γ(X, U.1)),
-      x ∈ U.1 ∧ y ∈ U.1 ∧ IsFrameOn s U.1 ∧ IsFrameOn q U.1 ∧
-      σP.app U.1 (unitSection U.1) =
-        bP • β.hom.app U.1 (tensorSections (tensorPowSection s n) q) ∧
-      σQ.app U.1 (unitSection U.1) = bQ • q ∧
+    ∃ (U : X.affineOpens) (s : Γ(L, U.val)) (q : Γ(Q, U.val)) (bP bQ : Γ(X, U.val)),
+      x ∈ U.val ∧ y ∈ U.val ∧ IsFrameOn s U.val ∧ IsFrameOn q U.val ∧
+      σP.app U.val (unitSection U.val) =
+        bP • β.hom.app U.val (tensorSections (tensorPowSection s n) q) ∧
+      σQ.app U.val (unitSection U.val) = bQ • q ∧
       (zeroSchemeIdeal σP).ideal U = Ideal.span {bP} ∧
       (zeroSchemeIdeal σQ).ideal U = Ideal.span {bQ} := by
   obtain ⟨V, hyV, ⟨eV⟩⟩ := hL.exists_trivialization y
@@ -156,7 +156,7 @@ theorem exists_signedRootFrames_of_specializes
     (hUV.trans inf_le_right)
   let p := β.hom.app U (tensorSections (tensorPowSection s n) q)
   have hp : IsFrameOn p U :=
-    ((hs.tensorPowSection_monoidalV2 n).tensorSections_monoidalV2 hq).map_iso β
+    ((hs.tensorPowSection n).tensorSections hq).map_iso β
   have hId : homOfLE (le_refl U) = 𝟙 U := Subsingleton.elim _ _
   obtain ⟨bP, eqP⟩ := (hp (le_refl U) (le_refl U)).surjective (σP.app U (unitSection U))
   obtain ⟨bQ, eqQ⟩ := (hq (le_refl U) (le_refl U)).surjective (σQ.app U (unitSection U))

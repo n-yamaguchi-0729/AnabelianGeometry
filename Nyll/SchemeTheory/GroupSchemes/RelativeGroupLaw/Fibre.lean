@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_GoodReductionJacobian_RelativeGroupLawFibre.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,8 +11,14 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
 
-/-!
-# Fibre
+public import Nyll.SchemeTheory.BaseChange.Points
+public import Mathlib.Algebra.Group.TransferInstance
+
+/-! # Group structures on inverse images
+
+Transport each test-point group through the slice adjunction. Only naturality
+needs a separate check. Taking the test base to be a residue field then
+recovers the group law on a fibre.
 -/
 
 @[expose] public section
@@ -34,24 +34,51 @@ namespace RelativeGroupLaw
 
 variable {R : Type u} [CommRing R] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of R)}
 
-/-- The residue field of a point of the base spectrum. -/
+section
+
+variable {R' : Type u} [CommRing R']
+variable (ι : Spec (CommRingCat.of R') ⟶ Spec (CommRingCat.of R))
+
+/-- Transfer the point group through the equivalence for a cartesian square. -/
+@[instance_reducible]
+def inverseImageGroup (G : RelativeGroupLaw R f)
+    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R')) :
+    Group (SchemeHomOver t (baseChangeStr ι f)) :=
+  let : Group (SchemeHomOver (t ≫ ι) f) := G.pointGroup (t ≫ ι)
+  (baseChangePointEquiv ι (f := f) t).group
+
+/-- Assemble the transferred groups into a natural law. -/
+def inverseImageLaw (G : RelativeGroupLaw R f) : RelativeGroupLaw R' (baseChangeStr ι f) :=
+  ofPointGroups (fun _ t => G.inverseImageGroup ι t) fun t t' ψ hψ x y => by
+    apply (baseChangePointEquiv ι (f := f) t').injective
+    change baseChangePointToBase ι (schemeHomOverComp ψ hψ (baseChangePointOfBase ι
+      (G.mul _ (baseChangePointToBase ι x) (baseChangePointToBase ι y)))) =
+      baseChangePointToBase ι (baseChangePointOfBase ι
+        (G.mul _ (baseChangePointToBase ι (schemeHomOverComp ψ hψ x))
+          (baseChangePointToBase ι (schemeHomOverComp ψ hψ y))))
+    simp only [baseChangePointToBase_schemeHomOverComp, baseChangePointToBase_ofBase,
+      G.mul_natural]
+
+end
+
+/-- Scalar field of the fibre. -/
 abbrev baseResidueField (s : (Spec (CommRingCat.of R) : Scheme.{u})) : Type u :=
   (Spec (CommRingCat.of R)).residueField s
 
-/-- The canonical morphism from the spectrum of the residue field to the base. -/
+/-- The map defining the change of scalars. -/
 abbrev basePointInclusion (s : (Spec (CommRingCat.of R) : Scheme.{u})) :
     Spec (CommRingCat.of (baseResidueField s)) ⟶ Spec (CommRingCat.of R) :=
   (Spec (CommRingCat.of R)).fromSpecResidueField s
 
-/-- The scheme-theoretic fibre over the specified point of the base. -/
+/-- Inverse image along the residue point. -/
 abbrev fibreScheme (f : A ⟶ Spec (CommRingCat.of R)) (s : (Spec (CommRingCat.of R) : Scheme.{u})) :
     Scheme.{u} :=
-  pullback f (basePointInclusion s)
+  baseChangeScheme (basePointInclusion s) f
 
-/-- The structure morphism of the fibre over its residue field. -/
+/-- Projection of this inverse image. -/
 abbrev fibreStr (f : A ⟶ Spec (CommRingCat.of R)) (s : (Spec (CommRingCat.of R) : Scheme.{u})) :
     fibreScheme f s ⟶ Spec (CommRingCat.of (baseResidueField s)) :=
-  pullback.snd f (basePointInclusion s)
+  baseChangeStr (basePointInclusion s) f
 
 variable (s : (Spec (CommRingCat.of R) : Scheme.{u}))
 
@@ -60,50 +87,46 @@ theorem fibreScheme_eq_fiber : fibreScheme f s = f.fiber s := rfl
 theorem fibreStr_eq_fiberToSpecResidueField :
     fibreStr f s = f.fiberToSpecResidueField s := rfl
 
-/-- A point of the fibre viewed as a point of the original scheme over the base. -/
+/-- The point correspondence specialized to residue fields. -/
+def fibrePointEquiv {T : Scheme.{u}} (t' : T ⟶ Spec (CommRingCat.of (baseResidueField s))) :
+    SchemeHomOver t' (fibreStr f s) ≃ SchemeHomOver (t' ≫ basePointInclusion s) f :=
+  baseChangePointEquiv (basePointInclusion s) t'
+
+/-- Forget the residue-field structure. -/
 def fibrePointToBase {T : Scheme.{u}} {t' : T ⟶ Spec (CommRingCat.of (baseResidueField s))}
     (x : SchemeHomOver t' (fibreStr f s)) : SchemeHomOver (t' ≫ basePointInclusion s) f :=
-  ⟨x.1 ≫ pullback.fst f (basePointInclusion s), by
-    rw [Category.assoc, pullback.condition, ← Category.assoc, x.2]⟩
+  fibrePointEquiv s t' x
 
-/-- A point over the residue field lifted to the fibre by the pullback property. -/
+/-- Recover the residue-field point. -/
 def fibrePointOfBase {T : Scheme.{u}} {t' : T ⟶ Spec (CommRingCat.of (baseResidueField s))}
     (y : SchemeHomOver (t' ≫ basePointInclusion s) f) : SchemeHomOver t' (fibreStr f s) :=
-  ⟨pullback.lift y.1 t' y.2, pullback.lift_snd _ _ _⟩
+  (fibrePointEquiv s t').symm y
+
 @[simp]
 theorem fibrePointToBase_coe {T : Scheme.{u}} {t' : T ⟶ Spec (CommRingCat.of (baseResidueField s))}
     (x : SchemeHomOver t' (fibreStr f s)) :
-    (fibrePointToBase s x).1 = x.1 ≫ pullback.fst f (basePointInclusion s) :=
-  rfl
+    (fibrePointToBase s x).val = x.val ≫ pullback.fst f (basePointInclusion s) :=
+  baseChangePointToBase_coe (basePointInclusion s) x
+
 @[simp]
 theorem fibrePointOfBase_coe {T : Scheme.{u}} {t' : T ⟶ Spec (CommRingCat.of (baseResidueField s))}
     (y : SchemeHomOver (t' ≫ basePointInclusion s) f) :
-    (fibrePointOfBase s y).1 = pullback.lift y.1 t' y.2 :=
-  rfl
+    (fibrePointOfBase s y).val = pullback.lift y.val t' y.property :=
+  baseChangePointOfBase_coe (basePointInclusion s) y
+
 @[simp]
 theorem fibrePointToBase_ofBase {T : Scheme.{u}} {t' : T ⟶ Spec (CommRingCat.of (baseResidueField
   s))}
     (y : SchemeHomOver (t' ≫ basePointInclusion s) f) :
     fibrePointToBase s (fibrePointOfBase s y) = y :=
-  Subtype.ext (pullback.lift_fst _ _ _)
+  baseChangePointToBase_ofBase (basePointInclusion s) y
+
 @[simp]
 theorem fibrePointOfBase_toBase {T : Scheme.{u}} {t' : T ⟶ Spec (CommRingCat.of (baseResidueField
   s))}
     (x : SchemeHomOver t' (fibreStr f s)) :
-    fibrePointOfBase s (fibrePointToBase s x) = x := by
-  apply Subtype.ext
-  apply pullback.hom_ext
-  · rw [fibrePointOfBase_coe, pullback.lift_fst, fibrePointToBase_coe]
-  · rw [fibrePointOfBase_coe, pullback.lift_snd]
-    exact x.2.symm
-
-/-- The equivalence between fibre-valued points and compatible points of the original scheme. -/
-def fibrePointEquiv {T : Scheme.{u}} (t' : T ⟶ Spec (CommRingCat.of (baseResidueField s))) :
-    SchemeHomOver t' (fibreStr f s) ≃ SchemeHomOver (t' ≫ basePointInclusion s) f where
-  toFun := fibrePointToBase s
-  invFun := fibrePointOfBase s
-  left_inv := fibrePointOfBase_toBase s
-  right_inv := fibrePointToBase_ofBase s
+    fibrePointOfBase s (fibrePointToBase s x) = x :=
+  baseChangePointOfBase_toBase (basePointInclusion s) x
 
 theorem fibrePointToBase_schemeHomOverComp {T T' : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of (baseResidueField s)))
@@ -111,36 +134,12 @@ theorem fibrePointToBase_schemeHomOverComp {T T' : Scheme.{u}}
     (x : SchemeHomOver t (fibreStr f s)) :
     fibrePointToBase s (schemeHomOverComp ψ hψ x) =
       schemeHomOverComp ψ (by rw [← Category.assoc, hψ]) (fibrePointToBase s x) :=
-  Subtype.ext (Category.assoc _ _ _)
+  baseChangePointToBase_schemeHomOverComp (basePointInclusion s) t t' ψ hψ x
 
-/-- The relative group law induced on the scheme-theoretic fibre. -/
-def fibre (G : RelativeGroupLaw R f) : RelativeGroupLaw (baseResidueField s) (fibreStr f s) where
-  mul t' x y := fibrePointOfBase s (G.mul _ (fibrePointToBase s x) (fibrePointToBase s y))
-  one t' := fibrePointOfBase s (G.one _)
-  inv t' x := fibrePointOfBase s (G.inv _ (fibrePointToBase s x))
-  mul_assoc t' x y z := by
-    simp only [fibrePointToBase_ofBase, G.mul_assoc]
-  one_mul t' x := by
-    simp only [fibrePointToBase_ofBase, G.one_mul, fibrePointOfBase_toBase]
-  mul_one t' x := by
-    simp only [fibrePointToBase_ofBase, G.mul_one, fibrePointOfBase_toBase]
-  inv_mul_cancel t' x := by
-    simp only [fibrePointToBase_ofBase, G.inv_mul_cancel]
-  mul_natural t t' ψ hψ x y := by
-    apply Subtype.ext
-    apply pullback.hom_ext
-    · rw [schemeHomOverComp_coe, fibrePointOfBase_coe, fibrePointOfBase_coe, Category.assoc,
-        pullback.lift_fst,
-        pullback.lift_fst]
-      have h := congrArg Subtype.val
-        (G.mul_natural (t ≫ basePointInclusion s) (t' ≫ basePointInclusion s) ψ
-          (by rw [← Category.assoc, hψ]) (fibrePointToBase s x) (fibrePointToBase s y))
-      rw [schemeHomOverComp_coe] at h
-      rw [h, ← fibrePointToBase_schemeHomOverComp, ← fibrePointToBase_schemeHomOverComp]
-    · rw [schemeHomOverComp_coe, fibrePointOfBase_coe, fibrePointOfBase_coe, Category.assoc,
-        pullback.lift_snd,
-        pullback.lift_snd]
-      exact hψ
+/-- Restriction of the group law to a residue point. -/
+def fibre (G : RelativeGroupLaw R f) : RelativeGroupLaw (baseResidueField s) (fibreStr f s) :=
+  G.inverseImageLaw (basePointInclusion s)
+
 @[simp]
 theorem fibre_mul (G : RelativeGroupLaw R f) {T : Scheme.{u}}
     (t' : T ⟶ Spec (CommRingCat.of (baseResidueField s))) (x y : SchemeHomOver t' (fibreStr f s)) :

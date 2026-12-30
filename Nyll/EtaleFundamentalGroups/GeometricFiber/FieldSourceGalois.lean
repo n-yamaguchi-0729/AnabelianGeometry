@@ -14,7 +14,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.NormalSubgroupEmbeddings
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.RingTheory.Etale.Field
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Generic Galois maps using the supplied separable closure
@@ -53,7 +53,7 @@ variable {X : Scheme.{u}} [IsIntegral X]
 /-- The actual map induced by the given generic-point morphism. -/
 def fieldSourceAbsoluteGaloisHom : Gal(Ω/F) →ₜ* π₁ᵉᵗ(ξ F Ω ≫ j) :=
   (fundamentalGroupHom j (ξ F Ω)).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (suppliedGaloisEquivFundamentalGroup F Ω))
 
 /-- Dominant preimmersion of the field source supplies surjectivity. -/
@@ -68,7 +68,7 @@ def fieldSourcePullbackContActionIso :
     pullback j ⋙ (equivContAction F Ω).functor ≅
       functorToContAction (fiber (ξ F Ω ≫ j)) ⋙
         ContAction.res FintypeCat (fieldSourceAbsoluteGaloisHom F Ω j) := by
-  let E := ContinuousMonoidHom.toContinuousMonoidHom
+  let E := ContinuousMonoidHom.ofClass
     (suppliedGaloisEquivFundamentalGroup F Ω)
   let R := ContAction.res FintypeCat E
   let G := functorToContAction (fiber (ξ F Ω ≫ j))
@@ -116,7 +116,7 @@ def fieldSourceFiniteSubfieldCover (K Ω : Type u) [Field K] [Field Ω] [Algebra
   let : IsFiniteEtale (ξ K L) := by
     rw [IsFiniteEtale.SpecMap_iff, CommRingCat.hom_ofHom,
       RingHom.finiteEtale_algebraMap_iff]
-    exact ⟨⟩
+    exact ⟨inferInstance, inferInstance⟩
   exact FiniteEtale.mk (ξ K L)
 
 private def subfieldPointEquiv (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω]

@@ -1,231 +1,66 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Hom_isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivSum
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.IEqProdKerGraph
-public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+import StacksFrontier.AlgebraicGeometry.FiniteLocallyFree.Finrank
+import StacksFrontier.AlgebraicGeometry.FiniteLocallyFree.Rank
+import StacksFrontier.AlgebraicGeometry.Picard.DivisorDegreeSum
 
-/-!
-Finiteness, flatness and rank of thickenings of a section cut out by powers of its kernel ideal.
+/-! # Degree of the successive thickenings of a section
+
+The image has rank one because its structure morphism is invertible.
+Add a copy of the section at each step using Stacks Tag 0B9E.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_Hom_isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom (
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-) in
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-attribute [-simp]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
+open CategoryTheory Stacks.Morphisms
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Hom
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace SectionPowDivisor
-open _root_.AlgebraicGeometry
-
-variable {X T : Scheme.{u}}
-
-lemma comap_pow {Y : Scheme.{u}} (J : Y.IdealSheafData) (f : X ⟶ Y) (n : ℕ) :
-    (J ^ n).comap f = J.comap f ^ n := by
-  induction n with
+private theorem rank_power_of_rank_one {X T : Scheme.{u}} (p : X ⟶ T)
+    [SmoothOfRelativeDimension 1 p] (I : X.IdealSheafData)
+    [IsFiniteLocallyFreeOfRank (I.subschemeι ≫ p) 1] (r : ℕ) :
+    IsFiniteLocallyFreeOfRank ((I ^ r).subschemeι ≫ p) r := by
+  induction r with
   | zero =>
-    simp only [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.comap_top]
-  | succ n ih => rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih]
+    rw [pow_zero, IdealSheafData.one_eq_top]
+    exact (isFiniteLocallyFreeOfRank_iff_forall_finrank_eq _ 0).mpr
+      (finrank_eq_zero_of_isEmpty _)
+  | succ r ih =>
+    rw [pow_succ]
+    exact isFiniteLocallyFreeOfRank_mul p (I ^ r) I r 1
 
-lemma ker_graphOver_eq_comap {p : X ⟶ T} [IsSeparated p] (σ : T ⟶ X) (hσ : σ ≫ p = 𝟙 T) :
-    (graphOver p σ hσ).ker = σ.ker.comap (pullback.fst p (𝟙 T)) := by
-  have : IsClosedImmersion (σ ≫ p) := by rw [hσ]; infer_instance
-  have : IsClosedImmersion σ := IsClosedImmersion.of_comp σ p
-  rw [← Scheme.IdealSheafData.ker_fst_of_isClosedImmersion]
-  have h : pullback.fst (pullback.fst p (𝟙 T)) σ =
-      pullback.snd (pullback.fst p (𝟙 T)) σ ≫ graphOver p σ hσ := by
-    rw [← cancel_mono (pullback.fst p (𝟙 T)), Category.assoc, graphOver_fst]
-    exact pullback.condition
-  rw [h, Scheme.Hom.ker_comp_of_isIso]
-
-lemma transport {P : Scheme.{u}} (e : P ⟶ X) [IsIso e] (p : X ⟶ T) (J : X.IdealSheafData) (r : ℕ)
-    (hfin : IsFinite ((J.comap e).subschemeι ≫ e ≫ p))
-    (hflat : Flat ((J.comap e).subschemeι ≫ e ≫ p))
-    (hlfp : LocallyOfFinitePresentation ((J.comap e).subschemeι ≫ e ≫ p))
-    (hrk : ∀ t : T, ((J.comap e).subschemeι ≫ e ≫ p).finrank t = r) :
-    IsFinite (J.subschemeι ≫ p) ∧ (∀ t : T, (J.subschemeι ≫ p).finrank t = r) ∧
-      Flat (J.subschemeι ≫ p) ∧ LocallyOfFinitePresentation (J.subschemeι ≫ p) := by
-  obtain ⟨φ, hφiso, hφ⟩ : ∃ φ : (J.comap e).subscheme ⟶ J.subscheme,
-      IsIso φ ∧ φ ≫ J.subschemeι ≫ p = (J.comap e).subschemeι ≫ e ≫ p :=
-    ⟨(J.comapIso e).hom ≫ pullback.snd e J.subschemeι, inferInstance, by
-      rw [Category.assoc, ← pullback.condition_assoc,
-        Scheme.IdealSheafData.comapIso_hom_fst_assoc]⟩
-  have := hφiso
-  rw [← hφ] at hfin hflat hlfp hrk
-  have : MorphismProperty.RespectsIso
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => IsFinite f) :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-      (P := fun {X Y : Scheme.{u}} (f : X ⟶ Y) => IsFinite f)
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => Flat f) :=
-    Flat.isStableUnderBaseChange
-  have : MorphismProperty.RespectsIso
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => Flat f) :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-      (P := fun {X Y : Scheme.{u}} (f : X ⟶ Y) => Flat f)
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => LocallyOfFinitePresentation f) :=
-    locallyOfFinitePresentation_isStableUnderBaseChange
-  have : MorphismProperty.RespectsIso
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => LocallyOfFinitePresentation f) :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-      (P := fun {X Y : Scheme.{u}} (f : X ⟶ Y) => LocallyOfFinitePresentation f)
-  have h1 : IsFinite (J.subschemeι ≫ p) :=
-    (MorphismProperty.cancel_left_of_respectsIso @IsFinite φ _).mp hfin
-  have h3 : Flat (J.subschemeι ≫ p) :=
-    (MorphismProperty.cancel_left_of_respectsIso @Flat φ _).mp hflat
-  have h4 : LocallyOfFinitePresentation (J.subschemeι ≫ p) :=
-    (MorphismProperty.cancel_left_of_respectsIso @LocallyOfFinitePresentation φ _).mp hlfp
-  refine ⟨h1, fun t => ?_, h3, h4⟩
-  rw [← Scheme.Hom.finrank_comp_left_of_isIso φ (J.subschemeι ≫ p)]
-  exact hrk t
-
-theorem main {p : X ⟶ T} [IsSeparated p] [SmoothOfRelativeDimension 1 p]
-    (σ : T ⟶ X) (hσ : σ ≫ p = 𝟙 T) (r : ℕ) :
-    IsFinite ((σ.ker ^ r).subschemeι ≫ p) ∧
-      (∀ t : T, ((σ.ker ^ r).subschemeι ≫ p).finrank t = r) ∧
-      Flat ((σ.ker ^ r).subschemeι ≫ p) ∧
-      LocallyOfFinitePresentation ((σ.ker ^ r).subschemeι ≫ p) := by
-  obtain ⟨⟨I, hfin, hflat, hlfp, hrk⟩, hI⟩ :=
-    RelEffCartierDiv.exists_I_eq_prodKerGraph (f := p) (g := 𝟙 T) (fun _ : Fin r => σ) (fun _ => hσ)
-  have hI' : I = (σ.ker ^ r).comap (pullback.fst p (𝟙 T)) := by
-    rw [comap_pow, ← ker_graphOver_eq_comap σ hσ, ← Fin.prod_const]
-    exact hI
-  subst hI'
-  have hsnd : pullback.fst p (𝟙 T) ≫ p = pullback.snd p (𝟙 T) := by
-    rw [pullback.condition, Category.comp_id]
-  rw [← hsnd] at hfin hflat hlfp hrk
-  exact transport (pullback.fst p (𝟙 T)) p (σ.ker ^ r) r hfin hflat hlfp hrk
-
-end AlgebraicGeometry.SectionPowDivisor
-
-theorem _root_.AlgebraicGeometry.Scheme.Hom.isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id
+theorem isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id
     {X T : Scheme.{u}} {p : X ⟶ T} [IsSeparated p] [SmoothOfRelativeDimension 1 p]
     (σ : T ⟶ X) (hσ : σ ≫ p = 𝟙 T) (r : ℕ) :
     IsFinite ((σ.ker ^ r).subschemeι ≫ p) ∧
       (∀ t : T, ((σ.ker ^ r).subschemeι ≫ p).finrank t = r) ∧
       Flat ((σ.ker ^ r).subschemeι ≫ p) ∧
-      LocallyOfFinitePresentation ((σ.ker ^ r).subschemeι ≫ p) :=
-  AlgebraicGeometry.SectionPowDivisor.main σ hσ r
-end Scheme_Hom_isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+      LocallyOfFinitePresentation ((σ.ker ^ r).subschemeι ≫ p) := by
+  have : IsClosedImmersion (σ ≫ p) := by rw [hσ]; infer_instance
+  have : IsClosedImmersion σ := IsClosedImmersion.of_comp σ p
+  have : IsIso (σ.toImage ≫ (σ.ker.subschemeι ≫ p)) := by
+    change IsIso (σ.toImage ≫ σ.imageι ≫ p)
+    rw [← Category.assoc, σ.toImage_imageι, hσ]
+    infer_instance
+  have : IsIso (σ.ker.subschemeι ≫ p) := IsIso.of_isIso_comp_left σ.toImage _
+  have : IsFiniteLocallyFreeOfRank (σ.ker.subschemeι ≫ p) 1 :=
+    isFiniteLocallyFreeOfRank_one_of_isIso _
+  have rank := rank_power_of_rank_one p σ.ker r
+  let q := (σ.ker ^ r).subschemeι ≫ p
+  obtain ⟨fin, flat, fp⟩ :=
+    (isFiniteLocallyFree_iff_isFinite_flat_locallyOfFinitePresentation q).mp
+      (IsFiniteLocallyFreeOfRank.isFiniteLocallyFree q r)
+  exact ⟨fin, (isFiniteLocallyFreeOfRank_iff_forall_finrank_eq q r).mp rank, flat, fp⟩
 
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom (
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-) in
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.subsingleton_of_degree_zero
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-attribute [-simp]
-  AlgebraicGeometry.prodKerGraph_one
-  AlgebraicGeometry.fibrePowOver.proj_comp
-  AlgebraicGeometry.prodKerGraph_zero
-  AlgebraicGeometry.RelEffCartierDiv.empty_I
-  AlgebraicGeometry.fibrePowOver.proj_comp_assoc
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toRelEffDivisor_ofRelEffDivisor
-  AlgebraicGeometry.RelEffCartierDiv.toRelEffDivisor_I
-  AlgebraicGeometry.mapOnProdOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.mk.sizeOf_spec
-  AlgebraicGeometry.RelEffCartierDiv.mk.injEq
-  AlgebraicGeometry.mapOnProdOver_snd
-  AlgebraicGeometry.mapOnProdOver_fst
-  AlgebraicGeometry.mapOnProdOver_snd_assoc
-  AlgebraicGeometry.mapOnProdOver_id
-  AlgebraicCurve.RelEffDivisor.mk.sizeOf_spec
-  AlgebraicCurve.mapOnProd_fst
-  AlgebraicCurve.mapOnProd_snd
-  AlgebraicCurve.UnivDivisorPack.mk.injEq
-  AlgebraicCurve.RelEffDivisor.mk.injEq
-  AlgebraicCurve.UnivDivisorPack.mk.sizeOf_spec
-  AlgebraicCurve.SymmetricPowerPackage.mk.sizeOf_spec
-  AlgebraicCurve.SymmetricPowerPackage.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-attribute [-simp]
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
+end AlgebraicGeometry.Scheme.Hom

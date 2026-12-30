@@ -6,10 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.RingTheory.LocalRing.AdicCompleteRingEquiv
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.Complete
 public import Nyll.ValuedFieldTheory.Valuation.LocalRingEquiv
-public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.AdicPower
 
 /-!
 # The standard complete discrete valuation field attached to a complete DVR
@@ -47,18 +47,7 @@ noncomputable def standardCompleteDVFOfCompleteDVR
         let v := (IsDiscreteValuationRing.maximalIdeal V).valuation K
         let e : V ≃+* v.valuationSubring :=
           IsDiscreteValuationRing.equivValuationSubring (A := V) (K := K)
-        have hcomplete :
-            IsAdicComplete
-              ((IsLocalRing.maximalIdeal V).map e.toRingHom)
-              v.valuationSubring :=
-          ValuationTheory.DiscreteValuationField.isAdicComplete_map_ringEquiv
-            (I := IsLocalRing.maximalIdeal V) e
-        have hmap :
-            (IsLocalRing.maximalIdeal V).map e.toRingHom =
-              IsLocalRing.maximalIdeal v.valuationSubring :=
-          ValuationTheory.ringEquiv_map_maximalIdeal e
-        rw [hmap] at hcomplete
-        exact hcomplete }
+        exact isAdicComplete_maximalIdeal_of_ringEquiv e }
 
 /-- Forgetting completeness recovers the standard DVR valuation exactly. -/
 @[simp]

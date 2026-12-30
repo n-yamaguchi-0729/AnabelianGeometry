@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,14 +35,9 @@ private theorem kernel_map_equiv_of_comm
     [TopologicalSpace P] [TopologicalSpace Q]
     (p : P →* Γ) (q : Q →* Γ) (e : P ≃ₜ* Q) (he : ∀ x, q (e x) = p x) :
     p.ker.map e.toMonoidHom = q.ker := by
-  ext y
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact (he x).trans hx
-  · intro hy
-    refine ⟨e.symm y, ?_, e.apply_symm_apply y⟩
-    exact (he (e.symm y)).symm.trans
-      ((congrArg q (e.apply_symm_apply y)).trans hy)
+  have h : q.comp e.toMonoidHom = p := MonoidHom.ext he
+  rw [← h, ← MonoidHom.comap_ker]
+  exact Subgroup.map_comap_eq_self_of_surjective e.surjective q.ker
 
 section
 

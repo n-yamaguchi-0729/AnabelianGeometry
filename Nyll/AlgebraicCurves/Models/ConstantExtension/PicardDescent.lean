@@ -11,6 +11,7 @@ public import Nyll.AlgebraicCurves.Models.ConstantExtension.FixedDivisor
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardAction
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalPrincipalPullbackConstants
 public import Nyll.GaloisCohomology.Cyclic.PeriodicNorm
+import Nyll.AlgebraicCurves.Places.ConstantExtension.RamificationIndexForgetConstantsEqOneAdjoinRangeEqTop
 
 /-!
 # The arithmetic Picard group as actual Frobenius invariants
@@ -31,7 +32,6 @@ open AlgebraicGeometry.SmoothProperCurve
 open AlgebraicCurves.FunctionFields.Proofs
 open LinearIndependent_algebraMap_of_constantsAreBase_of_isAlgebraic
 open AlgebraicCurves.Divisors.Proofs
-open Divisor_existsUnique_pullbackConstants_eq_of_forall_smul_eq.P2mSchmidtDescent2
 
 namespace AlgebraicCurve.CurveModel
 
@@ -94,8 +94,12 @@ private theorem constantPicardBaseChange_fixed (hC : ConstantsAreBase k F₀) (x
   have hplace (w : Place Ω F) :
       Place.restrictConstants F₀ (K := k) (φ⁻¹ • w) = Place.restrictConstants F₀ (K := k) w := by
     apply Place.ext
-    exact over_smul (v := Place.restrictConstants F₀ (K := k) w) (W := w) rfl φ⁻¹
-      (fun a => by rw [inv_smul_eq_iff, hfix])
+    apply ValuationSubring.ext
+    intro a
+    change algebraMap F₀ F a ∈ (φ⁻¹ • w).toValuationSubring ↔
+      algebraMap F₀ F a ∈ w.toValuationSubring
+    rw [SemilinearAut.smul_toValuationSubring,
+      ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, inv_inv, hfix]
   obtain ⟨D, rfl⟩ := H1Gm.mk_surjective x
   change H1Gm.mk (φ • Divisor.pullbackConstants Ω F D) = H1Gm.mk (Divisor.pullbackConstants Ω F D)
   apply congrArg H1Gm.mk

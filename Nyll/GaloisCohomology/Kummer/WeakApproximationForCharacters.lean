@@ -174,9 +174,9 @@ theorem completionAbelianModPowerMap_injective_of_character_surjective
   have (i : Fin r) : CompactSpace (H i) :=
     (ValuationTheory.Completion.separableClosureAutContinuousEquiv
       ((D i).valuation.Completion)).symm.toHomeomorph.compactSpace
-  exact injective_prod_abelianModPowerMap_of_character_surjective H
-    (fun i => Field.absoluteGaloisGroup.map
-      (algebraMap K ((D i).valuation.Completion))) hchar
+  let f : ∀ i, H i →ₜ* Gal(AlgebraicClosure K/K) :=
+    fun i => Field.absoluteGaloisGroup.map (algebraMap K (D i).valuation.Completion)
+  exact injective_prod_abelianModPowerMap_of_character_surjective H f hchar
 
 
 /-- If the field contains the relevant roots of unity and the exponent is nonzero,

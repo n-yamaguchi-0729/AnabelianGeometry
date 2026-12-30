@@ -9,8 +9,9 @@ module
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedProperBijectiveAppTop
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+
+import Nyll.SchemeTheory.Affine.GeometricallyConnectedOfGlobalSections
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 
 /-!
 # Geometric integrality of a curve model over its full constants
@@ -49,14 +50,14 @@ theorem bijective_appTop_of_constantsAreBase (hC : ConstantsAreBase k F) :
     intro v
     obtain ⟨x, rfl⟩ := M.placeOfPoint_bijective.2 v
     have hrange : j s ∈ ((M.ffEquiv.symm : M.C.functionField ≃+* F).toRingHom.comp
-        (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField)).range := by
-      refine ⟨M.C.presheaf.germ ⊤ x.1 (TopologicalSpace.Opens.mem_top _) s, ?_⟩
-      change M.ffEquiv.symm ((M.C.presheaf.stalkSpecializes (genericPoint_specializes x.1)).hom
-        (M.C.presheaf.germ ⊤ x.1 (TopologicalSpace.Opens.mem_top _) s)) = j s
+        (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField)).range := by
+      refine ⟨M.C.presheaf.germ ⊤ x.val (TopologicalSpace.Opens.mem_top _) s, ?_⟩
+      change M.ffEquiv.symm ((M.C.presheaf.stalkSpecializes (genericPoint_specializes x.val)).hom
+        (M.C.presheaf.germ ⊤ x.val (TopologicalSpace.Opens.mem_top _) s)) = j s
       rw [TopCat.Presheaf.germ_stalkSpecializes_apply]
       rfl
     rw [M.range_stalk_eq x] at hrange
-    simpa only [Finsupp.coe_zero, Pi.zero_apply, neg_zero] using
+    simpa only [FunLike.coe_zero, Pi.zero_apply, neg_zero] using
       (M.placeOfPoint x).ord_nonneg_of_mem hrange
   have hsurj : Function.Surjective M.toBase.appTop := by
     intro s
@@ -78,10 +79,11 @@ theorem bijective_appTop_of_constantsAreBase (hC : ConstantsAreBase k F) :
 /-- A proper smooth curve model over its full constant field is geometrically integral. -/
 theorem geometricallyIntegral_of_constantsAreBase (hC : ConstantsAreBase k F) :
     GeometricallyIntegral M.toBase := by
-  have hsm : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have hconn : GeometricallyConnected M.toBase :=
-    geometricallyConnected_of_isProper_of_bijective_appTop M.toBase
-      (M.bijective_appTop_of_constantsAreBase hC)
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected M.toBase
+  let : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
+  let : IsIso M.toBase.appTop :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (M.bijective_appTop_of_constantsAreBase hC)
+  let : GeometricallyConnected M.toBase :=
+    geometricallyConnected_of_isIso_appTop_to_field M.toBase
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected M.toBase
 
 end AlgebraicCurve.CurveModel

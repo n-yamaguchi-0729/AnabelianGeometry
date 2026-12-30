@@ -38,7 +38,7 @@ namespace EtaleFundamentalGroups.CartierBoundary
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   (D : X.EffectiveCartierDivisor) (E : Component D)
   [IsDomain (X.presheaf.stalk (componentPoint D E))]
-  [ConnectedSpace D.1.supportComplement]
+  [ConnectedSpace D.val.supportComplement]
 
 local notation "R" => X.presheaf.stalk (componentPoint D E)
 local notation "K" => FractionRing R
@@ -52,7 +52,7 @@ fixed-point stabilizers of every pointed local Galois component to be trivial. -
 theorem boundaryUnramified_localComponent_fixed_eq_one
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (xi : Spec (.of Ω) ⟶ Spec (.of K))
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W)
     (w : (fiber (xi ≫ c)).obj W)
     (Z : FiniteEtale (Spec (.of K))) (i : Z ⟶ (FiniteEtale.pullback c).obj W)
@@ -79,7 +79,7 @@ theorem boundaryUnramified_localComponent_fixed_eq_one
           (congrArg (fun k => k ≫ a₀) hw)) = z) :
     τ = 1 := by
   let f : Z.left ⟶ Spec (.of R) := (show Z.left ⟶ Spec (.of K) from Z.hom) ≫ a₀
-  let g : W.left ⟶ X := W.hom ≫ D.1.supportComplement.ι
+  let g : W.left ⟶ X := W.hom ≫ D.val.supportComplement.ι
   let a : Z.left ⟶ W.left := i.left ≫ Limits.pullback.fst W.hom c
   let b : Spec (.of R) ⟶ X := X.fromSpecStalk (componentPoint D E)
   have hiw : i.left ≫ Limits.pullback.snd W.hom c =
@@ -87,36 +87,36 @@ theorem boundaryUnramified_localComponent_fixed_eq_one
   have hsquare : a ≫ g = f ≫ b := by
     calc
       a ≫ g = i.left ≫ (Limits.pullback.fst W.hom c ≫ W.hom) ≫
-          D.1.supportComplement.ι :=
+          D.val.supportComplement.ι :=
         (Category.assoc i.left (Limits.pullback.fst W.hom c)
-          (W.hom ≫ D.1.supportComplement.ι)).trans
+          (W.hom ≫ D.val.supportComplement.ι)).trans
           (congrArg (fun k => i.left ≫ k)
             (Category.assoc (Limits.pullback.fst W.hom c) W.hom
-              D.1.supportComplement.ι).symm)
+              D.val.supportComplement.ι).symm)
       _ = i.left ≫ (Limits.pullback.snd W.hom c ≫ c) ≫
-          D.1.supportComplement.ι :=
-        congrArg (fun k => i.left ≫ k ≫ D.1.supportComplement.ι)
+          D.val.supportComplement.ι :=
+        congrArg (fun k => i.left ≫ k ≫ D.val.supportComplement.ι)
           (Limits.pullback.condition (f := W.hom) (g := c))
       _ = (i.left ≫ Limits.pullback.snd W.hom c) ≫
-          (c ≫ D.1.supportComplement.ι) :=
+          (c ≫ D.val.supportComplement.ι) :=
         (congrArg (fun k => i.left ≫ k)
-          (Category.assoc (Limits.pullback.snd W.hom c) c D.1.supportComplement.ι)).trans
+          (Category.assoc (Limits.pullback.snd W.hom c) c D.val.supportComplement.ι)).trans
           (Category.assoc i.left (Limits.pullback.snd W.hom c)
-            (c ≫ D.1.supportComplement.ι)).symm
+            (c ≫ D.val.supportComplement.ι)).symm
       _ = (show Z.left ⟶ Spec (.of K) from Z.hom) ≫
-          (c ≫ D.1.supportComplement.ι) :=
-        congrArg (fun k => k ≫ (c ≫ D.1.supportComplement.ι)) hiw
+          (c ≫ D.val.supportComplement.ι) :=
+        congrArg (fun k => k ≫ (c ≫ D.val.supportComplement.ι)) hiw
       _ = (show Z.left ⟶ Spec (.of K) from Z.hom) ≫ (a₀ ≫ b) :=
         congrArg (fun k => (show Z.left ⟶ Spec (.of K) from Z.hom) ≫ k)
-          (D.2.fractionStalkToSupportComplement_comp_ι (componentPoint D E))
+          (D.property.fractionStalkToSupportComplement_comp_ι (componentPoint D E))
       _ = f ≫ b := (Category.assoc _ _ _).symm
   let q := galoisPullbackComponentQuotientMonoidHom c xi W hW w Z i v hiv hZ hi
   let σ : Aut W := (q (MulOpposite.op τ)).unop
   have hσ : σ.asIso.hom.left ≫ g = g := by
-    have hw : σ.asIso.hom.left ≫ (show W.left ⟶ D.1.supportComplement from W.hom) =
-        (show W.left ⟶ D.1.supportComplement from W.hom) := σ.asIso.hom.w
+    have hw : σ.asIso.hom.left ≫ (show W.left ⟶ D.val.supportComplement from W.hom) =
+        (show W.left ⟶ D.val.supportComplement from W.hom) := σ.asIso.hom.w
     exact (Category.assoc _ _ _).symm.trans
-      (congrArg (fun k => k ≫ D.1.supportComplement.ι) hw)
+      (congrArg (fun k => k ≫ D.val.supportComplement.ι) hw)
   have hequiv : τ.asIso.hom.left ≫ a = a ≫ σ.asIso.hom.left := by
     have hh := congrArg (fun k : Z ⟶ (FiniteEtale.pullback c).obj W => k.left)
       (galoisPullbackComponentQuotientMonoidHom_equivariant

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,8 +100,6 @@ The curve supplies both the function-field hypotheses and Pic⁰ divisibility. -
 def picardDegreeQuotientEquiv (M : CurveModel K F)
     (n : ℕ) (hn : 0 < n) (hnK : IsUnit (n : K)) :
     (Pic K F ⧸ (nsmulAddMonoidHom (α := Pic K F) n).range) ≃+ ZMod n := by
-  have : IsIntegral M.C := M.isIntegral
-  have : SmoothOfRelativeDimension 1 M.toBase := M.smooth
   have : IsCurveOver K F := isCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one
     M.toBase M.ffEquiv M.ffEquiv_algebraMap
   exact (QuotientAddGroup.quotientAddEquivOfEq

@@ -8,9 +8,9 @@ module
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.GenusZeroParameter
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.RationalTwoBranches
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeTranscendental
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.CurveRatFunc
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.InstIsCurveOverRatFunc
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFRatFuncEqZeroAlgClosed
 public import Nyll.AlgebraicCurves.Places.Orders.MemRangeAlgebraMapOrdEqZeroAlgClosed
 public import Nyll.AlgebraicCurves.Places.Basic
@@ -33,8 +33,10 @@ open AlgebraicCurve
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
+universe u
+
 private theorem curve_of_finite_ratFunc
-    {K F : Type} [Field K] [IsAlgClosed K] [Field F]
+    {K F : Type u} [Field K] [IsAlgClosed K] [Field F]
     [Algebra K F] [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
     [FiniteDimensional (RatFunc K) F] : IsCurveOver K F ∧ Algebra.EssFiniteType K F := by
   let x : F := algebraMap (RatFunc K) F RatFunc.X
@@ -60,12 +62,12 @@ private theorem curve_of_finite_ratFunc
     Module.Finite.of_equiv_equiv e.toRingEquiv (RingEquiv.refl F) (by
       ext r
       exact hcomm r)
-  exact ⟨isCurveOver_of_isAlgClosed_of_transcendental x hx,
+  exact ⟨isCurveOver_of_transcendental_of_perfectField (x := x) hx inferInstance,
     essFiniteType_of_transcendental_of_finiteDimensional hx hfinite⟩
 
 open Classical in
 private theorem power_parameter
-    {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
+    {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     [IsCurveOver K F] [Algebra.EssFiniteType K F]
     (hg : genusFF K F = 0) (v₀ v₁ : Place K F) (hne : v₀ ≠ v₁)
     (x : F) (hx : x ≠ 0) (n : ℕ) (hn : 0 < n)
@@ -97,7 +99,7 @@ private theorem power_parameter
 /-- Every tame finite separable rational-function-field cover unramified away from two distinct
 places has generating coordinates in which its field inclusion is the degree-th power map. -/
 theorem exists_power_coordinates_of_tame_two_branches
-    {K F : Type} [Field K] [IsAlgClosed K] [Field F]
+    {K F : Type u} [Field K] [IsAlgClosed K] [Field F]
     [Algebra K F] [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
     [FiniteDimensional (RatFunc K) F] [Algebra.IsSeparable (RatFunc K) F]
     (v₀ v₁ : Place K (RatFunc K)) (hne : v₀ ≠ v₁)
@@ -112,7 +114,7 @@ theorem exists_power_coordinates_of_tame_two_branches
   obtain ⟨hcurve, heft⟩ := curve_of_finite_ratFunc (K := K) (F := F)
   have : IsCurveOver K F := hcurve
   have : Algebra.EssFiniteType K F := heft
-  have : IsCurveOver K (RatFunc K) := isCurveOver_ratFunc K
+  have : IsCurveOver K (RatFunc K) := instIsCurveOverRatFunc K
   have : Algebra.EssFiniteType (Polynomial K) (RatFunc K) :=
     Algebra.EssFiniteType.of_isLocalization (RatFunc K) (nonZeroDivisors (Polynomial K))
   have : Algebra.EssFiniteType K (RatFunc K) :=
@@ -136,8 +138,8 @@ theorem exists_power_coordinates_of_tame_two_branches
       v.fiberOver F = {w} → w.ramificationIndex (RatFunc K) = Module.finrank (RatFunc K) F := by
     intro v w hw
     have h := Place.sum_ramificationIndex_mul_inertiaDeg_fiberOver (F' := F) v
-    have hi := w.inertiaDeg_eq_one_of_isRational w.isRational_of_isAlgClosed
-      ((w.restrict (RatFunc K)).isRational_of_isAlgClosed)
+    have hi := ((w.isRational_iff_restrict_and_inertiaDeg_one (F := RatFunc K)).mp
+        w.isRational_of_isAlgClosed).2
     rw [hw, Finset.sum_singleton, hi, Nat.cast_one, mul_one] at h
     exact_mod_cast h
   have h₀index := hindex v₀ w₀ hw₀
@@ -163,7 +165,7 @@ theorem exists_power_coordinates_of_tame_two_branches
 /-- In characteristic zero, the power-coordinate classification needs only the two-branch
 unramified condition: separability and tameness follow from the characteristic. -/
 theorem exists_power_coordinates_of_two_branches_charZero
-    {K F : Type} [Field K] [IsAlgClosed K] [CharZero K] [Field F]
+    {K F : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Field F]
     [Algebra K F] [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
     [FiniteDimensional (RatFunc K) F]
     (v₀ v₁ : Place K (RatFunc K)) (hne : v₀ ≠ v₁)

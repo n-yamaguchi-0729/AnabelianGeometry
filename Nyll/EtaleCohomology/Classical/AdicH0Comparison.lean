@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -180,17 +180,6 @@ def rationalEllAdicH0LinearEquiv :
   ((ellAdicH0LinearEquiv X ℓ).baseChange ℤ_[ℓ] ℚ_[ℓ]
     (ellAdicCohomology X ℓ 0) ℤ_[ℓ]).trans
       (TensorProduct.AlgebraTensorModule.rid ℤ_[ℓ] ℚ_[ℓ] ℚ_[ℓ])
-
-/-- Integral adic H⁰ is a finite free module. -/
-theorem finite_free_ellAdicH0 :
-    Module.Free ℤ_[ℓ] (ellAdicCohomology X ℓ 0) ∧
-      Module.Finite ℤ_[ℓ] (ellAdicCohomology X ℓ 0) := by
-  let b := (Module.Basis.singleton Unit ℤ_[ℓ]).map (ellAdicH0LinearEquiv X ℓ).symm
-  exact ⟨Module.Free.of_basis b, Module.Finite.of_basis b⟩
-
-/-- The original integral module has rank one. -/
-theorem finrank_ellAdicH0 : Module.finrank ℤ_[ℓ] (ellAdicCohomology X ℓ 0) = 1 :=
-  (ellAdicH0LinearEquiv X ℓ).finrank_eq.trans (CommSemiring.finrank_self ℤ_[ℓ])
 
 /-- Rational adic H⁰ is finite-dimensional. -/
 theorem finiteDimensional_rationalEllAdicH0 :

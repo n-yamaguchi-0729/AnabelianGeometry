@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,6 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Models.SemilinearFunctionFieldIso
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FiniteMarkedProperCurveIsomorphisms
+public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FiniteProperCurveIsomorphisms
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.ResidueBoundaryMarkEquiv
 
 /-! # Finiteness of geometric open-curve isomorphisms with split boundary -/
@@ -41,7 +42,7 @@ private theorem nonempty_singlePoleComplement_of_originalOpen
 /-- The original geometric open curves have finitely many coefficient-linear
 isomorphisms. Their compactifications give finitely many permutations of
 split marks and a fixed marked proper isomorphism for each choice. -/
-theorem finite_splitMarkedOpenCurveIso
+theorem finite_splitMarkedOpenCurveIso_of_hyperbolic
     {K I J : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Fintype I] [Finite J]
     {X Y U V : Scheme.{u}} [IsIntegral X] [IsIntegral Y] [Nonempty U] [Nonempty V]
     (c : X ⟶ Spec (.of K)) (d : Y ⟶ Spec (.of K)) [IsProper c] [IsProper d]
@@ -54,16 +55,26 @@ theorem finite_splitMarkedOpenCurveIso
     (hDistinctT : Function.Injective (fun m => t m (IsLocalRing.closedPoint K)))
     (hX : (Set.range i)ᶜ = ⋃ m, Set.range (s m))
     (hY : (Set.range j)ᶜ = ⋃ m, Set.range (t m))
-    (m : I) (hCard : 3 ≤ Fintype.card I) :
+    (hHyper : 2 < 2 * SmoothProperCurve.geometricGenus K c + Fintype.card I) :
     Finite {F : V ≅ U // F.hom ≫ (i ≫ c) = j ≫ d} := by
   let ModelIso (τ : I ≃ J) := {E : Y ≅ X // E.hom ≫ c = d ∧ ∀ k, t (τ k) ≫ E.hom = s k}
   let : ∀ τ : I ≃ J, Finite (ModelIso τ) := fun τ => by
+    rcases isEmpty_or_nonempty I with he | hm
+    · have hc : Fintype.card I = 0 := Fintype.card_eq_zero
+      have hg : 2 ≤ SmoothProperCurve.geometricGenus K c := by omega
+      have : Finite {E : Y ≅ X // E.hom ≫ c = d} :=
+        finite_properCurveIso_of_two_le_geometricGenus c d hg
+      let forget : ModelIso τ → {E : Y ≅ X // E.hom ≫ c = d} :=
+        fun E => ⟨E.val, E.property.1⟩
+      refine Finite.of_injective forget fun _ _ h => Subtype.ext ?_
+      exact congrArg (fun e : {E : Y ≅ X // E.hom ≫ c = d} => e.val) h
+    obtain ⟨m⟩ := hm
     let : Nonempty (s m).ker.supportComplement :=
       nonempty_singlePoleComplement_of_originalOpen c i s hs hX m
     let : Nonempty ((t ∘ ⇑τ) m).ker.supportComplement :=
       nonempty_singlePoleComplement_of_originalOpen d j t ht hY (τ m)
-    exact finite_markedProperCurveIso c d s (t ∘ τ) hs (fun k => ht (τ k))
-      hDistinctS (hDistinctT.comp τ.injective) m hCard
+    exact finite_markedProperCurveIso_of_hyperbolic c d s (t ∘ τ) hs (fun k => ht (τ k))
+      hDistinctS (hDistinctT.comp τ.injective) m hHyper
   let OpenIso := {F : V ≅ U // F.hom ≫ (i ≫ c) = j ≫ d}
   have hid : Spec.map (CommRingCat.ofHom (RingEquiv.refl K).toRingHom) = 𝟙 _ := by
     change Spec.map (CommRingCat.ofHom (RingHom.id K)) = _
@@ -90,5 +101,26 @@ theorem finite_splitMarkedOpenCurveIso
   apply Iso.ext
   apply (cancel_mono i).mp
   exact (hJ F).symm.trans ((congrArg (fun q : Y ≅ X => j ≫ q.hom) hEq).trans (hJ G))
+
+/-- The original geometric open curves have finitely many coefficient-linear
+isomorphisms. Their compactifications give finitely many permutations of
+split marks and a fixed marked proper isomorphism for each choice. -/
+theorem finite_splitMarkedOpenCurveIso
+    {K I J : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Fintype I] [Finite J]
+    {X Y U V : Scheme.{u}} [IsIntegral X] [IsIntegral Y] [Nonempty U] [Nonempty V]
+    (c : X ⟶ Spec (.of K)) (d : Y ⟶ Spec (.of K)) [IsProper c] [IsProper d]
+    [SmoothOfRelativeDimension 1 c] [SmoothOfRelativeDimension 1 d]
+    [GeometricallyIntegral c] [GeometricallyIntegral d]
+    (i : U ⟶ X) (j : V ⟶ Y) [IsOpenImmersion i] [IsOpenImmersion j]
+    (s : I → (Spec (.of K) ⟶ X)) (t : J → (Spec (.of K) ⟶ Y))
+    (hs : ∀ m, s m ≫ c = 𝟙 _) (ht : ∀ m, t m ≫ d = 𝟙 _)
+    (hDistinctS : Function.Injective (fun m => s m (IsLocalRing.closedPoint K)))
+    (hDistinctT : Function.Injective (fun m => t m (IsLocalRing.closedPoint K)))
+    (hX : (Set.range i)ᶜ = ⋃ m, Set.range (s m))
+    (hY : (Set.range j)ᶜ = ⋃ m, Set.range (t m))
+    (_m : I) (hCard : 3 ≤ Fintype.card I) :
+    Finite {F : V ≅ U // F.hom ≫ (i ≫ c) = j ≫ d} := by
+  exact finite_splitMarkedOpenCurveIso_of_hyperbolic c d i j s t hs ht hDistinctS hDistinctT
+    hX hY (by omega)
 
 end AnabelianGeometry.WeightFiltration

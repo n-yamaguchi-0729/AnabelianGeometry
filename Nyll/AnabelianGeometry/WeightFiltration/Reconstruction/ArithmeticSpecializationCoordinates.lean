@@ -32,10 +32,10 @@ theorem geometricSpecializationSquare_of_kernelCoordinates
     (e : OverQuotientEquiv p q) (E : G ≃ₜ* H) (V : Gₛ ≃ₜ* Hₛ)
     (hE : ∀ x, (j (E x) : Q) = e.val (i x : P))
     (hV : ∀ x, V (s x) = t (E x)) :
-    let S := (ContinuousMonoidHom.toContinuousMonoidHom iₛ).comp
-      (s.comp (ContinuousMonoidHom.toContinuousMonoidHom i.symm))
-    let T := (ContinuousMonoidHom.toContinuousMonoidHom jₛ).comp
-      (t.comp (ContinuousMonoidHom.toContinuousMonoidHom j.symm))
+    let S := (ContinuousMonoidHom.ofClass iₛ).comp
+      (s.comp (ContinuousMonoidHom.ofClass i.symm))
+    let T := (ContinuousMonoidHom.ofClass jₛ).comp
+      (t.comp (ContinuousMonoidHom.ofClass j.symm))
     let Vₛ := (iₛ.symm.trans V).trans jₛ
     ∀ x : p.ker, Vₛ (S x) = T (kernelContinuousMulEquiv e.val p q e.property x) := by
   intro S T Vₛ x

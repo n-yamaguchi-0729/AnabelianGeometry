@@ -21,7 +21,6 @@ public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightOne.RootCom
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.NormalizationEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRFiniteEtaleAlgebra
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.RingTheory.Etale.Field
@@ -82,12 +81,9 @@ theorem integralClosure_uniformizerRootTensorComponent_etale_of_galois_degree_co
       let M := GenericTensorFieldComponent m
       let : Algebra W M := genericTensorFieldComponentLeftScalarAlgebra (R := W) m
       Algebra.Etale W (integralClosure W M) := by
-  intro W hDomainW hDvrW hFlatW Kroot aKKroot m hm M aWM
-  let K := FractionRing V
-  have : IsScalarTower W Kroot M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let H := standardDVFCompletionCompleteDVF V K
+  refine integralClosure_uniformizerRootTensorComponent_etale_of_completed V L π hπ n hn ?_
+  intro K H Khat aKKhat πhat hπhat Rhat hDomain Fhat aKhatF aKF q hq
   let Vhat := H.valuationSubring
-  let Khat := standardDVFCompletionField V K
   let : Algebra V Vhat := standardDVFCompletionValuationSubringAlgebra V K
   have : IsLocalHom (algebraMap V Vhat) := standardDVRToCompletion_isLocalHom V K
   have hCharV : CharP (IsLocalRing.ResidueField V) p :=
@@ -95,43 +91,8 @@ theorem integralClosure_uniformizerRootTensorComponent_etale_of_galois_degree_co
   have : CharP H.residueField p :=
     ((IsLocalRing.ResidueField.map (algebraMap V Vhat)).charP_iff
       (RingHom.injective _) p).mp hCharV
-  let aKKhat : Algebra K Khat := standardDVFCompletionAlgebra V K
-  let : SMul K Khat := aKKhat.toSMul
-  let πhat := standardDVRCompletionValuationSubringElement V K π
-  have hπhat : H.valuation.IsUniformizer (πhat : Khat) :=
-    standardDVRCompletionValuationSubringElement_isUniformizer
-      V K π hπ.irreducible.maximalIdeal_eq
-  let Rhat := AdjoinRoot (X ^ n - C πhat)
-  have : IsDomain Rhat := completeDVFRootRing_isDomain H πhat hπhat n hn
-  let Fhat := FractionRing Rhat
-  let : Algebra Khat Fhat := completeDVFRootFractionFieldAlgebra H πhat hπhat n hn
-  let : Algebra K Fhat := ((algebraMap Khat Fhat).comp (algebraMap K Khat)).toAlgebra
-  have : IsScalarTower K Khat Fhat := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let : Algebra W Rhat := standardDVRRootCompletionAlgebra V K n π
-  have : Module.FaithfullyFlat W Rhat := standardDVRRootCompletion_faithfullyFlat V K n π
-  have : FaithfulSMul W Fhat := FaithfulSMul.trans W Rhat Fhat
-  let : Algebra Kroot Fhat := FractionRing.liftAlgebra W Fhat
-  have : IsScalarTower W Kroot Fhat := FractionRing.isScalarTower_liftAlgebra W Fhat
-  have : IsScalarTower K Kroot Fhat :=
-    uniformizerRootCompletionFractionField_isScalarTower V n hn π hπ
-  apply integralClosure_etale_of_standardCompletion_equiv_components W Kroot M Rhat Fhat
-    (uniformizerRootStandardCompletionAlgEquiv V K n hn π hπ)
-  intro qF hqF
-  let PF := GenericTensorFieldComponent qF
-  let : Algebra Rhat PF := genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) qF
-  let q := genericTensorRefineChosenComponentIdeal
-    (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
-  have : q.IsMaximal := genericTensorRefineChosenComponentIdeal_isMaximal
-    (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
-  let Pq := GenericTensorFieldComponent q
-  let : Algebra Rhat Pq := genericTensorFieldComponentLeftScalarAlgebra (R := Rhat) q
-  have : Algebra.Etale Rhat (integralClosure Rhat Pq) :=
-    integralClosure_completeDVFRootTensorComponent_etale_of_galois_degree_coprime
-      (K₀ := K) (L := L) H p hp hdegree πhat hπhat n hn hdiv q
-  let e : integralClosure Rhat Pq ≃ₐ[Rhat] integralClosure Rhat PF :=
-    genericTensorRefineChosenComponentIntegralClosureAlgEquiv
-      (B := Rhat) (K₀ := K) (K₁ := Kroot) (F := Fhat) (L := L) m qF
-  exact Algebra.Etale.of_equiv e
+  exact integralClosure_completeDVFRootTensorComponent_etale_of_galois_degree_coprime
+    (K₀ := K) (L := L) H p hp hdegree πhat hπhat n hn hdiv q
 
 /-- The Galois degree itself gives an actual finite separable root extension
 over which the normalization of the whole generic tensor product is finite
@@ -176,19 +137,7 @@ theorem finiteEtale_uniformizerGaloisDegreeRoot_normalization
     intro m hm
     exact integralClosure_uniformizerRootTensorComponent_etale_of_galois_degree_coprime
       V L p hp hdegree π hπ n hn (dvd_refl n) m
-  have : Algebra.FinitePresentation W (integralClosure W G) := hEtale.finitePresentation
-  have hFiniteType : Algebra.FiniteType W (integralClosure W G) :=
-    Algebra.FiniteType.of_finitePresentation (R := W) (A := integralClosure W G)
-  have hFinite : Module.Finite W (integralClosure W G) :=
-    Algebra.IsIntegral.finite (R := W) (A := integralClosure W G) (h' := hFiniteType)
-  have : Algebra.Etale K L :=
-    { formallyEtale := Algebra.FormallyEtale.of_isSeparable K L
-      finitePresentation := Algebra.FinitePresentation.of_finiteType.mp inferInstance }
-  have : Module.Finite Kroot G := Module.Finite.base_change K Kroot L
-  have : Algebra.Etale Kroot G := inferInstance
-  have : IsScalarTower W Kroot G :=
-    TensorProduct.isScalarTower_left (R := K) (R'₂ := W) (R' := Kroot)
-  exact ⟨hBaseFinite, hBaseSeparable, hBaseDegree, hFinite, hEtale,
-    ⟨SchemeTheory.integralClosureFiniteEtaleGenericFiberEquiv W Kroot G⟩⟩
+  exact ⟨hBaseFinite, hBaseSeparable, hBaseDegree,
+    finiteEtale_genericTensorProduct_of_etale W K Kroot L hEtale⟩
 
 end EtaleFundamentalGroups.Kummer

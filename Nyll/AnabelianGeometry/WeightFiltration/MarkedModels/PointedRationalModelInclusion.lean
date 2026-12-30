@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,13 +22,7 @@ open AnabelianGeometry.ArithmeticIsomorphisms AnabelianGeometry.FiniteField.Arit
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
-
-local instance compactModelInclusionKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
+attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra intermediateGaloisT1
 
 private theorem pointedProjection_at_matched_point
     {Y U X : Scheme} {Ω : Type} [Field Ω] [IsSepClosed Ω]

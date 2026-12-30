@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -133,14 +133,6 @@ theorem freeModuleSheafPairing_add_right
       freeModuleSheafPairing X R a b + freeModuleSheafPairing X R a b' := by
   unfold freeModuleSheafPairing
   rw [MonoidalPreadditive.tensor_add, Preadditive.comp_add]
-
-theorem freeModuleSheafPairing_sub_left
-    (a a' : (freeModuleSheafFunctor X R).obj P ⟶ E)
-    (b : (freeModuleSheafFunctor X R).obj P ⟶ F) :
-    freeModuleSheafPairing X R (a - a') b =
-      freeModuleSheafPairing X R a b - freeModuleSheafPairing X R a' b := by
-  apply (eq_sub_iff_add_eq).mpr
-  rw [← freeModuleSheafPairing_add_left, sub_add_cancel]
 
 theorem freeModuleSheafPairing_sub_right
     (a : (freeModuleSheafFunctor X R).obj P ⟶ E)

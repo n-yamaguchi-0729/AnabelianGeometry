@@ -104,8 +104,14 @@ theorem finiteFieldLangMap_mul {T : Scheme.{u}}
       (NeronModelInfra.schemeHomOverComp ((G.baseChange b).mul s x y) λΩ) =
     baseChangePointToBase b ((G.baseChange b).mul s
       (NeronModelInfra.schemeHomOverComp x λΩ) (NeronModelInfra.schemeHomOverComp y λΩ))
-  simp only [finiteFieldLangMap_comp_point_toBase, baseChangePointToBase_mul,
-    originalFiniteFieldLangMap_mul]
+  refine (finiteFieldLangMap_comp_point_toBase k A G hc Ω s _).trans ?_
+  refine Eq.trans ?_ (G.baseChangePointToBase_mul b s _ _).symm
+  refine (congrArg (fun z => NeronModelInfra.schemeHomOverComp z
+    (originalFiniteFieldLangMap k A G hc)) (G.baseChangePointToBase_mul b s x y)).trans ?_
+  refine (originalFiniteFieldLangMap_mul k A G hc _ _ _).trans ?_
+  exact congrArg₂ (G.mul (s ≫ b))
+    (finiteFieldLangMap_comp_point_toBase k A G hc Ω s x).symm
+    (finiteFieldLangMap_comp_point_toBase k A G hc Ω s y).symm
 
 /-- Translation by an actual rational point of the geometric Lang kernel
 preserves the original base-changed Lang morphism. -/

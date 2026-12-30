@@ -15,6 +15,7 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Sites.Whiskering
 public import Mathlib.FieldTheory.SeparableClosure
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleStalkBaseChange
 
 /-!
 # The saturated equality open of a Čech-compatible section
@@ -28,6 +29,8 @@ from the sheaf; no descent property is assumed.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -104,21 +107,21 @@ private theorem unit_section_germ
           ((etalePullbackPushforwardAdjunction q Λ).unit.app F) ≫
           etalePushforwardStalkComponent q t s ((etalePullback q Λ).obj F)) =
       ((etalePullbackPushforwardAdjunction q Λ).unit.app F).hom.app (op U) ≫
-        (Scheme.pointSmallEtale s.val).toPresheafFiber ((etaleBaseChange q).obj U)
+        (Scheme.pointSmallEtale s.val).toPresheafFiber ((smallEtaleBaseChange q).obj U)
           (etalePushforwardGeometricLift q t s U u) ((etalePullback q Λ).obj F).obj := by
   let G := (etalePullback q Λ).obj F
   let H := (etalePushforward q Λ).obj G
   let η : F ⟶ H := (etalePullbackPushforwardAdjunction q Λ).unit.app F
   let Φ := Scheme.pointSmallEtale t
   let Ψ := Scheme.pointSmallEtale s.val
-  let ηU : F.obj.obj (op U) ⟶ G.obj.obj (op ((etaleBaseChange q).obj U)) :=
+  let ηU : F.obj.obj (op U) ⟶ G.obj.obj (op ((smallEtaleBaseChange q).obj U)) :=
     η.hom.app (op U)
-  let γ : G.obj.obj (op ((etaleBaseChange q).obj U)) ⟶ Φ.presheafFiber.obj H.obj :=
+  let γ : G.obj.obj (op ((smallEtaleBaseChange q).obj U)) ⟶ Φ.presheafFiber.obj H.obj :=
     Φ.toPresheafFiber U u H.obj
   let c : Φ.presheafFiber.obj H.obj ⟶ Ψ.presheafFiber.obj G.obj :=
     etalePushforwardStalkComponent q t s G
-  let δ : G.obj.obj (op ((etaleBaseChange q).obj U)) ⟶ Ψ.presheafFiber.obj G.obj :=
-    Ψ.toPresheafFiber ((etaleBaseChange q).obj U)
+  let δ : G.obj.obj (op ((smallEtaleBaseChange q).obj U)) ⟶ Ψ.presheafFiber.obj G.obj :=
+    Ψ.toPresheafFiber ((smallEtaleBaseChange q).obj U)
       (etalePushforwardGeometricLift q t s U u) G.obj
   have hn : Φ.toPresheafFiber U u F.obj ≫ Φ.presheafFiber.map η.hom =
       ηU ≫ γ := Φ.toPresheafFiber_naturality η.hom U u
@@ -136,7 +139,7 @@ private theorem restricted_global_section_germ
     (G : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))
     (U : X.Etale) (u : (Scheme.pointSmallEtale t).fiber.obj U)
     (a : G.obj.obj (op (Scheme.Etale.mk (𝟙 Y)))) :
-    let B := (etaleBaseChange q).obj U
+    let B := (smallEtaleBaseChange q).obj U
     let g : B ⟶ Scheme.Etale.mk (𝟙 Y) := MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
       B.hom (Category.comp_id B.hom)
@@ -169,7 +172,7 @@ theorem exists_cech_saturated_sectionEquality_open
     let G := (etalePullback q Λ).obj F
     let η : F ⟶ (etalePushforward q Λ).obj G :=
       (etalePullbackPushforwardAdjunction q Λ).unit.app F
-    let B := (etaleBaseChange q).obj U
+    let B := (smallEtaleBaseChange q).obj U
     let g : B ⟶ Scheme.Etale.mk (𝟙 Y) := MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
       B.hom (Category.comp_id B.hom)
@@ -203,13 +206,9 @@ theorem exists_cech_saturated_sectionEquality_open
   change D at d
   change p₁ d ∈ W ↔ p₂ d ∈ W
   let Ω := SeparableClosure (D.residueField d)
-  let s : Spec (CommRingCat.of Ω) ⟶ D :=
-    Spec.map (CommRingCat.ofHom (algebraMap (D.residueField d) Ω)) ≫
-      D.fromSpecResidueField d
+  let s := Stacks.EtaleCohomology.residueGeometricPoint D d
   let ξ : Spec (CommRingCat.of Ω) := default
-  have hs : s ξ = d := by
-    rw [Scheme.Hom.comp_apply]
-    exact Scheme.fromSpecResidueField_apply d _
+  have hs : s ξ = d := Stacks.EtaleCohomology.residueGeometricPoint_apply D d ξ
   let z₁ : Spec (CommRingCat.of Ω) ⟶ B.left := s ≫ p₁
   let z₂ : Spec (CommRingCat.of Ω) ⟶ B.left := s ≫ p₂
   have hz : z₁ ≫ r = z₂ ≫ r := by

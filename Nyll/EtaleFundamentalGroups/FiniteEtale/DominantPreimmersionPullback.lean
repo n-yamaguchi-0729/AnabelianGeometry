@@ -11,15 +11,17 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.Basic
 public import Nyll.SchemeTheory.FiniteEtale.DensePullback
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import Nyll.EtaleFundamentalGroups.GaloisCovers.ConnectedBaseChange
+import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib.Topology.Irreducible
 
 /-!
 # Finite-etale pullback along dominant preimmersions
 
 A dominant quasi-compact preimmersion from a connected scheme into a normal
 integral scheme preserves connected finite-etale covers.
-If the original cover is a Galois object, faithfulness of pullback and
-invariance of the finite-etale rank show that the pulled-back connected cover
-is again Galois.
+For Galois covers, the point stabilizer criterion for a connected pullback
+gives the Galois property and identifies the actual deck group.
 -/
 
 @[expose] public section
@@ -39,34 +41,10 @@ theorem irreducibleSpace_of_isPreimmersion_of_isDominant
     {U X : Scheme.{u}} (f : U ⟶ X)
     [IsPreimmersion f] [IsDominant f] [IrreducibleSpace X] :
     IrreducibleSpace U := by
-  let : Nonempty U := f.denseRange.nonempty
-  let hpre : PreirreducibleSpace U :=
-    PreirreducibleSpace.of_forall_nonempty_inter
-      (fun {A B} hA hB hAne hBne ↦ by
-        obtain ⟨A', hA'open, hA'⟩ :=
-          f.isEmbedding.isInducing.isOpen_iff.mp hA
-        obtain ⟨B', hB'open, hB'⟩ :=
-          f.isEmbedding.isInducing.isOpen_iff.mp hB
-        have hA'ne : A'.Nonempty := by
-          obtain ⟨a, ha⟩ := hAne
-          refine ⟨f a, ?_⟩
-          change a ∈ f ⁻¹' A'
-          rwa [hA']
-        have hB'ne : B'.Nonempty := by
-          obtain ⟨b, hb⟩ := hBne
-          refine ⟨f b, ?_⟩
-          change b ∈ f ⁻¹' B'
-          rwa [hB']
-        have hAB'ne : (A' ∩ B').Nonempty :=
-          nonempty_preirreducible_inter hA'open hB'open hA'ne hB'ne
-        obtain ⟨a, ha⟩ :=
-          f.denseRange.exists_mem_open (hA'open.inter hB'open) hAB'ne
-        refine ⟨a, ?_, ?_⟩
-        · rw [← hA']
-          exact ha.1
-        · rw [← hB']
-          exact ha.2)
-  exact { toPreirreducibleSpace := hpre, toNonempty := inferInstance }
+  apply f.isEmbedding.toHomeomorph.irreducibleSpace_iff.mpr
+  apply Subtype.irreducibleSpace
+  rw [← isIrreducible_iff_closure, f.denseRange.closure_range]
+  exact IrreducibleSpace.isIrreducible_univ X
 
 namespace FiniteEtale
 
@@ -119,53 +97,37 @@ theorem pullback_obj_isGalois_of_isPreimmersion_of_isDominant
     [hjdom : IsDominant j] [hjqc : QuasiCompact j]
     (W : FiniteEtale X) (hW : IsGalois W) :
     IsGalois ((pullback j).obj W) := by
-  let : IsGalois W := hW
-  let P : FiniteEtale U := (pullback j).obj W
-  have hPconn : IsConnected P :=
+  have : IsGalois W := hW
+  have : IsConnected ((pullback j).obj W) :=
     pullback_obj_isConnected_of_isPreimmersion_of_isDominant j W
-  let : IsConnected P := hPconn
-  let : IsSchemeTheoreticallyDominant j :=
-    IsSchemeTheoreticallyDominant.of_isDominant j
-  let F := pullback j
-  let : F.Faithful := pullback_faithful_of_isDominant j
-  have hAutInj : Function.Injective (F.mapAut W) := by
-    intro σ τ hστ
-    apply Aut.ext
-    apply Iso.ext
-    apply F.map_injective
-    exact congrArg (fun a : Aut P => a.asIso.hom) hστ
-  have hAutLe : Nat.card (Aut W) ≤ Nat.card (Aut P) :=
-    Nat.card_le_card_of_injective (F.mapAut W) hAutInj
-  let u : U := Classical.choice j.denseRange.nonempty
-  let Ω := AlgebraicClosure (U.residueField u)
-  let ξ : Spec (.of Ω) ⟶ U :=
-    Spec.map (CommRingCat.ofHom
-      (algebraMap (U.residueField u) Ω)) ≫
-      U.fromSpecResidueField u
-  let xΩ := IsLocalRing.closedPoint Ω
-  have hWcard : Nat.card (Aut W) =
-      W.hom.finrank ((ξ ≫ j) xΩ) :=
-    (isGalois_iff_card_aut_eq_finrank (ξ ≫ j) W).mp hW
-  have hrank : P.hom.finrank (ξ xΩ) =
-      W.hom.finrank ((ξ ≫ j) xΩ) := by
-    change (Limits.pullback.snd W.hom j).finrank (ξ xΩ) =
-      W.hom.finrank (j (ξ xΩ))
-    have hpb : IsPullback
-        (Limits.pullback.fst W.hom j)
-        (Limits.pullback.snd W.hom j) W.hom j :=
-      IsPullback.of_hasPullback W.hom j
-    exact Scheme.Hom.finrank_of_isPullback
-      (Limits.pullback.fst W.hom j)
-      (Limits.pullback.snd W.hom j) W.hom j hpb (ξ xΩ)
-  have hUpper : Nat.card (Aut P) ≤ P.hom.finrank (ξ xΩ) := by
-    have h := card_aut_le_card_fiber_of_connected (fiber ξ) P
-    rwa [natCard_fiber_eq_finrank ξ P] at h
-  apply (isGalois_iff_card_aut_eq_finrank ξ P).mpr
-  apply Nat.le_antisymm hUpper
-  calc
-    P.hom.finrank (ξ xΩ) = W.hom.finrank ((ξ ≫ j) xΩ) := hrank
-    _ = Nat.card (Aut W) := hWcard.symm
-    _ ≤ Nat.card (Aut P) := hAutLe
+  exact (EtaleFundamentalGroups.isGalois_pullback_and_bijective_mapAut_of_dominant j W).1
+
+/-- A connected abelian Galois cover remains abelian Galois after pullback
+along a dominant quasi-compact preimmersion into a normal integral locally
+Noetherian scheme. -/
+theorem pullback_obj_aut_isMulCommutative_of_isPreimmersion_of_isDominant
+    {U X : Scheme.{u}}
+    [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
+    [ConnectedSpace U]
+    (j : U ⟶ X) [IsPreimmersion j] [IsDominant j] [QuasiCompact j]
+    (W : FiniteEtale X) (hW : IsGalois W)
+    [IsMulCommutative (Aut W)] :
+    let P : FiniteEtale U := (pullback j).obj W
+    let hP : IsGalois P :=
+      pullback_obj_isGalois_of_isPreimmersion_of_isDominant j W hW
+    letI : IsGalois P := hP
+    IsMulCommutative (Aut P) := by
+  dsimp only
+  have : IsGalois W := hW
+  have : IsConnected ((pullback j).obj W) :=
+    pullback_obj_isConnected_of_isPreimmersion_of_isDominant j W
+  have surj :=
+    (EtaleFundamentalGroups.isGalois_pullback_and_bijective_mapAut_of_dominant j W).2.surjective
+  exact IsMulCommutative.of_comm fun σ τ ↦ by
+    obtain ⟨σ₀, rfl⟩ := surj σ
+    obtain ⟨τ₀, rfl⟩ := surj τ
+    simpa only [map_mul] using
+      congrArg ((pullback j).mapAut W) (IsMulCommutative.is_comm.comm σ₀ τ₀)
 
 end FiniteEtale
 

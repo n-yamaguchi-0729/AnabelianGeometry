@@ -9,7 +9,7 @@ module
 public import Nyll.SchemeTheory.Modules.Sections.RestrictSemilinear
 public import Nyll.SchemeTheory.Modules.Tensor.QuasicoherentTensorSections
 public import Nyll.SchemeTheory.Modules.Tensor.RestrictTensorImageSections
-public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionMaps
+public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf

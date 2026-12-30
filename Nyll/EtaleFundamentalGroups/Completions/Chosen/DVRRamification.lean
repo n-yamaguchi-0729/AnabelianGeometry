@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Completions.Chosen.DVRProductCoordinate
 public import Nyll.EtaleFundamentalGroups.Ramification.Product.Coordinate
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
 
 /-!
 # Ramification in the chosen completed DVR factor
@@ -50,7 +51,7 @@ theorem completedPrimeValuationSubring_ramificationIdx_eq
       completedPrimeValuationSubringCompletionAlgebra
         (V := V) (C := C) (K := K) (L := L) Q
     (IsLocalRing.maximalIdeal A).ramificationIdx Vhat =
-      Q.1.ramificationIdx V := by
+      Q.val.ramificationIdx V := by
   classical
   intro H Vhat selectedA algebraVVhat
   let p := IsLocalRing.maximalIdeal V
@@ -69,7 +70,7 @@ theorem completedPrimeValuationSubring_ramificationIdx_eq
   let E := completedDVRIntegralExtensionLocalFactorsRingEquiv
     (V := V) (C := C) (K := K) (L := L)
   let P := completedBaseChangeChosenPrime
-    (R := V) (R' := Vhat) Q.1
+    (R := V) (R' := Vhat) Q.val
   let hmax := standardDVRToCompletion_maximalIdeal_map_eq V K
   let hres := standardDVRToCompletion_residueFieldMap_bijective V K
   have hPmap :=
@@ -82,96 +83,18 @@ theorem completedPrimeValuationSubring_ramificationIdx_eq
     ringEquivProductCoordinatePrime_ramificationIdx_eq
       (R := Vhat) A E Q
   have hbase := completedBaseChangeChosenPrime_ramificationIdx_eq
-    (R := V) (R' := Vhat) hmax hres Q.1
+    (R := V) (R' := Vhat) hmax hres Q.val
   calc
     (IsLocalRing.maximalIdeal (A Q)).ramificationIdx Vhat =
         (ringEquivProductCoordinatePrime A Q E).ramificationIdx Vhat :=
       hcoordinate.symm
     _ = P.ramificationIdx Vhat := by rw [hP]
-    _ = Q.1.ramificationIdx V := hbase
-
-private theorem maximalIdeal_ramificationIdx_eq_of_algEquiv
-    {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
-    [Algebra R S] [Algebra R T] [IsLocalRing S] [IsLocalRing T]
-    (e : S ≃ₐ[R] T) :
-    (IsLocalRing.maximalIdeal S).ramificationIdx R =
-      (IsLocalRing.maximalIdeal T).ramificationIdx R := by
-  let : Algebra S T := e.toRingEquiv.toRingHom.toAlgebra
-  let : IsScalarTower R S T :=
-    IsScalarTower.of_algebraMap_eq fun x => (e.commutes x).symm
-  let eS : S ≃ₐ[S] T :=
-    AlgEquiv.ofRingEquiv (R := S) (f := e.toRingEquiv) fun _ => rfl
-  let : IsLocalization (IsUnit.submonoid S) T :=
-    IsLocalization.isLocalization_of_algEquiv (IsUnit.submonoid S) eS
-  have hdisj : Disjoint
-      ((IsUnit.submonoid S : Submonoid S) : Set S)
-      (IsLocalRing.maximalIdeal S : Set S) := by
-    rw [Set.disjoint_left]
-    intro x hxunit hxmax
-    exact ((IsLocalRing.mem_maximalIdeal x).mp hxmax) hxunit
-  have hram := ramificationIdx_map_eq_of_isLocalization
-    (R := R) (S := S) (R' := R) (S' := T)
-    (IsUnit.submonoid R) (IsUnit.submonoid S)
-    (IsLocalRing.maximalIdeal S) hdisj
-  have hmap : (IsLocalRing.maximalIdeal S).map (algebraMap S T) =
-      IsLocalRing.maximalIdeal T := by
-    change (IsLocalRing.maximalIdeal S).map e.toRingEquiv.toRingHom =
-      IsLocalRing.maximalIdeal T
-    exact IsLocalRing.map_ringEquiv_maximalIdeal e.toRingEquiv
-  rw [hmap] at hram
-  exact hram.symm
+    _ = Q.val.ramificationIdx V := hbase
 
 section ChosenTensorNormalization
 
 variable [Algebra V L] [IsScalarTower V C L]
 variable [Algebra K L] [IsScalarTower V K L]
-
-/-- The chosen normalization equivalence sends its maximal ideal to the
-maximal ideal of the completed local DVR at `Q`. -/
-theorem completedGenericTensorChosenIntegralClosureAlgEquiv_map_maximalIdeal
-    (Q : (IsLocalRing.maximalIdeal V).primesOver C) :
-    let H := standardDVFCompletionCompleteDVF V K
-    let Vhat := H.valuationSubring
-    let Khat := standardDVFCompletionField V K
-    let A := fun Q' : (IsLocalRing.maximalIdeal V).primesOver C =>
-      completedPrimeValuationSubring (L := L) Q'
-    let : Algebra V Vhat :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    let : IsLocalHom (algebraMap V Vhat) :=
-      standardDVRToCompletion_isLocalHom V K
-    let : Module.FaithfullyFlat V Vhat :=
-      standardDVRCompletionValuationSubring_faithfullyFlat
-        (V := V) (K := K)
-    let : Algebra K Khat := standardDVFCompletionAlgebra V K
-    let : Algebra V Khat :=
-      standardDVFCompletionBaseAlgebra (V := V) (K := K)
-    let : SMul K Khat :=
-      (standardDVFCompletionAlgebra V K).toSMul
-    let : SMul V Khat :=
-      (standardDVFCompletionBaseAlgebra (V := V) (K := K)).toSMul
-    let : IsScalarTower V K Khat :=
-      standardDVFCompletion_isScalarTower (V := V) (K := K)
-    let : IsScalarTower V Vhat Khat :=
-      standardDVRCompletionValuationSubring_isScalarTower
-        (V := V) (K := K)
-    let : ∀ Q', Algebra Vhat (A Q') := fun Q' =>
-      completedPrimeValuationSubringCompletionAlgebra
-        (V := V) (C := C) (K := K) (L := L) Q'
-    let hmax := standardDVRToCompletion_maximalIdeal_map_eq V K
-    let hres := standardDVRToCompletion_residueFieldMap_bijective V K
-    let m := completedGenericTensorChosenIdeal
-      (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
-    let B := integralClosure Vhat (GenericTensorFieldComponent m)
-    let e := completedGenericTensorChosenIntegralClosureAlgEquiv
-      (V := V) (C := C) (K := K) (L := L) Q
-    let : IsLocalRing B := e.symm.toRingEquiv.isLocalRing
-    (IsLocalRing.maximalIdeal B).map e.toRingEquiv.toRingHom =
-      IsLocalRing.maximalIdeal (A Q) := by
-  classical
-  intro H Vhat Khat A algebraVVhat localHomVVhat faithfullyFlatVVhat algebraKKhat
-    algebraVKhat smulKKhat smulVKhat towerVKKhat towerVVhatKhat algebraVhatA hmax hres m B e localB
-  exact IsLocalRing.map_ringEquiv_maximalIdeal e.toRingEquiv
 
 /-- The maximal ideal in the normalization of the chosen completed generic
 component has the original ramification index at `Q`. -/
@@ -208,21 +131,25 @@ theorem completedGenericTensorChosenIntegralClosure_ramificationIdx_eq
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let m := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let B := integralClosure Vhat (GenericTensorFieldComponent m)
     let e := completedGenericTensorChosenIntegralClosureAlgEquiv
       (V := V) (C := C) (K := K) (L := L) Q
     let : IsLocalRing B := e.symm.toRingEquiv.isLocalRing
     (IsLocalRing.maximalIdeal B).ramificationIdx Vhat =
-      Q.1.ramificationIdx V := by
+      Q.val.ramificationIdx V := by
   classical
   intro H Vhat Khat A algebraVVhat localHomVVhat faithfullyFlatVVhat algebraKKhat
     algebraVKhat smulKKhat smulVKhat towerVKKhat towerVVhatKhat algebraVhatA hmax hres m B e localB
   calc
     (IsLocalRing.maximalIdeal B).ramificationIdx Vhat =
-        (IsLocalRing.maximalIdeal (A Q)).ramificationIdx Vhat :=
-      maximalIdeal_ramificationIdx_eq_of_algEquiv e
-    _ = Q.1.ramificationIdx V :=
+        (IsLocalRing.maximalIdeal (A Q)).ramificationIdx Vhat := by
+      rw [← IsLocalRing.map_ringEquiv_maximalIdeal e.toRingEquiv]
+      exact
+        Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map
+          (RingEquiv.refl Vhat) e.toRingEquiv (fun x ↦ (e.commutes x).symm)
+          (IsLocalRing.maximalIdeal B)
+    _ = Q.val.ramificationIdx V :=
       completedPrimeValuationSubring_ramificationIdx_eq
         (V := V) (C := C) (K := K) (L := L) Q
 

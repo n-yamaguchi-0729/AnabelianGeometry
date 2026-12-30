@@ -1,33 +1,46 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_exists_quotient_of_forall_exists_quotient_restrict.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.Descent.FiniteQuotients
+import StacksFrontier.AlgebraicGeometry.Limits.DescendingMorphisms.Finite
 
-/-! # Finite quotients glued from finite local quotients -/
+public import Nyll.SchemeTheory.Descent.FiniteQuotients
+public import StacksFrontier.AlgebraicGeometry.Descent.FiniteFpqcLocalAtTarget
+
+/-! # Finiteness of a quotient from its kernel pair
+
+The first projection of a kernel pair is a base change of the quotient
+map. Check its finiteness on an invariant cover and descend by fpqc
+locality of finite locally free morphisms (Stacks, Tag 02VO).
+-/
 
 @[expose] public section
 
-noncomputable section
-
-open CategoryTheory CategoryTheory.Limits
-open SchemeTheory.Descent.QuotientGluing.AlgebraicGeometry.Scheme.QuotGlue
+open CategoryTheory CategoryTheory.Limits Stacks.Morphisms
 
 namespace AlgebraicGeometry.Scheme
 
 universe u
 
-/-- The glued fppf quotient is finite when each invariant chart has a finite quotient. -/
+/-- A flat, finitely presented fpqc quotient of a finite relation is finite. -/
+theorem finite_of_fppf_kernelPair {X R Y : Scheme.{u}} {s t : R ⟶ X} {p : X ⟶ Y}
+    [QuasiCompact p] [Flat p] [LocallyOfFinitePresentation p] [Surjective p]
+    (pair : IsPullback s t p p) (finite : IsFinite s) : IsFinite p := by
+  have fs : IsFiniteLocallyFree s :=
+    (isFiniteLocallyFree_iff_isFinite_flat_locallyOfFinitePresentation s).mpr
+      ⟨finite, MorphismProperty.of_isPullback (P := @Flat) pair.flip inferInstance,
+        MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) pair.flip inferInstance⟩
+  have cover : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u}) p :=
+    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
+  have := isFiniteLocallyFree_descendsAlong.{u}
+  have fp := MorphismProperty.of_isPullback_of_descendsAlong
+    (P := (@IsFiniteLocallyFree : MorphismProperty Scheme.{u})) pair cover fs
+  exact ((isFiniteLocallyFree_iff_isFinite_flat_locallyOfFinitePresentation p).mp fp).1
+
 theorem exists_quotient_of_forall_exists_quotient_restrict
     {X R : Scheme.{u}} (s t : R ⟶ X)
     (W : X → X.Opens) (hxW : ∀ x, x ∈ W x) (hinv : ∀ x, s ⁻¹ᵁ W x = t ⁻¹ᵁ W x)
@@ -38,49 +51,22 @@ theorem exists_quotient_of_forall_exists_quotient_restrict
     ∃ (Y : Scheme.{u}) (p : X ⟶ Y) (w : s ≫ p = t ≫ p),
       IsFinite p ∧ Flat p ∧ LocallyOfFinitePresentation p ∧ Surjective p ∧
       IsPullback s t p p ∧ Nonempty (IsColimit (Cofork.ofπ p w)) := by
-  let qdata (x : X) : ∃ (Y : Scheme.{u}) (p : (W x).toScheme ⟶ Y),
+  have localData : ∀ x, ∃ (Y : Scheme.{u}) (p : (W x).toScheme ⟶ Y),
       (s ∣_ W x) ≫ p = ((R.isoOfEq (hinv x)).hom ≫ (t ∣_ W x)) ≫ p ∧
-      QuasiCompact p ∧ Flat p ∧ LocallyOfFinitePresentation p ∧ Surjective p ∧
+      Flat p ∧ LocallyOfFinitePresentation p ∧ QuasiCompact p ∧ Surjective p ∧
       IsPullback (s ∣_ W x) ((R.isoOfEq (hinv x)).hom ≫ (t ∣_ W x)) p p := by
-    obtain ⟨Y, p, h, hf, hflat, hl, hs, hpb⟩ := loc x
-    let : IsFinite p := hf
-    exact ⟨Y, p, h, inferInstance, hflat, hl, hs, hpb⟩
-  have hfinite (x : X) : IsFinite (ploc s t W hinv qdata x) := by
-    obtain ⟨Y, p, hw₀, hfin, hflat, hlfp, hsurj, hpb₀⟩ := loc x
-    let : IsFinite p := hfin
-    let : Flat p := hflat
-    let : LocallyOfFinitePresentation p := hlfp
-    let : Surjective p := hsurj
-    let q := ploc s t W hinv qdata x
-    have hq := ploc_spec s t W hinv qdata x
-    let : QuasiCompact q := hq.2.1
-    let : Flat q := hq.2.2.1
-    let : LocallyOfFinitePresentation q := hq.2.2.2.1
-    let : Surjective q := hq.2.2.2.2.1
-    let k₀ : IsKernelPair p (s ∣_ W x) (tW s t W hinv x) := hpb₀
-    let k₁ : IsKernelPair q (s ∣_ W x) (tW s t W hinv x) := hq.2.2.2.2.2
-    let c₀ : IsColimit (Cofork.ofπ p hw₀) := k₀.toCoequalizer (regularEpiOfEffectiveEpi p)
-    let c₁ : IsColimit (Cofork.ofπ q hq.1) := k₁.toCoequalizer (regularEpiOfEffectiveEpi q)
-    let e := c₀.coconePointUniqueUpToIso c₁
-    have he : p ≫ e.hom = q :=
-      IsColimit.comp_coconePointUniqueUpToIso_hom c₀ c₁ WalkingParallelPair.one
-    change IsFinite q
-    rw [← he]
-    infer_instance
-  have hAffine : HasAffineProperty (@IsFinite : MorphismProperty Scheme.{u})
-      (affineAnd RingHom.Finite) :=
-    (HasAffineProperty.affineAnd_iff (@IsFinite : MorphismProperty Scheme.{u})
-      RingHom.finite_respectsIso RingHom.finite_localizationPreserves.away
-      RingHom.finite_ofLocalizationSpan).mpr (fun {_ _} f => isFinite_iff f)
-  let : IsZariskiLocalAtTarget (@IsFinite : MorphismProperty Scheme.{u}) :=
-    (HasAffineProperty.iff.mp hAffine).1
-  let p := pglued hxW qdata
-  have hfin : IsFinite p := property_pglued hxW qdata (@IsFinite.{u}) hfinite
-  let : Flat p := flat_pglued hxW qdata
-  let : LocallyOfFinitePresentation p := lfp_pglued hxW qdata
-  let : Surjective p := surjective_pglued hxW qdata
-  have hk : IsKernelPair p s t := isPullback_pglued hxW qdata
-  exact ⟨_, p, s_pglued hxW qdata, hfin, inferInstance, inferInstance, inferInstance,
-    hk, ⟨hk.toCoequalizer (regularEpiOfEffectiveEpi p)⟩⟩
+    intro x
+    obtain ⟨Y, p, e, hf, h₁, h₂, h₃, H⟩ := loc x
+    exact ⟨Y, p, e, h₁, h₂, inferInstance, h₃, H⟩
+  obtain ⟨Y, p, e, flat, lfp, qc, surj, pair, coeq⟩ :=
+    exists_fppf_quotient_of_forall_exists_quotient_restrict s t W hxW hinv localData
+  refine ⟨Y, p, e, finite_of_fppf_kernelPair pair ?_, flat, lfp, surj, pair, coeq⟩
+  have : IsZariskiLocalAtTarget (@IsFinite : MorphismProperty Scheme.{u}) :=
+    isZariskiLocalAtTarget_isFinite
+  have covered : ⨆ x, W x = ⊤ := top_unique fun x _ => (le_iSup W x) (hxW x)
+  apply IsZariskiLocalAtTarget.of_iSup_eq_top (P := @IsFinite) W covered
+  intro x
+  obtain ⟨_, _, _, finite, _, _, _, square⟩ := loc x
+  exact MorphismProperty.of_isPullback (P := @IsFinite) square.flip finite
 
 end AlgebraicGeometry.Scheme

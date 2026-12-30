@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,21 +39,21 @@ def refl (p : G →* Γ) : OverQuotientEquiv p p :=
 /-- Composition of isomorphisms over the same quotient. -/
 def trans (e : OverQuotientEquiv p q) (f : OverQuotientEquiv q r) :
     OverQuotientEquiv p r :=
-  ⟨e.1.trans f.1, fun g => (f.2 (e.1 g)).trans (e.2 g)⟩
+  ⟨e.val.trans f.val, fun g => (f.property (e.val g)).trans (e.property g)⟩
 
 /-- Inversion preserves the fixed quotient. -/
 def symm (e : OverQuotientEquiv p q) : OverQuotientEquiv q p :=
-  ⟨e.1.symm, fun h => by
+  ⟨e.val.symm, fun h => by
     calc
-      p (e.1.symm h) = q (e.1 (e.1.symm h)) := (e.2 _).symm
-      _ = q h := congrArg q (e.1.apply_symm_apply h)⟩
+      p (e.val.symm h) = q (e.val (e.val.symm h)) := (e.property _).symm
+      _ = q h := congrArg q (e.val.apply_symm_apply h)⟩
 
 /-- Correct the target by an element of the geometric kernel. -/
 def innerTarget [IsTopologicalGroup H] (e : OverQuotientEquiv p q)
     (c : H) (hc : q c = 1) : OverQuotientEquiv p q :=
-  ⟨ProCGroups.innerCorrectedGroupEquiv e.1 c, fun g => by
-    change q (c * e.1 g * c⁻¹) = p g
-    rw [map_mul, map_mul, map_inv, hc, e.2 g]
+  ⟨ProCGroups.innerCorrectedGroupEquiv e.val c, fun g => by
+    change q (c * e.val g * c⁻¹) = p g
+    rw [map_mul, map_mul, map_inv, hc, e.property g]
     simp only [one_mul, inv_one, mul_one]⟩
 
 /-- Associativity is inherited from composition of the actual continuous maps. -/
@@ -80,19 +80,19 @@ theorem trans_refl (e : OverQuotientEquiv p q) : e.trans (refl q) = e := by
 theorem self_trans_symm (e : OverQuotientEquiv p q) : e.trans e.symm = refl p := by
   apply Subtype.ext
   apply ContinuousMulEquiv.ext
-  exact e.1.symm_apply_apply
+  exact e.val.symm_apply_apply
 
 theorem symm_trans_self (e : OverQuotientEquiv p q) : e.symm.trans e = refl q := by
   apply Subtype.ext
   apply ContinuousMulEquiv.ext
-  exact e.1.apply_symm_apply
+  exact e.val.apply_symm_apply
 
 end OverQuotientEquiv
 
 /-- Two isomorphisms differ by target conjugation from the geometric kernel. -/
 def GeometricInnerRelated {p : G →* Γ} {q : H →* Γ}
     (e f : OverQuotientEquiv p q) : Prop :=
-  ∃ c : H, q c = 1 ∧ ∀ g : G, f.1 g = c * e.1 g * c⁻¹
+  ∃ c : H, q c = 1 ∧ ∀ g : G, f.val g = c * e.val g * c⁻¹
 
 namespace GeometricInnerRelated
 
@@ -129,10 +129,10 @@ theorem comp {e e' : OverQuotientEquiv p q} {f f' : OverQuotientEquiv q r}
     GeometricInnerRelated (e.trans f) (e'.trans f') := by
   obtain ⟨c, hc, heq⟩ := he
   obtain ⟨d, hd, hfq⟩ := hf
-  refine ⟨d * f.1 c, ?_, ?_⟩
-  · rw [map_mul, hd, f.2 c, hc, mul_one]
+  refine ⟨d * f.val c, ?_, ?_⟩
+  · rw [map_mul, hd, f.property c, hc, mul_one]
   · intro g
-    change f'.1 (e'.1 g) = (d * f.1 c) * f.1 (e.1 g) * (d * f.1 c)⁻¹
+    change f'.val (e'.val g) = (d * f.val c) * f.val (e.val g) * (d * f.val c)⁻¹
     rw [hfq, heq, map_mul, map_mul, map_inv, mul_inv_rev]
     simp only [mul_assoc]
 
@@ -140,15 +140,15 @@ theorem comp {e e' : OverQuotientEquiv p q} {f f' : OverQuotientEquiv q r}
 theorem inv {e f : OverQuotientEquiv p q}
     (h : GeometricInnerRelated e f) : GeometricInnerRelated e.symm f.symm := by
   obtain ⟨c, hc, he⟩ := h
-  refine ⟨e.1.symm c⁻¹, ?_, ?_⟩
-  · rw [← e.2, e.1.apply_symm_apply, map_inv, hc, inv_one]
+  refine ⟨e.val.symm c⁻¹, ?_, ?_⟩
+  · rw [← e.property, e.val.apply_symm_apply, map_inv, hc, inv_one]
   · intro y
-    have hy := he (f.1.symm y)
-    rw [f.1.apply_symm_apply] at hy
+    have hy := he (f.val.symm y)
+    rw [f.val.apply_symm_apply] at hy
     have hmul := congrArg (fun a : H => c⁻¹ * a * c) hy
-    apply e.1.injective
+    apply e.val.injective
     simpa only [OverQuotientEquiv.symm, map_mul, map_inv,
-      e.1.apply_symm_apply, inv_inv, mul_assoc, inv_mul_cancel_left,
+      e.val.apply_symm_apply, inv_inv, mul_assoc, inv_mul_cancel_left,
       inv_mul_cancel, mul_one] using hmul.symm
 
 end GeometricInnerRelated

@@ -6,22 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Modules.Submodules.KernelSubmodule
+public import StacksFrontier.AlgebraicGeometry.Cohomology.InjectiveQcoh.IdealPowerQuasicoherent
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
-public import Mathlib.CategoryTheory.Adjunction.Limits
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
-/-!
-# Actual kernel submodules on schemes
-
-The native sectionwise kernel subsheaf is transported through the identity-action
-equivalence with the category of scheme modules. The comparison with the actual
-categorical kernel respects the inclusion into the original module.
--/
+/-! # Compatibility of the Stacks kernel comparison with the kernel inclusion -/
 
 @[expose] public section
-
-noncomputable section
 
 universe u
 
@@ -29,40 +19,11 @@ open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-private instance sheafOfModulesEquivalence_functor_preservesZeroMorphisms
-    (X : Scheme.{u}) :
-    (sheafOfModulesEquivalence X).functor.PreservesZeroMorphisms where
-  map_zero _ _ := rfl
-
-/-- The native submodule of sections killed by a morphism of scheme modules. -/
-def kernelSubmodule {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N) :
-    M.Submodule :=
-  SheafOfModules.kernelSubmodule ((sheafOfModulesEquivalence X).functor.map φ)
-
-/-- The actual module of the sectionwise kernel submodule is the image of the
-categorical kernel under the identity-action native sheaf equivalence. -/
-def kernelSubmoduleIso {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N) :
-    (kernelSubmodule φ).toSheafOfModules ≅
-      (sheafOfModulesEquivalence X).functor.obj (kernel φ) :=
-  SheafOfModules.kernelSubmoduleIso
-      ((sheafOfModulesEquivalence X).functor.map φ) ≪≫
-    (PreservesKernel.iso (sheafOfModulesEquivalence X).functor φ).symm
-
-/-- The categorical-kernel comparison identifies its inclusion with the actual
-inclusion of the pointwise kernel submodule. -/
-theorem kernelSubmoduleIso_hom_ι {X : Scheme.{u}} {M N : X.Modules}
-    (φ : M ⟶ N) :
-    (kernelSubmoduleIso φ).hom ≫
-      (sheafOfModulesEquivalence X).functor.map (kernel.ι φ) =
-      (kernelSubmodule φ).ι := by
-  change
-    (SheafOfModules.kernelSubmoduleIso
-      ((sheafOfModulesEquivalence X).functor.map φ) ≪≫
-      (PreservesKernel.iso (sheafOfModulesEquivalence X).functor φ).symm).hom ≫
-      (sheafOfModulesEquivalence X).functor.map (kernel.ι φ) =
-      (kernelSubmodule φ).ι
-  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, PreservesKernel.iso_inv_ι,
-    SheafOfModules.kernelSubmoduleIso_hom_ι]
-  rfl
+/-- The comparison sends each section to its underlying section in the ambient module. -/
+theorem kernelSubmoduleIso_hom_ι {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N) :
+    (kernelSubmoduleIso φ).hom ≫ kernel.ι φ =
+      (show (show X.Modules from (kernelSubmodule φ).toSheafOfModules) ⟶ M from
+        (kernelSubmodule φ).ι) := by
+  exact kernel.lift_ι φ _ _
 
 end AlgebraicGeometry.Scheme.Modules

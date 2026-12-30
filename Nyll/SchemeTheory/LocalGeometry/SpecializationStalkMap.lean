@@ -8,7 +8,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.Topology.Sheaves.Stalks
+import StacksFrontier.AlgebraicGeometry.Scheme.Points.StalkSpecialization
 
 /-!
 # The actual local-ring map of a geometric specialization
@@ -32,6 +34,41 @@ open CategoryTheory IsLocalRing
 namespace AlgebraicGeometry.Scheme
 
 universe u
+
+/-- The maximal ideal of the local ring at the image of `q` contracts along the stalk
+specialization to the prime represented by `q`. -/
+theorem comap_maximalIdeal_stalkSpecializes_fromSpecStalk {X : Scheme.{u}} (y : X)
+    (q : Spec (X.presheaf.stalk y)) (h : X.fromSpecStalk y q ⤳ y) :
+    (maximalIdeal (X.presheaf.stalk (X.fromSpecStalk y q))).comap
+      (X.presheaf.stalkSpecializes h).hom = q.asIdeal := by
+  have hpoint : (Spec.map (X.presheaf.stalkSpecializes h))
+      (closedPoint (X.presheaf.stalk (X.fromSpecStalk y q))) = q := by
+    apply (X.fromSpecStalk y).isEmbedding.injective
+    change (Spec.map (X.presheaf.stalkSpecializes h) ≫ X.fromSpecStalk y)
+      (closedPoint (X.presheaf.stalk (X.fromSpecStalk y q))) = X.fromSpecStalk y q
+    rw [SpecMap_stalkSpecializes_fromSpecStalk h, fromSpecStalk_closedPoint]
+  exact congrArg PrimeSpectrum.asIdeal hpoint
+
+/-- A prime of the local ring at `y` gives a generization whose local ring is the localization
+at that prime, with structure map given by the actual stalk specialization. -/
+theorem exists_specializes_isLocalization_atPrime_stalk {X : Scheme.{u}} (y : X)
+    (P : Ideal (X.presheaf.stalk y)) [P.IsPrime] :
+    ∃ (x : X) (h : x ⤳ y),
+      letI : Algebra (X.presheaf.stalk y) (X.presheaf.stalk x) :=
+        (X.presheaf.stalkSpecializes h).hom.toAlgebra
+      IsLocalization.AtPrime (X.presheaf.stalk x) P := by
+  let q : Spec (X.presheaf.stalk y) := ⟨P, inferInstance⟩
+  let x := X.fromSpecStalk y q
+  have h : x ⤳ y := by
+    have hq := (X.fromSpecStalk y).base.hom.map_specializes (specializes_closedPoint q)
+    rwa [fromSpecStalk_closedPoint] at hq
+  refine ⟨x, h, ?_⟩
+  let : Algebra (X.presheaf.stalk y) (X.presheaf.stalk x) :=
+    (X.presheaf.stalkSpecializes h).hom.toAlgebra
+  have hP : (maximalIdeal (X.presheaf.stalk x)).under (X.presheaf.stalk y) = P :=
+    comap_maximalIdeal_stalkSpecializes_fromSpecStalk y q h
+  exact Stacks.StalkSpecialization.isLocalization_atPrime_of_eq hP
+    (Stacks.StalkSpecialization.isLocalization_atPrime_stalkSpecializes h)
 
 variable {S : Scheme.{u}} {Ω : Type u} [Field Ω]
 

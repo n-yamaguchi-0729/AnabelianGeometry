@@ -12,6 +12,7 @@ public import Nyll.EtaleFundamentalGroups.Purity.IdealPowerTorsionFunctor
 public import Mathlib.Algebra.Category.ModuleCat.Injective
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 public import Mathlib.RingTheory.Finiteness.Ideal
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.MaximalPowerTorsion
 
 /-!
 # Linear radical invariance of local cohomology
@@ -38,16 +39,10 @@ private theorem primaryComponent_le_of_pow_le
     (M : ModuleCat.{u} R) {I J : Ideal R} {k : ℕ} (hk : J ^ k ≤ I) :
     Ideal.primaryComponent M I ≤ Ideal.primaryComponent M J := by
   intro z hz
-  obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem (M := M) (I := I) z).mp hz
-  apply (Ideal.primaryComponent_mem (M := M) (I := J) z).mpr
-  refine ⟨k * n, ?_⟩
-  apply (Submodule.mem_torsionBySet_iff ((J ^ (k * n) : Ideal R) : Set R) z).mpr
-  intro a
-  have hle : J ^ (k * n) ≤ I ^ n := by
-    rw [pow_mul]
-    exact pow_le_pow_left' hk n
-  exact (Submodule.mem_torsionBySet_iff ((I ^ n : Ideal R) : Set R) z).mp hn
-    ⟨a, hle a.property⟩
+  obtain ⟨n, hn⟩ := Stacks.mem_primaryComponent_iff.mp hz
+  refine Stacks.mem_primaryComponent_iff.mpr ⟨k * n, fun a ha => hn a ?_⟩
+  rw [pow_mul] at ha
+  exact (show (J ^ k) ^ n ≤ I ^ n from pow_le_pow_left hk n) ha
 
 /-- Power torsion agrees as a submodule for ideals with the same radical. -/
 theorem primaryComponent_eq_of_sameRadical

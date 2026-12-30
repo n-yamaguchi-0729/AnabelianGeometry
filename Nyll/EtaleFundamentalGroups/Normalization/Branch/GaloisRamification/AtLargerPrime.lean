@@ -60,7 +60,7 @@ theorem localNormalizationPrime_ramificationIdx_eq_galoisBranchIndex_at_largerPr
         (K := K) (L := L) pR
     let C := integralClosure V L
     ∀ q : (IsLocalRing.maximalIdeal V).primesOver C,
-      q.1.ramificationIdx V =
+      q.val.ramificationIdx V =
         normalizationGaloisBranchRamificationIndex
           (K := K) (L := L) p := by
   intro R sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4 pR sharedOwner5 V sharedOwner6
@@ -71,7 +71,7 @@ theorem localNormalizationPrime_ramificationIdx_eq_galoisBranchIndex_at_largerPr
   let : IsFractionRing V K :=
     localizationAtPrimeToFractionField_isFractionRing (K := K) pR
   intro q
-  let qV : Ideal C := q.1
+  let qV : Ideal C := q.val
   let : qV.IsPrime := by
     dsimp only [qV]
     infer_instance

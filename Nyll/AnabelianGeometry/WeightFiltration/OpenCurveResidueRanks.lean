@@ -57,7 +57,7 @@ theorem natCard_finiteResidue_ker :
   have : Algebra.EssFiniteType K F := by
     let : Algebra K M.C.functionField := (baseToFunctionField M.toBase).toAlgebra
     let e : F ≃ₐ[K] M.C.functionField :=
-      AlgEquiv.ofRingEquiv (f := M.ffEquiv) M.ffEquiv_algebraMap
+      AlgEquiv.ofCommutes (e := M.ffEquiv) M.ffEquiv_algebraMap
     exact (Algebra.EssFiniteType.iff_of_algEquiv e).mpr
       (AlgebraicCurve.essFiniteType_functionField M.toBase)
   have : GeometricallyIntegral M.toBase := geometricallyIntegral_of_isAlgClosed M.toBase

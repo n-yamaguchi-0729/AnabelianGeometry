@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -83,7 +83,7 @@ theorem recoveredCandidate_mem_relativeRelation
     (hjU : DenseRange jU)
     (hfield : algebraMap ((Limits.pullback (specMap k κ) f : Scheme)).functionField
       ((Limits.pullback (specMap k κ) f : Scheme)).functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (hUbase : jU ≫ M.toBase = Limits.pullback.fst (specMap k κ) f)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
@@ -167,14 +167,14 @@ theorem recoveredCandidate_mem_relativeRelation
     W.prop
   let : IsIso (show Y ⟶ W.left from RF.hom) := RF.isIso_hom
   let hRFet : IsFiniteEtale (show Y ⟶ W.left from RF.hom) :=
-    @IsFiniteEtale.mk _ _ _ inferInstance inferInstance
+    IsFiniteEtale.of_stacks (MorphismProperty.of_isIso AlgebraicGeometry.finiteEtale RF.hom)
   let : IsFiniteEtale aGeo :=
     MorphismProperty.comp_mem (show MorphismProperty Scheme from @IsFiniteEtale)
       (show Y ⟶ W.left from RF.hom)
       (show W.left ⟶ (Limits.pullback (specMap k κ) f : Scheme) from W.hom)
       hRFet W.prop
   let : IsIntegral (Limits.pullback cF (specMap F κ)) :=
-    isIntegral_pullback_Spec_field F cF (specMap F κ)
+    isIntegral_pullback_Spec_field (specMap F κ)
   let : IsIntegral Cbar :=
     IsIntegral.of_isIso (Limits.pullbackSymmetry cF (specMap F κ)).hom
   let : IsOpenImmersion jF := by
@@ -211,8 +211,7 @@ theorem recoveredCandidate_mem_relativeRelation
         commutator π₁ᵉᵗ(x)).topologicalClosure =
       ((compactificationAbelianizationMap jbar x).toMonoidHom.ker).comap
         (TopologicalAbelianization.mk π₁ᵉᵗ(x)) := hrelative
-  let econt : π₁ᵉᵗ(x) →ₜ* V :=
-    { toMonoidHom := e.toMonoidHom, continuous_toFun := e.continuous_toFun }
+  let econt : π₁ᵉᵗ(x) →ₜ* V := ContinuousMonoidHom.ofClass e
   intro t
   have ht : e.symm (psiV t) ∈
       (Subgroup.closure {v : π₁ᵉᵗ(x) | i v ∈ S} ⊔ commutator π₁ᵉᵗ(x)).topologicalClosure := by

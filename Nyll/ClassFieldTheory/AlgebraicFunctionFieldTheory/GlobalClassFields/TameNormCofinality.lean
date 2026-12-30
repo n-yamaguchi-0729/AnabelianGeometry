@@ -82,9 +82,7 @@ theorem exists_finiteAbelian_norm_le_of_primeToCharacteristic
     exact H.pow_index_mem (N d)
   obtain ⟨E, hEabelian, hEnorm⟩ :=
     exists_finiteAbelian_norm_le_rayPower_of_roots k K' Ω m n hn hmu
-  apply exists_finiteAbelian_norm_le_of_relative k K Ω K' H E
-  intro hEprincipal
-  exact hEnorm.trans hpower
+  exact exists_finiteAbelian_norm_le_of_relative k K Ω K' H E (hEnorm.trans hpower)
 
 /-- An ordinary open subgroup of finite prime-to-characteristic index is
 exactly the norm group of an actual finite abelian class field. -/

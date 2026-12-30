@@ -49,14 +49,6 @@ instance forgetModuleLeftAdjoint :
     ((ModuleCat.restrictCoextendScalarsAdj (Int.castRingHom R)).comp
       (forget₂ (ModuleCat.{max t w} ℤ) AddCommGrpCat.{max t w}).asEquivalence.toAdjunction)
 
-/-- Filtered colimits are preserved even when the module universe is larger than the ring. -/
-lemma forgetModule_preservesFilteredColimits :
-    PreservesFilteredColimitsOfSize.{max t w, max t w}
-      (forget (ModuleCat.{max t w} R)) :=
-  Limits.comp_preservesFilteredColimits
-    (forget₂ (ModuleCat.{max t w} R) AddCommGrpCat.{max t w})
-    (forget AddCommGrpCat.{max t w})
-
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 variable [HasSheafify J (ModuleCat.{max t w} R)] [HasSheafify J AddCommGrpCat.{max t w}]
 
@@ -83,11 +75,5 @@ instance forgetCoefficientsAdditive :
     intro F G f g
     ext U x
     rfl
-
-/-- A short exact sequence of module sheaves remains short exact after forgetting coefficients. -/
-lemma forgetCoefficients_shortExact
-    {S : ShortComplex (Sheaf J (ModuleCat.{max t w} R))} (hS : S.ShortExact) :
-    (S.map (forgetCoefficients.{u, v, max t w, t} (J := J))).ShortExact :=
-  hS.map_of_exact (forgetCoefficients.{u, v, max t w, t} (J := J))
 
 end EtaleCohomology.Classical

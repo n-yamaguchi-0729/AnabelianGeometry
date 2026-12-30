@@ -23,26 +23,13 @@ theorem existsUnique_cuspLabelEquiv_transport
     {S T B C : Type*} (j : B ≃ S) (k : C ≃ T) (R : S → T → Prop)
     (h : ∃! τ : S ≃ T, ∀ s, R s (τ s)) :
     ∃! τ : B ≃ C, ∀ x, R (j x) (k (τ x)) := by
-  obtain ⟨f, hf, hu⟩ := h
-  let e := (j.trans f).trans k.symm
-  refine ⟨e, ?_, ?_⟩
-  · intro x
-    change R (j x) (k (k.symm (f (j x))))
-    rw [k.apply_symm_apply]
-    exact hf (j x)
-  · intro v hv
-    let g := (j.symm.trans v).trans k
-    have hg : g = f := hu g (fun s => by
-      have h₀ := hv (j.symm s)
-      rw [j.apply_symm_apply] at h₀
-      exact h₀)
-    apply Equiv.ext
-    intro x
-    apply k.injective
-    have h₀ := congrArg (fun a : S ≃ T => a (j x)) hg
-    change k (v (j.symm (j x))) = f (j x) at h₀
-    rw [j.symm_apply_apply] at h₀
-    exact h₀.trans (k.apply_symm_apply _).symm
+  refine ((j.equivCongr k).existsUnique_congr ?_).mpr h
+  intro τ
+  constructor
+  · intro hτ s
+    simpa only [Equiv.equivCongr_apply_apply, j.apply_symm_apply] using hτ (j.symm s)
+  · intro hτ x
+    simpa only [Equiv.equivCongr_apply_apply, j.symm_apply_apply] using hτ (j x)
 
 /-- The correspondence determined by geometric inertia conjugacy is
 the same correspondence obtained by taking the geometric orbits of the

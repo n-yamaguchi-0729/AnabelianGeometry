@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,8 +36,8 @@ theorem finiteEtaleFunctionFieldEmbedding_restrict_generic
     {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
     (Y : FiniteEtale X) [IsConnected Y]
     {Ω : Type u} [Field Ω] :
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (i : Y.left.functionField →+* Ω),
     Spec.map (CommRingCat.ofHom
         (i.comp (algebraMap X.functionField Y.left.functionField))) ≫
@@ -47,7 +47,7 @@ theorem finiteEtaleFunctionFieldEmbedding_restrict_generic
   intro integralY algebraXY i
   rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
   change Spec.map (CommRingCat.ofHom i) ≫
-      Spec.map (CommRingCat.ofHom ((show Y.left ⟶ X from Y.hom).functionFieldMap
+      Spec.map (CommRingCat.ofHom ((show Y.left ⟶ X from Y.hom).denseFieldMap
         (finiteEtale_hom_denseRange_of_isConnected Y))) ≫
       X.fromSpecStalk (genericPoint X) = _
   rw [Spec_functionFieldMap_fromSpecStalk, Category.assoc]
@@ -57,8 +57,8 @@ theorem finiteEtaleFunctionFieldEmbedding_restrict_constants
     {k : Type u} [Field k] {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
     (c : X ⟶ Spec (.of k)) (Y : FiniteEtale X) [IsConnected Y]
     {Ω : Type u} [Field Ω] :
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (i : Y.left.functionField →+* Ω),
     (i.comp (algebraMap X.functionField Y.left.functionField)).comp
         (baseToFunctionField c) =
@@ -81,12 +81,12 @@ theorem finiteEtaleFunctionFieldImage_le_hilbertImage
       [IsScalarTower k (RatFunc k) X.functionField]
       [FunctionField k X.functionField] [HasPrincipalDivisors k X.functionField]
       (Y : FiniteEtale X) [IsGalois Y] [IsMulCommutative (Aut Y)],
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (Ω : Type u) [Field Ω] [Algebra X.functionField Ω]
       (i : Y.left.functionField →ₐ[X.functionField] Ω)
       (x : closedPoints X) (ε : Spec (.of k) ⟶ X)
-      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint k) = x.1)
+      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint k) = x.val)
       (s : Spec (.of k) ⟶ Y.left) (_ : s ≫ Y.hom = ε),
       let H := hilbertClassField k X.functionField
         {(CurveModel.ofSmoothProperCurve c).placeOfPoint x}
@@ -123,11 +123,11 @@ theorem finiteEtaleFunctionFieldEmbedding_fixed_of_hilbertImage_fixed
       [IsScalarTower k (RatFunc k) X.functionField]
       [FunctionField k X.functionField] [HasPrincipalDivisors k X.functionField]
       (Y : FiniteEtale X) [IsGalois Y] [IsMulCommutative (Aut Y)],
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (Ω : Type u) [Field Ω] (i : Y.left.functionField →+* Ω)
       (x : closedPoints X) (ε : Spec (.of k) ⟶ X)
-      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint k) = x.1)
+      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint k) = x.val)
       (s : Spec (.of k) ⟶ Y.left) (_ : s ≫ Y.hom = ε),
       let _ : Algebra X.functionField Ω :=
         (i.comp (algebraMap X.functionField Y.left.functionField)).toAlgebra

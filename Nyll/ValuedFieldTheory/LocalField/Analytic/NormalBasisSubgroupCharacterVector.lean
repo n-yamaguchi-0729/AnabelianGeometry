@@ -121,7 +121,7 @@ theorem normalBasisSubgroupCharacterVector_not_eigen (Δ : Subgroup Gal(L/K))
       map_one, inv_one, Units.val_one]
   have hmoved : (IsGalois.normalBasis K L).repr
       (g (normalBasisSubgroupCharacterVector Δ χ)) 1 = (0 : K) := by
-    rw [map_normalBasisSubgroupCharacterVector, map_sum, Finsupp.finsetSum_apply]
+    rw [map_normalBasisSubgroupCharacterVector, map_sum, sum_apply]
     apply Finset.sum_eq_zero
     intro δ _hδ
     by_cases hδ : δ ∈ Δ
@@ -130,12 +130,12 @@ theorem normalBasisSubgroupCharacterVector_not_eigen (Δ : Subgroup Gal(L/K))
         apply hg
         rw [mul_eq_one_iff_eq_inv.mp h]
         exact Δ.inv_mem hδ
-      rw [map_smul, Finsupp.smul_apply, Module.Basis.repr_self_apply,
+      rw [map_smul, smul_apply, Module.Basis.repr_self_apply,
         ite_eq_right hne, smul_zero]
-    · rw [Set.indicator_of_notMem hδ, zero_smul, map_zero, Finsupp.zero_apply]
+    · rw [Set.indicator_of_notMem hδ, zero_smul, map_zero, zero_apply]
   intro h
   have hrepr := congrArg (fun x : L => (IsGalois.normalBasis K L).repr x 1) h
-  rw [hmoved, map_smul, Finsupp.smul_apply, hcoord, smul_eq_mul, mul_one] at hrepr
+  rw [hmoved, map_smul, smul_apply, hcoord, smul_eq_mul, mul_one] at hrepr
   exact (χ g).ne_zero hrepr.symm
 
 /-- The actual canonical normal basis supplies a nonzero restricted-character

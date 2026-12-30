@@ -13,6 +13,7 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Int.LeastGreatest
+import StacksFrontier.RingTheory.DedekindDomain.DerivationValuation
 
 /-!
 # Square roots and first-order principal units in dyadic valued fields
@@ -64,19 +65,6 @@ theorem exists_sq_eq_of_valuation_sub_one_lt_two_sq
   field_simp at hz'
   linear_combination hz'
 
-private theorem le_exp_neg_one_of_lt_one
-    {x : WithZero (Multiplicative ℤ)} (hx : x < 1) :
-    x ≤ WithZero.exp (-1 : ℤ) := by
-  by_cases hzero : x = 0
-  · rw [hzero]
-    exact zero_le
-  · lift x to Multiplicative ℤ using hzero
-    have hx' : x < 1 := WithZero.coe_lt_coe.mp hx
-    apply WithZero.coe_le_coe.mpr
-    change Multiplicative.toAdd x < 0 at hx'
-    change Multiplicative.toAdd x ≤ -1
-    omega
-
 /-- A first-order principal unit is not a square in residue characteristic two.
 Only the inequality for the value of two is needed. -/
 theorem not_isSquare_of_valuation_sub_one_eq_exp_neg_one
@@ -87,8 +75,8 @@ theorem not_isSquare_of_valuation_sub_one_eq_exp_neg_one
   rintro ⟨y, rfl⟩
   have hpoly : y * y - 1 = (y - 1) ^ 2 + 2 * (y - 1) := by ring
   by_cases hy : v (y - 1) < 1
-  · have hybound := le_exp_neg_one_of_lt_one hy
-    have h2bound := le_exp_neg_one_of_lt_one h2
+  · have hybound := WithZero.le_exp_neg_one_of_lt_one hy
+    have h2bound := WithZero.le_exp_neg_one_of_lt_one h2
     have hsq : v ((y - 1) ^ 2) ≤ WithZero.exp (-2 : ℤ) := by
       rw [map_pow, pow_two]
       simpa only [← WithZero.exp_add, show (-1 : ℤ) + -1 = -2 by norm_num]

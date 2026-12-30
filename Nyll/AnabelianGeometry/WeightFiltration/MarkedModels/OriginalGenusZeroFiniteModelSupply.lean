@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.MarkedModels.PointedRation
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.GenusZeroFiniteModels
 public import Nyll.GaloisCohomology.FieldTheory.FinitelyGeneratedExtensions
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # The finite rational model inputs of the original genus-zero opens
@@ -37,12 +37,6 @@ open AnabelianGeometry.ArithmeticIsomorphisms AnabelianGeometry.GeometricFundame
 namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
-
-local instance compactOriginalModelProjectionKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 /-- The original proper and open models over the same finite field, retaining
 both coefficient squares and the original open inclusion. -/

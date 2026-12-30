@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,6 +30,8 @@ structure-sheaf equation, including along closed graph maps.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
@@ -131,23 +133,23 @@ theorem etaleUnitQuotientCohomologySquareMap_zero_equation
       let hX := MorphismProperty.Over.mkIdTerminal
         (show MorphismProperty Scheme.{u} from @Etale) X
       (etaleUnitQuotient O.ι).obj.map
-          (hX.from ((zariskiToEtale X).obj U)).op
+          (hX.from ((opensToEtale X).obj U)).op
             (Sheaf.H.equiv₀ (etaleUnitQuotient O.ι) hX a) =
         openEquationUnitQuotientSection X O U s hs) :
     let hY := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) Y;
     (etaleUnitQuotient P.ι).obj.map
-        (hY.from ((zariskiToEtale Y).obj W)).op
+        (hY.from ((opensToEtale Y).obj W)).op
           (Sheaf.H.equiv₀ (etaleUnitQuotient P.ι) hY
             (etaleUnitQuotientCohomologySquareMap O.ι f P.ι g hg 0 a)) =
       openEquationUnitQuotientSection Y P W (f.appLE U W hW s) hs' := by
   intro hY
   have hlift := etaleUnitQuotientCohomologySquareMap_zero_local_lift
-    O.ι f P.ι g hg (A := (zariskiToEtale X).obj U) (B := (zariskiToEtale Y).obj W)
+    O.ι f P.ι g hg (A := (opensToEtale X).obj U) (B := (opensToEtale Y).obj W)
       (f.resLE U W hW) (f.resLE_comp_ι hW) a
       (openEquationDirectImageUnitSection X O U s hs) ha.symm
   exact hlift.trans (congrArg
-    ((etaleUnitShortComplex P.ι).g.hom.app (op ((zariskiToEtale Y).obj W)))
+    ((etaleUnitShortComplex P.ι).g.hom.app (op ((opensToEtale Y).obj W)))
       (openEquationDirectImageUnitSection_square f O P g hg U W hW s hs hs'))
 
 end EtaleCohomology

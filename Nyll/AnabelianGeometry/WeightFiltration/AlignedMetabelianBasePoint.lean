@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,12 +26,6 @@ open AnabelianGeometry.ArithmeticIsomorphisms
 open ProCGroups ProCGroups.ProC ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace AnabelianGeometry.WeightFiltration
-
-local instance compactAlignedRetainedKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 /-- The actual marked base point equivalence is compatible with the chosen
 coefficient comparison, with the quotient map evaluated on original lifts. -/

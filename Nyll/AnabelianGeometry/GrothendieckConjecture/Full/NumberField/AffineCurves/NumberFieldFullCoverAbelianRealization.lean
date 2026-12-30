@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,12 +39,14 @@ theorem exists_numberFieldIso_realizing_fullGeometricAbelianization_of_threeBoun
     let g := i ≫ d
     let U := (pullback e f : Scheme)
     let V := (pullback e g : Scheme)
-    let _ : IsIntegral U := originalGeometricOpen_isIntegral E K c j
-    let _ : IsIntegral V := originalGeometricOpen_isIntegral E K d i
+    let hIntU : IsIntegral U := originalGeometricOpen_isIntegral E K c j
+    let hIntV : IsIntegral V := originalGeometricOpen_isIntegral E K d i
     let M := tameGenericMarking E K f
     let N := tameGenericMarking E K g
     let Ω := SeparableClosure A.functionField
     let Λ := SeparableClosure B.functionField
+    let _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U hIntU
+    let _ : IrreducibleSpace V := @irreducibleSpace_of_isIntegral V hIntV
     let _ : Algebra U.functionField Ω := M.fieldAlgebra
     let _ : Algebra V.functionField Λ := N.fieldAlgebra
     let x := U.genericExtensionMorphism Ω
@@ -61,8 +63,8 @@ theorem exists_numberFieldIso_realizing_fullGeometricAbelianization_of_threeBoun
       let Ibar := coefficientBaseChangeSchemeIso e f g I hI
       ∃ t : fiber (x ≫ Ibar.hom) ≅ fiber y,
         geometricAbelianMap x y Ibar.hom t =
-          ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr rG) := by
-  intro e f g U V hU hV M N Ω Λ algU algV x y a₀ b₀ p q r rG hr hrG
+          ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr rG) := by
+  intro e f g U V hU hV M N Ω Λ hIrrU hIrrV algU algV x y a₀ b₀ p q r rG hr hrG
   let : CharZero K := charZero_of_injective_algebraMap (algebraMap E K).injective
   have hKer : p.toMonoidHom.ker.map r.toMonoidHom = q.toMonoidHom.ker := by
     ext z

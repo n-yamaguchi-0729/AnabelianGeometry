@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public import Nyll.EtaleFundamentalGroups.Inertia.CartierBoundary.StrictLocalModel
 public import Nyll.EtaleFundamentalGroups.Inertia.StrictHenselianKernel
 public import Nyll.EtaleFundamentalGroups.Inertia.ClosedNormalGeneration
@@ -49,7 +50,7 @@ to the specified global base point. -/
 def boundaryStrictInertiaGenerators
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) : Set π₁ᵉᵗ(point) :=
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) : Set π₁ᵉᵗ(point) :=
   {g | ∃ E : Component D,
     let : Field (boundaryStrictFractionField D E) := boundaryStrictFractionFieldField D hreg E
     let j := boundaryStrictGenericMorphism D hreg E
@@ -62,7 +63,7 @@ inertia groups at every prime boundary component. -/
 def boundaryStrictInertiaClosure
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) : Subgroup π₁ᵉᵗ(point) :=
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) : Subgroup π₁ᵉᵗ(point) :=
   (Subgroup.normalClosure (boundaryStrictInertiaGenerators D hreg point)).topologicalClosure
 
 /-- Every transported local inertia element is killed by the actual inclusion
@@ -70,9 +71,9 @@ homomorphism, regardless of the chosen geometric path. -/
 theorem boundaryStrictInertiaGenerators_subset_kernel
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) :
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) :
     boundaryStrictInertiaGenerators D hreg point ⊆
-      (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker := by
+      (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker := by
   rintro g ⟨E, t, a, rfl⟩
   let : Field (boundaryStrictFractionField D E) := boundaryStrictFractionFieldField D hreg E
   let : IsDomain (X.presheaf.stalk (componentPoint D E)) :=
@@ -81,39 +82,37 @@ theorem boundaryStrictInertiaGenerators_subset_kernel
     isDiscreteValuationRing_stalk_componentPoint D hreg E
   let j := boundaryStrictGenericMorphism D hreg E
   let xi := boundaryStrictGenericPoint D hreg E
-  have ha : fundamentalGroupHom D.1.supportComplement.ι (xi ≫ j)
+  have ha : fundamentalGroupHom D.val.supportComplement.ι (xi ≫ j)
       (fundamentalGroupHom j xi a) = 1 := by
     apply MonoidHom.mem_ker.mp
     exact geometricStalkFractionField_image_le_boundaryKernel D (componentPoint D E)
       (boundaryComponentResidueMap D E) xi ⟨a, rfl⟩
   apply MonoidHom.mem_ker.mpr
-  exact autHomOfCompIso_conj_eq_one_of_eq_one (pullback D.1.supportComplement.ι)
-    t (pullbackFiberIso D.1.supportComplement.ι (xi ≫ j))
-    (pullbackFiberIso D.1.supportComplement.ι point) (fundamentalGroupHom j xi a) ha
+  exact autHomOfCompIso_conj_eq_one_of_eq_one (pullback D.val.supportComplement.ι)
+    t (pullbackFiberIso D.val.supportComplement.ι (xi ≫ j))
+    (pullbackFiberIso D.val.supportComplement.ι point) (fundamentalGroupHom j xi a) ha
 
 /-- Taking normal generation and closure preserves inclusion in the closed
 kernel of the inclusion-induced fundamental-group homomorphism. -/
 theorem boundaryStrictInertiaClosure_le_kernel
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) :
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) :
     boundaryStrictInertiaClosure D hreg point ≤
-      (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker := by
-  apply Subgroup.topologicalClosure_minimal
-  · exact Subgroup.normalClosure_le_normal
-      (boundaryStrictInertiaGenerators_subset_kernel D hreg point)
-  · exact isClosed_singleton.preimage
-      (fundamentalGroupHom D.1.supportComplement.ι point).continuous
+      (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker := by
+  exact Stacks.FundamentalGroup.normalClosure_topologicalClosure_le
+    (isClosed_singleton.preimage (fundamentalGroupHom D.val.supportComplement.ι point).continuous)
+    (boundaryStrictInertiaGenerators_subset_kernel D hreg point)
 
 /-- The closed normal generation is detected by the actual pointed finite
 Galois quotients that kill all its generators. -/
 theorem boundaryStrictInertiaClosure_eq_iInf_galoisQuotient
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) :
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) :
     boundaryStrictInertiaClosure D hreg point =
-      ⨅ (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+      ⨅ (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
         (w : (fiber point).obj W),
         let : IsGalois W := hW
         ⨅ (_h : boundaryStrictInertiaGenerators D hreg point ⊆
@@ -127,10 +126,10 @@ strict generic action on its entire fiber at each component. The required
 geometric path is obtained from connectedness of the complement. -/
 theorem boundaryStrict_fiber_fixed_of_generators_subset_kernel
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement)
-    (W : FiniteEtale D.1.supportComplement) [IsGalois W]
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement)
+    (W : FiniteEtale D.val.supportComplement) [IsGalois W]
     (w : (fiber point).obj W)
     (hs : boundaryStrictInertiaGenerators D hreg point ⊆
       (galoisObjectQuotientMonoidHom (fiber point) π₁ᵉᵗ(point) W w).ker)
@@ -151,9 +150,9 @@ theorem boundaryStrict_fiber_fixed_of_generators_subset_kernel
 complement is connected. No comparison is assumed as input. -/
 theorem exists_boundaryStrictFiberPaths
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) :
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) :
     Nonempty (∀ E : Component D,
       let : Field (boundaryStrictFractionField D E) := boundaryStrictFractionFieldField D hreg E
       fiber (boundaryStrictGenericPoint D hreg E ≫ boundaryStrictGenericMorphism D hreg E) ≅
@@ -170,7 +169,7 @@ for by normal generation. -/
 theorem boundaryStrictInertiaClosure_eq_of_paths
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement)
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement)
     (paths : ∀ E : Component D,
       let : Field (boundaryStrictFractionField D E) := boundaryStrictFractionFieldField D hreg E
       fiber (boundaryStrictGenericPoint D hreg E ≫ boundaryStrictGenericMorphism D hreg E) ≅

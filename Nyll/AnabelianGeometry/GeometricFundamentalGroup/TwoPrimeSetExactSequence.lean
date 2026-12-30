@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,9 +36,9 @@ pro-`sigma'` quotient of the original group. -/
 def abelianProjection : E →ₜ* AbelianProSigmaQuotient sigma' G :=
   let a := abelianProSigmaResidualAbelianization (G := G) sigma'
   let e := iteratedEquiv (G := G) sigma sigma'
-  (ContinuousMonoidHom.toContinuousMonoidHom a.symm).comp
+  (ContinuousMonoidHom.ofClass a.symm).comp
     ((MixedAbelianProSigma.toAbelianization sigma).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e))
+      (ContinuousMonoidHom.ofClass e))
 
 /-- The left-hand map in the mixed exact sequence is induced by the
 closed commutator of the actual maximal pro-`sigma'` quotient. -/
@@ -46,9 +46,9 @@ def derivedEmbedding : AbelianProSigmaQuotient sigma (Subgroup.closedCommutator 
   let : IsClosed (R : Set G) := proCResidualCore_isClosed _ _
   let e := iteratedEquiv (G := G) sigma sigma'
   let d := MixedAbelianProSigma.derivedAbelianEquiv (G := S) sigma
-  exact (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+  exact (ContinuousMonoidHom.ofClass e.symm).comp
     ((ContinuousMonoidHom.subtype (Subgroup.closedCommutator M)).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom d))
+      (ContinuousMonoidHom.ofClass d))
 
 /-- The right-hand map applies the original abelian quotient to representatives. -/
 @[simp] theorem abelianProjection_apply_mk (x : G) :

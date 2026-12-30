@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,6 +53,8 @@ calculation identify the coefficient of the native H⁰ map.
 noncomputable section
 
 universe u v
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open IsDedekindDomain EtaleCohomology
@@ -109,8 +111,8 @@ theorem genericUnitsDivisorH0Map_apply
   have hSmooth : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   have hJacobson : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace M.toBase
   obtain ⟨U, hU, hxU, _⟩ :=
-    exists_isAffineOpen_mem_and_subset (X := X) (x := x.1) (U := ⊤) trivial
-  have hNonempty : Nonempty U := ⟨⟨x.1, hxU⟩⟩
+    exists_isAffineOpen_mem_and_subset (X := X) (x := x.val) (U := ⊤) trivial
+  have hNonempty : Nonempty U := ⟨⟨x.val, hxU⟩⟩
   let R := Γ(X, U)
   have hRDedekind : IsDedekindDomain R :=
     SmoothOfRelativeDimension.isDedekindDomain_sections M.toBase hU
@@ -164,7 +166,7 @@ theorem genericUnitsDivisorH0Map_apply
   have hqOpen : IsOpenImmersion q :=
     @IsOpenImmersion.comp (Spec Γ(V.left, ⊤)) V.left X
       (Scheme.isoSpec V.left).inv V.hom hInvOpen hVOpen
-  let W := (zariskiToEtale (Spec S)).obj ⊤
+  let W := (opensToEtale (Spec S)).obj ⊤
   let k : (etaleRestriction q AddCommGrpCat.{u}).obj Q ≅
       affineEtaleFractionRingUnitQuotient S :=
     @affineChartGenericUnitSourceIso R
@@ -181,14 +183,14 @@ theorem genericUnitsDivisorH0Map_apply
     exact ConcreteCategory.congr_hom
       (congrArg (fun z => z.hom.app (op T)) E.inv_hom_id)
       (genericPointRationalUnitQuotientSection X T b)
-  let yR : PrimeSpectrum R := e.inv (⟨x.1, hxU⟩ : U)
-  have hyR : i yR = x.1 := by
-    change U.ι ((e.inv ≫ e.hom) (⟨x.1, hxU⟩ : U)) = x.1
+  let yR : PrimeSpectrum R := e.inv (⟨x.val, hxU⟩ : U)
+  have hyR : i yR = x.val := by
+    change U.ι ((e.inv ≫ e.hom) (⟨x.val, hxU⟩ : U)) = x.val
     rw [e.inv_hom_id]
     rfl
-  have hpre : i ⁻¹' ({x.1} : Set X) = {yR} := by
+  have hpre : i ⁻¹' ({x.val} : Set X) = {yR} := by
     ext t
-    change i t = x.1 ↔ t = yR
+    change i t = x.val ↔ t = yR
     constructor
     · intro ht
       exact i.isOpenEmbedding.injective (ht.trans hyR.symm)
@@ -211,12 +213,12 @@ theorem genericUnitsDivisorH0Map_apply
   let y : closedPointResidueFiber (Spec (CommRingCat.of R)) xR
       (affineEtaleSpecObject (R := R) (S := S)) := ⟨yS, hyS⟩
   let z : HeightOneSpectrum S :=
-    (affineEtaleClosedPointResidueFiberEquivHeightOneFiber (R := R) (S := S) hR xR y).1
+    (affineEtaleClosedPointResidueFiberEquivHeightOneFiber (R := R) (S := S) hR xR y).val
   have hz : (⟨z.asIdeal, z.isPrime⟩ : PrimeSpectrum S) = yS := by
     apply PrimeSpectrum.ext
     exact affineEtaleClosedPointResidueFiberEquivHeightOneFiber_asIdeal
       (R := R) (S := S) hR xR y
-  have hx : q (⟨z.asIdeal, z.isPrime⟩ : PrimeSpectrum S) = x.1 := by
+  have hx : q (⟨z.asIdeal, z.isPrime⟩ : PrimeSpectrum S) = x.val := by
     rw [hz]
     exact (congrArg (fun t : Spec (CommRingCat.of S) ⟶ X => t yS) hq).symm.trans
       ((congrArg i hyS).trans hyR)

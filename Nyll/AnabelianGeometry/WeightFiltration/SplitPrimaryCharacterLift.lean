@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -77,9 +77,9 @@ def rationalConfigurationRetainedCharacterOnPrimary :
   let q := rationalConfigurationRetainedProjection k κ s Ω ell
   let E := rationalConfigurationRetainedKernelEquiv k κ s Ω ell
   let ι := (ContinuousMonoidHom.subtype q.toMonoidHom.ker).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom E)
+    (ContinuousMonoidHom.ofClass E)
   (TopologicalAbelianization.lift (χ.comp ι)).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (metabelianAbelianizationEquiv (rationalConfigurationProPGroup k κ s Ω ell)))
 
 /-- On the metabelian quotient, the primary character evaluates on the same geometric element. -/
@@ -92,7 +92,7 @@ theorem rationalConfigurationRetainedCharacterOnPrimary_projection
   let q := rationalConfigurationRetainedProjection k κ s Ω ell
   let E := rationalConfigurationRetainedKernelEquiv k κ s Ω ell
   let ι := (ContinuousMonoidHom.subtype q.toMonoidHom.ker).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom E)
+    (ContinuousMonoidHom.ofClass E)
   change TopologicalAbelianization.lift (χ.comp ι)
       (metabelianAbelianizationEquiv B (metabelianAbelianProjection B z)) =
     (χ.comp ι) z

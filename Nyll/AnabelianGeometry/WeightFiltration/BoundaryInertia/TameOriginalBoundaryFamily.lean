@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -126,7 +126,7 @@ variable [∀ v, (Q v).IsMaximal]
 omit [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsIntegral C]
   [CompactSpace X] [QuasiSeparatedSpace X] in
 private theorem originalGeometricBoundary_modelField
-    (a : F) : (i).functionFieldMap (Scheme.Hom.denseRange_of_isOpenImmersion i)
+    (a : F) : (i).denseFieldMap (Scheme.Hom.denseRange_of_isOpenImmersion i)
       ((M).ffEquiv a) = a := by
   exact (i).functionFieldRingEquivOfIsOpenImmersion.apply_symm_apply a
 
@@ -144,7 +144,7 @@ theorem intrinsicGeometricBoundaryInertia_injective
   let : Finite B := finite_geometricBoundaryPoint k κ c j
   let : Finite S := Finite.of_equiv B E
   have hcard' : 3 ≤ Nat.card S := (Nat.card_congr E) ▸ hcard
-  have hfield : algebraMap F F = ((i).functionFieldMap
+  have hfield : algebraMap F F = ((i).denseFieldMap
       (Scheme.Hom.denseRange_of_isOpenImmersion i)).comp (M).ffEquiv.toRingHom := by
     ext a
     exact (originalGeometricBoundary_modelField k κ c j a).symm

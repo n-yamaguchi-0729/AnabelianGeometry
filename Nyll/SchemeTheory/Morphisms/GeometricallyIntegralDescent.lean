@@ -6,8 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardPrincipal.GenericFibre
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.FunctionField
+import StacksFrontier.AlgebraicGeometry.Divisors.Meromorphic.GenericFibre
 
 /-!
 # Descent of geometric integrality
@@ -28,20 +30,11 @@ namespace AlgebraicGeometry
 
 universe u
 
-/-- The morphism from the residue field of the generic point of an integral
-scheme is flat. -/
-lemma Scheme.flat_fromSpecResidueField_genericPoint
-    (S : Scheme.{u}) [IsIntegral S] :
-    Flat (S.fromSpecResidueField (genericPoint S)) := by
-  apply Flat.of_stalkMap
-  intro x
-  have hx : S.fromSpecResidueField (genericPoint S) x = genericPoint S := by
-    simp [Scheme.fromSpecResidueField]
-  let e : S.presheaf.stalk (S.fromSpecResidueField (genericPoint S) x) ≃+*
-      S.functionField :=
-    RingEquiv.cast (congrArg (fun y ↦ S.presheaf.stalk y) hx)
-  exact RingHom.Flat.of_isField
-    (e.toMulEquiv.isField (Field.toIsField S.functionField)) _
+/-- A geometrically integral flat morphism over an integral scheme has integral source. -/
+theorem GeometricallyIntegral.isIntegral_of_flat_of_universallyOpen
+    {X S : Scheme.{u}} (f : X ⟶ S) [GeometricallyIntegral f] [Flat f] [UniversallyOpen f]
+    [IsIntegral S] : IsIntegral X :=
+  isIntegral_of_flat_of_isIntegral_genericFiber f
 
 /-- Geometric integrality over a field descends through a quasicompact,
 scheme-theoretically dominant morphism. -/
@@ -99,7 +92,6 @@ lemma GeometricallyIntegral.genericFiber_of_comp_of_isSchemeTheoreticallyDominan
     GeometricallyIntegral
       (g.fiberToSpecResidueField (genericPoint S)) := by
   let r := S.fromSpecResidueField (genericPoint S)
-  let : Flat r := S.flat_fromSpecResidueField_genericPoint
   let q : pullback f (pullback.fst g r) ⟶ pullback g r :=
     pullback.snd f (pullback.fst g r)
   let : IsSchemeTheoreticallyDominant q := inferInstance

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -200,10 +200,9 @@ private theorem boundary_labels_reindex_of_equivariance
       _ = y (r p) := hy (r p)
 
 
-/-- The constructed finite models, their original pointed comparison, and the
-same boundary correspondence descend the reconstructed isomorphism. The ambient
-fields remain abstract while the original geometric charts are compared. -/
-private theorem exists_schemeIso_of_geometric_model_comparison
+section
+
+variable
     (k E κ Ω₁ Ω₂ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field E] [CharZero E] [Field.FG E] [Algebra k E] [FiniteDimensional k E] [_root_.IsGalois k E]
     [Field κ] [CharZero κ] [IsAlgClosed κ]
@@ -267,7 +266,11 @@ private theorem exists_schemeIso_of_geometric_model_comparison
     (hIambient : I.hom ≫ (rationalConfigurationOpen t).ι =
       (rationalConfigurationOpen s).ι ≫ (pairLinearCoordinateIso F).hom)
     (hIbase : I.hom ≫ (rationalConfigurationOpen t).ι ≫ π E 1 =
-      (rationalConfigurationOpen s).ι ≫ π E 1) :
+      (rationalConfigurationOpen s).ι ≫ π E 1)
+
+/-- Descent for the original pointed comparison, with inertia indexed by the same
+puncture bijection on the two finite geometric models. -/
+private abbrev PointedModelDescent : Prop :=
     let fs := U₁.ι ≫ c₁
     let ft := U₂.ι ≫ c₂
     let gs := (rationalConfigurationOpen s).ι ≫ π E 1
@@ -304,7 +307,18 @@ private theorem exists_schemeIso_of_geometric_model_comparison
           (TopologicalAbelianization.congr e₀).toMonoidHom =
         (rationalConfigurationChosenInertia E κ t Ω₂ (τ p)).map
           (TopologicalAbelianization.mk (rationalConfigurationGeometricGroup E κ t Ω₂))),
-    ∃ J : (U₁ : Scheme) ≅ (U₂ : Scheme), J.hom ≫ (U₂.ι ≫ c₂) = U₁.ι ≫ c₁ := by
+    ∃ J : (U₁ : Scheme) ≅ (U₂ : Scheme), J.hom ≫ (U₂.ι ≫ c₂) = U₁.ι ≫ c₁
+
+omit [Field.FG k] [Field.FG E] [IsAlgClosure E κ]
+  [IsIntegral (U₁ : Scheme)] [IsIntegral (U₂ : Scheme)] in
+include hs ht hproper₁ hproper₂ hJsambient hJtambient hbase₁ hbase₂ halign₁ halign₂
+  hcoefS hcoefT hα hF hIambient hIbase in
+/-- The constructed finite models, their original pointed comparison, and the
+same boundary correspondence descend the reconstructed isomorphism. The ambient
+fields remain abstract while the original geometric charts are compared. -/
+private theorem exists_schemeIso_of_geometric_model_comparison :
+    PointedModelDescent k E κ Ω₁ Ω₂ c₁ c₂ U₁ U₂ s t Js Jt hJs hJt xi₁ xi₂ α e₀ σ := by
+  unfold PointedModelDescent
   classical
   intro fs ft gs gt Zs Zt Xs Xt hXs hXt Bs Bt AXs AXt xsg xtg
     hBs hBt hcoef₁ hcoef₂ hxi₁ hxi₂ bs bt eOrig hOrig τ hτ
@@ -357,9 +371,9 @@ private theorem exists_schemeIso_of_geometric_model_comparison
   have hjt : DenseRange jt :=
     jt.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace jt
   let AFXs : Algebra (RatFunc κ) Xs.functionField :=
-    ((js.functionFieldMap hjs).comp M.ffEquiv.toRingHom).toAlgebra
+    ((js.denseFieldMap hjs).comp M.ffEquiv.toRingHom).toAlgebra
   let AFXt : Algebra (RatFunc κ) Xt.functionField :=
-    ((jt.functionFieldMap hjt).comp M.ffEquiv.toRingHom).toAlgebra
+    ((jt.denseFieldMap hjt).comp M.ffEquiv.toRingHom).toAlgebra
   have hFXs : IsScalarTower (RatFunc κ) Xs.functionField Ω₁ :=
     sameModelIso_chart_scalarTower M Bs js₀ hjs₀ hfieldS
   have hFXt : IsScalarTower (RatFunc κ) Xt.functionField Ω₂ :=
@@ -417,31 +431,14 @@ private theorem exists_schemeIso_of_geometric_model_comparison
     k E κ c₁ U₁ I₁ hproper₁ s Js hJsambient hJs
   obtain ⟨eC₂, heC₂, hproj₂, hmodelbase₂⟩ := exists_original_rationalModel_chart
     k E κ c₂ U₂ I₂ hproper₂ t Jt hJtambient hJt
-  have hactualBase₁ : (xsg ≫ pullback.snd (specMap k κ) fs) ≫ fs = ξ k Ω₁ := by
-    rw [hxi₁]
-    exact hbase₁
-  have hactualBase₂ : (xtg ≫ pullback.snd (specMap k κ) ft) ≫ ft = ξ k Ω₂ := by
-    rw [hxi₂]
-    exact hbase₂
-  have hAlignOrig₁ : fieldFiberExtensionIso k κ Ω₁ ≪≫
-      (eqToIso (congrArg fiber hactualBase₁)).symm =
-      ((nonempty_fiber_iso
-        ((xsg ≫ pullback.snd (specMap k κ) fs) ≫ fs) (ξ k κ)).some).symm := by
-    cases hxi₁
-    exact halign₁
-  have hAlignOrig₂ : fieldFiberExtensionIso k κ Ω₂ ≪≫
-      (eqToIso (congrArg fiber hactualBase₂)).symm =
-      ((nonempty_fiber_iso
-        ((xtg ≫ pullback.snd (specMap k κ) ft) ≫ ft) (ξ k κ)).some).symm := by
-    cases hxi₂
-    exact halign₂
+  subst xi₁ xi₂
   have hthree : 3 ≤ Nat.card (M.openBoundaryPlaces jt) := by
     rw [Nat.card_congr Et, rationalConfigurationBoundaryPlaces_card]
     exact ht
   have hGalois := boundary_correspondence_galois_equivariance_of_alignedComparison
     k κ c₁ U₁.ι M eC₁ heC₁ js hjs hproj₁ hmodelbase₁ rfl Qs
     c₂ U₂.ι M eC₂ heC₂ jt hjt hproj₂ hmodelbase₂ rfl Qt
-    hcoef₁ hactualBase₁ hAlignOrig₁ hcoef₂ hactualBase₂ hAlignOrig₂
+    hcoef₁ hbase₁ halign₁ hcoef₂ hbase₂ halign₂
     hthree Aorig.toMulEquiv hAorig τOrig hτOrig
   let IE := finiteRationalModelReconstructionIso k E fs ft Js Jt I
   have hIE : IE.hom ≫ pullback.fst (specMap k E) ft =
@@ -507,9 +504,10 @@ private theorem exists_schemeIso_of_geometric_model_comparison
       (hg₁base.trans hg₂base.symm) xp yp hxp (ι 0) (ι 1) (ι 2) h01 h20 h21
       r hxr hyr hFp
   obtain ⟨J, hJ, _hJE⟩ := exists_schemeIso_of_geometricGalois_equivariant
-    k E κ fs ft xi₁ IE hIE hequiv
+    k E κ fs ft (xsg ≫ pullback.snd (specMap k κ) fs) IE hIE hequiv
   exact ⟨J, hJ⟩
 
+end
 
 /-- The original generic points and arithmetic square come from the same finite models. -/
 private theorem exists_schemeIso_of_corrected_finite_models

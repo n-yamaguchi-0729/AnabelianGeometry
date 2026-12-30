@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Places.Rational.RatFuncPrincipalDegreeEqZero
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-public import Nyll.AlgebraicCurves.Places.Orders.TranscendentalOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
 
 /-! # A rational function for two rational arithmetic places
 
@@ -42,7 +42,7 @@ theorem ratFunc_exists_function_rationalPlace_pair
   obtain ⟨f, hf, hord⟩ := RationalFunctionField.isPrincipal_of_degree_eq_zero D hD
   refine ⟨f, hf, fun V => ?_⟩
   rw [← hord V]
-  simp only [D, Finsupp.sub_apply, Finsupp.single_apply, eq_comm]
+  simp only [D, sub_apply, Finsupp.single_apply, eq_comm]
 
 theorem ratFunc_exists_transcendental_function_rationalPlace_pair
     {k : Type*} [Field k]

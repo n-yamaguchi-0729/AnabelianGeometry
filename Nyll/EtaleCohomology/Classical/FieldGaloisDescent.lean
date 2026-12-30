@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleSeparated
 public import Nyll.EtaleCohomology.Classical.FieldGaloisAction
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Sites.FieldFiniteCover
@@ -165,7 +166,8 @@ theorem exists_section_lift_of_fieldGalois_cocycle_primitives
   have : ConnectedSpace Y.left := FiniteEtale.connectedSpace_left_of_isConnected Y
   have : Surjective Y.hom :=
     IsFiniteEtale.surjective (show Y.left ⟶ X from Y.hom)
-  apply finiteEtaleSheaf_restrict_injective X Q₀ Y
+  apply Stacks.EtaleCohomology.injective_smallEtaleSheafMap_of_surjective Q₀
+    (finiteEtaleCoverBaseMap X Y) Y.hom.surjective
   have hn := ConcreteCategory.congr_hom
     (p.hom.naturality (finiteEtaleCoverBaseMap X Y).op) b
   change p.hom.app (op V) (B.obj.map (finiteEtaleCoverBaseMap X Y).op b) =

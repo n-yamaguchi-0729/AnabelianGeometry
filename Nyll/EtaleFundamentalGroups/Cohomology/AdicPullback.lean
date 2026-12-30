@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Frobenius.Adic
+public import Nyll.EtaleCohomology.Frobenius.RationalAdic
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1CharacterPullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.RationalH1Comparison
 
@@ -58,14 +58,14 @@ attribute [local instance] finiteCoefficientTopology finiteCoefficientDiscrete
 
 /-- Integral H¹ pullback is precomposition by the actual fundamental-group map. -/
 theorem ellAdicH1Character_schemePullback (a : ellAdicCohomology Y ℓ 1) :
-    ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicPullback f ℓ 1 a) =
+    ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicCohomologyPullback ℓ f 1 a) =
       padicCharacterSchemePullback f ξ ℓ
         (ellAdicH1PadicCharacterLinearEquiv (ξ ≫ f) ℓ a) := by
   have : NeZero ℓ := ⟨(Fact.out : ℓ.Prime).ne_zero⟩
   apply ContinuousMonoidHom.ext
   intro g
   have hv :
-      ((ellAdicH1PadicCharacterEquiv ξ ℓ (ellAdicPullback f ℓ 1 a)).toMul g).toAdd =
+      ((ellAdicH1PadicCharacterEquiv ξ ℓ (ellAdicCohomologyPullback ℓ f 1 a)).toMul g).toAdd =
         ((ellAdicH1PadicCharacterEquiv (ξ ≫ f) ℓ a).toMul
           (FiniteEtale.fundamentalGroupHom f ξ g)).toAdd := by
     apply PadicInt.ext_of_toZModPow.mp
@@ -94,13 +94,13 @@ private theorem rationalComparison_tmul
 /-- Rational H¹ naturality as equality of linear maps on actual cohomology. -/
 theorem rationalEllAdicH1Character_schemePullback :
     (rationalEllAdicH1CharacterEquiv ξ ℓ).toLinearMap.comp
-        (rationalEllAdicPullback f ℓ 1) =
+        (rationalEllAdicCohomologyPullback ℓ f 1) =
       (rationalCharacterSchemePullback f ξ ℓ).comp
         (rationalEllAdicH1CharacterEquiv (ξ ≫ f) ℓ).toLinearMap := by
   apply TensorProduct.AlgebraTensorModule.ext
   intro c a
   change rationalEllAdicH1CharacterEquiv ξ ℓ
-      ((ellAdicPullback f ℓ 1).baseChange ℚ_[ℓ] (c ⊗ₜ[ℤ_[ℓ]] a)) =
+      ((ellAdicCohomologyPullback ℓ f 1).baseChange ℚ_[ℓ] (c ⊗ₜ[ℤ_[ℓ]] a)) =
     rationalCharacterSchemePullback f ξ ℓ
       (rationalEllAdicH1CharacterEquiv (ξ ≫ f) ℓ (c ⊗ₜ[ℤ_[ℓ]] a))
   rw [LinearMap.baseChange_tmul, rationalComparison_tmul,

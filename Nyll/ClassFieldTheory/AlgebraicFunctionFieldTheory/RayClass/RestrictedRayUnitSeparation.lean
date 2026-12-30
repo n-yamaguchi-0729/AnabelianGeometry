@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,7 +56,7 @@ private theorem principal_eq_one_of_orders_and_anchor
     intro hzero
     apply hw
     have h := congrArg (fun t : Modulus k K => t w) hzero
-    simpa only [n, Finsupp.single_eq_same, Finsupp.zero_apply] using h
+    simpa only [n, Finsupp.single_eq_same, zero_apply] using h
   apply principalIdele_eq_one_of_mem_congruence n hn x
   intro v
   by_cases hv : v = w

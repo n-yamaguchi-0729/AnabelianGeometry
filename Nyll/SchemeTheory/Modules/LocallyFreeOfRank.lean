@@ -1,37 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsLocallyFreeOfRank_pullback.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsLocallyFreeOfRank_of_forall_exists_opens.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
 module
@@ -39,181 +9,76 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import StacksFrontier.AlgebraicGeometry.Flatness.Devissage.Complete.Transport
+import StacksFrontier.AlgebraicGeometry.FiniteLocallyFree.RankPullbackFree
 
-/-!
-# Scheme modules locally free of a fixed rank
+/-! # Local bases of constant rank
 
-Defines local freeness by trivializations on neighborhoods of every point.
+Use restriction to transport bases through arbitrary base change. The
+pullback formulation remains available to the affine and projective clients.
 -/
 
 @[expose] public section
 
-section LocallyFreeOfRank
+open CategoryTheory
 
 universe u
-
-open CategoryTheory
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}}
+variable {X : Scheme.{u}} {n : ℕ} {M N : X.Modules}
 
-/-- A module that is locally isomorphic to a free sheaf with n generators. -/
+/-- An open of the scheme equipped locally with a specified free model. -/
+abbrev HasFreeModel (n : ℕ) (M : X.Modules) (U : X.Opens) : Prop :=
+  Nonempty ((pullback U.ι).obj M ≅ SheafOfModules.free.{u} (ULift.{u} (Fin n)))
+
+/-- Local freeness with a constant finite number of basis vectors. -/
 structure IsLocallyFreeOfRank (n : ℕ) (M : X.Modules) : Prop where
-  /-- Every point has an open neighborhood on which the module is free of rank n. -/
-  exists_trivialization : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧
-    Nonempty ((Modules.pullback U.ι).obj M ≅ SheafOfModules.free.{u} (ULift.{u} (Fin n)))
+  /-- Each point lies in an open carrying a free model. -/
+  exists_trivialization : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ HasFreeModel n M U
 
-end AlgebraicGeometry.Scheme.Modules
-
-end LocallyFreeOfRank
-
-section IsLocallyFreeOfRank_of_iso
-
-/-!
-# Local freeness preserved by isomorphisms
-
-Transfers local freeness of a fixed rank along an isomorphism of scheme modules.
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsLocallyFreeOfRank_of_iso
-
-universe u
-open CategoryTheory AlgebraicGeometry
-
-theorem _root_.AlgebraicGeometry.Scheme.Modules.IsLocallyFreeOfRank.of_iso {X : Scheme.{u}} {n :
-  ℕ} {M N : X.Modules} (e : M ≅ N) (h : Scheme.Modules.IsLocallyFreeOfRank n M) :
-    Scheme.Modules.IsLocallyFreeOfRank n N := by
-  refine ⟨fun x => ?_⟩
-  obtain ⟨U, hx, ⟨i⟩⟩ := h.exists_trivialization x
-  exact ⟨U, hx, ⟨((Scheme.Modules.pullback U.ι).mapIso e).symm ≪≫ i⟩⟩
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsLocallyFreeOfRank_of_iso
-end ProofImplementation
-
-end IsLocallyFreeOfRank_of_iso
-
-section IsLocallyFreeOfRank_pullback
-
-/-!
-# Pullback preserves local freeness and rank
-
-Pullback transports local trivializations through the canonical pullback comparison
-for free module sheaves.
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsLocallyFreeOfRank_pullback
-
-universe u
-
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-scoped instance opensMap_final_of_hom {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    (TopologicalSpace.Opens.map f.base).Final :=
-  CategoryTheory.final_of_representablyFlat _
-
-/-- The canonical identification of the pullback of a free module sheaf with the same free module
-  sheaf. -/
-noncomputable def pullbackFreeIso {X Y : Scheme.{u}} (f : X ⟶ Y) (I : Type u) :
-    (Modules.pullback f).obj (SheafOfModules.free.{u} I) ≅ SheafOfModules.free.{u} I :=
-  let : (SheafOfModules.pushforward.{u} f.toRingCatSheafHom).IsRightAdjoint :=
-    (Scheme.Modules.pullbackPushforwardAdjunction f).isRightAdjoint
-  SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I
+/-- Base change of a specified free model on the full inverse image. -/
+theorem HasFreeModel.pullback {Y : Scheme.{u}} (f : X ⟶ Y) {E : Y.Modules} {V : Y.Opens}
+    (h : HasFreeModel n E V) : HasFreeModel n ((Modules.pullback f).obj E) (f ⁻¹ᵁ V) :=
+  h.map fun e =>
+    (restrictFunctorIsoPullback (f ⁻¹ᵁ V).ι).symm.app _ ≪≫
+      restrictPullbackIsoFree E f V (ULift.{u} (Fin n))
+        ((restrictFunctorIsoPullback V.ι).app E ≪≫ e)
 
 namespace IsLocallyFreeOfRank
-open _root_.AlgebraicGeometry.Scheme.Modules.IsLocallyFreeOfRank
-end IsLocallyFreeOfRank
-open scoped _root_.AlgebraicGeometry.Scheme.Modules.IsLocallyFreeOfRank in
-theorem IsLocallyFreeOfRank.pullback' {X Y : Scheme.{u}} (ψ : X ⟶ Y) {n : ℕ} {E : Y.Modules}
+
+theorem of_iso (e : M ≅ N) (h : IsLocallyFreeOfRank n M) : IsLocallyFreeOfRank n N :=
+  ⟨fun x => (h.exists_trivialization x).imp fun U hu =>
+    ⟨hu.1, hu.2.map fun model => (Modules.pullback U.ι).mapIso e.symm ≪≫ model⟩⟩
+
+/-- Stacks transports a free restriction to the full inverse image of its open. -/
+theorem pullback {Y : Scheme.{u}} (ψ : X ⟶ Y) {n : ℕ} {E : Y.Modules}
     (hE : IsLocallyFreeOfRank n E) :
     IsLocallyFreeOfRank n ((Modules.pullback ψ).obj E) := by
   refine ⟨fun x => ?_⟩
-  obtain ⟨U, hU, ⟨eU⟩⟩ := hE.exists_trivialization (ψ.base x)
-  refine ⟨ψ ⁻¹ᵁ U, hU, ⟨?_⟩⟩
-  have hfact : (ψ ⁻¹ᵁ U).ι ≫ ψ = (ψ ∣_ U) ≫ U.ι := (morphismRestrict_ι ψ U).symm
-  exact (Modules.pullbackComp _ _).app E ≪≫ (Modules.pullbackCongr hfact).app E ≪≫
-    ((Modules.pullbackComp _ _).app E).symm ≪≫ (Modules.pullback (ψ ∣_ U)).mapIso eU ≪≫
-    pullbackFreeIso (ψ ∣_ U) (ULift.{u} (Fin n))
+  obtain ⟨V, hx, model⟩ := hE.exists_trivialization (ψ x)
+  exact ⟨ψ ⁻¹ᵁ V, hx, HasFreeModel.pullback ψ model⟩
 
-end AlgebraicGeometry.Scheme.Modules
+/-- A free model on a subopen also works on its image in the ambient scheme. -/
+private theorem imageModel {U : X.Opens} {V : U.toScheme.Opens}
+    (h : HasFreeModel n ((Modules.pullback U.ι).obj M) V) :
+    HasFreeModel n M (U.ι ''ᵁ V) := by
+  let f := (U.ι.isoImage V).inv
+  have factor : (U.ι ''ᵁ V).ι = f ≫ V.ι ≫ U.ι := (U.ι.isoImage_inv_ι V).symm
+  refine h.map fun model => ?_
+  let pair := (pullbackComp V.ι U.ι).symm.app M ≪≫ model
+  exact (pullbackCongr factor).app M ≪≫ (pullbackComp f (V.ι ≫ U.ι)).symm.app M ≪≫
+    (Modules.pullback f).mapIso pair ≪≫ pullbackFreeIso f _
 
-theorem _root_.AlgebraicGeometry.Scheme.Modules.IsLocallyFreeOfRank.pullback
-    {X Y : Scheme.{u}} (ψ : X ⟶ Y) {n : ℕ} {E : Y.Modules}
-    (hE : Scheme.Modules.IsLocallyFreeOfRank n E) :
-    Scheme.Modules.IsLocallyFreeOfRank n ((Scheme.Modules.pullback ψ).obj E) :=
-  AlgebraicGeometry.Scheme.Modules.IsLocallyFreeOfRank.pullback' ψ hE
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsLocallyFreeOfRank_pullback
-end ProofImplementation
-
-end IsLocallyFreeOfRank_pullback
-
-section IsLocallyFreeOfRank_of_forall_exists_opens
-
-/-!
-# Local freeness from an open cover
-
-Pullback to open subschemes identifies the local trivializations used to establish a fixed rank.
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_IsLocallyFreeOfRank_of_forall_exists_opens
-
-universe u
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_IsLocallyFreeOfRank_pullback.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-end AlgebraicGeometry.Scheme.Modules
-
-open _root_.AlgebraicGeometry AlgebraicGeometry in
-theorem _root_.AlgebraicGeometry.Scheme.Modules.IsLocallyFreeOfRank.of_forall_exists_opens {X :
-  Scheme.{u}} {n : ℕ} {M : X.Modules}
+theorem of_forall_exists_opens
     (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧
-      Scheme.Modules.IsLocallyFreeOfRank n ((Scheme.Modules.pullback U.ι).obj M)) :
-    Scheme.Modules.IsLocallyFreeOfRank n M := by
+      IsLocallyFreeOfRank n ((Modules.pullback U.ι).obj M)) :
+    IsLocallyFreeOfRank n M := by
   refine ⟨fun x => ?_⟩
-  obtain ⟨U, hxU, hU⟩ := h x
-  obtain ⟨V, hxV, ⟨e⟩⟩ := hU.exists_trivialization ⟨x, hxU⟩
-  refine ⟨U.ι ''ᵁ V, ⟨⟨x, hxU⟩, hxV, rfl⟩, ⟨?_⟩⟩
-  let i := U.ι.isoImage V
-  have hi : i.inv ≫ V.ι ≫ U.ι = (U.ι ''ᵁ V).ι := U.ι.isoImage_inv_ι V
-  exact (pullbackCongr hi.symm).app M ≪≫
-    ((pullbackComp i.inv (V.ι ≫ U.ι)).symm.app M) ≪≫
-    (Scheme.Modules.pullback i.inv).mapIso
-      (((pullbackComp V.ι U.ι).symm.app M) ≪≫ (Scheme.Modules.pullback V.ι).mapIso (Iso.refl _) ≪≫
-          e) ≪≫
-    pullbackFreeIso i.inv _
-end Scheme_Modules_IsLocallyFreeOfRank_of_forall_exists_opens
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+  obtain ⟨U, hx, ranks⟩ := h x
+  obtain ⟨V, hy, model⟩ := ranks.exists_trivialization ⟨x, hx⟩
+  exact ⟨U.ι ''ᵁ V, ⟨⟨x, hx⟩, hy, rfl⟩, imageModel (U := U) (V := V) model⟩
 
-end IsLocallyFreeOfRank_of_forall_exists_opens
+end IsLocallyFreeOfRank
+
+end AlgebraicGeometry.Scheme.Modules

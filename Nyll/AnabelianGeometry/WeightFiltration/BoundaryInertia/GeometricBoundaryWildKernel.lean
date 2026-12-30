@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.ClosedCusp
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.LiteralFieldWildImage
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.SuppliedPlaceWildImage
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildGenerators
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 
 /-! # Wild inertia under constant base change -/
 
@@ -77,7 +78,7 @@ theorem boundaryWildKernel_map_constantBaseChange
     (hpa : pa ≫ i = C.fromSpecStalk (genericPoint C))
     (hj : DenseRange (⇑j : (Y : Scheme) → (Z : Scheme)))
     (hfield : algebraMap L (Scheme.functionField (pullback (specMap k κ) (i ≫ c))) =
-      j.functionFieldMap hj)
+      j.denseFieldMap hj)
     (hchart : (Y : Scheme).genericExtensionMorphism Ω ≫ 𝟙 Y = ξ L Ω ≫ pg)
     (hpoint : (ξ L Ω ≫ pg) ≫ u = ξ F Ω ≫ pa)
     (hk : algebraMap k F = baseToFunctionField c)
@@ -137,11 +138,10 @@ theorem boundaryWildKernel_map_constantBaseChange
     native_geometricWild_at_contractedPrime k κ c i j Ω r pg pa hj hfield hchart hpoint
       hk hκ hF s hs (hClosed s)
   have hG : G ≤ A.comap a₀.toMonoidHom := by
-    change boundaryWildKernel κ L Ω d j pg ≤ A.comap a₀.toMonoidHom
-    rw [boundaryWildKernel_eq_closed_generator_subgroup κ L Ω d j pg r]
-    apply Subgroup.topologicalClosure_minimal
-    · apply (Subgroup.closure_le (K := _)).2
-      rintro g ⟨z, hz, hb, hg⟩
+    refine Stacks.FundamentalGroup.normalClosure_topologicalClosure_le
+      (S := boundaryWildGenerators κ L Ω d j pg) (N := A.comap a₀.toMonoidHom) ?_ ?_
+    · exact (boundaryWildKernel_isClosed k F Ω c i pa).preimage a₀.continuous
+    · rintro g ⟨z, hz, hb, hg⟩
       let z' : closedPoints (Z : Scheme) := ⟨z, mem_closedPoints_iff.mpr hz⟩
       let s : Zp := (pointEquivClosedPoint d).symm z'
       have hx' : x s = z' := (pointEquivClosedPoint d).apply_symm_apply z'
@@ -176,11 +176,10 @@ theorem boundaryWildKernel_map_constantBaseChange
         have hle : W ⟨Qa, hQa⟩ ≤ normalizationWildImageAt k F Ω c i pa
             (a (x s).val) (hClosed s) := (le_iSup W ⟨Qa, hQa⟩).trans hW.ge
         intro g₀ hg₀
-        have hb₀ : g₀ ∈ boundaryWildGenerators k F Ω c i pa :=
+        exact Stacks.FundamentalGroup.subset_normalClosure_topologicalClosure
+          (boundaryWildGenerators k F Ω c i pa)
           ⟨a (x s).val, hClosed s, (hboundary s).mp hs, hle hg₀⟩
-        exact Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hb₀)
       exact hW ⟨g, hg', rfl⟩
-    · exact (boundaryWildKernel_isClosed k F Ω c i pa).preimage a₀.continuous
   refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr hG) ?_
   change boundaryWildKernel k F Ω c i pa ≤ G.map a₀.toMonoidHom
   rw [boundaryWildKernel_eq_closed_generator_subgroup k F Ω c i pa r]
@@ -226,9 +225,9 @@ theorem boundaryWildKernel_map_constantBaseChange
       have hG' : WG ((M).pointEquivPlace s) ≤ G := by
         rw [← hgeom s]
         intro g₀ hg₀
-        have hb₀ : g₀ ∈ boundaryWildGenerators κ L Ω d j pg :=
+        exact Stacks.FundamentalGroup.subset_normalClosure_topologicalClosure
+          (boundaryWildGenerators κ L Ω d j pg)
           ⟨(x s).val, mem_closedPoints_iff.mp (x s).property, (hx s).mp hs, hg₀⟩
-        exact Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hb₀)
       let v := (M).pointEquivPlace s
       let _ : IsScalarTower R L Ω := IsScalarTower.of_algebraMap_eq' rfl
       let Wr (P : MaximalSpectrum (normalizationCommAlgCat R Ω)) := by

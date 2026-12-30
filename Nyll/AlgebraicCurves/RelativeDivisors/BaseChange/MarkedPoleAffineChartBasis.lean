@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -118,7 +118,7 @@ theorem markedPoleSectionBasis_affineChart_of_sectionPullback
     (hJpow : J = σ.ker ^ n) (hI : I.IsInvertible) (hJ : J.IsInvertible)
     [Nonempty J.supportComplement] (hIJ : I.comap φ = J)
     (e : (Scheme.Modules.pullback φ).obj I.invModule ≅ J.invModule)
-    (he : Scheme.Modules.pullbackSection φ I.invModuleSection ≫ e.hom = J.invModuleSection)
+    (he : Scheme.Modules.pullbackUnitHom φ I.invModuleSection ≫ e.hom = J.invModuleSection)
     (source : B → Γ(I.invModule, ⊤)) :
     let : Module K Γ(J.invModule, ⊤) := moduleSectionsOfHom c J.invModule ⊤
     ∀ (b : Module.Basis B K Γ(J.invModule, ⊤)),

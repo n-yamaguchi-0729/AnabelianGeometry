@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -107,19 +107,6 @@ theorem rationalConfiguration_arithmeticCorrection_chosenInertia
     arithmeticCorrection_exists_geometric_inertia_conjugator i q hex.2.2.symm I D hDN hfull c
   exact ⟨g, hconj⟩
 
-private theorem correction_map_cancel
-    {G P : Type*} [Group G] [Group P] (i : G →* P)
-    (hi : Function.Injective i) (H K : Subgroup G) (h : H.map i = K.map i) : H = K := by
-  apply le_antisymm
-  · intro x hx
-    have hm : i x ∈ K.map i := h ▸ (show i x ∈ H.map i from ⟨x, hx, rfl⟩)
-    obtain ⟨y, hy, hyx⟩ := hm
-    exact hi hyx ▸ hy
-  · intro x hx
-    have hm : i x ∈ H.map i := h.symm ▸ (show i x ∈ K.map i from ⟨x, hx, rfl⟩)
-    obtain ⟨y, hy, hyx⟩ := hm
-    exact hi hyx ▸ hy
-
 theorem rationalConfiguration_arithmeticCorrection_geometricInertia
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
@@ -144,8 +131,7 @@ theorem rationalConfiguration_arithmeticCorrection_geometricInertia
   have hex := arithmetic_exactSequence_of_isSepClosure k κ
     (rationalConfigurationOpen s : Scheme) ((rationalConfigurationOpen s).ι ≫ π k 1)
     ((originalFieldGeometricScheme k κ s).genericExtensionMorphism Ω)
-  refine ⟨g, correction_map_cancel i hex.1 (I.map θ)
-    (I.map (MulAut.conj g).toMonoidHom) ?_⟩
+  refine ⟨g, Subgroup.map_injective (f := i) hex.1 ?_⟩
   have hleft : i.comp θ = (MulAut.conj c).toMonoidHom.comp i := by
     apply MonoidHom.ext
     intro x

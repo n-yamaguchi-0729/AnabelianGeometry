@@ -33,28 +33,28 @@ noncomputable def torsionUnitsIntegralClosureEquiv :
   let g : (integralClosure R K)ˣ →* Kˣ :=
     Units.map (integralClosure R K).val.toMonoidHom
   let f : CommGroup.torsion (integralClosure R K)ˣ →* CommGroup.torsion Kˣ :=
-    { toFun := fun z => ⟨g z.1, isOfFinOrder_iff_pow_eq_one.mpr
-        ⟨orderOf z.1, z.property.orderOf_pos, by rw [← map_pow, pow_orderOf_eq_one, map_one]⟩⟩
+    { toFun := fun z => ⟨g z.val, isOfFinOrder_iff_pow_eq_one.mpr
+        ⟨orderOf z.val, z.property.orderOf_pos, by rw [← map_pow, pow_orderOf_eq_one, map_one]⟩⟩
       map_one' := Subtype.ext (map_one g)
-      map_mul' := fun x y => Subtype.ext (map_mul g x.1 y.1) }
+      map_mul' := fun x y => Subtype.ext (map_mul g x.val y.val) }
   have hf : Function.Injective f := by
     intro x y h
     apply Subtype.ext
     apply Units.ext
     apply Subtype.ext
-    exact congrArg (fun z : CommGroup.torsion Kˣ => (z.1 : K)) h
+    exact congrArg (fun z : CommGroup.torsion Kˣ => (z.val : K)) h
   have hs : Function.Surjective f := by
     intro z
     let u : (integralClosure R K)ˣ :=
-      { val := ⟨(z.1 : K), isIntegral_torsionUnit R K z.1 z.property⟩
-        inv := ⟨(↑z.1⁻¹ : K), isIntegral_torsionUnit R K z.1⁻¹ z.property.inv⟩
-        val_inv := Subtype.ext (Units.val_inv z.1)
-        inv_val := Subtype.ext (Units.inv_val z.1) }
+      { val := ⟨(z.val : K), isIntegral_torsionUnit R K z.val z.property⟩
+        inv := ⟨(↑z.val⁻¹ : K), isIntegral_torsionUnit R K z.val⁻¹ z.property.inv⟩
+        val_inv := Subtype.ext (Units.val_inv z.val)
+        inv_val := Subtype.ext (Units.inv_val z.val) }
     have hu : IsOfFinOrder u := by
-      refine isOfFinOrder_iff_pow_eq_one.mpr ⟨orderOf z.1, z.property.orderOf_pos, ?_⟩
+      refine isOfFinOrder_iff_pow_eq_one.mpr ⟨orderOf z.val, z.property.orderOf_pos, ?_⟩
       apply Units.ext
       apply Subtype.ext
-      exact congrArg Units.val (pow_orderOf_eq_one z.1)
+      exact congrArg Units.val (pow_orderOf_eq_one z.val)
     exact ⟨⟨u, hu⟩, rfl⟩
   exact (MulEquiv.ofBijective f ⟨hf, hs⟩).symm
 

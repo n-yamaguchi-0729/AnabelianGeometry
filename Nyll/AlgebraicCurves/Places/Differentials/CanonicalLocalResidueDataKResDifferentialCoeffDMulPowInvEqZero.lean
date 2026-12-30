@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_CanonicalLocalResidueDataK_res_differentialCoeff_D_mul_pow_inv_eq_zero_of_surjective_algebraMap.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,272 +14,94 @@ public import Nyll.AlgebraicCurves.Differentials.Local.Uniformizer
 public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
 public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
 public import Nyll.AlgebraicCurves.Differentials.Residues.Construction
-public import Nyll.AlgebraicCurves.Places.Orders.OrderOfSum
+import Nyll.AlgebraicCurves.Places.Differentials.CanonicalLocalResidueDataKResDifferentialCoeffDMulInvEqOne
+import Nyll.AlgebraicCurves.Places.Differentials.MulDiffCoeffDDivMemEvalAtEqIntCastOrd
+import Nyll.AlgebraicCurves.Places.Evaluation.Value
 
-/-!
-# Place Canonical Local Residue Data K res differential Coeff D mul pow inv eq zero of
-surjective algebra Map
+/-! # Higher poles and change of parameter
+
+A Laurent polynomial determines the residue up to an integral error. For a
+principal unit we compute the contribution of each elementary factor recursively.
+Frobenius then reduces the pole index until exactness applies.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
+open AlgebraicCurve KaehlerDifferential
+open AlgebraicCurves.Places.Proofs.LocalResidueSimplePole.AlgebraicCurve.T1ResInv
+open AlgebraicCurves.Places.Proofs
+open Place_mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord.AlgebraicCurve.Place
 
 namespace AlgebraicCurves.Places.Proofs.LocalResidueHigherPole
 
-open _root_.AlgebraicCurves.Places.Proofs
-
 noncomputable section
-
-open _root_.IsDedekindDomain
-open _root_.WithZero
-open _root_.Module
-open _root_.IsLocalRing
-open _root_.Module.IsLocalRing
-open _root_.KaehlerDifferential
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
+private def slope (v : Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]] :
+    Derivation K F F := v.parameterEquiv.symm.toLinearMap.compDer (D K F)
 
-variable (v : Place K F)
+private theorem slope_parameter (v : Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]] :
+    slope v v.uniformizer = 1 := v.differentialCoeff_dCoord
 
+private theorem divide_parameter (v : Place K F) {g : F} (hg : g = 0 ∨ 1 ≤ v.ord g) :
+    g * v.uniformizer⁻¹ ∈ v.toValuationSubring := by
+  by_cases h : g = 0
+  · rw [h, zero_mul]
+    exact zero_mem _
+  rw [v.integral_iff_order, v.ord_mul h (inv_ne_zero v.uniformizer_ne_zero),
+    v.ord_inv, v.ord_uniformizer]
+  have := hg.resolve_left h
+  omega
 
-open _root_.AlgebraicCurve.Place
-theorem mem_iff_ord_nonneg {f : F} (hf : f ≠ 0) :
-    f ∈ v.toValuationSubring ↔ 0 ≤ v.ord f :=
-  ⟨v.ord_nonneg_of_mem, v.mem_of_ord_nonneg hf⟩
-
-private theorem _root_.AlgebraicCurve.Place.ord_add_eq_min {f g : F} (hf : f ≠ 0) (hg : g ≠ 0) (h
-  : v.ord f ≠ v.ord g) :
-    v.ord (f + g) = min (v.ord f) (v.ord g) :=
-  _root_.AlgebraicCurve.Place.ord_add_eq_min_of_ne v hf hg h
-
-open _root_.AlgebraicCurve.Place
-end Place
+namespace AlgebraicCurve
 
 theorem D_pow_succ_inv (f : F) (m : ℕ) :
     KaehlerDifferential.D K F ((f ^ (m + 1))⁻¹)
       = (-((m + 1 : ℕ) : F) * (f ^ (m + 2))⁻¹) • KaehlerDifferential.D K F f := by
-  rw [← inv_pow f (m + 1), Derivation.leibniz_pow, Derivation.leibniz_inv, Nat.add_sub_cancel,
-    smul_smul, ← Nat.cast_smul_eq_nsmul F (m + 1), smul_smul, ← inv_pow f (m + 2)]
-  congr 1
-  push_cast
-  ring
+  rw [← zpow_natCast, ← zpow_neg, Derivation.leibniz_zpow,
+    ← Int.cast_smul_eq_zsmul F, smul_smul, Int.cast_neg, Int.cast_natCast,
+    show -((m + 1 : ℕ) : ℤ) - 1 = -((m + 2 : ℕ) : ℤ) by omega,
+    zpow_neg, zpow_natCast]
 
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable (v : Place K F)
-
-private theorem _root_.AlgebraicCurve.Place.differentialCoeff_add'' [v.DCoordGenerates]
-  [Nontrivial Ω[F⁄K]] (ω₁ ω₂ : Ω[F⁄K]) :
-    v.differentialCoeff (ω₁ + ω₂) = v.differentialCoeff ω₁ + v.differentialCoeff ω₂ :=
-  v.differentialCoeff_unique (by
-    rw [add_smul, v.differentialCoeff_smul_dCoord, v.differentialCoeff_smul_dCoord])
-
-open _root_.AlgebraicCurve.Place
-private theorem _root_.AlgebraicCurve.Place.differentialCoeff_D_uniformizer_pow_inv
-  [v.DCoordGenerates] [Nontrivial Ω[F⁄K]]
-    (m : ℕ) :
-    v.differentialCoeff (KaehlerDifferential.D K F ((v.uniformizer ^ (m + 1))⁻¹))
-      = -((m + 1 : ℕ) : F) * (v.uniformizer ^ (m + 2))⁻¹ := by
-  rw [D_pow_succ_inv, show KaehlerDifferential.D K F v.uniformizer = v.dCoord from rfl,
-    v.differentialCoeff_smul, v.differentialCoeff_dCoord, mul_one]
-
-open _root_.AlgebraicCurve.Place
-end Place
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable (v : Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]]
-
-namespace CanonicalLocalResidueDataK
-open _root_.AlgebraicCurve.Place.CanonicalLocalResidueDataK
-end CanonicalLocalResidueDataK
-open scoped _root_.AlgebraicCurve.Place.CanonicalLocalResidueDataK in
-theorem CanonicalLocalResidueDataK.res_differentialCoeff_D_of_mem_poleSubmodule
+theorem exists_residue_lift_decomp
+    (v : Place K F)
     (hsurj : Function.Surjective (algebraMap K v.ResidueField))
-    (hint : ∀ h : F, h ∈ v.toValuationSubring →
-      v.differentialCoeff (KaehlerDifferential.D K F h) ∈ v.toValuationSubring)
-    (R : v.CanonicalLocalResidueDataK) (N : ℕ) {g : F} (hg : g ∈ v.poleSubmodule N) :
-    R.res (v.differentialCoeff (KaehlerDifferential.D K F g)) = 0 := by
-  induction N generalizing g with
-  | zero =>
-    have hg' : g ∈ v.toValuationSubring := by
-      have h := (v.mem_poleSubmodule (n := 0) (f := g)).mp hg
-      rwa [pow_zero, one_mul] at h
-    exact R.res_of_mem _ (hint g hg')
-  | succ N ih =>
-    obtain ⟨c, hc⟩ := hsurj (v.laurentTailCoeff (N + 1) ⟨g, hg⟩)
-    have hclift : IsLocalRing.residue _ (algebraMap K v.toValuationSubring c)
-        = v.laurentTailCoeff (N + 1) ⟨g, hg⟩ := by
-      rw [← hc, IsScalarTower.algebraMap_apply K v.toValuationSubring v.ResidueField,
-        IsLocalRing.ResidueField.algebraMap_eq]
-    have hrem : g - algebraMap K F c * (v.uniformizer ^ (N + 1))⁻¹ ∈ v.poleSubmodule N := by
-      have h := v.laurentTail_remainder_mem_poleSubmodule hg hclift
-      rwa [v.coe_algebraMap] at h
-    have hpeel : R.res (v.differentialCoeff (KaehlerDifferential.D K F
-        (algebraMap K F c * (v.uniformizer ^ (N + 1))⁻¹))) = 0 := by
-      rw [Derivation.leibniz, Derivation.map_algebraMap, smul_zero, add_zero,
-        v.differentialCoeff_smul, v.differentialCoeff_D_uniformizer_pow_inv,
-        show algebraMap K F c * (-((N + 1 : ℕ) : F) * (v.uniformizer ^ (N + 2))⁻¹)
-            = algebraMap K F (c * -((N + 1 : ℕ) : K)) * (v.uniformizer ^ ((N + 1) + 1))⁻¹ by
-          rw [map_mul, _root_.map_neg, map_natCast]; ring]
-      exact R.res_algebraMap_mul_uniformizer_pow_inv v (Nat.le_add_left 1 N) _
-    have hsplit : R.res (v.differentialCoeff (KaehlerDifferential.D K F g))
-        = R.res (v.differentialCoeff (KaehlerDifferential.D K F
-            (g - algebraMap K F c * (v.uniformizer ^ (N + 1))⁻¹)))
-          + R.res (v.differentialCoeff (KaehlerDifferential.D K F
-            (algebraMap K F c * (v.uniformizer ^ (N + 1))⁻¹))) := by
-      conv_lhs => rw [show g = (g - algebraMap K F c * (v.uniformizer ^ (N + 1))⁻¹)
-          + algebraMap K F c * (v.uniformizer ^ (N + 1))⁻¹ by ring]
-      rw [map_add, v.differentialCoeff_add'', map_add]
-    rw [hsplit, ih hrem, hpeel, add_zero]
-
-open scoped _root_.AlgebraicCurve.Place.CanonicalLocalResidueDataK in
-theorem CanonicalLocalResidueDataK.res_differentialCoeff_D_of_surj
-    (hsurj : Function.Surjective (algebraMap K v.ResidueField))
-    (hint : ∀ h : F, h ∈ v.toValuationSubring →
-      v.differentialCoeff (KaehlerDifferential.D K F h) ∈ v.toValuationSubring)
-    (R : v.CanonicalLocalResidueDataK) (g : F) :
-    R.res (v.differentialCoeff (KaehlerDifferential.D K F g)) = 0 := by
-  obtain ⟨N, hN⟩ := v.exists_mem_poleSubmodule g
-  exact CanonicalLocalResidueDataK.res_differentialCoeff_D_of_mem_poleSubmodule v hsurj hint
-    R N hN
-
-end Place
+    {r : F} (hr : r ∈ v.toValuationSubring) :
+    ∃ (d : K) (r' : F), r' ∈ v.toValuationSubring ∧
+      r = algebraMap K F d + v.uniformizer * r' := by
+  obtain ⟨d, valD, _⟩ := v.exists_hasValue_of_surjective hsurj hr
+  have order := (v.hasValue_iff_vanishesAt_sub _ _).mp valD
+  refine ⟨d, _, divide_parameter v (v.vanishes_iff_cutoff.mp order), ?_⟩
+  rw [mul_comm v.uniformizer, mul_assoc, inv_mul_cancel₀ v.uniformizer_ne_zero,
+    mul_one, add_comm, sub_add_cancel]
 
 end AlgebraicCurve
 
-namespace ModularCurve
-open _root_.ModularCurve
-
-namespace MilneAvAg9bRd13T2CoordIndepChar3
-
-open _root_.AlgebraicCurve
-
-theorem res_differentialCoeff_D_mul_pow_inv_of_surj_of_natCast_ne_zero
-    {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (v : Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]]
-    (hsurj : Function.Surjective (algebraMap K v.ResidueField))
-    (hint : ∀ h : F, h ∈ v.toValuationSubring →
-      v.differentialCoeff (KaehlerDifferential.D K F h) ∈ v.toValuationSubring)
-    (R : v.CanonicalLocalResidueDataK) (π' : F) {n : ℕ} (hn : 1 ≤ n)
-    (hnK : (n : K) ≠ 0) :
-    R.res (v.differentialCoeff (KaehlerDifferential.D K F π') * ((π') ^ (n + 1))⁻¹) = 0 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
-  have hmK : ((m + 1 : ℕ) : K) ≠ 0 := by
-    rwa [show m + 1 = 1 + m from by omega]
-  have hres : R.res (v.differentialCoeff
-      (KaehlerDifferential.D K F (((π') ^ (m + 1))⁻¹))) = 0 :=
-    AlgebraicCurve.Place.CanonicalLocalResidueDataK.res_differentialCoeff_D_of_surj v hsurj hint R _
-  have hpow : v.differentialCoeff (KaehlerDifferential.D K F (((π') ^ (m + 1))⁻¹))
-      = -((m + 1 : ℕ) : F) * (((π') ^ (m + 2))⁻¹
-          * v.differentialCoeff (KaehlerDifferential.D K F π')) := by
-    rw [AlgebraicCurves.Places.Proofs.LocalResidueHigherPole.AlgebraicCurve.D_pow_succ_inv,
-      v.differentialCoeff_smul]
-    ring
-  have hne : -(((m + 1 : ℕ) : F)) ≠ 0 := by
-    rw [neg_ne_zero, ← map_natCast (algebraMap K F) (m + 1)]
-    exact (map_ne_zero_iff _ (algebraMap K F).injective).mpr hmK
-  have hkey : v.differentialCoeff (KaehlerDifferential.D K F π') * ((π') ^ (1 + m + 1))⁻¹
-      = (-((m + 1 : ℕ) : K))⁻¹
-          • v.differentialCoeff (KaehlerDifferential.D K F (((π') ^ (m + 1))⁻¹)) := by
-    rw [Algebra.smul_def, map_inv₀, _root_.map_neg, map_natCast, hpow,
-      show 1 + m + 1 = m + 2 from by omega, inv_mul_cancel_left₀ hne]
-    ring
-  rw [hkey, map_smul, hres, smul_zero]
-
-open MilneAvAg9bRd13T2CoordIndepChar3
-end MilneAvAg9bRd13T2CoordIndepChar3
-
-namespace MilneAvAg9bRd15UnitNormalFormLaurentSeed
-
-open _root_.AlgebraicCurve
-
-open scoped Polynomial
+namespace ModularCurve.MilneAvAg9bRd15UnitNormalFormLaurentSeed
 
 theorem eq_zero_or_one_le_ord_of_residue_eq_zero
     {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
     {g : F} (hg : g ∈ v.toValuationSubring)
     (h0 : IsLocalRing.residue _ (⟨g, hg⟩ : v.toValuationSubring) = 0) :
     g = 0 ∨ 1 ≤ v.ord g := by
-  rcases eq_or_ne g 0 with rfl | hg0
-  · exact Or.inl rfl
-  right
-  have hnn : 0 ≤ v.ord g := v.ord_nonneg_of_mem hg
-  rcases eq_or_ne (v.ord g) 0 with hz | hnz
-  · exfalso
-    have hmemi : g⁻¹ ∈ v.toValuationSubring := by
-      refine v.mem_of_ord_nonneg (inv_ne_zero hg0) ?_
-      rw [v.ord_inv, hz, _root_.neg_zero]
-    rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal,
-      mem_nonunits_iff] at h0
-    exact h0 ⟨⟨⟨g, hg⟩, ⟨g⁻¹, hmemi⟩, Subtype.ext (mul_inv_cancel₀ hg0),
-      Subtype.ext (inv_mul_cancel₀ hg0)⟩, rfl⟩
-  · omega
+  apply v.vanishes_iff_cutoff.mp
+  exact ⟨hg, (IsLocalRing.residue_eq_zero_iff _).mp h0⟩
 
-open MilneAvAg9bRd15UnitNormalFormLaurentSeed
 theorem exists_unit_normal_form_of_surj
     {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
     (hsurj : Function.Surjective (algebraMap K v.ResidueField))
     {w : F} (hw0 : w ≠ 0) (hw : v.ord w = 0) :
     ∃ (c : K) (s : F), c ≠ 0 ∧ (s = 0 ∨ 1 ≤ v.ord s) ∧
       w = algebraMap K F c * (1 + s) := by
-  have hwmem : w ∈ v.toValuationSubring := v.mem_of_ord_nonneg hw0 hw.ge
-  have hwinv : w⁻¹ ∈ v.toValuationSubring := by
-    refine v.mem_of_ord_nonneg (inv_ne_zero hw0) ?_
-    rw [v.ord_inv, hw, _root_.neg_zero]
-  have hres0 : IsLocalRing.residue _ (⟨w, hwmem⟩ : v.toValuationSubring) ≠ 0 := by
-    intro h0
-    rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal,
-      mem_nonunits_iff] at h0
-    exact h0 ⟨⟨⟨w, hwmem⟩, ⟨w⁻¹, hwinv⟩, Subtype.ext (mul_inv_cancel₀ hw0),
-      Subtype.ext (inv_mul_cancel₀ hw0)⟩, rfl⟩
-  obtain ⟨c, hc⟩ := hsurj (IsLocalRing.residue _ (⟨w, hwmem⟩ : v.toValuationSubring))
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [_root_.map_zero] at hc
-    exact hres0 hc.symm
-  have ha0 : algebraMap K F c ≠ 0 :=
-    fun h => hc0 ((algebraMap K F).injective (h.trans (_root_.map_zero _).symm))
-  refine ⟨c, w * (algebraMap K F c)⁻¹ - 1, hc0, ?_, ?_⟩
-  · have hainv : (algebraMap K F c)⁻¹ ∈ v.toValuationSubring := by
-      rw [← map_inv₀]
-      exact v.algebraMap_mem' c⁻¹
-    have hsmem : w * (algebraMap K F c)⁻¹ - 1 ∈ v.toValuationSubring :=
-      sub_mem (mul_mem hwmem hainv) (one_mem _)
-    refine eq_zero_or_one_le_ord_of_residue_eq_zero v hsmem ?_
-    have hfact : (⟨w * (algebraMap K F c)⁻¹ - 1, hsmem⟩ : v.toValuationSubring)
-        = ⟨w, hwmem⟩ * ⟨(algebraMap K F c)⁻¹, hainv⟩ - 1 :=
-      Subtype.ext (by push_cast; ring)
-    have hainv_res : IsLocalRing.residue _
-        ((⟨(algebraMap K F c)⁻¹, hainv⟩ : v.toValuationSubring))
-        = (IsLocalRing.residue _ (⟨w, hwmem⟩ : v.toValuationSubring))⁻¹ := by
-      have h1 : (⟨(algebraMap K F c)⁻¹, hainv⟩ : v.toValuationSubring)
-          = algebraMap K v.toValuationSubring c⁻¹ :=
-        Subtype.ext (by rw [v.coe_algebraMap, map_inv₀])
-      rw [h1, ← IsLocalRing.ResidueField.algebraMap_eq,
-        ← IsScalarTower.algebraMap_apply K v.toValuationSubring v.ResidueField,
-        map_inv₀, hc, IsLocalRing.ResidueField.algebraMap_eq]
-    rw [hfact, map_sub, map_mul, map_one, hainv_res, mul_inv_cancel₀ hres0, sub_self]
-  · have hrw : (1 : F) + (w * (algebraMap K F c)⁻¹ - 1) = w * (algebraMap K F c)⁻¹ := by
-      ring
-    rw [hrw, mul_comm w (algebraMap K F c)⁻¹, ← mul_assoc,
-      mul_inv_cancel₀ ha0, one_mul]
+  obtain ⟨mem, unit⟩ := v.exists_isUnit_of_ord_eq_zero hw0 hw
+  obtain ⟨a, value, nz⟩ := v.exists_hasValue_of_surjective hsurj mem
+  have ha := nz unit
+  have one := ((v.hasValue_algebraMap a).inv ha).mul value
+  rw [inv_mul_cancel₀ ha, v.hasValue_iff_vanishesAt_sub, map_one] at one
+  refine ⟨a, _, ha, v.vanishes_iff_cutoff.mp one, ?_⟩
+  rw [add_comm, sub_add_cancel, mul_inv_cancel_left₀ ((v.hasValue_algebraMap a).ne_zero ha)]
 
-open MilneAvAg9bRd15UnitNormalFormLaurentSeed
 theorem exists_K_truncation_of_mem_poleSubmodule
     {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
     (hsurj : Function.Surjective (algebraMap K v.ResidueField))
@@ -296,146 +112,158 @@ theorem exists_K_truncation_of_mem_poleSubmodule
   induction n generalizing f with
   | zero =>
     refine ⟨0, ?_⟩
-    rw [Finset.range_zero, Finset.sum_empty, sub_zero]
-    rwa [← SetLike.mem_coe, v.coe_poleSubmodule_zero] at hf
+    simpa only [Finset.range_zero, Finset.sum_empty, sub_zero, v.mem_poleSubmodule,
+      pow_zero, one_mul] using hf
   | succ n ih =>
-    obtain ⟨ctop, hctop⟩ := hsurj (v.laurentTailCoeff (n + 1) ⟨f, hf⟩)
-    have hclift : IsLocalRing.residue _ (algebraMap K v.toValuationSubring ctop)
-        = v.laurentTailCoeff (n + 1) ⟨f, hf⟩ := by
-      rw [← hctop, IsScalarTower.algebraMap_apply K v.toValuationSubring v.ResidueField,
-        IsLocalRing.ResidueField.algebraMap_eq]
-    have hrem : f - algebraMap K F ctop * (v.uniformizer ^ (n + 1))⁻¹
-        ∈ v.poleSubmodule n := by
-      have h := v.laurentTail_remainder_mem_poleSubmodule hf hclift
-      rwa [v.coe_algebraMap] at h
-    obtain ⟨c', hc'⟩ := ih hrem
-    refine ⟨fun j => if j = n then ctop else c' j, ?_⟩
-    have hstep : ∑ j ∈ Finset.range (n + 1),
-        algebraMap K F (if j = n then ctop else c' j) * (v.uniformizer ^ (j + 1))⁻¹
-        = (∑ j ∈ Finset.range n, algebraMap K F (c' j) * (v.uniformizer ^ (j + 1))⁻¹)
-          + algebraMap K F ctop * (v.uniformizer ^ (n + 1))⁻¹ := by
-      rw [Finset.sum_range_succ, ite_eq_left rfl]
-      congr 1
-      refine Finset.sum_congr rfl fun j hj => ?_
-      rw [ite_eq_right (Finset.mem_range.mp hj).ne]
-    rw [hstep, show f - ((∑ j ∈ Finset.range n,
-          algebraMap K F (c' j) * (v.uniformizer ^ (j + 1))⁻¹)
-          + algebraMap K F ctop * (v.uniformizer ^ (n + 1))⁻¹)
-        = f - algebraMap K F ctop * (v.uniformizer ^ (n + 1))⁻¹
-          - ∑ j ∈ Finset.range n,
-              algebraMap K F (c' j) * (v.uniformizer ^ (j + 1))⁻¹ from by ring]
-    exact hc'
+    obtain ⟨d, r, hr, dec⟩ := AlgebraicCurve.exists_residue_lift_decomp v hsurj
+      ((v.mem_poleSubmodule).mp hf)
+    let b := algebraMap K F d * (v.uniformizer ^ (n + 1))⁻¹
+    have small : f - b ∈ v.poleSubmodule n := by
+      have eq : v.uniformizer ^ n * (f - b) = r := by
+        apply mul_left_cancel₀ v.uniformizer_ne_zero
+        unfold b
+        rw [← mul_assoc, ← pow_succ', mul_sub, dec,
+          mul_left_comm _ (algebraMap K F d), mul_inv_cancel₀ (v.uniformizer_pow_ne_zero _),
+          mul_one, add_sub_cancel_left]
+      exact v.mem_poleSubmodule.mpr (eq.symm ▸ hr)
+    obtain ⟨c, hc⟩ := ih small
+    refine ⟨Function.update c n d, ?_⟩
+    have same : ∑ j ∈ Finset.range n,
+        algebraMap K F (Function.update c n d j) * (v.uniformizer ^ (j + 1))⁻¹ =
+        ∑ j ∈ Finset.range n, algebraMap K F (c j) * (v.uniformizer ^ (j + 1))⁻¹ :=
+      Finset.sum_congr rfl fun j hj => by
+        rw [Function.update_of_ne (Finset.mem_range.mp hj).ne]
+    rw [Finset.sum_range_succ, Function.update_self, same,
+      add_comm _ (algebraMap K F d * (v.uniformizer ^ (n + 1))⁻¹), ← sub_sub]
+    exact hc
 
-open MilneAvAg9bRd15UnitNormalFormLaurentSeed
 theorem differentialCoeff_D_unit_mul_uniformizer
     {K F : Type*} [Field K] [Field F] [Algebra K F]
     (v : Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]] (w : F) :
     v.differentialCoeff (KaehlerDifferential.D K F (w * v.uniformizer))
       = w + v.uniformizer * v.differentialCoeff (KaehlerDifferential.D K F w) := by
-  refine v.differentialCoeff_unique ?_
-  calc KaehlerDifferential.D K F (w * v.uniformizer)
-      = w • KaehlerDifferential.D K F v.uniformizer
-        + v.uniformizer • KaehlerDifferential.D K F w := by
-        rw [Derivation.leibniz]
-    _ = w • v.dCoord + v.uniformizer •
-          (v.differentialCoeff (KaehlerDifferential.D K F w) • v.dCoord) := by
-        rw [show KaehlerDifferential.D K F v.uniformizer = v.dCoord from rfl,
-          v.differentialCoeff_smul_dCoord]
-    _ = (w + v.uniformizer * v.differentialCoeff (KaehlerDifferential.D K F w))
-          • v.dCoord := by
-        rw [smul_smul, add_smul]
+  change slope v (w * v.uniformizer) = w + v.uniformizer * slope v w
+  rw [Derivation.leibniz, slope_parameter, smul_eq_mul, smul_eq_mul, mul_one]
 
-open MilneAvAg9bRd15UnitNormalFormLaurentSeed
-end MilneAvAg9bRd15UnitNormalFormLaurentSeed
+end ModularCurve.MilneAvAg9bRd15UnitNormalFormLaurentSeed
 
-namespace MilneAvAg9bRd14CubeRowCartierSliceStart
+open ModularCurve.MilneAvAg9bRd15UnitNormalFormLaurentSeed
 
-open _root_.AlgebraicCurve
+namespace AlgebraicCurve.Place
+
+variable (v : Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]]
+
+theorem CanonicalLocalResidueDataK.res_differentialCoeff_D_of_mem_poleSubmodule
+    (hsurj : Function.Surjective (algebraMap K v.ResidueField))
+    (hint : ∀ h : F, h ∈ v.toValuationSubring →
+      v.differentialCoeff (KaehlerDifferential.D K F h) ∈ v.toValuationSubring)
+    (R : v.CanonicalLocalResidueDataK) (N : ℕ) {g : F} (hg : g ∈ v.poleSubmodule N) :
+    R.res (v.differentialCoeff (KaehlerDifferential.D K F g)) = 0 := by
+  obtain ⟨c, hc⟩ := exists_K_truncation_of_mem_poleSubmodule v hsurj N hg
+  have zero := R.res_of_mem _ (hint _ hc)
+  change R.res (slope v (g - _)) = 0 at zero
+  rw [map_sub, map_sub, sub_eq_zero, map_sum, map_sum] at zero
+  refine zero.trans (Finset.sum_eq_zero fun i _ => ?_)
+  change R.res (v.differentialCoeff (D K F (algebraMap K F (c i) * _))) = 0
+  rw [Derivation.leibniz, Derivation.map_algebraMap, smul_zero, add_zero,
+    D_pow_succ_inv, v.differentialCoeff_smul, v.differentialCoeff_smul,
+    show v.differentialCoeff (D K F v.uniformizer) = 1 from slope_parameter v, mul_one,
+    ← map_natCast (algebraMap K F) (i + 1), ← map_neg,
+    ← Algebra.smul_def, ← Algebra.smul_def, map_smul, map_smul,
+    R.res_higherPoleMonomial (i + 1) (by omega), smul_zero, smul_zero]
+
+theorem CanonicalLocalResidueDataK.res_differentialCoeff_D_of_surj
+    (hsurj : Function.Surjective (algebraMap K v.ResidueField))
+    (hint : ∀ h : F, h ∈ v.toValuationSubring →
+      v.differentialCoeff (KaehlerDifferential.D K F h) ∈ v.toValuationSubring)
+    (R : v.CanonicalLocalResidueDataK) (g : F) :
+    R.res (v.differentialCoeff (KaehlerDifferential.D K F g)) = 0 := by
+  exact (v.exists_mem_poleSubmodule g).elim fun n h =>
+    CanonicalLocalResidueDataK.res_differentialCoeff_D_of_mem_poleSubmodule v hsurj hint R n h
+
+end AlgebraicCurve.Place
+
+namespace ModularCurve.MilneAvAg9bRd13T2CoordIndepChar3
+
+theorem res_differentialCoeff_D_mul_pow_inv_of_surj_of_natCast_ne_zero
+    {K F : Type*} [Field K] [Field F] [Algebra K F]
+    (v : Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]]
+    (hsurj : Function.Surjective (algebraMap K v.ResidueField))
+    (hint : ∀ h : F, h ∈ v.toValuationSubring →
+      v.differentialCoeff (KaehlerDifferential.D K F h) ∈ v.toValuationSubring)
+    (R : v.CanonicalLocalResidueDataK) (π' : F) {n : ℕ} (hn : 1 ≤ n)
+    (hnK : (n : K) ≠ 0) :
+    R.res (v.differentialCoeff (KaehlerDifferential.D K F π') * ((π') ^ (n + 1))⁻¹) = 0 := by
+  cases n with
+  | zero => omega
+  | succ m =>
+    have h := AlgebraicCurve.Place.CanonicalLocalResidueDataK.res_differentialCoeff_D_of_surj
+      v hsurj hint R ((π' ^ (m + 1))⁻¹)
+    rw [AlgebraicCurve.D_pow_succ_inv, v.differentialCoeff_smul, mul_assoc,
+      mul_comm ((π' ^ (m + 2))⁻¹), ← map_natCast (algebraMap K F) (m + 1), ← map_neg,
+      ← Algebra.smul_def, map_smul, smul_eq_zero] at h
+    exact h.resolve_left (neg_ne_zero.mpr hnK)
+
+end ModularCurve.MilneAvAg9bRd13T2CoordIndepChar3
+
+namespace ModularCurve.MilneAvAg9bRd14CubeRowCartierSliceStart
 
 theorem res_uniformizer_zpow_eq_zero_of_ne_neg_one
     {K F : Type*} [Field K] [Field F] [Algebra K F]
     (v : Place K F) (R : v.CanonicalLocalResidueDataK)
     {j : ℤ} (hj : j ≠ -1) :
     R.res (v.uniformizer ^ j) = 0 := by
-  by_cases h0 : 0 ≤ j
-  · refine R.res_of_mem _ (v.mem_of_ord_nonneg (zpow_ne_zero j v.uniformizer_ne_zero) ?_)
-    rw [v.ord_zpow, v.ord_uniformizer, mul_one]
-    exact h0
-  · have hn1 : 1 ≤ (-j - 1).toNat := by omega
-    have hjn : j = -(((-j - 1).toNat + 1 : ℕ) : ℤ) := by omega
-    rw [hjn, _root_.zpow_neg, zpow_natCast]
-    exact R.res_higherPoleMonomial _ hn1
+  cases j with
+  | ofNat m =>
+    rw [show Int.ofNat m = (m : ℤ) from rfl, zpow_natCast]
+    exact R.res_of_mem _ (pow_mem v.uniformizer_mem m)
+  | negSucc m =>
+    rw [zpow_negSucc]
+    exact R.res_higherPoleMonomial m (by omega)
 
-open MilneAvAg9bRd14CubeRowCartierSliceStart
-end MilneAvAg9bRd14CubeRowCartierSliceStart
+end ModularCurve.MilneAvAg9bRd14CubeRowCartierSliceStart
 
-end ModularCurve
-
-open _root_.AlgebraicCurves.Places.Proofs.LocalResidueHigherPole.ModularCurve
 open ModularCurve.MilneAvAg9bRd13T2CoordIndepChar3
 open ModularCurve.MilneAvAg9bRd14CubeRowCartierSliceStart
 
 namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
 
 theorem gate_canonicalLocalResidueDataK_uniformizer_inv {K F : Type*} [Field K] [Field F] [Algebra
   K F]
     (v : Place K F) (R : v.CanonicalLocalResidueDataK) : R.res v.uniformizer⁻¹ = 1 := by
-  have hmem : v.uniformizer * v.uniformizer⁻¹ ∈ v.toValuationSubring := by
-    rw [mul_inv_cancel₀ v.uniformizer_ne_zero]; exact one_mem _
-  rw [R.res_simplePole _ hmem]
-  have h1 : (⟨v.uniformizer * v.uniformizer⁻¹, hmem⟩ : v.toValuationSubring) = 1 :=
-    Subtype.ext (mul_inv_cancel₀ v.uniformizer_ne_zero)
-  rw [h1, map_one]
-
-section CharFreeToolkit
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
+  exact res_uniformizer_inv v R
 
 theorem uniformizer_pow_mul_mem_cases
     (v : Place K F)
     {σ : F} (hσ : σ ∈ v.toValuationSubring) {k : ℕ} (hk : 1 ≤ k) :
     v.uniformizer ^ k * σ = 0 ∨ 1 ≤ v.ord (v.uniformizer ^ k * σ) := by
-  rcases eq_or_ne σ 0 with rfl | hσ0
-  · exact Or.inl (mul_zero _)
-  · right
-    rw [v.ord_mul (v.uniformizer_pow_ne_zero k) hσ0, v.ord_uniformizer_pow]
-    have := v.ord_nonneg_of_mem hσ
-    omega
+  refine or_iff_not_imp_left.mpr fun h => ?_
+  have nz := right_ne_zero_of_mul h
+  rw [v.ord_mul (v.uniformizer_pow_ne_zero k) nz, v.ord_uniformizer_pow]
+  exact le_add_of_le_of_nonneg (by exact_mod_cast hk) (v.ord_nonneg_of_mem hσ)
+
+private theorem principal_value (v : Place K F) {g : F} (hg : g = 0 ∨ 1 ≤ v.ord g) :
+    v.HasValue (1 + g) 1 := by
+  rw [v.hasValue_iff_vanishesAt_sub, map_one, add_sub_cancel_left]
+  exact v.vanishes_iff_cutoff.mpr hg
 
 theorem one_add_ne_zero
     (v : Place K F)
     {g : F} (hg : g = 0 ∨ 1 ≤ v.ord g) :
     (1 : F) + g ≠ 0 := by
-  rcases hg with rfl | hord
-  · simpa only [add_zero] using (one_ne_zero : (1 : F) ≠ 0)
-  · intro h
-    rw [eq_neg_of_add_eq_zero_right h] at hord
-    have hneg : v.ord (-1 : F) = 0 := by rw [v.ord_neg, v.ord_one]
-    omega
+  exact (principal_value v hg).ne_zero one_ne_zero
 
 theorem ord_one_add_eq_zero
     (v : Place K F)
     {g : F} (hg : g = 0 ∨ 1 ≤ v.ord g) :
     v.ord ((1 : F) + g) = 0 := by
-  rcases hg with rfl | hord
-  · rw [add_zero, v.ord_one]
-  · have hg0 : g ≠ 0 := by
-      intro h
-      rw [h, v.ord_zero] at hord
-      omega
-    have h1 := v.ord_add_eq_min (f := (1 : F)) (g := g) one_ne_zero hg0
-      (by rw [v.ord_one]; omega)
-    rw [v.ord_one] at h1
-    omega
+  exact (principal_value v hg).ord_eq_zero one_ne_zero
 
 theorem one_add_inv_mem
     (v : Place K F)
     {g : F} (hg : g = 0 ∨ 1 ≤ v.ord g) :
     ((1 : F) + g)⁻¹ ∈ v.toValuationSubring := by
-  refine v.mem_of_ord_nonneg (inv_ne_zero (one_add_ne_zero v hg)) ?_
-  rw [v.ord_inv, ord_one_add_eq_zero v hg, _root_.neg_zero]
+  exact ((principal_value v hg).inv one_ne_zero).mem
 
 theorem logDeriv_mul
     (v : Place K F) [v.DCoordGenerates]
@@ -446,15 +274,8 @@ theorem logDeriv_mul
       = v.differentialCoeff (KaehlerDifferential.D K F w₁) * w₁⁻¹
         + v.differentialCoeff (KaehlerDifferential.D K F w₂)
             * w₂⁻¹ := by
-  rw [Derivation.leibniz, v.differentialCoeff_add'', v.differentialCoeff_smul,
-    v.differentialCoeff_smul]
-  have hc1 : w₁ * w₁⁻¹ = 1 := mul_inv_cancel₀ h1
-  have hc2 : w₂ * w₂⁻¹ = 1 := mul_inv_cancel₀ h2
-  linear_combination
-    (v.differentialCoeff (KaehlerDifferential.D K F w₂) * w₂⁻¹)
-      * hc1
-    + (v.differentialCoeff (KaehlerDifferential.D K F w₁) * w₁⁻¹)
-      * hc2
+  simpa only [one_mul, div_eq_mul_inv] using!
+    mul_derivation_mul_div_mul (slope v) 1 h1 h2
 
 theorem logDeriv_mem
     (v : Place K F) [v.DCoordGenerates]
@@ -464,26 +285,9 @@ theorem logDeriv_mem
     {w : F} (hw0 : w ≠ 0) (hword : v.ord w = 0) :
     v.differentialCoeff (KaehlerDifferential.D K F w) * w⁻¹
       ∈ v.toValuationSubring := by
-  have hwmem : w ∈ v.toValuationSubring := v.mem_of_ord_nonneg hw0 hword.ge
-  have hwinv : w⁻¹ ∈ v.toValuationSubring := by
-    refine v.mem_of_ord_nonneg (inv_ne_zero hw0) ?_
-    rw [v.ord_inv, hword, _root_.neg_zero]
-  exact mul_mem (hint _ hwmem) hwinv
-
-theorem differentialCoeff_D_one_add_algebraMap_mul_pow
-    (v : Place K F) [v.DCoordGenerates]
-    [Nontrivial Ω[F⁄K]] (a : K) (k : ℕ) :
-    v.differentialCoeff (KaehlerDifferential.D K F
-        ((1 : F)
-          + algebraMap K F a * v.uniformizer ^ k))
-      = algebraMap K F a
-        * (((k : ℕ) : F) * v.uniformizer ^ (k - 1)) := by
-  refine v.differentialCoeff_unique ?_
-  rw [map_add, Derivation.map_one_eq_zero, zero_add, Derivation.leibniz,
-    Derivation.map_algebraMap, smul_zero, add_zero, Derivation.leibniz_pow,
-    show KaehlerDifferential.D K F v.uniformizer = v.dCoord from
-      rfl,
-    ← Nat.cast_smul_eq_nsmul F k, smul_smul, smul_smul, mul_assoc]
+  obtain ⟨mem, _⟩ := v.exists_isUnit_of_ord_eq_zero hw0 hword
+  apply mul_mem (hint _ mem)
+  rw [v.integral_iff_order, v.ord_inv, hword, neg_zero]
 
 theorem differentialCoeff_D_one_add_pow_mul
     (v : Place K F) [v.DCoordGenerates]
@@ -493,53 +297,27 @@ theorem differentialCoeff_D_one_add_pow_mul
       = v.uniformizer ^ k
           * v.differentialCoeff (KaehlerDifferential.D K F σ)
         + σ * (((k : ℕ) : F) * v.uniformizer ^ (k - 1)) := by
-  refine v.differentialCoeff_unique ?_
-  conv_lhs => rw [map_add, Derivation.map_one_eq_zero, zero_add, Derivation.leibniz,
-    Derivation.leibniz_pow,
-    show KaehlerDifferential.D K F v.uniformizer = v.dCoord from
-      rfl,
-    ← Nat.cast_smul_eq_nsmul F k,
-    ← v.differentialCoeff_smul_dCoord
-      (KaehlerDifferential.D K F σ),
-    smul_smul, smul_smul, smul_smul, ← add_smul]
-  exact congrArg (· • v.dCoord) (by ring)
+  change slope v (1 + v.uniformizer ^ k * σ) =
+    v.uniformizer ^ k * slope v σ + σ * ((k : F) * v.uniformizer ^ (k - 1))
+  simp only [map_add, Derivation.map_one_eq_zero, zero_add, Derivation.leibniz,
+    Derivation.leibniz_pow, slope_parameter, smul_eq_mul, nsmul_eq_mul, mul_one]
 
-theorem exists_residue_lift_decomp
-    (v : Place K F)
-    (hsurj : Function.Surjective (algebraMap K v.ResidueField))
-    {r : F} (hr : r ∈ v.toValuationSubring) :
-    ∃ (d : K) (r' : F), r' ∈ v.toValuationSubring ∧
-      r = algebraMap K F d + v.uniformizer * r' := by
-  obtain ⟨d, hd⟩ := hsurj (IsLocalRing.residue _ (⟨r, hr⟩ : v.toValuationSubring))
-  have hxmem : r - algebraMap K F d ∈ v.toValuationSubring :=
-    sub_mem hr (v.algebraMap_mem' d)
-  have hres0 : IsLocalRing.residue _
-      (⟨r - algebraMap K F d, hxmem⟩ : v.toValuationSubring)
-      = 0 := by
-    have hfact : (⟨r - algebraMap K F d, hxmem⟩
-        : v.toValuationSubring)
-        = ⟨r, hr⟩ - algebraMap K v.toValuationSubring d :=
-      Subtype.ext (by push_cast [v.coe_algebraMap]; ring)
-    have h2 : IsLocalRing.residue _ (algebraMap K v.toValuationSubring d)
-        = IsLocalRing.residue _ (⟨r, hr⟩ : v.toValuationSubring) := by
-      rw [← hd, IsScalarTower.algebraMap_apply K v.toValuationSubring
-        v.ResidueField, IsLocalRing.ResidueField.algebraMap_eq]
-    rw [hfact, map_sub, h2, sub_self]
-  rcases MilneAvAg9bRd15UnitNormalFormLaurentSeed.eq_zero_or_one_le_ord_of_residue_eq_zero
-      v hxmem hres0 with hx0 | hxord
-  · exact ⟨d, 0, zero_mem _, by rw [mul_zero, add_zero]; exact (sub_eq_zero.mp hx0)⟩
-  · have hxne : r - algebraMap K F d ≠ 0 := by
-      intro h0
-      rw [h0, v.ord_zero] at hxord
-      omega
-    refine ⟨d, v.uniformizer⁻¹ * (r - algebraMap K F d), ?_, ?_⟩
-    · refine v.mem_of_ord_nonneg
-        (mul_ne_zero (inv_ne_zero v.uniformizer_ne_zero) hxne) ?_
-      rw [v.ord_mul (inv_ne_zero v.uniformizer_ne_zero) hxne, v.ord_inv,
-        v.ord_uniformizer]
-      omega
-    · rw [← mul_assoc, mul_inv_cancel₀ v.uniformizer_ne_zero, one_mul]
-      ring
+theorem differentialCoeff_D_one_add_algebraMap_mul_pow
+    (v : Place K F) [v.DCoordGenerates]
+    [Nontrivial Ω[F⁄K]] (a : K) (k : ℕ) :
+    v.differentialCoeff (KaehlerDifferential.D K F
+        ((1 : F)
+          + algebraMap K F a * v.uniformizer ^ k))
+      = algebraMap K F a
+        * (((k : ℕ) : F) * v.uniformizer ^ (k - 1)) := by
+  rw [mul_comm (algebraMap K F a), differentialCoeff_D_one_add_pow_mul,
+    Derivation.map_algebraMap, v.differentialCoeff_zero, mul_zero, zero_add]
+
+private theorem elementary_small (v : Place K F) (a : K) {k : ℕ} (hk : 1 ≤ k) :
+    algebraMap K F a * v.uniformizer ^ k = 0 ∨
+      1 ≤ v.ord (algebraMap K F a * v.uniformizer ^ k) := by
+  rw [mul_comm]
+  exact uniformizer_pow_mul_mem_cases v (v.algebraMap_mem' a) hk
 
 theorem exists_elementary_peel
     (v : Place K F)
@@ -550,28 +328,12 @@ theorem exists_elementary_peel
         = ((1 : F)
               + algebraMap K F a * v.uniformizer ^ k)
           * ((1 : F) + v.uniformizer ^ (k + 1) * τ) := by
-  obtain ⟨a, σ', hσ', hdec⟩ := exists_residue_lift_decomp v hsurj hσ
-  have hgcase : algebraMap K F a * v.uniformizer ^ k = 0
-      ∨ 1 ≤ v.ord (algebraMap K F a * v.uniformizer ^ k) := by
-    rw [mul_comm]
-    exact uniformizer_pow_mul_mem_cases v (v.algebraMap_mem' a) hk
-  have he0 : (1 : F)
-      + algebraMap K F a * v.uniformizer ^ k ≠ 0 :=
-    one_add_ne_zero v hgcase
-  have heinv : ((1 : F)
-      + algebraMap K F a * v.uniformizer ^ k)⁻¹
-      ∈ v.toValuationSubring :=
-    one_add_inv_mem v hgcase
-  refine ⟨a, σ' * ((1 : F)
-    + algebraMap K F a * v.uniformizer ^ k)⁻¹,
-    mul_mem hσ' heinv, ?_⟩
-  have hce : ((1 : F)
-      + algebraMap K F a * v.uniformizer ^ k)
-      * ((1 : F)
-          + algebraMap K F a * v.uniformizer ^ k)⁻¹ = 1 :=
-    mul_inv_cancel₀ he0
-  rw [hdec]
-  linear_combination (-(v.uniformizer ^ (k + 1) * σ')) * hce
+  obtain ⟨a, r, hr, rfl⟩ := exists_residue_lift_decomp v hsurj hσ
+  have small := elementary_small v a hk
+  refine ⟨a, _, mul_mem (one_add_inv_mem v small) hr, ?_⟩
+  rw [mul_add (1 + _), mul_one, mul_left_comm (1 + _),
+    mul_inv_cancel_left₀ (one_add_ne_zero v small), pow_succ]
+  ring
 
 theorem exists_laurent_expansion_one
     (v : Place K F)
@@ -580,33 +342,30 @@ theorem exists_laurent_expansion_one
     ∃ (s : Finset ℤ) (c : ℤ → K) (r : F),
       r ∈ v.toValuationSubring ∧
       f = (∑ j ∈ s, c j • v.uniformizer ^ j) + v.uniformizer * r := by
-  obtain ⟨N, hN⟩ := v.exists_mem_poleSubmodule f
-  obtain ⟨c0, hc0⟩ :=
-    MilneAvAg9bRd15UnitNormalFormLaurentSeed.exists_K_truncation_of_mem_poleSubmodule
-      v hsurj N hN
-  obtain ⟨d, r, hr, hdec⟩ := exists_residue_lift_decomp v hsurj hc0
-  refine ⟨insert (0 : ℤ) ((Finset.range N).image fun j : ℕ => -((j : ℤ) + 1)),
-    fun t => if t = 0 then d else c0 (-(t + 1)).toNat, r, hr, ?_⟩
-  have h0not : (0 : ℤ) ∉ (Finset.range N).image (fun j : ℕ => -((j : ℤ) + 1)) := by
-    simp only [Finset.mem_image, Finset.mem_range]
-    rintro ⟨j, _, hj⟩
-    omega
-  have hinj : ∀ x ∈ Finset.range N, ∀ y ∈ Finset.range N,
-      -((x : ℤ) + 1) = -((y : ℤ) + 1) → x = y := fun x _ y _ h => by omega
-  have himg : ∀ j ∈ Finset.range N,
-      (if -((j : ℤ) + 1) = 0 then d else c0 (-(-((j : ℤ) + 1) + 1)).toNat)
-          • v.uniformizer ^ (-((j : ℤ) + 1))
-        = algebraMap K F (c0 j)
-            * (v.uniformizer ^ (j + 1))⁻¹ := by
-    intro j _
-    rw [ite_eq_right (by omega : ¬(-((j : ℤ) + 1) = (0 : ℤ))),
-      show (-(-((j : ℤ) + 1) + 1)).toNat = j from by omega,
-      Algebra.smul_def, _root_.zpow_neg,
-      show ((j : ℤ) + 1) = ((j + 1 : ℕ) : ℤ) from by push_cast; ring, zpow_natCast]
-  rw [Finset.sum_insert h0not, Finset.sum_image hinj, Finset.sum_congr rfl himg,
-    show ((fun t : ℤ => if t = 0 then d else c0 (-(t + 1)).toNat) 0) = d from ite_eq_left rfl,
-    zpow_zero, Algebra.smul_def, mul_one]
-  linear_combination hdec
+  obtain ⟨N, hN⟩ := v.exists_mem_poleSubmodule (f * v.uniformizer⁻¹)
+  obtain ⟨c, hc⟩ := exists_K_truncation_of_mem_poleSubmodule v hsurj N hN
+  let e : ℕ ↪ ℤ := ⟨fun j => -(j : ℤ), fun i j h => Int.ofNat_injective (neg_injective h)⟩
+  refine ⟨(Finset.range N).map e, fun i => c (-i).toNat, _, hc, ?_⟩
+  rw [Finset.sum_map, mul_sub, Finset.mul_sum, mul_left_comm v.uniformizer f,
+    mul_inv_cancel₀ v.uniformizer_ne_zero, mul_one]
+  have term (j : ℕ) : c (-(e j)).toNat • v.uniformizer ^ (e j) =
+      v.uniformizer * (algebraMap K F (c j) * (v.uniformizer ^ (j + 1))⁻¹) := by
+    change c (-(-(j : ℤ))).toNat • v.uniformizer ^ (-(j : ℤ)) = _
+    rw [neg_neg, Int.toNat_natCast, Algebra.smul_def, zpow_neg, zpow_natCast,
+      pow_succ, mul_inv, mul_left_comm v.uniformizer, mul_left_comm v.uniformizer,
+      mul_inv_cancel₀ v.uniformizer_ne_zero, mul_one]
+  have terms : (∑ j ∈ Finset.range N, c (-(e j)).toNat • v.uniformizer ^ (e j)) =
+      ∑ j ∈ Finset.range N,
+        v.uniformizer * (algebraMap K F (c j) * (v.uniformizer ^ (j + 1))⁻¹) :=
+    Finset.sum_congr rfl fun j _ => term j
+  rw [terms, add_comm, sub_add_cancel]
+
+private theorem ratio_mem (v : Place K F) {q k : ℕ} (h : q ≤ k) :
+    v.uniformizer ^ k * (v.uniformizer ^ q)⁻¹ ∈ v.toValuationSubring := by
+  rw [v.integral_iff_order, v.ord_mul (v.uniformizer_pow_ne_zero _)
+    (inv_ne_zero (v.uniformizer_pow_ne_zero _)), v.ord_inv, v.ord_uniformizer_pow,
+    v.ord_uniformizer_pow]
+  omega
 
 theorem residue_geometric_series_term
     (v : Place K F) (R : v.CanonicalLocalResidueDataK)
@@ -618,136 +377,63 @@ theorem residue_geometric_series_term
       = if k ∣ q
         then algebraMap K v.ResidueField (a * (-a) ^ (q / k - 1))
         else 0 := by
-  have hπ0 : (v.uniformizer : F) ≠ 0 := v.uniformizer_ne_zero
-  have hgcase : algebraMap K F a * v.uniformizer ^ k = 0
-      ∨ 1 ≤ v.ord (algebraMap K F a * v.uniformizer ^ k) := by
-    rw [mul_comm]
-    exact uniformizer_pow_mul_mem_cases v (v.algebraMap_mem' a) hk
-  have hu0 : (1 : F)
-      + algebraMap K F a * v.uniformizer ^ k ≠ 0 :=
-    one_add_ne_zero v hgcase
-  have huinv : ((1 : F)
-      + algebraMap K F a * v.uniformizer ^ k)⁻¹
-      ∈ v.toValuationSubring :=
-    one_add_inv_mem v hgcase
-  have hgeom : ((1 : F)
-      + algebraMap K F a * v.uniformizer ^ k)⁻¹
-      = (∑ t ∈ Finset.range q,
-          (-(algebraMap K F a * v.uniformizer ^ k)) ^ t)
-        + (-(algebraMap K F a * v.uniformizer ^ k)) ^ q
-          * ((1 : F)
-              + algebraMap K F a * v.uniformizer ^ k)⁻¹ := by
-    refine (eq_inv_of_mul_eq_one_left ?_).symm
-    rw [add_mul, mul_assoc, inv_mul_cancel₀ hu0, mul_one]
-    have hgs := geom_sum_mul
-      (-(algebraMap K F a * v.uniformizer ^ k)) q
-    linear_combination -hgs
-  rw [hgeom, mul_add, add_mul, map_add]
-  have htail : R.res ((algebraMap K F a * v.uniformizer ^ (k - 1)
-      * ((-(algebraMap K F a * v.uniformizer ^ k)) ^ q
-          * ((1 : F)
-              + algebraMap K F a * v.uniformizer ^ k)⁻¹))
-      * (v.uniformizer ^ q)⁻¹) = 0 := by
+  let t := v.uniformizer
+  let b := algebraMap K F a
+  let u := 1 + b * t ^ k
+  let G (i : ℕ) := b * t ^ (k - 1) * u⁻¹ * (t ^ i)⁻¹
+  have hu : u ≠ 0 := one_add_ne_zero v (elementary_small v a hk)
+  have low (i : ℕ) (hi : i < k) : R.res (G i) = 0 := by
+    have mem := mul_mem (mul_mem (v.algebraMap_mem' a)
+      (one_add_inv_mem v (elementary_small v a hk)))
+      (ratio_mem v (show i ≤ k - 1 by omega))
     apply R.res_of_mem
-    have hqle : q ≤ k * q := Nat.le_of_dvd (Nat.mul_pos hk hq) (dvd_mul_left q k)
-    have hpowsplit : (v.uniformizer : F) ^ (k * q)
-        = v.uniformizer ^ (k * q - q) * v.uniformizer ^ q := by
-      rw [← pow_add, Nat.sub_add_cancel hqle]
-    have hxq : (-(algebraMap K F a * v.uniformizer ^ k)) ^ q
-        = algebraMap K F ((-a) ^ q)
-          * (v.uniformizer ^ (k * q - q) * v.uniformizer ^ q) := by
-      rw [map_pow, _root_.map_neg,
-        show -(algebraMap K F a * v.uniformizer ^ k)
-            = -algebraMap K F a * v.uniformizer ^ k from
-          (neg_mul _ _).symm,
-        mul_pow, ← pow_mul, hpowsplit]
-    have hcc : (v.uniformizer : F) ^ q
-        * ((v.uniformizer : F) ^ q)⁻¹ = 1 :=
-      mul_inv_cancel₀ (pow_ne_zero _ hπ0)
-    have heq : (algebraMap K F a * v.uniformizer ^ (k - 1)
-        * ((-(algebraMap K F a * v.uniformizer ^ k)) ^ q
-            * ((1 : F)
-                + algebraMap K F a * v.uniformizer ^ k)⁻¹))
-        * (v.uniformizer ^ q)⁻¹
-        = algebraMap K F a * v.uniformizer ^ (k - 1)
-          * (algebraMap K F ((-a) ^ q)
-              * v.uniformizer ^ (k * q - q)
-              * ((1 : F)
-                  + algebraMap K F a * v.uniformizer ^ k)⁻¹) := by
-      rw [hxq]
-      linear_combination (algebraMap K F a
-        * v.uniformizer ^ (k - 1)
-        * (algebraMap K F ((-a) ^ q)
-            * v.uniformizer ^ (k * q - q)
-            * ((1 : F)
-                + algebraMap K F a * v.uniformizer ^ k)⁻¹)) * hcc
-    rw [heq]
-    exact mul_mem (mul_mem (v.algebraMap_mem' a) (pow_mem v.uniformizer_mem _))
-      (mul_mem (mul_mem (v.algebraMap_mem' _) (pow_mem v.uniformizer_mem _)) huinv)
-  have hterm : (algebraMap K F a * v.uniformizer ^ (k - 1)
-      * (∑ t ∈ Finset.range q,
-          (-(algebraMap K F a * v.uniformizer ^ k)) ^ t))
-      * (v.uniformizer ^ q)⁻¹
-      = ∑ t ∈ Finset.range q, (a * (-a) ^ t)
-          • v.uniformizer ^ ((k : ℤ) * ((t : ℤ) + 1) - 1 - (q : ℤ)) := by
-    rw [Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun t _ => ?_
-    have hxt : (-(algebraMap K F a * v.uniformizer ^ k)) ^ t
-        = algebraMap K F ((-a) ^ t)
-          * v.uniformizer ^ (k * t) := by
-      rw [map_pow, _root_.map_neg,
-        show -(algebraMap K F a * v.uniformizer ^ k)
-            = -algebraMap K F a * v.uniformizer ^ k from
-          (neg_mul _ _).symm,
-        mul_pow, ← pow_mul]
-    rw [hxt, Algebra.smul_def, map_mul, map_pow, _root_.map_neg,
-      show (k : ℤ) * ((t : ℤ) + 1) - 1 - (q : ℤ)
-          = ((k - 1 : ℕ) : ℤ) + ((k * t : ℕ) : ℤ) + -((q : ℕ) : ℤ) from by
-        push_cast [Nat.cast_sub hk]
-        ring,
-      zpow_add₀ hπ0, zpow_add₀ hπ0, zpow_natCast, zpow_natCast, _root_.zpow_neg, zpow_natCast]
+    unfold G u b t
+    convert mem using 1
     ring
-  rw [hterm, map_sum]
-  simp only [map_smul]
-  by_cases hdvd : k ∣ q
-  · rw [ite_eq_left hdvd, htail, add_zero]
-    obtain ⟨e, rfl⟩ := hdvd
-    rcases Nat.eq_zero_or_pos e with rfl | he1
-    · rw [mul_zero] at hq
-      omega
-    · rw [Nat.mul_div_cancel_left e hk]
-      have he_lt : e - 1 < k * e := by
-        have h1 : e ≤ k * e := Nat.le_of_dvd (Nat.mul_pos hk he1) (dvd_mul_left e k)
-        omega
-      have hother : ∀ t ∈ Finset.range (k * e), t ≠ e - 1 →
-          (a * (-a) ^ t) • R.res ((v.uniformizer : F)
-            ^ ((k : ℤ) * ((t : ℤ) + 1) - 1 - ((k * e : ℕ) : ℤ))) = 0 := by
-        intro t _ htne
-        have hne : (k : ℤ) * ((t : ℤ) + 1) - 1 - ((k * e : ℕ) : ℤ) ≠ -1 := by
-          intro hcontra
-          have h2 : (k : ℤ) * ((t : ℤ) + 1) = (k : ℤ) * (e : ℤ) := by
-            push_cast at hcontra
-            linarith
-          have hk0 : (k : ℤ) ≠ 0 := by omega
-          have h3 : (t : ℤ) + 1 = (e : ℤ) := mul_left_cancel₀ hk0 h2
-          omega
-        rw [res_uniformizer_zpow_eq_zero_of_ne_neg_one
-          v R hne, smul_zero]
-      rw [Finset.sum_eq_single_of_mem (e - 1) (Finset.mem_range.mpr he_lt) hother,
-        show (k : ℤ) * (((e - 1 : ℕ) : ℤ) + 1) - 1 - ((k * e : ℕ) : ℤ) = -1 from by
-          push_cast [Nat.cast_sub he1]
-          ring,
-        _root_.zpow_neg, zpow_one, gate_canonicalLocalResidueDataK_uniformizer_inv v R,
-        ← Algebra.algebraMap_eq_smul_one]
-  · rw [ite_eq_right hdvd, htail, add_zero]
-    refine Finset.sum_eq_zero fun t _ => ?_
-    have hne : (k : ℤ) * ((t : ℤ) + 1) - 1 - (q : ℤ) ≠ -1 := by
-      intro hcontra
-      have h2 : (k : ℤ) * ((t : ℤ) + 1) = (q : ℤ) := by linarith
-      have h3 : k * (t + 1) = q := by exact_mod_cast h2
-      exact hdvd ⟨t + 1, h3.symm⟩
-    rw [res_uniformizer_zpow_eq_zero_of_ne_neg_one
-      v R hne, smul_zero]
+  have step (i : ℕ) : R.res (G (i + k)) =
+      a • (R.res (t ^ (i + 1))⁻¹ - R.res (G i)) := by
+    rw [← map_sub, ← map_smul]
+    apply congrArg R.res
+    unfold G
+    rw [Algebra.smul_def, pow_add, pow_succ]
+    have ht : t ≠ 0 := v.uniformizer_ne_zero
+    have cancel : t ^ (k - 1) = t ^ k * t⁻¹ := by
+      apply mul_right_cancel₀ ht
+      rw [mul_assoc, inv_mul_cancel₀ ht, mul_one, ← pow_succ, Nat.sub_add_cancel hk]
+    rw [cancel, mul_inv (t ^ i) (t ^ k), mul_inv (t ^ i) t]
+    have h := inv_mul_cancel₀ hu
+    unfold u at h ⊢
+    unfold b at h ⊢
+    linear_combination
+      (algebraMap K F a * t⁻¹ * (t ^ i)⁻¹) * h +
+      (algebraMap K F a * t⁻¹ * (t ^ i)⁻¹ * (1 + algebraMap K F a * t ^ k)⁻¹) *
+        mul_inv_cancel₀ (pow_ne_zero k ht)
+  change R.res (G q) = _
+  induction q using Nat.strong_induction_on with
+  | _ q ih =>
+    by_cases h : q < k
+    · rw [low _ h, ite_eq_right (fun d => h.not_ge (Nat.le_of_dvd hq d))]
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (le_of_not_gt h)
+    rw [Nat.add_comm k m, step, Nat.add_div_right _ hk,
+      Nat.add_sub_cancel]
+    simp only [Nat.dvd_add_self_right]
+    cases m with
+    | zero =>
+      rw [low 0 hk, sub_zero, zero_add, pow_one, gate_canonicalLocalResidueDataK_uniformizer_inv,
+        ite_eq_left (dvd_zero _), Nat.zero_div, pow_zero, mul_one, Algebra.smul_def, mul_one]
+    | succ m =>
+      rw [R.res_higherPoleMonomial (m + 1) (by omega),
+        ih (m + 1) (by omega) (by omega)]
+      by_cases d : k ∣ m + 1
+      · rw [ite_eq_left d, ite_eq_left d, zero_sub]
+        have pos := Nat.div_pos (Nat.le_of_dvd (Nat.succ_pos m) d) hk
+        have powers : (-a) ^ ((m + 1) / k) =
+              (-a) ^ ((m + 1) / k - 1) * (-a) := by
+            rw [← pow_succ, Nat.sub_add_cancel pos]
+        rw [powers, Algebra.smul_def, ← map_neg, ← map_mul]
+        apply congrArg (algebraMap K v.ResidueField)
+        ring
+      · rw [ite_eq_right d, ite_eq_right d, sub_zero, smul_zero]
 
 theorem res_logDeriv_elementary
     (v : Place K F) [v.DCoordGenerates]
@@ -762,20 +448,10 @@ theorem res_logDeriv_elementary
       = ((k : ℕ) : K) • (if k ∣ q
           then algebraMap K v.ResidueField (a * (-a) ^ (q / k - 1))
           else 0) := by
-  rw [differentialCoeff_D_one_add_algebraMap_mul_pow v a k]
-  have hsplit : algebraMap K F a
-        * (((k : ℕ) : F) * v.uniformizer ^ (k - 1))
-        * ((1 : F)
-            + algebraMap K F a * v.uniformizer ^ k)⁻¹
-        * (v.uniformizer ^ q)⁻¹
-      = ((k : ℕ) : K) • (algebraMap K F a
-          * v.uniformizer ^ (k - 1)
-          * ((1 : F)
-              + algebraMap K F a * v.uniformizer ^ k)⁻¹
-          * (v.uniformizer ^ q)⁻¹) := by
-    rw [Algebra.smul_def, map_natCast]
-    ring
-  rw [hsplit, map_smul, residue_geometric_series_term v R a hk hq]
+  rw [← residue_geometric_series_term v R a hk hq, ← map_smul,
+    differentialCoeff_D_one_add_algebraMap_mul_pow, Algebra.smul_def, map_natCast]
+  apply congrArg R.res
+  ring
 
 theorem residue_logDerivative_eq_zero_of_high_order
     (v : Place K F) [v.DCoordGenerates]
@@ -789,39 +465,14 @@ theorem residue_logDerivative_eq_zero_of_high_order
           ((1 : F) + v.uniformizer ^ k * σ))
         * ((1 : F) + v.uniformizer ^ k * σ)⁻¹
         * (v.uniformizer ^ q)⁻¹) = 0 := by
-  have hπ0 : (v.uniformizer : F) ≠ 0 := v.uniformizer_ne_zero
-  have hgcase := uniformizer_pow_mul_mem_cases v hσ
-    (show 1 ≤ k by omega)
-  have huinv := one_add_inv_mem v hgcase
-  have hσ' : v.differentialCoeff (KaehlerDifferential.D K F σ)
-      ∈ v.toValuationSubring :=
-    hint _ hσ
-  have hkF : ((k : ℕ) : F) ∈ v.toValuationSubring := by
-    rw [← map_natCast (algebraMap K F)]
-    exact v.algebraMap_mem' _
-  obtain ⟨e, rfl⟩ : ∃ e, k = q + 1 + e := ⟨k - (q + 1), by omega⟩
+  have first := mul_mem (ratio_mem v (show q ≤ k by omega)) (hint _ hσ)
+  have second := mul_mem (mul_mem hσ (v.integral_iff_order.mpr (v.ord_natCast k).ge))
+    (ratio_mem v (show q ≤ k - 1 by omega))
+  have inv := one_add_inv_mem v (uniformizer_pow_mul_mem_cases v hσ (show 1 ≤ k by omega))
+  rw [differentialCoeff_D_one_add_pow_mul]
   apply R.res_of_mem
-  rw [differentialCoeff_D_one_add_pow_mul v σ (q + 1 + e)]
-  have hcc : (v.uniformizer : F) ^ q
-      * ((v.uniformizer : F) ^ q)⁻¹ = 1 :=
-    mul_inv_cancel₀ (pow_ne_zero _ hπ0)
-  have heq : (v.uniformizer ^ (q + 1 + e)
-        * v.differentialCoeff (KaehlerDifferential.D K F σ)
-        + σ * (((q + 1 + e : ℕ) : F) * v.uniformizer ^ (q + 1 + e - 1)))
-        * ((1 : F) + v.uniformizer ^ (q + 1 + e) * σ)⁻¹
-        * (v.uniformizer ^ q)⁻¹
-      = (v.uniformizer ^ (1 + e)
-          * v.differentialCoeff (KaehlerDifferential.D K F σ)
-          + σ * (((q + 1 + e : ℕ) : F) * v.uniformizer ^ e))
-        * ((1 : F) + v.uniformizer ^ (q + 1 + e) * σ)⁻¹ := by
-    rw [show q + 1 + e - 1 = q + e from by omega]
-    linear_combination ((v.uniformizer ^ (1 + e)
-        * v.differentialCoeff (KaehlerDifferential.D K F σ)
-        + σ * (((q + 1 + e : ℕ) : F) * v.uniformizer ^ e))
-      * ((1 : F) + v.uniformizer ^ (q + 1 + e) * σ)⁻¹) * hcc
-  rw [heq]
-  exact mul_mem (add_mem (mul_mem (pow_mem v.uniformizer_mem _) hσ')
-    (mul_mem hσ (mul_mem hkF (pow_mem v.uniformizer_mem _)))) huinv
+  convert mul_mem (add_mem first second) inv using 1
+  ring
 
 theorem differential_integrand_eq_power_mul_logDerivative
     (v : Place K F) [v.DCoordGenerates]
@@ -834,22 +485,32 @@ theorem differential_integrand_eq_power_mul_logDerivative
         * ((v.uniformizer)⁻¹
             + v.differentialCoeff (KaehlerDifferential.D K F w)
                 * w⁻¹) := by
-  rw [MilneAvAg9bRd15UnitNormalFormLaurentSeed.differentialCoeff_D_unit_mul_uniformizer
-    v w]
-  have hπ0 : (v.uniformizer : F) ≠ 0 := v.uniformizer_ne_zero
-  have hcw : w * w⁻¹ = 1 := mul_inv_cancel₀ hw0
-  have hcπ : (v.uniformizer : F) * (v.uniformizer)⁻¹ = 1 :=
-    mul_inv_cancel₀ hπ0
-  linear_combination ((w ^ k)⁻¹ * (v.uniformizer ^ (k + 1))⁻¹) * hcw
-    + (v.differentialCoeff (KaehlerDifferential.D K F w)
-        * (w ^ (k + 1))⁻¹ * (v.uniformizer ^ k)⁻¹) * hcπ
-
-end CharFreeToolkit
+  rw [pow_succ, mul_inv, ← mul_pow, mul_left_comm,
+    logDeriv_mul v hw0 v.uniformizer_ne_zero,
+    show v.differentialCoeff (D K F v.uniformizer) = 1 from slope_parameter v, one_mul,
+    add_comm]
 
 section CharPCartier
 
-variable {p : ℕ} [hp : Fact p.Prime]
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] [hKp : CharP K p]
+variable {p : ℕ} [hp : Fact p.Prime] [hKp : CharP K p]
+
+private theorem geometric_frobenius (a : K) {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
+    (k : K) * (if k ∣ p * n then a * (-a) ^ (p * n / k - 1) else 0) =
+      frobenius K p ((k : K) * (if k ∣ n then a * (-a) ^ (n / k - 1) else 0)) := by
+  rw [map_mul, map_natCast]
+  by_cases divides : p ∣ k
+  · rw [(CharP.cast_eq_zero_iff K p k).mpr divides, zero_mul, zero_mul]
+  simp only [(hp.out.coprime_iff_not_dvd.mpr divides).symm.dvd_mul_left]
+  by_cases h : k ∣ n
+  · rw [ite_eq_left h, ite_eq_left h]
+    have pos := Nat.div_pos (Nat.le_of_dvd hn h) hk
+    have formula (m : ℕ) (hm : 0 < m) : a * (-a) ^ (m - 1) = -((-a) ^ m) := by
+        calc
+          _ = -((-a) ^ (m - 1) * (-a)) := by ring
+          _ = _ := by rw [← pow_succ, Nat.sub_add_cancel hm]
+    rw [Nat.mul_div_assoc p h, formula _ (Nat.mul_pos hp.out.pos pos), formula _ pos,
+        map_neg, frobenius_def, ← pow_mul, Nat.mul_comm p]
+  · rw [ite_eq_right h, ite_eq_right h, map_zero]
 
 theorem res_logDeriv_elementary_cartier
     (v : Place K F) [v.DCoordGenerates]
@@ -867,42 +528,11 @@ theorem res_logDeriv_elementary_cartier
         * ((1 : F)
             + algebraMap K F a * v.uniformizer ^ k)⁻¹
         * (v.uniformizer ^ n)⁻¹)) ^ p := by
-  have : CharP v.ResidueField p :=
-    charP_of_injective_ringHom (algebraMap K v.ResidueField).injective p
+  have h := congrArg (algebraMap K v.ResidueField) (geometric_frobenius (p := p) a hk hn)
   rw [res_logDeriv_elementary v R a hk (Nat.mul_pos hp.out.pos hn),
     res_logDeriv_elementary v R a hk hn]
-  by_cases hdn : k ∣ n
-  · rw [ite_eq_left (hdn.mul_left p), ite_eq_left hdn]
-    obtain ⟨e, rfl⟩ := hdn
-    rcases Nat.eq_zero_or_pos e with rfl | he1
-    · rw [mul_zero] at hn
-      omega
-    · rw [show p * (k * e) / k = p * e from by
-          rw [show p * (k * e) = k * (p * e) from by ring, Nat.mul_div_cancel_left _ hk],
-        Nat.mul_div_cancel_left e hk]
-      have key : ∀ m : ℕ, 1 ≤ m → a * (-a) ^ (m - 1) = -((-a) ^ m) := by
-        intro m hm
-        obtain ⟨m', rfl⟩ := Nat.exists_eq_add_of_le hm
-        rw [show 1 + m' - 1 = m' from by omega, show 1 + m' = m' + 1 from by omega,
-          pow_succ]
-        ring
-      have hneg : (-((-a) ^ e) : K) ^ p = -(((-a) ^ e) ^ p) := by
-        rw [neg_eq_neg_one_mul, mul_pow, neg_one_pow_char K p, neg_one_mul]
-      have hxp : (a * (-a) ^ (e - 1)) ^ p = a * (-a) ^ (p * e - 1) := by
-        rw [key e he1, key (p * e) (Nat.mul_pos hp.out.pos he1), hneg, ← pow_mul,
-          mul_comm e p]
-      have hfix : ((k : ℕ) : v.ResidueField) ^ p = ((k : ℕ) : v.ResidueField) := by
-        have h := map_natCast (frobenius v.ResidueField p) k
-        rwa [frobenius_def] at h
-      rw [Algebra.smul_def, Algebra.smul_def, map_natCast (algebraMap K v.ResidueField) k,
-        mul_pow, hfix, ← map_pow, hxp]
-  · by_cases hdp : k ∣ p * n
-    · have hpk : p ∣ k := by
-        by_contra hpk
-        exact hdn ((((hp.out.coprime_iff_not_dvd).mpr hpk).symm).dvd_mul_left.mp hdp)
-      have hk0 : ((k : ℕ) : K) = 0 := (CharP.cast_eq_zero_iff K p k).mpr hpk
-      rw [hk0, zero_smul, zero_smul, zero_pow hp.out.ne_zero]
-    · rw [ite_eq_right hdp, ite_eq_right hdn, smul_zero, zero_pow hp.out.ne_zero]
+  simpa only [frobenius_def, map_pow, map_mul, apply_ite (algebraMap K v.ResidueField),
+    map_zero, Algebra.smul_def, mul_pow] using h
 
 theorem res_logDeriv_principalUnit_cartier_aux
     (v : Place K F) [v.DCoordGenerates]
@@ -923,31 +553,21 @@ theorem res_logDeriv_principalUnit_cartier_aux
             * (v.uniformizer ^ n)⁻¹)) ^ p := by
   have : CharP v.ResidueField p :=
     charP_of_injective_ringHom (algebraMap K v.ResidueField).injective p
-  intro d
-  induction d with
+  intro d k hk bound σ mem
+  induction d generalizing k σ with
   | zero =>
-    intro k hk hbound σ hσ
-    have hnp : n ≤ p * n := Nat.le_mul_of_pos_left n hp.out.pos
-    rw [residue_logDerivative_eq_zero_of_high_order v hint R hσ (show p * n + 1 ≤ k by omega),
-      residue_logDerivative_eq_zero_of_high_order v hint R hσ (show n + 1 ≤ k by omega),
-      zero_pow hp.out.ne_zero]
-  | succ d ihd =>
-    intro k hk hbound σ hσ
-    obtain ⟨a, τ, hτ, hfac⟩ := exists_elementary_peel v hsurj hk hσ
-    have hgcase1 : algebraMap K F a * v.uniformizer ^ k = 0
-        ∨ 1 ≤ v.ord (algebraMap K F a * v.uniformizer ^ k) := by
-      rw [mul_comm]
-      exact uniformizer_pow_mul_mem_cases v (v.algebraMap_mem' a) hk
-    have h1 : (1 : F)
-        + algebraMap K F a * v.uniformizer ^ k ≠ 0 :=
-      one_add_ne_zero v hgcase1
-    have hgcase2 := uniformizer_pow_mul_mem_cases v hτ
-      (show 1 ≤ k + 1 by omega)
-    have h2 : (1 : F) + v.uniformizer ^ (k + 1) * τ ≠ 0 :=
-      one_add_ne_zero v hgcase2
-    rw [hfac, logDeriv_mul v h1 h2, add_mul, add_mul, LinearMap.map_add,
-      LinearMap.map_add, res_logDeriv_elementary_cartier v R a hk hn,
-      ihd (k + 1) (by omega) (by omega) τ hτ, ← add_pow_char]
+    have le := Nat.le_mul_of_pos_left n hp.out.pos
+    rw [residue_logDerivative_eq_zero_of_high_order v hint R mem (show p * n + 1 ≤ k by omega),
+      residue_logDerivative_eq_zero_of_high_order v hint R mem (show n + 1 ≤ k by omega)]
+    exact (zero_pow hp.out.ne_zero).symm
+  | succ d ih =>
+    obtain ⟨a, r, hr, eq⟩ := exists_elementary_peel v hsurj hk mem
+    have left := one_add_ne_zero v (elementary_small v a hk)
+    have right := one_add_ne_zero v (uniformizer_pow_mul_mem_cases v hr
+      (show 1 ≤ k + 1 by omega))
+    rw [eq, logDeriv_mul v left right, add_mul, add_mul, map_add R.res, map_add R.res, add_pow_char]
+    exact congrArg₂ (· + ·) (res_logDeriv_elementary_cartier v R a hk hn)
+      (ih (k + 1) (by omega) (by omega) r hr)
 
 theorem res_zpow_mul_logDeriv_cartier
     (v : Place K F) [v.DCoordGenerates]
@@ -963,55 +583,24 @@ theorem res_zpow_mul_logDeriv_cartier
       = (R.res (v.uniformizer ^ j
         * (v.differentialCoeff (KaehlerDifferential.D K F w)
             * w⁻¹))) ^ p := by
-  have hπ0 : (v.uniformizer : F) ≠ 0 := v.uniformizer_ne_zero
-  have hL := logDeriv_mem v hint hw0 hword
-  rcases le_or_gt 0 j with hj | hj
-  · have hmem : ∀ i : ℤ, 0 ≤ i → v.uniformizer ^ i
-        * (v.differentialCoeff (KaehlerDifferential.D K F w)
-            * w⁻¹) ∈ v.toValuationSubring := by
-      intro i hi
-      refine mul_mem ?_ hL
-      refine v.mem_of_ord_nonneg (zpow_ne_zero i hπ0) ?_
-      rw [v.ord_zpow, v.ord_uniformizer, mul_one]
-      exact hi
-    rw [R.res_of_mem _ (hmem _ (mul_nonneg (Int.natCast_nonneg p) hj)),
-      R.res_of_mem _ (hmem _ hj), zero_pow hp.out.ne_zero]
-  · obtain ⟨c, s, hc0, hs, hwfac⟩ :=
-      MilneAvAg9bRd15UnitNormalFormLaurentSeed.exists_unit_normal_form_of_surj
-        v hsurj hw0 hword
-    have hcF : algebraMap K F c ≠ 0 := fun h =>
-      hc0 ((algebraMap K F).injective
-        (h.trans (_root_.map_zero _).symm))
-    have h1s : (1 : F) + s ≠ 0 := by
-      intro h0
-      exact hw0 (by rw [hwfac, h0, mul_zero])
-    have hLw : v.differentialCoeff (KaehlerDifferential.D K F w)
-        * w⁻¹
-        = v.differentialCoeff (KaehlerDifferential.D K F
-            ((1 : F) + s)) * ((1 : F) + s)⁻¹ := by
-      rw [hwfac, logDeriv_mul v hcF h1s, Derivation.map_algebraMap,
-        v.differentialCoeff_zero, zero_mul, zero_add]
-    rcases hs with rfl | hsord
-    · rw [hLw, add_zero, Derivation.map_one_eq_zero, v.differentialCoeff_zero, zero_mul,
-        mul_zero, mul_zero, _root_.map_zero, zero_pow hp.out.ne_zero]
-    · have hs0 : s ≠ 0 := by
-        intro h
-        rw [h, v.ord_zero] at hsord
-        omega
-      have hσmem : v.uniformizer⁻¹ * s ∈ v.toValuationSubring := by
-        refine v.mem_of_ord_nonneg (mul_ne_zero (inv_ne_zero hπ0) hs0) ?_
-        rw [v.ord_mul (inv_ne_zero hπ0) hs0, v.ord_inv, v.ord_uniformizer]
-        omega
-      obtain ⟨n', rfl⟩ : ∃ n' : ℕ, j = -(n' : ℤ) := ⟨(-j).toNat, by omega⟩
-      have hn1 : 1 ≤ n' := by omega
-      rw [hLw, show (p : ℤ) * -(n' : ℤ) = -((p * n' : ℕ) : ℤ) from by push_cast; ring,
-        _root_.zpow_neg, zpow_natCast, _root_.zpow_neg, zpow_natCast,
-        show s = v.uniformizer ^ 1 * (v.uniformizer⁻¹ * s) from by
-          rw [pow_one, ← mul_assoc, mul_inv_cancel₀ hπ0, one_mul],
-        mul_comm ((v.uniformizer ^ (p * n') : F)⁻¹) _,
-        mul_comm ((v.uniformizer ^ n' : F)⁻¹) _]
-      exact res_logDeriv_principalUnit_cartier_aux v hint hsurj R hn1 (p * n') 1
-        le_rfl (by omega) _ hσmem
+  cases j with
+  | ofNat n =>
+    have mem := logDeriv_mem v hint hw0 hword
+    rw [show Int.ofNat n = (n : ℤ) from rfl, ← Int.natCast_mul, zpow_natCast, zpow_natCast,
+      R.res_of_mem _ (mul_mem (pow_mem v.uniformizer_mem _) mem),
+      R.res_of_mem _ (mul_mem (pow_mem v.uniformizer_mem _) mem), zero_pow hp.out.ne_zero]
+  | negSucc m =>
+    obtain ⟨a, s, ha, hs, rfl⟩ := exists_unit_normal_form_of_surj v hsurj hw0 hword
+    have identity := res_logDeriv_principalUnit_cartier_aux (p := p) v hint hsurj R
+      (show 1 ≤ m + 1 by omega) (p * (m + 1)) 1 le_rfl (by omega) _ (divide_parameter v hs)
+    rw [pow_one, mul_comm v.uniformizer, mul_assoc s,
+      inv_mul_cancel₀ v.uniformizer_ne_zero, mul_one] at identity
+    rw [logDeriv_mul v ((v.hasValue_algebraMap a).ne_zero ha) (one_add_ne_zero v hs),
+      Derivation.map_algebraMap, v.differentialCoeff_zero, zero_mul, zero_add,
+      show Int.negSucc m = -((m + 1 : ℕ) : ℤ) by omega, mul_neg,
+      ← Int.natCast_mul, zpow_neg, zpow_natCast, zpow_neg, zpow_natCast,
+      mul_comm ((v.uniformizer ^ (p * (m + 1)))⁻¹), mul_comm ((v.uniformizer ^ (m + 1))⁻¹)]
+    exact identity
 
 theorem res_pow_mul_dlog_unit
     (v : Place K F) [v.DCoordGenerates]
@@ -1027,102 +616,53 @@ theorem res_pow_mul_dlog_unit
       = (R.res (f * ((v.uniformizer)⁻¹
         + v.differentialCoeff (KaehlerDifferential.D K F w)
             * w⁻¹))) ^ p := by
-  have : CharP F p :=
-    charP_of_injective_algebraMap (algebraMap K F).injective p
   have : CharP v.ResidueField p :=
     charP_of_injective_ringHom (algebraMap K v.ResidueField).injective p
-  have hπ0 : (v.uniformizer : F) ≠ 0 := v.uniformizer_ne_zero
-  have hL := logDeriv_mem v hint hw0 hword
-  obtain ⟨s, c, r, hr, hf⟩ := exists_laurent_expansion_one v hsurj f
-  have hππ : (v.uniformizer : F) * (v.uniformizer)⁻¹ = 1 :=
-    mul_inv_cancel₀ hπ0
-  have hLHS : f ^ p * ((v.uniformizer)⁻¹
-      + v.differentialCoeff (KaehlerDifferential.D K F w) * w⁻¹)
-      = (∑ j ∈ s, c j • v.uniformizer ^ j) ^ p * (v.uniformizer)⁻¹
-        + ((∑ j ∈ s, c j • v.uniformizer ^ j) ^ p
-            * (v.differentialCoeff (KaehlerDifferential.D K F w)
-                * w⁻¹)
-          + (v.uniformizer ^ p * r ^ p * (v.uniformizer)⁻¹
-            + v.uniformizer ^ p * r ^ p
-                * (v.differentialCoeff
-                    (KaehlerDifferential.D K F w) * w⁻¹))) := by
-    rw [hf, add_pow_char, mul_pow]
-    ring
-  have hRHS : f * ((v.uniformizer)⁻¹
-      + v.differentialCoeff (KaehlerDifferential.D K F w) * w⁻¹)
-      = (∑ j ∈ s, c j • v.uniformizer ^ j) * (v.uniformizer)⁻¹
-        + ((∑ j ∈ s, c j • v.uniformizer ^ j)
-            * (v.differentialCoeff (KaehlerDifferential.D K F w)
-                * w⁻¹)
-          + (r + v.uniformizer * r
-              * (v.differentialCoeff
-                  (KaehlerDifferential.D K F w) * w⁻¹))) := by
-    rw [hf]
-    linear_combination r * hππ
-  have hπp : (v.uniformizer : F) ^ p
-      = v.uniformizer ^ (p - 1) * v.uniformizer := by
-    conv_lhs => rw [show p = (p - 1) + 1 from by have h2 := hp.out.two_le; omega]
-    rw [pow_succ]
-  have hm1 : v.uniformizer ^ p * r ^ p * (v.uniformizer)⁻¹ ∈ v.toValuationSubring := by
-    have heq : v.uniformizer ^ p * r ^ p * (v.uniformizer)⁻¹
-        = v.uniformizer ^ (p - 1) * r ^ p := by
-      rw [hπp]
-      linear_combination v.uniformizer ^ (p - 1) * r ^ p * hππ
-    rw [heq]
-    exact mul_mem (pow_mem v.uniformizer_mem _) (pow_mem hr _)
-  have hm2 : v.uniformizer ^ p * r ^ p
-      * (v.differentialCoeff (KaehlerDifferential.D K F w) * w⁻¹)
-      ∈ v.toValuationSubring :=
-    mul_mem (mul_mem (pow_mem v.uniformizer_mem _) (pow_mem hr _)) hL
-  have hm3 : v.uniformizer * r
-      * (v.differentialCoeff (KaehlerDifferential.D K F w) * w⁻¹)
-      ∈ v.toValuationSubring :=
-    mul_mem (mul_mem v.uniformizer_mem hr) hL
-  have hpowp : ∀ j : ℤ, ((v.uniformizer : F) ^ j) ^ p
-      = v.uniformizer ^ ((p : ℤ) * j) := by
-    intro j
-    rw [← zpow_natCast ((v.uniformizer : F) ^ j) p, ← zpow_mul,
-      mul_comm j (p : ℤ)]
-  have hPp : (∑ j ∈ s, c j • (v.uniformizer : F) ^ j) ^ p
-      = ∑ j ∈ s, (c j ^ p) • (v.uniformizer : F) ^ ((p : ℤ) * j) := by
-    rw [sum_pow_char]
-    exact Finset.sum_congr rfl fun j _ => by rw [_root_.smul_pow, hpowp j]
-  rw [hLHS, hRHS]
-  simp only [map_add]
-  rw [R.res_of_mem _ hm1, R.res_of_mem _ hm2, R.res_of_mem _ hr, R.res_of_mem _ hm3]
-  simp only [add_zero]
-  rw [add_pow_char]
-  congr 1
-  · rw [hPp, Finset.sum_mul, Finset.sum_mul, map_sum, map_sum, sum_pow_char]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [smul_mul_assoc, smul_mul_assoc, map_smul, map_smul]
-    rcases eq_or_ne j 0 with rfl | hj
-    · rw [mul_zero, zpow_zero, one_mul,
-        gate_canonicalLocalResidueDataK_uniformizer_inv v R,
-        ← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one, map_pow]
-    · have hp0 : (p : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hp.out.ne_zero
-      have h1 : R.res ((v.uniformizer : F) ^ ((p : ℤ) * j)
-          * (v.uniformizer)⁻¹) = 0 := by
-        rw [← zpow_sub_one₀ hπ0]
-        refine
-          res_uniformizer_zpow_eq_zero_of_ne_neg_one
-          v R ?_
-        intro hcontra
-        have hpj : (p : ℤ) * j = 0 := by linarith
-        rcases mul_eq_zero.mp hpj with h | h
-        · exact hp0 h
-        · exact hj h
-      have h2 : R.res ((v.uniformizer : F) ^ j * (v.uniformizer)⁻¹) = 0 := by
-        rw [← zpow_sub_one₀ hπ0]
-        exact
-          res_uniformizer_zpow_eq_zero_of_ne_neg_one
-          v R (by omega)
-      rw [h1, h2, smul_zero, smul_zero, zero_pow hp.out.ne_zero]
-  · rw [hPp, Finset.sum_mul, Finset.sum_mul, map_sum, map_sum, sum_pow_char]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [smul_mul_assoc, smul_mul_assoc, map_smul, map_smul,
-      res_zpow_mul_logDeriv_cartier v hint hsurj R hw0 hword j,
-      Algebra.smul_def, Algebra.smul_def, mul_pow, map_pow]
+  have : CharP F p := charP_of_injective_ringHom (algebraMap K F).injective p
+  let l := v.differentialCoeff (D K F w) * w⁻¹
+  let B (x : F) := R.res (x * (v.uniformizer⁻¹ + l))
+  let Good (x : F) := B (x ^ p) = B x ^ p
+  have plus (x y : F) (hx : Good x) (hy : Good y) : Good (x + y) := by
+    have linear (a b : F) : B (a + b) = B a + B b := by
+      unfold B
+      rw [add_mul, map_add]
+    unfold Good at hx hy ⊢
+    rw [add_pow_char, linear, linear, add_pow_char, hx, hy]
+  have integral (x : F) (hx : x ∈ v.toValuationSubring) : Good x := by
+    have eval (y : F) (hy : y ∈ v.toValuationSubring) :
+        B y = IsLocalRing.residue _ (⟨y, hy⟩ : v.toValuationSubring) := by
+      have eq : v.uniformizer * (y * v.uniformizer⁻¹) = y := by
+        rw [mul_left_comm, mul_inv_cancel₀ v.uniformizer_ne_zero, mul_one]
+      have mem : v.uniformizer * (y * v.uniformizer⁻¹) ∈ v.toValuationSubring := eq.symm ▸ hy
+      unfold B
+      rw [mul_add, map_add, R.res_of_mem _ (mul_mem hy (logDeriv_mem v hint hw0 hword)),
+        add_zero, R.res_simplePole _ mem]
+      exact congrArg (IsLocalRing.residue _) (Subtype.ext eq)
+    unfold Good
+    rw [eval _ (pow_mem hx _), eval x hx]
+    exact (map_pow (IsLocalRing.residue _) (⟨x, hx⟩ : v.toValuationSubring) p).symm
+  have monomial (j : ℕ) (a : K) : Good (algebraMap K F a * (v.uniformizer ^ (j + 1))⁻¹) := by
+    have atPole (i : ℕ) (hi : 0 < i) (b : K) :
+        B (algebraMap K F b * (v.uniformizer ^ i)⁻¹) =
+          algebraMap K v.ResidueField b * R.res ((v.uniformizer ^ i)⁻¹ * l) := by
+      unfold B
+      rw [mul_assoc, ← Algebra.smul_def, map_smul, mul_add, map_add, ← mul_inv,
+        ← pow_succ, R.res_higherPoleMonomial i hi, zero_add, Algebra.smul_def]
+    have cartier := res_zpow_mul_logDeriv_cartier (p := p) v hint hsurj R hw0 hword
+      (-((j + 1 : ℕ) : ℤ))
+    rw [mul_neg, ← Int.natCast_mul, zpow_neg, zpow_natCast, zpow_neg, zpow_natCast] at cartier
+    unfold Good
+    rw [mul_pow, ← map_pow, inv_pow, ← pow_mul, Nat.mul_comm (j + 1) p,
+      atPole _ (Nat.mul_pos hp.out.pos (Nat.succ_pos j)), atPole _ (Nat.succ_pos j),
+      mul_pow, map_pow, cartier]
+  obtain ⟨n, hn⟩ := v.exists_mem_poleSubmodule f
+  obtain ⟨c, hc⟩ := exists_K_truncation_of_mem_poleSubmodule v hsurj n hn
+  have sum : Good (∑ i ∈ Finset.range n,
+      algebraMap K F (c i) * (v.uniformizer ^ (i + 1))⁻¹) :=
+    Finset.sum_induction _ Good plus (integral _ (zero_mem _)) (fun i _ => monomial i (c i))
+  have combine := plus _ _ (integral _ hc) sum
+  rw [sub_add_cancel] at combine
+  exact combine
 
 include hp hKp in
 theorem residue_power_logDerivative_unit_mul_uniformizer
@@ -1137,41 +677,23 @@ theorem residue_power_logDerivative_unit_mul_uniformizer
       R.res (v.differentialCoeff (KaehlerDifferential.D K F
           (w * v.uniformizer))
         * ((w * v.uniformizer) ^ (n + 1))⁻¹) = 0 := by
-  intro n
+  intro n hn
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    intro hn
-    by_cases hpn : p ∣ n
-    · obtain ⟨m, rfl⟩ := hpn
-      have hm1 : 1 ≤ m := by
-        rcases Nat.eq_zero_or_pos m with rfl | h
-        · rw [mul_zero] at hn
-          omega
-        · exact h
-      have hmlt : m < p * m := by
-        have h2m : 2 * m ≤ p * m := Nat.mul_le_mul_right m hp.out.two_le
+    by_cases vanish : (n : K) = 0
+    · obtain ⟨m, rfl⟩ := (CharP.cast_eq_zero_iff K p n).mp vanish
+      have pos : 0 < m := Nat.pos_of_ne_zero fun h => by rw [h, mul_zero] at hn; omega
+      have smaller : m < p * m := by
+        have := Nat.mul_le_mul_right m hp.out.two_le
         omega
-      have hstep : R.res (v.differentialCoeff (KaehlerDifferential.D K
-            F (w * v.uniformizer))
-            * ((w * v.uniformizer) ^ (p * m + 1))⁻¹)
-          = (R.res (v.differentialCoeff (KaehlerDifferential.D K F
-              (w * v.uniformizer))
-            * ((w * v.uniformizer) ^ (m + 1))⁻¹)) ^ p := by
-        rw [differential_integrand_eq_power_mul_logDerivative v hw0 (p * m),
-          differential_integrand_eq_power_mul_logDerivative v hw0 m]
-        have hfp : ((w ^ m * v.uniformizer ^ m : F)⁻¹) ^ p
-            = (w ^ (p * m) * v.uniformizer ^ (p * m))⁻¹ := by
-          rw [inv_pow, mul_pow, ← pow_mul, ← pow_mul, mul_comm m p]
-        rw [← hfp]
-        exact res_pow_mul_dlog_unit v hint hsurj R hw0 hword
-          ((w ^ m * v.uniformizer ^ m)⁻¹)
-      rw [hstep, ih m hmlt hm1, zero_pow hp.out.ne_zero]
-    · have hnK : ((n : ℕ) : K) ≠ 0 := fun h =>
-        hpn ((CharP.cast_eq_zero_iff K p n).mp h)
-      exact res_differentialCoeff_D_mul_pow_inv_of_surj_of_natCast_ne_zero
-        v hsurj
-        hint
-        R (w * v.uniformizer) hn hnK
+      have prev := ih m smaller pos
+      rw [differential_integrand_eq_power_mul_logDerivative v hw0] at prev ⊢
+      have reduce := res_pow_mul_dlog_unit (p := p) v hint hsurj R hw0 hword
+        ((w ^ m * v.uniformizer ^ m)⁻¹)
+      rw [prev, zero_pow hp.out.ne_zero, inv_pow, mul_pow, ← pow_mul, ← pow_mul,
+        Nat.mul_comm m p] at reduce
+      exact reduce
+    exact res_differentialCoeff_D_mul_pow_inv_of_surj_of_natCast_ne_zero v hsurj hint R _ hn vanish
 
 include hp hKp in
 theorem res_differentialCoeff_D_mul_pow_inv_of_surj
@@ -1184,43 +706,24 @@ theorem res_differentialCoeff_D_mul_pow_inv_of_surj
     (R : v.CanonicalLocalResidueDataK) {n : ℕ} (hn : 1 ≤ n) :
     R.res (v.differentialCoeff (KaehlerDifferential.D K F π')
       * ((π') ^ (n + 1))⁻¹) = 0 := by
-  have hπ'0 : π' ≠ 0 := by
-    intro h0
-    rw [h0, v.ord_zero] at hπ'
-    omega
-  have hw0 : π' * (v.uniformizer)⁻¹ ≠ 0 :=
-    mul_ne_zero hπ'0 (inv_ne_zero v.uniformizer_ne_zero)
-  have hword : v.ord (π' * (v.uniformizer)⁻¹) = 0 := by
-    have h1 := v.ord_mul hπ'0 (inv_ne_zero v.uniformizer_ne_zero)
-    rw [v.ord_inv, hπ', v.ord_uniformizer] at h1
-    omega
-  have hrec : π' * (v.uniformizer)⁻¹ * v.uniformizer = π' := by
-    rw [mul_assoc, inv_mul_cancel₀ v.uniformizer_ne_zero, mul_one]
-  have h := residue_power_logDerivative_unit_mul_uniformizer v hint hsurj R hw0 hword n hn
-  rw [← hrec]
-  exact h
+  have nz : π' ≠ 0 := fun h => zero_ne_one (v.ord_zero.symm.trans (h ▸ hπ'))
+  obtain ⟨u, eq⟩ := v.exists_unit_mul_zpow nz v.irreducible_uniformizerSubring
+  rw [hπ', zpow_one] at eq
+  rw [eq]
+  exact residue_power_logDerivative_unit_mul_uniformizer (p := p) v hint hsurj R
+    (fun h => u.ne_zero (Subtype.ext h)) (v.ord_coe_unit u) n hn
 
 end CharPCartier
-
 end AlgebraicCurve
-
 end
-
 end AlgebraicCurves.Places.Proofs.LocalResidueHigherPole
-
-section PublicStatement
-
-open _root_.AlgebraicCurves.Places.Proofs.LocalResidueHigherPole
-open _root_.AlgebraicCurves.Places.Proofs.LocalResidueHigherPole.ModularCurve
-open ModularCurve.MilneAvAg9bRd13T2CoordIndepChar3
-open ModularCurve.MilneAvAg9bRd14CubeRowCartierSliceStart
 
 namespace AlgebraicCurve.Place.CanonicalLocalResidueDataK
 
-open
-  _root_.AlgebraicCurve
-  _root_.AlgebraicCurves.Places.Proofs.LocalResidueHigherPole.AlgebraicCurve
-  in
+open AlgebraicCurves.Places.Proofs.LocalResidueHigherPole.AlgebraicCurve
+open AlgebraicCurves.Places.Proofs.LocalResidueHigherPole
+open ModularCurve.MilneAvAg9bRd13T2CoordIndepChar3
+
 theorem res_differentialCoeff_D_mul_pow_inv_eq_zero_of_surjective_algebraMap
     {K F : Type*} [Field K] [Field F] [Algebra K F]
     (v : AlgebraicCurve.Place K F) [v.DCoordGenerates] [Nontrivial Ω[F⁄K]]
@@ -1229,48 +732,15 @@ theorem res_differentialCoeff_D_mul_pow_inv_eq_zero_of_surjective_algebraMap
       v.differentialCoeff (KaehlerDifferential.D K F h) ∈ v.toValuationSubring)
     (R : v.CanonicalLocalResidueDataK) {t : F} (ht : v.ord t = 1) {n : ℕ} (hn : 1 ≤ n) :
     R.res (v.differentialCoeff (KaehlerDifferential.D K F t) * (t ^ (n + 1))⁻¹) = 0 := by
-  rcases CharP.char_is_prime_or_zero K (ringChar K) with hprime | hzero
-  · have : Fact (ringChar K).Prime := ⟨hprime⟩
-    exact res_differentialCoeff_D_mul_pow_inv_of_surj (p := ringChar K) v hint hsurj t
-      ht R hn
-  · have : CharP K 0 := hzero ▸ ringChar.charP K
-    have : CharZero K := CharP.charP_to_charZero K
-    exact res_differentialCoeff_D_mul_pow_inv_of_surj_of_natCast_ne_zero
-      v hsurj hint R t hn (by exact_mod_cast (show n ≠ 0 by omega))
+  by_cases h : (n : K) = 0
+  · have prime : (ringChar K).Prime := by
+      apply (CharP.char_is_prime_or_zero K (ringChar K)).resolve_right
+      intro zero
+      have divides := (CharP.cast_eq_zero_iff K (ringChar K) n).mp h
+      rw [zero, zero_dvd_iff] at divides
+      omega
+    have : Fact (ringChar K).Prime := ⟨prime⟩
+    exact res_differentialCoeff_D_mul_pow_inv_of_surj (p := ringChar K) v hint hsurj t ht R hn
+  exact res_differentialCoeff_D_mul_pow_inv_of_surj_of_natCast_ne_zero v hsurj hint R t hn h
 
 end AlgebraicCurve.Place.CanonicalLocalResidueDataK
-
-end PublicStatement
-end ProofImplementation
-
-attribute [-instance] AlgebraicCurve.instHasCanonicalLocalResidueK
-   AlgebraicCurve.instHasLocalResidue
-  AlgebraicCurve.HasSeparableResidue.of_perfectField_of_isCurveOver
-  AlgebraicCurve.HasSeparableResidue.of_perfectField
-  AlgebraicCurve.Place.instIsLocalHom_restrictSubringHom
-  AlgebraicCurve.instHasCanonicalLocalResidueKStar ModularCurve.KwNo6Pin.isLocalRing_completion
-  AlgebraicCurve.IsCurveOver.instNontrivialKaehler AlgebraicCurve.IsCurveOver.instFreeKaehler
-  AlgebraicCurve.IsCurveOver.toHasPrincipalDivisors AlgebraicCurve.IsCurveOver.instFiniteResidue
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  AlgebraicCurve.Place.instIsScalarTowerResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instAlgebraResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instIsLocalHomRestrictInclusion
-  AlgebraicCurve.Place.kw_ffgc_finiteDimensional_adicCompletion
-  AlgebraicCurve.Place.kw_ffgc_isScalarTower_integersIntegersCompletion
-  ModularCurve.KwF4gRRTate.instAlgebraKAdicCompletionIntegers
-  AlgebraicCurve.Place.kw_ffgc_continuousSMul_adicCompletionComap
-  AlgebraicCurve.Place.kw_ffgc_isScalarTower_integersCompletionCompletion
-attribute [-simp] AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.sizeOf_spec
-  AlgebraicCurve.Place.mem_simplePoleSubmodule AlgebraicCurve.Place.coe_uniformizerSubring
-  ModularCurve.Lg37.Lg37CompletionSection.mk.injEq
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.injEq
-  AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.injEq
-  ModularCurve.Lg37.Lg37CompletionSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.poleSubmodule_one AlgebraicCurve.Place.mem_poleSubmodule
-  AlgebraicCurve.Divisor.mapRestrict_single AlgebraicCurve.Divisor.pushforward_single
-  AlgebraicCurve.Place.coe_restrictInclusion AlgebraicCurve.Place.mem_fiber
-  AlgebraicCurve.Place.restrict_toValuationSubring AlgebraicCurve.Divisor.degree_pushforward
-  AlgebraicCurve.Place.restrictResidueMap_residue AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom
-  AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.adicCompletionComapIntegers_coe

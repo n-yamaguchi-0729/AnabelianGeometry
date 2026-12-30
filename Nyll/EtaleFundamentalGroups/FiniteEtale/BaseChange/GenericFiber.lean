@@ -71,7 +71,7 @@ abbrev selectedGenericFiberIdeal
     [CommRing K] [Algebra R K]
     [CommRing Ω] [Algebra R Ω]
     (f : (T ⊗[R] K) →ₐ[R] Ω) : Ideal (T ⊗[R] K) :=
-  RingHom.ker f
+  RingHom.ker f.toRingHom
 
 /-- A surjective generic-fibre map to a field selects a maximal ideal. -/
 theorem selectedGenericFiberIdeal_isMaximal
@@ -81,7 +81,7 @@ theorem selectedGenericFiberIdeal_isMaximal
     [Field Ω] [Algebra R Ω]
     (f : (T ⊗[R] K) →ₐ[R] Ω) (hf : Function.Surjective f) :
     (selectedGenericFiberIdeal f).IsMaximal :=
-  RingHom.ker_isMaximal_of_surjective f hf
+  RingHom.ker_isMaximal_of_surjective f.toRingHom hf
 
 /-- The component selected by a surjective generic-fibre map is the target
 field itself. -/
@@ -92,8 +92,7 @@ def selectedGenericFiberComponentEquiv
     [Field Ω] [Algebra R Ω]
     (f : (T ⊗[R] K) →ₐ[R] Ω) (hf : Function.Surjective f) :
     ((T ⊗[R] K) ⧸ selectedGenericFiberIdeal f) ≃ₐ[R] Ω := by
-  simpa only [selectedGenericFiberIdeal] using
-    (Ideal.quotientKerAlgEquivOfSurjective (f := f) hf)
+  exact Ideal.quotientKerAlgEquivOfSurjective (f := f) hf
 
 /-- A specified field quotient of the generic fibre of a finite-etale
 algebra has finite-etale normalization over a normal base. -/

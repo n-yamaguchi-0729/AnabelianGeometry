@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,6 @@ module
 
 public import Nyll.EtaleCohomology.Classical.AdicPullback
 public import Nyll.EtaleCohomology.Classical.RationalAdic
-public import Nyll.EtaleCohomology.Classical.RationalAdicCup
 public import Nyll.EtaleCohomology.Classical.RationalKunnethMap
 public import Nyll.EtaleCohomology.Classical.RationalKunnethSections
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -50,17 +49,6 @@ def rationalEllAdicEdgeMap (i : ℕ) :
   (rationalEllAdicCohomologyPullback ℓ (pullback.fst f g) i).coprod
     (rationalEllAdicCohomologyPullback ℓ (pullback.snd f g) i)
 
-/-- The two edge classes are the actual external cups with the
-original units on the opposite factors. -/
-theorem rationalEllAdicEdgeMap_eq_externalCup (i : ℕ)
-    (x : rationalEllAdicCohomology ℓ X i) (y : rationalEllAdicCohomology ℓ Y i) :
-    rationalEllAdicEdgeMap ℓ f g i (x, y) =
-      rationalEllAdicExternalCup ℓ f g i 0 i (add_zero i) x (rationalEllAdicCupUnit Y ℓ) +
-        rationalEllAdicExternalCup ℓ f g 0 i i (zero_add i) (rationalEllAdicCupUnit X ℓ) y := by
-  exact (congrArg₂ (· + ·)
-    (rationalEllAdicExternalCup_unit_right ℓ f g i x)
-    (rationalEllAdicExternalCup_unit_left ℓ f g i y)).symm
-
 end EdgeMap
 
 section PointRetraction
@@ -90,19 +78,25 @@ theorem rationalEllAdicEdgeRetraction_apply_edgeMap (i : ℕ)
   let R := rationalEllAdicCohomologyPullback ℓ (kunnethSectionRight f g pX hpX) (i + 1)
   let A := rationalEllAdicCohomologyPullback ℓ (pullback.fst f g) (i + 1)
   let B := rationalEllAdicCohomologyPullback ℓ (pullback.snd f g) (i + 1)
-  have hLA : L (A x) = x := LinearMap.congr_fun
-    (rationalEllAdicPullback_kunnethSectionLeft_fst f g ℓ pY hpY (i + 1)) x
-  have hLB : L (B y) = 0 := LinearMap.congr_fun
-    (rationalEllAdicPullback_kunnethSectionLeft_snd K ℓ f g pY hpY i) y
-  have hRA : R (A x) = 0 := LinearMap.congr_fun
-    (rationalEllAdicPullback_kunnethSectionRight_fst K ℓ f g pX hpX i) x
-  have hRB : R (B y) = y := LinearMap.congr_fun
-    (rationalEllAdicPullback_kunnethSectionRight_snd f g ℓ pX hpX (i + 1)) y
   apply Prod.ext
   · change L (A x + B y) = x
-    rw [map_add, hLA, hLB, add_zero]
+    rw [map_add]
+    change (L.comp A) x + (L.comp B) y = x
+    dsimp only [L, A, B]
+    rw [← rationalEllAdicCohomologyPullback_comp, ← rationalEllAdicCohomologyPullback_comp,
+      kunnethSectionLeft, pullback.lift_fst, pullback.lift_snd,
+      rationalEllAdicCohomologyPullback_id, one_apply_eq_self,
+      rationalEllAdicCohomologyPullback_through_isSepClosed K ℓ f pY i, LinearMap.zero_apply,
+      add_zero]
   · change R (A x + B y) = y
-    rw [map_add, hRA, hRB, zero_add]
+    rw [map_add]
+    change (R.comp A) x + (R.comp B) y = y
+    dsimp only [R, A, B]
+    rw [← rationalEllAdicCohomologyPullback_comp, ← rationalEllAdicCohomologyPullback_comp,
+      kunnethSectionRight, pullback.lift_fst, pullback.lift_snd,
+      rationalEllAdicCohomologyPullback_id, one_apply_eq_self,
+      rationalEllAdicCohomologyPullback_through_isSepClosed K ℓ g pX i, LinearMap.zero_apply,
+      zero_add]
 
 /-- The two actual point-section pullbacks form an explicit left
 inverse to the original edge map in every positive degree. -/
@@ -111,13 +105,6 @@ theorem rationalEllAdicEdgeRetraction_leftInverse (i : ℕ) :
       (rationalEllAdicEdgeMap ℓ f g (i + 1)) := by
   intro z
   exact rationalEllAdicEdgeRetraction_apply_edgeMap K ℓ f g pX hpX pY hpY i z.1 z.2
-
-include pX hpX pY hpY in
-/-- The sum of the original projection pullbacks is injective in
-positive degree; the point-section calculation supplies its left inverse. -/
-theorem rationalEllAdicEdgeMap_injective (i : ℕ) :
-    Function.Injective (rationalEllAdicEdgeMap ℓ f g (i + 1)) :=
-  (rationalEllAdicEdgeRetraction_leftInverse K ℓ f g pX hpX pY hpY i).injective
 
 /-- The actual middle Künneth component is killed by both original
 point-section pullbacks. -/
@@ -133,16 +120,6 @@ theorem rationalEllAdicEdgeRetraction_comp_middle :
   · change rationalEllAdicCohomologyPullback ℓ (kunnethSectionRight f g pX hpX) 2
       (rationalEllAdicExternalCup ℓ f g 1 1 2 rfl x y) = 0
     exact rationalEllAdicExternalCup_kunnethSectionRight_eq_zero K ℓ f g pX hpX 0 1 2 rfl x y
-
-/-- Every original middle Künneth class lies in the kernel of the
-actual edge retraction. -/
-theorem rationalEllAdicKunnethMiddle_range_le_ker_edgeRetraction :
-    LinearMap.range (rationalEllAdicKunnethComponent ℓ f g 1 1 2 rfl) ≤
-      LinearMap.ker (rationalEllAdicEdgeRetraction K ℓ f g pX hpX pY hpY 2) := by
-  intro z hz
-  obtain ⟨a, rfl⟩ := hz
-  exact LinearMap.congr_fun
-    (rationalEllAdicEdgeRetraction_comp_middle K ℓ f g pX hpX pY hpY) a
 
 end PointRetraction
 

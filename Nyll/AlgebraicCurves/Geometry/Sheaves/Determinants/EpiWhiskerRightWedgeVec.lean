@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_epi_whiskerRight_wedgeVec_of_shortExact.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,164 +15,119 @@ public import Nyll.SchemeTheory.Modules.ExteriorPower.Wedge
 public import Nyll.SchemeTheory.Modules.Exactness
 public import Nyll.SchemeTheory.Modules.LocalMorphisms
 public import Nyll.SchemeTheory.Modules.Frames.LocallyFreeBasis
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Frames.InvertibleBasisOne
-public import Mathlib.Util.WithWeakNamespace
+import StacksFrontier.Algebra.Category.ModuleCat.Sheaf.ExteriorPowerTopBasis
 
-/-!
-# Exterior powers of a short exact sequence
+/-! Surjectivity of the exterior product with a vector. -/
 
-Shows that wedging the exterior power of the first map with the middle module is epimorphic
-when the quotient is invertible.
--/
+public section
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_epi_whiskerRight_wedgeVec_of_shortExact
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Opposite
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TopologicalSpace
-open _root_.CategoryTheory.MonoidalCategory
+namespace AlgebraicGeometry.Scheme.Modules
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
+/-- A generating list need not be independent. Present the module by a free
+module of that size and descend the generator of its top exterior power. -/
+theorem top_wedge_span {A M : Type u} [CommRing A] [AddCommGroup M] [Module A M]
+    {m : ℕ} (v : Fin m → M) (gen : Submodule.span A (Set.range v) = ⊤) :
+    Submodule.span A {exteriorPower.ιMulti A m v} = ⊤ := by
+  let b := Pi.basisFun A (Fin m)
+  let q := b.constr A v
+  have onto : Function.Surjective q := by
+    apply LinearMap.range_eq_top.mp
+    apply top_unique
+    rw [← gen, Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    exact ⟨b j, b.constr_basis A v j⟩
+  have surj : Function.Surjective (exteriorPower.map m q) :=
+    exteriorPower.map_surjective onto
+  apply top_unique
+  intro z _
+  obtain ⟨y, rfl⟩ := surj z
+  have mem : y ∈ Submodule.span A {exteriorPower.ιMulti A m b} := by
+    rw [Stacks.ExteriorPower.span_ιMulti_eq_top b]
+    exact Submodule.mem_top
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp mem
+  rw [_root_.map_smul, exteriorPower.map_apply_ιMulti,
+    show q ∘ b = v from funext (b.constr_basis A v)]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
 
-variable {X : Scheme.{u}}
+private theorem append_lift_spans {A M N L : Type u} [CommRing A]
+    [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+    [AddCommGroup L] [Module A L] {n : ℕ}
+    (i : M →ₗ[A] N) (p : N →ₗ[A] L) (lift : ∀ y, p y = 0 → ∃ x, i x = y)
+    (b : Module.Basis (Fin n) A M) (c : Module.Basis (Fin 1) A L) (t : N)
+    (ht : p t = c 0) :
+    Submodule.span A (Set.range (Fin.append (i ∘ b) (fun _ : Fin 1 => t))) = ⊤ := by
+  let P := Submodule.span A (Set.range (Fin.append (i ∘ b) (fun _ : Fin 1 => t)))
+  have inside : ⊤ ≤ P.comap i := by
+    rw [← b.span_eq]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨j, rfl⟩
+    change i (b j) ∈ P
+    exact Submodule.subset_span ⟨Fin.castAdd 1 j, Fin.append_left _ _ j⟩
+  have last : t ∈ P :=
+    Submodule.subset_span ⟨Fin.natAdd n 0, Fin.append_right _ _ 0⟩
+  apply top_unique
+  intro y _
+  let a := c.repr (p y) 0
+  have coord : a • c 0 = p y := by
+    simpa only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, a] using
+      c.sum_repr (p y)
+  obtain ⟨x, hx⟩ := lift (y - a • t) (by rw [map_sub, _root_.map_smul, ht, coord, sub_self])
+  have mem : i x ∈ P := inside (Submodule.mem_top (x := x))
+  rw [hx] at mem
+  have sum := P.add_mem mem (P.smul_mem a last)
+  rwa [sub_add_cancel] at sum
 
-lemma ιMulti_comp_mem {A : Type u} [CommRing A] {M : Type u} [AddCommGroup M] [Module A M] {m : ℕ}
-    (w : Fin m → M) (P : Submodule A (⋀[A]^m M)) (hP : exteriorPower.ιMulti A m w ∈ P)
-    (φ : Fin m → Fin m) : exteriorPower.ιMulti A m (w ∘ φ) ∈ P := by
-  by_cases hφ : Function.Injective φ
-  · have hbij : Function.Bijective φ := Finite.injective_iff_bijective.mp hφ
-    let σ : Equiv.Perm (Fin m) := Equiv.ofBijective φ hbij
-    have : (w ∘ φ) = w ∘ σ := rfl
-    rw [this, AlternatingMap.map_perm]
-    exact P.smul_of_tower_mem _ hP
-  · rw [Function.Injective] at hφ
-    push Not at hφ
-    obtain ⟨i, j, hij, hne⟩ := hφ
-    have : exteriorPower.ιMulti A m (w ∘ φ) = 0 :=
-      AlternatingMap.map_eq_zero_of_eq _ (w ∘ φ) (by simp only [Function.comp_apply, hij]) hne
-    rw [this]
-    exact P.zero_mem
-
-lemma exteriorPower_le_of_span_eq_top {A : Type u} [CommRing A] {M : Type u} [AddCommGroup M]
-  [Module A M] {m : ℕ}
-    (w : Fin m → M) (hw : Submodule.span A (Set.range w) = ⊤) (P : Submodule A (⋀[A]^m M))
-    (hP : exteriorPower.ιMulti A m w ∈ P) : ⊤ ≤ P := by
-  rw [← exteriorPower.ιMulti_family_span_of_span (n := m) A hw, Submodule.span_le]
-  rintro _ ⟨s, rfl⟩
-  exact ιMulti_comp_mem w P hP _
-
-end AlgebraicGeometry.Scheme.Modules
-
-open _root_.AlgebraicGeometry.Scheme.Modules in
-with_weak_namespace AlgebraicGeometry.Scheme.Modules
-theorem _root_.AlgebraicGeometry.Scheme.Modules.epi_whiskerRight_wedgeVec_of_shortExact {X :
+theorem epi_whiskerRight_wedgeVec_of_shortExact {X :
   Scheme.{u}} {n : ℕ} (S : ShortComplex X.Modules) (hS : S.ShortExact)
     (h₁ : Scheme.Modules.IsLocallyFreeOfRank n S.X₁) (h₃ : Scheme.Modules.IsInvertible S.X₃) :
-    Epi (((Scheme.Modules.exteriorPower X n).map S.f ▷ S.X₂) ≫ Scheme.Modules.wedgeVec n S.X₂) := by
-  have := hS.mono_f
-  have := hS.epi_g
+    Epi (((Scheme.Modules.sheafifiedExteriorPower X n).map S.f ▷ S.X₂) ≫
+      Scheme.Modules.wedgeVec n S.X₂) := by
+  have : Mono S.f := hS.mono_f
+  let θ := ((presheafExteriorPower X n).map S.f.val ▷ S.X₂.val) ≫
+    PresheafOfModules.wedgeVec n S.X₂.val
+  have epi : Epi ((sheafify X).map θ) := by
+    change Epi ((PresheafOfModules.sheafification (𝟙 X.ringCatSheaf.obj)).map θ)
+    apply epi_sheafification_map_of_locallySurjective θ
+    intro U s x hx
+    obtain ⟨B, hB, _, bases⟩ := h₁.exists_basis x
+    obtain ⟨C, hC, u, frames⟩ := h₃.exists_basis_one x
+    let T := U ⊓ B ⊓ C
+    have j : T ≤ C := inf_le_right
+    obtain ⟨V, k, hV, t, ht⟩ := (Hom.epi_iff_locallySurjective S.g).mp hS.epi_g T
+      (S.X₃.presheaf.map (homOfLE j).op u) x ⟨⟨hx, hB⟩, hC⟩
+    obtain ⟨b, _⟩ := bases V (k.trans (inf_le_left.trans inf_le_right))
+    obtain ⟨c, hc⟩ := frames V (k.trans j)
+    let i := PresheafOfModules.ExteriorPower.appₗ S.f.val (op V)
+    let p := PresheafOfModules.ExteriorPower.appₗ S.g.val (op V)
+    have pt : p t = c 0 := by
+      change S.g.app V t = _
+      rw [ht, hc, ← CategoryTheory.comp_apply, ← Functor.map_comp, ← op_comp,
+        Subsingleton.elim (homOfLE k ≫ homOfLE j) (homOfLE (k.trans j))]
+    have gen := append_lift_spans i p
+      (exists_app_eq_of_exact_of_app_eq_zero S hS.exact V) b c t pt
+    let q : TensorProduct Γ(X, V) (⋀[Γ(X, V)]^n Γ(S.X₁, V)) Γ(S.X₂, V) →ₗ[Γ(X, V)]
+        ⋀[Γ(X, V)]^(n + 1) Γ(S.X₂, V) := (θ.app (op V)).hom
+    have onto : Function.Surjective q := by
+      apply LinearMap.range_eq_top.mp
+      apply top_unique
+      erw [← top_wedge_span _ gen, Submodule.span_singleton_le_iff_mem]
+      refine ⟨TensorProduct.tmul _ (exteriorPower.ιMulti Γ(X, V) n b) t, ?_⟩
+      change exteriorPower.mulVec Γ(X, V) Γ(S.X₂, V) n
+        (exteriorPower.map n i (exteriorPower.ιMulti Γ(X, V) n b)) t = _
+      erw [exteriorPower.map_apply_ιMulti, exteriorPower.mulVec_ιMulti]; rfl
+    refine ⟨V, k.trans (inf_le_left.trans inf_le_left), hV, ?_⟩
+    have surj : Function.Surjective (θ.app (op V)) := onto
+    exact surj _
   rw [whiskerRight_exteriorPower_map_comp_wedgeVec]
-  set θ : (presheafExteriorPower X n).obj S.X₁.val ⊗ S.X₂.val ⟶ (presheafExteriorPower X (n +
-    1)).obj S.X₂.val :=
-    ((presheafExteriorPower X n).map S.f.val ▷ S.X₂.val) ≫ PresheafOfModules.wedgeVec n S.X₂.val
-      with hθdef
-  suffices hθ : Epi ((Scheme.Modules.sheafify X).map θ) by
-    have : IsIso (Functor.LaxMonoidal.μ (Scheme.Modules.sheafify X)
-        ((presheafExteriorPower X n).obj S.X₁.val) S.X₂.val) :=
-      (Functor.Monoidal.μIso (Scheme.Modules.sheafify X)
-        ((presheafExteriorPower X n).obj S.X₁.val) S.X₂.val).isIso_hom
-    have hμθ : Epi (Functor.LaxMonoidal.μ (Scheme.Modules.sheafify X)
-        ((presheafExteriorPower X n).obj S.X₁.val) S.X₂.val ≫ (Scheme.Modules.sheafify X).map θ) :=
-      epi_comp' inferInstance hθ
-    exact epi_comp' inferInstance hμθ
-  change Epi ((PresheafOfModules.sheafification (𝟙 X.ringCatSheaf.obj)).map θ)
-  refine epi_sheafification_map_of_locallySurjective θ (fun U s x hxU => ?_)
-  obtain ⟨V₁, hx₁, e', he'⟩ := h₁.exists_basis x
-  obtain ⟨V₀, hx₀, u, hu⟩ := h₃.exists_basis_one x
-  obtain ⟨V₂, i₂, hx₂, et, het⟩ : ∃ (V₂ : X.Opens) (i : V₂ ≤ V₀), x ∈ V₂ ∧
-      ∃ et : Γ(S.X₂, V₂), S.g.app V₂ et = S.X₃.presheaf.map (homOfLE i).op u := by
-    obtain ⟨V₂, i, hx₂, ⟨et, het⟩⟩ := (Hom.epi_iff_locallySurjective S.g).mp inferInstance V₀ u x
-      hx₀
-    exact ⟨V₂, i, hx₂, et, het⟩
-  let V : X.Opens := U ⊓ V₁ ⊓ V₂
-  have hVU : V ≤ U := inf_le_left.trans inf_le_left
-  have hV₁ : V ≤ V₁ := inf_le_left.trans inf_le_right
-  have hV₂ : V ≤ V₂ := inf_le_right
-  have hV₀ : V ≤ V₀ := hV₂.trans i₂
-  have hxV : x ∈ V := ⟨⟨hxU, hx₁⟩, hx₂⟩
-  refine ⟨V, hVU, hxV, ?_⟩
-  suffices hsurj : Function.Surjective (θ.app (op V)) from hsurj _
-  let A : Type u := Γ(X, V)
-  let E₁ : Type u := Γ(S.X₁, V)
-  let E₂ : Type u := Γ(S.X₂, V)
-  let E₃ : Type u := Γ(S.X₃, V)
-  obtain ⟨b₁, hb₁⟩ := he' V hV₁
-  obtain ⟨b₃, hb₃⟩ := hu V hV₀
-  let fV : E₁ →ₗ[A] E₂ := PresheafOfModules.ExteriorPower.appₗ S.f.val (op V)
-  let gV : E₂ →ₗ[A] E₃ := PresheafOfModules.ExteriorPower.appₗ S.g.val (op V)
-  have hfV : ∀ e, fV e = S.f.app V e := fun e => rfl
-  have hgV : ∀ e, gV e = S.g.app V e := fun e => rfl
-  let etV : E₂ := S.X₂.presheaf.map (homOfLE hV₂).op et
-  have hget : gV etV = b₃ 0 := by
-    rw [hgV, hb₃]
-    change S.g.app V (S.X₂.presheaf.map (homOfLE hV₂).op et) = _
-    have hnat := congr($(S.g.mapPresheaf.naturality (homOfLE hV₂).op) et)
-    simp only [CategoryTheory.comp_apply, mapPresheaf_app] at hnat
-    rw [hnat, het, ← CategoryTheory.comp_apply, ← Functor.map_comp, ← op_comp,
-      Subsingleton.elim (homOfLE hV₂ ≫ homOfLE i₂) (homOfLE hV₀)]
-  let w : Fin (n + 1) → E₂ := Fin.append (fun i => fV (b₁ i)) (fun _ : Fin 1 => etV)
-  have hw : Submodule.span A (Set.range w) = ⊤ := by
-    rw [eq_top_iff]
-    rintro m -
-    let c : A := b₃.repr (gV m) 0
-    have hc : gV m = c • b₃ 0 := by
-      conv_lhs => rw [← b₃.sum_repr (gV m)]
-      simp only [Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, Finset.sum_singleton, c]
-    have hker : S.g.app V (m - c • etV) = 0 := by
-      rw [← hgV, LinearMap.map_sub, LinearMap.map_smul, hget, hc, sub_self]
-    obtain ⟨e₁, he₁⟩ := exists_app_eq_of_exact_of_app_eq_zero S hS.exact V (m - c • etV) hker
-    have hm : m = fV e₁ + c • etV := by rw [hfV, he₁, sub_add_cancel]
-    rw [hm]
-    refine Submodule.add_mem _ ?_ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨Fin.natAdd n 0,
-      by simp only [Fin.isValue, Fin.append_right, w]⟩))
-    have : fV e₁ = ∑ i, (b₁.repr e₁ i) • fV (b₁ i) := by
-      conv_lhs => rw [← b₁.sum_repr e₁]
-      rw [map_sum]
-      exact Finset.sum_congr rfl (fun i _ => LinearMap.map_smul fV _ _)
-    rw [this]
-    exact Submodule.sum_mem _ (fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span
-      ⟨Fin.castAdd 1 i, by simp only [Fin.append_left, w]⟩))
-  let θV : (TensorProduct A (⋀[A]^n E₁) E₂) →ₗ[A] ⋀[A]^(n + 1) E₂ := (θ.app (op V)).hom
-  have hθV : θV (exteriorPower.ιMulti A n (fun i => b₁ i) ⊗ₜ[A] etV) =
-      exteriorPower.ιMulti A (n + 1) w := by
-    change exteriorPower.mulVec A E₂ n (exteriorPower.map n fV (exteriorPower.ιMulti A n (fun i =>
-      b₁ i))) etV =
-      exteriorPower.ιMulti A (n + 1) w
-    rw [exteriorPower.map_apply_ιMulti, exteriorPower.mulVec_ιMulti]
-    rfl
-  intro z
-  have hz : (show ⋀[A]^(n + 1) E₂ from z) ∈ LinearMap.range θV := by
-    refine exteriorPower_le_of_span_eq_top w hw (LinearMap.range θV) ?_ Submodule.mem_top
-    exact ⟨_, hθV⟩
-  obtain ⟨y, hy⟩ := hz
-  exact ⟨y, hy⟩
-end Scheme_Modules_epi_whiskerRight_wedgeVec_of_shortExact
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+  have mu : IsIso (Functor.LaxMonoidal.μ (sheafify X)
+      ((presheafExteriorPower X n).obj S.X₁.val) S.X₂.val) :=
+    (Functor.Monoidal.μIso (sheafify X) _ _).isIso_hom
+  exact epi_comp' (@IsIso.epi_of_iso _ _ _ _ _ (Iso.isIso_hom
+    (whiskerLeftIso (det n S.X₁) S.X₂.sheafifyValIso.symm)))
+    (epi_comp' (@IsIso.epi_of_iso _ _ _ _ _ mu) epi)
+
+end AlgebraicGeometry.Scheme.Modules

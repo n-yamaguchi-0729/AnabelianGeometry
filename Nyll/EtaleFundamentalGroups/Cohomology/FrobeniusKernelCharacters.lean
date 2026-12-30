@@ -27,6 +27,8 @@ universe uGeom uField₁ uField₂
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory EtaleCohomology.Classical
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology
+  finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic)
 open ProCGroups.Abelian
 open scoped TensorProduct
 
@@ -38,8 +40,8 @@ def rationalEllAdicH1Iso {X Y : Scheme.{uGeom}} [ConnectedSpace X] [ConnectedSpa
     {Ω : Type uGeom} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ X)
     (ℓ : ℕ) [Fact ℓ.Prime] (e : X ≅ Y) :
     rationalEllAdicCohomology ℓ Y 1 ≃ₗ[ℚ_[ℓ]] rationalEllAdicCohomology ℓ X 1 :=
-  LinearEquiv.ofLinearMap (rationalEllAdicPullback e.hom ℓ 1)
-    (rationalEllAdicPullback e.inv ℓ 1)
+  LinearEquiv.ofLinearMap (rationalEllAdicCohomologyPullback ℓ e.hom 1)
+    (rationalEllAdicCohomologyPullback ℓ e.inv 1)
     (by rw [← rationalEllAdicH1Pullback_comp ξ ℓ, e.hom_inv_id,
       rationalEllAdicH1Pullback_id ξ ℓ])
     (by rw [← rationalEllAdicH1Pullback_comp (ξ ≫ e.hom) ℓ, e.inv_hom_id,
@@ -74,16 +76,16 @@ theorem rationalEllAdicH1GroupCharacter_sourcePullback
         eqToIso (congrArg FiniteEtale.fiber hz)⟩
     let _moduleKernel := padicCharacterModule ℓ π.toMonoidHom.ker
     (rationalEllAdicH1GroupCharacterEquiv ξ ℓ E).toLinearMap.comp
-        (rationalEllAdicPullback θ ℓ 1) =
-      ((padicCharacterPullback ℓ (ContinuousMonoidHom.toContinuousMonoidHom
+        (rationalEllAdicCohomologyPullback ℓ θ 1) =
+      ((padicCharacterPullback ℓ (ContinuousMonoidHom.ofClass
         (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g⁻¹))).baseChange
           ℚ_[ℓ]).comp (rationalEllAdicH1GroupCharacterEquiv ξ ℓ E).toLinearMap := by
   intro π E hz g _moduleKernel
   have h := ellAdicH1GroupCharacter_sourcePullback k L X f ξ ℓ e θ hθ hpoint
   apply TensorProduct.AlgebraTensorModule.ext
   intro c a
-  change (c ⊗ₜ[ℤ_[ℓ]] ellAdicH1GroupCharacterEquiv ξ ℓ E (ellAdicPullback θ ℓ 1 a)) =
-    c ⊗ₜ[ℤ_[ℓ]] (padicCharacterPullback ℓ (ContinuousMonoidHom.toContinuousMonoidHom
+  change (c ⊗ₜ[ℤ_[ℓ]] ellAdicH1GroupCharacterEquiv ξ ℓ E (ellAdicCohomologyPullback ℓ θ 1 a)) =
+    c ⊗ₜ[ℤ_[ℓ]] (padicCharacterPullback ℓ (ContinuousMonoidHom.ofClass
       (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g⁻¹))
         (ellAdicH1GroupCharacterEquiv ξ ℓ E a))
   exact congrArg (fun χ => c ⊗ₜ[ℤ_[ℓ]] χ) (LinearMap.congr_fun h a)
@@ -130,7 +132,7 @@ theorem rationalConstantFieldKernelCharacterEquiv_apply
     rationalConstantFieldKernelCharacterEquiv k L X ξ ℓ a =
       rationalEllAdicH1GroupCharacterEquiv ξ ℓ
         (FiniteEtale.geometricFundamentalGroupKernelEquiv k L X f ξ)
-          (rationalEllAdicPullback (Limits.pullbackSymmetry b f).hom ℓ 1 a) := rfl
+          (rationalEllAdicCohomologyPullback ℓ (Limits.pullbackSymmetry b f).hom 1 a) := rfl
 
 end ConstantField
 
@@ -168,8 +170,8 @@ theorem exists_arithmeticFrobenius_characterComparison
       π g = FiniteField.frobeniusAlgEquivOfAlgebraic k L ∧
       ∀ a : rationalEllAdicCohomology ℓ (Limits.pullback f b) 1,
         rationalConstantFieldKernelCharacterEquiv k L X x ℓ
-            (rationalEllAdicFrobenius ℓ k L X 1 a) =
-          ((padicCharacterPullback ℓ (ContinuousMonoidHom.toContinuousMonoidHom
+            (finiteFieldFrobeniusRationalEllAdicCohomology k L X ℓ 1 a) =
+          ((padicCharacterPullback ℓ (ContinuousMonoidHom.ofClass
             (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g))).baseChange
               ℚ_[ℓ]) (rationalConstantFieldKernelCharacterEquiv k L X x ℓ a) := by
   intro π _moduleKernel
@@ -244,11 +246,11 @@ theorem exists_arithmeticFrobenius_characterComparison
       k L X f x ℓ e θ hθX hpoint
     rw [rationalConstantFieldKernelCharacterEquiv_apply,
       rationalConstantFieldKernelCharacterEquiv_apply,
-      rationalEllAdicFrobenius_eq_inverseArithmetic]
+      finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic]
     exact (congrArg (rationalEllAdicH1GroupCharacterEquiv x ℓ
       (FiniteEtale.geometricFundamentalGroupKernelEquiv k L X f x))
         (LinearMap.congr_fun hsq a).symm).trans
-          (LinearMap.congr_fun hact (rationalEllAdicPullback s.hom ℓ 1 a))
+          (LinearMap.congr_fun hact (rationalEllAdicCohomologyPullback ℓ s.hom 1 a))
 
 end Frobenius
 

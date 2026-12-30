@@ -6,7 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperCompleteFiniteEtale
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperHenselianFullyFaithful
+public import StacksFrontier.RingTheory.Henselian.Criteria
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.EquivalenceFunctoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
@@ -47,10 +48,11 @@ def fundamentalGroupEquivProperCompleteClosedFiber
       Limits.pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))) := by
   let i := Limits.pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
   have : (FiniteEtale.pullback i).IsEquivalence :=
-    pullback_isEquivalence_closedFiber_of_isProper_of_isAdicComplete R f
+    pullback_isEquivalence_closedFiber_of_isProper_of_henselianLocalRing f
   exact CategoryTheory.PreGaloisCategory.autEquivOfCompIsoOfEquivalence
     (FiniteEtale.pullback i) (pullbackFiberIso i xi)
 
+omit [IsNoetherianRing R] in
 /-- The forward map is literally the homomorphism induced by the original
 closed-fiber projection, rather than an independently chosen isomorphism. -/
 theorem fundamentalGroupEquivProperCompleteClosedFiber_apply
@@ -62,6 +64,7 @@ theorem fundamentalGroupEquivProperCompleteClosedFiber_apply
         (Limits.pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
         xi a := rfl
 
+omit [IsNoetherianRing R] in
 /-- The comparison commutes with a morphism of the original proper
 families; both paths retain their specified geometric basepoints. -/
 theorem fundamentalGroupEquivProperCompleteClosedFiber_naturality
@@ -104,12 +107,13 @@ def properCompleteSpecializationHom
     (t : fiber (xi ≫ j) ≅ fiber (xs ≫
       Limits.pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))) :
     π₁ᵉᵗ(xi) →ₜ* π₁ᵉᵗ(xs) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (fundamentalGroupEquivProperCompleteClosedFiber R f xs).symm).comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom
+      ((ContinuousMonoidHom.ofClass
         (CategoryTheory.PreGaloisCategory.continuousConjAut t)).comp
           (fundamentalGroupHom j xi))
 
+omit [IsNoetherianRing R] in
 /-- The specialization map has the required triangle with the original
 total space and the specified path. -/
 theorem properCompleteSpecializationHom_triangle
@@ -129,6 +133,7 @@ theorem properCompleteSpecializationHom_triangle
     (fundamentalGroupHom j xi a))) = _
   exact e.apply_symm_apply _
 
+omit [IsNoetherianRing R] in
 /-- For a connected proper total space the required path exists; hence
 specialization and its triangle are obtained without assuming a comparison
 of the two fiber functors. -/

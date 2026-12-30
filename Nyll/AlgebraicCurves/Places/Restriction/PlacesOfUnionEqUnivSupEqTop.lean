@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_placesOf_union_eq_univ_of_sup_eq_top.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,60 +16,50 @@ public import Nyll.AlgebraicCurves.Models.LocalGeometry.EqRangeStalkEq
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
-/-!
-# PlacesOf union eq univ of sup eq top
+import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+import Mathlib.Topology.JacobsonSpace
 
-A cover of a curve by two open subsets gives a cover of all its places by their associated place
-sets.
+/-!
+# A two-open cover on places
+
+The complement of any proper open has a closed point by the Jacobson property.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u
+
+open CategoryTheory AlgebraicGeometry AlgebraicCurve
 
 namespace AlgebraicCurves.Places.Proofs.PlacesOf_union_eq_univ_of_sup_eq_top
 
-open CategoryTheory AlgebraicGeometry
-
-universe u
-
 namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-open CategoryTheory AlgebraicGeometry TopologicalSpace
 
 variable {K : Type u} [Field K] {C : Scheme.{u}} (c : C ⟶ Spec (.of K)) [IsIntegral C]
 
 theorem placesOf_top [IsProper c] [SmoothOfRelativeDimension 1 c] :
     let := (baseToFunctionField c).toAlgebra
     placesOf c (⊤ : C.Opens) = Set.univ := by
-  intro sharedOwner1
-  refine Set.eq_univ_of_forall fun v => ?_
-  obtain ⟨x, hx, hv⟩ := exists_closedPoint_range_stalk_eq c v
-  exact ⟨x, trivial, hx, hv⟩
+  intro base
+  apply Set.univ_subset_iff.mp
+  intro v _
+  rw [mem_placesOf_iff]
+  exact (exists_closedPoint_range_stalk_eq c v).imp fun _ hx => ⟨trivial, hx⟩
 
 theorem exists_not_mem_placesOf [IsProper c] [SmoothOfRelativeDimension 1 c]
-    (U V : C.Opens) (hUV : U ⊔ V = ⊤) (hU : U ≠ ⊤) (hV : V ≠ ⊤) :
+    (U : C.Opens) (hU : U ≠ ⊤) :
     let := (baseToFunctionField c).toAlgebra
     ∃ v : Place K C.functionField, v ∉ placesOf c U := by
-  intro sharedOwner1
-  have hUne : (U : Set C).Nonempty := by
-    by_contra h
-    rw [Set.not_nonempty_iff_eq_empty] at h
-    have hU0 : U = ⊥ := Opens.ext h
-    rw [hU0, bot_sup_eq] at hUV
-    exact hV hUV
-  have hη : genericPoint C ∈ U :=
-    ((genericPoint_spec C).mem_open_set_iff U.isOpen).mpr (by simpa using hUne)
-  obtain ⟨x, hxU⟩ : ∃ x : C, x ∉ U :=
-    not_forall.mp fun h => hU (Opens.ext (Set.eq_univ_of_forall h))
-  have hxη : x ≠ genericPoint C := fun h => hxU (h ▸ hη)
-  have hxcl := isClosed_singleton_of_ne_genericPoint c x hxη
-  obtain ⟨v, hv⟩ := exists_place_range_stalk_eq c x hxcl
-  refine ⟨v, ?_⟩
-  rintro ⟨y, hyU, -, hvy⟩
-  have hxy : x = y := eq_of_range_stalk_eq c x y (hv.trans hvy.symm)
-  exact hxU (hxy ▸ hyU)
+  intro base
+  have : JacobsonSpace C := LocallyOfFiniteType.jacobsonSpace c
+  have outside : ((U : Set C)ᶜ).Nonempty :=
+    Set.nonempty_compl.mpr fun eq => hU (TopologicalSpace.Opens.ext eq)
+  obtain ⟨z, hz, closed⟩ :=
+    nonempty_inter_closedPoints outside U.isOpen.isClosed_compl.isLocallyClosed
+  obtain ⟨w, hw⟩ := exists_place_range_stalk_eq c z (mem_closedPoints_iff.mp closed)
+  refine ⟨w, ?_⟩
+  rintro ⟨y, inside, _, hy⟩
+  exact hz ((eq_of_range_stalk_eq c y z (hy.trans hw.symm)) ▸ inside)
 
 theorem placesOf_union_eq_univ_of_sup_eq_top' [IsProper c] [SmoothOfRelativeDimension 1 c]
     (U V : C.Opens) (hUV : U ⊔ V = ⊤) (hU : U ≠ ⊤) (hV : V ≠ ⊤) :
@@ -83,10 +67,12 @@ theorem placesOf_union_eq_univ_of_sup_eq_top' [IsProper c] [SmoothOfRelativeDime
     placesOf c U ∪ placesOf c V = Set.univ ∧
       (∃ v : Place K C.functionField, v ∉ placesOf c U) ∧
       (∃ v : Place K C.functionField, v ∉ placesOf c V) := by
-  intro sharedOwner1
-  refine ⟨?_, exists_not_mem_placesOf c U V hUV hU hV,
-    exists_not_mem_placesOf c V U (sup_comm U V ▸ hUV) hV hU⟩
-  rw [← placesOf_sup, hUV, placesOf_top]
+  intro base
+  refine ⟨?_, exists_not_mem_placesOf c U hU,
+    exists_not_mem_placesOf c V hV⟩
+  refine (placesOf_sup c U V).symm.trans ?_
+  rw [hUV]
+  exact placesOf_top c
 
 end AlgebraicCurve
 
@@ -102,4 +88,3 @@ theorem _root_.AlgebraicCurve.placesOf_union_eq_univ_of_sup_eq_top {K : Type u} 
       (∃ v : AlgebraicCurve.Place K C.functionField, v ∉ AlgebraicCurve.placesOf c V) :=
   placesOf_union_eq_univ_of_sup_eq_top' c U V hUV hU hV
 end AlgebraicCurves.Places.Proofs.PlacesOf_union_eq_univ_of_sup_eq_top
-end ProofImplementation

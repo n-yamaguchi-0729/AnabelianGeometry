@@ -16,6 +16,7 @@ public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteExte
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.Extensions
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.ValuationTransport
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.ValuationExtension
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
 
 /-!
 # A complete valued target for the chosen completed generic component
@@ -56,16 +57,9 @@ private theorem faithfulSMul_of_component_fraction_equiv
   apply IsFractionRing.injective R K₁
   apply (algebraMap K₁ L₁).injective
   apply e.injective
-  calc
-    e (algebraMap K₁ L₁ (algebraMap R K₁ x)) = algebraMap R F₁ x :=
-      (congrArg e (IsScalarTower.algebraMap_apply R K₁ L₁ x).symm).trans (e.commutes x)
-    _ = algebraMap B F₁ (algebraMap R B x) :=
-      IsScalarTower.algebraMap_apply R B F₁ x
-    _ = algebraMap B F₁ (algebraMap R B y) := congrArg (algebraMap B F₁) h
-    _ = algebraMap R F₁ y := (IsScalarTower.algebraMap_apply R B F₁ y).symm
-    _ = e (algebraMap K₁ L₁ (algebraMap R K₁ y)) :=
-      ((congrArg e (IsScalarTower.algebraMap_apply R K₁ L₁ y).symm).trans
-        (e.commutes y)).symm
+  rw [← IsScalarTower.algebraMap_apply R K₁ L₁,
+    ← IsScalarTower.algebraMap_apply R K₁ L₁, e.commutes, e.commutes,
+    IsScalarTower.algebraMap_apply R B F₁, IsScalarTower.algebraMap_apply R B F₁, h]
 
 /-- The already constructed component embedding and fraction-field equivalence
 compute scalar compatibility of the inverse valuation-ring equivalence. -/
@@ -78,14 +72,7 @@ private theorem inverse_component_equiv_commutes
     (hr : ∀ x : S, algebraMap A F₁ (r x) = e (ι x)) (z : R) :
     ι (r.symm (algebraMap R A z)) = algebraMap R L₁ z := by
   apply e.injective
-  calc
-    e (ι (r.symm (algebraMap R A z))) =
-        algebraMap A F₁ (r (r.symm (algebraMap R A z))) :=
-      (hr (r.symm (algebraMap R A z))).symm
-    _ = algebraMap A F₁ (algebraMap R A z) :=
-      congrArg (algebraMap A F₁) (r.apply_symm_apply (algebraMap R A z))
-    _ = algebraMap R F₁ z := (IsScalarTower.algebraMap_apply R A F₁ z).symm
-    _ = e (algebraMap R L₁ z) := (e.commutes z).symm
+  rw [← hr, r.apply_symm_apply, ← IsScalarTower.algebraMap_apply, e.commutes]
 
 /-- The ambient scalar identity of the inverse valuation-ring equivalence,
 together with the canonical integer map, proves scalar compatibility of the
@@ -109,6 +96,32 @@ private theorem valuationRingEquiv_commutes_of_inverse_coe
   apply Subtype.ext
   exact (integerMap_apply base target z).trans (hr z).symm
 
+private theorem finite_and_index_of_ringEquiv
+    {Khat L₀ A : Type*} [Field Khat] [Field L₀] [Algebra Khat L₀]
+    [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
+    (H : CompleteDVF Khat) (target : CompleteDVF L₀)
+    [H.valuation.HasExtension target.valuation]
+    [Algebra H.valuationSubring A] [Module.Finite H.valuationSubring A]
+    [FaithfulSMul H.valuationSubring A]
+    [IsLocalHom (algebraMap H.valuationSubring A)]
+    (r : target.valuationSubring ≃+* A)
+    (hf_coe : ∀ z : H.valuationSubring,
+      ((r.symm (algebraMap H.valuationSubring A z) : target.valuationSubring) : L₀) =
+        algebraMap Khat L₀ (z : Khat)) :
+    Module.Finite H.valuationSubring target.valuationSubring ∧
+      ramificationIndex H.toDVF target.toDVF =
+        (IsLocalRing.maximalIdeal A).ramificationIdx H.valuationSubring := by
+  let Vhat := H.valuationSubring
+  let rAlg : target.valuationSubring ≃ₐ[Vhat] A :=
+    AlgEquiv.ofCommutes r
+      (valuationRingEquiv_commutes_of_inverse_coe Khat L₀ A
+        H.toDVF target.toDVF r hf_coe)
+  refine ⟨Module.Finite.equiv rAlg.symm.toLinearEquiv, ?_⟩
+  rw [← IsLocalRing.map_ringEquiv_maximalIdeal rAlg.toRingEquiv]
+  exact Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map
+    (RingEquiv.refl Vhat) rAlg.toRingEquiv (fun x ↦ (rAlg.commutes x).symm)
+    (IsLocalRing.maximalIdeal target.valuationSubring)
+
 variable {V : Type uV} {C : Type uC}
 variable [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
 variable [CommRing C] [IsDedekindDomain C]
@@ -116,35 +129,6 @@ variable [Algebra V C] [Algebra.IsIntegral V C]
 variable [Module.IsTorsionFree V C] [Module.Finite V C]
 variable {K : Type uK} [Field K] [Algebra V K] [IsFractionRing V K]
 variable {L : Type uL} [Field L] [Algebra C L] [IsFractionRing C L]
-
-/-- A completed local factor is finite over the completed base DVR for the
-canonical coordinate algebra structure. -/
-theorem completedPrimeValuationSubringCompletionAlgebra_finite
-    (Q : (IsLocalRing.maximalIdeal V).primesOver C) :
-    let H := standardDVFCompletionCompleteDVF V K
-    let Vhat := H.valuationSubring
-    let A := completedPrimeValuationSubring (L := L) Q
-    let : Algebra V Vhat :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    letI : Algebra Vhat A :=
-      completedPrimeValuationSubringCompletionAlgebra
-        (V := V) (C := C) (K := K) (L := L) Q
-    Module.Finite Vhat A := by
-  intro H Vhat A₀ hVVhat
-  let p := IsLocalRing.maximalIdeal V
-  let A := fun Q' : p.primesOver C =>
-    completedPrimeValuationSubring (L := L) Q'
-  let U := Vhat ⊗[V] C
-  let : Algebra Vhat U := Algebra.TensorProduct.leftAlgebra
-  let : ∀ Q', Algebra Vhat (A Q') := fun Q' =>
-    completedPrimeValuationSubringCompletionAlgebra
-      (V := V) (C := C) (K := K) (L := L) Q'
-  let : Module.Finite Vhat U := Module.Finite.base_change V Vhat C
-  let E := completedDVRIntegralExtensionLocalFactorsCompletionAlgEquiv
-    (V := V) (C := C) (K := K) (L := L)
-  let f : U →ₐ[Vhat] A Q := (Pi.evalAlgHom Vhat A Q).comp E.toAlgHom
-  exact Module.Finite.of_surjective f.toLinearMap
-    ((Pi.evalRingHom A Q).surjective.comp E.surjective)
 
 section ChosenGenericComponent
 
@@ -182,17 +166,17 @@ theorem exists_completedChosenGenericComponent_completeDVF
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let m := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let : m.IsMaximal := completedGenericTensorChosenIdeal_isMaximal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let L₀ := GenericTensorFieldComponent m
     ∃ target : CompleteDVF.{_, 0} L₀,
       ∃ hExt : H.valuation.HasExtension target.valuation,
         let : H.valuation.HasExtension target.valuation := hExt
         Module.Finite Vhat target.valuationSubring ∧
           ramificationIndex H.toDVF target.toDVF =
-            Q.1.ramificationIdx V := by
+            Q.val.ramificationIdx V := by
   classical
   intro H Vhat Khat hVVhat hLocal hFlat hKKhat hVKhat hKsmul hVsmul
     hTowerK hTowerVhat hmax hres m hm L₀
@@ -203,9 +187,7 @@ theorem exists_completedChosenGenericComponent_completeDVF
   let : Module.Finite Vhat A :=
     completedPrimeValuationSubringCompletionAlgebra_finite
       (V := V) (C := C) (K := K) (L := L) Q
-  let : Algebra.IsIntegral Vhat A :=
-    completedPrimeValuationSubringCompletionAlgebra_isIntegral
-      (V := V) (C := C) (K := K) (L := L) Q
+  have : Algebra.IsIntegral Vhat A := Algebra.IsIntegral.of_finite Vhat A
   let F := FractionRing A
   let : IsAdicComplete (IsLocalRing.maximalIdeal A) A := by
     dsimp only [A, completedPrimeValuationSubring]
@@ -260,43 +242,12 @@ theorem exists_completedChosenGenericComponent_completeDVF
         ((IsScalarTower.algebraMap_apply Vhat Khat L₀ z).trans
           (congrArg (algebraMap Khat L₀) (hVhat_coe z)))
   let hExt : H.valuation.HasExtension target.valuation :=
-    valuation_hasExtension_of_local_valuationSubring_map
-      H target f hf_coe
+    hasExtension_of_local_valuationSubring_map H.valuation target.valuation f hf_coe
   refine ⟨target, hExt, ?_⟩
   intro hTargetExt
-  let rAlg : target.valuationSubring ≃ₐ[Vhat] A :=
-    AlgEquiv.ofRingEquiv (f := r)
-      (valuationRingEquiv_commutes_of_inverse_coe Khat L₀ A
-        H.toDVF target.toDVF r hf_coe)
-  have hFiniteTarget : Module.Finite Vhat target.valuationSubring :=
-    Module.Finite.equiv rAlg.symm.toLinearEquiv
-  refine ⟨hFiniteTarget, ?_⟩
-  have htransport :=
-    Ideal.ramificationIdx'_map_eq
-      H.maximalIdeal target.maximalIdeal rAlg
-  have hmap : Ideal.map rAlg target.maximalIdeal =
-      IsLocalRing.maximalIdeal A := by
-    exact IsLocalRing.map_ringEquiv_maximalIdeal rAlg.toRingEquiv
-  rw [hmap] at htransport
-  let : (IsLocalRing.maximalIdeal A).LiesOver H.maximalIdeal :=
-    Ideal.LiesOver.mk
-      (IsLocalRing.maximalIdeal_comap (algebraMap Vhat A)).symm
-  have hA :
-      H.maximalIdeal.ramificationIdx' (IsLocalRing.maximalIdeal A) =
-        (IsLocalRing.maximalIdeal A).ramificationIdx Vhat :=
-    Ideal.ramificationIdx'_eq_ramificationIdx
-      H.maximalIdeal (IsLocalRing.maximalIdeal A)
-        (IsDiscreteValuationRing.not_a_field Vhat)
-  change H.maximalIdeal.ramificationIdx' target.maximalIdeal =
-    Q.1.ramificationIdx V
-  calc
-    H.maximalIdeal.ramificationIdx' target.maximalIdeal =
-        H.maximalIdeal.ramificationIdx' (IsLocalRing.maximalIdeal A) :=
-      htransport.symm
-    _ = (IsLocalRing.maximalIdeal A).ramificationIdx Vhat := hA
-    _ = Q.1.ramificationIdx V := by
-      exact completedPrimeValuationSubring_ramificationIdx_eq
-        (V := V) (C := C) (K := K) (L := L) Q
+  obtain ⟨finite, idx⟩ := finite_and_index_of_ringEquiv H target r hf_coe
+  exact ⟨finite, idx.trans (completedPrimeValuationSubring_ramificationIdx_eq
+    (V := V) (C := C) (K := K) (L := L) Q)⟩
 
 end ChosenGenericComponent
 

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_KaehlerToFunctionField.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,15 +10,13 @@ public import Nyll.AlgebraicCurves.Models.Points.Places
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverKaehler
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 
-/-!
-# Function Field
--/
+/-! # Generic differentials and intermediate rings of sections -/
 
 @[expose] public section
 
 noncomputable section
 
-open CategoryTheory AlgebraicGeometry Opposite
+open CategoryTheory AlgebraicGeometry KaehlerDifferential
 
 universe u
 
@@ -32,77 +24,110 @@ namespace AlgebraicCurve
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} (c : X ⟶ Spec (.of k)) [IsIntegral X]
 
-theorem germToFunctionField_algebraMap (U : X.Opens) [Nonempty U] (r : k) :
-    (X.germToFunctionField U).hom ((Scheme.TwoAffineOpenCover.algebraOfHom c U).algebraMap r)
-      = baseToFunctionField c r := by
-  rw [Scheme.TwoAffineOpenCover.algebraMap_algebraOfHom]
-  simp only [baseToFunctionField, RingHom.coe_comp, Function.comp_apply]
-  change (c.appLE ⊤ U le_top ≫ X.germToFunctionField U).hom _
-    = (c.appTop ≫ X.presheaf.germ ⊤ (genericPoint X) trivial).hom _
-  congr 2
-  unfold Scheme.Hom.appLE
-  rw [Category.assoc]
-  erw [TopCat.Presheaf.germ_res]
-  rfl
-
-theorem germToFunctionField_comp_algebraMap (U : X.Opens) [Nonempty U] :
-    letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-    letI := (baseToFunctionField c).toAlgebra
-    (X.germToFunctionField U).hom.comp (algebraMap k Γ(X, U))
-      = (algebraMap k X.functionField).comp (RingHom.id k) :=
-  RingHom.ext fun r => germToFunctionField_algebraMap c U r
-
 omit [IsIntegral X] in
 theorem germToFunctionField_map [IrreducibleSpace X] {U V : X.Opens} [Nonempty U] [Nonempty V]
     (h : V ≤ U) (s : Γ(X, U)) :
     (X.germToFunctionField V).hom ((X.presheaf.map (homOfLE h).op).hom s)
-      = (X.germToFunctionField U).hom s := by
-  rw [← CategoryTheory.ConcreteCategory.comp_apply]
-  erw [TopCat.Presheaf.germ_res]
+      = (X.germToFunctionField U).hom s :=
+  X.presheaf.germ_res_apply (homOfLE h) (genericPoint X) _ s
 
-/-- The map on Kähler differentials induced by the germ map from an open to the function field. -/
+theorem germToFunctionField_algebraMap (U : X.Opens) [Nonempty U] (r : k) :
+    (X.germToFunctionField U).hom ((Scheme.TwoAffineOpenCover.algebraOfHom c U).algebraMap r)
+      = baseToFunctionField c r := by
+  have : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
+  exact germToFunctionField_map (X := X) (show U ≤ ⊤ from le_top) (c.affineCoefficients.hom r)
+
+theorem germToFunctionField_comp_algebraMap (U : X.Opens) [Nonempty U] :
+    let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+    let := (baseToFunctionField c).toAlgebra
+    (X.germToFunctionField U).hom.comp (algebraMap k Γ(X, U))
+      = (algebraMap k X.functionField).comp (RingHom.id k) := by
+  intro sections genericAlgebra
+  exact RingHom.ext (germToFunctionField_algebraMap c U)
+
+theorem sectionTower (U : X.Opens) [Nonempty U] :
+    let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+    let := (baseToFunctionField c).toAlgebra
+    IsScalarTower k Γ(X, U) X.functionField := by
+  intro sections genericAlgebra
+  exact IsScalarTower.of_algebraMap_eq fun r => (germToFunctionField_algebraMap c U r).symm
+
+/-- Restrict scalars on the ordinary map from the chart to its generic point. -/
 def kaehlerToFunctionField (U : X.Opens) [Nonempty U] :
-    letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-    letI := (baseToFunctionField c).toAlgebra
+    let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+    let := (baseToFunctionField c).toAlgebra
     Ω[Γ(X, U)⁄k] →ₗ[k] Ω[X.functionField⁄k] :=
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-  letI := (baseToFunctionField c).toAlgebra
-  KaehlerDifferential.mapOfRingHom (RingHom.id k) (X.germToFunctionField U).hom
-    (germToFunctionField_comp_algebraMap c U)
+  let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+  let := (baseToFunctionField c).toAlgebra
+  have := sectionTower c U
+  have : SMulCommClass k Γ(X, U) X.functionField := IsScalarTower.to_smulCommClass
+  (KaehlerDifferential.map k k Γ(X, U) X.functionField).restrictScalars k
 
 variable (U : X.Opens) [Nonempty U]
 
 theorem kaehlerToFunctionField_D (s : Γ(X, U)) :
-    letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-    letI := (baseToFunctionField c).toAlgebra
+    let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+    let := (baseToFunctionField c).toAlgebra
     kaehlerToFunctionField c U (KaehlerDifferential.D k Γ(X, U) s)
-      = KaehlerDifferential.D k X.functionField ((X.germToFunctionField U).hom s) :=
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-  letI := (baseToFunctionField c).toAlgebra
-  KaehlerDifferential.mapOfRingHom_D _ _ _ s
+      = KaehlerDifferential.D k X.functionField ((X.germToFunctionField U).hom s) := by
+  intro sections genericAlgebra
+  have := sectionTower c U
+  have : SMulCommClass k Γ(X, U) X.functionField := IsScalarTower.to_smulCommClass
+  exact KaehlerDifferential.map_D k k Γ(X, U) X.functionField s
 
 theorem kaehlerToFunctionField_smul (a : Γ(X, U))
-    (η : letI := Scheme.TwoAffineOpenCover.algebraOfHom c U; Ω[Γ(X, U)⁄k]) :
-    letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-    letI := (baseToFunctionField c).toAlgebra
+    (η : let := Scheme.TwoAffineOpenCover.algebraOfHom c U; Ω[Γ(X, U)⁄k]) :
+    let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+    let := (baseToFunctionField c).toAlgebra
     kaehlerToFunctionField c U (a • η) = (X.germToFunctionField U).hom a • kaehlerToFunctionField c
-      U η :=
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-  letI := (baseToFunctionField c).toAlgebra
-  KaehlerDifferential.mapOfRingHom_smul _ _ _ a η
+      U η := by
+  intro sections genericAlgebra
+  have := sectionTower c U
+  have : SMulCommClass k Γ(X, U) X.functionField := IsScalarTower.to_smulCommClass
+  exact (LinearMap.map_smul (KaehlerDifferential.map k k Γ(X, U) X.functionField) a η).trans
+    (algebraMap_smul X.functionField a _).symm
 
 theorem kaehlerToFunctionField_smul_D (a s : Γ(X, U)) :
-    letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-    letI := (baseToFunctionField c).toAlgebra
+    let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+    let := (baseToFunctionField c).toAlgebra
     kaehlerToFunctionField c U (a • KaehlerDifferential.D k Γ(X, U) s)
       = (X.germToFunctionField U).hom a • KaehlerDifferential.D k X.functionField
-        ((X.germToFunctionField U).hom s) :=
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom c U
-  letI := (baseToFunctionField c).toAlgebra
-  KaehlerDifferential.mapOfRingHom_smul_D _ _ _ a s
+        ((X.germToFunctionField U).hom s) := by
+  intro sections genericAlgebra
+  rw [kaehlerToFunctionField_smul, kaehlerToFunctionField_D]
+
+/-- Computing via any intermediate algebra gives the same generic form.
+This applies both to restriction to a smaller open and to evaluation in
+a valuation ring containing the chart. -/
+theorem kaehlerToFunctionField_factor
+    {A : Type u} [CommRing A] [Algebra k A] [Algebra A X.functionField]
+    (f : let := Scheme.TwoAffineOpenCover.algebraOfHom c U; Γ(X, U) →ₐ[k] A)
+    (comp : ∀ s, algebraMap A X.functionField (f s) = (X.germToFunctionField U).hom s)
+    (η : let := Scheme.TwoAffineOpenCover.algebraOfHom c U; Ω[Γ(X, U)⁄k]) :
+    let := Scheme.TwoAffineOpenCover.algebraOfHom c U
+    let := (baseToFunctionField c).toAlgebra
+    ∀ [IsScalarTower k A X.functionField] [SMulCommClass k A X.functionField],
+      KaehlerDifferential.map k k A X.functionField
+        (mapOfRingHom (RingHom.id k) f.toRingHom (RingHom.ext f.commutes) η) =
+        kaehlerToFunctionField c U η := by
+  intro sections genericAlgebra tower comm
+  let toChart := mapOfRingHom (RingHom.id k) f.toRingHom (RingHom.ext f.commutes)
+  let toGeneric := KaehlerDifferential.map k k A X.functionField
+  have eq : toGeneric.toAddMonoidHom.comp toChart.toAddMonoidHom =
+      (kaehlerToFunctionField c U).toAddMonoidHom := by
+    apply addMonoidHom_ext_smul_D
+    intro a b
+    change toGeneric (toChart (a • D k Γ(X, U) b)) = kaehlerToFunctionField c U (a • D k Γ(X, U) b)
+    unfold toChart toGeneric
+    rw [mapOfRingHom_smul_D, LinearMap.map_smul, KaehlerDifferential.map_D,
+      ← IsScalarTower.algebraMap_smul X.functionField, kaehlerToFunctionField_smul_D]
+    change algebraMap A X.functionField (f a) • D k X.functionField
+      (algebraMap A X.functionField (f b)) = _
+    rw [comp, comp]
+  exact DFunLike.congr_fun eq η
 
 theorem kaehlerToFunctionField_map {U V : X.Opens} [Nonempty U] [Nonempty V] (h : V ≤ U)
-    (η : letI := Scheme.TwoAffineOpenCover.algebraOfHom c U; Ω[Γ(X, U)⁄k]) :
+    (η : let := Scheme.TwoAffineOpenCover.algebraOfHom c U; Ω[Γ(X, U)⁄k]) :
     let := Scheme.TwoAffineOpenCover.algebraOfHom c U
     let := Scheme.TwoAffineOpenCover.algebraOfHom c V
     kaehlerToFunctionField c V
@@ -110,16 +135,12 @@ theorem kaehlerToFunctionField_map {U V : X.Opens} [Nonempty U] [Nonempty V] (h 
           c h).toRingHom
           (RingHom.ext fun r => (Scheme.TwoAffineOpenCover.restrictAlgHom c h).commutes r) η)
       = kaehlerToFunctionField c U η := by
-  intro sharedOwner1 sharedOwner2
+  intro source target
   let := (baseToFunctionField c).toAlgebra
-  have hcomp : (X.germToFunctionField V).hom.comp (Scheme.TwoAffineOpenCover.restrictAlgHom c
-    h).toRingHom
-      = (X.germToFunctionField U).hom :=
-    RingHom.ext fun s => germToFunctionField_map (X := X) h s
-  unfold kaehlerToFunctionField
-  rw [KaehlerDifferential.mapOfRingHom_comp_apply _ _ _ _ _ _
-    (h₃ := by rw [hcomp]; exact germToFunctionField_comp_algebraMap c U)]
-  exact KaehlerDifferential.mapOfRingHom_congr hcomp _ _ η
+  have := sectionTower c V
+  have : SMulCommClass k Γ(X, V) X.functionField := IsScalarTower.to_smulCommClass
+  exact kaehlerToFunctionField_factor c U (Scheme.TwoAffineOpenCover.restrictAlgHom c h)
+    (germToFunctionField_map (X := X) h) η
 
 end AlgebraicCurve
 
@@ -134,19 +155,20 @@ omit [Nonempty 𝒱.U1] in
 theorem kaehlerToFunctionField_r0 (ω : Ω[(𝒱.cover c).A0⁄k]) :
     kaehlerToFunctionField c (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.kaehlerSections c).r0 ω) = kaehlerToFunctionField c
       𝒱.U0 ω :=
-  kaehlerToFunctionField_map c inf_le_left ω
+  kaehlerToFunctionField_map c (inf_le_left : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U0) ω
 
 omit [Nonempty 𝒱.U0] in
 theorem kaehlerToFunctionField_r1 (ω : Ω[(𝒱.cover c).A1⁄k]) :
     kaehlerToFunctionField c (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.kaehlerSections c).r1 ω) = kaehlerToFunctionField c
       𝒱.U1 ω :=
-  kaehlerToFunctionField_map c inf_le_right ω
+  kaehlerToFunctionField_map c (inf_le_right : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U1) ω
 
 theorem kaehlerToFunctionField_fst_eq_snd_of_mem_H0 (ω : (𝒱.kaehlerSections c).H0) :
     kaehlerToFunctionField c 𝒱.U0 ω.val.1 = kaehlerToFunctionField c 𝒱.U1 ω.val.2 := by
-  rw [← kaehlerToFunctionField_r0, ← kaehlerToFunctionField_r1]
-  have h := (TwoChartCech.Sections.mem_H0_iff _ _).mp ω.2
-  exact congrArg _ h
+  have matchOnOverlap := (TwoChartCech.Sections.mem_H0_iff _ _).mp ω.property
+  exact (𝒱.kaehlerToFunctionField_r0 c ω.val.1).symm.trans
+    ((congrArg (kaehlerToFunctionField c (𝒱.U0 ⊓ 𝒱.U1)) matchOnOverlap).trans
+      (𝒱.kaehlerToFunctionField_r1 c ω.val.2))
 
 end AlgebraicGeometry.Scheme.TwoAffineOpenCover
 

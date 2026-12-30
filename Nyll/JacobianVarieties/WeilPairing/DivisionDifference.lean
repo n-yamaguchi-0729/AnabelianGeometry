@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -75,33 +74,27 @@ def divisionDifference
     (hDE' : ∀ v : Place K F, D v = 0 ∨ E' v = 0)
     (hratD : ∀ v ∈ D.support, v.IsRational)
     (hratE : ∀ v ∈ E.support, v.IsRational)
-    (hratE' : ∀ v ∈ E'.support, v.IsRational) : WeilDatum K F n where
-  D₁ := D
-  D₂ := E' - E
-  f₁ := f
-  f₂ := g' / g
-  f₁_ne_zero := hf
-  f₂_ne_zero := div_ne_zero hg' hg
-  ord_f₁ := hfdiv
-  ord_f₂ := fun v => by
-    rw [div_eq_mul_inv, v.ord_mul hg' (inv_ne_zero hg), v.ord_inv,
-      hg'div v, hgdiv v, Finsupp.sub_apply]
-    ring
-  disjoint := fun v => by
-    by_cases hD : D v = 0
-    · exact Or.inl hD
-    · exact Or.inr (by rw [Finsupp.sub_apply, (hDE' v).resolve_left hD,
-        (hDE v).resolve_left hD, sub_self])
-  rational := by
-    intro v hv
-    rcases hv with hD | hdiff
-    · exact hratD v (Finsupp.mem_support_iff.mpr hD)
-    · by_cases hE : E v = 0
-      · apply hratE' v
-        apply Finsupp.mem_support_iff.mpr
-        intro hE'
-        exact hdiff (by rw [Finsupp.sub_apply, hE', hE, sub_self])
-      · exact hratE v (Finsupp.mem_support_iff.mpr hE)
+    (hratE' : ∀ v ∈ E'.support, v.IsRational) : WeilDatum K F n :=
+  WeilDatum.ofOrders D (E' - E) f (g' / g) hf (div_ne_zero hg' hg) hfdiv
+    (fun v => by
+      rw [div_eq_mul_inv, v.ord_mul hg' (inv_ne_zero hg), v.ord_inv,
+        hg'div v, hgdiv v, sub_apply]
+      ring)
+    (fun v => by
+      by_cases hD : D v = 0
+      · exact Or.inl hD
+      · exact Or.inr (by rw [sub_apply, (hDE' v).resolve_left hD,
+          (hDE v).resolve_left hD, sub_self]))
+    (by
+      intro v hv
+      rcases hv with hD | hdiff
+      · exact hratD v (Finsupp.mem_support_iff.mpr hD)
+      · by_cases hE : E v = 0
+        · apply hratE' v
+          apply Finsupp.mem_support_iff.mpr
+          intro hE'
+          exact hdiff (by rw [sub_apply, hE', hE, sub_self])
+        · exact hratE v (Finsupp.mem_support_iff.mpr hE))
 
 /-- The quotient of the two explicit roots is the Weil pairing, with the
 same orientation as `f(E) / g(D)`. -/

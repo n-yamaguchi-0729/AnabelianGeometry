@@ -35,37 +35,37 @@ variable {k K L : Type*} [Field k] [Field K] [Field L]
     [FiniteDimensional K L]
 
 /-- The product of the actual completion unit groups in a finite fiber. -/
-abbrev FiberUnits (v : Place k K) := (u : v.fiberOver L) → u.1.adicCompletionˣ
+abbrev FiberUnits (v : Place k K) := (u : v.fiberOver L) → u.val.adicCompletionˣ
 
 /-- A fiber block is integral exactly when each of its completed components is integral. -/
 def fiberIntegralUnits (v : Place k K) : Subgroup (FiberUnits (L := L) v) where
-  carrier := {a | ∀ u, a u ∈ u.1.adicCompletionIntegers.units}
-  one_mem' u := (u.1.adicCompletionIntegers.units).one_mem
-  mul_mem' ha hb u := (u.1.adicCompletionIntegers.units).mul_mem (ha u) (hb u)
-  inv_mem' ha u := (u.1.adicCompletionIntegers.units).inv_mem (ha u)
+  carrier := {a | ∀ u, a u ∈ u.val.adicCompletionIntegers.units}
+  one_mem' u := (u.val.adicCompletionIntegers.units).one_mem
+  mul_mem' ha hb u := (u.val.adicCompletionIntegers.units).mul_mem (ha u) (hb u)
+  inv_mem' ha u := (u.val.adicCompletionIntegers.units).inv_mem (ha u)
 
 /-- Restrict an actual all-place idele to one finite fiber. -/
 def fiberProjection (v : Place k K) : IdeleGroup k L →* FiberUnits (L := L) v where
-  toFun a u := a u.1
+  toFun a u := a u.val
   map_one' := rfl
   map_mul' _ _ := rfl
 
 /-- Extend a finite fiber block by one at every other place. -/
 def fiberInclusion (v : Place k K) : FiberUnits (L := L) v →* IdeleGroup k L where
-  toFun a := ∏ u : v.fiberOver L, placeIdele u.1 (a u)
+  toFun a := ∏ u : v.fiberOver L, placeIdele u.val (a u)
   map_one' := by simp only [Pi.one_apply, map_one, Finset.prod_const_one]
   map_mul' a b := by
     simp only [Pi.mul_apply, map_mul, Finset.prod_mul_distrib]
 
 /-- Inclusion of a finite block recovers each of its actual local components. -/
 theorem component_fiberInclusion (v : Place k K) (a : FiberUnits (L := L) v)
-    (u : v.fiberOver L) : component u.1 (fiberInclusion (L := L) v a) = a u := by
+    (u : v.fiberOver L) : component u.val (fiberInclusion (L := L) v a) = a u := by
   classical
-  change component u.1 (∏ z : v.fiberOver L, placeIdele z.1 (a z)) = a u
+  change component u.val (∏ z : v.fiberOver L, placeIdele z.val (a z)) = a u
   rw [map_prod, Finset.prod_eq_single u]
-  · exact component_placeIdele_same u.1 (a u)
+  · exact component_placeIdele_same u.val (a u)
   · intro z _ hzu
-    apply component_placeIdele_of_ne z.1 u.1 (a z)
+    apply component_placeIdele_of_ne z.val u.val (a z)
     exact fun h => hzu (Subtype.ext h.symm)
   · exact fun h => (h (Finset.mem_univ u)).elim
 
@@ -74,12 +74,12 @@ theorem component_fiberInclusion_of_not_mem (v : Place k K)
     (a : FiberUnits (L := L) v) (u : Place k L) (hu : u ∉ v.fiberOver L) :
     component u (fiberInclusion (L := L) v a) = 1 := by
   classical
-  change component u (∏ z : v.fiberOver L, placeIdele z.1 (a z)) = 1
+  change component u (∏ z : v.fiberOver L, placeIdele z.val (a z)) = 1
   rw [map_prod]
   apply Finset.prod_eq_one
   intro z _
-  apply component_placeIdele_of_ne z.1 u (a z)
-  exact fun h => hu (h.symm ▸ z.2)
+  apply component_placeIdele_of_ne z.val u (a z)
+  exact fun h => hu (h.symm ▸ z.property)
 
 @[simp]
 theorem fiberProjection_fiberInclusion (v : Place k K) (a : FiberUnits (L := L) v) :
@@ -96,7 +96,7 @@ theorem fiberProjection_eventually_integral (a : IdeleGroup k L) :
     ∀ᶠ v : Place k K in Filter.cofinite,
       fiberProjection (L := L) v a ∈ fiberIntegralUnits (L := L) v := by
   have hbad : {u : Place k L | a u ∉ u.adicCompletionIntegers.units}.Finite :=
-    Filter.eventually_cofinite.mp a.2
+    Filter.eventually_cofinite.mp a.property
   have haway : ∀ᶠ v : Place k K in Filter.cofinite,
       v ∉ (fun u : Place k L => u.restrict K) ''
         {u : Place k L | a u ∉ u.adicCompletionIntegers.units} :=
@@ -104,7 +104,7 @@ theorem fiberProjection_eventually_integral (a : IdeleGroup k L) :
   apply haway.mono
   intro v hv u
   by_contra hu
-  exact hv ⟨u.1, hu, (Place.mem_fiberOver v).mp u.2⟩
+  exact hv ⟨u.val, hu, (Place.mem_fiberOver v).mp u.property⟩
 
 section SeparableGrouping
 
@@ -116,7 +116,7 @@ theorem ungroup_eventually_integral
     ∀ᶠ u : Place k L in Filter.cofinite,
       a (u.restrict K) ⟨u, Place.restrict_mem_fiberOver u⟩ ∈
         u.adicCompletionIntegers.units := by
-  have h := (tendsto_restrict_cofinite (k := k) (K := K) (L := L)).eventually a.2
+  have h := (tendsto_restrict_cofinite (k := k) (K := K) (L := L)).eventually a.property
   exact h.mono fun u hu => hu ⟨u, Place.restrict_mem_fiberOver u⟩
 
 /-- All-place ideles are exactly the restricted product of their actual finite fiber blocks. -/
@@ -140,7 +140,7 @@ def groupByPlace : IdeleGroup k L ≃*
 
 @[simp]
 theorem groupByPlace_apply (a : IdeleGroup k L) (v : Place k K) (u : v.fiberOver L) :
-    groupByPlace (k := k) (K := K) (L := L) a v u = a u.1 :=
+    groupByPlace (k := k) (K := K) (L := L) a v u = a u.val :=
   rfl
 
 end SeparableGrouping
@@ -154,7 +154,7 @@ def ideleToInduced (w : Place k L) :
       InducedModule (B := w.adicCompletionˣ) (decompositionGroup (K := K) w) where
   toFun a := ⟨fun σ => component w (SemilinearAut.ofAlgAut (σ.restrictScalars k) • a), by
     intro h σ
-    change component w ((SemilinearAut.ofAlgAut (h.1.restrictScalars k) *
+    change component w ((SemilinearAut.ofAlgAut (h.val.restrictScalars k) *
       SemilinearAut.ofAlgAut (σ.restrictScalars k)) • a) = _
     rw [mul_smul, decomposition_smul_component]⟩
   map_one' := by
@@ -214,11 +214,11 @@ theorem fiberToInduced_injective (w : Place k L) :
     Function.Injective (fiberToInduced (K := K) w) := by
   intro a b hab
   funext u
-  obtain ⟨τ, hτ⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq w u.1
-    ((Place.mem_fiberOver (w.restrict K)).mp u.2)
+  obtain ⟨τ, hτ⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq w u.val
+    ((Place.mem_fiberOver (w.restrict K)).mp u.property)
   have h := congrArg
     (fun f : InducedModule (B := w.adicCompletionˣ) (decompositionGroup (K := K) w) =>
-      f.1 τ⁻¹) hab
+      f.val τ⁻¹) hab
   change (placeCompletionUnitsEquiv (SemilinearAut.ofAlgAut (τ.restrictScalars k)) w).symm
       (fiberInclusion (L := L) (w.restrict K) a
         (SemilinearAut.ofAlgAut (τ.restrictScalars k) • w)) =
@@ -228,8 +228,8 @@ theorem fiberToInduced_injective (w : Place k L) :
   have h' := (placeCompletionUnitsEquiv
     (SemilinearAut.ofAlgAut (τ.restrictScalars k)) w).symm.injective h
   rw [hτ] at h'
-  change component u.1 (fiberInclusion (L := L) (w.restrict K) a) =
-    component u.1 (fiberInclusion (L := L) (w.restrict K) b) at h'
+  change component u.val (fiberInclusion (L := L) (w.restrict K) a) =
+    component u.val (fiberInclusion (L := L) (w.restrict K) b) at h'
   rwa [component_fiberInclusion, component_fiberInclusion] at h'
 
 /-- An equivariant function is realized by an actual idele supported on the finite place fiber. -/
@@ -239,14 +239,14 @@ theorem ideleToInduced_surjective (w : Place k L) :
   let S : (L ≃ₐ[K] L) →* SemilinearAut k L :=
     SemilinearAut.ofAlgAut.comp (AlgEquiv.restrictScalarsHom k)
   have hex (u : (w.restrict K).fiberOver L) :
-      ∃ σ : L ≃ₐ[K] L, (S σ)⁻¹ • w = u.1 := by
-    obtain ⟨τ, hτ⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq w u.1
-      ((Place.mem_fiberOver (w.restrict K)).mp u.2)
-    exact ⟨τ⁻¹, by simpa only [map_inv, inv_inv] using (show S τ • w = u.1 from hτ)⟩
+      ∃ σ : L ≃ₐ[K] L, (S σ)⁻¹ • w = u.val := by
+    obtain ⟨τ, hτ⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq w u.val
+      ((Place.mem_fiberOver (w.restrict K)).mp u.property)
+    exact ⟨τ⁻¹, by simpa only [map_inv, inv_inv] using (show S τ • w = u.val from hτ)⟩
   choose r hr using hex
   intro f
   let a : IdeleGroup k L :=
-    ∏ u : (w.restrict K).fiberOver L, (S (r u))⁻¹ • placeIdele w (f.1 (r u))
+    ∏ u : (w.restrict K).fiberOver L, (S (r u))⁻¹ • placeIdele w (f.val (r u))
   refine ⟨a, ?_⟩
   apply Subtype.ext
   funext σ
@@ -254,32 +254,32 @@ theorem ideleToInduced_surjective (w : Place k L) :
     ⟨(S σ)⁻¹ • w, (Place.mem_fiberOver (w.restrict K)).mpr
       (Place.restrict_ofAlgAut_smul σ.symm w)⟩
   change component w (semilinearHom (S σ)
-    (∏ u : (w.restrict K).fiberOver L, (S (r u))⁻¹ • placeIdele w (f.1 (r u)))) = f.1 σ
+    (∏ u : (w.restrict K).fiberOver L, (S (r u))⁻¹ • placeIdele w (f.val (r u)))) = f.val σ
   rw [map_prod, map_prod, Finset.prod_eq_single q]
   · let δ : decompositionGroup (K := K) w := ⟨σ * (r q)⁻¹, by
       change (S σ * (S (r q))⁻¹) • w = w
       rw [mul_smul, hr q]
       exact smul_inv_smul (S σ) w⟩
-    change component w (S σ • ((S (r q))⁻¹ • placeIdele w (f.1 (r q)))) = f.1 σ
+    change component w (S σ • ((S (r q))⁻¹ • placeIdele w (f.val (r q)))) = f.val σ
     rw [← mul_smul]
-    change component w (SemilinearAut.ofAlgAut (δ.1.restrictScalars k) •
-      placeIdele w (f.1 (r q))) = f.1 σ
+    change component w (SemilinearAut.ofAlgAut (δ.val.restrictScalars k) •
+      placeIdele w (f.val (r q))) = f.val σ
     rw [decomposition_smul_component, component_placeIdele_same]
-    have hf := f.2 δ (r q)
-    change f.1 ((σ * (r q)⁻¹) * r q) = δ • f.1 (r q) at hf
+    have hf := f.property δ (r q)
+    change f.val ((σ * (r q)⁻¹) * r q) = δ • f.val (r q) at hf
     simpa only [mul_assoc, inv_mul_cancel, mul_one] using hf.symm
   · intro u _ huq
     have hne : (S σ * (S (r u))⁻¹)⁻¹ • w ≠ w := by
       intro hh
       have hh' : S σ • ((S (r u))⁻¹ • w) = w :=
         by simpa only [mul_smul] using ((inv_smul_eq_iff).mp hh).symm
-      have heq : u.1 = q.1 := (hr u).symm.trans
+      have heq : u.val = q.val := (hr u).symm.trans
         ((smul_eq_iff_eq_inv_smul (S σ)).mp hh')
       exact huq (Subtype.ext heq)
-    change component w (S σ • ((S (r u))⁻¹ • placeIdele w (f.1 (r u)))) = 1
+    change component w (S σ • ((S (r u))⁻¹ • placeIdele w (f.val (r u)))) = 1
     rw [← mul_smul]
     change (placeCompletionUnitsEquiv (S σ * (S (r u))⁻¹)⁻¹ w).symm
-      (component ((S σ * (S (r u))⁻¹)⁻¹ • w) (placeIdele w (f.1 (r u)))) = 1
+      (component ((S σ * (S (r u))⁻¹)⁻¹ • w) (placeIdele w (f.val (r u)))) = 1
     rw [component_placeIdele_of_ne w _ _ hne, map_one]
   · exact fun h => (h (Finset.mem_univ q)).elim
 

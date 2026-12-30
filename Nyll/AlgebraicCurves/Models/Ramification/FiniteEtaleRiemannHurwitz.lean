@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingT
 public import Nyll.AlgebraicCurves.Models.Points.AlgEquivPointPlaceCompHomEqAlgAutSmulPointPlace
 public import Nyll.AlgebraicCurves.Models.Ramification.RamificationIndexPointPlaceEqOne
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.TwoMulGenusFFSubTwoEqSeparable
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Nyll.SchemeTheory.FunctionFields.Functoriality
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import Mathlib.RingTheory.RingHom.Unramified
@@ -31,7 +31,6 @@ noncomputable section
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open AlgebraicCurves.Models.Proofs
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
 open AlgebraicCurve
 open CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite.AlgebraicCurve
 
@@ -60,7 +59,7 @@ theorem ramificationIndexAlong_finiteEtaleFieldMap (w : Place K E) :
   have hφ : φ.toRingHom.IsIntegral := FFLeg.isIntegral_phi K M N d hd d.surjective
   let ξ := FFLeg.specializes_genericPoint K M N d d.surjective
   let g : M.C.functionField →+* N.C.functionField :=
-    (CurveModel.ModelIndepSol.FunctionFieldPull.pull d ξ).hom
+    (CurveModel.FunctionFieldPull.pull d ξ).hom
   have hg : Spec.map (CommRingCat.ofHom g) ≫ M.C.fromSpecStalk (genericPoint M.C) =
       N.C.fromSpecStalk (genericPoint N.C) ≫ d := by
     change Spec.map (M.C.presheaf.stalkSpecializes ξ ≫ d.stalkMap (genericPoint N.C)) ≫ _ = _
@@ -81,13 +80,6 @@ theorem ramificationIndexAlong_finiteEtaleFieldMap (w : Place K E) :
     N M φ hφ d hd hgen (N.pointEquivPlace.symm w) ⊤ trivial (by infer_instance)
   simpa only [N.pointEquivPlace.apply_symm_apply, finiteEtaleFieldMap, φ] using h
 
-private theorem stalkEqToHom_eq_specializes
-    (X : Scheme) {x y : X} (h : x = y) :
-    eqToHom (congrArg (fun z => X.presheaf.stalk z) h) =
-      X.presheaf.stalkSpecializes (specializes_of_eq h.symm) := by
-  subst y
-  simp only [eqToHom_refl, TopCat.Presheaf.stalkSpecializes_refl]
-
 omit [IsAlgClosed K] in
 /-- The extension induced by an actual finite étale morphism is separable,
 including in positive characteristic. -/
@@ -98,15 +90,11 @@ theorem isSeparable_finiteEtaleFieldMap :
   have : IsFiniteEtale d := {}
   have : Surjective d := IsFiniteEtale.surjective d
   let g : M.C.functionField →+* N.C.functionField :=
-    (CurveModel.ModelIndepSol.FunctionFieldPull.pull d
+    (CurveModel.FunctionFieldPull.pull d
       (FFLeg.specializes_genericPoint K M N d d.surjective)).hom
-  have hmap : g = d.functionFieldMap d.surjective.denseRange := by
-    unfold g CurveModel.ModelIndepSol.FunctionFieldPull.pull Scheme.Hom.functionFieldMap
-    rw [stalkEqToHom_eq_specializes M.C
-      (d.map_genericPoint_of_denseRange d.surjective.denseRange).symm]
   have hg : g.FormallyUnramified := by
-    rw [hmap]
-    unfold Scheme.Hom.functionFieldMap
+    change (d.denseFieldMap d.surjective.denseRange).FormallyUnramified
+    unfold Scheme.Hom.denseFieldMap AlgebraicGeometry.functionFieldMap
     rw [CommRingCat.hom_comp, RingHom.FormallyUnramified.respectsIso.cancel_left_isIso]
     exact FormallyUnramified.stalkMap d (genericPoint N.C)
   have hφ : (M.finiteEtaleFieldMap N d hd).toRingHom.FormallyUnramified := by
@@ -129,7 +117,7 @@ theorem two_mul_genus_sub_two_eq_finiteEtale :
   have : Algebra.EssFiniteType K F := by
     let : Algebra K M.C.functionField := (baseToFunctionField M.toBase).toAlgebra
     let e : F ≃ₐ[K] M.C.functionField :=
-      AlgEquiv.ofRingEquiv (f := M.ffEquiv) M.ffEquiv_algebraMap
+      AlgEquiv.ofCommutes (e := M.ffEquiv) M.ffEquiv_algebraMap
     exact (Algebra.EssFiniteType.iff_of_algEquiv e).mpr
       (IsCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one.SmoothModelFunctionField.stageA
         M.toBase).1

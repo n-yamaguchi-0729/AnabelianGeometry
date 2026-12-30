@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,7 +60,7 @@ private theorem abelianCechCocycle_kernel_zero
   have : Epi (abelianCechSecondRelationMap X.smallEtaleTopology hT f) :=
     abelianCechSecondRelationMap_epi X.smallEtaleTopology hT f
   apply (cancel_epi (abelianCechSecondRelationMap X.smallEtaleTopology hT f)).mp
-  rw [← Category.assoc, abelianCechSecondRelationMap_comp, hz, comp_zero]
+  rw [← Category.assoc, abelianCechSecondRelationMap, kernel.lift_ι, hz, comp_zero]
 
 /-- The actual edge cocycle descends through the original first
 relation epimorphism, by the original exact triangle relations. -/
@@ -127,7 +127,7 @@ theorem abelianCechBoundarySecondDifference_triangles :
     (abelianCechSecondRelationMap X.smallEtaleTopology hT f ≫
       abelianCechBoundarySecondDifference X hT f S hS z hz b hb) ≫ S.f = d₂ ≫ b := by
   rw [Category.assoc, abelianCechBoundarySecondDifference_comp,
-    ← Category.assoc, abelianCechSecondRelationMap_comp]
+    ← Category.assoc, abelianCechSecondRelationMap, kernel.lift_ι]
 
 /-- The actual second difference computes the original connecting
 homomorphism, with its original integer source and coefficient maps. -/

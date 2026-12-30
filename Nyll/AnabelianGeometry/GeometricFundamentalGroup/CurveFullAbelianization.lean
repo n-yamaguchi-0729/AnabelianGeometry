@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -88,8 +88,8 @@ theorem injective_abelianizationMap_of_curve_type
         continuous_toFun := continuous_of_discreteTopology
         continuous_invFun := continuous_of_discreteTopology }
     let eQ : (Q →ₜ* A) ≃ (Q →ₜ* B) :=
-      { toFun := fun χ => (E : A →ₜ* B).comp χ
-        invFun := fun χ => (E.symm : B →ₜ* A).comp χ
+      { toFun := fun χ => (ContinuousMonoidHom.ofClass E).comp χ
+        invFun := fun χ => (ContinuousMonoidHom.ofClass E.symm).comp χ
         left_inv := fun χ => ContinuousMonoidHom.ext fun g => E.symm_apply_apply (χ g)
         right_inv := fun χ => ContinuousMonoidHom.ext fun g => E.apply_symm_apply (χ g) }
     have h₁ := natCard_abelianCurve_rootsOfUnityCharacters M i x n

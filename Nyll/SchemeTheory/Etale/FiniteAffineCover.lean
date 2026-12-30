@@ -72,12 +72,7 @@ theorem exists_finite_affine_etale_refinement {X : Scheme.{u}} [CompactSpace X]
   let : IsZariskiLocalAtSource (show MorphismProperty Scheme.{u} from @Etale) :=
     HasRingHomProperty.instIsZariskiLocalAtSource
   refine ⟨𝒱, e, hfinite, he, inferInstance, 𝒱.cover.sigma.map_prop default, ?_⟩
-  constructor
-  intro x
-  obtain ⟨y, hy⟩ := 𝒱.covers x
-  refine ⟨Sigma.ι (fun i : 𝒱.I₀ => Spec (𝒱.X i)) (𝒱.idx x) y, ?_⟩
-  rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]
-  exact hy
+  exact ⟨fun x ↦ 𝒱.cover.sigma.covers x⟩
 
 /-- Over an affine base the finite refinement supplies a faithfully flat
 étale map on actual global section rings, ready for affine algebra descent. -/

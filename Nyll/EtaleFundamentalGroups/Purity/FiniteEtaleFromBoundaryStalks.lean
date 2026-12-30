@@ -9,7 +9,8 @@ module
 public import Nyll.SchemeTheory.FiniteEtale.Local.OfTargetLocalizations
 public import Nyll.SchemeTheory.LocalGeometry.EtaleStalkPrimeLocalization
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+import StacksFrontier.AlgebraicGeometry.Morphisms.Differentials.EtaleDescent
 
 /-!
 # Finite etaleness from the punctured locus and boundary stalks
@@ -37,23 +38,6 @@ universe u
 
 open AlgebraicGeometry
 
-/-- A bijective ring map is formally etale. -/
-lemma RingHom.FormallyEtale.of_bijective
-    {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
-    (hf : Function.Bijective f) : f.FormallyEtale := by
-  algebraize [f]
-  exact Algebra.FormallyEtale.of_equiv (AlgEquiv.ofBijective (Algebra.ofId R S) hf)
-
-/-- Formal etaleness of ring maps is invariant under isomorphisms of arrows. -/
-lemma RingHom.FormallyEtale.respectsIso :
-    RingHom.RespectsIso @RingHom.FormallyEtale := by
-  have hcomp : RingHom.StableUnderComposition @RingHom.FormallyEtale :=
-    by
-      intro R S T _ _ _ f g hf hg
-      exact RingHom.FormallyEtale.comp hf hg
-  exact hcomp.respectsIso
-    (fun e ↦ RingHom.FormallyEtale.of_bijective e.toRingHom e.bijective)
-
 /-- A locally finitely presented scheme morphism whose stalk maps are all
 formally etale is etale. -/
 theorem etale_of_stalkMap_formallyEtale
@@ -62,16 +46,19 @@ theorem etale_of_stalkMap_formallyEtale
     Etale f := by
   let P := stalkwise @RingHom.FormallyEtale
   let : P.RespectsIso :=
-    stalkwise_respectsIso RingHom.FormallyEtale.respectsIso
+    stalkwise_respectsIso AlgebraicGeometry.formallyEtale_respectsIso
   let : IsZariskiLocalAtTarget P :=
     stalkwiseIsZariskiLocalAtTarget_of_respectsIso
-      RingHom.FormallyEtale.respectsIso
+      AlgebraicGeometry.formallyEtale_respectsIso
   let : IsZariskiLocalAtSource P :=
     stalkwise_isZariskiLocalAtSource_of_respectsIso
-      RingHom.FormallyEtale.respectsIso
+      AlgebraicGeometry.formallyEtale_respectsIso
   refine ⟨fun {U} hU {V} hV hVU ↦ ?_⟩
-  apply ringHom_etale_of_formallyEtale_localizationsAtPrime_all_primeIdeals
-    (f.appLE U V hVU).hom (f.finitePresentation_appLE hU hV hVU)
+  let := (f.appLE U V hVU).hom.toAlgebra
+  let : Algebra.FinitePresentation Γ(X, U) Γ(Y, V) := f.finitePresentation_appLE hU hV hVU
+  change Algebra.Etale Γ(X, U) Γ(Y, V)
+  apply etale_of_formallyEtale_localizationsAtPrime_all_maximalIdeals
+    (R := Γ(X, U)) (S := Γ(Y, V))
   intro Q hQ
   have hres : P (f.resLE U V hVU) :=
     IsZariskiLocalAtSource.resLE hVU hstalk
@@ -86,18 +73,8 @@ theorem etale_of_stalkMap_formallyEtale
   change (Localization.localRingHom
     (Ideal.comap (f.appLE U V hVU).hom Q) Q
     (f.appLE U V hVU).hom rfl).FormallyEtale
-  exact (stalkwise_SpecMap_iff RingHom.FormallyEtale.respectsIso
-    (CommRingCat.ofHom (f.appLE U V hVU).hom)).mp hspec Q hQ
-
-/-- A finite morphism over a locally Noetherian target is finite etale if all
-of its stalk maps are formally etale. -/
-theorem isFiniteEtale_of_isFinite_of_stalkMap_formallyEtale
-    {Y X : Scheme.{u}} [IsLocallyNoetherian X]
-    (f : Y ⟶ X) [IsFinite f]
-    (hstalk : ∀ y : Y, (f.stalkMap y).hom.FormallyEtale) :
-    IsFiniteEtale f := by
-  let : Etale f := etale_of_stalkMap_formallyEtale f hstalk
-  exact ⟨⟩
+  exact (stalkwise_SpecMap_iff AlgebraicGeometry.formallyEtale_respectsIso
+    (CommRingCat.ofHom (f.appLE U V hVU).hom)).mp hspec Q hQ.isPrime
 
 /-- Boundary criterion for finite etaleness.  It is enough to know etaleness
 over an open set and formal etaleness of the original stalk maps over its
@@ -108,7 +85,7 @@ theorem isFiniteEtale_of_isFinite_of_restrict_etale_of_boundary_stalkMap_formall
     (hU : Etale (f ∣_ U))
     (hboundary : ∀ y : Y, f y ∉ U → (f.stalkMap y).hom.FormallyEtale) :
     IsFiniteEtale f := by
-  apply isFiniteEtale_of_isFinite_of_stalkMap_formallyEtale f
+  refine (isFiniteEtale_iff f).mpr ⟨inferInstance, etale_of_stalkMap_formallyEtale f ?_⟩
   intro y
   by_cases hy : f y ∈ U
   · let yU : f ⁻¹ᵁ U := ⟨y, hy⟩
@@ -117,7 +94,7 @@ theorem isFiniteEtale_of_isFinite_of_restrict_etale_of_boundary_stalkMap_formall
       change @Algebra.FormallyEtale _ _ _ _
         ((f ∣_ U).stalkMap yU).hom.toAlgebra
       exact (f ∣_ U).stalkMap_formallyEtale_of_etale yU
-    exact (RingHom.FormallyEtale.respectsIso.arrow_mk_iso_iff
+    exact (AlgebraicGeometry.formallyEtale_respectsIso.arrow_mk_iso_iff
       (morphismRestrictStalkMap f U yU)).mp hlocal
   · exact hboundary y hy
 

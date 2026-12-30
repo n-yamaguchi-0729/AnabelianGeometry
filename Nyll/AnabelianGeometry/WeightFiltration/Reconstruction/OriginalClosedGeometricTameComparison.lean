@@ -44,7 +44,7 @@ theorem exists_originalClosedGeometricTameEquiv_of_openComparison
       ∀ v : π₁ᵉᵗ(x), A (tameProjection d j x v) =
         tameProjection d j₀ y (fundamentalGroupHom J.hom x v) := by
   intro β Z V d j₀ j hj J hJ Ω x y
-  let : IsIntegral Z := isIntegral_pullback_Spec_field k c β
+  let : IsIntegral Z := isIntegral_pullback_Spec_field β
   let : IsIntegral V := originalGeometricOpen_isIntegral k κ c i
   let : IsOpenImmersion (coefficientModelMap β c i) :=
     originalGeometricOpen_isOpenImmersion k κ c i

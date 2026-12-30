@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.Models.Divisors.CartierPointSums
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivSum
 public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomPullbackKerPowInvModuleIso
@@ -22,8 +23,6 @@ universe u v
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits NeronModelInfra
 open AlgebraicCurves.Geometry.Schemes.Proofs
 open Scheme_Hom_nonempty_pullback_ker_pow_invModule_iso_of_isIso.AlgebraicGeometry.BCKerGlue
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_nonempty_pullback_foldr_twist_iso.AlgebraicGeometry.Scheme.IdealSheafData
 open scoped BigOperators
 
 namespace AlgebraicCurve.CurveModel
@@ -38,12 +37,12 @@ omit [IsAlgClosed K] in
 the product of the original point kernels. -/
 theorem prodKerGraph_comap_identity {n : ℕ}
     (p : Fin n → SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase) :
-    (prodKerGraph M.toBase (fun i => (p i).1) (fun i => (p i).2)).comap
+    (prodKerGraph M.toBase (fun i => (p i).val) (fun i => (p i).property)).comap
       (inv (pullback.fst M.toBase (𝟙 (Spec (CommRingCat.of K))))) =
-        ∏ i, (p i).1.ker := by
+        ∏ i, (p i).val.ker := by
   classical
   rw [prodKerGraph_eq_prod]
-  rw [comap_finset_prod]
+  rw [Stacks.IdealSheaf.comap_finset_prod]
   apply Finset.prod_congr rfl
   intro i hi
   apply ker_comap_eq_ker
@@ -54,14 +53,14 @@ theorem prodKerGraph_comap_identity {n : ℕ}
 exactly the finite sum of the corresponding places, including repetitions. -/
 theorem cartierModulus_relativePointSum {n : ℕ}
     (p : Fin n → SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase)
-    (hI : ((prodKerGraph M.toBase (fun i => (p i).1) (fun i => (p i).2)).comap
+    (hI : ((prodKerGraph M.toBase (fun i => (p i).val) (fun i => (p i).property)).comap
       (inv (pullback.fst M.toBase (𝟙 (Spec (CommRingCat.of K)))))).IsInvertible) :
     M.cartierModulus
-      ((prodKerGraph M.toBase (fun i => (p i).1) (fun i => (p i).2)).comap
+      ((prodKerGraph M.toBase (fun i => (p i).val) (fun i => (p i).property)).comap
         (inv (pullback.fst M.toBase (𝟙 (Spec (CommRingCat.of K)))))) hI =
       ∑ i, Finsupp.single (M.pointEquivPlace (p i)) 1 := by
   have he := M.prodKerGraph_comap_identity p
-  have hp : (∏ i, (p i).1.ker).IsInvertible := he ▸ hI
+  have hp : (∏ i, (p i).val.ker).IsInvertible := he ▸ hI
   have h := congrArg M.cartierIdealEquiv
     (show (⟨_, hI⟩ : {I : M.C.IdealSheafData // I.IsInvertible}) = ⟨_, hp⟩ from
       Subtype.ext he)

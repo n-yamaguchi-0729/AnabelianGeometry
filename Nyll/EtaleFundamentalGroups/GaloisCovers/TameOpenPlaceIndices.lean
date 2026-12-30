@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,6 +12,8 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverSeparability
 public import Nyll.AlgebraicCurves.Models.Divisors.StalkModulusComparison
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqRamificationIdxFiberCenter
 public import Mathlib.Algebra.CharP.Invertible
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppUniverseDescent
 
 /-!
 # Actual tame cover monodromy supplies the place indices
@@ -32,27 +34,51 @@ open CategoryTheory.PreGaloisCategory
 namespace EtaleFundamentalGroups
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 attribute [local instance] Place.instIsDedekindDomainIntegralClosureAt
 
-local instance modelOpenDominant {X U : Scheme} [IsIntegral X] [IsIntegral U]
-    (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=
-  ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
+/-- A compatible change of the base ring and ambient field preserves tameness
+at all maximal ideals of the integral closure. -/
+theorem coprime_normalization_ramificationIdx_of_compatible
+    {R R' S S' : Type*} [CommRing R] [CommRing R'] [CommRing S] [CommRing S']
+    [Algebra R S] [Algebra R' S']
+    (eR : R ≃+* R') (eS : S ≃+* S')
+    (h : (algebraMap R' S').comp eR.toRingHom = eS.toRingHom.comp (algebraMap R S))
+    (p : ℕ)
+    (htame : ∀ (q : Ideal (integralClosure R S)) [q.IsMaximal], p.Coprime (q.ramificationIdx R))
+    (q' : Ideal (integralClosure R' S')) [q'.IsMaximal] :
+    p.Coprime (q'.ramificationIdx R') := by
+  let e := Stacks.EppTheorem.integralClosureRingEquivOfSquare eR eS
+    (fun a ↦ (DFunLike.congr_fun h a).symm)
+  let q := q'.comap e.toRingHom
+  have : q.IsMaximal := Ideal.comap_isMaximal_of_surjective e.toRingHom e.surjective
+  have hcompat (a : R) : algebraMap R' (integralClosure R' S') (eR a) =
+      e (algebraMap R (integralClosure R S) a) :=
+    Subtype.ext (DFunLike.congr_fun h a)
+  have hq : q.map e.toRingHom = q' :=
+    Ideal.map_comap_of_surjective e.toRingHom e.surjective q'
+  have hidx : q.ramificationIdx R = (q.map e.toRingHom).ramificationIdx R' :=
+    Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map eR e hcompat q
+  rw [hq] at hidx
+  exact hidx ▸ htame q
 
-private theorem genericSource_open_eq_functionFieldMap
+/-- The generic field source of an open immersion induces its original
+function-field map. -/
+theorem genericSource_open_eq_functionFieldMap
     {X U : Scheme} [IsIntegral X] [IsIntegral U]
     (j : U ⟶ X) [IsOpenImmersion j] :
     let _ : IsDominant j :=
       ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
-    let _ : IsDominant (U.fromSpecStalk (genericPoint U)) := Tame.genericSourceDominant U
+    let _ : IsDominant (U.fromSpecStalk (genericPoint U)) :=
+      AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
     (genericFieldSourceRingEquiv (L := U.functionField)
       (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-      j.functionFieldMap j.denseRange := by
+      j.denseFieldMap j.denseRange := by
   intro domJ domSource
   have hcat : CommRingCat.ofHom
       (genericFieldSourceRingEquiv (L := U.functionField)
       (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-        CommRingCat.ofHom (j.functionFieldMap j.denseRange) := by
+        CommRingCat.ofHom (j.denseFieldMap j.denseRange) := by
     apply Spec.map_injective
     apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
     exact (genericFieldSourceIso_hom_fromSpecStalk
@@ -95,6 +121,7 @@ theorem ramificationIndexAlong_coprime_of_isTame
   let x := M.placeEquiv.symm v
   have hv : M.placeOfPoint x = v := M.placeEquiv.apply_symm_apply v
   have hx : x.val ∉ Set.range j := hw
+  have : IsDominant j := ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
   let A := M.C.presheaf.stalk x.val
   let : Algebra A X.functionField :=
     genericFieldSourceStalkAlgebra (L := X.functionField)
@@ -103,26 +130,15 @@ theorem ramificationIndexAlong_coprime_of_isTame
     ((algebraMap X.functionField W.left.functionField).comp
       (algebraMap A X.functionField)).toAlgebra
   have ht : ∀ (q : Ideal (integralClosure A W.left.functionField)) [q.IsMaximal],
-      p.Coprime ((IsLocalRing.maximalIdeal A).ramificationIdx' q) :=
+      p.Coprime (q.ramificationIdx A) :=
     Tame.connected_original_boundary_ramification_coprime_of_isTame
       M.toBase j W htame x.val x.property hx p
   let eR := M.stalkValuationEquiv x
   let eY := N.ffEquiv.trans k.functionFieldRingEquivOfIsOpenImmersion
   have hfield (a : F) :
       algebraMap X.functionField W.left.functionField
-          ((M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion) a) = eY (φ a) := by
-    let hj : DenseRange j := j.denseRange
-    let hk : DenseRange k := k.denseRange
-    let hf : DenseRange W.hom := finiteEtale_hom_denseRange_of_isConnected W
-    have hcomp : (k.functionFieldMap hk).comp (d.functionFieldMap hsurj.denseRange) =
-        (W.hom.functionFieldMap hf).comp (j.functionFieldMap hj) := by
-      rw [functionFieldMap_comp_of_dense d hsurj.denseRange k hk,
-        functionFieldMap_comp_of_dense (X := M.C) (Y := X) (Z := W.left) j hj W.hom hf]
-      congr 1
-    change W.hom.functionFieldMap hf (j.functionFieldMap hj (M.ffEquiv a)) =
-      k.functionFieldMap hk (N.ffEquiv (φ a))
-    rw [finiteCurveFieldMap_eq_actual_functionFieldMap M N d hd hsurj a]
-    exact (DFunLike.congr_fun hcomp (M.ffEquiv a)).symm
+          ((M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion) a) = eY (φ a) :=
+    openCover_fieldMap_commutes M N j W d hd hsurj k hsquare a
   have hcompat :
       (algebraMap (M.placeOfPoint x).toValuationSubring E).comp eR.toRingHom =
         eY.symm.toRingHom.comp (algebraMap A W.left.functionField) := by
@@ -145,7 +161,7 @@ theorem ramificationIndexAlong_coprime_of_isTame
   have hrestrict : w.restrict F = M.placeOfPoint x := hv.symm
   let q := Place.fiberCenter E (M.placeOfPoint x) hrestrict
   have : q.asIdeal.IsMaximal := q.isMaximal
-  have hcop := coprime_normalization_ramification_of_compatible
+  have hcop := coprime_normalization_ramificationIdx_of_compatible
     eR eY.symm hcompat p ht q.asIdeal
   change p.Coprime (w.ramificationIndex F)
   rw [Place.ramificationIndex_eq_ramificationIdx_fiberCenter (M.placeOfPoint x) hrestrict]

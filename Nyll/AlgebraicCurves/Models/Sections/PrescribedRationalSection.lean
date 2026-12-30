@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -32,29 +31,6 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-private theorem transportedPlace_stalkRange
-    {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
-    (M : CurveModel K F)
-    (π : letI := M.functionFieldAlgebra; Place K F ≃ Place K M.C.functionField)
-    (hπ : letI := M.functionFieldAlgebra
-      ∀ w : Place K F, ((π w).toValuationSubring : Set M.C.functionField) =
-        M.ffAlgEquiv '' (w.toValuationSubring : Set F)) (x : closedPoints M.C) :
-    let := M.functionFieldAlgebra
-    (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField).range =
-      (π (M.placeOfPoint x)).toValuationSubring.toSubring := by
-  intro sharedOwner1
-  apply SetLike.coe_injective
-  change Set.range (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField) =
-    ((π (M.placeOfPoint x)).toValuationSubring : Set M.C.functionField)
-  have he : ((M.placeOfPoint x).toValuationSubring : Set F) =
-      M.ffEquiv.symm '' Set.range (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField) := by
-    rw [← Set.range_comp]
-    exact (congrArg (fun S : Subring F => (S : Set F)) (M.range_stalk_eq x)).symm
-  have h := hπ (M.placeOfPoint x)
-  rw [he, Set.image_image] at h
-  simpa only [Function.comp_def, M.ffAlgEquiv_apply, RingEquiv.apply_symm_apply,
-    Set.image_id'] using h.symm
-
 /-- A nonzero rational function with the actual Cartier pole bound lifts to an
 actual global inverse-ideal section. Every affine frame computes the prescribed function. -/
 theorem exists_section_of_cartier_pole_bound
@@ -63,11 +39,11 @@ theorem exists_section_of_cartier_pole_bound
     (f : F) (hf : f ≠ 0)
     (hpole : ∀ w : Place K F, 0 ≤ w.ord f + (M.cartierModulus J hJ w : ℤ)) :
     ∃ s : 𝟙_ M.C.Modules ⟶ J.invModule, s ≠ 0 ∧
-      ∀ (U : M.C.affineOpens) [Nonempty U.1]
-        (τ : J.invModule.restrict U.1.ι ≅ 𝟙_ (U.1 : Scheme.{u}).Modules),
-        f = M.ffEquiv.symm (M.C.germToFunctionField U.1 (coeff s U.1 τ.hom)) /
-          M.ffEquiv.symm (M.C.germToFunctionField U.1
-            (coeff J.invModuleSection U.1 τ.hom)) := by
+      ∀ (U : M.C.affineOpens) [Nonempty U.val]
+        (τ : J.invModule.restrict U.val.ι ≅ 𝟙_ (U.val : Scheme.{u}).Modules),
+        f = M.ffEquiv.symm (M.C.germToFunctionField U.val (coeff s U.val τ.hom)) /
+          M.ffEquiv.symm (M.C.germToFunctionField U.val
+            (coeff J.invModuleSection U.val τ.hom)) := by
   classical
   let := M.functionFieldAlgebra
   obtain ⟨E, φ, ⟨hnat, hsmul, hinj, hrange, _horder⟩, hc₀, hpin⟩ :=
@@ -80,21 +56,21 @@ theorem exists_section_of_cartier_pole_bound
       E (π w) + (π w).ord c₀ = (M.cartierModulus J hJ w : ℤ) := by
     let x := M.placeEquiv.symm w
     have hwx : M.placeOfPoint x = w := M.placeEquiv.apply_symm_apply w
-    have hr : (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField).range =
+    have hr : (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField).range =
         (π w).toValuationSubring.toSubring := by
       rw [← hwx]
       exact transportedPlace_stalkRange M π hπrange x
-    obtain ⟨U, r, hxr, g, _hg, hJg⟩ := hJ x.1
+    obtain ⟨U, r, hxr, g, _hg, hJg⟩ := hJ x.val
     let V : M.C.affineOpens := M.C.affineBasicOpen r
-    have hVx : x.1 ∈ V.1 := hxr
-    let : Nonempty V.1 := ⟨⟨x.1, hVx⟩⟩
-    have hcE := hpin V.1 V.2 g x.1 hVx x.property hJg (π w) hr
-    have hgord : (π w).ord (algebraMap Γ(M.C, V.1) M.C.functionField g) =
-        w.ord (M.ffEquiv.symm (M.C.germToFunctionField V.1 g)) := by
-      change (π w).ord (M.C.germToFunctionField V.1 g) = _
+    have hVx : x.val ∈ V.val := hxr
+    let : Nonempty V.val := ⟨⟨x.val, hVx⟩⟩
+    have hcE := hpin V.val V.property g x.val hVx x.property hJg (π w) hr
+    have hgord : (π w).ord (algebraMap Γ(M.C, V.val) M.C.functionField g) =
+        w.ord (M.ffEquiv.symm (M.C.germToFunctionField V.val g)) := by
+      change (π w).ord (M.C.germToFunctionField V.val g) = _
       simpa only [M.ffAlgEquiv_apply, RingEquiv.apply_symm_apply] using
-        hπord w (M.ffEquiv.symm (M.C.germToFunctionField V.1 g))
-    have ho := M.ord_affineGenerator J hJ V.1 V.2 g hJg x hVx
+        hπord w (M.ffEquiv.symm (M.C.germToFunctionField V.val g))
+    have ho := M.ord_affineGenerator J hJ V.val V.property g hJg x hVx
     rw [hwx] at ho
     exact hcE.trans (hgord.trans ho)
   have hf' : M.ffEquiv f ≠ 0 := fun h => hf
@@ -129,8 +105,8 @@ theorem exists_section_of_cartier_pole_bound
     (congrArg (· / c₀) hs).trans (mul_div_cancel_right₀ _ hc)
   have hr := Scheme.Modules.presentation_ratio_eq_coeff_ratio J.invModule φ hnat hsmul hinj
     s J.invModuleSection U τ
-  have he : M.ffEquiv f = M.C.germToFunctionField U.1 (coeff s U.1 τ.hom) /
-      M.C.germToFunctionField U.1 (coeff J.invModuleSection U.1 τ.hom) := hq.symm.trans hr
+  have he : M.ffEquiv f = M.C.germToFunctionField U.val (coeff s U.val τ.hom) /
+      M.C.germToFunctionField U.val (coeff J.invModuleSection U.val τ.hom) := hq.symm.trans hr
   exact (M.ffEquiv.symm_apply_apply f).symm.trans
     ((congrArg M.ffEquiv.symm he).trans (map_div₀ M.ffEquiv.symm _ _))
 

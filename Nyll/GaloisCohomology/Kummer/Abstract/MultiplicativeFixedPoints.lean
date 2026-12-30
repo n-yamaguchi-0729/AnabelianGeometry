@@ -30,8 +30,8 @@ variable (G : Type u) (M : Type v) [Group G] [TopologicalSpace G]
 def multiplicativeFixedPointsEquiv (H : ClosedSubgroup G) :
     Additive (FixedPoints.subgroup H.toSubgroup M) ≃+
       ambientFixedAddSubgroup (Rep.ofMulDistribMulAction G M) H where
-  toFun x := ⟨Additive.ofMul x.toMul.1, x.toMul.2⟩
-  invFun x := Additive.ofMul ⟨x.1.toMul, x.2⟩
+  toFun x := ⟨Additive.ofMul x.toMul.val, x.toMul.property⟩
+  invFun x := Additive.ofMul ⟨x.val.toMul, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

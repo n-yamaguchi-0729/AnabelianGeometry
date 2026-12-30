@@ -1,18 +1,16 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleCohomology.Classical.Adic
 public import Nyll.EtaleCohomology.Classical.ConstantCoefficientUnit
 public import Nyll.EtaleCohomology.Classical.ConstantCoefficientsComparison
 public import Nyll.EtaleCohomology.Classical.ConstantH0Comparison
 public import Nyll.EtaleCohomology.Classical.CupProduct
 public import Nyll.EtaleCohomology.Classical.Etale
-public import Nyll.EtaleCohomology.Classical.FiniteLevelCup
 public import Nyll.EtaleCohomology.Classical.ModuleCohomology
 public import Nyll.EtaleCohomology.Classical.ModuleExtCohomology
 public import Nyll.EtaleCohomology.Classical.SheafH0TerminalTransport
@@ -157,16 +155,5 @@ theorem etaleCohomologyCupUnit_constantH0 :
     _ = δT.hom (ηM (1 : R)) :=
       congrArg (δ.hom.hom.app (op T)) (etaleCohomologyCupUnit_sections X R hT)
     _ = ηA (1 : R) := ConcreteCategory.congr_hom hη (1 : R)
-
-namespace Classical
-
-/-- The original finite-level cup unit is one under the original
-constant-coefficient H⁰ equivalence. -/
-theorem finiteLevelCupUnit_constantH0 (ℓ n : ℕ) :
-    constantH0Equiv X (ellPowerCoefficients ℓ n) (finiteLevelCupUnit X ℓ n) =
-      (1 : ULift.{u} (ZMod (ℓ ^ (n + 1)))) :=
-  etaleCohomologyCupUnit_constantH0 X (ULift.{u} (ZMod (ℓ ^ (n + 1))))
-
-end Classical
 
 end EtaleCohomology

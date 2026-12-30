@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ theorem exists_continuous_factor_of_surjective
       exact ⟨QuotientGroup.mk' N g, rfl⟩
   let e := ContinuousMulEquiv.ofBijectiveCompactToT2 f.toMonoidHom f.continuous_toFun hf
   let χq := QuotientGroup.liftₜ N χ hχ
-  refine ⟨χq.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm), ?_⟩
+  refine ⟨χq.comp (ContinuousMonoidHom.ofClass e.symm), ?_⟩
   apply ContinuousMonoidHom.ext
   intro g
   change χq (e.symm (q g)) = χ g
@@ -79,7 +79,7 @@ def boundaryWildGeometricProjection : (π).toMonoidHom.ker →ₜ* (πt).toMonoi
         map_mul' := fun d e => Subtype.ext
           (map_mul (boundaryWildProjection k F Ω c j p) d.val e.val) }
     continuous_toFun := ((boundaryWildProjection k F Ω c j p).continuous_toFun.comp
-      continuous_subtype_val).subtype_mk _ }
+      continuous_subtypeVal).subtype_mk _ }
 
 /-- The geometric map keeps the original quotient representative. -/
 @[simp] theorem boundaryWildGeometricProjection_apply (d : (π).toMonoidHom.ker) :

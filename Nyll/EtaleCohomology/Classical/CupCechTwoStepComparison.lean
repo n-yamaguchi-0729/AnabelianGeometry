@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -105,14 +105,14 @@ theorem moduleCechSecondIntegerKernelMap_triangles :
         (freeCechTriangleBoundaryNat (yoneda.map f)) ≫
           freeModuleSheafIntegerMap X R (cechEdgeFunctor (yoneda.map f)) := by
       rw [Category.assoc, moduleCechSecondIntegerKernelMap_comp, ← Category.assoc,
-        abelianCechSecondRelationMap_comp]
+        abelianCechSecondRelationMap, kernel.lift_ι]
     _ = freeModuleSheafIntegerMap X R (cechTriangleFunctor (yoneda.map f)) ≫
         coefficients.map
           ((presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
           (freeModuleCechTriangleBoundaryNat R (yoneda.map f))) :=
       freeModuleSheafIntegerMap_triangleBoundary X (yoneda.map f) R
     _ = _ := by
-      rw [Category.assoc, ← Functor.map_comp, moduleCechSecondRelationMap_comp]
+      rw [Category.assoc, ← Functor.map_comp, moduleCechSecondRelationMap, kernel.lift_ι]
 
 /-- The two actual connecting classes have the original integer
 source under the exact coefficient-forgetting functor. -/

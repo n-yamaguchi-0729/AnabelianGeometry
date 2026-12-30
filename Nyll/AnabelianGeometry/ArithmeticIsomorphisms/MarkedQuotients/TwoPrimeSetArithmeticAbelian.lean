@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,11 +64,11 @@ def abelianGeometricKernelEquiv :
   have hQ : HasOpenNormalBasisInClass (sigmaGroup sigma') (Quotient (G := D) sigma sigma') :=
     (quotient_hasOpenNormalBasisInClass (G := D) sigma sigma').mono (fun {_} _ h => h.2)
   have hA := hQ.of_surjective (sigmaGroup_formation sigma')
-    ((TopologicalAbelianization.mkₜ E).comp (ContinuousMonoidHom.toContinuousMonoidHom e))
+    ((TopologicalAbelianization.mkₜ E).comp (ContinuousMonoidHom.ofClass e))
     ((TopologicalAbelianization.surjective_mk E).comp e.surjective)
   let f := AbelianProSigmaQuotient.lift sigma' s hA
   let g := TopologicalAbelianization.lift
-    (r.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm))
+    (r.comp (ContinuousMonoidHom.ofClass e.symm))
   have hf (d : D) : f (AbelianProSigmaQuotient.mk sigma' D d) =
       TopologicalAbelianization.mk E (k d) := rfl
   have hg (d : D) : g (TopologicalAbelianization.mk E (k d)) =

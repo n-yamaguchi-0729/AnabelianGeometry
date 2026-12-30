@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,6 +12,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.PointedCoverArithmeticGeom
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverSquareBoundary
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.RelativeResidueCharZeroOpenCovers
+import Nyll.AnabelianGeometry.WeightFiltration.FirstStageClosedPrimeToComparison
 
 /-! # Residue-characteristic-zero abelian comparison on the original first-stage cover -/
 
@@ -25,19 +26,6 @@ open CategoryTheory.PreGaloisCategory ProCGroups ProCGroups.Abelian
 namespace AnabelianGeometry.WeightFiltration
 
 open EtaleFundamentalGroups
-
-private theorem relative_open_fibre_integral
-    {C U B : Scheme} (c : C ⟶ B) [GeometricallyIntegral c]
-    (i : U ⟶ C) [IsOpenImmersion i] {K : Type} [Field K] (b : Spec (.of K) ⟶ B)
-    [Nonempty (pullback b (i ≫ c) : Scheme)] :
-    IsIntegral (pullback b (i ≫ c) : Scheme) := by
-  let m := coefficientModelMap b c i
-  have h := coefficientBaseChange_isPullback b c i
-  let : IsIntegral (pullback b c : Scheme) :=
-    GeometricallyIntegral.isIntegral_of_subsingleton (pullback.fst b c)
-  let : IsOpenImmersion m :=
-    MorphismProperty.of_isPullback (P := @IsOpenImmersion) h.flip inferInstance
-  exact isIntegral_of_isOpenImmersion m
 
 /-- Both actual fibres of a compactified first-stage cover agree with
 the relative cover on abelian pro-Sigma quotients. -/

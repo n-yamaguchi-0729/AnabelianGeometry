@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.CyclotomicBoundaryKernel
 public import Nyll.AnabelianGeometry.CuspidalInertia.PrimeToRootsOpenBoundary
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 
 /-!
 # Intrinsic recognition of the actual boundary weight subgroup
@@ -98,7 +98,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -128,7 +128,7 @@ theorem compactification_kernel_eq_openCyclotomicSpan
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase] :
     let : IsIntegral (pullback c (specMap k K)) :=
-      isIntegral_pullback_Spec_field k c (specMap k K)
+      isIntegral_pullback_Spec_field (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) :=
       IsIntegral.of_isIso (pullbackSymmetry c (specMap k K)).hom
     let J := EtaleFundamentalGroups.coefficientModelMap (specMap k K) c i
@@ -158,7 +158,7 @@ theorem compactification_kernel_eq_openCyclotomicSpan
       exists_arithmetic_boundary_Galois_sequence
         k K c i M eC heC j hj hproj hbase hfield Q ε D hD
     let b := boundaryInertiaMap M j hj hfield Q
-    let τ := (ContinuousMonoidHom.toContinuousMonoidHom E).comp q
+    let τ := (ContinuousMonoidHom.ofClass E).comp q
     have hτker : τ.toMonoidHom.ker = q.toMonoidHom.ker :=
       MonoidHom.ker_comp_of_injective q.toMonoidHom E.toMonoidHom E.injective
     have hsingle (p : S) (t : R) :
@@ -276,7 +276,7 @@ theorem curveModel_kernel_eq_openCyclotomicSpan
   intro η xi
   let := Fintype.ofFinite (M.openBoundaryPlaces j)
   have : IsIntegral (pullback c (specMap k K)) :=
-    isIntegral_pullback_Spec_field k c (specMap k K)
+    isIntegral_pullback_Spec_field (specMap k K)
   have : IsIntegral (pullback (specMap k K) c) :=
     IsIntegral.of_isIso (pullbackSymmetry c (specMap k K)).hom
   let J := EtaleFundamentalGroups.coefficientModelMap (specMap k K) c i
@@ -287,7 +287,7 @@ theorem curveModel_kernel_eq_openCyclotomicSpan
     (compactificationAbelianizationMap j xi).toMonoidHom.ker =
         (boundaryInertiaMap M j hj hfield Q).toMonoidHom.range :=
       (boundaryInertiaMap_range M j hj hfield Q).symm
-    _ = ((ContinuousMonoidHom.toContinuousMonoidHom E).comp q).toMonoidHom.ker := hbrange
+    _ = ((ContinuousMonoidHom.ofClass E).comp q).toMonoidHom.ker := hbrange
     _ = q.toMonoidHom.ker :=
       MonoidHom.ker_comp_of_injective q.toMonoidHom E.toMonoidHom E.injective
     _ = _ := compactification_kernel_eq_openCyclotomicSpan

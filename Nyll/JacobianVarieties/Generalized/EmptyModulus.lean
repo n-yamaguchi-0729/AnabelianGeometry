@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -87,7 +86,7 @@ local instance empty_baseChange {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of
 def ofLineBundle {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
     (M : RelPicard.Unrigidified.LineBundle c t) :
     RigidifiedLineBundle (modulusBaseChange c i t) :=
-  rigidify (modulusBaseChange c i t) M.1 M.2
+  rigidify (modulusBaseChange c i t) M.val M.property
 
 /-- Any supplied empty-modulus rigidification is compatibly isomorphic to the canonical one. -/
 def ofLineBundleIso {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
@@ -126,20 +125,20 @@ def baseTwistPullbackIso {T T' : Scheme.{u}}
     {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
     (s : NeronModelInfra.SchemeHomOver t' t)
     (M N : RelPicard.Unrigidified.LineBundle c t) (Q : T.Modules)
-    (e : N.1 ≅ (Scheme.Modules.pullback (pullback.snd c t)).obj Q ⊗ M.1)
-    (v : (Scheme.Modules.pullback s.1).obj Q ≅ 𝟙_ T'.Modules) :
-    (RelPicard.Unrigidified.pullbackAlong s N).1 ≅
-      (RelPicard.Unrigidified.pullbackAlong s M).1 :=
+    (e : N.val ≅ (Scheme.Modules.pullback (pullback.snd c t)).obj Q ⊗ M.val)
+    (v : (Scheme.Modules.pullback s.val).obj Q ≅ 𝟙_ T'.Modules) :
+    (RelPicard.Unrigidified.pullbackAlong s N).val ≅
+      (RelPicard.Unrigidified.pullbackAlong s M).val :=
   (Scheme.Modules.pullback (RelPicard.baseChangeSnd c s)).mapIso e ≪≫
     Scheme.Modules.pullbackTensorObjIso (RelPicard.baseChangeSnd c s)
-      ((Scheme.Modules.pullback (pullback.snd c t)).obj Q) M.1 ≪≫
+      ((Scheme.Modules.pullback (pullback.snd c t)).obj Q) M.val ≪≫
     (((Scheme.Modules.pullbackComp (RelPicard.baseChangeSnd c s) (pullback.snd c t)).app Q ≪≫
       (Scheme.Modules.pullbackCongr (RelPicard.baseChangeSnd_snd s)).app Q ≪≫
-      ((Scheme.Modules.pullbackComp (pullback.snd c t') s.1).app Q).symm ≪≫
+      ((Scheme.Modules.pullbackComp (pullback.snd c t') s.val).app Q).symm ≪≫
       (Scheme.Modules.pullback (pullback.snd c t')).mapIso v ≪≫
       Scheme.Modules.pullbackTensorUnitObjIso (pullback.snd c t')) ⊗ᵢ
         CategoryTheory.Iso.refl
-          ((Scheme.Modules.pullback (RelPicard.baseChangeSnd c s)).obj M.1)) ≪≫
-    λ_ ((Scheme.Modules.pullback (RelPicard.baseChangeSnd c s)).obj M.1)
+          ((Scheme.Modules.pullback (RelPicard.baseChangeSnd c s)).obj M.val)) ≪≫
+    λ_ ((Scheme.Modules.pullback (RelPicard.baseChangeSnd c s)).obj M.val)
 
 end AlgebraicGeometry.GeneralizedJacobian

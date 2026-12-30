@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
+
 public import Nyll.EtaleCohomology.Classical.InjectiveResolution
 public import Nyll.SchemeTheory.HomologicalAlgebra.InjectiveResolutionMap
 public import Nyll.SchemeTheory.HomologicalAlgebra.MapExtendUpNat
@@ -42,6 +44,8 @@ objectwise comparison with `Functor.rightDerived` of actual global sections.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe uC vC uD vD u
@@ -51,19 +55,23 @@ open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
 
-/-- Actual global sections commute with zero extension of a nonnegative
-complex. The comparison is an explicit chain isomorphism in the original
-coefficient universe. -/
-def etaleGlobalSectionsExtendIso (X : Scheme.{u})
-    (K : CochainComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) ℕ) :
-    (((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj
-      (op (⊤_ X.Etale))).mapHomologicalComplex
-      (ComplexShape.up ℤ)).obj (K.extend ComplexShape.embeddingUpNat) ≅
-      ((((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj
-        (op (⊤_ X.Etale))).mapHomologicalComplex (ComplexShape.up ℕ)).obj K).extend
-          ComplexShape.embeddingUpNat :=
-  Functor.mapExtendUpNatIso
-    ((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj (op (⊤_ X.Etale))) K
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
+/-- The homology of a zero-extended complex after lifting the coefficient universe
+agrees in nonnegative degrees with homology in the original universe. -/
+def unliftExtendedHomology {C : Type uC} [Category.{vC} C]
+    [HasZeroMorphisms C] [HasZeroObject C] (Γ : C ⥤ AddCommGrpCat.{u})
+    [Γ.PreservesZeroMorphisms] (I : CochainComplex C ℕ) (n : ℕ) :
+    (((Γ ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}).mapHomologicalComplex (ComplexShape.up ℤ)).obj
+        (I.extend ComplexShape.embeddingUpNat)).homology (n : ℤ) ≃+
+      ((Γ.mapHomologicalComplex (ComplexShape.up ℕ)).obj I).homology n := by
+  let U := AddCommGrpCat.uliftFunctor.{u + 1, u}
+  let K := (Γ.mapHomologicalComplex (ComplexShape.up ℕ)).obj I
+  let B := ((Γ ⋙ U).mapHomologicalComplex (ComplexShape.up ℕ)).obj I
+  let e := (HomologicalComplex.homologyFunctor AddCommGrpCat.{u + 1} (ComplexShape.up ℤ)
+    (n : ℤ)).mapIso (Functor.mapExtendUpNatIso (Γ ⋙ U) I)
+  exact (e ≪≫ B.extendHomologyIso ComplexShape.embeddingUpNat (j := n) rfl ≪≫
+    (K.sc n).mapHomologyIso U).addCommGroupIsoToAddEquiv.trans AddEquiv.ulift
 
 /-- The original small classical cohomology group is computed by actual global
 sections of the original nonnegative injective resolution. Both sides have
@@ -76,29 +84,10 @@ def etaleAbelianCohomologyNatResolutionEquiv
       ((((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj
         (op (⊤_ X.Etale))).mapHomologicalComplex
           (ComplexShape.up ℕ)).obj I.cocomplex).homology n := by
-  let Γ : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u} :=
-    (sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj (op (⊤_ X.Etale))
-  let U : AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u + 1} := AddCommGrpCat.uliftFunctor.{u + 1, u}
-  let K : CochainComplex AddCommGrpCat.{u} ℕ :=
-    (Γ.mapHomologicalComplex (ComplexShape.up ℕ)).obj I.cocomplex
-  let B : CochainComplex AddCommGrpCat.{u + 1} ℕ :=
-    ((Γ ⋙ U).mapHomologicalComplex (ComplexShape.up ℕ)).obj I.cocomplex
-  let eExtend := Functor.mapExtendUpNatIso (Γ ⋙ U) I.cocomplex
-  let eComp : (U.mapHomologicalComplex (ComplexShape.up ℕ)).obj K ≅ B :=
-    (Functor.mapHomologicalComplexCompIso (Iso.refl (Γ ⋙ U)) (ComplexShape.up ℕ)).app I.cocomplex
-  let eLift : ((U.mapHomologicalComplex (ComplexShape.up ℕ)).obj K).homology n ≅
-      U.obj (K.homology n) :=
-    (K.sc n).mapHomologyIso U
-  let e : (((Γ ⋙ U).mapHomologicalComplex (ComplexShape.up ℤ)).obj
-        (I.cocomplex.extend ComplexShape.embeddingUpNat)).homology (n : ℤ) ≅
-      U.obj (K.homology n) :=
-    (HomologicalComplex.homologyFunctor AddCommGrpCat.{u + 1} (ComplexShape.up ℤ) (n : ℤ)).mapIso
-        eExtend ≪≫
-      B.extendHomologyIso ComplexShape.embeddingUpNat (j := n) rfl ≪≫
-      (HomologicalComplex.homologyFunctor AddCommGrpCat.{u + 1} (ComplexShape.up ℕ) n).mapIso
-        eComp.symm ≪≫ eLift
   exact (etaleAbelianCohomologyInjectiveResolutionEquiv X F I n).trans
-    (e.addCommGroupIsoToAddEquiv.trans AddEquiv.ulift)
+    (unliftExtendedHomology
+      ((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj (op (⊤_ X.Etale)))
+      I.cocomplex n)
 
 /-- Étale global sections are additive via the canonical sheaf-evaluation
 isomorphism and the existing additive inclusion and evaluation functors. -/
@@ -108,19 +97,6 @@ instance etaleAbelianGlobalSections_additive (X : Scheme.{u}) :
   Functor.additive_of_iso
     (sheafSectionsNatIsoEvaluation X.smallEtaleTopology AddCommGrpCat.{u}
       (X := ⊤_ X.Etale)).symm
-
-/-- Objectwise identification of actual classical `Sheaf.H` with the existing
-right-derived functor of actual abelian global sections. This uses the canonical
-supplied injective resolution and its standard derived-functor computation. -/
-def etaleAbelianCohomologyRightDerivedEquiv
-    (X : Scheme.{u}) (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
-    Sheaf.H.{u} F n ≃+
-      ((((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj
-        (op (⊤_ X.Etale))).rightDerived n).obj F) :=
-  (etaleAbelianCohomologyNatResolutionEquiv X F (injectiveResolution F) n).trans
-    ((((injectiveResolution F).isoRightDerivedObj
-      ((sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj
-        (op (⊤_ X.Etale))) n).symm).addCommGroupIsoToAddEquiv)
 
 /-- The actual cohomology presheaf can be computed from the original
 injective resolution by restriction and actual global sections. -/
@@ -136,16 +112,9 @@ def etaleCohomologyPresheafResolutionEquiv
   let R := etaleRestriction V.hom AddCommGrpCat.{u}
   have : R.Additive :=
     inferInstanceAs (etaleRestriction V.hom AddCommGrpCat.{u}).Additive
-  let Γ := (sheafSections V.left.smallEtaleTopology AddCommGrpCat.{u}).obj
-    (op (⊤_ V.left.Etale))
   let I' := InjectiveResolution.mapExactPreservingInjectives R I
-  let eComp := (Functor.mapHomologicalComplexCompIso
-    (Iso.refl (R ⋙ Γ)) (ComplexShape.up ℕ)).app I.cocomplex
-  let eHom := (HomologicalComplex.homologyFunctor AddCommGrpCat.{u}
-    (ComplexShape.up ℕ) n).mapIso eComp
   exact (etaleCohomologyPresheafRestrictionEquiv V F n).trans
-    ((etaleAbelianCohomologyNatResolutionEquiv V.left (R.obj F) I' n).trans
-      eHom.addCommGroupIsoToAddEquiv)
+    (etaleAbelianCohomologyNatResolutionEquiv V.left (R.obj F) I' n)
 
 /-- Global sections after actual étale restriction are sections at the
 original étale object. -/
@@ -158,14 +127,12 @@ def etaleRestrictionSectionsIso {X : Scheme.{u}} (V : X.Etale) :
     terminalIsTerminal.uniqueUpToIso
       (MorphismProperty.Over.mkIdTerminal
         (P := show MorphismProperty Scheme.{u} from @Etale) V.left)
-  let eId : (etalePostcompose V.hom).obj (Scheme.Etale.mk (𝟙 V.left)) ≅ V :=
+  let eId : (smallEtaleCompose V.hom).obj (Scheme.Etale.mk (𝟙 V.left)) ≅ V :=
     MorphismProperty.Over.isoMk
-      (P := show MorphismProperty Scheme.{u} from @Etale) (Iso.refl _) (by
-      change (𝟙 V.left) ≫ V.hom = (𝟙 V.left) ≫ V.hom
-      rfl)
-  let e := (etalePostcompose V.hom).mapIso eT ≪≫ eId
+      (P := show MorphismProperty Scheme.{u} from @Etale) (Iso.refl _) rfl
+  let e := (smallEtaleCompose V.hom).mapIso eT ≪≫ eId
   change (sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj
-    (op ((etalePostcompose V.hom).obj (⊤_ V.left.Etale))) ≅ _
+    (op ((smallEtaleCompose V.hom).obj (⊤_ V.left.Etale))) ≅ _
   exact (sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).mapIso e.symm.op
 
 /-- Actual cohomology at an étale object is computed by evaluating an

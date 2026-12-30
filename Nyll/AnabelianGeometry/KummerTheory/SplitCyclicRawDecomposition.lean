@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,7 +28,8 @@ open scoped RatFunc Pointwise
 namespace AnabelianGeometry.KummerTheory
 
 attribute [local instance] Classical.decEq Classical.propDecidable
-  MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+  MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
   rationalConfigurationGeometricFieldAlgebra rationalConfigurationGeometricConstantAlgebra
   normalizationCommAlgGaloisAction
   rationalConfigurationOriginalFieldAlgebra rationalConfigurationOriginalConstantAlgebra
@@ -60,7 +61,7 @@ private def nativeCyclic_arithmeticBoundaryPlace
     (s : Finset (Projectivization k (k × k))) (d : s) :
     Place k (rationalConfigurationOpen s : Scheme).functionField :=
   let c : RatFunc k ≃ₐ[k] (rationalConfigurationOpen s : Scheme).functionField :=
-    AlgEquiv.ofRingEquiv (f := rationalConfigurationArithmeticFunctionFieldEquiv k s) (fun _ => rfl)
+    AlgEquiv.ofCommutes (e := rationalConfigurationArithmeticFunctionFieldEquiv k s) (fun _ => rfl)
   let v := rationalConfigurationBoundaryPlace k κ s d
   let w := (rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s v).choose
   Place.congrRingEquiv c.toRingEquiv c.commutes w
@@ -111,7 +112,7 @@ private theorem nativeCyclic_chartDecomposition_of_prime
         (algebraMap κ Y.functionField)).toAlgebra
     let : IsScalarTower κ Y.functionField G.left.functionField :=
       IsScalarTower.of_algebraMap_eq' rfl
-    let : Algebra A.left.functionField G.left.functionField := (q.functionFieldMap hq).toAlgebra
+    let : Algebra A.left.functionField G.left.functionField := (q.denseFieldMap hq).toAlgebra
     let : FiniteDimensional Y.functionField G.left.functionField :=
       finiteDimensional_functionField_of_finiteEtale_isConnected G
     let : _root_.IsGalois Y.functionField G.left.functionField :=
@@ -136,7 +137,7 @@ private theorem nativeCyclic_chartDecomposition_of_prime
     let η := rationalConfigurationArithmeticBasePoint k κ s Ω
     let ηS := rationalConfigurationArithmeticBasePoint k κ S Ω
     let _ca : RatFunc k ≃ₐ[k] X.functionField :=
-      AlgEquiv.ofRingEquiv (f := rationalConfigurationArithmeticFunctionFieldEquiv k s)
+      AlgEquiv.ofCommutes (e := rationalConfigurationArithmeticFunctionFieldEquiv k s)
         (fun _ => rfl)
     let _Vb := (rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s pBase).choose
     let VbN := nativeCyclic_arithmeticBoundaryPlace k κ s d
@@ -154,7 +155,7 @@ private theorem nativeCyclic_chartDecomposition_of_prime
       (_hPower : ∀ z, C₀.symm (algebraMap X.functionField A.left.functionField
         (rationalConfigurationArithmeticFunctionFieldEquiv k s z)) = ratFuncPowerHom k n n.pos z)
       (_hCoeff : C.toRingHom.comp (algebraMap (RatFunc k) (RatFunc κ)) =
-        (q.functionFieldMap hq).comp C₀.toRingHom)
+        (q.denseFieldMap hq).comp C₀.toRingHom)
       (hx : x ≫ A.hom = η) (hz : x ≫ J.hom = ηS)
       (z : (fiber (X.genericExtensionMorphism Ω)).obj A)
       (_hzA : actualFiberPointLift (X.genericExtensionMorphism Ω) A z = x)
@@ -299,16 +300,14 @@ private theorem nativeCyclic_translatedArithmeticPrime
   obtain ⟨Qa, hQam, hQa, _, hDimage⟩ :=
     rationalConfiguration_nativeArithmeticPrime_of_geometric k κ s hs Ω p pBase
       hy Rg hRmax (mAbs σ) hGeoTr
-  let D := nativeCyclic_arithmeticDecomposition k κ Ω s d Qa
+  refine ⟨Qa, hQam, hQa, ?_⟩
+  intro D
   have hDN : D.map mA =
       Subgroup.normalizer ((I.map (MulAut.conj (mAbs σ)).toMonoidHom).map ι : Set _) := by
     dsimp only [D, nativeCyclic_arithmeticDecomposition]
     rw [Subgroup.map_map _ mA tA, Subgroup.map_map]
     exact hDimage
-  have hD : D.map mA = (Subgroup.normalizer (I.map ι : Set _)).map
-      (MulAut.conj (ι (mAbs σ))).toMonoidHom := by
-    rw [hDN, samePlace_map_conj, Subgroup.map_equiv_normalizer_eq]
-  exact ⟨Qa, hQam, hQa, hD⟩
+  rw [hDN, samePlace_map_conj, Subgroup.map_equiv_normalizer_eq]
 
 private theorem nativeCyclic_decomposition_of_prime
     (k κ Ω : Type) [Field k] [CharZero k] [Field.FG k] [Field κ] [CharZero κ]
@@ -335,7 +334,7 @@ private theorem nativeCyclic_decomposition_of_prime
         (algebraMap κ Y.functionField)).toAlgebra
     let : IsScalarTower κ Y.functionField G.left.functionField :=
       IsScalarTower.of_algebraMap_eq' rfl
-    let : Algebra A.left.functionField G.left.functionField := (q.functionFieldMap hq).toAlgebra
+    let : Algebra A.left.functionField G.left.functionField := (q.denseFieldMap hq).toAlgebra
     let : FiniteDimensional Y.functionField G.left.functionField :=
       finiteDimensional_functionField_of_finiteEtale_isConnected G
     let : _root_.IsGalois Y.functionField G.left.functionField :=
@@ -378,7 +377,7 @@ private theorem nativeCyclic_decomposition_of_prime
       (_hPower : ∀ z, C₀.symm (algebraMap X.functionField A.left.functionField
         (rationalConfigurationArithmeticFunctionFieldEquiv k s z)) = ratFuncPowerHom k n n.pos z)
       (_hCoeff : C.toRingHom.comp (algebraMap (RatFunc k) (RatFunc κ)) =
-        (q.functionFieldMap hq).comp C₀.toRingHom)
+        (q.denseFieldMap hq).comp C₀.toRingHom)
       (hx : x ≫ A.hom = η) (hz : x ≫ J.hom = ηS)
       (z : (fiber (X.genericExtensionMorphism Ω)).obj A)
       (_hzA : actualFiberPointLift (X.genericExtensionMorphism Ω) A z = x)
@@ -444,7 +443,7 @@ theorem splitCyclic_decomposition_of_matched_covers
     curveY₁ curveY₂ charY₁ charY₂ sepY₁ sepY₂ y₁ y₂ mG₁ mG₂ eG nz power
     hq₁ hq₂ z₁ z₂ v₁ v₂ C₁ C₂ modelAmb₁ modelAmb₂
     hz₁ hz₂ hzA₁ hzA₂ hCoeff₁ hCoeff₂ hGPower₁ hGPower₂ hGΩ₁ hGΩ₂ labels N hNative hFinite hInfinite
-    closureS closureT π₁ π₂ η₁ η₂ ηS ηT iA₁ iA₂ fRaw gRaw τY εS εT τB decomp inertia
+    closureS closureT ηS ηT iA₁ iA₂ fRaw gRaw τY εS εT τB decomp inertia
   have hAff₁ (i : I) : i.val.val = affinePoint (r₁ i) :=
     rationalConfiguration_normalizedLabel_eq_affinePoint_crossRatio s a b c ha hb hc
       i.val i.property
@@ -456,8 +455,8 @@ theorem splitCyclic_decomposition_of_matched_covers
   let : Algebra G₂.left.functionField Ω := geometricCyclicCoverAmbientAlgebra κ Ω C₂.toRingEquiv
   let xG₁ := G₁.left.genericExtensionMorphism Ω
   let xG₂ := G₂.left.genericExtensionMorphism Ω
-  let : Algebra A₁.left.functionField G₁.left.functionField := (q₁.functionFieldMap hq₁).toAlgebra
-  let : Algebra A₂.left.functionField G₂.left.functionField := (q₂.functionFieldMap hq₂).toAlgebra
+  let : Algebra A₁.left.functionField G₁.left.functionField := (q₁.denseFieldMap hq₁).toAlgebra
+  let : Algebra A₂.left.functionField G₂.left.functionField := (q₂.denseFieldMap hq₂).toAlgebra
   let comparePoint₁ := geometricCyclicCoverAmbient_arithmetic_point k κ Ω q₁ hq₁
   let comparePoint₂ := geometricCyclicCoverAmbient_arithmetic_point k κ Ω q₂ hq₂
   let compareChart₁ := comparePoint₁ C₀₁ C₁.toRingEquiv
@@ -493,8 +492,8 @@ theorem splitCyclic_decomposition_of_matched_covers
   have hSurj₂ : Function.Surjective mAbs₂ :=
     ((continuousToMaxSolvQuot_surjective _ 2).comp (QuotientGroup.mk'_surjective _)).comp
       (absoluteGenericGaloisToFundamentalGroup_surjective Y₂ Ω)
-  let mA₁ := (arithmeticProPMetabelianMk p π₁).toMonoidHom
-  let mA₂ := (arithmeticProPMetabelianMk p π₂).toMonoidHom
+  let mA₁ := (arithmeticProPMetabelianMk p πA₁).toMonoidHom
+  let mA₂ := (arithmeticProPMetabelianMk p πA₂).toMonoidHom
   let Eg₁ := rationalConfigurationRetainedKernelEquiv k κ s Ω p
   let Eg₂ := rationalConfigurationRetainedKernelEquiv k κ t Ω p
   let ι₁ := (rationalConfigurationRetainedProjection k κ s Ω p).toMonoidHom.ker.subtype.comp

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -76,32 +76,6 @@ theorem exists_fieldGalois_units_cocycle_primitive
     exact (div_mul_cancel (σ • β) β).symm.trans
       (congrArg (fun z : Lˣ => z * β) (hβ σ))
   exact ⟨a, fun σ => (sub_eq_iff_eq_add).mpr (ha σ)⟩
-
-/-- Hilbert 90 corrects a local lift in an actual short exact sequence with
-unit-sheaf kernel to a Galois-invariant lift of the same quotient section. -/
-theorem exists_fieldGalois_invariant_lift
-    (K L : Type u) [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    {B Q : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}}
-    (i : etaleMultiplicativeGroupSheaf (Spec (.of K)) ⟶ B) (p : B ⟶ Q)
-    (hz : i ≫ p = 0) (hS : (ShortComplex.mk i p hz).ShortExact)
-    (e : B.obj.obj (op ((finiteEtaleInclusion (Spec (.of K))).obj
-      (FiniteEtale.mk (ξ K L)))))
-    (he : ∀ σ : Gal(L/K),
-      (fieldGaloisSheafAction K L Q σ).asIso.hom
-        (p.hom.app (op ((finiteEtaleInclusion (Spec (.of K))).obj
-          (FiniteEtale.mk (ξ K L)))) e) =
-        p.hom.app (op ((finiteEtaleInclusion (Spec (.of K))).obj
-          (FiniteEtale.mk (ξ K L)))) e) :
-    ∃ e' : B.obj.obj (op ((finiteEtaleInclusion (Spec (.of K))).obj
-        (FiniteEtale.mk (ξ K L)))),
-      p.hom.app (op ((finiteEtaleInclusion (Spec (.of K))).obj
-        (FiniteEtale.mk (ξ K L)))) e' =
-          p.hom.app (op ((finiteEtaleInclusion (Spec (.of K))).obj
-            (FiniteEtale.mk (ξ K L)))) e ∧
-      ∀ σ : Gal(L/K), (fieldGaloisSheafAction K L B σ).asIso.hom e' = e' := by
-  exact exists_fieldGalois_invariant_lift_of_cocycle_primitives K L i p hz hS
-    (exists_fieldGalois_units_cocycle_primitive K L) e he
 
 /-- Over any field, global sections of an actual short
 exact sequence with unit-sheaf kernel surject onto quotient sections.

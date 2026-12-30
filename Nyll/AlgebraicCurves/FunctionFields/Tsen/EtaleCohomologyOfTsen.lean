@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,8 +66,7 @@ theorem fieldEtale_cohomology_eq_zero_of_tsen
       (Field.absoluteGaloisGroup F)).obj X).homology (n + 2)) = 0 :=
     hz.eq_of_src _ _
   have he : e v = 0 := ConcreteCategory.congr_hom hid (e v)
-  apply e.injective
-  exact he.trans (map_zero e).symm
+  exact (_root_.map_eq_zero_iff e e.injective).mp he
 
 /-- Actual roots-of-unity cohomology vanishes in every degree at least two
 over a function field in arbitrary characteristic over an algebraically closed field. -/

@@ -10,7 +10,6 @@ public import Nyll.SchemeTheory.CategoryTheory.ModuleColimitGenerator
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
-public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionMaps
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionRightUnitor
 public import Mathlib.AlgebraicGeometry.Modules.Tilde

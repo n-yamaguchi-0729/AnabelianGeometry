@@ -62,6 +62,7 @@ theorem finiteEtale_rootDivisorGaloisDegree_normalization_of_tame_residue
     let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime ht
     let V := Localization.AtPrime P
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     ∀ [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L],
       (CharZero (V ⧸ IsLocalRing.maximalIdeal V) ∨
         ∃ p : ℕ, p.Prime ∧ CharP (V ⧸ IsLocalRing.maximalIdeal V) p ∧
@@ -75,31 +76,25 @@ theorem finiteEtale_rootDivisorGaloisDegree_normalization_of_tame_residue
       let : q.LiesOver P := span_root_liesOver_span_radicand hn ht
       let W := Localization.AtPrime q
       let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
-      let : IsDomain W := adjoinRootLocalizationAtRootPrime_isDomain hn ht
+      let : IsDomain W := (adjoinRootLocalizationAtRootPrime_dvr hn ht).choose
       let : IsDiscreteValuationRing W :=
-        adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing hn ht
+        (adjoinRootLocalizationAtRootPrime_dvr hn ht).choose_spec
       let π := algebraMap R V t
       let Rn := AdjoinRoot (X ^ n - C π)
       let eLocal : Rn ≃ₐ[V] W := adjoinRootLocalizationAtRootPrimeAlgEquiv hn ht
-      let : Module.Free V Rn := (monic_X_pow_sub_C π hn.ne').free_adjoinRoot
+      let : Module.Free V Rn :=
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ π _ ⟨hn.ne'⟩
       let : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
       let Kroot := FractionRing W
       let : Algebra K Kroot := FractionRing.liftAlgebra V Kroot
       let A := Kroot ⊗[K] L
       let : Algebra W A := genericTensorProductLeftScalarAlgebra
       Module.Finite W (integralClosure W A) ∧ Algebra.Etale W (integralClosure W A) := by
-  intro P hP V K hFieldL aKL hFiniteL hGaloisL htame
+  intro P hP V K algVK hFieldL aKL hFiniteL hGaloisL htame
     n hn D q hq hqP W aVW hDomainW hDvrW π Rn eLocal hFreeRn hFreeW Kroot aKKroot A aWA
   have : IsDiscreteValuationRing V :=
-    isDiscreteValuationRing_localizationAtSpan_of_prime R t ht
-  have hπne : π ≠ 0 := by
-    intro hzero
-    exact ht.ne_zero ((IsLocalization.injective V P.primeCompl_le_nonZeroDivisors)
-      (hzero.trans (map_zero (algebraMap R V)).symm))
-  have hπspan : IsLocalRing.maximalIdeal V = Ideal.span ({π} : Set V) :=
-    localizationAtPrime_maximalIdeal_eq_span_of_eq_span P t rfl
-  have hπ : Prime π :=
-    (IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal π hπne hπspan).prime
+    (localizationAtSpan_dvr_and_prime R t ht).1
+  have hπ : Prime π := (localizationAtSpan_dvr_and_prime R t ht).2
   have : IsDomain Rn := isDomain_adjoinRoot_X_pow_sub_C_of_prime hn π hπ
   have : IsDiscreteValuationRing Rn :=
     isDiscreteValuationRing_adjoinRoot_X_pow_sub_C_of_prime hn π hπ
@@ -122,9 +117,6 @@ theorem finiteEtale_rootDivisorGaloisDegree_normalization_of_tame_residue
     Algebra.TensorProduct.congr eField (AlgEquiv.refl : L ≃ₐ[K] L)
   have hmap (r : Rn) :
       eTensor (algebraMap Rn B r) = algebraMap W A (eLocal r) := by
-    change eTensor (algebraMap Rn F r ⊗ₜ[K] 1) =
-      algebraMap W Kroot (eLocal r) ⊗ₜ[K] 1
-    rw [Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul, map_one]
     exact congrArg (fun x : Kroot ↦ x ⊗ₜ[K] (1 : L))
       (IsFractionRing.fieldEquivOfAlgEquiv_algebraMap K F Kroot eLocal r)
   have hEtale : Algebra.Etale W (integralClosure W A) := by
@@ -151,6 +143,7 @@ theorem finiteEtale_rootDivisorGaloisDegree_normalization
     let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime ht
     let V := Localization.AtPrime P
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     ∀ [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
       [CharP (V ⧸ IsLocalRing.maximalIdeal V) p],
       Nat.Coprime (Module.finrank K L) p →
@@ -163,20 +156,21 @@ theorem finiteEtale_rootDivisorGaloisDegree_normalization
       let : q.LiesOver P := span_root_liesOver_span_radicand hn ht
       let W := Localization.AtPrime q
       let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
-      let : IsDomain W := adjoinRootLocalizationAtRootPrime_isDomain hn ht
+      let : IsDomain W := (adjoinRootLocalizationAtRootPrime_dvr hn ht).choose
       let : IsDiscreteValuationRing W :=
-        adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing hn ht
+        (adjoinRootLocalizationAtRootPrime_dvr hn ht).choose_spec
       let π := algebraMap R V t
       let Rn := AdjoinRoot (X ^ n - C π)
       let eLocal : Rn ≃ₐ[V] W := adjoinRootLocalizationAtRootPrimeAlgEquiv hn ht
-      let : Module.Free V Rn := (monic_X_pow_sub_C π hn.ne').free_adjoinRoot
+      let : Module.Free V Rn :=
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ π _ ⟨hn.ne'⟩
       let : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
       let Kroot := FractionRing W
       let : Algebra K Kroot := FractionRing.liftAlgebra V Kroot
       let A := Kroot ⊗[K] L
       let : Algebra W A := genericTensorProductLeftScalarAlgebra
       Module.Finite W (integralClosure W A) ∧ Algebra.Etale W (integralClosure W A) := by
-  intro P hP V K hFieldL aKL hFiniteL hGaloisL hCharV hdegree
+  intro P hP V K algVK hFieldL aKL hFiniteL hGaloisL hCharV hdegree
   exact finiteEtale_rootDivisorGaloisDegree_normalization_of_tame_residue R t ht L
     (Or.inr ⟨p, hp, hCharV, hdegree⟩)
 

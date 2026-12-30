@@ -164,8 +164,8 @@ theorem automorphismUnitQuotient_mem_unitGroup_of_dvr
       automorphismUnitQuotient K V (sigma : decompositionGroup K V) bL⁻¹ =
         (automorphismUnitQuotient K V
           (sigma : decompositionGroup K V) bL)⁻¹ := by
-    apply Units.ext
-    simp [automorphismUnitQuotient, div_eq_mul_inv, mul_comm]
+    unfold automorphismUnitQuotient
+    rw [map_inv, inv_div']
   rw [hinv]
   exact V.unitGroup.mul_mem haUnit (V.unitGroup.inv_mem hbUnit)
 

@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Affine.WeilRestriction.Global
 public import Nyll.SchemeTheory.WeilRestriction.BaseChange
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
@@ -53,7 +53,7 @@ instance globalInternalHomSpecRepresenter_isFiniteEtale :
   let H : CommAlgCat.{u} R := algebraRepresenter (R := R) (A := A) (B := B)
   have hH : Module.Finite R H ∧ Algebra.Etale R H :=
     CommAlgCat.affineWeilRestriction_finiteEtale (R := R) (A := A) (B := B)
-  refine { toIsFinite := ?_, toEtale := ?_ }
+  refine IsFiniteEtale.of_stacks ⟨?_, ?_⟩
   · change IsFinite (Spec.map (CommRingCat.ofHom (algebraMap R H)))
     exact (IsFinite.SpecMap_iff (CommRingCat.ofHom (algebraMap R H))).2
       ((RingHom.finite_algebraMap (A := R) (B := H)).2 hH.1)

@@ -1,14 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
 
 public import Nyll.JacobianVarieties.Kummer.CohomologyPullback
-public import Nyll.EtaleCohomology.Classical.AbelianPullbackConstants
+public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
+public import Nyll.EtaleCohomology.Sites.ConstantPullbackSections
 public import Nyll.EtaleCohomology.Sites.SetSheafFunctors
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiberTranslation
@@ -24,6 +24,8 @@ monodromy under a morphism of schemes.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -81,7 +83,7 @@ def fiberMap
     (hp : η ≫ (etaleAbelianPushforward f).map p' = p ≫ q)
     (hq : ∀ U : Y.Etaleᵒᵖ,
       q.hom.app U ((integerUnitSection Y).app U PUnit.unit) =
-        (integerUnitSection X).app (op ((etaleBaseChange f).obj U.unop)) PUnit.unit) :
+        (integerUnitSection X).app (op ((smallEtaleBaseChange f).obj U.unop)) PUnit.unit) :
     extensionFiber (ShortComplex.mk i p h) (integerUnitSection Y) ⟶
       (etaleSetPushforward f).obj
         (extensionFiber (ShortComplex.mk i' p' h') (integerUnitSection X)) where
@@ -112,7 +114,7 @@ private theorem fiberMap_translation
     (hp : η ≫ (etaleAbelianPushforward f).map p' = p ≫ q)
     (hq : ∀ U : Y.Etaleᵒᵖ,
       q.hom.app U ((integerUnitSection Y).app U PUnit.unit) =
-        (integerUnitSection X).app (op ((etaleBaseChange f).obj U.unop)) PUnit.unit)
+        (integerUnitSection X).app (op ((smallEtaleBaseChange f).obj U.unop)) PUnit.unit)
     (qA : (constantSheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj A ⟶
       (etaleAbelianPushforward f).obj
         ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A))
@@ -120,7 +122,7 @@ private theorem fiberMap_translation
     (hc : ∀ (U : Y.Etaleᵒᵖ) (a : A), qA.hom.app U
       ((toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app U a) =
         (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app
-          (op ((etaleBaseChange f).obj U.unop)) a) (a : A) :
+          (op ((smallEtaleBaseChange f).obj U.unop)) a) (a : A) :
     constantFiberTranslation A i p h (integerUnitSection Y) a ≫
         fiberMap f A i p h i' p' h' η q hp hq =
       fiberMap f A i p h i' p' h' η q hp hq ≫
@@ -133,19 +135,19 @@ private theorem fiberMap_translation
   intro x
   change {b : E.obj.obj U // p.hom.app U b = (integerUnitSection Y).app U PUnit.unit} at x
   apply Subtype.ext
-  let ηU : E.obj.obj U ⟶ E'.obj.obj (op ((etaleBaseChange f).obj U.unop)) := η.hom.app U
+  let ηU : E.obj.obj U ⟶ E'.obj.obj (op ((smallEtaleBaseChange f).obj U.unop)) := η.hom.app U
   change ηU (i.hom.app U
       ((toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app U a) + x.val) =
-    i'.hom.app (op ((etaleBaseChange f).obj U.unop))
+    i'.hom.app (op ((smallEtaleBaseChange f).obj U.unop))
         ((toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app
-          (op ((etaleBaseChange f).obj U.unop)) a) + ηU x.val
+          (op ((smallEtaleBaseChange f).obj U.unop)) a) + ηU x.val
   rw [map_add]
   apply congrArg (· + ηU x.val)
   have he := ConcreteCategory.congr_hom
     (congrArg (fun m : (constantSheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj A ⟶
       (etaleAbelianPushforward f).obj E' => m.hom.app U) hi)
       ((toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app U a)
-  exact he.trans (congrArg (i'.hom.app (op ((etaleBaseChange f).obj U.unop))) (hc U a))
+  exact he.trans (congrArg (i'.hom.app (op ((smallEtaleBaseChange f).obj U.unop))) (hc U a))
 
 /-- The adjunction's constant comparison preserves each original constant section. -/
 theorem constantUnit_section (B : AddCommGrpCat.{u}) (U : Y.Etaleᵒᵖ) (b : B) :
@@ -153,8 +155,10 @@ theorem constantUnit_section (B : AddCommGrpCat.{u}) (U : Y.Etaleᵒᵖ) (b : B)
       ((etaleAbelianPullbackConstantIso f).hom.app B)).hom.app U
         ((toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj B)).app U b) =
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj B)).app
-        (op ((etaleBaseChange f).obj U.unop)) b :=
-  ConcreteCategory.congr_hom (etaleAbelianPullbackConstantIso_hom_section f B U.unop) b
+        (op ((smallEtaleBaseChange f).obj U.unop)) b :=
+  ConcreteCategory.congr_hom
+    (EtaleCohomology.Sites.constantSheafCompLeftAdjointIso_hom_section f (etaleAbelianPullback f)
+      (etaleAbelianPullbackPushforwardAdjunction f) B U.unop) b
 
 /-- The actual adjunction unit maps the original lift sheaf into the direct
 image of the lift sheaf of the actual inverse-image extension. -/

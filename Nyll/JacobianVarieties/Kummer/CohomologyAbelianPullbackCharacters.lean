@@ -37,6 +37,8 @@ open scoped IsMulCommutative
 
 namespace JacobianVarieties.Kummer
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 variable {X Y : Scheme.{u}} [ConnectedSpace X] [ConnectedSpace Y]
   (j : X ⟶ Y) (A : AddCommGrpCat.{u}) [Finite A]
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ X)

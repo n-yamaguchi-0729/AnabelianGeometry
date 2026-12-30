@@ -6,10 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.SuppliedGenericFieldWildKernel
+public import Nyll.EtaleFundamentalGroups.Tame.SuppliedGenericFieldWildKernel
 public import Nyll.AnabelianGeometry.WeightFiltration.PrimaryCompactificationSquare
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.LiteralFieldWildImage
 public import Nyll.ProCGroups.Abelian.FiniteQuotientDescent
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.LocalConnectedness.FinitePointKernel
 
 /-! # The closed tame kernel in two open charts of the same compactification -/
 
@@ -115,18 +116,9 @@ theorem boundaryWildKernel_map_openIso_of_sameCompactification
     intro v
     obtain ⟨u, hu⟩ := (pointedFundamentalGroupEquivOfIso I _ _ hpoint).surjective v
     exact ⟨u, (pointedFundamentalGroupEquivOfIso_apply I _ _ hpoint u).symm.trans hu⟩
-  have hN := Subgroup.map_normalClosure S a.toMonoidHom ha
-  apply SetLike.coe_injective
-  change a '' closure (Subgroup.normalClosure S : Set (π₁ᵉᵗ(ξ F Ω ≫ p))) =
-    closure (Subgroup.normalClosure T : Set (π₁ᵉᵗ(ξ F Ω ≫ q)))
-  have hc := a.continuous.isClosedMap.closure_image_eq_of_continuous a.continuous
-    (Subgroup.normalClosure S : Set (π₁ᵉᵗ(ξ F Ω ≫ p)))
-  have hmap : a '' (Subgroup.normalClosure S : Set (π₁ᵉᵗ(ξ F Ω ≫ p))) =
-      (Subgroup.normalClosure T : Set (π₁ᵉᵗ(ξ F Ω ≫ q))) :=
-    congrArg (fun B : Subgroup (π₁ᵉᵗ(ξ F Ω ≫ q)) =>
-      (B : Set (π₁ᵉᵗ(ξ F Ω ≫ q))))
-      (hN.trans (congrArg Subgroup.normalClosure hS))
-  exact hc.symm.trans (congrArg closure hmap)
+  have hmap := Stacks.FundamentalGroup.map_closedNormalClosure a ha a.continuous.isClosedMap S
+  rw [hS] at hmap
+  exact hmap
 
 end EtaleFundamentalGroups.Tame
 

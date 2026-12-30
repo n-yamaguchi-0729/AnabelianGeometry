@@ -54,7 +54,7 @@ def ofInvertibleIdealMulIso (I J : X.IdealSheafData)
   let N := ofInvertibleIdeal i J hJ hJa
   let s : 𝟙_ X.Modules ⟶ M.L ⊗ N.L :=
     (λ_ (𝟙_ X.Modules)).inv ≫ (I.invModuleSection ⊗ₘ J.invModuleSection)
-  have hs : pullbackSection i s ≫ (M.tensor N).trivialization.hom =
+  have hs : pullbackUnitHom i s ≫ (M.tensor N).trivialization.hom =
       𝟙 (𝟙_ D.Modules) :=
     tensor_normalized_sections M N I.invModuleSection J.invModuleSection
       (ofInvertibleIdeal_section i I hI hIa) (ofInvertibleIdeal_section i J hJ hJa)

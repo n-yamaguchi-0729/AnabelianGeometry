@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,9 +10,9 @@ public import Nyll.AnabelianGeometry.WeightFiltration.RecoveredRetainedCandidate
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.RecoveredPrimaryBoundaryWeight
 public import Nyll.ProCGroups.FiniteStepSolvableQuotients.RetainedCoverCoefficientTransport
 public import Nyll.AnabelianGeometry.WeightFiltration.RecoveredCandidateCyclotomicKernel
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Mathlib.RingTheory.Etale.Field
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Actual primary candidate kernels after finite coefficient refinement
@@ -33,14 +33,6 @@ open ProCGroups.FiniteStepSolvableQuotients
 open AlgebraicGeometry.SmoothProperCurve NeronModelInfra SchemeTheory
 
 namespace AnabelianGeometry.WeightFiltration
-
-private theorem retainedRefinement_congrHom_hom_snd
-    {A B D : Scheme} {f₁ f₂ : A ⟶ D} {g₁ g₂ : B ⟶ D}
-    (hf : f₁ = f₂) (hg : g₁ = g₂) :
-    (Limits.pullback.congrHom hf hg).hom ≫ Limits.pullback.snd f₂ g₂ =
-      Limits.pullback.snd f₁ g₁ := by
-  simp only [Limits.pullback.congrHom_hom, Limits.pullback.lift_snd,
-    Category.comp_id]
 
 /-- Transport the original retained roots candidate through the recovered cover
 over a fixed coefficient field, once the compactification weight is known. -/
@@ -117,8 +109,8 @@ private theorem retainedCandidate_kernel_of_recovered_weight
   let eEq : MulAction.stabilizer π₁ᵉᵗ(xi) w ≃ₜ*
       (proPMetabelianCoverPreimage π H : Subgroup π₁ᵉᵗ(xi)) :=
     { toMulEquiv := MulEquiv.subgroupCongr hstab
-      continuous_toFun := continuous_subtype_val.subtype_mk _
-      continuous_invFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   let eCover := e.trans eEq
   let coverMap := pointedFundamentalGroupHom a (x ≫ pY) (xi ≫ pX) hpoint
   let g : π₁ᵉᵗ(x) →ₜ* B := (β.comp coverMap).comp (fundamentalGroupHom pY x)
@@ -133,8 +125,8 @@ private theorem retainedCandidate_kernel_of_recovered_weight
   let eImage := retainedCoverImageEquiv p π hπ H eCover jH hjH g hsquare
   let Eimage := retainedCoverCoefficientEquivOfIdentifications p π hπ H hfirst
     eCover eImage
-  let Eco := retainedCoverCoefficientEquivOfIdentifications p π hπ H hfirst eCover
-    (ContinuousMulEquiv.refl (H : Subgroup (MaxSolvQuot Q 2)))
+  refine ⟨hgeo, eCover, he, ?_⟩
+  intro Eco
   let psiImage := eImage.toMonoidHom.comp psiH
   have hEimage (v : π₁ᵉᵗ(x)) : Eimage (AbelianProPQuotient.mk p _ v) =
       TopologicalAbelianization.mk _
@@ -160,10 +152,6 @@ private theorem retainedCandidate_kernel_of_recovered_weight
         Eco.symm (TopologicalAbelianization.mk _ (psiH t)) :=
     retainedCoverCoefficient_inverse_image p π hπ H hfirst eCover eImage (psiH t)
   have hprimary := recovered_primary_kernel_of_full_weight E κ c j x p hweight
-  refine ⟨hgeo, eCover, he, ?_⟩
-  change ∀ t, Eco.symm (TopologicalAbelianization.mk _ (psiH t)) ∈
-    (AbelianProPQuotient.map p
-      (fundamentalGroupHom (coefficientModelMap (specMap E κ) c j) x)).toMonoidHom.ker
   intro t
   rw [hprimary, ← hinverse t]
   exact recoveredRetainedCandidate_mem_primary_span k E κ X f N (j ≫ c) a ha
@@ -258,17 +246,10 @@ theorem exists_finiteIntermediateField_retainedCandidate_primaryKernel
     apply IsScalarTower.of_algebraMap_eq'
     ext b
     exact IsScalarTower.algebraMap_apply k E κ b
-  let phiF := specMap E F
-  let NF : Scheme := Limits.pullback phiF (j ≫ c)
-  let CF : Scheme := Limits.pullback c phiF
-  let cF : CF ⟶ Spec (.of F) := Limits.pullback.snd c phiF
-  let jF : NF ⟶ CF :=
-    coefficientModelMap phiF c j ≫ (Limits.pullbackSymmetry phiF c).hom
-  let RF : Limits.pullback (specMap F κ) (jF ≫ cF) ≅ W.left :=
-    Limits.pullback.congrHom rfl hjF ≪≫
-      constantFieldTowerIso E κ F N (j ≫ c) ≪≫ R
-  let : IsIntegral (show Scheme from Limits.pullback (specMap F κ) (jF ≫ cF)) :=
-    IsIntegral.of_isIso RF.inv
+  refine ⟨F, hF, ?_⟩
+  intro phiF NF CF cF jF
+  refine ⟨hjF, ?_⟩
+  intro RF hIntegral x
   let : CompactSpace NF := inferInstance
   let : QuasiSeparatedSpace NF :=
     quasiSeparatedSpace_of_quasiSeparated (Limits.pullback.snd phiF (j ≫ c))
@@ -280,69 +261,27 @@ theorem exists_finiteIntermediateField_retainedCandidate_primaryKernel
     change IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap E F)))
     rw [IsFiniteEtale.SpecMap_iff, CommRingCat.hom_ofHom,
       RingHom.finiteEtale_algebraMap_iff]
-    exact ⟨⟩
+    exact ⟨inferInstance, inferInstance⟩
   let : IsFiniteEtale aF := by
     dsimp only [aF]
     infer_instance
-  let pY := Limits.pullback.snd (specMap E κ) (j ≫ c)
-  let piN := Limits.pullback.snd phiF (j ≫ c)
-  let pYF := Limits.pullback.snd (specMap F κ) (jF ≫ cF)
-  let T : Limits.pullback (specMap F κ) (jF ≫ cF) ≅
-      Limits.pullback (specMap E κ) (j ≫ c) :=
-    Limits.pullback.congrHom rfl hjF ≪≫
-      constantFieldTowerIso E κ F N (j ≫ c)
-  have hT : T.hom ≫ pY = pYF ≫ piN := by
-    let eF : Limits.pullback (specMap F κ) (jF ≫ cF) ≅
-        Limits.pullback (specMap F κ) (Limits.pullback.fst phiF (j ≫ c)) :=
-      Limits.pullback.congrHom rfl hjF
-    have heF : eF.hom ≫
-        Limits.pullback.snd (specMap F κ) (Limits.pullback.fst phiF (j ≫ c)) =
-          pYF :=
-      retainedRefinement_congrHom_hom_snd rfl hjF
-    calc
-      T.hom ≫ pY = eF.hom ≫
-          ((constantFieldTowerIso E κ F N (j ≫ c)).hom ≫ pY) :=
-        Category.assoc eF.hom (constantFieldTowerIso E κ F N (j ≫ c)).hom pY
-      _ = eF.hom ≫
-          (Limits.pullback.snd (specMap F κ)
-            (Limits.pullback.fst phiF (j ≫ c)) ≫ piN) :=
-        congrArg (fun m => eF.hom ≫ m)
-          (constantFieldTowerIso_hom_snd E κ F N (j ≫ c))
-      _ = (eF.hom ≫ Limits.pullback.snd (specMap F κ)
-          (Limits.pullback.fst phiF (j ≫ c))) ≫ piN :=
-        (Category.assoc _ _ _).symm
-      _ = pYF ≫ piN := congrArg (fun m => m ≫ piN) heF
   have hschemeF : (RF.hom ≫ W.hom) ≫ Limits.pullback.snd (specMap k κ) f =
-      pYF ≫ aF := by
-    calc
-      (RF.hom ≫ W.hom) ≫ Limits.pullback.snd (specMap k κ) f =
-          T.hom ≫ ((R.hom ≫ W.hom) ≫ Limits.pullback.snd (specMap k κ) f) := by
-        change (((Limits.pullback.congrHom rfl hjF).hom ≫
-          ((constantFieldTowerIso E κ F N (j ≫ c)).hom ≫ R.hom)) ≫ W.hom) ≫
-            Limits.pullback.snd (specMap k κ) f =
-          ((Limits.pullback.congrHom rfl hjF).hom ≫
-            (constantFieldTowerIso E κ F N (j ≫ c)).hom) ≫
-              ((R.hom ≫ W.hom) ≫ Limits.pullback.snd (specMap k κ) f)
-        simp only [Category.assoc]
-      _ = T.hom ≫ (pY ≫ a) := congrArg (fun m => T.hom ≫ m) hscheme
-      _ = (T.hom ≫ pY) ≫ a := (Category.assoc _ _ _).symm
-      _ = (pYF ≫ piN) ≫ a := congrArg (fun m => m ≫ a) hT
-      _ = pYF ≫ aF := Category.assoc _ _ _
+      Limits.pullback.snd (specMap F κ) (jF ≫ cF) ≫ aF := by
+    refine recoveredCover_congrHom_schemeProjection (specMap F κ) hjF W
+      (constantFieldTowerIso E κ F N (j ≫ c) ≪≫ R) (Limits.pullback.snd (specMap k κ) f) aF ?_
+    let T := constantFieldTowerIso E κ F N (j ≫ c)
+    change ((T.hom ≫ R.hom) ≫ W.hom) ≫ Limits.pullback.snd (specMap k κ) f = _
+    rw [Category.assoc T.hom R.hom, Category.assoc T.hom, hscheme,
+      ← Category.assoc, constantFieldTowerIso_hom_snd E κ F N (j ≫ c), Category.assoc]
+    rfl
   have hphi : phiF ≫ specMap k E = specMap k F := by
     dsimp only [phiF, specMap]
     rw [← Spec.map_comp]
     rfl
   have haF : aF ≫ f = (jF ≫ cF) ≫ specMap k F := by
-    calc
-      aF ≫ f = piN ≫ (a ≫ f) := Category.assoc _ _ _
-      _ = piN ≫ ((j ≫ c) ≫ specMap k E) := congrArg (fun m => piN ≫ m) ha
-      _ = (piN ≫ (j ≫ c)) ≫ specMap k E := (Category.assoc _ _ _).symm
-      _ = (Limits.pullback.fst phiF (j ≫ c) ≫ phiF) ≫ specMap k E := by
-        rw [Limits.pullback.condition]
-      _ = Limits.pullback.fst phiF (j ≫ c) ≫ (phiF ≫ specMap k E) :=
-        Category.assoc _ _ _
-      _ = (jF ≫ cF) ≫ specMap k F := by rw [hphi, hjF]
-  let x := W.left.genericExtensionMorphism Ω ≫ RF.inv
+    change (Limits.pullback.snd phiF (j ≫ c) ≫ a) ≫ f = _
+    rw [Category.assoc, ha, ← Category.assoc, ← Limits.pullback.condition,
+      Category.assoc, hphi, hjF]
   have hxR : x ≫ RF.hom = (fiberObjEquivHom xi W w).left := by
     simpa only [x, Category.assoc, Iso.inv_hom_id, Category.comp_id] using hw
   let : IsProper cF := inferInstance
@@ -353,7 +292,6 @@ theorem exists_finiteIntermediateField_retainedCandidate_primaryKernel
       (P := (show MorphismProperty Scheme from @IsOpenImmersion))
       (coefficientBaseChange_isPullback phiF c j).flip (inferInstance : IsOpenImmersion j)
   let : IsOpenImmersion jF := by dsimp only [jF]; infer_instance
-  refine ⟨F, hF, hjF, ?_⟩
   exact retainedCandidate_kernel_of_recovered_weight k F κ X f cF jF aF haF
     xi W w RF hschemeF x hxR hweight p π hπ H hfirst hstab β hβsurj qB hβ
     ι hι hdiagram J hN psiH hcycl

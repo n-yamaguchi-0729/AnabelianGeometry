@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,6 +30,8 @@ with the original finite coefficient reductions.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory
 open EtaleCohomology.Classical
@@ -82,7 +84,7 @@ theorem finiteLevelKummerH1QuotientEquivH2Kernel_pullback (n : ℕ)
         (finiteLevelKummerH1QuotientEquivH2Kernel c ℓ hℓ n a) =
       finiteLevelKummerH1QuotientEquivH2Kernel (f ≫ c) ℓ hℓ n
         (etaleKummerH1QuotientPullback f (ℓ ^ (n + 1)) a) := by
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro b
   rw [etaleKummerH1QuotientPullback_mk]
   apply Subtype.ext
@@ -96,20 +98,5 @@ theorem finiteLevelKummerH1QuotientEquivH2Kernel_pullback (n : ℕ)
     (pow_pos (Fact.out : ℓ.Prime).pos (n + 1))
     (etaleKummerExponentUnit_of_base c
       (by simpa only [Nat.cast_pow] using hℓ.pow (n + 1))) b
-
-/-- The actual pullbacks form a morphism of the original finite Kummer
-kernel systems, with their original coefficient reductions. -/
-theorem finiteLevelKummerH2KernelPullback_reduction (n : ℕ)
-    (a : (finiteLevelH2ToMultiplicativeGroup c ℓ hℓ (n + 1)).ker) :
-    finiteLevelKummerH2KernelPullback f c ℓ hℓ n
-        (finiteLevelKummerH2KernelReduction c ℓ hℓ n a) =
-      finiteLevelKummerH2KernelReduction (f ≫ c) ℓ hℓ n
-        (finiteLevelKummerH2KernelPullback f c ℓ hℓ (n + 1) a) := by
-  apply Subtype.ext
-  rw [finiteLevelKummerH2KernelPullback_val,
-    finiteLevelKummerH2KernelReduction_val,
-    finiteLevelKummerH2KernelReduction_val,
-    finiteLevelKummerH2KernelPullback_val]
-  exact finiteLevelCohomologyPullback_reduction ℓ f n 2 a.val
 
 end EtaleCohomology

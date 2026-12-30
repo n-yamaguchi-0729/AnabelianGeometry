@@ -25,8 +25,6 @@ open AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (I : M.C.IdealSheafData) (hI : I.IsInvertible)
@@ -84,25 +82,25 @@ theorem principal_le_rigidifiedDivisorAwayHom_ker
     (hE : (E : Divisor K F) ∈ (M.cartierModulus I hI).principal) :
     M.rigidifiedDivisorAwayHom I hI E = 0 := by
   classical
-  let A : Modulus K F := E.1.mapRange Int.toNat rfl
-  let B : Modulus K F := E.1.mapRange (fun n : ℤ => (-n).toNat) rfl
-  have hdecomp : E.1 = A.toDivisor - B.toDivisor := by
+  let A : Modulus K F := E.val.mapRange Int.toNat rfl
+  let B : Modulus K F := E.val.mapRange (fun n : ℤ => (-n).toNat) rfl
+  have hdecomp : E.val = A.toDivisor - B.toDivisor := by
     ext w
-    simp only [Finsupp.sub_apply, Modulus.toDivisor_apply, A, B, Finsupp.mapRange_apply]
+    simp only [sub_apply, Modulus.toDivisor_apply, A, B, Finsupp.mapRange_apply]
     omega
   have ha : ∀ w, A w ≠ 0 → M.cartierModulus I hI w = 0 := by
     intro w hw
     by_contra hmod
-    have hew := E.2 w hmod
+    have hew := E.property w hmod
     apply hw
-    change Int.toNat (E.1 w) = 0
+    change Int.toNat (E.val w) = 0
     rw [hew, Int.toNat_zero]
   have hb : ∀ w, B w ≠ 0 → M.cartierModulus I hI w = 0 := by
     intro w hw
     by_contra hmod
-    have hew := E.2 w hmod
+    have hew := E.property w hmod
     apply hw
-    change Int.toNat (-(E.1 w)) = 0
+    change Int.toNat (-(E.val w)) = 0
     rw [hew, neg_zero, Int.toNat_zero]
   have hclasses := M.rigidifiedIdealClass_eq_of_modulusPrincipal I hI
     (M.pointIdealProduct A) (M.pointIdealProduct B)
@@ -111,7 +109,7 @@ theorem principal_le_rigidifiedDivisorAwayHom_ker
     (M.pointIdealProduct_avoids_modulus I hI B hb)
     (by simpa only [M.cartierModulus_pointIdealProduct A,
       M.cartierModulus_pointIdealProduct B, ← hdecomp] using hE)
-  change M.rigidifiedDivisorHom I hI E.1 = 0
+  change M.rigidifiedDivisorHom I hI E.val = 0
   rw [hdecomp, map_sub, M.rigidifiedDivisorHom_effective I hI A ha,
     M.rigidifiedDivisorHom_effective I hI B hb, hclasses, sub_self]
 

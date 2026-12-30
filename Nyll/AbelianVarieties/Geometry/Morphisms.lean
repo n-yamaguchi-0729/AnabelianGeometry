@@ -10,6 +10,7 @@ public import Nyll.AbelianVarieties.Geometry.GroupLaw
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.Translation
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeSchemeHomOverCompMulEqMul
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
 
 /-!
 # Morphisms of abelian schemes are translates of homomorphisms
@@ -19,9 +20,8 @@ commutative base ring. The existing theorem for zero-preserving morphisms
 supplies the homomorphism property; the translation is the actual image of
 the identity section. Both factors are unique as scheme morphisms.
 
-The imported translation and pointed-morphism proofs retain their own
-Anthropic FLT source notices. The proofs in this file are new compositions
-of those existing APIs.
+Preservation of the identity follows from the induced homomorphism on
+points, applied at the base scheme.
 -/
 
 @[expose] public section
@@ -51,18 +51,8 @@ theorem preserves_mul_iff_preserves_one
         M.one (𝟙 (Spec (CommRingCat.of R))) := by
   constructor
   · intro hmul
-    let a : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) g :=
-      NeronModelInfra.schemeHomOverComp (L.one (𝟙 _)) φ
-    have ha : a = M.mul (𝟙 _) a a := by
-      simpa only [L.one_mul] using hmul (𝟙 _) (L.one (𝟙 _)) (L.one (𝟙 _))
-    have h := congrArg (fun b => M.mul (𝟙 _) (M.inv (𝟙 _) a) b) ha
-    rw [M.inv_mul_cancel, ← M.mul_assoc, M.inv_mul_cancel, M.one_mul] at h
-    exact h.symm
+    exact RelativeGroupLaw.IsHom.one (G := L) (G' := M) (ψ := φ) hmul (𝟙 _)
   · exact schemeHomOverComp_mul_eq_mul_of_schemeHomOverComp_one_eq_one hA hB L M φ
-
-private theorem translate_eq_rt (M : RelativeGroupLaw R g)
-    (a : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) g) :
-    M.translate a = rt M a := rfl
 
 /-- Every actual morphism over the base between abelian schemes has a unique
 decomposition as a group homomorphism followed by translation by a base section.
@@ -77,17 +67,17 @@ theorem existsUnique_hom_translate
         NeronModelInfra.schemeHomOverComp (L.mul t x y) p.1 =
           M.mul t (NeronModelInfra.schemeHomOverComp x p.1)
             (NeronModelInfra.schemeHomOverComp y p.1)) ∧
-      p.1.1 ≫ M.translate p.2 = φ := by
+      p.1.val ≫ M.translate p.2 = φ := by
   let φ' : SchemeHomOver f g := ⟨φ, hφ⟩
   let a : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) g :=
     NeronModelInfra.schemeHomOverComp (L.one (𝟙 _)) φ'
   let ψ : SchemeHomOver f g :=
-    ⟨φ ≫ rt M (M.inv (𝟙 _) a), by rw [Category.assoc, rt_over, hφ]⟩
+    ⟨φ ≫ M.translate (M.inv (𝟙 _) a), by rw [Category.assoc, M.translate_over, hφ]⟩
   have hψone : NeronModelInfra.schemeHomOverComp (L.one (𝟙 _)) ψ = M.one (𝟙 _) := by
     apply Subtype.ext
-    change (L.one (𝟙 _)).1 ≫ (φ ≫ rt M (M.inv (𝟙 _) a)) = (M.one (𝟙 _)).1
+    change (L.one (𝟙 _)).val ≫ (φ ≫ M.translate (M.inv (𝟙 _) a)) = (M.one (𝟙 _)).val
     rw [← Category.assoc]
-    change a.1 ≫ rt M (M.inv (𝟙 _) a) = (M.one (𝟙 _)).1
+    change a.val ≫ M.translate (M.inv (𝟙 _) a) = (M.one (𝟙 _)).val
     rw [comp_rt]
     have hconst : const (M.inv (𝟙 _) a) (𝟙 (Spec (CommRingCat.of R))) = M.inv (𝟙 _) a :=
       Subtype.ext (Category.id_comp _)
@@ -97,29 +87,26 @@ theorem existsUnique_hom_translate
         M.mul t (NeronModelInfra.schemeHomOverComp x ψ)
           (NeronModelInfra.schemeHomOverComp y ψ) :=
     (preserves_mul_iff_preserves_one hA hB L M ψ).mpr hψone
-  have hψφ : ψ.1 ≫ M.translate a = φ := by
-    rw [translate_eq_rt]
-    change (φ ≫ rt M (M.inv (𝟙 _) a)) ≫ rt M a = φ
-    rw [Category.assoc, rt_mul, M.inv_mul_cancel, rt_one, Category.comp_id]
+  have hψφ : ψ.val ≫ M.translate a = φ := by
+    change (φ ≫ M.translate (M.inv (𝟙 _) a)) ≫ M.translate a = φ
+    rw [Category.assoc, rt_mul, M.inv_mul_cancel, M.translate_one, Category.comp_id]
   refine ⟨(ψ, a), ⟨hψmul, hψφ⟩, ?_⟩
   rintro ⟨θ, b⟩ ⟨hθmul, hθφ⟩
   have hθone := (preserves_mul_iff_preserves_one hA hB L M θ).mp hθmul
-  have hθone' : (L.one (𝟙 (Spec (CommRingCat.of R)))).1 ≫ θ.1 =
-      (M.one (𝟙 (Spec (CommRingCat.of R)))).1 := congrArg Subtype.val hθone
+  have hθone' : (L.one (𝟙 (Spec (CommRingCat.of R)))).val ≫ θ.val =
+      (M.one (𝟙 (Spec (CommRingCat.of R)))).val := congrArg Subtype.val hθone
   have hb : b = a := by
     apply Subtype.ext
-    have h := congrArg (fun z : A ⟶ B => (L.one (𝟙 (Spec (CommRingCat.of R)))).1 ≫ z) hθφ
-    rw [← Category.assoc, hθone', translate_eq_rt, comp_rt, M.one_mul] at h
-    change 𝟙 (Spec (CommRingCat.of R)) ≫ b.1 = a.1 at h
+    have h := congrArg (fun z : A ⟶ B => (L.one (𝟙 (Spec (CommRingCat.of R)))).val ≫ z) hθφ
+    change (L.one (𝟙 _)).val ≫ (θ.val ≫ M.translate b) = (L.one (𝟙 _)).val ≫ φ at h
+    rw [← Category.assoc, hθone', comp_rt, M.one_mul] at h
+    change 𝟙 (Spec (CommRingCat.of R)) ≫ b.val = a.val at h
     simpa only [Category.id_comp] using h
   have hθ : θ = ψ := by
+    rw [hb] at hθφ
     apply Subtype.ext
-    calc
-      θ.1 = (θ.1 ≫ M.translate b) ≫ rt M (M.inv (𝟙 _) b) := by
-        rw [translate_eq_rt, Category.assoc, rt_mul, M.mul_inv_cancel, rt_one,
-          Category.comp_id]
-      _ = φ ≫ rt M (M.inv (𝟙 _) b) := by rw [hθφ]
-      _ = ψ.1 := by rw [hb]
+    apply (cancel_mono (rtIso M a).hom).mp
+    exact hθφ.trans hψφ.symm
   exact Prod.ext hθ hb
 
 end GoodReductionJacobian.AbelianSchemePropertyBundle

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,6 +40,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Abelian
 
 namespace EtaleCohomology
@@ -77,7 +79,7 @@ theorem abelianCechGenericUnitCocycle_exists_vertexPrimitive
       ((Ext.mk₀_comp_mk₀ A.f t).symm.trans he)
   refine ⟨t, ?_⟩
   have hrel : abelianCechFirstRelationMap J hT f ≫ A.f = d₁ :=
-    abelianCechFirstRelationMap_comp J hT f
+    kernel.lift_ι _ _ (abelianCechUnitAugmentationComplex J hT f).zero
   calc
     d₁ ≫ t = (abelianCechFirstRelationMap J hT f ≫ A.f) ≫ t :=
       congrArg (fun r : P₁ ⟶ A.X₂ => r ≫ t) hrel.symm
@@ -107,7 +109,7 @@ theorem abelianCechMultiplicativeCocycle_boundary_of_lift
       abelianCechFirstRelationMap_epi J hT f
     apply (cancel_epi (abelianCechFirstRelationMap J hT f)).mp
     have hrel : abelianCechFirstRelationMap J hT f ≫ A.f = d₁ :=
-      abelianCechFirstRelationMap_comp J hT f
+      kernel.lift_ι _ _ (abelianCechUnitAugmentationComplex J hT f).zero
     have hdesc : abelianCechFirstRelationMap J hT f ≫ k = z :=
       abelianCechCocycleDesc_comp X hT f z hz
     calc
@@ -152,7 +154,7 @@ theorem abelianCechMultiplicativeCocycle_exists_genericUnitDivisor
       abelianCechFirstRelationMap_epi J hT f
     apply (cancel_epi (abelianCechFirstRelationMap J hT f)).mp
     have hrel : abelianCechFirstRelationMap J hT f ≫ kernel.ι A.g = d₁ :=
-      abelianCechFirstRelationMap_comp J hT f
+      kernel.lift_ι _ _ (abelianCechUnitAugmentationComplex J hT f).zero
     calc
       _ = (abelianCechFirstRelationMap J hT f ≫ kernel.ι A.g) ≫ (t ≫ (S).g) :=
         (Category.assoc _ _ _).symm

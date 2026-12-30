@@ -99,7 +99,7 @@ theorem eq_left_or_eq_right_of_three_parameters_mem_heightTwo
   have hIne : I ≠ ⊤ := by
     intro hI
     apply hregularLocalized.top_ne_smul
-    simp [I, hI]
+    simp only [hI, smul_eq_mul, Ideal.mul_top, I]
   let : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hIne
   have hdimension :=
     ringKrullDim_add_length_eq_ringKrullDim_of_isRegular
@@ -144,11 +144,11 @@ theorem splitStrictNormalCrossings_heightTwo_branchSupport
     (i : Fin d)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P) :
-    (∀ j : Fin d, j.1 < r → t j ∈ P → j = i) ∨
-      ∃ j : Fin d, j.1 < r ∧ j ≠ i ∧ t j ∈ P ∧
-        ∀ k : Fin d, k.1 < r → t k ∈ P → k = i ∨ k = j := by
+    (∀ j : Fin d, j.val < r → t j ∈ P → j = i) ∨
+      ∃ j : Fin d, j.val < r ∧ j ≠ i ∧ t j ∈ P ∧
+        ∀ k : Fin d, k.val < r → t k ∈ P → k = i ∨ k = j := by
   classical
-  by_cases hsecond : ∃ j : Fin d, j.1 < r ∧ j ≠ i ∧ t j ∈ P
+  by_cases hsecond : ∃ j : Fin d, j.val < r ∧ j ≠ i ∧ t j ∈ P
   · right
     obtain ⟨j, hj, hji, htjP⟩ := hsecond
     refine ⟨j, hj, hji, htjP, ?_⟩

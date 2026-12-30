@@ -46,14 +46,14 @@ theorem exists_albanese_isIso_of_finrank_H1_eq_one
     (ε : SchemeHomOver (𝟙 (Spec (.of K))) c) :
     ∃ (A : Scheme) (f : A ⟶ Spec (.of K)) (G : RelativeGroupLaw K f),
       G.IsCommutative ∧ ∃ aj : SchemeHomOver c f,
-      Smooth f ∧ IsProper f ∧ GeometricallyConnected f ∧ IsIso aj.1 ∧
-      ε.1 ≫ aj.1 = (G.one (𝟙 (Spec (.of K)))).1 ∧
+      Smooth f ∧ IsProper f ∧ GeometricallyConnected f ∧ IsIso aj.val ∧
+      ε.val ≫ aj.val = (G.one (𝟙 (Spec (.of K)))).val ∧
       ∀ (B : Scheme) (b : B ⟶ Spec (.of K)) (H : RelativeGroupLaw K b),
         AbelianSchemePropertyBundle K b →
         ∀ (q : SchemeHomOver c b),
           NeronModelInfra.schemeHomOverComp ε q = H.one (𝟙 (Spec (.of K))) →
           ∃! φ : SchemeHomOver f b,
-            aj.1 ≫ φ.1 = q.1 ∧
+            aj.val ≫ φ.val = q.val ∧
             ∀ {T : Scheme} (t : T ⟶ Spec (.of K)) (x y : SchemeHomOver t f),
               NeronModelInfra.schemeHomOverComp (G.mul t x y) φ =
                 H.mul t (NeronModelInfra.schemeHomOverComp x φ)
@@ -65,7 +65,7 @@ theorem exists_albanese_isIso_of_finrank_H1_eq_one
   obtain ⟨fieldCurve, fieldFiniteType, M, i, hi, _⟩ :=
     SmoothProperCurve.exists_curveModel_iso_germToFunctionField_eq_of_isAlgClosed K X c
   let s : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase :=
-    ⟨ε.1 ≫ i.inv, by rw [Category.assoc, ← hi, i.inv_hom_id_assoc]; exact ε.2⟩
+    ⟨ε.val ≫ i.inv, by rw [Category.assoc, ← hi, i.inv_hom_id_assoc]; exact ε.property⟩
   obtain ⟨D, hD, a, hsm, hpr, hgc, ha, hiso⟩ :=
     M.exists_abelJacobi_isIso_of_genus_one genusOne s
   let hG : RepresentsRelSubPic M.toBase s
@@ -75,36 +75,36 @@ theorem exists_albanese_isIso_of_finrank_H1_eq_one
   have : Smooth D.toBase := hsm
   have : IsProper D.toBase := hpr
   have : GeometricallyConnected D.toBase := hgc
-  have : IsIso a.1 := hiso
+  have : IsIso a.val := hiso
   have : ConnectedSpace D.P := GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
   let aj : SchemeHomOver c D.toBase :=
-    ⟨i.inv ≫ a.1, by rw [Category.assoc, a.2, ← hi, i.inv_hom_id_assoc]⟩
-  have hajiso : IsIso aj.1 := inferInstanceAs (IsIso (i.inv ≫ a.1))
-  have hajε : ε.1 ≫ aj.1 = (G.one (𝟙 (Spec (.of K)))).1 := by
-    change ε.1 ≫ (i.inv ≫ a.1) = _
+    ⟨i.inv ≫ a.val, by rw [Category.assoc, a.property, ← hi, i.inv_hom_id_assoc]⟩
+  have hajiso : IsIso aj.val := inferInstanceAs (IsIso (i.inv ≫ a.val))
+  have hajε : ε.val ≫ aj.val = (G.one (𝟙 (Spec (.of K)))).val := by
+    change ε.val ≫ (i.inv ≫ a.val) = _
     rw [← Category.assoc]
     exact ha.trans hG.relativeGroupLaw_one.symm
   refine ⟨D.P, D.toBase, G, hc, aj, hsm, hpr, hgc, hajiso, hajε, ?_⟩
   intro B b H hB q hq
   let φ : SchemeHomOver D.toBase b :=
-    ⟨inv aj.1 ≫ q.1, by
-      rw [Category.assoc, q.2]
-      exact (congrArg (fun r : X ⟶ Spec (.of K) => inv aj.1 ≫ r) aj.2.symm).trans
-        (IsIso.inv_hom_id_assoc aj.1 D.toBase)⟩
+    ⟨inv aj.val ≫ q.val, by
+      rw [Category.assoc, q.property]
+      exact (congrArg (fun r : X ⟶ Spec (.of K) => inv aj.val ≫ r) aj.property.symm).trans
+        (IsIso.inv_hom_id_assoc aj.val D.toBase)⟩
   have hφ : NeronModelInfra.schemeHomOverComp (G.one (𝟙 (Spec (.of K)))) φ =
       H.one (𝟙 (Spec (.of K))) := by
     apply Subtype.ext
-    change (G.one (𝟙 (Spec (.of K)))).1 ≫ (inv aj.1 ≫ q.1) = _
+    change (G.one (𝟙 (Spec (.of K)))).val ≫ (inv aj.val ≫ q.val) = _
     rw [← hajε, Category.assoc, IsIso.hom_inv_id_assoc]
     exact congrArg Subtype.val hq
   refine ⟨φ, ⟨?_, ?_⟩, ?_⟩
-  · change aj.1 ≫ (inv aj.1 ≫ q.1) = q.1
-    exact IsIso.hom_inv_id_assoc aj.1 q.1
+  · change aj.val ≫ (inv aj.val ≫ q.val) = q.val
+    exact IsIso.hom_inv_id_assoc aj.val q.val
   · exact G.comp_mul_eq_mul_comp_of_comp_one_eq_one_of_abelianSchemePropertyBundle
       K H hB φ hφ
   · intro ψ hψ
     apply Subtype.ext
-    apply (cancel_epi aj.1).mp
-    exact hψ.1.trans (IsIso.hom_inv_id_assoc aj.1 q.1).symm
+    apply (cancel_epi aj.val).mp
+    exact hψ.1.trans (IsIso.hom_inv_id_assoc aj.val q.val).symm
 
 end JacobianVarieties.Albanese

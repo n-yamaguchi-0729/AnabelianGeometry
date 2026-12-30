@@ -28,10 +28,12 @@ open AlgebraicCurve Polynomial
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
+universe u
+
 /-- A two-branch rational function-field cover in characteristic zero is cyclic Galois, with
 its automorphisms acting on a generating coordinate through roots of unity in the constant field. -/
 theorem cyclic_galois_of_two_branches_charZero
-    {K F : Type} [Field K] [IsAlgClosed K] [CharZero K] [Field F]
+    {K F : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Field F]
     [Algebra K F] [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
     [FiniteDimensional (RatFunc K) F]
     (v₀ v₁ : Place K (RatFunc K)) (hne : v₀ ≠ v₁)

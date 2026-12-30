@@ -45,13 +45,11 @@ theorem finiteResidue_eq_zero_iff_pullback (x : FiniteKummerH1 K X n) :
           (AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) K))) 1 c = x := by
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   have : Smooth (j ≫ M.toBase) := inferInstance
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (j ≫ M.toBase) z).2)
   let e := j.functionFieldRingEquivOfIsOpenImmersion
   let : Algebra M.C.functionField X.functionField := e.toRingHom.toAlgebra
-  have hfield : algebraMap M.C.functionField X.functionField = j.functionFieldMap hj := rfl
+  have hfield : algebraMap M.C.functionField X.functionField = j.denseFieldMap hj := rfl
   let Ωg := SeparableClosure X.functionField
   let : Algebra M.C.functionField Ωg :=
     ((algebraMap X.functionField Ωg).comp e.toRingHom).toAlgebra
@@ -78,10 +76,8 @@ theorem compactificationFiniteH1Pullback_injective :
     Function.Injective (constantCohomologyPullback j
       (AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) K))) 1) := by
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : NeZero (n : ℕ) := ⟨n.ne_zero⟩
   exact finiteH1Pullback_injective_of_isOpenImmersion j xi

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealCanonicalTameCharacter
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameExactness
 public import Mathlib.Algebra.Group.Subgroup.Ker
@@ -43,7 +43,7 @@ theorem finiteIdealCanonicalTameCharacterGroupMap_ker :
     (finiteIdealCanonicalTameCharacterGroupMap A B G Q hQ).ker =
       finiteIdealWildSubgroup B G Q hQ := by
   let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   obtain ⟨a, ha⟩ := hq
   change ((localTameRootsPowerGroupMap (Localization.AtPrime Q) (MulAction.stabilizer G Q)
     (finiteIdealNormalizationExponent A B G Q hQ)).comp
@@ -58,7 +58,7 @@ theorem finiteIdealCanonicalTameCharacterGroupMap_ker :
 theorem finiteIdealCanonicalTameCharacterGroupMap_surjective :
     Function.Surjective (finiteIdealCanonicalTameCharacterGroupMap A B G Q hQ) := by
   let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   obtain ⟨a, ha⟩ := hq
   change Function.Surjective
     ((localTameRootsPowerGroupMap (Localization.AtPrime Q) (MulAction.stabilizer G Q)

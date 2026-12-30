@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,6 +36,8 @@ open scoped FintypeCatDiscrete IntermediateField
 open ClassFieldTower.Martinet.Shafarevich
 
 namespace AlgebraicCurve.CurveModel.OpenKummer
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 section Coefficients
 variable {K : Type u} [Field K] {X : Scheme.{u}} [IsIntegral X]
@@ -105,7 +107,7 @@ private theorem character_generic_absolute
     (β : (SeparableClosure X.functionField)ˣ)
     (hβ : (β : SeparableClosure X.functionField) ^ (n : ℕ) =
       algebraMap X.functionField (SeparableClosure X.functionField)
-        (j.functionFieldMap hj (M.ffEquiv (u.val : F))))
+        (j.denseFieldMap hj (M.ffEquiv (u.val : F))))
     (σ : Gal(SeparableClosure X.functionField/X.functionField)) :
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     (genericRootCoefficient (j ≫ M.toBase) n
@@ -156,10 +158,8 @@ theorem kummerMonodromyCharacter_surjective :
   intro tμ χ
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   have : Smooth (j ≫ M.toBase) := inferInstance
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (j ≫ M.toBase) x).2)
   have hnf : IsUnit ((n : ℕ) : X.functionField) := by
     simpa only [map_natCast] using hn.map (baseToFunctionField (j ≫ M.toBase))
   have : NeZero ((n : ℕ) : X.functionField) := ⟨hnf.ne_zero⟩
@@ -170,7 +170,7 @@ theorem kummerMonodromyCharacter_surjective :
   let t := Classical.choice (FiniteEtale.nonempty_fiber_iso xig xi)
   let b := FiniteEtale.fundamentalGroupIsoOfFiberIso xig xi t
   let χg := (genericRootCoefficient (j ≫ M.toBase) n).comp
-    (χ.comp (ContinuousMonoidHom.toContinuousMonoidHom b))
+    (χ.comp (ContinuousMonoidHom.ofClass b))
   obtain ⟨a, β, hβ, hχ, Y, f, hfinite, hetale, e, he⟩ :=
     EtaleFundamentalGroups.Kummer.exists_finiteEtale_genericKummerRoot X n
       (functionField_primitiveRoots_nonempty (j ≫ M.toBase) n hn) χg
@@ -191,11 +191,11 @@ theorem kummerMonodromyCharacter_surjective :
   let u : Pic0.openKummerUnits K F S n :=
     ⟨Units.map E.symm.toMonoidHom a,
       M.mem_openKummerUnits_of_finiteEtale_generic_root j L f e he a βL n hβL⟩
-  have hu : j.functionFieldMap hj (M.ffEquiv (u.val : F)) = (a : X.functionField) :=
+  have hu : j.denseFieldMap hj (M.ffEquiv (u.val : F)) = (a : X.functionField) :=
     E.apply_symm_apply (a : X.functionField)
   have hroot : (β : SeparableClosure X.functionField) ^ (n : ℕ) =
       algebraMap X.functionField (SeparableClosure X.functionField)
-        (j.functionFieldMap hj (M.ffEquiv (u.val : F))) := by
+        (j.denseFieldMap hj (M.ffEquiv (u.val : F))) := by
     rw [hu]
     exact hβval
   refine ⟨u, ?_⟩

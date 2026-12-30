@@ -42,8 +42,6 @@ open AnabelianGeometry.GeometricFundamentalGroup
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral
-
 variable
     {K F : Type} [Field K] [CharZero K] [IsAlgClosed K]
     [Field F] [Algebra K F] [IsCurveOver K F]
@@ -52,7 +50,7 @@ variable
     (j : U ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F U.functionField]
     (hfield : algebraMap F U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra U.functionField Ω] [Algebra F Ω]
     [IsScalarTower F U.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure U.functionField Ω] [IsSepClosure F Ω]
@@ -71,7 +69,7 @@ omit [CompactSpace U] [IsSepClosed Ω] [IsSepClosure U.functionField Ω] in
 private theorem fullAbelianAction_eq_id_apply_at
     (I : U ≅ U) (t₀ t : fiber (xi ≫ I.hom) ≅ fiber xi)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
           (fundamentalGroupHom I.hom xi)) =
       ContinuousMonoidHom.id (TopologicalAbelianization G))
     (g : G) :
@@ -93,7 +91,7 @@ theorem boundaryPlaceEquiv_eq_self_of_fullAbelianAction_eq_id
     (hthree : 3 ≤ Nat.card (M.openBoundaryPlaces j))
     (I : U ≅ U) (t₀ : fiber (xi ≫ I.hom) ≅ fiber xi)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
           (fundamentalGroupHom I.hom xi)) =
       ContinuousMonoidHom.id (TopologicalAbelianization G))
     (C : M.C ≅ M.C) (hC : C.hom ≫ M.toBase = M.toBase)
@@ -127,15 +125,13 @@ theorem exists_compactificationIso_fixing_boundary_of_fullAbelianAction_eq_id
     (I : U ≅ U) (hI : I.hom ≫ j ≫ M.toBase = j ≫ M.toBase)
     (t₀ : fiber (xi ≫ I.hom) ≅ fiber xi)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
           (fundamentalGroupHom I.hom xi)) =
       ContinuousMonoidHom.id (TopologicalAbelianization G)) :
     ∃ C : M.C ≅ M.C,
       C.hom ≫ M.toBase = M.toBase ∧ I.hom ≫ j = j ≫ C.hom ∧
       ∀ v : M.openBoundaryPlaces j,
         C.hom (M.placeEquiv.symm v.val).val = (M.placeEquiv.symm v.val).val := by
-  have : IsProper M.toBase := M.isProper
-  have : SmoothOfRelativeDimension 1 M.toBase := M.smooth
   have hsem : I.hom ≫ (j ≫ M.toBase) ≫
       Spec.map (CommRingCat.ofHom (RingEquiv.refl K).toRingHom) = j ≫ M.toBase := by
     simpa only [RingEquiv.toRingHom_refl', CommRingCat.ofHom_id, Spec.map_id, Category.comp_id]
@@ -161,7 +157,7 @@ theorem boundaryPlaceEquiv_eq_self_of_fullAbelianAction_eq_id_of_linearParameter
     [IsScalarTower K F Ω] [IsAlgClosure U.functionField Ω]
     (I : U ≅ U) (t₀ : fiber (xi ≫ I.hom) ≅ fiber xi)
     (hAb : TopologicalAbelianization.map
-        ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₀)).comp
+        ((ContinuousMonoidHom.ofClass (continuousConjAut t₀)).comp
           (fundamentalGroupHom I.hom xi)) =
       ContinuousMonoidHom.id (TopologicalAbelianization G))
     (C : M.C ≅ M.C) (hC : C.hom ≫ M.toBase = M.toBase)

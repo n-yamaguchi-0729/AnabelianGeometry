@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleCohomology.Constructible.FiniteEtaleSheaf
 public import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantEquivalence
 public import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantSet
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.Action.Continuous
 public import Mathlib.CategoryTheory.Equivalence

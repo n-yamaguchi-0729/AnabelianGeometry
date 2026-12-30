@@ -1,28 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_nonempty_poincare_pullbackAlong_pow_iso_tensorPow.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
-public import Nyll.AlgebraicCurves.Geometry.Picard.Poincare.PicardRepresentabilityPoincarePullbackMulIso
-public import Nyll.AlgebraicCurves.Geometry.Picard.Poincare.PicardRepresentabilityPoincarePullbackOneIso
-
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
+public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
+
 /-!
 # Powers and tensor powers of the Poincare bundle
 
@@ -58,26 +44,20 @@ theorem nonempty_poincare_pullbackAlong_pow_iso_tensorPow
     Nonempty ((h.poincare.pullbackAlong (a ^ n)).L ≅
       (h.poincare.pullbackAlong a).L.tensorPow n) := by
   intro pointGroup
-  have hmul : ∀ x y : SchemeHomOver t D.toBase,
-      Nonempty ((h.poincare.pullbackAlong (x * y)).L ≅
-        (h.poincare.pullbackAlong x).L ⊗ (h.poincare.pullbackAlong y).L) := by
-    intro x y
-    let := h.grpObj
-    obtain ⟨e⟩ := h.nonempty_poincare_pullbackAlong_mul_iso (T := Over.mk t)
-      (schemeHomOverToOverHom x) (schemeHomOverToOverHom y)
-    exact ⟨e⟩
-  have hone : Nonempty ((h.poincare.pullbackAlong (1 : SchemeHomOver t D.toBase)).L ≅ 𝟙_ _) := by
-    let := h.grpObj
-    obtain ⟨e⟩ := h.nonempty_poincare_pullbackAlong_one_iso (Over.mk t)
-    exact ⟨e⟩
-  induction n with
-  | zero =>
-    rw [pow_zero]
-    exact hone
-  | succ n ih =>
-    obtain ⟨e1⟩ := hmul (a ^ n) a
-    obtain ⟨e2⟩ := ih
-    rw [pow_succ]
-    exact ⟨e1 ≪≫ (e2 ⊗ᵢ Iso.refl _)⟩
+  let _ := P.commGroupObj (Opposite.op (Over.mk t))
+  let underlying :
+      (relSubPicPresheaf c ε P.toSubPicCondition).obj (Opposite.op (Over.mk t)) →*
+        Skeleton (pullback c t).Modules :=
+    { toFun := fun x => Quotient.liftOn x.val (fun M => toSkeleton M.L)
+        (fun _ _ hMN => toSkeleton_eq_toSkeleton_iff.mpr hMN)
+      map_one' := Skeleton.one_eq.symm
+      map_mul' := by
+        rintro ⟨x, hx⟩ ⟨y, hy⟩
+        induction x using Quotient.ind
+        induction y using Quotient.ind
+        exact Skeleton.toSkeleton_tensorObj _ _ }
+  apply toSkeleton_eq_toSkeleton_iff.mp
+  rw [Scheme.Modules.toSkeleton_tensorPow]
+  exact map_pow (underlying.comp (h.pointMulEquiv t).toMonoidHom) a n
 end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 end ProofImplementation

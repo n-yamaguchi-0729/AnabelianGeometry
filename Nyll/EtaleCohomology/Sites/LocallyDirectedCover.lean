@@ -115,20 +115,4 @@ def locallyDirectedOpenCoverHypercover :
     exact ⟨k, MorphismProperty.Over.homMk b hb,
       MorphismProperty.Over.Hom.ext hb₁, MorphismProperty.Over.Hom.ext hb₂⟩
 
-/-- The covering arrow has the original underlying scheme morphism. -/
-lemma locallyDirectedOpenCoverHypercover_f_left (i : ULift.{v} 𝒰.I₀) :
-    ((locallyDirectedOpenCoverHypercover W 𝒰 g hg).f i).left = 𝒰.f i.down := rfl
-
-/-- The first overlap projection has the original transition morphism. -/
-lemma locallyDirectedOpenCoverHypercover_p₁_left
-    {i j : ULift.{v} 𝒰.I₀} (k : Σ l : 𝒰.I₀, (l ⟶ i.down) × (l ⟶ j.down)) :
-    ((locallyDirectedOpenCoverHypercover W 𝒰 g hg).p₁ (i₁ := i) (i₂ := j) k).left =
-      𝒰.trans k.2.1 := rfl
-
-/-- The second overlap projection has the original transition morphism. -/
-lemma locallyDirectedOpenCoverHypercover_p₂_left
-    {i j : ULift.{v} 𝒰.I₀} (k : Σ l : 𝒰.I₀, (l ⟶ i.down) × (l ⟶ j.down)) :
-    ((locallyDirectedOpenCoverHypercover W 𝒰 g hg).p₂ (i₁ := i) (i₂ := j) k).left =
-      𝒰.trans k.2.2 := rfl
-
 end EtaleCohomology.Sites

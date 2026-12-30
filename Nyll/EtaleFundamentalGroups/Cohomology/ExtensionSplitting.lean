@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1Extensions
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+import StacksFrontier.Algebra.Homology.DerivedCategory.Ext.ConnectingMapOfMorphism
 
 /-!
 # The zero extension class and splitting
@@ -33,22 +34,14 @@ theorem extClass_eq_zero_iff_exists_section
     {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
     {S : ShortComplex C} (hS : S.ShortExact) :
     hS.extClass = 0 ↔ ∃ s : S.X₃ ⟶ S.X₂, s ≫ S.g = 𝟙 S.X₃ := by
+  rw [← Ext.mk₀_id_comp hS.extClass,
+    ← hS.exists_comp_mk₀_g_eq_iff_comp_extClass_eq_zero (Ext.mk₀ (𝟙 S.X₃))]
   constructor
-  · intro h
-    have hi : (Ext.mk₀ (𝟙 S.X₃)).comp hS.extClass (zero_add 1) = 0 :=
-      (Ext.mk₀_id_comp hS.extClass).trans h
-    obtain ⟨b, hb⟩ := Ext.covariant_sequence_exact₃ S.X₃ hS (Ext.mk₀ (𝟙 S.X₃))
-      (zero_add 1) hi
-    obtain ⟨s, hs⟩ := (Ext.mk₀_bijective S.X₃ S.X₂).surjective b
-    refine ⟨s, (Ext.mk₀_bijective S.X₃ S.X₃).injective ?_⟩
-    exact (Ext.mk₀_comp_mk₀ s S.g).symm.trans
-      ((congrArg (fun c => c.comp (Ext.mk₀ S.g) (add_zero 0)) hs).trans hb)
+  · rintro ⟨b, hb⟩
+    obtain ⟨s, rfl⟩ := (Ext.mk₀_bijective S.X₃ S.X₂).surjective b
+    rw [Ext.mk₀_comp_mk₀] at hb
+    exact ⟨s, (Ext.mk₀_bijective S.X₃ S.X₃).injective hb⟩
   · rintro ⟨s, hs⟩
-    calc
-      hS.extClass = (Ext.mk₀ (s ≫ S.g)).comp hS.extClass (zero_add 1) := by
-        rw [hs, Ext.mk₀_id_comp]
-      _ = (Ext.mk₀ s).comp ((Ext.mk₀ S.g).comp hS.extClass (zero_add 1))
-          (zero_add 1) := (Ext.mk₀_comp_mk₀_assoc s S.g hS.extClass).symm
-      _ = 0 := by rw [hS.comp_extClass, Ext.comp_zero]
+    exact ⟨Ext.mk₀ s, (Ext.mk₀_comp_mk₀ s S.g).trans (congrArg Ext.mk₀ hs)⟩
 
 end EtaleFundamentalGroups.Cohomology

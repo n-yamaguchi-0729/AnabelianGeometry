@@ -53,8 +53,8 @@ def normalizationDecompositionLocalHenselizationAlgEquiv
       (ordinaryHenselizationToNormalizationPrime A K L Q hQ).toAlgebra
     Localization.AtPrime Q ≃ₐ[ordinaryHenselization A] Localization.AtPrime Q := by
   intro actualLocalAlgebra
-  refine { SchemeTheory.stabilizerLocalizationRingEquiv
-    (integralClosure A L) Gal(L/K) Q σ with commutes' := ?_ }
+  refine AlgEquiv.ofCommutes
+    (SchemeTheory.stabilizerLocalizationRingEquiv (integralClosure A L) Gal(L/K) Q σ) ?_
   intro h
   exact RingHom.congr_fun
     (ordinaryHenselizationToNormalizationPrime_comp_decomposition A K L Q hQ σ) h
@@ -67,7 +67,7 @@ def normalizationDecompositionFieldHenselizationAlgEquiv
       (ordinaryHenselizationToNormalizationField A K L Q hQ).toAlgebra
     L ≃ₐ[ordinaryHenselization A] L := by
   intro actualAmbientAlgebra
-  refine { (σ : Gal(L/K)).toRingEquiv with commutes' := ?_ }
+  refine AlgEquiv.ofCommutes (σ : Gal(L/K)).toRingEquiv ?_
   intro h
   exact RingHom.congr_fun
     (ordinaryHenselizationToNormalizationField_comp_decomposition A K L Q hQ σ) h

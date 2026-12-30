@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryInertiaConstants
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceStalk
@@ -124,16 +125,13 @@ theorem boundaryWildKernel_le_ker_iff
     boundaryWildKernel k F Ω c j p ≤ q.toMonoidHom.ker ↔
       ∀ (x : X) (hx : IsClosed ({x} : Set X)), x ∉ Set.range j →
         ∀ γ ∈ normalizationWildImageAt k F Ω c j p x hx, q γ = 1 := by
+  apply (Stacks.FundamentalGroup.normalClosure_topologicalClosure_le_iff
+    (S := boundaryWildGenerators k F Ω c j p) (N := q.toMonoidHom.ker)
+    (isClosed_eq q.continuous_toFun continuous_const)).trans
   constructor
-  · intro h x hx hboundary γ hγ
-    exact h ((Subgroup.le_topologicalClosure _)
-      (Subgroup.subset_normalClosure ⟨x, hx, hboundary, hγ⟩))
-  · intro h
-    apply Subgroup.topologicalClosure_minimal
-    · apply Subgroup.normalClosure_le_normal
-      rintro γ ⟨x, hx, hboundary, hγ⟩
-      exact h x hx hboundary γ hγ
-    · exact isClosed_eq q.continuous_toFun continuous_const
+  · exact fun h x hx hb _ hγ => h ⟨x, hx, hb, hγ⟩
+  · rintro h γ ⟨x, hx, hb, hγ⟩
+    exact h x hx hb γ hγ
 
 /-- The continuous factor through the actual quotient, for the exact
 original killing condition. In particular this applies to finite quotients. -/

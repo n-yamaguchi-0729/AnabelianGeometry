@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,9 +66,7 @@ theorem exists_functionFieldDeckEquiv_of_torsor
     hker ▸ MonoidHom.normal_ker χ.toMonoidHom
   let hW := isGalois_of_stabilizer_normal (fiber xi) W w hnormal
   refine ⟨hW, ?_⟩
-  let : IsGalois W := hW
-  let : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
-  let : Algebra X.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
+  intro galois integral alg
   let ρ := finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom xi W hW w
   have hρ := finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom_surjective xi W hW w
   have hρker := finiteEtaleGaloisCoverFunctionFieldQuotientMonoidHom_ker xi W hW w

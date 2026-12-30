@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem eval_normPolynomial (b : Basis ι F E) (x : ι → F) :
   simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
     MvPolynomial.eval_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
     Algebra.leftMulMatrix_eq_repr_mul, Finset.sum_mul, smul_mul_assoc, map_sum,
-    map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+    map_smul, sum_apply, smul_apply, smul_eq_mul]
   apply Finset.sum_congr rfl
   intro k hk
   exact mul_comm _ _

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -97,7 +97,7 @@ theorem exists_normalizedHigherFunctions_acrossStages
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd c bS))
   let : GeometricallyIntegral cS := inferInstanceAs (GeometricallyIntegral (pullback.snd c bS))
   let : IsIntegral (pullback cS dQ : Scheme) :=
-    SmoothProperCurve.isIntegral_pullback_Spec_field S cS dQ
+    SmoothProperCurve.isIntegral_pullback_Spec_field dQ
   let : IsProper cIQ := inferInstanceAs (IsProper (pullback.snd cS dQ))
   let : SmoothOfRelativeDimension 1 cIQ :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd cS dQ))

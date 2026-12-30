@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,7 +60,7 @@ variable
     (hbase : j ≫ M.toBase = Limits.pullback.fst (specMap k κ) (i ≫ c))
     [Algebra (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
     [Algebra (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω] [Algebra (RatFunc κ) Ω]
     [IsScalarTower (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω]
@@ -117,7 +117,7 @@ variable
     (hfield₂ : algebraMap
       (Limits.pullback (specMap k κ) (jX₂ ≫ c₂) : Scheme).functionField
       (Limits.pullback (specMap k κ) (jX₂ ≫ c₂) : Scheme).functionField =
-        (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
+        (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
     (hbase₂ : j₂ ≫ M₂.toBase = Limits.pullback.fst (specMap k κ) (jX₂ ≫ c₂))
     (Q₂ : ∀ q : M₂.openBoundaryPlaces j₂,
       Ideal (normalizationCommAlgCat q.val.toValuationSubring Ω₂))
@@ -130,7 +130,7 @@ theorem actual_marked_primary_inertia_image_recognition
     (hπ : DenseRange (eC.hom ≫ Limits.pullback.fst c (specMap k κ)))
     (e0 : RatFunc k ≃+* C.functionField)
     (hchart : ∀ x : RatFunc k,
-      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).functionFieldMap hπ (e0 x) =
+      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).denseFieldMap hπ (e0 x) =
         M.ffEquiv (algebraMap (RatFunc k) (RatFunc κ) x))
     (p : M.openBoundaryPlaces j)
     (hord : ∀ x : RatFunc k,
@@ -188,7 +188,7 @@ theorem actual_marked_primary_inertia_image_recognition
   obtain ⟨I, μ, hcard, hμ, i₀, hgenμ⟩ :=
     exists_freeProPBasis_generating_boundaryInertia M j hj hfield p w (Ne.symm hw)
       (Q p) ell P π₁ hπ₁
-  let : Finite I := Cardinal.lt_aleph0_iff_finite.mp (by
+  let : Finite I := Cardinal.mk_lt_aleph0_iff.mp (by
     rw [hcard]
     exact Cardinal.natCast_lt_aleph0)
   let : Fintype (M₂.openBoundaryPlaces j₂) := (M₂.openBoundaryPlaces_finite j₂).fintype
@@ -200,7 +200,7 @@ theorem actual_marked_primary_inertia_image_recognition
   let psi := eΔ.toMonoidHom.comp sourceRoots.toMonoidHom
   let ι₂ := (ContinuousMonoidHom.subtype
     (arithmeticProPMetabelianProjection ell q₂).toMonoidHom.ker).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom E₂)
+      (ContinuousMonoidHom.ofClass E₂)
   obtain ⟨J, _hsourceJ, _hpsiJ, _hfull, hN, hcycl⟩ :=
     actual_marked_metabelian_cusp_normalizer_data k κ c i M eC heC j hj hproj hbase
       hfield Q V hV X₂ (jX₂ ≫ c₂) xi₂ hπ e0 hchart p hord jgeom jarith
@@ -219,7 +219,7 @@ theorem actual_marked_primary_inertia_image_recognition
   have hz : z ≠ 1 := by
     intro h
     apply actualFreeProPAbelian_basis_ne_one hμ i₀
-    exact α.injective (h.trans (map_one α).symm)
+    exact (_root_.map_eq_one_iff α α.injective).mp h
   let S := (genericPlaceInertia (Limits.pullback (specMap k κ) (i ≫ c) : Scheme)
     p.val (Q p)).map π₁.toMonoidHom
   have hsourceAb : (S.map (TopologicalAbelianization.mk P)).map α.toMonoidHom =
@@ -235,7 +235,7 @@ theorem actual_marked_primary_inertia_image_recognition
         (ContinuousMonoidHom.map_closure_zpowers (TopologicalAbelianization.mkₜ P) (μ i₀))
       _ = (Subgroup.zpowers z).topologicalClosure :=
         ContinuousMonoidHom.map_closure_zpowers
-          (ContinuousMonoidHom.toContinuousMonoidHom α) (TopologicalAbelianization.mk P (μ i₀))
+          (ContinuousMonoidHom.ofClass α) (TopologicalAbelianization.mk P (μ i₀))
   have hpsiAb : (metabelianAbelianProjection R).toMonoidHom.comp psi =
       α.toMonoidHom.comp ((TopologicalAbelianization.mk P).comp
         (π₁.toMonoidHom.comp sourceLift.toMonoidHom)) := by

@@ -16,6 +16,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+import StacksFrontier.RingTheory.AdicCompletion.PermanenceOfProperties
+import Nyll.SchemeTheory.RingTheory.AdicCompletion.FaithfullyFlat
 
 /-!
 # Punctured purity descends from the maximal-adic completion
@@ -41,20 +43,19 @@ theorem hasPuncturedPurity_of_isRegularLocalRing
     (R : Type u) [CommRing R] [IsRegularLocalRing R]
     (hdim : 2 ≤ ringKrullDim R) : FiniteEtale.HasPuncturedPurity R := by
   let C := AdicCompletion (maximalIdeal R) R
-  let : IsRegularLocalRing C := maximalAdicCompletion_isRegularLocalRing R
+  let : IsRegularLocalRing C :=
+    (isRegularLocalRing_iff_adicCompletion_maximalIdeal (A := R)).mp inferInstance
   let : IsDomain C := IsRegularLocalRing.isDomain C
-  let : Module.FaithfullyFlat R C := maximalAdicCompletion_faithfullyFlat R
+  let : Module.FaithfullyFlat R C := IsLocalRing.faithfullyFlat_adicCompletion_maximalIdeal R
   have hdimC : 2 ≤ ringKrullDim C := by
-    rw [maximalAdicCompletion_ringKrullDim_eq R]
+    change 2 ≤ ringKrullDim (AdicCompletion (maximalIdeal R) R)
+    rw [← ringKrullDim_adicCompletion_maximalIdeal (A := R)]
     exact hdim
   have hpure := hasPuncturedPurity_of_complete_isRegularLocalRing C hdimC
   apply (FiniteEtale.hasPuncturedPurity_iff R).mpr
   intro Y
   let f : Y.left ⟶ Scheme.puncturedSpectrum R := Y.hom
   let : IsFiniteEtale f := Y.prop
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion C) := by
-    dsimp only [Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : NoetherianSpace (Scheme.puncturedSpectrum R) :=
     (Scheme.puncturedSpectrumOpen R).ι.isOpenEmbedding.isEmbedding.isInducing.noetherianSpace
   let g : Spec (.of C) ⟶ Spec (.of R) :=

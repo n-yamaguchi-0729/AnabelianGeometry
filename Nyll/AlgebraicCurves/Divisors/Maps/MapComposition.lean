@@ -1,24 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
-
-The original local additions in the following modules have no established direct
-Anthropic source-file match:
-- Divisor_pullbackAlong_pullbackAlong
-Anthropic FLT material was identified by code comparison in the following original
-modules; their exact source-file correspondence remains unresolved:
-- Divisor_pushforwardAlong_pushforwardAlong
-- Divisor_pushforwardAlong_comp
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Adapted Anthropic FLT sources (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_pushforwardAlong_pullbackAlong_of_surjective.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
 
 module
@@ -27,86 +10,30 @@ public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
 public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegAlongComp
-public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegAlong
+public import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteAlongSurjective
 
-/-!
-# Map Composition
--/
+import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAlongComp
+import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardPullbackFinite
+
+/-! # Composing weighted divisor maps along field homomorphisms -/
 
 @[expose] public section
 
-section
+namespace AlgebraicCurve.Divisor
 
-/-!
-# Divisor pullback Along pullback Along
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_pullbackAlong_pullbackAlong
-
-open IsDedekindDomain AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Divisor.pullbackAlong_pullbackAlong {K F F' F'' : Type*} [Field K]
+theorem pullbackAlong_pullbackAlong {K F F' F'' : Type*} [Field K]
   [Field F] [Field F'] [Field F''] [Algebra K F] [Algebra K F'] [Algebra K F''] (φ : F →ₐ[K] F') (χ
   : F' →ₐ[K] F'') [HasPrincipalDivisors K F'] [HasPrincipalDivisors K F''] (hφ :
   φ.toRingHom.IsIntegral) (hχ : χ.toRingHom.IsIntegral) (hχφ : (χ.comp φ).toRingHom.IsIntegral) (D
   : Divisor K F) : Divisor.pullbackAlong χ hχ (Divisor.pullbackAlong φ hφ D) =
   Divisor.pullbackAlong (χ.comp φ) hχφ D := by
-  ext W
-  rw [Divisor.pullbackAlong_apply, Divisor.pullbackAlong_apply, Divisor.pullbackAlong_apply,
-    AlgebraicCurve.Place.restrictAlong_restrictAlong φ χ hφ hχ hχφ,
-    AlgebraicCurve.Place.ramificationIndexAlong_comp φ χ hφ hχ hχφ]
-  push_cast
-  ring
-end AlgebraicCurves.Divisors.Proofs.Divisor_pullbackAlong_pullbackAlong
-end ProofImplementation
+  apply Finsupp.ext
+  intro w
+  simp only [pullbackAlong_apply, Place.restrictAlong_restrictAlong φ χ hφ hχ hχφ,
+    Place.ramificationIndexAlong_comp φ χ hφ hχ hχφ, Nat.cast_mul, mul_assoc]
 
-end
-
-section
-
-/-!
-# Divisor pushforward Along pushforward Along
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_pushforwardAlong
-
-open IsDedekindDomain AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_pushforwardAlong {K F F' F'' : Type*} [Field
-  K] [Field F] [Field F'] [Field F''] [Algebra K F] [Algebra K F'] [Algebra K F''] (φ : F →ₐ[K] F')
-  (χ : F' →ₐ[K] F'') (hφ : φ.toRingHom.IsIntegral) (hχ : χ.toRingHom.IsIntegral) (hχφ : (χ.comp
-  φ).toRingHom.IsIntegral) (D : Divisor K F'') : Divisor.pushforwardAlong φ hφ
-  (Divisor.pushforwardAlong χ hχ D) = Divisor.pushforwardAlong (χ.comp φ) hχφ D := by
-  have key : (Divisor.pushforwardAlong φ hφ).comp (Divisor.pushforwardAlong χ hχ)
-      = Divisor.pushforwardAlong (χ.comp φ) hχφ := by
-    refine Finsupp.addHom_ext fun W n => ?_
-    change Divisor.pushforwardAlong φ hφ (Divisor.pushforwardAlong χ hχ (Finsupp.single W n))
-        = Divisor.pushforwardAlong (χ.comp φ) hχφ (Finsupp.single W n)
-    rw [Divisor.pushforwardAlong_single, Divisor.pushforwardAlong_single,
-      Divisor.pushforwardAlong_single,
-      AlgebraicCurve.Place.restrictAlong_restrictAlong φ χ hφ hχ hχφ,
-      AlgebraicCurve.Place.inertiaDegAlong_comp φ χ hφ hχ hχφ W]
-    refine congrArg (Finsupp.single _) ?_
-    push_cast
-    ring
-  exact DFunLike.congr_fun key D
-end AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_pushforwardAlong
-end ProofImplementation
-
-end
-
-section
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_comp
-
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_comp
+theorem pushforwardAlong_comp
     {K F F' F'' : Type*} [Field K] [Field F] [Field F'] [Field F'']
     [Algebra K F] [Algebra K F'] [Algebra K F'']
     (φ : F →ₐ[K] F') (ψ : F' →ₐ[K] F'')
@@ -114,86 +41,46 @@ theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_comp
       φ).toRingHom.IsIntegral)
     (D : Divisor K F'') :
     Divisor.pushforwardAlong (ψ.comp φ) hψφ D =
-      Divisor.pushforwardAlong φ hφ (Divisor.pushforwardAlong ψ hψ D) :=
-  (Divisor.pushforwardAlong_pushforwardAlong φ ψ hφ hψ hψφ D).symm
+      Divisor.pushforwardAlong φ hφ (Divisor.pushforwardAlong ψ hψ D) := by
+  rw [← Finsupp.sum_single D, Finsupp.sum, map_sum, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  rw [pushforwardAlong_single, pushforwardAlong_single, pushforwardAlong_single,
+    Place.restrictAlong_restrictAlong φ ψ hφ hψ hψφ, Place.inertiaDegAlong_comp φ ψ hφ hψ hψφ,
+    Nat.cast_mul, mul_assoc]
 
-end AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_comp
+theorem pushforwardAlong_pushforwardAlong {K F F' F'' : Type*} [Field
+  K] [Field F] [Field F'] [Field F''] [Algebra K F] [Algebra K F'] [Algebra K F''] (φ : F →ₐ[K] F')
+  (χ : F' →ₐ[K] F'') (hφ : φ.toRingHom.IsIntegral) (hχ : χ.toRingHom.IsIntegral) (hχφ : (χ.comp
+  φ).toRingHom.IsIntegral) (D : Divisor K F'') : Divisor.pushforwardAlong φ hφ
+  (Divisor.pushforwardAlong χ hχ D) = Divisor.pushforwardAlong (χ.comp φ) hχφ D :=
+  (pushforwardAlong_comp φ χ hφ hχ hχφ D).symm
 
-end
+/-- A finite separable field map acts by its degree when pullback is followed by pushforward. -/
+theorem pushforwardAlong_pullbackAlong_of_finite_separable {K F F' : Type*}
+    [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [HasPrincipalDivisors K F']
+    (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (finite : FiniteAlong K φ)
+    (sep : SeparableAlong K φ) (D : Divisor K F) :
+    pushforwardAlong φ hφ (pullbackAlong φ hφ D) = (finrankAlong K φ : ℤ) • D := by
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+  have : Module.Finite F F' := finite
+  have : SumRamificationInertia K F F' :=
+    sumRamificationInertiaAlong φ hφ finite sep
+  exact pushforward_pullback_of_finite (F' := F') D
 
-section
-
-/-!
-# Divisor pushforward Along pullback Along of surjective
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_pullbackAlong_of_surjective
-
-open _root_.AlgebraicCurve
-
-section Helpers
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-
-private theorem separableAlong_of_surjective_aux (φ : F →ₐ[K] F') (hs : Function.Surjective φ) :
-    SeparableAlong K φ := by
-  let := algebraAlong φ
-  exact ⟨fun x => by
-    obtain ⟨a, rfl⟩ := hs x
-    exact isSeparable_algebraMap (K := F') a⟩
-
-private theorem finrankAlong_eq_one_of_surjective_aux (φ : F →ₐ[K] F') (hs : Function.Surjective φ)
-  :
-    finrankAlong K φ = 1 := by
-  let := algebraAlong φ
-  change Module.finrank F F' = 1
-  have e : F ≃ₗ[F] F' :=
-    LinearEquiv.ofBijective (Algebra.linearMap F F') ⟨(algebraMap F F').injective, hs⟩
-  rw [← e.finrank_eq, Module.finrank_self]
-
-end Helpers
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Divisor
-open _root_.AlgebraicCurve.Divisor
-end AlgebraicCurve.Divisor
-open scoped _root_.AlgebraicCurve _root_.AlgebraicCurve.Divisor in
-private theorem AlgebraicCurve.Divisor.pushforwardAlong_pullbackAlong_of_surjective_aux {K F F' :
-  Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [HasPrincipalDivisors K F'] (φ
-  : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hs : Function.Surjective φ) (D :
-  AlgebraicCurve.Divisor K F) : AlgebraicCurve.Divisor.pushforwardAlong φ hφ
-  (AlgebraicCurve.Divisor.pullbackAlong φ hφ D) = D := by
-  have hsum := Place.sum_ramificationIndexAlong_mul_inertiaDegAlong φ hφ (finiteAlong_of_surjective
-    φ hs)
-    (separableAlong_of_surjective_aux φ hs)
-  induction D using Finsupp.induction_linear with
-  | zero => rw [map_zero, map_zero]
-  | add D₁ D₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
-  | single v n =>
-    rw [Divisor.pullbackAlong_single, map_sum]
-    have hv := hsum v
-    rw [finrankAlong_eq_one_of_surjective_aux φ hs, Nat.cast_one] at hv
-    calc ∑ W ∈ Place.fiberAlong φ hφ v,
-          Divisor.pushforwardAlong φ hφ (Finsupp.single W (n * (W.ramificationIndexAlong φ : ℤ)))
-        = ∑ W ∈ Place.fiberAlong φ hφ v,
-            Finsupp.single v (n * ((W.ramificationIndexAlong φ : ℤ) * (W.inertiaDegAlong φ hφ :
-              ℤ))) := by
-          refine Finset.sum_congr rfl fun W hW => ?_
-          rw [Divisor.pushforwardAlong_single, Place.mem_fiberAlong.mp hW, mul_assoc]
-      _ = Finsupp.single v n := by
-          rw [← Finsupp.single_finsetSum, ← Finset.mul_sum, hv, mul_one]
-
-theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_pullbackAlong_of_surjective {K F F' : Type*}
+theorem pushforwardAlong_pullbackAlong_of_surjective {K F F' : Type*}
   [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [HasPrincipalDivisors K F'] (φ : F
   →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hs : Function.Surjective φ) (D : AlgebraicCurve.Divisor
   K F) : AlgebraicCurve.Divisor.pushforwardAlong φ hφ (AlgebraicCurve.Divisor.pullbackAlong φ hφ D)
-  = D :=
-  AlgebraicCurve.Divisor.pushforwardAlong_pullbackAlong_of_surjective_aux φ hφ hs D
+  = D := by
+  let : Algebra F F' := algebraAlong φ
+  have rank := finrankAlong_of_surjective φ hs
+  have sep : SeparableAlong K φ := by
+    refine ⟨fun y => ?_⟩
+    obtain ⟨x, rfl⟩ := hs y
+    exact isSeparable_algebraMap (K := F') x
+  rw [pushforwardAlong_pullbackAlong_of_finite_separable φ hφ
+    (finiteAlong_of_surjective φ hs) sep, rank, Nat.cast_one, one_smul]
 
-end AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_pullbackAlong_of_surjective
-end ProofImplementation
-
-end
+end AlgebraicCurve.Divisor

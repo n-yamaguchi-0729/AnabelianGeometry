@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,43 +34,13 @@ private theorem exists_principal_tate_witness
     (h : ∀ n : ℕ, ∃ x : M, ((p ^ n : ℕ) : ℤ) • x = 0 ∧
       ∀ g : G, (c g).val n = g • x - x) :
     ∃ t : TateModule p M, ∀ g : G, c g = TateModule.rep p M G g t - t := by
-  let D (n : ℕ) := {x : M // ((p ^ n : ℕ) : ℤ) • x = 0 ∧
-    ∀ g : G, (c g).val n = g • x - x}
-  have finiteLevel (n : ℕ) : Finite (D n) := by
-    have := hf n
-    apply Finite.of_injective (fun x : D n =>
-      (⟨x.val, (Submodule.mem_torsionBy_iff _ _).mpr x.property.1⟩ :
-        Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ)))
-    intro x y hxy
-    exact Subtype.ext (congrArg
-      (fun z : Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ) => (z : M)) hxy)
-  have nonemptyLevel (n : ℕ) : Nonempty (D n) := by
-    obtain ⟨x, hx⟩ := h n
-    exact ⟨⟨x, hx⟩⟩
-  let step (n : ℕ) : D (n + 1) → D n := fun x =>
-    ⟨((p : ℕ) : ℤ) • x.val, by
-      rw [smul_smul, ← Nat.cast_mul, ← pow_succ]
-      exact x.property.1, by
-      intro g
-      rw [← TateModule.compat (c g) n, x.property.2 g, smul_sub]
-      have hg := (DistribSMul.toAddMonoidHom M g).map_zsmul ((p : ℕ) : ℤ) x.val
-      change g • (((p : ℕ) : ℤ) • x.val) = ((p : ℕ) : ℤ) • (g • x.val) at hg
-      rw [hg]⟩
-  let F : CategoryTheory.Functor (Opposite ℕ) (Type 0) :=
-    CategoryTheory.Functor.ofOpSequence (fun n => TypeCat.ofHom (step n))
-  have : ∀ j : Opposite ℕ, Finite (F.obj j) := fun j => finiteLevel j.unop
-  have : ∀ j : Opposite ℕ, Nonempty (F.obj j) := fun j => nonemptyLevel j.unop
-  obtain ⟨s, hs⟩ := _root_.nonempty_sections_of_finite_inverse_system F
-  let t : TateModule p M := ⟨fun n => (s (Opposite.op n)).val, fun n => ⟨
-    (s (Opposite.op n)).property.1, by
-      have hstep := hs (CategoryTheory.homOfLE (Nat.le_add_right n 1)).op
-      have hm : F.map (CategoryTheory.homOfLE (Nat.le_add_right n 1)).op =
-          TypeCat.ofHom (step n) :=
-        CategoryTheory.Functor.ofOpSequence_map_homOfLE_succ _ n
-      rw [hm] at hstep
-      exact congrArg Subtype.val hstep⟩⟩
-  refine ⟨t, fun g => Subtype.ext (funext fun n => ?_)⟩
-  exact (s (Opposite.op n)).property.2 g
+  obtain ⟨t, ht⟩ := TateModule.exists_satisfying p
+    (fun n x => ∀ g : G, (c g).val n = g • x - x) hf h (by
+      intro n x hx g
+      rw [← TateModule.compat (c g) n, hx g, smul_sub]
+      exact congrArg (fun a => a - (p : ℤ) • x)
+        ((DistribSMul.toAddMonoidHom M g).map_zsmul (p : ℤ) x).symm)
+  exact ⟨t, fun g => Subtype.ext (funext fun n => ht n g)⟩
 
 variable (p : ℕ) [Fact p.Prime] (K : Type) [Field K]
 

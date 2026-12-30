@@ -73,7 +73,7 @@ theorem exists_pic0_frobenius_lang
   refine ⟨g, θ, hproj, hbase, hconst, hfun, ?_⟩
   let : D.P.Over (Spec (CommRingCat.of k)) := ⟨D.toBase⟩
   have hA : AbelianSchemePropertyBundle k D.toBase :=
-    ⟨hs, hp, D.toBase.isConnected_preimage_singleton, ⟨L⟩⟩
+    ⟨⟨hs, hp, D.toBase.isConnected_preimage_singleton⟩, ⟨L⟩⟩
   have hen (n : ℕ) (z : Pic0 Ω F) : e (g ^ n • z) = σ ^ n • e z := by
     induction n with
     | zero => simp only [pow_zero, one_smul]

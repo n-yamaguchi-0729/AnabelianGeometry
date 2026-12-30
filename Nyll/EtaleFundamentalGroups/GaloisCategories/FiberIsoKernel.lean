@@ -38,8 +38,7 @@ theorem autHomOfCompIso_conj_eq_one_of_eq_one
     autHomOfCompIso H r (continuousConjAut t a) = 1 := by
   let P := (Functor.whiskeringLeft C C' FintypeCat.{w}).obj H
   have hp : P.mapAut F a = (1 : Aut (H ⋙ F)) := by
-    apply s.conjAut.injective
-    exact ha.trans (map_one s.conjAut).symm
+    exact (map_eq_one_iff s.conjAut s.conjAut.injective).mp ha
   change r.conjAut (P.mapAut G (t.conjAut a)) = 1
   have hconj : P.mapAut G (t.conjAut a) =
       (Functor.isoWhiskerLeft H t).conjAut (P.mapAut F a) := by

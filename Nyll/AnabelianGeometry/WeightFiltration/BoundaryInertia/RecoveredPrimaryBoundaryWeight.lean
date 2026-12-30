@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,14 +59,12 @@ theorem recovered_primary_kernel_of_full_weight
   let J := coefficientModelMap φ c i
   have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
   have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
-  have : IsIntegral (Limits.pullback c φ) := isIntegral_pullback_Spec_field E c φ
+  have : IsIntegral (Limits.pullback c φ) := isIntegral_pullback_Spec_field φ
   have : IsIntegral Cbar := IsIntegral.of_isIso (Limits.pullbackSymmetry c φ).hom
   have : Smooth cbar := inferInstance
   have : IsLocallyNoetherian Cbar := LocallyOfFiniteType.isLocallyNoetherian cbar
-  have : IsIntegrallyClosed Γ(Spec (.of κ), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of κ)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral Cbar := IsNormalIntegral.of_stalks Cbar
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk cbar z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field cbar z).2)
   have : IsOpenImmersion J := MorphismProperty.IsStableUnderBaseChange.of_isPullback
     (P := (show MorphismProperty Scheme from @IsOpenImmersion))
     (coefficientBaseChange_isPullback φ c i).flip (inferInstance : IsOpenImmersion i)
@@ -89,7 +87,7 @@ theorem recoveredArithmetic_primary_kernel_eq_openCyclotomicSpan
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
     [Algebra W.functionField Ω] [IsSepClosure W.functionField Ω]
     (ε : SchemeHomOver (𝟙 (Spec (.of E))) c) (p : ℕ) [Fact p.Prime] :
-    letI : IsIntegral (Limits.pullback (specMap E κ) (i ≫ c)) := IsIntegral.of_isIso R.inv
+    let : IsIntegral (Limits.pullback (specMap E κ) (i ≫ c)) := IsIntegral.of_isIso R.inv
     let x := W.genericExtensionMorphism Ω ≫ R.inv
     (AbelianProPQuotient.map p
       (fundamentalGroupHom (coefficientModelMap (specMap E κ) c i) x)).toMonoidHom.ker =
@@ -98,9 +96,8 @@ theorem recoveredArithmetic_primary_kernel_eq_openCyclotomicSpan
         (fun σ z => residualQuotientContinuousMulEquiv
           (FiniteGroupClass.pGroup_hereditary p)
           (geometricAbelianGaloisContinuousAut E κ U (i ≫ c) x σ) z) := by
-  let : IsIntegral (Limits.pullback (specMap E κ) (i ≫ c)) := IsIntegral.of_isIso R.inv
-  exact recovered_primary_kernel_of_full_weight E κ c i
-    (W.genericExtensionMorphism Ω ≫ R.inv) p
+  intro integral x
+  exact recovered_primary_kernel_of_full_weight E κ c i x p
     (recoveredArithmetic_compactification_kernel_eq_openCyclotomicSpan E κ c i R ε)
 
 end AnabelianGeometry.WeightFiltration

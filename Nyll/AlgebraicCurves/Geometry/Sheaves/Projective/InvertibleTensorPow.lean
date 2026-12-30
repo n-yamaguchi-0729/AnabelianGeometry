@@ -1,60 +1,35 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 
-/-!
-# Scheme Modules Is Invertible tensor Pow
-
-The existing `Scheme.Modules.IsInvertible.tensorPow` theorem is provided by the
-publicly imported tensor-product owner.
--/
+/-! # Uniform trivializations for twists of a line bundle -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsInvertible_tensorPow
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  pullback_monoidal
-  isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
+open CategoryTheory MonoidalCategory
 
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsInvertible_tensorPow
-end ProofImplementation
+namespace AlgebraicGeometry.Scheme.Modules
+
+theorem IsInvertible.localTwistModels {X : Scheme.{u}} {L H : X.Modules}
+    (hL : IsInvertible L) (hH : IsInvertible H) (x : X) :
+    ∃ W : X.Opens, x ∈ W ∧ ∀ n : ℕ, HasUnitModel (L ⊗ H.tensorPow n) W := by
+  obtain ⟨W, s, t, hx, hs, ht⟩ := hL.commonFrames hH x
+  exact ⟨W, hx, fun n =>
+    (hs.tensorSections (ht.tensorPowSection n)).nonempty_pullback_iso_unit W le_rfl le_rfl⟩
+
+theorem IsInvertible.tensor_tensorPow {X : Scheme.{u}} {L H : X.Modules}
+    (hL : IsInvertible L) (hH : IsInvertible H) (n : ℕ) :
+    IsInvertible (L ⊗ H.tensorPow n) := by
+  refine ⟨fun x => ?_⟩
+  obtain ⟨W, hx, models⟩ := hL.localTwistModels hH x
+  exact ⟨W, hx, models n⟩
+
+end AlgebraicGeometry.Scheme.Modules

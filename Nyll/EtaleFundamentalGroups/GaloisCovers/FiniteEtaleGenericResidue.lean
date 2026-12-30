@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionFieldResidueNaturality
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.ComponentFunctionField
 
 /-!
 # Generic residue fields of finite-etale covers
@@ -38,7 +38,8 @@ theorem finiteDimensional_genericResidueField_of_functionField
     [IsIntegral S] [IsIntegral T]
     (q : T ⟶ S) (hq : DenseRange q) :
     let : Algebra S.functionField T.functionField :=
-      q.functionFieldAlgebraOfDenseRange hq
+      have : IsDominant q := ⟨hq⟩
+      (AlgebraicGeometry.functionFieldMap q).toAlgebra
     FiniteDimensional S.functionField T.functionField →
     letI : Algebra (S.residueField (q (genericPoint T)))
         (T.residueField (genericPoint T)) :=
@@ -50,19 +51,12 @@ theorem finiteDimensional_genericResidueField_of_functionField
   let : Algebra (S.residueField (q (genericPoint T)))
       (T.residueField (genericPoint T)) :=
     (q.residueFieldMap (genericPoint T)).hom.toAlgebra
-  let hη : genericPoint S = q (genericPoint T) :=
-    (q.map_genericPoint_of_denseRange hq).symm
-  let eS : S.functionField ≃+* S.residueField (q (genericPoint T)) :=
-    (Scheme.functionFieldResidueFieldRingEquiv S).trans
-      (S.residueFieldCongr hη).commRingCatIsoToRingEquiv
-  let eT : T.functionField ≃+* T.residueField (genericPoint T) :=
-    Scheme.functionFieldResidueFieldRingEquiv T
-  apply Module.Finite.of_equiv_equiv eS eT
-  change RingHom.comp (q.residueFieldMap (genericPoint T)).hom eS.toRingHom =
-    RingHom.comp eT.toRingHom (q.functionFieldMap hq)
-  have hnat := q.functionFieldResidueFieldRingEquiv_naturality hq
-  have hnat' := congrArg CommRingCat.Hom.hom hnat
-  simpa [eS, eT, hη, Category.assoc, RingHom.comp_assoc] using hnat'
+  have : IsDominant q := ⟨hq⟩
+  apply Module.Finite.of_equiv_equiv (genericResidueEquivOfDominant q) (genericResidueEquiv T)
+  change (q.residueFieldMap (genericPoint T)).hom.comp
+      (genericResidueEquivOfDominant q).toRingHom =
+    (genericResidueEquiv T).toRingHom.comp (AlgebraicGeometry.functionFieldMap q)
+  exact residueFieldMap_comp_genericResidueEquivOfDominant q
 
 end AlgebraicGeometry.Scheme.Hom
 

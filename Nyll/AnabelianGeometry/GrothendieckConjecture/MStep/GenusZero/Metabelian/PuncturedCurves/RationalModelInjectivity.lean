@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,12 +39,6 @@ namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
 
-local instance compactInjectivityArithmeticKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
-
 private theorem geometricAbelianAction_on_projected_representative
     {G A Γ : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [Group A] [TopologicalSpace A] [IsTopologicalGroup A] [Group Γ]
@@ -73,7 +67,7 @@ private theorem subgroup_image_eq_of_preserved_closed_subgroup
     (hIJ : (I.map d).map π.toMonoidHom = J.map π.toMonoidHom)
     (hpreserve : ∀ H : Subgroup A, IsClosed (H : Set A) → H.map S.toMonoidHom = H) :
     I.map π.toMonoidHom = J.map π.toMonoidHom := by
-  let f := (ContinuousMonoidHom.toContinuousMonoidHom e).comp π
+  let f := (ContinuousMonoidHom.ofClass e).comp π
   have hc : IsClosed (I.map f.toMonoidHom : Set A) :=
     (hI.isCompact.image f.continuous).isClosed
   have hcomp : f.toMonoidHom.comp d = S.toMonoidHom.comp f.toMonoidHom := MonoidHom.ext hmap
@@ -108,13 +102,17 @@ variable (f : X ⟶ Spec (.of k)) [GeometricallyConnected f]
 local notation "U[" k "," f "]" =>
   (Limits.pullback (specMap k (AlgebraicClosure k)) f : Scheme)
 
+local instance valuationScalar (A : ValuationSubring (RatFunc (AlgebraicClosure k))) :
+    SMul A (RatFunc (AlgebraicClosure k)) :=
+  (inferInstance : Algebra A (RatFunc (AlgebraicClosure k))).toSMul
+
 variable [IsIntegral U[k,f]] [CompactSpace U[k,f]]
 variable (M : CurveModel (AlgebraicClosure k) (RatFunc (AlgebraicClosure k)))
 variable (j : U[k,f] ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     (hbase : j ≫ M.toBase = Limits.pullback.fst (specMap k (AlgebraicClosure k)) f)
     [Algebra (RatFunc (AlgebraicClosure k)) U[k,f].functionField]
     (hfield : algebraMap (RatFunc (AlgebraicClosure k)) U[k,f].functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
     [Algebra U[k,f].functionField Ω] [Algebra (RatFunc (AlgebraicClosure k)) Ω]
     [Algebra (AlgebraicClosure k) Ω]
@@ -329,6 +327,8 @@ theorem proPMetabelianOuterOfSchemeIso_injective
 end Scheme
 
 section CanonicalChart
+
+attribute [local instance] valuationScalar
 
 attribute [local instance] placeBaseAmbientAlgebra placeBaseAmbientTower
 

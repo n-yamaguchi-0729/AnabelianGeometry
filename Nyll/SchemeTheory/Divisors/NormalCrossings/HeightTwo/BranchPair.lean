@@ -57,18 +57,18 @@ theorem regular_pair_localizationAtPrime_of_two_splitStrictNormalCrossingsParame
         maximalIdeal (Localization.AtPrime P) := by
   classical
   let ps : List A := List.ofFn t
-  let psAfterI : List A := ps.eraseIdx i.1
+  let psAfterI : List A := ps.eraseIdx i.val
   let qs : List A := psAfterI.erase (t j)
-  have hiIndex : i.1 < ps.length := by simp only [List.length_ofFn, Fin.is_lt, ps]
-  have hjIndex : j.1 < ps.length := by simp only [List.length_ofFn, Fin.is_lt, ps]
-  have hgetI : ps[i.1] = t i := by simp only [List.getElem_ofFn, Fin.eta, ps]
-  have hgetJ : ps[j.1] = t j := by simp only [List.getElem_ofFn, Fin.eta, ps]
+  have hiIndex : i.val < ps.length := by simp only [List.length_ofFn, Fin.is_lt, ps]
+  have hjIndex : j.val < ps.length := by simp only [List.length_ofFn, Fin.is_lt, ps]
+  have hgetI : ps[i.val] = t i := by simp only [List.getElem_ofFn, Fin.eta, ps]
+  have hgetJ : ps[j.val] = t j := by simp only [List.getElem_ofFn, Fin.eta, ps]
   have hjAfterI : t j ∈ psAfterI := by
-    change t j ∈ ps.eraseIdx i.1
+    change t j ∈ ps.eraseIdx i.val
     rw [List.mem_eraseIdx_iff_getElem]
-    exact ⟨j.1, hjIndex, fun h ↦ hij (Fin.ext h.symm), hgetJ⟩
+    exact ⟨j.val, hjIndex, fun h ↦ hij (Fin.ext h.symm), hgetJ⟩
   have hperm : List.Perm (t i :: t j :: qs) ps := by
-    have hfirst : List.Perm (ps[i.1] :: psAfterI) ps := by
+    have hfirst : List.Perm (ps[i.val] :: psAfterI) ps := by
       simpa only [psAfterI] using List.getElem_cons_eraseIdx_perm hiIndex
     have hsecond : List.Perm (t i :: t j :: qs) (t i :: psAfterI) :=
       List.Perm.cons (t i) (List.perm_cons_erase hjAfterI).symm
@@ -155,7 +155,7 @@ theorem regular_pair_localizationAtPrime_of_two_splitStrictNormalCrossingsParame
     exact hIQ
   have hQprime : Q.IsPrime := by
     rw [← hcomapJ]
-    exact Ideal.comap_isPrime (Ideal.Quotient.mk I) J
+    exact Ideal.comap_isPrime J (Ideal.Quotient.mk I)
   let : Q.IsPrime := hQprime
   have htjNotI : t j ∉ I := by
     intro htjI

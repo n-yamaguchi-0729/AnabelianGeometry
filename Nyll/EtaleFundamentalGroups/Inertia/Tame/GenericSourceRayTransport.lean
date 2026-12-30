@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -221,7 +221,7 @@ theorem genericPrincipalUnitImage_transport (x : closedPoints X₁) :
       (a₁).toMonoidHom).map (ContinuousMulEquiv.toMulEquiv α).toMonoidHom =
         (FunctionField.RayClass.placeArtinUnitImage
           (Inertia.genericSourcePlaceEquiv c₂ j₂ p₂ hp₂ (eX x)) 1).map (a₂).toMonoidHom := by
-  let f := (ContinuousMonoidHom.toContinuousMonoidHom α).comp a₁
+  let f := (ContinuousMonoidHom.ofClass α).comp a₁
   have hzero :
       (FunctionField.RayClass.placeArtinUnitImage
         (Inertia.genericSourcePlaceEquiv c₁ j₁ p₁ hp₁ x) 0).map
@@ -250,7 +250,7 @@ theorem genericPrincipalUnitImage_transport (x : closedPoints X₁) :
       eQ.toMonoidHom heQ eQ.bijective
   have : T2Space Q := qEquiv.symm.toHomeomorph.t2Space
   let r : TopologicalAbelianization Π₂ →ₜ* Q :=
-    ContinuousMonoidHom.toContinuousMonoidHom qEquiv.symm
+    ContinuousMonoidHom.ofClass qEquiv.symm
   have hzeroQ := congrArg (Subgroup.map r.toMonoidHom) hzero
   rw [Subgroup.map_map, Subgroup.map_map] at hzeroQ
   have honeQ := FunctionField.RayClass.placeArtinUnitImage_one_map_eq_of_zero_images_eq

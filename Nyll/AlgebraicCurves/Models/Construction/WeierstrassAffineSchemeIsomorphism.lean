@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,7 +40,7 @@ theorem j_eq_of_affineSchemeIso {K : Type u} [Field K] [CharZero K]
       at heq
     rw [Spec.preimage_comp, Spec.preimage_map, Spec.preimage_map] at heq
     exact heq
-  exact (Affine.j_eq_of_coordinateRingEquiv (AlgEquiv.ofRingEquiv hE) h₁' h₃' h₁ h₃).symm
+  exact (Affine.j_eq_of_coordinateRingEquiv (AlgEquiv.ofCommutes E hE) h₁' h₃' h₁ h₃).symm
 
 /-- Different j-invariants obstruct every coefficient-preserving isomorphism
 of the affine Weierstrass curves with `a₁ = a₃ = 0`. -/

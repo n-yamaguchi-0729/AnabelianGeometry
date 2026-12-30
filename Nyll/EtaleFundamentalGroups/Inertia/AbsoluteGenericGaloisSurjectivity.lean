@@ -29,7 +29,7 @@ theorem absoluteGenericGaloisToFundamentalGroup_surjective
     Function.Surjective (absoluteGenericGaloisToFundamentalGroup U Ω) := by
   rw [absoluteGenericGaloisToFundamentalGroup_eq_fieldSourceAbsoluteGaloisHom]
   let j := U.fromSpecStalk (genericPoint U)
-  let : IsDominant j := genericPoint_isDominant U
+  let : IsDominant j := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
   let : QuasiCompact j :=
     { isCompact_preimage := fun V _ _ => (Set.toFinite (j ⁻¹' V)).isCompact }
   exact fieldSourceAbsoluteGaloisHom_surjective U.functionField Ω j

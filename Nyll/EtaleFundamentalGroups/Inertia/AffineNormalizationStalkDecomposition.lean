@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ namespace EtaleFundamentalGroups.Inertia
 universe u
 
 attribute [local instance] normalizationCommAlgGaloisAction
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 attribute [local instance] AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
 
@@ -90,8 +90,7 @@ theorem exists_openAffineNormalizationStalkPrime_and_inertia
   let P := (hV.primeIdealOf ⟨i x, hx⟩).asIdeal
   let : Algebra R B := (C.presheaf.germ V (i x) hx).hom.toAlgebra
   let e : B ≃ₐ[R] A :=
-    { (asIso (i.stalkMap x)).commRingCatIsoToRingEquiv with
-      commutes' := fun _ => rfl }
+    AlgEquiv.ofCommutes (asIso (i.stalkMap x)).commRingCatIsoToRingEquiv (fun _ => rfl)
   have : IsLocalization.AtPrime B P := hV.isLocalization_stalk ⟨i x, hx⟩
   have : IsLocalization.AtPrime A P :=
     (IsLocalization.isLocalization_iff_of_algEquiv P.primeCompl e).mp inferInstance

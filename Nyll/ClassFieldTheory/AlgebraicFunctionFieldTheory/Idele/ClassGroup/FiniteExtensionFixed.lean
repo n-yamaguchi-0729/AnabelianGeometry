@@ -145,7 +145,7 @@ theorem mem_fixedOverStage_iff (E : FiniteGaloisIntermediateField K Ω) (z : Lim
   · intro hz σ hσ
     exact hz ⟨σ, hσ⟩
   · intro hz σ
-    exact hz σ.1 σ.2
+    exact hz σ.val σ.property
 
 variable [Normal K Ω]
 

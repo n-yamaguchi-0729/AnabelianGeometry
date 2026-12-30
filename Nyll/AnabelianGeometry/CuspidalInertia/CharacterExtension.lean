@@ -42,7 +42,7 @@ theorem exists_openSubgroup_character_extension (H : ClosedSubgroup G)
   have hT : IsCompact T := by
     have hc : IsClosed {h : H | χ h ≠ 1} :=
       ((isOpen_discrete ({1} : Set A)).preimage hχ).isClosed_compl
-    exact hc.isCompact.image continuous_subtype_val
+    exact hc.isCompact.image continuous_subtypeVal
   have hd : Disjoint (insert (1 : G) S) T := by
     apply Set.disjoint_left.mpr
     rintro x hx ⟨h, hh, rfl⟩
@@ -68,10 +68,8 @@ theorem exists_openSubgroup_character_extension (H : ClosedSubgroup G)
     MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ _
   let V : Subgroup G := f.range.comap q
   have hUV : (U : Subgroup G) ≤ V := by
-    intro x hx
-    change q x ∈ f.range
-    rw [show q x = 1 from (QuotientGroup.eq_one_iff x).mpr hx]
-    exact f.range.one_mem
+    rw [show (U : Subgroup G) = q.ker from (QuotientGroup.ker_mk' (U : Subgroup G)).symm]
+    exact Subgroup.ker_le_comap q f.range
   have hV : IsOpen (V : Set G) := Subgroup.isOpen_mono hUV U.toOpenSubgroup.isOpen
   let W : OpenSubgroup G := ⟨V, hV⟩
   have hHW : (H : Subgroup G) ≤ (W : Subgroup G) := by
@@ -84,7 +82,7 @@ theorem exists_openSubgroup_character_extension (H : ClosedSubgroup G)
   refine ⟨W, hHW, χQ.comp g, ?_, ?_, ?_⟩
   · have : DiscreteTopology Q := QuotientGroup.discreteTopology U.toOpenSubgroup.isOpen
     have hg : Continuous g :=
-      (QuotientGroup.continuous_mk.comp continuous_subtype_val).subtype_mk _
+      (QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _
     have hcQ : Continuous χQ := continuous_of_discreteTopology
     exact hcQ.comp hg
   · intro h

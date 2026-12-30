@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,7 +49,7 @@ theorem genericFieldSourceStalk_isFractionRing :
     IsFractionRing (C.presheaf.stalk z) L := by
   intro stalkFieldAlgebra
   exact IsFractionRing.of_algEquiv
-    (AlgEquiv.ofRingEquiv (f := genericFieldSourceRingEquiv p) (fun _ => rfl))
+    (AlgEquiv.ofCommutes (e := genericFieldSourceRingEquiv p) (fun _ => rfl))
 
 /-- The spectrum of the local-ring coefficient map factors the original
 generic morphism, with its original field source. -/

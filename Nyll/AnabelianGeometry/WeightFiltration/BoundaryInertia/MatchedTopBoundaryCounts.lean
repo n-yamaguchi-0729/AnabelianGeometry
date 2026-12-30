@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,8 +64,8 @@ theorem card_intermediateBoundary_eq_of_matched_topCovers
       (jX : WX.left ⟶ MX.C) [IsOpenImmersion jX] (hjX : DenseRange jX)
       (jY : WY.left ⟶ MY.C) [IsOpenImmersion jY] (hjY : DenseRange jY)
       [Nonempty (MX.openBoundaryPlaces jX)] [Nonempty (MY.openBoundaryPlaces jY)]
-      (_hfieldX : ∀ z : LX, jX.functionFieldMap hjX (MX.ffEquiv z) = z)
-      (_hfieldY : ∀ z : LY, jY.functionFieldMap hjY (MY.ffEquiv z) = z)
+      (_hfieldX : ∀ z : LX, jX.denseFieldMap hjX (MX.ffEquiv z) = z)
+      (_hfieldY : ∀ z : LY, jY.denseFieldMap hjY (MY.ffEquiv z) = z)
       (_hboundaryX : MX.openBoundaryPlaces jX = {v : Place K LX | v.restrict FX ∈ SX})
       (_hboundaryY : MY.openBoundaryPlaces jY = {v : Place K' LY | v.restrict FY ∈ SY})
       (Ω Λ : Type) [Field Ω] [Algebra LX Ω] [IsSepClosed Ω] [IsSepClosure LX Ω]

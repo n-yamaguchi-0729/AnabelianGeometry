@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,17 +64,17 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 private def signedCartierBundlePullbackIso
     {Y : Scheme.{u}} (f : Y ⟶ X) [Flat f]
     (D E : Scheme.EffectiveCartierDivisor X) :
-    (Scheme.Modules.pullback f).obj (D.1.invModule ⊗ E.1.module) ≅
-      (D.1.comap f).invModule ⊗ (E.1.comap f).module := by
-  let eD : (Scheme.Modules.pullback f).obj D.1.invModule ≅
-      (D.1.comap f).invModule := Classical.choice
-    (D.2.isInvertible.nonempty_pullback_invModule_iso f
-      (D.2.comap_of_flat f).isInvertible)
-  have : IsIso (E.1.pullbackModuleComparison f) :=
-    E.2.isInvertible.isIso_pullbackModuleComparison f
-      (E.2.comap_of_flat f).isInvertible
-  exact Scheme.Modules.pullbackTensorObjIso f D.1.invModule E.1.module ≪≫
-    tensorIso eD (asIso (E.1.pullbackModuleComparison f))
+    (Scheme.Modules.pullback f).obj (D.val.invModule ⊗ E.val.module) ≅
+      (D.val.comap f).invModule ⊗ (E.val.comap f).module := by
+  let eD : (Scheme.Modules.pullback f).obj D.val.invModule ≅
+      (D.val.comap f).invModule := Classical.choice
+    (D.property.isInvertible.nonempty_pullback_invModule_iso f
+      (D.property.comap_of_flat f).isInvertible)
+  have iso : IsIso (Stacks.Divisors.pullbackIdealSheafComapMap f E.val) :=
+    E.property.isInvertible.isIso_pullbackModuleComparison f
+      (E.property.comap_of_flat f).isInvertible
+  exact Scheme.Modules.pullbackTensorObjIso f D.val.invModule E.val.module ≪≫
+    tensorIso eD (@asIso _ _ _ _ (Stacks.Divisors.pullbackIdealSheafComapMap f E.val) iso)
 
 /-- An actual tensor root retains the original pulled-back signed
 Cartier class as the corresponding multiple of that same root's native
@@ -83,18 +83,18 @@ theorem signedCartierMultiplicativeGroupH1_pullback_eq_nsmul_of_tensorPowIso
     {Y : Scheme.{u}} [IsIntegral Y] (f : Y ⟶ X) [Flat f]
     (N : ℕ) (D E : Scheme.EffectiveCartierDivisor X)
     (L : Y.Modules) (hL : Scheme.Modules.IsInvertible L)
-    (e : (Scheme.Modules.pullback f).obj (D.1.invModule ⊗ E.1.module) ≅
+    (e : (Scheme.Modules.pullback f).obj (D.val.invModule ⊗ E.val.module) ≅
       L.tensorPow N) :
     etaleMultiplicativeGroupCohomologyPullback f 1
       (effectiveCartierMultiplicativeGroupH1 D -
         effectiveCartierMultiplicativeGroupH1 E) =
       N • invertibleModuleMultiplicativeGroupH1 hL := by
-  let D' : Scheme.EffectiveCartierDivisor Y := ⟨D.1.comap f, D.2.comap_of_flat f⟩
-  let E' : Scheme.EffectiveCartierDivisor Y := ⟨E.1.comap f, E.2.comap_of_flat f⟩
-  let eRoot : D'.1.invModule ⊗ E'.1.module ≅ L.tensorPow N :=
+  let D' : Scheme.EffectiveCartierDivisor Y := ⟨D.val.comap f, D.property.comap_of_flat f⟩
+  let E' : Scheme.EffectiveCartierDivisor Y := ⟨E.val.comap f, E.property.comap_of_flat f⟩
+  let eRoot : D'.val.invModule ⊗ E'.val.module ≅ L.tensorPow N :=
     (signedCartierBundlePullbackIso f D E).symm ≪≫ e
-  rw [map_sub, effectiveCartierMultiplicativeGroupH1_pullback f D D'.2,
-    effectiveCartierMultiplicativeGroupH1_pullback f E E'.2,
+  rw [map_sub, effectiveCartierMultiplicativeGroupH1_pullback f D D'.property,
+    effectiveCartierMultiplicativeGroupH1_pullback f E E'.property,
     ← invertibleModuleMultiplicativeGroupH1_eq_signedCartier
       (hL.tensorPow N) D' E' eRoot.symm,
     invertibleModuleMultiplicativeGroupH1_tensorPow]
@@ -105,19 +105,19 @@ theorem finiteSignedCartierCycleClass_pullback_eq_zero_of_tensorPowIso
     {Y : Scheme.{u}} [IsIntegral Y] (f : Y ⟶ X) [Flat f]
     (n : ℕ) (D E : Scheme.EffectiveCartierDivisor X)
     (L : Y.Modules) (hL : Scheme.Modules.IsInvertible L)
-    (e : (Scheme.Modules.pullback f).obj (D.1.invModule ⊗ E.1.module) ≅
+    (e : (Scheme.Modules.pullback f).obj (D.val.invModule ⊗ E.val.module) ≅
       L.tensorPow (ℓ ^ (n + 1))) :
     finiteLevelCohomologyPullback ℓ f n 2
       (finiteEffectiveCartierCycleClass c ℓ hℓ n D -
         finiteEffectiveCartierCycleClass c ℓ hℓ n E) = 0 := by
-  let D' : Scheme.EffectiveCartierDivisor Y := ⟨D.1.comap f, D.2.comap_of_flat f⟩
-  let E' : Scheme.EffectiveCartierDivisor Y := ⟨E.1.comap f, E.2.comap_of_flat f⟩
-  let hB := D'.2.isInvertible.isInvertible_invModule.tensor
-    E'.2.isInvertible.isInvertible_module
-  let eRoot : D'.1.invModule ⊗ E'.1.module ≅ L.tensorPow (ℓ ^ (n + 1)) :=
+  let D' : Scheme.EffectiveCartierDivisor Y := ⟨D.val.comap f, D.property.comap_of_flat f⟩
+  let E' : Scheme.EffectiveCartierDivisor Y := ⟨E.val.comap f, E.property.comap_of_flat f⟩
+  let hB := D'.property.isInvertible.isInvertible_invModule.tensor
+    E'.property.isInvertible.isInvertible_module
+  let eRoot : D'.val.invModule ⊗ E'.val.module ≅ L.tensorPow (ℓ ^ (n + 1)) :=
     (signedCartierBundlePullbackIso f D E).symm ≪≫ e
-  rw [map_sub, finiteEffectiveCartierCycleClass_pullback f c ℓ hℓ n D D'.2,
-    finiteEffectiveCartierCycleClass_pullback f c ℓ hℓ n E E'.2]
+  rw [map_sub, finiteEffectiveCartierCycleClass_pullback f c ℓ hℓ n D D'.property,
+    finiteEffectiveCartierCycleClass_pullback f c ℓ hℓ n E E'.property]
   let eK := finiteLevelKummerCohomologyEquiv (f ≫ c) ℓ hℓ n 2
   apply eK.injective
   let hn := pow_pos (Fact.out : ℓ.Prime).pos (n + 1)
@@ -154,7 +154,7 @@ theorem finiteSignedCartierCycleClass_pullback_eq_zero_of_tensorPowIso_component
     (f : Y ⟶ X) [Flat f] (n : ℕ)
     (D E : Scheme.EffectiveCartierDivisor X)
     (L : Y.Modules) (hL : Scheme.Modules.IsInvertible L)
-    (e : (Scheme.Modules.pullback f).obj (D.1.invModule ⊗ E.1.module) ≅
+    (e : (Scheme.Modules.pullback f).obj (D.val.invModule ⊗ E.val.module) ≅
       L.tensorPow (ℓ ^ (n + 1))) :
     finiteLevelCohomologyPullback ℓ f n 2
       (finiteEffectiveCartierCycleClass c ℓ hℓ n D -
@@ -162,14 +162,14 @@ theorem finiteSignedCartierCycleClass_pullback_eq_zero_of_tensorPowIso_component
   apply (finiteLevelComponentCohomologyEquiv Y hdom ℓ n 2).injective
   apply funext
   intro Z
-  let i := Y.reducedIrreducibleComponentι Z.1 Z.2
+  let i := Y.reducedIrreducibleComponentι Z.val Z.property
   have : IsOpenImmersion i :=
-    Y.reducedIrreducibleComponentι_isOpenImmersion hdom Z.1 Z.2
+    Y.reducedIrreducibleComponentι_isOpenImmersion hdom Z.val Z.property
   let LZ := (Scheme.Modules.pullback i).obj L
   have hLZ : Scheme.Modules.IsInvertible LZ := Scheme.Modules.IsInvertible.pullback i hL
-  let eZ : (Scheme.Modules.pullback (i ≫ f)).obj (D.1.invModule ⊗ E.1.module) ≅
+  let eZ : (Scheme.Modules.pullback (i ≫ f)).obj (D.val.invModule ⊗ E.val.module) ≅
       LZ.tensorPow (ℓ ^ (n + 1)) :=
-    ((Scheme.Modules.pullbackComp i f).app (D.1.invModule ⊗ E.1.module)).symm ≪≫
+    ((Scheme.Modules.pullbackComp i f).app (D.val.invModule ⊗ E.val.module)).symm ≪≫
       (Scheme.Modules.pullback i).mapIso e ≪≫
         Scheme.Modules.pullbackTensorPowIso i L (ℓ ^ (n + 1))
   rw [map_zero, Pi.zero_apply, finiteLevelComponentCohomologyEquiv_eq_pullback]

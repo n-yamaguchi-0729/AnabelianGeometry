@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,7 +15,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.SourcePlaceRestriction
 public import Nyll.EtaleFundamentalGroups.Inertia.ClosedImageSourcePlaceRestriction
 public import Nyll.EtaleFundamentalGroups.Inertia.OpenSourceBoundaryPlaces
 public import Nyll.EtaleFundamentalGroups.Inertia.ClosedPointSourceRayInertia
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GenericPointSurjective
 public import Nyll.SchemeTheory.FunctionFields.Functoriality
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
@@ -53,7 +53,7 @@ open EtaleFundamentalGroups.Inertia
 namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance]
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ] [IsSepClosed κ]
@@ -75,7 +75,7 @@ the same field map supplied by the original marked open projection. -/
 theorem TameGenericMarking.originalProperProjection_generic_source
     (M : TameGenericMarking k κ (j ≫ c)) :
     ((Xbar).fromSpecStalk (genericPoint Xbar) ≫ (jbar)) ≫ (pC) =
-      Spec.map (CommRingCat.ofHom ((pX).functionFieldMap
+      Spec.map (CommRingCat.ofHom ((pX).denseFieldMap
         (TameGenericMarking.projection_denseRange k κ (j ≫ c) M))) ≫
           (X.fromSpecStalk (genericPoint X) ≫ j) := by
   calc
@@ -87,13 +87,13 @@ theorem TameGenericMarking.originalProperProjection_generic_source
         (originalGeometricOpen_projection k κ c j)
     _ = ((Xbar).fromSpecStalk (genericPoint Xbar) ≫ (pX)) ≫ j :=
       (Category.assoc _ _ _).symm
-    _ = (Spec.map (CommRingCat.ofHom ((pX).functionFieldMap
+    _ = (Spec.map (CommRingCat.ofHom ((pX).denseFieldMap
           (TameGenericMarking.projection_denseRange k κ (j ≫ c) M))) ≫
             X.fromSpecStalk (genericPoint X)) ≫ j :=
       congrArg (fun t : Spec (.of L) ⟶ X => t ≫ j)
         (Spec_functionFieldMap_fromSpecStalk (pX)
           (TameGenericMarking.projection_denseRange k κ (j ≫ c) M)).symm
-    _ = Spec.map (CommRingCat.ofHom ((pX).functionFieldMap
+    _ = Spec.map (CommRingCat.ofHom ((pX).denseFieldMap
           (TameGenericMarking.projection_denseRange k κ (j ≫ c) M))) ≫
             (X.fromSpecStalk (genericPoint X) ≫ j) := Category.assoc _ _ _
 
@@ -190,7 +190,7 @@ theorem TameGenericMarking.originalGeometricPlaceRestrict_toValuationSubring
     let _ : Algebra k X.functionField := (baseToFunctionField (j ≫ c)).toAlgebra
     ∀ W : Place κ L,
     (TameGenericMarking.originalGeometricPlaceRestrict k κ c j M W).toValuationSubring =
-      W.toValuationSubring.comap ((pX).functionFieldMap
+      W.toValuationSubring.comap ((pX).denseFieldMap
         (TameGenericMarking.projection_denseRange k κ (j ≫ c) M)) := by
   intro originalAlgebra W
   rfl

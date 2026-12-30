@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,12 +47,12 @@ theorem closedPointDivisorGlobalCoefficient_restriction
   let m := hT.from V
   let p := closedPointDivisorSheafComponentProjection X x
   let z : closedPointResidueFiber X x T :=
-    ⟨m.left y.1, by
-      have hm := congrArg (fun f => f y.1)
+    ⟨m.left y.val, by
+      have hm := congrArg (fun f => f y.val)
         (MorphismProperty.Over.w
           (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-      exact hm.trans y.2⟩
-  have hz : z = ⟨x.1, rfl⟩ := Subtype.ext z.2
+      exact hm.trans y.property⟩
+  have hz : z = ⟨x.val, rfl⟩ := Subtype.ext z.property
   have hp := ConcreteCategory.congr_hom (p.hom.naturality m.op) s
   change p.hom.app (op V) ((closedPointDivisorSheaf X).obj.map m.op s) =
     (closedPointDivisorSummand X x).obj.map m.op (p.hom.app (op T) s) at hp
@@ -64,7 +64,7 @@ theorem closedPointDivisorGlobalCoefficient_restriction
   change (closedPointDivisorSummandSectionsAddEquiv X x V
     (p.hom.app (op V) ((closedPointDivisorSheaf X).obj.map m.op s)) y).down =
       (closedPointDivisorSummandSectionsAddEquiv X x T
-        (p.hom.app (op T) s) ⟨x.1, rfl⟩).down
+        (p.hom.app (op T) s) ⟨x.val, rfl⟩).down
   rw [hp, hn, hz]
 
 /-- Local equality of original divisor sections implies equality of the

@@ -8,6 +8,10 @@ module
 
 public import Mathlib.CategoryTheory.Galois.Decomposition
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Functoriality
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FunctorsHomomorphisms.TrivialComposite
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FunctorsHomomorphisms.InducedHomTrivialComposite
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.FiberFunctor
+import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberFunctorExactness
 
 /-!
 # Trivial composites of functors of Galois categories
@@ -36,57 +40,55 @@ variable {F' : C' ⥤ FintypeCat.{w}} [FiberFunctor F']
 variable {F'' : C'' ⥤ FintypeCat.{w}} [FiberFunctor F'']
 variable (H : C ⥤ C') (H' : C' ⥤ C'')
 
-private theorem composite_smul_transport
-    (t : H ⋙ F' ≅ F) (t' : H' ⋙ F'' ≅ F')
-    (X : C) (a : Aut F'')
-    (x : F''.obj ((H ⋙ H').obj X)) :
-    (t.app X).hom ((t'.app (H.obj X)).hom (a • x)) =
-      (autHomOfCompIso H t (autHomOfCompIso H' t' a)) •
-        (t.app X).hom ((t'.app (H.obj X)).hom x) := by
-  let s' := (functorToContActionCompIso H' t').app (H.obj X)
-  let s := (functorToContActionCompIso H t).app X
-  have ha' := ConcreteCategory.congr_hom (s'.hom.hom.comm a) x
-  change (t'.app (H.obj X)).hom (a • x) =
-      (autHomOfCompIso H' t' a) • (t'.app (H.obj X)).hom x at ha'
-  have ha := ConcreteCategory.congr_hom
-    (s.hom.hom.comm (autHomOfCompIso H' t' a))
-      ((t'.app (H.obj X)).hom x)
-  change (t.app X).hom
-      ((autHomOfCompIso H' t' a) • (t'.app (H.obj X)).hom x) =
-      (autHomOfCompIso H t (autHomOfCompIso H' t' a)) •
-        (t.app X).hom ((t'.app (H.obj X)).hom x) at ha
-  exact (congrArg (t.app X).hom ha').trans ha
+/-- Convert the finite ordinal presentation in Stacks into an isomorphism
+from a coproduct indexed by any finite type, and conversely. -/
+theorem terminal_coproduct_iff_iso (Z : C'') :
+    IsFiniteCoproductOfTerminal Z ↔
+      ∃ (ι : Type) (_ : Finite ι), Nonempty ((∐ fun _ : ι => ⊤_ C'') ≅ Z) := by
+  classical
+  constructor
+  · rintro ⟨n, A, i, terminal, ⟨colim⟩⟩
+    let component (j : Fin n) : ⊤_ C'' ≅ A j :=
+      terminalIsTerminal.uniqueUpToIso (terminal j).some
+    let total : (∐ A) ≅ Z := colimit.isoColimitCocone ⟨Cofan.mk Z i, colim⟩
+    exact ⟨Fin n, inferInstance, ⟨Sigma.mapIso component ≪≫ total⟩⟩
+  · rintro ⟨ι, finite, ⟨e⟩⟩
+    let : Fintype ι := Fintype.ofFinite ι
+    let A := fun _ : Fin (Fintype.card ι) => ⊤_ C''
+    let total : (∐ A) ≅ Z :=
+      Sigma.reindex (Fintype.equivFin ι).symm (fun _ => ⊤_ C'') ≪≫ e
+    let i := fun j => Sigma.ι A j ≫ total.hom
+    refine ⟨Fintype.card ι, A, i, fun _ => ⟨terminalIsTerminal⟩, ?_⟩
+    have original : IsColimit (Cofan.mk (∐ A) (Sigma.ι A)) :=
+      colimit.isColimit (Discrete.functor A)
+    exact ⟨IsColimit.ofIsoColimit original (Cofan.ext total (fun _ => rfl))⟩
 
-private theorem composite_trivial_smul
-    (t : H ⋙ F' ≅ F) (t' : H' ⋙ F'' ≅ F')
-    (hcomp :
-      (autHomOfCompIso H t).comp (autHomOfCompIso H' t') = 1)
-    (X : C) (a : Aut F'') (x : F''.obj ((H ⋙ H').obj X)) :
-    a • x = x := by
-  apply
-    (ConcreteCategory.bijective_of_isIso
-      (t'.app (H.obj X)).hom).injective
-  apply (ConcreteCategory.bijective_of_isIso (t.app X).hom).injective
-  rw [composite_smul_transport H H' t t' X a x]
-  have ha := congrArg (fun k : Aut F'' →ₜ* Aut F => k a) hcomp
-  change autHomOfCompIso H t (autHomOfCompIso H' t' a) = 1 at ha
-  rw [ha, one_smul]
+/-- Forgetting continuity detects equality with the trivial homomorphism. -/
+theorem comp_eq_one_iff_monoidHom
+    {G₁ G₂ G₃ : Type*} [Group G₁] [Group G₂] [Group G₃]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] [TopologicalSpace G₃]
+    (h : G₂ →ₜ* G₃) (g : G₁ →ₜ* G₂) :
+    h.comp g = 1 ↔ h.toMonoidHom.comp g.toMonoidHom = 1 := by
+  constructor
+  · exact fun eq => congrArg (fun f : G₁ →ₜ* G₃ => f.toMonoidHom) eq
+  · exact fun eq => ContinuousMonoidHom.ext fun x => DFunLike.congr_fun eq x
 
 private theorem fixed_smul_decomposition
     (Z : C'')
     (hfixed : ∀ (a : Aut F'') (x : F''.obj Z), a • x = x) :
     ∃ (ι : Type) (_ : Finite ι),
       Nonempty ((∐ fun _ : ι => ⊤_ C'') ≅ Z) := by
+  have : CategoryTheory.IsGaloisCategory (setValuedFiberFunctor F'') :=
+    FiberFunctor.isGaloisCategory_incl F''
   obtain ⟨ι, hfin, f, e, hf⟩ :=
     has_decomp_connected_components' Z
   have hterm (i : ι) : IsTerminal (f i) := by
-    letI : IsConnected (f i) := hf i
+    let : IsConnected (f i) := hf i
     let q : f i ⟶ Z := Sigma.ι f i ≫ e.hom
-    haveI : Mono q := mono_comp _ _
-    haveI : Mono (F''.map q) := F''.map_mono q
+    have : Mono q := mono_comp _ _
     have hqinj : Function.Injective (F''.map q) :=
-      (ConcreteCategory.mono_iff_injective_of_preservesPullback
-        (F''.map q)).mp inferInstance
+      (CategoryTheory.IsGaloisCategory.mono_iff_injective
+        (setValuedFiberFunctor F'') q).mp inferInstance
     have hsub : Subsingleton (F''.obj (f i)) := ⟨by
       intro y z
       obtain ⟨a, ha⟩ :=
@@ -96,37 +98,25 @@ private theorem fixed_smul_decomposition
       apply hqinj
       rw [← ha, ← mulAction_naturality F'' a q y]
       exact (hfixed a (F''.map q y)).symm⟩
-    have hnon : Nonempty (F''.obj (f i)) := inferInstance
-    have hFterm : IsTerminal (F''.obj (f i)) := by
-      refine IsTerminal.ofUniqueHom
-        (fun Y => FintypeCat.homMk (fun _ => hnon.some)) ?_
-      intro Y m
-      ext y
-      exact hsub.elim _ _
-    exact hFterm.isTerminalOfObj F'' (f i)
+    let u : Unique (F''.obj (f i)) := uniqueOfSubsingleton (Classical.arbitrary _)
+    exact ((CategoryTheory.isTerminal_iff_unique_fiber (setValuedFiberFunctor F'') (f i)).mpr
+      ⟨u⟩).some
   exact ⟨ι, hfin,
     ⟨Sigma.mapIso
       (fun i => terminalIsTerminal.uniqueUpToIso (hterm i)) ≪≫ e⟩⟩
 
-private theorem fiber_coproduct_terminal_exists_rep
+private theorem coproduct_terminal_smul_eq
     {ι : Type} [Finite ι]
-    (x : F''.obj (∐ fun _ : ι => ⊤_ C'')) :
-    ∃ (i : ι) (y : F''.obj (⊤_ C'')),
-      F''.map (Sigma.ι (fun _ : ι => ⊤_ C'') i) y = x := by
+    (a : Aut F'') (x : F''.obj (∐ fun _ : ι => ⊤_ C'')) :
+    a • x = x := by
   let f : ι → C'' := fun _ => ⊤_ C''
   let c : Cofan f := Cofan.mk (∐ f) (Sigma.ι f)
   have hc : IsColimit c := colimit.isColimit (Discrete.functor f)
   let s : Cocone (Discrete.functor f ⋙ F'') := F''.mapCocone c
   have hs : IsColimit s := isColimitOfPreserves F'' hc
   obtain ⟨⟨i⟩, y, hy⟩ := Concrete.isColimit_exists_rep _ hs x
-  exact ⟨i, y, hy⟩
-
-private theorem coproduct_terminal_smul_eq
-    {ι : Type} [Finite ι]
-    (a : Aut F'') (x : F''.obj (∐ fun _ : ι => ⊤_ C'')) :
-    a • x = x := by
-  obtain ⟨i, y, rfl⟩ :=
-    fiber_coproduct_terminal_exists_rep (F'' := F'') x
+  change F''.map (Sigma.ι (fun _ : ι => ⊤_ C'') i) y = x at hy
+  subst x
   rw [mulAction_naturality]
   congr 1
   have hterm : IsTerminal (F''.obj (⊤_ C'')) :=
@@ -166,41 +156,6 @@ theorem exists_iso_finite_coproduct_terminal_iff_fixed
   ⟨fun hZ ↦ terminal_coproduct_iso_smul_eq (F'' := F'') hZ,
     fixed_smul_decomposition (F'' := F'') Z⟩
 
-private theorem composite_trivial_decomposition
-    (t : H ⋙ F' ≅ F) (t' : H' ⋙ F'' ≅ F')
-    (hcomp :
-      (autHomOfCompIso H t).comp (autHomOfCompIso H' t') = 1) :
-    ∀ X : C, ∃ (ι : Type) (_ : Finite ι),
-      Nonempty ((∐ fun _ : ι => ⊤_ C'') ≅ (H ⋙ H').obj X) := by
-  intro X
-  exact
-    (exists_iso_finite_coproduct_terminal_iff_fixed
-      (F'' := F'') ((H ⋙ H').obj X)).2
-      (composite_trivial_smul H H' t t' hcomp X)
-
-private theorem terminal_decomposition_composite_trivial
-    (t : H ⋙ F' ≅ F) (t' : H' ⋙ F'' ≅ F')
-    (hdecomp : ∀ X : C, ∃ (ι : Type) (_ : Finite ι),
-      Nonempty ((∐ fun _ : ι => ⊤_ C'') ≅ (H ⋙ H').obj X)) :
-    (autHomOfCompIso H t).comp (autHomOfCompIso H' t') = 1 := by
-  apply ContinuousMonoidHom.ext
-  intro a
-  apply Aut.ext
-  ext X x
-  change autHomOfCompIso H t (autHomOfCompIso H' t' a) • x = x
-  let y : F''.obj ((H ⋙ H').obj X) :=
-    (t'.app (H.obj X)).inv ((t.app X).inv x)
-  have hy : a • y = y :=
-    terminal_coproduct_iso_smul_eq (F'' := F'') (hdecomp X) a y
-  have htransport := composite_smul_transport H H' t t' X a y
-  rw [hy] at htransport
-  have hto : (t.app X).hom ((t'.app (H.obj X)).hom y) = x := by
-    change (t.app X).hom ((t'.app (H.obj X)).hom
-      ((t'.app (H.obj X)).inv ((t.app X).inv x))) = x
-    rw [FintypeCat.inv_hom_id_apply, FintypeCat.inv_hom_id_apply]
-  rw [hto] at htransport
-  exact htransport.symm
-
 /--
 The composite homomorphism on automorphism groups is trivial exactly when
 every object in the image of the composite functor is a finite coproduct of
@@ -211,8 +166,15 @@ theorem autHomOfCompIso_comp_eq_one_iff
     (t : H ⋙ F' ≅ F) (t' : H' ⋙ F'' ≅ F') :
     (autHomOfCompIso H t).comp (autHomOfCompIso H' t') = 1 ↔
       ∀ X : C, ∃ (ι : Type) (_ : Finite ι),
-        Nonempty ((∐ fun _ : ι => ⊤_ C'') ≅ (H ⋙ H').obj X) :=
-  ⟨composite_trivial_decomposition H H' t t',
-    terminal_decomposition_composite_trivial H H' t t'⟩
+        Nonempty ((∐ fun _ : ι => ⊤_ C'') ≅ (H ⋙ H').obj X) := by
+  have : CategoryTheory.IsGaloisCategory (setValuedFiberFunctor F) :=
+    FiberFunctor.isGaloisCategory_incl F
+  have : CategoryTheory.IsGaloisCategory (setValuedFiberFunctor F') :=
+    FiberFunctor.isGaloisCategory_incl F'
+  have : CategoryTheory.IsGaloisCategory (setValuedFiberFunctor F'') :=
+    FiberFunctor.isGaloisCategory_incl F''
+  rw [comp_eq_one_iff_monoidHom]
+  exact (inducedHom_comp_eq_one_iff_forall_isFiniteCoproductOfTerminal
+    F F' F'' H H' t t').trans (forall_congr' fun _ => terminal_coproduct_iff_iso _)
 
 end CategoryTheory.PreGaloisCategory

@@ -39,7 +39,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   (D : X.EffectiveCartierDivisor) (E : Component D)
   [IsDomain (X.presheaf.stalk (componentPoint D E))]
   [IsDiscreteValuationRing (X.presheaf.stalk (componentPoint D E))]
-  [ConnectedSpace D.1.supportComplement]
+  [ConnectedSpace D.val.supportComplement]
 
 local notation "R" => X.presheaf.stalk (componentPoint D E)
 local notation "K" => FractionRing R
@@ -51,7 +51,7 @@ local notation "a₀" => Spec.map (CommRingCat.ofHom (algebraMap R K))
 /-- The normalization of the entire fraction-stalk pullback is étale over
 the generic boundary DVR, without selecting a component in the conclusion. -/
 theorem boundaryUnramified_fractionPullback_normalization_etale
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W) :
     Etale (((show ((FiniteEtale.pullback c).obj W).left ⟶ Spec (.of K) from
       ((FiniteEtale.pullback c).obj W).hom) ≫ a₀).fromNormalization) := by
@@ -79,20 +79,20 @@ theorem boundaryUnramified_fractionPullback_normalization_etale
 /-- The actual base change of the original relative normalization to the
 generic boundary DVR is étale. No comparison isomorphism is an input. -/
 theorem boundaryUnramified_normalization_stalk_etale
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W) :
     Etale (Limits.pullback.snd
-      (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+      (W.hom ≫ D.val.supportComplement.ι).fromNormalization
       (X.fromSpecStalk (componentPoint D E))) := by
   let A := (FiniteEtale.pullback c).obj W
-  let F : W.left ⟶ X := W.hom ≫ D.1.supportComplement.ι
+  let F : W.left ⟶ X := W.hom ≫ D.val.supportComplement.ι
   let b : Spec (.of R) ⟶ X := X.fromSpecStalk (componentPoint D E)
   let f : A.left ⟶ Spec (.of R) := (show A.left ⟶ Spec (.of K) from A.hom) ≫ a₀
-  have hx : componentPoint D E ∈ D.1.support :=
-    D.1.range_subschemeι.le ⟨E.property.1.genericPoint, rfl⟩
+  have hx : componentPoint D E ∈ D.val.support :=
+    D.val.range_subschemeι.le ⟨E.property.1.genericPoint, rfl⟩
   have H : IsPullback (Limits.pullback.fst W.hom c) f F b :=
     (IsPullback.of_hasPullback W.hom c).paste_vert
-      (D.2.isPullback_fractionStalkToSupportComplement (componentPoint D E) hx)
+      (D.property.isPullback_fractionStalkToSupportComplement (componentPoint D E) hx)
   let e : Limits.pullback F b ≅ A.left :=
     (IsPullback.of_hasPullback F b).isoIsPullback _ _ H
   have he : e.hom ≫ f = Limits.pullback.snd F b :=

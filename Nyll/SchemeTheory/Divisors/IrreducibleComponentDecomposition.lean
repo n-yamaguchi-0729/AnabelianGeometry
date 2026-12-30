@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,15 +38,15 @@ variable (X : Scheme.{u})
 /-- The actual coproduct of the original reduced components maps to
 the original scheme through their original closed immersions. -/
 def reducedIrreducibleComponentsToScheme :
-    (∐ fun Z : irreducibleComponents X => X.reducedIrreducibleComponent Z.1 Z.2) ⟶ X :=
-  Sigma.desc fun Z => X.reducedIrreducibleComponentι Z.1 Z.2
+    (∐ fun Z : irreducibleComponents X => X.reducedIrreducibleComponent Z.val Z.property) ⟶ X :=
+  Sigma.desc fun Z => X.reducedIrreducibleComponentι Z.val Z.property
 
 /-- Each actual coproduct coordinate retains its original component immersion. -/
 theorem ι_reducedIrreducibleComponentsToScheme (Z : irreducibleComponents X) :
     Sigma.ι (fun W : irreducibleComponents X =>
-        X.reducedIrreducibleComponent W.1 W.2) Z ≫
+        X.reducedIrreducibleComponent W.val W.property) Z ≫
       X.reducedIrreducibleComponentsToScheme =
-        X.reducedIrreducibleComponentι Z.1 Z.2 :=
+        X.reducedIrreducibleComponentι Z.val Z.property :=
   Sigma.ι_comp_desc _ _
 
 section DomainStalks
@@ -68,23 +68,11 @@ theorem reducedIrreducibleComponentι_isOpenImmersion
   rw [range_reducedIrreducibleComponentι]
   exact isOpen_irreducibleComponent_of_isDomain_stalk X hdom Z hZ
 
-/-- Two actual components meeting at a point are the same component. -/
-theorem irreducibleComponents_eq_of_mem
-    (Z W : irreducibleComponents X) (x : X) (hxZ : x ∈ Z.1) (hxW : x ∈ W.1) :
-    Z = W := by
-  have hZW : Z.1 ⊆ W.1 := by
-    have hsubset : Z.1 ⊆ closure W.1 :=
-      (subset_closure_inter_of_isPreirreducible_of_isOpen Z.2.1.2
-        (isOpen_irreducibleComponent_of_isDomain_stalk X hdom W.1 W.2)
-          ⟨x, hxZ, hxW⟩).trans (closure_mono Set.inter_subset_right)
-    rwa [(isClosed_of_mem_irreducibleComponents W.1 W.2).closure_eq] at hsubset
-  exact Subtype.ext (Set.Subset.antisymm hZW (Z.2.2 W.2.1 hZW))
-
 /-- The ranges of distinct original component immersions are disjoint. -/
 theorem pairwise_disjoint_reducedIrreducibleComponent_ranges :
     Pairwise (fun Z W : irreducibleComponents X =>
-      Disjoint (Set.range (X.reducedIrreducibleComponentι Z.1 Z.2))
-        (Set.range (X.reducedIrreducibleComponentι W.1 W.2))) := by
+      Disjoint (Set.range (X.reducedIrreducibleComponentι Z.val Z.property))
+        (Set.range (X.reducedIrreducibleComponentι W.val W.property))) := by
   intro Z W hZW
   rw [range_reducedIrreducibleComponentι, range_reducedIrreducibleComponentι]
   apply Set.disjoint_left.mpr
@@ -96,8 +84,8 @@ from their coproduct onto the original scheme. -/
 theorem reducedIrreducibleComponentsToScheme_isIso :
     IsIso X.reducedIrreducibleComponentsToScheme := by
   have (Z : irreducibleComponents X) :
-      IsOpenImmersion (X.reducedIrreducibleComponentι Z.1 Z.2) :=
-    reducedIrreducibleComponentι_isOpenImmersion X hdom Z.1 Z.2
+      IsOpenImmersion (X.reducedIrreducibleComponentι Z.val Z.property) :=
+    reducedIrreducibleComponentι_isOpenImmersion X hdom Z.val Z.property
   have : IsOpenImmersion X.reducedIrreducibleComponentsToScheme :=
     isOpenImmersion_sigmaDesc _ _
       (pairwise_disjoint_reducedIrreducibleComponent_ranges X hdom)
@@ -106,12 +94,12 @@ theorem reducedIrreducibleComponentsToScheme_isIso :
     intro x
     let Z : irreducibleComponents X :=
       ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
-    have hx : x ∈ Set.range (X.reducedIrreducibleComponentι Z.1 Z.2) := by
+    have hx : x ∈ Set.range (X.reducedIrreducibleComponentι Z.val Z.property) := by
       rw [range_reducedIrreducibleComponentι]
       exact mem_irreducibleComponent
     obtain ⟨z, hz⟩ := hx
     refine ⟨Sigma.ι (fun W : irreducibleComponents X =>
-      X.reducedIrreducibleComponent W.1 W.2) Z z, ?_⟩
+      X.reducedIrreducibleComponent W.val W.property) Z z, ?_⟩
     change (Sigma.ι _ Z ≫ X.reducedIrreducibleComponentsToScheme) z = x
     rw [ι_reducedIrreducibleComponentsToScheme]
     exact hz
@@ -120,7 +108,7 @@ theorem reducedIrreducibleComponentsToScheme_isIso :
 /-- The original scheme is the actual disjoint union of its original
 reduced integral components, without supplied decomposition data. -/
 def reducedIrreducibleComponentsIso :
-    (∐ fun Z : irreducibleComponents X => X.reducedIrreducibleComponent Z.1 Z.2) ≅ X := by
+    (∐ fun Z : irreducibleComponents X => X.reducedIrreducibleComponent Z.val Z.property) ≅ X := by
   have : IsIso X.reducedIrreducibleComponentsToScheme :=
     reducedIrreducibleComponentsToScheme_isIso X hdom
   exact asIso X.reducedIrreducibleComponentsToScheme

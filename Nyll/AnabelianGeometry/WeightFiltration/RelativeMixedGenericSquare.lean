@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem genericMixedSpecialization_natural_up_to_inner_of_relative
     (sq : MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(y)) sigma →ₜ* B)
     (hs : ∀ d : π₁ᵉᵗ(x), sp (mk sigma d) = r (s.conjAut (fundamentalGroupHom a x d)))
     (ht : ∀ d : π₁ᵉᵗ(y), sq (mk sigma d) = q (t.conjAut (fundamentalGroupHom b y d))) :
-    let J := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut u)).comp
+    let J := (ContinuousMonoidHom.ofClass (continuousConjAut u)).comp
       (fundamentalGroupHom f x)
     ∃ c : B, ∀ d, sq (MixedAbelianProSigma.map sigma J d) = c * e (sp d) * c⁻¹ := by
   intro J

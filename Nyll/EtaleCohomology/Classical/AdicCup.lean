@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,6 @@ module
 public import Nyll.EtaleCohomology.Classical.Adic
 public import Nyll.EtaleCohomology.Classical.FiniteLevelCup
 public import Nyll.EtaleCohomology.Classical.FiniteLevelCupScalar
-public import Nyll.EtaleCohomology.Classical.RationalAdic
 public import Mathlib.LinearAlgebra.BilinearMap
 
 /-!
@@ -80,22 +79,6 @@ theorem ellAdicProjection_cup (a b c : ℕ) (h : a + b = c) (n : ℕ)
 /-- The compatible family of original finite-level cup units. -/
 def ellAdicCupUnit : ellAdicCohomology X ℓ 0 :=
   ⟨fun n => finiteLevelCupUnit X ℓ n, fun n => finiteLevelCupUnit_reduction X ℓ n⟩
-
-/-- Each original projection carries the integral unit to its finite-level unit. -/
-theorem ellAdicProjection_cupUnit (n : ℕ) :
-    ellAdicProjection X ℓ 0 n (ellAdicCupUnit X ℓ) = finiteLevelCupUnit X ℓ n := rfl
-
-/-- Associativity of cup on the original integral adic cohomology. -/
-theorem ellAdicCup_assoc
-    (a b c ab bc abc : ℕ) (hab : a + b = ab) (hbc : b + c = bc)
-    (habc : a + b + c = abc)
-    (x : ellAdicCohomology X ℓ a) (y : ellAdicCohomology X ℓ b)
-    (z : ellAdicCohomology X ℓ c) :
-    ellAdicCup X ℓ ab c abc (by omega) (ellAdicCup X ℓ a b ab hab x y) z =
-      ellAdicCup X ℓ a bc abc (by omega) x (ellAdicCup X ℓ b c bc hbc y z) := by
-  apply ellAdicCohomology_ext X ℓ abc
-  intro n
-  exact finiteLevelCup_assoc X ℓ n a b c ab bc abc hab hbc habc (x.val n) (y.val n) (z.val n)
 
 /-- The integral cup unit acts on the left. -/
 theorem ellAdicCup_unit_left (i : ℕ) (x : ellAdicCohomology X ℓ i) :

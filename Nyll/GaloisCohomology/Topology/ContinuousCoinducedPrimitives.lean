@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -98,13 +98,13 @@ theorem coinducedTuplePrimitive_boundary (n : ℕ)
       rfl
   simp only [Fin.val_zero, pow_zero, one_smul, Fin.zero_succAbove,
     Fin.cons_succ, Fin.val_succ, hface, pow_succ, mul_neg_one, neg_smul] at h
-  simp only [ContinuousMap.sum_apply, ContinuousMap.smul_apply]
+  simp only [sum_apply, smul_apply]
   have h' : f a x - (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
       f (Fin.cons (α := fun _ : Fin (n + 2) => G) x
         (fun j => a (i.succAbove j))) x) = 0 := by
-    simpa only [ContinuousMap.add_apply, ContinuousMap.sum_apply,
-      ContinuousMap.neg_apply, ContinuousMap.smul_apply,
-      ContinuousMap.zero_apply, Finset.sum_neg_distrib, sub_eq_add_neg] using h
+    simpa only [add_apply, sum_apply,
+      neg_apply, smul_apply,
+      zero_apply, Finset.sum_neg_distrib, sub_eq_add_neg] using h
   exact (sub_eq_zero.mp h').symm
 
 /-- Actual coinduced coefficients have explicit positive-degree cochain primitives. -/

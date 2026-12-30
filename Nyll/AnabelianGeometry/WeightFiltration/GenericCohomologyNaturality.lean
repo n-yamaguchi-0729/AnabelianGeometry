@@ -25,6 +25,8 @@ open AlgebraicGeometry CategoryTheory EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry.WeightFiltration
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 /-- The actual generic-point square induces the corresponding commutative
 square on derived finite-coefficient H¹. -/
 theorem finiteH1Pullback_genericPoint
@@ -36,18 +38,18 @@ theorem finiteH1Pullback_genericPoint
     (a : Sheaf.H.{uGeom} ((constantSheaf Y.smallEtaleTopology AddCommGrpCat.{uGeom}).obj A) 1) :
     constantCohomologyPullback (X.fromSpecStalk (genericPoint X)) A 1
         (constantCohomologyPullback f A 1 a) =
-      constantCohomologyPullback (Spec.map (CommRingCat.ofHom (f.functionFieldMap hf))) A 1
+      constantCohomologyPullback (Spec.map (CommRingCat.ofHom (f.denseFieldMap hf))) A 1
         (constantCohomologyPullback (Y.fromSpecStalk (genericPoint Y)) A 1 a) := by
   calc
     _ = constantCohomologyPullback (X.fromSpecStalk (genericPoint X) ≫ f) A 1 a :=
       (constantFiniteH1Pullback_comp (X.fromSpecStalk (genericPoint X)) f η A a).symm
     _ = constantCohomologyPullback
-        (Spec.map (CommRingCat.ofHom (f.functionFieldMap hf)) ≫
+        (Spec.map (CommRingCat.ofHom (f.denseFieldMap hf)) ≫
           Y.fromSpecStalk (genericPoint Y)) A 1 a :=
       congrArg (fun q => constantCohomologyPullback q A 1 a)
-        (functionFieldMap_genericPoint f hf).symm
+        (EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk f hf).symm
     _ = _ := constantFiniteH1Pullback_comp
-      (Spec.map (CommRingCat.ofHom (f.functionFieldMap hf)))
+      (Spec.map (CommRingCat.ofHom (f.denseFieldMap hf)))
       (Y.fromSpecStalk (genericPoint Y)) η A a
 
 end AnabelianGeometry.WeightFiltration

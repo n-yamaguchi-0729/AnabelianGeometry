@@ -1,17 +1,16 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Descent.FppfGmRepresentable
 public import Nyll.EtaleCohomology.Classical.AbelianPushforwardComposition
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.OpenUnitEquationSections
 public import Nyll.EtaleCohomology.Classical.UnitDirectImageSquares
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.PullbackSections
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
@@ -27,6 +26,8 @@ of the pullbacks are used; the scheme morphism may be nondominant.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -34,17 +35,6 @@ universe u
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
-
-/-- An equation invertible on an open remains invertible on the actual
-inverse-image open after restriction to any source chart. -/
-theorem openEquation_pullback_basicOpen
-    {X Y : Scheme.{u}} (f : Y ⟶ X) (O : X.Opens) (P : Y.Opens)
-    (hP : P ≤ f ⁻¹ᵁ O) (U : X.Opens) (W : Y.Opens)
-    (hW : W ≤ f ⁻¹ᵁ U) (s : Γ(X, U)) (hs : U ⊓ O ≤ X.basicOpen s) :
-    W ⊓ P ≤ Y.basicOpen (f.appLE U W hW s) := by
-  rw [Scheme.basicOpen_appLE]
-  intro y hy
-  exact ⟨hy.1, hs ⟨hW hy.1, hP hy.2⟩⟩
 
 /-- Actual direct-image restriction through the square sends the
 actual equation unit to the unit of its original structure-sheaf
@@ -58,13 +48,13 @@ theorem openEquationDirectImageUnitSection_square
     ((etaleAbelianPushforward P.ι).obj (etaleMultiplicativeGroupSheaf P)).obj.map
         (etaleBaseChangeLift f (f.resLE U W hW) (f.resLE_comp_ι hW)).op
           ((etaleUnitDirectImageSquareMap O.ι f P.ι g hg).hom.app
-            (op ((zariskiToEtale X).obj U))
+            (op ((opensToEtale X).obj U))
               (openEquationDirectImageUnitSection X O U s hs)) =
       openEquationDirectImageUnitSection Y P W (f.appLE U W hW s) hs' := by
-  let V : X.Etale := (zariskiToEtale X).obj U
-  let A : Y.Etale := (zariskiToEtale Y).obj W
+  let V : X.Etale := (opensToEtale X).obj U
+  let A : Y.Etale := (opensToEtale Y).obj W
   let l : (W : Scheme) ⟶ (U : Scheme) := f.resLE U W hW
-  let m : A ⟶ (etaleBaseChange f).obj V :=
+  let m : A ⟶ (smallEtaleBaseChange f).obj V :=
     etaleBaseChangeLift f l (f.resLE_comp_ι hW)
   let m₀ : (W : Scheme) ⟶ pullback U.ι f := m.left
   let k₀ : pullback U.ι (P.ι ≫ f) ⟶ pullback U.ι O.ι :=
@@ -74,7 +64,7 @@ theorem openEquationDirectImageUnitSection_square
   let e' : pullback U.ι (P.ι ≫ f) ≅ pullback (pullback.snd U.ι f) P.ι :=
     (Scheme.Etale.forget (P : Scheme) ⋙ CategoryTheory.Over.forget (P : Scheme)).mapIso e
   let k : pullback W.ι P.ι ⟶ pullback (pullback.snd U.ι f) P.ι :=
-    ((etaleBaseChange P.ι).map m).left
+    ((smallEtaleBaseChange P.ι).map m).left
   let b : pullback W.ι P.ι ⟶ pullback U.ι O.ι := k ≫ e'.inv ≫ k₀
   have hk₀ : k₀ ≫ pullback.fst U.ι O.ι = pullback.fst U.ι (P.ι ≫ f) :=
     pullback.lift_fst _ _ _

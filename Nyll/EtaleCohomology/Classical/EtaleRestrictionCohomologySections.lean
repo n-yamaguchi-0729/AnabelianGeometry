@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,9 +34,15 @@ terminal restriction with the original cohomological pullback.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (overSmallEtaleEquivalence)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite Abelian
 
@@ -51,7 +57,7 @@ theorem etaleSliceAbelianCohomologyEquiv_zero_sections
     (a : Sheaf.H.{u} F 0) :
     Sheaf.H.equiv₀ ((etaleSliceAbelianSheafEquivalence V).functor.obj F)
         ((Over.mkIdTerminal (X := V)).isTerminalObj
-          (etaleSliceEquiv V).functor (Over.mk (𝟙 V)))
+          (overSmallEtaleEquivalence V).functor (Over.mk (𝟙 V)))
         (etaleSliceAbelianCohomologyEquiv V F 0 a) =
       ((etaleSliceAbelianSheafEquivalence V).unitIso.hom.app F).hom.app
         (op (Over.mk (𝟙 V)))
@@ -60,7 +66,7 @@ theorem etaleSliceAbelianCohomologyEquiv_zero_sections
   let A := AddCommGrpCat.of (ULift.{u} ℤ)
   let Z := (constantSheaf (X.smallEtaleTopology.over V) AddCommGrpCat.{u}).obj A
   let hT := Over.mkIdTerminal (X := V)
-  let hW := hT.isTerminalObj (etaleSliceEquiv V).functor (Over.mk (𝟙 V))
+  let hW := hT.isTerminalObj (overSmallEtaleEquivalence V).functor (Over.mk (𝟙 V))
   let cOver := constantSheafAdj (X.smallEtaleTopology.over V) AddCommGrpCat.{u} hT
   let c₁ := cOver.comp E.toAdjunction
   let c₂ := constantSheafAdj V.left.smallEtaleTopology AddCommGrpCat.{u} hW
@@ -76,7 +82,7 @@ theorem etaleSliceAbelianCohomologyEquiv_zero_sections
     change c₂.homEquiv A (E.functor.obj F)
       ((c₂.leftAdjointUniq c₁).hom.app A ≫ E.functor.map b) = _
     let R₀ := (sheafSections V.left.smallEtaleTopology AddCommGrpCat.{u}).obj
-      (op ((etaleSliceEquiv V).functor.obj (Over.mk (𝟙 V))))
+      (op ((overSmallEtaleEquivalence V).functor.obj (Over.mk (𝟙 V))))
     have hn := c₂.homEquiv_naturality_right
       ((c₂.leftAdjointUniq c₁).hom.app A) (E.functor.map b)
     have hu := Adjunction.homEquiv_leftAdjointUniq_hom_app c₂ c₁ A
@@ -115,9 +121,9 @@ theorem etaleCohomologyPresheafRestrictionEquiv_zero_sections
     (a : Sheaf.H'.{u} F 0 V) :
     Sheaf.H.equiv₀ ((etaleRestriction V.hom AddCommGrpCat.{u}).obj F)
         ((Over.mkIdTerminal (X := V)).isTerminalObj
-          (etaleSliceEquiv V).functor (Over.mk (𝟙 V)))
+          (overSmallEtaleEquivalence V).functor (Over.mk (𝟙 V)))
         (etaleCohomologyPresheafRestrictionEquiv V F 0 a) =
-      F.obj.map ((etaleSliceEquiv V).unitIso.app (Over.mk (𝟙 V))).inv.left.op
+      F.obj.map ((overSmallEtaleEquivalence V).unitIso.app (Over.mk (𝟙 V))).inv.left.op
         (freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology V F (Ext.addEquiv₀ a)) := by
   have h := etaleSliceAbelianCohomologyEquiv_zero_sections V (F.over V)
     (sheafCohomologyOverEquiv X.smallEtaleTopology V F 0 a)
@@ -134,14 +140,14 @@ theorem etaleCohomologyPresheafRestrictionEquiv_terminal_restriction_zero
         ((F.cohomologyPresheaf 0).map i.op
           (sheafCohomologyTerminalEquiv X.smallEtaleTopology hT F 0 a)) =
       etaleAbelianRestrictionCohomologyPullback V.hom F 0 a := by
-  let W := (etaleSliceEquiv V).functor.obj (Over.mk (𝟙 V))
+  let W := (overSmallEtaleEquivalence V).functor.obj (Over.mk (𝟙 V))
   let hW : IsTerminal W := (Over.mkIdTerminal (X := V)).isTerminalObj
-    (etaleSliceEquiv V).functor (Over.mk (𝟙 V))
-  let c := (etaleSliceEquiv V).unitIso.app (Over.mk (𝟙 V))
-  let k : (etalePostcompose V.hom).obj W ⟶ T := c.inv.left ≫ i
+    (overSmallEtaleEquivalence V).functor (Over.mk (𝟙 V))
+  let c := (overSmallEtaleEquivalence V).unitIso.app (Over.mk (𝟙 V))
+  let k : (smallEtaleCompose V.hom).obj W ⟶ T := c.inv.left ≫ i
   have hk : MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-      (A := (etalePostcompose V.hom).obj W) (B := T) k.left k.w = k := by
+      (A := (smallEtaleCompose V.hom).obj W) (B := T) k.left k.w = k := by
     apply MorphismProperty.Over.Hom.ext
     rfl
   have hp := etaleAbelianRestrictionCohomologyPullback_zero_sections

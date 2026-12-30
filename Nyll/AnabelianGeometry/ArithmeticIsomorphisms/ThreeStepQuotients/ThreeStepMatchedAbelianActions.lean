@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -78,8 +78,8 @@ theorem threeStep_matched_geometricCoverAbelianActions
     (∀ u, ∃ v, L₂ v = Φ (L₁ u)) ∧
     (∀ u v, L₂ v = Φ (L₁ u) →
       A₀ (TopologicalAbelianization.mk _ u) = TopologicalAbelianization.mk _ v) ∧
-    (geometricAbelianMap b' y v₂ t₂).comp (ContinuousMonoidHom.toContinuousMonoidHom A₀) =
-      (ContinuousMonoidHom.toContinuousMonoidHom F₀).comp (geometricAbelianMap a x v₁ t₁) := by
+    (geometricAbelianMap b' y v₂ t₂).comp (ContinuousMonoidHom.ofClass A₀) =
+      (ContinuousMonoidHom.ofClass F₀).comp (geometricAbelianMap a x v₁ t₁) := by
   intro b e Xbar Ybar Abar Bbar hXbar hYbar hAbar hBbar
     Ω₁ Ω₂ Λ₁ Λ₂ hΩ₁ hΩ₂ hΛ₁ hΛ₂ hsΩ₁ hsΩ₂ hsΛ₁ hsΛ₂ x y a b' v₁ v₂ t₁ t₂ sigma
     jX jY jA jB p q pA qB i₁ i₂ hp hq hSquare₁ hSquare₂ Φ hΦ Ψ hΨ hRep hLift

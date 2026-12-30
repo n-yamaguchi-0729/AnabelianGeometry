@@ -41,7 +41,7 @@ def sIdeleDivisor (S : Finset (Place k K)) : sIdeles S →* (S → Multiplicativ
 /-- Every integral idele is an S-idele. -/
 def integralToSIdeles (S : Finset (Place k K)) :
     integralSubgroup (k := k) (K := K) →* sIdeles S where
-  toFun a := ⟨a.val, fun v _ => a.2 v⟩
+  toFun a := ⟨a.val, fun v _ => a.property v⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
@@ -59,12 +59,12 @@ theorem sIdeleDivisor_exact (S : Finset (Place k K)) (a : sIdeles S) :
       by_cases hv : v ∈ S
       · apply (localOrder_eq_zero_iff v (a.val v)).mp
         exact congrArg Multiplicative.toAdd (congrFun ha ⟨v, hv⟩)
-      · exact a.2 v hv
+      · exact a.property v hv
     exact ⟨⟨a.val, hu⟩, rfl⟩
   · rintro ⟨u, rfl⟩
     funext v
     apply Multiplicative.ext
-    exact (localOrder_eq_zero_iff v.val (u.val v.val)).mpr (u.2 v.val)
+    exact (localOrder_eq_zero_iff v.val (u.val v.val)).mpr (u.property v.val)
 
 /-- Arbitrary integer orders at `S` lift to an actual S-idele. -/
 theorem sIdeleDivisor_surjective (S : Finset (Place k K)) :

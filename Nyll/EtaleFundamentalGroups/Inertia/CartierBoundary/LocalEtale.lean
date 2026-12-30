@@ -35,7 +35,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   (D : X.EffectiveCartierDivisor) (E : Component D)
   [IsDomain (X.presheaf.stalk (componentPoint D E))]
   [IsDiscreteValuationRing (X.presheaf.stalk (componentPoint D E))]
-  [ConnectedSpace D.1.supportComplement]
+  [ConnectedSpace D.val.supportComplement]
 
 local notation "R" => X.presheaf.stalk (componentPoint D E)
 local notation "K" => FractionRing R
@@ -48,7 +48,7 @@ Galois component over the fraction field of the boundary DVR stalk. -/
 theorem boundaryUnramified_localComponent_normalization_etale
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (xi : Spec (.of Ω) ⟶ Spec (.of K))
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W)
     (w : (fiber (xi ≫ c)).obj W)
     (Z : FiniteEtale (Spec (.of K))) (i : Z ⟶ (FiniteEtale.pullback c).obj W)

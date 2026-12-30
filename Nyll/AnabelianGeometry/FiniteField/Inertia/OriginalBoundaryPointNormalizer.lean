@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -98,10 +98,10 @@ theorem originalBoundaryPoint_inertiaQuotient_frobenius_fixed_eq_one
   let b := specMap k κ
   have : Surjective b :=
     ⟨fun x => ⟨IsLocalRing.closedPoint κ, Subsingleton.elim _ x⟩⟩
-  let Z := pullback c b
-  let cκ := baseChange k c κ
-  have : IsIntegral Z := isIntegral_pullback_Spec_field k c b
-  let Y := pullback b (i ≫ c)
+  let Z := Limits.pullback c b
+  let cκ := SmoothProperCurve.baseChange k c κ
+  have : IsIntegral Z := isIntegral_pullback_Spec_field b
+  let Y := Limits.pullback b (i ≫ c)
   have : Nonempty Y := by
     obtain ⟨y, -⟩ := (pullback.snd b (i ≫ c)).surjective
       (PV (IsLocalRing.closedPoint k))

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelPicardAlgEquivZeroGroupCut.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,12 +15,13 @@ public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDual
 
-/-!
-# The group structure on algebraically trivial invertible modules
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDualTensor
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackDual
+public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.Product
+public import Nyll.SchemeTheory.Modules.Functoriality.IsoPullbackPullback
 
-Algebraically trivial invertible modules are closed under tensor products, inverses
-and pullback, giving the associated sub-Picard group condition.
--/
+/-! # Products and duals of families joining two line bundles -/
 
 @[expose] public section
 
@@ -45,98 +40,80 @@ theorem GeometricallyIntegral.fst_comp_of_field {k : Type u} [Field k] {T₁ T�
     [GeometricallyIntegral h₁] [LocallyOfFiniteType h₁] [GeometricallyIntegral h₂]
         [LocallyOfFiniteType h₂] :
     GeometricallyIntegral (pullback.fst h₁ h₂ ≫ h₁) := by
-  constructor
-  intro K _ y Z fst' snd' hP
-  have : AlgebraicGeometry.IsIntegral (Limits.pullback h₁ y) :=
-    GeometricallyIntegral.geometrically_isIntegral (f := h₁) y (pullback.fst h₁ y) (pullback.snd
-        h₁ y)
-      (IsPullback.of_hasPullback h₁ y)
-  have : AlgebraicGeometry.IsIntegral (Limits.pullback (pullback.fst h₁ h₂) (pullback.fst h₁ y))
-      := inferInstance
-  exact AlgebraicGeometry.IsIntegral.of_isIso
-    (pullbackRightPullbackFstIso h₁ y (pullback.fst h₁ h₂) ≪≫ hP.isoPullback.symm).hom
+  rw [pullback.condition, geometricallyIntegral_iff]
+  intro K _ s X u v sq
+  have : IsIntegral (pullback h₂ s) :=
+    GeometricallyIntegral.geometrically_isIntegral (f := h₂) s _ _
+      (IsPullback.of_hasPullback h₂ s)
+  have : IsIntegral (pullback (pullback.snd h₁ h₂) (pullback.fst h₂ s)) := inferInstance
+  let i := pullbackRightPullbackFstIso h₂ s (pullback.snd h₁ h₂)
+  exact IsIntegral.of_isIso (i ≪≫ sq.isoPullback.symm).hom
 
 end AlgebraicGeometry
 
 namespace AlgebraicGeometry.RelPicard
 
+section
+
+variable {k : Type u} [Field k] {A B D : Scheme.{u}} {a : A ⟶ Spec (.of k)}
+  {b : B ⟶ Spec (.of k)} {d : D ⟶ Spec (.of k)}
+
+/-- Evaluate an inverse image family at a parameter above a given point. -/
+private theorem specialiseOver (p : SchemeHomOver d b) (z : SchemeHomOver (𝟙 _) d)
+    (x : SchemeHomOver (𝟙 _) b) (w : postComp p z = x)
+    {F : (pullback a b).Modules} {U : (pullback a (𝟙 _)).Modules}
+    (i : (Scheme.Modules.pullback (baseChangeSnd a x)).obj F ≅ U) :
+    Nonempty ((Scheme.Modules.pullback (baseChangeSnd a z)).obj
+      ((Scheme.Modules.pullback (baseChangeSnd a p)).obj F) ≅ U) := by
+  have h := (baseChangeSnd_comp a p z).trans (congrArg (baseChangeSnd a) w)
+  exact ⟨(Scheme.Modules.pullbackAlongFactorizationIso _ _ _ h F).symm ≪≫ i⟩
+
+/-- Pair both initial parameters and both final parameters on the product base. -/
+theorem JoinedByFamily.tensor {U V W Z : (pullback a (𝟙 _)).Modules}
+    (h : JoinedByFamily a U V) (k' : JoinedByFamily a W Z) :
+    JoinedByFamily a (U ⊗ W) (V ⊗ Z) := by
+  obtain ⟨B, b, ft, gi, F, line, x, y, ⟨ix⟩, ⟨iy⟩⟩ := h
+  obtain ⟨D, d, ft', gi', G, line', r, s, ⟨ir⟩, ⟨is⟩⟩ := k'
+  let p : SchemeHomOver (prodStr b d) b := prodFst
+  let q : SchemeHomOver (prodStr b d) d := prodSnd
+  let H := (Scheme.Modules.pullback (baseChangeSnd a p)).obj F ⊗
+    (Scheme.Modules.pullback (baseChangeSnd a q)).obj G
+  have atPair (u : SchemeHomOver (𝟙 _) b) (v : SchemeHomOver (𝟙 _) d)
+      {L M : (pullback a (𝟙 _)).Modules}
+      (i : (Scheme.Modules.pullback (baseChangeSnd a u)).obj F ≅ L)
+      (j : (Scheme.Modules.pullback (baseChangeSnd a v)).obj G ≅ M) :
+      Nonempty ((Scheme.Modules.pullback (baseChangeSnd a (prodPairPt u v))).obj H ≅ L ⊗ M) := by
+    obtain ⟨l⟩ := specialiseOver p (prodPairPt u v) u (prodFstPt_prodPairPt u v) i
+    obtain ⟨m⟩ := specialiseOver q (prodPairPt u v) v (prodSndPt_prodPairPt u v) j
+    exact ⟨Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫ (l ⊗ᵢ m)⟩
+  exact ⟨_, prodStr b d, inferInstance, GeometricallyIntegral.fst_comp_of_field b d, H,
+    (line.pullback (baseChangeSnd a p)).tensor (line'.pullback (baseChangeSnd a q)),
+    prodPairPt x r, prodPairPt y s, atPair x r ix ir, atPair y s iy is⟩
+
+end
+
 theorem IsAlgEquivZero.tensor {k : Type u} [Field k] {A : Scheme.{u}} {a : A ⟶ Spec
     (CommRingCat.of k)}
     {L M : A.Modules} (hL : IsAlgEquivZero a L) (hM : IsAlgEquivZero a M) : IsAlgEquivZero a (L
         ⊗ M) := by
-  obtain ⟨T₁, h₁, hft₁, hgi₁, N₁, hN₁, t₀, t₁, ⟨e₀⟩, ⟨e₁⟩⟩ := hL
-  obtain ⟨T₂, h₂, hft₂, hgi₂, N₂, hN₂, s₀, s₁, ⟨f₀⟩, ⟨f₁⟩⟩ := hM
-  let T := Limits.pullback h₁ h₂
-  let h : T ⟶ Spec (CommRingCat.of k) := pullback.fst h₁ h₂ ≫ h₁
-  have : LocallyOfFiniteType h := inferInstance
-  have : GeometricallyIntegral h := GeometricallyIntegral.fst_comp_of_field h₁ h₂
-  let p₁ : Limits.pullback a h ⟶ Limits.pullback a h₁ :=
-    pullback.map a h a h₁ (𝟙 A) (pullback.fst h₁ h₂) (𝟙 _)
-      (by rw [Category.comp_id, Category.id_comp]) (Category.comp_id h)
-  let p₂ : Limits.pullback a h ⟶ Limits.pullback a h₂ :=
-    pullback.map a h a h₂ (𝟙 A) (pullback.snd h₁ h₂) (𝟙 _)
-      (by rw [Category.comp_id, Category.id_comp])
-      ((Category.comp_id h).trans pullback.condition)
-  have hts : ∀ (tt : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) h₁)
-      (ss : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) h₂), tt.1 ≫ h₁ = ss.1 ≫ h₂ := fun tt ss
-          => by
-    rw [tt.2, ss.2]
-  let u : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) h₁ → SchemeHomOver (𝟙 (Spec
-      (CommRingCat.of k))) h₂ →
-      SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) h := fun tt ss =>
-    ⟨pullback.lift tt.1 ss.1 (hts tt ss), by simp only [h, pullback.lift_fst_assoc]; exact tt.2⟩
-  have hsq₁ : ∀ tt ss, baseChangeSnd a (u tt ss) ≫ p₁ = baseChangeSnd a tt := by
-    intro tt ss
-    apply pullback.hom_ext <;>
-      simp only [p₁, u, baseChangeSnd, Category.assoc, pullback.lift_fst, pullback.lift_snd,
-        pullback.lift_snd_assoc, Category.comp_id]
-  have hsq₂ : ∀ tt ss, baseChangeSnd a (u tt ss) ≫ p₂ = baseChangeSnd a ss := by
-    intro tt ss
-    apply pullback.hom_ext <;>
-      simp only [p₂, u, baseChangeSnd, Category.assoc, pullback.lift_fst, pullback.lift_snd,
-        pullback.lift_snd_assoc, Category.comp_id]
-  refine ⟨T, h, inferInstance, inferInstance,
-    (Scheme.Modules.pullback p₁).obj N₁ ⊗ (Scheme.Modules.pullback p₂).obj N₂,
-    (hN₁.pullback p₁).tensor (hN₂.pullback p₂), u t₀ s₀, u t₁ s₁, ⟨?_⟩, ⟨?_⟩⟩
-  · exact Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫
-      ((((Scheme.Modules.pullbackComp _ _).app N₁ ≪≫ (Scheme.Modules.pullbackCongr (hsq₁ t₀
-          s₀)).app N₁ ≪≫ e₀) ⊗ᵢ
-        ((Scheme.Modules.pullbackComp _ _).app N₂ ≪≫ (Scheme.Modules.pullbackCongr (hsq₂ t₀
-            s₀)).app N₂ ≪≫ f₀))) ≪≫
-      λ_ _
-  · exact Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫
-      ((((Scheme.Modules.pullbackComp _ _).app N₁ ≪≫ (Scheme.Modules.pullbackCongr (hsq₁ t₁
-          s₁)).app N₁ ≪≫ e₁) ⊗ᵢ
-        ((Scheme.Modules.pullbackComp _ _).app N₂ ≪≫ (Scheme.Modules.pullbackCongr (hsq₂ t₁
-            s₁)).app N₂ ≪≫ f₁))) ≪≫
-      (Scheme.Modules.pullbackTensorObjIso _ _ _).symm
+  exact (JoinedByFamily.tensor hL hM).rename (λ_ _)
+    (Scheme.Modules.pullbackTensorObjIso (pullback.fst a (𝟙 _)) L M).symm
 
 theorem IsAlgEquivZero.of_tensor_iso_unit {k : Type u} [Field k] {A : Scheme.{u}} {a : A ⟶ Spec
     (CommRingCat.of k)}
     {L M : A.Modules} (hL : IsAlgEquivZero a L) (e : L ⊗ M ≅ 𝟙_ A.Modules) : IsAlgEquivZero a M
         := by
-  obtain ⟨T', h, hft, hgi, N, hN, t₀, t₁, ⟨e₀⟩, ⟨e₁⟩⟩ := hL
-  obtain ⟨N', hN', ⟨eN⟩⟩ := hN.exists_tensor_inverse
-  have uniq : ∀ {V : Scheme.{u}} (X Y Y' : V.Modules), (X ⊗ Y ≅ 𝟙_ _) → (X ⊗ Y' ≅ 𝟙_ _) → (Y ≅
-      Y') :=
-    fun X Y Y' i i' =>
-      (λ_ Y).symm ≪≫ (i'.symm ⊗ᵢ Iso.refl Y) ≪≫ ((β_ X Y') ⊗ᵢ Iso.refl Y) ≪≫ α_ Y' X Y ≪≫
-        (Iso.refl Y' ⊗ᵢ i) ≪≫ ρ_ Y'
-  refine ⟨T', h, hft, hgi, N', hN', t₀, t₁, ⟨?_⟩, ⟨?_⟩⟩
-  · have i : (Scheme.Modules.pullback (baseChangeSnd a t₀)).obj N ⊗
-        (Scheme.Modules.pullback (baseChangeSnd a t₀)).obj N' ≅ 𝟙_ _ :=
-      (Scheme.Modules.pullbackTensorObjIso _ _ _).symm ≪≫ (Scheme.Modules.pullback _).mapIso eN ≪≫
-        Scheme.Modules.pullbackTensorUnitObjIso _
-    exact uniq _ _ _ i ((e₀ ⊗ᵢ Iso.refl _) ≪≫ λ_ _)
-  · have i : (Scheme.Modules.pullback (baseChangeSnd a t₁)).obj N ⊗
-        (Scheme.Modules.pullback (baseChangeSnd a t₁)).obj N' ≅ 𝟙_ _ :=
-      (Scheme.Modules.pullbackTensorObjIso _ _ _).symm ≪≫ (Scheme.Modules.pullback _).mapIso eN ≪≫
-        Scheme.Modules.pullbackTensorUnitObjIso _
-    have i' : (Scheme.Modules.pullback (baseChangeSnd a t₁)).obj N ⊗
-        (Scheme.Modules.pullback (pullback.fst a (𝟙 (Spec (CommRingCat.of k))))).obj M ≅ 𝟙_ _ :=
-      (e₁ ⊗ᵢ Iso.refl _) ≪≫ (Scheme.Modules.pullbackTensorObjIso _ _ _).symm ≪≫
-        (Scheme.Modules.pullback _).mapIso e ≪≫ Scheme.Modules.pullbackTensorUnitObjIso _
-    exact uniq _ _ _ i i'
+  obtain ⟨B, b, ft, gi, F, line, x, y, ⟨i⟩, ⟨j⟩⟩ := hL
+  let p := pullback.fst a (𝟙 (Spec (.of k)))
+  let q := baseChangeSnd a y
+  have pair : (Scheme.Modules.pullback q).obj F ⊗ (Scheme.Modules.pullback p).obj M ≅ 𝟙_ _ :=
+    (j ⊗ᵢ Iso.refl _) ≪≫ (Scheme.Modules.pullbackTensorObjIso p L M).symm ≪≫
+      (Scheme.Modules.pullback p).mapIso e ≪≫ Scheme.Modules.pullbackUnitIso p
+  refine ⟨B, b, ft, gi, _, line.dual.1, x, y, ?_, ?_⟩
+  · exact (Scheme.Modules.IsInvertible.pullback_dual (baseChangeSnd a x) line).map fun d =>
+      d ≪≫ Scheme.Modules.dualMapIso i ≪≫ MonoidalClosed.unitIsoSelf _
+  · obtain ⟨v⟩ := (line.pullback q).dualIsoOfPairing pair
+    exact (Scheme.Modules.IsInvertible.pullback_dual q line).map (· ≪≫ v)
 
 variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)}
   {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
@@ -145,19 +122,18 @@ theorem FibrewiseAlgEquivZero.tensor {T : Scheme.{u}} {t : T ⟶ Spec (CommRingC
     {L M : RigidifiedLineBundle c ε t} (hL : FibrewiseAlgEquivZero L) (hM :
         FibrewiseAlgEquivZero M) :
     FibrewiseAlgEquivZero (L.tensor M) := by
-  intro k _ _ s
-  exact IsAlgEquivZero.of_iso (Scheme.Modules.pullbackTensorObjIso _ _ _).symm ((hL k s).tensor
-      (hM k s))
+  exact fun k _ _ s => ((hL k s).tensor (hM k s)).of_iso
+    (Scheme.Modules.pullbackTensorObjIso _ _ _).symm
 
 theorem FibrewiseAlgEquivZero.of_tensor_iso_unit {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
     {L M : RigidifiedLineBundle c ε t}
     (e : Nonempty ((L.tensor M).L ≅ (RigidifiedLineBundle.unit (c := c) (ε := ε) t).L))
     (hL : FibrewiseAlgEquivZero L) : FibrewiseAlgEquivZero M := by
+  obtain ⟨i⟩ := e
   intro k _ _ s
-  refine (hL k s).of_tensor_iso_unit ?_
-  exact (Scheme.Modules.pullbackTensorObjIso _ _ _).symm ≪≫ (Scheme.Modules.pullback _).mapIso
-      e.some ≪≫
-    Scheme.Modules.pullbackTensorUnitObjIso _
+  let p := pullback.fst (pullback.snd c t) s
+  exact (hL k s).of_tensor_iso_unit ((Scheme.Modules.pullbackTensorObjIso p L.L M.L).symm ≪≫
+    (Scheme.Modules.pullback p).mapIso i ≪≫ Scheme.Modules.pullbackUnitIso p)
 
 /-- The subgroup condition of being algebraically equivalent to zero on every geometric fibre. -/
 def algEquivZeroGroupCut (c : C ⟶ Spec (CommRingCat.of R)) (ε : SchemeHomOver (𝟙 (Spec

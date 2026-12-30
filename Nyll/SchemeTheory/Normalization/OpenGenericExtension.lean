@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ theorem genericExtensionMorphism_eq_comp_openImmersion :
   have hj : DenseRange j :=
     j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j
   have he : j.functionFieldRingEquivOfIsOpenImmersion.toRingHom =
-      j.functionFieldMap hj := by
+      j.denseFieldMap hj := by
     apply RingHom.ext
     intro a
     exact j.functionFieldRingEquivOfIsOpenImmersion_apply a

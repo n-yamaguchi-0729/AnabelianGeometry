@@ -54,17 +54,6 @@ theorem irreducibleComponent_inter_subset_partition_side
       hZ.1.2 A B hA hB ⟨z, hzZU.1, hzA⟩ ⟨y, hyZU.1, hyB⟩
     exact Set.disjoint_left.mp hdisjoint hwAB.1 hwAB.2
 
-/-- Components assigned to opposite sides of a disjoint partition can meet
-only outside the partitioned open set. -/
-theorem inter_subset_compl_of_component_partition_sides
-    {X : Type u} {Z W U A B : Set X}
-    (hZ : Z ∩ U ⊆ A) (hW : W ∩ U ⊆ B)
-    (hdisjoint : Disjoint A B) :
-    Z ∩ W ⊆ Uᶜ := by
-  intro z hzZW hzU
-  exact Set.disjoint_left.mp hdisjoint
-    (hZ ⟨hzZW.1, hzU⟩) (hW ⟨hzZW.2, hzU⟩)
-
 /-- A minimal prime over a principal ideal in a local ring of dimension at
 least three cannot be the maximal ideal. -/
 theorem minimalPrime_span_singleton_ne_maximalIdeal

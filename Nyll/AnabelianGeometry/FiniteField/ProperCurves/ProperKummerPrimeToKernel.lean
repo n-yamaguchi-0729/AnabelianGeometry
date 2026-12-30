@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,8 +34,8 @@ variable (k : Type) [Field k] [Finite k]
   (hfg : ∃ x : F, Transcendental K x ∧
     FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F)
   (p : ℕ) [Fact p.Prime] [CharP K p]
-  (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : K))
-  [∀ n : I, Finite (Pic0.torsion K F (n.1 : ℕ))]
+  (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : K))
+  [∀ n : I, Finite (Pic0.torsion K F (n.val : ℕ))]
   (Ω : Type) [Field Ω] [Algebra M.C.functionField Ω]
   [IsSepClosed Ω] [IsSepClosure M.C.functionField Ω]
 
@@ -55,17 +55,17 @@ theorem properKummerWeilFamily_eq_of_primeToAbelianMk_eq :
   rw [properKummerWeilFamily_evaluation, properKummerWeilFamily_evaluation]
   apply congrArg Subtype.val
   let w := Classical.choice (Pic0.nonempty_divisorialWeilPairingData_of_isAlgClosed
-    K F hfg (n.1 : ℕ))
+    K F hfg (n.val : ℕ))
   apply w.toHom_injective_finiteField k hfg (hI n).ne_zero
   apply Additive.toMul.injective
   ext x
   change w.pair _ x = w.pair _ x
   rw [properKummerWeilCoordinate_pair, properKummerWeilCoordinate_pair]
-  let : TopologicalSpace (rootsOfUnity (n.1 : ℕ) K) := ⊥
-  let : DiscreteTopology (rootsOfUnity (n.1 : ℕ) K) := ⟨rfl⟩
-  exact congrArg (fun z : rootsOfUnity (n.1 : ℕ) K => ((z : Kˣ) : K))
-    (unit_roots_character_eq_of_primeToAbelianMk_eq p K n.1 (hI n)
-      (M.kummerTorsionCharacter n.1 (hI n) ξ (Multiplicative.ofAdd x)) hab)
+  let : TopologicalSpace (rootsOfUnity (n.val : ℕ) K) := ⊥
+  let : DiscreteTopology (rootsOfUnity (n.val : ℕ) K) := ⟨rfl⟩
+  exact congrArg (fun z : rootsOfUnity (n.val : ℕ) K => ((z : Kˣ) : K))
+    (unit_roots_character_eq_of_primeToAbelianMk_eq p K n.val (hI n)
+      (M.kummerTorsionCharacter n.val (hI n) ξ (Multiplicative.ofAdd x)) hab)
 
 /-- The original finite characters prove the converse: compatible
 Kummer–Weil coordinates detect the entire prime-to-p abelian quotient. -/
@@ -84,7 +84,7 @@ theorem primeToAbelianMk_eq_of_properKummerWeilFamily_eq
   intro n hn top disc χ
   let i : I := ⟨n, hIc n hn⟩
   have : Finite (Pic0.torsion K F (n : ℕ)) :=
-    inferInstanceAs (Finite (Pic0.torsion K F (i.1 : ℕ)))
+    inferInstanceAs (Finite (Pic0.torsion K F (i.val : ℕ)))
   let w := Classical.choice (Pic0.nonempty_divisorialWeilPairingData_of_isAlgClosed
     K F hfg (n : ℕ))
   obtain ⟨x, hx⟩ := M.kummerTorsionCharacter_surjective n hn ξ χ

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ theorem actualNormalizationWildSubgroup_map_le_of_inertiaRange_le
       f.toMonoidHom.rangeRestrict_surjective
   let r : f.toMonoidHom.range →ₜ* g.toMonoidHom.range :=
     { toMonoidHom := Subgroup.inclusion hI
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   have h := ProC.map_proCResidualCore_le_of_continuousMonoidHom
     (FiniteGroupClass.sigmaGroup_fullFormation ({p}ᶜ)).hereditary r
   rw [actualNormalizationWildSubgroup_map_eq_rangeResidualCore A K L Q p f,

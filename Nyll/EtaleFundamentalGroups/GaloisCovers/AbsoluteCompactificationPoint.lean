@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -152,8 +152,11 @@ theorem connectedCoverAbsoluteNormalizationMap_isIntegralHom
     (W : FiniteEtale U) [IsConnected W]
     (w : (fiber (U.genericExtensionMorphism Ω)).obj W) :
     IsIntegralHom (connectedCoverAbsoluteNormalizationMap Ω j W w) := by
-  unfold connectedCoverAbsoluteNormalizationMap Scheme.Hom.normalizationSourceMap
-  infer_instance
+  have : IsIntegralHom (connectedCoverAbsoluteNormalizationMap Ω j W w ≫
+      (connectedCoverGenericComposite W ≫ j).fromNormalization) := by
+    rw [connectedCoverAbsoluteNormalizationMap_fromNormalization]
+    infer_instance
+  exact IsIntegralHom.of_comp _ (connectedCoverGenericComposite W ≫ j).fromNormalization
 
 /-- Every point in a finite-cover compactification lifts to the absolute normalization. -/
 theorem connectedCoverAbsoluteNormalizationMap_surjective

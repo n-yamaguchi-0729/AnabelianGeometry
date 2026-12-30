@@ -29,6 +29,8 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 variable {X : Scheme.{u}} [ConnectedSpace X] (A : AddCommGrpCat.{u}) [Finite A]
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ X)
 

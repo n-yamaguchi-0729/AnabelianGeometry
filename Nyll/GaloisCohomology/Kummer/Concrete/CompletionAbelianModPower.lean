@@ -43,8 +43,9 @@ theorem completion_abelianModPowerMap_injective
     (ValuationTheory.Completion.separableClosureAutContinuousEquiv
       D.valuation.Completion).symm.toHomeomorph.compactSpace
   have hchar := surjective_completion_characters_of_ne_char family hfamily q
-  have hi := injective_prod_abelianModPowerMap_of_character_surjective (q := q) H
-    (fun _ => map (algebraMap K D.valuation.Completion)) hchar
+  let f : ∀ i, H i →ₜ* Gal(AlgebraicClosure K/K) :=
+    fun _ => map (algebraMap K D.valuation.Completion)
+  have hi := injective_prod_abelianModPowerMap_of_character_surjective (q := q) H f hchar
   intro x y hxy
   have heq : (∏ i : Fin 1, abelianModPowerMap q
       (map (algebraMap K D.valuation.Completion)) ((fun _ => x) i)) =

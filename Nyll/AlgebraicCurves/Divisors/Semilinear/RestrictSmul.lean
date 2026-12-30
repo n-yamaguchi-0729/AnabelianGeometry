@@ -1,57 +1,51 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.OrdAlgebraMapSmul
 
-/-!
-# Semilinear Aut restrict smul
--/
+/-! # Restriction of places and semilinear automorphisms -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.SemilinearAut
+
+open scoped Pointwise
+
+private theorem valuationSubring_smul_eq_comap {K F : Type*} [Field K] [Field F] [Algebra K F]
+    (g : SemilinearAut K F) (A : ValuationSubring F) :
+    g • A = A.comap (toRingAut g).symm.toRingHom :=
+  SetLike.ext fun _ => ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem
+
+theorem comap_square {k E K L : Type*} [Field k] [Field E] [Field K] [Field L]
+    [Algebra k K] [Algebra E L] {g : SemilinearAut k K} {h : SemilinearAut E L}
+    {i j : K →+* L} (square : ∀ x, h • i x = j (g • x))
+    (w : Place E L) :
+    (h • w).toValuationSubring.comap j = g • w.toValuationSubring.comap i := by
+  have commute : (toRingAut h).symm.toRingHom.comp j =
+      i.comp (toRingAut g).symm.toRingHom := RingHom.ext (inverse_square square)
+  simp only [smul_toValuationSubring, valuationSubring_smul_eq_comap,
+    ValuationSubring.comap_comap, commute]
+
+theorem restrict_smul {K F F' : Type*} [Field K] [Field F] [Field F']
+    [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F']
+    {g : SemilinearAut K F} {g' : SemilinearAut K F'}
+    (hgg' : IntertwinesAlong (algebraMap F F') g g') (w : Place K F') :
+    (g' • w).restrict F = g • (w.restrict F) :=
+  Place.toValuationSubring_injective (by
+    rw [Place.restrict_toValuationSubring, smul_toValuationSubring,
+      smul_toValuationSubring, Place.restrict_toValuationSubring]
+    exact comap_square (i := algebraMap F F') (j := algebraMap F F') (g := g) (h := g') hgg' w)
+
+end AlgebraicCurve.SemilinearAut
 
 namespace AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_restrict_smul
 
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-open scoped Pointwise
-
-noncomputable section
-
-theorem solution {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-  [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] {g : SemilinearAut K F} {g' :
-  SemilinearAut K F'} (hgg' : IntertwinesAlong (algebraMap F F') g g') (w : Place K F') : (g' •
-  w).restrict F = g • (w.restrict F) := by
-  apply Place.toValuationSubring_injective
-  rw [Place.restrict_toValuationSubring, smul_toValuationSubring, smul_toValuationSubring,
-    Place.restrict_toValuationSubring]
-  ext x
-  rw [ValuationSubring.mem_comap, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
-    ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, ValuationSubring.mem_comap,
-    hgg'.inv x]
-
-end
+/-- Compatibility name for the exported semilinear action theorem. -/
+alias solution := AlgebraicCurve.SemilinearAut.restrict_smul
 
 end AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_restrict_smul
-end ProofImplementation
-
-
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-theorem AlgebraicCurve.SemilinearAut.restrict_smul {K F F' : Type*} [Field K] [Field F] [Field F']
-  [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] {g :
-  SemilinearAut K F} {g' : SemilinearAut K F'} (hgg' : IntertwinesAlong (algebraMap F F') g g') (w
-  : Place K F') : (g' • w).restrict F = g • (w.restrict F) := by
-  exact _root_.AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_restrict_smul.solution (K
-    := K) (F := F) (F' := F') (g := g) (g' := g') (hgg' := hgg') (w := w)

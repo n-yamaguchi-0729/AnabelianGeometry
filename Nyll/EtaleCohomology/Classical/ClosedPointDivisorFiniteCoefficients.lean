@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,6 +46,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 open IsDedekindDomain EtaleFundamentalGroups.StrictHenselian
@@ -72,7 +74,7 @@ variable {kX kY : Type u} [Field kX] [Field kY]
 original closed point equals the original coefficient at its image. -/
 theorem finiteGenericUnitGlobalSectionsMap_coefficient
     (s : (etaleGenericUnitQuotient X).obj.obj (op (Scheme.Etale.mk (𝟙 X))))
-    (y : closedPoints Y.left) (x : closedPoints X) (hxy : Y.hom y.1 = x.1) :
+    (y : closedPoints Y.left) (x : closedPoints X) (hxy : Y.hom y.val = x.val) :
     closedPointDivisorGlobalCoefficient Y.left y
         ((smoothCurveClosedPointDivisorGenericUnitIso fY).inv.hom.app
           (op (Scheme.Etale.mk (𝟙 Y.left))) (finiteGenericUnitGlobalSectionsMap Y s)) =
@@ -103,18 +105,18 @@ theorem finiteGenericUnitGlobalSectionsMap_coefficient
       (congrArg (fun z => z.hom.app (op (Scheme.Etale.mk (𝟙 Y.left)))) EY.inv_hom_id)
       (finiteGenericUnitGlobalSectionsMap Y s)
   obtain ⟨U, hU, hxU, _⟩ :=
-    exists_isAffineOpen_mem_and_subset (X := X) (x := x.1) (U := ⊤) trivial
-  have hyU : y.1 ∈ Y.hom ⁻¹ᵁ U := by
-    change Y.hom y.1 ∈ U
+    exists_isAffineOpen_mem_and_subset (X := X) (x := x.val) (U := ⊤) trivial
+  have hyU : y.val ∈ Y.hom ⁻¹ᵁ U := by
+    change Y.hom y.val ∈ U
     rw [hxy]
     exact hxU
   obtain ⟨W, hW, hyW, hWU⟩ :=
     exists_isAffineOpen_mem_and_subset (X := Y.left) hyU
-  have : Nonempty U := ⟨⟨x.1, hxU⟩⟩
-  have : Nonempty W := ⟨⟨y.1, hyW⟩⟩
+  have : Nonempty U := ⟨⟨x.val, hxU⟩⟩
+  have : Nonempty W := ⟨⟨y.val, hyW⟩⟩
   have : IsAffine (W : Scheme) := hW
   have : IsIntegral (W : Scheme) := isIntegral_of_isOpenImmersion W.ι
-  have : Nonempty (⊤ : (W : Scheme).Opens) := ⟨⟨⟨y.1, hyW⟩, trivial⟩⟩
+  have : Nonempty (⊤ : (W : Scheme).Opens) := ⟨⟨⟨y.val, hyW⟩, trivial⟩⟩
   let R := Γ(X, U)
   have : IsDedekindDomain R := SmoothOfRelativeDimension.isDedekindDomain_sections fX hU
   let hR : ¬ IsField R := SmoothOfRelativeDimension.not_isField_sections fX hU
@@ -162,16 +164,16 @@ theorem finiteGenericUnitGlobalSectionsMap_coefficient
     @SmoothOfRelativeDimension.not_isField_sections kY (inferInstance : Field kY)
       (W : Scheme) (W.ι ≫ fY) (inferInstance : SmoothOfRelativeDimension 1 (W.ι ≫ fY))
       (⊤ : (W : Scheme).Opens) (isAffineOpen_top (W : Scheme))
-      ⟨⟨⟨y.1, hyW⟩, trivial⟩⟩
-  let z : PrimeSpectrum S := (Scheme.isoSpec (W : Scheme)).hom ⟨y.1, hyW⟩
-  have hz : q z = y.1 := by
+      ⟨⟨⟨y.val, hyW⟩, trivial⟩⟩
+  let z : PrimeSpectrum S := (Scheme.isoSpec (W : Scheme)).hom ⟨y.val, hyW⟩
+  have hz : q z = y.val := by
     change W.ι (((Scheme.isoSpec (W : Scheme)).hom ≫
-      (Scheme.isoSpec (W : Scheme)).inv) ⟨y.1, hyW⟩) = y.1
+      (Scheme.isoSpec (W : Scheme)).inv) ⟨y.val, hyW⟩) = y.val
     rw [(Scheme.isoSpec (W : Scheme)).hom_inv_id]
     rfl
-  have hpre : q ⁻¹' ({y.1} : Set Y.left) = {z} := by
+  have hpre : q ⁻¹' ({y.val} : Set Y.left) = {z} := by
     ext t
-    change q t = y.1 ↔ t = z
+    change q t = y.val ↔ t = z
     constructor
     · intro ht
       exact q.isOpenEmbedding.injective (ht.trans hz.symm)
@@ -183,11 +185,11 @@ theorem finiteGenericUnitGlobalSectionsMap_coefficient
   let w : HeightOneSpectrum S := (HeightOneSpectrum.equivClosedPoints hS).symm zc
   have hw : (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = z :=
     congrArg Subtype.val ((HeightOneSpectrum.equivClosedPoints hS).apply_symm_apply zc)
-  have hwY : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = y.1 := by
+  have hwY : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = y.val := by
     rw [hw, hz]
   have hwX : ((Scheme.isoSpec V.left).inv ≫ V.hom)
-      (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.1 := by
-    change Y.hom (q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S)) = x.1
+      (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.val := by
+    change Y.hom (q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S)) = x.val
     rw [hwY, hxy]
   have hcX := smoothCurveGenericUnit_source_coefficient fX R U e V m hR sX w x hwX
   have hcY := smoothCurveGenericUnit_affineOpen_coefficient fY W hW sY w y hwY
@@ -234,7 +236,7 @@ theorem finiteGenericUnitGlobalSectionsMap_coefficient
             (inferInstance : IsDomain R) X (inferInstance : IsIntegral X)
             i (inferInstance : IsOpenImmersion i) S (inferInstance : CommRing S) hDomainS
             algRS (inferInstance : Algebra.Etale R S) algRE hRS algKE hKS t ht hqt).hom.hom.app
-              (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤))
+              (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤))
             ((etaleRestrictionTopObjectSectionIso t QX).inv
               (QX.obj.map (hX.from (Scheme.Etale.mk t)).op s))))
       hqreassoc (inferInstance : Etale ((Scheme.isoSpec V.left).inv ≫ V.hom))
@@ -255,7 +257,7 @@ theorem finiteGenericUnitGlobalSectionsMap_coefficient
 coefficients through the original global divisor comparisons. -/
 theorem finiteGenericUnitH0Pullback_coefficient
     (a : Sheaf.H.{u} (etaleGenericUnitQuotient X) 0)
-    (y : closedPoints Y.left) (x : closedPoints X) (hxy : Y.hom y.1 = x.1) :
+    (y : closedPoints Y.left) (x : closedPoints X) (hxy : Y.hom y.val = x.val) :
     closedPointDivisorGlobalCoefficient Y.left y
         (Sheaf.H.equiv₀ (closedPointDivisorSheaf Y.left)
           (MorphismProperty.Over.mkIdTerminal

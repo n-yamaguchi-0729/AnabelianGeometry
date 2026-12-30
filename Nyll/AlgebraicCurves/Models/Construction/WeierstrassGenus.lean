@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ theorem genusFF_affineFunctionField_eq_one [IsAlgClosed k] (h₁ : W.a₁ = 0) (
 /-- Any smooth proper geometrically integral compactification of the actual
 affine Weierstrass scheme has geometric genus one. -/
 theorem geometricGenus_compactification_eq_one
-    (h₁ : W.a₁ = 0) (h₃ : W.a₃ = 0) {C : Scheme.{u}} [IsIntegral C]
+    (h₁ : W.a₁ = 0) (h₃ : W.a₃ = 0) {C : Scheme.{u}} [AlgebraicGeometry.IsIntegral C]
     (c : C ⟶ Spec (.of k)) [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
     (j : W.affineScheme ⟶ C) [IsOpenImmersion j] (hj : j ≫ c = W.affineSchemeToBase) :
     SmoothProperCurve.geometricGenus k c = 1 := by

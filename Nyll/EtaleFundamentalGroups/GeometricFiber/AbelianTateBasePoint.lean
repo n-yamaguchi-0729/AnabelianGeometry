@@ -37,15 +37,15 @@ variable {K : Type u} [Field K] [IsAlgClosed K] [CharZero K]
 
 /-- The existing Tate comparison is independent of its chosen fibre comparison. -/
 theorem fundamentalGroupEquivFullTateAt_eq
-    (b : fiber xi ≅ fiber (G.one (𝟙 (Spec (.of K)))).1) (γ : π₁ᵉᵗ(xi)) :
+    (b : fiber xi ≅ fiber (G.one (𝟙 (Spec (.of K)))).val) (γ : π₁ᵉᵗ(xi)) :
     G.fundamentalGroupEquivFullTateAt hc xi γ =
       G.fundamentalGroupEquivFullTate hc (continuousConjAut b γ) := by
   have : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
-  let t : fiber xi ≅ fiber (G.one (𝟙 (Spec (.of K)))).1 :=
-    Classical.choice (nonempty_fiber_iso xi (G.one (𝟙 (Spec (.of K)))).1)
+  let t : fiber xi ≅ fiber (G.one (𝟙 (Spec (.of K)))).val :=
+    Classical.choice (nonempty_fiber_iso xi (G.one (𝟙 (Spec (.of K)))).val)
   change G.fundamentalGroupEquivFullTate hc (continuousConjAut t γ) = _
   let e := G.fundamentalGroupEquivFullTate hc
-  let d : Aut (fiber (G.one (𝟙 (Spec (.of K)))).1) := Aut.of (b.symm ≪≫ t)
+  let d : Aut (fiber (G.one (𝟙 (Spec (.of K)))).val) := Aut.of (b.symm ≪≫ t)
   let c := continuousConjAut b γ
   have hconj := continuousConjAut_eq_conj b t γ
   have hmap : e (MulAut.conj d c) = e c := by
@@ -62,7 +62,7 @@ theorem fundamentalGroupEquivFullTateAt_eq
 /-- Every finite coordinate is the actual multiplication monodromy, computed
 with any specified comparison to the unit basepoint. -/
 theorem fundamentalGroupEquivFullTateAt_projection
-    (b : fiber xi ≅ fiber (G.one (𝟙 (Spec (.of K)))).1)
+    (b : fiber xi ≅ fiber (G.one (𝟙 (Spec (.of K)))).val)
     (γ : π₁ᵉᵗ(xi)) (n : ℕ+) :
     ProCGroups.FullTateModule.projection (G.AlgPoints hc K) n
         (Multiplicative.toAdd (G.fundamentalGroupEquivFullTateAt hc xi γ)) =

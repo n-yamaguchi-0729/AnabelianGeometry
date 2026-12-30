@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.NoetherNormalization.Nonvanishing
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
@@ -47,19 +48,12 @@ theorem exists_point_finite_intermediateField
     ∃ E : IntermediateField k Ω, Module.Finite k E ∧
       ∃ p : Spec (CommRingCat.of E) ⟶ X, IsClosedImmersion p ∧
         p ≫ f = Spec.map (CommRingCat.ofHom (algebraMap k E)) := by
-  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace f
-  obtain ⟨x, -, hx⟩ := nonempty_inter_closedPoints
-    (X := X) Set.univ_nonempty isOpen_univ.isLocallyClosed
+  obtain ⟨x, hx, hfinite⟩ := Scheme.exists_finite_pointResidueAlgebra f
   have : IsClosedImmersion (X.fromSpecResidueField x) :=
     isClosed_singleton_iff_isClosedImmersion.mp hx
-  have hfin : IsFinite (X.fromSpecResidueField x ≫ f) := by
-    rw [isFinite_iff_locallyOfFiniteType_of_jacobsonSpace]
-    infer_instance
-  let a := Spec.preimage (X.fromSpecResidueField x ≫ f)
   let κ : Type u := X.residueField x
-  let : Algebra k κ := a.hom.toAlgebra
-  have : Module.Finite k κ := (IsFinite.SpecMap_iff a).mp (by
-    simpa only [a, Spec.map_preimage] using hfin)
+  let : Algebra k κ := Scheme.pointResidueAlgebra f x
+  have : Module.Finite k κ := hfinite
   let j : κ →ₐ[k] Ω := IsAlgClosed.lift
   let E := j.fieldRange
   let e : κ ≃ₐ[k] E := j.equivFieldRange

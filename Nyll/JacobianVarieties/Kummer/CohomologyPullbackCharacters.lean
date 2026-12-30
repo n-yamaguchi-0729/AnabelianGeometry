@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -35,6 +34,8 @@ open EtaleFundamentalGroups.Cohomology
 open scoped FintypeCatDiscrete
 
 namespace JacobianVarieties.Kummer
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 private theorem torsorCharacter_map_hom
     {G H B P Q : Type*} [Group G] [Group H] [CommGroup B]
@@ -71,7 +72,7 @@ private theorem translation_on_monodromy
         (constantFiberTranslation A i p h t a) :
           liftSheaf A i p h hs t ⟶ liftSheaf A i p h hs t)).hom.hom q =
       Multiplicative.ofAdd a • q := by
-  let T := extensionMonodromyTorsor A i p h hs t ζ
+  intro T
   let e : (extensionMonodromy A i p h hs t ζ).obj.V ≃
       abelianExtensionFiber ((ShortComplex.mk i p h).map
         (Scheme.pointSmallEtale ζ).sheafFiber)

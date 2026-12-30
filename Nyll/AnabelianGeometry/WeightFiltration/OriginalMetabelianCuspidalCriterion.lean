@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,12 +41,6 @@ private theorem originalMetabelian_alignment_of_eq
       ((nonempty_fiber_iso (y ≫ f) (ξ k κ)).some).symm := by
   subst y
   exact ha
-
-local instance originalMetabelian_compactKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 variable (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [Algebra k κ] [IsAlgClosed κ] [IsSepClosure k κ]
@@ -97,12 +91,12 @@ local notation "P" => Δ ⧸ proCResidualCore (FiniteGroupClass.pGroup p) Δ
 local notation "Gₘ" => MaxSolvQuot P 2
 local notation "hP" => HasOpenNormalBasisInClass.of_surjective
   (FiniteGroupClass.pGroup_formation p) (proPMetabelian_hasPGroupOpenNormalBasis p Δ)
-  (ContinuousMonoidHom.toContinuousMonoidHom e) (ContinuousMulEquiv.surjective e)
+  (ContinuousMonoidHom.ofClass e) (ContinuousMulEquiv.surjective e)
 
 omit [CharZero k] [Field.FG k] [CharZero κ] [IsAlgClosed κ] [IsSepClosure k κ]
   [IsIntegral C] [CompactSpace X] [QuasiSeparatedSpace X] in
 private theorem originalMetabelian_modelField :
-    algebraMap F F = ((j).functionFieldMap hj).comp (M).ffEquiv.toRingHom := by
+    algebraMap F F = ((j).denseFieldMap hj).comp (M).ffEquiv.toRingHom := by
   ext a
   exact ((j).functionFieldRingEquivOfIsOpenImmersion.apply_symm_apply a).symm
 
@@ -150,10 +144,8 @@ theorem original_metabelian_cusp_iff_cyclotomic_and_normallyTerminal
     smoothOfRelativeDimension_comp (n := 0) (m := 1) (f := j) cbar
   let : Smooth (j ≫ cbar) := SmoothOfRelativeDimension.smooth 1 (j ≫ cbar)
   let : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian (j ≫ cbar)
-  let : IsIntegrallyClosed Γ(Spec (.of κ), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of κ)).symm.commRingCatIsoToRingEquiv
   let : IsNormalIntegral Y := IsNormalIntegral.of_stalks Y
-    (fun t => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ cbar) t).2)
+    (fun t => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (j ≫ cbar) t).2)
   let : CompactSpace Y := inferInstance
   let : IsNoetherian Y := ⟨⟩
   let : QuasiCompact j := inferInstance

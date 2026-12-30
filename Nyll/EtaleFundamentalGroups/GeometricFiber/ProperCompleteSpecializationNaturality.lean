@@ -39,21 +39,12 @@ private theorem mulEquiv_conj {G H : Type*} [Group G] [Group H]
     e (MulAut.conj g a) = MulAut.conj (e g) (e a) := by
   simp only [MulAut.conj_apply, map_mul, map_inv]
 
-private theorem conjAut_of_point_transports_eq
-    {X : Scheme.{u}} {Ω : Type u} [Field Ω]
-    {x y z : Spec (CommRingCat.of Ω) ⟶ X}
-    (hx : x = z) (hy : y = z) (a : π₁ᵉᵗ(x)) (b : π₁ᵉᵗ(y))
-    (h : hx ▸ a = hy ▸ b) :
-    (eqToIso (congrArg fiber (hx.trans hy.symm))).conjAut a = b := by
-  subst z
-  subst y
-  exact h
-
 variable (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
   {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]
   {Ω : Type u} [Field Ω]
 
+omit [IsNoetherianRing R] in
 /-- The change of path acts by the explicit inner conjugation in the
 original closed-fibre fundamental group. -/
 theorem properCompleteSpecializationHom_path_change
@@ -77,6 +68,7 @@ theorem properCompleteSpecializationHom_path_change
       (mulEquiv_conj e.symm.toMulEquiv (Aut.of (t₁.symm ≪≫ t₂))
         (continuousConjAut t₁ (fundamentalGroupHom j xi a)))
 
+omit [IsNoetherianRing R] in
 /-- Naturality through a commuting map of the two native closed fibers.
 Both closed-fiber comparisons are supplied by the complete-local theorem. -/
 theorem properCompleteSpecializationHom_naturality_of_closedFiberMap
@@ -131,26 +123,11 @@ theorem properCompleteSpecializationHom_naturality_of_closedFiberMap
     dsimp only [eX, eY]
     rw [fundamentalGroupEquivProperCompleteClosedFiber_apply,
       fundamentalGroupEquivProperCompleteClosedFiber_apply]
-    let hleft : (xs ≫ g₀) ≫ pY = xs ≫ pX ≫ g :=
-      (Category.assoc xs g₀ pY).trans
-        (congrArg (fun k => xs ≫ k) hclosedMap)
-    let hright : (xs ≫ pX) ≫ g = xs ≫ pX ≫ g := Category.assoc xs pX g
-    exact conjAut_of_point_transports_eq hleft hright
-      (fundamentalGroupHom pY (xs ≫ g₀) (fundamentalGroupHom g₀ xs b))
-      (fundamentalGroupHom g (xs ≫ pX) (fundamentalGroupHom pX xs b))
-      ((fundamentalGroupHom_comp_of_eq g₀ pY (pX ≫ g) hclosedMap.symm xs hleft b).trans
-        (fundamentalGroupHom_comp_of_eq pX g (pX ≫ g) rfl xs hright b).symm)
+    exact fundamentalGroupHom_square g₀ pY pX g hclosedMap xs htarget b
   have hgeneric : csource.conjAut
       (fundamentalGroupHom jY (xi ≫ q) (fundamentalGroupHom q xi a)) =
         fundamentalGroupHom g (xi ≫ jX) (fundamentalGroupHom jX xi a) := by
-    let hleft : (xi ≫ q) ≫ jY = xi ≫ jX ≫ g :=
-      (Category.assoc xi q jY).trans (congrArg (fun k => xi ≫ k) hq)
-    let hright : (xi ≫ jX) ≫ g = xi ≫ jX ≫ g := Category.assoc xi jX g
-    exact conjAut_of_point_transports_eq hleft hright
-      (fundamentalGroupHom jY (xi ≫ q) (fundamentalGroupHom q xi a))
-      (fundamentalGroupHom g (xi ≫ jX) (fundamentalGroupHom jX xi a))
-      ((fundamentalGroupHom_comp_of_eq q jY (jX ≫ g) hq.symm xi hleft a).trans
-        (fundamentalGroupHom_comp_of_eq jX g (jX ≫ g) rfl xi hright a).symm)
+    exact fundamentalGroupHom_square q jY jX g hq xi hsource a
   have heX : eX (properCompleteSpecializationHom R f jX xi xs t a) =
       t.conjAut (fundamentalGroupHom jX xi a) :=
     (fundamentalGroupEquivProperCompleteClosedFiber_apply R f xs
@@ -331,6 +308,7 @@ theorem pullback_properClosedFiberMapOfLocalHom_isEquivalence
     (Limits.pullback.snd f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
     (properClosedFiberMapOfLocalHom_isPullback R f φ fY g hg hcart)
 
+omit [IsNoetherianRing R] in
 /-- Specialization commutes with a local change between complete
 Noetherian bases and a morphism of proper families over it. The closed-fiber
 map and target path are constructed, rather than supplied as assumptions. -/

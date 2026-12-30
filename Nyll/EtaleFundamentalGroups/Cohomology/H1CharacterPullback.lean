@@ -30,6 +30,8 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 variable {X Y : Scheme.{u}} [ConnectedSpace X] [ConnectedSpace Y]
   (f : X ⟶ Y) (A : AddCommGrpCat.{u}) [Finite A]
   {E : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}}
@@ -150,7 +152,7 @@ theorem h1Character_schemePullback
   have hy := h1Character_extClass A (ξ ≫ f) i p h hs
   rw [ha] at hy
   have hx := h1Character_extClass A ξ S'.f S'.g S'.zero hs'
-  have he : constantCohomologyPullback f A 1 a = hs'.extClass := by
+  have he : constantCohomologyPullback f A 1 a = ShortComplex.ShortExact.extClass.{u} hs' := by
     rw [← ha]
     exact constantCohomologyPullback_extClass f A i p h hs
   change (h1Character A (ξ ≫ f) a).comp (FiniteEtale.fundamentalGroupHom f ξ) =

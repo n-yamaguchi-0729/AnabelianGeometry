@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,19 +57,19 @@ theorem abelianProSigmaMap_relativeFirstStage_bijective_of_cover
     { toMulEquiv :=
         v.toMulEquiv.trans (MulEquiv.subgroupCongr hS)
       continuous_toFun :=
-        (continuous_subtype_val.comp v.continuous_toFun).subtype_mk _
+        (continuous_subtypeVal.comp v.continuous_toFun).subtype_mk _
       continuous_invFun := v.continuous_invFun.comp
-        (continuous_subtype_val.subtype_mk _) }
+        (continuous_subtypeVal.subtype_mk _) }
   let b := fundamentalGroupHom M.hom M.geometricPoint
   let r := relativeFirstStageMap s q a ha
-  have hc : r.comp (ContinuousMonoidHom.toContinuousMonoidHom v') =
-      (ContinuousMonoidHom.toContinuousMonoidHom w).comp b := by
+  have hc : r.comp (ContinuousMonoidHom.ofClass v') =
+      (ContinuousMonoidHom.ofClass w).comp b := by
     apply ContinuousMonoidHom.ext
     intro z
     apply Subtype.ext
     exact (congrArg Subtype.val (M.commutes z)).symm
-  let vₐ := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.toContinuousMonoidHom v')
-  let wₐ := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.toContinuousMonoidHom w)
+  let vₐ := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.ofClass v')
+  let wₐ := AbelianProSigmaQuotient.map sigma (ContinuousMonoidHom.ofClass w)
   let rₐ := AbelianProSigmaQuotient.map sigma r
   let bₐ := AbelianProSigmaQuotient.map sigma b
   have hA : rₐ.comp vₐ = wₐ.comp bₐ := by
@@ -77,10 +77,10 @@ theorem abelianProSigmaMap_relativeFirstStage_bijective_of_cover
     intro z
     exact congrArg (AbelianProSigmaQuotient.mk sigma D) (DFunLike.congr_fun hc z)
   have hvs : Function.Bijective (AbelianProSigmaQuotient.map sigma
-      (ContinuousMonoidHom.toContinuousMonoidHom v')) :=
+      (ContinuousMonoidHom.ofClass v')) :=
     (AbelianProSigmaQuotient.congr sigma v').bijective
   have hws : Function.Bijective (AbelianProSigmaQuotient.map sigma
-      (ContinuousMonoidHom.toContinuousMonoidHom w)) :=
+      (ContinuousMonoidHom.ofClass w)) :=
     (AbelianProSigmaQuotient.congr sigma w).bijective
   have hcomp : Function.Bijective (wₐ.comp bₐ) := hws.comp hM
   have hcomp' : Function.Bijective (rₐ.comp vₐ) := hA.symm ▸ hcomp

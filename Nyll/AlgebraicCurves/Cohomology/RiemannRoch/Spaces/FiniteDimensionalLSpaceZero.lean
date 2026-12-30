@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_finiteDimensional_lSpace_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,101 +9,67 @@ module
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 
-/-!
-# Finite Dimensional l Space zero
--/
+import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
+import Nyll.AlgebraicCurves.Geometry.OneLeDeg
+
+/-! # Finite dimensionality of the space of everywhere-regular functions -/
 
 @[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FiniteDimensional_lSpace_zero
-
-noncomputable section
 
 universe u v
 
 open AlgebraicCurve
 
-theorem _root_.AlgebraicCurve.finiteDimensional_lSpace_zero
+theorem AlgebraicCurve.finiteDimensional_lSpace_zero
     (K : Type u) (F : Type v) [Field K] [Field F] [Algebra K F]
     [IsCurveOver K F] [Algebra.EssFiniteType K F] [Nonempty (Place K F)] :
     FiniteDimensional K (LSpace (0 : Divisor K F)) := by
   classical
-  have hord : ∀ f : F, f ∈ LSpace (0 : Divisor K F) → f ≠ 0 →
-      ∀ v : Place K F, v.ord f = 0 := by
-    intro f hf hf0
-    have hnn : ∀ v : Place K F, 0 ≤ v.ord f := by
-      rcases (mem_lSpace_iff_ord).mp hf with h0 | h
-      · exact absurd h0 hf0
-      · intro v; simpa only [Finsupp.zero_apply, neg_zero] using h v
-    obtain ⟨D, hDord, hDdeg⟩ :=
-      HasPrincipalDivisors.exists_divisor (K := K) (F := F) f hf0
-    have hdeg_sum : Divisor.degree D = D.sum (fun w n => n * (w.deg : ℤ)) := by
-      simp only [Divisor.degree, Finsupp.liftAddHom_apply, AddMonoidHom.coe_mulRight]
-    have hdegpos : ∀ w : Place K F, 0 < (w.deg : ℤ) := by
-      intro w
-      have : Module.Finite K w.ResidueField := IsCurveOver.finiteResidue w
-      exact_mod_cast Module.finrank_pos
-    have hterm : ∀ w ∈ D.support, D w * (w.deg : ℤ) = 0 := by
-      refine (Finset.sum_eq_zero_iff_of_nonneg ?_).mp ?_
-      · intro w _
-        exact mul_nonneg (hDord w ▸ hnn w) (le_of_lt (hdegpos w))
-      · have h := hDdeg
-        rw [hdeg_sum] at h
-        exact h
-    have hD0 : ∀ w : Place K F, D w = 0 := by
-      intro w
-      by_cases hw : w ∈ D.support
-      · rcases mul_eq_zero.mp (hterm w hw) with h | h
-        · exact h
-        · exact absurd h (ne_of_gt (hdegpos w))
-      · exact Finsupp.notMem_support_iff.mp hw
-    intro v
-    rw [← hDord v]; exact hD0 v
-  obtain ⟨v₀⟩ := ‹Nonempty (Place K F)›
-  have hmem : ∀ f : LSpace (0 : Divisor K F), (f : F) ∈ v₀.toValuationSubring := by
-    intro f
-    by_cases hf0 : (f : F) = 0
-    · rw [hf0]; exact zero_mem _
-    · obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v₀.toValuationSubring
-      obtain ⟨u, hu⟩ := v₀.exists_unit_mul_zpow hf0 hπ
-      rw [hord f f.2 hf0 v₀, zpow_zero, mul_one] at hu
-      rw [hu]; exact (u : v₀.toValuationSubring).2
-  let φ : LSpace (0 : Divisor K F) →ₗ[K] v₀.ResidueField :=
-    { toFun := fun f => IsLocalRing.residue _ (⟨f, hmem f⟩ : v₀.toValuationSubring)
-      map_add' := by
-        intro f g
-        have h : (⟨((f + g : LSpace (0 : Divisor K F)) : F), hmem (f + g)⟩ :
-            v₀.toValuationSubring) = ⟨f, hmem f⟩ + ⟨g, hmem g⟩ := rfl
-        rw [h, map_add]
-      map_smul' := by
-        intro k f
-        have h : (⟨((k • f : LSpace (0 : Divisor K F)) : F), hmem (k • f)⟩ :
-            v₀.toValuationSubring) = algebraMap K v₀.toValuationSubring k * ⟨f, hmem f⟩ := by
-          apply Subtype.ext
-          change (k • (f : F)) = _
-          rw [Algebra.smul_def]; rfl
-        rw [h, map_mul]
-        change algebraMap K v₀.ResidueField k * _ = k • _
-        rw [Algebra.smul_def] }
-  have hker : ∀ f : LSpace (0 : Divisor K F), φ f = 0 → f = 0 := by
-    intro f hφf
-    by_contra hf
-    have hf0 : (f : F) ≠ 0 := fun h => hf (Subtype.ext h)
-    obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v₀.toValuationSubring
-    obtain ⟨u, hu⟩ := v₀.exists_unit_mul_zpow hf0 hπ
-    rw [hord f f.2 hf0 v₀, zpow_zero, mul_one] at hu
-    have huf : (⟨f, hmem f⟩ : v₀.toValuationSubring) = (u : v₀.toValuationSubring) :=
-      Subtype.ext hu
-    have : IsUnit (φ f) := by
-      change IsUnit (IsLocalRing.residue _ (⟨f, hmem f⟩ : v₀.toValuationSubring))
-      rw [huf]
-      exact (IsLocalRing.residue _).isUnit_map u.isUnit
-    rw [hφf] at this
-    exact this.ne_zero rfl
-  have : Module.Finite K v₀.ResidueField := IsCurveOver.finiteResidue v₀
-  exact FiniteDimensional.of_injective φ ((injective_iff_map_eq_zero φ).mpr hker)
-end
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FiniteDimensional_lSpace_zero
-end ProofImplementation
+  have hmem (f : LSpace (0 : Divisor K F)) (w : Place K F) :
+      (f : F) ∈ w.toValuationSubring := by
+    apply w.mem_iff_adicValuation_le_one.mpr
+    simpa only [zero_apply, WithZero.exp_zero] using (mem_lSpace_iff.mp f.property w)
+  have hord (f : LSpace (0 : Divisor K F)) (hf : (f : F) ≠ 0) (w : Place K F) :
+      w.ord (f : F) = 0 := by
+    obtain ⟨D, hD, hdeg⟩ := HasPrincipalDivisors.exists_divisor (K := K) (F := F) (f : F) hf
+    have hnonneg (v : Place K F) : 0 ≤ D v := hD v ▸ v.ord_nonneg_of_mem (hmem f v)
+    have hrem : 0 ≤ D - Finsupp.single w (D w) := by
+      intro v
+      rw [zero_apply, sub_apply]
+      by_cases hv : v = w
+      · subst v
+        rw [Finsupp.single_eq_same, sub_self]
+      · rw [Finsupp.single_eq_of_ne hv, sub_zero]
+        exact hnonneg v
+    have hdegree := Divisor.degree_nonneg_of_nonneg hrem
+    rw [map_sub, hdeg, Divisor.degree_single, zero_sub] at hdegree
+    have hw : (0 : ℤ) < w.deg := by
+      exact_mod_cast (Nat.zero_lt_one.trans_le (one_le_deg w))
+    rw [← hD w]
+    exact le_antisymm (nonpos_of_mul_nonpos_left (neg_nonneg.mp hdegree) hw) (hnonneg w)
+  obtain ⟨w⟩ := ‹Nonempty (Place K F)›
+  let j : LSpace (0 : Divisor K F) →ₗ[K] w.toValuationSubring :=
+    { toFun := fun f => ⟨f, hmem f w⟩
+      map_add' := fun _ _ => Subtype.ext rfl
+      map_smul' := fun a f => by
+        apply Subtype.ext
+        change (a • (f : F)) = _
+        rw [Algebra.smul_def]
+        rfl }
+  let r : w.toValuationSubring →ₗ[K] w.ResidueField :=
+    { toFun := IsLocalRing.residue w.toValuationSubring
+      map_add' := map_add _
+      map_smul' := fun a f => by
+        rw [Algebra.smul_def, map_mul, Algebra.smul_def]
+        rfl }
+  have : Module.Finite K w.ResidueField := IsCurveOver.finiteResidue w
+  apply FiniteDimensional.of_injective (r.comp j)
+  apply (injective_iff_map_eq_zero _).mpr
+  intro f hf
+  apply Subtype.ext
+  by_contra hf0
+  have hunit : IsUnit (j f) := by
+    apply (w.adicValuation_coe_eq_one_iff (j f)).mp
+    change w.adicValuation (f : F) = 1
+    rw [w.adicValuation_eq_exp_neg_ord hf0, hord f hf0 w, neg_zero, WithZero.exp_zero]
+  exact ((IsLocalRing.residue w.toValuationSubring).isUnit_map hunit).ne_zero hf

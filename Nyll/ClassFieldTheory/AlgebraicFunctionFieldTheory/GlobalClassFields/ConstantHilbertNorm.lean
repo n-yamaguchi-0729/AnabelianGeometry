@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -94,7 +94,7 @@ variable [Algebra C E] [IsScalarTower k C E] [Algebra.IsIntegral C E]
   [Algebra C L] [IsScalarTower k C L] [IsScalarTower C E L]
   [IsScalarTower C K L] [HasPrincipalDivisors C L]
 
-omit [IsScalarTower k C E] in
+omit [IsScalarTower k C E] [HasPrincipalDivisors C L] in
 /-- The same formula expressed as the actual norm between the two
 constant-stage Picard groups. -/
 theorem ofPic0_constantPointedDivisorClass_eq_normConstants

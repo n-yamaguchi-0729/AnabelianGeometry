@@ -1,13 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
 
 public import Nyll.JacobianVarieties.Generalized.ModulusAbelZeroClass
+public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomPullbackKerPowInvModuleIso
 
 /-! # Algebraic triviality of two arbitrary points on the same test scheme -/
 
@@ -31,37 +31,37 @@ theorem twoPointDifference_algEquivZero
     (k : Type u) [Field k] (t : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
     (x y : SchemeHomOver t c) :
     IsAlgEquivZero (pullback.snd c t)
-      ((RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-        (RelEffCartierDiv.ofPoint c y.1 y.2).idealModule) := by
+      ((RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+        (RelEffCartierDiv.ofPoint c y.val y.property).idealModule) := by
   let a := pullback.snd c t
   let P : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) a :=
-    ⟨graphOver c x.1 x.2, graphOver_snd c x.1 x.2⟩
+    ⟨graphOver c x.val x.property, graphOver_snd c x.val x.property⟩
   let Q : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) a :=
-    ⟨graphOver c y.1 y.2, graphOver_snd c y.1 y.2⟩
+    ⟨graphOver c y.val y.property, graphOver_snd c y.val y.property⟩
   let f := pullback.fst a (𝟙 (Spec (CommRingCat.of k)))
-  have hpP : graphOver a P.1 P.2 ≫ f = graphOver c x.1 x.2 :=
+  have hpP : graphOver a P.val P.property ≫ f = graphOver c x.val x.property :=
     graphOver_fst _ _ _
-  have hpQ : graphOver a Q.1 Q.2 ≫ f = graphOver c y.1 y.2 :=
+  have hpQ : graphOver a Q.val Q.property ≫ f = graphOver c y.val y.property :=
     graphOver_fst _ _ _
-  have hP : (graphOver c x.1 x.2).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c x.1 x.2)
-  have hQ : (graphOver c y.1 y.2).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c y.1 y.2)
-  have hP' : (graphOver a P.1 P.2).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint a P.1 P.2)
-  have hQ' : (graphOver a Q.1 Q.2).ker.IsInvertible :=
-    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint a Q.1 Q.2)
+  have hP : (graphOver c x.val x.property).ker.IsInvertible :=
+    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c x.val x.property)
+  have hQ : (graphOver c y.val y.property).ker.IsInvertible :=
+    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint c y.val y.property)
+  have hP' : (graphOver a P.val P.property).ker.IsInvertible :=
+    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint a P.val P.property)
+  have hQ' : (graphOver a Q.val Q.property).ker.IsInvertible :=
+    RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint a Q.val Q.property)
   obtain ⟨eP⟩ := (Scheme.Hom.nonempty_pullback_ker_pow_invModule_iso_of_isIso
-    f (graphOver c x.1 x.2) (graphOver a P.1 P.2) hpP hP hP' 1).1
+    f (graphOver c x.val x.property) (graphOver a P.val P.property) hpP hP hP' 1).1
   obtain ⟨eQ⟩ := (Scheme.Hom.nonempty_pullback_ker_pow_invModule_iso_of_isIso
-    f (graphOver c y.1 y.2) (graphOver a Q.1 Q.2) hpQ hQ hQ' 1).2
-  have eP' : (Scheme.Modules.pullback f).obj (graphOver c x.1 x.2).ker.invModule ≅
-      (graphOver a P.1 P.2).ker.invModule :=
+    f (graphOver c y.val y.property) (graphOver a Q.val Q.property) hpQ hQ hQ' 1).2
+  have eP' : (Scheme.Modules.pullback f).obj (graphOver c x.val x.property).ker.invModule ≅
+      (graphOver a P.val P.property).ker.invModule :=
     (Scheme.Modules.pullback f).mapIso
         (eqToIso (congrArg Scheme.IdealSheafData.invModule (pow_one _).symm)) ≪≫ eP ≪≫
       eqToIso (congrArg Scheme.IdealSheafData.invModule (pow_one _))
-  have eQ' : (Scheme.Modules.pullback f).obj (graphOver c y.1 y.2).ker.module ≅
-      (graphOver a Q.1 Q.2).ker.module :=
+  have eQ' : (Scheme.Modules.pullback f).obj (graphOver c y.val y.property).ker.module ≅
+      (graphOver a Q.val Q.property).ker.module :=
     (Scheme.Modules.pullback f).mapIso
         (eqToIso (congrArg Scheme.IdealSheafData.module (pow_one _).symm)) ≪≫ eQ ≪≫
       eqToIso (congrArg Scheme.IdealSheafData.module (pow_one _))
@@ -73,10 +73,10 @@ theorem rigidifiedTwoPointDifference_algEquivZero
     (k : Type u) [Field k] (t : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
     (x y : SchemeHomOver t c) {E : Scheme.{u}} (j : E ⟶ pullback c t)
     (M N : RigidifiedLineBundle j)
-    (eM : M.L ≅ (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle)
-    (eN : N.L ≅ (RelEffCartierDiv.ofPoint c y.1 y.2).lineBundle) :
+    (eM : M.L ≅ (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle)
+    (eN : N.L ≅ (RelEffCartierDiv.ofPoint c y.val y.property).lineBundle) :
     IsAlgEquivZero (pullback.snd c t) (M.tensor N.dual).L := by
-  let E := RelEffCartierDiv.ofPoint c y.1 y.2
+  let E := RelEffCartierDiv.ofPoint c y.val y.property
   have hE : E.I.IsInvertible := RelEffCartierDiv.isInvertible_I E
   have hInv : Nonempty (E.lineBundle ⊗ E.idealModule ≅ 𝟙_ (pullback c t).Modules) :=
     Scheme.IdealSheafData.IsInvertible.nonempty_invModule_tensor_module_iso hE
@@ -106,12 +106,12 @@ theorem modulusAbelPointClass_div_mem_zero
   let Mk := modulusAbelBundleAt c i xk
   let Nk := modulusAbelBundleAt c i yk
   let xc : SchemeHomOver (s ≫ t) c :=
-    ⟨xk.1 ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans xk.2⟩
+    ⟨xk.val ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans xk.property⟩
   let yc : SchemeHomOver (s ≫ t) c :=
-    ⟨yk.1 ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans yk.2⟩
-  have eM : Mk.L ≅ (RelEffCartierDiv.ofPoint c xc.1 xc.2).lineBundle :=
+    ⟨yk.val ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans yk.property⟩
+  have eM : Mk.L ≅ (RelEffCartierDiv.ofPoint c xc.val xc.property).lineBundle :=
     modulusAbelBundlePullbackIso c i xk
-  have eN : Nk.L ≅ (RelEffCartierDiv.ofPoint c yc.1 yc.2).lineBundle :=
+  have eN : Nk.L ≅ (RelEffCartierDiv.ofPoint c yc.val yc.property).lineBundle :=
     modulusAbelBundlePullbackIso c i yk
   have hfield : IsAlgEquivZero (pullback.snd c (s ≫ t)) (Mk.tensor Nk.dual).L :=
     rigidifiedTwoPointDifference_algEquivZero c k (s ≫ t) xc yc

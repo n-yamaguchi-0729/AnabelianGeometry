@@ -7,8 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.FiniteEtale.ConnectedFiberFullyFaithful
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleOverAlgebraicallyClosed
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.IrreducibleSeparablyClosed
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Full faithfulness under algebraically closed constant extension
@@ -47,7 +47,7 @@ def pullbackFullyFaithful_of_isAlgClosed_constant_extension
   let i : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of k) :=
     Spec.map (CommRingCat.ofHom (algebraMap k K))
   have hIrreducible : GeometricallyIrreducible i :=
-    GeometricallyIrreducible.of_irreducibleSpace_of_isAlgClosed i
+    geometricallyIrreducible_of_irreducibleSpace_of_isSepClosed k _ i
   have hConnected : GeometricallyConnected i :=
     GeometricallyIrreducible.geometricallyConnected i
   let p : Limits.pullback f i ⟶ X := Limits.pullback.fst f i

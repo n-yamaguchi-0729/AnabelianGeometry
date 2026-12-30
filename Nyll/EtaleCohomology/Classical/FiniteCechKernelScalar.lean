@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,7 +21,7 @@ public import Nyll.EtaleCohomology.Classical.FreeAbelianYonedaPullback
 public import Nyll.EtaleCohomology.Classical.FreeModuleSheafAugmentation
 public import Nyll.EtaleCohomology.Classical.FreeModuleSheafCochains
 public import Nyll.EtaleCohomology.Classical.PullbackCohomologySections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Data.ZMod.Basic
 
@@ -35,6 +35,8 @@ map. Actual inverse image preserves these literal constant sections.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -128,12 +130,12 @@ theorem freeAbelianSheafYonedaPullback_constant_section
     (a : A)
     (hk : freeAbelianSheafYonedaHomEquiv Y.smallEtaleTopology W _ k =
       (toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app (op W) a) :
-    freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology ((etaleBaseChange p).obj W)
+    freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology ((smallEtaleBaseChange p).obj W)
         ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A)
         ((freeAbelianSheafYonedaPullbackIso p W).inv ≫
           (etaleAbelianPullback p).map k ≫ ((etaleAbelianPullbackConstantIso p).app A).hom) =
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app
-        (op ((etaleBaseChange p).obj W)) a := by
+        (op ((smallEtaleBaseChange p).obj W)) a := by
   let F : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u} :=
     (constantSheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj A
   let G : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} :=
@@ -141,14 +143,15 @@ theorem freeAbelianSheafYonedaPullback_constant_section
   let L := etaleAbelianPullback p
   let E : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} := L.obj F
   let e : E ≅ G := (etaleAbelianPullbackConstantIso p).app A
-  let W' := (etaleBaseChange p).obj W
+  let W' := (smallEtaleBaseChange p).obj W
   let I := freeAbelianSheafYonedaPullbackIso p W
   let x : G.obj.obj (op W') :=
     (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app (op W') a
   let y : E.obj.obj (op W') :=
     ((etaleAbelianPullbackPushforwardAdjunction p).unit.app F).hom.app (op W)
       ((toSheafify Y.smallEtaleTopology ((Functor.const Y.Etaleᵒᵖ).obj A)).app (op W) a)
-  have hmaps := etaleAbelianConstantHom_pullback_section p A F (𝟙 F) W W' (𝟙 W')
+  have hmaps := Sites.constantSheafHom_pullback_section p
+    (etaleAbelianPullback p) (etaleAbelianPullbackPushforwardAdjunction p) A F (𝟙 F) W W' (𝟙 W')
   rw [L.map_id F, op_id, E.obj.map_id (op W')] at hmaps
   have h := ConcreteCategory.congr_hom hmaps a
   have hy : e.inv.hom.app (op W') x = y := h
@@ -187,7 +190,7 @@ theorem finiteCechKernelPullback_overlap_eq_nsmul
     (d : kernel (abelianCechUnitAugmentation Y.smallEtaleTopology hT f) ⟶
       (constantSheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj (ellPowerCoefficients ℓ n))
     (a : ULift.{u} (ZMod (ℓ ^ (n + 1)))) :
-    let B := etaleBaseChange p
+    let B := smallEtaleBaseChange p
     let hB := hT.isTerminalObj B T
     let l := pullback.lift x y (hT.hom_ext (x ≫ f) (y ≫ f))
     let lB := pullback.lift (B.map x) (B.map y)

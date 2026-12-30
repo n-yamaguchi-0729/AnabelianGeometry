@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ variable
     (j₁ : X₁ ⟶ M₁.C) [IsOpenImmersion j₁] (hj₁ : DenseRange j₁)
     [Algebra F₁ X₁.functionField]
     (hf₁ : algebraMap F₁ X₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
+      (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
     {Ω₁ : Type} [Field Ω₁] [Algebra X₁.functionField Ω₁] [Algebra F₁ Ω₁]
     [IsScalarTower F₁ X₁.functionField Ω₁]
     [IsSepClosed Ω₁] [IsSepClosure X₁.functionField Ω₁] [IsSepClosure F₁ Ω₁]
@@ -63,7 +63,7 @@ variable
     (j₂ : X₂ ⟶ M₂.C) [IsOpenImmersion j₂] (hj₂ : DenseRange j₂)
     [Algebra F₂ X₂.functionField]
     (hf₂ : algebraMap F₂ X₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
+      (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
     {Ω₂ : Type} [Field Ω₂] [Algebra X₂.functionField Ω₂] [Algebra F₂ Ω₂]
     [IsScalarTower F₂ X₂.functionField Ω₂]
     [IsSepClosed Ω₂] [IsSepClosure X₂.functionField Ω₂] [IsSepClosure F₂ Ω₂]

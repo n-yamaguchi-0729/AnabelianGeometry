@@ -106,7 +106,7 @@ theorem moduleFlat_sections_of_finiteFreeLocus_eq_top [M.IsQuasicoherent]
     Module.Flat Γ(X, U) Γ(M, U) := by
   have : IsAffine U.toScheme := hU
   have hUqs : IsQuasiSeparated (U : Set X) := by
-    apply (isQuasiSeparated_iff_quasiSeparatedSpace (U : Set X) U.2).mpr
+    apply (isQuasiSeparated_iff_quasiSeparatedSpace (U : Set X) U.is_open').mpr
     change QuasiSeparatedSpace U.toScheme
     infer_instance
   let s : Set Γ(X, U) := {r | IsFiniteFreeOn M (X.basicOpen r)}
@@ -120,25 +120,25 @@ theorem moduleFlat_sections_of_finiteFreeLocus_eq_top [M.IsQuasicoherent]
     obtain ⟨r, hrV, hxr⟩ := hU.exists_basicOpen_le ⟨x, hxV⟩ hxU
     exact Opens.mem_iSup.mpr ⟨⟨r, IsFiniteFreeOn.mono M hV hrV⟩, hxr⟩
   let R : CommRingCat.{u} := Γ(X, U)
-  let Rp (r : s) : CommRingCat.{u} := Γ(X, X.basicOpen r.1)
+  let Rp (r : s) : CommRingCat.{u} := Γ(X, X.basicOpen r.val)
   let σ (r : s) : R →+* Rp r :=
-    (X.presheaf.map (homOfLE (X.basicOpen_le r.1)).op).hom
+    (X.presheaf.map (homOfLE (X.basicOpen_le r.val)).op).hom
   let (r : s) : Algebra R (Rp r) := (σ r).toAlgebra
-  let Mp (r : s) : ModuleCat.{u} (Rp r) := ModuleCat.of (Rp r) Γ(M, X.basicOpen r.1)
+  let Mp (r : s) : ModuleCat.{u} (Rp r) := ModuleCat.of (Rp r) Γ(M, X.basicOpen r.val)
   let (r : s) : Module R (Mp r) := Module.compHom (Mp r) (σ r)
   have (r : s) : IsScalarTower R (Rp r) (Mp r) :=
     IsScalarTower.of_compHom R (Rp r) (Mp r)
-  have (r : s) : IsLocalization.Away r.1 (Rp r) := hU.isLocalization_basicOpen r.1
+  have (r : s) : IsLocalization.Away r.val (Rp r) := hU.isLocalization_basicOpen r.val
   let l (r : s) : Γ(M, U) →ₗ[R] Mp r :=
-    (M.val.map (homOfLE (X.basicOpen_le r.1)).op).hom
-  have (r : s) : IsLocalizedModule.Away r.1 (l r) :=
+    (M.val.map (homOfLE (X.basicOpen_le r.val)).op).hom
+  have (r : s) : IsLocalizedModule.Away r.val (l r) :=
     isLocalizedModule_basicOpen_of_isQuasicoherent_of_qcqs M
-      hU.isCompact hUqs r.1
+      hU.isCompact hUqs r.val
   apply Module.flat_of_isLocalized_span (R := R) R Γ(M, U) s hs (fun r => Mp r) l
   intro r
   have : Module.Free (Rp r) (Mp r) := IsFiniteFreeOn.moduleFree M r.property
   have : Module.Flat (Rp r) (Mp r) := inferInstance
-  have : Module.Flat R (Rp r) := IsLocalization.flat (Rp r) (Submonoid.powers r.1)
+  have : Module.Flat R (Rp r) := IsLocalization.flat (Rp r) (Submonoid.powers r.val)
   exact Module.Flat.trans R (Rp r) (Mp r)
 
 end AlgebraicGeometry.Scheme.Modules

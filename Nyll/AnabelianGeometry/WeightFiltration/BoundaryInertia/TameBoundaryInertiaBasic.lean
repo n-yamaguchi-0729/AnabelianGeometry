@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.TameOrigin
 public import Nyll.EtaleFundamentalGroups.Inertia.GenericPlaceInertiaClosedImage
 public import Nyll.EtaleFundamentalGroups.Inertia.GenericPlaceInertia
 public import Nyll.AlgebraicCurves.Models.Ramification.OpenBoundary
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.AnabelianGeometry.FiniteField.GenusZeroConstantModel
 public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 

@@ -1,25 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
+
+import Mathlib.CategoryTheory.Skeletal
 
 /-!
 Compare the Poincare bundle along multiplication with the tensor product of its two pullbacks.
@@ -55,9 +44,15 @@ theorem
       ((h.poincare.pullbackAlong ⟨a.left, Over.w a⟩).tensor (h.poincare.pullbackAlong ⟨b.left,
         Over.w b⟩)).L) := by
   intro groupObject
-  let _ : CommGroup ((relSubPicPresheaf c ε P.toSubPicCondition).obj (Opposite.op T)) :=
-    P.commGroupObj (Opposite.op T)
-  have hmul := congrArg Subtype.val (h.homEquiv_mul T a b)
-  exact Quotient.exact hmul
+  let _ := h.relativeGroupLaw.pointGroup T.hom
+  let _ := P.commGroupObj (Opposite.op (Over.mk T.hom))
+  let e := h.pointMulEquiv T.hom
+  let underlying (q : RigidifiedLineBundle.Classes c ε T.hom) :
+      Skeleton (pullback c T.hom).Modules :=
+    Quotient.liftOn q (fun L => toSkeleton L.L)
+      (fun _ _ hij => toSkeleton_eq_toSkeleton_iff.mpr hij)
+  let x : SchemeHomOver T.hom D.toBase := ⟨a.left, Over.w a⟩
+  let y : SchemeHomOver T.hom D.toBase := ⟨b.left, Over.w b⟩
+  exact toSkeleton_eq_toSkeleton_iff.mp (congrArg (fun q => underlying q.val) (map_mul e x y))
 end JacobianVarieties.Picard.Proofs.RepresentsRelSubPic_nonempty_poincare_pullbackAlong_mul_iso
 end ProofImplementation

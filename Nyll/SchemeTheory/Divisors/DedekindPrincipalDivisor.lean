@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -135,7 +135,7 @@ theorem principalDivisorAddHom_apply_surjective
   intro z
   refine ⟨z • a, ?_⟩
   change principalDivisorAddHom R K (z • a) v = z
-  rw [map_zsmul, Finsupp.smul_apply, ha, zsmul_eq_mul, mul_one]
+  rw [map_zsmul, smul_apply, ha, zsmul_eq_mul, mul_one]
   rfl
 
 /-- Every finite divisor agrees with a principal divisor on a basic
@@ -246,7 +246,7 @@ variable (R K : Type u) [CommRing R] [IsDedekindDomain R]
 /-- Extract the principal-divisor coefficient at the original height-one prime. -/
 def principalDivisorCoefficientAt
     (v : HeightOneSpectrum R) : Additive Kˣ →+ ℤ :=
-  (Finsupp.lapply (R := ℤ) v).toAddMonoidHom.comp (principalDivisorAddHom R K)
+  (FunLike.evalAddMonoidHom (HeightOneSpectrum R →₀ ℤ) v).comp (principalDivisorAddHom R K)
 
 /-- The principal-divisor coefficient descends to the cokernel of units of
 the actual valuation ring at a height-one point. -/
@@ -527,7 +527,7 @@ theorem exists_principalDivisor_eq_on_basicOpen_at_prime
     · rw [hp, Ideal.mem_bot]
       exact hs
     · intro v hv
-      rw [map_zero, Finsupp.zero_apply, hD v hv]
+      rw [map_zero, zero_apply, hD v hv]
   · let v : HeightOneSpectrum R := ⟨p.asIdeal, p.isPrime, hp⟩
     obtain ⟨a, s, hs, ha⟩ := exists_principalDivisor_eq_on_basicOpen R K D v
     exact ⟨s, a, hs, ha⟩
@@ -660,7 +660,7 @@ theorem principalDivisorAddHom_map_eq_of_base_unramified
   have hFU_A₀B₀ : Algebra.FormallyUnramified A₀ B₀ :=
     Algebra.FormallyUnramified.of_restrictScalars R A₀ B₀
   have eBalg : B₀ ≃ₐ[B₀] VB :=
-    AlgEquiv.ofRingEquiv (R := B₀) (f := eB) (fun x => by rfl)
+    AlgEquiv.ofCommutes (R := B₀) eB (fun _ => rfl)
   have hET_B₀VB : Algebra.EssFiniteType B₀ VB :=
     Algebra.EssFiniteType.of_surjective eBalg.toAlgHom eBalg.surjective
   have hFU_B₀VB : Algebra.FormallyUnramified B₀ VB :=
@@ -892,8 +892,8 @@ noncomputable def equivClosedPoints (hR : ¬ IsField R) :
   (equivMaximalSpectrum hR).trans
     { toFun := fun m => ⟨m.toPrimeSpectrum,
         PrimeSpectrum.isClosed_singleton_iff_isMaximal _ |>.mpr m.isMaximal⟩
-      invFun := fun x => ⟨x.1.asIdeal,
-        (PrimeSpectrum.isClosed_singleton_iff_isMaximal x.1).mp x.2⟩
+      invFun := fun x => ⟨x.val.asIdeal,
+        (PrimeSpectrum.isClosed_singleton_iff_isMaximal x.val).mp x.property⟩
       left_inv := by
         intro m
         apply MaximalSpectrum.ext

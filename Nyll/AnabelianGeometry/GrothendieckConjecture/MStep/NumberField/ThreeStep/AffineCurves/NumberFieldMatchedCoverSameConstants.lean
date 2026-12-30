@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.CoverComparison.ArithmeticThreeStepCoverRepointing
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.NormalThreeStepCoverConstants
 public import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # Construction of the corresponding number-field cover over the same constants -/
 
@@ -106,7 +106,7 @@ theorem exists_matched_normalCover_over_commonConstants
     exists_arithmetic_threeStep_normalCover_repointing k K f x A w xA H hFirst hw
   obtain ⟨_, _, β₂, _, hβ₂, _, _, e₂, he₂⟩ :=
     exists_arithmetic_threeStep_normalCover_repointing k K g y B v yB H₂ hFirst₂ hV
-  let Hₙ := preimageOpenSubgroup (ContinuousMonoidHom.toContinuousMonoidHom β₁) H
+  let Hₙ := preimageOpenSubgroup (ContinuousMonoidHom.ofClass β₁) H
   let e := β₁.trans (Φ.trans β₂.symm)
   let : Hₙ.toSubgroup.Normal := hHₙ
   obtain ⟨he, _, ht⟩ := paired_threeStep_repointing_cover_transport

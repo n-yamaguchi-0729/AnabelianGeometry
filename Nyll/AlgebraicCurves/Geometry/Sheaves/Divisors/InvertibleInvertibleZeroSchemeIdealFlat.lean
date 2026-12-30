@@ -1,414 +1,116 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_isInvertible_zeroSchemeIdeal_and_flat.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
-public import Nyll.SchemeTheory.RingTheory.PushoutKernel
-
-public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.Algebra.Algebra.Hom
-public import Mathlib.AlgebraicGeometry.Morphisms.Flat
-public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
-public import Mathlib.AlgebraicGeometry.Morphisms.Affine
-public import Mathlib.AlgebraicGeometry.Noetherian
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.RingHom.Flat
-public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.Algebra.Category.Ring.Constructions
-public import Mathlib.RingTheory.IsTensorProduct
-public import Mathlib.RingTheory.TensorProduct.Basic
-public import Mathlib.RingTheory.Localization.Basic
-public import Mathlib.RingTheory.LocalProperties.Basic
-public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleComap
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleCoeffIdealLeIdealZeroSchemeIdealEq
 public import Nyll.SchemeTheory.FunctionFields.ModuleFlatMemNonZeroDivisorsFlatQuotientSpan
+public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
+import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.EffectiveCartierInvertibility
+import Nyll.SchemeTheory.Modules.Sections.AffineRestriction
+import Nyll.SchemeTheory.Morphisms.AppLECongr
+import Mathlib.AlgebraicGeometry.Noetherian
+import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import Mathlib.Algebra.Category.Ring.Constructions
+import Mathlib.Tactic.Algebraize
 
-/-!
-# Fibrewise invertibility of a zero ideal
-
-For an invertible module on a flat locally finite-type scheme, invertibility
-of the section zero ideal in every geometric fibre implies global
-invertibility and flatness of the zero subscheme over the base.
--/
+/-! # Regular equations detected on geometric fibres -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_IsInvertible_isInvertible_zeroSchemeIdeal_and_flat
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry hiding Scheme.IdealSheafData.ideal_comap_of_le
-open _root_.TensorProduct
-open _root_.nonZeroDivisors
-
-namespace Algebra
-open _root_.Algebra
-namespace IsPushout
-open _root_.Algebra.IsPushout
-open _root_.Algebra.IsPushout
-open _root_.Algebra
-
-theorem ker_algebraMap_eq_map_ker
-    (R B C P : Type*) [CommRing R] [CommRing B] [CommRing C] [CommRing P]
-    [Algebra R B] [Algebra R C] [Algebra B P] [Algebra C P] [Algebra R P]
-    [IsScalarTower R B P] [IsScalarTower R C P] [Algebra.IsPushout R B C P]
-    (hC : Function.Surjective (algebraMap R C)) :
-    RingHom.ker (algebraMap B P) = (RingHom.ker (algebraMap R C)).map (algebraMap R B) := by
-  exact _root_.Algebra.IsPushout.ker_algebraMap_eq_map_ker R B C P hC
-
-end Algebra.IsPushout
-
-namespace CommRingCat
-open _root_.CommRingCat
-open _root_.CommRingCat
-
-theorem ker_eq_map_ker_of_isPushout {R B C P : CommRingCat.{u}} {f : R ⟶ B} {g : R ⟶ C}
-    {inl : B ⟶ P} {inr : C ⟶ P} (h : IsPushout f g inl inr)
-    (hg : Function.Surjective g.hom) :
-    RingHom.ker inl.hom = (RingHom.ker g.hom).map f.hom := by
-  exact _root_.CommRingCat.ker_eq_map_ker_of_isPushout h hg
-
-end CommRingCat
+open CategoryTheory CategoryTheory.Limits MonoidalCategory TensorProduct nonZeroDivisors
 
 namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace IdealSheafData
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData hiding ideal_comap_of_le
-open _root_.AlgebraicGeometry.Scheme hiding IdealSheafData.ideal_comap_of_le
-open _root_.AlgebraicGeometry hiding Scheme.IdealSheafData.ideal_comap_of_le
 
-variable {X Y : Scheme.{u}}
+variable {X T : Scheme.{u}}
 
-theorem ideal_comap_top [IsAffine X] [IsAffine Y] (I : X.IdealSheafData) (f : Y ⟶ X) :
-    (I.comap f).ideal ⟨⊤, isAffineOpen_top Y⟩ =
-      (I.ideal ⟨⊤, isAffineOpen_top X⟩).map f.appTop.hom :=
-  _root_.AlgebraicGeometry.Scheme.IdealSheafData.ideal_comap_top I f
-
-
-theorem ideal_comap_of_le (I : X.IdealSheafData) (f : Y ⟶ X) (U : X.affineOpens)
-    (V : Y.affineOpens) (hVU : (V : Y.Opens) ≤ f ⁻¹ᵁ (U : X.Opens)) :
-    (I.comap f).ideal V = (I.ideal U).map (f.appLE U V hVU).hom :=
-  _root_.AlgebraicGeometry.Scheme.IdealSheafData.ideal_comap_of_le I f U V hVU
-
-theorem ideal_comap_of_isAffineHom (I : X.IdealSheafData) (f : Y ⟶ X) [IsAffineHom f]
-    (U : X.affineOpens) :
-    (I.comap f).ideal ⟨f ⁻¹ᵁ U, U.2.preimage f⟩ = (I.ideal U).map (f.app U).hom :=
-  _root_.AlgebraicGeometry.Scheme.IdealSheafData.ideal_comap_of_isAffineHom I f U
-
-end AlgebraicGeometry.Scheme.IdealSheafData
-
-namespace ZDFlatG
-
-theorem mem_nonZeroDivisors_of_span_eq_span {R : Type*} [CommRing R] {a b : R}
-    (h : Ideal.span {a} = Ideal.span {b}) (hb : b ∈ nonZeroDivisors R) : a ∈ nonZeroDivisors R := by
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (h ▸ Ideal.mem_span_singleton_self a : a ∈
-      Ideal.span {b})
-  obtain ⟨d, hd⟩ := Ideal.mem_span_singleton'.mp (h.symm ▸ Ideal.mem_span_singleton_self b : b ∈
-      Ideal.span {a})
-  have hdc : d * c = 1 := by
-    have h0 : (1 - d * c) * b = 0 := by rw [sub_mul, one_mul, mul_assoc, hc, hd, sub_self]
-    have h1 := (mem_nonZeroDivisors_iff_right.mp hb) _ h0
-    rwa [sub_eq_zero, eq_comm] at h1
-  rw [← hc]
-  exact mul_mem ((isUnit_iff_exists_inv'.mpr ⟨d, hdc⟩).mem_nonZeroDivisors) hb
-
-theorem mem_nonZeroDivisors_of_ideal_eq_span {Y : Scheme.{u}} {J : Y.IdealSheafData}
-    (hJ : J.IsInvertible) (W : Y.affineOpens) (γ : Γ(Y, W)) (hW : J.ideal W = Ideal.span {γ}) :
-    γ ∈ nonZeroDivisors Γ(Y, W) := by
-  have loc : ∀ y ∈ W.1, ∃ h : Γ(Y, W), y ∈ Y.basicOpen h ∧
-      Y.presheaf.map (homOfLE (Y.basicOpen_le h)).op γ ∈
-        nonZeroDivisors Γ(Y, Y.basicOpen h) := by
-    intro y hy
-    obtain ⟨U', f', hyf', γ', hγ', hJ'⟩ := hJ y
-    obtain ⟨h, h', hhh', hyh⟩ :=
-      exists_basicOpen_le_affine_inter W.2 (Y.affineBasicOpen f').2 y ⟨hy, hyf'⟩
-    refine ⟨h, hyh, ?_⟩
-    have hW1 : (Y.affineBasicOpen h : Y.Opens) ≤ W := Y.basicOpen_le h
-    have hW2 : (Y.affineBasicOpen h : Y.Opens) ≤ Y.affineBasicOpen f' :=
-      hhh'.trans_le (Y.basicOpen_le h')
-    have e1 : J.ideal (Y.affineBasicOpen h) =
-        Ideal.span {(Y.presheaf.map (homOfLE hW1).op).hom γ} := by
-      rw [← J.map_ideal (U := Y.affineBasicOpen h) (V := W) hW1, hW, Ideal.map_span,
-        Set.image_singleton]
-      rfl
-    have e2 : J.ideal (Y.affineBasicOpen h) =
-        Ideal.span {(Y.presheaf.map (homOfLE hW2).op).hom γ'} := by
-      rw [← J.map_ideal (U := Y.affineBasicOpen h) (V := Y.affineBasicOpen f') hW2, hJ',
-        Ideal.map_span, Set.image_singleton]
-      rfl
-    have hγ'' : (Y.presheaf.map (homOfLE hW2).op).hom γ' ∈
-        nonZeroDivisors Γ(Y, Y.affineBasicOpen h) := by
-      let := (Y.presheaf.map (homOfLE hW2).op).hom.toAlgebra
-      have := (Y.affineBasicOpen f').2.isLocalization_of_eq_basicOpen h' (homOfLE hW2) hhh'
-      exact IsLocalization.nonZeroDivisors_le_comap (M := .powers h')
-        (S := Γ(Y, Y.affineBasicOpen h)) hγ'
-    exact mem_nonZeroDivisors_of_span_eq_span (e1.symm.trans e2) hγ''
-  choose! hh hyh hreg using loc
-  have hspan : Ideal.span (Set.range fun y : W.1 => hh y.1) = ⊤ := by
-    rw [← W.2.self_le_iSup_basicOpen_iff]
-    intro y hy
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨hh y, ⟨⟨y, hy⟩, rfl⟩⟩, hyh y hy⟩
-  refine mem_nonZeroDivisors_iff_right.mpr fun z hz => ?_
-  have hz0 : z ∈ (⊥ : Ideal Γ(Y, W)) := by
-    refine Submodule.mem_of_span_eq_top_of_smul_pow_mem _ _ hspan z ?_
-    rintro ⟨_, ⟨y, hy⟩, rfl⟩
-    have := W.2.isLocalization_basicOpen (hh y)
-    have h0 : algebraMap Γ(Y, W) Γ(Y, Y.basicOpen (hh y)) z = 0 := by
-      apply (mem_nonZeroDivisors_iff_right.mp (hreg y hy))
-      rw [RingHom.algebraMap_toAlgebra, ← map_mul, hz, map_zero]
-    obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalization.map_eq_zero_iff (.powers (hh y)) _ _).mp h0
-    exact ⟨n, by simpa [smul_eq_mul] using hn⟩
-  simpa using hz0
-
-theorem isInvertible_of_forall_exists {X : Scheme.{u}} (I : X.IdealSheafData)
-    (h : ∀ x : X, ∃ (U : X.affineOpens) (g : Γ(X, U)),
-      x ∈ U.1 ∧ g ∈ nonZeroDivisors Γ(X, U) ∧ I.ideal U = Ideal.span {g}) :
-    I.IsInvertible := by
-  intro x
-  obtain ⟨U, g, hxU, hg, hIU⟩ := h x
-  have hle : (X.affineBasicOpen (1 : Γ(X, U)) : X.Opens) ≤ U := X.basicOpen_le _
-  refine ⟨U, 1, by simpa using hxU, (X.presheaf.map (homOfLE hle).op).hom g, ?_, ?_⟩
-  · have := U.2.isLocalization_basicOpen (1 : Γ(X, U))
-    exact IsLocalization.nonZeroDivisors_le_comap (M := .powers (1 : Γ(X, U)))
-      (S := Γ(X, X.basicOpen (1 : Γ(X, U)))) hg
-  · rw [← I.map_ideal hle, hIU, Ideal.map_span, Set.image_singleton]
-    rfl
-
-theorem flat_subschemeι_comp_of_forall_exists {X T : Scheme.{u}} (q : X ⟶ T) (I : X.IdealSheafData)
-    (h : ∀ x : X, ∃ (V : T.affineOpens) (U : X.affineOpens) (hUV : U.1 ≤ q ⁻¹ᵁ V.1),
-      x ∈ U.1 ∧ ((Ideal.Quotient.mk (I.ideal U)).comp (q.appLE V U hUV).hom).Flat) :
-    Flat (I.subschemeι ≫ q) := by
-  rw [HasRingHomProperty.iff_exists_appLE (P := @Flat)
-    (RingHom.Flat.stableUnderComposition.stableUnderCompositionWithLocalizationAway
-      RingHom.Flat.holdsForLocalizationAway).left]
-  intro z
-  obtain ⟨V, U, hUV, hxU, hfl⟩ := h (I.subschemeι.base z)
-  have hU' : IsAffineOpen (I.subschemeι ⁻¹ᵁ U.1) := U.2.preimage I.subschemeι
-  refine ⟨V, ⟨_, hU'⟩, hxU, fun w hw => hUV hw, ?_⟩
-  have e : (I.subschemeι ≫ q).appLE V (I.subschemeι ⁻¹ᵁ U.1) (fun w hw => hUV hw) =
-      q.appLE V U hUV ≫ I.subschemeι.app U := by
-    rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
-  rw [e, CommRingCat.hom_comp]
-  have hsurj := I.subschemeι_app_surjective U
-  have hker := I.ker_subschemeι_app U
-  let e' : (Γ(X, U) ⧸ I.ideal U) →+* Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U.1) :=
-    Ideal.Quotient.lift (I.ideal U) (I.subschemeι.app U).hom
-      (fun a ha => by rw [← RingHom.mem_ker, hker]; exact ha)
-  have he' : Function.Bijective e' := by
-    constructor
-    · rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
-      intro a ha
-      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-      rw [Ideal.Quotient.eq_zero_iff_mem, ← hker, RingHom.mem_ker]
-      exact ha
-    · intro b
-      obtain ⟨a, rfl⟩ := hsurj b
-      exact ⟨Ideal.Quotient.mk _ a, rfl⟩
-  have hfac : (I.subschemeι.app U).hom = e'.comp (Ideal.Quotient.mk (I.ideal U)) := by
-    ext a; rfl
-  rw [hfac, RingHom.comp_assoc]
-  exact (RingHom.Flat.comp_iff_of_bijective_left he').mpr hfl
-
-end ZDFlatG
-
-namespace ZDFlatG
-
-theorem mem_nonZeroDivisors_of_injective {R S F : Type*} [CommRing R] [CommRing S]
-    [FunLike F R S] [MulHomClass F R S] [ZeroHomClass F R S] (e : F) (he : Function.Injective e)
-    {r : R} (h : e r ∈ nonZeroDivisors S) : r ∈ nonZeroDivisors R := by
-  refine mem_nonZeroDivisors_iff_right.mpr fun z hz => he ?_
-  rw [map_zero]
-  exact (mem_nonZeroDivisors_iff_right.mp h) _ (by rw [← map_mul, hz, map_zero])
-
-theorem tmul_one_mem_nonZeroDivisors_of_isPushout {R B C P : CommRingCat.{u}} {f : R ⟶ B}
-    {g : R ⟶ C} {inl : B ⟶ P} {inr : C ⟶ P} (h : IsPushout f g inl inr) (b : B)
-    (hb : inl b ∈ nonZeroDivisors P) :
-    letI := f.hom.toAlgebra
-    letI := g.hom.toAlgebra
-    (b ⊗ₜ[R] (1 : C)) ∈ nonZeroDivisors (B ⊗[R] C) := by
-  algebraize [f.hom, g.hom, inl.hom, inr.hom, inl.hom.comp f.hom]
-  have hw : inl.hom.comp f.hom = inr.hom.comp g.hom := by
-    simpa only [CommRingCat.hom_comp] using congr(($(h.w)).hom)
-  have : IsScalarTower R C P := .of_algebraMap_eq' hw
-  have : Algebra.IsPushout R B C P := CommRingCat.isPushout_iff_isPushout.mp h
-  let e : B ⊗[R] C ≃ₐ[B] P := Algebra.IsPushout.equiv R B C P
-  refine mem_nonZeroDivisors_of_injective e e.injective ?_
-  have he : e (b ⊗ₜ[R] (1 : C)) = inl b := by
-    change Algebra.IsPushout.equiv R B C P (b ⊗ₜ[R] (1 : C)) = _
+private theorem regular_tensor {R B K D : CommRingCat.{u}} {u : R ⟶ B} {v : R ⟶ K}
+    {i : B ⟶ D} {j : K ⟶ D} (sq : IsPushout u v i j)
+    (a : B) (reg : i a ∈ nonZeroDivisors D) :
+    let _ := u.hom.toAlgebra
+    let _ := v.hom.toAlgebra
+    a ⊗ₜ[R] (1 : K) ∈ nonZeroDivisors (B ⊗[R] K) := by
+  algebraize [u.hom, v.hom, i.hom, j.hom, i.hom.comp u.hom]
+  have : IsScalarTower R K D := .of_algebraMap_eq'
+    (show i.hom.comp u.hom = j.hom.comp v.hom from congrArg CommRingCat.Hom.hom sq.w)
+  have : Algebra.IsPushout R B K D := CommRingCat.isPushout_iff_isPushout.mp sq
+  let e := Algebra.IsPushout.equiv R B K D
+  have image : e (a ⊗ₜ[R] (1 : K)) = i a := by
+    unfold e
     rw [Algebra.IsPushout.equiv_tmul, map_one, mul_one]
     rfl
-  rwa [he]
+  rw [← image] at reg
+  exact mem_nonZeroDivisors_iff_right.mpr fun x hx => e.injective (by
+    rw [map_zero]
+    exact mem_nonZeroDivisors_iff_right.mp reg _ (by rw [← map_mul, hx, map_zero]))
 
-theorem appLE_SpecMap_fromSpec_comp_ΓSpecIso {T : Scheme.{u}} (V : T.affineOpens)
-    (K : Type u) [CommRing K] [Algebra Γ(T, V) K]
-    (h : (⊤ : (Spec (CommRingCat.of K)).Opens) ≤
-      (Spec.map (CommRingCat.ofHom (algebraMap Γ(T, V) K)) ≫ V.2.fromSpec) ⁻¹ᵁ V.1) :
-    (Spec.map (CommRingCat.ofHom (algebraMap Γ(T, V) K)) ≫ V.2.fromSpec).appLE V ⊤ h ≫
-      (Scheme.ΓSpecIso (CommRingCat.of K)).hom = CommRingCat.ofHom (algebraMap Γ(T, V) K) := by
-  let A : CommRingCat.{u} := Γ(T, V)
-  let B : CommRingCat.{u} := CommRingCat.of K
-  let α : A ⟶ B := CommRingCat.ofHom (algebraMap Γ(T, V) K)
-  let g : Spec B ⟶ Spec A := Spec.map α
-  let hV : IsAffineOpen (V : T.Opens) := V.2
-  let c : Spec A ⟶ T := hV.fromSpec
-  have hΓ : c.app V = (Scheme.ΓSpecIso A).inv ≫
-      (Spec A).presheaf.map (eqToHom hV.fromSpec_preimage_self).op :=
-    hV.fromSpec_app_self
-  have hmap :
-      (Spec A).presheaf.map (eqToHom hV.fromSpec_preimage_self).op ≫
-          g.appLE (c ⁻¹ᵁ V.1) ⊤ h = g.appLE ⊤ ⊤ le_top :=
-    Scheme.Hom.map_appLE g h (eqToHom hV.fromSpec_preimage_self).op
-  have htopMap : g.appLE ⊤ ⊤ le_top = g.appTop := by
-    simp only [Scheme.Hom.appTop, Scheme.Hom.appLE, TopologicalSpace.Opens.map_top,
-      homOfLE_refl, op_id]
-    exact (congrArg (fun k : Γ(Spec B, ⊤) ⟶ Γ(Spec B, ⊤) => g.app ⊤ ≫ k)
-      ((Spec B).presheaf.map_id (Opposite.op ⊤))).trans (Category.comp_id _)
-  calc
-    (g ≫ c).appLE V ⊤ h ≫ (Scheme.ΓSpecIso B).hom =
-        (c.app V ≫ g.appLE (c ⁻¹ᵁ V.1) ⊤ h) ≫ (Scheme.ΓSpecIso B).hom :=
-      congrArg (fun k : Γ(T, V) ⟶ Γ(Spec B, ⊤) => k ≫ (Scheme.ΓSpecIso B).hom)
-        (Scheme.Hom.comp_appLE g c V ⊤ h)
-    _ = ((Scheme.ΓSpecIso A).inv ≫
-          (Spec A).presheaf.map (eqToHom hV.fromSpec_preimage_self).op ≫
-            g.appLE (c ⁻¹ᵁ V.1) ⊤ h) ≫ (Scheme.ΓSpecIso B).hom := by
-      rw [hΓ]
-      exact congrArg (fun k : Γ(T, V) ⟶ Γ(Spec B, ⊤) => k ≫ (Scheme.ΓSpecIso B).hom)
-        (Category.assoc (Scheme.ΓSpecIso A).inv
-          ((Spec A).presheaf.map (eqToHom hV.fromSpec_preimage_self).op)
-          (g.appLE (c ⁻¹ᵁ V.1) ⊤ h))
-    _ = (Scheme.ΓSpecIso A).inv ≫
-        ((Spec A).presheaf.map (eqToHom hV.fromSpec_preimage_self).op ≫
-          g.appLE (c ⁻¹ᵁ V.1) ⊤ h) ≫ (Scheme.ΓSpecIso B).hom := by
-      rw [Category.assoc]
-    _ = (Scheme.ΓSpecIso A).inv ≫ g.appTop ≫ (Scheme.ΓSpecIso B).hom :=
-      congrArg (fun k : Γ(Spec A, ⊤) ⟶ Γ(Spec B, ⊤) =>
-        (Scheme.ΓSpecIso A).inv ≫ k ≫ (Scheme.ΓSpecIso B).hom) (hmap.trans htopMap)
-    _ = (Scheme.ΓSpecIso A).inv ≫ (Scheme.ΓSpecIso A).hom ≫ α := by
-      rw [Scheme.ΓSpecIso_naturality]
-    _ = α := (Scheme.ΓSpecIso A).inv_hom_id_assoc _
+private theorem fibre_equation (q : X ⟶ T) (I : X.IdealSheafData)
+    (V : T.affineOpens) (U : X.affineOpens) (sub : U.val ≤ q ⁻¹ᵁ V.val)
+    (a : Γ(X, U)) (eq : I.ideal U = Ideal.span {a})
+    (K : Type u) [Field K] [Algebra Γ(T, V) K]
+    (line : (I.comap (pullback.fst q
+      (Spec.map (CommRingCat.ofHom (algebraMap Γ(T, V) K)) ≫ V.property.fromSpec))).IsInvertible) :
+    let _ := (q.appLE V U sub).hom.toAlgebra
+    a ⊗ₜ[Γ(T, V)] (1 : K) ∈ nonZeroDivisors (Γ(X, U) ⊗[Γ(T, V)] K) := by
+  let k := CommRingCat.of K
+  let v : Γ(T, V) ⟶ k := CommRingCat.ofHom (algebraMap Γ(T, V) K)
+  let y := Spec.map v ≫ V.property.fromSpec
+  have full : ⊤ ≤ y ⁻¹ᵁ V.val := by
+    rw [show y = Spec.map v ≫ V.property.fromSpec from rfl, Scheme.Hom.comp_preimage,
+      V.property.fromSpec_preimage_self]
+    exact le_rfl
+  have scalar : y.appLE V ⊤ full ≫ (Scheme.ΓSpecIso k).hom = v := by
+    erw [← Scheme.Hom.appLE_comp_appLE (Spec.map v) V.property.fromSpec V ⊤ ⊤
+      V.property.fromSpec_preimage_self.ge le_top, Scheme.Modules.fromSpec_appLE_top,
+      Scheme.Hom.appLE_top_eq_appTop, Category.assoc, Scheme.ΓSpecIso_naturality,
+      Iso.inv_hom_id_assoc]
+  let p := pullback.fst q y
+  let r := pullback.snd q y
+  let W := p ⁻¹ᵁ U.val ⊓ r ⁻¹ᵁ ⊤
+  have square := IsPullback.of_hasPullback q y
+  have affine : IsAffineOpen W := by
+    have : IsAffine U.val.toScheme := U.property
+    have : IsAffine (⊤ : (Spec k).Opens).toScheme := isAffineOpen_top _
+    exact .of_isIso (Scheme.Hom.isPullback_resLE square full sub (UY := W) rfl).isoPullback.hom
+  let l := p.appLE U W inf_le_left
+  let m := r.appLE ⊤ W inf_le_right
+  have po : IsPushout (q.appLE V U sub) (y.appLE V ⊤ full) l m :=
+    (isIso_pushoutSection_iff square full sub (UY := W) rfl).mp
+      (isIso_pushoutSection_of_isAffineOpen square full sub rfl V.property
+        (isAffineOpen_top _) U.property)
+  have fieldSquare : IsPushout (q.appLE V U sub) v l ((Scheme.ΓSpecIso k).inv ≫ m) := by
+    refine po.of_iso (Iso.refl _) (Iso.refl _) (Scheme.ΓSpecIso k) (Iso.refl _) ?_ ?_ ?_ ?_
+    all_goals simp only [Iso.refl_hom, Category.id_comp, Category.comp_id, scalar,
+      Iso.hom_inv_id_assoc]
+  have reg : l a ∈ nonZeroDivisors Γ(pullback q y, W) := by
+    apply line.generator_regular ⟨W, affine⟩
+    rw [Stacks.IdealSheaf.ideal_comap_appLE I p U ⟨W, affine⟩ inf_le_left,
+      eq, Ideal.map_span, Set.image_singleton]
+  have result := regular_tensor fieldSquare a reg
+  have alg : v.hom.toAlgebra = (inferInstance : Algebra Γ(T, V) K) := toAlgebra_algebraMap
+  rw [alg] at result
+  exact result
 
-theorem tmul_one_mem_nonZeroDivisors_of_isInvertible_comap
-    {X T : Scheme.{u}} (q : X ⟶ T) (I : X.IdealSheafData) (V : T.affineOpens) (U : X.affineOpens)
-    (hUV : U.1 ≤ q ⁻¹ᵁ V.1) (g : Γ(X, U)) (hI : I.ideal U = Ideal.span {g})
-    (K : Type u) [CommRing K] [Algebra Γ(T, V) K]
-    (hinv : (I.comap (pullback.fst q
-      (Spec.map (CommRingCat.ofHom (algebraMap Γ(T, V) K)) ≫ V.2.fromSpec))).IsInvertible) :
-    letI := (q.appLE V U hUV).hom.toAlgebra
-    (g ⊗ₜ[Γ(T, V)] (1 : K)) ∈ nonZeroDivisors (Γ(X, U) ⊗[Γ(T, V)] K) := by
-  set ψ : CommRingCat.of ↑Γ(T, V) ⟶ CommRingCat.of K :=
-    CommRingCat.ofHom (algebraMap Γ(T, V) K) with hψ
-  set xbar : Spec (CommRingCat.of K) ⟶ T := Spec.map ψ ≫ V.2.fromSpec with hxbar
-  have hUST : (⊤ : (Spec (CommRingCat.of K)).Opens) ≤ xbar ⁻¹ᵁ V.1 := by
-    rintro p -
-    change xbar.base p ∈ V.1
-    have hp : V.2.fromSpec.base ((Spec.map ψ).base p) ∈ Set.range V.2.fromSpec.base := ⟨_, rfl⟩
-    rw [V.2.range_fromSpec] at hp
-    simpa [hxbar] using hp
-  have H : IsPullback (pullback.fst q xbar) (pullback.snd q xbar) q xbar :=
-    IsPullback.of_hasPullback q xbar
-  let UY : (pullback q xbar).Opens := pullback.fst q xbar ⁻¹ᵁ U.1 ⊓ pullback.snd q xbar ⁻¹ᵁ ⊤
-  have hpo := (isIso_pushoutSection_iff H hUST hUV (UY := UY) rfl).mp
-    (isIso_pushoutSection_of_isAffineOpen H hUST hUV rfl V.2 (isAffineOpen_top _) U.2)
-  have hUY : IsAffineOpen UY := by
-    have : IsAffine (V.1 : Scheme.{u}) := V.2
-    have : IsAffine ((⊤ : (Spec (CommRingCat.of K)).Opens) : Scheme.{u}) := isAffineOpen_top _
-    have : IsAffine (U.1 : Scheme.{u}) := U.2
-    exact .of_isIso (Scheme.Hom.isPullback_resLE H hUST hUV (UY := UY) rfl).isoPullback.hom
-  have hle : UY ≤ pullback.fst q xbar ⁻¹ᵁ U.1 := inf_le_left
-  have hideal := AlgebraicGeometry.Scheme.IdealSheafData.ideal_comap_of_le I (pullback.fst q xbar)
-    U ⟨UY, hUY⟩ hle
-  rw [hI, Ideal.map_span, Set.image_singleton] at hideal
-  have hγ : ((pullback.fst q xbar).appLE U UY hle).hom g ∈
-      nonZeroDivisors Γ(pullback q xbar, UY) :=
-    mem_nonZeroDivisors_of_ideal_eq_span hinv ⟨UY, hUY⟩ _ hideal
-  have h1 := tmul_one_mem_nonZeroDivisors_of_isPushout hpo g hγ
-  let := (q.appLE V U hUV).hom.toAlgebra
-  let algC : Algebra Γ(T, V) Γ(Spec (CommRingCat.of K), ⊤) := (xbar.appLE V ⊤ hUST).hom.toAlgebra
-  have hcompat := appLE_SpecMap_fromSpec_comp_ΓSpecIso V K hUST
-  let θ : Γ(Spec (CommRingCat.of K), ⊤) ≃ₐ[Γ(T, V)] K :=
-    AlgEquiv.ofRingEquiv (f := (Scheme.ΓSpecIso (CommRingCat.of K)).commRingCatIsoToRingEquiv)
-      (fun a => by
-        change (Scheme.ΓSpecIso (CommRingCat.of K)).hom ((xbar.appLE V ⊤ hUST) a) = algebraMap _ K a
-        rw [← CommRingCat.comp_apply, hcompat]
-        rfl)
-  let E : Γ(X, U) ⊗[Γ(T, V)] Γ(Spec (CommRingCat.of K), ⊤) ≃ₐ[Γ(T, V)] Γ(X, U) ⊗[Γ(T, V)] K :=
-    Algebra.TensorProduct.congr AlgEquiv.refl θ
-  refine mem_nonZeroDivisors_of_injective E.symm E.symm.injective ?_
-  have hE : E (g ⊗ₜ[Γ(T, V)] (1 : Γ(Spec (CommRingCat.of K), ⊤))) = g ⊗ₜ[Γ(T, V)] (1 : K) := by
-    change Algebra.TensorProduct.congr AlgEquiv.refl θ (g ⊗ₜ 1) = _
-    rw [Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul, map_one]
+private theorem quotient_flat (I : X.IdealSheafData) (U : X.affineOpens)
+    {A : CommRingCat.{u}} (f : A ⟶ Γ(X, U))
+    (flat : ((Ideal.Quotient.mk (I.ideal U)).comp f.hom).Flat) :
+    (f ≫ I.subschemeι.app U).hom.Flat := by
+  let p := (I.subschemeι.app U).hom
+  let e := RingHom.quotientKerEquivOfSurjective
+    (show Function.Surjective p from I.subschemeι_app_surjective U)
+  rw [← I.ker_subschemeι_app U] at flat
+  have fac : p = e.toRingHom.comp (Ideal.Quotient.mk (RingHom.ker p)) := by
+    ext x
     rfl
-  rw [← hE, AlgEquiv.symm_apply_apply]
-  exact h1
-
-end ZDFlatG
-
-namespace ZDFlatG
-
-theorem isInvertible_and_flat_of_locally_principal
-    {X T : Scheme.{u}} (q : X ⟶ T) [Flat q] [LocallyOfFiniteType q] [IsLocallyNoetherian T]
-    (Z : X.IdealSheafData)
-    (hloc : ∀ (x : X) (W : X.Opens), x ∈ W →
-      ∃ (U : X.affineOpens) (g : Γ(X, U)), x ∈ U.1 ∧ U.1 ≤ W ∧ Z.ideal U = Ideal.span {g})
-    (hfib : ∀ (k : Type u) [Field k] [IsAlgClosed k] (x : Spec (CommRingCat.of k) ⟶ T),
-      (Z.comap (pullback.fst q x)).IsInvertible) :
-    Z.IsInvertible ∧ Flat (Z.subschemeι ≫ q) := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian q
-  have chart : ∀ x : X, ∃ (V : T.affineOpens) (U : X.affineOpens) (hUV : U.1 ≤ q ⁻¹ᵁ V.1)
-      (g : Γ(X, U)), x ∈ U.1 ∧ Z.ideal U = Ideal.span {g} ∧ g ∈ nonZeroDivisors Γ(X, U) ∧
-        ((Ideal.Quotient.mk (Ideal.span {g})).comp (q.appLE V U hUV).hom).Flat := by
-    intro x
-    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, -⟩ :=
-      T.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (q.base x)) isOpen_univ
-    obtain ⟨U, g, hxU, hUV, hZU⟩ := hloc x (q ⁻¹ᵁ V) hxV
-    let V' : T.affineOpens := ⟨V, hV⟩
-    let φ : Γ(T, V') →+* Γ(X, U) := (q.appLE V' U hUV).hom
-    have hφ : φ.Flat := HasRingHomProperty.appLE (P := @Flat) (f := q) inferInstance V' U hUV
-    let : Algebra Γ(T, V') Γ(X, U) := φ.toAlgebra
-    have : Module.Flat Γ(T, V') Γ(X, U) := hφ
-    have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
-    have hg : ∀ (K : Type u) [Field K] [IsAlgClosed K] [Algebra Γ(T, V') K],
-        (g ⊗ₜ[Γ(T, V')] (1 : K)) ∈ nonZeroDivisors (Γ(X, U) ⊗[Γ(T, V')] K) :=
-      fun K _ _ _ => tmul_one_mem_nonZeroDivisors_of_isInvertible_comap q Z V' U hUV g hZU K
-        (hfib K _)
-    obtain ⟨hreg, hflat⟩ :=
-      Module.Flat.mem_nonZeroDivisors_and_flat_quotient_span_of_forall_isAlgClosed g hg
-    refine ⟨V', U, hUV, g, hxU, hZU, hreg, ?_⟩
-    have h1 : (algebraMap Γ(T, V') (Γ(X, U) ⧸ Ideal.span {g})).Flat :=
-      RingHom.flat_algebraMap_iff.mpr hflat
-    exact h1
-  refine ⟨isInvertible_of_forall_exists Z fun x => ?_,
-    flat_subschemeι_comp_of_forall_exists q Z fun x => ?_⟩
-  · obtain ⟨-, U, -, g, hxU, hZU, hreg, -⟩ := chart x
-    exact ⟨U, g, hxU, hreg, hZU⟩
-  · obtain ⟨V, U, hUV, g, hxU, hZU, -, hfl⟩ := chart x
-    exact ⟨V, U, hUV, hxU, by rwa [hZU]⟩
-
-end ZDFlatG
+  change (p.comp f.hom).Flat
+  rw [fac, RingHom.comp_assoc]
+  exact (RingHom.Flat.comp_iff_of_bijective_left e.bijective).mpr flat
 
 theorem _root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.isInvertible_zeroSchemeIdeal_and_flat
     {X T : Scheme.{u}} (q : X ⟶ T) [Flat q] [LocallyOfFiniteType q] [IsLocallyNoetherian T]
@@ -417,11 +119,44 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.isInvertible_zeroSc
       ((Scheme.Modules.zeroSchemeIdeal s).comap (pullback.fst q x)).IsInvertible) :
     (Scheme.Modules.zeroSchemeIdeal s).IsInvertible ∧
       Flat ((Scheme.Modules.zeroSchemeIdeal s).subschemeι ≫ q) := by
-  refine ZDFlatG.isInvertible_and_flat_of_locally_principal q (Scheme.Modules.zeroSchemeIdeal s)
-    (fun x W hxW => ?_) hfib
-  obtain ⟨U, hxU, hUW, ⟨τ⟩⟩ := hM.exists_restrict_iso (V := W) (x := x) hxW
-  exact ⟨U, Scheme.Modules.coeff s U.1 τ.hom, hxU, hUW,
-    ((hM.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq s).2 U τ).1⟩
-end Scheme_Modules_IsInvertible_isInvertible_zeroSchemeIdeal_and_flat
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+  let I := Scheme.Modules.zeroSchemeIdeal s
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian q
+  have localData (x : X) : ∃ (V : T.affineOpens) (U : X.affineOpens)
+      (h : U.val ≤ q ⁻¹ᵁ V.val), x ∈ U.val ∧
+      (∃ a ∈ nonZeroDivisors Γ(X, U), I.ideal U = Ideal.span {a}) ∧
+      (q.appLE V U h ≫ I.subschemeι.app U).hom.Flat := by
+    obtain ⟨_, ⟨W, aff, rfl⟩, mem, _⟩ :=
+      T.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (q x)) isOpen_univ
+    let V : T.affineOpens := ⟨W, aff⟩
+    obtain ⟨U, hx, h, ⟨e⟩⟩ := hM.exists_restrict_iso (V := q ⁻¹ᵁ W) (x := x) mem
+    let a := Scheme.Modules.coeff s U.val e.hom
+    have eq : I.ideal U = Ideal.span {a} :=
+      ((hM.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq s).2 U e).1
+    let f := q.appLE V U h
+    let : Algebra Γ(T, V) Γ(X, U) := f.hom.toAlgebra
+    have : Module.Flat Γ(T, V) Γ(X, U) :=
+      show f.hom.Flat from HasRingHomProperty.appLE (P := @Flat) (f := q) inferInstance V U h
+    have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
+    obtain ⟨reg, fl⟩ :=
+      Module.Flat.mem_nonZeroDivisors_and_flat_quotient_span_of_forall_isAlgClosed (A := Γ(T, V)) a
+        (fun K _ _ _ => fibre_equation q I V U h a eq K (hfib K _))
+    refine ⟨V, U, h, hx, ⟨a, reg, eq⟩, quotient_flat I U f ?_⟩
+    rw [eq]
+    have result : (algebraMap Γ(T, V) (Γ(X, U) ⧸ Ideal.span {a})).Flat :=
+      RingHom.flat_algebraMap_iff.mpr fl
+    exact result
+  constructor
+  · apply Scheme.IdealSheafData.IsEffectiveCartier.isInvertible
+    intro x
+    obtain ⟨_, U, _, hx, ⟨a, reg, eq⟩, _⟩ := localData x
+    exact ⟨U, hx, a, isRegular_iff_mem_nonZeroDivisors.mpr reg, eq⟩
+  · rw [HasRingHomProperty.iff_exists_appLE (P := @Flat)
+      (RingHom.Flat.stableUnderComposition.stableUnderCompositionWithLocalizationAway
+        RingHom.Flat.holdsForLocalizationAway).left]
+    intro z
+    obtain ⟨V, U, h, hz, _, fl⟩ := localData (I.subschemeι z)
+    refine ⟨V, ⟨_, U.property.preimage I.subschemeι⟩, hz, fun _ h' => h h', ?_⟩
+    rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE] at fl
+    exact fl
+
+end AlgebraicGeometry

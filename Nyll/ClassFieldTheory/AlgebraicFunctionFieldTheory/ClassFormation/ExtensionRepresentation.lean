@@ -56,7 +56,7 @@ theorem extensionClassEquiv_symm_coe (H J : ClosedSubgroup Gal(Ω/K))
     let _ : FiniteDimensional K (abstractFixedField K Ω J) :=
       abstractFixedField_finiteDimensional K Ω J hfinite
     ∀ c : Additive (IdeleClassGroup k (abstractFixedField K Ω J)),
-      ((extensionClassEquiv k K Ω H J hJH hnormal hfinite).symm c).1 =
+      ((extensionClassEquiv k K Ω H J hJH hnormal hfinite).symm c).val =
         Additive.ofMul (ofIntermediate (k := k) (abstractFixedField K Ω J) c.toMul) := by
   intro hEfinite c
   exact abstractFixedClassEquiv_coe k K Ω J hfinite c
@@ -87,14 +87,14 @@ theorem extensionClassEquiv_symm_action (H J : ClosedSubgroup Gal(Ω/K))
               (abstractExtensionQuotientEquivGaloisGroup K Ω H J hJH hnormal q).restrictScalars k) •
               c.toMul)) := by
   intro hEfinite aFE hkFE akE hkFErel hnorm q c
-  refine Quotient.inductionOn' q ?_
+  refine Quotient.inductionOn q ?_
   intro σ
   apply Subtype.ext
-  change (ideleClassRepresentation k K Ω).ρ σ.1
-      ((extensionClassEquiv k K Ω H J hJH hnormal hfinite).symm c).1 = _
+  change (ideleClassRepresentation k K Ω).ρ σ.val
+      ((extensionClassEquiv k K Ω H J hJH hnormal hfinite).symm c).val = _
   rw [extensionClassEquiv_symm_coe, extensionClassEquiv_symm_coe]
   apply congrArg Additive.ofMul
-  exact (ofIntermediate_algAut_smul (abstractFixedField K Ω J) σ.1
+  exact (ofIntermediate_algAut_smul (abstractFixedField K Ω J) σ.val
     ((abstractExtensionQuotientEquivGaloisGroup K Ω H J hJH hnormal
       (QuotientGroup.mk' (extensionSubgroup H J hJH) σ)).restrictScalars k)
     (fun x => abstractExtensionQuotientEquivGaloisGroup_mk_apply_val K Ω H J hJH hnormal σ x)

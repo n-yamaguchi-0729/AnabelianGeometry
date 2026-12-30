@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,7 +57,7 @@ theorem exists_pairedCyclicCover_fiber_of_genericExtension
         actualFiberPointLift (X.genericExtensionMorphism Ω) A z =
           A.left.genericExtensionMorphism Ω ∧
         (finiteEtaleFiberPointFunctionFieldAlgHom G w).toRingHom.comp
-          ((show G.left ⟶ A.left from J.hom.left ≫ pullback.fst A.hom b).functionFieldMap hf) =
+          ((show G.left ⟶ A.left from J.hom.left ≫ pullback.fst A.hom b).denseFieldMap hf) =
             algebraMap A.left.functionField Ω := by
   intro intA intG algA algG ambient hA
   obtain ⟨z, hz, hfield⟩ := exists_finiteEtaleFiberPoint_of_genericExtension Ω A hA

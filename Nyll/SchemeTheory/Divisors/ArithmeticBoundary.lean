@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Nyll.SchemeTheory.Divisors.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.Normalization.Normal
 
 /-!
@@ -66,7 +66,7 @@ instance (X : Scheme.{u}) (Z : Set X) (hZ : Z ∈ irreducibleComponents X) :
 lemma reducedIrreducibleComponentι_apply (X : Scheme.{u})
     (Z : Set X) (hZ : Z ∈ irreducibleComponents X)
     (z : X.reducedIrreducibleComponent Z hZ) :
-    X.reducedIrreducibleComponentι Z hZ z = z.1 :=
+    X.reducedIrreducibleComponentι Z hZ z = z.val :=
   rfl
 
 namespace IdealSheafData
@@ -88,27 +88,27 @@ variable {X S : Scheme.{u}}
 
 /-- Every irreducible component of the divisor dominates the base. -/
 def IsHorizontalOver (D : EffectiveCartierDivisor X) (p : X ⟶ S) : Prop :=
-  ∀ (Z : Set D.1.subscheme) (hZ : Z ∈ irreducibleComponents D.1.subscheme),
-    DenseRange (D.1.componentToBase p Z hZ)
+  ∀ (Z : Set D.val.subscheme) (hZ : Z ∈ irreducibleComponents D.val.subscheme),
+    DenseRange (D.val.componentToBase p Z hZ)
 
 /-- Every irreducible component contains a point of the prescribed residue
 characteristic where the whole divisor has normal crossings. -/
 def HasNormalCrossingPointOfResidueCharacteristicOnEachComponent
     (D : EffectiveCartierDivisor X) (q : ℕ) : Prop :=
-  ∀ (Z : Set D.1.subscheme) (_hZ : Z ∈ irreducibleComponents D.1.subscheme),
-    ∃ x : D.1.subscheme,
+  ∀ (Z : Set D.val.subscheme) (_hZ : Z ∈ irreducibleComponents D.val.subscheme),
+    ∃ x : D.val.subscheme,
       x ∈ Z ∧
-        ringChar (X.residueField (D.1.subschemeι x)) = q ∧
-          D.IsNormalCrossingsAt (D.1.subschemeι x)
+        ringChar (X.residueField (D.val.subschemeι x)) = q ∧
+          D.IsNormalCrossingsAt (D.val.subschemeι x)
 
 /-- The morphism to the arithmetic base from a reduced component of the
 pullback of a divisor along a finite etale cover. -/
 noncomputable def pulledBackComponentToBase
     (D : EffectiveCartierDivisor X) (p : X ⟶ S) (Y : FiniteEtale X)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
-    (D.1.comap Y.hom).subscheme.reducedIrreducibleComponent Z hZ ⟶ S :=
-  (D.1.comap Y.hom).componentToBase (Y.hom ≫ p) Z hZ
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
+    (D.val.comap Y.hom).subscheme.reducedIrreducibleComponent Z hZ ⟶ S :=
+  (D.val.comap Y.hom).componentToBase (Y.hom ≫ p) Z hZ
 
 end EffectiveCartierDivisor
 

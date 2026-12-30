@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,9 +39,9 @@ theorem exists_properGenericMixedCoordinates
           MixedAbelianProSigma.mk sigma (r.conjAut (fundamentalGroupHom P x z))) ∧
       ∀ (a : W ⟶ W) (b : U ⟶ U), a ≫ P = P ≫ b →
         ∀ (r : fiber (x ≫ a) ≅ fiber x) (t : fiber (y ≫ b) ≅ fiber y),
-        let A := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r)).comp
+        let A := (ContinuousMonoidHom.ofClass (continuousConjAut r)).comp
           (fundamentalGroupHom a x)
-        let B := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+        let B := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
           (fundamentalGroupHom b y)
         ∃ z, ∀ v, M (MixedAbelianProSigma.map sigma A v) =
           z * MixedAbelianProSigma.map sigma B (M v) * z⁻¹ := by

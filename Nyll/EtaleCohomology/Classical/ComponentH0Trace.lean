@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,14 +46,14 @@ def rationalEllAdicH0ComponentsEquiv :
     rationalEllAdicCohomology ℓ X 0 ≃ₗ[ℚ_[ℓ]] (irreducibleComponents X → ℚ_[ℓ]) :=
   (rationalEllAdicComponentCohomologyEquiv X hdom ℓ 0).trans
     (LinearEquiv.piCongrRight fun Z : irreducibleComponents X =>
-      rationalEllAdicH0LinearEquiv (X.reducedIrreducibleComponent Z.1 Z.2) ℓ)
+      rationalEllAdicH0LinearEquiv (X.reducedIrreducibleComponent Z.val Z.property) ℓ)
 
 /-- Each scalar coordinate retains the original connected H0 map
 on the same actual component. -/
 theorem rationalEllAdicH0ComponentsEquiv_apply (a : rationalEllAdicCohomology ℓ X 0)
     (Z : irreducibleComponents X) :
     rationalEllAdicH0ComponentsEquiv X hdom ℓ a Z =
-      rationalEllAdicH0LinearEquiv (X.reducedIrreducibleComponent Z.1 Z.2) ℓ
+      rationalEllAdicH0LinearEquiv (X.reducedIrreducibleComponent Z.val Z.property) ℓ
         (rationalEllAdicComponentCohomologyEquiv X hdom ℓ 0 a Z) := rfl
 
 /-- Original pullback by an actual automorphism is the actual

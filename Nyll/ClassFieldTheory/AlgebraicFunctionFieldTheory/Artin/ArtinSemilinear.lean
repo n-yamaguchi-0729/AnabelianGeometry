@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,7 +50,7 @@ theorem abelianFiniteArtin_algEquiv_conjugation
     let _ : Algebra K F := eK.toRingHom.toAlgebra
     let _ : IsScalarTower k K F :=
       IsScalarTower.of_algebraMap_eq (fun a => (eK.commutes a).symm)
-    let eK' : K ≃ₐ[K] F := { eK.toRingEquiv with commutes' := fun _ => rfl }
+    let eK' : K ≃ₐ[K] F := AlgEquiv.ofCommutes eK.toRingEquiv fun _ => rfl
     let _ : FiniteDimensional K F :=
       FiniteDimensional.of_surjective eK'.toLinearMap eK'.surjective
     ∀ c : IdeleClassGroup k K,

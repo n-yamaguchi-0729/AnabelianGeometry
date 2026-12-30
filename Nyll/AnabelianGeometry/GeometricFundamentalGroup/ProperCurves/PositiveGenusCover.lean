@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,8 +28,6 @@ open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- Positive genus supplies an actual finite étale Galois cover of each
 prime degree invertible in the coefficient field, in any characteristic.

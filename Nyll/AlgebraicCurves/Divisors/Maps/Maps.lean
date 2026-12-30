@@ -1,25 +1,23 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_DivisorPushPull.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.Places.Restriction.ComapAlgebraMapNeTop
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Norm.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.Algebra.Group.Units.Hom
+import Mathlib.Algebra.GroupWithZero.WithZero
+import Mathlib.Algebra.Ring.Subring.Basic
+import Mathlib.RingTheory.Algebraic.Integral
+public import Nyll.ValuedFieldTheory.Valuation.Subring.AlgebraicCoarsening
 
 /-!
 # Algebra, divisors, and base change
@@ -38,219 +36,194 @@ namespace AlgebraicCurve
 
 namespace Place
 
-section SinglePlace
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
-
-private theorem exists_ord_pos : ∃ f : F, f ≠ 0 ∧ 0 < v.ord f := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  refine ⟨(π : F), ?_, ?_⟩
-  · simpa [ne_eq, ZeroMemClass.coe_eq_zero] using hπ.ne_zero
-  · rw [v.ord_coe_irreducible hπ]
-    exact one_pos
-
-end SinglePlace
+theorem comap_algebraMap_ne_top {K F F' : Type*} [Field K] [Field F]
+  [Field F'] [Algebra K F'] [Algebra F F'] (w : Place K F') [Algebra.IsIntegral F F'] :
+    w.toValuationSubring.comap (algebraMap F F') ≠ ⊤ := by
+  have : Algebra.IsAlgebraic F F' := Algebra.IsIntegral.isAlgebraic
+  intro eq
+  apply w.ne_top'
+  exact ValuationSubring.eq_top_of_comap_eq_top _ eq
 
 section Restrict
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F']
-  [Algebra K F'] [Algebra F F']
-
-private theorem algebraMap_ne_zero {f : F} (hf : f ≠ 0) : algebraMap F F' f ≠ 0 := by
-  simpa using hf
-
+variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F'] [Algebra F F']
 variable (w : Place K F')
 
-variable {w} in
-private theorem mem_comap_iff_ord_nonneg {f : F} (hf : f ≠ 0) :
-    f ∈ w.toValuationSubring.comap (algebraMap F F') ↔
-      0 ≤ w.ord (algebraMap F F' f) := by
-  rw [ValuationSubring.mem_comap]
-  exact w.mem_iff_ord_nonneg (algebraMap_ne_zero hf)
+/-- Only the order of the image is needed to detect a unit of the inverse image ring. -/
+private theorem unit_criterion (a : w.toValuationSubring.comap (algebraMap F F'))
+    (ha : (a : F) ≠ 0) :
+    IsUnit a ↔ w.ord (algebraMap F F' (a : F)) = 0 := by
+  let i := w.toValuationSubring.comapHom (algebraMap F F')
+  have : IsLocalHom i := w.toValuationSubring.isLocalHom_comapHom (algebraMap F F')
+  have nz := (map_ne_zero (algebraMap F F')).mpr ha
+  rw [← isUnit_map_iff i, ← w.adicValuation_coe_eq_one_iff]
+  change w.adicValuation (algebraMap F F' (a : F)) = 1 ↔ _
+  rw [w.adicValuation_eq_exp_neg_ord nz, exp_eq_one, neg_eq_zero]
 
-variable {w} in
-private theorem isUnit_mk_comap_iff {f : F} (hf : f ≠ 0)
-    (hmem : f ∈ w.toValuationSubring.comap (algebraMap F F')) :
-    IsUnit (⟨f, hmem⟩ : w.toValuationSubring.comap (algebraMap F F')) ↔
-      w.ord (algebraMap F F' f) = 0 := by
-  constructor
-  · rintro h
-    obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.mp h
-    have hb' : f * (b : F) = 1 := by
-      simpa [Subtype.ext_iff] using hb
-    have hbne : (b : F) ≠ 0 := by
-      intro h0
-      rw [h0, mul_zero] at hb'
-      exact zero_ne_one hb'
-    have hsum : w.ord (algebraMap F F' f) + w.ord (algebraMap F F' (b : F)) = 0 := by
-      rw [← w.ord_mul (algebraMap_ne_zero hf) (algebraMap_ne_zero hbne), ← map_mul, hb',
-        map_one, w.ord_one]
-    have h1 : 0 ≤ w.ord (algebraMap F F' f) := (mem_comap_iff_ord_nonneg hf).mp hmem
-    have h2 : 0 ≤ w.ord (algebraMap F F' (b : F)) := (mem_comap_iff_ord_nonneg hbne).mp b.2
-    omega
-  · intro h0
-    have hinv : f⁻¹ ∈ w.toValuationSubring.comap (algebraMap F F') :=
-      (mem_comap_iff_ord_nonneg (inv_ne_zero hf)).mpr (by rw [map_inv₀, w.ord_inv]; omega)
-    exact ⟨⟨⟨f, hmem⟩, ⟨f⁻¹, hinv⟩, Subtype.ext (mul_inv_cancel₀ hf),
-      Subtype.ext (inv_mul_cancel₀ hf)⟩, rfl⟩
+/-- Positive orders attained by nonzero base field elements. -/
+def positiveOrders (F : Type*) [Field F] [Algebra F F'] : Set ℕ :=
+  {n | 0 < n ∧ ∃ x : F, x ≠ 0 ∧ w.ord (algebraMap F F' x) = (n : ℤ)}
 
-private theorem exists_ord_algebraMap_pos [Algebra.IsIntegral F F'] :
-    ∃ f : F, f ≠ 0 ∧ 0 < w.ord (algebraMap F F' f) := by
-  have h := w.comap_algebraMap_ne_top (F := F)
-  rw [ne_eq, SetLike.ext_iff, not_forall] at h
-  obtain ⟨g, hg⟩ := h
-  simp only [ValuationSubring.mem_top, iff_true] at hg
-  have hg0 : g ≠ 0 := by
-    rintro rfl
-    exact hg (zero_mem _)
-  refine ⟨g⁻¹, inv_ne_zero hg0, ?_⟩
-  rw [map_inv₀, w.ord_inv]
-  have := (mem_comap_iff_ord_nonneg hg0).not.mp hg
-  omega
-
-/-- The least positive order attained by a nonzero function from the base field. -/
+/-- Least positive order on the base field. -/
 def ramificationIndex (F : Type*) [Field F] [Algebra F F'] : ℕ :=
-  sInf {n : ℕ | 0 < n ∧ ∃ f : F, f ≠ 0 ∧ w.ord (algebraMap F F' f) = n}
+  sInf (w.positiveOrders F)
+
+private theorem positive_order_member {x : F} (hx : x ≠ 0)
+    (pos : 0 < w.ord (algebraMap F F' x)) :
+    (w.ord (algebraMap F F' x)).toNat ∈ w.positiveOrders F :=
+  ⟨(by omega), x, hx, (Int.toNat_of_nonneg pos.le).symm⟩
 
 theorem ramificationIndex_le_ord {f : F} (hf : f ≠ 0)
     (hpos : 0 < w.ord (algebraMap F F' f)) :
     (ramificationIndex (F := F) w : ℤ) ≤ w.ord (algebraMap F F' f) := by
-  have h := Nat.sInf_le
-    (s := {n : ℕ | 0 < n ∧ ∃ f : F, f ≠ 0 ∧ w.ord (algebraMap F F' f) = n})
-    (m := (w.ord (algebraMap F F' f)).toNat) ⟨by omega, f, hf, by omega⟩
-  rw [ramificationIndex]
-  omega
+  have bound : w.ramificationIndex F ≤ (w.ord (algebraMap F F' f)).toNat :=
+    Nat.sInf_le (w.positive_order_member hf hpos)
+  exact (Int.ofNat_le.mpr bound).trans (Int.toNat_of_nonneg hpos.le).le
 
 variable [Algebra.IsIntegral F F']
 
-private theorem ramificationIndex_set_nonempty :
-    {n : ℕ | 0 < n ∧ ∃ f : F, f ≠ 0 ∧ w.ord (algebraMap F F' f) = n}.Nonempty := by
-  obtain ⟨f, hf0, hf⟩ := w.exists_ord_algebraMap_pos (F := F)
-  exact ⟨(w.ord (algebraMap F F' f)).toNat, by omega, f, hf0, by omega⟩
+private theorem least_order_mem : w.ramificationIndex F ∈ w.positiveOrders F := by
+  unfold ramificationIndex
+  apply Nat.sInf_mem
+  by_contra empty
+  apply w.comap_algebraMap_ne_top (F := F)
+  apply top_unique
+  intro x _
+  change algebraMap F F' x ∈ w.toValuationSubring
+  apply w.integral_iff_order.mpr
+  by_contra! neg
+  have nz : x ≠ 0 := by
+    intro hz
+    rw [hz, map_zero, w.ord_zero] at neg
+    exact lt_irrefl _ neg
+  have pos : 0 < w.ord (algebraMap F F' x⁻¹) := by
+    rw [map_inv₀, w.ord_inv]
+    exact neg_pos.mpr neg
+  exact empty ⟨_, w.positive_order_member (inv_ne_zero nz) pos⟩
 
 theorem ramificationIndex_pos : 0 < ramificationIndex (F := F) w :=
-  (Nat.sInf_mem (w.ramificationIndex_set_nonempty (F := F))).1
+  (w.least_order_mem (F := F)).1
 
 theorem exists_ord_eq_ramificationIndex :
     ∃ f : F, f ≠ 0 ∧ w.ord (algebraMap F F' f) = ramificationIndex (F := F) w :=
-  (Nat.sInf_mem (w.ramificationIndex_set_nonempty (F := F))).2
+  (w.least_order_mem (F := F)).2
 
-theorem ramificationIndex_dvd_ord {f : F} (hf : f ≠ 0) :
-    (ramificationIndex (F := F) w : ℤ) ∣ w.ord (algebraMap F F' f) := by
-  obtain ⟨g, hg0, hge⟩ := w.exists_ord_eq_ramificationIndex (F := F)
-  set e : ℤ := (ramificationIndex (F := F) w : ℤ) with he
-  have hepos : 0 < e := by
-    have := w.ramificationIndex_pos (F := F)
-    omega
-  set m : ℤ := w.ord (algebraMap F F' f) with hm
-  set q : ℤ := m / e with hq
-  have hgq : algebraMap F F' (g ^ (-q)) = (algebraMap F F' g) ^ (-q) := map_zpow₀ _ _ _
-  have hr : w.ord (algebraMap F F' (f * g ^ (-q))) = m - e * q := by
-    rw [map_mul, w.ord_mul (algebraMap_ne_zero hf)
-      (by rw [hgq]; exact zpow_ne_zero _ (algebraMap_ne_zero hg0)), hgq, w.ord_zpow, hge,
-      ← hm]
-    ring
-  have hmod := Int.emod_nonneg m (by omega : e ≠ 0)
-  have hmod' := Int.emod_lt_of_pos m hepos
-  have hbridge : m % e = m - e * q := by
-    rw [hq]
-    exact Int.emod_def m e
-  rcases eq_or_lt_of_le (show (0 : ℤ) ≤ m - e * q by omega) with heq | hlt
-  · exact ⟨q, by omega⟩
-  · exfalso
-    have hfg : f * g ^ (-q) ≠ 0 := mul_ne_zero hf (zpow_ne_zero _ hg0)
-    have hle := w.ramificationIndex_le_ord (F := F) hfg (by omega)
-    rw [hr, ← he] at hle
-    omega
+theorem ramificationIndex_eq_one_of_ord_algebraMap_eq_one {t : F}
+    (ht : w.ord (algebraMap F F' t) = 1) : w.ramificationIndex F = 1 := by
+  have nz : t ≠ 0 := by
+    intro e
+    exact zero_ne_one (by simpa only [e, map_zero, w.ord_zero] using ht)
+  refine le_antisymm ?_ (w.ramificationIndex_pos (F := F))
+  have b := w.ramificationIndex_le_ord nz (by rw [ht]; exact one_pos)
+  exact_mod_cast (b.trans ht.le)
+
+omit [Algebra.IsIntegral F F'] in
+private theorem order_lower_bound (a : w.toValuationSubring.comap (algebraMap F F'))
+    (na : (a : F) ≠ 0) (bad : ¬ IsUnit a) :
+    (w.ramificationIndex F : ℤ) ≤ w.ord (algebraMap F F' (a : F)) := by
+  apply w.ramificationIndex_le_ord na
+  exact lt_of_le_of_ne (w.ord_nonneg_of_mem (f := algebraMap F F' (a : F)) a.property)
+    (fun e => bad ((w.unit_criterion a na).mpr e.symm))
 
 theorem irreducible_mk_comap {g : F} (hg0 : g ≠ 0)
     (hmem : g ∈ w.toValuationSubring.comap (algebraMap F F'))
     (hge : w.ord (algebraMap F F' g) = ramificationIndex (F := F) w) :
     Irreducible (⟨g, hmem⟩ : w.toValuationSubring.comap (algebraMap F F')) := by
-  have hepos : 0 < ramificationIndex (F := F) w := w.ramificationIndex_pos (F := F)
-  constructor
-  · rw [isUnit_mk_comap_iff hg0 hmem, hge]
-    omega
-  · rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
-    have hab' : g = a * b := by simpa [Subtype.ext_iff] using hab
-    have ha0 : a ≠ 0 := by
-      rintro rfl
-      exact hg0 (by simpa using hab')
-    have hb0 : b ≠ 0 := by
-      rintro rfl
-      exact hg0 (by simpa using hab')
-    have hsum : w.ord (algebraMap F F' a) + w.ord (algebraMap F F' b)
-        = ramificationIndex (F := F) w := by
-      rw [← w.ord_mul (algebraMap_ne_zero ha0) (algebraMap_ne_zero hb0), ← map_mul, ← hab',
-        hge]
-    have ha' : 0 ≤ w.ord (algebraMap F F' a) := (mem_comap_iff_ord_nonneg ha0).mp ha
-    have hb' : 0 ≤ w.ord (algebraMap F F' b) := (mem_comap_iff_ord_nonneg hb0).mp hb
-    rcases eq_or_lt_of_le ha' with ha0' | hapos
-    · exact Or.inl ((isUnit_mk_comap_iff ha0 ha).mpr ha0'.symm)
-    rcases eq_or_lt_of_le hb' with hb0' | hbpos
-    · exact Or.inr ((isUnit_mk_comap_iff hb0 hb).mpr hb0'.symm)
-    exfalso
-    have h1 := w.ramificationIndex_le_ord (F := F) ha0 hapos
-    have h2 := w.ramificationIndex_le_ord (F := F) hb0 hbpos
-    omega
+  let t : w.toValuationSubring.comap (algebraMap F F') := ⟨g, hmem⟩
+  have pos : (0 : ℤ) < w.ramificationIndex F := by exact_mod_cast w.ramificationIndex_pos
+  refine ⟨fun h => pos.ne' (hge.symm.trans ((w.unit_criterion t hg0).mp h)), ?_⟩
+  intro a b eq
+  have factor : g = (a : F) * (b : F) := congrArg Subtype.val eq
+  have na : (a : F) ≠ 0 := fun h => hg0 (by rw [factor, h, zero_mul])
+  have nb : (b : F) ≠ 0 := fun h => hg0 (by rw [factor, h, mul_zero])
+  by_cases ua : IsUnit a
+  · exact Or.inl ua
+  right
+  by_contra ub
+  have left := w.order_lower_bound a na ua
+  have right := w.order_lower_bound b nb ub
+  rw [factor, map_mul, w.ord_mul ((map_ne_zero (algebraMap F F')).mpr na)
+    ((map_ne_zero (algebraMap F F')).mpr nb)] at hge
+  omega
 
-/-- The restricted valuation ring of an integral field extension is principal. -/
-theorem isPrincipalIdealRing_comap :
-    IsPrincipalIdealRing (w.toValuationSubring.comap (algebraMap F F')) := by
-  obtain ⟨g, hg0, hge⟩ := w.exists_ord_eq_ramificationIndex (F := F)
-  have hepos : 0 < ramificationIndex (F := F) w := w.ramificationIndex_pos (F := F)
-  have hgmem : g ∈ w.toValuationSubring.comap (algebraMap F F') :=
-    (mem_comap_iff_ord_nonneg hg0).mpr (by omega)
-  refine (IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization
-    ⟨⟨g, hgmem⟩, irreducible_mk_comap w hg0 hgmem hge, ?_⟩).toIsPrincipalIdealRing
-  rintro ⟨f, hmem⟩ hx
-  have hf : f ≠ 0 := by simpa [Subtype.ext_iff] using hx
-  obtain ⟨c, hc⟩ := w.ramificationIndex_dvd_ord (F := F) hf
-  have hnonneg : 0 ≤ w.ord (algebraMap F F' f) := (mem_comap_iff_ord_nonneg hf).mp hmem
-  have hcnonneg : 0 ≤ c := by
-    by_contra hneg
-    have hcle : c ≤ -1 := by omega
-    have : (ramificationIndex (F := F) w : ℤ) * c ≤ (ramificationIndex (F := F) w : ℤ) * -1 :=
-      mul_le_mul_of_nonneg_left hcle (by omega)
-    omega
-  set n : ℕ := c.toNat with hn
-  have hcn : (n : ℤ) = c := Int.toNat_of_nonneg hcnonneg
+/-- A generator of the least positive order generates the maximal ideal.
+Factoring in the inverse image DVR then gives divisibility for all orders. -/
+theorem ramificationIndex_dvd_ord {f : F} (hf : f ≠ 0) :
+    (ramificationIndex (F := F) w : ℤ) ∣ w.ord (algebraMap F F' f) := by
+  let V := w.toValuationSubring.comap (algebraMap F F')
+  have : IsPrincipalIdealRing V := w.isPrincipalIdealRing_comap_of_ne_top
+    (algebraMap F F') (w.comap_algebraMap_ne_top (F := F))
+  have : IsDiscreteValuationRing V := by
+    refine { not_a_field' := ?_ }
+    rw [ne_eq, ← IsLocalRing.isField_iff_maximalIdeal_eq]
+    exact ValuationSubring.not_isField_of_ne_top F w.comap_algebraMap_ne_top
+  obtain ⟨g, ng, eg⟩ := w.exists_ord_eq_ramificationIndex (F := F)
+  have mg : g ∈ V := (mem_comap_iff_ord_nonneg (w := w) ng).mpr
+    (by rw [eg]; exact Int.natCast_nonneg _)
+  let t : V := ⟨g, mg⟩
+  have prime : Irreducible t := w.irreducible_mk_comap ng mg eg
+  obtain ⟨n, u, fac⟩ :=
+    IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible (K := F) prime hf
+  rw [Units.smul_def, Algebra.smul_def] at fac
+  change f = ((u : V) : F) * g ^ n at fac
+  have nu : ((u : V) : F) ≠ 0 := fun h => u.ne_zero (Subtype.ext h)
+  have eu := (w.unit_criterion (u : V) nu).mp u.isUnit
   refine ⟨n, ?_⟩
-  have hgn : g ^ n ≠ 0 := pow_ne_zero _ hg0
-  have hdiv0 : f / g ^ n ≠ 0 := div_ne_zero hf hgn
-  have hu0 : w.ord (algebraMap F F' (f / g ^ n)) = 0 := by
-    have hkey : algebraMap F F' (f / g ^ n)
-        = algebraMap F F' f * (algebraMap F F' g) ^ (-(n : ℤ)) := by
-      rw [div_eq_mul_inv, map_mul, map_inv₀, map_pow, ← zpow_natCast (algebraMap F F' g) n,
-        ← zpow_neg]
-    rw [hkey, w.ord_mul (algebraMap_ne_zero hf) (zpow_ne_zero _ (algebraMap_ne_zero hg0)),
-      w.ord_zpow, hge, hc, ← hcn]
-    ring
-  have humem : f / g ^ n ∈ w.toValuationSubring.comap (algebraMap F F') :=
-    (mem_comap_iff_ord_nonneg hdiv0).mpr (le_of_eq hu0.symm)
-  have hu : IsUnit (⟨f / g ^ n, humem⟩ : w.toValuationSubring.comap (algebraMap F F')) :=
-    (isUnit_mk_comap_iff hdiv0 humem).mpr hu0
-  refine ⟨hu.unit, ?_⟩
-  refine Subtype.ext ?_
-  have hcoe : ((hu.unit : w.toValuationSubring.comap (algebraMap F F')) : F) = f / g ^ n := by
-    rw [IsUnit.unit_spec]
-  push_cast
-  rw [hcoe, mul_comm, div_mul_cancel₀]
-  exact hgn
+  rw [fac, map_mul, map_zpow₀, w.ord_mul ((map_ne_zero (algebraMap F F')).mpr nu)
+    (zpow_ne_zero n ((map_ne_zero (algebraMap F F')).mpr ng)), eu, zero_add, w.ord_zpow, eg,
+      mul_comm]
+
+end Restrict
+
+/-- The two order functions on the smaller field have the same nonnegative cone.
+They therefore agree on units and are proportional by the value of one parameter. -/
+theorem exists_ord_algebraMap_eq_mul_ord {K F F' : Type*} [Field K]
+    [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
+    (w : Place K F') (v : Place K F)
+    (hv : v.toValuationSubring = w.toValuationSubring.comap (algebraMap F F')) :
+    ∃ e : ℕ, 0 < e ∧ ∀ f : F, w.ord (algebraMap F F' f) = e * v.ord f := by
+  have cone (x : F) : 0 ≤ w.ord (algebraMap F F' x) ↔ 0 ≤ v.ord x := by
+    rw [← w.integral_iff_order, ← v.integral_iff_order, hv, ValuationSubring.mem_comap]
+  have zero (x : F) : w.ord (algebraMap F F' x) = 0 ↔ v.ord x = 0 := by
+    have inv := cone x⁻¹
+    rw [map_inv₀, w.ord_inv, v.ord_inv] at inv
+    have nonneg := cone x
+    omega
+  obtain ⟨t, ht⟩ := v.exists_ord_eq_one
+  have nt : t ≠ 0 := by
+    intro h
+    rw [h, v.ord_zero] at ht
+    exact zero_ne_one ht
+  have pos : 0 < w.ord (algebraMap F F' t) :=
+    lt_of_le_of_ne ((cone t).mpr (by rw [ht]; exact zero_le_one))
+      (fun e => one_ne_zero (ht.symm.trans ((zero t).mp e.symm)))
+  refine ⟨(w.ord (algebraMap F F' t)).toNat, (by omega), fun f => ?_⟩
+  rw [Int.toNat_of_nonneg pos.le]
+  rcases eq_or_ne f 0 with rfl | nf
+  · rw [map_zero, w.ord_zero, v.ord_zero, mul_zero]
+  have unit : v.ord (f * t ^ (-v.ord f)) = 0 := by
+    rw [v.ord_mul nf (zpow_ne_zero _ nt), v.ord_zpow, ht, mul_one, add_neg_cancel]
+  have relation := (zero _).mpr unit
+  rw [map_mul, map_zpow₀, w.ord_mul ((map_ne_zero (algebraMap F F')).mpr nf)
+    (zpow_ne_zero _ ((map_ne_zero (algebraMap F F')).mpr nt)),
+    w.ord_zpow, neg_mul, ← sub_eq_add_neg] at relation
+  exact (sub_eq_zero.mp relation).trans (mul_comm _ _)
 
 section RestrictDef
-
-variable [Algebra K F] [IsScalarTower K F F']
+variable {K F F' : Type*} [Field K] [Field F] [Field F']
+  [Algebra K F'] [Algebra F F'] (w : Place K F')
+  [Algebra.IsIntegral F F'] [Algebra K F] [IsScalarTower K F F']
 
 variable (F) in
-/-- The place obtained by comapping the valuation ring along the field inclusion. -/
-def restrict : Place K F where
-  toValuationSubring := w.toValuationSubring.comap (algebraMap F F')
-  algebraMap_mem' a := by
-    rw [ValuationSubring.mem_comap, ← IsScalarTower.algebraMap_apply]
-    exact w.algebraMap_mem' a
-  ne_top' := w.comap_algebraMap_ne_top
-  isPrincipalIdealRing' := w.isPrincipalIdealRing_comap
+/-- Restriction of a place to the subfield. -/
+def restrict : Place K F :=
+  let proper := w.comap_algebraMap_ne_top (F := F)
+  ⟨w.toValuationSubring.comap (algebraMap F F'),
+    fun a => by
+      change algebraMap F F' (algebraMap K F a) ∈ w.toValuationSubring
+      rw [← IsScalarTower.algebraMap_apply]
+      exact w.algebraMap_mem' a,
+    proper, w.isPrincipalIdealRing_comap_of_ne_top _ proper⟩
+
 @[simp]
 theorem restrict_toValuationSubring :
     (w.restrict F).toValuationSubring = w.toValuationSubring.comap (algebraMap F F') := rfl
@@ -261,55 +234,39 @@ theorem mem_restrict_iff {f : F} :
 
 theorem ord_restrict (f : F) :
     w.ord (algebraMap F F' f) = ramificationIndex (F := F) w * (w.restrict F).ord f := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · rw [map_zero, ord_zero, ord_zero, mul_zero]
-  obtain ⟨g, hg0, hge⟩ := w.exists_ord_eq_ramificationIndex (F := F)
-  have hepos : 0 < ramificationIndex (F := F) w := w.ramificationIndex_pos (F := F)
-  have hgmem : g ∈ w.toValuationSubring.comap (algebraMap F F') :=
-    (mem_comap_iff_ord_nonneg hg0).mpr (by omega)
-  obtain ⟨u, hu⟩ := (w.restrict F).exists_unit_mul_zpow hf
-    (π := ⟨g, hgmem⟩) (irreducible_mk_comap w hg0 hgmem hge)
-  set n : ℤ := (w.restrict F).ord f with hn
-  have hune : ((u : (w.restrict F).toValuationSubring) : F) ≠ 0 := by
-    intro h0
-    have := u.mul_inv
-    rw [Subtype.ext_iff] at this
-    push_cast at this
-    rw [h0, zero_mul] at this
-    exact zero_ne_one this
-  have huord : w.ord (algebraMap F F' ((u : (w.restrict F).toValuationSubring) : F)) = 0 :=
-    (isUnit_mk_comap_iff hune (u : (w.restrict F).toValuationSubring).2).mp u.isUnit
-  have hgz : (algebraMap F F' g) ^ n ≠ 0 := zpow_ne_zero _ (algebraMap_ne_zero hg0)
-  calc w.ord (algebraMap F F' f)
-      = w.ord (algebraMap F F' (((u : (w.restrict F).toValuationSubring) : F) * g ^ n)) := by
-        rw [← hu]
-    _ = w.ord (algebraMap F F' ((u : (w.restrict F).toValuationSubring) : F))
-          + w.ord ((algebraMap F F' g) ^ n) := by
-        rw [map_mul, map_zpow₀]
-        exact w.ord_mul (algebraMap_ne_zero hune) hgz
-    _ = ramificationIndex (F := F) w * n := by
-        rw [huord, w.ord_zpow, hge, zero_add, mul_comm]
+  let v := w.restrict F
+  obtain ⟨e, pos, scale⟩ := w.exists_ord_algebraMap_eq_mul_ord v rfl
+  suffices eq : (w.ramificationIndex F : ℤ) = e by
+    rw [eq]
+    exact scale f
+  obtain ⟨t, ht⟩ := v.exists_ord_eq_one
+  have et := scale t
+  rw [ht, mul_one] at et
+  have ep : (0 : ℤ) < e := by exact_mod_cast pos
+  have nt : t ≠ 0 := by
+    intro h
+    exact zero_ne_one (by simpa only [h, v.ord_zero] using ht)
+  refine le_antisymm ((w.ramificationIndex_le_ord nt (by rw [et]; exact ep)).trans et.le) ?_
+  have rp : (0 : ℤ) < w.ramificationIndex F := by exact_mod_cast w.ramificationIndex_pos
+  obtain ⟨g, _, hg⟩ := w.exists_ord_eq_ramificationIndex (F := F)
+  have dvd : (e : ℤ) ∣ (w.ramificationIndex F : ℤ) := ⟨v.ord g, hg.symm.trans (scale g)⟩
+  exact Int.le_of_dvd rp dvd
 
 theorem ord_algebraMap_ne_zero_of_restrict_eq {v : Place K F} {f : F}
     (hford : v.ord f ≠ 0) (hw : w.restrict F = v) :
     w.ord (algebraMap F F' f) ≠ 0 := by
-  rw [w.ord_restrict f, hw]
-  have hepos : 0 < ramificationIndex (F := F) w := w.ramificationIndex_pos (F := F)
-  exact mul_ne_zero (by omega) hford
+  subst v
+  rw [w.ord_restrict]
+  exact mul_ne_zero (Int.natCast_ne_zero.mpr w.ramificationIndex_pos.ne') hford
 
 theorem restrict_fiber_finite [HasPrincipalDivisors K F'] (v : Place K F) :
     {w : Place K F' | w.restrict F = v}.Finite := by
-  obtain ⟨f, hf0, hford⟩ := v.exists_ord_pos
-  obtain ⟨D, hD, -⟩ := HasPrincipalDivisors.exists_divisor (K := K)
-    (algebraMap F F' f) (algebraMap_ne_zero hf0)
-  apply Set.Finite.subset D.support.finite_toSet
-  intro w hw
-  simp only [Finset.mem_coe, Finsupp.mem_support_iff, hD w]
-  exact w.ord_algebraMap_ne_zero_of_restrict_eq (by omega) hw
+  obtain ⟨x, hx⟩ := v.exists_ord_eq_one
+  apply (HasPrincipalDivisors.finite_setOf_ord_ne_zero (K := K) (algebraMap F F' x)).subset
+  intro u hu
+  exact u.ord_algebraMap_ne_zero_of_restrict_eq (v := v) (f := x) (by rw [hx]; exact one_ne_zero) hu
 
 end RestrictDef
-
-end Restrict
 
 end Place
 
@@ -330,39 +287,27 @@ namespace Place
 variable (w : Place K F')
 
 variable (F) in
-/-- The inclusion of the restricted valuation ring into the original valuation ring. -/
-def restrictInclusion : (w.restrict F).toValuationSubring →+* w.toValuationSubring where
-  toFun a := ⟨algebraMap F F' (a : F), ValuationSubring.mem_comap.mp a.2⟩
-  map_one' := Subtype.ext (map_one (algebraMap F F'))
-  map_mul' a b := Subtype.ext (map_mul (algebraMap F F') (a : F) (b : F))
-  map_zero' := Subtype.ext (map_zero (algebraMap F F'))
-  map_add' a b := Subtype.ext (map_add (algebraMap F F') (a : F) (b : F))
+/-- The inclusion of the restricted valuation ring. -/
+def restrictInclusion : (w.restrict F).toValuationSubring →+* w.toValuationSubring :=
+  w.toValuationSubring.comapHom (algebraMap F F')
+
 @[simp]
 theorem coe_restrictInclusion (a : (w.restrict F).toValuationSubring) :
     ((restrictInclusion F w a : w.toValuationSubring) : F') = algebraMap F F' (a : F) := rfl
 
-instance instIsLocalHomRestrictInclusion : IsLocalHom (restrictInclusion F w) where
-  map_nonunit a ha := by
-    have hord : w.ord (algebraMap F F' (a : F)) = 0 := by
-      have h := w.ord_coe_unit ha.unit
-      rwa [IsUnit.unit_spec, coe_restrictInclusion] at h
-    have ha0 : (a : F) ≠ 0 := by
-      rintro h0
-      obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.mp ha
-      have hb' : algebraMap F F' (a : F) * (b : F') = 1 := congrArg Subtype.val hb
-      rw [h0, map_zero, zero_mul] at hb'
-      exact zero_ne_one hb'
-    exact (isUnit_mk_comap_iff ha0 a.2).mpr hord
+instance instIsLocalHomRestrictInclusion : IsLocalHom (restrictInclusion F w) :=
+  w.toValuationSubring.isLocalHom_comapHom (algebraMap F F')
 
 variable (F) in
-/-- The residue-field map induced by the inclusion of the restricted valuation ring. -/
+/-- The induced map of residue fields. -/
 def restrictResidueMap : (w.restrict F).ResidueField →+* w.ResidueField :=
   IsLocalRing.ResidueField.map (restrictInclusion F w)
+
 @[simp]
 theorem restrictResidueMap_residue (a : (w.restrict F).toValuationSubring) :
     restrictResidueMap F w (IsLocalRing.residue _ a) =
       IsLocalRing.residue _ (restrictInclusion F w a) :=
-  IsLocalRing.ResidueField.map_residue _ _
+  IsLocalRing.ResidueField.map_residue (restrictInclusion F w) a
 
 instance instAlgebraResidueFieldRestrictPushforward :
     Algebra (w.restrict F).ResidueField w.ResidueField :=
@@ -371,113 +316,148 @@ instance instAlgebraResidueFieldRestrictPushforward :
 theorem algebraMap_residueField_eq :
     algebraMap (w.restrict F).ResidueField w.ResidueField = restrictResidueMap F w := rfl
 
+theorem restrictInclusion_constants (c : K) :
+    restrictInclusion F w (algebraMap K (w.restrict F).toValuationSubring c) =
+      algebraMap K w.toValuationSubring c :=
+  Subtype.ext (IsScalarTower.algebraMap_apply K F F' c).symm
+
 instance instIsScalarTowerResidueFieldRestrictPushforward :
     IsScalarTower K (w.restrict F).ResidueField w.ResidueField := by
-  refine IsScalarTower.of_algebraMap_eq fun a => ?_
-  change IsLocalRing.residue _ (algebraMap K w.toValuationSubring a) =
-    restrictResidueMap F w
-      (IsLocalRing.residue _ (algebraMap K (w.restrict F).toValuationSubring a))
-  rw [restrictResidueMap_residue]
-  refine congrArg _ (Subtype.ext ?_)
-  change algebraMap K F' a = algebraMap F F' (algebraMap K F a)
-  rw [← IsScalarTower.algebraMap_apply]
+  apply IsScalarTower.of_algebraMap_eq
+  intro a
+  exact ((w.restrictResidueMap_residue (F := F)
+    (algebraMap K (w.restrict F).toValuationSubring a)).trans
+      (congrArg (IsLocalRing.residue _) (w.restrictInclusion_constants (F := F) a))).symm
 
 variable (F) in
-/-- The finrank of the residue-field extension over the restricted place. -/
-def inertiaDeg : ℕ := Module.finrank (w.restrict F).ResidueField w.ResidueField
+/-- Degree of the extension of residue fields. -/
+def inertiaDeg : ℕ :=
+  Module.finrank (w.restrict F).ResidueField w.ResidueField
 
 theorem deg_restrict_mul_inertiaDeg : (w.restrict F).deg * w.inertiaDeg F = w.deg :=
   Module.finrank_mul_finrank K (w.restrict F).ResidueField w.ResidueField
 
+private theorem degree_one_factors (hw : w.deg = 1) :
+    (w.restrict F).deg = 1 ∧ w.inertiaDeg F = 1 :=
+  by
+    have prod := (w.deg_restrict_mul_inertiaDeg (F := F)).trans hw
+    exact ⟨Nat.eq_one_of_mul_eq_one_right prod, Nat.eq_one_of_mul_eq_one_left prod⟩
+
+theorem deg_restrict_eq_one_of_deg_eq_one (hw : w.deg = 1) : (w.restrict F).deg = 1 :=
+  (w.degree_one_factors (F := F) hw).1
+
+theorem inertiaDeg_eq_one_of_deg_eq_one (hw : w.deg = 1) : w.inertiaDeg F = 1 :=
+  (w.degree_one_factors (F := F) hw).2
+
 end Place
+
 
 namespace Divisor
 
+/-- Send each generator to a weighted image. Multiple generators can land at one point. -/
+def collectPoints {X Y : Type*} (p : X → Y) (a : X → ℤ) :
+    (X →₀ ℤ) →+ (Y →₀ ℤ) :=
+  Finsupp.liftAddHom fun x =>
+    (Finsupp.singleAddHom (p x)).comp (AddMonoidHom.mulLeft (a x))
+
+private theorem collect_generator {X Y : Type*} (p : X → Y) (a : X → ℤ) (x : X) (n : ℤ) :
+    collectPoints p a (Finsupp.single x n) = Finsupp.single (p x) (n * a x) := by
+  rw [collectPoints, Finsupp.liftAddHom_apply_single, mul_comm n]
+  rfl
+
+private theorem collect_at {X Y : Type*} [DecidableEq Y] (p : X → Y) (a : X → ℤ)
+    (d : X →₀ ℤ) (y : Y) :
+    collectPoints p a d y = ∑ x ∈ d.support, if p x = y then d x * a x else 0 := by
+  rw [collectPoints, Finsupp.liftAddHom_apply, Finsupp.sum_apply, Finsupp.sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  change Finsupp.single (p x) (a x * d x) y = _
+  rw [Finsupp.single_apply, mul_comm]
+  simp only [eq_comm (a := y)]
+
+private theorem agreeOnPoints {X : Type*} (g h : (X →₀ ℤ) →+ ℤ)
+    (test : ∀ x n, g (Finsupp.single x n) = h (Finsupp.single x n)) : g = h := by
+  apply AddMonoidHom.ext
+  intro d
+  induction d using Finsupp.induction with
+  | zero => exact (map_zero g).trans (map_zero h).symm
+  | single_add x n d _ _ ih => rw [map_add, test, ih, map_add]
+
 variable (F) in
-/-- The divisor homomorphism that sends each place to its restriction, preserving its
-coefficient. -/
+/-- Collect divisor coefficients over each restricted place. -/
 def mapRestrict : Divisor K F' →+ Divisor K F :=
-  Finsupp.liftAddHom fun w => Finsupp.singleAddHom (w.restrict F)
+  collectPoints (fun w : Place K F' => w.restrict F) (fun _ => 1)
+
 @[simp]
 theorem mapRestrict_single (w : Place K F') (n : ℤ) :
     mapRestrict F (Finsupp.single w n) = Finsupp.single (w.restrict F) n := by
-  simp [mapRestrict]
+  rw [mapRestrict, collect_generator, mul_one]
 
 variable (F) in
-/-- Divisor pushforward, multiplying each coefficient by its residue-field inertia degree. -/
+/-- Pushforward weighted by residue field degrees. -/
 def pushforward : Divisor K F' →+ Divisor K F :=
-  Finsupp.liftAddHom fun w =>
-    (Finsupp.singleAddHom (w.restrict F)).comp (AddMonoidHom.mulRight (w.inertiaDeg F : ℤ))
+  collectPoints (fun w : Place K F' => w.restrict F) (fun w => w.inertiaDeg F)
+
 @[simp]
 theorem pushforward_single (w : Place K F') (n : ℤ) :
     pushforward F (Finsupp.single w n) =
-      Finsupp.single (w.restrict F) (n * w.inertiaDeg F) := by
-  simp [pushforward]
+      Finsupp.single (w.restrict F) (n * w.inertiaDeg F) :=
+  collect_generator (fun u : Place K F' => u.restrict F) (fun u => u.inertiaDeg F) w n
+
 @[simp]
 theorem degree_pushforward (D : Divisor K F') :
     degree (pushforward F D) = degree D := by
-  induction D using Finsupp.induction with
-  | zero => simp only [map_zero]
-  | single_add w n D hw hn ih =>
-    simp only [map_add, pushforward_single, degree_single, ih]
-    have h := w.deg_restrict_mul_inertiaDeg (F := F)
-    push_cast [← h]
-    ring
+  refine DFunLike.congr_fun (agreeOnPoints (degree.comp (pushforward F (K := K)
+    (F' := F'))) degree ?_) D
+  intro w n
+  rw [AddMonoidHom.comp_apply, pushforward_single, degree_single, degree_single,
+    mul_assoc, mul_comm (w.inertiaDeg F : ℤ), ← Nat.cast_mul, Place.deg_restrict_mul_inertiaDeg]
 
 theorem pushforward_mem_degZero {D : Divisor K F'} (hD : D ∈ degZero (K := K) (F := F')) :
-    pushforward F D ∈ degZero (K := K) (F := F) := by
-  rwa [mem_degZero, degree_pushforward]
+    pushforward F D ∈ degZero (K := K) (F := F) :=
+  mem_degZero.mpr ((degree_pushforward D).trans (mem_degZero.mp hD))
 
 theorem pushforward_apply [DecidableEq (Place K F)] (D : Divisor K F') (v : Place K F) :
     pushforward F D v =
-      ∑ w ∈ D.support, if w.restrict F = v then D w * (w.inertiaDeg F : ℤ) else 0 := by
-  classical
-  rw [pushforward, Finsupp.liftAddHom_apply, Finsupp.sum_apply, Finsupp.sum]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  simp [Finsupp.single_apply]
+      ∑ w ∈ D.support, if w.restrict F = v then D w * (w.inertiaDeg F : ℤ) else 0 :=
+  collect_at (fun w : Place K F' => w.restrict F) (fun w => w.inertiaDeg F) D v
 
 variable (K F F') in
-/-- Pushforward of the order divisor of a nonzero function equals the order divisor of its
-field norm. -/
+/-- Pointwise compatibility of the norm and pushforward on principal divisors. -/
 def PushforwardNormFormula [Module.Finite F F'] : Prop :=
-  ∀ (f : F'), f ≠ 0 → ∀ D : Divisor K F', (∀ w, D w = w.ord f) →
-    ∀ v : Place K F, pushforward F D v = v.ord (Algebra.norm F f)
+  ∀ x : F', x ≠ 0 → ∀ d : Divisor K F', (∀ u, d u = u.ord x) →
+    ∀ u : Place K F, pushforward F d u = u.ord (Algebra.norm F x)
 
 theorem pushforward_eq_of_normFormula [Module.Finite F F']
     (H : PushforwardNormFormula K F F') {f : F'} (hf : f ≠ 0)
     {D : Divisor K F'} (hD : ∀ w, D w = w.ord f)
     {E : Divisor K F} (hE : ∀ v, E v = v.ord (Algebra.norm F f)) :
-    pushforward F D = E :=
-  Finsupp.ext fun v => (H f hf D hD v).trans (hE v).symm
+    pushforward F D = E := by
+  ext v
+  rw [hE, H f hf D hD]
 
 theorem isPrincipal_pushforward_of_normFormula [Module.Finite F F']
     (H : PushforwardNormFormula K F F') {D : Divisor K F'} (hD : IsPrincipal D) :
     IsPrincipal (pushforward F D) := by
-  obtain ⟨f, hf, hDf⟩ := hD
-  exact ⟨Algebra.norm F f, Algebra.norm_ne_zero_iff.mpr hf, fun v => H f hf D hDf v⟩
+  rcases hD with ⟨x, nx, dx⟩
+  refine ⟨Algebra.norm F x, ?_, H x nx D dx⟩
+  rwa [Algebra.norm_ne_zero_iff]
 
 end Divisor
 
-end AlgebraicCurve
-
-noncomputable section
-
-namespace AlgebraicCurve
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F']
-  [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
-  [Algebra.IsIntegral F F'] [HasPrincipalDivisors K F']
+variable [HasPrincipalDivisors K F']
 
 namespace Place
 
 variable (F') in
-/-- The finite set of places that restrict to the given base place. -/
+/-- The finite set of places above a given place. -/
 def fiber (v : Place K F) : Finset (Place K F') :=
-  (restrict_fiber_finite v).toFinset
+  (restrict_fiber_finite (F' := F') v).toFinset
+
 @[simp]
 theorem mem_fiber {v : Place K F} {w : Place K F'} :
-    w ∈ v.fiber F' ↔ w.restrict F = v := by
-  simp only [fiber, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    w ∈ v.fiber F' ↔ w.restrict F = v :=
+  by simp only [fiber, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
 
 theorem restrict_mem_fiber (w : Place K F') : w ∈ (w.restrict F).fiber F' :=
   mem_fiber.mpr rfl
@@ -486,75 +466,101 @@ end Place
 
 namespace Divisor
 
-variable (F') in
-/-- Pullback of a single place divisor, weighted by the ramification indices of its fibre. -/
-def pullbackSingleHom (v : Place K F) : ℤ →+ Divisor K F' where
-  toFun n := ∑ w ∈ v.fiber F', Finsupp.single w (n * w.ramificationIndex F)
-  map_zero' := by simp only [zero_mul, Finsupp.single_zero, Finset.sum_const_zero]
-  map_add' m n := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun w _ => by rw [add_mul, Finsupp.single_add]
+section Weighted
 
-theorem pullbackSingleHom_apply (v : Place K F) (n : ℤ) :
-    pullbackSingleHom F' v n
-      = ∑ w ∈ v.fiber F', Finsupp.single w (n * w.ramificationIndex F) :=
-  rfl
+variable {X Y : Type*} (r : Y → X) (weight : Y → ℕ) (fibres : X → Finset Y)
+    (spec : ∀ y x, y ∈ fibres x ↔ r y = x)
+
+include spec in
+theorem finite_preimage_support (D : X →₀ ℤ) [DecidableEq Y] (y : Y)
+    (ne : (weight y : ℤ) * D (r y) ≠ 0) : y ∈ D.support.biUnion fibres :=
+  Finset.mem_biUnion.mpr ⟨r y, Finsupp.mem_support_iff.mpr (right_ne_zero_of_mul ne),
+    (spec y _).mpr rfl⟩
+
+/-- Pull back integer coefficients along a finite-fibre map, with a weight at each point. -/
+def weightedPull (proof : ∀ y x, y ∈ fibres x ↔ r y = x) : (X →₀ ℤ) →+ (Y →₀ ℤ) := by
+  classical
+  let image (D : X →₀ ℤ) : Y →₀ ℤ := Finsupp.onFinset (D.support.biUnion fibres)
+    (fun y => (weight y : ℤ) * D (r y)) (finite_preimage_support r weight fibres proof D)
+  refine { toFun := image
+           map_zero' := Finsupp.ext fun y => ?_
+           map_add' := fun D B => Finsupp.ext fun y => ?_ }
+  · exact mul_zero (weight y : ℤ)
+  · exact mul_add (weight y : ℤ) (D (r y)) (B (r y))
+
+theorem weightedPull_single (proof : ∀ y x, y ∈ fibres x ↔ r y = x) (x : X) (n : ℤ) :
+    weightedPull r weight fibres proof (Finsupp.single x n) =
+      ∑ y ∈ fibres x, Finsupp.single y (n * weight y) := by
+  classical
+  ext y
+  rw [sum_apply]
+  change (weight y : ℤ) * Finsupp.single x n (r y) = _
+  by_cases h : r y = x
+  · rw [h, Finsupp.single_eq_same, mul_comm, Finset.sum_eq_single_of_mem y ((proof y x).mpr h),
+      Finsupp.single_eq_same]
+    exact fun z _ hz => Finsupp.single_eq_of_ne' hz
+  · rw [Finsupp.single_eq_of_ne h, mul_zero]
+    exact (Finset.sum_eq_zero fun z hz => Finsupp.single_eq_of_ne' (by
+      intro eq
+      subst z
+      exact h ((proof y x).mp hz))).symm
+
+end Weighted
 
 variable (F') in
-/-- The additive divisor pullback obtained by extending pullback of single place divisors. -/
+/-- Pullback of divisors weighted by ramification indices. -/
 def pullback : Divisor K F →+ Divisor K F' :=
-  Finsupp.liftAddHom (pullbackSingleHom F')
+  weightedPull (fun w : Place K F' => w.restrict F) (fun w => w.ramificationIndex F)
+    (fun v => v.fiber F') (fun _ _ => Place.mem_fiber)
 
-theorem pullback_single (v : Place K F) (n : ℤ) :
-    pullback F' (Finsupp.single v n)
-      = ∑ w ∈ v.fiber F', Finsupp.single w (n * w.ramificationIndex F) :=
-  Finsupp.liftAddHom_apply_single _ _ _
+/-- Expansion of a divisor over the extension field. -/
+def expandAt (D : Divisor K F) : Divisor K F' := pullback F' D
+
+theorem pullback_apply (D : Divisor K F) (w : Place K F') :
+    pullback F' D w = w.ramificationIndex F * D (w.restrict F) := rfl
 
 theorem pullback_single_apply_of_restrict_eq {v : Place K F} {w : Place K F'}
     (hw : w.restrict F = v) (n : ℤ) :
     pullback F' (Finsupp.single v n) w = n * w.ramificationIndex F := by
-  rw [pullback_single, Finset.sum_apply']
-  trans (Finsupp.single w (n * (w.ramificationIndex F : ℤ))) w
-  · refine Finset.sum_eq_single_of_mem w (Place.mem_fiber.mpr hw) ?_
-    intro b _ hb
-    exact Finsupp.single_eq_of_ne' hb
-  · exact Finsupp.single_eq_same
+  rw [pullback_apply, hw, Finsupp.single_eq_same, mul_comm]
 
 theorem pullback_single_apply_of_restrict_ne {v : Place K F} {w : Place K F'}
     (hw : w.restrict F ≠ v) (n : ℤ) :
     pullback F' (Finsupp.single v n) w = 0 := by
-  rw [pullback_single, Finset.sum_apply']
-  exact Finset.sum_eq_zero fun b hb =>
-    Finsupp.single_eq_of_ne fun h => hw (h ▸ Place.mem_fiber.mp hb)
+  rw [pullback_apply, Finsupp.single_eq_of_ne hw, mul_zero]
 
-theorem pullback_apply (D : Divisor K F) (w : Place K F') :
-    pullback F' D w = w.ramificationIndex F * D (w.restrict F) := by
-  induction D using Finsupp.induction with
-  | zero => simp only [map_zero, Finsupp.zero_apply, mul_zero]
-  | single_add v n D _ _ ih =>
-    rw [map_add, Finsupp.add_apply, ih, Finsupp.add_apply, mul_add]
-    congr 1
-    by_cases hw : w.restrict F = v
-    · subst hw
-      rw [pullback_single_apply_of_restrict_eq rfl, Finsupp.single_eq_same, mul_comm]
-    · rw [pullback_single_apply_of_restrict_ne hw,
-        Finsupp.single_eq_of_ne hw, mul_zero]
+variable (F') in
+/-- Pullback on coefficients supported at one place. -/
+def pullbackSingleHom (v : Place K F) : ℤ →+ Divisor K F' :=
+  (pullback F').comp (Finsupp.singleAddHom v)
+
+theorem pullback_single (v : Place K F) (n : ℤ) :
+    pullback F' (Finsupp.single v n)
+      = ∑ w ∈ v.fiber F', Finsupp.single w (n * w.ramificationIndex F) :=
+  weightedPull_single (fun w : Place K F' => w.restrict F) (fun w => w.ramificationIndex F)
+    (fun p => p.fiber F') (fun _ _ => Place.mem_fiber) v n
+
+theorem pullbackSingleHom_apply (v : Place K F) (n : ℤ) :
+    pullbackSingleHom F' v n
+      = ∑ w ∈ v.fiber F', Finsupp.single w (n * w.ramificationIndex F) :=
+  pullback_single (F' := F') v n
 
 theorem restrict_mem_support_of_mem_support_pullback {D : Divisor K F} {w : Place K F'}
     (hw : w ∈ (pullback F' D).support) : w.restrict F ∈ D.support := by
-  rw [Finsupp.mem_support_iff] at hw ⊢
-  intro h
-  exact hw (by rw [pullback_apply, h, mul_zero])
+  have nz := Finsupp.mem_support_iff.mp hw
+  rw [pullback_apply] at nz
+  exact Finsupp.mem_support_iff.mpr (right_ne_zero_of_mul nz)
 
 theorem pullback_apply_eq_ord {f : F} {D : Divisor K F}
     (hD : ∀ v : Place K F, D v = v.ord f) (w : Place K F') :
     pullback F' D w = w.ord (algebraMap F F' f) := by
-  rw [pullback_apply, hD, ← Place.ord_restrict]
+  rw [pullback_apply, hD]
+  exact (w.ord_restrict f).symm
 
 theorem isPrincipal_pullback {D : Divisor K F} (hD : D.IsPrincipal) :
     (pullback F' D).IsPrincipal := by
-  obtain ⟨f, hf, hDf⟩ := hD
-  exact ⟨algebraMap F F' f, by simpa using hf, fun w => pullback_apply_eq_ord hDf w⟩
+  rcases hD with ⟨x, nx, dx⟩
+  refine ⟨_, (map_ne_zero (algebraMap F F')).mpr nx, pullback_apply_eq_ord dx⟩
 
 theorem pullback_mem_principal {D : Divisor K F} (hD : D ∈ principal (K := K) (F := F)) :
     pullback F' D ∈ principal (K := K) (F := F') :=
@@ -563,10 +569,9 @@ theorem pullback_mem_principal {D : Divisor K F} (hD : D ∈ principal (K := K) 
 end Divisor
 
 variable (K F F') in
-/-- The ramification-weighted sum of degrees over a place fibre equals the extension degree
-times the base-place degree. -/
+/-- Degree of the divisor above a single place with coefficient one. -/
 class FundamentalIdentity : Prop where
-  /-- The degree-weighted ramification sum over every place fibre. -/
+  /-- The ramification-weighted degree identity over a place. -/
   sum_ramificationIndex_mul_deg : ∀ v : Place K F,
     ∑ w ∈ v.fiber F', (w.ramificationIndex F : ℤ) * (w.deg : ℤ)
       = (Module.finrank F F' : ℤ) * (v.deg : ℤ)
@@ -576,42 +581,31 @@ namespace Divisor
 theorem degree_pullback_single [FundamentalIdentity K F F'] (v : Place K F) (n : ℤ) :
     degree (pullback F' (Finsupp.single v n))
       = (Module.finrank F F' : ℤ) * degree (Finsupp.single v n) := by
-  rw [pullback_single, map_sum, degree_single]
-  simp_rw [degree_single, mul_assoc]
-  rw [← Finset.mul_sum,
-    FundamentalIdentity.sum_ramificationIndex_mul_deg (K := K) (F := F) (F' := F') v]
-  ring
+  rw [pullback_single, map_sum, degree_single, mul_left_comm,
+    ← FundamentalIdentity.sum_ramificationIndex_mul_deg (F' := F') v, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro w _
+  rw [degree_single, mul_assoc]
 
 theorem degree_pullback [FundamentalIdentity K F F'] (D : Divisor K F) :
     degree (pullback F' D) = (Module.finrank F F' : ℤ) * degree D := by
-  induction D using Finsupp.induction with
-  | zero => simp only [map_zero, mul_zero]
-  | single_add v n D _ _ ih =>
-    rw [map_add, map_add, map_add, mul_add, ih, degree_pullback_single]
+  let scale := AddMonoidHom.mulLeft (Module.finrank F F' : ℤ)
+  have eq : degree.comp (pullback F' (K := K) (F := F)) = scale.comp degree :=
+    agreeOnPoints _ _ fun v n => degree_pullback_single (F' := F') v n
+  exact DFunLike.congr_fun eq D
 
 theorem pullback_mem_degZero [FundamentalIdentity K F F'] {D : Divisor K F}
     (hD : D ∈ degZero (K := K) (F := F)) :
     pullback F' D ∈ degZero (K := K) (F := F') := by
-  rw [mem_degZero] at hD ⊢
-  rw [degree_pullback, hD, mul_zero]
+  apply mem_degZero.mpr
+  exact (degree_pullback D).trans (by rw [mem_degZero.mp hD, mul_zero])
 
 end Divisor
 
-end AlgebraicCurve
-
-noncomputable section
-
-namespace AlgebraicCurve
-
-variable {K F F' : Type*} [Field K] [Field F] [Field F']
-  [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
-  [Algebra.IsIntegral F F'] [HasPrincipalDivisors K F']
-
 variable (K F F') in
-/-- The ramification and inertia degree products sum to the field-extension degree over each
-base place. -/
+/-- Local multiplicities accounting for the full rank. -/
 class SumRamificationInertia : Prop where
-  /-- The sum of ramification indices times inertia degrees over a place fibre. -/
+  /-- The sum of ramification indices times inertia degrees. -/
   sum_ramificationIndex_mul_inertiaDeg : ∀ v : Place K F,
     ∑ w ∈ v.fiber F', (w.ramificationIndex F : ℤ) * (w.inertiaDeg F : ℤ)
       = (Module.finrank F F' : ℤ)
@@ -619,54 +613,58 @@ class SumRamificationInertia : Prop where
 instance (priority := 100) instFundamentalIdentityOfSumRamificationInertia
     [SumRamificationInertia K F F'] : FundamentalIdentity K F F' where
   sum_ramificationIndex_mul_deg v := by
-    have key := SumRamificationInertia.sum_ramificationIndex_mul_inertiaDeg
-      (K := K) (F := F) (F' := F') v
-    calc
-      ∑ w ∈ v.fiber F', (w.ramificationIndex F : ℤ) * (w.deg : ℤ)
-          = ∑ w ∈ v.fiber F',
-              (v.deg : ℤ) * ((w.ramificationIndex F : ℤ) * (w.inertiaDeg F : ℤ)) := by
-            refine Finset.sum_congr rfl fun w hw => ?_
-            have htower : ((w.restrict F).deg : ℤ) * (w.inertiaDeg F : ℤ) = (w.deg : ℤ) := by
-              exact_mod_cast congrArg (Nat.cast (R := ℤ))
-                (w.deg_restrict_mul_inertiaDeg (F := F))
-            rw [Place.mem_fiber.mp hw] at htower
-            rw [← htower]; ring
-      _ = (v.deg : ℤ) * ∑ w ∈ v.fiber F',
-              (w.ramificationIndex F : ℤ) * (w.inertiaDeg F : ℤ) := by
-            rw [Finset.mul_sum]
-      _ = (Module.finrank F F' : ℤ) * (v.deg : ℤ) := by rw [key]; ring
+    rw [← SumRamificationInertia.sum_ramificationIndex_mul_inertiaDeg (F' := F') v,
+      Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro w hw
+    rw [mul_assoc, mul_comm (w.inertiaDeg F : ℤ), ← Nat.cast_mul v.deg (w.inertiaDeg F),
+      ← Place.mem_fiber.mp hw, Place.deg_restrict_mul_inertiaDeg]
 
 namespace Pic0
 
+section Transport
+variable {L M : Type*} [Field L] [Field M] [Algebra K L] [Algebra K M]
+
+/-- Restriction to kernels of the two degree maps. -/
+def onDegreeKernels (g : Divisor K L →+ Divisor K M)
+    (hg : ∀ {d}, d ∈ Divisor.degZero → g d ∈ Divisor.degZero) :
+    Divisor.degZero (K := K) (F := L) →+ Divisor.degZero (K := K) (F := M) where
+  toFun d := ⟨g d.val, hg d.property⟩
+  map_zero' := Subtype.ext (map_zero g)
+  map_add' d e := Subtype.ext (map_add g d.val e.val)
+
+/-- The relation check for both directions of transport only involves principal divisors. -/
+def descendDegreeMap
+    (g : Divisor.degZero (K := K) (F := L) →+ Divisor.degZero (K := K) (F := M))
+    (hg : ∀ d : Divisor.degZero (K := K) (F := L),
+      Divisor.IsPrincipal d.val → Divisor.IsPrincipal (g d).val) :
+    Pic0 K L →+ Pic0 K M :=
+  QuotientAddGroup.map (degreeRelations K L) (degreeRelations K M) g
+    (fun {d} hd => hg d hd)
+
+end Transport
+
 variable (F') in
-/-- Divisor pullback restricted to degree-zero divisors. -/
+/-- Pullback restricted to degree-zero divisors. -/
 def pullbackDegZeroHom [FundamentalIdentity K F F'] :
     Divisor.degZero (K := K) (F := F) →+ Divisor.degZero (K := K) (F := F') :=
-  ((Divisor.pullback F').domRestrict (Divisor.degZero (K := K) (F := F))).codRestrict _
-    fun D => Divisor.pullback_mem_degZero D.2
+  onDegreeKernels (Divisor.pullback F') (fun h => Divisor.pullback_mem_degZero h)
+
 @[simp]
 theorem coe_pullbackDegZeroHom [FundamentalIdentity K F F']
     (D : Divisor.degZero (K := K) (F := F)) :
     (pullbackDegZeroHom F' D : Divisor K F') = Divisor.pullback F' (D : Divisor K F) := rfl
 
 variable (F') in
-/-- The degree-zero Picard homomorphism induced by divisor pullback. -/
+/-- Pullback on degree-zero divisor classes. -/
 def pullbackHom [FundamentalIdentity K F F'] : Pic0 K F →+ Pic0 K F' :=
-  QuotientAddGroup.map _ _ (pullbackDegZeroHom F') (by
-    rintro ⟨D, hD0⟩ hD
-    simp only [AddSubgroup.mem_addSubgroupOf] at hD ⊢
-    exact Divisor.pullback_mem_principal hD)
-
-theorem pullbackHom_mk [FundamentalIdentity K F F']
-    (D : Divisor.degZero (K := K) (F := F)) :
-    pullbackHom F' (mk D) = mk (pullbackDegZeroHom F' D) := rfl
+  descendDegreeMap (pullbackDegZeroHom F') fun _ h => Divisor.isPrincipal_pullback h
 
 variable (F) in
-/-- Divisor pushforward restricted to degree-zero divisors. -/
+/-- Pushforward restricted to degree-zero divisors. -/
 def pushforwardDegZeroHom :
     Divisor.degZero (K := K) (F := F') →+ Divisor.degZero (K := K) (F := F) :=
-  ((Divisor.pushforward F).domRestrict (Divisor.degZero (K := K) (F := F'))).codRestrict _
-    fun D => Divisor.pushforward_mem_degZero D.2
+  onDegreeKernels (Divisor.pushforward F) (fun h => Divisor.pushforward_mem_degZero h)
 
 omit [HasPrincipalDivisors K F'] in
 @[simp]
@@ -674,13 +672,11 @@ theorem coe_pushforwardDegZeroHom (D : Divisor.degZero (K := K) (F := F')) :
     (pushforwardDegZeroHom F D : Divisor K F) = Divisor.pushforward F (D : Divisor K F') := rfl
 
 variable (K F F') in
-/-- The degree-zero Picard homomorphism induced by divisor pushforward and the norm formula. -/
+/-- Pushforward on degree-zero divisor classes. -/
 def pushforwardHom [Module.Finite F F'] (H : Divisor.PushforwardNormFormula K F F') :
     Pic0 K F' →+ Pic0 K F :=
-  QuotientAddGroup.map _ _ (pushforwardDegZeroHom F) (by
-    rintro ⟨D, hD0⟩ hD
-    simp only [AddSubgroup.mem_addSubgroupOf] at hD ⊢
-    exact Divisor.isPrincipal_pushforward_of_normFormula H hD)
+  descendDegreeMap (pushforwardDegZeroHom F) fun _ h =>
+    Divisor.isPrincipal_pushforward_of_normFormula H h
 
 omit [HasPrincipalDivisors K F'] in
 theorem pushforwardHom_mk [Module.Finite F F'] (H : Divisor.PushforwardNormFormula K F F')

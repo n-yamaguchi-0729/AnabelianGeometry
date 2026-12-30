@@ -1,10 +1,10 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-
-module
 
 public import Nyll.SchemeTheory.RingTheory.Ramification.ProfiniteInertiaMap
 public import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
@@ -44,31 +44,6 @@ namespace EtaleFundamentalGroups.Inertia
 
 universe u v w
 
-/- The forward map in Mathlib's `galRestrict'` is precisely the following
-composition of existing native maps. Keeping its A-linear input in this
-sparse scope avoids reopening the entire AKLB scalar interface downstream.
-Source: https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/RingTheory/IntegralClosure/IntegralRestrict.lean
--/
-private def integralClosureRestrictionRingHom
-    (A : Type u) (L : Type v) [CommRing A] [CommRing L] [Algebra A L]
-    (f : L →ₐ[A] L) : integralClosure A L →+* integralClosure A L :=
-  ((IsIntegralClosure.equiv A (integralClosure A L) L (integralClosure A L)).toAlgHom.comp
-    f.mapIntegralClosure).toRingHom
-
-private theorem integralClosureRestrictionRingHom_comp
-    (A : Type u) (L : Type v) [CommRing A] [CommRing L] [Algebra A L]
-    (f : L →ₐ[A] L) :
-    (integralClosure A L).toSubring.subtype.comp (integralClosureRestrictionRingHom A L f) =
-      f.toRingHom.comp (integralClosure A L).toSubring.subtype := by
-  apply RingHom.ext
-  intro b
-  change algebraMap (integralClosure A L) L
-      (IsIntegralClosure.equiv A (integralClosure A L) L (integralClosure A L)
-        (f.mapIntegralClosure b)) = f (b : L)
-  exact (IsIntegralClosure.algebraMap_equiv A (integralClosure A L) L
-    (integralClosure A L) (f.mapIntegralClosure b)).trans (AlgHom.coe_mapIntegralClosure f b)
-
-
 section NativeNormalizationCarrier
 
 open SchemeTheory
@@ -78,20 +53,6 @@ def normalizationCommAlgInclusion
     (A : Type u) (F : Type w) [CommRing A] [CommRing F] [Algebra A F] :
     normalizationCommAlgCat A F →+* F :=
   subalgebraRingMap (integralClosure A F)
-
-/-- The existing normalization restriction on the identical native carrier. -/
-private def normalizationCommAlgRestrictionRingHom
-    (A : Type u) (F : Type w) [CommRing A] [CommRing F] [Algebra A F]
-    (f : F →ₐ[A] F) : normalizationCommAlgCat A F →+* normalizationCommAlgCat A F :=
-  integralClosureRestrictionRingHom A F f
-
-/-- The actual restriction square is converted before fraction-field data occur. -/
-private theorem normalizationCommAlgRestrictionRingHom_comp
-    (A : Type u) (F : Type w) [CommRing A] [CommRing F] [Algebra A F]
-    (f : F →ₐ[A] F) :
-    (normalizationCommAlgInclusion A F).comp (normalizationCommAlgRestrictionRingHom A F f) =
-      f.toRingHom.comp (normalizationCommAlgInclusion A F) :=
-  integralClosureRestrictionRingHom_comp A F f
 
 end NativeNormalizationCarrier
 
@@ -136,7 +97,7 @@ theorem normalizationInertiaImageAction_comp_inclusion [IsGalois K L]
     σ.toRingHom.comp (integralClosure A L).toSubring.subtype =
       (integralClosure A L).toSubring.subtype.comp
         (MulSemiringAction.toRingHom Gal(L/K) (integralClosure A L) σ) := by
-  exact (integralClosureRestrictionRingHom_comp A L (σ.restrictScalars A).toAlgHom).symm
+  exact RingHom.ext fun b => (algebraMap_galRestrict_apply (B := integralClosure A L) A σ b).symm
 
 /-- Fixedness under the prescribed normalization action is detected by
 its literal inclusion. The actual RingHom coefficient square proves both
@@ -144,16 +105,10 @@ directions without opening the normalization-to-field algebra. -/
 private theorem normalizationInertiaImageAction_fixed_iff [Algebra.IsAlgebraic K L]
     (σ : Gal(L/K)) (b : integralClosure A L) :
     σ • b = b ↔ σ.toRingHom.toFun (b : L) = (b : L) := by
-  have hcoeff := congrArg
-    (fun f : integralClosure A L →+* L => f.toFun b)
-    (integralClosureRestrictionRingHom_comp A L (σ.restrictScalars A).toAlgHom)
-  change ((σ • b : integralClosure A L) : L) = σ.toRingHom.toFun (b : L) at hcoeff
-  constructor
-  · intro h
-    exact hcoeff.symm.trans (congrArg (fun c : integralClosure A L => (c : L)) h)
-  · intro h
-    apply Subtype.ext
-    exact hcoeff.trans h
+  have eval : ((σ • b : integralClosure A L) : L) = σ (b : L) :=
+    algebraMap_galRestrict_apply (B := integralClosure A L) A σ b
+  exact ⟨fun h => eval.symm.trans (congrArg Subtype.val h),
+    fun h => Subtype.ext (eval.trans h)⟩
 
 /-- The actual normalization stabilizer is open before a topology on the
 normalization carrier is introduced. -/
@@ -187,7 +142,8 @@ private theorem integralClosure_isInvariant_fixingSubgroup [IsGalois K L]
     intro σ hσ
     have h := hb ⟨σ, hσ⟩
     change galRestrict A K L (integralClosure A L) σ b = b at h
-    exact (algebraMap_galRestrict_apply A σ b).symm.trans (congrArg Subtype.val h)
+    exact (algebraMap_galRestrict_apply (B := integralClosure A L) A σ b).symm.trans
+      (congrArg Subtype.val h)
   let e : E := ⟨(b : L), hbE⟩
   have he : IsIntegral A e :=
     (isIntegral_algHom_iff (IsScalarTower.toAlgHom A E L)
@@ -204,7 +160,7 @@ theorem integralClosure_inertia_map_eq_finiteGalois_contraction [IsGalois K L]
     (E : FiniteGaloisIntermediateField K L)
     (Q : Ideal (integralClosure A L)) [Q.IsPrime] :
     (Q.inertia Gal(L/K)).map (AlgEquiv.restrictNormalHom E) =
-      (Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure).inertia Gal(E/K) := by
+      (Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure.toRingHom).inertia Gal(E/K) := by
   let : Algebra (integralClosure A E) (integralClosure A L) :=
     (IsScalarTower.toAlgHom A E L).mapIntegralClosure.toRingHom.toAlgebra
   let : TopologicalSpace (integralClosure A L) := ⊥
@@ -257,7 +213,7 @@ abbrev normalizationCommAlgGaloisAction
 
 attribute [local instance] normalizationCommAlgGaloisAction
 
-/-- The actual action-inclusion square, through the native restriction owner. -/
+/-- The actual action-inclusion square, by functoriality of Galois restriction. -/
 theorem normalizationCommAlg_action_comp_inclusion
     (A : Type u) (K : Type v) (F : Type w)
     [CommRing A] [Field K] [Field F]
@@ -266,7 +222,7 @@ theorem normalizationCommAlg_action_comp_inclusion
     σ.toRingHom.comp (normalizationCommAlgInclusion A F) =
       (normalizationCommAlgInclusion A F).comp
         (MulSemiringAction.toRingHom Gal(F/K) (normalizationCommAlgCat A F) σ) :=
-  (normalizationCommAlgRestrictionRingHom_comp A F (σ.restrictScalars A).toAlgHom).symm
+  RingHom.ext fun b => (algebraMap_galRestrict_apply (B := integralClosure A F) A σ b).symm
 
 end NativeNormalizationAction
 

@@ -6,11 +6,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.AnabelianGeometry.KummerTheory.Ratios
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicPowerComparison
 public import Nyll.AnabelianGeometry.KummerTheory.PowerSeparation
 public import Nyll.AnabelianGeometry.KummerTheory.PrimePowerSeparation
-public import Nyll.AnabelianGeometry.KummerTheory.DirectedIntermediateFields
 public import Nyll.AnabelianGeometry.KummerTheory.NumberFieldPowerSeparation
 public import Nyll.AnabelianGeometry.KummerTheory.NumberFieldPrimePowerSeparation
 public import Nyll.AnabelianGeometry.KummerTheory.IntegerCharacters
@@ -18,19 +16,12 @@ public import Nyll.AnabelianGeometry.KummerTheory.NumberFieldPowerDivisibility
 public import Nyll.AnabelianGeometry.KummerTheory.FinitelyGeneratedPowerDivisibility
 public import Nyll.AnabelianGeometry.KummerTheory.FinitelyGeneratedPowerSeparation
 public import Nyll.AnabelianGeometry.KummerTheory.CyclotomicPowerDescent
-public import Nyll.AnabelianGeometry.KummerTheory.CoprimePowerDescent
-public import Nyll.AnabelianGeometry.KummerTheory.RootFieldPowerDescent
 public import Nyll.AnabelianGeometry.KummerTheory.AbelianRadicalPowerClasses
 public import Nyll.AnabelianGeometry.KummerTheory.NumberFieldAbelianRadicals
 public import Nyll.AnabelianGeometry.KummerTheory.NumberFieldRootFieldComparison
 public import Nyll.AnabelianGeometry.KummerTheory.RootCocycle
-public import Nyll.AnabelianGeometry.KummerTheory.Conjugation
-public import Nyll.AnabelianGeometry.KummerTheory.RadicalAutomorphisms
-public import Nyll.AnabelianGeometry.KummerTheory.RootCharacter
-public import Nyll.AnabelianGeometry.KummerTheory.RootChoice
 public import Nyll.AnabelianGeometry.KummerTheory.RootField
 public import Nyll.AnabelianGeometry.KummerTheory.RootFieldPowerClasses
-public import Nyll.AnabelianGeometry.KummerTheory.TwistedRootFields
 public import Nyll.AnabelianGeometry.KummerTheory.PrimePowerPrincipalUnits
 public import Nyll.AnabelianGeometry.KummerTheory.PrimePowerNormSum
 public import Nyll.AnabelianGeometry.KummerTheory.PrimePowerNormKernel
@@ -41,15 +32,11 @@ public import Nyll.AnabelianGeometry.KummerTheory.GoodPrimePowerNormKernel
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicRadicalDescent
 public import Nyll.AnabelianGeometry.KummerTheory.PrimePowerCyclotomicDescent
 public import Nyll.AnabelianGeometry.KummerTheory.NumberFieldExactRootFieldComparison
-public import Nyll.AnabelianGeometry.KummerTheory.RatFuncSquareClasses
-public import Nyll.AnabelianGeometry.KummerTheory.RatFuncPrimeOrders
 public import Nyll.AnabelianGeometry.KummerTheory.RatFuncPairSquareRootCoordinate
-public import Nyll.AnabelianGeometry.KummerTheory.QuadraticRootCoordinateSign
 public import Nyll.AnabelianGeometry.KummerTheory.RatFuncCoordinatePlaceUniqueness
 public import Nyll.AnabelianGeometry.KummerTheory.RatFuncPairSquareRootChart
 public import Nyll.AnabelianGeometry.KummerTheory.RationalSquareBoundaryLabelConverse
 public import Nyll.AnabelianGeometry.KummerTheory.CoprimeCoefficientCyclicClasses
-public import Nyll.AnabelianGeometry.KummerTheory.QuadraticModelCoordinateGlobalSign
 public import Nyll.AnabelianGeometry.KummerTheory.NamedCoverRationalConfigurationComposition
 public import Nyll.AnabelianGeometry.KummerTheory.NamedRationalSquareCoverModel
 public import Nyll.AnabelianGeometry.KummerTheory.NamedRationalSquareCoverConfiguration
@@ -65,17 +52,14 @@ public import Nyll.AnabelianGeometry.KummerTheory.AdicKummerRigidity
 public import Nyll.AnabelianGeometry.KummerTheory.AlignedCyclicCoverLabelChart
 public import Nyll.AnabelianGeometry.KummerTheory.CorrectedKummerTorsorComparison
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicBoundaryLabelAssembly
-public import Nyll.AnabelianGeometry.KummerTheory.CyclicConfigurationField
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicCoverFunctionFieldChart
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicCoverPlaceCoordinates
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicCoverProjectiveLabels
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicCoverRootEquivariance
-public import Nyll.AnabelianGeometry.KummerTheory.CyclicCuspField
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicDeckPlaceValue
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicKummerDegree
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicKummerLabelNormalization
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicKummerProjectiveRecovery
-public import Nyll.AnabelianGeometry.KummerTheory.CyclicKummerRecoveryFromLabels
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicRootAmbientField
 public import Nyll.AnabelianGeometry.KummerTheory.CyclicRootLabelCoefficientDescent
 public import Nyll.AnabelianGeometry.KummerTheory.CyclotomicAnchorRigidity

@@ -57,16 +57,12 @@ theorem absoluteKummerContinuousNthRootsCharacterEquiv_conjugation_invariant_of_
     have hnatural :=
       absoluteKummerContinuousNthRootsCharacterEquiv_naturality K n hmu τ u σ
     rw [hu, map_pow] at hnatural
-    have heval := ContinuousMonoidHom.pow_apply c a
+    have heval := pow_apply c a
       (absoluteGaloisConjugate τ σ)
     have hevalUnits := congrArg
       (fun z : DiscreteNthRootsSubgroup (AlgebraicClosure K) (n : ℕ) =>
         (z : (AlgebraicClosure K)ˣ)) heval
-    rw [hevalUnits] at hnatural
-    change (x : (AlgebraicClosure K)ˣ) ^ a =
-      Units.map (IsAlgClosure.equivOfEquiv (AlgebraicClosure K)
-        (AlgebraicClosure K) τ).toMonoidHom (y : (AlgebraicClosure K)ˣ) at hnatural
-    exact hnatural.trans hroots
+    exact hevalUnits.symm.trans (hnatural.trans hroots)
   have hquotient_a :
       ((x : (AlgebraicClosure K)ˣ) / (y : (AlgebraicClosure K)ˣ)) ^ a = 1 := by
     rw [div_pow, hpowers, div_self']

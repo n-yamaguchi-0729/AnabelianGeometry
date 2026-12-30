@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -46,12 +45,8 @@ theorem appLE_congr_hom {S N : Scheme.{u}} {g g' : S ⟶ N}
 theorem appLE_of_app {S N : Scheme.{u}} (f : S ⟶ N)
     (W : N.Opens) (hf : f ⁻¹ᵁ W = ⊤) (s : Γ(N, W)) (t : Γ(S, ⊤))
     (hs : f.app W s = S.presheaf.map (homOfLE le_top).op t) :
-    f.appLE W ⊤ hf.ge s = t := by
-  change S.presheaf.map (homOfLE hf.ge).op (f.app W s) = t
-  rw [hs, ← CommRingCat.comp_apply, ← CategoryTheory.Functor.map_comp]
-  have hcomp : (homOfLE (le_top : f ⁻¹ᵁ W ≤ ⊤)).op ≫ (homOfLE hf.ge).op = 𝟙 (op ⊤) :=
-    Subsingleton.elim _ _
-  rw [hcomp, CategoryTheory.Functor.map_id, CommRingCat.id_apply]
+    f.appLE W ⊤ hf.ge s = t :=
+  (f.app_eq_restrict_iff hf.ge s t).mp hs
 
 end JacobianVarieties.Kummer
 
@@ -76,7 +71,7 @@ private theorem appLE_injective_of_preimage_top {S N : Scheme.{u}} (f : S ⟶ N)
   rw [f.app_eq_appLE] at h
   exact (f.appLE_congr le_rfl rfl hf (fun q => Function.Injective q)).mp h
 
-private theorem section_map_eq_of_generic {S N : Scheme.{u}}
+theorem section_map_eq_of_generic {S N : Scheme.{u}}
     (f : S ⟶ N) [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
     (eS : S ⟶ S) (eN : N ⟶ N) (hc : f ≫ eN = eS ≫ f)
     (W : N.Opens) (hW : W ≤ eN ⁻¹ᵁ W) (hf : f ⁻¹ᵁ W = ⊤)
@@ -92,19 +87,15 @@ private theorem section_map_eq_of_generic {S N : Scheme.{u}}
 variable {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (n : ℕ+) (u : Pic0.kummerUnits K F n)
 
-open AlgebraicCurves.Geometry.Schemes.Proofs
-open exists_root_fromNormalization_kummer_existsUnique_lift.KummerLift in
-private theorem hasValue_baseScalar (V : M.C.Opens) (a : K) :
-    HasValue V
-      (M.toBase.appLE ⊤ V le_top ((Scheme.ΓSpecIso (.of K)).inv a))
-      (baseToFunctionField M.toBase a) := by
+theorem represents_baseScalar {X : Scheme.{u}} [IsIntegral X] (p : X ⟶ Spec (.of K))
+    (V : X.Opens) (a : K) :
+    Scheme.RepresentsOn (baseToFunctionField p a)
+      (p.appLE ⊤ V le_top ((Scheme.ΓSpecIso (.of K)).inv a)) := by
   intro x hx
-  rw [baseToFunctionField_apply_eq_algebraMap_stalk M.toBase x a]
-  change algebraMap (M.C.presheaf.stalk x) M.C.functionField
-    (M.C.presheaf.germ V x hx
-      (M.C.presheaf.map (homOfLE le_top).op
-        (M.toBase.appTop ((Scheme.ΓSpecIso (.of K)).inv a)))) = _
-  rw [TopCat.Presheaf.germ_res_apply]
+  rw [baseToFunctionField_apply_eq_algebraMap_stalk p x a]
+  exact congrArg (algebraMap (X.presheaf.stalk x) X.functionField)
+    (X.presheaf.germ_res_apply (homOfLE (le_top : V ≤ ⊤)) x hx
+      (p.appTop ((Scheme.ΓSpecIso (.of K)).inv a)))
 
 private theorem genericRootScale_appTop (ζ : rootsOfUnity (n : ℕ) K)
     (a : AdjoinRoot (Polynomial.X ^ (n : ℕ) -
@@ -146,7 +137,6 @@ private theorem genericRootScale_rootSection (ζ : rootsOfUnity (n : ℕ) K)
     AlgHom.commutes, kummerRootScale_root]
   exact (mul_left_comm _ _ _).symm
 
-open exists_root_fromNormalization_kummer_existsUnique_lift.KummerLift in
 /-- The actual root-scaling automorphism multiplies the distinguished local
 root coordinate by the root of unity pulled back from the base field. -/
 theorem kummerNormalizationRootScale_localRoot
@@ -181,41 +171,16 @@ theorem kummerNormalizationRootScale_localRoot
   have hf : f.toNormalization ⁻¹ᵁ W = ⊤ := by
     change f.toNormalization ⁻¹ᵁ (f.fromNormalization ⁻¹ᵁ V) = ⊤
     rw [← Scheme.Hom.comp_preimage, Scheme.Hom.toNormalization_fromNormalization]
-    exact preimage_eq_top (CommRingCat.ofHom (algebraMap M.C.functionField A)) V
+    exact M.C.genericExtensionMorphism_preimage_eq_top A V
   have : IsSchemeTheoreticallyDominant f.toNormalization := ⟨f.ker_toNormalization⟩
   have hs : f.toNormalization.appLE W ⊤ hf.ge T = (Scheme.ΓSpecIso (.of A)).inv ρ :=
     appLE_of_app f.toNormalization W hf T _ hT
-  have hcval : HasValue V c q := hasValue_baseScalar M V ((ζ : Kˣ) : K)
-  have hfV : f ⁻¹ᵁ V = ⊤ :=
-    preimage_eq_top (CommRingCat.ofHom (algebraMap M.C.functionField A)) V
-  have hcapp : f.app V c = (Spec (.of A)).presheaf.map (homOfLE le_top).op
-      ((Scheme.ΓSpecIso (.of A)).inv (algebraMap M.C.functionField A q)) := by
-    have happ := ConcreteCategory.congr_hom
-      (app_eq (CommRingCat.ofHom (algebraMap M.C.functionField A)) V) c
-    change f.app V c = (Spec (.of A)).presheaf.map (homOfLE le_top).op
-      ((Scheme.ΓSpecIso (.of A)).inv
-        (algebraMap M.C.functionField A (M.C.germToFunctionField V c))) at happ
-    exact happ.trans (congrArg (fun r => (Spec (.of A)).presheaf.map (homOfLE le_top).op
-      ((Scheme.ΓSpecIso (.of A)).inv (algebraMap M.C.functionField A r)))
-        hcval.germToFunctionField_eq)
-  have hcgeneric : f.appLE V ⊤ hfV.ge c =
-      (Scheme.ΓSpecIso (.of A)).inv (algebraMap M.C.functionField A q) :=
-    appLE_of_app f V hfV c _ hcapp
-  have hcomp := Scheme.Hom.appLE_comp_appLE f.toNormalization f.fromNormalization
-    V W ⊤ le_rfl hf.ge
-  have hmid {g g' : Spec (.of A) ⟶ M.C} (hgg : g = g')
-      (hg : ⊤ ≤ g ⁻¹ᵁ V) (hg' : ⊤ ≤ g' ⁻¹ᵁ V) :
-      g.appLE V ⊤ hg = g'.appLE V ⊤ hg' := by
-    subst g'
-    rfl
-  have hcomp' : f.fromNormalization.app V ≫ f.toNormalization.appLE W ⊤ hf.ge =
-      f.appLE V ⊤ hfV.ge :=
-    (congrArg (fun m => m ≫ f.toNormalization.appLE W ⊤ hf.ge)
-      f.fromNormalization.app_eq_appLE).trans
-      (hcomp.trans (hmid f.toNormalization_fromNormalization _ _))
+  have hcval : Scheme.RepresentsOn q c := represents_baseScalar M.toBase V ((ζ : Kˣ) : K)
   have hcf : f.toNormalization.appLE W ⊤ hf.ge (f.fromNormalization.app V c) =
       (Scheme.ΓSpecIso (.of A)).inv (algebraMap M.C.functionField A q) :=
-    (ConcreteCategory.congr_hom hcomp' c).trans hcgeneric
+    (f.toNormalization.app_eq_restrict_iff hf.ge _ _).mp
+      (AlgebraicGeometry.Kummer.regular_generic (X := M.C) (n : ℕ)
+        (M.ffEquiv (u.val : F)) hcval)
   apply section_map_eq_of_generic f.toNormalization
     (M.kummerGenericRootScale n u ζ).hom e.hom
     (M.toNormalization_kummerNormalizationRootScale n u ζ) W hW hf T

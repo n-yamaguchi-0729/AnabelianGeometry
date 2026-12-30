@@ -8,23 +8,25 @@ module
 
 public import Nyll.SchemeTheory.Etale.HenselianLocalSection
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.StrictlyHenselianSplitting
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Sections
 
 /-!
-# Étale sections through arbitrary closed field points
+# Étale sections over strictly Henselian local spectra
 
 An arbitrary field-valued point over the closed point of a strictly local
 spectrum extends uniquely to an étale section. The residue-field point lifts
 by Henselianity. Its section is an open immersion; its image contains the
 given field-valued point and determines the section uniquely.
 
-The open-section argument is adapted from
-`SchemeTheory/FiniteEtale/StrictLocalSections.lean` by the same authors.
-Here the closed-point hypothesis removes the need for the étale morphism
-to be finite, and no change of field or algebraization is needed.
+A section of a finite étale cover over a connected scheme extends along
+the same map to the strictly local base by the Stacks splitting theorem.
+The proof of uniqueness uses the open and closed image of a section.
 -/
 
 @[expose] public section
@@ -75,17 +77,9 @@ theorem existsUnique_section_of_closedFieldPoint
     exact h.trans (hj.trans hr.symm)
   obtain ⟨p, hp, hpx⟩ := Scheme.exists_fac_of_etale_of_isSepClosed f r (s default) hx
   obtain ⟨σ, hσ, hresidue⟩ := exists_section_of_henselianLocalRing R f p hp
-  have hσopen : IsOpenImmersion σ := by
-    have : MorphismProperty.HasOfPostcompProperty
-        (@IsOpenImmersion : MorphismProperty Scheme.{u}) @Etale := by
-      apply MorphismProperty.hasOfPostcompProperty_iff_le_diagonal.mpr
-      intro Y Z g hg
-      have : Etale g := hg
-      exact inferInstanceAs
-        (IsOpenImmersion (CategoryTheory.Limits.pullback.diagonal g))
-    have hcomp : IsOpenImmersion (σ ≫ f) := by rw [hσ]; infer_instance
-    exact MorphismProperty.of_postcomp (@IsOpenImmersion : MorphismProperty Scheme.{u})
-      (W' := @Etale) σ f (inferInstance : Etale f) hcomp
+  have : Unramified f :=
+    (unramified_iff_locallyOfFiniteType_and_formallyUnramified f).mpr ⟨inferInstance, inferInstance⟩
+  have : IsOpenImmersion σ := isOpenImmersion_of_isSection f σ hσ
   have hxrange : s default ∈ Set.range σ := by
     refine ⟨IsLocalRing.closedPoint R, ?_⟩
     have h := congrArg
@@ -114,6 +108,39 @@ theorem existsUnique_section_of_closedFieldPoint
       ((IsOpenImmersion.isOpen_range σ).preimage τ.continuous) hclosedPoint
   have hτeq : (𝟙 (Spec (.of R))) ≫ σ = τ :=
     comp_section_eq_of_range_subset f σ hσ (𝟙 _) τ hτ.1 hτrange
+  exact hτeq.symm.trans (Category.id_comp σ)
+
+/-- A section of a finite étale cover over a connected scheme over a strictly
+Henselian local spectrum extends uniquely to the base. -/
+theorem _root_.AlgebraicGeometry.FiniteEtale.existsUnique_section_of_connected_of_strictHenselian
+    (R : Type u) [CommRing R] [HenselianLocalRing R]
+    [IsSepClosed (IsLocalRing.ResidueField R)]
+    {X T : Scheme.{u}} (f : X ⟶ Spec (.of R)) [IsFinite f] [Etale f]
+    [ConnectedSpace T] (j : T ⟶ Spec (.of R)) (s : T ⟶ X) (hs : s ≫ f = j) :
+    ∃! σ : Spec (.of R) ⟶ X, σ ≫ f = 𝟙 _ ∧ j ≫ σ = s := by
+  let Y : FiniteEtaleOver (Spec (.of R)) :=
+    MorphismProperty.Over.mk (P := (finiteEtale : MorphismProperty Scheme.{u})) ⊤ f
+      ⟨inferInstance, inferInstance⟩
+  obtain ⟨σ, hσ, hrestrict⟩ :
+      ∃ σ : Spec (.of R) ⟶ X, σ ≫ f = 𝟙 _ ∧ j ≫ σ = s :=
+    exists_section_of_henselian_of_isSepClosed R Y T j s hs
+  refine ⟨σ, ⟨hσ, hrestrict⟩, ?_⟩
+  intro τ hτ
+  have : Unramified f :=
+    (unramified_iff_locallyOfFiniteType_and_formallyUnramified f).mpr ⟨inferInstance, inferInstance⟩
+  have : IsOpenImmersion σ := isOpenImmersion_of_isSection f σ hσ
+  have hclopen : IsClopen (Set.range σ) := isClopen_range_of_isSection f σ hσ
+  let t : T := Classical.choice inferInstance
+  have ht : j t ∈ τ ⁻¹' Set.range σ :=
+    ⟨j t, congrArg (fun k : T ⟶ X => k t) (hrestrict.trans hτ.2.symm)⟩
+  have hc : IsLocalRing.closedPoint R ∈ τ ⁻¹' Set.range σ :=
+    (IsLocalRing.specializes_closedPoint (j t)).mem_closed
+      (hclopen.1.preimage τ.continuous) ht
+  have hrange : Set.range τ ⊆ Set.range σ := by
+    rintro _ ⟨q, rfl⟩
+    exact (IsLocalRing.specializes_closedPoint q).mem_open
+      (hclopen.2.preimage τ.continuous) hc
+  have hτeq := comp_section_eq_of_range_subset f σ hσ (𝟙 _) τ hτ.1 hrange
   exact hτeq.symm.trans (Category.id_comp σ)
 
 end AlgebraicGeometry.Etale

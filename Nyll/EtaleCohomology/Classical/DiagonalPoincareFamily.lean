@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -92,8 +92,8 @@ whole self-product. -/
 theorem diagonalPicardClassifyingMap_poincareIso :
     Nonempty
       ((h.poincare.pullbackAlong (diagonalPicardClassifyingMap f p hp D h)).L ≅
-        (graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).1.invModule ⊗
-          (diagonalEdgeEffectiveCartierDivisor f p hp).1.module) := by
+        (graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).val.invModule ⊗
+          (diagonalEdgeEffectiveCartierDivisor f p hp).val.module) := by
   obtain ⟨e⟩ := h.classify_spec f (diagonalRigidifiedLineBundle f p hp)
     (diagonalRigidifiedLineBundle_fibrewise f p hp)
   obtain ⟨d⟩ := diagonalTwistModule_iso_middleDivisorBundle f p hp
@@ -107,10 +107,11 @@ theorem diagonalPicardClassifyingMap_fieldPointIso
     (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
     (x : SchemeHomOver t f) :
     Nonempty ((h.poincare.pullbackAlong
-      ⟨x.1 ≫ (diagonalPicardClassifyingMap f p hp D h).1,
+      ⟨x.val ≫ (diagonalPicardClassifyingMap f p hp D h).val,
         (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) (diagonalPicardClassifyingMap f p hp D h).2).trans x.2)⟩).L ≅
-      (RelEffCartierDiv.ofPoint f x.1 x.2).lineBundle ⊗
+          ((congrArg (x.val ≫ ·)
+            (diagonalPicardClassifyingMap f p hp D h).property).trans x.property)⟩).L ≅
+      (RelEffCartierDiv.ofPoint f x.val x.property).lineBundle ⊗
         (RelEffCartierDiv.ofPoint f (t ≫ p)
           ((Category.assoc _ _ _).trans
             ((congrArg (t ≫ ·) hp).trans (Category.comp_id t)))).idealModule) := by
@@ -118,31 +119,31 @@ theorem diagonalPicardClassifyingMap_fieldPointIso
   let ψ := RelPicard.baseChangeSnd f x
   let A := RelPicard.ajFamily (a := f) ⟨p, hp⟩
   let B := productPointSndEffectiveCartierDivisor f p hp
-  let V := (RelEffCartierDiv.ofPoint f x.1 x.2).lineBundle ⊗
+  let V := (RelEffCartierDiv.ofPoint f x.val x.property).lineBundle ⊗
     (RelEffCartierDiv.ofPoint f (t ≫ p)
       ((Category.assoc _ _ _).trans
         ((congrArg (t ≫ ·) hp).trans (Category.comp_id t)))).idealModule
   obtain ⟨eClassify⟩ := diagonalPicardClassifyingMap_poincareIso f p hp D h
   obtain ⟨eMiddle⟩ := diagonalMiddleDivisorBundle_iso_ajFamily f p hp
   obtain ⟨ePoint⟩ := RelPicard.nonempty_ajFamily_pullbackAlong_iso ⟨p, hp⟩ t x
-  have hP : p.ker.IsInvertible := (sectionEffectiveCartierDivisor f p hp).2.isInvertible
-  let c : (Scheme.Modules.pullback (pullback.snd f f)).obj p.ker.module ⟶ B.1.module :=
-    p.ker.pullbackModuleComparison (pullback.snd f f)
+  have hP : p.ker.IsInvertible := (sectionEffectiveCartierDivisor f p hp).property.isInvertible
+  let c : (Scheme.Modules.pullback (pullback.snd f f)).obj p.ker.module ⟶ B.val.module :=
+    Stacks.Divisors.pullbackIdealSheafComapMap (pullback.snd f f) p.ker
   have : IsIso c :=
-    hP.isIso_pullbackModuleComparison (pullback.snd f f) B.2.isInvertible
-  let eB : (Scheme.Modules.pullback (pullback.snd f f)).obj p.ker.module ≅ B.1.module :=
+    hP.isIso_pullbackModuleComparison (pullback.snd f f) B.property.isInvertible
+  let eB : (Scheme.Modules.pullback (pullback.snd f f)).obj p.ker.module ≅ B.val.module :=
     asIso c
   obtain ⟨eField⟩ :=
-    (hP.isInvertible_module.pullback x.1).nonempty_iso_tensorUnit_of_isLocalRing
-  have hψ : ψ ≫ pullback.snd f f = pullback.snd f t ≫ x.1 := by
+    (hP.isInvertible_module.pullback x.val).nonempty_iso_tensorUnit_of_isLocalRing
+  have hψ : ψ ≫ pullback.snd f f = pullback.snd f t ≫ x.val := by
     change RelPicard.baseChangeSnd f x ≫ pullback.snd f f = _
     unfold RelPicard.baseChangeSnd
     exact pullback.lift_snd _ _ _
-  let eUnit : (Scheme.Modules.pullback ψ).obj B.1.module ≅ 𝟙_ (pullback f t).Modules :=
+  let eUnit : (Scheme.Modules.pullback ψ).obj B.val.module ≅ 𝟙_ (pullback f t).Modules :=
     (Scheme.Modules.pullback ψ).mapIso eB.symm ≪≫
       (Scheme.Modules.pullbackComp ψ (pullback.snd f f)).app p.ker.module ≪≫
       (Scheme.Modules.pullbackCongr hψ).app p.ker.module ≪≫
-      ((Scheme.Modules.pullbackComp (pullback.snd f t) x.1).app p.ker.module).symm ≪≫
+      ((Scheme.Modules.pullbackComp (pullback.snd f t) x.val).app p.ker.module).symm ≪≫
       (Scheme.Modules.pullback (pullback.snd f t)).mapIso eField ≪≫
       Scheme.Modules.pullbackTensorUnitObjIso (pullback.snd f t)
   let eComp : (h.poincare.pullbackAlong (RelPicard.postComp aj x)).L ≅
@@ -151,6 +152,6 @@ theorem diagonalPicardClassifyingMap_fieldPointIso
         h.poincare.L ≪≫
       ((Scheme.Modules.pullbackComp ψ (RelPicard.baseChangeSnd f aj)).app h.poincare.L).symm
   exact ⟨eComp ≪≫ (Scheme.Modules.pullback ψ).mapIso (eClassify ≪≫ eMiddle) ≪≫
-    Scheme.Modules.pullbackTensorObjIso ψ A B.1.module ≪≫ (ePoint ⊗ᵢ eUnit) ≪≫ ρ_ V⟩
+    Scheme.Modules.pullbackTensorObjIso ψ A B.val.module ≪≫ (ePoint ⊗ᵢ eUnit) ≪≫ ρ_ V⟩
 
 end EtaleCohomology

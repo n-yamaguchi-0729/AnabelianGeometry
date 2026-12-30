@@ -121,10 +121,8 @@ theorem integralClosure_uniformizerTensorComponent_etale_of_degree_coprime
       (K := K) varpi m
     Algebra.Etale Rn (integralClosure Rn P) := by
   intro Rn P aRP
-  have hIndexDegree : ramificationIndex base target ∣ Module.finrank K L := by
-    have h := isDefectless_of_moduleFinite base target
-    rw [IsDefectless, degree_eq_finrank] at h
-    exact ⟨residueDegree base target, h⟩
+  have hIndexDegree : ramificationIndex base target ∣ Module.finrank K L :=
+    ⟨residueDegree base target, isDefectless_of_moduleFinite base target⟩
   have heCoprime : Nat.Coprime (ramificationIndex base target) p :=
     hdegree.of_dvd_left hIndexDegree
   have heResidueUnit : IsUnit (ramificationIndex base target : base.residueField) :=

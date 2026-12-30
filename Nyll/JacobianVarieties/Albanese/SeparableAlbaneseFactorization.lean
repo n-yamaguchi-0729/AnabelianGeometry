@@ -13,7 +13,7 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representati
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Morphisms.ReducedSmooth
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.SchemeHomOverExtAlgebraicClosurePoint
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
@@ -58,21 +58,21 @@ theorem exists_finite_separable_abelJacobi_factorization
         [LocallyOfFiniteType P.toBase] [IsReduced P.P]
         (h : RepresentsRelSubPic cL εL (algEquivZeroCut cL εL) P),
         ∃ aj : SchemeHomOver cL P.toBase,
-          εL.1 ≫ aj.1 = P.zeroSection ∧
+          εL.val ≫ aj.val = P.zeroSection ∧
           (∀ (F : Type u) [Field F]
             (s : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of L))
             (x : SchemeHomOver s cL),
             Nonempty ((h.poincare.pullbackAlong
-              ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-                ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-              (RelEffCartierDiv.ofPoint cL x.1 x.2).lineBundle ⊗
-                (RelEffCartierDiv.ofPoint cL (s ≫ εL.1)
+              ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+                ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+              (RelEffCartierDiv.ofPoint cL x.val x.property).lineBundle ⊗
+                (RelEffCartierDiv.ofPoint cL (s ≫ εL.val)
                   ((Category.assoc _ _ _).trans
-                    ((congrArg (s ≫ ·) εL.2).trans (Category.comp_id s)))).idealModule)) ∧
+                    ((congrArg (s ≫ ·) εL.property).trans (Category.comp_id s)))).idealModule)) ∧
           ∀ (B : Scheme.{u}) (b : B ⟶ Spec (CommRingCat.of L)) [Smooth b] [IsProper b]
             [GeometricallyIntegral b] (G : RelativeGroupLaw L b) (q : SchemeHomOver cL b),
             NeronModelInfra.schemeHomOverComp εL q = G.one (𝟙 _) →
-              ∃ ψ : SchemeHomOver P.toBase b, aj.1 ≫ ψ.1 = q.1 := by
+              ∃ ψ : SchemeHomOver P.toBase b, aj.val ≫ ψ.val = q.val := by
   obtain ⟨L, hL, hKL, hfin, hsep, hglue⟩ := exists_finite_separable_divisorSum_glue K c ε
   refine ⟨L, hL, hKL, hfin, hsep, ?_⟩
   intro cL εL P _ _ h
@@ -82,20 +82,20 @@ theorem exists_finite_separable_abelJacobi_factorization
   obtain ⟨r, hr, Y, y, U, hU, σ, hσ, sum, ψ, hI, hsum, hfield, _⟩ :=
     hglue P h B b G q
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hr)
-  have : IsReduced (pullback c (specMap K L)) := isReduced_of_smooth_of_field cL
+  have : IsReduced (pullback c (specMap K L)) := isReduced_of_smooth_of_isAffine cL
   refine ⟨ψ, ?_⟩
   let s : Spec (CommRingCat.of (AlgebraicClosure L)) ⟶ Spec (CommRingCat.of L) :=
     specMap L (AlgebraicClosure L)
   apply geometricHomExt (R := L) (L := AlgebraicClosure L)
-    (algebraMap L (AlgebraicClosure L)).injective cL b (aj.1 ≫ ψ.1) q.1
-    (by rw [Category.assoc, ψ.2, aj.2]) q.2
+    (algebraMap L (AlgebraicClosure L)).injective cL b (aj.val ≫ ψ.val) q.val
+    (by rw [Category.assoc, ψ.property, aj.property]) q.property
   intro x hx
   let z : SchemeHomOver s cL := ⟨x, hx⟩
   obtain ⟨D, hD, ⟨eD⟩⟩ :=
     exists_padded_divisor_twist_iso_of_fieldMap cL εL (AlgebraicClosure L) s z n
   obtain ⟨eaj⟩ := hclass (AlgebraicClosure L) s z
   have hp := hfield (AlgebraicClosure L) s D
-    ⟨x ≫ aj.1, by rw [Category.assoc, aj.2, hx]⟩ ⟨eD ≪≫ eaj.symm⟩
+    ⟨x ≫ aj.val, by rw [Category.assoc, aj.property, hx]⟩ ⟨eD ≪≫ eaj.symm⟩
   rw [Category.assoc] at hp
   exact hp.trans (padded_divisor_sum_of_fieldMap cL εL (AlgebraicClosure L) s z n
     hU σ hσ hI G q hq sum hsum D hD)

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,12 +7,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.KrullDimension.Polynomial
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionTopologicalKrullDimPreimageSingletonEq
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothSmoothOfRelativeDimension
-public import Nyll.SchemeTheory.RingTheory.Dimension.IdealHeightAddKrullDimensionQuotientEqKrullDimension
+public import Nyll.SchemeTheory.Morphisms.SmoothDimensionCharts
 public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothQuadraticPolynomialCover
+import Mathlib.RingTheory.KrullDimension.Field
+import StacksFrontier.RingTheory.KrullDimension.IntegralExtension
 
 /-! # The smooth affine scheme of a Weierstrass equation -/
 
@@ -96,15 +98,11 @@ theorem smooth_affineSchemeToBase (W : WeierstrassCurve K) [W.IsElliptic]
     RingHom.smooth_algebraMap]
   exact hSmooth
 
-open AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs in
 private theorem ringKrullDim_coordinateRing (W : WeierstrassCurve K) :
     ringKrullDim W.toAffine.CoordinateRing = 1 := by
   let : Module.Finite K[X] W.toAffine.CoordinateRing :=
     Module.Finite.of_basis (Affine.CoordinateRing.basis W.toAffine)
-  open Ideal_height_add_ringKrullDim_quotient_eq_ringKrullDim_of_finiteType.P2mDimFormula in
-  have hd := ringKrullDim_eq_of_isIntegral_of_injective
-      (R := K[X]) (S := W.toAffine.CoordinateRing)
-      (FaithfulSMul.algebraMap_injective K[X] W.toAffine.CoordinateRing)
+  have hd := Algebra.IsIntegral.ringKrullDim_eq (K[X]) W.toAffine.CoordinateRing
   rw [← hd, Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field, zero_add]
 
 /-- The affine Weierstrass scheme is smooth of relative dimension one. -/

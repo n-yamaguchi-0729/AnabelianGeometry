@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,7 +53,8 @@ theorem exists_alignedGeometricAbelianComparisonModulus
     let y := V.genericExtensionMorphism Ω₂
     let p := arithmeticFundamentalGroupHom k K f (x ≫ pullback.snd b f)
     let q := arithmeticFundamentalGroupHom k K g (y ≫ pullback.snd b g)
-    (3 ≤ Nat.card ((Set.range (coefficientModelMap b c j))ᶜ : Set ↥(pullback b c : Scheme))) →
+    (2 < 2 * SmoothProperCurve.geometricGenus k c +
+      Nat.card ((Set.range (coefficientModelMap b c j))ᶜ : Set ↥(pullback b c : Scheme))) →
     ∀ (sigma : Set ℕ) (E : ArithmeticQuotient sigma p.ker ≃ₜ* ArithmeticQuotient sigma q.ker)
       (hE : ∀ z, arithmeticProjection sigma q (E z) = arithmeticProjection sigma p z),
     ∀ m : ℕ, 0 < m →
@@ -67,12 +68,12 @@ theorem exists_alignedGeometricAbelianComparisonModulus
             e (geometricAbelianEquivOfMixed k K f g x y sigma E hE a)) →
           ∀ a, geometricAbelianMap x y I.hom t a =
             geometricAbelianEquivOfMixed k K f g x y sigma E hE a := by
-  intro f g b U V hU hV Ω₁ Ω₂ m₁ m₂ hAlg₁ hAlg₂ x y p q hCard sigma E hE m hm
+  intro f g b U V hU hV Ω₁ Ω₂ m₁ m₂ hAlg₁ hAlg₂ x y p q hHyper sigma E hE m hm
   let : QuasiCompact f := quasiCompact_of_compactSpace f
   let : QuasiCompact g := quasiCompact_of_compactSpace g
   let : CompactSpace U := inferInstanceAs (CompactSpace (pullback b f : Scheme))
   let : CompactSpace V := inferInstanceAs (CompactSpace (pullback b g : Scheme))
-  exact exists_geometricOpenCurveIso_comparisonModulus c d j i b hCard x y
+  exact exists_geometricOpenCurveIso_comparisonModulus c d j i b hHyper x y
     (fun a ↦ geometricAbelianEquivOfMixed k K f g x y sigma E hE a) m hm
 
 end AnabelianGeometry.ArithmeticIsomorphisms

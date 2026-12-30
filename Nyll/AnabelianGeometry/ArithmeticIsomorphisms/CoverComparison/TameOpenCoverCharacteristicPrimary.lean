@@ -1,13 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RelativePrimaryCharacterDescent
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TameCoverProperKernelAtPoint
+public import Nyll.EtaleFundamentalGroups.Tame.RelativePrimaryCharacterDescent
+public import Nyll.EtaleFundamentalGroups.Tame.TameCoverProperKernelAtPoint
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TameMixedInertiaArithmeticIndices
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildGeometricCharacters
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.AbelianActions.TameAbelianProPComparison
@@ -22,8 +22,6 @@ open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry Algebraic
 open AlgebraicGeometry.FiniteEtale ProCGroups ProCGroups.ProC ProCGroups.Abelian
 
 namespace EtaleFundamentalGroups.Tame
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F E : Type} [Field K] [IsAlgClosed K] [Field F] [Field E] [Algebra K F] [Algebra K E]
     (M : CurveModel K F) (N : CurveModel K E)
@@ -50,7 +48,7 @@ theorem exists_tameOpenCoverCharacteristicPrimaryEquiv
     (hkBoundary : ∀ z : N.C, z ∉ Set.range k ↔ d z ∉ Set.range j)
     (p : ℕ) [Fact p.Prime] [CharP K p] :
     let q := (ContinuousMonoidHom.restrictPreimage f H.toSubgroup).comp
-      (e : π₁ᵉᵗ(y) →ₜ* H.toSubgroup.comap (ContinuousMonoidHom.toMonoidHom f))
+      (ContinuousMonoidHom.ofClass e)
     ∃ A : AbelianProPQuotient p H.toSubgroup ≃ₜ* AbelianProPQuotient p (π₁ᵉᵗ(y ≫ k)),
       ∀ g : π₁ᵉᵗ(y), A (AbelianProPQuotient.mk p H.toSubgroup (q g)) =
         AbelianProPQuotient.mk p (π₁ᵉᵗ(y ≫ k)) (fundamentalGroupHom k y g) := by
@@ -84,10 +82,8 @@ theorem exists_tameOpenCoverCharacteristicPrimaryEquiv
   have : IsLocallyNoetherian N.C := LocallyOfFiniteType.isLocallyNoetherian N.toBase
   have : IsNormalIntegral N.C := by
     have : Smooth N.toBase := SmoothOfRelativeDimension.smooth 1 N.toBase
-    have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-      IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
     exact IsNormalIntegral.of_stalks N.C
-      (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk N.toBase z).2)
+      (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field N.toBase z).2)
   have hm : Function.Surjective m := fundamentalGroupHom_surjective_of_isOpenImmersion k y
   have hbSurj : Function.Surjective b := by
     intro a
@@ -100,16 +96,16 @@ theorem exists_tameOpenCoverCharacteristicPrimaryEquiv
     let D := AbelianProPQuotient p H.toSubgroup
     let hD := AbelianProPQuotient.hasOpenNormalBasisInClass p H.toSubgroup
     obtain ⟨V, hV⟩ := hD.exists_openNormalSubgroupInClass_not_mem hne
-    let T := D ⧸ (V.1 : Subgroup D)
-    let : Finite T := V.2.1
-    let χ : H.toSubgroup →ₜ* T := V.1.quotientProj.comp (AbelianProPQuotient.mk p H.toSubgroup)
+    let T := D ⧸ (V.val : Subgroup D)
+    let : Finite T := V.property.1
+    let χ : H.toSubgroup →ₜ* T := V.val.quotientProj.comp (AbelianProPQuotient.mk p H.toSubgroup)
     obtain ⟨ψ, hψ⟩ := exists_relative_primary_character_descent
-      M N j H.toSubgroup B y hy e he d hd hdSurj k hk hkBoundary p V.2.2 χ
+      M N j H.toSubgroup B y hy e he d hd hdSurj k hk hkBoundary p V.property.2 χ
     obtain ⟨g, rfl⟩ := hq a
     have hzero : m g = 1 := (hbg g).symm.trans ha
     have hval : ψ (m g) = χ (q g) := DFunLike.congr_fun hψ g
     have hχ : χ (q g) = 1 := hval.symm.trans ((congrArg ψ hzero).trans (map_one ψ))
-    exact hV ((OpenNormalSubgroup.mem_ker_quotientProj (U := V.1)).mp hχ)
+    exact hV ((OpenNormalSubgroup.mem_ker_quotientProj (U := V.val)).mp hχ)
   let A := AbelianProPQuotient.equivOfSurjectiveKernelLe p b hbSurj hker
   refine ⟨A, fun g => ?_⟩
   change AbelianProPQuotient.mk p _ (b (q g)) = AbelianProPQuotient.mk p _ (m g)

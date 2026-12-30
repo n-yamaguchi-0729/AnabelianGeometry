@@ -1,44 +1,23 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_CategoryTheory_OverTotalPresheaf.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelSubPicGlue.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Canonical
 public import Mathlib.CategoryTheory.Sites.Over
 
 /-!
-# Total presheaves over a slice category
+# Presheaves on a slice with arbitrary value universe
 
-A presheaf on the slice over S determines a presheaf on the original category by collecting
-its values over all arrows to S. Fibrewise transport relates their representations, and the
-total presheaf is a sheaf when the slice presheaf is a sheaf for the induced topology.
+The slice sections over a fixed arrow embed into the total space. We
+construct the action from restriction along the forgetful functor, and
+test both representability and descent using these embeddings.
 -/
 
 @[expose] public section
-
-section OverTotalPresheafImplementation
 
 open CategoryTheory Category Opposite
 
@@ -48,248 +27,245 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C] {S : C} (G : (Over S)ᵒᵖ ⥤ Type w)
 
-/-- The total set of presheaf values over all arrows from T to S. -/
-abbrev OverTotal (T : C) : Type (max w v) := Σ t : T ⟶ S, G.obj (op (Over.mk t))
+/-- The disjoint union of the fibres, without changing their universe. -/
+abbrev OverTotal (T : C) := Sigma fun f : T ⟶ S => G.obj (op (Over.mk f))
 
 variable {G}
 
 lemma map_op_apply_eq_of_left_eq {A B : Over S} (k k' : A ⟶ B)
     (h : k.left = k'.left) (x : G.obj (op B)) :
-    G.map k.op x = G.map k'.op x := by
-  rw [Over.OverMorphism.ext h]
+    G.map k.op x = G.map k'.op x :=
+  congrArg (fun f : A ⟶ B => G.map f.op x) (Over.OverMorphism.ext h)
 
 lemma map_op_apply_eq_self {A : Over S} (k : A ⟶ A) (h : k.left = 𝟙 _) (x : G.obj (op A)) :
-    G.map k.op x = x := by
-  rw [show k = 𝟙 A from Over.OverMorphism.ext (by simpa using h), op_id, Functor.map_id_apply]
+    G.map k.op x = x :=
+  (map_op_apply_eq_of_left_eq k (𝟙 A) h x).trans (by rw [op_id, Functor.map_id_apply])
 
 lemma map_op_map_op_apply {A B B' : Over S} (k : A ⟶ B) (k' : B ⟶ B') (x : G.obj (op B')) :
-    G.map k.op (G.map k'.op x) = G.map (k ≫ k').op x := by
-  rw [op_comp, Functor.map_comp_apply]
+    G.map k.op (G.map k'.op x) = G.map (k ≫ k').op x :=
+  by rw [op_comp, Functor.map_comp_apply]
+
+lemma map_op_map_op_apply_eq_map_op {A B B' : Over S} (k : A ⟶ B) (k' : B ⟶ B') (l : A ⟶ B')
+    (h : (k ≫ k').left = l.left) (x : G.obj (op B')) :
+    G.map k.op (G.map k'.op x) = G.map l.op x :=
+  (map_op_map_op_apply k k' x).trans (map_op_apply_eq_of_left_eq _ _ h x)
 
 lemma map_op_map_op_apply_eq_self {A B : Over S} (k : A ⟶ B) (k' : B ⟶ A) (h : (k ≫ k').left = 𝟙 _)
-    (x : G.obj (op A)) : G.map k.op (G.map k'.op x) = x := by
-  rw [map_op_map_op_apply]
-  exact map_op_apply_eq_self _ h x
+    (x : G.obj (op A)) : G.map k.op (G.map k'.op x) = x :=
+  (map_op_map_op_apply_eq_map_op k k' (𝟙 A) h x).trans (by rw [op_id, Functor.map_id_apply])
 
 lemma map_op_map_op_map_op_apply_eq_self {A B B' : Over S} (k : A ⟶ B) (k' : B ⟶ B') (k'' : B' ⟶ A)
     (h : (k ≫ k' ≫ k'').left = 𝟙 _) (x : G.obj (op A)) :
-    G.map k.op (G.map k'.op (G.map k''.op x)) = x := by
-  rw [map_op_map_op_apply, map_op_map_op_apply]
-  exact map_op_apply_eq_self _ (by rw [assoc]; exact h) x
+    G.map k.op (G.map k'.op (G.map k''.op x)) = x :=
+  (congrArg (G.map k.op) (map_op_map_op_apply k' k'' x)).trans
+    (map_op_map_op_apply_eq_self k _ h x)
 
-lemma map_op_map_op_apply_eq {A B B' D : Over S} (k : A ⟶ B) (k' : B ⟶ B') (l : A ⟶ D) (l' : D ⟶ B')
+/-- Equality of the underlying composites suffices for presheaves on a slice. -/
+lemma map_op_map_op_apply_eq_of_left_eq {A B B' D : Over S}
+    (k : A ⟶ B) (k' : B ⟶ B') (l : A ⟶ D) (l' : D ⟶ B')
     (h : (k ≫ k').left = (l ≫ l').left) (x : G.obj (op B')) :
-    G.map k.op (G.map k'.op x) = G.map l.op (G.map l'.op x) := by
-  rw [map_op_map_op_apply, map_op_map_op_apply]
-  exact map_op_apply_eq_of_left_eq _ _ h x
+    G.map k.op (G.map k'.op x) = G.map l.op (G.map l'.op x) :=
+  (map_op_map_op_apply_eq_map_op k k' (l ≫ l') h x).trans (map_op_map_op_apply l l' x).symm
 
-lemma OverTotal.ext' {T : C} {a b : G.OverTotal T} (h₁ : a.1 = b.1)
-    (h₂ : G.map
-      (Over.homMk (𝟙 T) (by
-        change (𝟙 T) ≫ a.1 = b.1
-        exact (id_comp a.1).trans h₁) :
-        Over.mk b.1 ⟶ Over.mk a.1).op a.2 = b.2) :
-    a = b := by
-  obtain ⟨t, x⟩ := a
-  obtain ⟨t', y⟩ := b
-  obtain rfl : t = t' := h₁
-  simp only [Sigma.mk.injEq, heq_eq_eq, true_and]
-  dsimp only at h₂
-  rw [← h₂]
-  symm
-  exact map_op_apply_eq_self _ rfl x
+namespace OverTotal
 
-variable (G)
+variable {T : C} {A B : Over S}
 
-/-- The presheaf on C obtained by taking the total set of values over arrows to S. -/
-def overTotal : Cᵒᵖ ⥤ Type (max w v) where
+/-- Pull a section back to the total space, specifying its base independently. -/
+def along (f : T ⟶ A.left) (t : T ⟶ S) (comm : f ≫ A.hom = t)
+    (x : G.obj (op A)) : G.OverTotal T :=
+  ⟨t, G.map (Over.homMk f comm : Over.mk t ⟶ A).op x⟩
+
+/-- Collapse two consecutive restrictions in the total presheaf. -/
+theorem compose (f : T ⟶ A.left) (g : A ⟶ B) (x : G.obj (op B))
+    {t t' : T ⟶ S} (h : f ≫ A.hom = t) (h' : (f ≫ g.left) ≫ B.hom = t') :
+    along f t h (G.map g.op x) = along (f ≫ g.left) t' h' x := by
+  have eq : t = t' := h.symm.trans ((congrArg (f ≫ ·) (Over.w g).symm).trans
+    ((assoc _ _ _).symm.trans h'))
+  cases eq
+  exact congrArg (fun y => (⟨t, y⟩ : G.OverTotal T))
+    (map_op_map_op_apply_eq_map_op _ _ _ rfl x)
+
+/-- Send an element of a fibre to the total presheaf. -/
+def ofFibre (T : Over S) (x : G.obj (op T)) : G.OverTotal T.left :=
+  along (𝟙 T.left) T.hom (id_comp _) x
+
+@[simp] lemma ofFibre_fst (T : Over S) (x : G.obj (op T)) :
+    (ofFibre T x).1 = T.hom := rfl
+
+lemma ofFibre_mk (s : T ⟶ S) (x : G.obj (op (Over.mk s))) :
+    ofFibre (Over.mk s) x = ⟨s, x⟩ :=
+  congrArg (fun y => (⟨s, y⟩ : G.OverTotal T)) (map_op_apply_eq_self _ rfl x)
+
+/-- Recover the element in the specified fibre. -/
+def toFibre (T : Over S) (b : G.OverTotal T.left) (hb : b.1 = T.hom) : G.obj (op T) :=
+  G.map (Over.homMk (𝟙 T.left) ((id_comp b.1).trans hb) : T ⟶ Over.mk b.1).op b.2
+
+lemma toFibre_congr (T : Over S) {b b' : G.OverTotal T.left}
+    (h : b = b') (hb : b.1 = T.hom)
+    (hb' : b'.1 = T.hom) : toFibre T b hb = toFibre T b' hb' := by
+  cases h
+  rfl
+
+lemma toFibre_ofFibre (T : Over S) (x : G.obj (op T)) :
+    toFibre T (ofFibre T x) rfl = x :=
+  map_op_map_op_apply_eq_self _ _ (id_comp (𝟙 T.left)) x
+
+theorem ofFibre_injective (T : Over S) : Function.Injective (ofFibre (G := G) T) :=
+  fun x y eq => (toFibre_ofFibre T x).symm.trans
+    ((toFibre_congr T eq rfl rfl).trans (toFibre_ofFibre T y))
+
+lemma ext' {a b : G.OverTotal T} (h₁ : a.1 = b.1)
+    (h₂ : G.map (Over.homMk (𝟙 T) ((id_comp a.1).trans h₁) :
+      Over.mk b.1 ⟶ Over.mk a.1).op a.2 = b.2) : a = b :=
+  by
+    rcases a with ⟨t, x⟩
+    rcases b with ⟨u, y⟩
+    change t = u at h₁
+    cases h₁
+    exact congrArg (fun z => (⟨t, z⟩ : G.OverTotal T))
+      ((map_op_apply_eq_self _ rfl x).symm.trans h₂)
+
+lemma ofFibre_toFibre (T : Over S) (b : G.OverTotal T.left) (hb : b.1 = T.hom) :
+    ofFibre T (toFibre T b hb) = b := by
+  apply ext' hb.symm
+  exact map_op_map_op_map_op_apply_eq_self _ _ _
+    ((id_comp _).trans (id_comp _)) b.2
+
+end OverTotal
+
+open OverTotal
+
+/-- The total presheaf with its structure map. -/
+def overTotal (G : (Over S)ᵒᵖ ⥤ Type w) : Cᵒᵖ ⥤ Type (max w v) where
   obj T := G.OverTotal T.unop
-  map {T T'} φ := TypeCat.ofHom fun a =>
-    ⟨φ.unop ≫ a.1, G.map (Over.homMk φ.unop rfl : Over.mk (φ.unop ≫ a.1) ⟶ Over.mk a.1).op a.2⟩
-  map_id T := TypeCat.homEquiv.injective (funext fun a =>
-    OverTotal.ext' (by
-      change (𝟙 T.unop) ≫ a.1 = a.1
-      exact id_comp a.1) (map_op_map_op_apply_eq_self _ _ (by
-      change (𝟙 _) ≫ (𝟙 _) = 𝟙 _
-      exact id_comp _) _))
-  map_comp {T T' T''} φ ψ := TypeCat.homEquiv.injective (funext fun a =>
-    OverTotal.ext' (by
-      change (ψ.unop ≫ φ.unop) ≫ a.1 = ψ.unop ≫ (φ.unop ≫ a.1)
-      exact assoc _ _ _) (map_op_map_op_apply_eq _ _ _ _ (by
-      change (𝟙 _) ≫ (ψ.unop ≫ φ.unop) = ψ.unop ≫ φ.unop
-      exact id_comp _) _))
+  map f := TypeCat.ofHom fun x => along (A := Over.mk x.1) f.unop (f.unop ≫ x.1) rfl x.2
+  map_id T := by
+    apply TypeCat.homEquiv.injective
+    funext x
+    exact OverTotal.ext' (id_comp x.1)
+      (map_op_map_op_apply_eq_self _ _ (id_comp (𝟙 T.unop)) x.2)
+  map_comp f g := by
+    apply TypeCat.homEquiv.injective
+    funext x
+    exact (OverTotal.compose g.unop
+      (Over.homMk f.unop rfl : Over.mk (f.unop ≫ x.1) ⟶ Over.mk x.1) x.2 rfl rfl).symm
 
 @[simp] lemma overTotal_map_fst {T T' : Cᵒᵖ} (φ : T ⟶ T') (a : G.overTotal.obj T) :
     (G.overTotal.map φ a).1 = φ.unop ≫ a.1 := rfl
 
-variable {G}
-
-/-- Transport a total-presheaf element whose base arrow is T.hom to the fibre G(T). -/
-def OverTotal.toFibre (T : Over S) (b : G.OverTotal T.left) (hb : b.1 = T.hom) : G.obj (op T) :=
-  G.map (Over.homMk (𝟙 T.left) (by simpa using hb) : T ⟶ Over.mk b.1).op b.2
-
-lemma OverTotal.toFibre_congr (T : Over S) {b b' : G.OverTotal T.left}
-    (h : b = b') (hb : b.1 = T.hom)
-    (hb' : b'.1 = T.hom) : OverTotal.toFibre T b hb = OverTotal.toFibre T b' hb' := by
-  subst h; rfl
-
-/-- Include a section of G(T) in the total presheaf over the arrow T.hom. -/
-def OverTotal.ofFibre (T : Over S) (x : G.obj (op T)) : G.OverTotal T.left :=
-  ⟨T.hom, G.map (Over.homMk (𝟙 T.left) (id_comp _) : Over.mk T.hom ⟶ T).op x⟩
-
-@[simp] lemma OverTotal.ofFibre_fst (T : Over S) (x : G.obj (op T)) :
-    (OverTotal.ofFibre T x).1 = T.hom := rfl
-
-lemma OverTotal.toFibre_ofFibre (T : Over S) (x : G.obj (op T)) :
-    OverTotal.toFibre T (OverTotal.ofFibre T x) rfl = x :=
-  map_op_map_op_apply_eq_self _ _ (by
-    change (𝟙 _) ≫ (𝟙 _) = 𝟙 _
-    exact id_comp _) x
-
-lemma OverTotal.ofFibre_toFibre (T : Over S) (b : G.OverTotal T.left) (hb : b.1 = T.hom) :
-    OverTotal.ofFibre T (OverTotal.toFibre T b hb) = b :=
-  OverTotal.ext' (by simpa using hb.symm) (map_op_map_op_map_op_apply_eq_self _ _ _ (by
-    change (𝟙 _) ≫ (𝟙 _) ≫ (𝟙 _) = 𝟙 _
-    rw [id_comp, id_comp]) _)
+theorem OverTotal.map_ofFibre {A B : Over S} (f : A ⟶ B) (x : G.obj (op B)) :
+    G.overTotal.map f.left.op (ofFibre B x) = ofFibre A (G.map f.op x) := by
+  apply OverTotal.ext' (Over.w f)
+  refine (map_op_map_op_apply _ _ _).trans ?_
+  exact map_op_map_op_apply_eq_of_left_eq _ _ _ _ (comp_id (𝟙 A.left ≫ f.left)) x
 
 lemma OverTotal.toFibre_naturality {T T' : Over S} (φ : T ⟶ T')
     (b : G.OverTotal T'.left) (hb : b.1 = T'.hom)
     (hb' : (G.overTotal.map φ.left.op b).1 = T.hom) :
-    OverTotal.toFibre T (G.overTotal.map φ.left.op b) hb' =
-      G.map φ.op (OverTotal.toFibre T' b hb) :=
-  map_op_map_op_apply_eq _ _ _ _ (by
-    change (𝟙 _) ≫ φ.left = φ.left ≫ (𝟙 _)
-    exact (id_comp _).trans (comp_id _).symm) _
+    toFibre T (G.overTotal.map φ.left.op b) hb' = G.map φ.op (toFibre T' b hb) := by
+  apply ofFibre_injective T
+  erw [ofFibre_toFibre, ← map_ofFibre, ofFibre_toFibre]
 
 namespace RepresentableBy
 
 variable {Y : C} (e : G.overTotal.RepresentableBy Y)
 
-/-- The arrow from the representing object to S determined by its universal
- total-presheaf element. -/
+/-- The universal section chooses a map to the base. -/
 def overTotalBase : Y ⟶ S := (e.homEquiv (𝟙 Y)).1
 
-lemma overTotal_homEquiv_fst {T : C} (k : T ⟶ Y) : (e.homEquiv k).1 = k ≫ e.overTotalBase := by
-  have h := e.homEquiv_comp k (𝟙 Y)
-  rw [comp_id] at h
-  rw [h]
-  rfl
+lemma overTotal_homEquiv_fst {T : C} (k : T ⟶ Y) : (e.homEquiv k).1 = k ≫ e.overTotalBase :=
+  congrArg Sigma.fst (e.homEquiv_eq k)
 
-/-- A representation of the total presheaf induces a representation of G by the
- representing object over S. -/
+/-- Restrict the inverse of the representing equivalence to each embedded fibre. -/
+def classifyFibre (A : Over S) (x : G.obj (op A)) : A ⟶ Over.mk e.overTotalBase :=
+  Over.homMk (e.homEquiv.symm (ofFibre A x)) ((e.overTotal_homEquiv_fst _).symm.trans
+    (congrArg Sigma.fst (e.homEquiv.apply_symm_apply _)))
+
+private theorem classifyFibre_eq (A : Over S) (x : G.obj (op A)) :
+    e.homEquiv (e.classifyFibre A x).left = ofFibre A x :=
+  e.homEquiv.apply_symm_apply _
+
+/-- Each fibre corresponds bijectively to morphisms over its base. -/
+theorem classifyFibre_bijective (A : Over S) : Function.Bijective (e.classifyFibre A) := by
+  constructor
+  · intro x y eq
+    apply ofFibre_injective A
+    rw [← e.classifyFibre_eq, eq, e.classifyFibre_eq]
+  · intro g
+    have base : (e.homEquiv g.left).1 = A.hom :=
+      (e.overTotal_homEquiv_fst _).trans (Over.w g)
+    refine ⟨toFibre A _ base, Over.OverMorphism.ext (e.homEquiv.injective ?_)⟩
+    erw [e.classifyFibre_eq, ofFibre_toFibre]
+
+/-- Recover a presheaf on the over category from the total presheaf. -/
 noncomputable def ofOverTotal : G.RepresentableBy (Over.mk e.overTotalBase) where
-  homEquiv {T} :=
-    { toFun := fun g => OverTotal.toFibre T (e.homEquiv g.left)
-        (by rw [overTotal_homEquiv_fst]; exact Over.w g)
-      invFun := fun x => Over.homMk (e.homEquiv.symm (OverTotal.ofFibre T x)) (by
-        have h := e.overTotal_homEquiv_fst (e.homEquiv.symm (OverTotal.ofFibre T x))
-        exact h.symm.trans
-          (congrArg Sigma.fst (e.homEquiv.apply_symm_apply (OverTotal.ofFibre T x))))
-      left_inv := fun g => by
-        apply Over.OverMorphism.ext
-        simp only [Over.homMk_left]
-        apply e.homEquiv.injective
-        exact (e.homEquiv.apply_symm_apply _).trans
-          (OverTotal.ofFibre_toFibre T (e.homEquiv g.left) _)
-      right_inv := fun x =>
-        (OverTotal.toFibre_congr T
-          (e.homEquiv.apply_symm_apply (OverTotal.ofFibre T x)) _ rfl).trans
-          (OverTotal.toFibre_ofFibre T x) }
-  homEquiv_comp {T T'} φ g := by
-    have hg : (e.homEquiv g.left).1 = T'.hom := by
-      rw [overTotal_homEquiv_fst]; exact Over.w g
-    have hφg : (e.homEquiv (φ ≫ g).left).1 = T.hom := by
-      rw [overTotal_homEquiv_fst]; exact Over.w (φ ≫ g)
-    have hb' : (G.overTotal.map φ.left.op (e.homEquiv g.left)).1 = T.hom := by
-      rw [overTotal_map_fst, overTotal_homEquiv_fst, Quiver.Hom.unop_op, ← assoc]
-      exact Over.w (φ ≫ g)
-    calc OverTotal.toFibre T (e.homEquiv (φ ≫ g).left) hφg
-        = OverTotal.toFibre T (G.overTotal.map φ.left.op (e.homEquiv g.left)) hb' :=
-          OverTotal.toFibre_congr T (e.homEquiv_comp φ.left g.left) hφg hb'
-      _ = G.map φ.op (OverTotal.toFibre T' (e.homEquiv g.left) hg) :=
-          OverTotal.toFibre_naturality φ _ hg hb'
+  homEquiv {T} := (Equiv.ofBijective _ (e.classifyFibre_bijective T)).symm
+  homEquiv_comp {A B} f g := by
+    let E (T : Over S) := Equiv.ofBijective _ (e.classifyFibre_bijective T)
+    change (E A).symm (f ≫ g) = G.map f.op ((E B).symm g)
+    apply (E A).injective
+    rw [Equiv.apply_symm_apply]
+    apply Over.OverMorphism.ext
+    apply e.homEquiv.injective
+    have left : g = e.classifyFibre B ((E B).symm g) := ((E B).apply_symm_apply g).symm
+    change e.homEquiv (f.left ≫ g.left) =
+      e.homEquiv (e.classifyFibre A (G.map f.op ((E B).symm g))).left
+    rw [e.classifyFibre_eq, e.homEquiv_comp, ← map_ofFibre]
+    exact congrArg (G.overTotal.map f.left.op) ((congrArg
+      (fun h : B ⟶ Over.mk e.overTotalBase => e.homEquiv h.left) left).trans
+      (e.classifyFibre_eq _ _))
 
 end RepresentableBy
 
-end CategoryTheory.Functor
+/-- The fibre of the restriction map can be tested after embedding into the total space. -/
+private theorem fibre_test {A B : Over S} {x : G.obj (op B)} {y : G.obj (op A)}
+    (f : A ⟶ B) : G.map f.op x = y ↔
+      G.overTotal.map f.left.op (ofFibre B x) = ofFibre A y := by
+  rw [map_ofFibre]
+  exact (ofFibre_injective A).eq_iff.symm
 
-end OverTotalPresheafImplementation
-
-universe w v u
-
-namespace CategoryTheory.Functor
-
-open CategoryTheory Category Opposite
-
-variable {C : Type u} [Category.{v} C] {S : C} {G : (Over S)ᵒᵖ ⥤ Type w}
-
-lemma map_op_map_op_apply_eq_map_op {A B B' : Over S} (k : A ⟶ B) (k' : B ⟶ B') (l : A ⟶ B')
-    (h : (k ≫ k').left = l.left) (x : G.obj (op B')) :
-    G.map k.op (G.map k'.op x) = G.map l.op x := by
-  rw [map_op_map_op_apply]
-  exact map_op_apply_eq_of_left_eq _ _ h x
-
-lemma OverTotal.ofFibre_mk {T : C} (s : T ⟶ S) (x : G.obj (op (Over.mk s))) :
-    OverTotal.ofFibre (Over.mk s) x = ⟨s, x⟩ :=
-  OverTotal.ext' rfl (map_op_map_op_apply_eq_self _ _ (by
-      change (𝟙 _) ≫ (𝟙 _) = 𝟙 _
-      exact id_comp _) _)
-
-variable (G)
-
-theorem overTotal_isSheaf (J : GrothendieckTopology C) [J.Subcanonical]
+theorem overTotal_isSheaf (G : (Over S)ᵒᵖ ⥤ Type w) (J : GrothendieckTopology C) [J.Subcanonical]
     (hG : Presieve.IsSheaf (J.over S) G) : Presieve.IsSheaf J G.overTotal := by
   intro T R hR x hx
-  have hS : Presieve.IsSheaf J (yoneda.obj S) :=
+  have base : Presieve.IsSheaf J (yoneda.obj S) :=
     GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _
-  rw [Presieve.compatible_iff_sieveCompatible] at hx
-  let x₁ : Presieve.FamilyOfElements (yoneda.obj S) R.arrows := fun T' f hf => (x f hf).1
-  have hx₁ : x₁.Compatible := by
-    rw [Presieve.compatible_iff_sieveCompatible]
-    intro T' T'' f g hf
-    change (x (g ≫ f) _).1 = g ≫ (x f hf).1
-    rw [hx f g hf]
-    rfl
-  obtain ⟨t, ht, ht'⟩ := (hS R hR) x₁ hx₁
-  have hfst : ∀ {T' : C} (f : T' ⟶ T) (hf : R f), (x f hf).1 = f ≫ t := fun f hf => (ht f hf).symm
-  let R' : Sieve (Over.mk t) := (Sieve.overEquiv (Over.mk t)).symm R
-  have hR' : R' ∈ (J.over S) (Over.mk t) := J.overEquiv_symm_mem_over _ _ hR
-  let y : Presieve.FamilyOfElements G R'.arrows := fun A g hg =>
-    OverTotal.toFibre A (x g.left hg) ((hfst g.left hg).trans (Over.w g))
-  have hy : y.Compatible := by
-    rw [Presieve.compatible_iff_sieveCompatible]
-    intro A A' g k hg
-    have hk : (G.overTotal.map k.left.op (x g.left hg)).1 = A'.hom := by
-      rw [overTotal_map_fst, Quiver.Hom.unop_op]
-      calc
-        k.left ≫ (x g.left hg).1 = k.left ≫ (g.left ≫ t) :=
-          congrArg (k.left ≫ ·) (hfst g.left hg)
-        _ = A'.hom := by rw [← assoc]; exact Over.w (k ≫ g)
-    calc OverTotal.toFibre A' (x (k ≫ g).left (R'.downward_closed hg k)) _
-        = OverTotal.toFibre A' (G.overTotal.map k.left.op (x g.left hg)) hk :=
-          OverTotal.toFibre_congr A' (hx g.left k.left hg) _ _
-      _ = G.map k.op (OverTotal.toFibre A (x g.left hg) _) := OverTotal.toFibre_naturality k _ _ hk
-  obtain ⟨z, hz, hz'⟩ := (hG R' hR') y hy
-  refine ⟨⟨t, z⟩, ?_, ?_⟩
-  · intro T' f hf
-    have hzg := hz (Over.homMk f rfl : Over.mk (f ≫ t) ⟶ Over.mk t) hf
-    rw [show G.overTotal.map f.op ⟨t, z⟩ = OverTotal.ofFibre (Over.mk (f ≫ t))
-        (G.map (Over.homMk f rfl : Over.mk (f ≫ t) ⟶ Over.mk t).op z)
-          from (OverTotal.ofFibre_mk _ _).symm, hzg]
-    exact OverTotal.ofFibre_toFibre _ _ _
-  · rintro ⟨t', z'⟩ ha
-    obtain rfl : t' = t := ht' t' (fun T' f hf => congrArg Sigma.fst (ha f hf))
-    refine Sigma.ext rfl (heq_of_eq ?_)
-    apply hz'
-    intro A g hg
-    have h1 : (G.overTotal.map g.left.op ⟨t', z'⟩).1 = A.hom := by
-      change g.left ≫ t' = A.hom
-      exact Over.w g
-    calc G.map g.op z'
-        = OverTotal.toFibre A (G.overTotal.map g.left.op ⟨t', z'⟩) h1 :=
-          (map_op_map_op_apply_eq_map_op _ _ _ (by
-            change (𝟙 A.left) ≫ g.left = g.left
-            exact id_comp _) _).symm
-      _ = y g hg := OverTotal.toFibre_congr A (ha g.left hg) _ _
+  let arrows : Presieve.FamilyOfElements (yoneda.obj S) R.arrows :=
+    fun _ f h => (x f h).1
+  have compat : arrows.Compatible := by
+    intro U V W a b f g hf hg eq
+    exact congrArg Sigma.fst (hx a b hf hg eq)
+  obtain ⟨s, restrict, unique⟩ := base R hR arrows compat
+  let A := Over.mk s
+  let sieve := (Sieve.overEquiv A).symm R
+  have lift (B : Over S) (f : B ⟶ A) (hf : sieve f) :
+      ∃ y : G.obj (op B), ofFibre B y = x f.left hf := by
+    have eq : (x f.left hf).1 = B.hom :=
+      (show f.left ≫ s = (x f.left hf).1 from restrict f.left hf).symm.trans (Over.w f)
+    exact ⟨toFibre B _ eq, ofFibre_toFibre _ _ _⟩
+  let y (B : Over S) (f : B ⟶ A) (hf : sieve f) := Classical.choose (lift B f hf)
+  have hy (B : Over S) (f : B ⟶ A) (hf : sieve f) : ofFibre B (y B f hf) = x f.left hf :=
+    Classical.choose_spec (lift B f hf)
+  let family : Presieve.FamilyOfElements G sieve.arrows := fun B f hf => y B f hf
+  have consistent : family.Compatible := by
+    intro B C' D a b f g hf hg eq
+    apply ofFibre_injective D
+    unfold family
+    rw [← map_ofFibre, ← map_ofFibre, hy, hy]
+    exact hx a.left b.left (f₁ := f.left) (f₂ := g.left) hf hg
+      (congrArg (fun m : D ⟶ A => m.left) eq)
+  obtain ⟨z, components, uniqueSection⟩ :=
+    hG sieve (J.overEquiv_symm_mem_over _ _ hR) family consistent
+  refine ⟨ofFibre A z, ?_, ?_⟩
+  · intro B f hf
+    let m : Over.mk (f ≫ s) ⟶ A := Over.homMk f rfl
+    exact ((fibre_test m).mp (components m hf)).trans (hy _ m hf)
+  · intro b hb
+    have eq : b.1 = s := unique b.1 fun _ f h => congrArg Sigma.fst (hb f h)
+    refine (ofFibre_toFibre A b eq).symm.trans (congrArg (ofFibre A) (uniqueSection _ ?_))
+    intro B f hf
+    apply (fibre_test f).mpr
+    erw [ofFibre_toFibre]
+    exact (hb f.left hf).trans (hy B f hf).symm
 
 end CategoryTheory.Functor

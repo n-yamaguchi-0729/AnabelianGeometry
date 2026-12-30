@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,8 +47,8 @@ theorem arithmeticProPKernel_map_eq
     (arithmeticProPKernel p qP.toMonoidHom.ker).map e.toMonoidHom =
       arithmeticProPKernel p qQ.toMonoidHom.ker := by
   let d := kernelContinuousMulEquiv e qP.toMonoidHom qQ.toMonoidHom he
-  let f := ContinuousMonoidHom.toContinuousMonoidHom d
-  let g := ContinuousMonoidHom.toContinuousMonoidHom d.symm
+  let f := ContinuousMonoidHom.ofClass d
+  let g := ContinuousMonoidHom.ofClass d.symm
   apply le_antisymm
   · rintro y ⟨_, ⟨x, hx, rfl⟩, rfl⟩
     exact ⟨d x, map_proCResidualCore_le_of_continuousMonoidHom
@@ -160,12 +160,6 @@ theorem geometricInnerRelated_of_conjugate_of_center_eq_bot
 end Quotients
 
 section Schemes
-
-local instance compactSchemeIsoArithmeticKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 variable (k : Type u) [Field k] [CharZero k]
     {X Y : Scheme.{u}} (f : X ⟶ Spec (.of k)) (g : Y ⟶ Spec (.of k))

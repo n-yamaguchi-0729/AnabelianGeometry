@@ -9,6 +9,7 @@ module
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Normalization
 public import Mathlib.RingTheory.LocalProperties.IntegrallyClosed
+public import StacksFrontier.AlgebraicGeometry.Properties.Normal
 
 /-!
 # Normal integral schemes
@@ -44,23 +45,15 @@ theorem affine_isIntegrallyClosed (U : X.Opens) (hU : IsAffineOpen U) [Nonempty 
     IsIntegrallyClosed Γ(X, U) :=
   IsNormalIntegral.isIntegrallyClosed U hU
 
+/-- Normality on nonempty affine opens gives the Stacks stalkwise condition. -/
+theorem isNormal (Y : Scheme.{u}) [IsIntegral Y] [IsNormalIntegral Y] : IsNormal Y :=
+  (isNormal_iff_forall_affineOpen_normal Y).mpr fun U hU =>
+    @affine_isIntegrallyClosed Y _ _ U.val U.property hU
+
 /-- Every local ring of a normal integral scheme is integrally closed. -/
 theorem stalk_isIntegrallyClosed (x : X) :
-    IsIntegrallyClosed (X.presheaf.stalk x) := by
-  obtain ⟨U, hU, hxU, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (X := X) (U := ⊤) (x := x) (by trivial)
-  let : Nonempty U := ⟨x, hxU⟩
-  let : IsIntegrallyClosed Γ(X, U) :=
-    IsNormalIntegral.affine_isIntegrallyClosed U hU
-  let : Algebra Γ(X, U) (X.presheaf.stalk x) :=
-    (X.presheaf.germ U x hxU).hom.toAlgebra
-  let : IsLocalization.AtPrime (X.presheaf.stalk x)
-      (hU.primeIdealOf ⟨x, hxU⟩).asIdeal :=
-    hU.isLocalization_stalk ⟨x, hxU⟩
-  exact isIntegrallyClosed_of_isLocalization
-    (X.presheaf.stalk x)
-    (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
-    (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl_le_nonZeroDivisors
+    IsIntegrallyClosed (X.presheaf.stalk x) :=
+  (isNormal X).stalk_normal x
 
 /-- A nonempty open subscheme of a normal integral scheme is normal. -/
 instance {U : X.Opens} [Nonempty U] : IsNormalIntegral U where
@@ -71,7 +64,7 @@ instance {U : X.Opens} [Nonempty U] : IsNormalIntegral U where
     have hW : IsAffineOpen W := hV.image_of_isOpenImmersion U.ι
     let : Nonempty W := by
       obtain ⟨v⟩ := (inferInstance : Nonempty V)
-      exact ⟨⟨U.ι.base v.1, ⟨v.1, v.2, rfl⟩⟩⟩
+      exact ⟨⟨U.ι.base v.val, ⟨v.val, v.property, rfl⟩⟩⟩
     let : IsIntegrallyClosed Γ(X, W) :=
       IsNormalIntegral.affine_isIntegrallyClosed W hW
     exact IsIntegrallyClosed.of_equiv
@@ -87,67 +80,20 @@ theorem IsNormalIntegral.of_stalks
     IsNormalIntegral X where
   isIntegrallyClosed U hU := by
     intro hUnonempty
-    let : Nonempty U := hUnonempty
-    apply IsIntegrallyClosed.of_isLocalization_maximal
-      (fun P [_] ↦ Localization.AtPrime P)
-    intro P hP
-    let : P.IsMaximal := hP
-    let : P.IsPrime := hP.isPrime
-    let y : PrimeSpectrum Γ(X, U) := ⟨P, inferInstance⟩
-    let x : X := hU.fromSpec y
-    have hxU : x ∈ U := (hU.isoSpec.inv y).2
-    let : IsIntegrallyClosed (X.presheaf.stalk x) := h x
-    let : Algebra Γ(X, U) (X.presheaf.stalk x) :=
-      (X.presheaf.germ U x hxU).hom.toAlgebra
-    let : IsLocalization.AtPrime (X.presheaf.stalk x) P := by
-      exact hU.isLocalization_stalk' y hxU
-    let e : Localization.AtPrime P ≃ₐ[Γ(X, U)] X.presheaf.stalk x :=
-      IsLocalization.algEquiv P.primeCompl
-        (Localization.AtPrime P) (X.presheaf.stalk x)
-    exact IsIntegrallyClosed.of_equiv e.symm.toRingEquiv
+    have hNormal : IsNormal X := ⟨fun x => inferInstance, h⟩
+    exact (isNormal_iff_forall_affineOpen_normal X).mp hNormal ⟨U, hU⟩ hUnonempty
 
-/-- An integral affine scheme whose ring of global sections is integrally
-closed is normal.
-
-For an affine open `U`, normality of `Γ(X, U)` is checked at maximal ideals.
-The corresponding localizations are the stalks of `X`; those stalks are
-localizations of the integrally closed ring `Γ(X, ⊤)`. -/
+/-- An integral affine scheme whose global sections are integrally closed is normal. -/
 theorem IsNormalIntegral.of_isAffine
     (X : Scheme.{u}) [IsIntegral X] [IsAffine X]
     [IsIntegrallyClosed Γ(X, ⊤)] :
-    IsNormalIntegral X where
-  isIntegrallyClosed U hU := by
-    intro hUnonempty
-    let : Nonempty U := hUnonempty
-    apply IsIntegrallyClosed.of_isLocalization_maximal
-      (fun P [_] ↦ Localization.AtPrime P)
-    intro P hP
-    let : P.IsMaximal := hP
-    let : P.IsPrime := hP.isPrime
-    let y : PrimeSpectrum Γ(X, U) := ⟨P, inferInstance⟩
-    let x : X := hU.fromSpec y
-    have hxU : x ∈ U := (hU.isoSpec.inv y).2
-    let xTop : (⊤ : X.Opens) := ⟨x, by trivial⟩
-    let : Algebra Γ(X, ⊤) (X.presheaf.stalk x) :=
-      (X.presheaf.germ ⊤ x (by trivial)).hom.toAlgebra
-    let : IsLocalization.AtPrime (X.presheaf.stalk x)
-        ((isAffineOpen_top X).primeIdealOf xTop).asIdeal :=
-      (isAffineOpen_top X).isLocalization_stalk xTop
-    have hxNormal : IsIntegrallyClosed (X.presheaf.stalk x) :=
-      isIntegrallyClosed_of_isLocalization
-        (X.presheaf.stalk x)
-        ((isAffineOpen_top X).primeIdealOf xTop).asIdeal.primeCompl
-        ((isAffineOpen_top X).primeIdealOf
-          xTop).asIdeal.primeCompl_le_nonZeroDivisors
-    let : IsIntegrallyClosed (X.presheaf.stalk x) := hxNormal
-    let : Algebra Γ(X, U) (X.presheaf.stalk x) :=
-      (X.presheaf.germ U x hxU).hom.toAlgebra
-    let : IsLocalization.AtPrime (X.presheaf.stalk x) P := by
-      exact hU.isLocalization_stalk' y hxU
-    let e : Localization.AtPrime P ≃ₐ[Γ(X, U)] X.presheaf.stalk x :=
-      IsLocalization.algEquiv P.primeCompl
-        (Localization.AtPrime P) (X.presheaf.stalk x)
-    exact IsIntegrallyClosed.of_equiv e.symm.toRingEquiv
+    IsNormalIntegral X := by
+  have hTop : IsNormalRing Γ(X, ⊤) := IsNormalRing.of_isIntegrallyClosed _
+  have cover : ∃ (I : Type u) (U : I → X.affineOpens),
+      IsOpenCover (fun i ↦ (U i : X.Opens)) ∧ ∀ i, IsNormalRing Γ(X, U i) :=
+    ⟨PUnit, fun _ => ⟨⊤, isAffineOpen_top X⟩, IsOpenCover.mk iSup_const, fun _ => hTop⟩
+  have hNormal : IsNormal X := ((isNormal_tfae X).out 1 3).mpr cover
+  exact IsNormalIntegral.of_stalks X hNormal.stalk_normal
 
 /-- The spectrum of an integrally closed domain is a normal integral
 scheme. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ theorem absoluteConstantDegree_eq_of_scalarRingEquiv
   let _ : Fintype k₁ := Fintype.ofFinite k₁
   let _ : Fintype k₂ := Fintype.ofFinite k₂
   let : Algebra k₁ k₂ := τ.toRingHom.toAlgebra
-  let τa : k₁ ≃ₐ[k₁] k₂ := { τ with commutes' := fun _ => rfl }
+  let τa : k₁ ≃ₐ[k₁] k₂ := AlgEquiv.ofCommutes τ (fun _ => rfl)
   have : FiniteDimensional k₁ k₂ := τa.toLinearEquiv.finiteDimensional
   have : IsScalarTower k₁ k₂ K :=
     IsScalarTower.of_algebraMap_eq (fun c => (hτ c).symm)
@@ -74,15 +74,15 @@ theorem absoluteConstantDegree_eq_of_scalarRingEquiv
     exact IsScalarTower.algebraMap_apply k₁ k₂ Ω c
   let δ := absoluteConstantRestriction k₁ K Ω σ
   let δ' : separableClosure k₂ Ω ≃ₐ[k₂] separableClosure k₂ Ω :=
-    { e.symm.trans (δ.toRingEquiv.trans e) with
-      commutes' := fun a => by
+    AlgEquiv.ofCommutes (e.symm.trans (δ.toRingEquiv.trans e))
+      fun a => by
         change e (δ (e.symm (algebraMap k₂ (separableClosure k₂ Ω) a))) =
           algebraMap k₂ (separableClosure k₂ Ω) a
         have hpre : e.symm (algebraMap k₂ (separableClosure k₂ Ω) a) =
             algebraMap k₁ (separableClosure k₁ Ω) (τ.symm a) := by
           apply e.injective
           rw [e.apply_symm_apply, he, τ.apply_symm_apply]
-        rw [hpre, δ.commutes, he, τ.apply_symm_apply] }
+        rw [hpre, δ.commutes, he, τ.apply_symm_apply]
   have hδ : δ' = absoluteConstantRestriction k₂ K Ω σ := by
     apply AlgEquiv.ext
     intro x

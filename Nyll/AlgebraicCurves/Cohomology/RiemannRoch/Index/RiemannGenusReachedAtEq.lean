@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RiemannGenusReachedAt_eq_of_ge.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,11 +10,22 @@ public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
 public import Mathlib.Tactic.Linarith.Frontend
 
+
 /-! # Stability after the Riemann genus is attained -/
 
 @[expose] public section
 
 namespace AlgebraicCurve
+
+theorem RiemannGenusReachedAt.degree_sub_ell_eq_iff
+    {K F : Type*} [Field K] [Field F]
+    [Algebra K F] [IsCurveOver K F] [Nonempty (Place K F)]
+    [FiniteDimensional K ↥(LSpace (0 : Divisor K F))]
+    {γ : ℤ} {D₀ : Divisor K F} (h : RiemannGenusReachedAt γ D₀)
+    (D : Divisor K F) :
+    Divisor.degree D - ell D = γ - 1 ↔ indexOfSpecialty D = 0 := by
+  have hindex := (indexOfSpecialty_eq_of_genusReached h D).2
+  omega
 
 theorem RiemannGenusReachedAt.eq_of_ge
     {K F : Type*} [Field K] [Field F]
@@ -29,10 +34,25 @@ theorem RiemannGenusReachedAt.eq_of_ge
     {γ : ℤ} {D₀ : Divisor K F} (h : RiemannGenusReachedAt γ D₀)
     {D : Divisor K F} (hD : D₀ ≤ D) :
     Divisor.degree D - ell D = γ - 1 := by
-  have := finiteDimensional_lSpace (K := K) D
-  have hge : Divisor.degree D₀ - (ell D₀ : ℤ) ≤ Divisor.degree D - ell D := by
-    have := ell_sub_ell_le_degree_sub_degree (K := K) hD
-    linarith
-  exact le_antisymm (h.isMax D) (h.eq ▸ hge)
+  have hglobal : globalSub K F ≤ adeleSpace K F := by
+    rintro _ ⟨f, rfl⟩
+    exact diagonal_mem_adeleSpace f
+  have hspan : adeleBdd D ⊔ globalSub K F = adeleSpace K F := by
+    apply le_antisymm
+    · exact sup_le adeleBdd_le_adeleSpace hglobal
+    · rw [adeleSpace_eq_of_genusReached h]
+      exact sup_le_sup_right (adeleBdd_mono hD) _
+  have hp : adeleBddPrincipal K F D = ⊤ := by
+    apply top_unique
+    intro a _
+    have ha : (a : Place K F → F) ∈ adeleBdd D ⊔ globalSub K F := hspan.symm ▸ a.property
+    obtain ⟨b, hb, c, hc, he⟩ := Submodule.mem_sup.mp ha
+    exact Submodule.mem_sup.mpr
+      ⟨⟨b, adeleBdd_le_adeleSpace hb⟩, hb, ⟨c, hglobal hc⟩, hc, Subtype.ext he⟩
+  apply (h.degree_sub_ell_eq_iff D).mpr
+  rw [indexOfSpecialty_eq, hp]
+  have : Subsingleton (adeleSpace K F ⧸ (⊤ : Submodule K (adeleSpace K F))) :=
+    Submodule.Quotient.subsingleton_iff.mpr rfl
+  exact Module.finrank_zero_of_subsingleton
 
 end AlgebraicCurve

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,9 +50,6 @@ universe u
 
 namespace AnabelianGeometry.WeightFiltration
 
-open AlgebraicCurves.Differentials.Proofs
-open Exists_kaehlerToFunctionField_eq_smul_dCoord_of_mem_placesOf.AlgebraicCurve.RegAux
-
 private theorem exists_exact_pole_order_of_large_degree
     {K F : Type*} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     [IsCurveOver K F] [Algebra.EssFiniteType K F] (P : Place K F)
@@ -100,7 +97,7 @@ private theorem reducedMarkedDivisor_apply
     [DecidableEq (Place K F)] (marks : Finset (Place K F)) (v : Place K F) :
     (∑ w ∈ marks, Finsupp.single w (1 : ℤ) : Divisor K F) v =
       if v ∈ marks then 1 else 0 := by
-  simp only [Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq']
+  simp only [sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
 
 private theorem place_order_of_localized_identityLift
     {K : Type u} [Field K] {C : Scheme.{u}} [IsIntegral C]
@@ -122,10 +119,13 @@ private theorem place_order_of_localized_identityLift
   let x := pointOfPlace c v
   let S := (↑(C.presheaf.stalk x) : Type u)
   let : Algebra Γ(C, U) S := C.presheaf.algebra_section_stalk (⟨x, hx⟩ : U)
-  let : Algebra K (C.presheaf.stalk x) := algebraStalk c x
-  have : IsScalarTower K Γ(C, U) (C.presheaf.stalk x) := isScalarTower_sections_stalk c U x hx
+  let : Algebra K (C.presheaf.stalk x) := (stalkBase c x).toAlgebra
+  have : IsScalarTower K Γ(C, U) (C.presheaf.stalk x) :=
+    IsScalarTower.of_algebraMap_eq fun a =>
+      (C.presheaf.germ_res_apply (homOfLE (le_top : U ≤ ⊤)) x hx
+        (c.appTop ((Scheme.ΓSpecIso (.of K)).inv a))).symm
   have : IsScalarTower K (C.presheaf.stalk x) C.functionField :=
-    isScalarTower_stalk_functionField c x
+    IsScalarTower.of_algebraMap_eq (baseToFunctionField_apply_eq_algebraMap_stalk c x)
   have : IsScalarTower Γ(C, U) (C.presheaf.stalk x) C.functionField :=
     AlgebraicGeometry.functionField_isScalarTower C U (⟨x, hx⟩ : U)
   let p := (hU.primeIdealOf ⟨x, hx⟩).asIdeal
@@ -134,7 +134,7 @@ private theorem place_order_of_localized_identityLift
     (S := S) p.primeCompl f hf
   let e := stalkEquivAtPlace c v
   have he (z : S) : (e z : C.functionField) = algebraMap S C.functionField z := rfl
-  have ht : v.ord v.orderUniformizer = 1 := v.ord_orderUniformizer v.exists_ord_eq_one
+  have ht : v.ord v.orderUniformizer = 1 := v.ord_uniformizer
   have ht0 : v.orderUniformizer ≠ 0 := by
     intro h
     rw [h, v.ord_zero] at ht
@@ -267,7 +267,7 @@ theorem derivation_eq_zero_of_affine_markedCurve_boundedPoleBasis
   have hRational : P.IsRational :=
     P.isRational_iff_deg_eq_one.mpr (IsCurveOver.deg_eq_one_of_isAlgClosed P)
   have hAtP := P.derivation_uniformizer_vanishes_of_preserved_order x hRational
-    (P.ord_orderUniformizer P.exists_ord_eq_one) hf₀nz hPoleCast δF hPoleBound
+    (P.ord_uniformizer) hf₀nz hPoleCast δF hPoleBound
   let E : Divisor K C.functionField := ∑ w ∈ marks, Finsupp.single w (1 : ℤ)
   have hStable' : 0 < E.degree + 2 * (genus K C.functionField : ℤ) - 2 := by
     rw [hGenus]
@@ -389,8 +389,11 @@ theorem exists_algHom_affine_markEvaluation
   intro sectionsAlgebra
   let : Algebra K (C.residueField x) := (residueBase c x).toAlgebra
   let : Algebra Γ(C, U) (C.presheaf.stalk x) := C.presheaf.algebra_section_stalk (⟨x, hx⟩ : U)
-  let : Algebra K (C.presheaf.stalk x) := algebraStalk c x
-  have : IsScalarTower K Γ(C, U) (C.presheaf.stalk x) := isScalarTower_sections_stalk c U x hx
+  let : Algebra K (C.presheaf.stalk x) := (stalkBase c x).toAlgebra
+  have : IsScalarTower K Γ(C, U) (C.presheaf.stalk x) :=
+    IsScalarTower.of_algebraMap_eq fun a =>
+      (C.presheaf.germ_res_apply (homOfLE (le_top : U ≤ ⊤)) x hx
+        (c.appTop ((Scheme.ΓSpecIso (.of K)).inv a))).symm
   have : Module.Finite K (C.residueField x) :=
     RingHom.finite_algebraMap.mp (residueBase_finite c x hClosed)
   have : Algebra.IsIntegral K (C.residueField x) := Algebra.IsIntegral.of_finite _ _

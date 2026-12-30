@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,8 +49,9 @@ theorem absoluteArtin_transfer_fixedFieldCoordinate
     (T : FiniteGaloisSubextension H.field)
     [T.field.toSubgroup.Normal] [IsMulCommutative T.extensionQuotient] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    let _ : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).toSubalgebra.algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ e : SeparableClosure F ≃ₐ[F] SeparableClosure K,
     let _ : Algebra k (SeparableClosure K) :=
       ((algebraMap K (SeparableClosure K)).comp (algebraMap k K)).toAlgebra
@@ -75,7 +76,7 @@ theorem absoluteArtin_transfer_fixedFieldCoordinate
         fixedFieldFiniteArtinProjection K (SeparableClosure K) H T
           (openNormalTransferTopologicalAbelianization
             (finiteAbstractOpenNormal K (SeparableClosure K) H) (absoluteArtin k K c)) := by
-  intro F aFsep e akΩ aRΩ hkKΩ hRKΩ hkRΩ hKF hHfinite c
+  intro F aFsep smulF e akΩ aRΩ hkKΩ hRKΩ hkRΩ hKF hHfinite c
   let Ω := SeparableClosure K
   let E := abstractFixedField K Ω T.field
   let _ : CommSemiring E := (inferInstance : Field E).toSemifield |>.toCommSemiring
@@ -124,8 +125,9 @@ proves equality in the full topological abelianization. -/
 theorem absoluteArtin_baseChange_originalTransfer
     (H : FiniteAbstractField Gal(SeparableClosure K/K)) [H.field.toSubgroup.Normal] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    let _ : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).toSubalgebra.algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ e : SeparableClosure F ≃ₐ[F] SeparableClosure K,
     let _ : Algebra k (SeparableClosure K) :=
       ((algebraMap K (SeparableClosure K)).comp (algebraMap k K)).toAlgebra
@@ -148,7 +150,7 @@ theorem absoluteArtin_baseChange_originalTransfer
             (L := abstractFixedField K (SeparableClosure K) H.field) c) =
         openNormalTransferTopologicalAbelianization
           (finiteAbstractOpenNormal K (SeparableClosure K) H) (absoluteArtin k K c) := by
-  intro F aFsep e akΩ aRΩ hkKΩ hRKΩ hkRΩ hKF hHfinite c
+  intro F aFsep smulF e akΩ aRΩ hkKΩ hRKΩ hkRΩ hKF hHfinite c
   apply fixedFieldFiniteArtinProjection_ext K (SeparableClosure K) H
   intro T hTnormal hTcomm
   exact absoluteArtin_transfer_fixedFieldCoordinate k K H T e c
@@ -158,15 +160,16 @@ abelian Galois groups, using only the actual separable-closure equivalence. -/
 def nativeAbsoluteTransferOfFixedField
     (H : FiniteAbstractField Gal(SeparableClosure K/K)) [H.field.toSubgroup.Normal] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    let _ : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).toSubalgebra.algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ _ : SeparableClosure F ≃ₐ[F] SeparableClosure K,
     localAbsoluteAbelianProfinite K →ₜ*
       localAbsoluteAbelianProfinite (abstractFixedField K (SeparableClosure K) H.field) := by
-  intro F aFsep e
+  intro F aFsep smulF e
   have hHfinite : Finite (Gal(SeparableClosure K/K) ⧸ H.field.toSubgroup) :=
     ambientQuotientFiniteOfAbstractFinite K (SeparableClosure K) H.field H.finite
-  exact (ContinuousMonoidHom.toContinuousMonoidHom
+  exact (ContinuousMonoidHom.ofClass
     (fixedFieldAbsoluteAbelianEquivOfClosure K (SeparableClosure K) H e).symm).comp
       (openNormalTransferTopologicalAbelianization
         (finiteAbstractOpenNormal K (SeparableClosure K) H))
@@ -176,8 +179,9 @@ base-change of idele classes is the original transfer. -/
 theorem absoluteArtin_baseChange_nativeTransfer
     (H : FiniteAbstractField Gal(SeparableClosure K/K)) [H.field.toSubgroup.Normal] :
     let F := abstractFixedField K (SeparableClosure K) H.field
-    let _ : Algebra F (SeparableClosure F) :=
+    let algF : Algebra F (SeparableClosure F) :=
       (separableClosure F (AlgebraicClosure F)).toSubalgebra.algebra
+    let : SMul F (SeparableClosure F) := algF.toSMul
     ∀ e : SeparableClosure F ≃ₐ[F] SeparableClosure K,
     let _ : Algebra k (SeparableClosure K) :=
       ((algebraMap K (SeparableClosure K)).comp (algebraMap k K)).toAlgebra
@@ -197,7 +201,7 @@ theorem absoluteArtin_baseChange_nativeTransfer
           (IdeleClassGroup.baseChange (k := k) (K := K)
             (L := abstractFixedField K (SeparableClosure K) H.field) c) =
         nativeAbsoluteTransferOfFixedField K H e (absoluteArtin k K c) := by
-  intro F aFsep e akΩ aRΩ hkKΩ hRKΩ hkRΩ hKF c
+  intro F aFsep smulF e akΩ aRΩ hkKΩ hRKΩ hkRΩ hKF c
   have hHfinite : Finite (Gal(SeparableClosure K/K) ⧸ H.field.toSubgroup) :=
     ambientQuotientFiniteOfAbstractFinite K (SeparableClosure K) H.field H.finite
   apply (fixedFieldAbsoluteAbelianEquivOfClosure K (SeparableClosure K) H e).injective

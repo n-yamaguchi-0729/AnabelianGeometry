@@ -10,6 +10,7 @@ public import Nyll.EtaleCohomology.Sites.PullbackGlobalSectionsComposition
 public import Nyll.EtaleCohomology.Sites.PullbackSections
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import Mathlib.CategoryTheory.Sites.Limits
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.ThickeningPushoutGluing
 
 /-!
 # Composition of inverse-image sections through actual local factors
@@ -23,6 +24,8 @@ to arbitrary source, intermediate and original étale objects.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -30,26 +33,6 @@ universe u
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
-
-private theorem iterated_pullback_hom_ext
-    {A B C D E : Scheme.{u}} (f : A ⟶ C) (g : B ⟶ C) (p : D ⟶ B)
-    {k₁ k₂ : E ⟶ pullback (pullback.snd f g) p}
-    (hfst : k₁ ≫ pullback.fst (pullback.snd f g) p ≫ pullback.fst f g =
-      k₂ ≫ pullback.fst (pullback.snd f g) p ≫ pullback.fst f g)
-    (hsnd : k₁ ≫ pullback.snd (pullback.snd f g) p =
-      k₂ ≫ pullback.snd (pullback.snd f g) p) : k₁ = k₂ := by
-  apply pullback.hom_ext
-  · apply pullback.hom_ext
-    · simpa only [Category.assoc] using hfst
-    · calc
-        (k₁ ≫ pullback.fst (pullback.snd f g) p) ≫ pullback.snd f g =
-            k₁ ≫ pullback.snd (pullback.snd f g) p ≫ p := by
-          rw [Category.assoc, pullback.condition]
-        _ = k₂ ≫ pullback.snd (pullback.snd f g) p ≫ p := by
-          rw [← Category.assoc, hsnd, Category.assoc]
-        _ = (k₂ ≫ pullback.fst (pullback.snd f g) p) ≫ pullback.snd f g := by
-          rw [Category.assoc, pullback.condition]
-  · exact hsnd
 
 variable {X Y Z : Scheme.{u}} (p : Z ⟶ Y) (q : Y ⟶ X)
 
@@ -63,17 +46,17 @@ theorem etaleBaseChangeLift_composition
     etaleBaseChangeLift (p ≫ q) (l ≫ m) hcomp ≫
         (MorphismProperty.Over.pullbackComp
           (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) p q).hom.app W =
-      etaleBaseChangeLift p l hl ≫ (etaleBaseChange p).map (etaleBaseChangeLift q m hm) := by
-  let Wq := (etaleBaseChange q).obj W
-  let Wp := (etaleBaseChange p).obj V
-  let Wc := (etaleBaseChange (p ≫ q)).obj W
-  let Wpq := (etaleBaseChange p).obj Wq
+      etaleBaseChangeLift p l hl ≫ (smallEtaleBaseChange p).map (etaleBaseChangeLift q m hm) := by
+  let Wq := (smallEtaleBaseChange q).obj W
+  let Wp := (smallEtaleBaseChange p).obj V
+  let Wc := (smallEtaleBaseChange (p ≫ q)).obj W
+  let Wpq := (smallEtaleBaseChange p).obj Wq
   let aq : V ⟶ Wq := etaleBaseChangeLift q m hm
   let ap : U ⟶ Wp := etaleBaseChangeLift p l hl
   let ac : U ⟶ Wc := etaleBaseChangeLift (p ≫ q) (l ≫ m) hcomp
   let c : Wc ⟶ Wpq := (MorphismProperty.Over.pullbackComp
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) p q).hom.app W
-  let d : Wp ⟶ Wpq := (etaleBaseChange p).map aq
+  let d : Wp ⟶ Wpq := (smallEtaleBaseChange p).map aq
   have hcfst : c.left ≫ pullback.fst Wq.hom p ≫ pullback.fst W.hom q =
       pullback.fst W.hom (p ≫ q) :=
     MorphismProperty.Over.pullbackComp_left_fst_fst
@@ -101,7 +84,7 @@ theorem etaleBaseChangeLift_composition
           (congrArg (fun a => a ≫ m) hap)))
   change ac ≫ c = ap ≫ d
   apply MorphismProperty.Over.Hom.ext
-  apply iterated_pullback_hom_ext W.hom q p
+  apply Stacks.Pushout.iterated_pullback_hom_ext p q (Over.mk W.hom)
   · exact hleft.trans hright.symm
   · exact (ac ≫ c).w.trans (ap ≫ d).w.symm
 
@@ -119,17 +102,17 @@ theorem etalePullbackSectionMap_comp
         ((etalePullbackCompIso p q Λ).hom.app F).hom.app (op U) =
       etalePullbackSectionMap q Λ F m hm ≫
         etalePullbackSectionMap p Λ ((etalePullback q Λ).obj F) l hl := by
-  let Wq : Y.Etale := (etaleBaseChange q).obj W
-  let Wp : Z.Etale := (etaleBaseChange p).obj V
-  let Wc : Z.Etale := (etaleBaseChange (p ≫ q)).obj W
-  let Wpq : Z.Etale := (etaleBaseChange p).obj Wq
+  let Wq : Y.Etale := (smallEtaleBaseChange q).obj W
+  let Wp : Z.Etale := (smallEtaleBaseChange p).obj V
+  let Wc : Z.Etale := (smallEtaleBaseChange (p ≫ q)).obj W
+  let Wpq : Z.Etale := (smallEtaleBaseChange p).obj Wq
   let aq : V ⟶ Wq := etaleBaseChangeLift q m hm
   let ap : U ⟶ Wp := etaleBaseChangeLift p l hl
   let ac : U ⟶ Wc := etaleBaseChangeLift (p ≫ q) (l ≫ m) hcomp
   let c : Wc ⟶ Wpq :=
     (MorphismProperty.Over.pullbackComp
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) p q).hom.app W
-  let d : Wp ⟶ Wpq := (etaleBaseChange p).map aq
+  let d : Wp ⟶ Wpq := (smallEtaleBaseChange p).map aq
   have hac : ac ≫ c = ap ≫ d := etaleBaseChangeLift_composition p q l hl m hm hcomp
   let Fq := (etalePullback q Λ).obj F
   let Fc := (etalePullback (p ≫ q) Λ).obj F

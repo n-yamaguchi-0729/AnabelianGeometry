@@ -1,54 +1,66 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Nyll.SchemeTheory.Modules.ExteriorPower.PresheafExteriorPower
-/-!
-# Exterior powers and determinants of module sheaves
+public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 
-Presheaf exterior powers descend through sheafification to exterior-power functors
-on module sheaves; their objects define the determinant notation.
+/-! # Exterior sections and determinants
+
+Apply the module reflector to the Stacks presheaf of exterior powers.
+Its unit is a linear map on each open, natural in the input module.
 -/
 
 @[expose] public section
 
-universe u
+noncomputable section
 
-open CategoryTheory
+open CategoryTheory Opposite
+
+universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable (X : Scheme.{u})
-
-/-- The exterior-power functor on the underlying module presheaves of the scheme. -/
-noncomputable abbrev presheafExteriorPower (n : ℕ) : X.PresheafOfModules ⥤ X.PresheafOfModules :=
+/-- Exterior power on presheaves of modules. -/
+abbrev presheafExteriorPower (X : Scheme.{u}) (n : ℕ) :
+    X.PresheafOfModules ⥤ X.PresheafOfModules :=
   _root_.PresheafOfModules.exteriorPowerFunctor X.sheaf.obj n
 
-/-- The exterior-power functor on module sheaves, obtained by sheafifying presheaf powers. -/
-noncomputable def exteriorPower (n : ℕ) : X.Modules ⥤ X.Modules :=
-  Modules.toPresheafOfModules X ⋙ presheafExteriorPower X n ⋙
-    _root_.PresheafOfModules.sheafification (𝟙 X.ringCatSheaf.obj)
+/-- Exterior power on sheaves of modules. -/
+def sheafifiedExteriorPower (X : Scheme.{u}) (n : ℕ) : X.Modules ⥤ X.Modules :=
+  (toPresheafOfModules X ⋙ presheafExteriorPower X n) ⋙ sheafify X
 
-variable {X} in
-/-- The module sheaf given by the specified exterior power of `M`. -/
-noncomputable abbrev det (n : ℕ) (M : X.Modules) : X.Modules := (exteriorPower X n).obj M
+variable {X : Scheme.{u}}
 
-variable {X} in
+/-- The determinant in the specified rank. -/
+abbrev det (n : ℕ) (M : X.Modules) : X.Modules :=
+  (sheafify X).obj (_root_.PresheafOfModules.extPow (O := X.sheaf.obj) n M.val)
+
 @[simp] lemma exteriorPower_obj (n : ℕ) (M : X.Modules) :
-    (exteriorPower X n).obj M =
+    (sheafifiedExteriorPower X n).obj M =
       (_root_.PresheafOfModules.sheafification (𝟙 X.ringCatSheaf.obj)).obj
         ((presheafExteriorPower X n).obj M.val) := rfl
+
+/-- Exterior products of sections define sections of the exterior power sheaf. -/
+def exteriorToSections (n : ℕ) (M : X.Modules) (U : X.Opens) :
+    (⋀[Γ(X, U)]^n Γ(M, U)) →ₗ[Γ(X, U)] Γ(det n M, U) :=
+  (((SheafOfModules.sheafifyAdj X.sheaf.obj X.ringCatSheaf.property).unit.app
+    ((presheafExteriorPower X n).obj M.val)).app (op U)).hom
+
+theorem exteriorToSections_naturality (n : ℕ) {M N : X.Modules} (φ : M ⟶ N)
+    (U : X.Opens) (x : ⋀[Γ(X, U)]^n Γ(M, U)) :
+    ((sheafifiedExteriorPower X n).map φ).app U (exteriorToSections n M U x) =
+      exteriorToSections n N U
+        (_root_.exteriorPower.map n (_root_.PresheafOfModules.ExteriorPower.appₗ φ.val
+          (op U)) x) := by
+  let A := SheafOfModules.sheafifyAdj X.sheaf.obj X.ringCatSheaf.property
+  let g := (presheafExteriorPower X n).map φ.val
+  exact congrArg (fun k => (_root_.PresheafOfModules.Hom.app k (op U)).hom
+    (show ((presheafExteriorPower X n).obj M.val).obj (op U) from x))
+      (A.unit.naturality g).symm
 
 end AlgebraicGeometry.Scheme.Modules

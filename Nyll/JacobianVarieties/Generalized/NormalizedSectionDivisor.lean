@@ -41,7 +41,7 @@ private theorem zeroSchemeIdeal_unit_identity (X : Scheme.{u}) :
     rw [Scheme.Modules.Hom.id_app]
     exact (one_smul Γ(X, ⊤) (unitSection (⊤ : X.Opens))).symm
   have h := IsInvertible.ideal_zeroSchemeIdeal_eq_span_of_app_eq_smul
-    (Scheme.Modules.isInvertible_unit X) (unitSection (⊤ : X.Opens))
+    (Scheme.Modules.IsInvertible.unit X) (unitSection (⊤ : X.Opens))
     (isFrameOn_unitSection (X := X) (U := ⊤) ⊤) (𝟙 (𝟙_ X.Modules)) 1 hid U le_top
   rw [map_one, Ideal.span_singleton_one] at h
   exact h
@@ -52,13 +52,13 @@ variable {X D : Scheme.{u}} {i : D ⟶ X}
 proved from equality of the actual restricted sheaf morphisms. -/
 theorem normalizedSection_avoids (M : RigidifiedLineBundle i)
     (s : 𝟙_ X.Modules ⟶ M.L)
-    (hs : pullbackSection i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules)) :
+    (hs : pullbackUnitHom i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules)) :
     ∀ y : D, i.base y ∉ (zeroSchemeIdeal s).support := by
-  have hzero : zeroSchemeIdeal (pullbackSection i s) = ⊤ := by
+  have hzero : zeroSchemeIdeal (pullbackUnitHom i s) = ⊤ := by
     calc
-      zeroSchemeIdeal (pullbackSection i s) =
-          zeroSchemeIdeal (pullbackSection i s ≫ M.trivialization.hom) :=
-        (zeroSchemeIdeal_comp_eq_of_isIso (pullbackSection i s)
+      zeroSchemeIdeal (pullbackUnitHom i s) =
+          zeroSchemeIdeal (pullbackUnitHom i s ≫ M.trivialization.hom) :=
+        (zeroSchemeIdeal_comp_eq_of_isIso (pullbackUnitHom i s)
           M.trivialization.hom).symm
       _ = zeroSchemeIdeal (𝟙 (𝟙_ D.Modules)) := congrArg zeroSchemeIdeal hs
       _ = ⊤ := zeroSchemeIdeal_unit_identity D
@@ -80,7 +80,7 @@ theorem exists_effectiveDivisor_of_normalizedSection
     {k : Type u} [Field k] (x : Spec (CommRingCat.of k) ⟶ S)
     {D : Scheme.{u}} {i : D ⟶ Limits.pullback c x} (M : RigidifiedLineBundle i)
     (s : 𝟙_ (Limits.pullback c x).Modules ⟶ M.L) (hs0 : s ≠ 0)
-    (hs : pullbackSection i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules)) :
+    (hs : pullbackUnitHom i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules)) :
     ∃ (n : ℕ) (E : RelEffCartierDiv c n x)
       (ha : ∀ y : D, i.base y ∉ E.I.support),
       E.I = zeroSchemeIdeal s ∧

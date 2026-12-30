@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackComponent
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionFieldResidueNaturality
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiniteEtaleGenericResidue
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackComponentGenericResidueArtinian
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackFunctionFieldTensorSurjectivity
@@ -16,7 +15,8 @@ public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackResidueTensorProd
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.ComponentFunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
 
 /-!
 # Function fields of connected pullback components
@@ -40,60 +40,6 @@ namespace AlgebraicGeometry.FiniteEtale
 universe u
 
 variable {X Y : Scheme.{u}}
-
-private theorem eqToHom_stalk_eq_stalkCongr
-    (T : Scheme.{u}) {x x' : T} (h : x = x') :
-    eqToHom (congrArg (fun q ↦ T.presheaf.stalk q) h) =
-      (T.presheaf.stalkCongr (.of_eq h)).hom := by
-  subst x'
-  exact (T.presheaf.stalkSpecializes_refl x).symm
-
-/-- Function-field maps do not depend on the presentation of an equal dense
-morphism (nor on the proof of density). -/
-private theorem functionFieldMap_eq_of_eq
-    {T S : Scheme.{u}} [IsIntegral T] [IsIntegral S]
-    (a b : S ⟶ T) (hab : a = b)
-    (ha : DenseRange a) (hb : DenseRange b) :
-    a.functionFieldMap ha = b.functionFieldMap hb := by
-  subst b
-  rfl
-
-/-- Function-field maps are functorial for composable dense morphisms. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.functionFieldMap_comp_of_denseRange
-    {T S R : Scheme.{u}} [IsIntegral T] [IsIntegral S] [IsIntegral R]
-    (f : S ⟶ T) (hf : DenseRange f)
-    (g : R ⟶ S) (hg : DenseRange g) :
-    let hgf : DenseRange (g ≫ f) := by
-      change DenseRange (f.base ∘ g.base)
-      exact hf.comp hg f.continuous
-    (g.functionFieldMap hg).comp (f.functionFieldMap hf) =
-      (g ≫ f).functionFieldMap hgf := by
-  intro hgf
-  let hfgeneric : f (genericPoint S) = genericPoint T :=
-    f.map_genericPoint_of_denseRange hf
-  let hggeneric : g (genericPoint R) = genericPoint S :=
-    g.map_genericPoint_of_denseRange hg
-  let hgfgeneric : (g ≫ f) (genericPoint R) = genericPoint T :=
-    (g ≫ f).map_genericPoint_of_denseRange hgf
-  unfold Scheme.Hom.functionFieldMap
-  rw [eqToHom_stalk_eq_stalkCongr T hfgeneric.symm,
-    eqToHom_stalk_eq_stalkCongr S hggeneric.symm,
-    eqToHom_stalk_eq_stalkCongr T hgfgeneric.symm]
-  rw [← CommRingCat.hom_comp]
-  rw [Category.assoc]
-  rw [Scheme.Hom.stalkMap_congr_point_assoc f
-      (genericPoint S) (g (genericPoint R)) hggeneric.symm]
-  simp only [TopCat.Presheaf.stalkCongr_hom]
-  have hstalk := TopCat.Presheaf.stalkSpecializes_comp_assoc T.presheaf
-    (specializes_of_eq (congrArg (fun z : S => f z) hggeneric))
-    (specializes_of_eq hfgeneric)
-    (f.stalkMap (g (genericPoint R)) ≫ g.stalkMap (genericPoint R))
-  exact congrArg CommRingCat.Hom.hom
-    (hstalk.trans (congrArg
-      (fun k : T.presheaf.stalk (f (g (genericPoint R))) ⟶
-          R.presheaf.stalk (genericPoint R) =>
-        T.presheaf.stalkSpecializes (specializes_of_eq hgfgeneric) ≫ k)
-      (Scheme.Hom.stalkMap_comp g f (genericPoint R)).symm))
 
 /-- The map from an actual component of a pulled-back cover to the original
 cover. -/
@@ -133,12 +79,12 @@ theorem pullbackComponentToOriginal_denseRange
   let wHom : W.left ⟶ Y := W.hom
   have hZ : DenseRange zHom := by
     let : IsFiniteEtale zHom := by
-      simpa only [zHom] using Z.2
+      simpa only [zHom] using Z.prop
     let : Surjective zHom := IsFiniteEtale.surjective zHom
     exact zHom.surjective.denseRange
   have hW : DenseRange wHom := by
     let : IsFiniteEtale wHom := by
-      simpa only [wHom] using W.2
+      simpa only [wHom] using W.prop
     let : Surjective wHom := IsFiniteEtale.surjective wHom
     exact wHom.surjective.denseRange
   have hZf : DenseRange (zHom ≫ f) := by
@@ -217,18 +163,6 @@ theorem pullbackComponent_functionFieldMap_compatibility
   intro sharedOwner1 sharedOwner2 g hg
   let hW := EtaleFundamentalGroups.finiteEtale_hom_denseRange_of_isConnected W
   let hZ := EtaleFundamentalGroups.finiteEtale_hom_denseRange_of_isConnected Z
-  let hWY : IsIntegral ((Functor.fromPUnit Y).obj W.right) := by
-    change IsIntegral Y
-    infer_instance
-  let hZX : IsIntegral ((Functor.fromPUnit X).obj Z.right) := by
-    change IsIntegral X
-    infer_instance
-  let hWW : IsIntegral ((Functor.id Scheme).obj W.left) := by
-    change IsIntegral W.left
-    infer_instance
-  let hZZ : IsIntegral ((Functor.id Scheme).obj Z.left) := by
-    change IsIntegral Z.left
-    infer_instance
   let : Algebra Y.functionField X.functionField :=
     f.functionFieldAlgebraOfDenseRange hf
   let : Algebra Y.functionField W.left.functionField :=
@@ -237,33 +171,29 @@ theorem pullbackComponent_functionFieldMap_compatibility
     EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra Z
   let : Algebra W.left.functionField Z.left.functionField :=
     g.functionFieldAlgebraOfDenseRange hg
-  change
-    (@Scheme.Hom.functionFieldMap W.left Z.left g inferInstance
-      inferInstance hg).comp
-      (@Scheme.Hom.functionFieldMap
-        ((Functor.fromPUnit Y).obj W.right)
-        ((Functor.id Scheme).obj W.left) W.hom hWY hWW hW) =
-    (@Scheme.Hom.functionFieldMap
-      ((Functor.fromPUnit X).obj Z.right)
-      ((Functor.id Scheme).obj Z.left) Z.hom hZX hZZ hZ).comp
-      (@Scheme.Hom.functionFieldMap Y X f inferInstance inferInstance hf)
-  let hgW : DenseRange (g ≫ W.hom) := by
-    change DenseRange (W.hom.base ∘ g.base)
-    exact hW.comp hg W.hom.continuous
-  let hZf : DenseRange (Z.hom ≫ f) := by
-    change DenseRange (f.base ∘ Z.hom.base)
+  let wHom : W.left ⟶ Y := W.hom
+  let zHom : Z.left ⟶ X := Z.hom
+  have : IsDominant wHom := ⟨hW⟩
+  have : IsDominant zHom := ⟨hZ⟩
+  change (g.denseFieldMap hg).comp (AlgebraicGeometry.functionFieldMap wHom) =
+    (AlgebraicGeometry.functionFieldMap zHom).comp (f.denseFieldMap hf)
+  let hgW : DenseRange (g ≫ wHom) := by
+    change DenseRange (wHom.base ∘ g.base)
+    exact hW.comp hg wHom.continuous
+  let hZf : DenseRange (zHom ≫ f) := by
+    change DenseRange (f.base ∘ zHom.base)
     exact hf.comp hZ f.continuous
   calc
-    _ = (g ≫ W.hom).functionFieldMap hgW := by
+    _ = (g ≫ wHom).denseFieldMap hgW := by
       simpa only [hgW] using
-        Scheme.Hom.functionFieldMap_comp_of_denseRange W.hom hW g hg
-    _ = (Z.hom ≫ f).functionFieldMap hZf := by
-      exact functionFieldMap_eq_of_eq _ _
+        EtaleFundamentalGroups.functionFieldMap_comp_of_dense wHom hW g hg
+    _ = (zHom ≫ f).denseFieldMap hZf := by
+      exact Scheme.Hom.functionFieldMap_congr (g ≫ wHom) (zHom ≫ f)
         (pullbackComponentToOriginal_comp f W Z i) _ _
     _ = _ := by
       symm
       simpa only [hZf] using
-        Scheme.Hom.functionFieldMap_comp_of_denseRange f hf Z.hom hZ
+        EtaleFundamentalGroups.functionFieldMap_comp_of_dense f hf zHom hZ
 
 /-- The two function fields generate the function field of an actual
 connected component of the pulled-back finite-etale cover. -/
@@ -319,10 +249,10 @@ theorem pullbackComponentFunctionFieldProductMap_surjective
   let hz' : DenseRange z' := by
     rw [hz'eq]
     exact hZ
-  have hz'Map : z'.functionFieldMap hz' =
+  have hz'Map : z'.denseFieldMap hz' =
       algebraMap X.functionField Z.left.functionField := by
-    change z'.functionFieldMap hz' = zHom.functionFieldMap hZ
-    exact functionFieldMap_eq_of_eq z' zHom hz'eq hz' hZ
+    have : IsDominant zHom := ⟨hZ⟩
+    exact Scheme.Hom.functionFieldMap_congr z' zHom hz'eq hz' hZ
   let t : ((FiniteEtale.pullback f).obj W).left :=
     i.left (genericPoint Z.left)
   let T := Scheme.Pullback.Triplet.ofPoint t
@@ -346,10 +276,10 @@ theorem pullbackComponentFunctionFieldProductMap_surjective
       (IsScalarTower.toAlgHom Y.functionField W.left.functionField
         Z.left.functionField) ?_ ?_ ?_
   · change algebraMap X.functionField Z.left.functionField =
-      z'.functionFieldMap hz'
+      z'.denseFieldMap hz'
     exact hz'Map.symm
   · change algebraMap W.left.functionField Z.left.functionField =
-      g.functionFieldMap hg
+      g.denseFieldMap hg
     rfl
   · exact hTensorSurjective
 

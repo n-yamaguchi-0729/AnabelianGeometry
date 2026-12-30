@@ -85,13 +85,15 @@ theorem ramificationIndex_eq_one_of_minpoly_derivative_unit
     (rfl : w.restrict F = v)
   have hepos := w.ramificationIndex_pos (F := F)
   by_contra he
-  have he2 : 2 ≤ (IsLocalRing.maximalIdeal A).ramificationIdx' P := by
-    change w.ramificationIndex F =
-      (IsLocalRing.maximalIdeal A).ramificationIdx' P at hram
+  have he2 : 2 ≤ P.ramificationIdx A := by
+    change w.ramificationIndex F = P.ramificationIdx A at hram
     omega
-  have hP2 : P ^ 2 ∣ (IsLocalRing.maximalIdeal A).map (algebraMap A B) :=
-    Ideal.dvd_iff_le.mpr (Ideal.le_pow_of_le_ramificationIdx'
-      (p := IsLocalRing.maximalIdeal A) (P := P) he2)
+  have : P.LiesOver (IsLocalRing.maximalIdeal A) := fiberCenter_liesOver (w := w) (v := v) rfl
+  have hmap : (IsLocalRing.maximalIdeal A).map (algebraMap A B) ≠ ⊥ :=
+    Ideal.map_ne_bot_of_ne_bot (maximalIdeal_ne_bot v)
+  have hP2 : P ^ 2 ∣ (IsLocalRing.maximalIdeal A).map (algebraMap A B) := by
+    apply pow_dvd_of_le_multiplicity
+    rwa [← Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity _ P hmap]
   have hPdiff : P ∣ differentIdeal A B := by
     simpa only [Nat.reduceSub, pow_one] using pow_sub_one_dvd_differentIdeal_aux A F F' P
       (e := 2) (maximalIdeal_ne_bot v) hP2
@@ -102,14 +104,6 @@ end Place
 variable {K F F' : Type*} [Field K] [Field F] [Field F']
   [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
   [FiniteDimensional F F'] [Algebra.IsSeparable F F'] [HasPrincipalDivisors K F']
-
-private theorem finite_ord_support (x : F') :
-    {w : Place K F' | w.ord x ≠ 0}.Finite := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp only [Place.ord_zero, ne_eq, not_true_eq_false, Set.ofPred_false, Set.finite_empty]
-  obtain ⟨D, hD, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) x hx
-  exact D.support.finite_toSet.subset (fun w hw => by
-    simpa only [Finset.mem_coe, Finsupp.mem_support_iff, hD w, Set.mem_ofPred_eq] using hw)
 
 /-- A finite separable extension has only finitely many ramified places, including in positive
 characteristic when some of the ramification is wild. -/
@@ -122,8 +116,9 @@ theorem finite_setOf_ramificationIndex_ne_one :
   let d := aeval x (derivative p)
   let S : Set (Place K F') := {w | w.ord d ≠ 0} ∪
     ⋃ i ∈ (p.support : Set ℕ), {w | w.ord (algebraMap F F' (p.coeff i)) ≠ 0}
-  have hS : S.Finite := (finite_ord_support d).union
-    (p.support.finite_toSet.biUnion (fun i _ => finite_ord_support _))
+  have hS : S.Finite := (HasPrincipalDivisors.finite_setOf_ord_ne_zero (K := K) d).union
+    (p.support.finite_toSet.biUnion (fun i _ =>
+      HasPrincipalDivisors.finite_setOf_ord_ne_zero (K := K) (algebraMap F F' (p.coeff i))))
   refine hS.subset ?_
   intro w hw
   by_contra hwS

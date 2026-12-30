@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,8 +28,6 @@ open ProCGroups ProCGroups.Abelian ProCGroups.ProC
 open ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral
 
 local instance markedType_openNormal_compactSpace
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -94,7 +92,7 @@ private theorem exists_geometricMixed_primeCharacter
       map_one' := rfl
       map_mul' := fun _ _ => rfl
       continuous_toFun := continuous_uliftUp }
-  let ψ := up.comp (χ.comp (ContinuousMonoidHom.toContinuousMonoidHom (E.trans T).symm))
+  let ψ := up.comp (χ.comp (ContinuousMonoidHom.ofClass (E.trans T).symm))
   let f := ψ.comp (AbelianProPQuotient.mk p D)
   have hup : Function.Surjective up := fun t => ⟨t.down, ULift.up_down t⟩
   have hf : Function.Surjective f :=
@@ -178,7 +176,7 @@ private theorem geometricMixed_boundaryCard_eq
   have hpκ : IsUnit (p : κ) := by simpa only [map_natCast] using hpk.map (algebraMap k κ)
   obtain ⟨χ, hχ⟩ := exists_geometricMixed_primeCharacter k κ c₁ j₁ y₁ M₁ i₁ hg₁
     sigma sigma' p (hsub hp) hpk
-  let ψ := χ.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  let ψ := χ.comp (ContinuousMonoidHom.ofClass e.symm)
   let φ₁ := χ.comp (TwoPrimeSet.mk (G := D₁) sigma sigma')
   let φ₂ := ψ.comp (TwoPrimeSet.mk (G := D₂) sigma sigma')
   let H₁ := ProC.OpenNormalSubgroup.ker (φ₁.comp q₁)
@@ -365,15 +363,7 @@ theorem tameMarked_hyperbolic_iff_and_type_of_truncated_boundary
         rw [← hB₁, ← hB₂]; exact hr)
     have heq := hB₁.trans (hB.trans hB₂.symm)
     exact ⟨by rw [hg, heq], fun _ => ⟨hg, heq⟩⟩
-  · have h₁ : g₁ = 0 := by omega
-    have h₂ : g₂ = 0 := hg.symm.trans h₁
-    constructor
-    · rw [h₁, h₂]
-      omega
-    · intro h
-      refine ⟨hg, ?_⟩
-      rw [h₁] at h
-      omega
+  · exact ⟨by omega, fun h => ⟨hg, by omega⟩⟩
 
 end OriginalCurves
 

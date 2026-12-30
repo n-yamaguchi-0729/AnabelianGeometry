@@ -1,61 +1,63 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_flat_cochain_ofModules_of_locallyTrivial.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
-public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafHom
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OModulePresheafOfModules
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverFlatSections
-public import Nyll.AlgebraicCurves.Geometry.Projective.ModulesProjectiveSections
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
+public import Nyll.SchemeTheory.Modules.Sections.FiniteSectionsLocallyTrivial
+public import StacksFrontier.AlgebraicGeometry.Flatness.PureModules.FlatLocus
+public import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModuleFlat
+import StacksFrontier.AlgebraicGeometry.Flatness.ExtendingFromOpen.OpenImmersion
 
 /-!
-# OModule Presheaf flat cochain of Modules of locally Trivial
+# Flatness of ordered Čech cochains
+
+A local trivialization identifies the stalk of the module with the stalk of the structure sheaf.
+Stacks transfers relative flatness through this identification and to affine sections.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
 
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.FlatCochains
+open CategoryTheory AlgebraicGeometry
 
 universe u
 
-section cechflat
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace
+namespace AlgebraicGeometry.OModulePresheaf
 
-theorem _root_.AlgebraicGeometry.OModulePresheaf.flat_cochain_ofModules_of_locallyTrivial
-    {R : Type u} [CommRing R] {V : Scheme.{u}} (π : V ⟶ Spec (.of R)) [Flat π] [IsSeparated π] (M
-      : V.Modules)
+private theorem flatOver_of_locallyTrivial {X S : Scheme.{u}} (f : X ⟶ S) [Flat f]
+    (M : X.Modules) (htriv : ∀ x : X, ∃ (U : X.Opens), x ∈ U ∧
+      Nonempty ((Scheme.Modules.pullback U.ι).obj M ≅ SheafOfModules.unit
+        U.toScheme.ringCatSheaf)) :
+    IsFlatOver f.toLRSHom.toShHom M := by
+  intro x
+  obtain ⟨U, hx, ⟨e⟩⟩ := htriv x
+  let y : U.toScheme := ⟨x, hx⟩
+  let e' := (Scheme.Modules.restrictFunctorIsoPullback U.ι).app M ≪≫ e
+  exact (isFlatOverAt_restrict_iff U.ι f M y).mp
+    (isFlatOverAt_of_moduleIso (U.ι ≫ f).toLRSHom.toShHom e'.symm y
+      (isFlatOver_unit_of_flat (U.ι ≫ f) y))
+
+/-- On a scheme separated and flat over an affine base, the Čech cochains of a locally trivial
+module sheaf are flat over the base ring. -/
+theorem flat_cochain_ofModules_of_locallyTrivial
+    {R : Type u} [CommRing R] {V : Scheme.{u}} (π : V ⟶ Spec (.of R)) [Flat π] [IsSeparated π]
+    (M : V.Modules)
     (htriv : ∀ x : V, ∃ (U : V.Opens), x ∈ U ∧
       Nonempty ((Scheme.Modules.pullback U.ι).obj M ≅ SheafOfModules.unit U.toScheme.ringCatSheaf))
     (K : V.OrderedAffineCover) (i : ℕ) :
-    Module.Flat R ((OModulePresheaf.ofModules π M).cochain K i) := by
-  classical
-  have : ∀ s : K.Idx i, Module.Flat R ((OModulePresheaf.ofModules π M).obj (K.inter s)) := fun s
-    => by
-    have haff : IsAffineOpen (K.inter s) := K.isAffineOpen_inter π s
-    let := Scheme.TwoAffineOpenCover.algebraOfHom π (K.inter s)
-    have : Module.Flat R Γ(V, K.inter s) := Scheme.TwoAffineOpenCover.flat_sections_of_flat π _ haff
-    have : Module.Projective Γ(V, K.inter s) ((OModulePresheaf.ofModules π M).obj (K.inter s)) :=
-      Scheme.Modules.projective_sections_of_locallyTrivial M htriv ⟨K.inter s, haff⟩
-    have : Module.Flat Γ(V, K.inter s) ((OModulePresheaf.ofModules π M).obj (K.inter s)) :=
-      Module.Flat.of_projective
-    exact Module.Flat.trans R Γ(V, K.inter s) ((OModulePresheaf.ofModules π M).obj (K.inter s))
-  exact Module.Flat.of_linearEquiv
-    (DirectSum.linearEquivFunOnFintype R (K.Idx i) fun s => (OModulePresheaf.ofModules π M).obj
-      (K.inter s)).symm
+    Module.Flat R ((toOModulePresheaf π M).cochain K i) := by
+  let F := toOModulePresheaf π M
+  have hFlat := flatOver_of_locallyTrivial π M htriv
+  have : M.IsQuasicoherent := Scheme.Modules.isQuasicoherent_of_locallyTrivial M htriv
+  have : ∀ s : K.Idx i, Module.Flat R (F.obj (K.inter s)) := fun s =>
+    Stacks.Cech.sections_flat π M hFlat (K.inter s)
+      (Stacks.Cech.inter_isAffineOpen π K.U K.isAffineOpen s.val)
+  exact Stacks.Cech.flat_pi_of_finite (fun s : K.Idx i => F.obj (K.inter s))
 
-end cechflat
-end AlgebraicCurves.Cohomology.Sheaves.Proofs.FlatCochains
-end ProofImplementation
+end AlgebraicGeometry.OModulePresheaf

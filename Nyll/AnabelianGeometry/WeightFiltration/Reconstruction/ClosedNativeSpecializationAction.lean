@@ -42,7 +42,7 @@ theorem exists_closedNativeSpecializedArithmeticLift
     let bₛ := pullback.snd β fₛ
     let dₛ := pullback.snd c β
     let jₛ := coefficientModelMap β c i ≫ (pullbackSymmetry β c).hom
-    let _ : IsIntegral Z := isIntegral_pullback_Spec_field k c β
+    let _ : IsIntegral Z := isIntegral_pullback_Spec_field β
     ∀ (j : V ⟶ Z) [IsOpenImmersion j] (J : V ≅ W), J.hom ≫ jₛ = j →
     let Λ := SeparableClosure V.functionField
     let y := V.genericExtensionMorphism Λ

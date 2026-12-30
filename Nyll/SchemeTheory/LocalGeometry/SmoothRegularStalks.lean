@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Smooth.RegularBase
+public import StacksFrontier.RingTheory.Smooth.RegularRing
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.RingTheory.RegularLocalRing.Defs
@@ -49,7 +49,7 @@ theorem Smooth.isRegularLocalRing_stalk_of_isRegularRing
   have : Algebra.Smooth Γ(S, ⊤) Γ(X, U) :=
     Smooth.smooth_appLE f (isAffineOpen_top S) hU hle
   have : IsRegularRing Γ(X, U) :=
-    Algebra.Smooth.isRegularRing_of_isRegularRing Γ(S, ⊤) Γ(X, U)
+    Algebra.isRegularRing_of_smooth Γ(S, ⊤) Γ(X, U)
   let : Algebra Γ(X, U) (X.presheaf.stalk x) :=
     TopCat.Presheaf.algebra_section_stalk X.presheaf (⟨x, hxU⟩ : U)
   have : IsLocalization.AtPrime (X.presheaf.stalk x)

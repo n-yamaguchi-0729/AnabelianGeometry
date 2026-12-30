@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ theorem curve_arithmeticProPMetabelian_eq_of_agreeOnKernel
     (hboundary : (M.openBoundaryPlaces j).Nonempty)
     (hr : 2 ≤ 2 * genusFF κ F + (Nat.card (M.openBoundaryPlaces j) - 1))
     (e₁ e₂ : OverQuotientEquiv π π)
-    (h : ∀ n : (π).ker, e₁.1 n = e₂.1 n) : e₁ = e₂ :=
+    (h : ∀ n : (π).ker, e₁.val n = e₂.val n) : e₁ = e₂ :=
   eq_of_agreeOnKernel e₁ e₂
     (GeometricFundamentalGroup.center_eq_bot_arithmeticProPMetabelianKernel
       k κ X f xi p M j hboundary hr) h
@@ -74,7 +74,7 @@ theorem curve_arithmeticProPMetabelian_inner_of_kernel_conjugate
     (hboundary : (M.openBoundaryPlaces j).Nonempty)
     (hr : 2 ≤ 2 * genusFF κ F + (Nat.card (M.openBoundaryPlaces j) - 1))
     (e₁ e₂ : OverQuotientEquiv π π) (c : (π).ker)
-    (h : ∀ n : (π).ker, e₂.1 n = c.val * e₁.1 n * c.val⁻¹) :
+    (h : ∀ n : (π).ker, e₂.val n = c.val * e₁.val n * c.val⁻¹) :
     GeometricInnerRelated e₁ e₂ :=
   geometricInnerRelated_of_kernel_conjugate e₁ e₂
     (GeometricFundamentalGroup.center_eq_bot_arithmeticProPMetabelianKernel

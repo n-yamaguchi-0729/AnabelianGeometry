@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,7 +73,7 @@ theorem exists_repointedRelativeAbelianSpecialization_of_genericChart
         TopologicalAbelianization.mk G (tameProjection c j y z)) →
       (∀ z, (primaryQuotientPair p _ (r z)).1 =
         rₚ (fundamentalGroupHom i (y ≫ b) z)) →
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     let f := TopologicalAbelianization.lift (r.comp α)
     ∃ (t' : fiber (x' ≫ a') ≅ fiber (y' ≫ b))
@@ -83,7 +83,7 @@ theorem exists_repointedRelativeAbelianSpecialization_of_genericChart
         TopologicalAbelianization.mk G' (tameProjection c j y' z)) ∧
       (∀ z, (primaryQuotientPair p _ (r' z)).1 =
         rₚ' (fundamentalGroupHom i (y' ≫ b) z)) ∧
-      let α' := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
+      let α' := (ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
         (fundamentalGroupHom a' x')
       let f' := TopologicalAbelianization.lift (r'.comp α')
       ∀ z, f' z = B (f (TopologicalAbelianization.congr E z)) := by
@@ -93,11 +93,11 @@ theorem exists_repointedRelativeAbelianSpecialization_of_genericChart
   let s₁ := fiberIsoPushAlong b y y' s
   let s₂ := fiberIsoPushAlong i (y ≫ b) (y' ≫ b) s₁
   let t' := e.symm ≪≫ (t ≪≫ s₁)
-  let r' := (ContinuousMonoidHom.toContinuousMonoidHom B).comp
-    (r.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s₁).symm))
+  let r' := (ContinuousMonoidHom.ofClass B).comp
+    (r.comp (ContinuousMonoidHom.ofClass (continuousConjAut s₁).symm))
   let rₚ' := (AbelianProPQuotient.map p
-    (ContinuousMonoidHom.toContinuousMonoidHom (tameBasepointChange c j s))).comp
-    (rₚ.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s₂).symm))
+    (ContinuousMonoidHom.ofClass (tameBasepointChange c j s))).comp
+    (rₚ.comp (ContinuousMonoidHom.ofClass (continuousConjAut s₂).symm))
   obtain ⟨hr', hp'⟩ := relativeTameAbelianLift_repoint_closed c j b i y y' s p r rₚ hr hp
   refine ⟨t', r', rₚ', hr', hp', ?_⟩
   intro α' f' z

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,9 @@ public import Nyll.ProCGroups.Abelian.ArithmeticMetabelianMixedQuotient
 public import Nyll.ProCGroups.Abelian.ArithmeticThreeStepCovers
 public import Mathlib.Data.Nat.Prime.Infinite
 public import Mathlib.Algebra.Category.Ring.Basic
+
+import Nyll.AnabelianGeometry.FiniteField.OriginalOpenBoundaryGeometry
+import Nyll.AnabelianGeometry.FiniteField.RayClass.MarkedRationalPointNeighborhoods
 
 /-!
 # Field and scheme reconstruction from a finite-field marked mixed isomorphism
@@ -74,14 +77,14 @@ attribute [local instance] Data.field Data.baseAlgebra
   Constants.field Constants.finite Constants.baseAlgebra Constants.finiteDimensional
   Constants.stageAlgebra Constants.tower
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 attribute [local instance]
   stageRatFuncAlgebra stageRatFuncTower stageFunctionField stagePrincipalDivisors
   FunctionField.constantAlgebra FunctionField.constantScalarTower
 
 attribute [local instance] GeometricallyIrreducible.geometricallyConnected
-  GeometricallyIntegral.comp_of_isOpenImmersion
+  constantStageBoundary_openGeometricallyIntegral
 
 local instance finiteFieldSchemeReconstruction_smoothOpenCurve
     {k : Type} [Field k] {X U : Scheme}
@@ -146,9 +149,9 @@ variable (sigma : Set ℕ) (p : ℕ+) [Fact (p : ℕ).Prime] (hpSigma : (p : ℕ
     arithmeticProjection sigma
       (arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)
         (U₁.genericExtensionMorphism Ω₁)) z)
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
   (hthree : 3 ≤ Nat.card (GeometricBoundaryPoint k κ c₁ j₁))
 
@@ -181,8 +184,40 @@ local notation "inc₁" => fun i : I => fullConstantStageGeometricInclusion k K�
 local notation "inc₂" => fun i : I => fullConstantStageGeometricInclusion k K₂ Ω₂
   (FunctionField.RayClass.GeometricArtinIndex.degree (θ i))
 
-/-- The original field and its retained cofinal-stage reconstruction data. -/
-def markedFieldReconstructionWithConstantStagesStatement : Prop :=
+private theorem order_on_constant_stage {F : Type} [Field F] [Finite F]
+    {A B : Data F} (c : Comparison A B)
+    (hA : ∀ w : Places A, ∃ z : Places A, z ≠ w ∧ A.modulus z ≠ 0)
+    (hB : ∀ w : Places B, ∃ z : Places B, z ≠ w ∧ B.modulus z ≠ 0)
+    (ha : A.modulus ≠ 0) (hb : B.modulus ≠ 0) (x : A.carrier) (w : Places A) :
+    (c.places w).ord (c.reconstructedFunction hA hB ha hb x) = w.ord x := by
+  have hc := c.localClosure
+  have hd := c.degree
+  dsimp only [LocalClosure, LocalClosureOfFields] at hc
+  dsimp only [Degree] at hd
+  unfold Comparison.reconstructedFunction
+  have result := @reconstructedRayFunction_order F A.carrier F B.carrier _ _
+    A.field A.baseAlgebra A.presentation.ratFuncAlgebra A.presentation.ratFuncTower
+    A.presentation.functionField A.presentation.principalDivisors _ _
+    B.field B.baseAlgebra B.presentation.ratFuncAlgebra B.presentation.ratFuncTower
+    B.presentation.functionField B.presentation.principalDivisors
+    A.modulus B.modulus c.places c.ray hc hd hA hB ha hb x w
+  with_reducible exact result
+
+private theorem base_compatibility_iff
+    {B B' M M' D D' : Type} [Field B] [Field B'] [Field M] [Field M'] [Field D] [Field D']
+    [Algebra B M] [Algebra B' M'] [Algebra B D] [Algebra B' D']
+    (i : M →ₐ[B] D) (j : M' →ₐ[B'] D') (φ : B ≃+* B') (ψ : M ≃+* M') (Ψ : D ≃+* D')
+    (h : ∀ x, Ψ (i x) = j (ψ x)) :
+    (∀ a, ψ (algebraMap B M a) = algebraMap B' M' (φ a)) ↔
+      ∀ a, Ψ (algebraMap B D a) = algebraMap B' D' (φ a) := by
+  apply forall_congr'
+  intro a
+  rw [← i.commutes a, h, ← j.commutes (φ a)]
+  exact j.injective.eq_iff.symm
+
+/-- Common cofinal-stage data for field and scheme reconstruction. The last two
+conditions record place orders and realization on compactifications and opens. -/
+def markedReconstructionWithConstantStages (conclude : Prop → Prop → Prop) : Prop :=
     let _ : IsLocallyNoetherian X₁ :=
       LocallyOfFiniteType.isLocallyNoetherian c₁
     let _ : IsLocallyNoetherian X₂ :=
@@ -358,7 +393,21 @@ def markedFieldReconstructionWithConstantStagesStatement : Prop :=
           (∀ a : K₁, stageFieldEquiv (algebraMap K₁ (L₁ i) a) =
             algebraMap K₂ (L₂ i) (fieldEquiv a)) ∧
           ∀ x : L₁ i, geometricFieldEquiv (inc₁ i x) = inc₂ i (stageFieldEquiv x)) ∧
-      ∀ (P : Place k K₁) (a : K₁), (v₀ P).ord (fieldEquiv a) = P.ord a
+      conclude (∀ (P : Place k K₁) (a : K₁), (v₀ P).ord (fieldEquiv a) = P.ord a)
+        (∃ constantEquiv : k ≃+* k,
+          (∀ a : k, fieldEquiv (algebraMap k K₁ a) = algebraMap k K₂ (constantEquiv a)) ∧
+          ∃ (compactificationIso : X₁ ≅ X₂) (openIso : U₁ ≅ U₂),
+            (compactificationIso.hom ≫ c₂ ≫
+              Spec.map (CommRingCat.ofHom constantEquiv.toRingHom) = c₁) ∧
+            (∀ x : closedPoints X₁, compactificationIso.hom x.val = (eX x).val) ∧
+            (openIso.hom ≫ j₂ = j₁ ≫ compactificationIso.hom) ∧
+            p₁ ≫ openIso.hom =
+              Spec.map (CommRingCat.ofHom fieldEquiv.symm.toRingHom) ≫ p₂)
+
+/-- The original field and its retained cofinal-stage reconstruction data. -/
+def markedFieldReconstructionWithConstantStagesStatement : Prop :=
+    markedReconstructionWithConstantStages k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂ sigma p hpSigma q hpq
+      e he hhyperbolic₁ hhyperbolic₂ (fun orders _ => orders)
 
 include hthree in
 /-- Reconstruct the original function field and its geometric constant
@@ -368,12 +417,9 @@ function, compatible with both inclusions. The original place orders are
 preserved. The witnesses `hb₁` and `hb₂` supply the second boundary place
 needed by each stage reconstruction; `hz₁` and `hz₂` retain nonzero moduli. -/
 theorem exists_markedFieldEquiv_with_constantStages :
-    markedFieldReconstructionWithConstantStagesStatement
-      (k := k) (κ := κ) (Ω₁ := Ω₁) (Ω₂ := Ω₂)
-      (c₁ := c₁) (c₂ := c₂) (j₁ := j₁) (j₂ := j₂)
-      (sigma := sigma) (p := p) (hpSigma := hpSigma) (q := q) (hpq := hpq)
-      (e := e) (he := he) (hhyperbolic₁ := hhyperbolic₁) (hhyperbolic₂ := hhyperbolic₂) := by
-  delta markedFieldReconstructionWithConstantStagesStatement
+    markedFieldReconstructionWithConstantStagesStatement k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂
+      sigma p hpSigma q hpq e he hhyperbolic₁ hhyperbolic₂ := by
+  unfold markedFieldReconstructionWithConstantStagesStatement markedReconstructionWithConstantStages
   intro firstCompactNoetherian secondCompactNoetherian firstOpenNoetherian secondOpenNoetherian
     firstBaseAlgebra secondBaseAlgebra firstClosureBaseAlgebra secondClosureBaseAlgebra
     firstClosureBaseTower secondClosureBaseTower firstSourcePresentation secondSourcePresentation
@@ -394,50 +440,36 @@ theorem exists_markedFieldEquiv_with_constantStages :
     comparisonFamily
   let rayFamily := fun i : I => (comparisonFamily i).ray
   let placeFamily := fun i : I => (comparisonFamily i).places
-  let closureFamily := fun i : I => (comparisonFamily i).localClosure
-  let degreeFamily := fun i : I => (comparisonFamily i).degree
-  let : Algebra k K₁ := firstBaseAlgebra
-  let : Algebra k K₂ := secondBaseAlgebra
-  let : Algebra k Ω₁ := firstClosureBaseAlgebra
-  let : Algebra k Ω₂ := secondClosureBaseAlgebra
-  let : IsScalarTower k K₁ Ω₁ := firstClosureBaseTower
-  let : IsScalarTower k K₂ Ω₂ := secondClosureBaseTower
   have hthreePlaces := @geometricBoundaryPlace_encard_ge_three
-    k κ inferInstance inferInstance inferInstance inferInstance inferInstance
-    X₁ U₁ inferInstance inferInstance c₁ inferInstance inferInstance inferInstance
-    j₁ inferInstance Ω₁ inferInstance inferInstance firstClosureBaseAlgebra inferInstance
+    k κ _ _ _ _ X₁ U₁ _ _ c₁ _ _ _ j₁ _ Ω₁ _ _ firstClosureBaseAlgebra _
     hthree firstClosureBaseTower
   let targetField (i : I) := native k Ω₂ c₂ j₂ i.degree
   let targetConstants (i : I) := constants k κ Ω₂ c₂ j₂ i.degree
-  let targetPresentation (i : I) :
-      RayFunctionFieldData (targetConstants i).carrier (targetField i).carrier :=
-    constantPresentations₂ i
   let : ∀ i : I, Algebra (RatFunc (targetConstants i).carrier) (targetField i).carrier :=
-    fun i => (targetPresentation i).ratFuncAlgebra
+    fun i => (constantPresentations₂ i).ratFuncAlgebra
   have : ∀ i : I, IsScalarTower (targetConstants i).carrier
       (RatFunc (targetConstants i).carrier) (targetField i).carrier :=
-    fun i => (targetPresentation i).ratFuncTower
+    fun i => (constantPresentations₂ i).ratFuncTower
   have : ∀ i : I, FunctionField (targetConstants i).carrier (targetField i).carrier :=
-    fun i => (targetPresentation i).functionField
+    fun i => (constantPresentations₂ i).functionField
   have : ∀ i : I, HasPrincipalDivisors (targetConstants i).carrier (targetField i).carrier :=
-    fun i => (targetPresentation i).principalDivisors
+    fun i => (constantPresentations₂ i).principalDivisors
   have cofinal := AnabelianGeometry.FunctionField.exists_cofinalReconstructedFieldEquiv
     k K₁ Ω₁ k K₂ Ω₂ sourceModulus₁ sourceModulus₂
     (openSourceBoundaryModulus_le_one c₁ j₁) (openSourceBoundaryModulus_le_one c₂ j₂)
     placeFamily rayFamily
-  have cofinalWithClosure := cofinal (by
+  have cofinalWithDegree := cofinal (by
     intro i
-    have supplied := closureFamily i
-    dsimp (config := { zetaDelta := true, instances := true }) only
+    have supplied := (comparisonFamily i).localClosure
+    dsimp +zetaDelta +instances only
       [LocalClosure, LocalClosureOfFields, RayGroup, nativeStages₁, nativeStages₂, native,
         placeFamily, rayFamily, geometricArtinStageField, RayFunctionFieldData.ofFiniteExtension,
         stageRatFuncAlgebra, stageRatFuncTower, stageFunctionField, stagePrincipalDivisors]
       at supplied ⊢
-    with_reducible exact supplied)
-  have cofinalWithDegree := cofinalWithClosure (by
+    with_reducible exact supplied) (by
     intro i
-    have supplied := degreeFamily i
-    dsimp (config := { zetaDelta := true, instances := true }) only
+    have supplied := (comparisonFamily i).degree
+    dsimp +zetaDelta +instances only
       [Degree, RayGroup, nativeStages₁, nativeStages₂, native, rayFamily, geometricArtinStageField,
         RayFunctionFieldData.ofFiniteExtension, stageRatFuncAlgebra, stageRatFuncTower,
         stageFunctionField, stagePrincipalDivisors] at supplied ⊢
@@ -445,7 +477,7 @@ theorem exists_markedFieldEquiv_with_constantStages :
   have cofinalWithPlaces := cofinalWithDegree (by
     intro i l hil w
     have supplied := hplaces i l hil w
-    dsimp (config := { zetaDelta := true, instances := true }) only
+    dsimp +zetaDelta +instances only
       [placeFamily, comparisonFamily, constantStageRayComparison, constantStageRayPlaces, native,
         geometricArtinStageField, geometricArtinIndexOrderIso,
         RayFunctionFieldData.ofFiniteExtension,
@@ -455,7 +487,7 @@ theorem exists_markedFieldEquiv_with_constantStages :
   have cofinalWithModulus := cofinalWithPlaces (by
     intro i w
     have supplied := hmodulus i w
-    dsimp (config := { zetaDelta := true, instances := true }) only
+    dsimp +zetaDelta +instances only
       [placeFamily, comparisonFamily, constantStageRayComparison, constantStageRayPlaces, native,
         geometricArtinStageField, geometricArtinIndexOrderIso,
         RayFunctionFieldData.ofFiniteExtension,
@@ -465,7 +497,7 @@ theorem exists_markedFieldEquiv_with_constantStages :
   have cofinalWithArtin := cofinalWithModulus (by
     intro i l hil
     have supplied := hartin i l hil
-    dsimp (config := { zetaDelta := true, instances := true }) only
+    dsimp +zetaDelta +instances only
       [RestrictedTransferStatement, nativeRestrictedRayTransferStatement,
         ConstantStageRayData.RestrictedProduct, RayGroup, LocalClosure, LocalClosureOfFields,
         Degree, AnabelianGeometry.FunctionField.HasOtherRayBoundaryPlace,
@@ -480,24 +512,23 @@ theorem exists_markedFieldEquiv_with_constantStages :
       at supplied ⊢
     with_reducible exact supplied)
   have cofinalEquivalence := cofinalWithArtin (by
-    dsimp (config := { zetaDelta := true, instances := true }) only
+    dsimp +zetaDelta +instances only
       [geometricBoundaryConstants, constantAlgebra, sourceModulus₁,
         Scheme.Hom.functionFieldAlgebra, baseToFunctionField, inferInstance] at hthreePlaces ⊢
-    with_reducible exact hthreePlaces)
-  obtain ⟨i₀, cofinalTail⟩ := cofinalEquivalence
-  obtain ⟨hb₁, hb₂, hz₁, hz₂, ΦGeom, hstages, _horderGeom, _hboundaryGeom⟩ := cofinalTail
-  have firstStage := hstages i₀ (show i₀ ≤ i₀ from le_rfl)
-  obtain ⟨Φ₀, hΦ₀, hΦGeom₀⟩ := firstStage
+    exact hthreePlaces)
+  obtain ⟨i₀, hb₁, hb₂, hz₁, hz₂, ΦGeom, hstages, _horderGeom, _hboundaryGeom⟩ :=
+    cofinalEquivalence
+  have initial := hstages i₀ le_rfl
+  let Φ₀ := initial.choose
+  have hΦ₀ := initial.choose_spec.1
   have : FiniteDimensional K₁ (L₁ i₀) := nativeFiniteDimensionals₁ i₀
   have : FiniteDimensional K₂ (L₂ i₀) := nativeFiniteDimensionals₂ (θ i₀)
   let Θ := constantStageGaloisEquiv k κ Ω₁ Ω₂ (j₁ ≫ c₁) (j₂ ≫ c₂) i₀.degree
   have modulus_ne₁ : stageModuli₁ i₀ ≠ 0 :=
-    @reindexAlongPlaces_ne_zero k K₁ (L₁ i₀) inferInstance inferInstance inferInstance
-      inferInstance inferInstance inferInstance
+    @reindexAlongPlaces_ne_zero k K₁ (L₁ i₀) _ _ _ _ _ _
       (nativeBaseTowers₁ i₀) (nativeFiniteDimensionals₁ i₀) sourceModulus₁ hz₁
   have modulus_ne₂ : stageModuli₂ i₀ ≠ 0 :=
-    @reindexAlongPlaces_ne_zero k K₂ (L₂ i₀) inferInstance inferInstance inferInstance
-      inferInstance inferInstance inferInstance
+    @reindexAlongPlaces_ne_zero k K₂ (L₂ i₀) _ _ _ _ _ _
       (nativeBaseTowers₂ (θ i₀)) (nativeFiniteDimensionals₂ (θ i₀)) sourceModulus₂ hz₂
   have hdeck (τ : Gal(L₁ i₀/K₁)) (x : L₁ i₀) : Φ₀ (τ x) = Θ τ (Φ₀ x) := by
     obtain ⟨σ₁, σ₂, hσ₁, hσ₂, hlabel⟩ := constantStageGaloisEquiv_exists_lifts
@@ -505,17 +536,15 @@ theorem exists_markedFieldEquiv_with_constantStages :
     have h := constantStageReconstructedFunction_conjugation
       k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂ sigma p hpSigma q hpq e he hhyperbolic₁ hhyperbolic₂
       i₀ (hb₁ i₀ le_rfl) (hb₂ i₀ le_rfl)
-      modulus_ne₁
-      modulus_ne₂
-      σ₁ σ₂ hlabel x
-    dsimp (config := { instances := true }) only
+      modulus_ne₁ modulus_ne₂ σ₁ σ₂ hlabel x
+    dsimp +instances only
       [finiteGaloisStageAction, geometricArtinStageField, geometricArtinIndexOrderIso,
         DFunLike.coe, instFunLikeOrderIso, RelIso.instFunLike, EquivLike.coe, Equiv.instEquivLike]
       at h
     rw [hσ₁, hσ₂] at h
     change Φ₀.toMulEquiv (τ x) = Θ τ (Φ₀.toMulEquiv x)
     rw [hΦ₀]
-    dsimp (config := { zetaDelta := true, instances := true }) only
+    dsimp +zetaDelta +instances only
       [placeFamily, rayFamily, comparisonFamily, constantStageRayComparison, constantStageRayPlaces,
         constantStageNativeRayPlaceEquivFamily, constantStageNativeRayEquivFamily,
         native, RayFunctionFieldData.ofFiniteExtension, RayFunctionFieldData.ofInstances,
@@ -524,38 +553,14 @@ theorem exists_markedFieldEquiv_with_constantStages :
         DFunLike.coe, instFunLikeOrderIso, RelIso.instFunLike, EquivLike.coe, Equiv.instEquivLike]
       at h ⊢
     with_reducible exact h
-  have descent := @FieldTheory.exists_unique_galoisEquivariantBaseEquiv
-    K₁ K₂ (L₁ i₀) (L₂ i₀) inferInstance inferInstance inferInstance inferInstance
-    inferInstance inferInstance (nativeFiniteDimensionals₁ i₀) (nativeFiniteDimensionals₂ (θ i₀))
-    inferInstance inferInstance Φ₀ Θ hdeck
-  obtain ⟨Φ, hΦ₀base, _hunique⟩ := descent
-  have hΦGeombase (a : K₁) : ΦGeom (algebraMap K₁ G₁ a) = algebraMap K₂ G₂ (Φ a) := by
-    calc
-      ΦGeom (algebraMap K₁ G₁ a) = ΦGeom (inc₁ i₀ (algebraMap K₁ (L₁ i₀) a)) :=
-        congrArg ΦGeom ((inc₁ i₀).commutes a).symm
-      _ = inc₂ i₀ (Φ₀ (algebraMap K₁ (L₁ i₀) a)) := hΦGeom₀ _
-      _ = inc₂ i₀ (algebraMap K₂ (L₂ i₀) (Φ a)) := congrArg (inc₂ i₀) (hΦ₀base a)
-      _ = algebraMap K₂ G₂ (Φ a) := (inc₂ i₀).commutes (Φ a)
+  obtain ⟨Φ, hΦ₀base, _⟩ := @FieldTheory.exists_unique_galoisEquivariantBaseEquiv
+    K₁ K₂ (L₁ i₀) (L₂ i₀) _ _ _ _ _ _ (nativeFiniteDimensionals₁ i₀)
+    (nativeFiniteDimensionals₂ (θ i₀)) _ _ Φ₀ Θ hdeck
+  have hΦGeombase := (base_compatibility_iff (inc₁ i₀) (inc₂ i₀)
+    Φ Φ₀ ΦGeom initial.choose_spec.2).mp hΦ₀base
   have hord (P : Place k K₁) (a : K₁) : (v₀ P).ord (Φ a) = P.ord a := by
-    obtain ⟨w, hw⟩ := Place.exists_restrict_eq (M := L₁ i₀) P
-    have stageOrder := reconstructedRayFunction_order (stageModuli₁ i₀) (stageModuli₂ i₀)
-      (placeFamily i₀) (rayFamily i₀)
-    have stageOrderWithClosure := stageOrder (by
-      have supplied := closureFamily i₀
-      dsimp (config := { zetaDelta := true, instances := true }) only
-        [LocalClosure, LocalClosureOfFields, RayGroup, nativeStages₁, nativeStages₂, native,
-          placeFamily, rayFamily, geometricArtinStageField, RayFunctionFieldData.ofFiniteExtension,
-          stageRatFuncAlgebra, stageRatFuncTower, stageFunctionField, stagePrincipalDivisors]
-        at supplied ⊢
-      with_reducible exact supplied)
-    have h := stageOrderWithClosure (by
-      have supplied := degreeFamily i₀
-      dsimp (config := { zetaDelta := true, instances := true }) only
-        [Degree, RayGroup, nativeStages₁, nativeStages₂, native, rayFamily,
-          geometricArtinStageField,
-          RayFunctionFieldData.ofFiniteExtension, stageRatFuncAlgebra, stageRatFuncTower,
-          stageFunctionField, stagePrincipalDivisors] at supplied ⊢
-      with_reducible exact supplied)
+    obtain ⟨w, rfl⟩ := Place.exists_restrict_eq (M := L₁ i₀) P
+    have h := order_on_constant_stage (comparisonFamily i₀)
       (hb₁ i₀ le_rfl) (hb₂ i₀ le_rfl) modulus_ne₁ modulus_ne₂
       (algebraMap K₁ (L₁ i₀) a) w
     have orderAtStage :
@@ -565,8 +570,8 @@ theorem exists_markedFieldEquiv_with_constantStages :
         (fun ψ : L₁ i₀ ≃* L₂ i₀ => ((placeFamily i₀) w).ord (ψ (algebraMap K₁ (L₁ i₀) a)))
         hΦ₀
       refine orderOfImage.trans ?_
-      dsimp (config := { zetaDelta := true, instances := true }) only
-        [stageModuli₁, stageModuli₂, placeFamily, rayFamily, comparisonFamily,
+      dsimp +zetaDelta +instances only
+        [Comparison.reconstructedFunction, placeFamily, rayFamily, comparisonFamily,
           constantStageRayComparison, native, RayFunctionFieldData.ofFiniteExtension,
           geometricArtinStageField, geometricArtinIndexOrderIso, stageRatFuncAlgebra,
           stageRatFuncTower, stageFunctionField, stagePrincipalDivisors,
@@ -579,67 +584,31 @@ theorem exists_markedFieldEquiv_with_constantStages :
       have supplied := constantStageRayPlaceEquiv_restrict_original
         k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂ i₀.degree sigma p hpSigma q hpq e he
         hhyperbolic₁ hhyperbolic₂ w
-      dsimp (config := { zetaDelta := true, instances := true }) only
+      dsimp +zetaDelta +instances only
         [targetPlace, placeFamily, comparisonFamily, constantStageRayComparison, native,
           geometricArtinStageField, geometricArtinIndexOrderIso,
           DFunLike.coe, instFunLikeOrderIso, RelIso.instFunLike, EquivLike.coe, Equiv.instEquivLike]
         at supplied ⊢
       with_reducible exact supplied
-    calc
-      (v₀ P).ord (Φ a) = (targetPlace.restrict K₂).ord (Φ a) :=
-        congrArg (fun w' : Place k K₂ => w'.ord (Φ a))
-          ((congrArg (fun w' => v₀ w') hw.symm).trans restriction)
-      _ = targetPlace.ord (algebraMap K₂ (L₂ i₀) (Φ a)) :=
-        (ord_fullConstantDegreeStage_algebraMap k K₂ Ω₂ i₀.degree targetPlace (Φ a)).symm
-      _ = targetPlace.ord (Φ₀ (algebraMap K₁ (L₁ i₀) a)) :=
-        congrArg (fun z : L₂ i₀ => targetPlace.ord z) (hΦ₀base a).symm
-      _ = w.ord (algebraMap K₁ (L₁ i₀) a) := orderAtStage
-      _ = (w.restrict K₁).ord a := ord_fullConstantDegreeStage_algebraMap k K₁ Ω₁ i₀.degree w a
-      _ = P.ord a := congrArg (fun w' : Place k K₁ => w'.ord a) hw
-  have boundary₁ (i : I) (hi : i₀ ≤ i) :
-      ∀ w : Place k (L₁ i), ∃ z : Place k (L₁ i), z ≠ w ∧ stageModuli₁ i z ≠ 0 := by
-    have supplied := hb₁ i hi
-    dsimp (config := { zetaDelta := true, instances := true }) only
-      [stageModuli₁, AnabelianGeometry.FunctionField.HasOtherRayBoundaryPlace] at supplied ⊢
-    with_reducible exact supplied
-  have boundary₂ (i : I) (hi : i₀ ≤ i) :
-      ∀ w : Place k (L₂ i), ∃ z : Place k (L₂ i), z ≠ w ∧ stageModuli₂ i z ≠ 0 := by
-    have supplied := hb₂ i hi
-    dsimp (config := { zetaDelta := true, instances := true }) only
-      [stageModuli₂, AnabelianGeometry.FunctionField.HasOtherRayBoundaryPlace] at supplied ⊢
-    with_reducible exact supplied
-  refine ⟨Φ, ΦGeom, hΦGeombase, ?_, hord⟩
-  refine Exists.intro i₀ ?_
-  refine Exists.intro boundary₁ ?_
-  refine Exists.intro boundary₂ ?_
-  refine Exists.intro hz₁ ?_
-  refine Exists.intro hz₂ ?_
+    rw [restriction]
+    exact (ord_fullConstantDegreeStage_algebraMap k K₂ Ω₂ i₀.degree targetPlace (Φ a)).symm.trans
+      ((congrArg targetPlace.ord (hΦ₀base a).symm).trans
+        (orderAtStage.trans (ord_fullConstantDegreeStage_algebraMap k K₁ Ω₁ i₀.degree w a)))
+  refine ⟨Φ, ΦGeom, hΦGeombase, ⟨i₀, hb₁, hb₂, hz₁, hz₂, ?_⟩, hord⟩
   intro i hi
-  have retainedStage := hstages i hi
-  obtain ⟨Φi, hΦi, hΦGeomi⟩ := retainedStage
-  let stageIso : L₁ i ≃+* L₂ i := by
-    with_reducible exact Φi
-  refine ⟨?_, ?_⟩
-  · with_reducible exact stageIso
-  refine ⟨?_, ?_⟩
+  have stage := hstages i hi
+  let Φi := stage.choose
+  have hΦGeomi := stage.choose_spec.2
+  refine ⟨Φi, ?_, ?_, hΦGeomi⟩
   · change Φi.toMulEquiv = _
-    refine hΦi.trans ?_
-    dsimp (config := { zetaDelta := true }) only
+    refine stage.choose_spec.1.trans ?_
+    dsimp +zetaDelta only
       [Comparison.reconstructedFunction, comparisonFamily, stageModuli₁, stageModuli₂,
         placeFamily, rayFamily]
-    dsimp (config := { instances := true }) only
+    dsimp +instances only
       [nativeStages₁, nativeStages₂, native, geometricArtinStageField,
         RayFunctionFieldData.ofFiniteExtension, stageRatFuncAlgebra, inferInstance]
-  refine ⟨?_, ?_⟩
-  · intro a
-    apply (inc₂ i).injective
-    calc
-      inc₂ i (Φi (algebraMap K₁ (L₁ i) a)) =
-          ΦGeom (inc₁ i (algebraMap K₁ (L₁ i) a)) := (hΦGeomi _).symm
-      _ = ΦGeom (algebraMap K₁ G₁ a) := congrArg ΦGeom ((inc₁ i).commutes a)
-      _ = algebraMap K₂ G₂ (Φ a) := hΦGeombase a
-      _ = inc₂ i (algebraMap K₂ (L₂ i) (Φ a)) := ((inc₂ i).commutes (Φ a)).symm
-  · exact hΦGeomi
+  · exact (base_compatibility_iff (inc₁ i) (inc₂ i) Φ Φi ΦGeom hΦGeomi).mpr hΦGeombase
 
 include hthree in
 /-- Realize the reconstructed fields by semilinear isomorphisms of the
@@ -647,191 +616,9 @@ proper compactifications and affine opens. All cofinal-stage formulas and
 place orders are retained, together with the constant-field automorphism,
 the recovered closed-point map, and the original generic-source square. -/
 theorem exists_markedSchemeIso_with_constantStages :
-    let _ : IsLocallyNoetherian X₁ :=
-      LocallyOfFiniteType.isLocallyNoetherian c₁
-    let _ : IsLocallyNoetherian X₂ :=
-      LocallyOfFiniteType.isLocallyNoetherian c₂
-    let _ : IsLocallyNoetherian U₁ :=
-      isLocallyNoetherian_of_isOpenImmersion j₁
-    let _ : IsLocallyNoetherian U₂ :=
-      isLocallyNoetherian_of_isOpenImmersion j₂
-    let _ : Algebra k U₁.functionField :=
-      (j₁ ≫ c₁).functionFieldAlgebra
-    let _ : Algebra k U₂.functionField :=
-      (j₂ ≫ c₂).functionFieldAlgebra
-    let _ : Algebra k Ω₁ :=
-      ((algebraMap U₁.functionField Ω₁).comp (algebraMap k U₁.functionField)).toAlgebra
-    let _ : Algebra k Ω₂ :=
-      ((algebraMap U₂.functionField Ω₂).comp (algebraMap k U₂.functionField)).toAlgebra
-    let _ : IsScalarTower k U₁.functionField Ω₁ :=
-      IsScalarTower.of_algebraMap_eq' rfl
-    let _ : IsScalarTower k U₂.functionField Ω₂ :=
-      IsScalarTower.of_algebraMap_eq' rfl
-    let firstSourcePresentation :=
-      CurveModel.genericFieldSourceRatFuncAlgebra (j₁ ≫ c₁) p₁
-        (fromSpecStalk_genericPoint_comp_base (j₁ ≫ c₁))
-    let secondSourcePresentation :=
-      CurveModel.genericFieldSourceRatFuncAlgebra (j₂ ≫ c₂) p₂
-        (fromSpecStalk_genericPoint_comp_base (j₂ ≫ c₂))
-    let firstRatFuncAlgebra : Algebra (RatFunc k) K₁ :=
-      firstSourcePresentation.val
-    let secondRatFuncAlgebra : Algebra (RatFunc k) K₂ :=
-      secondSourcePresentation.val
-    let firstRatFuncTower : IsScalarTower k (RatFunc k) K₁ :=
-      firstSourcePresentation.property.1
-    let secondRatFuncTower : IsScalarTower k (RatFunc k) K₂ :=
-      secondSourcePresentation.property.1
-    let firstFunctionField : FunctionField k K₁ :=
-      firstSourcePresentation.property.2.1
-    let secondFunctionField : FunctionField k K₂ :=
-      secondSourcePresentation.property.2.1
-    let nativeStages₁ : I → Data k :=
-      fun i => native k Ω₁ c₁ j₁ i.degree
-    let nativeStages₂ : GeometricArtinIndex k K₂ Ω₂ → Data k :=
-      fun i => native k Ω₂ c₂ j₂ i.degree
-    let constantStages₁ : ∀ i : I, Constants (nativeStages₁ i) :=
-      fun i => constants k κ Ω₁ c₁ j₁ i.degree
-    let constantStages₂ : ∀ i : I, Constants (nativeStages₂ (θ i)) :=
-      fun i => constants k κ Ω₂ c₂ j₂ i.degree
-    let nativeBaseTowers₁ : ∀ t : I,
-        IsScalarTower k K₁ (geometricArtinStageField k K₁ Ω₁ t) :=
-      fun t => IntermediateField.isScalarTower (geometricArtinStageField k K₁ Ω₁
-          t).toIntermediateField
-    let nativeFiniteDimensionals₁ : ∀ t : I,
-        FiniteDimensional K₁ (geometricArtinStageField k K₁ Ω₁ t) :=
-      fun t => (geometricArtinStageField k K₁ Ω₁ t).finiteDimensional
-    let _ : ∀ t : I,
-        Algebra (RatFunc k) (geometricArtinStageField k K₁ Ω₁ t) :=
-      fun t => (nativeStages₁ t).presentation.ratFuncAlgebra
-    let _ : ∀ t : I,
-        IsScalarTower k (RatFunc k) (geometricArtinStageField k K₁ Ω₁ t) :=
-      fun t => (nativeStages₁ t).presentation.ratFuncTower
-    let _ : ∀ t : I,
-        FunctionField k (geometricArtinStageField k K₁ Ω₁ t) :=
-      fun t => (nativeStages₁ t).presentation.functionField
-    let _ : ∀ t : I,
-        HasPrincipalDivisors k (geometricArtinStageField k K₁ Ω₁ t) :=
-      fun t => (nativeStages₁ t).presentation.principalDivisors
-    let nativeBaseTowers₂ : ∀ t : FunctionField.RayClass.GeometricArtinIndex k K₂ Ω₂,
-        IsScalarTower k K₂ (geometricArtinStageField k K₂ Ω₂ t) :=
-      fun t => IntermediateField.isScalarTower (geometricArtinStageField k K₂ Ω₂
-          t).toIntermediateField
-    let nativeFiniteDimensionals₂ : ∀ t : FunctionField.RayClass.GeometricArtinIndex k K₂ Ω₂,
-        FiniteDimensional K₂ (geometricArtinStageField k K₂ Ω₂ t) :=
-      fun t => (geometricArtinStageField k K₂ Ω₂ t).finiteDimensional
-    let _ : ∀ t : FunctionField.RayClass.GeometricArtinIndex k K₂ Ω₂,
-        Algebra (RatFunc k) (geometricArtinStageField k K₂ Ω₂ t) :=
-      fun t => (nativeStages₂ t).presentation.ratFuncAlgebra
-    let _ : ∀ t : FunctionField.RayClass.GeometricArtinIndex k K₂ Ω₂,
-        IsScalarTower k (RatFunc k) (geometricArtinStageField k K₂ Ω₂ t) :=
-      fun t => (nativeStages₂ t).presentation.ratFuncTower
-    let _ : ∀ t : FunctionField.RayClass.GeometricArtinIndex k K₂ Ω₂,
-        FunctionField k (geometricArtinStageField k K₂ Ω₂ t) :=
-      fun t => (nativeStages₂ t).presentation.functionField
-    let _ : ∀ t : FunctionField.RayClass.GeometricArtinIndex k K₂ Ω₂,
-        HasPrincipalDivisors k (geometricArtinStageField k K₂ Ω₂ t) :=
-      fun t => (nativeStages₂ t).presentation.principalDivisors
-    let _ : ∀ i : I, Finite (E i) :=
-      fun i => (constantStages₁ i).finite
-    let _ : ∀ i : I, Algebra (E i) (L₁ i) :=
-      fun i => (constantStages₁ i).stageAlgebra
-    let _ : ∀ i : I, Algebra (E i) (L₂ i) :=
-      fun i => (constantStages₂ i).stageAlgebra
-    let _ : ∀ i : I, IsScalarTower k (E i) (L₁ i) :=
-      fun i => (constantStages₁ i).tower
-    let _ : ∀ i : I, IsScalarTower k (E i) (L₂ i) :=
-      fun i => (constantStages₂ i).tower
-    let constantPresentations₁ : ∀ i : I,
-        RayFunctionFieldData (constantStages₁ i).carrier (nativeStages₁ i).carrier :=
-      fun i =>
-        { ratFuncAlgebra := constantStageRatFuncAlgebra k κ Ω₁ (j₁ ≫ c₁) i.degree
-          ratFuncTower := constantStageRatFuncTower k κ Ω₁ (j₁ ≫ c₁) i.degree
-          functionField := constantStageFunctionField k κ Ω₁ (j₁ ≫ c₁) i.degree
-          principalDivisors := constantStagePrincipalDivisors k κ Ω₁ (j₁ ≫ c₁) i.degree }
-    let constantPresentations₂ : ∀ i : I,
-        RayFunctionFieldData (constantStages₂ i).carrier (nativeStages₂ (θ i)).carrier :=
-      fun i =>
-        { ratFuncAlgebra := constantStageRatFuncAlgebra k κ Ω₂ (j₂ ≫ c₂) i.degree
-          ratFuncTower := constantStageRatFuncTower k κ Ω₂ (j₂ ≫ c₂) i.degree
-          functionField := constantStageFunctionField k κ Ω₂ (j₂ ≫ c₂) i.degree
-          principalDivisors := constantStagePrincipalDivisors k κ Ω₂ (j₂ ≫ c₂) i.degree }
-    let _ :
-        ∀ i : I, Algebra (RatFunc (constantStages₁ i).carrier) (nativeStages₁ i).carrier :=
-      fun i => (constantPresentations₁ i).ratFuncAlgebra
-    let _ :
-        ∀ i : I, Algebra (RatFunc (constantStages₂ i).carrier) (nativeStages₂ (θ i)).carrier :=
-      fun i => (constantPresentations₂ i).ratFuncAlgebra
-    let _ :
-        ∀ i : I, IsScalarTower (constantStages₁ i).carrier
-          (RatFunc (constantStages₁ i).carrier) (nativeStages₁ i).carrier :=
-      fun i => (constantPresentations₁ i).ratFuncTower
-    let _ :
-        ∀ i : I, IsScalarTower (constantStages₂ i).carrier
-          (RatFunc (constantStages₂ i).carrier) (nativeStages₂ (θ i)).carrier :=
-      fun i => (constantPresentations₂ i).ratFuncTower
-    let _ : ∀ i : I, FunctionField (constantStages₁ i).carrier (nativeStages₁ i).carrier :=
-      fun i => (constantPresentations₁ i).functionField
-    let _ : ∀ i : I,
-        FunctionField (constantStages₂ i).carrier (nativeStages₂ (θ i)).carrier :=
-      fun i => (constantPresentations₂ i).functionField
-    let _ :
-        ∀ i : I, HasPrincipalDivisors (constantStages₁ i).carrier (nativeStages₁ i).carrier :=
-      fun i => (constantPresentations₁ i).principalDivisors
-    let _ :
-        ∀ i : I, HasPrincipalDivisors (constantStages₂ i).carrier (nativeStages₂ (θ i)).carrier :=
-      fun i => (constantPresentations₂ i).principalDivisors
-    let sourceModulus₁ : FunctionField.RayClass.Modulus k K₁ :=
-      openSourceBoundaryModulus c₁ j₁
-    let sourceModulus₂ : FunctionField.RayClass.Modulus k K₂ :=
-      openSourceBoundaryModulus c₂ j₂
-    let stageModuli₁ : ∀ i : I, FunctionField.RayClass.Modulus k (L₁ i) :=
-      fun i => reindexAlongPlaces (L₁ i) sourceModulus₁
-    let stageModuli₂ : ∀ i : I, FunctionField.RayClass.Modulus k (L₂ i) :=
-      fun i => reindexAlongPlaces (L₂ i) sourceModulus₂
-    let comparisonFamily : ∀ i : I,
-        Comparison (nativeStages₁ i) (nativeStages₂ (θ i)) :=
-      fun i => constantStageRayComparison
-        (firstOriginalRatFuncAlgebra := firstRatFuncAlgebra)
-        (firstOriginalRatFuncTower := firstRatFuncTower)
-        (firstOriginalFunctionField := firstFunctionField)
-        (secondOriginalRatFuncAlgebra := secondRatFuncAlgebra)
-        (secondOriginalRatFuncTower := secondRatFuncTower)
-        (secondOriginalFunctionField := secondFunctionField)
-        k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂ i.degree sigma p hpSigma q hpq e he
-        hhyperbolic₁ hhyperbolic₂ (constantPresentations₁ i) (constantPresentations₂ i)
-    ∃ (fieldEquiv : K₁ ≃+* K₂) (geometricFieldEquiv : G₁ ≃+* G₂),
-      (∀ a : K₁, geometricFieldEquiv (algebraMap K₁ G₁ a) = algebraMap K₂ G₂ (fieldEquiv a)) ∧
-      (∃ (i₀ : I) (hb₁ : ∀ i, i₀ ≤ i →
-          ∀ w : Place k (L₁ i), ∃ z : Place k (L₁ i),
-            z ≠ w ∧ stageModuli₁ i z ≠ 0) (hb₂ : ∀ i, i₀ ≤ i →
-          ∀ w : Place k (L₂ i), ∃ z : Place k (L₂ i),
-            z ≠ w ∧ stageModuli₂ i z ≠ 0)
-        (hz₁ : m₁ ≠ 0) (hz₂ : m₂ ≠ 0),
-        ∀ (i : I) (hi : i₀ ≤ i), ∃ stageFieldEquiv : L₁ i ≃+* L₂ i,
-          stageFieldEquiv.toMulEquiv = (comparisonFamily i).reconstructedFunction
-            (hb₁ i hi) (hb₂ i hi)
-            (@reindexAlongPlaces_ne_zero k K₁ (L₁ i)
-              inferInstance inferInstance inferInstance
-              inferInstance inferInstance inferInstance
-              (nativeBaseTowers₁ i) (nativeFiniteDimensionals₁ i)
-              sourceModulus₁ hz₁) (@reindexAlongPlaces_ne_zero k K₂ (L₂ i)
-              inferInstance inferInstance inferInstance
-              inferInstance inferInstance inferInstance
-              (nativeBaseTowers₂ (θ i)) (nativeFiniteDimensionals₂ (θ i))
-              sourceModulus₂ hz₂) ∧
-          (∀ a : K₁, stageFieldEquiv (algebraMap K₁ (L₁ i) a) =
-            algebraMap K₂ (L₂ i) (fieldEquiv a)) ∧
-          ∀ x : L₁ i, geometricFieldEquiv (inc₁ i x) = inc₂ i (stageFieldEquiv x)) ∧
-      (∀ (P : Place k K₁) (a : K₁), (v₀ P).ord (fieldEquiv a) = P.ord a) ∧
-      ∃ constantEquiv : k ≃+* k,
-        (∀ a : k, fieldEquiv (algebraMap k K₁ a) = algebraMap k K₂ (constantEquiv a)) ∧
-        ∃ (compactificationIso : X₁ ≅ X₂) (openIso : U₁ ≅ U₂),
-          (compactificationIso.hom ≫ c₂ ≫
-            Spec.map (CommRingCat.ofHom constantEquiv.toRingHom) = c₁) ∧
-          (∀ x : closedPoints X₁, compactificationIso.hom x.val = (eX x).val) ∧
-          (openIso.hom ≫ j₂ = j₁ ≫ compactificationIso.hom) ∧
-          p₁ ≫ openIso.hom =
-            Spec.map (CommRingCat.ofHom fieldEquiv.symm.toRingHom) ≫ p₂ := by
+    markedReconstructionWithConstantStages k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂ sigma p hpSigma q hpq
+      e he hhyperbolic₁ hhyperbolic₂ And := by
+  unfold markedReconstructionWithConstantStages
   intro firstCompactNoetherian secondCompactNoetherian firstOpenNoetherian secondOpenNoetherian
     firstBaseAlgebra secondBaseAlgebra firstClosureBaseAlgebra secondClosureBaseAlgebra
     firstClosureBaseTower secondClosureBaseTower firstSourcePresentation secondSourcePresentation
@@ -863,26 +650,18 @@ theorem exists_markedSchemeIso_with_constantStages :
     genericSourceCurveModel_placeEquiv c₁ (p₁ ≫ j₁) hp₁
   have hplaces₂ : N₂.placeEquiv = openSourcePlaceEquiv c₂ j₂ :=
     genericSourceCurveModel_placeEquiv c₂ (p₂ ≫ j₂) hp₂
+  have hplace (x : closedPoints X₁) :
+      (N₂.placeEquiv.symm (v₀ (N₁.placeEquiv x)) : closedPoints X₂) = eX x := by
+    apply N₂.placeEquiv.injective
+    refine (N₂.placeEquiv.apply_symm_apply _).trans ?_
+    erw [hplaces₁, hplaces₂]
+    exact originalFirstPlaceEquiv_apply c₁ j₁ c₂ j₂ eX x
   have hboundary (P : Place k K₁) : P ∈ N₁.openBoundaryPlaces j₁ ↔
       v₀ P ∈ N₂.openBoundaryPlaces j₂ := by
-    obtain ⟨x, rfl⟩ := (openSourcePlaceEquiv c₁ j₁).surjective P
-    have hx₁ : (N₁.placeEquiv.symm (openSourcePlaceEquiv c₁ j₁ x) : closedPoints X₁) = x :=
-      (congrArg (fun placeEquiv : closedPoints X₁ ≃ Place k K₁ =>
-        placeEquiv.symm (openSourcePlaceEquiv c₁ j₁ x)) hplaces₁).trans
-        ((openSourcePlaceEquiv c₁ j₁).symm_apply_apply x)
-    have hvx : v₀ (openSourcePlaceEquiv c₁ j₁ x) = openSourcePlaceEquiv c₂ j₂ (eX x) :=
-      originalFirstPlaceEquiv_apply c₁ j₁ c₂ j₂ eX x
-    have hx₂ :
-        (N₂.placeEquiv.symm (v₀ (openSourcePlaceEquiv c₁ j₁ x)) : closedPoints X₂) = eX x := by
-      rw [hvx]
-      exact (congrArg (fun placeEquiv : closedPoints X₂ ≃ Place k K₂ =>
-        placeEquiv.symm (openSourcePlaceEquiv c₂ j₂ (eX x))) hplaces₂).trans
-        ((openSourcePlaceEquiv c₂ j₂).symm_apply_apply (eX x))
-    change ((N₁.placeEquiv.symm (openSourcePlaceEquiv c₁ j₁ x)) : closedPoints X₁).val ∉
-        Set.range j₁ ↔
-      ((N₂.placeEquiv.symm (v₀ (openSourcePlaceEquiv c₁ j₁ x))) : closedPoints X₂).val ∉
-        Set.range j₂
-    rw [hx₁, hx₂]
+    obtain ⟨x, rfl⟩ := N₁.placeEquiv.surjective P
+    change ((N₁.placeEquiv.symm (N₁.placeEquiv x)) : closedPoints X₁).val ∉ Set.range j₁ ↔
+      ((N₂.placeEquiv.symm (v₀ (N₁.placeEquiv x))) : closedPoints X₂).val ∉ Set.range j₂
+    erw [Equiv.symm_apply_apply, hplace x]
     exact closedBaseEquivOfMarkedSigma_boundary
       k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂ sigma p hpSigma q hpq e he hhyperbolic₁ hhyperbolic₂ x
   let : IsOpenImmersion (show U₁ ⟶ N₁.C from j₁) := ‹IsOpenImmersion j₁›
@@ -892,24 +671,10 @@ theorem exists_markedSchemeIso_with_constantStages :
       («K₁» := k) («K₂» := k) rfl Φ.toMulEquiv v₀ hord
       (algebraMap K₁ G₁) (algebraMap K₂ G₂) ΦGeom hΦGeombase N₁ N₂
       (U₁ := U₁) (U₂ := U₂) j₁ j₂ hboundary
-  have hΨΦ : Ψ = Φ := by
-    apply RingEquiv.ext
-    intro a
-    exact congrArg (fun f : K₁ ≃* K₂ => f a) hΨ
+  have hΨΦ : Ψ = Φ := RingEquiv.ext fun a => DFunLike.congr_fun hΨ a
   subst Ψ
-  have hclosed (x : closedPoints X₁) : eC.hom x.val = (eX x).val := by
-    have hx : N₁.placeOfPoint x = openSourcePlaceEquiv c₁ j₁ x :=
-      congrArg (fun placeEquiv : closedPoints X₁ ≃ Place k K₁ => placeEquiv x) hplaces₁
-    have hvx : v₀ (openSourcePlaceEquiv c₁ j₁ x) = openSourcePlaceEquiv c₂ j₂ (eX x) :=
-      originalFirstPlaceEquiv_apply c₁ j₁ c₂ j₂ eX x
-    have hpoint₂ :
-        (N₂.placeEquiv.symm (v₀ (N₁.placeOfPoint x)) : closedPoints X₂) = eX x :=
-      (congrArg (fun P => N₂.placeEquiv.symm (v₀ P)) hx).trans
-        ((congrArg N₂.placeEquiv.symm hvx).trans
-          ((congrArg (fun placeEquiv : closedPoints X₂ ≃ Place k K₂ =>
-            placeEquiv.symm (openSourcePlaceEquiv c₂ j₂ (eX x))) hplaces₂).trans
-            ((openSourcePlaceEquiv c₂ j₂).symm_apply_apply (eX x))))
-    exact (hpoint x).trans (congrArg Subtype.val hpoint₂)
+  have hclosed (x : closedPoints X₁) : eC.hom x.val = (eX x).val :=
+    (hpoint x).trans (congrArg Subtype.val (hplace x))
   have hcompact := CurveModel.genericSource_comp_iso_eq_of_functionFieldMap
     Φ N₁ N₂ eC hfield
   rw [CurveModel.ofGenericFieldSource_generic, CurveModel.ofGenericFieldSource_generic]
@@ -920,13 +685,10 @@ theorem exists_markedSchemeIso_with_constantStages :
     let genericMap := Spec.map (CommRingCat.ofHom Φ.symm.toRingHom)
     have openSquare : u.hom ≫ j₂ = j₁ ≫ compactHom := hu
     have genericSquare : (p₁ ≫ j₁) ≫ compactHom = genericMap ≫ (p₂ ≫ j₂) := hcompact
-    exact (Category.assoc p₁ u.hom j₂).trans
-      ((congrArg (fun f : U₁ ⟶ X₂ => p₁ ≫ f) openSquare).trans
-        ((Category.assoc p₁ j₁ compactHom).symm.trans
-          (genericSquare.trans (Category.assoc genericMap p₂ j₂).symm)))
+    rw [Category.assoc, openSquare, ← Category.assoc, genericSquare, Category.assoc]
   exact ⟨Φ, ΦGeom, hΦGeombase, hstages, hord, τ, hτ, eC, u, heC, hclosed, hu, hsource⟩
 
-omit [Fintype k] in
+omit [IsAffine U₁] [Fintype k] in
 include hpSigma hpq in
 /-- A direct affine-scheme endpoint for marked mixed reconstruction.
 The isomorphism is semilinear over the reconstructed automorphism of the
@@ -938,9 +700,9 @@ theorem finiteField_mixed_affine_isomorphism [Finite k]
       ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
     (marking : ∀ z, arithmeticProjection sigma π₂ (marked z) =
       arithmeticProjection sigma π₁ z)
-    (firstHyperbolic : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (firstHyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-    (secondHyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+    (secondHyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
     (threeBoundary : 3 ≤ Nat.card (GeometricBoundaryPoint k κ c₁ j₁)) :
     ∃ (constantEquiv : k ≃+* k) (openIso : U₁ ≅ U₂)
@@ -949,6 +711,9 @@ theorem finiteField_mixed_affine_isomorphism [Finite k]
         Spec.map (CommRingCat.ofHom constantEquiv.toRingHom) = j₁ ≫ c₁) ∧
       coordinateEquiv.toRingHom = openIso.inv.appTop.hom := by
   let : Fintype k := Fintype.ofFinite k
+  have : IsAffine U₁ := isAffine_of_nonempty_curve_boundary k κ c₁ j₁
+    ((geometricBoundaryPoint_nonempty_iff_range_compl k κ c₁ j₁).mp
+      (Nat.card_pos_iff.mp (lt_of_lt_of_le (by decide : 0 < 3) threeBoundary)).1)
   obtain ⟨_, _, _, _, _, σ, _, compactIso, u, hv, _, hu, _⟩ :=
     exists_markedSchemeIso_with_constantStages k κ Ω₁ Ω₂ c₁ c₂ j₁ j₂
       sigma p hpSigma q hpq marked marking firstHyperbolic secondHyperbolic threeBoundary
@@ -965,7 +730,7 @@ theorem finiteField_mixed_affine_isomorphism [Finite k]
         (congrArg (fun f : X₁ ⟶ Spec (.of k) => j₁ ≫ f) hv)
 
 include hhyperbolic₁ hhyperbolic₂ hthree in
-omit [Fintype k] [Fact (p : ℕ).Prime] [CharP k q] in
+omit [IsAffine U₁] [Fintype k] [Fact (p : ℕ).Prime] [CharP k q] in
 private theorem affineIso_of_allPrimesMixed [Finite k]
     (mixed : ArithmeticQuotient Set.univ (π₁).toMonoidHom.ker ≃ₜ*
       ArithmeticQuotient Set.univ (π₂).toMonoidHom.ker)
@@ -987,7 +752,7 @@ private theorem affineIso_of_allPrimesMixed [Finite k]
     hhyperbolic₁ hhyperbolic₂ hthree
 
 include hhyperbolic₁ hhyperbolic₂ hthree in
-omit [Fintype k] [Fact (p : ℕ).Prime] [CharP k q] in
+omit [IsAffine U₁] [Fintype k] [Fact (p : ℕ).Prime] [CharP k q] in
 /-- Geometrically two-step arithmetic input reconstructs the original affine
 schemes when the geometric boundary has at least three points. The input
 preserves the original arithmetic projection; no lift to an isomorphism of
@@ -1011,7 +776,7 @@ theorem finiteField_metabelian_affine_isomorphism [Finite k]
     hhyperbolic₁ hhyperbolic₂ hthree mixed hmixed
 
 include hhyperbolic₁ hhyperbolic₂ hthree in
-omit [Fintype k] [Fact (p : ℕ).Prime] [CharP k q] in
+omit [IsAffine U₁] [Fintype k] [Fact (p : ℕ).Prime] [CharP k q] in
 /-- The at-least-three-boundary case directly from the original marked
 geometric three-step groups. The actual affine schemes and their coordinate
 rings are reconstructed; no intermediate covering scheme is supplied. -/

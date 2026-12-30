@@ -93,8 +93,8 @@ same equation and the native root scalings. -/
 theorem exists_nativeRootPoint_with_namedKummerDisplacement
     (W : FiniteEtale X) (sc : rootsOfUnity (n : ℕ) K → (W ⟶ W))
     (β : Ω) (hβ : β ^ (n : ℕ) = algebraMap X.functionField Ω
-      (j.functionFieldMap hj (M.ffEquiv (w.val : F)))) :
-    let a := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+      (j.denseFieldMap hj (M.ffEquiv (w.val : F)))) :
+    let a := j.denseFieldMap hj (M.ffEquiv (w.val : F))
     let f := X.fromSpecStalk (genericPoint X)
     let e := baseToFunctionField (j ≫ M.toBase)
     ∀ (b : Spec (.of (AdjoinRoot (Polynomial.X ^ (n : ℕ) - Polynomial.C a))) ⟶ W.left),

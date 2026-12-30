@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -218,11 +218,10 @@ theorem existsUnique_nativeRayHom_of_finiteConstant_fieldEquiv
   have : FunctionField (ZMod p) F := targetPresentation.property.2
   have : AlgebraicCurve.IsCurveOver (ZMod p) F := FunctionField.isCurveOver (ZMod p) F
   let τ : K ≃ₐ[ZMod p] F :=
-    { ψ with
-      commutes' := fun z =>
+    AlgEquiv.ofCommutes ψ (fun z =>
         RingHom.congr_fun
           (Subsingleton.elim (ψ.toRingHom.comp (algebraMap (ZMod p) K))
-            (algebraMap (ZMod p) F)) z }
+            (algebraMap (ZMod p) F)) z)
   exact existsUnique_nativeRayHom_of_fieldIso_over_finite_constants
     τ v hv m n hm hn hmod a ha
 

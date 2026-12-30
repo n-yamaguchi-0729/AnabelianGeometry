@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardAction
 public import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardNormFormulaSeparable
-public import Nyll.AlgebraicCurves.Divisors.Norm.SumGaloisSmulEqPullbackPushforward
+public import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardPullbackFinite
 
 /-!
 # The actual norm on full Picard groups
@@ -45,8 +45,9 @@ variable [Algebra.IsSeparable K L]
 def norm : Pic k L →+ Pic k K :=
   QuotientAddGroup.map _ _ (Divisor.pushforward K) (fun _ hD =>
     Divisor.isPrincipal_pushforward_of_normFormula
-      Divisor.pushforwardNormFormula_of_isSeparable hD)
+      Divisor.pushforwardNormFormula_of_finiteSeparable hD)
 
+omit [HasPrincipalDivisors k L] in
 /-- The Picard norm is computed by the pushforward of an actual representative. -/
 theorem norm_mk (D : Divisor k L) :
     norm (K := K) (H1Gm.mk D) = H1Gm.mk (Divisor.pushforward K D) := rfl

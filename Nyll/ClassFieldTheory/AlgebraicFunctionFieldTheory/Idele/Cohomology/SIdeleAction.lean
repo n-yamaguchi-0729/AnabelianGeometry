@@ -33,8 +33,8 @@ theorem smul_mem_sIdeles (S : Finset (Place k K))
   intro v hv
   have hnonzero := Finsupp.mem_support_iff.mp hv
   rw [divisor_smul, SemilinearAut.divisor_smul_apply] at hnonzero
-  have hmem := (mem_sIdeles_iff S a.val).mp a.2 (Finsupp.mem_support_iff.mpr hnonzero)
-  have h := (g.2 (g.val⁻¹ • v)).mpr hmem
+  have hmem := (mem_sIdeles_iff S a.val).mp a.property (Finsupp.mem_support_iff.mpr hnonzero)
+  have h := (g.property (g.val⁻¹ • v)).mpr hmem
   rwa [smul_inv_smul] at h
 
 /-- The actual semilinear action restricted to S-ideles. -/

@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -13,29 +14,14 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Nyll.SchemeTheory.BaseChange.SchemeHomOver
 
 /-!
-# The Néron mapping property
+# Coordinates and the Néron property
 
-The property below uses actual morphisms over the base and their existing generic-fibre
-restriction. A Néron model extends every generic-fibre morphism from a smooth test scheme
-uniquely. The definition does not assert the existence of a model.
+A point of a product over the base is determined by two triangles with a common
+source. This also applies to the graph, where the left triangle lands in a product.
+The mapping property tests the action of base change on morphisms into the model.
 -/
 
 @[expose] public section
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from:
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/Definitions/Def_AlgebraicGeometry_NeronModelPropertyBundleCarrier.lean
-Upstream NOTICE:
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION:
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
 
 noncomputable section
 
@@ -45,68 +31,74 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 
 namespace NeronModelInfra
 
+/-- Assemble two relative points into an ordinary map to the fibre product. -/
+abbrev pairOverBase {B T X Y : Scheme.{u}} {t : T ⟶ B} {f : X ⟶ B} {g : Y ⟶ B}
+    (a : SchemeHomOver t f) (b : SchemeHomOver t g) : T ⟶ pullback f g :=
+  pullback.lift a.val b.val (a.property.trans b.property.symm)
+
 section PartialMultiplication
 
 variable {S Y : Scheme.{u}} (y : Y ⟶ S)
 variable (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
 
-/-- The chart pairing the first input with the product of a partial multiplication. -/
+/-- On the domain of the law, send (a,b) to (a,ab). -/
 abbrev firstMultiplicationChart : (U : Scheme.{u}) ⟶ pullback y y :=
-  pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.1
-    ((Category.assoc _ _ _).trans m.2.symm)
+  pairOverBase (f := y) ⟨U.ι ≫ pullback.fst y y, Category.assoc _ _ _⟩ m
 
-/-- The chart pairing the product of a partial multiplication with the second input. -/
+/-- On the domain of the law, send (a,b) to (ab,b). -/
 abbrev secondMultiplicationChart : (U : Scheme.{u}) ⟶ pullback y y :=
-  pullback.lift (f := y) (g := y) m.1 (U.ι ≫ pullback.snd y y)
-    (m.2.trans (by rw [Category.assoc, pullback.condition]))
+  pairOverBase (g := y) m ⟨U.ι ≫ pullback.snd y y, by
+    rw [Category.assoc, pullback.condition (f := y) (g := y)]⟩
 
-/-- The triple fibre product with the first two factors grouped together. -/
-abbrev tripleFiberProduct : Scheme.{u} := pullback (pullback.fst y y ≫ y) y
+/-- Parenthesize the three inputs as ((a,b),c). -/
+abbrev tripleFiberProduct : Scheme.{u} :=
+  pullback (pullback.fst y y ≫ y) y
 
-/-- The graph of the partial multiplication inside the triple fibre product. -/
+/-- Record both the input pair and the value of the law. -/
 abbrev multiplicationGraph : (U : Scheme.{u}) ⟶ tripleFiberProduct y :=
-  pullback.lift (f := pullback.fst y y ≫ y) (g := y) U.ι m.1 m.2.symm
+  pairOverBase (f := pullback.fst y y ≫ y) ⟨U.ι, rfl⟩ m
 
-/-- The projection of the triple fibre product onto its first two factors. -/
+/-- Forget c. -/
 abbrev firstSecondProjection : tripleFiberProduct y ⟶ pullback y y :=
   pullback.fst (pullback.fst y y ≫ y) y
 
-/-- The projection of the triple fibre product onto its first and third factors. -/
-abbrev firstThirdProjection : tripleFiberProduct y ⟶ pullback y y :=
-  pullback.lift (f := y) (g := y)
-    (pullback.fst (pullback.fst y y ≫ y) y ≫ pullback.fst y y)
-    (pullback.snd (pullback.fst y y ≫ y) y)
-    (by rw [Category.assoc]; exact pullback.condition)
+/-- Pair a chosen coordinate of (a,b) with c. -/
+abbrev coordinateWithThird (p : SchemeHomOver (pullback.fst y y ≫ y) y) :
+    tripleFiberProduct y ⟶ pullback y y :=
+  pairOverBase (f := y) (g := y) (t := firstSecondProjection y ≫ pullback.fst y y ≫ y)
+    ⟨firstSecondProjection y ≫ p.val, by rw [Category.assoc, p.property]⟩
+    ⟨pullback.snd (pullback.fst y y ≫ y) y, pullback.condition.symm⟩
 
-/-- The projection of the triple fibre product onto its second and third factors. -/
+/-- Forget b. -/
+abbrev firstThirdProjection : tripleFiberProduct y ⟶ pullback y y :=
+  coordinateWithThird y ⟨pullback.fst y y, rfl⟩
+
+/-- Forget a. -/
 abbrev secondThirdProjection : tripleFiberProduct y ⟶ pullback y y :=
-  pullback.lift (f := y) (g := y)
-    (pullback.fst (pullback.fst y y ≫ y) y ≫ pullback.snd y y)
-    (pullback.snd (pullback.fst y y ≫ y) y)
-    (by rw [Category.assoc, ← pullback.condition (f := y) (g := y)]; exact pullback.condition)
+  coordinateWithThird y ⟨pullback.snd y y, pullback.condition.symm⟩
 
 end PartialMultiplication
 
 variable (R K : Type u) [CommRing R] [Field K] [Algebra R K]
 variable {X Y : Scheme.{u}}
 
-/-- Every morphism from the generic fibre of a smooth test scheme extends uniquely. -/
+/-- Base change to the given field induces bijections on maps out of smooth objects. -/
 def NeronUniqueExtension (f : X ⟶ Spec (CommRingCat.of R)) : Prop :=
   ∀ (T : Scheme.{u}) (t : T ⟶ Spec (CommRingCat.of R)), Smooth t →
-    Function.Bijective (genericFibreRestrict R K f t)
+    Function.Bijective (fibreRestrictAlong (specGenericFibreInclusion R K) f t)
 
-/-- Geometric properties and the mapping property of an actual Néron model. -/
+/-- A separated smooth model of finite type satisfying the Néron property. -/
 structure NeronModelPropertyBundle [IsDedekindDomain R] [IsFractionRing R K]
     (f : X ⟶ Spec (CommRingCat.of R)) : Prop where
-  /-- The model is smooth over the base. -/
+  /-- The model is smooth. -/
   smooth : Smooth f
-  /-- The model is separated over the base. -/
+  /-- The model is separated. -/
   separated : IsSeparated f
-  /-- The model is locally of finite type over the base. -/
+  /-- The model is locally of finite type. -/
   locallyOfFiniteType : LocallyOfFiniteType f
-  /-- The model is quasi-compact over the base. -/
+  /-- The model is quasi-compact. -/
   quasiCompact : QuasiCompact f
-  /-- Restriction to the generic fibre is bijective on every smooth test scheme. -/
+  /-- The model satisfies the unique extension property. -/
   neronMapping : NeronUniqueExtension R K f
 
 section Extension
@@ -121,8 +113,9 @@ theorem NeronModelPropertyBundle.existsUnique_extension
     {t : T ⟶ Spec (CommRingCat.of R)} (ht : Smooth t)
     (v : SchemeHomOver (pullback.snd t (specGenericFibreInclusion R K))
       (pullback.snd f (specGenericFibreInclusion R K))) :
-    ∃! φ : SchemeHomOver t f, genericFibreRestrict R K f t φ = v :=
-  (h.neronMapping T t ht).existsUnique v
+    ∃! φ : SchemeHomOver t f, genericFibreRestrict R K f t φ = v := by
+  obtain ⟨a, ha⟩ := (h.neronMapping T t ht).2 v
+  exact ⟨a, ha, fun b hb => (h.neronMapping T t ht).1 (hb.trans ha.symm)⟩
 
 end Extension
 
@@ -134,12 +127,12 @@ variable {R K}
 theorem genericFibreRestrict_coe_eq_pullbackMap
     (f : X ⟶ Spec (CommRingCat.of R)) (g : Y ⟶ Spec (CommRingCat.of R))
     (φ : SchemeHomOver g f)
-    (eq₁ : g ≫ 𝟙 (Spec (CommRingCat.of R)) = φ.1 ≫ f)
+    (eq₁ : g ≫ 𝟙 (Spec (CommRingCat.of R)) = φ.val ≫ f)
     (eq₂ : specGenericFibreInclusion R K ≫ 𝟙 (Spec (CommRingCat.of R)) =
       𝟙 (Spec (CommRingCat.of K)) ≫ specGenericFibreInclusion R K) :
-    (genericFibreRestrict R K f g φ).1 =
+    (genericFibreRestrict R K f g φ).val =
       pullback.map g (specGenericFibreInclusion R K) f (specGenericFibreInclusion R K)
-        φ.1 (𝟙 (Spec (CommRingCat.of K))) (𝟙 (Spec (CommRingCat.of R))) eq₁ eq₂ :=
+        φ.val (𝟙 (Spec (CommRingCat.of K))) (𝟙 (Spec (CommRingCat.of R))) eq₁ eq₂ :=
   fibreRestrictAlong_coe_eq_pullbackMap (specGenericFibreInclusion R K) f g φ eq₁ eq₂
 
 end Restriction
@@ -149,14 +142,14 @@ theorem genericFibreRestrict_bijective_of_isIso
     (f : X ⟶ Spec (CommRingCat.of R)) [IsIso f]
     (g : Y ⟶ Spec (CommRingCat.of R)) :
     Function.Bijective (genericFibreRestrict R K f g) := by
-  constructor
-  · intro a b _
-    exact (subsingleton_schemeHomOver_of_isIso g f).allEq a b
-  · intro v
-    obtain ⟨φ⟩ := nonempty_schemeHomOver_of_isIso g f
-    exact ⟨φ, (subsingleton_schemeHomOver_of_isIso
-      (pullback.snd g (specGenericFibreInclusion R K))
-      (pullback.snd f (specGenericFibreInclusion R K))).allEq _ v⟩
+  let sectionMap : SchemeHomOver g f :=
+    ⟨g ≫ inv f, by rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id]⟩
+  have unique := subsingleton_schemeHomOver_of_mono
+    (pullback.snd g (specGenericFibreInclusion R K))
+    (pullback.snd f (specGenericFibreInclusion R K))
+  refine ⟨?_, fun v => ⟨sectionMap, unique.allEq _ v⟩⟩
+  intro a b _
+  exact Subtype.ext ((cancel_mono f).mp (a.property.trans b.property.symm))
 
 /-- The mapping property holds for a scheme isomorphic to its base. -/
 theorem neronUniqueExtension_of_isIso
@@ -166,5 +159,4 @@ theorem neronUniqueExtension_of_isIso
 
 end NeronModelInfra
 
-end
 end

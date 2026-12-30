@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,8 +12,8 @@ public import Nyll.AlgebraicCurves.Models.Charts.ProperOpenAffine
 public import Nyll.SchemeTheory.Morphisms.ConstantTwistTower
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-! # Splitting the actual geometric boundary over a finite Galois field -/
 
@@ -26,33 +26,20 @@ open AlgebraicGeometry.SmoothProperCurve EtaleFundamentalGroups TopologicalSpace
 
 namespace AnabelianGeometry.WeightFiltration
 
-private theorem geometricBoundary_range_projection
+/-- The open chart on the geometric curve lies over the original open chart. -/
+theorem geometricBoundary_range_projection
     {S T X U : Scheme} (a : T ⟶ S) (f : X ⟶ S) (j : U ⟶ X) :
     Set.range (coefficientModelMap a f j ≫ (pullbackSymmetry a f).hom) =
       (pullback.fst f a) ⁻¹' Set.range j := by
-  let h := coefficientBaseChange_isPullback a f j
-  have hr : Set.range (coefficientModelMap a f j) =
-      (pullback.snd a f) ⁻¹' Set.range j := by
-    have hFst : h.isoPullback.hom ≫ pullback.fst (pullback.snd a f) j =
-        coefficientModelMap a f j := h.isoPullback_hom_fst
-    rw [← hFst]
-    change Set.range (pullback.fst (pullback.snd a f) j ∘ h.isoPullback.hom) = _
-    rw [Set.range_comp, Set.range_eq_univ.mpr h.isoPullback.hom.surjective, Set.image_univ,
-      Scheme.Pullback.range_fst]
-  change Set.range ((pullbackSymmetry a f).hom ∘ coefficientModelMap a f j) = _
-  rw [Set.range_comp, hr]
-  ext z
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    change ((pullbackSymmetry a f).hom ≫ pullback.fst f a) w ∈ Set.range j
-    rw [pullbackSymmetry_hom_comp_fst]
-    exact hw
-  · intro hz
-    obtain ⟨w, rfl⟩ := (pullbackSymmetry a f).hom.surjective z
-    refine ⟨w, ?_, rfl⟩
-    change ((pullbackSymmetry a f).hom ≫ pullback.fst f a) w ∈ Set.range j at hz
-    rw [pullbackSymmetry_hom_comp_fst] at hz
-    exact hz
+  have sq : IsPullback (coefficientModelMap a f j ≫ (pullbackSymmetry a f).hom)
+      (pullback.snd a (j ≫ f)) (pullback.fst f a) j := by
+    refine IsPullback.of_right ?_ ?_ (IsPullback.of_hasPullback f a).flip
+    · rw [Category.assoc, pullbackSymmetry_hom_comp_snd]
+      simpa only [coefficientModelMap, pullback.lift_fst] using
+        IsPullback.of_hasPullback a (j ≫ f)
+    · rw [Category.assoc, pullbackSymmetry_hom_comp_fst]
+      exact pullback.lift_snd _ _ _
+  exact Stacks.Hilbert.DoubledLine.range_fst_of_isPullback sq
 
 /-- The geometric boundary of the literal open curve consists of finitely many
 distinct rational points of its geometric compactification. -/
@@ -72,7 +59,7 @@ theorem exists_geometricOpenBoundarySections
       ∀ i, s i (IsLocalRing.closedPoint K) = i.val := by
   intro Cbar jbar B
   let cbar := pullback.snd c b
-  let : IsIntegral Cbar := isIntegral_pullback_Spec_field k c b
+  let : IsIntegral Cbar := isIntegral_pullback_Spec_field b
   let : IsProper cbar := inferInstanceAs (IsProper (pullback.snd c b))
   let : SmoothOfRelativeDimension 1 cbar :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd c b))

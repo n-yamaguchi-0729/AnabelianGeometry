@@ -7,6 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.FieldTheory.IsSepClosed
+import StacksFrontier.RingTheory.DiscreteValuationRing.Kummer.Ramification
+import StacksFrontier.RingTheory.Henselian.StrictHenselization.QuasiFinite
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Iterated
 
 /-!
@@ -31,18 +33,6 @@ open Polynomial
 
 universe u
 
-private theorem isSepClosed_of_ringEquiv
-    {k l : Type u} [Field k] [Field l] [IsSepClosed k]
-    (e : k ≃+* l) : IsSepClosed l := by
-  constructor
-  intro p hp
-  have hp' : (p.map e.symm.toRingHom).Separable :=
-    hp.map (f := e.symm.toRingHom)
-  have hsplit : (p.map e.symm.toRingHom).Splits :=
-    IsSepClosed.splits_of_separable _ hp'
-  simpa only [Polynomial.map_map, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.comp_symm, Polynomial.map_id] using hsplit.map e.toRingHom
-
 /-- The canonical residue-field map of a positive local Kummer root cover is bijective. -/
 theorem residueFieldMap_bijective_adjoinRoot_X_pow_sub_C
     {R : Type u} [CommRing R] [IsLocalRing R]
@@ -63,43 +53,57 @@ theorem residueFieldMap_bijective_adjoinRoot_X_pow_sub_C
   · exact (IsLocalRing.ResidueField.map (algebraMap R B)).injective
   · intro y
     obtain ⟨b, rfl⟩ := IsLocalRing.residue_surjective y
-    induction b using AdjoinRoot.induction_on with
-    | _ p =>
-        refine ⟨IsLocalRing.residue R (p.coeff 0), ?_⟩
-        rw [IsLocalRing.ResidueField.map_residue]
-        have hroot :
-            AdjoinRoot.root f ∈ IsLocalRing.maximalIdeal B := by
-          rw [maximalIdeal_adjoinRoot_X_pow_sub_C hn ha]
-          exact
-            (show Ideal.span {AdjoinRoot.root f} ≤
-                localRootCoverClosedIdeal R n a from le_sup_right)
-              (Ideal.mem_span_singleton_self (AdjoinRoot.root f))
-        have hroot_residue :
-            IsLocalRing.residue B (AdjoinRoot.root f) = 0 :=
-          (IsLocalRing.residue_eq_zero_iff _).2 hroot
-        change IsLocalRing.residue B (AdjoinRoot.of f (p.coeff 0)) =
-          IsLocalRing.residue B (AdjoinRoot.mk f p)
-        symm
-        calc
-          IsLocalRing.residue B (AdjoinRoot.mk f p) =
-              IsLocalRing.residue B
-                (AdjoinRoot.mk f
-                  (X * p.divX + C (p.coeff 0))) := by
-            rw [Polynomial.X_mul_divX_add]
-          _ = IsLocalRing.residue B
-              (AdjoinRoot.of f (p.coeff 0)) := by
-            rw [map_add, map_mul, AdjoinRoot.mk_X, AdjoinRoot.mk_C,
-              map_add, map_mul, hroot_residue, zero_mul, zero_add]
+    obtain ⟨x, hx⟩ := Stacks.KummerExtension.sub_algebraMap_mem_span_piRootA a n b
+    refine ⟨IsLocalRing.residue R x, ?_⟩
+    rw [IsLocalRing.ResidueField.map_residue]
+    have hspan : Ideal.span {AdjoinRoot.root f} ≤ IsLocalRing.maximalIdeal B := by
+      rw [maximalIdeal_adjoinRoot_X_pow_sub_C hn ha]
+      exact le_sup_right
+    have hzero : IsLocalRing.residue B (b - algebraMap R B x) = 0 :=
+      (IsLocalRing.residue_eq_zero_iff _).mpr (hspan hx)
+    rw [map_sub, sub_eq_zero] at hzero
+    exact hzero.symm
 
-/-- A finite positive iterated local Kummer root cover preserves the residue field. -/
-theorem residueFieldMap_bijective_iteratedRadical
+/-- The residue-field map of a conditional one-step local root cover is
+bijective. -/
+theorem residueFieldMap_bijective_adjoinRoot_X_pow_sub_C_of_mem_or_eq_one
+    {R : Type u} [CommRing R] [IsLocalRing R]
+    {n : ℕ} (hn : 0 < n) {a : R}
+    (hstage : a ∈ IsLocalRing.maximalIdeal R ∨ n = 1) :
+    let B := AdjoinRoot (X ^ n - C a)
+    let : IsLocalRing B :=
+      isLocalRing_adjoinRoot_X_pow_sub_C_of_mem_or_eq_one hn hstage
+    let : Module.FaithfullyFlat R B :=
+      faithfullyFlat_adjoinRoot_X_pow_sub_C hn a
+    Function.Bijective
+      (IsLocalRing.ResidueField.map (algebraMap R B)) := by
+  dsimp only
+  rcases hstage with ha | hOne
+  · simpa using residueFieldMap_bijective_adjoinRoot_X_pow_sub_C hn ha
+  · subst n
+    let B := AdjoinRoot (X ^ 1 - C a)
+    let : IsLocalRing B :=
+      isLocalRing_adjoinRoot_X_pow_sub_C_of_mem_or_eq_one Nat.one_pos (Or.inr rfl)
+    let : Module.FaithfullyFlat R B :=
+      faithfullyFlat_adjoinRoot_X_pow_sub_C Nat.one_pos a
+    constructor
+    · exact (IsLocalRing.ResidueField.map (algebraMap R B)).injective
+    · intro y
+      obtain ⟨b, rfl⟩ := IsLocalRing.residue_surjective y
+      obtain ⟨x, rfl⟩ := (algebraMap_bijective_adjoinRootOne a).2 b
+      exact ⟨IsLocalRing.residue R x, IsLocalRing.ResidueField.map_residue _ x⟩
+
+/-- A conditional positive iterated local root cover preserves the residue
+field. -/
+theorem residueFieldMap_bijective_iteratedRadical_of_mem_or_eq_one
     {A : Type u} [CommRing A] [hA : IsLocalRing A]
     {r : ℕ} (n : Fin r → ℕ) (a : Fin r → A)
     (hn : ∀ i, 0 < n i)
-    (ha : ∀ i, a i ∈ IsLocalRing.maximalIdeal A) :
+    (hstage : ∀ i, a i ∈ IsLocalRing.maximalIdeal A ∨ n i = 1) :
     let B := iteratedRadical A r n a
-    letI : IsLocalRing B := isLocalRing_iteratedRadical n a hn ha
-    letI : Module.FaithfullyFlat A B :=
+    let : IsLocalRing B :=
+      isLocalRing_iteratedRadical_of_mem_or_eq_one n a hn hstage
+    let : Module.FaithfullyFlat A B :=
       faithfullyFlat_iteratedRadical n a hn
     Function.Bijective
       (IsLocalRing.ResidueField.map (algebraMap A B)) := by
@@ -111,29 +115,29 @@ theorem residueFieldMap_bijective_iteratedRadical
       · exact (IsLocalRing.ResidueField.map (algebraMap A A)).injective
       · intro y
         obtain ⟨x, rfl⟩ := @IsLocalRing.residue_surjective A _ hA y
-        refine ⟨@IsLocalRing.residue A _ hA x, ?_⟩
-        rfl
+        exact ⟨@IsLocalRing.residue A _ hA x, rfl⟩
   | succ r ih =>
       let T : CommAlgCat.{u} A :=
         iteratedRadical A r (Fin.init n) (Fin.init a)
       let : IsLocalRing T :=
-        isLocalRing_iteratedRadical
+        isLocalRing_iteratedRadical_of_mem_or_eq_one
           (Fin.init n) (Fin.init a)
-          (fun i ↦ hn i.castSucc) (fun i ↦ ha i.castSucc)
+          (fun i ↦ hn i.castSucc) (fun i ↦ hstage i.castSucc)
       let : Module.FaithfullyFlat A T :=
         faithfullyFlat_iteratedRadical
           (Fin.init n) (Fin.init a) (fun i ↦ hn i.castSucc)
-      have haLast :
-          algebraMap A T (a (Fin.last r)) ∈ IsLocalRing.maximalIdeal T :=
-        algebraMap_mem_maximalIdeal_iteratedRadical
-          (Fin.init n) (Fin.init a)
-          (fun i ↦ hn i.castSucc) (fun i ↦ ha i.castSucc)
-          (ha (Fin.last r))
+      have hstageLast :
+          algebraMap A T (a (Fin.last r)) ∈ IsLocalRing.maximalIdeal T ∨
+            n (Fin.last r) = 1 := by
+        rcases hstage (Fin.last r) with ha | heq
+        · exact Or.inl (map_nonunit (algebraMap A T) _ ha)
+        · exact Or.inr heq
       let f : T[X] :=
         X ^ n (Fin.last r) - C (algebraMap A T (a (Fin.last r)))
       let B := AdjoinRoot f
       let : IsLocalRing B :=
-        isLocalRing_adjoinRoot_X_pow_sub_C (hn (Fin.last r)) haLast
+        isLocalRing_adjoinRoot_X_pow_sub_C_of_mem_or_eq_one
+          (hn (Fin.last r)) hstageLast
       let : Module.FaithfullyFlat T B :=
         faithfullyFlat_adjoinRoot_X_pow_sub_C
           (hn (Fin.last r)) (algebraMap A T (a (Fin.last r)))
@@ -142,11 +146,11 @@ theorem residueFieldMap_bijective_iteratedRadical
       have hinit : Function.Bijective
           (IsLocalRing.ResidueField.map (algebraMap A T)) :=
         ih (Fin.init n) (Fin.init a)
-          (fun i ↦ hn i.castSucc) (fun i ↦ ha i.castSucc)
+          (fun i ↦ hn i.castSucc) (fun i ↦ hstage i.castSucc)
       have hlast : Function.Bijective
           (IsLocalRing.ResidueField.map (algebraMap T B)) :=
-        residueFieldMap_bijective_adjoinRoot_X_pow_sub_C
-          (hn (Fin.last r)) haLast
+        residueFieldMap_bijective_adjoinRoot_X_pow_sub_C_of_mem_or_eq_one
+          (hn (Fin.last r)) hstageLast
       change Function.Bijective
         (IsLocalRing.ResidueField.map (algebraMap A B))
       constructor
@@ -169,28 +173,20 @@ theorem residueFieldMap_bijective_iteratedRadical
           _ = IsLocalRing.ResidueField.map (algebraMap T B) y := by rw [hx]
           _ = z := hy
 
-/-- A positive local Kummer root cover preserves separable closedness of the residue field. -/
-theorem isSepClosed_residueField_adjoinRoot_X_pow_sub_C
-    {R : Type u} [CommRing R] [IsLocalRing R]
-    [IsSepClosed (IsLocalRing.ResidueField R)]
-    {n : ℕ} (hn : 0 < n) {a : R} (ha : a ∈ IsLocalRing.maximalIdeal R) :
-    let B := AdjoinRoot (X ^ n - C a)
-    letI : IsLocalRing B := isLocalRing_adjoinRoot_X_pow_sub_C hn ha
-    letI : Module.FaithfullyFlat R B :=
-      faithfullyFlat_adjoinRoot_X_pow_sub_C hn a
-    IsSepClosed (IsLocalRing.ResidueField B) := by
-  dsimp only
-  let f : R[X] := X ^ n - C a
-  let B := AdjoinRoot f
-  let : IsLocalRing B := isLocalRing_adjoinRoot_X_pow_sub_C hn ha
-  let : Module.FaithfullyFlat R B :=
-    faithfullyFlat_adjoinRoot_X_pow_sub_C hn a
-  let e : IsLocalRing.ResidueField R ≃+*
-      IsLocalRing.ResidueField B :=
-    RingEquiv.ofBijective
-      (IsLocalRing.ResidueField.map (algebraMap R B))
-      (residueFieldMap_bijective_adjoinRoot_X_pow_sub_C hn ha)
-  exact isSepClosed_of_ringEquiv e
+/-- A finite positive iterated local Kummer root cover preserves the residue field. -/
+theorem residueFieldMap_bijective_iteratedRadical
+    {A : Type u} [CommRing A] [hA : IsLocalRing A]
+    {r : ℕ} (n : Fin r → ℕ) (a : Fin r → A)
+    (hn : ∀ i, 0 < n i)
+    (ha : ∀ i, a i ∈ IsLocalRing.maximalIdeal A) :
+    let B := iteratedRadical A r n a
+    letI : IsLocalRing B := isLocalRing_iteratedRadical n a hn ha
+    letI : Module.FaithfullyFlat A B :=
+      faithfullyFlat_iteratedRadical n a hn
+    Function.Bijective
+      (IsLocalRing.ResidueField.map (algebraMap A B)) := by
+  exact residueFieldMap_bijective_iteratedRadical_of_mem_or_eq_one
+    n a hn (fun i ↦ Or.inl (ha i))
 
 /-- A finite positive iterated local Kummer root cover preserves separable closedness of the
 residue field. -/
@@ -215,6 +211,6 @@ theorem isSepClosed_residueField_iteratedRadical
     RingEquiv.ofBijective
       (IsLocalRing.ResidueField.map (algebraMap A B))
       (residueFieldMap_bijective_iteratedRadical n a hn ha)
-  exact isSepClosed_of_ringEquiv e
+  exact IsSepClosed.of_ringEquiv e.symm
 
 end EtaleFundamentalGroups.Kummer

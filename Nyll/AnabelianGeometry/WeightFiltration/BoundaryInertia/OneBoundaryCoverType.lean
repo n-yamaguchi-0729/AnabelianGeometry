@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,8 +28,6 @@ open CategoryTheory Limits
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- A specified cover which is the pullback of a proper etale cover satisfies the
 one-boundary type formula, with its original geometric fiber degree. -/
 theorem one_boundary_pullback_cover_type_test_of_isUnit
@@ -51,10 +49,8 @@ theorem one_boundary_pullback_cover_type_test_of_isUnit
       1 + Nat.card ((FiniteEtale.fiber xi).obj W) * (2 * genusFF K F - 1) := by
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : IsNormalIntegral X := IsNormalIntegral.of_isOpenImmersion j
   have : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
   have : CompactSpace W.left := QuasiCompact.compactSpace_of_compactSpace

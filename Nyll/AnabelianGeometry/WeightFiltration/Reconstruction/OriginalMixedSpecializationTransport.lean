@@ -79,7 +79,7 @@ theorem exists_originalPrimaryKernel_of_completed_inertia
     (hs : ∀ v : GX, primaryQuotientMap p s (AbelianProPQuotient.mk p GX v) = 1 ↔
       inertiaTorsionFreeProjection p ((geometricPrimaryGaloisRepresentation k K f x p c).comp lX)
         (Additive.ofMul (c (AbelianProPQuotient.mk p GX v))) = 0) :
-    let s' := s.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm)
+    let s' := s.comp (ContinuousMonoidHom.ofClass E.symm)
     ∃ d : QY ≃ₜ* AbelianProPQuotient p T,
       ∀ v : GY, primaryQuotientMap p s' (AbelianProPQuotient.mk p GY v) = 1 ↔
         inertiaTorsionFreeProjection p
@@ -161,8 +161,8 @@ theorem originalMixedSpecialization_transport
     (hAb : (TopologicalAbelianization.map s).comp
         (TopologicalAbelianization.map (MixedAbelianProSigma.mk sigma)) =
       (TopologicalAbelianization.map (MixedAbelianProSigma.mk sigma)).comp f) :
-    let S := s.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
-    let F := f.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm)
+    let S := s.comp (ContinuousMonoidHom.ofClass e.symm)
+    let F := f.comp (ContinuousMonoidHom.ofClass E.symm)
     Function.Surjective S ∧ FiniteSpecializationFactorCriterion S ∧
       Function.Surjective F ∧ HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) F.ker ∧
       F.ker ≤ proCResidualCore (FiniteGroupClass.sigmaGroup (Set.singleton p)ᶜ)
@@ -179,7 +179,7 @@ theorem originalMixedSpecialization_transport
     have hu : E.symm v ∈ f.ker := hv
     have hmap := map_proCResidualCore_le_of_continuousMonoidHom
       (FiniteGroupClass.sigmaGroup_fullFormation (Set.singleton p)ᶜ).hereditary
-      (ContinuousMonoidHom.toContinuousMonoidHom E)
+      (ContinuousMonoidHom.ofClass E)
     apply hmap
     exact ⟨E.symm v, hker hu, E.apply_symm_apply v⟩
   · apply ContinuousMonoidHom.ext

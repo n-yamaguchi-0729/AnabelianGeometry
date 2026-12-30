@@ -58,7 +58,7 @@ theorem exists_completedDVR_mixedSpecialization_of_relativeAbelianLift
     let G := π₁ᵗ(d, j, y)
     let q := tameProjection d j y
     let a := fundamentalGroupHom b y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let Δ := MixedAbelianProSigma.Quotient (G := G) sigma
     let m : G →ₜ* Δ := ⟨QuotientGroup.mk' (MixedAbelianProSigma.kernel sigma G),

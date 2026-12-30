@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -16,10 +16,10 @@ public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelIsoFunctionFi
 public import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparatingRationalPresentation
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FullConstants
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Nyll.SchemeTheory.FunctionFields.AlgebraicConstantFactorization
 public import Nyll.GaloisCohomology.FieldTheory.FiniteAlgebraicConstants
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Full constants on the original smooth proper model
@@ -83,7 +83,7 @@ theorem exists_fullConstants_structure_of_perfectField
       RingHom.finiteEtale_algebraMap_iff]
     let : Algebra.Etale k E :=
       ⟨.of_isSeparable k E, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-    constructor
+    exact ⟨inferInstance, inferInstance⟩
   let cN : N.C ⟶ Spec (.of k) := N.toBase ≫ φ
   have : IsProper cN := by dsimp only [cN]; infer_instance
   have : Smooth N.toBase := SmoothOfRelativeDimension.smooth 1 N.toBase

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,6 +20,8 @@ All residue-fiber coefficients remain the original ones.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -51,20 +53,20 @@ theorem affineChartDivisorIsoAlong_coefficient (U : X.Opens)
     (q : Spec (CommRingCat.of R) ⟶ X) [IsOpenImmersion q]
     (hq : e.hom ≫ U.ι = q)
     (y : closedPoints (Spec (CommRingCat.of R))) (x : closedPoints X)
-    (hx : q y.1 = x.1) (V : (Spec (CommRingCat.of R)).Etale)
-    (s : (closedPointDivisorSheaf X).obj.obj (op ((etalePostcompose q).obj V)))
+    (hx : q y.val = x.val) (V : (Spec (CommRingCat.of R)).Etale)
+    (s : (closedPointDivisorSheaf X).obj.obj (op ((smallEtaleCompose q).obj V)))
     (z : closedPointResidueFiber (Spec (CommRingCat.of R)) y V) :
     closedPointDivisorSummandSectionsAddEquiv (Spec (CommRingCat.of R)) y V
       ((closedPointDivisorSheafComponentProjection (Spec (CommRingCat.of R)) y).hom.app
         (op V) ((affineChartDivisorIsoAlong R U e q hq).hom.hom.app (op V) s)) z =
-    closedPointDivisorSummandSectionsAddEquiv X x ((etalePostcompose q).obj V)
+    closedPointDivisorSummandSectionsAddEquiv X x ((smallEtaleCompose q).obj V)
       ((closedPointDivisorSheafComponentProjection X x).hom.app
-        (op ((etalePostcompose q).obj V)) s)
-      ⟨z.1, (congrArg q z.2).trans hx⟩ := by
+        (op ((smallEtaleCompose q).obj V)) s)
+      ⟨z.val, (congrArg q z.property).trans hx⟩ := by
   subst q
   let yU : closedPoints (U : Scheme) :=
     (e.hom.homeomorph.sets e.hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv y
-  let x₀ : closedPoints X := ((closedPointsOpenEquiv U) yU).1
+  let x₀ : closedPoints X := ((closedPointsOpenEquiv U) yU).val
   have hxx : x₀ = x := Subtype.ext hx
   subst x
   exact affineChartDivisorIso_coefficient R U e y V s z
@@ -96,30 +98,30 @@ def affineOpenClosedPoint (q : Spec (CommRingCat.of R) ⟶ X) [IsOpenImmersion q
     (y : closedPoints (Spec (CommRingCat.of R))) : closedPoints X :=
   ((closedPointsOpenEquiv q.opensRange)
     (((affineOpenRangeIso R q).hom.homeomorph.sets
-      (affineOpenRangeIso R q).hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv y)).1
+      (affineOpenRangeIso R q).hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv y)).val
 
 /-- The closed-point image has the original map on its underlying point. -/
 theorem affineOpenClosedPoint_coe
     (q : Spec (CommRingCat.of R) ⟶ X) [IsOpenImmersion q]
     (y : closedPoints (Spec (CommRingCat.of R))) :
-    q y.1 = (affineOpenClosedPoint R q y).1 :=
-  (congrArg (fun m => m y.1) (affineOpenRangeIso_hom_fac R q)).symm
+    q y.val = (affineOpenClosedPoint R q y).val :=
+  (congrArg (fun m => m y.val) (affineOpenRangeIso_hom_fac R q)).symm
 
 /-- Every original residue-fiber coefficient survives the actual
 affine open-restriction comparison. -/
 theorem affineOpenDivisorIso_coefficient
     (q : Spec (CommRingCat.of R) ⟶ X) [IsOpenImmersion q]
     (y : closedPoints (Spec (CommRingCat.of R))) (x : closedPoints X)
-    (hx : q y.1 = x.1) (V : (Spec (CommRingCat.of R)).Etale)
-    (s : (closedPointDivisorSheaf X).obj.obj (op ((etalePostcompose q).obj V)))
+    (hx : q y.val = x.val) (V : (Spec (CommRingCat.of R)).Etale)
+    (s : (closedPointDivisorSheaf X).obj.obj (op ((smallEtaleCompose q).obj V)))
     (z : closedPointResidueFiber (Spec (CommRingCat.of R)) y V) :
     closedPointDivisorSummandSectionsAddEquiv (Spec (CommRingCat.of R)) y V
       ((closedPointDivisorSheafComponentProjection (Spec (CommRingCat.of R)) y).hom.app
         (op V) ((affineOpenDivisorIso R q).hom.hom.app (op V) s)) z =
-    closedPointDivisorSummandSectionsAddEquiv X x ((etalePostcompose q).obj V)
+    closedPointDivisorSummandSectionsAddEquiv X x ((smallEtaleCompose q).obj V)
       ((closedPointDivisorSheafComponentProjection X x).hom.app
-        (op ((etalePostcompose q).obj V)) s)
-      ⟨z.1, (congrArg q z.2).trans hx⟩ :=
+        (op ((smallEtaleCompose q).obj V)) s)
+      ⟨z.val, (congrArg q z.property).trans hx⟩ :=
   affineChartDivisorIsoAlong_coefficient R q.opensRange (affineOpenRangeIso R q) q
     (affineOpenRangeIso_hom_fac R q) y x hx V s z
 

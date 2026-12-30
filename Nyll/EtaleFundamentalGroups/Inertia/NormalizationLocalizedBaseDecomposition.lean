@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -196,7 +196,7 @@ theorem normalizationIntegralLocalizedBase_prime_data
     let q := QB.map (normalizationBaseLocalizationRingMap B R Ω)
     q.IsMaximal ∧ q.comap (normalizationIntegralLocalizedBaseRingMap A B R Ω) = Q := by
   intro QB q
-  have : QB.IsPrime := Ideal.IsPrime.comap _
+  have : QB.IsPrime := Ideal.comap_isPrime Q (normalizationIntegralBaseRingEquiv A B Ω).toRingHom
   have : QB.LiesOver P := hQover
   have hlocal := normalizationBaseLocalization_prime_data B R L Ω P QB
   refine ⟨hlocal.1, ?_⟩

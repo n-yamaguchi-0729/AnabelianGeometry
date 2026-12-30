@@ -70,8 +70,9 @@ theorem genericTensorRefineChosenComponentMap_tmul
       x ⊗ₜ[K₁]
         (Ideal.Quotient.mk m
           ((1 : K₁) ⊗ₜ[K₀] y)) := by
-  simp [genericTensorRefineChosenComponentMap,
-    Algebra.TensorProduct.lift_tmul]
+  change (x ⊗ₜ[K₁] (1 : GenericTensorFieldComponent m)) *
+    ((1 : F) ⊗ₜ[K₁] Ideal.Quotient.mk m ((1 : K₁) ⊗ₜ[K₀] y)) = _
+  rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
 
 /-- The component-refinement map is onto. -/
 theorem genericTensorRefineChosenComponentMap_surjective
@@ -97,8 +98,7 @@ theorem genericTensorRefineChosenComponentMap_surjective
             (Ideal.Quotient.mkₐ K₁ m) (c ⊗ₜ[K₀] l)
           rw [← map_smul]
           congr 1
-          simp [Algebra.smul_def,
-            Algebra.TensorProduct.tmul_mul_tmul]
+          rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
       | add y₁ y₂ hy₁ hy₂ =>
           obtain ⟨z₁, hz₁⟩ := hy₁
           obtain ⟨z₂, hz₂⟩ := hy₂
@@ -134,7 +134,7 @@ theorem genericTensorRefineChosenComponentIdeal_isMaximal
     Ideal.Quotient.mk_surjective.comp
       (genericTensorRefineChosenComponentMap_surjective
         (K₀ := K₀) (K₁ := K₁) (F := F) (L := L) m)
-  exact RingHom.ker_isMaximal_of_surjective g hg
+  exact RingHom.ker_isMaximal_of_surjective g.toRingHom hg
 
 /-- Refining the contracted component by the second-stage component selected
 by `m` recovers the original ideal `m` literally. -/
@@ -182,7 +182,8 @@ theorem genericTensorRefineChosenComponentIdeal_tower_second
         rw [genericTensorFieldComponentLeft_apply]
         rw [← map_mul]
         congr 1
-        simp [genericTensorTowerMap]
+        change (x ⊗ₜ[K₀] (1 : L)) * (algebraMap K₁ F 1 ⊗ₜ[K₀] y) = _
+        rw [map_one, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
     | add x y hx hy => simpa only [map_add] using congrArg₂ (· + ·) hx hy
   ext z
   change
@@ -215,18 +216,11 @@ noncomputable def genericTensorRefineChosenComponentAlgEquiv
     letI : n.IsMaximal :=
       genericTensorRefineChosenComponentIdeal_isMaximal m q
     GenericTensorFieldComponent n ≃ₐ[F]
-      GenericTensorFieldComponent q := by
-  dsimp only
-  let g : (F ⊗[K₀] L) →ₐ[F]
       GenericTensorFieldComponent q :=
-    (Ideal.Quotient.mkₐ F q).comp
-      (genericTensorRefineChosenComponentMap
-        (K₀ := K₀) (K₁ := K₁) (F := F) (L := L) m)
-  have hg : Function.Surjective g :=
-    Ideal.Quotient.mk_surjective.comp
-      (genericTensorRefineChosenComponentMap_surjective
-        (K₀ := K₀) (K₁ := K₁) (F := F) (L := L) m)
-  exact Ideal.quotientKerAlgEquivOfSurjective hg
+  Ideal.quotientKerAlgEquivOfSurjective
+    (f := (Ideal.Quotient.mkₐ F q).comp (genericTensorRefineChosenComponentMap m))
+    (Ideal.Quotient.mk_surjective.comp
+      (genericTensorRefineChosenComponentMap_surjective (F := F) m))
 
 end ComponentRefinement
 

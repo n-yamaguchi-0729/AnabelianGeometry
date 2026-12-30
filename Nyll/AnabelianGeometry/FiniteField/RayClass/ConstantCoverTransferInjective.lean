@@ -208,9 +208,45 @@ private theorem rayAbelianDegree_quotientMulEquivOfEq_forget
   rw [hg, rayAbelianDegree_mk, rayAbelianDegree_mk,
     absoluteAbelianDegree_forgetConstants a b L]
 
+/-- Reindexing the target ray subgroup along a change of constants
+preserves degree and injectivity of the original transfer. -/
+private theorem rayTransfer_degree_and_injective_of_constantCompositum
+    {a b K L : Type*} [Field a] [Finite a] [Field b] [Finite b] [Field K] [Field L]
+    [Algebra a b] [FiniteDimensional a b] [Algebra a K] [Algebra a L]
+    [Algebra b L] [Algebra K L] [IsScalarTower a b L] [IsScalarTower a K L]
+    [FiniteDimensional K L] [IsGalois K L]
+    [Algebra (RatFunc a) K] [IsScalarTower a (RatFunc a) K] [FunctionField a K]
+    [Algebra (RatFunc a) L] [IsScalarTower a (RatFunc a) L] [FunctionField a L]
+    [Algebra (RatFunc b) L] [IsScalarTower b (RatFunc b) L] [FunctionField b L]
+    [HasPrincipalDivisors a K] [HasPrincipalDivisors a L] [HasPrincipalDivisors b L]
+    (hgen : IntermediateField.adjoin b (Set.range (algebraMap K L)) = ⊤)
+    (hK : ∀ x : K, IsAlgebraic a x → x ∈ (algebraMap a K).range)
+    (hL : ∀ x : L, IsAlgebraic b x → x ∈ (algebraMap b L).range)
+    (i : L →ₐ[K] SeparableClosure K) (m : RayClass.Modulus a K)
+    (n : RayClass.Modulus b L) (hm : ∀ v, m v ≤ 1) (hn : ∀ w, n w ≤ 1)
+    (hmod : modulusForgetConstants a b L n = reindexAlongPlaces L m)
+    (T : (localAbsoluteAbelianProfinite K ⧸ artinRaySubgroup m) →
+      (localAbsoluteAbelianProfinite L ⧸ artinRaySubgroup n))
+    (hT : ∀ x, T x =
+      QuotientGroup.quotientMulEquivOfEq ((congrArg artinRaySubgroup hmod.symm).trans
+        (artinRaySubgroup_modulusForgetConstants a b L n hn))
+          (nativeRayTransferOfEmbedding K L i a m hm x)) :
+    (∀ x, rayAbelianDegree n (T x) = rayAbelianDegree m x) ∧ Function.Injective T := by
+  obtain ⟨hdegree, hinj⟩ := nativeRayTransfer_degree_and_injective_of_constantCompositum
+    hgen hK hL i m hm
+  have hq : artinRaySubgroup (reindexAlongPlaces L m) = artinRaySubgroup n :=
+    (congrArg artinRaySubgroup hmod.symm).trans
+      (artinRaySubgroup_modulusForgetConstants a b L n hn)
+  refine ⟨fun x => ?_, fun x y hxy => ?_⟩
+  · exact (congrArg (rayAbelianDegree n) (hT x)).trans
+      ((rayAbelianDegree_quotientMulEquivOfEq_forget (reindexAlongPlaces L m) n hq _).trans
+        (hdegree x))
+  · exact hinj ((QuotientGroup.quotientMulEquivOfEq hq).injective
+      ((hT x).symm.trans (hxy.trans (hT y))))
+
 universe u
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   nativeConstantCoverCompactification_smoothOfRelativeDimension
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
@@ -244,9 +280,9 @@ private theorem constantCoverSource_fullConstants :
   intro coefficient
   have : GeometricallyConnected (jE ≫ cE) := by
     rw [constantBaseChangeOpen_structure]
-    exact MorphismProperty.of_isPullback (P := @GeometricallyConnected)
-      (IsPullback.of_hasPullback (Spec.algebraMap k E) (j ≫ c)).flip
-      (show GeometricallyConnected (j ≫ c) from inferInstance)
+    exact MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom (j ≫ c) inferInstance
   have : GeometricallyIntegral (jE ≫ cE) :=
     Smooth.geometricallyIntegral_of_geometricallyConnected (jE ≫ cE)
   let pE := Scheme.fromSpecStalk ZE (genericPoint ZE)
@@ -271,10 +307,13 @@ theorem constantCoverRayTransfer_degree_and_injective :
       [FunctionField E KE] [HasPrincipalDivisors E KE]
       [Algebra (RatFunc F) KF] [IsScalarTower F (RatFunc F) KF]
       [FunctionField F KF] [HasPrincipalDivisors F KF],
-    (∀ x, rayAbelianDegree mF (constantCoverRayTransfer k κ E c j Ω F hEF x) =
-      rayAbelianDegree mE x) ∧ Function.Injective (constantCoverRayTransfer k κ E c j Ω F hEF) := by
+    let modulusE : FunctionField.RayClass.Modulus E KE := mE
+    let modulusF : FunctionField.RayClass.Modulus F KF := mF
+    let T := constantCoverRayTransfer k κ E c j Ω F hEF
+    (∀ x, rayAbelianDegree modulusF (T x) = rayAbelianDegree modulusE x) ∧
+      Function.Injective T := by
   intro finiteE finiteF coefficientE coefficientF rationalE towerE functionFieldE principalE
-    rationalF towerF functionFieldF principalF
+    rationalF towerF functionFieldF principalF modulusE modulusF T
   have : CategoryTheory.PreGaloisCategory.IsConnected (FiniteEtale.mk r) := by
     let W := FiniteEtale.mk r
     let : ConnectedSpace W.left := nestedConstantCover_connected k κ (j ≫ c) F
@@ -305,29 +344,15 @@ theorem constantCoverRayTransfer_degree_and_injective :
   let i := coverSourceNativeEmbedding KE KF Ω eE
   have hgen : IntermediateField.adjoin F (Set.range (algebraMap KE KF)) = ⊤ :=
     constantCoverSource_adjoin_constants k κ E F hEF c j
-  let hm := Inertia.openSourceBoundaryModulus_le_one cE jE
-  obtain ⟨hdegree, hinj⟩ := nativeRayTransfer_degree_and_injective_of_constantCompositum
+  have hmod : modulusForgetConstants E F KF modulusF = reindexAlongPlaces KF modulusE :=
+    constantCoverSource_boundaryModulus k κ E F hEF c j
+  exact rayTransfer_degree_and_injective_of_constantCompositum
     (a := E) (b := F) (K := KE) (L := KF) hgen
     (constantCoverSource_fullConstants k κ E c j)
-    (constantCoverSource_fullConstants k κ F c j) i mE hm
-  have hmod : modulusForgetConstants E F KF mF = reindexAlongPlaces KF mE :=
-    constantCoverSource_boundaryModulus k κ E F hEF c j
-  have hquot : artinRaySubgroup (reindexAlongPlaces KF mE) = artinRaySubgroup mF :=
-    (congrArg artinRaySubgroup hmod.symm).trans
-      (artinRaySubgroup_modulusForgetConstants E F KF mF
-        (Inertia.openSourceBoundaryModulus_le_one cF jF))
-  let q := QuotientGroup.quotientMulEquivOfEq hquot
-  have hcompare (x : localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup mE) :
-      constantCoverRayTransfer k κ E c j Ω F hEF x =
-        q (nativeRayTransferOfEmbedding KE KF i E mE hm x) :=
-    constantCoverRayTransfer_artin k κ E F hEF c j Ω x
-  refine ⟨?_, ?_⟩
-  · intro x
-    rw [hcompare x]
-    exact (rayAbelianDegree_quotientMulEquivOfEq_forget (reindexAlongPlaces KF mE) mF
-      hquot _).trans (hdegree x)
-  · intro x y hxy
-    exact hinj (q.injective ((hcompare x).symm.trans (hxy.trans (hcompare y))))
+    (constantCoverSource_fullConstants k κ F c j) i modulusE modulusF
+    (Inertia.openSourceBoundaryModulus_le_one cE jE)
+    (Inertia.openSourceBoundaryModulus_le_one cF jF) hmod T
+    (fun z => constantCoverRayTransfer_artin k κ E F hEF c j Ω z)
 
 /-- The actual transfer between the tame abelianized fundamental groups of
 the constant covers is injective, in particular on the Frobenius fibre. -/

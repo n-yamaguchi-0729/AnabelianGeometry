@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -81,8 +81,8 @@ theorem exists_namedKummer_geometricRestriction_equiv_with_rootCoordinate
     [Algebra k X.functionField] [Algebra k κ] [Algebra k Ω] [Algebra κ Ω]
     [IsScalarTower k X.functionField Ω] [IsScalarTower k κ Ω]
     [IsSepClosure k κ] [IsSepClosure X.functionField Ω] [IsSepClosure Y.functionField Ω]
-    (hfieldA : algebraMap F X.functionField = (jA.functionFieldMap hjA).comp M.ffEquiv.toRingHom)
-    (hfieldG : algebraMap L Y.functionField = (jG.functionFieldMap hjG).comp N.ffEquiv.toRingHom)
+    (hfieldA : algebraMap F X.functionField = (jA.denseFieldMap hjA).comp M.ffEquiv.toRingHom)
+    (hfieldG : algebraMap L Y.functionField = (jG.denseFieldMap hjG).comp N.ffEquiv.toRingHom)
     (a : Y ⟶ X)
     (hpoint : (Spec.map (CommRingCat.ofHom (algebraMap Y.functionField Ω)) ≫
       Y.fromSpecStalk (genericPoint Y)) ≫ a =
@@ -107,7 +107,7 @@ theorem exists_namedKummer_geometricRestriction_equiv_with_rootCoordinate
       ∃ E : (fiber xiG).obj WG ≃ (fiber xiA).obj WA,
       ∃ eA : (fiber xiA).obj WA ≃
           {β : Ω // β ^ (n : ℕ) = algebraMap X.functionField Ω
-            (jA.functionFieldMap hjA (M.ffEquiv (wa.val : F)))},
+            (jA.denseFieldMap hjA (M.ffEquiv (wa.val : F)))},
         (∀ (ζ : rootsOfUnity (n : ℕ) κ) x,
           (eA (tA.toMulAction.toSMul.smul ζ x)).val =
             algebraMap κ Ω (ζ.val : κ) * (eA x).val) ∧
@@ -131,16 +131,16 @@ theorem exists_namedKummer_geometricRestriction_equiv_with_rootCoordinate
   obtain ⟨eG, hscaleG, hgG⟩ := exists_arithmeticKummerFiber_genericRootEquiv
     N T n wg jG hjG hiG hnκ (Ω := Ω)
   have hA : algebraMap F Ω (wa.val : F) =
-      algebraMap X.functionField Ω (jA.functionFieldMap hjA (M.ffEquiv (wa.val : F))) := by
+      algebraMap X.functionField Ω (jA.denseFieldMap hjA (M.ffEquiv (wa.val : F))) := by
     rw [IsScalarTower.algebraMap_eq F X.functionField Ω, hfieldA]
     rfl
   have hG : algebraMap L Ω (wg.val : L) =
-      algebraMap Y.functionField Ω (jG.functionFieldMap hjG (N.ffEquiv (wg.val : L))) := by
+      algebraMap Y.functionField Ω (jG.denseFieldMap hjG (N.ffEquiv (wg.val : L))) := by
     rw [IsScalarTower.algebraMap_eq L Y.functionField Ω, hfieldG]
     rfl
   have hval :
-      algebraMap Y.functionField Ω (jG.functionFieldMap hjG (N.ffEquiv (wg.val : L))) =
-      algebraMap X.functionField Ω (jA.functionFieldMap hjA (M.ffEquiv (wa.val : F))) := by
+      algebraMap Y.functionField Ω (jG.denseFieldMap hjG (N.ffEquiv (wg.val : L))) =
+      algebraMap X.functionField Ω (jA.denseFieldMap hjA (M.ffEquiv (wa.val : F))) := by
     calc
       _ = algebraMap L Ω (wg.val : L) := hG.symm
       _ = algebraMap L Ω (algebraMap F L (wa.val : F)) := congrArg (algebraMap L Ω) hunit
@@ -148,9 +148,9 @@ theorem exists_namedKummer_geometricRestriction_equiv_with_rootCoordinate
       _ = _ := hA
   let er :
       {β : Ω // β ^ (n : ℕ) =
-        algebraMap Y.functionField Ω (jG.functionFieldMap hjG (N.ffEquiv (wg.val : L)))} ≃
+        algebraMap Y.functionField Ω (jG.denseFieldMap hjG (N.ffEquiv (wg.val : L)))} ≃
       {β : Ω // β ^ (n : ℕ) =
-        algebraMap X.functionField Ω (jA.functionFieldMap hjA (M.ffEquiv (wa.val : F)))} := {
+        algebraMap X.functionField Ω (jA.denseFieldMap hjA (M.ffEquiv (wa.val : F)))} := {
     toFun := fun β => ⟨β.val, β.property.trans hval⟩
     invFun := fun β => ⟨β.val, β.property.trans hval.symm⟩
     left_inv := fun _ => rfl
@@ -172,7 +172,8 @@ theorem exists_namedKummer_geometricRestriction_equiv_with_rootCoordinate
       (Y.fromSpecStalk (genericPoint Y))
     let θA := fieldSourceAbsoluteGaloisHom X.functionField Ω
       (X.fromSpecStalk (genericPoint X))
-    let : IsDominant (Y.fromSpecStalk (genericPoint Y)) := genericPoint_isDominant Y
+    let : IsDominant (Y.fromSpecStalk (genericPoint Y)) :=
+      AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint Y
     let : QuasiCompact (Y.fromSpecStalk (genericPoint Y)) :=
       { isCompact_preimage := fun V _ _ =>
           (Set.toFinite (Y.fromSpecStalk (genericPoint Y) ⁻¹' V)).isCompact }
@@ -237,8 +238,8 @@ theorem exists_namedKummer_geometricRestriction_equiv
     [Algebra k X.functionField] [Algebra k κ] [Algebra k Ω] [Algebra κ Ω]
     [IsScalarTower k X.functionField Ω] [IsScalarTower k κ Ω]
     [IsSepClosure k κ] [IsSepClosure X.functionField Ω] [IsSepClosure Y.functionField Ω]
-    (hfieldA : algebraMap F X.functionField = (jA.functionFieldMap hjA).comp M.ffEquiv.toRingHom)
-    (hfieldG : algebraMap L Y.functionField = (jG.functionFieldMap hjG).comp N.ffEquiv.toRingHom)
+    (hfieldA : algebraMap F X.functionField = (jA.denseFieldMap hjA).comp M.ffEquiv.toRingHom)
+    (hfieldG : algebraMap L Y.functionField = (jG.denseFieldMap hjG).comp N.ffEquiv.toRingHom)
     (a : Y ⟶ X)
     (hpoint : (Spec.map (CommRingCat.ofHom (algebraMap Y.functionField Ω)) ≫
       Y.fromSpecStalk (genericPoint Y)) ≫ a =

@@ -43,7 +43,7 @@ theorem rationalH1_exists_compactificationPullback_iff_ker_le
     [IsIntegral U] (j : U ⟶ X) [IsOpenImmersion j]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ U)
     (ℓ : ℕ) [Fact ℓ.Prime] (a : rationalEllAdicCohomology ℓ U 1) :
-    (∃ b : rationalEllAdicCohomology ℓ X 1, rationalEllAdicPullback j ℓ 1 b = a) ↔
+    (∃ b : rationalEllAdicCohomology ℓ X 1, rationalEllAdicCohomologyPullback ℓ j 1 b = a) ↔
       (FiniteEtale.fundamentalGroupHom j ξ).toMonoidHom.ker ≤
         ((rationalEllAdicH1CharacterEquiv ξ ℓ a).toMul).toMonoidHom.ker := by
   have hq := FiniteEtale.fundamentalGroupHom_surjective_of_isOpenImmersion j ξ
@@ -58,7 +58,7 @@ theorem rationalH1_exists_compactificationPullback_iff_ker_le
     let b := (rationalEllAdicH1CharacterEquiv (ξ ≫ j) ℓ).symm (Additive.ofMul ψ)
     refine ⟨b, (rationalEllAdicH1CharacterEquiv ξ ℓ).injective ?_⟩
     have hn := LinearMap.congr_fun (rationalEllAdicH1Character_schemePullback j ξ ℓ) b
-    change rationalEllAdicH1CharacterEquiv ξ ℓ (rationalEllAdicPullback j ℓ 1 b) =
+    change rationalEllAdicH1CharacterEquiv ξ ℓ (rationalEllAdicCohomologyPullback ℓ j 1 b) =
       rationalCharacterSchemePullback j ξ ℓ
         (rationalEllAdicH1CharacterEquiv (ξ ≫ j) ℓ b) at hn
     have hb : rationalEllAdicH1CharacterEquiv (ξ ≫ j) ℓ b = Additive.ofMul ψ :=

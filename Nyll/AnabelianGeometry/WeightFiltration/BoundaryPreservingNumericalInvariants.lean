@@ -72,7 +72,7 @@ theorem finiteResidue_card_eq_of_abelianization_equiv
   have hχ (x : FiniteKummerH1 K X₂ n) :
       h1AbelianCharacter C xi₁ (EH x) =
         (h1AbelianCharacter C xi₂ x).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom e) := by
+          (ContinuousMonoidHom.ofClass e) := by
     change (E₁ (E₁.symm (P (E₂ x)))).toMul = _
     rw [E₁.apply_symm_apply]
     rfl

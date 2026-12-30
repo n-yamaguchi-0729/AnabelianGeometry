@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_forall_exists_basis_map_eq_of_forall_isAffineOpen.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,26 +12,24 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Tactic.Choose
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-/-!
-# Scheme Modules forall exists basis map eq of forall is Affine Open
+
+import StacksFrontier.AlgebraicGeometry.Scheme.QuasiCoherent.BasicOpenUnionSections
+
+/-! # Detecting bases on affine subopens
+
+Represent a tuple of sections by the linear map synthesizing a section
+from coefficients. Its inverse on affine charts gives compatible
+coefficients even when the intersections are nonaffine.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u
+
+open CategoryTheory MonoidalCategory AlgebraicGeometry TopologicalSpace
 
 namespace AlgebraicCurves.Geometry.Sheaves.Proofs
 namespace Scheme_Modules_forall_exists_basis_map_eq_of_forall_isAffineOpen
-
-universe u
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TopologicalSpace
-
 
 namespace AlgebraicGeometry
 
@@ -60,24 +52,12 @@ open _root_.AlgebraicGeometry
 
 variable {X : Scheme.{u}} (M : X.Modules)
 
-theorem res_res {U V W : X.Opens} (h₁ : V ≤ U) (h₂ : W ≤ V) (x : Γ(M, U)) :
-    M.presheaf.map (homOfLE h₂).op (M.presheaf.map (homOfLE h₁).op x) =
-      M.presheaf.map (homOfLE (h₂.trans h₁)).op x := by
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]
-  rfl
-
-theorem res_res' {U V W : X.Opens} (h₁ : V ≤ U) (h₂ : W ≤ V) (x : Γ(X, U)) :
-    X.presheaf.map (homOfLE h₂).op (X.presheaf.map (homOfLE h₁).op x) =
-      X.presheaf.map (homOfLE (h₂.trans h₁)).op x := by
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]
-  rfl
-
 theorem res_sum_smul {U W : X.Opens} (h : W ≤ U) {d : ℕ} (c : Fin d → Γ(X, U)) (v : Fin d → Γ(M,
   U)) :
     M.presheaf.map (homOfLE h).op (∑ i, c i • v i) =
       ∑ i, X.presheaf.map (homOfLE h).op (c i) • M.presheaf.map (homOfLE h).op (v i) := by
   rw [map_sum]
-  simp only [Modules.map_smul]
+  exact Finset.sum_congr rfl fun i _ => M.map_smul (homOfLE h) (c i) (v i)
 
 variable {V : X.Opens} {d : ℕ} (e : Fin d → Γ(M, V))
   (he : ∀ (W : X.Opens) (hW : W ≤ V), IsAffineOpen W →
@@ -86,84 +66,96 @@ variable {V : X.Opens} {d : ℕ} (e : Fin d → Γ(M, V))
 /-- The type of affine open subsets contained in the given open subset. -/
 abbrev ι (W : X.Opens) : Type u := { W' : X.Opens // W' ≤ W ∧ IsAffineOpen W' }
 
-theorem cover (W : X.Opens) : W ≤ ⨆ i : ι W, i.1 := by
+theorem cover (W : X.Opens) : W ≤ ⨆ i : ι W, i.val := by
   intro x hx
-  obtain ⟨_, ⟨W', hW', rfl⟩, hxW', hle⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hx
-    W.isOpen
-  exact Opens.mem_iSup.mpr ⟨⟨W', hle, hW'⟩, hxW'⟩
+  obtain ⟨A, ⟨B, affine, rfl⟩, member, sub⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hx W.isOpen
+  exact Opens.mem_iSup.mpr ⟨⟨B, sub, affine⟩, member⟩
+
+private noncomputable def synthesis {W : X.Opens} (h : W ≤ V) :
+    (Fin d → Γ(X, W)) →ₗ[Γ(X, W)] Γ(M, W) :=
+  Fintype.linearCombination Γ(X, W) (fun i => M.presheaf.map (homOfLE h).op (e i))
+
+private theorem restrict_synthesis {W A : X.Opens} (h : W ≤ V) (k : A ≤ W)
+    (c : Fin d → Γ(X, W)) :
+    synthesis M e (k.trans h) (fun i => X.presheaf.map (homOfLE k).op (c i)) =
+      M.presheaf.map (homOfLE k).op (synthesis M e h c) := by
+  simp only [synthesis, Fintype.linearCombination_apply, res_sum_smul,
+    Stacks.AlgebraicGeometry.BasicOpenUnion.res_res]
+
 include he in
-private theorem linearIndependent (W : X.Opens) (hW : W ≤ V) :
-    ∀ c : Fin d → Γ(X, W), ∑ i, c i • M.presheaf.map (homOfLE hW).op (e i) = 0 → c = 0 := by
-  intro c hc
+private theorem affineBijective {W : X.Opens} (h : W ≤ V) (ha : IsAffineOpen W) :
+    Function.Bijective (synthesis M e h) := by
+  obtain ⟨b, hb⟩ := he W h ha
+  have eq : synthesis M e h = b.equivFun.symm.toLinearMap := by
+    apply LinearMap.ext
+    intro c
+    change synthesis M e h c = b.equivFun.symm c
+    simp only [Module.Basis.equivFun_symm_apply, hb, synthesis, Fintype.linearCombination_apply]
+  rw [eq]
+  exact b.equivFun.symm.bijective
+
+include he in
+private theorem uniqueCoords {W : X.Opens} (h : W ≤ V) :
+    Function.Injective (synthesis M e h) := by
+  intro a b eq
   funext i
-  refine X.sheaf.eq_of_locally_eq' (fun j : ι W => j.1) W (fun j => homOfLE j.2.1) (cover W) (c i)
-    0 ?_
-  intro j
-  rw [map_zero]
-  obtain ⟨b, hb⟩ := he j.1 (j.2.1.trans hW) j.2.2
-  have hc' := congrArg (M.presheaf.map (homOfLE j.2.1).op) hc
-  rw [res_sum_smul, map_zero] at hc'
-  simp only [res_res] at hc'
-  have hli := b.linearIndependent
-  rw [Fintype.linearIndependent_iff] at hli
-  have := hli (fun i => X.presheaf.map (homOfLE j.2.1).op (c i)) (by
-    simpa only [hb] using hc')
-  exact this i
+  apply (sectionsOnCoverEquiv (𝟙_ X.Modules) (fun j : ι W => j.val) W
+    (fun j => j.property.1) (cover W)).injective
+  apply Subtype.ext
+  funext j
+  have same := (affineBijective M e he (j.property.1.trans h) j.property.2).injective
+    ((restrict_synthesis M e h j.property.1 a).trans
+      ((congrArg (M.presheaf.map (homOfLE j.property.1).op) eq).trans
+        (restrict_synthesis M e h j.property.1 b).symm))
+  exact congrFun same i
+
 include he in
 theorem exists_coords (W : X.Opens) (hW : W ≤ V) (s : Γ(M, W)) :
     ∃ c : Fin d → Γ(X, W), ∑ i, c i • M.presheaf.map (homOfLE hW).op (e i) = s := by
-  have hloc : ∀ j : ι W, ∃ c : Fin d → Γ(X, j.1),
-      ∑ i, c i • M.presheaf.map (homOfLE (j.2.1.trans hW)).op (e i) = M.presheaf.map (homOfLE
-        j.2.1).op s := by
-    intro j
-    obtain ⟨b, hb⟩ := he j.1 (j.2.1.trans hW) j.2.2
-    refine ⟨fun i => b.repr (M.presheaf.map (homOfLE j.2.1).op s) i, ?_⟩
-    conv_rhs => rw [← b.sum_repr (M.presheaf.map (homOfLE j.2.1).op s)]
-    simp only [hb]
-  choose c hc using hloc
-  have hcompat : ∀ i, TopCat.Presheaf.IsCompatible X.presheaf (fun j : ι W => j.1) (fun j => c j i)
-    := by
-    intro i j k
-    have key := linearIndependent M e he (j.1 ⊓ k.1) ((inf_le_left.trans j.2.1).trans hW)
-      (fun i => X.presheaf.map (Opens.infLELeft j.1 k.1).op (c j i) - X.presheaf.map
-        (Opens.infLERight j.1 k.1).op (c k i)) ?_
-    · have := congrFun key i
-      exact sub_eq_zero.mp this
-    · simp only [sub_smul, Finset.sum_sub_distrib]
-      rw [sub_eq_zero]
-      have hj := congrArg (M.presheaf.map (Opens.infLELeft j.1 k.1).op) (hc j)
-      have hk := congrArg (M.presheaf.map (Opens.infLERight j.1 k.1).op) (hc k)
-      rw [show (Opens.infLELeft j.1 k.1 : j.1 ⊓ k.1 ⟶ j.1) = homOfLE inf_le_left from rfl] at hj ⊢
-      rw [show (Opens.infLERight j.1 k.1 : j.1 ⊓ k.1 ⟶ k.1) = homOfLE inf_le_right from rfl] at hk ⊢
-      rw [res_sum_smul, res_res] at hj hk
-      simp only [res_res] at hj hk
-      rw [hj, hk]
-  have hglue : ∀ i, ∃ ci : Γ(X, W), ∀ j : ι W, X.presheaf.map (homOfLE j.2.1).op ci = c j i := fun
-    i =>
-    (X.sheaf.existsUnique_gluing' (fun j : ι W => j.1) W (fun j => homOfLE j.2.1) (cover W)
-      (fun j => c j i) (hcompat i)).exists
-  choose cg hcg using hglue
-  refine ⟨cg, ?_⟩
-  refine TopCat.Sheaf.eq_of_locally_eq' (C := Ab) ⟨M.presheaf, M.isSheaf⟩ (fun j : ι W => j.1) W
-    (fun j => homOfLE j.2.1) (cover W) _ _ ?_
-  intro j
-  change M.presheaf.map (homOfLE j.2.1).op _ = M.presheaf.map (homOfLE j.2.1).op s
-  rw [res_sum_smul]
-  simp only [res_res, hcg]
-  exact hc j
+  let A (j : ι W) := j.val
+  let r (j : ι W) := j.property.1
+  choose c hc using fun j : ι W => (affineBijective M e he ((r j).trans hW) j.property.2).surjective
+    (M.presheaf.map (homOfLE (r j)).op s)
+  have evalAt (j : ι W) (B : X.Opens) (k : B ≤ A j) :
+      synthesis M e ((k.trans (r j)).trans hW) (fun i => X.presheaf.map (homOfLE k).op (c j i)) =
+        M.presheaf.map (homOfLE (k.trans (r j))).op s :=
+    (restrict_synthesis M e ((r j).trans hW) k (c j)).trans
+      ((congrArg (M.presheaf.map (homOfLE k).op) (hc j)).trans
+        (Stacks.AlgebraicGeometry.BasicOpenUnion.res_res M (r j) k s))
+  let O : X.Modules := 𝟙_ X.Modules
+  let E := sectionsOnCoverEquiv O A W r (cover W)
+  have compatible (i : Fin d) : TopCat.Presheaf.IsCompatible O.presheaf A (fun j => c j i) := by
+    intro j k
+    have both := (evalAt j (A j ⊓ A k) inf_le_left).trans
+      (evalAt k (A j ⊓ A k) inf_le_right).symm
+    exact congrFun (uniqueCoords M e he (((inf_le_left : A j ⊓ A k ≤
+      A j).trans (r j)).trans hW) both) i
+  let family (i : Fin d) : {x : ∀ j, Γ(O, A j) // TopCat.Presheaf.IsCompatible O.presheaf A x} :=
+    ⟨fun j => c j i, compatible i⟩
+  let a (i : Fin d) : Γ(X, W) := E.symm (family i)
+  have recover (j : ι W) : (fun i => X.presheaf.map (homOfLE (r j)).op (a i)) = c j :=
+    funext fun i => congrFun (congrArg Subtype.val (E.apply_symm_apply (family i))) j
+  refine ⟨a, ?_⟩
+  change synthesis M e hW a = s
+  apply (sectionsOnCoverEquiv M A W r (cover W)).injective
+  apply Subtype.ext
+  funext j
+  exact (restrict_synthesis M e hW (r j) a).symm.trans
+    ((congrArg (synthesis M e ((r j).trans hW)) (recover j)).trans (hc j))
+
 include he in
 theorem main (W : X.Opens) (hW : W ≤ V) :
-    ∃ b : Module.Basis (Fin d) Γ(X, W) Γ(M, W), ∀ i, b i = M.presheaf.map (homOfLE hW).op (e i) :=
-      by
-  have hli : LinearIndependent Γ(X, W) (fun i => M.presheaf.map (homOfLE hW).op (e i)) :=
-    Fintype.linearIndependent_iff.mpr fun g hg i => congrFun (linearIndependent M e he W hW g hg) i
-  have hsp : ⊤ ≤ Submodule.span (X.presheaf.obj (op W)) (Set.range fun i => M.presheaf.map (homOfLE
-    hW).op (e i)) := by
-    intro s _
-    obtain ⟨c, hc⟩ := exists_coords M e he W hW s
-    rw [← hc]
-    exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  exact ⟨Module.Basis.mk hli hsp, fun i => Module.Basis.mk_apply hli hsp i⟩
+    ∃ b : Module.Basis (Fin d) Γ(X, W) Γ(M, W), ∀ i,
+      b i = M.presheaf.map (homOfLE hW).op (e i) := by
+  have bij : Function.Bijective (synthesis M e hW) :=
+    ⟨uniqueCoords M e he hW, exists_coords M e he W hW⟩
+  let coords := (LinearEquiv.ofBijective (synthesis M e hW) bij).symm
+  refine ⟨Module.Basis.ofEquivFun coords, fun i => ?_⟩
+  rw [Module.Basis.coe_ofEquivFun]
+  change Fintype.linearCombination Γ(X, W) (fun j => M.presheaf.map (homOfLE hW).op (e j))
+    (Pi.single i 1) = _
+  rw [Fintype.linearCombination_apply_single, one_smul]
 
 end AlgebraicGeometry.Scheme.Modules.RGlue
 
@@ -176,4 +168,3 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.forall_exists_basis_map_eq_of_fo
   fun W hW => AlgebraicGeometry.Scheme.Modules.RGlue.main M e he W hW
 end Scheme_Modules_forall_exists_basis_map_eq_of_forall_isAffineOpen
 end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation

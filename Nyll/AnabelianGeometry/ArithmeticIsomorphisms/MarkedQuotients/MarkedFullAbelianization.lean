@@ -179,7 +179,7 @@ def arithmeticPreimageFirstMap : H →ₜ* Hq :=
     map_mul' := fun x y => Subtype.ext
       ((arithmeticFirstMk π.toMonoidHom.ker).map_mul x.val y.val)
     continuous_toFun := ((arithmeticFirstMk π.toMonoidHom.ker).continuous.comp
-      continuous_subtype_val).subtype_mk _ }
+      continuous_subtypeVal).subtype_mk _ }
 
 omit [T2Space P] [CompactSpace P] [CompactSpace π.toMonoidHom.ker] in
 /-- Every original first-preimage element has an original arithmetic representative. -/
@@ -251,19 +251,19 @@ def arithmeticPreimageInclusion : H →ₜ* arithmeticPreimage π J :=
   { toFun := fun x => ⟨x.val, hGJ x.property⟩
     map_one' := rfl
     map_mul' := fun _ _ => rfl
-    continuous_toFun := continuous_subtype_val.subtype_mk _ }
+    continuous_toFun := continuous_subtypeVal.subtype_mk _ }
 
 /-- The original group transfer between two nested arithmetic preimages. -/
 noncomputable def arithmeticPreimageTransfer :
     TopologicalAbelianization (arithmeticPreimage π J) →ₜ* TopologicalAbelianization H :=
-  let B := (H).comap (arithmeticPreimage π J).toSubgroup.subtype continuous_subtype_val
+  let B := (H).comap (arithmeticPreimage π J).toSubgroup.subtype continuous_subtypeVal
   let : IsTopologicalGroup B := inferInstanceAs (IsTopologicalGroup B.toSubgroup)
   let : Finite ((arithmeticPreimage π J).toSubgroup ⧸ B.toSubgroup) :=
     Subgroup.quotient_finite_of_isOpen' (arithmeticPreimage π J).toSubgroup
       B.toSubgroup (arithmeticPreimage π J).isOpen B.isOpen
   let e : B ≃ₜ* H := Subgroup.subgroupOfContinuousMulEquivOfLe
     (show (H).toSubgroup ≤ (arithmeticPreimage π J).toSubgroup from fun _ hx => hGJ hx)
-  (ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr e)).comp
+  (ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr e)).comp
     (openSubgroupTransfer B)
 
 /-- First quotient comparison commutes with the literal inclusion in a
@@ -290,9 +290,9 @@ theorem arithmeticPreimageFirstAbelianizationEquiv_nestedTransfer
         (arithmeticPreimageTransfer π G J hGJ z) =
       arithmeticPreimageTransfer (arithmeticFirstProjection π) G J hGJ
         (arithmeticPreimageFirstAbelianizationEquiv π J z) := by
-  let B := (H).comap (arithmeticPreimage π J).toSubgroup.subtype continuous_subtype_val
+  let B := (H).comap (arithmeticPreimage π J).toSubgroup.subtype continuous_subtypeVal
   let Bq := (Hq).comap (arithmeticPreimage (arithmeticFirstProjection π) J).toSubgroup.subtype
-    continuous_subtype_val
+    continuous_subtypeVal
   have : IsTopologicalGroup B := inferInstanceAs (IsTopologicalGroup B.toSubgroup)
   have : IsTopologicalGroup Bq := inferInstanceAs (IsTopologicalGroup Bq.toSubgroup)
   have : Finite ((arithmeticPreimage π J).toSubgroup ⧸ B.toSubgroup) :=
@@ -312,7 +312,7 @@ theorem arithmeticPreimageFirstAbelianizationEquiv_nestedTransfer
     { toFun := fun x => ⟨qJ x.val, x.property⟩
       map_one' := Subtype.ext qJ.map_one
       map_mul' := fun x y => Subtype.ext (qJ.map_mul x.val y.val)
-      continuous_toFun := (qJ.continuous.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (qJ.continuous.comp continuous_subtypeVal).subtype_mk _ }
   have hcomap : Bq.toSubgroup.comap qJ.toMonoidHom = B.toSubgroup := by
     apply Subgroup.ext
     intro x
@@ -393,8 +393,8 @@ theorem arithmeticPreimageAbelianEquivOfMarked_transfer
       openSubgroupTransfer H' (originalAbelianEquivOfMarked sigma π π' Φ hΦ z) := by
   let Hq := arithmeticPreimage (arithmeticFirstProjection π) G
   let Hq' := arithmeticPreimage (arithmeticFirstProjection π') G
-  let f := ContinuousMonoidHom.toContinuousMonoidHom F
-  let r := ContinuousMonoidHom.toContinuousMonoidHom R
+  let f := ContinuousMonoidHom.ofClass F
+  let r := ContinuousMonoidHom.ofClass R
   have hcomap : (Hq').toSubgroup.comap f.toMonoidHom = (Hq).toSubgroup := by
     apply Subgroup.ext
     intro x
@@ -482,8 +482,8 @@ theorem arithmeticPreimageAbelianEquivOfMarked_nestedTransfer
   let Hq' := arithmeticPreimage (arithmeticFirstProjection π') G
   let Jq := arithmeticPreimage (arithmeticFirstProjection π) J
   let Jq' := arithmeticPreimage (arithmeticFirstProjection π') J
-  let B := (Hq).comap Jq.toSubgroup.subtype continuous_subtype_val
-  let B' := (Hq').comap Jq'.toSubgroup.subtype continuous_subtype_val
+  let B := (Hq).comap Jq.toSubgroup.subtype continuous_subtypeVal
+  let B' := (Hq').comap Jq'.toSubgroup.subtype continuous_subtypeVal
   have : Finite (Jq.toSubgroup ⧸ B.toSubgroup) :=
     Subgroup.quotient_finite_of_isOpen' Jq.toSubgroup B.toSubgroup Jq.isOpen B.isOpen
   have : Finite (Jq'.toSubgroup ⧸ B'.toSubgroup) :=

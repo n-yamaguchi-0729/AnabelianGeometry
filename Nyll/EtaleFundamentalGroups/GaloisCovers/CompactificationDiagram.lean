@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumPurityNormaliz
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedRestriction
 public import Nyll.SchemeTheory.Normalization.SourceIso
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+import StacksFrontier.AlgebraicGeometry.FunctionField.DominantMap
 
 /-!
 # Functorial compactifications of actual connected covers
@@ -56,12 +57,7 @@ private local instance connectedCoverGenericMorphism_mono
 private local instance connectedCoverGenericMorphism_isDominant
     (W : FiniteEtale U) [IsConnected W] : IsDominant (connectedCoverGenericMorphism W) := by
   rw [connectedCoverGenericMorphism_eq_fromSpecStalk]
-  refine ⟨?_⟩
-  have hη : genericPoint W.left ∈ Set.range (W.left.fromSpecStalk (genericPoint W.left)) :=
-    ⟨IsLocalRing.closedPoint _, Scheme.fromSpecStalk_closedPoint⟩
-  have hd : Dense ({genericPoint W.left} : Set W.left) :=
-    dense_iff_closure_eq.mpr (genericPoint_spec W.left).def
-  exact hd.mono (Set.singleton_subset_iff.mpr hη)
+  exact isDominant_fromSpecStalk_genericPoint W.left
 
 /-- A morphism between connected finite étale covers has dense image. -/
 theorem connectedCoverMap_denseRange
@@ -74,7 +70,8 @@ theorem connectedCoverMap_denseRange
 def connectedCoverGenericMap
     {W V : FiniteEtale U} [IsConnected W] [IsConnected V] (f : W ⟶ V) :
     Spec (.of W.left.functionField) ⟶ Spec (.of V.left.functionField) :=
-  Spec.map (CommRingCat.ofHom (f.left.functionFieldMap (connectedCoverMap_denseRange f)))
+  let : IsDominant f.left := ⟨connectedCoverMap_denseRange f⟩
+  Spec.map (CommRingCat.ofHom (AlgebraicGeometry.functionFieldMap f.left))
 
 /-- The generic spectrum map commutes with the actual cover morphism. -/
 @[reassoc]

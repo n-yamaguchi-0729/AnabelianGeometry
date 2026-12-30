@@ -1,439 +1,119 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_mem_span_image_polarDifferentials_of_constantFieldExtension_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Regular.Polar
-public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch
 public import Nyll.AlgebraicCurves.Differentials.Regular.MapMemPolarDifferentials
 public import Nyll.AlgebraicCurves.Differentials.Regular.FiniteFinrankPolarDifferentialsEq
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Duality.FiniteFinrankRegularDifferentialsEqGenus
-public import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtensionAlgClosed
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtensionAlgClosed
-public import Nyll.AlgebraicCurves.Differentials.Local.LocalGeometry
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusEqGenusFF
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.FunctionFieldRiemannRochAlgClosedTranscendental
-public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgClosedTranscendental
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.StichtenothGenusExists
-public import Nyll.AlgebraicCurves.Cohomology.WeilDualityAdelicFunctionFieldRiemannRoch
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFEqConstantExtensionAlgClosed
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialMapInjective
+import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Duality.CanonicalDivisorGenusRiemannRoch
+import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.StichtenothGenusExists
+import Nyll.AlgebraicCurves.Cohomology.WeilDualityAdelicFunctionFieldRiemannRoch
+import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFEqConstantExtensionAlgClosed
 
-/-!
-# Mem span image polar Differentials of constant Field Extension of is Alg Closed
--/
+/-! # Spanning polar differentials after extending constants -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Differentials.Proofs
-namespace Mem_span_image_polarDifferentials_of_constantFieldExtension_of_isAlgClosed
-open _root_.AlgebraicCurve.Place in
-open _root_.IsDedekindDomain.HeightOneSpectrum in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-  AlgebraicCurve.instHasLocalResidue_of_hasCanonicalLocalResidueK
-  AlgebraicCurve.instHasCanonicalLocalResidueK_of_hasCanonicalLocalResidueKStar
-  kw_ffgc_finiteDimensional_adicCompletion
-  kw_ffgc_isScalarTower_integersIntegersCompletion
-  ModularCurve.KwF4gRRTate.instAlgebraKAdicCompletionIntegers
-  kw_ffgc_continuousSMul_adicCompletionComap
-  kw_ffgc_isScalarTower_integersCompletionCompletion
-  instLiesOverSubtypeAdicCompletionMemValuationSubringAdicCompletionIntegersCompletionIdealAsIdeal
-  AlgebraicCurve.instHasCanonicalLocalResidueK
-  AlgebraicCurve.instHasLocalResidue
-  AlgebraicCurve.HasSeparableResidue.of_perfectField_of_isCurveOver
-  AlgebraicCurve.HasSeparableResidue.of_perfectField
-  instIsLocalHom_restrictSubringHom
-  AlgebraicCurve.instHasCanonicalLocalResidueKStar
-  ModularCurve.KwNo6Pin.isLocalRing_completion
-  AlgebraicCurve.SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupPic0
-  AlgebraicCurve.SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupDivisor
-  AlgebraicCurve.Pic0.instModuleZModTorsion
-  AlgebraicCurve.SemilinearAut.instSMulSubtypeProdRingAutMemSubgroupPlace
-  AlgebraicCurve.SemilinearAut.instDistribMulActionTorsion
-  AlgebraicCurve.SemilinearAut.instSMulSubtypeProdRingAutMemSubgroupPic0
-  AlgebraicCurve.SemilinearAut.instSMulTorsion
-  AlgebraicCurve.SemilinearAut.instMulActionSubtypeProdRingAutMemSubgroupPlace
-  AlgebraicCurve.SemilinearAut.instSMulCommClassZModTorsion
-  AlgebraicCurve.SemilinearAut.instMulSemiringActionSubtypeProdRingAutMemSubgroup
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-  AlgebraicCurve.Place.CanonicalLocalResidueDataK.mk.sizeOf_spec
-  AlgebraicCurve.Place.CanonicalLocalResidueDataK.mk.injEq AlgebraicCurve.adeleSingle_coe
-  AlgebraicCurve.kaehlerResidueTermKFam_apply AlgebraicCurve.Place.LocalResidueData.mk.injEq
-  AlgebraicCurve.Place.LocalResidueData.mk.sizeOf_spec
-  AlgebraicCurve.Place.adicCompletionComapIntegers_coe
-  AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.sizeOf_spec
-  AlgebraicCurve.Place.mem_simplePoleSubmodule AlgebraicCurve.Place.coe_uniformizerSubring
-  ModularCurve.Lg37.Lg37CompletionSection.mk.injEq
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.injEq
-  AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.injEq
-  ModularCurve.Lg37.Lg37CompletionSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.poleSubmodule_one AlgebraicCurve.Place.mem_poleSubmodule
-  AlgebraicCurve.Divisor.evalFun_zero AlgebraicCurve.Place.evalAt_one
-attribute [-simp] AlgebraicCurve.Divisor.degree_pushforwardAlong
-  AlgebraicCurve.Pic0.coe_degZeroCorrespondence AlgebraicCurve.Place.mem_fiberAlong
-  AlgebraicCurve.SemilinearAut.toRingAut_inv AlgebraicCurve.SemilinearAut.smul_def
-  AlgebraicCurve.SemilinearAut.smul_single AlgebraicCurve.SemilinearAut.smul_toValuationSubring
-  AlgebraicCurve.SemilinearAut.baseAut_inv AlgebraicCurve.SemilinearAut.baseAut_ofAlgAut
-  AlgebraicCurve.SemilinearAut.toRingAut_ofAlgAut AlgebraicCurve.SemilinearAut.toRingAut_one
-  AlgebraicCurve.SemilinearAut.deg_smul AlgebraicCurve.SemilinearAut.degree_smul
-  AlgebraicCurve.SemilinearAut.coe_degZeroSMulHom AlgebraicCurve.SemilinearAut.baseAut_mul
-  AlgebraicCurve.SemilinearAut.coe_smulValuationSubringEquiv_apply
-  AlgebraicCurve.SemilinearAut.baseAut_one AlgebraicCurve.SemilinearAut.ofAlgAut_smul
-  AlgebraicCurve.SemilinearAut.coe_torsion_smul AlgebraicCurve.SemilinearAut.toRingAut_mul
-attribute [-simp] AlgebraicCurve.TranscendenceTower.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.injEq AlgebraicCurve.TranscendenceTower.mk.injEq
-  AlgebraicCurve.PoleDivisorPackage.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.sizeOf_spec AlgebraicCurve.PoleDivisorPackage.mk.injEq
-
-open _root_.AlgebraicCurve
-open _root_.KaehlerDifferential
+public section
 
 namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace A2SupBody
-open _root_.AlgebraicCurve
 
 
 
-section Curve
+section
 
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-theorem isRegularAt_iff_differentialCoeff_mem [Nontrivial Ω[F⁄K]] (v : Place K F)
-  [v.DCoordGenerates]
-    (ω : Ω[F⁄K]) : v.IsRegularAt ω ↔ v.differentialCoeff ω ∈ v.toValuationSubring := by
-  constructor
-  · rintro ⟨f, hf, h⟩
-    rw [v.differentialCoeff_unique h]
-    exact hf
-  · intro h
-    exact ⟨v.differentialCoeff ω, h, (v.differentialCoeff_smul_dCoord ω).symm⟩
-
-theorem finite_setOf_not_isRegularAt [Nontrivial Ω[F⁄K]] [HasCanonicalDivisor (K := K) (F := F)]
-    [∀ v : Place K F, v.DCoordGenerates] (ω : Ω[F⁄K]) :
-    {v : Place K F | ¬ v.IsRegularAt ω}.Finite := by
-  rcases eq_or_ne ω 0 with rfl | hω
-  · have : {v : Place K F | ¬ v.IsRegularAt (0 : Ω[F⁄K])} = ∅ := by
-      ext v
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_not]
-      exact v.isRegularAt_zero
-    rw [this]
-    exact Set.finite_empty
-  obtain ⟨D, hD⟩ := HasCanonicalDivisor.exists_divisor ω hω
-  refine D.hasFiniteSupport.subset ?_
-  intro v hv
-  rw [Set.mem_ofPred_eq, isRegularAt_iff_differentialCoeff_mem] at hv
-  rw [Function.mem_support, hD v, Place.ordDifferential]
-  intro h0
-  have hc0 : v.differentialCoeff ω ≠ 0 := by
-    intro hc
-    exact hv (hc ▸ zero_mem _)
-  exact hv (Place.mem_of_ord_nonneg v hc0 (le_of_eq h0.symm))
-
-theorem genus_eq_genusFF_of_isAlgClosed [IsAlgClosed K] [Algebra.EssFiniteType K F] [IsCurveOver K
-  F]
+variable {K F : Type*} [Field K] [Field F] [Algebra K F] [IsAlgClosed K]
+    [IsCurveOver K F] [Algebra.EssFiniteType K F]
     [HasCanonicalDivisor (K := K) (F := F)] [∀ v : Place K F, v.DCoordGenerates]
-    (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K ({x} : Set
-      F)) F) :
-    genus K F = genusFF K F := by
-  obtain ⟨x, hx, hfd⟩ := hfg
-  have := hfd
-  have hC : ConstantsAreBase K F := constantsAreBase_of_isAlgClosed_of_transcendental x hx
-  have hRR : FunctionFieldRiemannRoch K F :=
-    functionFieldRiemannRoch_of_isAlgClosed_of_transcendental hx hfd
-  have hSG : StichtenothGenusExists K F := stichtenothGenusExists_of_isCurveOver hC
-  have hWDA : WeilDualityAdelic K F :=
-    weilDualityAdelic_of_functionFieldRiemannRoch_of_stichtenothGenusExists hRR hSG
-  exact genus_eq_genusFF hRR hWDA hC
 
-theorem exists_smul_eq [IsCurveOver K F] {ω₀ : Ω[F⁄K]} (hω₀ : ω₀ ≠ 0) (ω : Ω[F⁄K]) :
-    ∃ f : F, f • ω₀ = ω :=
-  (finrank_eq_one_iff_of_ne_zero' ω₀ hω₀).mp IsCurveOver.finrank_kaehler ω
+omit [∀ (v : Place K F), v.DCoordGenerates] in
+/-- The dimension formula with truncated subtraction inside the correction
+term also covers the case of regular forms. -/
+private theorem polar_rank (T : Finset (Place K F)) :
+    Module.Finite K ↥(polarDifferentials K F T) ∧
+      Module.finrank K ↥(polarDifferentials K F T) = genusFF K F + (T.card - 1) := by
+  obtain ⟨fin, rank⟩ := PolarFinrank.rank_formula (K := K) (F := F) T
+  refine ⟨fin, ?_⟩
+  rw [rank, genus_eq_genusFF_of_essFiniteType]
+  split
+  · rename_i h
+    have := Finset.card_pos.mpr h
+    omega
+  · rename_i h
+    rw [Finset.not_nonempty_iff_eq_empty.mp h]
+    simp only [Finset.card_empty, zero_tsub, add_zero]
 
-theorem kaehler_eq_zero_of_forall_D_eq_zero (h : ∀ x : F, D K F x = 0) (ω : Ω[F⁄K]) : ω = 0 := by
-  have hω : ω ∈ Submodule.span F (Set.range (D K F)) := by
-    rw [KaehlerDifferential.span_range_derivation]; exact Submodule.mem_top
-  have hr : Set.range (D K F) ⊆ {0} := by
-    rintro _ ⟨x, rfl⟩; exact h x
-  have := Submodule.span_mono hr hω
-  rw [Submodule.span_singleton_eq_bot.mpr rfl] at this
-  exact (Submodule.mem_bot F).mp this
-
-end Curve
-
-section CFE
-
-variable {K F K' F' : Type*}
-  [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
-  [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
-    [SMulCommClass K' F F']
-
-/-- The intermediate field annihilated by the universal derivation. -/
-noncomputable def kerD (K' F' : Type*) [Field K'] [Field F'] [Algebra K' F'] : IntermediateField K'
-  F' where
-  carrier := {y : F' | D K' F' y = 0}
-  mul_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
-    rw [Derivation.leibniz, ha, hb, smul_zero, smul_zero, add_zero]
-  one_mem' := by
-    simp only [Set.mem_ofPred_eq]
-    exact Derivation.map_one_eq_zero _
-  add_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
-    rw [map_add, ha, hb, add_zero]
-  zero_mem' := by
-    simp only [Set.mem_ofPred_eq]
-    exact map_zero _
-  algebraMap_mem' r := by
-    simp only [Set.mem_ofPred_eq]
-    exact Derivation.map_algebraMap _ r
-  inv_mem' y hy := by
-    simp only [Set.mem_ofPred_eq] at hy ⊢
-    rcases eq_or_ne y 0 with rfl | hy0
-    · rw [inv_zero]; exact map_zero _
-    have h1 : D K' F' (y * y⁻¹) = 0 := by
-      rw [mul_inv_cancel₀ hy0]; exact Derivation.map_one_eq_zero _
-    rw [Derivation.leibniz, hy, smul_zero, add_zero] at h1
-    exact (smul_eq_zero.mp h1).resolve_left hy0
-
-theorem mem_kerD_iff (y : F') : y ∈ kerD K' F' ↔ D K' F' y = 0 := Iff.rfl
-omit [SMulCommClass K' F F'] in
-theorem exists_D_algebraMap_ne_zero [IsCurveOver K' F']
-    (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤) :
-    ∃ x : F, D K' F' (algebraMap F F' x) ≠ 0 := by
-  rcases forall_or_exists_not (fun x : F => D K' F' (algebraMap F F' x) = 0) with h | ⟨x, hx⟩
-  swap
-  · exact ⟨x, hx⟩
-  exfalso
-  have hle : IntermediateField.adjoin K' (Set.range (algebraMap F F')) ≤ kerD K' F' := by
-    rw [IntermediateField.adjoin_le_iff]
-    rintro _ ⟨x, rfl⟩
-    exact h x
-  rw [hgen, top_le_iff] at hle
-  have hall : ∀ y : F', D K' F' y = 0 := fun y => by
-    have : y ∈ kerD K' F' := hle ▸ IntermediateField.mem_top
-    exact this
-  obtain ⟨ω, hω⟩ := exists_ne (0 : Ω[F'⁄K'])
-  exact hω (kaehler_eq_zero_of_forall_D_eq_zero hall ω)
-
-theorem map_smul_base (c : K) (ω : Ω[F⁄K]) :
-    KaehlerDifferential.map K K' F F' (c • ω) = algebraMap K K' c • KaehlerDifferential.map K K' F
-      F' ω := by
-  rw [← algebraMap_smul F c ω, LinearMap.map_smul, ← algebraMap_smul F' (algebraMap K F c),
-    ← algebraMap_smul F' (algebraMap K K' c)]
-  congr 1
-  rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-
-theorem map_smul_F (f : F) (ω : Ω[F⁄K]) :
-    KaehlerDifferential.map K K' F F' (f • ω) = algebraMap F F' f • KaehlerDifferential.map K K' F
-      F' ω := by
-  rw [LinearMap.map_smul, algebraMap_smul]
-
-variable [IsAlgClosed K] [IsCurveOver K F] [IsCurveOver K' F']
-
-theorem finrank_span_image_map
-    (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K ({x} : Set
-      F)) F)
-    (hfg' : ∃ x : F', Transcendental K' x ∧
-      FiniteDimensional (IntermediateField.adjoin K' ({x} : Set F')) F')
-    (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤)
-    (P : Submodule K Ω[F⁄K]) [Module.Finite K P] :
-    Module.finrank K' (Submodule.span K' (KaehlerDifferential.map K K' F F' '' (P : Set Ω[F⁄K]))) =
-      Module.finrank K P := by
+omit [IsAlgClosed K] [IsCurveOver K F] [Algebra.EssFiniteType K F] in
+/-- To allow infinitely many potential poles, cut the set back to the
+pullback of the canonical divisor support of the individual form. -/
+private theorem polar_finite_source {ι : Type*} {j : ι → Place K F}
+    (inj : Function.Injective j) {S : Set ι} {η : Ω[F⁄K]} (ne : η ≠ 0)
+    (hη : η ∈ polarDifferentials K F (j '' S)) :
+    ∃ T : Finset ι, ↑T ⊆ S ∧ η ∈ polarDifferentials K F (j '' (T : Set ι)) := by
   classical
-  obtain ⟨x₀, hx₀⟩ := exists_D_algebraMap_ne_zero (F := F) (K' := K') (F' := F') hgen
-  set ω₀ : Ω[F⁄K] := D K F x₀ with hω₀def
-  have hmapω₀ : KaehlerDifferential.map K K' F F' ω₀ = D K' F' (algebraMap F F' x₀) :=
-    KaehlerDifferential.map_D _ _ _ _ _
-  have hω₀ : ω₀ ≠ 0 := by
-    intro h
-    apply hx₀
-    rw [← hmapω₀, h, map_zero]
-  set n := Module.finrank K P
-  let b := Module.finBasis K P
-  choose f hf using fun i : Fin n => exists_smul_eq (K := K) hω₀ ((b i : P) : Ω[F⁄K])
-  let e : Fin n → Ω[F'⁄K'] := fun i => KaehlerDifferential.map K K' F F' ((b i : P) : Ω[F⁄K])
-  have he : ∀ i, e i = algebraMap F F' (f i) • D K' F' (algebraMap F F' x₀) := by
-    intro i
-    change KaehlerDifferential.map K K' F F' ((b i : P) : Ω[F⁄K]) = _
-    rw [← hf i, map_smul_F, hmapω₀]
-  have hfli : LinearIndependent K f := by
-    rw [linearIndependent_iff']
-    intro s g hsum i hi
-    have hb := b.linearIndependent
-    rw [linearIndependent_iff'] at hb
-    refine hb s g ?_ i hi
-    apply Subtype.ext
-    rw [Submodule.coe_sum, Submodule.coe_zero]
-    have : ∑ j ∈ s, ((g j • b j : P) : Ω[F⁄K]) = (∑ j ∈ s, g j • f j) • ω₀ := by
-      rw [Finset.sum_smul]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Submodule.coe_smul, ← hf j, smul_assoc]
-    rw [this, hsum, zero_smul]
-  have hfli' : LinearIndependent K' (fun i => algebraMap F F' (f i)) :=
-    AlgebraicCurve.linearIndependent_of_constantFieldExtension_of_isAlgClosed K F K' F' hfg hfg'
-      hgen hfli
-  have heli : LinearIndependent K' e := by
-    rw [linearIndependent_iff']
-    intro s g hsum i hi
-    rw [linearIndependent_iff'] at hfli'
-    refine hfli' s g ?_ i hi
-    have h1 : ∑ j ∈ s, g j • e j = (∑ j ∈ s, g j • algebraMap F F' (f j)) • D K' F' (algebraMap F
-      F' x₀) := by
-      rw [Finset.sum_smul]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [he j, smul_assoc]
-    rw [h1] at hsum
-    exact (smul_eq_zero.mp hsum).resolve_right hx₀
-  have hspan : Submodule.span K' (KaehlerDifferential.map K K' F F' '' (P : Set Ω[F⁄K])) =
-      Submodule.span K' (Set.range e) := by
-    apply le_antisymm
-    · rw [Submodule.span_le]
-      rintro _ ⟨ω, hω, rfl⟩
-      have hrepr := b.sum_repr ⟨ω, hω⟩
-      have hω' : ω = ∑ i, (b.repr ⟨ω, hω⟩ i) • ((b i : P) : Ω[F⁄K]) := by
-        have := congrArg (fun z : P => (z : Ω[F⁄K])) hrepr
-        simp only [Submodule.coe_sum, Submodule.coe_smul] at this
-        exact this.symm
-      rw [hω', map_sum]
-      refine Submodule.sum_mem _ fun i _ => ?_
-      rw [map_smul_base]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-    · rw [Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      exact Submodule.subset_span ⟨_, (b i).2, rfl⟩
-  rw [hspan, finrank_span_eq_card heli, Fintype.card_fin]
+  let A := (canonicalDivisorOf ne).support
+  have finite : (S ∩ (j ⁻¹' (A : Set (Place K F)))).Finite :=
+    ((Finset.finite_toSet A).preimage inj.injOn).subset Set.inter_subset_right
+  refine ⟨finite.toFinset, ?_⟩
+  rw [Set.Finite.coe_toFinset]
+  refine ⟨Set.inter_subset_left, fun v => ⟨?_, fun _ =>
+    hasSimplePoleAt_of_mem_polarDifferentials hη v⟩⟩
+  intro outside
+  by_cases hv : v ∈ A
+  · apply (hη v).1
+    rintro ⟨i, hi, rfl⟩
+    exact outside ⟨i, ⟨hi, hv⟩, rfl⟩
+  · have zero : v.ordDifferential η = 0 := Finsupp.notMem_support_iff.mp hv
+    exact ⟨v.differentialCoeff η, v.integral_iff_order.mpr zero.ge,
+      (v.differentialCoeff_smul_dCoord η).symm⟩
 
-end CFE
+end
 
-section Key
+/-- Independence of forms is preserved under extension of constants.
+Use the same line coordinate on the two sides of the injective differential map. -/
+theorem linearIndependent_map_differentials
+    {K F L G : Type*} [Field K] [Field F] [Field L] [Field G]
+    [Algebra K F] [Algebra L G] [Algebra K L] [Algebra F G] [Algebra K G]
+    [IsScalarTower K L G] [IsScalarTower K F G] [SMulCommClass L F G] [IsAlgClosed K]
+    [IsCurveOver K F] [IsCurveOver L G]
+    (fg : ∃ x : F, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K {x}) F)
+    (fg' : ∃ x : G, Transcendental L x ∧ FiniteDimensional (IntermediateField.adjoin L {x}) G)
+    (gen : IntermediateField.adjoin L (Set.range (algebraMap F G)) = ⊤)
+    {ι : Type*} {b : ι → Ω[F⁄K]} (hb : LinearIndependent K b) :
+    LinearIndependent L (fun i => KaehlerDifferential.map K L F G (b i)) := by
+  obtain ⟨ω, ne⟩ := exists_ne (0 : Ω[F⁄K])
+  have expansion (i : ι) : ∃ c : F, c • ω = b i :=
+    (finrank_eq_one_iff_of_ne_zero' ω ne).mp IsCurveOver.finrank_kaehler (b i)
+  choose c coord using expansion
+  have hc : LinearIndependent K c := by
+    apply LinearIndependent.of_comp ((LinearMap.toSpanSingleton F Ω[F⁄K] ω).restrictScalars K)
+    change LinearIndependent K (fun i => c i • ω)
+    rw [show (fun i => c i • ω) = b from funext coord]
+    exact hb
+  have extended := linearIndependent_of_constantFieldExtension_of_isAlgClosed
+    K F L G fg fg' gen hc
+  let κ := KaehlerDifferential.map K L F G
+  have image : κ ω ≠ 0 := fun eq => ne
+    (kaehlerDifferential_map_injective_of_constantFieldExtension (K := K) gen
+      (eq.trans κ.map_zero.symm))
+  let scale := (LinearMap.toSpanSingleton G Ω[G⁄L] (κ ω)).restrictScalars L
+  have mono : Function.Injective scale := by
+    rw [injective_iff_map_eq_zero]
+    intro a h
+    exact (smul_eq_zero.mp (show a • κ ω = 0 from h)).resolve_right image
+  have identity : (fun i => κ (b i)) = scale ∘ (fun i => algebraMap F G (c i)) := by
+    funext i
+    change κ (b i) = algebraMap F G (c i) • κ ω
+    rw [← coord i, map_smul, algebraMap_smul]
+  change LinearIndependent L (fun i => κ (b i))
+  rw [identity]
+  exact extended.map' scale (LinearMap.ker_eq_bot.mpr mono)
 
-variable {K F K' F' : Type*}
-  [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
-  [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
-    [SMulCommClass K' F F']
-  [IsAlgClosed K] [IsAlgClosed K'] [IsCurveOver K F] [IsCurveOver K' F']
-  [Algebra.EssFiniteType K F] [Algebra.EssFiniteType K' F']
-
-theorem polarDifferentials_le_span_map_of_finset
-    (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K ({x} : Set
-      F)) F)
-    (hfg' : ∃ x : F', Transcendental K' x ∧
-      FiniteDimensional (IntermediateField.adjoin K' ({x} : Set F')) F')
-    (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤)
-    (hdK : ∀ v : Place K F, v.DCoordGenerates) (hdK' : ∀ w : Place K' F', w.DCoordGenerates)
-    (lift : Place K F → Place K' F')
-    (hlift : ∀ v : Place K F, (lift v).toValuationSubring.comap (algebraMap F F') =
-      v.toValuationSubring)
-    (huniq : ∀ (v : Place K F) (w : Place K' F'),
-      w.toValuationSubring.comap (algebraMap F F') = v.toValuationSubring → w = lift v)
-    (T : Finset (Place K F)) :
-    polarDifferentials K' F'
-        {w : Place K' F' | ∃ v ∈ (T : Set (Place K F)), w.toValuationSubring.comap (algebraMap F
-          F') = v.toValuationSubring} ≤
-      Submodule.span K'
-        (KaehlerDifferential.map K K' F F' ''
-          (polarDifferentials K F (T : Set (Place K F)) : Set (Ω[F⁄K]))) := by
-  classical
-  have : ∀ v : Place K F, v.DCoordGenerates := hdK
-  have : ∀ w : Place K' F', w.DCoordGenerates := hdK'
-  have : HasCanonicalDivisor (K := K) (F := F) := hasCanonicalDivisor_of_isCurveOver
-  have : HasCanonicalDivisor (K := K') (F := F') := hasCanonicalDivisor_of_isCurveOver
-  have hgenus : genus K' F' = genus K F := by
-    rw [genus_eq_genusFF_of_isAlgClosed hfg, genus_eq_genusFF_of_isAlgClosed hfg',
-      AlgebraicCurve.genusFF_eq_of_constantFieldExtension_of_isAlgClosed K F K' F' hfg hfg' hgen]
-  have hlift_inj : Function.Injective lift := by
-    intro v₁ v₂ h
-    apply Place.ext
-    rw [← hlift v₁, ← hlift v₂, h]
-  have hset : {w : Place K' F' | ∃ v ∈ (T : Set (Place K F)),
-      w.toValuationSubring.comap (algebraMap F F') = v.toValuationSubring} = ((T.image lift :
-        Finset (Place K' F')) : Set (Place K' F')) := by
-    ext w
-    simp only [Set.mem_ofPred_eq, Finset.coe_image, Set.mem_image, Finset.mem_coe]
-    constructor
-    · rintro ⟨v, hv, h⟩
-      exact ⟨v, hv, (huniq v w h).symm⟩
-    · rintro ⟨v, hv, rfl⟩
-      exact ⟨v, hv, hlift v⟩
-  set P : Submodule K Ω[F⁄K] := polarDifferentials K F (T : Set (Place K F)) with hPdef
-  set P' : Submodule K' Ω[F'⁄K'] := polarDifferentials K' F'
-    {w : Place K' F' | ∃ v ∈ (T : Set (Place K F)), w.toValuationSubring.comap (algebraMap F F') =
-      v.toValuationSubring}
-    with hP'def
-  set V : Submodule K' Ω[F'⁄K'] :=
-    Submodule.span K' (KaehlerDifferential.map K K' F F' '' (P : Set (Ω[F⁄K]))) with hVdef
-  have hVle : V ≤ P' := by
-    rw [hVdef, Submodule.span_le]
-    rintro _ ⟨ω, hω, rfl⟩
-    exact AlgebraicCurve.map_mem_polarDifferentials_of_constantFieldExtension_of_isAlgClosed K F K'
-      F'
-      hfg hfg' hgen hdK hdK' (T : Set (Place K F)) ω hω
-  have hdims : Module.Finite K P ∧ Module.Finite K' P' ∧ Module.finrank K' P' = Module.finrank K P
-    := by
-    rcases T.eq_empty_or_nonempty with hT | hT
-    · have hP : P = regularDifferentials K F := by
-        rw [hPdef, hT, Finset.coe_empty, polarDifferentials_empty]
-      have hP' : P' = regularDifferentials K' F' := by
-        rw [hP'def, hset, hT, Finset.image_empty, Finset.coe_empty, polarDifferentials_empty]
-      obtain ⟨h1, h2⟩ := AlgebraicCurve.finite_and_finrank_regularDifferentials_eq_genus (K := K)
-        (F := F)
-      obtain ⟨h1', h2'⟩ := AlgebraicCurve.finite_and_finrank_regularDifferentials_eq_genus (K :=
-        K') (F := F')
-      rw [hP, hP']
-      exact ⟨h1, h1', by rw [h2, h2', hgenus]⟩
-    · obtain ⟨h1, h2⟩ := AlgebraicCurve.finite_and_finrank_polarDifferentials_eq (K := K) (F := F)
-        T hT
-      have hT' : (T.image lift).Nonempty := hT.image lift
-      obtain ⟨h1', h2'⟩ := AlgebraicCurve.finite_and_finrank_polarDifferentials_eq (K := K') (F :=
-        F') (T.image lift) hT'
-      have hP' : P' = polarDifferentials K' F' ((T.image lift : Finset (Place K' F')) : Set (Place
-        K' F')) := by
-        rw [hP'def, hset]
-      rw [hP']
-      refine ⟨h1, h1', ?_⟩
-      rw [h2', h2, hgenus, Finset.card_image_of_injective T hlift_inj]
-  obtain ⟨hfinP, hfinP', hdim⟩ := hdims
-  have := hfinP
-  have := hfinP'
-  have hVdim : Module.finrank K' V = Module.finrank K P :=
-    finrank_span_image_map (K := K) (F := F) (K' := K') (F' := F') hfg hfg' hgen P
-  have hVeq : V = P' := Submodule.eq_of_le_of_finrank_eq hVle (by rw [hVdim, hdim])
-  exact hVeq.symm.le
-
-end Key
-
-end AlgebraicCurve.A2SupBody
-
-open AlgebraicCurve.A2SupBody in
-theorem
-  _root_.AlgebraicCurve.mem_span_image_polarDifferentials_of_constantFieldExtension_of_isAlgClosed
+theorem mem_span_image_polarDifferentials_of_constantFieldExtension_of_isAlgClosed
     (K F K' F' : Type*)
     [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
     [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
@@ -452,145 +132,61 @@ theorem
             v.toValuationSubring},
         η ∈ Submodule.span K'
           (KaehlerDifferential.map K K' F F' '' (polarDifferentials K F S : Set (Ω[F⁄K]))) := by
-  intro η hη
   classical
+  intro η hη
+  by_cases hz : η = 0
+  · rw [hz]
+    exact Submodule.zero_mem _
   have : ∀ v : Place K F, v.DCoordGenerates := hdK
   have : ∀ w : Place K' F', w.DCoordGenerates := hdK'
+  have : HasCanonicalDivisor (K := K) (F := F) := hasCanonicalDivisor_of_isCurveOver
   have : HasCanonicalDivisor (K := K') (F := F') := hasCanonicalDivisor_of_isCurveOver
-  choose lift hlift hlift_ord huniq' using fun P : Place K F =>
-    AlgebraicCurve.Place.exists_comap_algebraMap_eq_of_constantFieldExtension_of_isAlgClosed K F K'
-      F' hfg hfg' hgen P
-  have huniq : ∀ (v : Place K F) (w : Place K' F'),
-      w.toValuationSubring.comap (algebraMap F F') = v.toValuationSubring → w = lift v :=
-    fun v w h => huniq' v w h
-  have hlift_inj : Function.Injective lift := by
-    intro v₁ v₂ h
+  choose j liesAbove _ unique using fun v : Place K F =>
+    Place.exists_comap_algebraMap_eq_of_constantFieldExtension_of_isAlgClosed
+      K F K' F' hfg hfg' hgen v
+  have inj : Function.Injective j := by
+    intro v w eq
     apply Place.ext
-    rw [← hlift v₁, ← hlift v₂, h]
-  have hN : {w : Place K' F' | ¬ w.IsRegularAt η}.Finite := finite_setOf_not_isRegularAt η
-  have hTfin : {v : Place K F | v ∈ S ∧ ¬ (lift v).IsRegularAt η}.Finite := by
-    apply Set.Finite.subset (hN.preimage hlift_inj.injOn)
-    intro v hv
-    exact hv.2
-  set T : Finset (Place K F) := hTfin.toFinset with hTdef
-  have hTS : (T : Set (Place K F)) ⊆ S := by
-    intro v hv
-    rw [hTdef, Set.Finite.coe_toFinset] at hv
-    exact hv.1
-  have hηT : η ∈ polarDifferentials K' F'
-      {w : Place K' F' | ∃ v ∈ (T : Set (Place K F)), w.toValuationSubring.comap (algebraMap F F')
-        = v.toValuationSubring} := by
-    intro w
-    constructor
-    · intro hw
-      by_contra hreg
-      apply hw
-      have hwS : w ∈ {w : Place K' F' | ∃ v ∈ S, w.toValuationSubring.comap (algebraMap F F') =
-        v.toValuationSubring} := by
-        by_contra hwS
-        exact hreg ((hη w).1 hwS)
-      obtain ⟨v, hvS, hv⟩ := hwS
-      have hwv : w = lift v := huniq v w hv
-      refine ⟨v, ?_, hv⟩
-      rw [hTdef, Set.Finite.coe_toFinset]
-      exact ⟨hvS, hwv ▸ hreg⟩
-    · rintro ⟨v, hvT, hv⟩
-      exact (hη w).2 ⟨v, hTS hvT, hv⟩
-  have hmem := polarDifferentials_le_span_map_of_finset (K := K) (F := F) (K' := K') (F' := F')
-    hfg hfg' hgen hdK hdK' lift hlift huniq T hηT
-  refine Submodule.span_mono ?_ hmem
-  exact Set.image_mono (polarDifferentials_mono hTS)
+    exact (liesAbove v).symm.trans ((congrArg
+      (fun p : Place K' F' => p.toValuationSubring.comap (algebraMap F F')) eq).trans (liesAbove w))
+  have lifted (U : Set (Place K F)) :
+      {w : Place K' F' | ∃ v ∈ U, w.toValuationSubring.comap (algebraMap F F') =
+        v.toValuationSubring} = j '' U := by
+    ext w
+    exact ⟨fun ⟨v, hv, eq⟩ => ⟨v, hv, (unique v w eq).symm⟩,
+      fun ⟨v, hv, eq⟩ => ⟨v, hv, eq ▸ liesAbove v⟩⟩
+  rw [lifted] at hη
+  obtain ⟨T, sub, mem⟩ := polar_finite_source inj hz hη
+  let P := polarDifferentials K F T
+  let Q := polarDifferentials K' F' (T.image j)
+  obtain ⟨fin, dim⟩ := polar_rank T
+  obtain ⟨fin', dim'⟩ := polar_rank (T.image j)
+  have : Module.Finite K P := fin
+  have : Module.Finite K' Q := fin'
+  let b := Module.finBasis K P
+  let κ := KaehlerDifferential.map K K' F F'
+  let u := fun i => κ (b i)
+  have li : LinearIndependent K' u := linearIndependent_map_differentials hfg hfg' hgen
+    (b.linearIndependent.map' P.subtype (Submodule.ker_subtype P))
+  have basis_span : Submodule.span K' (Set.range u) = Q := by
+    apply Submodule.eq_of_le_of_finrank_eq
+    · apply Submodule.span_le.mpr
+      rintro _ ⟨i, rfl⟩
+      have inside := map_mem_polarDifferentials_of_constantFieldExtension_of_isAlgClosed
+        K F K' F' hfg hfg' hgen hdK hdK' T (b i) (b i).property
+      rw [lifted, ← Finset.coe_image] at inside
+      exact inside
+    · rw [finrank_span_eq_card li, Fintype.card_fin]
+      change Module.finrank K ↥(polarDifferentials K F T) =
+        Module.finrank K' ↥(polarDifferentials K' F' (T.image j))
+      rw [dim, dim', Finset.card_image_of_injective T inj,
+        genusFF_eq_of_constantFieldExtension_of_isAlgClosed K F K' F' hfg hfg' hgen]
+  rw [← Finset.coe_image] at mem
+  have in_span : η ∈ Submodule.span K' (Set.range u) := by
+    rw [basis_span]
+    exact mem
+  refine Submodule.span_mono ?_ in_span
+  rintro _ ⟨i, rfl⟩
+  exact ⟨b i, polarDifferentials_mono sub (b i).property, rfl⟩
 
-end Mem_span_image_polarDifferentials_of_constantFieldExtension_of_isAlgClosed
-end AlgebraicCurves.Differentials.Proofs
-end ProofImplementation
-
-open _root_.AlgebraicCurve.Place in
-open _root_.IsDedekindDomain.HeightOneSpectrum in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.instHasLocalResidue_of_hasCanonicalLocalResidueK
-  AlgebraicCurve.instHasCanonicalLocalResidueK_of_hasCanonicalLocalResidueKStar
-  kw_ffgc_finiteDimensional_adicCompletion
-  kw_ffgc_isScalarTower_integersIntegersCompletion
-  ModularCurve.KwF4gRRTate.instAlgebraKAdicCompletionIntegers
-  kw_ffgc_continuousSMul_adicCompletionComap
-  kw_ffgc_isScalarTower_integersCompletionCompletion
-  instLiesOverSubtypeAdicCompletionMemValuationSubringAdicCompletionIntegersCompletionIdealAsIdeal
-  AlgebraicCurve.instHasCanonicalLocalResidueK
-  AlgebraicCurve.instHasLocalResidue
-  AlgebraicCurve.HasSeparableResidue.of_perfectField_of_isCurveOver
-  AlgebraicCurve.HasSeparableResidue.of_perfectField
-  instIsLocalHom_restrictSubringHom
-  AlgebraicCurve.instHasCanonicalLocalResidueKStar
-  ModularCurve.KwNo6Pin.isLocalRing_completion
-  AlgebraicCurve.SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupPic0
-  AlgebraicCurve.SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupDivisor
-  AlgebraicCurve.Pic0.instModuleZModTorsion
-  AlgebraicCurve.SemilinearAut.instSMulSubtypeProdRingAutMemSubgroupPlace
-  AlgebraicCurve.SemilinearAut.instDistribMulActionTorsion
-attribute [-instance] AlgebraicCurve.SemilinearAut.instSMulSubtypeProdRingAutMemSubgroupPic0
-  AlgebraicCurve.SemilinearAut.instSMulTorsion
-  AlgebraicCurve.SemilinearAut.instMulActionSubtypeProdRingAutMemSubgroupPlace
-  AlgebraicCurve.SemilinearAut.instSMulCommClassZModTorsion
-  AlgebraicCurve.SemilinearAut.instMulSemiringActionSubtypeProdRingAutMemSubgroup
-attribute [-simp] AlgebraicCurve.mulAdele_apply AlgebraicCurve.residuePairing_apply_coe
-  AlgebraicCurve.mem_adeleBdd AlgebraicCurve.weilSmul_one AlgebraicCurve.diagonalHom_apply
-  AlgebraicCurve.weilSmul_apply AlgebraicCurve.adeleSpaceMul_coe AlgebraicCurve.mulAdele_one
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.Place.CanonicalLocalResidueDataK.mk.sizeOf_spec
-  AlgebraicCurve.Place.CanonicalLocalResidueDataK.mk.injEq AlgebraicCurve.adeleSingle_coe
-  AlgebraicCurve.kaehlerResidueTermKFam_apply AlgebraicCurve.Place.LocalResidueData.mk.injEq
-  AlgebraicCurve.Place.LocalResidueData.mk.sizeOf_spec
-  AlgebraicCurve.Place.adicCompletionComapIntegers_coe
-attribute [-simp] AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.sizeOf_spec
-  AlgebraicCurve.Place.mem_simplePoleSubmodule AlgebraicCurve.Place.coe_uniformizerSubring
-  ModularCurve.Lg37.Lg37CompletionSection.mk.injEq
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.injEq
-  AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.injEq
-  ModularCurve.Lg37.Lg37CompletionSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.poleSubmodule_one AlgebraicCurve.Place.mem_poleSubmodule
-  AlgebraicCurve.Divisor.evalFun_zero AlgebraicCurve.Place.evalAt_one
-  AlgebraicCurve.Divisor.degree_pushforwardAlong AlgebraicCurve.Pic0.coe_degZeroCorrespondence
-  AlgebraicCurve.Place.mem_fiberAlong AlgebraicCurve.SemilinearAut.toRingAut_inv
-  AlgebraicCurve.SemilinearAut.smul_def AlgebraicCurve.SemilinearAut.smul_single
-  AlgebraicCurve.SemilinearAut.smul_toValuationSubring AlgebraicCurve.SemilinearAut.baseAut_inv
-  AlgebraicCurve.SemilinearAut.baseAut_ofAlgAut AlgebraicCurve.SemilinearAut.toRingAut_ofAlgAut
-  AlgebraicCurve.SemilinearAut.toRingAut_one AlgebraicCurve.SemilinearAut.deg_smul
-attribute [-simp] AlgebraicCurve.SemilinearAut.degree_smul
-  AlgebraicCurve.SemilinearAut.coe_degZeroSMulHom AlgebraicCurve.SemilinearAut.baseAut_mul
-  AlgebraicCurve.SemilinearAut.coe_smulValuationSubringEquiv_apply
-  AlgebraicCurve.SemilinearAut.baseAut_one AlgebraicCurve.SemilinearAut.ofAlgAut_smul
-  AlgebraicCurve.SemilinearAut.coe_torsion_smul AlgebraicCurve.SemilinearAut.toRingAut_mul
-  AlgebraicCurve.TranscendenceTower.mk.sizeOf_spec AlgebraicCurve.IntegralBasisInLSpace.mk.injEq
-attribute [-simp] AlgebraicCurve.TranscendenceTower.mk.injEq
-  AlgebraicCurve.PoleDivisorPackage.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.sizeOf_spec AlgebraicCurve.PoleDivisorPackage.mk.injEq
+end AlgebraicCurve

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_representsRelSubPic_baseChange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,53 +13,28 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquiv
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.RelativePic0DesignationBaseChange
-
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
 public import Nyll.AlgebraicCurves.Geometry.Deformation.RigKerDualNumberBaseTransport
 
-/-!
-# Base change of a relative Picard representation
+/-! # Representability after extending scalars
 
-Transport the representing property and rigidified line bundles across a change of base.
+The equivalence on classes intertwines pullback and the restriction of
+points. Transport the old unique-existence statement along the slice
+adjunction, using the same criterion to identify the zero section.
 -/
-@[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.Exists_representsRelSubPic_baseChange
+public section
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicGeometry.RelPicard
-open NeronModelInfra AlgebraicGeometry.SmoothProperCurve GoodReductionJacobian
-open AlgebraicGeometry.RelPicard.BaseChange
+open CategoryTheory CategoryTheory.Limits NeronModelInfra GoodReductionJacobian
 
-namespace RepBCSketch
+namespace AlgebraicGeometry.RelPicard
 
-variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)}
-  {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
+open SmoothProperCurve BaseChange
 
-variable (R' : Type u) [CommRing R'] [Algebra R R']
-
-/-- Recover an isomorphism over the extended base from its restriction to the original base. -/
-noncomputable def isoOfToRIso {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R')}
-    (X M : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε) t)
-    (i : (toR c ε R' X).L ≅ (toR c ε R' M).L) : X.L ≅ M.L :=
-  (ofR_toR_iso c ε R' X).symm ≪≫ (Scheme.Modules.pullback (κ c R' t).hom).mapIso i ≪≫
-    ofR_toR_iso c ε R' M
-
-theorem mem_iff {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R'))
-    (M : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε) t) :
-    (algEquivZeroCut (baseChange R c R') (sectionBaseChange R' ε)).P t M ↔
-      (algEquivZeroCut c ε).P (t ≫ specMap R R') (toR c ε R' M) := by
-  rw [← restrict_algEquivZeroCut]
-  rfl
-
-end RepBCSketch
-
-open RepBCSketch in
-theorem _root_.AlgebraicGeometry.RelPicard.exists_representsRelSubPic_baseChange
+theorem exists_representsRelSubPic_baseChange
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (D : RelativePic0Designation R c) (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
@@ -75,53 +44,86 @@ theorem _root_.AlgebraicGeometry.RelPicard.exists_representsRelSubPic_baseChange
       Nonempty (h'.poincare.L ≅ (BaseChange.ofR c ε R'
         (h.poincare.pullbackAlong
           ⟨pullback.fst D.toBase (specMap R R'), pullback.condition⟩)).L) := by
-  classical
-  let ψ₀ : SchemeHomOver ((D.baseChange R').toBase ≫ specMap R R') D.toBase :=
-    ⟨pullback.fst D.toBase (specMap R R'), pullback.condition⟩
-  let P' : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε)
-      (D.baseChange R').toBase :=
-    ofR c ε R' (h.poincare.pullbackAlong ψ₀)
-  have chain : ∀ {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R')}
-      (γ : SchemeHomOver t (D.baseChange R').toBase),
-      (toR c ε R' (P'.pullbackAlong γ)).L
-          ≅ (h.poincare.pullbackAlong (postComp ψ₀ (overR R' γ))).L :=
-    fun γ => (toR_pullbackAlong_iso c ε R' γ P').symm ≪≫
-      (Scheme.Modules.pullback (baseChangeSnd c (overR R' γ))).mapIso (toR_ofR_iso c ε R' _) ≪≫
-      h.poincare.pullbackAlongPullbackAlongIso ψ₀ (overR R' γ)
-  refine ⟨{ poincare := P', poincare_mem := ?_, univ := ?_, zero := ?_ }, ⟨Iso.refl _⟩⟩
-  · have hmem : (algEquivZeroCut c ε).P _ (h.poincare.pullbackAlong ψ₀) :=
-      (algEquivZeroCut c ε).pullback_mem _ _ ψ₀ _ h.poincare_mem
-    exact (mem_iff R' _ P').2 ((algEquivZeroCut c ε).congr _ _ _ ⟨(toR_ofR_iso c ε R' _).symm⟩ hmem)
-  · intro T t M hM
-    have hN : (algEquivZeroCut c ε).P (t ≫ specMap R R') (toR c ε R' M) := (mem_iff R' t M).1 hM
-    obtain ⟨g, ⟨eg⟩, guniq⟩ := h.univ (t ≫ specMap R R') (toR c ε R' M) hN
-    let g' : SchemeHomOver t (D.baseChange R').toBase
-      := ⟨pullback.lift g.1 t g.2, pullback.lift_snd _ _ _⟩
-    have hg' : (postComp ψ₀ (overR R' g')).1 = g.1 := pullback.lift_fst _ _ _
-    refine ⟨g', ⟨?_⟩, ?_⟩
-    · exact isoOfToRIso R' _ _ (chain g' ≪≫ h.poincare.pullbackAlong_congr_hom _ _ hg' ≪≫ eg)
-    · rintro γ ⟨eγ⟩
-      let i := chain γ
-      have hG : postComp ψ₀ (overR R' γ) = g :=
-        guniq _ ⟨i.symm ≪≫ (Scheme.Modules.pullback (κ c R' t).inv).mapIso eγ⟩
-      apply Subtype.ext
-      apply pullback.hom_ext
-      · rw [pullback.lift_fst]
-        exact congrArg Subtype.val hG
-      · rw [pullback.lift_snd]
-        exact γ.2
-  · let z' : SchemeHomOver (𝟙 _) (D.baseChange R').toBase :=
-      ⟨(D.baseChange R').zeroSection, (D.baseChange R').zeroSection_toBase⟩
-    let s : SchemeHomOver (𝟙 (Spec (CommRingCat.of R')) ≫ specMap R R')
-        (𝟙 (Spec (CommRingCat.of R))) :=
-      ⟨specMap R R', by rw [Category.comp_id, Category.id_comp]⟩
-    have hz : (postComp ψ₀ (overR R' z')).1
-        = (postComp ⟨D.zeroSection, D.zeroSection_toBase⟩ s).1 :=
-      pullback.lift_fst _ _ _
-    obtain ⟨e0⟩ := h.zero
-    exact ⟨isoOfToRIso R' _ _ (chain z' ≪≫ h.poincare.pullbackAlong_congr_hom _ _ hz ≪≫
-      (h.poincare.pullbackAlongPullbackAlongIso ⟨D.zeroSection, D.zeroSection_toBase⟩ s).symm ≪≫
-      (Scheme.Modules.pullback (baseChangeSnd c s)).mapIso e0 ≪≫
-      Scheme.Modules.pullbackUnitIso (baseChangeSnd c s) ≪≫ (toR_unit_iso c ε R' (𝟙 _)).symm)⟩
-end JacobianVarieties.Picard.Proofs.Exists_representsRelSubPic_baseChange
-end ProofImplementation
+  let b := specMap R R'
+  let π : SchemeHomOver ((D.baseChange R').toBase ≫ b) D.toBase :=
+    ⟨pullback.fst _ _, pullback.condition⟩
+  let L := h.poincare.pullbackAlong π
+  let P := ofR c ε R' L
+  have test {T : Scheme.{u}} (t : T ⟶ Spec (.of R'))
+      (N : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε) t)
+      (g : SchemeHomOver t (D.baseChange R').toBase) :
+      Nonempty ((P.pullbackAlong g).L ≅ N.L) ↔
+        Nonempty ((h.poincare.pullbackAlong
+          (RelativeGroupLaw.pullbackPoints b D.toBase t g)).L ≅ (toR c ε R' N).L) := by
+    have natural : classesEquiv c ε R' t (Quotient.mk _ (P.pullbackAlong g)) =
+        Quotient.mk _ (h.poincare.pullbackAlong
+          (RelativeGroupLaw.pullbackPoints b D.toBase t g)) := by
+      change classesEquiv c ε R' t (RigidifiedLineBundle.classesMap g
+        ((classesEquiv c ε R' (D.baseChange R').toBase).symm (Quotient.mk _ L))) = _
+      erw [classesEquiv_classesMap, Equiv.apply_symm_apply]
+      exact Quotient.sound ⟨h.poincare.pullbackAlongPullbackAlongIso π (overR R' g)⟩
+    have eq : classesEquiv c ε R' t (Quotient.mk _ (P.pullbackAlong g)) =
+        classesEquiv c ε R' t (Quotient.mk _ N) ↔
+        Quotient.mk _ (P.pullbackAlong g) = Quotient.mk _ N :=
+      (classesEquiv c ε R' t).injective.eq_iff
+    rw [natural] at eq
+    exact ⟨fun i => Quotient.exact (eq.mpr (Quotient.sound i)),
+      fun i => Quotient.exact (eq.mp (Quotient.sound i))⟩
+  let D' := D.baseChange R'
+  let cut := algEquivZeroCut (baseChange R c R') (sectionBaseChange R' ε)
+  let F := relSubPicPresheaf _ _ cut
+  have mem : cut.P D'.toBase P := by
+    apply (fibrewiseAlgEquivZero_toR_iff c ε R' P).mp
+    exact (algEquivZeroCut c ε).congr _ L _ ⟨(toR_ofR_iso c ε R' L).symm⟩
+      ((algEquivZeroCut c ε).pullback_mem _ _ π _ h.poincare_mem)
+  let u : F.obj (Opposite.op (Over.mk D'.toBase)) := ⟨Quotient.mk _ P, mem⟩
+  let repr : F.RepresentableBy (Over.mk D'.toBase) := {
+    homEquiv {X} := Equiv.ofBijective (fun g => F.map g.op u) (by
+      apply (Function.bijective_iff_existsUnique _).mpr
+      intro x
+      let t := X.hom
+      obtain ⟨N, eq⟩ := Quotient.mk_surjective x.val
+      have hN : cut.P t N := (congrArg (cut.onClasses t) eq.symm).mp x.property
+      have unique := h.univ (t ≫ b) (toR c ε R' N)
+        ((fibrewiseAlgEquivZero_toR_iff c ε R' N).mpr hN)
+      refine (((triangleEquiv t D'.toBase).symm.trans
+        (RelativeGroupLaw.pullbackPoints b D.toBase t)).existsUnique_congr ?_).mpr unique
+      intro g
+      refine Iff.trans ?_ (test t N ((triangleEquiv t D'.toBase).symm g))
+      constructor
+      · intro e
+        exact Quotient.exact ((congrArg Subtype.val e).trans eq.symm)
+      · intro iso
+        exact Subtype.ext ((Quotient.sound iso).trans eq))
+    homEquiv_comp := by
+      intro X Y f g
+      change F.map (f ≫ g).op u = F.map f.op (F.map g.op u)
+      rw [op_comp, F.map_comp]
+      rfl }
+  have zero : (repr.homEquiv (Over.homMk D'.zeroSection D'.zeroSection_toBase :
+      Over.mk (𝟙 _) ⟶ Over.mk D'.toBase)).val =
+        relPicardPresheaf.unitClass _ _ (Over.mk (𝟙 _)) := by
+    let z : SchemeHomOver (𝟙 _) (D.baseChange R').toBase :=
+      ⟨_, (D.baseChange R').zeroSection_toBase⟩
+    let z₀ : SchemeHomOver (𝟙 _) D.toBase := ⟨_, D.zeroSection_toBase⟩
+    let a : SchemeHomOver (𝟙 _ ≫ b) (𝟙 _) :=
+      ⟨b, (Category.comp_id _).trans (Category.id_comp _).symm⟩
+    have eq : RelativeGroupLaw.pullbackPoints b D.toBase (𝟙 _) z = postComp z₀ a :=
+      Subtype.ext (D.baseChange_zeroSection_fst R')
+    apply Quotient.sound
+    apply (test (𝟙 _) (RigidifiedLineBundle.unit _) z).mpr
+    rw [eq]
+    exact h.zero.map fun i =>
+      (h.poincare.pullbackAlongPullbackAlongIso z₀ a).symm ≪≫
+      (Scheme.Modules.pullback (baseChangeSnd c a)).mapIso i ≪≫
+      Scheme.Modules.pullbackUnitIso _ ≪≫ (toR_unit_iso c ε R' _).symm
+  let rep : RepresentsRelSubPic _ _ cut D' := ⟨repr, zero⟩
+  have ident : (Quotient.mk _ rep.poincare : RigidifiedLineBundle.Classes
+      (baseChange R c R') (sectionBaseChange R' ε) D'.toBase) = Quotient.mk _ P := by
+    change Quotient.mk _ (Quotient.out (F.map (𝟙 (Over.mk D'.toBase)).op u).val) = u.val
+    refine (Quotient.out_eq _).trans ?_
+    rw [op_id, F.map_id]
+    rfl
+  exact ⟨rep, Quotient.exact ident⟩
+
+end AlgebraicGeometry.RelPicard

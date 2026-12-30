@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.GroupSchemes.GeometricPointHom
-public import Nyll.SchemeTheory.Morphisms.ReducedSmooth
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.RingHom.Etale
@@ -20,6 +20,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
+public import StacksFrontier.AlgebraicGeometry.Limits.SmallDominantIndex
 
 /-! # Descent for actual morphisms in a scalar-extended over category -/
 
@@ -30,20 +31,6 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace AlgebraicGeometry
 
-/-- Pulling back a morphism in an over category gives its literal Cartesian square. -/
-theorem overPullback_map_isPullback {S S' : Scheme.{u}} (s : S' ⟶ S)
-    {X Y : Over S} (m : X ⟶ Y) :
-    IsPullback ((Over.pullback s).map m).left (pullback.fst X.hom s)
-      (pullback.fst Y.hom s) m.left := by
-  have h₁ : ((Over.pullback s).map m).left ≫ pullback.snd Y.hom s =
-      pullback.snd X.hom s := pullback.lift_snd _ _ _
-  have h₂ : ((Over.pullback s).map m).left ≫ pullback.fst Y.hom s =
-      pullback.fst X.hom s ≫ m.left := pullback.lift_fst _ _ _
-  apply IsPullback.of_right (h₁₁ := ((Over.pullback s).map m).left)
-    (h₁₂ := pullback.snd Y.hom s) ?_ h₂ (IsPullback.of_hasPullback Y.hom s).flip
-  rw [h₁, Over.w m]
-  exact (IsPullback.of_hasPullback X.hom s).flip
-
 /-- Any fpqc-descending property descends from the actual scalar-extended arrow. -/
 theorem property_of_overPullback_map {S S' : Scheme.{u}} (s : S' ⟶ S)
     [Flat s] [Surjective s] [QuasiCompact s]
@@ -52,7 +39,7 @@ theorem property_of_overPullback_map {S S' : Scheme.{u}} (s : S' ⟶ S)
     (hm : P ((Over.pullback s).map m).left) : P m.left :=
   MorphismProperty.of_isPullback_of_descendsAlong
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-    (overPullback_map_isPullback s m)
+    (overPullback_map_isPullback s m).flip
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hm
 
 /-- A compatible morphism between two actual scalar extensions descends
@@ -143,7 +130,7 @@ theorem existsUnique_overPullback_map_of_geometricPoints
         (inferInstanceAs (Module.FaithfullyFlat K L)))).2
   let w : pullback p p ⟶ Spec (CommRingCat.of K) := pullback.fst p p ≫ p ≫ X.hom
   have : Smooth w := inferInstance
-  have : IsReduced (Over.mk w).left := isReduced_of_smooth_of_field w
+  have : IsReduced (Over.mk w).left := isReduced_of_smooth_of_isAffine w
   have hm : m.left ≫ pY ≫ Y.hom = p ≫ X.hom := by
     change m.left ≫ pullback.fst Y.hom s ≫ Y.hom = pullback.fst X.hom s ≫ X.hom
     have hm' : m.left ≫ pullback.snd Y.hom s = pullback.snd X.hom s := Over.w m

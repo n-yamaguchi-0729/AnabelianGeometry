@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,6 +28,8 @@ characteristic-zero comparison is used.
 @[expose] public section
 
 universe u v
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -67,8 +69,8 @@ transform of the actual scheme pullback of its class. -/
 theorem openKummerCohomology_semilinearPullback
     (θ : X ≅ X) (g : SemilinearAut K F)
     (hfield : ∀ z : F, θ.hom.functionFieldRingEquivOfIsOpenImmersion
-      (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
+      (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
     {Ω : Type u} [Field Ω] [Algebra X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω]
     (u u' : Pic0.openKummerUnits K F (M.openBoundaryPlaces j) n)
@@ -85,10 +87,8 @@ theorem openKummerCohomology_semilinearPullback
   intro ξ A
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   have : Smooth (j ≫ M.toBase) := inferInstance
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (j ≫ M.toBase) z).2)
   have : NeZero (n : ℕ) := ⟨n.ne_zero⟩
   have : NeZero ((n : ℕ) : K) := ⟨hn.ne_zero⟩
   let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
@@ -132,8 +132,8 @@ original residue at the original place. The place action is retained literally. 
 theorem finiteResidue_semilinearPullback
     (θ : X ≅ X) (g : SemilinearAut K F)
     (hfield : ∀ z : F, θ.hom.functionFieldRingEquivOfIsOpenImmersion
-      (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
+      (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
     (hboundary : ∀ p : Place K F,
       p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j)
     {Ω : Type u} [Field Ω] [Algebra X.functionField Ω]
@@ -170,8 +170,8 @@ theorem finiteResidue_arithmeticFrobeniusPullback
     (k : Type u) [Field k] [Fintype k] [Algebra k K] [Algebra.IsAlgebraic k K]
     (r : ℕ) (θ : X ≅ X) (g : SemilinearAut K F)
     (hfield : ∀ z : F, θ.hom.functionFieldRingEquivOfIsOpenImmersion
-      (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
+      (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
     (hboundary : ∀ p : Place K F,
       p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j)
     (hg : SemilinearAut.baseAut g =

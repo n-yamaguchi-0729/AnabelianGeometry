@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import Mathlib.CategoryTheory.Sites.Continuous
 
@@ -20,6 +20,8 @@ every section object.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -36,7 +38,7 @@ along the composite scheme morphism. -/
 def etaleAbelianPushforwardCompIso :
     etaleAbelianPushforward f ⋙ etaleAbelianPushforward g ≅
       etaleAbelianPushforward (f ≫ g) := by
-  let e : etaleBaseChange (f ≫ g) ≅ etaleBaseChange g ⋙ etaleBaseChange f :=
+  let e : smallEtaleBaseChange (f ≫ g) ≅ smallEtaleBaseChange g ⋙ smallEtaleBaseChange f :=
     MorphismProperty.Over.pullbackComp
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) f g
   exact Functor.sheafPushforwardContinuousComp' e.symm AddCommGrpCat.{u}

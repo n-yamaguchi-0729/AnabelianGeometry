@@ -13,6 +13,8 @@ public import Nyll.EtaleCohomology.Sites.BaseChangeIdentity
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -37,8 +39,8 @@ private theorem etaleAbelianPullbackIdIso_constant (A : AddCommGrpCat.{u}) :
       (etaleAbelianPullbackIdIso X).hom.app
         ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A) :=
   Sites.constantSheafCompLeftAdjointIso_hom_of_siteIso X.smallEtaleTopology AddCommGrpCat.{u}
-    (etaleBaseChange (𝟙 X)) (etaleBaseChangeIdIso X) terminalIsTerminal
-    (terminalIsTerminal.isTerminalObj (etaleBaseChange (𝟙 X)) (⊤_ X.Etale))
+    (smallEtaleBaseChange (𝟙 X)) (etaleBaseChangeIdIso X) terminalIsTerminal
+    (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange (𝟙 X)) (⊤_ X.Etale))
     (etaleAbelianPullback (𝟙 X)) (etaleAbelianPullbackPushforwardAdjunction (𝟙 X)) A
 
 /-- Under the actual inverse-image comparison, identity pullback acts as

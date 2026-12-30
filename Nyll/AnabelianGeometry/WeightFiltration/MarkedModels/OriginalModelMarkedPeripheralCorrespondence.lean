@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,12 +29,6 @@ open NeronModelInfra
 namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
-
-local instance compactPeripheralAssemblyKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (f : A →ₜ* B) :
-    CompactSpace f.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker f).isClosedEmbedding_subtypeVal.compactSpace
 
 variable (selectPeripheral : Prop → Prop → Prop → Prop)
 
@@ -82,6 +76,34 @@ variable
     (Ω₂ : Type) [Field Ω₂] [Algebra (pullback (specMap k κ) (i₂ ≫ c₂)).functionField Ω₂]
     [IsAlgClosure (pullback (specMap k κ) (i₂ ≫ c₂)).functionField Ω₂]
     [Algebra κ Ω₂] [Algebra k Ω₂] [IsScalarTower k κ Ω₂]
+
+/-- The boundary bijection intertwines the two semilinear actions above each Galois element. -/
+abbrev OriginalModelBoundaryEquivariance
+    (τ : M₁.openBoundaryPlaces j₁ ≃ M₂.openBoundaryPlaces j₂) : Prop :=
+  ∀ σ : κ ≃ₐ[k] κ,
+    ∃ (θ₁ : M₁.C ≅ M₁.C) (θ₂ : M₂.C ≅ M₂.C)
+      (g₁ : SemilinearAut κ L₁) (g₂ : SemilinearAut κ L₂),
+    (θ₁.hom ≫ eC₁.hom ≫ pullback.fst c₁ (specMap k κ) =
+        eC₁.hom ≫ pullback.fst c₁ (specMap k κ) ∧
+      θ₁.hom ≫ M₁.toBase = M₁.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
+      SemilinearAut.baseAut g₁ = σ.toRingEquiv ∧
+      ∀ z w : SchemeHomOver (𝟙 (Spec (.of κ))) M₁.toBase,
+        w.val ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
+          M₁.pointEquivPlace w = g₁ • M₁.pointEquivPlace z) ∧
+    (θ₂.hom ≫ eC₂.hom ≫ pullback.fst c₂ (specMap k κ) =
+        eC₂.hom ≫ pullback.fst c₂ (specMap k κ) ∧
+      θ₂.hom ≫ M₂.toBase = M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
+      SemilinearAut.baseAut g₂ = σ.toRingEquiv ∧
+      ∀ z w : SchemeHomOver (𝟙 (Spec (.of κ))) M₂.toBase,
+        w.val ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
+          M₂.pointEquivPlace w = g₂ • M₂.pointEquivPlace z) ∧
+    ∃ (hS₁ : ∀ p : Place κ L₁,
+          p ∈ M₁.openBoundaryPlaces j₁ ↔ g₁ • p ∈ M₁.openBoundaryPlaces j₁)
+      (hS₂ : ∀ p : Place κ L₂,
+          p ∈ M₂.openBoundaryPlaces j₂ ↔ g₂ • p ∈ M₂.openBoundaryPlaces j₂),
+      ∀ v : M₁.openBoundaryPlaces j₁,
+        τ ⟨g₁ • v.val, (hS₁ v.val).mp v.property⟩ =
+          ⟨g₂ • (τ v).val, (hS₂ (τ v).val).mp (τ v).property⟩
 
 include hbase₁ hbase₂ in
 /-- The geometric matching premise and original peripheral conclusion use
@@ -134,14 +156,14 @@ def OriginalModelMarkedPeripheralCorrespondence
         ((nonempty_fiber_iso ((xi₂ ≫ u₂) ≫ (i₂ ≫ c₂)) (ξ k κ)).some).symm),
     let hj₁ := j₁.denseRange_of_isOpenImmersion
     let hfield₁ : algebraMap L₁ Y₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom := rfl
+      (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom := rfl
     let : IsScalarTower κ L₁ Ω₁ :=
       modelFieldChart_coefficient_scalarTower M₁ j₁ hj₁ hfield₁ _ hbase₁ _hconst₁
     let : ∀ v : M₁.openBoundaryPlaces j₁, IsScalarTower κ v.val.toValuationSubring Ω₁ :=
       fun v => IsScalarTower.to₁₂₄ κ v.val.toValuationSubring L₁ Ω₁
     let hj₂ := j₂.denseRange_of_isOpenImmersion
     let hfield₂ : algebraMap L₂ Y₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom := rfl
+      (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom := rfl
     let : IsScalarTower κ L₂ Ω₂ :=
       modelFieldChart_coefficient_scalarTower M₂ j₂ hj₂ hfield₂ _ hbase₂ _hconst₂
     let : ∀ v : M₂.openBoundaryPlaces j₂, IsScalarTower κ v.val.toValuationSubring Ω₂ :=
@@ -251,31 +273,7 @@ def OriginalModelMarkedPeripheralCorrespondence
       (d₂.comp (normalizationDecompositionInclusion (A₂ v) F₂ Ω₂ Qa)).range
     let primary (τ : M₁.openBoundaryPlaces j₁ ≃ M₂.openBoundaryPlaces j₂) : Prop :=
       ∀ v, (B₁ v).map α.toMonoidHom = B₂ (τ v)
-    let galois (τ : M₁.openBoundaryPlaces j₁ ≃ M₂.openBoundaryPlaces j₂) : Prop :=
-      ∀ σ : κ ≃ₐ[k] κ,
-        ∃ (θ₁ : M₁.C ≅ M₁.C) (θ₂ : M₂.C ≅ M₂.C)
-          (g₁ : SemilinearAut κ L₁) (g₂ : SemilinearAut κ L₂),
-        (θ₁.hom ≫ eC₁.hom ≫ pullback.fst c₁ (specMap k κ) =
-            eC₁.hom ≫ pullback.fst c₁ (specMap k κ) ∧
-          θ₁.hom ≫ M₁.toBase = M₁.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
-          SemilinearAut.baseAut g₁ = σ.toRingEquiv ∧
-          ∀ z w : SchemeHomOver (𝟙 (Spec (.of κ))) M₁.toBase,
-            w.val ≫ θ₁.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
-              M₁.pointEquivPlace w = g₁ • M₁.pointEquivPlace z) ∧
-        (θ₂.hom ≫ eC₂.hom ≫ pullback.fst c₂ (specMap k κ) =
-            eC₂.hom ≫ pullback.fst c₂ (specMap k κ) ∧
-          θ₂.hom ≫ M₂.toBase = M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) ∧
-          SemilinearAut.baseAut g₂ = σ.toRingEquiv ∧
-          ∀ z w : SchemeHomOver (𝟙 (Spec (.of κ))) M₂.toBase,
-            w.val ≫ θ₂.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ z.val →
-              M₂.pointEquivPlace w = g₂ • M₂.pointEquivPlace z) ∧
-        ∃ (hS₁ : ∀ p : Place κ L₁,
-              p ∈ M₁.openBoundaryPlaces j₁ ↔ g₁ • p ∈ M₁.openBoundaryPlaces j₁)
-          (hS₂ : ∀ p : Place κ L₂,
-              p ∈ M₂.openBoundaryPlaces j₂ ↔ g₂ • p ∈ M₂.openBoundaryPlaces j₂),
-          ∀ v : M₁.openBoundaryPlaces j₁,
-            τ ⟨g₁ • v.val, (hS₁ v.val).mp v.property⟩ =
-              ⟨g₂ • (τ v).val, (hS₂ (τ v).val).mp (τ v).property⟩
+    let galois := OriginalModelBoundaryEquivariance k κ c₁ i₁ M₁ eC₁ j₁ c₂ i₂ M₂ eC₂ j₂
     selectPeripheral
       (∃ τ : M₁.openBoundaryPlaces j₁ ≃ M₂.openBoundaryPlaces j₂,
         ∀ v, ∃ a : MaxSolvQuot P₂ 2,
@@ -378,14 +376,14 @@ private theorem originalModel_markedPeripheralGeometry_of_inertia
         ((nonempty_fiber_iso ((xi₂ ≫ u₂) ≫ (i₂ ≫ c₂)) (ξ k κ)).some).symm),
     let hj₁ := j₁.denseRange_of_isOpenImmersion
     let hfield₁ : algebraMap L₁ Y₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom := rfl
+      (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom := rfl
     let : IsScalarTower κ L₁ Ω₁ :=
       modelFieldChart_coefficient_scalarTower M₁ j₁ hj₁ hfield₁ _ hbase₁ _hconst₁
     let : ∀ v : M₁.openBoundaryPlaces j₁, IsScalarTower κ v.val.toValuationSubring Ω₁ :=
       fun v => IsScalarTower.to₁₂₄ κ v.val.toValuationSubring L₁ Ω₁
     let hj₂ := j₂.denseRange_of_isOpenImmersion
     let hfield₂ : algebraMap L₂ Y₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom := rfl
+      (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom := rfl
     let : IsScalarTower κ L₂ Ω₂ :=
       modelFieldChart_coefficient_scalarTower M₂ j₂ hj₂ hfield₂ _ hbase₂ _hconst₂
     let : ∀ v : M₂.openBoundaryPlaces j₂, IsScalarTower κ v.val.toValuationSubring Ω₂ :=
@@ -480,14 +478,14 @@ private theorem originalModel_markedPeripheral_of_geometry
         ((nonempty_fiber_iso ((xi₂ ≫ u₂) ≫ (i₂ ≫ c₂)) (ξ k κ)).some).symm),
     let hj₁ := j₁.denseRange_of_isOpenImmersion
     let hfield₁ : algebraMap L₁ Y₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom := rfl
+      (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom := rfl
     let : IsScalarTower κ L₁ Ω₁ :=
       modelFieldChart_coefficient_scalarTower M₁ j₁ hj₁ hfield₁ _ hbase₁ _hconst₁
     let : ∀ v : M₁.openBoundaryPlaces j₁, IsScalarTower κ v.val.toValuationSubring Ω₁ :=
       fun v => IsScalarTower.to₁₂₄ κ v.val.toValuationSubring L₁ Ω₁
     let hj₂ := j₂.denseRange_of_isOpenImmersion
     let hfield₂ : algebraMap L₂ Y₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom := rfl
+      (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom := rfl
     let : IsScalarTower κ L₂ Ω₂ :=
       modelFieldChart_coefficient_scalarTower M₂ j₂ hj₂ hfield₂ _ hbase₂ _hconst₂
     let : ∀ v : M₂.openBoundaryPlaces j₂, IsScalarTower κ v.val.toValuationSubring Ω₂ :=

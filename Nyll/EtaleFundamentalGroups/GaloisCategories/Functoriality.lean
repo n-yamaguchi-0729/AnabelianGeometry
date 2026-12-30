@@ -9,6 +9,7 @@ module
 public import Mathlib.Algebra.Group.End
 public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Galois.Equivalence
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.Functoriality
 
 /-!
 # Functoriality of automorphism groups of finite fiber functors
@@ -70,9 +71,7 @@ def autHomOfCompIso
     (H : C ⥤ C') {F : C ⥤ FintypeCat.{w}}
     {F' : C' ⥤ FintypeCat.{w}} (t : H ⋙ F' ≅ F) :
     Aut F' →ₜ* Aut F where
-  toMonoidHom :=
-    t.conjAut.toMonoidHom.comp
-      (((whiskeringLeft C C' FintypeCat.{w}).obj H).mapAut F')
+  toMonoidHom := CategoryTheory.inducedHom F F' H t
   continuous_toFun :=
     (continuous_conjAut t).comp (continuous_mapAut_whiskeringLeft H F')
 
@@ -181,5 +180,15 @@ def functorToContActionCompIso
       change (H ⋙ F').map f ≫ t.hom.app Y =
         t.hom.app X ≫ F.map f
       exact t.hom.naturality f)
+
+/-- The continuous map is independent of the presentation of the action square
+when the fibre isomorphism is fixed. -/
+theorem autHomOfCompIso_eq_data
+    {F : C ⥤ FintypeCat.{w}} {F' : C' ⥤ FintypeCat.{w}}
+    (H : C ⥤ C') (t : H ⋙ F' ≅ F) (d : GaloisFunctorData F F' H t) :
+    autHomOfCompIso H t = d.hom := by
+  apply ContinuousMonoidHom.ext
+  intro a
+  exact DFunLike.congr_fun d.hom_toMonoidHom.symm a
 
 end CategoryTheory.PreGaloisCategory

@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticBoundaryTateSequence
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryCoefficientEquivariance
 public import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.ProCGroups.Abelian.FullTateModule
 public import Nyll.ProCGroups.Abelian.FullTateModuleMap
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
@@ -54,7 +54,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -83,7 +83,7 @@ theorem exists_arithmetic_boundary_Galois_sequence
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase] :
     let : IsIntegral (pullback c (specMap k K)) :=
-      isIntegral_pullback_Spec_field k c (specMap k K)
+      isIntegral_pullback_Spec_field (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) :=
       IsIntegral.of_isIso (pullbackSymmetry c (specMap k K)).hom
     let J := EtaleFundamentalGroups.coefficientModelMap (specMap k K) c i
@@ -101,7 +101,7 @@ theorem exists_arithmetic_boundary_Galois_sequence
         Multiplicative (ProCGroups.FullTateModule (G.AlgPoints hc K)),
       ∃ (α : K ≃ₐ[k] K) (ρ : (K ≃ₐ[k] K) →* MulAut B)
         (ι : B →ₜ* TopologicalAbelianization (Aut (fiber xi))),
-      let τ := (ContinuousMonoidHom.toContinuousMonoidHom E).comp
+      let τ := (ContinuousMonoidHom.ofClass E).comp
         (compactificationAbelianizationMap J xi)
       Function.Injective ι ∧ Function.Surjective τ ∧
         ι.toMonoidHom.range = τ.toMonoidHom.ker ∧
@@ -141,7 +141,7 @@ theorem exists_arithmetic_boundary_Galois_sequence
   dsimp only at hbcoeff
   obtain ⟨α, hα⟩ := hbcoeff
   let q := compactificationAbelianizationMap J xi
-  let τ := (ContinuousMonoidHom.toContinuousMonoidHom E).comp q
+  let τ := (ContinuousMonoidHom.ofClass E).comp q
   let P := TopologicalAbelianization (Aut (fiber xi))
   let H := q.toMonoidHom.ker
   have hτker : τ.toMonoidHom.ker = H :=
@@ -164,7 +164,7 @@ theorem exists_arithmetic_boundary_Galois_sequence
     eB₀ R hRjoint α
   obtain ⟨eB, ρ, hρcont, hequiv, hecorr⟩ := htransport
   let ι : B →ₜ* P := (ProCGroups.ContinuousMonoidHom.subtype H).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom eB)
+    (ContinuousMonoidHom.ofClass eB)
   have hιrange : ι.toMonoidHom.range = H := by
     change (H.subtype.comp eB.toMonoidHom).range = H
     rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr eB.surjective,

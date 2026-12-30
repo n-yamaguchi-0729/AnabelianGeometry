@@ -8,7 +8,8 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
+import StacksFrontier.AlgebraicGeometry.Curves.InseparableFactorizationChain
 
 /-!
 # Function fields of finite-etale Galois covers
@@ -30,13 +31,6 @@ namespace EtaleFundamentalGroups
 
 universe u
 
-private theorem eqToHom_stalk_eq_stalkCongr
-    (Z : Scheme.{u}) {z z' : Z} (h : z = z') :
-    eqToHom (congrArg (fun w ↦ Z.presheaf.stalk w) h) =
-      (Z.presheaf.stalkCongr (.of_eq h)).hom := by
-  subst z'
-  exact (Z.presheaf.stalkSpecializes_refl z).symm
-
 private noncomputable def genericPointFunctionFieldMap
     (Z : Scheme.{u}) [IsIntegral Z]
     {Ω : Type u} [Field Ω]
@@ -48,24 +42,23 @@ private noncomputable def genericPointFunctionFieldMap
 
 private theorem genericPointFunctionFieldMap_comp
     {X Z : Scheme.{u}} [IsIntegral X] [IsIntegral Z]
-    (f : Z ⟶ X) (hf : DenseRange f)
+    (f : Z ⟶ X) [IsDominant f]
     {Ω : Type u} [Field Ω]
     (q : Spec (.of Ω) ⟶ Z)
     (hq : q (IsLocalRing.closedPoint Ω) = genericPoint Z) :
     let hqf : (q ≫ f) (IsLocalRing.closedPoint Ω) = genericPoint X := by
       exact (congrArg (fun z : Z => f z) hq).trans
-        (f.map_genericPoint_of_denseRange hf)
+        (map_genericPoint_of_isDominant f)
     (genericPointFunctionFieldMap Z q hq).comp
-        (f.functionFieldMap hf) =
+        (AlgebraicGeometry.functionFieldMap f) =
       genericPointFunctionFieldMap X (q ≫ f) hqf := by
   let hgeneric : f (genericPoint Z) = genericPoint X :=
-    f.map_genericPoint_of_denseRange hf
+    map_genericPoint_of_isDominant f
   let hqf : (q ≫ f) (IsLocalRing.closedPoint Ω) = genericPoint X := by
     exact (congrArg (fun z : Z => f z) hq).trans hgeneric
   change (genericPointFunctionFieldMap Z q hq).comp
-      (f.functionFieldMap hf) = genericPointFunctionFieldMap X (q ≫ f) hqf
-  unfold genericPointFunctionFieldMap Scheme.Hom.functionFieldMap
-  rw [eqToHom_stalk_eq_stalkCongr X hgeneric.symm]
+      (AlgebraicGeometry.functionFieldMap f) = genericPointFunctionFieldMap X (q ≫ f) hqf
+  unfold genericPointFunctionFieldMap AlgebraicGeometry.functionFieldMap
   rw [← CommRingCat.hom_comp]
   rw [Category.assoc, Scheme.Hom.stalkMap_congr_point_assoc f
     (genericPoint Z) (q (IsLocalRing.closedPoint Ω)) hq.symm]
@@ -90,7 +83,8 @@ private theorem stalkMap_eq_of_congr_maps
     f₁ = (Z.presheaf.stalkCongr (.of_eq (h₁.trans h₂.symm))).hom ≫ f₂ := by
   cases h₁
   cases h₂
-  simpa using hmaps
+  simpa only [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl,
+    Category.id_comp] using hmaps
 
 private theorem genericPointMorphism_eq_of_stalkMap_eq
     (Z : Scheme.{u}) [IsIntegral Z]
@@ -168,7 +162,7 @@ private theorem finiteEtale_genericPoint_of_over_genericExtension
       genericPoint Y.left := by
   intro sharedOwner1
   let f : Y.left ⟶ X := Y.hom
-  let : IsFiniteEtale f := Y.2
+  let : IsFiniteEtale f := Y.prop
   have hg :
       f (finiteEtaleGenericHom Y g (IsLocalRing.closedPoint Ω)) =
         genericPoint X := by
@@ -185,8 +179,9 @@ private theorem finiteEtale_genericPoint_of_over_genericExtension
         congrArg (fun h : Spec (.of Ω) ⟶ X => h (IsLocalRing.closedPoint Ω)) hcomp
       _ = genericPoint X := X.genericExtensionMorphism_apply_closedPoint Ω
   have hgeneric : f (genericPoint Y.left) = genericPoint X :=
-    f.map_genericPoint_of_denseRange
-      (finiteEtale_hom_denseRange_of_isConnected Y)
+    by
+      have : IsDominant f := ⟨finiteEtale_hom_denseRange_of_isConnected Y⟩
+      exact map_genericPoint_of_isDominant f
   symm
   apply (f.isDiscrete_preimage_singleton (genericPoint X)).eq_of_specializes
     (genericPoint_specializes
@@ -259,14 +254,12 @@ private theorem finiteEtaleGenericHomFunctionFieldMap_comp
   let q : Spec (CommRingCat.of Ω) ⟶ Y.left := finiteEtaleGenericHom Y g
   have hq : q (IsLocalRing.closedPoint Ω) = genericPoint Y.left :=
     finiteEtale_genericPoint_of_over_genericExtension Y g
+  have : IsDominant f := ⟨finiteEtale_hom_denseRange_of_isConnected Y⟩
   have hqf : (q ≫ f) (IsLocalRing.closedPoint Ω) = genericPoint X :=
-    (congrArg (fun z : Y.left => f z) hq).trans
-      (f.map_genericPoint_of_denseRange
-        (finiteEtale_hom_denseRange_of_isConnected Y))
+    (congrArg (fun z : Y.left => f z) hq).trans (map_genericPoint_of_isDominant f)
   change (genericPointFunctionFieldMap Y.left q hq).comp
-    (f.functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)) = _
-  refine (genericPointFunctionFieldMap_comp f
-    (finiteEtale_hom_denseRange_of_isConnected Y) q hq).trans ?_
+    (AlgebraicGeometry.functionFieldMap f) = _
+  refine (genericPointFunctionFieldMap_comp f q hq).trans ?_
   exact congrArg CommRingCat.Hom.hom
     (stalkClosedPointTo_of_eq_genericExtensionMorphism (q ≫ f)
       (finiteEtaleGenericHom_comp Y g) hqf)
@@ -322,7 +315,7 @@ private theorem finiteEtaleGenericHomFunctionFieldAlgHom_injective
   let baseIso :
       (Over.mk (X.genericExtensionMorphism Ω)).left ≅ Spec (.of Ω) :=
     eqToIso (Over.mk_left (X.genericExtensionMorphism Ω))
-  apply (cancel_epi baseIso.inv).1
+  apply (Iso.inv_comp_eq baseIso).mp
   exact qeq
 
 private theorem finiteEtaleGenericHomFunctionFieldAlgHom_surjective
@@ -357,10 +350,10 @@ private theorem finiteEtaleGenericHomFunctionFieldAlgHom_surjective
       ((Y.left.presheaf.stalkCongr (.of_eq hq.symm)).hom_inv_id_assoc
         (CommRingCat.ofHom a.toRingHom))
   let f : Y.left ⟶ X := Y.hom
-  let : IsFiniteEtale f := Y.2
-  have hf : DenseRange f := finiteEtale_hom_denseRange_of_isConnected Y
+  let : IsFiniteEtale f := Y.prop
+  have : IsDominant f := ⟨finiteEtale_hom_denseRange_of_isConnected Y⟩
   have hgeneric : f (genericPoint Y.left) = genericPoint X :=
-    f.map_genericPoint_of_denseRange hf
+    map_genericPoint_of_isDominant f
   have hqf : (q ≫ f) (IsLocalRing.closedPoint Ω) = genericPoint X := by
     calc
       (q ≫ f) (IsLocalRing.closedPoint Ω) =
@@ -369,7 +362,7 @@ private theorem finiteEtaleGenericHomFunctionFieldAlgHom_surjective
       _ = genericPoint X := hgeneric
   have hqfMap : genericPointFunctionFieldMap X (q ≫ f) hqf =
       algebraMap X.functionField Ω := by
-    rw [← genericPointFunctionFieldMap_comp f hf q hq, hqmap]
+    rw [← genericPointFunctionFieldMap_comp f q hq, hqmap]
     change a.toRingHom.comp
         (algebraMap X.functionField Y.left.functionField) =
       algebraMap X.functionField Ω
@@ -468,15 +461,15 @@ private theorem finiteEtaleGenericHomFunctionFieldMap_comp_coverAut
     let : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     finiteEtaleGenericHomFunctionFieldMap Y (g ≫ σ.asIso.hom.hom) =
       (finiteEtaleGenericHomFunctionFieldMap Y g).comp
-        (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange) := by
+        (AlgebraicGeometry.functionFieldMap σ.asIso.hom.left) := by
   intro hIntegral hAlgebra
   let q : Spec (.of Ω) ⟶ Y.left := finiteEtaleGenericHom Y g
   have hq : q (IsLocalRing.closedPoint Ω) = genericPoint Y.left :=
     finiteEtale_genericPoint_of_over_genericExtension Y g
   have h := genericPointFunctionFieldMap_comp
-    σ.asIso.hom.left σ.asIso.hom.left.surjective.denseRange q hq
+    σ.asIso.hom.left q hq
   change (finiteEtaleGenericHomFunctionFieldMap Y g).comp
-      (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange) =
+      (AlgebraicGeometry.functionFieldMap σ.asIso.hom.left) =
     finiteEtaleGenericHomFunctionFieldMap Y (g ≫ σ.asIso.hom.hom) at h
   exact h.symm
 
@@ -489,7 +482,7 @@ theorem finiteEtaleAutFunctionFieldAlgEquiv_eq_functionFieldMap
     let : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
     let : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     (finiteEtaleAutFunctionFieldAlgEquiv Y σ).toRingHom =
-      σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange := by
+      AlgebraicGeometry.functionFieldMap σ.asIso.hom.left := by
   intro hIntegral hAlgebra
   let : FiniteDimensional X.functionField Y.left.functionField :=
     finiteDimensional_functionField_of_finiteEtale_isConnected Y
@@ -510,9 +503,9 @@ theorem finiteEtaleAutFunctionFieldAlgEquiv_eq_functionFieldMap
       DFunLike.congr_fun hdef z
     _ = finiteEtaleGenericHomFunctionFieldMap Y (g₀ ≫ σ.asIso.hom.hom) z := rfl
     _ = ((finiteEtaleGenericHomFunctionFieldMap Y g₀).comp
-        (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange)) z :=
+        (AlgebraicGeometry.functionFieldMap σ.asIso.hom.left)) z :=
       DFunLike.congr_fun (finiteEtaleGenericHomFunctionFieldMap_comp_coverAut Y g₀ σ) z
-    _ = σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange z := heg₀_apply _
+    _ = AlgebraicGeometry.functionFieldMap σ.asIso.hom.left z := heg₀_apply _
 
 /-- Pulling a generic point through an automorphism of a connected
 finite-etale cover composes its function-field embedding with the
@@ -539,7 +532,7 @@ theorem finiteEtaleGenericHomFunctionFieldAlgHom_comp_aut
   change finiteEtaleGenericHomFunctionFieldMap Y (g ≫ σ.asIso.hom.hom) z = _
   rw [hmap]
   change (finiteEtaleGenericHomFunctionFieldMap Y g)
-      (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange z) =
+      (AlgebraicGeometry.functionFieldMap σ.asIso.hom.left z) =
     (finiteEtaleGenericHomFunctionFieldAlgHom Y g) (finiteEtaleAutFunctionFieldAlgEquiv Y σ z)
   rw [← DFunLike.congr_fun hσ z]
   rfl
@@ -557,48 +550,19 @@ theorem finiteEtaleAutFunctionFieldAlgEquiv_mul_rev
     finiteEtaleAutFunctionFieldAlgEquiv Y (σ * τ) =
       finiteEtaleAutFunctionFieldAlgEquiv Y τ *
         finiteEtaleAutFunctionFieldAlgEquiv Y σ := by
-  intro sharedOwner1 sharedOwner2
-  let : FiniteDimensional X.functionField Y.left.functionField :=
-    finiteDimensional_functionField_of_finiteEtale_isConnected Y
-  let e := finiteEtaleGenericHomEquivFunctionFieldAlgHom
-    (Ω := Y.left.functionField) Y
-  let g₀ := e.symm (AlgHom.id X.functionField Y.left.functionField)
-  have hdef (ρ : Aut Y) :
-      (finiteEtaleAutFunctionFieldAlgEquiv Y ρ).toAlgHom =
-        e (g₀ ≫ ρ.asIso.hom.hom) := by
-    exact (algEquivEquivAlgHom
-      X.functionField Y.left.functionField).apply_symm_apply _
+  intro hIntegral alg
+  have pull (ρ : Aut Y) :
+      (finiteEtaleAutFunctionFieldAlgEquiv Y ρ).toRingHom =
+        AlgebraicGeometry.functionFieldMap ρ.asIso.hom.left :=
+    finiteEtaleAutFunctionFieldAlgEquiv_eq_functionFieldMap Y ρ
   apply AlgEquiv.ext
   intro z
-  have hdefz := congrArg
-    (fun a : Y.left.functionField →ₐ[X.functionField]
-      Y.left.functionField ↦ a z) (hdef (σ * τ))
-  have hmorph : g₀ ≫ (σ * τ).asIso.hom.hom =
-      (g₀ ≫ τ.asIso.hom.hom) ≫ σ.asIso.hom.hom := by
-    rw [Aut.mul_asIso]
-    exact (Category.assoc _ _ _).symm
-  have hnat := finiteEtaleGenericHomFunctionFieldAlgHom_comp_aut
-    Y (g₀ ≫ τ.asIso.hom.hom) σ
-  have hnatz := congrArg
-    (fun a : Y.left.functionField →ₐ[X.functionField]
-      Y.left.functionField ↦ a z) hnat
-  have hdefτz := congrArg
-    (fun a : Y.left.functionField →ₐ[X.functionField]
-      Y.left.functionField ↦
-        a (finiteEtaleAutFunctionFieldAlgEquiv Y σ z)) (hdef τ)
-  calc
-    finiteEtaleAutFunctionFieldAlgEquiv Y (σ * τ) z =
-        e (g₀ ≫ (σ * τ).asIso.hom.hom) z := hdefz
-    _ = e ((g₀ ≫ τ.asIso.hom.hom) ≫ σ.asIso.hom.hom) z := by rw [hmorph]
-    _ = ((finiteEtaleGenericHomFunctionFieldAlgHom Y
-          (g₀ ≫ τ.asIso.hom.hom)).comp
-        (finiteEtaleAutFunctionFieldAlgEquiv Y σ).toAlgHom) z := hnatz
-    _ = finiteEtaleGenericHomFunctionFieldAlgHom Y (g₀ ≫ τ.asIso.hom.hom)
-        (finiteEtaleAutFunctionFieldAlgEquiv Y σ z) := rfl
-    _ = finiteEtaleAutFunctionFieldAlgEquiv Y τ
-        (finiteEtaleAutFunctionFieldAlgEquiv Y σ z) := hdefτz.symm
-    _ = (finiteEtaleAutFunctionFieldAlgEquiv Y τ *
-        finiteEtaleAutFunctionFieldAlgEquiv Y σ) z := rfl
+  change (finiteEtaleAutFunctionFieldAlgEquiv Y (σ * τ)).toRingHom z =
+    (finiteEtaleAutFunctionFieldAlgEquiv Y τ).toRingHom
+      ((finiteEtaleAutFunctionFieldAlgEquiv Y σ).toRingHom z)
+  rw [pull (σ * τ), pull τ, pull σ]
+  exact DFunLike.congr_fun (AlgebraicGeometry.functionFieldMap_comp
+    τ.asIso.hom.left σ.asIso.hom.left) z
 
 theorem finiteEtaleAutFunctionFieldAlgEquiv_injective
     {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
@@ -609,60 +573,61 @@ theorem finiteEtaleAutFunctionFieldAlgEquiv_injective
     isIntegral_left_of_isConnected_finiteEtale Y
   let : Algebra X.functionField Y.left.functionField :=
     finiteEtaleFunctionFieldAlgebra Y
-  let : FiniteDimensional X.functionField Y.left.functionField :=
-    finiteDimensional_functionField_of_finiteEtale_isConnected Y
-  let e := finiteEtaleGenericHomEquivFunctionFieldAlgHom
-    (Ω := Y.left.functionField) Y
-  let g₀ := e.symm (AlgHom.id X.functionField Y.left.functionField)
   intro σ τ hστ
-  have ha : e (g₀ ≫ σ.asIso.hom.hom) = e (g₀ ≫ τ.asIso.hom.hom) := by
-    change
-      (algEquivEquivAlgHom X.functionField Y.left.functionField).symm
-          (e (g₀ ≫ σ.asIso.hom.hom)) =
-        (algEquivEquivAlgHom X.functionField Y.left.functionField).symm
-          (e (g₀ ≫ τ.asIso.hom.hom)) at hστ
-    exact (algEquivEquivAlgHom
-      X.functionField Y.left.functionField).symm.injective hστ
-  have hg : g₀ ≫ σ.asIso.hom.hom = g₀ ≫ τ.asIso.hom.hom := e.injective ha
-  let q₀ : Spec (.of Y.left.functionField) ⟶ Y.left :=
-    finiteEtaleGenericHom Y g₀
-  have hq₀ : q₀ (IsLocalRing.closedPoint Y.left.functionField) =
-      genericPoint Y.left :=
-    finiteEtale_genericPoint_of_over_genericExtension Y g₀
-  let : IsDominant q₀ := by
-    constructor
-    rw [DenseRange]
-    rw [dense_iff_closure_eq]
-    apply Set.Subset.antisymm
-    · exact Set.subset_univ _
-    rw [← (genericPoint_spec Y.left).def]
-    apply closure_mono
-    rintro _ rfl
-    exact ⟨IsLocalRing.closedPoint Y.left.functionField, hq₀⟩
-  have hgleft : g₀.left ≫ σ.asIso.hom.left = g₀.left ≫ τ.asIso.hom.left := by
-    exact congrArg (fun r ↦ r.left) hg
-  have hqauto : q₀ ≫ σ.asIso.hom.left = q₀ ≫ τ.asIso.hom.left := by
-    change
-      ((eqToIso (Over.mk_left
-          (X.genericExtensionMorphism Y.left.functionField))).inv ≫ g₀.left) ≫
-          σ.asIso.hom.left =
-        ((eqToIso (Over.mk_left
-          (X.genericExtensionMorphism Y.left.functionField))).inv ≫ g₀.left) ≫
-          τ.asIso.hom.left
-    simpa only [Category.assoc] using
-      congrArg (fun r ↦
-        (eqToIso (Over.mk_left
-          (X.genericExtensionMorphism Y.left.functionField))).inv ≫ r) hgleft
+  have sameMap : AlgebraicGeometry.functionFieldMap σ.asIso.hom.left =
+      AlgebraicGeometry.functionFieldMap τ.asIso.hom.left := by
+    refine (finiteEtaleAutFunctionFieldAlgEquiv_eq_functionFieldMap Y σ).symm.trans ?_
+    rw [hστ]
+    exact finiteEtaleAutFunctionFieldAlgEquiv_eq_functionFieldMap Y τ
+  let η := Y.left.fromSpecStalk (genericPoint Y.left)
+  have : IsDominant η := isDominant_fromSpecStalk_genericPoint Y.left
+  have generic : η ≫ σ.asIso.hom.left = η ≫ τ.asIso.hom.left := by
+    unfold η
+    rw [← functionFieldMap_fromSpecStalk σ.asIso.hom.left, sameMap]
+    exact functionFieldMap_fromSpecStalk τ.asIso.hom.left
   let f : Y.left ⟶ X := Y.hom
-  let : IsFiniteEtale f := Y.2
-  have hover : σ.asIso.hom.left ≫ f = τ.asIso.hom.left ≫ f := by
-    exact σ.asIso.hom.w.trans τ.asIso.hom.w.symm
-  have hs : σ.asIso.hom.left = τ.asIso.hom.left :=
-    ext_of_isDominant_of_isSeparated f hover q₀ hqauto
+  have : IsFiniteEtale f := Y.prop
+  have baseEq : σ.asIso.hom.left ≫ f = τ.asIso.hom.left ≫ f :=
+    σ.asIso.hom.w.trans τ.asIso.hom.w.symm
   apply Aut.ext
   apply Iso.ext
   apply MorphismProperty.Over.Hom.ext
-  exact hs
+  exact ext_of_isDominant_of_isSeparated f baseEq η generic
+
+/-- For a categorical Galois cover, its automorphism group has the degree of
+the induced extension of function fields. -/
+theorem natCard_finiteEtaleAut_eq_finrank_functionField_of_isGalois
+    {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
+    [IsLocallyNoetherian X]
+    (Y : FiniteEtale X) (hY : IsGalois Y) :
+    let : IsGalois Y := hY
+    let : IsIntegral Y.left :=
+      isIntegral_left_of_isConnected_finiteEtale Y
+    let : Algebra X.functionField Y.left.functionField :=
+      finiteEtaleFunctionFieldAlgebra Y
+    Nat.card (Aut Y) =
+      Module.finrank X.functionField Y.left.functionField := by
+  intro sharedOwner1 sharedOwner2 sharedOwner3
+  let : FiniteDimensional X.functionField Y.left.functionField :=
+    finiteDimensional_functionField_of_finiteEtale_isConnected Y
+  let : Algebra.IsSeparable X.functionField Y.left.functionField :=
+    isSeparable_functionField_of_finiteEtale_isConnected Y
+  let Ω := AlgebraicClosure X.functionField
+  let ξ : Spec (.of Ω) ⟶ X := X.genericExtensionMorphism Ω
+  let F := AlgebraicGeometry.FiniteEtale.fiber ξ
+  let a : F.obj Y := Classical.choice inferInstance
+  let e : F.obj Y ≃
+      (Y.left.functionField →ₐ[X.functionField] Ω) :=
+    (AlgebraicGeometry.FiniteEtale.fiberObjEquivHom ξ Y).trans
+      (finiteEtaleGenericHomEquivFunctionFieldAlgHom (Ω := Ω) Y)
+  calc
+    Nat.card (Aut Y) = Nat.card (F.obj Y) :=
+      Nat.card_congr (evaluationEquivOfIsGalois F Y a)
+    _ = Nat.card
+        (Y.left.functionField →ₐ[X.functionField] Ω) := Nat.card_congr e
+    _ = Module.finrank X.functionField Y.left.functionField :=
+      AlgHom.natCard_of_splits X.functionField Y.left.functionField Ω
+        (fun _ ↦ IsAlgClosed.splits _)
 
 /-- A categorical Galois finite-etale cover induces a Galois extension of
 function fields. -/
@@ -681,24 +646,8 @@ theorem isGalois_functionField_of_isGalois_finiteEtale
     finiteDimensional_functionField_of_finiteEtale_isConnected Y
   let : Algebra.IsSeparable X.functionField Y.left.functionField :=
     isSeparable_functionField_of_finiteEtale_isConnected Y
-  let Ω := AlgebraicClosure X.functionField
-  let ξ : Spec (.of Ω) ⟶ X := X.genericExtensionMorphism Ω
-  let F := AlgebraicGeometry.FiniteEtale.fiber ξ
-  let a : F.obj Y := Classical.choice inferInstance
-  let e : F.obj Y ≃
-      (Y.left.functionField →ₐ[X.functionField] Ω) :=
-    (AlgebraicGeometry.FiniteEtale.fiberObjEquivHom ξ Y).trans
-      (finiteEtaleGenericHomEquivFunctionFieldAlgHom (Ω := Ω) Y)
-  have hAut : Nat.card (Aut Y) =
-      Module.finrank X.functionField Y.left.functionField := calc
-    Nat.card (Aut Y) = Nat.card (F.obj Y) :=
-      Nat.card_congr (evaluationEquivOfIsGalois F Y a)
-    _ = Nat.card
-        (Y.left.functionField →ₐ[X.functionField] Ω) :=
-      Nat.card_congr e
-    _ = Module.finrank X.functionField Y.left.functionField :=
-      AlgHom.natCard_of_splits X.functionField Y.left.functionField Ω
-        (fun _ ↦ IsAlgClosed.splits _)
+  have hAut : Nat.card (Aut Y) = Module.finrank X.functionField Y.left.functionField :=
+    natCard_finiteEtaleAut_eq_finrank_functionField_of_isGalois Y hY
   have hle : Nat.card
       (Y.left.functionField ≃ₐ[X.functionField] Y.left.functionField) ≤
       Module.finrank X.functionField Y.left.functionField := calc

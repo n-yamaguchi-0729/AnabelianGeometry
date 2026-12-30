@@ -27,6 +27,8 @@ from the curve; the index only needs to be invertible in the base field.
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
@@ -54,12 +56,12 @@ theorem exists_abelJacobi_weil_cohomology_pullback
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (n : ℕ+) (hn : IsUnit ((n : ℕ) : K)) :
     let : Algebra.EssFiniteType K F := DictGlue.essFiniteType_of_curveModel M
     let G := RepresentsRelSubPic.relativeGroupLaw
@@ -81,22 +83,22 @@ theorem exists_abelJacobi_weil_cohomology_pullback
         ∃ Dv : Divisor.degZero (K := K) (F := F),
           (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
             Finsupp.single (M.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val) ∧
       ∃ τ : Pic0.torsion K F (n : ℕ) ≃+ ProCGroups.torsionLevel (G.AlgPoints hc K) n,
-        (∀ x, (τ x).1 = e x.1) ∧
-        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc n (τ x)).1 ≫
-          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).1 =
-            (RelativeGroupLaw.AlgPoints.toPoint (e x.1)).1) ∧
+        (∀ x, (τ x).val = e x.val) ∧
+        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc n (τ x)).val ≫
+          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).val =
+            (RelativeGroupLaw.AlgPoints.toPoint (e x.val)).val) ∧
         ∃ w : DivisorialWeilPairingData K F (n : ℕ),
           ∃ ν : Pic0.torsion K F (n : ℕ) →+
               Sheaf.H.{u} ((constantSheaf D.P.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1,
             (∀ (x : Pic0.torsion K F (n : ℕ))
-              (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)),
-              ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+              (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)),
+              ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
                 rootsOfUnity (n : ℕ) K).val.val =
                   w.pair x (τ.symm (monodromy G hc ⟨n, hn⟩ g))) ∧
             ∀ a : Pic0.torsion K F (n : ℕ),
-              constantCohomologyPullback aj.1 A 1 (ν a) =
+              constantCohomologyPullback aj.val A 1 (ν a) =
                 M.kummerTorsionCohomology n hn ξ a := by
   intro hfinite G hc htop hdiscrete A hAtop hAdiscrete hconnected hbase Ω η ξ
   obtain ⟨e, hpoint, τ, hτ, hker, w, ν, hν⟩ :=

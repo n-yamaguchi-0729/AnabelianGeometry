@@ -50,7 +50,7 @@ def etalePullbackFullyFaithful_of_isSepClosed_base
   let h₁ := etaleConstantModuleSheafFullyFaithful Y Λ
   let hcomp : (C₀ ⋙ P).FullyFaithful := h₁.ofIso (etalePullbackConstantIso p Λ).symm
   have : C₀.EssSurj := ⟨fun G =>
-    ⟨G.obj.obj (op (etaleBaseObject S)),
+    ⟨G.obj.obj (op (Scheme.Etale.mk (𝟙 S))),
       ⟨etaleModuleSheafConstantIso_of_isSepClosed k Λ G⟩⟩⟩
   have : P.Full := P.full_of_comp_essSurj C₀ (by
     intro M N φ

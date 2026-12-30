@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,9 +73,9 @@ theorem liftedPlaceGenericAbelianMap_modPowers
     let Y := TopologicalAbelianization (Aut (fiber y))
     let X₀ := TopologicalAbelianization (Aut (fiber x₀))
     let Y₀ := TopologicalAbelianization (Aut (fiber y₀))
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₁)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t₁)).comp
       (fundamentalGroupHom a x)
-    let β := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₂)).comp
+    let β := (ContinuousMonoidHom.ofClass (continuousConjAut t₂)).comp
       (fundamentalGroupHom a' y)
     let sp₁ := TopologicalAbelianization.lift (r₁.comp α)
     let sp₂ := TopologicalAbelianization.lift (r₂.comp β)

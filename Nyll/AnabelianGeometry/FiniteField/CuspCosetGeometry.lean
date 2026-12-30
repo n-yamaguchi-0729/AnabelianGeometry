@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -120,11 +120,9 @@ theorem IsMaximalInfiniteCoset.map {B : Type w} [CommGroup B]
     have hsub' : coset (e.symm b) K ⊆ S := by
       intro x hx
       have hx' : x ∈ e.symm '' coset b J := (image_coset e.symm b J).symm ▸ hx
-      obtain ⟨y, hy, hyx⟩ := hx'
-      obtain ⟨z, hz, hzy⟩ := hsub hy
-      have hzx : z = x := (e.symm_apply_apply z).symm.trans
-        ((congrArg e.symm hzy).trans hyx)
-      exact hzx ▸ hz
+      obtain ⟨y, hy, rfl⟩ := hx'
+      obtain ⟨z, hz, rfl⟩ := hsub hy
+      simpa only [e.symm_apply_apply] using hz
     have hmax := h.2.2 (e.symm b) K hK hsup' hsub'
     rw [← image_coset e a H]
     apply Set.Subset.antisymm

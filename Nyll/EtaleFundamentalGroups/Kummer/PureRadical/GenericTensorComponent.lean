@@ -6,8 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # A pure-radical generator in a selected tensor component
@@ -51,33 +53,45 @@ noncomputable def pureRadicalFractionFieldGenericTensorComponentRoot
     (algebraMap (AdjoinRoot (X ^ N - C varpi)) F
       (AdjoinRoot.root (X ^ N - C varpi)))
 
-/-- The fraction field of the integral pure-radical root ring is finite over
-the original fraction field.  The instance is produced from the natural
-generic-fibre equivalence, so it retains the specified fraction-field maps. -/
-theorem pureRadicalFractionField_finiteDimensional
+/-- The fraction field of the integral root ring
+`V[X] / (X ^ N - varpi)` has degree exactly `N` over `Frac(V)`.
+
+Compare fraction-field rank with the rank of the monic power basis
+over the base domain. -/
+theorem Kummer.pureRadicalFractionField_finrank_eq_exponent
     {V : Type uV} {K : Type uK} {F : Type uF}
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
+    [CommRing V] [IsDomain V]
     [Field K] [Field F]
     [Algebra V K] [IsFractionRing V K]
     [Algebra K F]
-    {N : ℕ} (hN : 0 < N) (varpi : V) (hvarpi : Prime varpi)
+    {N : ℕ} (hN : 0 < N) (varpi : V)
+    [Algebra (AdjoinRoot (X ^ N - C varpi)) F]
+    [IsFractionRing (AdjoinRoot (X ^ N - C varpi)) F]
+    [Algebra V F]
+    [IsScalarTower V (AdjoinRoot (X ^ N - C varpi)) F]
+    [IsScalarTower V K F] :
+    Module.finrank K F = N := by
+  let Rn := AdjoinRoot (X ^ N - C varpi)
+  rw [IsFractionRing.finrank_eq V K Rn F]
+  exact @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finrank V _ inferInstance varpi N ⟨hN.ne'⟩
+
+/-- The radical fraction field has positive degree over the original field. -/
+theorem pureRadicalFractionField_finiteDimensional
+    {V : Type uV} {K : Type uK} {F : Type uF}
+    [CommRing V] [IsDomain V]
+    [Field K] [Field F]
+    [Algebra V K] [IsFractionRing V K]
+    [Algebra K F]
+    {N : ℕ} (hN : 0 < N) (varpi : V)
     [Algebra (AdjoinRoot (X ^ N - C varpi)) F]
     [IsFractionRing (AdjoinRoot (X ^ N - C varpi)) F]
     [Algebra V F]
     [IsScalarTower V (AdjoinRoot (X ^ N - C varpi)) F]
     [IsScalarTower V K F] :
     FiniteDimensional K F := by
-  let Rn := AdjoinRoot (X ^ N - C varpi)
-  let : IsDomain Rn :=
-    isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpi hvarpi
-  let : Module.Finite V Rn :=
-    (monic_X_pow_sub_C varpi hN.ne').finite_adjoinRoot
-  let : Module.Finite K (K ⊗[V] Rn) :=
-    Module.Finite.base_change V K Rn
-  let eFinite : (K ⊗[V] Rn) ≃ₐ[K] F :=
-    finiteGenericFiberAlgEquiv
-      (R := V) (C := Rn) (K := K) (E := F)
-  exact Module.Finite.equiv eFinite.toLinearEquiv
+  apply Module.finite_of_finrank_pos
+  rw [Kummer.pureRadicalFractionField_finrank_eq_exponent (K := K) (F := F) hN varpi]
+  exact hN
 
 /-- The integral pure-radical root generates over the right target field
 every selected component of the tensor product of the radical fraction field
@@ -120,12 +134,11 @@ theorem pureRadicalFractionFieldGenericTensorComponent_adjoin_root_eq_top
   let : IsDomain Rn :=
     isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpi hvarpi
   let : Module.Finite V Rn :=
-    (monic_X_pow_sub_C varpi hN.ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ varpi _ ⟨hN.ne'⟩
   have hrootPow : rootP ^ N =
       algebraMap K P (algebraMap V K varpi) := by
-    have hrootRn : rootRn ^ N = algebraMap V Rn varpi := by
-      simpa only [rootRn, Rn, AdjoinRoot.algebraMap_eq] using
-        adjoinRoot_root_pow N varpi
+    have hrootRn : rootRn ^ N = algebraMap V Rn varpi :=
+        Stacks.Nagata.PthRootDescent.root_pow_eq (p := N) varpi
     change (algebraMap F P (algebraMap Rn F rootRn)) ^ N = _
     calc
       _ = algebraMap F P ((algebraMap Rn F rootRn) ^ N) := by
@@ -151,7 +164,7 @@ theorem pureRadicalFractionFieldGenericTensorComponent_adjoin_root_eq_top
     eFinite.symm.trans ePure
   have hfiniteRoot :
       eFinite (1 ⊗ₜ[V] rootRn) = rootF := by
-    simp [eFinite, rootF]
+    simp only [finiteGenericFiberAlgEquiv_tmul, map_one, one_mul, eFinite, rootF]
   have heFRoot : eF rootF =
       IntermediateField.AdjoinSimple.gen K rootP := by
     calc

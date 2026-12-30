@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,15 +50,6 @@ private theorem genericUnitQuotient_equiv_coefficient
     genericUnitQuotientSectionCoefficient S w
       (divisorGenericUnitQuotientGlobalSectionEquiv S d) = d w := by
   exact genericUnitQuotientSectionCoefficient_divisor S w d
-
-private theorem presheafHom_component_native_apply
-    {Cat : Type*} [Category Cat] (F G : Catᵒᵖ ⥤ AddCommGrpCat.{u})
-    (U : Cat) (f : (presheafHom F G).obj (op U)) {V : Cat} (m : V ⟶ U)
-    (s : F.obj (op V)) :
-    f.app (op (Over.mk m)) s =
-      NatTrans.app (F := (Over.forget U).op ⋙ F) (G := (Over.forget U).op ⋙ G)
-        f (op (Over.mk m)) s := by
-  rfl
 
 private theorem etaleRestrictionHomToSlice_app_of_restriction_eq
     {X : Scheme.{u}} (F G : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
@@ -116,13 +107,13 @@ theorem smoothCurveGenericUnit_source_coefficient :
     let E := smoothCurveClosedPointDivisorGenericUnitIso f
     let hT := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) X
-    let W := (zariskiToEtale (Spec S)).obj ⊤
+    let W := (opensToEtale (Spec S)).obj ⊤
     let b : (etaleRestriction q AddCommGrpCat.{u}).obj Q ≅
         affineEtaleFractionRingUnitQuotient S :=
       affineChartGenericUnitSourceIso R i S q hq
     ∀ (s : D.obj.obj (op (Scheme.Etale.mk (𝟙 X))))
       (w : HeightOneSpectrum S) (x : closedPoints X)
-      (_ : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.1),
+      (_ : q (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) = x.val),
       genericUnitQuotientSectionCoefficient S w
         (b.hom.hom.app (op W)
           ((etaleRestrictionTopObjectSectionIso q Q).inv

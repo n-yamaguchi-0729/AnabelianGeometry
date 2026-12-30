@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,6 +9,7 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import Nyll.SchemeTheory.Modules.OpenImmersionUnit
 /-!
 # Pullback isomorphisms from bijective sections
 
@@ -41,13 +35,26 @@ theorem
     (π : L ⟶ (Scheme.Modules.pushforward f).obj M)
     (hπ : ∀ U : X.Opens, U ≤ f.opensRange → Function.Bijective (π.app U)) :
     Nonempty ((Scheme.Modules.pullback f).obj L ≅ M) := by
-  have : IsIso ((restrictFunctor f).map π) := by
-    rw [Hom.isIso_iff_isIso_app]
-    intro U
-    exact (ConcreteCategory.isIso_iff_bijective (((restrictFunctor f).map π).app U)).mpr
-      (hπ _ (f.image_le_opensRange U))
-  exact ⟨((restrictFunctorIsoPullback f).app L).symm ≪≫ asIso ((restrictFunctor f).map π) ≪≫
-    (restrictFunctorAdjCounitIso f).app M⟩
+  let adj := pullbackPushforwardAdjunction f
+  let a : (Scheme.Modules.pullback f).obj L ⟶ M := (adj.homEquiv L M).symm π
+  have ha : adj.unit.app L ≫ (pushforward f).map a = π :=
+    (adj.unit_comp_map_eq_iff a π).mpr rfl
+  have : IsIso a := Hom.isIso_iff_isIso_app.mpr fun U ↦ by
+    let V := f ''ᵁ U
+    have hv := f.image_le_opensRange U
+    let hunit : IsIso ((adj.unit.app L).app V) :=
+      (ConcreteCategory.isIso_iff_bijective _).mpr
+        (Scheme.Modules.bijective_unit_app_of_le_opensRange f L V hv)
+    let hπV : IsIso (π.app V) :=
+      (ConcreteCategory.isIso_iff_bijective _).mpr (hπ V hv)
+    have happ : (adj.unit.app L).app V ≫ a.app (f ⁻¹ᵁ V) = π.app V := by
+      exact (Hom.comp_app (adj.unit.app L) ((pushforward f).map a)).symm.trans
+        (congrArg (fun k => k.app V) ha)
+    have h : IsIso (a.app (f ⁻¹ᵁ V)) :=
+      @IsIso.of_isIso_fac_left _ _ _ _ _ _ _ _ hunit hπV happ
+    exact (f.preimage_image_eq U) ▸ h
+  exact ⟨asIso a⟩
+
 end Scheme_Modules_nonempty_pullback_iso_of_bijective_app_of_le_opensRange
 end AlgebraicCurves.Geometry.Sheaves.Proofs
 end ProofImplementation

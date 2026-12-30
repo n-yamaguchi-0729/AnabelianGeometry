@@ -9,15 +9,14 @@ module
 public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletion
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumQuotient
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Punctured spectra under maximal-adic completion
 
 A local ring map which carries the source maximal ideal onto the target
 maximal ideal pulls the punctured spectrum back to the target punctured
-spectrum.  This file packages the resulting cartesian square and its
-finite-etale pullback comparison.
+spectrum.  This file constructs the resulting cartesian square.
 
 For maximal-adic completion, purity of the completed ring therefore extends
 every cover from the original puncture after completion.  Descending that
@@ -71,11 +70,11 @@ theorem preimage_puncturedSpectrumOpen_of_map_maximalIdeal_eq
     apply ((mem_puncturedSpectrumOpen_iff S x).1 hx)
     apply PrimeSpectrum.ext
     apply le_antisymm
-    · exact IsLocalRing.le_maximalIdeal x.2.1
-    · change maximalIdeal S ≤ x.1
+    · exact IsLocalRing.le_maximalIdeal x.isPrime.ne_top'
+    · change maximalIdeal S ≤ x.asIdeal
       rw [← hmax, Ideal.map_le_iff_le_comap]
       have hcomap := congrArg PrimeSpectrum.asIdeal hclosed
-      change x.1.comap f = maximalIdeal R at hcomap
+      change x.asIdeal.comap f = maximalIdeal R at hcomap
       exact hcomap.ge
 
 /-- The morphism between punctured spectra induced by a local ring map whose
@@ -117,46 +116,12 @@ theorem puncturedSpectrumMorphismOfMapMaximalIdealEq_isPullback
       (puncturedSpectrumInclusion S)
       (puncturedSpectrumInclusion R)
       (Spec.map (CommRingCat.ofHom f)) := by
-  let : IsOpenImmersion (puncturedSpectrumInclusion R) := by
-    dsimp only [puncturedSpectrumInclusion]
-    infer_instance
-  let : IsOpenImmersion (puncturedSpectrumInclusion S) := by
-    dsimp only [puncturedSpectrumInclusion]
-    infer_instance
   apply IsOpenImmersion.isPullback
   · exact
       (puncturedSpectrumMorphismOfMapMaximalIdealEq_comp_inclusion
         f hmax).symm
   · simpa only [puncturedSpectrumInclusion, Opens.opensRange_ι] using
       preimage_puncturedSpectrumOpen_of_map_maximalIdeal_eq f hmax
-
-/-- Restriction to the puncture commutes naturally with base change along a
-local map carrying the maximal ideal onto the maximal ideal. -/
-noncomputable def puncturedSpectrumPullbackIsoOfMapMaximalIdealEq
-    {R S : Type u} [CommRing R] [IsLocalRing R]
-    [CommRing S] [IsLocalRing S]
-    (f : R →+* S) [IsLocalHom f]
-    (hmax : (maximalIdeal R).map f = maximalIdeal S) :
-    AlgebraicGeometry.FiniteEtale.pullback
-          (puncturedSpectrumInclusion R) ⋙
-        AlgebraicGeometry.FiniteEtale.pullback
-          (puncturedSpectrumMorphismOfMapMaximalIdealEq f hmax) ≅
-      AlgebraicGeometry.FiniteEtale.pullback
-          (Spec.map (CommRingCat.ofHom f)) ⋙
-        AlgebraicGeometry.FiniteEtale.pullback
-          (puncturedSpectrumInclusion S) := by
-  exact
-    (MorphismProperty.Over.pullbackComp
-      (P := @IsFiniteEtale) (Q := ⊤)
-      (puncturedSpectrumMorphismOfMapMaximalIdealEq f hmax)
-      (puncturedSpectrumInclusion R)).symm ≪≫
-    MorphismProperty.Over.pullbackCongr
-      (puncturedSpectrumMorphismOfMapMaximalIdealEq_comp_inclusion
-        f hmax) ≪≫
-    MorphismProperty.Over.pullbackComp
-      (P := @IsFiniteEtale) (Q := ⊤)
-      (puncturedSpectrumInclusion S)
-      (Spec.map (CommRingCat.ofHom f))
 
 /-- Purity on the target of a local map extends every cover of the source
 puncture after base change to the target puncture. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,16 +28,18 @@ structure AffineKummerChartData (X : Scheme.{u}) (n : ℕ) where
   /-- An affine neighborhood for each point. -/
   opens : X → X.affineOpens
   /-- Each index belongs to its own neighborhood. -/
-  mem : ∀ i : X, i ∈ (opens i).1
+  mem : ∀ i : X, i ∈ (opens i).val
   /-- The unit radicand on each chart. -/
-  radicand : ∀ i : X, Γ(X, (opens i).1)ˣ
+  radicand : ∀ i : X, Γ(X, (opens i).val)ˣ
   /-- The ratios of the local frames. -/
-  cocycle : UnitCocycle (fun i ↦ (opens i).1)
+  cocycle : UnitCocycle (fun i ↦ (opens i).val)
   /-- The local equations transform by the prescribed frame ratios. -/
   radicand_restrict : ∀ i j : X,
-    rO (inf_le_right : (opens i).1 ⊓ (opens j).1 ≤ (opens j).1) (radicand j : Γ(X, (opens j).1)) =
+    rO (inf_le_right : (opens i).val ⊓ (opens j).val ≤ (opens j).val) (radicand j : Γ(X,
+      (opens j).val)) =
       (cocycle.u i j) ^ n *
-        rO (inf_le_left : (opens i).1 ⊓ (opens j).1 ≤ (opens i).1) (radicand i : Γ(X, (opens i).1))
+        rO (inf_le_left : (opens i).val ⊓ (opens j).val ≤ (opens i).val) (radicand i : Γ(X,
+          (opens i).val))
 
 theorem nonempty_affineKummerChartData {X : Scheme.{u}} {L : X.Modules}
     (hL : IsInvertible L) (n : ℕ) (α : L.tensorPow n ≅ 𝟙_ X.Modules) :
@@ -50,9 +52,9 @@ namespace AffineKummerChartData
 variable {X : Scheme.{u}} {n : ℕ} (D : AffineKummerChartData X n)
 
 /-- The affine open chosen at this point. -/
-abbrev chartOpen (i : X) : X.Opens := (D.opens i).1
+abbrev chartOpen (i : X) : X.Opens := (D.opens i).val
 
-theorem chart_isAffine (i : X) : IsAffineOpen (D.chartOpen i) := (D.opens i).2
+theorem chart_isAffine (i : X) : IsAffineOpen (D.chartOpen i) := (D.opens i).property
 
 /-- The intersection of the two affine opens. -/
 abbrev overlapOpen (i j : X) : X.Opens := D.chartOpen i ⊓ D.chartOpen j

@@ -63,12 +63,12 @@ theorem actual_abelJacobi_generic_fullTate_semilinear
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     :
     let G := RepresentsRelSubPic.relativeGroupLaw
       (P := algEquivZeroGroupCut M₀.toBase ε) hD
@@ -81,7 +81,7 @@ theorem actual_abelJacobi_generic_fullTate_semilinear
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).1 = v.1 ≫ aj.1) →
+          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).val = v.val ≫ aj.val) →
     ∀ (g : SemilinearAut K F₀) (φ : M₀.C.functionField ≃+* M₀.C.functionField)
       (_hφ : ∀ r : F₀, φ (M₀.ffEquiv r) = M₀.ffEquiv (SemilinearAut.toRingAut g r))
       (a : Ω ≃+* Ω)
@@ -89,8 +89,8 @@ theorem actual_abelJacobi_generic_fullTate_semilinear
         a (algebraMap M₀.C.functionField Ω r) = algebraMap M₀.C.functionField Ω (φ r))
       (σ : Ω ≃ₐ[M₀.C.functionField] Ω),
       let μ := fun ρ : Ω ≃ₐ[M₀.C.functionField] Ω =>
-        G.fundamentalGroupEquivFullTateAt hc (η ≫ q ≫ aj.1)
-          (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+        G.fundamentalGroupEquivFullTateAt hc (η ≫ q ≫ aj.val)
+          (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
             (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ))
       μ (KummerTheory.semilinearGaloisConjugate φ a ha σ) =
         Multiplicative.ofAdd (ProCGroups.FullTateModule.map
@@ -103,8 +103,8 @@ theorem actual_abelJacobi_generic_fullTate_semilinear
     G hc η q e₀ hpoint g φ hφ a ha σ μ
   have : ConnectedSpace D.P :=
     GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
-  let b : FiniteEtale.fiber (η ≫ q ≫ aj.1) ≅
-      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1 :=
+  let b : FiniteEtale.fiber (η ≫ q ≫ aj.val) ≅
+      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val :=
     Classical.choice (FiniteEtale.nonempty_fiber_iso _ _)
   apply Multiplicative.toAdd.injective
   apply ProCGroups.FullTateModule.ext
@@ -122,9 +122,9 @@ theorem actual_abelJacobi_generic_fullTate_semilinear
       ProCGroups.FullTateModule.projection (G.AlgPoints hc K) n
         (Multiplicative.toAdd (μ ρ)) =
       G.multiplicationMonodromy hc n
-        (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+        (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
           (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ))) :=
-    G.fundamentalGroupEquivFullTateAt_projection hc (η ≫ q ≫ aj.1) b _ n
+    G.fundamentalGroupEquivFullTateAt_projection hc (η ≫ q ≫ aj.val) b _ n
   have hv (y : ProCGroups.torsionLevel (G.AlgPoints hc K) n) :
       e₀ (τn.symm y).val = y.val :=
     (hτn (τn.symm y)).symm.trans (congrArg Subtype.val (τn.apply_symm_apply y))
@@ -161,12 +161,12 @@ theorem actual_abelJacobi_generic_sigmaTate_semilinear
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (Sigma : Set ℕ)
     (hI : ∀ n : ProCGroups.sigmaTorsionIndices Sigma, IsUnit ((n.val : ℕ) : K)) :
     let G := RepresentsRelSubPic.relativeGroupLaw
@@ -180,7 +180,7 @@ theorem actual_abelJacobi_generic_sigmaTate_semilinear
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).1 = v.1 ≫ aj.1) →
+          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).val = v.val ≫ aj.val) →
     ∀ (g : SemilinearAut K F₀) (φ : M₀.C.functionField ≃+* M₀.C.functionField)
       (_hφ : ∀ r : F₀, φ (M₀.ffEquiv r) = M₀.ffEquiv (SemilinearAut.toRingAut g r))
       (a : Ω ≃+* Ω)
@@ -189,11 +189,11 @@ theorem actual_abelJacobi_generic_sigmaTate_semilinear
       (σ : Ω ≃ₐ[M₀.C.functionField] Ω),
       let μ := fun ρ : Ω ≃ₐ[M₀.C.functionField] Ω =>
         RelativeGroupLaw.UnitMultiplication.fundamentalGroupSigmaEquivTateAt
-          G hc Sigma hI (η ≫ q ≫ aj.1)
+          G hc Sigma hI (η ≫ q ≫ aj.val)
           (QuotientGroup.mk'
             (ProCGroups.ProC.proCResidualCore (ProCGroups.FiniteGroupClass.sigmaGroup Sigma)
-              (Aut (FiniteEtale.fiber (η ≫ q ≫ aj.1))))
-            (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+              (Aut (FiniteEtale.fiber (η ≫ q ≫ aj.val))))
+            (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
               (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ)))
       μ (KummerTheory.semilinearGaloisConjugate φ a ha σ) =
         Multiplicative.ofAdd (ProCGroups.RestrictedTateModule.map
@@ -206,8 +206,8 @@ theorem actual_abelJacobi_generic_sigmaTate_semilinear
     G hc η q e₀ hpoint g φ hφ a ha σ μ
   have : ConnectedSpace D.P :=
     GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
-  let b : FiniteEtale.fiber (η ≫ q ≫ aj.1) ≅
-      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1 :=
+  let b : FiniteEtale.fiber (η ≫ q ≫ aj.val) ≅
+      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val :=
     Classical.choice (FiniteEtale.nonempty_fiber_iso _ _)
   apply Multiplicative.toAdd.injective
   apply ProCGroups.RestrictedTateModule.ext
@@ -224,10 +224,10 @@ theorem actual_abelJacobi_generic_sigmaTate_semilinear
       ProCGroups.RestrictedTateModule.projection (G.AlgPoints hc K)
         (ProCGroups.sigmaTorsionIndices Sigma) n (Multiplicative.toAdd (μ ρ)) =
       RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n.val, hI n⟩
-        (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+        (continuousConjAut b (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
           (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M₀.C.functionField] Ω) ρ))) :=
     RelativeGroupLaw.UnitMultiplication.fundamentalGroupSigmaEquivTateAt_projection
-      G hc Sigma hI (η ≫ q ≫ aj.1) b _ n
+      G hc Sigma hI (η ≫ q ≫ aj.val) b _ n
   have hv (y : ProCGroups.torsionLevel (G.AlgPoints hc K) n.val) :
       e₀ (τn.symm y).val = y.val :=
     (hτn (τn.symm y)).symm.trans (congrArg Subtype.val (τn.apply_symm_apply y))

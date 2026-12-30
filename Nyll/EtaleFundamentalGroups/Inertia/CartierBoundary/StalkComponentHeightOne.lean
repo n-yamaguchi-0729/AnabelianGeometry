@@ -60,36 +60,36 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 étale normalization after base change to a height-one boundary prime. The
 component need only be a monomorphism of covers. -/
 theorem normalization_stalkComponent_heightOne_etale_of_componentStalks
-    (D : X.EffectiveCartierDivisor) (W : FiniteEtale D.1.supportComplement)
+    (D : X.EffectiveCartierDivisor) (W : FiniteEtale D.val.supportComplement)
     (hgeneric : ∀ E : Component D,
-      Etale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+      Etale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
         (X.fromSpecStalk (componentPoint D E))))
-    (x : X) (d : X.presheaf.stalk x) (hd : D.1.stalkIdeal x = Ideal.span {d})
+    (x : X) (d : X.presheaf.stalk x) (hd : D.val.stalkIdeal x = Ideal.span {d})
     [ConnectedSpace (Spec (.of (Localization.Away d)))]
     (Y : FiniteEtale (Spec (.of (Localization.Away d))))
     (i : Y ⟶ (FiniteEtale.pullback
-      (D.1.stalkAwayToSupportComplement x d hd)).obj W) [Mono i]
+      (D.val.stalkAwayToSupportComplement x d hd)).obj W) [Mono i]
     (p : Ideal (X.presheaf.stalk x)) [p.IsPrime]
-    (hp : p.height = 1) (hDp : D.1.stalkIdeal x ≤ p) :
+    (hp : p.height = 1) (hDp : D.val.stalkIdeal x ≤ p) :
     Etale (pullback.snd
       ((show Y.left ⟶ Spec (.of (Localization.Away d)) from Y.hom) ≫
         Spec.map (CommRingCat.ofHom
           (algebraMap (X.presheaf.stalk x) (Localization.Away d)))).fromNormalization
       (Spec.map (CommRingCat.ofHom
         (algebraMap (X.presheaf.stalk x) (Localization.AtPrime p))))) := by
-  let c := D.1.stalkAwayToSupportComplement x d hd
+  let c := D.val.stalkAwayToSupportComplement x d hd
   let A := (FiniteEtale.pullback c).obj W
   let a := Spec.map (CommRingCat.ofHom
     (algebraMap (X.presheaf.stalk x) (Localization.Away d)))
   let b := X.fromSpecStalk x
   let ap := Spec.map (CommRingCat.ofHom
     (algebraMap (X.presheaf.stalk x) (Localization.AtPrime p)))
-  let F : W.left ⟶ X := W.hom ≫ D.1.supportComplement.ι
+  let F : W.left ⟶ X := W.hom ≫ D.val.supportComplement.ι
   let f : A.left ⟶ Spec (X.presheaf.stalk x) :=
     (show A.left ⟶ Spec (.of (Localization.Away d)) from A.hom) ≫ a
   have H : IsPullback (pullback.fst W.hom c) f F b :=
     (IsPullback.of_hasPullback W.hom c).paste_vert
-      (D.1.isPullback_stalkAwayToSupportComplement x d hd)
+      (D.val.isPullback_stalkAwayToSupportComplement x d hd)
   let e : pullback F b ≅ A.left := (IsPullback.of_hasPullback F b).isoIsPullback _ _ H
   have he : e.hom ≫ f = pullback.snd F b :=
     IsPullback.isoIsPullback_hom_snd W.left (Spec (X.presheaf.stalk x))
@@ -128,16 +128,16 @@ theorem normalization_stalkComponent_heightOne_etale_of_componentStalks
 component need only be a monomorphism of covers. -/
 theorem boundaryUnramified_stalkComponent_normalization_heightOne_etale
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    [ConnectedSpace D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W)
-    (x : X) (d : X.presheaf.stalk x) (hd : D.1.stalkIdeal x = Ideal.span {d})
+    (x : X) (d : X.presheaf.stalk x) (hd : D.val.stalkIdeal x = Ideal.span {d})
     [ConnectedSpace (Spec (.of (Localization.Away d)))]
     (Y : FiniteEtale (Spec (.of (Localization.Away d))))
     (i : Y ⟶ (FiniteEtale.pullback
-      (D.1.stalkAwayToSupportComplement x d hd)).obj W) [Mono i]
+      (D.val.stalkAwayToSupportComplement x d hd)).obj W) [Mono i]
     (p : Ideal (X.presheaf.stalk x)) [p.IsPrime]
-    (hp : p.height = 1) (hDp : D.1.stalkIdeal x ≤ p) :
+    (hp : p.height = 1) (hDp : D.val.stalkIdeal x ≤ p) :
     Etale (pullback.snd
       ((show Y.left ⟶ Spec (.of (Localization.Away d)) from Y.hom) ≫
         Spec.map (CommRingCat.ofHom

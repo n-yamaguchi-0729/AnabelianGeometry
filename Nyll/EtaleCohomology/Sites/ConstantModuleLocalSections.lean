@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,38 +49,38 @@ private theorem copies_constant_section (A : Type u) (V : X.Etale) (a : A) :
         ((toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app (op V) a) =
       (MorphismProperty.Over.mkIdTerminal
         (show MorphismProperty Scheme.{u} from @Etale) X).from V ≫ etaleCopiesInj X A a := by
-  let hT : IsTerminal (etaleBaseObject X) := MorphismProperty.Over.mkIdTerminal
+  let hT : IsTerminal (Scheme.Etale.mk (𝟙 X)) := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
   let e : X.smallEtaleTopology.yoneda.obj (etaleCopies X A) ≅
       (constantSheaf X.smallEtaleTopology (Type u)).obj A := etaleCopiesSheafIso X A
   let η : (Functor.const X.Etaleᵒᵖ).obj A ⟶
       ((constantSheaf X.smallEtaleTopology (Type u)).obj A).obj :=
     toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)
-  let g : V ⟶ etaleBaseObject X := hT.from V
-  have hb : e.inv.hom.app (op (etaleBaseObject X))
-      (η.app (op (etaleBaseObject X)) a) = etaleCopiesInj X A a := by
+  let g : V ⟶ Scheme.Etale.mk (𝟙 X) := hT.from V
+  have hb : e.inv.hom.app (op (Scheme.Etale.mk (𝟙 X)))
+      (η.app (op (Scheme.Etale.mk (𝟙 X))) a) = etaleCopiesInj X A a := by
     have h := etaleCopiesSheafIso_inv_unit X A a
     have hunit : (constantSheafAdj X.smallEtaleTopology (Type u) hT).unit.app A =
-        η.app (op (etaleBaseObject X)) := by
+        η.app (op (Scheme.Etale.mk (𝟙 X))) := by
       change ((constantPresheafAdj (Type u) hT).comp
         (sheafificationAdjunction X.smallEtaleTopology (Type u))).unit.app A = _
       rw [Adjunction.comp_unit_app]
       rfl
-    exact (congrArg (e.inv.hom.app (op (etaleBaseObject X)))
+    exact (congrArg (e.inv.hom.app (op (Scheme.Etale.mk (𝟙 X))))
       (ConcreteCategory.congr_hom hunit a)).symm.trans h
   have hη : η.app (op V) a =
       ((constantSheaf X.smallEtaleTopology (Type u)).obj A).obj.map g.op
-        (η.app (op (etaleBaseObject X)) a) :=
+        (η.app (op (Scheme.Etale.mk (𝟙 X))) a) :=
     ConcreteCategory.congr_hom (η.naturality g.op) a
   have hn : e.inv.hom.app (op V)
       (((constantSheaf X.smallEtaleTopology (Type u)).obj A).obj.map g.op
-        (η.app (op (etaleBaseObject X)) a)) =
-      g ≫ e.inv.hom.app (op (etaleBaseObject X))
-        (η.app (op (etaleBaseObject X)) a) :=
+        (η.app (op (Scheme.Etale.mk (𝟙 X))) a)) =
+      g ≫ e.inv.hom.app (op (Scheme.Etale.mk (𝟙 X)))
+        (η.app (op (Scheme.Etale.mk (𝟙 X))) a) :=
     ConcreteCategory.congr_hom (e.inv.hom.naturality g.op)
-      (η.app (op (etaleBaseObject X)) a)
+      (η.app (op (Scheme.Etale.mk (𝟙 X))) a)
   exact (congrArg (e.inv.hom.app (op V)) hη).trans
-    (hn.trans (congrArg (fun k : etaleBaseObject X ⟶ etaleCopies X A => g ≫ k) hb))
+    (hn.trans (congrArg (fun k : Scheme.Etale.mk (𝟙 X) ⟶ etaleCopies X A => g ≫ k) hb))
 
 /-- Every original constant set-sheaf section is locally the image
 of an actual coefficient, through the original sheafification unit. -/
@@ -93,9 +93,9 @@ theorem etaleConstantSet_toSheafify_isLocallySurjective (A : Type u) :
   let e : X.smallEtaleTopology.yoneda.obj (etaleCopies X A) ≅
       (constantSheaf X.smallEtaleTopology (Type u)).obj A := etaleCopiesSheafIso X A
   let p : V ⟶ etaleCopies X A := e.inv.hom.app (op V) s
-  let hT : IsTerminal (etaleBaseObject X) := MorphismProperty.Over.mkIdTerminal
+  let hT : IsTerminal (Scheme.Etale.mk (𝟙 X)) := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
-  have hc : Sieve.ofArrows (fun _ : A => etaleBaseObject X) (etaleCopiesInj X A) ∈
+  have hc : Sieve.ofArrows (fun _ : A => Scheme.Etale.mk (𝟙 X)) (etaleCopiesInj X A) ∈
       X.smallEtaleTopology (etaleCopies X A) := by
     rw [Scheme.ofArrows_mem_smallEtaleTopology_iff]
     apply Set.ext
@@ -121,7 +121,7 @@ theorem etaleConstantSet_toSheafify_isLocallySurjective (A : Type u) :
       hT.from W ≫ etaleCopiesInj X A a := copies_constant_section X A W a
   have hfrom : hT.from W = t := hT.hom_ext _ _
   exact hconst.trans
-    ((congrArg (fun r : W ⟶ etaleBaseObject X => r ≫ etaleCopiesInj X A a) hfrom).trans
+    ((congrArg (fun r : W ⟶ Scheme.Etale.mk (𝟙 X) => r ≫ etaleCopiesInj X A a) hfrom).trans
       (ht.symm.trans hn.symm))
 
 variable (R : Type u) [CommRing R]

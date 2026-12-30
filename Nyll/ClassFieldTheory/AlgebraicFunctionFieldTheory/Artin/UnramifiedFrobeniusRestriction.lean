@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Mathlib.FieldTheory.Finiteness
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.UnramifiedFrobenius
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.DecompositionResidueRestriction
@@ -64,8 +66,8 @@ theorem unramifiedDecompositionFrobenius_restrictNormal (u : Place k M) :
   let z : Place k L := u.restrict L
   let v : Place k K := z.restrict K
   have hw : w.restrict K = v :=
-    (restrict_restrict (F := K) (E := F) u).trans
-      (restrict_restrict (F := K) (E := L) u).symm
+    (AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := F) u).trans
+      (AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u).symm
   let τ : IdeleGroup.decompositionGroup (K := F) u :=
     unramifiedDecompositionFrobenius (K := F) u hu
   let τK : IdeleGroup.decompositionGroup (K := K) u :=

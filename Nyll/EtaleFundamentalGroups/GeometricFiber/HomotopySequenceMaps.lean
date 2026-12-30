@@ -26,7 +26,7 @@ fiber comparisons and the equalities of geometric points.
 For a universally open morphism with geometrically connected fibers, the map
 to the fundamental group of a connected base is surjective. This follows
 from connectedness of actual pullbacks of connected finite étale covers.
-The flat, locally finitely presented case is retained as a corollary.
+In particular this applies to flat, locally finitely presented morphisms.
 These are the composite and surjectivity inputs to
 Stacks Project, Proposition 58.15.2 (tag 0C0J); middle exactness is separate.
 -/
@@ -89,8 +89,6 @@ theorem fundamentalGroupHom_surjective_of_universallyOpen_geometricallyConnected
     (xi : Spec (.of Ω) ⟶ X) :
     Function.Surjective (fundamentalGroupHom f xi) := by
   let : ConnectedSpace X := GeometricallyConnected.connectedSpace f f.isOpenMap
-  let : PreservesLimitsOfShape (Discrete PEmpty.{1}) (pullback f) :=
-    pullback_preservesLimitsOfShape_pempty f
   change Function.Surjective (autHomOfCompIso (pullback f) (pullbackFiberIso f xi))
   apply ((autHomOfCompIso_surjective_tfae
     (fiber (xi ≫ f)) (fiber xi) (pullback f) (pullbackFiberIso f xi)).out 3 1).mp
@@ -108,16 +106,5 @@ theorem fundamentalGroupHom_surjective_of_universallyOpen_geometricallyConnected
     change ConnectedSpace ↑(Limits.pullback W.hom f)
     exact GeometricallyConnected.connectedSpace (S := W.left) q q.isOpenMap
   exact isConnected_of_connectedSpace_left ((pullback f).obj W)
-
-/-- Flat morphisms locally of finite presentation with geometrically
-connected fibers induce surjections on fundamental groups of connected bases. -/
-theorem fundamentalGroupHom_surjective_of_flat_geometricallyConnected
-    {X S : Scheme.{u}} (f : X ⟶ S)
-    [Flat f] [LocallyOfFinitePresentation f] [GeometricallyConnected f]
-    [ConnectedSpace S]
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (xi : Spec (.of Ω) ⟶ X) :
-    Function.Surjective (fundamentalGroupHom f xi) :=
-  fundamentalGroupHom_surjective_of_universallyOpen_geometricallyConnected f xi
 
 end AlgebraicGeometry.FiniteEtale

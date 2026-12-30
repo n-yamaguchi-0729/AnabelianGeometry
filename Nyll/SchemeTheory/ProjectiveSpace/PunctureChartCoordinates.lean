@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,8 @@ public import Nyll.SchemeTheory.ProjectiveSpace.BaseChange
 
 /-! # Actual affine-chart coordinates of a projective puncture zero -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section
@@ -18,7 +20,6 @@ noncomputable section
 open CategoryTheory AlgebraicGeometry MvPolynomial
 open HomogeneousLocalization
 open AlgebraicCurves.Geometry.Projective.Proofs
-open ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
 
 namespace AlgebraicGeometry.ProjSpace
 
@@ -89,7 +90,7 @@ theorem ratio_sub_eq_isLocalizationElem (j k : Fin 2) (t : K) :
         (chartCoordinateNumerator_mem_one j k t) := by
   apply HomogeneousLocalization.val_injective (Submonoid.powers (X j : P₂))
   simp only [Away.isLocalizationElem, ratio, HomogeneousLocalization.val_sub,
-    Away.val_mk, val_algebraMap, pow_one]
+    Away.val_mk, Stacks.SymmetricAway.val_algebraMap_eq, pow_one]
   rw [← Localization.mk_one_eq_algebraMap, Localization.sub_mk]
   simp only [Submonoid.coe_one, one_mul, mul_one]
   congr 1
@@ -174,11 +175,11 @@ theorem linearForm_zero_chart_polynomial_coordinate
     (v : K × K) (j : Fin 2) (hvj : (![v.1, v.2] : Fin 2 → K) j ≠ 0)
     (x : (Proj.basicOpen 𝒜 (X j)).toScheme)
     (hlinear : punctureForm v ∈ x.val.asHomogeneousIdeal) (k : {k : Fin 2 // k ≠ j}) :
-    awayChartEquiv (S := K) 1 j (MvPolynomial.X k) -
+    Stacks.SymmetricAway.chartAlgEquiv (R := K) j (MvPolynomial.X k) -
       algebraMap K (Away 𝒜 (X j))
         ((![v.1, v.2] : Fin 2 → K) k.val / (![v.1, v.2] : Fin 2 → K) j) ∈
       (standardChartPrime j x).asIdeal := by
-  rw [awayChartEquiv_X]
+  rw [Stacks.SymmetricAway.chartAlgEquiv_apply, Stacks.SymmetricAway.toChart_X]
   exact linearForm_zero_chart_coordinate v j hvj x hlinear k.val
 
 end AlgebraicGeometry.ProjSpace

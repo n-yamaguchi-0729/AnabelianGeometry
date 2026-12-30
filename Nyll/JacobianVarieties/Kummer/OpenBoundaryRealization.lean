@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.JacobianVarieties.Kummer.OpenDivisorResidueLifting
-public import Nyll.AlgebraicCurves.Places.Degree.DegEqOneAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Places.Degree.DegNeZeroFiniteDimensionalAdjoin
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
@@ -50,7 +50,7 @@ theorem exists_openKummerUnits_of_sum_eq_zero
   have : Algebra.EssFiniteType K F := by
     let : Algebra K M.C.functionField := (AlgebraicCurve.baseToFunctionField M.toBase).toAlgebra
     let e : F ≃ₐ[K] M.C.functionField :=
-      AlgEquiv.ofRingEquiv (f := M.ffEquiv) M.ffEquiv_algebraMap
+      AlgEquiv.ofCommutes (e := M.ffEquiv) M.ffEquiv_algebraMap
     exact (Algebra.EssFiniteType.iff_of_algEquiv e).mpr
       (AlgebraicCurve.essFiniteType_functionField M.toBase)
   obtain ⟨t, ht, hfin, _⟩ :=
@@ -62,7 +62,7 @@ theorem exists_openKummerUnits_of_sum_eq_zero
   let T : ℤ := ∑ v : S, ((a v).val : ℤ)
   have hb (v : S) : b v.val = ((a v).val : ℤ) := by
     dsimp [b]
-    rw [Finsupp.finsetSum_apply]
+    rw [sum_apply]
     rw [Finset.sum_eq_single v]
     · exact Finsupp.single_eq_same
     · intro w _ hw
@@ -71,7 +71,7 @@ theorem exists_openKummerUnits_of_sum_eq_zero
       exact (hv (Finset.mem_univ v)).elim
   have hb_out (v : Place K F) (hv : v ∉ S) : b v = 0 := by
     dsimp [b]
-    rw [Finsupp.finsetSum_apply]
+    rw [sum_apply]
     apply Finset.sum_eq_zero
     intro w _
     exact Finsupp.single_eq_of_ne' (fun h => hv (h ▸ w.property))
@@ -91,12 +91,12 @@ theorem exists_openKummerUnits_of_sum_eq_zero
       apply hv
       rw [← h]
       exact v₀.property
-    rw [Finsupp.sub_apply, hb_out v hv,
+    rw [sub_apply, hb_out v hv,
       Finsupp.single_eq_of_ne' hne, sub_zero]
   have hD_res (v : S) :
       ((D : Divisor K F) v.val : ZMod (n : ℕ)) = a v := by
     change ((b - Finsupp.single v₀.val T) v.val : ZMod (n : ℕ)) = a v
-    rw [Finsupp.sub_apply, hb v, Int.cast_sub, Int.cast_natCast,
+    rw [sub_apply, hb v, Int.cast_sub, Int.cast_natCast,
       ZMod.natCast_zmod_val]
     have hsingle : ((Finsupp.single v₀.val T : Divisor K F) v.val :
         ZMod (n : ℕ)) = 0 := by

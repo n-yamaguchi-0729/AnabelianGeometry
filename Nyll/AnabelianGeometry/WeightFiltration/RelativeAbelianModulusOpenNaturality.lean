@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -102,7 +102,7 @@ theorem relativeAbelianLift_modPowers_natural_of_pointed_open
     ∀ z : π₁ᵉᵗ(x ≫ s), q (r' (t.conjAut (fundamentalGroupHom f (x ≫ s) z))) =
       q (e (r z)) := by
   intro t q
-  let b := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  let b := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
     (fundamentalGroupHom f (x ≫ s))
   have hSquare := fundamentalGroupHom_comp_conjAut_of_commuting_square s s' fₛ f hsq x y tₛ
   have hClosed' : (r'.comp b).comp (fundamentalGroupHom s x) =
@@ -142,9 +142,9 @@ theorem relativeAbelianSpecialization_modPowers_natural_of_openFamily
     (r : π₁ᵉᵗ(u ≫ b) →ₜ* A) (r' : π₁ᵉᵗ(v ≫ b') →ₜ* B)
     (hClosed : ∀ z : π₁ᵉᵗ(u), r' (fundamentalGroupHom b' v
       (ts.conjAut (fundamentalGroupHom fs u z))) = e (r (fundamentalGroupHom b u z))) :
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
-    let β := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
+    let β := (ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
       (fundamentalGroupHom a' y)
     let sp := TopologicalAbelianization.lift (r.comp α)
     let sp' := TopologicalAbelianization.lift (r'.comp β)

@@ -18,6 +18,8 @@ normalized unit constructs a section of the map from the affine unit open.
 Consequently that map is surjective.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one irrelevant_le_span_X)
+
 @[expose] public section
 
 noncomputable section
@@ -41,12 +43,12 @@ theorem iSup_basicOpen_chartElement :
     (⨆ j, PrimeSpectrum.basicOpen (chartElement b j)) = ⊤ := by
   have hc := (ProjectiveUnitOpen.projectiveι b).iSup_preimage_eq_top
     (Proj.iSup_basicOpen_eq_top 𝒜 (fun j : Fin (n + 1) => MvPolynomial.X j)
-      (ProjSpace.irrelevant_le_span_X R n))
+      (irrelevant_le_span_X R n))
   have he (j : Fin (n + 1)) :
       ProjectiveUnitOpen.projectiveι b ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) =
         PrimeSpectrum.basicOpen (chartElement b j) :=
     Proj.awayι_preimage_basicOpen 𝒜 (ProjectiveUnitOpen.norm_mem b) (Nat.succ_pos n)
-      (ProjSpace.X_mem_one R n j) one_pos
+      (X_mem_one R n j) one_pos
   simp only [he] at hc
   exact hc
 

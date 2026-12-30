@@ -1,5 +1,5 @@
-/- 
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleCohomology.Classical.FiniteGaloisSectionColimit
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleSeparated
 
 /-!
 # Faithful finite-stage sections
@@ -24,30 +25,6 @@ open CategoryTheory Limits Opposite AlgebraicGeometry
 
 namespace EtaleCohomology
 
-/-- Restriction along a surjective map in the actual small etale site is injective. -/
-theorem etaleSheaf_map_injective_of_surjective
-    (X : Scheme.{u}) (F : Sheaf X.smallEtaleTopology (Type u))
-    {V W : X.Etale} (f : V ⟶ W) (hf : Function.Surjective f.left) :
-    Function.Injective (F.obj.map f.op) := by
-  have hc : Sieve.ofArrows (fun _ : Unit => V) (fun _ => f) ∈
-      X.smallEtaleTopology W := by
-    apply (Scheme.ofArrows_mem_smallEtaleTopology_iff (fun _ : Unit => f)).mpr
-    apply Set.eq_univ_of_forall
-    intro x
-    obtain ⟨y, hy⟩ := hf x
-    exact Set.mem_iUnion.mpr ⟨(), y, hy⟩
-  have hs : Sieve.generate (Presieve.singleton f) ∈ X.smallEtaleTopology W := by
-    apply X.smallEtaleTopology.superset_covering (R := _) ?_ hc
-    intro Z g hg
-    obtain ⟨a, k, rfl⟩ :=
-      (Sieve.mem_ofArrows_iff (fun _ : Unit => V) (fun _ => f) g).mp hg
-    exact (Sieve.generate (Presieve.singleton f)).downward_closed
-      (Sieve.le_generate _ _ _ (Presieve.singleton_self _)) k
-  have hF : Presieve.IsSheafFor F.obj (Presieve.singleton f) :=
-    (Presieve.isSheafFor_iff_generate _).mpr
-      ((isSheaf_iff_isSheaf_of_type _ _).mp F.property _ hs)
-  exact Presieve.isSeparatedFor_singleton.mp hF.isSeparatedFor
-
 variable (K : Type u) [Field K]
 variable (F : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u})
 
@@ -58,7 +35,7 @@ theorem finiteGaloisSectionDiagram_map_injective
   let F₀ : Sheaf (Spec (.of K)).smallEtaleTopology (Type u) :=
     (sheafCompose (Spec (.of K)).smallEtaleTopology
       (forget AddCommGrpCat.{u})).obj F
-  apply etaleSheaf_map_injective_of_surjective (Spec (.of K)) F₀
+  apply Stacks.EtaleCohomology.injective_smallEtaleSheafMap_of_surjective F₀
     ((finiteGaloisEtaleDiagram K).map h.op)
   change Function.Surjective
     (Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h.le).toRingHom))

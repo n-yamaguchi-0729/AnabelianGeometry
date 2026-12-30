@@ -171,8 +171,9 @@ theorem completionTensorHom_injective [FiniteDimensional K L] [Algebra.IsSeparab
 extension along the actual map of ground-field completions. -/
 def completionTensorEquiv [FiniteDimensional K L] [Algebra.IsSeparable K L]
     [HenselianRing base.valuationSubring base.maximalIdeal] :
-    @AlgEquiv base.valuation.Completion (base.valuation.Completion ⊗[K] L)
-      target.valuation.Completion _ _ _ _ (completionAlgebra base target) :=
+    letI := completionAlgebra base target
+    (base.valuation.Completion ⊗[K] L) ≃ₐ[base.valuation.Completion]
+      target.valuation.Completion :=
   AlgEquiv.ofBijective (completionTensorHom base target)
     ⟨completionTensorHom_injective base target, completionTensorHom_surjective base target⟩
 

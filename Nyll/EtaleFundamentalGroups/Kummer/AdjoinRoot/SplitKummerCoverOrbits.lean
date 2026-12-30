@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ def equivariantFunctionsOrbitAlgEquiv (ρ : G →* (T ≃ₐ[R] T)) :
     rfl
   map_mul' x y := rfl
   map_add' x y := rfl
-  commutes' r := rfl
+  map_smul' _ _ := rfl
 
 @[simp] theorem equivariantFunctionsOrbitAlgEquiv_apply (ρ : G →* (T ≃ₐ[R] T))
     (x : equivariantFunctionsSubalgebra (I := I) ρ) (ω : orbitRel.Quotient G I)

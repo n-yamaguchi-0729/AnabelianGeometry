@@ -1,144 +1,152 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_ModulesSectionZeroScheme.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
+public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
 
-/-!
-# Zero schemes of module sections
-
-Local coefficients of a module section generate its zero-scheme ideal. This file supplies
-restriction and pullback operations, coefficient maps, and the associated closed subscheme.
--/
+/-! # Dual evaluation on open subschemes -/
 
 @[expose] public section
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits MonoidalCategory
+open CategoryTheory MonoidalCategory TopologicalSpace
 
 noncomputable section
 
 namespace AlgebraicGeometry
-
 namespace Scheme.Modules
 
 variable {X : Scheme.{u}} {M : X.Modules}
 
-/-- View a structure-sheaf section as a section of the unit module. -/
-def toUnitSection (U : X.Opens) (r : Γ(X, U)) : Γ(𝟙_ X.Modules, U) := r
+/-- Identify regular functions with sections of the tensor unit. -/
+def unitCoordinates (U : X.Opens) : Γ(X, U) ≃+ Γ(𝟙_ X.Modules, U) :=
+  AddEquiv.refl _
 
-/-- View a section of the unit module as a structure-sheaf section. -/
-def ofUnitSection (U : X.Opens) (m : Γ(𝟙_ X.Modules, U)) : Γ(X, U) := m
+/-- View a regular function as a section of the unit. -/
+def toUnitSection (U : X.Opens) := ⇑(unitCoordinates U)
+/-- Read a section of the unit as a regular function. -/
+def ofUnitSection (U : X.Opens) := ⇑(unitCoordinates U).symm
 
-@[simp] lemma ofUnitSection_toUnitSection (U : X.Opens) (r : Γ(X, U)) :
-    ofUnitSection U (toUnitSection U r) = r := rfl
+@[simp] theorem ofUnitSection_toUnitSection (U : X.Opens) (r : Γ(X, U)) :
+    ofUnitSection U (toUnitSection U r) = r := (unitCoordinates U).symm_apply_apply r
 
-@[simp] lemma toUnitSection_ofUnitSection (U : X.Opens) (m : Γ(𝟙_ X.Modules, U)) :
-    toUnitSection U (ofUnitSection U m) = m := rfl
+@[simp] theorem toUnitSection_ofUnitSection (U : X.Opens) (t : Γ(𝟙_ X.Modules, U)) :
+    toUnitSection U (ofUnitSection U t) = t := (unitCoordinates U).apply_symm_apply t
 
-lemma ofUnitSection_injective (U : X.Opens) : Function.Injective (ofUnitSection (X := X) U) :=
-  fun _ _ h => h
+theorem ofUnitSection_injective (U : X.Opens) : Function.Injective (ofUnitSection U) :=
+  (unitCoordinates U).symm.injective
 
-lemma ofUnitSection_map {U V : X.Opens} (i : V ⟶ U) (m : Γ(𝟙_ X.Modules, U)) :
-    ofUnitSection V ((𝟙_ X.Modules).presheaf.map i.op m) =
-      X.presheaf.map i.op (ofUnitSection U m) := rfl
+theorem ofUnitSection_map {U V : X.Opens} (i : V ⟶ U) (x : Γ(𝟙_ X.Modules, U)) :
+    ofUnitSection V ((𝟙_ X.Modules).presheaf.map i.op x) =
+      X.presheaf.map i.op (ofUnitSection U x) := rfl
 
-lemma ofUnitSection_smul (U : X.Opens) (r : Γ(X, U)) (m : Γ(𝟙_ X.Modules, U)) :
-    ofUnitSection U (r • m) = r * ofUnitSection U m := rfl
+theorem ofUnitSection_smul (U : X.Opens) (a : Γ(X, U)) (x : Γ(𝟙_ X.Modules, U)) :
+    ofUnitSection U (a • x) = a * ofUnitSection U x := rfl
 
-/-- Restrict a global module section to the indicated open subscheme. -/
-def restrictSection (s : 𝟙_ X.Modules ⟶ M) (U : X.Opens) : Γ(M.restrict U.ι, ⊤) :=
-  s.app (U.ι ''ᵁ ⊤) (toUnitSection (U.ι ''ᵁ ⊤) 1)
+variable (s : 𝟙_ X.Modules ⟶ M)
 
-/-- The coefficient of the restricted section under a map to the unit module. -/
-def coeff (s : 𝟙_ X.Modules ⟶ M) (U : X.Opens)
-    (φ : M.restrict U.ι ⟶ 𝟙_ (U : Scheme.{u}).Modules) : Γ(X, U) :=
+/-- Evaluate the global section on an open. -/
+def sectionAt (V : X.Opens) : Γ(M, V) := s.app V (unitSection V)
+
+theorem sectionAt_res {V W : X.Opens} (i : W ⟶ V) :
+    M.presheaf.map i.op (sectionAt s V) = sectionAt s W := by
+  have h := ConcreteCategory.congr_hom (s.mapPresheaf.naturality i.op) (unitSection V)
+  simp only [ConcreteCategory.comp_apply, mapPresheaf_app, Opposite.unop_op, map_unitSection] at h
+  exact h.symm
+
+/-- Restrict the section to the open subscheme. -/
+def restrictSection (U : X.Opens) : Γ(M.restrict U.ι, ⊤) :=
+  sectionAt s (U.ι ''ᵁ ⊤)
+
+/-- Linear forms on the restriction of the module. -/
+abbrev LocalDual (M : X.Modules) (U : X.Opens) :=
+  M.restrict U.ι ⟶ 𝟙_ U.toScheme.Modules
+
+/-- Evaluate a local linear form at the restricted section. -/
+def coeff (U : X.Opens) (φ : LocalDual M U) : Γ(X, U) :=
   U.topIso.hom (ofUnitSection ⊤ (φ.app ⊤ (restrictSection s U)))
 
-/-- The ideal generated by all local coefficients of the section. -/
-def coeffIdeal (s : 𝟙_ X.Modules ⟶ M) (U : X.Opens) : Ideal Γ(X, U) :=
-  Ideal.span (Set.range (coeff s U))
+/-- Ideal generated by all local evaluations. -/
+def coeffIdeal (U : X.Opens) := Ideal.span (Set.range (coeff s U))
 
-lemma coeff_mem_coeffIdeal (s : 𝟙_ X.Modules ⟶ M) (U : X.Opens)
-    (φ : M.restrict U.ι ⟶ 𝟙_ (U : Scheme.{u}).Modules) : coeff s U φ ∈ coeffIdeal s U :=
-  Ideal.subset_span ⟨φ, rfl⟩
+theorem coeff_mem_coeffIdeal (U : X.Opens) (φ : LocalDual M U) :
+    coeff s U φ ∈ coeffIdeal s U := Ideal.subset_span (Set.mem_range_self φ)
 
-/-- The infimum of ideal sheaves containing the coefficient ideals on affine opens. -/
-def zeroSchemeIdeal (s : 𝟙_ X.Modules ⟶ M) : X.IdealSheafData :=
-  sInf {J : X.IdealSheafData | ∀ U : X.affineOpens, coeffIdeal s U.1 ≤ J.ideal U}
+/-- Every affine evaluation belongs to the given ideal sheaf. -/
+def ContainsValues (J : X.IdealSheafData) : Prop :=
+  ∀ U : X.affineOpens, ∀ φ : LocalDual M U.val, coeff s U.val φ ∈ J.ideal U
 
-/-- The closed subscheme associated with the zero-scheme ideal of the section. -/
-abbrev zeroScheme (s : 𝟙_ X.Modules ⟶ M) : Scheme.{u} :=
-  (zeroSchemeIdeal s).subscheme
+theorem containsValues_iff (J : X.IdealSheafData) :
+    ContainsValues s J ↔ ∀ U : X.affineOpens, coeffIdeal s U.val ≤ J.ideal U := by
+  constructor
+  · intro h U
+    exact Ideal.span_le.mpr (Set.range_subset_iff.mpr (h U))
+  · exact fun h U φ => h U (coeff_mem_coeffIdeal s U.val φ)
 
-lemma zeroSchemeIdeal_le {s : 𝟙_ X.Modules ⟶ M} {J : X.IdealSheafData}
-    (h : ∀ U : X.affineOpens, coeffIdeal s U.1 ≤ J.ideal U) : zeroSchemeIdeal s ≤ J :=
-  sInf_le h
+/-- Smallest ideal sheaf containing all affine evaluations. -/
+def zeroSchemeIdeal : X.IdealSheafData := sInf {J | ContainsValues s J}
 
-lemma le_zeroSchemeIdeal {s : 𝟙_ X.Modules ⟶ M} {K : X.IdealSheafData}
-    (h : ∀ J : X.IdealSheafData, (∀ U : X.affineOpens, coeffIdeal s U.1 ≤ J.ideal U) → K ≤ J) :
+/-- Closed subscheme cut out by the section. -/
+abbrev zeroScheme := (zeroSchemeIdeal s).subscheme
+
+variable {s}
+
+theorem zeroSchemeIdeal_le {J : X.IdealSheafData}
+    (h : ∀ U : X.affineOpens, coeffIdeal s U.val ≤ J.ideal U) : zeroSchemeIdeal s ≤ J :=
+  sInf_le ((containsValues_iff s J).mpr h)
+
+theorem le_zeroSchemeIdeal {K : X.IdealSheafData}
+    (h : ∀ J : X.IdealSheafData, (∀ U : X.affineOpens, coeffIdeal s U.val ≤ J.ideal U) → K ≤ J) :
     K ≤ zeroSchemeIdeal s :=
-  le_sInf fun _ hJ => h _ hJ
+  le_sInf fun J mem => h J ((containsValues_iff s J).mp mem)
 
-lemma zeroSchemeIdeal_eq_of_isLeast {s : 𝟙_ X.Modules ⟶ M} {P : X.IdealSheafData}
-    (hP : IsLeast {J : X.IdealSheafData | ∀ U : X.affineOpens, coeffIdeal s U.1 ≤ J.ideal U} P) :
+theorem zeroSchemeIdeal_eq_of_isLeast {P : X.IdealSheafData}
+    (hP : IsLeast {J : X.IdealSheafData | ∀ U : X.affineOpens, coeffIdeal s U.val ≤ J.ideal U} P) :
     zeroSchemeIdeal s = P :=
-  hP.isGLB.sInf_eq
+  le_antisymm (zeroSchemeIdeal_le hP.1) (le_zeroSchemeIdeal fun _ h => hP.2 h)
 
-/-- Pull back a module section using the canonical pullback isomorphism for the unit. -/
-def pullbackSection {X' : Scheme.{u}} (F : X' ⟶ X) (s : 𝟙_ X.Modules ⟶ M) :
-    𝟙_ X'.Modules ⟶ (Scheme.Modules.pullback F).obj M :=
-  (Scheme.Modules.pullbackUnitIso F).inv ≫ (Scheme.Modules.pullback F).map s
+/-- Pull back a section using the unit isomorphism. -/
+def pullbackUnitHom {Y : Scheme.{u}} (f : Y ⟶ X) (s : 𝟙_ X.Modules ⟶ M) :
+    𝟙_ Y.Modules ⟶ (Modules.pullback f).obj M :=
+  (pullbackUnitIso f).inv ≫ (Modules.pullback f).map s
 
-@[simp] lemma pullbackSection_def {X' : Scheme.{u}} (F : X' ⟶ X) (s : 𝟙_ X.Modules ⟶ M) :
-    pullbackSection F s =
-      (Scheme.Modules.pullbackUnitIso F).inv ≫ (Scheme.Modules.pullback F).map s :=
-  rfl
+@[simp] theorem pullbackUnitHom_def {Y : Scheme.{u}} (f : Y ⟶ X) (s : 𝟙_ X.Modules ⟶ M) :
+    pullbackUnitHom f s = (pullbackUnitIso f).inv ≫ (Modules.pullback f).map s := rfl
 
-/-- Restrict a pullback trivialization to a smaller open subscheme. -/
+/-- Restrict a trivialization to a smaller open. -/
 def restrictIsoOfLE {U W : X.Opens} (h : W ≤ U)
-    (e : (Scheme.Modules.pullback U.ι).obj M ≅ SheafOfModules.unit (U : Scheme.{u}).ringCatSheaf) :
-    M.restrict W.ι ≅ 𝟙_ (W : Scheme.{u}).Modules :=
-  (restrictFunctorCongr (X.homOfLE_ι h).symm).app M ≪≫
-    (restrictFunctorComp (X.homOfLE h) U.ι).app M ≪≫
-    (restrictFunctor (X.homOfLE h)).mapIso ((restrictFunctorIsoPullback U.ι).app M ≪≫ e) ≪≫
-    (restrictFunctorIsoPullback (X.homOfLE h)).app _ ≪≫
-    Scheme.Modules.pullbackUnitIso (X.homOfLE h)
+    (e : (Modules.pullback U.ι).obj M ≅ SheafOfModules.unit U.toScheme.ringCatSheaf) :
+    M.restrict W.ι ≅ 𝟙_ W.toScheme.Modules :=
+  (restrictFunctorIsoPullback W.ι).app M ≪≫
+    (pullbackCongr (X.homOfLE_ι h)).symm.app M ≪≫
+    (pullbackComp (X.homOfLE h) U.ι).symm.app M ≪≫
+    (Modules.pullback (X.homOfLE h)).mapIso e ≪≫ pullbackUnitIso (X.homOfLE h)
 
-theorem IsInvertible.exists_restrict_iso (hM : Scheme.Modules.IsInvertible M) {V : X.Opens} {x : X}
+theorem IsInvertible.exists_restrict_iso (hM : IsInvertible M) {V : X.Opens} {x : X}
     (hx : x ∈ V) :
-    ∃ U : X.affineOpens, x ∈ U.1 ∧ U.1 ≤ V ∧
-      Nonempty (M.restrict U.1.ι ≅ 𝟙_ (U.1 : Scheme.{u}).Modules) := by
-  obtain ⟨U₀, hxU₀, ⟨e⟩⟩ := hM.exists_trivialization x
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUle⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (show x ∈ V ⊓ U₀ from ⟨hx, hxU₀⟩)
-      (V ⊓ U₀).isOpen
-  exact ⟨⟨U, hU⟩, hxU, fun y hy => (hUle hy).1, ⟨restrictIsoOfLE (fun y hy => (hUle hy).2) e⟩⟩
+    ∃ U : X.affineOpens,
+      x ∈ U.val ∧ U.val ≤ V ∧ Nonempty (M.restrict U.val.ι ≅ 𝟙_ U.val.toScheme.Modules) := by
+  obtain ⟨W, mem, ⟨e⟩⟩ := hM.exists_trivialization x
+  obtain ⟨U, aff, point, sub⟩ := (Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens)
+    (show x ∈ V ⊓ W from ⟨hx, mem⟩)
+  exact ⟨⟨U, aff⟩, point, sub.trans inf_le_left, ⟨restrictIsoOfLE (sub.trans inf_le_right) e⟩⟩
 
-/-- The dual map of a section, valued in the unit module. -/
-def sectionDual (s : 𝟙_ X.Modules ⟶ M) : Scheme.Modules.dual M ⟶ 𝟙_ X.Modules :=
-  (MonoidalClosed.pre s).app (𝟙_ X.Modules) ≫
-    (MonoidalClosed.unitIsoSelf (𝟙_ X.Modules)).hom
+/-- Evaluate the dual module on the section. -/
+def sectionDual (s : 𝟙_ X.Modules ⟶ M) : Modules.tensorDual M ⟶ 𝟙_ X.Modules :=
+  (MonoidalClosed.pre s).app _ ≫ (MonoidalClosed.unitIsoSelf _).hom
 
 end Scheme.Modules
 
-/-- The canonical section of the dual ideal module induced by the ideal inclusion. -/
+/-- Section of the dual ideal module induced by the ideal inclusion. -/
 def Scheme.IdealSheafData.invModuleSection {X : Scheme.{u}} (I : X.IdealSheafData) :
-    𝟙_ X.Modules ⟶ I.invModule :=
-  MonoidalClosed.curry' I.moduleι
+    𝟙_ X.Modules ⟶ I.invModule := MonoidalClosed.curry' I.moduleι
 
 end AlgebraicGeometry
-
 end

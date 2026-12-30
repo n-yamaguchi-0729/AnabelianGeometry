@@ -12,7 +12,7 @@ public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianTateComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.ProCGroups.Abelian.FullTateModule
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.Topology.JacobsonSpace
 
@@ -57,14 +57,14 @@ theorem exists_fullTate_equiv_of_finrank_H1_eq_one
   have : IsProper f := hpr
   have : GeometricallyConnected f := hgc
   have : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
-  have : IsIso aj.1 := hiso
-  refine ⟨A, f, G, hc, hsm, hpr, hgc, ⟨asIso aj.1⟩, ?_⟩
+  have : IsIso aj.val := hiso
+  refine ⟨A, f, G, hc, hsm, hpr, hgc, ⟨asIso aj.val⟩, ?_⟩
   intro Ω _ _ xi
   let E : FiniteEtale A ≌ FiniteEtale X :=
     MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤
-      (asIso aj.1).symm
-  have : (pullback aj.1).IsEquivalence := E.isEquivalence_functor
-  exact ⟨(fundamentalGroupEquivOfPullbackEquivalence aj.1 xi).trans
-    (G.fundamentalGroupEquivFullTateAt hc (xi ≫ aj.1))⟩
+      (asIso aj.val).symm
+  have : (pullback aj.val).IsEquivalence := E.isEquivalence_functor
+  exact ⟨(fundamentalGroupEquivOfPullbackEquivalence aj.val xi).trans
+    (G.fundamentalGroupEquivFullTateAt hc (xi ≫ aj.val))⟩
 
 end JacobianVarieties.Albanese

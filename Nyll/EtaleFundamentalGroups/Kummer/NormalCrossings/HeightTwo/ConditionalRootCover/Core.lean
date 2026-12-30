@@ -47,7 +47,7 @@ def heightTwoConditionalOtherExponent
     (t : Fin (d + 1) → A) (i : Fin (d + 1)) (r : ℕ)
     (P : Ideal A) (e : Fin d → ℕ) (σ : Equiv.Perm (Fin d)) :
     Fin d → ℕ := fun k ↦
-  if (i.succAbove (σ k)).1 < r ∧ t (i.succAbove (σ k)) ∈ P then
+  if (i.succAbove (σ k)).val < r ∧ t (i.succAbove (σ k)) ∈ P then
     e (σ k)
   else 1
 
@@ -72,7 +72,7 @@ theorem splitStrictNormalCrossings_heightTwo_conditionalRootCover_selectedDiviso
     [IsRegularRing A]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (e : Fin d → ℕ) (he : ∀ k, 0 < e k) :
@@ -95,7 +95,7 @@ theorem splitStrictNormalCrossings_heightTwo_conditionalRootCover_selectedDiviso
     let a := heightTwoConditionalOtherRadicand t i P σ
     have hall : ∀ k, n k = 1 := by
       intro k
-      rw [show n k = if (i.succAbove (σ k)).1 < r ∧
+      rw [show n k = if (i.succAbove (σ k)).val < r ∧
           t (i.succAbove (σ k)) ∈ P then e (σ k) else 1 by rfl]
       rw [ite_eq_right]
       intro hk
@@ -118,12 +118,12 @@ theorem splitStrictNormalCrossings_heightTwo_conditionalRootCover_selectedDiviso
       let a := heightTwoConditionalOtherRadicand t i P σ
       let y : Localization.AtPrime P :=
         algebraMap A (Localization.AtPrime P) (t i)
-      have hσzero : σ 0 = k₀ := by simp [σ]
+      have hσzero : σ 0 = k₀ := by simp only [Equiv.swap_apply_left, σ]
       have hindexZero : i.succAbove (σ 0) = j := by
         rw [hσzero]
         exact hk₀
       have hnZero : n 0 = e k₀ := by
-        change (if (i.succAbove (σ 0)).1 < r ∧
+        change (if (i.succAbove (σ 0)).val < r ∧
             t (i.succAbove (σ 0)) ∈ P then e (σ 0) else 1) = e k₀
         rw [hσzero, hk₀, ite_eq_left ⟨hj, htjP⟩]
       have hnZeroPos : 0 < n 0 := by
@@ -131,7 +131,7 @@ theorem splitStrictNormalCrossings_heightTwo_conditionalRootCover_selectedDiviso
         exact he k₀
       have htail : ∀ k : Fin d, n k.succ = 1 := by
         intro k
-        by_cases hk : (i.succAbove (σ k.succ)).1 < r ∧
+        by_cases hk : (i.succAbove (σ k.succ)).val < r ∧
             t (i.succAbove (σ k.succ)) ∈ P
         · exfalso
           rcases hsupport (i.succAbove (σ k.succ)) hk.1 hk.2 with hik | hjk
@@ -142,10 +142,10 @@ theorem splitStrictNormalCrossings_heightTwo_conditionalRootCover_selectedDiviso
             have hkzero : k.succ = (0 : Fin (d + 1)) :=
               σ.injective (hσk.trans hσzero.symm)
             exact Fin.succ_ne_zero k hkzero
-        · simp [n, heightTwoConditionalOtherExponent, hk]
+        · simp only [heightTwoConditionalOtherExponent, hk, ↓reduceIte, n]
       have haZero :
           a 0 = algebraMap A (Localization.AtPrime P) (t j) := by
-        simp [a, heightTwoConditionalOtherRadicand, hindexZero]
+        simp only [heightTwoConditionalOtherRadicand, hindexZero, a]
       have hpair :=
         regular_pair_localizationAtPrime_of_two_splitStrictNormalCrossingsParameters
           hNC j i hji P hP htjP htiP

@@ -9,7 +9,7 @@ module
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicPointsEquivariance
 public import Nyll.JacobianVarieties.Pic0.InjectiveConormConstantExtension
 public import Nyll.AlgebraicCurves.Models.Points.UniquePointOrdEqOrdEqZero
-public import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingle
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
 
 /-!
 # Actual Picard conorm and coefficient extension of points
@@ -69,14 +69,14 @@ theorem conorm_algPoints_of_point_formulas
       ∃ D : Divisor.degZero (K := K) (F := F),
         (D : Divisor K F) = Finsupp.single (M₀.pointEquivPlace x) 1 -
           Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-        (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk D))).1 = x.1 ≫ aj.1)
+        (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk D))).val = x.val ≫ aj.val)
     (hpoint : ∀ x s : SchemeHomOver (𝟙 (Spec (.of K'))) M.toBase,
-      s.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K K') = specMap K K' ≫ ε.1 →
+      s.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K K') = specMap K K' ≫ ε.val →
       ∃ D : Divisor.degZero (K := K') (F := F'),
         (D : Divisor K' F') = Finsupp.single (M.pointEquivPlace x) 1 -
           Finsupp.single (M.pointEquivPlace s) 1 ∧
-        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk D))).1 =
-          x.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K K') ≫ aj.1)
+        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk D))).val =
+          x.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K K') ≫ aj.val)
     (z : Pic0 K F) :
     e (conPic0 hfg hfg' hgen z) =
       RelativeGroupLaw.AlgPoints.map (Algebra.ofId K K') (e₀ z) := by
@@ -86,8 +86,8 @@ existsUnique_point_and_ord_eq_and_ord_eq_zero_of_iso_pullback_of_ffEquiv_symm_ge
   obtain ⟨s, hs, _⟩ := hgeom.1 ε
   have hlift (x₀ : SchemeHomOver (𝟙 (Spec (.of K))) M₀.toBase)
       (x : SchemeHomOver (𝟙 (Spec (.of K'))) M.toBase)
-      (hx : x.1 ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K K') =
-        specMap K K' ≫ x₀.1) :
+      (hx : x.val ≫ eC.hom ≫ pullback.fst M₀.toBase (specMap K K') =
+        specMap K K' ≫ x₀.val) :
       lift hfg hfg' hgen (M₀.pointEquivPlace x₀) = M.pointEquivPlace x :=
     (eq_lift_of_comap_eq hfg hfg' hgen (hgeom.2.1 x₀ x hx).1).symm
   let f₁ := e.toAddMonoidHom.comp (conPic0 hfg hfg' hgen)
@@ -127,6 +127,6 @@ existsUnique_point_and_ord_eq_and_ord_eq_zero_of_iso_pullback_of_ffEquiv_symm_ge
   apply Subtype.ext
   rw [RelativeGroupLaw.AlgPoints.toPoint_map_coe, hp, hp₀]
   simpa only [Category.assoc, specMap, Algebra.ofId] using
-    congrArg (fun q => q ≫ aj.1) hx
+    congrArg (fun q => q ≫ aj.val) hx
 
 end JacobianVarieties.Picard

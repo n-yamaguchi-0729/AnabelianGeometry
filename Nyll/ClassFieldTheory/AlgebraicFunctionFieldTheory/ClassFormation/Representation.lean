@@ -74,7 +74,7 @@ theorem abstractFixedClassEquiv_coe (H : ClosedSubgroup Gal(Ω/K))
     let _ : FiniteDimensional K (abstractFixedField K Ω H) :=
       abstractFixedField_finiteDimensional K Ω H hfinite
     ∀ c : Additive (IdeleClassGroup k (abstractFixedField K Ω H)),
-      (abstractFixedClassEquiv k K Ω H hfinite c).1 =
+      (abstractFixedClassEquiv k K Ω H hfinite c).val =
         Additive.ofMul (ofIntermediate (k := k) (abstractFixedField K Ω H) c.toMul) := by
   intro hFfinite c
   rfl

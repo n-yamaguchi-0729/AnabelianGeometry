@@ -11,7 +11,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.Rati
 public import Nyll.AlgebraicCurves.Places.Orders.NotMemOrdNegOrdEqOne
 public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelIsoAlgEquiv
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs

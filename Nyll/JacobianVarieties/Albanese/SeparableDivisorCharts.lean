@@ -2,18 +2,7 @@
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The finite chart cover uses the construction in
-`Exists_openCharts_relSubPicPresheaf_algEquivZeroCut_of_finiteMapData_of_isReduced.lean`.
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Upstream source (Apache 2.0):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_openCharts_relSubPicPresheaf_algEquivZeroCut_of_finiteMapData_of_isReduced.lean
-Upstream NOTICE:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
-
 
 module
 
@@ -49,11 +38,11 @@ universe u
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard AlgebraicGeometry.SmoothProperCurve
 open NeronModelInfra GoodReductionJacobian
-open JacobianVarieties.Picard.Proofs.OpenChart.AlgebraicGeometry.RelPicard.ChartOne
 
 namespace JacobianVarieties.Albanese
 
-private theorem exists_divisor_charts
+/-- Realize the specified chart sections by divisors without changing the degree or index set. -/
+theorem divisorChartsOfSections
     {K : Type u} [Field K] {C : Scheme.{u}}
     (c : C ⟶ Spec (CommRingCat.of K)) [IsProper c]
     [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
@@ -63,7 +52,7 @@ private theorem exists_divisor_charts
     (hγ : HasChartSections c γ)
     {P : RelativePic0Designation K c} [LocallyOfFiniteType P.toBase]
     (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) P) :
-    ∃ (r : ℕ), 0 < r ∧ ∃ (n : ℕ) (V : Fin n → P.P.Opens),
+    ∃ V : Fin n → P.P.Opens,
       TopologicalSpace.IsOpenCover V ∧
       ∀ i : Fin n, ∃ E : RelEffCartierDiv c r ((V i).ι ≫ P.toBase),
         Nonempty (E.twistModule c ε ≅
@@ -71,46 +60,33 @@ private theorem exists_divisor_charts
             SchemeHomOver ((V i).ι ≫ P.toBase) P.toBase)).L) := by
   classical
   have : IsIntegral C := GeometricallyIntegral.isIntegral_of_subsingleton c
-  have h𝔉 : ∀ m₀ : ℕ, ∃ F : FiniteMapData c ε, m₀ ≤ F.m := by
-    intro m₀
-    obtain ⟨F, hm, _⟩ := exists_finiteMapData_le_isUnit K c ε m₀
-    exact ⟨F, hm⟩
-  have hg := HasChartSections.forall_geometricFibre_riemannRoch_imp_eq hγ
-  have hD : ∀ i : Fin n, ∃ D : RelEffCartierDiv c (r - g) (𝟙 (Spec (CommRingCat.of K))),
-      D.I = prodKerGraph c (fun j => (γ i j).1) (fun j => (γ i j).2) := fun i =>
-    RelEffCartierDiv.exists_I_eq_prodKerGraph (fun j => (γ i j).1) (fun j => (γ i j).2)
-  choose Dγ hDγ using hD
-  have hχ : ∀ (i : Fin n) (k : Type u) [Field k] [IsAlgClosed k]
-      (x : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of K))
-      (𝒲 : (pullback (pullback.snd c (𝟙 (Spec (CommRingCat.of K)))) x).TwoAffineOpenCover),
-      (Module.finrank k (𝒲.sectionsOf (fibreAt c (𝟙 _) x)
-          (fibreModule c (𝟙 _) x (sectionTwist c ε (𝟙 _) r ⊗ (Dγ i).idealModule))).H0 : ℤ) -
-        Module.finrank k (𝒲.sectionsOf (fibreAt c (𝟙 _) x)
-          (fibreModule c (𝟙 _) x (sectionTwist c ε (𝟙 _) r ⊗ (Dγ i).idealModule))).H1 = 1 :=
-    fun i k _ _ x 𝒲 =>
-      eulerChar_fibre_sectionTwist_tensor_idealModule_eq_one
-        K c ε g (r - g) r (by omega) (Dγ i) hg k x 𝒲
-  have hVexists := fun i : Fin n =>
-    exists_opens_range_subset_iff_forall_subsingleton_H1_fibre K c ε h𝔉 P.toBase
-      (Mγ K c ε r (Dγ i) P.toBase h.poincare)
-      (isInvertible_Mγ K c ε r (Dγ i) P.toBase h.poincare)
-  choose V hV using hVexists
-  refine ⟨r, by omega, n, V, ?_, ?_⟩
-  · apply TopologicalSpace.IsOpenCover.mk
-    rw [eq_top_iff]
-    intro p _
-    obtain ⟨i, hi⟩ := exists_chart_subsingleton_H1_fibre
-      K c ε n g r hgr hg γ hγ Dγ hDγ hχ P.toBase h.poincare h.poincare_mem
-      (P.P.residueField p) (P.P.fromSpecResidueField p)
-    have hmem := (hV i (P.P.residueField p) (P.P.fromSpecResidueField p)).mpr hi
-    have hp : p ∈ V i := hmem ⟨IsLocalRing.closedPoint (P.P.residueField p),
-      P.P.fromSpecResidueField_apply p _⟩
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨i, hp⟩
-  · intro i
-    obtain ⟨E, _, _, he⟩ := exists_relEffCartierDiv_twistModule_iso_of_subsingleton_H1
-      K c ε h𝔉 g (r - g) r (by omega) (Dγ i) (hχ i) P.toBase h.poincare
-      h.poincare_mem (V i) (fun k _ s hs => (hV i k s).mp hs)
-    exact ⟨E, he⟩
+  have maps (m : ℕ) : ∃ F : FiniteMapData c ε, m ≤ F.m := by
+    obtain ⟨F, bound, _⟩ := exists_finiteMapData_le_isUnit K c ε m
+    exact ⟨F, bound⟩
+  have genus := HasChartSections.forall_geometricFibre_riemannRoch_imp_eq hγ
+  have degree : g + (r - g) = r := by omega
+  choose D graphs using fun i : Fin n =>
+    RelEffCartierDiv.exists_I_eq_prodKerGraph (f := c) (g := 𝟙 _)
+      (fun j => (γ i j).val) (fun j => (γ i j).property)
+  have euler := fun i : Fin n =>
+    eulerChar_fibre_sectionTwist_tensor_idealModule_eq_one K c ε g (r - g) r degree (D i) genus
+  choose opens criterion using fun i : Fin n =>
+    exists_opens_range_subset_iff_forall_subsingleton_H1_fibre K c ε maps P.toBase
+      (h.poincare.L ⊗ chartFactor ε r (D i) P.toBase)
+      (h.poincare.isInvertible.tensor (chartFactor_line ε r (D i) P.toBase))
+  have solution (i : Fin n) := exists_relEffCartierDiv_twistModule_iso_of_subsingleton_H1
+    K c ε maps g (r - g) r degree (D i) (euler i) P.toBase h.poincare h.poincare_mem
+    (opens i) (fun k _ point lands => (criterion i k point).mp lands)
+  refine ⟨opens, TopologicalSpace.IsOpenCover.mk ?_, fun i => ?_⟩
+  · apply top_le_iff.mp
+    intro x _
+    obtain ⟨i, zero⟩ := exists_chart_subsingleton_H1_fibre K c ε n g r hgr genus γ hγ D graphs
+      euler P.toBase h.poincare h.poincare_mem (P.P.residueField x) (P.P.fromSpecResidueField x)
+    have inside := (criterion i _ (P.P.fromSpecResidueField x)).mpr zero
+    erw [Scheme.range_fromSpecResidueField, Set.singleton_subset_iff] at inside
+    exact (le_iSup opens i) inside
+  · obtain ⟨E, _, _, same⟩ := solution i
+    exact ⟨E, same⟩
 
 /-- Over a finite separable field extension, the Picard scheme has a finite
 open cover whose Poincare bundle is represented by actual effective divisors
@@ -139,7 +115,8 @@ theorem exists_finite_separable_divisor_charts
     exists_finite_separable_hasChartSections_of_field K c ε
   refine ⟨L, hL, hKL, hfin, hsep, ?_⟩
   intro P _ h
-  exact exists_divisor_charts (SmoothProperCurve.baseChange K c L)
+  obtain ⟨V, covers, divisors⟩ := divisorChartsOfSections (SmoothProperCurve.baseChange K c L)
     (sectionBaseChange L ε) n g r hgr γ hγ h
+  exact ⟨r, by omega, n, V, covers, divisors⟩
 
 end JacobianVarieties.Albanese

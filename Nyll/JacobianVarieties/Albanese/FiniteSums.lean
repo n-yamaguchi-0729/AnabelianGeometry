@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -129,7 +128,7 @@ theorem finiteSumMap_evaluate (G : RelativeGroupLaw K b) {C T : Scheme.{u}}
     (c : C ⟶ Spec (CommRingCat.of K)) (q : SchemeHomOver c b) {n : ℕ}
     (t : T ⟶ Spec (CommRingCat.of K)) (xs : Fin n → SchemeHomOver t c) :
     GoodReductionJacobian.schemeHomOverComp
-        (WidePullback.lift t (fun i => (xs i).1) (fun i => (xs i).2))
+        (WidePullback.lift t (fun i => (xs i).val) (fun i => (xs i).property))
         (WidePullback.lift_base _ _ _ _) (G.finiteSumMap c q n) =
       G.sumList t (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q) := by
   rw [finiteSumMap, sumList_natural, List.map_ofFn]
@@ -137,8 +136,8 @@ theorem finiteSumMap_evaluate (G : RelativeGroupLaw K b) {C T : Scheme.{u}}
   apply congrArg List.ofFn
   funext i
   apply Subtype.ext
-  change WidePullback.lift t (fun j => (xs j).1) (fun j => (xs j).2) ≫
-    (finFibrePow.proj c n i ≫ q.1) = (xs i).1 ≫ q.1
+  change WidePullback.lift t (fun j => (xs j).val) (fun j => (xs j).property) ≫
+    (finFibrePow.proj c n i ≫ q.val) = (xs i).val ≫ q.val
   exact WidePullback.lift_π_assoc _ _ _ _ _ _
 
 /-- Commutativity makes finite sums invariant under permutations, including
@@ -170,8 +169,8 @@ theorem finiteSumMap_permute_of_commutative (G : RelativeGroupLaw K b)
     (hc : G.IsCommutative) {C : Scheme.{u}}
     (c : C ⟶ Spec (CommRingCat.of K)) (q : SchemeHomOver c b) {n : ℕ}
     (σ : Equiv.Perm (Fin n)) :
-    (finFibrePow.permAct c n σ).asIso.hom ≫ (G.finiteSumMap c q n).1 =
-      (G.finiteSumMap c q n).1 := by
+    (finFibrePow.permAct c n σ).asIso.hom ≫ (G.finiteSumMap c q n).val =
+      (G.finiteSumMap c q n).val := by
   have h := G.sumList_natural (finFibrePow.toBase c n) (finFibrePow.toBase c n)
     (finFibrePow.permAct c n σ).asIso.hom (finFibrePow.permAct_hom_toBase c n σ)
     (List.ofFn fun i : Fin n => NeronModelInfra.schemeHomOverComp
@@ -185,7 +184,7 @@ theorem finiteSumMap_permute_of_commutative (G : RelativeGroupLaw K b)
         NeronModelInfra.schemeHomOverComp
           ⟨finFibrePow.proj c n (σ⁻¹ i), finFibrePow.proj_comp c n (σ⁻¹ i)⟩ q := by
     apply Subtype.ext
-    change (finFibrePow.permAct c n σ).asIso.hom ≫ (finFibrePow.proj c n i ≫ q.1) = _
+    change (finFibrePow.permAct c n σ).asIso.hom ≫ (finFibrePow.proj c n i ≫ q.val) = _
     rw [← Category.assoc, finFibrePow.permAct_hom, finFibrePow.permHom_proj]
     rfl
   have hcongr := congrArg
@@ -217,8 +216,8 @@ theorem sumFamily_perm (G : RelativeGroupLaw K b)
 theorem finiteSumMap_permute (G : RelativeGroupLaw K b) {C : Scheme.{u}}
     (c : C ⟶ Spec (CommRingCat.of K)) (q : SchemeHomOver c b) {n : ℕ}
     (σ : Equiv.Perm (Fin n)) :
-    (finFibrePow.permAct c n σ).asIso.hom ≫ (G.finiteSumMap c q n).1 =
-      (G.finiteSumMap c q n).1 :=
+    (finFibrePow.permAct c n σ).asIso.hom ≫ (G.finiteSumMap c q n).val =
+      (G.finiteSumMap c q n).val :=
   G.finiteSumMap_permute_of_commutative
     (fun t x y => G.mul_comm_of_isProper_of_geometricallyIntegral t x y) c q σ
 

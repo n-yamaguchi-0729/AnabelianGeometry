@@ -7,6 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.CorrectedConstantCoverMixed
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.EtalePrimeToTameMixed
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.GenericEtaleMixedFirstSquare
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.GenericEtaleMixedTransport
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.GeometricMixedAbelianization
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.MarkedAbelianSymmetry
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.MarkedFirstChartTransport
@@ -29,3 +32,4 @@ public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoP
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoPrimeSetBaseArithmeticPrimary
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.ArithmeticPrimaryKernelAction
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoPrimeSetConstantRestriction
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoPrimeSetSurjective

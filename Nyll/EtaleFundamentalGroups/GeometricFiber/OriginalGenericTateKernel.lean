@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -18,6 +18,8 @@ open AlgebraicGeometry AlgebraicGeometry.FiniteEtale CategoryTheory
 open GoodReductionJacobian ProCGroups
 
 namespace GoodReductionJacobian.RelativeGroupLaw.UnitMultiplication
+
+attribute [local instance] instIsProperBaseChangeStrAlgebraMap instSmoothBaseChangeStrAlgebraMap
 
 variable {R Ω : Type} [CommRing R] [Field Ω] [CharZero Ω] [Algebra R Ω] [IsSepClosed Ω]
   {J : Scheme} {f : J ⟶ Spec (.of R)} [IsProper f] [Smooth f]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.FunctionField.MinimalPencils
 public import Nyll.AnabelianGeometry.FunctionField.SimultaneousRiemannRoch
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Duality.CanonicalDivisorGenusRiemannRoch
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Nyll.AlgebraicCurves.Places.Evaluation.RationalPlaceValues
 public import Nyll.AlgebraicCurves.Models.Construction.BasicPerfectField
 public import Nyll.AlgebraicCurves.Models.Points.InfinitePlace
@@ -46,7 +46,7 @@ private theorem infinite_places : Infinite (Place K F) := by
 omit [IsCurveOver K F] [IsAlgClosed K] [Algebra.EssFiniteType K F] in
 private theorem effective_point (P : Place K F) : 0 ≤ (Finsupp.single P 1 : Divisor K F) := by
   intro Q
-  rw [Finsupp.zero_apply]
+  rw [zero_apply]
   by_cases hQP : Q = P
   · subst Q
     rw [Finsupp.single_eq_same]
@@ -98,7 +98,7 @@ theorem exists_three_point_auxiliary_divisor
       Nat.cast_one, Finset.sum_const, nsmul_eq_mul, mul_one, hTcard]
   have hDpoint (P : Place K F) (hP : P ∈ ({P₀, P₁} : Finset (Place K F))) : D P = 0 := by
     change (∑ Q ∈ T, Finsupp.single Q 1) P = 0
-    rw [Finsupp.finsetSum_apply]
+    rw [sum_apply]
     apply Finset.sum_eq_zero
     intro Q hQ
     apply Finsupp.single_eq_of_ne

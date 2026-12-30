@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -88,7 +88,7 @@ theorem namedSquare_chosen_label_inertia_projection
         W.left.functionField :=
         finiteEtaleFunctionFieldAlgebra W
       ∀ z : RatFunc κ,
-        J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange
+        J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ t (ratFuncPairSquareHom eκ z)) =
           algebraMap (originalFieldGeometricScheme k κ s).functionField W.left.functionField
             (rationalConfigurationGeometricFunctionFieldEquiv k κ s z)) :

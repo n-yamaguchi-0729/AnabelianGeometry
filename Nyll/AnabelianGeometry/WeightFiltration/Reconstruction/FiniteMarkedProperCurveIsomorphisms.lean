@@ -1,11 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusIso
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusOriginalBase
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.AffineMarkedPoleComplement
 public import Nyll.AlgebraicCurves.Cohomology.ModulesInvertibleFiniteSections
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.MarkedPoleBasisGeneration
@@ -47,7 +49,7 @@ private theorem remainingMark_lies_in_poleComplement
 
 /-- There are only finitely many actual coefficient-linear isomorphisms of
 these split marked proper geometric curves preserving all the given marks. -/
-theorem finite_markedProperCurveIso
+theorem finite_markedProperCurveIso_of_hyperbolic
     {K M : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Fintype M]
     {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (c : X ⟶ Spec (.of K)) (d : Y ⟶ Spec (.of K)) [IsProper c] [IsProper d]
@@ -57,9 +59,16 @@ theorem finite_markedProperCurveIso
     (hs : ∀ i, s i ≫ c = 𝟙 _) (ht : ∀ i, t i ≫ d = 𝟙 _)
     (hDistinctS : Function.Injective (fun i => s i (IsLocalRing.closedPoint K)))
     (hDistinctT : Function.Injective (fun i => t i (IsLocalRing.closedPoint K)))
-    (m : M) (hCard : 3 ≤ Fintype.card M)
+    (m : M)
+    (hHyper : 2 < 2 * SmoothProperCurve.geometricGenus K c + Fintype.card M)
     [Nonempty (s m).ker.supportComplement] [Nonempty (t m).ker.supportComplement] :
     Finite {E : Y ≅ X // E.hom ≫ c = d ∧ ∀ i, t i ≫ E.hom = s i} := by
+  by_cases h : ∃ E : Y ≅ X, E.hom ≫ c = d
+  case neg =>
+    have : IsEmpty {E : Y ≅ X // E.hom ≫ c = d ∧ ∀ i, t i ≫ E.hom = s i} :=
+      ⟨fun a => h ⟨a.val, a.property.1⟩⟩
+    infer_instance
+  obtain ⟨E₀, hE₀⟩ := h
   let SX := (s m).ker.supportComplement
   let TY := (t m).ker.supportComplement
   have hSX : IsAffineOpen SX := by
@@ -119,6 +128,11 @@ theorem finite_markedProperCurveIso
   let q (i : {j // j ≠ m}) := affineMarkedSectionEvaluation d (t i.val) (ht i.val) V (inV i)
   have hLargeX : 2 * genusFF K X.functionField ≤ n := by dsimp only [n]; omega
   have hLargeY : 2 * genusFF K Y.functionField ≤ n := by dsimp only [n]; omega
+  have hgX : SmoothProperCurve.geometricGenus K c = genusFF K X.functionField :=
+    SmoothProperCurve.geometricGenus_eq_nativeFunctionField K c
+  have hgY : SmoothProperCurve.geometricGenus K c = genusFF K Y.functionField :=
+    (SmoothProperCurve.geometricGenus_eq_of_iso K d c E₀ hE₀).symm.trans
+      (SmoothProperCurve.geometricGenus_eq_nativeFunctionField K d)
   have hStableX : 0 < (Fintype.card M : ℤ) + 2 * (genusFF K X.functionField : ℤ) - 2 := by omega
   have hStableY : 0 < (Fintype.card M : ℤ) + 2 * (genusFF K Y.functionField : ℤ) - 2 := by omega
   have hDX := derivation_eq_zero_of_actual_markedPoleBasis c s hs hDistinctS m n hn
@@ -152,5 +166,23 @@ theorem finite_markedProperCurveIso
   apply ext_of_isDominant_of_isSeparated c (F.property.1.trans G.property.1.symm) hV.fromSpec
   rw [← hU.SpecMap_appLE_fromSpec F.val.hom hV (hChart F).ge,
     ← hU.SpecMap_appLE_fromSpec G.val.hom hV (hChart G).ge, hMaps]
+
+/-- There are only finitely many actual coefficient-linear isomorphisms of
+these split marked proper geometric curves preserving all the given marks. -/
+theorem finite_markedProperCurveIso
+    {K M : Type u} [Field K] [IsAlgClosed K] [CharZero K] [Fintype M]
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    (c : X ⟶ Spec (.of K)) (d : Y ⟶ Spec (.of K)) [IsProper c] [IsProper d]
+    [SmoothOfRelativeDimension 1 c] [SmoothOfRelativeDimension 1 d]
+    [GeometricallyIntegral c] [GeometricallyIntegral d]
+    (s : M → (Spec (.of K) ⟶ X)) (t : M → (Spec (.of K) ⟶ Y))
+    (hs : ∀ i, s i ≫ c = 𝟙 _) (ht : ∀ i, t i ≫ d = 𝟙 _)
+    (hDistinctS : Function.Injective (fun i => s i (IsLocalRing.closedPoint K)))
+    (hDistinctT : Function.Injective (fun i => t i (IsLocalRing.closedPoint K)))
+    (m : M) (hCard : 3 ≤ Fintype.card M)
+    [Nonempty (s m).ker.supportComplement] [Nonempty (t m).ker.supportComplement] :
+    Finite {E : Y ≅ X // E.hom ≫ c = d ∧ ∀ i, t i ≫ E.hom = s i} := by
+  exact finite_markedProperCurveIso_of_hyperbolic c d s t hs ht hDistinctS hDistinctT m
+    (by omega)
 
 end AnabelianGeometry.WeightFiltration

@@ -6,11 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Purity.ArtinianSocleFiniteLength
+import StacksFrontier.RingTheory.Dualizing.ResidueFieldHull.ChainConditions
 public import Nyll.EtaleFundamentalGroups.Purity.CompleteLocalResidueFieldHullArtinian
 public import Nyll.EtaleFundamentalGroups.Purity.EssentialModuleExtension
-public import Nyll.EtaleFundamentalGroups.Purity.FiniteLengthInjectiveEmbedding
-public import Nyll.EtaleFundamentalGroups.Purity.MaximalIdealPowerTorsionSocle
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.Submodule.Ker
@@ -25,12 +23,9 @@ public import Mathlib.RingTheory.FiniteLength
 /-!
 # Finite duals of Artinian power-torsion modules
 
-The finite-length socle of an Artinian maximal-ideal-power torsion module
-embeds in a finite product of residue-field hulls.  Injectivity extends
-this embedding to the module, and essentialness keeps it injective.
-The coordinate maps generate its dual: extend an arbitrary dual map to
-the finite product and use the scalar description of each endomorphism
-of the hull.  Completeness enters only through this scalar description.
+Stacks 08Z8 embeds the Artinian module into a finite product of hulls.
+Extend a functional across this embedding and write its restrictions
+to the summands as scalars using the completed endomorphism algebra.
 -/
 
 @[expose] public section
@@ -47,32 +42,21 @@ variable [IsAdicComplete (maximalIdeal R) R]
 variable [AddCommGroup E] [Module R E] [Module.Injective R E]
 
 /-- The dual into a residue-field injective hull of an Artinian module
-whose elements are killed by maximal-ideal powers is finitely generated
+is finitely generated
 over the complete Noetherian local ring. -/
 theorem finite_linearMap_to_completeLocal_residueFieldHull_of_artinian
     (i : (R ⧸ maximalIdeal R) →ₗ[R] E) (hi : Function.Injective i)
     (hess : IsEssentialSubmodule (LinearMap.range i))
-    {A : Type v} [AddCommGroup A] [Module R A] [IsArtinian R A]
-    (hA : ∀ z : A, ∃ n : ℕ, ∀ a ∈ maximalIdeal R ^ n, a • z = 0) :
+    {A : Type v} [AddCommGroup A] [Module R A] [IsArtinian R A] :
     Module.Finite R (A →ₗ[R] E) := by
   classical
-  let N : Submodule R A := Submodule.torsionBySet R A (maximalIdeal R)
-  have hN : IsEssentialSubmodule N :=
-    isEssentialSubmodule_torsionBySet_maximalIdeal_of_power_torsion hA
-  have hlength : IsFiniteLength R N :=
-    isFiniteLength_torsionBySet_maximalIdeal_of_artinian A
-  obtain ⟨n, j, hj⟩ := exists_injective_linearMap_pi_of_finiteLength i hi hess hlength
-  obtain ⟨f, hf⟩ := Module.Injective.extension_property
-    R (Fin n → E) N A N.subtype N.subtype_injective j
-  have hdisjoint : Disjoint N (LinearMap.ker f) := by
-    apply Submodule.disjoint_def.mpr
-    intro z hzN hzf
-    have hjz : j ⟨z, hzN⟩ = 0 := by
-      rw [← hf]
-      exact hzf
-    have hz : (⟨z, hzN⟩ : N) = 0 := hj (hjz.trans j.map_zero.symm)
-    exact congrArg Subtype.val hz
-  have hfinj : Function.Injective f := LinearMap.ker_eq_bot.mp (hN _ hdisjoint)
+  have hiMono : CategoryTheory.Mono (ModuleCat.ofHom i) :=
+    (ModuleCat.mono_iff_injective _).mpr hi
+  obtain ⟨n, _, f, _, hfinj, _⟩ :=
+    (@Dualizing.powerTorsion_and_finiteSocle_iff_exists_finite_copresentation
+      R _ _ _ A _ _ E _ _ i hiMono
+      (hull_of_essential_range i hess)).mp
+        ((Dualizing.isArtinian_iff_powerTorsion_and_finiteSocle R A).mp inferInstance)
   let generators : Fin n → (A →ₗ[R] E) :=
     fun k => (LinearMap.proj k).comp f
   have hspan : Submodule.span R (Set.range generators) = ⊤ := by
@@ -84,10 +68,7 @@ theorem finite_linearMap_to_completeLocal_residueFieldHull_of_artinian
         (g'.comp (LinearMap.single R (fun _ : Fin n => E) k)) z = r • z :=
       exists_smul_eq_of_completeLocal_residueFieldHull i hi hess
         (g'.comp (LinearMap.single R (fun _ : Fin n => E) k))
-    let r : Fin n → R := fun k => Classical.choose (hscalar k)
-    have hr (k : Fin n) (z : E) :
-        (g'.comp (LinearMap.single R (fun _ : Fin n => E) k)) z = r k • z :=
-      Classical.choose_spec (hscalar k) z
+    obtain ⟨r, hr⟩ := Classical.axiomOfChoice hscalar
     have hgsum : g = ∑ k : Fin n, r k • generators k := by
       ext z
       rw [LinearMap.sum_apply]

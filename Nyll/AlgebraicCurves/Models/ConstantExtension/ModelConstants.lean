@@ -69,9 +69,9 @@ theorem constantsAreBase_of_constantModel : ConstantsAreBase k F₀ := by
       apply mem_lSpace_iff_ord.mpr
       right
       intro w
-      rw [Finsupp.zero_apply, neg_zero, Place.ord_restrictConstants (K := k) w x]
+      rw [zero_apply, neg_zero, Place.ord_restrictConstants (K := k) w x]
       exact mul_nonneg (Int.natCast_nonneg _) (by
-        simpa only [Finsupp.zero_apply, neg_zero] using hxord (Place.restrictConstants F₀ w))
+        simpa only [zero_apply, neg_zero] using hxord (Place.restrictConstants F₀ w))
     rw [hΩ] at hgeom
     obtain ⟨a, ha⟩ := hgeom
     change algebraMap Ω F a = algebraMap F₀ F x at ha

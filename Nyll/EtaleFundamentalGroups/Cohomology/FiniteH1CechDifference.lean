@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,6 +42,8 @@ open EtaleCohomology Opposite
 open scoped FintypeCatDiscrete
 
 namespace EtaleFundamentalGroups.Cohomology
+
+attribute [local instance] smallEtaleHasExt
 
 variable {X : Scheme.{u}} [ConnectedSpace X] (A : AddCommGrpCat.{u}) [Finite A]
   {E Q : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}}
@@ -141,9 +143,9 @@ theorem extensionFiberSectionDifference_eq_h1Character
       g • (FiniteEtale.fiber ξ).map m₀ w) :
     let : TopologicalSpace (Multiplicative A) := ⊥
     extensionFiberSectionDifference (ShortComplex.mk i p hip) (integerUnitSection X) hs
-        (op ((finiteEtaleToEtale X).obj W))
-        (f.hom.app _ ((finiteEtaleToEtale X).map m₀))
-        (f.hom.app _ ((finiteEtaleToEtale X).map m₁)) =
+        (op ((finiteEtaleInclusion X).obj W))
+        (f.hom.app _ ((finiteEtaleInclusion X).map m₀))
+        (f.hom.app _ ((finiteEtaleInclusion X).map m₁)) =
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app _
         (h1Character A ξ hs.extClass g).toAdd := by
   intro coefficientTopology
@@ -155,15 +157,15 @@ theorem extensionFiberSectionDifference_eq_h1Character
   have hv := congrArg
     (fun k : (finiteEtaleSheaf X).obj W ⟶
       extensionFiber (ShortComplex.mk i p hip) (integerUnitSection X) =>
-      (k.hom.app (op ((finiteEtaleToEtale X).obj W)) (𝟙 _)).val) hm
+      (k.hom.app (op ((finiteEtaleInclusion X).obj W)) (𝟙 _)).val) hm
   have hv' := hv.symm
-  change i.hom.app (op ((finiteEtaleToEtale X).obj W))
+  change i.hom.app (op ((finiteEtaleInclusion X).obj W))
       ((toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app _
         (extensionMonodromyCharacter A i p hip hs (integerUnitSection X) ξ g).toAdd) +
-      (show E.obj.obj (op ((finiteEtaleToEtale X).obj W)) from
-        (f.hom.app _ (𝟙 _ ≫ (finiteEtaleToEtale X).map m₀)).val) =
-    (show E.obj.obj (op ((finiteEtaleToEtale X).obj W)) from
-      (f.hom.app _ (𝟙 _ ≫ (finiteEtaleToEtale X).map m₁)).val) at hv'
+      (show E.obj.obj (op ((finiteEtaleInclusion X).obj W)) from
+        (f.hom.app _ (𝟙 _ ≫ (finiteEtaleInclusion X).map m₀)).val) =
+    (show E.obj.obj (op ((finiteEtaleInclusion X).obj W)) from
+      (f.hom.app _ (𝟙 _ ≫ (finiteEtaleInclusion X).map m₁)).val) at hv'
   simpa only [Category.id_comp] using hv'
 
 end EtaleFundamentalGroups.Cohomology

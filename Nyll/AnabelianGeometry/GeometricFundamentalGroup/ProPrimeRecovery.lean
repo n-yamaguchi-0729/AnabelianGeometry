@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,6 @@ public import Nyll.ProCGroups.ProC.MaximalQuotients.UniversalProperty
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenus
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
 public import Mathlib.AlgebraicGeometry.Noetherian

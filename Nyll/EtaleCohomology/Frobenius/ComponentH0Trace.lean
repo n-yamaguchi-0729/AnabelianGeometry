@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -65,16 +65,16 @@ theorem finiteFieldFrobeniusRationalH0_trace_eq_geometricComponentCard (m : ℕ)
     LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 0)
         ((finiteFieldFrobeniusRationalEllAdicCohomology k Ω X ℓ 0) ^ m) =
       (Nat.card {Z : irreducibleComponents Y //
-        ((End.of (Scheme.constantBaseChangeFrobenius k Ω X)) ^ m).asHom '' Z.1 = Z.1} :
+        ((End.of (Scheme.constantBaseChangeFrobenius k Ω X)) ^ m).asHom '' Z.val = Z.val} :
           ℚ_[ℓ]) := by
   rw [finiteFieldFrobeniusRationalH0_trace_eq_componentCard k Ω X ℓ hdom m]
   let e := inverseArithmeticFrobeniusPowerIso k Ω X m
   let v := ((End.of (Scheme.constantBaseChangeFrobenius k Ω X)) ^ m).asHom
   have himage (Z : irreducibleComponents Y) :
-      v '' Z.1 = (Scheme.irreducibleComponentsIsoEquiv e Z).1 :=
+      v '' Z.val = (Scheme.irreducibleComponentsIsoEquiv e Z).val :=
     Scheme.constantBaseChangeFrobenius_pow_component_image k Ω X m Z
   let E : {Z : irreducibleComponents Y // Scheme.irreducibleComponentsIsoEquiv e Z = Z} ≃
-      {Z : irreducibleComponents Y // v '' Z.1 = Z.1} :=
+      {Z : irreducibleComponents Y // v '' Z.val = Z.val} :=
     { toFun := fun Z => ⟨Z.val, (himage Z.val).trans (congrArg Subtype.val Z.property)⟩
       invFun := fun Z => ⟨Z.val, Subtype.ext ((himage Z.val).symm.trans Z.property)⟩
       left_inv := fun _ => rfl

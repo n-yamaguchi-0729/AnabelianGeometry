@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,9 +10,9 @@ public import Nyll.EtaleCohomology.Classical.GenericUnitCohomology
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteKummerCupCover
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.AlgebraicGeometry.Sites.Small
 public import Mathlib.CategoryTheory.Galois.Decomposition
@@ -32,6 +32,8 @@ map need not cover every connected component of the common cover.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits TopologicalSpace
 open CategoryTheory.PreGaloisCategory
@@ -68,8 +70,8 @@ theorem finiteKummerCupCommonCover_exists_galois_refinement :
     simpa only [Set.iUnion_const] using
       (Scheme.ofArrows_mem_smallEtaleTopology_iff (fun _ : PUnit.{u + 1} => f)).mp hcover)
   obtain ⟨v, _⟩ := hfs ((hT.from (Scheme.Etale.mk (𝟙 X))).left (genericPoint X))
-  have : IsFinite V.hom := finiteKummerCupCommonCover_finite c ℓ hℓ n d b hb hT
-  have : IsFiniteEtale V.hom := IsFiniteEtale.mk
+  have : IsFiniteEtale V.hom := IsFiniteEtale.of_stacks
+    ⟨finiteKummerCupCommonCover_finite c ℓ hℓ n d b hb hT, inferInstance⟩
   let V' : FiniteEtale X := FiniteEtale.mk V.hom
   have : Nonempty V'.left := by
     change Nonempty V.left

@@ -7,6 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.CategoryTheory.Galois.Action
+import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberFunctorExactness
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FunctorsHomomorphisms.Comparison
 
 /-!
 # Connected objects and transitive fiber actions
@@ -35,24 +37,8 @@ theorem FiberFunctor.isConnected_of_isPretransitive
     (X : C) [Nonempty (F.obj X)]
     [MulAction.IsPretransitive (Aut F) (F.obj X)] :
     IsConnected X := by
-  have : IsConnected ((functorToAction F).obj X) :=
-    FintypeCat.Action.isConnected_of_transitive (Aut F) (F.obj X)
-  refine ⟨(not_initial_iff_fiber_nonempty F X).mpr inferInstance, ?_⟩
-  intro Y i _ hY
-  have hY_nonempty : Nonempty (F.obj Y) :=
-    (not_initial_iff_fiber_nonempty F Y).mp hY
-  have hY_action_not_initial :
-      IsInitial ((functorToAction F).obj Y) → False :=
-    (not_initial_iff_fiber_nonempty
-      (Action.forget FintypeCat (Aut F))
-      ((functorToAction F).obj Y)).mpr hY_nonempty
-  have : Mono ((functorToAction F).map i) :=
-    map_mono (functorToAction F) i
-  have : IsIso ((functorToAction F).map i) :=
-    IsConnected.noTrivialComponent
-      ((functorToAction F).obj Y)
-      ((functorToAction F).map i)
-      hY_action_not_initial
-  exact isIso_of_reflects_iso i (functorToAction F)
+  have : CategoryTheory.IsGaloisCategory (setValuedFiberFunctor F) :=
+    FiberFunctor.isGaloisCategory_incl F
+  exact CategoryTheory.isConnected_of_fiber_pretransitive F X
 
 end CategoryTheory.PreGaloisCategory

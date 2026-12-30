@@ -1,11 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import Mathlib.SetTheory.Cardinal.NatCard
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.RationalPointsDegreeOne
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.MarkedFirstCoverPointExistence
 
 /-! # Rational points on marked finite étale covers of proper curves -/
@@ -21,8 +23,54 @@ open AlgebraicGeometry.FiniteEtale AlgebraicCurve EtaleFundamentalGroups
 open EtaleFundamentalGroups.Tame ProCGroups ProCGroups.Abelian
 open ProCGroups.Abelian.MixedAbelianProSigma
 open AnabelianGeometry.FiniteField EtaleCohomology.Classical NeronModelInfra
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology)
 
 namespace AnabelianGeometry.FiniteField
+
+private theorem geometricallyConnected_of_smooth_cover {k κ : Type u} [Field k] [Field κ]
+    [Algebra k κ] [IsAlgClosed κ] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
+    [SmoothOfRelativeDimension 1 f]
+    (hc : ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) f)) :
+    GeometricallyConnected f := by
+  have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
+  have : Nonempty ↑(Limits.pullback (Spec.algebraMap k κ) f) := hc.toNonempty
+  have : IsIntegral (Limits.pullback (Spec.algebraMap k κ) f) :=
+    isIntegral_of_smooth_of_preconnectedSpace (Limits.pullback.fst (Spec.algebraMap k κ) f)
+  have : GeometricallyIntegral f :=
+    geometricallyIntegral_of_integral_recovered_cover (κ := κ) f (Iso.refl _)
+  exact GeometricallyIrreducible.geometricallyConnected _
+
+private theorem proper_points_of_comparison
+    (k κ : Type u) [Field k] [Fintype k] [Field κ] [IsAlgClosed κ]
+    [Algebra k κ] [Algebra.IsAlgebraic k κ]
+    {X Y : Scheme.{u}} (f : X ⟶ Spec (.of k)) (g : Y ⟶ Spec (.of k))
+    (ℓ p : ℕ) [Fact ℓ.Prime] [CharP k p] (hℓp : ℓ ≠ p) :
+    let _ : X.Over (Spec (.of k)) := ⟨f⟩
+    let _ : Y.Over (Spec (.of k)) := ⟨g⟩
+    IsProper (X ↘ Spec (.of k)) → IsProper (Y ↘ Spec (.of k)) →
+    SmoothOfRelativeDimension 1 (X ↘ Spec (.of k)) →
+    SmoothOfRelativeDimension 1 (Y ↘ Spec (.of k)) →
+    ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) f) →
+    ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) g) →
+    (∃ e : rationalEllAdicCohomology ℓ (Limits.pullback g (Spec.algebraMap k κ)) 1 ≃ₗ[ℚ_[ℓ]]
+        rationalEllAdicCohomology ℓ (Limits.pullback f (Spec.algebraMap k κ)) 1,
+      ∀ a, e (finiteFieldFrobeniusRationalEllAdicCohomology k κ Y ℓ 1 a) =
+        finiteFieldFrobeniusRationalEllAdicCohomology k κ X ℓ 1 (e a)) →
+    (Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) f) ↔
+      Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) g)) := by
+  rintro overX overY px py sx sy hx hy ⟨e, he⟩
+  have : GeometricallyConnected (X ↘ Spec (.of k)) :=
+    geometricallyConnected_of_smooth_cover (κ := κ) (X ↘ Spec (.of k)) hx
+  have : GeometricallyConnected (Y ↘ Spec (.of k)) :=
+    geometricallyConnected_of_smooth_cover (κ := κ) (Y ↘ Spec (.of k)) hy
+  have hcard : Nat.card (SchemeHomOver (𝟙 (Spec (.of k))) g) =
+      Nat.card (SchemeHomOver (𝟙 (Spec (.of k))) f) :=
+    rationalPointCount_eq_of_equivariant k κ ℓ p Y X hℓp e he
+  have : Finite (SchemeHomOver (𝟙 (Spec (.of k))) f) :=
+    Stacks.EtaleCohomology.finite_rationalPoints (X ↘ Spec (.of k))
+  have : Finite (SchemeHomOver (𝟙 (Spec (.of k))) g) :=
+    Stacks.EtaleCohomology.finite_rationalPoints (Y ↘ Spec (.of k))
+  rw [← Finite.card_pos_iff, ← Finite.card_pos_iff, hcard]
 
 section FirstCoverPoints
 
@@ -96,67 +144,32 @@ theorem nonempty_markedProperTameFirstCover_points_iff
   have : IsFiniteEtale A₁.hom := A₁.prop
   have : IsFiniteEtale A₂.hom := A₂.prop
   have : IsProper (j₁ ≫ c₁) := inferInstance
-  have : IsProper (A₁.left ↘ Spec (.of k)) :=
+  have proper₁ : IsProper (A₁.left ↘ Spec (.of k)) :=
     inferInstanceAs (IsProper (A₁.hom ≫ (j₁ ≫ c₁)))
   have : IsProper (j₂ ≫ c₂) := inferInstance
-  have : IsProper (A₂.left ↘ Spec (.of k)) :=
+  have proper₂ : IsProper (A₂.left ↘ Spec (.of k)) :=
     inferInstanceAs (IsProper (A₂.hom ≫ (j₂ ≫ c₂)))
   have : SmoothOfRelativeDimension 1 (j₁ ≫ c₁) :=
     smoothOfRelativeDimension_comp 0 1 j₁ c₁
   have : SmoothOfRelativeDimension 1 (j₂ ≫ c₂) :=
     smoothOfRelativeDimension_comp 0 1 j₂ c₂
-  have : SmoothOfRelativeDimension 1 (A₁.left ↘ Spec (.of k)) :=
+  have smooth₁ : SmoothOfRelativeDimension 1 (A₁.left ↘ Spec (.of k)) :=
     smoothOfRelativeDimension_comp 0 1 A₁.hom (j₁ ≫ c₁)
-  have : SmoothOfRelativeDimension 1 (A₂.left ↘ Spec (.of k)) :=
+  have smooth₂ : SmoothOfRelativeDimension 1 (A₂.left ↘ Spec (.of k)) :=
     smoothOfRelativeDimension_comp 0 1 A₂.hom (j₂ ≫ c₂)
-  have : Smooth (A₁.left ↘ Spec (.of k)) :=
-    SmoothOfRelativeDimension.smooth 1 (A₁.left ↘ Spec (.of k))
-  have : Smooth (A₂.left ↘ Spec (.of k)) :=
-    SmoothOfRelativeDimension.smooth 1 (A₂.left ↘ Spec (.of k))
   have : IsAlgClosed κ := IsAlgClosure.isAlgClosed k
-  have : ConnectedSpace ↑(Limits.pullback b (A₁.left ↘ Spec (.of k))) :=
-    connectedSpace_tameFirstCover k κ c₁ j₁ xi₁ H hH
-  have : ConnectedSpace ↑(Limits.pullback b (A₂.left ↘ Spec (.of k))) :=
-    connectedSpace_tameFirstCover k κ c₂ j₂ xi₂ H₂ hH₂
-  have : IsIntegral (Limits.pullback b (A₁.left ↘ Spec (.of k)) : Scheme.{u}) :=
-    isIntegral_of_smooth_of_preconnectedSpace (Limits.pullback.fst b (A₁.left ↘ Spec (.of k)))
-  have : IsIntegral (Limits.pullback b (A₂.left ↘ Spec (.of k)) : Scheme.{u}) :=
-    isIntegral_of_smooth_of_preconnectedSpace (Limits.pullback.fst b (A₂.left ↘ Spec (.of k)))
-  have : GeometricallyIntegral (A₁.left ↘ Spec (.of k)) :=
-    geometricallyIntegral_of_integral_recovered_cover (κ := κ) _ (Iso.refl _)
-  have : GeometricallyIntegral (A₂.left ↘ Spec (.of k)) :=
-    geometricallyIntegral_of_integral_recovered_cover (κ := κ) _ (Iso.refl _)
-  have : GeometricallyConnected (A₁.left ↘ Spec (.of k)) :=
-    GeometricallyIrreducible.geometricallyConnected _
-  have : GeometricallyConnected (A₂.left ↘ Spec (.of k)) :=
-    GeometricallyIrreducible.geometricallyConnected _
+  have hconn₁ := connectedSpace_tameFirstCover k κ c₁ j₁ xi₁ H hH
+  have hconn₂ := connectedSpace_tameFirstCover k κ c₂ j₂ xi₂ H₂ hH₂
   have hunit : IsUnit (ℓ : k) := isUnit_iff_ne_zero.mpr
     (CharP.cast_ne_zero_of_ne_of_prime k (Fact.out : ℓ.Prime) hℓp.symm)
   let : Fintype k := Fintype.ofFinite k
   have coverComparison := exists_original_tameFirstCover_h1_frobenius_comparison
     k κ c₁ j₁ c₂ j₂ xi₁ xi₂ hX₁ hX₂ hκ₁ hκ₂ sigma Φ hΦ H hH ℓ hℓ hunit
-  have actualComparison :
-      ∃ E : rationalEllAdicCohomology ℓ (Limits.pullback (A₂.hom ≫ (j₂ ≫ c₂)) b) 1 ≃ₗ[ℚ_[ℓ]]
-          rationalEllAdicCohomology ℓ (Limits.pullback (A₁.hom ≫ (j₁ ≫ c₁)) b) 1,
-        ∀ a, E (rationalEllAdicFrobenius ℓ k κ A₂.left 1 a) =
-          rationalEllAdicFrobenius ℓ k κ A₁.left 1 (E a) := by
-    with_reducible exact coverComparison
-  obtain ⟨E, hE⟩ := actualComparison
-  have hcard := rationalPointCount_eq_of_equivariant k κ ℓ p A₂.left A₁.left hℓp E hE
-  let P₁ := SchemeHomOver (𝟙 (Spec (.of k))) (A₁.left ↘ Spec (.of k))
-  let P₂ := SchemeHomOver (𝟙 (Spec (.of k))) (A₂.left ↘ Spec (.of k))
-  have : CompactSpace A₁.left := QuasiCompact.compactSpace_of_compactSpace
-    (A₁.left ↘ Spec (.of k))
-  have : CompactSpace A₂.left := QuasiCompact.compactSpace_of_compactSpace
-    (A₂.left ↘ Spec (.of k))
-  have : Finite P₁ := finite_rationalPoints k A₁.left (A₁.left ↘ Spec (.of k))
-  have : Finite P₂ := finite_rationalPoints k A₂.left (A₂.left ↘ Spec (.of k))
-  have h₁ : Nonempty P₁ ↔ 0 < Nat.card P₁ :=
-    ⟨fun h => Nat.card_pos_iff.mpr ⟨h, inferInstance⟩, fun h => (Nat.card_pos_iff.mp h).1⟩
-  have h₂ : Nonempty P₂ ↔ 0 < Nat.card P₂ :=
-    ⟨fun h => Nat.card_pos_iff.mpr ⟨h, inferInstance⟩, fun h => (Nat.card_pos_iff.mp h).1⟩
-  change Nonempty P₁ ↔ Nonempty P₂
-  rw [h₁, h₂, hcard]
+  have points := proper_points_of_comparison k κ (X := A₁.left) (Y := A₂.left)
+    (A₁.hom ≫ (j₁ ≫ c₁)) (A₂.hom ≫ (j₂ ≫ c₂)) ℓ p hℓp
+    proper₁ proper₂ smooth₁ smooth₂ hconn₁ hconn₂
+  have hp := points (by with_reducible exact coverComparison)
+  exact hp
 
 end FirstCoverPoints
 

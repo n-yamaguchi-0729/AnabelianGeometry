@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -124,7 +124,7 @@ def rationalConfigurationChosenDecomposition
     (normalizationDecompositionInclusion V.toValuationSubring (RatFunc k) Ω Qa)
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hchartpoint : U.genericExtensionMorphism Ω ≫ 𝟙 U =
       Spec.map (CommRingCat.ofHom (algebraMap (RatFunc κ) Ω)) ≫ jgeom :=
@@ -136,8 +136,7 @@ def rationalConfigurationChosenDecomposition
     rw [← hpoint, ← hchartpoint, Category.comp_id]
   exact decompositionSubgroupAtEqualPoint hgeneric.symm d.range
 
-/-- The actual decomposition image equals the normalizer of the original inertia image. -/
-theorem rationalConfigurationChosenDecomposition_eq_normalizer
+private theorem chosenDecomposition_projection_and_normalizer
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
     (s : Finset (Projectivization k (k × k)))
@@ -145,11 +144,14 @@ theorem rationalConfigurationChosenDecomposition_eq_normalizer
     [Algebra (originalFieldGeometricScheme k κ s).functionField Ω]
     [IsAlgClosure (originalFieldGeometricScheme k κ s).functionField Ω]
     (p : (projectiveLineRatFuncModel κ).openBoundaryPlaces
-      (rationalConfigurationBaseChangeChart k κ s))
-    (hs : 3 ≤ s.card) :
-    rationalConfigurationChosenDecomposition k κ s Ω p =
-      Subgroup.normalizer ((rationalConfigurationChosenInertia k κ s Ω p).map
-        (rationalConfigurationGeometricInclusion k κ s Ω).toMonoidHom).carrier := by
+      (rationalConfigurationBaseChangeChart k κ s)) :
+    Function.Surjective (fun γ : rationalConfigurationChosenDecomposition k κ s Ω p =>
+      arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen s).ι ≫ π k 1)
+        (rationalConfigurationArithmeticBasePoint k κ s Ω) γ.val) ∧
+    (3 ≤ s.card →
+      rationalConfigurationChosenDecomposition k κ s Ω p =
+        Subgroup.normalizer ((rationalConfigurationChosenInertia k κ s Ω p).map
+          (rationalConfigurationGeometricInclusion k κ s Ω).toMonoidHom).carrier) := by
   let U := originalFieldGeometricScheme k κ s
   let M := projectiveLineRatFuncModel κ
   let j : U ⟶ M.C := rationalConfigurationBaseChangeChart k κ s
@@ -197,7 +199,7 @@ theorem rationalConfigurationChosenDecomposition_eq_normalizer
     (normalizationDecompositionInclusion V.toValuationSubring (RatFunc k) Ω Qa)
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hchartpoint : U.genericExtensionMorphism Ω ≫ 𝟙 U =
       Spec.map (CommRingCat.ofHom (algebraMap (RatFunc κ) Ω)) ≫ jgeom :=
@@ -207,14 +209,6 @@ theorem rationalConfigurationChosenDecomposition_eq_normalizer
     rationalConfigurationGenericPoint_hpoint k κ s (Ω := Ω)
   have hgeneric : U.genericExtensionMorphism Ω ≫ u = z := by
     rw [← hpoint, ← hchartpoint, Category.comp_id]
-  let : QuasiCompact j := inferInstanceAs
-    (QuasiCompact (rationalConfigurationBaseChangeChart k κ s))
-  let : QuasiSeparated j := inferInstanceAs
-    (QuasiSeparated (rationalConfigurationBaseChangeChart k κ s))
-  let : IsCurveOver κ (RatFunc κ) := AlgebraicCurve.instIsCurveOverRatFunc κ
-  let : Finite (M.openBoundaryPlaces j) := rationalConfigurationBoundaryPlaces_finite k κ s
-  let : Nontrivial (M.openBoundaryPlaces j) :=
-    rationalConfigurationBoundaryPlaces_nontrivial k κ s hs
   let : ∀ q : M.openBoundaryPlaces j, (Q q).IsMaximal := fun q => inferInstance
   have hsurj : Function.Surjective (algebraMap (RatFunc κ) U.functionField) := by
     rw [hfield]
@@ -225,6 +219,21 @@ theorem rationalConfigurationChosenDecomposition_eq_normalizer
   have hcanonical := decomposition_data_at_canonical_point k κ
     ((rationalConfigurationOpen s).ι ≫ π k 1) u (U.genericExtensionMorphism Ω) z hgeneric
     (genericPlaceInertia U p.val (Q p)) d.range hdata
+  constructor
+  · intro τ
+    obtain ⟨γ, hγ, hτ⟩ := hcanonical.2.2 τ
+    refine ⟨⟨γ, ?_⟩, hτ⟩
+    change γ ∈ decompositionSubgroupAtEqualPoint hgeneric.symm d.range
+    exact hγ
+  intro hs
+  let : QuasiCompact j := inferInstanceAs
+    (QuasiCompact (rationalConfigurationBaseChangeChart k κ s))
+  let : QuasiSeparated j := inferInstanceAs
+    (QuasiSeparated (rationalConfigurationBaseChangeChart k κ s))
+  let : IsCurveOver κ (RatFunc κ) := AlgebraicCurve.instIsCurveOverRatFunc κ
+  let : Finite (M.openBoundaryPlaces j) := rationalConfigurationBoundaryPlaces_finite k κ s
+  let : Nontrivial (M.openBoundaryPlaces j) :=
+    rationalConfigurationBoundaryPlaces_nontrivial k κ s hs
   have hself := fieldChart_boundaryInertia_self_normalizing M j hj hfield
     (rationalConfigurationBoundaryPlaces_card_ge_three k κ s hs) Q p
   have hexact := arithmetic_exactSequence_of_isSepClosure k κ
@@ -240,6 +249,38 @@ theorem rationalConfigurationChosenDecomposition_eq_normalizer
     hexact.1 hexact.2.2.symm (genericPlaceInertia U p.val (Q p)) hself
     (decompositionSubgroupAtEqualPoint hgeneric.symm d.range)
     hcanonical.1 hcanonical.2.1 hcanonical.2.2
+
+/-- The actual decomposition image equals the normalizer of the original inertia image. -/
+theorem rationalConfigurationChosenDecomposition_eq_normalizer
+    (k κ : Type) [Field k] [CharZero k] [Field.FG k]
+    [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
+    (s : Finset (Projectivization k (k × k)))
+    (Ω : Type) [Field Ω] [IsAlgClosed Ω]
+    [Algebra (originalFieldGeometricScheme k κ s).functionField Ω]
+    [IsAlgClosure (originalFieldGeometricScheme k κ s).functionField Ω]
+    (p : (projectiveLineRatFuncModel κ).openBoundaryPlaces
+      (rationalConfigurationBaseChangeChart k κ s))
+    (hs : 3 ≤ s.card) :
+    rationalConfigurationChosenDecomposition k κ s Ω p =
+      Subgroup.normalizer ((rationalConfigurationChosenInertia k κ s Ω p).map
+        (rationalConfigurationGeometricInclusion k κ s Ω).toMonoidHom).carrier :=
+  (chosenDecomposition_projection_and_normalizer k κ s Ω p).2 hs
+
+/-- The original arithmetic quotient is surjective on the SAME chosen
+normalization-prime decomposition image. No preservation hypothesis is used. -/
+theorem rationalConfigurationChosenDecomposition_arithmetic_surjective
+    (k κ : Type) [Field k] [CharZero k] [Field.FG k]
+    [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
+    (s : Finset (Projectivization k (k × k)))
+    (Ω : Type) [Field Ω] [IsAlgClosed Ω]
+    [Algebra (originalFieldGeometricScheme k κ s).functionField Ω]
+    [IsAlgClosure (originalFieldGeometricScheme k κ s).functionField Ω]
+    (p : (projectiveLineRatFuncModel κ).openBoundaryPlaces
+      (rationalConfigurationBaseChangeChart k κ s))
+    : Function.Surjective (fun γ : rationalConfigurationChosenDecomposition k κ s Ω p =>
+      arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen s).ι ≫ π k 1)
+        (rationalConfigurationArithmeticBasePoint k κ s Ω) γ.val) :=
+  (chosenDecomposition_projection_and_normalizer k κ s Ω p).1
 
 /-- The same geometric inertia conjugator transports the actual decomposition images. -/
 theorem rationalConfigurationChosenDecomposition_map_of_inertia

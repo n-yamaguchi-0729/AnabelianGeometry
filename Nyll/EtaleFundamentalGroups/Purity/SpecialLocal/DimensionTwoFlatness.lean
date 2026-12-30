@@ -96,8 +96,9 @@ theorem module_free_of_isRegular_pair_of_span_eq_maximalIdeal
     rw [← IsLocalRing.map_maximalIdeal_of_surjective
       (Ideal.Quotient.mk (Ideal.span {x})) Ideal.Quotient.mk_surjective,
       ← hspan, Ideal.map_ofList]
-    simp [y₁]
-    rfl
+    rw [List.map_cons, Ideal.Quotient.mk_singleton_self, Ideal.ofList_cons,
+      Ideal.span_singleton_eq_bot.mpr rfl, sup_of_le_right bot_le]
+    exact (Ideal.ofList_singleton y₁).symm
   apply free_of_free_quotSMulTop (R := R) (M := M) (x := x)
     (maximalIdeal_le_jacobson (⊥ : Ideal R) hxMem) hxy.1
   exact module_free_of_isSMulRegular_of_span_eq_maximalIdeal y₁ hyRegular hspan₁

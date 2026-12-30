@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.RestrictSmul
+
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Normal.Basic
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
@@ -49,11 +51,10 @@ theorem restrict_place_algAut_smul (ρ : Gal(M/K)) (W : Place k M) :
       SemilinearAut.ofAlgAut ((AlgEquiv.restrictNormalHom L ρ).restrictScalars k) •
         W.restrict L := by
   intro hLMfinite
-  let i : L →ₐ[k] M := IsScalarTower.toAlgHom k L M
-  have hi : i.toRingHom.IsIntegral := Algebra.IsIntegral.isIntegral
-  exact Place.smul_restrictAlong i i hi hi (ρ.restrictScalars k)
-    ((AlgEquiv.restrictNormalHom L ρ).restrictScalars k)
-    (fun x => AlgEquiv.restrictNormal_commutes ρ L x) W
+  exact SemilinearAut.restrict_smul
+    (g := SemilinearAut.ofAlgAut ((AlgEquiv.restrictNormalHom L ρ).restrictScalars k))
+    (g' := SemilinearAut.ofAlgAut (ρ.restrictScalars k))
+    (fun x => (AlgEquiv.restrictNormal_commutes ρ L x).symm) W
 
 omit [FiniteDimensional K L] in
 /-- Every decomposition automorphism lifts while fixing any chosen upper place
@@ -62,11 +63,11 @@ theorem exists_decompositionGroup_lift (W : Place k M) :
     let _ : FiniteDimensional L M := FiniteDimensional.right K L M
     ∀ σ : decompositionGroup (K := K) (W.restrict L),
       ∃ τ : decompositionGroup (K := K) W,
-        AlgEquiv.restrictNormalHom L τ.1 = σ.1 := by
+        AlgEquiv.restrictNormalHom L τ.val = σ.val := by
   intro hLMfinite σ
   have : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
   obtain ⟨ρ, hρ⟩ :=
-    AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) (E := M) σ.1
+    AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) (E := M) σ.val
   let g : SemilinearAut k M := SemilinearAut.ofAlgAut (ρ.restrictScalars k)
   have hplace : (g • W).restrict L = W.restrict L := by
     rw [restrict_place_algAut_smul (K := K) ρ W, hρ]
@@ -90,7 +91,7 @@ theorem exists_decompositionGroup_lift (W : Place k M) :
       rw [← AlgEquiv.restrictNormal_commutes ρ L x, η.commutes]
     _ = algebraMap L M ((AlgEquiv.restrictNormalHom L ρ) x) :=
       (AlgEquiv.restrictNormal_commutes ρ L x).symm
-    _ = algebraMap L M (σ.1 x) :=
+    _ = algebraMap L M (σ.val x) :=
       congrArg (fun σ' : Gal(L/K) => algebraMap L M (σ' x)) hρ
 
 end FunctionField.IdeleGroup

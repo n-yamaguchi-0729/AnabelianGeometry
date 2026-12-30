@@ -58,31 +58,7 @@ theorem galoisPullbackComponent_quotient_ker_eq
     EtaleFundamentalGroups.Inertia.finiteEtaleGaloisCoverQuotientOfMorphism_ker]
   let y : (fiber xi).obj ((pullback f).obj A) :=
     transportedPointOfCompIso (pullback f) (pullbackFiberIso f xi) A x
-  have hi_injective : Function.Injective ((fiber xi).map i) := by
-    let : Mono ((fiber xi).map i) := Functor.map_mono (fiber xi) i
-    exact ConcreteCategory.injective_of_mono_of_preservesPullback
-      ((fiber xi).map i)
-  change MulAction.stabilizer π₁ᵉᵗ(xi) z =
-    MulAction.stabilizer π₁ᵉᵗ(xi) y
-  ext a
-  simp only [MulAction.mem_stabilizer_iff]
-  constructor
-  · intro ha
-    calc
-      a • y = a • (fiber xi).map i z :=
-        congrArg (fun q ↦ a • q) hiz.symm
-      _ = (fiber xi).map i (a • z) :=
-        mulAction_naturality (fiber xi) a i z
-      _ = (fiber xi).map i z := congrArg ((fiber xi).map i) ha
-      _ = y := hiz
-  · intro ha
-    apply hi_injective
-    calc
-      (fiber xi).map i (a • z) = a • (fiber xi).map i z :=
-        (mulAction_naturality (fiber xi) a i z).symm
-      _ = a • y := congrArg (fun q ↦ a • q) hiz
-      _ = y := ha
-      _ = (fiber xi).map i z := hiz.symm
+  exact stabilizer_eq_of_mono xi i z y hiz
 
 /-- The canonical deck-group homomorphism induced by a pointed Galois
 component of a pullback.  It is characterized by composing with the

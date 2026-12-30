@@ -40,8 +40,10 @@ theorem exists_tensorRoot_for_balancedResidueVector
     (marks : ι → SchemeHomOver (𝟙 (Spec (.of R))) c)
     (n : ℕ+) (hn : IsUnit ((n : ℕ) : R)) (a : ι → ZMod (n : ℕ)) (ha : ∑ i, a i = 0) :
     ∃ l : List (ι × ι),
-      let I := (l.map (fun p ↦ (RelEffCartierDiv.ofPoint c (marks p.1).1 (marks p.1).2).I)).prod
-      let J := (l.map (fun p ↦ (RelEffCartierDiv.ofPoint c (marks p.2).1 (marks p.2).2).I)).prod
+      let I := (l.map (fun p ↦ (RelEffCartierDiv.ofPoint c (marks p.1).val
+        (marks p.1).property).I)).prod
+      let J := (l.map (fun p ↦ (RelEffCartierDiv.ofPoint c (marks p.2).val
+        (marks p.2).property).I)).prod
       I.IsInvertible ∧ J.IsInvertible ∧
         (∃ L : RigidifiedLineBundle c ε (𝟙 (Spec (.of R))), FibrewiseAlgEquivZero L ∧
           Nonempty (L.L.tensorPow (n : ℕ) ≅ I.invModule ⊗ J.module)) ∧

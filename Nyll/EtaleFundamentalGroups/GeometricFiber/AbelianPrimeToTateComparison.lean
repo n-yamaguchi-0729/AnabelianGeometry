@@ -49,12 +49,12 @@ section Indices
 variable (p : ℕ) [CharP K p]
 
 private theorem sigmaNumber_of_unitIndex (n : unitIndices K) :
-    FiniteGroupClass.IsSigmaNumber ({p}ᶜ : Set ℕ) (n.1 : ℕ) := by
+    FiniteGroupClass.IsSigmaNumber ({p}ᶜ : Set ℕ) (n.val : ℕ) := by
   intro q _ hnot hdiv
   have hqp : q = p := by
     simpa only [Set.mem_compl_iff, Set.mem_singleton_iff, not_not] using hnot
   subst q
-  exact (isUnit_iff_ne_zero.mp n.2) ((CharP.cast_eq_zero_iff K p (n.1 : ℕ)).mpr hdiv)
+  exact (isUnit_iff_ne_zero.mp n.property) ((CharP.cast_eq_zero_iff K p (n.val : ℕ)).mpr hdiv)
 
 variable [Fact p.Prime]
 
@@ -247,7 +247,7 @@ prime-to-p residual core of the original fundamental group. -/
 theorem toTateHom_ker_eq_residualCore :
     (toTateHom G hc).toMonoidHom.ker =
       proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ : Set ℕ))
-        π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) := by
+        π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) := by
   apply le_antisymm
   · intro g hg
     apply mem_proCResidualCore_of_forall_sigmaPower ({p}ᶜ : Set ℕ) g
@@ -256,31 +256,31 @@ theorem toTateHom_ker_eq_residualCore :
     apply (monodromy_eq_zero_iff_exists_pow G hc index g).mp
     exact congrArg (fun x : Multiplicative
       (RestrictedTateModule (G.AlgPoints hc K) (unitIndices K)) =>
-        (Multiplicative.toAdd x).1 index) hg
+        (Multiplicative.toAdd x).val index) hg
   · intro g hg
     change Multiplicative.ofAdd (toTate G hc g) = 1
     apply congrArg Multiplicative.ofAdd
     apply Subtype.ext
     funext n
-    have _ : Finite (torsionLevel (G.AlgPoints hc K) n.1) := finite_torsionLevel G hc n
-    have hpow (x : Multiplicative (torsionLevel (G.AlgPoints hc K) n.1)) :
-        x ^ (n.1 : ℕ) = 1 := by
-      change (n.1 : ℕ) • Multiplicative.toAdd x = 0
+    have _ : Finite (torsionLevel (G.AlgPoints hc K) n.val) := finite_torsionLevel G hc n
+    have hpow (x : Multiplicative (torsionLevel (G.AlgPoints hc K) n.val)) :
+        x ^ (n.val : ℕ) = 1 := by
+      change (n.val : ℕ) • Multiplicative.toAdd x = 0
       apply Subtype.ext
-      exact (Multiplicative.toAdd x).2
+      exact (Multiplicative.toAdd x).property
     have hle := proCResidualCore_le_ker_of_finite_exponent
-      ({p}ᶜ : Set ℕ) (monodromyHom G hc n) (n.1 : ℕ)
+      ({p}ᶜ : Set ℕ) (monodromyHom G hc n) (n.val : ℕ)
       (sigmaNumber_of_unitIndex (K := K) p n) hpow
     exact congrArg Multiplicative.toAdd (hle hg)
 
 /-- The maximal prime-to-p quotient of the actual etale fundamental group is
 the inverse limit of the actual torsion points at all prime-to-p indices. -/
 def fundamentalGroupPrimeToEquivTate :
-    (π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) ⧸
+    (π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) ⧸
       proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ : Set ℕ))
-        π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) ≃ₜ*
+        π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) ≃ₜ*
       Multiplicative (RestrictedTateModule (G.AlgPoints hc K) (unitIndices K)) := by
-  let P := π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)
+  let P := π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)
   let R : Subgroup P := proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ : Set ℕ)) P
   let phi := toTateHom G hc
   have hker : phi.toMonoidHom.ker = R := toTateHom_ker_eq_residualCore G hc p
@@ -306,12 +306,12 @@ def fundamentalGroupPrimeToEquivTate :
 
 /-- Every coordinate is the action on the actual unit of the actual multiplication fibre. -/
 theorem fundamentalGroupPrimeToEquivTate_projection
-    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) (n : unitIndices K) :
+    (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) (n : unitIndices K) :
     RestrictedTateModule.projection (G.AlgPoints hc K) (unitIndices K) n
       (Multiplicative.toAdd (fundamentalGroupPrimeToEquivTate G hc p
         (QuotientGroup.mk'
           (proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ : Set ℕ))
-            π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) g))) = monodromy G hc n g := by
+            π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) g))) = monodromy G hc n g := by
   rfl
 
 /-- At any separably closed geometric basepoint, the same actual prime-to-p
@@ -322,7 +322,7 @@ def fundamentalGroupPrimeToEquivTateAt
     (π₁ᵉᵗ(xi) ⧸ proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ : Set ℕ)) π₁ᵉᵗ(xi)) ≃ₜ*
       Multiplicative (RestrictedTateModule (G.AlgPoints hc K) (unitIndices K)) := by
   have _ : ConnectedSpace A := GeometricallyConnected.connectedSpace f f.isOpenMap
-  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).1
+  let e : Spec (.of K) ⟶ A := (G.one (𝟙 (Spec (.of K)))).val
   let t : fiber xi ≅ fiber e := Classical.choice (nonempty_fiber_iso xi e)
   let b : π₁ᵉᵗ(xi) ≃ₜ* π₁ᵉᵗ(e) := fundamentalGroupIsoOfFiberIso xi e t
   let C := FiniteGroupClass.sigmaGroup ({p}ᶜ : Set ℕ)

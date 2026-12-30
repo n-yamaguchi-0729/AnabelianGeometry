@@ -65,8 +65,8 @@ theorem norm_principalIdele (x : Lˣ) :
     Finset.equivOfEq (AlgebraicCurve.Place.fiber_eq_fiberOver v).symm
   refine Fintype.prod_equiv e _ _ ?_
   intro w
-  exact coe_localNormOver_principal v w.1
-    ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) x
+  exact coe_localNormOver_principal v w.val
+    ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) x
 
 /-- The norm preserves the subgroup of principal ideles. -/
 theorem norm_mem_principalSubgroup {a : IdeleGroup k L}

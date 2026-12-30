@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,14 +26,13 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticFieldExtensio
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Functoriality
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenSubgroupDiagram
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.GenericPointBaseChange
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointFrobenius
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.ArtinFrobeniusDetection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.ArtinFrobeniusDetection
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Inertia.OpenSourceBoundaryPlaces
 public import Nyll.AlgebraicCurves.Models.Charts.ProperOpenAffine
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Descent.FlatMorphisms
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.ProCGroups.Abelian.TopologicalAbelianization
@@ -76,9 +75,49 @@ open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry
 open AlgebraicGeometry.FiniteEtale AlgebraicCurve EtaleFundamentalGroups
 open EtaleFundamentalGroups.Tame ProCGroups ProCGroups.Abelian
 open ProCGroups.Abelian.MixedAbelianProSigma
-open AnabelianGeometry.FiniteField EtaleCohomology.Classical NeronModelInfra
+open EtaleCohomology.Classical NeronModelInfra
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology)
 
 namespace AnabelianGeometry.FiniteField
+
+private theorem points_of_affine_cover_comparison
+    (k κ : Type u) [Field k] [Fintype k] [Field κ] [IsAlgClosed κ]
+    [Algebra k κ] [Algebra.IsAlgebraic k κ]
+    {X Y C D : Scheme.{u}} [IsAffine X] [IsAffine Y]
+    (f : X ⟶ Spec (.of k)) (g : Y ⟶ Spec (.of k))
+    [ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) f)]
+    [ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) g)]
+    (c : C ⟶ Spec (.of k)) (d : D ⟶ Spec (.of k))
+    [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
+    [IsProper d] [SmoothOfRelativeDimension 1 d] [GeometricallyIntegral d]
+    (i : X ⟶ C) (j : Y ⟶ D) [IsOpenImmersion i] [IsOpenImmersion j]
+    (hi : i ≫ c = f) (hj : j ≫ d = g)
+    (ℓ p : ℕ) [Fact ℓ.Prime] [CharP k p] (hℓp : ℓ ≠ p) :
+    let _ : X.Over (Spec (.of k)) := ⟨f⟩
+    let _ : Y.Over (Spec (.of k)) := ⟨g⟩
+    (∃ e : rationalEllAdicCohomology ℓ (Limits.pullback g (Spec.algebraMap k κ)) 1 ≃ₗ[ℚ_[ℓ]]
+        rationalEllAdicCohomology ℓ (Limits.pullback f (Spec.algebraMap k κ)) 1,
+      ∀ a, e (finiteFieldFrobeniusRationalEllAdicCohomology k κ Y ℓ 1 a) =
+        finiteFieldFrobeniusRationalEllAdicCohomology k κ X ℓ 1 (e a)) →
+    (Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) f) ↔
+      Nonempty (SchemeHomOver (𝟙 (Spec (.of k))) g)) := by
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ+, (n : ℕ) = ℓ := ⟨⟨ℓ, (Fact.out : ℓ.Prime).pos⟩, rfl⟩
+  rintro overX overY ⟨e, he⟩
+  let _overC : C.Over (Spec (.of k)) := ⟨c⟩
+  let _overD : D.Over (Spec (.of k)) := ⟨d⟩
+  have : IsProper (C ↘ Spec (.of k)) := inferInstanceAs (IsProper c)
+  have : IsProper (D ↘ Spec (.of k)) := inferInstanceAs (IsProper d)
+  have : SmoothOfRelativeDimension 1 (C ↘ Spec (.of k)) :=
+    inferInstanceAs (SmoothOfRelativeDimension 1 c)
+  have : SmoothOfRelativeDimension 1 (D ↘ Spec (.of k)) :=
+    inferInstanceAs (SmoothOfRelativeDimension 1 d)
+  have : GeometricallyIntegral (C ↘ Spec (.of k)) := inferInstanceAs (GeometricallyIntegral c)
+  have : GeometricallyIntegral (D ↘ Spec (.of k)) := inferInstanceAs (GeometricallyIntegral d)
+  have : ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) (X ↘ Spec (.of k))) :=
+    inferInstanceAs (ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) f))
+  have : ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) (Y ↘ Spec (.of k))) :=
+    inferInstanceAs (ConnectedSpace ↑(Limits.pullback (Spec.algebraMap k κ) g))
+  exact affineOpen_nonempty_rationalPoints_iff_of_equivariant k κ i j hi hj n p hℓp e he
 
 section FirstCoverPoints
 
@@ -169,38 +208,21 @@ theorem nonempty_markedTameFirstCover_points_iff
   have : IsAffine A₁.left := isAffine_of_isAffineHom A₁.hom
   have : IsAffine A₂.left := isAffine_of_isAffineHom A₂.hom
   have : IsAlgClosed κ := IsAlgClosure.isAlgClosed k
-  let _properOver₁ : Cbar₁.Over (Spec (.of k)) := ⟨d₁ ≫ c₁⟩
-  let _properOver₂ : Cbar₂.Over (Spec (.of k)) := ⟨d₂ ≫ c₂⟩
-  have : IsProper (Cbar₁ ↘ Spec (.of k)) := proper₁
-  have : IsProper (Cbar₂ ↘ Spec (.of k)) := proper₂
-  have : SmoothOfRelativeDimension 1 (Cbar₁ ↘ Spec (.of k)) := smooth₁
-  have : SmoothOfRelativeDimension 1 (Cbar₂ ↘ Spec (.of k)) := smooth₂
-  have : GeometricallyIntegral (Cbar₁ ↘ Spec (.of k)) := geometric₁
-  have : GeometricallyIntegral (Cbar₂ ↘ Spec (.of k)) := geometric₂
-  have : ConnectedSpace ↑(Limits.pullback b (A₁.left ↘ Spec (.of k))) :=
+  have : ConnectedSpace ↑(Limits.pullback b (A₁.hom ≫ (j₁ ≫ c₁))) :=
     connectedSpace_tameFirstCover k κ c₁ j₁ xi₁ H hH
-  have : ConnectedSpace ↑(Limits.pullback b (A₂.left ↘ Spec (.of k))) :=
+  have : ConnectedSpace ↑(Limits.pullback b (A₂.hom ≫ (j₂ ≫ c₂))) :=
     connectedSpace_tameFirstCover k κ c₂ j₂ xi₂ H₂ hH₂
   have hunit : IsUnit (ℓ : k) := isUnit_iff_ne_zero.mpr
     (CharP.cast_ne_zero_of_ne_of_prime k (Fact.out : ℓ.Prime) hℓp.symm)
   let : Fintype k := Fintype.ofFinite k
-  have coverComparison := exists_original_tameFirstCover_h1_frobenius_comparison
+  have cmp := exists_original_tameFirstCover_h1_frobenius_comparison
     k κ c₁ j₁ c₂ j₂ xi₁ xi₂ hX₁ hX₂ hκ₁ hκ₂ sigma Φ hΦ H hH ℓ hℓ hunit
-  have actualComparison :
-      ∃ E : rationalEllAdicCohomology ℓ (Limits.pullback (A₂.hom ≫ (j₂ ≫ c₂)) b) 1 ≃ₗ[ℚ_[ℓ]]
-          rationalEllAdicCohomology ℓ (Limits.pullback (A₁.hom ≫ (j₁ ≫ c₁)) b) 1,
-        ∀ a, E (rationalEllAdicFrobenius ℓ k κ A₂.left 1 a) =
-          rationalEllAdicFrobenius ℓ k κ A₁.left 1 (E a) := by
-    with_reducible exact coverComparison
-  obtain ⟨E, hE⟩ := actualComparison
-  let ell : ℕ+ := ⟨ℓ, (Fact.out : ℓ.Prime).pos⟩
-  have : Fact (ell : ℕ).Prime := ‹Fact ℓ.Prime›
-  let pointCount := affineOpen_nonempty_rationalPoints_iff_of_equivariant k κ
-    (UX := A₁.left) (UY := A₂.left) (CX := Cbar₁) (CY := Cbar₂)
-    i₁ i₂ hstruct₁ hstruct₂ ell p hℓp
-  have equivariantPointCount := pointCount E
-  have points := equivariantPointCount hE
-  with_reducible exact points
+  have points := points_of_affine_cover_comparison k κ
+    (X := A₁.left) (Y := A₂.left) (C := Cbar₁) (D := Cbar₂)
+    (A₁.hom ≫ (j₁ ≫ c₁)) (A₂.hom ≫ (j₂ ≫ c₂)) (d₁ ≫ c₁) (d₂ ≫ c₂)
+    i₁ i₂ hstruct₁ hstruct₂ ℓ p hℓp
+  have hp := points (by with_reducible exact cmp)
+  exact hp
 
 end FirstCoverPoints
 

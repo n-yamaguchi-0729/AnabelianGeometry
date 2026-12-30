@@ -135,10 +135,7 @@ theorem unitFreeFractionEquiv_restrict
     (z : GradedModule.sec (GradedModule.free R n) I) :
     unitFreeFractionEquiv R n J (hI.mono hIJ) (GradedModule.secIncl _ hIJ z) =
       (OModulePresheaf.unit ((𝟙 (Proj 𝒜)) ≫ π R n)).res
-        (by
-          rw [← ClosedImmCech.finsetInf_basicOpen (𝟙 (Proj 𝒜)),
-            ← ClosedImmCech.finsetInf_basicOpen (𝟙 (Proj 𝒜))]
-          exact biInf_mono hIJ)
+        (coordinateIntersection_mono R n hIJ)
         (unitFreeFractionEquiv R n I hI z) := by
   obtain ⟨x, rfl⟩ := Quotient.exists_rep z
   exact ClosedImmCech.secAux_face (𝟙 (Proj 𝒜)) hIJ hI x

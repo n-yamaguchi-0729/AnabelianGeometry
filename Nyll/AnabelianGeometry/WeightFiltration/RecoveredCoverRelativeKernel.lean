@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,7 +57,7 @@ theorem finiteEtale_relativeRelation_eq_compactificationKernel_at_point
     [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
     [hQfamily : ∀ p, (Qfamily p).IsMaximal]
@@ -95,10 +95,7 @@ theorem finiteEtale_relativeRelation_eq_compactificationKernel_at_point
   let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
   let β := finiteEtaleGenericHomFunctionFieldAlgHom W g
   let : Algebra L Ω := β.toRingHom.toAlgebra
-  let : IsScalarTower K L Ω := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext b
-    exact (β.commutes b).symm
+  let : IsScalarTower K L Ω := IsScalarTower.of_algHom β
   let : IsSepClosure L Ω :=
     ⟨IsSepClosure.sep_closed K,
       Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩

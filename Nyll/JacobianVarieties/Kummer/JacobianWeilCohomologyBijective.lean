@@ -33,6 +33,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve NeronModelInfra GoodReductionJacobian
 open EtaleFundamentalGroups.Cohomology
 
@@ -60,8 +62,8 @@ theorem jacobian_weil_cohomology_bijective_of_isUnit
     ∀ ν : Pic0.torsion K F (n : ℕ) →+
         Sheaf.H.{u} ((constantSheaf J.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1,
       (∀ (x : Pic0.torsion K F (n : ℕ))
-        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)),
-        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)),
+        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
           rootsOfUnity (n : ℕ) K).val.val =
             w.pair x (τ.symm (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩ g))) →
       Function.Bijective ν := by
@@ -75,7 +77,7 @@ theorem jacobian_weil_cohomology_bijective_of_isUnit
   have hw : Function.Bijective w.toHom :=
     Pic0.torsion.bijective_of_injective w.toHom (w.toHom_injective_of_isUnit hfg hn)
   intro a
-  let χ := (finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 a).toMul
+  let χ := (finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val a).toMul
   have hA : ∀ u : A, (n : ℕ) • u = 0 := by
     intro u
     apply (Additive.ofMul : rootsOfUnity (n : ℕ) K ≃
@@ -100,12 +102,12 @@ theorem jacobian_weil_cohomology_bijective_of_isUnit
       w.pair x z = (ψ (τ z)).toMul.val.val :=
     congrArg (fun c : Additive (HomPic0Gm K F (n : ℕ)) => c.toMul z) hx
   refine ⟨x, ?_⟩
-  apply (finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1).injective
+  apply (finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val).injective
   apply ContinuousMonoidHom.ext
   intro g
   apply Subtype.ext
   apply Units.ext
-  change ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+  change ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
     rootsOfUnity (n : ℕ) K).val.val = (χ g : rootsOfUnity (n : ℕ) K).val.val
   rw [hν x g, hp, τ.apply_symm_apply]
   exact congrArg (fun u : A => u.toMul.val.val) (hψ g)
@@ -131,8 +133,8 @@ theorem jacobian_weil_cohomology_bijective
     ∀ ν : Pic0.torsion K F (n : ℕ) →+
         Sheaf.H.{u} ((constantSheaf J.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1,
       (∀ (x : Pic0.torsion K F (n : ℕ))
-        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)),
-        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).1 (ν x)).toMul g :
+        (g : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)),
+        ((finiteH1CharacterEquiv A (G.one (𝟙 (Spec (.of K)))).val (ν x)).toMul g :
           rootsOfUnity (n : ℕ) K).val.val =
             w.pair x (τ.symm (G.multiplicationMonodromy hc n g))) →
       Function.Bijective ν := by

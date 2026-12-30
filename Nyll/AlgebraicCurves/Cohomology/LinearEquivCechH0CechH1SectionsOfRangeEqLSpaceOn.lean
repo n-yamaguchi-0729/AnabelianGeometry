@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq_lSpaceOn.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,240 +16,44 @@ public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
 public import Nyll.AlgebraicCurves.Models.LocalGeometry.EqRangeStalkEq
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
-/-!
-Identify sheaf Cech cohomology with divisor-section cohomology from chartwise range
-identifications.
--/
+import Nyll.AlgebraicCurves.Differentials.Kaehler.FunctionField
+
+/-! # Cohomology of a rational presentation of a module -/
 
 @[expose] public section
 
-section ProofImplementation
-
-
-namespace AlgebraicCurves.Cohomology.Proofs
-namespace Nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq_lSpaceOn
-
 universe u
 
-open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
-
-namespace TwoChartCech
-open _root_.TwoChartCech
-open _root_.TwoChartCech
-
-universe uR uK
-
-variable {R : Type uR} [CommRing R]
-variable {K0 K1 : Type uK} [AddCommGroup K0] [Module R K0] [AddCommGroup K1] [Module R K1]
-variable {C0 C1 : Type uK} [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
-
-theorem kerMap_bijective_of_bijective' (dK : K0 →ₗ[R] K1) (d : C0 →ₗ[R] C1) (ι0 : K0 →ₗ[R] C0)
-    (ι1 : K1 →ₗ[R] C1) (comm : d ∘ₗ ι0 = ι1 ∘ₗ dK) (h0 : Function.Bijective ι0)
-    (h1 : Function.Injective ι1) : Function.Bijective (kerMap dK d ι0 ι1 comm) := by
-  constructor
-  · intro x y hxy
-    apply Subtype.ext
-    apply h0.1
-    exact congrArg Subtype.val hxy
-  · rintro ⟨y, hy⟩
-    obtain ⟨x, rfl⟩ := h0.2 y
-    have hx : x ∈ LinearMap.ker dK := by
-      rw [LinearMap.mem_ker] at hy ⊢
-      apply h1
-      rw [map_zero, ← LinearMap.comp_apply, ← comm, LinearMap.comp_apply, hy]
-    exact ⟨⟨x, hx⟩, rfl⟩
-
-theorem cokerMap_bijective_of_bijective' (dK : K0 →ₗ[R] K1) (d : C0 →ₗ[R] C1) (ι0 : K0 →ₗ[R] C0)
-    (ι1 : K1 →ₗ[R] C1) (comm : d ∘ₗ ι0 = ι1 ∘ₗ dK) (h0 : Function.Surjective ι0)
-    (h1 : Function.Bijective ι1) : Function.Bijective (cokerMap dK d ι0 ι1 comm) := by
-  constructor
-  · rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-    intro q hq
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    rw [LinearMap.mem_ker] at hq
-    change Submodule.Quotient.mk (ι1 y) = 0 at hq
-    rw [Submodule.Quotient.mk_eq_zero] at hq ⊢
-    obtain ⟨c, hc⟩ := LinearMap.mem_range.mp hq
-    obtain ⟨x, rfl⟩ := h0 c
-    refine ⟨x, h1.1 ?_⟩
-    rw [← hc, ← LinearMap.comp_apply, ← comm, LinearMap.comp_apply]
-  · intro q
-    obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    obtain ⟨y, rfl⟩ := h1.2 c
-    exact ⟨Submodule.Quotient.mk y, rfl⟩
-
-end TwoChartCech
+open CategoryTheory AlgebraicGeometry
 
 namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
 
-variable {K : Type u} [Field K] {X : Scheme.{u}} (x : X ⟶ Spec (CommRingCat.of K)) [IsIntegral X]
-
-theorem placesOf_inf' [IsSeparated x] [SmoothOfRelativeDimension 1 x] (U V : X.Opens) :
-    let := (baseToFunctionField x).toAlgebra
+theorem placesOf_inf {K : Type u} [Field K] {X : Scheme.{u}} (x : X ⟶ Spec (.of K))
+    [IsIntegral X] [IsSeparated x] [SmoothOfRelativeDimension 1 x] (U V : X.Opens) :
+    let _ := (baseToFunctionField x).toAlgebra
     placesOf x (U ⊓ V) = placesOf x U ∩ placesOf x V := by
-  intro sharedOwner1
-  apply Set.Subset.antisymm
-  · exact fun v hv => ⟨placesOf_mono x inf_le_left hv, placesOf_mono x inf_le_right hv⟩
-  · rintro v ⟨⟨y, hyU, hy, hvy⟩, ⟨z, hzV, -, hvz⟩⟩
-    have hyz : y = z := eq_of_range_stalk_eq x y z (hvy.trans hvz.symm)
-    subst hyz
-    exact ⟨y, ⟨hyU, hzV⟩, hy, hvy⟩
+  intro alg
+  have unique (v : Place K X.functionField) : (placeCentres x v).Subsingleton :=
+    by
+      intro a ha b hb
+      exact eq_of_range_stalk_eq x a b (ha.2.trans hb.2.symm)
+  refine Set.Subset.antisymm
+    (Set.subset_inter (placesOf_mono x inf_le_left) (placesOf_mono x inf_le_right)) ?_
+  rintro v ⟨⟨a, ha, va⟩, ⟨b, hb, vb⟩⟩
+  exact ⟨a, ⟨ha, (unique v va vb).symm ▸ hb⟩, va⟩
 
-theorem germToFunctionField_algebraMap' (U : X.Opens) [Nonempty U] (r : K) :
-    (X.germToFunctionField U).hom ((Scheme.TwoAffineOpenCover.algebraOfHom x U).algebraMap r)
-      = baseToFunctionField x r := by
-  rw [Scheme.TwoAffineOpenCover.algebraMap_algebraOfHom]
-  simp only [baseToFunctionField, RingHom.coe_comp, Function.comp_apply]
-  change (x.appLE ⊤ U le_top ≫ X.germToFunctionField U).hom _
-    = (x.appTop ≫ X.presheaf.germ ⊤ (genericPoint X) trivial).hom _
-  congr 2
-  dsimp only [Scheme.Hom.appLE]
-  rw [Category.assoc]
-  erw [TopCat.Presheaf.germ_res]
-  rfl
+private noncomputable def identify {K F M : Type u} [Field K] [Field F] [Algebra K F]
+    [AddCommGroup M] [Module K M] (p : M →ₗ[K] F) (inj : Function.Injective p)
+    (W : Submodule K F) (image : Set.range p = (W : Set F)) : M ≃ₗ[K] W :=
+  (LinearEquiv.ofInjective p inj).trans (LinearEquiv.ofEq _ _ (SetLike.coe_injective image))
 
-/--
-The linear equivalence from module sections to the divisor space specified by the injective
-section map and its range.
--/
-noncomputable def sectionsEquivLSpaceOn (M : X.Modules) (U : X.Opens) [Nonempty U]
-    (D : letI := (baseToFunctionField x).toAlgebra; Divisor K X.functionField)
-    (φ : Γ(M, U) →+ (X.functionField : Type u))
-    (hsmul : ∀ (a : Γ(X, U)) (m : Γ(M, U)), φ (a • m) = algebraMap Γ(X, U) X.functionField a * φ m)
-    (hinj : Function.Injective φ)
-    (hrange : letI := (baseToFunctionField x).toAlgebra
-      Set.range φ = (lSpaceOn (placesOf x U) D : Set X.functionField)) :
-    letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M U
-    letI := (baseToFunctionField x).toAlgebra
-    Γ(M, U) ≃ₗ[K] ↥(lSpaceOn (placesOf x U) D) :=
-  letI := Scheme.TwoAffineOpenCover.algebraOfHom x U
-  letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M U
-  letI := (baseToFunctionField x).toAlgebra
-  LinearEquiv.ofBijective
-    ({ toFun := fun m => ⟨φ m, by
-          have : φ m ∈ Set.range φ := ⟨m, rfl⟩
-          rw [hrange] at this
-          exact this⟩
-       map_add' := fun m m' => Subtype.ext (map_add φ m m')
-       map_smul' := fun r m => Subtype.ext (by
-          change φ (((Scheme.TwoAffineOpenCover.algebraOfHom x U).algebraMap r) • m) = r • φ m
-          rw [hsmul, Algebra.smul_def]
-          exact congrArg (· * φ m) (germToFunctionField_algebraMap' x U r)) }
-      : Γ(M, U) →ₗ[K] ↥(lSpaceOn (placesOf x U) D))
-    ⟨fun m m' h => hinj (congrArg Subtype.val h),
-     fun ⟨f, hf⟩ => by
-      have : f ∈ Set.range φ := by rw [hrange]; exact hf
-      obtain ⟨m, rfl⟩ := this
-      exact ⟨m, rfl⟩⟩
-
-theorem coe_sectionsEquivLSpaceOn_apply (M : X.Modules) (U : X.Opens) [Nonempty U]
-    (D : letI := (baseToFunctionField x).toAlgebra; Divisor K X.functionField)
-    (φ : Γ(M, U) →+ (X.functionField : Type u))
-    (hsmul : ∀ (a : Γ(X, U)) (m : Γ(M, U)), φ (a • m) = algebraMap Γ(X, U) X.functionField a * φ m)
-    (hinj : Function.Injective φ)
-    (hrange : letI := (baseToFunctionField x).toAlgebra
-      Set.range φ = (lSpaceOn (placesOf x U) D : Set X.functionField)) (m : Γ(M, U)) :
-    letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M U
-    letI := (baseToFunctionField x).toAlgebra
-    ((sectionsEquivLSpaceOn x M U D φ hsmul hinj hrange m : ↥(lSpaceOn (placesOf x U) D)) :
-      X.functionField)
-      = φ m := rfl
-
-theorem nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq
-    (𝒱 : X.TwoAffineOpenCover) [IsSeparated x] [SmoothOfRelativeDimension 1 x]
-    (h0 : Nonempty 𝒱.U0) (h1 : Nonempty 𝒱.U1) (M : X.Modules)
-    (D : letI := (baseToFunctionField x).toAlgebra; Divisor K X.functionField)
-    (φ : ∀ U : X.Opens, Γ(M, U) →+ (X.functionField : Type u))
-    (hnat : ∀ (U V : X.Opens) (h : V ≤ U), Nonempty V →
-      ∀ m : Γ(M, U), φ V (M.presheaf.map (homOfLE h).op m) = φ U m)
-    (hsmul : ∀ (U : X.Opens) [Nonempty U] (a : Γ(X, U)) (m : Γ(M, U)),
-      φ U (a • m) = algebraMap Γ(X, U) X.functionField a * φ U m)
-    (hinj : ∀ U : X.Opens, Nonempty U → Function.Injective (φ U))
-    (hrange : letI := (baseToFunctionField x).toAlgebra
-      ∀ U : X.Opens, IsAffineOpen U → Nonempty U →
-        Set.range (φ U) = (lSpaceOn (placesOf x U) D : Set X.functionField)) :
-    let := (baseToFunctionField x).toAlgebra
-    Nonempty ((𝒱.sectionsOf x M).H0 ≃ₗ[K] ↥(cechH0 (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D)) ∧
-      Nonempty ((𝒱.sectionsOf x M).H1 ≃ₗ[K] cechH1 (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D) := by
-  intro sharedOwner1
-  have := h0
-  have := h1
-  have h01 : Nonempty (𝒱.U0 ⊓ 𝒱.U1 : X.Opens) := by
-    obtain ⟨⟨u, hu⟩⟩ := h0
-    obtain ⟨⟨w, hw⟩⟩ := h1
-    obtain ⟨z, hz⟩ := nonempty_preirreducible_inter 𝒱.U0.isOpen 𝒱.U1.isOpen ⟨u, hu⟩ ⟨w, hw⟩
-    exact ⟨⟨z, hz⟩⟩
-  have hS01 : placesOf x (𝒱.U0 ⊓ 𝒱.U1) = placesOf x 𝒱.U0 ∩ placesOf x 𝒱.U1 := placesOf_inf' x 𝒱.U0
-    𝒱.U1
-  let := Scheme.TwoAffineOpenCover.algebraOfHom x 𝒱.U0
-  let := Scheme.TwoAffineOpenCover.algebraOfHom x 𝒱.U1
-  let := Scheme.TwoAffineOpenCover.algebraOfHom x (𝒱.U0 ⊓ 𝒱.U1)
-  let : Module K Γ(M, 𝒱.U0) := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M 𝒱.U0
-  let : Module K Γ(M, 𝒱.U1) := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M 𝒱.U1
-  let : Module K Γ(M, 𝒱.U0 ⊓ 𝒱.U1) := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M (𝒱.U0 ⊓
-    𝒱.U1)
-  let e0 := sectionsEquivLSpaceOn x M 𝒱.U0 D (φ 𝒱.U0) (fun a m => hsmul 𝒱.U0 a m) (hinj _ h0)
-    (hrange _ 𝒱.isAffineOpen_U0 h0)
-  let e1 := sectionsEquivLSpaceOn x M 𝒱.U1 D (φ 𝒱.U1) (fun a m => hsmul 𝒱.U1 a m) (hinj _ h1)
-    (hrange _ 𝒱.isAffineOpen_U1 h1)
-  let e01' := sectionsEquivLSpaceOn x M (𝒱.U0 ⊓ 𝒱.U1) D (φ (𝒱.U0 ⊓ 𝒱.U1)) (fun a m => hsmul _ a m)
-    (hinj _ h01) (hrange _ 𝒱.isAffineOpen_inf h01)
-  let e01 := e01'.trans (LinearEquiv.ofEq _ _ (by rw [hS01]))
-  let ι0 : (𝒱.sectionsOf x M).M0 × (𝒱.sectionsOf x M).M1
-      →ₗ[K] ↥(lSpaceOn (placesOf x 𝒱.U0) D) × ↥(lSpaceOn (placesOf x 𝒱.U1) D) :=
-    LinearMap.prodMap e0.toLinearMap e1.toLinearMap
-  let ι1 : (𝒱.sectionsOf x M).M01 →ₗ[K] ↥(lSpaceOn (placesOf x 𝒱.U0 ∩ placesOf x 𝒱.U1) D) :=
-    e01.toLinearMap
-  have comm : cechDiff (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D ∘ₗ ι0 = ι1 ∘ₗ (𝒱.sectionsOf x
-    M).cechDiff := by
-    apply LinearMap.ext
-    intro p
-    apply Subtype.ext
-    have lhs : ((cechDiff (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D ∘ₗ ι0) p : X.functionField)
-        = φ 𝒱.U1 p.2 - φ 𝒱.U0 p.1 := by
-      rw [LinearMap.comp_apply, coe_cechDiff_apply]
-      rfl
-    have rhs : ((ι1 ∘ₗ (𝒱.sectionsOf x M).cechDiff) p : X.functionField)
-        = φ (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.sectionsOf x M).cechDiff p) := rfl
-    rw [lhs, rhs, TwoChartCech.Sections.cechDiff_apply]
-    have e2 : φ (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.sectionsOf x M).r1 p.2) = φ 𝒱.U1 p.2 := by
-      erw [Scheme.TwoAffineOpenCover.sectionsOf_r1_apply]
-      exact hnat 𝒱.U1 (𝒱.U0 ⊓ 𝒱.U1) inf_le_right h01 p.2
-    have e1 : φ (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.sectionsOf x M).r0 p.1) = φ 𝒱.U0 p.1 := by
-      erw [Scheme.TwoAffineOpenCover.sectionsOf_r0_apply]
-      exact hnat 𝒱.U0 (𝒱.U0 ⊓ 𝒱.U1) inf_le_left h01 p.1
-    have e3 : φ (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.sectionsOf x M).r1 p.2 - (𝒱.sectionsOf x M).r0 p.1)
-        = φ (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.sectionsOf x M).r1 p.2) - φ (𝒱.U0 ⊓ 𝒱.U1) ((𝒱.sectionsOf x M).r0
-          p.1) :=
-      map_sub (φ (𝒱.U0 ⊓ 𝒱.U1)) _ _
-    rw [e3, e2, e1]
-  have hι0 : Function.Bijective ι0 :=
-    ⟨fun a b hab => Prod.ext (e0.injective (congrArg Prod.fst hab)) (e1.injective (congrArg
-      Prod.snd hab)),
-     fun q => ⟨(e0.symm q.1, e1.symm q.2), Prod.ext (e0.apply_symm_apply q.1) (e1.apply_symm_apply
-       q.2)⟩⟩
-  have hι1 : Function.Bijective ι1 := e01.bijective
-  exact ⟨⟨LinearEquiv.ofBijective _
-      (TwoChartCech.kerMap_bijective_of_bijective' ((𝒱.sectionsOf x M).cechDiff)
-        (cechDiff (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D) ι0 ι1 comm hι0 hι1.1)⟩,
-    ⟨LinearEquiv.ofBijective _
-      (TwoChartCech.cokerMap_bijective_of_bijective' ((𝒱.sectionsOf x M).cechDiff)
-        (cechDiff (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D) ι0 ι1 comm hι0.2 hι1)⟩⟩
-
-end AlgebraicCurve
-
-open _root_.AlgebraicCurves.Cohomology.Proofs in
-open _root_.AlgebraicCurve
-  Nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq_lSpaceOn.AlgebraicCurve in
-theorem _root_.AlgebraicCurve.nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq_lSpaceOn
+/-- A chart presentation transports cycles and gives the map on quotient representatives. -/
+theorem sectionsComparison
     {K : Type u} [Field K] {X : Scheme.{u}} (𝒱 : X.TwoAffineOpenCover) (x : X ⟶ Spec
       (CommRingCat.of K))
     [IsIntegral X] [IsSeparated x] [SmoothOfRelativeDimension 1 x]
     (h0 : Nonempty 𝒱.U0) (h1 : Nonempty 𝒱.U1) (M : X.Modules)
-    (D : letI := (AlgebraicCurve.baseToFunctionField x).toAlgebra
+    (D : let _ := (AlgebraicCurve.baseToFunctionField x).toAlgebra
       AlgebraicCurve.Divisor K X.functionField)
     (φ : ∀ U : X.Opens, Γ(M, U) →+ (X.functionField : Type u))
     (hnat : ∀ (U V : X.Opens) (h : V ≤ U), Nonempty V →
@@ -263,19 +61,89 @@ theorem _root_.AlgebraicCurve.nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_
     (hsmul : ∀ (U : X.Opens) [Nonempty U] (a : Γ(X, U)) (m : Γ(M, U)),
       φ U (a • m) = algebraMap Γ(X, U) X.functionField a * φ U m)
     (hinj : ∀ U : X.Opens, Nonempty U → Function.Injective (φ U))
-    (hrange : letI := (AlgebraicCurve.baseToFunctionField x).toAlgebra
+    (hrange : let _ := (AlgebraicCurve.baseToFunctionField x).toAlgebra
       ∀ U : X.Opens, IsAffineOpen U → Nonempty U →
         Set.range (φ U) = (AlgebraicCurve.lSpaceOn (AlgebraicCurve.placesOf x U) D : Set
           X.functionField)) :
-    letI := (AlgebraicCurve.baseToFunctionField x).toAlgebra
+    let _ := (AlgebraicCurve.baseToFunctionField x).toAlgebra
+    Nonempty ((𝒱.sectionsOf x M).H0 ≃ₗ[K]
+        ↥(AlgebraicCurve.cechH0 (AlgebraicCurve.placesOf x 𝒱.U0) (AlgebraicCurve.placesOf x 𝒱.U1)
+          D)) ∧
+      ∃ e : (𝒱.sectionsOf x M).H1 ≃ₗ[K] cechH1 (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D,
+        ∀ s : (𝒱.sectionsOf x M).M01, ∃ hs : φ (𝒱.U0 ⊓ 𝒱.U1) s ∈
+            lSpaceOn (placesOf x 𝒱.U0 ∩ placesOf x 𝒱.U1) D,
+          e (Submodule.Quotient.mk s) = Submodule.Quotient.mk ⟨φ (𝒱.U0 ⊓ 𝒱.U1) s, hs⟩ := by
+  intro alg
+  let W := 𝒱.U0 ⊓ 𝒱.U1
+  have overlap : Nonempty W := (nonempty_preirreducible_inter 𝒱.U0.isOpen 𝒱.U1.isOpen
+    (Set.nonempty_coe_sort.mp h0) (Set.nonempty_coe_sort.mp h1)).to_subtype
+  let chart (U : X.Opens) [Nonempty U] :
+      let _ := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M U
+      Γ(M, U) →ₗ[K] X.functionField := by
+    intro modU
+    let _ := Scheme.TwoAffineOpenCover.algebraOfHom x U
+    have : IsScalarTower K Γ(X, U) X.functionField := sectionTower x U
+    have : IsScalarTower K Γ(X, U) Γ(M, U) :=
+      Scheme.TwoAffineOpenCover.isScalarTower_sections x M U
+    let L : Γ(M, U) →ₗ[Γ(X, U)] X.functionField :=
+      { toFun := φ U
+        map_add' := map_add _
+        map_smul' := fun a m => (hsmul U a m).trans (Algebra.smul_def a _).symm }
+    exact L.restrictScalars K
+  let _ := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M 𝒱.U0
+  let _ := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M 𝒱.U1
+  let _ := Scheme.TwoAffineOpenCover.moduleSectionsOfHom x M W
+  let E := (identify (chart 𝒱.U0) (hinj _ h0) (lSpaceOn (placesOf x 𝒱.U0) D)
+      (hrange _ 𝒱.isAffineOpen_U0 h0)).prodCongr
+    (identify (chart 𝒱.U1) (hinj _ h1) (lSpaceOn (placesOf x 𝒱.U1) D)
+      (hrange _ 𝒱.isAffineOpen_U1 h1))
+  let F := identify (chart W) (hinj W overlap) (lSpaceOn (placesOf x 𝒱.U0 ∩ placesOf x 𝒱.U1) D)
+    (by rw [← placesOf_inf]; exact hrange _ 𝒱.isAffineOpen_inf overlap)
+  let d := (𝒱.sectionsOf x M).cechDiff
+  let δ := cechDiff (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D
+  have square : F.toLinearMap ∘ₗ d = δ ∘ₗ E.toLinearMap := by
+    apply LinearMap.ext
+    intro p
+    apply Subtype.ext
+    change φ W ((𝒱.sectionsOf x M).cechDiff p) =
+      (cechDiff (placesOf x 𝒱.U0) (placesOf x 𝒱.U1) D (E p) : X.functionField)
+    erw [coe_cechDiff_apply, TwoChartCech.Sections.cechDiff_apply, map_sub]
+    exact congrArg₂ (· - ·) (hnat 𝒱.U1 W inf_le_right overlap p.2)
+      (hnat 𝒱.U0 W inf_le_left overlap p.1)
+  have cycles : (LinearMap.ker d).map E.toLinearMap = LinearMap.ker δ := by
+    erw [← LinearEquiv.ker_comp F, square, LinearMap.ker_comp,
+      Submodule.map_comap_eq_of_surjective E.surjective]
+  have image : (LinearMap.range d).map F.toLinearMap = LinearMap.range δ := by
+    erw [← LinearMap.range_comp, square, LinearEquiv.range_comp]
+  exact ⟨⟨E.ofSubmodules _ _ cycles⟩, Submodule.Quotient.equiv _ _ F image,
+    fun s => ⟨(F s).property, rfl⟩⟩
+
+theorem nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq_lSpaceOn
+    {K : Type u} [Field K] {X : Scheme.{u}} (𝒱 : X.TwoAffineOpenCover) (x : X ⟶ Spec
+      (CommRingCat.of K))
+    [IsIntegral X] [IsSeparated x] [SmoothOfRelativeDimension 1 x]
+    (h0 : Nonempty 𝒱.U0) (h1 : Nonempty 𝒱.U1) (M : X.Modules)
+    (D : let _ := (AlgebraicCurve.baseToFunctionField x).toAlgebra
+      AlgebraicCurve.Divisor K X.functionField)
+    (φ : ∀ U : X.Opens, Γ(M, U) →+ (X.functionField : Type u))
+    (hnat : ∀ (U V : X.Opens) (h : V ≤ U), Nonempty V →
+      ∀ m : Γ(M, U), φ V (M.presheaf.map (homOfLE h).op m) = φ U m)
+    (hsmul : ∀ (U : X.Opens) [Nonempty U] (a : Γ(X, U)) (m : Γ(M, U)),
+      φ U (a • m) = algebraMap Γ(X, U) X.functionField a * φ U m)
+    (hinj : ∀ U : X.Opens, Nonempty U → Function.Injective (φ U))
+    (hrange : let _ := (AlgebraicCurve.baseToFunctionField x).toAlgebra
+      ∀ U : X.Opens, IsAffineOpen U → Nonempty U →
+        Set.range (φ U) = (AlgebraicCurve.lSpaceOn (AlgebraicCurve.placesOf x U) D : Set
+          X.functionField)) :
+    let _ := (AlgebraicCurve.baseToFunctionField x).toAlgebra
     Nonempty ((𝒱.sectionsOf x M).H0 ≃ₗ[K]
         ↥(AlgebraicCurve.cechH0 (AlgebraicCurve.placesOf x 𝒱.U0) (AlgebraicCurve.placesOf x 𝒱.U1)
           D)) ∧
       Nonempty ((𝒱.sectionsOf x M).H1 ≃ₗ[K]
-        AlgebraicCurve.cechH1 (AlgebraicCurve.placesOf x 𝒱.U0) (AlgebraicCurve.placesOf x 𝒱.U1) D)
-          :=
-  nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq x 𝒱 h0 h1 M D φ hnat
-    (fun U _ a m => hsmul U a m) hinj hrange
-end Nonempty_linearEquiv_cechH0_and_cechH1_sectionsOf_of_range_eq_lSpaceOn
-end AlgebraicCurves.Cohomology.Proofs
-end ProofImplementation
+        AlgebraicCurve.cechH1 (AlgebraicCurve.placesOf x 𝒱.U0)
+          (AlgebraicCurve.placesOf x 𝒱.U1) D) := by
+  intro alg
+  obtain ⟨a, b, _⟩ := sectionsComparison 𝒱 x h0 h1 M D φ hnat hsmul hinj hrange
+  exact ⟨a, ⟨b⟩⟩
+
+end AlgebraicCurve

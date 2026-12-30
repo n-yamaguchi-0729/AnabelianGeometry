@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,21 +59,25 @@ include hℓ in
 /-- Summing the actual component point counts gives the sum of the same component traces. -/
 theorem fixedComponent_pointCountSum_eq_alternatingTraceSum :
     (∑ᶠ Z : Fixed,
-      (Nat.card {s : Spec (CommRingCat.of K) ⟶ (Y).reducedIrreducibleComponent Z.val.1 Z.val.2 //
-        s ≫ ((Y).reducedIrreducibleComponentι Z.val.1 Z.val.2 ≫ g) = 𝟙 _ ∧
+      (Nat.card {s : Spec (CommRingCat.of K) ⟶
+          (Y).reducedIrreducibleComponent Z.val.val Z.val.property //
+        s ≫ ((Y).reducedIrreducibleComponentι Z.val.val Z.val.property ≫ g) = 𝟙 _ ∧
           s ≫ Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property = s} :
         ℚ_[ℓ])) =
       ∑ᶠ Z : Fixed,
         (LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 0)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 0)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 0) -
           LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 1)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 1)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 1) +
           LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 2)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 2)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 2)) := by
   apply congrArg (fun f : Fixed → ℚ_[ℓ] => ∑ᶠ Z, f Z)
@@ -92,31 +96,20 @@ private theorem cast_count_eq_trace_sum {R : Type*} [AddCommMonoidWithOne R]
 noncomputable abbrev frobeniusFixedComponentAlternatingTraceSum : ℚ_[ℓ] :=
       ∑ᶠ Z : Fixed,
         (LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 0)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 0)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 0) -
           LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 1)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 1)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 1) +
           LinearMap.trace ℚ_[ℓ]
-            (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) 2)
+            (rationalEllAdicCohomology ℓ
+              ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) 2)
             (rationalEllAdicCohomologyPullback ℓ
               (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property) 2))
-
-omit [NeZero m] in
-include hℓ in
-/-- The alternating trace on the whole curve equals the sum on its fixed components. -/
-theorem smoothProperCurveFrobeniusAlternatingTrace_eq_fixedSum :
-    LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ (Y) 0)
-          ((finiteFieldFrobeniusRationalEllAdicCohomology k K X ℓ 0) ^ m) -
-        LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ (Y) 1)
-          ((finiteFieldFrobeniusRationalEllAdicCohomology k K X ℓ 1) ^ m) +
-        LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ (Y) 2)
-          ((finiteFieldFrobeniusRationalEllAdicCohomology k K X ℓ 2) ^ m) =
-      frobeniusFixedComponentAlternatingTraceSum k K X ℓ m :=
-  SmoothProperCurve.nativeFrobeniusRationalCohomology_alternatingTrace_geometricComponents
-    k K X ℓ hℓ m
 
 include hℓ in
 /-- The original extension-field point count is the sum of the alternating traces
@@ -135,8 +128,9 @@ theorem finiteFieldPointCount_eq_fixedComponentAlternatingTraceSum :
   have : IsNoetherian X_K := smoothProperScheme_isNoetherian g
   let : Fintype (irreducibleComponents X_K) := smoothProperComponentsFintype g
   let count (Z : Fixed) : ℕ :=
-    Nat.card {s : Spec (CommRingCat.of K) ⟶ X_K.reducedIrreducibleComponent Z.val.1 Z.val.2 //
-      s ≫ (X_K.reducedIrreducibleComponentι Z.val.1 Z.val.2 ≫ g) = 𝟙 _ ∧
+    Nat.card {s : Spec (CommRingCat.of K) ⟶
+        X_K.reducedIrreducibleComponent Z.val.val Z.val.property //
+      s ≫ (X_K.reducedIrreducibleComponentι Z.val.val Z.val.property ≫ g) = 𝟙 _ ∧
         s ≫ Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z.val Z.property = s}
   have hcount : pointCount = ∑ᶠ Z : Fixed, count Z := by
     as_aux_lemma =>

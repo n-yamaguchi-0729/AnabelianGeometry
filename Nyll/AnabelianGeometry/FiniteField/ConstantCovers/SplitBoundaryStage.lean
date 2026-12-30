@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,8 +50,10 @@ theorem exists_native_boundarySplitConstantStage
     inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (j₁ ≫ c₁))
   let : SmoothOfRelativeDimension 1 (j₂ ≫ c₂) :=
     inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (j₂ ≫ c₂))
-  let : IsDominant (X₁.fromSpecStalk (genericPoint X₁)) := genericPoint_isDominant X₁
-  let : IsDominant (X₂.fromSpecStalk (genericPoint X₂)) := genericPoint_isDominant X₂
+  let : IsDominant (X₁.fromSpecStalk (genericPoint X₁)) :=
+    AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint X₁
+  let : IsDominant (X₂.fromSpecStalk (genericPoint X₂)) :=
+    AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint X₂
   have : IsCurveOver k X₁.functionField :=
     CurveModel.genericFieldSource_isCurveOver (j₁ ≫ c₁)
       (X₁.fromSpecStalk (genericPoint X₁)) (fromSpecStalk_genericPoint_comp_base (j₁ ≫ c₁))

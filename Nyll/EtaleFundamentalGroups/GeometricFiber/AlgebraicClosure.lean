@@ -122,9 +122,9 @@ def equivContActionExtendedFiberIso :
   let t : Aut (fib k K) ≃ₜ* Aut (fib k Ω) :=
     PreGaloisCategory.continuousConjAut (fieldFiberExtensionIso k K Ω)
   let er : (K ≃ₐ[k] K) →ₜ* Aut (fib k K) :=
-    ContinuousMonoidHom.toContinuousMonoidHom e
+    ContinuousMonoidHom.ofClass e
   let tr : Aut (fib k K) →ₜ* Aut (fib k Ω) :=
-    ContinuousMonoidHom.toContinuousMonoidHom t
+    ContinuousMonoidHom.ofClass t
   let step₁ :=
     Functor.isoWhiskerRight
       (PreGaloisCategory.functorToContActionFiberIso (fieldFiberExtensionIso k K Ω))

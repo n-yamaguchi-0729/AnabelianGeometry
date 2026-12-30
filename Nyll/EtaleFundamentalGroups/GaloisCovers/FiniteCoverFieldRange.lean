@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,7 +53,7 @@ theorem finiteEtaleGenericFieldRange_fixingSubgroup
   constructor
   · intro hσ
     let τ : Gal(Ω/W.left.functionField) :=
-      { σ with commutes' := fun a => hσ (β a) ⟨a, rfl⟩ }
+      AlgEquiv.ofCommutes σ (fun a => hσ (β a) ⟨a, rfl⟩)
     exact ⟨τ, AlgEquiv.ext (fun _ => rfl)⟩
   · rintro ⟨τ, rfl⟩ x ⟨a, rfl⟩
     exact τ.commutes a

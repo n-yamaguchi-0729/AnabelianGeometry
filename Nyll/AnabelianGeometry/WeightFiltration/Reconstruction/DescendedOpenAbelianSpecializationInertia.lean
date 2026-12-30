@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -110,7 +110,7 @@ theorem relativePrimaryLift_eq_one_iff_inertiaProjection
       (_hbase : (x ≫ pullback.snd bEK sE) ≫ sE = ξ E Ω)
       (t : fiber (x ≫ a) ≅ fiber (y ≫ b)),
     let G := π₁ᵗ(M.toBase, js, y)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     let e := tameProjectionEquivOfCharZero cK jη x
     let l := (V.decompositionSubgroup E).subtype.comp (V.inertiaSubgroup E).subtype
@@ -160,7 +160,7 @@ theorem primaryKernel_relativeAbelianSpecialization_iff_inertiaProjection
     let _ : TotallyDisconnectedSpace A :=
       totallyDisconnectedSpace_quotient_closedNormal (Subgroup.closedCommutator G)
         (Subgroup.isClosed_closedCommutator G)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     let e := tameProjectionEquivOfCharZero cK jη x
     let l := (V.decompositionSubgroup E).subtype.comp (V.inertiaSubgroup E).subtype
@@ -271,7 +271,7 @@ theorem completedMarkedPrimaryKernel_iff_inertiaProjection
       totallyDisconnectedSpace_quotient_closedNormal (Subgroup.closedCommutator G)
         (Subgroup.isClosed_closedCommutator G)
     ∀ (t : fiber (x ≫ a) ≅ fiber (y ≫ b)),
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (r : π₁ᵉᵗ(y ≫ b) →ₜ* A)
       (rₚ : π₁ᵉᵗ((y ≫ b) ≫ Q.ι) →ₜ* AbelianProPQuotient p G),

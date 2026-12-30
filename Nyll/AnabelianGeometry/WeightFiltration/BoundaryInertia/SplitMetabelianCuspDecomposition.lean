@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -84,7 +84,7 @@ theorem rationalConfigurationMetabelianInertia_self_normalizing
   let Q := M.boundaryNormalizationPrimes (Ω := Ω) j v
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   let P := Δ ⧸ proCResidualCore (FiniteGroupClass.pGroup ell) Δ
   let π₀ : Δ →ₜ* P := ContinuousMonoidHom.quotientMk
@@ -123,17 +123,18 @@ theorem rationalConfigurationMetabelianDecomposition_eq_normalizer
     ((originalFieldGeometricScheme k κ s).genericExtensionMorphism Ω) ell
   let ι := (ContinuousMonoidHom.subtype
     (arithmeticProPMetabelianProjection ell q).toMonoidHom.ker).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom E)
+      (ContinuousMonoidHom.ofClass E)
   let J := (I v).map (proPMetabelianMk ell Δ).toMonoidHom
   have hι : Function.Injective ι := fun _ _ h => E.injective (Subtype.ext h)
   have hker : ι.toMonoidHom.range =
       (arithmeticProPMetabelianProjection ell q).toMonoidHom.ker := by
-    ext x
+    ext z
     constructor
-    · rintro ⟨y, rfl⟩
-      exact (E y).property
-    · intro hx
-      exact ⟨E.symm ⟨x, hx⟩, congrArg Subtype.val (E.apply_symm_apply ⟨x, hx⟩)⟩
+    · rintro ⟨a, rfl⟩
+      exact (E a).property
+    · intro hz
+      obtain ⟨a, ha⟩ := E.surjective ⟨z, hz⟩
+      exact ⟨a, congrArg Subtype.val ha⟩
   have hdiagram (g : Δ) : ι (proPMetabelianMk ell Δ g) =
       qout (rationalConfigurationGeometricInclusion k κ s Ω g) :=
     geometricProPMetabelianKernelEquiv_apply_mk k κ (rationalConfigurationOpen s : Scheme)

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,8 +26,6 @@ open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open ProCGroups.Abelian EtaleFundamentalGroups.Tame
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     (M : CurveModel K F) {X : Scheme} [IsIntegral X] [CompactSpace X]
@@ -67,10 +65,8 @@ theorem tame_compactification_kernel_quotient_finrank :
   intro L
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) :=
-    IsIntegrallyClosed.of_equiv (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   let E := tameAbelianProPLinearEquiv M.toBase j p hp xi
   have hsurj : Function.Surjective L :=
     (AbelianProPQuotient.mapLinear_surjective p _ _

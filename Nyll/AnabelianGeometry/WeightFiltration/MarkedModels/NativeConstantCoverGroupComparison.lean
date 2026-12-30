@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.ConstantCoverFun
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ConstantBaseChangeCompactification
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildGeometricCharacters
 public import Nyll.ProCGroups.Abelian.ArithmeticMixedCongr
 public import Nyll.ProCGroups.Abelian.ArithmeticRestrictionQuotients
@@ -118,7 +118,7 @@ open AnabelianGeometry.ArithmeticIsomorphisms
 section NativeTameConstantCover
 
 attribute [local instance] Inertia.placeBaseAmbientAlgebra Inertia.placeBaseAmbientTower
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ] [IsSepClosed κ]
   (E : IntermediateField k κ)
@@ -219,7 +219,7 @@ theorem existsUnique_constantCoverTameEquivArithmeticPreimage :
       map_one' := Subtype.ext (tameProjection c j xC).map_one
       map_mul' := fun y z => Subtype.ext ((tameProjection c j xC).map_mul y.val z.val)
       continuous_toFun := ((tameProjection c j xC).continuous.comp
-        continuous_subtype_val).subtype_mk hqmem }
+        continuous_subtypeVal).subtype_mk hqmem }
   have hqH : Function.Surjective qH := by
     intro y
     obtain ⟨γ, hγ⟩ := tameProjection_surjective c j xC y.val
@@ -228,7 +228,7 @@ theorem existsUnique_constantCoverTameEquivArithmeticPreimage :
       rw [← tameArithmeticProjection_apply_projection k κ c j xC γ, hγ]
       exact y.property
     exact ⟨⟨γ, hγG⟩, Subtype.ext hγ⟩
-  let q := qH.comp (ContinuousMonoidHom.toContinuousMonoidHom IC)
+  let q := qH.comp (ContinuousMonoidHom.ofClass IC)
   have hq : Function.Surjective q := hqH.comp (IC).surjective
   have hqval (γ : π₁ᵉᵗ(xE)) : (q γ).val = tameProjection c j xC (iE γ) :=
     congrArg (tameProjection c j xC)

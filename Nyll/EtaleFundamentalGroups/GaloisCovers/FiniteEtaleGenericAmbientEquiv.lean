@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,6 +59,8 @@ theorem exists_finiteEtale_genericAmbientEquiv
     rw [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ha]
     rfl
   exact hpoint.trans (Inertia.genericExtensionMorphism_comp_of_ambientMap
-    v (finiteEtale_hom_denseRange_of_isConnected W) Λ rfl).symm
+    v (finiteEtale_hom_denseRange_of_isConnected W) Λ (by
+      have : IsDominant v := ⟨finiteEtale_hom_denseRange_of_isConnected W⟩
+      rfl)).symm
 
 end EtaleFundamentalGroups

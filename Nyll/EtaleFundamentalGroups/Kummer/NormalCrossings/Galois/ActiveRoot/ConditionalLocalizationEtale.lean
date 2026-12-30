@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.ActiveRoot.LocalizationEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.GaloisFullRootCover
 
@@ -47,7 +48,7 @@ theorem
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (sigma : Equiv.Perm (Fin (s + 1)))
     (k : Fin (s + 1))
-    (hkActive : (i.succAbove (sigma k)).1 < r)
+    (hkActive : (i.succAbove (sigma k)).val < r)
     (htkP : t (i.succAbove (sigma k)) ∈ P)
     (hCharZero : CharZero
       (A ⧸ Ideal.span ({t (i.succAbove (sigma k))} : Set A))) :
@@ -112,8 +113,8 @@ theorem
   have hnkEq : n k =
       splitStrictNormalCrossingsGaloisRamificationIndex
         (K := K) (L := L) t hNC j := by
-    simp [n, e, j, heightTwoConditionalOtherExponent,
-      heightTwoOtherBranchGaloisRamificationIndex, hkActive, htkP]
+    dsimp only [n, heightTwoConditionalOtherExponent]
+    exact ite_eq_left (And.intro hkActive htkP)
   have hakEq : a k = algebraMap A R (t j) := by
     rfl
   dsimp only [n, e, j] at hnkEq
@@ -131,8 +132,7 @@ theorem
   let : IsRegularLocalRing S := hgeometryS.1
   let : IsDomain S := hgeometryS.2.1
   let : IsIntegrallyClosed S :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hgeometryS.2.2.1
+    _root_.isIntegrallyClosed_of_isRegularLocalRing S
   let : qS.IsPrime :=
     Ideal.isPrime_span_singleton_of_prime hgeometryS.2.2.2.1
   let : qD.LiesOver qS := ⟨hunder.symm⟩

@@ -6,12 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.Affine.HomGlobalSections
 public import Nyll.SchemeTheory.Affine.WeilRestriction.FiniteEtale
-public import Nyll.SchemeTheory.Pi1.Affine.Property
+public import Nyll.SchemeTheory.Affine.OverSpectrum
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Nyll.SchemeTheory.Affine.WeilRestriction.Basic
-public import Nyll.SchemeTheory.Pi1.Affine.Over
 
 /-!
 # Affine internal Homs over an affine base
@@ -49,11 +49,15 @@ lemma allRingHom_respectsIso : RingHom.RespectsIso (@allRingHom.{u}) := by
 
 lemma allRingHom_localizationAwayPreserves :
     RingHom.LocalizationAwayPreserves (@allRingHom.{u}) := by
-  simp [RingHom.LocalizationAwayPreserves, allRingHom]
+  unfold RingHom.LocalizationAwayPreserves
+  intros
+  exact True.intro
 
 lemma allRingHom_ofLocalizationSpan :
     RingHom.OfLocalizationSpan (@allRingHom.{u}) := by
-  simp [RingHom.OfLocalizationSpan, allRingHom]
+  unfold RingHom.OfLocalizationSpan
+  intros
+  exact True.intro
 
 /-- The morphism property selecting affine morphisms of schemes. -/
 abbrev affineHomProperty : MorphismProperty Scheme.{u} := @IsAffineHom
@@ -63,7 +67,7 @@ local instance : HasAffineProperty (affineHomProperty : MorphismProperty Scheme.
   (HasAffineProperty.affineAnd_iff _ allRingHom_respectsIso
     allRingHom_localizationAwayPreserves allRingHom_ofLocalizationSpan).2 (by
       intro X Y f
-      simp [affineHomProperty, allRingHom])
+      simp only [affineHomProperty, allRingHom, implies_true, and_true])
 
 /-- View a ring under R in the under-category restricted by the universal ring-homomorphism
 property. -/
@@ -98,7 +102,7 @@ def specOverFunctor (R : CommRingCat.{u}) :
     (CommAlgCat.{u} R)ᵒᵖ ⥤ Over (Spec R) :=
   (commAlgCatEquivUnder R).op.functor ⋙
     (CategoryTheory.Over.opEquivOpUnder R).inverse ⋙
-    AlgebraicGeometry.Over.Spec R
+    CategoryTheory.Over.post AlgebraicGeometry.Scheme.Spec
 
 /-- The spectrum functor on commutative R-algebras is fully faithful over Spec R. -/
 def specOverFunctorFullyFaithful (R : CommRingCat.{u}) :

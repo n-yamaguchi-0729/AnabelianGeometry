@@ -31,11 +31,9 @@ theorem normalRestriction_ker_eq_restrictScalars_range :
   constructor
   · intro hσ
     let τ : Gal(Ω/L) :=
-      { σ with
-        commutes' := fun x =>
-          (σ.restrictNormal_commutes L x).symm.trans
-            (congrArg (algebraMap L Ω)
-              (AlgEquiv.ext_iff.mp (MonoidHom.mem_ker.mp hσ) x)) }
+      AlgEquiv.ofCommutes σ.toRingEquiv fun x =>
+        (σ.restrictNormal_commutes L x).symm.trans
+          (congrArg (algebraMap L Ω) (AlgEquiv.ext_iff.mp (MonoidHom.mem_ker.mp hσ) x))
     exact ⟨τ, AlgEquiv.ext (fun _ => rfl)⟩
   · rintro ⟨τ, rfl⟩
     apply MonoidHom.mem_ker.mpr

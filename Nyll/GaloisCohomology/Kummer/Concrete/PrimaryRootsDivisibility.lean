@@ -38,7 +38,7 @@ theorem exists_primitiveRoot_prime_pow_of_infinite_primary
     push Not at h
     let : NeZero (p ^ n) := ⟨pow_ne_zero n hp.ne_zero⟩
     let f : CommGroup.primaryComponent Kˣ p → rootsOfUnity (p ^ n) K :=
-      fun z => ⟨z.1, (mem_rootsOfUnity _ _).2 (h z)⟩
+      fun z => ⟨z.val, (mem_rootsOfUnity _ _).2 (h z)⟩
     have hf : Function.Injective f := fun x y hxy =>
       Subtype.ext (congrArg (fun z : rootsOfUnity (p ^ n) K => (z : Kˣ)) hxy)
     have : Finite (CommGroup.primaryComponent Kˣ p) := Finite.of_injective f hf
@@ -128,7 +128,7 @@ theorem finite_primaryComponent_of_no_infinitely_divisible_units
     apply hK
     intro n hn
     obtain ⟨y, hy⟩ := primaryComponent_pow_surjective_of_infinite p n hn z
-    exact ⟨y.1, congrArg Subtype.val hy⟩
+    exact ⟨y.val, congrArg Subtype.val hy⟩
   have : Finite (CommGroup.primaryComponent Kˣ p) := inferInstance
   exact not_finite (CommGroup.primaryComponent Kˣ p)
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,11 @@ variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) (p : ℕ) [Fact p.Prime] [CharP K p]
   {Ω : Type} [Field Ω] [IsSepClosed Ω] (geom : Spec (.of Ω) ⟶ M.C)
 
-local instance (n : ℕ) : NeZero (p ^ n) := ⟨pow_ne_zero n (Fact.out : p.Prime).ne_zero⟩
+/-- Powers of the residue characteristic are nonzero as natural numbers. -/
+theorem curvePrimePower_neZero (n : ℕ) : NeZero (p ^ n) :=
+  ⟨pow_ne_zero n (Fact.out : p.Prime).ne_zero⟩
+
+attribute [local instance] curvePrimePower_neZero
 
 /-- Every actual finite characteristic-primary character of the original
 proper curve group lifts to the next cyclic power. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.PrimaryCompactificationSquare
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PointedCoverGeometricSquare
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.EmptyBoundaryTameComparison
+public import Nyll.EtaleFundamentalGroups.Tame.EmptyBoundaryTameComparison
 public import Nyll.ProCGroups.Abelian.PrimaryFixedDetection
 
 /-! # Matching proper relative abelian and primary tame lifts -/
@@ -58,7 +58,7 @@ theorem exists_properRelativeTameLifts_of_abelianLift
       (rP : π₁ᵉᵗ(z) →ₜ* AbelianProPQuotient p G),
       (∀ v, E (fundamentalGroupHom a x v) = tameProjection c j x v) ∧
       (∀ v, rAb v = TopologicalAbelianization.map
-        (ContinuousMonoidHom.toContinuousMonoidHom E)
+        (ContinuousMonoidHom.ofClass E)
         (r (coord (fundamentalGroupHom o (x ≫ b) v)))) ∧
       (∀ v, rAb (fundamentalGroupHom b x v) =
         TopologicalAbelianization.mk G (tameProjection c j x v)) ∧
@@ -77,8 +77,8 @@ theorem exists_properRelativeTameLifts_of_abelianLift
     change B (A.symm (fundamentalGroupHom a x v)) = _
     rw [← hAv, A.symm_apply_apply]
     rfl
-  let q := TopologicalAbelianization.map (ContinuousMonoidHom.toContinuousMonoidHom E)
-  let R := q.comp (r.comp (ContinuousMonoidHom.toContinuousMonoidHom coord))
+  let q := TopologicalAbelianization.map (ContinuousMonoidHom.ofClass E)
+  let R := q.comp (r.comp (ContinuousMonoidHom.ofClass coord))
   let rAb := R.comp (fundamentalGroupHom o (x ≫ b))
   let rP := (ContinuousMonoidHom.quotientMk
     (proCResidualCore (FiniteGroupClass.pGroup p) (TopologicalAbelianization G))).comp R

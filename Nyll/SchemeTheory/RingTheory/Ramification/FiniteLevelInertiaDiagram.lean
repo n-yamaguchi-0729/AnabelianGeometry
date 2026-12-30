@@ -75,6 +75,19 @@ def finiteLevelInertiaSubalgebraInclusion (E : FiniteGaloisIntermediateField K L
   (((IsScalarTower.toAlgHom A E L).mapIntegralClosure).comp
     (finiteLevelInertiaSubalgebra A K L Q E).val).codRestrict CI (fun b => b.property)
 
+private theorem finiteLevelInclusion_smul
+    (E : FiniteGaloisIntermediateField K L) (σ : Gal(L/K)) (b : integralClosure A E) :
+    let j := (IsScalarTower.toAlgHom A E L).mapIntegralClosure
+    j (AlgEquiv.restrictNormalHom E σ • b) = σ • j b := by
+  intro j
+  apply Subtype.ext
+  change algebraMap E L
+      (algebraMap (integralClosure A E) E
+        (galRestrict A K E (integralClosure A E) (AlgEquiv.restrictNormalHom E σ) b)) =
+    algebraMap C L (galRestrict A K L C σ (j b))
+  rw [algebraMap_galRestrict_apply A, algebraMap_galRestrict_apply A]
+  exact AlgEquiv.restrictNormal_commutes σ E (algebraMap (integralClosure A E) E b)
+
 /-- The preimage stage is exactly the finite-level inertia-invariant
 subalgebra. Both directions use the literal normalization inclusion, and the
 reverse lifting of inertia is supplied by the actual profinite image theorem. -/
@@ -82,27 +95,22 @@ theorem finiteLevelInertiaSubalgebra_eq_fixedPoints
     (E : FiniteGaloisIntermediateField K L) :
     finiteLevelInertiaSubalgebra A K L Q E =
       FixedPoints.subalgebra A (integralClosure A E)
-        ((Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure).inertia Gal(E/K)) := by
+        ((Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure.toRingHom).inertia
+          Gal(E/K)) := by
   let j : integralClosure A E →ₐ[A] C :=
     (IsScalarTower.toAlgHom A E L).mapIntegralClosure
   have hinj : Function.Injective j := by
     intro x y h
     apply Subtype.ext
     exact (algebraMap E L).injective (congrArg (fun z : C => (z : L)) h)
-  have hcompat : ∀ (σ : Gal(L/K)) (b : integralClosure A E),
-      j (AlgEquiv.restrictNormalHom E σ • b) = σ • j b := by
-    intro σ b
-    apply Subtype.ext
-    change algebraMap E L
-        (algebraMap (integralClosure A E) E
-          (galRestrict A K E (integralClosure A E) (AlgEquiv.restrictNormalHom E σ) b)) =
-      algebraMap C L (galRestrict A K L C σ (j b))
-    rw [algebraMap_galRestrict_apply A, algebraMap_galRestrict_apply A]
-    exact AlgEquiv.restrictNormal_commutes σ E (algebraMap (integralClosure A E) E b)
+  have hcompat (σ : Gal(L/K)) (b : integralClosure A E) :
+      j (AlgEquiv.restrictNormalHom E σ • b) = σ • j b :=
+    finiteLevelInclusion_smul A K L E σ b
   have himage := integralClosure_inertia_map_eq_finiteGalois_contraction A K L E Q
-  ext b
+  apply SetLike.ext
+  intro b
   change (∀ σ : Q.inertia Gal(L/K), σ • j b = j b) ↔
-    ∀ τ : (Q.comap j).inertia Gal(E/K), τ • b = b
+    ∀ τ : (Q.comap j.toRingHom).inertia Gal(E/K), τ • b = b
   constructor
   · intro hb τ
     have hτ : (τ : Gal(E/K)) ∈ (Q.inertia Gal(L/K)).map (AlgEquiv.restrictNormalHom E) := by
@@ -117,7 +125,8 @@ theorem finiteLevelInertiaSubalgebra_eq_fixedPoints
     rw [← heq]
     exact hfixed
   · intro hb σ
-    have hσ : AlgEquiv.restrictNormalHom E (σ : Gal(L/K)) ∈ (Q.comap j).inertia Gal(E/K) := by
+    have hσ : AlgEquiv.restrictNormalHom E (σ : Gal(L/K)) ∈
+        (Q.comap j.toRingHom).inertia Gal(E/K) := by
       rw [← himage]
       exact ⟨(σ : Gal(L/K)), σ.property, rfl⟩
     have hfixed : AlgEquiv.restrictNormalHom E (σ : Gal(L/K)) • b = b :=

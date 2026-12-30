@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,18 +59,6 @@ def finiteLevelCohomologyIso (n i : ℕ) :
       _ = finiteLevelCohomologyPullback ℓ (𝟙 X) n i a :=
         congrArg (fun f : X ⟶ X => finiteLevelCohomologyPullback ℓ f n i a) e.hom_inv_id
       _ = a := LinearMap.congr_fun (finiteLevelCohomologyPullback_id ℓ X n i) a
-
-/-- The finite equivalence retains pullback by the original morphism. -/
-theorem finiteLevelCohomologyIso_apply (n i : ℕ)
-    (a : finiteLevelCohomology Y ℓ n i) :
-    finiteLevelCohomologyIso ℓ e n i a =
-      finiteLevelCohomologyPullback ℓ e.hom n i a := rfl
-
-/-- Its inverse retains pullback by the original inverse morphism. -/
-theorem finiteLevelCohomologyIso_symm_apply (n i : ℕ)
-    (a : finiteLevelCohomology X ℓ n i) :
-    (finiteLevelCohomologyIso ℓ e n i).symm a =
-      finiteLevelCohomologyPullback ℓ e.inv n i a := rfl
 
 /-- These actual isomorphism comparisons commute with the original
 finite coefficient reductions. -/

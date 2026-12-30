@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealCanonicalTameEvaluation
 public import Nyll.SchemeTheory.RingTheory.Ramification.StabilizerLocalizationAction
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RingInertiaCharacter
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RingUniformizerRatioCoefficient
 
@@ -61,7 +61,7 @@ theorem finiteIdealCanonicalTameScalar_exists_coefficient
         ((IsLocalRing.residue (Localization.AtPrime Q)).toFun c) ^
           finiteIdealNormalizationExponent A B G Q hQ := by
   let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   let d : MulAction.stabilizer G Q := ⟨σ.val, Q.inertia_le_stabilizer σ.property⟩
   obtain ⟨c, hc, hπc, hratio⟩ :=
     uniformizerRatioUnit_exists_coefficient (Localization.AtPrime Q)

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -108,7 +108,7 @@ theorem originalMarkedPrimaryKernel_of_literalCompletedLift
       (∀ q z, Aη (geometricAbelianGaloisAction E L U g x (lη q) z) =
         geometricAbelianGaloisAction k K X f₀ x₀ (l₀ q) (Aη z)) →
     ∀ (t : fiber (x ≫ a) ≅ fiber (y ≫ b)),
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (r : π₁ᵉᵗ(y ≫ b) →ₜ* A)
       (rₚ : π₁ᵉᵗ((y ≫ b) ≫ Q.ι) →ₜ* AbelianProPQuotient p G),
@@ -117,7 +117,7 @@ theorem originalMarkedPrimaryKernel_of_literalCompletedLift
       (∀ z, (primaryQuotientPair p A (r z)).1 =
         rₚ (fundamentalGroupHom Q.ι (y ≫ b) z)) →
     let f := TopologicalAbelianization.lift (r.comp α)
-    let f₀' := f.comp (ContinuousMonoidHom.toContinuousMonoidHom Aη.symm)
+    let f₀' := f.comp (ContinuousMonoidHom.ofClass Aη.symm)
     let jη := descendedOpenEtaInclusion c bRE bRL h i
     let _ : IsOpenImmersion jη := descendedOpen_isOpenImmersion c bRE bRL h i
     let Gη := π₁ᵗ(cL, jη, x)

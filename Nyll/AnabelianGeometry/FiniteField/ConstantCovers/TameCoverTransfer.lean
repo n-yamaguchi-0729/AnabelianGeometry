@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,7 +74,7 @@ section NativeTameConstantCover
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
 
 attribute [local instance] Inertia.placeBaseAmbientAlgebra Inertia.placeBaseAmbientTower
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ] [IsSepClosed κ]
   (E : IntermediateField k κ)
@@ -167,8 +167,8 @@ local notation "iEF" => pointedFundamentalGroupHom rEF xF xE
 /-- The native tame map of the actual nested constant covers, obtained from
 their unique original arithmetic-preimage comparisons. -/
 def constantCoverTameInclusion : TF →ₜ* TC :=
-  (ContinuousMonoidHom.toContinuousMonoidHom (IE).symm).comp
-    ((sEF).comp (ContinuousMonoidHom.toContinuousMonoidHom IF))
+  (ContinuousMonoidHom.ofClass (IE).symm).comp
+    ((sEF).comp (ContinuousMonoidHom.ofClass IF))
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ] in
 /-- Under the original comparisons, the actual tame map is literal inclusion
@@ -210,10 +210,10 @@ theorem constantCoverTameInclusion_unique
 open arithmetic subgroup and the unique original pointed comparisons. -/
 def constantCoverTameTransfer :
     TopologicalAbelianization TC →ₜ* TopologicalAbelianization TF :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (TopologicalAbelianization.congr IF).symm).comp
       ((arithmeticPreimageTransfer πtC GF GC hGF).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (TopologicalAbelianization.congr IE)))
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ] in
@@ -224,6 +224,20 @@ theorem constantCoverTameTransfer_preimage (z : TopologicalAbelianization TC) :
       arithmeticPreimageTransfer πtC GF GC hGF
         (TopologicalAbelianization.congr IE z) :=
   (TopologicalAbelianization.congr IF).apply_symm_apply _
+
+omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ]
+  [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k F)))] in
+private theorem tameProjection_kernel_le_nested :
+    let M := nativeConstantCoverNestedSubgroup k κ E fC xC F
+    let f := (ContinuousMonoidHom.ofClass IE).comp (tameProjection cE jE xE)
+    f.toMonoidHom.ker ≤ M.toSubgroup := by
+  intro M f γ hγ
+  have hval : (IE (tameProjection cE jE xE γ)).val = 1 := congrArg Subtype.val hγ
+  have hq : tameProjection c j xC (iE γ) = 1 :=
+    (constantCoverTameEquivArithmeticPreimage_coe k κ E c j Ω γ).symm.trans hval
+  change πC (iE γ) ∈ GF
+  rw [← tameArithmeticProjection_apply_projection k κ c j xC (iE γ), hq, map_one]
+  exact (GF).one_mem
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ] in
 /-- Original transfer into the actual nested constant cover descends to
@@ -245,7 +259,7 @@ theorem constantCoverTameTransfer_projection (z : TopologicalAbelianization π�
   have : F.fixingSubgroup.Normal := inferInstance
   have : CompactSpace HC := arithmeticPreimage_compactSpace πtC GC
   let B₀ := (arithmeticPreimage πtC GF).comap
-    (arithmeticPreimage πtC GC).toSubgroup.subtype continuous_subtype_val
+    (arithmeticPreimage πtC GC).toSubgroup.subtype continuous_subtypeVal
   let : IsTopologicalGroup B₀ :=
     inferInstanceAs (IsTopologicalGroup B₀.toSubgroup)
   have hnormal : (GF).toSubgroup.Normal := inferInstanceAs F.fixingSubgroup.Normal
@@ -259,18 +273,12 @@ theorem constantCoverTameTransfer_projection (z : TopologicalAbelianization π�
           (arithmeticPreimage πtC GC).toSubgroup from
         fun _ h => hGF h)
   let eW := nativeConstantCoverNestedGroupEquiv k κ E fC xC F hEF
-  let f := (ContinuousMonoidHom.toContinuousMonoidHom IE).comp (tameProjection cE jE xE)
-  let g := (ContinuousMonoidHom.toContinuousMonoidHom IF).comp (tameProjection cF jF xF)
+  let f := (ContinuousMonoidHom.ofClass IE).comp (tameProjection cE jE xE)
+  let g := (ContinuousMonoidHom.ofClass IF).comp (tameProjection cF jF xF)
   have hf : Function.Surjective f := (IE).surjective.comp (tameProjection_surjective cE jE xE)
   have hg : Function.Surjective g := (IF).surjective.comp (tameProjection_surjective cF jF xF)
-  have hker : f.toMonoidHom.ker ≤ M.toSubgroup := by
-    intro γ hγ
-    have hval : (IE (tameProjection cE jE xE γ)).val = 1 := congrArg Subtype.val hγ
-    have hq : tameProjection c j xC (iE γ) = 1 :=
-      (constantCoverTameEquivArithmeticPreimage_coe k κ E c j Ω γ).symm.trans hval
-    change πC (iE γ) ∈ GF
-    rw [← tameArithmeticProjection_apply_projection k κ c j xC (iE γ), hq, map_one]
-    exact (GF).one_mem
+  have hker : f.toMonoidHom.ker ≤ M.toSubgroup :=
+    tameProjection_kernel_le_nested k κ E c j Ω F
   have hsquare (γ : π₁ᵉᵗ(xF)) : (e.symm (g γ)).val = f (eW γ).val := by
     apply Subtype.ext
     change (IF (tameProjection cF jF xF γ)).val =
@@ -288,13 +296,13 @@ theorem constantCoverTameTransfer_projection (z : TopologicalAbelianization π�
           (TopologicalAbelianization.map (tameProjection cE jE xE) a) =
         TopologicalAbelianization.map f a :=
     (DFunLike.congr_fun (TopologicalAbelianization.map_comp
-      (ContinuousMonoidHom.toContinuousMonoidHom IE) (tameProjection cE jE xE)) a).symm
+      (ContinuousMonoidHom.ofClass IE) (tameProjection cE jE xE)) a).symm
   have hF (a : TopologicalAbelianization π₁ᵉᵗ(xF)) :
       TopologicalAbelianization.congr IF
           (TopologicalAbelianization.map (tameProjection cF jF xF) a) =
         TopologicalAbelianization.map g a :=
     (DFunLike.congr_fun (TopologicalAbelianization.map_comp
-      (ContinuousMonoidHom.toContinuousMonoidHom IF) (tameProjection cF jF xF)) a).symm
+      (ContinuousMonoidHom.ofClass IF) (tameProjection cF jF xF)) a).symm
   have hB (a : TopologicalAbelianization HC) :
       (TopologicalAbelianization.congr e.symm).symm
           (ProCGroups.FiniteStepSolvableQuotients.openNormalTransferTopologicalAbelianization
@@ -391,7 +399,8 @@ theorem constantCoverTameTransfer_nativeAbsolute :
   have hIntegral : IsIntegral W.left := constantBaseChangeCompactification_isIntegral k F fC
   have hNormal : IsNormalIntegral W.left :=
     constantBaseChangeCompactification_isNormalIntegral k F fC
-  have hDominant : IsDominant pF := AlgebraicGeometry.FiniteEtale.genericPoint_isDominant (WF).left
+  have hDominant : IsDominant pF :=
+    AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint (WF).left
   have hPreimmersion : IsPreimmersion pF := inferInstanceAs
     (IsPreimmersion ((WF).left.fromSpecStalk (genericPoint (WF).left)))
   have hsource := @nativeAbsoluteTransfer_at_cover_points K L Ω

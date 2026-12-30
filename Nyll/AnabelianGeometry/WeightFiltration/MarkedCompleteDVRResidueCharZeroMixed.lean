@@ -95,9 +95,9 @@ theorem exists_markedCompleteDVR_mixedSpecialization_residueCharZero
     let tMixed := MixedAbelianProSigma.congr sigma (continuousConjAut t)
     ∃ sp : MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma ≃ₜ*
         MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(y)) sigma,
-      mₛ.comp (ContinuousMonoidHom.toContinuousMonoidHom sp) =
-        (ContinuousMonoidHom.toContinuousMonoidHom tMixed).comp mη ∧
-      FiniteSpecializationFactorCriterion (ContinuousMonoidHom.toContinuousMonoidHom sp) := by
+      mₛ.comp (ContinuousMonoidHom.ofClass sp) =
+        (ContinuousMonoidHom.ofClass tMixed).comp mη ∧
+      FiniteSpecializationFactorCriterion (ContinuousMonoidHom.ofClass sp) := by
   intro mη mₛ tMixed
   obtain ⟨hη, hₛ, hc⟩ := mixedMap_markedCompleteDVR_fibres_bijective_residueCharZero
     R c I O hO x y sigma

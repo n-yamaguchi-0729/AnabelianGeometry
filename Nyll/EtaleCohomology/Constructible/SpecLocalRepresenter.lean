@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleCohomology.Constructible.AffineLocalRepresenter
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.CategoryTheory.Adjunction.Basic
@@ -18,7 +18,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 public import Nyll.EtaleCohomology.Constructible.FiniteEtaleSheaf
 public import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantSet
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.AffineAnd
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
@@ -41,8 +41,12 @@ The base ring is arbitrary; no field or noetherian hypothesis is used.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleComposeBaseChangeAdj)
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 universe u
@@ -53,13 +57,13 @@ private def restrictionRepresentableByBaseChange {X Y Z : Scheme.{u}}
     (f : Y ⟶ X) (e : Z ⟶ Y) (f' : Z ⟶ X)
     [Etale f] [Etale e] [Etale f'] (he : f' = e ≫ f)
     (G : Sheaf X.smallEtaleTopology (Type u)) (W : Y.Etale)
-    (h : ((etalePostcompose f).op ⋙ G.obj).RepresentableBy W) :
-    ((etalePostcompose f').op ⋙ G.obj).RepresentableBy ((etaleBaseChange e).obj W) := by
-  let c : etalePostcompose f' ≅ etalePostcompose e ⋙ etalePostcompose f :=
+    (h : ((smallEtaleCompose f).op ⋙ G.obj).RepresentableBy W) :
+    ((smallEtaleCompose f').op ⋙ G.obj).RepresentableBy ((smallEtaleBaseChange e).obj W) := by
+  let c : smallEtaleCompose f' ≅ smallEtaleCompose e ⋙ smallEtaleCompose f :=
     MorphismProperty.Over.mapComp (P := show MorphismProperty Scheme.{u} from @Etale) ⊤
       (show Etale e from inferInstance) (show Etale f from inferInstance) f' he
-  let r := ((etalePostcomposeBaseChangeAdjunction e).representableBy W).ofIso
-    (Functor.isoWhiskerLeft (etalePostcompose e).op h.toIso)
+  let r := ((smallEtaleComposeBaseChangeAdj e).representableBy W).ofIso
+    (Functor.isoWhiskerLeft (smallEtaleCompose e).op h.toIso)
   exact r.ofIso (Functor.isoWhiskerRight (NatIso.op c) G.obj)
 
 /-- A finite locally constant sheaf on `Spec R` is represented after restriction
@@ -73,7 +77,7 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_spec_localRepresenter_faithfullyF
       (hf : Etale (Spec.map (CommRingCat.ofHom f)))
       (hg : IsFiniteEtale (Spec.map (CommRingCat.ofHom g))),
       f.FaithfullyFlat ∧ f.Etale ∧ g.FiniteEtale ∧
-        Nonempty (((etalePostcompose (hf := hf) (Spec.map (CommRingCat.ofHom f))).op ⋙
+        Nonempty (((smallEtaleCompose (hj := hf) (Spec.map (CommRingCat.ofHom f))).op ⋙
           G.obj).RepresentableBy
             (MorphismProperty.Over.mk ⊤ (Spec.map (CommRingCat.ofHom g)) hg.toEtale)) := by
   obtain ⟨V, fV, hfV, hV, hsurj, W, ⟨hW⟩⟩ := hG.exists_affine_localRepresenter
@@ -107,10 +111,10 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_spec_localRepresenter_faithfullyF
     refine ⟨?_⟩
     exact (Iso.eq_comp_inv eV).mpr (by
       exact (Category.assoc eW.inv W.hom eV.hom).trans hgEq.symm)
-  let wIso : W' ≅ (etaleBaseChange eV.inv).obj ((finiteEtaleToEtale V).obj W) :=
+  let wIso : W' ≅ (smallEtaleBaseChange eV.inv).obj ((finiteEtaleInclusion V).obj W) :=
     MorphismProperty.Over.isoMk hpb.isoPullback hpb.isoPullback_hom_snd
   let h' := (restrictionRepresentableByBaseChange fV eV.inv (Spec.map f) hfEq G
-    ((finiteEtaleToEtale V).obj W) hW).ofIsoObj wIso
+    ((finiteEtaleInclusion V).obj W) hW).ofIsoObj wIso
   exact ⟨B, C, f.hom, g.hom, hf, hg, hfFaithful, hfRing, hgRing, ⟨h'⟩⟩
 
 end EtaleCohomology

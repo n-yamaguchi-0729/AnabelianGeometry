@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ noncomputable def repointedFieldPointGaloisHom
     {X : Scheme.{u}} [IsIntegral X] (x : Spec (.of E) ⟶ X)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω] (y : Spec (.of Ω) ⟶ X)
     (t : fiber (ξ E κ ≫ x) ≅ fiber y) : Gal(κ/E) →ₜ* π₁ᵉᵗ(y) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
     (fieldSourceAbsoluteGaloisHom E κ x)
 
 /-- Over a finite base, the actual point map has its literal arithmetic

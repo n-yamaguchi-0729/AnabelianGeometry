@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -210,12 +210,12 @@ theorem rationalConfiguration_marked_metabelian_inertia_conjugacy
   have hpow : geometricProPMetabelianConjugation k κ X₂ f₂ xi₂ ell (Φ γ₁) (e y) =
       padicPowerHom ell hM₂ (e y) (Multiplicative.ofAdd b) :=
     hconj.trans ((congrArg e (hpower y hy)).trans
-      (map_padicPowerHom ell hM₁ hM₂ (ContinuousMonoidHom.toContinuousMonoidHom e) y b))
+      (map_padicPowerHom ell hM₁ hM₂ (ContinuousMonoidHom.ofClass e) y b))
   obtain ⟨d, hd⟩ := hcrit (e y) hyab ⟨a, (ha (e y)).trans hpow⟩
   let cd : MaxSolvQuot P₂ 2 →ₜ* MaxSolvQuot P₂ 2 :=
     { toMonoidHom := (MulAut.conj d).toMonoidHom
       continuous_toFun := (continuous_const.mul continuous_id).mul continuous_const }
-  let F := cd.comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let F := cd.comp (ContinuousMonoidHom.ofClass e)
   let S := J₁.map F.toMonoidHom
   have hclosed : IsClosed (S : Set (MaxSolvQuot P₂ 2)) :=
     (hclosed₁.isCompact.image F.continuous).isClosed

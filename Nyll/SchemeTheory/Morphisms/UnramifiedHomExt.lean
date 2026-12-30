@@ -35,7 +35,7 @@ universe u
 namespace AlgebraicGeometry
 
 /-- The relative equalizer of two maps into an unramified scheme is open. -/
-instance isOpenImmersion_equalizer_ι_left {S : Scheme.{u}} {X Y : Over S}
+instance isOpenImmersion_equalizer_ι_left_of_unramified {S : Scheme.{u}} {X Y : Over S}
     [FormallyUnramified Y.hom] [LocallyOfFiniteType Y.hom] (f g : X ⟶ Y) :
     IsOpenImmersion (equalizer.ι f g).left := by
   have hdiag :

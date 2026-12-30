@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRRelativePrimary
 
 /-! # Uniqueness of the proper relative primary lift -/
@@ -13,6 +15,8 @@ public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRRelativeP
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale AlgebraicCurve CategoryTheory Limits
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups.Tame
@@ -22,15 +26,9 @@ namespace AnabelianGeometry.WeightFiltration
 
 universe u
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
+attribute [local instance]
   FiniteEtale.finiteEtaleOverCategory FiniteEtale.finiteEtaleHasPullbacksAlong
   FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
-
-private theorem conjAut_transport
-    {X : Scheme.{u}} {Ω : Type u} [Field Ω] {x y : Spec (.of Ω) ⟶ X}
-    (e : x = y) (v : π₁ᵉᵗ(x)) : continuousConjAut (eqToIso (congrArg fiber e)) v = e ▸ v := by
-  subst y
-  rfl
 
 /-- The closed open surjects onto the proper relative fundamental group:
 its map to the proper closed fibre is surjective, and proper henselian
@@ -56,9 +54,10 @@ theorem surjective_closedOpen_to_properCompleteDVR
   let f := Limits.pullback.fst c (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
   let d := e.hom ≫ f
   have : (FiniteEtale.pullback f).IsEquivalence :=
-    pullback_isEquivalence_closedFiber_of_isProper_of_isAdicComplete R c
-  have : (FiniteEtale.pullback e.hom).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso (@IsFiniteEtale) ⊤ e.symm).isEquivalence_functor
+    pullback_isEquivalence_closedFiber_of_isProper_of_henselianLocalRing c
+  have : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   have hd : ((FiniteEtale.pullback f) ⋙ (FiniteEtale.pullback e.hom)).IsEquivalence :=
     inferInstance
   let eq := (MorphismProperty.Over.pullbackComp (P := @IsFiniteEtale) (Q := ⊤) e.hom f).symm

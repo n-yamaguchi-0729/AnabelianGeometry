@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -34,6 +33,8 @@ open scoped FintypeCatDiscrete
 
 namespace AlgebraicCurve.CurveModel
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 variable {K : Type u} [Field K] [IsSepClosed K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (n : ℕ+) (u : Pic0.kummerUnits K F n)
@@ -57,8 +58,7 @@ theorem kummerMonodromyCharacter_eq_torsorCharacter
     let := M.kummerGeometricRootTorsor n u hn ξ
     let := M.kummerGeometricRootAction_commutes n u hn ξ
     M.kummerMonodromyCharacter n u hn ξ = torsorCharacter x := by
-  intro sharedOwner1 T
-  have := M.kummerGeometricRootAction_commutes n u hn ξ
+  intro topology T commutes
   exact torsorCharacter_eq (Classical.choice T.nonempty) x
 
 /-- Triviality of the actual Kummer monodromy character is equivalent to a

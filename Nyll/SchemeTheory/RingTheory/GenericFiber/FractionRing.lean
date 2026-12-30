@@ -92,8 +92,7 @@ theorem isFractionRing_of_genericFiberAlgEquiv
     IsLocalization.tensorRight (R := R) (S := C) (A := K)
       (nonZeroDivisors R)
   let eC : T ≃ₐ[C] E :=
-    { e with
-      commutes' := fun c ↦ rfl }
+    AlgEquiv.ofCommutes e.toRingEquiv (fun _ ↦ rfl)
   let : IsLocalization M E :=
     IsLocalization.isLocalization_of_algEquiv M eC
   let : FaithfulSMul C E :=

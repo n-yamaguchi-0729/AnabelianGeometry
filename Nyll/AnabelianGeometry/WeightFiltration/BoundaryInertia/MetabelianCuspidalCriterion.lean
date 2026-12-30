@@ -109,7 +109,7 @@ variable
     [QuasiCompact j] [QuasiSeparated j] (hj : DenseRange j)
     (hfield : algebraMap (pullback (specMap k κ) (i ≫ c) : Scheme).functionField
       (pullback (specMap k κ) (i ≫ c) : Scheme).functionField =
-       (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+       (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hproj : j ≫ Miso.hom ≫ pullback.fst c (specMap k κ) =
       pullback.snd (specMap k κ) (i ≫ c) ≫ i)
     (hbase : j ≫ M.toBase = pullback.fst (specMap k κ) (i ≫ c))
@@ -146,7 +146,7 @@ local instance cuspCriterionKernelCompact : CompactSpace (r).toMonoidHom.ker :=
 local notation "hG" => proPMetabelian_hasPGroupOpenNormalBasis p Δ
 local notation "rho" => geometricProPMetabelianConjugation k κ X (i ≫ c) ξY p
 local notation "hP" => HasOpenNormalBasisInClass.of_surjective
-  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.toContinuousMonoidHom e)
+  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.ofClass e)
     (ContinuousMulEquiv.surjective e)
 
 omit [CharZero k] [Field.FG k] [IsSepClosure k κ] [IsIntegral C]
@@ -360,7 +360,7 @@ theorem criterion_cuspKernel_exists_generator
     curveMetabelianCusp_exists_nonidentity_generator M j hj hfield Q p s t ht.symm
   refine ⟨e z, fun h => hz ((e).injective (h.trans (map_one e).symm)), ?_⟩
   exact (ContinuousMonoidHom.map_closure_zpowers
-    (ContinuousMonoidHom.toContinuousMonoidHom e) z).symm.trans
+    (ContinuousMonoidHom.ofClass e) z).symm.trans
       (congrArg (fun J : Subgroup Gₘ => J.map (e).toMonoidHom) hgen)
 
 end AnabelianGeometry.WeightFiltration

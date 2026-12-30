@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,7 +28,7 @@ public import Nyll.ProCGroups.Abelian.SigmaMixedQuotient
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FiniteField.AffineCurves.FullCoverReconstruction
 public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.CoverFirstSchemeRigidity
 public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.CoverFirstDescent
@@ -94,7 +94,7 @@ inner automorphism. The same scheme realizes every actual finite Galois
 cover; no finite-level reconstruction or compatibility premise is assumed. -/
 theorem finiteField_marked_full_native_realization
     (e : π₁ᵉᵗ(s) ≃ₜ* π₁ᵉᵗ(t)) (he : ∀ z, π₂ (e z) = π₁ z)
-    (hhyper : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ U.ι) : ℤ)) :
     ∃ I : (U : Scheme) ≅ V, ∀ tI : pullback I.hom ⋙ fiber s ≅ fiber t,
       ∃ δ : π₁ᵉᵗ(t), ∀ g : π₁ᵉᵗ(s),
@@ -112,8 +112,8 @@ theorem finiteField_marked_full_native_realization
   have : GeometricallyConnected (V.ι ≫ c₂) := GeometricallyIrreducible.geometricallyConnected _
   let : Algebra k F₁ := (baseToFunctionField (U.ι ≫ c₁)).toAlgebra
   let : Algebra k F₂ := (baseToFunctionField (V.ι ≫ c₂)).toAlgebra
-  have : IsDominant p₁ := genericPoint_isDominant (U : Scheme)
-  have : IsDominant p₂ := genericPoint_isDominant (V : Scheme)
+  have : IsDominant p₁ := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint (U : Scheme)
+  have : IsDominant p₂ := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint (V : Scheme)
   have : SmoothOfRelativeDimension 1 (U.ι ≫ c₁) := smoothOfRelativeDimension_comp 0 1 U.ι c₁
   have : SmoothOfRelativeDimension 1 (V.ι ≫ c₂) := smoothOfRelativeDimension_comp 0 1 V.ι c₂
   have : Smooth (V.ι ≫ c₂) := SmoothOfRelativeDimension.smooth 1 (V.ι ≫ c₂)
@@ -165,9 +165,10 @@ theorem finiteField_marked_full_native_realization
     exact (congrArg π₂ presentation).symm.trans (hmark₀ g)
   let base := specMap k κ
   let Y := Limits.pullback base (V.ι ≫ c₂)
-  have : ConnectedSpace Y := GeometricallyConnected.geometrically_connectedSpace base
+  have hConn : ConnectedSpace Y := GeometricallyConnected.geometrically_connectedSpace base
     (Limits.pullback.snd base (V.ι ≫ c₂)) (Limits.pullback.fst base (V.ι ≫ c₂))
     (IsPullback.of_hasPullback base (V.ι ≫ c₂)).flip
+  have : Nonempty Y := hConn.toNonempty
   have : IsIntegral Y := isIntegral_of_smooth_of_preconnectedSpace
     (Limits.pullback.fst base (V.ι ≫ c₂))
   have : IsAffine Y := isAffine_of_isAffineHom (Limits.pullback.snd base (V.ι ≫ c₂))
@@ -186,8 +187,8 @@ theorem finiteField_marked_full_native_realization
   have : IsScalarTower k κ Ω₂ := IsScalarTower.of_algebraMap_eq fun z => (α.commutes z).symm
   obtain ⟨d₀, hd₀⟩ := exists_descended_first_realization_of_cover c₂ V.ι (ringChar k) F₂ Ω₂ p₂
     (fromSpecStalk_genericPoint_comp_base (V.ι ≫ c₂)) (U.ι ≫ c₁) s
-    D₀ B₀ xD₀ xB₀ sD₀ sB₀ f₀ I₀ hI₀ tf₀ tI₀ (ContinuousMonoidHom.toContinuousMonoidHom e) he hT₀
-    (ContinuousMonoidHom.toContinuousMonoidHom r₀) hr₀ dC₀ hfirst₀
+    D₀ B₀ xD₀ xB₀ sD₀ sB₀ f₀ I₀ hI₀ tf₀ tI₀ (ContinuousMonoidHom.ofClass e) he hT₀
+    (ContinuousMonoidHom.ofClass r₀) hr₀ dC₀ hfirst₀
   let conjugator₀ : ArithmeticFirstQuotient (π₂).toMonoidHom.ker := d₀
   have hfixed (g : π₁ᵉᵗ(s)) : E₀ (arithmeticFirstMk (π₁).toMonoidHom.ker g) =
       conjugator₀ * arithmeticFirstMk (π₂).toMonoidHom.ker (e g) * conjugator₀⁻¹ := by
@@ -216,8 +217,8 @@ theorem finiteField_marked_full_native_realization
     (u₁ := I₀) (u₂ := I) (v₁ := v₀) (hu₁ := hcomp₀)
     (Φ := Φ₀) (hsource₁ := hsource₀) (a := aΩ₀) (ha := haΩ₀)
     (e₁ := E₀) (he₁ := hnative₀) (hhyperbolic := hhyperV)
-    (ContinuousMonoidHom.toContinuousMonoidHom e) he conjugator₀ hfixed
-    D B xD xB sD sB f hI tf (ContinuousMonoidHom.toContinuousMonoidHom r) hr dC hfirst
+    (ContinuousMonoidHom.ofClass e) he conjugator₀ hfixed
+    D B xD xB sD sB f hI tf (ContinuousMonoidHom.ofClass r) hr dC hfirst
   obtain ⟨h, hh⟩ := exists_pointed_target_map_of_full_cover_square
     s t e A a W w ha D d z hz B xD xB sD sB r hr
   subst I
@@ -238,7 +239,7 @@ theorem finiteField_marked_full_realization
     (e : π₁ᵉᵗ(x) ≃ₜ* π₁ᵉᵗ(y))
     (he : ∀ g, arithmeticFundamentalGroupHom k κ (V.ι ≫ c₂) y (e g) =
       arithmeticFundamentalGroupHom k κ (U.ι ≫ c₁) x g)
-    (hhyper : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ U.ι) : ℤ)) :
     ∃! I : (U : Scheme) ≅ V, FullOuterEquiv.ofSchemeIso x y I = FullOuterEquiv.mk e := by
   obtain ⟨sx⟩ := nonempty_fiber_iso s x
@@ -319,21 +320,21 @@ classes admitting an arithmetic-marked representative. -/
 theorem finiteField_marked_full_isomMap_bijective
     {Ω Ω' : Type} [Field Ω] [Field Ω'] [IsSepClosed Ω] [IsSepClosed Ω']
     (x : Spec (.of Ω) ⟶ (U : Scheme)) (y : Spec (.of Ω') ⟶ (V : Scheme))
-    (hhyper : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ U.ι) : ℤ)) :
     Function.Bijective (finiteField_marked_full_isomMap k κ c₁ c₂ U V x y) := by
   constructor
   · intro I J h
     obtain ⟨e, he⟩ := (finiteField_marked_full_isomMap k κ c₁ c₂ U V x y I).property
     obtain ⟨K, _hK, hunique⟩ :=
-      finiteField_marked_full_realization k κ c₁ c₂ U V x y e.1 e.2 hhyper
-    have hI : FullOuterEquiv.ofSchemeIso x y I = FullOuterEquiv.mk e.1 := he.symm
-    have hJ : FullOuterEquiv.ofSchemeIso x y J = FullOuterEquiv.mk e.1 :=
+      finiteField_marked_full_realization k κ c₁ c₂ U V x y e.val e.property hhyper
+    have hI : FullOuterEquiv.ofSchemeIso x y I = FullOuterEquiv.mk e.val := he.symm
+    have hJ : FullOuterEquiv.ofSchemeIso x y J = FullOuterEquiv.mk e.val :=
       (congrArg Subtype.val h).symm.trans he.symm
     exact (hunique I hI).trans (hunique J hJ).symm
   · rintro ⟨q, e, he⟩
     obtain ⟨I, hI, _hunique⟩ :=
-      finiteField_marked_full_realization k κ c₁ c₂ U V x y e.1 e.2 hhyper
+      finiteField_marked_full_realization k κ c₁ c₂ U V x y e.val e.property hhyper
     refine ⟨I, Subtype.ext ?_⟩
     exact hI.trans he
 
@@ -343,7 +344,7 @@ the original arithmetic maps; the scheme isomorphisms need not be base-linear. -
 def finiteField_marked_full_isomEquiv
     {Ω Ω' : Type} [Field Ω] [Field Ω'] [IsSepClosed Ω] [IsSepClosed Ω']
     (x : Spec (.of Ω) ⟶ (U : Scheme)) (y : Spec (.of Ω') ⟶ (V : Scheme))
-    (hhyper : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ U.ι) : ℤ)) :
     ((U : Scheme) ≅ V) ≃
       MarkedFullOuterEquiv
@@ -357,7 +358,7 @@ def finiteField_marked_full_isomEquiv
 theorem finiteField_marked_full_isomEquiv_apply_class
     {Ω Ω' : Type} [Field Ω] [Field Ω'] [IsSepClosed Ω] [IsSepClosed Ω']
     (x : Spec (.of Ω) ⟶ (U : Scheme)) (y : Spec (.of Ω') ⟶ (V : Scheme))
-    (hhyper : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ U.ι) : ℤ)) (I : (U : Scheme) ≅ V) :
     (finiteField_marked_full_isomEquiv k κ c₁ c₂ U V x y hhyper I).val =
       FullOuterEquiv.ofSchemeIso x y I :=
@@ -371,7 +372,7 @@ theorem finiteField_marked_full_weak
     (e : π₁ᵉᵗ(x) ≃ₜ* π₁ᵉᵗ(y))
     (he : ∀ g, arithmeticFundamentalGroupHom k κ (V.ι ≫ c₂) y (e g) =
       arithmeticFundamentalGroupHom k κ (U.ι ≫ c₁) x g)
-    (hhyper : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ U.ι) : ℤ)) :
     Nonempty ((U : Scheme) ≅ V) := by
   obtain ⟨I, _hI, _hunique⟩ :=

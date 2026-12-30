@@ -30,7 +30,7 @@ variable {X : Scheme.{u}} {I J : X.IdealSheafData}
 theorem le_iff_stalkIdeal_le : I ≤ J ↔ ∀ x : X, I.stalkIdeal x ≤ J.stalkIdeal x := by
   refine ⟨fun h x => stalkIdeal_mono h x, ?_⟩
   intro h U
-  apply U.2.ideal_le_iff.mpr
+  apply U.property.ideal_le_iff.mpr
   intro x hx
   rw [← I.stalkIdeal_eq_map_ideal x U hx, ← J.stalkIdeal_eq_map_ideal x U hx]
   exact h x

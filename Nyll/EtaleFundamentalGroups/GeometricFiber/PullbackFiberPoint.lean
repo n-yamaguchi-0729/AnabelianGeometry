@@ -110,14 +110,7 @@ theorem pullbackFiberIso_hom_fiberObjEquivHom_left
         Limits.pullback.fst (Limits.pullback.snd A.hom f) xi ≫
           Limits.pullback.fst A.hom f := by
     have hinv : (pc.inv.app A).left ≫ (pc.hom.app A).left = 𝟙 _ := by
-      calc
-        (pc.inv.app A).left ≫ (pc.hom.app A).left =
-            (pc.inv.app A ≫ pc.hom.app A).left := rfl
-        _ = (𝟙 ((pullback xi).obj ((pullback f).obj A)) :
-              (pullback xi).obj ((pullback f).obj A) ⟶
-                (pullback xi).obj ((pullback f).obj A)).left :=
-          congrArg (fun k ↦ k.left) (pc.inv_hom_id_app A)
-        _ = 𝟙 _ := rfl
+      exact congrArg (fun k ↦ k.left) (pc.inv_hom_id_app A)
     rw [← Category.assoc (pc.inv.app A).left (pc.hom.app A).left, hinv]
     exact Category.id_comp _
   calc

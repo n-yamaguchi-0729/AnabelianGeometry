@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
@@ -46,6 +47,8 @@ universe u
 open AlgebraicGeometry CategoryTheory CategoryTheory.Abelian Limits
 
 namespace EtaleCohomology
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
@@ -93,13 +96,6 @@ def etaleRootsOfUnityPullback (n : ℕ) :
     ((etaleAbelianPullback f).map (kernel.ι (etaleMultiplicativeGroupPower Y n)) ≫
       etaleMultiplicativeGroupPullback f) (rootsPullback_zero f n)
 
-/-- The kernel map retains the original inclusion in the unit sheaf. -/
-theorem etaleRootsOfUnityPullback_ι (n : ℕ) :
-    etaleRootsOfUnityPullback f n ≫ kernel.ι (etaleMultiplicativeGroupPower X n) =
-      (etaleAbelianPullback f).map (kernel.ι (etaleMultiplicativeGroupPower Y n)) ≫
-        etaleMultiplicativeGroupPullback f :=
-  kernel.lift_ι _ _ _
-
 /-- Pullback of the original Kummer complex maps to the original Kummer
 complex on the source, with the actual unit map in both unit positions. -/
 def etaleKummerPullbackComplex (n : ℕ) :
@@ -107,7 +103,7 @@ def etaleKummerPullbackComplex (n : ℕ) :
   τ₁ := etaleRootsOfUnityPullback f n
   τ₂ := etaleMultiplicativeGroupPullback f
   τ₃ := etaleMultiplicativeGroupPullback f
-  comm₁₂ := etaleRootsOfUnityPullback_ι f n
+  comm₁₂ := kernel.lift_ι _ _ _
   comm₂₃ := (etaleMultiplicativeGroupPullback_power f n).symm
 
 /-- Scheme pullback on the original cohomology of the unit sheaf. -/

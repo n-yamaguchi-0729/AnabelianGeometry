@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ theorem connectedCover_relativeRelation_eq_compactificationKernel_with_base
     [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
     [hQfamily : ∀ p, (Qfamily p).IsMaximal]
@@ -65,10 +65,7 @@ theorem connectedCover_relativeRelation_eq_compactificationKernel_with_base
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext a
-      exact (j.commutes a).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K,
         Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -93,7 +90,7 @@ theorem connectedCover_relativeRelation_eq_compactificationKernel_with_base
       letI : IsOpenImmersion jW := hopen
       ∃ (hjW : DenseRange jW)
         (_hcover : algebraMap L L =
-          (jW.functionFieldMap hjW).comp Mc.ffEquiv.toRingHom),
+          (jW.denseFieldMap hjW).comp Mc.ffEquiv.toRingHom),
         (jW ≫ Mc.toBase = W.hom ≫ jU ≫ M.toBase) ∧
         (Subgroup.closure
           {h : H | i h ∈ conjugacySaturation
@@ -123,7 +120,7 @@ theorem connectedCover_relativeRelation_eq_compactificationKernel_with_base
     let : Algebra.EssFiniteType κ Mc.C.functionField :=
       AlgebraicCurve.essFiniteType_functionField Mc.toBase
     let e : L ≃ₐ[κ] Mc.C.functionField :=
-      AlgEquiv.ofRingEquiv (f := Mc.ffEquiv) Mc.ffEquiv_algebraMap
+      AlgEquiv.ofCommutes (e := Mc.ffEquiv) Mc.ffEquiv_algebraMap
     exact (Algebra.EssFiniteType.iff_of_algEquiv e).mpr inferInstance
   choose Qc hQc using fun r : Mc.openBoundaryPlaces jW => by
     let : Nontrivial (normalizationCommAlgCat r.val.toValuationSubring Ω) :=
@@ -178,7 +175,7 @@ theorem connectedCover_relativeRelation_eq_compactificationKernel
     [QuasiCompact jU] [QuasiSeparated jU]
     (hjU : DenseRange jU)
     (hbase : algebraMap U.functionField U.functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
     [hQfamily : ∀ p, (Qfamily p).IsMaximal]
@@ -195,10 +192,7 @@ theorem connectedCover_relativeRelation_eq_compactificationKernel
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext a
-      exact (j.commutes a).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K,
         Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -223,7 +217,7 @@ theorem connectedCover_relativeRelation_eq_compactificationKernel
       letI : IsOpenImmersion jW := hopen
       ∃ (hjW : DenseRange jW)
         (_hcover : algebraMap L L =
-          (jW.functionFieldMap hjW).comp Mc.ffEquiv.toRingHom),
+          (jW.denseFieldMap hjW).comp Mc.ffEquiv.toRingHom),
         (Subgroup.closure
           {h : H | i h ∈ conjugacySaturation
             (⋃ p : M.openBoundaryPlaces jU,

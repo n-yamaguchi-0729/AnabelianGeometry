@@ -6,13 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeKummerAffineLineSeparation
-public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeKummerFieldSource
 public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeKummerFirstQuotient
-public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeKummerNormalizationEvaluation
 public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeLangNormalizationEvaluation
 public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeOpenKummerFirstQuotient
-public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeOpenKummerSectionEvaluation
 public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativeOpenKummerSeparation
 public import Nyll.AnabelianGeometry.FiniteField.Kummer.NativePositiveGenusNormalizationSeparation
 

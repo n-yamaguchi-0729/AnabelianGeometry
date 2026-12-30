@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,6 +17,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkInertiaF
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.ChevalleyExtension
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.SepClosedResidueInertia
 public import Mathlib.FieldTheory.Finite.Basic
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # Complete valuation models with the original coefficient action -/
 
@@ -155,8 +156,11 @@ theorem exists_finitePlace_completeValuationComparison
   let L := AlgebraicClosure F
   let h := finitePlaceValuationRingToAbsolute F v
   let _ : IsLocalHom h := finitePlaceValuationRingToAbsolute_isLocalHom F v
-  let _ : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-  let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  let _ : HenselianLocalRing V :=
+    (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V)
+      (AlgebraicClosure F)).toHenselianLocalRing
+  let _ : IsAlgClosed (ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) (AlgebraicClosure F)
   let δ := (residue V).comp h
   let s := Spec.map (CommRingCat.ofHom δ)
   let D := geometricStalk s
@@ -232,8 +236,9 @@ theorem exists_finitePlace_completeValuationComparison
     exact IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (𝓞 F) v.ne_bot (v.valuationSubringAtPrime F)
   let _ : Algebra A V := h.toAlgebra
-  let _ : IsScalarTower A V L := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  obtain ⟨hj', hSep, eI, heI⟩ := exists_geometricStalk_inertiaFractionEquiv A F L V
+  let tower : IsScalarTower A V L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  obtain ⟨hj', hSep, eI, heI⟩ :=
+    @exists_geometricStalk_inertiaFractionEquiv A F L _ _ _ _ _ _ _ _ _ _ _ V _ _ tower _ _
   let jK : K →+* L := IsFractionRing.lift hj
   let _ : Algebra K L := jK.toAlgebra
   let _ : IsSepClosure K L := hSep
@@ -362,7 +367,7 @@ private theorem exists_completedDVR_residueFrobenius
   let a := r.symm.toRingHom.comp (algebraMap k (ResidueField V))
   let _ : Algebra k (ResidueField R) := a.toAlgebra
   let E : ResidueField R ≃ₐ[k] ResidueField V :=
-    { r with commutes' := fun x => r.apply_symm_apply (algebraMap k (ResidueField V) x) }
+    AlgEquiv.ofCommutes r (fun x => r.apply_symm_apply (algebraMap k (ResidueField V) x))
   let _ : IsAlgClosed (ResidueField R) :=
     IsAlgClosed.of_ringEquiv (ResidueField V) (ResidueField R) r.symm
   let _ : Algebra.IsAlgebraic k (ResidueField R) := E.symm.isAlgebraic
@@ -430,7 +435,8 @@ theorem exists_finitePlace_completedFrobeniusComparison
   let d := (finitePlaceBaseResidueEquivDecompositionResidue F v).symm.trans e
   let _ : Finite k := Finite.of_injective d d.injective
   let _ : Fintype k := Fintype.ofFinite k
-  let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  let _ : IsAlgClosed (ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) (AlgebraicClosure F)
   let _ : Algebra.IsAlgebraic k (ResidueField V) :=
     (decompositionResidueExtension_normal (K := F) V).toIsAlgebraic
   have hsurj : Function.Surjective (finitePlaceOriginalResidueHom F v) :=
@@ -500,8 +506,10 @@ theorem exists_primeValuation_completeValuationComparison
           ∀ (s : V.inertiaSubgroup F) (z : K),
             e s (g z) = g (s.val.val z) := by
   intro A D
-  let _ : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-  let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  let _ : HenselianLocalRing V :=
+    (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) K).toHenselianLocalRing
+  let _ : IsAlgClosed (ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) K
   let δ := (residue V).comp h
   let s := Spec.map (CommRingCat.ofHom δ)
   let T₀ := geometricStalk s

@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.FiniteRestriction
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalGlobalFactor
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalRestriction
@@ -47,15 +49,15 @@ one-place global Artin factor. -/
 theorem localGlobalArtinFactor_restrictNormal (u : Place k M)
     (τ : IdeleGroup.decompositionGroup (K := K) u)
     (σ : IdeleGroup.decompositionGroup (K := K) (u.restrict L))
-    (hτσ : AlgEquiv.restrictNormalHom L τ.1 = σ.1) :
+    (hτσ : AlgEquiv.restrictNormalHom L τ.val = σ.val) :
     localGlobalArtinFactor (u.restrict L) σ =
       AlgEquiv.restrictNormalHom L (localGlobalArtinFactor u τ) := by
   obtain ⟨b, hb⟩ := localDecompositionArtin_surjective (K := K) u τ
-  have hbτ : localArtin (K := K) u b = τ.1 := congrArg Subtype.val hb
+  have hbτ : localArtin (K := K) u b = τ.val := congrArg Subtype.val hb
   have hKL : (u.restrict L).restrict K = u.restrict K :=
-    restrict_restrict (F := K) (E := L) u
+    AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := L) u
   let bL : ((u.restrict L).restrict K).adicCompletionˣ := hKL.symm ▸ b
-  have hbL : localArtin (K := K) (u.restrict L) bL = σ.1 :=
+  have hbL : localArtin (K := K) (u.restrict L) bL = σ.val :=
     (localArtin_restrictNormal (K := K) (L := L) u b).symm.trans
       ((congrArg (AlgEquiv.restrictNormalHom L) hbτ).trans hτσ)
   have hbLD : localDecompositionArtin (K := K) (u.restrict L) bL = σ := Subtype.ext hbL

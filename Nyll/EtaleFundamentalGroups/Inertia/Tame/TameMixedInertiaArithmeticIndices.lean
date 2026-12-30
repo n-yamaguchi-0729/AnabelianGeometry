@@ -1,14 +1,14 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.TameOpenPlaceIndices
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.RelativeMonodromyComposition
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 
 /-! # Arithmetic tame covers and their literal boundary indices -/
 
@@ -22,7 +22,7 @@ open CategoryTheory CategoryTheory.PreGaloisCategory SchemeTheory
 namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance] CurveModel.isIntegral CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 attribute [local instance] Place.instIsDedekindDomainIntegralClosureAt
 
 /-- A connected cover whose pointed subgroup contains the original tame
@@ -104,7 +104,7 @@ theorem ramificationIndex_coprime_of_isTame
   let : Algebra A F := genericFieldSourceStalkAlgebra (L := F) (s ≫ j) x.val
   let : Algebra A L := ((algebraMap F L).comp (algebraMap A F)).toAlgebra
   have ht : ∀ (q : Ideal (integralClosure A L)) [q.IsMaximal],
-      p.Coprime ((IsLocalRing.maximalIdeal A).ramificationIdx' q) :=
+      p.Coprime (q.ramificationIdx A) :=
     connected_original_boundary_ramification_coprime_of_isTame
       M.toBase j W htame x.val x.property hx p
   let e := M.stalkValuationEquiv x
@@ -118,6 +118,7 @@ theorem ramificationIndex_coprime_of_isTame
   let q := Place.fiberCenter L (M.placeOfPoint x) hrestrict
   let : q.asIdeal.IsMaximal := q.isMaximal
   rw [Place.ramificationIndex_eq_ramificationIdx_fiberCenter (M.placeOfPoint x) hrestrict]
-  exact coprime_normalization_ramification_of_compatible e (RingEquiv.refl L) hcompat p ht q.asIdeal
+  exact coprime_normalization_ramificationIdx_of_compatible
+    e (RingEquiv.refl L) hcompat p ht q.asIdeal
 
 end EtaleFundamentalGroups.Tame

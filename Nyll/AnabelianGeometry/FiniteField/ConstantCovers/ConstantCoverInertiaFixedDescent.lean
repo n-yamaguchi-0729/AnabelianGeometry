@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -119,8 +119,8 @@ def constantCoverFirstGeometricEquiv :
       map_mul' x y := Subtype.ext (congrArg
         (fun g : arithmeticPreimage (arithmeticFirstProjection π) G => g.val)
         (φ.map_mul x.val y.val))
-      continuous_toFun := (continuous_subtype_val.comp
-        (φ.continuous_toFun.comp continuous_subtype_val)).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.comp
+        (φ.continuous_toFun.comp continuous_subtypeVal)).subtype_mk _ }
   apply ProCGroups.ContinuousMulEquiv.ofBijectiveCompactToT2
     f.toMonoidHom f.continuous_toFun
   constructor

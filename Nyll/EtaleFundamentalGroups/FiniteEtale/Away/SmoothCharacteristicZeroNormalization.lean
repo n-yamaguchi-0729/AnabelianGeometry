@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Away.ChosenFractionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Away.FunctionFieldNormalization
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Away.GaloisChosenFractionField
@@ -19,10 +20,9 @@ public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.IntegralClosure.P
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.Basic
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.StandardCompletion
 public import Nyll.SchemeTheory.Normalization.IntegralOpen
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.PrimeFractionRing
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularRingIntegralClosure
-public import Nyll.SchemeTheory.RingTheory.Smooth.RegularBase
+public import StacksFrontier.RingTheory.Smooth.RegularRing
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -81,8 +81,8 @@ theorem exists_finiteEtale_smoothPrimeFiberCharacteristicZeroCover_normalization
     [CharZero (IsLocalRing.ResidueField B)]
     [CommRing R] [IsDomain R] [Algebra B R] [Algebra.Smooth B R]
     (π : B) (hπ : Prime π) (hp : Prime (algebraMap B R π)) :
-    let : IsRegularRing R := Algebra.Smooth.isRegularRing_of_isRegularRing B R
-    let : IsIntegrallyClosed R := SchemeTheory.isIntegrallyClosed_of_isRegularRing R
+    let : IsRegularRing R := Algebra.isRegularRing_of_smooth B R
+    let : IsIntegrallyClosed R := IsRegularRing.isIntegrallyClosed R
     let p := algebraMap B R π
     let S := Localization.Away p
     let : IsDomain S := IsLocalization.Away.isDomain S hp.ne_zero
@@ -91,10 +91,10 @@ theorem exists_finiteEtale_smoothPrimeFiberCharacteristicZeroCover_normalization
         (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hp.ne_zero))
     ∀ (Y : FiniteEtale (Spec (.of S))) [PreGaloisCategory.IsGalois Y],
       ∃ n : ℕ, n = (Nat.card (Aut Y)).factorial ∧ 0 < n ∧
-        let D : Type u := AdjoinRoot (X ^ n - C p)
-        let S' : Type u := Localization.Away (AdjoinRoot.of (X ^ n - C p) p)
+        let D : Type u := AdjoinRoot (Polynomial.X ^ n - C p)
+        let S' : Type u := Localization.Away (AdjoinRoot.of (Polynomial.X ^ n - C p) p)
         let : Algebra S S' :=
-          (Localization.awayMap (AdjoinRoot.of (X ^ n - C p)) p).toAlgebra
+          (Localization.awayMap (AdjoinRoot.of (Polynomial.X ^ n - C p)) p).toAlgebra
         let y : Y.left ⟶ Spec (.of S) := Y.hom
         let b := Spec.map (CommRingCat.ofHom (algebraMap S S'))
         let j := Spec.map (CommRingCat.ofHom (algebraMap D S'))
@@ -110,6 +110,7 @@ theorem exists_finiteEtale_smoothPrimeFiberCharacteristicZeroCover_normalization
   have : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
   let V := Localization.AtPrime P
   let K := FractionRing V
+  let : Algebra V K := OreLocalization.instAlgebra
   have : IsFractionRing R K := SchemeTheory.isFractionRing_of_localizationAtPrime P
   have : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
   let L := Y.left.functionField
@@ -126,16 +127,16 @@ theorem exists_finiteEtale_smoothPrimeFiberCharacteristicZeroCover_normalization
   have hn : 0 < n := Nat.factorial_pos _
   refine ⟨n, congrArg Nat.factorial hGalois.2.symm, hn, ?_⟩
   intro D S' aSS' y b j g hFiniteY hQcG hQsG
-  let q := Ideal.span ({AdjoinRoot.root (X ^ n - C p)} : Set D)
+  let q := Ideal.span ({AdjoinRoot.root (Polynomial.X ^ n - C p)} : Set D)
   have : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
     (prime_adjoinRoot_root_of_prime hn hp)
   have : q.LiesOver P := span_root_liesOver_span_radicand hn hp
   let W := Localization.AtPrime q
   let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
-  have : IsDomain W := adjoinRootLocalizationAtRootPrime_isDomain hn hp
+  have : IsDomain W := (adjoinRootLocalizationAtRootPrime_dvr hn hp).choose
   have : IsDiscreteValuationRing W :=
-    adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing hn hp
-  let Rn := AdjoinRoot (X ^ n - C (algebraMap R V p))
+    (adjoinRootLocalizationAtRootPrime_dvr hn hp).choose_spec
+  let Rn := AdjoinRoot (Polynomial.X ^ n - C (algebraMap R V p))
   let eLocal : Rn ≃ₐ[V] W := adjoinRootLocalizationAtRootPrimeAlgEquiv hn hp
   have : Module.Free V Rn := (monic_X_pow_sub_C (algebraMap R V p) hn.ne').free_adjoinRoot
   have : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
@@ -143,16 +144,15 @@ theorem exists_finiteEtale_smoothPrimeFiberCharacteristicZeroCover_normalization
   let : Algebra K F := FractionRing.liftAlgebra V F
   let G := F ⊗[K] L
   let : Algebra D G := genericTensorProductLeftScalarAlgebra
-  have hNormalization : Module.Finite D (integralClosure D G) ∧
-      Algebra.Etale D (integralClosure D G) ∧
-      Nonempty (F ⊗[D] integralClosure D G ≃ₐ[F] G) :=
+  obtain ⟨hFinite, hEtale, -⟩ :=
     finiteEtale_smoothPrimeFiberFactorial_normalization B R L π hπ hp hAway
-  have : IsDomain D := isDomain_adjoinRoot_X_pow_sub_C_of_isIntegrallyClosed hn hp
+  have : IsDomain D := isDomain_adjoinRoot_X_pow_sub_C_of_prime hn _ hp
   have : IsRegularRing D := by
-    let Bn := AdjoinRoot (X ^ n - C π)
+    let Bn := AdjoinRoot (Polynomial.X ^ n - C π)
     let : Algebra Bn D := rootBaseChangeRootAlgebra B R n π
     exact (uniformizerRoot_smoothBaseChange_regular B R n hn π hπ).2.1
-  have : IsIntegrallyClosed D := SchemeTheory.isIntegrallyClosed_of_isRegularRing D
+  have : IsIntegrallyClosed D := IsRegularRing.isIntegrallyClosed D
+  let : Algebra W F := OreLocalization.instAlgebra
   have : IsFractionRing D F := SchemeTheory.isFractionRing_of_localizationAtPrime q
   have : IsScalarTower V K F := FractionRing.isScalarTower_liftAlgebra V F
   have : IsScalarTower R V F := IsScalarTower.to₁₂₄ R V W F
@@ -162,21 +162,14 @@ theorem exists_finiteEtale_smoothPrimeFiberCharacteristicZeroCover_normalization
   let t : Spec (.of (integralClosure D G)) ⟶ Spec (.of D) :=
     Spec.map (CommRingCat.ofHom (R := D) (S := integralClosure D G)
       (algebraMap D (integralClosure D G)))
-  have hFiniteT : IsFinite t :=
-    (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr hNormalization.1)
-  have hEtaleT : Etale t := (HasRingHomProperty.Spec_iff (P := @Etale)).mpr
-    (RingHom.etale_algebraMap.mpr hNormalization.2.1)
+  have ht : finiteEtale t :=
+    ⟨(IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr hFinite),
+      (HasRingHomProperty.Spec_iff (P := @Etale)).mpr
+        (RingHom.etale_algebraMap.mpr hEtale)⟩
   have heOriginal : e.hom ≫ t = g.fromNormalization := he
-  have hLocality : IsZariskiLocalAtTarget
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) :=
-    ((HasAffineProperty.iff (P := (@IsFiniteEtale : MorphismProperty Scheme.{u}))
-      (Q := affineAnd RingHom.FiniteEtale)).mp inferInstance).1
-  have hRespects : MorphismProperty.RespectsIso
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) := hLocality.toRespects
-  have ht : IsFiniteEtale t := @IsFiniteEtale.mk _ _ _ hFiniteT hEtaleT
   have hFiniteEtale : IsFiniteEtale g.fromNormalization :=
-    heOriginal ▸ (MorphismProperty.cancel_left_of_respectsIso
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) e.hom t).mpr ht
+    IsFiniteEtale.of_stacks
+      (heOriginal ▸ (MorphismProperty.cancel_left_of_respectsIso finiteEtale e.hom t).mpr ht)
   refine ⟨hFiniteEtale, ?_⟩
   let eOpen := Scheme.Hom.integralOpenNormalizationIso (pullback.snd y b) j
   refine ⟨eOpen.symm, ?_⟩

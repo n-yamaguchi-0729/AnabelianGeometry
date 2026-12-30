@@ -7,11 +7,13 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSectionFactorization
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticNormal
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticConnected
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticComposite
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.SectionFactorizationEpi
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.ExactSequence
 public import Nyll.ProCGroups.Presentations.Profinite
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedBaseChange
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedSeparablyClosed
 
 /-!
 # Arithmetic Exact
@@ -41,19 +43,17 @@ theorem fundamentalGroupHom_constantField_ker_eq_range
       (fundamentalGroupHom (Limits.pullback.snd _ f) xi).toMonoidHom.range := by
   let : ConnectedSpace X := connectedSpace_of_connected_constantField k L f
   let p := Limits.pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k L))) f
-  let : PreservesLimitsOfShape (Discrete PEmpty.{1}) (pullback f) :=
-    pullback_preservesLimitsOfShape_pempty f
   let : (pullback p).Faithful := (pullbackFiberIso p xi).faithful_of_comp
-  have hsurj := fundamentalGroupHom_surjective_of_connected_constantField k L f (xi ≫ p)
-  have hff : Nonempty (pullback f).FullyFaithful :=
-    ((autHomOfCompIso_surjective_tfae
-      (fiber ((xi ≫ p) ≫ f)) (fiber (xi ≫ p)) (pullback f)
-      (pullbackFiberIso f (xi ≫ p))).out 1 2).mp hsurj
+  have : GeometricallyConnected f := by
+    let b := Spec.map (CommRingCat.ofHom (algebraMap k L))
+    rw [geometricallyConnected_iff_baseChange_fieldExtension k L f,
+      geometricallyConnected_iff_connectedSpace L]
+    exact ((pullbackSymmetry f b).hom.homeomorph.connectedSpace_iff.mpr inferInstance)
   have hcomp := fundamentalGroupHom_constantField_comp_eq_one k L f xi
   have hcriterion := ((autHomOfCompIso_exact_sequence_tfae (pullback f) (pullback p)
     (pullbackFiberIso f (xi ≫ p)) (pullbackFiberIso p xi)).out 3 1).mp
       (by
-        refine ⟨hff, ?_, ?_⟩
+        refine ⟨pullback_fullyFaithful_of_geometricallyConnected f, ?_, ?_⟩
         · exact (autHomOfCompIso_comp_eq_one_iff (pullback f) (pullback p)
             (pullbackFiberIso f (xi ≫ p)) (pullbackFiberIso p xi)).1 hcomp
         · intro Y hY

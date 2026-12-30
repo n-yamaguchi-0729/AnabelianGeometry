@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.BaseChange.SmoothGeometricGaloisExtension
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ProperGeometricGaloisModel
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper

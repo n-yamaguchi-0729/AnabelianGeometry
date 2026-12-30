@@ -61,27 +61,27 @@ def underlyingModule (α : X.sheaf ⟶ A) : X.Modules :=
 restriction on every affine basic open a ring localization. -/
 theorem isLocalization_basicOpen (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent]
-    (U : X.AffineZariskiSite) (f : Γ(X, U.1)) :
+    (U : X.AffineZariskiSite) (f : Γ(X, U.val)) :
     let q := A.obj.map (homOfLE (X.basicOpen_le f)).op
-    let : Algebra (A.obj.obj (op U.1)) (A.obj.obj (op (X.basicOpen f))) :=
+    let : Algebra (A.obj.obj (op U.val)) (A.obj.obj (op (X.basicOpen f))) :=
       q.hom.toAlgebra
-    IsLocalization.Away (α.hom.app (op U.1) f)
+    IsLocalization.Away (α.hom.app (op U.val) f)
       (A.obj.obj (op (X.basicOpen f))) := by
-  let B : CommRingCat.{u} := A.obj.obj (op U.1)
+  let B : CommRingCat.{u} := A.obj.obj (op U.val)
   let C : CommRingCat.{u} := A.obj.obj (op (X.basicOpen f))
   let q : B ⟶ C := A.obj.map (homOfLE (X.basicOpen_le f)).op
-  let ι : Γ(X, U.1) →+* B := (α.hom.app (op U.1)).hom
+  let ι : Γ(X, U.val) →+* B := (α.hom.app (op U.val)).hom
   let ι' : Γ(X, X.basicOpen f) →+* C := (α.hom.app (op (X.basicOpen f))).hom
-  let r : Γ(X, U.1) →+* Γ(X, X.basicOpen f) :=
+  let r : Γ(X, U.val) →+* Γ(X, X.basicOpen f) :=
     (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom
   let : Algebra B C := q.hom.toAlgebra
   change IsLocalization.Away (ι f) C
-  have hnat (x : Γ(X, U.1)) : q.hom (ι x) = ι' (r x) := by
-    exact (congrArg (fun e : Γ(X, U.1) ⟶ C => e.hom x)
+  have hnat (x : Γ(X, U.val)) : q.hom (ι x) = ι' (r x) := by
+    exact (congrArg (fun e : Γ(X, U.val) ⟶ C => e.hom x)
       (α.hom.naturality (homOfLE (X.basicOpen_le f)).op)).symm
   obtain ⟨hsurj, hker⟩ :=
     Modules.basicOpenLocalization_of_isQuasicoherent
-      (underlyingModule α) ⟨U.1, U.2⟩ f
+      (underlyingModule α) ⟨U.val, U.property⟩ f
   refine IsLocalization.Away.mk (ι f) ?_ ?_ ?_
   · change IsUnit (q.hom (ι f))
     rw [hnat]
@@ -165,22 +165,22 @@ local instance openCover_isOpenImmersion (α : X.sheaf ⟶ A)
 theorem openCover_toBase (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent] (U : X.AffineZariskiSite) :
     (openCover α).f U ≫ toBase α =
-      Spec.map (α.hom.app (op U.1)) ≫ U.2.fromSpec := by
+      Spec.map (α.hom.app (op U.val)) ≫ U.property.fromSpec := by
   have h := (gluingData α).ι_toBase U
   change (openCover α).f U ≫ toBase α =
-    (Spec.map (α.hom.app (op U.1)) ≫ U.2.isoSpec.inv) ≫ U.1.ι at h
+    (Spec.map (α.hom.app (op U.val)) ≫ U.property.isoSpec.inv) ≫ U.val.ι at h
   change (openCover α).f U ≫ toBase α =
-    Spec.map (α.hom.app (op U.1)) ≫ (U.2.isoSpec.inv ≫ U.1.ι)
+    Spec.map (α.hom.app (op U.val)) ≫ (U.property.isoSpec.inv ≫ U.val.ι)
   exact h.trans (Category.assoc
-    (Spec.map (α.hom.app (op U.1))) U.2.isoSpec.inv U.1.ι)
+    (Spec.map (α.hom.app (op U.val))) U.property.isoSpec.inv U.val.ι)
 
 /-- The affine models are precisely the inverse images of the corresponding
 affine opens of the base. -/
 theorem toBase_preimage (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent] (U : X.AffineZariskiSite) :
-    toBase α ⁻¹ᵁ U.1 = ((openCover α).f U).opensRange := by
+    toBase α ⁻¹ᵁ U.val = ((openCover α).f U).opensRange := by
   have h := (gluingData α).toBase_preimage_eq_opensRange_ι U
-  change toBase α ⁻¹ᵁ U.1.ι.opensRange = ((openCover α).f U).opensRange at h
+  change toBase α ⁻¹ᵁ U.val.ι.opensRange = ((openCover α).f U).opensRange at h
   rw [Opens.opensRange_ι] at h
   exact h
 
@@ -188,11 +188,11 @@ theorem toBase_preimage (α : X.sheaf ⟶ A)
 of sections. No affine representer is assumed as input. -/
 def affineModelIso (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent] (U : X.AffineZariskiSite) :
-    (toBase α ⁻¹ᵁ U.1).toScheme ≅ Spec (A.obj.obj (op U.1)) := by
+    (toBase α ⁻¹ᵁ U.val).toScheme ≅ Spec (A.obj.obj (op U.val)) := by
   let j : (openCover α).X U ⟶ scheme α := (openCover α).f U
   have : IsOpenImmersion j := (openCover α).map_prop U
-  let e : (toBase α ⁻¹ᵁ U.1).toScheme ≅ (openCover α).X U :=
-    IsOpenImmersion.isoOfRangeEq (toBase α ⁻¹ᵁ U.1).ι j
+  let e : (toBase α ⁻¹ᵁ U.val).toScheme ≅ (openCover α).X U :=
+    IsOpenImmersion.isoOfRangeEq (toBase α ⁻¹ᵁ U.val).ι j
       (by
         rw [Opens.range_ι]
         exact congrArg (fun V : (scheme α).Opens => (V : Set (scheme α)))
@@ -202,8 +202,8 @@ def affineModelIso (α : X.sheaf ⟶ A)
 /-- The affine model is a cartesian chart over the corresponding open of `X`. -/
 theorem isPullback_affineModel (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent] (U : X.AffineZariskiSite) :
-    IsPullback (Spec.map (α.hom.app (op U.1)) ≫ U.2.isoSpec.inv)
-      ((openCover α).f U) U.1.ι (toBase α) :=
+    IsPullback (Spec.map (α.hom.app (op U.val)) ≫ U.property.isoSpec.inv)
+      ((openCover α).f U) U.val.ι (toBase α) :=
   (gluingData α).isPullback_natTrans_ι_toBase U
 
 /-- Restriction of algebra sections induces the actual transition map
@@ -228,11 +228,11 @@ theorem isOpenImmersion_restriction (α : X.sheaf ⟶ A)
 /-- The transition over a basic open has exactly the expected basic-open image. -/
 theorem restriction_opensRange (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent]
-    (U : X.AffineZariskiSite) (f : Γ(X, U.1)) :
+    (U : X.AffineZariskiSite) (f : Γ(X, U.val)) :
     let : IsOpenImmersion (Spec.map (A.obj.map (homOfLE (X.basicOpen_le f)).op)) :=
       isOpenImmersion_restriction α (homOfLE (U.basicOpen_le f))
     (Spec.map (A.obj.map (homOfLE (X.basicOpen_le f)).op)).opensRange =
-      PrimeSpectrum.basicOpen (α.hom.app (op U.1) f) :=
+      PrimeSpectrum.basicOpen (α.hom.app (op U.val) f) :=
   AffineZariskiSite.opensRange_relativeGluingData_map
     ((AffineZariskiSite.toOpensFunctor X).op ⋙ A.obj)
     (Functor.whiskerLeft (AffineZariskiSite.toOpensFunctor X).op α.hom)
@@ -242,40 +242,40 @@ theorem restriction_opensRange (α : X.sheaf ⟶ A)
 @[reassoc]
 theorem affineModelIso_toBase (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent] (U : X.AffineZariskiSite) :
-    (affineModelIso α U).hom ≫ Spec.map (α.hom.app (op U.1)) =
-      (toBase α ∣_ U.1) ≫ U.2.isoSpec.hom := by
+    (affineModelIso α U).hom ≫ Spec.map (α.hom.app (op U.val)) =
+      (toBase α ∣_ U.val) ≫ U.property.isoSpec.hom := by
   have hchart : (affineModelIso α U).hom ≫ (openCover α).f U =
-      (toBase α ⁻¹ᵁ U.1).ι := by
+      (toBase α ⁻¹ᵁ U.val).ι := by
     let j : (openCover α).X U ⟶ scheme α := (openCover α).f U
     have : IsOpenImmersion j := (openCover α).map_prop U
-    have hrange : Set.range (toBase α ⁻¹ᵁ U.1).ι = Set.range j := by
+    have hrange : Set.range (toBase α ⁻¹ᵁ U.val).ι = Set.range j := by
       rw [Opens.range_ι]
       exact congrArg (fun V : (scheme α).Opens => (V : Set (scheme α)))
         (toBase_preimage α U)
-    exact IsOpenImmersion.isoOfRangeEq_hom_fac (toBase α ⁻¹ᵁ U.1).ι j hrange
-  apply (cancel_mono U.2.fromSpec).mp
+    exact IsOpenImmersion.isoOfRangeEq_hom_fac (toBase α ⁻¹ᵁ U.val).ι j hrange
+  apply (cancel_mono U.property.fromSpec).mp
   calc
-    ((affineModelIso α U).hom ≫ Spec.map (α.hom.app (op U.1))) ≫ U.2.fromSpec =
+    ((affineModelIso α U).hom ≫ Spec.map (α.hom.app (op U.val))) ≫ U.property.fromSpec =
         (affineModelIso α U).hom ≫
-          (Spec.map (α.hom.app (op U.1)) ≫ U.2.fromSpec) :=
+          (Spec.map (α.hom.app (op U.val)) ≫ U.property.fromSpec) :=
       Category.assoc _ _ _
     _ = (affineModelIso α U).hom ≫ ((openCover α).f U ≫ toBase α) :=
       congrArg (fun k => (affineModelIso α U).hom ≫ k) (openCover_toBase α U).symm
     _ = ((affineModelIso α U).hom ≫ (openCover α).f U) ≫ toBase α :=
       (Category.assoc _ _ _).symm
-    _ = (toBase α ⁻¹ᵁ U.1).ι ≫ toBase α :=
+    _ = (toBase α ⁻¹ᵁ U.val).ι ≫ toBase α :=
       congrArg (fun k => k ≫ toBase α) hchart
-    _ = (toBase α ∣_ U.1) ≫ U.1.ι := (morphismRestrict_ι (toBase α) U.1).symm
-    _ = ((toBase α ∣_ U.1) ≫ U.2.isoSpec.hom) ≫ U.2.fromSpec :=
-      ((Category.assoc (toBase α ∣_ U.1) U.2.isoSpec.hom U.2.fromSpec).trans
-        (congrArg (fun k => (toBase α ∣_ U.1) ≫ k)
-          (IsAffineOpen.isoSpec_hom_fromSpec U.2))).symm
+    _ = (toBase α ∣_ U.val) ≫ U.val.ι := (morphismRestrict_ι (toBase α) U.val).symm
+    _ = ((toBase α ∣_ U.val) ≫ U.property.isoSpec.hom) ≫ U.property.fromSpec :=
+      ((Category.assoc (toBase α ∣_ U.val) U.property.isoSpec.hom U.property.fromSpec).trans
+        (congrArg (fun k => (toBase α ∣_ U.val) ≫ k)
+          (IsAffineOpen.isoSpec_hom_fromSpec U.property))).symm
 
 /-- The constructed relative spectrum is finite over `X` when the affine
 section algebras are finite over their structure rings. -/
 theorem isFinite_toBase (α : X.sheaf ⟶ A)
     [(underlyingModule α).IsQuasicoherent]
-    (hfinite : ∀ U : X.AffineZariskiSite, (α.hom.app (op U.1)).hom.Finite) :
+    (hfinite : ∀ U : X.AffineZariskiSite, (α.hom.app (op U.val)).hom.Finite) :
     IsFinite (toBase α) := by
   have hAffine : HasAffineProperty (@IsFinite : MorphismProperty Scheme.{u})
       (affineAnd RingHom.Finite) :=
@@ -294,11 +294,11 @@ theorem isFinite_toBase (α : X.sheaf ⟶ A)
   let U : X.AffineZariskiSite := i
   let h := ((gluingData α).isPullback_natTrans_ι_toBase U).flip
   have hmodel : IsFinite ((gluingData α).natTrans.app U) := by
-    let e : U.1.toScheme ≅ Spec Γ(X, U.1) := U.2.isoSpec
-    change IsFinite (Spec.map (α.hom.app (op U.1)) ≫ e.inv)
-    have hSpec : IsFinite (Spec.map (α.hom.app (op U.1))) :=
-      (IsFinite.SpecMap_iff (α.hom.app (op U.1))).mpr (hfinite U)
-    exact isFinite_comp_iso (Spec.map (α.hom.app (op U.1))) e.symm hSpec
+    let e : U.val.toScheme ≅ Spec Γ(X, U.val) := U.property.isoSpec
+    change IsFinite (Spec.map (α.hom.app (op U.val)) ≫ e.inv)
+    have hSpec : IsFinite (Spec.map (α.hom.app (op U.val))) :=
+      (IsFinite.SpecMap_iff (α.hom.app (op U.val))).mpr (hfinite U)
+    exact isFinite_comp_iso (Spec.map (α.hom.app (op U.val))) e.symm hSpec
       hLocal.toRespects
   have hfiniteComp : IsFinite (h.isoPullback.inv ≫ (gluingData α).natTrans.app U) :=
     inferInstance

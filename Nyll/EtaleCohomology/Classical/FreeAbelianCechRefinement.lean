@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,13 +74,13 @@ theorem freeCechEdgeRefinement_boundary :
   apply NatTrans.ext
   funext U
   apply AddCommGrpCat.hom_ext
-  apply FreeAbelianGroup.lift_ext
+  apply FreeAddCommGroup.lift_ext
   intro p
   change freeCechEdgeBoundary ((yoneda.map f).app U)
-      (FreeAbelianGroup.map ((cechEdgeRefinement f g).app U) (FreeAbelianGroup.of p)) =
-    FreeAbelianGroup.map ((yoneda.map g).app U)
-      (freeCechEdgeBoundary ((yoneda.map (g ≫ f)).app U) (FreeAbelianGroup.of p))
-  simp only [FreeAbelianGroup.map_of_apply, freeCechEdgeBoundary]
+      (FreeAddCommGroup.map ((cechEdgeRefinement f g).app U) (FreeAddCommGroup.of p)) =
+    FreeAddCommGroup.map ((yoneda.map g).app U)
+      (freeCechEdgeBoundary ((yoneda.map (g ≫ f)).app U) (FreeAddCommGroup.of p))
+  simp only [FreeAddCommGroup.map_of_apply, freeCechEdgeBoundary]
   rfl
 
 /-- Refinement preserves the original alternating triangle boundary. -/
@@ -92,14 +92,14 @@ theorem freeCechTriangleRefinement_boundary :
   apply NatTrans.ext
   funext U
   apply AddCommGrpCat.hom_ext
-  apply FreeAbelianGroup.lift_ext
+  apply FreeAddCommGroup.lift_ext
   intro t
   change freeCechTriangleBoundary ((yoneda.map f).app U)
-      (FreeAbelianGroup.map ((cechTriangleRefinement f g).app U)
-        (FreeAbelianGroup.of t)) =
-    FreeAbelianGroup.map ((cechEdgeRefinement f g).app U)
-      (freeCechTriangleBoundary ((yoneda.map (g ≫ f)).app U) (FreeAbelianGroup.of t))
-  simp only [FreeAbelianGroup.map_of_apply, freeCechTriangleBoundary]
+      (FreeAddCommGroup.map ((cechTriangleRefinement f g).app U)
+        (FreeAddCommGroup.of t)) =
+    FreeAddCommGroup.map ((cechEdgeRefinement f g).app U)
+      (freeCechTriangleBoundary ((yoneda.map (g ≫ f)).app U) (FreeAddCommGroup.of t))
+  simp only [FreeAddCommGroup.map_of_apply, freeCechTriangleBoundary]
   rfl
 
 variable (J : GrothendieckTopology C) [HasSheafify J AddCommGrpCat.{v}]

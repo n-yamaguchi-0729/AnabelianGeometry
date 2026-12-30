@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -71,7 +71,7 @@ theorem ringHom_eq_id_of_forall_ord_eq
       apply mem_lSpace_iff_ord.mpr
       right
       intro v
-      rw [Finsupp.zero_apply, neg_zero, hzero]
+      rw [zero_apply, neg_zero, hzero]
     obtain ⟨c, hc⟩ := hm
     change algebraMap k F c = σ x * x⁻¹ at hc
     exact ⟨c, by rw [hc, inv_mul_cancel_right₀ hx]⟩

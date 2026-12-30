@@ -44,7 +44,7 @@ theorem classOf_ofInvertibleIdeal_eq_iff (I J : X.IdealSheafData)
         classOf (ofInvertibleIdeal i J hJ hJa) ↔
       ∃ s : 𝟙_ X.Modules ⟶ J.invModule,
         zeroSchemeIdeal s = I ∧
-        pullbackSection i s = pullbackSection i J.invModuleSection := by
+        pullbackUnitHom i s = pullbackUnitHom i J.invModuleSection := by
   constructor
   · intro h
     obtain ⟨e⟩ := (classOf_eq_iff (ofInvertibleIdeal i I hI hIa)
@@ -53,8 +53,8 @@ theorem classOf_ofInvertibleIdeal_eq_iff (I J : X.IdealSheafData)
     refine ⟨I.invModuleSection ≫ e₀.hom, ?_, ?_⟩
     · exact (zeroSchemeIdeal_comp_eq_of_isIso I.invModuleSection e₀.hom).trans
         hI.zeroSchemeIdeal_invModuleSection
-    · have hp : pullbackSection i (I.invModuleSection ≫ e.toIso.hom) =
-          pullbackSection i I.invModuleSection ≫
+    · have hp : pullbackUnitHom i (I.invModuleSection ≫ e.toIso.hom) =
+          pullbackUnitHom i I.invModuleSection ≫
             (Scheme.Modules.pullback i).map e.toIso.hom := by
         exact (congrArg (fun f => (pullbackUnitIso i).inv ≫ f)
           ((Scheme.Modules.pullback i).map_comp I.invModuleSection e.toIso.hom)).trans
@@ -64,15 +64,15 @@ theorem classOf_ofInvertibleIdeal_eq_iff (I J : X.IdealSheafData)
       apply (cancel_mono (ofInvertibleIdeal i J hJ hJa).trivialization.hom).mp
       exact (congrArg
         (fun f => f ≫ (ofInvertibleIdeal i J hJ hJa).trivialization.hom) hp).trans
-        ((Category.assoc (pullbackSection i I.invModuleSection)
+        ((Category.assoc (pullbackUnitHom i I.invModuleSection)
           ((Scheme.Modules.pullback i).map e.toIso.hom)
           (ofInvertibleIdeal i J hJ hJa).trivialization.hom).trans
-          ((congrArg (fun f => pullbackSection i I.invModuleSection ≫ f)
+          ((congrArg (fun f => pullbackUnitHom i I.invModuleSection ≫ f)
             e.compatible).trans
             ((ofInvertibleIdeal_section i I hI hIa).trans
               (ofInvertibleIdeal_section i J hJ hJa).symm)))
   · rintro ⟨s, hzero, hrestriction⟩
-    have hs : pullbackSection i s ≫
+    have hs : pullbackUnitHom i s ≫
         (ofInvertibleIdeal i J hJ hJa).trivialization.hom =
           𝟙 (𝟙_ D.Modules) := by
       rw [hrestriction]

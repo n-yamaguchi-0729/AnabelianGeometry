@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,6 @@ public import Nyll.AnabelianGeometry.WeightFiltration.IntrinsicBoundaryWeight
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Existence
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 
 /-!
@@ -33,8 +32,6 @@ open SchemeTheory EtaleFundamentalGroups EtaleFundamentalGroups.Inertia
 open ProCGroups.Abelian TopologicalSpace
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The coefficient extension of an actual open immersion is open. This
 small helper keeps the pullback comparison opaque in the weight proof. -/
@@ -78,7 +75,7 @@ theorem literalArithmetic_compactification_kernel_eq_openCyclotomicSpan
   let : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
   let : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated c
   let : CompactSpace Y := inferInstance
-  let : IsIntegral Cbar := isIntegral_pullback_Spec_field E c phi
+  let : IsIntegral Cbar := isIntegral_pullback_Spec_field phi
   let : IsIntegral (Limits.pullback phi c) :=
     IsIntegral.of_isIso (pullbackSymmetry c phi).hom
   let : IsProper cbar := inferInstance
@@ -109,7 +106,7 @@ theorem literalArithmetic_compactification_kernel_eq_openCyclotomicSpan
   let e := j.functionFieldRingEquivOfIsOpenImmersion
   let : Algebra Cbar.functionField Y.functionField := e.toRingHom.toAlgebra
   have hfield : algebraMap Cbar.functionField Y.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom := rfl
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom := rfl
   let : Algebra Cbar.functionField Omega :=
     ((algebraMap Y.functionField Omega).comp e.toRingHom).toAlgebra
   let : IsScalarTower Cbar.functionField Y.functionField Omega :=

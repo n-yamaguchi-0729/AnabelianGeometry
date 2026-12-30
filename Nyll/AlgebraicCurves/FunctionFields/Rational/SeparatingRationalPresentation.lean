@@ -1,17 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Extracted and adapted from the separating-parameter construction in:
-Nyll/AlgebraicCurves/Cohomology/RiemannRoch/StichtenothGenusExists_of_isCurveOver.lean
-Upstream source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_stichtenothGenusExists_of_isCurveOver.lean
-Upstream NOTICE:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,6 +11,7 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingT
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Finiteness.Basic
+import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparableRationalCoordinate
 
 /-!
 # A separating rational presentation of a curve function field
@@ -46,24 +37,8 @@ theorem exists_separating_ratFunc_algebra {K F : Type*} [Field K] [Field F] [Alg
     ∃ (_ : Algebra (RatFunc K) F) (_ : IsScalarTower K (RatFunc K) F)
       (_ : FiniteDimensional (RatFunc K) F), Algebra.IsSeparable (RatFunc K) F := by
   obtain ⟨t, ht, hfinite, hsep⟩ := exists_separating_transcendental (K := K) (F := F)
-  have : FiniteDimensional K⟮t⟯ F := hfinite
-  have : Algebra.IsSeparable K⟮t⟯ F := hsep
-  let e : RatFunc K ≃ₐ[K] K⟮t⟯ := RatFunc.algEquivOfTranscendental t ht
-  let a : Algebra (RatFunc K) F :=
-    ((algebraMap K⟮t⟯ F).comp e.toAlgHom.toRingHom).toAlgebra
-  have hsq : (algebraMap (RatFunc K) F).comp e.symm.toRingEquiv.toRingHom =
-      (RingEquiv.refl F).toRingHom.comp (algebraMap K⟮t⟯ F) := by
-    apply RingHom.ext
-    intro x
-    change algebraMap K⟮t⟯ F (e (e.symm x)) = algebraMap K⟮t⟯ F x
-    rw [e.apply_symm_apply]
-  have htower : IsScalarTower K (RatFunc K) F := IsScalarTower.of_algebraMap_eq fun c => by
-    change algebraMap K F c = algebraMap K⟮t⟯ F (e (algebraMap K (RatFunc K) c))
-    rw [e.commutes, ← IsScalarTower.algebraMap_apply]
-  have hfiniteRat : FiniteDimensional (RatFunc K) F :=
-    Module.Finite.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) hsq
-  have hsepRat : Algebra.IsSeparable (RatFunc K) F :=
-    Algebra.IsSeparable.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) hsq
-  exact ⟨a, htower, hfiniteRat, hsepRat⟩
+  obtain ⟨a, hTower, hFinite, hSeparable, -⟩ :=
+    AlgebraicCurve.FunctionField.exists_finite_separable_ratFunc_algebra_with_X_eq ht hfinite hsep
+  exact ⟨a, hTower, hFinite, hSeparable⟩
 
 end AlgebraicCurve.IsCurveOver

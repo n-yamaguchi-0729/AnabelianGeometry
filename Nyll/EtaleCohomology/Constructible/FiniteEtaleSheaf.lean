@@ -6,10 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Sites.Subcanonical
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleCohomology.Sites.GaloisSections
+public import StacksFrontier.AlgebraicGeometry.Topologies.Etale.RepresentableSheaves
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.Adjunction.Basic
@@ -44,54 +45,19 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits
 
-universe u v
+universe u
 
 namespace EtaleCohomology
 
-/-- A finite étale cover is an object of the small étale site. -/
-def finiteEtaleToEtale (X : Scheme.{u}) : FiniteEtale X ⥤ X.Etale :=
-  MorphismProperty.Over.changeProp X
-    (P := show MorphismProperty Scheme.{u} from @IsFiniteEtale)
-    (P' := show MorphismProperty Scheme.{u} from @Etale)
-    (Q := ⊤) (Q' := ⊤) (fun _ _ _ hf => hf.toEtale) le_rfl
-
 /-- The sheaf represented by a finite étale cover. -/
-def finiteEtaleSheaf (X : Scheme.{u}) :
+abbrev finiteEtaleSheaf (X : Scheme.{u}) :
     FiniteEtale X ⥤ Sheaf X.smallEtaleTopology (Type u) :=
-  finiteEtaleToEtale X ⋙ X.smallEtaleTopology.yoneda
-
-/-- Maps of represented étale sheaves are exactly maps of finite étale covers. -/
-def finiteEtaleSheafFullyFaithful (X : Scheme.{u}) :
-    (finiteEtaleSheaf X).FullyFaithful :=
-  (MorphismProperty.Comma.fullyFaithfulChangeProp
-    (Functor.id Scheme.{u}) (Functor.fromPUnit X)
-    (P := show MorphismProperty Scheme.{u} from @IsFiniteEtale)
-    (P' := show MorphismProperty Scheme.{u} from @Etale)
-    (Q := ⊤) (W := ⊤) (fun _ _ _ hf => hf.toEtale)).comp
-      X.smallEtaleTopology.yonedaFullyFaithful
-
-/-- The existing Yoneda fiber comparison identifies the stalk of every represented
-sheaf with the value of the original point functor. -/
-def representableSheafFiberIso {C : Type v} [Category.{u} C]
-    {J : GrothendieckTopology C} [J.Subcanonical] (Φ : J.Point.{u}) :
-    J.yoneda ⋙ Φ.sheafFiber ≅ Φ.fiber := by
-  change yoneda ⋙ Φ.presheafFiber ≅ Φ.fiber
-  exact Functor.isoWhiskerRight (shrinkYonedaIsoYoneda (C := C)).symm Φ.presheafFiber ≪≫
-    Φ.shrinkYonedaCompPresheafFiberIso
-
-/-- The stalk of the represented sheaf consists of geometric points of the cover. -/
-def finiteEtaleSheafStalkIso {X : Scheme.{u}} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (s : Spec (.of Ω) ⟶ X) :
-    finiteEtaleSheaf X ⋙ (Scheme.pointSmallEtale s).sheafFiber ≅
-      finiteEtaleToEtale X ⋙ (Scheme.pointSmallEtale s).fiber :=
-  Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft (finiteEtaleToEtale X)
-      (representableSheafFiberIso (Scheme.pointSmallEtale s))
+  finiteEtaleInclusion X ⋙ X.smallEtaleTopology.yoneda
 
 /-- The identity finite étale object over the geometric-point field. -/
 def finiteEtalePoint (Ω : Type u) [Field Ω] : FiniteEtale (Spec (.of Ω)) :=
   MorphismProperty.Over.mk (⊤ : MorphismProperty Scheme.{u}) (𝟙 (Spec (.of Ω)))
-    (show IsFiniteEtale (𝟙 (Spec (.of Ω))) from ⟨⟩)
+    (IsFiniteEtale.of_stacks (finiteEtale.id_mem (Spec (.of Ω))))
 
 /-- Sections of a finite étale object over a separably closed field are its points. -/
 def finiteEtaleSectionEquivPoints {Ω : Type u} [Field Ω] [IsSepClosed Ω]
@@ -134,7 +100,7 @@ private lemma finiteEtaleGeometricHomEquivFiber_apply {X : Scheme.{u}} {Ω : Typ
 /-- The geometric-point functor agrees naturally with the finite étale fiber functor. -/
 def finiteEtaleGeometricFiberIso {X : Scheme.{u}} {Ω : Type u}
     [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X) :
-    finiteEtaleToEtale X ⋙ (Scheme.pointSmallEtale s).fiber ≅
+    finiteEtaleInclusion X ⋙ (Scheme.pointSmallEtale s).fiber ≅
       FiniteEtale.fiber s ⋙ forget FintypeCat :=
   NatIso.ofComponents (fun W => (finiteEtaleGeometricHomEquivFiber s W).toIso) (by
     intro V W f
@@ -159,7 +125,13 @@ underlying finite set of the existing EFG fiber functor. -/
 def finiteEtaleSheafFiberIso {X : Scheme.{u}} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (s : Spec (.of Ω) ⟶ X) :
     finiteEtaleSheaf X ⋙ (Scheme.pointSmallEtale s).sheafFiber ≅
-      FiniteEtale.fiber s ⋙ forget FintypeCat :=
-  finiteEtaleSheafStalkIso s ≪≫ finiteEtaleGeometricFiberIso s
+      FiniteEtale.fiber s ⋙ forget FintypeCat := by
+  let Φ := Scheme.pointSmallEtale s
+  let e : X.smallEtaleTopology.yoneda ⋙ Φ.sheafFiber ≅ Φ.fiber := by
+    change yoneda ⋙ Φ.presheafFiber ≅ Φ.fiber
+    exact Functor.isoWhiskerRight (shrinkYonedaIsoYoneda (C := X.Etale)).symm
+      Φ.presheafFiber ≪≫ Φ.shrinkYonedaCompPresheafFiberIso
+  exact (Functor.associator (finiteEtaleInclusion X) X.smallEtaleTopology.yoneda Φ.sheafFiber ≪≫
+    Functor.isoWhiskerLeft (finiteEtaleInclusion X) e) ≪≫ finiteEtaleGeometricFiberIso s
 
 end EtaleCohomology

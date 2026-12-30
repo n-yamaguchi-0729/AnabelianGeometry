@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -61,8 +61,8 @@ theorem properH1_range_eq_scalarPowerCore
     (p : ℕ+) [Fact (p : ℕ).Prime] (hp : IsUnit ((p : ℕ) : K)) :
     let θU := coefficientBaseChangeIso k K (i ≫ c)
       (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
-    LinearMap.range (rationalEllAdicPullback j (p : ℕ) 1) =
-      LinearMap.scalarPowerCore (rationalEllAdicPullback θU.inv (p : ℕ) 1)
+    LinearMap.range (rationalEllAdicCohomologyPullback (p : ℕ) j 1) =
+      LinearMap.scalarPowerCore (rationalEllAdicCohomologyPullback (p : ℕ) θU.inv 1)
         (Fintype.card k : ℚ_[p]) := by
   intro θU
   let X := pullback (specMap k K) (i ≫ c)
@@ -84,8 +84,8 @@ theorem properH1_range_eq_scalarPowerCore
     coefficientBaseChangeIso_inv_eq_hom_symm k K U σ
   have hsquare' : θU.inv ≫ j = j ≫ ψ.hom :=
     (congrArg (fun f => f ≫ j) hinv).trans hsquare
-  let P := rationalEllAdicPullback j (p : ℕ) 1
-  let T := rationalEllAdicPullback θU.inv (p : ℕ) 1
+  let P := rationalEllAdicCohomologyPullback (p : ℕ) j 1
+  let T := rationalEllAdicCohomologyPullback (p : ℕ) θU.inv 1
   let A := properCoefficientH1Action M c eC (p : ℕ) σ⁻¹
   have hcomm (v : rationalEllAdicCohomology (p : ℕ) M.C 1) : P (A v) = T (P v) :=
     (LinearMap.congr_fun
@@ -95,10 +95,8 @@ theorem properH1_range_eq_scalarPowerCore
     rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
     exact (show Function.Semiconj P A T from hcomm).iterate_right n v
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have : IsDominant j := by rw [isDominant_iff]; exact hj
   have hinj : Function.Injective P := rationalEllAdicH1Pullback_injective j geom (p : ℕ)

@@ -36,31 +36,31 @@ variable {X : Scheme.{u}} [ConnectedSpace X] [IsLocallyNoetherian X]
 stabilizer. Boundary regularity supplies full faithfulness of restriction. -/
 theorem isBoundaryUnramified_of_extension
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement)
-    (W : FiniteEtale D.1.supportComplement) [IsConnected W]
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement)
+    (W : FiniteEtale D.val.supportComplement) [IsConnected W]
     (hW : ∃ V : FiniteEtale X,
-      Nonempty ((FiniteEtale.pullback D.1.supportComplement.ι).obj V ≅ W)) :
+      Nonempty ((FiniteEtale.pullback D.val.supportComplement.ι).obj V ≅ W)) :
     IsBoundaryUnramified D W := by
   obtain ⟨V, ⟨e⟩⟩ := hW
   intro E z _hz
   apply (Subgroup.eq_bot_iff_forall _).mpr
   intro σ hσ
   exact EtaleFundamentalGroups.Inertia.aut_eq_one_of_fixes_normalizationPoint_of_extension
-    D.1.supportComplement.ι point
+    D.val.supportComplement.ι point
     (boundaryComplement_fundamentalGroupHom_surjective D hreg point) W V e z σ hσ
 
 /-- The finite-cover kernel intersection lies in the kernel
 of the ambient fundamental-group map. -/
 theorem boundaryUnramifiedKernelIntersection_le_kernel
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ D.1.supportComplement) :
+    (point : Spec (.of Ω) ⟶ D.val.supportComplement) :
     boundaryUnramifiedKernelIntersection D point ≤
-      (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker := by
-  rw [fundamentalGroupHom_ker_eq_iInf_extendableGalois D.1.supportComplement.ι point
+      (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker := by
+  rw [fundamentalGroupHom_ker_eq_iInf_extendableGalois D.val.supportComplement.ι point
     (boundaryComplement_fundamentalGroupHom_surjective D hreg point)]
   intro g hg
   simp only [Subgroup.mem_iInf]

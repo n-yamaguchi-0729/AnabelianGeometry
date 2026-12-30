@@ -8,10 +8,11 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
-public import Nyll.SchemeTheory.RingTheory.Smooth.RegularBase
+public import StacksFrontier.RingTheory.Smooth.RegularRing
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -39,11 +40,23 @@ open scoped TensorProduct
 
 namespace EtaleFundamentalGroups.Kummer
 
-universe u
+universe u v
+
+/-- A map out of a DVR is local when its uniformizer specializes to zero
+in the target residue field (Stacks 07BJ). -/
+theorem isLocalHom_of_uniformizer_mem_maximalIdeal
+    {B V : Type u} [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
+    [CommRing V] [IsLocalRing V] [Algebra B V]
+    {π : B} (hπ : Prime π)
+    (hπV : algebraMap B V π ∈ IsLocalRing.maximalIdeal V) :
+    IsLocalHom (algebraMap B V) := by
+  apply ((IsLocalRing.local_hom_tfae (algebraMap B V)).out 4 1).mp
+  rw [hπ.irreducible.maximalIdeal_eq]
+  exact (Ideal.span_singleton_le_iff_mem _).mpr hπV
 
 /-- Adjoining a radical root commutes with extension of the base ring. -/
 def rootBaseChangeAlgEquiv
-    (V A : Type u) [CommRing V] [CommRing A] [Algebra V A]
+    (V : Type u) (A : Type v) [CommRing V] [CommRing A] [Algebra V A]
     (n : ℕ) (a : V) :
     A ⊗[V] AdjoinRoot (X ^ n - C a) ≃ₐ[A]
       AdjoinRoot (X ^ n - C (algebraMap V A a)) :=
@@ -55,7 +68,7 @@ def rootBaseChangeAlgEquiv
 map, which sends the original distinguished root to the chart's root. -/
 @[instance_reducible]
 def rootBaseChangeRootAlgebra
-    (V A : Type u) [CommRing V] [CommRing A] [Algebra V A]
+    (V : Type u) (A : Type v) [CommRing V] [CommRing A] [Algebra V A]
     (n : ℕ) (a : V) :
     Algebra (AdjoinRoot (X ^ n - C a))
       (AdjoinRoot (X ^ n - C (algebraMap V A a))) :=
@@ -65,7 +78,7 @@ def rootBaseChangeRootAlgebra
 
 /-- The actual root map preserves the distinguished root. -/
 theorem rootBaseChangeRootAlgebra_root
-    (V A : Type u) [CommRing V] [CommRing A] [Algebra V A]
+    (V : Type u) (A : Type v) [CommRing V] [CommRing A] [Algebra V A]
     (n : ℕ) (a : V) :
     let W := AdjoinRoot (X ^ n - C a)
     let D := AdjoinRoot (X ^ n - C (algebraMap V A a))
@@ -81,7 +94,7 @@ theorem rootBaseChangeRootAlgebra_root
 /-- The root-algebra map and the original chart coefficient map define
 the same map from `V`. -/
 theorem rootBaseChangeRootAlgebra_base
-    (V A : Type u) [CommRing V] [CommRing A] [Algebra V A]
+    (V : Type u) (A : Type v) [CommRing V] [CommRing A] [Algebra V A]
     (n : ℕ) (a v : V) :
     let W := AdjoinRoot (X ^ n - C a)
     let D := AdjoinRoot (X ^ n - C (algebraMap V A a))
@@ -96,7 +109,7 @@ theorem rootBaseChangeRootAlgebra_base
 /-- The root chart is the original tensor-product base change, as an
 algebra over the root ring. -/
 def rootBaseChangeOverRootAlgEquiv
-    (V A : Type u) [CommRing V] [CommRing A] [Algebra V A]
+    (V : Type u) (A : Type v) [CommRing V] [CommRing A] [Algebra V A]
     (n : ℕ) (a : V) :
     let W := AdjoinRoot (X ^ n - C a)
     let D := AdjoinRoot (X ^ n - C (algebraMap V A a))
@@ -105,7 +118,7 @@ def rootBaseChangeOverRootAlgEquiv
   intro W D aWD
   let : Algebra W (A ⊗[V] W) := Algebra.TensorProduct.rightAlgebra
   let e : (A ⊗[V] W) ≃ₐ[W] D :=
-    { (rootBaseChangeAlgEquiv V A n a).toRingEquiv with commutes' := fun _ ↦ rfl }
+    AlgEquiv.ofCommutes (rootBaseChangeAlgEquiv V A n a).toRingEquiv fun _ ↦ rfl
   exact (Algebra.TensorProduct.commRight V W A).trans e
 
 /-- Smooth affine charts remain regular after an actual positive root
@@ -129,7 +142,7 @@ theorem uniformizerRoot_smoothBaseChange_regular
     isDiscreteValuationRing_adjoinRoot_X_pow_sub_C_of_prime hn π hπ
   have : Algebra.Smooth W D :=
     Algebra.Smooth.of_equiv (rootBaseChangeOverRootAlgEquiv V A n π)
-  have hregular : IsRegularRing D := Algebra.Smooth.isRegularRing_of_isRegularRing W D
+  have hregular : IsRegularRing D := Algebra.isRegularRing_of_smooth W D
   have : IsScalarTower V W D := by
     apply IsScalarTower.of_algebraMap_eq
     intro v

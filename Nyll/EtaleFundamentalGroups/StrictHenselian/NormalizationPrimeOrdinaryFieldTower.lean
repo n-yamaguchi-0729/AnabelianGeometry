@@ -49,7 +49,7 @@ def ordinaryHenselizationFractionBaseMap : K →+* FractionRing (ordinaryHenseli
     geometricStalk_isDomain_of_normal (IsLocalRing.residue A)
   exact IsFractionRing.map (K := K) (L := FractionRing (ordinaryHenselization A))
     (show Function.Injective (ordinaryHenselizationMap A) from
-      geometricStalkStructureMap_injective (IsLocalRing.residue A))
+      (geometricStalkStructureMap_faithfullyFlat (IsLocalRing.residue A)).injective)
 
 theorem ordinaryHenselizationFractionBaseMap_algebraMap (a : A) :
     ordinaryHenselizationFractionBaseMap A K (algebraMap A K a) =
@@ -59,7 +59,7 @@ theorem ordinaryHenselizationFractionBaseMap_algebraMap (a : A) :
     geometricStalk_isDomain_of_normal (IsLocalRing.residue A)
   exact IsLocalization.map_eq
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective (ordinaryHenselizationMap A)
-      (geometricStalkStructureMap_injective (IsLocalRing.residue A))) a
+      ((geometricStalkStructureMap_faithfullyFlat (IsLocalRing.residue A)).injective)) a
 
 /-- The displayed-field map uses the same canonical fraction map already
 attached to the existing pointed-stalk construction. -/

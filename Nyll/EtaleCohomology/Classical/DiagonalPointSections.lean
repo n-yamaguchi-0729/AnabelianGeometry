@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,17 +59,17 @@ private theorem finiteDiagonalCycleClass_pointSection
       finiteEffectiveCartierCycleClass f ℓ hℓ n
         (sectionEffectiveCartierDivisor f p hp) := by
   let D := graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)
-  have hD : (D.1.comap t).IsEffectiveCartier := by
+  have hD : (D.val.comap t).IsEffectiveCartier := by
     change ((graphOver f (𝟙 X) (Category.id_comp f)).ker.comap t).IsEffectiveCartier
     rw [hI]
-    exact (sectionEffectiveCartierDivisor f p hp).2
-  have hpoint : (⟨D.1.comap t, hD⟩ : Scheme.EffectiveCartierDivisor X) =
+    exact (sectionEffectiveCartierDivisor f p hp).property
+  have hpoint : (⟨D.val.comap t, hD⟩ : Scheme.EffectiveCartierDivisor X) =
       sectionEffectiveCartierDivisor f p hp := Subtype.ext hI
   calc
     finiteLevelCohomologyPullback ℓ t n 2
         (finiteGraphCycleClass f f (𝟙 X) (Category.id_comp f) ℓ hℓ n) =
         finiteEffectiveCartierCycleClass (t ≫ (pullback.snd f f ≫ f)) ℓ hℓ n
-          ⟨D.1.comap t, hD⟩ :=
+          ⟨D.val.comap t, hD⟩ :=
       finiteEffectiveCartierCycleClass_pullback t (pullback.snd f f ≫ f) ℓ hℓ n D hD
     _ = finiteEffectiveCartierCycleClass f ℓ hℓ n
         (sectionEffectiveCartierDivisor f p hp) := by rw [ht, hpoint]
@@ -82,7 +82,8 @@ theorem finiteDiagonalCycleClass_kunnethSectionLeft (n : ℕ) :
       finiteEffectiveCartierCycleClass f ℓ hℓ n
         (sectionEffectiveCartierDivisor f p hp) :=
   finiteDiagonalCycleClass_pointSection f p hp ℓ hℓ
-    (kunnethSectionLeft f f p hp) (kunnethSectionLeft_comp_structure f p hp)
+    (kunnethSectionLeft f f p hp) (by
+      rw [kunnethSectionLeft, pullback.lift_snd_assoc, Category.assoc, hp, Category.comp_id])
     (diagonalIdeal_comap_kunnethSectionLeft f p hp) n
 
 /-- The right point section gives the same actual finite point class. -/
@@ -92,7 +93,8 @@ theorem finiteDiagonalCycleClass_kunnethSectionRight (n : ℕ) :
       finiteEffectiveCartierCycleClass f ℓ hℓ n
         (sectionEffectiveCartierDivisor f p hp) :=
   finiteDiagonalCycleClass_pointSection f p hp ℓ hℓ
-    (kunnethSectionRight f f p hp) (kunnethSectionRight_comp_structure f p hp)
+    (kunnethSectionRight f f p hp) (by
+      rw [kunnethSectionRight, pullback.lift_snd_assoc, Category.id_comp])
     (diagonalIdeal_comap_kunnethSectionRight f p hp) n
 
 /-- The original integral diagonal restricts to the actual point

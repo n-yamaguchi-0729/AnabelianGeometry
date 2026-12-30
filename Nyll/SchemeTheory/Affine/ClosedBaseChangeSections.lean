@@ -12,6 +12,8 @@ public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import StacksFrontier.AlgebraicGeometry.DivisorFlatPullback.Basic
+import StacksFrontier.AlgebraicGeometry.Smooth.FormallySmoothScheme
 
 /-!
 # Actual affine section quotients under closed base change
@@ -40,23 +42,9 @@ namespace AlgebraicGeometry.Scheme
 original kernel transported through the canonical global-section isomorphism. -/
 theorem ker_Spec_map_appTop {R S : CommRingCat.{u}} (φ : R ⟶ S) :
     RingHom.ker (Spec.map φ).appTop.hom =
-      (RingHom.ker φ.hom).map (ΓSpecIso R).inv.hom := by
-  have hker : (RingHom.ker (Spec.map φ).appTop.hom).comap (ΓSpecIso R).inv.hom =
-      RingHom.ker φ.hom := by
-    calc
-      (RingHom.ker (Spec.map φ).appTop.hom).comap (ΓSpecIso R).inv.hom =
-          RingHom.ker (((ΓSpecIso R).inv ≫ (Spec.map φ).appTop).hom) :=
-        RingHom.comap_ker _ _
-      _ = RingHom.ker ((φ ≫ (ΓSpecIso S).inv).hom) :=
-        congrArg (fun k : R ⟶ Γ(Spec S, ⊤) => RingHom.ker k.hom)
-          (ΓSpecIso_inv_naturality φ).symm
-      _ = RingHom.ker φ.hom :=
-        RingHom.ker_comp_of_injective φ.hom
-          (ConcreteCategory.bijective_of_isIso (ΓSpecIso S).inv).injective
-  have hmap := congrArg (Ideal.map (ΓSpecIso R).inv.hom) hker
-  rw [Ideal.map_comap_of_surjective _
-    (ConcreteCategory.bijective_of_isIso (ΓSpecIso R).inv).surjective] at hmap
-  exact hmap
+      (RingHom.ker φ.hom).map (ΓSpecIso R).inv.hom :=
+  (Stacks.Smooth.ker_specMap_appTop φ).trans
+    (Stacks.IdealSheaf.ideal_map_hom_eq_comap_inv (ΓSpecIso R).symm (RingHom.ker φ.hom)).symm
 
 namespace Hom
 
@@ -66,18 +54,10 @@ theorem constToPresheaf_comp_Spec_map {R S : CommRingCat.{u}}
     {Y : Scheme.{u}} (g : Y ⟶ Spec S) (φ : R ⟶ S) (U : Y.Opens) :
     ((g ≫ Spec.map φ).constToPresheaf.app (op U)).hom =
       ((g.constToPresheaf.app (op U)).hom).comp φ.hom := by
-  let aR : R ⟶ Γ(Spec R, ⊤) := (ΓSpecIso R).inv
-  let aS : S ⟶ Γ(Spec S, ⊤) := (ΓSpecIso S).inv
-  let b : Γ(Spec R, ⊤) ⟶ Γ(Spec S, ⊤) := (Spec.map φ).appTop
-  let c : Γ(Spec S, ⊤) ⟶ Γ(Y, U) := g.appLE ⊤ U le_top
-  let d : Γ(Spec R, ⊤) ⟶ Γ(Y, U) := (g ≫ Spec.map φ).appLE ⊤ U le_top
-  have hd : d = b ≫ c := Hom.comp_appLE g (Spec.map φ) ⊤ U le_top
-  have hb : aR ≫ b = φ ≫ aS := (ΓSpecIso_inv_naturality φ).symm
-  have hcat : aR ≫ d = φ ≫ (aS ≫ c) :=
-    (congrArg (fun k => aR ≫ k) hd).trans
-      ((Category.assoc aR b c).symm.trans
-        ((congrArg (fun k => k ≫ c) hb).trans (Category.assoc φ aS c)))
-  exact congrArg CommRingCat.Hom.hom hcat
+  change ((ΓSpecIso R).inv ≫ (g ≫ Spec.map φ).appLE ⊤ U le_top).hom =
+    (φ ≫ (ΓSpecIso S).inv ≫ g.appLE ⊤ U le_top).hom
+  erw [Hom.comp_appLE]
+  exact congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_naturality_assoc φ (g.appLE ⊤ U le_top)).symm
 
 /-- Coefficients commute with the actual section homomorphism on a
 preimage open. -/
@@ -85,17 +65,9 @@ theorem constToPresheaf_comp_app {R : CommRingCat.{u}} {Y X : Scheme.{u}}
     (g : Y ⟶ X) (f : X ⟶ Spec R) (U : X.Opens) :
     (g.app U).hom.comp ((f.constToPresheaf.app (op U)).hom) =
       ((g ≫ f).constToPresheaf.app (op (g ⁻¹ᵁ U))).hom := by
-  let a : R ⟶ Γ(Spec R, ⊤) := (ΓSpecIso R).inv
-  let b : Γ(Spec R, ⊤) ⟶ Γ(X, U) := f.appLE ⊤ U le_top
-  let c : Γ(X, U) ⟶ Γ(Y, g ⁻¹ᵁ U) := g.app U
-  let d : Γ(Spec R, ⊤) ⟶ Γ(Y, g ⁻¹ᵁ U) := (g ≫ f).appLE ⊤ (g ⁻¹ᵁ U) le_top
-  have hbc : b ≫ c = d :=
-    (congrArg (fun k : Γ(X, U) ⟶ Γ(Y, g ⁻¹ᵁ U) => b ≫ k)
-      (g.app_eq_appLE (U := U))).trans
-        (Hom.appLE_comp_appLE g f ⊤ U (g ⁻¹ᵁ U) le_top le_rfl)
-  have hcat : (a ≫ b) ≫ c = a ≫ d :=
-    (Category.assoc a b c).trans (congrArg (fun k => a ≫ k) hbc)
-  exact congrArg CommRingCat.Hom.hom hcat
+  have h := sectionsRingMap_comp g f (V := U) (U := g ⁻¹ᵁ U) le_rfl
+  rw [Hom.appLE_eq_app] at h
+  exact congrArg CommRingCat.Hom.hom h
 
 /-- A cartesian closed base change extends the original kernel on every
 actual affine-open section ring. -/
@@ -122,7 +94,7 @@ theorem ker_app_of_closed_baseChange {R S : CommRingCat.{u}}
       congrArg (fun J : Y.IdealSheafData => J.ideal ⟨U, hU⟩) hker
     _ = ((Spec.map φ).ker.ideal ⟨⊤, isAffineOpen_top (Spec R)⟩).map
         (g.appLE ⊤ U le_top).hom :=
-      IdealSheafData.ideal_comap_of_le (Spec.map φ).ker g
+      Stacks.IdealSheaf.ideal_comap_appLE (Spec.map φ).ker g
         ⟨⊤, isAffineOpen_top (Spec R)⟩ ⟨U, hU⟩ le_top
     _ = (RingHom.ker φ.hom).map (g.constToPresheaf.app (op U)).hom := by
       let p : Γ(Spec R, ⊤) ⟶ Γ(Y, U) := g.appLE ⊤ U le_top

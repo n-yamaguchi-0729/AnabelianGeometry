@@ -85,7 +85,6 @@ theorem integralClosure_completeDVFFactorialRoot_fixedTensorComponent_etale
   let : FiniteDimensional K F :=
     pureRadicalFractionField_finiteDimensional
       (Nat.factorial_pos D) varpi
-        (completeDVFUniformizer_prime base varpi hvarpi)
   intro m hm
   let : m.IsMaximal := hm
   let n := genericTensorTowerIntermediateIdeal
@@ -106,7 +105,7 @@ theorem integralClosure_completeDVFFactorialRoot_fixedTensorComponent_etale
   let : Algebra Rn P₂ :=
     pureRadicalFractionFieldGenericTensorComponentRootAlgebra
       (K := K) varpi m₂
-  have hEtale₂ : Algebra.Etale Rn (integralClosure Rn P₂) :=
+  let : Algebra.Etale Rn (integralClosure Rn P₂) :=
     integralClosure_completeDVFFactorialRootTensorComponent_etale
       base varpi hvarpi D hdegree₀ m₂ inferInstance
   let : Algebra Rn P :=
@@ -114,17 +113,10 @@ theorem integralClosure_completeDVFFactorialRoot_fixedTensorComponent_etale
   let eF : P₂ ≃ₐ[F] P :=
     genericTensorTowerSecondComponentAlgEquiv
       (K := K₀) (F := K) (F' := F) (L := L) m
-  let e : P₂ ≃ₐ[Rn] P :=
-    { toRingEquiv := eF.toRingEquiv
-      commutes' := by
-        intro x
-        change eF (algebraMap F P₂ (algebraMap Rn F x)) =
-          algebraMap F P (algebraMap Rn F x)
-        exact eF.commutes (algebraMap Rn F x) }
-  let eIC : integralClosure Rn P₂ ≃ₐ[Rn] integralClosure Rn P :=
-    e.mapIntegralClosure
-  let : Algebra.Etale Rn (integralClosure Rn P₂) := hEtale₂
-  exact Algebra.Etale.of_equiv eIC
+  let e := AlgEquiv.ofCommutes (R := Rn) (A₁ := P₂) (A₂ := P)
+    eF.toRingEquiv fun x ↦ eF.commutes (algebraMap Rn F x)
+  exact Algebra.Etale.of_equiv
+    (AlgEquiv.mapIntegralClosure (R := Rn) (A := P₂) (S := P) e)
 
 end EtaleFundamentalGroups.Kummer
 

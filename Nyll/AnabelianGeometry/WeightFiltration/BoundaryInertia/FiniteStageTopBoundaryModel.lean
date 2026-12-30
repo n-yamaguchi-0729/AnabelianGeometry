@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,11 +29,11 @@ private def literalOpenPairModelWithAlgebra
     CurveModel K Z.functionField := by
   let : Algebra K N.functionField := (baseToFunctionField n).toAlgebra
   let e : N.functionField ≃ₐ[K] Z.functionField :=
-    { i.functionFieldRingEquivOfIsOpenImmersion with
-      commutes' := fun a =>
+    AlgEquiv.ofCommutes i.functionFieldRingEquivOfIsOpenImmersion
+      fun a =>
         (Scheme.Hom.functionFieldMap_baseToFunctionField n i
           (Scheme.Hom.denseRange_of_isOpenImmersion i) a).trans
-          (DFunLike.congr_fun hcoeff a) }
+          (DFunLike.congr_fun hcoeff a)
   exact (literalCurveModel n).reparametrizeField e
 
 /-- The top compactification uses the original cover's function field over
@@ -68,7 +68,7 @@ theorem exists_literalTopBoundaryModel
       IsCurveOver K L ∧ Algebra.EssFiniteType K L ∧
       e.hom ≫ n = P.toBase ∧ iP ≫ e.hom = i ∧ IsOpenImmersion iP ∧
       ∃ hP : DenseRange iP,
-        (∀ z : L, iP.functionFieldMap hP (P.ffEquiv z) = z) ∧
+        (∀ z : L, iP.denseFieldMap hP (P.ffEquiv z) = z) ∧
         P.openBoundaryPlaces iP = {v : Place K L | v.restrict F ∈ S} ∧
         Finite (Place.galoisPlacePreimage (L := L) S) ∧ Nonempty (P.openBoundaryPlaces iP) := by
   intro galois integral F L algFL dimFL galFL algKF algKL tower M jM S hS
@@ -102,18 +102,18 @@ theorem exists_literalTopBoundaryModel
       exact d.isClosedMap _ isClosed_univ
     exact Set.range_eq_univ.mp
       (hclosed.closure_eq.symm.trans (denseRange_iff_closure_range.mp hdense))
-  have hM (z : F) : jM.functionFieldMap hj (M.ffEquiv z) = z := by
+  have hM (z : F) : jM.denseFieldMap hj (M.ffEquiv z) = z := by
     change j.functionFieldRingEquivOfIsOpenImmersion
       (j.functionFieldRingEquivOfIsOpenImmersion.symm z) = z
     exact j.functionFieldRingEquivOfIsOpenImmersion.apply_symm_apply z
-  have hP (z : L) : iP.functionFieldMap hi (P.ffEquiv z) = z := by
+  have hP (z : L) : iP.denseFieldMap hi (P.ffEquiv z) = z := by
     change i.functionFieldRingEquivOfIsOpenImmersion
       (i.functionFieldRingEquivOfIsOpenImmersion.symm z) = z
     exact i.functionFieldRingEquivOfIsOpenImmersion.apply_symm_apply z
-  have hF : algebraMap F F = (jM.functionFieldMap hj).comp M.ffEquiv.toRingHom := by
+  have hF : algebraMap F F = (jM.denseFieldMap hj).comp M.ffEquiv.toRingHom := by
     ext z
     exact (hM z).symm
-  have hL : algebraMap L L = (iP.functionFieldMap hi).comp P.ffEquiv.toRingHom := by
+  have hL : algebraMap L L = (iP.denseFieldMap hi).comp P.ffEquiv.toRingHom := by
     ext z
     exact (hP z).symm
   let φ := M.finiteCurveFieldMap P dP hdP hsurj

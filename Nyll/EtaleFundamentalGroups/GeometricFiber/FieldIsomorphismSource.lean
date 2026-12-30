@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceClosureComparison
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIso
@@ -34,6 +36,8 @@ first map without a separate group, marking or geometric-kernel premise.
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry TopologicalSpace
 open ProCGroups.Abelian LocalClassFieldTheory
@@ -101,13 +105,12 @@ theorem schemeIsoFieldSource_point :
 /-- The actual pointed group map of the original scheme isomorphism,
 with the point comparison given by the specified closure extension. -/
 def schemeIsoFieldSourceGroupEquiv : π₁ᵉᵗ(s₁) ≃ₜ* π₁ᵉᵗ(s₂) := by
-  let coverEquivalence : FiniteEtale U₂ ≌ FiniteEtale U₁ :=
-    MorphismProperty.Over.pullbackIso
-      (@IsFiniteEtale : MorphismProperty Scheme.{0}) ⊤ u.symm
-  have : (pullback u.hom).IsEquivalence := coverEquivalence.isEquivalence_functor
+  have : (pullback u.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let _ : Algebra F₁ Ω₂ := GaloisCohomology.fieldIsoClosureAlgebra Φ
   let _ : IsSepClosure F₁ Ω₂ := GaloisCohomology.fieldIsoClosure_isSepClosure Φ
-  let ea : Ω₁ ≃ₐ[F₁] Ω₂ := { a with commutes' := ha }
+  let ea : Ω₁ ≃ₐ[F₁] Ω₂ := AlgEquiv.ofCommutes a ha
   exact (fieldSourceClosureGroupEquiv p₁ ea).trans
     ((fundamentalGroupEquivOfPullbackEquivalence u.hom (ξ F₁ Ω₂ ≫ p₁)).trans
       (continuousConjAut
@@ -118,7 +121,7 @@ single comparison of the original fiber functors. -/
 def schemeIsoFieldSourceFiberIso : pullback u.hom ⋙ fiber s₁ ≅ fiber s₂ := by
   let _ : Algebra F₁ Ω₂ := GaloisCohomology.fieldIsoClosureAlgebra Φ
   let _ : IsSepClosure F₁ Ω₂ := GaloisCohomology.fieldIsoClosure_isSepClosure Φ
-  let ea : Ω₁ ≃ₐ[F₁] Ω₂ := { a with commutes' := ha }
+  let ea : Ω₁ ≃ₐ[F₁] Ω₂ := AlgEquiv.ofCommutes a ha
   exact Functor.isoWhiskerLeft (pullback u.hom) (fieldSourceClosureFiberIso p₁ ea) ≪≫
     pullbackFiberIso u.hom (ξ F₁ Ω₂ ≫ p₁) ≪≫
       eqToIso (congrArg fiber (schemeIsoFieldSource_point Φ p₁ p₂ u hsource))
@@ -158,7 +161,7 @@ theorem schemeIsoFieldSourceGroupEquiv_galois (σ : Gal(Ω₁/F₁)) :
   have : IsScalarTower F₂ F₁ Ω₂ := IsScalarTower.of_algebraMap_eq (fun x => by
     change algebraMap F₂ Ω₂ x = algebraMap F₂ Ω₂ (Φ (Φ.symm x))
     rw [Φ.apply_symm_apply])
-  let ea : Ω₁ ≃ₐ[F₁] Ω₂ := { a with commutes' := ha }
+  let ea : Ω₁ ≃ₐ[F₁] Ω₂ := AlgEquiv.ofCommutes a ha
   let δ := AlgEquiv.autCongr ea σ
   have hδ : δ.restrictScalars F₂ = FunctionField.nativeFieldIsoGaloisEquiv Φ a ha σ := by
     apply AlgEquiv.ext

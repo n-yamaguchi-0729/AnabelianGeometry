@@ -1,20 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.CategoryTheory.Monoidal.Skeleton
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
+public import StacksFrontier.AlgebraicGeometry.TensorPowers.Monoidal
 
 /-!
 # Tensor powers of module sheaves
@@ -35,37 +30,49 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
-/-- The iterated tensor power, with the tensor unit in degree zero. -/
-def tensorPow (L : X.Modules) : ℕ → X.Modules
-  | 0 => 𝟙_ X.Modules
-  | n + 1 => tensorPow L n ⊗ L
+/-- Natural tensor powers from the Stacks construction for Tag 01CU. -/
+def tensorPow (L : X.Modules) : ℕ → X.Modules :=
+  Stacks.TensorPowers.natTensorPow L
 
-@[simp] theorem tensorPow_zero (L : X.Modules) : L.tensorPow 0 = 𝟙_ X.Modules := rfl
+@[simp] theorem tensorPow_zero (L : X.Modules) : L.tensorPow 0 = 𝟙_ X.Modules :=
+  Stacks.TensorPowers.natTensorPow_zero L
 
 @[simp] theorem tensorPow_succ (L : X.Modules) (n : ℕ) : L.tensorPow (n + 1) = L.tensorPow n ⊗ L :=
-    rfl
+  Stacks.TensorPowers.natTensorPow_succ L n
 
-/-- The degree-one tensor power identified with the original module by the left unitor. -/
-def tensorPowOneIso (L : X.Modules) : L.tensorPow 1 ≅ L := λ_ L
+/-- Transport an initial comparison along successive right tensorings. -/
+def compareTensorPowers (F : ℕ → X.Modules) (T : ℕ → X.Modules) (factor : X.Modules)
+    (initial : F 0 ≅ T 0)
+    (step : ∀ d, F (d + 1) ≅ F d ⊗ factor)
+    (lift : ∀ d, (F d ≅ T d) → (F d ⊗ factor ≅ T (d + 1))) :
+    ∀ d, F d ≅ T d :=
+  Nat.rec (motive := fun d => F d ≅ T d) initial
+    (fun d iso => step d ≪≫ lift d iso)
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_endDegree_nsmul_idPoint_eq_pow_of_natCast_ne_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
+/-- Addition of degrees for a fixed left power. -/
+def tensorPowAdd (L : X.Modules) (m : ℕ) :
+    (n : ℕ) → (L.tensorPow m ⊗ L.tensorPow n ≅ L.tensorPow (m + n)) :=
+  compareTensorPowers (fun n => L.tensorPow m ⊗ L.tensorPow n) (fun n => L.tensorPow (m + n)) L
+    (ρ_ _) (fun n => (α_ _ (L.tensorPow n) L).symm)
+    (fun _ iso => whiskerRightIso iso L)
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
+/-- The degrees act multiplicatively on isomorphism classes by taking powers of L. -/
+def tensorPowClass (L : X.Modules) : Multiplicative ℕ →* Skeleton X.Modules where
+  toFun n := toSkeleton (L.tensorPow n.toAdd)
+  map_one' := rfl
+  map_mul' m n := by
+    rw [← Skeleton.toSkeleton_tensorObj]
+    exact toSkeleton_eq_toSkeleton_iff.mpr ⟨(tensorPowAdd L m.toAdd n.toAdd).symm⟩
 
-/-- The class of a tensor power is the corresponding power in the monoidal skeleton. -/
+/-- Evaluate the degree homomorphism at the n-th power of its generator. -/
 theorem toSkeleton_tensorPow (L : X.Modules) (n : ℕ) :
     toSkeleton (L.tensorPow n) = toSkeleton L ^ n := by
-  induction n with
-  | zero => rw [tensorPow_zero, ← Skeleton.one_eq, pow_zero]
-  | succ n ih => rw [tensorPow_succ, Skeleton.toSkeleton_tensorObj, ih, pow_succ]
+  have generator : tensorPowClass L (Multiplicative.ofAdd 1) = toSkeleton L :=
+    toSkeleton_eq_toSkeleton_iff.mpr ⟨Stacks.TensorPowers.oneIso L L⟩
+  have degree : Multiplicative.ofAdd n = Multiplicative.ofAdd (1 : ℕ) ^ n := by
+    rw [← ofAdd_nsmul, nsmul_eq_mul, Nat.cast_id, mul_one]
+  change tensorPowClass L (Multiplicative.ofAdd n) = _
+  rw [degree, map_pow, generator]
 
 end AlgebraicGeometry.Scheme.Modules
 

@@ -8,17 +8,19 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyDegreeZeroModule
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyModule
-public import Nyll.EtaleFundamentalGroups.Purity.FinitePowerTorsionLength
+public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Noetherian.Basic
+import StacksFrontier.RingTheory.Dualizing.MaximalIdealPowerTorsion
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.MaximalPowerTorsion
 
 /-!
 # Finite length in degree zero
 
-Degree-zero local cohomology embeds in its finite coefficient module.
-Noetherianity makes it finite, and its maximal-ideal-power torsion then
-gives finite length.  This is the base of the Artinianness induction.
+Degree-zero local cohomology embeds in the maximal-ideal-power torsion
+of its finite coefficient module, which has finite length. This gives
+the base case of the Artinianness induction.
 -/
 
 @[expose] public section
@@ -35,22 +37,15 @@ theorem isFiniteLength_derivedLocalCohomologyModule_maximalIdeal_zero
     (M : ModuleCat.{u} R) [Module.Finite R M] :
     IsFiniteLength R
       (derivedLocalCohomologyModule (IsLocalRing.maximalIdeal R) M 0) := by
-  let : IsNoetherian R
-      (derivedLocalCohomologyModule (IsLocalRing.maximalIdeal R) M 0) :=
-    isNoetherian_of_injective
-      (derivedLocalCohomologyZeroToModule (IsLocalRing.maximalIdeal R) M)
-      (derivedLocalCohomologyZeroToModule_injective (IsLocalRing.maximalIdeal R) M)
-  exact Purity.isFiniteLength_of_finite_of_maximalIdealPower_torsion
-    (derivedLocalCohomologyModule_exists_idealPower_smul_eq_zero
-      (IsLocalRing.maximalIdeal R) M 0)
-
-/-- In particular degree-zero maximal-support local cohomology of a
-finite module is Artinian. -/
-theorem isArtinian_derivedLocalCohomologyModule_maximalIdeal_zero
-    (M : ModuleCat.{u} R) [Module.Finite R M] :
-    IsArtinian R
-      (derivedLocalCohomologyModule (IsLocalRing.maximalIdeal R) M 0) :=
-  (isFiniteLength_iff_isNoetherian_isArtinian.mp
-    (isFiniteLength_derivedLocalCohomologyModule_maximalIdeal_zero M)).2
+  let I := IsLocalRing.maximalIdeal R
+  let e := derivedLocalCohomologyZeroToModule I M
+  let f := e.codRestrict (Ideal.primaryComponent M I) fun z =>
+    Stacks.mem_primaryComponent_iff.mpr
+      ((mem_range_derivedLocalCohomologyZeroToModule_iff I M (e z)).mp
+        (LinearMap.mem_range_self e z))
+  apply IsFiniteLength.of_injective (f := f)
+    (Dualizing.isFiniteLength_maximalIdealPowerTorsion.{u, u} R M)
+  intro z w h
+  exact derivedLocalCohomologyZeroToModule_injective I M (congrArg Subtype.val h)
 
 end EtaleFundamentalGroups

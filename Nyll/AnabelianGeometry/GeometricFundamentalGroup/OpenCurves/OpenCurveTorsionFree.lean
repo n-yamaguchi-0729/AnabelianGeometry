@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -110,7 +110,7 @@ theorem isAbTorsionFree_fundamentalGroup_open_curve
   let cA : A.left ⟶ Spec (.of K) := A.hom ≫ j ≫ M.toBase
   let : Algebra K A.left.functionField := (baseToFunctionField cA).toAlgebra
   obtain ⟨N, d, k, hd, hfinite, hk, hsquare, hboundary⟩ :=
-    exists_open_cover_curveModel_square_boundary M j A
+    exists_open_cover_curveModel_square_boundary_of_perfectField M j A
   have : IsFinite d := hfinite
   have : IsOpenImmersion k := hk
   have hsurj : Function.Surjective d :=

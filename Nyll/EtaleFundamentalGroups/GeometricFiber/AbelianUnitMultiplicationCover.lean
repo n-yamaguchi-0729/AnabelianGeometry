@@ -10,7 +10,6 @@ public import Nyll.AbelianVarieties.Tate.FiniteTorsion
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianMultiplicationDegreeLift
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEtaleSchemeNsmul
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawSmoothOfRelativeDimension
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFiniteEndKerStrNatCardEqEndDegree
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
@@ -31,8 +30,6 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry
 open AlgebraicGeometry.FiniteEtale
-open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_isFinite_endKerStr_and_natCard_eq_endDegree_of_etale.P2mSepKer
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
@@ -62,9 +59,9 @@ theorem isConnected_unitMultiplicationCover [GeometricallyConnected f]
 the multiplication cover of that same degree, without a characteristic-zero hypothesis. -/
 theorem nonempty_unitMultiplicationCover_hom [IsSepClosed K] [GeometricallyConnected f]
     (W : FiniteEtale A) [IsConnected W]
-    (hn : IsUnit ((Nat.card ((fiber (G.one (𝟙 (Spec (.of K)))).1).obj W)) : K)) :
+    (hn : IsUnit ((Nat.card ((fiber (G.one (𝟙 (Spec (.of K)))).val).obj W)) : K)) :
     Nonempty (G.unitMultiplicationCover hc
-      (Nat.card ((fiber (G.one (𝟙 (Spec (.of K)))).1).obj W)) hn ⟶ W) := by
+      (Nat.card ((fiber (G.one (𝟙 (Spec (.of K)))).val).obj W)) hn ⟶ W) := by
   obtain ⟨a, ha⟩ := G.exists_schemeNsmul_lift_degree W
   exact ⟨MorphismProperty.Over.homMk a ha⟩
 

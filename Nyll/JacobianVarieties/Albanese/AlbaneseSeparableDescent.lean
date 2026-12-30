@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -16,7 +15,7 @@ public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Nyll.JacobianVarieties.Picard.AbelJacobi.AbelJacobiPointClassBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.PicardRepresentabilityBaseChange
-public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.RelativePic0DesignationBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
@@ -25,7 +24,7 @@ public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.AbelianVarieties.Basic
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.SchemeHomOverExtAlgebraicClosurePoint
-public import Nyll.SchemeTheory.Morphisms.ReducedSmooth
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
@@ -67,35 +66,36 @@ private def scalarLeg : pullback p t ⟶ pullback p s :=
 private def factorAt
     (ψ : SchemeHomOver (pullback.snd p s) (pullback.snd b s)) :
     SchemeHomOver (pullback.snd p t) (pullback.snd b t) :=
-  ⟨pullback.lift (scalarLeg s t v hv p ≫ ψ.1 ≫ pullback.fst b s)
+  ⟨pullback.lift (scalarLeg s t v hv p ≫ ψ.val ≫ pullback.fst b s)
     (pullback.snd p t) (by
       rw [Category.assoc, Category.assoc, pullback.condition,
-        ← Category.assoc ψ.1, ψ.2, ← Category.assoc,
+        ← Category.assoc ψ.val, ψ.property, ← Category.assoc,
         scalarLeg, pullback.lift_snd, Category.assoc, hv]),
     pullback.lift_snd _ _ _⟩
 
 private theorem scalarLeg_natural (c : C ⟶ S) (a : SchemeHomOver c p) :
-    (fibreRestrictAlong t p c a).1 ≫ scalarLeg s t v hv p =
-      scalarLeg s t v hv c ≫ (fibreRestrictAlong s p c a).1 := by
+    (fibreRestrictAlong t p c a).val ≫ scalarLeg s t v hv p =
+      scalarLeg s t v hv c ≫ (fibreRestrictAlong s p c a).val := by
   apply pullback.hom_ext
   · simp only [Category.assoc, scalarLeg, pullback.lift_fst,
       fibreRestrictAlong_coe_comp_fst, pullback.lift_fst_assoc]
   · simp only [Category.assoc, scalarLeg, pullback.lift_snd,
-      fibreRestrictAlong_coe_comp_snd, fibreRestrictAlong_coe_comp_snd_assoc]
+      fibreRestrictAlong_coe_comp_snd]
+    rw [← Category.assoc, fibreRestrictAlong_coe_comp_snd]
 
 private theorem factorAt_comp (c : C ⟶ S) (a : SchemeHomOver c p)
     (q : SchemeHomOver c b)
     (ψ : SchemeHomOver (pullback.snd p s) (pullback.snd b s))
-    (hψ : (fibreRestrictAlong s p c a).1 ≫ ψ.1 = (fibreRestrictAlong s b c q).1) :
-    (fibreRestrictAlong t p c a).1 ≫ (factorAt s t v hv p b ψ).1 =
-      (fibreRestrictAlong t b c q).1 := by
+    (hψ : (fibreRestrictAlong s p c a).val ≫ ψ.val = (fibreRestrictAlong s b c q).val) :
+    (fibreRestrictAlong t p c a).val ≫ (factorAt s t v hv p b ψ).val =
+      (fibreRestrictAlong t b c q).val := by
   apply pullback.hom_ext
   · rw [Category.assoc, factorAt, pullback.lift_fst,
       ← Category.assoc, scalarLeg_natural s t v hv p c a,
-      Category.assoc, ← Category.assoc (fibreRestrictAlong s p c a).1, hψ,
+      Category.assoc, ← Category.assoc (fibreRestrictAlong s p c a).val, hψ,
       fibreRestrictAlong_coe_comp_fst, ← Category.assoc]
     rw [scalarLeg, pullback.lift_fst, fibreRestrictAlong_coe_comp_fst]
-  · rw [Category.assoc, (factorAt s t v hv p b ψ).2,
+  · rw [Category.assoc, (factorAt s t v hv p b ψ).property,
       fibreRestrictAlong_coe_comp_snd, fibreRestrictAlong_coe_comp_snd]
 
 end JacobianVarieties.Albanese.SeparableDescent
@@ -119,8 +119,8 @@ private theorem pointed_fibreRestrictAlong
   rw [RelativeGroupLaw.baseChangePointToBase_comp_fibreRestrictAlong,
     RelativeGroupLaw.baseChangePointToBase_one]
   apply Subtype.ext
-  change ((sectionBaseChange L ε).1 ≫ pullback.fst c (specMap K L)) ≫ q.1 = _
-  have hq' : ε.1 ≫ q.1 = (G.one (𝟙 _)).1 := congrArg Subtype.val hq
+  change ((sectionBaseChange L ε).val ≫ pullback.fst c (specMap K L)) ≫ q.val = _
+  have hq' : ε.val ≫ q.val = (G.one (𝟙 _)).val := congrArg Subtype.val hq
   rw [sectionBaseChange_coe_fst, Category.assoc, hq']
   exact congrArg Subtype.val
     (G.one_natural (𝟙 _) (𝟙 _ ≫ specMap K L) (specMap K L)
@@ -152,26 +152,27 @@ theorem exists_factorization_of_finite_separable_baseChange
       (t : Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of K))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     {B : Scheme.{u}} (b : B ⟶ Spec (CommRingCat.of K)) [Smooth b] [IsProper b]
     [GeometricallyIntegral b] (G : RelativeGroupLaw K b) (q : SchemeHomOver c b)
     (hq : NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 _))
     (L : Type u) [Field L] [Algebra K L] [Module.Finite K L]
     [Algebra.IsSeparable K L]
     (ψ : SchemeHomOver (D.baseChange L).toBase (pullback.snd b (specMap K L)))
-    (hψ : (fibreRestrictAlong (specMap K L) D.toBase c aj).1 ≫ ψ.1 =
-      (fibreRestrictAlong (specMap K L) b c q).1) :
-    ∃ φ : SchemeHomOver D.toBase b, aj.1 ≫ φ.1 = q.1 := by
+    (hψ : (fibreRestrictAlong (specMap K L) D.toBase c aj).val ≫ ψ.val =
+      (fibreRestrictAlong (specMap K L) b c q).val) :
+    ∃ φ : SchemeHomOver D.toBase b, aj.val ≫ φ.val = q.val := by
   let s := specMap K L
   let p := pullback.fst D.toBase s
-  let e : pullback D.toBase s ⟶ B := ψ.1 ≫ pullback.fst b s
+  let e : pullback D.toBase s ⟶ B := ψ.val ≫ pullback.fst b s
   have heb : e ≫ b = p ≫ D.toBase := by
-    rw [Category.assoc, pullback.condition, ← Category.assoc, ψ.2]
+    change (ψ.val ≫ pullback.fst b s) ≫ b = _
+    rw [Category.assoc, pullback.condition, ← Category.assoc, ψ.property]
     exact pullback.condition.symm
   have : Algebra.FormallyEtale K L := Algebra.FormallyEtale.of_isSeparable K L
   have : Module.FinitePresentation K L := Module.finitePresentation_of_finite K L
@@ -187,7 +188,7 @@ theorem exists_factorization_of_finite_separable_baseChange
   let w : pullback p p ⟶ Spec (CommRingCat.of K) :=
     pullback.fst p p ≫ p ≫ D.toBase
   have : Smooth w := inferInstance
-  have : IsReduced (pullback p p) := isReduced_of_smooth_of_field w
+  have : IsReduced (pullback p p) := isReduced_of_smooth_of_isAffine w
   let Ω := AlgebraicClosure K
   let t := specMap K Ω
   let cΩ := SmoothProperCurve.baseChange K c Ω
@@ -197,6 +198,10 @@ theorem exists_factorization_of_finite_separable_baseChange
   let ajΩ : SchemeHomOver cΩ (D.baseChange Ω).toBase :=
     fibreRestrictAlong t D.toBase c aj
   obtain ⟨hDΩ, hPΩ⟩ := exists_representsRelSubPic_baseChange K c ε D hD Ω
+  have : Smooth (D.baseChange Ω).toBase := inferInstanceAs (Smooth (pullback.snd D.toBase t))
+  have : IsProper (D.baseChange Ω).toBase := inferInstanceAs (IsProper (pullback.snd D.toBase t))
+  have : GeometricallyConnected (D.baseChange Ω).toBase :=
+    inferInstanceAs (GeometricallyConnected (pullback.snd D.toBase t))
   obtain ⟨_, aΩ, _, _, _, hclassΩ, huniqΩ⟩ :=
     exists_abelJacobi_detects_pointed_factorizations_of_field Ω cΩ
       (sectionBaseChange Ω ε) (D.baseChange Ω) hDΩ inferInstance inferInstance inferInstance
@@ -206,7 +211,7 @@ theorem exists_factorization_of_finite_separable_baseChange
     (hclassΩ Ω _) (hnative Ω _)
   have : GeometricallyConnected bΩ := GeometricallyIrreducible.geometricallyConnected bΩ
   let hBΩ : AbelianSchemePropertyBundle Ω bΩ :=
-    ⟨inferInstance, inferInstance, bΩ.isConnected_preimage_singleton, ⟨GΩ⟩⟩
+    ⟨⟨inferInstance, inferInstance, bΩ.isConnected_preimage_singleton⟩, ⟨GΩ⟩⟩
   have hqΩ : NeronModelInfra.schemeHomOverComp (sectionBaseChange Ω ε) qΩ = GΩ.one (𝟙 _) :=
     pointed_fibreRestrictAlong c b ε G q hq
   have hpair : pullback.fst p p ≫ e = pullback.snd p p ≫ e := by
@@ -231,10 +236,10 @@ theorem exists_factorization_of_finite_separable_baseChange
       exact hx
     let f₁ := factorAt s t v₁ hv₁ D.toBase b ψ
     let f₂ := factorAt s t v₂ hv₂ D.toBase b ψ
-    have hf₁ : aΩ.1 ≫ f₁.1 = qΩ.1 := by
+    have hf₁ : aΩ.val ≫ f₁.val = qΩ.val := by
       rw [haΩ]
       exact factorAt_comp s t v₁ hv₁ D.toBase b c aj q ψ hψ
-    have hf₂ : aΩ.1 ≫ f₂.1 = qΩ.1 := by
+    have hf₂ : aΩ.val ≫ f₂.val = qΩ.val := by
       rw [haΩ]
       exact factorAt_comp s t v₂ hv₂ D.toBase b c aj q ψ hψ
     have hf : f₁ = f₂ := huniqΩ (pullback b t) bΩ GΩ hBΩ qΩ hqΩ f₁ f₂ hf₁ hf₂
@@ -246,24 +251,23 @@ theorem exists_factorization_of_finite_separable_baseChange
       pullback.lift_snd _ _ _
     have hz₁ : zΩ ≫ scalarLeg s t v₁ hv₁ D.toBase = z ≫ pullback.fst p p := by
       apply pullback.hom_ext
-      · rw [Category.assoc, scalarLeg, pullback.lift_fst, hzΩfst]
+      · erw [Category.assoc, scalarLeg, pullback.lift_fst, hzΩfst]
         rfl
-      · rw [Category.assoc, scalarLeg, pullback.lift_snd,
+      · erw [Category.assoc, scalarLeg, pullback.lift_snd,
           ← Category.assoc, hzΩsnd, Category.id_comp]
-        rfl
     have hz₂ : zΩ ≫ scalarLeg s t v₂ hv₂ D.toBase = z ≫ pullback.snd p p := by
       apply pullback.hom_ext
-      · rw [Category.assoc, scalarLeg, pullback.lift_fst, hzΩfst]
+      · erw [Category.assoc, scalarLeg, pullback.lift_fst, hzΩfst]
         exact congrArg (z ≫ ·) pullback.condition
-      · rw [Category.assoc, scalarLeg, pullback.lift_snd,
+      · erw [Category.assoc, scalarLeg, pullback.lift_snd,
           ← Category.assoc, hzΩsnd, Category.id_comp]
-        rfl
     have hh := congrArg (fun f : SchemeHomOver (D.baseChange Ω).toBase bΩ =>
-      zΩ ≫ f.1 ≫ pullback.fst b t) hf
-    change zΩ ≫ (factorAt s t v₁ hv₁ D.toBase b ψ).1 ≫ pullback.fst b t =
-      zΩ ≫ (factorAt s t v₂ hv₂ D.toBase b ψ).1 ≫ pullback.fst b t at hh
-    simp only [factorAt, pullback.lift_fst] at hh
-    rw [← Category.assoc zΩ, hz₁, ← Category.assoc zΩ, hz₂] at hh
+      zΩ ≫ f.val ≫ pullback.fst b t) hf
+    change zΩ ≫ (factorAt s t v₁ hv₁ D.toBase b ψ).val ≫ pullback.fst b t =
+      zΩ ≫ (factorAt s t v₂ hv₂ D.toBase b ψ).val ≫ pullback.fst b t at hh
+    simp only [factorAt] at hh
+    erw [pullback.lift_fst, pullback.lift_fst, ← Category.assoc zΩ, hz₁, ← Category.assoc zΩ,
+      hz₂] at hh
     simpa only [Category.assoc, e] using hh
   have hequal : ∀ {X : Scheme.{u}} (v₁ v₂ : X ⟶ pullback D.toBase s),
       v₁ ≫ p = v₂ ≫ p → v₁ ≫ e = v₂ ≫ e := by
@@ -279,8 +283,12 @@ theorem exists_factorization_of_finite_separable_baseChange
   apply (cancel_epi (pullback.fst c s)).mp
   rw [← Category.assoc, ← fibreRestrictAlong_coe_comp_fst s D.toBase c aj,
     Category.assoc, hφ]
-  change (fibreRestrictAlong s D.toBase c aj).1 ≫ ψ.1 ≫ pullback.fst b s =
-    pullback.fst c s ≫ q.1
-  rw [← Category.assoc, hψ, fibreRestrictAlong_coe_comp_fst]
+  change (fibreRestrictAlong s D.toBase c aj).val ≫ ψ.val ≫ pullback.fst b s =
+    pullback.fst c s ≫ q.val
+  change (fibreRestrictAlong (specMap K L) D.toBase c aj).val ≫ ψ.val ≫
+    pullback.fst b (specMap K L) = _
+  exact (Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ pullback.fst b (specMap K L)) hψ).trans
+      (fibreRestrictAlong_coe_comp_fst _ _ _ _))
 
 end JacobianVarieties.Albanese

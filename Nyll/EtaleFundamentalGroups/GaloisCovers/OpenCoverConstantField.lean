@@ -29,7 +29,7 @@ theorem finiteEtaleFunctionField_constants_eq_structural
     (M : CurveModel κ X.functionField)
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     (hbase : algebraMap X.functionField X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (W : FiniteEtale X) [IsConnected W] :
     let : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let : Algebra X.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
@@ -41,12 +41,13 @@ theorem finiteEtaleFunctionField_constants_eq_structural
       baseToFunctionField (j ≫ M.toBase) a := by
     calc
       algebraMap κ X.functionField a =
-          j.functionFieldMap hj (M.ffEquiv (algebraMap κ X.functionField a)) :=
+          j.denseFieldMap hj (M.ffEquiv (algebraMap κ X.functionField a)) :=
         DFunLike.congr_fun hbase (algebraMap κ X.functionField a)
       _ = baseToFunctionField (j ≫ M.toBase) a :=
         M.openFunctionFieldEquiv_algebraMap j a
-  change (show W.left ⟶ X from W.hom).functionFieldMap
-    (finiteEtale_hom_denseRange_of_isConnected W) (algebraMap κ X.functionField a) = _
+  let v : W.left ⟶ X := W.hom
+  have : IsDominant v := ⟨finiteEtale_hom_denseRange_of_isConnected W⟩
+  change AlgebraicGeometry.functionFieldMap v (algebraMap κ X.functionField a) = _
   rw [hbaseScalar]
   exact Scheme.Hom.functionFieldMap_baseToFunctionField
     (j ≫ M.toBase) (show W.left ⟶ X from W.hom) (finiteEtale_hom_denseRange_of_isConnected W) a
@@ -60,7 +61,7 @@ theorem finiteEtaleFunctionField_constantAlgebra_eq
     (M : CurveModel κ X.functionField)
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     (hbase : algebraMap X.functionField X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (W : FiniteEtale X) [IsConnected W] :
     let : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let : Algebra X.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W

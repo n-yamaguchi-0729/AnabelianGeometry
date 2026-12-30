@@ -9,6 +9,7 @@ module
 public import Nyll.EtaleCohomology.Classical.PushforwardGlobalSections
 public import Nyll.EtaleCohomology.Classical.CohomologyPresheafBoundary
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+import StacksFrontier.Algebra.Homology.DerivedCategory.Ext.ConnectingMapOfMorphism
 
 /-!
 # Degree-one vanishing for direct images
@@ -18,6 +19,8 @@ from the actual injective presentation and the comparison of its cokernel.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 universe u
@@ -31,7 +34,7 @@ the original cokernel. -/
 theorem etalePushforward_cohomologyPresheaf_one_eq_zero
     {X Y : Scheme.{u}} (f : X ⟶ Y)
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
-    (h : ∀ a : Sheaf.H'.{u} F 1 ((etaleBaseChange f).obj V), a = 0)
+    (h : ∀ a : Sheaf.H'.{u} F 1 ((smallEtaleBaseChange f).obj V), a = 0)
     (a : Sheaf.H'.{u} ((etaleAbelianPushforward f).obj F) 1 V) : a = 0 := by
   let G := etaleAbelianPushforward f
   let S := ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F))
@@ -48,7 +51,7 @@ theorem etalePushforward_cohomologyPresheaf_one_eq_zero
     cokernel.desc (G.map S.f) (G.map S.g) (S.map G).zero
   have : Mono d := hGS.mono_cokernelDesc
   obtain ⟨q, hq⟩ := cohomologyPresheafSectionBoundary_surjective Y T hT V a
-  let W := (etaleBaseChange f).obj V
+  let W := (smallEtaleBaseChange f).obj V
   let s : S.X₃.obj.obj (op W) := d.hom.app (op V) q
   obtain ⟨t, ht⟩ :=
     (cohomologyPresheafSectionBoundary_eq_zero_iff X S hS W s).mp
@@ -69,7 +72,7 @@ theorem etalePushforward_cohomologyPresheaf_two_eq_zero
     {X Y : Scheme.{u}} (f : X ⟶ Y)
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
     (h1 : ∀ W : X.Etale, ∀ a : Sheaf.H'.{u} F 1 W, a = 0)
-    (h2 : ∀ a : Sheaf.H'.{u} F 2 ((etaleBaseChange f).obj V), a = 0)
+    (h2 : ∀ a : Sheaf.H'.{u} F 2 ((smallEtaleBaseChange f).obj V), a = 0)
     (a : Sheaf.H'.{u} ((etaleAbelianPushforward f).obj F) 2 V) : a = 0 := by
   let G := etaleAbelianPushforward f
   let S := ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F))
@@ -80,9 +83,9 @@ theorem etalePushforward_cohomologyPresheaf_two_eq_zero
     apply ConcreteCategory.epi_of_surjective
     intro q
     exact (cohomologyPresheafSectionBoundary_eq_zero_iff X S hS
-      ((etaleBaseChange f).obj W.unop) q).mp
+      ((smallEtaleBaseChange f).obj W.unop) q).mp
         (h1 _ (cohomologyPresheafSectionBoundary X S hS
-          ((etaleBaseChange f).obj W.unop) q))
+          ((smallEtaleBaseChange f).obj W.unop) q))
   have hPresheaf : Epi ((sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).map
       (G.map S.g)) := (NatTrans.epi_iff_epi_app _).mpr hepiApp
   have hEpiMapped : Epi (G.map S.g) :=
@@ -101,10 +104,8 @@ theorem etalePushforward_cohomologyPresheaf_two_eq_zero
   let P := (freeAbelianSheafYoneda Y.smallEtaleTopology).obj V
   obtain ⟨b, hb⟩ := CategoryTheory.Abelian.Ext.covariant_sequence_exact₁ P hGS a
     (CategoryTheory.Abelian.Ext.eq_zero_of_injective _) (n₀ := 1) rfl
-  have hQ (c : Sheaf.H'.{u} S.X₃ 1 ((etaleBaseChange f).obj V)) : c = 0 := by
-    let Q := (freeAbelianSheafYoneda X.smallEtaleTopology).obj
-      ((etaleBaseChange f).obj V)
-    obtain ⟨d, hd⟩ := CategoryTheory.Abelian.Ext.covariant_sequence_exact₃ Q hS c rfl
+  have hQ (c : Sheaf.H'.{u} S.X₃ 1 ((smallEtaleBaseChange f).obj V)) : c = 0 := by
+    obtain ⟨d, hd⟩ := (hS.exists_comp_mk₀_g_eq_iff_comp_extClass_eq_zero c).mpr
       (h2 (c.comp hS.extClass rfl))
     rw [CategoryTheory.Abelian.Ext.eq_zero_of_injective d,
       CategoryTheory.Abelian.Ext.zero_comp] at hd

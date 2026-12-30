@@ -29,7 +29,7 @@ variable {k K : Type*} [Field k] [Field K] [Algebra k K]
 
 /-- The actual stabilizer permutes the places in `S`. -/
 instance placeMulAction (S : Finset (Place k K)) : MulAction (stabilizer k K S) S where
-  smul g v := ⟨g.val • v.val, (g.2 v.val).mpr v.2⟩
+  smul g v := ⟨g.val • v.val, (g.property v.val).mpr v.property⟩
   one_smul v := Subtype.ext (one_smul _ v.val)
   mul_smul g h v := Subtype.ext (mul_smul g.val h.val v.val)
 
@@ -68,7 +68,7 @@ theorem ofCoordinates_smul (S : Finset (Place k K)) (g : stabilizer k K S)
         (ofCoordinates_apply S a (g⁻¹ • (⟨v, hv⟩ : S))).symm
   · have hv' : g.val⁻¹ • v ∉ S := by
       intro h
-      have h' := (g.2 (g.val⁻¹ • v)).mpr h
+      have h' := (g.property (g.val⁻¹ • v)).mpr h
       rw [smul_inv_smul] at h'
       exact hv h'
     rw [ofCoordinates_apply_of_not_mem S (g • a) v hv,
@@ -83,7 +83,7 @@ theorem weightedDegree_smul (S : Finset (Place k K)) (g : stabilizer k K S)
 /-- The kernel of weighted degree carries the restricted permutation action. -/
 instance degreeKernelDistribMulAction (S : Finset (Place k K)) :
     DistribMulAction (stabilizer k K S) (weightedDegree S).ker where
-  smul g a := ⟨g • a.val, (weightedDegree_smul S g a.val).trans a.2⟩
+  smul g a := ⟨g • a.val, (weightedDegree_smul S g a.val).trans a.property⟩
   one_smul a := Subtype.ext (one_smul _ a.val)
   mul_smul g h a := Subtype.ext (mul_smul g h a.val)
   smul_zero g := Subtype.ext (smul_zero g)

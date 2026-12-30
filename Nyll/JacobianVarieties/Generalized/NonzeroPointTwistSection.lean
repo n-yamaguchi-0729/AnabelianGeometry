@@ -24,8 +24,6 @@ universe u
 
 open AlgebraicGeometry CategoryTheory MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-  Scheme_Modules_bijective_smul_unit_app_of_bijective_smul.AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme.Modules.IsInvertible
 
@@ -40,11 +38,10 @@ theorem exists_nonzero_section_of_finrank_H0_pos
   obtain ⟨e, _he⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_H0 𝒱 c T
   have : Nontrivial Γ(T, ⊤) := e.toEquiv.nontrivial
   obtain ⟨m, hm⟩ := exists_ne (0 : Γ(T, ⊤))
-  let s : 𝟙_ X.Modules ⟶ T := FramePullback.smulHom T m
+  let s : 𝟙_ X.Modules ⟶ T := unitHomEquivTop T m
   have heval : s.app ⊤ (toUnitSection ⊤ 1) = m := by
-    change (FramePullback.smulHom T m).app ⊤ (1 : Γ(X, ⊤)) = m
-    rw [FramePullback.smulHom_app_apply, one_smul]
-    change T.presheaf.map (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)).op m = m
+    change (1 : Γ(X, ⊤)) • T.presheaf.map (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)).op m = m
+    rw [one_smul]
     rw [Subsingleton.elim (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)) (𝟙 _)]
     change T.presheaf.map (𝟙 _) m = m
     rw [CategoryTheory.Functor.map_id]

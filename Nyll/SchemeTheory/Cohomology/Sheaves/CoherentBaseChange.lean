@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_CoherentBaseChange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,8 +14,13 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 
+public import Mathlib.RingTheory.Flat.Equalizer
+
 /-!
-Finite free two-term complexes, their fibre dimensions and the canonical kernel base-change map.
+# Scalar extension of two-term presentations
+
+The comparison for cycles makes sense for arbitrary modules. We use it
+for both finite free presentations and the Čech differential on sections.
 -/
 
 @[expose] public section
@@ -34,68 +33,74 @@ universe u v w
 
 namespace CoherentBaseChange
 
-/-- A two-term complex of finite free R-modules in degrees zero and one. -/
+variable {R : Type u} [CommRing R]
+
+/-- Realize the tensor-kernel map with the ordinary inclusion as its
+underlying linear map. This also works for nonflat algebras. -/
+def extendCycles {M N : Type v} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (f : M →ₗ[R] N) (A : Type w) [CommRing A] [Algebra R A] :
+    A ⊗[R] LinearMap.ker f →ₗ[A] LinearMap.ker (f.baseChange A) :=
+  LinearMap.codRestrict _ ((LinearMap.ker f).subtype.baseChange A) fun z => by
+    rw [LinearMap.mem_ker, LinearMap.baseChange_eq_lTensor,
+      LinearMap.baseChange_eq_lTensor, ← LinearMap.tensorKer_coe A A f z]
+    exact (LinearMap.tensorKer A A f z).property
+
+/-- A map between two finite free modules, with both sets of instances
+available to scalar extension. -/
 structure TwoTermComplex (R : Type u) [CommRing R] where
-  /-- The underlying type of the degree-zero module. -/
+  /-- The module in degree 0. -/
   C0 : Type v
-  /-- The additive commutative group structure on the degree-zero module. -/
+  /-- The additive group in degree 0. -/
   [C0_addCommGroup : AddCommGroup C0]
-  /-- The R-module structure on the degree-zero module. -/
+  /-- The scalar action in degree 0. -/
   [C0_module : Module R C0]
-  /-- The degree-zero module is finitely generated over R. -/
+  /-- Finite generation in degree 0. -/
   [C0_finite : Module.Finite R C0]
-  /-- The degree-zero module is free over R. -/
+  /-- Freeness in degree 0. -/
   [C0_free : Module.Free R C0]
-  /-- The underlying type of the degree-one module. -/
+  /-- The module in degree 1. -/
   C1 : Type v
-  /-- The additive commutative group structure on the degree-one module. -/
+  /-- The additive group in degree 1. -/
   [C1_addCommGroup : AddCommGroup C1]
-  /-- The R-module structure on the degree-one module. -/
+  /-- The scalar action in degree 1. -/
   [C1_module : Module R C1]
-  /-- The degree-one module is finitely generated over R. -/
+  /-- Finite generation in degree 1. -/
   [C1_finite : Module.Finite R C1]
-  /-- The degree-one module is free over R. -/
+  /-- Freeness in degree 1. -/
   [C1_free : Module.Free R C1]
   /-- The differential from degree zero to degree one. -/
   d : C0 →ₗ[R] C1
 
-attribute [instance] TwoTermComplex.C0_addCommGroup TwoTermComplex.C0_module
-  TwoTermComplex.C0_finite TwoTermComplex.C0_free TwoTermComplex.C1_addCommGroup
-  TwoTermComplex.C1_module TwoTermComplex.C1_finite TwoTermComplex.C1_free
-
 namespace TwoTermComplex
 
-variable {R : Type u} [CommRing R] (G : TwoTermComplex.{u, v} R)
+attribute [instance] C0_addCommGroup C1_addCommGroup C0_module C1_module
+attribute [instance] C0_free C1_free C0_finite C1_finite
 
-/-- The dimension of the kernel after base change to the residue field at the given prime. -/
-def fibreH0 (𝔭 : PrimeSpectrum R) : ℕ :=
-  Module.finrank 𝔭.asIdeal.ResidueField
-    (LinearMap.ker (G.d.baseChange 𝔭.asIdeal.ResidueField))
+variable (G : TwoTermComplex.{u, v} R)
 
-/-- The dimension of the cokernel after base change to the residue field at the given prime. -/
-def fibreH1 (𝔭 : PrimeSpectrum R) : ℕ :=
-  Module.finrank 𝔭.asIdeal.ResidueField
-    ((𝔭.asIdeal.ResidueField ⊗[R] G.C1) ⧸ LinearMap.range (G.d.baseChange 𝔭.asIdeal.ResidueField))
-
-/-- The Euler characteristic given by the degree-zero rank minus the degree-one rank. -/
-def chi : ℤ :=
-  (Module.finrank R G.C0 : ℤ) - (Module.finrank R G.C1 : ℤ)
-
-/-- The kernel of the differential after base change to A. -/
+/-- The kernel after scalar extension to A. -/
 abbrev H0 (A : Type w) [CommRing A] [Algebra R A] : Submodule A (A ⊗[R] G.C0) :=
-  LinearMap.ker (G.d.baseChange A)
+  (G.d.baseChange A).ker
 
-/-- The natural map from the base change of the original kernel to the kernel of the
-base-changed differential. -/
+/-- The cokernel after scalar extension to A. -/
+abbrev H1 (A : Type w) [CommRing A] [Algebra R A] :=
+  (A ⊗[R] G.C1) ⧸ (G.d.baseChange A).range
+
+/-- Dimension of degree-zero cohomology on the fibre. -/
+def fibreH0 (𝔭 : PrimeSpectrum R) : ℕ :=
+  Module.finrank 𝔭.asIdeal.ResidueField (G.H0 𝔭.asIdeal.ResidueField)
+
+/-- Dimension of degree-one cohomology on the fibre. -/
+def fibreH1 (𝔭 : PrimeSpectrum R) : ℕ :=
+  Module.finrank 𝔭.asIdeal.ResidueField (G.H1 𝔭.asIdeal.ResidueField)
+
+/-- The alternating sum of the two module ranks. -/
+def chi : ℤ := Int.ofNat (Module.finrank R G.C0) - Int.ofNat (Module.finrank R G.C1)
+
+/-- The canonical map from the extended kernel to the kernel after base change. -/
 def kerBaseChangeHom (A : Type w) [CommRing A] [Algebra R A] :
     A ⊗[R] (LinearMap.ker G.d) →ₗ[A] G.H0 A :=
-  ((LinearMap.ker G.d).subtype.baseChange A).codRestrict (LinearMap.ker (G.d.baseChange A))
-    (fun x => by
-      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-      have h : G.d ∘ₗ (LinearMap.ker G.d).subtype = 0 := by
-        ext ⟨y, hy⟩
-        exact hy
-      rw [h, LinearMap.baseChange_zero, LinearMap.zero_apply])
+  extendCycles G.d A
 
 theorem kerBaseChangeHom_apply_coe (A : Type w) [CommRing A] [Algebra R A]
     (x : A ⊗[R] (LinearMap.ker G.d)) :

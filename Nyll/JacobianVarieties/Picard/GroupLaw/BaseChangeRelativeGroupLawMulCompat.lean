@@ -1,66 +1,29 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_baseChange_relativeGroupLaw_mul_compat.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.AlgebraicCurves.Geometry.Picard.GroupLaw.RelativeGroupLawGrpObj
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
-public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Picard.Poincare.PicardRepresentabilityPoincarePullbackMulIso
+public import Nyll.JacobianVarieties.Picard.GroupLaw.PicardRepresentabilityRelativeGroupLawMulEqBaseChangeMul
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPresheaf
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicBaseChange
-/-!
-# Compatibility of relative Picard multiplication with base change
-
-The comparison of Poincaré bundles under base change identifies the multiplication
-laws on points of the two representing schemes.
--/
+/-! # Compatibility of the relative group law with base change -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u v
 
-namespace JacobianVarieties.Picard.Proofs.BaseChangeGroupLaw
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
 
-universe u
+noncomputable section
 
+open AlgebraicGeometry.SmoothProperCurve
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry.SmoothProperCurve
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.RelPicard.BaseChange
+namespace AlgebraicGeometry.RelPicard
 
-
-open scoped CategoryTheory.MonObj
-
-theorem _root_.AlgebraicGeometry.RelPicard.baseChange_relativeGroupLaw_mul_compat
+theorem baseChange_relativeGroupLaw_mul_compat
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (D : RelativePic0Designation R c) (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
@@ -72,54 +35,19 @@ theorem _root_.AlgebraicGeometry.RelPicard.baseChange_relativeGroupLaw_mul_compa
     {T : Scheme.{u}} (t' : T ⟶ Spec (CommRingCat.of R'))
     (x y : SchemeHomOver t' (D.baseChange R').toBase)
     (x₁ y₁ : SchemeHomOver (t' ≫ specMap R R') D.toBase)
-    (hx : x₁.1 = x.1 ≫ pullback.fst D.toBase (specMap R R'))
-    (hy : y₁.1 = y.1 ≫ pullback.fst D.toBase (specMap R R')) :
+    (hx : x₁.val = x.val ≫ pullback.fst D.toBase (specMap R R'))
+    (hy : y₁.val = y.val ≫ pullback.fst D.toBase (specMap R R')) :
     ((RepresentsRelSubPic.relativeGroupLaw
           (P := algEquivZeroGroupCut (baseChange R c R') (sectionBaseChange R' ε)) h').mul
-          t' x y).1 ≫
+          t' x y).val ≫
         pullback.fst D.toBase (specMap R R') =
       ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul
-        (t' ≫ specMap R R') x₁ y₁).1 := by
-  classical
-  let hg : RepresentsRelSubPic c ε (algEquivZeroGroupCut c ε).toSubPicCondition D := h
-  let hg' : RepresentsRelSubPic (baseChange R c R') (sectionBaseChange R' ε)
-      (algEquivZeroGroupCut (baseChange R c R') (sectionBaseChange R' ε)).toSubPicCondition
-      (D.baseChange R') := h'
-  let := hg'.grpObj
-  let := hg.grpObj
-  let ψ₀ : SchemeHomOver ((D.baseChange R').toBase ≫ specMap R R') D.toBase :=
-    ⟨pullback.fst D.toBase (specMap R R'), pullback.condition⟩
-  let Θ : SchemeHomOver t' (D.baseChange R').toBase → SchemeHomOver (t' ≫ specMap R R') D.toBase :=
-    fun z => postComp ψ₀ (overR R' z)
-  have hΘ : ∀ z, (Θ z).1 = z.1 ≫ pullback.fst D.toBase (specMap R R') := fun z => rfl
-  obtain rfl : x₁ = Θ x := Subtype.ext (hx.trans (hΘ x).symm)
-  obtain rfl : y₁ = Θ y := Subtype.ext (hy.trans (hΘ y).symm)
-  let P' : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε)
-      (D.baseChange R').toBase :=
-    ofR c ε R' (h.poincare.pullbackAlong ψ₀)
-  have chain : ∀ (z : SchemeHomOver t' (D.baseChange R').toBase),
-      (toR c ε R' (P'.pullbackAlong z)).L ≅ (h.poincare.pullbackAlong (Θ z)).L :=
-    fun z => (toR_pullbackAlong_iso c ε R' z P').symm ≪≫
-      (Scheme.Modules.pullback (baseChangeSnd c (overR R' z))).mapIso (toR_ofR_iso c ε R' _) ≪≫
-      h.poincare.pullbackAlongPullbackAlongIso ψ₀ (overR R' z)
-  have poinc : ∀ z : SchemeHomOver t' (D.baseChange R').toBase,
-      (toR c ε R' (h'.poincare.pullbackAlong z)).L ≅ (h.poincare.pullbackAlong (Θ z)).L :=
-    fun z =>
-      (Scheme.Modules.pullback (κ c R' t').inv).mapIso
-          ((Scheme.Modules.pullback (baseChangeSnd (baseChange R c R') z)).mapIso hP.some) ≪≫
-        chain z
-  let a : Over.mk t' ⟶ Over.mk (D.baseChange R').toBase := schemeHomOverToOverHom x
-  let b : Over.mk t' ⟶ Over.mk (D.baseChange R').toBase := schemeHomOverToOverHom y
-  obtain ⟨i₂⟩ := hg'.nonempty_poincare_pullbackAlong_mul_iso (T := Over.mk t') a b
-  obtain ⟨i₁⟩ := hg.nonempty_poincare_pullbackAlong_mul_iso (T := Over.mk (t' ≫ specMap R R'))
-    (schemeHomOverToOverHom (Θ x)) (schemeHomOverToOverHom (Θ y))
-  suffices key : Θ (hg'.relativeGroupLaw.mul t' x y) =
-      hg.relativeGroupLaw.mul (t' ≫ specMap R R') (Θ x) (Θ y) by
-    exact (hΘ _).symm.trans (congrArg Subtype.val key)
-  refine hg.ext_of_iso (t' ≫ specMap R R') _ _ ⟨?_⟩
-  exact (poinc (hg'.relativeGroupLaw.mul t' x y)).symm ≪≫
-    (Scheme.Modules.pullback (κ c R' t').inv).mapIso i₂ ≪≫
-    Scheme.Modules.pullbackTensorObjIso (κ c R' t').inv _ _ ≪≫
-    (poinc x ⊗ᵢ poinc y) ≪≫ i₁.symm
-end JacobianVarieties.Picard.Proofs.BaseChangeGroupLaw
-end ProofImplementation
+        (t' ≫ specMap R R') x₁ y₁).val := by
+  let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h
+  rw [RepresentsRelSubPic.relativeGroupLaw_mul_eq_baseChange_mul_of_nonempty_poincare_iso_ofR
+    R c ε D h R' h' hP t' x y]
+  exact (congrArg Subtype.val
+    (RelativeGroupLaw.baseChangePointToBase_mul (specMap R R') G t' x y)).trans
+    (G.mul_val_congr hx.symm hy.symm)
+
+end AlgebraicGeometry.RelPicard

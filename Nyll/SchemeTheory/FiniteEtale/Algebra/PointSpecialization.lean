@@ -131,8 +131,8 @@ def residueAlgEquiv (τ : R ≃ₐ[H] R) :
     IsLocalRing.ResidueField R ≃ₐ[H] IsLocalRing.ResidueField R := by
   have : IsLocalHom τ.toRingHom :=
     isLocalHom_of_leftInverse τ.symm.toRingHom (fun r => τ.symm_apply_apply r)
-  refine { IsLocalRing.ResidueField.mapEquiv τ.toRingEquiv with commutes' := ?_ }
-  intro h
+  refine AlgEquiv.ofCommutes (R := H) (IsLocalRing.ResidueField.mapEquiv τ.toRingEquiv)
+    fun h => ?_
   change (IsLocalRing.ResidueField.mapEquiv τ.toRingEquiv)
     (IsLocalRing.residue R (algebraMap H R h)) =
       IsLocalRing.residue R (algebraMap H R h)

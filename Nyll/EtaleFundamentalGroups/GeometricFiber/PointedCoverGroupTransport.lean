@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,8 +45,8 @@ def stabilizerContinuousMulEquivOfEquivariant
   left_inv g := Subtype.ext (α.symm_apply_apply g.val)
   right_inv h := Subtype.ext (α.apply_symm_apply h.val)
   map_mul' g h := Subtype.ext (α.map_mul g.val h.val)
-  continuous_toFun := (α.continuous_toFun.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (α.symm.continuous_toFun.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (α.continuous_toFun.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (α.symm.continuous_toFun.comp continuous_subtypeVal).subtype_mk _
 
 @[simp] theorem stabilizerContinuousMulEquivOfEquivariant_coe
     {G H X Y : Type*} [Group G] [Group H]

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PointedComposition
 
 /-!
@@ -122,5 +122,33 @@ theorem fundamentalGroupHom_comp_of_eq
     f g m hm point (point ≫ m) hpoint,
     pullbackCompositeFiberIsoOfEq_eq_pullbackFiberIso]
   rfl
+
+private theorem conjAut_of_point_transports_eq
+    {X : Scheme.{u}} {Ω : Type u} [Field Ω]
+    {x y z : Spec (CommRingCat.of Ω) ⟶ X}
+    (hx : x = z) (hy : y = z) (a : π₁ᵉᵗ(x)) (b : π₁ᵉᵗ(y))
+    (h : hx ▸ a = hy ▸ b) :
+    (eqToIso (congrArg fiber (hx.trans hy.symm))).conjAut a = b := by
+  subst z
+  subst y
+  exact h
+
+/-- A commutative square induces a commuting square of fundamental group
+maps after transporting the pointed composite by the given equality. -/
+theorem fundamentalGroupHom_square
+    {T U V X : Scheme.{u}}
+    (a : T ⟶ U) (b : U ⟶ X) (c : T ⟶ V) (d : V ⟶ X)
+    (h : a ≫ b = c ≫ d) {Ω : Type u} [Field Ω]
+    (x : Spec (CommRingCat.of Ω) ⟶ T)
+    (hx : (x ≫ a) ≫ b = (x ≫ c) ≫ d) (α : π₁ᵉᵗ(x)) :
+    (eqToIso (congrArg fiber hx)).conjAut
+        (fundamentalGroupHom b (x ≫ a) (fundamentalGroupHom a x α)) =
+      fundamentalGroupHom d (x ≫ c) (fundamentalGroupHom c x α) := by
+  let hleft : (x ≫ a) ≫ b = x ≫ c ≫ d :=
+    (Category.assoc x a b).trans (congrArg (fun k => x ≫ k) h)
+  let hright : (x ≫ c) ≫ d = x ≫ c ≫ d := Category.assoc x c d
+  exact conjAut_of_point_transports_eq hleft hright _ _
+    ((fundamentalGroupHom_comp_of_eq a b (c ≫ d) h.symm x hleft α).trans
+      (fundamentalGroupHom_comp_of_eq c d (c ≫ d) rfl x hright α).symm)
 
 end AlgebraicGeometry.FiniteEtale

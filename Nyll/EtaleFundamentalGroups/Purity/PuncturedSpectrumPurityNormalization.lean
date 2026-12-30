@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
+public import StacksFrontier.AlgebraicGeometry.FunctionField.DominantMap
 public import Nyll.EtaleFundamentalGroups.Purity.ConnectedNormalizationExtension
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -33,42 +33,23 @@ namespace AlgebraicGeometry.FiniteEtale
 
 universe u
 
-private theorem eqToHom_stalk_eq_stalkCongr
-    (Z : Scheme.{u}) {z z' : Z} (h : z = z') :
-    eqToHom (congrArg (fun w ↦ Z.presheaf.stalk w) h) =
-      (Z.presheaf.stalkCongr (.of_eq h)).hom := by
-  subst z'
-  exact (Z.presheaf.stalkSpecializes_refl z).symm
-
 /-- The generic-point morphism is natural for a dense morphism of integral
 schemes and the induced literal map on function fields. -/
 theorem genericExtensionMorphism_functionFieldMap
     {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (f : Y ⟶ X) (hf : DenseRange f) :
-    Spec.map (CommRingCat.ofHom (f.functionFieldMap hf)) ≫
+    let : IsDominant f := ⟨hf⟩
+    Spec.map (CommRingCat.ofHom (AlgebraicGeometry.functionFieldMap f)) ≫
         X.genericExtensionMorphism X.functionField =
       Y.genericExtensionMorphism Y.functionField ≫ f := by
-  let h : f (genericPoint Y) = genericPoint X :=
-    f.map_genericPoint_of_denseRange hf
+  intro dominant
   unfold Scheme.genericExtensionMorphism
   rw [show CommRingCat.ofHom
       (algebraMap X.functionField X.functionField) = 𝟙 _ by rfl]
   rw [show CommRingCat.ofHom
       (algebraMap Y.functionField Y.functionField) = 𝟙 _ by rfl]
   rw [Spec.map_id, Spec.map_id, Category.id_comp, Category.id_comp]
-  unfold Scheme.Hom.functionFieldMap
-  rw [show CommRingCat.ofHom
-      (CommRingCat.Hom.hom
-        (eqToHom _ ≫ f.stalkMap (genericPoint Y))) =
-      eqToHom _ ≫ f.stalkMap (genericPoint Y) by rfl]
-  rw [Spec.map_comp]
-  simp only [Category.assoc]
-  rw [eqToHom_stalk_eq_stalkCongr]
-  all_goals try exact h.symm
-  rw [TopCat.Presheaf.stalkCongr_hom]
-  exact (congrArg (fun k => Spec.map (f.stalkMap (genericPoint Y)) ≫ k)
-    (Scheme.SpecMap_stalkSpecializes_fromSpecStalk (X := X) (specializes_of_eq h))).trans
-      (Scheme.SpecMap_stalkMap_fromSpecStalk f (x := genericPoint Y))
+  exact functionFieldMap_fromSpecStalk f
 
 /-- Relative normalization is unchanged when the source of the defining
 morphism is replaced by an isomorphic scheme. -/
@@ -79,21 +60,20 @@ noncomputable def normalizationSourceIso
   let g : Y ⟶ X := e.hom ≫ f
   let a : g.normalization ⟶ f.normalization :=
     g.normalizationDesc (e.hom ≫ f.toNormalization)
-      f.fromNormalization (by simp [g])
+      f.fromNormalization (by rw [Category.assoc, f.toNormalization_fromNormalization])
   let b : f.normalization ⟶ g.normalization :=
     f.normalizationDesc (e.inv ≫ g.toNormalization)
-      g.fromNormalization (by simp [g])
-  refine ⟨a, b, ?_, ?_⟩
-  · apply Scheme.Hom.normalization.hom_ext g
-      (a ≫ b) (𝟙 _) g.fromNormalization
-    · simp [a, b]
-    · simp [a, b]
-    · exact Category.id_comp _
-  · apply Scheme.Hom.normalization.hom_ext f
-      (b ≫ a) (𝟙 _) f.fromNormalization
-    · simp [a, b]
-    · simp [a, b]
-    · exact Category.id_comp _
+      g.fromNormalization (by
+        rw [Category.assoc, g.toNormalization_fromNormalization]
+        exact (e.inv_hom_id_assoc f).symm)
+  refine ⟨a, b,
+    Scheme.Hom.normalization.hom_ext g _ _ g.fromNormalization ?_ ?_ (Category.id_comp _),
+    Scheme.Hom.normalization.hom_ext f _ _ f.fromNormalization ?_ ?_ (Category.id_comp _)⟩
+  all_goals
+    dsimp only [a, b, g]
+    simp only [Category.assoc, Category.comp_id, Scheme.Hom.toNormalization_normalizationDesc_assoc,
+      Scheme.Hom.toNormalization_normalizationDesc, Scheme.Hom.normalizationDesc_comp,
+      Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc]
 
 @[reassoc (attr := simp)]
 theorem normalizationSourceIso_hom_fromNormalization
@@ -101,7 +81,7 @@ theorem normalizationSourceIso_hom_fromNormalization
     [QuasiCompact f] [QuasiSeparated f] :
     (normalizationSourceIso e f).hom ≫ f.fromNormalization =
       (e.hom ≫ f).fromNormalization := by
-  simp [normalizationSourceIso]
+  simp only [normalizationSourceIso, Scheme.Hom.normalizationDesc_comp]
 
 /-- Equality-compatible form of `normalizationSourceIso`. -/
 noncomputable def normalizationSourceIsoOfEq
@@ -259,12 +239,14 @@ theorem connectedCoverGenericNormalization_isFiniteEtale_of_extension
       e.inv.left iP inferInstance inferInstance
   let hg : DenseRange g :=
     g.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace g
+  have : IsDominant g := ⟨hg⟩
   let q : CommRingCat.of Z.left.functionField ⟶
       CommRingCat.of W.left.functionField :=
-    CommRingCat.ofHom (g.functionFieldMap hg)
+    CommRingCat.ofHom (AlgebraicGeometry.functionFieldMap g)
   have hqBijective : Function.Bijective q := by
-    change Function.Bijective (g.functionFieldMap hg)
-    simpa only using g.functionFieldMap_bijective_of_isOpenImmersion
+    change Function.Bijective (AlgebraicGeometry.functionFieldMap g)
+    unfold AlgebraicGeometry.functionFieldMap
+    exact ConcreteCategory.bijective_of_isIso _
   let : IsIso q :=
     (ConcreteCategory.isIso_iff_bijective q).mpr hqBijective
   let eSource : Spec (.of W.left.functionField) ≅
@@ -316,9 +298,6 @@ theorem connectedPuncturedCoverGenericNormalization_isFiniteEtale_of_hasPuncture
   let X := Spec (.of R)
   let U := Scheme.puncturedSpectrum R
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   obtain ⟨Z, ⟨e⟩⟩ := (hasPuncturedPurity_iff R).mp hpurity W
   exact connectedCoverGenericNormalization_isFiniteEtale_of_extension
     j W Z e

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.Order.Filter.Cofinite

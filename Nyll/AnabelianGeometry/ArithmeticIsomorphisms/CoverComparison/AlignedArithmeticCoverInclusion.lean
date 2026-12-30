@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,7 +54,7 @@ theorem arithmeticFundamentalGroupHom_alignedCoverInclusion
   intro x y hx hy hAlignX hAlignY hPoint t hSurj z
   obtain ⟨σ, rfl⟩ := hSurj z
   let τ : Gal(Ω/F) :=
-    AlgEquiv.ofRingEquiv (f := a.trans (σ.toRingEquiv.trans a.symm)) (fun r => by
+    AlgEquiv.ofCommutes (e := a.trans (σ.toRingEquiv.trans a.symm)) (fun r => by
       change a.symm (σ (a (algebraMap F Ω r))) = algebraMap F Ω r
       apply a.injective
       rw [a.apply_symm_apply, hF, σ.commutes])

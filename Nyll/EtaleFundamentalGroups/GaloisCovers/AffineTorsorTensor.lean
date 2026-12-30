@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.SelfProduct
 public import Nyll.SchemeTheory.FiniteEtale.Forget.FiniteLimits
 public import Nyll.SchemeTheory.FiniteEtale.Forget.FiniteCoproducts
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 public import Mathlib.Algebra.Category.Ring.Constructions
@@ -151,7 +151,7 @@ def tensorSectionsIso :
       Γ(pullback W.hom W.hom, ⊤) := by
   intro sharedDefinitionOwner1
   exact (CommRingCat.isPushout_tensorProduct Γ(X, ⊤) Γ(W.left, ⊤) Γ(W.left, ⊤)).isoPushout ≪≫
-    (ΓpullbackIsoPushout W.hom W.hom).symm
+    (isPushout_appTop_of_isPullback (IsPullback.of_hasPullback W.hom W.hom)).isoPushout.symm
 
 omit [ConnectedSpace X] [IsGalois W] in
 private theorem tensorSectionsIso_tmul (x y : Γ(W.left, ⊤)) :
@@ -159,6 +159,7 @@ private theorem tensorSectionsIso_tmul (x y : Γ(W.left, ⊤)) :
     (tensorSectionsIso W).hom (x ⊗ₜ[Γ(X, ⊤)] y) =
       (pullback.fst W.hom W.hom).appTop x * (pullback.snd W.hom W.hom).appTop y := by
   intro sharedOwner1
+  let hPushout := isPushout_appTop_of_isPullback (IsPullback.of_hasPullback W.hom W.hom)
   have hl := (CommRingCat.isPushout_tensorProduct Γ(X, ⊤)
     Γ(W.left, ⊤) Γ(W.left, ⊤)).inl_isoPushout_hom
   have hr := (CommRingCat.isPushout_tensorProduct Γ(X, ⊤)
@@ -167,14 +168,14 @@ private theorem tensorSectionsIso_tmul (x y : Γ(W.left, ⊤)) :
       (pullback.fst W.hom W.hom).appTop x := by
     exact ConcreteCategory.congr_hom
       ((Category.assoc _ _ _).symm.trans ((congrArg
-        (fun f => f ≫ (ΓpullbackIsoPushout W.hom W.hom).inv) hl).trans
-          (inl_ΓpullbackIsoPushout_inv W.hom W.hom))) x
+        (fun f => f ≫ hPushout.isoPushout.inv) hl).trans
+          hPushout.inl_isoPushout_inv)) x
   have hright : (tensorSectionsIso W).hom ((1 : Γ(W.left, ⊤)) ⊗ₜ[Γ(X, ⊤)] y) =
       (pullback.snd W.hom W.hom).appTop y := by
     exact ConcreteCategory.congr_hom
       ((Category.assoc _ _ _).symm.trans ((congrArg
-        (fun f => f ≫ (ΓpullbackIsoPushout W.hom W.hom).inv) hr).trans
-          (inr_ΓpullbackIsoPushout_inv W.hom W.hom))) y
+        (fun f => f ≫ hPushout.isoPushout.inv) hr).trans
+          hPushout.inr_isoPushout_inv)) y
   calc
     _ = (tensorSectionsIso W).hom
         ((x ⊗ₜ[Γ(X, ⊤)] (1 : Γ(W.left, ⊤))) * (1 ⊗ₜ[Γ(X, ⊤)] y)) := by

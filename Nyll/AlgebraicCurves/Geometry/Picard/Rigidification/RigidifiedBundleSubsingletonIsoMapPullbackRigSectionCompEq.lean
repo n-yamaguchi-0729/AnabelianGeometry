@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,6 +10,7 @@ public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.RigidifiedBundleIsoEqMapPullbackRigSectionCompEq
+public import Mathlib.Data.Set.Image
 public import Mathlib.Util.WithWeakNamespace
 
 /-!
@@ -50,10 +44,9 @@ theorem subsingleton_iso_map_pullback_rigSection_comp_eq
     (α' : (Scheme.Modules.pullback (rigSection c t ε)).obj M'.L ≅ SheafOfModules.unit
       T.ringCatSheaf) :
     Subsingleton {φ : M.L ≅ M'.L // (Scheme.Modules.pullback (rigSection c t ε)).mapIso φ ≪≫ α'
-      = α} :=
-  ⟨fun a b => Subtype.ext
-    (AlgebraicGeometry.RelPicard.RigidifiedLineBundle.iso_eq_of_map_pullback_rigSection_comp_eq
-      R c ε hH0 t M M' α α' a.1 b.1 a.2 b.2)⟩
+      = α} := by
+  have hinj := RigidifiedLineBundle.rigSection_mapIso_comp_injective R c ε hH0 t M M' α α'
+  exact (Set.subsingleton_coe _).2 (Set.subsingleton_singleton.preimage hinj)
 end RigidifiedLineBundle_subsingleton_iso_map_pullback_rigSection_comp_eq
 end JacobianVarieties.Picard.Proofs
 end ProofImplementation

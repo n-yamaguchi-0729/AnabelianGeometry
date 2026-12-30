@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Completion
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.Galois
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.LocalField
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.TopologicalReciprocity
@@ -113,8 +114,7 @@ theorem completionCanonical_isIntegralClosure (w : Place k L) :
   have : Algebra.IsAlgebraic (w.restrict K).adicCompletion w.adicCompletion :=
     Algebra.IsAlgebraic.of_finite _ _
   have hclosure :=
-    (open AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.IsLocalRing_hensel_lift_unique
-      in AlgebraicCurve.Place.isIntegralClosure_adicCompletionIntegers K w)
+    AlgebraicCurve.Place.isIntegralClosure_adicCompletionIntegers K w
   refine ⟨Subtype.val_injective, ?_⟩
   intro x
   change ((algebraMap (w.restrict K).adicCompletion w.adicCompletion).comp
@@ -190,9 +190,9 @@ theorem completionCanonical_ramificationIdx (w : Place k L) :
     IsDedekindDomain.HeightOneSpectrum.adicCompletion.exists_uniformizer
       L w.heightOneSpectrum
   let π : 𝒪[(w.restrict K).adicCompletion] :=
-    ⟨π₀, by rw [completionInteger_eq]; exact π₀.2⟩
+    ⟨π₀, by rw [completionInteger_eq]; exact π₀.property⟩
   let ϖ : 𝒪[w.adicCompletion] :=
-    ⟨ϖ₀, by rw [completionInteger_eq]; exact ϖ₀.2⟩
+    ⟨ϖ₀, by rw [completionInteger_eq]; exact ϖ₀.property⟩
   have hπ : Valued.v (π : (w.restrict K).adicCompletion) =
       (↑(Multiplicative.ofAdd (-1 : ℤ)) : ℤᵐ⁰) := hπ₀
   have hϖ : Valued.v (ϖ : w.adicCompletion) =
@@ -237,13 +237,9 @@ theorem completionCanonical_ramificationIdx (w : Place k L) :
     Ring.ne_bot_of_isMaximal_of_not_isField
       (IsLocalRing.maximalIdeal.isMaximal _)
       (IsDiscreteValuationRing.not_isField _)
-  rw [← Ideal.ramificationIdx'_eq_ramificationIdx
-    (IsLocalRing.maximalIdeal 𝒪[(w.restrict K).adicCompletion])
-    (IsLocalRing.maximalIdeal 𝒪[w.adicCompletion]) hKne]
-  apply Ideal.ramificationIdx'_spec
-  · exact hmap.le
-  · rw [hmap]
-    exact not_le_of_gt (Ideal.pow_succ_lt_pow hLne (w.ramificationIndex K))
+  rw [Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity _ _
+    (Ideal.map_ne_bot_of_ne_bot hKne), hmap,
+    multiplicity_pow_self_of_prime (Ideal.prime_of_isPrime hLne inferInstance)]
 
 /-- Ramification index one at the original place gives an unramified extension
 of the actual completions with their canonical valuative relations. -/
@@ -311,7 +307,7 @@ theorem exists_integral_localNorm_eq_of_ramificationIndex_eq_one (w : Place k L)
   refine ⟨LocalFieldTheory.IsNonarchimedeanLocalField.integerUnitsToFieldUnits
     w.adicCompletion yO, ?_, ?_⟩
   · rw [← completionInteger_eq w]
-    exact ⟨yO.val.2, yO.inv.2⟩
+    exact ⟨yO.val.property, yO.inv.property⟩
   · change LocalFieldTheory.normUnits (w.restrict K).adicCompletion w.adicCompletion
       (LocalFieldTheory.IsNonarchimedeanLocalField.integerUnitsToFieldUnits
         w.adicCompletion yO) = x

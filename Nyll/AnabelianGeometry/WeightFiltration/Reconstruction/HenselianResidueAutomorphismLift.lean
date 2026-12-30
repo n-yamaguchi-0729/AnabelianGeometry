@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,8 +38,8 @@ theorem exists_henselian_lift_of_residueAutomorphism
   obtain ⟨σ, hσ⟩ := henselianResidueAction_surjective v w s
   let d := henselianGalToDecomposition v w σ
   let τ : R ≃ₐ[H] R :=
-    { MulSemiringAction.toRingEquiv (decompositionGroup K R) R d with
-      commutes' := fun a => Subtype.ext (σ.commutes (a : K)) }
+    AlgEquiv.ofCommutes (MulSemiringAction.toRingEquiv (decompositionGroup K R) R d)
+      fun a => Subtype.ext (σ.commutes (a : K))
   refine ⟨σ, τ, hσ, fun _ => rfl, fun a => ?_⟩
   change residue R (d • a) = s (residue R a)
   rw [← henselianResidueAction_residue v w σ a, hσ]

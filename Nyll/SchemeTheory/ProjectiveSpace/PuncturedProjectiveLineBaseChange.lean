@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,21 +59,9 @@ theorem mem_rationalConfigurationOpen_iff
     {k : Type u} [Field k] (s : Finset (Projectivization k (k × k)))
     (x : projectiveLineScheme k) :
     x ∈ rationalConfigurationOpen s ↔ ∀ p ∈ s, x ≠ projectiveRationalPoint p := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [rationalConfigurationOpen]
-  | @insert p s hp ih =>
-    rw [rationalConfigurationOpen, Finset.inf_insert]
-    change (x ∈ projectivePunctureOpen p ∧ x ∈ rationalConfigurationOpen s) ↔ _
-    rw [mem_projectivePunctureOpen_iff_ne, ih]
-    constructor
-    · intro h q hq
-      rcases Finset.mem_insert.mp hq with rfl | hq
-      · exact h.1
-      · exact h.2 q hq
-    · intro h
-      exact ⟨h p (Finset.mem_insert_self p s),
-        fun q hq => h q (Finset.mem_insert_of_mem hq)⟩
+  rw [rationalConfigurationOpen, ← SetLike.mem_coe, TopologicalSpace.Opens.coe_finset_inf,
+    Finset.inf_set_eq_iInter, Set.mem_iInter₂]
+  exact forall_congr' fun p => forall_congr' fun _ => mem_projectivePunctureOpen_iff_ne p x
 
 /-- The actual projective-space constant-extension comparison. -/
 def projectiveLineBaseChangeIso (k κ : Type u) [Field k] [Field κ] [Algebra k κ] :

@@ -1,15 +1,7 @@
 /-
-Copyright (c) 2024 Joël Riou. All rights reserved.
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joël Riou, Kim Morrison
-
-The single-factor differential calculation is adapted from Mathlib's
-`Algebra/Homology/Monoidal.lean` at revision
-065356127b1dc0016f66b7283ce0ce2c4055aa55:
-https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/Algebra/Homology/Monoidal.lean
-The general coefficient comparison is by Naganori Yamaguchi
-(assisted by OpenAI Codex).
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -119,18 +111,6 @@ def singleTensorXIso (M : ModuleCat.{u} R)
   hom_inv_id := singleTensorInto_out M K n
   inv_hom_id := singleTensorOut_into M K n
 
-private theorem single_tensor_d₁ (M : ModuleCat.{u} R)
-    (K : CochainComplex (ModuleCat.{u} R) ℕ) (i j n : ℕ) :
-    mapBifunctor.d₁ (coefficientSingle M) K (curriedTensor (ModuleCat.{u} R))
-      (ComplexShape.up ℕ) i j n = 0 := by
-  by_cases hi : (ComplexShape.up ℕ).Rel i ((ComplexShape.up ℕ).next i)
-  · by_cases hn : ComplexShape.π (ComplexShape.up ℕ) (ComplexShape.up ℕ)
-        (ComplexShape.up ℕ) ((ComplexShape.up ℕ).next i, j) = n
-    · rw [mapBifunctor.d₁_eq _ _ _ _ hi _ _ hn, single_obj_d, Functor.map_zero,
-        zero_app, zero_comp, smul_zero]
-    · rw [mapBifunctor.d₁_eq_zero' _ _ _ _ hi _ _ hn]
-  · rw [mapBifunctor.d₁_eq_zero _ _ _ _ _ _ _ hi]
-
 /-- The coefficient-summand inclusions commute with the differential. -/
 theorem singleTensorInto_comm (M : ModuleCat.{u} R)
     (K : CochainComplex (ModuleCat.{u} R) ℕ) (i j : ℕ) :
@@ -140,7 +120,9 @@ theorem singleTensorInto_comm (M : ModuleCat.{u} R)
   by_cases hij : (ComplexShape.up ℕ).Rel i j
   · simp only [singleTensorInto, Category.assoc, mapBifunctor.d_eq,
       Preadditive.comp_add, mapBifunctor.ι_D₁, mapBifunctor.ι_D₂,
-      single_tensor_d₁, comp_zero, zero_add]
+      mapBifunctor.d₁_eq' (coefficientSingle M) K (curriedTensor (ModuleCat.{u} R))
+        (ComplexShape.up ℕ) (ComplexShape.up_mk (0 : ℕ) 1 rfl),
+      single_obj_d, Functor.map_zero, zero_app, zero_comp, smul_zero, comp_zero, zero_add]
     rw [mapBifunctor.d₂_eq _ _ _ _ _ hij _ (zero_add j)]
     change ((singleObjXSelf (ComplexShape.up ℕ) 0 M).inv ▷ K.X i) ≫
       ((1 : ℤ) • (((coefficientSingle M).X 0 ◁ K.d i j) ≫

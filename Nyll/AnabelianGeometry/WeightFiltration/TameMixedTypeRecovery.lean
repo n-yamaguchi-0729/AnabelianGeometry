@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,8 +35,6 @@ open scoped IsMulCommutative
 namespace AnabelianGeometry.WeightFiltration
 
 universe u
-
-attribute [local instance] CurveModel.isIntegral
 
 local instance tameMixedType_openNormal_compactSpace
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -96,7 +94,7 @@ private def primeCoverPrimaryEquiv
   have hqmem (x : H) : q x.val ∈ χ.toMonoidHom.ker := x.property
   let Q : H →ₜ* χ.toMonoidHom.ker :=
     { toMonoidHom := (q.toMonoidHom.comp H.subtype).codRestrict _ hqmem
-      continuous_toFun := (q.continuous.comp continuous_subtype_val).subtype_mk hqmem }
+      continuous_toFun := (q.continuous.comp continuous_subtypeVal).subtype_mk hqmem }
   have hQ : Function.Surjective Q := by
     intro y
     obtain ⟨x, hx⟩ := hq y.val
@@ -124,7 +122,7 @@ theorem primaryEquiv_finrank
   let L := continuousHom_padicLinearMap p
     (AbelianProPQuotient.hasOpenNormalBasisInClass p A)
     (AbelianProPQuotient.hasOpenNormalBasisInClass p B)
-    (ContinuousMonoidHom.toContinuousMonoidHom e)
+    (ContinuousMonoidHom.ofClass e)
   exact (LinearEquiv.ofBijective L e.bijective).finrank_eq
 
 /-- Corresponding cyclic covers in the two mixed quotients have the same primary rank. -/
@@ -139,7 +137,7 @@ theorem primeCover_primary_finrank_eq_of_equiv
     (hχ : Function.Surjective χ) :
     let q₁ : G₁ →ₜ* TwoPrimeSet.Quotient (G := G₁) sigma sigma' := TwoPrimeSet.mk sigma sigma'
     let q₂ : G₂ →ₜ* TwoPrimeSet.Quotient (G := G₂) sigma sigma' := TwoPrimeSet.mk sigma sigma'
-    let χ' := χ.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+    let χ' := χ.comp (ContinuousMonoidHom.ofClass e.symm)
     Module.finrank ℤ_[p] (Additive (AbelianProPQuotient p (χ.comp q₁).toMonoidHom.ker)) =
       Module.finrank ℤ_[p] (Additive (AbelianProPQuotient p (χ'.comp q₂).toMonoidHom.ker)) := by
   intro q₁ q₂ χ'
@@ -244,7 +242,7 @@ theorem tameMixed_boundaryCard_eq_of_positive_genus
     intro y
     obtain ⟨z, hz⟩ := hf y
     exact ⟨q₁ z, hz⟩
-  let ψ := φ.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  let ψ := φ.comp (ContinuousMonoidHom.ofClass e.symm)
   let H₁ := ProC.OpenNormalSubgroup.ker (φ.comp q₁)
   let H₂ := ProC.OpenNormalSubgroup.ker (ψ.comp q₂)
   have h₁ : H₁.toSubgroup.index = p :=
@@ -283,15 +281,7 @@ theorem tameMixed_hyperbolic_iff_and_type_of_truncated_boundary
   · have heq := tameMixed_boundaryCard_eq_of_positive_genus M₁ M₂ j₁ j₂
       sigma sigma' hsub p hp hpK e hg hg₁ hr
     exact ⟨by rw [hg, heq], fun _ => ⟨hg, heq⟩⟩
-  · have h₁ : g₁ = 0 := by omega
-    have h₂ : g₂ = 0 := hg.symm.trans h₁
-    constructor
-    · rw [h₁, h₂]
-      omega
-    · intro h
-      refine ⟨hg, ?_⟩
-      rw [h₁] at h
-      omega
+  · exact ⟨by omega, fun h => ⟨hg, by omega⟩⟩
 
 end Curves
 

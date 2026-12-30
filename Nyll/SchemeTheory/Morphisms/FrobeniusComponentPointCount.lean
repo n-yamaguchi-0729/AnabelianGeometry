@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,6 @@ public import Nyll.SchemeTheory.Divisors.IrreducibleComponentDecomposition
 public import Nyll.SchemeTheory.Divisors.IrreducibleComponentIsomorphism
 public import Nyll.SchemeTheory.Morphisms.FiniteFieldConstantAction
 public import Nyll.SchemeTheory.Morphisms.FiniteFieldDegreeFixedPoints
-public import Nyll.SchemeTheory.Morphisms.FiniteSchemePoints
 public import Nyll.SchemeTheory.Morphisms.FrobeniusComponentPoints
 public import Nyll.SchemeTheory.Morphisms.FrobeniusComponents
 public import Nyll.SchemeTheory.RingTheory.FieldExtensions.FiniteIntermediateFieldDegree
@@ -19,16 +18,14 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Sigma.Basic
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.SetTheory.Cardinal.Finite
+import StacksFrontier.AlgebraicGeometry.Curves.BombieriStepanov.PointComparison
 
 /-!
-# Original finite-field point counts on the actual fixed components
+# Counting points on Frobenius-fixed components
 
-The original finite-extension point dictionary and the original
-component point equivalence identify the rational points in every
-positive degree with actual fixed points on the actual fixed
-components. Finiteness comes from the original finite-type scheme
-point theorem. Taking cardinalities gives the component sum for the
-same geometric endomorphisms that act on component cohomology.
+The extension-field point equivalence decomposes the fixed points on the
+geometric base change by component. Stacks supplies finiteness of the
+extension-field points, so the cardinality is the sum of the component counts.
 -/
 
 @[expose] public section
@@ -62,8 +59,8 @@ def finiteFieldPointsEquivFrobeniusFixedComponents
     [hY : IsLocallyNoetherian Y] (hdom : ∀ x : Y, IsDomain ((Y).presheaf.stalk x)) :
     SchemeHomOver (Spec.algebraMap k E) f ≃
       (Σ Z : {Z : irreducibleComponents Y // Scheme.irreducibleComponentsIsoEquiv e Z = Z},
-        {s : Spec (CommRingCat.of Ω) ⟶ (Y).reducedIrreducibleComponent Z.val.1 Z.val.2 //
-          s ≫ ((Y).reducedIrreducibleComponentι Z.val.1 Z.val.2 ≫ g) = 𝟙 _ ∧
+        {s : Spec (CommRingCat.of Ω) ⟶ (Y).reducedIrreducibleComponent Z.val.val Z.val.property //
+          s ≫ ((Y).reducedIrreducibleComponentι Z.val.val Z.val.property ≫ g) = 𝟙 _ ∧
             s ≫ Scheme.constantBaseChangeFrobeniusFixedComponent k Ω X m
               Z.val Z.property = s}) := by
   let flatten : {x : SchemeHomOver (𝟙 (Spec (CommRingCat.of Ω))) g // x.val ≫ v = x.val} ≃
@@ -102,23 +99,17 @@ local notation "P" => fun Z : B =>
       s ≫ Scheme.constantBaseChangeFrobeniusFixedComponent k Ω X m
         (Subtype.val Z) (Subtype.property Z) = s}
 
-/-- The actual disjoint union of fixed-component points is finite,
-using the original finite extension and the original point dictionary. -/
-theorem finite_frobeniusFixedComponentPoints_sigma
-    [hY : IsLocallyNoetherian Y] (hdom : ∀ x : Y, IsDomain ((Y).presheaf.stalk x)) :
-    Finite (Σ Z : B, P Z) := by
-  have : Finite E := Module.finite_of_finite k
-  have : Finite (SchemeHomOver (Spec.algebraMap k E) f) :=
-    finite_scheme_points_of_finite k E X f
-  let a := finiteFieldPointsEquivFrobeniusFixedComponents k Ω X m hdom
-  exact Finite.of_surjective a a.surjective
-
 /-- Each actual component restriction has finitely many original
 geometric fixed points, as a fiber of the original finite point type. -/
 theorem finite_frobeniusFixedComponentPoints
     [hY : IsLocallyNoetherian Y] (hdom : ∀ x : Y, IsDomain ((Y).presheaf.stalk x))
     (Z : B) : Finite (P Z) := by
-  have : Finite (Σ Z : B, P Z) := finite_frobeniusFixedComponentPoints_sigma k Ω X m hdom
+  have : Finite E := Module.finite_of_finite k
+  have : QuasiCompact f := (quasiCompact_iff_compactSpace f).mpr inferInstance
+  have : Finite (SchemeHomOver (Spec.algebraMap k E) f) :=
+    Stacks.BombieriStepanov.finite_fieldValuedPoints f E
+  let a := finiteFieldPointsEquivFrobeniusFixedComponents k Ω X m hdom
+  have : Finite (Σ Z : B, P Z) := Finite.of_surjective a a.surjective
   exact Finite.of_injective (@Sigma.mk B P Z) (@sigma_mk_injective B P Z)
 
 /-- The original finite-extension point count is the sum of the

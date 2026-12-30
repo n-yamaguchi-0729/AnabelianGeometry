@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.MarkedAbelJacobiPrimaryCoordinates
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.MarkedAbelJacobiCompositeMonodromy
+public import Nyll.EtaleFundamentalGroups.Tame.MarkedAbelJacobiCompositeMonodromy
 
 /-! # Primary Tate coordinates on the composite Abel–Jacobi map -/
 
@@ -57,19 +57,19 @@ theorem exists_tameGenericMarkedAbelJacobiPrimaryLinear_composite
     (hcls : ∀ (L : Type) [Field L] (t : Spec (.of L) ⟶ Spec (.of R))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ mark.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ mark.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) mark.2).trans (Category.comp_id t)))).idealModule))
-    (haj : mark.1 ≫ aj.1 = ((G).one (𝟙 (Spec (.of R)))).1)
+              ((congrArg (t ≫ ·) mark.property).trans (Category.comp_id t)))).idealModule))
+    (haj : mark.val ≫ aj.val = ((G).one (𝟙 (Spec (.of R)))).val)
     (path : fiber y ≅ fiber genericMark)
     (β : fiber (xη ≫ (jη ≫ genericAJ)) ≅ fiber genericUnit) :
     let a := @tameGenericMarkedAbelJacobiHom R K _ _ _ _ C D.P c _ D.toBase G mark aj haj
       Uη _ _ Ω _ _ jη _ xη y rfl path
     let e := tameProjectionEquivOfCharZero (pullback.snd c (Spec.algebraMap R K)) jη xη
-    let op := (fundamentalGroupHom jη xη).comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+    let op := (fundamentalGroupHom jη xη).comp (ContinuousMonoidHom.ofClass e.symm)
     ∃ A : Additive (AbelianProPQuotient p T) →ₗ[ℤ_[p]] TateModule p ((G).AlgPoints hc K),
       Function.Surjective A ∧
       (∀ g : T, A (Additive.ofMul (AbelianProPQuotient.mk p T g)) =

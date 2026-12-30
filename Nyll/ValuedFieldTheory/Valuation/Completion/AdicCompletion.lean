@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -27,530 +20,323 @@ public import Mathlib.Topology.Path
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.RingTheory.Valuation.Discrete.RankOne
 
-/-!
-# AdicCompletion
+import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.Complete
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
-Adic completions of a Dedekind-domain fraction field retain the discrete valuation, integral
-subring, and residue field at the chosen height-one prime.
+/-!
+# Integral approximation in the adic completion
+
+Use density of the fraction field to approximate inside the closed unit ball.
+Mathlib's integral approximation then replaces the fraction by a global
+integer. Reduction modulo powers and the Chinese remainder theorem make the
+choice simultaneous at any finite set of distinct places.
 -/
 
 @[expose] public section
 
-section
-
 namespace IsDedekindDomain.HeightOneSpectrum
-
-open IsDedekindDomain
-
-private instance {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Countable K]
-    [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R) :
-    TopologicalSpace.SeparableSpace (v.adicCompletion K) where
-  exists_countable_dense :=
-    ⟨_, Set.countable_range _, HeightOneSpectrum.denseRange_algebraMap (K := K) (v := v)⟩
-
-private lemma intValuation_eq_coe_neg_multiplicity {A : Type*} [CommRing A] [IsDedekindDomain A]
-    (v : HeightOneSpectrum A) {a : A} (hnz : a ≠ 0) :
-    v.intValuation a = WithZero.exp (-(multiplicity v.asIdeal (Ideal.span {a}) : ℤ)) := by
-  classical
-  have hnb : Ideal.span {a} ≠ ⊥ := by
-    rwa [ne_eq, Ideal.span_singleton_eq_bot]
-  rw [intValuation_if_neg _ hnz, Ideal.count_associates_factors_eq hnb v.isPrime v.ne_bot]
-  nth_rw 1 [← normalize_eq v.asIdeal]
-  congr
-  symm
-  apply multiplicity_eq_of_emultiplicity_eq_some
-  rw [← UniqueFactorizationMonoid.emultiplicity_eq_count_normalizedFactors v.irreducible hnb]
-
-end IsDedekindDomain.HeightOneSpectrum
-
-end
-
-section
-
-private theorem IsLocalRing.maximalIdeal_le {R : Type*} [CommSemiring R] [IsLocalRing R] {J :
-  Ideal R}
-    (hJ : J ≠ ⊤) (h : IsLocalRing.maximalIdeal R ≤ J) :
-    J.IsMaximal :=
-  (IsLocalRing.maximalIdeal.isMaximal R).eq_of_le hJ h ▸ IsLocalRing.maximalIdeal.isMaximal R
-
-end
-
-section
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-section Multiplicative
 
 open scoped WithZero
-lemma exists_ofAdd_natCast_of_le_one {x : ℤᵐ⁰} (hx : x ≠ 0) (hx' : x ≤ 1) :
-    ∃ (k : ℕ), (Multiplicative.ofAdd (-(k : ℤ))) = x := by
-  lift x to Multiplicative ℤ using hx
-  norm_cast at hx'
-  have hx'' : Multiplicative.toAdd x ≤ 0 := by
-    rw [← toAdd_one]
-    exact Multiplicative.toAdd_le.mpr hx'
-  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (Int.neg_nonneg_of_nonpos hx'')
-  use k
-  rw [← hk, Int.neg_neg]
-  exact congrArg WithZero.coe (ofAdd_toAdd x)
+open IsLocalRing
+
+lemma exists_ofAdd_natCast_of_le_one {x : ℤᵐ⁰} (hx : x ≠ 0) (hle : x ≤ 1) :
+    ∃ k : ℕ, ↑(Multiplicative.ofAdd (-(k : ℤ))) = x := by
+  have h : 0 ≤ -WithZero.log x := by
+    rw [neg_nonneg, WithZero.log_le_iff_le_exp hx, WithZero.exp_zero]
+    exact hle
+  refine ⟨(-WithZero.log x).toNat, ?_⟩
+  change WithZero.exp (-(((-WithZero.log x).toNat : ℕ) : ℤ)) = x
+  rw [Int.toNat_of_nonneg h, neg_neg, WithZero.exp_log hx]
 
 lemma exists_ofAdd_natCast_lt {x : ℤᵐ⁰} (hx : x ≠ 0) :
-    ∃ (k : ℕ), (Multiplicative.ofAdd (-(k : ℤ))) < x := by
-  obtain ⟨y, hnz, hyx⟩ := WithZero.exists_ne_zero_and_lt hx
-  lift y to Multiplicative ℤ using hnz
-  use (Multiplicative.toAdd y).natAbs
-  apply lt_of_le_of_lt _ hyx
-  norm_cast
-  calc
-    Multiplicative.ofAdd (-|Multiplicative.toAdd y|) ≤
-        Multiplicative.ofAdd (Multiplicative.toAdd y) :=
-      Multiplicative.ofAdd_le.mpr (neg_abs_le _)
-    _ = y := ofAdd_toAdd y
-
-end Multiplicative
+    ∃ k : ℕ, ↑(Multiplicative.ofAdd (-(k : ℤ))) < x :=
+  WithZero.exists_exp_neg_natCast_lt hx
 
 variable {A : Type*} (K : Type*) [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
     [IsDedekindDomain A] (v : HeightOneSpectrum A)
 
-lemma ne_zero_of_some_le_intValuation {a : A} {m : Multiplicative ℤ} (h : m ≤ v.intValuation a)
-    : a ≠ 0 := by
-  rintro rfl
-  rw [map_zero] at h
-  exact WithZero.coe_ne_zero (le_antisymm h zero_le)
+lemma ne_zero_of_some_le_intValuation {a : A} {m : Multiplicative ℤ}
+    (h : ↑m ≤ v.intValuation a) : a ≠ 0 :=
+  fun ha ↦ WithZero.coe_ne_zero (le_antisymm
+    (h.trans_eq ((congrArg v.intValuation ha).trans (map_zero _))) zero_le)
 
 lemma emultiplicity_eq_of_valuation_eq_ofAdd {a : A} {k : ℕ}
-    (hv : v.intValuation a = (Multiplicative.ofAdd (-(k : ℤ)))) :
-    emultiplicity v.asIdeal (Ideal.span {a}) = k := by
-  classical
-  have hnz : a ≠ 0 := ne_zero_of_some_le_intValuation _ (le_of_eq hv.symm)
-  have hnb : Ideal.span {a} ≠ ⊥ := by
-    rwa [ne_eq, Ideal.span_singleton_eq_bot]
-  simp only [intValuation_if_neg _ hnz, WithZero.exp, ofAdd_neg, WithZero.coe_inv, inv_inj,
-    WithZero.coe_inj, EmbeddingLike.apply_eq_iff_eq, Nat.cast_inj] at hv
-  rw [← hv, UniqueFactorizationMonoid.emultiplicity_eq_count_normalizedFactors v.irreducible hnb,
-    Ideal.count_associates_factors_eq hnb v.isPrime v.ne_bot, normalize_eq]
+    (hv : v.intValuation a = ↑(Multiplicative.ofAdd (-(k : ℤ)))) :
+    emultiplicity v.asIdeal (Ideal.span {a}) = k :=
+  le_antisymm (v.exp_le_intValuation_iff_emultiplicity_le.mp hv.ge)
+    (v.intValuation_le_exp_iff_le_emultiplicity.mp hv.le)
 
-lemma exists_adicValued_mul_sub_le {a b : A} {γ : WithZero (Multiplicative ℤ)} (hγ : γ ≠ 0)
-    (hle : γ ≤ v.intValuation a)
-    (hle' : v.intValuation b ≤ v.intValuation a) :
+/-- The stronger strict inequality in Mathlib allows arbitrary nonzero precision. -/
+lemma exists_adicValued_mul_sub_le {a b : A} {γ : ℤᵐ⁰} (hγ : γ ≠ 0)
+    (_hle : γ ≤ v.intValuation a) (h : v.intValuation b ≤ v.intValuation a) :
     ∃ y, v.intValuation (y * a - b) ≤ γ := by
-  have hγ' : γ ≤ 1 := by
-    apply hle.trans
-    apply intValuation_le_one
-  obtain ⟨n, hn⟩ := exists_ofAdd_natCast_of_le_one hγ hγ'
-  rw [← hn, ← WithZero.exp] at hle ⊢
-  have hnz : a ≠ 0 := ne_zero_of_some_le_intValuation _ hle
-  rw [intValuation_eq_coe_neg_multiplicity _ hnz, WithZero.exp_le_exp, neg_le_neg_iff,
-    Int.ofNat_le] at hle
-  have hm : emultiplicity v.asIdeal (Ideal.span {a}) ≤ n :=
-    le_of_eq_of_le
-      (emultiplicity_eq_of_valuation_eq_ofAdd v <| intValuation_eq_coe_neg_multiplicity v hnz)
-      (ENat.natCast_le_natCast.mpr hle)
-  have hb : b ∈ v.asIdeal ^ multiplicity v.asIdeal (Ideal.span {a}) := by
-    rwa [← intValuation_le_pow_iff_mem, ← intValuation_eq_coe_neg_multiplicity _ hnz]
-  rw [← Ideal.irreducible_pow_sup_of_ge (irreducible v) n hm] at hb
-  obtain ⟨x, hx, z, hz, hxz⟩ := Submodule.mem_sup.mp hb
-  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp hz
-  use y
-  rwa [hy, ← hxz, sub_add_cancel_right, intValuation_le_pow_iff_mem, neg_mem_iff]
+  obtain ⟨y, hy⟩ := v.exists_intValuation_mul_sub_lt h (WithZero.unzero hγ)
+  refine ⟨y, ?_⟩
+  rw [Valuation.map_sub_swap]
+  exact hy.le.trans_eq (WithZero.coe_unzero hγ)
 
-open MonoidWithZeroHom in
-lemma exists_adicValued_sub_lt_of_adicValued_le_one {x : (WithVal (v.valuation K))}
-    (γ : ((WithZero (Multiplicative ℤ)))ˣ) (hx : Valued.v x ≤ 1) :
-    ∃a, Valued.v ((algebraMap A K a) - (x : v.adicCompletion K)) < γ.val := by
-  obtain ⟨⟨n, d, hd⟩, hnd⟩ := IsLocalization.surj (nonZeroDivisors A) x
-  dsimp only at hnd
-  have hnd' := congr_arg Valued.v hnd
-  simp only [map_mul] at hnd'
-  have hge : Valued.v ((algebraMap A (WithVal (v.valuation K))) d) ≥
-      Valued.v ((algebraMap A (WithVal (v.valuation K))) n) :=
-    calc Valued.v ((algebraMap A (WithVal (v.valuation K))) d)
-          ≥ (valuation K v) x.ofVal *
-            (valuation K v) ((algebraMap A (WithVal (v.valuation K))) d).ofVal :=
-                mul_le_of_le_one_left' hx
-        _ = Valued.v ((algebraMap A (WithVal (v.valuation K))) n) := hnd'
-  simp only [ge_iff_le, WithVal.algebraMap_right_apply, WithVal.valued_toVal] at hge
-  simp only [valuation_of_algebraMap] at hge
-  have hdz : (algebraMap A (WithVal (v.valuation K)) d) ≠ 0 :=
-    IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors _ (fun _ ↦ id) hd
-  have hv : Valued.v ((algebraMap A (WithVal (v.valuation K)) d)) ≠ 0 := by
-    rw [Valuation.ne_zero_iff]
-    exact hdz
-  let hu : Valued.v ((algebraMap A (WithVal (v.valuation K)) d)) * γ.val ≠ 0 := by
-    rw [mul_ne_zero_iff]
-    exact ⟨hv, γ.ne_zero⟩
-  obtain ⟨γ', hγ, hγu, hγv⟩ := WithZero.exists_ne_zero_and_lt_and_lt hu hv
-  simp only [WithVal.algebraMap_right_apply, WithVal.valued_toVal, valuation_of_algebraMap] at hγv
-  obtain ⟨a, hval⟩ := exists_adicValued_mul_sub_le v hγ hγv.le hge
-  use a
-  rw [← eq_div_iff_mul_eq hdz] at hnd
-  rw [adicCompletion.valuedAdicCompletion_apply, ← adicCompletion.equiv_apply, map_sub,
-    adicCompletion.equiv_apply, adicCompletion.equiv_apply,
-    adicCompletion.toCompletion_ofCompletion, adicCompletion.toCompletion_ofCompletion,
-    ← UniformSpace.Completion.coe_sub, Valued.extensionValuation_apply_coe, hnd, sub_div' hdz,
-    map_div₀]
-  rw [← Valuation.pos_iff Valued.v, WithVal.algebraMap_right_apply, WithVal.valued_toVal] at hdz
-  simp only [WithVal.algebraMap_right_apply,
-    ← WithVal.toVal_mul, ← WithVal.toVal_sub, WithVal.valued_toVal, ← map_mul, ← map_sub] at hγu ⊢
-  rw [div_lt_iff₀' hdz, valuation_of_algebraMap]
-  exact lt_of_le_of_lt hval hγu
+local notation "E" => v.adicCompletion K
+local notation "O" => v.adicCompletionIntegers K
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
 
-open scoped WithZero
+instance : Valuation.IsRankOneDiscrete w := by
+  have : IsCyclic (w).valueGroup := by rw [adicCompletion_valueGroup_eq]; infer_instance
+  have : Nontrivial (w).valueGroup := by rw [adicCompletion_valueGroup_eq]; infer_instance
+  exact Valuation.IsRankOneDiscrete.mk' w
 
-local notation "vK" => (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)
+private theorem value_image (z : K) : w (algebraMap K E z) = v.valuation K z := by
+  rw [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
+    valuedAdicCompletion_eq_valuation']
 
-instance : Valuation.IsRankOneDiscrete vK where
-  exists_generator_lt_one' := by
-    have h : (v.valuation K).IsRankOneDiscrete := Valuation.IsRankOneDiscrete.mk' (valuation K v)
-    exact ⟨h.generator, by rw [h.generator_zpowers_eq_valueGroup, adicCompletion_valueGroup_eq],
-      h.generator_lt_one⟩
+private theorem exists_close_fraction (x : E) (r : ℤᵐ⁰) (hr : 0 < r) :
+    ∃ z : K, w (algebraMap K E z - x) < r := by
+  obtain ⟨t, ht⟩ := valuedAdicCompletion_surjective K v r
+  have ht' : (w).restrict t ≠ 0 :=
+    (w).restrict_eq_zero_iff.not.mpr (fun h ↦ hr.ne' (ht.symm.trans h))
+  have hball : {y : E | w (y - x) < r} ∈ nhds x := by
+    refine Valued.mem_nhds.mpr ⟨Units.mk0 ((w).restrict t) ht', fun y hy ↦ ?_⟩
+    change (w).restrict (y - x) < (w).restrict t at hy
+    exact ((w).restrict_lt_iff.mp hy).trans_eq ht
+  exact (denseRange_algebraMap (K := K) (v := v)).mem_nhds hball
 
-open Valuation.IsRankOneDiscrete in
-theorem closureAlgebraMapIntegers_eq_integers :
-    closure (algebraMap A (v.adicCompletion K)).range =
-    SetLike.coe (v.adicCompletionIntegers K) := by
-  apply subset_antisymm
-  · apply closure_minimal _ (Valued.isClosed_valuationSubring _)
-    rintro b ⟨a, rfl⟩
-    exact coe_mem_adicCompletionIntegers v a
-  · let f := fun (k : WithVal (v.valuation K)) => (k : v.adicCompletion K)
-    suffices h : closure (f '' (f ⁻¹' (adicCompletionIntegers K v))) ⊆
-        closure (algebraMap A (adicCompletion K v)).range by
-      apply Set.Subset.trans _ h
-      exact DenseRange.subset_closure_image_preimage_of_isOpen
-        ((adicCompletion.ofCompletion_surjective K v).denseRange.comp
-          UniformSpace.Completion.denseRange_coe (adicCompletion.continuous_ofCompletion K v))
-        (Valued.isOpen_valuationSubring _)
-    apply closure_minimal _ isClosed_closure
-    rintro k ⟨x, hx, rfl⟩
-    unfold f at hx
-    rw [Set.mem_preimage, SetLike.mem_coe, mem_adicCompletionIntegers,
-        adicCompletion.valued_ofCompletion_apply, Valued.valuedCompletion_apply] at hx
-    rw [mem_closure_iff_nhds_zero]
-    intro U hU
-    rw [Valued.mem_nhds] at hU
-    obtain ⟨γ, hγ⟩ := hU
-    let γ' := Units.mapEquiv (valueGroup₀_equiv_withZeroMulInt _).toMulEquiv γ
-    obtain ⟨a, ha⟩ := exists_adicValued_sub_lt_of_adicValued_le_one K v γ' hx
-    use algebraMap A K a
-    constructor
-    · use a
-      rfl
-    · apply hγ
-      simp only [sub_zero, Set.mem_ofPred_eq]
-      rwa [← (valueGroup₀_equiv_withZeroMulInt_strictMono _).lt_iff_lt,
-        valueGroup₀_equiv_withZeroMulInt_restrict_apply_of_surjective
-        (valuedAdicCompletion_surjective K v)]
+theorem exists_adicValued_sub_lt_of_adicCompletionInteger (x : O) (γ : ℤᵐ⁰ˣ) :
+    ∃ a : A, w ((algebraMap A K a : E) - x.val) < γ.val := by
+  obtain ⟨z, hz⟩ := exists_close_fraction K v x.val (min γ.val 1)
+    (lt_min (pos_iff_ne_zero.mpr γ.ne_zero) zero_lt_one)
+  have hint : v.valuation K z ≤ 1 := by
+    rw [← value_image K v z]
+    have h := ((w).map_add (algebraMap K E z - x.val) x.val).trans
+      (max_le (hz.le.trans (min_le_right _ _)) x.property)
+    rwa [sub_add_cancel] at h
+  obtain ⟨a, ha⟩ := v.exists_valuation_sub_lt_of_integer hint γ
+  have hdiff : w ((algebraMap A K a : E) - algebraMap K E z) < γ.val := by
+    change w (algebraMap A E a - algebraMap K E z) < γ.val
+    rw [IsScalarTower.algebraMap_apply A K E, ← map_sub, value_image]
+    exact ha
+  refine ⟨a, ?_⟩
+  rw [← sub_add_sub_cancel _ (algebraMap K E z) _]
+  exact (w).map_add_lt hdiff (lt_of_lt_of_le hz (min_le_left _ _))
 
-theorem denseRange_of_integerAlgebraMap :
-    DenseRange (algebraMap A (v.adicCompletionIntegers K)) := by
-  rw [denseRange_iff_closure_range, Set.eq_univ_iff_forall]
+lemma exists_adicValued_sub_lt_of_adicValued_le_one {x : WithVal (v.valuation K)}
+    (γ : ℤᵐ⁰ˣ) (hx : Valued.v x ≤ 1) :
+    ∃ a : A, w ((algebraMap A K a : E) - (x : E)) < γ.val := by
+  have h : (x : E) ∈ v.adicCompletionIntegers K := by
+    rw [mem_adicCompletionIntegers, adicCompletion.valued_ofCompletion_apply,
+      Valued.valuedCompletion_apply]
+    exact hx
+  exact exists_adicValued_sub_lt_of_adicCompletionInteger K v ⟨x, h⟩ γ
+
+theorem denseRange_of_integerAlgebraMap : DenseRange (algebraMap A O) := by
   intro x
-  rw [closure_subtype]
-  suffices h : Subtype.val ''
-      Set.range ((algebraMap A ↥(adicCompletionIntegers K v))) =
-      (algebraMap A (v.adicCompletion K)).range by
-    rw [h, closureAlgebraMapIntegers_eq_integers K v]
-    exact Subtype.coe_prop x
-  simp only [RingHom.coe_range, ← Set.range_comp']
-  rfl
+  apply mem_closure_iff_nhds.mpr
+  intro U hU
+  obtain ⟨T, hT, hsub⟩ := (mem_nhds_subtype _ _ _).mp hU
+  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.mp hT
+  obtain ⟨t, ht⟩ := MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective
+    (.ofClass w) γ.val
+  have ht' : w t ≠ 0 :=
+    (w).restrict_eq_zero_iff.not.mp (fun h ↦ γ.ne_zero (ht.symm.trans h))
+  obtain ⟨a, ha⟩ := exists_adicValued_sub_lt_of_adicCompletionInteger K v x
+    (Units.mk0 (w t) ht')
+  refine ⟨algebraMap A O a, hsub (hγ ?_), ⟨a, rfl⟩⟩
+  change (w).restrict ((algebraMap A K a : E) - x.val) < γ.val
+  rw [← ht]
+  exact (w).restrict_lt_iff.mpr ha
 
-open Valuation.IsRankOneDiscrete in
-theorem exists_adicValued_sub_lt_of_adicCompletionInteger
-    (x : v.adicCompletionIntegers K) (γ : ℤᵐ⁰ˣ) :
-    ∃a, Valued.v ((algebraMap A K a) - (x : v.adicCompletion K)) < γ.val := by
-  have h := closureAlgebraMapIntegers_eq_integers K v
-  rw [Set.ext_iff] at h
-  specialize h x
-  simp_rw [RingHom.coe_range, Subtype.coe_prop, iff_true, mem_closure_iff_nhds] at h
-  specialize h { y | Valued.v (y  - (x : v.adicCompletion K)) < γ.val }
-  have hn : {y | Valued.v (y - (x : v.adicCompletion K)) < γ.val} ∈ nhds x.val := by
-    rw [Valued.mem_nhds]
-    use (Units.mapEquiv (valueGroup₀_equiv_withZeroMulInt vK).toMulEquiv).symm γ
-    have hsurj := (valuedAdicCompletion_surjective K v)
-    intro y hy
-    have hy' := (valueGroup₀_equiv_withZeroMulInt_strictMono vK) hy
-    rw [valueGroup₀_equiv_withZeroMulInt_restrict_apply_of_surjective hsurj] at hy'
-    refine lt_of_lt_of_eq hy' ?_
-    exact MulEquiv.apply_symm_apply (valueGroup₀_equiv_withZeroMulInt vK).toMulEquiv _
-  obtain ⟨z, ⟨hz, a, ha⟩⟩ := h hn
-  use a
-  rw [algebraMap_adicCompletion, Function.comp_apply] at ha
-  rwa [ha]
+theorem closureAlgebraMapIntegers_eq_integers :
+    closure (algebraMap A E).range = SetLike.coe O := by
+  apply Set.Subset.antisymm
+  · exact closure_minimal (by
+      rintro _ ⟨a, rfl⟩
+      exact (algebraMap A O a).property) (Valued.isClosed_valuationSubring _)
+  · intro x hx
+    have h := denseRange_of_integerAlgebraMap K v ⟨x, hx⟩
+    rw [closure_subtype, ← Set.range_comp'] at h
+    exact h
 
-/-- The maximal ideal of the integral valuation subring of the adic completion. -/
-noncomputable abbrev completionIdeal : Ideal (v.adicCompletionIntegers K) :=
-  IsLocalRing.maximalIdeal (adicCompletionIntegers K v)
+/-- The prime of the completion corresponding to the chosen place. -/
+noncomputable abbrev completionIdeal : Ideal O := maximalIdeal O
 
-lemma mem_completionIdeal_iff (x : v.adicCompletionIntegers K) :
-    x ∈ completionIdeal K v ↔ Valued.v x.val < 1 :=
-  Valuation.mem_maximalIdeal_iff _ _
+lemma mem_completionIdeal_iff (x : O) : x ∈ completionIdeal K v ↔ w x.val < 1 :=
+  Valuation.mem_maximalIdeal_iff E w
 
 lemma algebraMap_completionIntegers (x : A) :
-    (algebraMap A (v.adicCompletionIntegers K) x) = (algebraMap A (v.adicCompletion K) x) :=
-  rfl
+    (algebraMap A O x : E) = algebraMap A E x := rfl
 
-instance : (v.completionIdeal K).LiesOver v.asIdeal := ⟨by
-    rw [Ideal.under_def]
-    ext x
-    simp only [Ideal.mem_comap, mem_completionIdeal_iff, algebraMap_completionIntegers,
-      valuedAdicCompletion_eq_valuation, valuation_lt_one_iff_mem]⟩
+private theorem reduction_value (a : A) : w (algebraMap A O a : E) = v.intValuation a := by
+  rw [algebraMap_completionIntegers, IsScalarTower.algebraMap_apply A K E,
+    value_image, valuation_of_algebraMap]
 
-open IsLocalRing in
-/-- The residue-field map induced by the inclusion into the completed integral subring. -/
+instance : (v.completionIdeal K).LiesOver v.asIdeal := by
+  constructor
+  ext a
+  change a ∈ v.asIdeal ↔ algebraMap A O a ∈ completionIdeal K v
+  rw [mem_completionIdeal_iff, reduction_value, ← v.valuation_of_algebraMap (K := K),
+    valuation_lt_one_iff_mem]
+
+/-- Reduction of a global integer at the chosen place. -/
 noncomputable def ResidueFieldToCompletionResidueField :
-    A ⧸ v.asIdeal →+* ResidueField (v.adicCompletionIntegers K) :=
-  Ideal.quotientMap _ (algebraMap _ _) <| le_of_eq Ideal.LiesOver.over
+    A ⧸ v.asIdeal →+* ResidueField O :=
+  algebraMap (A ⧸ v.asIdeal) (O ⧸ completionIdeal K v)
 
-open IsLocalRing in
-/-- The original residue field identified with the residue field of the completion. -/
+/-- The image of every residue class has a global representative by approximation at radius one. -/
 noncomputable def ResidueFieldEquivCompletionResidueField :
-    A ⧸ v.asIdeal ≃+* ResidueField (v.adicCompletionIntegers K) := by
-  apply RingEquiv.ofBijective (ResidueFieldToCompletionResidueField K v)
-    ⟨Ideal.quotientMap_injective' <| ge_of_eq Ideal.LiesOver.over, ?_⟩
-  intro z
-  obtain ⟨x, hx⟩ :=
-    Submodule.Quotient.mk_surjective (p := maximalIdeal ↥(adicCompletionIntegers K v)) z
-  rw [← hx, Ideal.Quotient.mk_eq_mk]
-  suffices ∃ a : A, (ResidueFieldToCompletionResidueField K v) a = Ideal.Quotient.mk _ x by
-    obtain ⟨a, ha⟩ := this
-    refine ⟨a, ha⟩
-  change ∃ a, Ideal.Quotient.mk (maximalIdeal (v.adicCompletionIntegers K)) _ = _
-  simp_rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, mem_maximalIdeal, mem_nonunits_iff]
-  obtain ⟨a, ha⟩ := exists_adicValued_sub_lt_of_adicCompletionInteger K v x 1
-  refine ⟨a, Valuation.Integer.not_isUnit_iff_valuation_lt_one.mpr ?_⟩
-  exact ha
+    A ⧸ v.asIdeal ≃+* ResidueField O := by
+  refine RingEquiv.ofBijective (ResidueFieldToCompletionResidueField K v) ?_
+  constructor
+  · have h := Ideal.over_def (completionIdeal K v) v.asIdeal
+    exact Ideal.quotientMap_injective' (f := algebraMap A O) (I := completionIdeal K v)
+      (J := v.asIdeal) (H := h.le) h.ge
+  · intro y
+    obtain ⟨z, rfl⟩ := residue_surjective y
+    obtain ⟨a, ha⟩ := exists_adicValued_sub_lt_of_adicCompletionInteger K v z 1
+    refine ⟨Ideal.Quotient.mk v.asIdeal a, ?_⟩
+    change Ideal.Quotient.mk (completionIdeal K v) (algebraMap A O a) =
+      Ideal.Quotient.mk (completionIdeal K v) z
+    exact (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr ((mem_completionIdeal_iff K v _).mpr ha)
 
-attribute [local instance 9999] Algebra.toModule in
-theorem inertiaDeg_asIdeal_completionIdeal :
-    (v.completionIdeal K).inertiaDeg A = 1 := by
+theorem inertiaDeg_asIdeal_completionIdeal : (completionIdeal K v).inertiaDeg A = 1 := by
   rw [Ideal.inertiaDeg_eq_of_isMaximal v.asIdeal]
-  have hbij : Function.Bijective
-      (algebraMap (A ⧸ v.asIdeal)
-        ((adicCompletionIntegers K v) ⧸ completionIdeal K v)) := by
-    change Function.Bijective (ResidueFieldToCompletionResidueField K v)
-    exact (ResidueFieldEquivCompletionResidueField K v).bijective
-  let f : (A ⧸ v.asIdeal) ≃ₗ[A ⧸ v.asIdeal]
-      ((adicCompletionIntegers K v) ⧸ completionIdeal K v) :=
-    (AlgEquiv.ofBijective
-      (Algebra.ofId (A ⧸ v.asIdeal)
-        ((adicCompletionIntegers K v) ⧸ completionIdeal K v)) hbij).toLinearEquiv
-  rw [← LinearEquiv.finrank_eq f]
-  exact Module.finrank_self _
+  let e := AlgEquiv.ofBijective (Algebra.ofId (A ⧸ v.asIdeal) (O ⧸ completionIdeal K v))
+    (ResidueFieldEquivCompletionResidueField K v).bijective
+  exact e.toLinearEquiv.finrank_eq.symm.trans (Module.finrank_self _)
 
+/-- Choose a single global representative by the product of the reductions
+modulo the indicated prime powers. -/
 theorem exists_forall_adicValued_sub_lt {ι : Type*} (s : Finset ι)
-    (e : ι → (WithZero (Multiplicative ℤ))ˣ) (valuation : ι → HeightOneSpectrum A)
+    (e : ι → ℤᵐ⁰ˣ) (valuation : ι → HeightOneSpectrum A)
     (injective : Function.Injective valuation)
     (x : (i : ι) → (valuation i).adicCompletionIntegers K) :
-    ∃ a, ∀ i ∈ s, Valued.v ((algebraMap A K a) - (x i).val) < (e i).val := by
-  choose f hf using fun (i : s) =>
-    exists_adicValued_sub_lt_of_adicCompletionInteger K (valuation i) (x i) (e i)
-  have hexists_e' : ∀ (i : ι), ∃ (e' : ℕ), (Multiplicative.ofAdd (-(e' : ℤ))) < (e i).val := by
-    intro i
-    apply exists_ofAdd_natCast_lt (e i).ne_zero
-  choose e' he' using hexists_e'
-  have hinj : ∀ i ∈ s, ∀ j ∈ s, i ≠ j →
-      (fun i ↦ (valuation i).asIdeal) i ≠ (fun i ↦ (valuation i).asIdeal) j := by
-    intro _ _ _ _
-    exact mt <| fun hij ↦ injective (HeightOneSpectrum.ext hij)
-  obtain ⟨a, ha⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal (s := s)
-    (fun i => (valuation i).asIdeal) e' (fun i hi => (valuation i).prime) hinj f
-  use a
-  intro i hi
-  specialize ha i hi
-  specialize hf ⟨i, hi⟩
-  rw [← intValuation_le_pow_iff_mem, ← valuation_of_algebraMap (K := K),
-    ← valuedAdicCompletion_eq_valuation, algebraMap.coe_sub] at ha
-  refine lt_of_le_of_lt ?_ (Valuation.map_add_lt _ (ha.trans_lt (he' i)) hf)
-  apply le_of_eq
-  congr
-  rw [add_sub, sub_eq_sub_iff_add_eq_add, add_right_cancel_iff,
-    add_comm_sub, add_sub, eq_sub_iff_add_eq]
-  rfl
-
-lemma adicCompletion.eq_mul_nonZeroDivisor_inv_adicCompletionIntegers (v : HeightOneSpectrum A)
-    (x : v.adicCompletion K) :
-    ∃a ∈ nonZeroDivisors A, ∃b ∈ v.adicCompletionIntegers K, x = (algebraMap A K a)⁻¹ • b := by
-  obtain ⟨a, hz, ha⟩ :=
-    adicCompletion.mul_nonZeroDivisor_mem_adicCompletionIntegers v x
-  use a, hz, (algebraMap A K a) • x
-  constructor
-  · rwa [Algebra.smul_def, ← IsScalarTower.algebraMap_apply, mul_comm]
-  · rw [smul_smul, inv_mul_cancel₀, one_smul]
-    exact IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors K (fun _ ↦ id) hz
-
-lemma adicCompletion.eq_mul_pi_adicCompletionIntegers {ι : Type*} [Finite ι]
-    (valuation : ι → HeightOneSpectrum A) (x : (i : ι) → (valuation i).adicCompletion K) :
-      ∃k : K, ∃y ∈ Set.pi Set.univ (fun (i : ι) ↦ ((valuation i).adicCompletionIntegers K).carrier),
-      x = k • y := by
+    ∃ a : A, ∀ i ∈ s, Valued.v ((algebraMap A K a) - (x i).val) < (e i).val := by
   classical
-  let := Fintype.ofFinite ι
-  choose f hf using fun (i : ι) =>
-    eq_mul_nonZeroDivisor_inv_adicCompletionIntegers K (valuation i) (x i)
-  use (algebraMap A K (∏ i : ι, f i))⁻¹, (algebraMap A K (∏ i : ι, f i)) • x
-  have hz : ∀ (i : ι), (algebraMap A K) (f i) ≠ 0 := fun i =>
-    IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors K (fun _ ↦ id) (hf i).left
-  constructor
-  · rintro i -
-    obtain ⟨b, hb, hx⟩ := (hf i).right
-    beta_reduce
-    rw [Pi.smul_apply, algebraMap_smul, Subsemiring.coe_carrier_toSubmonoid,
-        Subring.coe_toSubsemiring, SetLike.mem_coe, ValuationSubring.mem_toSubring, hx,
-        ← Finset.prod_erase_mul _ f (Finset.mem_univ i), mul_smul,
-        ← IsScalarTower.smul_assoc (f i), Algebra.smul_def (f i), mul_inv_cancel₀ (hz i), one_smul,
-        Algebra.smul_def]
-    apply mul_mem (coe_mem_adicCompletionIntegers _ _) hb
-  · rw [smul_smul, inv_mul_cancel₀, one_smul]
-    simp [Finset.prod_ne_zero_iff, hz]
+  choose n hn using fun i : s ↦ WithZero.exists_exp_neg_natCast_lt (e i).ne_zero
+  choose b hb using fun i : s ↦
+    exists_adicValued_sub_lt_of_adicCompletionInteger K (valuation i) (x i) (e i)
+  let P (i : s) := (valuation i).asIdeal ^ n i
+  have cop : Pairwise (fun i j ↦ IsCoprime (P i) (P j)) := by
+    intro i j hij
+    refine IsCoprime.pow (Ideal.isCoprime_of_isMaximal ?_)
+    exact fun h ↦ hij (Subtype.ext (injective (HeightOneSpectrum.ext h)))
+  obtain ⟨q, hq⟩ := (Ideal.quotientInfRingEquivPiQuotient P cop).surjective
+    (fun i ↦ Ideal.Quotient.mk (P i) (b i))
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [Ideal.quotientInfRingEquivPiQuotient_mk_eq] at hq
+  refine ⟨a, ?_⟩
+  intro i hi
+  let j : s := ⟨i, hi⟩
+  have hdiff : a - b j ∈ P j := (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp (congrFun hq j)
+  have hsmall := ((valuation i).intValuation_le_pow_iff_mem (a - b j) (n j)).mpr hdiff
+  rw [← reduction_value K (valuation i), algebraMap_completionIntegers, map_sub] at hsmall
+  change Valued.v (algebraMap A ((valuation i).adicCompletion K) a - (x i).val) < (e i).val
+  rw [← sub_add_sub_cancel _ (algebraMap A ((valuation i).adicCompletion K) (b j)) _]
+  exact Valuation.map_add_lt _ (hsmall.trans_lt (hn j)) (hb j)
 
 namespace adicCompletion
 
-open scoped algebraMap in
-theorem exists_uniformizer (v : HeightOneSpectrum A) :
-    ∃ π : v.adicCompletionIntegers K, Valued.v π.1 = Multiplicative.ofAdd (- 1 : ℤ) := by
-  obtain ⟨π, hπ⟩ := v.intValuation_exists_uniformizer
-  use π
-  rw [← WithZero.exp, ← hπ, ← ValuationSubring.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
-    v.valuedAdicCompletion_eq_valuation, v.valuation_of_algebraMap]
+/-- First clear one denominator in the global ring. -/
+private lemma clear_denominator (y : E) :
+    ∃ d ∈ nonZeroDivisors A, algebraMap A K d • y ∈ v.adicCompletionIntegers K := by
+  obtain ⟨d, hd, hdy⟩ := mul_nonZeroDivisor_mem_adicCompletionIntegers v y
+  refine ⟨d, hd, ?_⟩
+  rw [Algebra.smul_def, ← IsScalarTower.algebraMap_apply, mul_comm]
+  exact hdy
 
-variable {K} in
-theorem uniformizer_ne_zero {v : HeightOneSpectrum A}
-    {π : v.adicCompletionIntegers K} (hπ : Valued.v π.1 = Multiplicative.ofAdd (-1 : ℤ)) :
-    π ≠ 0 := by
-  contrapose! hπ
-  simp [hπ]
+lemma eq_mul_nonZeroDivisor_inv_adicCompletionIntegers (v : HeightOneSpectrum A)
+    (x : v.adicCompletion K) :
+    ∃ a ∈ nonZeroDivisors A, ∃ b ∈ v.adicCompletionIntegers K,
+      x = (algebraMap A K a)⁻¹ • b := by
+  obtain ⟨d, hd, h⟩ := clear_denominator K v x
+  have nz : algebraMap A K d ≠ 0 :=
+    IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors K (fun _ ↦ id) hd
+  exact ⟨d, hd, _, h, (inv_smul_smul₀ nz x).symm⟩
 
-variable {K} in
-open scoped Multiplicative in
-theorem uniformizer_not_isUnit {π : v.adicCompletionIntegers K}
-    (hπ : Valued.v π.1 = Multiplicative.ofAdd (-1 : ℤ)) :
-    ¬IsUnit (π : v.adicCompletionIntegers K) := by
-  intro hunit
-  have hval : Valued.v π.val = 1 :=
-    ((Valuation.valuationSubring.integers
-      (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)).isUnit_iff_valuation_eq_one).mp hunit
-  rw [hπ] at hval
-  have hlt : (WithZero.coe (Multiplicative.ofAdd (-1 : ℤ)) : ℤᵐ⁰) < 1 := by
-    rw [← WithZero.coe_one, ← ofAdd_zero, WithZero.coe_lt_coe, Multiplicative.ofAdd_lt]
-    omega
-  exact (ne_of_lt hlt) hval
+lemma eq_mul_pi_adicCompletionIntegers {ι : Type*} [Finite ι]
+    (p : ι → HeightOneSpectrum A) (x : (i : ι) → (p i).adicCompletion K) :
+    ∃ k : K, ∃ y ∈ Set.pi Set.univ (fun i ↦ ((p i).adicCompletionIntegers K).carrier),
+      x = k • y := by
+  classical
+  let := Fintype.ofFinite ι
+  choose d hd h using fun i ↦ clear_denominator K (p i) (x i)
+  let D := ∏ i, d i
+  have hD : D ∈ nonZeroDivisors A := prod_mem fun i _ ↦ hd i
+  have nz : algebraMap A K D ≠ 0 :=
+    IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors K (fun _ ↦ id) hD
+  refine ⟨(algebraMap A K D)⁻¹, algebraMap A K D • x, ?_, (inv_smul_smul₀ nz x).symm⟩
+  intro i _
+  obtain ⟨c, hc⟩ := (show d i ∣ D from Finset.dvd_prod_of_mem d (Finset.mem_univ i))
+  change algebraMap A K D • x i ∈ (p i).adicCompletionIntegers K
+  rw [hc, mul_comm, map_mul, mul_smul, Algebra.smul_def (algebraMap A K c),
+    ← IsScalarTower.algebraMap_apply]
+  exact mul_mem (algebraMap A ((p i).adicCompletionIntegers K) c).property (h i)
 
-theorem eq_pow_uniformizer_mul_unit {x : v.adicCompletionIntegers K} (hx : x ≠ 0)
-    {π : v.adicCompletionIntegers K} (hπ : Valued.v π.1 = Multiplicative.ofAdd (-1 : ℤ)) :
-    ∃ (n : ℕ) (u : (v.adicCompletionIntegers K)ˣ), x = π ^ n * u := by
-  have hx' : Valued.v x.1 ≠ 0 :=
-    (Valuation.ne_zero_iff _).2 (fun h => hx (Subtype.ext h))
-  let m := - Multiplicative.toAdd (WithZero.unzero hx')
-  have hm₀ : 0 ≤ m := by
-    simp_rw [m, Right.nonneg_neg_iff, ← toAdd_one, Multiplicative.toAdd_le]
-    rw [← WithZero.coe_le_coe]; exact (WithZero.coe_unzero _).symm ▸ x.2
-  have hpow : Valued.v (π ^ (-m) * x.val) = 1 := by
-    rw [Valued.v.map_mul, map_zpow₀, hπ, ofAdd_neg, WithZero.coe_inv,
-      inv_zpow', neg_neg, ← WithZero.coe_zpow, ← Int.ofAdd_mul, one_mul, ofAdd_neg, ofAdd_toAdd,
-      WithZero.coe_inv, WithZero.coe_unzero, inv_mul_cancel₀ hx']
-  let a : v.adicCompletionIntegers K := ⟨π ^ (-m) * x.val, le_of_eq hpow⟩
-  let hu : IsUnit a :=
-    ((Valuation.valuationSubring.integers
-      (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)).isUnit_iff_valuation_eq_one).mpr hpow
-  refine ⟨m.toNat, hu.unit, Subtype.ext ?_⟩
-  change x.val = π.val ^ m.toNat * ((hu.unit : v.adicCompletionIntegers K) : v.adicCompletion K)
-  rw [hu.unit_spec]
-  change x.val = π.val ^ m.toNat * (π.val ^ (-m) * x.val)
-  rw [← zpow_natCast, m.toNat_of_nonneg hm₀]
-  have hπ0 : (π.val : v.adicCompletion K) ≠ 0 := by
-    intro h
-    exact uniformizer_ne_zero hπ (Subtype.ext h)
-  rw [← mul_assoc, ← zpow_add₀ hπ0, add_neg_cancel, zpow_zero, one_mul]
-
-open scoped algebraMap in
-theorem maximalIdeal_eq_span_uniformizer {π : v.adicCompletionIntegers K}
-    (hπ : Valued.v π.1 = Multiplicative.ofAdd (-1 : ℤ)) :
-    IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) =
-      Ideal.span {(π : v.adicCompletionIntegers K)} := by
-  refine (IsLocalRing.maximalIdeal.isMaximal _).eq_of_le
-    (Ideal.span_singleton_ne_top (uniformizer_not_isUnit v hπ)) (fun x hx => ?_)
-  by_cases hx₀ : x = 0
-  · simp only [hx₀, Ideal.zero_mem]
-  · obtain ⟨n, ⟨u, hu⟩⟩ := eq_pow_uniformizer_mul_unit K v hx₀ hπ
-    have hn : ¬(IsUnit x) := fun h =>
-      (IsLocalRing.maximalIdeal.isMaximal _).ne_top (Ideal.eq_top_of_isUnit_mem _ hx h)
-    replace hn : n ≠ 0 := fun h => by {rw [hu, h, pow_zero, one_mul] at hn; exact hn u.isUnit}
-    simpa [Ideal.mem_span_singleton, hu, IsUnit.dvd_mul_right, Units.isUnit] using dvd_pow_self π hn
-
-instance : Ring.DimensionLEOne (v.adicCompletionIntegers K) where
-  maximalOfPrime {𝔭} h𝔭_ne_bot h𝔭_prime := by
-    let ⟨x, hx⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h𝔭_ne_bot
-    let ⟨π, hπ⟩ := exists_uniformizer K v
-    obtain ⟨n, ⟨u, rfl⟩⟩ := eq_pow_uniformizer_mul_unit K v hx.2 hπ
-    simp only [Units.isUnit, Ideal.mul_unit_mem_iff_mem, ne_eq, mul_eq_zero, pow_eq_zero_iff',
-      Units.ne_zero, or_false, not_and, Decidable.not_not] at hx
-    by_cases hn : n = 0
-    · simp only [hn, pow_zero, ← 𝔭.eq_top_iff_one, implies_true, and_true] at hx
-      exact h𝔭_prime.ne_top hx |>.elim
-    · rw [h𝔭_prime.pow_mem_iff_mem n (by omega), ← 𝔭.span_singleton_le_iff_mem,
-        ← maximalIdeal_eq_span_uniformizer K v hπ] at hx
-      exact IsLocalRing.maximalIdeal_le h𝔭_prime.ne_top hx.1
-
-open scoped algebraMap in
-instance : IsPrincipalIdealRing (v.adicCompletionIntegers K) := by
-  apply IsPrincipalIdealRing.of_prime
-  intro P hP
-  by_cases hP_bot : P = ⊥
-  · exact hP_bot ▸ bot_isPrincipal
-  · let ⟨π, hπ⟩ := exists_uniformizer K v
-    use π
-    rw [IsLocalRing.eq_maximalIdeal (hP.isMaximal hP_bot)]
-    exact maximalIdeal_eq_span_uniformizer K v hπ
-
-instance : IsDiscreteValuationRing (v.adicCompletionIntegers K) where
-  not_a_field' := by
-    let ⟨π, hπ⟩ := exists_uniformizer K v
-    rw [maximalIdeal_eq_span_uniformizer K v hπ]
-    intro h
-    simp only [Ideal.span_singleton_eq_bot] at h
-    exact uniformizer_ne_zero hπ h
+instance : IsDiscreteValuationRing O :=
+  Valuation.valuationSubring_isDiscreteValuationRing w
 
 open scoped Valued in
 instance : IsDiscreteValuationRing (𝒪[v.adicCompletion K]) :=
-  inferInstanceAs (IsDiscreteValuationRing (v.adicCompletionIntegers K))
+  inferInstanceAs (IsDiscreteValuationRing O)
 
-lemma mem_completionIdeal_pow {n : ℕ} (x : v.adicCompletionIntegers K) :
-    x ∈ (v.completionIdeal K) ^ n ↔ Valued.v x.val ≤ ↑(Multiplicative.ofAdd (-(n : ℤ))) := by
+private theorem uniformizer_of_value {π : O}
+    (hπ : w π.val = ↑(Multiplicative.ofAdd (-1 : ℤ))) :
+    (w).IsUniformizer π.val := by
+  rw [Valuation.IsUniformizer.iff,
+    Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
+      (valuedAdicCompletion_surjective K v)]
+  exact hπ
+
+theorem exists_uniformizer (v : HeightOneSpectrum A) :
+    ∃ π : v.adicCompletionIntegers K, Valued.v π.val = ↑(Multiplicative.ofAdd (-1 : ℤ)) := by
+  obtain ⟨a, ha⟩ := valuedAdicCompletion_surjective K v (WithZero.exp (-1 : ℤ))
+  have h : a ∈ v.adicCompletionIntegers K := by
+    rw [mem_adicCompletionIntegers, ha, ← WithZero.exp_zero, WithZero.exp_le_exp]
+    exact neg_nonpos.mpr zero_le_one
+  exact ⟨⟨a, h⟩, ha⟩
+
+variable {K} in
+theorem uniformizer_ne_zero {v : HeightOneSpectrum A} {π : v.adicCompletionIntegers K}
+    (hπ : Valued.v π.val = ↑(Multiplicative.ofAdd (-1 : ℤ))) : π ≠ 0 :=
+  fun h ↦ (uniformizer_of_value K v hπ).ne_zero (congrArg Subtype.val h)
+
+variable {K} in
+theorem uniformizer_not_isUnit {π : O} (hπ : w π.val = ↑(Multiplicative.ofAdd (-1 : ℤ))) :
+    ¬ IsUnit π :=
+  (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mpr
+    (uniformizer_of_value K v hπ).is_generator |>.not_isUnit
+
+theorem maximalIdeal_eq_span_uniformizer {π : O}
+    (hπ : w π.val = ↑(Multiplicative.ofAdd (-1 : ℤ))) :
+    maximalIdeal O = Ideal.span {π} :=
+  (uniformizer_of_value K v hπ).is_generator
+
+theorem eq_pow_uniformizer_mul_unit {x : O} (hx : x ≠ 0)
+    {π : O} (hπ : w π.val = ↑(Multiplicative.ofAdd (-1 : ℤ))) :
+    ∃ (n : ℕ) (u : Oˣ), x = π ^ n * u := by
+  have irr := (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mpr
+    (maximalIdeal_eq_span_uniformizer K v hπ)
+  obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hx irr
+  exact ⟨n, u, hu.trans (mul_comm _ _)⟩
+
+lemma mem_completionIdeal_pow {n : ℕ} (x : O) :
+    x ∈ (v.completionIdeal K) ^ n ↔ w x.val ≤ ↑(Multiplicative.ofAdd (-(n : ℤ))) := by
   obtain ⟨π, hπ⟩ := exists_uniformizer K v
-  unfold completionIdeal
-  rw [maximalIdeal_eq_span_uniformizer K v hπ, Ideal.span_singleton_pow, Ideal.mem_span_singleton']
-  have hvalπ_pow : (Valued.v π.val) ^ n = (Multiplicative.ofAdd (-n : ℤ)) := by
-    rw [hπ]
-    norm_num
-    norm_cast
-    rw [← ofAdd_nsmul, Nat.smul_one_eq_cast]
-  constructor
-  · rintro ⟨a, rfl⟩
-    simp only [MulMemClass.coe_mul, SubmonoidClass.coe_pow, map_mul, map_pow, ofAdd_neg,
-      WithZero.coe_inv]
-    apply mul_le_of_le_one_of_le a.prop <| le_of_eq hvalπ_pow
-  · intro hx
-    set a := x.val / (π ^ n) with ha'
-    have ha : Valued.v a ≤ 1 := by
-      rwa [ha', Valuation.map_div, Valuation.map_pow, hvalπ_pow,
-        div_le_one₀ (WithZero.zero_lt_coe _)]
-    use ⟨a, ha⟩
-    apply Subtype.val_injective
-    simp only [MulMemClass.coe_mul, SubmonoidClass.coe_pow, ha']
-    rw [div_mul_eq_mul_div₀, mul_div_cancel_right₀]
-    apply pow_ne_zero n
-    norm_cast
-    exact uniformizer_ne_zero hπ
+  have hpow : w ((π ^ n : O) : E) = WithZero.exp (-(n : ℤ)) := by
+    change w (π.val ^ n) = _
+    rw [map_pow, hπ]
+    change WithZero.exp (-1 : ℤ) ^ n = _
+    rw [← WithZero.exp_nsmul, nsmul_eq_mul, mul_neg, mul_one]
+  open ValuationTheory.DiscreteValuationField in
+  have h := Valuation.mem_maximalIdeal_pow_iff_valuation_le_uniformizer_pow
+    w (x := x) (pi := π) (uniformizer_of_value K v hπ) n
+  erw [hpow] at h
+  exact h
 
 end adicCompletion
 
-lemma mem_completionIdeal_iff' (x : v.adicCompletionIntegers K) :
-    x ∈ v.completionIdeal K ↔ Valued.v x.val ≤ ↑(Multiplicative.ofAdd (-(1 : ℤ))) := by
-  rw [← Submodule.pow_one (v.completionIdeal K), adicCompletion.mem_completionIdeal_pow,
-    Int.natCast_one]
+lemma mem_completionIdeal_iff' (x : O) :
+    x ∈ completionIdeal K v ↔ w x.val ≤ ↑(Multiplicative.ofAdd (-(1 : ℤ))) := by
+  simpa only [pow_one, Nat.cast_one] using adicCompletion.mem_completionIdeal_pow K v (n := 1) x
 
-lemma completionIdeal_ne_bot : completionIdeal K v ≠ ⊥ := IsDiscreteValuationRing.not_a_field _
+lemma completionIdeal_ne_bot : completionIdeal K v ≠ ⊥ :=
+  IsDiscreteValuationRing.not_a_field O
 
 end IsDedekindDomain.HeightOneSpectrum
-
-end

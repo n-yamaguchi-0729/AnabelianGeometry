@@ -103,13 +103,4 @@ def scalarFrameSheafCoordinatesIso :
     (Functor.isoWhiskerRight (scalarFrameCoordinatesIso q e₀)
       CategoryTheory.uliftFunctor.{u + 1, u})
 
-/-- The transition between two local coordinate systems is the actual frame ratio. -/
-theorem scalarFrameCoordinates_change (e₁ : M ≅ 𝟙_ Y.Modules)
-    (T : Over S) (x : (scalarFramePresheaf q M).obj (op T)) :
-    scalarFrameCoordinates q e₁ T x =
-      QuotientGroup.mk (frameRatio (referenceFrame e₁ ((Over.pullback q).obj T))
-        (referenceFrame e₀ ((Over.pullback q).obj T))) *
-          scalarFrameCoordinates q e₀ T x :=
-  scalarFrameClassesEquiv_change _ _ _ x
-
 end AlgebraicGeometry.GeneralizedJacobian.ScalarFrames

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.SchemeTheory.Descent.FgSubalgebraHomPullback
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.FieldTheory.Galois.GaloisClosure
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-! # Spreading split boundary points over an arithmetic coefficient ring -/
 
@@ -16,7 +17,6 @@ public section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite
 open AlgebraicGeometry.SubalgebraStages
-open AlgebraicCurves.Geometry.Schemes.Proofs.SubalgebraStages_nonempty_isLimit_cone.LimBC
 
 namespace AnabelianGeometry.WeightFiltration
 
@@ -37,8 +37,8 @@ theorem exists_fg_subalgebra_boundaryPoints
   let base : J := ⟨T₀, hT₀, le_rfl⟩
   let : Nonempty J := ⟨base⟩
   let : IsDirected J (· ≤ ·) := ⟨fun a b =>
-    ⟨⟨a.1 ⊔ b.1, a.2.1.sup b.2.1, a.2.2.trans le_sup_left⟩,
-      (le_sup_left : a.1 ≤ a.1 ⊔ b.1), (le_sup_right : b.1 ≤ a.1 ⊔ b.1)⟩⟩
+    ⟨⟨a.val ⊔ b.val, a.property.1.sup b.property.1, a.property.2.trans le_sup_left⟩,
+      (le_sup_left : a.val ≤ a.val ⊔ b.val), (le_sup_right : b.val ≤ a.val ⊔ b.val)⟩⟩
   let S : J →o Subalgebra R K := ⟨Subtype.val, fun _ _ h => h⟩
   have hS (x : K) : ∃ j, x ∈ S j := by
     let T := T₀ ⊔ Algebra.adjoin R ({x} : Set K)
@@ -47,8 +47,8 @@ theorem exists_fg_subalgebra_boundaryPoints
     exact ⟨⟨T, hT₀.sup hf, le_sup_left⟩,
       (show Algebra.adjoin R ({x} : Set K) ≤ T from le_sup_right)
         (Algebra.subset_adjoin (Set.mem_singleton x))⟩
-  obtain ⟨hc⟩ := nonempty_isLimit_specCone S hS
-  have hbase (j : J) : base ≤ j := j.2.2
+  let hc := SubalgebraStages.spectrumLimit S hS
+  have hbase (j : J) : base ≤ j := j.property.2
   let t : specDiagram S ⟶ (Functor.const Jᵒᵖ).obj (Spec (.of T₀)) :=
     { app := fun j => specTrans S (hbase j.unop)
       naturality := fun {i j} a => by
@@ -56,6 +56,15 @@ theorem exists_fg_subalgebra_boundaryPoints
           specTrans S (hbase i.unop) ≫ 𝟙 (Spec (.of T₀))
         let m : Spec (.of (S i.unop)) ⟶ Spec (.of T₀) := specTrans S (hbase i.unop)
         exact (specTrans_comp S (hbase j.unop) a.unop.le).trans (Category.comp_id m).symm }
+  have : ∀ {i j : Jᵒᵖ} (f : i ⟶ j), IsAffineHom ((specDiagram S).map f) := by
+    intro i j f
+    change IsAffineHom (specTrans S f.unop.le)
+    unfold specTrans
+    infer_instance
+  have : ∀ i, CompactSpace ((specDiagram S).obj i) := fun i =>
+    inferInstanceAs (CompactSpace (Spec (.of (S i.unop))))
+  have : ∀ i, QuasiSeparatedSpace ((specDiagram S).obj i) := fun i =>
+    inferInstanceAs (QuasiSeparatedSpace (Spec (.of (S i.unop))))
   have hfactor (i : ι) := by
     refine Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
       (specDiagram S) t f (specCone S) hc (s i) ?_
@@ -66,7 +75,7 @@ theorem exists_fg_subalgebra_boundaryPoints
   let b : Finset ι := Finset.univ
   let T := T₀ ⊔ b.sup fun i => S (j i).unop
   have hT : T.FG := hT₀.sup (Finset.sup_induction Subalgebra.fg_bot
-    (fun _ ha _ hb => ha.sup hb) (fun i _ => (j i).unop.2.1))
+    (fun _ ha _ hb => ha.sup hb) (fun i _ => (j i).unop.property.1))
   let top : J := ⟨T, hT, le_sup_left⟩
   have hle (i : ι) : (j i).unop ≤ top :=
     (Finset.le_sup (f := fun k => S (j k).unop) (Finset.mem_univ i)).trans le_sup_right
@@ -170,11 +179,11 @@ theorem exists_nonzero_of_generically_distinct_boundarySections
   let P := {ij : ι × ι // ij.1 ≠ ij.2}
   let : Fintype P := Fintype.ofFinite P
   have hex (a : P) : ∃ d : R, d ≠ 0 ∧ ∀ x : PrimeSpectrum R,
-      s a.1.1 x = s a.1.2 x → d ∈ x.asIdeal := by
-    obtain ⟨I, hI⟩ := (PrimeSpectrum.isClosed_iff_zeroLocus_ideal _).mp (hclosed a.1.1 a.1.2)
+      s a.val.1 x = s a.val.2 x → d ∈ x.asIdeal := by
+    obtain ⟨I, hI⟩ := (PrimeSpectrum.isClosed_iff_zeroLocus_ideal _).mp (hclosed a.val.1 a.val.2)
     have hη : (⊥ : PrimeSpectrum R) ∉ PrimeSpectrum.zeroLocus (I : Set R) := by
       rw [← hI]
-      exact fun h => a.2 (hinj h)
+      exact fun h => a.property (hinj h)
     rw [PrimeSpectrum.mem_zeroLocus, PrimeSpectrum.asIdeal_bot, Set.not_subset] at hη
     obtain ⟨d, hd, hn⟩ := hη
     exact ⟨d, fun h => hn (h ▸ Ideal.zero_mem _), fun x hx =>
@@ -194,13 +203,7 @@ theorem range_section_of_baseChange
   have ho : IsPullback (s' ≫ c) b b (s ≫ f) := by
     rw [hs', hs]
     exact IsPullback.id_horiz b
-  have hp := ho.of_right h sq.flip
-  let e := hp.isoPullback
-  have he : e.hom ≫ pullback.fst a s = s' := hp.isoPullback_hom_fst
-  rw [← he]
-  change Set.range ((pullback.fst a s) ∘ e.hom) = a ⁻¹' Set.range s
-  rw [Set.range_comp, Set.range_eq_univ.mpr e.hom.surjective, Set.image_univ]
-  exact Scheme.Pullback.range_fst a s
+  exact Stacks.Hilbert.DoubledLine.range_fst_of_isPullback (ho.of_right h sq.flip)
 
 /-- Distinct labels after a base change imply distinct labels at the image
 of the base point. Section ranges give the same conclusion for non-rational

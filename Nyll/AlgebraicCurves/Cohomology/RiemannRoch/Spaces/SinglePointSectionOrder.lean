@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 
 /-!
 # Orders of sections after removal of one point
@@ -39,7 +39,7 @@ theorem ord_eq_neg_of_mem_lSpace_not_mem_sub_single
   apply hnot
   apply mem_lSpace_iff_ord.mpr
   refine Or.inr (fun Q => ?_)
-  rw [Finsupp.sub_apply]
+  rw [sub_apply]
   by_cases hQP : Q = P
   · subst Q
     rw [Finsupp.single_eq_same]
@@ -62,7 +62,7 @@ theorem mem_lSpace_sub_single_of_hasValue_zero
     exact h.resolve_left hf0
   apply mem_lSpace_iff_ord.mpr
   refine Or.inr (fun Q => ?_)
-  rw [Finsupp.sub_apply]
+  rw [sub_apply]
   by_cases hQP : Q = P
   · subst Q
     rw [hD, Finsupp.single_eq_same]

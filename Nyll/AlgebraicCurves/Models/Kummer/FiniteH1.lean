@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,10 +53,10 @@ theorem finiteH1_of_isUnit
     G.finite_geometricPoints_torsionLevel (Ω := K) hc hA d n hn.ne_zero
   let j : Pic0.torsion K F (n : ℕ) →
       ProCGroups.torsionLevel (G.AlgPoints hc K) n := fun x =>
-    ⟨e x.1, by
-      change (n : ℕ) • e x.1 = 0
-      have hx : (n : ℕ) • x.1 = 0 := by
-        simpa only [natCast_zsmul] using (Pic0.mem_torsion.mp x.2)
+    ⟨e x.val, by
+      change (n : ℕ) • e x.val = 0
+      have hx : (n : ℕ) • x.val = 0 := by
+        simpa only [natCast_zsmul] using (Pic0.mem_torsion.mp x.property)
       rw [← map_nsmul, hx, map_zero]⟩
   have hj : Function.Injective j := by
     intro x y h

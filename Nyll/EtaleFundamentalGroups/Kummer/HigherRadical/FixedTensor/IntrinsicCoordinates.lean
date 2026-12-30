@@ -32,39 +32,6 @@ open ValuationTheory.DiscreteValuationField.ValuedExtension
 
 universe uK uV uF uL uW
 
-/-- The ramification index of a finite extension of discrete valuation
-rings is positive. -/
-theorem ramificationIndex_pos_of_moduleFinite
-    {K : Type uK} {L : Type uL} [Field K] [Field L] [Algebra K L]
-    (base : DVF.{uK, uV} K) (target : DVF.{uL, uW} L)
-    [base.valuation.HasExtension target.valuation]
-    [Module.Finite base.valuationSubring target.valuationSubring] :
-    0 < ramificationIndex base target := by
-  let W := target.valuationSubring
-  apply Nat.pos_of_ne_zero
-  simpa [ramificationIndex] using
-    (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero
-      (maximalIdeal_map_integerMap_ne_bot base target)
-      (IsLocalRing.maximalIdeal.isMaximal W).isPrime
-      (maximalIdeal_map_integerMap_le base target))
-
-/-- A uniformizer in the valuation subring of a discrete valuation field is
-a prime element. -/
-theorem dvfUniformizer_prime
-    {K : Type uK} [Field K]
-    (base : DVF.{uK, uV} K)
-    (varpi : base.valuationSubring)
-    (hvarpi : base.valuation.IsUniformizer (varpi : K)) :
-    Prime varpi := by
-  let V := base.valuationSubring
-  have hvarpi_ne : varpi ≠ 0 := by
-    intro hzero
-    apply hvarpi.ne_zero
-    exact congrArg Subtype.val hzero
-  apply (Ideal.span_singleton_prime hvarpi_ne).mp
-  rw [← Valuation.IsUniformizer.is_generator hvarpi]
-  exact (IsLocalRing.maximalIdeal.isMaximal V).isPrime
-
 /-- The distinguished root in a fixed pure-radical tensor component keeps
 its defining `N`-th power equation after the chosen embedding into the
 right field's algebraic closure. -/
@@ -97,7 +64,7 @@ theorem fixedTensorComponentEmbeddedRoot_pow
     base.valuationSubring_isDiscreteValuationRing
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
   let : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpiPrime
+    pureRadicalFractionField_finiteDimensional hN varpi
   let : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m
   let : FiniteDimensional L P :=
@@ -154,7 +121,7 @@ theorem fixedTensorComponentEmbeddedRoot_lowerPow
     base.valuationSubring_isDiscreteValuationRing
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
   let : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpiPrime
+    pureRadicalFractionField_finiteDimensional hN varpi
   let : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m
   let : FiniteDimensional L P :=

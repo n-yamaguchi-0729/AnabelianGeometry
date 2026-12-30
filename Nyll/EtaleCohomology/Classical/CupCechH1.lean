@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,7 @@ theorem moduleCechCocycle_kernel_zero
   have : Epi (moduleCechSecondRelationMap X.smallEtaleTopology R hT f) :=
     moduleCechSecondRelationMap_epi X.smallEtaleTopology R hT f
   apply (cancel_epi (moduleCechSecondRelationMap X.smallEtaleTopology R hT f)).mp
-  rw [← Category.assoc, moduleCechSecondRelationMap_comp, hz, comp_zero]
+  rw [← Category.assoc, moduleCechSecondRelationMap, kernel.lift_ι, hz, comp_zero]
 
 /-- Descent of the actual edge cocycle through the proved original
 epimorphism onto the augmentation kernel. -/
@@ -95,45 +95,5 @@ def etaleCechH1Class
       (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) ≫ z = 0) :
     etaleCohomology X R F 1 :=
   etaleConstantModuleExtCohomologyEquiv X R F 1 (moduleCechH1Class X R hT f hf z hz)
-
-/-- Actual edge differences of a local lift represent the original
-extension class, with the original coefficient inclusion. -/
-theorem moduleCechH1Class_eq_extClass
-    (hf : Sieve.generate (Presieve.singleton f) ∈ X.smallEtaleTopology T)
-    {E : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)}
-    (i : F ⟶ E)
-    (p : E ⟶ (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
-    (hip : i ≫ p = 0) (hE : (ShortComplex.mk i p hip).ShortExact)
-    (b : (freeModuleSheafYoneda X.smallEtaleTopology R).obj V ⟶ E)
-    (hb : b ≫ p = moduleCechUnitAugmentation X.smallEtaleTopology R hT f)
-    (z : (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (cechEdgeFunctor (yoneda.map f) ⋙ ModuleCat.free R) ⟶ F)
-    (hz : (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
-      (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) ≫ z = 0)
-    (hzi : z ≫ i = (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
-      (freeModuleCechEdgeBoundaryNat R (yoneda.map f)) ≫ b) :
-    moduleCechH1Class X R hT f hf z hz = hE.extClass := by
-  let A := moduleCechAugmentationSequence X.smallEtaleTopology R hT f
-  let k := moduleCechCocycleDesc X R hT f z hz
-  have : Epi (moduleCechFirstRelationMap X.smallEtaleTopology R hT f) :=
-    moduleCechFirstRelationMap_epi X.smallEtaleTopology R hT f
-  have hk : k ≫ i = A.f ≫ b := by
-    apply (cancel_epi (moduleCechFirstRelationMap X.smallEtaleTopology R hT f)).mp
-    rw [← Category.assoc, moduleCechCocycleDesc_comp, hzi]
-    change _ = moduleCechFirstRelationMap X.smallEtaleTopology R hT f ≫
-      (kernel.ι (moduleCechUnitAugmentation X.smallEtaleTopology R hT f) ≫ b)
-    rw [← Category.assoc, moduleCechFirstRelationMap_comp]
-  let φ : A ⟶ ShortComplex.mk i p hip :=
-    { τ₁ := k
-      τ₂ := b
-      τ₃ := 𝟙 _
-      comm₁₂ := hk
-      comm₂₃ := hb.trans (Category.comp_id _).symm }
-  have hn : moduleCechH1Class X R hT f hf z hz =
-      (Ext.mk₀ (𝟙 ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj
-        (ModuleCat.of R R)))).comp hE.extClass (zero_add 1) :=
-    (moduleCechAugmentationSequence_shortExact X.smallEtaleTopology R hT f hf).extClass_naturality
-      hE φ
-  exact hn.trans (Ext.mk₀_id_comp hE.extClass)
 
 end EtaleCohomology

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -102,7 +102,7 @@ private theorem lTensor_mkQ_comp (C : Submodule K V) :
   simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.lTensor_tmul,
     Submodule.subtype_apply, mkQ_subtype_apply, TensorProduct.tmul_zero, LinearMap.zero_apply]
 
-private theorem tensor_mem_range_of_exact [Module.Flat R M] {U : Type*} [AddCommGroup U]
+theorem tensor_mem_range_of_exact [Module.Flat R M] {U : Type*} [AddCommGroup U]
     [Module R U] [Module.Flat R U] (B : Submodule R M) [Module.Flat R B] (f : M →ₗ[R] U)
     (he : Function.Exact B.subtype f) {z : M ⊗[R] M}
     (h₁ : f.rTensor M z = 0) (h₂ : f.lTensor M z = 0) :

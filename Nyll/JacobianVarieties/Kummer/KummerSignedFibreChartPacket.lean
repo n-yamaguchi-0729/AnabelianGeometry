@@ -35,7 +35,8 @@ theorem exists_nativeSignedFibreChart
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j) (n : ℕ+)
     (q : U ⟶ T) (c : U ⟶ Spec (.of R))
     {I J : T.IdealSheafData} (hI : I.IsInvertible) (hJ : J.IsInvertible)
-    {L : T.Modules} (hL : IsInvertible L) (β : L.tensorPow (n : ℕ) ≅ I.invModule ⊗ J.module)
+    {L : T.Modules} (hL : Scheme.Modules.IsInvertible L) (β : L.tensorPow
+      (n : ℕ) ≅ I.invModule ⊗ J.module)
     (avoidI : ∀ y : U, q y ∉ I.support) (avoidJ : ∀ y : U, q y ∉ J.support)
     (g : X ⟶ U) (z : M.C ⟶ T) (hz : g ≫ q = j ≫ z)
     (hI' : (I.comap z).IsInvertible) (hJ' : (J.comap z).IsInvertible)
@@ -54,7 +55,7 @@ theorem exists_nativeSignedFibreChart
         ((M.placeOfPoint x).ord (w.val : F) : ZMod (n : ℕ)) =
           (((M.cartierMultiplicity (J.comap z) hJ' x : ℤ) -
             (M.cartierMultiplicity (I.comap z) hI' x : ℤ)) : ZMod (n : ℕ))) ∧
-      let a := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+      let a := j.denseFieldMap hj (M.ffEquiv (w.val : F))
       let r := X.fromSpecStalk (genericPoint X)
       let fW := (FiniteEtale.pullback g).obj W
       let ι := baseToFunctionField (j ≫ M.toBase)
@@ -83,7 +84,7 @@ theorem exists_nativeSignedFibreChart
   let w : Pic0.openKummerUnits K F (M.openBoundaryPlaces j) n :=
     ⟨Units.map E.symm.toMonoidHom a₀,
       M.mem_openKummerUnits_of_frame_genericRadicand j n ((hL.pullback q).pullback g) α ht a₀ ha₀⟩
-  have hEq : j.functionFieldMap hj (M.ffEquiv (w.val : F)) = (a₀ : X.functionField) :=
+  have hEq : j.denseFieldMap hj (M.ffEquiv (w.val : F)) = (a₀ : X.functionField) :=
     E.apply_symm_apply _
   refine ⟨w, ?_, ?_⟩
   · exact M.ord_zmod_nativeSignedCartierFrame j n q hI hJ hL β avoidI avoidJ g z hz hI' hJ'

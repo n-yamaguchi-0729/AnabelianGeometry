@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -137,16 +137,20 @@ theorem constantCoverJacobianPointArtin_transfer_of_conorm :
     curveE curveF essE essF ratE towerE funE ratF towerF funF d D hD DL hDL iE iF A B hB
   have hCE := M.constantsAreBase_of_geometricallyIntegral
   have hCF := N.constantsAreBase_of_geometricallyIntegral
-  let tr : (localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup mE) →
-      (localAbsoluteAbelianProfinite KF ⧸ artinRaySubgroup mF) :=
+  let modulusE : FunctionField.RayClass.Modulus E KE := mE
+  let modulusF : FunctionField.RayClass.Modulus F KF := mF
+  let tr : (localAbsoluteAbelianProfinite KE ⧸ artinRaySubgroup modulusE) →
+      (localAbsoluteAbelianProfinite KF ⧸ artinRaySubgroup modulusF) :=
     fun x => constantCoverRayTransfer k κ E c j Ω F hEF x
   let conorm : Divisor E KE → Divisor F KF := constantCoverDivisorConorm k κ E F hEF c j
-  have htr (A₀ : (mE).divAway) (B₀ : (mF).divAway) (h₀ : B₀.val = conorm A₀.val) :
-      tr (Additive.toMul (divisorAwayArtin mE A₀)) =
-        Additive.toMul (divisorAwayArtin mF B₀) := by
-    unfold tr finiteE finiteF
-    exact constantCoverRayTransfer_divisorAway_of_conorm k κ E F hEF c j Ω A₀ B₀ h₀
-  exact M.jacobianPointRayArtinEquiv_transfer_of_conorm D mE hD N DL mF hDL
+  have htr (A₀ : modulusE.divAway) (B₀ : modulusF.divAway) (h₀ : B₀.val = conorm A₀.val) :
+      tr (Additive.toMul (divisorAwayArtin modulusE A₀)) =
+        Additive.toMul (divisorAwayArtin modulusF B₀) := by
+    have h := constantCoverRayTransfer_divisorAway_of_conorm k κ E F hEF c j Ω A₀ B₀ h₀
+    dsimp only at h
+    unfold tr modulusE modulusF finiteE finiteF
+    with_reducible_and_instances exact h
+  exact M.jacobianPointRayArtinEquiv_transfer_of_conorm D modulusE hD N DL modulusF hDL
     hCE hCF tr conorm htr A B hB
 
 /-- The transfer square for the Artin class of a degree-zero divisor point. -/

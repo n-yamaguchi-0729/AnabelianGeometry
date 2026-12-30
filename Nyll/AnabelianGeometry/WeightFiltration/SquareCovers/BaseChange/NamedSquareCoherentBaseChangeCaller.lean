@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -88,7 +88,7 @@ theorem namedSquareModel_coherent_actualBaseChange
       let cR := rationalConfigurationGeometricFunctionFieldEquiv E κ t
       let hJdense : DenseRange Jκ.hom := Jκ.hom.homeomorph.surjective.denseRange
       (∀ z : RatFunc κ,
-        Jκ.hom.functionFieldMap hJdense
+        Jκ.hom.denseFieldMap hJdense
           (cR (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ z)) =
             algebraMap Uκ.functionField Wκ.left.functionField (cU z)) ∧
       ∀ w : (fiber (ξκ ≫ b)).obj W,
@@ -96,7 +96,7 @@ theorem namedSquareModel_coherent_actualBaseChange
         let lift := fiberObjEquivHom ξκ Wκ wκ
         let emb := finiteEtaleGenericHomFunctionFieldAlgHom Wκ lift
         let A : Algebra (originalFieldGeometricScheme E κ t).functionField Ω :=
-          (emb.toRingHom.comp (Jκ.hom.functionFieldMap hJdense)).toAlgebra
+          (emb.toRingHom.comp (Jκ.hom.denseFieldMap hJdense)).toAlgebra
         (originalFieldGeometricScheme E κ t).genericExtensionMorphism Ω =
           actualFiberPointLift ξκ Wκ wκ ≫ Jκ.hom ∧
         (originalFieldGeometricScheme E κ t).genericExtensionMorphism Ω ≫

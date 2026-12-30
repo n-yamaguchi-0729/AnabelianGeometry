@@ -55,7 +55,7 @@ theorem finiteEtaleMorphism_functionField_isScalarTower
   intro r
   change Y.left.germToFunctionField ⊤
       (((show Y.left ⟶ X from Y.hom) ≫ g).appTop ((Scheme.ΓSpecIso (.of R)).inv r)) =
-    (show Y.left ⟶ X from Y.hom).functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)
+    (show Y.left ⟶ X from Y.hom).denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)
       (X.germToFunctionField ⊤ (g.appTop ((Scheme.ΓSpecIso (.of R)).inv r)))
   rw [Scheme.Hom.comp_appTop]
   exact (DFunLike.congr_fun

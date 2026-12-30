@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.RingTheory.LocalRing.Quotient
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Hypersurface and quotient maps between punctured spectra
@@ -113,9 +113,6 @@ noncomputable def puncturedSpectrumQuotientMorphism
       Ideal.Quotient.mk_surjective
   let jI := puncturedSpectrumInclusion (R ⧸ I)
   let j := puncturedSpectrumInclusion R
-  letI : IsOpenImmersion j := by
-    dsimp only [j, puncturedSpectrumInclusion]
-    infer_instance
   apply IsOpenImmersion.lift j (jI ≫ q)
   rintro _ ⟨y, rfl⟩
   have hqClosed :
@@ -151,9 +148,6 @@ theorem puncturedSpectrumQuotientMorphism_comp_inclusion
       puncturedSpectrumInclusion (R ⧸ I) ≫
         Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) := by
   intro sharedOwner1 sharedOwner2
-  let : IsOpenImmersion (puncturedSpectrumInclusion R) := by
-    dsimp only [puncturedSpectrumInclusion]
-    infer_instance
   unfold puncturedSpectrumQuotientMorphism
   exact IsOpenImmersion.lift_fac _ _ _
 
@@ -175,12 +169,6 @@ theorem puncturedSpectrumQuotientMorphism_isPullback
   let : IsLocalHom (Ideal.Quotient.mk I) :=
     IsLocalHom.of_surjective (Ideal.Quotient.mk I)
       Ideal.Quotient.mk_surjective
-  let : IsOpenImmersion (puncturedSpectrumInclusion R) := by
-    dsimp only [puncturedSpectrumInclusion]
-    infer_instance
-  let : IsOpenImmersion (puncturedSpectrumInclusion (R ⧸ I)) := by
-    dsimp only [puncturedSpectrumInclusion]
-    infer_instance
   apply IsOpenImmersion.isPullback
   · exact (puncturedSpectrumQuotientMorphism_comp_inclusion R I hI).symm
   · simpa only [puncturedSpectrumInclusion, Opens.opensRange_ι] using

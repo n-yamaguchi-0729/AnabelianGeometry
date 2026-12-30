@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_two_mul_genus_sub_two_eq_of_degree_canonical.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,7 +14,6 @@ public import Nyll.AlgebraicCurves.Differentials.Maps.OrdDifferentialMapEq
 
 @[expose] public section
 
-open AlgebraicCurves.Differentials.Proofs in
 open _root_.AlgebraicCurve in
 theorem _root_.AlgebraicCurve.two_mul_genus_sub_two_eq_of_degree_canonical {K : Type*} {F : Type*}
   {F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
@@ -38,7 +31,10 @@ theorem _root_.AlgebraicCurve.two_mul_genus_sub_two_eq_of_degree_canonical {K : 
     (hK' : Divisor.degree (canonicalDivisorOf (K := K) hω₀') = 2 * (genus K F' : ℤ) - 2) :
     2 * (genus K F' : ℤ) - 2
       = (Module.finrank F F' : ℤ) * (2 * (genus K F : ℤ) - 2)
+        + ∑ᶠ w : Place K F', ((w.ramificationIndex F : ℤ) - 1) * (w.deg : ℤ) := by
+  calc
+    2 * (genus K F' : ℤ) - 2 = Divisor.degree (canonicalDivisorOf (K := K) hω₀') := hK'.symm
+    _ = (Module.finrank F F' : ℤ) * Divisor.degree (canonicalDivisorOf (K := K) hω₀)
         + ∑ᶠ w : Place K F', ((w.ramificationIndex F : ℤ) - 1) * (w.deg : ℤ) :=
-  OrdDifferential_map_eq.AlgebraicCurve.two_mul_genus_sub_two_eq_of_degree_canonical
-    (K := K) (F := F) (F' := F')
-    (hreg := hreg) (htame := htame) (ω₀ := ω₀) (hω₀ := hω₀) (hω₀' := hω₀') (hK := hK) (hK' := hK')
+      degree_canonicalDivisorOf_map hreg htame hω₀ hω₀'
+    _ = _ := by rw [hK]

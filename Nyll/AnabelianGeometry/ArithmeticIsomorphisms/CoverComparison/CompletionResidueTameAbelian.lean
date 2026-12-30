@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -79,8 +79,10 @@ theorem exists_geometricResidueTameAbelianIso_of_completionResidueSquare
   intro hOpen₀ hOpen₁ Ω hF hSep x y hNonempty₁ hNonempty₀ hU₁ hU₀
   let : IsAlgClosed (ResidueField O) := IsAlgClosed.of_ringEquiv k (ResidueField O) e.symm
   let : IsProper f' := inferInstanceAs (IsProper (pullback.snd f a))
-  let : IsProper c₀ := inferInstanceAs (IsProper (pullback.snd f s₀))
-  let : IsProper c₁ := inferInstanceAs (IsProper (pullback.snd f' s))
+  let proper₀ : IsProper c₀ := inferInstanceAs (IsProper (pullback.snd f s₀))
+  let proper₁ : IsProper c₁ := inferInstanceAs (IsProper (pullback.snd f' s))
+  let : LocallyOfFiniteType c₀ := proper₀.toLocallyOfFiniteType
+  let : LocallyOfFiniteType c₁ := proper₁.toLocallyOfFiniteType
   let : IsLocallyNoetherian (pullback f s₀ : Scheme) := LocallyOfFiniteType.isLocallyNoetherian c₀
   let : IsLocallyNoetherian (pullback f' s : Scheme) := LocallyOfFiniteType.isLocallyNoetherian c₁
   exact exists_tameAbelianizationEquiv_of_smoothProperOpenPairIso

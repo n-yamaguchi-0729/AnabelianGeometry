@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,7 +49,7 @@ def pointedFieldSourceHom
     (j : Spec (.of F) ⟶ X) (xi : Spec (.of Ω) ⟶ X)
     (hxi : ξ F Ω ≫ j = xi) : Gal(Ω/F) →ₜ* π₁ᵉᵗ(xi) :=
   (pointedFundamentalGroupHom j (ξ F Ω) xi hxi).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (suppliedGaloisEquivFundamentalGroup F Ω))
 
 /-- The pointed field-source map retains the literal action on lifts. -/

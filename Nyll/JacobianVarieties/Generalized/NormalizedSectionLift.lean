@@ -10,8 +10,8 @@ public import Nyll.JacobianVarieties.Generalized.RigidifiedSection
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.SurjectiveAppSup
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealEpiUnitAppTensorInvModulePowShortExact
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleModule
-public import Nyll.SchemeTheory.Modules.Invertible.RankOne
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveLeSectionInvModuleDisjoint
+public import Nyll.SchemeTheory.Modules.Invertible.Invertible
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveSurjectiveUnitAppTopInvModulePowKer
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Vanishing.ModulesInvertibleSubsingletonH1SectionsOf
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 
@@ -32,12 +32,6 @@ universe u
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open AlgebraicCurves.Geometry.Curves.Proofs
-open Scheme_IdealSheafData_IsInvertible_epi_unit_app_tensor_invModule_pow_and_exists_shortExact
-open Ws31IdealSES (exists_shortExact_unit)
-open SmoothProperCurve_exists_forall_le_exists_section_invModule_disjoint_of_twoAffineOpenCover
-open AlgebraicGeometry.SmoothProperCurve.LiftSectionAux (exists_pullbackSection_eq)
 
 namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
@@ -55,11 +49,11 @@ theorem exists_normalizedSection_of_H1
     (M : RigidifiedLineBundle I.subschemeι)
     [Subsingleton (𝒱.sectionsOf c (M.L ⊗ I.module)).H1] :
     ∃ s : 𝟙_ X.Modules ⟶ M.L,
-      pullbackSection I.subschemeι s ≫ M.trivialization.hom = 𝟙 (𝟙_ I.subscheme.Modules) := by
+      pullbackUnitHom I.subschemeι s ≫ M.trivialization.hom = 𝟙 (𝟙_ I.subscheme.Modules) := by
   have hML : IsLocallyFreeOfRank 1 M.L :=
     (isLocallyFreeOfRank_one_iff_isInvertible M.L).mpr M.isInvertible
-  obtain ⟨w, hS⟩ := exists_shortExact_unit I M.L hML
-  let S := ShortComplex.mk ((M.L ◁ I.moduleι) ≫ (ρ_ M.L).hom)
+  obtain ⟨w, hS⟩ := I.restriction_exact hML (CategoryTheory.Iso.refl _)
+  let S := ShortComplex.mk (𝟙 _ ≫ (M.L ◁ I.moduleι) ≫ (ρ_ M.L).hom)
     ((Scheme.Modules.pullbackPushforwardAdjunction I.subschemeι).unit.app M.L) w
   have hsurj : Function.Surjective (S.g.app ⊤) := by
     have hsup := surjective_app_sup_of_shortExact_of_locallyTrivial S hS
@@ -99,7 +93,7 @@ theorem exists_normalizedSection_of_eulerChar_bound [IsAlgClosed K]
       ((Module.finrank K (𝒱.sectionsOf c (𝟙_ X.Modules)).H0 : ℤ) -
         Module.finrank K (𝒱.sectionsOf c (𝟙_ X.Modules)).H1)) :
     ∃ s : 𝟙_ X.Modules ⟶ M.L,
-      pullbackSection I.subschemeι s ≫ M.trivialization.hom = 𝟙 (𝟙_ I.subscheme.Modules) := by
+      pullbackUnitHom I.subschemeι s ≫ M.trivialization.hom = 𝟙 (𝟙_ I.subscheme.Modules) := by
   have : Subsingleton (𝒱.sectionsOf c (M.L ⊗ I.module)).H1 :=
     IsInvertible.subsingleton_H1_sectionsOf_of_le_eulerChar_sub K c
       (M.L ⊗ I.module) (M.isInvertible.tensor hI.isInvertible_module) 𝒱 h

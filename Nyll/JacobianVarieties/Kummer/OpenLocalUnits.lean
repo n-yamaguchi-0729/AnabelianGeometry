@@ -114,14 +114,14 @@ theorem exists_open_stalk_kummer_unit
       x.val = j y → M.placeOfPoint x ∉ S)
     (y : U) :
     ∃ h : U.functionField, h ≠ 0 ∧
-      j.functionFieldMap hj (M.ffEquiv (a.val : F)) / h ^ (n : ℕ) ∈
+      j.denseFieldMap hj (M.ffEquiv (a.val : F)) / h ^ (n : ℕ) ∈
         (algebraMap (U.presheaf.stalk y) U.functionField).range ∧
-      h ^ (n : ℕ) / j.functionFieldMap hj (M.ffEquiv (a.val : F)) ∈
+      h ^ (n : ℕ) / j.denseFieldMap hj (M.ffEquiv (a.val : F)) ∈
         (algebraMap (U.presheaf.stalk y) U.functionField).range := by
   obtain ⟨h, hh, hleft, hright⟩ :=
     M.exists_stalk_kummer_unit_of_ord_dvd n a.val (j y)
       (fun x hx => a.property (M.placeOfPoint x) (hinterior y x hx))
-  refine ⟨j.functionFieldMap hj h, (map_ne_zero (j.functionFieldMap hj)).mpr hh, ?_, ?_⟩
+  refine ⟨j.denseFieldMap hj h, (map_ne_zero (j.denseFieldMap hj)).mpr hh, ?_, ?_⟩
   · have hm := (j.functionFieldMap_mem_stalk_range_iff_of_isOpenImmersion
         hj y (M.ffEquiv (a.val : F) / h ^ (n : ℕ))).mpr hleft
     simpa only [map_div₀, map_pow] using hm

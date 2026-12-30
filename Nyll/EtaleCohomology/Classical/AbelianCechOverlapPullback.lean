@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.EtaleCohomology.Classical.CupAbelianCechResolution
 public import Nyll.EtaleCohomology.Classical.FreeAbelianCechOverlap
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYonedaPullback
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
@@ -24,6 +24,8 @@ boundary and the naturality of the original free representables.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -42,9 +44,10 @@ private theorem overlapEdge_comp_kernel
       (freeCechEdgeSheafIso J f).inv ≫ abelianCechFirstRelationMap J hT f) ≫
         kernel.ι (abelianCechUnitAugmentation J hT f) =
       (freeAbelianSheafYoneda J).map y - (freeAbelianSheafYoneda J).map x := by
-  rw [Category.assoc, Category.assoc, abelianCechFirstRelationMap_comp,
+  rw [Category.assoc, Category.assoc, abelianCechFirstRelationMap, kernel.lift_ι,
     freeCechEdgeSheafIso_boundary, Preadditive.comp_sub,
     ← Functor.map_comp, ← Functor.map_comp, pullback.lift_snd, pullback.lift_fst]
+  exact (abelianCechUnitAugmentationComplex J hT f).zero
 
 /-- The actual edge of two maps into the original cover is carried to
 the edge of their actual base changes by the original first-kernel
@@ -54,7 +57,7 @@ theorem abelianCechOverlapEdge_pullback
     {T V W : Y.Etale} (hT : IsTerminal T) (f : V ⟶ T)
     (hf : Sieve.generate (Presieve.singleton f) ∈ Y.smallEtaleTopology T)
     (x y : W ⟶ V) :
-    let B := etaleBaseChange p
+    let B := smallEtaleBaseChange p
     let hB := hT.isTerminalObj B T
     let l := pullback.lift x y (hT.hom_ext (x ≫ f) (y ≫ f))
     let lB := pullback.lift (B.map x) (B.map y)

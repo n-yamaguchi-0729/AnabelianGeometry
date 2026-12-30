@@ -1,5 +1,5 @@
-/- 
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,6 +20,10 @@ The transport formula and its naturality are independent of the divisor compatib
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (opensToEtaleTopIso)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 open IsDedekindDomain
@@ -52,7 +56,7 @@ theorem affineEtaleGenericUnitObjectToSource_comparison_apply
         (affineEtaleFractionRingUnitQuotient R) ≅ (affineEtaleFractionRingUnitQuotient S) :=
       affineEtaleFractionRingUnitQuotientIso R S
     affineEtaleGenericUnitObjectToSourceAddEquiv (R := R) (S := S) s =
-      (etaleSectionIsoAddEquiv (etaleRestrictionComparisonSectionIso
+      (Iso.addCommGroupIsoToAddEquiv (etaleRestrictionComparisonSectionIso
         (Spec.map (CommRingCat.ofHom (algebraMap R S)))
         (F := affineGenericPointUnitQuotient R)
         (G := affineEtaleFractionRingUnitQuotient R) e
@@ -97,7 +101,7 @@ theorem affineEtaleGenericUnitObjectToSource_apply
               (etalePostcomposeTopObjectIso
                 (Spec.map (CommRingCat.ofHom (algebraMap R S)))).hom.op ≫
           d.hom.hom.app
-            (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤))) s := by
+            (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤))) s := by
   intro e d
   exact (affineEtaleGenericUnitObjectToSource_comparison_apply (R := R) (S := S) s).trans
     (etaleRestrictionComparisonSectionIso_apply
@@ -116,7 +120,7 @@ private theorem affineTopSectionMap_comparison_apply
       (inferInstance : Algebra R (FractionRing R)).toSMul
       algKE.toSMul algRE.toSMul]
     (s : (affineEtaleFractionRingUnitQuotient R).obj.obj
-      (op ((zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
+      (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))) :
     let X := Spec (CommRingCat.of R)
     let Y := Spec (CommRingCat.of S)
     let i := Spec.map (CommRingCat.ofHom (algebraMap R S))
@@ -124,11 +128,11 @@ private theorem affineTopSectionMap_comparison_apply
     let e : (etaleRestriction i AddCommGrpCat.{u}).obj Q_R ≅
         affineEtaleFractionRingUnitQuotient S :=
       affineEtaleFractionRingUnitQuotientIso R S
-    let W_S := (zariskiToEtale Y).obj ⊤
-    let VTop := (etalePostcompose i).obj W_S
+    let W_S := (opensToEtale Y).obj ⊤
+    let VTop := (smallEtaleCompose i).obj W_S
     let t : VTop ⟶ Scheme.Etale.mk (𝟙 X) :=
       MorphismProperty.Over.homMk VTop.hom (Category.comp_id _)
-    let mTop := t ≫ (zariskiToEtaleTopIso X).inv
+    let mTop := t ≫ (opensToEtaleTopIso X).inv
     affineEtaleGenericUnitQuotientTopSectionMap R S s =
       ConcreteCategory.hom (Q_R.obj.map mTop.op ≫ e.hom.hom.app (op W_S)) s := by
   intro X Y i Q_R e W_S VTop t mTop

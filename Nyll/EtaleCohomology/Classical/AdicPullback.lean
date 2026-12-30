@@ -7,12 +7,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleCohomology.Classical.Adic
-public import Nyll.EtaleCohomology.Classical.AdditiveCoefficientAction
 public import Nyll.EtaleCohomology.Classical.RationalAdic
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
 public import Nyll.EtaleCohomology.Classical.EndomorphismPullbackComposition
 public import Nyll.EtaleCohomology.Classical.PullbackIdentity
-public import Nyll.EtaleCohomology.Sites.ConstantPullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.SchemePullback
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
@@ -144,7 +142,7 @@ theorem finiteLevelCohomologyPullback_comp_end (n i : ℕ) :
   change finiteLevelCohomologyPullback ℓ (g ≫ h) n i x =
     finiteLevelCohomologyPullback ℓ g n i (finiteLevelCohomologyPullback ℓ h n i x)
   simp only [finiteLevelCohomologyPullback_apply]
-  exact etaleAbelianConstantCohomologyEndomorphismPullbackMap_comp g h
+  exact etaleAbelianConstantCohomologyPullbackMap_comp g h
     (ellPowerCoefficients ℓ n) i x
 
 /-- Integral pullback composes on the original compatible families. -/
@@ -167,17 +165,6 @@ theorem rationalEllAdicCohomologyPullback_comp_end (i : ℕ) :
   rw [ellAdicCohomologyPullback_comp_end]
   exact LinearMap.baseChange_mul _ _
 
-/-- Every power of finite-level pullback is pullback by the original
-scheme endomorphism power. -/
-theorem finiteLevelCohomologyPullback_pow (n i m : ℕ) :
-    (finiteLevelCohomologyPullback ℓ g n i) ^ m =
-      finiteLevelCohomologyPullback ℓ ((End.of g) ^ m).asHom n i := by
-  induction m with
-  | zero => exact (finiteLevelCohomologyPullback_id ℓ X n i).symm
-  | succ m ih =>
-      rw [pow_succ', pow_succ, End.mul_asHom,
-        finiteLevelCohomologyPullback_comp_end, ih]
-
 /-- Every power of integral pullback retains its original geometric map. -/
 theorem ellAdicCohomologyPullback_pow (i m : ℕ) :
     (ellAdicCohomologyPullback ℓ g i) ^ m =
@@ -187,16 +174,6 @@ theorem ellAdicCohomologyPullback_pow (i m : ℕ) :
   | succ m ih =>
       rw [pow_succ', pow_succ, End.mul_asHom, ellAdicCohomologyPullback_comp_end, ih]
 
-/-- Every integral power commutes with every original finite projection. -/
-theorem ellAdicProjection_pullback_pow (i n m : ℕ) (a : ellAdicCohomology X ℓ i) :
-    ellAdicProjection X ℓ i n (((ellAdicCohomologyPullback ℓ g i) ^ m) a) =
-      ((finiteLevelCohomologyPullback ℓ g n i) ^ m) (ellAdicProjection X ℓ i n a) := by
-  have hL := congrArg (fun t : Module.End ℤ_[ℓ] (ellAdicCohomology X ℓ i) =>
-    ellAdicProjection X ℓ i n (t a)) (ellAdicCohomologyPullback_pow ℓ g i m)
-  have hF := congrArg (fun t : Module.End ℤ_[ℓ] (finiteLevelCohomology X ℓ n i) =>
-    t (ellAdicProjection X ℓ i n a)) (finiteLevelCohomologyPullback_pow ℓ g n i m)
-  exact hL.trans hF.symm
-
 /-- Rational powers are the scalar extensions of the same integral powers. -/
 theorem rationalEllAdicCohomologyPullback_pow (i m : ℕ) :
     (rationalEllAdicCohomologyPullback ℓ g i) ^ m =
@@ -205,15 +182,5 @@ theorem rationalEllAdicCohomologyPullback_pow (i m : ℕ) :
     (M := ellAdicCohomology X ℓ i) (ellAdicCohomologyPullback ℓ g i) m).symm.trans
       (congrArg (fun t : Module.End ℤ_[ℓ] (ellAdicCohomology X ℓ i) =>
         t.baseChange ℚ_[ℓ]) (ellAdicCohomologyPullback_pow ℓ g i m))
-
-/-- Rational powers act on pure tensors through the original integral powers. -/
-theorem rationalEllAdicCohomologyPullback_pow_tmul (i m : ℕ) (q : ℚ_[ℓ])
-    (a : ellAdicCohomology X ℓ i) :
-    ((rationalEllAdicCohomologyPullback ℓ g i) ^ m) (q ⊗ₜ[ℤ_[ℓ]] a) =
-      q ⊗ₜ[ℤ_[ℓ]] ((ellAdicCohomologyPullback ℓ g i) ^ m) a := by
-  have hp := LinearMap.baseChange_pow (R := ℤ_[ℓ]) (A := ℚ_[ℓ])
-    (M := ellAdicCohomology X ℓ i) (ellAdicCohomologyPullback ℓ g i) m
-  exact congrArg (fun t : Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ X i) =>
-    t (q ⊗ₜ[ℤ_[ℓ]] a)) hp.symm
 
 end EtaleCohomology.Classical

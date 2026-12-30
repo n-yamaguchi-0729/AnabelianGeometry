@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -120,8 +120,8 @@ theorem arithmeticPrimeToAbelian_sourceFrobenius_fixed_eq_one
         finiteKummerH1UnitEvaluation L m x z (constantCohomologyPullback θ A 1 a) =
           finiteKummerH1UnitEvaluation L m x z a := by
       let ψ : Aut (fiber x) →ₜ* rootsOfUnity (m : ℕ) L := h1Character A x a
-      let δ := ψ.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm)
-      let δ' := δ.comp (ContinuousMonoidHom.toContinuousMonoidHom Cneg)
+      let δ := ψ.comp (ContinuousMonoidHom.ofClass E.symm)
+      let δ' := δ.comp (ContinuousMonoidHom.ofClass Cneg)
       have hδ' := unit_roots_character_eq_of_primeToAbelianMk_eq p L m hm δ' ha
       change δ (Cneg (Cpos v)) = δ (Cneg v) at hδ'
       have hδ : δ (Cneg v) = δ v := hδ'.symm.trans (congrArg δ hcancel)

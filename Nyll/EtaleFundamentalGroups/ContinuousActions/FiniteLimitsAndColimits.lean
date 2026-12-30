@@ -6,21 +6,25 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.Topology.Algebra.OpenSubgroup
+
 public import Mathlib.CategoryTheory.Action.Concrete
 public import Mathlib.CategoryTheory.Action.Continuous
 public import Mathlib.CategoryTheory.Action.Limits
 public import Mathlib.CategoryTheory.Limits.FintypeCat
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import Mathlib.Topology.Category.FinTopCat
-
-import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.GroupTheory.GroupAction.Quotient
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategories.ContinuousActions
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FunctorsHomomorphisms.Comparison
 
 /-!
 # Finite limits and colimits of finite continuous actions
 
-Finite limits and finite colimits of continuous actions on finite discrete
-spaces are again continuous.  Consequently the inherited forgetful functor
-from finite continuous actions to finite sets preserves both.
+Stacks supplies closure of continuous actions under limits and colimits
+via `CategoryTheory.continuous_closed_limits` and `CategoryTheory.continuous_closed_colimits`.
+We use these instances for the forgetful and restriction functors of topological monoids.
 
 This is the categorical exactness foundation used for Stacks Project,
 Tag `0BMV`.
@@ -39,6 +43,30 @@ namespace CategoryTheory.ContAction
 
 variable {G : Type v} [Monoid G] [TopologicalSpace G]
 
+/-- The base point of the Stacks quotient action has precisely the given
+open stabilizer, in any chosen universe of finite sets. -/
+theorem exists_pretransitive_stabilizer_eq
+    {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    [CompactSpace H] (U : OpenSubgroup H) :
+    ∃ (X : ContAction FintypeCat.{w} H) (x : X.obj.V),
+      MulAction.IsPretransitive H X.obj.V ∧ MulAction.stabilizer H x = U.toSubgroup := by
+  let Q := quotientContAction U
+  let X : ContAction FintypeCat.{w} H := quotientContActionSwitch U
+  let e : X.obj.V ≃ (H ⧸ U.toSubgroup) := FintypeCat.uSwitchEquiv.{u, w} Q.obj.V
+  let x : X.obj.V := e.symm (⟦1⟧ : H ⧸ U.toSubgroup)
+  have : MulAction.IsPretransitive H Q.obj.V :=
+    MulAction.isPretransitive_quotient H U.toSubgroup
+  refine ⟨X, x, pretransitive_uSwitch (A := Q.obj), ?_⟩
+  ext h
+  rw [MulAction.mem_stabilizer_iff]
+  refine ⟨fun hx => ?_, fun hh => fixed_quotientSwitch U h hh⟩
+  change FintypeCat.uSwitch.map (Q.obj.ρ h).asHom x = x at hx
+  have hq : h • e x = e x :=
+    (FintypeCat.uSwitchEquiv_naturality (Q.obj.ρ h).asHom x).trans (congrArg e hx)
+  rw [show e x = (⟦1⟧ : H ⧸ U.toSubgroup) from e.apply_symm_apply _] at hq
+  rw [← MulAction.stabilizer_quotient U.toSubgroup, MulAction.mem_stabilizer_iff]
+  exact hq
+
 /-- The finite-action carrier carries the action of the original object. -/
 abbrev finiteCarrierMulAction (X : ContAction FintypeCat.{u} G) :
     MulAction G ((forget₂ (ContAction FintypeCat.{u} G) FintypeCat).obj X) :=
@@ -51,104 +79,6 @@ theorem finiteCarrierContinuousSMul (X : ContAction FintypeCat.{u} G) :
   change ContinuousSMul G
     ((forget₂ (Action FintypeCat.{u} G) TopCat).obj X.obj)
   exact X.property
-
-omit [TopologicalSpace G] in
-private lemma hom_apply_rho {X Y : Action FintypeCat.{u} G}
-    (f : X ⟶ Y) (g : G) (x : X.V) :
-    ConcreteCategory.hom f.hom (ConcreteCategory.hom (X.ρ g).asHom x) =
-      ConcreteCategory.hom (Y.ρ g).asHom (ConcreteCategory.hom f.hom x) := by
-  simpa only [FintypeCat.comp_apply] using
-    ConcreteCategory.congr_hom (f.comm g) x
-
-private lemma isContinuous_of_finite_limit
-    {J : Type} [SmallCategory J] [FinCategory J]
-    (F : J ⥤ Action FintypeCat.{u} G) (c : Cone F) (hc : IsLimit c)
-    (hF : ∀ j, Action.IsContinuous (F.obj j)) :
-    Action.IsContinuous c.pt := by
-  rw [Action.isContinuous_def]
-  change Continuous (fun p : G × c.pt.V ↦ ConcreteCategory.hom (c.pt.ρ p.1).asHom p.2)
-  rw [continuous_prod_of_discrete_right]
-  intro x
-  rw [continuous_discrete_rng]
-  intro y
-  have hpreimage :
-      (fun g : G ↦ ConcreteCategory.hom (c.pt.ρ g).asHom x) ⁻¹' ({y} : Set _) =
-        ⋂ j : J, (fun g : G ↦ ConcreteCategory.hom ((F.obj j).ρ g).asHom
-          (ConcreteCategory.hom (c.π.app j).hom x)) ⁻¹'
-            ({ConcreteCategory.hom (c.π.app j).hom y} : Set _) := by
-    ext g
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iInter]
-    constructor
-    · intro h j
-      have hcomm := hom_apply_rho (X := c.pt) (c.π.app j) g x
-      exact hcomm.symm.trans
-        (congrArg (fun z ↦ ConcreteCategory.hom (c.π.app j).hom z) h)
-    · intro h
-      apply Concrete.isLimit_ext (F ⋙ Action.forget FintypeCat G)
-        (isLimitOfPreserves (Action.forget FintypeCat G) hc)
-      intro j
-      change ConcreteCategory.hom (c.π.app j).hom
-          (ConcreteCategory.hom (c.pt.ρ g).asHom x) =
-        ConcreteCategory.hom (c.π.app j).hom y
-      exact (hom_apply_rho (X := c.pt) (c.π.app j) g x).trans (h j)
-  rw [hpreimage]
-  apply isOpen_iInter_of_finite
-  intro j
-  have hcontinuous :
-      Continuous (fun p : G × (F.obj j).V ↦
-        ConcreteCategory.hom ((F.obj j).ρ p.1).asHom p.2) :=
-    (Action.isContinuous_def (F.obj j)).mp (hF j)
-  exact (isOpen_discrete _).preimage
-    (hcontinuous.comp (continuous_id.prodMk continuous_const))
-
-private lemma isContinuous_of_finite_colimit
-    {J : Type} [SmallCategory J] [FinCategory J]
-    (F : J ⥤ Action FintypeCat.{u} G) (c : Cocone F) (hc : IsColimit c)
-    (hF : ∀ j, Action.IsContinuous (F.obj j)) :
-    Action.IsContinuous c.pt := by
-  rw [Action.isContinuous_def]
-  change Continuous (fun p : G × c.pt.V ↦ ConcreteCategory.hom (c.pt.ρ p.1).asHom p.2)
-  rw [continuous_prod_of_discrete_right]
-  intro x
-  obtain ⟨j, y, hy⟩ := FintypeCat.jointly_surjective
-    (F ⋙ Action.forget FintypeCat G)
-    ((Action.forget FintypeCat G).mapCocone c)
-    (isColimitOfPreserves (Action.forget FintypeCat G) hc) x
-  have hcontinuous :
-      Continuous (fun p : G × (F.obj j).V ↦
-        ConcreteCategory.hom ((F.obj j).ρ p.1).asHom p.2) :=
-    (Action.isContinuous_def (F.obj j)).mp (hF j)
-  have horbit :
-      Continuous (fun g : G ↦ ConcreteCategory.hom ((F.obj j).ρ g).asHom y) :=
-    hcontinuous.comp (continuous_id.prodMk continuous_const)
-  have hleg :
-      Continuous (fun z : (F.obj j).V ↦ ConcreteCategory.hom (c.ι.app j).hom z) :=
-    continuous_of_discreteTopology
-  rw [← hy]
-  exact (hleg.comp horbit).congr fun g ↦
-    hom_apply_rho (Y := c.pt) (c.ι.app j) g y
-
-/-- Continuity of an action on a finite discrete space is closed under limits
-indexed by finite categories. -/
-instance isClosedUnderLimitsOfShape_isContinuous
-    {J : Type} [SmallCategory J] [FinCategory J] :
-    ObjectProperty.IsClosedUnderLimitsOfShape
-      (Action.IsContinuous (V := FintypeCat.{u}) (G := G)) J where
-  limitsOfShape_le _ h := by
-    obtain ⟨h⟩ := h
-    exact isContinuous_of_finite_limit h.diag h.toLimitPresentation.cone
-      h.isLimit h.prop_diag_obj
-
-/-- Continuity of an action on a finite discrete space is closed under colimits
-indexed by finite categories. -/
-instance isClosedUnderColimitsOfShape_isContinuous
-    {J : Type} [SmallCategory J] [FinCategory J] :
-    ObjectProperty.IsClosedUnderColimitsOfShape
-      (Action.IsContinuous (V := FintypeCat.{u}) (G := G)) J where
-  colimitsOfShape_le _ h := by
-    obtain ⟨h⟩ := h
-    exact isContinuous_of_finite_colimit h.diag h.toColimitPresentation.cocone
-      h.isColimit h.prop_diag_obj
 
 /-- Finite continuous actions of a topological monoid have finite limits. -/
 noncomputable instance hasFiniteLimits :

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -99,8 +99,7 @@ theorem exists_normalizationDecomposition_lift_selected_constants
   let : Algebra (A ⧸ nativeAlgebraResidueBaseIdeal B Q) R :=
     Ideal.Quotient.algebraQuotientOfLEComap (p := Q.under A) (P := Q) le_rfl
   let ρ : normalizationResidueAutomorphisms A Ω Q :=
-    { τ with
-      commutes' := by
+    AlgEquiv.ofCommutes (R := A ⧸ nativeAlgebraResidueBaseIdeal B Q) τ (by
         intro a
         obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
         change τ (Ideal.Quotient.mk Q (algebraMap A B a)) =
@@ -110,7 +109,7 @@ theorem exists_normalizationDecomposition_lift_selected_constants
           e (normalizationResidueConstantPoint k A κ Ω Q a : κ)
         rw [e.symm_apply_apply]
         exact congrArg e ((IntermediateField.mem_fixingSubgroup_iff _ σ).mp hσ _
-          (normalizationResidueConstantPoint k A κ Ω Q a).property) }
+          (normalizationResidueConstantPoint k A κ Ω Q a).property))
   obtain ⟨d, hd⟩ := normalizationResidueMorphism_surjective A F Ω Q ρ
   refine ⟨d, ?_⟩
   let δ := (d.val.restrictScalars k).restrictNormal κ

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,7 +40,7 @@ instance arithmeticKernel_normal (D : Subgroup P) [D.Normal] [CompactSpace D] :
     (arithmeticKernel sigma sigma' D).Normal := by
   constructor
   rintro _ ⟨d, hd, rfl⟩ g
-  let c : D →ₜ* D := ContinuousMonoidHom.toContinuousMonoidHom
+  let c : D →ₜ* D := ContinuousMonoidHom.ofClass
     (Subgroup.conjNormalContinuousMulEquiv D g)
   have hmap := map_proCResidualCore_le_of_continuousMonoidHom
     (Hereditary.of_subgroupClosed_isomClosed
@@ -67,7 +67,7 @@ theorem arithmeticKernel_isClosed (D : Subgroup P) [CompactSpace D] :
     IsClosed (arithmeticKernel sigma sigma' D : Set P) := by
   change IsClosed (D.subtype '' (kernel sigma sigma' D : Set D))
   exact ((proCResidualCore_isClosed _ _).isCompact.image
-    (show Continuous (D.subtype : D → P) from continuous_subtype_val)).isClosed
+    (show Continuous (D.subtype : D → P) from continuous_subtypeVal)).isClosed
 
 instance arithmeticQuotient_t2Space (D : Subgroup P) [D.Normal] [CompactSpace D] :
     T2Space (ArithmeticQuotient sigma sigma' D) :=
@@ -104,7 +104,7 @@ def geometricKernelMap :
       (arithmeticProjection sigma sigma' π).toMonoidHom.ker := x.property
   exact
     { toMonoidHom := (q.toMonoidHom.comp π.toMonoidHom.ker.subtype).codRestrict _ hmem
-      continuous_toFun := (q.continuous.comp continuous_subtype_val).subtype_mk hmem }
+      continuous_toFun := (q.continuous.comp continuous_subtypeVal).subtype_mk hmem }
 
 /-- The geometric map takes the class of the original geometric representative. -/
 @[simp] theorem geometricKernelMap_coe (d : π.toMonoidHom.ker) :

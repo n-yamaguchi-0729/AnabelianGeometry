@@ -41,6 +41,8 @@ open EtaleFundamentalGroups.Cohomology AnabelianGeometry.WeightFiltration
 
 namespace AnabelianGeometry.FiniteField
 
+attribute [local instance] smallEtaleHasExt
+
 /-- The same function remains a proper Kummer representative at a divisor
 of its original exponent. -/
 def properKummerUnitsReduce
@@ -96,10 +98,8 @@ theorem properKummerEtaleClass_generic_coefficientReduction
       M.kummerEtaleClass m (properKummerUnitsReduce m k u) hm ξ := by
   intro η ξ
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (CommRingCat.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (CommRingCat.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   have : NeZero (m : ℕ) := ⟨m.ne_zero⟩
   have : NeZero ((m * k : ℕ+) : ℕ) := ⟨(m * k).ne_zero⟩
   have : NeZero ((m : ℕ) : K) := ⟨hm.ne_zero⟩
@@ -226,39 +226,39 @@ def compatibleMultiplicativeFamiliesEquiv (I : Type*) [Mul I]
 /-- Compatible actual roots-of-unity H¹ classes on a multiplicative set
 of positive exponents, with the original derived coefficient reductions. -/
 def compatibleKummerH1Classes (K : Type uGeom) [Field K] (X : Scheme.{uGeom}) (I : Submonoid ℕ+) :
-    AddSubgroup (∀ n : I, FiniteKummerH1 K X n.1) :=
-  compatibleMultiplicativeFamilies I (fun n => FiniteKummerH1 K X n.1)
-    (fun n m => finiteKummerH1Reduce X n.1 m.1)
+    AddSubgroup (∀ n : I, FiniteKummerH1 K X n.val) :=
+  compatibleMultiplicativeFamilies I (fun n => FiniteKummerH1 K X n.val)
+    (fun n m => finiteKummerH1Reduce (K := K) X n.val m.val)
 
 /-- The actual finite Kummer equivalences identify compatible derived H¹
 classes with the restricted Tate module of the original Picard group. -/
 def properKummerRestrictedTateEquiv
     {K : Type uGeom} {F : Type uField₁} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     [Algebra.EssFiniteType K F] [IsCurveOver K F]
-    (M : CurveModel K F) (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : K))
+    (M : CurveModel K F) (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : K))
     {Ω : Type uGeom} [Field Ω] [Algebra M.C.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure M.C.functionField Ω] :
     ProCGroups.RestrictedTateModule (Pic0 K F) I ≃+ compatibleKummerH1Classes K M.C I := by
   let ξ := Spec.map (CommRingCat.ofHom (algebraMap M.C.functionField Ω)) ≫
     M.C.fromSpecStalk (genericPoint M.C)
   let E (n : I) := JacobianVarieties.Picard.torsionEquivOfAddEquiv
-    (AddEquiv.refl (Pic0 K F)) n.1
-  let e (n : I) : ProCGroups.torsionLevel (Pic0 K F) n.1 ≃+ FiniteKummerH1 K M.C n.1 :=
-    (E n).symm.trans (M.kummerTorsionCohomologyEquiv n.1 (hI n) ξ)
-  have he (n m : I) (a : ProCGroups.torsionLevel (Pic0 K F) (n * m).1) :
-      finiteKummerH1Reduce M.C n.1 m.1 (e (n * m) a) =
-        e n (ProCGroups.torsionTransition (Pic0 K F) n.1 m.1 a) := by
-    change finiteKummerH1Reduce M.C n.1 m.1
-      (M.kummerTorsionCohomology (n * m).1 (hI (n * m)) ξ ((E (n * m)).symm a)) = _
-    refine (properKummerTorsionCohomology_generic_transition M n.1 m.1
+    (AddEquiv.refl (Pic0 K F)) n.val
+  let e (n : I) : ProCGroups.torsionLevel (Pic0 K F) n.val ≃+ FiniteKummerH1 K M.C n.val :=
+    (E n).symm.trans (M.kummerTorsionCohomologyEquiv n.val (hI n) ξ)
+  have he (n m : I) (a : ProCGroups.torsionLevel (Pic0 K F) (n * m).val) :
+      finiteKummerH1Reduce (K := K) M.C n.val m.val (e (n * m) a) =
+        e n (ProCGroups.torsionTransition (Pic0 K F) n.val m.val a) := by
+    change finiteKummerH1Reduce (K := K) M.C n.val m.val
+      (M.kummerTorsionCohomology (n * m).val (hI (n * m)) ξ ((E (n * m)).symm a)) = _
+    refine (properKummerTorsionCohomology_generic_transition M n.val m.val
       (hI n) (hI (n * m)) ((E (n * m)).symm a)).trans ?_
-    apply congrArg (M.kummerTorsionCohomology n.1 (hI n) ξ)
+    apply congrArg (M.kummerTorsionCohomology n.val (hI n) ξ)
     apply Subtype.ext
     rfl
   exact compatibleMultiplicativeFamiliesEquiv I
-    (fun n => ProCGroups.torsionLevel (Pic0 K F) n.1)
-    (fun n => FiniteKummerH1 K M.C n.1)
-    (fun n m => ProCGroups.torsionTransition (Pic0 K F) n.1 m.1)
-    (fun n m => finiteKummerH1Reduce M.C n.1 m.1) e he
+    (fun n => ProCGroups.torsionLevel (Pic0 K F) n.val)
+    (fun n => FiniteKummerH1 K M.C n.val)
+    (fun n m => ProCGroups.torsionTransition (Pic0 K F) n.val m.val)
+    (fun n m => finiteKummerH1Reduce (K := K) M.C n.val m.val) e he
 
 end AnabelianGeometry.FiniteField

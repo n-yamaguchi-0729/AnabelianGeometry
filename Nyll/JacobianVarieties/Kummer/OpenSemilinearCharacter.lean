@@ -66,8 +66,8 @@ theorem kummerMonodromyCharacter_generic_semilinear
       x.val = j y → M.placeOfPoint x ∉ S)
     (hn : IsUnit ((n : ℕ) : K))
     (g : SemilinearAut K F) (φ : X.functionField ≃+* X.functionField)
-    (hφ : ∀ z : F, φ (j.functionFieldMap hj (M.ffEquiv z)) =
-      j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
+    (hφ : ∀ z : F, φ (j.denseFieldMap hj (M.ffEquiv z)) =
+      j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
     {Ω : Type u} [Field Ω] [Algebra X.functionField Ω] [IsSepClosure X.functionField Ω]
     (a : Ω ≃+* Ω)
     (ha : ∀ z : X.functionField,
@@ -87,10 +87,10 @@ theorem kummerMonodromyCharacter_generic_semilinear
       SemilinearAut.baseAut g
         ((kummerMonodromyCharacter M S n u j hj hinterior hn (η ≫ q) (s ρ) : Kˣ) : K) := by
   intro sepClosed topology η q s
-  let ψ : F →+* X.functionField := (j.functionFieldMap hj).comp M.ffEquiv.toRingHom
+  let ψ : F →+* X.functionField := (j.denseFieldMap hj).comp M.ffEquiv.toRingHom
   have hψφ (z : F) : φ (ψ z) = ψ (SemilinearAut.toRingAut g z) := hφ z
   have hbase (z : K) : ψ (algebraMap K F z) = baseToFunctionField (j ≫ M.toBase) z := by
-    change j.functionFieldMap hj (M.ffEquiv (algebraMap K F z)) = _
+    change j.denseFieldMap hj (M.ffEquiv (algebraMap K F z)) = _
     rw [M.ffEquiv_algebraMap]
     exact Scheme.Hom.functionFieldMap_baseToFunctionField M.toBase j hj z
   let ι : K →+* Ω := (algebraMap X.functionField Ω).comp

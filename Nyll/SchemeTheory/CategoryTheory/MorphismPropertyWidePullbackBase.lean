@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_CategoryTheory_MorphismProperty_widePullback_base.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,108 +9,105 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
+public import StacksFrontier.CategoryTheory.MorphismProperty.OverObjFiniteProducts
 
 /-!
-# Algebra, divisors, and base change
+# Morphism properties of finite wide pullbacks
 
-Finite wide pullbacks decompose into binary pullbacks, preserving the required morphism
-properties.
+A finite wide pullback is a finite product in the slice over its base. The Stacks theorem on
+finite products of slice objects therefore applies to the base map.
 -/
 
 @[expose] public section
-
-section ProofImplementation
 
 namespace AlgebraicCurves.Foundations.CategoryTheory.Proofs
 namespace CategoryTheory_MorphismProperty_widePullback_base
 
 universe v u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
+open _root_.CategoryTheory _root_.CategoryTheory.Limits
 
 namespace WidePullbackAux
-open _root_.CategoryTheory.Limits.WidePullback
+
+section Fan
+
+variable {C : Type u} [Category.{v} C] [HasFiniteWidePullbacks C]
+
+/-- Read the chosen wide pullback as a fan in the slice over the common base. -/
+noncomputable def widePullbackFan {J : Type} [Finite J] {S : C}
+    (X : J → C) (f : ∀ j, X j ⟶ S) : Fan (fun j => Over.mk (f j)) :=
+  (Over.ConstructProducts.conesEquiv S (Discrete.functor fun j => Over.mk (f j))).functor.obj
+    (limit.cone (WidePullbackShape.wideCospan S X f))
+
+/-- The fan in the slice inherits the wide pullback's universal property. -/
+noncomputable def widePullbackFanIsLimit {J : Type} [Finite J] {S : C}
+    (X : J → C) (f : ∀ j, X j ⟶ S) : IsLimit (widePullbackFan X f) :=
+  IsLimit.ofRightAdjoint
+    (Over.ConstructProducts.conesEquiv S (Discrete.functor fun j => Over.mk
+      (f j))).symm.toAdjunction
+    (limit.isLimit (WidePullbackShape.wideCospan S X f))
+
+theorem isIso_base_of_isEmpty {J : Type} [Finite J] [IsEmpty J] {S : C} (X : J → C)
+    (f : ∀ j, X j ⟶ S) : IsIso (WidePullback.base f) := by
+  let h := widePullbackFanIsLimit X f
+  have ht : IsTerminal (Over.mk (WidePullback.base f)) :=
+    IsTerminal.ofUniqueHom
+      (fun Y => h.lift (Fan.mk Y fun j => isEmptyElim j))
+      (fun _ _ => h.hom_ext fun j => isEmptyElim j.as)
+  let e := ht.uniqueUpToIso (Over.mkIdTerminal (X := S))
+  have he : e.hom.left = WidePullback.base f :=
+    (Category.comp_id _).symm.trans (Over.w e.hom)
+  exact he ▸ ((Over.forget S).mapIso e).isIso_hom
+
+end Fan
 
 variable {C : Type u} [Category.{v} C] [HasPullbacks C] [HasFiniteWidePullbacks C]
 
-omit [HasPullbacks C] in
-theorem isIso_base_of_isEmpty {J : Type} [Finite J] [IsEmpty J] {S : C} (X : J → C)
-    (f : ∀ j, X j ⟶ S) : IsIso (WidePullback.base f) :=
-  ⟨⟨WidePullback.lift (𝟙 S) (fun j => isEmptyElim j) (fun j => isEmptyElim j),
-    by
-      apply WidePullback.hom_ext
-      · intro j; exact isEmptyElim j
-      · simp only [Category.assoc, WidePullback.lift_base, Category.comp_id,
-          Category.id_comp],
-    WidePullback.lift_base _ _ _ _⟩⟩
+/-- The comparison with a binary pullback, as an isomorphism over the common base. -/
+noncomputable def succIsoOver {S : C} {r : ℕ} (X : Fin (r + 1) → C)
+    (f : ∀ i, X i ⟶ S) :
+    Over.mk (WidePullback.base f) ≅
+      Over.mk (pullback.snd (f 0) (WidePullback.base fun i : Fin r => f i.succ) ≫
+        WidePullback.base fun i : Fin r => f i.succ) := by
+  let tail : Fan (fun i : Fin r => Over.mk (f i.succ)) :=
+    widePullbackFan (fun i : Fin r => X i.succ) (fun i => f i.succ)
+  let b : BinaryFan (Over.mk (f 0)) tail.pt :=
+    pullbackConeEquivBinaryFan.functor.obj (pullback.cone (f 0) (WidePullback.base fun i : Fin r =>
+      f i.succ))
+  let hb : IsLimit b := (pullback.isLimit _ _).pullbackConeEquivBinaryFanFunctor
+  let e := (widePullbackFanIsLimit X f).conePointUniqueUpToIso
+    (extendFanIsLimit (fun i => Over.mk (f i)) (widePullbackFanIsLimit _ _) hb)
+  let g := WidePullback.base fun i : Fin r => f i.succ
+  have hp : pullback.fst (f 0) g ≫ f 0 = pullback.snd (f 0) g ≫ g := pullback.condition
+  exact e ≪≫ Over.isoMk (Iso.refl _) ((Category.id_comp _).trans hp.symm)
 
-
-/-- The isomorphism expressing a nonempty finite wide pullback as a pullback of its first
-leg and the remaining wide pullback. -/
+/-- Express the wide pullback as a binary pullback of its first leg and all remaining legs. -/
 noncomputable def succIsoPullback {S : C} {r : ℕ} (X : Fin (r + 1) → C) (f : ∀ i, X i ⟶ S) :
     widePullback S X f ≅
-      pullback (f 0) (WidePullback.base fun i : Fin r => f i.succ) where
-  hom := pullback.lift (WidePullback.π f 0)
-    (WidePullback.lift (WidePullback.base f) (fun i => WidePullback.π f i.succ)
-      (fun i => WidePullback.π_arrow f i.succ))
-    (by rw [WidePullback.π_arrow, WidePullback.lift_base])
-  inv := WidePullback.lift
-    (pullback.snd _ _ ≫ WidePullback.base fun i : Fin r => f i.succ)
-    (fun j => Fin.cases (pullback.fst _ _)
-      (fun i => pullback.snd _ _ ≫ WidePullback.π (fun i : Fin r => f i.succ) i) j)
-    (fun j => by
-      cases j using Fin.cases with
-      | zero => exact pullback.condition
-      | succ i =>
-        exact (Category.assoc _ _ _).trans
-          (congrArg (pullback.snd _ _ ≫ ·) (WidePullback.π_arrow _ i)))
-  hom_inv_id := by
-    apply WidePullback.hom_ext
-    · intro j
-      cases j using Fin.cases with
-      | zero =>
-        simp only [Category.assoc, WidePullback.lift_π, Fin.cases_zero,
-          pullback.lift_fst, Category.id_comp]
-      | succ i =>
-        simp only [Category.assoc, WidePullback.lift_π, Fin.cases_succ,
-          pullback.lift_snd_assoc, Category.id_comp]
-    · simp only [Category.assoc, WidePullback.lift_base,
-        pullback.lift_snd_assoc, Category.id_comp]
-  inv_hom_id := by
-    apply pullback.hom_ext
-    · simp only [Category.assoc, pullback.lift_fst, WidePullback.lift_π,
-        Fin.cases_zero, Category.id_comp]
-    · apply WidePullback.hom_ext
-      · intro i
-        simp only [Category.assoc, pullback.lift_snd_assoc, WidePullback.lift_π,
-          Fin.cases_succ, Category.id_comp]
-      · simp only [Category.assoc, pullback.lift_snd_assoc, WidePullback.lift_base,
-          Category.id_comp]
+      pullback (f 0) (WidePullback.base fun i : Fin r => f i.succ) :=
+  (Over.forget S).mapIso (succIsoOver X f)
+
 @[reassoc (attr := simp)]
 theorem succIsoPullback_hom_snd_base {S : C} {r : ℕ} (X : Fin (r + 1) → C) (f : ∀ i, X i ⟶ S) :
     (succIsoPullback X f).hom ≫ pullback.snd _ _ ≫ (WidePullback.base fun i : Fin r => f i.succ) =
-      WidePullback.base f := by
-  simp only [succIsoPullback, pullback.lift_snd_assoc, WidePullback.lift_base]
+      WidePullback.base f :=
+  Over.w (succIsoOver X f).hom
 
 end WidePullbackAux
 
 namespace MorphismPropertyAux
-open _root_.CategoryTheory.MorphismProperty
 
 variable {C : Type u} [Category.{v} C] [HasPullbacks C] [HasFiniteWidePullbacks C]
 
 theorem widePullback_base_aux {P : MorphismProperty C} [P.IsMultiplicative]
-  [P.IsStableUnderBaseChange]
+    [P.IsStableUnderBaseChange]
     {S : C} : ∀ {r : ℕ} (X : Fin r → C) (f : ∀ i, X i ⟶ S), (∀ i, P (f i)) →
-      P (WidePullback.base f)
-  | 0, X, f, _ => by
-    have := WidePullbackAux.isIso_base_of_isEmpty X f
-    exact P.of_isIso _
-  | r + 1, X, f, hf => by
-    rw [← WidePullbackAux.succIsoPullback_hom_snd_base X f, P.cancel_left_of_respectsIso]
-    exact P.comp_mem _ _ (P.pullback_snd _ _ (hf 0))
-      (widePullback_base_aux (fun i => X i.succ) (fun i => f i.succ) fun i => hf i.succ)
+      P (WidePullback.base f) := by
+  intro _ X f hf
+  let _ : (P.overObj (X := S)).IsClosedUnderFiniteProducts :=
+    P.isClosedUnderFiniteProducts_overObj S
+  exact (P.overObj (X := S)).prop_of_isLimit (WidePullbackAux.widePullbackFanIsLimit X f)
+    (fun i => hf i.as)
 
 end MorphismPropertyAux
 
@@ -126,6 +117,6 @@ theorem _root_.CategoryTheory.MorphismProperty.widePullback_base
     {S : C} {r : ℕ} (X : Fin r → C) (f : ∀ i, X i ⟶ S) (hf : ∀ i, P (f i)) :
     P (WidePullback.base f) :=
   MorphismPropertyAux.widePullback_base_aux X f hf
+
 end CategoryTheory_MorphismProperty_widePullback_base
 end AlgebraicCurves.Foundations.CategoryTheory.Proofs
-end ProofImplementation

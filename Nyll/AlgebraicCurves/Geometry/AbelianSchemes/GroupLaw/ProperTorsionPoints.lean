@@ -1,16 +1,16 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.KernelPoints
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEtaleSchemeNsmul
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawSmoothOfRelativeDimension
 public import Nyll.SchemeTheory.Morphisms.ProperIntegralGlobalSections
-public import Nyll.SchemeTheory.Morphisms.QuasiFinite
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Properties
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
@@ -56,30 +56,34 @@ theorem isTorsionPoint_exists_constant
     rw [G.schemeNsmul_over]
     infer_instance
   have : IsProper (G.schemeNsmul n) := IsProper.of_comp _ f
+  have : Unramified (G.schemeNsmul n) :=
+    (unramified_iff_locallyOfFiniteType_and_formallyUnramified (G.schemeNsmul n)).mpr
+      ⟨inferInstance, inferInstance⟩
   have : LocallyQuasiFinite (G.schemeNsmul n) :=
-    LocallyQuasiFinite.of_formallyUnramified_of_locallyOfFiniteType _
+    locallyQuasiFinite_of_unramified (G.schemeNsmul n)
   have : IsFinite (G.schemeNsmul n) :=
     IsFinite.of_isProper_of_locallyQuasiFinite _
-  have : IsFinite (G.schemeKerStr n) := inferInstance
+  have : IsFinite (G.schemeKerStr n) :=
+    inferInstanceAs (IsFinite (pullback.snd (G.schemeNsmul n) (G.one (𝟙 _)).val))
   have : IsAffine (G.schemeKer n) := isAffine_of_isAffineHom (G.schemeKerStr n)
   let z : SchemeHomOver w (G.schemeKerStr n) :=
     G.torsionSubsetEquivSchemeKerPoints w n ⟨x, hx⟩
   obtain ⟨p, ⟨hp, hwp⟩, _⟩ :=
-    properIntegralHomOverToAffine_existsUnique w (G.schemeKerStr n) z.1 z.2
+    properIntegralHomOverToAffine_existsUnique w (G.schemeKerStr n) z.val z.property
   let e : G.torsionSubset (𝟙 (Spec (CommRingCat.of K))) n ≃
       SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (G.schemeKerStr n) :=
     G.torsionSubsetEquivSchemeKerPoints (𝟙 (Spec (CommRingCat.of K))) n
   let τ : G.torsionSubset (𝟙 (Spec (CommRingCat.of K))) n := e.symm ⟨p, hp⟩
   have hτ : p ≫ pullback.fst (G.schemeNsmul n)
-      (G.one (𝟙 (Spec (CommRingCat.of K)))).1 = τ.1.1 := by
+      (G.one (𝟙 (Spec (CommRingCat.of K)))).val = τ.val.val := by
     have h := G.torsionSubsetEquivSchemeKerPoints_comp_fst
       (𝟙 (Spec (CommRingCat.of K))) n τ
-    change (e (e.symm ⟨p, hp⟩)).1 ≫ _ = τ.1.1 at h
+    change (e (e.symm ⟨p, hp⟩)).val ≫ _ = τ.val.val at h
     rw [e.apply_symm_apply] at h
     exact h
-  refine ⟨τ.1, τ.2, ?_⟩
+  refine ⟨τ.val, τ.property, ?_⟩
   apply Subtype.ext
-  change w ≫ τ.1.1 = x.1
+  change w ≫ τ.val.val = x.val
   rw [← hτ, ← Category.assoc, hwp]
   exact G.torsionSubsetEquivSchemeKerPoints_comp_fst w n ⟨x, hx⟩
 

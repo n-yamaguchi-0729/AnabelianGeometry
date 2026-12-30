@@ -160,8 +160,8 @@ theorem exists_artinSchreier_bounded_extension
       (ClassFieldTheory.FunctionField.finiteExtension_isCurveOver k K (A w)).toHasPrincipalDivisors
     apply artinSchreier_rayClassSubgroup_le_norm p m (a w) (β w) (hβ w) (hgen w)
     intro v
-    simpa only [Finsupp.smul_apply, Modulus.toDivisor_apply, nsmul_eq_mul, Nat.cast_mul]
-      using ha w v
+    simpa only [diagonalHom_apply, smul_apply, Modulus.toDivisor_apply,
+      nsmul_eq_mul, Nat.cast_mul] using ha w v
   let E : FiniteGaloisIntermediateField K (SeparableClosure K) := Finset.univ.sup A
   obtain ⟨hEab, hEp, hEN⟩ :=
     finiteSup_exponent_ray_norm k K p m A hAb hExp hNorm Finset.univ Finset.univ_nonempty

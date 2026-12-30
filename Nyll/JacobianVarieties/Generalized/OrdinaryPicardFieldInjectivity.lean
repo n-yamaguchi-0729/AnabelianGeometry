@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ theorem nonempty_iso_unit_of_trivial_class
     (c : C ⟶ Spec (.of R)) (t : Spec (.of A) ⟶ Spec (.of R))
     (M : LineBundle c t)
     (h : (Quot.mk _ M : Classes c t) =
-      Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.isInvertible_unit _⟩) :
+      Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.IsInvertible.unit _⟩) :
     Nonempty (M.val ≅ 𝟙_ (pullback c t).Modules) := by
   obtain ⟨Q, hQ, ⟨e⟩⟩ := (classes_eq_iff_baseTwist c t _ M).mp h.symm
   obtain ⟨eQ⟩ := hQ.nonempty_iso_tensorUnit_of_field A Q
@@ -65,7 +65,7 @@ theorem zeroCommGrpPresheaf_fieldExtension_injective
     let ψ : SchemeHomOver (s ≫ t) t := ⟨s, rfl⟩
     let hM := congrArg Subtype.val h
     change (Quot.mk _ (pullbackAlong ψ M) : Classes c (s ≫ t)) =
-      Quot.mk _ ⟨𝟙_ (pullback c (s ≫ t)).Modules, Scheme.Modules.isInvertible_unit _⟩ at hM
+      Quot.mk _ ⟨𝟙_ (pullback c (s ≫ t)).Modules, Scheme.Modules.IsInvertible.unit _⟩ at hM
     obtain ⟨eM⟩ := nonempty_iso_unit_of_trivial_class c (s ≫ t) _ hM
     let X := pullback c t
     let π : X ⟶ Spec (.of K) := pullback.snd c t

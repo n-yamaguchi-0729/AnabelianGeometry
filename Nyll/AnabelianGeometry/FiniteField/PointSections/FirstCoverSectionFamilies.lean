@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,6 +38,8 @@ open CategoryTheory.PreGaloisCategory SchemeTheory
 open EtaleFundamentalGroups EtaleFundamentalGroups.Inertia ProCGroups.Abelian
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
+
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
 
 universe v
 
@@ -134,10 +136,7 @@ theorem exists_geometric_representative_iff_firstCoverPoint
 
 end FirstCover
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{uGeom}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 section ConstantCover
 

@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -36,15 +35,6 @@ private theorem topValue_res {X : Scheme.{u}} {L : X.Modules}
   rw [map_one] at hn
   exact hn.symm
 
-private theorem germToFunctionField_topIso {X : Scheme.{u}} [IsIntegral X]
-    (U : X.Opens) [Nonempty U] (a : Γ((U : Scheme.{u}), ⊤)) :
-    let _ : Nonempty (U.ι ''ᵁ ⊤) :=
-      (Scheme.Opens.ι_image_top U).symm ▸ (inferInstance : Nonempty U)
-    X.germToFunctionField U (U.topIso.hom a) = X.germToFunctionField (U.ι ''ᵁ ⊤) a := by
-  intro sharedOwner1
-  rw [Scheme.Opens.topIso_hom]
-  exact X.presheaf.germ_res_apply' _ _ _ a
-
 /-- The ratio in any injective meromorphic presentation equals the ratio of the
 actual local coefficients, so prescribing the presentation value prescribes the same function. -/
 theorem presentation_ratio_eq_coeff_ratio {X : Scheme.{u}} [IsIntegral X]
@@ -54,20 +44,20 @@ theorem presentation_ratio_eq_coeff_ratio {X : Scheme.{u}} [IsIntegral X]
     (hsmul : ∀ (U : X.Opens) [Nonempty U] (a : Γ(X, U)) (m : Γ(L, U)),
       φ U (a • m) = algebraMap Γ(X, U) X.functionField a * φ U m)
     (hinj : ∀ U : X.Opens, Nonempty U → Function.Injective (φ U))
-    (s t : 𝟙_ X.Modules ⟶ L) (U : X.affineOpens) [Nonempty U.1]
-    (τ : L.restrict U.1.ι ≅ 𝟙_ (U.1 : Scheme.{u}).Modules) :
+    (s t : 𝟙_ X.Modules ⟶ L) (U : X.affineOpens) [Nonempty U.val]
+    (τ : L.restrict U.val.ι ≅ 𝟙_ (U.val : Scheme.{u}).Modules) :
     φ ⊤ (s.app ⊤ (toUnitSection ⊤ 1)) / φ ⊤ (t.app ⊤ (toUnitSection ⊤ 1)) =
-      X.germToFunctionField U.1 (coeff s U.1 τ.hom) /
-        X.germToFunctionField U.1 (coeff t U.1 τ.hom) := by
-  let V : X.Opens := U.1.ι ''ᵁ ⊤
+      X.germToFunctionField U.val (coeff s U.val τ.hom) /
+        X.germToFunctionField U.val (coeff t U.val τ.hom) := by
+  let V : X.Opens := U.val.ι ''ᵁ ⊤
   have : Nonempty V := by
-    change Nonempty (U.1.ι ''ᵁ ⊤)
+    change Nonempty (U.val.ι ''ᵁ ⊤)
     rw [Scheme.Opens.ι_image_top]
     infer_instance
   let e : Γ(L, V) := τ.inv.app ⊤ (toUnitSection ⊤ 1)
   have he : e ≠ 0 := by
     intro hz
-    have hz' : toUnitSection (X := (U.1 : Scheme.{u})) ⊤ 1 = 0 :=
+    have hz' : toUnitSection (X := (U.val : Scheme.{u})) ⊤ 1 = 0 :=
       (ConcreteCategory.bijective_of_isIso (τ.inv.app ⊤)).1
         (hz.trans (τ.inv.app ⊤).hom.map_zero.symm)
     exact (one_ne_zero : (1 : Γ(X, V)) ≠ 0) hz'
@@ -75,18 +65,18 @@ theorem presentation_ratio_eq_coeff_ratio {X : Scheme.{u}} [IsIntegral X]
     (hz.trans (map_zero (φ V)).symm))
   have hcoord (q : 𝟙_ X.Modules ⟶ L) :
       φ ⊤ (q.app ⊤ (toUnitSection ⊤ 1)) =
-        X.germToFunctionField U.1 (coeff q U.1 τ.hom) * φ V e := by
-    let a : Γ(X, V) := ofUnitSection ⊤ (τ.hom.app ⊤ (restrictSection q U.1))
-    have hqa : a • e = restrictSection q U.1 :=
-      ZeroSchemeLoc.coord_smul_gen τ ⊤ (restrictSection q U.1)
+        X.germToFunctionField U.val (coeff q U.val τ.hom) * φ V e := by
+    let a : Γ(X, V) := ofUnitSection ⊤ (τ.hom.app ⊤ (restrictSection q U.val))
+    have hqa : a • e = restrictSection q U.val :=
+      ZeroSchemeLoc.coord_smul_gen τ ⊤ (restrictSection q U.val)
     calc
-      φ ⊤ (q.app ⊤ (toUnitSection ⊤ 1)) = φ V (restrictSection q U.1) :=
+      φ ⊤ (q.app ⊤ (toUnitSection ⊤ 1)) = φ V (restrictSection q U.val) :=
         (hnat ⊤ V le_top inferInstance _).symm.trans
           (congrArg (φ V) (topValue_res q V))
       _ = φ V (a • e) := congrArg (φ V) hqa.symm
       _ = X.germToFunctionField V a * φ V e := hsmul V a e
-      _ = X.germToFunctionField U.1 (coeff q U.1 τ.hom) * φ V e :=
-        congrArg (· * φ V e) (germToFunctionField_topIso U.1 a).symm
+      _ = X.germToFunctionField U.val (coeff q U.val τ.hom) * φ V e :=
+        congrArg (· * φ V e) (AlgebraicCurve.CurveModel.germToFunctionField_topIso U.val a).symm
   rw [hcoord s, hcoord t, mul_div_mul_right _ _ heφ]
 
 end AlgebraicGeometry.Scheme.Modules

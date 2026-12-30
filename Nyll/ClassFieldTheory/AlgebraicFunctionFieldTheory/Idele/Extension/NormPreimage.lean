@@ -41,9 +41,9 @@ theorem normComponent_placeIdele (v : Place k K) (w : Place k L)
   · change localNormOver v w hw (component w (placeIdele w x)) = _
     rw [component_placeIdele_same]
   · intro z _ hzu
-    have hne : z.1 ≠ w := fun h => hzu (Subtype.ext h)
-    change localNormOver v z.1 _ (component z.1 (placeIdele w x)) = 1
-    rw [component_placeIdele_of_ne w z.1 x hne, map_one]
+    have hne : z.val ≠ w := fun h => hzu (Subtype.ext h)
+    change localNormOver v z.val _ (component z.val (placeIdele w x)) = 1
+    rw [component_placeIdele_of_ne w z.val x hne, map_one]
   · exact fun h => (h (Finset.mem_univ u)).elim
 
 /-- A single integral local unit gives an integral actual fiber block. -/
@@ -51,11 +51,11 @@ theorem fiberProjection_placeIdele_mem_integral (v : Place k K) (w : Place k L)
     (x : w.adicCompletionˣ) (hx : x ∈ w.adicCompletionIntegers.units) :
     fiberProjection (L := L) v (placeIdele w x) ∈ fiberIntegralUnits (L := L) v := by
   intro u
-  change component u.1 (placeIdele w x) ∈ u.1.adicCompletionIntegers.units
-  by_cases hu : u.1 = w
+  change component u.val (placeIdele w x) ∈ u.val.adicCompletionIntegers.units
+  by_cases hu : u.val = w
   · rw [hu, component_placeIdele_same]
     exact hx
-  · rw [component_placeIdele_of_ne w u.1 x hu]
+  · rw [component_placeIdele_of_ne w u.val x hu]
     exact Subgroup.one_mem _
 
 variable [Algebra.IsSeparable K L]

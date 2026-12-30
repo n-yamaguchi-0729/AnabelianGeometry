@@ -1,26 +1,20 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import StacksFrontier.AlgebraicGeometry.Limits.SmallDominantIndex
 
-/-!
-# Base change of morphisms over a scheme
+/-! # Restricting triangles by the inverse image functor
 
-Morphisms commuting with their structure maps induce morphisms of the base-changed schemes.
-Their projections, identities, compositions, and induced module comparisons are compatible.
+The action on arrows comes from the slice functor. Its cartesian square
+gives the projection formula. Identity and composition are functor laws.
 -/
 
 @[expose] public section
@@ -35,73 +29,74 @@ namespace NeronModelInfra
 
 variable {B C X Y Z : Scheme.{u}}
 
-/-- Restrict a morphism over `B` after an arbitrary base change `C ⟶ B`. -/
+/-- Pull back an arrow of the slice and read off its commuting triangle. -/
 def fibreRestrictAlong (c : C ⟶ B) (f : X ⟶ B) (g : Y ⟶ B)
     (φ : SchemeHomOver g f) :
     SchemeHomOver (pullback.snd g c) (pullback.snd f c) :=
-  ⟨pullback.lift (pullback.fst g c ≫ φ.1) (pullback.snd g c)
-      (by rw [Category.assoc, φ.2, pullback.condition]),
-    pullback.lift_snd _ _ _⟩
+  overHomToSchemeHomOver (g := pullback.snd g c) (f := pullback.snd f c)
+    ((Over.pullback c).map (schemeHomOverToOverHom φ))
+
+/-- The arrow after restriction is itself a base change of the original arrow. -/
+theorem fibreRestrictAlong_cartesian (c : C ⟶ B) (f : X ⟶ B) (g : Y ⟶ B)
+    (φ : SchemeHomOver g f) :
+    IsPullback (fibreRestrictAlong c f g φ).val (pullback.fst g c) (pullback.fst f c) φ.val :=
+  (overPullback_map_isPullback c (schemeHomOverToOverHom φ)).flip
+
 @[reassoc (attr := simp)]
 theorem fibreRestrictAlong_coe_comp_fst (c : C ⟶ B) (f : X ⟶ B) (g : Y ⟶ B)
     (φ : SchemeHomOver g f) :
-    (fibreRestrictAlong c f g φ).1 ≫ pullback.fst f c = pullback.fst g c ≫ φ.1 :=
-  pullback.lift_fst _ _ _
+    (fibreRestrictAlong c f g φ).val ≫ pullback.fst f c = pullback.fst g c ≫ φ.val :=
+  (fibreRestrictAlong_cartesian c f g φ).w
+
 @[reassoc (attr := simp)]
 theorem fibreRestrictAlong_coe_comp_snd (c : C ⟶ B) (f : X ⟶ B) (g : Y ⟶ B)
     (φ : SchemeHomOver g f) :
-    (fibreRestrictAlong c f g φ).1 ≫ pullback.snd f c = pullback.snd g c :=
-  pullback.lift_snd _ _ _
+    (fibreRestrictAlong c f g φ).val ≫ pullback.snd f c = pullback.snd g c :=
+  (fibreRestrictAlong c f g φ).property
 
 theorem fibreRestrictAlong_coe_eq_pullbackMap (c : C ⟶ B) (f : X ⟶ B) (g : Y ⟶ B)
     (φ : SchemeHomOver g f)
-    (eq₁ : g ≫ 𝟙 B = φ.1 ≫ f) (eq₂ : c ≫ 𝟙 B = 𝟙 C ≫ c) :
-    (fibreRestrictAlong c f g φ).1 =
-      pullback.map g c f c φ.1 (𝟙 C) (𝟙 B) eq₁ eq₂ := by
+    (eq₁ : g ≫ 𝟙 B = φ.val ≫ f) (eq₂ : c ≫ 𝟙 B = 𝟙 C ≫ c) :
+    (fibreRestrictAlong c f g φ).val =
+      pullback.map g c f c φ.val (𝟙 C) (𝟙 B) eq₁ eq₂ := by
+  unfold pullback.map
   apply pullback.hom_ext
-  · simp only [fibreRestrictAlong, limit.lift_π, PullbackCone.mk_pt, PullbackCone.mk_π_app,
-    pullback.map, Category.comp_id]
-  · simp only [fibreRestrictAlong, limit.lift_π, PullbackCone.mk_pt, PullbackCone.mk_π_app,
-    pullback.map, Category.comp_id]
+  · rw [pullback.lift_fst, fibreRestrictAlong_coe_comp_fst]
+  · rw [pullback.lift_snd, Category.comp_id, fibreRestrictAlong_coe_comp_snd]
 
 theorem fibreRestrictAlong_schemeHomOverId (c : C ⟶ B) (f : X ⟶ B) :
-    fibreRestrictAlong c f f (schemeHomOverId f) = schemeHomOverId (pullback.snd f c) := by
-  apply Subtype.ext
-  apply pullback.hom_ext
-  · simp only [fibreRestrictAlong, schemeHomOverId, Category.comp_id, pullback.lift_fst_snd,
-    Category.id_comp]
-  · simp only [fibreRestrictAlong, schemeHomOverId, Category.comp_id, pullback.lift_fst_snd,
-    Category.id_comp]
+    fibreRestrictAlong c f f (schemeHomOverId f) = schemeHomOverId (pullback.snd f c) :=
+  congrArg (overHomToSchemeHomOver (g := pullback.snd f c) (f := pullback.snd f c))
+    ((Over.pullback c).map_id (Over.mk f))
 
 theorem fibreRestrictAlong_schemeHomOverComp (c : C ⟶ B) (f : X ⟶ B)
     (g : Y ⟶ B) (e : Z ⟶ B) (ψ : SchemeHomOver e g) (φ : SchemeHomOver g f) :
     fibreRestrictAlong c f e (schemeHomOverComp ψ φ) =
-      schemeHomOverComp (fibreRestrictAlong c g e ψ) (fibreRestrictAlong c f g φ) := by
-  apply Subtype.ext
-  apply pullback.hom_ext <;> simp only [fibreRestrictAlong, schemeHomOverComp,
-    Category.assoc, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc]
+      schemeHomOverComp (fibreRestrictAlong c g e ψ) (fibreRestrictAlong c f g φ) :=
+  congrArg (overHomToSchemeHomOver (g := pullback.snd e c) (f := pullback.snd f c))
+    ((Over.pullback c).map_comp (schemeHomOverToOverHom ψ) (schemeHomOverToOverHom φ))
 
 variable (R K : Type u) [CommRing R] [Field K] [Algebra R K]
 
-/-- The inclusion of the generic fibre induced by an algebra `R → K`. -/
+/-- The base arrow associated to the field-valued algebra. -/
 def specGenericFibreInclusion : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of R) :=
   Spec.map (CommRingCat.ofHom (algebraMap R K))
+
 @[simp]
 theorem specGenericFibreInclusion_eq :
     specGenericFibreInclusion R K = Spec.map (CommRingCat.ofHom (algebraMap R K)) :=
   rfl
 
-variable {X Y Z : Scheme.{u}}
-
-/-- Restrict a morphism over `Spec R` to the generic fibre over `K`. -/
+/-- Restrict to the field-valued point. The explicit lift keeps the projection
+formulas available when simplifying the definition. -/
 def genericFibreRestrict (f : X ⟶ Spec (CommRingCat.of R))
     (g : Y ⟶ Spec (CommRingCat.of R)) (φ : SchemeHomOver g f) :
     SchemeHomOver (pullback.snd g (specGenericFibreInclusion R K))
       (pullback.snd f (specGenericFibreInclusion R K)) :=
-  ⟨pullback.lift (pullback.fst g (specGenericFibreInclusion R K) ≫ φ.1)
-      (pullback.snd g (specGenericFibreInclusion R K))
-      (by rw [Category.assoc, φ.2, pullback.condition]),
-    pullback.lift_snd _ _ _⟩
+  ⟨pullback.lift (pullback.fst g (specGenericFibreInclusion R K) ≫ φ.val)
+    (pullback.snd g (specGenericFibreInclusion R K))
+    ((Category.assoc _ _ _).trans ((congrArg (pullback.fst g _ ≫ ·) φ.property).trans
+      pullback.condition)), (fibreRestrictAlong (specGenericFibreInclusion R K) f g φ).property⟩
 
 theorem fibreRestrictAlong_specGenericFibreInclusion
     (f : X ⟶ Spec (CommRingCat.of R)) (g : Y ⟶ Spec (CommRingCat.of R))
@@ -109,23 +104,25 @@ theorem fibreRestrictAlong_specGenericFibreInclusion
     fibreRestrictAlong (specGenericFibreInclusion R K) f g φ =
       genericFibreRestrict R K f g φ :=
   rfl
+
 @[simp]
 theorem genericFibreRestrict_coe_comp_snd (f : X ⟶ Spec (CommRingCat.of R))
     (g : Y ⟶ Spec (CommRingCat.of R)) (φ : SchemeHomOver g f) :
-    (genericFibreRestrict R K f g φ).1 ≫ pullback.snd f (specGenericFibreInclusion R K) =
+    (genericFibreRestrict R K f g φ).val ≫ pullback.snd f (specGenericFibreInclusion R K) =
       pullback.snd g (specGenericFibreInclusion R K) :=
-  (genericFibreRestrict R K f g φ).2
+  fibreRestrictAlong_coe_comp_snd _ _ _ φ
+
 @[simp]
 theorem genericFibreRestrict_coe_comp_fst (f : X ⟶ Spec (CommRingCat.of R))
     (g : Y ⟶ Spec (CommRingCat.of R)) (φ : SchemeHomOver g f) :
-    (genericFibreRestrict R K f g φ).1 ≫ pullback.fst f (specGenericFibreInclusion R K) =
-      pullback.fst g (specGenericFibreInclusion R K) ≫ φ.1 :=
-  pullback.lift_fst _ _ _
+    (genericFibreRestrict R K f g φ).val ≫ pullback.fst f (specGenericFibreInclusion R K) =
+      pullback.fst g (specGenericFibreInclusion R K) ≫ φ.val :=
+  fibreRestrictAlong_coe_comp_fst _ _ _ φ
 
 theorem genericFibreRestrict_schemeHomOverId (f : X ⟶ Spec (CommRingCat.of R)) :
     genericFibreRestrict R K f f (schemeHomOverId f) =
       schemeHomOverId (pullback.snd f (specGenericFibreInclusion R K)) :=
-  fibreRestrictAlong_schemeHomOverId (specGenericFibreInclusion R K) f
+  fibreRestrictAlong_schemeHomOverId _ _
 
 theorem genericFibreRestrict_schemeHomOverComp
     (f : X ⟶ Spec (CommRingCat.of R)) (g : Y ⟶ Spec (CommRingCat.of R))
@@ -136,3 +133,5 @@ theorem genericFibreRestrict_schemeHomOverComp
   fibreRestrictAlong_schemeHomOverComp (specGenericFibreInclusion R K) f g e ψ φ
 
 end NeronModelInfra
+
+end

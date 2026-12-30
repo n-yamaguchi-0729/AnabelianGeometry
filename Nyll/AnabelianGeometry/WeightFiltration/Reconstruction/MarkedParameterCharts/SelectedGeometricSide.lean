@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,8 @@ theorem nonempty_markedDeltaGeometricChart_of_selectedPoleBases
     [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
     (m : M → (Spec (.of T) ⟶ X)) (hm : ∀ i, m i ≫ c = 𝟙 _)
     (hDistinct : ∀ z : Spec (.of T), Function.Injective (fun i => m i z))
-    (pole : M) (hCard : 3 ≤ Fintype.card M) (n k : ℕ) (hn : n ≠ 0) (hk : k ≠ 0)
+    (pole : M) (hHyper : 2 < markedPoleDegreeMinimum (L := L) c + Fintype.card M)
+    (n k : ℕ) (hn : n ≠ 0) (hk : k ≠ 0)
     (hAffine : IsAffineOpen (m pole).ker.supportComplement)
     (hBound : markedPoleDegreeMinimum (L := L) c ≤ n)
     (low : NormalizedLowChart (S := S) c (m pole) (hm pole) n) :
@@ -71,7 +72,7 @@ theorem nonempty_markedDeltaGeometricChart_of_selectedPoleBases
     c (m pole) (hm pole) n low k hn hk
   obtain ⟨η, hCartL, hProjL, hOpenL, hInvertL, basisL, hBasisL⟩ := high.normalized.1 L
   exact nonempty_markedDeltaGeometricChart_of_normalizedScalarBases (R := R) (L := L)
-    c m hm hDistinct pole hCard n k high.rank hn hk hAffine hBound low
+    c m hm hDistinct pole hHyper n k high.rank hn hk hAffine hBound low
     g hCart hProj hOpen hOpenHigh high.invertible high.basis
     η hProjL hCartL.w hOpenL.le hInvertL basisL hBasisL hNe
 

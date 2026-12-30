@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,6 +8,8 @@ module
 
 public import Nyll.AnabelianGeometry.FiniteField.BoundaryFrobeniusPowers
 public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.AdicBoundaryResidues
+
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # A scalar-power difference lands in actual proper integral H¹
@@ -32,21 +34,26 @@ open scoped TensorProduct
 
 namespace AnabelianGeometry.FiniteField
 
-private theorem baseChange_apply_mem_range
-    {R S V W Z : Type*} [CommRing R] [CommRing S] [Algebra R S]
+private theorem baseChange_pow_sub_mem_range
+    {R S V W : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-    [AddCommGroup Z] [Module R Z]
-    (f : V →ₗ[R] Z) (d : W →ₗ[R] Z)
-    (h : ∀ w : W, d w ∈ LinearMap.range f)
-    (x : S ⊗[R] W) : d.baseChange S x ∈ LinearMap.range (f.baseChange S) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s w =>
-      obtain ⟨v, hv⟩ := h w
-      refine ⟨s ⊗ₜ[R] v, ?_⟩
-      exact congrArg (fun z => s ⊗ₜ[R] z) hv
-  | add x y hx hy =>
-      rw [map_add]
-      exact (LinearMap.range (f.baseChange S)).add_mem hx hy
+    (f : V →ₗ[R] W) (Φ : Module.End R W) (r q : ℕ)
+    (h : ∀ w, (Φ ^ r) w - q • w ∈ LinearMap.range f)
+    (x : S ⊗[R] W) :
+    (Φ.baseChange S ^ r) x - q • x ∈ LinearMap.range (f.baseChange S) := by
+  let d : Module.End R W := Φ ^ r - q • 1
+  have hd : LinearMap.range d ≤ LinearMap.range f := by
+    rintro _ ⟨w, rfl⟩
+    exact h w
+  have hdS : LinearMap.range (d.baseChange S) ≤ LinearMap.range (f.baseChange S) := by
+    rw [LinearMap.range_baseChange, LinearMap.range_baseChange]
+    exact Submodule.baseChange_mono S hd
+  have hd' : d.baseChange S = Φ.baseChange S ^ r - q • 1 := by
+    change Module.End.baseChangeHom R S W (Φ ^ r - q • 1) = _
+    rw [map_sub, map_pow, map_nsmul, map_one]
+    rfl
+  rw [hd'] at hdS
+  exact hdS ⟨x, rfl⟩
 
 /-- One positive scalar-power difference of the original inverse arithmetic
 pullback has image in the actual integral H¹ of the compactification.
@@ -74,8 +81,8 @@ theorem exists_ellAdic_inverseCoefficient_difference_proper
       (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
     ∃ r : ℕ+, ∀ a : ellAdicCohomology X ℓ 1,
       ∃ b : ellAdicCohomology M.C ℓ 1,
-        ellAdicPullback j ℓ 1 b =
-          ((ellAdicPullback θU.inv ℓ 1) ^ (r : ℕ)) a - Fintype.card k ^ (r : ℕ) • a := by
+        ellAdicCohomologyPullback ℓ j 1 b =
+          ((ellAdicCohomologyPullback ℓ θU.inv 1) ^ (r : ℕ)) a - Fintype.card k ^ (r : ℕ) • a := by
   intro X θU
   let geom := X.genericExtensionMorphism Ω
   obtain ⟨r, hr⟩ := exists_finiteResidue_inverseCoefficientFrobenius_period
@@ -94,7 +101,7 @@ theorem exists_ellAdic_inverseCoefficient_difference_proper
       (AddCommGrpCat.of (Additive (rootsOfUnity (m : ℕ) K))) 1
   let R : ellAdicCohomology X ℓ 1 → FiniteKummerH1 K X m := fun x =>
     finiteLevelKummerEquiv K X ℓ hℓ n 1 (ellAdicProjection X ℓ 1 n x)
-  let Φ := ellAdicPullback θU.inv ℓ 1
+  let Φ := ellAdicCohomologyPullback ℓ θU.inv 1
   have hR : Function.Semiconj R Φ T := fun x =>
     finiteLevelKummerEquiv_pullback K θU.inv ℓ hℓ n 1 (ellAdicProjection X ℓ 1 n x)
   have hp : R ((Φ ^ (r : ℕ)) a) = (T^[r]) (R a) :=
@@ -128,36 +135,14 @@ theorem exists_rationalEllAdic_inverseCoefficient_difference_proper
     let θU := coefficientBaseChangeIso k K (i ≫ c)
       (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
     ∃ r : ℕ+, ∀ a : rationalEllAdicCohomology ℓ X 1,
-      ((rationalEllAdicPullback θU.inv ℓ 1) ^ (r : ℕ)) a -
+      ((rationalEllAdicCohomologyPullback ℓ θU.inv 1) ^ (r : ℕ)) a -
           Fintype.card k ^ (r : ℕ) • a ∈
-        LinearMap.range (rationalEllAdicPullback j ℓ 1) := by
+        LinearMap.range (rationalEllAdicCohomologyPullback ℓ j 1) := by
   intro X θU
   obtain ⟨r, hr⟩ := exists_ellAdic_inverseCoefficient_difference_proper
     c i M eC heC j hj hproj hbase (Ω := Ω) ℓ hℓ
-  let Φ := ellAdicPullback θU.inv ℓ 1
-  let d : Module.End ℤ_[ℓ] (ellAdicCohomology X ℓ 1) :=
-    Φ ^ (r : ℕ) - (Fintype.card k ^ (r : ℕ)) • LinearMap.id
-  have hd (x : ellAdicCohomology X ℓ 1) : d x ∈ LinearMap.range (ellAdicPullback j ℓ 1) :=
-    hr x
-  have hscalar :
-      ((Fintype.card k ^ (r : ℕ)) •
-        (LinearMap.id : Module.End ℤ_[ℓ] (ellAdicCohomology X ℓ 1))).baseChange ℚ_[ℓ] =
-      (Fintype.card k ^ (r : ℕ)) • LinearMap.id := by
-    have h := map_nsmul (LinearMap.baseChangeHom ℤ_[ℓ] ℚ_[ℓ]
-      (ellAdicCohomology X ℓ 1) (ellAdicCohomology X ℓ 1))
-        (Fintype.card k ^ (r : ℕ))
-        (LinearMap.id : Module.End ℤ_[ℓ] (ellAdicCohomology X ℓ 1))
-    exact h.trans (congrArg (fun f => (Fintype.card k ^ (r : ℕ)) • f)
-      LinearMap.baseChange_id)
-  have hdQ : d.baseChange ℚ_[ℓ] =
-      (rationalEllAdicPullback θU.inv ℓ 1) ^ (r : ℕ) -
-        (Fintype.card k ^ (r : ℕ)) • LinearMap.id := by
-    change (Φ ^ (r : ℕ) - (Fintype.card k ^ (r : ℕ)) • LinearMap.id).baseChange ℚ_[ℓ] = _
-    rw [LinearMap.baseChange_sub, LinearMap.baseChange_pow, hscalar]
-    rfl
-  refine ⟨r, fun a => ?_⟩
-  have h := baseChange_apply_mem_range (ellAdicPullback j ℓ 1) d hd a
-  rw [hdQ] at h
-  exact h
+  let Φ := ellAdicCohomologyPullback ℓ θU.inv 1
+  exact ⟨r, baseChange_pow_sub_mem_range (S := ℚ_[ℓ]) (ellAdicCohomologyPullback ℓ j 1) Φ
+    (r : ℕ) (Fintype.card k ^ (r : ℕ)) hr⟩
 
 end AnabelianGeometry.FiniteField

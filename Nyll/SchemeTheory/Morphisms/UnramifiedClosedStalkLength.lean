@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,6 +14,8 @@ public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.Unramified.LocalRing
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.SimpleModule.Basic
+import StacksFrontier.AlgebraicGeometry.ComponentMultiplicity.Basic
+import StacksFrontier.RingTheory.OrderOfVanishing.ResidualCokernel
 
 /-!
 # Local multiplicity of a closed subscheme unramified over a field
@@ -47,11 +49,9 @@ theorem isField_stalk_of_unramified_over_field
     inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
   have : Algebra.FormallyUnramified R S := FormallyUnramified.stalkMap f x
   have : Algebra.EssFiniteType R S := LocallyOfFiniteType.stalkMap f x
-  have hR : IsField R := by
-    change IsField ((Spec (.of K)).presheaf.stalk (f x))
-    rw [show f x = IsLocalRing.closedPoint K from Subsingleton.elim _ _]
-    exact (stalkClosedPointIso (.of K)).commRingCatIsoToRingEquiv.isField
-      (Field.toIsField K)
+  have hR : IsField R :=
+    _root_.AlgebraicGeometry.isField_stalk_of_isMax (X := Spec (.of K)) (x := f x)
+      (fun _ _ => le_of_subsingleton)
   apply IsLocalRing.isField_iff_maximalIdeal_eq.mpr
   rw [← Algebra.FormallyUnramified.map_maximalIdeal (R := R),
     IsLocalRing.isField_iff_maximalIdeal_eq.mp hR, Ideal.map_bot]
@@ -79,8 +79,6 @@ theorem Hom.length_quotient_ker_stalkIdeal_eq_one_of_unramified_over_field
     Module.length (Y.presheaf.stalk (i x))
       (Y.presheaf.stalk (i x) ⧸ i.ker.stalkIdeal (i x)) = 1 := by
   rw [i.ker_stalkIdeal_eq_maximalIdeal_of_unramified_over_field f x]
-  rw [Module.length_eq_one_iff, isSimpleModule_iff_quot_maximal]
-  exact ⟨maximalIdeal (Y.presheaf.stalk (i x)), inferInstance,
-    ⟨LinearEquiv.refl _ _⟩⟩
+  exact Stacks.OrderOfVanishing.length_residueField (A := Y.presheaf.stalk (i x))
 
 end AlgebraicGeometry.Scheme

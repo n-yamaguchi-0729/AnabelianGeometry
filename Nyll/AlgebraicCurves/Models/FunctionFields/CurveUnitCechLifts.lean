@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -102,7 +102,7 @@ theorem smoothProperCurve_units_exists_cech_primitive_after_refinement
     abelianCechTriangleRefinement f g J ≫ abelianCechSecondRelationMap J hT f ≫ w'
   apply (cancel_mono S.f).mp
   rw [genericUnitCech_regularLift_triangle X f b g u' r hr]
-  rw [← abelianCechSecondRelationMap_comp J hT f, Category.assoc, hb]
-  simp only [J, Category.assoc]
+  rw [← kernel.lift_ι _ _ (abelianCechFirstRelationMap_triangle_zero J hT f), Category.assoc, hb]
+  simp only [J, abelianCechSecondRelationMap, Category.assoc]
 
 end AlgebraicCurve

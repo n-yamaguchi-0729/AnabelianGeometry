@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -61,9 +60,7 @@ theorem kummerMonodromyCharacter_eq_torsorCharacter
     let := kummerGeometricRootTorsor M S n w j hj hinterior hn ξ
     let := kummerGeometricRootAction_commutes M S n w j hj hinterior hn ξ
     kummerMonodromyCharacter M S n w j hj hinterior hn ξ = torsorCharacter x := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  let T := kummerGeometricRootTorsor M S n w j hj hinterior hn ξ
-  have := kummerGeometricRootAction_commutes M S n w j hj hinterior hn ξ
+  intro topology T commute
   exact torsorCharacter_eq (Classical.choice T.nonempty) x
 
 /-- Triviality of the actual Kummer monodromy character is equivalent to a
@@ -87,6 +84,8 @@ theorem kummerMonodromyCharacter_eq_one_iff_exists_section :
   · rintro ⟨x, hx⟩
     exact (kummerMonodromyCharacter_eq_torsorCharacter M S n w j hj hinterior hn ξ x).trans
       ((torsorCharacter_eq_one_iff x).mpr hx)
+
+attribute [local instance] smallEtaleHasExt
 
 /-- The genuine derived degree-one etale cohomology class of the actual
 Kummer covering torsor, using the proved finite-coefficient H¹ comparison. -/

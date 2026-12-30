@@ -135,13 +135,13 @@ theorem divisorAwayArtin_extendConstants (hn : ∀ v, n v ≤ 1) (E : (m₀).div
       by_contra h
       apply hz
       have hzero := hD v h
-      rwa [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp hv, add_zero]
+      rwa [add_apply, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp hv, add_zero]
         at hzero
     have htail : D ∈ (m₀).divAway := by
       intro w h
       have hne : w ≠ v := fun he => h (he ▸ hw)
       have ht := hD w h
-      rwa [Finsupp.add_apply, Finsupp.single_eq_of_ne hne, zero_add] at ht
+      rwa [add_apply, Finsupp.single_eq_of_ne hne, zero_add] at ht
     let E' : (m₀).divAway := ⟨D, htail⟩
     have hsum : (⟨Finsupp.single v z + D, hD⟩ : (m₀).divAway) =
         z • (m₀).awayPoint v hw + E' := by

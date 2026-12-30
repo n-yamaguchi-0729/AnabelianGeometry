@@ -33,7 +33,7 @@ theorem exists_finiteCocycle_lift_succ_of_twoCocycles
       ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))
         (d.toFun g) = c.toFun g := by
   let θH : H →ₜ* (PadicInt p)ˣ :=
-    θ.comp ⟨H.subtype, continuous_subtype_val⟩
+    θ.comp ⟨H.subtype, continuous_subtypeVal⟩
   let θn : H →ₜ* (ZMod (p ^ (n + 1)))ˣ :=
     { toMonoidHom := (Units.map (PadicInt.toZModPow (n + 1)).toMonoidHom).comp
         θH.toMonoidHom

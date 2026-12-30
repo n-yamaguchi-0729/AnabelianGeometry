@@ -1,194 +1,87 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_IsSeparated_isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.Data.Fintype.EquivFin
+public import StacksFrontier.AlgebraicGeometry.AffineProductClosedImmersion
 
-/-!
-# Is Separated is Affine Open inf and exists eq sum mul of is Affine Open
--/
+/-! # Sections on intersections of affine opens of a separated scheme -/
 
 @[expose] public section
 
-section ProofImplementation
+open CategoryTheory CategoryTheory.Limits
+open scoped TensorProduct
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace IsSeparated_isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen
+namespace AlgebraicGeometry
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite TensorProduct
+/-- The global-sections comparison for open subschemes commutes with restriction. -/
+theorem Scheme.Opens.topIso_hom_homOfLE_appTop {X : Scheme.{u}} {U W : X.Opens}
+    (e : W ≤ U) (t : Γ(U.toScheme, ⊤)) :
+    W.topIso.hom ((X.homOfLE e).appTop t) =
+      X.presheaf.map (homOfLE e).op (U.topIso.hom t) := by
+  have h := (Scheme.restrictFunctorΓ (X := X)).hom.naturality (homOfLE e).op
+  change (X.homOfLE e).appTop ≫ W.topIso.hom =
+    U.topIso.hom ≫ X.presheaf.map (homOfLE e).op at h
+  exact congrArg (fun k : Γ(U.toScheme, ⊤) ⟶ Γ(X, W) ↦ k t) h
 
-namespace IntSurj28
-
-theorem opHom_eq {X : Scheme.{u}} {A B : X.Opens} (i j : op A ⟶ op B) : i = j :=
-  Quiver.Hom.unop_inj (Subsingleton.elim _ _)
-
-theorem topIso_hom_homOfLE_appTop {X : Scheme.{u}} {U W : X.Opens} (e : W ≤ U) (a : Γ(X, U)) :
-    W.topIso.hom ((X.homOfLE e).appTop (U.topIso.inv a)) = X.presheaf.map (homOfLE e).op a := by
-  have hle : W.ι ''ᵁ ⊤ ≤ U.ι ''ᵁ ⊤ := by
-    rw [W.ι_image_top, U.ι_image_top]
-    exact e
-  let i : op U ⟶ op (U.ι ''ᵁ ⊤) := (eqToHom U.ι_image_top).op
-  let j : op (U.ι ''ᵁ ⊤) ⟶ op (W.ι ''ᵁ ⊤) := (homOfLE hle).op
-  let k : op (W.ι ''ᵁ ⊤) ⟶ op W := (eqToHom W.ι_image_top.symm).op
-  have hi : U.topIso.inv = X.presheaf.map i := rfl
-  have hj : (X.homOfLE e).appTop = X.presheaf.map j := X.homOfLE_appTop e
-  have hk : W.topIso.hom = X.presheaf.map k := rfl
-  have hmaps : U.topIso.inv ≫ (X.homOfLE e).appTop ≫ W.topIso.hom =
-      X.presheaf.map (homOfLE e).op := by
-    rw [hi, hj, hk]
-    exact (congrArg (fun g : Γ(X, U.ι ''ᵁ ⊤) ⟶ Γ(X, W) => X.presheaf.map i ≫ g)
-        (X.presheaf.map_comp j k).symm).trans
-      ((X.presheaf.map_comp i (j ≫ k)).symm.trans
-        (congrArg X.presheaf.map (opHom_eq _ _)))
-  exact congrArg (fun m : Γ(X, U) ⟶ Γ(X, W) => m a) hmaps
-
-theorem exists_eq_specMap {A R : CommRingCat.{u}} (g : Spec A ⟶ Spec R) :
-    ∃ θ : R ⟶ A, Spec.map θ = g := by
-  refine ⟨(Scheme.ΓSpecIso R).inv ≫ g.appTop ≫ (Scheme.ΓSpecIso A).hom, ?_⟩
-  have h := Scheme.toSpecΓ_naturality g
-  rw [← SpecMap_ΓSpecIso_hom, ← SpecMap_ΓSpecIso_hom, ← Spec.map_comp] at h
-  rw [Spec.map_comp, ← h, Category.assoc, ← Spec.map_comp, Iso.inv_hom_id, Spec.map_id,
-    Category.comp_id]
-
-section Main
-
-theorem main {X Y : Scheme.{u}} (f : X ⟶ Y) [IsSeparated f] [IsAffine Y]
+/-- For a separated morphism to an affine base, an intersection of affine opens
+is affine and its sections are finite sums of products of restricted sections. -/
+theorem IsSeparated.isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsSeparated f] [IsAffine Y]
     (U V : X.Opens) (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
     IsAffineOpen (U ⊓ V) ∧
     ∀ c : Γ(X, U ⊓ V), ∃ (n : ℕ) (a : Fin n → Γ(X, U)) (b : Fin n → Γ(X, V)),
       c = ∑ i : Fin n, X.presheaf.map (homOfLE inf_le_left).op (a i) *
         X.presheaf.map (homOfLE inf_le_right).op (b i) := by
   classical
-  set R : CommRingCat.{u} := Γ(Y, ⊤) with hR
-  set A : CommRingCat.{u} := Γ(X, U) with hA
-  set B : CommRingCat.{u} := Γ(X, V) with hB
-  set f' : X ⟶ Spec R := f ≫ Y.isoSpec.hom with hf'
-  have : IsSeparated f' := inferInstance
-  obtain ⟨θU, hθU⟩ := exists_eq_specMap (hU.fromSpec ≫ f')
-  obtain ⟨θV, hθV⟩ := exists_eq_specMap (hV.fromSpec ≫ f')
-  let algA : Algebra R A := θU.hom.toAlgebra
-  let algB : Algebra R B := θV.hom.toAlgebra
-  have eU : hU.fromSpec ≫ f' = Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
-    rw [← hθU]; rfl
-  have eV : hV.fromSpec ≫ f' = Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-    rw [← hθV]; rfl
-  have hP : IsPullback (X.homOfLE (inf_le_left : U ⊓ V ≤ U) ≫ hU.isoSpec.hom)
-      (X.homOfLE (inf_le_right : U ⊓ V ≤ V) ≫ hV.isoSpec.hom) hU.fromSpec hV.fromSpec :=
-    (isPullback_opens_inf U V).of_iso (Iso.refl _) hU.isoSpec hV.isoSpec (Iso.refl _)
-      (by simp only [Iso.refl_hom, Category.id_comp])
-      (by simp only [Iso.refl_hom, Category.id_comp])
-      (by rw [Iso.refl_hom, Category.comp_id, IsAffineOpen.isoSpec_hom_fromSpec])
-      (by rw [Iso.refl_hom, Category.comp_id, IsAffineOpen.isoSpec_hom_fromSpec])
-  set ψ := pullback.mapDesc hU.fromSpec hV.fromSpec f' with hψ
-  have : IsClosedImmersion ψ := inferInstance
-  set F : ↑(U ⊓ V) ⟶ Spec (.of (A ⊗[R] B)) :=
-    hP.isoPullback.hom ≫ ψ ≫ (pullback.congrHom eU eV).hom ≫ (pullbackSpecIso R A B).hom with hF
-  have hFci : IsClosedImmersion F := inferInstance
-  obtain ⟨hAff, hsurj⟩ := IsClosedImmersion.isAffine_surjective_of_isAffine F
-  refine ⟨hAff, ?_⟩
-  have hF1 : F ≫ Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom) =
-      X.homOfLE inf_le_left ≫ hU.isoSpec.hom := by
-    rw [hF, hψ]
-    simp only [Category.assoc, pullbackSpecIso_hom_fst, pullback.congrHom_hom,
-      pullback.lift_fst, Category.comp_id, IsPullback.isoPullback_hom_fst]
-  have hF2 : F ≫ Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.includeRight (R := R) (A := A)
-    (B := B) : B →+* A ⊗[R] B)) =
-      X.homOfLE inf_le_right ≫ hV.isoSpec.hom := by
-    rw [hF, hψ]
-    simp only [Category.assoc, pullbackSpecIso_hom_snd, pullback.congrHom_hom,
-      pullback.lift_snd, Category.comp_id, IsPullback.isoPullback_hom_snd]
-  set Φ : A ⊗[R] B →+* Γ(X, U ⊓ V) :=
-    ((Scheme.ΓSpecIso (.of (A ⊗[R] B))).inv ≫ F.appTop ≫ (U ⊓ V).topIso.hom).hom with hΦ
-  have hΦU : ∀ a : A, Φ (a ⊗ₜ[R] (1 : B)) = X.presheaf.map (homOfLE inf_le_left).op a := by
-    intro a
-    have h1 : (Scheme.ΓSpecIso (.of (A ⊗[R] B))).inv (a ⊗ₜ[R] (1 : B)) =
-        (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom)).appTop
-          ((Scheme.ΓSpecIso A).inv a) := by
-      rw [← CommRingCat.comp_apply (Scheme.ΓSpecIso A).inv, ← Scheme.ΓSpecIso_inv_naturality,
-        CommRingCat.comp_apply]
-      rfl
-    have h2 : F.appTop ((Spec.map (CommRingCat.ofHom
-      Algebra.TensorProduct.includeLeftRingHom)).appTop
-          ((Scheme.ΓSpecIso A).inv a)) = (X.homOfLE inf_le_left).appTop (hU.isoSpec.hom.appTop
-            ((Scheme.ΓSpecIso A).inv a)) := by
-      rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, hF1, Scheme.Hom.comp_appTop,
-        CommRingCat.comp_apply]
-    have h3 : hU.isoSpec.hom.appTop ((Scheme.ΓSpecIso A).inv a) = U.topIso.inv a := by
-      rw [IsAffineOpen.isoSpec_hom_appTop, CommRingCat.comp_apply, ← CommRingCat.comp_apply
-        (Scheme.ΓSpecIso A).inv,
-        Iso.inv_hom_id, CommRingCat.id_apply]
-    simp only [hΦ, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-    rw [h1, h2, h3]
-    exact topIso_hom_homOfLE_appTop _ a
-  have hΦV : ∀ b : B, Φ ((1 : A) ⊗ₜ[R] b) = X.presheaf.map (homOfLE inf_le_right).op b := by
-    intro b
-    have h1 : (Scheme.ΓSpecIso (.of (A ⊗[R] B))).inv ((1 : A) ⊗ₜ[R] b) =
-        (Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)
-          : B →+* A ⊗[R] B))).appTop
-          ((Scheme.ΓSpecIso B).inv b) := by
-      rw [← CommRingCat.comp_apply (Scheme.ΓSpecIso B).inv, ← Scheme.ΓSpecIso_inv_naturality,
-        CommRingCat.comp_apply]
-      rfl
-    have h2 : F.appTop ((Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.includeRight (R := R)
-      (A := A) (B := B) : B →+* A ⊗[R] B))).appTop
-          ((Scheme.ΓSpecIso B).inv b)) = (X.homOfLE inf_le_right).appTop (hV.isoSpec.hom.appTop
-            ((Scheme.ΓSpecIso B).inv b)) := by
-      rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, hF2, Scheme.Hom.comp_appTop,
-        CommRingCat.comp_apply]
-    have h3 : hV.isoSpec.hom.appTop ((Scheme.ΓSpecIso B).inv b) = V.topIso.inv b := by
-      rw [IsAffineOpen.isoSpec_hom_appTop, CommRingCat.comp_apply, ← CommRingCat.comp_apply
-        (Scheme.ΓSpecIso B).inv,
-        Iso.inv_hom_id, CommRingCat.id_apply]
-    simp only [hΦ, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-    rw [h1, h2, h3]
-    exact topIso_hom_homOfLE_appTop _ b
+  have : IsSeparated (terminal.from X) := by
+    rw [← terminal.comp_from f]
+    infer_instance
+  have : IsAffine U.toScheme := hU
+  have : IsAffine V.toScheme := hV
+  let W := U ⊓ V
+  let p : W.toScheme ⟶ U.toScheme := X.homOfLE inf_le_left
+  let q : W.toScheme ⟶ V.toScheme := X.homOfLE inf_le_right
+  let i : W.toScheme ⟶ pullback (terminal.from U.toScheme) (terminal.from V.toScheme) :=
+    pullback.lift p q (terminal.hom_ext _ _)
+  let h := isPullback_opens_inf U V
+  let d := pullback.mapDesc U.ι V.ι (terminal.from X)
+  let e := pullback.congrHom (terminal.comp_from U.ι) (terminal.comp_from V.ι)
+  have hi : i = h.isoPullback.hom ≫ d ≫ e.hom := by
+    apply pullback.hom_ext
+    · simp only [i, p, d, e, Category.assoc, pullback.congrHom_hom, pullback.lift_fst,
+        Category.comp_id, IsPullback.isoPullback_hom_fst]
+    · simp only [i, q, d, e, Category.assoc, pullback.congrHom_hom, pullback.lift_snd,
+        Category.comp_id, IsPullback.isoPullback_hom_snd]
+  have hClosed : IsClosedImmersion i := by
+    rw [hi]
+    infer_instance
+  obtain ⟨hW, hsurj⟩ := (isClosedImmersion_pullbackLift_terminal_iff p q).mp hClosed
+  refine ⟨hW, ?_⟩
+  let F : Γ(U.toScheme, ⊤) ⊗[ℤ] Γ(V.toScheme, ⊤) →+* Γ(X, W) :=
+    W.topIso.hom.hom.comp (globalSectionsTensorLift p q).toRingHom
+  have hF : Function.Surjective F :=
+    (ConcreteCategory.bijective_of_isIso W.topIso.hom).2.comp hsurj
   intro c
-  obtain ⟨s, hs⟩ := hsurj ((U ⊓ V).topIso.inv c)
-  set t : A ⊗[R] B := (Scheme.ΓSpecIso (.of (A ⊗[R] B))).hom s with ht
-  have hc : Φ t = c := by
-    simp only [hΦ, ht, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply]
-    rw [← CommRingCat.comp_apply (Scheme.ΓSpecIso _).hom, Iso.hom_inv_id, CommRingCat.id_apply, hs,
-      ← CommRingCat.comp_apply, Iso.inv_hom_id, CommRingCat.id_apply]
+  obtain ⟨t, ht⟩ := hF c
   obtain ⟨S, hS⟩ := TensorProduct.exists_finset t
-  refine ⟨S.card, fun i => (S.equivFin.symm i).1.1, fun i => (S.equivFin.symm i).1.2, ?_⟩
-  rw [← hc, hS, map_sum]
-  rw [← Finset.sum_coe_sort S]
-  rw [← Fintype.sum_equiv S.equivFin.symm
-    (fun i => X.presheaf.map (homOfLE inf_le_left).op (S.equivFin.symm i).1.1 *
-      X.presheaf.map (homOfLE inf_le_right).op (S.equivFin.symm i).1.2)
-    (fun p => Φ (p.1.1 ⊗ₜ[R] p.1.2)) ?_]
-  intro i
-  dsimp only
-  rw [← hΦU, ← hΦV, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  refine ⟨S.card, (fun j ↦ U.topIso.hom (S.equivFin.symm j).val.1),
+    (fun j ↦ V.topIso.hom (S.equivFin.symm j).val.2), ?_⟩
+  rw [← ht, hS, map_sum, ← Finset.sum_coe_sort S]
+  apply Fintype.sum_equiv S.equivFin
+  intro s
+  simp only [Equiv.symm_apply_apply]
+  change W.topIso.hom (globalSectionsTensorLift p q (s.val.1 ⊗ₜ[ℤ] s.val.2)) = _
+  rw [globalSectionsTensorLift_tmul, map_mul]
+  exact congrArg₂ (· * ·) (Scheme.Opens.topIso_hom_homOfLE_appTop inf_le_left s.val.1)
+    (Scheme.Opens.topIso_hom_homOfLE_appTop inf_le_right s.val.2)
 
-end Main
-
-end IntSurj28
-
-theorem _root_.AlgebraicGeometry.IsSeparated.isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen
-    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsSeparated f] [IsAffine Y]
-    (U V : X.Opens) (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
-    IsAffineOpen (U ⊓ V) ∧
-    ∀ c : Γ(X, U ⊓ V), ∃ (n : ℕ) (a : Fin n → Γ(X, U)) (b : Fin n → Γ(X, V)),
-      c = ∑ i : Fin n, X.presheaf.map (homOfLE inf_le_left).op (a i) * X.presheaf.map (homOfLE
-        inf_le_right).op (b i) :=
-  IntSurj28.main f U V hU hV
-end IsSeparated_isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+end AlgebraicGeometry

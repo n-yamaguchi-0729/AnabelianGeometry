@@ -9,6 +9,7 @@ module
 public import Nyll.SchemeTheory.ProjectiveSpace.Geometric
 public import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientGroupScheme
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Geometric irreducibility of the scalar quotient
@@ -65,14 +66,6 @@ theorem geometricallyIrreducible_toBase : GeometricallyIrreducible (toBase b) :=
   change GeometricallyIrreducible (projectiveι b ≫ ProjSpace.π R n)
   infer_instance
 
-/-- In particular, all geometric fibres of the scalar quotient are connected. -/
-theorem geometricallyConnected_toBase : GeometricallyConnected (toBase b) := by
-  constructor
-  intro K _ y Z fst snd h
-  have : IrreducibleSpace Z :=
-    (geometricallyIrreducible_toBase b).geometrically_irreducibleSpace y fst snd h
-  infer_instance
-
 end SchemeTheory.Affine.ProjectiveUnitOpen
 
 namespace SchemeTheory.Affine.ScalarQuotientSchemePresheaf
@@ -84,6 +77,8 @@ variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
 theorem geometricallyConnected_scalarQuotientCommGroupScheme :
     GeometricallyConnected (scalarQuotientCommGroupScheme b).X.hom := by
   rw [scalarQuotientCommGroupScheme_toBase]
-  exact ProjectiveUnitOpen.geometricallyConnected_toBase b
+  have := ProjectiveUnitOpen.geometricallyIrreducible_toBase b
+  exact AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
+    (ProjectiveUnitOpen.toBase b)
 
 end SchemeTheory.Affine.ScalarQuotientSchemePresheaf

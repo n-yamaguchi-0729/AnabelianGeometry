@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -108,7 +108,7 @@ private theorem residueUnitCard_coprime : p.Coprime (Nat.card 𝓀[F]ˣ) := by
     exact Nat.succ_le_iff.mpr Fintype.card_pos
   have hzero : (Nat.card 𝓀[F] : 𝓀[F]) = 0 := by
     rw [Nat.card_eq_fintype_card]
-    exact FiniteField.cast_card_eq_zero 𝓀[F]
+    exact Nat.cast_card_eq_zero 𝓀[F]
   have hnonzero : (Nat.card 𝓀[F]ˣ : 𝓀[F]) ≠ 0 := by
     rw [Nat.card_units, Nat.cast_sub hcard, Nat.cast_one, hzero, zero_sub]
     exact neg_ne_zero.mpr one_ne_zero

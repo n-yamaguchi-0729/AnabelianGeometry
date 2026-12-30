@@ -78,10 +78,10 @@ omit [DecidableEq ι] in
 theorem coordinates_element (x : ι → S) (i : ι) :
     coordinates b (element b x) i = x i := by
   classical
-  simp only [coordinates, element, map_sum, Finset.sum_apply',
-    Algebra.TensorProduct.basis_repr_tmul, Finsupp.smul_apply, Finsupp.mapRange_apply,
+  simp only [coordinates, element, map_sum, sum_apply,
+    Algebra.TensorProduct.basis_repr_tmul, smul_apply, Finsupp.mapRange_apply,
     b.repr_self, Finsupp.single_apply, smul_eq_mul, apply_ite, map_one, map_zero,
-    mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 omit [DecidableEq ι] in
 @[simp]
@@ -106,8 +106,8 @@ theorem aeval_multiplicationMatrix (x : ι → S) :
     Algebra.leftMulMatrix_eq_repr_mul, element,
     Algebra.TensorProduct.basis_apply, Finset.sum_mul,
     Algebra.TensorProduct.tmul_mul_tmul, map_sum,
-    Algebra.TensorProduct.basis_repr_tmul, Finsupp.smul_apply,
-    Finsupp.mapRange_apply, Finset.sum_apply', map_mul, MvPolynomial.aeval_C,
+    Algebra.TensorProduct.basis_repr_tmul, smul_apply,
+    Finsupp.mapRange_apply, sum_apply, map_mul, MvPolynomial.aeval_C,
     MvPolynomial.aeval_X, mul_one, smul_eq_mul]
   apply Finset.sum_congr rfl
   intro k _

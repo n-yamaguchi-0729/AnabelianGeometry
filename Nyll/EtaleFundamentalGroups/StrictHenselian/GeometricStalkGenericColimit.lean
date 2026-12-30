@@ -81,14 +81,9 @@ def geometricStalkGenericFieldEquiv :
     change e (algebraMap A (A ⊗[R] K) (geometricStalkStructureMap φ r)) = _
     rw [e.commutes]
     exact (geometricStalkFractionFieldMap_algebraMap φ r).symm
-  refine
-    { __ := (Algebra.TensorProduct.comm R K A).toRingEquiv.trans e.toRingEquiv
-      commutes' := ?_ }
-  intro k
-  change e ((Algebra.TensorProduct.comm R K A) (k ⊗ₜ[R] (1 : A))) =
-    geometricStalkFractionFieldMap φ k
-  rw [Algebra.TensorProduct.comm_tmul]
-  exact RingHom.congr_fun hmap k
+  exact AlgEquiv.ofCommutes (R := K)
+    ((Algebra.TensorProduct.comm R K A).toRingEquiv.trans e.toRingEquiv)
+    (fun k => RingHom.congr_fun hmap k)
 
 /-- On stalk elements the generic comparison is the canonical inclusion in
 the actual fraction field. -/
@@ -185,6 +180,7 @@ def geometricStalkGenericFieldCoconeIsColimit :
     (geometricStalkGenericFieldVertexIso φ).hom
     (geometricStalkGenericTensorCoconeIsColimit φ)
 
+omit [IsSepClosed Ω] in
 /-- The actual generic cocone leg is the fraction-field scalar times the
 fraction-field image of the original actual germ cocone leg. -/
 theorem geometricStalkGenericFieldCocone_tmul (i : GeometricStalkAlgebraIndex φ)

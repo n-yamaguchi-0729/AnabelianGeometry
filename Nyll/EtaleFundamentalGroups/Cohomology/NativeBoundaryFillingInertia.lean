@@ -35,7 +35,9 @@ namespace EtaleFundamentalGroups.Cohomology
 
 universe u
 
-private theorem fieldSource_restriction_point_square
+/-- The actual field-source map commutes with scalar restriction under the
+specified equality of the original generic geometric points. -/
+theorem fieldSource_restriction_eq_point_transport
     (F E Ω : Type u) [Field F] [Field E] [Field Ω]
     [Algebra F E] [Algebra F Ω] [Algebra E Ω] [IsScalarTower F E Ω]
     [IsSepClosure F Ω] [IsSepClosure E Ω] [IsSepClosed Ω]
@@ -77,7 +79,7 @@ private theorem geometricSourceAbelianHom_range_fieldTower
     (fieldSourceAbsoluteGaloisHom F Ω p).toMonoidHom
   have hvalue (σ : Gal(Ω/E)) : a (c σ) = q (σ.restrictScalars F) :=
     congrArg (TopologicalAbelianization.mk π₁ᵉᵗ(ξ F Ω ≫ p))
-      (fieldSource_restriction_point_square F E Ω p r hpoint σ)
+      (fieldSource_restriction_eq_point_transport F E Ω p r hpoint σ)
   apply Subgroup.ext
   intro z
   constructor
@@ -95,20 +97,20 @@ actual local ring. The displayed map is the original generic Galois map. -/
 theorem boundaryFillingAbelianization_ker_eq_normalizationInertia
     {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [Subsingleton (Component D)] [IsIntegral (D.1.supportComplement : Scheme)]
+    [Subsingleton (Component D)] [IsIntegral (D.val.supportComplement : Scheme)]
     (E₀ : Component D) (K Ω : Type u) [Field K] [Field Ω]
     [Algebra K Ω] [IsSepClosure K Ω] [IsSepClosed Ω]
     [Algebra (X.presheaf.stalk (componentPoint D E₀)) K]
     [IsFractionRing (X.presheaf.stalk (componentPoint D E₀)) K]
     [Algebra (X.presheaf.stalk (componentPoint D E₀)) Ω]
     [IsScalarTower (X.presheaf.stalk (componentPoint D E₀)) K Ω]
-    (p : Spec (.of K) ⟶ D.1.supportComplement)
-    (hp : p ≫ D.1.supportComplement.ι =
+    (p : Spec (.of K) ⟶ D.val.supportComplement)
+    (hp : p ≫ D.val.supportComplement.ι =
       Spec.map (CommRingCat.ofHom (algebraMap (X.presheaf.stalk (componentPoint D E₀)) K)) ≫
         X.fromSpecStalk (componentPoint D E₀))
     (Q : Ideal (integralClosure (X.presheaf.stalk (componentPoint D E₀)) Ω)) [Q.IsMaximal] :
     (TopologicalAbelianization.map
-        (fundamentalGroupHom D.1.supportComplement.ι (ξ K Ω ≫ p))).toMonoidHom.ker =
+        (fundamentalGroupHom D.val.supportComplement.ι (ξ K Ω ≫ p))).toMonoidHom.ker =
       (Q.inertia Gal(Ω/K)).map
         ((TopologicalAbelianization.mk π₁ᵉᵗ(ξ K Ω ≫ p)).comp
           (fieldSourceAbsoluteGaloisHom K Ω p).toMonoidHom) := by
@@ -133,18 +135,18 @@ theorem boundaryFillingAbelianization_ker_eq_normalizationInertia
   let : Algebra E Ω := (geometricStalkFractionToNormalizationField A Ω Q).toAlgebra
   have : IsScalarTower K E Ω := normalizationStalkFractionField_isScalarTower A K Ω Q
   have : IsSepClosure E Ω := normalizationStalkFractionField_isSepClosure A K Ω Q
-  let r : Spec (.of E) ⟶ D.1.supportComplement := geometricStalkFractionFieldToComplement D x ψ
+  let r : Spec (.of E) ⟶ D.val.supportComplement := geometricStalkFractionFieldToComplement D x ψ
   have hcoeff : (algebraMap K E).comp (algebraMap A K) =
       (algebraMap S E).comp (geometricStalkStructureMap ψ) := by
     apply RingHom.ext
     intro a
     exact normalizationStalkFractionBaseMap_algebraMap A K Ω Q a
   have hr : ξ K E ≫ p = r := by
-    apply (cancel_mono D.1.supportComplement.ι).mp
+    apply (cancel_mono D.val.supportComplement.ι).mp
     rw [Category.assoc, hp]
     change Spec.map (CommRingCat.ofHom (algebraMap K E)) ≫
         (Spec.map (CommRingCat.ofHom (algebraMap A K)) ≫ X.fromSpecStalk x) =
-      r ≫ D.1.supportComplement.ι
+      r ≫ D.val.supportComplement.ι
     have hspec : Spec.map (CommRingCat.ofHom (algebraMap K E)) ≫
         Spec.map (CommRingCat.ofHom (algebraMap A K)) =
       Spec.map (CommRingCat.ofHom ((algebraMap S E).comp (geometricStalkStructureMap ψ))) :=

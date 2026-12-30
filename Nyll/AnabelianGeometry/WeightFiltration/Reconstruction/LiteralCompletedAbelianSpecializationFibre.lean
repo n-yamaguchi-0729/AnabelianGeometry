@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,8 +42,6 @@ local notation "Xₛ" => Limits.pullback s (O.ι ≫ c)
 local notation "g" => Limits.pullback.snd η (O.ι ≫ c)
 local notation "b" => Limits.pullback.snd s (O.ι ≫ c)
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 include I hO in
 /-- For the actual completed open, the literal closed fibre supplies its
 curve model and the chosen geometric points determine the abelian
@@ -64,7 +62,7 @@ theorem exists_completedDVR_abelianSpecialization_of_literal_closed_fibre
       (∀ v, r (fundamentalGroupHom b y v) =
         TopologicalAbelianization.mk G (tameProjection d j y v)) ∧
       (∀ v, (primaryQuotientPair p _ (r v)).1 = rₚ (fundamentalGroupHom O.ι (y ≫ b) v)) ∧
-      let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+      let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
         (fundamentalGroupHom g x)
       let f := TopologicalAbelianization.lift (r.comp α)
       Function.Surjective f ∧ HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) f.ker := by

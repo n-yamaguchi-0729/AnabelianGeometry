@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,10 +37,10 @@ def arithmeticCoverKernelEquiv (p : P →* Γ) (q : R →* Γ')
       left_inv := fun v => Subtype.ext (e.symm_apply_apply v.val)
       right_inv := ?_
       map_mul' := ?_
-      continuous_toFun := ((continuous_subtype_val.comp (e.continuous.comp
-        continuous_subtype_val)).subtype_mk _).subtype_mk _
+      continuous_toFun := ((continuous_subtypeVal.comp (e.continuous.comp
+        continuous_subtypeVal)).subtype_mk _).subtype_mk _
       continuous_invFun := (e.symm.continuous.comp
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _)).subtype_mk _ }
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)).subtype_mk _ }
   · intro v
     let z : U := ⟨v.val.val, v.property⟩
     apply Subtype.ext

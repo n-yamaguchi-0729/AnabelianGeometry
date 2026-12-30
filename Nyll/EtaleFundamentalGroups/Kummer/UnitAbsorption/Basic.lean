@@ -9,9 +9,10 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Separable
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.KummerTheory.RootExtraction
 public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
-public import Nyll.EtaleFundamentalGroups.Kummer.Obstructions.LocalDerivative
+import StacksFrontier.RingTheory.DiscreteValuationRing.Kummer.RingOfIntegers
 
 /-!
 # Finite etale absorption of the unit in a DVR uniformizer comparison
@@ -91,12 +92,7 @@ theorem exists_finiteEtale_unitAbsorption_uniformizerRadical
                                   (AdjoinRoot.root (X ^ n - C (varpi : K))) =
                                 IntermediateField.AdjoinSimple.gen K alpha := by
   intro n
-  have hn_ne : n ≠ 0 := by
-    simpa [n, ramificationIndex] using
-      (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero
-        (maximalIdeal_map_integerMap_ne_bot base target)
-        (IsLocalRing.maximalIdeal.isMaximal target.valuationSubring).isPrime
-        (maximalIdeal_map_integerMap_le base target))
+  have hn_ne : n ≠ 0 := (dvfRamificationIndex_pos base target).ne'
   have hn : 0 < n := Nat.pos_of_ne_zero hn_ne
   have hnBase : IsUnit (n : base.valuationSubring) := by
     apply (base.residue_ne_zero_iff_isUnit (n : base.valuationSubring)).mp
@@ -108,27 +104,17 @@ theorem exists_finiteEtale_unitAbsorption_uniformizerRadical
       base target
   let targetPolynomial : target.valuationSubring[X] :=
     X ^ n - C (unit : target.valuationSubring)
-  have hFormal :
-      Algebra.FormallyEtale target.valuationSubring
-        (AdjoinRoot targetPolynomial) := by
-    exact formallyEtale_adjoinRoot_X_pow_sub_C hn hnTarget unit.isUnit
-  have hEtale :
-      Algebra.Etale target.valuationSubring
-        (AdjoinRoot targetPolynomial) :=
-    { formallyEtale := hFormal
-      finitePresentation := inferInstance }
-  have hFinite :
-      Module.Finite target.valuationSubring
-        (AdjoinRoot targetPolynomial) :=
-    (Polynomial.monic_X_pow_sub_C
-      (unit : target.valuationSubring) hn.ne').finite_adjoinRoot
+  have hEtale : Algebra.Etale target.valuationSubring (AdjoinRoot targetPolynomial) :=
+    Stacks.Kummer.etale_adjoinRoot_unit hnTarget hn.ne' unit
+  have hFinite : Module.Finite target.valuationSubring (AdjoinRoot targetPolynomial) :=
+    Stacks.Kummer.finite_adjoinRoot_unit hn.ne' unit
   let Omega := AlgebraicClosure L
   obtain ⟨delta, hdelta⟩ :=
     IsAlgClosed.exists_pow_nat_eq
       (algebraMap L Omega (unit : L)) hn
   let fieldPolynomial : L[X] := X ^ n - C (unit : L)
   have hFieldRoot : aeval delta fieldPolynomial = 0 := by
-    simp [fieldPolynomial, hdelta]
+    simp only [aeval_sub, map_pow, aeval_X, hdelta, aeval_C, sub_self, fieldPolynomial]
   have hMinpolyDvd : minpoly L delta ∣ fieldPolynomial :=
     minpoly.dvd L delta hFieldRoot
   have hnL : IsUnit (n : L) := by
@@ -145,14 +131,9 @@ theorem exists_finiteEtale_unitAbsorption_uniformizerRadical
       AdjoinRoot (minpoly L delta) ≃ₐ[L]
         IntermediateField.adjoin L ({delta} : Set Omega) :=
     IntermediateField.adjoinRootEquivAdjoin L hdeltaIntegral
-  have hvarpi_ne : varpi ≠ 0 := by
-    intro hzero
-    apply hvarpi.ne_zero
-    exact congrArg Subtype.val hzero
-  have hvarpiPrime : Prime varpi := by
-    apply (Ideal.span_singleton_prime hvarpi_ne).mp
-    exact (base.maximalIdeal_eq_span_uniformizer hvarpi).symm ▸
-      (IsLocalRing.maximalIdeal.isMaximal base.valuationSubring).isPrime
+  let : IsDiscreteValuationRing base.valuationSubring :=
+    base.valuationSubring_isDiscreteValuationRing
+  have hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
   have hdecompL :
       algebraMap K L (varpi : K) = (unit : L) * (pi : L) ^ n := by
     have h := congrArg (fun z : target.valuationSubring ↦ (z : L)) hdecomp
@@ -164,7 +145,7 @@ theorem exists_finiteEtale_unitAbsorption_uniformizerRadical
     calc
       alpha ^ n =
           delta ^ n * (algebraMap L Omega (pi : L)) ^ n := by
-        simp [alpha, mul_pow]
+        simp only [mul_pow, alpha]
       _ = algebraMap L Omega (unit : L) *
           algebraMap L Omega ((pi : L) ^ n) := by
         rw [hdelta, map_pow]
@@ -176,15 +157,13 @@ theorem exists_finiteEtale_unitAbsorption_uniformizerRadical
         rw [IsScalarTower.algebraMap_apply K L Omega]
   let : IsFractionRing base.valuationSubring K :=
     base.valuationSubring_isFractionRing
-  let : IsIntegrallyClosed base.valuationSubring :=
-    base.valuationSubring_isIntegrallyClosed
   let radicalPolynomial : K[X] := X ^ n - C (varpi : K)
-  have hRadicalIrreducible : Irreducible radicalPolynomial := by
-    exact irreducible_X_pow_sub_C_fractionRing_of_prime hvarpiPrime hn
+  have hRadicalIrreducible : Irreducible radicalPolynomial :=
+    Stacks.KummerExtension.kummerPoly_irreducible K varpi n hn hvarpiPrime.irreducible
   have hRadicalMonic : radicalPolynomial.Monic := by
     exact monic_X_pow_sub_C (varpi : K) hn.ne'
   have hRadicalRoot : aeval alpha radicalPolynomial = 0 := by
-    simp [radicalPolynomial, halphaPow]
+    simp only [aeval_sub, map_pow, aeval_X, halphaPow, aeval_C, sub_self, radicalPolynomial]
   have hRadicalMinpoly : radicalPolynomial = minpoly K alpha :=
     minpoly.eq_of_irreducible_of_monic
       hRadicalIrreducible hRadicalRoot hRadicalMonic
@@ -203,8 +182,8 @@ theorem exists_finiteEtale_unitAbsorption_uniformizerRadical
   have hRadicalEquivRoot :
       radicalEquiv (AdjoinRoot.root radicalPolynomial) =
         IntermediateField.AdjoinSimple.gen K alpha := by
-    simp [radicalEquiv, AdjoinRoot.algEquivOfEq_root,
-      IntermediateField.adjoinRootEquivAdjoin_apply_root]
+    simp only [AlgEquiv.trans_apply, AdjoinRoot.algEquivOfEq_root,
+      IntermediateField.adjoinRootEquivAdjoin_apply_root, radicalEquiv]
   refine ⟨varpi, pi, unit, delta, alpha, factorEquiv, radicalEquiv,
     hvarpi, hpi, hvarpiPrime, hdecomp, ?_, ?_, hdelta, ?_,
     hdeltaSeparable, rfl, halphaPow, hFactorRoot, ?_⟩

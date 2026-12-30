@@ -37,9 +37,9 @@ theorem connectedComponent_eq_iInter_isClopen_of_prespectral (x : X) :
     connectedComponent x = ⋂ s : { s : Set X // IsClopen s ∧ x ∈ s }, s := by
   classical
   apply Subset.antisymm connectedComponent_subset_iInter_isClopen
-  refine IsPreconnected.subset_connectedComponent ?_ (mem_iInter.2 fun s => s.2.2)
+  refine IsPreconnected.subset_connectedComponent ?_ (mem_iInter.2 fun s => s.property.2)
   have hS : IsClosed (⋂ s : { s : Set X // IsClopen s ∧ x ∈ s }, (s : Set X)) :=
-    isClosed_iInter fun s => s.2.1.1
+    isClosed_iInter fun s => s.property.1.1
   rw [isPreconnected_iff_subset_of_fully_disjoint_closed hS]
   intro a b ha hb hab habDisjoint
   obtain ⟨U, hUcompact, hUopen, haU, hUb⟩ :=
@@ -67,10 +67,10 @@ theorem connectedComponent_eq_iInter_isClopen_of_prespectral (x : X) :
       · exact Or.inr (hbV hyb)
   obtain ⟨indices, hindices⟩ := hDcompact.elim_finite_subfamily_closed
     (fun s : { s : Set X // IsClopen s ∧ x ∈ s } => (s : Set X))
-    (fun s => s.2.1.1) hDS
+    (fun s => s.property.1.1) hDS
   let Z : Set X := ⋂ s ∈ indices, (s : Set X)
-  have hZclopen : IsClopen Z := isClopen_biInter_finset fun s _ => s.2.1
-  have hxZ : x ∈ Z := mem_iInter₂.2 fun s _ => s.2.2
+  have hZclopen : IsClopen Z := isClopen_biInter_finset fun s _ => s.property.1
+  have hxZ : x ∈ Z := mem_iInter₂.2 fun s _ => s.property.2
   have hDZ : Disjoint D Z := hindices
   have hZcover : Z ⊆ U ∪ V := by
     intro y hyZ

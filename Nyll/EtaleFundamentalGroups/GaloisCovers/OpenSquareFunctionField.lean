@@ -8,6 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Models.Ramification.FiniteCurveBoundaryMap
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverDegree
 
 /-! # The literal function-field map of an actual compactified open square -/
 
@@ -20,13 +21,6 @@ open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace
 namespace EtaleFundamentalGroups
 
 attribute [local instance] CurveModel.isIntegral
-
-private theorem functionFieldMap_eq_of_eq
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
-    (f g : Y ⟶ X) (hf : DenseRange f) (hg : DenseRange g) (h : f = g) :
-    f.functionFieldMap hf = g.functionFieldMap hg := by
-  subst g
-  rfl
 
 /-- Generic compatibility of both chosen models identifies the finite
 proper field map with the original open-cover field map. -/
@@ -41,44 +35,30 @@ theorem finiteCurveFieldMap_eq_of_literal_open_square
     (hj : DenseRange j) (hk : DenseRange k) (hf : DenseRange f)
     (hsquare : k ≫ d = f ≫ j)
     (hbase : algebraMap X.functionField X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hcover : algebraMap Y.functionField Y.functionField =
-      (k.functionFieldMap hk).comp N.ffEquiv.toRingHom) :
-    (M.finiteCurveFieldMap N d hd hsurj).toRingHom = f.functionFieldMap hf := by
+      (k.denseFieldMap hk).comp N.ffEquiv.toRingHom) :
+    (M.finiteCurveFieldMap N d hd hsurj).toRingHom = f.denseFieldMap hf := by
   let φ := M.finiteCurveFieldMap N d hd hsurj
   let hD : DenseRange d := hsurj.denseRange
-  have hpull : d.functionFieldMap hD =
-      N.ffEquiv.toRingHom.comp
-        (φ.toRingHom.comp M.ffEquiv.symm.toRingHom) := by
-    have hcat : CommRingCat.ofHom (d.functionFieldMap hD) =
-        CommRingCat.ofHom (N.ffEquiv.toRingHom.comp
-          (φ.toRingHom.comp M.ffEquiv.symm.toRingHom)) := by
-      apply Spec.map_injective
-      apply (cancel_mono (M.C.fromSpecStalk (genericPoint M.C))).mp
-      exact (Spec_functionFieldMap_fromSpecStalk d hD).trans
-        (M.finiteCurveFieldMap_generic N d hd hsurj)
-    exact congrArg CommRingCat.Hom.hom hcat
   have hcomp :
-      (k.functionFieldMap hk).comp (d.functionFieldMap hD) =
-        (f.functionFieldMap hf).comp (j.functionFieldMap hj) := by
+      (k.denseFieldMap hk).comp (d.denseFieldMap hD) =
+        (f.denseFieldMap hf).comp (j.denseFieldMap hj) := by
     have hleft := functionFieldMap_comp_of_dense d hD k hk
     have hright := functionFieldMap_comp_of_dense j hj f hf
-    exact hleft.trans ((functionFieldMap_eq_of_eq (k ≫ d) (f ≫ j)
-      _ _ hsquare).trans hright.symm)
+    exact hleft.trans ((Scheme.Hom.functionFieldMap_congr (k ≫ d) (f ≫ j)
+      hsquare _ _).trans hright.symm)
   ext a
-  change φ a = f.functionFieldMap hf a
+  change φ a = f.denseFieldMap hf a
   calc
-    φ a = k.functionFieldMap hk (N.ffEquiv (φ a)) :=
+    φ a = k.denseFieldMap hk (N.ffEquiv (φ a)) :=
       DFunLike.congr_fun hcover (φ a)
-    _ = k.functionFieldMap hk (d.functionFieldMap hD (M.ffEquiv a)) := by
-      have hval := DFunLike.congr_fun hpull (M.ffEquiv a)
-      change d.functionFieldMap hD (M.ffEquiv a) =
-        N.ffEquiv (φ (M.ffEquiv.symm (M.ffEquiv a))) at hval
-      rw [M.ffEquiv.symm_apply_apply] at hval
-      exact congrArg (k.functionFieldMap hk) hval.symm
-    _ = f.functionFieldMap hf (j.functionFieldMap hj (M.ffEquiv a)) :=
+    _ = k.denseFieldMap hk (d.denseFieldMap hD (M.ffEquiv a)) :=
+      congrArg (k.denseFieldMap hk)
+        (finiteCurveFieldMap_eq_actual_functionFieldMap M N d hd hsurj a)
+    _ = f.denseFieldMap hf (j.denseFieldMap hj (M.ffEquiv a)) :=
       DFunLike.congr_fun hcomp (M.ffEquiv a)
-    _ = f.functionFieldMap hf a :=
-      congrArg (f.functionFieldMap hf) (DFunLike.congr_fun hbase a).symm
+    _ = f.denseFieldMap hf a :=
+      congrArg (f.denseFieldMap hf) (DFunLike.congr_fun hbase a).symm
 
 end EtaleFundamentalGroups

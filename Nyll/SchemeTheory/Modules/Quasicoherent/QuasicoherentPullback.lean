@@ -107,13 +107,13 @@ theorem isQuasicoherent_pullback {X Y : Scheme.{u}} (f : X ⟶ Y)
     (M : Y.Modules) [M.IsQuasicoherent] : ((pullback f).obj M).IsQuasicoherent := by
   let q : ((pullback f).obj M).QuasicoherentData :=
     { I := Y.affineOpens
-      X := fun U => f ⁻¹ᵁ U.1
+      X := fun U => f ⁻¹ᵁ U.val
       coversTop := by
         rw [Opens.coversTop_iff]
         exact TopologicalSpace.IsOpenCover.comap (iSup_affineOpens_eq_top Y) f.base.hom
       presentation := fun U =>
-        pullbackAffineLocalPresentation f M U.1 U.2
-          (affineRestrictionPresentationOfGenerators M U.1 U.2 Set.univ
+        pullbackAffineLocalPresentation f M U.val U.property
+          (affineRestrictionPresentationOfGenerators M U.val U.property Set.univ
             Submodule.span_univ) }
   exact q.isQuasicoherent
 

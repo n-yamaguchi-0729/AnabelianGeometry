@@ -34,6 +34,8 @@ multiplication isomorphisms prove additivity of the native class.
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory
@@ -67,7 +69,7 @@ def poincareIdentityPoint (a : (G).AlgPoints hc K) :
 /-- Changing the presentation of the base retains the original
 underlying scheme point. -/
 theorem poincareIdentityPoint_coe (a : (G).AlgPoints hc K) :
-    (h.poincareIdentityPoint a).1 = (RelativeGroupLaw.AlgPoints.toPoint a).1 :=
+    (h.poincareIdentityPoint a).val = (RelativeGroupLaw.AlgPoints.toPoint a).val :=
   Category.id_comp _
 
 /-- The transported algebraic zero is the original identity section. -/
@@ -105,7 +107,7 @@ def poincareNativeH1Hom : (G).AlgPoints hc K →+
       exact h.nonempty_poincare_pullbackAlong_one_iso (Over.mk (𝟙 (Spec (.of K))))
     exact (invertibleModuleMultiplicativeGroupH1_iso
       (h.poincare.pullbackAlong ((G).one (𝟙 (Spec (.of K))))).isInvertible
-      (Scheme.Modules.isInvertible_unit C₀) e).trans
+      (Scheme.Modules.IsInvertible.unit C₀) e).trans
         (invertibleModuleMultiplicativeGroupH1_unit C₀)
   map_add' a b := by
     rw [poincareIdentityPoint_add]
@@ -131,7 +133,7 @@ theorem poincareNativeH1Hom_apply (a : (G).AlgPoints hc K) :
 Poincaré class, independently of the presentation of the base map. -/
 theorem poincareNativeH1Hom_apply_of_pointEq (a : (G).AlgPoints hc K)
     (τ : SchemeHomOver (𝟙 (Spec (.of K))) D.toBase)
-    (hτ : (RelativeGroupLaw.AlgPoints.toPoint a).1 = τ.1) :
+    (hτ : (RelativeGroupLaw.AlgPoints.toPoint a).val = τ.val) :
     h.poincareNativeH1Hom a =
       invertibleModuleMultiplicativeGroupH1 (h.poincare.pullbackAlong τ).isInvertible := by
   have hp : h.poincareIdentityPoint a = τ :=

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,10 +74,7 @@ theorem pointedCoverStabilizer_comap_absoluteGenericGalois
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (j.commutes z).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     (MulAction.stabilizer π₁ᵉᵗ(U.genericExtensionMorphism Ω) w).comap
       (absoluteGenericGaloisToFundamentalGroup U Ω) =
       (AlgEquiv.restrictScalarsHom K : Gal(Ω/L) →* Gal(Ω/K)).range := by
@@ -106,7 +103,7 @@ theorem pointedCoverStabilizer_comap_absoluteGenericGalois
             e ((absoluteGenericGaloisToFundamentalGroup U Ω σ).asIso.hom.app W w) := he.symm
         _ = e w := congrArg e hσ
         _ = j := rfl
-    let τ : Gal(Ω/L) := { σ with commutes' := fun z => DFunLike.congr_fun hj z }
+    let τ : Gal(Ω/L) := AlgEquiv.ofCommutes σ (fun z => DFunLike.congr_fun hj z)
     exact ⟨τ, AlgEquiv.ext (fun _ => rfl)⟩
   · rintro ⟨τ, rfl⟩
     apply e.injective

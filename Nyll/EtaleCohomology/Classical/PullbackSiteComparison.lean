@@ -13,6 +13,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Sites.Continuous
 
+import Nyll.EtaleCohomology.Sites.ConstantPullbackCompositionAcrossSites
+
 /-!
 # Cohomological pullback under an actual site isomorphism
 
@@ -23,6 +25,8 @@ The constant-sheaf comparisons are identified by their adjunction units.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -31,7 +35,7 @@ open AlgebraicGeometry CategoryTheory Limits Abelian
 
 namespace EtaleCohomology
 
-variable {X : Scheme.{u}} {f g : X ⟶ X} (e : etaleBaseChange f ≅ etaleBaseChange g)
+variable {X : Scheme.{u}} {f g : X ⟶ X} (e : smallEtaleBaseChange f ≅ smallEtaleBaseChange g)
 
 /-- The inverse-image comparison induced by an actual isomorphism of
 base-change functors on the small étale site. -/
@@ -46,11 +50,12 @@ private theorem etaleAbelianPullbackSiteIso_constant (A : AddCommGrpCat.{u}) :
         ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A) ≫
       (etaleAbelianPullbackConstantIso g).hom.app A =
     (etaleAbelianPullbackConstantIso f).hom.app A :=
-  Sites.constantSheafCompLeftAdjointIso_hom_comp_of_siteIso
-    X.smallEtaleTopology AddCommGrpCat.{u} (etaleBaseChange f) (etaleBaseChange g) e
+  Sites.constantSheafCompLeftAdjointIso_hom_comp_siteIso_betweenSites
+    X.smallEtaleTopology X.smallEtaleTopology AddCommGrpCat.{u}
+    (smallEtaleBaseChange f) (smallEtaleBaseChange g) e
     terminalIsTerminal
-    (terminalIsTerminal.isTerminalObj (etaleBaseChange f) (⊤_ X.Etale))
-    (terminalIsTerminal.isTerminalObj (etaleBaseChange g) (⊤_ X.Etale))
+    (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange f) (⊤_ X.Etale))
+    (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange g) (⊤_ X.Etale))
     (etaleAbelianPullback f) (etaleAbelianPullback g)
     (etaleAbelianPullbackPushforwardAdjunction f)
     (etaleAbelianPullbackPushforwardAdjunction g) A

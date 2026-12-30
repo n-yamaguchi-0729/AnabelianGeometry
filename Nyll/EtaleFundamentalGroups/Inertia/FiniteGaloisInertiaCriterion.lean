@@ -73,14 +73,14 @@ theorem all_normalization_inertia_le_fixingSubgroup_iff
     obtain ⟨Q, hQ, hQq⟩ := exists_prime_comap_mapIntegralClosure
       (IsScalarTower.toAlgHom A E L) (algebraMap E L).injective q
     have : Q.IsPrime := hQ
-    rw [← hQq,
+    erw [← hQq,
       ← integralClosure_inertia_map_eq_finiteGalois_contraction A K L E Q]
     apply (Subgroup.map_eq_bot_iff (Q.inertia Gal(L/K))).mpr
     rw [IntermediateField.restrictNormalHom_ker E.toIntermediateField]
     exact h Q
   · intro h Q hQ
-    have : (Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure).IsPrime :=
-      Ideal.IsPrime.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure
+    have : (Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure.toRingHom).IsPrime :=
+      Ideal.comap_isPrime Q (IsScalarTower.toAlgHom A E L).mapIntegralClosure.toRingHom
     rw [← IntermediateField.restrictNormalHom_ker E.toIntermediateField,
       ← Subgroup.map_eq_bot_iff,
       integralClosure_inertia_map_eq_finiteGalois_contraction A K L E Q]

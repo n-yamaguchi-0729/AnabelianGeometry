@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,15 +40,15 @@ private theorem restricted_degreeTwo_value
     (z : cocycles X 2) (a b c : ↥(H : Subgroup G)) :
     (((homogeneousCochains (TopRep.res H.toSubgroup.subtype X)).iCycles 2).hom
         (cocyclesMap (ProCGroups.ContinuousMonoidHom.subtype H.toSubgroup :
-          ↥(H : Subgroup G) →ₜ* G) (𝟙 _) 2 z)).1 a b c =
-      (((homogeneousCochains X).iCycles 2).hom z).1 a b c := by
+          ↥(H : Subgroup G) →ₜ* G) (𝟙 _) 2 z)).val a b c =
+      (((homogeneousCochains X).iCycles 2).hom z).val a b c := by
   let ι : ↥(H : Subgroup G) →ₜ* G :=
     ProCGroups.ContinuousMonoidHom.subtype H.toSubgroup
   have h := ConcreteCategory.congr_hom
     (HomologicalComplex.cyclesMap_i (cochainsMap ι (𝟙 _)) 2) z
   exact congrArg
     (fun t : (homogeneousCochains (TopRep.res H.toSubgroup.subtype X)).X 2 =>
-      t.1 a b c) h
+      t.val a b c) h
 
 /-- If degree-two continuous cohomology vanishes on an open subgroup,
 its index kills ambient classes for arbitrary continuous coefficients. -/
@@ -65,26 +65,26 @@ theorem index_nsmul_H2_eq_zero_of_open_restriction
   let z₀ : C.X 2 := (C.iCycles 2).hom z
   let zH := cocyclesMap ι (𝟙 Y) 2 z
   obtain ⟨b, hb⟩ := exists_boundary_of_π_eq_zero Y 1 zH (hH _)
-  let b₀ : C(↥(H : Subgroup G), C(↥(H : Subgroup G), X)) := b.1
+  let b₀ : C(↥(H : Subgroup G), C(↥(H : Subgroup G), X)) := b.val
   have hb₀ (a b' c : ↥(H : Subgroup G)) :
-      b₀ b' c - b₀ a c + b₀ a b' = z₀.1 a b' c := by
-    have he := congrArg (fun t : D.X 2 => t.1 a b' c) hb
+      b₀ b' c - b₀ a c + b₀ a b' = z₀.val a b' c := by
+    have he := congrArg (fun t : D.X 2 => t.val a b' c) hb
     have hd := homogeneousCochains.d_apply Y 1 b
     have hd' := congrArg (fun t => t a b' c) hd
     rw [hd'] at he
     change b₀ b' c - (b₀ a c - b₀ a b') =
-      ((D.iCycles 2).hom zH).1 a b' c at he
+      ((D.iCycles 2).hom zH).val a b' c at he
     calc
       _ = b₀ b' c - (b₀ a c - b₀ a b') := by abel
-      _ = ((D.iCycles 2).hom zH).1 a b' c := he
-      _ = z₀.1 a b' c := restricted_degreeTwo_value X H z a b' c
+      _ = ((D.iCycles 2).hom zH).val a b' c := he
+      _ = z₀.val a b' c := restricted_degreeTwo_value X H z a b' c
   have hbEq (h a c : ↥(H : Subgroup G)) :
       X.ρ (h : G) (b₀ a c) = b₀ (h * a) (h * c) := by
-    have ht := congrArg (fun t => t (h * a) (h * c)) (b.2 h)
+    have ht := congrArg (fun t => t (h * a) (h * c)) (b.property h)
     change X.ρ (h : G) (b₀ (h⁻¹ * (h * a)) (h⁻¹ * (h * c))) =
       b₀ (h * a) (h * c) at ht
     simpa only [inv_mul_cancel_left] using ht
-  let q := openSubgroupPrimitiveExtension H z₀.1 b₀
+  let q := openSubgroupPrimitiveExtension H z₀.val b₀
   let A := Rep.of (resolutionX X 2).ρ.toRepresentation
   let B := Rep.of (resolutionX X 3).ρ.toRepresentation
   let d : A ⟶ B := Rep.ofHom (TopRep.d X 2).hom.toIntertwiningMap
@@ -94,32 +94,32 @@ theorem index_nsmul_H2_eq_zero_of_open_restriction
     apply ContinuousMap.ext
     intro c
     change X.ρ (h : G) (q ((h : G)⁻¹ * a) ((h : G)⁻¹ * c)) = q a c
-    have ht := openSubgroupPrimitiveExtension_equivariant X.ρ H z₀.1
+    have ht := openSubgroupPrimitiveExtension_equivariant X.ρ H z₀.val
       (fun h a b c => degreeTwo_equivariant X z (h : G) a b c)
       b₀ hbEq h ((h : G)⁻¹ * a) ((h : G)⁻¹ * c)
     simpa only [mul_inv_cancel_left] using ht
-  have hdq : d.hom q = z₀.1 := by
+  have hdq : d.hom q = z₀.val := by
     apply ContinuousMap.ext
     intro a
     apply ContinuousMap.ext
     intro b'
     apply ContinuousMap.ext
     intro c
-    change q b' c - (q a c - q a b') = z₀.1 a b' c
+    change q b' c - (q a c - q a b') = z₀.val a b' c
     calc
       _ = q b' c - q a c + q a b' := by abel
-      _ = z₀.1 a b' c := openSubgroupPrimitiveExtension_boundary H z₀.1
+      _ = z₀.val a b' c := openSubgroupPrimitiveExtension_boundary H z₀.val
         (degreeTwo_cocycle_equation X z) b₀ hb₀ a b' c
   obtain ⟨w, hw, hdw⟩ :=
     ClassFieldTower.Cohomology.exists_invariant_index_preimage
       (H := H.toSubgroup) A d q hq (by
         intro g
         rw [hdq]
-        exact z₀.2 g)
+        exact z₀.property g)
   let t : C.X 1 := ⟨w, hw⟩
   have ht : (C.d 1 2).hom t = H.toSubgroup.index • z₀ := by
     apply Subtype.ext
-    change d.hom w = H.toSubgroup.index • z₀.1
+    change d.hom w = H.toSubgroup.index • z₀.val
     exact hdw.trans (congrArg (fun a => H.toSubgroup.index • a) hdq)
   have hi : Function.Injective (C.iCycles 2) :=
     (ModuleCat.mono_iff_injective

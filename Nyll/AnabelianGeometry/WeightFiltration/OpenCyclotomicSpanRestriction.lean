@@ -44,7 +44,7 @@ theorem openCyclotomicSpan_restrict_openSubgroup
           (V : Subgroup H).map (H : Subgroup Γ).subtype
         isOpen' := by
           change IsOpen ((Subtype.val : H → Γ) '' (V : Set H))
-          exact H.isOpen.isOpenMap_subtype_val _ V.isOpen }
+          exact H.isOpen.isOpenMap_subtypeVal _ V.isOpen }
     have hφ' :
         ∀ σ ∈ V', ∀ t, φ (a σ t) = ρ σ (φ t) := by
       intro σ hσ t
@@ -60,7 +60,7 @@ theorem openCyclotomicSpan_restrict_openSubgroup
     apply iSup_le
     intro hφ
     let V' : OpenSubgroup H :=
-      V.comap (H : Subgroup Γ).subtype continuous_subtype_val
+      V.comap (H : Subgroup Γ).subtype continuous_subtypeVal
     have hφ' :
         ∀ σ : H, σ ∈ V' → ∀ t,
           φ (a σ.val t) = ρ σ.val (φ t) := by

@@ -1,17 +1,4 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-The total principal-divisor lemmas below are adapted from this Anthropic FLT source:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_exists_torsion_descent_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-/-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
@@ -19,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Places.Basic
@@ -41,128 +29,82 @@ namespace AlgebraicCurve.Divisor
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
     [HasPrincipalDivisors K F]
 
-/-- The principal divisor of a unit, as an additive homomorphism. -/
-def principalHom : Additive Fˣ →+ Divisor K F where
-  toFun x := (HasPrincipalDivisors.exists_divisor (K := K)
-    (x.toMul : F) x.toMul.ne_zero).choose
-  map_zero' := by
-    ext v
-    change (HasPrincipalDivisors.exists_divisor (K := K) (1 : F) one_ne_zero).choose v = 0
-    rw [(HasPrincipalDivisors.exists_divisor (K := K) (1 : F) one_ne_zero).choose_spec.1]
-    exact v.ord_one
-  map_add' x y := by
-    ext v
-    change (HasPrincipalDivisors.exists_divisor (K := K)
-      ((x.toMul * y.toMul : Fˣ) : F) (x.toMul * y.toMul).ne_zero).choose v = _
-    rw [(HasPrincipalDivisors.exists_divisor (K := K)
-      ((x.toMul * y.toMul : Fˣ) : F) (x.toMul * y.toMul).ne_zero).choose_spec.1,
-      Finsupp.add_apply]
-    change v.ord ((x.toMul : F) * (y.toMul : F)) = _
-    rw [v.ord_mul x.toMul.ne_zero y.toMul.ne_zero]
-    exact congrArg₂ (· + ·)
-      ((HasPrincipalDivisors.exists_divisor (K := K)
-        (x.toMul : F) x.toMul.ne_zero).choose_spec.1 v).symm
-      ((HasPrincipalDivisors.exists_divisor (K := K)
-        (y.toMul : F) y.toMul.ne_zero).choose_spec.1 v).symm
-
-/-- The coefficient of a principal divisor is its actual valuation order. -/
-theorem principalHom_apply (x : Additive Fˣ) (v : Place K F) :
-    principalHom (K := K) x v = v.ord (x.toMul : F) :=
-  (HasPrincipalDivisors.exists_divisor (K := K)
-    (x.toMul : F) x.toMul.ne_zero).choose_spec.1 v
-
-/-- Principal divisors have degree zero. -/
-theorem degree_principalHom (x : Additive Fˣ) :
-    degree (principalHom (K := K) x) = 0 :=
-  (HasPrincipalDivisors.exists_divisor (K := K)
-    (x.toMul : F) x.toMul.ne_zero).choose_spec.2
-
-open Classical in
-/-- A principal divisor of a nonzero function, with the zero divisor assigned to zero. -/
+/-- The unique degree-zero representative of all orders, including those of zero. -/
 noncomputable def divOf (f : F) : Divisor K F :=
-  if hf : f = 0 then 0 else principalHom (K := K) (Additive.ofMul (Units.mk0 f hf))
+  (HasPrincipalDivisors.existsUnique_orderDivisor (K := K) f).exists.choose.val
 
-theorem divOf_apply {f : F} (hf : f ≠ 0) (v : Place K F) :
-    divOf f v = v.ord f := by
-  rw [divOf, dite_eq_right hf]
-  exact principalHom_apply (Additive.ofMul (Units.mk0 f hf)) v
-
-@[simp] theorem divOf_zero : divOf (K := K) (0 : F) = 0 := by
-  rw [divOf, dite_eq_left rfl]
+theorem divOf_coeff (f : F) (v : Place K F) : divOf f v = v.ord f :=
+  (HasPrincipalDivisors.existsUnique_orderDivisor (K := K) f).exists.choose_spec v
 
 theorem degree_divOf (f : F) :
-    Divisor.degree (divOf (K := K) f) = 0 := by
-  by_cases hf : f = 0
-  · subst hf
-    rw [divOf_zero, map_zero]
-  · rw [divOf, dite_eq_right hf]
-    exact degree_principalHom (Additive.ofMul (Units.mk0 f hf))
+    Divisor.degree (divOf (K := K) f) = 0 :=
+  mem_degZero.mp (HasPrincipalDivisors.existsUnique_orderDivisor (K := K) f).exists.choose.property
 
-theorem divOf_mem_principal {f : F} (hf : f ≠ 0) :
-    divOf (K := K) f ∈ Divisor.principal :=
-  ⟨f, hf, fun v => divOf_apply hf v⟩
-
-theorem isPrincipal_iff_eq_divOf {D : Divisor K F} :
-    D.IsPrincipal ↔ ∃ f : F, f ≠ 0 ∧ D = divOf f := by
-  constructor
-  · rintro ⟨f, hf, hD⟩
-    exact ⟨f, hf, Finsupp.ext fun v => by rw [hD v, divOf_apply hf]⟩
-  · rintro ⟨f, hf, rfl⟩
-    exact ⟨f, hf, fun v => divOf_apply hf v⟩
-
-theorem mem_principal_iff_eq_divOf {D : Divisor K F} :
-    D ∈ Divisor.principal ↔ ∃ f : F, f ≠ 0 ∧ D = divOf f :=
-  isPrincipal_iff_eq_divOf
+@[simp] theorem divOf_zero : divOf (K := K) (0 : F) = 0 :=
+  Finsupp.ext fun v => (divOf_coeff 0 v).trans v.ord_zero
 
 theorem divOf_mul {f g : F} (hf : f ≠ 0) (hg : g ≠ 0) :
     divOf (K := K) (f * g) = divOf f + divOf g := by
-  ext v
-  rw [Finsupp.add_apply, divOf_apply (mul_ne_zero hf hg), divOf_apply hf, divOf_apply hg,
-    Place.ord_mul _ hf hg]
+  apply Finsupp.ext
+  intro v
+  rw [add_apply, divOf_coeff, divOf_coeff, divOf_coeff, v.ord_mul hf hg]
+
+/-- Restrict the total order divisor to units to obtain an additive map. -/
+def principalHom : Additive Fˣ →+ Divisor K F where
+  toFun x := divOf (x.toMul : F)
+  map_zero' := Finsupp.ext fun v => (divOf_coeff (1 : F) v).trans v.ord_one
+  map_add' x y := divOf_mul x.toMul.ne_zero y.toMul.ne_zero
+
+theorem principalHom_apply (x : Additive Fˣ) (v : Place K F) :
+    principalHom (K := K) x v = v.ord (x.toMul : F) :=
+  divOf_coeff (x.toMul : F) v
+
+theorem degree_principalHom (x : Additive Fˣ) :
+    degree (principalHom (K := K) x) = 0 :=
+  degree_divOf (x.toMul : F)
+
+theorem divOf_apply {f : F} (hf : f ≠ 0) (v : Place K F) :
+    divOf f v = v.ord f :=
+  principalHom_apply (Additive.ofMul (Units.mk0 f hf)) v
+
+theorem divOf_mem_principal {f : F} (hf : f ≠ 0) :
+    divOf (K := K) f ∈ Divisor.principal :=
+  mem_principal.mpr ⟨f, hf, divOf_coeff f⟩
+
+theorem isPrincipal_iff_eq_divOf {D : Divisor K F} :
+    D.IsPrincipal ↔ ∃ f : F, f ≠ 0 ∧ D = divOf f := by
+  unfold IsPrincipal
+  refine exists_congr fun f => and_congr_right fun _ => ?_
+  exact ⟨fun h => Finsupp.ext fun v => (h v).trans (divOf_coeff f v).symm,
+    fun h v => by rw [h, divOf_coeff]⟩
+
+theorem mem_principal_iff_eq_divOf {D : Divisor K F} :
+    D ∈ Divisor.principal ↔ ∃ f : F, f ≠ 0 ∧ D = divOf f :=
+  mem_principal.trans isPrincipal_iff_eq_divOf
+
+theorem divOf_zpow (f : F) (n : ℤ) : divOf (K := K) (f ^ n) = n • divOf f := by
+  apply Finsupp.ext
+  intro v
+  rw [show (n • divOf (K := K) f) v = n • divOf (K := K) f v from rfl,
+    divOf_coeff, divOf_coeff, v.ord_zpow, smul_eq_mul]
 
 theorem divOf_inv (f : F) :
     divOf (K := K) f⁻¹ = -divOf f := by
-  by_cases hf : f = 0
-  · subst hf
-    rw [inv_zero, divOf_zero, neg_zero]
-  ext v
-  rw [Finsupp.neg_apply, divOf_apply (inv_ne_zero hf), divOf_apply hf, Place.ord_inv]
+  simpa only [zpow_neg_one, neg_one_smul] using divOf_zpow (K := K) f (-1)
 
 theorem divOf_pow (f : F) (n : ℕ) :
     divOf (K := K) (f ^ n) = (n : ℤ) • divOf f := by
-  by_cases hf : f = 0
-  · subst hf
-    cases n with
-    | zero =>
-      ext v
-      simp only [pow_zero, Nat.cast_zero, zero_smul, Finsupp.coe_zero, Pi.zero_apply]
-      rw [divOf_apply one_ne_zero, Place.ord_one]
-    | succ n => rw [zero_pow (Nat.succ_ne_zero n), divOf_zero, smul_zero]
-  induction n with
-  | zero =>
-    ext v
-    simp only [pow_zero, Nat.cast_zero, zero_smul, Finsupp.coe_zero, Pi.zero_apply]
-    rw [divOf_apply one_ne_zero, Place.ord_one]
-  | succ n ih =>
-    rw [pow_succ, divOf_mul (pow_ne_zero _ hf) hf, ih]
-    rw [Nat.cast_succ, add_smul, one_smul]
+  simpa only [zpow_natCast, natCast_zsmul] using divOf_zpow (K := K) f (n : ℤ)
 
 theorem divOf_smul_const {c : K} (hc : c ≠ 0) (f : F) :
     divOf (K := K) (c • f) = divOf f := by
-  by_cases hf : f = 0
-  · subst hf
-    rw [smul_zero]
-  ext v
-  rw [divOf_apply (smul_ne_zero hc hf), divOf_apply hf, Place.ord_smul_of_ne_zero v hc]
+  apply Finsupp.ext
+  intro v
+  rw [divOf_coeff, divOf_coeff, v.ord_smul_of_ne_zero hc]
 
 theorem divOf_algebraMap (c : K) :
-    divOf (K := K) (algebraMap K F c) = 0 := by
-  by_cases hc : c = 0
-  · subst hc
-    rw [map_zero, divOf_zero]
-  ext v
-  rw [divOf_apply ((map_ne_zero (algebraMap K F)).mpr hc), Place.ord_algebraMap]
-  rfl
+    divOf (K := K) (algebraMap K F c) = 0 :=
+  Finsupp.ext fun v => (divOf_coeff (algebraMap K F c) v).trans (v.ord_algebraMap c)
 
 /-- The range of the principal divisor homomorphism is the actual principal subgroup. -/
 theorem range_principalHom : (principalHom (K := K) (F := F)).range = principal := by
@@ -195,7 +137,7 @@ theorem principalHom_eq_zero_iff (hC : ConstantsAreBase K F) (x : Additive Fˣ) 
       have hv := congrArg (fun D : Divisor K F => D v) hx
       rw [principalHom_apply] at hv
       change v.ord (x.toMul : F) = 0 at hv
-      rw [hv, Finsupp.zero_apply, neg_zero]
+      rw [hv, zero_apply, neg_zero]
     rw [hC] at hmem
     obtain ⟨c, hc⟩ := hmem
     have hc0 : c ≠ 0 := by

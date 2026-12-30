@@ -51,11 +51,8 @@ theorem laurentKummerFiberHom_root_pow (n : ℕ) (a : Kˣ)
     f.val (AdjoinRoot.root (X ^ n - C (LaurentPolynomial.T 1 : LaurentPolynomial K))) ^ n =
       algebraMap K L (a : K) := by
   let p : (LaurentPolynomial K)[X] := X ^ n - C (LaurentPolynomial.T 1)
-  have hr : AdjoinRoot.root p ^ n = AdjoinRoot.of p (LaurentPolynomial.T 1) := by
-    have h := AdjoinRoot.eval₂_root p
-    change (X ^ n - C (LaurentPolynomial.T 1 : LaurentPolynomial K)).eval₂
-      (AdjoinRoot.of p) (AdjoinRoot.root p) = 0 at h
-    simpa only [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, sub_eq_zero] using h
+  have hr : AdjoinRoot.root p ^ n = AdjoinRoot.of p (LaurentPolynomial.T 1) :=
+    Stacks.Kummer.root_pow_eq_unit (n := n) (LaurentPolynomial.isUnit_T (R := K) 1).unit
   have hf := congrArg (fun g : LaurentPolynomial K →+* L => g (LaurentPolynomial.T 1))
     f.property
   calc

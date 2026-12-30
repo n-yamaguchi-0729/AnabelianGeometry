@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,10 +35,10 @@ theorem finitePlaceAbsoluteValuationSubring_comap :
   ext x
   rw [ValuationSubring.mem_comap]
   change algebraMap F L x ∈ absoluteValueValuationSubring
-      (finitePlaceAbsoluteValueExtension F v).1
+      (finitePlaceAbsoluteValueExtension F v).val
       (finitePlaceAbsoluteValueExtension_nonarchimedean F v) ↔
     v.valuation F x ≤ 1
-  rw [mem_absoluteValueValuationSubring_iff, (finitePlaceAbsoluteValueExtension F v).2 x,
+  rw [mem_absoluteValueValuationSubring_iff, (finitePlaceAbsoluteValueExtension F v).property x,
     HeightOneSpectrum.adicAbv_def]
   exact WithZeroMulInt.toNNReal_le_one_iff (HeightOneSpectrum.one_lt_absNorm_nnreal v)
 
@@ -127,7 +127,7 @@ def finitePlaceBaseResidueEquivDecompositionResidue :
     (AbsoluteValue.isNonarchimedean_iff_bounded_nat v₀).1
       (HeightOneSpectrum.isNonarchimedean_adicAbv F v)
   let w := finitePlaceAbsoluteValueExtension F v
-  let Z := absoluteValueDecompositionField F w.1
+  let Z := absoluteValueDecompositionField F w.val
   let Z' := decompositionField F V
   let e := finitePlaceAbsoluteDecompositionValuationEquiv F v
   have hZ : Z = Z' := by
@@ -154,7 +154,7 @@ def finitePlaceBaseResidueEquivDecompositionResidue :
   let eC : C₁ ≃+* C₂ := RingEquiv.restrict eZ.toRingEquiv C₁ C₂ fun x => by
     change (eZ x : L) ∈ V ↔ x ∈ C₁
     rw [heZ]
-    change (x : L) ∈ absoluteValueValuationSubring w.1
+    change (x : L) ∈ absoluteValueValuationSubring w.val
         (finitePlaceAbsoluteValueExtension_nonarchimedean F v) ↔
       x ∈ absoluteValueValuationSubring _ _
     rw [mem_absoluteValueValuationSubring_iff, mem_absoluteValueValuationSubring_iff]

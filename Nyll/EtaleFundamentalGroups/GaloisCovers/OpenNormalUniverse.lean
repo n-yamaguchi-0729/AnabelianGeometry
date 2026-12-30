@@ -8,14 +8,15 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenNormal
 public import Nyll.ProCGroups.ProC.OpenNormalSubgroups.Basic
+import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenSubgroupFundamentalGroup
+import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackComponent
 
 /-!
 # Open normal subgroups across fiber-functor universes
 
-The usual quotient construction for a fiber functor can live in a larger
-universe than its finite fibers.  This file removes that presentation-level
-restriction by switching the universe of the fiber functor, applying the
-quotient construction there, and transporting the distinguished point back.
+Use the pointed object for the underlying open subgroup, then apply the
+Stacks criterion for normality to its actual stabilizer. This keeps the
+point fixed across the passage from connected to Galois objects.
 -/
 
 @[expose] public section
@@ -38,48 +39,11 @@ theorem exists_galois_object_point_stabilizer_eq_any_universe
     (U : OpenNormalSubgroup (Aut F)) :
     ∃ (X : C) (_ : IsGalois X) (x : F.obj X),
       MulAction.stabilizer (Aut F) x = (U : Subgroup (Aut F)) := by
-  let F' : C ⥤ FintypeCat.{u₁} := F ⋙ FintypeCat.uSwitch.{w, u₁}
-  let : FiberFunctor F' := FiberFunctor.comp_right _
-  let eF : Aut F ≃ₜ* Aut F' :=
-    autEquivAutWhiskerRight F
-      (FintypeCat.uSwitchEquivalence.{w, u₁}).fullyFaithfulFunctor
-  let U' : OpenNormalSubgroup (Aut F') :=
-    ProCGroups.ProC.OpenNormalSubgroup.map
-      (ContinuousMonoidHom.toContinuousMonoidHom eF)
-      (Homeomorph.isOpenMap eF.toHomeomorph) eF.surjective U
-  obtain ⟨X, hX, x', hx'⟩ :=
-    exists_galois_object_point_stabilizer_eq F' U'
-  let eX : F'.obj X ≃ F.obj X := FintypeCat.uSwitchEquiv (F.obj X)
-  let x : F.obj X := eX x'
-  refine ⟨X, hX, x, ?_⟩
-  ext g
-  change g • x = x ↔ g ∈ (U : Subgroup (Aut F))
-  have htransport : eX ((eF g) • x') = g • eX x' := by
-    change (F.obj X).uSwitchEquiv
-        (((eF g).asIso.hom.app X) x') =
-      g.asIso.hom.app X ((F.obj X).uSwitchEquiv x')
-    change (F.obj X).uSwitchEquiv
-        (FintypeCat.uSwitch.map (g.asIso.hom.app X) x') =
-      g.asIso.hom.app X ((F.obj X).uSwitchEquiv x')
-    exact (FintypeCat.uSwitchEquiv_naturality (g.asIso.hom.app X) x').symm
-  calc
-    g • x = x ↔ (eF g) • x' = x' := by
-      change g • eX x' = eX x' ↔ (eF g) • x' = x'
-      rw [← htransport]
-      exact eX.injective.eq_iff
-    _ ↔ eF g ∈ MulAction.stabilizer (Aut F') x' :=
-      MulAction.mem_stabilizer_iff.symm
-    _ ↔ eF g ∈ (U' : Subgroup (Aut F')) := by rw [hx']
-    _ ↔ g ∈ (U : Subgroup (Aut F)) := by
-      dsimp only [U']
-      change eF g ∈
-          (U : Subgroup (Aut F)).map eF.toMonoidHom ↔
-        g ∈ (U : Subgroup (Aut F))
-      constructor
-      · rintro ⟨a, ha, hga⟩
-        have : a = g := eF.injective hga
-        simpa [this] using ha
-      · intro hg
-        exact ⟨g, hg, rfl⟩
+  obtain ⟨X, conn, x, stab⟩ :=
+    exists_connected_object_point_stabilizer_eq_any_universe F U.toOpenSubgroup
+  have normal : (MulAction.stabilizer (Aut F) x).Normal := by
+    rw [stab]
+    exact (inferInstance : (U : Subgroup (Aut F)).Normal)
+  exact ⟨X, AlgebraicGeometry.FiniteEtale.isGalois_of_stabilizer_normal F X x normal, x, stab⟩
 
 end CategoryTheory.PreGaloisCategory

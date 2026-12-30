@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,8 +37,6 @@ open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups AlgebraicGeometry.F
 
 namespace AnabelianGeometry.FiniteField
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- Pointed Galois covers with at least three boundary points over their
 actual full constants are cofinal among all pointed Galois covers of an
 affine hyperbolic curve. The actual covering schemes, specified point,
@@ -55,7 +53,7 @@ theorem exists_pointed_galois_cover_three_boundary_domination_of_perfectField
      let _ : IsIntegral U := isIntegral_of_isOpenImmersion U.ι
      CategoryTheory.PreGaloisCategory.IsGalois A]
     (a : (fiber x).obj A)
-    (hhyper : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c U.ι) : ℤ)) :
     let _ : Nonempty U := ⟨x (IsLocalRing.closedPoint Ω)⟩
     let _ : IsIntegral U := isIntegral_of_isOpenImmersion U.ι
@@ -163,16 +161,8 @@ theorem exists_pointed_galois_cover_three_boundary_domination_of_perfectField
     let jκ := coefficientModelMap b c U.ι
     have hrange : Set.range jκ = Set.range W.ι := by
       let sq := coefficientBaseChange_isPullback b c U.ι
-      have hv : sq.isoPullback.hom ≫ Limits.pullback.fst pr U.ι = jκ :=
-        sq.isoPullback_hom_fst
-      rw [← hv]
-      change Set.range ((Limits.pullback.fst pr U.ι) ∘ sq.isoPullback.hom) = _
-      have hsurj : Function.Surjective sq.isoPullback.hom :=
-        sq.isoPullback.hom.homeomorph.surjective
-      rw [Set.range_comp, Set.range_eq_univ.mpr hsurj,
-        Set.image_univ, Scheme.Pullback.range_fst, Scheme.Opens.range_ι,
-        Scheme.Opens.range_ι]
-      rfl
+      simpa only [Set.preimage_univ, Set.image_univ, Scheme.Opens.range_ι] using!
+        (Scheme.image_preimage_eq_of_isPullback sq.flip Set.univ)
     have hplaces : Mκ.openBoundaryPlaces jκ = Mκ.openBoundaryPlaces W.ι := by
       ext w
       change (Mκ.placeEquiv.symm w).val ∉ Set.range jκ ↔
@@ -182,7 +172,7 @@ theorem exists_pointed_galois_cover_three_boundary_domination_of_perfectField
         Nat.card (Mκ.openBoundaryPlaces W.ι) := by
       rw [← hplaces]
       exact Nat.card_congr (geometricBoundaryPointEquiv_baseChangeBoundaryPlaces k κ c U.ι)
-    have hg : geometricGenus k c = genusFF κ Cκ.functionField :=
+    have hg : SmoothProperCurve.geometricGenus k c = genusFF κ Cκ.functionField :=
       geometricGenus_eq_genusFF_coefficientPullback k κ c
     have hsmall : Nat.card (Mκ.openBoundaryPlaces W.ι) ≤ 2 := by omega
     have hhyperκ : 0 < 2 * (genusFF κ Cκ.functionField : ℤ) - 2 +
@@ -233,15 +223,14 @@ theorem exists_pointed_galois_cover_three_boundary_domination_of_perfectField
     let yPx := s.hom.app P yP
     obtain ⟨D, hD, z, u, t, _, ht, _⟩ :=
       exists_pointed_common_galois_domination (fiber x) P A yPx a
-    have : IsGalois D := hD
-    have hDI : IsIntegral D.left := isIntegral_left_of_isConnected_finiteEtale D
-    let cD : D.left ⟶ Spec (.of k) := D.hom ≫ U.ι ≫ c
-    let : Algebra k D.left.functionField := (baseToFunctionField cD).toAlgebra
+    refine ⟨D, hD, ?_⟩
+    intro hGal
+    refine ⟨z, t, ht, isIntegral_left_of_isConnected_finiteEtale D, ?_⟩
+    intro hI cD alg
     obtain ⟨hE, cE, _, σ, hbase, hp, hs, hgeom, hos, hog, hobe, hgen, _, _, hb⟩ :=
       exists_fullConstants_open_cover_boundary_domination_of_perfectField
         L κ M U.ι P D (I.hom ≫ cL) hbaseP u
-    refine ⟨D, hD, z, t, ht, hDI,
-      hE, cE, σ, hbase, hp, hs, hgeom, hos, hog, hobe, hgen, ?_⟩
+    refine ⟨hE, cE, σ, hbase, hp, hs, hgeom, hos, hog, hobe, hgen, ?_⟩
     have hboundaryL' : 3 ≤ Nat.card (GeometricBoundaryPoint L κ cL jP) := hboundaryL
     exact (hboundaryL'.trans (le_of_eq hboundaryP.symm)).trans hb
 
@@ -258,7 +247,7 @@ theorem exists_pointed_galois_cover_three_boundary_domination
      let _ : IsIntegral U := isIntegral_of_isOpenImmersion U.ι
      CategoryTheory.PreGaloisCategory.IsGalois A]
     (a : (fiber x).obj A)
-    (hhyper : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c U.ι) : ℤ)) :
     let _ : Nonempty U := ⟨x (IsLocalRing.closedPoint Ω)⟩
     let _ : IsIntegral U := isIntegral_of_isOpenImmersion U.ι
@@ -288,14 +277,11 @@ theorem exists_pointed_galois_cover_three_boundary_domination
           let _ : Algebra E κ := σ.toRingHom.toAlgebra
           3 ≤ Nat.card (GeometricBoundaryPoint E κ cE i) := by
   intro hUne hUint hUsmoothOne hUsmooth hUnormal hCnoeth
-  obtain ⟨D, hD, z, t, ht, hInt, hE, cE, σ, hbase, hp, hs, hg, hos, hog, hobe, hgen, hb⟩ :=
+  obtain ⟨D, hD, z, t, ht, hInt, hE, rest⟩ :=
     exists_pointed_galois_cover_three_boundary_domination_of_perfectField k κ c U x A a hhyper
-  let : IsGalois D := hD
-  let : IsIntegral D.left := hInt
-  let cD : D.left ⟶ Spec (.of k) := D.hom ≫ U.ι ≫ c
-  let : Algebra k D.left.functionField := (baseToFunctionField cD).toAlgebra
-  let : Module.Finite k (algebraicClosure k D.left.functionField) := hE
-  exact ⟨D, hD, z, t, ht, hInt, Module.finite_of_finite k,
-    cE, σ, hbase, hp, hs, hg, hos, hog, hobe, hgen, hb⟩
+  refine ⟨D, hD, z, t, ht, hInt, ?_⟩
+  intro hI cD alg E
+  let : Module.Finite k E := hE
+  exact ⟨Module.finite_of_finite k, rest⟩
 
 end AnabelianGeometry.FiniteField

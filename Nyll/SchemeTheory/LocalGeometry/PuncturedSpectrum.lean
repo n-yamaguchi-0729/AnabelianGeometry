@@ -44,6 +44,11 @@ def puncturedSpectrumInclusion (R : Type u) [CommRing R] [IsLocalRing R] :
     puncturedSpectrum R ⟶ Spec (.of R) :=
   (puncturedSpectrumOpen R).ι
 
+instance (R : Type u) [CommRing R] [IsLocalRing R] :
+    IsOpenImmersion (puncturedSpectrumInclusion R) := by
+  unfold puncturedSpectrumInclusion
+  infer_instance
+
 @[simp]
 theorem mem_puncturedSpectrumOpen_iff
     (R : Type u) [CommRing R] [IsLocalRing R]

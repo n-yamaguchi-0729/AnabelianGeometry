@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,7 @@ theorem finiteField_tame_primary_weight
       ∀ a : AbelianProPQuotient p (π₁ᵉᵗ(y)),
         AbelianProPQuotient.map p (fundamentalGroupHom J y) a = 1 ↔
           ∀ χ ∈ LinearMap.scalarPowerCore
-              ((padicCharacterPullback p (ContinuousMonoidHom.toContinuousMonoidHom
+              ((padicCharacterPullback p (ContinuousMonoidHom.ofClass
                 (Subgroup.conjNormalContinuousMulEquiv D t))).baseChange ℚ_[p])
               (Fintype.card k : ℚ_[p]), primaryCharacterEvaluation p (A a) χ = 0 := by
   intro _moduleD A
@@ -70,12 +70,10 @@ theorem finiteField_tame_primary_weight
   let : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
   let : CompactSpace (pullback b f : Scheme) := inferInstance
   let : IsIntegral Cbar := IsIntegral.of_isIso (pullbackSymmetry c b).hom
-  let : IsIntegrallyClosed Γ(Spec (.of k), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv
   let : Smooth f := by dsimp only [f]; infer_instance
   let : IsLocallyNoetherian U := LocallyOfFiniteType.isLocallyNoetherian f
   let : IsNormalIntegral U := IsNormalIntegral.of_stalks U
-    (fun u => (Smooth.isDomain_and_isIntegrallyClosed_stalk f u).2)
+    (fun u => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field f u).2)
   let : Algebra κ Cbar.functionField := (baseToFunctionField cbar).toAlgebra
   let M := CurveModel.ofSmoothProperCurve cbar
   let : IsCurveOver κ Cbar.functionField :=
@@ -200,8 +198,8 @@ theorem tameMarked_geometricGenus_and_truncatedBoundary_of_finiteField
   let D₂ := πt₂.toMonoidHom.ker
   let _moduleD₁ := padicCharacterModule p D₁
   let _moduleD₂ := padicCharacterModule p D₂
-  let s₁ := ContinuousMonoidHom.toContinuousMonoidHom (Subgroup.conjNormalContinuousMulEquiv D₁ t₁)
-  let s₂ := ContinuousMonoidHom.toContinuousMonoidHom (Subgroup.conjNormalContinuousMulEquiv D₂ t₂)
+  let s₁ := ContinuousMonoidHom.ofClass (Subgroup.conjNormalContinuousMulEquiv D₁ t₁)
+  let s₂ := ContinuousMonoidHom.ofClass (Subgroup.conjNormalContinuousMulEquiv D₂ t₂)
   have hF (a : AbelianProPQuotient p D₁) :
       F (AbelianProPQuotient.map p s₁ a) = AbelianProPQuotient.map p s₂ (F a) := by
     exact (TwoPrimeSet.primaryGeometricEquivOfMarked_conjugation

@@ -22,6 +22,8 @@ under this comparison, with actual constant abelian pullback in every degree.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -113,8 +115,8 @@ theorem etalePullbackForgetCoefficientsIso_constant (M : ModuleCat.{u} R) :
     UY.map vm ≫ (etaleAbelianPushforward f).map δX.hom
   let T : Y.Etale := ⊤_ Y.Etale
   let hT : IsTerminal T := terminalIsTerminal
-  let FT : X.Etale := (etaleBaseChange f).obj T
-  let hFT : IsTerminal FT := hT.isTerminalObj (etaleBaseChange f) T
+  let FT : X.Etale := (smallEtaleBaseChange f).obj T
+  let hFT : IsTerminal FT := hT.isTerminalObj (smallEtaleBaseChange f) T
   let ηm : M ⟶ KMY.obj.obj (op T) :=
     (constantSheafAdj Y.smallEtaleTopology (ModuleCat.{u} R) hT).unit.app M
   let ηmf : M ⟶ KMX.obj.obj (op FT) :=

@@ -6,30 +6,20 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Purity.EssentialModuleExtension
-public import Nyll.EtaleFundamentalGroups.Purity.InjectiveScalarEndomorphismArtinian
-public import Nyll.SchemeTheory.RingTheory.LocalRing.MaximalIdealPowerQuotientLength
-public import Nyll.EtaleFundamentalGroups.Purity.ResidueFieldHullFiniteTruncation
-public import Nyll.EtaleFundamentalGroups.Purity.ResidueFieldHullPowerTorsion
-public import Mathlib.Algebra.Module.Injective
+public import Nyll.EtaleFundamentalGroups.Purity.ModuleInjectiveHull
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Artinian.Module
-public import Mathlib.RingTheory.FiniteLength
-public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.RingTheory.AdicCompletion.Algebra
+import StacksFrontier.RingTheory.Dualizing.ResidueFieldHull.ChainConditions
+import StacksFrontier.RingTheory.Dualizing.ResidueFieldHull.Endomorphisms
 
 /-!
-# Artinianness of a residue-field hull over a complete local ring
+# Residue-field hulls over Noetherian local rings
 
-An endomorphism of the hull acts by a scalar on every maximal-ideal
-power-torsion layer.  The scalar classes are compatible because their
-differences annihilate each smaller layer.  Completeness lifts them to
-one scalar in the ring, and power torsion makes its action equal to the
-given endomorphism everywhere.
-
-The scalar endomorphism theorem identifies submodules with their double
-annihilators.  Noetherianity of the ring then gives the descending chain
-condition on submodules of the hull.
+Stacks identifies the endomorphism algebra with the completion. Only
+the identification of scalars with elements of the original ring needs
+completeness. The chain condition holds before completion.
 -/
 
 @[expose] public section
@@ -51,45 +41,23 @@ theorem exists_smul_eq_of_completeLocal_residueFieldHull
     (i : (R ⧸ maximalIdeal R) →ₗ[R] E) (hi : Function.Injective i)
     (hess : IsEssentialSubmodule (LinearMap.range i)) (f : E →ₗ[R] E) :
     ∃ a : R, ∀ z : E, f z = a • z := by
-  classical
-  choose r hr using fun n : ℕ =>
-    exists_smul_eq_on_torsionBySet_of_finiteLength_quotient i hi hess
-      (maximalIdeal R ^ n) (isFiniteLength_quotient_maximalIdeal_pow n) f
-  have hcompat {m n : ℕ} (hmn : m ≤ n) : r m - r n ∈ maximalIdeal R ^ m := by
-    apply sub_mem_ideal_of_smul_eq_zero_on_torsionBySet i hi
-      (maximalIdeal R ^ m) (r m) (r n)
-    intro z hz
-    have hzn : ∀ a : R, a ∈ maximalIdeal R ^ n → a • z = 0 := by
-      intro a ha
-      exact hz a (Ideal.pow_le_pow_right hmn ha)
-    rw [sub_smul, ← hr m z hz, ← hr n z hzn, sub_self]
-  have hcauchy {m n : ℕ} (hmn : m ≤ n) :
-      r m ≡ r n [SMOD ((maximalIdeal R ^ m) • ⊤ : Submodule R R)] := by
-    apply SModEq.sub_mem.mpr
-    simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hcompat hmn
-  obtain ⟨a, ha⟩ := IsPrecomplete.prec
-    (inferInstance : IsPrecomplete (maximalIdeal R) R) (f := r) hcauchy
-  have hdiff (n : ℕ) : r n - a ∈ maximalIdeal R ^ n := by
-    have h := SModEq.sub_mem.mp (ha n)
-    simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using h
-  refine ⟨a, ?_⟩
-  intro z
-  obtain ⟨n, hn⟩ :=
-    exists_maximalIdeal_pow_smul_eq_zero_of_essential_residueField_range i hess z
-  calc
-    f z = r n • z := hr n z hn
-    _ = a • z := by
-      apply sub_eq_zero.mp
-      rw [← sub_smul]
-      exact hn (r n - a) (hdiff n)
+  have mono : CategoryTheory.Mono (ModuleCat.ofHom i) :=
+    (ModuleCat.mono_iff_injective _).mpr hi
+  let e := (Dualizing.endAlgEquivAdicCompletion R E (ModuleCat.ofHom i)
+    (hull_of_essential_range i hess)).trans (AdicCompletion.ofAlgEquiv (maximalIdeal R)).symm
+  have eq : f = algebraMap R (Module.End R E) (e f) := by
+    apply e.injective
+    rw [e.commutes, Algebra.algebraMap_self_apply]
+  exact ⟨e f, fun z => LinearMap.congr_fun eq z⟩
 
-/-- An injective hull of the residue field of a complete Noetherian local
-ring is Artinian as a module over that ring. -/
+/-- The residue-field hull is Artinian even without completeness. -/
 theorem isArtinian_of_completeLocal_residueFieldHull
-    [IsAdicComplete (maximalIdeal R) R]
     (i : (R ⧸ maximalIdeal R) →ₗ[R] E) (hi : Function.Injective i)
-    (hess : IsEssentialSubmodule (LinearMap.range i)) : IsArtinian R E :=
-  isArtinian_of_injective_residueField_and_scalar_endomorphisms i hi
-    (exists_smul_eq_of_completeLocal_residueFieldHull i hi hess)
+    (hess : IsEssentialSubmodule (LinearMap.range i)) : IsArtinian R E := by
+  have mono : CategoryTheory.Mono (ModuleCat.ofHom i) :=
+    (ModuleCat.mono_iff_injective _).mpr hi
+  exact @Dualizing.isArtinian_of_isInjectiveHull_residueField R _ _ _ E _ _
+    (ModuleCat.ofHom i) mono
+    (hull_of_essential_range i hess)
 
 end EtaleFundamentalGroups.Purity

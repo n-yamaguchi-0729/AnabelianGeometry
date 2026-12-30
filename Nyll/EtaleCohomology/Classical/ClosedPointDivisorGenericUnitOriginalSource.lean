@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,6 +36,10 @@ its map to the original scheme are independent of the chosen target chart.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (overSmallEtaleEquivalence)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -85,11 +89,11 @@ private theorem slice_section_transport
       (etaleRestriction j AddCommGrpCat.{u}).obj G)
     (l : (Over.forget (Scheme.Etale.mk j)).op ⋙ F.obj ⟶
       (Over.forget (Scheme.Etale.mk j)).op ⋙ G.obj)
-    (hl : Functor.whiskerLeft (etaleSliceEquiv (Scheme.Etale.mk j)).inverse.op l = f.hom)
+    (hl : Functor.whiskerLeft (overSmallEtaleEquivalence (Scheme.Etale.mk j)).inverse.op l = f.hom)
     (T : Over (Scheme.Etale.mk j)) (B : U.Etale)
-    (c : T ≅ (etaleSliceEquiv (Scheme.Etale.mk j)).inverse.obj B)
+    (c : T ≅ (overSmallEtaleEquivalence (Scheme.Etale.mk j)).inverse.obj B)
     {V W : X.Etale} (p : V ⟶ T.left)
-    (r : W ⟶ (etalePostcompose j).obj B)
+    (r : W ⟶ (smallEtaleCompose j).obj B)
     (cS : W ≅ V)
     (h : cS.inv ≫ r = p ≫ c.hom.left)
     (s : F.obj.obj (op T.left)) :
@@ -104,7 +108,8 @@ private theorem slice_section_transport
   have hc : P.map c.inv.op ≫ P.map c.hom.op = 𝟙 (P.obj (op T)) :=
     (P.mapIso c.op).inv_hom_id
   have hn := l.naturality c.hom.op
-  have ha : l.app (op ((etaleSliceEquiv (Scheme.Etale.mk j)).inverse.obj B)) = f.hom.app (op B) :=
+  have ha : l.app (op ((overSmallEtaleEquivalence (Scheme.Etale.mk j)).inverse.obj B)) =
+    f.hom.app (op B) :=
     congr_app hl (op B)
   have hlmap : l.app (op T) =
       F.obj.map c.inv.left.op ≫ f.hom.app (op B) ≫ G.obj.map c.hom.left.op := by
@@ -112,7 +117,8 @@ private theorem slice_section_transport
     calc
       _ = (P.map c.inv.op ≫ P.map c.hom.op) ≫ l.app (op T) := by
         rw [hc, Category.id_comp]
-      _ = P.map c.inv.op ≫ l.app (op ((etaleSliceEquiv (Scheme.Etale.mk j)).inverse.obj B)) ≫
+      _ = P.map c.inv.op ≫ l.app (op ((overSmallEtaleEquivalence
+        (Scheme.Etale.mk j)).inverse.obj B)) ≫
           Q.map c.hom.op := by rw [Category.assoc, hn]
       _ = _ := congrArg (fun h => P.map c.inv.op ≫ h ≫ Q.map c.hom.op) ha
   have hl := hom_eq_comp_apply (F.obj.map c.inv.left.op)
@@ -134,7 +140,7 @@ object over the chosen chart, retaining its underlying scheme. -/
 def integralAffineChartSource :
     (integralAffineEtaleObjectProperty
       (X := Spec (CommRingCat.of R))).FullSubcategory := by
-  refine ⟨(etaleSliceForward (Scheme.Etale.mk (e.hom ≫ U.ι))).obj
+  refine ⟨(overSmallEtaleEquivalence (Scheme.Etale.mk (e.hom ≫ U.ι))).functor.obj
     (Over.mk m), ?_⟩
   change IsAffine V.left ∧ IsIntegral V.left
   exact ⟨inferInstance, inferInstance⟩
@@ -268,7 +274,7 @@ theorem affineChartDivisorGenericUnitIso_originalSource (hR : ¬ IsField R) :
       etaleRestrictionHomToSlice (F := DX) (G := (etaleGenericUnitQuotient X))
         (Scheme.Etale.mk (e.hom ≫ U.ι)) a.hom
     ∀ (s : DX.obj.obj (op V)),
-      k.hom.hom.app (op ((zariskiToEtale (Spec S)).obj ⊤))
+      k.hom.hom.app (op ((opensToEtale (Spec S)).obj ⊤))
         ((etaleRestrictionTopObjectSectionIso q (etaleGenericUnitQuotient X)).inv
           ((etaleGenericUnitQuotient X).obj.map p.op (l.app (op (Over.mk m)) s))) =
       divisorGenericUnitQuotientGlobalSectionEquiv S
@@ -277,13 +283,13 @@ theorem affineChartDivisorGenericUnitIso_originalSource (hR : ¬ IsField R) :
             (DX.obj.map p.op s))) := by
   intro hShape A S hS algRS hE algRE hRS algKE hKS q hq p DX a k l s
   let c : Over.mk m ≅
-      (etaleSliceEquiv (Scheme.Etale.mk (e.hom ≫ U.ι))).inverse.obj A.obj :=
-    (etaleSliceEquiv (Scheme.Etale.mk (e.hom ≫ U.ι))).unitIso.app (Over.mk m)
+      (overSmallEtaleEquivalence (Scheme.Etale.mk (e.hom ≫ U.ι))).inverse.obj A.obj :=
+    (overSmallEtaleEquivalence (Scheme.Etale.mk (e.hom ≫ U.ι))).unitIso.app (Over.mk m)
   let E : A.obj ≅ affineEtaleSpecObject (R := R) (S := S) :=
     integralAffineCoordinateEtaleObjIso R A
   let j := Spec.map (CommRingCat.ofHom (algebraMap R S))
-  let r := (etalePostcompose (e.hom ≫ U.ι)).map E.inv
-  let tS : DX.obj.obj (op ((etalePostcompose (e.hom ≫ U.ι)).obj
+  let r := (smallEtaleCompose (e.hom ≫ U.ι)).map E.inv
+  let tS : DX.obj.obj (op ((smallEtaleCompose (e.hom ≫ U.ι)).obj
       (affineEtaleSpecObject (R := R) (S := S)))) := DX.obj.map r.op (DX.obj.map c.inv.left.op s)
   have hEinv : E.inv.left = (Scheme.isoSpec V.left).inv := by
     rfl
@@ -312,15 +318,16 @@ theorem affineChartDivisorGenericUnitIso_originalSource (hR : ¬ IsField R) :
       etaleRestrictionHomToSlice (F := DX) (G := (etaleGenericUnitQuotient X))
         (Scheme.Etale.mk (e.hom ≫ U.ι)) a.hom := rfl
   have hwhisker :
-      Functor.whiskerLeft (etaleSliceEquiv (Scheme.Etale.mk (e.hom ≫ U.ι))).inverse.op l =
+      Functor.whiskerLeft (overSmallEtaleEquivalence (Scheme.Etale.mk (e.hom ≫ U.ι))).inverse.op l =
       a.hom.hom :=
-    (congrArg (Functor.whiskerLeft (etaleSliceEquiv (Scheme.Etale.mk (e.hom ≫ U.ι))).inverse.op)
+    (congrArg (Functor.whiskerLeft (overSmallEtaleEquivalence (Scheme.Etale.mk
+      (e.hom ≫ U.ι))).inverse.op)
       hl).trans (etaleRestrictionHomToSlice_whisker (F := DX) (G := (etaleGenericUnitQuotient X))
         (Scheme.Etale.mk (e.hom ≫ U.ι)) a.hom)
   have hQ := slice_section_transport (X := X) (F := DX) (G := (etaleGenericUnitQuotient X))
     (e.hom ≫ U.ι) a.hom l hwhisker (Over.mk m) A.obj c
     (V := Scheme.Etale.mk q)
-    (W := (etalePostcompose (e.hom ≫ U.ι)).obj (affineEtaleSpecObject (R := R) (S := S)))
+    (W := (smallEtaleCompose (e.hom ≫ U.ι)).obj (affineEtaleSpecObject (R := R) (S := S)))
     p r (affineChartDivisorSourceObjectIso R U e S q hq) hright s
   have hs := affineChartDivisorGenericUnitIso_coordinate R U e hR A (DX.obj.map c.inv.left.op s)
   have ht := affineChartGenericUnitSourceIso_transport R U e S q hq
@@ -338,22 +345,22 @@ theorem affineChartDivisorGenericUnitIso_originalSource (hR : ¬ IsField R) :
       (congrArg (affineChartDivisorSourceSection R U e S q hq) hDback)
   have hk : k = affineChartGenericUnitSourceIso R (e.hom ≫ U.ι) S q hq := rfl
   have ha : a = affineChartDivisorGenericUnitIso R U e hR := rfl
-  have hr : r = (etalePostcompose (e.hom ≫ U.ι)).map
+  have hr : r = (smallEtaleCompose (e.hom ≫ U.ι)).map
       (integralAffineCoordinateEtaleObjIso R A).inv := rfl
   have hsection := congrArg₂
-    (fun (rr : (etalePostcompose (e.hom ≫ U.ι)).obj
+    (fun (rr : (smallEtaleCompose (e.hom ≫ U.ι)).obj
         (affineEtaleSpecObject (R := R) (S := S)) ⟶
-          (etalePostcompose (e.hom ≫ U.ι)).obj A.obj)
+          (smallEtaleCompose (e.hom ≫ U.ι)).obj A.obj)
       (aa : (etaleRestriction (e.hom ≫ U.ι) AddCommGrpCat.{u}).obj DX ≅
         (etaleRestriction (e.hom ≫ U.ι) AddCommGrpCat.{u}).obj (etaleGenericUnitQuotient X)) =>
       (etaleGenericUnitQuotient X).obj.map rr.op
         (aa.hom.hom.app (op A.obj) (DX.obj.map c.inv.left.op s))) hr ha
   have hA := congrArg
-    (fun z : (etaleGenericUnitQuotient X).obj.obj (op ((etalePostcompose (e.hom ≫ U.ι)).obj
+    (fun z : (etaleGenericUnitQuotient X).obj.obj (op ((smallEtaleCompose (e.hom ≫ U.ι)).obj
         (affineEtaleSpecObject (R := R) (S := S)))) =>
       (affineChartGenericUnitSourceIso R (e.hom ≫ U.ι) S
         (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ (e.hom ≫ U.ι))
-        rfl).hom.hom.app (op ((zariskiToEtale (Spec S)).obj ⊤))
+        rfl).hom.hom.app (op ((opensToEtale (Spec S)).obj ⊤))
           ((etaleRestrictionTopObjectSectionIso
             (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ (e.hom ≫ U.ι))
             (etaleGenericUnitQuotient X)).inv z)) hsection
@@ -383,12 +390,12 @@ theorem affineChartDivisorGenericUnitIso_originalSource (hR : ¬ IsField R) :
           (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ (e.hom ≫ U.ι))
           AddCommGrpCat.{u}).obj (etaleGenericUnitQuotient X) ≅
         affineEtaleFractionRingUnitQuotient S =>
-      b.hom.hom.app (op ((zariskiToEtale (Spec S)).obj ⊤))
+      b.hom.hom.app (op ((opensToEtale (Spec S)).obj ⊤))
         ((etaleRestrictionTopObjectSectionIso
           (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ (e.hom ≫ U.ι))
           (etaleGenericUnitQuotient X)).inv
           ((etaleGenericUnitQuotient X).obj.map
-            ((etalePostcompose (e.hom ≫ U.ι)).map
+            ((smallEtaleCompose (e.hom ≫ U.ι)).map
               (integralAffineCoordinateEtaleObjIso R A).inv).op
             ((affineChartDivisorGenericUnitIso R U e hR).hom.hom.app
               (op A.obj) (DX.obj.map c.inv.left.op s))))) hk0
@@ -396,7 +403,7 @@ theorem affineChartDivisorGenericUnitIso_originalSource (hR : ¬ IsField R) :
     (fun (b : (etaleRestriction q AddCommGrpCat.{u}).obj (etaleGenericUnitQuotient X) ≅
         affineEtaleFractionRingUnitQuotient S)
       (z : (etaleGenericUnitQuotient X).obj.obj (op (Scheme.Etale.mk q))) =>
-      b.hom.hom.app (op ((zariskiToEtale (Spec S)).obj ⊤))
+      b.hom.hom.app (op ((opensToEtale (Spec S)).obj ⊤))
         ((etaleRestrictionTopObjectSectionIso q (etaleGenericUnitQuotient X)).inv z)) hk hQ
   have h2 := h1.trans ht
   have h3 := h2.trans hA

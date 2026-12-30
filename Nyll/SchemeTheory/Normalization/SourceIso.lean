@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Normalization.FunctorialComposition
 
 /-!
 # Relative normalization under an isomorphism of the original source
@@ -23,8 +24,8 @@ are retained.
 
 This transports an explicitly constructed affine model of a generic
 cover to the relative normalization of the original scheme-theoretic
-cover. The two inverse identities follow from uniqueness in the same
-universal property.
+cover. The two inverse identities follow from functoriality of the
+canonical normalization maps.
 -/
 
 @[expose] public section
@@ -44,21 +45,20 @@ variable {X X' S : Scheme.{u}} (f : X ⟶ S) (g : X' ⟶ S)
 a morphism of their relative normalizations. -/
 def normalizationSourceMap (p : X ⟶ X') (hp : p ≫ g = f) :
     f.normalization ⟶ g.normalization :=
-  f.normalizationDesc (p ≫ g.toNormalization) g.fromNormalization (by
-    rw [Category.assoc, toNormalization_fromNormalization]
-    exact hp.symm)
+  normalizationMap g f p (𝟙 S) (hp.trans (Category.comp_id f).symm)
 
 /-- The induced map preserves the original map into the normalization. -/
 @[reassoc]
 theorem toNormalization_normalizationSourceMap (p : X ⟶ X') (hp : p ≫ g = f) :
     f.toNormalization ≫ normalizationSourceMap f g p hp = p ≫ g.toNormalization :=
-  f.toNormalization_normalizationDesc _ _ _
+  toNormalization_normalizationMap g f p (𝟙 S) _
 
 /-- The induced map of normalizations is over the original common base. -/
 @[reassoc]
 theorem normalizationSourceMap_fromNormalization (p : X ⟶ X') (hp : p ≫ g = f) :
-    normalizationSourceMap f g p hp ≫ g.fromNormalization = f.fromNormalization :=
-  f.normalizationDesc_comp _ _ _
+    normalizationSourceMap f g p hp ≫ g.fromNormalization = f.fromNormalization := by
+  simpa only [normalizationSourceMap, Category.comp_id] using
+    normalizationMap_fromNormalization g f p (𝟙 S) (hp.trans (Category.comp_id f).symm)
 
 /-- An actual isomorphism of original sources over the base induces an
 isomorphism of their relative normalizations. -/
@@ -70,20 +70,10 @@ def normalizationSourceIso (e : X ≅ X') (he : e.hom ≫ g = f) :
       inv := normalizationSourceMap g f e.inv hi
       hom_inv_id := ?_
       inv_hom_id := ?_ }
-  · apply Scheme.Hom.normalization.hom_ext f _ _ f.fromNormalization
-    · rw [Category.comp_id, ← Category.assoc, toNormalization_normalizationSourceMap,
-        Category.assoc, toNormalization_normalizationSourceMap,
-        ← Category.assoc, Iso.hom_inv_id, Category.id_comp]
-    · rw [Category.assoc, normalizationSourceMap_fromNormalization,
-        normalizationSourceMap_fromNormalization]
-    · exact Category.id_comp _
-  · apply Scheme.Hom.normalization.hom_ext g _ _ g.fromNormalization
-    · rw [Category.comp_id, ← Category.assoc, toNormalization_normalizationSourceMap,
-        Category.assoc, toNormalization_normalizationSourceMap,
-        ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
-    · rw [Category.assoc, normalizationSourceMap_fromNormalization,
-        normalizationSourceMap_fromNormalization]
-    · exact Category.id_comp _
+  · simp only [normalizationSourceMap, normalizationMap_comp, Iso.hom_inv_id,
+      Category.id_comp, normalizationMap_id]
+  · simp only [normalizationSourceMap, normalizationMap_comp, Iso.inv_hom_id,
+      Category.id_comp, normalizationMap_id]
 
 /-- The normalization isomorphism preserves its map to the common base. -/
 @[reassoc]

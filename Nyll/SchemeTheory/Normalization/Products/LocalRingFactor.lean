@@ -94,7 +94,7 @@ noncomputable def productCoordinateAtPrimeRingEquiv [∀ j, IsLocalRing (A j)] :
 whole product via coordinate evaluation. -/
 noncomputable def productCoordinateAtPrimeAlgEquiv [∀ j, IsLocalRing (A j)] :
     Localization.AtPrime (productCoordinatePrime A i) ≃ₐ[(∀ j, A j)] A i :=
-  AlgEquiv.ofRingEquiv (f := productCoordinateAtPrimeRingEquiv A i) (fun x ↦ by
+  AlgEquiv.ofCommutes (e := productCoordinateAtPrimeRingEquiv A i) (fun x ↦ by
     change (factorAtMaximalAlgEquiv A i).symm
         (Localization.AtPrime.mapPiEvalRingHom (IsLocalRing.maximalIdeal (A i))
           (algebraMap (∀ j, A j)

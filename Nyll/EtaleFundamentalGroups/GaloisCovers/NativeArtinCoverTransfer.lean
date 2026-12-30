@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -122,7 +122,7 @@ theorem nativeAbsoluteTransfer_coverSource
       _ = eK (i b) := (coverSourceNativeEmbedding_apply K L Ω eK b).symm
   let aLNative : Algebra L (SeparableClosure K) := i.toRingHom.toAlgebra
   let eKL : SeparableClosure K ≃ₐ[L] Ω :=
-    { eK.toRingEquiv with commutes' := coverSourceNativeEmbedding_apply K L Ω eK }
+    AlgEquiv.ofCommutes eK.toRingEquiv (coverSourceNativeEmbedding_apply K L Ω eK)
   let eBridge : SeparableClosure L ≃ₐ[L] Ω :=
     (embeddedTransferClosureEquiv K L i).trans eKL
   let g := nativeSourceGaloisHomOfClosure q eBridge

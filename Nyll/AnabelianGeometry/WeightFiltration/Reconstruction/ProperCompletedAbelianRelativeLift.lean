@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ theorem exists_properCompleted_relativeAbelianLift
   intro sp A
   let e := fundamentalGroupEquivProperCompleteGeometricClosedFiber R d s i hs y
   let r := (TopologicalAbelianization.mkₜ (π₁ᵉᵗ(y))).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+    (ContinuousMonoidHom.ofClass e.symm)
   refine ⟨r, fun z => ?_, fun z => ?_⟩
   · change TopologicalAbelianization.mk (π₁ᵉᵗ(y)) (e.symm (e z)) = _
     rw [e.symm_apply_apply]

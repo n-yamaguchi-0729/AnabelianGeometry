@@ -48,7 +48,7 @@ theorem isClosed_cartierPoint (z : I.subscheme) :
   have htop : I.stalkIdeal (genericPoint M.C) = ⊤ := by
     let J : Ideal M.C.functionField := I.stalkIdeal (genericPoint M.C)
     exact (Ideal.eq_bot_or_top J).resolve_left (hI.stalkIdeal_ne_bot (genericPoint M.C))
-  exact (I.stalkIdeal_eq_top_iff_notMem_support (genericPoint M.C)).mp htop (h ▸ hz)
+  exact (I.stalkIdeal_eq_top_iff (x := genericPoint M.C)).mp htop (h ▸ hz)
 
 /-- The modulus coefficient at a point is its constructed Cartier multiplicity. -/
 theorem cartierModulus_placeOfPoint (x : closedPoints M.C) :
@@ -109,10 +109,10 @@ theorem cartierModulus_congruentOne_iff_restriction_eq_one
       (M.ffEquiv.symm.toRingHom.comp (M.C.germToFunctionField U).hom)).ne_zero, ?_⟩
     intro w hw
     let x := M.placeEquiv.symm w
-    have hxI : x.1 ∈ I.support := by
+    have hxI : x.val ∈ I.support := by
       by_contra hx
       exact hw ((M.cartierModulus_eq_zero_iff I hI w).mpr hx)
-    have hxrange : x.1 ∈ Set.range I.subschemeι := by
+    have hxrange : x.val ∈ Set.range I.subschemeι := by
       rw [I.range_subschemeι]
       exact hxI
     obtain ⟨z, hzx⟩ := hxrange

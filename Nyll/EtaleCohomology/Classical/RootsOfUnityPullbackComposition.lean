@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,6 @@ public import Nyll.EtaleCohomology.Classical.ExternalCupPullbackComposition
 public import Nyll.EtaleCohomology.Classical.KummerPullback
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.PullbackIdentity
-public import Nyll.EtaleFundamentalGroups.Cohomology.SchemePullback
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 
@@ -32,6 +31,8 @@ by the original cohomology of that point.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory
 open EtaleFundamentalGroups.Cohomology
@@ -78,19 +79,6 @@ theorem etaleRootsOfUnityCohomologyPullback_id
   exact congrArg (Sheaf.H.map (constantRootsOfUnityToKummerKernel c n) i)
     (etaleAbelianConstantCohomologyPullbackMap_id X A i x)
 
-/-- A section of a scheme morphism gives a left inverse to its original
-Kummer pullback, so that this pullback detects zero classes. -/
-theorem etaleRootsOfUnityCohomologyPullback_injective_of_retraction
-    (p : X ⟶ Y) (s : Y ⟶ X) (hs : s ≫ p = 𝟙 Y)
-    (c : Y ⟶ Spec (.of K)) (hn : 0 < n) (hnK : IsUnit (n : K)) (i : ℕ) :
-    Function.Injective (etaleRootsOfUnityCohomologyPullback p n i) := by
-  have hleft : Function.LeftInverse (etaleRootsOfUnityCohomologyPullback s n i)
-      (etaleRootsOfUnityCohomologyPullback p n i) := by
-    intro a
-    rw [← etaleRootsOfUnityCohomologyPullback_comp s p c hn hnK,
-      hs, etaleRootsOfUnityCohomologyPullback_id c hn hnK]
-  exact hleft.injective
-
 /-- Original positive-degree Kummer cohomology pullback through an
 algebraically closed field is zero, for the actual composite morphism. -/
 theorem etaleRootsOfUnityCohomologyPullback_through_field_eq_zero
@@ -100,7 +88,7 @@ theorem etaleRootsOfUnityCohomologyPullback_through_field_eq_zero
     etaleRootsOfUnityCohomologyPullback (f ≫ p) n (i + 1) a = 0 := by
   rw [etaleRootsOfUnityCohomologyPullback_comp f p c hn hnK]
   have hp : etaleRootsOfUnityCohomologyPullback p n (i + 1) a = 0 :=
-    fieldSheafCohomology_eq_zero_of_isAlgClosed K
+    fieldSheafCohomology_eq_zero_of_isSepClosed K
       (etaleRootsOfUnitySheaf (Spec (.of K)) n) i _
   rw [hp, map_zero]
 

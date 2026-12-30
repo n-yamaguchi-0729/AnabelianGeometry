@@ -97,7 +97,7 @@ theorem pointedComparison_classes {T : Over (Spec (CommRingCat.of K))}
 /-- The actual pointed comparison sends the chosen unpointed identity to the
 zero section of the pointed Picard representative. -/
 theorem pointedComparison_zero :
-    ((groupLaw K c).one (𝟙 (Spec (CommRingCat.of K)))).1 ≫
+    ((groupLaw K c).one (𝟙 (Spec (CommRingCat.of K)))).val ≫
         (pointedComparison c ε h).hom = D.zeroSection := by
   have hz :
       schemeHomOverToOverHom ((groupLaw K c).one (𝟙 (Spec (CommRingCat.of K)))) ≫

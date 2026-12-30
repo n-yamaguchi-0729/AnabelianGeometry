@@ -11,7 +11,6 @@ public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
 public import Nyll.AbelianVarieties.Tate.FullTateModule
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEtaleSchemeNsmul
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawSmoothOfRelativeDimension
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFiniteEndKerStrNatCardEqEndDegree
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
@@ -19,6 +18,8 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+
+import StacksFrontier.AlgebraicGeometry.Descent.Germs.EtaleQuasiFinite
 public import Nyll.ProCGroups.Abelian.FullTateModule
 
 /-!
@@ -39,8 +40,6 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry NeronModelInfra
-open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_isFinite_endKerStr_and_natCard_eq_endDegree_of_etale.P2mSepKer
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
@@ -64,10 +63,10 @@ theorem isFiniteEtale_schemeNsmul_of_charZero [CharZero K] [IsProper f] [Smooth 
       infer_instance
     exact IsProper.of_comp _ f
   have : LocallyQuasiFinite (G.schemeNsmul (n : ℕ)) :=
-    locallyQuasiFinite_of_etale (G.schemeNsmul (n : ℕ))
+    (AlgebraicGeometry.locallyQuasiFinite_of_etale (G.schemeNsmul (n : ℕ))).2
   have : IsFinite (G.schemeNsmul (n : ℕ)) :=
     IsFinite.of_isProper_of_locallyQuasiFinite _
-  exact IsFiniteEtale.mk
+  exact IsFiniteEtale.of_stacks ⟨inferInstance, inferInstance⟩
 
 /-- The finite étale cover whose actual scheme morphism is multiplication by `n`. -/
 def multiplicationCover [CharZero K] [IsProper f] [Smooth f] (n : ℕ+) : FiniteEtale A := by
@@ -86,10 +85,10 @@ theorem isConnected_multiplicationCover [CharZero K] [IsProper f] [Smooth f]
 /-- A point over a morphism is a section of its pullback along the base point. -/
 def pointOverEquivKernelSection (a : A ⟶ A) (e : Spec (CommRingCat.of K) ⟶ A) :
     SchemeHomOver e a ≃ SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (pullback.snd a e) where
-  toFun x := ⟨pullback.lift x.1 (𝟙 _) (x.2.trans (Category.id_comp e).symm),
+  toFun x := ⟨pullback.lift x.val (𝟙 _) (x.property.trans (Category.id_comp e).symm),
     pullback.lift_snd _ _ _⟩
-  invFun z := ⟨z.1 ≫ pullback.fst a e, by
-    rw [Category.assoc, pullback.condition, ← Category.assoc, z.2, Category.id_comp]⟩
+  invFun z := ⟨z.val ≫ pullback.fst a e, by
+    rw [Category.assoc, pullback.condition, ← Category.assoc, z.property, Category.id_comp]⟩
   left_inv x := by
     apply Subtype.ext
     exact pullback.lift_fst _ _ _
@@ -98,19 +97,19 @@ def pointOverEquivKernelSection (a : A ⟶ A) (e : Spec (CommRingCat.of K) ⟶ A
     apply pullback.hom_ext
     · exact pullback.lift_fst _ _ _
     · rw [pullback.lift_snd]
-      exact z.2.symm
+      exact z.property.symm
 
 /-- The actual geometric fibre at the unit of the multiplication cover is
 the actual torsion subgroup of algebraic points. -/
 def multiplicationCoverFiberEquivTorsion [IsAlgClosed K] [CharZero K] [IsProper f] [Smooth f]
     (n : ℕ+) :
-    (FiniteEtale.fiber (G.one (𝟙 (Spec (CommRingCat.of K)))).1).obj
+    (FiniteEtale.fiber (G.one (𝟙 (Spec (CommRingCat.of K)))).val).obj
         (G.multiplicationCover hc n) ≃ ProCGroups.torsionLevel (G.AlgPoints hc K) n := by
-  let e : Spec (CommRingCat.of K) ⟶ A := (G.one (𝟙 _)).1
+  let e : Spec (CommRingCat.of K) ⟶ A := (G.one (𝟙 _)).val
   let C : FiniteEtale A := G.multiplicationCover hc n
   let e₁ : (FiniteEtale.fiber e).obj C ≃ SchemeHomOver e (G.schemeNsmul (n : ℕ)) :=
     (FiniteEtale.fiberObjEquivHom e C).trans
-      (schemeHomOverEquivOverHom e (G.schemeNsmul (n : ℕ))).symm
+      (triangleEquiv e (G.schemeNsmul (n : ℕ))).symm
   exact (e₁.trans (pointOverEquivKernelSection (G.schemeNsmul (n : ℕ)) e)).trans
     (G.torsionLevelEquivSchemeKerPoints hc n).symm
 

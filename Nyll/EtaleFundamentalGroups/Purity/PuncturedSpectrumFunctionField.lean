@@ -28,12 +28,6 @@ universe u
 
 variable (R : Type u) [CommRing R] [IsDomain R] [IsLocalRing R]
 
-/-- The punctured spectrum of a positive-dimensional local domain is nonempty. -/
-theorem puncturedSpectrum_nonempty_of_positiveDimension
-    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R) :
-    Nonempty (Scheme.puncturedSpectrum R) :=
-  Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-
 /-- The function fields of a positive-dimensional local domain and its
 punctured spectrum are canonically equivalent. -/
 noncomputable def puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension
@@ -42,20 +36,76 @@ noncomputable def puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension
     let U := Scheme.puncturedSpectrum R
     let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
-      puncturedSpectrum_nonempty_of_positiveDimension R hpos
+      Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
     let : IsIntegral X := inferInstance
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     X.functionField ≃+* U.functionField := by
-  intro X U j sharedOwner6 sharedOwner7 sharedOwner8 sharedOwner9
+  intro X U j hU hIntegralX hIntegralU
   let h : j (genericPoint U) = genericPoint X :=
     genericPoint_eq_of_isOpenImmersion j
   let e : X.functionField ≅ U.functionField :=
     X.presheaf.stalkCongr (.of_eq h.symm) ≪≫
       asIso (j.stalkMap (genericPoint U))
   exact e.commRingCatIsoToRingEquiv
+
+/-- The function-field equivalence induced by the punctured open immersion
+intertwines germs of global sections. -/
+theorem puncturedSpectrumFunctionFieldRingEquiv_apply_germ
+    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
+    (r : Γ(Spec (.of R), ⊤)) :
+    let X := Spec (.of R)
+    let U := Scheme.puncturedSpectrum R
+    let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
+    let : Nonempty U :=
+      Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
+    let : IsIntegral U := isIntegral_of_isOpenImmersion j
+    let : Nonempty (⊤ : X.Opens) :=
+      ⟨⟨genericPoint X, by trivial⟩⟩
+    let : Algebra R X.functionField :=
+      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
+    let : Nonempty (⊤ : U.Opens) :=
+      ⟨⟨genericPoint U, by trivial⟩⟩
+    puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos
+        (X.germToFunctionField ⊤ r) =
+      U.germToFunctionField ⊤ (j.appTop r) := by
+  intro X U j hU hInt hXtop hAlg hUtop
+  let hgen : j (genericPoint U) = genericPoint X :=
+    genericPoint_eq_of_isOpenImmersion j
+  change j.stalkMap (genericPoint U)
+      ((X.presheaf.stalkCongr (.of_eq hgen.symm)).hom
+        (X.germToFunctionField ⊤ r)) =
+    U.germToFunctionField ⊤ (j.appTop r)
+  simp only [TopCat.Presheaf.stalkCongr_hom]
+  have htransport :
+      X.presheaf.stalkSpecializes
+          (Inseparable.of_eq hgen.symm).ge
+          (X.presheaf.germ ⊤ (genericPoint X) (by trivial) r) =
+        X.presheaf.germ ⊤ (j (genericPoint U)) (by trivial) r := by
+    exact DFunLike.congr_fun
+      (CommRingCat.hom_ext_iff.mp
+        (X.presheaf.germ_stalkSpecializes
+          (show genericPoint X ∈ (⊤ : X.Opens) by trivial)
+          (Inseparable.of_eq hgen.symm).ge)) r
+  rw [htransport]
+  exact j.germ_stalkMap_apply (⊤ : X.Opens) (genericPoint U)
+    (by trivial) r
+
+omit [IsLocalRing R] in
+/-- The literal fraction-field algebra on an affine spectrum is the germ of
+global sections, after the standard global-sections equivalence. -/
+theorem specFunctionField_algebraMap_ΓSpecIso_hom
+    (r : Γ(Spec (.of R), ⊤)) :
+    let X := Spec (.of R)
+    let : Nonempty (⊤ : X.Opens) :=
+      ⟨⟨genericPoint X, by trivial⟩⟩
+    let : Algebra R X.functionField :=
+      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
+    algebraMap R X.functionField ((Scheme.ΓSpecIso (.of R)).hom r) =
+      X.germToFunctionField ⊤ r := by
+  intro X hXtop hAlg
+  exact congrArg (fun s ↦
+    X.presheaf.germ ⊤ (genericPoint X) (by trivial) s)
+      (Iso.hom_inv_id_apply (Scheme.ΓSpecIso (.of R)) r)
 
 /-- The algebra structure on the punctured-spectrum function field induced
 from the local domain through the canonical open immersion. -/
@@ -65,41 +115,16 @@ from the local domain through the canonical open immersion. -/
     let X := Spec (.of R)
     let U := Scheme.puncturedSpectrum R
     let : Nonempty U :=
-      puncturedSpectrum_nonempty_of_positiveDimension R hpos
-    let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-      dsimp only [Scheme.puncturedSpectrumInclusion]
-      infer_instance
+      Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
     let : IsIntegral U :=
       isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
     let : Algebra R X.functionField :=
       AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
     Algebra R U.functionField := by
-  intro X U sharedOwner6 sharedOwner7 sharedOwner8 sharedOwner9
+  intro X U hU hIntegralU algebraR_X
   exact
     ((puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos).toRingHom.comp
       (algebraMap R X.functionField)).toAlgebra
-
-private noncomputable def
-    puncturedSpectrumFunctionFieldAlgEquivOfPositiveDimension
-    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R) :
-    let X := Spec (.of R)
-    let U := Scheme.puncturedSpectrum R
-    let : Nonempty U :=
-      puncturedSpectrum_nonempty_of_positiveDimension R hpos
-    let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-      dsimp only [Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    let : IsIntegral U :=
-      isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
-    let : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    let : Algebra R U.functionField :=
-      puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
-    X.functionField ≃ₐ[R] U.functionField := by
-  intro X U sharedOwner6 sharedOwner7 sharedOwner8 sharedOwner9 sharedOwner10
-  exact
-    { puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos with
-      commutes' := fun _ ↦ rfl }
 
 /-- The function field of the punctured spectrum is a fraction field of the
 positive-dimensional local domain. -/
@@ -108,10 +133,7 @@ theorem puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension
     let X := Spec (.of R)
     let U := Scheme.puncturedSpectrum R
     let : Nonempty U :=
-      puncturedSpectrum_nonempty_of_positiveDimension R hpos
-    let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-      dsimp only [Scheme.puncturedSpectrumInclusion]
-      infer_instance
+      Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
     let : IsIntegral U :=
       isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
     let : Algebra R X.functionField :=
@@ -119,10 +141,12 @@ theorem puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
     IsFractionRing R U.functionField := by
-  intro X U sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4 sharedOwner5
+  intro X U hU hIntegralU algebraR_X algebraR_U
   let : IsFractionRing R X.functionField :=
     AlgebraicGeometry.functionField_isFractionRing_of_affine (.of R)
-  exact IsFractionRing.of_algEquiv
-    (puncturedSpectrumFunctionFieldAlgEquivOfPositiveDimension R hpos)
+  let e : X.functionField ≃ₐ[R] U.functionField :=
+    AlgEquiv.ofCommutes (puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos)
+      fun _ ↦ rfl
+  exact IsFractionRing.of_algEquiv e
 
 end AlgebraicGeometry.FiniteEtale

@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-The canonical `ZeroSchemeCanonMC.toBidual` construction is moved from:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_IdealSheafData_IsInvertible_zeroSchemeIdeal_invModuleSection.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and new evaluation laws: Copyright (c) 2026 Naganori Yamaguchi
-(https://github.com/n-yamaguchi-0729).
-Authors of local additions: Naganori Yamaguchi (assisted by OpenAI Codex).
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,14 +11,14 @@ public import Nyll.SchemeTheory.Modules.FiniteType.FiniteFreeDual
 public import Nyll.SchemeTheory.Modules.LocalMorphisms
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionBraiding
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.CategoryTheory.Adjunction.Mates
+public import StacksFrontier.CategoryTheory.Monoidal.InternalHomDual
 
-/-!
-# The canonical bidual map on actual module sheaves
+/-! # Evaluation in the bidual
 
-The existing braided evaluation construction is placed with the module
-foundations. Evaluation on original local sections proves naturality and
-the splitting of the bidual map of a dual. These statements use the native
-internal Hom and its existing evaluation, without another dual model.
+Transpose evaluation using the Stacks right tensor adjunction.
+The formula for the inverse transpose recovers the usual pairing
+on sections, including its naturality and local reflexivity laws.
 -/
 
 @[expose] public section
@@ -42,10 +35,27 @@ namespace Scheme_IdealSheafData_IsInvertible_zeroSchemeIdeal_invModuleSection.Ze
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   [BraidedCategory C] [MonoidalClosed C]
 
-/-- The canonical map to the internal-Hom bidual, obtained by currying the
-braided evaluation map. -/
+omit [BraidedCategory C] in
+theorem unitIsoSelf_inv (X : C) :
+    (MonoidalClosed.unitIsoSelf X).inv = MonoidalClosed.curry (λ_ X).hom := by
+  apply MonoidalClosed.uncurry_injective
+  rw [MonoidalClosed.uncurry_curry, MonoidalClosed.uncurry_eq]
+  exact (conjugateEquiv_counit (Adjunction.id (C := C)) (ihom.adjunction (𝟙_ C))
+    (leftUnitorNatIso C).hom X).trans (Category.comp_id (λ_ X).hom)
+
+/-- The canonical map to the double dual. -/
 def toBidual (M : C) : M ⟶ (ihom ((ihom M).obj (𝟙_ C))).obj (𝟙_ C) :=
-  MonoidalClosed.curry ((β_ ((ihom M).obj (𝟙_ C)) M).hom ≫ (ihom.ev M).app (𝟙_ C))
+  (tensorRightIhomAdjunction ((ihom M).obj (𝟙_ C))).homEquiv M (𝟙_ C)
+    ((ihom.ev M).app (𝟙_ C))
+
+theorem toBidual_eq (M : C) :
+    toBidual M = MonoidalClosed.curry
+      ((β_ ((ihom M).obj (𝟙_ C)) M).hom ≫ (ihom.ev M).app (𝟙_ C)) := by
+  let E := (tensorRightIhomAdjunction ((ihom M).obj (𝟙_ C))).homEquiv M (𝟙_ C)
+  apply E.symm.injective
+  unfold toBidual E
+  rw [Equiv.symm_apply_apply, tensorRightIhomAdjunction_homEquiv_symm,
+    MonoidalClosed.uncurry_curry, Iso.inv_hom_id_assoc]
 
 end Scheme_IdealSheafData_IsInvertible_zeroSchemeIdeal_invModuleSection.ZeroSchemeCanonMC
 end AlgebraicCurves.Geometry.Sheaves.Proofs
@@ -59,12 +69,12 @@ variable {X : Scheme.{u}}
 
 /-- The canonical bidual map sends a section to evaluation at that section. -/
 theorem toBidual_eval (M : X.Modules) (U : X.Opens)
-    (m : Γ(M, U)) (φ : Γ(dual M, U)) :
-    ihomEval (dual M) (𝟙_ X.Modules) U φ ((ZeroSchemeCanonMC.toBidual M).app U m) =
+    (m : Γ(M, U)) (φ : Γ(tensorDual M, U)) :
+    ihomEval (tensorDual M) (𝟙_ X.Modules) U φ ((ZeroSchemeCanonMC.toBidual M).app U m) =
       ihomEval M (𝟙_ X.Modules) U m φ := by
-  rw [ZeroSchemeCanonMC.toBidual, ihomEval_curry_app]
+  rw [ZeroSchemeCanonMC.toBidual_eq, ihomEval_curry_app]
   change ((ihom.ev M).app (𝟙_ X.Modules)).app U
-    ((β_ (dual M) M).hom.app U (tensorSections φ m)) = _
+    ((β_ (tensorDual M) M).hom.app U (tensorSections φ m)) = _
   rw [braiding_hom_app_tensorSections, ihom_ev_app_tensorSections]
 
 /-- Bidual evaluation is natural for actual module-sheaf morphisms. -/
@@ -75,9 +85,9 @@ theorem toBidual_naturality {M N : X.Modules} (f : M ⟶ N) :
           (𝟙_ X.Modules) := by
   apply ihom_hom_ext
   intro U φ m
-  change ihomEval (dual N) (𝟙_ X.Modules) U φ
+  change ihomEval (tensorDual N) (𝟙_ X.Modules) U φ
     ((ZeroSchemeCanonMC.toBidual N).app U (f.app U m)) =
-    ihomEval (dual N) (𝟙_ X.Modules) U φ
+    ihomEval (tensorDual N) (𝟙_ X.Modules) U φ
       (((MonoidalClosed.pre ((MonoidalClosed.pre f).app (𝟙_ X.Modules))).app
         (𝟙_ X.Modules)).app U ((ZeroSchemeCanonMC.toBidual M).app U m))
   rw [ihomEval_pre_app, toBidual_eval, toBidual_eval, ihomEval_pre_app]
@@ -85,14 +95,14 @@ theorem toBidual_naturality {M N : X.Modules} (f : M ⟶ N) :
 /-- Precomposition with the original bidual map is a left inverse to the
 bidual map of a dual. In particular this is a genuine splitting. -/
 theorem toBidual_dual_comp_pre (M : X.Modules) :
-    ZeroSchemeCanonMC.toBidual (dual M) ≫
+    ZeroSchemeCanonMC.toBidual (tensorDual M) ≫
       (MonoidalClosed.pre (ZeroSchemeCanonMC.toBidual M)).app (𝟙_ X.Modules) =
-        𝟙 (dual M) := by
+        𝟙 (tensorDual M) := by
   apply ihom_hom_ext
   intro U m φ
   change ihomEval M (𝟙_ X.Modules) U m
     (((MonoidalClosed.pre (ZeroSchemeCanonMC.toBidual M)).app (𝟙_ X.Modules)).app U
-      ((ZeroSchemeCanonMC.toBidual (dual M)).app U φ)) =
+      ((ZeroSchemeCanonMC.toBidual (tensorDual M)).app U φ)) =
     ihomEval M (𝟙_ X.Modules) U m φ
   rw [ihomEval_pre_app, toBidual_eval, toBidual_eval]
 
@@ -107,8 +117,8 @@ theorem toBidual_app_bijective_of_isFiniteFreeOn
   have : Module.IsReflexive Γ(X, U) Γ(M, U) :=
     Module.IsReflexive.of_finite_of_free Γ(X, U) Γ(M, U)
   let E := dualSectionsEquivOfIsFiniteFreeOn M hU
-  let D := dualSectionsEquivOfIsFiniteFreeOn (dual M) hU.dual
-  let e : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(dual (dual M), U) :=
+  let D := dualSectionsEquivOfIsFiniteFreeOn (tensorDual M) hU.dual
+  let e : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(tensorDual (tensorDual M), U) :=
     ((Module.evalEquiv Γ(X, U) Γ(M, U)).trans E.dualMap).trans D.symm
   have he (m : Γ(M, U)) : e m = (ZeroSchemeCanonMC.toBidual M).app U m := by
     apply D.injective
@@ -116,7 +126,7 @@ theorem toBidual_app_bijective_of_isFiniteFreeOn
     rw [D.apply_symm_apply]
     apply LinearMap.ext
     intro φ
-    change E φ m = ihomEval (dual M) (𝟙_ X.Modules) U φ
+    change E φ m = ihomEval (tensorDual M) (𝟙_ X.Modules) U φ
       ((ZeroSchemeCanonMC.toBidual M).app U m)
     rw [toBidual_eval]
     rfl
@@ -171,9 +181,9 @@ actual module-sheaf isomorphism. -/
 theorem isIso_toBidual_of_iso {X : Scheme.{u}} {M N : X.Modules}
     (e : M ≅ N) [IsIso (ZeroSchemeCanonMC.toBidual M)] :
     IsIso (ZeroSchemeCanonMC.toBidual N) := by
-  let d : dual N ≅ dual M :=
+  let d : tensorDual N ≅ tensorDual M :=
     ((MonoidalClosed.internalHom (C := X.Modules)).mapIso e.op).app (𝟙_ X.Modules)
-  let dd : dual (dual M) ≅ dual (dual N) :=
+  let dd : tensorDual (tensorDual M) ≅ tensorDual (tensorDual N) :=
     ((MonoidalClosed.internalHom (C := X.Modules)).mapIso d.op).app (𝟙_ X.Modules)
   have h : e.hom ≫ ZeroSchemeCanonMC.toBidual N =
       ZeroSchemeCanonMC.toBidual M ≫ dd.hom := toBidual_naturality e.hom

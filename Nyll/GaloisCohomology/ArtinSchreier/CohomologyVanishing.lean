@@ -6,13 +6,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.GaloisCohomology.FieldTheory.AdditiveH2Finite
 public import Nyll.GaloisCohomology.Topology.GaloisFiniteStageFunctions
 public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
 public import Mathlib.Topology.Instances.ZMod
 public import Mathlib.Tactic.LinearCombination
-public import Nyll.GaloisCohomology.FieldTheory.ContinuousAdditiveHilbert90
+public import Mathlib.FieldTheory.Galois.Profinite
+public import Mathlib.Topology.LocallyConstant.Basic
 public import Nyll.GaloisCohomology.Topology.AlgebraicGaloisOrbits
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.GaloisCohomology.AdditiveGaloisCochains
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.GroupCohomology.RegularModuleAcyclic
+import StacksFrontier.RingTheory.WittVector.FrobeniusSubOneSurjective
 
 /-!
 # Continuous Artin–Schreier two-cocycles
@@ -59,8 +62,8 @@ theorem exists_additive_primitive_of_zmod_two_cocycle
       φE (zE σ (τ * υ)) + σ (φE (zE τ υ)) =
         φE (zE (σ * τ) υ) + φE (zE σ τ) := by
     rw [hfix, ← map_add, ← map_add, hzE]
-  obtain ⟨bE, hbE⟩ := GaloisCohomology.additiveH2_finite
-    (fun σ τ : Gal(E/K) => φE (zE σ τ)) hcE
+  obtain ⟨bE, hbE⟩ := Stacks.GroupCohomology.exists_dOne_eq_finiteGalois K E
+    (fun q => φE (zE q.1 q.2)) (fun σ τ υ => (hcE σ τ υ).symm.trans (add_comm _ _))
   let b : Gal(Ω/K) → Ω := fun σ => (bE (r σ) : Ω)
   have hrlc : IsLocallyConstant r :=
     (IsLocallyConstant.iff_continuous r).mpr
@@ -72,7 +75,7 @@ theorem exists_additive_primitive_of_zmod_two_cocycle
     obtain ⟨a, rfl⟩ := ZMod.intCast_surjective x
     rw [map_intCast, map_intCast]
     rfl
-  have h := congrArg (fun x : E => (x : Ω)) (hbE (r σ) (r τ))
+  have h := congrArg (fun x : E => (x : Ω)) (congrFun hbE (r σ, r τ))
   change ((r σ) (bE (r τ)) : Ω) - (bE (r σ * r τ) : Ω) +
     (bE (r σ) : Ω) = ((φE (zE (r σ) (r τ)) : E) : Ω) at h
   rw [AlgEquiv.restrictNormalHom_apply, ← map_mul, hφ, hvalue] at h
@@ -106,14 +109,16 @@ theorem exists_zmod_primitive_of_two_cocycle
     change AS (σ (b τ) - b (σ * τ) + b σ) = AS (φ (z σ τ)) at h
     rw [map_add, map_sub, hcomm, hφ] at h
     linear_combination -h
-  obtain ⟨a, ha⟩ := GaloisCohomology.additiveHilbert90_of_isLocallyConstant
-    (fun σ => AS (b σ)) hc (hblc.comp AS)
-  obtain ⟨β, hβ⟩ := exists_root p Ω a
+  obtain ⟨a, ha⟩ := Stacks.GaloisCohomology.exists_dZero_eq_additive
+    (fun σ => AS (b σ)) (hblc.comp AS) hc
+  obtain ⟨β, hβ⟩ := Stacks.ArtinSchreier.exists_pow_sub_self_eq_of_isSepClosed
+    (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero Ω p) a
   have hASβ : AS β = a := hβ
   let D : Gal(Ω/K) → Ω := fun σ => b σ - (σ β - β)
   have hD (σ : Gal(Ω/K)) : AS (D σ) = 0 := by
     change AS (b σ - (σ β - β)) = 0
-    rw [map_sub, map_sub, hcomm, hASβ, ← ha, sub_self]
+    have hσ : σ a - a = AS (b σ) := congrFun ha σ
+    rw [map_sub, map_sub, hcomm, hASβ, ← hσ, sub_self]
   have hDpow (σ : Gal(Ω/K)) : D σ ^ p = D σ :=
     sub_eq_zero.mp (hD σ)
   choose d hd using fun σ => exists_zmod_of_pow_eq p Ω (hDpow σ)

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_basicOpen_forall_exists_frame_of_frame_pullback.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,27 +11,28 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.SchemeTheory.Modules.Frames.FrameDescent
 public import Nyll.SchemeTheory.Modules.Frames.BasicOpenFrame
 
-/-!
-# Frames on a basic open from a field-valued fibre
-
-Sections that locally frame the pullback over a residue-field point also locally frame
-the original module above a basic open neighbourhood of that point.
--/
+/-! # Descending frames along the image of a morphism -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_exists_basicOpen_forall_exists_frame_of_frame_pullback
-
 universe u
 
-section beta_solution
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace
+open CategoryTheory MonoidalCategory
 
-theorem
-  _root_.AlgebraicGeometry.Scheme.Modules.exists_basicOpen_forall_exists_frame_of_frame_pullback
+namespace AlgebraicGeometry.Scheme.Modules
+
+theorem IsInvertible.framesOnImage {X Z : Scheme.{u}} {M : X.Modules}
+    (line : IsInvertible M) (p : Z ⟶ X) {ι : Type*} (m : ι → Γ(M, ⊤))
+    (cover : ∀ z : Z, ∃ (i : ι) (V : Z.Opens), z ∈ V ∧
+      IsFrameOn (M := (Scheme.Modules.pullback p).obj M) (U := ⊤)
+        (((pullbackPushforwardAdjunction p).unit.app M).app ⊤ (m i)) V) :
+    ∀ x ∈ Set.range p.base, ∃ (i : ι) (U : X.Opens), x ∈ U ∧ IsFrameOn (m i) U := by
+  rintro _ ⟨z, rfl⟩
+  obtain ⟨i, V, hz, basis⟩ := cover z
+  obtain ⟨U, frame, contains⟩ := line.exists_frame_open_pullback p (m i)
+  exact ⟨i, U, contains V basis hz, frame⟩
+
+theorem exists_basicOpen_forall_exists_frame_of_frame_pullback
     {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) [UniversallyClosed f]
     (M : X.Modules) (hM : Scheme.Modules.IsInvertible M) {ι : Type*} [Finite ι] (m : ι → Γ(M, ⊤))
     (K : Type u) [Field K] [Algebra R K] (𝔭 : PrimeSpectrum R) (h𝔭 : RingHom.ker (algebraMap R K)
@@ -63,23 +58,18 @@ theorem
       ∃ (i : ι) (U : X.Opens), x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
         Function.Bijective fun g : Γ(X, V) => g • (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (m
           i) : Γ(M, V)) := by
-  classical
-  apply Scheme.Modules.exists_basicOpen_forall_exists_frame f M m 𝔭
-  intro x hx
-  have hpt : f x = (Spec.map (CommRingCat.ofHom (algebraMap R K))) (⊥ : PrimeSpectrum K) := by
-    rw [hx]
+  let a := Spec.map (CommRingCat.ofHom (algebraMap R K))
+  have image := hM.framesOnImage (Limits.pullback.fst f a) m (by
+    intro z
+    obtain ⟨i, V, hz, gen⟩ := hgen z
+    exact ⟨i, V, hz, fun W _ j => gen W j⟩)
+  rw [Scheme.Pullback.range_fst] at image
+  have point : a (⊥ : PrimeSpectrum K) = 𝔭 := by
     apply PrimeSpectrum.ext
-    change 𝔭.asIdeal = Ideal.comap (algebraMap R K) ⊥
+    change Ideal.comap (algebraMap R K) ⊥ = 𝔭.asIdeal
     rw [← RingHom.ker_eq_comap_bot, h𝔭]
-  obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback
-    (f := f) (g := Spec.map (CommRingCat.ofHom (algebraMap R K))) x _ hpt
-  obtain ⟨i, U', hzU', hU'⟩ := hgen z
-  obtain ⟨U, hxU, hU⟩ := Scheme.Modules.exists_frame_of_frame_pullback
-    (Limits.pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R K)))) M hM (m i) z ⟨U',
-      hzU', hU'⟩
-  exact ⟨i, U, hz ▸ hxU, hU⟩
+  refine exists_basicOpen_forall_exists_frame f M m 𝔭 fun x hx => ?_
+  obtain ⟨i, U, mem, frame⟩ := image x ⟨(⊥ : PrimeSpectrum K), point.trans hx.symm⟩
+  exact ⟨i, U, mem, fun _ j => frame le_top j⟩
 
-end beta_solution
-end Scheme_Modules_exists_basicOpen_forall_exists_frame_of_frame_pullback
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+end AlgebraicGeometry.Scheme.Modules

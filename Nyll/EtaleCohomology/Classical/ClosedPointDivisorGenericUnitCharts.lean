@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,6 +50,10 @@ regular-unit and cokernel maps are retained.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (opensToEtaleTopIso)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -158,43 +162,43 @@ theorem restrictionComparison_arbitrarySection
     (hc : (etaleRestriction j AddCommGrpCat.{u}).map a.hom ≫ b.hom =
       (etaleRestrictionCompIso j i AddCommGrpCat.{u}).hom.app F ≫ c.hom) :
     (etaleRestrictionTopObjectSectionIso (j ≫ i) F).inv ≫
-        c.hom.hom.app (op ((zariskiToEtale V).obj ⊤)) =
+        c.hom.hom.app (op ((opensToEtale V).obj ⊤)) =
       a.hom.hom.app (op (Scheme.Etale.mk j)) ≫
         (etaleRestrictionTopObjectSectionIso j G).inv ≫
-          b.hom.hom.app (op ((zariskiToEtale V).obj ⊤)) := by
-  let W := (zariskiToEtale V).obj ⊤
+          b.hom.hom.app (op ((opensToEtale V).obj ⊤)) := by
+  let W := (opensToEtale V).obj ⊤
   let cs := (MorphismProperty.Over.mapComp
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
     (f := j) inferInstance (g := i) inferInstance).app W
   let tj := (etalePostcomposeTopObjectIso j).hom
   let tc := (etalePostcomposeTopObjectIso (j ≫ i)).hom
-  have ht : cs.hom ≫ (etalePostcompose i).map tj = tc := by
+  have ht : cs.hom ≫ (smallEtaleCompose i).map tj = tc := by
     apply MorphismProperty.Over.Hom.ext
-    change 𝟙 W.left ≫ ((zariskiToEtaleTopIso V).hom.left ≫ 𝟙 V) =
-      (zariskiToEtaleTopIso V).hom.left ≫ 𝟙 V
+    change 𝟙 W.left ≫ ((opensToEtaleTopIso V).hom.left ≫ 𝟙 V) =
+      (opensToEtaleTopIso V).hom.left ≫ 𝟙 V
     exact Category.id_comp _
   have htF : F.obj.map tc.op =
-      F.obj.map ((etalePostcompose i).map tj).op ≫ F.obj.map cs.hom.op := by
+      F.obj.map ((smallEtaleCompose i).map tj).op ≫ F.obj.map cs.hom.op := by
     exact (congrArg (fun k => F.obj.map k.op) ht.symm).trans
-      (F.obj.map_comp ((etalePostcompose i).map tj).op cs.hom.op)
+      (F.obj.map_comp ((smallEtaleCompose i).map tj).op cs.hom.op)
   have hp := congrArg (fun k => k.hom.app (op W)) hc
-  change a.hom.hom.app (op ((etalePostcompose j).obj W)) ≫
+  change a.hom.hom.app (op ((smallEtaleCompose j).obj W)) ≫
       b.hom.hom.app (op W) =
     F.obj.map cs.hom.op ≫ c.hom.hom.app (op W) at hp
   have hn := a.hom.hom.naturality tj.op
-  change F.obj.map ((etalePostcompose i).map tj).op ≫
-      a.hom.hom.app (op ((etalePostcompose j).obj W)) =
+  change F.obj.map ((smallEtaleCompose i).map tj).op ≫
+      a.hom.hom.app (op ((smallEtaleCompose j).obj W)) =
     a.hom.hom.app (op (Scheme.Etale.mk j)) ≫ G.obj.map tj.op at hn
   simp only [etaleRestrictionTopObjectSectionIso_inv]
   change F.obj.map tc.op ≫ c.hom.hom.app (op W) =
     a.hom.hom.app (op (Scheme.Etale.mk j)) ≫
       G.obj.map tj.op ≫ b.hom.hom.app (op W)
   have h₁ := congrArg (fun k => k ≫ c.hom.hom.app (op W)) htF
-  have h₂ := (Category.assoc (F.obj.map ((etalePostcompose i).map tj).op)
+  have h₂ := (Category.assoc (F.obj.map ((smallEtaleCompose i).map tj).op)
     (F.obj.map cs.hom.op) (c.hom.hom.app (op W))).trans
-      (congrArg (fun k => F.obj.map ((etalePostcompose i).map tj).op ≫ k) hp.symm)
-  have h₃ := (Category.assoc (F.obj.map ((etalePostcompose i).map tj).op)
-    (a.hom.hom.app (op ((etalePostcompose j).obj W)))
+      (congrArg (fun k => F.obj.map ((smallEtaleCompose i).map tj).op ≫ k) hp.symm)
+  have h₃ := (Category.assoc (F.obj.map ((smallEtaleCompose i).map tj).op)
+    (a.hom.hom.app (op ((smallEtaleCompose j).obj W)))
     (b.hom.hom.app (op W))).symm.trans
       (congrArg (fun k => k ≫ b.hom.hom.app (op W)) hn)
   exact h₁.trans (h₂.trans (h₃.trans (Category.assoc _ _ _)))
@@ -279,14 +283,14 @@ theorem affineChartGenericUnitSourceIso_sections :
       (etaleGenericUnitQuotient X)).inv ≫
         (affineChartGenericUnitSourceIso R i S
           (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ i) rfl).hom.hom.app
-            (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)) =
+            (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)) =
       (affineChartGenericUnitQuotientIso R i).hom.hom.app
         (op (affineEtaleSpecObject (R := R) (S := S))) ≫
       (etaleRestrictionTopObjectSectionIso
         (Spec.map (CommRingCat.ofHom (algebraMap R S)))
         (affineEtaleFractionRingUnitQuotient R)).inv ≫
       (affineEtaleFractionRingUnitQuotientIso R S).hom.hom.app
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)) :=
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)) :=
   restrictionComparison_arbitrarySection
     (Spec.map (CommRingCat.ofHom (algebraMap R S))) i
     (etaleGenericUnitQuotient X) (affineEtaleFractionRingUnitQuotient R)
@@ -377,25 +381,25 @@ theorem affineChartDivisorIso_coefficient
     (V : (Spec (CommRingCat.of R)).Etale) :
     let yU : closedPoints (U : Scheme) :=
       (e.hom.homeomorph.sets e.hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv y
-    let x : closedPoints X := ((closedPointsOpenEquiv U) yU).1
+    let x : closedPoints X := ((closedPointsOpenEquiv U) yU).val
     ∀ (s : (closedPointDivisorSheaf X).obj.obj
-      (op ((etalePostcompose (e.hom ≫ U.ι)).obj V)))
+      (op ((smallEtaleCompose (e.hom ≫ U.ι)).obj V)))
       (z : closedPointResidueFiber (Spec (CommRingCat.of R)) y V),
       closedPointDivisorSummandSectionsAddEquiv (Spec (CommRingCat.of R)) y V
         ((closedPointDivisorSheafComponentProjection (Spec (CommRingCat.of R)) y).hom.app
           (op V) ((affineChartDivisorIso R U e).hom.hom.app (op V) s)) z =
       closedPointDivisorSummandSectionsAddEquiv X x
-        ((etalePostcompose (e.hom ≫ U.ι)).obj V)
+        ((smallEtaleCompose (e.hom ≫ U.ι)).obj V)
         ((closedPointDivisorSheafComponentProjection X x).hom.app
-          (op ((etalePostcompose (e.hom ≫ U.ι)).obj V)) s)
-        ⟨z.1, by
-          change U.ι (e.hom (V.hom z.1)) = U.ι (e.hom y.1)
-          exact congrArg (fun p => U.ι (e.hom p)) z.2⟩ := by
+          (op ((smallEtaleCompose (e.hom ≫ U.ι)).obj V)) s)
+        ⟨z.val, by
+          change U.ι (e.hom (V.hom z.val)) = U.ι (e.hom y.val)
+          exact congrArg (fun p => U.ι (e.hom p)) z.property⟩ := by
   intro yU x s z
   let DX := closedPointDivisorSheaf X
-  let VU := (etalePostcompose e.hom).obj V
-  let Vn := (etalePostcompose U.ι).obj VU
-  let Vd := (etalePostcompose (e.hom ≫ U.ι)).obj V
+  let VU := (smallEtaleCompose e.hom).obj V
+  let Vn := (smallEtaleCompose U.ι).obj VU
+  let Vd := (smallEtaleCompose (e.hom ≫ U.ι)).obj V
   let c : Vd ≅ Vn :=
     (MorphismProperty.Over.mapComp
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
@@ -403,9 +407,9 @@ theorem affineChartDivisorIso_coefficient
   let s₀ := DX.obj.map c.inv.op s
   let t := (closedPointDivisorOpenRestrictionIso U).hom.hom.app (op VU) s₀
   let zU : closedPointResidueFiber (U : Scheme) yU VU :=
-    ⟨z.1, congrArg e.hom z.2⟩
+    ⟨z.val, congrArg e.hom z.property⟩
   let zn : closedPointResidueFiber X x Vn :=
-    ⟨z.1, congrArg Subtype.val zU.2⟩
+    ⟨z.val, congrArg Subtype.val zU.property⟩
   have hc : ((etaleRestrictionCompIso e.hom U.ι AddCommGrpCat.{u}).inv.app
       DX).hom.app (op V) = DX.obj.map c.inv.op := by
     change DX.obj.map c.inv.op ≫ 𝟙 _ = _
@@ -491,11 +495,11 @@ private theorem wholeDivisorCoefficient_naturality
         ((closedPointDivisorSheaf Y).obj.map m.op s)) z =
     closedPointDivisorSummandSectionsAddEquiv Y x W
       ((closedPointDivisorSheafComponentProjection Y x).hom.app (op W) s)
-      ⟨m.left z.1, by
-        have hm := congrArg (fun f => f z.1)
+      ⟨m.left z.val, by
+        have hm := congrArg (fun f => f z.val)
           (MorphismProperty.Over.w
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-        exact hm.trans z.2⟩ := by
+        exact hm.trans z.property⟩ := by
   let p := closedPointDivisorSheafComponentProjection Y x
   have hp := ConcreteCategory.congr_hom (p.hom.naturality m.op) s
   change p.hom.app (op V) ((closedPointDivisorSheaf Y).obj.map m.op s) =
@@ -515,7 +519,7 @@ variable (S : Type u) [CommRing S] [IsDedekindDomain S]
 /-- The chart object and the original common affine source have the same
 underlying scheme. This is its actual isomorphism on the small étale site. -/
 def affineChartDivisorSourceObjectIso :
-    (etalePostcompose (e.hom ≫ U.ι)).obj
+    (smallEtaleCompose (e.hom ≫ U.ι)).obj
         (affineEtaleSpecObject (R := R) (S := S)) ≅ Scheme.Etale.mk q :=
   MorphismProperty.Over.isoMk
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
@@ -540,23 +544,23 @@ def affineChartDivisorSourceFiberPoint (w : IsDedekindDomain.HeightOneSpectrum S
   let p := affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR w
   let yU : closedPoints (U : Scheme) :=
     (e.hom.homeomorph.sets e.hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv p.1
-  let x : closedPoints X := ((closedPointsOpenEquiv U) yU).1
-  refine ⟨x, p.2.1, ?_⟩
-  change q p.2.1 = (e.hom ≫ U.ι) p.1.1
+  let x : closedPoints X := ((closedPointsOpenEquiv U) yU).val
+  refine ⟨x, p.2.val, ?_⟩
+  change q p.2.val = (e.hom ≫ U.ι) p.1.val
   calc
-    q p.2.1 = (e.hom ≫ U.ι)
-        (Spec.map (CommRingCat.ofHom (algebraMap R S)) p.2.1) := by
-      exact congrArg (fun f : Spec (CommRingCat.of S) ⟶ X => f p.2.1) hq.symm
-    _ = (e.hom ≫ U.ι) p.1.1 := congrArg (e.hom ≫ U.ι) p.2.2
+    q p.2.val = (e.hom ≫ U.ι)
+        (Spec.map (CommRingCat.ofHom (algebraMap R S)) p.2.val) := by
+      exact congrArg (fun f : Spec (CommRingCat.of S) ⟶ X => f p.2.val) hq.symm
+    _ = (e.hom ≫ U.ι) p.1.val := congrArg (e.hom ≫ U.ι) p.2.property
 
 omit [IsIntegral X] in
 /-- The common-source fiber point has the original prime ideal of its height-one point. -/
 theorem affineChartDivisorSourceFiberPoint_point
     (w : IsDedekindDomain.HeightOneSpectrum S) :
-    (affineChartDivisorSourceFiberPoint R U e hR S q hq w).2.1 =
+    (affineChartDivisorSourceFiberPoint R U e hR S q hq w).2.val =
       (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S) := by
   let p := affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR w
-  change p.2.1 = (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S)
+  change p.2.val = (⟨w.asIdeal, w.isPrime⟩ : PrimeSpectrum S)
   apply PrimeSpectrum.ext
   have hw := congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal
     (affineEtaleClosedPointFiberEquivHeightOne_apply_heightOneToFiber
@@ -585,11 +589,11 @@ theorem affineChartDivisorSourceSection_coefficient :
   intro hShape w s
   let p := affineEtaleHeightOneToClosedPointFiber (R := R) (S := S) hR w
   let V := affineEtaleSpecObject (R := R) (S := S)
-  let V' := (etalePostcompose (e.hom ≫ U.ι)).obj V
+  let V' := (smallEtaleCompose (e.hom ≫ U.ι)).obj V
   let a := affineChartDivisorSourceFiberPoint R U e hR S q hq w
   let c := affineChartDivisorSourceObjectIso R U e S q hq
   let z : closedPointResidueFiber X a.1 V' :=
-    ⟨p.2.1, congrArg (e.hom ≫ U.ι) p.2.2⟩
+    ⟨p.2.val, congrArg (e.hom ≫ U.ι) p.2.property⟩
   have hc := affineChartDivisorIso_coefficient R U e p.1 V
     ((closedPointDivisorSheaf X).obj.map c.hom.op s) p.2
   have hn := wholeDivisorCoefficient_naturality a.1 V' (Scheme.Etale.mk q) c.hom s z
@@ -628,13 +632,13 @@ theorem affineChartDivisorSourceSection_finsupp_independent
     affineChartDivisorSourceSection_coefficient B W d hB S q hqB]
   let a := affineChartDivisorSourceFiberPoint R U e hR S q hq w
   let b := affineChartDivisorSourceFiberPoint B W d hB S q hqB w
-  have hp : a.2.1 = b.2.1 :=
+  have hp : a.2.val = b.2.val :=
     (affineChartDivisorSourceFiberPoint_point R U e hR S q hq w).trans
       (affineChartDivisorSourceFiberPoint_point B W d hB S q hqB w).symm
   have hab : a = b := by
     apply Sigma.subtype_ext
     · apply Subtype.ext
-      exact a.2.2.symm.trans ((congrArg q hp).trans b.2.2)
+      exact a.2.property.symm.trans ((congrArg q hp).trans b.2.property)
     · exact hp
   exact congrArg (fun p : Σ x : closedPoints X,
       closedPointResidueFiber X x (Scheme.Etale.mk q) =>
@@ -653,25 +657,25 @@ theorem chartDivisorSourceSection_of_coordinate
     (V : (Spec (CommRingCat.of R)).Etale)
     (E : V ≅ affineEtaleSpecObject (R := R) (S := S))
     (s : (closedPointDivisorSheaf X).obj.obj
-      (op ((etalePostcompose (e.hom ≫ U.ι)).obj V))) :
+      (op ((smallEtaleCompose (e.hom ≫ U.ι)).obj V))) :
     affineChartDivisorSourceSection R U e S
         (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ (e.hom ≫ U.ι)) rfl
         ((closedPointDivisorSheaf X).obj.map
-          ((etalePostcompose (e.hom ≫ U.ι)).map E.inv).op s) =
+          ((smallEtaleCompose (e.hom ≫ U.ι)).map E.inv).op s) =
       (closedPointDivisorSheaf (Spec (CommRingCat.of R))).obj.map E.inv.op
         ((affineChartDivisorIso R U e).hom.hom.app (op V) s) := by
   let i := e.hom ≫ U.ι
   let q := Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ i
   let DX := closedPointDivisorSheaf X
   let c := affineChartDivisorSourceObjectIso R U e S q rfl
-  let m : Scheme.Etale.mk q ⟶ (etalePostcompose i).obj V :=
-    (etalePostcompose i).map E.inv
-  have hcomp : c.hom ≫ m = (etalePostcompose i).map E.inv := by
+  let m : Scheme.Etale.mk q ⟶ (smallEtaleCompose i).obj V :=
+    (smallEtaleCompose i).map E.inv
+  have hcomp : c.hom ≫ m = (smallEtaleCompose i).map E.inv := by
     apply MorphismProperty.Over.Hom.ext
     change (𝟙 _) ≫ E.inv.left = E.inv.left
     exact Category.id_comp _
   have hmap : DX.obj.map m.op ≫ DX.obj.map c.hom.op =
-      DX.obj.map ((etalePostcompose i).map E.inv).op := by
+      DX.obj.map ((smallEtaleCompose i).map E.inv).op := by
     calc
       _ = DX.obj.map (m.op ≫ c.hom.op) := (DX.obj.map_comp _ _).symm
       _ = DX.obj.map (c.hom ≫ m).op := rfl

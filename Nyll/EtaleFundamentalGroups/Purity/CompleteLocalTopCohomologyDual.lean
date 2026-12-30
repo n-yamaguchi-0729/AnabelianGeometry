@@ -30,7 +30,7 @@ Every nonzero scalar acts surjectively on positive top local cohomology
 of a local domain. Its linear dual is therefore torsion-free. For a
 complete domain, top nonvanishing and separation by an injective module
 containing the residue field also make this dual nonzero. Artinianness
-and maximal-ideal-power torsion make the dual into the residue-field
+makes the dual into the residue-field
 injective hull finitely generated.
 -/
 
@@ -107,6 +107,5 @@ theorem finite_linearMap_localCohomology_maximalIdeal
   let : IsArtinian R (derivedLocalCohomologyModule (maximalIdeal R) M d) :=
     isArtinian_derivedLocalCohomologyModule_maximalIdeal M d
   exact finite_linearMap_to_completeLocal_residueFieldHull_of_artinian i hi hess
-    (derivedLocalCohomologyModule_exists_idealPower_smul_eq_zero (maximalIdeal R) M d)
 
 end EtaleFundamentalGroups.Purity

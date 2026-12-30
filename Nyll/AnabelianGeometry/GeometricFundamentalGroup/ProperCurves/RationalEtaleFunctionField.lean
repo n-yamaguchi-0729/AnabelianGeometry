@@ -9,7 +9,7 @@ module
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.CurveCoverRamification
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.RationalOneBranch
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.CurveRatFunc
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.InstIsCurveOverRatFunc
 public import Mathlib.RingTheory.EssentialFiniteness
 
 /-!
@@ -40,9 +40,9 @@ theorem exists_functionFieldEquiv_of_finite_etale_rational
     [IsFinite π] [Etale π] (hsurj : Function.Surjective π.base) :
     ∃ e : RatFunc K ≃ₐ[K] F, ∃ hint : e.toAlgHom.toRingHom.IsIntegral,
       ∀ w : Place K F,
-        (M.pointEquivPlace.symm (w.restrictAlong e.toAlgHom hint)).1 =
-          (N.pointEquivPlace.symm w).1 ≫ π := by
-  have rationalCurve : IsCurveOver K (RatFunc K) := isCurveOver_ratFunc K
+        (M.pointEquivPlace.symm (w.restrictAlong e.toAlgHom hint)).val =
+          (N.pointEquivPlace.symm w).val ≫ π := by
+  have rationalCurve : IsCurveOver K (RatFunc K) := instIsCurveOverRatFunc K
   have rationalLocalization : Algebra.EssFiniteType (Polynomial K) (RatFunc K) :=
     Algebra.EssFiniteType.of_isLocalization (RatFunc K) (nonZeroDivisors (Polynomial K))
   have rationalFiniteType : Algebra.EssFiniteType K (RatFunc K) :=

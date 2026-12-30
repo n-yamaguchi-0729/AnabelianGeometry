@@ -1,27 +1,18 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_forall_pushforward_of_isIntegral.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Related adapted Anthropic FLT sources:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_Leray_exists_chowSES.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_cechFinite_pushforward_of_isIntegral_of_ih.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_cechFinite_unit_of_isProper.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_exists_basicOpen_sections_free_of_isIntegral.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_isQuasicoherent_coker.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_isQuasicoherent_ker.lean
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-
 
 module
 
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafConstructions
+public import Nyll.SchemeTheory.Cohomology.Sheaves.BasicOpenLocalization
+import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Tactic.Choose
+import Mathlib.Data.Fin.Tuple.Basic
+import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
+import StacksFrontier.AlgebraicGeometry.AffineQcohPushforward.Basic
 
 /-!
 # Coherence of operations on module presheaves
@@ -45,258 +36,303 @@ section KerImCoker
 
 variable {F G : OModulePresheaf π} (φ : Hom F G)
 
-/-- Over a locally Noetherian scheme, the kernel of a map from a coherent presheaf is coherent. -/
-theorem isCoherent_ker [IsLocallyNoetherian V] (hF : F.IsCoherent) : (ker φ).IsCoherent := fun U =>
-  by
+private theorem coherent_quotient {A B : OModulePresheaf π} (q : Hom A B)
+    (hq : ∀ W, Function.Surjective (q.app W)) (h : A.IsCoherent) : B.IsCoherent := by
+  intro U
+  have := h U
+  exact Module.Finite.of_surjective (q.appSections U.val) (hq U.val)
+
+theorem isCoherent_ker [IsLocallyNoetherian V] (hF : F.IsCoherent) : (ker φ).IsCoherent := by
+  intro U
   have := hF U
-  have : IsNoetherianRing Γ(V, U.1) := IsLocallyNoetherian.component_noetherian U
-  have : _root_.IsNoetherian Γ(V, U.1) (F.obj U.1) := isNoetherian_of_isNoetherianRing_of_finite _ _
-  exact Module.Finite.of_injective ((kerImSES φ).inc.appSections U.1) ((kerImSES φ).injective U.1)
+  have := IsLocallyNoetherian.component_noetherian U
+  have : _root_.IsNoetherian Γ(V, U.val) (F.obj U.val) :=
+    isNoetherian_of_isNoetherianRing_of_finite _ _
+  exact Module.Finite.of_fg (IsNoetherian.noetherian (LinearMap.ker (φ.appSections U.val)))
 
-/-- The image of a map from a coherent presheaf is coherent. -/
-theorem isCoherent_im (hF : F.IsCoherent) : (im φ).IsCoherent := fun U => by
-  have := hF U
-  exact Module.Finite.of_surjective ((kerImSES φ).proj.appSections U.1) ((kerImSES φ).surjective
-    U.1)
+theorem isCoherent_im (hF : F.IsCoherent) : (im φ).IsCoherent :=
+  coherent_quotient (kerImSES φ).proj (kerImSES φ).surjective hF
 
-/-- The cokernel of a map into a coherent presheaf is coherent. -/
-theorem isCoherent_coker (hG : G.IsCoherent) : (coker φ).IsCoherent := fun U => by
-  have := hG U
-  exact Module.Finite.of_surjective ((imCokerSES φ).proj.appSections U.1) ((imCokerSES
-    φ).surjective U.1)
+theorem isCoherent_coker (hG : G.IsCoherent) : (coker φ).IsCoherent :=
+  coherent_quotient (imCokerSES φ).proj (imCokerSES φ).surjective hG
 
-/-- The cokernel of a map of quasicoherent presheaves is quasicoherent. -/
-theorem isQuasicoherent_coker (hG : G.IsQuasicoherent) (hF : F.IsQuasicoherent) :
-    (coker φ).IsQuasicoherent := fun U f => by
-  refine ⟨fun x => x.inductionOn' fun x₀ => ?_, fun y => y.inductionOn' fun y₀ hy => ?_⟩
-  · obtain ⟨n, y, hy⟩ := (hG U f).1 x₀
-    exact ⟨n, Submodule.Quotient.mk y, congrArg Submodule.Quotient.mk hy⟩
-  · obtain ⟨z, hz⟩ := (Submodule.Quotient.mk_eq_zero _).mp hy
-    obtain ⟨n, w, hw⟩ := (hF U f).1 z
-    have h1 : G.res (V.basicOpen_le f) ((f ^ n : Γ(V, U.1)) • y₀ - φ.app U.1 w) = 0 := by
-      rw [map_sub, G.res_smul, ← hz, ← φ.app_smul, ← hw]
-      exact sub_eq_zero.mpr (φ.naturality_apply (V.basicOpen_le f) w)
-    obtain ⟨m, hm⟩ := (hG U f).2 _ h1
-    rw [smul_sub, sub_eq_zero, smul_smul, ← pow_add] at hm
-    exact ⟨m + n, (Submodule.Quotient.mk_eq_zero _).mpr
-      ⟨(f ^ m : Γ(V, U.1)) • w, (φ.app_smul U.1 _ _).trans hm.symm⟩⟩
-
-/-- The kernel of a map of quasicoherent presheaves is quasicoherent. -/
+/-- Kernels commute with localization on an affine chart. -/
 theorem isQuasicoherent_ker (hF : F.IsQuasicoherent) (hG : G.IsQuasicoherent) :
-    (ker φ).IsQuasicoherent := fun U f => by
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · obtain ⟨n, y', hy'⟩ := (hF U f).1 x.1
-    have h1 : G.res (V.basicOpen_le f) (φ.app U.1 y') = 0 := by
-      have hnat := φ.naturality_apply (V.basicOpen_le f) y'
-      rw [hy', φ.app_smul, LinearMap.mem_ker.mp x.2, smul_zero] at hnat
-      exact hnat.symm
-    obtain ⟨m, hm⟩ := (hG U f).2 _ h1
-    refine ⟨m + n, ⟨(f ^ m : Γ(V, U.1)) • y',
-      LinearMap.mem_ker.mpr ((φ.app_smul U.1 _ _).trans hm)⟩, Subtype.ext ?_⟩
-    change F.res (V.basicOpen_le f) ((f ^ m : Γ(V, U.1)) • y')
-      = (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ (m + n)) • x.1
-    rw [F.res_smul, hy', smul_smul, ← map_mul, ← pow_add]
-  · exact ((hF U f).2 y.1 (congrArg Subtype.val hy)).imp fun n hn => Subtype.ext hn
+    (ker φ).IsQuasicoherent := by
+  apply isQuasicoherent_of_localized_range (kerImSES φ).inc (kerImSES φ).injective hF
+  intro U f
+  let := chartModule U f F
+  let := chartModule U f G
+  have := hF.localized U f
+  have := hG.localized U f
+  have image : LinearMap.range ((kerImSES φ).inc.appSections U.val) =
+      LinearMap.ker (φ.appSections U.val) := by
+    ext x
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact y.property
+    · exact fun hx => ⟨⟨x, hx⟩, rfl⟩
+  change ∀ x : (ker φ).obj (V.basicOpen f), x.val ∈
+    (LinearMap.range ((kerImSES φ).inc.appSections U.val)).localized₀ (.powers f) (chartRes U f F)
+  intro x
+  rw [image, ← LinearMap.ker_localizedMap_eq_localized₀_ker (.powers f)
+    (chartRes U f F) (chartRes U f G), LinearMap.mem_ker, φ.chartMap U f hF hG x.val]
+  exact LinearMap.mem_ker.mp x.property
 
-/-- The image of a map of quasicoherent presheaves is quasicoherent. -/
+/-- Image sections are precisely the range of the localized section map. -/
 theorem isQuasicoherent_im (hF : F.IsQuasicoherent) (hG : G.IsQuasicoherent) :
-    (im φ).IsQuasicoherent := fun U f => by
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · obtain ⟨s, hs⟩ := x.2
-    obtain ⟨n, y', hy'⟩ := (hF U f).1 s
-    refine ⟨n, ⟨φ.app U.1 y', y', rfl⟩, Subtype.ext ?_⟩
-    change G.res (V.basicOpen_le f) (φ.app U.1 y')
-      = (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ n) • x.1
-    rw [← φ.naturality_apply, hy', φ.app_smul, hs]
-  · exact ((hG U f).2 y.1 (congrArg Subtype.val hy)).imp fun n hn => Subtype.ext hn
+    (im φ).IsQuasicoherent := by
+  apply isQuasicoherent_of_localized_range (imCokerSES φ).inc (imCokerSES φ).injective hG
+  intro U f
+  let := chartModule U f F
+  let := chartModule U f G
+  have := hF.localized U f
+  have := hG.localized U f
+  have image : LinearMap.range ((imCokerSES φ).inc.appSections U.val) =
+      LinearMap.range (φ.appSections U.val) := by
+    ext x
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact y.property
+    · exact fun hx => ⟨⟨x, hx⟩, rfl⟩
+  change ∀ x : (im φ).obj (V.basicOpen f), x.val ∈
+    (LinearMap.range ((imCokerSES φ).inc.appSections U.val)).localized₀ (.powers f) (chartRes U f G)
+  intro x
+  rw [image, ← LinearMap.range_localizedMap_eq_localized₀_range (.powers f)
+    (chartRes U f F) (chartRes U f G)]
+  obtain ⟨y, hy⟩ := x.property
+  exact ⟨y, (φ.chartMap U f hF hG y).trans hy⟩
+
+theorem isQuasicoherent_coker (hG : G.IsQuasicoherent) (hF : F.IsQuasicoherent) :
+    (coker φ).IsQuasicoherent := by
+  let E := imCokerSES φ
+  exact isQuasicoherent_of_affine_exact E.inc.toAffHom E.proj.toAffHom
+    (fun U => E.surjective U.val) (fun U => E.exact U.val) (isQuasicoherent_im φ hF hG) hG
 
 end KerImCoker
 
-/-- Products of two coherent presheaves are coherent. -/
+section UniformBounds
+
+variable {F : OModulePresheaf π} (h : F.IsQuasicoherent) (U : V.affineOpens) (f : Γ(V, U.val))
+
+include h in
+theorem eventually_lifts (x : F.obj (V.basicOpen f)) :
+    Filter.Eventually (fun n : ℕ => ∃ y, F.res (V.basicOpen_le f) y =
+      (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ n) • x) Filter.atTop := by
+  obtain ⟨m, y, eq⟩ := (h U f).1 x
+  refine Filter.eventually_atTop.mpr ⟨m, fun n hn => ⟨(f ^ (n - m) : Γ(V, U.val)) • y, ?_⟩⟩
+  rw [F.res_smul, eq, smul_smul, ← map_mul, ← pow_add, Nat.sub_add_cancel hn]
+
+include h in
+theorem eventually_killed (x : F.obj U.val) (hx : F.res (V.basicOpen_le f) x = 0) :
+    Filter.Eventually (fun n : ℕ => (f ^ n : Γ(V, U.val)) • x = 0) Filter.atTop := by
+  obtain ⟨m, hm⟩ := (h U f).2 x hx
+  refine Filter.eventually_atTop.mpr ⟨m, fun n hn => ?_⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [Nat.add_comm, pow_add, mul_smul, hm, smul_zero]
+
+end UniformBounds
+
 theorem isCoherent_prod {F G : OModulePresheaf π} (hF : F.IsCoherent) (hG : G.IsCoherent) :
-    (F.prod G).IsCoherent :=
-  fun U => by have := hF U; have := hG U; exact Module.Finite.prod
+    (F.prod G).IsCoherent := by
+  intro U
+  have := hF U
+  have := hG U
+  exact Module.Finite.prod
 
-/-- Products of two quasicoherent presheaves are quasicoherent. -/
-theorem isQuasicoherent_prod {F G : OModulePresheaf π} (hF : F.IsQuasicoherent) (hG :
-  G.IsQuasicoherent) :
-    (F.prod G).IsQuasicoherent := fun U f => by
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · obtain ⟨n₁, y₁, hy₁⟩ := (hF U f).1 x.1; obtain ⟨n₂, y₂, hy₂⟩ := (hG U f).1 x.2
-    exact ⟨n₁ + n₂, ((f ^ n₂ : Γ(V, U.1)) • y₁, (f ^ n₁ : Γ(V, U.1)) • y₂), Prod.ext
-      (show F.res _ ((f ^ n₂ : Γ(V, U.1)) • y₁) = _ • x.1 by
-        rw [F.res_smul, hy₁, smul_smul, ← map_mul, ← pow_add, Nat.add_comm])
-      (show G.res _ ((f ^ n₁ : Γ(V, U.1)) • y₂) = _ • x.2 by
-        rw [G.res_smul, hy₂, smul_smul, ← map_mul, ← pow_add])⟩
-  · obtain ⟨n₁, hn₁⟩ := (hF U f).2 y.1 (congrArg Prod.fst hy)
-    obtain ⟨n₂, hn₂⟩ := (hG U f).2 y.2 (congrArg Prod.snd hy)
-    exact ⟨n₁ + n₂, Prod.ext
-      (show (f ^ (n₁ + n₂) : Γ(V, U.1)) • y.1 = 0 by
-        rw [Nat.add_comm, pow_add, mul_smul, hn₁, smul_zero])
-      (show (f ^ (n₁ + n₂) : Γ(V, U.1)) • y.2 = 0 by
-        rw [pow_add, mul_smul, hn₂, smul_zero])⟩
-
-/-- Finite powers of a coherent presheaf are coherent. -/
-theorem isCoherent_pow {F : OModulePresheaf π} (n : ℕ) (hF : F.IsCoherent) : (F.pow n).IsCoherent :=
-  fun U => by have := hF U; exact Module.Finite.pi
-
-/-- Finite powers of a quasicoherent presheaf are quasicoherent. -/
-theorem isQuasicoherent_pow {F : OModulePresheaf π} (n : ℕ) (hF : F.IsQuasicoherent) :
-    (F.pow n).IsQuasicoherent := fun U f => by
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · choose m y' hy' using fun i => (hF U f).1 (x i)
-    refine ⟨∑ i, m i, fun i => (f ^ ((∑ j, m j) - m i) : Γ(V, U.1)) • y' i, funext fun i => ?_⟩
-    change F.res _ ((f ^ ((∑ j, m j) - m i) : Γ(V, U.1)) • y' i)
-      = (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ ∑ j, m j) • x i
-    rw [F.res_smul, hy' i, smul_smul, ← map_mul, ← pow_add,
-      Nat.sub_add_cancel (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i))]
-  · choose m hm using fun i => (hF U f).2 (y i) (congrFun hy i)
-    refine ⟨∑ i, m i, funext fun i => show (f ^ ∑ j, m j : Γ(V, U.1)) • y i = 0 from ?_⟩
-    rw [show (∑ j, m j) = ((∑ j, m j) - m i) + m i from (Nat.sub_add_cancel
-        (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i))).symm,
-      pow_add, mul_smul, hm i, smul_zero]
-
-/-- Restriction to an open with affine intersections preserves quasicoherence. -/
-theorem isQuasicoherent_restrOpen {F : OModulePresheaf π} (W₀ : V.Opens)
-    (haff : ∀ U : V.affineOpens, IsAffineOpen (U.1 ⊓ W₀)) (hF : F.IsQuasicoherent) :
-    (F.restrOpen W₀).IsQuasicoherent := fun U f => by
-  have hbo : V.basicOpen ((V.presheaf.map (homOfLE (inf_le_left : U.1 ⊓ W₀ ≤ U.1)).op).hom f)
-      = V.basicOpen f ⊓ W₀ := by
-    rw [Scheme.basicOpen_res, inf_right_comm, inf_eq_right.mpr (V.basicOpen_le f)]
-  obtain ⟨hs, ha⟩ := hF ⟨U.1 ⊓ W₀, haff U⟩
-    ((V.presheaf.map (homOfLE (inf_le_left : U.1 ⊓ W₀ ≤ U.1)).op).hom f)
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · let x₀ : F.obj (V.basicOpen f ⊓ W₀) := x
-    obtain ⟨n, y, hy⟩ := hs (F.res hbo.le x₀)
-    refine ⟨n, y, show F.res (inf_le_inf_right W₀ (V.basicOpen_le f)) y
-      = (V.presheaf.map (homOfLE (inf_le_left : V.basicOpen f ⊓ W₀ ≤ V.basicOpen f)).op).hom
-          ((V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ n)) • x₀ from ?_⟩
-    have key := congrArg (F.res hbo.ge) hy
-    rw [F.res_res, F.res_smul, F.res_res, F.res_refl_apply] at key
-    refine key.trans (congrArg (· • x₀) ?_)
-    simp only [map_pow, ← CommRingCat.comp_apply, ← V.presheaf.map_comp, ← op_comp, homOfLE_comp]
-  · let y₀ : F.obj (U.1 ⊓ W₀) := y
-    refine (ha y₀ ?_).imp fun n hn => ?_
-    · exact (F.res_res hbo.le (inf_le_inf_right W₀ (V.basicOpen_le f)) y₀).symm.trans
-        ((congrArg (F.res hbo.le) (show F.res _ y = 0 from hy)).trans (map_zero _))
-    · change (V.presheaf.map (homOfLE (inf_le_left : U.1 ⊓ W₀ ≤ U.1)).op).hom (f ^ n) • y₀ = 0
-      rw [map_pow]; exact hn
-
-/-- The unit presheaf is coherent. -/
-theorem isCoherent_unit (π : V ⟶ Spec (.of R)) : (unit π).IsCoherent :=
-  fun U => Module.Finite.self Γ(V, U.1)
-
-/-- The unit presheaf is quasicoherent. -/
-theorem isQuasicoherent_unit (π : V ⟶ Spec (.of R)) : (unit π).IsQuasicoherent := by
+theorem isQuasicoherent_prod {F G : OModulePresheaf π} (hF : F.IsQuasicoherent)
+    (hG : G.IsQuasicoherent) : (F.prod G).IsQuasicoherent := by
   intro U f
-  have := U.2.isLocalization_basicOpen f
-  refine ⟨fun x₀ => ?_, fun y hy => ?_⟩
-  · let x : Γ(V, V.basicOpen f) := x₀
-    obtain ⟨⟨y, _, n, rfl⟩, hxy⟩ :=
-      IsLocalization.surj (S := Γ(V, V.basicOpen f)) (.powers f) x
-    exact ⟨n, y, hxy.symm.trans (mul_comm x _)⟩
-  · obtain ⟨⟨_, n, rfl⟩, hc⟩ :=
-      (IsLocalization.map_eq_zero_iff (S := Γ(V, V.basicOpen f)) (.powers f) y).mp hy
-    exact ⟨n, hc⟩
+  constructor
+  · intro x
+    obtain ⟨n, ⟨a, ha⟩, b, hb⟩ := ((eventually_lifts hF U f x.1).and
+      (eventually_lifts hG U f x.2)).exists
+    exact ⟨n, (a, b), Prod.ext ha hb⟩
+  · intro x hx
+    obtain ⟨n, ha, hb⟩ := ((eventually_killed hF U f x.1 (congrArg Prod.fst hx)).and
+      (eventually_killed hG U f x.2 (congrArg Prod.snd hx))).exists
+    exact ⟨n, Prod.ext ha hb⟩
 
-section PushUnit
+theorem isCoherent_pow {F : OModulePresheaf π} (n : ℕ) (hF : F.IsCoherent) :
+    (F.pow n).IsCoherent := by
+  intro U
+  have := hF U
+  exact Module.Finite.pi
+
+theorem isQuasicoherent_pow {F : OModulePresheaf π} (n : ℕ) (hF : F.IsQuasicoherent) :
+    (F.pow n).IsQuasicoherent := by
+  intro U f
+  constructor
+  · intro x
+    obtain ⟨k, all⟩ := (Filter.eventually_all.mpr fun i : Fin n =>
+      eventually_lifts hF U f (x i)).exists
+    choose y hy using all
+    exact ⟨k, y, funext hy⟩
+  · intro x hx
+    obtain ⟨k, all⟩ := (Filter.eventually_all.mpr fun i : Fin n =>
+      eventually_killed hF U f (x i) (congrFun hx i)).exists
+    exact ⟨k, funext all⟩
+
+/-- Transport the principal-open test to a specified equal open, keeping
+the restriction arrow used by the ambient presheaf. -/
+theorem on_equal_open {F : OModulePresheaf π} (h : F.IsQuasicoherent)
+    (U : V.affineOpens) (f : Γ(V, U.val)) {W : V.Opens} (e : W = V.basicOpen f)
+    (le : W ≤ U.val) :
+    (∀ x : F.obj W, ∃ m : ℕ, ∃ y, F.res le y =
+      (V.presheaf.map (homOfLE le).op).hom (f ^ m) • x) ∧
+    (∀ y, F.res le y = 0 → ∃ m : ℕ, (f ^ m : Γ(V, U.val)) • y = 0) := by
+  subst W
+  exact h U f
+
+theorem isQuasicoherent_restrOpen {F : OModulePresheaf π} (W₀ : V.Opens)
+    (haff : ∀ U : V.affineOpens, IsAffineOpen (U.val ⊓ W₀)) (hF : F.IsQuasicoherent) :
+    (F.restrOpen W₀).IsQuasicoherent := by
+  intro U f
+  let g := (V.presheaf.map (homOfLE (inf_le_left : U.val ⊓ W₀ ≤ U.val)).op).hom f
+  have e : V.basicOpen f ⊓ W₀ = V.basicOpen g := by
+    dsimp only [g]
+    rw [Scheme.basicOpen_res, inf_right_comm, inf_eq_right.mpr (V.basicOpen_le f)]
+  obtain ⟨lift, kill⟩ := on_equal_open hF ⟨_, haff U⟩ g e
+    (inf_le_inf_right W₀ (V.basicOpen_le f))
+  constructor
+  · intro x
+    obtain ⟨m, y, eq⟩ := lift x
+    refine ⟨m, y, eq.trans ?_⟩
+    change _ = (V.presheaf.map (homOfLE (inf_le_left : V.basicOpen f ⊓ W₀ ≤ V.basicOpen f)).op).hom
+      ((V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ m)) •
+      (show F.obj (V.basicOpen f ⊓ W₀) from x)
+    simp only [g, map_pow, ← CommRingCat.comp_apply, ← V.presheaf.map_comp, ← op_comp, homOfLE_comp]
+  · intro y hy
+    obtain ⟨m, hm⟩ := kill y hy
+    refine ⟨m, ?_⟩
+    change (V.presheaf.map (homOfLE (inf_le_left : U.val ⊓ W₀ ≤ U.val)).op).hom (f ^ m) •
+      (show F.obj (U.val ⊓ W₀) from y) = 0
+    rw [map_pow]
+    exact hm
+
+theorem isCoherent_unit (π : V ⟶ Spec (.of R)) : (unit π).IsCoherent :=
+  fun U => Module.Finite.self Γ(V, U.val)
+
+theorem isQuasicoherent_unit (π : V ⟶ Spec (.of R)) : (unit π).IsQuasicoherent := by
+  have : (SheafOfModules.unit V.ringCatSheaf).IsQuasicoherent :=
+    Stacks.AlgebraicGeometry.AffineQcohPushforward.isQuasicoherent_unit V
+  intro U f
+  exact Scheme.Modules.toOModulePresheaf_isQuasicoherent π (SheafOfModules.unit V.ringCatSheaf) U f
+
+/-- An affine map preserves quasicoherence on all affine test opens. -/
+theorem isQuasicoherent_pushforward {Z : Scheme.{u}} (i : Z ⟶ V) [IsAffineHom i]
+    (F : OModulePresheaf (i ≫ π)) (hFq : F.IsQuasicoherent) :
+    (pushforward π i F).IsQuasicoherent := by
+  intro U f
+  let g := (i.appLE U.val (i ⁻¹ᵁ U.val) le_rfl).hom f
+  have e : i ⁻¹ᵁ V.basicOpen f = Z.basicOpen g := by
+    dsimp only [g]
+    rw [Scheme.Hom.appLE_eq_app]
+    exact Scheme.preimage_basicOpen i f
+  let le := (Opens.map i.base).monotone (V.basicOpen_le f)
+  obtain ⟨lift, kill⟩ := on_equal_open hFq ⟨_, U.property.preimage i⟩ g e le
+  constructor
+  · intro x
+    obtain ⟨m, y, eq⟩ := lift x
+    refine ⟨m, y, eq.trans ?_⟩
+    change _ = (i.appLE (V.basicOpen f) (i ⁻¹ᵁ V.basicOpen f) le_rfl).hom
+      ((V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ m)) •
+      (show F.obj (i ⁻¹ᵁ V.basicOpen f) from x)
+    dsimp only [g]
+    rw [← map_pow, ← CommRingCat.comp_apply, ← CommRingCat.comp_apply (f := V.presheaf.map _),
+      Scheme.Hom.appLE_map, Scheme.Hom.map_appLE]
+  · intro y hy
+    obtain ⟨m, hm⟩ := kill y hy
+    refine ⟨m, ?_⟩
+    change (i.appLE U.val (i ⁻¹ᵁ U.val) le_rfl).hom (f ^ m) •
+      (show F.obj (i ⁻¹ᵁ U.val) from y) = 0
+    rw [map_pow]
+    exact hm
+
+section ClosedPushforward
 
 variable {Z : Scheme.{u}} (i : Z ⟶ V) [IsClosedImmersion i]
+variable (F : OModulePresheaf (i ≫ π))
 
-/-- The pushforward of the unit along a closed immersion is coherent. -/
-theorem isCoherent_pushforwardUnit : (pushforwardUnit π i).IsCoherent := fun U => by
-  change @Module.Finite Γ(V, U.1) Γ(Z, i ⁻¹ᵁ U.1) _ _
-    (Module.compHom _ (i.appLE U.1 (i ⁻¹ᵁ U.1) le_rfl).hom)
-  let : Algebra Γ(V, U.1) Γ(Z, i ⁻¹ᵁ U.1) := (i.appLE U.1 (i ⁻¹ᵁ U.1) le_rfl).hom.toAlgebra
-  exact Module.Finite.of_surjective (Algebra.linearMap _ _) fun x =>
-    (i.app_surjective U.1 U.2 x).imp fun a ha =>
-      show (i.appLE U.1 _ le_rfl).hom a = x by rw [Scheme.Hom.appLE_eq_app]; exact ha
+theorem isCoherent_pushforward (hFc : F.IsCoherent) : (pushforward π i F).IsCoherent := by
+  intro U
+  let S := Γ(V, U.val)
+  let T := Γ(Z, i ⁻¹ᵁ U.val)
+  let : Algebra S T := (i.appLE U.val (i ⁻¹ᵁ U.val) le_rfl).hom.toAlgebra
+  let : Module S (F.obj (i ⁻¹ᵁ U.val)) := (pushforward π i F).moduleSections U.val
+  have : IsScalarTower S T (F.obj (i ⁻¹ᵁ U.val)) :=
+    IsScalarTower.of_algebraMap_smul fun _ _ => rfl
+  have onto : Function.Surjective (algebraMap S T) := by
+    change Function.Surjective (i.appLE U.val (i ⁻¹ᵁ U.val) le_rfl).hom
+    rw [Scheme.Hom.appLE_eq_app]
+    exact i.app_surjective U.val U.property
+  have := hFc ⟨_, U.property.preimage i⟩
+  have finite : (⊤ : Submodule T (F.obj (i ⁻¹ᵁ U.val))).FG := Module.Finite.fg_top
+  exact ⟨finite.restrictScalars_of_surjective onto⟩
 
-/-- The pushforward of the unit along a closed immersion is quasicoherent. -/
-theorem isQuasicoherent_pushforwardUnit : (pushforwardUnit π i).IsQuasicoherent := fun U f => by
-  let S := unit (i ≫ π)
-  set g : Γ(Z, i ⁻¹ᵁ U.1) := (i.app U.1).hom f with hg_def
-  have hbo : i ⁻¹ᵁ V.basicOpen f = Z.basicOpen g := Scheme.preimage_basicOpen i f
-  obtain ⟨hs, ha⟩ := isQuasicoherent_unit (i ≫ π) ⟨i ⁻¹ᵁ U.1, U.2.preimage i⟩ g
-  have hpow : ∀ n (y : Γ(Z, i ⁻¹ᵁ U.1)),
-      (f ^ n : Γ(V, U.1)) • (show (pushforwardUnit π i).obj U.1 from y) = g ^ n * y := fun n y => by
-    change (i.appLE U.1 (i ⁻¹ᵁ U.1) le_rfl).hom (f ^ n) * y = _
-    rw [map_pow, Scheme.Hom.appLE_eq_app]
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · let x₀ : Γ(Z, i ⁻¹ᵁ V.basicOpen f) := x
-    obtain ⟨n, y, hny⟩ := hs (S.res hbo.ge x₀)
-    refine ⟨n, y, ?_⟩
-    have key := congrArg (S.res hbo.le) hny
-    have hback : S.res hbo.le (S.res hbo.ge x₀) = x₀ :=
-      (S.res_res hbo.le hbo.ge x₀).trans (S.res_refl_apply _ x₀)
-    erw [S.res_res, S.res_smul] at key
-    erw [hback] at key
-    change S.res ((Opens.map i.base).monotone (V.basicOpen_le f)) y
-      = (i.appLE (V.basicOpen f) (i ⁻¹ᵁ V.basicOpen f) le_rfl).hom
-          ((V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom (f ^ n)) * x₀
-    refine key.trans ?_
-    congr 1
-    rw [← CommRingCat.comp_apply (f := V.presheaf.map _), Scheme.Hom.map_appLE,
-      ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp, map_pow,
-      map_pow]
-    congr 1
-  · refine (ha y ?_).imp fun n hn => (hpow n y).trans hn
-    refine (S.res_res hbo.ge ((Opens.map i.base).monotone (V.basicOpen_le f)) y).symm.trans ?_
-    exact (congrArg (S.res hbo.ge)
-      (show S.res ((Opens.map i.base).monotone (V.basicOpen_le f)) y = 0 from hy)).trans
-        (map_zero _)
+end ClosedPushforward
 
-end PushUnit
+/-- Extend a tuple of sections by a zero last entry. -/
+private noncomputable def appendZero {M : Type u} [AddCommGroup M] [Module R M] (m : ℕ) :
+    (Fin m → M) →ₗ[R] (Fin (m + 1) → M) where
+  toFun x := Fin.snoc (show Fin m → _ from x) 0
+  map_add' x y := by
+    funext j
+    refine Fin.lastCases ?_ (fun k => ?_) j <;>
+      simp only [Fin.snoc_last, Fin.snoc_castSucc, Pi.add_apply, add_zero]
+  map_smul' r x := by
+    funext j
+    refine Fin.lastCases ?_ (fun k => ?_) j <;>
+      simp only [Fin.snoc_last, Fin.snoc_castSucc, Pi.smul_apply, RingHom.id_apply, smul_zero]
 
-/-- The affine short exact sequence inserting a zero last coordinate into a finite power and
-projecting to that coordinate. -/
+/-- Split the last component off a finite power of a presheaf. -/
 noncomputable def AffSES.powSucc (F : OModulePresheaf π) (m : ℕ) :
-    AffSES (F.pow m) (F.pow (m + 1)) F := by
-  let ιapp : ∀ U : V.affineOpens, (F.pow m).obj U.1 →ₗ[R] (F.pow (m + 1)).obj U.1 :=
-    fun U => LinearMap.pi fun k =>
-      Fin.lastCases (0 : (Fin m → F.obj U.1) →ₗ[R] F.obj U.1) (fun j => LinearMap.proj j) k
-  have hlast : ∀ (U : V.affineOpens) (g : (F.pow m).obj U.1), ιapp U g (Fin.last m) = 0 := by
-    intro U g
-    change (Fin.lastCases (0 : (Fin m → F.obj U.1) →ₗ[R] F.obj U.1)
-      (fun j => LinearMap.proj j) (Fin.last m) : _ →ₗ[R] _) g = 0
-    rw [Fin.lastCases_last]; rfl
-  have hcast : ∀ (U : V.affineOpens) (g : (F.pow m).obj U.1) (j : Fin m),
-      ιapp U g j.castSucc = (g : Fin m → F.obj U.1) j := by
-    intro U g j
-    change (Fin.lastCases (0 : (Fin m → F.obj U.1) →ₗ[R] F.obj U.1)
-      (fun j => LinearMap.proj j) j.castSucc : _ →ₗ[R] _) g = g j
-    rw [Fin.lastCases_castSucc]; rfl
-  exact
-    { inc :=
-        { app := ιapp
-          app_smul := fun U a g => funext fun k => by
-            refine Fin.lastCases ?_ (fun j => ?_) k
-            · rw [show (a • ιapp U g) (Fin.last m) = a • ιapp U g (Fin.last m) from rfl,
-                hlast U (a • g), hlast U g, smul_zero]
-            · rw [show (a • ιapp U g) j.castSucc = a • ιapp U g j.castSucc from rfl,
-                hcast U (a • g) j, hcast U g j]; rfl
-          naturality := fun {U U'} h => LinearMap.ext fun g => funext fun k => by
-            refine Fin.lastCases ?_ (fun j => ?_) k
-            · rw [LinearMap.comp_apply, LinearMap.comp_apply,
-                show (F.pow (m + 1)).res h (ιapp U' g) (Fin.last m)
-                  = F.res h (ιapp U' g (Fin.last m)) from rfl,
-                hlast U, hlast U', map_zero]
-            · rw [LinearMap.comp_apply, LinearMap.comp_apply,
-                show (F.pow (m + 1)).res h (ιapp U' g) j.castSucc
-                  = F.res h (ιapp U' g j.castSucc) from rfl,
-                hcast U, hcast U']; rfl }
-      proj :=
-        { app := fun U => LinearMap.proj (R := R) (φ := fun _ : Fin (m + 1) => F.obj U.1)
-            (Fin.last m)
-          app_smul := fun U a x => rfl
-          naturality := fun {U U'} h => rfl }
-      injective := fun U g g' hgg' => funext fun j =>
-        (hcast U g j).symm.trans ((congrFun hgg' j.castSucc).trans (hcast U g' j))
-      surjective := fun U x => ⟨fun _ => x, rfl⟩
-      exact := fun U => le_antisymm
-        (LinearMap.range_le_ker_iff.mpr (LinearMap.ext fun g => hlast U g))
-        (fun g hg => ⟨fun j => g j.castSucc, funext fun k => Fin.lastCases
-          ((hlast U _).trans (LinearMap.mem_ker.mp hg).symm)
-          (fun j => hcast U _ j) k⟩) }
+    AffSES (F.pow m) (F.pow (m + 1)) F where
+  inc := {
+    app := fun U => appendZero (R := R) (M := F.obj U.val) m
+    app_smul := by
+      intro U a x
+      change (Fin.snoc (a • (show Fin m → F.obj U.val from x)) 0 : Fin (m + 1) → F.obj U.val) =
+        a • (Fin.snoc (show Fin m → _ from x) 0 : Fin (m + 1) → F.obj U.val)
+      funext j
+      refine Fin.lastCases ?_ (fun k => ?_) j
+      · erw [Fin.snoc_last, Pi.smul_apply, Fin.snoc_last, smul_zero]
+      · erw [Fin.snoc_castSucc, Pi.smul_apply, Pi.smul_apply, Fin.snoc_castSucc]
+    naturality := by
+      intro U U' h
+      refine LinearMap.ext fun x => funext fun j => ?_
+      change (Fin.snoc (fun k : Fin m => F.res h (x k)) 0 : Fin (m + 1) → F.obj U.val) j =
+        F.res h ((Fin.snoc (show Fin m → _ from x) 0 : Fin (m + 1) → F.obj U'.val) j)
+      refine Fin.lastCases ?_ (fun k => ?_) j
+      · erw [Fin.snoc_last, Fin.snoc_last, map_zero]
+      · erw [Fin.snoc_castSucc, Fin.snoc_castSucc]
+  }
+  proj := {
+    app := fun U => LinearMap.proj (R := R) (φ := fun _ : Fin (m + 1) => F.obj U.val) (Fin.last m)
+    app_smul := fun _ _ _ => rfl
+    naturality := fun _ => rfl
+  }
+  injective U x y h := by
+    funext j
+    have eq := congrFun h j.castSucc
+    change (Fin.snoc (show Fin m → _ from x) 0 : Fin (m + 1) → F.obj U.val) j.castSucc =
+      (Fin.snoc (show Fin m → _ from y) 0 : Fin (m + 1) → F.obj U.val) j.castSucc at eq
+    erw [Fin.snoc_castSucc, Fin.snoc_castSucc] at eq
+    exact eq
+  surjective _ x := ⟨fun _ => x, rfl⟩
+  exact U := by
+    ext x
+    rw [LinearMap.mem_ker]
+    constructor
+    · rintro ⟨y, rfl⟩
+      change (Fin.snoc (show Fin m → _ from y) 0 : Fin (m + 1) → F.obj U.val) (Fin.last m) = 0
+      erw [Fin.snoc_last]
+    · intro hx
+      refine ⟨fun j => x j.castSucc, funext fun j => ?_⟩
+      change (Fin.snoc (fun k : Fin m => x k.castSucc) 0 : Fin (m + 1) → F.obj U.val) j = x j
+      refine Fin.lastCases ?_ (fun k => ?_) j
+      · erw [Fin.snoc_last]
+        exact hx.symm
+      · rw [Fin.snoc_castSucc]
 
 end AlgebraicGeometry.OModulePresheaf

@@ -72,14 +72,13 @@ theorem exists_normalization_frobenius_data
   have : nativeQ.IsMaximal := hQmax
   obtain ⟨d, _, hd⟩ := exists_normalization_frobenius_of_finite_residue A K L nativeQ
   let τ : R ≃ₐ[A] R :=
-    { stabilizerLocalizationRingEquiv B Gal(L/K) Q d with
-      commutes' := by
+    AlgEquiv.ofCommutes (stabilizerLocalizationRingEquiv B Gal(L/K) Q d) (by
         intro a
         change stabilizerLocalizationRingEquiv B Gal(L/K) Q d
           (algebraMap B R (algebraMap A B a)) = algebraMap B R (algebraMap A B a)
         exact (stabilizerLocalizationRingEquiv_algebraMap B Gal(L/K) Q d
           (algebraMap A B a)).trans (congrArg (algebraMap B R)
-          (RingHom.congr_fun (normalizationCommAlg_action_comp_coefficient A K L d.val) a)) }
+          (RingHom.congr_fun (normalizationCommAlg_action_comp_coefficient A K L d.val) a)))
   have hcompat (r : R) : d.val (algebraMap R L r) = algebraMap R L (τ r) :=
     RingHom.congr_fun (integralClosurePrimeToAmbientField_comp_decomposition A K L Q d) r
   have hQ : Q.under A = IsLocalRing.maximalIdeal A :=

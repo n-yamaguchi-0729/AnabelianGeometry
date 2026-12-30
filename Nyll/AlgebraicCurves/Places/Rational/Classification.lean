@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_RatFuncPlaceClassification.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,8 +13,8 @@ public import Mathlib.NumberTheory.RatFunc.Ostrowski
 /-!
 # Classification
 
-Places of a rational function field over an algebraically closed field are classified by finite
-points and the place at infinity.
+Ostrowski's theorem separates finite places from the place at infinity. Over algebraically closed
+constants, the finite places correspond to base-field points.
 -/
 
 @[expose] public section
@@ -48,11 +42,9 @@ instance instNontrivialInftyValueGroup :
 theorem placeInfty_ne_ofHeightOneSpectrum (w : HeightOneSpectrum K[X]) :
     placeInfty K ≠ Place.ofHeightOneSpectrum w := by
   intro h
-  refine RatFunc.adicValuation_not_isEquiv_infty_valuation w
-    ((Valuation.isEquiv_iff_valuationSubring _ _).mpr ?_)
-  have h2 := congrArg Place.toValuationSubring h
-  rw [placeInfty_toValuationSubring, Place.ofHeightOneSpectrum_toValuationSubring] at h2
-  exact h2.symm
+  have hX := algebraMap_mem_ofHeightOneSpectrum K w X
+  rw [RatFunc.algebraMap_X, ← h, placeInfty_toValuationSubring] at hX
+  exact X_not_mem_inftyValuationSubring K hX
 
 end PlaceInfty
 
@@ -61,60 +53,73 @@ variable {K}
 theorem eq_ofHeightOneSpectrum_or_eq_placeInfty [DecidableEq (RatFunc K)]
     (v : Place K (RatFunc K)) :
     (∃ w : HeightOneSpectrum K[X], v = Place.ofHeightOneSpectrum w) ∨ v = placeInfty K := by
-  rcases (RatFunc.valuation_isEquiv_infty_or_adic (v := v.adicValuation)).or with h | h
-  · exact Or.inr (Place.ext (v.adicValuation_valuationSubring.symm.trans
-      ((Valuation.isEquiv_iff_valuationSubring _ _).mp h)))
-  · obtain ⟨w, hw, -⟩ := h
-    exact Or.inl ⟨w, Place.ext (v.adicValuation_valuationSubring.symm.trans
-      ((Valuation.isEquiv_iff_valuationSubring _ _).mp hw))⟩
+  have place_eq_of_isEquiv (w : Place K (RatFunc K)) (q : Valuation (RatFunc K) ℤᵐ⁰)
+      (hq : q.valuationSubring = w.toValuationSubring) (hvq : v.adicValuation.IsEquiv q) :
+      v = w :=
+    Place.ext (v.adicValuation_valuationSubring.symm.trans
+      (((Valuation.isEquiv_iff_valuationSubring _ _).mp hvq).trans hq))
+  rcases le_or_gt (v.adicValuation (RatFunc.X : RatFunc K)) 1 with hx | hx
+  · obtain ⟨w, hw⟩ := RatFunc.valuation_isEquiv_adic_of_valuation_X_le_one hx
+    exact Or.inl ⟨w, place_eq_of_isEquiv (Place.ofHeightOneSpectrum w)
+      (w.valuation (RatFunc K)) rfl hw⟩
+  · exact Or.inr (place_eq_of_isEquiv (placeInfty K) (RatFunc.inftyValuation K)
+      (placeInfty_toValuationSubring K).symm
+      (RatFunc.valuation_isEquiv_inftyValuation_of_one_lt_valuation_X hx))
+
+/-- Infinity is the unique rational place outside the polynomial height-one spectrum. -/
+theorem eq_placeInfty_iff_forall_ne_ofHeightOneSpectrum [DecidableEq (RatFunc K)]
+    (v : Place K (RatFunc K)) :
+    v = placeInfty K ↔ ∀ w : HeightOneSpectrum K[X], v ≠ Place.ofHeightOneSpectrum w := by
+  refine ⟨fun h w => h ▸ placeInfty_ne_ofHeightOneSpectrum K w, fun hv => ?_⟩
+  exact (eq_ofHeightOneSpectrum_or_eq_placeInfty v).resolve_left fun ⟨w, hw⟩ => hv w hw
 
 variable (K)
 
 theorem placeOfPoint_ne_placeInfty [DecidableEq (RatFunc K)] (a : K) :
-    placeOfPoint K a ≠ placeInfty K := by
-  rw [placeOfPoint_eq_ofHeightOneSpectrum]
-  exact fun h => placeInfty_ne_ofHeightOneSpectrum K _ h.symm
+    placeOfPoint K a ≠ placeInfty K :=
+  (placeInfty_ne_ofHeightOneSpectrum K
+    (heightOneSpectrumOfIrreducible K (irreducible_X_sub_C a))).symm
 
 theorem exists_eq_placeOfPoint [IsAlgClosed K] (w : HeightOneSpectrum K[X]) :
     ∃ a : K, Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w = placeOfPoint K a := by
-  obtain ⟨p, hp, hwp⟩ := exists_irreducible_span K w
-  have hdeg : p.degree ≠ 0 := by
-    rw [IsAlgClosed.degree_eq_one_of_irreducible K hp]; exact one_ne_zero
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root p hdeg
-  refine ⟨a, ?_⟩
-  have hassoc : Associated ((X : K[X]) - C a) p :=
-    (irreducible_X_sub_C a).associated_of_dvd hp (dvd_iff_isRoot.mpr ha)
-  have hideal : w = heightOneSpectrumOfIrreducible K (irreducible_X_sub_C a) :=
-    HeightOneSpectrum.ext (by
-      rw [hwp, heightOneSpectrumOfIrreducible_asIdeal]
-      exact (Ideal.span_singleton_eq_span_singleton.mpr hassoc).symm)
-  rw [hideal, placeOfPoint_eq_ofHeightOneSpectrum]
+  classical
+  obtain ⟨p, hp, hspan⟩ := exists_irreducible_span K w
+  let q := normalize p
+  have hpq : Associated p q := associated_normalize p
+  have hq1 : q.natDegree = 1 := natDegree_eq_of_degree_eq_some
+    (IsAlgClosed.degree_eq_one_of_irreducible K (hpq.irreducible hp))
+  have hqm : q.Monic := Polynomial.monic_normalize hp.ne_zero
+  let a := -q.coeff 0
+  have hq : q = X - C a :=
+    (hqm.eq_X_add_C hq1).trans (by
+      change X + C (q.coeff 0) = X - C (-q.coeff 0)
+      rw [map_neg, sub_neg_eq_add])
+  refine ⟨a, congrArg (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K))
+    (HeightOneSpectrum.ext ?_)⟩
+  exact hspan.trans ((Ideal.span_singleton_eq_span_singleton.mpr hpq).trans
+    (congrArg (fun x => Ideal.span {x}) hq))
 
 theorem eq_placeOfPoint_or_eq_placeInfty [IsAlgClosed K] [DecidableEq (RatFunc K)]
     (v : Place K (RatFunc K)) :
     (∃ a : K, v = placeOfPoint K a) ∨ v = placeInfty K := by
-  rcases eq_ofHeightOneSpectrum_or_eq_placeInfty v with ⟨w, hw⟩ | hw
-  · obtain ⟨a, ha⟩ := exists_eq_placeOfPoint K w
-    exact Or.inl ⟨a, hw.trans ha⟩
-  · exact Or.inr hw
+  refine (eq_ofHeightOneSpectrum_or_eq_placeInfty v).imp ?_ id
+  rintro ⟨w, rfl⟩
+  exact exists_eq_placeOfPoint K w
 
 /-- The rational-function place associated with a finite point or the point at infinity. -/
 def ofOption [DecidableEq (RatFunc K)] : Option K → Place K (RatFunc K) :=
-  fun o => o.elim (placeInfty K) (placeOfPoint K)
+  Option.elim' (placeInfty K) (placeOfPoint K)
 
 /-- Over an algebraically closed field, finite points and infinity classify all rational places. -/
 theorem ofOption_bijective [IsAlgClosed K] [DecidableEq (RatFunc K)] :
     Function.Bijective (ofOption K) := by
-  constructor
-  · rintro (_ | a) (_ | b) h
-    · rfl
-    · exact absurd h.symm (placeOfPoint_ne_placeInfty K b)
-    · exact absurd h (placeOfPoint_ne_placeInfty K a)
-    · exact congrArg some (placeOfPoint_injective K h)
+  refine ⟨Option.injective_iff.mpr ⟨placeOfPoint_injective K, ?_⟩, ?_⟩
+  · rintro ⟨a, ha⟩
+    exact placeOfPoint_ne_placeInfty K a ha
   · intro v
-    rcases eq_placeOfPoint_or_eq_placeInfty K v with ⟨a, ha⟩ | ha
-    · exact ⟨some a, ha.symm⟩
-    · exact ⟨none, ha.symm⟩
+    exact (eq_placeOfPoint_or_eq_placeInfty K v).elim
+      (fun ⟨a, h⟩ => ⟨some a, h.symm⟩)
+      (fun h => ⟨none, h.symm⟩)
 
 /-- The classification by base-field points, with none representing the place at infinity. -/
 def placeEquivOption [IsAlgClosed K] [DecidableEq (RatFunc K)] :

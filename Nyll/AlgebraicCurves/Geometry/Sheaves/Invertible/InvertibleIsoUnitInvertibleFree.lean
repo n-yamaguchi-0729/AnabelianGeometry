@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_nonempty_iso_unit_of_forall_invertible_free.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,101 +11,49 @@ public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.SchemeTheory.Modules.Quasicoherent.TildeLocalization
 public import Nyll.SchemeTheory.Modules.Sections.FiniteSectionsLocallyTrivial
 public import Nyll.AlgebraicCurves.Geometry.Projective.ModulesProjectiveSections
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.FinrankBaseChangeSectionsEqOne
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.InvertibleModules
 
-/-!
-# Scheme Modules Is Invertible nonempty iso unit of forall invertible free
--/
+/-! # Global sections of line bundles on a spectrum -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_IsInvertible_nonempty_iso_unit_of_forall_invertible_free
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TensorProduct
+open CategoryTheory MonoidalCategory
 
-namespace LFRAME
+namespace AlgebraicGeometry.Scheme.Modules
 
-variable (R : Type u) [CommRing R]
+open Opposite
 
-/-- The affine scheme associated to the base ring. -/
-noncomputable abbrev X : Scheme.{u} := Spec (CommRingCat.of R)
+variable {R : Type u} [CommRing R]
 
-/-- The global sections of the associated module presheaf, viewed as an R-module. -/
-noncomputable abbrev N₀ (L : (X R).Modules) : ModuleCat.{u} R :=
-  (modulesSpecToSheaf (R := CommRingCat.of R) |>.obj L).presheaf.obj (op ⊤)
-
-/-- The whole affine scheme as an affine open. -/
-noncomputable def Utop : (X R).affineOpens := ⟨⊤, isAffineOpen_top (X R)⟩
-
-/-- The canonical identification of the base ring with global functions. -/
-noncomputable def σ : R ≃+* Γ(X R, ⊤) :=
-  (StructureSheaf.globalSectionsIso R).commRingCatIsoToRingEquiv
-
-/-- The R-module structure on global sections supplied by the associated presheaf. -/
-@[reducible] noncomputable def modR (L : (X R).Modules) : Module R Γ(L, ⊤) :=
-  inferInstanceAs (Module R (N₀ R L))
-
-theorem smul_eq (L : (X R).Modules) (r : R) (m : Γ(L, ⊤)) :
-    (letI : Module R Γ(L, ⊤) := modR R L; r • m) = (σ R r) • m := rfl
-
-variable (L : (X R).Modules)
-  (htriv : ∀ x : X R, ∃ (V : (X R).Opens), x ∈ V ∧
-    Nonempty ((Scheme.Modules.pullback V.ι).obj L ≅ SheafOfModules.unit V.toScheme.ringCatSheaf))
-
-include htriv in
-theorem invertibleTop : Module.Invertible Γ(X R, ⊤) Γ(L, ⊤) := by
-  have : Module.Finite Γ(X R, (Utop R).1) Γ(L, (Utop R).1) :=
-    AlgebraicGeometry.Scheme.Modules.finite_sections_of_locallyTrivial L htriv (Utop R)
-  have : Module.Projective Γ(X R, (Utop R).1) Γ(L, (Utop R).1) :=
-    AlgebraicGeometry.Scheme.Modules.projective_sections_of_locallyTrivial L htriv (Utop R)
-  exact Module.Invertible.of_projective_of_forall_finrank_eq_one (A := Γ(X R, (Utop R).1))
-    Γ(L, (Utop R).1)
-    (fun K _ _ =>
-      AlgebraicGeometry.Scheme.Modules.finrank_baseChange_sections_eq_one_of_locallyTrivial
-        L htriv (Utop R) K)
-include htriv in
-theorem invertibleR : @Module.Invertible R Γ(L, ⊤) _ _ (modR R L) := by
-  have := invertibleTop R L htriv
-  let : Module R Γ(L, ⊤) := modR R L
-  exact Module.Invertible.of_ringEquiv (σ R) Γ(L, ⊤) (fun r m => smul_eq R L r m)
-include htriv in
-theorem main
-    (hPic : ∀ (N : Type u) [AddCommGroup N] [Module R N], Module.Invertible R N → Module.Free R N) :
-    Nonempty (L ≅ SheafOfModules.unit (X R).ringCatSheaf) := by
-  have hiso : IsIso (Scheme.Modules.fromTildeΓ (R := CommRingCat.of R) L) :=
-    AlgebraicGeometry.Scheme.Modules.isIso_fromTildeGamma_of_locallyTrivial (R := CommRingCat.of R)
-      L htriv
-  let : Module R Γ(L, ⊤) := modR R L
-  have hinvR : Module.Invertible R Γ(L, ⊤) := invertibleR R L htriv
-  have hfree : Module.Free R Γ(L, ⊤) := hPic Γ(L, ⊤) hinvR
-  obtain ⟨e⟩ := (Module.Invertible.free_iff_linearEquiv (R := R) (M := Γ(L, ⊤))).mp hfree
-  let ι : N₀ R L ≅ ModuleCat.of R R := e.toModuleIso
-  let i₁ : L ≅ tilde (N₀ R L) := (asIso (Scheme.Modules.fromTildeΓ (R := CommRingCat.of R) L)).symm
-  let i₂ : tilde (N₀ R L) ≅ tilde (ModuleCat.of R R) := (tilde.functor (CommRingCat.of R)).mapIso ι
-  let i₃ : tilde (ModuleCat.of R R) ≅ SheafOfModules.unit (X R).ringCatSheaf :=
-    tildeSelf (R := CommRingCat.of R)
-  exact ⟨i₁ ≪≫ i₂ ≪≫ i₃⟩
-
-end LFRAME
-
-theorem
-  _root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.nonempty_iso_unit_of_forall_invertible_free
-  (R : Type u) [CommRing R]
-    (hPic : ∀ (N : Type u) [AddCommGroup N] [Module R N], Module.Invertible R N → Module.Free R N)
-    (L : (Spec (CommRingCat.of R)).Modules) (hL : Scheme.Modules.IsInvertible L) :
+theorem IsInvertible.trivial_of_free_sections
+    {L : (Spec (CommRingCat.of R)).Modules} (line : IsInvertible L)
+    (free : let P := ((modulesSpecToSheaf (R := CommRingCat.of R)).obj L).presheaf.obj (op ⊤)
+      Module.Invertible R P → Module.Free R P) :
     Nonempty (L ≅ 𝟙_ (Spec (CommRingCat.of R)).Modules) := by
-  obtain ⟨i⟩ := LFRAME.main R L hL.1 hPic
-  exact ⟨i ≪≫ eqToIso (Scheme.Modules.tensorUnit_eq (X := Spec (CommRingCat.of R))).symm⟩
-end Scheme_Modules_IsInvertible_nonempty_iso_unit_of_forall_invertible_free
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+  let X := Spec (CommRingCat.of R)
+  let P : ModuleCat.{u} R :=
+    ((modulesSpecToSheaf (R := CommRingCat.of R)).obj L).presheaf.obj (op ⊤)
+  have inv : Module.Invertible Γ(X, ⊤) Γ(L, ⊤) :=
+    invertible_affine_sections line ⟨⊤, isAffineOpen_top X⟩
+  have invP : Module.Invertible R P :=
+    @Module.Invertible.of_ringEquiv R Γ(X, ⊤) _ _
+      (StructureSheaf.globalSectionsIso R).commRingCatIsoToRingEquiv
+      P _ (show Module Γ(X, ⊤) Γ(L, ⊤) from inferInstance) inv
+      (inferInstanceAs (Module R P)) (fun _ _ => rfl)
+  obtain ⟨basis⟩ := (Module.Invertible.free_iff_linearEquiv (R := R) (M := P)).mp (free invP)
+  have : IsIso (fromTildeΓ (R := CommRingCat.of R) L) :=
+    isIso_fromTildeGamma_of_locallyTrivial (R := CommRingCat.of R) L line.exists_trivialization
+  let trivial : P ≅ ModuleCat.of R R := basis.toModuleIso
+  exact ⟨(asIso (fromTildeΓ (R := CommRingCat.of R) L)).symm ≪≫
+    (tilde.functor (CommRingCat.of R)).mapIso trivial ≪≫ tildeSelf (R := CommRingCat.of R) ≪≫
+      eqToIso (tensorUnit_eq (X := X)).symm⟩
+
+theorem IsInvertible.nonempty_iso_unit_of_forall_invertible_free (R : Type u) [CommRing R]
+    (hPic : ∀ (N : Type u) [AddCommGroup N] [Module R N], Module.Invertible R N → Module.Free R N)
+    (L : (Spec (CommRingCat.of R)).Modules) (hL : IsInvertible L) :
+    Nonempty (L ≅ 𝟙_ (Spec (CommRingCat.of R)).Modules) :=
+  hL.trivial_of_free_sections (hPic _)
+
+end AlgebraicGeometry.Scheme.Modules

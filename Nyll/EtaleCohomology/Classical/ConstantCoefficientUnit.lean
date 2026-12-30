@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -65,7 +65,9 @@ theorem unitHomSectionsEquiv_naturality
     f.hom.app (op (⊤_ X.Etale)) (etaleCohomologyZeroEquiv X R F
       (etaleModuleExtCohomologyEquiv X R F 0 (Ext.mk₀ a)))
   rw [← Ext.mk₀_comp_mk₀, etaleModuleExtCohomologyEquiv_naturality]
-  exact Classical.cohomologyZeroEquiv_naturality f terminalIsTerminal _
+  exact (Sheaf.H.equiv₀_naturality terminalIsTerminal
+    (Classical.forgetCoefficients.{u + 1, u, u, u}.map f)
+    (etaleModuleExtCohomologyEquiv X R F 0 (Ext.mk₀ a))).symm
 
 /-- Morphisms out of the constant regular module sheaf identify with global sections. -/
 def constantHomSectionsEquiv
@@ -91,28 +93,21 @@ theorem constantHomSectionsEquiv_naturality
   rw [Adjunction.homEquiv_naturality_right]
   rfl
 
-/-- The coefficient unit corepresents the original global-sections functor. -/
-def unitCorepresentsSections :
-    (((sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (op (⊤_ X.Etale))) ⋙ forget (ModuleCat.{u} R)).CorepresentableBy
-        (etaleFreeIntegerModuleSheaf X R) where
-  homEquiv := (unitHomSectionsEquiv X R _).toEquiv
-  homEquiv_comp f a := unitHomSectionsEquiv_naturality X R a f
-
-/-- The constant regular module sheaf corepresents the original global-sections functor. -/
-def constantCorepresentsSections :
-    (((sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (op (⊤_ X.Etale))) ⋙ forget (ModuleCat.{u} R)).CorepresentableBy
-        ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)) where
-  homEquiv := constantHomSectionsEquiv X R _
-  homEquiv_comp f a := constantHomSectionsEquiv_naturality X R a f
-
 /-- The coefficient unit already used by module Ext is the actual constant
 regular module sheaf. Both sides corepresent the original sections. -/
 def etaleFreeIntegerModuleSheafIsoConstant :
     etaleFreeIntegerModuleSheaf X R ≅
       ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)) :=
-  (unitCorepresentsSections X R).uniqueUpToIso (constantCorepresentsSections X R)
+  let Γ := (sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj
+    (op (⊤_ X.Etale)) ⋙ forget (ModuleCat.{u} R)
+  let e : Γ.CorepresentableBy (etaleFreeIntegerModuleSheaf X R) :=
+    { homEquiv := (unitHomSectionsEquiv X R _).toEquiv
+      homEquiv_comp f a := unitHomSectionsEquiv_naturality X R a f }
+  let e' : Γ.CorepresentableBy
+      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)) :=
+    { homEquiv := constantHomSectionsEquiv X R _
+      homEquiv_comp f a := constantHomSectionsEquiv_naturality X R a f }
+  e.uniqueUpToIso e'
 
 /-- The corepresenting isomorphism preserves the actual constant section
 represented by a morphism out of the constant regular module. -/

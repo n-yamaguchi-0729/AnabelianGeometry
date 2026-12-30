@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,7 +20,8 @@ open scoped RatFunc
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 
 /-- The fixed geometric cover lift and its chart identify its original
 ambient field with one closure of the common coordinate field. -/
@@ -54,7 +55,7 @@ theorem rationalConfiguration_coverChart_functionFieldMap
     let j := J.hom ≫ i
     let : IsOpenImmersion j := inferInstanceAs
       (IsOpenImmersion (J.hom ≫ (rationalConfigurationOpen s).ι))
-    (J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange).comp
+    (J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange).comp
       (rationalConfigurationArithmeticFunctionFieldEquiv k s).toRingHom =
         (M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion).toRingHom := by
   intro M i j hOpen
@@ -79,7 +80,7 @@ theorem exists_cyclicCover_sharedChartPoint
     (C : RatFunc k ≃+* X.functionField)
     (i : X.functionField →+* Ω) (f : X.functionField →+* G) (hi : j.toRingHom.comp f = i)
     (hf : c.toRingHom.comp (algebraMap (RatFunc k) (RatFunc κ)) = f.comp C.toRingHom)
-    (hC : (J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange).comp
+    (hC : (J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange).comp
       (rationalConfigurationArithmeticFunctionFieldEquiv k s).toRingHom = C.toRingHom) :
     let Z := AlgebraicClosure (RatFunc κ)
     let : Algebra (originalFieldGeometricScheme k κ s).functionField Z :=

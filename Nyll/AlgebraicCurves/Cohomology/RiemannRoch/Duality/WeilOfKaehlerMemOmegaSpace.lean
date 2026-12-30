@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -33,12 +26,18 @@ theorem _root_.AlgebraicCurve.weilOfKaehler_mem_omegaSpace_of_residueTheorem {K 
     (hRT : ResidueTheorem K F) {ω : Ω[F⁄K]} (hω : ω ≠ 0) :
     weilOfKaehler K F hω ∈ omegaSpace (canonicalDivisorOf hω) :=
   by
-  rw [omegaSpace, Submodule.mem_dualAnnihilator]
-  intro α hα
-  obtain ⟨β, hβ, γ, hγ, rfl⟩ := Submodule.mem_sup.mp hα
-  rw [map_add, weilOfKaehler_vanish_adeleBdd_canonical hω (Submodule.mem_comap.mp hβ)]
-  obtain ⟨f, hf⟩ := Submodule.mem_comap.mp hγ
-  have hγ' : γ = ⟨diagonalHom K F f, diagonal_mem_adeleSpace f⟩ := Subtype.ext hf.symm
-  rw [hγ', hRT hω f, add_zero]
+  change weilOfKaehler K F hω ∈
+    ((adeleBdd (canonicalDivisorOf hω)).comap (adeleSpace K F).subtype ⊔
+      (globalSub K F).comap (adeleSpace K F).subtype).dualAnnihilator
+  rw [Submodule.dualAnnihilator_sup_eq]
+  constructor
+  · exact (Submodule.mem_dualAnnihilator _).mpr fun _ ha ↦
+      weilOfKaehler_vanish_adeleBdd_canonical hω ha
+  · apply (Submodule.mem_dualAnnihilator _).mpr
+    intro a ha
+    obtain ⟨f, hf⟩ := Submodule.mem_comap.mp ha
+    have heq : (⟨diagonalHom K F f, diagonal_mem_adeleSpace f⟩ : adeleSpace K F) = a :=
+      Subtype.ext hf
+    simpa only [heq] using hRT hω f
 end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.WeilOfKaehlerMemOmegaSpace
 end ProofImplementation

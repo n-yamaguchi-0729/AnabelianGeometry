@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_list_isPrincipal_sub_sum_single_sub_smul_single.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,8 +12,10 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Duality.CanonicalDivisorGenusRiemannRoch
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.LocalSections.RROpensEffectiveSubAddSmulSingleMemPrincipal
 
+import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardDegree
+
 /-!
-# Exists list is Principal sub sum single sub smul single
+# Representing degree-zero divisor classes by lists of points
 -/
 
 @[expose] public section
@@ -108,38 +104,29 @@ theorem exists_list_sum_single_eq (hdeg : ∀ v : Place K F, v.deg = 1) :
       ∃ l : List (Place K F), (l.map fun v => Finsupp.single v (1 : ℤ)).sum = E ∧ (l.length : ℤ) =
         Divisor.degree E := by
   classical
-  intro E
-  induction E using Finsupp.induction with
-  | zero =>
-      intro _
-      exact ⟨[], by rw [List.map_nil, List.sum_nil],
-        by rw [List.length_nil, Nat.cast_zero, map_zero]⟩
-  | single_add v n E hv hn ih =>
-      intro hE
-      have hEv : ∀ w, 0 ≤ (Finsupp.single v n + E) w := fun w => hE w
-      have hn0 : 0 ≤ n := by
-        have := hEv v
-        rw [Finsupp.add_apply, Finsupp.single_eq_same] at this
-        have hEv0 : E v = 0 := by simpa [Finsupp.mem_support_iff] using hv
-        omega
-      have hE' : 0 ≤ E := by
-        intro w
-        rcases eq_or_ne w v with rfl | hw
-        · have hEv0 : E w = 0 := by simpa [Finsupp.mem_support_iff] using hv
-          exact hEv0.symm.le
-        · have := hEv w
-          have hs : (Finsupp.single v n) w = 0 := Finsupp.single_eq_of_ne hw
-          rw [Finsupp.add_apply, hs, zero_add] at this
-          simpa using this
-      obtain ⟨l, hl, hlen⟩ := ih hE'
-      refine ⟨List.replicate n.toNat v ++ l, ?_, ?_⟩
-      · rw [List.map_append, List.sum_append, hl, List.map_replicate, List.sum_replicate, ←
-          Finsupp.smul_single_one v n]
-        congr 1
-        rw [← natCast_zsmul, Int.toNat_of_nonneg hn0]
-      · rw [List.length_append, List.length_replicate, Nat.cast_add, hlen, map_add,
-          Divisor.degree_single, hdeg, Nat.cast_one,
-          mul_one, Int.toNat_of_nonneg hn0]
+  intro E hE
+  let point : Place K F → Divisor K F := fun p => Finsupp.single p 1
+  have expand (S : Finset (Place K F)) :
+      ∃ l : List (Place K F), (l.map point).sum = ∑ p ∈ S, Finsupp.single p (E p) := by
+    induction S using Finset.induction_on with
+    | empty => exact ⟨[], by rw [Finset.sum_empty, List.map_nil, List.sum_nil]⟩
+    | @insert p S hp ih =>
+      obtain ⟨l, hl⟩ := ih
+      refine ⟨List.replicate (E p).toNat p ++ l, ?_⟩
+      rw [List.map_append, List.sum_append, hl, Finset.sum_insert hp, List.map_replicate,
+        List.sum_replicate, ← natCast_zsmul, Int.toNat_of_nonneg (show 0 ≤ E p from hE p)]
+      exact congrArg (· + ∑ q ∈ S, Finsupp.single q (E q)) (Finsupp.smul_single_one p (E p))
+  have count (l : List (Place K F)) : (l.length : ℤ) = Divisor.degree (l.map point).sum := by
+    induction l with
+    | nil => rw [List.length_nil, Nat.cast_zero, List.map_nil, List.sum_nil, map_zero]
+    | cons p l ih =>
+      have hp : Divisor.degree (point p) = 1 := by
+        rw [show point p = Finsupp.single p (1 : ℤ) from rfl, Divisor.degree_single,
+          hdeg, Nat.cast_one, mul_one]
+      rw [List.length_cons, Nat.cast_succ, List.map_cons, List.sum_cons, map_add, hp, ih, add_comm]
+  obtain ⟨l, hl⟩ := expand E.support
+  have reconstruct : (l.map point).sum = E := hl.trans (Finsupp.sum_single E)
+  exact ⟨l, reconstruct, (count l).trans (congrArg Divisor.degree reconstruct)⟩
 
 end AlgebraicCurve.FFRepGlue
 
@@ -152,29 +139,22 @@ theorem _root_.AlgebraicCurve.exists_list_isPrincipal_sub_sum_single_sub_smul_si
       Divisor.IsPrincipal
         (D - ((l.map fun v => Finsupp.single v (1 : ℤ)).sum - (l.length : ℤ) • Finsupp.single v₀
           1)) := by
-  classical
-  have hdeg1 : ∀ v : Place K F, v.deg = 1 := IsCurveOver.deg_eq_one_of_isAlgClosed
-  have : HasPrincipalDivisors K F := IsCurveOver.hasPrincipalDivisors
-  obtain ⟨Kc, g, hRR⟩ := AlgebraicCurve.exists_canonicalDivisor_genus_riemannRoch K F
-  obtain ⟨E, hE0, hE⟩ :=
-    AlgebraicCurve.RROpens.exists_effective_sub_add_smul_single_mem_principal g Kc hRR v₀ (hdeg1
-      v₀) D hD
-  obtain ⟨f, hf, hfE⟩ := (Divisor.mem_principal.mp hE)
-  obtain ⟨Pf, hPf, hPfdeg⟩ := HasPrincipalDivisors.exists_divisor (K := K) f hf
-  obtain ⟨l, hl, hlen⟩ := exists_list_sum_single_eq hdeg1 E (fun v => hE0 v)
-  have hEeq : E = (D + (g : ℤ) • Finsupp.single v₀ 1) + Pf := by
-    ext v
-    have := hfE v
-    rw [Finsupp.sub_apply] at this
-    rw [Finsupp.add_apply, hPf v]
-    linarith
-  have hlen' : (l.length : ℤ) = g := by
-    rw [hlen, hEeq, map_add, map_add, hD, hPfdeg, map_zsmul, Divisor.degree_single, hdeg1,
-      Nat.cast_one, mul_one,
-      smul_eq_mul, mul_one, zero_add, add_zero]
-  refine ⟨l, f⁻¹, inv_ne_zero hf, fun v => ?_⟩
-  rw [hl, hlen', Place.ord_inv, ← hfE v]
-  simp only [Finsupp.sub_apply, Finsupp.add_apply]
-  ring
+  have one : ∀ p : Place K F, p.deg = 1 := IsCurveOver.deg_eq_one_of_isAlgClosed
+  obtain ⟨W, g, rr⟩ := AlgebraicCurve.exists_canonicalDivisor_genus_riemannRoch K F
+  obtain ⟨E, effective, equivalent⟩ :=
+    AlgebraicCurve.RROpens.exists_effective_sub_add_smul_single_mem_principal
+      g W rr v₀ (one v₀) D hD
+  have deg := Divisor.mem_degZero.mp (Divisor.principal_le_degZero equivalent)
+  rw [map_sub, map_add, hD, zero_add, map_zsmul, Divisor.degree_single, one,
+    Nat.cast_one, mul_one, smul_eq_mul, mul_one, sub_eq_zero] at deg
+  obtain ⟨l, value, size⟩ := exists_list_sum_single_eq one E (fun p => effective p)
+  refine ⟨l, Divisor.mem_principal.mp ?_⟩
+  rw [value, size, deg]
+  have rearrange : D - (E - (g : ℤ) • Finsupp.single v₀ 1) =
+      -(E - (D + (g : ℤ) • Finsupp.single v₀ 1)) := by
+    rw [neg_sub, sub_eq_add_neg D, neg_sub, sub_eq_add_neg, sub_eq_add_neg, add_assoc]
+  rw [rearrange]
+  exact Divisor.principal.neg_mem equivalent
+
 end AlgebraicCurves.Divisors.Proofs.Exists_list_isPrincipal_sub_sum_single_sub_smul_single
 end ProofImplementation

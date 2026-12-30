@@ -44,9 +44,6 @@ theorem connectedPuncturedCover_integralClosure_etale_of_hasPuncturedPurity
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -62,8 +59,7 @@ theorem connectedPuncturedCover_integralClosure_etale_of_hasPuncturedPurity
     let : IsScalarTower R U.functionField W.left.functionField :=
       IsScalarTower.of_algebraMap_eq' rfl
     Algebra.Etale R (integralClosure R W.left.functionField) := by
-  intro U j sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4 sharedOwner5 sharedOwner6
-    sharedOwner7 sharedOwner8 sharedOwner9
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW algebraU_W algebraR_W tower
   let C := integralClosure R W.left.functionField
   let g : Spec (.of W.left.functionField) ⟶ Spec (.of R) :=
     connectedCoverGenericComposite W ≫ j
@@ -78,23 +74,14 @@ theorem connectedPuncturedCover_integralClosure_etale_of_hasPuncturedPurity
       (e.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R C))) := by
     rw [connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClosure_hom_fromSpec]
     exact hz
-  let : MorphismProperty.RespectsIso
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) := by
-    apply MorphismProperty.RespectsIso.mk
-    · intro _ _ _ _ f hf
-      let : IsFinite f := hf.toIsFinite
-      let : Etale f := hf.toEtale
-      exact ⟨⟩
-    · intro _ _ _ _ f hf
-      let : IsFinite f := hf.toIsFinite
-      let : Etale f := hf.toEtale
-      exact ⟨⟩
   have hSpec : IsFiniteEtale
-      (Spec.map (CommRingCat.ofHom (algebraMap R C))) :=
-    (MorphismProperty.cancel_left_of_respectsIso
-      (P := @IsFiniteEtale) e.hom _).mp hcomp
-  rw [IsFiniteEtale.SpecMap_iff] at hSpec
-  exact hSpec.toEtale
+      (Spec.map (CommRingCat.ofHom (algebraMap R C))) := by
+    have hinv : IsFiniteEtale e.inv := by constructor
+    simpa only [Iso.inv_hom_id_assoc] using
+      (MorphismProperty.comp_mem (@IsFiniteEtale : MorphismProperty Scheme.{u})
+        e.inv _ hinv hcomp)
+  have hRing : (algebraMap R C).FiniteEtale := IsFiniteEtale.SpecMap_iff.mp hSpec
+  exact (RingHom.finiteEtale_algebraMap_iff.mp hRing).1
 
 end AlgebraicGeometry.FiniteEtale
 

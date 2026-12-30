@@ -1,12 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.GaloisCohomology.ArtinSchreier.SemilinearDifferenceFiniteDimensional
+public import Mathlib.Algebra.CharP.Frobenius
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.ArtinSchreierSequence.FrobeniusSurjectivity
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverFiniteH0H1StructureSheaf
 
 /-!
@@ -99,8 +101,9 @@ theorem structureSheafFrobenius_sub_id_surjective :
       TwoChartCech.Cover.structureSheafFrobenius p (𝒱.cover c) v - v) := by
   have : Module.Finite K (𝒱.structureSheafSections c).H1 :=
     (𝒱.finite_H0_H1_structureSheaf c).2
-  exact ArtinSchreierTheory.semilinear_sub_id_surjective p
-    (TwoChartCech.Cover.structureSheafFrobenius p (𝒱.cover c))
+  let F := TwoChartCech.Cover.structureSheafFrobenius p (𝒱.cover c)
+  exact frobeniusSemilinear_sub_id_surjective K (Fact.out : p.Prime).pos
+    (𝒱.structureSheafSections c).H1 F.toAddMonoidHom (fun a v => map_smulₛₗ F a v)
 
 /-- An overlap section is an actual Artin–Schreier difference modulo the
 restrictions of two original chart sections. -/

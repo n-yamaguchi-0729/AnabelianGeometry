@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,8 +38,7 @@ private theorem fieldFiberExtensionIso_self
   apply Over.OverMorphism.ext
   rw [fieldFiberExtensionIso_point]
   have h : ξ K K = 𝟙 (Spec (.of K)) := by
-    rw [show algebraMap K K = RingHom.id K from Algebra.algebraMap_self]
-    exact Spec.map_id _
+    exact Spec.map_id (.of K)
   rw [h, Category.id_comp]
   rfl
 
@@ -98,19 +97,18 @@ theorem originalPrimePowerTateHom_coeff_of_conjugate
       TateModule.map p (AlgPoints.map σ.toAlgHom) (originalPrimePowerTateHom G hc p w).toAdd := by
   have hu : uZ ≫ pullback.fst b f = ξ K K := by
     have hK : ξ K K = 𝟙 (Spec (.of K)) := by
-      rw [show algebraMap K K = RingHom.id K from Algebra.algebraMap_self]
-      exact Spec.map_id _
+      exact Spec.map_id (.of K)
     rw [Category.assoc, pullbackSymmetry_hom_comp_fst]
-    exact ((G.baseChange b).one (𝟙 (Spec (CommRingCat.of K)))).2.trans hK.symm
+    exact ((G.baseChange b).one (𝟙 (Spec (CommRingCat.of K)))).property.trans hK.symm
   have hP : uK ≫ pullback.fst f b = b ≫ uF :=
     (baseChange_unit_point_fst G b (𝟙 _)).trans
       (congrArg (· ≫ uF) (Category.id_comp b))
   have ht : uZ ≫ r = b ≫ uF :=
     (Category.assoc _ _ _).trans ((congrArg (uK ≫ ·) (pullbackSymmetry_hom_comp_snd f b)).trans hP)
   have hU : (uZ ≫ r) ≫ f = ξ F K := by
-    rw [ht, Category.assoc, (G.one (𝟙 _)).2, Category.comp_id]
+    rw [ht, Category.assoc, (G.one (𝟙 _)).property, Category.comp_id]
   have hBase : (b ≫ uF) ≫ f = ξ F K := by
-    rw [Category.assoc, (G.one (𝟙 _)).2, Category.comp_id]
+    rw [Category.assoc, (G.one (𝟙 _)).property, Category.comp_id]
   let B := fiberIsoPushAlong r x uZ t
   let T := B ≪≫ eqToIso (congrArg fiber ht)
   let C := continuousConjAut T c
@@ -128,7 +126,7 @@ theorem originalPrimePowerTateHom_coeff_of_conjugate
     rw [arithmeticFundamentalGroupHom_eq_conjugate_coefficientProjection F K K f _ hBase,
       arithmeticFundamentalGroupHom_eq_conjugate_coefficientProjection F K K f _ hBase
         (fieldSourceAbsoluteGaloisHom F K uF σ), hL₂,
-      coefficientProjection_rationalMark F K f uF (G.one (𝟙 _)).2 hBase]
+      coefficientProjection_rationalMark F K f uF (G.one (𝟙 _)).property hBase]
   have hpush (d : π₁ᵉᵗ(x)) (v : π₁ᵉᵗ(uK))
       (hv : fundamentalGroupHom (symmJ).hom uK v = t.conjAut d) :
       continuousConjAut T (fundamentalGroupHom r x d) = unitGeomToBase G v := by
@@ -224,8 +222,7 @@ theorem originalPrimePowerTateHom_geometric_rep_conjugateLabel
     rw [← hp, Category.assoc]
     exact hbase
   have hF : ξ F F = 𝟙 (Spec (.of F)) := by
-    rw [show algebraMap F F = RingHom.id F from Algebra.algebraMap_self]
-    exact Spec.map_id _
+    exact Spec.map_id (.of F)
   have hbaseJ : aj ≫ f = (aj ≫ f) ≫ ξ F F := by rw [hF, Category.comp_id]
   have hcCoef : coefficientProjection F K Ω (aj ≫ f) z hbase c = σ := by
     have h := arithmeticFundamentalGroupHom_eq_conjugate_coefficientProjection F K Ω
@@ -246,7 +243,8 @@ theorem originalPrimePowerTateHom_geometric_rep_conjugateLabel
   have hback (v : π₁ᵉᵗ(uZ)) :
       fundamentalGroupHom (symmJ).hom uK (back v) = v := by
     have hPoint : uZ ≫ (symmJ).inv = uK := by
-      rw [Category.assoc, (symmJ).hom_inv_id, Category.comp_id]
+      rw [Category.assoc, (symmJ).hom_inv_id]
+      exact Category.comp_id _
     change ((pointedFundamentalGroupHom (symmJ).hom uK uZ rfl).comp
       (pointedFundamentalGroupHom (symmJ).inv uZ uK hPoint)) v = _
     rw [pointedFundamentalGroupHom_comp]

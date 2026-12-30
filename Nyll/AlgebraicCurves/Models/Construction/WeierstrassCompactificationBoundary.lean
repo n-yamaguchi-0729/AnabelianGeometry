@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,7 +25,7 @@ namespace WeierstrassCurve
 universe u
 
 variable {k : Type u} [Field k] (W : WeierstrassCurve k)
-  {C : Scheme.{u}} [IsIntegral C] (c : C ⟶ Spec (.of k))
+  {C : Scheme.{u}} [AlgebraicGeometry.IsIntegral C] (c : C ⟶ Spec (.of k))
   (j : W.affineScheme ⟶ C) (hj : j ≫ c = W.affineSchemeToBase)
 
 include hj
@@ -38,7 +38,7 @@ def affineOpenFunctionFieldEquiv :
   let R := CommRingCat.of W.toAffine.CoordinateRing
   let _ : IsDomain R := inferInstanceAs (IsDomain W.toAffine.CoordinateRing)
   let _ : Algebra R (Spec R).functionField := instAlgebraCarrierFunctionFieldSpec R
-  refine AlgEquiv.ofRingEquiv (f := W.affineSchemeFunctionFieldEquiv.toRingEquiv) fun a => ?_
+  refine AlgEquiv.ofCommutes (e := W.affineSchemeFunctionFieldEquiv.toRingEquiv) fun a => ?_
   change W.affineSchemeFunctionFieldEquiv (algebraMap k W.toAffine.FunctionField a) =
     baseToFunctionField (j ≫ c) a
   rw [hj]

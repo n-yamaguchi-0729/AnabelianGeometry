@@ -54,7 +54,7 @@ def normalizationResidueLocalizationAlgEquiv
   intro nativeQ actualNativeMax actualLocal actualQuotientAlgebra actualLocalizationAlgebra
   let e : ((integralClosure A L) ⧸ Q) ≃+* Q.ResidueField :=
     (IsLocalization.AtPrime.equivQuotMaximalIdeal Q (Localization.AtPrime Q)).toRingEquiv
-  refine { e with commutes' := ?_ }
+  refine AlgEquiv.ofCommutes e ?_
   intro x
   obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective (R := A) x
   change e (Ideal.Quotient.mk Q (algebraMap A (integralClosure A L) a)) =

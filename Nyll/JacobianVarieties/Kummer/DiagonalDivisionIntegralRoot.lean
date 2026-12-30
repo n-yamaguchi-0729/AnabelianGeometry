@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,8 +22,8 @@ public import Nyll.SchemeTheory.Divisors.ReducedIrreducibleComponentGeometry
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerComparison
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -78,8 +78,8 @@ theorem diagonalMiddleBundle_exists_integral_picard_division_root
           Nonempty
             ((Scheme.Modules.pullback
                 (baseChangeSnd f (⟨q, rfl⟩ : SchemeHomOver (q ≫ f) f))).obj
-                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).1.invModule ⊗
-                  (diagonalEdgeEffectiveCartierDivisor f p hp).1.module) ≅
+                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).val.invModule ⊗
+                  (diagonalEdgeEffectiveCartierDivisor f p hp).val.module) ≅
               ((Scheme.Modules.pullback (baseChangeSnd f z)).obj
                 (h.divisionRootFamily a n).L).tensorPow n) := by
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton f
@@ -100,11 +100,12 @@ theorem diagonalMiddleBundle_exists_integral_picard_division_root
   obtain ⟨u, _⟩ := q.surjective (genericPoint X)
   let Z : irreducibleComponents B :=
     ⟨irreducibleComponent u, irreducibleComponent_mem_irreducibleComponents u⟩
-  let BZ := B.reducedIrreducibleComponent Z.1 Z.2
-  let i : BZ ⟶ B := B.reducedIrreducibleComponentι Z.1 Z.2
-  have : IsFiniteEtale i :=
-    B.reducedIrreducibleComponentι_isFiniteEtale (smoothSchemeDomainStalks cB) Z.1 Z.2
-  have : IsFiniteEtale (i ≫ q) := IsFiniteEtale.mk
+  let BZ := B.reducedIrreducibleComponent Z.val Z.property
+  let i : BZ ⟶ B := B.reducedIrreducibleComponentι Z.val Z.property
+  have hi : IsFiniteEtale i :=
+    B.reducedIrreducibleComponentι_isFiniteEtale (smoothSchemeDomainStalks cB) Z.val Z.property
+  have : IsFiniteEtale (i ≫ q) := IsFiniteEtale.of_stacks
+    (AlgebraicGeometry.finiteEtale.comp_mem i q ⟨hi.toIsFinite, hi.toEtale⟩ ⟨hfinite, hetale⟩)
   have hsurjZ : Surjective (i ≫ q) := IsFiniteEtale.surjective (i ≫ q)
   refine ⟨BZ, i, inferInstance, inferInstance, ?_⟩
   intro qZ
@@ -131,8 +132,8 @@ theorem diagonalMiddleBundle_exists_integral_parameter_tensorPowRoot
           Nonempty
             ((Scheme.Modules.pullback
                 (baseChangeSnd f (⟨q, rfl⟩ : SchemeHomOver (q ≫ f) f))).obj
-                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).1.invModule ⊗
-                  (diagonalEdgeEffectiveCartierDivisor f p hp).1.module) ≅
+                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).val.invModule ⊗
+                  (diagonalEdgeEffectiveCartierDivisor f p hp).val.module) ≅
               L.tensorPow n) := by
   obtain ⟨D, h, _, _, _, B, i, hB, _, hfinite, hetale, hsurj, e⟩ :=
     diagonalMiddleBundle_exists_integral_picard_division_root f p hp n hn
@@ -160,8 +161,8 @@ theorem diagonalMiddleBundle_exists_integral_etale_tensorPowRoot
         ∃ L : U.Modules, Scheme.Modules.IsInvertible L ∧
           Nonempty
             ((Scheme.Modules.pullback q).obj
-                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).1.invModule ⊗
-                  (diagonalEdgeEffectiveCartierDivisor f p hp).1.module) ≅
+                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).val.invModule ⊗
+                  (diagonalEdgeEffectiveCartierDivisor f p hp).val.module) ≅
               L.tensorPow n) := by
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton f
   obtain ⟨B, q, hB, hfinite, hetale, hsurj, L, hL, e⟩ :=

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -94,25 +94,5 @@ instance finiteGaloisSectionContinuousCochainsFunctor_additive :
     (finiteGaloisSectionContinuousCochainsFunctor K).Additive := by
   dsimp only [finiteGaloisSectionContinuousCochainsFunctor]
   infer_instance
-
-/-- Actual sheaf epimorphisms give surjective maps in every degree of the
-homogeneous continuous geometric-section complex. -/
-theorem finiteGaloisSectionContinuousCochains_map_surjective
-    {F G : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}}
-    (η : F ⟶ G) [Epi η] (n : ℕ) :
-    Function.Surjective
-      (((finiteGaloisSectionContinuousCochainsFunctor K).map η).f n) := by
-  have : DiscreteTopology (finiteGaloisSectionColimitTopRep K G) := ⟨rfl⟩
-  have hη : Function.Surjective (finiteGaloisSectionColimitTopRepMap K η) :=
-    (AddCommGrpCat.epi_iff_surjective ((finiteGaloisSectionColimitFunctor K).map η)).mp
-      inferInstance
-  have hF : Continuous
-      (fun p : Gal(AlgebraicClosure K/K) × finiteGaloisSectionColimitTopRep K F =>
-        (finiteGaloisSectionColimitTopRep K F).ρ p.1 p.2) := by
-    let : TopologicalSpace (finiteGaloisSectionColimit K F) := ⊥
-    have : DiscreteTopology (finiteGaloisSectionColimit K F) := ⟨rfl⟩
-    exact finiteGaloisSectionColimitAction_continuous K F
-  exact TopRep.homogeneousCochains_map_surjective _ _ _
-    (finiteGaloisSectionColimitTopRepMap K η) hη hF n
 
 end EtaleCohomology

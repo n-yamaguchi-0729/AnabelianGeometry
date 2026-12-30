@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AbelianVarieties.Tate.FiniteTorsion
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SectionCompEqSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothSectionLifting
 
 /-! # Henselian lifting of a prescribed division point -/
 
@@ -31,27 +31,29 @@ theorem exists_division_section_of_prescribed_residue
     (x : SchemeHomOver (𝟙 (Spec (.of R))) f)
     (a : Spec (.of (IsLocalRing.ResidueField R)) ⟶ A)
     (ha : a ≫ G.schemeNsmul n =
-      Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) ≫ x.1) :
+      Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) ≫ x.val) :
     ∃ y : SchemeHomOver (𝟙 (Spec (.of R))) f,
-      y.1 ≫ G.schemeNsmul n = x.1 ∧
-        Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) ≫ y.1 = a := by
+      y.val ≫ G.schemeNsmul n = x.val ∧
+        Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) ≫ y.val = a := by
   let m := G.schemeNsmul n
   let : IsFiniteEtale m := G.isFiniteEtale_schemeNsmul_of_isUnit hc n hn
   let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-  let p := pullback.snd m x.1
+  let p := pullback.snd m x.val
   let t := pullback.lift a r ha
   have ht : t ≫ p = r := pullback.lift_snd _ _ _
-  have : Etale p := inferInstanceAs (Etale (pullback.snd m x.1))
-  obtain ⟨s, hs, ht'⟩ := exists_section_comp_eq_of_smooth_of_henselianLocalRing p t ht
-  let y := s ≫ pullback.fst m x.1
-  have hmul : y ≫ m = x.1 := by
-    change (s ≫ pullback.fst m x.1) ≫ m = x.1
+  have : Etale p := inferInstanceAs (Etale (pullback.snd m x.val))
+  obtain ⟨s, hs, ht'⟩ :=
+    Smooth.exists_comp_eq_id_and_specMap_comp_eq_of_henselianLocalRing p t ht
+  change r ≫ s = t at ht'
+  let y := s ≫ pullback.fst m x.val
+  have hmul : y ≫ m = x.val := by
+    change (s ≫ pullback.fst m x.val) ≫ m = x.val
     rw [Category.assoc, pullback.condition, ← Category.assoc, hs, Category.id_comp]
   have hy : y ≫ f = 𝟙 _ := by
     rw [← G.schemeNsmul_over n, ← Category.assoc, hmul]
-    exact x.2
+    exact x.property
   exact ⟨⟨y, hy⟩, hmul, by
-    change r ≫ s ≫ pullback.fst m x.1 = a
+    change r ≫ s ≫ pullback.fst m x.val = a
     rw [← Category.assoc, ht']
     exact pullback.lift_fst _ _ _⟩
 

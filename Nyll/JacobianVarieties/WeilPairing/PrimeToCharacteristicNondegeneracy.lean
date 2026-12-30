@@ -9,7 +9,7 @@ module
 public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingToHomInjectiveDivisibleCoprime
 public import Nyll.JacobianVarieties.Pic0.ZsmulEqFiniteDimensionalRatFunc
 public import Nyll.JacobianVarieties.Pic0.DivisorialWeilPairingDataAlgClosed
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldRatFuncAlgHomApplyXEq
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.RatFuncCoordinateFromAdjoin
 public import Nyll.JacobianVarieties.Pic0.TorsionBijectiveInjective
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 

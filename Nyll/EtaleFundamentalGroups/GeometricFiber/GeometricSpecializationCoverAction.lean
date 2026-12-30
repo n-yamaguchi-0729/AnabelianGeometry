@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,6 +37,7 @@ variable (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   (xs : Spec (.of Ωs) ⟶ Limits.pullback f s)
   (t : fiber (xη ≫ Limits.pullback.fst f η) ≅ fiber (xs ≫ Limits.pullback.fst f s))
 
+omit [IsNoetherianRing R] in
 /-- On an actual finite étale cover of the total space, the geometric
 fibre comparison intertwines the geometric specialization with monodromy. -/
 theorem properCompleteGeometricSpecialization_cover_smul (W : FiniteEtale X)

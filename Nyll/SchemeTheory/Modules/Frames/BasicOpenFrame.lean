@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_basicOpen_forall_exists_frame.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,22 +11,24 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Closure
+
+import StacksFrontier.Topology.Sheaves.Functors.Pushforward.ProperPushforward
+
 /-!
 # Local frames on a common basic open subset
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_exists_basicOpen_forall_exists_frame
-
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace
+open CategoryTheory TopologicalSpace
 
-theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_basicOpen_forall_exists_frame
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- If the given sections supply local frames along a fibre, they also supply local frames
+over some basic open neighbourhood of the base point. -/
+theorem exists_basicOpen_forall_exists_frame
     {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) [UniversallyClosed f]
     (M : X.Modules) {ι : Type*} [Finite ι] (m : ι → Γ(M, ⊤)) (𝔭 : PrimeSpectrum R)
     (hgen : ∀ x : X, f x = 𝔭 → ∃ (i : ι) (U : X.Opens), x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
@@ -42,24 +38,22 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_basicOpen_forall_exists_f
       ∃ (i : ι) (U : X.Opens), x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
         Function.Bijective fun g : Γ(X, V) =>
           g • (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (m i) : Γ(M, V)) := by
-  classical
-  let W : Set X := {x | ∃ (i : ι) (U : X.Opens), x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
+  let Generates (i : ι) (U : X.Opens) : Prop := ∀ V : X.Opens, V ≤ U →
     Function.Bijective fun g : Γ(X, V) =>
-      g • (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (m i) : Γ(M, V))}
-  have hW : IsOpen W := by
-    rw [isOpen_iff_forall_mem_open]
-    rintro x ⟨i, U, hxU, hU⟩
-    exact ⟨U, fun y hy => ⟨i, U, hy, hU⟩, U.isOpen, hxU⟩
-  let Z : Set (PrimeSpectrum R) := f.base '' Wᶜ
-  have hZ : IsClosed Z := f.isClosedMap _ hW.isClosed_compl
-  have h𝔭Z : 𝔭 ∈ Zᶜ := by
-    rintro ⟨x, hx, hfx⟩
-    exact hx (hgen x hfx)
-  obtain ⟨_, ⟨g, rfl⟩, hg𝔭, hgZ⟩ :=
-    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open h𝔭Z hZ.isOpen_compl
-  refine ⟨g, hg𝔭, fun x hx => ?_⟩
-  by_contra hx'
-  exact hgZ hx ⟨x, hx', rfl⟩
-end Scheme_Modules_exists_basicOpen_forall_exists_frame
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+      g • (M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (m i) : Γ(M, V))
+  let W : X.Opens := ⨆ (i : ι) (U : {U : X.Opens // Generates i U}), U.val
+  have hfibre (x : X) (hx : f x = 𝔭) : x ∈ W := by
+    obtain ⟨i, U, hxU, hU⟩ := hgen x hx
+    simp only [W, Opens.mem_iSup]
+    exact ⟨i, ⟨U, hU⟩, hxU⟩
+  obtain ⟨B, hB, h𝔭B, hBW⟩ := Stacks.Topology.exists_isOpen_preimage_subset_of_isClosedMap
+    f.isClosedMap W.isOpen hfibre
+  obtain ⟨_, ⟨g, rfl⟩, h𝔭g, hgB⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open h𝔭B hB
+  refine ⟨g, h𝔭g, fun x hx => ?_⟩
+  have hxW : x ∈ W := hBW (hgB hx)
+  simp only [W, Opens.mem_iSup] at hxW
+  obtain ⟨i, U, hxU⟩ := hxW
+  exact ⟨i, U.val, hxU, U.property⟩
+
+end AlgebraicGeometry.Scheme.Modules

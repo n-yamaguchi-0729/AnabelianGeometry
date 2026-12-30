@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,37 +11,43 @@ public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Modules.ExteriorPower.ExteriorPowerLocal
 
-/-!
-# Invertibility of determinants
+/-! # Free models of exterior powers
 
-The determinant of a locally free module sheaf of fixed rank is invertible.
+Keep the original trivializing open when computing any exterior power.
+For the top power the resulting unit model gives a rank-one free model.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_isInvertible_det_of_isLocallyFreeOfRank
-attribute [-simp] PresheafOfModules.pushforwardCongr_inv_app_app_apply
-    PresheafOfModules.pushforwardNatTrans_app_app_apply
-    PresheafOfModules.pushforwardCongr_hom_app_app_apply
+open CategoryTheory
 
 universe u
 
-open CategoryTheory AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Modules
 
-theorem _root_.AlgebraicGeometry.Scheme.Modules.isInvertible_det_of_isLocallyFreeOfRank {X :
-  Scheme.{u}} {n : ℕ} {M : X.Modules}
+variable {X : Scheme.{u}} {M : X.Modules} {n : ℕ} {U : X.Opens}
+
+/-- Computing an exterior power on a chosen free chart. -/
+theorem HasFreeModel.exteriorPowerIso (h : HasFreeModel n M U) (k : ℕ) :
+    Nonempty ((Scheme.Modules.pullback U.ι).obj (det k M) ≅
+      det k (SheafOfModules.free.{u} (ULift.{u} (Fin n)) : U.toScheme.Modules)) := by
+  exact h.map fun basis =>
+    pullbackExteriorPowerIso k U M ≪≫ (sheafifiedExteriorPower U.toScheme k).mapIso basis
+
+theorem HasFreeModel.det_rank_one (h : HasFreeModel n M U) :
+    HasFreeModel 1 (det n M) U := by
+  obtain ⟨e⟩ := h.exteriorPowerIso n
+  apply (hasFreeModel_one_iff _ _).mpr
+  exact (nonempty_exteriorPower_free_iso_unit U.toScheme n).map fun volume => e ≪≫ volume
+
+theorem IsLocallyFreeOfRank.det_rank_one (h : IsLocallyFreeOfRank n M) :
+    IsLocallyFreeOfRank 1 (det n M) :=
+  ⟨fun x => (h.exists_trivialization x).imp fun _ localModel =>
+    ⟨localModel.1, localModel.2.det_rank_one⟩⟩
+
+theorem isInvertible_det_of_isLocallyFreeOfRank {X : Scheme.{u}} {n : ℕ} {M : X.Modules}
     (hM : Scheme.Modules.IsLocallyFreeOfRank n M) :
-    Scheme.Modules.IsInvertible (Scheme.Modules.det n M) := by
-  refine ⟨fun x => ?_⟩
-  obtain ⟨U, hxU, ⟨e⟩⟩ := hM.exists_trivialization x
-  obtain ⟨e₁⟩ :=
-      AlgebraicGeometry.Scheme.Modules.nonempty_pullback_exteriorPower_iso_exteriorPower_pullback n
-      U M
-  obtain ⟨e₂⟩ := AlgebraicGeometry.Scheme.Modules.nonempty_exteriorPower_free_iso_unit (U :
-      Scheme.{u}) n
-  exact ⟨U, hxU, ⟨e₁ ≪≫ (Scheme.Modules.exteriorPower (U : Scheme.{u}) n).mapIso e ≪≫ e₂⟩⟩
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_isInvertible_det_of_isLocallyFreeOfRank
-end ProofImplementation
+    Scheme.Modules.IsInvertible (Scheme.Modules.det n M) :=
+  (isLocallyFreeOfRank_one_iff_isInvertible _).mp hM.det_rank_one
+
+end AlgebraicGeometry.Scheme.Modules

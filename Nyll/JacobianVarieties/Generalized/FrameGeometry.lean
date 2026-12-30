@@ -9,6 +9,7 @@ module
 public import Nyll.JacobianVarieties.Generalized.FrameRepresentability
 public import Nyll.SchemeTheory.Affine.WeilRestriction.ProjectiveUnitDimension
 public import Nyll.SchemeTheory.Affine.WeilRestriction.ProjectiveUnitGeometric
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! Geometry of the actual glued scalar-frame scheme over its parameter scheme. -/
 
@@ -97,6 +98,8 @@ theorem finiteScalarFrameRepresenter_geometricallyConnected :
     (P := (@GeometricallyConnected : MorphismProperty Scheme.{u}))
     (IsPullback.of_hasPullback (ScalarQuotientSchemePresheaf.representingObject b).hom t)
   rw [ScalarQuotientSchemePresheaf.representingObject_hom]
-  exact ProjectiveUnitOpen.geometricallyConnected_toBase b
+  have := ProjectiveUnitOpen.geometricallyIrreducible_toBase b
+  exact AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
+    (ProjectiveUnitOpen.toBase b)
 
 end AlgebraicGeometry.GeneralizedJacobian.ScalarFrames

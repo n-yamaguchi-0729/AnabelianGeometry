@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperSeparablyClosedExtension
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.IsomorphismTransport
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.SurjectiveBaseChangeDescent
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.PullbackCarrier

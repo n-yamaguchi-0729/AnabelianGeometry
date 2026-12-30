@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,9 +56,9 @@ is invertible, supplied by its actual fixed Cartier divisor. -/
 theorem constantBaseChangeFrobenius_componentFixedIdeal_isInvertible
     (Z : irreducibleComponents Y) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
     let component : Scheme :=
-      Scheme.reducedIrreducibleComponent Y Z.1 Z.2
+      Scheme.reducedIrreducibleComponent Y Z.val Z.property
     let inclusion : component ⟶ Y :=
-      Scheme.reducedIrreducibleComponentι Y Z.1 Z.2
+      Scheme.reducedIrreducibleComponentι Y Z.val Z.property
     let structureMap : component ⟶ Spec (CommRingCat.of K) := inclusion ≫ g
     let endomorphism : component ⟶ component :=
       constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
@@ -80,11 +80,11 @@ with its entire original graph-diagonal ideal. -/
 def constantBaseChangeFrobeniusComponentFixedCartierDivisor
     (Z : irreducibleComponents Y) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
     let component : Scheme :=
-      Scheme.reducedIrreducibleComponent Y Z.1 Z.2
+      Scheme.reducedIrreducibleComponent Y Z.val Z.property
     EffectiveCartierDivisor component := by
   intro component
   let inclusion : component ⟶ Y :=
-    Scheme.reducedIrreducibleComponentι Y Z.1 Z.2
+    Scheme.reducedIrreducibleComponentι Y Z.val Z.property
   let structureMap : component ⟶ Spec (CommRingCat.of K) := inclusion ≫ g
   let endomorphism : component ⟶ component :=
     constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
@@ -102,14 +102,14 @@ def constantBaseChangeFrobeniusComponentFixedCartierDivisor
 theorem constantBaseChangeFrobeniusComponentFixedCartierDivisor_ideal_eq_equalizer_ker
     (Z : irreducibleComponents Y) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
     let component : Scheme :=
-      Scheme.reducedIrreducibleComponent Y Z.1 Z.2
+      Scheme.reducedIrreducibleComponent Y Z.val Z.property
     let endomorphism : component ⟶ component :=
       constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
-    (constantBaseChangeFrobeniusComponentFixedCartierDivisor k K X m Z hZ).1 =
+    (constantBaseChangeFrobeniusComponentFixedCartierDivisor k K X m Z hZ).val =
       (equalizer.ι endomorphism (𝟙 component)).ker := by
   intro component endomorphism
   let structureMap : component ⟶ Spec (CommRingCat.of K) :=
-    Scheme.reducedIrreducibleComponentι Y Z.1 Z.2 ≫ g
+    Scheme.reducedIrreducibleComponentι Y Z.val Z.property ≫ g
   have : IsProper structureMap := reducedIrreducibleComponent_isProper g Z
   exact diagonalIdeal_comap_graphOver_eq_equalizer_ker structureMap endomorphism
     (constantBaseChangeFrobeniusFixedComponent_toBase k K X m Z hZ)
@@ -119,9 +119,9 @@ modulus the number of the same actual component fixed points as degree. -/
 theorem constantBaseChangeFrobenius_componentFixedCartierModulus_degree_pointCount
     (Z : irreducibleComponents Y) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
     let component : Scheme :=
-      Scheme.reducedIrreducibleComponent Y Z.1 Z.2
+      Scheme.reducedIrreducibleComponent Y Z.val Z.property
     let inclusion : component ⟶ Y :=
-      Scheme.reducedIrreducibleComponentι Y Z.1 Z.2
+      Scheme.reducedIrreducibleComponentι Y Z.val Z.property
     let structureMap : component ⟶ Spec (CommRingCat.of K) := inclusion ≫ g
     let endomorphism : component ⟶ component :=
       constantBaseChangeFrobeniusFixedComponent k K X m Z hZ

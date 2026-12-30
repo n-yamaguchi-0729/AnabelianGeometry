@@ -22,8 +22,6 @@ open NeronModelInfra GoodReductionJacobian
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- Lifting classes on the original proper fibres gives the cyclic lifting on
 both literal marked-open fibres, with no choice of a new boundary. -/
 theorem markedRelative_constantCohomologyPullback_cyclic_surjective_of_rootLabels

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -190,10 +190,10 @@ theorem splitNamedKummer_markedPrimaryCharacter_transport
   have hj₁ : DenseRange j₁ := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hj₂ : DenseRange j₂ := rationalConfigurationBaseChangeChart_denseRange k κ t
   have hf₁ : algebraMap (RatFunc κ) U₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M.ffEquiv.toRingHom :=
+      (j₁.denseFieldMap hj₁).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hf₂ : algebraMap (RatFunc κ) U₂.functionField =
-      (j₂.functionFieldMap hj₂).comp M.ffEquiv.toRingHom :=
+      (j₂.denseFieldMap hj₂).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ t
   let Γ₁ := rationalConfigurationGeometricGroup k κ s Ω₁
   let Γ₂ := rationalConfigurationGeometricGroup k κ t Ω₂
@@ -220,7 +220,7 @@ theorem splitNamedKummer_markedPrimaryCharacter_transport
   let f₂ := rationalConfigurationRetainedCharacterOnPrimary k κ t Ω₂ ell χ₂
   let qB₂ : B₂ →ₜ* AbelianProPQuotient ell Γ₂ :=
     ContinuousMonoidHom.quotientMk (proCResidualCore (FiniteGroupClass.pGroup ell) B₂)
-  let χB₂ := (f₂.comp (ContinuousMonoidHom.toContinuousMonoidHom L₂)).comp qB₂
+  let χB₂ := (f₂.comp (ContinuousMonoidHom.ofClass L₂)).comp qB₂
   have hn : IsUnit ((n : ℕ) : κ) := isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr n.ne_zero)
   let : NeZero (n : ℕ) := ⟨n.ne_zero⟩
   let A := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) κ))

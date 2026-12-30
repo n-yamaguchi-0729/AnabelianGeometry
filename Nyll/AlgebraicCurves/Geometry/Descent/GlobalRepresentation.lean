@@ -13,9 +13,8 @@ public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 /-!
 # A compatible global representation after effective descent
 
-The descended universal element is retained explicitly. Consequently its classifying
-equivalence agrees with the fixed local representation, a fact needed to compare
-group laws rather than merely isomorphism classes of representing objects.
+The sheaf condition identifies a global section with a matching local class.
+Composing with effective descent gives the classification and its local formula.
 -/
 
 @[expose] public section
@@ -49,37 +48,46 @@ variable {X' : Scheme.{u}} (x' : X' ⟶ S')
   (hG : ∀ T : Over S, Presieve.IsSheafFor G (Presieve.singleton (coverT s T)))
   (hc : eRel s x' f e he ≫ repAct s G x' hX' = (canonical s f).act ≫ e.hom)
 
-/-- The actual descent of the local universal presheaf element. -/
-def globalUniversal : G.obj (op (Over.mk f)) :=
-  (existsUnique_univX s G x' hX' f e he (hG (Over.mk f)) hc).choose
-
-theorem globalUniversal_spec :
-    G.map (cover s f).op (globalUniversal s G x' hX' f e he hG hc) =
-      univBC s G x' hX' f e he :=
-  (existsUnique_univX s G x' hX' f e he (hG (Over.mk f)) hc).choose_spec.1
+/-- Sheaf gluing identifies global sections with matching sections. -/
+def restrictEquiv (T : Over S)
+    (hs : Presieve.IsSheafFor G (Presieve.singleton (coverT s T))) :
+    G.obj (op T) ≃ {z : G.obj (op ((Over.map s).obj ((Over.pullback s).obj T))) //
+      Matching s G T z} := by
+  have valid (x : G.obj (op T)) : Matching s G T (G.map (coverT s T).op x) := by
+    intro W a b eq
+    have h := congrArg (fun k : W ⟶ T => G.map k.op x) eq
+    simpa only [op_comp, G.map_comp, types_comp_apply] using h
+  refine Equiv.ofBijective (fun x => ⟨_, valid x⟩) ⟨?_, ?_⟩
+  · exact fun _ _ eq => Presieve.isSeparatedFor_singleton.1 hs.isSeparatedFor
+      (congrArg Subtype.val eq)
+  · rintro ⟨z, matchZ⟩
+    obtain ⟨x, hx, _⟩ := (Presieve.isSheafFor_singleton.1 hs) z (fun a b h => matchZ a b h)
+    exact ⟨x, Subtype.ext hx⟩
 
 variable [∀ T : Over S, EffectiveEpi (pullback.fst T.hom s)]
 
-/-- The global representation whose universal element is the actual descended one. -/
+/-- Classification by matching sections followed by sheaf gluing. -/
 def globalRepresentation : G.RepresentableBy (Over.mk f) where
-  homEquiv {T} :=
-    Equiv.ofBijective (fun m => G.map m.op (globalUniversal s G x' hX' f e he hG hc))
-      ⟨fun _ _ h => map_ζ_injective s G x' hX' f e he
-          (globalUniversal s G x' hX' f e he hG hc)
-          (globalUniversal_spec s G x' hX' f e he hG hc) h,
-        fun z => map_ζ_surjective s G x' hX' f e he
-          (globalUniversal s G x' hX' f e he hG hc)
-          (globalUniversal_spec s G x' hX' f e he hG hc) hc (hG T).isSeparatedFor z⟩
-  homEquiv_comp g m := by
-    change G.map (g ≫ m).op _ = G.map g.op (G.map m.op _)
-    rw [op_comp, G.map_comp, types_comp_apply]
+  homEquiv {T} := (matchingEquiv s G x' hX' f e he hc).trans (restrictEquiv s G T (hG T)).symm
+  homEquiv_comp {T U} a m := by
+    have formula {V : Over S} (n : V ⟶ Over.mk f) :
+        G.map (coverT s V).op ((restrictEquiv s G V (hG V)).symm
+          (matchingEquiv s G x' hX' f e he hc n)) = localPoint s G x' hX' f e he n :=
+      congrArg Subtype.val ((restrictEquiv s G V (hG V)).apply_symm_apply _)
+    apply Presieve.isSeparatedFor_singleton.1 (hG _).isSeparatedFor
+    change G.map (coverT s _).op ((restrictEquiv s G _ (hG _)).symm
+      (matchingEquiv s G x' hX' f e he hc (a ≫ m))) =
+      G.map (coverT s _).op (G.map a.op ((restrictEquiv s G _ (hG _)).symm
+        (matchingEquiv s G x' hX' f e he hc m)))
+    rw [formula, ← Functor.map_comp_apply, ← op_comp, coverT_comp, op_comp, Functor.map_comp_apply,
+      formula, localPoint, Functor.map_comp, Functor.map_comp, op_comp, Functor.map_comp_apply]
+    rfl
 
 theorem globalRepresentation_localPoint {T : Over S} (m : T ⟶ Over.mk f) :
     G.map (coverT s T).op
         ((globalRepresentation s G x' hX' f e he hG hc).homEquiv m) =
       localPoint s G x' hX' f e he m :=
-  map_coverT_map_eq_homEquiv_bc s G x' hX' f e he
-    (globalUniversal s G x' hX' f e he hG hc)
-    (globalUniversal_spec s G x' hX' f e he hG hc) m
+  congrArg Subtype.val ((restrictEquiv s G T (hG T)).apply_symm_apply
+    (matchingEquiv s G x' hX' f e he hc m))
 
 end AlgebraicGeometry.DescentAction

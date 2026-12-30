@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.CompletionResidue
+public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.CompletionAdic
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVFResidue
 public import Nyll.SchemeTheory.LocalGeometry.HeightOne.Localization
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.LocalizationAtRootPrime
@@ -75,9 +75,9 @@ noncomputable def adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv
       (prime_adjoinRoot_root_of_prime hN hp)
     let V := Localization.AtPrime P
     let _ : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        R p hp
+      (localizationAtSpan_dvr_and_prime R p hp).1
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     let Vhat := standardDVFCompletionValuationSubring V K
     let _ : Algebra V Vhat :=
       standardDVFCompletionValuationSubringAlgebra V K
@@ -88,7 +88,7 @@ noncomputable def adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv
     let _ : Algebra V (Localization.AtPrime q) :=
       Localization.AtPrime.algebraOfLiesOver P q
     Vhat ⊗[V] Localization.AtPrime q ≃ₐ[Vhat] Rhat := by
-  intro P D q hP hq V hDvrV K Vhat algVVhat pV pHat Rhat hLiesOver algVW
+  intro P D q hP hq V hDvrV K algVK Vhat algVVhat pV pHat Rhat hLiesOver algVW
   let Rn := AdjoinRoot (X ^ N - C pV)
   let eLocal : Rn ≃ₐ[V] Localization.AtPrime q :=
     adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp
@@ -96,7 +96,7 @@ noncomputable def adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv
       (Vhat ⊗[V] Localization.AtPrime q) ≃ₐ[Vhat] (Vhat ⊗[V] Rn) :=
     Algebra.TensorProduct.congr
       (AlgEquiv.refl : Vhat ≃ₐ[Vhat] Vhat) eLocal.symm
-  exact eTensor.trans (standardDVRRootCompletionAlgEquiv V K N pV)
+  exact eTensor.trans (rootBaseChangeAlgEquiv V Vhat N pV)
 
 /-- The canonical algebra structure on the completed root ring, read from
 the actual selected local ring through completion base change. -/
@@ -113,9 +113,9 @@ noncomputable def adjoinRootLocalizationAtRootPrimeCompletionAlgebra
       (prime_adjoinRoot_root_of_prime hN hp)
     let V := Localization.AtPrime P
     let _ : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        R p hp
+      (localizationAtSpan_dvr_and_prime R p hp).1
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     let Vhat := standardDVFCompletionValuationSubring V K
     let _ : Algebra V Vhat :=
       standardDVFCompletionValuationSubringAlgebra V K
@@ -126,7 +126,7 @@ noncomputable def adjoinRootLocalizationAtRootPrimeCompletionAlgebra
     let _ : Algebra V (Localization.AtPrime q) :=
       Localization.AtPrime.algebraOfLiesOver P q
     Algebra (Localization.AtPrime q) Rhat := by
-  intro P D q hP hq V hDvrV K Vhat algVVhat pV pHat Rhat hLiesOver algVW
+  intro P D q hP hq V hDvrV K algVK Vhat algVVhat pV pHat Rhat hLiesOver algVW
   let T := Vhat ⊗[V] Localization.AtPrime q
   let e : T ≃ₐ[Vhat] Rhat := adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv hN hp
   exact
@@ -148,9 +148,9 @@ theorem adjoinRootLocalizationAtRootPrimeCompletion_faithfullyFlat
       (prime_adjoinRoot_root_of_prime hN hp)
     let V := Localization.AtPrime P
     let _ : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        R p hp
+      (localizationAtSpan_dvr_and_prime R p hp).1
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     let Vhat := standardDVFCompletionValuationSubring V K
     let _ : Algebra V Vhat :=
       standardDVFCompletionValuationSubringAlgebra V K
@@ -163,7 +163,7 @@ theorem adjoinRootLocalizationAtRootPrimeCompletion_faithfullyFlat
     let _ : Algebra (Localization.AtPrime q) Rhat :=
       adjoinRootLocalizationAtRootPrimeCompletionAlgebra hN hp
     Module.FaithfullyFlat (Localization.AtPrime q) Rhat := by
-  intro P D q hP hq V hDvrV K Vhat algVVhat pV pHat Rhat hLiesOver algVW algWRhat
+  intro P D q hP hq V hDvrV K algVK Vhat algVVhat pV pHat Rhat hLiesOver algVW algWRhat
   let T := Vhat ⊗[V] Localization.AtPrime q
   let T' := Localization.AtPrime q ⊗[V] Vhat
   let : Module.FaithfullyFlat V Vhat :=
@@ -172,9 +172,8 @@ theorem adjoinRootLocalizationAtRootPrimeCompletion_faithfullyFlat
   let : Algebra (Localization.AtPrime q) T :=
     Algebra.TensorProduct.rightAlgebra
   let eComm : T ≃ₐ[Localization.AtPrime q] T' :=
-    AlgEquiv.ofRingEquiv (R := Localization.AtPrime q)
-      (f := (Algebra.TensorProduct.comm V Vhat
-        (Localization.AtPrime q)).toRingEquiv)
+    AlgEquiv.ofCommutes
+      (Algebra.TensorProduct.comm V Vhat (Localization.AtPrime q)).toRingEquiv
       (fun _ ↦ rfl)
   let : Module.FaithfullyFlat (Localization.AtPrime q) T :=
     Module.FaithfullyFlat.of_linearEquiv
@@ -182,8 +181,7 @@ theorem adjoinRootLocalizationAtRootPrimeCompletion_faithfullyFlat
   let eCompletion :=
     adjoinRootLocalizationAtRootPrimeCompletionAlgEquiv hN hp
   let eRoot : T ≃ₐ[Localization.AtPrime q] Rhat :=
-    AlgEquiv.ofRingEquiv (R := Localization.AtPrime q)
-      (f := eCompletion.toRingEquiv) (fun _ ↦ rfl)
+    AlgEquiv.ofCommutes eCompletion.toRingEquiv (fun _ ↦ rfl)
   exact Module.FaithfullyFlat.of_linearEquiv
     (R := Localization.AtPrime q) (M := T) eRoot.symm.toLinearEquiv
 

@@ -1,18 +1,17 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_dual.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_exists_tensor_inverse.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.Tactic.Choose
+public import Nyll.SchemeTheory.Modules.Frames.FrameFromTrivialization
+public import Nyll.SchemeTheory.Modules.Frames.FrameLocality
+public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackIsoUnit
+public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnUniqueIhomEvalEq
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Frames.FrameBridge
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -29,454 +28,49 @@ public import Nyll.SchemeTheory.Modules.Tensor.PresheafPullbackMonoidal
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 
-/-!
-# Duals of invertible sheaves of modules
+/-! # Evaluation against the dual of a line bundle
 
-Compatible local generators identify evaluation against the natural-family dual with the
-structure sheaf. We compare this model with the categorical dual and prove its invertibility.
+On a frame neighbourhood choose the unique local functional sending the
+frame to one. These are frames of the categorical dual and evaluation
+takes the corresponding tensor frames to the unit section.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsInvertible_dual
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory.Limits
+open CategoryTheory MonoidalCategory TopologicalSpace
 
-namespace PresheafOfModules
-open _root_.PresheafOfModules
-open _root_.PresheafOfModules
+namespace AlgebraicGeometry.Scheme.Modules
 
-namespace InvertibleDual
+theorem IsInvertible.dual {X : Scheme.{u}} {L : X.Modules} (hL : IsInvertible L) :
+    IsInvertible (Modules.tensorDual L) ∧ Nonempty (L ⊗ Modules.tensorDual L ≅ 𝟙_ X.Modules) := by
+  choose U p hx hp using hL.exists_isFrameOn
+  have pair (x : X) : ∃ d : Γ(Modules.tensorDual L, U x),
+      ihomEval L (𝟙_ X.Modules) (U x) (p x) d = unitSection (U x) :=
+    ((hp x).existsUnique_ihomEval_eq (unitSection (U x))).exists
+  choose d hd using pair
+  have basis (x : X) : IsFrameOn (d x) (U x) := by
+    apply IsFrameOn.ihom_of_eval (Q := 𝟙_ X.Modules) (θ := d x) (hp x)
+    rw [hd x]
+    exact isFrameOn_unitSection _
+  constructor
+  · exact ⟨fun x => ⟨U x, hx x, (basis x).nonempty_pullback_iso_unit (U x) le_rfl le_rfl⟩⟩
+  · have cover : ⨆ x : X, U x = ⊤ :=
+      top_unique fun x _ => Opens.mem_iSup.mpr ⟨x, hx x⟩
+    let ev : L ⊗ Modules.tensorDual L ⟶ 𝟙_ X.Modules := (ihom.ev L).app (𝟙_ X.Modules)
+    have hev : IsIso ev := isIso_of_isFrameOn_of_iSup_eq_top ev U cover
+      (fun x => tensorSections (p x) (d x)) (fun x => unitSection (U x))
+      (fun x => (hp x).tensorSections (basis x)) (fun _ => isFrameOn_unitSection _)
+      (fun x => (ihom_ev_app_tensorSections (N := 𝟙_ X.Modules) (U x) (p x) (d x)).trans (hd x))
+    exact ⟨asIso ev⟩
 
-open _root_.Opposite
-open _root_.PresheafOfModules.InternalHom
-open _root_.TensorProduct
-
-variable {C : Type u} [Category.{u} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}}
-  (F : PresheafOfModules.{u} (R ⋙ forget₂ CommRingCat RingCat))
-
-/-- The natural-family dual of a module presheaf. -/
-noncomputable abbrev dual : PresheafOfModules.{u} (R ⋙ forget₂ CommRingCat RingCat) :=
-  ihomObj F (𝟙_ _)
-
-/-- Evaluates a module presheaf tensor its natural-family dual by uncurrying the identity. -/
-noncomputable abbrev ev : F ⊗ dual F ⟶ 𝟙_ _ := uncurry' F (𝟙 (dual F))
-
-/-- A compatible generator with unique scalar coordinates on all objects below a fixed object. -/
-abbrev TrivializationBelow (X₀ : Cᵒᵖ) :=
-  _root_.PresheafOfModules.FrameBridge.TrivializationBelow F X₀
-
-namespace TrivializationBelow
-
-export _root_.PresheafOfModules.FrameBridge.TrivializationBelow (mk gen compat bij)
-
-end TrivializationBelow
-
-variable {F} {X₀ : Cᵒᵖ} (D : TrivializationBelow F X₀)
-
-namespace TrivializationBelow
-
-/-- Restricts the compatible generator and its scalar coordinates to a smaller region. -/
-noncomputable def restrictTo {Y : Cᵒᵖ} (f : X₀ ⟶ Y) : TrivializationBelow F Y where
-  gen g := TrivializationBelow.gen D (f ≫ g)
-  compat g g' := by rw [TrivializationBelow.compat D, Category.assoc]
-  bij g := TrivializationBelow.bij D (f ≫ g)
-
-/-- The linear equivalence sending a scalar to its multiple of the chosen generator. -/
-noncomputable def triv {Y : Cᵒᵖ} (f : X₀ ⟶ Y) : R.obj Y ≃ₗ[R.obj Y] F.obj Y :=
-  LinearEquiv.ofBijective
-    (LinearMap.toSpanSingleton (R.obj Y) (F.obj Y) (TrivializationBelow.gen D f))
-    (TrivializationBelow.bij D f)
-
-/-- The scalar coordinate of a section with respect to the chosen generator. -/
-noncomputable def coord {Y : Cᵒᵖ} (f : X₀ ⟶ Y) : F.obj Y →ₗ[R.obj Y] R.obj Y := (D.triv f).symm
-
-lemma coord_smul_gen {Y : Cᵒᵖ} (f : X₀ ⟶ Y) (x : F.obj Y) :
-    D.coord f x • TrivializationBelow.gen D f = x :=
-  (D.triv f).apply_symm_apply x
-
-lemma coord_gen_smul {Y : Cᵒᵖ} (f : X₀ ⟶ Y) (a : R.obj Y) :
-    D.coord f (a • TrivializationBelow.gen D f) = a :=
-  (D.triv f).symm_apply_apply a
-
-@[scoped simp] lemma coord_gen {Y : Cᵒᵖ} (f : X₀ ⟶ Y) :
-    D.coord f (TrivializationBelow.gen D f) = 1 := by
-  simpa using D.coord_gen_smul f 1
-
-lemma coord_map {Y Z : Cᵒᵖ} (f : X₀ ⟶ Y) (g : Y ⟶ Z) (x : F.obj Y) :
-    D.coord (f ≫ g) (F.map g x) = R.map g (D.coord f x) := by
-  conv_lhs => rw [← D.coord_smul_gen f x]
-  rw [PresheafOfModules.map_smul, TrivializationBelow.compat D]
-  exact D.coord_gen_smul (f ≫ g) _
-
-/-- The natural linear family extracting scalar coordinates from sections. -/
-noncomputable def dualGen : (dual F).obj X₀ :=
-  ⟨fun Y f => D.coord f, fun Y Z f g x => by
-    change R.map g (D.coord f x) = D.coord (f ≫ g) (F.map g x)
-    rw [D.coord_map]⟩
-
-@[scoped simp] lemma dualGen_app {Y : Cᵒᵖ} (f : X₀ ⟶ Y) (x : F.obj Y) :
-    (D.dualGen).1 f x = D.coord f x := rfl
-
-lemma eq_smul_dualGen (φ : (dual F).obj X₀) :
-    φ = (show R.obj X₀ from φ.1 (𝟙 X₀) (TrivializationBelow.gen D (𝟙 X₀))) • D.dualGen := by
-  apply naturalFamilies_ext
-  intro Y f x
-  erw [InternalHom.smul_app, dualGen_app]
-  conv_lhs => rw [← D.coord_smul_gen f x, LinearMap.map_smul]
-  have h := InternalHom.naturality φ (𝟙 X₀) f (TrivializationBelow.gen D (𝟙 X₀))
-  rw [TrivializationBelow.compat D, Category.id_comp] at h
-  rw [← h]
-  change D.coord f x * R.map f (φ.1 (𝟙 X₀) (TrivializationBelow.gen D (𝟙 X₀))) =
-    R.map f (φ.1 (𝟙 X₀) (TrivializationBelow.gen D (𝟙 X₀))) * D.coord f x
-  exact mul_comm _ _
-
-/-- Sends a scalar to the corresponding multiple of the generator tensor its dual
-coordinate family. -/
-noncomputable def evInv : R.obj X₀ →ₗ[R.obj X₀] (F.obj X₀ ⊗[R.obj X₀] (dual F).obj X₀) :=
-  LinearMap.toSpanSingleton _ _ (TrivializationBelow.gen D (𝟙 X₀) ⊗ₜ D.dualGen)
-
-omit D in
-lemma ev_app_tmul (x : F.obj X₀) (φ : (dual F).obj X₀) :
-    DFunLike.coe (α := (F.obj X₀ ⊗[R.obj X₀] (dual F).obj X₀ :))
-      (β := fun _ => (𝟙_ (PresheafOfModules.{u}
-      (R ⋙ forget₂ CommRingCat RingCat))).obj X₀)
-      ((ev F).app X₀).hom (x ⊗ₜ[R.obj X₀] φ) = φ.1 (𝟙 X₀) x :=
-  uncurry'_app_tmul F (𝟙 (dual F)) x φ
-
-lemma ev_evInv (a : R.obj X₀) :
-    DFunLike.coe (α := (F.obj X₀ ⊗[R.obj X₀] (dual F).obj X₀ :))
-      (β := fun _ => (𝟙_ (PresheafOfModules.{u}
-      (R ⋙ forget₂ CommRingCat RingCat))).obj X₀)
-      ((ev F).app X₀).hom (D.evInv a) = a := by
-  change (show (F.obj X₀ ⊗[R.obj X₀] (dual F).obj X₀) →ₗ[R.obj X₀] R.obj X₀ from
-      ((ev F).app X₀).hom) (a • (TrivializationBelow.gen D (𝟙 X₀) ⊗ₜ[R.obj X₀] D.dualGen)) = a
-  rw [LinearMap.map_smul]
-  erw [ev_app_tmul]
-  rw [dualGen_app, coord_gen, smul_eq_mul, mul_one]
-
-lemma evInv_ev (z : (F.obj X₀ ⊗[R.obj X₀] (dual F).obj X₀)) :
-    D.evInv (DFunLike.coe (α := (F.obj X₀ ⊗[R.obj X₀] (dual F).obj X₀ :)) (β := fun _ =>
-      (𝟙_ (PresheafOfModules.{u} (R ⋙ forget₂ CommRingCat RingCat))).obj X₀)
-        ((ev F).app X₀).hom z) = z := by
-  let evMap : (F.obj X₀ ⊗[R.obj X₀] (dual F).obj X₀) →ₗ[R.obj X₀] R.obj X₀ :=
-    ((ev F).app X₀).hom
-  change D.evInv (evMap z) = z
-  induction z using TensorProduct.inductionOn with
-  | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
-  | tmul x φ =>
-    erw [ev_app_tmul]
-    set d : R.obj X₀ := φ.1 (𝟙 X₀) (TrivializationBelow.gen D (𝟙 X₀)) with hd
-    have hx : x = D.coord (𝟙 X₀) x • TrivializationBelow.gen D (𝟙 X₀) := (D.coord_smul_gen _ x).symm
-    have hφ : φ = d • D.dualGen := D.eq_smul_dualGen φ
-    have h1 : φ.1 (𝟙 X₀) x = D.coord (𝟙 X₀) x * d := by
-      conv_lhs => rw [hx]
-      rw [LinearMap.map_smul]
-      exact smul_eq_mul (D.coord (𝟙 X₀) x) d
-    rw [h1]
-    conv_rhs => rw [hx, hφ, TensorProduct.smul_tmul_smul]
-    rfl
-
-theorem ev_app_bijective (D : TrivializationBelow F X₀) : Function.Bijective ((ev F).app X₀) :=
-  Function.bijective_iff_has_inverse.2 ⟨D.evInv, D.evInv_ev, D.ev_evInv⟩
-
-end TrivializationBelow
-
-variable (F) in
-theorem W_ev {J : GrothendieckTopology C} [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    (hloc : ∀ (U : C), ∃ (S : Sieve U), S ∈ J U ∧
-      ∀ ⦃V : C⦄ (f : V ⟶ U), S f → Nonempty (TrivializationBelow F (op V))) :
-    J.W ((toPresheaf _).map (ev F)) := by
-  have hsurj : Presheaf.IsLocallySurjective J ((toPresheaf _).map (ev F)) := by
-    constructor
-    intro U s
-    obtain ⟨S, hS, hS'⟩ := hloc U
-    refine J.superset_covering ?_ hS
-    intro V i hi
-    obtain ⟨D⟩ := hS' i hi
-    obtain ⟨t, ht⟩ := D.ev_app_bijective.2 (((𝟙_ (PresheafOfModules.{u}
-      (R ⋙ forget₂ CommRingCat RingCat))).presheaf.map i.op) s)
-    exact ⟨t, ht⟩
-  have hinj : Presheaf.IsLocallyInjective J ((toPresheaf _).map (ev F)) := by
-    constructor
-    intro U x y h
-    obtain ⟨S, hS, hS'⟩ := hloc U.unop
-    refine J.superset_covering ?_ hS
-    intro V i hi
-    obtain ⟨D⟩ := hS' i hi
-    have nx := ConcreteCategory.congr_hom (((toPresheaf _).map (ev F)).naturality i.op) x
-    have ny := ConcreteCategory.congr_hom (((toPresheaf _).map (ev F)).naturality i.op) y
-    simp only [ConcreteCategory.comp_apply] at nx ny
-    change (F ⊗ dual F).presheaf.map i.op x = (F ⊗ dual F).presheaf.map i.op y
-    apply D.ev_app_bijective.1
-    change ((toPresheaf _).map (ev F)).app _ ((F ⊗ dual F).presheaf.map i.op x) =
-      ((toPresheaf _).map (ev F)).app _ ((F ⊗ dual F).presheaf.map i.op y)
-    erw [nx, ny, h]
-  exact J.W_of_isLocallyBijective _
-
-end InvertibleDual
-
-end PresheafOfModules
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-open TopologicalSpace Opposite
-open PresheafOfModules.InvertibleDual
-
-variable {X : Scheme.{u}}
-
-/-- The sheaf of natural linear families from a module to the structure sheaf. -/
-noncomputable def dualSheaf (L : X.Modules) : X.Modules where
-  val := PresheafOfModules.InvertibleDual.dual L.val
-  isSheaf := PresheafOfModules.isSheaf_ihomObj L.val _ (SheafOfModules.unit X.ringCatSheaf).isSheaf
-
-open _root_.AlgebraicGeometry.Scheme.Modules.FrameBridge
-  (restrictFunctor'IsoPullback trivializationBelow)
-
-/-- The sieve of open subsets on which the module admits a compatible generator. -/
-def trivSieve (L : X.Modules) (V : X.Opens) : Sieve V where
-  arrows W _ := Nonempty (TrivializationBelow L.val (op W))
-  downward_closed {W W'} f hf g := by
-    obtain ⟨D⟩ := hf
-    exact ⟨D.restrictTo g.op⟩
-
-lemma trivSieve_mem (L : X.Modules) (hL : Scheme.Modules.IsInvertible L) (V : X.Opens) :
-    trivSieve L V ∈ Opens.grothendieckTopology X V := by
-  intro x hx
-  obtain ⟨U, hxU, ⟨eU⟩⟩ := hL.1 x
-  refine ⟨V ⊓ U, homOfLE inf_le_left, ?_, ⟨hx, hxU⟩⟩
-  let e' : (Modules.pullback (V ⊓ U).ι).obj L ≅ SheafOfModules.unit ((V ⊓ U : X.Opens) :
-      Scheme.{u}).ringCatSheaf := _root_.AlgebraicGeometry.Scheme.Modules.trivializationOfLE
-        inf_le_right L eU
-  exact ⟨trivializationBelow L ((restrictFunctor'IsoPullback (V ⊓ U)).app L ≪≫ e')⟩
-
-scoped instance isIso_sheafify_map_ev (L : X.Modules) [Fact (Scheme.Modules.IsInvertible L)] :
-    IsIso ((Modules.sheafify X).map (ev (R := X.sheaf.obj) L.val)) := by
-  have hW : (Opens.grothendieckTopology X).W ((PresheafOfModules.toPresheaf _).map
-      (ev (R := X.sheaf.obj) L.val)) :=
-    W_ev (R := X.sheaf.obj) L.val (fun V => ⟨trivSieve L V, trivSieve_mem L Fact.out V,
-      fun W i hi => hi⟩)
-  have h : ((MorphismProperty.isomorphisms _).inverseImage
-      (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)))
-      (ev (R := X.sheaf.obj) L.val) := by
-    rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms
-      (J := Opens.grothendieckTopology X) (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)]
-    exact hW
-  exact h
-
-/-- Identifies an invertible module tensor its natural-family dual sheaf with the unit module. -/
-noncomputable def tensorDualSheafIso (L : X.Modules) [Fact (Scheme.Modules.IsInvertible L)] :
-    L ⊗ dualSheaf L ≅ 𝟙_ X.Modules :=
-  let e : (Modules.sheafify X).obj (L.val ⊗ dual L.val) ≅
-      (Modules.sheafify X).obj (𝟙_ _) :=
-    let f : (Modules.sheafify X).obj (L.val ⊗ dual (R := X.sheaf.obj) L.val) ⟶
-        (Modules.sheafify X).obj (𝟙_ _) :=
-      (Modules.sheafify X).map (ev (R := X.sheaf.obj) L.val)
-    haveI : IsIso f := isIso_sheafify_map_ev L
-    asIso f
-  (Scheme.Modules.tensorIsoSheafify L (dualSheaf L)).symm ≪≫
-    e ≪≫
-    SheafOfModules.sheafifyUnitIso X.sheaf.obj X.ringCatSheaf.property
-
-theorem isInvertible_dualSheaf (L : X.Modules) [Fact (Scheme.Modules.IsInvertible L)] :
-    Scheme.Modules.IsInvertible (dualSheaf L) := by
-  refine ⟨fun x => ?_⟩
-  obtain ⟨U, hxU, ⟨eU⟩⟩ := (Fact.out : Scheme.Modules.IsInvertible L).1 x
-  refine ⟨U, hxU, ⟨?_⟩⟩
-  exact (λ_ _).symm ≪≫ (eU.symm ⊗ᵢ Iso.refl _) ≪≫
-    Functor.Monoidal.μIso (Modules.pullback U.ι) L (dualSheaf L) ≪≫
-    (Modules.pullback U.ι).mapIso (tensorDualSheafIso L) ≪≫
-    pullbackTensorUnitObjIso U.ι
+/-- The dual supplies a tensor inverse in the class of line bundles. -/
+theorem IsInvertible.exists_tensor_inverse {X : Scheme.{u}} {L : X.Modules} (hL : IsInvertible L) :
+    ∃ M : X.Modules, IsInvertible M ∧ Nonempty (L ⊗ M ≅ 𝟙_ X.Modules) :=
+  ⟨Modules.tensorDual L, hL.dual⟩
 
 end AlgebraicGeometry.Scheme.Modules
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-open TopologicalSpace Opposite
-open PresheafOfModules.InvertibleDual
-
-variable {X : Scheme.{u}}
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-
-/-- The natural-family dual formed from the canonical presheaf view of a module. -/
-noncomputable def dualModel (L : X.Modules) : X.Modules where
-  val := PresheafOfModules.InvertibleDual.dual (R := X.sheaf.obj) ((toPMod X).obj L)
-  isSheaf := PresheafOfModules.isSheaf_ihomObj _ _ (SheafOfModules.unit X.ringCatSheaf).isSheaf
-
-/-- Restriction of scalars along the identity preserves the original presheaf. -/
-noncomputable def identityRestrictionIso
-    {C : Type u} [Category.{u} C] (R : Cᵒᵖ ⥤ RingCat.{u})
-    (M : _root_.PresheafOfModules.{u} R) :
-    (_root_.PresheafOfModules.restrictScalars (𝟙 R)).obj M ≅ M := by
-  let app (U : Cᵒᵖ) :
-      ((_root_.PresheafOfModules.restrictScalars (𝟙 R)).obj M).obj U ≅ M.obj U :=
-    ModuleCat.restrictScalarsId'App (((𝟙 R : R ⟶ R).app U).hom)
-      (show ((𝟙 R : R ⟶ R).app U).hom = RingHom.id (R.obj U) from RingCat.hom_id)
-      (M.obj U)
-  have happ (U : Cᵒᵖ) (x : M.obj U) : (app U).hom x = x :=
-    ModuleCat.restrictScalarsId'App_hom_apply (((𝟙 R : R ⟶ R).app U).hom)
-      (show ((𝟙 R : R ⟶ R).app U).hom = RingHom.id (R.obj U) from RingCat.hom_id)
-      (M.obj U) x
-  refine _root_.PresheafOfModules.isoMk
-    (M₁ := (_root_.PresheafOfModules.restrictScalars (𝟙 R)).obj M)
-    (M₂ := M) app ?_
-  intro U V g
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro x
-  change (app V).hom (M.map g x) = M.map g ((app U).hom x)
-  exact (happ V (M.map g x)).trans
-    (congrArg (fun y : M.obj U => M.map g y) (happ U x).symm)
-
-/-- Identifies the categorical dual with the sheafification of its natural-family model. -/
-noncomputable def dualIsoSheafifyModel (L : X.Modules) :
-    Scheme.Modules.dual L ≅ (Modules.sheafify X).obj ((toPMod X).obj (dualModel L)) := by
-  let R : (X.Opens)ᵒᵖ ⥤ RingCat.{u} := X.ringCatSheaf.obj
-  let F : X.PresheafOfModules := (toPMod X).obj L
-  let H : X.PresheafOfModules ⥤ X.PresheafOfModules :=
-    _root_.PresheafOfModules.ihomFunctor (R := X.sheaf.obj) F
-  let eUnit : (toPMod X).obj (𝟙_ X.Modules) ≅ (𝟙_ X.PresheafOfModules) :=
-    (toPMod X).mapIso (eqToIso (Scheme.Modules.tensorUnit_eq (X := X))) ≪≫
-      identityRestrictionIso R (SheafOfModules.unit X.ringCatSheaf).val
-  let eFamily : H.obj ((toPMod X).obj (𝟙_ X.Modules)) ≅ (dualModel L).val :=
-    H.mapIso eUnit
-  let eRestrict : (dualModel L).val ≅ (toPMod X).obj (dualModel L) :=
-    (identityRestrictionIso R (dualModel L).val).symm
-  change (Modules.sheafify X).obj (H.obj ((toPMod X).obj (𝟙_ X.Modules))) ≅
-    (Modules.sheafify X).obj ((toPMod X).obj (dualModel L))
-  exact (Modules.sheafify X).mapIso (eFamily ≪≫ eRestrict)
-
-/-- Identifies the categorical dual with its natural-family dual sheaf via the
-sheafification counit. -/
-noncomputable def dualIsoModel (L : X.Modules) : Scheme.Modules.dual L ≅ dualModel L :=
-  dualIsoSheafifyModel L ≪≫
-    SheafOfModules.sheafifyCounitIso X.sheaf.obj X.ringCatSheaf.property (dualModel L)
-
-end AlgebraicGeometry.Scheme.Modules
-
-namespace PresheafOfModules.InvertibleDual.TrivializationBelow
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-
-variable {X : _root_.AlgebraicGeometry.Scheme.{u}}
-
-/-- Views a compatible generator in the canonical presheaf presentation of a module sheaf. -/
-noncomputable def toPMod
-    {L : X.Modules} {X₀ : (X.Opens)ᵒᵖ} (D : TrivializationBelow (R := X.sheaf.obj) L.val X₀) :
-    TrivializationBelow (R := X.sheaf.obj) ((toPMod X).obj L) X₀ where
-  gen f := TrivializationBelow.gen D f
-  compat f g := TrivializationBelow.compat D f g
-  bij f := TrivializationBelow.bij D f
-
-end PresheafOfModules.InvertibleDual.TrivializationBelow
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-open TopologicalSpace Opposite
-open PresheafOfModules.InvertibleDual
-
-variable {X : Scheme.{u}}
-
-scoped instance isIso_sheafify_map_ev_model (L : X.Modules) [Fact (Scheme.Modules.IsInvertible L)] :
-    IsIso ((Modules.sheafify X).map (ev (R := X.sheaf.obj) ((toPMod X).obj L))) := by
-  have hW : (Opens.grothendieckTopology X).W ((PresheafOfModules.toPresheaf _).map
-      (ev (R := X.sheaf.obj) ((toPMod X).obj L))) :=
-    W_ev (R := X.sheaf.obj) ((toPMod X).obj L) (fun V => ⟨trivSieve L V,
-      trivSieve_mem L Fact.out V, fun W i hi => by obtain ⟨D⟩ := hi; exact ⟨D.toPMod⟩⟩)
-  have h : ((MorphismProperty.isomorphisms _).inverseImage
-      (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)))
-      (ev (R := X.sheaf.obj) ((toPMod X).obj L)) := by
-    rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms
-      (J := Opens.grothendieckTopology X) (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)]
-    exact hW
-  exact h
-
-/-- Trivializes an invertible module tensor its natural-family dual model using evaluation. -/
-noncomputable def tensorDualModelIso (L : X.Modules) [Fact (Scheme.Modules.IsInvertible L)] :
-    L ⊗ dualModel L ≅ 𝟙_ X.Modules :=
-  let e : (Modules.sheafify X).obj (((toPMod X).obj L) ⊗ dual ((toPMod X).obj L)) ≅
-      (Modules.sheafify X).obj (𝟙_ _) :=
-    let f : (Modules.sheafify X).obj
-        (((toPMod X).obj L) ⊗ dual (R := X.sheaf.obj) ((toPMod X).obj L)) ⟶
-        (Modules.sheafify X).obj (𝟙_ _) :=
-      (Modules.sheafify X).map (ev (R := X.sheaf.obj) ((toPMod X).obj L))
-    haveI : IsIso f := isIso_sheafify_map_ev_model L
-    asIso f
-  (Scheme.Modules.tensorIsoSheafify L (dualModel L)).symm ≪≫
-    e ≪≫
-    SheafOfModules.sheafifyUnitIso X.sheaf.obj X.ringCatSheaf.property
-
-/-- Trivializes an invertible module tensor its categorical dual through the
-natural-family model. -/
-noncomputable def tensorDualIso (L : X.Modules) [Fact (Scheme.Modules.IsInvertible L)] :
-    L ⊗ Scheme.Modules.dual L ≅ 𝟙_ X.Modules :=
-  (Iso.refl L ⊗ᵢ dualIsoModel L) ≪≫ tensorDualModelIso L
-
-theorem isInvertible_dual (L : X.Modules) [Fact (Scheme.Modules.IsInvertible L)] :
-    Scheme.Modules.IsInvertible (Scheme.Modules.dual L) := by
-  refine ⟨fun x => ?_⟩
-  obtain ⟨U, hxU, ⟨eU⟩⟩ := (Fact.out : Scheme.Modules.IsInvertible L).1 x
-  refine ⟨U, hxU, ⟨?_⟩⟩
-  exact (λ_ _).symm ≪≫ (eU.symm ⊗ᵢ Iso.refl _) ≪≫
-    Functor.Monoidal.μIso (Modules.pullback U.ι) L (Scheme.Modules.dual L) ≪≫
-    (Modules.pullback U.ι).mapIso (tensorDualIso L) ≪≫
-    pullbackTensorUnitObjIso U.ι
-
-end AlgebraicGeometry.Scheme.Modules
-
-open _root_.AlgebraicGeometry AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Modules
-  AlgebraicGeometry.Scheme.Modules in
-theorem _root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.dual
-    {X : AlgebraicGeometry.Scheme.{u}} {L : X.Modules}
-    (hL : AlgebraicGeometry.Scheme.Modules.IsInvertible L) :
-    AlgebraicGeometry.Scheme.Modules.IsInvertible (AlgebraicGeometry.Scheme.Modules.dual L) ∧
-      Nonempty (L ⊗ AlgebraicGeometry.Scheme.Modules.dual L ≅ 𝟙_ X.Modules) :=
-  haveI : Fact (Scheme.Modules.IsInvertible L) := ⟨hL⟩
-  ⟨isInvertible_dual L, ⟨tensorDualIso L⟩⟩
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsInvertible_dual
-end ProofImplementation
-
-universe u
-
-open CategoryTheory CategoryTheory.MonoidalCategory in
-/-- The categorical dual gives an invertible tensor inverse. -/
-theorem AlgebraicGeometry.Scheme.Modules.IsInvertible.exists_tensor_inverse
-    {X : AlgebraicGeometry.Scheme.{u}} {L : X.Modules}
-    (hL : AlgebraicGeometry.Scheme.Modules.IsInvertible L) :
-    ∃ M : X.Modules, AlgebraicGeometry.Scheme.Modules.IsInvertible M ∧
-      Nonempty (L ⊗ M ≅ 𝟙_ X.Modules) :=
-  ⟨AlgebraicGeometry.Scheme.Modules.dual L, hL.dual⟩
 
 namespace PresheafOfModules.PullbackMonoidal
 

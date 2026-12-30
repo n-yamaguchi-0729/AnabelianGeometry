@@ -46,7 +46,7 @@ noncomputable def branchRamificationProduct
     [CommRing R] [CommRing S] [Algebra R S]
     [Algebra.QuasiFinite R S] (p : Ideal R) : ℕ := by
   letI : Fintype (p.primesOver S) := finitePrimesOverFintype p
-  exact ∏ q : p.primesOver S, q.1.ramificationIdx R
+  exact ∏ q : p.primesOver S, q.val.ramificationIdx R
 
 /-- Every actual ramification index above `p` divides the branch product. -/
 theorem ramificationIdx_dvd_branchRamificationProduct
@@ -54,11 +54,11 @@ theorem ramificationIdx_dvd_branchRamificationProduct
     [CommRing R] [CommRing S] [Algebra R S]
     [Algebra.QuasiFinite R S]
     (p : Ideal R) (q : p.primesOver S) :
-    q.1.ramificationIdx R ∣ branchRamificationProduct (S := S) p := by
+    q.val.ramificationIdx R ∣ branchRamificationProduct (S := S) p := by
   classical
   let : Fintype (p.primesOver S) := finitePrimesOverFintype p
-  change q.1.ramificationIdx R ∣
-    ∏ q' : p.primesOver S, q'.1.ramificationIdx R
+  change q.val.ramificationIdx R ∣
+    ∏ q' : p.primesOver S, q'.val.ramificationIdx R
   exact Finset.dvd_prod_of_mem _ (Finset.mem_univ q)
 
 /-- For a finite extension, the branch ramification product is positive. -/
@@ -70,10 +70,10 @@ theorem branchRamificationProduct_pos
     0 < branchRamificationProduct (S := S) p := by
   classical
   let : Fintype (p.primesOver S) := finitePrimesOverFintype p
-  change 0 < ∏ q : p.primesOver S, q.1.ramificationIdx R
+  change 0 < ∏ q : p.primesOver S, q.val.ramificationIdx R
   refine Finset.prod_pos fun q _ ↦ ?_
-  have : q.1.IsPrime := q.2.1
-  exact Ideal.ramificationIdx_pos (R := R) (q := q.1)
+  have : q.val.IsPrime := q.property.1
+  exact Ideal.ramificationIdx_pos (R := R) (q := q.val)
 
 /-- The branch product for a height-one prime of a regular model, computed
 in the canonical DVR localization and its normalization in `L`. -/
@@ -249,7 +249,7 @@ noncomputable def splitStrictNormalCrossingsBranchRamificationProduct
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
     {d r : ℕ} {f : A} (t : Fin d → A)
     (hNC : IsSplitStrictNormalCrossingsAt f t r) (j : Fin d) : ℕ :=
-  if hj : j.1 < r then
+  if hj : j.val < r then
     normalizationPrimeElementRamificationProduct
       (K := K) (L := L) (t j) (hNC.2.2.2.1 j hj)
   else 1
@@ -268,12 +268,13 @@ theorem splitStrictNormalCrossingsBranchRamificationProduct_pos
     0 < splitStrictNormalCrossingsBranchRamificationProduct
       (K := K) (L := L) t hNC j := by
   classical
-  by_cases hj : j.1 < r
+  by_cases hj : j.val < r
   · simp only [splitStrictNormalCrossingsBranchRamificationProduct, hj,
       dite_true]
     exact normalizationPrimeElementRamificationProduct_pos
       (K := K) (L := L) (t j) (hNC.2.2.2.1 j hj)
-  · simp [splitStrictNormalCrossingsBranchRamificationProduct, hj]
+  · simp only [splitStrictNormalCrossingsBranchRamificationProduct, hj, ↓reduceDIte,
+      Order.lt_one_iff]
 
 /-- On a labelled boundary branch, the chart exponent is the corresponding
 normalization branch product. -/
@@ -286,12 +287,12 @@ theorem splitStrictNormalCrossingsBranchRamificationProduct_eq
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
     {d r : ℕ} {f : A} (t : Fin d → A)
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r) :
+    (j : Fin d) (hj : j.val < r) :
     splitStrictNormalCrossingsBranchRamificationProduct
         (K := K) (L := L) t hNC j =
       normalizationPrimeElementRamificationProduct
         (K := K) (L := L) (t j) (hNC.2.2.2.1 j hj) := by
-  simp [splitStrictNormalCrossingsBranchRamificationProduct, hj]
+  simp only [splitStrictNormalCrossingsBranchRamificationProduct, hj, ↓reduceDIte]
 
 /-- A chosen normalization prime's ramification index divides its labelled
 strict-normal-crossings branch exponent. -/
@@ -304,7 +305,7 @@ theorem normalizationPrime_ramificationIdx_dvd_splitStrictNormalCrossingsProduct
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
     {d r : ℕ} {f : A} (t : Fin d → A)
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r)
+    (j : Fin d) (hj : j.val < r)
     (Q : Ideal (integralClosure A L)) [Q.IsPrime]
     [Q.LiesOver (Ideal.span {t j})] :
     Q.ramificationIdx A ∣

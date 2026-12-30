@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.ProCGroups.Abelian.MixedPadicCharacters
-public import Nyll.EtaleCohomology.Frobenius.Adic
+public import Nyll.EtaleCohomology.Frobenius.RationalAdic
 public import Nyll.EtaleFundamentalGroups.Cohomology.LinearAdicH1Comparison
 public import Nyll.EtaleFundamentalGroups.Cohomology.PointedH1Pullback
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GeometricAbelianGaloisAction
@@ -56,9 +56,9 @@ def padicCharactersGroupEquiv :
   intro _characterModule
   exact
     { toFun := fun χ => Additive.ofMul
-        (χ.toMul.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm))
+        (χ.toMul.comp (ContinuousMonoidHom.ofClass e.symm))
       invFun := fun χ => Additive.ofMul
-        (χ.toMul.comp (ContinuousMonoidHom.toContinuousMonoidHom e))
+        (χ.toMul.comp (ContinuousMonoidHom.ofClass e))
       left_inv := fun χ => ContinuousMonoidHom.ext fun g =>
         congrArg χ.toMul (e.symm_apply_apply g)
       right_inv := fun χ => ContinuousMonoidHom.ext fun g =>
@@ -120,14 +120,14 @@ attribute [local instance] finiteCoefficientTopology finiteCoefficientDiscrete
 
 /-- Pointed geometric naturality holds on the actual integral inverse limit. -/
 theorem ellAdicH1Character_pointedPullback (a : ellAdicCohomology Y ℓ 1) :
-    ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicPullback f ℓ 1 a) =
+    ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicCohomologyPullback ℓ f 1 a) =
       padicCharacterPointedPullback f ξ η t ℓ
         (ellAdicH1PadicCharacterLinearEquiv η ℓ a) := by
   have : NeZero ℓ := ⟨(Fact.out : ℓ.Prime).ne_zero⟩
   apply ContinuousMonoidHom.ext
   intro g
   have hv :
-      ((ellAdicH1PadicCharacterEquiv ξ ℓ (ellAdicPullback f ℓ 1 a)).toMul g).toAdd =
+      ((ellAdicH1PadicCharacterEquiv ξ ℓ (ellAdicCohomologyPullback ℓ f 1 a)).toMul g).toAdd =
         ((ellAdicH1PadicCharacterEquiv η ℓ a).toMul
           (autHomOfCompIso (FiniteEtale.pullback f) t g)).toAdd := by
     apply PadicInt.ext_of_toZModPow.mp
@@ -148,13 +148,13 @@ theorem ellAdicH1Character_pointedPullback (a : ellAdicCohomology Y ℓ 1) :
 /-- Rational pointed naturality retains the actual tensor comparison and pullback. -/
 theorem rationalEllAdicH1TensorCharacter_pointedPullback :
     (rationalEllAdicH1TensorCharacterEquiv ξ ℓ).toLinearMap.comp
-        (rationalEllAdicPullback f ℓ 1) =
+        (rationalEllAdicCohomologyPullback ℓ f 1) =
       ((padicCharacterPointedPullback f ξ η t ℓ).baseChange ℚ_[ℓ]).comp
         (rationalEllAdicH1TensorCharacterEquiv η ℓ).toLinearMap := by
   apply TensorProduct.AlgebraTensorModule.ext
   intro c a
   change (c ⊗ₜ[ℤ_[ℓ]]
-      ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicPullback f ℓ 1 a)) =
+      ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicCohomologyPullback ℓ f 1 a)) =
     c ⊗ₜ[ℤ_[ℓ]] (padicCharacterPointedPullback f ξ η t ℓ
       (ellAdicH1PadicCharacterLinearEquiv η ℓ a))
   exact congrArg (fun χ => c ⊗ₜ[ℤ_[ℓ]] χ)
@@ -249,8 +249,8 @@ theorem ellAdicH1GroupCharacter_sourcePullback
       ⟨FiniteEtale.fiberSourceIso (ξ ≫ Limits.pullback.snd _ f) e ≪≫
         eqToIso (congrArg FiniteEtale.fiber hz)⟩
     let _moduleKernel := padicCharacterModule ℓ π.toMonoidHom.ker
-    (ellAdicH1GroupCharacterEquiv ξ ℓ E).toLinearMap.comp (ellAdicPullback θ ℓ 1) =
-      (padicCharacterPullback ℓ (ContinuousMonoidHom.toContinuousMonoidHom
+    (ellAdicH1GroupCharacterEquiv ξ ℓ E).toLinearMap.comp (ellAdicCohomologyPullback ℓ θ 1) =
+      (padicCharacterPullback ℓ (ContinuousMonoidHom.ofClass
         (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g⁻¹))).comp
           (ellAdicH1GroupCharacterEquiv ξ ℓ E).toLinearMap := by
   intro π E hz g _moduleKernel
@@ -262,7 +262,7 @@ theorem ellAdicH1GroupCharacter_sourcePullback
   intro a
   apply ContinuousMonoidHom.ext
   intro v
-  change (ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicPullback θ ℓ 1 a)).toMul
+  change (ellAdicH1PadicCharacterLinearEquiv ξ ℓ (ellAdicCohomologyPullback ℓ θ 1 a)).toMul
       (E.symm v) =
     (ellAdicH1PadicCharacterLinearEquiv ξ ℓ a).toMul
       (E.symm (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g⁻¹ v))

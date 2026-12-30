@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -169,7 +169,7 @@ theorem abelianCoverCuspClass_restriction {H K I : Subgroup G} [H.Normal] [K.Nor
     (hHK : H ≤ K) (x : G) (hx : x ∈ H) (hcentral : ∀ i ∈ I, Commute i x)
     (t : DoubleCoset.Quotient (H : Set G) (I : Set G)) :
     TopologicalAbelianization.map
-      (⟨Subgroup.inclusion hHK, continuous_subtype_val.subtype_mk _⟩ : H →ₜ* K)
+      (⟨Subgroup.inclusion hHK, continuous_subtypeVal.subtype_mk _⟩ : H →ₜ* K)
       (abelianCoverCuspClass H I x hx hcentral t) =
         abelianCoverCuspClass K I x (hHK hx) hcentral (abelianCoverCuspFiberRestriction hHK t) := by
   refine Quotient.inductionOn t ?_
@@ -187,7 +187,7 @@ theorem abelianCoverCuspClass_of_markedCover {H K I J : Subgroup G} [H.Normal] [
     (t : DoubleCoset.Quotient (H : Set G) (I : Set G)) :
     let eHK : H →ₜ* K :=
       ⟨(e.toMonoidHom.comp H.subtype).codRestrict K (fun z => hH.le ⟨z, z.property, rfl⟩),
-        (e.continuous.comp continuous_subtype_val).subtype_mk _⟩
+        (e.continuous.comp continuous_subtypeVal).subtype_mk _⟩
     TopologicalAbelianization.map eHK (abelianCoverCuspClass H I x hx hc t) =
       abelianCoverCuspClass K J y hy hc'
         (EtaleFundamentalGroups.Inertia.markedCoverDoubleCosetEquiv

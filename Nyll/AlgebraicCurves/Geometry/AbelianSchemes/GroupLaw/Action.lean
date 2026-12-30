@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_GoodReductionJacobian_RelativeGroupLawAction.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,53 +10,57 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 
-/-!
-# Action
--/
+/-! # Relative points on a pullback and restricted multiplication -/
 
 @[expose] public section
 
 noncomputable section
 
-universe u
-
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
+
+universe u
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
-variable {R : Type u} [CommRing R] {J : Scheme.{u}} {f : J ⟶ Spec (CommRingCat.of R)}
+variable {S A B : Scheme.{u}}
 
-/-- The structure morphism of the source of the restricted group action. -/
-abbrev actionSource (f : J ⟶ Spec (CommRingCat.of R)) {E : Scheme.{u}} (ι : E ⟶ J) :
-    pullback (ι ≫ f) f ⟶ Spec (CommRingCat.of R) :=
+/-- Both projections regarded as relative points over the second structure map. -/
+def projections (g : A ⟶ S) (t : B ⟶ S) :
+    SchemeHomOver (pullback.snd g t ≫ t) g × SchemeHomOver (pullback.snd g t ≫ t) t :=
+  (SchemeHomOver.castBase pullback.condition ⟨pullback.fst g t, rfl⟩, ⟨pullback.snd g t, rfl⟩)
+
+variable {R : Type u} [CommRing R] {J E : Scheme.{u}} {f : J ⟶ Spec (.of R)}
+  (L : RelativeGroupLaw R f) (ι : E ⟶ J)
+
+/-- The fibre product on which the action is defined. -/
+abbrev actionSource (f : J ⟶ Spec (.of R)) (ι : E ⟶ J) :=
   pullback.snd (ι ≫ f) f ≫ f
 
-/-- The point given by the first projection followed by the inclusion into the group scheme. -/
-def actionFstPoint (_L : RelativeGroupLaw R f) {E : Scheme.{u}} (ι : E ⟶ J) :
-    SchemeHomOver (actionSource f ι) f :=
-  ⟨pullback.fst (ι ≫ f) f ≫ ι, by rw [Category.assoc, pullback.condition]⟩
+/-- The first projection viewed as a point via the given map. -/
+def actionFstPoint (_L : RelativeGroupLaw R f) (ι : E ⟶ J) : SchemeHomOver (actionSource f ι) f :=
+  NeronModelInfra.schemeHomOverComp (projections (ι ≫ f) f).1 ⟨ι, rfl⟩
 
-/-- The point given by the second projection of the action source. -/
-def actionSndPoint (_L : RelativeGroupLaw R f) {E : Scheme.{u}} (ι : E ⟶ J) :
-    SchemeHomOver (actionSource f ι) f :=
-  ⟨pullback.snd (ι ≫ f) f, rfl⟩
+/-- The second projection viewed as a point of the group. -/
+def actionSndPoint (_L : RelativeGroupLaw R f) (ι : E ⟶ J) : SchemeHomOver (actionSource f ι) f :=
+  (projections (ι ≫ f) f).2
 
-/-- The action obtained by multiplying the included point by the second group coordinate. -/
-def action (L : RelativeGroupLaw R f) {E : Scheme.{u}} (ι : E ⟶ J) : pullback (ι ≫ f) f ⟶ J :=
-  (L.mul (actionSource f ι) (L.actionFstPoint ι) (L.actionSndPoint ι)).1
+@[simp] theorem actionFstPoint_coe : (L.actionFstPoint ι).val = pullback.fst (ι ≫ f) f ≫ ι :=
+  NeronModelInfra.schemeHomOverComp_coe (projections (ι ≫ f) f).1 (e := f) ⟨ι, rfl⟩
 
-theorem action_def (L : RelativeGroupLaw R f) {E : Scheme.{u}} (ι : E ⟶ J) :
-    L.action ι = (L.mul (actionSource f ι) (L.actionFstPoint ι) (L.actionSndPoint ι)).1 := rfl
+@[simp] theorem actionSndPoint_coe : (L.actionSndPoint ι).val = pullback.snd (ι ≫ f) f := rfl
 
-@[simp] theorem actionFstPoint_coe (L : RelativeGroupLaw R f) {E : Scheme.{u}} (ι : E ⟶ J) :
-    (L.actionFstPoint ι).1 = pullback.fst (ι ≫ f) f ≫ ι := rfl
+/-- The action as a point over the test scheme, before forgetting its triangle. -/
+def actionPoint : SchemeHomOver (actionSource f ι) f :=
+  let _ := L.pointGroup (actionSource f ι)
+  L.actionFstPoint ι * L.actionSndPoint ι
 
-@[simp] theorem actionSndPoint_coe (L : RelativeGroupLaw R f) {E : Scheme.{u}} (ι : E ⟶ J) :
-    (L.actionSndPoint ι).1 = pullback.snd (ι ≫ f) f := rfl
+/-- The action morphism induced by multiplication. -/
+def action : pullback (ι ≫ f) f ⟶ J := (L.actionPoint ι).val
 
-theorem action_over (L : RelativeGroupLaw R f) {E : Scheme.{u}} (ι : E ⟶ J) :
-    L.action ι ≫ f = actionSource f ι :=
-  (L.mul (actionSource f ι) (L.actionFstPoint ι) (L.actionSndPoint ι)).2
+theorem action_def :
+    L.action ι = (L.mul (actionSource f ι) (L.actionFstPoint ι) (L.actionSndPoint ι)).val := rfl
+
+theorem action_over : L.action ι ≫ f = actionSource f ι := (L.actionPoint ι).property
 
 end GoodReductionJacobian.RelativeGroupLaw
 

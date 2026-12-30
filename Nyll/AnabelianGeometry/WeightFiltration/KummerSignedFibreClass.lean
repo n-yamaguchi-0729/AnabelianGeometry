@@ -25,7 +25,6 @@ namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] FiniteEtale.finiteEtaleOverCategory
   FiniteEtale.finiteEtaleHasPullbacksAlong FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- A cartesian generic root chart makes the common relative finite étale cover
 an actual finite H¹ class at the composite geometric point. -/
@@ -46,7 +45,7 @@ theorem exists_relativeSignedClass_of_fibreChart
         b ≫ ((FiniteEtale.pullback g).map (sc (μ.symm ζ))).left) :
     let basePoint := Spec.algebraMap k Ω ≫ r
     let B := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) R))
-    ∃ c : Sheaf.H ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
+    ∃ c : Sheaf.H.{0} ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
       ∀ (σ : Aut (FiniteEtale.fiber (basePoint ≫ g))) (x : (FiniteEtale.fiber (basePoint ≫ g)).obj
         W),
         σ.asIso.hom.app W x = (FiniteEtale.fiber (basePoint ≫ g)).map
@@ -87,7 +86,8 @@ theorem finiteResidue_pullbackRelativeSignedDeckClass
     [Finite (rootsOfUnity (n : ℕ) R)] (hn : IsUnit ((n : ℕ) : K))
     (q : U ⟶ T) (c : U ⟶ Spec (.of R))
     {I J : T.IdealSheafData} (hI : I.IsInvertible) (hJ : J.IsInvertible)
-    {L : T.Modules} (hL : IsInvertible L) (β : L.tensorPow (n : ℕ) ≅ I.invModule ⊗ J.module)
+    {L : T.Modules} (hL : Scheme.Modules.IsInvertible L) (β : L.tensorPow
+      (n : ℕ) ≅ I.invModule ⊗ J.module)
     (avoidI : ∀ y : U, q y ∉ I.support) (avoidJ : ∀ y : U, q y ∉ J.support)
     (g : X ⟶ U) (z : M.C ⟶ T) (hz : g ≫ q = j ≫ z)
     (hI' : (I.comap z).IsInvertible) (hJ' : (J.comap z).IsInvertible)
@@ -105,13 +105,13 @@ theorem finiteResidue_pullbackRelativeSignedDeckClass
     let B := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) R))
     let C := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) K))
     let co : B ⟶ C := AddCommGrpCat.ofHom μ.toMonoidHom.toAdditive
-    ∀ a : Sheaf.H ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
+    ∀ a : Sheaf.H.{0} ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
       (∀ (σ : Aut (FiniteEtale.fiber basePoint₀)) (x : (FiniteEtale.fiber basePoint₀).obj W),
         σ.asIso.hom.app W x = (FiniteEtale.fiber basePoint₀).map
           (sc ((finiteH1CharacterEquiv B basePoint₀ a).toMul σ)) x) →
       let Ω := SeparableClosure X.functionField
       let x := Spec.algebraMap X.functionField Ω ≫ X.fromSpecStalk (genericPoint X)
-      let aX := Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map co) 1
+      let aX := Sheaf.H.map.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat).map co) 1
         (constantCohomologyPullback g B 1 a)
       ∀ (p : M.openBoundaryPlaces j) (y : closedPoints M.C), p.val = M.placeOfPoint y →
         finiteResidue M n j hj hn x aX p =
@@ -135,7 +135,7 @@ theorem finiteResidue_pullbackRelativeSignedDeckClass
     simpa only [map_natCast] using hn.map ((algebraMap X.functionField Ω).comp ι)
   have : NeZero ((n : ℕ) : Ω) := ⟨hnΩ.ne_zero⟩
   obtain ⟨r, hr⟩ := IsSepClosed.exists_pow_nat_eq
-    (algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (w.val : F)))) (n : ℕ)
+    (algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (w.val : F)))) (n : ℕ)
   let sc₂ (ζ : rootsOfUnity (n : ℕ) K) : fW ⟶ fW := sc₁ (μ.symm ζ)
   have hRes := finiteResidue_of_cartesianRootDisplacement M n j hj hn w fW sc₂ (Ω := Ω)
     r hr b hP hScale aX hActX p

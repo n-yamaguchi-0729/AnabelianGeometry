@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,6 +41,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Abelian
 
 namespace EtaleCohomology
@@ -80,7 +82,8 @@ theorem proper_closedPointDivisor_exists_cech_vertexPrimitive
     (Ext.mk₀_bijective A.X₁ (closedPointDivisorSheaf X)).injective
       ((Ext.mk₀_comp_mk₀ A.f b).symm.trans he)
   refine ⟨b, ?_⟩
-  rw [← abelianCechFirstRelationMap_comp X.smallEtaleTopology hT f,
+  rw [← kernel.lift_ι (abelianCechUnitAugmentation X.smallEtaleTopology hT f) d₁
+      (abelianCechUnitAugmentationComplex X.smallEtaleTopology hT f).zero,
     Category.assoc, hb]
   exact abelianCechCocycleDesc_comp X hT f z hz
 
@@ -110,7 +113,7 @@ theorem smoothCurve_genericUnitEdge_exists_divisorPrimitive
       _ = w ≫ (((S).f ≫ (S).g) ≫ d) := by simp only [Category.assoc]
       _ = 0 := by rw [(S).zero, zero_comp, comp_zero]
   have hz : d₂ ≫ (b ≫ (S).g ≫ d) = 0 := by
-    rw [← abelianCechSecondRelationMap_comp X.smallEtaleTopology hT f,
+    rw [← kernel.lift_ι _ _ (abelianCechFirstRelationMap_triangle_zero X.smallEtaleTopology hT f),
       Category.assoc, hker, comp_zero]
   exact proper_closedPointDivisor_exists_cech_vertexPrimitive c hT f hf
     (b ≫ (S).g ≫ d) hz

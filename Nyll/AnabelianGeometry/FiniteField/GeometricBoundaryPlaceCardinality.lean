@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,12 +9,12 @@ module
 public import Nyll.AnabelianGeometry.FiniteField.GenusZeroConstantModel
 public import Nyll.EtaleFundamentalGroups.Inertia.GeometricBoundaryPlaces
 public import Nyll.SchemeTheory.LocalGeometry.RationalSectionCenters
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.FieldTheory.SeparableClosure
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-!
 # The original geometric boundary count in the actual geometric field
@@ -85,16 +85,9 @@ def geometricBoundaryPointEquiv_baseChangeBoundaryPlaces
         · exact pullback.lift_snd _ _ _ }
   let eP : P ≃ closedPoints Y := e.trans (pointEquivClosedPoint d)
   let eV : P ≃ Place κ Y.functionField := eP.trans M.placeEquiv
-  have hrange : Set.range v = pr ⁻¹' Set.range j := by
-    let sq := EtaleFundamentalGroups.coefficientBaseChange_isPullback b c j
-    have hv : sq.isoPullback.hom ≫ pullback.fst pr j = v :=
-      sq.isoPullback_hom_fst
-    rw [← hv]
-    change Set.range ((pullback.fst pr j) ∘ sq.isoPullback.hom) = _
-    have hsurj : Function.Surjective sq.isoPullback.hom :=
-      sq.isoPullback.hom.homeomorph.surjective
-    rw [Set.range_comp, Set.range_eq_univ.mpr hsurj,
-      Set.image_univ, Scheme.Pullback.range_fst]
+  have hrange : Set.range v = pr ⁻¹' Set.range j :=
+    Stacks.Hilbert.DoubledLine.range_fst_of_isPullback
+      (EtaleFundamentalGroups.coefficientBaseChange_isPullback b c j)
   refine eV.subtypeEquiv ?_
   intro p
   change p.val (IsLocalRing.closedPoint κ) ∉ Set.range j ↔
@@ -134,6 +127,7 @@ attribute [local instance]
 local notation "S" => Set.ofPred (fun W : Place C G =>
   openSourceBoundaryModulus c j (algebraicConstantPlaceRestrict (K := F) C F W) = 1)
 
+omit [Finite k] in
 /-- Every original geometric boundary point embeds into the actual
 geometric-place boundary. The construction retains its original center
 after projection from the literal constant base change. -/
@@ -187,7 +181,7 @@ theorem nonempty_geometricBoundaryPoint_embedding_places :
     rw [show s b ≫ pr = q b from pullback.lift_fst _ _ _]
     change b.val.val (t.hom (IsLocalRing.closedPoint C)) = _
     exact congrArg b.val.val (Subsingleton.elim _ _)
-  obtain ⟨e, he⟩ := exists_openSourceGeometricBoundaryPlaceEquiv c j Ω
+  obtain ⟨e, he⟩ := exists_openSourceConstantBoundaryPlaceEquiv c j Ω C
   have hboundary (b : B) : e (z b) ∈ S := by
     apply (he (z b)).mpr
     rw [Scheme.Pullback.range_snd]
@@ -197,6 +191,7 @@ theorem nonempty_geometricBoundaryPoint_embedding_places :
   exact ⟨⟨fun b => ⟨e (z b), hboundary b⟩,
     fun b b' h => hz (e.injective (congrArg Subtype.val h))⟩⟩
 
+omit [Finite k] in
 /-- The original geometric boundary hypothesis gives precisely the
 cardinality hypothesis of Tamagawa reconstruction on the original
 geometric constant compositum. -/

@@ -14,6 +14,7 @@ public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.ArtinSchreierPolynomial
+import StacksFrontier.RingTheory.WittVector.FrobeniusSubOneSurjective
 
 /-!
 # The finite cyclic extension of an arbitrary Artin–Schreier parameter
@@ -96,7 +97,8 @@ theorem exists_finite_cyclic_extension (a : K) :
       IsCyclic Gal(E/K) ∧ ∃ β : E,
         β ^ p - β = algebraMap K E a ∧ Algebra.adjoin K {β} = ⊤ := by
   have hcharΩ : CharP Ω p := (Algebra.charP_iff K Ω p).mp inferInstance
-  obtain ⟨β, hβ⟩ := exists_root p Ω (algebraMap K Ω a)
+  obtain ⟨β, hβ⟩ := Stacks.ArtinSchreier.exists_pow_sub_self_eq_of_isSepClosed
+    (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero Ω p) (algebraMap K Ω a)
   let P : Polynomial K := artinSchreierPolynomial p a
   have hPβ : aeval β P = 0 := by
     simp only [P, artinSchreierPolynomial, map_sub, map_pow, aeval_X, aeval_C,

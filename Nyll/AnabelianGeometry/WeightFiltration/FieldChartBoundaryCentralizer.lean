@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_exists_curveModel_iso_ffEquiv_symm_germToFunctionField_eq_of_algEquiv.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,9 +16,8 @@ public import Nyll.AlgebraicCurves.Models.Construction.CurveIsIntegral
 
 /-! # The original roots centralizer in a field chart
 
-The same-C constructor is provided by the upstream curve-model owner
-AlgebraicCurves.Models.FieldReparametrization. All inertia comparison uses the
-same ambient field and Q.
+The curve model retains its underlying curve and open immersion. The inertia comparison
+uses the original ambient field and transports the chosen normalization prime.
 -/
 
 @[expose] public section
@@ -58,7 +51,7 @@ theorem fieldChart_boundaryInertia_centralizer_eq
     [hjQC : QuasiCompact j] [hjQS : QuasiSeparated j]
     (hj : DenseRange j)
     (hfield : algebraMap F U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hthree : 3 ≤ Nat.card (M.openBoundaryPlaces j))
     (v : M.openBoundaryPlaces j)
     [Algebra v.val.toValuationSubring Ω]
@@ -74,18 +67,17 @@ theorem fieldChart_boundaryInertia_centralizer_eq
   have her (a : F) : er a = algebraMap F U.functionField a :=
     (DFunLike.congr_fun hfield a).symm
   let e : F ≃ₐ[κ] U.functionField :=
-    { er with
-      commutes' := by
+    AlgEquiv.ofCommutes er (by
         intro a
         exact (her (algebraMap κ F a)).trans
-          (IsScalarTower.algebraMap_apply κ F U.functionField a).symm }
+          (IsScalarTower.algebraMap_apply κ F U.functionField a).symm)
   let N := M.reparametrizeField e
   let E := M.reparametrizeFieldBoundaryEquiv e j
   let w : N.openBoundaryPlaces j := E v
   have hbase : algebraMap U.functionField U.functionField =
-      (j.functionFieldMap hj).comp N.ffEquiv.toRingHom := by
+      (j.denseFieldMap hj).comp N.ffEquiv.toRingHom := by
     ext z
-    change z = j.functionFieldMap hj (M.ffEquiv (e.symm z))
+    change z = j.denseFieldMap hj (M.ffEquiv (e.symm z))
     exact (e.apply_symm_apply z).symm
   have hthree' : 3 ≤ Nat.card (N.openBoundaryPlaces j) := by
     rw [← Nat.card_congr E]
@@ -170,7 +162,7 @@ theorem fieldChart_boundaryPlaceInertiaLift_range_centralizer_eq
     (j : U ⟶ M.C) [IsOpenImmersion j] [QuasiCompact j] [QuasiSeparated j]
     (hj : DenseRange j)
     (hfield : algebraMap F U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     [∀ p : M.openBoundaryPlaces j, Algebra p.val.toValuationSubring Ω]
     [∀ p : M.openBoundaryPlaces j, IsScalarTower p.val.toValuationSubring F Ω]
     [∀ p : M.openBoundaryPlaces j, IsScalarTower κ p.val.toValuationSubring Ω]

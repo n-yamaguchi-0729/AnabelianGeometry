@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ section NativeTameConstantCover
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
 
 attribute [local instance] Inertia.placeBaseAmbientAlgebra Inertia.placeBaseAmbientTower
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ] [IsSepClosed κ]
   (E : IntermediateField k κ)

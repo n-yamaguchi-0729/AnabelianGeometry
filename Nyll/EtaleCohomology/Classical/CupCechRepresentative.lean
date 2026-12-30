@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,19 +57,6 @@ def moduleCechFirstDifference
     (ShortComplex.mk i p hip) hE (𝟙 _) b₀
     (hb₀.trans (Category.comp_id _).symm)
 
-/-- The first difference is the actual restriction of the chosen lift
-to the original augmentation kernel. -/
-theorem moduleCechFirstDifference_comp
-    {E : Sheaf J (ModuleCat.{v} R)}
-    (i : (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R) ⟶ E)
-    (p : E ⟶ (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R))
-    (hip : i ≫ p = 0) (hE : (ShortComplex.mk i p hip).ShortExact)
-    (b₀ : (freeModuleSheafYoneda J R).obj V ⟶ E)
-    (hb₀ : b₀ ≫ p = moduleCechUnitAugmentation J R hT f) :
-    moduleCechFirstDifference J R hT f i p hip hE b₀ hb₀ ≫ i =
-      kernel.ι (moduleCechUnitAugmentation J R hT f) ≫ b₀ :=
-  CupTwoStepExtension.difference_comp _ _ _ _ _ _
-
 /-- A lift of the first difference gives its actual second difference
 on the first relation kernel. -/
 def moduleCechSecondDifference
@@ -112,7 +99,7 @@ theorem moduleCechSecondDifference_triangles
     CupTwoStepExtension.difference_comp A S hE k b₁ hb₁
   have ht : t ≫ A.f = (presheafToSheaf J (ModuleCat.{v} R)).map
       (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) :=
-    moduleCechSecondRelationMap_comp J R hT f
+    kernel.lift_ι _ _ (moduleCechTriangle_firstRelation_zero J R hT f)
   exact (Category.assoc t d j).trans
     ((congrArg (fun a : A.X₁ ⟶ E => t ≫ a) hd).trans
       ((Category.assoc t A.f b₁).symm.trans
@@ -152,53 +139,5 @@ theorem moduleCech_extClass_comp [HasExt.{v} (Sheaf J (ModuleCat.{v} R))]
     (moduleCechFirstRelationSequence_shortExact J R hT f) b₀ hb₀ b₁ hb₁
 
 end Site
-
-section Etale
-
-variable (X : Scheme.{u}) (R : Type u) [CommRing R]
-  {V : X.Etale} (f : V ⟶ ⊤_ X.Etale)
-
-/-- The original classical degree-one cup is the actual two-step
-connecting class of the constructed Cech second difference. -/
-theorem etaleCohomologyCup_one_eq_cechRepresentative
-    (hf : Sieve.generate (Presieve.singleton f) ∈ X.smallEtaleTopology (⊤_ X.Etale))
-    {E₀ E₁ F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)}
-    (i : (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (ModuleCat.of R R) ⟶ E₀)
-    (p : E₀ ⟶ (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (ModuleCat.of R R))
-    (hip : i ≫ p = 0) (hE₀ : (ShortComplex.mk i p hip).ShortExact)
-    (j : F ⟶ E₁)
-    (q : E₁ ⟶ (constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (ModuleCat.of R R))
-    (hjq : j ≫ q = 0) (hE₁ : (ShortComplex.mk j q hjq).ShortExact)
-    (b₀ : (freeModuleSheafYoneda X.smallEtaleTopology R).obj V ⟶ E₀)
-    (hb₀ : b₀ ≫ p = moduleCechUnitAugmentation X.smallEtaleTopology R
-      terminalIsTerminal f)
-    (b₁ : (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (cechEdgeFunctor (yoneda.map f) ⋙ ModuleCat.free R) ⟶ E₁)
-    (hb₁ : b₁ ≫ q = moduleCechFirstRelationMap X.smallEtaleTopology R
-      terminalIsTerminal f ≫ moduleCechFirstDifference X.smallEtaleTopology R
-        terminalIsTerminal f i p hip hE₀ b₀ hb₀) :
-    etaleCohomologyCup X R F 1 1 2 rfl
-      (etaleConstantModuleExtCohomologyEquiv X R
-        ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj
-          (ModuleCat.of R R)) 1 hE₀.extClass)
-      (etaleConstantModuleExtCohomologyEquiv X R F 1 hE₁.extClass) =
-      etaleConstantModuleExtCohomologyEquiv X R F 2
-        (((moduleCechAugmentationSequence_shortExact X.smallEtaleTopology R
-            terminalIsTerminal f hf).extClass.comp
-          (moduleCechFirstRelationSequence_shortExact X.smallEtaleTopology R
-            terminalIsTerminal f).extClass rfl).comp
-          (Ext.mk₀ (moduleCechSecondDifference X.smallEtaleTopology R
-            terminalIsTerminal f j q hjq hE₁
-            (moduleCechFirstDifference X.smallEtaleTopology R terminalIsTerminal f
-              i p hip hE₀ b₀ hb₀) b₁ hb₁)) (add_zero 2)) := by
-  rw [etaleCohomologyCup_apply, LinearEquiv.symm_apply_apply,
-    LinearEquiv.symm_apply_apply,
-    moduleCech_extClass_comp X.smallEtaleTopology R terminalIsTerminal f hf
-      i p hip hE₀ j q hjq hE₁ b₀ hb₀ b₁ hb₁]
-
-end Etale
 
 end EtaleCohomology

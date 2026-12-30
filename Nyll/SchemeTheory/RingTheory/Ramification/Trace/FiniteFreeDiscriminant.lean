@@ -245,7 +245,7 @@ theorem formallyUnramified_of_traceForm_surjective
   apply (TensorProduct.equivFinsuppOfBasisRight b).injective
   ext j
   simp only [t, Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul,
-    map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+    map_sum, FunLike.coe_sum, Finset.sum_apply]
   apply hinj
   ext x
   rw [Algebra.traceForm_apply, Algebra.traceForm_apply]
@@ -265,7 +265,7 @@ theorem formallyUnramified_of_traceForm_surjective
     _ = b.repr (s * x) j := by
       conv_rhs => rw [← b.sum_repr x]
       simp only [Finset.mul_sum, Algebra.mul_smul_comm, map_sum, map_smul]
-      simp only [Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply]
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply]
     _ = ∑ i, b.repr (b i) j • b.repr (s * x) i := by
       symm
       rw [Fintype.sum_eq_single j]

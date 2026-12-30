@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.RelativeAbelianPointedFamily
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.ProCGroups.Abelian.MaximalAbelianProP
 
 /-! # Changing the closed point in native abelian tame specialization -/
@@ -42,11 +42,11 @@ theorem relativeTameAbelianLift_repoint_closed
     let t₂ := fiberIsoPushAlong i (y ≫ b) (y' ≫ b) t₁
     let E := TopologicalAbelianization.congr (tameBasepointChange c j t)
     let Eₚ := AbelianProPQuotient.map p
-      (ContinuousMonoidHom.toContinuousMonoidHom (tameBasepointChange c j t))
-    let r' := (ContinuousMonoidHom.toContinuousMonoidHom E).comp
-      (r.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₁).symm))
+      (ContinuousMonoidHom.ofClass (tameBasepointChange c j t))
+    let r' := (ContinuousMonoidHom.ofClass E).comp
+      (r.comp (ContinuousMonoidHom.ofClass (continuousConjAut t₁).symm))
     let rₚ' := Eₚ.comp
-      (rₚ.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₂).symm))
+      (rₚ.comp (ContinuousMonoidHom.ofClass (continuousConjAut t₂).symm))
     (∀ v, r' (fundamentalGroupHom b y' v) =
       TopologicalAbelianization.mk _ (tameProjection c j y' v)) ∧
     ∀ v, (primaryQuotientPair p _ (r' v)).1 =
@@ -89,11 +89,11 @@ theorem relativeAbelianSpecialization_repoint_closed
     (r : π₁ᵉᵗ(y ≫ b) →ₜ* TopologicalAbelianization (π₁ᵗ(c, j, y))) :
     let s₁ := fiberIsoPushAlong b y y' s
     let E := TopologicalAbelianization.congr (tameBasepointChange c j s)
-    let r' := (ContinuousMonoidHom.toContinuousMonoidHom E).comp
-      (r.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s₁).symm))
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let r' := (ContinuousMonoidHom.ofClass E).comp
+      (r.comp (ContinuousMonoidHom.ofClass (continuousConjAut s₁).symm))
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
-    let α' := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut (t ≪≫ s₁))).comp
+    let α' := (ContinuousMonoidHom.ofClass (continuousConjAut (t ≪≫ s₁))).comp
       (fundamentalGroupHom a x)
     ∀ q : TopologicalAbelianization (π₁ᵉᵗ(x)),
       TopologicalAbelianization.lift (r'.comp α') q =

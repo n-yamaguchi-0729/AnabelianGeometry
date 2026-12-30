@@ -39,7 +39,7 @@ theorem openKummerCharacter_generic_power
     {Ω : Type u} [Field Ω] [Algebra X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω]
     (β : Ωˣ) (hβ : (β : Ω) ^ ((m * k : ℕ+) : ℕ) =
-      algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (u.val : F))))
+      algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (u.val : F))))
     (σ : Ω ≃ₐ[X.functionField] Ω) :
     let : TopologicalSpace (rootsOfUnity (m : ℕ) K) := ⊥
     let : TopologicalSpace (rootsOfUnity ((m * k : ℕ+) : ℕ) K) := ⊥
@@ -55,7 +55,7 @@ theorem openKummerCharacter_generic_power
   intro tm tmk η ξ g
   let um := openKummerUnitsReduce S (dvd_mul_right (m : ℕ) (k : ℕ)) u
   have hβm : ((β : Ω) ^ (k : ℕ)) ^ (m : ℕ) =
-      algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (um.val : F))) := by
+      algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (um.val : F))) := by
     rw [← pow_mul, Nat.mul_comm (k : ℕ) (m : ℕ)]
     exact hβ
   have hsmall := CurveModel.OpenKummer.kummerMonodromyCharacter_generic_mul_root

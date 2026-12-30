@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,7 +25,6 @@ argument is unchanged.
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry TopologicalSpace
-open AlgebraicCurves.Models.Proofs.Ramification
 
 namespace AlgebraicCurve.CurveModel
 
@@ -72,9 +71,9 @@ theorem finiteFlat_etale_of_ramificationIndex_eq_one_of_perfectField
     intro z
     apply (genericPoint_specializes z).mem_closed isClosed_closure
     exact subset_closure ⟨genericPoint N.C, hη⟩
-  have hfield : π.functionFieldMap hdense = N.ffEquiv.toRingHom.comp
+  have hfield : π.denseFieldMap hdense = N.ffEquiv.toRingHom.comp
       ((algebraMap F L).comp M.ffEquiv.symm.toRingHom) := by
-    have h : CommRingCat.ofHom (π.functionFieldMap hdense) =
+    have h : CommRingCat.ofHom (π.denseFieldMap hdense) =
         CommRingCat.ofHom (N.ffEquiv.toRingHom.comp
           ((algebraMap F L).comp M.ffEquiv.symm.toRingHom)) := by
       apply Spec.map_injective
@@ -90,13 +89,13 @@ theorem finiteFlat_etale_of_ramificationIndex_eq_one_of_perfectField
     · subst y
       have hsep : Algebra.FormallyUnramified F L :=
         Algebra.FormallyUnramified.of_isSeparable F L
-      have hff : (π.functionFieldMap hdense).FormallyUnramified := by
+      have hff : (π.denseFieldMap hdense).FormallyUnramified := by
         rw [hfield]
         exact ((RingHom.FormallyUnramified.of_surjective
           M.ffEquiv.symm.surjective).comp
             (RingHom.formallyUnramified_algebraMap.mpr hsep)).comp
               (RingHom.FormallyUnramified.of_surjective N.ffEquiv.surjective)
-      unfold Scheme.Hom.functionFieldMap at hff
+      unfold Scheme.Hom.denseFieldMap AlgebraicGeometry.functionFieldMap at hff
       rw [CommRingCat.hom_comp] at hff
       exact RingHom.FormallyUnramified.of_comp hff
     · have hyclosed : IsClosed ({y} : Set N.C) :=
@@ -107,8 +106,8 @@ theorem finiteFlat_etale_of_ramificationIndex_eq_one_of_perfectField
       let y' : closedPoints N.C := ⟨y, hyclosed⟩
       let A := M.C.presheaf.stalk (π y)
       let B := N.C.presheaf.stalk y
-      let eA := HG1b.stalkEquivOfRange M x.1 (M.placeOfPoint x) (M.range_stalk_eq x)
-      let eB := HG1b.stalkEquivOfRange N y (N.placeOfPoint y') (N.range_stalk_eq y')
+      let eA := M.stalkValuationEquiv x
+      let eB := N.stalkValuationEquiv y'
       let : Algebra A B := (π.stalkMap y).hom.toAlgebra
       have : IsLocalHom (algebraMap A B) :=
         inferInstanceAs (IsLocalHom (π.stalkMap y).hom)

@@ -91,7 +91,7 @@ theorem constantFrobenius_fixed_iff_mem_original (hC : ConstantsAreBase k F₀) 
       apply mem_lSpace_iff_ord.mpr
       right
       intro w
-      rw [Finsupp.zero_apply, neg_zero, hord]
+      rw [zero_apply, neg_zero, hord]
     rw [hΩ] at hratio
     obtain ⟨a, ha⟩ := hratio
     change algebraMap Ω F a = x / algebraMap F₀ F f at ha

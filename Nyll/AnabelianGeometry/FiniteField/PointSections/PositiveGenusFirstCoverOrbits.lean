@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,6 +21,7 @@ public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusBaseChange
 public import Nyll.AlgebraicCurves.Models.Charts.IsAffineOpenMemFinsetField
 public import Nyll.SchemeTheory.LocalGeometry.SmoothnessDefect
 public import Mathlib.RingTheory.Finiteness.Cardinality
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Positive-genus geometric orbits of actual first-cover points
@@ -56,7 +57,7 @@ private theorem exists_geometric_displacement_of_full_arithmetic
     (c : X ⟶ Spec (.of k)) [IsProper c] [SmoothOfRelativeDimension 1 c]
     [GeometricallyIntegral c] (j : U ⟶ X) [IsOpenImmersion j]
     [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-    (x : SchemeHomOver (𝟙 (Spec (.of k))) c) (hg : 0 < geometricGenus k c)
+    (x : SchemeHomOver (𝟙 (Spec (.of k))) c) (hg : 0 < SmoothProperCurve.geometricGenus k c)
     (z z' : (U.genericExtensionMorphism Ω ≫ j).normalization)
     (hz : IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z})
     (hz' : IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z'})
@@ -192,6 +193,8 @@ private theorem exists_geometric_displacement_of_full_arithmetic
 
 open ArithmeticSection
 
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
+
 /-- Equal stabilizers of arbitrary closed actual first-cover points on a
 positive-genus curve have the same actual geometric normalization orbit.
 The finite constant field, its rational point, the Frobenius lift, the
@@ -207,7 +210,7 @@ theorem firstCoverGeometricNormalizationOrbit_eq_of_stabilizer_eq_of_genus_pos
     [GeometricallyIntegral c] (j : U ⟶ X) [IsOpenImmersion j]
     [GeometricallyConnected (j ≫ c)]
     [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-    (hg : 0 < geometricGenus k c)
+    (hg : 0 < SmoothProperCurve.geometricGenus k c)
     (z z' : (U.genericExtensionMorphism Ω ≫ j).normalization)
     (hz : IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z})
     (hz' : IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z'})
@@ -221,11 +224,8 @@ theorem firstCoverGeometricNormalizationOrbit_eq_of_stabilizer_eq_of_genus_pos
     firstCoverGeometricNormalizationOrbit j Ω π (firstCoverNormalizationPointMk j Ω π z) =
       firstCoverGeometricNormalizationOrbit j Ω π (firstCoverNormalizationPointMk j Ω π z') := by
   intro π
-  have : GeometricallyConnected c := by
-    constructor
-    intro K instK y Z fst snd h
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd h
-    infer_instance
+  have : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let D := MulAction.stabilizer (ArithmeticFirstQuotient π.toMonoidHom.ker)
     (firstCoverNormalizationPointMk j Ω π z)
   let G : OpenSubgroup Gal(κ/k) :=
@@ -283,10 +283,10 @@ theorem firstCoverGeometricNormalizationOrbit_eq_of_stabilizer_eq_of_genus_pos
   let xstd : SchemeHomOver (𝟙 (Spec (.of E))) (baseChange k c E) :=
     ⟨x.val ≫ eC.hom, (Category.assoc x.val eC.hom (baseChange k c E)).trans
       ((congrArg (x.val ≫ ·) hsymmetry).trans x.property)⟩
-  have hgenus : geometricGenus E cE = geometricGenus k c :=
+  have hgenus : SmoothProperCurve.geometricGenus E cE = SmoothProperCurve.geometricGenus k c :=
     (geometricGenus_eq_of_iso E cE (baseChange k c E) eC hsymmetry).trans
       (geometricGenus_baseChange_of_finite_of_section k c E xstd)
-  have hgE : 0 < geometricGenus E cE := by
+  have hgE : 0 < SmoothProperCurve.geometricGenus E cE := by
     rw [hgenus]
     exact hg
   let f := U.genericExtensionMorphism Ω ≫ j

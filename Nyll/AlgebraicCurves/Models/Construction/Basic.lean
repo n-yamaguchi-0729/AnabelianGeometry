@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_CurveModel.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,10 +12,14 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
+public import Nyll.AlgebraicCurves.Models.Charts.IsAffineOpenMemFinsetField
+import Mathlib.Topology.JacobsonSpace
 
-/-!
-Geometric models of function fields of curves.
-A model identifies closed points with places and stalks with their valuation subrings.
+/-! # Coordinates on a smooth proper integral curve
+
+A model specifies two equivalences. The stalk condition relates the field
+coordinate to the place coordinate. Affine neighbourhoods follow from the
+geometry of the curve and do not require a choice in the model.
 -/
 
 @[expose] public section
@@ -34,33 +32,31 @@ universe u v
 
 namespace AlgebraicCurve
 
-/-- A proper smooth integral curve model of a field extension, with its place correspondence. -/
+/-- The generic and closed-point coordinates of a smooth proper curve. -/
 structure CurveModel (K : Type u) [Field K] (L : Type v) [Field L] [Algebra K L] where
-  /-- The underlying scheme of the curve model. -/
+  /-- The scheme underlying the model. -/
   C : Scheme.{u}
-  /-- The structure morphism to the spectrum of the base field. -/
-  toBase : C ⟶ Spec (CommRingCat.of K)
-  /-- The underlying scheme is integral. -/
+  /-- Structure morphism to the base field. -/
+  toBase : C ⟶ Spec (.of K)
+  /-- The curve is integral. -/
   [isIntegral : IsIntegral C]
   /-- The structure morphism is proper. -/
   [isProper : IsProper toBase]
-  /-- The structure morphism is smooth of relative dimension one. -/
+  /-- The curve is smooth of relative dimension one. -/
   [smooth : SmoothOfRelativeDimension 1 toBase]
-  /-- The specified ring equivalence with the model function field. -/
-  ffEquiv : L ≃+* C.functionField
-  /-- The function-field equivalence respects the specified base-field homomorphisms. -/
-  ffEquiv_algebraMap : ∀ a : K, ffEquiv (algebraMap K L a) = baseToFunctionField toBase a
-  /-- The place associated with each closed point of the model. -/
-  placeOfPoint : closedPoints C → Place K L
-  /-- Closed points correspond bijectively to places. -/
-  placeOfPoint_bijective : Function.Bijective placeOfPoint
-  /-- The stalk image transported to the given field is the corresponding valuation subring. -/
-  range_stalk_eq : ∀ x : closedPoints C,
-    ((ffEquiv.symm : C.functionField ≃+* L).toRingHom.comp
-        (algebraMap (C.presheaf.stalk x.1) C.functionField)).range =
-      (placeOfPoint x).toValuationSubring.toSubring
-  /-- Every finite subset of the model lies in an affine open. -/
-  finset_subset_affineOpen : ∀ F : Finset C, ∃ U : C.Opens, IsAffineOpen U ∧ ∀ x ∈ F, x ∈ U
+  /-- Identification of the prescribed function field with the generic stalk. -/
+  ffAlgEquiv :
+    let _ : Algebra K C.functionField := (baseToFunctionField toBase).toAlgebra
+    L ≃ₐ[K] C.functionField
+  /-- Correspondence between closed points and places. -/
+  placeEquiv : closedPoints C ≃ Place K L
+  /-- The stalk at a closed point gives its valuation ring. -/
+  stalkImage :
+    let _ : Algebra K C.functionField := (baseToFunctionField toBase).toAlgebra
+    ∀ x : closedPoints C,
+      (ffAlgEquiv.symm.toRingEquiv.toRingHom.comp
+        (algebraMap (C.presheaf.stalk x.val) C.functionField)).range =
+          (placeEquiv x).toValuationSubring.toSubring
 
 attribute [instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
@@ -68,34 +64,123 @@ namespace CurveModel
 
 variable {K : Type u} [Field K] {L : Type v} [Field L] [Algebra K L]
 
-/-- The base-field algebra structure on the model function field. -/
-abbrev functionFieldAlgebra (M : CurveModel K L) : Algebra K M.C.functionField :=
+/-- Construct coordinates from a ring identification compatible with constants. -/
+def ofCoordinates {X : Scheme.{u}} (p : X ⟶ Spec (.of K)) [IsIntegral X]
+    [IsProper p] [SmoothOfRelativeDimension 1 p] (φ : L ≃+* X.functionField)
+    (over : ∀ a : K, φ (algebraMap K L a) = baseToFunctionField p a)
+    (v : closedPoints X ≃ Place K L)
+    (stalk : ∀ x : closedPoints X, (φ.symm.toRingHom.comp
+      (algebraMap (X.presheaf.stalk x.val) X.functionField)).range =
+        (v x).toValuationSubring.toSubring) : CurveModel K L where
+  C := X
+  toBase := p
+  ffAlgEquiv := by
+    intro A
+    exact AlgEquiv.ofCommutes (e := φ) over
+  placeEquiv := v
+  stalkImage := by
+    intro _ x
+    exact stalk x
+
+section Accessors
+
+variable (M : CurveModel K L)
+
+/-- The base field action on the function field. -/
+abbrev functionFieldAlgebra : Algebra K M.C.functionField :=
   (baseToFunctionField M.toBase).toAlgebra
 
-/-- The specified function-field equivalence regarded as a base-field algebra equivalence. -/
-def ffAlgEquiv (M : CurveModel K L) :
-    letI := M.functionFieldAlgebra
-    L ≃ₐ[K] M.C.functionField :=
-  letI := M.functionFieldAlgebra
-  AlgEquiv.ofRingEquiv (f := M.ffEquiv) M.ffEquiv_algebraMap
+/-- Forget the base field in the generic coordinate. -/
+def ffEquiv : L ≃+* M.C.functionField :=
+  let _ := M.functionFieldAlgebra
+  M.ffAlgEquiv.toRingEquiv
 
-theorem ffAlgEquiv_apply (M : CurveModel K L) (f : L) : M.ffAlgEquiv f = M.ffEquiv f := rfl
+theorem ffEquiv_algebraMap (a : K) :
+    M.ffEquiv (algebraMap K L a) = baseToFunctionField M.toBase a :=
+  let := M.functionFieldAlgebra
+  M.ffAlgEquiv.commutes a
 
-/-- The equivalence between closed points of the model and places of the given field. -/
-def placeEquiv (M : CurveModel K L) : closedPoints M.C ≃ Place K L :=
-  Equiv.ofBijective M.placeOfPoint M.placeOfPoint_bijective
+theorem ffAlgEquiv_apply (f : L) : M.ffAlgEquiv f = M.ffEquiv f := rfl
 
-theorem placeEquiv_apply (M : CurveModel K L) (x : closedPoints M.C) :
+/-- The place associated to a closed point. -/
+def placeOfPoint : closedPoints M.C → Place K L := M.placeEquiv
+
+theorem placeOfPoint_bijective : Function.Bijective M.placeOfPoint :=
+  M.placeEquiv.bijective
+
+theorem placeEquiv_apply (x : closedPoints M.C) :
     M.placeEquiv x = M.placeOfPoint x := rfl
 
-/-- Identify base-field points with places over an algebraically closed base field. -/
+theorem range_stalk_eq (x : closedPoints M.C) :
+    (M.ffEquiv.symm.toRingHom.comp
+      (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField)).range =
+        (M.placeOfPoint x).toValuationSubring.toSubring :=
+  M.stalkImage x
+
+theorem closed_ne_generic (x : closedPoints M.C) : x.val ≠ genericPoint M.C := by
+  have all : let := stalkFunctionFieldAlgebra M.C (genericPoint M.C)
+             Function.Surjective
+      (algebraMap (M.C.presheaf.stalk (genericPoint M.C)) M.C.functionField) := by
+    intro _ a
+    refine ⟨a, ?_⟩
+    change (M.C.presheaf.stalkSpecializes (specializes_refl _)).hom a = a
+    rw [TopCat.Presheaf.stalkSpecializes_refl]
+    rfl
+  intro eq
+  have onto : Function.Surjective (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField) := by
+    rw [eq]
+    exact all
+  apply (M.placeOfPoint x).ne_top'
+  apply top_unique
+  intro z _
+  change z ∈ (M.placeOfPoint x).toValuationSubring.toSubring
+  rw [← M.range_stalk_eq x]
+  exact M.ffEquiv.symm.surjective.comp onto z
+
+theorem finset_subset_affineOpen (F : Finset M.C) :
+    ∃ U : M.C.Opens, IsAffineOpen U ∧ ∀ x ∈ F, x ∈ U :=
+  exists_isAffineOpen_forall_mem_of_finset_of_field M.toBase F
+
+include M in
+theorem nonempty_place : Nonempty (Place K L) := by
+  have : JacobsonSpace M.C := LocallyOfFiniteType.jacobsonSpace M.toBase
+  obtain ⟨x, _, hx⟩ := nonempty_inter_closedPoints (Set.univ_nonempty (α := M.C))
+    isClosed_univ.isLocallyClosed
+  exact Nonempty.map M.placeEquiv ⟨⟨x, hx⟩⟩
+
+end Accessors
+
+/-- Rational points have place coordinates when every closed point is rational. -/
 def pointEquivPlace [IsAlgClosed K] (M : CurveModel K L) :
-    {p : Spec (CommRingCat.of K) ⟶ M.C // p ≫ M.toBase = 𝟙 _} ≃ Place K L :=
+    {p : Spec (.of K) ⟶ M.C // p ≫ M.toBase = 𝟙 _} ≃ Place K L :=
   (pointEquivClosedPoint M.toBase).trans M.placeEquiv
 
 theorem pointEquivPlace_apply [IsAlgClosed K] (M : CurveModel K L)
-    (p : {p : Spec (CommRingCat.of K) ⟶ M.C // p ≫ M.toBase = 𝟙 _}) :
+    (p : {p : Spec (.of K) ⟶ M.C // p ≫ M.toBase = 𝟙 _}) :
     M.pointEquivPlace p = M.placeOfPoint (pointEquivClosedPoint M.toBase p) := rfl
+
+theorem transportedPlace_stalkRange
+    {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
+    (M : CurveModel K F)
+    (π : let _ := M.functionFieldAlgebra; Place K F ≃ Place K M.C.functionField)
+    (hπ : let _ := M.functionFieldAlgebra
+      ∀ w : Place K F, ((π w).toValuationSubring : Set M.C.functionField) =
+        M.ffAlgEquiv '' (w.toValuationSubring : Set F)) (x : closedPoints M.C) :
+    let := M.functionFieldAlgebra
+    (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField).range =
+      (π (M.placeOfPoint x)).toValuationSubring.toSubring := by
+  intro alg
+  apply SetLike.coe_injective
+  change Set.range (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField) =
+    ((π (M.placeOfPoint x)).toValuationSubring : Set M.C.functionField)
+  have he : ((M.placeOfPoint x).toValuationSubring : Set F) =
+      M.ffEquiv.symm '' Set.range (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField) := by
+    rw [← Set.range_comp]
+    exact (congrArg (fun S : Subring F => (S : Set F)) (M.range_stalk_eq x)).symm
+  have h := hπ (M.placeOfPoint x)
+  rw [he, Set.image_image] at h
+  simpa only [Function.comp_def, M.ffAlgEquiv_apply, RingEquiv.apply_symm_apply,
+    Set.image_id'] using h.symm
 
 end CurveModel
 

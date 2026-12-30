@@ -8,13 +8,13 @@ module
 
 public import Nyll.JacobianVarieties.Generalized.PointedAffineNeighborhood
 public import Nyll.JacobianVarieties.Generalized.DivisorScalarExtensionSheaf
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 public import Nyll.AlgebraicCurves.Geometry.Descent.FiniteFaithfullyFlat
 public import Nyll.AlgebraicCurves.Geometry.Descent.FppfCoverRepresentation
 public import Nyll.AlgebraicCurves.Geometry.Descent.FaithfullyFlatFiniteTypeGeometry
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ConnectedSmoothDimensionDescent
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroups
 
 /-!
@@ -204,6 +204,6 @@ theorem geometricallyIntegral : GeometricallyIntegral (groupScheme c D hd).X.hom
   have : Smooth (groupScheme c D hd).X.hom :=
     SmoothOfRelativeDimension.smooth (geometricGenus K c + d - 1) _
   have : GeometricallyConnected (groupScheme c D hd).X.hom := h.2.2.2.2
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected _
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected _
 
 end AlgebraicGeometry.GeneralizedJacobian.Unpointed

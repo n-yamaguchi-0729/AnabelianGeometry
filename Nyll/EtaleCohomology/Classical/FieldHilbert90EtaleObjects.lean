@@ -1,17 +1,17 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 public import Nyll.EtaleCohomology.Classical.FieldHilbert90
 public import Nyll.EtaleCohomology.Classical.EtaleRestriction
-public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
+public import Nyll.EtaleCohomology.Classical.CohomologyPresheafBoundary
 public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
-public import Nyll.EtaleCohomology.Sites.FieldFiniteEtaleBasis
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Hilbert 90 at field-valued étale objects
@@ -29,6 +29,8 @@ open AlgebraicGeometry CategoryTheory Limits Opposite
 open CategoryTheory.Abelian
 
 namespace EtaleCohomology
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 /-- Actual unit-sheaf H1 vanishes at an étale object which is a field spectrum. -/
 theorem etaleMultiplicativeGroup_H1_eq_zero_at_field
@@ -52,18 +54,8 @@ theorem exists_section_lift_of_H1_eq_zero
     (hS : S.ShortExact) (V : X.Etale)
     (h : ∀ a : Sheaf.H'.{u} S.X₁ 1 V, a = 0)
     (q : S.X₃.obj.obj (op V)) :
-    ∃ b : S.X₂.obj.obj (op V), S.g.hom.app (op V) b = q := by
-  let P := (freeAbelianSheafYoneda X.smallEtaleTopology).obj V
-  let a : P ⟶ S.X₃ :=
-    (freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology V S.X₃).symm q
-  obtain ⟨b, hb⟩ := Ext.covariant_sequence_exact₃ P hS (Ext.mk₀ a) rfl (h _)
-  obtain ⟨b', rfl⟩ := (Ext.mk₀_bijective P S.X₂).surjective b
-  have he : b' ≫ S.g = a := by
-    apply (Ext.mk₀_bijective P S.X₃).injective
-    rw [Ext.mk₀_comp_mk₀] at hb
-    exact hb
-  refine ⟨freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology V S.X₂ b', ?_⟩
-  rw [← freeAbelianSheafYonedaHomEquiv_postcomp, he, Equiv.apply_symm_apply]
+    ∃ b : S.X₂.obj.obj (op V), S.g.hom.app (op V) b = q :=
+  (cohomologyPresheafSectionBoundary_eq_zero_iff X S hS V q).mp (h _)
 
 /-- Sections of a short exact sequence with actual unit-sheaf kernel lift
 on every étale object over any field. -/
@@ -86,7 +78,7 @@ theorem exists_section_lift_of_units_kernel_at_etale_object_of_field
       ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
     rw [IsFiniteEtale.SpecMap_iff]
     change (algebraMap K (L x)).FiniteEtale
-    rw [RingHom.finiteEtale_algebraMap_iff, Algebra.finiteEtale_iff]
+    rw [RingHom.finiteEtale_algebraMap_iff]
     exact ⟨inferInstance, inferInstance⟩
   let U (x : V.left) : (Spec (.of K)).Etale :=
     MorphismProperty.Over.mk ⊤ (Spec.map (a x)) (by

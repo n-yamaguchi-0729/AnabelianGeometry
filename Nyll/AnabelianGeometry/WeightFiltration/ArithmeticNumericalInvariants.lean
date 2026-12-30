@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,23 +13,23 @@ public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryPreservingNumerica
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.CoverComparison.GeometricBasePoint
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.PropernessDetection
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenus
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveTwoAffineCover
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusClosureComparison
+public import Nyll.GaloisCohomology.FieldTheory.NumberFieldFiniteGeneration
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Nyll.EtaleFundamentalGroups.Inertia.PrimeToRootsResidueAction
 
 /-! # Numerical invariants from the original arithmetic fundamental groups
 
-For smooth proper compactifications with rational sections over a number
-field, a Galois-equivariant isomorphism of the geometric abelianizations
-determines the geometric genus and the boundary count minus one,
+For smooth proper compactifications with rational sections over a finitely
+generated field of characteristic zero, a Galois-equivariant isomorphism of the
+geometric abelianizations determines the geometric genus and the boundary count minus one,
 truncated at zero. The boundary counts therefore agree if both are positive
 or if either count is at least two. The proof constructs
 its literal function-field models, geometric base points and boundary
 filtration comparison internally. The empty-boundary versus one-puncture
 case is not decided by the abelian boundary filtration alone. For full
-arithmetic groups, actual finite covers distinguish these cases in positive
+arithmetic groups over number fields, actual finite covers distinguish these cases in positive
 genus. The exceptional genus-zero pair with zero or one puncture remains
 excluded. Transport from arbitrary geometric base points is constructed.
 
@@ -46,11 +46,8 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry.FiniteEtale AlgebraicGeometry.SmoothProperCurve
 open AlgebraicCurve NeronModelInfra EtaleFundamentalGroups ProCGroups.Abelian
 open AnabelianGeometry.ArithmeticIsomorphisms
-open scoped TensorProduct
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 private theorem coefficientOpen_isOpenImmersion
     {T T' C U : Scheme} (phi : T' ⟶ T) (c : C ⟶ T)
@@ -60,48 +57,13 @@ private theorem coefficientOpen_isOpenImmersion
     (P := (show MorphismProperty Scheme from IsOpenImmersion))
     (coefficientBaseChange_isPullback phi c i).flip (inferInstance : IsOpenImmersion i)
 
-/-- Identify the geometric genus with the literal function field over the
-supplied algebraically closed coefficient field, by actual Cech base change. -/
-private theorem geometricGenus_eq_literal_genus
-    (k κ : Type) [Field k] [Field κ] [Algebra k κ] [IsAlgClosed κ]
-    {C : Scheme} (c : C ⟶ Spec (.of k))
-    [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
-    (ε : SchemeHomOver (𝟙 (Spec (.of k))) c) :
-    let _ : Algebra κ (Limits.pullback c (specMap k κ)).functionField :=
-      (baseToFunctionField (baseChange k c κ)).toAlgebra
-    geometricGenus k c = genusFF κ (Limits.pullback c (specMap k κ)).functionField := by
-  intro _
-  obtain ⟨V, _, _⟩ := exists_twoAffineOpenCover_of_section k c ε
-  let d := (V.structureSheafSections c).cechDiff
-  have hex : Function.Exact d (LinearMap.range d).mkQ :=
-    LinearMap.exact_map_mkQ_range d
-  have hsurj : Function.Surjective (LinearMap.range d).mkQ :=
-    Submodule.mkQ_surjective (LinearMap.range d)
-  have hexκ : Function.Exact (d.baseChange κ) ((LinearMap.range d).mkQ.baseChange κ) := by
-    have ht := lTensor_exact κ hex hsurj
-    rwa [← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor] at ht
-  let e := hexκ.linearEquivOfSurjective (LinearMap.baseChange_surjective κ hsurj)
-  calc
-    geometricGenus k c = Module.finrank k (V.structureSheafSections c).H1 :=
-      (finrank_H1_eq_geometricGenus k c V).symm
-    _ = Module.finrank κ (κ ⊗[k] (V.structureSheafSections c).H1) :=
-      Module.finrank_baseChange.symm
-    _ = Module.finrank κ ((κ ⊗[k] (V.cover c).A01) ⧸
-        LinearMap.range (d.baseChange κ)) := e.finrank_eq.symm
-    _ = genusFF κ (Limits.pullback c (specMap k κ)).functionField :=
-      (V.finrank_cechDiff_baseChange_of_isAlgClosed c κ).2.2
-
 private def boundaryPlacesEquivClosedPoints
     {K F : Type} [Field K] [Field F] [Algebra K F]
     (M : CurveModel K F) {U : Scheme} (j : U ⟶ M.C) :
-    M.openBoundaryPlaces j ≃ {x : closedPoints M.C // x.val ∉ Set.range j} where
-  toFun p := ⟨M.placeEquiv.symm p.val, p.property⟩
-  invFun x := ⟨M.placeEquiv x.val, by
-    change (M.placeEquiv.symm (M.placeEquiv x.val)).val ∉ Set.range j
-    rw [M.placeEquiv.symm_apply_apply]
-    exact x.property⟩
-  left_inv p := Subtype.ext (M.placeEquiv.apply_symm_apply p.val)
-  right_inv x := Subtype.ext (M.placeEquiv.symm_apply_apply x.val)
+    M.openBoundaryPlaces j ≃ {x : closedPoints M.C // x.val ∉ Set.range j} :=
+  M.placeEquiv.symm.subtypeEquiv
+    (p := fun v => (M.placeEquiv.symm v).val ∉ Set.range j)
+    (q := fun x : closedPoints M.C => x.val ∉ Set.range j) (fun _ => Iff.rfl)
 
 /-- The zero-sum boundary count also includes the empty boundary: both zero
 and one puncture give a residue group with one element. -/
@@ -127,8 +89,8 @@ theorem natCard_finiteResidue_range_eq_pow_boundaryCard_sub_one
 suffices for the genus and truncated boundary count. The points are generic
 geometric points of the actual coefficient-base-changed opens; no isomorphism
 of the full arithmetic groups or preservation of a boundary subgroup is an input. -/
-theorem equivariantGeometricAbelianization_geometricGenus_and_boundaryCard_of_sections
-    (k κ : Type) [Field k] [NumberField k]
+theorem equivariantGeometricAbelianization_geometricGenus_and_boundaryCard_of_fg_sections
+    (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsSepClosure k κ]
     {C₁ C₂ U₁ U₂ : Scheme}
     [CompactSpace U₁] [QuasiSeparatedSpace U₁]
@@ -262,8 +224,9 @@ theorem equivariantGeometricAbelianization_geometricGenus_and_boundaryCard_of_se
     rw [hb₁, hb₂]
     exact hlog
   refine ⟨?_, hpred, ?_⟩
-  · rw [geometricGenus_eq_literal_genus k κ c₁ ε₁,
-      geometricGenus_eq_literal_genus k κ c₂ ε₂]
+  · have : IsIntegral C₁ := GeometricallyIntegral.isIntegral_of_subsingleton c₁
+    have : IsIntegral C₂ := GeometricallyIntegral.isIntegral_of_subsingleton c₂
+    rw [geometricGenus_eq_genusFF_baseChange k c₁ κ, geometricGenus_eq_genusFF_baseChange k c₂ κ]
     exact hg
   · rintro (⟨h₁, h₂⟩ | h₁ | h₂) <;> omega
 
@@ -351,7 +314,7 @@ theorem arithmeticEquiv_geometricGenus_and_boundaryCard_of_sections
   obtain ⟨eΔ, _hΔ, hAb⟩ := exists_geometricEquiv_equivariant_of_arithmeticEquiv
     k κ U₁ U₂ (i₁ ≫ c₁) (i₂ ≫ c₂) x₁ x₂ E hE
   obtain ⟨hg, hpred, hpositive⟩ :=
-    equivariantGeometricAbelianization_geometricGenus_and_boundaryCard_of_sections
+    equivariantGeometricAbelianization_geometricGenus_and_boundaryCard_of_fg_sections
       k κ c₁ c₂ i₁ i₂ ε₁ ε₂ (TopologicalAbelianization.congr eΔ) hAb
   refine ⟨hg, hpred, ?_⟩
   rintro (hgpos | hboundary)
@@ -363,11 +326,13 @@ theorem arithmeticEquiv_geometricGenus_and_boundaryCard_of_sections
     let : Algebra κ Cbar₂.functionField := (baseToFunctionField cbar₂).toAlgebra
     let M₁ : CurveModel κ Cbar₁.functionField := literalCurveModel cbar₁
     let M₂ : CurveModel κ Cbar₂.functionField := literalCurveModel cbar₂
+    have : IsIntegral C₁ := GeometricallyIntegral.isIntegral_of_subsingleton c₁
+    have : IsIntegral C₂ := GeometricallyIntegral.isIntegral_of_subsingleton c₂
     have hg₁ : 0 < genusFF κ Cbar₁.functionField := by
-      rw [← geometricGenus_eq_literal_genus k κ c₁ ε₁]
+      rw [← geometricGenus_eq_genusFF_baseChange k c₁ κ]
       exact hgpos
     have hg₂ : 0 < genusFF κ Cbar₂.functionField := by
-      rw [← geometricGenus_eq_literal_genus k κ c₂ ε₂, ← hg]
+      rw [← geometricGenus_eq_genusFF_baseChange k c₂ κ, ← hg]
       exact hgpos
     have : IsOpenImmersion (coefficientModelMap φ c₁ i₁) :=
       coefficientOpen_isOpenImmersion φ c₁ i₁

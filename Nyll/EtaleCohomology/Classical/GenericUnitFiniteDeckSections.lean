@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -16,7 +16,7 @@ public import Nyll.EtaleCohomology.Classical.SheafH0TerminalTransport
 public import Nyll.EtaleCohomology.Sites.EtaleRestrictionSections
 public import Nyll.EtaleCohomology.Sites.ZariskiGlobalSections
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
@@ -33,9 +33,15 @@ representative of the quotient section is required.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (opensToEtaleTopIso)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
@@ -50,11 +56,8 @@ the native H⁰ class on that same covering scheme. -/
 def finiteEtaleGenericUnitQuotientSectionsEquiv :
     (etaleGenericUnitQuotient X).obj.obj (op ((finiteEtaleInclusion X).obj Y)) ≃+
       Sheaf.H.{u} (etaleGenericUnitQuotient Y.left) 0 := by
-  let W := (zariskiToEtale Y.left).obj ⊤
-  let hW : IsTerminal W :=
-    (MorphismProperty.Over.mkIdTerminal
-      (show MorphismProperty Scheme.{u} from @Etale) Y.left).ofIso
-        (zariskiToEtaleTopIso Y.left).symm
+  let W := (opensToEtale Y.left).obj ⊤
+  let hW : IsTerminal W := isTerminal_opensToEtale_top Y.left
   let c := (etaleRestrictionTopObjectSectionIso Y.hom (etaleGenericUnitQuotient X)).symm ≪≫
     ((sheafToPresheaf Y.left.smallEtaleTopology AddCommGrpCat.{u}).mapIso
       (etaleRestrictionFiniteGenericUnitQuotientIso Y)).app (op W)
@@ -65,11 +68,8 @@ def finiteEtaleGenericUnitQuotientSectionsEquiv :
 actual component at the top-open object. -/
 theorem finiteEtaleGenericUnitQuotientSectionsEquiv_apply
     (s : (etaleGenericUnitQuotient X).obj.obj (op ((finiteEtaleInclusion X).obj Y))) :
-    let W := (zariskiToEtale Y.left).obj ⊤
-    let hW : IsTerminal W :=
-      (MorphismProperty.Over.mkIdTerminal
-        (show MorphismProperty Scheme.{u} from @Etale) Y.left).ofIso
-          (zariskiToEtaleTopIso Y.left).symm
+    let W := (opensToEtale Y.left).obj ⊤
+    let hW : IsTerminal W := isTerminal_opensToEtale_top Y.left
     Sheaf.H.equiv₀ (etaleGenericUnitQuotient Y.left) hW
         (finiteEtaleGenericUnitQuotientSectionsEquiv Y s) =
       (etaleRestrictionFiniteGenericUnitQuotientIso Y).hom.hom.app (op W)
@@ -89,15 +89,12 @@ theorem finiteEtaleGenericUnitQuotientSectionsEquiv_deck (σ : Aut Y)
         ((etaleGenericUnitQuotient X).obj.map ((finiteEtaleInclusion X).map σ.asIso.hom).op s) =
       etaleGenericUnitQuotientCohomologyPullback σ.asIso.hom.left 0
         (finiteEtaleGenericUnitQuotientSectionsEquiv Y s) := by
-  let W := (zariskiToEtale Y.left).obj ⊤
-  let hW : IsTerminal W :=
-    (MorphismProperty.Over.mkIdTerminal
-      (show MorphismProperty Scheme.{u} from @Etale) Y.left).ofIso
-        (zariskiToEtaleTopIso Y.left).symm
+  let W := (opensToEtale Y.left).obj ⊤
+  let hW : IsTerminal W := isTerminal_opensToEtale_top Y.left
   let QX := etaleGenericUnitQuotient X
   let QY := etaleGenericUnitQuotient Y.left
   let g := Spec.map (CommRingCat.ofHom
-    ((show Y.left ⟶ X from Y.hom).functionFieldMap
+    ((show Y.left ⟶ X from Y.hom).denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected Y)))
   have H : IsPullback (Y.left.fromSpecStalk (genericPoint Y.left)) g
       Y.hom (X.fromSpecStalk (genericPoint X)) := finiteEtaleGenericPointIsPullback Y
@@ -120,14 +117,14 @@ theorem finiteEtaleGenericUnitQuotientSectionsEquiv_deck (σ : Aut Y)
       _ = j ≫ (σ.asIso.hom.left ≫ Y.hom) := Category.assoc _ _ _
       _ = j ≫ Y.hom := congrArg (fun r => j ≫ r) hdeck
       _ = g ≫ X.fromSpecStalk (genericPoint X) := H.w
-  let t : (etalePostcompose σ.asIso.hom.left).obj W ⟶ W :=
-    (show (etalePostcompose σ.asIso.hom.left).obj W ⟶ Scheme.Etale.mk (𝟙 Y.left) from
-      MorphismProperty.Over.homMk ((etalePostcompose σ.asIso.hom.left).obj W).hom
-        (Category.comp_id _)) ≫ (zariskiToEtaleTopIso Y.left).inv
+  let t : (smallEtaleCompose σ.asIso.hom.left).obj W ⟶ W :=
+    (show (smallEtaleCompose σ.asIso.hom.left).obj W ⟶ Scheme.Etale.mk (𝟙 Y.left) from
+      MorphismProperty.Over.homMk ((smallEtaleCompose σ.asIso.hom.left).obj W).hom
+        (Category.comp_id _)) ≫ (opensToEtaleTopIso Y.left).inv
   have ht : t.left ≫ W.hom = W.hom ≫ σ.asIso.hom.left := t.w
   have htm : (MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-      (A := (etalePostcompose σ.asIso.hom.left).obj W) (B := W) t.left ht) = t := by
+      (A := (smallEtaleCompose σ.asIso.hom.left).obj W) (B := W) t.left ht) = t := by
     apply MorphismProperty.Over.Hom.ext
     rfl
   have hp := ConcreteCategory.congr_hom
@@ -144,7 +141,7 @@ theorem finiteEtaleGenericUnitQuotientSectionsEquiv_deck (σ : Aut Y)
       QY.obj.map t.op (Sheaf.H.equiv₀ QY hW a) :=
     (etaleAbelianRestrictionCohomologyPullback_zero_sections
       σ.asIso.hom.left QY hW hW t.left ht a).trans
-        (congrArg (fun m : (etalePostcompose σ.asIso.hom.left).obj W ⟶ W =>
+        (congrArg (fun m : (smallEtaleCompose σ.asIso.hom.left).obj W ⟶ W =>
           QY.obj.map m.op (Sheaf.H.equiv₀ QY hW a)) htm)
   have hright : Sheaf.H.equiv₀ QY hW
         (etaleGenericUnitQuotientCohomologyPullback σ.asIso.hom.left 0 a) =
@@ -182,22 +179,22 @@ theorem finiteEtaleGenericUnitQuotientSectionsEquiv_global
           (Sheaf.H.equiv₀ (etaleGenericUnitQuotient X) hX a)) =
       finiteGenericUnitH0Pullback Y a := by
   intro hX
-  let W := (zariskiToEtale Y.left).obj ⊤
+  let W := (opensToEtale Y.left).obj ⊤
   let hY := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) Y.left
-  let hW : IsTerminal W := hY.ofIso (zariskiToEtaleTopIso Y.left).symm
+  let hW : IsTerminal W := isTerminal_opensToEtale_top Y.left
   let QX := etaleGenericUnitQuotient X
   let QY := etaleGenericUnitQuotient Y.left
   have hm : (etalePostcomposeTopObjectIso Y.hom).hom ≫
       hX.from ((finiteEtaleInclusion X).obj Y) =
-      hX.from ((etalePostcompose Y.hom).obj W) := hX.hom_ext _ _
+      hX.from ((smallEtaleCompose Y.hom).obj W) := hX.hom_ext _ _
   have hcomp :
       QX.obj.map (hX.from ((finiteEtaleInclusion X).obj Y)).op ≫
           QX.obj.map (etalePostcomposeTopObjectIso Y.hom).hom.op =
-        QX.obj.map (hX.from ((etalePostcompose Y.hom).obj W)).op :=
+        QX.obj.map (hX.from ((smallEtaleCompose Y.hom).obj W)).op :=
     (QX.obj.map_comp (hX.from ((finiteEtaleInclusion X).obj Y)).op
       (etalePostcomposeTopObjectIso Y.hom).hom.op).symm.trans
-        (congrArg (fun z : (etalePostcompose Y.hom).obj W ⟶ Scheme.Etale.mk (𝟙 X) =>
+        (congrArg (fun z : (smallEtaleCompose Y.hom).obj W ⟶ Scheme.Etale.mk (𝟙 X) =>
           QX.obj.map z.op) hm)
   have hh := ConcreteCategory.congr_hom hcomp (Sheaf.H.equiv₀ QX hX a)
   have hglobal := (sheafH0_restriction QY hW hY (hY.from W)

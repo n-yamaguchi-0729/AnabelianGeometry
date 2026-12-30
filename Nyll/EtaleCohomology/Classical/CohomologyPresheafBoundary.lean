@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,19 +7,18 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
-public import Nyll.SchemeTheory.CategoryTheory.FunctorCategoryExactness
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
+import StacksFrontier.Algebra.Homology.DerivedCategory.Ext.ConnectingMapOfMorphism
 
 /-!
 # The actual cohomology-presheaf boundary of a short exact sequence
 
-The Ext boundary is an additive natural morphism from quotient sections
-to the actual degree-one cohomology presheaf. Its kernel is the image
-of the middle sheaf's sections. For an injective middle sheaf it presents
-the entire cohomology presheaf as a cokernel.
+The Ext boundary from quotient sections to degree-one cohomology has
+kernel the image of the middle sheaf's sections. For an injective middle
+sheaf the boundary is surjective.
 -/
 
 @[expose] public section
@@ -60,9 +59,10 @@ theorem cohomologyPresheafSectionBoundary_eq_zero_iff
   let P := (freeAbelianSheafYoneda X.smallEtaleTopology).obj V
   let e := freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology V S.X₃
   let a : P ⟶ S.X₃ := e.symm s
+  change (Ext.mk₀ a).comp hS.extClass (zero_add 1) = 0 ↔ _
+  rw [← hS.exists_comp_mk₀_g_eq_iff_comp_extClass_eq_zero (Ext.mk₀ a)]
   constructor
-  · intro h
-    obtain ⟨b, hb⟩ := Ext.covariant_sequence_exact₃ P hS (Ext.mk₀ a) rfl h
+  · rintro ⟨b, hb⟩
     obtain ⟨t, rfl⟩ := (Ext.mk₀_bijective P S.X₂).surjective b
     have ht : t ≫ S.g = a :=
       (Ext.mk₀_bijective P S.X₃).injective (by
@@ -79,39 +79,7 @@ theorem cohomologyPresheafSectionBoundary_eq_zero_iff
       change S.g.hom.app (op V) (e₂ (e₂.symm t)) = e (e.symm s)
       rw [e₂.apply_symm_apply, e.apply_symm_apply]
       exact ht
-    change (Ext.mk₀ a).comp hS.extClass (zero_add 1) = 0
-    rw [← hb, ← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero,
-      hS.comp_extClass, Ext.comp_zero]
-
-/-- The actual section boundary commutes with every étale restriction map. -/
-theorem cohomologyPresheafSectionBoundary_restrict
-    {V W : X.Etale} (f : W ⟶ V) (s : S.X₃.obj.obj (op V)) :
-    (S.X₁.cohomologyPresheaf 1).map f.op
-      (cohomologyPresheafSectionBoundary X S hS V s) =
-        cohomologyPresheafSectionBoundary X S hS W (S.X₃.obj.map f.op s) := by
-  let P := freeAbelianSheafYoneda X.smallEtaleTopology
-  let eV := freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology V S.X₃
-  let eW := freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology W S.X₃
-  let a : P.obj V ⟶ S.X₃ := eV.symm s
-  let b : P.obj W ⟶ S.X₃ := eW.symm (S.X₃.obj.map f.op s)
-  have hab : P.map f ≫ a = b := by
-    apply eW.injective
-    rw [freeAbelianSheafYonedaHomEquiv_precomp]
-    change S.X₃.obj.map f.op (eV (eV.symm s)) = eW (eW.symm (S.X₃.obj.map f.op s))
-    rw [eV.apply_symm_apply, eW.apply_symm_apply]
-  change (Ext.mk₀ (P.map f)).comp ((Ext.mk₀ a).comp hS.extClass (zero_add 1))
-    (zero_add 1) = _
-  rw [← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, hab]
-  rfl
-
-/-- The boundary is a morphism of the actual presheaves. -/
-def cohomologyPresheafBoundaryHom :
-    S.X₃.obj ⟶ S.X₁.cohomologyPresheaf 1 where
-  app V := AddCommGrpCat.ofHom (cohomologyPresheafSectionBoundary X S hS V.unop)
-  naturality {V W} f := by
-    apply ConcreteCategory.hom_ext
-    intro s
-    exact (cohomologyPresheafSectionBoundary_restrict X S hS f.unop s).symm
+    exact ⟨Ext.mk₀ b, (Ext.mk₀_comp_mk₀ b S.g).trans (congrArg Ext.mk₀ hb)⟩
 
 /-- An injective middle sheaf makes the section boundary surjective. -/
 theorem cohomologyPresheafSectionBoundary_surjective [Injective S.X₂] (V : X.Etale) :
@@ -126,22 +94,5 @@ theorem cohomologyPresheafSectionBoundary_surjective [Injective S.X₂] (V : X.E
   change (Ext.mk₀ (e.symm (e f))).comp hS.extClass (zero_add 1) = a
   rw [e.symm_apply_apply, hf]
   exact hb
-
-/-- An injective presentation computes actual degree-one cohomology as
-a natural cokernel presheaf. -/
-def cohomologyPresheafInjectiveCokernelIso [Injective S.X₂] :
-    cokernel S.g.hom ≅ S.X₁.cohomologyPresheaf 1 := by
-  let g := cohomologyPresheafBoundaryHom X S hS
-  refine CategoryTheory.presheafCokernelIsoOfExact S.g.hom g ?_ ?_ ?_
-  · apply NatTrans.ext
-    funext V
-    apply ConcreteCategory.hom_ext
-    intro t
-    exact (cohomologyPresheafSectionBoundary_eq_zero_iff X S hS V.unop
-      (S.g.hom.app V t)).mpr ⟨t, rfl⟩
-  · intro V s hs
-    exact (cohomologyPresheafSectionBoundary_eq_zero_iff X S hS V.unop s).mp hs
-  · intro V
-    exact cohomologyPresheafSectionBoundary_surjective X S hS V.unop
 
 end EtaleCohomology

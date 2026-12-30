@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,7 +17,8 @@ public import Nyll.EtaleCohomology.Classical.FiniteCechKernelScalar
 public import Nyll.EtaleCohomology.Classical.FiniteLevelCup
 public import Nyll.EtaleCohomology.Classical.FreeAbelianCechOverlap
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 public import Nyll.JacobianVarieties.Kummer.CurveNativeCupPairing
 public import Nyll.JacobianVarieties.Kummer.CurveNativeH2Degree
 public import Nyll.JacobianVarieties.Kummer.CurveTensorIntegralExpansion
@@ -36,9 +37,13 @@ kept throughout this calculation.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 universe u
 
 noncomputable section
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open EtaleCohomology EtaleCohomology.Classical
@@ -67,7 +72,7 @@ theorem diagonalDivisionCupSum_restriction
       (kernel (abelianCechUnitAugmentation M.C.smallEtaleTopology hT f) ⟶
         (constantSheaf M.C.smallEtaleTopology AddCommGrpCat.{u}).obj (ellPowerCoefficients ℓ n)))
     (δ : finiteLevelCohomology M.C ℓ n 1) :
-    let B := etaleBaseChange p₂
+    let B := smallEtaleBaseChange p₂
     let hB := hT.isTerminalObj B T
     let fB := B.map f
     let l := pullback.lift x y (hT.hom_ext (x ≫ f) (y ≫ f))
@@ -88,7 +93,7 @@ theorem diagonalDivisionCupSum_restriction
               (finiteLevelCup M.C ℓ n 1 1 2 rfl
                 (ellAdicProjection M.C ℓ 1 n v.2) δ)))) →
       finiteLevelCohomologyPresheafRestriction X ℓ n (B.obj W) 1
-        ((Abelian.Ext.mk₀ edgeB).comp
+        ((Abelian.Ext.mk₀.{u} edgeB).comp
           (∑ v ∈ S, finiteCechKernelCupClass X ℓ n hB fB
             (finiteCechKernelPullback p₂ ℓ n hT f hf
               (d (ellAdicProjection M.C ℓ 1 n v.2)))
@@ -102,7 +107,7 @@ theorem diagonalDivisionCupSum_restriction
   let Φ : Abelian.Ext.{u} (kernel (abelianCechUnitAugmentation X.smallEtaleTopology hB fB)) A 1 →+
       finiteLevelCohomology (B.obj W).left ℓ n 1 :=
     (finiteLevelCohomologyPresheafRestriction X ℓ n (B.obj W) 1).comp
-      ((Abelian.Ext.mk₀ edgeB).precomp A (zero_add 1))
+      ((Abelian.Ext.mk₀.{u} edgeB).precomp A (zero_add 1))
   let P := finiteLevelCohomologyPullback ℓ ((B.obj W).hom ≫ p₁) n 1
   let r (v : HZ × HZ) := (M.nativeFiniteLevelH2DegreeEquiv ℓ hℓ n
     (finiteLevelCup M.C ℓ n 1 1 2 rfl (ellAdicProjection M.C ℓ 1 n v.2) δ)).val

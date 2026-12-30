@@ -34,7 +34,7 @@ universe u
 namespace EtaleFundamentalGroups.Cohomology
 
 attribute [local instance] finiteEtaleCartesian finiteEtaleBraided etaleCartesian etaleBraided
-  finiteEtaleToEtalePreservesFiniteLimits finiteEtaleToEtaleBraided
+  finiteEtaleInclusionBraided
 
 variable {X : Scheme.{u}} [ConnectedSpace X]
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ X)
@@ -94,7 +94,7 @@ theorem constantSection_add (m n : M) :
 
 /-- Every object of the small étale site maps to the identity cover. -/
 def toBaseCover (U : X.Etale) :
-    U ⟶ (finiteEtaleToEtale X).obj (baseCover (X := X)) :=
+    U ⟶ (finiteEtaleInclusion X).obj (baseCover (X := X)) :=
   MorphismProperty.Over.homMk U.hom (Category.comp_id U.hom)
 
 /-- Constant equivariant sections define a morphism of abelian presheaves. -/
@@ -104,13 +104,13 @@ def constantSectionsPresheaf :
   app U := AddCommGrpCat.ofHom
     (AddMonoidHom.mk'
       (fun m => Additive.ofMul
-        (toBaseCover U.unop ≫ (finiteEtaleToEtale X).map
+        (toBaseCover U.unop ≫ (finiteEtaleInclusion X).map
           (finiteAbelianConstantSection ξ M hM m)))
       (fun m n => by
         let : CartesianMonoidalCategory (FiniteEtale X) := .ofHasFiniteProducts
         let : BraidedCategory (FiniteEtale X) := .ofCartesianMonoidalCategory
         let : CommGrpObj (finiteAbelianCover ξ M) := finiteAbelianCoverGroup ξ M
-        let F := finiteEtaleToEtale X
+        let F := finiteEtaleInclusion X
         have h := congrArg F.map (constantSection_add ξ M hM m n)
         have hm := F.map_mul (finiteAbelianConstantSection ξ M hM m)
           (finiteAbelianConstantSection ξ M hM n)
@@ -125,10 +125,10 @@ def constantSectionsPresheaf :
     have hw : toBaseCover V.unop = f.unop ≫ toBaseCover U.unop := by
       apply MorphismProperty.Over.Hom.ext
       exact f.unop.w.symm
-    exact (congrArg (· ≫ (finiteEtaleToEtale X).map
+    exact (congrArg (· ≫ (finiteEtaleInclusion X).map
       (finiteAbelianConstantSection ξ M hM m)) hw).trans
         (Category.assoc f.unop (toBaseCover U.unop)
-          ((finiteEtaleToEtale X).map (finiteAbelianConstantSection ξ M hM m)))
+          ((finiteEtaleInclusion X).map (finiteAbelianConstantSection ξ M hM m)))
 
 /-- Constant equivariant sections extend uniquely through sheafification to
 a homomorphism from the actual constant abelian sheaf. -/

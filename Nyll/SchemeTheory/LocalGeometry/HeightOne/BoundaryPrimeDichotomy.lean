@@ -42,7 +42,7 @@ private theorem heightOnePrime_eq_span_of_prime_mem
   have hbranchNe : branch ≠ ⊥ := by
     simpa [branch, Ideal.span_singleton_eq_bot] using hy.ne_zero
   let : q.FiniteHeight :=
-    Ideal.finiteHeight_iff_lt.mpr (Or.inr (by simp [hqheight]))
+    Ideal.finiteHeight_iff_lt.mpr (Or.inr (by simp only [hqheight, ENat.one_lt_top]))
   let : branch.FiniteHeight :=
     Ideal.finiteHeight_of_le hbranchLe (inferInstance : q.IsPrime).ne_top
   have hqHeightLe : q.height ≤ branch.height := by

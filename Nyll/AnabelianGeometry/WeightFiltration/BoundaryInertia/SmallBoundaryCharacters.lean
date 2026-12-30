@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,8 +25,6 @@ open CategoryTheory AlgebraicGeometry AlgebraicCurve NeronModelInfra
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral
 
 /-- Every actual invertible finite cyclic character extends uniquely to the compactification
 when the boundary has at most one point, in arbitrary characteristic. -/

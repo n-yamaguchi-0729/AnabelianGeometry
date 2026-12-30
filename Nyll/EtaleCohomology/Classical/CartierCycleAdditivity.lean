@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,6 +28,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Opposite
 
 namespace EtaleCohomology
@@ -52,7 +54,7 @@ theorem openSectionGenericUnitQuotient_mul
         openSectionGenericUnitQuotient X U g hg := by
   unfold openSectionGenericUnitQuotient
   rw [openSectionRationalUnit_mul X U f g hf hg]
-  exact map_add (genericPointRationalUnitQuotientHom X ((zariskiToEtale X).obj U))
+  exact map_add (genericPointRationalUnitQuotientHom X ((opensToEtale X).obj U))
     (Additive.ofMul (openSectionRationalUnit X U f hf))
     (Additive.ofMul (openSectionRationalUnit X U g hg))
 
@@ -61,51 +63,51 @@ two original H⁰ classes. All local compatibility is proved from the
 actual ideal-sheaf restriction maps. -/
 theorem effectiveCartierGenericUnitH0_mul
     {X : Scheme.{u}} [IsIntegral X] (D E : Scheme.EffectiveCartierDivisor X) :
-    effectiveCartierGenericUnitH0 ⟨D.1 * E.1, D.2.mul E.2⟩ =
+    effectiveCartierGenericUnitH0 ⟨D.val * E.val, D.property.mul E.property⟩ =
       effectiveCartierGenericUnitH0 D + effectiveCartierGenericUnitH0 E := by
   apply etaleAbelianH0_ext_zariski X (etaleGenericUnitQuotient X)
   intro x
-  obtain ⟨U, hxU, f, hf, hD⟩ := D.2 x
-  obtain ⟨V, hxV, g, hg, hE⟩ := E.2 x
+  obtain ⟨U, hxU, f, hf, hD⟩ := D.property x
+  obtain ⟨V, hxV, g, hg, hE⟩ := E.property x
   obtain ⟨W, hW, hxW, hWUV⟩ :=
-    exists_isAffineOpen_mem_and_subset (X := X) (U := U.1 ⊓ V.1)
+    exists_isAffineOpen_mem_and_subset (X := X) (U := U.val ⊓ V.val)
       (x := x) ⟨hxU, hxV⟩
-  have : Nonempty U.1 := ⟨⟨x, hxU⟩⟩
-  have : Nonempty V.1 := ⟨⟨x, hxV⟩⟩
+  have : Nonempty U.val := ⟨⟨x, hxU⟩⟩
+  have : Nonempty V.val := ⟨⟨x, hxV⟩⟩
   have : Nonempty W := ⟨⟨x, hxW⟩⟩
   have hf0 : f ≠ 0 := hf.ne_zero
   have hg0 : g ≠ 0 := hg.ne_zero
-  let a : W ≤ U.1 := hWUV.trans inf_le_left
-  let b : W ≤ V.1 := hWUV.trans inf_le_right
+  let a : W ≤ U.val := hWUV.trans inf_le_left
+  let b : W ≤ V.val := hWUV.trans inf_le_right
   let fW : Γ(X, W) := X.presheaf.map (homOfLE a).op f
   let gW : Γ(X, W) := X.presheaf.map (homOfLE b).op g
   have hfW : fW ≠ 0 := openSectionRestriction_ne_zero X a f hf0
   have hgW : gW ≠ 0 := openSectionRestriction_ne_zero X b g hg0
-  have hDW : D.1.ideal ⟨W, hW⟩ = Ideal.span {fW} := by
-    rw [← D.1.map_ideal (U := ⟨W, hW⟩) (V := U) a, hD,
+  have hDW : D.val.ideal ⟨W, hW⟩ = Ideal.span {fW} := by
+    rw [← D.val.map_ideal (U := ⟨W, hW⟩) (V := U) a, hD,
       Ideal.map_span, Set.image_singleton]
     rfl
-  have hEW : E.1.ideal ⟨W, hW⟩ = Ideal.span {gW} := by
-    rw [← E.1.map_ideal (U := ⟨W, hW⟩) (V := V) b, hE,
+  have hEW : E.val.ideal ⟨W, hW⟩ = Ideal.span {gW} := by
+    rw [← E.val.map_ideal (U := ⟨W, hW⟩) (V := V) b, hE,
       Ideal.map_span, Set.image_singleton]
     rfl
-  have hDEW : (D.1 * E.1).ideal ⟨W, hW⟩ = Ideal.span {fW * gW} := by
-    change D.1.ideal ⟨W, hW⟩ * E.1.ideal ⟨W, hW⟩ = _
+  have hDEW : (D.val * E.val).ideal ⟨W, hW⟩ = Ideal.span {fW * gW} := by
+    change D.val.ideal ⟨W, hW⟩ * E.val.ideal ⟨W, hW⟩ = _
     rw [hDW, hEW, Ideal.span_singleton_mul_span_singleton]
   refine ⟨W, hxW, ?_⟩
   let hT := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
   let ev : Sheaf.H.{u} (etaleGenericUnitQuotient X) 0 →+
-      (etaleGenericUnitQuotient X).obj.obj (op ((zariskiToEtale X).obj W)) :=
+      (etaleGenericUnitQuotient X).obj.obj (op ((opensToEtale X).obj W)) :=
     ((etaleGenericUnitQuotient X).obj.map
-      (hT.from ((zariskiToEtale X).obj W)).op).hom.comp
+      (hT.from ((opensToEtale X).obj W)).op).hom.comp
         (Sheaf.H.equiv₀.{u} (etaleGenericUnitQuotient X) hT).toAddMonoidHom
-  change ev (effectiveCartierGenericUnitH0 ⟨D.1 * E.1, D.2.mul E.2⟩) =
+  change ev (effectiveCartierGenericUnitH0 ⟨D.val * E.val, D.property.mul E.property⟩) =
     ev (effectiveCartierGenericUnitH0 D + effectiveCartierGenericUnitH0 E)
-  have hprod : ev (effectiveCartierGenericUnitH0 ⟨D.1 * E.1, D.2.mul E.2⟩) =
+  have hprod : ev (effectiveCartierGenericUnitH0 ⟨D.val * E.val, D.property.mul E.property⟩) =
       openSectionGenericUnitQuotient X W (fW * gW) (mul_ne_zero hfW hgW) :=
     effectiveCartierGenericUnitH0_section
-      ⟨D.1 * E.1, D.2.mul E.2⟩ ⟨W, hW⟩ (fW * gW) (mul_ne_zero hfW hgW) hDEW
+      ⟨D.val * E.val, D.property.mul E.property⟩ ⟨W, hW⟩ (fW * gW) (mul_ne_zero hfW hgW) hDEW
   have hsecD : ev (effectiveCartierGenericUnitH0 D) =
       openSectionGenericUnitQuotient X W fW hfW :=
     effectiveCartierGenericUnitH0_section D ⟨W, hW⟩ fW hfW hDW
@@ -116,14 +118,14 @@ theorem effectiveCartierGenericUnitH0_mul
     ((openSectionGenericUnitQuotient_mul X W fW gW hfW hgW).trans
       ((congrArg₂
         (fun q r : (etaleGenericUnitQuotient X).obj.obj
-          (op ((zariskiToEtale X).obj W)) => q + r) hsecD.symm hsecE.symm).trans
+          (op ((opensToEtale X).obj W)) => q + r) hsecD.symm hsecE.symm).trans
         (ev.map_add (effectiveCartierGenericUnitH0 D)
           (effectiveCartierGenericUnitH0 E)).symm))
 
 /-- Additivity of the native generic-unit connecting class. -/
 theorem effectiveCartierMultiplicativeGroupH1_mul
     {X : Scheme.{u}} [IsIntegral X] (D E : Scheme.EffectiveCartierDivisor X) :
-    effectiveCartierMultiplicativeGroupH1 ⟨D.1 * E.1, D.2.mul E.2⟩ =
+    effectiveCartierMultiplicativeGroupH1 ⟨D.val * E.val, D.property.mul E.property⟩ =
       effectiveCartierMultiplicativeGroupH1 D +
         effectiveCartierMultiplicativeGroupH1 E := by
   let δ : Sheaf.H.{u} (etaleGenericUnitQuotient X) 0 →+
@@ -136,7 +138,7 @@ theorem effectiveCartierMultiplicativeGroupH1_mul
 theorem effectiveCartierCycleClass_mul
     {X : Scheme.{u}} [IsIntegral X] (D E : Scheme.EffectiveCartierDivisor X)
     {n : ℕ} (hn : 0 < n) (hnX : IsUnit (n : Γ(X, ⊤))) :
-    effectiveCartierCycleClass ⟨D.1 * E.1, D.2.mul E.2⟩ hn hnX =
+    effectiveCartierCycleClass ⟨D.val * E.val, D.property.mul E.property⟩ hn hnX =
       effectiveCartierCycleClass D hn hnX + effectiveCartierCycleClass E hn hnX := by
   let δ : Sheaf.H.{u} (etaleMultiplicativeGroupSheaf X) 1 →+
       Sheaf.H.{u} (etaleRootsOfUnitySheaf X n) 2 :=

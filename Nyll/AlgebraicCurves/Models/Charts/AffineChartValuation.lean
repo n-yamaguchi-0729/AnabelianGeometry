@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Models.Construction.Construction
+import Nyll.AlgebraicCurves.Models.Divisors.StalkModulusComparison
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 /-! # The valuation rings meeting an affine chart of a proper curve -/
@@ -70,19 +71,17 @@ theorem mem_range_affineChart_iff_valuationSubring
     rw [← M.range_stalk_eq x]
     exact ⟨(Spec.preimage β).hom a, RingHom.congr_fun ht' a⟩
   · intro hr
-    have hρrange (a : A) : ρ a ∈ φ.range := by
-      rw [show φ.range = (M.placeOfPoint x).toValuationSubring.toSubring from M.range_stalk_eq x]
-      exact hr a
-    let t := liftOfRange φ hφ ρ hρrange
+    let e := M.stalkValuationEquiv x
+    let σ := ρ.codRestrict (M.placeOfPoint x).toValuationSubring hr
+    let t : A →+* R := e.symm.toRingHom.comp σ
+    have comp : φ.comp t = ρ :=
+      RingHom.ext fun a => congrArg Subtype.val (e.apply_symm_apply (σ a))
     let β := Spec.map (CommRingCat.ofHom t)
     have hβ : α ≫ β = Spec.map (CommRingCat.ofHom ρ) := by
       rw [show α = Spec.map (CommRingCat.ofHom φ) from rfl,
         show β = Spec.map (CommRingCat.ofHom t) from rfl, ← Spec.map_comp,
-        ← CommRingCat.ofHom_comp, comp_liftOfRange]
+        ← CommRingCat.ofHom_comp, comp]
     have hsame : α ≫ s = α ≫ (β ≫ j) := by rw [← Category.assoc, hβ, hα]
-    have hbase : s ≫ M.toBase = (β ≫ j) ≫ M.toBase :=
-      SpecMap_cancel (CommRingCat.ofHom φ) hφ _ _ (by
-        rw [← Category.assoc, ← Category.assoc, hsame])
     have hgeneric : genericPoint (Spec R) ∈ Set.range α := by
       rw [genericPoint_eq_bot_of_affine]
       refine ⟨(⊥ : PrimeSpectrum F), ?_⟩
@@ -90,6 +89,9 @@ theorem mem_range_affineChart_iff_valuationSubring
     have hd : Dense ({genericPoint (Spec R)} : Set (Spec R)) := by
       rw [dense_iff_closure_eq, genericPoint_closure]
     let : IsDominant α := ⟨hd.mono (Set.singleton_subset_iff.mpr hgeneric)⟩
+    have hbase : s ≫ M.toBase = (β ≫ j) ≫ M.toBase := by
+      apply ext_of_isDominant α
+      rw [← Category.assoc, ← Category.assoc, hsame]
     have hsβ : s = β ≫ j := ext_of_isDominant_of_isSeparated M.toBase hbase α hsame
     let xr : Spec R := IsLocalRing.closedPoint R
     refine ⟨β xr, ?_⟩

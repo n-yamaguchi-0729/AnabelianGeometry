@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ theorem inverseClosedFibre_equivariant_of_bijective_projection
     let t := fiberPathOfCommutingSquare b b Fₛ.hom F.hom hs y y tₛ
     let d := FullOuterEquiv.schemeIsoGroupEquiv y y Fₛ (pullbackFiberIso Fₛ.hom y ≪≫ tₛ)
     let u := (MixedAbelianProSigma.mk sigma).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom B.symm)
+      (ContinuousMonoidHom.ofClass B.symm)
     ∀ z, u (t.conjAut (fundamentalGroupHom F.hom (y ≫ b) z)) =
       MixedAbelianProSigma.congr sigma d (u z) := by
   intro t d u z
@@ -85,7 +85,7 @@ theorem properComplete_mixedSpecialization_equivariant_up_to_inner
   let b := pullback.fst f s
   let B := fundamentalGroupEquivProperCompleteGeometricClosedFiber R f s ι hs y
   let u := (MixedAbelianProSigma.mk sigma).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom B.symm)
+    (ContinuousMonoidHom.ofClass B.symm)
   have hRel := inverseClosedFibre_equivariant_of_bijective_projection b Fₛ F hₛ y tₛ B
     (fundamentalGroupEquivProperCompleteGeometricClosedFiber_apply R f s ι hs y) sigma
   exact genericMixedSpecialization_equivariant_up_to_inner

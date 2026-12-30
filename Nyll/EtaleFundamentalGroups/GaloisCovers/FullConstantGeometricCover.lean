@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationIteratedBaseChange
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-! # The geometric component of a cover over its full constants -/
 
@@ -43,16 +43,13 @@ theorem exists_geometric_finiteEtale_over_fullConstants
     Limits.pullback.lift_snd _ _ _
   have he₀ : v₀ ≫ f₀ = g :=
     Limits.pullback.lift_fst _ _ _
-  have hComp : IsFiniteEtale (v₀ ≫ p₀) := by
+  have hComp : finiteEtale (v₀ ≫ p₀) := by
     rw [hv₀]
-    infer_instance
-  have hpEtale : IsFiniteEtale p₀ :=
-    MorphismProperty.of_isPullback (P := @IsFiniteEtale)
-      (IsPullback.of_hasPullback b f) (inferInstance : IsFiniteEtale (Spec.algebraMap k E))
-  have hvEtale : IsFiniteEtale v₀ :=
-    MorphismProperty.of_postcomp (@IsFiniteEtale : MorphismProperty Scheme)
-      (W' := (@IsFiniteEtale : MorphismProperty Scheme)) v₀ p₀
-      hpEtale hComp
+    exact ⟨inferInstance, inferInstance⟩
+  have hpEtale : finiteEtale p₀ :=
+    MorphismProperty.pullback_snd (P := finiteEtale) b f ⟨inferInstance, inferInstance⟩
+  have hvEtale : finiteEtale v₀ :=
+    MorphismProperty.of_postcomp finiteEtale (W' := finiteEtale) v₀ p₀ hpEtale hComp
   let vK : (Limits.pullback c g : Scheme) ⟶ (Limits.pullback c f₀ : Scheme) :=
     Limits.pullback.lift (Limits.pullback.fst c g) (Limits.pullback.snd c g ≫ v₀) (by
       rw [Category.assoc, he₀, Limits.pullback.condition])
@@ -64,8 +61,8 @@ theorem exists_geometric_finiteEtale_over_fullConstants
     refine IsPullback.of_right ?_ vKsnd (IsPullback.of_hasPullback c f₀)
     rw [vKfst, he₀]
     exact IsPullback.of_hasPullback c g
-  let : IsFiniteEtale vK :=
-    MorphismProperty.of_isPullback (P := @IsFiniteEtale) hSquare.flip hvEtale
+  have hvKEtale : finiteEtale vK :=
+    MorphismProperty.of_isPullback (P := finiteEtale) hSquare.flip hvEtale
   have hTower : c ≫ b = d := by
     change Spec.map _ ≫ Spec.map _ = Spec.map _
     rw [← Spec.map_comp]
@@ -74,7 +71,8 @@ theorem exists_geometric_finiteEtale_over_fullConstants
     exact IsScalarTower.algebraMap_eq k E K |>.symm
   let I := coefficientTowerPullbackIso b c d hTower f f₀ rfl
   refine ⟨vK ≫ I.hom, ?_, ?_, ?_⟩
-  · exact @IsFiniteEtale.mk _ _ _ inferInstance inferInstance
+  · exact IsFiniteEtale.of_stacks
+      (finiteEtale.comp_mem vK I.hom hvKEtale (finiteEtale.of_isIso I.hom))
   · rw [Category.assoc, coefficientTowerPullbackIso_hom_fst, vKfst]
   · rw [Category.assoc, coefficientTowerPullbackIso_hom_snd b c d hTower f f₀ rfl,
       ← Category.assoc, vKsnd, Category.assoc, hv₀]

@@ -38,7 +38,7 @@ namespace IdeleGroup
 theorem baseChangeToFixed_surjective :
     Function.Surjective (baseChangeToFixed (k := k) (K := K) (L := L)) := by
   intro a
-  obtain ⟨b, hb⟩ := exists_baseChange_of_algAut_fixed (k := k) (K := K) (L := L) a.1 a.2
+  obtain ⟨b, hb⟩ := exists_baseChange_of_algAut_fixed (k := k) (K := K) (L := L) a.val a.property
   exact ⟨b, Subtype.ext hb⟩
 
 /-- The base idele group is the fixed subgroup of the actual completed action. -/
@@ -104,7 +104,7 @@ namespace IdeleClassGroup
 theorem baseChangeToFixed_surjective :
     Function.Surjective (baseChangeToFixed (k := k) (K := K) (L := L)) := by
   intro c
-  obtain ⟨b, hb⟩ := exists_baseChange_of_algAut_fixed (k := k) (K := K) (L := L) c.1 c.2
+  obtain ⟨b, hb⟩ := exists_baseChange_of_algAut_fixed (k := k) (K := K) (L := L) c.val c.property
   exact ⟨b, Subtype.ext hb⟩
 
 /-- The base idele class group is the fixed group of the actual extension action. -/

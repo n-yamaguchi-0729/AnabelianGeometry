@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Places.Ramification.FinsumRamificationIndexRatFuncSubOneEq
-public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegFiberOver
+public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDeg
 public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegEqOneIsRational
 public import Nyll.AlgebraicCurves.Places.Degree.IsRationalAlgClosed
 public import Nyll.AlgebraicCurves.Places.Restriction.RestrictEq
@@ -52,8 +52,8 @@ theorem finrank_eq_one_of_tame_one_branch [Algebra.IsSeparable (RatFunc K) F]
     have hfund := Place.sum_ramificationIndex_mul_inertiaDeg_fiberOver (F' := F) v
     have hterm : ∀ w : Place K F, w.inertiaDeg (RatFunc K) = 1 := by
       intro w
-      exact w.inertiaDeg_eq_one_of_isRational (w.isRational_of_isAlgClosed)
-        ((w.restrict (RatFunc K)).isRational_of_isAlgClosed)
+      exact ((w.isRational_iff_restrict_and_inertiaDeg_one (F := RatFunc K)).mp
+        w.isRational_of_isAlgClosed).2
     simp only [hterm, Nat.cast_one, mul_one] at hfund
     exact hfund
   have hsupport : Function.support (fun w : Place K F =>

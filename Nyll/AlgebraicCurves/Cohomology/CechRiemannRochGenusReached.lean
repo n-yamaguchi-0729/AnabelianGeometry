@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_cechRiemannRoch_of_genusReached.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -24,18 +18,47 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.RiemannGenusReac
 public import Nyll.AlgebraicCurves.Cohomology.FiniteH1GenusReached
 public import Nyll.AlgebraicCurves.Cohomology.CechH1ToH1Bijective
 
-/-!
-The Riemann--Roch dimension formula from a two-chart section system reaching the genus.
--/
+/-! # Riemann–Roch for realizations of two-chart cohomology -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Cohomology.Proofs.CechRiemannRoch_of_genusReached
+/-- Transfer the adelic dimensions to any pair of spaces computed by the
+divisor Čech complex. The degree-zero and degree-one comparisons are independent. -/
+theorem twoChartDimensions {K F : Type*} [Field K] [Field F]
+    [Algebra K F] [IsCurveOver K F]
+    [FiniteDimensional K ↥(LSpace (0 : Divisor K F))]
+    {γ : ℤ} {D₀ : Divisor K F} (h : RiemannGenusReachedAt γ D₀)
+    {S₀ S₁ : Set (Place K F)} (hcover : S₀ ∪ S₁ = Set.univ) (h₀ : ∃ v, v ∉ S₀) (h₁ : ∃ v, v ∉ S₁)
+    (D : Divisor K F)
+    {A B : Type*} [AddCommGroup A] [Module K A] [AddCommGroup B] [Module K B]
+    (a : A ≃ₗ[K] cechH0 S₀ S₁ D) (b : B ≃ₗ[K] cechH1 S₀ S₁ D) :
+    FiniteDimensional K A ∧ Module.Finite K B ∧
+      Module.finrank K A = ell D ∧
+      Module.finrank K B = indexOfSpecialty D ∧
+      (Module.finrank K A : ℤ) - Module.finrank K B
+        = Divisor.degree D + 1 - γ ∧
+      (D₀ ≤ D → Subsingleton B) := by
+  have : Nonempty (Place K F) := ⟨h₀.choose⟩
+  let sections := a.trans (cechH0Equiv hcover D)
+  let principal := b.trans (LinearEquiv.ofBijective (cechH1ToH1 hcover D)
+    (cechH1ToH1_bijective h hcover h₀ h₁ D))
+  have : Module.Finite K (LSpace D) := finiteDimensional_lSpace D
+  have : Module.Finite K (H1 D) := finite_H1_of_genusReached h D
+  have dimA : Module.finrank K A = ell D := sections.finrank_eq
+  have dimB := principal.finrank_eq.trans (indexOfSpecialty_eq_finrank_H1 D).symm
+  refine ⟨Module.Finite.equiv sections.symm, Module.Finite.equiv principal.symm, dimA, dimB,
+    ?_, fun hD => ?_⟩
+  · rw [dimA, dimB]
+    have formula := (indexOfSpecialty_eq_of_genusReached h D).2
+    omega
+  · have vanishes := (h.degree_sub_ell_eq_iff D).mp (h.eq_of_ge hD)
+    have : Subsingleton (H1 D) := Module.finrank_zero_iff.mp
+      ((indexOfSpecialty_eq_finrank_H1 D).symm.trans vanishes)
+    exact principal.injective.subsingleton
 
-open AlgebraicCurve in
-theorem _root_.AlgebraicCurve.cechRiemannRoch_of_genusReached {K F : Type*} [Field K] [Field F]
+theorem cechRiemannRoch_of_genusReached {K F : Type*} [Field K] [Field F]
     [Algebra K F] [IsCurveOver K F]
     [FiniteDimensional K ↥(LSpace (0 : Divisor K F))]
     {γ : ℤ} {D₀ : Divisor K F} (h : RiemannGenusReachedAt γ D₀)
@@ -46,25 +69,7 @@ theorem _root_.AlgebraicCurve.cechRiemannRoch_of_genusReached {K F : Type*} [Fie
       Module.finrank K (cechH1 S₀ S₁ D) = indexOfSpecialty D ∧
       (Module.finrank K ↥(cechH0 S₀ S₁ D) : ℤ) - Module.finrank K (cechH1 S₀ S₁ D)
         = Divisor.degree D + 1 - γ ∧
-      (D₀ ≤ D → Subsingleton (cechH1 S₀ S₁ D)) := by
-  obtain ⟨v₀, hv₀⟩ := h₀
-  have : Nonempty (Place K F) := ⟨v₀⟩
-  have : FiniteDimensional K ↥(LSpace D) := finiteDimensional_lSpace (K := K) (F := F) D
-  have : Module.Finite K (H1 D) := finite_H1_of_genusReached h D
-  let e0 := cechH0Equiv hcover D
-  let e1 : cechH1 S₀ S₁ D ≃ₗ[K] H1 D :=
-    LinearEquiv.ofBijective (cechH1ToH1 hcover D) (cechH1ToH1_bijective h hcover ⟨v₀, hv₀⟩ h₁ D)
-  have : Module.Finite K (cechH1 S₀ S₁ D) := Module.Finite.equiv e1.symm
-  have h0 : Module.finrank K ↥(cechH0 S₀ S₁ D) = ell D := e0.finrank_eq
-  have h1 : Module.finrank K (cechH1 S₀ S₁ D) = indexOfSpecialty D := by
-    rw [e1.finrank_eq, indexOfSpecialty_eq_finrank_H1]
-  obtain ⟨-, hidx⟩ := indexOfSpecialty_eq_of_genusReached h D
-  refine ⟨LinearEquiv.finiteDimensional e0.symm, inferInstance, h0, h1, ?_, fun hD => ?_⟩
-  · rw [h0, h1]; omega
-  · have hreach := h.eq_of_ge hD
-    have hi0 : Module.finrank K (cechH1 S₀ S₁ D) = 0 := by
-      have : (indexOfSpecialty D : ℤ) = 0 := by rw [hidx]; omega
-      rw [h1]; exact_mod_cast this
-    exact Module.finrank_zero_iff.mp hi0
-end AlgebraicCurves.Cohomology.Proofs.CechRiemannRoch_of_genusReached
-end ProofImplementation
+      (D₀ ≤ D → Subsingleton (cechH1 S₀ S₁ D)) :=
+  twoChartDimensions h hcover h₀ h₁ D (LinearEquiv.refl K _) (LinearEquiv.refl K _)
+
+end AlgebraicCurve

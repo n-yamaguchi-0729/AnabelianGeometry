@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -77,7 +77,7 @@ def namedSquareChosenInertiaProjection
       (v : Place κ (RatFunc κ)),
       p.val.restrictAlong (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ)
         (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom_isIntegral eκ) = v →
-      let eU : RatFunc κ ≃ₐ[κ] K := { cU with commutes' := fun _ => rfl }
+      let eU : RatFunc κ ≃ₐ[κ] K := AlgEquiv.ofCommutes cU (fun _ => rfl)
       let vU := Place.congrRingEquiv eU.toRingEquiv eU.commutes v
       ∀ (Qbase : Ideal (integralClosure vU.toValuationSubring Ω)), Qbase.IsMaximal →
       ∃ a : π₁ᵉᵗ(U.genericExtensionMorphism Ω),
@@ -105,7 +105,7 @@ theorem namedSquareChosenInertiaProjection_of_fieldSquare
       let _hWIntegral : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
       let _AKL : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
       ∀ z : RatFunc κ,
-        J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange
+        J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ t
             (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ z)) =
           algebraMap U.functionField W.left.functionField (cU z)) :
@@ -115,10 +115,7 @@ theorem namedSquareChosenInertiaProjection_of_fieldSquare
   let : FiniteDimensional K L := finiteDimensional_functionField_of_finiteEtale_isConnected W
   let : Algebra.IsSeparable K L := isSeparable_functionField_of_finiteEtale_isConnected W
   let : Algebra L Ω := emb.toRingHom.toAlgebra
-  let : IsScalarTower K L Ω := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext z
-    exact (emb.commutes z).symm
+  let : IsScalarTower K L Ω := IsScalarTower.of_algHom emb
   let : IsSepClosure L Ω :=
     ⟨IsSepClosure.sep_closed K, Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
   let : Algebra κ L := ((algebraMap K L).comp (algebraMap κ K)).toAlgebra
@@ -137,7 +134,7 @@ theorem namedSquareChosenInertiaProjection_of_fieldSquare
     IsAlgClosure.ofAlgebraic N.functionField L Ω
   let : CharZero N.functionField := Algebra.charZero_of_charZero (R := κ) (A := N.functionField)
   have hsep : IsSepClosure N.functionField Ω := inferInstance
-  let eU : RatFunc κ ≃ₐ[κ] K := { cU with commutes' := fun _ => rfl }
+  let eU : RatFunc κ ≃ₐ[κ] K := AlgEquiv.ofCommutes cU (fun _ => rfl)
   let eC := rationalConfigurationGeometricFieldAlgEquiv E κ t
   have heR (a : κ) : eR (algebraMap κ N.functionField a) = algebraMap κ L a := by
     change eR (rationalConfigurationGeometricFunctionFieldEquiv E κ t
@@ -146,7 +143,7 @@ theorem namedSquareChosenInertiaProjection_of_fieldSquare
     have h := hsquare (algebraMap κ (RatFunc κ) a)
     rw [(AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ).commutes a] at h
     exact h
-  let eRAlg : N.functionField ≃ₐ[κ] L := { eR with commutes' := heR }
+  let eRAlg : N.functionField ≃ₐ[κ] L := AlgEquiv.ofCommutes eR heR
   let eL := eC.trans eRAlg
   have hfield (z : RatFunc κ) :
       eL (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ z) =
@@ -272,8 +269,7 @@ theorem namedSquareModel_actual_chosen_inertia_endpoint
     namedSquareModel_coherent_actualBaseChange E κ j W eE eκ u heE heκ
       p hp hpGeneric t J q hJq hq Ω
   refine ⟨Jκ, hcoeff, hbase, hopen, ?_⟩
-  intro geometricOpenImmersion w
-  let wκ := (pointedPullbackFiberEquiv b ξκ (ξκ ≫ b) rfl W).symm w
+  intro geometricOpenImmersion w wκ
   exact namedSquareChosenInertiaProjection_of_fieldSquare E κ t
     ((projectiveLineRatFuncModel κ).ffEquiv.trans
       jκ.functionFieldRingEquivOfIsOpenImmersion)

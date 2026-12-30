@@ -122,7 +122,7 @@ lemma isRegularLocalRing_of_flat_of_formallyUnramified_of_essFiniteType_of_targe
         Ideal.toCotangent_to_quotient_square, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk,
         Ideal.Quotient.mk_algebraMap, AlgEquiv.trans_toLinearMap, LinearEquiv.comp_coe,
         AlgEquiv.toLinearEquiv_symm, AlgebraTensorModule.restrictScalars_lTensor,
-        LinearEquiv.coe_coe, LinearMap.lTensor_tmul, LinearEquiv.trans_apply,
+        LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul, LinearEquiv.trans_apply,
         AlgEquiv.coe_symm_toLinearEquiv,
         Algebra.TensorProduct.quotIdealMapEquivTensorQuot_symm_tmul, Algebra.smul_def, mul_one,
         AlgEquiv.toLinearEquiv_apply, qS, G, gR, H, e, e₁, e₂, qR]

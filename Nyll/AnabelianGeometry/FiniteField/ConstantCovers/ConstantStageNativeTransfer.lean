@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -136,7 +136,7 @@ def constantStageNativeAbelianHom :
       IsPreimmersion (constantDegreeStageGenericSource k κ Ω f n) :=
     constantDegreeStageGenericSource_isPreimmersion k κ Ω f n
   exact
-    (ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr T)).comp
+    (ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr T)).comp
       (TopologicalAbelianization.map (fieldSourceAbsoluteGaloisHom L (SeparableClosure L) p))
 
 /-- Supplied-closure and native source coordinates give the same original

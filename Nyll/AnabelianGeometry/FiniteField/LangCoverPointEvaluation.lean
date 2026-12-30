@@ -10,8 +10,7 @@ public import Nyll.AbelianVarieties.Geometry.OriginalFiniteFieldLang
 public import Nyll.JacobianVarieties.Picard.AbelJacobi.UnpointedAbelJacobi
 public import Nyll.JacobianVarieties.Picard.Unpointed.UnpointedJacobian
 public import Nyll.AnabelianGeometry.WeightFiltration.FrobeniusFixedTate
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.Morphisms.QuasiFinite
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure

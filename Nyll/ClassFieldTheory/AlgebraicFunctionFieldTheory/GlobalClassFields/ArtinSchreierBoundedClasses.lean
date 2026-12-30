@@ -49,9 +49,9 @@ private theorem artinSchreier_mem_lSpace_iff
     have hpow : v.adicValuation b < v.adicValuation (b ^ p) := by
       rw [map_pow]
       exact lt_self_pow₀ hlarge hp
-    have h := hb v
+    have h : v.adicValuation (b ^ p - b) ≤ WithZero.exp ((p • D) v) := hb v
     rw [v.adicValuation.map_sub_eq_of_lt_left hpow, map_pow,
-      Finsupp.smul_apply] at h
+      smul_apply] at h
     have hstrict : WithZero.exp (p • D v) < v.adicValuation b ^ p := by
       rw [WithZero.exp_nsmul]
       exact pow_lt_pow_left₀ hlt zero_le (Nat.ne_zero_of_lt hp)
@@ -59,13 +59,14 @@ private theorem artinSchreier_mem_lSpace_iff
   · intro hb
     have hpD : D ≤ p • D := by
       intro v
-      simp only [Finsupp.smul_apply, nsmul_eq_mul]
+      simp only [smul_apply, nsmul_eq_mul]
       have hp' : (1 : ℤ) ≤ p := by exact_mod_cast hp.le
       have hDv : 0 ≤ D v := hD v
       simpa only [one_mul] using mul_le_mul_of_nonneg_right hp' hDv
     apply (LSpace (p • D)).sub_mem
     · intro v
-      rw [map_pow, Finsupp.smul_apply, WithZero.exp_nsmul]
+      change v.adicValuation (b ^ p) ≤ WithZero.exp ((p • D) v)
+      rw [map_pow, smul_apply, WithZero.exp_nsmul]
       exact pow_le_pow_left₀ zero_le (hb v) p
     · exact lSpace_mono hpD hb
 
@@ -190,7 +191,7 @@ theorem card_boundedArtinSchreierClasses
   have hfinitepD : FiniteDimensional k (LSpace (p • D)) := finiteDimensional_lSpace (p • D)
   have hle : D ≤ p • D := by
     intro v
-    simp only [Finsupp.smul_apply, nsmul_eq_mul]
+    simp only [smul_apply, nsmul_eq_mul]
     have hp : (1 : ℤ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
     have hDv : 0 ≤ D v := hD v
     simpa only [one_mul] using mul_le_mul_of_nonneg_right hp hDv

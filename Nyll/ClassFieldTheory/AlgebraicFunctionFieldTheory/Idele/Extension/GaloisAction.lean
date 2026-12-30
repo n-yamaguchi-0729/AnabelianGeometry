@@ -34,7 +34,7 @@ namespace IdeleGroup
 /-- Extension automorphisms act through the existing completed semilinear action. -/
 instance galoisMulDistribMulAction :
     MulDistribMulAction (L ≃ₐ[K] L) (IdeleGroup k L) :=
-  MulDistribMulAction.compHom (IdeleGroup k L)
+  MulDistribMulAction.compHom (M := SemilinearAut k L) (IdeleGroup k L)
     (SemilinearAut.ofAlgAut.comp (AlgEquiv.restrictScalarsHom k))
 
 /-- The extension action is exactly the completed semilinear action. -/
@@ -56,7 +56,7 @@ variable [HasPrincipalDivisors k L]
 /-- The extension action on classes is the action descended from actual ideles. -/
 instance galoisMulDistribMulAction :
     MulDistribMulAction (L ≃ₐ[K] L) (IdeleClassGroup k L) :=
-  MulDistribMulAction.compHom (IdeleClassGroup k L)
+  MulDistribMulAction.compHom (M := SemilinearAut k L) (IdeleClassGroup k L)
     (SemilinearAut.ofAlgAut.comp (AlgEquiv.restrictScalarsHom k))
 
 /-- The extension action on classes is the established semilinear action. -/

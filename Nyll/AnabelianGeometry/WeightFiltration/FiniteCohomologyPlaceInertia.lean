@@ -37,7 +37,7 @@ theorem finiteResidue_apply_eq_zero_iff_inertia_trivial
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     (hn : IsUnit ((n : ℕ) : K))
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -95,7 +95,7 @@ theorem finiteResidue_apply_eq_zero_iff_inertia_le_ker
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     (hn : IsUnit ((n : ℕ) : K))
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]

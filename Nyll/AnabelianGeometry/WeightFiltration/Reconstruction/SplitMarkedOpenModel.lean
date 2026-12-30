@@ -35,33 +35,9 @@ theorem exists_splitMarkedOpenModel
       IsFiniteEtale (I.subschemeι ≫ f) ∧ (I.support : Set Y) = ⋃ i, Set.range (n i) ∧
       u ≫ I.supportComplement.ι = j ≫ a ∧
       IsPullback (j ≫ c) u (Spec.algebraMap A k) (I.supportComplement.ι ≫ f) := by
-  let b := Spec.algebraMap A k
   obtain ⟨I, hFin, hI⟩ := exists_splitBoundaryIdealSheaf f n hn hN
-  let e := ha.isoPullback
-  have hf : e.hom ≫ pullback.fst f b = a := ha.isoPullback_hom_fst
-  have hb : e.hom ≫ pullback.snd f b = c := ha.isoPullback_hom_snd
-  have hMarks (i : T) : Set.range (m i) = a ⁻¹' Set.range (n i) := by
-    let r := baseChangeBoundarySection f b (n i) (hn i)
-    have he : m i ≫ e.hom = r := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, hf, hSec]
-        exact (baseChangeBoundarySection_fst f b (n i) (hn i)).symm
-      · rw [Category.assoc, hb, hm]
-        exact (baseChangeBoundarySection_snd f b (n i) (hn i)).symm
-    ext z
-    constructor
-    · rintro ⟨x, rfl⟩
-      exact ⟨b x, (congrArg (fun l : Spec (.of k) ⟶ Y => l x) (hSec i)).symm⟩
-    · intro hz
-      have hz' : e.hom z ∈ Set.range r := by
-        rw [baseChangeBoundarySection_range f b (n i) (hn i)]
-        change pullback.fst f b (e.hom z) ∈ Set.range (n i)
-        rw [show pullback.fst f b (e.hom z) = a z from
-          congrArg (fun l : C ⟶ Y => l z) hf]
-        exact hz
-      obtain ⟨x, hx⟩ := hz'
-      exact ⟨x, e.hom.homeomorph.injective
-        ((congrArg (fun l : Spec (.of k) ⟶ pullback f b => l x) he).trans hx)⟩
+  have hMarks (i : T) : Set.range (m i) = a ⁻¹' Set.range (n i) :=
+    range_section_of_baseChange ha (hn i) (hm i) (hSec i)
   let O := I.supportComplement
   have hRange : Set.range j = a ⁻¹' Set.range O.ι := by
     rw [← compl_compl (Set.range j), hX, Scheme.Opens.range_ι]

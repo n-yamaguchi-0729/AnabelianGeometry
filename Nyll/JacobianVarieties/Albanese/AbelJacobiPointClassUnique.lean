@@ -10,7 +10,7 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Morphisms.ReducedSmooth
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.SchemeHomOverExtAlgebraicClosurePoint
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
@@ -59,26 +59,26 @@ theorem abelJacobi_eq_of_geometric_point_class
       Spec.map (CommRingCat.ofHom (algebraMap K Ω))
     (∀ x : SchemeHomOver t c,
       Nonempty ((hD.poincare.pullbackAlong
-          ⟨x.1 ≫ φ.1, (Category.assoc _ _ _).trans
-            ((congrArg (x.1 ≫ ·) φ.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+          ⟨x.val ≫ φ.val, (Category.assoc _ _ _).trans
+            ((congrArg (x.val ≫ ·) φ.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule)) →
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule)) →
     (∀ x : SchemeHomOver t c,
       Nonempty ((hD.poincare.pullbackAlong
-          ⟨x.1 ≫ ψ.1, (Category.assoc _ _ _).trans
-            ((congrArg (x.1 ≫ ·) ψ.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+          ⟨x.val ≫ ψ.val, (Category.assoc _ _ _).trans
+            ((congrArg (x.val ≫ ·) ψ.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule)) →
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule)) →
     φ = ψ := by
   intro t hφ hψ
-  have : IsReduced C := isReduced_of_smooth_of_field c
+  have : IsReduced C := isReduced_of_smooth_of_isAffine c
   apply Subtype.ext
   apply geometricHomExt (R := K) (L := Ω) (algebraMap K Ω).injective
-    c D.toBase φ.1 ψ.1 φ.2 ψ.2
+    c D.toBase φ.val ψ.val φ.property ψ.property
   intro x hx
   let z : SchemeHomOver t c := ⟨x, hx⟩
   obtain ⟨eφ⟩ := hφ z

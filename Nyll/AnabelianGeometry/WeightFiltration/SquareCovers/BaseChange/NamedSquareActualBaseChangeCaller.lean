@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,7 +40,7 @@ attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleIsStableUnde
 private theorem actualNamed_functionFieldMap_eq
     {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
     (f g : Y ⟶ X) (hf : DenseRange f) (hg : DenseRange g) (h : f = g) :
-    f.functionFieldMap hf = g.functionFieldMap hg := by
+    f.denseFieldMap hf = g.denseFieldMap hg := by
   subst g
   rfl
 
@@ -199,7 +199,7 @@ theorem namedSquareModel_actualBaseChange_same_point
       let emb := finiteEtaleGenericHomFunctionFieldAlgHom Wκ lift
       let hJdense : DenseRange Jκ.hom := Jκ.hom.homeomorph.surjective.denseRange
       let _ : Algebra (originalFieldGeometricScheme E κ t).functionField Ω :=
-        (emb.toRingHom.comp (Jκ.hom.functionFieldMap hJdense)).toAlgebra
+        (emb.toRingHom.comp (Jκ.hom.denseFieldMap hJdense)).toAlgebra
       (originalFieldGeometricScheme E κ t).genericExtensionMorphism Ω =
         actualFiberPointLift ξκ Wκ wκ ≫ Jκ.hom ∧
       (originalFieldGeometricScheme E κ t).genericExtensionMorphism Ω ≫
@@ -304,7 +304,7 @@ theorem namedSquareModel_actualBaseChange_field_square
       let cR := rationalConfigurationGeometricFunctionFieldEquiv E κ t
       let hJdense : DenseRange Jκ.hom := Jκ.hom.homeomorph.surjective.denseRange
       ∀ z : RatFunc κ,
-        Jκ.hom.functionFieldMap hJdense
+        Jκ.hom.denseFieldMap hJdense
           (cR (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ z)) =
             algebraMap Uκ.functionField Wκ.left.functionField (cU z) := by
   intro φ f g b Uκ Wκ jκ
@@ -404,10 +404,10 @@ theorem namedSquareModel_actualBaseChange_field_square
     jκ.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace jκ
   have hlκdense : DenseRange lκ := rationalConfigurationBaseChangeChart_denseRange E κ t
   have hpfield (z : RatFunc κ) :
-      pκ.functionFieldMap hpκdense (M.ffEquiv z) =
+      pκ.denseFieldMap hpκdense (M.ffEquiv z) =
         M.ffEquiv (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ z) := by
     have hcat : CommRingCat.ofHom
-        (M.ffEquiv.symm.toRingHom.comp (pκ.functionFieldMap hpκdense)) =
+        (M.ffEquiv.symm.toRingHom.comp (pκ.denseFieldMap hpκdense)) =
       CommRingCat.ofHom
         ((AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ).toRingHom.comp
           M.ffEquiv.symm.toRingHom) := by
@@ -417,40 +417,40 @@ theorem namedSquareModel_actualBaseChange_field_square
         Spec_functionFieldMap_fromSpecStalk, Scheme.functionFieldChartPoint] using hpκgeneric
     apply M.ffEquiv.symm.injective
     have hval := congrArg (fun h => h.hom (M.ffEquiv z)) hcat
-    change M.ffEquiv.symm (pκ.functionFieldMap hpκdense (M.ffEquiv z)) =
+    change M.ffEquiv.symm (pκ.denseFieldMap hpκdense (M.ffEquiv z)) =
       AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ
         (M.ffEquiv.symm (M.ffEquiv z)) at hval
     simpa only [RingEquiv.symm_apply_apply] using hval
-  have hcomp : (lκ.functionFieldMap hlκdense).comp (pκ.functionFieldMap hpκdense) =
-      (qκ.functionFieldMap hqκdense).comp (jκ.functionFieldMap hjκdense) := by
+  have hcomp : (lκ.denseFieldMap hlκdense).comp (pκ.denseFieldMap hpκdense) =
+      (qκ.denseFieldMap hqκdense).comp (jκ.denseFieldMap hjκdense) := by
     have hleft := functionFieldMap_comp_of_dense pκ hpκdense lκ hlκdense
     have hright := functionFieldMap_comp_of_dense jκ hjκdense qκ hqκdense
     exact hleft.trans
       ((actualNamed_functionFieldMap_eq _ _ _ _ hsquare).trans hright.symm)
   let wκmap : Wκ.left ⟶ Uκ := Wκ.hom
   have hJκq' : Jκ.hom ≫ qκ = wκmap := hJκq
-  have hJcomp : (Jκ.hom.functionFieldMap hJdense).comp (qκ.functionFieldMap hqκdense) =
-      wκmap.functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Wκ) := by
+  have hJcomp : (Jκ.hom.denseFieldMap hJdense).comp (qκ.denseFieldMap hqκdense) =
+      wκmap.denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Wκ) := by
     have h := functionFieldMap_comp_of_dense qκ hqκdense Jκ.hom hJdense
     exact h.trans (actualNamed_functionFieldMap_eq _ _ _ _ hJκq')
   change ∀ z : RatFunc κ,
-    Jκ.hom.functionFieldMap hJdense
+    Jκ.hom.denseFieldMap hJdense
         (rationalConfigurationGeometricFunctionFieldEquiv E κ t
           (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ z)) =
       algebraMap Uκ.functionField Wκ.left.functionField
         ((M.ffEquiv.trans jκ.functionFieldRingEquivOfIsOpenImmersion) z)
   intro z
-  change Jκ.hom.functionFieldMap hJdense
-      (lκ.functionFieldMap hlκdense
+  change Jκ.hom.denseFieldMap hJdense
+      (lκ.denseFieldMap hlκdense
         (M.ffEquiv (AnabelianGeometry.KummerTheory.ratFuncPairSquareHom eκ z))) =
-    wκmap.functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Wκ)
-      (jκ.functionFieldMap hjκdense (M.ffEquiv z))
+    wκmap.denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Wκ)
+      (jκ.denseFieldMap hjκdense (M.ffEquiv z))
   have hfield := DFunLike.congr_fun hcomp (M.ffEquiv z)
-  change lκ.functionFieldMap hlκdense (pκ.functionFieldMap hpκdense (M.ffEquiv z)) =
-      qκ.functionFieldMap hqκdense (jκ.functionFieldMap hjκdense (M.ffEquiv z)) at hfield
+  change lκ.denseFieldMap hlκdense (pκ.denseFieldMap hpκdense (M.ffEquiv z)) =
+      qκ.denseFieldMap hqκdense (jκ.denseFieldMap hjκdense (M.ffEquiv z)) at hfield
   exact (congrArg (fun a : M.C.functionField =>
-      Jκ.hom.functionFieldMap hJdense (lκ.functionFieldMap hlκdense a)) (hpfield z).symm).trans
-    ((congrArg (Jκ.hom.functionFieldMap hJdense) hfield).trans
-      (DFunLike.congr_fun hJcomp (jκ.functionFieldMap hjκdense (M.ffEquiv z))))
+      Jκ.hom.denseFieldMap hJdense (lκ.denseFieldMap hlκdense a)) (hpfield z).symm).trans
+    ((congrArg (Jκ.hom.denseFieldMap hJdense) hfield).trans
+      (DFunLike.congr_fun hJcomp (jκ.denseFieldMap hjκdense (M.ffEquiv z))))
 
 end AnabelianGeometry.WeightFiltration

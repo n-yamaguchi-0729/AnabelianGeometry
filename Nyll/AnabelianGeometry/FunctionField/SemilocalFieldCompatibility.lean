@@ -162,9 +162,8 @@ theorem fieldEquiv_full_compatibility_of_semilocalMinimalValues
     rw [RingEquiv.symm_toRingHom_apply_toRingHom_apply]
   have heval (P : Place K F) (f : F) (hf : f ∈ P.toValuationSubring) :
       (w P).evalAt (Φ f) = σ (P.evalAt f) := by
-    have h := Place.evalAt_map_eq_of_comap_eq σ.toRingHom Φ.toRingHom
+    exact Place.evalAt_map_eq_of_comap_eq σ.toRingHom Φ.toRingHom
       (fun a => hcoeff a) P (w P) (hwback P) (hRat P) hf
-    simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] using h
   have hexterior (P : Place K F) (hP : P ∉ S) : w P = v P := by
     let Q := w.symm (v P)
     have hQmap : w Q = v P := w.apply_symm_apply (v P)

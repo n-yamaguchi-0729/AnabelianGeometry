@@ -48,7 +48,7 @@ variable
       [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField]
     (hfield : algebraMap F (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))
-      f).functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      f).functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))
       f).functionField Ω] [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))
@@ -72,8 +72,8 @@ theorem boundaryPlaceInertiaHom_source_semilinear
       p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j)
     (φ : (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField ≃+*
       (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField)
-    (hφ : ∀ z : F, φ (j.functionFieldMap hj (M.ffEquiv z)) =
-      j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
+    (hφ : ∀ z : F, φ (j.denseFieldMap hj (M.ffEquiv z)) =
+      j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)))
     (a : Ω ≃+* Ω)
     (ha : ∀ z : (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField,
       a (algebraMap (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))
@@ -122,7 +122,8 @@ theorem boundaryPlaceInertiaHom_source_semilinear
   have : IsNormalIntegral (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) :=
     IsNormalIntegral.of_stalks (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
     (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) z).2)
-  let : IsDominant q := genericPoint_isDominant (Limits.pullback (Spec.map (CommRingCat.ofHom
+  let : IsDominant q := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint (Limits.pullback
+    (Spec.map (CommRingCat.ofHom
     (algebraMap k K))) f)
   let : QuasiCompact q :=
     { isCompact_preimage := fun V _ _ => (Set.toFinite (q ⁻¹' V)).isCompact }

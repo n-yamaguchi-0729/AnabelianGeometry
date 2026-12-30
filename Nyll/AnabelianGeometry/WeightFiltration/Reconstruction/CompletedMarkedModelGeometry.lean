@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -144,18 +144,19 @@ structure CompletedMarkedGenericGeometry : Prop where
 
 include m hm in
 /-- The structure is supplied by the identical relative and closed models,
-together with the relative Picard scheme at the specified section. -/
+together with the relative Picard scheme at each marked section. -/
 theorem completedMarkedModelGeometry_with_Picard
     (hI : (I.support : Set C) = ⋃ a, Set.range (m a))
-    (hInj : ∀ z : Spec (.of A), Function.Injective (fun a => m a z)) (j₀ : T)
+    (hInj : ∀ z : Spec (.of A), Function.Injective (fun a => m a z))
     (Jₛ : V ≅ pullback β (iₛ ≫ cₛ)) :
     CompletedMarkedRelativeGeometry R i c I m hm ∧
     CompletedMarkedClosedGeometry R i e c I
       (Jₛ.hom ≫ coefficientModelMap β cₛ iₛ ≫ (pullbackSymmetry β cₛ).hom) ∧
     CompletedMarkedGenericGeometry (L := L) R i c I ∧
+    ∀ j₀ : T,
       type_of% (exists_completedMarkedModel_relativePicard_at_section R i c (m j₀) (hm j₀)) := by
   obtain ⟨hRel, hRes, hPic, hGen⟩ :=
-    completedMarkedSpecialization_geometry (L := L) R i e c I m hm hI hInj j₀ Jₛ
+    completedMarkedSpecialization_geometry (L := L) R i e c I m hm hI hInj Jₛ
   obtain ⟨hIntR, hPropR, hDimR, hGeomIntR, hNormR, hNoethR,
     hNonempty, hEtR, hDisjR, hRangeR⟩ := hRel
   obtain ⟨hPropₛ, hDimₛ, hGeomIntₛ, hIntₛ, hOpenₛ, hIntOpenₛ,

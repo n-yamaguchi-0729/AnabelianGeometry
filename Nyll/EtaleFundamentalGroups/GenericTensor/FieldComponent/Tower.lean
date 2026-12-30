@@ -59,7 +59,7 @@ noncomputable def genericTensorTowerBaseChangeAlgEquiv :
   let eRing : (A ⊗[F] F') ≃+* (F' ⊗[K] L) :=
     (Algebra.TensorProduct.comm F A F').toRingEquiv.trans
       (Algebra.TensorProduct.cancelBaseChange K F F' F' L).toRingEquiv
-  exact AlgEquiv.ofRingEquiv (R := A) (f := eRing) fun x => by
+  exact AlgEquiv.ofCommutes (R := A) eRing fun x => by
     induction x using TensorProduct.inductionOn with
     | tmul x y =>
         change
@@ -183,16 +183,7 @@ noncomputable def genericTensorTowerIntermediateComponentAlgHom
   exact
     { (genericTensorTowerIntermediateComponentMap
         (K := K) (F := F) (F' := F') (L := L) m).toRingHom with
-      commutes' := by
-        intro x
-        change
-          Ideal.Quotient.mk m
-              (genericTensorTowerMap
-                (K := K) (F := F) (F' := F') (L := L)
-                ((Algebra.TensorProduct.includeLeft :
-                  F →ₐ[K] F ⊗[K] L) x)) =
-            genericTensorFieldComponentLeft m (algebraMap F F' x)
-        simp [genericTensorTowerMap] }
+      commutes' := fun _ ↦ rfl }
 
 /-- The second-stage tensor product maps canonically onto the originally
 selected final component. -/
@@ -260,12 +251,31 @@ theorem genericTensorTowerSecondComponentMap_surjective
       rw [genericTensorFieldComponentLeft_apply]
       rw [← map_mul]
       congr 1
-      simp [genericTensorTowerMap]
+      change (a ⊗ₜ[K] (1 : L)) * (algebraMap F F' 1 ⊗ₜ[K] b) = _
+      rw [map_one, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
   | add x y hx hy =>
       obtain ⟨x', hx'⟩ := hx
       obtain ⟨y', hy'⟩ := hy
       refine ⟨x' + y', ?_⟩
       rw [map_add, hx', hy', map_add]
+
+/-- The kernel of the second component map, bundled with its maximality proof. -/
+noncomputable def genericTensorTowerSecondKernel
+    [FiniteDimensional F F'] (m : Ideal (F' ⊗[K] L)) [m.IsMaximal] :
+    let n := genericTensorTowerIntermediateIdeal
+      (K := K) (F := F) (F' := F') (L := L) m
+    letI : n.IsMaximal :=
+      genericTensorTowerIntermediateIdeal_isMaximal
+        (K := K) (F := F) (F' := F') (L := L) m
+    {p : Ideal (F' ⊗[F] GenericTensorFieldComponent n) // p.IsMaximal} := by
+  intro n
+  let : n.IsMaximal := genericTensorTowerIntermediateIdeal_isMaximal
+    (K := K) (F := F) (F' := F') (L := L) m
+  let f : F' ⊗[F] GenericTensorFieldComponent n →ₐ[F'] GenericTensorFieldComponent m :=
+    genericTensorTowerSecondComponentMap (K := K) (F := F) (F' := F') (L := L) m
+  have hf := genericTensorTowerSecondComponentMap_surjective
+    (K := K) (F := F) (F' := F') (L := L) m
+  exact ⟨_, RingHom.ker_isMaximal_of_surjective f.toRingHom hf⟩
 
 /-- The maximal ideal selecting the second-stage component corresponding to
 the original final component. -/
@@ -277,9 +287,7 @@ abbrev genericTensorTowerSecondIdeal
       genericTensorTowerIntermediateIdeal_isMaximal
         (K := K) (F := F) (F' := F') (L := L) m
     Ideal (F' ⊗[F] GenericTensorFieldComponent n) :=
-  RingHom.ker
-    (genericTensorTowerSecondComponentMap
-      (K := K) (F := F) (F' := F') (L := L) m).toRingHom
+  (genericTensorTowerSecondKernel (K := K) (F := F) (F' := F') (L := L) m).val
 
 /-- The second-stage ideal is maximal because its canonical quotient map is
 surjective onto the selected field component. -/
@@ -287,11 +295,7 @@ theorem genericTensorTowerSecondIdeal_isMaximal
     [FiniteDimensional F F'] (m : Ideal (F' ⊗[K] L)) [m.IsMaximal] :
     (genericTensorTowerSecondIdeal
       (K := K) (F := F) (F' := F') (L := L) m).IsMaximal :=
-  RingHom.ker_isMaximal_of_surjective
-    (genericTensorTowerSecondComponentMap
-      (K := K) (F := F) (F' := F') (L := L) m)
-    (genericTensorTowerSecondComponentMap_surjective
-      (K := K) (F := F) (F' := F') (L := L) m)
+  (genericTensorTowerSecondKernel (K := K) (F := F) (F' := F') (L := L) m).property
 
 /-- Factoring a selected tensor component through the intermediate field
 does not change the final field component. -/
@@ -310,6 +314,7 @@ noncomputable def genericTensorTowerSecondComponentAlgEquiv
     GenericTensorFieldComponent m₂ ≃ₐ[F'] GenericTensorFieldComponent m := by
   intro n sharedDefinitionOwner2 m₂ sharedDefinitionOwner4
   exact Ideal.quotientKerAlgEquivOfSurjective
+    (f := genericTensorTowerSecondComponentMap (K := K) (F := F) (F' := F') (L := L) m)
     (genericTensorTowerSecondComponentMap_surjective
       (K := K) (F := F) (F' := F') (L := L) m)
 

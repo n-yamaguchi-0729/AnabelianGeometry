@@ -106,6 +106,7 @@ theorem finite_etale_integralClosure_on_model_neighborhood
       (TensorProduct.toIntegralClosure_bijective_of_isLocalization (Submonoid.powers r))).trans
         eT.mapIntegralClosure
   let e : Cr ≃ₐ[Rr] Rr ⊗[R] integralClosure R T := eC.trans eI.symm
-  exact ⟨Module.Finite.of_surjective e.toLinearMap e.surjective, Algebra.Etale.of_equiv e⟩
+  have hfin := Module.Finite.of_surjective (e.toAlgHom.toLinearMap) e.surjective
+  exact ⟨hfin, Algebra.Etale.of_equiv e⟩
 
 end SchemeTheory

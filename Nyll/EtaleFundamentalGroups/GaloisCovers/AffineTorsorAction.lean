@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ def finiteEtaleSectionAlgEquiv (σ : Aut W) :
   intro sharedDefinitionOwner1
   let H := FiniteEtale.forget X ⋙ Over.forget X
   let e := (Scheme.Γ.mapIso (H.mapIso σ.asIso).op).commRingCatIsoToRingEquiv
-  refine { e with commutes' := ?_ }
+  refine AlgEquiv.ofCommutes e ?_
   intro r
   have hs : σ.asIso.hom.left ≫ W.hom = W.hom := σ.asIso.hom.w
   exact (ConcreteCategory.congr_hom

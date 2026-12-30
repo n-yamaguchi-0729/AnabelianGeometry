@@ -34,10 +34,7 @@ attribute [local instance] instIsPrimeCenter instIsFractionRingIntegralClosureAt
 variable {k F L : Type*} [Field k] [Field F] [Field L]
   [Algebra k F] [Algebra k L] [Algebra F L] [IsScalarTower k F L]
 
-/-- Galois automorphisms act through their original semilinear place action. -/
-instance galoisPlaceAction : MulAction Gal(L/F) (Place k L) :=
-  MulAction.compHom (Place k L)
-    ((SemilinearAut.ofAlgAut (K := k) (F := L)).comp (AlgEquiv.restrictScalarsHom k))
+attribute [instance] galoisPlaceAction
 
 variable [FiniteDimensional F L] [IsGalois F L]
 
@@ -77,5 +74,25 @@ theorem galoisPlaceFiber_stabilizer_eq_inertia
   · intro h
     apply Subtype.ext
     exact (mem_fiberCenter_inertia_iff_fix_place v w.val w.property σ).mp h
+
+/-- For the actual normalization prime selected by a place over algebraically
+closed constants, the ideal inertia order is the ramification index of the place. -/
+theorem natCard_fiberCenter_inertia_eq_ramificationIndex
+    {k F L : Type*} [Field k] [IsAlgClosed k] [Field F] [Field L]
+    [Algebra k F] [Algebra k L] [Algebra F L] [IsScalarTower k F L]
+    [IsCurveOver k F] [IsCurveOver k L] [FiniteDimensional F L] [IsGalois F L]
+    (v : Place k F) (w : Place k L) (hw : w.restrict F = v) :
+    let : MulSemiringAction Gal(L/F) (integralClosureAt L v) :=
+      IsIntegralClosure.MulSemiringAction v.toValuationSubring F L (integralClosureAt L v)
+    Nat.card ((fiberCenter L v hw).asIdeal.inertia Gal(L/F)) = w.ramificationIndex F := by
+  intro inertiaAction
+  let W : galoisPlaceFiber (L := L) v := ⟨w, hw⟩
+  have hstab : MulAction.stabilizer Gal(L/F) W = MulAction.stabilizer Gal(L/F) w := by
+    ext σ
+    change σ • W = W ↔ σ • w = w
+    exact ⟨congrArg (fun z : galoisPlaceFiber (L := L) v => z.val), fun h => Subtype.ext h⟩
+  rw [← galoisPlaceFiber_stabilizer_eq_inertia v W, hstab]
+  exact card_galois_stabilizer_eq_ramificationIndex_of_deg_eq_one (F := F) w
+    (IsCurveOver.deg_eq_one_of_isAlgClosed w)
 
 end AlgebraicCurve.Place

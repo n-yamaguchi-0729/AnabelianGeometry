@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,6 +42,8 @@ Arithmetic equivariance of this trivialization is not asserted.
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory
@@ -63,7 +65,7 @@ theorem multiplicativeGroupH1PicardQuotientEquiv_ellPower_reduction (n : ℕ)
         (ellPowerKummerH1QuotientReduction M.C ℓ n a) =
       Pic.quotientReduction (pow_dvd_pow ℓ (Nat.le_succ (n + 1)))
         (M.multiplicativeGroupH1PicardQuotientEquiv (ℓ ^ ((n + 1) + 1)) a) := by
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro b
   rw [ellPowerKummerH1QuotientReduction_mk,
     multiplicativeGroupH1PicardQuotientEquiv_mk,

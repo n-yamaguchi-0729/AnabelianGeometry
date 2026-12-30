@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ theorem exists_affineScheme_smoothProper_rationalBoundary (W : WeierstrassCurve 
     W.smoothOfRelativeDimension_affineSchemeToBase (by norm_num) h₁ h₃
   obtain ⟨P, j, hj, hbase, _⟩ := exists_curveModel_openImmersion_of_smooth_curve k f
   let _ : IsOpenImmersion j := hj
-  let _ : IsIntegral P.C := P.isIntegral
+  let _ : AlgebraicGeometry.IsIntegral P.C := P.isIntegral
   let _ : IsProper P.toBase := P.isProper
   let _ : SmoothOfRelativeDimension 1 P.toBase := P.smooth
   let M := W.affineCompactificationModel P.toBase j hbase

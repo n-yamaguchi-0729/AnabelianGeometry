@@ -15,6 +15,7 @@ public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import Mathlib.CategoryTheory.Sites.Whiskering
+public import StacksFrontier.CategoryTheory.Sites.Cohomology.Torsors.FirstCohomology.FiberTorsor
 
 /-!
 # Fibers of extensions of étale abelian sheaves
@@ -79,44 +80,22 @@ theorem extensionFiber_isSheaf :
 abbrev extensionFiber : Sheaf X.smallEtaleTopology (Type u) :=
   ⟨(extensionFiberSubfunctor S t).toFunctor, extensionFiber_isSheaf S t⟩
 
-/-- Every quotient section of a short exact sequence lifts on an étale cover. -/
-theorem extensionFiber_locally_nonempty (hS : S.ShortExact) (U : X.Etaleᵒᵖ) :
-    Presheaf.imageSieve S.g.hom (t.app U PUnit.unit) ∈ X.smallEtaleTopology U.unop := by
-  have : Epi S.g := hS.epi_g
-  have : Sheaf.IsLocallySurjective S.g :=
-    (Sheaf.isLocallySurjective_iff_epi' AddCommGrpCat S.g).mpr inferInstance
-  exact Presheaf.imageSieve_mem X.smallEtaleTopology S.g.hom (t.app U PUnit.unit)
-
-private lemma sections_exact (hS : S.ShortExact) (U : X.Etaleᵒᵖ) :
-    (S.map ((sheafSections X.smallEtaleTopology AddCommGrpCat).obj U)).Exact :=
-  by
-  let Γ := sheafToPresheaf X.smallEtaleTopology AddCommGrpCat.{u} ⋙
-    (evaluation X.Etaleᵒᵖ AddCommGrpCat.{u}).obj U
-  exact hS.exact.map_of_mono_of_preservesKernel Γ hS.mono_f inferInstance
-
 /-- Translation by a chosen lift is bijective from the kernel sections to the
 fiber. The inverse is supplied by the actual kernel universal property. -/
 theorem extensionFiber_translation_bijective (hS : S.ShortExact) (U : X.Etaleᵒᵖ)
     (e : {b : S.X₂.obj.obj U // S.g.hom.app U b = t.app U PUnit.unit}) :
     Function.Bijective (fun a : S.X₁.obj.obj U =>
       (⟨S.f.hom.app U a + e.val, by
-        rw [map_add]
-        have hz := ConcreteCategory.congr_hom
-          (congrArg (fun k : S.X₁ ⟶ S.X₃ => k.hom.app U) S.zero) a
-        change S.g.hom.app U (S.f.hom.app U a) = 0 at hz
-        rw [hz, zero_add]
+        rw [map_add, Stacks.Cohomology.Torsors.shortComplex_sections_zero S U a, zero_add]
         exact e.property⟩ : {b : S.X₂.obj.obj U // S.g.hom.app U b = t.app U PUnit.unit})) := by
-  have : Mono S.f := hS.mono_f
-  have hm : Mono (S.f.hom.app U) := inferInstance
-  have hi := (AddCommGrpCat.mono_iff_injective (S.f.hom.app U)).mp hm
+  obtain ⟨hi, hlift⟩ := Stacks.Cohomology.Torsors.shortExact_sections_left_exact S hS U
   constructor
   · intro a b hab
     exact hi (add_right_cancel (congrArg Subtype.val hab))
   · intro z
     have hz : S.g.hom.app U (z.val - e.val) = 0 := by
       rw [map_sub, z.property, e.property, sub_self]
-    obtain ⟨a, ha⟩ :=
-      (ShortComplex.ab_exact_iff _).mp (sections_exact S hS U) (z.val - e.val) hz
+    obtain ⟨a, ha⟩ := hlift (z.val - e.val) hz
     refine ⟨a, Subtype.ext ?_⟩
     change S.f.hom.app U a + e.val = z.val
     exact (congrArg (fun q => q + e.val) ha).trans (sub_add_cancel z.val e.val)

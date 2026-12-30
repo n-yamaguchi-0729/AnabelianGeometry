@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -77,7 +77,8 @@ instance rationalConfigurationOpen_quasiSeparatedSpace :
 
 instance rationalConfigurationOpen_isIntegral :
     IsIntegral (rationalConfigurationOpen s : Scheme) := by
-  let : IsIntegral (projectiveLineScheme k) := projectiveSpace_isIntegral k 1
+  let : IsIntegral (projectiveLineScheme k) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
   let : Nonempty (rationalConfigurationOpen s : Scheme) :=
     rationalConfigurationOpen_nonempty k s
   exact isIntegral_of_isOpenImmersion (rationalConfigurationOpen s).ι
@@ -149,7 +150,8 @@ instance rationalConfigurationBaseChange_isIntegral :
     IsIntegral (Limits.pullback
       (Spec.map (CommRingCat.ofHom (algebraMap k κ)))
       ((rationalConfigurationOpen s).ι ≫ π k 1) : Scheme) := by
-  let : IsIntegral (projectiveLineScheme κ) := projectiveSpace_isIntegral κ 1
+  let : IsIntegral (projectiveLineScheme κ) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1
   let : Nonempty (Limits.pullback
       (Spec.map (CommRingCat.ofHom (algebraMap k κ)))
       ((rationalConfigurationOpen s).ι ≫ π k 1) : Scheme) :=

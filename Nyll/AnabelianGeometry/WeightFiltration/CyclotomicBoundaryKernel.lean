@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticBoundaryGaloisSequence
 public import Nyll.AnabelianGeometry.WeightFiltration.OpenCyclotomicHomVanishing
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 
 /-!
 # Cyclotomic images lie in the actual boundary kernel
@@ -50,7 +50,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -80,7 +80,7 @@ theorem cyclotomicHom_range_le_compactification_kernel_of_open_subgroup
     [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase]
     (H : OpenSubgroup (K ≃ₐ[k] K)) :
     let : IsIntegral (pullback c (specMap k K)) :=
-      isIntegral_pullback_Spec_field k c (specMap k K)
+      isIntegral_pullback_Spec_field (specMap k K)
     let : IsIntegral (pullback (specMap k K) c) :=
       IsIntegral.of_isIso (pullbackSymmetry c (specMap k K)).hom
     let J := EtaleFundamentalGroups.coefficientModelMap (specMap k K) c i

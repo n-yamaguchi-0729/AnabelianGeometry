@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import StacksFrontier.AlgebraicGeometry.Scheme.ClopenIdempotent
 
 /-!
 # Connectedness from integral global sections
@@ -39,76 +40,12 @@ universe u
 lemma Scheme.preconnectedSpace_of_globalSections_idempotents (X : Scheme.{u})
     (h : ∀ e : Γ(X, ⊤), IsIdempotentElem e → e = 0 ∨ e = 1) :
     PreconnectedSpace X := by
-  classical
   apply preconnectedSpace_iff_clopen.mpr
   intro s hs
-  let U : X.Opens := ⟨s, hs.isOpen⟩
-  let V : X.Opens := ⟨sᶜ, hs.compl.isOpen⟩
-  have hCover : U ⊔ V = ⊤ := by
-    apply Opens.ext
-    exact Set.union_compl_self s
-  have hDisjoint : U ⊓ V = ⊥ := by
-    apply Opens.ext
-    exact Set.inter_compl_self s
-  let W : Bool → X.Opens := fun b => cond b U V
-  let sections : ∀ b : Bool, Γ(X, W b) :=
-    fun b => Bool.rec (motive := fun b => Γ(X, W b)) 0 1 b
-  have hW : (⊤ : X.Opens) ≤ iSup W := by
-    rw [← hCover]
-    exact sup_le (le_iSup W true) (le_iSup W false)
-  have hEmpty (b c : Bool) (hbc : b ≠ c) : W b ⊓ W c = ⊥ := by
-    cases b with
-    | false =>
-      cases c with
-      | false => exact (hbc rfl).elim
-      | true => exact (inf_comm V U).trans hDisjoint
-    | true =>
-      cases c with
-      | false => exact hDisjoint
-      | true => exact (hbc rfl).elim
-  have hCompatible : TopCat.Presheaf.IsCompatible X.presheaf W sections := by
-    intro b c
-    by_cases hbc : b = c
-    · subst c
-      rfl
-    · have : Subsingleton Γ(X, W b ⊓ W c) :=
-        CommRingCat.subsingleton_of_isTerminal
-          (X.sheaf.isTerminalOfEqEmpty (hEmpty b c hbc))
-      exact Subsingleton.elim _ _
-  obtain ⟨e0, he0, hUnique0⟩ := X.sheaf.existsUnique_gluing' W ⊤
-    (fun b => homOfLE le_top) hW sections hCompatible
-  let e : Γ(X, ⊤) := e0
-  have he : ∀ b : Bool,
-      X.presheaf.map (homOfLE (show W b ≤ ⊤ from le_top)).op e = sections b := he0
-  have hUnique : ∀ a : Γ(X, ⊤),
-      (∀ b : Bool, X.presheaf.map
-        (homOfLE (show W b ≤ ⊤ from le_top)).op a = sections b) → a = e := hUnique0
-  have hIdempotent : IsIdempotentElem e := by
-    change e * e = e
-    apply hUnique
-    intro b
-    rw [map_mul, he b]
-    cases b with
-    | false => exact zero_mul 0
-    | true => exact one_mul 1
-  rcases h e hIdempotent with heZero | heOne
-  · left
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    intro x hx
-    have heU : X.presheaf.map (homOfLE (show U ≤ ⊤ from le_top)).op e = 1 := he true
-    rw [heZero, map_zero] at heU
-    have hStalk := congrArg (X.presheaf.germ U x hx) heU
-    rw [map_zero, map_one] at hStalk
-    exact zero_ne_one hStalk
-  · right
-    apply Set.eq_univ_iff_forall.mpr
-    intro x
-    by_contra hx
-    have heV : X.presheaf.map (homOfLE (show V ≤ ⊤ from le_top)).op e = 0 := he false
-    rw [heOne, map_one] at heV
-    have hStalk := congrArg (X.presheaf.germ V x hx) heV
-    rw [map_one, map_zero] at hStalk
-    exact one_ne_zero hStalk
+  obtain ⟨e, he, heq⟩ := Scheme.exists_isIdempotentElem_basicOpen_eq s hs
+  rcases h e he with rfl | rfl
+  · exact Or.inl (by simpa only [Scheme.basicOpen_zero, Opens.coe_bot] using heq.symm)
+  · exact Or.inr (by simpa only [Scheme.basicOpen_one, Opens.coe_top] using heq.symm)
 
 /-- Nontrivial global sections with only trivial idempotents make a scheme connected. -/
 lemma Scheme.connectedSpace_of_globalSections_idempotents (X : Scheme.{u})

@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -12,7 +11,7 @@ public import Nyll.JacobianVarieties.Generalized.RigidifiedTensor
 public import Nyll.SchemeTheory.Modules.Sections.IhomSections
 public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackTensorObjIsoHomAppPullbackLocalSection
-public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionMaps
+public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 

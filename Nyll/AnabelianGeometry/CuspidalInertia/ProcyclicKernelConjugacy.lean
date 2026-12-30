@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,8 +58,8 @@ theorem exists_kernel_conjugacy_of_eq_abelianization
     let : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
     change IsClosed (Set.range
       (fun a : N => y * (a : G) * y⁻¹ / (a : G)))
-    exact (((continuous_const.mul continuous_subtype_val).mul continuous_const).div'
-      continuous_subtype_val).isClosedMap.isClosed_range
+    exact (((continuous_const.mul continuous_subtypeVal).mul continuous_const).div'
+      continuous_subtypeVal).isClosedMap.isClosed_range
   let : D.Normal := by
     constructor
     intro x hx g
@@ -179,7 +179,7 @@ theorem exists_commutator_conjugacy_of_eq_on_cofinal_abelianCovers
     exact mul_inv_eq_one.mp h
   let q : K →ₜ* C :=
     ⟨(f.toMonoidHom.comp K.subtype).codRestrict C (fun a => a.property),
-      (f.continuous.comp continuous_subtype_val).subtype_mk _⟩
+      (f.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   let : CompactSpace K := isCompact_iff_compactSpace.mp hclosedK.isCompact
   let : CompactSpace C := isCompact_iff_compactSpace.mp
     (Subgroup.isClosed_topologicalClosure _).isCompact
@@ -191,7 +191,7 @@ theorem exists_commutator_conjugacy_of_eq_on_cofinal_abelianCovers
     have hb := congrArg Subtype.val b.property
     exact hmet _ (TopologicalAbelianization.mk_eq_one_iff.mp ha)
       _ (TopologicalAbelianization.mk_eq_one_iff.mp hb)⟩⟩
-  let i : C →ₜ* TopologicalAbelianization G := ⟨C.subtype, continuous_subtype_val⟩
+  let i : C →ₜ* TopologicalAbelianization G := ⟨C.subtype, continuous_subtypeVal⟩
   have hgen : (Subgroup.zpowers (q yK)).topologicalClosure = ⊤ := by
     apply Subgroup.map_injective (f := i.toMonoidHom) Subtype.val_injective
     rw [ContinuousMonoidHom.map_closure_zpowers i, Subgroup.map_top]

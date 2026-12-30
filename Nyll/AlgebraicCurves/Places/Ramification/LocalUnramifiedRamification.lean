@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_ramificationIndexAlong_pointEquivPlace_eq_one_of_formallyUnramified.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,45 +10,19 @@ public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.Restriction.RestrictEqMem
 public import Mathlib.RingTheory.Unramified.LocalRing
 
-/-!
-# Unramified local rings have ramification index one
+import Mathlib.RingTheory.Flat.TorsionFree
+import StacksFrontier.RingTheory.DiscreteValuationRing.Unramified
 
-This local-ring form of the existing curve-model argument applies equally
-to proper curves and open curves. The local rings are identified with the
-actual valuation rings, and the map is the actual local homomorphism.
+/-! # Orders along unramified local maps
+
+The field embedding makes the local map injective, hence flat over the source DVR.
+The Stacks result for formally unramified local maps then transports a uniformizer.
 -/
 
 @[expose] public section
 
-noncomputable section
-
 namespace AlgebraicCurve.Place
 
-private theorem maximalIdeal_map_equiv
-    {A B : Type*} [CommRing A] [CommRing B] [IsLocalRing A] [IsLocalRing B]
-    (e : A ≃+* B) :
-    (IsLocalRing.maximalIdeal A).map e.toRingHom = IsLocalRing.maximalIdeal B := by
-  apply le_antisymm
-  · rw [Ideal.map_le_iff_le_comap]
-    intro x hx
-    rw [Ideal.mem_comap]
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hx ⊢
-    intro hu
-    apply hx
-    have h : IsUnit (e.symm (e x)) := hu.map e.symm
-    rw [e.symm_apply_apply] at h
-    exact h
-  · intro y hy
-    rw [show y = e.toRingHom (e.symm y) from (e.apply_symm_apply y).symm]
-    apply Ideal.mem_map_of_mem
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hy ⊢
-    intro hu
-    apply hy
-    have h := hu.map e
-    simpa only [RingEquiv.apply_symm_apply] using h
-
-/-- Formal unramifiedness of the actual local map gives ramification
-index one, without requiring either curve to be proper. -/
 theorem ramificationIndexAlong_eq_one_of_local_map
     {K F E : Type*} [Field K] [Field F] [Field E] [Algebra K F] [Algebra K E]
     (φ : F →ₐ[K] E) (hφ : φ.toRingHom.IsIntegral)
@@ -67,47 +35,31 @@ theorem ramificationIndexAlong_eq_one_of_local_map
     (hcompat : ∀ x : A, ((eB (algebraMap A B x) : ↥w.toValuationSubring) : E) =
       φ ((eA x : ↥v.toValuationSubring) : F)) :
     ramificationIndexAlong φ w = 1 := by
-  have hmap : (IsLocalRing.maximalIdeal A).map (algebraMap A B) =
-      IsLocalRing.maximalIdeal B := Algebra.FormallyUnramified.map_maximalIdeal
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible (↥v.toValuationSubring)
-  let a : A := eA.symm t
-  have hA : IsLocalRing.maximalIdeal A = Ideal.span {a} := by
-    have h₁ : IsLocalRing.maximalIdeal (↥v.toValuationSubring) = Ideal.span {t} :=
-      (IsDiscreteValuationRing.irreducible_iff_uniformizer _).mp ht
-    have h₂ := maximalIdeal_map_equiv eA.symm
-    rw [h₁, Ideal.map_span, Set.image_singleton] at h₂
-    exact h₂.symm
-  have hB : IsLocalRing.maximalIdeal B = Ideal.span {algebraMap A B a} := by
-    rw [← hmap, hA, Ideal.map_span, Set.image_singleton]
-  have hO : IsLocalRing.maximalIdeal (↥w.toValuationSubring) =
-      Ideal.span {eB (algebraMap A B a)} := by
-    rw [← maximalIdeal_map_equiv eB, hB, Ideal.map_span, Set.image_singleton]
-    rfl
-  have hirr : Irreducible (eB (algebraMap A B a)) :=
-    (IsDiscreteValuationRing.irreducible_iff_uniformizer _).mpr hO
-  have hord : w.ord (φ ((eA a : ↥v.toValuationSubring) : F)) = 1 := by
-    rw [← hcompat a]
-    exact w.ord_coe_irreducible hirr
-  have hne : ((eA a : ↥v.toValuationSubring) : F) ≠ 0 := by
-    intro hz
-    rw [hz, map_zero, w.ord_zero] at hord
-    exact zero_ne_one hord
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
-  have hle : (ramificationIndexAlong φ w : ℤ) ≤ 1 := by
-    have h := w.ramificationIndex_le_ord (F := F) hne (by
-      change 0 < w.ord (φ ((eA a : ↥v.toValuationSubring) : F))
-      rw [hord]
-      exact zero_lt_one)
-    change (ramificationIndexAlong φ w : ℤ) ≤
-      w.ord (φ ((eA a : ↥v.toValuationSubring) : F)) at h
-    rw [hord] at h
-    exact h
-  have hpos : 0 < ramificationIndexAlong φ w := w.ramificationIndex_pos (F := F)
-  omega
+  have : IsDomain A := Function.Injective.isDomain eA.toRingHom eA.injective
+  have : IsDomain B := Function.Injective.isDomain eB.toRingHom eB.injective
+  have : IsDiscreteValuationRing A :=
+    IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eA.symm
+  have injective : Function.Injective (algebraMap A B) := by
+    intro x y eq
+    apply eA.injective
+    apply Subtype.ext
+    apply φ.injective
+    erw [← hcompat, ← hcompat, eq]
+  have : Module.IsTorsionFree A B :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr injective
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible A
+  obtain ⟨_, _, mapped, _⟩ :=
+    IsDiscreteValuationRing.of_formallyUnramified (A := A) (S := B) ht
+  have prime : Irreducible (eB (algebraMap A B t)) :=
+    (MulEquiv.irreducible_iff eB).mpr mapped
+  let : Algebra F E := algebraAlong φ
+  have : IsScalarTower K F E := isScalarTower_along φ
+  have : Algebra.IsIntegral F E := isIntegral_along φ hφ
+  apply w.ramificationIndex_eq_one_of_ord_algebraMap_eq_one (F := F) (t := (eA t : F))
+  change w.ord (φ (eA t : F)) = 1
+  rw [← hcompat]
+  exact w.ord_coe_irreducible prime
 
-/-- The same actual local-ring square identifies the restricted place. -/
 theorem restrictAlong_eq_of_local_map
     {K F E : Type*} [Field K] [Field F] [Field E] [Algebra K F] [Algebra K E]
     (φ : F →ₐ[K] E) (hφ : φ.toRingHom.IsIntegral)
@@ -120,20 +72,16 @@ theorem restrictAlong_eq_of_local_map
     (hcompat : ∀ x : A, ((eB (algebraMap A B x) : ↥w.toValuationSubring) : E) =
       φ ((eA x : ↥v.toValuationSubring) : F)) :
     w.restrictAlong φ hφ = v := by
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
-  apply v.restrict_eq_of_forall_mem w
-  intro z hz
-  let x : A := eA.symm ⟨z, hz⟩
-  have hx : ((eA x : ↥v.toValuationSubring) : F) = z :=
-    congrArg Subtype.val (eA.apply_symm_apply ⟨z, hz⟩)
-  change φ z ∈ w.toValuationSubring
-  rw [← hx, ← hcompat x]
-  exact (eB (algebraMap A B x)).property
+  have inclusion : v.toValuationSubring ≤ (w.restrictAlong φ hφ).toValuationSubring := by
+    intro x hx
+    obtain ⟨a, ha⟩ := eA.surjective ⟨x, hx⟩
+    have eq : (eA a : F) = x := congrArg Subtype.val ha
+    change φ x ∈ w.toValuationSubring
+    rw [← eq, ← hcompat]
+    exact (eB (algebraMap A B a)).property
+  exact Place.ext (ValuationSubring.eq_of_le_of_ne_top _ inclusion
+    (w.restrictAlong φ hφ).ne_top').symm
 
-/-- A root in an unramified extension of the actual local fraction fields
-forces divisibility of the original valuation order. -/
 theorem ord_dvd_of_local_unramified_root
     {K F E : Type*} [Field K] [Field F] [Field E] [Algebra K F] [Algebra K E]
     (φ : F →ₐ[K] E) (hφ : φ.toRingHom.IsIntegral)
@@ -147,11 +95,11 @@ theorem ord_dvd_of_local_unramified_root
       φ ((eA x : ↥v.toValuationSubring) : F))
     (a : F) (b : E) (n : ℕ) (hb : b ^ n = φ a) :
     (n : ℤ) ∣ v.ord a := by
-  have he := ramificationIndexAlong_eq_one_of_local_map φ hφ v w eA eB hcompat
-  have hv := restrictAlong_eq_of_local_map φ hφ v w eA eB hcompat
-  have ho := ord_restrictAlong φ hφ w a
-  rw [he, hv, Nat.cast_one, one_mul, ← hb] at ho
-  rw [← zpow_natCast, Place.ord_zpow] at ho
-  exact ⟨w.ord b, ho.symm⟩
+  refine ⟨w.ord b, ?_⟩
+  calc
+    v.ord a = w.ord (φ a) := by
+      rw [ord_restrictAlong φ hφ, ramificationIndexAlong_eq_one_of_local_map φ hφ v w eA eB hcompat,
+        restrictAlong_eq_of_local_map φ hφ v w eA eB hcompat, Nat.cast_one, one_mul]
+    _ = (n : ℤ) * w.ord b := by rw [← hb, ← zpow_natCast, w.ord_zpow]
 
 end AlgebraicCurve.Place

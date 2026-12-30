@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselian
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkStructure
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkFlat
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
@@ -90,5 +90,15 @@ theorem ordinaryHenselizationResidueEquiv_map_residue (a : A) :
       (IsLocalRing.residue (ordinaryHenselization A) (ordinaryHenselizationMap A a)) =
         IsLocalRing.residue A a :=
   geometricStalkStructureMap_evaluation_apply (IsLocalRing.residue A) a
+
+/-- The pointed colimit satisfies the Stacks characterization of henselization. -/
+instance ordinaryHenselization_isHenselization :
+    IsLocalRing.IsHenselization A (IsLocalRing.ResidueField A) (ordinaryHenselization A) := by
+  refine IsLocalRing.IsHenselization.of_ind_etale.{u, u, u}
+    (ordinaryHenselization_henselianLocalRing A)
+    (geometricStalk_ind_etale (IsLocalRing.residue A))
+    ⟨(ordinaryHenselizationResidueEquiv A).symm, fun a => ?_⟩
+  exact (ordinaryHenselizationResidueEquiv A).symm_apply_eq.mpr
+    (ordinaryHenselizationResidueEquiv_map_residue A a).symm
 
 end EtaleFundamentalGroups.StrictHenselian

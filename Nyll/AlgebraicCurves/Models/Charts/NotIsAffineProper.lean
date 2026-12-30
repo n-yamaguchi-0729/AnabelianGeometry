@@ -1,25 +1,19 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_not_isAffine_of_isProper_of_isCurveOver.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
+import Mathlib.RingTheory.Localization.Integral
+import Nyll.AlgebraicCurves.Geometry.NonzeroDifferential
 
 /-!
-# Not is Affine of is Proper of is Curve Over
+# Nonaffineness of proper integral curves
 -/
 
 @[expose] public section
@@ -38,46 +32,23 @@ theorem _root_.AlgebraicCurve.not_isAffine_of_isProper_of_isCurveOver
     (hK : letI := (AlgebraicCurve.baseToFunctionField c).toAlgebra; IsCurveOver k C.functionField) :
     ¬ IsAffine C := by
   intro hA
-  let := (AlgebraicCurve.baseToFunctionField c).toAlgebra
-  have hΓ : IsField Γ(C, ⊤) := isField_of_universallyClosed k c
-  let φ : k →+* Γ(C, ⊤) := c.appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom
-  have hφint : φ.IsIntegral := by
-    have h1 : c.appTop.hom.IsIntegral := isIntegral_appTop_of_universallyClosed c
-    have h2 : (Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom.IsIntegral :=
-      RingHom.isIntegral_of_surjective _ (Scheme.ΓSpecIso (CommRingCat.of
-        k)).commRingCatIsoToRingEquiv.symm.surjective
-    exact RingHom.IsIntegral.trans _ _ h2 h1
-  have hφsurj : Function.Surjective φ := by
-    let := φ.toAlgebra
-    have : Algebra.IsIntegral k Γ(C, ⊤) := ⟨hφint⟩
-    exact (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := Γ(C, ⊤))).2
-  have hgerm : Function.Surjective (C.presheaf.germ ⊤ (genericPoint C) trivial).hom := by
-    let := C.presheaf.algebra_section_stalk (⟨genericPoint C, trivial⟩ : (⊤ : C.Opens))
-    have hloc := (isAffineOpen_top C).isLocalization_stalk ⟨genericPoint C, trivial⟩
-    have h0 : (0 : Γ(C, ⊤)) ∉ ((isAffineOpen_top C).primeIdealOf ⟨genericPoint C,
-      trivial⟩).asIdeal.primeCompl :=
-      fun h => h (Ideal.zero_mem _)
-    exact (IsField.localization_map_bijective h0 hΓ).2
-  have hsurj : Function.Surjective (algebraMap k C.functionField) := by
-    change Function.Surjective ((C.presheaf.germ ⊤ (genericPoint C) trivial).hom.comp φ)
-    exact hgerm.comp hφsurj
-  have hΩ : Subsingleton Ω[C.functionField⁄k] := by
-    refine ⟨fun a b => ?_⟩
-    have hzero : ∀ x : Ω[C.functionField⁄k], x = 0 := by
-      intro x
-      have hx : x ∈ Submodule.span C.functionField (Set.range (KaehlerDifferential.D k
-        C.functionField)) := by
-        rw [KaehlerDifferential.span_range_derivation]; trivial
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
-      · rintro _ ⟨s, rfl⟩
-        obtain ⟨r, rfl⟩ := hsurj s
-        exact Derivation.map_algebraMap _ r
-      · rfl
-      · intro _ _ _ _ h1 h2; rw [h1, h2, add_zero]
-      · intro _ _ _ h; rw [h, smul_zero]
-    rw [hzero a, hzero b]
-  have h1 := hK.kaehler_free_rank_one.2
-  rw [Module.finrank_zero_of_subsingleton] at h1
-  exact zero_ne_one h1
+  let : IsAffine C := hA
+  let : IsFinite c := IsFinite.iff_isProper_and_isAffineHom.mpr
+    ⟨inferInstance, isAffineHom_of_isAffine c⟩
+  let e := (Scheme.ΓSpecIso (CommRingCat.of k)).symm.commRingCatIsoToRingEquiv
+  let : Algebra k Γ(C, ⊤) := (c.appTop.hom.comp e.toRingHom).toAlgebra
+  let : Algebra k C.functionField := (AlgebraicCurve.baseToFunctionField c).toAlgebra
+  let : IsScalarTower k Γ(C, ⊤) C.functionField := IsScalarTower.of_algebraMap_eq' rfl
+  let : IsFractionRing Γ(C, ⊤) C.functionField :=
+    functionField_isFractionRing_of_isAffineOpen C ⊤ (isAffineOpen_top C)
+  have : Module.Finite k Γ(C, ⊤) :=
+    RingHom.finite_algebraMap.mp (c.finite_appTop.comp
+      (RingHom.Finite.of_surjective e.toRingHom e.surjective))
+  have : Algebra.IsAlgebraic k C.functionField :=
+    isAlgebraic_of_isFractionRing k Γ(C, ⊤) k C.functionField
+  let : IsCurveOver k C.functionField := hK
+  obtain ⟨t, ht⟩ := AlgebraicCurve.exists_D_ne_zero (K := k) (F := C.functionField)
+  obtain ⟨a, rfl⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)).2 t
+  exact ht (Derivation.map_algebraMap _ a)
 end AlgebraicCurves.Models.Proofs.Not_isAffine_of_isProper_of_isCurveOver
 end ProofImplementation

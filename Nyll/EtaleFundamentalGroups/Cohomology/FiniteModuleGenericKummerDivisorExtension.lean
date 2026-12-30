@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,6 +32,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite Abelian
 open EtaleCohomology EtaleCohomology.Classical
 
@@ -48,11 +50,21 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 abbrev finiteModuleDivisorCoefficientRing (ℓ n : ℕ) : Type u :=
   ULift.{u} (ZMod (ℓ ^ (n + 1)))
 
-local notation "Rₘ" => finiteModuleDivisorCoefficientRing ℓ n
-local notation "Cₘ" =>
-  (CategoryTheory.Functor.obj (constantSheaf X.smallEtaleTopology (ModuleCat Rₘ)))
-    (ModuleCat.of Rₘ Rₘ)
-local notation "δ" => (Iso.app (etaleConstantModuleForgetIso X Rₘ)) (ModuleCat.of Rₘ Rₘ)
+/-- The constant module of the divisor coefficient ring. -/
+abbrev divisorConstantModule (X : Scheme.{u}) (ℓ n : ℕ) :=
+  (constantSheaf X.smallEtaleTopology
+    (ModuleCat.{u} (finiteModuleDivisorCoefficientRing.{u} ℓ n))).obj
+    (ModuleCat.of (finiteModuleDivisorCoefficientRing.{u} ℓ n)
+      (finiteModuleDivisorCoefficientRing.{u} ℓ n))
+
+/-- Forgetting the module structure gives the constant abelian sheaf. -/
+abbrev divisorConstantForgetIso (X : Scheme.{u}) (ℓ n : ℕ) :=
+  (etaleConstantModuleForgetIso X (finiteModuleDivisorCoefficientRing.{u} ℓ n)).app
+    (ModuleCat.of (finiteModuleDivisorCoefficientRing.{u} ℓ n)
+      (finiteModuleDivisorCoefficientRing.{u} ℓ n))
+
+local notation "Cₘ" => divisorConstantModule X ℓ n
+local notation "δ" => divisorConstantForgetIso X ℓ n
 local notation "P" => finiteGenericKummerDivisorExtension c ℓ hℓ n d b hb
 
 /-- The actual abelian extension whose kernel is the underlying
@@ -61,8 +73,9 @@ abbrev finiteModuleGenericKummerDivisorExtension :
     ShortComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :=
   coefficientPullbackExtension
     (C := Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
-      (F := ((Classical.forgetCoefficients.{u + 1, u, u, u}
-      (J := X.smallEtaleTopology) (R := Rₘ)).obj Cₘ)) P δ (𝟙 (P).X₃)
+    (F := ((Classical.forgetCoefficients.{u + 1, u, u, u}
+      (J := X.smallEtaleTopology)
+      (R := finiteModuleDivisorCoefficientRing.{u} ℓ n)).obj Cₘ)) P δ (𝟙 (P).X₃)
 
 /-- The original finite exact sequence supplies exactness after
 the actual constant-module coefficient comparison. -/
@@ -70,13 +83,15 @@ theorem finiteModuleGenericKummerDivisorExtension_shortExact :
     (finiteModuleGenericKummerDivisorExtension c ℓ hℓ n d b hb).ShortExact :=
   coefficientPullbackExtension_shortExact
     (C := Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
-      (F := ((Classical.forgetCoefficients.{u + 1, u, u, u}
-      (J := X.smallEtaleTopology) (R := Rₘ)).obj Cₘ)) P δ (𝟙 (P).X₃)
+    (F := ((Classical.forgetCoefficients.{u + 1, u, u, u}
+      (J := X.smallEtaleTopology)
+      (R := finiteModuleDivisorCoefficientRing.{u} ℓ n)).obj Cₘ)) P δ (𝟙 (P).X₃)
     (finiteGenericKummerDivisorExtension_shortExact c ℓ hℓ n d b hb)
 
 /-- The actual module-coefficient class represented by this same
 abelian extension. No module action on its middle object is needed. -/
-def finiteModuleGenericKummerDivisorClass : etaleCohomology X Rₘ Cₘ 1 :=
+def finiteModuleGenericKummerDivisorClass :
+    etaleCohomology X (finiteModuleDivisorCoefficientRing.{u} ℓ n) Cₘ 1 :=
   (finiteModuleGenericKummerDivisorExtension_shortExact c ℓ hℓ n d b hb).extClass
 
 /-- The original coefficient comparison recovers the unchanged
@@ -87,15 +102,17 @@ theorem finiteModuleGenericKummerDivisorClass_forget :
       finiteGenericKummerDivisorClass c ℓ hℓ n d b hb := by
   let P₀ : ShortComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) := P
   let e : ((Classical.forgetCoefficients.{u + 1, u, u, u}
-      (J := X.smallEtaleTopology) (R := Rₘ)).obj Cₘ) ≅ P₀.X₁ := δ
+      (J := X.smallEtaleTopology)
+      (R := finiteModuleDivisorCoefficientRing.{u} ℓ n)).obj Cₘ) ≅ P₀.X₁ := δ
   have hP : P₀.ShortExact :=
     finiteGenericKummerDivisorExtension_shortExact c ℓ hℓ n d b hb
   have h : finiteModuleGenericKummerDivisorClass c ℓ hℓ n d b hb =
       Sheaf.H.map e.inv 1 (finiteGenericKummerDivisorClass c ℓ hℓ n d b hb) := by
     exact (coefficientPullbackExtension_extClass.{u}
       (C := Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
-      (F := ((Classical.forgetCoefficients.{u + 1, u, u, u}
-      (J := X.smallEtaleTopology) (R := Rₘ)).obj Cₘ))
+    (F := ((Classical.forgetCoefficients.{u + 1, u, u, u}
+      (J := X.smallEtaleTopology)
+      (R := finiteModuleDivisorCoefficientRing.{u} ℓ n)).obj Cₘ))
       P₀ e (𝟙 P₀.X₃) hP).trans
       (congrArg
         (fun z : Ext.{u} P₀.X₃ P₀.X₁ 1 =>
@@ -137,7 +154,7 @@ abbrev finiteModuleGenericKummerDivisorCover : FiniteEtale X :=
 integer-one lift on the genuine finite étale cover. -/
 def finiteModuleGenericKummerDivisorUniversalSection :
     (extensionFiber Q (integerUnitSection X)).obj.obj
-      (op ((finiteEtaleToEtale X).obj
+      (op ((finiteEtaleInclusion X).obj
         (finiteModuleGenericKummerDivisorCover c ℓ hℓ n d b hb))) :=
   extensionFiberUniversalSection Q (integerUnitSection X) hQ hF
 
@@ -146,7 +163,7 @@ morphism, using actual epimorphy of the original extension. -/
 theorem finiteModuleGenericKummerDivisorCover_covering
     {T : X.Etale} (hT : IsTerminal T) :
     Sieve.generate (Presieve.singleton
-      (hT.from ((finiteEtaleToEtale X).obj
+      (hT.from ((finiteEtaleInclusion X).obj
         (finiteModuleGenericKummerDivisorCover c ℓ hℓ n d b hb)))) ∈
       X.smallEtaleTopology T :=
   extensionFiberFiniteCover_covering Q (integerUnitSection X) hQ hF hT

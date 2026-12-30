@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -183,7 +183,7 @@ theorem rationalConfigurationPrimaryInertia_injective
   let : ∀ p : M.openBoundaryPlaces j, (Q p).IsMaximal := fun p => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   let proj := rationalConfigurationProPProjection k κ s Ω ell
   have hproj : IsMaximalProCQuotient (FiniteGroupClass.pGroup ell) proj.toMonoidHom :=
@@ -222,7 +222,8 @@ theorem bare_rationalConfiguration_markedPrimaryInertia_recognition :
   let M := projectiveLineRatFuncModel κ
   let j₁ : U₁ ⟶ M.C := rationalConfigurationBaseChangeChart k κ s
   let jt : U₂ ⟶ M.C := rationalConfigurationBaseChangeChart k κ t
-  let : IsIntegral (projectiveLineScheme k) := projectiveSpace_isIntegral k 1
+  let : IsIntegral (projectiveLineScheme k) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj k 1
   let : SmoothOfRelativeDimension 1 (π k 1) := projectiveLine_smoothOfRelativeDimension k
   let : GeometricallyIntegral (π k 1) := projectiveSpace_geometricallyIntegral k 1
   let : IsOpenImmersion j₁ := inferInstanceAs
@@ -296,10 +297,10 @@ theorem bare_rationalConfiguration_markedPrimaryInertia_recognition :
   have hj₁ : DenseRange j₁ := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hj₂ : DenseRange j₂ := rationalConfigurationBaseChangeChart_denseRange k κ t
   have hfield₁ : algebraMap (RatFunc κ) U₁.functionField =
-      (j₁.functionFieldMap hj₁).comp M.ffEquiv.toRingHom :=
+      (j₁.denseFieldMap hj₁).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   have hfield₂ : algebraMap U₂.functionField U₂.functionField =
-      (j₂.functionFieldMap hj₂).comp N.ffEquiv.toRingHom :=
+      (j₂.denseFieldMap hj₂).comp N.ffEquiv.toRingHom :=
     rationalConfigurationFunctionFieldModel_hfield k κ t
   have hthree₁ : 3 ≤ Nat.card (M.openBoundaryPlaces j₁) :=
     rationalConfigurationBoundaryPlaces_card_ge_three k κ s hs

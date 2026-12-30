@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,7 +33,8 @@ theorem finiteEtale_reducedBoundary_of_etale_chart
       ∃ P : PrimeSpectrum W, PrimeSpectrum.comap (algebraMap N W) P = p)
     (hLocal : Algebra.Etale B
       (W ⧸ (Ideal.span {algebraMap N W (algebraMap R N a)}).radical)) :
-    Algebra.FiniteEtale B (N ⧸ (Ideal.span {algebraMap R N a}).radical) := by
+    (Algebra.Etale B (N ⧸ (Ideal.span {algebraMap R N a}).radical) ∧
+      Module.Finite B (N ⧸ (Ideal.span {algebraMap R N a}).radical)) := by
   let J : Ideal N := Ideal.span {algebraMap R N a}
   let S := N ⧸ J.radical
   let K := J.radical.map (algebraMap N W)
@@ -74,6 +75,6 @@ theorem finiteEtale_reducedBoundary_of_etale_chart
   let : Module.FaithfullyFlat S T := faithfullyFlat_quotient_of_prime_cover J.radical fun p hp ↦
     cover p (hp (Ideal.le_radical (Ideal.subset_span (Set.mem_singleton _))))
   let : Algebra.Etale B S := etale_of_faithfullyFlat_etale_extension B S T
-  constructor
+  exact ⟨inferInstance, inferInstance⟩
 
 end EtaleFundamentalGroups.Kummer

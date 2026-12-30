@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,8 +44,8 @@ theorem semilinear_mem_separableClosure (x : Ω₁) :
   let : Algebra k₁ Ω₂ :=
     ((algebraMap k₂ Ω₂).comp τ.toRingHom).toAlgebra
   have : IsScalarTower k₁ k₂ Ω₂ := IsScalarTower.of_algebraMap_eq' rfl
-  let ea : Ω₁ ≃ₐ[k₁] Ω₂ := { a with commutes' := ha }
-  let et : k₁ ≃ₐ[k₁] k₂ := { τ with commutes' := fun _ => rfl }
+  let ea : Ω₁ ≃ₐ[k₁] Ω₂ := AlgEquiv.ofCommutes a ha
+  let et : k₁ ≃ₐ[k₁] k₂ := AlgEquiv.ofCommutes τ (fun _ => rfl)
   have : FiniteDimensional k₁ k₂ := et.toLinearEquiv.finiteDimensional
   have hconstants := separableClosure.eq_restrictScalars_of_isSeparable k₁ k₂ Ω₂
   have hmap : x ∈ separableClosure k₁ Ω₁ ↔ a x ∈ separableClosure k₁ Ω₂ :=
@@ -124,8 +124,8 @@ theorem nativeFieldIsoGaloisEquiv_constantDegree
   have hd := residueAbsoluteDegreeIn_semilinear_conjugation
     k₁ C₁ τ e (semilinearConstantClosureEquiv_algebraMap τ a hc) δ
   let δc : C₂ ≃ₐ[k₂] C₂ :=
-    { e.symm.trans (δ.toRingEquiv.trans e) with
-      commutes' := fun c => by
+    AlgEquiv.ofCommutes (e.symm.trans (δ.toRingEquiv.trans e))
+      fun c => by
         change e (δ (e.symm (algebraMap k₂ C₂ c))) = algebraMap k₂ C₂ c
         have hpre : e.symm (algebraMap k₂ C₂ c) =
             algebraMap k₁ C₁ (τ.symm c) := by
@@ -133,7 +133,7 @@ theorem nativeFieldIsoGaloisEquiv_constantDegree
           rw [e.apply_symm_apply, semilinearConstantClosureEquiv_algebraMap,
             τ.apply_symm_apply]
         rw [hpre, δ.commutes, semilinearConstantClosureEquiv_algebraMap,
-          τ.apply_symm_apply] }
+          τ.apply_symm_apply]
   have hδ : δc = δ' := by
     apply AlgEquiv.ext
     intro x

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,7 +23,11 @@ public import Nyll.EtaleCohomology.Classical.FiniteLevelScalarApproximation
 
 public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -124,7 +128,7 @@ theorem finiteExternalCupKernelSum_transgression
     (hd : ∀ z : finiteLevelCohomology C ℓ n 1,
       (abelianCechAugmentationSequence_shortExact C.smallEtaleTopology hT q hq).extClass.comp
         (Ext.mk₀ (d z)) (add_zero 1) = z) :
-    let BC := etaleBaseChange p
+    let BC := smallEtaleBaseChange p
     let hTB := hT.isTerminalObj BC T
     let qB := BC.map q
     (abelianCechAugmentationSequence_shortExact Y.smallEtaleTopology hTB qB
@@ -151,7 +155,7 @@ private theorem finiteTensor_residual_descent
     (ℓ n : ℕ) [Fact ℓ.Prime]
     {T V : C.Etale} (hT : IsTerminal T) (q : V ⟶ T)
     (hq : Sieve.generate (Presieve.singleton q) ∈ C.smallEtaleTopology T) :
-    let BC := etaleBaseChange p
+    let BC := smallEtaleBaseChange p
     let hTB := hT.isTerminalObj BC T
     let qB := BC.map q
     let hqB := etaleBaseChange_singleton_covering p q hq
@@ -180,7 +184,7 @@ theorem finiteTensor_eq_of_first_relation
     (σ : C ⟶ Y) (hσ : σ ≫ p = 𝟙 C) (ℓ n : ℕ) [Fact ℓ.Prime]
     {T V : C.Etale} (hT : IsTerminal T) (q : V ⟶ T)
     (hq : Sieve.generate (Presieve.singleton q) ∈ C.smallEtaleTopology T) :
-    let BC := etaleBaseChange p
+    let BC := smallEtaleBaseChange p
     let hTB := hT.isTerminalObj BC T
     let qB := BC.map q
     let hqB := etaleBaseChange_singleton_covering p q hq

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -141,7 +141,7 @@ theorem freeModuleSheafUnderlyingHomEquiv_generator
     (((sheafificationAdjunction X.smallEtaleTopology AddCommGrpCat.{u}).homEquiv _
       ((Classical.forgetCoefficients.{u + 1, u, u, u}).obj F)
       (freeModuleSheafUnderlyingHomEquiv X R P F a)).app V)
-        (FreeAbelianGroup.of x) =
+        (FreeAddCommGroup.of x) =
       (((sheafificationAdjunction X.smallEtaleTopology (ModuleCat.{u} R)).homEquiv _ F a).app V)
         (ModuleCat.freeMk x) :=
   congrArg (fun η => η.app V x) (freeModuleSheafUnderlyingHomEquiv_sections X R P F a)

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ variable
     (hbase : j ≫ M.toBase = Limits.pullback.fst (specMap k κ) (i ≫ c))
     [Algebra (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
     [Algebra (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω] [Algebra (RatFunc κ) Ω]
     [IsScalarTower (RatFunc κ) (Limits.pullback (specMap k κ) (i ≫ c)).functionField Ω]
@@ -99,7 +99,7 @@ theorem actual_rationalCusp_image_eq_boundary_conjugate_of_fixed_geometricEquiv
     (hπ : DenseRange (eC.hom ≫ Limits.pullback.fst c (specMap k κ)))
     (e0 : RatFunc k ≃+* C.functionField)
     (hchart : ∀ x : RatFunc k,
-      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).functionFieldMap hπ (e0 x) =
+      (eC.hom ≫ Limits.pullback.fst c (specMap k κ)).denseFieldMap hπ (e0 x) =
         M.ffEquiv (algebraMap (RatFunc k) (RatFunc κ) x))
     (p : M.openBoundaryPlaces j)
     (hord : ∀ x : RatFunc k,
@@ -137,7 +137,7 @@ theorem actual_rationalCusp_image_eq_boundary_conjugate_of_fixed_geometricEquiv
     (hj₂ : DenseRange j₂)
     (hfield₂ : algebraMap (Limits.pullback (specMap k κ) (i₂ ≫ c₂) : Scheme).functionField
       (Limits.pullback (specMap k κ) (i₂ ≫ c₂) : Scheme).functionField =
-      (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
+      (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
     (hbase₂ : j₂ ≫ M₂.toBase = Limits.pullback.fst (specMap k κ) (i₂ ≫ c₂))
     (Q₂ : ∀ q : M₂.openBoundaryPlaces j₂,
       Ideal (normalizationCommAlgCat q.val.toValuationSubring Ω₂))

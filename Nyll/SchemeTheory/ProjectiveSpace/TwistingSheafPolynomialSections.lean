@@ -13,11 +13,12 @@ public import Nyll.SchemeTheory.Modules.Descent.GlueOfCocycle
 public import Nyll.SchemeTheory.Modules.Frames.Frames
 public import Nyll.SchemeTheory.Modules.Sections.SectionsGluing
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Sites.LeftExact
+import StacksFrontier.AlgebraicGeometry.Scheme.QuasiCoherent.BasicOpenUnionSections
 
 /-!
 # Actual twisting-sheaf sections of homogeneous polynomials
@@ -40,19 +41,12 @@ open CategoryTheory MonoidalCategory
 namespace AlgebraicGeometry.ProjSpace
 
 open Scheme.Modules Scheme.Modules.GlueOfCocycle
+open _root_.Stacks.AlgebraicGeometry.BasicOpenUnion (res_res)
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 private abbrev res {X : Scheme.{u}} (M : X.Modules) {U V : X.Opens} (h : V ≤ U) :
     Γ(M, U) →+ Γ(M, V) := (M.presheaf.map (homOfLE h).op).hom
-
-private theorem res_res {X : Scheme.{u}} (M : X.Modules) {U V W : X.Opens}
-    (hVU : V ≤ U) (hWV : W ≤ V) (s : Γ(M, U)) :
-    res M hWV (res M hVU s) = res M (hWV.trans hVU) s := by
-  change (M.presheaf.map (homOfLE hVU).op ≫
-    M.presheaf.map (homOfLE hWV).op).hom s = _
-  rw [← CategoryTheory.Functor.map_comp]
-  rfl
 
 private theorem res_smul {X : Scheme.{u}} (M : X.Modules) {U V : X.Opens}
     (h : V ≤ U) (r : Γ(X, U)) (s : Γ(M, U)) :
@@ -180,7 +174,7 @@ theorem polynomialTwistingSection_injective (d : ℕ) :
       (polynomialTwistingSection R n d q) at h
   rw [polynomialTwistingSection_restrict, polynomialTwistingSection_restrict] at h
   exact homogeneousRatioSection_injective R n d 0
-    ((((isFrameOn_twistingCoordinateSection R n 0).tensorPowSection_monoidalV2 d)
+    ((((isFrameOn_twistingCoordinateSection R n 0).tensorPowSection d)
       le_top le_rfl).1 h)
 
 end AlgebraicGeometry.ProjSpace

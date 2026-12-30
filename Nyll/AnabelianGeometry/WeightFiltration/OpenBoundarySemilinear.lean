@@ -99,8 +99,8 @@ theorem openBoundary_semilinear_compatibility
       M.ffEquiv (SemilinearAut.toRingAut g z)) :
     (∀ p : Place K F, p ∈ M.openBoundaryPlaces j ↔ g • p ∈ M.openBoundaryPlaces j) ∧
       ∀ z : F, θX.hom.functionFieldRingEquivOfIsOpenImmersion
-          (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)) := by
+          (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (M.ffEquiv (SemilinearAut.toRingAut g z)) := by
   classical
   have hcomm (x : X) : j (θX.hom x) = θ.hom (j x) :=
     congrArg (fun f : X ⟶ M.C => f x) hsquare
@@ -133,16 +133,16 @@ theorem openBoundary_semilinear_compatibility
     have hdM : DenseRange θ.hom :=
       θ.hom.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace _
     have hX : Spec.map (CommRingCat.ofHom φX) ≫ qX = qX ≫ θX.hom :=
-      AnabelianGeometry.WeightFiltration.functionFieldMap_genericPoint θX.hom hdX
+      EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk θX.hom hdX
     have hM : Spec.map (CommRingCat.ofHom φM) ≫ qM = qM ≫ θ.hom :=
-      AnabelianGeometry.WeightFiltration.functionFieldMap_genericPoint θ.hom hdM
-    have hjg := AnabelianGeometry.WeightFiltration.functionFieldMap_genericPoint j hj
-    have hmap : φX.comp (j.functionFieldMap hj) = (j.functionFieldMap hj).comp φM := by
-      have hspec : Spec.map (CommRingCat.ofHom (φX.comp (j.functionFieldMap hj))) =
-          Spec.map (CommRingCat.ofHom ((j.functionFieldMap hj).comp φM)) := by
+      EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk θ.hom hdM
+    have hjg := EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk j hj
+    have hmap : φX.comp (j.denseFieldMap hj) = (j.denseFieldMap hj).comp φM := by
+      have hspec : Spec.map (CommRingCat.ofHom (φX.comp (j.denseFieldMap hj))) =
+          Spec.map (CommRingCat.ofHom ((j.denseFieldMap hj).comp φM)) := by
         apply (cancel_mono qM).1
-        change (Spec.map (CommRingCat.ofHom (j.functionFieldMap hj) ≫ CommRingCat.ofHom φX)) ≫ qM =
-          (Spec.map (CommRingCat.ofHom φM ≫ CommRingCat.ofHom (j.functionFieldMap hj))) ≫ qM
+        change (Spec.map (CommRingCat.ofHom (j.denseFieldMap hj) ≫ CommRingCat.ofHom φX)) ≫ qM =
+          (Spec.map (CommRingCat.ofHom φM ≫ CommRingCat.ofHom (j.denseFieldMap hj))) ≫ qM
         rw [Spec.map_comp, Spec.map_comp, Category.assoc, hjg, ← Category.assoc, hX,
           Category.assoc, hsquare, ← Category.assoc qX j θ.hom, ← hjg]
         simp only [Category.assoc]
@@ -153,8 +153,8 @@ theorem openBoundary_semilinear_compatibility
     intro z
     have hz := DFunLike.congr_fun hmap (M.ffEquiv z)
     change θX.hom.functionFieldRingEquivOfIsOpenImmersion
-      (j.functionFieldMap hj (M.ffEquiv z)) =
-        j.functionFieldMap hj (θ.hom.functionFieldRingEquivOfIsOpenImmersion (M.ffEquiv z)) at hz
-    exact hz.trans (congrArg (j.functionFieldMap hj) (hfield z))
+      (j.denseFieldMap hj (M.ffEquiv z)) =
+        j.denseFieldMap hj (θ.hom.functionFieldRingEquivOfIsOpenImmersion (M.ffEquiv z)) at hz
+    exact hz.trans (congrArg (j.denseFieldMap hj) (hfield z))
 
 end AlgebraicCurve.CurveModel

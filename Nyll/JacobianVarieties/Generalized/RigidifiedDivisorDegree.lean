@@ -48,14 +48,14 @@ theorem eulerDegree_rigidifiedPointBundle_eq_degree (w : Place K F)
     eulerDegree M.toBase 𝒱 I.subschemeι
       (Additive.ofMul (classOf (M.rigidifiedPointBundle I hI w hw))) = w.deg := by
   let x := M.placeEquiv.symm w
-  let Q := Modulus.closedPointIdeal x.1 x.2
-  have hQ : Q.IsInvertible := Modulus.closedPointIdeal_isInvertible M.toBase x.1 x.2
+  let Q := Modulus.closedPointIdeal x.val x.property
+  have hQ : Q.IsInvertible := Modulus.closedPointIdeal_isInvertible M.toBase x.val x.property
   obtain ⟨hfin, hr⟩ := M.closedPointIdeal_finite_and_finrank x
   have hdeg (t : Spec (.of K)) : (Q.subschemeι ≫ M.toBase).finrank t = w.deg := by
     have hx : M.placeOfPoint x = w := M.placeEquiv.apply_symm_apply w
     exact (hr t).trans (congrArg Place.deg hx)
   have hχ := hQ.eulerChar_sectionsOf_tensor_invModule_eq
-    M.toBase hfin hdeg (𝟙_ M.C.Modules) (Scheme.Modules.isInvertible_unit M.C) 𝒱
+    M.toBase hfin hdeg (𝟙_ M.C.Modules) (Scheme.Modules.IsInvertible.unit M.C) 𝒱
   change moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules ⊗ Q.invModule) =
     moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules) + (w.deg : ℤ) at hχ
   rw [moduleEulerCharacteristic_iso M.toBase 𝒱 (λ_ Q.invModule)] at hχ
@@ -79,18 +79,18 @@ theorem eulerDegree_rigidifiedDivisorAwayHom
     eulerDegree M.toBase 𝒱 I.subschemeι (M.rigidifiedDivisorAwayHom I hI E) =
       Divisor.degree (E : Divisor K F) := by
   classical
-  change eulerDegree M.toBase 𝒱 I.subschemeι (M.rigidifiedDivisorHom I hI E.1) = _
+  change eulerDegree M.toBase 𝒱 I.subschemeι (M.rigidifiedDivisorHom I hI E.val) = _
   rw [rigidifiedDivisorHom, Finsupp.liftAddHom_apply, Divisor.degree,
     Finsupp.liftAddHom_apply]
   change eulerDegree M.toBase 𝒱 I.subschemeι
-    (∑ w ∈ E.1.support, E.1 w • Additive.ofMul (M.rigidifiedPointClass I hI w)) =
-      ∑ w ∈ E.1.support, E.1 w * (w.deg : ℤ)
+    (∑ w ∈ E.val.support, E.val w • Additive.ofMul (M.rigidifiedPointClass I hI w)) =
+      ∑ w ∈ E.val.support, E.val w * (w.deg : ℤ)
   rw [map_sum]
   apply Finset.sum_congr rfl
   intro w hw
   have hwa : M.cartierModulus I hI w = 0 := by
     by_contra hmod
-    exact (Finsupp.mem_support_iff.mp hw) (E.2 w hmod)
+    exact (Finsupp.mem_support_iff.mp hw) (E.property w hmod)
   rw [map_zsmul, rigidifiedPointClass, dite_eq_left hwa,
     M.eulerDegree_rigidifiedPointBundle_eq_degree I hI 𝒱 w hwa, zsmul_eq_mul, Int.cast_id]
 

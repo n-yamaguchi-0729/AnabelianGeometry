@@ -35,6 +35,8 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits AlgebraicCurve
 open AlgebraicGeometry.SmoothProperCurve EtaleCohomology.Classical NeronModelInfra
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology
+  finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic)
 
 namespace AnabelianGeometry.FiniteField
 
@@ -56,7 +58,7 @@ def properCoefficientH1Action (M : CurveModel K F)
       (algebraMap M.C.functionField (SeparableClosure M.C.functionField))) ≫
     M.C.fromSpecStalk (genericPoint M.C)
   exact
-    { toFun := fun σ => rationalEllAdicPullback (M.coefficientIso c eC σ).hom p 1
+    { toFun := fun σ => rationalEllAdicCohomologyPullback p (M.coefficientIso c eC σ).hom 1
       map_one' := by
         rw [M.coefficientIso_one]
         exact rationalEllAdicH1Pullback_id ξ p
@@ -72,7 +74,7 @@ theorem properCoefficientH1Action_tower
     properCoefficientH1Action M (baseChange k c E)
         (M.constantTowerModelIso k E K c eC) p σ =
       properCoefficientH1Action M c eC p (σ.restrictScalars k) := by
-  exact congrArg (fun e : M.C ≅ M.C => rationalEllAdicPullback e.hom p 1)
+  exact congrArg (fun e : M.C ≅ M.C => rationalEllAdicCohomologyPullback p e.hom 1)
     (M.coefficientIso_tower k E K c eC σ)
 
 end CoefficientAction
@@ -188,12 +190,12 @@ theorem rationalEllAdicH1_eq_zero_of_frobenius_eigenvector
     (r : ℕ) (hr : r ≠ 0)
     (v : rationalEllAdicCohomology (p : ℕ)
       (pullback (C ↘ Spec (CommRingCat.of k)) (specMap k K)) 1)
-    (hv : (rationalEllAdicFrobenius (p : ℕ) k K C 1 ^ r) v =
+    (hv : (finiteFieldFrobeniusRationalEllAdicCohomology k K C (p : ℕ) 1 ^ r) v =
       (Fintype.card k : ℚ_[p]) ^ r • v) : v = 0 := by
   let c := C ↘ Spec (CommRingCat.of k)
   let Y := pullback c (specMap k K)
   let cK := baseChange k c K
-  have : IsIntegral Y := isIntegral_pullback_Spec_field k c (specMap k K)
+  have : IsIntegral Y := isIntegral_pullback_Spec_field (specMap k K)
   let F := Y.functionField
   let : Algebra K F := (baseToFunctionField cK).toAlgebra
   have : IsCurveOver K F :=
@@ -214,16 +216,16 @@ theorem rationalEllAdicH1_eq_zero_of_frobenius_eigenvector
     · exact (Scheme.constantTwist_snd c σ⁻¹).trans
         (Scheme.constantFieldTwist_snd k K C σ.symm).symm
   have hF : properCoefficientH1Action M c eC (p : ℕ) σ⁻¹ =
-      rationalEllAdicFrobenius (p : ℕ) k K C 1 := by
-    rw [rationalEllAdicFrobenius_eq_inverseArithmetic]
-    change rationalEllAdicPullback
-        ((𝟙 Y) ≫ (Scheme.constantTwist c σ⁻¹).hom ≫ 𝟙 Y) (p : ℕ) 1 =
-      rationalEllAdicPullback (Scheme.constantFieldTwist k K C σ.symm) (p : ℕ) 1
+      finiteFieldFrobeniusRationalEllAdicCohomology k K C (p : ℕ) 1 := by
+    rw [finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic]
+    change rationalEllAdicCohomologyPullback (p : ℕ)
+        ((𝟙 Y) ≫ (Scheme.constantTwist c σ⁻¹).hom ≫ 𝟙 Y) 1 =
+      rationalEllAdicCohomologyPullback (p : ℕ) (Scheme.constantFieldTwist k K C σ.symm) 1
     rw [Category.id_comp, Category.comp_id, htwist]
   apply unpointedProperRationalH1_eq_zero_of_inverseFrobenius_eigenvector
     k c M eC heC p hpK r hr v
   rw [hF]
-  have hnat : (rationalEllAdicFrobenius (p : ℕ) k K C 1 ^ r) v =
+  have hnat : (finiteFieldFrobeniusRationalEllAdicCohomology k K C (p : ℕ) 1 ^ r) v =
       Fintype.card k ^ r • v := by
     simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hv
   exact hnat

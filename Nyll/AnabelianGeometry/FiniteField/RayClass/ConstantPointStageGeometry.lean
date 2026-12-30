@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,9 +67,6 @@ structure Data : Prop where
 variable [IsIntegral U] [IsNormalIntegral U] [IsOpenImmersion j]
   [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
 
-attribute [local instance] GeometricallyIrreducible.geometricallyConnected
-  constantCover_isConnected
-
 local instance openGeometricallyIntegral : GeometricallyIntegral (j ≫ c) := by
   let openSurjective : Surjective (j ≫ c) :=
     ⟨fun y => ⟨Nonempty.some inferInstance, Subsingleton.elim _ y⟩⟩
@@ -80,7 +77,14 @@ theorem canonical : Data (k := k) (κ := κ) (n := n) (c := c) (j := j) where
   finiteConstants := finite_finiteConstantsInClosure k κ n
   finiteDimensionalConstants := (finiteConstantsInClosure k κ n).finiteDimensional
   finiteEtaleConstants := constantField_specMap_isFiniteEtale k E
-  openIntegral := isIntegral_left_of_isConnected_finiteEtale W
+  openIntegral := by
+    have : GeometricallyIrreducible (j ≫ c) :=
+      (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ _ _
+        (openGeometricallyIntegral (k := k) (c := c) (j := j))).2
+    have : GeometricallyConnected (j ≫ c) :=
+      GeometricallyIrreducible.geometricallyConnected (j ≫ c)
+    have : PreGaloisCategory.IsConnected W := constantCover_isConnected k E (j ≫ c)
+    exact isIntegral_left_of_isConnected_finiteEtale W
   compactSmooth := inferInstanceAs (SmoothOfRelativeDimension 1
     (Limits.pullback.fst (originalConstantFieldCover k E).hom c))
   compactGeometricallyIntegral := inferInstanceAs (GeometricallyIntegral

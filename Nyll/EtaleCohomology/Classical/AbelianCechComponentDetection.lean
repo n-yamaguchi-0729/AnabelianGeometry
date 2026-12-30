@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.EtaleCohomology.Classical.CupAbelianCechResolution
 public import Nyll.EtaleCohomology.Classical.EtaleObjectComponentDecomposition
 public import Nyll.EtaleCohomology.Classical.FreeAbelianCechOverlap
 public import Nyll.EtaleCohomology.Classical.FreeAbelianYoneda
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
@@ -28,9 +28,13 @@ the edges used for the geometric transition and cup calculations.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Abelian Opposite TopologicalSpace
 
@@ -43,7 +47,7 @@ variable {X Y : Scheme.{u}} (p : X ⟶ Y)
 of its same two projections. -/
 theorem etaleBaseChange_overlapMap_eq_lift
     {W : Y.Etale} (j : W ⟶ pullback f f) :
-    let B := etaleBaseChange p
+    let B := smallEtaleBaseChange p
     let hB := hT.isTerminalObj B T
     B.map j ≫ (PreservesPullback.iso B f f).hom =
       pullback.lift (B.map (j ≫ pullback.fst f f))
@@ -66,7 +70,7 @@ theorem abelianCechFirstRelation_ext_of_baseChange_components
     (hdom : ∀ z : (pullback f f).left,
       IsDomain ((pullback f f).left.presheaf.stalk z))
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
-    let B := etaleBaseChange p
+    let B := smallEtaleBaseChange p
     let hB := hT.isTerminalObj B T
     let Q := freeAbelianSheafYoneda X.smallEtaleTopology
     let qB := abelianCechFirstRelationMap X.smallEtaleTopology hB (B.map f)

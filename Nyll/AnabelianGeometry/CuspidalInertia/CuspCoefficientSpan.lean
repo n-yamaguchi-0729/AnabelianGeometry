@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,7 +66,7 @@ theorem abelianCover_mem_cuspClass_span_of_mem_closedNormalClosure
     · rintro ⟨w, rfl⟩
       exact ⟨Finsupp.equivFunOnFinite.symm w, (hFsum w).symm⟩
   have hDclosed : IsClosed (D : Set A) := hD ▸ hF.isClosedMap.isClosed_range
-  have hL : IsClosed (L : Set G) := hH.isClosedMap_subtype_val _
+  have hL : IsClosed (L : Set G) := hH.isClosedMap_subtypeVal _
     (hDclosed.preimage m.continuous)
   have hle : Subgroup.normalClosure ({x} : Set G) ≤ L := by
     change Subgroup.closure (Group.conjugatesOfSet ({x} : Set G)) ≤ L

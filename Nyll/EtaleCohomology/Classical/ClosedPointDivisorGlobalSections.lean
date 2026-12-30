@@ -1,14 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.EtaleCohomology.Classical.EtaleRestriction
 public import Nyll.EtaleCohomology.Classical.ClosedPointDivisorSheaf
-public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Data.Finsupp.Ext
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
@@ -33,6 +32,8 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite Topological
 
 namespace EtaleCohomology
 
+attribute [local instance] smallEtaleGrothendieck
+
 variable (X : Scheme.{u})
 
 local notation "U" => Scheme.Etale.mk (𝟙 X)
@@ -41,7 +42,7 @@ local notation "D" => closedPointDivisorSheaf X
 /-- A global section of one actual residue-field summand is an integer. -/
 def closedPointDivisorSummandGlobalSectionsAddEquiv (x : closedPoints X) :
     (closedPointDivisorSummand X x).obj.obj (op U) ≃+ ℤ := by
-  let y : closedPointResidueFiber X x U := ⟨x.1, rfl⟩
+  let y : closedPointResidueFiber X x U := ⟨x.val, rfl⟩
   let e : (closedPointResidueFiber X x U → ULift.{u} ℤ) ≃+ ℤ :=
     { toFun := fun f => (f y).down
       invFun := fun n _ => ULift.up n
@@ -50,7 +51,7 @@ def closedPointDivisorSummandGlobalSectionsAddEquiv (x : closedPoints X) :
         funext z
         have hz : z = y := by
           apply Subtype.ext
-          exact z.2
+          exact z.property
         subst z
         rfl
       right_inv := fun _ => rfl
@@ -70,11 +71,9 @@ def closedPointDivisorGlobalInjection (x : closedPoints X) :
     (closedPointDivisorSummandGlobalSectionsAddEquiv X x).symm.toAddMonoidHom
 
 private theorem closedPointDivisorGlobalCoefficient_injection
-    [DecidableEq (closedPoints X)]
     (x y : closedPoints X) (n : ℤ) :
     closedPointDivisorGlobalCoefficient X y
-      (closedPointDivisorGlobalInjection X x n) = if x = y then n else 0 := by
-  classical
+      (closedPointDivisorGlobalInjection X x n) = (Finsupp.single x n) y := by
   by_cases h : x = y
   · subst y
     change closedPointDivisorSummandGlobalSectionsAddEquiv X x
@@ -82,13 +81,13 @@ private theorem closedPointDivisorGlobalCoefficient_injection
         (((closedPointDivisorSheafInjection X x).hom.app (op U)).hom
           ((closedPointDivisorSummandGlobalSectionsAddEquiv X x).symm n))) = _
     rw [closedPointDivisorSheafComponentProjection_app_injection,
-      AddEquiv.apply_symm_apply, ite_eq_left rfl]
+      AddEquiv.apply_symm_apply, Finsupp.single_eq_same]
   · change closedPointDivisorSummandGlobalSectionsAddEquiv X y
       (((closedPointDivisorSheafComponentProjection X y).hom.app (op U)).hom
         (((closedPointDivisorSheafInjection X x).hom.app (op U)).hom
           ((closedPointDivisorSummandGlobalSectionsAddEquiv X x).symm n))) = _
     rw [closedPointDivisorSheafComponentProjection_app_injection_of_ne h,
-      map_zero, ite_eq_right h]
+      map_zero, Finsupp.single_eq_of_ne' h]
 
 /-- A finite closed-point divisor gives a section by summing the original
 coproduct injections, with the prescribed integer in each residue summand. -/
@@ -108,17 +107,15 @@ theorem closedPointDivisorSectionOfFinsupp_coefficient
     (d : closedPoints X →₀ ℤ) (x : closedPoints X) :
     closedPointDivisorGlobalCoefficient X x
       (closedPointDivisorSectionOfFinsupp X d) = d x := by
-  classical
   have h : (closedPointDivisorGlobalCoefficient X x).comp
-      (closedPointDivisorSectionOfFinsupp X) = Finsupp.applyAddHom x := by
+      (closedPointDivisorSectionOfFinsupp X) =
+        FunLike.evalAddMonoidHom (closedPoints X →₀ ℤ) x := by
     apply Finsupp.addHom_ext
     intro y n
     change closedPointDivisorGlobalCoefficient X x
       (closedPointDivisorSectionOfFinsupp X (Finsupp.single y n)) = _
     rw [closedPointDivisorSectionOfFinsupp_single]
-    change closedPointDivisorGlobalCoefficient X x
-      (closedPointDivisorGlobalInjection X y n) = (Finsupp.single y n) x
-    rw [closedPointDivisorGlobalCoefficient_injection, Finsupp.single_apply]
+    exact closedPointDivisorGlobalCoefficient_injection X y x n
   exact DFunLike.congr_fun h d
 
 /-- On a quasi-compact scheme, finite closed-point divisors give exactly all global sections. -/
@@ -177,20 +174,11 @@ theorem closedPointDivisorSectionsFinsuppAddEquiv_apply [CompactSpace X]
   rw [closedPointDivisorSectionOfFinsupp_coefficient] at h
   exact h
 
-/-- Actual global sections, evaluated at the site's chosen terminal object,
-are finitely supported integer coefficients at the original closed points. -/
-def closedPointDivisorGlobalSectionsFinsuppAddEquiv [CompactSpace X] :
-    (D).obj.obj (op (⊤_ X.Etale)) ≃+ (closedPoints X →₀ ℤ) := by
-  let hU : IsTerminal U := MorphismProperty.Over.mkIdTerminal
-    (show MorphismProperty Scheme.{u} from @Etale) X
-  exact ((D).obj.mapIso (hU.uniqueUpToIso terminalIsTerminal).op).addCommGroupIsoToAddEquiv.trans
-    (closedPointDivisorSectionsFinsuppAddEquiv X)
-
 /-- The same finite divisors compute the original derived degree-zero
 cohomology of the categorical closed-point divisor coproduct. -/
 def closedPointDivisorH0FinsuppAddEquiv [CompactSpace X] :
     Sheaf.H.{u} D 0 ≃+ (closedPoints X →₀ ℤ) :=
-  (Sheaf.H.equiv₀ D (MorphismProperty.Over.mkIdTerminal
+  (Sheaf.H.equiv₀.{u} D (MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X)).trans
       (closedPointDivisorSectionsFinsuppAddEquiv X)
 

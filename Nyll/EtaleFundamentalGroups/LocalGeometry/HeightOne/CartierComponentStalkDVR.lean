@@ -40,25 +40,25 @@ the ambient scheme is regular along the divisor. No global integrality of
 `X` is assumed. -/
 theorem isDomain_stalk_componentGenericPoint
     {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (D : X.EffectiveCartierDivisor) (hreg : D.1.IsAmbientRegularAlongSupport)
-    (Z : Set D.1.subscheme) (hZ : Z ∈ irreducibleComponents D.1.subscheme) :
-    IsDomain (X.presheaf.stalk (D.1.componentGenericPoint Z hZ)) := by
-  let : IsRegularLocalRing (X.presheaf.stalk (D.1.componentGenericPoint Z hZ)) :=
+    (D : X.EffectiveCartierDivisor) (hreg : D.val.IsAmbientRegularAlongSupport)
+    (Z : Set D.val.subscheme) (hZ : Z ∈ irreducibleComponents D.val.subscheme) :
+    IsDomain (X.presheaf.stalk (D.val.componentGenericPoint Z hZ)) := by
+  let : IsRegularLocalRing (X.presheaf.stalk (D.val.componentGenericPoint Z hZ)) :=
     hreg.isRegularAt_componentGenericPoint Z hZ
-  exact IsRegularLocalRing.isDomain (X.presheaf.stalk (D.1.componentGenericPoint Z hZ))
+  exact IsRegularLocalRing.isDomain (X.presheaf.stalk (D.val.componentGenericPoint Z hZ))
 
 /-- The local ring at a generic point of an effective Cartier component is
 a DVR under regularity along the divisor. Both its domain structure and its
 one-dimensional regularity are obtained from the stated geometric data. -/
 theorem isDiscreteValuationRing_stalk_componentGenericPoint
     {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (D : X.EffectiveCartierDivisor) (hreg : D.1.IsAmbientRegularAlongSupport)
-    (Z : Set D.1.subscheme) (hZ : Z ∈ irreducibleComponents D.1.subscheme) :
-    let : IsDomain (X.presheaf.stalk (D.1.componentGenericPoint Z hZ)) :=
+    (D : X.EffectiveCartierDivisor) (hreg : D.val.IsAmbientRegularAlongSupport)
+    (Z : Set D.val.subscheme) (hZ : Z ∈ irreducibleComponents D.val.subscheme) :
+    let : IsDomain (X.presheaf.stalk (D.val.componentGenericPoint Z hZ)) :=
       isDomain_stalk_componentGenericPoint D hreg Z hZ
-    IsDiscreteValuationRing (X.presheaf.stalk (D.1.componentGenericPoint Z hZ)) := by
+    IsDiscreteValuationRing (X.presheaf.stalk (D.val.componentGenericPoint Z hZ)) := by
   intro hdomain
-  let x : X := D.1.componentGenericPoint Z hZ
+  let x : X := D.val.componentGenericPoint Z hZ
   let : IsRegularLocalRing (X.presheaf.stalk x) :=
     hreg.isRegularAt_componentGenericPoint Z hZ
   apply SchemeTheory.isDiscreteValuationRing_of_isRegularLocalRing_dimension_one
@@ -68,6 +68,6 @@ theorem isDiscreteValuationRing_stalk_componentGenericPoint
       ringKrullDim_stalk_eq_coheight x
     _ = (1 : WithBot ℕ∞) :=
       congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞))
-        (D.2.coheight_componentGenericPoint_eq_one Z hZ)
+        (D.property.coheight_componentGenericPoint_eq_one Z hZ)
 
 end EtaleFundamentalGroups

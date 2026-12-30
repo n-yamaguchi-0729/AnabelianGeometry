@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,6 +19,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.CategoryTheory.Category.Basic
 public import Mathlib.FieldTheory.IsSepClosed
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # The centers of the same original first-cover point at all constant stages
@@ -40,14 +41,9 @@ open ProCGroups.Abelian FunctionField
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
-/-- Geometric integrality supplies connectedness for the public tower types. -/
-local instance constantStagePointTower_geometricallyIntegralConnected
-    {K : Type} [Field K] {X : Scheme}
-    (f : X ⟶ Spec (.of K)) [GeometricallyIntegral f] : GeometricallyConnected f := by
-  constructor
-  intro L instL v Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-  infer_instance
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
+
+attribute [local instance] AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
 
 variable (k κ Ω : Type) [Field k] [Finite k] [Field κ] [Field Ω]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ] [IsAlgClosed κ]
@@ -63,6 +59,14 @@ local instance constantStagePointTower_openGeometricallyIntegral :
   have : Surjective (j ≫ c) :=
     ⟨fun y => ⟨Nonempty.some inferInstance, Subsingleton.elim _ y⟩⟩
   exact GeometricallyIntegral.comp_of_isOpenImmersion j c
+
+local instance constantStagePointTower_openGeometricallyConnected :
+    GeometricallyConnected (j ≫ c) := by
+  have h := constantStagePointTower_openGeometricallyIntegral
+    (k := k) (c := c) (j := j)
+  have : GeometricallyIrreducible (j ≫ c) :=
+    (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ _ _ h).2
+  exact GeometricallyIrreducible.geometricallyConnected (j ≫ c)
 
 variable [Algebra (RatFunc k) U.functionField]
   [let : Algebra k U.functionField := (j ≫ c).functionFieldAlgebra;
@@ -85,7 +89,7 @@ local notation "b" => fun i : I =>
   Limits.pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k (E i)))) c
 local notation "π" => arithmeticFundamentalGroupHom k κ (j ≫ c) (U.genericExtensionMorphism Ω)
 
-omit [IsAlgClosed κ] [IsIntegral X] [IsNormalIntegral X]
+omit [IsAlgClosed κ] [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     [IsProper c] [SmoothOfRelativeDimension 1 c] in
 /-- The two literal centers on a smaller constant cover agree already
 as morphisms from the original absolute normalization. -/
@@ -180,7 +184,7 @@ theorem constantStageAbsoluteNormalization_center_tower :
       (projectedSource.trans normalizationBase)
   · exact constantCoverAbsoluteNormalizationIso_base k κ Ω c j (E i)
 
-omit [IsIntegral X] [IsNormalIntegral X] [IsProper c]
+omit [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X] [IsProper c]
     [SmoothOfRelativeDimension 1 c] in
 /-- The native centers of the same original first-cover point commute
 with every actual constant-stage projection. -/
@@ -212,6 +216,8 @@ theorem constantStageClosedPointOfOriginalFirst_project :
       IsSepClosure (E i) κ :=
     fun i =>
       ⟨inferInstance, Algebra.isSeparable_tower_top_of_isSeparable k (E i) κ⟩
+  have : ∀ i : I, PreGaloisCategory.IsConnected (W i) :=
+    fun i => constantCover_isConnected k (E i) (j ≫ c)
   let _ : ∀ (i : I),
       IsIntegral (W i).left :=
     fun i =>

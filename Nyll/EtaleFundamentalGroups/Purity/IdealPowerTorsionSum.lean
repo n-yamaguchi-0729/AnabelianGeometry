@@ -39,9 +39,9 @@ theorem primaryComponent_ideal_sup (I J : Ideal R) :
   constructor
   · rintro ⟨n, hn⟩
     exact ⟨⟨n, fun a ha => hn a
-      ((show I ^ n ≤ (I ⊔ J) ^ n from pow_le_pow_left' le_sup_left n) ha)⟩,
+      ((show I ^ n ≤ (I ⊔ J) ^ n from pow_le_pow_left le_sup_left n) ha)⟩,
       ⟨n, fun a ha => hn a
-        ((show J ^ n ≤ (I ⊔ J) ^ n from pow_le_pow_left' le_sup_right n) ha)⟩⟩
+        ((show J ^ n ≤ (I ⊔ J) ^ n from pow_le_pow_left le_sup_right n) ha)⟩⟩
   · rintro ⟨⟨n, hn⟩, ⟨m, hm⟩⟩
     refine ⟨n + m, ?_⟩
     intro c hc
@@ -88,7 +88,7 @@ noncomputable def primaryComponentIteratedLinearEquiv (I J : Ideal R) :
 /-- The iterated torsion equivalence preserves the underlying vector. -/
 theorem primaryComponentIteratedLinearEquiv_apply_val (I J : Ideal R)
     (z : Ideal.primaryComponent (Ideal.primaryComponent M I) J) :
-    (primaryComponentIteratedLinearEquiv M I J z : M) = (z.1 : M) := by
+    (primaryComponentIteratedLinearEquiv M I J z : M) = (z.val : M) := by
   simp only [primaryComponentIteratedLinearEquiv, LinearEquiv.trans_apply,
     Submodule.comapSubtypeEquivOfLe_apply_coe, LinearEquiv.coe_ofEq_apply]
 

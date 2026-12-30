@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -96,7 +96,7 @@ theorem exists_profinite_section_through_generator
     exact hset ▸ h
   let f : C →ₜ* Multiplicative ClassFormation.ZHat := π.comp
     { toMonoidHom := C.subtype
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   have hfd : f dC = Multiplicative.ofAdd (1 : ClassFormation.ZHat) := hd
   have hf : Function.Bijective f := by
     refine ⟨injective_of_generator_maps_to_profinite_one f dC hdC hfd, ?_⟩
@@ -110,7 +110,7 @@ theorem exists_profinite_section_through_generator
   let e := ContinuousMulEquiv.ofBijectiveCompactToT2 f.toMonoidHom f.continuous_toFun hf
   let s : Multiplicative ClassFormation.ZHat →ₜ* E :=
     { toMonoidHom := C.subtype.comp e.symm.toMonoidHom
-      continuous_toFun := continuous_subtype_val.comp e.symm.continuous_toFun }
+      continuous_toFun := continuous_subtypeVal.comp e.symm.continuous_toFun }
   refine ⟨s, fun γ => e.apply_symm_apply γ, ?_⟩
   have he : e dC = Multiplicative.ofAdd (1 : ClassFormation.ZHat) := hfd
   change (e.symm (Multiplicative.ofAdd (1 : ClassFormation.ZHat)) : E) = d
@@ -172,7 +172,7 @@ theorem closure_splittingValues_eq
   let : Fintype k := Fintype.ofFinite k
   let πD : D →ₜ* Gal(κ/k) := π.comp
     { toMonoidHom := D.subtype
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   let F := FiniteField.frobeniusAlgEquivOfAlgebraic k κ
   obtain ⟨d₀, hd₀⟩ := hsurj F
   obtain ⟨s₀, hs₀, hs₀F⟩ := exists_finiteField_section_through_frobenius k κ πD d₀ hd₀
@@ -184,8 +184,8 @@ theorem closure_splittingValues_eq
           { toFun := fun γ => (s γ.val).val
             map_one' := congrArg Subtype.val s.map_one
             map_mul' := fun γ δ => congrArg Subtype.val (s.map_mul γ.val δ.val)
-            continuous_toFun := continuous_subtype_val.comp
-              (s.continuous_toFun.comp continuous_subtype_val) }
+            continuous_toFun := continuous_subtypeVal.comp
+              (s.continuous_toFun.comp continuous_subtypeVal) }
         over := fun γ => hs γ.val }
     apply Subgroup.subset_closure
     refine ⟨t, ?_, ⟨⟨γ, by trivial⟩, rfl⟩⟩
@@ -264,9 +264,9 @@ theorem closure_openSplittingValues_eq
     { toFun := fun d => ⟨π d.val, ⟨d.val, d.property, rfl⟩⟩
       map_one' := Subtype.ext π.map_one
       map_mul' := fun d t => Subtype.ext (π.map_mul d.val t.val)
-      continuous_toFun := (π.continuous_toFun.comp continuous_subtype_val).subtype_mk
+      continuous_toFun := (π.continuous_toFun.comp continuous_subtypeVal).subtype_mk
         (fun d => ⟨d.val, d.property, rfl⟩) }
-  let ρ : D →ₜ* Gal(κ/E) := (ContinuousMonoidHom.toContinuousMonoidHom a).comp πD
+  let ρ : D →ₜ* Gal(κ/E) := (ContinuousMonoidHom.ofClass a).comp πD
   have : CompactSpace (⊤ : Subgroup D) :=
     isCompact_iff_compactSpace.mp (show IsCompact ((⊤ : Subgroup D) : Set D) from isCompact_univ)
   have hsurj : ∀ γ : Gal(κ/E), ∃ d : (⊤ : Subgroup D), ρ d.val = γ := by
@@ -284,7 +284,7 @@ theorem closure_openSplittingValues_eq
       map_one' := Subtype.ext a.map_one
       map_mul' := fun γ δ => Subtype.ext (a.map_mul γ δ)
       continuous_toFun := a.continuous_toFun.subtype_mk (fun _ => by trivial) }
-  let ι : D →ₜ* P := ⟨D.subtype, continuous_subtype_val⟩
+  let ι : D →ₜ* P := ⟨D.subtype, continuous_subtypeVal⟩
   have hmap : (Subgroup.closure (splittingValues E κ ρ (⊤ : Subgroup D))).map D.subtype ≤
       Subgroup.closure (openSplittingValues k κ π D) := by
     rw [MonoidHom.map_closure]

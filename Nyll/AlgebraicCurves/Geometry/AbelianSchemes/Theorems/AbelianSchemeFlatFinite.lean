@@ -1,92 +1,85 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GoodReductionJacobian_AbelianSchemePropertyBundle_flat_of_isFinite.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Nyll.AbelianVarieties.Geometry.AbelianSchemeGeometricallyIntegral
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeIsIntegral
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.KrullDimensionStalkEqFiniteEndomorphism
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.IsFiniteKrullDimensionStalkQuotientEqZero
-public import Nyll.SchemeTheory.RingTheory.Flat.ModuleFlatIsLocalHom
+public import Nyll.SchemeTheory.Fibers.Reduced
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
+public import Nyll.SchemeTheory.LocalGeometry.IntegralSmooth
+public import Nyll.SchemeTheory.LocalGeometry.QuasiFiniteEndomorphism
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalRingQuotientNonZeroDivisorAscent
 
-/-!
-# Abelian Scheme Property Bundle flat of is Finite
--/
+import StacksFrontier.AlgebraicGeometry.Variety.Smooth.RegularStalk
+import StacksFrontier.RingTheory.Flat.MiracleFlatness
+import StacksFrontier.RingTheory.RegularLocalRing.Basic
+
+/-! # Flatness of locally quasi-finite endomorphisms of smooth schemes -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-namespace AbelianSchemePropertyBundle_flat_of_isFinite
-attribute [-simp] RegularLocalRingQuotientAscent.dualNumberFst_apply
-
-noncomputable section
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
 universe u
 
-namespace P2mIsogFlat
+open CategoryTheory AlgebraicGeometry NeronModelInfra
 
-variable {K : Type u} [Field K] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of K)}
+namespace GoodReductionJacobian
 
-private theorem isLocallyNoetherian (hA : AbelianSchemePropertyBundle K f) : IsLocallyNoetherian A
-  := by
-  have : Smooth f := hA.smooth
-  exact LocallyOfFiniteType.isLocallyNoetherian f
+private theorem regularLocalFlat {R S : Type*} [CommRing R] [CommRing S]
+    [IsRegularLocalRing R] [IsRegularLocalRing S] (φ : R →+* S) [IsLocalHom φ]
+    (dim : ringKrullDim S = ringKrullDim R)
+    (closed : ringKrullDim (S ⧸ (IsLocalRing.maximalIdeal R).map φ) = 0) : φ.Flat := by
+  let : Algebra R S := φ.toAlgebra
+  have : IsLocalHom (algebraMap R S) := inferInstanceAs (IsLocalHom φ)
+  exact Stacks.Flatness.MiracleFlatness.solution (R := R) (S := S)
+    (IsRegularLocalRing.isRegular_and_isRegularLocalRing_quotient_and_isMaximalCohenMacaulay S).2
+    (dim.trans (by
+      change ringKrullDim R = ringKrullDim R + ringKrullDim (S ⧸ (IsLocalRing.maximalIdeal R).map φ)
+      rw [closed, add_zero]))
 
+/-- At each point both local rings are regular. Quasi-finiteness preserves
+the stalk dimension and gives a zero-dimensional closed fibre. -/
+theorem flat_of_smooth_quasiFinite_endomorphism
+    {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of k))
+    [Smooth f] [PreconnectedSpace X] (h : X ⟶ X) (over : h ≫ f = f)
+    [LocallyQuasiFinite h] : Flat h := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  refine Flat.of_stalkMap h fun x => ?_
+  have : Nonempty X := ⟨x⟩
+  have : IsIntegral X := isIntegral_of_smooth_of_preconnectedSpace f
+  have regular (y : X) : IsRegularLocalRing (X.presheaf.stalk y) :=
+    isRegularLocalRing_stalk_of_smooth_over_field f y
+  have := regular x
+  have := regular (h.base x)
+  exact regularLocalFlat (h.stalkMap x).hom
+    (ringKrullDim_stalk_eq_of_locallyQuasiFinite_endomorphism h over x)
+    (LocallyQuasiFinite.ringKrullDim_stalk_quotient_eq_zero h x)
 
-theorem flat_stalkMap (hA : AbelianSchemePropertyBundle K f) (β : SchemeHomOver f f)
-    [IsFinite β.1] (x : A) : (β.1.stalkMap x).hom.Flat := by
-  have : Smooth f := hA.smooth
-  have : IsIntegral A := AbelianSchemePropertyBundle.isIntegral_of_field hA
-  have : IsLocallyNoetherian A := isLocallyNoetherian hA
-  have hx : IsRegularLocalRing (A.presheaf.stalk x) := Smooth.isRegularLocalRing_stalk (f := f) x
-  have hy : IsRegularLocalRing (A.presheaf.stalk (β.1.base x)) :=
-    Smooth.isRegularLocalRing_stalk (f := f) (β.1.base x)
-  let alg : Algebra (A.presheaf.stalk (β.1.base x)) (A.presheaf.stalk x) :=
-    (β.1.stalkMap x).hom.toAlgebra
-  have : IsLocalHom (algebraMap (A.presheaf.stalk (β.1.base x)) (A.presheaf.stalk x)) :=
-    inferInstanceAs (IsLocalHom (β.1.stalkMap x).hom)
-  have hfib : ringKrullDim ((A.presheaf.stalk x) ⧸
-      (IsLocalRing.maximalIdeal (A.presheaf.stalk (β.1.base x))).map
-        (algebraMap (A.presheaf.stalk (β.1.base x)) (A.presheaf.stalk x))) = 0 :=
-    AlgebraicGeometry.IsFinite.ringKrullDim_stalk_quotient_eq_zero β.1 x
-  have hdim : ringKrullDim (A.presheaf.stalk x) =
-      ringKrullDim (A.presheaf.stalk (β.1.base x)) :=
-    AlgebraicGeometry.ringKrullDim_stalk_eq_of_isFinite_endomorphism (f := f) β.1 β.2 x
-  have hflat : Module.Flat (A.presheaf.stalk (β.1.base x)) (A.presheaf.stalk x) :=
-    Module.Flat.of_isLocalHom_of_isRegularLocalRing_of_ringKrullDim_quotient_eq_zero
-      (A.presheaf.stalk (β.1.base x)) (A.presheaf.stalk x) hfib hdim
-  exact hflat
-
-theorem main (hA : AbelianSchemePropertyBundle K f) (β : SchemeHomOver f f) [IsFinite β.1] :
-    Flat β.1 :=
-  Flat.of_stalkMap β.1 (flat_stalkMap hA β)
-
-end P2mIsogFlat
-
-theorem _root_.GoodReductionJacobian.AbelianSchemePropertyBundle.flat_of_isFinite
+theorem AbelianSchemePropertyBundle.flat_of_isFinite
     (K : Type u) [Field K] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of K)}
-    (hA : AbelianSchemePropertyBundle K f) (β : SchemeHomOver f f) [IsFinite β.1] :
-    Flat β.1 :=
-  P2mIsogFlat.main hA β
+    (hA : AbelianSchemePropertyBundle K f) (β : SchemeHomOver f f) [IsFinite β.val] :
+    Flat β.val := by
+  have : IsIntegral A := hA.isIntegral_of_field
+  have : Smooth f := hA.smooth
+  exact flat_of_smooth_quasiFinite_endomorphism f β.val β.property
 
-end
-end AbelianSchemePropertyBundle_flat_of_isFinite
-end AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-end ProofImplementation
+theorem RelativeGroupLaw.flat_schemeNsmul_of_locallyQuasiFinite_of_field
+    {k : Type u} [Field k] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of k)}
+    [Smooth f] [PreconnectedSpace A]
+    (G : RelativeGroupLaw k f) (n : ℕ) [LocallyQuasiFinite (G.schemeNsmul n)] :
+    Flat (G.schemeNsmul n) :=
+  flat_of_smooth_quasiFinite_endomorphism f _ (G.schemeNsmul_over n)
 
-attribute [-instance] instTopologicallyFGOfFiniteType
+theorem RelativeGroupLaw.flat_schemeNsmul_of_isFinite_of_field
+    {k : Type u} [Field k] {J : Scheme.{u}} {f : J ⟶ Spec (CommRingCat.of k)}
+    (L : RelativeGroupLaw k f) (hJ : AbelianSchemePropertyBundle k f)
+    (n : ℕ) (hfin : IsFinite (L.schemeNsmul n)) :
+    Flat (L.schemeNsmul n) :=
+  AbelianSchemePropertyBundle.flat_of_isFinite k hJ ⟨L.schemeNsmul n, L.schemeNsmul_over n⟩
+
+end GoodReductionJacobian

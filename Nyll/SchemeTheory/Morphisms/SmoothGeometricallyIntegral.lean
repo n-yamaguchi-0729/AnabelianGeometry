@@ -12,12 +12,13 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 
+import Nyll.SchemeTheory.LocalGeometry.IntegralSmooth
+
 /-!
 # Smooth geometrically connected morphisms are geometrically integral
 
-After an arbitrary field-valued base change, smoothness supplies domain
-stalks and local Noetherianity. Geometric connectedness supplies connectedness,
-so the resulting scheme is integral.
+Every field-valued base change is smooth over a field and connected,
+so it is integral.
 -/
 
 @[expose] public section
@@ -39,8 +40,6 @@ theorem Smooth.geometricallyIntegral_of_geometricallyConnected
   let : Smooth p := MorphismProperty.of_isPullback h inferInstance
   let : ConnectedSpace P :=
     GeometricallyConnected.geometrically_connectedSpace (f := f) x fst p h
-  let : IsLocallyNoetherian P := LocallyOfFiniteType.isLocallyNoetherian p
-  exact isIntegral_of_connected_of_isDomain_stalk P
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field p z).1)
+  exact isIntegral_of_smooth_of_preconnectedSpace p
 
 end AlgebraicGeometry

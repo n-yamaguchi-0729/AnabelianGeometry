@@ -1,17 +1,12 @@
 /-
-Copyright (c) 2026 Joël Riou. All rights reserved.
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Christian Merten, Joël Riou
-
-The initially-small argument is extracted from Mathlib/AlgebraicGeometry/Sites/EtalePoint.lean
-at https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/AlgebraicGeometry/Sites/EtalePoint.lean.
-The bottom-topology point and arbitrary-field generalization are by
-Naganori Yamaguchi (assisted by OpenAI Codex).
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.SchemeTheory.Etale.ClosedNeighborhoodLift
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Functor.TypeValuedFlat
@@ -43,24 +38,32 @@ variable {S : Scheme.{u}} {Ω : Type u} [Field Ω]
 /-- Affine pointed neighborhoods form a weakly initial essentially small
 family. The proof uses only that `Spec Ω` has one point. -/
 theorem pointedEtaleNeighborhoods_initiallySmall :
-    InitiallySmall.{u} (Etale.forget S ⋙ coyoneda.obj (op (Over.mk s))).Elements :=
-  initiallySmall_of_essentiallySmall_weakly_initial_objectProperty
-    (Functor.Elements.precomp (AffineEtale.Spec S)
-      (Etale.forget S ⋙ coyoneda.obj (op (Over.mk s)))).essImage (fun x => by
-    induction x with | @mk X x
-    cases X with | _ Y f
-    obtain ⟨y, hy, rfl⟩ := Over.homMk_surjective x
-    dsimp at y hy
-    obtain ⟨R, j, _, y', rfl⟩ : ∃ (R : CommRingCat) (j : Spec (.of R) ⟶ Y)
-        (_ : IsOpenImmersion j) (y' : Spec (.of Ω) ⟶ Spec (.of R)), y' ≫ j = y := by
-      obtain ⟨R, j, _, hj, _⟩ := exists_affine_mem_range_and_range_subset
-        (x := y.base default) (U := ⊤) (by trivial)
-      refine ⟨R, j, inferInstance, _, IsOpenImmersion.lift_fac j y ?_⟩
-      rintro _ ⟨a, rfl⟩
-      rwa [Subsingleton.elim a default]
-    exact ⟨_,
-      ⟨Functor.elementsMk _ (AffineEtale.mk (j ≫ f)) (Over.homMk y'), ⟨Iso.refl _⟩⟩,
-      ⟨⟨MorphismProperty.Over.homMk j rfl (by trivial), by cat_disch⟩⟩⟩)
+    InitiallySmall.{u} (Etale.forget S ⋙ coyoneda.obj (op (Over.mk s))).Elements := by
+    let F := Etale.forget S ⋙ coyoneda.obj (op (Over.mk s))
+    let P := Functor.Elements.precomp (AffineEtale.Spec S) F
+    apply initiallySmall_of_essentiallySmall_weakly_initial_objectProperty P.essImage
+    intro w
+    cases w with
+    | @mk X x =>
+      let Y := X.left
+      let f : Y ⟶ S := X.hom
+      have : Etale f := X.prop
+      change Over.mk s ⟶ Over.mk f at x
+      obtain ⟨y, hy, rfl⟩ := Over.homMk_surjective x
+      dsimp at y hy
+      obtain ⟨i, v, hv⟩ := AlgebraicGeometry.Etale.exists_affineCover_factor y
+      let A := Y.affineCover.X i
+      let j := A.isoSpec.inv ≫ Y.affineCover.f i
+      have : IsOpenImmersion j := by dsimp only [j]; infer_instance
+      let z := v ≫ A.isoSpec.hom
+      have lift : z ≫ j = y := by
+        simp only [z, j, Category.assoc, Iso.hom_inv_id_assoc, hv]
+      have point : z ≫ j ≫ f = s := by rw [← Category.assoc, lift, hy]
+      let a := Functor.elementsMk (AffineEtale.Spec S ⋙ F) (AffineEtale.mk (j ≫ f))
+        (Over.homMk z point :
+        Over.mk s ⟶ Over.mk (j ≫ f))
+      refine ⟨P.obj a, ⟨a, ⟨Iso.refl _⟩⟩, ⟨⟨MorphismProperty.Over.homMk j rfl (by trivial), ?_⟩⟩⟩
+      exact Over.OverMorphism.ext lift
 
 /-- The arbitrary-field pointed-neighborhood functor, packaged as a point of
 the bottom topology to reuse the existing filtered-colimit implementation. -/

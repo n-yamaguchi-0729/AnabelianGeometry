@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,6 +33,8 @@ point's monomorphism.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -90,9 +92,9 @@ theorem affineChartGenericUnitQuotientIso_rationalUnit
     (affineChartGenericUnitQuotientIso R i).hom.hom.app (op V)
       ((cokernel.π (etaleMultiplicativeGroupToPushforward
         (X.fromSpecStalk (genericPoint X)))).hom.app
-        (op ((etalePostcompose i).obj V))
+        (op ((smallEtaleCompose i).obj V))
         (rationalUnitDirectImageSection (X.fromSpecStalk (genericPoint X))
-          ((etalePostcompose i).obj V) a)) =
+          ((smallEtaleCompose i).obj V) a)) =
       genericRationalUnitQuotientRepresentative R V
         (Additive.ofMul (Units.map
           (affineChartFunctionFieldFractionRingEquiv R i).toMonoidHom a.toMul)) := by
@@ -112,7 +114,7 @@ theorem affineChartGenericUnitQuotientIso_rationalUnit
   have H : IsPullback p g i j := by
     rw [← hspec]
     exact affineChartGenericIsPullback R i
-  let W : X.Etale := (etalePostcompose i).obj V
+  let W : X.Etale := (smallEtaleCompose i).obj V
   let GX : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} :=
     (etaleAbelianPushforward j).obj
       (etaleMultiplicativeGroupSheaf (Spec (CommRingCat.of X.functionField)))
@@ -163,15 +165,15 @@ keeps the rational representative of the original function-field unit. -/
 theorem affineChartGenericUnitQuotientIso_rationalUnit_top
     [IsDedekindDomain R] (a : Additive X.functionFieldˣ) :
     (affineChartGenericUnitQuotientIso R i).hom.hom.app
-      (op ((zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤))
+      (op ((opensToEtale (Spec (CommRingCat.of R))).obj ⊤))
       ((etaleRestrictionTopObjectSectionIso i (etaleGenericUnitQuotient X)).inv
         (genericPointRationalUnitQuotientSection X (Scheme.Etale.mk i) a)) =
       genericRationalUnitQuotientSection R ⊤
         (Additive.ofMul (Units.map
           (affineChartFunctionFieldFractionRingEquiv R i).toMonoidHom a.toMul)) := by
   let V : (Spec (CommRingCat.of R)).Etale :=
-    (zariskiToEtale (Spec (CommRingCat.of R))).obj ⊤
-  let W : X.Etale := (etalePostcompose i).obj V
+    (opensToEtale (Spec (CommRingCat.of R))).obj ⊤
+  let W : X.Etale := (smallEtaleCompose i).obj V
   let QX : Sheaf X.smallEtaleTopology AddCommGrpCat.{u} := etaleGenericUnitQuotient X
   let c : (etaleRestriction i AddCommGrpCat.{u}).obj QX ≅
       affineEtaleFractionRingUnitQuotient R := affineChartGenericUnitQuotientIso R i

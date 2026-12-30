@@ -44,7 +44,7 @@ theorem tmul_one_injective_of_isTorsionFree
   have hleft : Function.Injective (TensorProduct.mk R A M 1) := by
     apply (IsLocalizedModule.injective_iff_isRegular T _).mpr
     intro t
-    exact IsSMulRegular.of_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp (hT t.2))
+    exact IsSMulRegular.of_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp (hT t.property))
   intro m n hmn
   apply hleft
   change (1 : A) ⊗ₜ[R] m = (1 : A) ⊗ₜ[R] n

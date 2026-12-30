@@ -11,14 +11,14 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Nyll.GaloisCohomology.Kummer.Concrete.SemilinearConjugation
+import StacksCore.FieldTheory.KrullTopology
 
 /-!
 # Continuity of semilinear Galois conjugation
 
-The inverse images of a basis of a finite intermediate field generate a finite
-intermediate field. Its fixing subgroup maps into the original fixing subgroup
-under semilinear conjugation. This proves continuity for the Krull topology
-without putting a topology on the extension field.
+Conjugation sends the condition of taking `x` to `y` to the corresponding
+condition on the inverse images under the field automorphism. These conditions
+are open and test continuity for the Krull topology by Stacks Tag 0BMJ.
 -/
 
 @[expose] public section
@@ -34,35 +34,12 @@ variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
 theorem semilinearGaloisConjugateEquiv_continuous (τ : K ≃+* K) (e : Ω ≃+* Ω)
     (he : ∀ k : K, e (algebraMap K Ω k) = algebraMap K Ω (τ k)) :
     Continuous (semilinearGaloisConjugateEquiv τ e he) := by
-  apply continuous_of_tendsto_nhds_one (semilinearGaloisConjugateEquiv τ e he)
-  rw [Filter.tendsto_def]
-  intro U hU
-  obtain ⟨E, hE, hEU⟩ := (krullTopology_mem_nhds_one_iff K Ω U).mp hU
-  let b : Module.Basis (Fin (Module.finrank K E)) K E := Module.finBasis K E
-  let S : Set Ω := Set.range (fun i : Fin (Module.finrank K E) => e.symm (b i : Ω))
-  let F : IntermediateField K Ω := IntermediateField.adjoin K S
-  have hF : FiniteDimensional K F :=
-    IntermediateField.finiteDimensional_adjoin
-      (fun (x : Ω) (_hx : x ∈ S) => (Algebra.IsAlgebraic.isAlgebraic x).isIntegral)
-  apply (krullTopology_mem_nhds_one_iff K Ω
-    ((semilinearGaloisConjugateEquiv τ e he) ⁻¹' U)).mpr
-  refine ⟨F, hF, ?_⟩
-  intro σ hσ
-  apply hEU
-  apply (IntermediateField.mem_fixingSubgroup_iff E
-    (semilinearGaloisConjugateEquiv τ e he σ)).mpr
-  have hb : ((semilinearGaloisConjugateEquiv τ e he σ).toAlgHom.comp E.val).toLinearMap =
-      E.val.toLinearMap := by
-    apply b.ext
-    intro i
-    change semilinearGaloisConjugateEquiv τ e he σ (b i : Ω) = (b i : Ω)
-    rw [semilinearGaloisConjugateEquiv_apply, semilinearGaloisConjugate_apply]
-    have hfix : σ (e.symm (b i : Ω)) = e.symm (b i : Ω) :=
-      (IntermediateField.mem_fixingSubgroup_iff F σ).mp hσ (e.symm (b i : Ω))
-        (IntermediateField.subset_adjoin K S ⟨i, rfl⟩)
-    rw [hfix, e.apply_symm_apply]
-  intro x hx
-  exact DFunLike.congr_fun hb (⟨x, hx⟩ : E)
+  apply _root_.continuous_krullTopology
+  intro x y
+  convert _root_.isOpen_krullTopology_apply_eq' K (e.symm x) (e.symm y) using 1
+  ext σ
+  simp only [Set.mem_ofPred_eq, semilinearGaloisConjugateEquiv_apply,
+    semilinearGaloisConjugate_apply, RingEquiv.eq_symm_apply]
 
 /-- Semilinear conjugation is a continuous automorphism of the relative
 Galois group, including continuity of its inverse. -/

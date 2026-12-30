@@ -62,29 +62,9 @@ theorem filteredLocalReciprocity_of_compositum
       r₁ r₂
       (intermediateFieldRestrictNormalHom_prod_injective_of_sup_eq
         K E₁ E₂ F hE₁ hE₂ hsup)
-  · calc
-      (artinPrincipalUnitStepGroup K F t).map r₁ =
-          artinPrincipalUnitStepGroup K E₁ t := by
-        simpa [r₁] using
-          artinPrincipalUnitStepGroup_map_intermediateFieldRestrict
-            K E₁ F hE₁ t
-      _ = ⊥ := hArtin₁
-  · calc
-      (localUpperRamificationGroup K F t).map r₁ =
-          localUpperRamificationGroup K E₁ t := by
-        simpa [r₁] using
-          localUpperRamificationGroup_map_restrict K E₁ F hE₁ t
-      _ = ⊥ := hUpper₁
-  · calc
-      (artinPrincipalUnitStepGroup K F t).map r₂ =
-          artinPrincipalUnitStepGroup K E₂ t := by
-        simpa [r₂] using
-          artinPrincipalUnitStepGroup_map_intermediateFieldRestrict
-            K E₂ F hE₂ t
-      _ = localUpperRamificationGroup K E₂ t := hfiltered₂
-      _ = (localUpperRamificationGroup K F t).map r₂ := by
-        symm
-        simpa [r₂] using
-          localUpperRamificationGroup_map_restrict K E₂ F hE₂ t
+  · exact (artinPrincipalUnitStepGroup_map_intermediateFieldRestrict K E₁ F hE₁ t).trans hArtin₁
+  · exact (localUpperRamificationGroup_map_restrict K E₁ F hE₁ t).trans hUpper₁
+  · exact (artinPrincipalUnitStepGroup_map_intermediateFieldRestrict K E₂ F hE₂ t).trans
+      (hfiltered₂.trans (localUpperRamificationGroup_map_restrict K E₂ F hE₂ t).symm)
 
 end LocalClassFieldTheory

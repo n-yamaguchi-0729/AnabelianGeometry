@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -98,6 +98,6 @@ theorem ratFuncPairSquare_restrict_placeOfPoint_root_and_neg
       (RationalFunctionField.placeOfPoint k (-r)).restrictAlong
         (ratFuncPairSquareHom e) (ratFuncPairSquareHom_isIntegral e) = V := by
   exact ⟨ratFuncPairSquare_restrict_placeOfPoint_root e f hf V a r hr hV,
-    ratFuncPairSquare_restrict_placeOfPoint_root e f hf V a (-r) (by simpa using hr) hV⟩
+    ratFuncPairSquare_restrict_placeOfPoint_root e f hf V a (-r) ((neg_sq r).trans hr) hV⟩
 
 end AnabelianGeometry.KummerTheory

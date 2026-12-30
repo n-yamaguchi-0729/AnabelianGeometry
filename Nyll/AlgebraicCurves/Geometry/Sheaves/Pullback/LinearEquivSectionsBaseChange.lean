@@ -1,18 +1,11 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_linearEquiv_sections_baseChange_of_locallyTrivial.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.Modules.Functoriality.AffinePullbackSections
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
 public import Nyll.SchemeTheory.Modules.Quasicoherent.TildePullback
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
@@ -23,9 +16,13 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import Nyll.SchemeTheory.Modules.Quasicoherent.TildeLocalization
 public import Nyll.SchemeTheory.Modules.Quasicoherent.IsoBaseChangeSectionsIsoFromTildeGamma
 
-public import Nyll.SchemeTheory.Modules.Functoriality.AffineSectionsBaseChange
+public import Nyll.SchemeTheory.Modules.Quasicoherent.DirectImageAlgebraQuasicoherent
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.RingTheory.IsTensorProduct
+public import Nyll.SchemeTheory.Modules.Sections.FiniteSectionsLocallyTrivial
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import Nyll.SchemeTheory.Modules.Functoriality.AffineSectionsBaseChange
+import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModuleBaseChange
 
 /-!
 # Extended sections of a locally trivial module
@@ -36,28 +33,58 @@ the sections of the pulled-back locally trivial module.
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_exists_linearEquiv_sections_baseChange_of_locallyTrivial
-
-noncomputable section
-
 universe u
 
-open CategoryTheory CategoryTheory.Limits Opposite TensorProduct
+open CategoryTheory CategoryTheory.Limits TensorProduct
 
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover.AffineBaseChange
-  (pullbackAffineOpenIsoSpecTensor) in
-open _root_.AlgebraicGeometry AlgebraicGeometry in
-theorem
-  _root_.AlgebraicGeometry.Scheme.Modules.exists_linearEquiv_sections_baseChange_of_locallyTrivial
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- The Stacks base change theorem on a chart of an arbitrary cartesian square. -/
+theorem sections_of_cartesian_square
+    {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] {X Y : Scheme.{u}}
+    (c : X ⟶ Spec (.of R)) (d : Y ⟶ Spec (.of A)) (p : Y ⟶ X)
+    (square : IsPullback p d c (Scheme.TwoAffineOpenCover.specMap R A))
+    (M : X.Modules) [M.IsQuasicoherent] (U : X.Opens) (hU : IsAffineOpen U) :
+    let := Scheme.TwoAffineOpenCover.moduleSectionsOfHom c M U
+    let := Scheme.TwoAffineOpenCover.moduleSectionsOfHom d ((Scheme.Modules.pullback p).obj M)
+      (p ⁻¹ᵁ U)
+    ∃ e : A ⊗[R] Γ(M, U) ≃ₗ[A] Γ((Scheme.Modules.pullback p).obj M, p ⁻¹ᵁ U),
+      ∀ m, e (1 ⊗ₜ[R] m) =
+        (((Scheme.Modules.pullbackPushforwardAdjunction p).unit.app M).app U).hom m := by
+  have hAlg : (algebraMap R A).toAlgebra = ‹Algebra R A› :=
+    Algebra.algebra_ext _ _ fun _ => rfl
+  generalize hφ : algebraMap R A = φ at hAlg
+  have hp : IsPullback p d c (Spec.map (CommRingCat.ofHom φ)) := by
+    rw [← hφ]
+    exact square
+  clear square hφ
+  cases hAlg
+  let : Algebra R A := φ.toAlgebra
+  let hBase := Stacks.Cech.baseRingHom_comp_app φ c d p hp
+  let : Module R Γ(M, U) := Stacks.Cech.sectionsModule c M U
+  let : Module A Γ((Scheme.Modules.pullback p).obj M, p ⁻¹ᵁ U) :=
+    Stacks.Cech.sectionsModule d ((Scheme.Modules.pullback p).obj M) (p ⁻¹ᵁ U)
+  let : Module R Γ((Scheme.Modules.pullback p).obj M, p ⁻¹ᵁ U) :=
+    Stacks.Cech.baseSectionsModule p M φ d (p ⁻¹ᵁ U)
+  let : IsScalarTower R A Γ((Scheme.Modules.pullback p).obj M, p ⁻¹ᵁ U) :=
+    Stacks.Cech.isScalarTowerBaseSections p M φ d (p ⁻¹ᵁ U)
+  have hbc := Stacks.Cech.isBaseChange_pullbackSectionsBaseₗ p M φ c d hBase hU
+    (Stacks.Cech.isAffineOpen_preimage_of_isPullback φ c d p hp hU)
+    (Stacks.Cech.isPushout_baseRingHom φ c d p hp hU)
+  refine ⟨hbc.equiv, fun m => ?_⟩
+  change hbc.equiv ((1 : A) ⊗ₜ[R] m) = Stacks.Cech.pullbackSections p M U m
+  rw [IsBaseChange.equiv_tmul, one_smul]
+  rfl
+
+/-- Sections of a locally trivial module over an affine open commute with scalar extension.
+The equivalence sends tensors with first factor one to the pullback on sections. -/
+theorem exists_linearEquiv_sections_baseChange_of_locallyTrivial
     {R : Type u} [CommRing R] {X : Scheme.{u}} (c : X ⟶ Spec (.of R)) (M : X.Modules)
     (htriv : ∀ x : X, ∃ (V : X.Opens), x ∈ V ∧
       Nonempty ((Scheme.Modules.pullback V.ι).obj M ≅ SheafOfModules.unit V.toScheme.ringCatSheaf))
     (U : X.Opens) (hU : IsAffineOpen U) (A : Type u) [CommRing A] [Algebra R A] :
-    letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom c M U
-    letI := Scheme.TwoAffineOpenCover.moduleSectionsOfHom
+    let := Scheme.TwoAffineOpenCover.moduleSectionsOfHom c M U
+    let := Scheme.TwoAffineOpenCover.moduleSectionsOfHom
       (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A))
       ((Scheme.Modules.pullback (Limits.pullback.fst c (Scheme.TwoAffineOpenCover.specMap R A))).obj
           M)
@@ -70,56 +97,22 @@ theorem
         (((Scheme.Modules.pullbackPushforwardAdjunction
           (Limits.pullback.fst c (Scheme.TwoAffineOpenCover.specMap R A))).unit.app M).app U).hom m
               := by
-  let p : Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A) ⟶ X :=
-    Limits.pullback.fst c (Scheme.TwoAffineOpenCover.specMap R A)
-  let V := p ⁻¹ᵁ U
-  let B : Type u := Γ(X, U)
-  let C : Type u := Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R A), V)
-  let N : Type u := Γ(M, U)
-  let P : Type u := Γ((Scheme.Modules.pullback p).obj M, V)
-  let : Algebra R B := Scheme.TwoAffineOpenCover.algebraOfHom c U
-  let : Algebra A C := Scheme.TwoAffineOpenCover.algebraOfHom
-    (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A)) V
-  let : Algebra B C := (p.app U).hom.toAlgebra
-  let : Algebra R C := ((algebraMap A C).comp (algebraMap R A)).toAlgebra
-  let : Module R N := Scheme.TwoAffineOpenCover.moduleSectionsOfHom c M U
-  let : Module A P := Scheme.TwoAffineOpenCover.moduleSectionsOfHom
-    (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A))
-    ((Scheme.Modules.pullback p).obj M) V
-  have : IsScalarTower R A C := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : IsScalarTower R B N := Scheme.TwoAffineOpenCover.isScalarTower_sections c M U
-  have : IsScalarTower A C P := Scheme.TwoAffineOpenCover.isScalarTower_sections
-    (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A))
-    ((Scheme.Modules.pullback p).obj M) V
-  let α : A ⊗[R] B ≃ₐ[A] C :=
-    _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover.AffineBaseChange.algEquiv c A U hU
-  let δ : B →ₐ[R] C := (α.toAlgHom.restrictScalars R).comp
-    (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B)
-  have hδ (b : B) : δ b = algebraMap B C b :=
-    _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover.AffineBaseChange.algEquiv_one_tmul c A U hU b
-  have : IsScalarTower R B C := IsScalarTower.of_algebraMap_eq fun r =>
-    (δ.commutes r).symm.trans (hδ (algebraMap R B r))
-  have : Algebra.IsPushout R A B C :=
-    ⟨IsBaseChange.of_equiv α.toLinearEquiv (fun b => by
-      change α ((1 : A) ⊗ₜ[R] b) = (p.app U).hom b
-      exact _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover.AffineBaseChange.algEquiv_one_tmul
-        c A U hU b)⟩
-  have hV : IsAffineOpen V := by
-    change IsAffine V.toScheme
-    exact IsAffine.of_isIso
-      (pullbackAffineOpenIsoSpecTensor c A U hU).hom
-  obtain ⟨β, hβ⟩ := Scheme.Modules.IsInvertible.exists_baseChange_sections_linearEquiv_pullback
-    p (show Scheme.Modules.IsInvertible M from ⟨htriv⟩) U hU hV
-  refine ⟨(Algebra.IsPushout.cancelBaseChange R A B C N).symm.trans
-    (β.restrictScalars A), ?_⟩
-  intro m
-  change β ((Algebra.IsPushout.cancelBaseChange R A B C N).symm ((1 : A) ⊗ₜ[R] m)) = _
-  rw [Algebra.IsPushout.cancelBaseChange_symm_tmul, map_one]
-  exact hβ m
+  have : M.IsQuasicoherent := M.isQuasicoherent_of_locallyTrivial htriv
+  exact sections_of_cartesian_square c _ _
+    (IsPullback.of_hasPullback c (Scheme.TwoAffineOpenCover.specMap R A)) M U hU
 
-end
-end Scheme_Modules_exists_linearEquiv_sections_baseChange_of_locallyTrivial
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+/-- A closed immersion has affine inverse images, so the affine comparison
+also describes its pullback on the given chart. -/
+theorem exists_linearEquiv_sections_pullback_of_isClosedImmersion_of_locallyTrivial
+    {X Y : Scheme.{u}} (i : Y ⟶ X) [IsClosedImmersion i] (M : X.Modules)
+    (htriv : ∀ x : X, ∃ V : X.Opens, x ∈ V ∧
+      Nonempty ((Scheme.Modules.pullback V.ι).obj M ≅ SheafOfModules.unit V.toScheme.ringCatSheaf))
+    (U : X.Opens) (hU : IsAffineOpen U) :
+    let : Algebra Γ(X, U) Γ(Y, i ⁻¹ᵁ U) := (i.app U).hom.toAlgebra
+    ∃ e : Γ(Y, i ⁻¹ᵁ U) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Y, i ⁻¹ᵁ U)] Γ((Scheme.Modules.pullback i).obj M, i
+      ⁻¹ᵁ U),
+      ∀ m : Γ(M, U), e (1 ⊗ₜ m) = (((Scheme.Modules.pullbackPushforwardAdjunction i).unit.app
+        M).app U).hom m :=
+  IsInvertible.exists_baseChange_sections_linearEquiv_pullback i ⟨htriv⟩ U hU (hU.preimage i)
 
-attribute [-simp] AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
+end AlgebraicGeometry.Scheme.Modules

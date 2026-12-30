@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_ProjSpace_exists_forall_subsingleton_HSucc_twist.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,266 +11,113 @@ public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModule
 public import Nyll.AlgebraicCurves.Geometry.Projective.ProjTwistDatum
 public import Nyll.AlgebraicCurves.Geometry.Projective.ProjSpaceSecShiftTwistGradedModuleEquiv
 public import Nyll.AlgebraicCurves.Geometry.Projective.ProjSpaceIsFGHomInjectiveSaturatedTwistGradedModule
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleSubsingletonCohomologyShift
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHomHMapBijective
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedSerreVanishing
 public import Nyll.SchemeTheory.HomologicalAlgebra.FiniteDimensionalExactSequences
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwist
 
-/-!
-# Proj Space exists forall subsingleton HSucc twist
--/
+public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafCechComparison
+
+/-! # Higher cohomology of sufficiently positive twists -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Projective.Proofs
-namespace ProjSpace_exists_forall_subsingleton_HSucc_twist
+noncomputable section
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
+open CategoryTheory ProjSpaceCech
+
+namespace AlgebraicGeometry.ProjSpace
+
+open AlgebraicCurves.Cohomology.Cech.Proofs
+open OModulePresheaf_cechFinite_unit_of_isClosedImmersion_proj
+open OModulePresheaf_cechFinite_unit_of_isClosedImmersion_proj.AlgebraicGeometry
+open ProjSpace.ClosedImmCech
+  (idxEquiv altImg_nonempty)
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-noncomputable section
+namespace ShiftCover
 
-noncomputable section
+variable {A : Type u} [CommRing A] {n : ℕ} {X : Scheme.{u}}
+    (f : X ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)) [IsAffineHom f]
+    (p : X ⟶ Spec (.of A)) (m : ℕ)
 
-open CategoryTheory Opposite MvPolynomial HomogeneousLocalization TopologicalSpace
+local notation "G" => GradedModule.shift (twistGradedModule f p) (m : ℤ)
+local notation "F" => twist p f m
+local notation "K" => stdCoverPullback f
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace ProjSpace
-open _root_.AlgebraicGeometry.ProjSpace
-namespace Pack
-open _root_.AlgebraicGeometry.ProjSpace
-open _root_.AlgebraicGeometry
+private theorem intersection (q : ℕ) (s : (K).Idx q) :
+    (K).inter s = ⨅ j ∈ Idx.img n (idxEquiv f q s), pullbackChart f j := by
+  change (⨅ k, pullbackChart f ((idxEquiv f q s).val k)) =
+    ⨅ j ∈ Finset.univ.image (idxEquiv f q s).val, pullbackChart f j
+  rw [Finset.iInf_finset_image]
+  simp only [Finset.mem_univ, iInf_true]
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+private def chart (q : ℕ) (s : (K).Idx q) :
+    GradedModule.sec G (Idx.img n (idxEquiv f q s)) ≃ₗ[A] (F).obj ((K).inter s) :=
+  ((exists_sec_shift_twistGradedModule_equiv f p m).choose _
+    (altImg_nonempty _)).trans (restrictionAlongEquality F (intersection f q s).symm)
 
-variable {A : Type u} [CommRing A] {N : ℕ} {X : Scheme.{u}}
-  (φ : X ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) A)) [IsAffineHom φ] (π : X ⟶ Spec
-    (.of A)) (m : ℕ)
+private def assemble (q : ℕ) : GradedModule.cochain G q ≃ₗ[A] (F).cochain K q :=
+  (LinearEquiv.piCongrLeft' A (fun a : Idx n q => GradedModule.sec G (Idx.img n a))
+    (idxEquiv f q).symm).trans (LinearEquiv.piCongrRight (chart f p m q))
 
-/--
-The index equivalence removing the universe lift from tuples in the pulled-back standard cover.
--/
-def idxEquiv (i : ℕ) : (ProjSpace.stdCoverPullback φ).Idx i ≃ ProjSpaceCech.Idx N i where
-  toFun s := ⟨fun k => (s.1 k).down, fun _ _ h => (s.2 h : _)⟩
-  invFun s := ⟨fun k => ULift.up (s.1 k), fun _ _ h => (s.2 h : _)⟩
-  left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
-omit [IsAffineHom φ] in
-theorem img_nonempty {i : ℕ} (s : ProjSpaceCech.Idx N i) : (ProjSpaceCech.Idx.img N s).Nonempty :=
-  Finset.card_pos.mp ((ProjSpaceCech.Idx.card_img N s).symm ▸ Nat.succ_pos i)
+private theorem onFace (q : ℕ) (s : (K).Idx (q + 1)) (j : Fin (q + 2))
+    (z : GradedModule.sec G (Idx.img n (Idx.face n (idxEquiv f (q + 1) s) j))) :
+    chart f p m (q + 1) s (GradedModule.faceRes G (idxEquiv f _ s) j z) =
+      (F).res (CechCochains.inter_le_omit (K).U s.val j) (chart f p m q ((K).face s j) z) := by
+  let h := Idx.img_face_subset n (idxEquiv f _ s) j
+  have loc := (exists_sec_shift_twistGradedModule_equiv f p m).choose_spec _ _
+    (altImg_nonempty _) h z
+  change (F).res (intersection f _ s).le
+    ((exists_sec_shift_twistGradedModule_equiv f p m).choose _ (altImg_nonempty _)
+      (GradedModule.secIncl G h z)) = _
+  rw [loc]
+  unfold chart
+  erw [LinearEquiv.trans_apply, OModulePresheaf.res_res, OModulePresheaf.res_res]
+  · rfl
+  · exact (intersection f q ((K).face s j)).le
+  · exact le_iInf fun i => le_iInf fun hi => iInf₂_le i (h hi)
 
-theorem inter_eq (i : ℕ) (s : (ProjSpace.stdCoverPullback φ).Idx i) :
-    (ProjSpace.stdCoverPullback φ).inter s = ⨅ j ∈ ProjSpaceCech.Idx.img N (idxEquiv φ i s),
-      ProjSpace.pullbackChart φ j := by
-  refine le_antisymm (le_iInf fun j => le_iInf fun hj => ?_) (le_iInf fun k => ?_)
-  · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hj
-    exact iInf_le (fun k => (ProjSpace.stdCoverPullback φ).U (s.1 k)) k
-  · exact iInf_le_of_le ((idxEquiv φ i s).1 k) (iInf_le _ (Finset.mem_image_of_mem _
-      (Finset.mem_univ k)))
-omit [IsAffineHom φ] in
-theorem twistRes_val {U V : X.Opens} (h : U ≤ V) (g : ProjSpace.twistObj π φ m V) (i : Fin (N + 1))
-  :
-    (ProjSpace.twistRes π φ m h g).val i = ProjSpace.restrictFun (inf_le_inf_right _ h) (g.val i)
-      := rfl
-omit [IsAffineHom φ] in
-theorem twistRes_twistRes {U V W : X.Opens} (h : U ≤ V) (h' : V ≤ W) (g : ProjSpace.twistObj π φ m
-  W) :
-    ProjSpace.twistRes π φ m h (ProjSpace.twistRes π φ m h' g) = ProjSpace.twistRes π φ m (h.trans
-      h') g := by
-  refine ProjSpace.twistObj.ext (funext fun i => ?_)
-  simp only [twistRes_val, ProjSpace.restrictFun_restrictFun]
-omit [IsAffineHom φ] in
-theorem twistRes_self {U : X.Opens} (h : U ≤ U) (g : ProjSpace.twistObj π φ m U) :
-  ProjSpace.twistRes π φ m h g = g := by
-  refine ProjSpace.twistObj.ext (funext fun i => ?_)
-  rw [twistRes_val]
-  exact ProjSpace.restrictFun_refl _
-
-/--
-The cochain map from shifted graded sections to twisted sections on the pulled-back standard
-cover.
--/
-def chainFwd (i : ℕ) :
-    ProjSpaceCech.GradedModule.cochain ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)) i
-      →ₗ[A] (ProjSpace.twist π φ m).cochain (ProjSpace.stdCoverPullback φ) i :=
-  LinearMap.pi fun s => (ProjSpace.twistRes π φ m (inter_eq φ i s).le)
-    ∘ₗ ((AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π m).choose
-      (ProjSpaceCech.Idx.img N (idxEquiv φ i s)) (img_nonempty _)).toLinearMap
-    ∘ₗ LinearMap.proj (idxEquiv φ i s)
-
-/--
-The inverse cochain map from twisted sections on the standard cover to shifted graded sections.
--/
-def chainBwd (i : ℕ) :
-    (ProjSpace.twist π φ m).cochain (ProjSpace.stdCoverPullback φ) i
-      →ₗ[A] ProjSpaceCech.GradedModule.cochain ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)) i
-        :=
-  LinearMap.pi fun s => ((AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π
-    m).choose (ProjSpaceCech.Idx.img N s) (img_nonempty s)).symm.toLinearMap
-    ∘ₗ (ProjSpace.twistRes π φ m (inter_eq φ i ((idxEquiv φ i).symm s)).ge)
-    ∘ₗ LinearMap.proj ((idxEquiv φ i).symm s)
-
-theorem chainFwd_apply (i : ℕ) (f : ProjSpaceCech.GradedModule.cochain
-  ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)) i)
-    (s : (ProjSpace.stdCoverPullback φ).Idx i) :
-    chainFwd φ π m i f s = ProjSpace.twistRes π φ m (inter_eq φ i s).le
-      ((AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π m).choose
-        (ProjSpaceCech.Idx.img N (idxEquiv φ i s)) (img_nonempty _) (f (idxEquiv φ i s))) := rfl
-
-theorem chainBwd_apply (i : ℕ) (g : (ProjSpace.twist π φ m).cochain (ProjSpace.stdCoverPullback φ)
-  i) (s : ProjSpaceCech.Idx N i) :
-    chainBwd φ π m i g s = ((AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ
-      π m).choose (ProjSpaceCech.Idx.img N s) (img_nonempty s)).symm
-      (ProjSpace.twistRes π φ m (inter_eq φ i ((idxEquiv φ i).symm s)).ge (g ((idxEquiv φ i).symm
-        s))) := rfl
-
-/--
-The linear equivalence between shifted graded cochains and twisted cochains on the standard
-cover.
--/
-def chainEquiv (i : ℕ) :
-    ProjSpaceCech.GradedModule.cochain ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)) i
-      ≃ₗ[A] (ProjSpace.twist π φ m).cochain (ProjSpace.stdCoverPullback φ) i := by
-  refine LinearEquiv.ofLinearMap (chainFwd φ π m i) (chainBwd φ π m i) ?_ ?_
-  · refine LinearMap.ext fun g => funext fun s => ?_
-    let e := (AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π m).choose
-      (ProjSpaceCech.Idx.img N (idxEquiv φ i s)) (img_nonempty _)
-    change ProjSpace.twistRes π φ m (inter_eq φ i s).le
-      (e (e.symm (ProjSpace.twistRes π φ m (inter_eq φ i s).ge (g s)))) = g s
-    refine (congrArg (ProjSpace.twistRes π φ m (inter_eq φ i s).le)
-      (e.apply_symm_apply _)).trans ?_
-    exact (twistRes_twistRes φ π m _ _ (g s)).trans (twistRes_self φ π m _ (g s))
-  · refine LinearMap.ext fun f => funext fun s => ?_
-    rw [LinearMap.comp_apply, chainBwd_apply, chainFwd_apply, LinearMap.id_apply]
-    have hid : ∀ y : ProjSpace.twistObj π φ m (⨅ j ∈ ProjSpaceCech.Idx.img N s,
-      ProjSpace.pullbackChart φ j),
-        ProjSpace.twistRes π φ m (inter_eq φ i ((idxEquiv φ i).symm s)).ge
-          (ProjSpace.twistRes π φ m (inter_eq φ i ((idxEquiv φ i).symm s)).le y) = y := fun y => by
-      exact (twistRes_twistRes φ π m _ _ y).trans (twistRes_self φ π m _ y)
-    exact (congrArg ((AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π
-      m).choose (ProjSpaceCech.Idx.img N s) (img_nonempty s)).symm (hid _)).trans
-      (((AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π m).choose
-        (ProjSpaceCech.Idx.img N s) (img_nonempty s)).symm_apply_apply (f s))
-
-theorem chainEquiv_apply (i : ℕ) (f : ProjSpaceCech.GradedModule.cochain
-  ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)) i)
-    (s : (ProjSpace.stdCoverPullback φ).Idx i) :
-    chainEquiv φ π m i f s = ProjSpace.twistRes π φ m (inter_eq φ i s).le
-      ((AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π m).choose
-        (ProjSpaceCech.Idx.img N (idxEquiv φ i s)) (img_nonempty _) (f (idxEquiv φ i s))) := rfl
-
-theorem idxEquiv_face (i : ℕ) (s : (ProjSpace.stdCoverPullback φ).Idx (i + 1)) (j : Fin (i + 2)) :
-    idxEquiv φ i ((ProjSpace.stdCoverPullback φ).face s j) = ProjSpaceCech.Idx.face N (idxEquiv φ
-      (i + 1) s) j := rfl
-
-theorem chainEquiv_comm (i : ℕ) (f : ProjSpaceCech.GradedModule.cochain
-  ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)) i) :
-    chainEquiv φ π m (i + 1) (ProjSpaceCech.GradedModule.d _ i f)
-      = (ProjSpace.twist π φ m).d (ProjSpace.stdCoverPullback φ) i (chainEquiv φ π m i f) := by
+private theorem assemble_d (q : ℕ) (z : GradedModule.cochain G q) :
+    assemble f p m (q + 1) (GradedModule.d G q z) =
+      (F).d K q (assemble f p m q z) := by
   funext s
-  rw [chainEquiv_apply, ProjSpaceCech.GradedModule.d_apply, OModulePresheaf.d_apply, map_sum,
-    map_sum]
+  change chart f p m _ s (GradedModule.d G q z (idxEquiv f _ s)) = _
+  rw [GradedModule.d_apply, map_sum, OModulePresheaf.d_apply]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_smul, map_smul, ProjSpaceCech.GradedModule.faceRes,
-    show ((-1 : A) ^ (j : ℕ)) = (((-1 : ℤ) ^ (j : ℕ) : ℤ) : A) from
-      by push_cast; ring, Int.cast_smul_eq_zsmul]
-  refine congrArg (((-1 : ℤ) ^ (j : ℕ)) • ·) ?_
-  rw [(AlgebraicGeometry.ProjSpace.exists_sec_shift_twistGradedModule_equiv φ π m).choose_spec _ _
-    (img_nonempty _)
-    (ProjSpaceCech.Idx.img_face_subset N (idxEquiv φ (i + 1) s) j)]
-  change ProjSpace.twistRes π φ m _ (ProjSpace.twistRes π φ m _ _)
-    = ProjSpace.twistRes π φ m ((ProjSpace.stdCoverPullback φ).inter_le_inter_face s j) (chainEquiv
-      φ π m i f _)
-  rw [chainEquiv_apply]
-  refine ProjSpace.twistObj.ext (funext fun k => ?_)
-  simp only [twistRes_val, ProjSpace.restrictFun_restrictFun]
-  rfl
+  rw [map_smul, show (-1 : A) ^ (j : ℕ) = (((-1 : ℤ) ^ (j : ℕ) : ℤ) : A) by
+    simp only [Int.cast_pow, Int.cast_neg, Int.cast_one], Int.cast_smul_eq_zsmul]
+  exact congrArg (fun a => ((-1 : ℤ) ^ (j : ℕ)) • a)
+    (onFace f p m q s j (z (Idx.face n (idxEquiv f _ s) j)))
 
-theorem nonempty_H_equiv_HSucc (i : ℕ) :
-    Nonempty (ProjSpaceCech.GradedModule.H ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)) (i + 1)
-      ≃ₗ[A] (ProjSpace.twist π φ m).HSucc (ProjSpace.stdCoverPullback φ) i) :=
+private theorem comparison (i : ℕ) :
+    Nonempty (GradedModule.H G (i + 1) ≃ₗ[A] (F).HSucc K i) :=
   (LinearMap.nonempty_kerModRange_equiv_of_equiv_comm
-    (C := fun i => ProjSpaceCech.GradedModule.cochain ((ProjSpace.twistGradedModule φ π).shift (m :
-      ℤ)) i)
-    (C' := fun i => (ProjSpace.twist π φ m).cochain (ProjSpace.stdCoverPullback φ) i)
-    (fun i => ProjSpaceCech.GradedModule.d _ i) (fun i => (ProjSpace.twist π φ m).d
-      (ProjSpace.stdCoverPullback φ) i)
-    (chainEquiv φ π m) (fun i x => chainEquiv_comm φ π m i x)).2 i
+    (C := GradedModule.cochain G) (C' := (F).cochain K)
+    (GradedModule.d G) ((F).d K) (assemble f p m) (assemble_d f p m)).2 i
 
-end AlgebraicGeometry.ProjSpace.Pack
+end ShiftCover
 
-end
-
-noncomputable section
-
-open CategoryTheory Opposite MvPolynomial HomogeneousLocalization TopologicalSpace
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace ProjSpace
-open _root_.AlgebraicGeometry.ProjSpace
-namespace TV
-open _root_.AlgebraicGeometry.ProjSpace
-open _root_.AlgebraicGeometry
-
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-variable {A : Type u} [CommRing A] [IsNoetherianRing A] {N : ℕ} {X : Scheme.{u}}
-  (φ : X ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) A)) [IsFinite φ] (π : X ⟶ Spec
-    (.of A))
-
-omit [IsNoetherianRing A] [IsFinite φ] in
-theorem sat_shift {M' : ProjSpaceCech.GradedModule A N} (ψ : ProjSpaceCech.GradedModule.Hom M'
-  (ProjSpace.twistGradedModule φ π))
-    (hsat : ∀ (j : Fin (N + 1)) (e : ℤ), ∀ x ∈ (ProjSpace.twistGradedModule φ π).grade e,
-      ∃ k : ℕ, ∃ x' ∈ M'.grade (e + k), ψ.toLinearMap x' = ((ProjSpace.twistGradedModule φ π).xMul
-        j ^ k) x) (m : ℕ) :
-    ∀ (j : Fin (N + 1)) (e : ℤ), ∀ x ∈ ((ProjSpace.twistGradedModule φ π).shift (m : ℤ)).grade e,
-      ∃ k : ℕ, ∃ x' ∈ (M'.shift (m : ℤ)).grade (e + k),
-        (ψ.shift (m : ℤ)).toLinearMap x' = (((ProjSpace.twistGradedModule φ π).shift (m : ℤ)).xMul
-          j ^ k) x := by
-  intro j e x hx
-  obtain ⟨k, x', hx', heq⟩ := hsat j (e + m) x hx
-  refine ⟨k, x', ?_, heq⟩
-  change x' ∈ M'.grade (e + k + m)
-  rw [add_right_comm]; exact hx'
-
-theorem exists_forall_subsingleton_HSucc_twist (hπ : φ ≫ ProjSpace.π A N = π) :
-    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ i : ℕ,
-      Subsingleton ((ProjSpace.twist π φ m).HSucc (ProjSpace.stdCoverPullback φ) i) := by
-  obtain ⟨M', ψ, hFG, hinj, hsat⟩ :=
-    AlgebraicGeometry.ProjSpace.exists_isFG_hom_injective_saturated_twistGradedModule φ π hπ
-  obtain ⟨d₀, hd₀⟩ := ProjSpaceCech.GradedModule.subsingleton_cohomology_shift_of_isFG M' hFG
-  refine ⟨d₀.toNat, fun m hm i => ?_⟩
-  have h1 : Subsingleton (ProjSpaceCech.GradedModule.H (M'.shift (m : ℤ)) (i + 1)) :=
-    hd₀ (m : ℤ) (by omega) (i + 1) (by omega)
-  have hbij := ProjSpaceCech.GradedModule.Hom.HMap_bijective_of_saturated (ψ.shift (m : ℤ)) hinj
-    (sat_shift φ π ψ hsat m) (i + 1)
-  have h2 : Subsingleton (ProjSpaceCech.GradedModule.H ((ProjSpace.twistGradedModule φ π).shift (m
-    : ℤ)) (i + 1)) :=
-    hbij.2.subsingleton
-  obtain ⟨e⟩ := AlgebraicGeometry.ProjSpace.Pack.nonempty_H_equiv_HSucc φ π m i
-  exact e.symm.toEquiv.subsingleton
-
-end AlgebraicGeometry.ProjSpace.TV
-
-end
-
-theorem _root_.AlgebraicGeometry.ProjSpace.exists_forall_subsingleton_HSucc_twist
+theorem exists_forall_subsingleton_HSucc_twist
     {A : Type u} [CommRing A] [IsNoetherianRing A] {N : ℕ} {X : Scheme.{u}}
     (φ : X ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) A)) [IsFinite φ]
     (π : X ⟶ Spec (.of A)) (hπ : φ ≫ ProjSpace.π A N = π) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ i : ℕ,
-      Subsingleton ((ProjSpace.twist π φ m).HSucc (ProjSpace.stdCoverPullback φ) i) :=
-  AlgebraicGeometry.ProjSpace.TV.exists_forall_subsingleton_HSucc_twist φ π hπ
+      Subsingleton ((ProjSpace.twist π φ m).HSucc (ProjSpace.stdCoverPullback φ) i) := by
+  obtain ⟨D, g, finite, mono, sat⟩ :=
+    exists_isFG_hom_injective_saturated_twistGradedModule φ π hπ
+  obtain ⟨b, kills⟩ := GradedModule.subsingleton_cohomology_shift_of_isFG D finite
+  refine ⟨b.toNat, fun m hm i => ?_⟩
+  obtain ⟨e⟩ := ShiftCover.comparison φ π m i
+  have := kills (m : ℤ) (by omega) (i + 1) (Nat.succ_pos i)
+  apply Function.Surjective.subsingleton (f := e ∘ (g.shift m).HMap (i + 1))
+  apply e.surjective.comp
+  refine ((g.shift m).HMap_bijective_of_saturated mono ?_ (i + 1)).surjective
+  intro j d x hx
+  obtain ⟨r, y, hy, eq⟩ := sat j (d + m) x hx
+  exact ⟨r, y, (show y ∈ D.grade (d + r + m) by rw [add_right_comm]; exact hy), eq⟩
 
+end AlgebraicGeometry.ProjSpace
 end
-end AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_exists_forall_subsingleton_HSucc_twist
-end ProofImplementation

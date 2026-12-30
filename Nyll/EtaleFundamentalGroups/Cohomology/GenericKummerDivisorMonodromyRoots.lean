@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,9 +27,13 @@ structural coefficient and the same field automorphism.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Abelian Limits Opposite
 open EtaleCohomology
@@ -114,8 +118,8 @@ theorem genericKummerDivisorMonodromyRoot_translation
   let t : F ⟶ F := ObjectProperty.homMk
     (constantFiberTranslation A (P).f (P).g (P).zero (integerUnitSection X) (Additive.ofMul ζ))
   let k := (finiteEtaleEquivFiniteLocallyConstantSetSheaf X).inverse.map t
-  let ke := (finiteEtaleToEtale X).map k
-  let kg := ((etaleBaseChange j).map ke).left
+  let ke := (finiteEtaleInclusion X).map k
+  let kg := ((smallEtaleBaseChange j).map ke).left
   let p := FiniteEtale.fiberObjEquivHom ξ V q
   let y := genericKummerDivisorMonodromyPoint c hn hnK d b hb Ω q
   have ht : (FiniteEtale.fiber ξ).map k q =
@@ -128,10 +132,10 @@ theorem genericKummerDivisorMonodromyRoot_translation
     (congrArg (fun f => f.left) (FiniteEtale.fiberObjEquivHom_naturality ξ k q)).trans
       (congrArg (fun z => (FiniteEtale.fiberObjEquivHom ξ V z).left) ht)
   have hk₁ : kg ≫ pullback.fst (V).hom j = pullback.fst (V).hom j ≫ k.left := by
-    dsimp only [kg, ke, etaleBaseChange]
+    dsimp only [kg, ke, Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_fst _ _ _
   have hk₂ : kg ≫ pullback.snd (V).hom j = pullback.snd (V).hom j := by
-    dsimp only [kg, ke, etaleBaseChange]
+    dsimp only [kg, ke, Stacks.EtaleCohomology.smallEtaleBaseChange]
     exact pullback.lift_snd _ _ _
   have hy₁ : y ≫ pullback.fst (V).hom j = p.left := pullback.lift_fst _ _ _
   have hy₂ : y ≫ pullback.snd (V).hom j = η := pullback.lift_snd _ _ _

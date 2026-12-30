@@ -60,26 +60,22 @@ theorem ord_map_eq_mul_con
       con_apply_of_forall_ne hfg hfg' hgen D v' hv, mul_zero]
 
 /-- Transport a Weil datum by the actual constant-extension conorm. -/
-def constantExtensionDatum {n : ℕ} (d : WeilDatum K F n) : WeilDatum K' F' n where
-  D₁ := con hfg hfg' hgen d.D₁
-  D₂ := con hfg hfg' hgen d.D₂
-  f₁ := algebraMap F F' d.f₁
-  f₂ := algebraMap F F' d.f₂
-  f₁_ne_zero := (map_ne_zero _).mpr d.f₁_ne_zero
-  f₂_ne_zero := (map_ne_zero _).mpr d.f₂_ne_zero
-  ord_f₁ := ord_map_eq_mul_con hfg hfg' hgen n d.D₁ d.f₁ d.f₁_ne_zero d.ord_f₁
-  ord_f₂ := ord_map_eq_mul_con hfg hfg' hgen n d.D₂ d.f₂ d.f₂_ne_zero d.ord_f₂
-  disjoint := by
-    intro v'
-    classical
-    by_cases hv : ∃ v, lift hfg hfg' hgen v = v'
-    · obtain ⟨v, rfl⟩ := hv
-      rw [con_apply_lift, con_apply_lift]
-      exact d.disjoint v
-    · push Not at hv
-      exact Or.inl (con_apply_of_forall_ne hfg hfg' hgen d.D₁ v' hv)
-  rational := fun v' _ =>
-    v'.isRational_iff_deg_eq_one.mpr (IsCurveOver.deg_eq_one_of_isAlgClosed v')
+def constantExtensionDatum {n : ℕ} (d : WeilDatum K F n) : WeilDatum K' F' n :=
+  WeilDatum.ofOrders (con hfg hfg' hgen d.D₁) (con hfg hfg' hgen d.D₂) (algebraMap F F' d.f₁)
+    (algebraMap F F' d.f₂) ((map_ne_zero _).mpr d.f₁_ne_zero) ((map_ne_zero _).mpr d.f₂_ne_zero)
+    (ord_map_eq_mul_con hfg hfg' hgen n d.D₁ d.f₁ d.f₁_ne_zero d.ord_f₁)
+    (ord_map_eq_mul_con hfg hfg' hgen n d.D₂ d.f₂ d.f₂_ne_zero d.ord_f₂)
+    (by
+      intro v'
+      classical
+      by_cases hv : ∃ v, lift hfg hfg' hgen v = v'
+      · obtain ⟨v, rfl⟩ := hv
+        rw [con_apply_lift, con_apply_lift]
+        exact d.disjoint v
+      · push Not at hv
+        exact Or.inl (con_apply_of_forall_ne hfg hfg' hgen d.D₁ v' hv))
+    (fun v' _ =>
+      v'.isRational_iff_deg_eq_one.mpr (IsCurveOver.deg_eq_one_of_isAlgClosed v'))
 
 /-- The transported pairing value is the coefficient image of the original
 value; this follows from actual residue evaluation. -/
@@ -109,10 +105,10 @@ theorem constantExtensionDatum_pairing {n : ℕ} (d : WeilDatum K F n) :
 
 /-- The actual conorm homomorphism restricted to n-torsion classes. -/
 def constantExtensionTorsion (n : ℕ) : Pic0.torsion K F n →+ Pic0.torsion K' F' n where
-  toFun x := ⟨conPic0 hfg hfg' hgen x.1, by
-    rw [Pic0.mem_torsion, ← map_zsmul, Pic0.mem_torsion.mp x.2, map_zero]⟩
+  toFun x := ⟨conPic0 hfg hfg' hgen x.val, by
+    rw [Pic0.mem_torsion, ← map_zsmul, Pic0.mem_torsion.mp x.property, map_zero]⟩
   map_zero' := Subtype.ext (conPic0 hfg hfg' hgen).map_zero
-  map_add' x y := Subtype.ext ((conPic0 hfg hfg' hgen).map_add x.1 y.1)
+  map_add' x y := Subtype.ext ((conPic0 hfg hfg' hgen).map_add x.val y.val)
 
 private theorem constantExtensionDatum_classLeft {n : ℕ} [NeZero n] (d : WeilDatum K F n) :
     (constantExtensionDatum hfg hfg' hgen d).classLeft =

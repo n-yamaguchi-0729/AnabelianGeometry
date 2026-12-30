@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,12 +46,8 @@ theorem arithmeticCoverProjection_range_of_normal
   obtain ⟨σ, hσ⟩ := arithmeticFundamentalGroupHom_fieldExtension_conjugate k E K f c j hj x
   have hMaps : ρ.comp πE = (MulAut.conj σ).toMonoidHom.comp (π.comp u) := MonoidHom.ext hσ
   have hRange : (ρ.comp πE).range = ρ.range := by
-    apply le_antisymm
-    · rintro z ⟨u, rfl⟩
-      exact ⟨πE u, rfl⟩
-    · rintro z ⟨a, rfl⟩
-      obtain ⟨b, hb⟩ := arithmeticFundamentalGroupHom_surjective E K c x a
-      exact ⟨b, congrArg ρ hb⟩
+    rw [MonoidHom.range_comp, MonoidHom.range_eq_top_of_surjective πE
+      (arithmeticFundamentalGroupHom_surjective E K c x), Subgroup.map_top]
   change N = ρ.range
   rw [← hRange, hMaps, MonoidHom.range_comp]
   exact (Subgroup.Normal.map_conj_eq (H := N) σ).symm

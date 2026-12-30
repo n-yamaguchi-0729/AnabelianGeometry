@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -97,8 +97,8 @@ theorem diagonalMiddleBundle_exists_picard_division_root
           Surjective (h.divisionProjection a n) ∧
             Nonempty
               ((Scheme.Modules.pullback (h.divisionProductProjection a n)).obj
-                  ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).1.invModule ⊗
-                    (diagonalEdgeEffectiveCartierDivisor f p hp).1.module) ≅
+                  ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).val.invModule ⊗
+                    (diagonalEdgeEffectiveCartierDivisor f p hp).val.module) ≅
                 (h.divisionRootFamily a n).L.tensorPow n) := by
   obtain ⟨D, ⟨h⟩, hs, hproper, hc⟩ :=
     RelPicard.exists_representsRelSubPic_of_field K f ⟨p, hp⟩
@@ -107,9 +107,9 @@ theorem diagonalMiddleBundle_exists_picard_division_root
   have : GeometricallyConnected D.toBase := hc
   let hG : RelPicard.RepresentsRelSubPic f ⟨p, hp⟩
       (RelPicard.algEquivZeroGroupCut f ⟨p, hp⟩).toSubPicCondition D := h
-  let a : SchemeHomOver f D.toBase := diagonalPicardClassifyingMap f p hp D h
-  refine ⟨D, hG, hs, hproper, hc,
-    hG.divisionProjection_finite a n hn, hG.divisionProjection_etale a n hn,
+  refine ⟨D, hG, hs, hproper, hc, ?_⟩
+  intro a
+  refine ⟨hG.divisionProjection_finite a n hn, hG.divisionProjection_etale a n hn,
     hG.divisionProjection_surjective a n hn, ?_⟩
   obtain ⟨eClassify⟩ := diagonalPicardClassifyingMap_poincareIso f p hp D h
   obtain ⟨eRoot⟩ := hG.divisionRootFamily_tensorPowIso a n
@@ -127,8 +127,8 @@ theorem diagonalMiddleBundle_exists_parameter_etale_tensorPowRoot
           Nonempty
             ((Scheme.Modules.pullback
                 (RelPicard.baseChangeSnd f (⟨q, rfl⟩ : SchemeHomOver (q ≫ f) f))).obj
-                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).1.invModule ⊗
-                  (diagonalEdgeEffectiveCartierDivisor f p hp).1.module) ≅
+                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).val.invModule ⊗
+                  (diagonalEdgeEffectiveCartierDivisor f p hp).val.module) ≅
               L.tensorPow n) := by
   obtain ⟨D, h, _, _, _, hfinite, hetale, hsurj, e⟩ :=
     diagonalMiddleBundle_exists_picard_division_root f p hp n hn
@@ -148,8 +148,8 @@ theorem diagonalMiddleBundle_exists_etale_tensorPowRoot
         ∃ L : U.Modules, Scheme.Modules.IsInvertible L ∧
           Nonempty
             ((Scheme.Modules.pullback q).obj
-                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).1.invModule ⊗
-                  (diagonalEdgeEffectiveCartierDivisor f p hp).1.module) ≅
+                ((graphEffectiveCartierDivisor f f (𝟙 X) (Category.id_comp f)).val.invModule ⊗
+                  (diagonalEdgeEffectiveCartierDivisor f p hp).val.module) ≅
               L.tensorPow n) := by
   obtain ⟨B, q, hfinite, hetale, hsurj, L, hL, e⟩ :=
     diagonalMiddleBundle_exists_parameter_etale_tensorPowRoot f p hp n hn

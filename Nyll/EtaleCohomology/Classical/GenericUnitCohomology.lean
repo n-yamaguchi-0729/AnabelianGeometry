@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,9 +30,13 @@ Picard comparison; the geometric divisor identification is separate.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Abelian Limits Opposite
 
@@ -62,7 +66,7 @@ theorem genericPoint_units_H1_eq_zero
     j (etaleMultiplicativeGroupSheaf
       (Spec (.of X.functionField))) T
     (fun b => etaleMultiplicativeGroup_H1_eq_zero_at_etale_object_of_field
-      X.functionField ((etaleBaseChange j).obj T) b) (e a)
+      X.functionField ((smallEtaleBaseChange j).obj T) b) (e a)
 
 /-- Degree-zero cohomology of the original direct image consists of
 units of the original function field. -/
@@ -97,13 +101,7 @@ def genericUnitQuotientH0CokernelEquivH1
     exact Sheaf.H.longSequence_exact₁ hS a
       (genericPoint_units_H1_eq_zero X _) rfl
   have hker : (Sheaf.H.map S.g 0).range = δ.ker := by
-    ext a
-    constructor
-    · rintro ⟨b, rfl⟩
-      change (b.comp (Ext.mk₀ S.g) (add_zero 0)).comp hS.extClass rfl = 0
-      rw [Ext.comp_assoc_of_second_deg_zero, hS.comp_extClass, Ext.comp_zero]
-    · intro ha
-      exact Sheaf.H.longSequence_exact₃ hS a rfl ha
+    exact (Sheaf.H.longSequence_exact₃' hS 0 1 rfl).ab_range_eq_ker
   exact (QuotientAddGroup.quotientAddEquivOfEq hker).trans
     (QuotientAddGroup.quotientKerEquivOfSurjective δ hsurj)
 

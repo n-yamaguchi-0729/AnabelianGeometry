@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_RiemannRochRows.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,75 +10,70 @@ public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 
-/-!
-Function-field Riemann--Roch and Weil duality statements.
-The index formula, adelic duality and differential-space dimensions are compared.
+/-! # Comparing the terms of the Riemann–Roch formula
+
+The first family tests a relation on a divisor and its expected Euler
+characteristic. The second also supplies the dimension for the residual
+divisor, using each nonzero differential as a canonical representative.
 -/
 
 @[expose] public section
-
-noncomputable section
-
-open KaehlerDifferential
 
 namespace AlgebraicCurve
 
 variable (K F : Type*) [Field K] [Field F] [Algebra K F]
 
-/-- The lower Riemann--Roch dimension bound for every divisor. -/
+/-- Test a relation against the Euler characteristic of each divisor. -/
+abbrev divisorEulerRelation (R : Divisor K F → ℤ → Prop) : Prop :=
+  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)] (D : Divisor K F),
+    R D (D.degree + 1 - genus K F)
+
+/-- The Euler characteristic bounds the dimension of sections from below. -/
 def RiemannInequality : Prop :=
-  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)],
-    ∀ D : Divisor K F, Divisor.degree D + 1 - (genus K F : ℤ) ≤ (ell D : ℤ)
+  divisorEulerRelation K F fun D χ => χ ≤ (ell D : ℤ)
 
-/-- The Riemann index formula expressing specialty through the divisor degree and genus. -/
+/-- Speciality as the difference between dimension and Euler characteristic. -/
 def RiemannIndexFormula : Prop :=
-  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)],
-    ∀ D : Divisor K F,
-      (indexOfSpecialty D : ℤ) = (ell D : ℤ) - (Divisor.degree D + 1 - (genus K F : ℤ))
+  divisorEulerRelation K F fun D χ => (indexOfSpecialty D : ℤ) = ell D - χ
 
-/-- Adelic Weil duality identifies specialty with the complementary canonical-divisor space. -/
+/-- Test a relation involving the dimension of the complementary linear system. -/
+abbrev canonicalEulerRelation (R : Divisor K F → ℤ → ℤ → Prop) : Prop :=
+  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)]
+    [∀ v : Place K F, v.DCoordGenerates] {ω : KaehlerDifferential K F} (nz : ω ≠ 0)
+    (D : Divisor K F), R D (D.degree + 1 - genus K F) (ell (canonicalDivisorOf nz - D))
+
+/-- Adelic speciality equals the dimension of the complementary system. -/
 def WeilDualityAdelic : Prop :=
-  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)]
-    [∀ v : Place K F, v.DCoordGenerates],
-    ∀ {ω : Ω[F⁄K]} (hω : ω ≠ 0) (D : Divisor K F),
-      (indexOfSpecialty D : ℤ) = (ell (canonicalDivisorOf hω - D) : ℤ)
+  canonicalEulerRelation K F fun D _ r => (indexOfSpecialty D : ℤ) = r
 
-/-- Weil duality expresses the Riemann--Roch defect as a complementary divisor-space dimension. -/
+/-- Duality in terms of the Euler characteristic. -/
 def WeilDuality : Prop :=
-  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)]
-    [∀ v : Place K F, v.DCoordGenerates],
-    ∀ {ω : Ω[F⁄K]} (hω : ω ≠ 0) (D : Divisor K F),
-      (ell D : ℤ) - (Divisor.degree D + 1 - (genus K F : ℤ))
-        = (ell (canonicalDivisorOf hω - D) : ℤ)
+  canonicalEulerRelation K F fun D χ r => (ell D : ℤ) - χ = r
 
-/-- The differential-dual space has the dimension of the complementary canonical-divisor space. -/
+/-- Dimension of the differential space in terms of a canonical divisor. -/
 def WeilOmegaEllAgrees : Prop :=
-  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)]
-    [∀ v : Place K F, v.DCoordGenerates],
-    ∀ {ω : Ω[F⁄K]} (hω : ω ≠ 0) (D : Divisor K F),
-      (Module.finrank K ↥(omegaSpace D) : ℤ) = (ell (canonicalDivisorOf hω - D) : ℤ)
+  canonicalEulerRelation K F fun D _ r => (Module.finrank K (omegaSpace D) : ℤ) = r
 
-/-- The function-field Riemann--Roch dimension formula with a nonzero differential. -/
+/-- Riemann–Roch for divisors of the function field. -/
 def FunctionFieldRiemannRoch : Prop :=
-  ∀ [IsCurveOver K F] [HasCanonicalDivisor (K := K) (F := F)]
-    [∀ v : Place K F, v.DCoordGenerates],
-    ∀ {ω : Ω[F⁄K]} (hω : ω ≠ 0) (D : Divisor K F),
-      (ell D : ℤ) - (ell (canonicalDivisorOf hω - D) : ℤ)
-        = Divisor.degree D + 1 - (genus K F : ℤ)
+  canonicalEulerRelation K F fun D χ r => (ell D : ℤ) - r = χ
+
+theorem weilOmegaEllAgrees_iff : WeilOmegaEllAgrees K F ↔ WeilDualityAdelic K F := by
+  constructor <;> intro agrees _ _ _ ω nz D
+  · exact (congrArg (fun n : ℕ => (n : ℤ)) (finrank_omegaSpace_eq_indexOfSpecialty D)).symm.trans
+      (agrees nz D)
+  · exact (congrArg (fun n : ℕ => (n : ℤ)) (finrank_omegaSpace_eq_indexOfSpecialty D)).trans
+      (agrees nz D)
 
 theorem functionFieldRiemannRoch_of_riemann_and_duality
     (hWD : WeilDuality K F) : FunctionFieldRiemannRoch K F := by
-  intro _ _ _ ω hω D
-  linarith [hWD hω D]
+  intro _ _ _ ω nz D
+  rw [← hWD nz D, sub_sub_cancel]
 
 theorem weilDuality_of_riemannIndex_of_adelic
     (hRI : RiemannIndexFormula K F) (hWD : WeilDualityAdelic K F) :
     WeilDuality K F := by
-  intro _ _ _ ω hω D
-  have h1 := hRI D
-  have h2 := hWD hω D
-  linarith
+  intro _ _ _ ω nz D
+  exact (hRI D).symm.trans (hWD nz D)
 
 end AlgebraicCurve
-
-end

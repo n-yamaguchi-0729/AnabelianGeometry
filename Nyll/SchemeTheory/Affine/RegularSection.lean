@@ -63,7 +63,7 @@ theorem isSMulRegular_restrict_of_affine
 on a quasi-compact, quasi-separated open. -/
 theorem restrict_basicOpen_injective_of_affine
     (X : Scheme.{u}) [IsAffine X] (U : X.Opens)
-    (hU : IsCompact U.1) (hU' : IsQuasiSeparated U.1)
+    (hU : IsCompact U.carrier) (hU' : IsQuasiSeparated U.carrier)
     (r : Γ(X, ⊤)) (hr : r ∈ nonZeroDivisors Γ(X, ⊤)) :
     Function.Injective
       (X.presheaf.map (homOfLE (X.basicOpen_le

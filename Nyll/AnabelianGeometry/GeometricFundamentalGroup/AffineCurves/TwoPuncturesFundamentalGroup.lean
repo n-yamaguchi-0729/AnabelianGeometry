@@ -1,5 +1,7 @@
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -9,7 +11,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.TwoPuncturesGenusZero
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentProfiniteIntegers
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 public import Nyll.ProCGroups.Completion.ProCInteger
 public import Nyll.ProCGroups.Generation.Basic
 
@@ -24,6 +26,8 @@ integer comparison to the original open curve and its given geometric point.
 public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory AlgebraicGeometry AlgebraicGeometry.FiniteEtale
 
@@ -40,7 +44,7 @@ theorem exists_fundamentalGroup_profiniteInteger_equiv_of_finrank_H1_eq_zero_com
     [IsProper c] [SmoothOfRelativeDimension 1 c] (𝒱 : X.TwoAffineOpenCover)
     (hg : Module.finrank K (𝒱.structureSheafSections c).H1 = 0)
     (x y : closedPoints X) (hne : x ≠ y)
-    (U : X.Opens) (hU : (U : Set X) = {x.1, y.1}ᶜ)
+    (U : X.Opens) (hU : (U : Set X) = {x.val, y.val}ᶜ)
     {Ω : Type} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ U.toScheme) :
     ∃ (g : π₁ᵉᵗ(ξ))
       (e : π₁ᵉᵗ(ξ) ≃ₜ* Multiplicative
@@ -51,9 +55,9 @@ theorem exists_fundamentalGroup_profiniteInteger_equiv_of_finrank_H1_eq_zero_com
     X c 𝒱 hg x y hne U hU
   have connected : ConnectedSpace U.toScheme :=
     (Scheme.homeoOfIso i).connectedSpace_iff.mpr inferInstance
-  let E : FiniteEtale (Spec (.of (LaurentPolynomial K))) ≌ FiniteEtale U.toScheme :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ i.symm
-  have pullbackEquivalence : (pullback i.hom).IsEquivalence := E.isEquivalence_functor
+  have pullbackEquivalence : (pullback i.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let eπ : π₁ᵉᵗ(ξ) ≃ₜ* π₁ᵉᵗ(ξ ≫ i.hom) :=
     fundamentalGroupEquivOfPullbackEquivalence i.hom ξ
   obtain ⟨g, e, hgen, he⟩ :=

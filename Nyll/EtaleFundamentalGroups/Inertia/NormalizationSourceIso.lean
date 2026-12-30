@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationBaseChange
 public import Mathlib.AlgebraicGeometry.Normalization
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 
 /-!
 # Relative normalization under an isomorphism of source schemes
@@ -27,6 +28,22 @@ open AlgebraicGeometry CategoryTheory
 namespace EtaleFundamentalGroups.Inertia
 
 universe u
+
+/-- The canonical comparison of pullback squares intertwines lifts of the same endomorphism. -/
+theorem pullbackSquare_iso_intertwines
+    {C : Type*} [Category C] {A B X Y S : C}
+    {p₁ : A ⟶ X} {q₁ : A ⟶ Y} {p₂ : B ⟶ X} {q₂ : B ⟶ Y}
+    {f : X ⟶ S} {g : Y ⟶ S}
+    (H₁ : IsPullback p₁ q₁ f g) (H₂ : IsPullback p₂ q₂ f g)
+    (τ₁ : A ⟶ A) (τ₂ : B ⟶ B) (σ : X ⟶ X)
+    (hp₁ : τ₁ ≫ p₁ = p₁ ≫ σ) (hq₁ : τ₁ ≫ q₁ = q₁)
+    (hp₂ : τ₂ ≫ p₂ = p₂ ≫ σ) (hq₂ : τ₂ ≫ q₂ = q₂) :
+    τ₁ ≫ (H₁.isoIsPullback X Y H₂).hom =
+      (H₁.isoIsPullback X Y H₂).hom ≫ τ₂ := by
+  apply H₂.hom_ext
+  · simp only [Category.assoc, IsPullback.isoIsPullback_hom_fst, hp₁, hp₂,
+      IsPullback.isoIsPullback_hom_fst_assoc]
+  · simp only [Category.assoc, IsPullback.isoIsPullback_hom_snd, hq₁, hq₂]
 
 variable {A B S : Scheme.{u}}
 variable (f : A ⟶ S) (g : B ⟶ S)

@@ -48,17 +48,17 @@ theorem surjective_characters_of_powerClasses
   let e (i : ι) := separableNthRootsFieldMapEquiv (f i) n hmu
   let η (i : ι) : Gal(SeparableClosure (L i)/L i) →ₜ*
       DiscreteNthRootsSubgroup (SeparableClosure (L i)) (n : ℕ) :=
-    (ContinuousMonoidHom.toContinuousMonoidHom (e i)).comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom d.symm).comp
-        ((χlocal i).comp (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass (e i)).comp
+      ((ContinuousMonoidHom.ofClass d.symm).comp
+        ((χlocal i).comp (ContinuousMonoidHom.ofClass
           (separableClosureAutContinuousEquiv (L i)).symm)))
   let c (i : ι) := (separableKummerContinuousNthRootsCharacterEquiv (L i) n (hmuL i)).symm (η i)
   obtain ⟨u, hu⟩ := hclasses c
   let χ : Gal(AlgebraicClosure K/K) →ₜ* Multiplicative (ZMod (n : ℕ)) :=
-    (ContinuousMonoidHom.toContinuousMonoidHom d).comp
+    (ContinuousMonoidHom.ofClass d).comp
       ((separableKummerContinuousNthRootsCharacterEquiv K n hmu
         (u : Kˣ ⧸ (powMonoidHom (n : ℕ) : Kˣ →* Kˣ).range)).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom (separableClosureAutContinuousEquiv K)))
+          (ContinuousMonoidHom.ofClass (separableClosureAutContinuousEquiv K)))
   refine ⟨χ, funext (fun i => ?_)⟩
   apply ContinuousMonoidHom.ext
   intro σ
@@ -83,6 +83,6 @@ theorem surjective_characters_of_powerClasses
       ((separableClosureAutContinuousEquiv (L i)).symm_apply_apply σ)
   have hroots := (separableKummerCharacter_fieldMap_equiv (f i) n hmu (hmuL i) u σ).trans
     (hlocal.trans hinner)
-  exact (congrArg d ((e i).injective hroots)).trans (d.apply_symm_apply (χlocal i σ))
+  exact d.eq_symm_apply.mp ((e i).injective hroots)
 
 end ClassFieldTower.Martinet.Shafarevich

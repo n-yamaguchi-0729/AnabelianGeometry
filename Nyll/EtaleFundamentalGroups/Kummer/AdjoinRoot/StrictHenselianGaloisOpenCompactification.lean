@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,10 @@ public import Nyll.SchemeTheory.Normalization.NormalGenericExtension
 public import Nyll.SchemeTheory.Morphisms.SmoothDimensionCharts
 public import Nyll.SchemeTheory.Morphisms.SmoothnessCriteria
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperLocalNormalization
+public import Nyll.SchemeTheory.Morphisms.ProperNormalization
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.SteinFactorization.ProperFlatGeomReduced
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.SteinFactorization.ConnectedFibres
 
 /-! # Compactification of a finite étale open cover over a strictly Henselian base -/
 
@@ -42,7 +45,7 @@ private theorem smoothOfRelativeDimension_of_dense_open
       SmoothOfRelativeDimension d (V.ι ≫ f) := by
     obtain ⟨V, n, hy, hn⟩ := Smooth.exists_mem_and_smoothOfRelativeDimension_opensInclusion_comp f y
     let : SmoothOfRelativeDimension n (V.ι ≫ f) := hn
-    obtain ⟨_, hv, w, rfl⟩ := hi.inter_open_nonempty V V.2 ⟨y, hy⟩
+    obtain ⟨_, hv, w, rfl⟩ := hi.inter_open_nonempty V V.is_open' ⟨y, hy⟩
     let p := pullback.fst V.ι i
     let q := pullback.snd V.ι i
     let g := p ≫ V.ι ≫ f
@@ -92,7 +95,9 @@ theorem geometricallyConnected_of_strictHenselian_smoothProper
     exact isReduced_of_isReduced_stalk Z
   let d := f.fromNormalization
   let : IsFiniteEtale d :=
-    finite_etale_fromNormalization_of_proper_flat_geometricallyReduced_local f
+    IsFiniteEtale.of_stacks
+      (Stacks.SteinFactorization.isFinite_and_etale_fromNormalization_of_properFlat f
+        ⟨inferInstance, inferInstance, inferInstance⟩)
   let z := f.toNormalization (Classical.choice (inferInstance : Nonempty Y))
   obtain ⟨v, hOpen, hsec, _⟩ := exists_openSection_of_finiteEtale_strictHenselian d z
   let : IsOpenImmersion v := hOpen
@@ -106,13 +111,18 @@ theorem geometricallyConnected_of_strictHenselian_smoothProper
   let : IsIso v := (isIso_iff_isOpenImmersion_and_epi_base v).mpr ⟨hOpen, inferInstance⟩
   let : IsIso (v ≫ d) := hsec ▸ inferInstanceAs (IsIso (𝟙 (Spec B)))
   let : IsIso d := IsIso.of_isIso_comp_left (f := v) d
-  let hConn := geometricallyConnected_toNormalization_of_proper_flat_geometricallyReduced_local f
+  let hConn :=
+    Stacks.SteinFactorization.geometricallyConnected_toNormalization_of_isProper f
   rw [← f.toNormalization_fromNormalization]
   constructor
   intro K _ y Z a b hs
   apply hConn.geometrically_connectedSpace (y ≫ inv d) a b
   exact hs.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso d).symm
-    (by simp) (by simp) (by simp [d]) (by simp)
+    (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+    (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+    (by simp only [Scheme.Hom.toNormalization_fromNormalization, Iso.symm_hom, asIso_inv,
+        Iso.refl_hom, Category.id_comp, IsIso.comp_inv_eq, d])
+    (by simp only [Iso.symm_hom, asIso_inv, Iso.refl_hom, Category.id_comp])
 
 /-- The normalization of the original curve in the function field of an
 invertible-degree finite étale Galois cover of its marked open is a smooth
@@ -164,7 +174,8 @@ theorem exists_smoothProper_compactification_of_galois_openCover
   let k := FiniteEtale.connectedCoverGenericComposite W ≫ j
   have hsource : g = k :=
     FiniteEtale.genericExtensionMorphism_eq_connectedCoverGenericComposite_comp j W
-  let E := Scheme.Hom.normalizationSourceIso g k (Iso.refl _) (by simpa using hsource.symm)
+  let E := Scheme.Hom.normalizationSourceIso g k (Iso.refl _)
+    (by simpa only [Iso.refl_hom, Category.id_comp] using hsource.symm)
   let F := FiniteEtale.connectedCoverGenericNormalizationPullbackIso W j
   let i' := F.hom ≫ pullback.fst k.fromNormalization j
   have hF := FiniteEtale.connectedCoverGenericNormalizationPullbackIso_hom_snd W j
@@ -179,7 +190,10 @@ theorem exists_smoothProper_compactification_of_galois_openCover
   let i := i' ≫ E.inv
   have hp : IsPullback i W.hom n j :=
     hk.of_iso (Iso.refl _) E.symm (Iso.refl _) (Iso.refl _)
-      (by simp [i]) (by simp) (by simpa using hE'.symm) (by simp)
+      (by simp only [Iso.symm_hom, Iso.refl_hom, Category.id_comp, i])
+      (by simp only [Functor.const_obj_obj, Iso.refl_hom, Category.comp_id, Category.id_comp])
+      (by simpa only [Iso.symm_hom, Iso.refl_hom, Category.comp_id, n] using hE'.symm)
+      (by simp only [Functor.const_obj_obj, Iso.refl_hom, Category.comp_id, Category.id_comp])
   have hEt : Etale (pullback.fst j n) := by
     let E' := hp.flip.isoPullback
     let : Etale W.hom := W.prop.toEtale

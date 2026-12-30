@@ -36,7 +36,6 @@ noncomputable section
 namespace EtaleFundamentalGroups.Kummer
 
 open Polynomial
-open scoped TensorProduct
 
 universe uV
 
@@ -54,6 +53,7 @@ theorem uniformizerRootCompletionFractionField_isScalarTower
     let : Algebra K Kroot := FractionRing.liftAlgebra V Kroot
     let H := standardDVFCompletionCompleteDVF V K
     let Vhat := H.valuationSubring
+    let : Algebra V Vhat := standardDVFCompletionValuationSubringAlgebra V K
     let Khat := standardDVFCompletionField V K
     let : Algebra K Khat := standardDVFCompletionAlgebra V K
     let πhat : Vhat := standardDVRCompletionValuationSubringElement V K π
@@ -64,14 +64,13 @@ theorem uniformizerRootCompletionFractionField_isScalarTower
     let Fhat := FractionRing Rhat
     let : Algebra Khat Fhat := completeDVFRootFractionFieldAlgebra H πhat hπhat n hn
     let : Algebra K Fhat := ((algebraMap Khat Fhat).comp (algebraMap K Khat)).toAlgebra
-    let : Algebra W Rhat := standardDVRRootCompletionAlgebra V K n π
+    let : Algebra W Rhat := rootBaseChangeRootAlgebra V Vhat n π
     let : Module.FaithfullyFlat W Rhat := standardDVRRootCompletion_faithfullyFlat V K n π
     let : FaithfulSMul W Fhat := FaithfulSMul.trans W Rhat Fhat
     let : Algebra Kroot Fhat := FractionRing.liftAlgebra W Fhat
     IsScalarTower K Kroot Fhat := by
-  intro W hDomainW hFlatW K Kroot aKKroot H Vhat Khat aKKhat πhat hπhat
+  intro W hDomainW hFlatW K Kroot aKKroot H Vhat aVVhat Khat aKKhat πhat hπhat
     Rhat hDomainRhat Fhat aKhatFhat aKFhat aWRhat hFlatWRhat hFaithful aKrootFhat
-  let : Algebra V Vhat := standardDVFCompletionValuationSubringAlgebra V K
   let aVKhat : Algebra V Khat := standardDVFCompletionBaseAlgebra (V := V) (K := K)
   let : SMul K Khat := aKKhat.toSMul
   let : SMul V Khat := aVKhat.toSMul
@@ -112,17 +111,9 @@ theorem uniformizerRootCompletionFractionField_isScalarTower
           (IsScalarTower.algebraMap_apply W Kroot Fhat _).symm
         _ = algebraMap Rhat Fhat (algebraMap W Rhat (algebraMap V W v)) :=
           IsScalarTower.algebraMap_apply W Rhat Fhat _
-    let T := Vhat ⊗[V] W
-    let iLeft : Vhat →ₐ[V] T := Algebra.TensorProduct.includeLeft
-    let iRight : W →ₐ[V] T := Algebra.TensorProduct.includeRight
-    let eCompletion : T ≃ₐ[Vhat] Rhat := standardDVRRootCompletionAlgEquiv V K n π
     have hVRhat : algebraMap Vhat Rhat (algebraMap V Vhat v) =
-        algebraMap W Rhat (algebraMap V W v) := by
-      calc
-        _ = eCompletion (iLeft (algebraMap V Vhat v)) := (eCompletion.commutes _).symm
-        _ = eCompletion (iRight (algebraMap V W v)) :=
-          congrArg eCompletion ((iLeft.commutes v).trans (iRight.commutes v).symm)
-        _ = algebraMap W Rhat (algebraMap V W v) := rfl
+        algebraMap W Rhat (algebraMap V W v) :=
+      (rootBaseChangeRootAlgebra_base V Vhat n π v).symm
     exact hLeft.trans ((congrArg (algebraMap Rhat Fhat) hVRhat).trans hRight.symm)
   exact DFunLike.congr_fun hMaps x
 

@@ -9,6 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumPurityNormalization
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
+import StacksFrontier.AlgebraicGeometry.Curves.InseparableFactorizationChain
 
 /-!
 # Finiteness of canonical normalizations from dense open covers
@@ -29,49 +30,6 @@ open CategoryTheory.PreGaloisCategory
 namespace AlgebraicGeometry
 
 universe u
-
-private theorem eqToHom_stalk_eq_stalkCongr
-    (Z : Scheme.{u}) {z z' : Z} (h : z = z') :
-    eqToHom (congrArg (fun w ↦ Z.presheaf.stalk w) h) =
-      (Z.presheaf.stalkCongr (.of_eq h)).hom := by
-  subst z'
-  exact (Z.presheaf.stalkSpecializes_refl z).symm
-
-private theorem functionFieldMap_comp_of_denseRange
-    {T S R : Scheme.{u}} [IsIntegral T] [IsIntegral S] [IsIntegral R]
-    (f : S ⟶ T) (hf : DenseRange f)
-    (g : R ⟶ S) (hg : DenseRange g) :
-    let hgf : DenseRange (g ≫ f) := by
-      change DenseRange (f.base ∘ g.base)
-      exact hf.comp hg f.continuous
-    (g.functionFieldMap hg).comp (f.functionFieldMap hf) =
-      (g ≫ f).functionFieldMap hgf := by
-  intro hgf
-  let hfgeneric : f (genericPoint S) = genericPoint T :=
-    f.map_genericPoint_of_denseRange hf
-  let hggeneric : g (genericPoint R) = genericPoint S :=
-    g.map_genericPoint_of_denseRange hg
-  let hgfgeneric : (g ≫ f) (genericPoint R) = genericPoint T :=
-    (g ≫ f).map_genericPoint_of_denseRange hgf
-  unfold Scheme.Hom.functionFieldMap
-  rw [eqToHom_stalk_eq_stalkCongr T hfgeneric.symm,
-    eqToHom_stalk_eq_stalkCongr S hggeneric.symm,
-    eqToHom_stalk_eq_stalkCongr T hgfgeneric.symm]
-  rw [← CommRingCat.hom_comp]
-  rw [Category.assoc]
-  rw [Scheme.Hom.stalkMap_congr_point_assoc f
-      (genericPoint S) (g (genericPoint R)) hggeneric.symm]
-  simp only [TopCat.Presheaf.stalkCongr_hom]
-  have hstalk := TopCat.Presheaf.stalkSpecializes_comp_assoc T.presheaf
-    (specializes_of_eq (congrArg (fun z : S => f z) hggeneric))
-    (specializes_of_eq hfgeneric)
-    (f.stalkMap (g (genericPoint R)) ≫ g.stalkMap (genericPoint R))
-  exact congrArg CommRingCat.Hom.hom
-    (hstalk.trans (congrArg
-      (fun k : T.presheaf.stalk (f (g (genericPoint R))) ⟶
-          R.presheaf.stalk (genericPoint R) =>
-        T.presheaf.stalkSpecializes (specializes_of_eq hgfgeneric) ≫ k)
-      (Scheme.Hom.stalkMap_comp g f (genericPoint R)).symm))
 
 namespace IsNormalIntegral
 
@@ -117,12 +75,15 @@ theorem genericExtensionMorphism_eq_connectedCoverGenericComposite_comp
     let L := W.left.functionField
     let : Algebra U.functionField L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
+    let : IsDominant j := ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
     let e : X.functionField ≃+* U.functionField :=
-      j.functionFieldRingEquivOfIsOpenImmersion
+      RingEquiv.ofBijective (AlgebraicGeometry.functionFieldMap j) (by
+        unfold AlgebraicGeometry.functionFieldMap
+        exact ConcreteCategory.bijective_of_isIso _)
     let : Algebra X.functionField L :=
       ((algebraMap U.functionField L).comp e.toRingHom).toAlgebra
     X.genericExtensionMorphism L = connectedCoverGenericComposite W ≫ j := by
-  intro sharedOwner1 L sharedOwner2 e sharedOwner3
+  intro sharedOwner1 L sharedOwner2 dom e sharedOwner3
   let hj : DenseRange j :=
     j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j
   let wHom : W.left ⟶ U := W.hom
@@ -132,15 +93,13 @@ theorem genericExtensionMorphism_eq_connectedCoverGenericComposite_comp
   let hq : DenseRange q := by
     change DenseRange (j.base ∘ wHom.base)
     exact hj.comp hw j.continuous
-  have hfieldMap :
-      algebraMap X.functionField L = q.functionFieldMap hq := by
-    have hcomp := functionFieldMap_comp_of_denseRange j hj wHom hw
-    change
-      (wHom.functionFieldMap hw).comp (j.functionFieldMap hj) =
-        q.functionFieldMap hq
-    exact hcomp.trans (by rfl)
+  have : IsDominant wHom := ⟨hw⟩
+  have : IsDominant q := ⟨hq⟩
+  have hfieldMap : algebraMap X.functionField L = AlgebraicGeometry.functionFieldMap q :=
+    (AlgebraicGeometry.functionFieldMap_comp wHom j).symm
   have hnatural := genericExtensionMorphism_functionFieldMap q hq
-  rw [← hfieldMap] at hnatural
+  dsimp only at hnatural
+  erw [← hfieldMap] at hnatural
   have hXself :
       CommRingCat.ofHom
           (algebraMap X.functionField X.functionField) = 𝟙 _ := rfl
@@ -157,14 +116,18 @@ private theorem connectedCoverGenericNormalization_isFinite_core
     [IsIntegral U] [IsNormalIntegral U] [IsLocallyNoetherian U]
     (j : U ⟶ X) [IsOpenImmersion j] [QuasiCompact j] [QuasiSeparated j]
     (W : FiniteEtale U) [IsConnected W] :
+    letI : IsIntegral W.left :=
+      EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
     IsFinite (connectedCoverGenericComposite W ≫ j).fromNormalization := by
-  let : IsIntegral W.left :=
-    EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
+  let : IsIntegral W.left := EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
   let L := W.left.functionField
   let : Algebra U.functionField L :=
     EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
+  have : IsDominant j := ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j⟩
   let e : X.functionField ≃+* U.functionField :=
-    j.functionFieldRingEquivOfIsOpenImmersion
+    RingEquiv.ofBijective (AlgebraicGeometry.functionFieldMap j) (by
+        unfold AlgebraicGeometry.functionFieldMap
+        exact ConcreteCategory.bijective_of_isIso _)
   let : Algebra X.functionField L :=
     ((algebraMap U.functionField L).comp e.toRingHom).toAlgebra
   have hcompat :

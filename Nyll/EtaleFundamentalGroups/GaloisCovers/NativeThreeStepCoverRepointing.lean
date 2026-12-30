@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -128,7 +128,7 @@ private theorem exists_threeStep_cover_repointing_at_geometric_point
         (∀ g : ArithmeticThreeStepQuotient πn.toMonoidHom.ker,
           arithmeticThreeStepProjection (P := π₁ᵉᵗ(xi)) (Γ := Gal(κ/k)) π₀ (β g) =
             arithmeticThreeStepProjection (P := π₁ᵉᵗ(x ≫ A.hom)) (Γ := Gal(κ/k)) πn g) ∧
-        let Hn := preimageOpenSubgroup (ContinuousMonoidHom.toContinuousMonoidHom β) H
+        let Hn := preimageOpenSubgroup (ContinuousMonoidHom.ofClass β) H
         Hn.toSubgroup.Normal ∧
         arithmeticFirstKernel (arithmeticThreeStepProjection
           (P := π₁ᵉᵗ(x ≫ A.hom)) (Γ := Gal(κ/k)) πn).toMonoidHom.ker ≤
@@ -150,7 +150,7 @@ private theorem exists_threeStep_cover_repointing_at_geometric_point
   have hβ (g : ArithmeticThreeStepQuotient πn.toMonoidHom.ker) :
       arithmeticThreeStepProjection π₀ (β g) =
       arithmeticThreeStepProjection πn g := arithmeticThreeStepCongr_over_base πn π₀ b hb g
-  let Hn := preimageOpenSubgroup (ContinuousMonoidHom.toContinuousMonoidHom β) H
+  let Hn := preimageOpenSubgroup (ContinuousMonoidHom.ofClass β) H
   have hfirstn : arithmeticFirstKernel (arithmeticThreeStepProjection πn).toMonoidHom.ker ≤
       Hn.toSubgroup := by
     have hβsymm (g : ArithmeticThreeStepQuotient π₀.toMonoidHom.ker) :
@@ -202,7 +202,7 @@ theorem exists_native_threeStep_cover_repointing
         (∀ g : ArithmeticThreeStepQuotient πn.toMonoidHom.ker,
           arithmeticThreeStepProjection (P := π₁ᵉᵗ(xi)) (Γ := Gal(κ/k)) π₀ (β g) =
             arithmeticThreeStepProjection (P := π₁ᵉᵗ(x ≫ A.hom)) (Γ := Gal(κ/k)) πn g) ∧
-        let Hn := preimageOpenSubgroup (ContinuousMonoidHom.toContinuousMonoidHom β) H
+        let Hn := preimageOpenSubgroup (ContinuousMonoidHom.ofClass β) H
         Hn.toSubgroup.Normal ∧
         arithmeticFirstKernel (arithmeticThreeStepProjection
           (P := π₁ᵉᵗ(x ≫ A.hom)) (Γ := Gal(κ/k)) πn).toMonoidHom.ker ≤

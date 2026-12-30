@@ -135,13 +135,11 @@ theorem abelianFiniteArtin_finiteNorm_restrictNormal (c : IdeleClassGroup k F) :
     obtain ⟨u, hu⟩ := Place.exists_restrict_eq (M := M) w
     subst w
     have hrestriction : (u.restrict L).restrict K = (u.restrict F).restrict K :=
-      (restrict_restrict (F := K) (E := L) u).trans
-        (restrict_restrict (F := K) (E := F) u).symm
+      (Place.restrict_restrict_eq_restrict (F := K) (E := L) u).trans
+        (Place.restrict_restrict_eq_restrict (F := K) (E := F) u).symm
     have huUnramified : u.ramificationIndex F = 1 :=
       RayClass.ramificationIndex_eq_one_of_not_mem_support mF le_rfl u hwF
-    have hzOutside : (u.restrict L).restrict K ∉ mK.support := by
-      rw [hrestriction]
-      exact hwK
+    have hzOutside : (u.restrict L).restrict K ∉ mK.support := hrestriction.symm ▸ hwK
     have hzUnramified : (u.restrict L).ramificationIndex K = 1 :=
       RayClass.ramificationIndex_eq_one_of_not_mem_support
         mK le_rfl (u.restrict L) hzOutside
@@ -152,22 +150,12 @@ theorem abelianFiniteArtin_finiteNorm_restrictNormal (c : IdeleClassGroup k F) :
       (IdeleGroup.localNorm (K := K) (u.restrict F) x)
     have hrestrict := unramifiedDecompositionFrobenius_restrictNormal
       (K := K) (F := F) (L := L) u huUnramified hzUnramified
-    change r (abelianFiniteArtin k F M
-        (IdeleClassGroup.mk (k := k) (K := F)
-          (IdeleGroup.placeIdele (u.restrict F) x))) =
-      abelianFiniteArtin k K L
-        (IdeleClassGroup.finiteNorm (k := k) (K := K) (L := F)
-          (IdeleClassGroup.mk (k := k) (K := F)
-            (IdeleGroup.placeIdele (u.restrict F) x)))
-    rw [finiteClassNorm_placeIdele, htop, hbottom, map_zpow]
-    change
-      (AlgEquiv.restrictNormalHom L
-        ((unramifiedDecompositionFrobenius (K := F) u huUnramified).val.restrictScalars K)) ^
-          (IdeleGroup.localOrder (u.restrict F) x).toAdd =
-        (unramifiedDecompositionFrobenius (K := K) (u.restrict L) hzUnramified).val ^
-          (IdeleGroup.localOrder ((u.restrict F).restrict K)
-            (IdeleGroup.localNorm (K := K) (u.restrict F) x)).toAdd
-    rw [hrestrict, IdeleGroup.localOrder_localNorm_of_finite, ← zpow_natCast, ← zpow_mul]
+    have hnorm := finiteClassNorm_placeIdele (K := K) (u.restrict F) x
+    refine ((congrArg r htop).trans (map_zpow r _ _)).trans ?_
+    refine Eq.trans ?_ ((congrArg (abelianFiniteArtin k K L) hnorm).trans hbottom).symm
+    refine (congrArg (fun z : Gal(L/K) => z ^ (IdeleGroup.localOrder (u.restrict F) x).toAdd)
+      hrestrict).trans ?_
+    rw [IdeleGroup.localOrder_localNorm_of_finite, ← zpow_natCast, ← zpow_mul]
   exact DFunLike.congr_fun hfg c
 
 end FunctionField

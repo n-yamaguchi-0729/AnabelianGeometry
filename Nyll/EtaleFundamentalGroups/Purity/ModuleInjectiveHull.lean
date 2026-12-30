@@ -6,7 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Purity.InjectiveModuleEnvelope
+public import Nyll.EtaleFundamentalGroups.Purity.EssentialModuleExtension
+public import Mathlib.Algebra.Module.Injective
+public import Mathlib.Algebra.Module.Submodule.LinearMap
+public import StacksFrontier.Algebra.Module.InjectiveHull.Basic.Existence
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 public import Mathlib.Algebra.Category.ModuleCat.Injective
 public import Mathlib.Algebra.Module.Submodule.Range
@@ -14,11 +17,9 @@ public import Mathlib.Algebra.Module.Submodule.Range
 /-!
 # Existence of injective hulls for modules
 
-Start with Mathlib's injective presentation of a module and replace the
-ambient injective module by an injective essential extension of the image.
-The resulting embedding has essential image and the same universe as the
-original module.  The proof constructs the hull from the preceding maximal
-essential-extension argument; no hull existence is assumed.
+Use the Stacks hull in the module category. Essentiality of its range
+gives a nonzero scalar multiple in every nonzero cyclic submodule,
+which yields the disjointness criterion used for torsion modules.
 -/
 
 @[expose] public section
@@ -33,37 +34,50 @@ universe u
 
 variable {R : Type u} [Ring R]
 
+/-- Translate essentiality of a categorical hull into the intersection
+condition for the range of the corresponding linear map. -/
+theorem essential_range_of_hull {M E : ModuleCat.{u} R} (i : M ⟶ E)
+    [Mono i] (hull : Module.IsInjectiveHull i) :
+    IsEssentialSubmodule (LinearMap.range i.hom) := by
+  have ess := (Module.isEssentialMono_subtype_iff (N := E) (LinearMap.range i.hom)).mp
+    ((Module.isEssentialMono_iff_range i).mp hull.2)
+  intro L disjoint
+  apply bot_unique
+  intro x hx
+  change x = 0
+  by_contra nonzero
+  obtain ⟨r, hr, hne⟩ := ess x nonzero
+  exact hne (Submodule.disjoint_def.mp disjoint (r • x) hr (L.smul_mem r hx))
+
+/-- A linear embedding into an injective module with essential range
+presents a hull in the sense of Stacks. -/
+theorem hull_of_essential_range {M E : Type u} [AddCommGroup M] [Module R M]
+    [AddCommGroup E] [Module R E] [Module.Injective R E] (i : M →ₗ[R] E)
+    [Mono (ModuleCat.ofHom i)] (h : IsEssentialSubmodule (LinearMap.range i)) :
+    Module.IsInjectiveHull (ModuleCat.ofHom i) := by
+  refine ⟨(Module.injective_iff_injective_object R E).mp inferInstance, ?_⟩
+  apply (Module.isEssentialMono_iff_range (ModuleCat.ofHom i)).mpr
+  apply (Module.isEssentialMono_subtype_iff (N := ModuleCat.of R E) (LinearMap.range i)).mpr
+  intro x hx
+  by_contra missing
+  have zero : Submodule.span R {x} = ⊥ := by
+    apply h
+    refine Submodule.disjoint_def.mpr fun y hy mem => ?_
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp mem
+    by_contra ne
+    exact missing ⟨a, hy, ne⟩
+  exact hx (show x ∈ (⊥ : Submodule R E) from zero ▸ Submodule.mem_span_singleton_self x)
+
 /-- Every module admits an embedding with essential image into an
 injective module in the same universe. -/
 theorem exists_module_injective_hull (M : ModuleCat.{u} R) :
     ∃ (E : ModuleCat.{u} R) (i : M →ₗ[R] E),
       Function.Injective i ∧ IsEssentialSubmodule (LinearMap.range i) ∧
         Module.Injective R E := by
-  let A : ModuleCat.{u} R := Injective.under M
-  let j : M →ₗ[R] A := (Injective.ι M).hom
-  have hj : Function.Injective j :=
-    (ModuleCat.mono_iff_injective (Injective.ι M)).mp inferInstance
-  let : Module.Injective R A :=
-    (Module.injective_iff_injective_object R A).mpr
-      (inferInstance : CategoryTheory.Injective A)
-  let N : Submodule R A := LinearMap.range j
-  obtain ⟨E, hNE, hNess, hEinj⟩ := exists_injective_essential_extension N
-  let i : M →ₗ[R] E := j.codRestrict E (fun m => hNE (LinearMap.mem_range_self j m))
-  have hi : Function.Injective i := by
-    intro a b hab
-    apply hj
-    exact congrArg Subtype.val hab
-  have hrange : LinearMap.range i = N.comap E.subtype := by
-    ext e
-    constructor
-    · rintro ⟨m, rfl⟩
-      exact LinearMap.mem_range_self j m
-    · intro he
-      obtain ⟨m, hm⟩ := he
-      exact ⟨m, Subtype.ext hm⟩
-  refine ⟨ModuleCat.of R E, i, hi, ?_, hEinj⟩
-  rw [hrange]
-  exact hNess
+  obtain ⟨E, i, mono, hull⟩ := Module.exists_isInjectiveHull.{u, u} R M
+  have : Mono i := mono
+  exact ⟨E, i.hom, (ModuleCat.mono_iff_injective i).mp mono,
+    essential_range_of_hull i hull, (Module.injective_iff_injective_object R E).mpr hull.1⟩
 
 end EtaleFundamentalGroups.Purity
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,12 +17,13 @@ noncomputable section
 open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace
 open scoped RatFunc
 namespace AlgebraicGeometry.ProjSpace
-attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ]
 
 /-- The field comparison used by the literal arithmetic/geometric models. -/
 theorem projectiveLineRatFuncModel_coefficientMap :
-    ((map k κ 1).functionFieldMap (projectiveLineMap_denseRange k κ)).comp
+    ((map k κ 1).denseFieldMap (projectiveLineMap_denseRange k κ)).comp
         (projectiveLineRatFuncModel k).ffEquiv.toRingHom =
       (projectiveLineRatFuncModel κ).ffEquiv.toRingHom.comp
         (algebraMap (RatFunc k) (RatFunc κ)) := by
@@ -32,7 +33,7 @@ theorem projectiveLineRatFuncModel_coefficientMap :
 /-- Supplies the concrete hchart for the canonical literal Proj models;
 it is proved from the x0/x1 chart, rather than requested as input. -/
 theorem projectiveLineRatFuncModel_baseChange_hchart (z : RatFunc k) :
-    Scheme.Hom.functionFieldMap
+    Scheme.Hom.denseFieldMap
       ((isPullback_map k κ 1).isoPullback.hom ≫
         CategoryTheory.Limits.pullback.fst (π k 1)
           (Spec.map (CommRingCat.ofHom (algebraMap k κ))))

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -214,7 +214,7 @@ theorem originalNormalization_pGroup_tame_unramified
       Q.ramificationIdx A = 1 ∧ Algebra.IsUnramifiedAt A Q := by
   intro hlying htame
   let B := (normalizationCommAlgCat A L).carrier
-  have hDedekind : IsDedekindDomain B := nativeFieldNormalization_isDedekindDomain A K L
+  have hDedekind : IsDedekindDomain B := integralClosure.isDedekindDomain A K L
   have hFinite : Module.Finite A B :=
     nativeNormalization_finite A K (CommAlgCat.of A L) (Field.toIsField L)
   have hTorsionFree : Module.IsTorsionFree A B := nativeFieldNormalization_isTorsionFree A K L

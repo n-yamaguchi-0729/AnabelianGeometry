@@ -36,8 +36,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) [GeometricallyIntegral M.toBase]
@@ -120,7 +118,7 @@ theorem functionFieldModulus_modulusPlace_eq_zero
     M.functionFieldModulus D (M.modulusPlace D x) = 0 := by
   apply (M.cartierModulus_eq_zero_iff (modulusCurveIdeal D)
     (modulusCurveIdeal_isInvertible D) (M.modulusPlace D x)).mpr
-  change (M.placeEquiv.symm (M.placeEquiv (M.modulusClosedPoint D x))).1 ∉ _
+  change (M.placeEquiv.symm (M.placeEquiv (M.modulusClosedPoint D x))).val ∉ _
   rw [M.placeEquiv.symm_apply_apply]
   exact (x.left (IsLocalRing.closedPoint K)).property
 
@@ -164,17 +162,17 @@ private theorem pointBundle_class_comparison
     M.placeEquiv.symm_apply_apply _
   have hrange : Set.range p.base = {p.base (IsLocalRing.closedPoint K)} :=
     Set.range_eq_singleton (fun a => congrArg p.base (Subsingleton.elim a _))
-  have hker : p.ker = Modulus.closedPointIdeal (M.modulusClosedPoint D x).1
-      (M.modulusClosedPoint D x).2 := by
+  have hker : p.ker = Modulus.closedPointIdeal (M.modulusClosedPoint D x).val
+      (M.modulusClosedPoint D x).property := by
     rw [← Scheme.IdealSheafData.map_bot, ← Scheme.nilradical_eq_bot (X := Spec (.of K)),
       ← Scheme.IdealSheafData.vanishingIdeal_top, Scheme.IdealSheafData.map_vanishingIdeal]
     congr 1
     apply TopologicalSpace.Closeds.ext
     change closure (p.base '' (⊤ : TopologicalSpace.Closeds (Spec (.of K)))) = _
     rw [TopologicalSpace.Closeds.coe_top, Set.image_univ, hrange]
-    exact (M.modulusClosedPoint D x).2.closure_eq
-  have hq : Modulus.closedPointIdeal (M.placeEquiv.symm (M.modulusPlace D x)).1
-      (M.placeEquiv.symm (M.modulusPlace D x)).2 = p.ker := by
+    exact (M.modulusClosedPoint D x).property.closure_eq
+  have hq : Modulus.closedPointIdeal (M.placeEquiv.symm (M.modulusPlace D x)).val
+      (M.placeEquiv.symm (M.modulusPlace D x)).property = p.ker := by
     rw [hc, hker]
   have ha : ∀ y : (modulusCurveIdeal D).subscheme,
       (modulusCurveIdeal D).subschemeι.base y ∉ p.ker.support := by
@@ -188,7 +186,7 @@ private theorem pointBundle_class_comparison
 private theorem abelZeroClass_val_ground
     (ε x : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
       Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)) :
-    (modulusAbelZeroClass M.toBase (modulusCurveMap D) ε x).1 =
+    (modulusAbelZeroClass M.toBase (modulusCurveMap D) ε x).val =
       classOf (modulusAbelBundleAt M.toBase (modulusCurveMap D) ⟨x.left, Over.w x⟩) /
         classOf (modulusAbelBundleAt M.toBase (modulusCurveMap D) ⟨ε.left, Over.w ε⟩) := by
   dsimp only [modulusAbelZeroClass]
@@ -216,14 +214,14 @@ private theorem zeroClass_abel_comparison (𝒱 : M.C.TwoAffineOpenCover)
     (M.modulusPlace_deg_eq_one D ε) (M.modulusPlace D x)
   apply Subtype.ext
   change closedModulusIdentityClassesEquiv M.toBase (modulusCurveMap D)
-    (Additive.toMul (M.rigidifiedZeroClassEquiv I hI 𝒱 E).1) = _
+    (Additive.toMul (M.rigidifiedZeroClassEquiv I hI 𝒱 E).val) = _
   rw [abelZeroClass_val_ground M D ε x]
   have he := M.rigidifiedZeroClassEquiv_classAbel_of_degree_one I hI 𝒱
     (M.modulusPlace D ε) (M.modulusPlace D x)
     (M.functionFieldModulus_modulusPlace_eq_zero D ε)
     (M.functionFieldModulus_modulusPlace_eq_zero D x)
     (M.modulusPlace_deg_eq_one D ε) (M.modulusPlace_deg_eq_one D x)
-  change (M.rigidifiedZeroClassEquiv I hI 𝒱 E).1 = _ at he
+  change (M.rigidifiedZeroClassEquiv I hI 𝒱 E).val = _ at he
   rw [he]
   change closedModulusIdentityClassesEquiv M.toBase (modulusCurveMap D)
     (classOf (M.rigidifiedPointBundle I hI (M.modulusPlace D x)

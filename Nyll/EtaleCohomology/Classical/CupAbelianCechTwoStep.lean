@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -61,14 +61,6 @@ def abelianCechSecondRelationMap :
         kernel (abelianCechFirstRelationMap J hT f) :=
   kernel.lift _ _ (abelianCechFirstRelationMap_triangle_zero J hT f)
 
-/-- The second relation map keeps the original triangle differential. -/
-theorem abelianCechSecondRelationMap_comp :
-    abelianCechSecondRelationMap J hT f ≫
-        kernel.ι (abelianCechFirstRelationMap J hT f) =
-      (presheafToSheaf J AddCommGrpCat.{v}).map
-        (freeCechTriangleBoundaryNat (yoneda.map f)) :=
-  kernel.lift_ι _ _ _
-
 /-- Actual original triangles generate the second covering kernel. -/
 theorem abelianCechSecondRelationMap_epi : Epi (abelianCechSecondRelationMap J hT f) := by
   let S := ShortComplex.mk
@@ -86,7 +78,7 @@ theorem abelianCechSecondRelationMap_epi : Epi (abelianCechSecondRelationMap J h
         change 𝟙 _ ≫ S.f = S.f ≫ 𝟙 _
         rw [Category.id_comp, Category.comp_id]
       comm₂₃ := (Category.id_comp S'.g).trans
-        (abelianCechFirstRelationMap_comp J hT f).symm }
+        (kernel.lift_ι _ _ (abelianCechUnitAugmentationComplex J hT f).zero).symm }
   have : Epi φ.τ₁ := inferInstanceAs (Epi (𝟙 S.X₁))
   have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 S.X₂))
   have : Mono φ.τ₃ := inferInstanceAs (Mono

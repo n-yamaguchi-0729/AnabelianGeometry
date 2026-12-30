@@ -75,15 +75,10 @@ theorem index_primePowerJetClassSubgroup (p : ℕ) (m : RayClass.Modulus k K)
   have hdiag : f.ker.map g =
       MonoidHom.range (G := SUnits.units k K S) (N := SUnits.localPrimePowerJetProduct p m S)
         (SUnits.localPrimePowerJetMap p m S) := by
-    ext c
-    constructor
-    · rintro ⟨a, ha, rfl⟩
-      obtain ⟨b, hb⟩ := (range_sUnitDiagonal S).ge ha
-      refine ⟨b, ?_⟩
-      rw [← hb]
-      rfl
-    · rintro ⟨b, rfl⟩
-      exact ⟨sUnitDiagonal S b, (range_sUnitDiagonal S).le ⟨b, rfl⟩, rfl⟩
+    have hc : g.comp (sUnitDiagonal S) = SUnits.localPrimePowerJetMap p m S :=
+      MonoidHom.ext fun _ => rfl
+    unfold f
+    rw [← range_sUnitDiagonal S, MonoidHom.map_range, hc]
   have hleft : (primePowerJetClassSubgroup p m S).index = (g.ker ⊔ f.ker).index := by
     change (g.ker.map f).index = _
     rw [Subgroup.index_map, f.range_eq_top_of_surjective hS, Subgroup.index_top, mul_one]

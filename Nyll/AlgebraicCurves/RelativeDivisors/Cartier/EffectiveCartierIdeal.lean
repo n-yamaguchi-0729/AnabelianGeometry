@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
+public import Nyll.SchemeTheory.Sheaves.IdealHom
+public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.UniversalData
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -26,6 +27,16 @@ universe u
 open AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- A principal equation on the basic chart cut out by `f`. -/
+def HasRegularEquation {X : Scheme.{u}} (I : X.IdealSheafData)
+    {U : X.affineOpens} (f : Γ(X, U)) : Prop :=
+  let V := X.affineBasicOpen f
+  ∃ a : Γ(X, V), a ∈ nonZeroDivisors Γ(X, V) ∧ I.ideal V = Ideal.span {a}
+
+/-- Every point lies in a chart with a regular local equation. -/
+def IsInvertible {X : Scheme.{u}} (I : X.IdealSheafData) : Prop :=
+  ∀ x : X, ∃ (U : X.affineOpens) (f : Γ(X, U)), x ∈ X.basicOpen f ∧ I.HasRegularEquation (U := U) f
 
 /-- Reuse the literal local equations in the original invertibility
 condition as the equations of an effective Cartier divisor. -/

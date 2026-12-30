@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -96,6 +96,29 @@ theorem natCard_completedClosedBoundary_of_splitSections
       exact (congrArg (fun f : pullback c s ⟶ pullback c s => f (a t w)) e.inv_hom_id).symm
   exact natCard_openBoundaryPlaces_of_splitSections M j n hN hNInj hComplement
 
+/-- Hyperbolicity implies the center condition for the closed mixed
+geometric group, including for the empty marked divisor. -/
+theorem completedClosedMixedCenter_of_hyperbolic
+    {κ F : Type} [Field κ] [IsAlgClosed κ] [Field F] [Algebra κ F]
+    (M : CurveModel κ F) {Z : Scheme} [IsIntegral Z] [IsNormalIntegral Z]
+    [IsLocallyNoetherian Z] (j : Z ⟶ M.C)
+    [IsOpenImmersion j] [QuasiCompact j] [QuasiSeparated j]
+    (p : ℕ) [Fact p.Prime] [CharP κ p] (sigma : Set ℕ) (hp : p ∉ sigma)
+    (hPrime : ∃ ℓ ∈ sigma, ℓ.Prime)
+    (hType : 2 < 2 * genusFF κ F + Nat.card (M.openBoundaryPlaces j))
+    {Λ : Type} [Field Λ] [IsSepClosed Λ] (y : Spec (.of Λ) ⟶ Z) :
+    Subgroup.center (MixedAbelianProSigma.Quotient (G := π₁ᵗ(M.toBase, j, y)) sigma) = ⊥ := by
+  let : CompactSpace M.C := QuasiCompact.compactSpace_of_compactSpace M.toBase
+  let : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace j
+  have hC := Nat.card_eq_card_finite_toFinset (M.openBoundaryPlaces_finite j)
+  have hHyper : 0 < 2 * (genusFF κ F : ℤ) + (M.openBoundaryPlaces_finite j).toFinset.card - 2 := by
+    rw [← hC]
+    omega
+  obtain ⟨ℓ, hm, hℓ⟩ := hPrime
+  have hne : ℓ ≠ p := fun h => hp (h ▸ hm)
+  exact (AnabelianGeometry.tame_curve_mixedSigma_torsionFree_centerFree_charP M j p hHyper sigma
+    ⟨ℓ, hℓ, hm, hne⟩ y).2
+
 /-- Three original marks imply the center condition for the closed mixed
 geometric group in the joint arithmetic comparison. -/
 theorem completedClosedMixedCenter_of_boundaryCard
@@ -107,16 +130,6 @@ theorem completedClosedMixedCenter_of_boundaryCard
     (hPrime : ∃ ℓ ∈ sigma, ℓ.Prime) (hThree : 3 ≤ Nat.card (M.openBoundaryPlaces j))
     {Λ : Type} [Field Λ] [IsSepClosed Λ] (y : Spec (.of Λ) ⟶ Z) :
     Subgroup.center (MixedAbelianProSigma.Quotient (G := π₁ᵗ(M.toBase, j, y)) sigma) = ⊥ := by
-  let : IsProper M.toBase := M.isProper
-  let : CompactSpace M.C := QuasiCompact.compactSpace_of_compactSpace M.toBase
-  let : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace j
-  have hC := Nat.card_eq_card_finite_toFinset (M.openBoundaryPlaces_finite j)
-  have hHyper : 0 < 2 * (genusFF κ F : ℤ) + (M.openBoundaryPlaces_finite j).toFinset.card - 2 := by
-    rw [← hC]
-    omega
-  obtain ⟨ℓ, hm, hℓ⟩ := hPrime
-  have hne : ℓ ≠ p := fun h => hp (h ▸ hm)
-  exact (AnabelianGeometry.tame_curve_mixedSigma_torsionFree_centerFree_charP M j p hHyper sigma
-    ⟨ℓ, hℓ, hm, hne⟩ y).2
+  exact completedClosedMixedCenter_of_hyperbolic M j p sigma hp hPrime (by omega) y
 
 end AnabelianGeometry.WeightFiltration

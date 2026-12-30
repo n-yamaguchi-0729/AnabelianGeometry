@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -18,12 +18,6 @@ open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry Algebraic
 open ProCGroups ProCGroups.ProC ProCGroups.Abelian
 
 namespace EtaleFundamentalGroups
-
-local instance compactPointedCoverFirstKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (π : P →ₜ* Γ) :
-    CompactSpace π.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker π).isClosedEmbedding_subtypeVal.compactSpace
 
 universe u v
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -95,7 +95,7 @@ theorem derivation_eq_zero_of_marked_uniformizer_orders
     Divisor.principalHom (K := K) (Additive.ofMul a) - canonicalDivisorOf hω - E
   have hEffective (v : Place K F) : 0 ≤ B v := by
     let t := v.orderUniformizer
-    have ht : v.ord t = 1 := v.ord_orderUniformizer v.exists_ord_eq_one
+    have ht : v.ord t = 1 := v.ord_uniformizer
     let b := Place.diffCoeff t (D K F f)
     have hValue : δ f = b * δ t := v.derivation_apply_eq_diffCoeff_D_mul x ht δ f
     have hProd : b * δ t ≠ 0 := hValue ▸ hf
@@ -105,7 +105,7 @@ theorem derivation_eq_zero_of_marked_uniformizer_orders
       (v.ordDiff_eq_ordDifferential_of_perfectField (D K F f)).symm.trans
         (v.ordDiff_def (D K F f))
     change 0 ≤ (Divisor.principalHom (K := K) (Additive.ofMul a) - canonicalDivisorOf hω - E) v
-    simp only [Finsupp.sub_apply, Divisor.principalHom_apply, canonicalDivisorOf_apply]
+    simp only [sub_apply, Divisor.principalHom_apply, canonicalDivisorOf_apply]
     change 0 ≤ v.ord (δ f) - v.ordDifferential (D K F f) - E v
     rw [hValue, v.ord_mul hb hδt, hDiff]
     have h := hOrder v hδt

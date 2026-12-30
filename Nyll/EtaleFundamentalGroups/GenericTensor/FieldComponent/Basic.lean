@@ -34,6 +34,23 @@ namespace EtaleFundamentalGroups
 
 universe u v w
 
+/-- Surjectivity of the specified tensor-product map realizes the target
+as the compositum of the two specified embedded fields. -/
+theorem fieldRange_sup_eq_top_of_productMap_surjective
+    {K L M E : Type*} [Field K] [Field L] [Field M] [Field E]
+    [Algebra K L] [Algebra K M] [Algebra K E]
+    (l : L →ₐ[K] E) (m : M →ₐ[K] E)
+    (h : Function.Surjective (Algebra.TensorProduct.productMap l m)) :
+    l.fieldRange ⊔ m.fieldRange = ⊤ := by
+  let C := l.fieldRange ⊔ m.fieldRange
+  have hle : (Algebra.TensorProduct.productMap l m).range ≤ C.toSubalgebra := by
+    rw [Algebra.TensorProduct.productMap_range]
+    exact sup_le (show l.fieldRange ≤ C from le_sup_left)
+      (show m.fieldRange ≤ C from le_sup_right)
+  apply top_unique
+  intro x _
+  exact hle (show x ∈ (Algebra.TensorProduct.productMap l m).range from h x)
+
 variable {K : Type u} {K' : Type v} {L : Type w}
 variable [Field K] [Field K'] [Field L]
 variable [Algebra K K'] [Algebra K L]
@@ -143,16 +160,8 @@ theorem genericTensorFieldComponent_productMap_eq_quotient
         (genericTensorFieldComponentRight m) =
       Ideal.Quotient.mkₐ K m := by
   apply Algebra.TensorProduct.ext
-  · ext x
-    simp [genericTensorFieldComponentLeft]
-  · ext x
-    simp only [AlgHom.coe_comp, AlgHom.coe_restrictScalars', Function.comp_apply,
-      Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.productMap_apply_tmul,
-      genericTensorFieldComponentLeft_apply, Algebra.TensorProduct.includeLeft_apply,
-      genericTensorFieldComponentRight_apply, Ideal.Quotient.mkₐ_eq_mk]
-    rw [← map_mul]
-    congr 1
-    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  · exact Algebra.TensorProduct.productMap_left _ _
+  · exact Algebra.TensorProduct.productMap_right _ _
 
 /-- Consequently the selected maximal ideal is exactly the kernel of the
 canonical product map into its field component. -/
@@ -165,18 +174,6 @@ theorem genericTensorFieldComponent_productMap_ker
   rw [genericTensorFieldComponent_productMap_eq_quotient]
   exact Ideal.mk_ker (I := m)
 
-/-- Both field factors embed in every selected tensor component. -/
-theorem genericTensorFieldComponentLeft_injective
-    (m : Ideal (K' ⊗[K] L)) [m.IsMaximal] :
-    Function.Injective (genericTensorFieldComponentLeft m) :=
-  (genericTensorFieldComponentLeft m).injective
-
-/-- Both field factors embed in every selected tensor component. -/
-theorem genericTensorFieldComponentRight_injective
-    (m : Ideal (K' ⊗[K] L)) [m.IsMaximal] :
-    Function.Injective (genericTensorFieldComponentRight m) :=
-  (genericTensorFieldComponentRight m).injective
-
 /-- The images of `K'` and `L` generate the field component selected by `m`.
 
 This is proved directly from surjectivity of the quotient map, so it retains
@@ -186,34 +183,9 @@ theorem genericTensorFieldComponent_fieldRange_sup_eq_top
     (m : Ideal (K' ⊗[K] L)) [m.IsMaximal] :
     (genericTensorFieldComponentLeft m).fieldRange ⊔
         (genericTensorFieldComponentRight m).fieldRange = ⊤ := by
-  apply top_unique
-  intro x _
-  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
-  refine TensorProduct.inductionOn z ?_ ?_
-  · intro a b
-    have ha : genericTensorFieldComponentLeft m a ∈
-        (genericTensorFieldComponentLeft m).fieldRange ⊔
-          (genericTensorFieldComponentRight m).fieldRange :=
-      (show (genericTensorFieldComponentLeft m).fieldRange ≤
-          (genericTensorFieldComponentLeft m).fieldRange ⊔
-            (genericTensorFieldComponentRight m).fieldRange from le_sup_left)
-        ⟨a, rfl⟩
-    have hb : genericTensorFieldComponentRight m b ∈
-        (genericTensorFieldComponentLeft m).fieldRange ⊔
-          (genericTensorFieldComponentRight m).fieldRange :=
-      (show (genericTensorFieldComponentRight m).fieldRange ≤
-          (genericTensorFieldComponentLeft m).fieldRange ⊔
-            (genericTensorFieldComponentRight m).fieldRange from le_sup_right)
-        ⟨b, rfl⟩
-    convert
-      ((genericTensorFieldComponentLeft m).fieldRange ⊔
-        (genericTensorFieldComponentRight m).fieldRange).mul_mem ha hb using 1
-    simp [genericTensorFieldComponentLeft,
-      genericTensorFieldComponentRight, ← map_mul]
-  · intro x y hx hy
-    simpa using
-      ((genericTensorFieldComponentLeft m).fieldRange ⊔
-        (genericTensorFieldComponentRight m).fieldRange).add_mem hx hy
+  apply fieldRange_sup_eq_top_of_productMap_surjective
+  rw [genericTensorFieldComponent_productMap_eq_quotient]
+  exact Ideal.Quotient.mkₐ_surjective K m
 
 /-- A selected component is finite over the left tensor factor whenever the
 right tensor factor is finite over the original base. -/
@@ -221,39 +193,9 @@ noncomputable instance genericTensorFieldComponentFiniteDimensional
     (m : Ideal (K' ⊗[K] L)) [m.IsMaximal]
     [FiniteDimensional K L] :
     FiniteDimensional K' (GenericTensorFieldComponent m) := by
-  let iK : K' →ₐ[K] GenericTensorFieldComponent m :=
-    genericTensorFieldComponentLeft m
-  let iL : L →ₐ[K] GenericTensorFieldComponent m :=
-    genericTensorFieldComponentRight m
-  let K₀ : IntermediateField K (GenericTensorFieldComponent m) :=
-    iK.fieldRange
-  let L₀ : IntermediateField K (GenericTensorFieldComponent m) :=
-    iL.fieldRange
-  let : Algebra K K₀ := K₀.algebra'
-  let : Algebra K L₀ := L₀.algebra'
-  let eK : K' ≃ₐ[K] K₀ := AlgEquiv.ofInjectiveField iK
-  let eL : L ≃ₐ[K] L₀ := AlgEquiv.ofInjectiveField iL
-  let : FiniteDimensional K L₀ := eL.toLinearEquiv.finiteDimensional
-  have hsup : L₀ ⊔ K₀ = ⊤ := by
-    simpa [K₀, L₀, sup_comm] using
-      genericTensorFieldComponent_fieldRange_sup_eq_top m
-  let : FiniteDimensional K₀
-      (L₀ ⊔ K₀ : IntermediateField K (GenericTensorFieldComponent m)) :=
-    DiscreteValuationField.FieldCompositum.finiteDimensional_sup_over_right_of_left
-      L₀ K₀
-  let eTop :
-      (L₀ ⊔ K₀ : IntermediateField K (GenericTensorFieldComponent m)) ≃+*
-        GenericTensorFieldComponent m :=
-    ((IntermediateField.equivOfEq hsup).trans
-      (IntermediateField.topEquiv :
-        (⊤ : IntermediateField K (GenericTensorFieldComponent m)) ≃ₐ[K]
-          GenericTensorFieldComponent m)).toRingEquiv
-  exact Module.Finite.of_equiv_equiv eK.symm.toRingEquiv eTop (by
-    apply RingHom.ext
-    intro x
-    change algebraMap K' (GenericTensorFieldComponent m) (eK.symm x) =
-      (x : GenericTensorFieldComponent m)
-    exact congrArg Subtype.val (eK.apply_symm_apply x))
+  let : Module.Finite K' (K' ⊗[K] L) := Module.Finite.base_change K K' L
+  exact Module.Finite.of_surjective (Ideal.Quotient.mkₐ K' m).toLinearMap
+    (Ideal.Quotient.mkₐ_surjective K' m)
 
 /-- Separability also survives passage to an arbitrary selected component.
 

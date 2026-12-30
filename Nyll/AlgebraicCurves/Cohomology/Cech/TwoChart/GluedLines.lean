@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_TwoChartCech_GluedLines.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,172 +10,154 @@ public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Algebra.Subalgebra.Prod
 
-/-!
-# Two Chart Cech Glued Lines
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Algebra.Pi
+
+/-! # A pair of lines identified at finitely many nodes
+
+Use the algebra equalizer of the two arrays of evaluations. Both charts
+come from the same construction, imposing membership of a translated
+pair in the chosen Laurent half-line algebra.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 open LaurentPolynomial
-
 universe u
 
 namespace TwoChartCech
 
 variable (R : Type u) [CommRing R] {s : ℕ}
 
-/-- Evaluate a Laurent polynomial at a unit. -/
-abbrev levalUnit (u : Rˣ) : R[T;T⁻¹] →+* R := LaurentPolynomial.eval₂ (RingHom.id R) u
+/-- Evaluation of Laurent polynomials at a unit. -/
+abbrev levalUnit (u : Rˣ) := LaurentPolynomial.eval₂ (RingHom.id R) u
 
-/-- Laurent polynomials supported in nonnegative degrees. -/
-def polyPart : Subalgebra R R[T;T⁻¹] where
-  carrier := {f | ∀ n ∈ f.coeff.support, 0 ≤ n}
-  mul_mem' := by
-    intro f g hf hg n hn
-    classical
-    obtain ⟨i, hi, j, hj, rfl⟩ :=
-      Finset.mem_add.mp (AddMonoidAlgebra.support_coeff_mul_subset f g hn)
-    exact add_nonneg (hf i hi) (hg j hj)
-  add_mem' := by
-    intro f g hf hg n hn
-    rw [AddMonoidAlgebra.coeff_add] at hn
-    rcases Finset.mem_union.mp (Finsupp.support_add hn) with h | h
-    exacts [hf n h, hg n h]
-  algebraMap_mem' := by
-    intro r n hn
-    rw [AddMonoidAlgebra.coe_algebraMap, Function.comp_apply, AddMonoidAlgebra.coeff_single] at hn
-    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hn)]
+/-- Evaluation at a node as an algebra homomorphism. -/
+def nodeEvaluation (u : Rˣ) : R[T;T⁻¹] →ₐ[R] R where
+  toRingHom := levalUnit R u
+  commutes' r := by
+    change LaurentPolynomial.eval₂ (RingHom.id R) u (algebraMap R _ r) = _
+    rw [LaurentPolynomial.algebraMap_apply, LaurentPolynomial.eval₂_C]
+    rfl
 
-/-- Laurent polynomials supported in nonpositive degrees. -/
-def invPolyPart : Subalgebra R R[T;T⁻¹] where
-  carrier := {f | ∀ n ∈ f.coeff.support, n ≤ 0}
-  mul_mem' := by
-    intro f g hf hg n hn
-    classical
-    obtain ⟨i, hi, j, hj, rfl⟩ :=
-      Finset.mem_add.mp (AddMonoidAlgebra.support_coeff_mul_subset f g hn)
-    exact add_nonpos (hf i hi) (hg j hj)
+/-- The subalgebra supported in the specified additive set of degrees. -/
+def supportedDegrees (P : ℤ → Prop) (zero : P 0) (add : ∀ {i j}, P i → P j → P (i + j)) :
+    Subalgebra R R[T;T⁻¹] where
+  carrier := {f | ∀ d ∈ f.coeff.support, P d}
+  algebraMap_mem' r := by
+    intro d hd
+    have sub : (LaurentPolynomial.C r).coeff.support ⊆ {0} := by
+      rw [← LaurentPolynomial.single_eq_C, AddMonoidAlgebra.coeff_single]
+      exact Finsupp.support_single_subset
+    rw [LaurentPolynomial.algebraMap_apply] at hd
+    exact (Finset.mem_singleton.mp (sub hd)).symm ▸ zero
   add_mem' := by
-    intro f g hf hg n hn
-    rw [AddMonoidAlgebra.coeff_add] at hn
-    rcases Finset.mem_union.mp (Finsupp.support_add hn) with h | h
-    exacts [hf n h, hg n h]
-  algebraMap_mem' := by
-    intro r n hn
-    rw [AddMonoidAlgebra.coe_algebraMap, Function.comp_apply, AddMonoidAlgebra.coeff_single] at hn
-    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hn)]
+    intro f g a b d hd
+    rw [AddMonoidAlgebra.coeff_add] at hd
+    exact (Finset.mem_union.mp (Finsupp.support_add hd)).elim (a d) (b d)
+  mul_mem' := by
+    intro f g a b d hd
+    obtain ⟨i, hi, j, hj, rfl⟩ :=
+      Finset.mem_add.mp (AddMonoidAlgebra.support_coeff_mul_subset f g hd)
+    exact add (a _ hi) (b _ hj)
+
+/-- Polynomials in the coordinate. -/
+def polyPart := supportedDegrees R (0 ≤ ·) le_rfl add_nonneg
+
+/-- Polynomials in the inverse coordinate. -/
+def invPolyPart := supportedDegrees R (· ≤ 0) le_rfl add_nonpos
 
 theorem mem_polyPart_iff {f : R[T;T⁻¹]} : f ∈ polyPart R ↔ ∀ n ∈ f.coeff.support, 0 ≤ n := Iff.rfl
 
 theorem mem_invPolyPart_iff {f : R[T;T⁻¹]} :
     f ∈ invPolyPart R ↔ ∀ n ∈ f.coeff.support, n ≤ 0 := Iff.rfl
 
-/-- Pairs of Laurent polynomials whose values agree at the identified points. -/
-def gluedLinesOverlap (a b : Fin s → Rˣ) : Subalgebra R (R[T;T⁻¹] × R[T;T⁻¹]) where
-  carrier := {f | ∀ i, levalUnit R (a i) f.1 = levalUnit R (b i) f.2}
-  mul_mem' := by
-    intro f g hf hg i
-    simp only [Prod.fst_mul, Prod.snd_mul, map_mul, hf i, hg i]
-  add_mem' := by
-    intro f g hf hg i
-    simp only [Prod.fst_add, Prod.snd_add, map_add, hf i, hg i]
-  algebraMap_mem' := by
-    intro r i
-    simp only [Prod.algebraMap_apply, levalUnit, LaurentPolynomial.algebraMap_apply,
-      LaurentPolynomial.eval₂_C]
+/-- Pairs agreeing at the identified nodes. -/
+def gluedLinesOverlap (a b : Fin s → Rˣ) : Subalgebra R (R[T;T⁻¹] × R[T;T⁻¹]) :=
+  let p := (AlgHom.pi fun i => nodeEvaluation R (a i)).comp (AlgHom.fst R R[T;T⁻¹] R[T;T⁻¹])
+  let q := (AlgHom.pi fun i => nodeEvaluation R (b i)).comp (AlgHom.snd R R[T;T⁻¹] R[T;T⁻¹])
+  (AlgHom.equalizer p q).copy {z | ∀ i, levalUnit R (a i) z.1 = levalUnit R (b i) z.2}
+    (Set.ext fun z => (show p z = q z ↔ ∀ i, p z i = q z i from funext_iff).symm)
 
-/-- The two-chart cover of the glued lines by polynomial and inverse-polynomial parts. -/
-@[reducible] def gluedLinesCover (a b : Fin s → Rˣ) : Cover.{u, u} R where
-  A0 := ↥(gluedLinesOverlap R a b ⊓ (polyPart R).prod (polyPart R))
-  A1 := ↥(gluedLinesOverlap R a b ⊓ (invPolyPart R).prod (invPolyPart R))
-  A01 := ↥(gluedLinesOverlap R a b)
-  ρ0 := Subalgebra.inclusion inf_le_left
-  ρ1 := Subalgebra.inclusion inf_le_left
+/-- The part of the overlap algebra lying in a given chart. -/
+def overlapChart (a b : Fin s → Rˣ) (A : Subalgebra R R[T;T⁻¹]) :=
+  gluedLinesOverlap R a b ⊓ A.prod A
 
-variable {R}
+/-- The two charts of the glued lines. -/
+@[reducible] def gluedLinesCover (a b : Fin s → Rˣ) : Cover.{u,u} R :=
+  { A0 := ↥(overlapChart R a b (polyPart R))
+    A1 := ↥(overlapChart R a b (invPolyPart R))
+    A01 := ↥(gluedLinesOverlap R a b)
+    ρ0 := Subalgebra.inclusion (inf_le_left : overlapChart R a b (polyPart R) ≤ _)
+    ρ1 := Subalgebra.inclusion (inf_le_left : overlapChart R a b (invPolyPart R) ≤ _) }
 
-/-- The values of a pair agree at the nodes after multiplication by the gluing units. -/
-def GluedCond (a b lam : Fin s → Rˣ) (f : R[T;T⁻¹] × R[T;T⁻¹]) : Prop :=
-  ∀ i, levalUnit R (a i) f.1 = lam i * levalUnit R (b i) f.2
+variable {R} {a b lam : Fin s → Rˣ} {f g : R[T;T⁻¹] × R[T;T⁻¹]}
 
-theorem GluedCond.add {a b lam : Fin s → Rˣ} {f g : R[T;T⁻¹] × R[T;T⁻¹]} (hf : GluedCond a b lam f)
-    (hg : GluedCond a b lam g) : GluedCond a b lam (f + g) := fun i => by
-  simp only [Prod.fst_add, Prod.snd_add, map_add, hf i, hg i, mul_add]
+/-- The section values at each node differ by the prescribed gluing scalar. -/
+def GluedCond (a b lam : Fin s → Rˣ) (z : R[T;T⁻¹] × R[T;T⁻¹]) : Prop :=
+  ∀ i, levalUnit R (a i) z.1 = (lam i : R) * levalUnit R (b i) z.2
 
-theorem GluedCond.zero (a b lam : Fin s → Rˣ) : GluedCond a b lam 0 := fun i => by
-  simp only [Prod.fst_zero, Prod.snd_zero, map_zero, mul_zero]
+theorem GluedCond.add (hf : GluedCond a b lam f) (hg : GluedCond a b lam g) :
+    GluedCond a b lam (f + g) :=
+  fun i => (map_add (levalUnit R (a i)) f.1 g.1).trans ((congrArg₂ (· + ·) (hf i) (hg i)).trans (by
+    rw [Prod.snd_add, map_add, mul_add]))
 
-theorem GluedCond.mul {a b lam : Fin s → Rˣ} {g f : R[T;T⁻¹] × R[T;T⁻¹]}
-    (hg : g ∈ gluedLinesOverlap R a b) (hf : GluedCond a b lam f) : GluedCond a b lam (g * f) :=
-      fun i => by
-  simp only [Prod.fst_mul, Prod.snd_mul, map_mul, hg i, hf i]
-  ring
+theorem GluedCond.zero (a b lam : Fin s → Rˣ) : GluedCond a b lam 0 :=
+  fun i => (map_zero (levalUnit R (a i))).trans (by rw [Prod.snd_zero, map_zero, mul_zero])
 
-variable (R)
+theorem GluedCond.mul (hg : g ∈ gluedLinesOverlap R a b) (hf : GluedCond a b lam f) :
+    GluedCond a b lam (g * f) := by
+  intro i
+  rw [Prod.fst_mul, Prod.snd_mul, map_mul, map_mul, hf i, hg i, mul_left_comm]
 
-/-- Pairs satisfying the gluing condition on the overlap. -/
-def gluedLinesM01 (a b lam : Fin s → Rˣ) :
-    Submodule ↥(gluedLinesOverlap R a b) (R[T;T⁻¹] × R[T;T⁻¹]) where
-  carrier := {f | GluedCond a b lam f}
-  add_mem' := fun hf hg => hf.add hg
-  zero_mem' := GluedCond.zero a b lam
-  smul_mem' := fun g _ hf => GluedCond.mul g.2 hf
+variable (R) (a b lam)
 
-/-- Polynomial pairs satisfying the gluing condition on the first chart. -/
-def gluedLinesM0 (a b lam : Fin s → Rˣ) :
-    Submodule ↥(gluedLinesOverlap R a b ⊓ (polyPart R).prod (polyPart R)) (R[T;T⁻¹] × R[T;T⁻¹])
-      where
-  carrier := {f | GluedCond a b lam f ∧ f ∈ (polyPart R).prod (polyPart R)}
-  add_mem' := fun hf hg => ⟨hf.1.add hg.1, Subalgebra.add_mem _ hf.2 hg.2⟩
-  zero_mem' := ⟨GluedCond.zero a b lam, Subalgebra.zero_mem _⟩
-  smul_mem' := fun g _ hf => ⟨GluedCond.mul g.2.1 hf.1, Subalgebra.mul_mem _ g.2.2 hf.2⟩
+/-- Sections on the overlap subject to the gluing condition. -/
+def gluedLinesM01 : Submodule ↥(gluedLinesOverlap R a b) (R[T;T⁻¹] × R[T;T⁻¹]) :=
+  { carrier := {z | GluedCond a b lam z}
+    zero_mem' := GluedCond.zero a b lam
+    add_mem' := fun hf hg => GluedCond.add hf hg
+    smul_mem' := fun r _ => GluedCond.mul r.property }
 
-/-- Pairs satisfying the gluing condition and the specified bounds at infinity. -/
-def gluedLinesM1 (a b lam : Fin s → Rˣ) (n m : ℤ) :
-    Submodule ↥(gluedLinesOverlap R a b ⊓ (invPolyPart R).prod (invPolyPart R)) (R[T;T⁻¹] ×
-      R[T;T⁻¹]) where
-  carrier := {f | GluedCond a b lam f ∧ f.1 * T (-n) ∈ invPolyPart R ∧ f.2 * T (-m) ∈ invPolyPart R}
-  add_mem' := fun {f g} hf hg => ⟨hf.1.add hg.1, by
-    rw [Prod.fst_add, add_mul]; exact Subalgebra.add_mem _ hf.2.1 hg.2.1, by
-    rw [Prod.snd_add, add_mul]; exact Subalgebra.add_mem _ hf.2.2 hg.2.2⟩
-  zero_mem' := ⟨GluedCond.zero a b lam, by
-    rw [Prod.fst_zero, zero_mul]; exact Subalgebra.zero_mem _, by
-    rw [Prod.snd_zero, zero_mul]; exact Subalgebra.zero_mem _⟩
-  smul_mem' := fun g f hf => ⟨GluedCond.mul g.2.1 hf.1, by
-    rw [Subalgebra.smul_def, smul_eq_mul, Prod.fst_mul, mul_assoc]
-    exact Subalgebra.mul_mem _ (Subalgebra.mem_prod.mp g.2.2).1 hf.2.1, by
-    rw [Subalgebra.smul_def, smul_eq_mul, Prod.snd_mul, mul_assoc]
-    exact Subalgebra.mul_mem _ (Subalgebra.mem_prod.mp g.2.2).2 hf.2.2⟩
+/-- Sections whose shifts are regular on a chart. -/
+def chartSections (A : Subalgebra R R[T;T⁻¹])
+    (shift : (R[T;T⁻¹] × R[T;T⁻¹]) →ₗ[R] (R[T;T⁻¹] × R[T;T⁻¹]))
+    (linear : ∀ x y, shift (x * y) = x * shift y) :
+    Submodule ↥(overlapChart R a b A) (R[T;T⁻¹] × R[T;T⁻¹]) where
+  carrier := {z | GluedCond a b lam z ∧ shift z ∈ A.prod A}
+  zero_mem' := ⟨GluedCond.zero a b lam, by rw [map_zero]; exact (A.prod A).zero_mem⟩
+  add_mem' := fun hf hg => ⟨GluedCond.add hf.1 hg.1, by
+    rw [map_add]; exact (A.prod A).add_mem hf.2 hg.2⟩
+  smul_mem' := fun r z hz => ⟨GluedCond.mul r.property.1 hz.1, by
+    change shift (r.val * z) ∈ _
+    rw [linear]
+    exact (A.prod A).mul_mem r.property.2 hz.2⟩
 
-/-- The two-chart module of sections with the prescribed gluing and twists. -/
-def gluedLinesSections (a b lam : Fin s → Rˣ) (n m : ℤ) : Sections.{u, u, u} (gluedLinesCover R a
-  b) :=
-  { M0 := ↥(gluedLinesM0 R a b lam)
-    M1 := ↥(gluedLinesM1 R a b lam n m)
-    M01 := ↥(gluedLinesM01 R a b lam)
-    M0_addCommGroup := inferInstance
-    M0_moduleA := Submodule.module _
-    M0_module := Submodule.module' _
-    M0_tower := Submodule.isScalarTower _
-    M1_addCommGroup := inferInstance
-    M1_moduleA := Submodule.module _
-    M1_module := Submodule.module' _
-    M1_tower := Submodule.isScalarTower _
-    M01_addCommGroup := inferInstance
-    M01_moduleA := Submodule.module _
-    M01_module := Submodule.module' _
-    M01_tower := Submodule.isScalarTower _
-    r0 := { toFun := fun f => ⟨f.1, f.2.1⟩
-            map_add' := fun _ _ => rfl
-            map_smul' := fun _ _ => rfl }
-    r1 := { toFun := fun f => ⟨f.1, f.2.1⟩
-            map_add' := fun _ _ => rfl
-            map_smul' := fun _ _ => rfl }
-    r0_smul := fun _ _ => rfl
-    r1_smul := fun _ _ => rfl }
+/-- Sections on the coordinate chart. -/
+def gluedLinesM0 := chartSections R a b lam (polyPart R) LinearMap.id (fun _ _ => rfl)
+
+/-- Sections on the inverse chart with the prescribed twists. -/
+def gluedLinesM1 (n m : ℤ) := chartSections R a b lam (invPolyPart R)
+  (LinearMap.mulRight R (T (-n), T (-m))) (fun x y => mul_assoc x y _)
+
+/-- Restriction from a chart to the overlap. -/
+def chartRestriction (A : Subalgebra R R[T;T⁻¹])
+    (shift : (R[T;T⁻¹] × R[T;T⁻¹]) →ₗ[R] (R[T;T⁻¹] × R[T;T⁻¹]))
+    (linear : ∀ x y, shift (x * y) = x * shift y) :
+    ↥(chartSections R a b lam A shift linear) →ₗ[R] ↥(gluedLinesM01 R a b lam) :=
+  Submodule.inclusion (show (chartSections R a b lam A shift linear).restrictScalars R ≤
+    (gluedLinesM01 R a b lam).restrictScalars R from fun _ hz => hz.1)
+
+/-- The two-chart presentation of the twisted sections. -/
+def gluedLinesSections (n m : ℤ) : Sections.{u,u,u} (gluedLinesCover R a b) where
+  M0 := ↥(gluedLinesM0 R a b lam)
+  M1 := ↥(gluedLinesM1 R a b lam n m)
+  M01 := ↥(gluedLinesM01 R a b lam)
+  r0 := by exact chartRestriction R a b lam (polyPart R) LinearMap.id (fun _ _ => rfl)
+  r1 := by
+    exact chartRestriction R a b lam (invPolyPart R)
+      (LinearMap.mulRight R (T (-n), T (-m))) (fun x y => mul_assoc x y _)
+  r0_smul := fun _ _ => rfl
+  r1_smul := fun _ _ => rfl
 
 end TwoChartCech
-
-end

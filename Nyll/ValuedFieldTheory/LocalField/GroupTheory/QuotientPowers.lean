@@ -29,13 +29,11 @@ def quotientSupRangePowEquiv (H : Subgroup G) (n : ℕ) :
   let q : G →* G ⧸ H := QuotientGroup.mk' H
   have hpow : ((powMonoidHom (α := G) n).range).map q =
       (MonoidHom.range (G := G ⧸ H) (N := G ⧸ H) (powMonoidHom (α := G ⧸ H) n)) := by
-    ext x
-    constructor
-    · rintro ⟨y, ⟨z, rfl⟩, rfl⟩
-      exact ⟨q z, (map_pow q z n).symm⟩
-    · rintro ⟨y, rfl⟩
-      obtain ⟨z, rfl⟩ := QuotientGroup.mk'_surjective H y
-      exact ⟨z ^ n, ⟨z, rfl⟩, map_pow q z n⟩
+    have hc : q.comp (powMonoidHom (α := G) n) =
+        (powMonoidHom (α := G ⧸ H) n).comp q :=
+      MonoidHom.ext (fun x => map_pow q x n)
+    rw [MonoidHom.map_range, hc, MonoidHom.range_comp,
+      MonoidHom.range_eq_top_of_surjective q (QuotientGroup.mk'_surjective H), Subgroup.map_top]
   have hmap : (H ⊔ (powMonoidHom (α := G) n).range).map q =
       (MonoidHom.range (G := G ⧸ H) (N := G ⧸ H) (powMonoidHom (α := G ⧸ H) n)) := by
     rw [Subgroup.map_sup, hpow]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,7 +50,8 @@ private theorem map_eq_id_of_identity
     (φ : G →ₜ* G) (hφ : φ = ContinuousMonoidHom.id G)
     (X : TopRep.{u} R G) (a : TopRep.res φ X ⟶ X)
     (ha : ∀ x : X, a x = x) (n : ℕ) :
-    map φ a n = 𝟙 (continuousCohomology n X) := by
+    map φ a n =
+        𝟙 (continuousCohomology n X) := by
   subst φ
   have ha' : a = 𝟙 X := by
     apply TopRep.hom_ext
@@ -61,10 +62,11 @@ private theorem map_eq_id_of_identity
   rw [ha', map_id]
 
 private theorem restriction_equiv_leftInverse (e : H ≃ₜ* G) (X : TopRep.{u} R G) (n : ℕ) :
-    map (e : H →ₜ* G) (𝟙 (TopRep.res e.toMonoidHom X)) n ≫
-      map (e.symm : G →ₜ* H) (restrictionInverseHom e X) n = 𝟙 (continuousCohomology n X) := by
-  let f : H →ₜ* G := e
-  let g : G →ₜ* H := e.symm
+    map (ContinuousMonoidHom.ofClass e) (𝟙 (TopRep.res e.toMonoidHom X)) n ≫
+      map (ContinuousMonoidHom.ofClass e.symm) (restrictionInverseHom e X) n =
+        𝟙 (continuousCohomology n X) := by
+  let f := ContinuousMonoidHom.ofClass e
+  let g := ContinuousMonoidHom.ofClass e.symm
   let Y := TopRep.res e.toMonoidHom X
   let a : TopRep.res f X ⟶ Y := 𝟙 Y
   let b := restrictionInverseHom e X
@@ -77,11 +79,11 @@ private theorem restriction_equiv_leftInverse (e : H ≃ₜ* G) (X : TopRep.{u} 
   exact hm.symm.trans hj
 
 private theorem restriction_equiv_rightInverse (e : H ≃ₜ* G) (X : TopRep.{u} R G) (n : ℕ) :
-    map (e.symm : G →ₜ* H) (restrictionInverseHom e X) n ≫
-      map (e : H →ₜ* G) (𝟙 (TopRep.res e.toMonoidHom X)) n =
+    map (ContinuousMonoidHom.ofClass e.symm) (restrictionInverseHom e X) n ≫
+      map (ContinuousMonoidHom.ofClass e) (𝟙 (TopRep.res e.toMonoidHom X)) n =
       𝟙 (continuousCohomology n (TopRep.res e.toMonoidHom X)) := by
-  let f : H →ₜ* G := e
-  let g : G →ₜ* H := e.symm
+  let f := ContinuousMonoidHom.ofClass e
+  let g := ContinuousMonoidHom.ofClass e.symm
   let Y := TopRep.res e.toMonoidHom X
   let a : TopRep.res f X ⟶ Y := 𝟙 Y
   let b := restrictionInverseHom e X
@@ -95,9 +97,10 @@ private theorem restriction_equiv_rightInverse (e : H ≃ₜ* G) (X : TopRep.{u}
 
 /-- A continuous group equivalence induces bijective restriction in every degree. -/
 theorem restriction_equiv_bijective (e : H ≃ₜ* G) (X : TopRep.{u} R G) (n : ℕ) :
-    Function.Bijective (map (e : H →ₜ* G) (𝟙 (TopRep.res e.toMonoidHom X)) n) := by
-  let f := map (e : H →ₜ* G) (𝟙 (TopRep.res e.toMonoidHom X)) n
-  let g := map (e.symm : G →ₜ* H) (restrictionInverseHom e X) n
+    Function.Bijective
+      (map (ContinuousMonoidHom.ofClass e) (𝟙 (TopRep.res e.toMonoidHom X)) n) := by
+  let f := map (ContinuousMonoidHom.ofClass e) (𝟙 (TopRep.res e.toMonoidHom X)) n
+  let g := map (ContinuousMonoidHom.ofClass e.symm) (restrictionInverseHom e X) n
   have hl : Function.LeftInverse g f := fun x =>
     ConcreteCategory.congr_hom (restriction_equiv_leftInverse e X n) x
   have hr : Function.RightInverse g f := fun y =>
@@ -108,7 +111,7 @@ theorem restriction_equiv_bijective (e : H ≃ₜ* G) (X : TopRep.{u} R G) (n : 
 continuous cohomology, including nontrivial coefficient actions. -/
 theorem restriction_equiv_injective (e : H ≃ₜ* G)
     (X : TopRep.{u} R G) (n : ℕ) :
-    Function.Injective (map (e : H →ₜ* G)
+    Function.Injective (map (ContinuousMonoidHom.ofClass e)
       (𝟙 (TopRep.res e.toMonoidHom X)) n) :=
   (restriction_equiv_bijective e X n).injective
 
@@ -121,7 +124,8 @@ theorem map_bijective_of_coeffIso {A B : TopRep.{u} R G} (i : A ≅ B) (n : ℕ)
 
 private theorem map_groupEquiv_factor (e : H ≃ₜ* G) {X : TopRep.{u} R G} {Y : TopRep.{u} R H}
     (j : TopRep.res e.toMonoidHom X ⟶ Y) (n : ℕ) :
-    map (e : H →ₜ* G) j n = map (e : H →ₜ* G) (𝟙 (TopRep.res e.toMonoidHom X)) n ≫
+    map (ContinuousMonoidHom.ofClass e) j n =
+      map (ContinuousMonoidHom.ofClass e) (𝟙 (TopRep.res e.toMonoidHom X)) n ≫
       map (ContinuousMonoidHom.id H) j n := by
   let X' := TopRep.res e.toMonoidHom X
   let F : TopRep.{u} R H ⥤ TopRep.{u} R H :=
@@ -129,8 +133,8 @@ private theorem map_groupEquiv_factor (e : H ≃ₜ* G) {X : TopRep.{u} R G} {Y 
   have hF : F.map (𝟙 X') = 𝟙 (F.obj X') := F.map_id X'
   have hj : F.map (𝟙 X') ≫ j = j :=
     (congrArg (fun a : F.obj X' ⟶ F.obj X' => a ≫ j) hF).trans (Category.id_comp j)
-  let r := (e : H →ₜ* G).comp (ContinuousMonoidHom.id H)
-  have h := map_comp (X := X) (Y := X') (Z := Y) (e : H →ₜ* G)
+  let r := (ContinuousMonoidHom.ofClass e).comp (ContinuousMonoidHom.id H)
+  have h := map_comp (X := X) (Y := X') (Z := Y) (ContinuousMonoidHom.ofClass e)
     (ContinuousMonoidHom.id H) (𝟙 X') j n
   exact (congrArg (fun a : TopRep.res r.toMonoidHom X ⟶ Y => map r a n) hj).symm.trans h
 
@@ -138,7 +142,8 @@ private theorem map_groupEquiv_factor (e : H ≃ₜ* G) {X : TopRep.{u} R G} {Y 
 coefficient isomorphism is bijective in every degree. -/
 theorem map_bijective_of_groupEquiv (e : H ≃ₜ* G) {X : TopRep.{u} R G} {Y : TopRep.{u} R H}
     (i : TopRep.res e.toMonoidHom X ≅ Y) (n : ℕ) :
-    Function.Bijective (map (e : H →ₜ* G) i.hom n) := by
+    Function.Bijective
+      (map (ContinuousMonoidHom.ofClass e) i.hom n) := by
   rw [map_groupEquiv_factor]
   exact (map_bijective_of_coeffIso i n).comp (restriction_equiv_bijective e X n)
 

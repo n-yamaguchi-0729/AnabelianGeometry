@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -118,7 +117,7 @@ theorem modulusPicardOne_iff_translate
     have hp : bP /
         modulusGroundClass c i (modulusAbelPointClass c i
         (T := Over.mk (𝟙 (Spec (CommRingCat.of R)))) ε) S ∈
-          modulusPicardZeroSubgroup c i S := (modulusAbelZeroClass c i ε P).2
+          modulusPicardZeroSubgroup c i S := (modulusAbelZeroClass c i ε P).property
     have hmul := (modulusPicardZeroSubgroup c i S).mul_mem hP hp
     rw [div_mul_div_cancel] at hmul
     exact hmul
@@ -187,8 +186,8 @@ def modulusPicardOneTranslationIso
         ((modulusPicardGroupPresheaf c i).map f).hom
       have hm : m (modulusGroundClass c i b T.unop) = modulusGroundClass c i b T'.unop :=
         modulusGroundClass_naturality c i b f.unop
-      change m x.1 * modulusGroundClass c i b T'.unop =
-        m (x.1 * modulusGroundClass c i b T.unop)
+      change m x.val * modulusGroundClass c i b T'.unop =
+        m (x.val * modulusGroundClass c i b T.unop)
       rw [m.map_mul, hm])
 
 /-- The same actual translation identifies the fppf Picard-zero and Picard-one sheaves. -/

@@ -57,16 +57,16 @@ theorem finite_pic0_of_isCurveOver (hC : ConstantsAreBase k K) : Finite (Pic0 k 
   let S := {E : Divisor k K // 0 ≤ E ∧ Divisor.degree E = (m : ℤ)}
   have : Finite S := Set.finite_coe_iff.mpr
     (finite_effective_divisors (K := k) (F := K) m)
-  let toClass : S → Pic0 k K := fun E => Pic0.mk ⟨E.1 - B, by
-    change Divisor.degree (E.1 - B) = 0
-    rw [map_sub, E.2.2, hB, sub_self]⟩
+  let toClass : S → Pic0 k K := fun E => Pic0.mk ⟨E.val - B, by
+    change Divisor.degree (E.val - B) = 0
+    rw [map_sub, E.property.2, hB, sub_self]⟩
   apply Finite.of_surjective toClass
   intro c
   obtain ⟨D, rfl⟩ := Pic0.mk_surjective c
   let T : Divisor k K := (D : Divisor k K) + B
   have hT : Divisor.degree T = (m : ℤ) := by
     change Divisor.degree ((D : Divisor k K) + B) = (m : ℤ)
-    rw [map_add, Divisor.mem_degZero.mp D.2, hB, zero_add]
+    rw [map_add, Divisor.mem_degZero.mp D.property, hB, zero_add]
   have hpos : 0 < Module.finrank k (LSpace T) := by
     have hmax := hγ.isMax T
     rw [hT] at hmax

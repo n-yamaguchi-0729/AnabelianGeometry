@@ -12,10 +12,10 @@ public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.IntegralClosure.P
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
 public import Nyll.SchemeTheory.RingTheory.GenericFiber.Finite
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRFiniteEtaleAlgebra
 public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.TensorProduct.Defs
 public import Mathlib.RingTheory.DedekindDomain.IntegralClosure
@@ -67,29 +67,23 @@ private theorem branchIndex_dvd_factorial_degree
     [Algebra V L] [IsScalarTower V C L]
     [Algebra (FractionRing V) L] [IsScalarTower V (FractionRing V) L]
     (Q : (IsLocalRing.maximalIdeal V).primesOver C) :
-    Q.1.ramificationIdx V ∣ (Module.finrank (FractionRing V) L).factorial := by
+    Q.val.ramificationIdx V ∣ (Module.finrank (FractionRing V) L).factorial := by
   classical
   let K := FractionRing V
   let p := IsLocalRing.maximalIdeal V
   let : Fintype (p.primesOver C) := Fintype.ofFinite (p.primesOver C)
   have : Module.Free V C := inferInstance
-  have hdegree : Module.finrank V C = Module.finrank K L := by
+  have hle : Q.val.ramificationIdx V ≤ Module.finrank K L := by
     calc
-      Module.finrank V C = Module.finrank K (K ⊗[V] C) :=
-        (Module.finrank_baseChange (R := K) (S := V) (M' := C)).symm
-      _ = Module.finrank K L :=
-        (finiteGenericFiberAlgEquiv (R := V) (C := C) (K := K) (E := L)).toLinearEquiv.finrank_eq
-  have hle : Q.1.ramificationIdx V ≤ Module.finrank K L := by
-    calc
-      Q.1.ramificationIdx V ≤ Q.1.ramificationIdx V * Q.1.inertiaDeg V :=
-        Nat.le_mul_of_pos_right _ (Q.1.inertiaDeg_pos V)
-      _ ≤ ∑ q : p.primesOver C, q.1.ramificationIdx V * q.1.inertiaDeg V :=
+      Q.val.ramificationIdx V ≤ Q.val.ramificationIdx V * Q.val.inertiaDeg V :=
+        Nat.le_mul_of_pos_right _ (Q.val.inertiaDeg_pos V)
+      _ ≤ ∑ q : p.primesOver C, q.val.ramificationIdx V * q.val.inertiaDeg V :=
         Finset.single_le_sum
-          (f := fun q : p.primesOver C ↦ q.1.ramificationIdx V * q.1.inertiaDeg V)
+          (f := fun q : p.primesOver C ↦ q.val.ramificationIdx V * q.val.inertiaDeg V)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ Q)
       _ = Module.finrank V C := Ideal.sum_ramification_inertia_eq_finrank p C
-      _ = Module.finrank K L := hdegree
-  exact Nat.dvd_factorial (Q.1.ramificationIdx_pos V) hle
+      _ = Module.finrank K L := (IsFractionRing.finrank_eq V K C L).symm
+  exact Nat.dvd_factorial (Q.val.ramificationIdx_pos V) hle
 
 /-- A root whose exponent is a common multiple of the branch ramification
 indices gives finite étale normalization in the whole tensor product,
@@ -102,7 +96,7 @@ theorem finiteEtale_uniformizerRoot_normalization_of_ramification_dvd
     [FiniteDimensional (FractionRing V) L] [Algebra.IsSeparable (FractionRing V) L]
     (π : V) (hπ : Prime π) (n : ℕ) (hn : 0 < n)
     (hdiv : ∀ Q : (IsLocalRing.maximalIdeal V).primesOver (integralClosure V L),
-      Q.1.ramificationIdx V ∣ n)
+      Q.val.ramificationIdx V ∣ n)
     (hCharZero : CharZero (V ⧸ IsLocalRing.maximalIdeal V)) :
     let W := AdjoinRoot (X ^ n - Polynomial.C π)
     let : IsDomain W :=
@@ -131,20 +125,7 @@ theorem finiteEtale_uniformizerRoot_normalization_of_ramification_dvd
     intro m hm
     exact integralClosure_uniformizerRootTensorComponent_etale_of_ramification_dvd
       (V := V) (C := C) (L := L) π hπ n hn hdiv hCharZero m hm
-  have : Algebra.FinitePresentation W (integralClosure W A) := hEtale.finitePresentation
-  have hFiniteType : Algebra.FiniteType W (integralClosure W A) :=
-    Algebra.FiniteType.of_finitePresentation (R := W) (A := integralClosure W A)
-  have hFinite : Module.Finite W (integralClosure W A) :=
-    Algebra.IsIntegral.finite (R := W) (A := integralClosure W A) (h' := hFiniteType)
-  have : Algebra.Etale K L :=
-    { formallyEtale := Algebra.FormallyEtale.of_isSeparable K L
-      finitePresentation := Algebra.FinitePresentation.of_finiteType.mp inferInstance }
-  have : Module.Finite Kroot A := Module.Finite.base_change K Kroot L
-  have : Algebra.Etale Kroot A := inferInstance
-  have : IsScalarTower W Kroot A :=
-    TensorProduct.isScalarTower_left (R := K) (R'₂ := W) (R' := Kroot)
-  exact ⟨hFinite, hEtale,
-    ⟨SchemeTheory.integralClosureFiniteEtaleGenericFiberEquiv W Kroot A⟩⟩
+  exact finiteEtale_genericTensorProduct_of_etale W K Kroot L hEtale
 
 /-- For a finite separable extension, the factorial of the degree is a
 common multiple of the branch ramification indices. -/
@@ -213,8 +194,8 @@ theorem finiteEtale_uniformizerGaloisDegreeRoot_normalization_charZero
       (mem_nonZeroDivisors_iff_ne_zero.mpr hπ.ne_zero) hπ.not_isUnit
   refine finiteEtale_uniformizerRoot_normalization_of_ramification_dvd V L π hπ _
     Module.finrank_pos (fun Q ↦ ?_) hCharZero
-  let : Q.1.IsPrime := Q.2.1
-  let : Q.1.LiesOver p := Q.2.2
-  exact normalization_ramificationIdx_dvd_finrank_of_charZero p hheight Q.1
+  let : Q.val.IsPrime := Q.property.1
+  let : Q.val.LiesOver p := Q.property.2
+  exact normalization_ramificationIdx_dvd_finrank_of_charZero p hheight Q.val
 
 end EtaleFundamentalGroups.Kummer

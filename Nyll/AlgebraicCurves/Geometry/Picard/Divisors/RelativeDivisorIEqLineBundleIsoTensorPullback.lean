@@ -1,21 +1,20 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_relEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_forall_fibre.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.GenericFlatness.ImageBaseChange
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.Tactic.Choose
+public import Mathlib.Tactic.Push
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.ThetaBundle
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
+public import Nyll.AlgebraicCurves.RelativeDivisors.Support.RelEffCartierDivSupportedIn
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
@@ -24,250 +23,158 @@ public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
-public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.LocallyFreePushforwardFibre
-public import Nyll.SchemeTheory.Modules.Invertible.RankOne
+public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.ZeroSchemeIdealCompEq
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealZeroSchemeIdealInvModuleSection
-public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
+public import Nyll.AlgebraicCurves.RelativeDivisors.Support.InvertibleISupportedIn
 public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleComapZeroSchemeIdeal
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackTensorPullbackIso
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleZeroSchemeIdealEq
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
-public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SndApplyEqNotMemSupport
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.SchemeTheory.Modules.Functoriality.PushforwardRestrict
+public import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleCoeffIdealLeIdealZeroSchemeIdealEq
-public import Mathlib.Util.WithWeakNamespace
 
-/-!
-# Relative Picard varieties and fibre cohomology
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.LocallyFreePushforwardFibre
+public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
+public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SndApplyEqNotMemSupport
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealZeroSchemeIdealEqSpan
+public import Nyll.SchemeTheory.Modules.Frames.FrameFromTrivialization
 
-Identify the effective divisor ideal determined by a line-bundle isomorphism and fibrewise
-triviality.
+/-! # Divisors in a relative linear system of rank one
+
+In a local frame for the pushforward, the coefficient of any section
+missing a point on each fibre is invertible. Indeed its basic open pulls
+back to an open containing the nonvanishing locus of the section.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-
-namespace JacobianVarieties.Picard.Proofs
-namespace RelEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_forall_fibre
-attribute [-instance] AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-  AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-  AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-  AlgebraicGeometry.IsProper.fiberToSpecResidueField SheafOfModules.isIso_ihomModelToIhom
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-  AlgebraicCurve.Place.instIsScalarTowerSubtypeMemValuationSubringToValuationSubring
-  AlgebraicCurve.Divisor.instDistribMulActionAlgEquiv AlgebraicCurve.Place.instSMulAlgEquiv
-  AlgebraicCurve.Place.instIsPrincipalIdealRingSubtypeMemValuationSubringToValuationSubring
-  AlgebraicCurve.Place.instIsDiscreteValuationRingSubtypeMemValuationSubringToValuationSubring
-  AlgebraicCurve.Pic0.instDistribMulActionAlgEquiv
-  AlgebraicCurve.Place.instAlgebraSubtypeMemValuationSubringToValuationSubring
-  AlgebraicCurve.Place.instMulActionAlgEquiv AlgebraicCurve.Pic0.instSMulAlgEquiv
-  AlgebraicCurve.CurveModel.isProper AlgebraicCurve.CurveModel.isIntegral
-  AlgebraicCurve.CurveModel.smooth
-attribute [-simp] AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  TwoChartCech.Mumford.dK_apply TwoChartCech.Mumford.ι0_apply TwoChartCech.Mumford.ι1_apply
-  TwoChartCech.KerCoprod.dK_apply TwoChartCech.KerCoprod.ι1_apply
-  TwoChartCech.KerCoprod.ι0_apply AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc AlgebraicCurve.Place.mk.injEq
-  AlgebraicCurve.Divisor.degree_single AlgebraicCurve.Divisor.smul_single
-  AlgebraicCurve.Place.smul_toValuationSubring
-attribute [-simp] AlgebraicCurve.Place.heightOneSpectrum_asIdeal
-  AlgebraicCurve.Place.coe_algebraMap AlgebraicCurve.Place.ord_one
-  AlgebraicCurve.Place.coe_smulRingEquiv_apply AlgebraicCurve.Pic0.coe_degZeroSMulHom
-  AlgebraicCurve.Place.deg_smul AlgebraicCurve.Pic0.mk_zero AlgebraicCurve.Place.mk.sizeOf_spec
-  AlgebraicCurve.Divisor.degree_smul AlgebraicCurve.Pic0.mk_add AlgebraicCurve.Place.ord_zero
-  AlgebraicCurve.Place.ofHeightOneSpectrum_toValuationSubring AlgebraicCurve.CurveModel.mk.injEq
-  AlgebraicCurve.CurveModel.mk.sizeOf_spec
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory NeronModelInfra
+open AlgebraicGeometry.SmoothProperCurve
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.AlgebraicGeometry.SmoothProperCurve
+namespace AlgebraicGeometry.RelPicard
 
-namespace K5aUnitWs13
+open Scheme.Modules in
+private theorem scalarUnit {X T : Scheme.{u}} (q : X ⟶ T) {M : X.Modules}
+    (line : Scheme.Modules.IsInvertible M) (s : 𝟙_ X.Modules ⟶ M)
+    (hits : ∀ x : T, ∃ y : X, q y = x ∧ y ∉ (zeroSchemeIdeal s).support)
+    (a : Γ(T, ⊤)) (m : Γ(M, ⊤)) (eq : sectionAt s ⊤ = q.appTop a • m) : IsUnit a := by
+  apply RingedSpace.isUnit_of_isUnit_germ
+  intro x hx
+  obtain ⟨y, rfl, hy⟩ := hits x
+  obtain ⟨U, v, mem, basis⟩ := line.exists_isFrameOn y
+  let j := homOfLE (le_top : U ≤ ⊤)
+  obtain ⟨b, hb, _⟩ := basis.existsUnique le_rfl le_rfl (M.presheaf.map j.op m)
+  let f := X.presheaf.map j.op (q.appTop a)
+  have localEq : sectionAt s U = (f * b) • M.presheaf.map (homOfLE (le_refl U)).op v := by
+    rw [← sectionAt_res s j, eq, Scheme.Modules.map_smul, mul_smul, hb]
+  have mem' := (line.nonvanishing_in_frame s (basis.map (homOfLE (le_refl U))) localEq y mem).mp hy
+  apply (T.mem_basicOpen a (q y) hx).mp
+  change y ∈ q ⁻¹ᵁ T.basicOpen a
+  rw [Scheme.preimage_basicOpen_top]
+  rw [Scheme.basicOpen_mul] at mem'
+  have sub : y ∈ X.basicOpen (X.presheaf.map j.op (q.appTop a)) := mem'.1
+  rw [Scheme.basicOpen_res] at sub
+  exact sub.2
 
-open Opposite TopologicalSpace
-
-variable {X : Scheme.{u}} {M : X.Modules}
-
-theorem map_app_unit (φ : 𝟙_ X.Modules ⟶ M) {U V : X.Opens} (i : U ⟶ V)
-    (m : Γ(𝟙_ X.Modules, V)) :
-    M.presheaf.map i.op (φ.app V m) = φ.app U ((𝟙_ X.Modules).presheaf.map i.op m) := by
-  have h := (Scheme.Modules.Hom.mapPresheaf φ).naturality i.op
-  have h2 := ConcreteCategory.congr_hom h m
-  simp only [Scheme.Modules.mapPresheaf_app, ConcreteCategory.comp_apply] at h2
-  exact h2.symm
-
-theorem map_toUnitSection_one {U V : X.Opens} (i : U ⟶ V) :
-    (𝟙_ X.Modules).presheaf.map i.op (Scheme.Modules.toUnitSection V 1) =
-      Scheme.Modules.toUnitSection U 1 := by
-  apply Scheme.Modules.ofUnitSection_injective
-  rw [Scheme.Modules.ofUnitSection_map, Scheme.Modules.ofUnitSection_toUnitSection,
-    Scheme.Modules.ofUnitSection_toUnitSection, map_one]
-
-theorem app_one_eq_map (φ : 𝟙_ X.Modules ⟶ M) (U : X.Opens) :
-    φ.app U (Scheme.Modules.toUnitSection U 1) =
-      M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (φ.app ⊤
-        (Scheme.Modules.toUnitSection ⊤ 1)) := by
-  rw [map_app_unit, map_toUnitSection_one]
-
-/-- The module morphism from the tensor unit determined by the given global section. -/
-noncomputable def homOfGlobal (M : X.Modules) (m : Γ(M, ⊤)) : 𝟙_ X.Modules ⟶ M :=
-  (SheafOfModules.unitHomEquiv M).symm
-    (PresheafOfModules.sectionsMk (fun U => M.presheaf.map (homOfLE (le_top : U.unop ≤ ⊤)).op m)
-      (by
-        intro U V f
-        change (M.presheaf.map (homOfLE _).op ≫ M.presheaf.map f) m = _
-        rw [← Functor.map_comp]
-        rfl))
-
-theorem homOfGlobal_app_top (M : X.Modules) (m : Γ(M, ⊤)) :
-    (homOfGlobal M m).app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) = m := by
-  have hS : ∀ ⦃U V : (X.Opens)ᵒᵖ⦄ (f : U ⟶ V),
-      M.presheaf.map f (M.presheaf.map (homOfLE (le_top : U.unop ≤ ⊤)).op m) =
-        M.presheaf.map (homOfLE (le_top : V.unop ≤ ⊤)).op m := by
-    intro U V f
-    change (M.presheaf.map (homOfLE _).op ≫ M.presheaf.map f) m = _
-    rw [← Functor.map_comp]
-    rfl
-  have h := congrArg (fun s : M.val.sections => s.val (op ⊤))
-    ((SheafOfModules.unitHomEquiv M).apply_symm_apply
-      (PresheafOfModules.sectionsMk (fun U => M.presheaf.map (homOfLE (le_top :
-        U.unop ≤ ⊤)).op m) hS))
-  change ((SheafOfModules.unitHomEquiv M) (homOfGlobal M m)).val (op ⊤) =
-    M.presheaf.map (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)).op m at h
-  have hm : M.presheaf.map (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)).op m = m := by
-    rw [show (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)) = 𝟙 _ from rfl, op_id,
-      CategoryTheory.Functor.map_id]; rfl
-  have h2 : ∀ σ : 𝟙_ X.Modules ⟶ M,
-      ((SheafOfModules.unitHomEquiv M) σ).val (op ⊤) =
-        σ.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) := by
-    intro σ
-    simp only [SheafOfModules.unitHomEquiv]
-    erw [PresheafOfModules.unitHomEquiv_apply_coe]
-    rfl
-  rw [← h2]
-  exact h.trans hm
-
-theorem coeff_eq_mul_coeff (s s' : 𝟙_ X.Modules ⟶ M) (u : Γ(X, ⊤))
-    (h : s.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) = u • s'.app ⊤
-      (Scheme.Modules.toUnitSection ⊤ 1))
-    (U : X.Opens) (τ : M.restrict U.ι ≅ 𝟙_ ((U : Scheme.{u})).Modules) :
-    Scheme.Modules.coeff s U τ.hom =
-      X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op u * Scheme.Modules.coeff s' U τ.hom := by
-  set W : X.Opens := U.ι ''ᵁ ⊤ with hW
-  have hres : s.app W (Scheme.Modules.toUnitSection W 1) =
-      X.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op u • s'.app W
-        (Scheme.Modules.toUnitSection W 1) := by
-    rw [app_one_eq_map s W, app_one_eq_map s' W, h, Scheme.Modules.map_smul]
-  set r : Γ((U : Scheme.{u}), ⊤) := X.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op u with hr
-  have hres' : Scheme.Modules.restrictSection s U = r • Scheme.Modules.restrictSection s' U := by
-    change s.app W (Scheme.Modules.toUnitSection W 1) =
-      (U.ι.appIso ⊤).inv r • s'.app W (Scheme.Modules.toUnitSection W 1)
-    rw [Scheme.Opens.ι_appIso, Iso.refl_inv]
-    exact hres
-  have key : Scheme.Modules.coeff s U τ.hom = U.topIso.hom r * Scheme.Modules.coeff s' U τ.hom := by
-    change U.topIso.hom (Scheme.Modules.ofUnitSection ⊤ (τ.hom.app ⊤
-      (Scheme.Modules.restrictSection s U))) = _
-    rw [hres', Scheme.Modules.Hom.app_smul, Scheme.Modules.ofUnitSection_smul, map_mul]
-    rfl
-  rw [key, hr, Scheme.Opens.topIso_hom]
-  congr 1
-  change (X.presheaf.map _ ≫ X.presheaf.map _) u = _
-  erw [← Functor.map_comp]
-  rfl
-
-theorem isUnit_coord_of_forall_fibre {T : Scheme.{u}} (q : X ⟶ T) (hM :
-  Scheme.Modules.IsInvertible M)
-    (τ : (Scheme.Modules.pushforward q).obj M ≅ 𝟙_ T.Modules) (s : 𝟙_ X.Modules ⟶ M)
-    (hs : ∀ x : T, ∃ y : X, q.base y = x ∧ y ∉ (Scheme.Modules.zeroSchemeIdeal s).support) :
-    IsUnit (Scheme.Modules.ofUnitSection ⊤
-      (τ.hom.app ⊤ (show Γ((Scheme.Modules.pushforward q).obj M, ⊤) from
-        s.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1)))) := by
-  classical
-  set m : Γ((Scheme.Modules.pushforward q).obj M, ⊤) := s.app ⊤
-    (Scheme.Modules.toUnitSection ⊤ 1) with hm
-  set a : Γ(T, ⊤) := Scheme.Modules.ofUnitSection ⊤ (τ.hom.app ⊤ m) with ha
-  set e : Γ((Scheme.Modules.pushforward q).obj M, ⊤) := τ.inv.app ⊤
-    (Scheme.Modules.toUnitSection ⊤ 1) with he
-  have h1 : τ.hom.app ⊤ m = a • Scheme.Modules.toUnitSection ⊤ 1 := by
+private theorem generatorZeros {X T : Scheme.{u}} (q : X ⟶ T) {M : X.Modules}
+    (line : Scheme.Modules.IsInvertible M)
+    (τ : (Scheme.Modules.pushforward q).obj M ≅ 𝟙_ T.Modules) :
+    ∃ I : X.IdealSheafData, ∀ s : 𝟙_ X.Modules ⟶ M,
+      (∀ x : T, ∃ y : X, q y = x ∧ y ∉ (Scheme.Modules.zeroSchemeIdeal s).support) →
+      Scheme.Modules.zeroSchemeIdeal s = I := by
+  let F := (Scheme.Modules.pushforward q).obj M
+  let e : Γ(F, ⊤) := τ.inv.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1)
+  let equiv := Scheme.Modules.unitHomEquivTop M
+  let g := equiv (show Γ(M, ⊤) from e)
+  refine ⟨Scheme.Modules.zeroSchemeIdeal g, ?_⟩
+  intro s hs
+  let m : Γ(F, ⊤) := s.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1)
+  let u := Scheme.Modules.ofUnitSection ⊤ (τ.hom.app ⊤ m)
+  have write : τ.hom.app ⊤ m = u • Scheme.Modules.toUnitSection ⊤ 1 := by
     apply Scheme.Modules.ofUnitSection_injective
     rw [Scheme.Modules.ofUnitSection_smul, Scheme.Modules.ofUnitSection_toUnitSection, mul_one]
-  have h2 : m = τ.inv.app ⊤ (τ.hom.app ⊤ m) := by
-    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.hom_inv_id,
-      Scheme.Modules.Hom.id_app]
+  have coeff : m = u • e := by
+    unfold e
+    erw [← Scheme.Modules.Hom.app_smul, ← write, ← ConcreteCategory.comp_apply,
+      ← Scheme.Modules.Hom.comp_app, Iso.hom_inv_id, Scheme.Modules.Hom.id_app]
     rfl
-  have hme : m = a • e := by
-    calc m = τ.inv.app ⊤ (τ.hom.app ⊤ m) := h2
-      _ = τ.inv.app ⊤ (a • Scheme.Modules.toUnitSection ⊤ 1) := by rw [h1]
-      _ = a • e := by rw [Scheme.Modules.Hom.app_smul]
-  have hme' : s.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) = q.appTop a • (show Γ(M, ⊤) from e) := hme
-  apply RingedSpace.isUnit_of_isUnit_germ
-  intro x _
-  obtain ⟨y, hyx, hy⟩ := hs x
-  obtain ⟨U, hyU, -, ⟨τU⟩⟩ := hM.exists_restrict_iso (V := ⊤) (x := y) trivial
-  have hZU := ((Scheme.Modules.IsInvertible.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq hM s).2 U
-    τU).1
-  have hyb : y ∈ X.basicOpen (Scheme.Modules.coeff s U.1 τU.hom) := by
-    by_contra hyb
-    apply hy
-    rw [Scheme.IdealSheafData.mem_support_iff_of_mem hyU, hZU, Scheme.zeroLocus_span,
-      Scheme.mem_zeroLocus_iff]
-    intro f hf
-    rw [Set.mem_singleton_iff] at hf
-    rw [hf]; exact hyb
-  have hunit := (X.mem_basicOpen _ y hyU).mp hyb
-  have hcmp := coeff_eq_mul_coeff s (homOfGlobal M (show Γ(M, ⊤) from e)) (q.appTop a)
-    (by rw [homOfGlobal_app_top]; exact hme') U.1 τU
-  rw [hcmp, map_mul] at hunit
-  have hu1 := isUnit_of_mul_isUnit_left hunit
-  rw [TopCat.Presheaf.germ_res_apply] at hu1
-  have hq : X.presheaf.germ ⊤ y trivial (q.appTop a) =
-      q.stalkMap y (T.presheaf.germ ⊤ (q.base y) trivial a) :=
-    (Scheme.Hom.germ_stalkMap_apply q ⊤ y trivial a).symm
-  rw [hq] at hu1
-  rw [← hyx]
-  exact (isUnit_map_iff (q.stalkMap y).hom _).mp hu1
+  have unit := scalarUnit q line s hs u (show Γ(M, ⊤) from e) coeff
+  symm
+  apply line.zeroSchemeIdeal_eq_of_app_eq_smul g s _ (unit.map q.appTop.hom)
+  have eval : g.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) = (show Γ(M, ⊤) from e) :=
+    equiv.symm_apply_apply _
+  erw [eval]
+  exact coeff
 
-end K5aUnitWs13
+private theorem onFrame {X T : Scheme.{u}} (q : X ⟶ T) (V : T.Opens)
+    (M : X.Modules) (line : Scheme.Modules.IsInvertible M)
+    (frame : ((Scheme.Modules.pushforward q).obj M).restrict V.ι ≅ 𝟙_ V.toScheme.Modules) :
+    ∃ I : (q ⁻¹ᵁ V).toScheme.IdealSheafData, ∀ (J : X.IdealSheafData), J.IsInvertible →
+      (∀ x : T, ∃ y : X, q y = x ∧ y ∉ J.support) →
+      ∀ N : T.Modules, Scheme.Modules.HasUnitModel N V →
+        (J.invModule ≅ M ⊗ (Scheme.Modules.pullback q).obj N) → J.comap (q ⁻¹ᵁ V).ι = I := by
+  let W := q ⁻¹ᵁ V
+  let θ := (Scheme.Modules.restrictFunctorIsoPullback W.ι).app M
+  have localLine : Scheme.Modules.IsInvertible (M.restrict W.ι) := by
+    refine ⟨fun w => ?_⟩
+    obtain ⟨O, hO, ⟨triv⟩⟩ := (line.pullback W.ι).exists_trivialization w
+    exact ⟨O, hO, ⟨(Scheme.Modules.pullback O.ι).mapIso θ ≪≫ triv⟩⟩
+  let τ :=
+    (Stacks.AlgebraicGeometry.AffinePushforward.restrictPushforwardIso q V).symm.app M ≪≫ frame
+  obtain ⟨I, generate⟩ := generatorZeros (q ∣_ V) localLine τ
+  refine ⟨I, ?_⟩
+  rintro J hj avoid N ⟨triv⟩ e
+  obtain ⟨j⟩ := Scheme.Modules.nonempty_pullback_tensor_pullback_iso_of_trivial_on_open q V M N triv
+  let k := (Scheme.Modules.pullback W.ι).mapIso e ≪≫ j ≪≫ θ.symm
+  let s := Scheme.Modules.pullbackUnitHom W.ι J.invModuleSection ≫ k.hom
+  have cuts : Scheme.Modules.zeroSchemeIdeal s = J.comap W.ι := by
+    unfold s
+    erw [Scheme.Modules.zeroSchemeIdeal_comp_eq_of_retraction _ k.hom k.inv k.hom_inv_id,
+      ← hj.isInvertible_invModule.comap_zeroSchemeIdeal, hj.zeroSchemeIdeal_invModuleSection]
+  refine cuts.symm.trans (generate s ?_)
+  intro x
+  obtain ⟨y, hy, notin⟩ := avoid x.val
+  let z : W.toScheme := ⟨y, show q y ∈ V by rw [hy]; exact x.property⟩
+  refine ⟨z, Subtype.ext ((morphismRestrict_base_coe q V z).trans hy), ?_⟩
+  rw [cuts, Scheme.IdealSheafData.support_comap]
+  exact notin
 
-open RelEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_forall_fibre in
-with_weak_namespace _root_.AlgebraicGeometry.RelPicard
+/-- If every fibre meets the complement of both zero loci, the invertible
+direct image determines the ideal independently of a twist from the base. -/
+theorem ideal_eq_of_invertible_direct_image {X T : Scheme.{u}} (q : X ⟶ T)
+    (M : X.Modules) (hM : Scheme.Modules.IsInvertible M)
+    (line : Scheme.Modules.IsInvertible ((Scheme.Modules.pushforward q).obj M))
+    (I J : X.IdealSheafData) (hi : I.IsInvertible) (hj : J.IsInvertible)
+    (left : ∀ x : T, ∃ y, q y = x ∧ y ∉ I.support)
+    (right : ∀ x : T, ∃ y, q y = x ∧ y ∉ J.support)
+    (N₁ N₂ : T.Modules) (hN₁ : Scheme.Modules.IsInvertible N₁)
+    (hN₂ : Scheme.Modules.IsInvertible N₂)
+    (e₁ : I.invModule ≅ M ⊗ (Scheme.Modules.pullback q).obj N₁)
+    (e₂ : J.invModule ≅ M ⊗ (Scheme.Modules.pullback q).obj N₂) : I = J := by
+  choose A a fa using hN₁.exists_trivialization
+  choose B b fb using hN₂.exists_trivialization
+  choose P p fp using line.exists_trivialization
+  let V := fun x : T => A x ⊓ B x ⊓ P x
+  have mem (x : T) : x ∈ V x := ⟨⟨a x, b x⟩, p x⟩
+  let cover : X.OpenCover := Scheme.Cover.mkOfCovers T
+    (fun x => (q ⁻¹ᵁ V x).toScheme) (fun x => (q ⁻¹ᵁ V x).ι)
+    (fun z => ⟨q z, ⟨z, mem (q z)⟩, rfl⟩) (fun _ => inferInstance)
+  apply Stacks.GenericFlatness.idealSheafData_eq_of_comap_eq_openCover cover
+  intro x
+  obtain ⟨_, eq⟩ := onFrame q (V x) M hM
+    (Scheme.Modules.restrictIsoOfLE inf_le_right (fp x).some)
+  have restrict {N : T.Modules} {O : T.Opens} (u : Scheme.Modules.HasUnitModel N O)
+      (le : V x ≤ O) : Scheme.Modules.HasUnitModel N (V x) :=
+    ⟨((Scheme.Modules.restrictFunctorIsoPullback (V x).ι).app N).symm ≪≫
+      Scheme.Modules.restrictIsoOfLE le u.some⟩
+  exact (eq I hi left N₁ (restrict (fa x) (inf_le_left.trans inf_le_left)) e₁).trans
+    (eq J hj right N₂ (restrict (fb x) (inf_le_left.trans inf_le_right)) e₂).symm
+
 theorem relEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_forall_fibre
     (R : Type u) [CommRing R] [IsNoetherianRing R] {C : Scheme.{u}} (c : C ⟶ Spec
       (CommRingCat.of R))
@@ -286,276 +193,12 @@ theorem relEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_forall_fibre
     (e₁ : D₁.lineBundle ≅ M ⊗ (Scheme.Modules.pullback (pullback.snd c t)).obj N₁)
     (e₂ : D₂.lineBundle ≅ M ⊗ (Scheme.Modules.pullback (pullback.snd c t)).obj N₂) :
     D₁.I = D₂.I := by
-  classical
-  have : IsSeparated c := inferInstance
-  set q := pullback.snd c t with hq
-  set s₁ : 𝟙_ (pullback c t).Modules ⟶ M ⊗ (Scheme.Modules.pullback q).obj N₁ :=
-    D₁.I.invModuleSection ≫ e₁.hom with hs₁
-  set s₂ : 𝟙_ (pullback c t).Modules ⟶ M ⊗ (Scheme.Modules.pullback q).obj N₂ :=
-    D₂.I.invModuleSection ≫ e₂.hom with hs₂
-  have hZ₁ : Scheme.Modules.zeroSchemeIdeal s₁ = D₁.I := by
-    rw [hs₁, Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso,
-      (RelEffCartierDiv.isInvertible_I D₁).zeroSchemeIdeal_invModuleSection]
-  have hZ₂ : Scheme.Modules.zeroSchemeIdeal s₂ = D₂.I := by
-    rw [hs₂, Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso,
-      (RelEffCartierDiv.isInvertible_I D₂).zeroSchemeIdeal_invModuleSection]
-  have key : ∀ z : ↥(pullback c t), ∃ V : T.Opens, q.base z ∈ V ∧
-      (Scheme.Modules.zeroSchemeIdeal s₁).comap (q ⁻¹ᵁ V).ι =
-        (Scheme.Modules.zeroSchemeIdeal s₂).comap (q ⁻¹ᵁ V).ι := by
-    intro z
-    set x : T := q.base z with hxdef
-    have hP : Scheme.Modules.IsInvertible ((Scheme.Modules.pushforward q).obj M) :=
-      (Scheme.Modules.isLocallyFreeOfRank_one_iff_isInvertible _).mp
-        (isLocallyFreeOfRank_pushforward_of_forall_fibre R c ε h𝔉 t M hM 1 hfib)
-    obtain ⟨U₁, hxU₁, -, ⟨τ₁⟩⟩ := hN₁.exists_restrict_iso (V := ⊤) (x := x) trivial
-    obtain ⟨U₂, hxU₂, h₂₁, ⟨τ₂⟩⟩ := hN₂.exists_restrict_iso (V := U₁.1) (x := x) hxU₁
-    obtain ⟨U₃, hxU₃, h₃₂, ⟨τP⟩⟩ := hP.exists_restrict_iso (V := U₂.1) (x := x) hxU₂
-    set V : T.Opens := U₃.1 with hVdef
-    have trivN : ∀ {N : T.Modules} {U : T.Opens} (hle : V ≤ U) (τ : N.restrict U.ι ≅ 𝟙_ ((U :
-      Scheme.{u})).Modules),
-        Nonempty ((Scheme.Modules.pullback V.ι).obj N ≅ 𝟙_ ((V : Scheme.{u})).Modules) := by
-      intro N U hle τ
-      refine ⟨((Scheme.Modules.pullbackCongr (T.homOfLE_ι hle).symm).app N) ≪≫
-        ((Scheme.Modules.pullbackComp (T.homOfLE hle) U.ι).app N).symm ≪≫
-        (Scheme.Modules.pullback (T.homOfLE hle)).mapIso
-          (((Scheme.Modules.restrictFunctorIsoPullback U.ι).symm.app N) ≪≫ τ) ≪≫
-        (Functor.Monoidal.εIso (Scheme.Modules.pullback (T.homOfLE hle))).symm⟩
-    obtain ⟨eN₁⟩ := trivN (h₃₂.trans h₂₁) τ₁
-    obtain ⟨eN₂⟩ := trivN h₃₂ τ₂
-    set W : (pullback c t).Opens := q ⁻¹ᵁ V with hWdef
-    obtain ⟨φ₁⟩ := Scheme.Modules.nonempty_pullback_tensor_pullback_iso_of_trivial_on_open q V M
-      N₁ eN₁
-    obtain ⟨φ₂⟩ := Scheme.Modules.nonempty_pullback_tensor_pullback_iso_of_trivial_on_open q V M
-      N₂ eN₂
-    refine ⟨V, hxU₃, ?_⟩
-    have hMN₁ : Scheme.Modules.IsInvertible (M ⊗ (Scheme.Modules.pullback q).obj N₁) :=
-      hM.tensor (hN₁.pullback q)
-    have hMN₂ : Scheme.Modules.IsInvertible (M ⊗ (Scheme.Modules.pullback q).obj N₂) :=
-      hM.tensor (hN₂.pullback q)
-    rw [hMN₁.comap_zeroSchemeIdeal W.ι s₁, hMN₂.comap_zeroSchemeIdeal W.ι s₂,
-      ← Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso (Scheme.Modules.pullbackSection W.ι s₁)
-        φ₁.hom,
-      ← Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso (Scheme.Modules.pullbackSection W.ι s₂)
-        φ₂.hom]
-    set t₁ := Scheme.Modules.pullbackSection W.ι s₁ ≫ φ₁.hom with ht₁
-    set t₂ := Scheme.Modules.pullbackSection W.ι s₂ ≫ φ₂.hom with ht₂
-    suffices hu : ∃ u : Γ((W : Scheme.{u}), ⊤), IsUnit u ∧
-        t₂.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) = u • t₁.app ⊤
-          (Scheme.Modules.toUnitSection ⊤ 1) by
-      obtain ⟨u, hu, h⟩ := hu
-      exact Scheme.Modules.IsInvertible.zeroSchemeIdeal_eq_of_app_eq_smul
-        (hM.pullback W.ι) t₁ t₂ u hu h
-    let τ' : (Scheme.Modules.pushforward (q ∣_ V)).obj (M.restrict W.ι) ≅ 𝟙_ ((V :
-      Scheme.{u})).Modules :=
-      ((Scheme.Modules.pushforwardRestrictIso q V).app M) ≪≫ τP
-    let θ : (Scheme.Modules.pullback W.ι).obj M ≅ M.restrict W.ι :=
-      ((Scheme.Modules.restrictFunctorIsoPullback W.ι).app M).symm
-    have hMW : Scheme.Modules.IsInvertible (M.restrict W.ι) := by
-      refine ⟨fun w => ?_⟩
-      obtain ⟨O, hwO, ⟨τO⟩⟩ := (hM.pullback W.ι).exists_trivialization w
-      exact ⟨O, hwO, ⟨(Scheme.Modules.pullback O.ι).mapIso θ.symm ≪≫ τO⟩⟩
-    have hs' : ∀ {L : (pullback c t).Modules} (sL : 𝟙_ _ ⟶ L) {dd : ℕ} (DD :
-      RelEffCartierDiv c dd t)
-        (hZ : Scheme.Modules.zeroSchemeIdeal sL = DD.I) (hL : Scheme.Modules.IsInvertible L)
-        (φ : (Scheme.Modules.pullback W.ι).obj L ≅ (Scheme.Modules.pullback W.ι).obj M),
-        ∀ v : ↥V, ∃ w : ↥W, (q ∣_ V).base w = v ∧
-          w ∉ (Scheme.Modules.zeroSchemeIdeal ((Scheme.Modules.pullbackSection W.ι sL ≫ φ.hom) ≫
-            θ.hom)).support := by
-      intro L sL dd DD hZ hL φ v
-      obtain ⟨y, hy, hyD⟩ := RelEffCartierDiv.exists_snd_apply_eq_and_notMem_support c t DD (v : T)
-      have hyW : y ∈ W := by
-        change q.base y ∈ V
-        rw [show q.base y = (v : T) from hy]; exact v.2
-      refine ⟨⟨y, hyW⟩,
-        Subtype.ext ((morphismRestrict_base_coe q V ⟨y, hyW⟩).trans hy), ?_⟩
-      rw [Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso,
-        Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso,
-        ← hL.comap_zeroSchemeIdeal W.ι sL, hZ]
-      intro hw
-      apply hyD
-      have := hw
-      rw [Scheme.IdealSheafData.support_comap] at this
-      exact this
-    have hs'₁ := hs' s₁ D₁ hZ₁ hMN₁ φ₁
-    have hs'₂ := hs' s₂ D₂ hZ₂ hMN₂ φ₂
-    have hu₁ := K5aUnitWs13.isUnit_coord_of_forall_fibre (q ∣_ V) hMW τ' (t₁ ≫ θ.hom) hs'₁
-    have hu₂ := K5aUnitWs13.isUnit_coord_of_forall_fibre (q ∣_ V) hMW τ' (t₂ ≫ θ.hom) hs'₂
-    let m₁ : Γ((Scheme.Modules.pushforward (q ∣_ V)).obj (M.restrict W.ι), ⊤) :=
-      (t₁ ≫ θ.hom).app ⊤ (Scheme.Modules.toUnitSection ⊤ 1)
-    let m₂ : Γ((Scheme.Modules.pushforward (q ∣_ V)).obj (M.restrict W.ι), ⊤) :=
-      (t₂ ≫ θ.hom).app ⊤ (Scheme.Modules.toUnitSection ⊤ 1)
-    let a₁ : Γ((V : Scheme.{u}), ⊤) := Scheme.Modules.ofUnitSection ⊤ (τ'.hom.app ⊤ m₁)
-    let a₂ : Γ((V : Scheme.{u}), ⊤) := Scheme.Modules.ofUnitSection ⊤ (τ'.hom.app ⊤ m₂)
-    let e' : Γ((Scheme.Modules.pushforward (q ∣_ V)).obj (M.restrict W.ι), ⊤) :=
-      τ'.inv.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1)
-    have hcoord : ∀ m : Γ((Scheme.Modules.pushforward (q ∣_ V)).obj (M.restrict W.ι), ⊤),
-        m = Scheme.Modules.ofUnitSection ⊤ (τ'.hom.app ⊤ m) • e' := by
-      intro m
-      have h1 : τ'.hom.app ⊤ m = Scheme.Modules.ofUnitSection ⊤
-        (τ'.hom.app ⊤ m) • Scheme.Modules.toUnitSection ⊤ 1 := by
-        apply Scheme.Modules.ofUnitSection_injective
-        rw [Scheme.Modules.ofUnitSection_smul, Scheme.Modules.ofUnitSection_toUnitSection, mul_one]
-      have h2 : m = τ'.inv.app ⊤ (τ'.hom.app ⊤ m) := by
-        rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.hom_inv_id,
-          Scheme.Modules.Hom.id_app]
-        rfl
-      calc m = τ'.inv.app ⊤ (τ'.hom.app ⊤ m) := h2
-        _ = τ'.inv.app ⊤ (Scheme.Modules.ofUnitSection ⊤
-          (τ'.hom.app ⊤ m) • Scheme.Modules.toUnitSection ⊤ 1) := by
-            rw [← h1]
-        _ = _ := by rw [Scheme.Modules.Hom.app_smul]
-    have hm₁e : m₁ = a₁ • e' := hcoord m₁
-    have hm₂e : m₂ = a₂ • e' := hcoord m₂
-    let r : Γ((V : Scheme.{u}), ⊤) := a₂ * ↑(hu₁.unit⁻¹)
-    have hr : r = a₂ * ↑(hu₁.unit⁻¹) := rfl
-    have hm₂₁ : m₂ = r • m₁ := by
-      rw [hm₂e, hm₁e, smul_smul, hr, mul_assoc, IsUnit.val_inv_mul, mul_one]
-    have hm₂₁' : (t₂ ≫ θ.hom).app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) =
-        (q ∣_ V).appTop r • (show Γ(M.restrict W.ι, ⊤) from (t₁ ≫ θ.hom).app ⊤
-          (Scheme.Modules.toUnitSection ⊤ 1)) :=
-      hm₂₁
-    refine ⟨(q ∣_ V).appTop r, (hu₂.mul (Units.isUnit _)).map _, ?_⟩
-    have ht : ∀ tt : 𝟙_ _ ⟶ (Scheme.Modules.pullback W.ι).obj M,
-        tt.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) =
-          θ.inv.app ⊤ ((tt ≫ θ.hom).app ⊤ (Scheme.Modules.toUnitSection ⊤ 1)) := by
-      intro tt
-      rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Category.assoc,
-        Iso.hom_inv_id,
-        Category.comp_id]
-    rw [ht t₂, ht t₁, hm₂₁', Scheme.Modules.Hom.app_smul]
-  choose V hV hloc using key
-  let 𝒰 : (pullback c t).OpenCover :=
-    Scheme.Cover.mkOfCovers (↥(pullback c t)) (fun z => ((q ⁻¹ᵁ V z : (pullback c t).Opens) :
-      Scheme.{u}))
-      (fun z => (q ⁻¹ᵁ V z).ι)
-      (fun y => ⟨y, ⟨y, hV y⟩, rfl⟩)
-      (fun z => inferInstance)
-  rw [← hZ₁, ← hZ₂]
-  exact Scheme.IdealSheafData.eq_of_forall_comap_openCover_eq 𝒰 fun z => hloc z
-end RelEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_forall_fibre
-end JacobianVarieties.Picard.Proofs
-end ProofImplementation
+  have rank := isLocallyFreeOfRank_pushforward_of_forall_fibre R c ε h𝔉 t M hM 1 hfib
+  exact ideal_eq_of_invertible_direct_image (pullback.snd c t) M hM
+    ((Scheme.Modules.isLocallyFreeOfRank_one_iff_isInvertible _).mp rank)
+    D₁.I D₂.I D₁.isInvertible_I D₂.isInvertible_I
+    (RelEffCartierDiv.exists_snd_apply_eq_and_notMem_support c t D₁)
+    (RelEffCartierDiv.exists_snd_apply_eq_and_notMem_support c t D₂)
+    N₁ N₂ hN₁ hN₂ e₁ e₂
 
-attribute [-instance] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-attribute [-instance] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-attribute [-instance] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-attribute [-instance] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-attribute [-instance] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom
-  (instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop)
-in
-attribute [-instance]
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom
-  (instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop)
-in
-attribute [-instance]
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-attribute [-instance] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-attribute [-instance] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-attribute [-instance] AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-attribute [-instance] AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-attribute [-instance] AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-attribute [-instance] AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-attribute [-instance] AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-attribute [-instance] AlgebraicGeometry.IsProper.fiberToSpecResidueField
-attribute [-instance] SheafOfModules.isIso_ihomModelToIhom
-attribute [-instance] PresheafOfModules.PullbackMonoidal.pullback_monoidal
-attribute [-instance] PresheafOfModules.PullbackMonoidal.isIso_δ
-attribute [-instance] PresheafOfModules.pushforward_laxMonoidal
-attribute [-instance] PresheafOfModules.PullbackMonoidal.isIso_η
-attribute [-instance] PresheafOfModules.free_monoidal
-attribute [-instance] PresheafOfModules.restrictScalars_laxMonoidal
-attribute [-instance] PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-attribute [-instance] PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal
-  (instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb)
-in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance] PresheafOfModules.pullback_monoidal'
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-instance] AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-attribute [-instance] AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-attribute [-instance] AlgebraicGeometry.isClosedImmersion_graphOver
-open _root_.AlgebraicCurve.Place
-  (instIsScalarTowerSubtypeMemValuationSubringToValuationSubring)
-in
-attribute [-instance]
-  instIsScalarTowerSubtypeMemValuationSubringToValuationSubring
-attribute [-instance] AlgebraicCurve.Divisor.instDistribMulActionAlgEquiv
-attribute [-instance] AlgebraicCurve.Place.instSMulAlgEquiv
-open _root_.AlgebraicCurve.Place
-  (instIsPrincipalIdealRingSubtypeMemValuationSubringToValuationSubring)
-in
-attribute [-instance]
-  instIsPrincipalIdealRingSubtypeMemValuationSubringToValuationSubring
-attribute [-instance]
-  AlgebraicCurve.Place.instIsDiscreteValuationRingSubtypeMemValuationSubringToValuationSubring
-  AlgebraicCurve.Pic0.instDistribMulActionAlgEquiv
-  AlgebraicCurve.Place.instAlgebraSubtypeMemValuationSubringToValuationSubring
-  AlgebraicCurve.Place.instMulActionAlgEquiv AlgebraicCurve.Pic0.instSMulAlgEquiv
-  AlgebraicCurve.CurveModel.isProper AlgebraicCurve.CurveModel.isIntegral
-  AlgebraicCurve.CurveModel.smooth
-attribute [-simp] AlgebraicGeometry.Scheme.Modules.toUnitSection_ofUnitSection
-  AlgebraicGeometry.Scheme.Modules.pullbackSection_def
-  AlgebraicGeometry.Scheme.Modules.ofUnitSection_toUnitSection
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app TwoChartCech.Mumford.dK_apply
-  TwoChartCech.Mumford.ι0_apply TwoChartCech.Mumford.ι1_apply TwoChartCech.KerCoprod.dK_apply
-  TwoChartCech.KerCoprod.ι1_apply TwoChartCech.KerCoprod.ι0_apply
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-attribute [-simp] AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc AlgebraicCurve.Place.mk.injEq
-  AlgebraicCurve.Divisor.degree_single AlgebraicCurve.Divisor.smul_single
-  AlgebraicCurve.Place.smul_toValuationSubring AlgebraicCurve.Place.heightOneSpectrum_asIdeal
-  AlgebraicCurve.Place.coe_algebraMap AlgebraicCurve.Place.ord_one
-  AlgebraicCurve.Place.coe_smulRingEquiv_apply AlgebraicCurve.Pic0.coe_degZeroSMulHom
-  AlgebraicCurve.Place.deg_smul AlgebraicCurve.Pic0.mk_zero AlgebraicCurve.Place.mk.sizeOf_spec
-  AlgebraicCurve.Divisor.degree_smul AlgebraicCurve.Pic0.mk_add AlgebraicCurve.Place.ord_zero
-  AlgebraicCurve.Place.ofHeightOneSpectrum_toValuationSubring AlgebraicCurve.CurveModel.mk.injEq
-  AlgebraicCurve.CurveModel.mk.sizeOf_spec
+end AlgebraicGeometry.RelPicard

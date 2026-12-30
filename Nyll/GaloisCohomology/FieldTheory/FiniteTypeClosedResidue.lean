@@ -9,6 +9,8 @@ module
 public import Nyll.GaloisCohomology.FieldTheory.FinitelyGeneratedModel
 public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.RingTheory.Finiteness.Cardinality
+import StacksFrontier.AlgebraicGeometry.DeRham.HodgeSpreadingOut.ArithmeticPoints
+import StacksFrontier.RingTheory.Jacobson.FiniteTypeIntMaximal
 
 /-!
 # Finite residue fields of arithmetic models
@@ -28,22 +30,12 @@ theorem finite_of_finiteType_int
     (K : Type u) [Field K] [Algebra.FiniteType ℤ K] : Finite K := by
   have : IsJacobsonRing ℤ := int_isJacobsonRing
   have : Module.Finite ℤ K := finite_of_finite_type_of_isJacobsonRing ℤ K
-  let p := ringChar K
-  have hp : p ≠ 0 := ringChar_ne_zero_of_finiteType_int K
-  have : NeZero p := ⟨hp⟩
-  let : Algebra (ZMod p) K := ZMod.algebra K p
-  have : Module.Finite (ZMod p) K :=
-    Module.Finite.of_restrictScalars_finite ℤ (ZMod p) K
-  exact Module.finite_of_finite (ZMod p)
+  exact AlgebraicGeometry.HodgeSpreadingOut.finite_of_moduleFinite_int K
 
 /-- A closed point of a finite-type integer algebra has a finite residue field. -/
 theorem finite_quotient_of_finiteType_int
     (A : Type u) [CommRing A] [Algebra.FiniteType ℤ A]
-    (m : Ideal A) [m.IsMaximal] : Finite (A ⧸ m) := by
-  let : Field (A ⧸ m) := Ideal.Quotient.field m
-  have hfin : Algebra.FiniteType ℤ (A ⧸ m) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mk m).toIntAlgHom
-      Ideal.Quotient.mk_surjective
-  exact @finite_of_finiteType_int (A ⧸ m) (Ideal.Quotient.field m) hfin
+    (m : Ideal A) [m.IsMaximal] : Finite (A ⧸ m) :=
+  _root_.finite_quotient_of_isMaximal_of_finiteType_int (R := A) m
 
 end FieldTheory

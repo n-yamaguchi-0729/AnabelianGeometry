@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -205,25 +205,46 @@ private theorem infinite_subgroup_map_of_ker_le_finite
     {A B : Type*} [Group A] [Group B] (f : A →* B)
     (U C : Subgroup A) [Finite C] [Infinite U] (hker : U ⊓ f.ker ≤ C) :
     Infinite (U.map f) := by
-  let H := U.map f
-  have hU (u : U) : (f.comp U.subtype) u ∈ H :=
-    ⟨(u : A), u.property, rfl⟩
-  let g : U →* H := (f.comp U.subtype).codRestrict H hU
-  have hkerG : g.ker = (f.comp U.subtype).ker :=
-    MonoidHom.ker_codRestrict (S := Subgroup B) (f.comp U.subtype) H hU
-  let b : g.ker → C := fun a =>
-    ⟨(a.val : A), hker ⟨a.val.property, hkerG.le a.property⟩⟩
-  have : Finite g.ker := Finite.of_injective b fun a a' haa' => by
-    apply Subtype.ext
-    apply Subtype.ext
-    exact congrArg (fun c : C => (c : A)) haa'
+  have : Finite (f.subgroupMap U).ker := by
+    rw [Subgroup.ker_subgroupMap]
+    let i : f.ker.subgroupOf U → C := fun x =>
+      ⟨(x.val : A), hker ⟨x.val.property, x.property⟩⟩
+    exact Finite.of_injective i fun _ _ h =>
+      Subtype.ext (Subtype.ext (congrArg (fun z : C => (z : A)) h))
   apply not_finite_iff_infinite.mp
-  intro hfinite
-  have : Finite H := hfinite
-  let : Fintype H := Fintype.ofFinite H
-  let : Fintype g.ker := Fintype.ofFinite g.ker
-  let : Fintype U := Group.fintypeOfKerOfCodom g
+  intro h
+  let : Fintype (U.map f) := Fintype.ofFinite _
+  let : Fintype (f.subgroupMap U).ker := Fintype.ofFinite _
+  let : Fintype U := Group.fintypeOfKerOfCodom (f.subgroupMap U)
   exact not_finite U
+
+/-- The local units have infinite image if only global units can lie in the kernel. -/
+private theorem infinite_unit_image_of_local_ker
+    {k K B : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
+    [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]
+    [FunctionField k K] [HasPrincipalDivisors k K] [Group B]
+    (v : Place k K) (f : v.adicCompletionˣ →* B)
+    (hker : RayClass.localHigherUnitGroup v 0 ⊓ f.ker ≤ RayClass.localIntegralFunctionUnits v) :
+    Infinite ((RayClass.localHigherUnitGroup v 0).map f) := by
+  have : Finite (RayClass.localIntegralFunctionUnits v) :=
+    RayClass.finite_localIntegralFunctionUnits v
+  have : Infinite (RayClass.localHigherUnitGroup v 0) :=
+    RayClass.infinite_localHigherUnitGroup_zero v
+  exact infinite_subgroup_map_of_ker_le_finite f _ _ hker
+
+private theorem curveFullInertiaImage_infinite_of_ker
+    {k : Type u} [Field k] [Finite k] (X : Scheme.{u}) [IsIntegral X]
+    [Algebra k X.functionField] (S : Set (Place k X.functionField))
+    (h : ∀ [Algebra (RatFunc k) X.functionField] [IsScalarTower k (RatFunc k) X.functionField]
+      [FunctionField k X.functionField] [HasPrincipalDivisors k X.functionField]
+      (v : Place k X.functionField), v ∉ S →
+        RayClass.localHigherUnitGroup v 0 ⊓ (curvePlaceArtin X v).toMonoidHom.ker ≤
+          RayClass.localIntegralFunctionUnits v) :
+    ∀ [Algebra (RatFunc k) X.functionField] [IsScalarTower k (RatFunc k) X.functionField]
+      [FunctionField k X.functionField] [HasPrincipalDivisors k X.functionField]
+      (v : Place k X.functionField), v ∉ S → Infinite (curveFullInertiaImage X v) := by
+  intro alg tower ff hd v hv
+  exact infinite_unit_image_of_local_ker v (curvePlaceArtin X v).toMonoidHom (h v hv)
 
 /-- The full inertia image at every actual boundary place is infinite.
 Finiteness of its possible global-unit kernel cannot remove the infinite
@@ -237,24 +258,9 @@ theorem curveFullInertiaImage_infinite
       [IsScalarTower k (RatFunc k) X.functionField] [FunctionField k X.functionField]
       [HasPrincipalDivisors k X.functionField]
       (v : Place k X.functionField), v ∉ curveInteriorPlaces c →
-      Infinite (curveFullInertiaImage X v) := by
-  intro baseAlgebra rationalAlgebra rationalTower functionField principalDivisors v hv
-  let U := RayClass.localHigherUnitGroup v 0
-  let C := RayClass.localIntegralFunctionUnits v
-  let f := curvePlaceArtin X v
-  have sourceLaw :=
-    @curvePlaceArtin_units_ker_le_localIntegralFunctionUnits
-      k ‹Field k› ‹Finite k› X ‹IsIntegral X› ‹IsNormalIntegral X› c
-      ‹SmoothOfRelativeDimension 1 c›
-  have sourceLawAtInstances :=
-    @sourceLaw rationalAlgebra rationalTower functionField principalDivisors
-  have hker := sourceLawAtInstances v hv
-  have hkerNormalized : U ⊓ f.toMonoidHom.ker ≤ C := by
-    dsimp +instances only [U, C, f, baseAlgebra] at hker ⊢
-    exact hker
-  have : Finite C := RayClass.finite_localIntegralFunctionUnits v
-  have : Infinite U := RayClass.infinite_localHigherUnitGroup_zero v
-  have hinfinite := infinite_subgroup_map_of_ker_le_finite f.toMonoidHom U C hkerNormalized
-  exact hinfinite
+      Infinite (curveFullInertiaImage X v) :=
+  @curveFullInertiaImage_infinite_of_ker k _ _ X _ (baseToFunctionField c).toAlgebra
+    (curveInteriorPlaces c)
+    (@curvePlaceArtin_units_ker_le_localIntegralFunctionUnits k _ _ X _ _ c _)
 
 end EtaleFundamentalGroups.Inertia

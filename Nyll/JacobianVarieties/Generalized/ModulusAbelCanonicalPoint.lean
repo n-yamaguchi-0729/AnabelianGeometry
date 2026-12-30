@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -39,11 +38,11 @@ def modulusAbelBundleAtCanonicalIso {T : Scheme.{u}}
       (modulusCanonicalPointBundle c i x) := by
   let M : RigidifiedLineBundle (modulusBaseChange c i t) := modulusAbelBundleAt c i x
   let E : RelEffCartierDiv c 1 t := RelEffCartierDiv.ofPoint c
-    (x.1 ≫ (modulusComplement i).ι) ((Category.assoc _ _ _).trans x.2)
+    (x.val ≫ (modulusComplement i).ι) ((Category.assoc _ _ _).trans x.property)
   let s : 𝟙_ (pullback c t).Modules ⟶ M.L :=
-    Scheme.Modules.pullbackSection (baseChangeSnd c x)
+    Scheme.Modules.pullbackUnitHom (baseChangeSnd c x)
       (modulusAbelDivisor c i).I.invModuleSection
-  have hs : Scheme.Modules.pullbackSection (modulusBaseChange c i t) s ≫
+  have hs : Scheme.Modules.pullbackUnitHom (modulusBaseChange c i t) s ≫
       M.trivialization.hom = 𝟙 _ := modulusAbelBundleAt_normalized c i x
   have hz : Scheme.Modules.zeroSchemeIdeal s = E.I := modulusAbelBundleAt_zeroIdeal c i x
   exact RigidifiedLineBundle.zeroDivisorIso M s hs E.I

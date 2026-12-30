@@ -56,12 +56,12 @@ theorem ideleClassRationalDegree_normToBase (H : ClosedSubgroup Gal(Ω/K))
     ∀ c : Additive (IdeleClassGroup k (abstractFixedField K Ω H)),
       ideleClassRationalDegree k K Ω
           (normToBase (ideleClassRepresentation k K Ω) H
-            (abstractFixedClassEquiv k K Ω H hfinite c)).1 =
+            (abstractFixedClassEquiv k K Ω H hfinite c)).val =
         ((IdeleClassGroup.degree (k := k) (K := abstractFixedField K Ω H) c.toMul).toAdd : ℚ) := by
   intro hEfinite hQfinite c
   change ideleClassRationalDegree k K Ω
     (relativeNorm (ideleClassRepresentation k K Ω) (baseField Gal(Ω/K)) H (le_baseField H)
-      (abstractFixedClassEquiv k K Ω H hfinite c)).1 = _
+      (abstractFixedClassEquiv k K Ω H hfinite c)).val = _
   rw [ideleClassRationalDegree_relativeNorm, ideleClassRationalDegree_abstractFixedClassEquiv,
     ← abstractFixedField_finrank_eq_card K Ω H, nsmul_eq_mul, ← mul_div_assoc]
   exact mul_div_cancel_left₀ _

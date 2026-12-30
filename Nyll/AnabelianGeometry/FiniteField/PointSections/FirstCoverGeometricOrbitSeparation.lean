@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem firstCoverGeometricNormalizationOrbit_eq_of_stabilizer_eq
     [GeometricallyIntegral c] (j : U ⟶ C) [IsOpenImmersion j]
     [GeometricallyConnected (j ≫ c)]
     [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-    (hhyperbolic : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c j) : ℤ))
     (z z' : (U.genericExtensionMorphism Ω ≫ j).normalization)
     (hz : IsClosed {(U.genericExtensionMorphism Ω ≫ j).fromNormalization z})
@@ -55,7 +55,7 @@ theorem firstCoverGeometricNormalizationOrbit_eq_of_stabilizer_eq
     let π := arithmeticFundamentalGroupHom k κ (j ≫ c) (U.genericExtensionMorphism Ω)
     firstCoverGeometricNormalizationOrbit j Ω π (firstCoverNormalizationPointMk j Ω π z) =
       firstCoverGeometricNormalizationOrbit j Ω π (firstCoverNormalizationPointMk j Ω π z') := by
-  by_cases hg : geometricGenus k c = 0
+  by_cases hg : SmoothProperCurve.geometricGenus k c = 0
   · have hboundary : 2 < Nat.card (GeometricBoundaryPoint k κ c j) := by
       rw [hg, Nat.cast_zero, mul_zero, zero_sub] at hhyperbolic
       omega

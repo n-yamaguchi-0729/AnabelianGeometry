@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothGaloisRootNorm
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Smooth.Flat
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.Abhyankar.KummerAlgebra
 
 /-! # Removing ramification at a marked section on a relative curve -/
 
@@ -37,7 +38,8 @@ theorem prime_etale_coordinate_of_section_kernel
       (mem_nonZeroDivisors_iff_ne_zero.mpr X_ne_zero)
   have hne : algebraMap B[X] A X ≠ 0 := by
     intro hzero
-    exact one_ne_zero (hRegular (show X • (1 : A) = X • 0 by simp [Algebra.smul_def, hzero]))
+    exact one_ne_zero (hRegular (show X • (1 : A) = X • 0 by
+        simp only [Algebra.smul_def, hzero, mul_one, mul_zero]))
   exact (Ideal.span_singleton_prime hne).mp (hs ▸ RingHom.ker_isPrime s)
 
 /-- On an étale chart carrying a section over a regular base of
@@ -54,7 +56,7 @@ theorem finiteEtale_sectionCoordinateGaloisDegree_normalization
       let : Algebra.Smooth B B[X] :=
         Algebra.Smooth.of_equiv (MvPolynomial.uniqueAlgEquiv B (Fin 1))
       let : Algebra.Smooth B R := Algebra.Smooth.comp B B[X] R
-      exact Algebra.Smooth.isRegularRing_of_isRegularRing B R
+      exact Algebra.isRegularRing_of_smooth B R
     let p := algebraMap B[X] R X
     let hp := prime_etale_coordinate_of_section_kernel B R s.toRingHom hs
     let P := Ideal.span ({p} : Set R)
@@ -66,31 +68,30 @@ theorem finiteEtale_sectionCoordinateGaloisDegree_normalization
       (Localization.awayMap (algebraMap R (integralClosure R L)) p).Etale →
       let n := Module.finrank K L
       let hn : 0 < n := Module.finrank_pos
-      let D := AdjoinRoot (X ^ n - C p)
-      let q := Ideal.span ({AdjoinRoot.root (X ^ n - C p)} : Set D)
+      let D := AdjoinRoot (Polynomial.X ^ n - C p)
+      let q := Ideal.span ({AdjoinRoot.root (Polynomial.X ^ n - C p)} : Set D)
       let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
         (prime_adjoinRoot_root_of_prime hn hp)
       let : q.LiesOver P := span_root_liesOver_span_radicand hn hp
       let W := Localization.AtPrime q
       let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
       let : IsDomain W :=
-        adjoinRootLocalizationAtRootPrime_isDomain hn hp
+        (adjoinRootLocalizationAtRootPrime_dvr hn hp).choose
       let : IsDiscreteValuationRing W :=
-        adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing hn hp
-      let Rn := AdjoinRoot (X ^ n - C (algebraMap R V p))
+        (adjoinRootLocalizationAtRootPrime_dvr hn hp).choose_spec
+      let Rn := AdjoinRoot (Polynomial.X ^ n - C (algebraMap R V p))
       let eLocal : Rn ≃ₐ[V] W :=
         adjoinRootLocalizationAtRootPrimeAlgEquiv hn hp
       let : Module.Free V Rn :=
-        (monic_X_pow_sub_C (algebraMap R V p) hn.ne').free_adjoinRoot
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ (algebraMap R V p) _ ⟨hn.ne'⟩
       let : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
       let F := FractionRing W
       let : Algebra K F := FractionRing.liftAlgebra V F
       let G := F ⊗[K] L
       let : Algebra D G := genericTensorProductLeftScalarAlgebra
       Algebra.Smooth B D ∧
-        Nonempty ((D ⧸ Ideal.span {AdjoinRoot.root (X ^ n - C p)}) ≃ₐ[B] B) ∧
-        Module.Finite D (integralClosure D G) ∧ Algebra.Etale D (integralClosure D G) ∧
-        Nonempty (F ⊗[D] integralClosure D G ≃ₐ[F] G) := by
+        Nonempty ((D ⧸ Ideal.span {AdjoinRoot.root (Polynomial.X ^ n - C p)}) ≃ₐ[B] B) ∧
+        FiniteEtaleNormalization D F G := by
   intro hRegR p hp P hP V K hFieldL aKL aRL hRKL hFiniteL hGaloisL hAway
     n hn D q hq hqP W aVW hDomainW hDvrW Rn eLocal hFreeRn hFreeW F aKF G aDG
   have hsurj : Function.Surjective s := fun b ↦ ⟨algebraMap B R b, s.commutes b⟩
@@ -105,14 +106,13 @@ theorem finiteEtale_sectionCoordinateGaloisDegree_normalization
     exact charZero_of_injective_ringHom (f := i) hi
   have hSmooth : Algebra.Smooth B D := smooth_adjoinRoot_of_etale_coordinate B R n
   let : Algebra.Smooth B D := hSmooth
-  have hReg : IsRegularRing D := Algebra.Smooth.isRegularRing_of_isRegularRing B D
+  have hReg : IsRegularRing D := Algebra.isRegularRing_of_smooth B D
   let eRoot : (D ⧸ q) ≃ₐ[B] B := by
-    refine { (adjoinRootQuotientRootEquiv hn p).trans e with commutes' := ?_ }
+    let : NeZero n := ⟨hn.ne'⟩
+    refine AlgEquiv.ofCommutes ((AlgebraicGeometry.Abhyankar.quotRootEquiv R p n).trans e) ?_
     intro b
-    change ((adjoinRootQuotientRootEquiv hn p).trans e)
-        (Ideal.Quotient.mk q (AdjoinRoot.of (X ^ n - C p) (algebraMap B R b))) = _
-    rw [RingEquiv.trans_apply, adjoinRootQuotientRootEquiv_mk_of]
-    exact s.commutes b
+    exact (congrArg e (AlgebraicGeometry.Abhyankar.toQuot_algebraMap R p n
+      (algebraMap B R b))).trans (s.commutes b)
   exact ⟨hSmooth, ⟨eRoot⟩,
     finiteEtale_primeParameterGaloisDegree_normalization R L p hp (.inl hCharZero) hAway hReg⟩
 

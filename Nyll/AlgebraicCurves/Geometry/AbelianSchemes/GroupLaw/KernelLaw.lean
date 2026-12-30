@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.KernelPoints
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
 
 /-! # The original group law on a multiplication kernel -/
 
@@ -26,7 +27,7 @@ variable (G : RelativeGroupLaw R f)
 /-- The underlying original point of a point on the multiplication kernel. -/
 abbrev schemeKerPointToBase (n : ℕ) {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (x : SchemeHomOver t (G.schemeKerStr n)) : SchemeHomOver t f :=
-  ((G.torsionSubsetEquivSchemeKerPoints t n).symm x).1
+  ((G.torsionSubsetEquivSchemeKerPoints t n).symm x).val
 
 theorem schemeKerPointToBase_injective (n : ℕ) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) :
@@ -43,30 +44,30 @@ theorem schemeKerPointToBase_natural (n : ℕ) {T T' : Scheme.{u}}
 
 @[simp] theorem schemeKerPointToBase_of_torsion (n : ℕ) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (x : G.torsionSubset t n) :
-    G.schemeKerPointToBase n t (G.torsionSubsetEquivSchemeKerPoints t n x) = x.1 :=
+    G.schemeKerPointToBase n t (G.torsionSubsetEquivSchemeKerPoints t n x) = x.val :=
   congrArg Subtype.val ((G.torsionSubsetEquivSchemeKerPoints t n).symm_apply_apply x)
 
 /-- The product of two points killed by the same integer is killed by that integer. -/
 theorem mul_mem_torsionSubset (hc : G.IsCommutative) {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) (x y : G.torsionSubset t n) :
-    G.mul t x.1 y.1 ∈ G.torsionSubset t n := by
+    G.mul t x.val y.val ∈ G.torsionSubset t n := by
   let _ : CommGroup (SchemeHomOver t f) := G.pointCommGroup hc t
-  have hx : x.1 ^ n = 1 := (G.pointGroup_pow_eq_nsmul t x.1 n).trans x.2
-  have hy : y.1 ^ n = 1 := (G.pointGroup_pow_eq_nsmul t y.1 n).trans y.2
-  change G.nsmul t n (G.mul t x.1 y.1) = G.one t
+  have hx : x.val ^ n = 1 := (G.pointGroup_pow_eq_nsmul t x.val n).trans x.property
+  have hy : y.val ^ n = 1 := (G.pointGroup_pow_eq_nsmul t y.val n).trans y.property
+  change G.nsmul t n (G.mul t x.val y.val) = G.one t
   rw [← G.pointGroup_pow_eq_nsmul]
-  change (x.1 * y.1) ^ n = 1
+  change (x.val * y.val) ^ n = 1
   rw [mul_pow, hx, hy, _root_.one_mul]
 
 /-- Inversion preserves the points killed by a fixed integer. -/
 theorem inv_mem_torsionSubset {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (n : ℕ) (x : G.torsionSubset t n) :
-    G.inv t x.1 ∈ G.torsionSubset t n := by
+    G.inv t x.val ∈ G.torsionSubset t n := by
   let _ : Group (SchemeHomOver t f) := G.pointGroup t
-  have hx : x.1 ^ n = 1 := (G.pointGroup_pow_eq_nsmul t x.1 n).trans x.2
-  change G.nsmul t n (G.inv t x.1) = G.one t
+  have hx : x.val ^ n = 1 := (G.pointGroup_pow_eq_nsmul t x.val n).trans x.property
+  change G.nsmul t n (G.inv t x.val) = G.one t
   rw [← G.pointGroup_pow_eq_nsmul]
-  change x.1⁻¹ ^ n = 1
+  change x.val⁻¹ ^ n = 1
   rw [inv_pow, hx, inv_one]
 
 /-- The relative group law on the actual multiplication kernel, inherited from

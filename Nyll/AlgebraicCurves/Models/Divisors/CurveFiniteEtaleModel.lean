@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -88,7 +88,7 @@ theorem finiteEtaleModelFieldMap_apply :
     let _ : Algebra K Y.left.functionField :=
       (baseToFunctionField ((show Y.left ⟶ M.C from Y.hom) ≫ M.toBase)).toAlgebra
     ∀ a : F, M.finiteEtaleModelFieldMap Y a =
-      (show Y.left ⟶ M.C from Y.hom).functionFieldMap
+      (show Y.left ⟶ M.C from Y.hom).denseFieldMap
         (finiteEtale_hom_denseRange_of_isConnected Y) (M.ffEquiv a) := by
   intro hY algKY a
   rfl
@@ -115,17 +115,16 @@ theorem finiteEtaleModelFieldMap_properties :
       (RingEquiv.refl Y.left.functionField).toRingHom.comp
         (algebraMap F Y.left.functionField) := by
     ext a
+    let f : Y.left ⟶ M.C := Y.hom
+    have : IsDominant f := ⟨finiteEtale_hom_denseRange_of_isConnected Y⟩
     rfl
   have hback : (algebraMap F Y.left.functionField).comp M.ffEquiv.symm.toRingHom =
       (RingEquiv.refl Y.left.functionField).toRingHom.comp
         (algebraMap M.C.functionField Y.left.functionField) := by
     ext a
-    change (show Y.left ⟶ M.C from Y.hom).functionFieldMap
-        (finiteEtale_hom_denseRange_of_isConnected Y)
-        (M.ffEquiv (M.ffEquiv.symm a)) =
-      (show Y.left ⟶ M.C from Y.hom).functionFieldMap
-        (finiteEtale_hom_denseRange_of_isConnected Y) a
-    rw [M.ffEquiv.apply_symm_apply]
+    exact (DFunLike.congr_fun hforward (M.ffEquiv.symm a)).symm.trans
+      (congrArg (algebraMap M.C.functionField Y.left.functionField)
+        (M.ffEquiv.apply_symm_apply a))
   exact ⟨Module.Finite.of_equiv_equiv M.ffEquiv.symm (RingEquiv.refl _) hback,
     Algebra.IsSeparable.of_equiv_equiv M.ffEquiv.symm (RingEquiv.refl _) hback,
     Algebra.finrank_eq_of_equiv_equiv M.ffEquiv (RingEquiv.refl _) hforward⟩
@@ -183,7 +182,7 @@ theorem restrict_placeOfPoint_finiteEtaleModel
         M₀.placeOfPoint ⟨(show Y₀.left ⟶ M₀.C from Y₀.hom) y.val, hy⟩ := by
   intro hY algKY φ algFY hTower hFinite hIntegral y hy
   have hfield : ∀ z : F₀,
-      (show Y₀.left ⟶ M₀.C from Y₀.hom).functionFieldMap
+      (show Y₀.left ⟶ M₀.C from Y₀.hom).denseFieldMap
           (finiteEtale_hom_denseRange_of_isConnected Y₀)
           (M₀.ffEquiv z) =
         (M₀.finiteEtaleModel Y₀).ffEquiv (algebraMap F₀ Y₀.left.functionField z) := by
@@ -216,14 +215,14 @@ theorem ramificationIndex_finiteEtaleModelFieldMap
   have hφ : φ.toRingHom.IsIntegral := fun a => Algebra.IsIntegral.isIntegral (R := F₀) a
   have : IsFiniteEtale (show Y₀.left ⟶ M₀.C from Y₀.hom) := Y₀.prop
   have heq : N.ffEquiv.toRingHom.comp (φ.toRingHom.comp M₀.ffEquiv.symm.toRingHom) =
-      (show Y₀.left ⟶ M₀.C from Y₀.hom).functionFieldMap
+      (show Y₀.left ⟶ M₀.C from Y₀.hom).denseFieldMap
           (finiteEtale_hom_denseRange_of_isConnected Y₀) := by
     ext z
-    change (show Y₀.left ⟶ M₀.C from Y₀.hom).functionFieldMap
+    change (show Y₀.left ⟶ M₀.C from Y₀.hom).denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected Y₀)
       (M₀.ffEquiv (M₀.ffEquiv.symm z)) = _
     exact congrArg
-      ((show Y₀.left ⟶ M₀.C from Y₀.hom).functionFieldMap
+      ((show Y₀.left ⟶ M₀.C from Y₀.hom).denseFieldMap
         (finiteEtale_hom_denseRange_of_isConnected Y₀))
       (M₀.ffEquiv.apply_symm_apply z)
   have hgen : N.C.fromSpecStalk (genericPoint N.C) ≫ (show Y₀.left ⟶ M₀.C from Y₀.hom) =

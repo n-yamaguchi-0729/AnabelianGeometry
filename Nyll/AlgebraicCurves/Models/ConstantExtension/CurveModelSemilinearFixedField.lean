@@ -92,18 +92,18 @@ theorem point_fixed_of_projection_fixed
     (hθb : θ.hom ≫ M.toBase =
       M.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom))
     (hgpoint : ∀ x y : {q : Spec (.of K) ⟶ M.C // q ≫ M.toBase = 𝟙 _},
-      y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+      y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
         M.pointEquivPlace y = g • M.pointEquivPlace x)
     (x : {q : Spec (.of K) ⟶ M.C // q ≫ M.toBase = 𝟙 _})
     (hx : Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
-      x.1 ≫ e.hom ≫ pullback.fst c s = x.1 ≫ e.hom ≫ pullback.fst c s) :
+      x.val ≫ e.hom ≫ pullback.fst c s = x.val ≫ e.hom ≫ pullback.fst c s) :
     g • M.pointEquivPlace x = M.pointEquivPlace x := by
-  have hh : x.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 := by
+  have hh : x.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val := by
     apply (cancel_mono e.hom).mp
     apply pullback.hom_ext
     · simpa only [Category.assoc, hθp] using hx.symm
     · simp only [Category.assoc, he, hθb]
-      rw [← Category.assoc, x.2, Category.id_comp, Category.comp_id]
+      rw [← Category.assoc, x.property, Category.id_comp, Category.comp_id]
   exact (hgpoint x x hh).symm
 
 end AlgebraicCurve.CurveModel

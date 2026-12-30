@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,21 +59,21 @@ private theorem isHom_of_specPoints [IsAffineHom f]
   let x₀ : SchemeHomOver a f := ⟨j ≫ p₁, (Category.assoc j p₁ f).trans ha⟩
   let y₀ : SchemeHomOver a f := ⟨j ≫ p₂, (Category.assoc j p₂ f).trans
     ((congrArg (j ≫ ·) (pullback.condition (f := f) (g := f)).symm).trans ha)⟩
-  let p : T ⟶ X := pullback.lift x.1 y.1 (x.2.trans y.2.symm)
+  let p : T ⟶ X := pullback.lift x.val y.val (x.property.trans y.property.symm)
   let δ := p ≫ X.isoSpec.hom
   have hδj : δ ≫ j = p := by
     change (p ≫ X.isoSpec.hom) ≫ X.isoSpec.inv = p
     rw [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  have hp₁ : p ≫ p₁ = x.1 := pullback.lift_fst _ _ _
-  have hp₂ : p ≫ p₂ = y.1 := pullback.lift_snd _ _ _
+  have hp₁ : p ≫ p₁ = x.val := pullback.lift_fst _ _ _
+  have hp₂ : p ≫ p₂ = y.val := pullback.lift_snd _ _ _
   have hδ : δ ≫ a = t := by
     calc
       δ ≫ a = δ ≫ (j ≫ s) := congrArg (δ ≫ ·) ha.symm
       _ = (δ ≫ j) ≫ s := (Category.assoc δ j s).symm
       _ = p ≫ (p₁ ≫ f) := congrArg (· ≫ s) hδj
       _ = (p ≫ p₁) ≫ f := (Category.assoc p p₁ f).symm
-      _ = x.1 ≫ f := congrArg (· ≫ f) hp₁
-      _ = t := x.2
+      _ = x.val ≫ f := congrArg (· ≫ f) hp₁
+      _ = t := x.property
   let d : SchemeHomOver t a := ⟨δ, hδ⟩
   have hx : NeronModelInfra.schemeHomOverComp d x₀ = x := Subtype.ext
     ((Category.assoc δ j p₁).symm.trans ((congrArg (· ≫ p₁) hδj).trans hp₁))
@@ -135,18 +135,18 @@ theorem affineHopfCoordinateIso_point
     (hz : z = Spec.map (CommRingCat.ofHom (φ.comp α.symm.toAlgHom).toRingHom) ≫ A.isoSpec.inv) :
     z ≫ (affineHopfCoordinateIso α).hom = Spec.map (CommRingCat.ofHom φ.toRingHom) := by
   let β := CommRingCat.ofHom (φ.comp α.symm.toAlgHom).toRingHom
-  let γ := CommRingCat.ofHom α.toRingEquiv.toRingHom
-  have hcoord : γ ≫ β = CommRingCat.ofHom φ.toRingHom := by
+  let coordMap := CommRingCat.ofHom α.toRingEquiv.toRingHom
+  have hcoord : coordMap ≫ β = CommRingCat.ofHom φ.toRingHom := by
     apply CommRingCat.hom_ext
     ext b
     change φ (α.symm (α b)) = φ b
     exact congrArg φ (α.symm_apply_apply b)
   calc
     z ≫ (affineHopfCoordinateIso α).hom = (Spec.map β ≫ A.isoSpec.inv) ≫
-        (A.isoSpec.hom ≫ Spec.map γ) :=
+        (A.isoSpec.hom ≫ Spec.map coordMap) :=
       congrArg (· ≫ (affineHopfCoordinateIso α).hom) hz
-    _ = Spec.map β ≫ Spec.map γ := by rw [Category.assoc, Iso.inv_hom_id_assoc]
-    _ = Spec.map (γ ≫ β) := (Spec.map_comp γ β).symm
+    _ = Spec.map β ≫ Spec.map coordMap := by rw [Category.assoc, Iso.inv_hom_id_assoc]
+    _ = Spec.map (coordMap ≫ β) := (Spec.map_comp coordMap β).symm
     _ = _ := congrArg Spec.map hcoord
 
 end CoordinateIso
@@ -191,11 +191,11 @@ are the affine Hopf-coordinate comparison. -/
 theorem hopfCoordinateSpecMap_isHom [IsAffineHom f]
     (L : RelativeGroupLaw R f) (E : A ≅ Spec (.of B)) (χ : F →ₐc[R] B)
     (q : SchemeHomOver f (Spec.algebraMap R F))
-    (hq : q.1 = E.hom ≫ Spec.map (CommRingCat.ofHom (χ : F →ₐ[R] B).toRingHom))
+    (hq : q.val = E.hom ≫ Spec.map (CommRingCat.ofHom (χ : F →ₐ[R] B).toRingHom))
     (points : ∀ (T : Type u) [CommRing T] [Algebra R T],
       WithConv (B →ₐ[R] T) ≃ SchemeHomOver (Spec.algebraMap R T) f)
     (hpoint : ∀ (T : Type u) [CommRing T] [Algebra R T] (φ : WithConv (B →ₐ[R] T)),
-      (points T φ).1 ≫ E.hom = Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom))
+      (points T φ).val ≫ E.hom = Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom))
     (hmul : ∀ (T : Type u) [CommRing T] [Algebra R T] (φ ψ : WithConv (B →ₐ[R] T)),
       points T (φ * ψ) = L.mul (Spec.algebraMap R T) (points T φ) (points T ψ)) :
     L.IsHom (specHopfRelativeGroupLaw (R := R) (F := F)) q := by
@@ -208,11 +208,11 @@ theorem hopfCoordinateSpecMap_isHom [IsAffineHom f]
   have hv (a : WithConv (B →ₐ[R] T)) :
       NeronModelInfra.schemeHomOverComp (points T a) q = specHopfPoint (v a) := by
     apply Subtype.ext
-    change (points T a).1 ≫ q.1 = Spec.map (CommRingCat.ofHom (a.ofConv.comp χ).toRingHom)
+    change (points T a).val ≫ q.val = Spec.map (CommRingCat.ofHom (a.ofConv.comp χ).toRingHom)
     let p := Spec.map (CommRingCat.ofHom (χ : F →ₐ[R] B).toRingHom)
     calc
-      _ = (points T a).1 ≫ (E.hom ≫ p) := congrArg ((points T a).1 ≫ ·) hq
-      _ = ((points T a).1 ≫ E.hom) ≫ p := (Category.assoc _ _ _).symm
+      _ = (points T a).val ≫ (E.hom ≫ p) := congrArg ((points T a).val ≫ ·) hq
+      _ = ((points T a).val ≫ E.hom) ≫ p := (Category.assoc _ _ _).symm
       _ = Spec.map (CommRingCat.ofHom a.ofConv.toRingHom) ≫ p := congrArg (· ≫ p) (hpoint T a)
       _ = _ := (Spec.map_comp _ _).symm
   have hprod : v (φ * ψ) = v φ * v ψ :=
@@ -248,14 +248,14 @@ theorem exists_finiteFlatHopf_originalMultiplicationKernel
           WithConv (B →ₐ[R] T) ≃ SchemeHomOver (Spec.algebraMap R T) (G.schemeKerStr n)),
         E.hom ≫ Spec.algebraMap R B = G.schemeKerStr n ∧
         (∀ (T : Type u) [CommRing T] [Algebra R T] (φ : WithConv (B →ₐ[R] T)),
-          (points T φ).1 ≫ E.hom = Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom)) ∧
+          (points T φ).val ≫ E.hom = Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom)) ∧
         (∀ (T : Type u) [CommRing T] [Algebra R T] (φ ψ : WithConv (B →ₐ[R] T)),
           points T (φ * ψ) =
             (G.schemeKerLaw hc n).mul (Spec.algebraMap R T) (points T φ) (points T ψ)) ∧
         ∀ (T T' : Type u) [CommRing T] [Algebra R T] [CommRing T'] [Algebra R T']
           (σ : T →ₐ[R] T') (φ : WithConv (B →ₐ[R] T)),
-          (points T' (WithConv.toConv (σ.comp φ.ofConv))).1 =
-            Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ (points T φ).1 := by
+          (points T' (WithConv.toConv (σ.comp φ.ofConv))).val =
+            Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ (points T φ).val := by
   let q := G.schemeKerStr n
   let K := G.schemeKer n
   have hq := G.isFinite_and_flat_schemeKerStr_of_ne_zero hc hA n n.ne_zero
@@ -280,7 +280,7 @@ theorem exists_finiteFlatHopf_originalMultiplicationKernel
     isoSpec_hom_comp_specMap_algebraMap (Over.mk q)
   exact ⟨B, hB, hHopf, hBFin, hFlat, hCocomm, affineHopfCoordinateIso α, pts,
     affineHopfCoordinateIso_over α q hqSpec,
-    fun T _ _ φ => affineHopfCoordinateIso_point α φ.ofConv (pts T φ).1 (hpts T φ), hmul, hnat⟩
+    fun T _ _ φ => affineHopfCoordinateIso_point α φ.ofConv (pts T φ).val (hpts T φ), hmul, hnat⟩
 
 end MultiplicationKernel
 

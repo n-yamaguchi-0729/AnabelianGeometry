@@ -65,7 +65,7 @@ def normQuotientEquivOfFixedFieldPresentation
   have hkLE : IsScalarTower k L E := IsScalarTower.of_algebraMap_eq (fun x => by
     rw [IsScalarTower.algebraMap_apply k K E, IsScalarTower.algebraMap_apply k K L,
       ← IsScalarTower.algebraMap_apply K L E])
-  let eL : L ≃ₐ[L] E := { eE.toRingEquiv with commutes' := fun _ => rfl }
+  let eL : L ≃ₐ[L] E := AlgEquiv.ofCommutes eE.toRingEquiv fun _ => rfl
   have hLEfinite : FiniteDimensional L E := eL.toLinearEquiv.finiteDimensional
   have hLEgal : IsGalois L E := IsGalois.of_algEquiv eL
   have hEdegree : Module.finrank L E = 1 := Module.finrank_of_bijective_algebraMap eE.bijective

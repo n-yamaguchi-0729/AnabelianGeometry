@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiberQuotient
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Fundamental-group images from geometric local models

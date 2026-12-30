@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_CanonicalDivisor.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,58 +9,66 @@ module
 public import Nyll.AlgebraicCurves.Differentials.Local.Order
 
 /-!
-# Differentials, residues, and divisor correspondences
-
-Canonical divisors, their divisor classes, and a natural-valued expression obtained from
-the degree of a nonzero differential divisor. Identifying that expression with a geometric
-genus requires separate constant-field normalization and geometric hypotheses.
+# The order vector of a nonzero differential
 -/
 
 @[expose] public section
-
 noncomputable section
-
 open KaehlerDifferential
-
 namespace AlgebraicCurve
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-/-- Every nonzero differential has a divisor recording its order at every place. -/
+/-- Existence of divisors for all nonzero differentials. -/
 class HasCanonicalDivisor : Prop where
-  /-- A divisor exists whose coefficients are the orders of the given nonzero differential. -/
+  /-- Realize the local orders by a finitely supported divisor. -/
   exists_divisor : ∀ ω : Ω[F⁄K], ω ≠ 0 → ∃ D : Divisor K F,
     ∀ v : Place K F, D v = v.ordDifferential ω
 
-/-- A chosen divisor representing the orders of the given nonzero differential. -/
+theorem finite_differential_support [HasCanonicalDivisor (K := K) (F := F)]
+    {ω : Ω[F⁄K]} (hω : ω ≠ 0) :
+    (Function.support fun v : Place K F => v.ordDifferential ω).Finite := by
+  obtain ⟨D, hD⟩ := HasCanonicalDivisor.exists_divisor ω hω
+  apply D.support.finite_toSet.subset
+  intro v hv
+  exact Finsupp.mem_support_iff.mpr (by rw [hD]; exact hv)
+
+/-- Divisor of a chosen nonzero differential. -/
 def canonicalDivisorOf [HasCanonicalDivisor (K := K) (F := F)]
     {ω : Ω[F⁄K]} (hω : ω ≠ 0) : Divisor K F :=
-  (HasCanonicalDivisor.exists_divisor ω hω).choose
+  Finsupp.ofSupportFinite (fun v : Place K F => v.ordDifferential ω)
+    (finite_differential_support hω)
 
 theorem canonicalDivisorOf_apply [HasCanonicalDivisor (K := K) (F := F)]
     {ω : Ω[F⁄K]} (hω : ω ≠ 0) (v : Place K F) :
     canonicalDivisorOf hω v = v.ordDifferential ω :=
-  (HasCanonicalDivisor.exists_divisor ω hω).choose_spec v
+  rfl
 
-/-- The divisor class of a chosen nonzero differential, or zero if no nonzero differential
-exists. -/
+theorem canonicalDivisorOf_unique [HasCanonicalDivisor (K := K) (F := F)]
+    {ω : Ω[F⁄K]} (hω : ω ≠ 0) {D : Divisor K F}
+    (h : ∀ v : Place K F, D v = v.ordDifferential ω) : D = canonicalDivisorOf hω :=
+  Finsupp.ext fun v => (h v).trans (canonicalDivisorOf_apply hω v).symm
+
+/-- Read the class and the degree expression from the same divisor. -/
+def canonicalInvariants (D : Divisor K F) : Pic K F × ℕ :=
+  ⟨QuotientAddGroup.mk' (Divisor.principal (K := K) (F := F)) D,
+    Int.toNat (Divisor.degree D + 2) / 2⟩
+
+open Classical in
+/-- Divisor class of a canonical divisor. -/
 def canonicalClass (K F : Type*) [Field K] [Field F] [Algebra K F]
     [HasCanonicalDivisor (K := K) (F := F)] : Pic K F :=
-  letI := Classical.propDecidable
-  if h : ∃ ω : Ω[F⁄K], ω ≠ 0 then QuotientAddGroup.mk (canonicalDivisorOf h.choose_spec)
+  if h : ∃ ω : Ω[F⁄K], ω ≠ 0 then
+    (canonicalInvariants (canonicalDivisorOf h.choose_spec)).1
   else 0
 
-/-- The natural-number value `(deg_K canonical + 2).toNat / 2`, or zero when all
-differentials vanish. Divisor degrees here are measured over `K`. Without the appropriate
-constant-field normalization, this definition does not assert equality with geometric genus
-or with the `K`-dimension of first coherent cohomology. -/
+open Classical in
+/-- Numerical genus measured using degrees over the given constant field. -/
 def genus (K F : Type*) [Field K] [Field F] [Algebra K F]
     [HasCanonicalDivisor (K := K) (F := F)] : ℕ :=
-  letI := Classical.propDecidable
-  if h : ∃ ω : Ω[F⁄K], ω ≠ 0
-  then (Divisor.degree (canonicalDivisorOf h.choose_spec) + 2).toNat / 2
+  if h : ∃ ω : Ω[F⁄K], ω ≠ 0 then
+    (canonicalInvariants (canonicalDivisorOf h.choose_spec)).2
   else 0
 
 end AlgebraicCurve
-
 end

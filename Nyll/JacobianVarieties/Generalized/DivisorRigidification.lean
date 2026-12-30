@@ -43,11 +43,12 @@ variable {K : Type u} [Field K]
 /-- The closed point of an allowed place is disjoint from the modulus. -/
 theorem closedPointIdeal_avoids_modulus (w : Place K F) (hw : M.cartierModulus I hI w = 0) :
     ∀ z : I.subscheme, I.subschemeι.base z ∉
-      (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).support := by
+      (Modulus.closedPointIdeal (M.placeEquiv.symm w).val
+        (M.placeEquiv.symm w).property).support := by
   intro z hz
-  have hz' : I.subschemeι z = (M.placeEquiv.symm w).1 := by
-    exact (Modulus.mem_support_closedPointIdeal (M.placeEquiv.symm w).1
-      (I.subschemeι z) (M.placeEquiv.symm w).2).mp hz
+  have hz' : I.subschemeι z = (M.placeEquiv.symm w).val := by
+    exact (Modulus.mem_support_closedPointIdeal (M.placeEquiv.symm w).val
+      (I.subschemeι z) (M.placeEquiv.symm w).property).mp hz
   have hzI : I.subschemeι z ∈ I.support := by
     change I.subschemeι z ∈ (I.support : Set M.C)
     rw [← I.range_subschemeι]
@@ -59,19 +60,19 @@ variable [IsAlgClosed K] in
 kernel ideal is disjoint from the modulus. -/
 theorem pointIdeal_avoids_modulus (w : Place K F) (hw : M.cartierModulus I hI w = 0) :
     ∀ z : I.subscheme, I.subschemeι.base z ∉
-      (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2).ker.support := by
+      (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).val
+        (M.placeEquiv.symm w).property).ker.support := by
   rw [Modulus.pointOfClosedPoint_ker_eq_closedPointIdeal M.toBase
-    (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2]
+    (M.placeEquiv.symm w).val (M.placeEquiv.symm w).property]
   exact M.closedPointIdeal_avoids_modulus I hI w hw
 
 /-- `O(w)` with its canonical full-modulus rigidification, for an allowed place. -/
 def rigidifiedPointBundle (w : Place K F) (hw : M.cartierModulus I hI w = 0) :
     RigidifiedLineBundle I.subschemeι :=
   RigidifiedLineBundle.ofInvertibleIdeal I.subschemeι
-    (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2)
-    (Modulus.closedPointIdeal_isInvertible M.toBase (M.placeEquiv.symm w).1
-      (M.placeEquiv.symm w).2)
+    (Modulus.closedPointIdeal (M.placeEquiv.symm w).val (M.placeEquiv.symm w).property)
+    (Modulus.closedPointIdeal_isInvertible M.toBase (M.placeEquiv.symm w).val
+      (M.placeEquiv.symm w).property)
     (M.closedPointIdeal_avoids_modulus I hI w hw)
 
 /-- The point class, extended by the identity at forbidden places for finite summation. -/

@@ -13,6 +13,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+import StacksFrontier.FieldTheory.Galois.SeparableClosureGaloisGroup
 
 /-!
 # The topology of a finite intermediate field's fixing subgroup
@@ -54,7 +55,7 @@ theorem fixingSubgroupEquiv_continuous : Continuous L.fixingSubgroupEquiv := by
     FiniteDimensional.trans K L E
   have hO : IsOpen ((Subtype.val : L.fixingSubgroup → Gal(Ω/K)) ⁻¹'
       ((E.restrictScalars K).fixingSubgroup : Set Gal(Ω/K))) :=
-    (E.restrictScalars K).fixingSubgroup_isOpen.preimage continuous_subtype_val
+    (E.restrictScalars K).fixingSubgroup_isOpen.preimage continuous_subtypeVal
   apply Filter.mem_of_superset (hO.mem_nhds (Subgroup.one_mem
     (E.restrictScalars K).fixingSubgroup))
   intro σ hσ
@@ -121,13 +122,6 @@ theorem exists_finiteIntermediateField_openSubgroup_equiv
     (InfiniteGalois.isOpen_iff_finite E).mp (by
       rw [hfix]
       exact H.isOpen)
-  have : FiniteDimensional K E := hE
-  let e₀ : (H : Subgroup Gal(Ω/K)) ≃ₜ* E.fixingSubgroup :=
-    { toMulEquiv := MulEquiv.subgroupCongr hfix.symm
-      continuous_toFun := Continuous.subtype_mk continuous_subtype_val
-        (fun x => hfix.symm ▸ x.property)
-      continuous_invFun := Continuous.subtype_mk continuous_subtype_val
-        (fun x => hfix ▸ x.property) }
-  exact ⟨E, hE, ⟨e₀.trans (fixingSubgroupContinuousEquiv E)⟩⟩
+  exact ⟨E, hE, ⟨(InfiniteGalois.fixedFieldGalContinuousMulEquiv closedH).symm⟩⟩
 
 end KummerTheory

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,12 +35,13 @@ variable (K : Type) [Field K] [IsAlgClosed K]
 /-- The semilinear field action gives the action of the inverse scheme map
 on the literal homogeneous-coordinate points. -/
 theorem semilinear_inverse_projectiveRationalPoint
-    (θ : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) K)) ≅ (Proj
+    (θ : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) K)) ≅
+        (AlgebraicGeometry.Proj
       (MvPolynomial.homogeneousSubmodule (Fin 2) K))) (σ : K ≃+* K) (g : SemilinearAut K
       (RatFunc K))
     (hθ : θ.hom ≫ (π K 1) = (π K 1) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom))
     (hgpoint : ∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) (π K 1),
-      y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+      y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
         (projectiveLineRatFuncModel K).pointEquivPlace y = g • (projectiveLineRatFuncModel
           K).pointEquivPlace x)
     (p : Projectivization K (K × K)) :
@@ -70,12 +71,12 @@ theorem semilinear_inverse_projectiveRationalPoint
   have hθinv : θ.inv ≫ (π K 1) ≫ a = (π K 1) := by
     rw [← hθ, θ.inv_hom_id_assoc]
   let y : SchemeHomOver (𝟙 (Spec (.of K))) (π K 1) :=
-    ⟨a ≫ x.1 ≫ θ.inv, by
+    ⟨a ≫ x.val ≫ θ.inv, by
       apply (cancel_mono a).1
-      rw [Category.assoc, Category.assoc, Category.assoc, hθinv, x.2,
+      rw [Category.assoc, Category.assoc, Category.assoc, hθinv, x.property,
         Category.comp_id, Category.id_comp]⟩
-  have hyθ : y.1 ≫ θ.hom = a ≫ x.1 := by
-    change (a ≫ x.1 ≫ θ.inv) ≫ θ.hom = _
+  have hyθ : y.val ≫ θ.hom = a ≫ x.val := by
+    change (a ≫ x.val ≫ θ.inv) ≫ θ.hom = _
     rw [Category.assoc, Category.assoc, θ.inv_hom_id, Category.comp_id]
   have hy : (projectiveLineRatFuncModel K).pointEquivPlace y = projectiveRatFuncPlace
     (projectivePointSemilinearEquiv g p) :=
@@ -98,17 +99,18 @@ theorem semilinear_inverse_projectiveRationalPoint
 intertwined by a matching coordinate isomorphism once their boundary labels
 are intertwined. The conclusion is equality of the actual scheme morphisms. -/
 theorem pairLinearCoordinateIso_intertwines_of_semilinear_boundary
-    (θX θY : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) K)) ≅ (Proj
+    (θX θY : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) K)) ≅
+        (AlgebraicGeometry.Proj
       (MvPolynomial.homogeneousSubmodule (Fin 2) K))) (σ : K ≃+* K)
     (gX gY : SemilinearAut K (RatFunc K))
     (hX : θX.hom ≫ (π K 1) = (π K 1) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom))
     (hY : θY.hom ≫ (π K 1) = (π K 1) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom))
     (hgX : ∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) (π K 1),
-      y.1 ≫ θX.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+      y.val ≫ θX.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
         (projectiveLineRatFuncModel K).pointEquivPlace y = gX • (projectiveLineRatFuncModel
           K).pointEquivPlace x)
     (hgY : ∀ x y : SchemeHomOver (𝟙 (Spec (.of K))) (π K 1),
-      y.1 ≫ θY.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+      y.val ≫ θY.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
         (projectiveLineRatFuncModel K).pointEquivPlace y = gY • (projectiveLineRatFuncModel
           K).pointEquivPlace x)
     (hgbase : SemilinearAut.baseAut gX = SemilinearAut.baseAut gY)
@@ -136,7 +138,8 @@ theorem pairLinearCoordinateIso_intertwines_of_semilinear_boundary
       (congrArg (fun f : K ≃+* K => f (crossRatio u v w z)) hgbase.symm))
     r hS hT F hF
   let α : Spec (.of K) ≅ Spec (.of K) := Scheme.Spec.mapIso σ.toCommRingCatIso.op
-  have hInv (θ : (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) K)) ≅ (Proj
+  have hInv (θ : (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) K)) ≅
+        (AlgebraicGeometry.Proj
     (MvPolynomial.homogeneousSubmodule (Fin 2) K)))
       (hθ : θ.hom ≫ π K 1 = π K 1 ≫ α.hom) :
       θ.inv ≫ π K 1 = π K 1 ≫ α.inv := by

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,8 +30,6 @@ open EtaleFundamentalGroups EtaleFundamentalGroups.Tame
 open ProCGroups ProCGroups.ProC ProCGroups.Abelian
 
 namespace AnabelianGeometry
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) {X : Scheme}

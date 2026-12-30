@@ -134,8 +134,8 @@ theorem finiteLevelInertia_exists_etale_away (E : FiniteGaloisIntermediateField 
         Algebra.Etale A
           (localizationAwayCommAlgCat A (finiteLevelInertiaSubalgebra A K L Q E) f) := by
   let qE : Ideal (integralClosure A E) :=
-    Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure
-  have : qE.IsPrime := Ideal.IsPrime.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure
+    Q.comap (IsScalarTower.toAlgHom A E L).mapIntegralClosure.toRingHom
+  have : qE.IsPrime := by unfold qE; infer_instance
   obtain ⟨f, hf, hEtale⟩ :=
     finiteGalois_integralClosure_inertia_exists_etale_away A K E qE
   let e : FixedPoints.subalgebra A (integralClosure A E) (qE.inertia Gal(E/K)) ≃ₐ[A]

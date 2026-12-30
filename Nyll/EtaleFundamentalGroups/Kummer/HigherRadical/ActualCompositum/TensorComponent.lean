@@ -6,9 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualFactorDegreeBound
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualFactor
 public import Nyll.EtaleFundamentalGroups.Kummer.PureRadical.IntegralClosure
 public import Nyll.EtaleFundamentalGroups.Kummer.PureRadical.GenericTensorComponent
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # The actual higher-radical compositum as a selected tensor component
@@ -150,13 +151,13 @@ noncomputable def
     higherRadicalActualCompositumField_restrictScalars_eq_fieldRange
       e N r hgen
   let eRestrict : M ≃ₐ[K] M.restrictScalars K :=
-    { toFun := fun z ↦ ⟨z.1, z.2⟩
-      invFun := fun z ↦ ⟨z.1, z.2⟩
+    { toFun := fun z ↦ ⟨z.val, z.property⟩
+      invFun := fun z ↦ ⟨z.val, z.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' _ _ := rfl
       map_add' _ _ := rfl
-      commutes' := fun _ ↦ rfl }
+      map_smul' _ _ := rfl }
   exact eRestrict.trans <|
     (IntermediateField.equivOfEq hM).trans jK.equivFieldRange.symm
 
@@ -185,7 +186,7 @@ private theorem tensorComponentAlgebraicClosureEmbedding_comp_equiv_apply
       e N r hgen
   let y : jK.fieldRange := ⟨(z : AlgebraicClosure L), by
     rw [← hM]
-    exact z.2⟩
+    exact z.property⟩
   change jK (jK.equivFieldRange.symm y) = (z : AlgebraicClosure L)
   exact congrArg Subtype.val (jK.equivFieldRange.apply_symm_apply y)
 
@@ -254,9 +255,8 @@ theorem pureRadicalFractionFieldGenericTensorComponentRoot_pow
       (N := N) varpi m
   let : IsScalarTower K F P :=
     genericTensorFieldComponent_isScalarTower m
-  have hrootRn : rootRn ^ N = algebraMap V Rn varpi := by
-    simpa only [rootRn, Rn, AdjoinRoot.algebraMap_eq] using
-      adjoinRoot_root_pow N varpi
+  have hrootRn : rootRn ^ N = algebraMap V Rn varpi :=
+      Stacks.Nagata.PthRootDescent.root_pow_eq (p := N) varpi
   change (algebraMap F P (algebraMap Rn F rootRn)) ^ N =
     algebraMap K P (algebraMap V K varpi)
   calc
@@ -408,7 +408,7 @@ theorem pureRadicalFractionFieldGenericTensorComponentRootAlgHom_eq_direct
 /-- A selected pure-radical tensor component has a chosen embedding into
 the algebraic closure of its right field factor. -/
 noncomputable def pureRadicalFractionFieldGenericTensorComponentEmbedding
-    {N : ℕ} (hN : 0 < N) (varpi : V) (hvarpi : Prime varpi)
+    {N : ℕ} (hN : 0 < N) (varpi : V) (_hvarpi : Prime varpi)
     [Algebra (AdjoinRoot (X ^ N - C varpi)) F]
     [IsFractionRing (AdjoinRoot (X ^ N - C varpi)) F]
     [Algebra V F]
@@ -420,7 +420,7 @@ noncomputable def pureRadicalFractionFieldGenericTensorComponentEmbedding
     GenericTensorFieldComponent m →ₐ[L] AlgebraicClosure L := by
   let P := GenericTensorFieldComponent m
   letI : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpi
+    pureRadicalFractionField_finiteDimensional hN varpi
   letI : Algebra L P := genericTensorFieldComponentRightAlgebra m
   letI : FiniteDimensional L P :=
     genericTensorFieldComponentFiniteDimensionalOverRight m
@@ -445,7 +445,7 @@ theorem pureRadicalFractionFieldGenericTensorComponentEmbedding_fieldRange
     j.fieldRange = IntermediateField.adjoin L ({j rootP} : Set _) := by
   let P := GenericTensorFieldComponent m
   let : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpi
+    pureRadicalFractionField_finiteDimensional hN varpi
   let : Algebra L P := genericTensorFieldComponentRightAlgebra m
   let : FiniteDimensional L P :=
     genericTensorFieldComponentFiniteDimensionalOverRight m
@@ -482,7 +482,7 @@ noncomputable def higherRadicalActualCompositumFieldTensorComponentAlgEquiv
       GenericTensorFieldComponent m := by
   let P := GenericTensorFieldComponent m
   letI : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpi
+    pureRadicalFractionField_finiteDimensional hN varpi
   letI : Algebra L P := genericTensorFieldComponentRightAlgebra m
   letI : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m
@@ -525,7 +525,7 @@ theorem pureRadicalFractionFieldGenericTensorComponentEmbedding_comp_algEquiv_ap
       (z : AlgebraicClosure L) := by
   let P := GenericTensorFieldComponent m
   let : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpi
+    pureRadicalFractionField_finiteDimensional hN varpi
   let : Algebra L P := genericTensorFieldComponentRightAlgebra m
   let : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m
@@ -605,9 +605,10 @@ noncomputable def higherRadicalActualCompositumFieldTensorComponentRootAlgEquiv
     letI : Algebra V P :=
       pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
         (N := N) varpi m
-    letI : Algebra Rn P :=
+    letI rootAlgebra : Algebra Rn P :=
       pureRadicalFractionFieldGenericTensorComponentRootAlgebra
         (K := K) varpi m
+    letI : SMul Rn P := rootAlgebra.toSMul
     let rootP := pureRadicalFractionFieldGenericTensorComponentRoot
       (N := N) varpi m
     let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
@@ -619,13 +620,9 @@ noncomputable def higherRadicalActualCompositumFieldTensorComponentRootAlgEquiv
       higherRadicalActualFactorDataAlgebra base target varpi gamma factor
     M ≃ₐ[Rn] P := by
   intro V Rn P sharedDefinitionOwner4 sharedDefinitionOwner5
-  letI : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpi
   letI : Algebra L P := genericTensorFieldComponentRightAlgebra m
   letI : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m
-  letI : FiniteDimensional L P :=
-    genericTensorFieldComponentFiniteDimensionalOverRight m
   let rootP : P :=
     pureRadicalFractionFieldGenericTensorComponentRoot
       (N := N) varpi m
@@ -639,61 +636,28 @@ noncomputable def higherRadicalActualCompositumFieldTensorComponentRootAlgEquiv
   let E : M ≃ₐ[K] P :=
     higherRadicalActualCompositumFieldTensorComponentAlgEquiv
       e hN varpi hvarpi m
-  letI : SMul V P :=
-    (pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
-      (N := N) varpi m).toSMul
-  letI : Algebra V P :=
-    pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
-      (N := N) varpi m
-  letI : IsScalarTower V K P :=
-    pureRadicalFractionFieldGenericTensorComponentBase_isScalarTower
-      (N := N) varpi m
-  let rootMapP : Rn →ₐ[V] P :=
-    pureRadicalFractionFieldGenericTensorComponentRootAlgHom
-      (K := K) varpi m
+  letI : IsScalarTower K F P := genericTensorFieldComponent_isScalarTower m
   letI : Algebra Rn P :=
     pureRadicalFractionFieldGenericTensorComponentRootAlgebra
       (K := K) varpi m
   letI : Algebra Rn M :=
     higherRadicalActualFactorDataAlgebra base target varpi gamma factor
-  have hmaps : E.toRingEquiv.toRingHom.comp factor.rootMap =
-      rootMapP.toRingHom := by
+  have hcomp (x : M) : j (E x) = (x : AlgebraicClosure L) :=
+    pureRadicalFractionFieldGenericTensorComponentEmbedding_comp_algEquiv_apply
+      e hN varpi hvarpi m x
+  have hmaps : E.toRingEquiv.toRingHom.comp factor.rootMap = algebraMap Rn P := by
     apply AdjoinRoot.ringHom_ext
     · ext z
       apply j.injective
-      calc
-        j (E (factor.rootMap (algebraMap V Rn z))) =
-            ((factor.rootMap (algebraMap V Rn z) : M) :
-              AlgebraicClosure L) :=
-          pureRadicalFractionFieldGenericTensorComponentEmbedding_comp_algEquiv_apply
-            e hN varpi hvarpi m _
-        _ = algebraMap K (AlgebraicClosure L) (z : K) :=
-          factor.commutes_coe z
-        _ = j (algebraMap V P z) := by
-          change algebraMap K (AlgebraicClosure L) (z : K) =
-            j (algebraMap K P (z : K))
-          exact ((j.restrictScalars K).commutes (z : K)).symm
-        _ = j (rootMapP (algebraMap V Rn z)) := by
-          rw [rootMapP.commutes]
+      change j (E (factor.rootMap (algebraMap V Rn z))) =
+        j (algebraMap F P (algebraMap Rn F (algebraMap V Rn z)))
+      rw [← IsScalarTower.algebraMap_apply V Rn F, IsScalarTower.algebraMap_apply V K F,
+        ← IsScalarTower.algebraMap_apply K F P]
+      exact (hcomp _).trans ((factor.commutes_coe z).trans
+        ((j.restrictScalars K).commutes (z : K)).symm)
     · apply j.injective
-      calc
-        j (E (factor.rootMap (AdjoinRoot.root (X ^ N - C varpi)))) =
-            ((factor.rootMap (AdjoinRoot.root (X ^ N - C varpi)) : M) :
-              AlgebraicClosure L) :=
-          pureRadicalFractionFieldGenericTensorComponentEmbedding_comp_algEquiv_apply
-            e hN varpi hvarpi m _
-        _ = gamma := factor.root_coe
-        _ = j rootP := rfl
-        _ = j (rootMapP (AdjoinRoot.root (X ^ N - C varpi))) := by
-          rw [pureRadicalFractionFieldGenericTensorComponentRootAlgHom_root]
-  have hmapsDirect : E.toRingEquiv.toRingHom.comp factor.rootMap =
-      (genericTensorFieldComponentLeft m).toRingHom.comp
-        (algebraMap Rn F) :=
-    hmaps.trans
-      (pureRadicalFractionFieldGenericTensorComponentRootAlgHom_eq_direct
-        (K := K) varpi m)
-  exact AlgEquiv.ofRingEquiv (f := E.toRingEquiv) fun z ↦
-    DFunLike.congr_fun hmapsDirect z
+      exact (hcomp (factor.rootMap (AdjoinRoot.root (X ^ N - C varpi)))).trans factor.root_coe
+  exact AlgEquiv.ofCommutes (R := Rn) E.toRingEquiv fun z ↦ DFunLike.congr_fun hmaps z
 
 /-- Forgetting the higher-root scalar structure recovers the original
 comparison with the selected tensor component. -/
@@ -734,9 +698,10 @@ theorem higherRadicalActualCompositumFieldTensorComponentRootAlgEquiv_toRingEqui
     letI : Algebra V P :=
       pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
         (N := N) varpi m
-    letI : Algebra Rn P :=
+    letI rootAlgebra : Algebra Rn P :=
       pureRadicalFractionFieldGenericTensorComponentRootAlgebra
         (K := K) varpi m
+    letI : SMul Rn P := rootAlgebra.toSMul
     let rootP := pureRadicalFractionFieldGenericTensorComponentRoot
       (N := N) varpi m
     let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
@@ -792,13 +757,8 @@ theorem integralClosure_tensorComponent_etale_of_higherRadicalActualFactorData
   let : IsDiscreteValuationRing V :=
     base.valuationSubring_isDiscreteValuationRing
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  let : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpi
+  let : SMul Rn P := sharedOwner1.toSMul
   let : Algebra L P := genericTensorFieldComponentRightAlgebra m
-  let : IsScalarTower K L P :=
-    genericTensorFieldComponent_right_isScalarTower m
-  let : FiniteDimensional L P :=
-    genericTensorFieldComponentFiniteDimensionalOverRight m
   let rootP : P :=
     pureRadicalFractionFieldGenericTensorComponentRoot
       (N := N) varpi m
@@ -809,12 +769,6 @@ theorem integralClosure_tensorComponent_etale_of_higherRadicalActualFactorData
   let e := ramificationIndex base target
   let M := higherRadicalActualCompositumField
     (K := K) (L := L) e N gamma
-  let : SMul V P :=
-    (pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
-      (N := N) varpi m).toSMul
-  let : Algebra V P :=
-    pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
-      (N := N) varpi m
   let : Algebra Rn M :=
     higherRadicalActualFactorDataAlgebra base target varpi gamma factor
   let E : M ≃ₐ[Rn] P :=
@@ -822,7 +776,7 @@ theorem integralClosure_tensorComponent_etale_of_higherRadicalActualFactorData
       base target hN varpi hvarpi m factor
   let : Algebra.Etale Rn (integralClosure Rn M) :=
     factor.etale_normalization
-  exact Algebra.Etale.of_equiv E.mapIntegralClosure
+  exact Algebra.Etale.of_equiv (AlgEquiv.mapIntegralClosure (R := Rn) (A := ↥M) (S := P) E)
 
 end ActualFactorTensorComponent
 
@@ -869,16 +823,9 @@ theorem
   let : IsFractionRing V K :=
     base.toDVF.valuationSubring_isFractionRing
   have hN : 0 < N := Nat.factorial_pos D
-  have hvarpi_ne : varpi ≠ 0 := by
-    intro hzero
-    apply hvarpi.ne_zero
-    exact congrArg Subtype.val hzero
-  have hvarpiPrime : Prime varpi := by
-    apply (Ideal.span_singleton_prime hvarpi_ne).mp
-    rw [← Valuation.IsUniformizer.is_generator hvarpi]
-    exact (IsLocalRing.maximalIdeal.isMaximal V).isPrime
+  have hvarpiPrime : Prime varpi := dvfUniformizer_prime base.toDVF varpi hvarpi
   let : FiniteDimensional K F :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpiPrime
+    pureRadicalFractionField_finiteDimensional hN varpi
   let : Algebra L P := genericTensorFieldComponentRightAlgebra m
   let : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m

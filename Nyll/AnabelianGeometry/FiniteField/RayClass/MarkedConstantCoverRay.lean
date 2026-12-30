@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -227,14 +227,6 @@ theorem constantCoverRayEquivOfMarked_originalNorm :
   exact arithmeticPreimageAbelianEquivOfMarked_subtype sigma π₁ π₂ Φ hΦ GE
     (BE₁ (constantCoverRayTameAbelianEquiv k κ E c₁ j₁ Ω₁ a))
 
-omit [Finite k] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ] [FiniteDimensional k E]
-  [IsAlgClosure E κ] [IsSepClosure E κ] in
-private theorem nativeConstantCover_geometricallyConnected
-    {V : Scheme.{u}} (f : V ⟶ Spec (.of k)) (hf : GeometricallyConnected f) :
-    GeometricallyConnected (Limits.pullback.fst (originalConstantFieldCover k E).hom f) :=
-  MorphismProperty.of_isPullback (P := @GeometricallyConnected)
-    (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom f).flip hf
-
 omit [QuasiSeparatedSpace U₁] [QuasiSeparatedSpace U₂] in
 /-- The native marked ray map gives the rational-point correspondence at a
 finite constant stage where the first-cover comparison applies and ray
@@ -262,15 +254,23 @@ theorem existsUnique_constantCoverRayRationalPointEquiv_of_geometry
   have : CharP E p := charP_of_injective_ringHom (algebraMap k E).injective p
   have : IsAlgClosed κ := (inferInstance : IsAlgClosure E κ).isAlgClosed
   have : GeometricallyConnected cE₁ :=
-    nativeConstantCover_geometricallyConnected k κ E c₁ inferInstance
+    MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom c₁ inferInstance
   have : GeometricallyConnected cE₂ :=
-    nativeConstantCover_geometricallyConnected k κ E c₂ inferInstance
+    MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom c₂ inferInstance
   have : GeometricallyConnected (jE₁ ≫ cE₁) := by
     rw [constantBaseChangeOpen_structure]
-    exact nativeConstantCover_geometricallyConnected k κ E (j₁ ≫ c₁) inferInstance
+    exact MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom (j₁ ≫ c₁) inferInstance
   have : GeometricallyConnected (jE₂ ≫ cE₂) := by
     rw [constantBaseChangeOpen_structure]
-    exact nativeConstantCover_geometricallyConnected k κ E (j₂ ≫ c₂) inferInstance
+    exact MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom (j₂ ≫ c₂) inferInstance
   have : GeometricallyIntegral (jE₁ ≫ cE₁) :=
     Smooth.geometricallyIntegral_of_geometricallyConnected (jE₁ ≫ cE₁)
   have : GeometricallyIntegral (jE₂ ≫ cE₂) :=

@@ -9,6 +9,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.Completion
+public import StacksFrontier.RingTheory.AdicCompletion.IteratedMvPolynomial
 
 /-!
 # The standard valued completion realizes the adic completion of a DVR
@@ -195,11 +196,7 @@ theorem standardDVRToCompletion_maximalIdeal_pow_comap
       rw [Ideal.comap_map_eq_self_of_faithfullyFlat]
     _ = IsLocalRing.maximalIdeal V ^ n := by
       rw [← hemap, ← Ideal.map_pow]
-      ext x
-      change e x ∈
-          Ideal.map e.toRingHom (IsLocalRing.maximalIdeal V ^ n) ↔
-        x ∈ IsLocalRing.maximalIdeal V ^ n
-      exact Ideal.apply_mem_of_equiv_iff
+      exact Ideal.comap_map_of_bijective e.toRingHom e.bijective
 
 /-- Density of the original fraction field gives representatives modulo every
 power of the maximal ideal in the completed valuation subring. -/
@@ -269,7 +266,7 @@ theorem standardDVRToCompletion_exists_approx_mod_maximalIdeal_pow
         (Units.mk0
           ((Valued.v : Valuation (standardDVFCompletionField V K)
             (WithZero (Multiplicative ℤ))).restrict radius)
-          hrestrict_radius_ne).1 at hz
+          hrestrict_radius_ne).val at hz
     change (Valued.v : Valuation (standardDVFCompletionField V K)
         (WithZero (Multiplicative ℤ)))
           (z - (y : standardDVFCompletionField V K)) <
@@ -299,7 +296,7 @@ theorem standardDVRToCompletion_exists_approx_mod_maximalIdeal_pow
         (WithZero (Multiplicative ℤ)))
         (y : standardDVFCompletionField V K) ≤ 1 := by
       rw [← standardDVFCompletionCompleteDVF_valuation V K]
-      exact y.2
+      exact y.property
     have hdiff_le_one : (Valued.v : Valuation
         (standardDVFCompletionField V K)
         (WithZero (Multiplicative ℤ)))
@@ -451,7 +448,7 @@ theorem standardDVRCompletionPowQuotientAlgHom_surjective
       standardDVFCompletionValuationSubringAlgebra V K
     Function.Surjective (standardDVRCompletionPowQuotientAlgHom V K n) := by
   intro target sharedOwner1 q
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ y =>
       rcases standardDVRToCompletion_exists_approx_mod_maximalIdeal_pow
         V K n y with ⟨x, hx⟩
@@ -517,7 +514,7 @@ theorem standardDVRCompletionPowQuotientAlgEquiv_factorPow
       standardDVRCompletionPowQuotientAlgEquiv V K m
         (Ideal.Quotient.factorPow (IsLocalRing.maximalIdeal V) hmn x) := by
   intro target sharedOwner1
-  induction x using Quotient.inductionOn' with
+  induction x using Quotient.inductionOn with
   | _ x =>
       change Ideal.Quotient.factorPow target.maximalIdeal hmn
           (standardDVRCompletionPowQuotientAlgEquiv V K n
@@ -528,27 +525,6 @@ theorem standardDVRCompletionPowQuotientAlgEquiv_factorPow
       rw [standardDVRCompletionPowQuotientAlgEquiv_apply_mk,
         Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk,
         standardDVRCompletionPowQuotientAlgEquiv_apply_mk]
-
-/-- Naturality of the inverse finite quotient equivalences. -/
-theorem standardDVRCompletionPowQuotientAlgEquiv_symm_factorPow
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    {m n : ℕ} (hmn : m ≤ n) :
-    let target := standardDVFCompletionCompleteDVF V K
-    let : Algebra V target.valuationSubring :=
-      standardDVFCompletionValuationSubringAlgebra V K
-    ∀ x : target.valuationSubring ⧸ (target.maximalIdeal ^ n),
-      Ideal.Quotient.factorPow (IsLocalRing.maximalIdeal V) hmn
-          ((standardDVRCompletionPowQuotientAlgEquiv V K n).symm x) =
-        (standardDVRCompletionPowQuotientAlgEquiv V K m).symm
-          (Ideal.Quotient.factorPow target.maximalIdeal hmn x) := by
-  intro target sharedOwner1 x
-  apply (standardDVRCompletionPowQuotientAlgEquiv V K m).injective
-  rw [AlgEquiv.apply_symm_apply,
-    ← standardDVRCompletionPowQuotientAlgEquiv_factorPow V K hmn
-      ((standardDVRCompletionPowQuotientAlgEquiv V K n).symm x),
-    AlgEquiv.apply_symm_apply]
 
 section InverseLimit
 
@@ -564,164 +540,13 @@ local notation "I_hat" =>
 local instance completionValuationSubringAlgebra : Algebra V V_hat :=
   standardDVFCompletionValuationSubringAlgebra V K
 
-private theorem factorPow_evalₐ
-    {R : Type*} [CommRing R] (I : Ideal R)
-    {m n : ℕ} (hmn : m ≤ n) (x : AdicCompletion I R) :
-    Ideal.Quotient.factorPow I hmn (AdicCompletion.evalₐ I n x) =
-      AdicCompletion.evalₐ I m x := by
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective
-    (AdicCompletion.evalₐ I n x)
-  have hn : AdicCompletion.eval I R n x =
-      Ideal.Quotient.mk (I ^ n • ⊤ : Ideal R) a := by
-    rw [← AdicCompletion.factor_evalₐ_eq_eval I x
-      (by rw [Ideal.smul_eq_mul, Ideal.mul_top]), ← ha,
-      Ideal.Quotient.factor_mk]
-  have hm : AdicCompletion.eval I R m x =
-      Ideal.Quotient.mk (I ^ m • ⊤ : Ideal R) a := by
-    calc
-      AdicCompletion.eval I R m x =
-          AdicCompletion.transitionMap I R hmn
-            (AdicCompletion.eval I R n x) :=
-        (AdicCompletion.transitionMap_comp_eval_apply I R hmn x).symm
-      _ = Ideal.Quotient.mk (I ^ m • ⊤ : Ideal R) a := by
-        rw [hn]
-        rfl
-  calc
-    Ideal.Quotient.factorPow I hmn (AdicCompletion.evalₐ I n x) =
-        Ideal.Quotient.mk (I ^ m) a := by
-      rw [← ha, Ideal.Quotient.factor_mk]
-    _ = AdicCompletion.evalₐ I m x := by
-      rw [← AdicCompletion.factor_eval_eq_evalₐ I x
-        (by rw [Ideal.smul_eq_mul, Ideal.mul_top]), hm]
-      rfl
-
-/-- Reduction from the DVR completion to a quotient of the completed valuation ring. -/
-noncomputable def completionToValuationSubringQuotientRingHom
-    (n : ℕ) :
-    AdicCompletion I_V V →+* V_hat ⧸ (I_hat ^ n) :=
-  (standardDVRCompletionPowQuotientAlgEquiv V K n).toRingEquiv.toRingHom.comp
-    (AdicCompletion.evalₐ I_V n).toRingHom
-
-/-- The quotient comparison maps commute with reduction between powers. -/
-theorem completionToValuationSubringQuotientRingHom_compatible :
-    ∀ {m n : ℕ} (hmn : m ≤ n),
-      (Ideal.Quotient.factorPow I_hat hmn).comp
-          (completionToValuationSubringQuotientRingHom V K n) =
-        completionToValuationSubringQuotientRingHom V K m := by
-  intro m n hmn
-  ext x
-  change Ideal.Quotient.factorPow I_hat hmn
-      (standardDVRCompletionPowQuotientAlgEquiv V K n
-        (AdicCompletion.evalₐ I_V n x)) =
-    standardDVRCompletionPowQuotientAlgEquiv V K m
-      (AdicCompletion.evalₐ I_V m x)
-  rw [standardDVRCompletionPowQuotientAlgEquiv_factorPow V K hmn,
-    factorPow_evalₐ I_V hmn]
-
-/-- The comparison map from the DVR completion to the valuation-ring completion. -/
-noncomputable def completionToValuationSubringCompletionRingHom :
-    AdicCompletion I_V V →+* AdicCompletion I_hat V_hat :=
-  AdicCompletion.liftRingHom I_hat
-    (completionToValuationSubringQuotientRingHom V K)
-    (completionToValuationSubringQuotientRingHom_compatible V K)
-
-@[simp]
-private theorem evalₐ_completionToValuationSubringCompletionRingHom
-    (n : ℕ) (x : AdicCompletion I_V V) :
-    AdicCompletion.evalₐ I_hat n
-        (completionToValuationSubringCompletionRingHom V K x) =
-      standardDVRCompletionPowQuotientAlgEquiv V K n
-        (AdicCompletion.evalₐ I_V n x) := by
-  unfold completionToValuationSubringCompletionRingHom
-  rw [AdicCompletion.evalₐ_liftRingHom]
-  rfl
-
-/-- Reduction from the valuation-ring completion to a quotient of the original DVR. -/
-noncomputable def valuationSubringCompletionToQuotientRingHom
-    (n : ℕ) :
-    AdicCompletion I_hat V_hat →+* V ⧸ (I_V ^ n) :=
-  (standardDVRCompletionPowQuotientAlgEquiv V K n).symm.toRingEquiv.toRingHom.comp
-    (AdicCompletion.evalₐ I_hat n).toRingHom
-
-/-- The inverse quotient comparison maps commute with reduction between powers. -/
-theorem valuationSubringCompletionToQuotientRingHom_compatible :
-    ∀ {m n : ℕ} (hmn : m ≤ n),
-      (Ideal.Quotient.factorPow I_V hmn).comp
-          (valuationSubringCompletionToQuotientRingHom V K n) =
-        valuationSubringCompletionToQuotientRingHom V K m := by
-  intro m n hmn
-  ext x
-  change Ideal.Quotient.factorPow I_V hmn
-      ((standardDVRCompletionPowQuotientAlgEquiv V K n).symm
-        (AdicCompletion.evalₐ I_hat n x)) =
-    (standardDVRCompletionPowQuotientAlgEquiv V K m).symm
-      (AdicCompletion.evalₐ I_hat m x)
-  rw [standardDVRCompletionPowQuotientAlgEquiv_symm_factorPow V K hmn,
-    factorPow_evalₐ I_hat hmn]
-
-/-- The inverse comparison map from the valuation-ring completion to the DVR completion. -/
-noncomputable def valuationSubringCompletionToCompletionRingHom :
-    AdicCompletion I_hat V_hat →+* AdicCompletion I_V V :=
-  AdicCompletion.liftRingHom I_V
-    (valuationSubringCompletionToQuotientRingHom V K)
-    (valuationSubringCompletionToQuotientRingHom_compatible V K)
-
-@[simp]
-private theorem evalₐ_valuationSubringCompletionToCompletionRingHom
-    (n : ℕ) (x : AdicCompletion I_hat V_hat) :
-    AdicCompletion.evalₐ I_V n
-        (valuationSubringCompletionToCompletionRingHom V K x) =
-      (standardDVRCompletionPowQuotientAlgEquiv V K n).symm
-        (AdicCompletion.evalₐ I_hat n x) := by
-  unfold valuationSubringCompletionToCompletionRingHom
-  rw [AdicCompletion.evalₐ_liftRingHom]
-  rfl
-
-/-- The completion comparison maps compose to the identity on the valuation-ring completion. -/
-theorem completionToValuationSubring_comp_fromValuationSubring :
-    (completionToValuationSubringCompletionRingHom V K).comp
-        (valuationSubringCompletionToCompletionRingHom V K) =
-      RingHom.id (AdicCompletion I_hat V_hat) := by
-  apply RingHom.ext
-  intro x
-  apply AdicCompletion.ext_evalₐ
-  intro n
-  change AdicCompletion.evalₐ I_hat n
-    (completionToValuationSubringCompletionRingHom V K
-      (valuationSubringCompletionToCompletionRingHom V K x)) =
-    AdicCompletion.evalₐ I_hat n x
-  rw [evalₐ_completionToValuationSubringCompletionRingHom,
-    evalₐ_valuationSubringCompletionToCompletionRingHom, AlgEquiv.apply_symm_apply]
-
-/-- The completion comparison maps compose to the identity on the original DVR completion. -/
-theorem valuationSubringToCompletion_comp_fromCompletion :
-    (valuationSubringCompletionToCompletionRingHom V K).comp
-        (completionToValuationSubringCompletionRingHom V K) =
-      RingHom.id (AdicCompletion I_V V) := by
-  apply RingHom.ext
-  intro x
-  apply AdicCompletion.ext_evalₐ
-  intro n
-  change AdicCompletion.evalₐ I_V n
-    (valuationSubringCompletionToCompletionRingHom V K
-      (completionToValuationSubringCompletionRingHom V K x)) =
-    AdicCompletion.evalₐ I_V n x
-  rw [evalₐ_valuationSubringCompletionToCompletionRingHom,
-    evalₐ_completionToValuationSubringCompletionRingHom, AlgEquiv.symm_apply_apply]
-
 /-- Inverse-limit lift of the finite quotient equivalences between the
 original DVR and the valuation subring in its actual valued completion. -/
 noncomputable def standardDVRAdicCompletionEquivValuationSubringCompletion :
     AdicCompletion I_V V ≃ₐ[V] AdicCompletion I_hat V_hat :=
-  AlgEquiv.ofRingEquiv
-    (f := RingEquiv.ofRingHom
-      (completionToValuationSubringCompletionRingHom V K)
-      (valuationSubringCompletionToCompletionRingHom V K)
-      (completionToValuationSubring_comp_fromValuationSubring V K)
-      (valuationSubringToCompletion_comp_fromCompletion V K)) (fun x => by
-        apply AdicCompletion.ext_evalₐ
-        intro n
-        simp [AdicCompletion.algebraMap_apply])
+  adicCompletionAlgEquivOfQuotientEquiv I_V I_hat
+    (standardDVRCompletionPowQuotientAlgEquiv V K)
+    (fun {_m _n} h x => standardDVRCompletionPowQuotientAlgEquiv_factorPow V K h x)
 
 @[simp]
 theorem evalₐ_standardDVRAdicCompletionEquivValuationSubringCompletion
@@ -730,7 +555,9 @@ theorem evalₐ_standardDVRAdicCompletionEquivValuationSubringCompletion
         (standardDVRAdicCompletionEquivValuationSubringCompletion V K x) =
       standardDVRCompletionPowQuotientAlgEquiv V K n
         (AdicCompletion.evalₐ I_V n x) :=
-  evalₐ_completionToValuationSubringCompletionRingHom V K n x
+  AdicCompletion.evalₐ_adicCompletionAlgEquivOfQuotientEquiv I_V I_hat
+    (standardDVRCompletionPowQuotientAlgEquiv V K)
+    (fun {_m _n} h x => standardDVRCompletionPowQuotientAlgEquiv_factorPow V K h x) n x
 
 local instance completionValuationSubringIsAdicComplete :
     IsAdicComplete I_hat V_hat :=
@@ -739,8 +566,8 @@ local instance completionValuationSubringIsAdicComplete :
 /-- Adic completeness identifies the completed valuation ring with its adic completion. -/
 noncomputable def valuationSubringCompletionEquivSelf :
     AdicCompletion I_hat V_hat ≃ₐ[V] V_hat :=
-  AlgEquiv.ofRingEquiv
-    (f := (AdicCompletion.ofAlgEquiv I_hat).symm.toRingEquiv) (fun x => by
+  AlgEquiv.ofCommutes
+    (e := (AdicCompletion.ofAlgEquiv I_hat).symm.toRingEquiv) (fun x => by
       change (AdicCompletion.ofAlgEquiv I_hat).symm
           (algebraMap V (AdicCompletion I_hat V_hat) x) =
         algebraMap V V_hat x
@@ -815,6 +642,32 @@ theorem quotient_mk_standardDVRAdicCompletionEquivCompletionValuationSubring
     evalₐ_standardDVRAdicCompletionEquivValuationSubringCompletion]
 
 end InverseLimit
+
+/-- The canonical map on residue fields induced by the actual valued-field
+completion of a standard DVR valuation is bijective. -/
+theorem standardDVFCompletion_residueFieldMap_bijective
+    (V : Type uV) (K : Type uK)
+    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
+    [Field K] [Algebra V K] [IsFractionRing V K] :
+    let base := standardDVFOfDVR V K
+    let target := standardDVFCompletionCompleteDVF V K
+    let : Algebra K (standardDVFCompletionField V K) :=
+      standardDVFCompletionAlgebra V K
+    let : base.valuation.HasExtension target.valuation :=
+      standardDVFCompletion_hasExtension V K
+    Function.Bijective
+      (IsLocalRing.ResidueField.map
+        (algebraMap base.valuationSubring target.valuationSubring)) := by
+  intro base target sharedOwner1 sharedOwner2
+  let e : V ≃+* base.valuationSubring :=
+    IsDiscreteValuationRing.equivValuationSubring (A := V) (K := K)
+  refine ⟨RingHom.injective _, ?_⟩
+  intro z
+  obtain ⟨v, hv⟩ := (standardDVRToCompletion_residueFieldMap_bijective V K).2 z
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective v
+  refine ⟨IsLocalRing.residue base.valuationSubring (e x), ?_⟩
+  rw [IsLocalRing.ResidueField.map_residue] at hv ⊢
+  exact hv
 
 end EtaleFundamentalGroups
 

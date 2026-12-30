@@ -12,8 +12,8 @@ public import Nyll.AnabelianGeometry.FiniteField.GeometricBoundaryPlaceCardinali
 public import Nyll.EtaleFundamentalGroups.Inertia.GeometricBoundaryDegree
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.PositiveGenusRayPointSeparation
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldPointArithmeticSection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.ArtinFrobeniusDetection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.ArtinFrobeniusDetection
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
 public import Nyll.ProCGroups.Abelian.ArithmeticFirstAbelianization
 
 /-! # The first arithmetic section class induced by a rational point -/
@@ -49,7 +49,7 @@ noncomputable def rationalPointFirstSection (x : Spec (.of k) ⟶ X)
     (hx : x ≫ f = 𝟙 _) (t : fiber (ξ k κ ≫ x) ≅ fiber y) :
     ArithmeticSection π₁ (⊤ : OpenSubgroup Gal(κ/k)) where
   hom := ContinuousMonoidHom.comp q ((repointedFieldPointGaloisHom k κ x y t).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom (OpenSubgroup.topContinuousMulEquiv (Gal(κ/k)))))
+    (ContinuousMonoidHom.ofClass (OpenSubgroup.topContinuousMulEquiv (Gal(κ/k)))))
   «over» γ := by
     change π₁ (mk (tameProjection c j y (repointedFieldPointGaloisHom k κ x y t γ.val))) = γ.val
     rw [arithmeticFirstProjection_apply_mk, tameArithmeticProjection_apply_projection]

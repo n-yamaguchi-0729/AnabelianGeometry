@@ -8,7 +8,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.HenselianDecomposition
-public import Nyll.ValuedFieldTheory.Valuation.ResidueAlgebraicClosedness
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Valuation.LocalSubring
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -63,9 +69,8 @@ def henselianGalToDecomposition : Gal(L/K) →* decompositionGroup K w.valuation
 def henselianResidueAction : Gal(L/K) →*
     Gal(ResidueField w.valuationSubring / ResidueField v.valuationSubring) where
   toFun σ :=
-    { residueAction K w.valuationSubring (henselianGalToDecomposition v w σ) with
-      commutes' := by
-        intro z
+    AlgEquiv.ofCommutes (residueAction K w.valuationSubring (henselianGalToDecomposition v w σ))
+      fun z => by
         obtain ⟨a, rfl⟩ := residue_surjective z
         rw [_root_.Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap]
         change residue w.valuationSubring
@@ -74,7 +79,7 @@ def henselianResidueAction : Gal(L/K) →*
           residue w.valuationSubring (algebraMap v.valuationSubring w.valuationSubring a)
         apply congrArg (residue w.valuationSubring)
         apply Subtype.ext
-        exact σ.commutes (a : K) }
+        exact σ.commutes (a : K)
   map_one' := by
     apply AlgEquiv.ext
     intro z
@@ -123,13 +128,11 @@ Galois automorphism over a Henselian base. -/
 theorem henselianResidueAction_surjective : Function.Surjective (henselianResidueAction v w) := by
   intro τ
   let e : Gal(ResidueField w.valuationSubring / decompositionResidueField K w.valuationSubring) :=
-    { τ.toRingEquiv with
-      commutes' := by
-        intro z
+    AlgEquiv.ofCommutes τ.toRingEquiv fun z => by
         obtain ⟨x, hx⟩ := decompositionResidue_scalar_range_subset_base v w
           (Set.mem_range_self z)
         rw [← hx]
-        exact τ.commutes x }
+        exact τ.commutes x
   obtain ⟨σ, hσ⟩ := decompositionGroupResidueAction_surjective (K := K) w.valuationSubring e
   refine ⟨σ.val, ?_⟩
   apply AlgEquiv.ext
@@ -170,7 +173,8 @@ actual base residue field. -/
 theorem henselianResidueExtension_isAlgClosure [IsAlgClosed L] :
     IsAlgClosure (ResidueField v.valuationSubring) (ResidueField w.valuationSubring) := by
   have := henselianResidueExtension_isIntegral v w
-  exact ⟨_root_.ValuationSubring.isAlgClosed_residueField w.valuationSubring, inferInstance⟩
+  exact ⟨IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥w.valuationSubring) L,
+    inferInstance⟩
 
 /-- The actual residue action is continuous for the Krull topologies. -/
 theorem henselianResidueAction_continuous : Continuous (henselianResidueAction v w) := by

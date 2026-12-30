@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,7 @@ public import Nyll.EtaleCohomology.Classical.ConstantCoefficientsComparison
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
 public import Nyll.EtaleCohomology.Classical.PullbackCohomologySections
 public import Nyll.EtaleCohomology.Sites.ConnectedModuleConstants
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.RingHom
@@ -30,6 +30,8 @@ with its coefficient naturality and its actual scheme-pullback naturality.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -146,8 +148,8 @@ theorem constantH0Equiv_pullback (A : AddCommGrpCat.{u})
     (show MorphismProperty Scheme.{u} from @Etale) Y
   let hU : IsTerminal U := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
-  let l : U ⟶ (etaleBaseChange f).obj V :=
-    (hV.isTerminalObj (etaleBaseChange f) V).from U
+  let l : U ⟶ (smallEtaleBaseChange f).obj V :=
+    (hV.isTerminalObj (smallEtaleBaseChange f) V).from U
   let FY := (constantSheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj A
   let e : (etaleAbelianPullback f).obj FY ≅
       (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A :=
@@ -167,7 +169,8 @@ theorem constantH0Equiv_pullback (A : AddCommGrpCat.{u})
   have hcompU := congrArg (fun z : CX ⟶ L.obj FY => z.hom.app (op U)) hcomp
   have hs0 : tx ≫ (e.inv ≫ L.map (𝟙 FY)).hom.app (op U) =
       ty ≫ (𝟙 FY : FY ⟶ FY).hom.app (op V) ≫ up ≫ res :=
-    etaleAbelianConstantHom_pullback_section f A FY (𝟙 FY) V U l
+    Sites.constantSheafHom_pullback_section f
+      (etaleAbelianPullback f) (etaleAbelianPullbackPushforwardAdjunction f) A FY (𝟙 FY) V U l
   have hid : (𝟙 FY : FY ⟶ FY).hom.app (op V) ≫ up ≫ res = up ≫ res :=
     Category.id_comp (up ≫ res)
   have hs1 : tx ≫ e.inv.hom.app (op U) = ty ≫ up ≫ res :=

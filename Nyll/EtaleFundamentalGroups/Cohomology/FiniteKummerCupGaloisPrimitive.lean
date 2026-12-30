@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,6 +40,8 @@ retained; no comparison of cohomology classes is assumed.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory
@@ -92,7 +94,7 @@ theorem finiteKummerCupGaloisFieldCochain_boundary :
     ∀ a : Aut Y → Additive Y.left.functionFieldˣ,
       (∀ σ τ : Aut Y,
         Additive.ofMul (Units.map
-            (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+            (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
             (a τ).toMul) - a (τ * σ) + a σ =
           Additive.ofMul (_root_.KummerTheory.primitiveRootCoordinate
             (hζ.map_of_injective (Units.map_injective («f» := ι.toMonoidHom) ι.injective))
@@ -114,7 +116,7 @@ theorem finiteKummerCupGaloisFieldCochain_boundary :
   let t' := (cechTriangleRefinement f g).app (op W) t
   have hr : (((A).homEquiv _ G
       (abelianCechTriangleRefinement f g X.smallEtaleTopology ≫ (w ≫ ρ))).app (op W))
-        (FreeAbelianGroup.of t) =
+        (FreeAddCommGroup.of t) =
       ρ.hom.app (op W)
         (finiteKummerCupTriangleSection c ℓ hℓ n d b hb hT W t') := by
     change (freeAbelianSheafHomEquiv X (cechTriangleFunctor (yoneda.map (g ≫ f))) G
@@ -129,16 +131,16 @@ theorem finiteKummerCupGaloisFieldCochain_boundary :
   have hdeck : e ((G).obj.map ((finiteEtaleInclusion X).map σ.asIso.hom).op
       (e.symm (a τ))) =
       Additive.ofMul (Units.map
-        (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+        (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
         (a τ).toMul) := by
     have h := finiteEtaleGenericUnitSectionsEquiv_deck Y σ (e.symm (a τ))
     change e ((G).obj.map ((finiteEtaleInclusion X).map σ.asIso.hom).op
         (e.symm (a τ))) = Additive.ofMul (Units.map
-          (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+          (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
           (e (e.symm (a τ))).toMul) at h
     exact h.trans (congrArg (fun z : Additive Y.left.functionFieldˣ =>
       Additive.ofMul (Units.map
-        (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+        (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
         z.toMul)) (e.apply_symm_apply (a τ)))
   let leftSection : (G).obj.obj (op W) :=
     (G).obj.map ((finiteEtaleInclusion X).map σ.asIso.hom).op (e.symm (a τ))
@@ -151,7 +153,7 @@ theorem finiteKummerCupGaloisFieldCochain_boundary :
         (e.map_sub leftSection middleSection))
   have hvalues : e leftSection - e middleSection + e rightSection =
       Additive.ofMul (Units.map
-        (σ.asIso.hom.left.functionFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
+        (σ.asIso.hom.left.denseFieldMap σ.asIso.hom.left.surjective.denseRange).toMonoidHom
         (a τ).toMul) - a (τ * σ) + a σ :=
     congrArg₂ (fun x y : Additive Y.left.functionFieldˣ => x + y)
       (congrArg₂ (fun x y : Additive Y.left.functionFieldˣ => x - y)
@@ -162,8 +164,8 @@ theorem finiteKummerCupGaloisFieldCochain_boundary :
   refine hsections.trans (hvalues.trans ?_)
   change _ = finiteEtaleKummerCoefficientMap c ℓ hℓ n Y
     (finiteKummerCupTriangleSection c ℓ hℓ n d b hb hT W t')
-  rw [finiteKummerCupGaloisTriangleSection,
-    finiteEtaleKummerCoefficientMap_generator_coordinate]
-  exact ha σ τ
+  rw [finiteKummerCupGaloisTriangleSection]
+  exact (ha σ τ).trans (finiteEtaleKummerCoefficientMap_generator_coordinate
+    c ℓ hℓ n Y (χ[true] σ * χ[false] τ)).symm
 
 end EtaleFundamentalGroups.Cohomology

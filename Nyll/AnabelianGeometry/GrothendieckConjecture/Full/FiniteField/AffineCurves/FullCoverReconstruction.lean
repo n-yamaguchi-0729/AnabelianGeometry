@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.FullConstantCompactificat
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.IsomorphismTransport
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ReconstructionPoint
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 
 /-!
@@ -132,11 +132,17 @@ private theorem exists_target_full_constant_structure
 def fullCoverReconstructionAtPoints
     (k κ : Type) [Field k] [Finite k] [Field κ] [IsAlgClosed κ]
     [Algebra k κ] [IsSepClosure k κ]
-    {S T : Scheme} [IsIntegral S] [IsNormalIntegral S] [IsIntegral T] [IsNormalIntegral T]
-    (fT : T ⟶ Spec (.of k)) (A : FiniteEtale S) [IsGalois A]
+    {S T : Scheme} [hS : IsIntegral S] [IsNormalIntegral S] [hT : IsIntegral T]
+    [IsNormalIntegral T] (fT : T ⟶ Spec (.of k)) (A : FiniteEtale S)
+    [@PreGaloisCategory.IsGalois (FiniteEtale S) _ (@FiniteEtale.galoisCategory S
+      (@IrreducibleSpace.connectedSpace S _ (@irreducibleSpace_of_isIntegral S hS))) A]
     {ΩS ΩT : Type} [Field ΩS] [Field ΩT] [IsSepClosed ΩS] [IsSepClosed ΩT]
     (s : Spec (.of ΩS) ⟶ S) (t : Spec (.of ΩT) ⟶ T)
     (e : π₁ᵉᵗ(s) ≃ₜ* π₁ᵉᵗ(t)) : Prop :=
+    let _ : ConnectedSpace S :=
+      @IrreducibleSpace.connectedSpace S _ (@irreducibleSpace_of_isIntegral S hS)
+    let _ : ConnectedSpace T :=
+      @IrreducibleSpace.connectedSpace T _ (@irreducibleSpace_of_isIntegral T hT)
     let _ : IsIntegral A.left := isIntegral_left_of_isConnected_finiteEtale A
     let xA := A.left.genericExtensionMorphism (SeparableClosure A.left.functionField)
     ∃ (B : FiniteEtale T) (_ : IsGalois B),
@@ -315,7 +321,7 @@ theorem exists_full_cover_reconstruction_over_original_points
   let q := arithmeticCongr Set.univ πA.toMonoidHom.ker πB.toMonoidHom.ker r hker
   have hq (z) : arithmeticProjection Set.univ πB (q z) = arithmeticProjection Set.univ πA z :=
     arithmeticCongr_over_base Set.univ πA πB r hker hmark z
-  have hhyperA : 0 < 2 * (geometricGenus E cA : ℤ) - 2 +
+  have hhyperA : 0 < 2 * (SmoothProperCurve.geometricGenus E cA : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint E κ cA jA) : ℤ) := by omega
   have hhyperB := (hyperbolic_iff_of_marked_mixed E κ cA cBE jA jB xA xB
     Set.univ q hq).mp hhyperA
@@ -357,7 +363,7 @@ theorem exists_cofinal_full_cover_reconstruction
     (e : π₁ᵉᵗ(s) ≃ₜ* π₁ᵉᵗ(t))
     (he : ∀ z, arithmeticFundamentalGroupHom k κ (jT ≫ M.toBase) t (e z) =
       arithmeticFundamentalGroupHom k κ (U.ι ≫ c) s z)
-    (hhyper : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (hhyper : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c U.ι) : ℤ))
     (A : FiniteEtale U) [IsGalois A] (a : (fiber s).obj A) :
     ∃ (D : FiniteEtale U) (_ : IsGalois D) (z : (fiber s).obj D) (d : D ⟶ A),

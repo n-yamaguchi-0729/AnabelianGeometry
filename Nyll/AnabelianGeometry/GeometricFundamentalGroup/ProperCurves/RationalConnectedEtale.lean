@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.Rati
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoFunctionFieldGermEq
 public import Nyll.SchemeTheory.LocalGeometry.ConnectedDomainStalks
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
 

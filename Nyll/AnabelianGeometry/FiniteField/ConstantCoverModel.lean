@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,6 +10,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.ConstantBaseChangeCompact
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.RecoveredCoverGeometricIntegrality
 public import Nyll.SchemeTheory.LocalGeometry.IntegralSmooth
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Literal curve models after finite constant extension
@@ -32,13 +33,6 @@ open AlgebraicGeometry.FiniteEtale TopologicalSpace
 namespace AnabelianGeometry.FiniteField
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
-private theorem connected_of_geometricallyIntegral
-    {X S : Scheme.{uGeom}} (f : X ⟶ S) [GeometricallyIntegral f] : GeometricallyConnected f := by
-  constructor
-  intro K _ y Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd h
-  infer_instance
 
 variable {k : Type uGeom} {F : Type uField₁} [Field k] [Field F] [Algebra k F]
   (M : CurveModel k F) {U : Scheme.{uGeom}} [IsIntegral U]
@@ -73,55 +67,18 @@ theorem curveModel_geometricallyIntegral_of_open_connected_baseChange :
   exact GeometricallyIntegral.of_comp_of_isDominant j M.toBase (Field.toIsField k)
     (inferInstance : GeometricallyIntegral (j ≫ M.toBase))
 
-omit [IsIntegral U] [QuasiCompact j] in
-include κ in
-/-- Geometric connectedness of the original open follows from the same
-specified connected geometric fiber. -/
-theorem curveModel_open_geometricallyConnected_of_connected_baseChange :
-    GeometricallyConnected (j ≫ M.toBase) := by
-  have : GeometricallyIntegral (j ≫ M.toBase) :=
-    curveModel_open_geometricallyIntegral_of_connected_baseChange M j κ
-  exact connected_of_geometricallyIntegral (j ≫ M.toBase)
-
-include j κ in
-/-- Geometric connectedness of the original model is derived, not assumed. -/
-theorem curveModel_geometricallyConnected_of_open_connected_baseChange :
-    GeometricallyConnected M.toBase := by
-  have : GeometricallyIntegral M.toBase :=
-    curveModel_geometricallyIntegral_of_open_connected_baseChange M j κ
-  exact connected_of_geometricallyIntegral M.toBase
-
 variable (E : IntermediateField k κ)
   [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
-
-omit [IsIntegral U] [QuasiCompact j] in
-/-- The structural map of the actual constant cover is geometrically integral. -/
-theorem constantCoverOpen_geometricallyIntegral :
-    GeometricallyIntegral
-      (pullback.fst (originalConstantFieldCover k E).hom (j ≫ M.toBase)) := by
-  have : GeometricallyIntegral (j ≫ M.toBase) :=
-    curveModel_open_geometricallyIntegral_of_connected_baseChange M j κ
-  infer_instance
-
-omit [IsIntegral U] [QuasiCompact j] in
-/-- The actual constant cover is geometrically connected over its own constants. -/
-theorem constantCoverOpen_geometricallyConnected :
-    GeometricallyConnected
-      (pullback.fst (originalConstantFieldCover k E).hom (j ≫ M.toBase)) := by
-  have : GeometricallyIntegral
-      (pullback.fst (originalConstantFieldCover k E).hom (j ≫ M.toBase)) :=
-    constantCoverOpen_geometricallyIntegral M j κ E
-  exact connected_of_geometricallyIntegral
-    (pullback.fst (originalConstantFieldCover k E).hom (j ≫ M.toBase))
 
 omit [IsIntegral U] [QuasiCompact j] in
 /-- The literal geometric base change of the actual constant cover is connected. -/
 theorem constantCoverOpen_geometric_connected :
     ConnectedSpace ↥(pullback (Spec.map (CommRingCat.ofHom (algebraMap E κ)))
       (pullback.fst (originalConstantFieldCover k E).hom (j ≫ M.toBase))) := by
-  have hgc : GeometricallyConnected
-      (pullback.fst (originalConstantFieldCover k E).hom (j ≫ M.toBase)) :=
-    constantCoverOpen_geometricallyConnected M j κ E
+  have : GeometricallyIntegral (j ≫ M.toBase) :=
+    curveModel_open_geometricallyIntegral_of_connected_baseChange M j κ
+  have hgc := AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
+    (pullback.fst (originalConstantFieldCover k E).hom (j ≫ M.toBase))
   exact hgc.geometrically_connectedSpace
     (Spec.map (CommRingCat.ofHom (algebraMap E κ)))
     (pullback.snd _ _) (pullback.fst _ _) (IsPullback.of_hasPullback _ _).flip

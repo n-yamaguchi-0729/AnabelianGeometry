@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_ProjSpaceCechGradedModule.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,10 +14,19 @@ public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Abel
 public import Lean.Elab.Tactic.NormCast
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwist
+public import Nyll.SchemeTheory.Cohomology.Cech.LinearConnectingMap
+import Mathlib.Algebra.Algebra.Bilinear
+import Nyll.SchemeTheory.HomologicalAlgebra.LinearCochainEquiv
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
-Cech sections and cohomology of graded modules for projective space.
-Fraction sections, presentations and maps supply the coordinate-chart complexes.
+# Degree-zero localizations on the coordinate cover
+
+Coordinate words act on a graded module. Clearing denominators is allowed
+even for nonregular coordinates. A common denominator stage controls
+the operations and the transport of fractions along a graded linear map.
+We use the ordered Stacks chart index and the linear Čech complex.
 -/
 
 @[expose] public section
@@ -40,22 +43,23 @@ section Carrier
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-/-- A graded module equipped with commuting coordinate operators of degree one. -/
+/-- Integer-indexed grades with a polynomial action specified on the variables.
+The grades need not be an internal direct sum. -/
 structure GradedModule where
-  /-- The underlying module carrier. -/
+  /-- Ambient space. -/
   M : Type u
-  /-- The additive commutative group on the carrier. -/
+  /-- Addition on the ambient space. -/
   [acg : AddCommGroup M]
-  /-- The coefficient ring module structure. -/
+  /-- Scalar action. -/
   [modR : Module R M]
-  /-- The submodule of elements in each integer degree. -/
+  /-- Homogeneous pieces inside the same space. -/
   grade : ℤ → Submodule R M
-  /-- Multiplication by each homogeneous coordinate. -/
+  /-- Action of the variables. -/
   xMul : Fin (n + 1) → M →ₗ[R] M
-  /-- Each coordinate operator raises degree by one. -/
-  xMul_mem_grade : ∀ (j : Fin (n + 1)) (d : ℤ), ∀ m ∈ grade d, xMul j m ∈ grade (d + 1)
-  /-- The coordinate operators commute. -/
-  xMul_comm : ∀ (j k : Fin (n + 1)), xMul j ∘ₗ xMul k = xMul k ∘ₗ xMul j
+  /-- Variables have degree one. -/
+  xMul_mem_grade : ∀ j d m, m ∈ grade d → xMul j m ∈ grade (d + 1)
+  /-- The action factors through commuting variables. -/
+  xMul_comm : ∀ j k, xMul j ∘ₗ xMul k = xMul k ∘ₗ xMul j
 
 attribute [instance] GradedModule.acg GradedModule.modR
 
@@ -63,94 +67,105 @@ variable {R n}
 variable (D : GradedModule R n)
 
 theorem GradedModule.xMul_pow_commute (j k : Fin (n + 1)) (a b : ℕ) :
-    Commute (D.xMul j ^ a) (D.xMul k ^ b) := by
-  exact (Commute.pow_pow · a b) <| show D.xMul j * D.xMul k = D.xMul k * D.xMul j from
-    D.xMul_comm j k
+    Commute (D.xMul j ^ a) (D.xMul k ^ b) :=
+  (show Commute (D.xMul j) (D.xMul k) from D.xMul_comm j k).pow_pow a b
 
-/--
-The endomorphism given by multiplying by the indicated powers of the commuting coordinate
-operators.
--/
-def GradedModule.monMul (a : Fin (n + 1) → ℕ) : D.M →ₗ[R] D.M :=
-  Finset.univ.noncommProd (fun j => D.xMul j ^ a j)
-    (fun j _ k _ _ => GradedModule.xMul_pow_commute D j k (a j) (a k))
+/-- Compose the coordinate powers along a list of indices. -/
+def word (a : Fin (n + 1) → ℕ) (js : List (Fin (n + 1))) : Module.End R D.M :=
+  js.foldr (fun j f => D.xMul j ^ a j * f) 1
 
-theorem GradedModule.monMul_congr {a b : Fin (n + 1) → ℕ} (h : ∀ j, a j = b j) (m : D.M) :
-    GradedModule.monMul D a m = GradedModule.monMul D b m := by
-  rw [show a = b from funext h]
+private theorem word_trivial (a : Fin (n + 1) → ℕ) (js : List (Fin (n + 1)))
+    (h : ∀ j ∈ js, a j = 0) : word D a js = 1 := by
+  induction js with
+  | nil => rfl
+  | cons j js ih =>
+    change D.xMul j ^ a j * word D a js = 1
+    rw [h j List.mem_cons_self, pow_zero, one_mul]
+    exact ih fun k hk => h k (List.mem_cons_of_mem _ hk)
 
-theorem GradedModule.noncommProd_one (s : Finset (Fin (n + 1)))
-    (f : Fin (n + 1) → (D.M →ₗ[R] D.M)) (hc : _) (hf : ∀ j ∈ s, f j = 1) :
-    s.noncommProd f hc = 1 := by
-  induction s using Finset.induction with
-  | empty => exact Finset.noncommProd_empty _ _
-  | insert j s hj ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hj,
-      hf j (Finset.mem_insert_self j s),
-      ih (hc.mono (by intro i hi; exact Finset.mem_insert_of_mem hi))
-        (fun i hi => hf i (Finset.mem_insert_of_mem hi)),
-      one_mul]
+private theorem word_commutes (a : Fin (n + 1) → ℕ) (j : Fin (n + 1)) (k : ℕ)
+    (js : List (Fin (n + 1))) : Commute (D.xMul j ^ k) (word D a js) := by
+  induction js with
+  | nil => exact Commute.one_right _
+  | cons i js ih => exact (D.xMul_pow_commute j i k _).mul_right ih
 
-theorem GradedModule.monMul_zero :
-    GradedModule.monMul D 0 = LinearMap.id := by
-  exact GradedModule.noncommProd_one D _ _ _ (fun j _ => pow_zero (D.xMul j))
+private theorem word_sum (a b : Fin (n + 1) → ℕ) (js : List (Fin (n + 1))) :
+    word D (a + b) js = word D a js * word D b js := by
+  induction js with
+  | nil => exact (one_mul _).symm
+  | cons i js ih =>
+    change D.xMul i ^ (a + b) i * word D (a + b) js =
+      D.xMul i ^ a i * word D a js * (D.xMul i ^ b i * word D b js)
+    rw [Pi.add_apply, pow_add, ih, mul_assoc, mul_assoc,
+      ← mul_assoc (D.xMul i ^ b i), (word_commutes D a i (b i) js).eq, mul_assoc]
+
+/-- Act once for each coordinate in the enumeration of the finite index set. -/
+def GradedModule.monMul (a : Fin (n + 1) → ℕ) : Module.End R D.M :=
+  word D a univ.toList
+
+theorem GradedModule.monMul_zero : D.monMul 0 = LinearMap.id :=
+  word_trivial D 0 _ fun _ _ => rfl
 
 theorem GradedModule.monMul_add (a b : Fin (n + 1) → ℕ) :
-    GradedModule.monMul D (a + b)
-      = GradedModule.monMul D a * GradedModule.monMul D b := by
-  unfold GradedModule.monMul
-  erw [← Finset.noncommProd_mul_distrib]
-  · exact Finset.noncommProd_congr rfl (fun j _ => by simp [Pi.add_apply, pow_add]) _
-  · intro j _ k _ _; exact (GradedModule.xMul_pow_commute D k j (a k) (b j)).symm
+    D.monMul (a + b) = D.monMul a * D.monMul b :=
+  word_sum D a b _
 
 theorem GradedModule.monMul_add_apply (a b : Fin (n + 1) → ℕ) (m : D.M) :
-    GradedModule.monMul D (a + b) m
-      = GradedModule.monMul D a (GradedModule.monMul D b m) := by
-  rw [GradedModule.monMul_add]; rfl
+    D.monMul (a + b) m = D.monMul a (D.monMul b m) :=
+  LinearMap.congr_fun (D.monMul_add a b) m
+
+private theorem word_one_variable (j : Fin (n + 1)) (k : ℕ) (js : List (Fin (n + 1)))
+    (unique : js.Nodup) (hit : j ∈ js) : word D (Pi.single j k) js = D.xMul j ^ k := by
+  induction js with
+  | nil => cases hit
+  | cons i js ih =>
+    obtain ⟨fresh, nodup⟩ := List.nodup_cons.mp unique
+    change D.xMul i ^ (Pi.single j k : Fin (n + 1) → ℕ) i * word D (Pi.single j k) js = _
+    rcases List.mem_cons.mp hit with rfl | hj
+    · rw [Pi.single_eq_same, word_trivial D _ js, mul_one]
+      intro t ht
+      rw [Pi.single_eq_of_ne (show t ≠ j from fun h => fresh (h ▸ ht))]
+    · have ne : i ≠ j := fun h => fresh (h.symm ▸ hj)
+      rw [Pi.single_eq_of_ne ne, pow_zero, one_mul, ih nodup hj]
 
 theorem GradedModule.monMul_single (j : Fin (n + 1)) (k : ℕ) :
-    GradedModule.monMul D (Pi.single j k) = D.xMul j ^ k := by
-  have hkey : GradedModule.monMul D (Pi.single j k)
-      = (insert j (Finset.univ.erase j)).noncommProd
-          (fun i => D.xMul i ^ Pi.single j k i)
-          (fun a _ b _ _ => GradedModule.xMul_pow_commute D a b _ _) :=
-    Finset.noncommProd_congr (Finset.insert_erase (mem_univ j)).symm (fun _ _ => rfl) _
-  erw [hkey, Finset.noncommProd_insert_of_notMem _ _ _ _ (Finset.notMem_erase j _),
-    GradedModule.noncommProd_one D _ _ _
-      (fun i hi => by simp only [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hi), pow_zero]),
-    mul_one, Pi.single_eq_same]
+    D.monMul (Pi.single j k) = D.xMul j ^ k :=
+  word_one_variable D j k _ (Finset.nodup_toList _) (Finset.mem_toList.mpr (mem_univ j))
 
 theorem GradedModule.xMul_pow_mem_grade (j : Fin (n + 1)) (k : ℕ) (d : ℤ) :
     ∀ m ∈ D.grade d, (D.xMul j ^ k) m ∈ D.grade (d + k) := by
+  intro m hm
   induction k with
-  | zero => intro m hm; simpa using hm
-  | succ k' ihk =>
-    intro m hm
-    have h1 := D.xMul_mem_grade j (d + k') _ (ihk m hm)
-    have h2 : (D.xMul j ^ (k' + 1)) m = D.xMul j ((D.xMul j ^ k') m) := by
-      rw [pow_succ']; rfl
-    rw [h2]; convert h1 using 2; push_cast; ring
+  | zero => simpa only [Nat.cast_zero, add_zero, pow_zero, one_apply_eq_self] using hm
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← add_assoc]
+    exact D.xMul_mem_grade j _ _ ih
+
+private theorem exponentInduction (P : (Fin (n + 1) → ℕ) → Prop) (zero : P 0)
+    (step : ∀ j k a, P a → P (Pi.single j k + a)) (a : Fin (n + 1) → ℕ) : P a := by
+  suffices ∀ s : Finset (Fin (n + 1)), P (∑ j ∈ s, Pi.single j (a j)) by
+    simpa only [Finset.univ_sum_single] using this univ
+  intro s
+  induction s using Finset.induction_on with
+  | empty => rwa [Finset.sum_empty]
+  | @insert j t hj ht => rw [Finset.sum_insert hj]; exact step _ _ _ ht
+
+private theorem weight_single (j : Fin (n + 1)) (k : ℕ) :
+    (∑ i, ((Pi.single j k : Fin (n + 1) → ℕ) i : ℤ)) = k := by
+  exact_mod_cast Fintype.sum_pi_single' j k
 
 theorem GradedModule.monMul_mem_grade (a : Fin (n + 1) → ℕ) (d : ℤ) :
     ∀ m ∈ D.grade d, GradedModule.monMul D a m ∈ D.grade (d + ∑ j, (a j : ℤ)) := by
-  unfold GradedModule.monMul
-  suffices h : ∀ (s : Finset (Fin (n + 1))) (hc : _), ∀ m ∈ D.grade d,
-      (s.noncommProd (fun j => D.xMul j ^ a j) hc) m ∈ D.grade (d + ∑ j ∈ s, (a j : ℤ)) by
-    exact h Finset.univ _
-  intro s
-  induction s using Finset.induction with
-  | empty => intro _ m hm; simpa using hm
-  | insert j s hj ih =>
-    intro hc m hm
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hj, Finset.sum_insert hj]
-    have hc' : (↑s : Set (Fin (n + 1))).Pairwise (Commute on fun k => D.xMul k ^ a k) :=
-      hc.mono (by intro i hi; exact Finset.mem_insert_of_mem hi)
-    have h1 := GradedModule.xMul_pow_mem_grade D j (a j) (d + ∑ i ∈ s, (a i : ℤ))
-      ((s.noncommProd (fun k => D.xMul k ^ a k) hc') m) (ih hc' m hm)
-    have hmul : ((D.xMul j ^ a j) * s.noncommProd (fun k => D.xMul k ^ a k) hc') m
-        = (D.xMul j ^ a j) ((s.noncommProd (fun k => D.xMul k ^ a k) hc') m) := rfl
-    rw [hmul]
-    convert h1 using 2; ring
+  intro m hm
+  refine exponentInduction (fun e => D.monMul e m ∈ D.grade (d + ∑ i, (e i : ℤ))) ?_ ?_ a
+  · simpa only [GradedModule.monMul_zero, LinearMap.id_apply, Pi.zero_apply, Nat.cast_zero,
+      Finset.sum_const_zero, add_zero] using hm
+  intro j k e ih
+  have deg := weight_single j k
+  simp only [GradedModule.monMul_add_apply, GradedModule.monMul_single, Pi.add_apply,
+    Nat.cast_add, Finset.sum_add_distrib, deg]
+  rw [add_comm (k : ℤ), ← add_assoc]
+  exact D.xMul_pow_mem_grade j k _ _ ih
 
 theorem GradedModule.monMul_commute (a b : Fin (n + 1) → ℕ) :
     Commute (GradedModule.monMul D a) (GradedModule.monMul D b) := by
@@ -171,21 +186,21 @@ section GradSec
 variable {R : Type u} [CommRing R] {n : ℕ}
 variable (D : GradedModule R n) (I : Finset (Fin (n + 1)))
 
-/-- A homogeneous degree zero fraction whose denominator is supported on the selected chart. -/
+/-- A representative in degree zero, with a monomial denominator. -/
 structure GradedModule.Frac where
-  /-- The exponent of each coordinate in the denominator. -/
+  /-- Coordinate multiplicities. -/
   denExp : Fin (n + 1) → ℕ
-  /-- Coordinates outside the chart occur with exponent zero. -/
-  hden : ∀ j ∉ I, denExp j = 0
-  /-- The homogeneous numerator. -/
+  /-- Inversion only uses the chosen variables. -/
+  hden : ∀ j, j ∉ I → denExp j = 0
+  /-- Element before localization. -/
   num : D.M
-  /-- The numerator degree equals the total denominator degree. -/
+  /-- Numerator and denominator have equal weight. -/
   hnum : num ∈ D.grade (∑ j, (denExp j : ℤ))
 
 theorem GradedModule.Frac.supp_add {a b : Fin (n + 1) → ℕ}
     (ha : ∀ j ∉ I, a j = 0) (hb : ∀ j ∉ I, b j = 0) :
     ∀ j ∉ I, (a + b) j = 0 := by
-  intro j hj; simp [Pi.add_apply, ha j hj, hb j hj]
+  intro j hj; simp only [Pi.add_apply, ha j hj, hb j hj, add_zero]
 
 /-- Equality of two homogeneous fractions after multiplication by a common denominator. -/
 def GradedModule.Frac.Rel (x y : GradedModule.Frac D I) : Prop :=
@@ -204,22 +219,19 @@ theorem GradedModule.Frac.Rel.symm {x y : GradedModule.Frac D I}
 theorem GradedModule.Frac.Rel.trans {x y z : GradedModule.Frac D I}
     (hxy : GradedModule.Frac.Rel D I x y) (hyz : GradedModule.Frac.Rel D I y z) :
     GradedModule.Frac.Rel D I x z := by
-  obtain ⟨c, hc, heqc⟩ := hxy
-  obtain ⟨c', hc', heqc'⟩ := hyz
-  refine ⟨c + c' + y.denExp,
-    GradedModule.Frac.supp_add I (GradedModule.Frac.supp_add I hc hc') y.hden, ?_⟩
-  have h1 : GradedModule.monMul D (c + c' + y.denExp + z.denExp) x.num
-      = GradedModule.monMul D (c' + z.denExp)
-          (GradedModule.monMul D (c + y.denExp) x.num) := by
-    rw [← GradedModule.monMul_add_apply]
-    exact GradedModule.monMul_congr D (fun j => by simp only [Pi.add_apply]; omega) _
-  have h2 : GradedModule.monMul D (c + c' + y.denExp + x.denExp) z.num
-      = GradedModule.monMul D (c + x.denExp)
-          (GradedModule.monMul D (c' + y.denExp) z.num) := by
-    rw [← GradedModule.monMul_add_apply]
-    exact GradedModule.monMul_congr D (fun j => by simp only [Pi.add_apply]; omega) _
-  rw [h1, h2, heqc, ← heqc']
-  exact GradedModule.monMul_commute_apply D _ _ _
+  obtain ⟨a, ha, h⟩ := hxy
+  obtain ⟨b, hb, k⟩ := hyz
+  refine ⟨a + b + y.denExp,
+    GradedModule.Frac.supp_add I (GradedModule.Frac.supp_add I ha hb) y.hden, ?_⟩
+  calc
+    _ = D.monMul (b + z.denExp) (D.monMul (a + y.denExp) x.num) := by
+      rw [← D.monMul_add_apply]
+      exact congrArg (fun c => D.monMul c x.num) (by abel)
+    _ = D.monMul (a + x.denExp) (D.monMul (b + z.denExp) y.num) := by
+      rw [h, D.monMul_commute_apply]
+    _ = _ := by
+      rw [k, ← D.monMul_add_apply]
+      exact congrArg (fun c => D.monMul c z.num) (by abel)
 
 instance GradedModule.Frac.setoid : Setoid (GradedModule.Frac D I) where
   r := GradedModule.Frac.Rel D I
@@ -240,53 +252,47 @@ theorem GradedModule.sec_mk_eq {x y : GradedModule.Frac D I} :
 instance GradedModule.sec.instZero : Zero (GradedModule.sec D I) :=
   ⟨GradedModule.sec.mk D I ⟨0, fun _ _ => rfl, 0, Submodule.zero_mem _⟩⟩
 
-instance GradedModule.sec.instAdd : Add (GradedModule.sec D I) where
-  add := Quotient.map₂
-    (fun x y => ⟨x.denExp + y.denExp, GradedModule.Frac.supp_add I x.hden y.hden,
-      GradedModule.monMul D y.denExp x.num + GradedModule.monMul D x.denExp y.num, by
-        have hx := GradedModule.monMul_mem_grade D y.denExp _ x.num x.hnum
-        have hy := GradedModule.monMul_mem_grade D x.denExp _ y.num y.hnum
-        refine Submodule.add_mem _ ?_ ?_
-        · convert hx using 2
-          simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]
-        · convert hy using 2
-          simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]; ring⟩)
-    (by
-      rintro ⟨a, ha, m, hm⟩ ⟨a', ha', m', hm'⟩ ⟨c, hc, heqc⟩
-        ⟨b, hb, p, hp⟩ ⟨b', hb', p', hp'⟩ ⟨c', hc', heqc'⟩
-      refine ⟨c + c', GradedModule.Frac.supp_add I hc hc', ?_⟩
-      simp only [map_add]
-      have key1 : GradedModule.monMul D (c + c' + (a' + b'))
-          (GradedModule.monMul D b m)
-        = GradedModule.monMul D (c + c' + (a + b)) (GradedModule.monMul D b' m') := by
-        rw [← GradedModule.monMul_add_apply, ← GradedModule.monMul_add_apply,
-          GradedModule.monMul_congr D (b := c' + b' + b + (c + a'))
-            (fun j => by simp only [Pi.add_apply]; omega) m,
-          GradedModule.monMul_congr D (b := c' + b' + b + (c + a))
-            (fun j => by simp only [Pi.add_apply]; omega) m',
-          GradedModule.monMul_add_apply (a := c' + b' + b) (b := c + a'),
-          GradedModule.monMul_add_apply (a := c' + b' + b) (b := c + a), heqc]
-      have key2 : GradedModule.monMul D (c + c' + (a' + b'))
-          (GradedModule.monMul D a p)
-        = GradedModule.monMul D (c + c' + (a + b)) (GradedModule.monMul D a' p') := by
-        rw [← GradedModule.monMul_add_apply, ← GradedModule.monMul_add_apply,
-          GradedModule.monMul_congr D (b := c + a' + a + (c' + b'))
-            (fun j => by simp only [Pi.add_apply]; omega) p,
-          GradedModule.monMul_congr D (b := c + a' + a + (c' + b))
-            (fun j => by simp only [Pi.add_apply]; omega) p',
-          GradedModule.monMul_add_apply (a := c + a' + a) (b := c' + b'),
-          GradedModule.monMul_add_apply (a := c + a' + a) (b := c' + b), heqc']
-      rw [key1, key2])
+/-- Cross multiplication in the homogeneous components, before passing to classes. -/
+abbrev GradedModule.Frac.addRep (x y : D.Frac I) : D.Frac I where
+  denExp := x.denExp + y.denExp
+  hden := GradedModule.Frac.supp_add I x.hden y.hden
+  num := D.monMul y.denExp x.num + D.monMul x.denExp y.num
+  hnum := by
+    simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]
+    refine Submodule.add_mem _ (D.monMul_mem_grade _ _ _ x.hnum) ?_
+    rw [add_comm]
+    exact D.monMul_mem_grade _ _ _ y.hnum
 
-instance GradedModule.sec.instNeg : Neg (GradedModule.sec D I) where
-  neg := Quotient.map (fun x => ⟨x.denExp, x.hden, -x.num, by simpa using neg_mem x.hnum⟩)
-    (by rintro ⟨a, ha, m, hm⟩ ⟨a', ha', m', hm'⟩ ⟨c, hc, heq⟩;
-        exact ⟨c, hc, by simp [map_neg, heq]⟩)
+/-- Add two equalities with independent clearing factors. -/
+theorem plus_compatible (x y : D.Frac I) (h : GradedModule.Frac.Rel D I x y)
+    (z w : D.Frac I) (k : GradedModule.Frac.Rel D I z w) :
+    GradedModule.Frac.Rel D I (GradedModule.Frac.addRep D I x z)
+      (GradedModule.Frac.addRep D I y w) := by
+  obtain ⟨a, ha, hx⟩ := h
+  obtain ⟨b, hb, hz⟩ := k
+  refine ⟨a + b, GradedModule.Frac.supp_add I ha hb, ?_⟩
+  have H := congrArg (D.monMul (b + z.denExp + w.denExp)) hx
+  have K := congrArg (D.monMul (a + x.denExp + y.denExp)) hz
+  simpa only [GradedModule.Frac.addRep, map_add, ← GradedModule.monMul_add_apply,
+    add_assoc, add_left_comm, add_comm] using congrArg₂ (· + ·) H K
 
-instance GradedModule.sec.instSMul : SMul R (GradedModule.sec D I) where
-  smul r := Quotient.map (fun x => ⟨x.denExp, x.hden, r • x.num, Submodule.smul_mem _ r x.hnum⟩)
-    (by rintro ⟨a, ha, m, hm⟩ ⟨a', ha', m', hm'⟩ ⟨c, hc, heq⟩;
-        exact ⟨c, hc, by simp only [map_smul, heq]⟩)
+instance GradedModule.sec.instAdd : Add (D.sec I) :=
+  ⟨Quotient.map₂ (GradedModule.Frac.addRep D I) (plus_compatible D I)⟩
+
+/-- Apply a compatible map to the numerator of each fraction. -/
+def numeratorAction (f : D.M → D.M)
+    (pres : ∀ d z, z ∈ D.grade d → f z ∈ D.grade d)
+    (comm : ∀ a z, D.monMul a (f z) = f (D.monMul a z)) : D.sec I → D.sec I :=
+  Quotient.map (fun x : D.Frac I => (⟨x.denExp, x.hden, f x.num, pres _ _ x.hnum⟩ : D.Frac I))
+    fun _ _ ⟨c, hc, h⟩ => ⟨c, hc, (comm _ _).trans ((congrArg f h).trans (comm _ _).symm)⟩
+
+instance GradedModule.sec.instNeg : Neg (D.sec I) :=
+  ⟨numeratorAction D I Neg.neg (fun _ _ h => Submodule.neg_mem _ h)
+    (fun _ _ => map_neg _ _)⟩
+
+instance GradedModule.sec.instSMul : SMul R (D.sec I) :=
+  ⟨fun r => numeratorAction D I (r • ·) (fun _ _ h => Submodule.smul_mem _ r h)
+    (fun _ _ => map_smul _ _ _)⟩
 
 theorem GradedModule.sec_mk_smul (r : R) (x : GradedModule.Frac D I) :
     r • GradedModule.sec.mk D I x
@@ -294,102 +300,148 @@ theorem GradedModule.sec_mk_smul (r : R) (x : GradedModule.Frac D I) :
           ⟨x.denExp, x.hden, r • x.num, Submodule.smul_mem _ r x.hnum⟩ := by
   rfl
 
-theorem GradedModule.sec_mk_neg (x : GradedModule.Frac D I) :
-    -GradedModule.sec.mk D I x
-      = GradedModule.sec.mk D I
-          ⟨x.denExp, x.hden, -x.num, by simpa using neg_mem x.hnum⟩ := by
-  rfl
-
 theorem GradedModule.sec_mk_zero_num (a : Fin (n + 1) → ℕ) (ha : ∀ j ∉ I, a j = 0) :
     GradedModule.sec.mk D I ⟨a, ha, 0, Submodule.zero_mem _⟩ = 0 := by
   refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
   simp only [map_zero]
 
-theorem GradedModule.sec_mk_congr {a a' : Fin (n + 1) → ℕ} (ha : ∀ j ∉ I, a j = 0)
-    (ha' : ∀ j ∉ I, a' j = 0) (haa : a = a') {m : D.M} (hm : m ∈ D.grade (∑ j, (a j : ℤ))) :
-    GradedModule.sec.mk D I ⟨a, ha, m, hm⟩
-      = GradedModule.sec.mk D I ⟨a', ha', m, haa ▸ hm⟩ := by
-  subst haa; rfl
+/-- The homogeneous component indexed by the total denominator degree. -/
+abbrev piece (a : Fin (n + 1) → ℕ) := ↥(D.grade (∑ j, (a j : ℤ)))
 
-instance GradedModule.sec.instAddCommGroup : AddCommGroup (GradedModule.sec D I) where
-  add_assoc := by
-    rintro ⟨x⟩ ⟨y⟩ ⟨z⟩
-    refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    simp only [zero_add, map_add, ← GradedModule.monMul_add_apply]
-    rw [show x.denExp + y.denExp + z.denExp = x.denExp + (y.denExp + z.denExp) from
-        add_assoc _ _ _,
-      add_assoc]
-    refine congrArg₂ (· + ·) ?_ (congrArg₂ (· + ·) ?_ ?_) <;>
-      exact GradedModule.monMul_congr D (fun j => congrFun (by abel) j) _
-  zero_add := by
-    rintro ⟨x⟩
-    refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    simp [GradedModule.monMul_zero]
-  add_zero := by
-    rintro ⟨x⟩
-    refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    simp [GradedModule.monMul_zero]
-  neg_add_cancel := by
-    rintro ⟨x⟩
-    refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    simp only [map_neg, neg_add_cancel, map_zero]
-  add_comm := by
-    rintro ⟨x⟩ ⟨y⟩
-    refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    dsimp only
-    rw [zero_add, zero_add, show x.denExp + y.denExp = y.denExp + x.denExp from add_comm _ _,
-      add_comm (GradedModule.monMul D y.denExp x.num)]
+/-- Represent a homogeneous element with the given denominator. -/
+def stage (a : Fin (n + 1) → ℕ) (ha : ∀ j ∉ I, a j = 0)
+    (m : piece D a) : D.sec I := GradedModule.sec.mk D I ⟨a, ha, m, m.property⟩
+
+theorem stage_zero (a : Fin (n + 1) → ℕ) (ha : ∀ j ∉ I, a j = 0) :
+    stage D I a ha 0 = 0 := GradedModule.sec_mk_zero_num D I a ha
+
+theorem stage_add (a : Fin (n + 1) → ℕ) (ha : ∀ j ∉ I, a j = 0)
+    (x y : piece D a) : stage D I a ha (x + y) = stage D I a ha x + stage D I a ha y := by
+  refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
+  change D.monMul (0 + (a + a)) (x.val + y.val) =
+    D.monMul (0 + a) (D.monMul a x.val + D.monMul a y.val)
+  rw [zero_add, zero_add, D.monMul_add_apply, map_add]
+
+theorem stage_scalar (r : R) (a : Fin (n + 1) → ℕ) (ha : ∀ j ∉ I, a j = 0)
+    (m : piece D a) : stage D I a ha (r • m) = r • stage D I a ha m := rfl
+
+private theorem expand_stage (x : D.Frac I) (b : Fin (n + 1) → ℕ) (hb : ∀ j ∉ I, b j = 0)
+    (c : Fin (n + 1) → ℕ) (hc : ∀ j ∉ I, c j = 0) (e : x.denExp + b = c) :
+    ∃ m : piece D c, GradedModule.sec.mk D I x = stage D I c hc m := by
+  subst c
+  have ready : D.monMul b x.num ∈ D.grade (∑ j, ((x.denExp + b) j : ℤ)) := by
+    simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]
+    exact D.monMul_mem_grade _ _ _ x.hnum
+  refine ⟨⟨_, ready⟩, (GradedModule.sec_mk_eq D I).mpr ⟨b, hb, ?_⟩⟩
+  change D.monMul (b + (x.denExp + b)) x.num = D.monMul (b + x.denExp) (D.monMul b x.num)
+  rw [← add_assoc, D.monMul_add_apply]
+
+theorem common_stage (x y z : D.sec I) :
+    ∃ a : Fin (n + 1) → ℕ, ∃ ha : ∀ j ∉ I, a j = 0, ∃ l m n : piece D a,
+      x = stage D I a ha l ∧ y = stage D I a ha m ∧ z = stage D I a ha n := by
+  obtain ⟨x⟩ := x
+  obtain ⟨y⟩ := y
+  obtain ⟨z⟩ := z
+  have xy := GradedModule.Frac.supp_add I x.hden y.hden
+  have xyz := GradedModule.Frac.supp_add I xy z.hden
+  obtain ⟨l, hl⟩ := expand_stage D I x _ (GradedModule.Frac.supp_add I y.hden z.hden)
+    _ xyz (add_assoc _ _ _).symm
+  obtain ⟨m, hm⟩ := expand_stage D I y _ (GradedModule.Frac.supp_add I x.hden z.hden)
+    _ xyz (by abel)
+  obtain ⟨n, hn⟩ := expand_stage D I z _ xy _ xyz (add_comm _ _)
+  exact ⟨_, xyz, l, m, n, hl, hm, hn⟩
+
+instance GradedModule.sec.instAddCommGroup : AddCommGroup (D.sec I) where
   nsmul := nsmulRec
   zsmul := zsmulRec
+  add_assoc x y z := by
+    obtain ⟨a, h, l, m, n, rfl, rfl, rfl⟩ := common_stage D I x y z
+    simp only [← stage_add, add_assoc]
+  add_comm x y := by
+    obtain ⟨a, h, l, m, _, rfl, rfl, _⟩ := common_stage D I x y 0
+    rw [← stage_add, ← stage_add, add_comm l]
+  zero_add := by
+    rintro ⟨x⟩
+    have e := stage_add D I x.denExp x.hden 0 ⟨x.num, x.hnum⟩
+    rw [zero_add, stage_zero] at e
+    exact e.symm
+  add_zero := by
+    rintro ⟨x⟩
+    have e := stage_add D I x.denExp x.hden ⟨x.num, x.hnum⟩ 0
+    rw [add_zero, stage_zero] at e
+    exact e.symm
+  neg_add_cancel := by
+    rintro ⟨x⟩
+    let m : piece D x.denExp := ⟨x.num, x.hnum⟩
+    exact (stage_add D I _ x.hden (-m) m).symm.trans
+      ((congrArg (stage D I _ x.hden) (neg_add_cancel m)).trans (stage_zero D I _ x.hden))
 
-instance GradedModule.sec.instModule : Module R (GradedModule.sec D I) where
+instance GradedModule.sec.instModule : Module R (D.sec I) where
   one_smul := by
     rintro ⟨x⟩
-    exact (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, by simp only [one_smul]⟩
+    exact congrArg (stage D I _ x.hden) (one_smul R (⟨x.num, x.hnum⟩ : piece D x.denExp))
   mul_smul r s := by
     rintro ⟨x⟩
-    exact (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, by simp [mul_smul]⟩
+    exact congrArg (stage D I _ x.hden) (mul_smul r s (⟨x.num, x.hnum⟩ : piece D x.denExp))
   smul_zero r := by
-    exact (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, by simp only [smul_zero, map_zero]⟩
-  smul_add r := by
-    rintro ⟨x⟩ ⟨y⟩
-    exact (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, by simp [smul_add]⟩
+    have e := stage_scalar D I r 0 (fun _ _ => rfl) 0
+    rw [smul_zero, stage_zero] at e
+    exact e.symm
+  smul_add r x y := by
+    obtain ⟨a, h, l, m, _, rfl, rfl, _⟩ := common_stage D I x y 0
+    rw [← stage_add, ← stage_scalar, smul_add, stage_add, stage_scalar, stage_scalar]
   add_smul r s := by
     rintro ⟨x⟩
-    refine (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    simp only [zero_add, map_add, map_smul, ← GradedModule.monMul_add_apply, add_smul]
+    let m : piece D x.denExp := ⟨x.num, x.hnum⟩
+    exact (congrArg (stage D I _ x.hden) (add_smul r s m)).trans
+      (stage_add D I _ x.hden _ _)
   zero_smul := by
     rintro ⟨x⟩
-    exact (GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, by simp only [zero_smul, map_zero]⟩
+    let m : piece D x.denExp := ⟨x.num, x.hnum⟩
+    exact (congrArg (stage D I _ x.hden) (zero_smul R m)).trans (stage_zero D I _ x.hden)
 
 theorem GradedModule.sec_mk_add (a : Fin (n + 1) → ℕ) (ha : ∀ j ∉ I, a j = 0)
     {m m' : D.M} (hm : m ∈ D.grade (∑ j, (a j : ℤ))) (hm' : m' ∈ D.grade (∑ j, (a j : ℤ))) :
     GradedModule.sec.mk D I ⟨a, ha, m + m', Submodule.add_mem _ hm hm'⟩
       = GradedModule.sec.mk D I ⟨a, ha, m, hm⟩
         + GradedModule.sec.mk D I ⟨a, ha, m', hm'⟩ := by
-  refine ((GradedModule.sec_mk_eq D I).mpr ⟨0, fun _ _ => rfl, ?_⟩).symm
-  simp only [zero_add, map_add, ← GradedModule.monMul_add_apply]
+  exact stage_add D I a ha ⟨m, hm⟩ ⟨m', hm'⟩
 
 /-- The linear map from homogeneous numerators with a fixed denominator to chart sections. -/
 def GradedModule.secMkAt (a : Fin (n + 1) → ℕ) (ha : ∀ j ∉ I, a j = 0) :
     D.grade (∑ j, (a j : ℤ)) →ₗ[R] GradedModule.sec D I where
-  toFun m := GradedModule.sec.mk D I ⟨a, ha, m.1, m.2⟩
-  map_add' m m' := GradedModule.sec_mk_add D I a ha m.2 m'.2
-  map_smul' r m := by
-    simp only [RingHom.id_apply, GradedModule.sec_mk_smul]; rfl
+  toFun := stage D I a ha
+  map_add' := stage_add D I a ha
+  map_smul' := fun r => stage_scalar D I r a ha
 
-/-- The restriction of homogeneous fractions along an inclusion of coordinate index sets. -/
+/-- Simultaneous change of chart and of coefficients. -/
+def transportFrac {E : GradedModule R n} {J : Finset (Fin (n + 1))}
+    (i : I ⊆ J) (f : D.M →ₗ[R] E.M) (hf : ∀ d m, m ∈ D.grade d → f m ∈ E.grade d)
+    (comm : ∀ b m, f (D.monMul b m) = E.monMul b (f m)) : D.sec I →ₗ[R] E.sec J := by
+  let send : D.Frac I → E.Frac J := fun x =>
+    ⟨x.denExp, fun j hj => x.hden j (fun h => hj (i h)), f x.num, hf _ _ x.hnum⟩
+  have sound (x y : D.Frac I) (h : GradedModule.Frac.Rel D I x y) :
+      GradedModule.Frac.Rel E J (send x) (send y) := by
+    obtain ⟨b, hb, eq⟩ := h
+    exact ⟨b, fun j hj => hb j (fun h => hj (i h)),
+      (comm _ _).symm.trans ((congrArg f eq).trans (comm _ _))⟩
+  refine { toFun := Quotient.map send sound, map_add' := ?_, map_smul' := ?_ }
+  · rintro ⟨x⟩ ⟨y⟩
+    let a := GradedModule.Frac.addRep D I x y
+    let b := GradedModule.Frac.addRep E J (send x) (send y)
+    have eq : f a.num = b.num := (map_add f _ _).trans (congrArg₂ (· + ·)
+      (comm y.denExp x.num) (comm x.denExp y.num))
+    exact congrArg (stage E J _ b.hden)
+      (show (⟨f a.num, hf _ _ a.hnum⟩ : piece E b.denExp) = ⟨b.num, b.hnum⟩ from Subtype.ext eq)
+  · rintro r ⟨x⟩
+    change stage E J _ (send x).hden ⟨f (r • x.num), hf _ _ (Submodule.smul_mem _ r x.hnum)⟩ =
+      stage E J _ (send x).hden (r • (⟨_, (send x).hnum⟩ : piece E x.denExp))
+    exact congrArg (stage E J _ (send x).hden) (Subtype.ext (map_smul f r x.num))
+
+/-- Enlarge the set of inverted variables without changing the numerator. -/
 def GradedModule.secIncl {I J : Finset (Fin (n + 1))} (hIJ : I ⊆ J) :
-    GradedModule.sec D I →ₗ[R] GradedModule.sec D J where
-  toFun := Quotient.map
-    (fun x => ⟨x.denExp, fun j hj => x.hden j (fun h => hj (hIJ h)), x.num, x.hnum⟩)
-    (fun _ _ ⟨c, hc, heq⟩ => ⟨c, fun j hj => hc j (fun h => hj (hIJ h)), heq⟩)
-  map_add' := by
-    rintro ⟨x⟩ ⟨y⟩
-    exact (GradedModule.sec_mk_eq D J).mpr ⟨0, fun _ _ => rfl, rfl⟩
-  map_smul' := by
-    rintro r ⟨x⟩
-    exact (GradedModule.sec_mk_eq D J).mpr ⟨0, fun _ _ => rfl, rfl⟩
+    D.sec I →ₗ[R] D.sec J :=
+  transportFrac D I (E := D) hIJ LinearMap.id (fun _ _ hm => hm) (fun _ _ => rfl)
 
 theorem GradedModule.secIncl_mk {I J : Finset (Fin (n + 1))} (hIJ : I ⊆ J)
     (x : GradedModule.Frac D I) :
@@ -425,59 +477,68 @@ def GradedModule.faceRes {i : ℕ} (s : Idx n (i + 1)) (j : Fin (i + 2)) :
 /-- The alternating sum of face restrictions defining the Cech differential. -/
 def GradedModule.d (i : ℕ) :
     GradedModule.cochain D i →ₗ[R] GradedModule.cochain D (i + 1) :=
-  LinearMap.pi fun s => ∑ j : Fin (i + 2), (-1 : R) ^ (j : ℕ) •
-    (GradedModule.faceRes D s j).comp (LinearMap.proj (Idx.face n s j))
+  LinearMap.pi fun s =>
+    { toFun := fun c => ∑ j, (-1 : R) ^ (j : Fin (i + 2)).val •
+        D.faceRes s j (c (Idx.face n s j))
+      map_add' := fun _ _ => by
+        simp only [Pi.add_apply, map_add, smul_add, Finset.sum_add_distrib]
+      map_smul' := fun r c => by
+        simp only [RingHom.id_apply, Pi.smul_apply, map_smul, Finset.smul_sum]
+        exact Finset.sum_congr rfl fun j _ => smul_comm _ r _ }
 
 theorem GradedModule.d_apply (i : ℕ) (f : GradedModule.cochain D i)
     (s : Idx n (i + 1)) :
     GradedModule.d D i f s
       = ∑ j : Fin (i + 2), (-1 : R) ^ (j : ℕ) •
           GradedModule.faceRes D s j (f (Idx.face n s j)) := by
-  simp only [GradedModule.d, LinearMap.pi_apply, LinearMap.sum_apply,
-    LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.proj_apply]
+  rfl
+
+/-- Two consecutive differentials of the graded module Čech complex compose to zero. -/
+theorem GradedModule.d_sq (i : ℕ) : GradedModule.d D (i + 1) ∘ₗ GradedModule.d D i = 0 := by
+  have compose {I J L : Finset (Fin (n + 1))} (h : I ⊆ J) (k : J ⊆ L) (x : D.sec I) :
+      D.secIncl k (D.secIncl h x) = D.secIncl (h.trans k) x :=
+    LinearMap.congr_fun (D.secIncl_trans h k) x
+  refine LinearMap.ext fun c => funext fun s => ?_
+  have cancel := Fin.alternating_sum_two_faces (R := R) (n := i + 1)
+    (fun a b => D.faceRes s a (D.faceRes (Idx.face n s a) b
+      (c (Idx.face n (Idx.face n s a) b))))
+    (Idx.doubleFace_restrict_eq n (P := fun I => D.sec I) (fun h x => D.secIncl h x) compose s c)
+  simpa only [LinearMap.comp_apply, LinearMap.zero_apply, Pi.zero_apply, GradedModule.d_apply,
+    GradedModule.faceRes, map_sum, map_smul, Finset.smul_sum, smul_smul] using cancel
 
 /-- The kernel in degree zero and the kernel modulo the preceding image in positive degrees. -/
-def GradedModule.H : ℕ → Type u
-  | 0 => LinearMap.ker (GradedModule.d D 0)
-  | (i + 1) =>
-      LinearMap.ker (GradedModule.d D (i + 1)) ⧸
-        (LinearMap.range (GradedModule.d D i)).comap
-          (LinearMap.ker (GradedModule.d D (i + 1))).subtype
+def GradedModule.H (i : ℕ) : Type u := cohomologyModule (GradedModule.d D) i
 
 instance GradedModule.H.addCommGroup (i : ℕ) : AddCommGroup (GradedModule.H D i) :=
-  match i with
-  | 0 => inferInstanceAs (AddCommGroup ↥(LinearMap.ker (GradedModule.d D 0)))
-  | (j + 1) => inferInstanceAs (AddCommGroup
-      (↥(LinearMap.ker (GradedModule.d D (j + 1))) ⧸ _))
+  inferInstanceAs (AddCommGroup (cohomologyModule (GradedModule.d D) i))
 
 instance GradedModule.H.module (i : ℕ) : Module R (GradedModule.H D i) :=
-  match i with
-  | 0 => inferInstanceAs (Module R ↥(LinearMap.ker (GradedModule.d D 0)))
-  | (j + 1) => inferInstanceAs (Module R
-      (↥(LinearMap.ker (GradedModule.d D (j + 1))) ⧸ _))
+  inferInstanceAs (Module R (cohomologyModule (GradedModule.d D) i))
 
 theorem GradedModule.subsingleton_cohomology_of_lt {i : ℕ} (hi : n < i) :
     Subsingleton (GradedModule.H D i) := by
-  have hsub : Subsingleton (GradedModule.cochain D i) := by
-    have he := Idx.isEmpty_of_lt n hi
-    exact ⟨fun f g => funext fun s => (he.false s).elim⟩
-  rcases i with _ | j
-  · exact absurd hi (Nat.not_lt_zero n)
-  · exact ⟨fun x y => Quotient.inductionOn₂' x y fun a b =>
-      congrArg _ (Subtype.ext (hsub.elim a.1 b.1))⟩
+  obtain _ | q := i
+  · omega
+  have : IsEmpty (Idx n (q + 1)) := Idx.isEmpty_of_lt n hi
+  have cycles : Subsingleton ↥(LinearMap.ker (D.d (q + 1))) :=
+    ⟨fun x y => Subtype.ext (funext fun j => isEmptyElim j)⟩
+  let K := LinearMap.ker (D.d (q + 1))
+  let B := (LinearMap.range (D.d q)).comap K.subtype
+  change Subsingleton (↥K ⧸ B)
+  exact ⟨fun x y => Submodule.Quotient.induction_on B x fun u =>
+    Submodule.Quotient.induction_on B y fun v =>
+      congrArg Submodule.Quotient.mk (cycles.elim u v)⟩
+
+/-- Transport the alternating face sum by checking the unsigned restrictions.
+This also applies when the source coordinates are Laurent monomials. -/
+theorem mapSignedFaces {A B : Type u} [AddCommGroup A] [AddCommGroup B] [Module R A] [Module R B]
+    {k : ℕ} (f : A →ₗ[R] B) (x : Fin k → A) (y : Fin k → B)
+    (face : ∀ j, y j = f (x j)) :
+    (∑ j : Fin k, (-1 : R) ^ j.val • y j) = f (∑ j : Fin k, (-1 : R) ^ j.val • x j) := by
+  rw [show y = fun j => f (x j) from funext face]
+  simp only [map_sum, map_smul]
 
 end GradAltC
-
-section SecInclIrrel
-
-variable {R : Type u} [CommRing R] {n : ℕ}
-variable (D : GradedModule R n)
-
-theorem GradedModule.secIncl_irrel {I J : Finset (Fin (n + 1))} (h₁ h₂ : I ⊆ J) :
-    GradedModule.secIncl D h₁ = GradedModule.secIncl D h₂ := by
-  rfl
-
-end SecInclIrrel
 
 section Instances
 
@@ -490,14 +551,12 @@ def GradedModule.freeGrade (d : ℤ) : Submodule R (MvPolynomial (Fin (n + 1)) R
 theorem GradedModule.freeGrade_of_nonneg {d : ℤ} (hd : 0 ≤ d) :
     GradedModule.freeGrade R n d
       = MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R d.toNat := by
-  simp [GradedModule.freeGrade, hd]
+  rw [GradedModule.freeGrade, ite_eq_left hd]
 
 /-- Multiplication by one coordinate variable as a polynomial linear endomorphism. -/
 def GradedModule.freeXMul (j : Fin (n + 1)) :
-    MvPolynomial (Fin (n + 1)) R →ₗ[R] MvPolynomial (Fin (n + 1)) R where
-  toFun p := X j * p
-  map_add' p q := mul_add _ p q
-  map_smul' r p := by simp only [RingHom.id_apply]; exact mul_smul_comm r (X j) p
+    MvPolynomial (Fin (n + 1)) R →ₗ[R] MvPolynomial (Fin (n + 1)) R :=
+  (Algebra.lmul R (MvPolynomial (Fin (n + 1)) R)) (X j)
 
 /-- The graded module of homogeneous polynomials with coordinate multiplication. -/
 def GradedModule.free : GradedModule R n where
@@ -505,18 +564,16 @@ def GradedModule.free : GradedModule R n where
   grade := GradedModule.freeGrade R n
   xMul := GradedModule.freeXMul R n
   xMul_mem_grade j d m hm := by
-    by_cases hd : 0 ≤ d
-    · rw [GradedModule.freeGrade_of_nonneg R n hd] at hm
-      rw [GradedModule.freeGrade_of_nonneg R n (by omega : (0:ℤ) ≤ d + 1)]
-      have hdeg : (d + 1).toNat = 1 + d.toNat := by omega
-      rw [hdeg, mem_homogeneousSubmodule]
+    unfold GradedModule.freeGrade at hm ⊢
+    split at hm
+    next hd =>
+      rw [ite_eq_left (by omega : 0 ≤ d + 1), show (d + 1).toNat = 1 + d.toNat by omega]
       exact (isHomogeneous_X R j).mul hm
-    · simp only [GradedModule.freeGrade, hd, ite_false, Submodule.mem_bot] at hm
-      simp [GradedModule.freeXMul, hm]
-  xMul_comm j k := by
-    refine LinearMap.ext fun p => ?_
-    change (X j : MvPolynomial (Fin (n + 1)) R) * (X k * p) = X k * (X j * p)
-    ring
+    next =>
+      rw [Submodule.mem_bot] at hm
+      rw [hm, map_zero]
+      exact Submodule.zero_mem _
+  xMul_comm j k := LinearMap.ext fun p => mul_left_comm (X j) (X k) p
 
 variable {R n}
 
@@ -527,8 +584,8 @@ def GradedModule.shift (D : GradedModule R n) (d₀ : ℤ) :
   grade d := D.grade (d + d₀)
   xMul := D.xMul
   xMul_mem_grade j d m hm := by
-    have h := D.xMul_mem_grade j (d + d₀) m hm
-    convert h using 2; ring
+    rw [add_right_comm d 1 d₀]
+    exact D.xMul_mem_grade j _ m hm
   xMul_comm := D.xMul_comm
 
 /-- The finite product of graded modules with componentwise grading and coordinate operators. -/
@@ -536,13 +593,13 @@ def GradedModule.pi {ι : Type} [Fintype ι] (D : ι → GradedModule R n) :
     GradedModule R n where
   M := ∀ k, (D k).M
   grade d := Submodule.pi Set.univ (fun k => (D k).grade d)
-  xMul j := LinearMap.pi (fun k => (D k).xMul j ∘ₗ LinearMap.proj k)
-  xMul_mem_grade j d m hm := by
-    intro k _
-    exact (D k).xMul_mem_grade j d (m k) (hm k (Set.mem_univ k))
-  xMul_comm j k := by
-    refine LinearMap.ext fun m => funext fun l => ?_
-    exact LinearMap.congr_fun ((D l).xMul_comm j k) (m l)
+  xMul j :=
+    { toFun := fun m k => (D k).xMul j (m k)
+      map_add' := fun m l => funext fun k => map_add ((D k).xMul j) (m k) (l k)
+      map_smul' := fun r m => funext fun k => map_smul ((D k).xMul j) r (m k) }
+  xMul_mem_grade j d _ h := fun k hk => (D k).xMul_mem_grade j d _ (h k hk)
+  xMul_comm j k := LinearMap.ext fun m => funext fun l =>
+    LinearMap.congr_fun ((D l).xMul_comm j k) (m l)
 
 /-- The graded quotient by a submodule preserved by every coordinate operator. -/
 def GradedModule.quot (D : GradedModule R n) (K : Submodule R D.M)
@@ -550,53 +607,53 @@ def GradedModule.quot (D : GradedModule R n) (K : Submodule R D.M)
   M := D.M ⧸ K
   grade d := (D.grade d).map K.mkQ
   xMul j := K.mapQ K (D.xMul j) (fun m hm => hstab j m hm)
-  xMul_mem_grade j d := by
-    rintro _ ⟨m, hm, rfl⟩; exact ⟨D.xMul j m, D.xMul_mem_grade j d m hm, rfl⟩
-  xMul_comm j k := by
-    refine LinearMap.ext fun z => ?_
-    obtain ⟨m, rfl⟩ := K.mkQ_surjective z
-    exact congrArg K.mkQ (LinearMap.congr_fun (D.xMul_comm j k) m)
+  xMul_mem_grade j d _ := fun ⟨x, hx, eq⟩ =>
+    eq ▸ (show K.mapQ K (D.xMul j) (fun m hm => hstab j m hm) (K.mkQ x) ∈
+      (D.grade (d + 1)).map K.mkQ from ⟨_, D.xMul_mem_grade _ _ _ hx, rfl⟩)
+  xMul_comm j k := LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun m =>
+    congrArg K.mkQ (LinearMap.congr_fun (D.xMul_comm j k) m)
 
 theorem GradedModule.free_monMul_apply (a : Fin (n + 1) → ℕ)
     (p : MvPolynomial (Fin (n + 1)) R) :
     GradedModule.monMul (GradedModule.free R n) a p = (∏ j, X j ^ a j) * p := by
-  suffices h : ∀ (s : Finset (Fin (n + 1))) (hc : _),
-      (s.noncommProd (fun j => (GradedModule.free R n).xMul j ^ a j) hc) p
-        = (∏ j ∈ s, (X j : MvPolynomial (Fin (n+1)) R) ^ a j) * p from h Finset.univ _
-  have hpow : ∀ (j : Fin (n + 1)) (k : ℕ) (q : MvPolynomial (Fin (n + 1)) R),
-      ((GradedModule.free R n).xMul j ^ k) q = X j ^ k * q := by
-    intro j k q
-    induction k with
-    | zero => simp only [pow_zero]; exact (one_mul q).symm
-    | succ k' ihk =>
-      erw [pow_succ', pow_succ', mul_apply_eq_comp, ihk]
-      exact (mul_assoc (X j) (X j ^ k') q).symm
-  intro s
-  induction s using Finset.induction with
-  | empty => intro _; erw [Finset.noncommProd_empty, Finset.prod_empty]; exact (one_mul p).symm
-  | insert j s hj ih =>
-    intro hc
-    erw [Finset.noncommProd_insert_of_notMem _ _ _ _ hj, Finset.prod_insert hj,
-      mul_apply_eq_comp, ih (hc.mono (by intro i hi; exact Finset.mem_insert_of_mem hi)), hpow]
-    exact (mul_assoc (X j ^ a j) (∏ i ∈ s, X i ^ a i) p).symm
+  refine exponentInduction
+    (fun b => (GradedModule.free R n).monMul b p = (∏ j, X j ^ b j) * p) ?_ ?_ a
+  · simp only [GradedModule.monMul_zero, Pi.zero_apply, pow_zero,
+      Finset.prod_const_one]
+    exact (one_mul p).symm
+  intro j k b ih
+  have single : (∏ i, (X i : MvPolynomial (Fin (n + 1)) R) ^
+      (Pi.single j k : Fin (n + 1) → ℕ) i) = X j ^ k := by
+    rw [Finset.prod_eq_single j, Pi.single_eq_same]
+    · intro t _ h
+      rw [Pi.single_eq_of_ne h, pow_zero]
+    · exact fun h => (h (mem_univ j)).elim
+  erw [GradedModule.monMul_add_apply, GradedModule.monMul_single, ih]
+  simp only [Pi.add_apply, pow_add, Finset.prod_mul_distrib, single]
+  erw [mul_assoc]
+  let alg := Algebra.lmul R (MvPolynomial (Fin (n + 1)) R)
+  exact congrArg (fun g : Module.End R (MvPolynomial (Fin (n + 1)) R) =>
+    g ((∏ j, X j ^ b j) * p)) (map_pow alg (X j) k).symm
 
 theorem GradedModule.free_monMul_injective (a : Fin (n + 1) → ℕ) :
     Function.Injective (GradedModule.monMul (GradedModule.free R n) a) := by
-  intro p q hpq
-  erw [GradedModule.free_monMul_apply, GradedModule.free_monMul_apply] at hpq
-  have hmon : (∏ j, (X j : MvPolynomial (Fin (n+1)) R) ^ a j)
-      = MvPolynomial.monomial (∑ j, Finsupp.single j (a j)) 1 := by
-    rw [MvPolynomial.monomial_sum_one]
-    exact Finset.prod_congr rfl (fun j _ => MvPolynomial.X_pow_eq_monomial)
-  rw [hmon] at hpq
-  have hinj : Function.Injective
-      (fun p => (MvPolynomial.monomial (∑ j, Finsupp.single j (a j)) (1:R)) * p) := by
-    intro p' q' h'
-    ext e
-    have := congrArg (fun p : MvPolynomial (Fin (n + 1)) R => p.coeff (e + ∑ j, Finsupp.single j
-      (a j))) h'
-    simpa [MvPolynomial.coeff_monomial_mul'] using this
-  exact hinj hpq
+  let D := GradedModule.free R n
+  refine exponentInduction (fun e => Function.Injective (D.monMul e)) ?_ ?_ a
+  · rw [GradedModule.monMul_zero]
+    exact fun _ _ eq => eq
+  intro j k b ih p q h
+  rw [GradedModule.monMul_add_apply, GradedModule.monMul_add_apply,
+    GradedModule.monMul_single] at h
+  apply ih
+  have cancel (r : ℕ) : Function.Injective (D.xMul j ^ r) := by
+    induction r with
+    | zero => exact fun _ _ eq => eq
+    | succ r hr =>
+      rw [pow_succ']
+      have one : Function.Injective (D.xMul j) :=
+        (MvPolynomial.isRegular_X (R := R) (n := j)).left
+      exact one.comp hr
+  exact cancel k h
 
 end Instances
 
@@ -627,15 +684,12 @@ section SubMod
 
 variable {R : Type u} [CommRing R] {n : ℕ}
 
-/-- The graded module obtained by intersecting each grade with a coordinate-stable submodule. -/
+/-- Keep the ambient space and cut down only its homogeneous pieces. -/
 def GradedModule.sub (D : GradedModule R n) (K : Submodule R D.M)
-    (hstab : ∀ j, ∀ m ∈ K, D.xMul j m ∈ K) : GradedModule R n where
-  M := D.M
-  grade d := D.grade d ⊓ K
-  xMul := D.xMul
-  xMul_mem_grade j d m hm :=
-    ⟨D.xMul_mem_grade j d m hm.1, hstab j m hm.2⟩
-  xMul_comm := D.xMul_comm
+    (hstab : ∀ j, ∀ m ∈ K, D.xMul j m ∈ K) : GradedModule R n :=
+  { D with
+    grade := fun d => D.grade d ⊓ K
+    xMul_mem_grade := fun j d m h => ⟨D.xMul_mem_grade j d m h.1, hstab j m h.2⟩ }
 
 end SubMod
 
@@ -652,44 +706,91 @@ structure GradedModule.Hom (D₁ D₂ : GradedModule R n) where
   /-- The map commutes with each coordinate operator. -/
   xMul_comm : ∀ j, toLinearMap ∘ₗ D₁.xMul j = D₂.xMul j ∘ₗ toLinearMap
 
+/-- The inclusion of any summand into a finite graded product. -/
+def GradedModule.summandInclusion {J : Type} [Fintype J] [DecidableEq J]
+    (D : J → GradedModule R n) (j : J) : GradedModule.Hom (D j) (GradedModule.pi D) := by
+  let ins := LinearMap.single R (fun k : J => (D k).M) j
+  let entry (k : J) : (D j).M →ₗ[R] (D k).M := (LinearMap.proj k).comp ins
+  have check (P : ∀ k, ((D j).M →ₗ[R] (D k).M) → Prop)
+      (diag : P j LinearMap.id) (off : ∀ k, P k 0) (k : J) : P k (entry k) := by
+    rcases eq_or_ne k j with h | hk
+    · subst k
+      have e : entry j = LinearMap.id :=
+        LinearMap.proj_comp_single_same R (fun k : J => (D k).M) j
+      rw [e]
+      exact diag
+    · have e : entry k = 0 :=
+        LinearMap.proj_comp_single_ne R (fun i : J => (D i).M) k j hk
+      rw [e]
+      exact off k
+  refine ⟨ins, fun d p hp k _ => ?_, fun i => LinearMap.ext fun p => funext fun k => ?_⟩
+  · exact check (fun l f => f p ∈ (D l).grade d) hp (fun l => ((D l).grade d).zero_mem) k
+  · exact check (fun l f => f ((D j).xMul i p) = (D l).xMul i (f p))
+      rfl (fun l => (map_zero ((D l).xMul i)).symm) k
+
 variable {D₁ D₂ : GradedModule R n}
 
 theorem GradedModule.Hom.map_monMul (φ : GradedModule.Hom D₁ D₂) (a : Fin (n + 1) → ℕ)
     (m : D₁.M) :
     φ.toLinearMap (GradedModule.monMul D₁ a m) = GradedModule.monMul D₂ a (φ.toLinearMap m) := by
-  suffices h : ∀ (s : Finset (Fin (n + 1))) (hc₁ : _) (hc₂ : _),
-      φ.toLinearMap ((s.noncommProd (fun j => D₁.xMul j ^ a j) hc₁) m)
-        = (s.noncommProd (fun j => D₂.xMul j ^ a j) hc₂) (φ.toLinearMap m) from h Finset.univ _ _
-  intro s
-  induction s using Finset.induction with
-  | empty => intro _ _; simp only [Finset.noncommProd_empty, one_apply_eq_self]
-  | insert j s hj ih =>
-    intro hc₁ hc₂
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hj,
-      Finset.noncommProd_insert_of_notMem _ _ _ _ hj, mul_apply_eq_comp, mul_apply_eq_comp]
-    have hih := ih (hc₁.mono (by intro i hi; exact Finset.mem_insert_of_mem hi))
-      (hc₂.mono (by intro i hi; exact Finset.mem_insert_of_mem hi))
-    induction a j with
-    | zero => simpa using hih
-    | succ p ihp =>
-      rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp,
-        ← LinearMap.comp_apply, φ.xMul_comm j, LinearMap.comp_apply, ihp]
+  refine exponentInduction (fun e => φ.toLinearMap (D₁.monMul e m) =
+    D₂.monMul e (φ.toLinearMap m)) ?_ ?_ a
+  · simp only [GradedModule.monMul_zero, LinearMap.id_apply]
+  intro j k e ih
+  rw [GradedModule.monMul_add_apply, GradedModule.monMul_add_apply,
+    GradedModule.monMul_single, GradedModule.monMul_single, ← ih]
+  induction k with
+  | zero => rfl
+  | succ k h =>
+    rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp,
+      ← LinearMap.comp_apply, φ.xMul_comm j, LinearMap.comp_apply, h]
 
-/-- The linear map on fraction sections induced by a graded module homomorphism. -/
+/-- Transport a numerator while retaining its denominator. -/
 def GradedModule.Hom.secMap (φ : GradedModule.Hom D₁ D₂) (I : Finset (Fin (n + 1))) :
-    GradedModule.sec D₁ I →ₗ[R] GradedModule.sec D₂ I where
-  toFun := Quotient.map
-    (fun x => ⟨x.denExp, x.hden, φ.toLinearMap x.num, φ.mem_grade _ _ x.hnum⟩)
-    (fun _ _ ⟨c, hc, heq⟩ => ⟨c, hc, by
-      rw [← GradedModule.Hom.map_monMul, ← GradedModule.Hom.map_monMul, heq]⟩)
-  map_add' := by
-    rintro ⟨x⟩ ⟨y⟩
-    refine (GradedModule.sec_mk_eq _ I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    simp only [zero_add, map_add, GradedModule.Hom.map_monMul]
-  map_smul' := by
-    rintro r ⟨x⟩
-    refine (GradedModule.sec_mk_eq _ I).mpr ⟨0, fun _ _ => rfl, ?_⟩
-    simp only [zero_add, map_smul, RingHom.id_apply]
+    D₁.sec I →ₗ[R] D₂.sec I :=
+  transportFrac D₁ I (E := D₂) (Subset.refl _) φ.toLinearMap φ.mem_grade φ.map_monMul
+
+/-- An injective graded map remains injective on fraction sections. -/
+theorem GradedModule.Hom.secMap_injective {R : Type u} [CommRing R] {n : ℕ}
+  {D₁ D₂ : ProjSpaceCech.GradedModule R n} (φ : ProjSpaceCech.GradedModule.Hom D₁ D₂)
+    (hinj : Function.Injective φ.toLinearMap) (I : Finset (Fin (n + 1))) :
+    Function.Injective (ProjSpaceCech.GradedModule.Hom.secMap φ I) := by
+  rintro ⟨x⟩ ⟨y⟩ h
+  obtain ⟨a, ha, eq⟩ := (GradedModule.sec_mk_eq D₂ I).mp h
+  exact (GradedModule.sec_mk_eq D₁ I).mpr ⟨a, ha, hinj
+    ((φ.map_monMul _ x.num).trans (eq.trans (φ.map_monMul _ y.num).symm))⟩
+
+private theorem GradedModule.Hom.secMap_surjective_of_saturated (φ : GradedModule.Hom D₁ D₂)
+    (hsat : ∀ (j : Fin (n + 1)) (e : ℤ), ∀ m ∈ D₂.grade e,
+      ∃ k : ℕ, ∃ m' ∈ D₁.grade (e + k), φ.toLinearMap m' = (D₂.xMul j ^ k) m)
+    (I : Finset (Fin (n + 1))) (hI : I.Nonempty) :
+    Function.Surjective (GradedModule.Hom.secMap φ I) := by
+  obtain ⟨j, hj⟩ := hI
+  rintro ⟨x⟩
+  obtain ⟨k, m, hm, eq⟩ := hsat j _ x.num x.hnum
+  let b : Fin (n + 1) → ℕ := Pi.single j k
+  have good : ∀ t ∉ I, b t = 0 :=
+    fun t ht => by simp only [Pi.single_eq_of_ne (show t ≠ j from fun h => ht (h.symm ▸ hj)), b]
+  have grade : m ∈ D₁.grade (∑ t, ((x.denExp + b) t : ℤ)) := by
+    simp only [b, Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib, weight_single]
+    exact hm
+  refine ⟨stage D₁ I _ (GradedModule.Frac.supp_add I x.hden good) ⟨m, grade⟩,
+    (GradedModule.sec_mk_eq D₂ I).mpr ⟨0, fun _ _ => rfl, ?_⟩⟩
+  change D₂.monMul (0 + x.denExp) (φ.toLinearMap m) =
+    D₂.monMul (0 + (x.denExp + b)) x.num
+  rw [eq, ← D₂.monMul_single, ← D₂.monMul_add_apply, add_assoc]
+
+/-- Saturation supplies preimages of sections on each nonempty chart. -/
+theorem GradedModule.Hom.secMap_bijective_of_saturated {R : Type u}
+  [CommRing R] {n : ℕ} {D₁ D₂ : ProjSpaceCech.GradedModule R n} (φ :
+  ProjSpaceCech.GradedModule.Hom D₁ D₂)
+    (hinj : Function.Injective φ.toLinearMap)
+    (hsat : ∀ (j : Fin (n + 1)) (e : ℤ), ∀ m ∈ D₂.grade e,
+      ∃ k : ℕ, ∃ m' ∈ D₁.grade (e + k), φ.toLinearMap m' = (D₂.xMul j ^ k) m)
+    (I : Finset (Fin (n + 1))) (hI : I.Nonempty) :
+    Function.Bijective (ProjSpaceCech.GradedModule.Hom.secMap φ I) :=
+  ⟨GradedModule.Hom.secMap_injective φ hinj I,
+    GradedModule.Hom.secMap_surjective_of_saturated φ hsat I hI⟩
 
 theorem GradedModule.Hom.secMap_incl (φ : GradedModule.Hom D₁ D₂)
     {I J : Finset (Fin (n + 1))} (hIJ : I ⊆ J) :
@@ -700,39 +801,87 @@ theorem GradedModule.Hom.secMap_incl (φ : GradedModule.Hom D₁ D₂)
 /-- The componentwise map on Cech cochains induced by a graded module homomorphism. -/
 def GradedModule.Hom.cochainMap (φ : GradedModule.Hom D₁ D₂) (i : ℕ) :
     GradedModule.cochain D₁ i →ₗ[R] GradedModule.cochain D₂ i :=
-  LinearMap.pi fun s => (GradedModule.Hom.secMap φ (Idx.img n s)).comp
-    (LinearMap.proj s)
+  LinearMap.pi fun s => (φ.secMap (Idx.img n s)).comp (LinearMap.proj s)
+
+theorem GradedModule.Hom.cochainMap_apply (φ : GradedModule.Hom D₁ D₂) (i : ℕ)
+    (x : GradedModule.cochain D₁ i) (s : Idx n i) :
+    φ.cochainMap i x s = φ.secMap (Idx.img n s) (x s) := rfl
+
+/-- The inverse on a saturated map is assembled chartwise. -/
+def GradedModule.Hom.saturatedCochainEquiv (φ : GradedModule.Hom D₁ D₂)
+    (hinj : Function.Injective φ.toLinearMap)
+    (hsat : ∀ (j : Fin (n + 1)) (e : ℤ), ∀ m ∈ D₂.grade e,
+      ∃ k : ℕ, ∃ m' ∈ D₁.grade (e + k), φ.toLinearMap m' = (D₂.xMul j ^ k) m) (i : ℕ) :
+    GradedModule.cochain D₁ i ≃ₗ[R] GradedModule.cochain D₂ i :=
+  LinearEquiv.piCongrRight fun s : Idx n i =>
+    LinearEquiv.ofBijective (φ.secMap (Idx.img n s)) (φ.secMap_bijective_of_saturated hinj hsat
+      (Idx.img n s)
+      ⟨s.val 0, Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩⟩)
+
+/-- The same section maps induce a coordinatewise bijection on Čech cochains. -/
+theorem GradedModule.Hom.cochainMap_bijective_of_saturated {R : Type u}
+  [CommRing R] {n : ℕ} {D₁ D₂ : ProjSpaceCech.GradedModule R n} (φ :
+  ProjSpaceCech.GradedModule.Hom D₁ D₂)
+    (hinj : Function.Injective φ.toLinearMap)
+    (hsat : ∀ (j : Fin (n + 1)) (e : ℤ), ∀ m ∈ D₂.grade e,
+      ∃ k : ℕ, ∃ m' ∈ D₁.grade (e + k), φ.toLinearMap m' = (D₂.xMul j ^ k) m) (i : ℕ) :
+    Function.Bijective (ProjSpaceCech.GradedModule.Hom.cochainMap φ i) := by
+  exact (φ.saturatedCochainEquiv hinj hsat i).bijective
 
 theorem GradedModule.Hom.cochainMap_comm (φ : GradedModule.Hom D₁ D₂) (i : ℕ) :
     (GradedModule.d D₂ i).comp (GradedModule.Hom.cochainMap φ i)
       = (GradedModule.Hom.cochainMap φ (i + 1)).comp (GradedModule.d D₁ i) := by
-  refine LinearMap.ext fun f => funext fun s => ?_
-  simp only [LinearMap.comp_apply, GradedModule.Hom.cochainMap, LinearMap.pi_apply,
-    LinearMap.proj_apply, GradedModule.d_apply, map_sum, map_smul,
-    GradedModule.faceRes]
-  exact Finset.sum_congr rfl fun j _ => congrArg (((-1 : R) ^ (j : ℕ)) • ·)
-    (LinearMap.congr_fun
-      (GradedModule.Hom.secMap_incl φ (Idx.img_face_subset n s j))
-      (f (Idx.face n s j)))
+  apply LinearMap.ext
+  intro c
+  funext s
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, GradedModule.Hom.cochainMap_apply,
+    GradedModule.d_apply, GradedModule.d_apply]
+  apply mapSignedFaces
+  intro j
+  exact LinearMap.congr_fun (φ.secMap_incl (Idx.img_face_subset n s j)) (c (Idx.face n s j))
 
 /-- The restriction of the cochain map to the kernel of the differential. -/
 def GradedModule.Hom.cochainMapKer (φ : GradedModule.Hom D₁ D₂) (i : ℕ) :
     ↥(LinearMap.ker (GradedModule.d D₁ i))
       →ₗ[R] ↥(LinearMap.ker (GradedModule.d D₂ i)) :=
-  (GradedModule.Hom.cochainMap φ i).restrict fun f hf =>
-    LinearMap.mem_ker.mpr <| by
-      rw [← LinearMap.comp_apply, GradedModule.Hom.cochainMap_comm, LinearMap.comp_apply,
-        LinearMap.mem_ker.mp hf, map_zero]
+  LinearCech.cyclesMap (GradedModule.d D₁) (GradedModule.d D₂) φ.cochainMap
+    (fun q => (φ.cochainMap_comm q).symm) i
 
-/-- The induced linear map on the graded module Cech cohomology. -/
+/-- The induced map uses the same cycle and boundary maps as the connecting sequence. -/
 def GradedModule.Hom.HMap (φ : GradedModule.Hom D₁ D₂) :
     (i : ℕ) → GradedModule.H D₁ i →ₗ[R] GradedModule.H D₂ i
-  | 0 => GradedModule.Hom.cochainMapKer φ 0
-  | (j + 1) => Submodule.mapQ _ _ (GradedModule.Hom.cochainMapKer φ (j + 1)) fun x hx => by
-      obtain ⟨g, hg⟩ := hx
-      exact ⟨GradedModule.Hom.cochainMap φ j g, by
-        rw [← LinearMap.comp_apply, GradedModule.Hom.cochainMap_comm, LinearMap.comp_apply, hg];
-        rfl⟩
+  | 0 => φ.cochainMapKer 0
+  | i + 1 => LinearCech.nextMap (GradedModule.d D₁) (GradedModule.d D₂) φ.cochainMap
+      (fun q => (φ.cochainMap_comm q).symm) i
+
+/-- A degreewise bijective cochain map induces a bijection on the original Čech cohomology. -/
+theorem GradedModule.HMap_bijective_of_cochainMap_bijective {R : Type u}
+  [CommRing R] {n : ℕ} {D₁ D₂ : ProjSpaceCech.GradedModule R n}
+    (φ : ProjSpaceCech.GradedModule.Hom D₁ D₂) (h : ∀ i, Function.Bijective
+      (ProjSpaceCech.GradedModule.Hom.cochainMap φ i)) (i : ℕ) :
+    Function.Bijective (ProjSpaceCech.GradedModule.Hom.HMap φ i) := by
+  let e := fun q => LinearEquiv.ofBijective (φ.cochainMap q) (h q)
+  have square (q) (x) : e (q + 1) (D₁.d q x) = D₂.d q (e q x) :=
+    LinearMap.congr_fun (φ.cochainMap_comm q).symm x
+  cases i with
+  | zero => exact (LinearEquiv.cochainKernelEquiv D₁.d D₂.d e square 0).bijective
+  | succ q =>
+    let E := LinearEquiv.cochainQuotientEquiv D₁.d D₂.d e square q
+    have same : ⇑(φ.HMap (q + 1)) = ⇑E := by
+      funext x
+      exact Submodule.Quotient.induction_on _ x fun _ => rfl
+    rw [same]
+    exact E.bijective
+
+/-- A saturated injective graded map induces a bijection on each Čech cohomology module. -/
+theorem GradedModule.Hom.HMap_bijective_of_saturated {R : Type u} [CommRing
+  R] {n : ℕ} {D₁ D₂ : ProjSpaceCech.GradedModule R n} (φ : ProjSpaceCech.GradedModule.Hom D₁ D₂)
+    (hinj : Function.Injective φ.toLinearMap)
+    (hsat : ∀ (j : Fin (n + 1)) (e : ℤ), ∀ m ∈ D₂.grade e,
+      ∃ k : ℕ, ∃ m' ∈ D₁.grade (e + k), φ.toLinearMap m' = (D₂.xMul j ^ k) m) (i : ℕ) :
+    Function.Bijective (ProjSpaceCech.GradedModule.Hom.HMap φ i) := by
+  exact GradedModule.HMap_bijective_of_cochainMap_bijective φ
+    (φ.cochainMap_bijective_of_saturated hinj hsat) i
 
 end Hom
 
@@ -773,8 +922,8 @@ theorem GradedModule.Presentation.K_xMul_stable {D : GradedModule R n} (σ :
     GradedModule.Presentation D)
     (j : Fin (n + 1)) : ∀ m ∈ σ.K, σ.F.xMul j m ∈ σ.K := by
   intro m hm
-  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, σ.hom.xMul_comm, LinearMap.comp_apply,
-    LinearMap.mem_ker.mp hm, map_zero]
+  exact (LinearMap.congr_fun (σ.hom.xMul_comm j) m).trans
+    ((congrArg (D.xMul j) (LinearMap.mem_ker.mp hm)).trans (map_zero _))
 
 /-- The presentation kernel with its induced grading and coordinate multiplication. -/
 abbrev GradedModule.Presentation.ker {D : GradedModule R n} (σ : GradedModule.Presentation D) :

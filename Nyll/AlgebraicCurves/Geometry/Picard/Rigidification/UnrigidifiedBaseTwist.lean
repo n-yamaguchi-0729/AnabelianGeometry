@@ -55,14 +55,14 @@ theorem classes_eq_iff_baseTwist (M N : LineBundle c t) :
 This construction uses no curve section or Picard representation. -/
 def zeroClassTrivializationCover (M : LineBundle c t)
     (hM : (Quot.mk _ M : Classes c t) =
-      Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.isInvertible_unit _⟩) :
+      Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.IsInvertible.unit _⟩) :
     {V : T.OpenCover // ∀ j : V.I₀, Nonempty
       ((Scheme.Modules.pullback
         (baseChangeSnd c (⟨V.f j, rfl⟩ : SchemeHomOver (V.f j ≫ t) t))).obj M.val ≅
           𝟙_ (pullback c (V.f j ≫ t)).Modules)} := by
   classical
   have ht := (classes_eq_iff_baseTwist c t
-    ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.isInvertible_unit _⟩ M).mp hM.symm
+    ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.IsInvertible.unit _⟩ M).mp hM.symm
   let Q : T.Modules := ht.choose
   have hQ : Scheme.Modules.IsInvertible Q := ht.choose_spec.1
   let e := ht.choose_spec.2.some

@@ -62,13 +62,11 @@ theorem exists_monic_aeval_eq_zero_map_eq_prod_of_residual_diagonal
     rw [Polynomial.aeval_subalgebra_coe, Matrix.aeval_self_charpoly, Subalgebra.coe_zero]
   have hAmap : A.map (Ideal.Quotient.mk I) =
       Matrix.diagonal (fun i => Ideal.Quotient.mk I (d i)) := by
+    rw [← Matrix.diagonal_map (d := d) (map_zero (Ideal.Quotient.mk I))]
     ext i j
-    change Ideal.Quotient.mk I (Matrix.diagonal d i j + (c j i : R)) = _
+    change Ideal.Quotient.mk I (Matrix.diagonal d i j + (c j i : R)) =
+      Ideal.Quotient.mk I (Matrix.diagonal d i j)
     rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr (c j i).property, add_zero]
-    by_cases hij : i = j
-    · subst j
-      simp only [Matrix.diagonal_apply_eq]
-    · simp [hij]
   refine ⟨A.charpoly, A.charpoly_monic, hchar, ?_⟩
   rw [← Matrix.charpoly_map, hAmap, Matrix.charpoly_diagonal]
 

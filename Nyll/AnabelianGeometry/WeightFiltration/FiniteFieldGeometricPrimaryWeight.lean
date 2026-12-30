@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -103,8 +103,8 @@ theorem equivariantPrimary_compactificationKernel_of_finiteField
   let F := A₁.symm.trans (E.trans A₂)
   obtain ⟨t₁, ht₁, hW₁⟩ := finiteField_tame_primary_weight k κ c₁ j₁ y₁ hz₁ hκ₁ p hp
   obtain ⟨t₂, ht₂, hW₂⟩ := finiteField_tame_primary_weight k κ c₂ j₂ y₂ hz₂ hκ₂ p hp
-  let s₁ := ContinuousMonoidHom.toContinuousMonoidHom (Subgroup.conjNormalContinuousMulEquiv D₁ t₁)
-  let s₂ := ContinuousMonoidHom.toContinuousMonoidHom (Subgroup.conjNormalContinuousMulEquiv D₂ t₂)
+  let s₁ := ContinuousMonoidHom.ofClass (Subgroup.conjNormalContinuousMulEquiv D₁ t₁)
+  let s₂ := ContinuousMonoidHom.ofClass (Subgroup.conjNormalContinuousMulEquiv D₂ t₂)
   have hA (a : AbelianProPQuotient p (π₁ᵉᵗ(y₁))) : F (A₁ a) = A₂ (E a) :=
     congrArg (fun v => A₂ (E v)) (A₁.symm_apply_apply a)
   have hF (a : AbelianProPQuotient p D₁) :

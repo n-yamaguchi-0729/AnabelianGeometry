@@ -58,7 +58,7 @@ theorem exists_nonzero_normalized_cartierTwistSection
     (M : RigidifiedLineBundle I.subschemeι) :
     ∃ n : ℕ, ∃ ha : ∀ z : I.subscheme, I.subschemeι z ∉ (Q ^ (n + 1)).support,
       ∃ s : 𝟙_ X.Modules ⟶ M.L ⊗ (Q ^ (n + 1)).invModule,
-        s ≠ 0 ∧ pullbackSection I.subschemeι s ≫
+        s ≠ 0 ∧ pullbackUnitHom I.subschemeι s ≫
           (M.tensor (ofInvertibleIdeal I.subschemeι (Q ^ (n + 1))
             (hQ.pow (n + 1)) ha)).trivialization.hom = 𝟙 (𝟙_ I.subscheme.Modules) := by
   let t := IsLocalRing.closedPoint K
@@ -100,7 +100,7 @@ theorem exists_nonzero_normalized_cartierTwistSection
       Scheme.Modules.IsInvertible.exists_nonzero_section_of_finrank_H0_pos c 𝒱 _ hpos
     refine ⟨s, hs, ?_⟩
     apply sub_eq_zero.mp
-    apply ((Scheme.Modules.isInvertible_unit I.subscheme).zeroSchemeIdeal_eq_bot_iff _).mp
+    apply ((Scheme.Modules.IsInvertible.unit I.subscheme).zeroSchemeIdeal_eq_bot_iff _).mp
     exact Scheme.IdealSheafData.ext_of_stalkIdeal_eq (fun y => isEmptyElim y)
   · have : Nonempty I.subscheme := hInonempty
     let e : (T.L ⊗ I.module) ≅ (L ⊗ P.invModule) :=

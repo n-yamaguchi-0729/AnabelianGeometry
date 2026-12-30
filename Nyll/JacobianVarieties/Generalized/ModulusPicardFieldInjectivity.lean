@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -61,10 +61,10 @@ theorem modulusPicardZero_toSheafify_field_injective :
     rw [← hM']
     let L : Unrigidified.LineBundle c t := ⟨M.L, M.isInvertible⟩
     have hL : (Quot.mk _ L : Unrigidified.Classes c t) =
-        Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.isInvertible_unit _⟩ := by
+        Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.IsInvertible.unit _⟩ := by
       have h' := congrArg Subtype.val h
       change forgetModulusClasses c i t x.val =
-        Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.isInvertible_unit _⟩ at h'
+        Quot.mk _ ⟨𝟙_ (pullback c t).Modules, Scheme.Modules.IsInvertible.unit _⟩ at h'
       rw [← hM'] at h'
       exact h'
     exact Unrigidified.nonempty_iso_unit_of_trivial_class c t L hL

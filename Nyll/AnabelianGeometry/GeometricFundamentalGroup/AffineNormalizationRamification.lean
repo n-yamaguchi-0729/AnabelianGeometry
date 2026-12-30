@@ -52,7 +52,7 @@ theorem ramificationIndex_eq_one_of_etale_affine_normalization
   have hring : v.toValuationSubring.toSubring = S.toSubring :=
     congrArg ValuationSubring.toSubring (Place.toValuationSubring_eq_of_forall_mem v hcentre)
   let eS : S ≃ₐ[R] v.toValuationSubring :=
-    AlgEquiv.ofRingEquiv (f := (RingEquiv.subringCongr hring).symm)
+    AlgEquiv.ofCommutes (e := (RingEquiv.subringCongr hring).symm)
       fun _ => Subtype.ext rfl
   have valuationLocalization : IsLocalization P.asIdeal.primeCompl v.toValuationSubring :=
     IsLocalization.isLocalization_of_algEquiv P.asIdeal.primeCompl eS
@@ -75,7 +75,8 @@ theorem ramificationIndex_eq_one_of_etale_affine_normalization
     integralClosure_localizationAtPrime_etale_of_etale (K := F) hEtale P.asIdeal
   have valuationEtale : Algebra.Etale v.toValuationSubring
       (integralClosure v.toValuationSubring E) :=
-    integralClosure_etale_of_baseRingEquiv e.toRingEquiv hmap localEtale
+    integralClosure_etale_of_baseAndAmbientEquiv e.toRingEquiv
+      (RingEquiv.refl E) hmap.symm localEtale
   exact ramificationIndex_eq_one_of_etale_integralClosure w valuationEtale
 
 end AnabelianGeometry.GeometricFundamentalGroup

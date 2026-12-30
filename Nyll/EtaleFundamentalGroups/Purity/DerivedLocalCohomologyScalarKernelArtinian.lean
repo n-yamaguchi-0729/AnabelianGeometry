@@ -13,7 +13,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Range
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Regular.Category
@@ -26,7 +25,7 @@ the preceding cohomology of its quotient has image equal to the scalar
 kernel on the next local-cohomology module.  Artinianness of that quotient
 cohomology therefore makes the scalar kernel Artinian.  The actual
 ideal-power torsion of local cohomology then proves Artinianness over a
-complete Noetherian local ring.
+Noetherian local ring.
 -/
 
 @[expose] public section
@@ -38,7 +37,6 @@ universe u
 open IsLocalRing
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-variable [IsAdicComplete (maximalIdeal R) R]
 
 /-- If a scalar in the maximal ideal is regular on the coefficients,
 Artinianness in degree `n` of the coefficient quotient implies

@@ -27,14 +27,14 @@ open ProCGroups.Abelian ProCGroups.ProC
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
-local instance primeFact (p : Nat.Primes) : Fact p.1.Prime := ⟨p.property⟩
+local instance primeFact (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 
 private def profiniteIntegerCoordinates (d : ℕ) :
     (Fin d → Multiplicative ZHat) ≃ₜ*
-      (∀ p : Nat.Primes, Fin d → ULift.{1} (Multiplicative ℤ_[p.1])) := by
+      (∀ p : Nat.Primes, Fin d → ULift.{1} (Multiplicative ℤ_[p.val])) := by
   let E := zHatRingEquivProfiniteIntegerPrimeProduct
   let m : (Fin d → Multiplicative ZHat) →ₜ*
-      (∀ p : Nat.Primes, Fin d → ULift.{1} (Multiplicative ℤ_[p.1])) :=
+      (∀ p : Nat.Primes, Fin d → ULift.{1} (Multiplicative ℤ_[p.val])) :=
     { toFun a p i := ⟨Multiplicative.ofAdd (E (a i).toAdd p)⟩
       map_one' := funext fun p => funext fun _ =>
         congrArg (fun t => (⟨Multiplicative.ofAdd (t p)⟩ : ULift.{1} _)) E.map_zero
@@ -89,15 +89,15 @@ theorem exists_profiniteIntegerProductEquiv_curveAbelianization
   let d := 2 * genusFF K F + (Nat.card (M.openBoundaryPlaces j) - 1)
   have localEquiv (p : Nat.Primes) :
       Nonempty (PrimaryQuotient A p ≃ₜ*
-        (Fin d → ULift.{1} (Multiplicative ℤ_[p.1]))) := by
-    have hp : IsUnit (p.1 : K) :=
+        (Fin d → ULift.{1} (Multiplicative ℤ_[p.val]))) := by
+    have hp : IsUnit (p.val : K) :=
       isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr p.property.ne_zero)
-    obtain ⟨s, hs, ⟨e⟩⟩ := exists_padicProductEquiv_abelianProP_curve M j p.1 hp xi
+    obtain ⟨s, hs, ⟨e⟩⟩ := exists_padicProductEquiv_abelianProP_curve M j p.val hp xi
     let b : s ≃ Fin d := Fintype.equivFinOfCardEq ((Fintype.card_coe s).trans hs)
     exact ⟨e.trans (padicCoordinateReindex b.symm)⟩
   let e (p : Nat.Primes) := (localEquiv p).some
   let E : (∀ p : Nat.Primes, PrimaryQuotient A p) ≃ₜ*
-      (∀ p : Nat.Primes, Fin d → ULift.{1} (Multiplicative ℤ_[p.1])) :=
+      (∀ p : Nat.Primes, Fin d → ULift.{1} (Multiplicative ℤ_[p.val])) :=
     { toMulEquiv := MulEquiv.piCongrRight fun p => (e p).toMulEquiv
       continuous_toFun := continuous_pi fun p => (e p).continuous.comp (continuous_apply p)
       continuous_invFun := continuous_pi fun p => (e p).symm.continuous.comp (continuous_apply p) }

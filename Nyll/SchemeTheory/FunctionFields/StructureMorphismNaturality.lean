@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,14 +27,14 @@ theorem functionFieldMap_comp_baseToFunctionField
     {k : Type u} [Field k] {X Y : Scheme.{u}}
     [IsIntegral X] [IsIntegral Y]
     (c : X ⟶ Spec (.of k)) (f : Y ⟶ X) (hf : DenseRange f) :
-    (f.functionFieldMap hf).comp (baseToFunctionField c) =
+    (f.denseFieldMap hf).comp (baseToFunctionField c) =
       baseToFunctionField (f ≫ c) := by
   have h : CommRingCat.ofHom
-      ((f.functionFieldMap hf).comp (baseToFunctionField c)) =
+      ((f.denseFieldMap hf).comp (baseToFunctionField c)) =
         CommRingCat.ofHom (baseToFunctionField (f ≫ c)) := by
     apply Spec.map_injective
     change Spec.map (CommRingCat.ofHom (baseToFunctionField c) ≫
-      CommRingCat.ofHom (f.functionFieldMap hf)) = _
+      CommRingCat.ofHom (f.denseFieldMap hf)) = _
     rw [Spec.map_comp, ← fromSpecStalk_genericPoint_comp_base c,
       ← Category.assoc,
       EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk f hf,

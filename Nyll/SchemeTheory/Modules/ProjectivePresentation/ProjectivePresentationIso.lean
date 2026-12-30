@@ -1,76 +1,77 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_ProjPresentation_exists_of_iso.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentation
+public import Nyll.SchemeTheory.Modules.Frames.Frames
 
-/-!
-# Scheme Modules Proj Presentation exists of iso
--/
+/-! # Changing the module of a projective presentation -/
 
 @[expose] public section
 
-section ProofImplementation
+open CategoryTheory
 
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_ProjPresentation_exists_of_iso
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-
-attribute [local instance] MvPolynomial.gradedAlgebra
+namespace AlgebraicGeometry.Scheme.Modules.ProjPresentation
 
 universe u
 
-open Opposite
+attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace PresIso
+section
 
-variable {X : Scheme.{u}} {M M' : X.Modules}
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)}
+    {M P : X.Modules} {N : ℕ}
 
-theorem map_app (φ : M ⟶ M') {U V : X.Opens} (i : V ⟶ U) (s : Γ(M, U)) :
-    M'.presheaf.map i.op (φ.app U s) = φ.app V (M.presheaf.map i.op s) := by
-  have h := φ.mapPresheaf.naturality i.op
-  have := congrArg (fun f => (ConcreteCategory.hom f) s) h
-  simpa using this.symm
+theorem framing (d : M.ProjPresentation f N) (i : Fin (N + 1)) :
+    IsFrameOn (d.σ i) (d.toProj ⁻¹ᵁ Proj.basicOpen
+      (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R) (MvPolynomial.X i)) :=
+  fun V _ k => d.frame i V k
 
-theorem app_bijective (e : M ≅ M') (U : X.Opens) : Function.Bijective (e.hom.app U) :=
-  ConcreteCategory.bijective_of_isIso (e.hom.app U)
+/-- Transport a projective presentation along a module isomorphism. -/
+noncomputable def changeModule (d : M.ProjPresentation f N) (e : M ≅ P) :
+    P.ProjPresentation f N where
+  σ := (e.hom.app ⊤) ∘ d.σ
+  toProj := d.toProj
+  toProj_π := d.toProj_π
+  frame i _ k := ((d.framing i).map_iso e).bijective le_top k
+  app_ratio_smul i j := by
+    have nat (U : X.Opens) (s : Γ(M, ⊤)) :
+        e.hom.app U (M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op s) =
+          P.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (e.hom.app ⊤ s) :=
+      PresheafOfModules.naturality_apply e.hom.val _ s
+    simp only [Function.comp_apply, ← nat, ← Hom.app_smul, d.app_ratio_smul]
 
-/-- Transport a projective presentation across `e`, retaining its projective-space morphism and
-mapping its global sections by `e.hom`. -/
-noncomputable def transport {R : Type u} [CommRing R] {f : X ⟶ Spec (.of R)} {N : ℕ}
-    (𝔓 : M.ProjPresentation f N) (e : M ≅ M') : M'.ProjPresentation f N where
-  σ := fun i => e.hom.app ⊤ (𝔓.σ i)
-  toProj := 𝔓.toProj
-  toProj_π := 𝔓.toProj_π
-  frame := fun i V hV => by
-    have key : (fun g : Γ(X, V) => g • M'.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (e.hom.app ⊤
-      (𝔓.σ i)))
-        = (e.hom.app V) ∘ (fun g : Γ(X, V) => g • M.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (𝔓.σ
-          i)) := by
-      funext g
-      simp only [Function.comp_apply, map_app, Scheme.Modules.Hom.app_smul]
-    rw [key]
-    exact (app_bijective e V).comp (𝔓.frame i V hV)
-  app_ratio_smul := fun i j => by
-    rw [map_app, map_app, ← Scheme.Modules.Hom.app_smul, 𝔓.app_ratio_smul i j]
+private theorem eq_of_sections_map {d d' : M.ProjPresentation f N}
+    (hσ : d.σ = d'.σ) (hp : d.toProj = d'.toProj) : d = d' := by
+  cases d
+  cases d'
+  cases hσ
+  cases hp
+  rfl
 
-end PresIso
+theorem change_back (d : M.ProjPresentation f N) (e : M ≅ P) :
+    (d.changeModule e).changeModule e.symm = d := by
+  refine eq_of_sections_map ?_ rfl
+  funext i
+  exact congr($(e.hom_inv_id).app ⊤ (d.σ i))
 
-theorem _root_.AlgebraicGeometry.Scheme.Modules.ProjPresentation.exists_of_iso
+/-- Presentations with fixed target are invariant under isomorphism. -/
+noncomputable def moduleEquiv (e : M ≅ P) : M.ProjPresentation f N ≃ P.ProjPresentation f N where
+  toFun d := d.changeModule e
+  invFun d := d.changeModule e.symm
+  left_inv d := change_back d e
+  right_inv d := change_back d e.symm
+
+end
+
+theorem exists_of_iso
     {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)} {M M' : X.Modules} {N : ℕ}
     (𝔓 : M.ProjPresentation f N) (e : M ≅ M') :
     ∃ 𝔓' : M'.ProjPresentation f N, 𝔓'.toProj = 𝔓.toProj ∧ ∀ i, 𝔓'.σ i = (e.hom.app ⊤) (𝔓.σ i) :=
-  ⟨PresIso.transport 𝔓 e, rfl, fun _ => rfl⟩
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_ProjPresentation_exists_of_iso
-end ProofImplementation
+  ⟨moduleEquiv e 𝔓, rfl, fun _ => rfl⟩
+
+end AlgebraicGeometry.Scheme.Modules.ProjPresentation

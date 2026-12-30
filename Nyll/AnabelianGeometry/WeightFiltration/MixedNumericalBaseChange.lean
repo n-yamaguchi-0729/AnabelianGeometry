@@ -1,14 +1,14 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AnabelianGeometry.WeightFiltration.MixedNumericalSections
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.CorrectedConstantCoverMixed
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TameMixedCharZero
+public import Nyll.EtaleFundamentalGroups.Tame.TameMixedCharZero
 public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticNumericalBaseChange
 public import Nyll.GaloisCohomology.FieldTheory.FinitelyGeneratedExtensions
 public import Nyll.GaloisCohomology.Kummer.Concrete.FixedSubgroupTopology
@@ -25,8 +25,6 @@ any boundary-preservation or group-lifting assumptions are absent.
 
 The conclusion recovers genus and the truncated boundary count. Distinguishing
 zero from one puncture still needs the cyclic-cover rank argument separately.
-The copied private geometric helpers should eventually remain with their
-existing owner and be shared by both reconstruction endpoints.
 -/
 
 public section
@@ -40,149 +38,6 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 open AnabelianGeometry.ArithmeticIsomorphisms EtaleFundamentalGroups.Tame
 
 namespace AnabelianGeometry.WeightFiltration
-
-private theorem exists_common_finiteGalois_sections
-    (k κ : Type) [Field k] [Field κ] [Algebra k κ] [IsGalois k κ] [IsAlgClosed κ]
-    {C₁ C₂ : Scheme} [Nonempty C₁] [Nonempty C₂]
-    (c₁ : C₁ ⟶ Spec (.of k)) (c₂ : C₂ ⟶ Spec (.of k))
-    [LocallyOfFiniteType c₁] [LocallyOfFiniteType c₂] :
-    ∃ E : IntermediateField k κ, Module.Finite k E ∧ IsGalois k E ∧
-      Nonempty (SchemeHomOver (𝟙 (Spec (.of E))) (baseChange k c₁ E)) ∧
-      Nonempty (SchemeHomOver (𝟙 (Spec (.of E))) (baseChange k c₂ E)) := by
-  obtain ⟨F₁, hF₁, p₁, hp₁, _⟩ := Scheme.exists_finiteIntermediateField_section k κ c₁
-  obtain ⟨F₂, hF₂, p₂, hp₂, _⟩ := Scheme.exists_finiteIntermediateField_section k κ c₂
-  let : Module.Finite k F₁ := hF₁
-  let : Module.Finite k F₂ := hF₂
-  let D : IntermediateField k κ := F₁ ⊔ F₂
-  let : Module.Finite k D := IntermediateField.finiteDimensional_sup F₁ F₂
-  let E : IntermediateField k κ := IntermediateField.normalClosure k D κ
-  let : Module.Finite k E := normalClosure.is_finiteDimensional k D κ
-  let : IsGalois k E := IsGalois.normalClosure k D κ
-  have h₁ : F₁ ≤ E := le_sup_left.trans (IntermediateField.le_normalClosure D)
-  have h₂ : F₂ ≤ E := le_sup_right.trans (IntermediateField.le_normalClosure D)
-  let a₁ := IntermediateField.inclusion h₁
-  let a₂ := IntermediateField.inclusion h₂
-  let q₁ := Spec.map (CommRingCat.ofHom a₁.toRingHom) ≫ p₁
-  let q₂ := Spec.map (CommRingCat.ofHom a₂.toRingHom) ≫ p₂
-  have hq₁ : q₁ ≫ c₁ = specMap k E := by
-    change (Spec.map (CommRingCat.ofHom a₁.toRingHom) ≫ p₁) ≫ c₁ = _
-    rw [Category.assoc, hp₁, ← Spec.map_comp]
-    congr 1
-  have hq₂ : q₂ ≫ c₂ = specMap k E := by
-    change (Spec.map (CommRingCat.ofHom a₂.toRingHom) ≫ p₂) ≫ c₂ = _
-    rw [Category.assoc, hp₂, ← Spec.map_comp]
-    congr 1
-  refine ⟨E, inferInstance, inferInstance, ⟨?_⟩, ⟨?_⟩⟩
-  · exact ⟨pullback.lift q₁ (𝟙 _) (hq₁.trans (Category.id_comp _).symm),
-      pullback.lift_snd _ _ _⟩
-  · exact ⟨pullback.lift q₂ (𝟙 _) (hq₂.trans (Category.id_comp _).symm),
-      pullback.lift_snd _ _ _⟩
-
-private def geometricOpenMap
-    {T T' C U : Scheme} (φ : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
-    pullback φ (i ≫ c) ⟶ pullback c φ :=
-  coefficientModelMap φ c i ≫ (pullbackSymmetry φ c).hom
-
-private theorem geometricOpenMap_fst
-    {T T' C U : Scheme} (φ : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
-    geometricOpenMap φ c i ≫ pullback.fst c φ = pullback.snd φ (i ≫ c) ≫ i := by
-  simp only [geometricOpenMap, Category.assoc, pullbackSymmetry_hom_comp_fst,
-    coefficientModelMap, pullback.lift_snd]
-
-private theorem geometricOpenMap_snd
-    {T T' C U : Scheme} (φ : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
-    geometricOpenMap φ c i ≫ pullback.snd c φ = pullback.fst φ (i ≫ c) := by
-  simp only [geometricOpenMap, Category.assoc, pullbackSymmetry_hom_comp_snd,
-    coefficientModelMap, pullback.lift_fst]
-
-private theorem closedBoundary_card_eq_of_square
-    {C₁ C₂ U₁ U₂ : Scheme} (i₁ : U₁ ⟶ C₁) (i₂ : U₂ ⟶ C₂)
-    (I : C₁ ≅ C₂) (J : U₁ ≅ U₂) (h : J.hom ≫ i₂ = i₁ ≫ I.hom) :
-    Nat.card {x : closedPoints C₁ // x.val ∉ Set.range i₁} =
-      Nat.card {x : closedPoints C₂ // x.val ∉ Set.range i₂} := by
-  let e := (CurveModel.closedPointsEquivOfIso I).symm
-  apply Nat.card_congr (e.subtypeEquiv ?_)
-  intro x
-  apply not_congr
-  change x.val ∈ Set.range i₁ ↔ I.hom x.val ∈ Set.range i₂
-  constructor
-  · rintro ⟨u, hu⟩
-    refine ⟨J.hom u, ?_⟩
-    exact (congrArg (fun f : U₁ ⟶ C₂ => f u) h).trans (congrArg I.hom hu)
-  · rintro ⟨v, hv⟩
-    obtain ⟨u, rfl⟩ := J.hom.homeomorph.surjective v
-    refine ⟨u, I.hom.homeomorph.injective ?_⟩
-    exact (congrArg (fun f : U₁ ⟶ C₂ => f u) h).symm.trans hv
-
-/-- The actual geometric boundary is unchanged by an intermediate constant
-extension. Both proper and open schemes are compared by their pullback maps. -/
-private theorem boundaryCard_constantBaseChange
-    (k κ : Type) [Field k] [Field κ] [Algebra k κ]
-    (E : IntermediateField k κ) {C U : Scheme}
-    (c : C ⟶ Spec (.of k)) (i : U ⟶ C) :
-    let cE := baseChange k c E
-    let iE := geometricOpenMap (specMap k E) c i
-    Nat.card {x : closedPoints (pullback cE (specMap E κ) : Scheme) //
-      x.val ∉ Set.range (geometricOpenMap (specMap E κ) cE iE)} =
-        Nat.card {x : closedPoints (pullback c (specMap k κ) : Scheme) //
-          x.val ∉ Set.range (geometricOpenMap (specMap k κ) c i)} := by
-  intro cE iE
-  let φ := specMap k E
-  let ψ := specMap E κ
-  let b := specMap k κ
-  let f := i ≫ c
-  have hiE : iE ≫ cE = pullback.fst φ f := geometricOpenMap_snd φ c i
-  let T := Scheme.constantBaseChangeTowerIso k E κ c
-  let tower : pullback ψ (pullback.fst φ f) ≅ pullback b f :=
-    constantFieldTowerIso k κ E U f
-  let R : pullback ψ (iE ≫ cE) ≅ pullback b f :=
-    pullback.congrHom rfl hiE ≪≫ tower
-  have htowerFst : (tower).hom ≫ pullback.fst b f =
-      pullback.fst ψ (pullback.fst φ f) :=
-    constantFieldTowerIso_hom_fst k κ E U f
-  have htowerSnd : (tower).hom ≫ pullback.snd b f =
-      pullback.snd ψ (pullback.fst φ f) ≫ pullback.snd φ f :=
-    constantFieldTowerIso_hom_snd k κ E U f
-  have hRfst : R.hom ≫ pullback.fst b f = pullback.fst ψ (iE ≫ cE) := by
-    dsimp only [R, Iso.trans]
-    rw [Category.assoc, htowerFst]
-    simp only [pullback.congrHom_hom, pullback.map, pullback.lift_fst, Category.comp_id]
-  have hRsnd : R.hom ≫ pullback.snd b f =
-      pullback.snd ψ (iE ≫ cE) ≫ pullback.snd φ f := by
-    dsimp only [R, Iso.trans]
-    rw [Category.assoc, htowerSnd, ← Category.assoc]
-    simp only [pullback.congrHom_hom, pullback.map, pullback.lift_snd, Category.comp_id]
-  apply closedBoundary_card_eq_of_square
-    (geometricOpenMap ψ cE iE) (geometricOpenMap b c i) T R
-  apply pullback.hom_ext
-  · calc
-      (R.hom ≫ geometricOpenMap b c i) ≫ pullback.fst c b =
-          R.hom ≫ (pullback.snd b f ≫ i) := by
-        rw [Category.assoc, geometricOpenMap_fst]
-      _ = (pullback.snd ψ (iE ≫ cE) ≫ pullback.snd φ f) ≫ i := by
-        rw [← Category.assoc, hRsnd]
-      _ = pullback.snd ψ (iE ≫ cE) ≫ (iE ≫ pullback.fst c φ) := by
-        rw [Category.assoc, geometricOpenMap_fst φ c i]
-      _ = (geometricOpenMap ψ cE iE ≫ pullback.fst cE ψ) ≫
-          pullback.fst c φ := by
-        rw [geometricOpenMap_fst ψ cE iE, Category.assoc]
-      _ = (geometricOpenMap ψ cE iE ≫ T.hom) ≫ pullback.fst c b := by
-        exact (Category.assoc _ _ _).trans
-          ((congrArg (fun z => geometricOpenMap ψ cE iE ≫ z)
-            (Scheme.constantBaseChangeTowerIso_fst k E κ c).symm).trans
-              (Category.assoc _ _ _).symm)
-  · calc
-      (R.hom ≫ geometricOpenMap b c i) ≫ pullback.snd c b =
-          R.hom ≫ pullback.fst b f :=
-        (Category.assoc _ _ _).trans
-          (congrArg (fun z => R.hom ≫ z) (geometricOpenMap_snd b c i))
-      _ = pullback.fst ψ (iE ≫ cE) := hRfst
-      _ = geometricOpenMap ψ cE iE ≫ pullback.snd cE ψ :=
-        (geometricOpenMap_snd ψ cE iE).symm
-      _ = (geometricOpenMap ψ cE iE ≫ T.hom) ≫ pullback.snd c b :=
-        (congrArg (fun z => geometricOpenMap ψ cE iE ≫ z)
-          (Scheme.constantBaseChangeTowerIso_snd k E κ c).symm).trans
-            (Category.assoc _ _ _).symm
 
 /-- The original marked mixed map determines genus and truncated boundary
 cardinality without rational sections, at arbitrary original base points. -/

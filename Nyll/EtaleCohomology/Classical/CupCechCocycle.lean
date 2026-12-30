@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,15 +40,6 @@ namespace EtaleCohomology
 variable (X : Scheme.{u}) (R : Type u) [CommRing R]
   {T : X.Etale} (hT : IsTerminal T) {V : X.Etale} (f : V ⟶ T)
 
-/-- The original triangle boundary is killed by the original map
-to the augmentation kernel. -/
-theorem moduleCechFirstRelationMap_triangle_zero :
-    (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
-        (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) ≫
-      moduleCechFirstRelationMap X.smallEtaleTopology R hT f = 0 := by
-  rw [← moduleCechSecondRelationMap_comp X.smallEtaleTopology R hT f,
-    Category.assoc, kernel.condition, comp_zero]
-
 /-- The edge difference of an actual local lift is the original
 edge boundary of that lift. -/
 theorem moduleCechFirstDifference_edge_comp
@@ -63,8 +54,12 @@ theorem moduleCechFirstDifference_edge_comp
         moduleCechFirstDifference X.smallEtaleTopology R hT f i p hip hE b hb) ≫ i =
       (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
         (freeModuleCechEdgeBoundaryNat R (yoneda.map f)) ≫ b := by
-  rw [Category.assoc, moduleCechFirstDifference_comp, ← Category.assoc,
-    moduleCechFirstRelationMap_comp]
+  have hd : moduleCechFirstDifference X.smallEtaleTopology R hT f i p hip hE b hb ≫ i =
+      kernel.ι (moduleCechUnitAugmentation X.smallEtaleTopology R hT f) ≫ b :=
+    CupTwoStepExtension.difference_comp _ _ _ _ _ _
+  rw [Category.assoc, hd, ← Category.assoc,
+    moduleCechFirstRelationMap, kernel.lift_ι]
+  exact (moduleCechUnitAugmentationComplex X.smallEtaleTopology R hT f).zero
 
 /-- The actual relation lift, using the coefficient difference and
 the lift of one at the first endpoint. -/
@@ -154,7 +149,7 @@ theorem moduleCechCupSecondDifference_triangles :
   have ha : (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
       (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) ≫ a = 0 := by
     change _ ≫ (r ≫ k) = 0
-    rw [← Category.assoc, moduleCechFirstRelationMap_triangle_zero, zero_comp]
+    rw [← Category.assoc, moduleCechTriangle_firstRelation_zero, zero_comp]
   have hβ : (r ≫ kβ) ≫ j =
       (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
         (freeModuleCechEdgeBoundaryNat R (yoneda.map f)) ≫ b :=

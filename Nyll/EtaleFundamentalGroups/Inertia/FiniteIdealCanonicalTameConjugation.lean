@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealCanonicalTameCharacter
 public import Nyll.EtaleFundamentalGroups.Inertia.IdealLocalizationInertiaConjugation
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.LocalTameCharacterConjugateValue
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RootsOfUnityFieldEmbedding
 
@@ -38,7 +38,8 @@ theorem finiteIdealTameCharacterGroupMap_pow_conjugate
     (Q : Ideal B) [Q.IsPrime] (hQ : Q ≠ ⊥) (m : ℕ)
     (d : MulAction.stabilizer G Q) (σ : Q.inertia G) :
     let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-      SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ
+        (Localization.AtPrime Q)
     ((finiteIdealTameCharacterGroupMap B G Q hQ).toFun
         (nativeIdealInertiaConjugate B G Q d σ)) ^ m =
       (RamificationTheory.HilbertRamification.rootsGroupMap
@@ -66,7 +67,8 @@ theorem finiteIdealCanonicalTameCharacterGroupMap_conjugate
     (Q : Ideal B) [Q.IsPrime] (hQ : Q ≠ ⊥)
     (d : MulAction.stabilizer G Q) (σ : Q.inertia G) :
     letI : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-      SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ
+        (Localization.AtPrime Q)
     (finiteIdealCanonicalTameCharacterGroupMap A B G Q hQ).toFun
         (nativeIdealInertiaConjugate B G Q d σ) =
       (RamificationTheory.HilbertRamification.rootsGroupMap

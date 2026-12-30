@@ -72,7 +72,7 @@ theorem map_powerRange_unitsEquivSeparableRadicalCarrier
     exact D.mem_ambientNthPowersSubgroup_iff.mpr ⟨b, rfl⟩
   · intro ha
     obtain ⟨b, hb⟩ := D.mem_ambientNthPowersSubgroup_iff.mp ha
-    let x : Kˣ := a.1
+    let x : Kˣ := a.val
     have hx : x = b ^ (n : ℕ) := hb.symm
     refine ⟨x, ⟨b, hx.symm⟩, ?_⟩
     apply Subtype.ext
@@ -124,7 +124,7 @@ theorem separableKummerContinuousNthRootsCharacterEquiv_apply_of_pow_eq
   let hbase := nthRootsOfUnityInBase_of_primitiveRoots
     (K := K) (L := SeparableClosure K) n hmu
   let hfixed := nthRootsOfUnity_fixed (K := K) (L := SeparableClosure K) n hbase
-  have hδ : δ.1 = a := by
+  have hδ : δ.val = a := by
     dsimp only [δ, unitsEquivSeparableRadicalCarrier, MulEquiv.trans_apply]
     exact MulEquiv.subgroupCongr_apply
       (finiteKummerRadicalSubgroup_separableClosure_eq_top K n).symm

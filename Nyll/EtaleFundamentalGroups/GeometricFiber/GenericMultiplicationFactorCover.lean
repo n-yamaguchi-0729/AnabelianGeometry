@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,27 +46,28 @@ variable {F : Type u} [Field F] (η : Spec (.of F) ⟶ Spec (.of R))
 local notation "pη" => pullback.fst f η
 local notation "mη" => RelativeGroupLaw.schemeNsmul (RelativeGroupLaw.baseChange η G) n
 /-- The quotient map after base change lies over the generic multiplication map. -/
-theorem genericCoverMap_comm : (pη ≫ D.q.1) ≫ D.r = mη ≫ pη := by
+theorem genericCoverMap_comm : (pη ≫ D.q.val) ≫ D.r = mη ≫ pη := by
   calc
-    _ = pη ≫ (D.q.1 ≫ D.r) := Category.assoc _ _ _
+    _ = pη ≫ (D.q.val ≫ D.r) := Category.assoc _ _ _
     _ = pη ≫ m := congrArg (pη ≫ ·) D.comp_eq
     _ = mη ≫ pη := (G.isPullback_baseChange_schemeNsmul η n).w.symm
 
-variable [IsProper (pullback.snd f η)] [Smooth (pullback.snd f η)]
+variable [hproper : IsProper (pullback.snd f η)] [hsmooth : Smooth (pullback.snd f η)]
   (hc : G.IsCommutative) (hn : IsUnit (n : F))
 
-local notation "Cη" => RelativeGroupLaw.unitMultiplicationCover (RelativeGroupLaw.baseChange η G)
+local notation "Cη" => @RelativeGroupLaw.unitMultiplicationCover F _ _ _
+  (baseChangeStr η f) hproper hsmooth (RelativeGroupLaw.baseChange η G)
   (IsCommutative.baseChange η hc) n hn
 
 /-- The generic multiplication cover maps to the restriction of the actual
 total-space factor via the given factorization of the total multiplication map. -/
 def genericCoverMap : Cη ⟶ (FiniteEtale.pullback pη).obj D.totalCover :=
   MorphismProperty.Over.homMk
-    (pullback.lift (pη ≫ D.q.1) mη (D.genericCoverMap_comm η))
+    (pullback.lift (pη ≫ D.q.val) mη (D.genericCoverMap_comm η))
     (pullback.lift_snd _ _ _)
 
 theorem genericCoverMap_fst :
-    (D.genericCoverMap η hc hn).left ≫ pullback.fst D.r pη = pη ≫ D.q.1 :=
+    (D.genericCoverMap η hc hn).left ≫ pullback.fst D.r pη = pη ≫ D.q.val :=
   pullback.lift_fst _ _ _
 
 variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] (basePoint : Spec (.of Ω) ⟶ Spec (.of F))
@@ -95,7 +96,7 @@ def genericKernelPoint (z : (fiber xη).obj Cη) : SchemeHomOver aη (G.schemeKe
       (genericKernelPoint_comm (G := G) η hc hn basePoint z), pullback.lift_snd _ _ _⟩
 
 theorem genericKernelPoint_fst (z : (fiber xη).obj Cη) :
-    (genericKernelPoint (G := G) η hc hn basePoint z).1 ≫ i =
+    (genericKernelPoint (G := G) η hc hn basePoint z).val ≫ i =
       (fiberObjEquivHom xη Cη z).left ≫ pη :=
   pullback.lift_fst _ _ _
 
@@ -104,32 +105,32 @@ theorem genericKernelPoint_eq_of_projections (z : (fiber xη).obj Cη)
     (k : Spec (.of Ω) ⟶ G.schemeKer n)
     (h₁ : k ≫ i = (fiberObjEquivHom xη Cη z).left ≫ pη)
     (h₂ : k ≫ G.schemeKerStr n = aη) :
-    (genericKernelPoint (G := G) η hc hn basePoint z).1 = k := by
+    (genericKernelPoint (G := G) η hc hn basePoint z).val = k := by
   apply pullback.hom_ext
   · exact (genericKernelPoint_fst (G := G) η hc hn basePoint z).trans h₁.symm
-  · exact (genericKernelPoint (G := G) η hc hn basePoint z).2.trans h₂.symm
+  · exact (genericKernelPoint (G := G) η hc hn basePoint z).property.trans h₂.symm
 
 /-- The map on geometric points is the actual map from the multiplication
 kernel into the unit fibre of the finite étale factor. -/
 theorem genericCoverMap_point_fst (z : (fiber xη).obj Cη) :
     (fiberObjEquivHom xη ((FiniteEtale.pullback pη).obj D.totalCover)
         ((fiber xη).map (D.genericCoverMap η hc hn) z)).left ≫ pullback.fst D.r pη =
-      ((genericKernelPoint (G := G) η hc hn basePoint z).1 ≫ D.unitMap) ≫ pullback.fst D.r e := by
+      ((genericKernelPoint (G := G) η hc hn basePoint z).val ≫ D.unitMap) ≫ pullback.fst D.r e := by
   let b := fiberObjEquivHom xη Cη z
   let U := (FiniteEtale.pullback pη).obj D.totalCover
   let β := D.genericCoverMap η hc hn
-  let k := (genericKernelPoint (G := G) η hc hn basePoint z).1
+  let k := (genericKernelPoint (G := G) η hc hn basePoint z).val
   have hnat : (fiberObjEquivHom xη U ((fiber xη).map β z)).left = b.left ≫ β.left :=
     (congrArg (fun a : Over.mk xη ⟶ U.toComma => a.left)
       (fiberObjEquivHom_naturality xη β z)).symm
   calc
     _ = (b.left ≫ β.left) ≫ pullback.fst D.r pη := congrArg (· ≫ pullback.fst D.r pη) hnat
     _ = b.left ≫ (β.left ≫ pullback.fst D.r pη) := Category.assoc _ _ _
-    _ = b.left ≫ (pη ≫ D.q.1) := congrArg (b.left ≫ ·) (D.genericCoverMap_fst η hc hn)
-    _ = (b.left ≫ pη) ≫ D.q.1 := (Category.assoc _ _ _).symm
-    _ = (k ≫ i) ≫ D.q.1 :=
-      congrArg (· ≫ D.q.1) (genericKernelPoint_fst (G := G) η hc hn basePoint z).symm
-    _ = k ≫ (i ≫ D.q.1) := Category.assoc _ _ _
+    _ = b.left ≫ (pη ≫ D.q.val) := congrArg (b.left ≫ ·) (D.genericCoverMap_fst η hc hn)
+    _ = (b.left ≫ pη) ≫ D.q.val := (Category.assoc _ _ _).symm
+    _ = (k ≫ i) ≫ D.q.val :=
+      congrArg (· ≫ D.q.val) (genericKernelPoint_fst (G := G) η hc hn basePoint z).symm
+    _ = k ≫ (i ≫ D.q.val) := Category.assoc _ _ _
     _ = k ≫ (D.unitMap ≫ pullback.fst D.r e) := congrArg (k ≫ ·) D.unitPullback.w
     _ = _ := (Category.assoc _ _ _).symm
 
@@ -137,7 +138,7 @@ theorem genericCoverMap_point_fst (z : (fiber xη).obj Cη) :
 fibre maps to the geometric point defined by the same section. -/
 theorem genericCoverMap_point_eq_section (z : (fiber xη).obj Cη)
     (σ : Spec (.of R) ⟶ pullback D.r e) (hσ : σ ≫ pullback.snd D.r e = 𝟙 _)
-    (hz : (genericKernelPoint (G := G) η hc hn basePoint z).1 ≫ D.unitMap = aη ≫ σ) :
+    (hz : (genericKernelPoint (G := G) η hc hn basePoint z).val ≫ D.unitMap = aη ≫ σ) :
     (fiber xη).map (D.genericCoverMap η hc hn) z =
       unitSectionGeometricPoint pη e xη aη (baseChange_unit_point_fst G η basePoint)
         D.totalCover σ hσ := by
@@ -160,7 +161,7 @@ section Labels
 variable {P : Type u} {π' : G.schemeKer n ⟶ Spec (.of (P → R))}
   (D' : G.ConstantMultiplicationFactor n (Spec.algebraMap R (P → R)) π')
 
-omit [IsProper (pullback.snd f η)] [Smooth (pullback.snd f η)] in
+omit [hproper : IsProper (pullback.snd f η)] [hsmooth : Smooth (pullback.snd f η)] in
 /-- The geometric point of the generic factor at a given constant label. -/
 def genericConstantLabelPoint (label : P) :
     (fiber xη).obj ((FiniteEtale.pullback pη).obj D'.totalCover) :=
@@ -172,7 +173,7 @@ def genericConstantLabelPoint (label : P) :
 constant-section label of the image in the generic factor cover. -/
 theorem genericCoverMap_point_eq_label
     (z : (fiber xη).obj Cη) (label : P)
-    (hz : ((genericKernelPoint (G := G) η hc hn basePoint z).1 ≫ D'.unitMap) ≫ D'.unitIso.hom =
+    (hz : ((genericKernelPoint (G := G) η hc hn basePoint z).val ≫ D'.unitMap) ≫ D'.unitIso.hom =
       aη ≫ Spec.map (CommRingCat.ofHom (Pi.evalAlgHom R (fun _ : P => R) label).toRingHom)) :
     (fiber xη).map (D'.genericCoverMap η hc hn) z =
       D'.genericConstantLabelPoint η basePoint label := by
@@ -182,7 +183,7 @@ theorem genericCoverMap_point_eq_label
   apply (cancel_mono D'.unitIso.hom).mp
   exact hz.trans (unitConstantLabelSection_hom e D'.totalCover D'.unitIso aη label).symm
 
-omit [IsProper (pullback.snd f η)] [Smooth (pullback.snd f η)] in
+omit [hproper : IsProper (pullback.snd f η)] [hsmooth : Smooth (pullback.snd f η)] in
 /-- Equality of the actual generic factor points retains equality of labels. -/
 theorem genericConstantLabelPoint_injective :
     Function.Injective (D'.genericConstantLabelPoint η basePoint) := by
@@ -198,7 +199,7 @@ theorem genericConstantLabelPoint_injective :
       (aη ≫ σ j) ≫ pullback.fst D'.r e :=
     unitSectionGeometricPoint_fst pη e xη aη
       (baseChange_unit_point_fst G η basePoint) W (σ j) (hσ j)
-  have : Mono (e ≫ f) := by rw [(G.one (𝟙 _)).2]; infer_instance
+  have : Mono (e ≫ f) := by rw [(G.one (𝟙 _)).property]; infer_instance
   have : Mono e := mono_of_mono e f
   have : Mono (pullback.fst D'.r e) := inferInstance
   have hsections : aη ≫ σ p = aη ≫ σ q := (cancel_mono (pullback.fst D'.r e)).mp

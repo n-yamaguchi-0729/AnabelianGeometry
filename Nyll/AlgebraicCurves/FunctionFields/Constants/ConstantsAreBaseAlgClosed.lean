@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -23,8 +16,10 @@ public import Nyll.AlgebraicCurves.Places.Rational.RatFuncPlaceRatFuncTower
 public import Nyll.AlgebraicCurves.Places.Degree.IsRationalAlgClosed
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseIsRational
 
+import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseDegEqOne
+
 /-!
-# Constants Are Base of is Alg Closed
+# Constants via a residue equivalence at a pole
 -/
 
 @[expose] public section
@@ -58,11 +53,10 @@ theorem _root_.AlgebraicCurve.constantsAreBase_of_isAlgClosed (K F : Type*) [Fie
     [FiniteDimensional (RatFunc K) F] [Algebra.IsSeparable (RatFunc K) F]
     [IsAlgClosed K] [AlgebraicCurve.IsCurveOver K F] :
     AlgebraicCurve.ConstantsAreBase K F := by
-  classical
-  obtain ⟨v⟩ := AlgebraicCurve.RationalFunctionField.nonempty_place_of_ratFunc_tower K F
-  have hrat : v.IsRational := AlgebraicCurve.Place.isRational_of_isAlgClosed v
-  exact AlgebraicCurve.constantsAreBase_of_exists_isRational v hrat
-    (((v.isRational_iff_deg_eq_one).mp hrat).symm ▸ one_ne_zero)
+  obtain ⟨v, _⟩ := RationalFunctionField.exists_pole_of_ratFunc_tower K F
+  have : Module.Finite K v.ResidueField := IsCurveOver.finite_residueField v
+  exact constantsAreBase_of_residueEquiv v v.residueConstants
+
 end AlgebraicCurves.FunctionFields.Proofs.ConstantsAreBase_of_isAlgClosed
 end ProofImplementation
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.DescendedCoverKernelImage
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticConnected
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GeometricAbelianGaloisAction
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ConstantFieldInclusionFiberPoint
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.NormalDomination
@@ -114,7 +114,7 @@ theorem exists_normal_domination_of_abelian_geometric_cover
     rintro g ⟨d, hd, rfl⟩
     have hecomm : e.symm d ∈ Subgroup.closedCommutator π₁ᵉᵗ(xi) :=
       Subgroup.closedCommutator_map_le
-        (ContinuousMonoidHom.toContinuousMonoidHom e.symm) ⟨d, hd, rfl⟩
+        (ContinuousMonoidHom.ofClass e.symm) ⟨d, hd, rfl⟩
     have heval : i (e.symm d) = (d : π₁ᵉᵗ(xbase)) :=
       congrArg Subtype.val (e.apply_symm_apply d)
     have hm : i (e.symm d) ∈

@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public meta import Nyll.SchemeTheory.Compat.KernelExact
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.LocalArtinAction
@@ -221,8 +222,7 @@ theorem genericAbsoluteGaloisHom_ker_image_le_artinRaySubgroup
   have hker : (genericAbsoluteGaloisHom X).toMonoidHom.ker ≤ H := by
     rw [genericAbsoluteGaloisHom_ker_eq_normalClosure_affineNormalizationInertia,
       affineNormalizationInertiaGenerators_eq_stalk]
-    exact Subgroup.topologicalClosure_minimal _
-      (Subgroup.normalClosure_le_normal hgenerators) hclosed
+    exact Stacks.FundamentalGroup.normalClosure_topologicalClosure_le hclosed hgenerators
   rintro z ⟨σ, hσ, rfl⟩
   exact hker hσ
 

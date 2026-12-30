@@ -18,6 +18,7 @@ public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Sites.LocallyInjective
 public import Mathlib.CategoryTheory.Sites.Whiskering
 public import Mathlib.FieldTheory.SeparableClosure
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleStalkBaseChange
 
 /-!
 # Common stalk values over geometrically connected fibres
@@ -38,59 +39,6 @@ universe u
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
-
-private lemma stalkUnit_eqToIso
-    {X Z : Scheme.{u}} (Λ : Type u) [CommRing Λ]
-    {f g : Z ⟶ X} (h : f = g)
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (t : Spec (CommRingCat.of Ω) ⟶ X)
-    (s : {s : Spec (CommRingCat.of Ω) ⟶ Z // s ≫ f = t})
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    ((Scheme.pointSmallEtale t).sheafFiber.map
-        ((etalePullbackPushforwardAdjunction f Λ).unit.app F) ≫
-      etalePushforwardStalkComponent f t s ((etalePullback f Λ).obj F)) ≫
-      (Scheme.pointSmallEtale s.val).sheafFiber.map ((pullback_eq_iso Λ h).hom.app F) =
-    (Scheme.pointSmallEtale t).sheafFiber.map
-        ((etalePullbackPushforwardAdjunction g Λ).unit.app F) ≫
-      etalePushforwardStalkComponent g t
-        ⟨s.val, by rw [← h]; exact s.property⟩ ((etalePullback g Λ).obj F) := by
-  cases h
-  let k : (Scheme.pointSmallEtale t).sheafFiber.obj F ⟶
-      (Scheme.pointSmallEtale s.val).sheafFiber.obj ((etalePullback f Λ).obj F) :=
-    (Scheme.pointSmallEtale t).sheafFiber.map
-        ((etalePullbackPushforwardAdjunction f Λ).unit.app F) ≫
-      etalePushforwardStalkComponent f t s ((etalePullback f Λ).obj F)
-  change k ≫ (Scheme.pointSmallEtale s.val).sheafFiber.map (𝟙 _) = k
-  rw [(Scheme.pointSmallEtale s.val).sheafFiber.map_id, Category.comp_id]
-
-private theorem unit_stalkComponent_isIso_of_lift
-    {X Y : Scheme.{u}} (q : Y ⟶ X)
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (t : Spec (CommRingCat.of Ω) ⟶ X)
-    (s : {s : Spec (CommRingCat.of Ω) ⟶ Y // s ≫ q = t})
-    (Λ : Type u) [CommRing Λ]
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    IsIso ((Scheme.pointSmallEtale t).sheafFiber.map
-        ((etalePullbackPushforwardAdjunction q Λ).unit.app F) ≫
-      etalePushforwardStalkComponent q t s ((etalePullback q Λ).obj F)) := by
-  rcases s with ⟨s, rfl⟩
-  exact etalePullbackUnit_stalkComponent_isIso q s Λ F
-
-private theorem globalSectionsMap_germ_of_lift
-    {X Y : Scheme.{u}} (q : Y ⟶ X)
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (t : Spec (CommRingCat.of Ω) ⟶ X)
-    (s : {s : Spec (CommRingCat.of Ω) ⟶ Y // s ≫ q = t})
-    (Λ : Type u) [CommRing Λ]
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    etalePullbackGlobalSectionsMap q Λ F ≫
-        etaleGlobalSectionsGerm s.val Λ ((etalePullback q Λ).obj F) =
-      etaleGlobalSectionsGerm t Λ F ≫
-        (Scheme.pointSmallEtale t).sheafFiber.map
-          ((etalePullbackPushforwardAdjunction q Λ).unit.app F) ≫
-        etalePushforwardStalkComponent q t s ((etalePullback q Λ).obj F) := by
-  rcases s with ⟨s, rfl⟩
-  exact etalePullbackGlobalSectionsMap_germ q s Λ F
 
 private def fibrePullbackIso {X Y : Scheme.{u}} (q : Y ⟶ X)
     {Ω : Type u} [Field Ω] (t : Spec (CommRingCat.of Ω) ⟶ X)
@@ -196,7 +144,7 @@ theorem exists_common_stalk_lift_of_geometricallyConnected
     (A := ModuleCat.{u} Λ)
   let e : T.obj F ⟶ I.obj Ft := T.map ((etalePullbackPushforwardAdjunction t Λ).unit.app F) ≫
     etalePushforwardStalkComponent t t ⟨𝟙 _, Category.id_comp t⟩ Ft
-  have : IsIso e := unit_stalkComponent_isIso_of_lift t t ⟨𝟙 _, Category.id_comp t⟩ Λ F
+  have : IsIso e := etalePullbackUnit_stalkComponent_isIso t t ⟨𝟙 _, Category.id_comp t⟩ Λ F
   let b : ToType (T.obj F) := inv e (etaleGlobalSectionsGerm (𝟙 _) Λ Ft β)
   have hb : e b = etaleGlobalSectionsGerm (𝟙 _) Λ Ft β :=
     ConcreteCategory.congr_hom (IsIso.inv_hom_id e) _
@@ -214,14 +162,14 @@ theorem exists_common_stalk_lift_of_geometricallyConnected
     etalePushforwardStalkComponent a s.val ⟨r, hr₂⟩ Fa
   let dπ : I.obj Ft ⟶ R.obj Fπ := I.map ((etalePullbackPushforwardAdjunction π Λ).unit.app Ft) ≫
     etalePushforwardStalkComponent π (𝟙 _) ⟨r, hr₁⟩ Fπ
-  have : IsIso da := unit_stalkComponent_isIso_of_lift a s.val ⟨r, hr₂⟩ Λ Fq
+  have : IsIso da := etalePullbackUnit_stalkComponent_isIso a s.val ⟨r, hr₂⟩ Λ Fq
   have hcomp : eqs ≫ da ≫ R.map c.hom = e ≫ dπ :=
     fibrePullbackIso_stalk_unit_comp q t s r hr₁ hr₂ Λ F
   have hga : etaleGlobalSectionsGerm r Λ Fa αa = da (etaleGlobalSectionsGerm s.val Λ Fq α) :=
-    ConcreteCategory.congr_hom (globalSectionsMap_germ_of_lift a s.val ⟨r, hr₂⟩ Λ Fq) α
+    ConcreteCategory.congr_hom (etalePullbackGlobalSectionsMap_germ a s.val ⟨r, hr₂⟩ Λ Fq) α
   have hgπ : etaleGlobalSectionsGerm r Λ Fπ (P β) =
       dπ (etaleGlobalSectionsGerm (𝟙 _) Λ Ft β) :=
-    ConcreteCategory.congr_hom (globalSectionsMap_germ_of_lift π (𝟙 _) ⟨r, hr₁⟩ Λ Ft) β
+    ConcreteCategory.congr_hom (etalePullbackGlobalSectionsMap_germ π (𝟙 _) ⟨r, hr₁⟩ Λ Ft) β
   have hn : R.map c.hom (etaleGlobalSectionsGerm r Λ Fa αa) =
       etaleGlobalSectionsGerm r Λ Fπ απ :=
     (Scheme.pointSmallEtale r).toPresheafFiber_naturality_apply c.hom.hom
@@ -245,12 +193,8 @@ private theorem globalSections_eq_of_geometric_germs_eq
   have hlocal (x : X) : ∃ (V : X.Etale) (g : V ⟶ X₀) (v : V.left),
       F.obj.map g.op a = F.obj.map g.op b ∧ g.left v = x := by
     let Ω := SeparableClosure (X.residueField x)
-    let t : Spec (CommRingCat.of Ω) ⟶ X :=
-      Spec.map (CommRingCat.ofHom (algebraMap (X.residueField x) Ω)) ≫
-        X.fromSpecResidueField x
-    have ht : t default = x := by
-      rw [Scheme.Hom.comp_apply]
-      exact Scheme.fromSpecResidueField_apply x _
+    let t := Stacks.EtaleCohomology.residueGeometricPoint X x
+    have ht : t default = x := Stacks.EtaleCohomology.residueGeometricPoint_apply X x default
     let u : (Scheme.pointSmallEtale t).fiber.obj X₀ :=
       Over.homMk t (Category.comp_id t)
     obtain ⟨V, g, y, _, hy⟩ :=
@@ -321,10 +265,10 @@ theorem etaleCechSections_eq_of_geometricallyConnected
     etaleCechPullbackIso_stalk_unit_comp q Λ t s₁ s₂ w rfl rfl F
   have hg₁ : etalePullbackGlobalSectionsMap p₁ Λ Fq ≫ etaleGlobalSectionsGerm w Λ F₁ =
       etaleGlobalSectionsGerm s₁.val Λ Fq ≫ d₁ :=
-    globalSectionsMap_germ_of_lift p₁ s₁.val ⟨w, rfl⟩ Λ Fq
+    etalePullbackGlobalSectionsMap_germ p₁ s₁.val ⟨w, rfl⟩ Λ Fq
   have hg₂ : etalePullbackGlobalSectionsMap p₂ Λ Fq ≫ etaleGlobalSectionsGerm w Λ F₂ =
       etaleGlobalSectionsGerm s₂.val Λ Fq ≫ d₂ :=
-    globalSectionsMap_germ_of_lift p₂ s₂.val ⟨w, rfl⟩ Λ Fq
+    etalePullbackGlobalSectionsMap_germ p₂ s₂.val ⟨w, rfl⟩ Λ Fq
   have hn : c.hom.app (op (Scheme.Etale.mk (𝟙 Z))) ≫ etaleGlobalSectionsGerm w Λ F₂ =
       etaleGlobalSectionsGerm w Λ F₁ ≫ Ψ.map c :=
     ((Scheme.pointSmallEtale w).toPresheafFiber_naturality c.hom

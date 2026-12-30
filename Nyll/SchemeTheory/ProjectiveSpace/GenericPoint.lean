@@ -39,7 +39,8 @@ def genericPoint (R : Type u) [CommRing R] [IsDomain R] (n : ℕ) :
     intro h
     have hX := h (HomogeneousIdeal.mem_irrelevant_of_mem
       (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)
-      (show 0 < (1 : ℕ) from Nat.zero_lt_one) (X_mem_one R n 0))
+      (show 0 < (1 : ℕ) from Nat.zero_lt_one)
+        (Stacks.AlgebraicGeometry.ProjPolyChart.X_mem_one R n 0))
     exact MvPolynomial.X_ne_zero (0 : Fin (n + 1))
       (show MvPolynomial.X (0 : Fin (n + 1)) = (0 : MvPolynomial (Fin (n + 1)) R)
         from hX)

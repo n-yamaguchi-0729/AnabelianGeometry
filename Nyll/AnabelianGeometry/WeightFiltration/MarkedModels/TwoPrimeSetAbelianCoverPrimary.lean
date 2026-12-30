@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,12 +41,12 @@ local notation "m" => geometricKernelMap sigma sigma' π
 /-- The geometric intersection of the actual intermediate mixed arithmetic subgroup. -/
 def abelianFirstIntermediateMixedGeometric : OpenSubgroup E :=
   (abelianFirstIntermediateMixed sigma sigma' π U H).comap
-    (Subgroup.subtype E) continuous_subtype_val
+    (Subgroup.subtype E) continuous_subtypeVal
 
 /-- The geometric intersection of the actual original arithmetic subgroup. -/
 def abelianFirstIntermediateOriginalGeometric : OpenSubgroup D :=
   (abelianFirstIntermediateOriginal sigma sigma' π U H).comap
-    (Subgroup.subtype D) continuous_subtype_val
+    (Subgroup.subtype D) continuous_subtypeVal
 
 local notation "C" => OpenSubgroup.toSubgroup
   (abelianFirstIntermediateMixedGeometric sigma sigma' π U H)
@@ -173,7 +173,7 @@ def coverGeometricConjugation
     {P : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
     (D : Subgroup P) [D.Normal] (B : Subgroup D) (g : P)
     (hg : ∀ b : B, Subgroup.conjNormalContinuousMulEquiv D g b.val ∈ B) : B →ₜ* B := by
-  let f := (ContinuousMonoidHom.toContinuousMonoidHom
+  let f := (ContinuousMonoidHom.ofClass
     (Subgroup.conjNormalContinuousMulEquiv D g)).comp (ContinuousMonoidHom.subtype B)
   exact
     { toMonoidHom := f.toMonoidHom.codRestrict B hg
@@ -222,7 +222,7 @@ def abelianFirstIntermediateMixedGeometricEquivOfMarked : C₁ ≃ₜ* C₂ := b
   have h (a : (arithmeticProjection sigma sigma' π).toMonoidHom.ker) :
       k a ∈ C₂ ↔ a ∈ C₁ := by
     change e a.val ∈ (abelianFirstIntermediateMixed sigma sigma' π' V
-      (H.map (ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.toContinuousMonoidHom
+      (H.map (ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.ofClass
         (abelianFirstGeometricEquivOfMarked sigma sigma' π π' e he)))) : Subgroup _) ↔
       a.val ∈ (abelianFirstIntermediateMixed sigma sigma' π U H : Subgroup _)
     rw [← abelianFirstIntermediateMixed_map sigma sigma' π π' e he U H]
@@ -243,8 +243,8 @@ def abelianFirstIntermediateMixedGeometricEquivOfMarked : C₁ ≃ₜ* C₂ := b
           left_inv := fun a => Subtype.ext (k.symm_apply_apply a.val)
           right_inv := fun b => Subtype.ext (k.apply_symm_apply b.val)
           map_mul' := fun a b => Subtype.ext (map_mul k a.val b.val) }
-      continuous_toFun := (k.continuous_toFun.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (k.continuous_invFun.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (k.continuous_toFun.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (k.continuous_invFun.comp continuous_subtypeVal).subtype_mk _ }
 
 /-- On mixed geometric representatives, the restricted equivalence is the given arithmetic map. -/
 @[simp] theorem abelianFirstIntermediateMixedGeometricEquivOfMarked_val (a : C₁) :

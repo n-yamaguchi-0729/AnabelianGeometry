@@ -35,31 +35,31 @@ variable {X : C} (x : F.obj X)
 def fiberOver : Over X ⥤ FintypeCat.{w} where
   obj U := FintypeCat.of { y : F.obj U.left // F.map U.hom y = x }
   map {U V} f := FintypeCat.homMk fun y ↦
-    ⟨F.map f.left y.1, by
+    ⟨F.map f.left y.val, by
       rw [← FintypeCat.comp_apply, ← F.map_comp, Over.w f]
-      exact y.2⟩
+      exact y.property⟩
   map_id U := by
     apply FintypeCat.hom_ext
     intro y
-    change (⟨F.map (𝟙 U.left) y.1, _⟩ :
+    change (⟨F.map (𝟙 U.left) y.val, _⟩ :
       { z : F.obj U.left // F.map U.hom z = x }) = y
     apply Subtype.ext
-    change F.map (𝟙 U.left) y.1 = y.1
+    change F.map (𝟙 U.left) y.val = y.val
     rw [F.map_id]
     rfl
   map_comp f g := by
     apply FintypeCat.hom_ext
     intro y
     apply Subtype.ext
-    change F.map (f.left ≫ g.left) y.1 = F.map g.left (F.map f.left y.1)
+    change F.map (f.left ≫ g.left) y.val = F.map g.left (F.map f.left y.val)
     rw [F.map_comp]
-    exact FintypeCat.comp_apply (F.map f.left) (F.map g.left) y.1
+    exact FintypeCat.comp_apply (F.map f.left) (F.map g.left) y.val
 
 /-- The underlying point of a mapped element is obtained by applying `F` to
 the underlying morphism in the over-category. -/
 @[simp]
 theorem fiberOver_map_val {U V : Over X} (f : U ⟶ V) (y : (fiberOver F x).obj U) :
-    ((fiberOver F x).map f y).1 = F.map f.left y.1 :=
+    ((fiberOver F x).map f y).val = F.map f.left y.val :=
   rfl
 
 variable [PreGaloisCategory C] [FiberFunctor F]
@@ -79,46 +79,30 @@ def productOver : C ⥤ Over X where
     change prod.map (f ≫ g) (𝟙 X) = prod.map f (𝟙 X) ≫ prod.map g (𝟙 X)
     exact prod.map_comp_id f g
 
+/-- The fiber equivalence of a binary product evaluates both projections. -/
+theorem fiberBinaryProductEquiv_apply (Y : C) (z : F.obj (Y ⨯ X)) :
+    fiberBinaryProductEquiv F Y X z = (F.map prod.fst z, F.map prod.snd z) := by
+  obtain ⟨⟨y, t⟩, rfl⟩ := (fiberBinaryProductEquiv F Y X).symm.surjective z
+  rw [Equiv.apply_symm_apply, fiberBinaryProductEquiv_symm_fst_apply,
+    fiberBinaryProductEquiv_symm_snd_apply]
+
 /-- The fiber over the chosen point in a product is the original first fiber. -/
 def productFiberEquiv (Y : C) :
     F.obj Y ≃ (fiberOver F x).obj ((productOver (X := X)).obj Y) where
   toFun y :=
     ⟨(fiberBinaryProductEquiv F Y X).symm (y, x),
       fiberBinaryProductEquiv_symm_snd_apply F y x⟩
-  invFun z := ((fiberBinaryProductEquiv F Y X) z.1).1
+  invFun z := ((fiberBinaryProductEquiv F Y X) z.val).1
   left_inv y := by
     exact congrArg _root_.Prod.fst ((fiberBinaryProductEquiv F Y X).apply_symm_apply (y, x))
   right_inv z := by
     apply Subtype.ext
     let e := fiberBinaryProductEquiv F Y X
-    have hz : F.map (prod.snd : Y ⨯ X ⟶ X) z.1 = x := by
-      exact z.2
-    have hsnd : (e z.1).2 = x := by
-      calc
-        (e z.1).2 = F.map prod.snd (e.symm (e z.1)) :=
-          (fiberBinaryProductEquiv_symm_snd_apply F (e z.1).1 (e z.1).2).symm
-        _ = F.map prod.snd z.1 :=
-          congrArg (F.map prod.snd) (e.symm_apply_apply z.1)
-        _ = x := hz
-    change e.symm ((e z.1).1, x) = z.1
-    have hpair : ((e z.1).1, x) = e z.1 := by
-      apply Prod.ext
-      · rfl
-      · exact hsnd.symm
-    exact (congrArg e.symm hpair).trans (e.symm_apply_apply z.1)
-
-private theorem fiberBinaryProductEquiv_apply (Y : C) (z : F.obj (Y ⨯ X)) :
-    fiberBinaryProductEquiv F Y X z = (F.map prod.fst z, F.map prod.snd z) := by
-  let e := fiberBinaryProductEquiv F Y X
-  apply Prod.ext
-  · calc
-      (e z).1 = F.map prod.fst (e.symm (e z)) :=
-        (fiberBinaryProductEquiv_symm_fst_apply F (e z).1 (e z).2).symm
-      _ = F.map prod.fst z := congrArg (F.map prod.fst) (e.symm_apply_apply z)
-  · calc
-      (e z).2 = F.map prod.snd (e.symm (e z)) :=
-        (fiberBinaryProductEquiv_symm_snd_apply F (e z).1 (e z).2).symm
-      _ = F.map prod.snd z := congrArg (F.map prod.snd) (e.symm_apply_apply z)
+    have hsnd : (e z.val).2 = x :=
+      (congrArg _root_.Prod.snd (fiberBinaryProductEquiv_apply F Y z.val)).trans z.property
+    change e.symm ((e z.val).1, x) = z.val
+    have hpair : ((e z.val).1, x) = e z.val := Prod.ext rfl hsnd.symm
+    exact (congrArg e.symm hpair).trans (e.symm_apply_apply z.val)
 
 private theorem productPoint_naturality {Y Z : C} (f : Y ⟶ Z) (y : F.obj Y) :
     F.map (prod.map f (𝟙 X)) ((fiberBinaryProductEquiv F Y X).symm (y, x)) =
@@ -175,35 +159,22 @@ original fiber functor by evaluating it on the projections `Y ⨯ X ⟶ X`. -/
 def extendFiberOverAut : Aut (fiberOver F x) →ₜ* Aut F :=
   autHomOfCompIso (productOver (X := X)) (productFiberIso F x)
 
-/-- The point comparison used to extend fiber-over automorphisms. -/
-def productFiberEquivComparison (Y : C) :
-    F.obj Y ≃ (fiberOver F x).obj ((productOver (X := X)).obj Y) :=
-  productFiberEquiv F x Y
-
 @[simp]
-theorem productFiberEquivComparison_symm_apply
+theorem productFiberEquiv_symm_apply
     (Y : C) (z : (fiberOver F x).obj ((productOver (X := X)).obj Y)) :
-    (productFiberEquivComparison F x Y).symm z = F.map Limits.prod.fst z.1 :=
+    (productFiberEquiv F x Y).symm z = F.map Limits.prod.fst z.val :=
   by
-    change (productFiberEquiv F x Y).symm z = _
-    change ((fiberBinaryProductEquiv F Y X) z.1).1 = _
-    exact congrArg (fun q ↦ q.1) (fiberBinaryProductEquiv_apply F Y z.1)
+    change ((fiberBinaryProductEquiv F Y X) z.val).1 = _
+    exact congrArg (fun q ↦ q.1) (fiberBinaryProductEquiv_apply F Y z.val)
 
-private theorem extendFiberOverAut_hom_app_apply
+/-- Evaluation formula for the extension of a fiber-over automorphism. -/
+theorem extendFiberOverAut_hom_app_apply
     (a : Aut (fiberOver F x)) (Y : C) (y : F.obj Y) :
     (extendFiberOverAut F x a).asIso.hom.app Y y =
       (productFiberEquiv F x Y).symm
-        (a.asIso.hom.app ((productOver (X := X)).obj Y) (productFiberEquiv F x Y y)) := by
-  rfl
-
-/-- Evaluation formula for the extension of a fiber-over automorphism. -/
-theorem extendFiberOverAut_hom_app_apply_eq
-    (a : Aut (fiberOver F x)) (Y : C) (y : F.obj Y) :
-    (extendFiberOverAut F x a).asIso.hom.app Y y =
-      (productFiberEquivComparison F x Y).symm
         (a.asIso.hom.app ((productOver (X := X)).obj Y)
-          (productFiberEquivComparison F x Y y)) :=
-  extendFiberOverAut_hom_app_apply F x a Y y
+          (productFiberEquiv F x Y y)) :=
+  rfl
 
 /-- The graph of an object `U ⟶ X` as a morphism to the projection
 `U ⨯ X ⟶ X`. -/
@@ -229,11 +200,11 @@ private theorem graphPoint_eq_productPoint (U : Over X) (y : F.obj U.left)
 private theorem fiberOver_map_graphToProduct
     (U : Over X) (y : (fiberOver F x).obj U) :
     (fiberOver F x).map (graphToProduct (X := X) U) y =
-      productFiberEquiv F x U.left y.1 := by
+      productFiberEquiv F x U.left y.val := by
   apply Subtype.ext
-  change F.map (prod.lift (𝟙 U.left) U.hom) y.1 =
-    (fiberBinaryProductEquiv F U.left X).symm (y.1, x)
-  exact graphPoint_eq_productPoint F x U y.1 y.2
+  change F.map (prod.lift (𝟙 U.left) U.hom) y.val =
+    (fiberBinaryProductEquiv F U.left X).symm (y.val, x)
+  exact graphPoint_eq_productPoint F x U y.val y.property
 
 /-- Extending an automorphism of the pointed fiber fixes its base point. -/
 theorem extendFiberOverAut_fixes_point (a : Aut (fiberOver F x)) :
@@ -245,8 +216,8 @@ theorem extendFiberOverAut_fixes_point (a : Aut (fiberOver F x)) :
     rfl⟩
   have hay : a.asIso.hom.app U y = y := by
     apply Subtype.ext
-    have ha := (a.asIso.hom.app U y).2
-    change F.map (𝟙 X) (a.asIso.hom.app U y).1 = x at ha
+    have ha := (a.asIso.hom.app U y).property
+    change F.map (𝟙 X) (a.asIso.hom.app U y).val = x at ha
     rw [F.map_id] at ha
     exact ha
   have hnat :
@@ -258,18 +229,18 @@ theorem extendFiberOverAut_fixes_point (a : Aut (fiberOver F x)) :
         (a.asIso.hom.naturality (graphToProduct (X := X) U)) y
   have hfixProductU :
       a.asIso.hom.app ((productOver (X := X)).obj U.left)
-          (productFiberEquiv F x U.left y.1) =
-        productFiberEquiv F x U.left y.1 := by
+          (productFiberEquiv F x U.left y.val) =
+        productFiberEquiv F x U.left y.val := by
     calc
       a.asIso.hom.app ((productOver (X := X)).obj U.left)
-          (productFiberEquiv F x U.left y.1) =
+          (productFiberEquiv F x U.left y.val) =
           a.asIso.hom.app ((productOver (X := X)).obj U.left)
             ((fiberOver F x).map (graphToProduct (X := X) U) y) := by
               rw [fiberOver_map_graphToProduct]
       _ = (fiberOver F x).map (graphToProduct (X := X) U) (a.asIso.hom.app U y) := hnat
       _ = (fiberOver F x).map (graphToProduct (X := X) U) y :=
         congrArg ((fiberOver F x).map (graphToProduct (X := X) U)) hay
-      _ = productFiberEquiv F x U.left y.1 := fiberOver_map_graphToProduct F x U y
+      _ = productFiberEquiv F x U.left y.val := fiberOver_map_graphToProduct F x U y
   have hfixProduct :
       a.asIso.hom.app ((productOver (X := X)).obj X) (productFiberEquiv F x X x) =
         productFiberEquiv F x X x := by
@@ -285,24 +256,24 @@ def restrictAutToFiberOverObj
     (fiberOver F x).obj U ≅ (fiberOver F x).obj U :=
   FintypeCat.equivEquivIso
     { toFun := fun y ↦
-        ⟨a.1 • y.1, by
+        ⟨a.val • y.val, by
           calc
-            F.map U.hom (a.1 • y.1) = a.1 • F.map U.hom y.1 :=
-              (mulAction_naturality F a.1 U.hom y.1).symm
-            _ = a.1 • x := congrArg (a.1 • ·) y.2
-            _ = x := a.2⟩
+            F.map U.hom (a.val • y.val) = a.val • F.map U.hom y.val :=
+              (mulAction_naturality F a.val U.hom y.val).symm
+            _ = a.val • x := congrArg (a.val • ·) y.property
+            _ = x := a.property⟩
       invFun := fun y ↦
-        ⟨a.1⁻¹ • y.1, by
+        ⟨a.val⁻¹ • y.val, by
           calc
-            F.map U.hom (a.1⁻¹ • y.1) = a.1⁻¹ • F.map U.hom y.1 :=
-              (mulAction_naturality F a.1⁻¹ U.hom y.1).symm
-            _ = a.1⁻¹ • x := congrArg (a.1⁻¹ • ·) y.2
+            F.map U.hom (a.val⁻¹ • y.val) = a.val⁻¹ • F.map U.hom y.val :=
+              (mulAction_naturality F a.val⁻¹ U.hom y.val).symm
+            _ = a.val⁻¹ • x := congrArg (a.val⁻¹ • ·) y.property
             _ = x := by
               calc
-                a.1⁻¹ • x = a.1⁻¹ • (a.1 • x) := congrArg (a.1⁻¹ • ·) a.2.symm
-                _ = x := inv_smul_smul a.1 x⟩
-      left_inv := fun y ↦ Subtype.ext (inv_smul_smul a.1 y.1)
-      right_inv := fun y ↦ Subtype.ext (smul_inv_smul a.1 y.1) }
+                a.val⁻¹ • x = a.val⁻¹ • (a.val • x) := congrArg (a.val⁻¹ • ·) a.property.symm
+                _ = x := inv_smul_smul a.val x⟩
+      left_inv := fun y ↦ Subtype.ext (inv_smul_smul a.val y.val)
+      right_inv := fun y ↦ Subtype.ext (smul_inv_smul a.val y.val) }
 
 /-- Restrict an automorphism of `F` fixing `x` to the fibers over `x`. -/
 def restrictAutToFiberOver :
@@ -311,8 +282,8 @@ def restrictAutToFiberOver :
     apply FintypeCat.hom_ext
     intro y
     apply Subtype.ext
-    change a.1 • F.map f.left y.1 = F.map f.left (a.1 • y.1)
-    exact mulAction_naturality F a.1 f.left y.1)
+    change a.val • F.map f.left y.val = F.map f.left (a.val • y.val)
+    exact mulAction_naturality F a.val f.left y.val)
   map_one' := by
     ext U y
     rfl
@@ -323,21 +294,21 @@ def restrictAutToFiberOver :
 /-- Extension recovers the original stabilizing automorphism. -/
 theorem extendFiberOverAut_restrictAutToFiberOver
     (a : MulAction.stabilizer (Aut F) x) :
-    extendFiberOverAut F x (restrictAutToFiberOver F x a) = a.1 := by
+    extendFiberOverAut F x (restrictAutToFiberOver F x a) = a.val := by
   apply Aut.ext
   ext Y y
   rw [extendFiberOverAut_hom_app_apply]
   change
     ((fiberBinaryProductEquiv F Y X)
-      (a.1 • (fiberBinaryProductEquiv F Y X).symm (y, x))).1 = a.1 • y
+      (a.val • (fiberBinaryProductEquiv F Y X).symm (y, x))).1 = a.val • y
   rw [fiberBinaryProductEquiv_apply]
   change F.map prod.fst
-      (a.1 • (fiberBinaryProductEquiv F Y X).symm (y, x)) = a.1 • y
+      (a.val • (fiberBinaryProductEquiv F Y X).symm (y, x)) = a.val • y
   calc
-    F.map prod.fst (a.1 • (fiberBinaryProductEquiv F Y X).symm (y, x)) =
-        a.1 • F.map prod.fst ((fiberBinaryProductEquiv F Y X).symm (y, x)) :=
-      (mulAction_naturality F a.1 prod.fst _).symm
-    _ = a.1 • y := congrArg (a.1 • ·)
+    F.map prod.fst (a.val • (fiberBinaryProductEquiv F Y X).symm (y, x)) =
+        a.val • F.map prod.fst ((fiberBinaryProductEquiv F Y X).symm (y, x)) :=
+      (mulAction_naturality F a.val prod.fst _).symm
+    _ = a.val • y := congrArg (a.val • ·)
       (fiberBinaryProductEquiv_symm_fst_apply F y x)
 
 /-- Restriction recovers an automorphism of the pointed fiber. -/
@@ -348,7 +319,7 @@ theorem restrictAutToFiberOver_extendFiberOverAut
   apply Aut.ext
   ext U y
   apply Subtype.ext
-  change (extendFiberOverAut F x a).asIso.hom.app U.left y.1 = (a.asIso.hom.app U y).1
+  change (extendFiberOverAut F x a).asIso.hom.app U.left y.val = (a.asIso.hom.app U y).val
   rw [extendFiberOverAut_hom_app_apply]
   have hnat :
       a.asIso.hom.app ((productOver (X := X)).obj U.left)
@@ -359,19 +330,19 @@ theorem restrictAutToFiberOver_extendFiberOverAut
         (a.asIso.hom.naturality (graphToProduct (X := X) U)) y
   have hproduct :
       a.asIso.hom.app ((productOver (X := X)).obj U.left)
-          (productFiberEquiv F x U.left y.1) =
-        productFiberEquiv F x U.left (a.asIso.hom.app U y).1 := by
+          (productFiberEquiv F x U.left y.val) =
+        productFiberEquiv F x U.left (a.asIso.hom.app U y).val := by
     calc
       a.asIso.hom.app ((productOver (X := X)).obj U.left)
-          (productFiberEquiv F x U.left y.1) =
+          (productFiberEquiv F x U.left y.val) =
           a.asIso.hom.app ((productOver (X := X)).obj U.left)
             ((fiberOver F x).map (graphToProduct (X := X) U) y) := by
               rw [fiberOver_map_graphToProduct]
       _ = (fiberOver F x).map (graphToProduct (X := X) U) (a.asIso.hom.app U y) := hnat
-      _ = productFiberEquiv F x U.left (a.asIso.hom.app U y).1 :=
+      _ = productFiberEquiv F x U.left (a.asIso.hom.app U y).val :=
         fiberOver_map_graphToProduct F x U (a.asIso.hom.app U y)
   rw [hproduct]
-  exact (productFiberEquiv F x U.left).symm_apply_apply (a.asIso.hom.app U y).1
+  exact (productFiberEquiv F x U.left).symm_apply_apply (a.asIso.hom.app U y).val
 
 /-- Extension identifies the automorphism group of the fiber-over-`x`
 functor with the stabilizer of `x` in `Aut F`. -/

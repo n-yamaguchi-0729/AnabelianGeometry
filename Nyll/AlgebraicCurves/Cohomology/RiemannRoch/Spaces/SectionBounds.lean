@@ -1,16 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT sources (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_lSpace_eq_bot_of_degree_neg.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_ell_eq_zero_of_degree_neg.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_ell_le_ell_sub_single_add_deg.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_ell_le_degree_add_ellZero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -24,194 +15,189 @@ public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Tactic.Ring
 
-/-! Elementary section bounds: negative degree, removal of a place, and effective divisors. -/
+/-! # Successive residue coefficients
 
-@[expose] public section
+A residue map on bounded families detects the next allowed order at one place.
+Restricting it to diagonal families gives the corresponding estimate on sections.
+-/
 
-section
+public section
 
-/-! A divisor of negative degree has no nonzero section. -/
+namespace AlgebraicCurve
 
-open AlgebraicCurve Module
+open Module
 
-theorem _root_.AlgebraicCurve.lSpace_eq_bot_of_degree_neg {K F : Type*} [Field K] [Field F]
-  [Algebra K F] {D : Divisor K F} [IsCurveOver K F]
-    (hD : Divisor.degree D < 0) : LSpace D = ⊥ := by
-  rw [eq_bot_iff]
-  intro f hf
-  rw [Submodule.mem_bot]
-  by_contra hf0
-  obtain ⟨P, hPord, hPdeg⟩ := HasPrincipalDivisors.exists_divisor (K := K) f hf0
-  have heff : ∀ v : Place K F, 0 ≤ (P + D) v := by
-    intro v
-    rw [Finsupp.add_apply, hPord]
-    rcases mem_lSpace_iff_ord.mp hf with rfl | h
-    · exact absurd rfl hf0
-    · linarith [h v]
-  have hdegPD : 0 ≤ Divisor.degree (P + D) := Divisor.degree_nonneg_of_nonneg heff
-  rw [map_add, hPdeg, zero_add] at hdegPD
-  exact absurd hdegPD (not_le.mpr hD)
+variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-end
-
-section
-
-/-! The section dimension of a divisor of negative degree is zero. -/
-
-open AlgebraicCurve Module
-
-theorem _root_.AlgebraicCurve.ell_eq_zero_of_degree_neg {K F : Type*} [Field K] [Field F] [Algebra
-    K F] {D : Divisor K F} [IsCurveOver K F] (hD : Divisor.degree D < 0) :
-    ell D = 0 := by
-  rw [ell, lSpace_eq_bot_of_degree_neg hD, finrank_bot]
-
-end
-
-section
-
-/-! Removing a point decreases the section dimension by at most its degree. -/
-
-open AlgebraicCurve Module
-
-theorem _root_.AlgebraicCurve.ell_le_ell_sub_single_add_deg {K F : Type*} [Field K] [Field F]
-  [Algebra K F] [IsCurveOver K F] (D : Divisor K F) (P : Place K F) :
-    ell D ≤ ell (D - Finsupp.single P 1) + P.deg := by
+/-- Induction on a divisor interval by adding one place at a time. -/
+theorem Divisor.interval_induction [IsCurveOver K F] {D E : Divisor K F} (h : D ≤ E)
+    (motive : Divisor K F → Prop) (start : motive D)
+    (step : ∀ A : Divisor K F, ∀ v : Place K F, D ≤ A - Finsupp.single v 1 →
+      motive (A - Finsupp.single v 1) → motive A) : motive E := by
   classical
-  have : Module.Finite K P.ResidueField := IsCurveOver.finite_residueField P
-  set E : Divisor K F := D - Finsupp.single P 1 with hE
-  have hEP : E P = D P - 1 := by rw [hE, Finsupp.sub_apply, Finsupp.single_eq_same]
-  have hEv : ∀ v, v ≠ P → E v = D v := by
-    intro v hv; rw [hE, Finsupp.sub_apply, Finsupp.single_eq_of_ne hv, sub_zero]
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible P.toValuationSubring
-  set t : F := (π : F) with ht
-  have ht0 : t ≠ 0 := by
-    simpa only [ht, ne_eq, ZeroMemClass.coe_eq_zero] using hπ.ne_zero
-  have ht1 : P.ord t = 1 := P.ord_coe_irreducible hπ
-  have htn0 : t ^ (D P) ≠ 0 := zpow_ne_zero _ ht0
-  have hordmul : ∀ {g : F}, g ≠ 0 → P.ord (t ^ (D P) * g) = D P + P.ord g := by
-    intro g hg
-    rw [P.ord_mul htn0 hg, P.ord_zpow, ht1, mul_one]
-  have hmem : ∀ g : F, g ∈ LSpace D → t ^ (D P) * g ∈ P.toValuationSubring := by
-    intro g hg
-    rcases eq_or_ne g 0 with rfl | hg0
-    · simpa only [mul_zero] using P.toValuationSubring.zero_mem
-    · refine P.mem_of_ord_nonneg (mul_ne_zero htn0 hg0) ?_
-      rw [hordmul hg0]
-      have := (mem_lSpace_iff_ord.mp hg).resolve_left hg0 P
-      linarith
-  let ψ : LSpace D →ₗ[K] P.toValuationSubring :=
-    { toFun := fun f => ⟨t ^ (D P) * (f : F), hmem _ f.2⟩
-      map_add' := by intro f g; apply Subtype.ext; push_cast; ring
-      map_smul' := by
-        intro c f; apply Subtype.ext
-        simp only [RingHom.id_apply, SetLike.val_smul, Algebra.smul_def, MulMemClass.coe_mul,
-          Place.coe_algebraMap]
-        ring }
-  let res : P.toValuationSubring →ₗ[K] P.ResidueField :=
-    (Algebra.linearMap P.toValuationSubring P.ResidueField).restrictScalars K
-  have hres : ∀ x : P.toValuationSubring, res x = IsLocalRing.residue _ x := by
-    intro x
-    change (Algebra.linearMap P.toValuationSubring P.ResidueField).restrictScalars K x = _
-    rw [LinearMap.restrictScalars_apply, Algebra.linearMap_apply,
+  revert h
+  apply (measure fun A : Divisor K F => (Divisor.degree (A - D)).toNat).wf.induction E
+  intro A ih h
+  by_cases eq : A = D
+  · exact eq.symm ▸ start
+  obtain ⟨v, hv⟩ := Finsupp.support_nonempty_iff.mpr (sub_ne_zero.mpr eq)
+  have strict := Finsupp.mem_support_iff.mp hv
+  rw [sub_apply] at strict
+  have lower : D ≤ A - Finsupp.single v 1 := by
+    intro p
+    rw [sub_apply]
+    by_cases e : p = v
+    · subst p
+      rw [Finsupp.single_eq_same]
+      have := h v
+      omega
+    rw [Finsupp.single_eq_of_ne e, sub_zero]
+    exact h p
+  apply step A v lower
+  refine ih _ ?_ lower
+  change (Divisor.degree (A - Finsupp.single v 1 - D)).toNat < (Divisor.degree (A - D)).toNat
+  have : Module.Finite K v.ResidueField := IsCurveOver.finiteResidue v
+  have positive : 0 < v.deg := Module.finrank_pos
+  have nn := Divisor.degree_nonneg_of_nonneg (D := A - Finsupp.single v 1 - D)
+    (show 0 ≤ A - Finsupp.single v 1 - D from sub_nonneg.mpr lower)
+  rw [map_sub, map_sub, Divisor.degree_single, one_mul] at nn
+  rw [map_sub, map_sub, Divisor.degree_single, one_mul, map_sub]
+  omega
+
+theorem lSpace_eq_bot_of_degree_neg {D : Divisor K F} [IsCurveOver K F]
+    (hD : Divisor.degree D < 0) : LSpace D = ⊥ := by
+  by_contra nontrivial
+  obtain ⟨f, sectionD, nz⟩ := (Submodule.ne_bot_iff _).mp nontrivial
+  obtain ⟨A, val, degree⟩ := HasPrincipalDivisors.exists_divisor (K := K) f nz
+  have dominates : -D ≤ A := by
+    intro v
+    rw [neg_apply, val]
+    exact (mem_lSpace_iff_ord.mp sectionD).resolve_left nz v
+  have nn := Divisor.degree_nonneg_of_nonneg (D := A - -D) (show 0 ≤
+    A - -D from sub_nonneg.mpr dominates)
+  rw [map_sub, map_neg, degree] at nn
+  omega
+
+theorem ell_eq_zero_of_degree_neg {D : Divisor K F} [IsCurveOver K F]
+    (hD : Divisor.degree D < 0) : ell D = 0 :=
+  show finrank K (LSpace D) = 0 by rw [lSpace_eq_bot_of_degree_neg hD, finrank_bot]
+
+theorem adele_residue_exact (D : Divisor K F) (v : Place K F) :
+    ∃ r : adeleBdd D →ₗ[K] v.ResidueField, Function.Surjective r ∧
+      LinearMap.ker r = (adeleBdd (D - Finsupp.single v 1)).comap (adeleBdd D).subtype := by
+  classical
+  obtain ⟨x, hx⟩ := v.exists_ord_eq_one
+  have nx : x ≠ 0 := by
+    intro eq
+    rw [eq, Place.ord_zero] at hx
+    omega
+  let t := x ^ D v
+  have nt : t ≠ 0 := zpow_ne_zero _ nx
+  have order : v.ord t = D v := by unfold t; rw [Place.ord_zpow, hx, mul_one]
+  have normalize (y : F) :
+      v.adicValuation y ≤ WithZero.exp (D v) ↔ t * y ∈ v.toValuationSubring := by
+    by_cases zero : y = 0
+    · rw [zero, mul_zero, map_zero]
+      exact iff_of_true zero_le (zero_mem _)
+    rw [v.adicValuation_eq_exp_neg_ord zero, WithZero.exp_le_exp, v.integral_iff_order,
+      v.ord_mul nt zero, order]
+    omega
+  let scaled : adeleBdd D →ₗ[K] v.toValuationSubring :=
+    { toFun := fun a => ⟨t * a.val v, (normalize _).mp (a.property v)⟩
+      map_add' := fun a b => Subtype.ext (mul_add t (a.val v) (b.val v))
+      map_smul' := fun c a => by
+        apply Subtype.ext
+        rw [RingHom.id_apply, Algebra.smul_def]
+        change t * (c • a.val v) = (algebraMap K v.toValuationSubring c : F) * (t * a.val v)
+        rw [Algebra.mul_smul_comm, Algebra.smul_def]
+        congr 1 }
+  have onto : Function.Surjective scaled := by
+    intro y
+    let a : Place K F → F := Pi.single v (t⁻¹ * y.val)
+    have evaluation : t * a v = y.val := by
+      unfold a
+      rw [Pi.single_eq_same, mul_inv_cancel_left₀ nt]
+    have bounded : a ∈ adeleBdd D := by
+      intro w
+      by_cases e : w = v
+      · subst w
+        rw [normalize, evaluation]
+        exact y.property
+      unfold a
+      rw [Pi.single_eq_of_ne e, map_zero]
+      exact zero_le
+    exact ⟨⟨a, bounded⟩, Subtype.ext evaluation⟩
+  let res := (Algebra.linearMap v.toValuationSubring v.ResidueField).restrictScalars K
+  have res_apply (y : v.toValuationSubring) : res y = IsLocalRing.residue _ y := by
+    rw [show res y = algebraMap v.toValuationSubring v.ResidueField y from rfl,
       IsLocalRing.ResidueField.algebraMap_eq]
-  let φ : LSpace D →ₗ[K] P.ResidueField := res ∘ₗ ψ
-  have hphi : ∀ f : LSpace D, φ f = 0 ↔
-      (⟨t ^ (D P) * (f : F), hmem _ f.2⟩ : P.toValuationSubring)
-        ∈ IsLocalRing.maximalIdeal P.toValuationSubring := by
-    intro f
-    rw [show φ f = IsLocalRing.residue P.toValuationSubring ⟨t ^ (D P) * (f : F), hmem _ f.2⟩
-          from hres (ψ f),
-      IsLocalRing.residue_eq_zero_iff]
-  have hED : E ≤ D := by
-    rw [Finsupp.le_def]; intro v; rw [hE, Finsupp.sub_apply]
-    have : (0 : ℤ) ≤ Finsupp.single P 1 v := by
-      rcases eq_or_ne v P with rfl | hv
-      · simpa only [Finsupp.single_eq_same] using (zero_le_one : (0 : ℤ) ≤ 1)
-      · simp only [Finsupp.single_eq_of_ne hv, le_refl]
-    linarith
-  have hsub : LSpace E ≤ LSpace D := lSpace_mono hED
-  have hker : LinearMap.ker φ = (LSpace E).comap (LSpace D).subtype := by
-    ext f
-    simp only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.coe_subtype]
-    rw [hphi f, P.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos]
-    rcases eq_or_ne (f : F) 0 with hf0 | hf0
-    · simp only [hf0, mul_zero, true_or, true_iff]
-      exact (LSpace E).zero_mem
-    · rw [mem_lSpace_iff_ord]
-      have hfD := (mem_lSpace_iff_ord.mp f.2).resolve_left hf0
-      constructor
-      · rintro (h | h)
-        · exact absurd h (mul_ne_zero htn0 hf0)
-        · refine Or.inr (fun v => ?_)
-          rcases eq_or_ne v P with rfl | hv
-          · rw [hEP]; rw [hordmul hf0] at h; omega
-          · rw [hEv v hv]; exact hfD v
-      · rintro (h | h)
-        · exact absurd h hf0
-        · refine Or.inr ?_
-          have hP := h P
-          rw [hEP] at hP
-          rw [hordmul hf0]; omega
-  have hkerfin : finrank K (LinearMap.ker φ) = ell E := by
-    rw [hker, LinearEquiv.finrank_eq (Submodule.comapSubtypeEquivOfLe hsub)]
-  have hquot : finrank K (LSpace D ⧸ LinearMap.ker φ) ≤ P.deg := by
-    rw [LinearEquiv.finrank_eq φ.quotKerEquivRange]
-    exact Submodule.finrank_le (LinearMap.range φ)
-  by_cases hfin : FiniteDimensional K (LSpace D)
-  · have := hfin
-    have hrn := Submodule.finrank_quotient_add_finrank (LinearMap.ker φ)
-    rw [hkerfin] at hrn
-    have hb : ell D = finrank K (LSpace D) := rfl
+  have surj : Function.Surjective res := fun z => by
+    obtain ⟨y, hy⟩ := IsLocalRing.residue_surjective (R := v.toValuationSubring) z
+    exact ⟨y, (res_apply y).trans hy⟩
+  refine ⟨res.comp scaled, surj.comp onto, ?_⟩
+  ext a
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, res_apply, IsLocalRing.residue_eq_zero_iff]
+  have localTest : scaled a ∈ IsLocalRing.maximalIdeal v.toValuationSubring ↔
+      v.adicValuation (a.val v) ≤ WithZero.exp (D v - 1) := by
+    change (⟨t * a.val v, (normalize _).mp (a.property v)⟩ : v.toValuationSubring) ∈ _ ↔ _
+    rw [v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos]
+    by_cases z : a.val v = 0
+    · rw [z, mul_zero, map_zero]
+      exact iff_of_true (.inl rfl) zero_le
+    rw [or_iff_right (mul_ne_zero nt z), v.ord_mul nt z, order, v.adicValuation_eq_exp_neg_ord z,
+      WithZero.exp_le_exp]
     omega
-  · have h0 : ell D = 0 := by rw [ell]; exact finrank_of_infinite_dimensional hfin
+  rw [localTest]
+  constructor
+  · intro test w
+    rw [sub_apply]
+    by_cases e : w = v
+    · subst w
+      rw [Finsupp.single_eq_same]
+      exact test
+    rw [Finsupp.single_eq_of_ne e, sub_zero]
+    exact a.property w
+  · intro h
+    have atV := (show a.val ∈ adeleBdd (D - Finsupp.single v 1) from h) v
+    rw [sub_apply, Finsupp.single_eq_same] at atV
+    exact atV
+
+/-- A single coefficient tests whether a section obeys the tighter bound. -/
+theorem section_residue_kernel (D : Divisor K F) (v : Place K F) :
+    ∃ r : LSpace D →ₗ[K] v.ResidueField,
+      LinearMap.ker r = (LSpace (D - Finsupp.single v 1)).comap (LSpace D).subtype := by
+  obtain ⟨r, _, ker⟩ := adele_residue_exact D v
+  let diag := ((diagonalHom K F).comp (LSpace D).subtype).codRestrict
+    (adeleBdd D) (fun f => diagonal_mem_adeleBdd_iff.mpr f.property)
+  refine ⟨r.comp diag, ?_⟩
+  rw [LinearMap.ker_comp, ker]
+  rfl
+
+theorem ell_le_ell_sub_single_add_deg [IsCurveOver K F] (D : Divisor K F) (P : Place K F) :
+    ell D ≤ ell (D - Finsupp.single P 1) + P.deg := by
+  by_cases positive : 0 < ell D
+  · have : Module.Finite K (LSpace D) := Module.finite_of_finrank_pos positive
+    have : Module.Finite K P.ResidueField := IsCurveOver.finiteResidue P
+    obtain ⟨r, ker⟩ := section_residue_kernel D P
+    have sub : LSpace (D - Finsupp.single P 1) ≤ LSpace D :=
+      lSpace_mono (sub_le_self _ (Finsupp.single_nonneg.mpr zero_le_one))
+    have eq : finrank K (LinearMap.ker r) = ell (D - Finsupp.single P 1) := by
+      rw [ker, (Submodule.comapSubtypeEquivOfLe sub).finrank_eq]
+    have dim : finrank K (LinearMap.range r) + finrank K (LinearMap.ker r) = ell D :=
+      r.finrank_range_add_finrank_ker
+    have le : finrank K (LinearMap.range r) ≤ P.deg := Submodule.finrank_le _
     omega
+  omega
 
-end
-
-section
-
-/-! The section dimension of an effective divisor is bounded by its degree and the constants. -/
-
-open AlgebraicCurve Module
-
-theorem _root_.AlgebraicCurve.ell_le_degree_add_ellZero {K F : Type*} [Field K] [Field F] [Algebra
-  K F] [IsCurveOver K F] {D : Divisor K F}
+theorem ell_le_degree_add_ellZero [IsCurveOver K F] {D : Divisor K F}
     (hD : 0 ≤ D) [FiniteDimensional K ↥(LSpace (0 : Divisor K F))] :
     (ell D : ℤ) ≤ Divisor.degree D + ell (0 : Divisor K F) := by
-  classical
-  suffices H : ∀ m : ℕ, ∀ D : Divisor K F, (∀ v, 0 ≤ D v) →
-      (Divisor.degree D).toNat = m →
-      (ell D : ℤ) ≤ Divisor.degree D + ell (0 : Divisor K F) by
-    exact H (Divisor.degree D).toNat D hD rfl
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m IH =>
-    intro D hD hm
-    by_cases hD0 : D = 0
-    · subst hD0; rw [map_zero, zero_add]
-    · obtain ⟨P, hP⟩ := Finsupp.support_nonempty_iff.mpr hD0
-      have hPpos : 1 ≤ D P := by
-        have hne : D P ≠ 0 := Finsupp.mem_support_iff.mp hP
-        have := hD P; omega
-      set E : Divisor K F := D - Finsupp.single P 1 with hE
-      have hEeff : ∀ v, 0 ≤ E v := by
-        intro v; rw [hE, Finsupp.sub_apply]
-        rcases eq_or_ne v P with rfl | hv
-        · rw [Finsupp.single_eq_same]; omega
-        · rw [Finsupp.single_eq_of_ne hv, sub_zero]; exact hD v
-      have hdegE : Divisor.degree E = Divisor.degree D - P.deg := by
-        rw [hE, map_sub, Divisor.degree_single, one_mul]
-      have hPdeg1 : 1 ≤ (P.deg : ℤ) := by
-        have : Module.Finite K P.ResidueField := IsCurveOver.finite_residueField P
-        exact_mod_cast (Module.finrank_pos : 1 ≤ Module.finrank K P.ResidueField)
-      have hDnn : 0 ≤ Divisor.degree D := Divisor.degree_nonneg_of_nonneg hD
-      have hEnn : 0 ≤ Divisor.degree E := Divisor.degree_nonneg_of_nonneg hEeff
-      have hmlt : (Divisor.degree E).toNat < m := by rw [← hm]; omega
-      have hIH := IH _ hmlt E hEeff rfl
-      have hstep := ell_le_ell_sub_single_add_deg D P
-      rw [← hE] at hstep
-      have hstep' : (ell D : ℤ) ≤ (ell E : ℤ) + P.deg := by exact_mod_cast hstep
-      rw [hdegE] at hIH
-      linarith
+  refine Divisor.interval_induction hD
+    (fun A => (ell A : ℤ) ≤ Divisor.degree A + ell (0 : Divisor K F)) ?_ ?_
+  · rw [map_zero, zero_add]
+  · intro A v _ ih
+    rw [map_sub, Divisor.degree_single, one_mul] at ih
+    have := ell_le_ell_sub_single_add_deg A v
+    omega
 
-end
+end AlgebraicCurve

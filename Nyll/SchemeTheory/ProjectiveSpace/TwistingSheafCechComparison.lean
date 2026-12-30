@@ -104,7 +104,7 @@ private theorem twistingCochainEquiv_face (d q : ℕ)
           (ClosedImmCech.altImg_nonempty _)
           (GradedModule.secIncl _ (Idx.img_face_subset n _ j) z)) =
       (twistingSectionPresheaf R n d).res
-        ((stdCoverPullback (𝟙 (Proj 𝒜))).inter_le_inter_face s j)
+          (CechCochains.inter_le_omit (stdCoverPullback (𝟙 (Proj 𝒜))).U s.val j)
         ((twistingSectionPresheaf R n d).res
           (ClosedImmCech.altOpen_eq (𝟙 (Proj 𝒜)) q
             ((stdCoverPullback (𝟙 (Proj 𝒜))).face s j)).le
@@ -128,10 +128,11 @@ private theorem twistingCochainEquiv_face (d q : ℕ)
     _ = F.res
         ((ClosedImmCech.altOpen_eq (𝟙 (Proj 𝒜)) (q + 1) s).le.trans
           (coordinateIntersection_mono R n (Idx.img_face_subset n a j))) v := F.res_res _ _ v
-    _ = _ := (F.res_res
-      ((stdCoverPullback (𝟙 (Proj 𝒜))).inter_le_inter_face s j)
-      (ClosedImmCech.altOpen_eq (𝟙 (Proj 𝒜)) q
-        ((stdCoverPullback (𝟙 (Proj 𝒜))).face s j)).le v).symm
+    _ = _ := by
+      exact (F.res_res
+        (CechCochains.inter_le_omit (stdCoverPullback (𝟙 (Proj 𝒜))).U s.val j)
+        (ClosedImmCech.altOpen_eq (𝟙 (Proj 𝒜)) q
+          ((stdCoverPullback (𝟙 (Proj 𝒜))).face s j)).le v).symm
 
 /-- The actual section comparison commutes with the two original
 Čech differentials, rather than merely comparing their cochain modules. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,6 +21,9 @@ Mayer--Vietoris to the original constant-coefficient cohomological pullbacks.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -35,9 +38,9 @@ def constantEtaleRestrictionIso
     (etaleRestriction f AddCommGrpCat.{u}).obj
         ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A) ≅
       (constantSheaf U.smallEtaleTopology AddCommGrpCat.{u}).obj A :=
-  (Sites.constantSheafCompLeftAdjointIso (etaleBaseChange f)
+  (Sites.constantSheafCompLeftAdjointIso (smallEtaleBaseChange f)
     AddCommGrpCat.{u} terminalIsTerminal
-    (terminalIsTerminal.isTerminalObj (etaleBaseChange f) (⊤_ X.Etale))
+    (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange f) (⊤_ X.Etale))
     (etaleRestriction f AddCommGrpCat.{u})
     (etaleRestrictionPushforwardAdjunction f AddCommGrpCat.{u})).app A
 
@@ -53,7 +56,7 @@ theorem constantEtaleRestrictionIso_pullback
       etaleAbelianPushforward f ⋙
         (sheafSections X.smallEtaleTopology AddCommGrpCat.{u}).obj (op (⊤_ X.Etale)) :=
     constantSheafAdj U.smallEtaleTopology AddCommGrpCat.{u}
-      (terminalIsTerminal.isTerminalObj (etaleBaseChange f) (⊤_ X.Etale))
+      (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange f) (⊤_ X.Etale))
   let P := etaleAbelianPullbackPushforwardAdjunction f
   let R : etaleRestriction f AddCommGrpCat.{u} ⊣ etaleAbelianPushforward f :=
     etaleRestrictionPushforwardAdjunction f AddCommGrpCat.{u}
@@ -80,7 +83,7 @@ theorem constantEtaleRestrictionIso_inv_section
     (toSheafify U.smallEtaleTopology ((Functor.const U.Etaleᵒᵖ).obj A)).app (op V) ≫
         (constantEtaleRestrictionIso f A).inv.hom.app (op V) =
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app
-        (op ((etalePostcompose f).obj V)) := by
+        (op ((smallEtaleCompose f).obj V)) := by
   let e := (((sheafToPresheaf U.smallEtaleTopology AddCommGrpCat.{u}).mapIso
     (constantEtaleRestrictionIso f A)).app (op V))
   apply (Iso.comp_inv_eq e).mpr
@@ -110,22 +113,22 @@ theorem constantEtaleRestrictionIso_object_inv
       ((Functor.const W.left.Etaleᵒᵖ).obj A)).app (op Z) ≫
       (constantEtaleRestrictionIso g.left A).inv.hom.app (op Z) ≫
       (constantEtaleRestrictionIso V.hom A).inv.hom.app
-        (op ((etalePostcompose g.left).obj Z)) ≫
+        (op ((smallEtaleCompose g.left).obj Z)) ≫
       ((etaleRestrictionObjectIso g).hom.app
         ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A)).hom.app (op Z)
   let ηW := (toSheafify W.left.smallEtaleTopology
     ((Functor.const W.left.Etaleᵒᵖ).obj A)).app (op Z)
   let ηV := (toSheafify V.left.smallEtaleTopology
-    ((Functor.const V.left.Etaleᵒᵖ).obj A)).app (op ((etalePostcompose g.left).obj Z))
+    ((Functor.const V.left.Etaleᵒᵖ).obj A)).app (op ((smallEtaleCompose g.left).obj Z))
   let ηXW := (toSheafify X.smallEtaleTopology
-    ((Functor.const X.Etaleᵒᵖ).obj A)).app (op ((etalePostcompose W.hom).obj Z))
+    ((Functor.const X.Etaleᵒᵖ).obj A)).app (op ((smallEtaleCompose W.hom).obj Z))
   let ηXV := (toSheafify X.smallEtaleTopology
     ((Functor.const X.Etaleᵒᵖ).obj A)).app
-      (op ((etalePostcompose V.hom).obj ((etalePostcompose g.left).obj Z)))
+      (op ((smallEtaleCompose V.hom).obj ((smallEtaleCompose g.left).obj Z)))
   let dW := (constantEtaleRestrictionIso W.hom A).inv.hom.app (op Z)
   let dg := (constantEtaleRestrictionIso g.left A).inv.hom.app (op Z)
   let dV := (constantEtaleRestrictionIso V.hom A).inv.hom.app
-    (op ((etalePostcompose g.left).obj Z))
+    (op ((smallEtaleCompose g.left).obj Z))
   let c := ((etaleRestrictionObjectIso g).hom.app
     ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A)).hom.app (op Z)
   let m := ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.map
@@ -133,7 +136,7 @@ theorem constantEtaleRestrictionIso_object_inv
   have hW : ηW ≫ dW = ηXW := constantEtaleRestrictionIso_inv_section W.hom A Z
   have hg : ηW ≫ dg = ηV := constantEtaleRestrictionIso_inv_section g.left A Z
   have hV : ηV ≫ dV = ηXV :=
-    constantEtaleRestrictionIso_inv_section V.hom A ((etalePostcompose g.left).obj Z)
+    constantEtaleRestrictionIso_inv_section V.hom A ((smallEtaleCompose g.left).obj Z)
   have hc : c = m := etaleRestrictionObjectIso_hom_app g _ Z
   have h := (toSheafify X.smallEtaleTopology
     ((Functor.const X.Etaleᵒᵖ).obj A)).naturality (etaleRestrictionObjectSiteMap g Z).op

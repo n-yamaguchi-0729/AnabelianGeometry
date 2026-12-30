@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,7 +24,7 @@ namespace AnabelianGeometry.WeightFiltration
 
 /-- Choose a common parameter stage with native lifts for all matched
 residue isomorphisms at the original valuation. -/
-theorem exists_common_marked_parameter_models
+theorem exists_common_marked_parameter_models_of_modelDegree
     (E L : Type) [Field E] [Field L] [IsAlgClosed L] [CharZero L]
     [algEL : Algebra E L]
     (T : Subalgebra ℤ E) (hT : T.FG) [IsFractionRing T E]
@@ -32,7 +32,9 @@ theorem exists_common_marked_parameter_models
     {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N]
     {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
     (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
-    (hThreeC : 3 ≤ Nat.card M) (hThreeD : 3 ≤ Nat.card N)
+    (hSource : Nonempty M)
+    (hHyperC : 2 < markedModelPoleDegree L C₀ + Nat.card M)
+    (hHyperD : 2 < markedModelPoleDegree L D₀ + Nat.card N)
     (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
       Nonempty (C₀.marks m).ker.supportComplement)
     (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
@@ -61,10 +63,10 @@ theorem exists_common_marked_parameter_models
       | inr _ => exact D₀.connected
     exact Smooth.geometricallyIntegral_of_geometricallyConnected (clo p)
   obtain ⟨stage⟩ := nonempty_selectedPoleStage E L T hT C₀ D₀
-    hThreeC hThreeD hPoleC hPoleD
+    hSource hPoleC hPoleD
   let coords := coordinatesOfSelectedPoleStage E L T C₀ D₀ stage
   have hFinite := exists_finiteEtale_on_selectedPoleStage E L T C₀ D₀
-    hThreeC hThreeD hPoleC hPoleD stage
+    hHyperC hHyperD hPoleC hPoleD stage
   obtain ⟨P, hRP, hP, _, parameterCoefficients⟩ := hFinite
   let : Algebra (↥stage.higherRing) P := (Subalgebra.inclusion hRP).toRingHom.toAlgebra
   obtain ⟨coeffA, coeffB, hCoeffA, hCoeffB, hParameter⟩ := parameterCoefficients
@@ -91,7 +93,7 @@ theorem exists_common_marked_parameter_models
       C₀.markSection D₀.markSection := by
     intro A Q ringA domainA dvrA fieldQ η e τ
     exact nativeParameterLifts_on_selectedPoleStage E L T C₀ D₀
-      hThreeC hThreeD hPoleC hPoleD stage P hRP coeffA coeffB hCoeffA hCoeffB
+      hPoleC hPoleD stage P hRP coeffA coeffB hCoeffA hCoeffB
       (A := A) (Q := Q) η e τ
   exact ⟨P, hTP, hP, ⟨{
     parameter := D
@@ -99,5 +101,61 @@ theorem exists_common_marked_parameter_models
     genericFinite := fun τ => (hParameter τ).2.1
     genericEtale := fun τ => (hParameter τ).2.2
     liftOpen := hLifts }⟩⟩
+
+/-- The geometric generic curves need only be hyperbolic. A single source
+mark supplies the pole chart. This includes genus one with two marks and every
+positive number of marks in higher genus. -/
+theorem exists_common_marked_parameter_models_of_hyperbolic
+    (E L : Type) [Field E] [Field L] [IsAlgClosed L] [CharZero L]
+    [algEL : Algebra E L]
+    (T : Subalgebra ℤ E) (hT : T.FG) [IsFractionRing T E]
+    {C D U V : Scheme} {c : C ⟶ Spec (.of E)} {d : D ⟶ Spec (.of E)}
+    {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N]
+    {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
+    (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
+    [IsIntegral C] [IsIntegral D] [IsProper c] [IsProper d]
+    [SmoothOfRelativeDimension 1 c] [SmoothOfRelativeDimension 1 d]
+    [GeometricallyIntegral c] [GeometricallyIntegral d]
+    (hSource : Nonempty M)
+    (hHyperC : 2 < 2 * SmoothProperCurve.geometricGenus E c + Nat.card M)
+    (hHyperD : 2 < 2 * SmoothProperCurve.geometricGenus E d + Nat.card N)
+    (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
+      Nonempty (C₀.marks m).ker.supportComplement)
+    (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
+      Nonempty (D₀.marks m).ker.supportComplement) :
+    ∃ (P : Subalgebra ℤ E) (hTP : T ≤ P), P.FG ∧
+      Nonempty (NativeMarkedParameterFamily E T P M N
+        (Subalgebra.inclusion hTP).toRingHom C₀.base D₀.base C₀.marks D₀.marks
+        C₀.markSection D₀.markSection) := by
+  refine exists_common_marked_parameter_models_of_modelDegree E L T hT C₀ D₀
+    hSource ?_ ?_ hPoleC hPoleD
+  · rw [markedModelPoleDegree_eq]
+    exact hHyperC
+  · rw [markedModelPoleDegree_eq]
+    exact hHyperD
+
+/-- With three marked sections on both sides, the geometric numerical
+conditions follow for every genus. -/
+theorem exists_common_marked_parameter_models
+    (E L : Type) [Field E] [Field L] [IsAlgClosed L] [CharZero L]
+    [algEL : Algebra E L]
+    (T : Subalgebra ℤ E) (hT : T.FG) [IsFractionRing T E]
+    {C D U V : Scheme} {c : C ⟶ Spec (.of E)} {d : D ⟶ Spec (.of E)}
+    {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N]
+    {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
+    (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
+    (hThreeC : 3 ≤ Nat.card M) (hThreeD : 3 ≤ Nat.card N)
+    (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
+      Nonempty (C₀.marks m).ker.supportComplement)
+    (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
+      Nonempty (D₀.marks m).ker.supportComplement) :
+    ∃ (P : Subalgebra ℤ E) (hTP : T ≤ P), P.FG ∧
+      Nonempty (NativeMarkedParameterFamily E T P M N
+        (Subalgebra.inclusion hTP).toRingHom C₀.base D₀.base C₀.marks D₀.marks
+        C₀.markSection D₀.markSection) := by
+  have hSource : Nonempty M :=
+    (Nat.card_pos_iff.mp (lt_of_lt_of_le (by decide : 0 < 3) hThreeC)).1
+  exact exists_common_marked_parameter_models_of_modelDegree E L T hT C₀ D₀
+    hSource (by omega) (by omega) hPoleC hPoleD
 
 end AnabelianGeometry.WeightFiltration

@@ -214,7 +214,7 @@ theorem finiteNormalizationActionDiagram_openFixedSets
   unfold RingActionRestriction.HasOpenFixedSets
   intro upperAction kernelTopology b
   exact (integralClosure_fixedSet_isOpen_krull A K L b).preimage
-    (f := fun g : E.toIntermediateField.fixingSubgroup => g.val) continuous_subtype_val
+    (f := fun g : E.toIntermediateField.fixingSubgroup => g.val) continuous_subtypeVal
 
 /-- The actual finite coefficient square proves diagram equivariance;
 no field-extension scalar structures are opened in this proof. -/

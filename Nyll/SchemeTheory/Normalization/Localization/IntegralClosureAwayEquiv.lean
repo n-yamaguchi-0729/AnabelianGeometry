@@ -82,7 +82,7 @@ noncomputable def localizationIntegralClosureAwayAlgEquiv
   let mapST : S →+* T := Localization.awayMap (algebraMap A C) f
   let E := integralClosure S L
   let liftCE : C →ₐ[A] E :=
-    { toFun := fun x ↦ ⟨x.1, x.2.tower_top⟩
+    { toFun := fun x ↦ ⟨x.val, x.property.tower_top⟩
       map_one' := by rfl
       map_mul' := fun _ _ ↦ by rfl
       map_zero' := by rfl
@@ -122,9 +122,7 @@ noncomputable def localizationIntegralClosureAwayAlgEquiv
       liftCE.toRingHom.toAlgebra (inferInstance : IsScalarTower C E L) hACE
   let eC : T ≃ₐ[C] E :=
     IsLocalization.algEquiv (Submonoid.powers (algebraMap A C f)) T E
-  refine
-    { toRingEquiv := eC.toRingEquiv
-      commutes' := fun z ↦ ?_ }
+  refine AlgEquiv.ofCommutes eC.toRingEquiv fun z ↦ ?_
   apply DFunLike.congr_fun (f :=
       eC.toRingHom.comp (algebraMap S T))
     (g := algebraMap S E) ?_ z

@@ -1,15 +1,9 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-The rationality proof adapts the existing NYLL owner corresponding to:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_isRational_pointEquivPlace.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
 module
 
 public import Nyll.AlgebraicCurves.Places.ValuationRings.IsRationalRangeStalkSectionEq
@@ -19,6 +13,9 @@ public import Nyll.AlgebraicCurves.Places.Restriction.OrdAlgebraMapEqOrdComapEq
 public import Nyll.AlgebraicCurves.Models.Ramification.OpenBoundary
 public import Nyll.SchemeTheory.FunctionFields.StalkFunctoriality
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.RatFuncConstantExtensionOrders
+
+import Nyll.AlgebraicCurves.Models.Points.CompToBaseEqIdBaseClosedPointEq
+import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusResidue
 
 /-! # Actual rational section boundary places under constant extension
 
@@ -39,6 +36,8 @@ attribute [local instance] Polynomial.algebra
 
 namespace AlgebraicCurve.CurveModel
 
+open AlgebraicCurves.Places.Proofs.Place_isRational_of_range_stalk_section_eq
+
 universe u v
 
 /-- A specified rational section gives a rational place over any base field.
@@ -49,32 +48,31 @@ theorem isRational_placeOfPoint_of_section
     (hσ : σ ≫ M.toBase = 𝟙 _)
     (x : closedPoints M.C) (hx : x.val = σ (IsLocalRing.closedPoint k)) :
     (M.placeOfPoint x).IsRational := by
-  let : Algebra k M.C.functionField := M.functionFieldAlgebra
-  let V := M.placeOfPoint x
-  have hff : ∀ a : k, M.ffEquiv (algebraMap k F a) =
-      algebraMap k M.C.functionField a := M.ffEquiv_algebraMap
-  have hr : (Place.congrRingEquiv M.ffEquiv hff V).IsRational := by
-    apply Place.isRational_of_range_stalk_section_eq M.toBase σ hσ
-    rw [Place.congrRingEquiv_toValuationSubring]
-    have h := M.range_stalk_eq x
-    rw [hx] at h
-    ext g
-    constructor
-    · rintro ⟨s, rfl⟩
-      change M.ffEquiv.symm (algebraMap _ M.C.functionField s) ∈
-        V.toValuationSubring.toSubring
-      rw [← h]
-      exact ⟨s, rfl⟩
-    · intro hg
-      change M.ffEquiv.symm g ∈ V.toValuationSubring.toSubring at hg
-      rw [← h] at hg
-      obtain ⟨s, hs⟩ := hg
-      exact ⟨s, M.ffEquiv.symm.injective hs⟩
-  intro r
-  obtain ⟨a, ha⟩ := hr (Place.congrResidueAlgEquiv M.ffEquiv hff V r)
-  refine ⟨a, (Place.congrResidueAlgEquiv M.ffEquiv hff V).injective ?_⟩
-  rw [AlgEquiv.commutes]
-  exact ha
+  let : Algebra k (M.C.residueField x.val) := (Modulus.residueBase M.toBase x.val).toAlgebra
+  let e := M.residuePlaceEquiv x
+  suffices onto : Function.Surjective (Modulus.residueBase M.toBase x.val) by
+    intro z
+    obtain ⟨a, ha⟩ := onto (e.symm z)
+    exact ⟨a, (e.commutes a).symm.trans ((congrArg e ha).trans (e.apply_symm_apply z))⟩
+  rw [hx]
+  let q := IsLocalRing.closedPoint k
+  let γ := Scheme.ΓSpecIso (CommRingCat.of k)
+  have retract : M.toBase.appTop ≫ σ.appTop = 𝟙 _ := by
+    rw [← Scheme.Hom.comp_appTop, hσ, Scheme.Hom.id_appTop]
+  have scalar : CommRingCat.ofHom (Modulus.residueBase M.toBase (σ q)) ≫ σ.residueFieldMap q =
+      γ.inv ≫ (Spec (.of k)).Γevaluation q := by
+    change (γ.inv ≫ M.toBase.appTop ≫ M.C.Γevaluation (σ q)) ≫ σ.residueFieldMap q = _
+    rw [Category.assoc, Category.assoc, Scheme.Γevaluation_naturality σ q]
+    erw [← Category.assoc M.toBase.appTop, retract, Category.id_comp]
+  intro z
+  obtain ⟨s, hs⟩ := RatPlaceAux.residue_germ_surjective
+    k (σ.residueFieldMap q z)
+  have inj {S T : Scheme.{u}} (i : S ⟶ T) (p : S) := (i.residueFieldMap p).hom.injective
+  refine ⟨γ.hom s, inj σ q ?_⟩
+  change (γ.hom ≫ CommRingCat.ofHom (Modulus.residueBase M.toBase (σ q)) ≫
+    σ.residueFieldMap q) s = _
+  rw [scalar, Iso.hom_inv_id_assoc]
+  exact hs
 
 /-- Stalk functoriality places every arithmetic local function in the
 valuation ring at the actual corresponding geometric closed point. -/
@@ -84,7 +82,7 @@ theorem placeOfPoint_le_comap_of_functionFieldMap
     (M₀ : CurveModel k F) (M : CurveModel κ E)
     (f : M.C ⟶ M₀.C) (hf : DenseRange f)
     (hfield : ∀ z : F,
-      f.functionFieldMap hf (M₀.ffEquiv z) = M.ffEquiv (algebraMap F E z))
+      f.denseFieldMap hf (M₀.ffEquiv z) = M.ffEquiv (algebraMap F E z))
     (y : closedPoints M.C) (hy : IsClosed ({f y.val} : Set M₀.C)) :
     (M₀.placeOfPoint ⟨f y.val, hy⟩).toValuationSubring ≤
       (M.placeOfPoint y).toValuationSubring.comap (algebraMap F E) := by
@@ -139,7 +137,7 @@ theorem exists_rational_section_boundaryPlace_ord_eq
       (Spec.map (CommRingCat.ofHom (algebraMap k κ)))))
     (hchart : ∀ z : RatFunc k,
       (eC.hom ≫ pullback.fst M₀.toBase
-        (Spec.map (CommRingCat.ofHom (algebraMap k κ)))).functionFieldMap hπ
+        (Spec.map (CommRingCat.ofHom (algebraMap k κ)))).denseFieldMap hπ
         (M₀.ffEquiv z) = M.ffEquiv (algebraMap (RatFunc k) (RatFunc κ) z))
     {X U : Scheme.{u}} (i : X ⟶ M₀.C) (j : U ⟶ M.C) (q : U ⟶ X)
     (hproj : j ≫ eC.hom ≫ pullback.fst M₀.toBase

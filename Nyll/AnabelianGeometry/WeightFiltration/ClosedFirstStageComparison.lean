@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,6 +56,7 @@ theorem abelianProSigmaMap_closedFirstStage_bijective
         (relativeFirstStageMap α q a h)) := by
   intro s b hConn Ω hField hSep y A Q hA hAT hQ hQT hQG hQF hQD r hC v hv q
     sigma hpSigma α a h ha
+  have : Nonempty (pullback s (O.ι ≫ c) : Scheme) := hConn.toNonempty
   let : IsIntegral (O : Scheme) := isIntegral_of_isOpenImmersion O.ι
   let : DiscreteTopology (TopologicalAbelianization Q) :=
     QuotientGroup.discreteTopology (isOpen_discrete _)

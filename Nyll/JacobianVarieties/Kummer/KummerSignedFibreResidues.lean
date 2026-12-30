@@ -35,7 +35,8 @@ theorem ord_zmod_nativeSignedCartierFrame
     (M : CurveModel K F) {X T U : Scheme.{u}} [IsIntegral X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (n : ℕ+)
     (q : U ⟶ T) {I J : T.IdealSheafData} (hI : I.IsInvertible) (hJ : J.IsInvertible)
-    {L : T.Modules} (hL : IsInvertible L) (β : L.tensorPow (n : ℕ) ≅ I.invModule ⊗ J.module)
+    {L : T.Modules} (hL : Scheme.Modules.IsInvertible L) (β : L.tensorPow
+      (n : ℕ) ≅ I.invModule ⊗ J.module)
     (avoidI : ∀ y : U, q y ∉ I.support) (avoidJ : ∀ y : U, q y ∉ J.support)
     (g : X ⟶ U) (z : M.C ⟶ T) (hz : g ≫ q = j ≫ z)
     (hI' : (I.comap z).IsInvertible) (hJ' : (J.comap z).IsInvertible) :
@@ -61,15 +62,15 @@ theorem ord_zmod_nativeSignedCartierFrame
     simpa only [hI.zeroSchemeIdeal_invModuleSection] using avoidI y
   have avoidJ' (y : U) : q y ∉ (zeroSchemeIdeal J.invModuleSection).support := by
     simpa only [hJ.zeroSchemeIdeal_invModuleSection] using avoidJ y
-  let V₀ := q ⁻¹ᵁ U₀.1
+  let V₀ := q ⁻¹ᵁ U₀.val
   let s₁ := pullbackLocalSection q s₀
   let a₀ := kummerFrameRadicand τ s₁
-  have hEquation : a₀ * q.app U₀.1 bI = q.app U₀.1 bJ :=
+  have hEquation : a₀ * q.app U₀.val bI = q.app U₀.val bJ :=
     signedPowerTrivialization_radicand_mul_pullbackCoefficient q γ
       hI.isInvertible_invModule hJ.isInvertible_invModule I.invModuleSection J.invModuleSection
       avoidI' avoidJ' s₀ t₀ hs₀ ht₀ bI bJ eqI eqJ
   obtain ⟨V₁, hAff, hx₁, hV₁⟩ := exists_isAffineOpen_mem_and_subset (X := M.C)
-    (show x.val ∈ z ⁻¹ᵁ U₀.1 from hxU)
+    (show x.val ∈ z ⁻¹ᵁ U₀.val from hxU)
   let W := j ⁻¹ᵁ V₁
   let : Nonempty V₁ := ⟨⟨x.val, hx₁⟩⟩
   have hj : DenseRange j := j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j
@@ -77,7 +78,7 @@ theorem ord_zmod_nativeSignedCartierFrame
     obtain ⟨y, hy⟩ := hj.exists_mem_open V₁.isOpen ⟨x.val, hx₁⟩
     exact ⟨⟨y, hy⟩⟩
   have hW : W ≤ g ⁻¹ᵁ V₀ := by
-    change j ⁻¹ᵁ V₁ ≤ g ⁻¹ᵁ q ⁻¹ᵁ U₀.1
+    change j ⁻¹ᵁ V₁ ≤ g ⁻¹ᵁ q ⁻¹ᵁ U₀.val
     rw [← Scheme.Hom.comp_preimage, hz, Scheme.Hom.comp_preimage]
     exact (Opens.map j.base).monotone hV₁
   let s₂ := pullbackLocalSection g s₁

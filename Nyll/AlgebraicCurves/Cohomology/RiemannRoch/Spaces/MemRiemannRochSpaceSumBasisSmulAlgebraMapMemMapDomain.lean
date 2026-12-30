@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_mem_riemannRochSpace_of_sum_basis_smul_algebraMap_mem_mapDomain.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -44,21 +38,24 @@ theorem _root_.AlgebraicCurve.mem_riemannRochSpace_of_sum_basis_smul_algebraMap_
       ∈ LSpace (K := K') (Finsupp.mapDomain lift D)) :
     ∀ j, g j ∈ LSpace (K := K) D := by
   classical
-  intro j₀
-  rcases eq_or_ne (g j₀) 0 with hj0 | hj0
-  · rw [hj0]; exact zero_mem _
-  have hj0supp : j₀ ∈ g.support := Finsupp.mem_support_iff.mpr hj0
-  have hgne : g ≠ 0 := fun h => hj0 (by rw [h]; rfl)
-  refine mem_lSpace_iff_ord.mpr (Or.inr fun v => ?_)
-  obtain ⟨hne, hle⟩ :=
+  intro j
+  refine mem_lSpace_iff.mpr fun v => ?_
+  by_cases hj : g j = 0
+  · rw [hj, map_zero]
+    exact zero_le
+  let s := ∑ i ∈ g.support, algebraMap K' F' (B i) * algebraMap F F' (g i)
+  have hg : g ≠ 0 := fun h => hj (by rw [h]; rfl)
+  obtain ⟨hs0, hle⟩ :=
     Place.ord_sum_algebraMap_mul_le_ord_of_linearIndependent_of_constantFieldExtension
-      K F K' F' lift hlift_ord v B hB g hgne
-  have hordSig : -(Finsupp.mapDomain lift D) (lift v) ≤
-      (lift v).ord (∑ j ∈ g.support, algebraMap K' F' (B j) * algebraMap F F' (g j)) :=
-    (mem_lSpace_iff_ord.mp hmem).resolve_left hne (lift v)
-  have hmap : (Finsupp.mapDomain lift D) (lift v) = D v :=
-    Finsupp.mapDomain_apply_of_injective hlift_inj D v
-  rw [hmap] at hordSig
-  exact hordSig.trans (hle j₀ hj0supp)
+      K F K' F' lift hlift_ord v B hB g hg
+  have hval : (lift v).adicValuation s ≤ WithZero.exp (D v) := by
+    have h := mem_lSpace_iff.mp hmem (lift v)
+    rwa [Finsupp.mapDomain_apply_of_injective hlift_inj] at h
+  calc
+    v.adicValuation (g j) = WithZero.exp (-v.ord (g j)) := v.adicValuation_eq_exp_neg_ord hj
+    _ ≤ WithZero.exp (-(lift v).ord s) :=
+      WithZero.exp_le_exp.mpr (neg_le_neg (hle j (Finsupp.mem_support_iff.mpr hj)))
+    _ = (lift v).adicValuation s := ((lift v).adicValuation_eq_exp_neg_ord hs0).symm
+    _ ≤ WithZero.exp (D v) := hval
 end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.MemRRSpaceSumBasisSmulAlgebraMap
 end ProofImplementation

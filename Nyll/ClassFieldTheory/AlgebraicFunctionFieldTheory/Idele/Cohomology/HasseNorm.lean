@@ -67,7 +67,7 @@ theorem principalNormSubgroup_eq_fieldNormSubgroup [IsCyclic Gal(L/K)] :
   have hkLE : IsScalarTower k L E := IsScalarTower.of_algebraMap_eq (fun x => by
     rw [IsScalarTower.algebraMap_apply k K E, IsScalarTower.algebraMap_apply k K L,
       ← IsScalarTower.algebraMap_apply K L E])
-  let eL : L ≃ₐ[L] E := { e.toRingEquiv with commutes' := fun _ => rfl }
+  let eL : L ≃ₐ[L] E := AlgEquiv.ofCommutes e.toRingEquiv fun _ => rfl
   have hLEfin : FiniteDimensional L E := eL.toLinearEquiv.finiteDimensional
   have hLEgal : IsGalois L E := IsGalois.of_algEquiv eL
   have hdegree : Module.finrank L E = 1 :=

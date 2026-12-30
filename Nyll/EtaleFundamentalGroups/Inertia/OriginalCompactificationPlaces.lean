@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ namespace EtaleFundamentalGroups.Inertia
 
 universe u
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 attribute [local instance] AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
 
@@ -55,10 +55,10 @@ private theorem openGenericSourceRingEquiv
     {C U : Scheme.{u}} [IsIntegral C] [IsIntegral U]
     (j : U ⟶ C) [IsOpenImmersion j] :
     (genericFieldSourceRingEquiv (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-      j.functionFieldMap j.denseRange := by
+      j.denseFieldMap j.denseRange := by
   have h : CommRingCat.ofHom
       (genericFieldSourceRingEquiv (U.fromSpecStalk (genericPoint U) ≫ j)).toRingHom =
-      CommRingCat.ofHom (j.functionFieldMap j.denseRange) := by
+      CommRingCat.ofHom (j.denseFieldMap j.denseRange) := by
     apply Spec.map_injective
     apply (cancel_mono (C.fromSpecStalk (genericPoint C))).mp
     exact (genericFieldSourceIso_hom_fromSpecStalk

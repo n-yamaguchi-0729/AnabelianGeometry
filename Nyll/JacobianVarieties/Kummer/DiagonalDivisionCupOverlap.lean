@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -16,6 +16,7 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1CechKernel
 public import Nyll.EtaleFundamentalGroups.Cohomology.GenericPointCharacterDetection
 public import Nyll.EtaleFundamentalGroups.Cohomology.KummerPowerCoefficients
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
 public import Nyll.JacobianVarieties.Kummer.CurveFiniteCupWeil
 public import Nyll.JacobianVarieties.Kummer.CurveNativeH2Degree
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionFiniteCharacter
@@ -46,6 +47,8 @@ universe u
 
 noncomputable section
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard AlgebraicCurve
@@ -70,12 +73,12 @@ theorem exists_diagonalDivision_nativeCupKernels
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) (n : ℕ)
     (Y : FiniteEtale C) [IsConnected Y] [Surjective Y.hom]
     (i : Y.left ⟶ hD.divisionPullback (P := algEquivZeroGroupCut c ε)
@@ -98,7 +101,7 @@ theorem exists_diagonalDivision_nativeCupKernels
     let hT : IsTerminal T := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) C
     let q := finiteEtaleCoverBaseMap C Y
-    let hq := finiteEtaleCoverBaseMap_covering C Y
+    let hq := singleton_mem_smallEtaleTopology_of_surjective q Y.hom.surjective
     let S := abelianCechAugmentationSequence C.smallEtaleTopology hT q
     let hS := abelianCechAugmentationSequence_shortExact C.smallEtaleTopology hT q hq
     let F := (constantSheaf C.smallEtaleTopology AddCommGrpCat.{u}).obj A
@@ -107,15 +110,16 @@ theorem exists_diagonalDivision_nativeCupKernels
         ∃ Dv : Divisor.degZero (K := K) (F := C.functionField),
           (Dv : Divisor K C.functionField) = Finsupp.single (M.pointEquivPlace x) 1 -
             Finsupp.single (M.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val) ∧
       ∃ τ : Pic0.torsion K C.functionField (ℓ ^ (n + 1)) ≃+
           ProCGroups.torsionLevel (G.AlgPoints hc K) N,
-        (∀ x, (τ x).1 = e x.1) ∧
-        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc N (τ x)).1 ≫
-          pullback.fst (G.schemeNsmul (N : ℕ)) (G.one (𝟙 (Spec (.of K)))).1 =
-            (RelativeGroupLaw.AlgPoints.toPoint (e x.1)).1) ∧
+        (∀ x, (τ x).val = e x.val) ∧
+        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc N (τ x)).val ≫
+          pullback.fst (G.schemeNsmul (N : ℕ)) (G.one (𝟙 (Spec (.of K)))).val =
+            (RelativeGroupLaw.AlgPoints.toPoint (e x.val)).val) ∧
         ∃ d : finiteLevelCohomology C ℓ n 1 → (S.X₁ ⟶ F),
-          (∀ y, hS.extClass.comp (Abelian.Ext.mk₀ (d y)) (add_zero 1) = y) ∧
+          (∀ y, (ShortComplex.ShortExact.extClass.{u} hS).comp
+            (Abelian.Ext.mk₀.{u} (d y)) (add_zero 1) = y) ∧
           ∀ (W : FiniteEtale C) [IsConnected W] (m₀ m₁ : W ⟶ Y)
             (t : ProCGroups.torsionLevel (G.AlgPoints hc K) N),
             let s : W.left ⟶ Spec (.of K) := W.hom ≫ c
@@ -164,10 +168,8 @@ theorem exists_diagonalDivision_nativeCupKernels
   have : ConnectedSpace D.P :=
     GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral C := IsNormalIntegral.of_stalks C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk c x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field c x).2)
   let Ω := AlgebraicClosure C.functionField
   let η := Spec.map (CommRingCat.ofHom (algebraMap C.functionField Ω))
   let j := C.fromSpecStalk (genericPoint C)
@@ -188,7 +190,7 @@ theorem exists_diagonalDivision_nativeCupKernels
   obtain ⟨σ, rfl⟩ := FiniteEtale.genericFieldAction_surjective C Ω g
   let γ := toAut (FiniteEtale.fiber η) (Ω ≃ₐ[C.functionField] Ω) σ
   let path := Classical.choice
-    (FiniteEtale.nonempty_fiber_iso (η ≫ j ≫ aj.1) (G.one (𝟙 (Spec (.of K)))).1)
+    (FiniteEtale.nonempty_fiber_iso (η ≫ j ≫ aj.val) (G.one (𝟙 (Spec (.of K)))).val)
   have hmon := divisionGenericMonodromy_eq_of_constant_difference
     (P := algEquivZeroGroupCut c ε) hD aj N hn Y i hi W m₀ m₁ path σ zW t
       hconstant hg

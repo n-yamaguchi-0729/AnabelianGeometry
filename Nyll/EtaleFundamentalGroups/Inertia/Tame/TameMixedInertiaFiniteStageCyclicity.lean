@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,10 +27,10 @@ private theorem functionFieldMap_comp_eq_of_square
     (f : B ⟶ A) (g : C ⟶ A) (r : D ⟶ B) (s : D ⟶ C)
     (hf : DenseRange f) (hg : DenseRange g) (hr : DenseRange r) (hs : DenseRange s)
     (h : r ≫ f = s ≫ g) :
-    (r.functionFieldMap hr).comp (f.functionFieldMap hf) =
-      (s.functionFieldMap hs).comp (g.functionFieldMap hg) := by
+    (r.denseFieldMap hr).comp (f.denseFieldMap hf) =
+      (s.denseFieldMap hs).comp (g.denseFieldMap hg) := by
   have eqMap {a b : D ⟶ A} (hab : a = b) (ha : DenseRange a) (hb : DenseRange b) :
-      a.functionFieldMap ha = b.functionFieldMap hb := by
+      a.denseFieldMap ha = b.denseFieldMap hb := by
     cases hab
     rfl
   exact (functionFieldMap_comp_of_dense f hf r hr).trans
@@ -86,8 +86,8 @@ theorem finiteStageGeometricStabilizer_isCyclic
   let F := X.functionField
   let B := W.left.functionField
   let : Algebra F B := finiteEtaleFunctionFieldAlgebra W
-  let : Algebra F G := (p.functionFieldMap hp).toAlgebra
-  let : Algebra B L := (q.functionFieldMap hq).toAlgebra
+  let : Algebra F G := (p.denseFieldMap hp).toAlgebra
+  let : Algebra B L := (q.denseFieldMap hq).toAlgebra
   let : Algebra F L := ((algebraMap B L).comp (algebraMap F B)).toAlgebra
   let : Algebra k F := (baseToFunctionField (j ≫ c)).toAlgebra
   let : Algebra E B := (baseToFunctionField ce).toAlgebra
@@ -106,7 +106,7 @@ theorem finiteStageGeometricStabilizer_isCyclic
     (functionFieldMap_constantPullback_commutes ce q (g ≫ jg ≫ cg) htop hq a).symm)
   let : IsScalarTower k B L := IsScalarTower.to₁₃₄ k E B L
   let : IsScalarTower k F B := IsScalarTower.of_algebraMap_eq (fun a => by
-    change baseToFunctionField ce (algebraMap k E a) = f.functionFieldMap
+    change baseToFunctionField ce (algebraMap k E a) = f.denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected W) (baseToFunctionField (j ≫ c) a)
     rw [Scheme.Hom.functionFieldMap_baseToFunctionField, ← he]
     exact (baseToFunctionField_comp_algebraMap ce a).symm)
@@ -136,15 +136,15 @@ theorem finiteStageGeometricStabilizer_isCyclic
     change jg.functionFieldRingEquivOfIsOpenImmersion
       (jg.functionFieldRingEquivOfIsOpenImmersion.symm a) = a
     exact jg.functionFieldRingEquivOfIsOpenImmersion.apply_symm_apply a
-  have hfield (a : F) : N.ffEquiv (algebraMap F G a) = dM.functionFieldMap hd (M.ffEquiv a) := by
+  have hfield (a : F) : N.ffEquiv (algebraMap F G a) = dM.denseFieldMap hd (M.ffEquiv a) := by
     apply jg.functionFieldRingEquivOfIsOpenImmersion.injective
     rw [hN]
-    change algebraMap F G a = jg.functionFieldMap hjg
-      (d.functionFieldMap hd (M.ffEquiv a))
+    change algebraMap F G a = jg.denseFieldMap hjg
+      (d.denseFieldMap hd (M.ffEquiv a))
     have h := DFunLike.congr_fun (functionFieldMap_comp_eq_of_square d j jg p hd
       hj hjg hp hopen) (M.ffEquiv a)
-    change jg.functionFieldMap hjg (d.functionFieldMap hd (M.ffEquiv a)) =
-      p.functionFieldMap hp (j.functionFieldRingEquivOfIsOpenImmersion (M.ffEquiv a)) at h
+    change jg.denseFieldMap hjg (d.denseFieldMap hd (M.ffEquiv a)) =
+      p.denseFieldMap hp (j.functionFieldRingEquivOfIsOpenImmersion (M.ffEquiv a)) at h
     rw [hM] at h
     exact h.symm
   have hS (v : Place κ G) (hv : v ∈ N.openBoundaryPlaces jN) :

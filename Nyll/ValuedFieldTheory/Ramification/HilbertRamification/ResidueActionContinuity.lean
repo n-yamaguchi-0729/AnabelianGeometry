@@ -50,7 +50,7 @@ theorem decompositionGroupResidueAction_continuous
   have hN : (B.fixingSubgroup : Set (L ≃ₐ[K] L)) ∈ 𝓝 1 :=
     (krullTopology_mem_nhds_one_iff K L _).mpr ⟨B, hB, le_rfl⟩
   have hC : Continuous (fun σ : decompositionGroup K V => (σ : L ≃ₐ[K] L)) :=
-    continuous_subtype_val
+    continuous_subtypeVal
   have hD : {σ : decompositionGroup K V | (σ : L ≃ₐ[K] L) ∈ B.fixingSubgroup} ∈ 𝓝 1 :=
     hC.continuousAt.preimage_mem_nhds hN
   apply Filter.mem_of_superset hD

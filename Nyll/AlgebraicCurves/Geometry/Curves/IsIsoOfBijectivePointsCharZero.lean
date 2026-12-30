@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -28,6 +27,10 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.RingHom.PurelyInseparable
 public import Mathlib.Topology.JacobsonSpace
+import StacksFrontier.AlgebraicGeometry.Morphisms.Birational.IrreducibleCriterion
+import StacksFrontier.AlgebraicGeometry.Morphisms.Normalization.BirationalIsIso
+import StacksFrontier.AlgebraicGeometry.Morphisms.QuasiFinite.ProperFiniteFibre
+import StacksFrontier.AlgebraicGeometry.Variety.Smooth.Regular
 
 /-!
 # Isomorphisms of proper smooth curves from rational points in characteristic zero
@@ -36,10 +39,8 @@ For a morphism from an integral proper smooth curve to an integral proper smooth
 scheme over an algebraically closed field of characteristic zero, bijectivity on
 rational points implies that the original morphism is an isomorphism.
 
-The proof uses the actual diagonal and residue-field maps.  After constructing the
-generic-stalk isomorphism, it uses the imported extension theorems for proper smooth
-curves.  Those suppliers retain their Anthropic FLT upstream notices in their own
-source files.
+The diagonal and residue-field maps give a finite birational morphism.
+Regularity of the smooth target supplies the normality needed to conclude.
 -/
 
 @[expose] public section
@@ -207,47 +208,17 @@ theorem Scheme.Hom.isIso_of_bijective_points_of_charZero
   have : IsIso (g.stalkMap (genericPoint X)) :=
     (isIso_comp_right_iff (g.stalkMap (genericPoint X))
       (X.residue (genericPoint X))).mp hcomp
-  let eη : Y.presheaf.stalk (g (genericPoint X)) ≅ Y.functionField :=
-    Y.presheaf.stalkCongr (Inseparable.of_eq hη)
-  let ψ : X.functionField ≅ Y.functionField :=
-    (asIso (g.stalkMap (genericPoint X))).symm ≪≫ eη
-  have hgeneric : Spec.map ψ.inv ≫ Y.fromSpecStalk (genericPoint Y) =
-      X.fromSpecStalk (genericPoint X) ≫ g := by
-    change Spec.map (eη.inv ≫ g.stalkMap (genericPoint X)) ≫
-      Y.fromSpecStalk (genericPoint Y) = _
-    rw [Spec.map_comp, Category.assoc]
-    change Spec.map (g.stalkMap (genericPoint X)) ≫
-      Spec.map (Y.presheaf.stalkSpecializes (Inseparable.of_eq hη).specializes) ≫
-        Y.fromSpecStalk (genericPoint Y) = _
-    rw [Scheme.SpecMap_stalkSpecializes_fromSpecStalk, Scheme.SpecMap_stalkMap_fromSpecStalk]
-  have hψ : Spec.map ψ.inv ≫ Y.fromSpecStalk (genericPoint Y) ≫ d =
-      X.fromSpecStalk (genericPoint X) ≫ c := by
-    rw [← Category.assoc, hgeneric, Category.assoc, hgbase]
-  obtain ⟨U, hU, j, hjopen, hjbase, hjgeneric⟩ :=
-    Scheme.exists_isOpenImmersion_of_functionField_iso c d ψ hψ
-  have : IsOpenImmersion j := hjopen
-  obtain ⟨e, hebase, heU⟩ :=
-    Scheme.exists_iso_comp_eq_of_isOpenImmersion_of_isProper c d U ⟨genericPoint X, hU⟩ j hjbase
-  have hegeneric : X.fromSpecStalk (genericPoint X) ≫ e.hom =
-      X.fromSpecStalk (genericPoint X) ≫ g := by
-    calc
-      X.fromSpecStalk (genericPoint X) ≫ e.hom =
-          (U.fromSpecStalkOfMem (genericPoint X) hU ≫ U.ι) ≫ e.hom :=
-        congrArg (fun r => r ≫ e.hom)
-          (U.fromSpecStalkOfMem_ι (genericPoint X) hU).symm
-      _ = U.fromSpecStalkOfMem (genericPoint X) hU ≫ j := by rw [Category.assoc, heU]
-      _ = Spec.map ψ.inv ≫ Y.fromSpecStalk (genericPoint Y) := hjgeneric
-      _ = X.fromSpecStalk (genericPoint X) ≫ g := hgeneric
-  have : IsDominant (X.fromSpecStalk (genericPoint X)) := by
-    have hd : Dense ({genericPoint X} : Set X) :=
-      dense_iff_closure_eq.mpr (genericPoint_spec X).def
-    refine ⟨hd.mono (Set.singleton_subset_iff.mpr ?_)⟩
-    exact ⟨IsLocalRing.closedPoint X.functionField, Scheme.fromSpecStalk_closedPoint⟩
-  have he : e.hom = g :=
-    ext_of_isDominant_of_isSeparated d (hebase.trans hgbase.symm)
-      (X.fromSpecStalk (genericPoint X)) hegeneric
-  change IsIso g
-  rw [← he]
-  infer_instance
+  let : IsProper (g ≫ d) := by rw [hgbase]; infer_instance
+  let : IsProper g := IsProper.of_comp g d
+  have hg_injective : Function.Injective g :=
+    g.injective
+  let : IsFinite g := (isFinite_iff_isProper_and_forall_finite_preimage_singleton g).mpr
+    ⟨inferInstance, fun y => Set.Subsingleton.finite (by
+      intro a ha b hb
+      apply hg_injective
+      exact (Set.mem_singleton_iff.mp ha).trans (Set.mem_singleton_iff.mp hb).symm)⟩
+  let : IsNormal Y := isNormal_of_isRegular Y (isRegular_of_smooth_over_field d)
+  exact isIso_of_isIntegralHom_of_isBirational_of_isNormal g
+    (isBirational_of_isIso_stalkMap_genericPoint g)
 
 end AlgebraicGeometry

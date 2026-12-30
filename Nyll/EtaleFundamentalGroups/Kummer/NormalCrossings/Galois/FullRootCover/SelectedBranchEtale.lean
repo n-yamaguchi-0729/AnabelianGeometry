@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Full.SelectedRootBaseChange
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.ActiveRoot.LocalizationEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.GaloisFullRootCover
@@ -105,10 +106,10 @@ theorem heightTwoConditionalOtherExponent_pos_of_pos
     (σ : Equiv.Perm (Fin d)) :
     ∀ k, 0 < heightTwoConditionalOtherExponent t i r P e σ k := by
   intro k
-  by_cases hk : (i.succAbove (σ k)).1 < r ∧
-      t (i.succAbove (σ k)) ∈ P
-  · simpa [heightTwoConditionalOtherExponent, hk] using he (σ k)
-  · simp [heightTwoConditionalOtherExponent, hk]
+  unfold heightTwoConditionalOtherExponent
+  split
+  · exact he (σ k)
+  · exact Nat.one_pos
 
 /-- At the selected root prime of the exact Galois full cover, the literal
 localized normalization in a fixed generic tensor component is etale. -/
@@ -122,7 +123,7 @@ theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (hCharZero : CharZero (A ⧸ Ideal.span ({t i} : Set A)))
@@ -144,8 +145,7 @@ theorem
       letI : IsRegularLocalRing D := hgeometryD.1
       letI : IsDomain D := hgeometryD.2.1
       letI : IsIntegrallyClosed D :=
-        SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-          hgeometryD.2.2
+        _root_.isIntegrallyClosed_of_isRegularLocalRing D
       letI : Algebra R K :=
         localizationAtPrimeToFractionFieldAlgebra (K := K) P
       letI : IsFractionRing R K :=
@@ -205,8 +205,7 @@ theorem
   let : IsRegularLocalRing D := hgeometryD.1
   let : IsDomain D := hgeometryD.2.1
   let : IsIntegrallyClosed D :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hgeometryD.2.2
+    _root_.isIntegrallyClosed_of_isRegularLocalRing D
   let : Algebra R K :=
     localizationAtPrimeToFractionFieldAlgebra (K := K) P
   let : IsFractionRing R K :=
@@ -260,30 +259,20 @@ theorem
   let : IsRegularLocalRing S := hgeometryS.1
   let : IsDomain S := hgeometryS.2.1
   let : IsIntegrallyClosed S :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hgeometryS.2.2.1
+    _root_.isIntegrallyClosed_of_isRegularLocalRing S
   let : qS.IsPrime :=
     Ideal.isPrime_span_singleton_of_prime hgeometryS.2.2.2.1
-  let : Algebra S D := fullRootCoverSelectedRootAlgebra n a N y
+  let : Algebra S D := rootBaseChangeRootAlgebra R B N y
   let : Module.Finite S D :=
     fullRootCoverSelectedRoot_moduleFinite n a hn N y
   let : Module.FaithfullyFlat S D :=
     fullRootCoverSelectedRoot_faithfullyFlat n a hn N y
   let : FaithfulSMul S D := Module.FaithfullyFlat.faithfulSMul
-  have hg : g.map (algebraMap R B) = F := by
-    simp [g, F]
-  let eBase : (B ⊗[R] S) ≃ₐ[B] D :=
-    (adjoinRootBaseChangeAlgEquiv g).trans
-      (AdjoinRoot.algEquivOfEq B _ _ hg)
   let : IsScalarTower R S D := by
     apply IsScalarTower.of_algebraMap_eq
     intro x
-    change algebraMap R D x =
-      eBase ((1 : B) ⊗ₜ[R] algebraMap R S x)
-    rw [← Algebra.TensorProduct.algebraMap_apply']
-    rw [IsScalarTower.algebraMap_apply R B (B ⊗[R] S)]
-    rw [eBase.commutes]
-    exact IsScalarTower.algebraMap_apply R B D x
+    exact (IsScalarTower.algebraMap_apply R B D x).trans
+      (rootBaseChangeRootAlgebra_base R B N y x).symm
   have hunder : q.under S = qS :=
     fullRootCoverSelectedRoot_under_eq_span_root n a hn N y
       hgeometryS.2.2.2.1 q hqHeight hselected

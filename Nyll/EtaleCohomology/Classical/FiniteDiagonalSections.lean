@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,7 +64,7 @@ theorem finiteLevelCup_kunnethSectionRight_eq_zero
         (LinearMap.congr_fun (finiteLevelCohomologyPullback_comp
           (kunnethSectionRight f g p hp) (pullback.fst f g) ℓ n (i + 1)) x).symm
       _ = 0 := by
-        rw [kunnethSectionRight_fst f g p hp,
+        rw [kunnethSectionRight, pullback.lift_fst,
           finiteLevelCohomologyPullback_comp g p ℓ n (i + 1), LinearMap.comp_apply,
           finiteLevelCohomology_eq_zero_of_isSepClosed K ℓ n i
             (finiteLevelCohomologyPullback ℓ p n (i + 1) x), map_zero]

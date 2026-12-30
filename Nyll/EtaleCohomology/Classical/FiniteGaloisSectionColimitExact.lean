@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -109,14 +109,5 @@ instance finiteGaloisSectionColimitFunctor_preservesFiniteColimits :
     PreservesFiniteColimits (finiteGaloisSectionColimitFunctor K) :=
   Functor.preservesFiniteColimits_of_preservesHomology
     (finiteGaloisSectionColimitFunctor K)
-
-/-- Every actual short exact coefficient sequence stays short exact
-after passage to the finite Galois section colimit. -/
-theorem finiteGaloisSectionColimit_shortExact
-    (S : ShortComplex
-      (Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}))
-    (hS : S.ShortExact) :
-    (S.map (finiteGaloisSectionColimitFunctor K)).ShortExact :=
-  hS.map_of_exact (finiteGaloisSectionColimitFunctor K)
 
 end EtaleCohomology

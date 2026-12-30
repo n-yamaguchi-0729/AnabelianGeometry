@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -77,7 +77,7 @@ theorem geometricPrimaryGaloisAction_eq_liftAut
     residualQuotientContinuousMulEquiv (ProCGroups.FiniteGroupClass.pGroup_hereditary p)
         (geometricAbelianGaloisContinuousAut k L X f xi ((q) γ)) z =
       AbelianProPQuotient.map p
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (geometricArithmeticLiftAut k L X f xi γ)) z := by
   obtain ⟨x, rfl⟩ := AbelianProPQuotient.surjective_mk p G z
   change residualQuotientContinuousMulEquiv _ _
@@ -153,7 +153,7 @@ theorem recoveredGeometricImage_primary_action
           (ProCGroups.FiniteGroupClass.pGroup_hereditary p)
           (geometricAbelianGaloisContinuousAut k L X f xi ((q) γ)) z) =
       AbelianProPQuotient.map p
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (recoveredGeometricImageAut k L X f xi β γ))
         (AbelianProPQuotient.map p (recoveredGeometricImageProjection k L X f xi β) z) := by
   obtain ⟨x, rfl⟩ := AbelianProPQuotient.surjective_mk p G z

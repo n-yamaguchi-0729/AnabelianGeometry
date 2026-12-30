@@ -22,8 +22,12 @@ limits, including the fiber squares defining extension torsors.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
+open Stacks.EtaleCohomology (coverPreserving_smallEtaleBaseChange pointSmallEtaleComapFiberIso)
+open CategoryTheory.GrothendieckTopology.Point (isoOfFiberIso sheafFiberIso)
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 
 universe u
@@ -33,16 +37,6 @@ namespace EtaleCohomology
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X)
 
-local instance : RepresentablyFlat (etaleBaseChange f) :=
-  flat_of_preservesFiniteLimits _
-
-/-- Set-valued fibers at the comapped point and the composite point agree. -/
-def geometricComapSetSheafFiberIso :
-    ((Scheme.pointSmallEtale s).comap (etaleBaseChange f)
-      (etaleBaseChange_coverPreserving f)).sheafFiber (A := Type u) ≅
-      (Scheme.pointSmallEtale (s ≫ f)).sheafFiber :=
-  geometricComapSheafFiberIsoOfCoefficients f s (Type u)
-
 /-- The geometric stalk formula for the actual set-valued inverse image. -/
 def etaleSetPullbackStalkIso :
     etaleSetPullback f ⋙ (Scheme.pointSmallEtale s).sheafFiber ≅
@@ -50,11 +44,11 @@ def etaleSetPullbackStalkIso :
   ((conjugateIsoEquiv
     ((etaleSetPullbackPushforwardAdjunction f).comp
       (Scheme.pointSmallEtale s).skyscraperSheafAdjunction)
-    ((Scheme.pointSmallEtale s).comap (etaleBaseChange f)
-      (etaleBaseChange_coverPreserving f)).skyscraperSheafAdjunction).symm
+    ((Scheme.pointSmallEtale s).comap (smallEtaleBaseChange f)
+      (coverPreserving_smallEtaleBaseChange f)).skyscraperSheafAdjunction).symm
     ((Scheme.pointSmallEtale s).skyscraperSheafFunctorCompSheafPushforwardContinuous
-      (etaleBaseChange f) (etaleBaseChange_coverPreserving f) (Type u))).symm ≪≫
-    geometricComapSetSheafFiberIso f s
+      (smallEtaleBaseChange f) (coverPreserving_smallEtaleBaseChange f) (Type u))).symm ≪≫
+    (sheafFiberIso (isoOfFiberIso (pointSmallEtaleComapFiberIso f s)) (Type u)).symm
 
 /-- Inverse image preserves finite limits, as detected on actual geometric stalks. -/
 instance etaleSetPullback_preservesFiniteLimits :
@@ -69,9 +63,7 @@ instance etaleSetPullback_preservesFiniteLimits :
     intro Φ
     apply Classical.choice
     rcases Φ with ⟨_, ⟨x⟩⟩
-    let sx : Spec (.of (SeparableClosure (X.residueField x))) ⟶ X :=
-      (Scheme.SpecToEquivOfField (SeparableClosure (X.residueField x)) X).symm
-        ⟨x, CommRingCat.ofHom (algebraMap (X.residueField x) _)⟩
+    let sx := Stacks.EtaleCohomology.residueGeometricPoint X x
     have : PreservesFiniteLimits
         (etaleSetPullback f ⋙ (Scheme.pointSmallEtale sx).sheafFiber) :=
       preservesFiniteLimits_of_natIso (etaleSetPullbackStalkIso f sx).symm

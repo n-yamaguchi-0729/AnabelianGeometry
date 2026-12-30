@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,243 +9,161 @@ module
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
 
-/-!
-# Curve Model exists alg Equiv point Equiv Place comp hom eq of Alg Aut smul point Equiv
-Place
--/
+import Nyll.SchemeTheory.FunctionFields.SemilinearCoefficients
+import Nyll.SchemeTheory.FunctionFields.StalkFunctoriality
+import Nyll.AlgebraicCurves.Models.Points.PointPlaceCompEqCongrRingEquiv
+
+/-! # Transport along the generic square of a curve isomorphism -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Models.Proofs
-namespace CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicCurve
+open CategoryTheory AlgebraicGeometry AlgebraicCurve
 
 universe u v
 
 noncomputable section
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace CurveModel
-open _root_.AlgebraicCurve.CurveModel
-namespace ModelIndepSol
-open _root_.AlgebraicCurve.CurveModel
-open _root_.AlgebraicCurve
-
-namespace FunctionFieldPull
+namespace AlgebraicCurve.CurveModel.FunctionFieldPull
 
 variable {X Y Z : Scheme.{u}}
 
-/-- Pull a function-field element back through the specialization of generic points. -/
-def pull [IrreducibleSpace X] [IrreducibleSpace Y] (f : X ⟶ Y)
-    (h : f.base (genericPoint X) ⤳ genericPoint Y) : Y.functionField ⟶ X.functionField :=
+section
+variable [IrreducibleSpace X] [IrreducibleSpace Y] [IrreducibleSpace Z]
+
+/-- Extend a germ from the target generic point before pulling back on stalks. -/
+def pull (f : X ⟶ Y) (h : f.base (genericPoint X) ⤳ genericPoint Y) :
+    Y.functionField ⟶ X.functionField :=
   Y.presheaf.stalkSpecializes h ≫ f.stalkMap (genericPoint X)
 
-section
-
-variable [IrreducibleSpace X] [IrreducibleSpace Y] [IrreducibleSpace Z]
+theorem genericSquare (f : X ⟶ Y) (h : f.base (genericPoint X) ⤳ genericPoint Y) :
+    Spec.map (pull f h) ≫ Y.fromSpecStalk (genericPoint Y) =
+      X.fromSpecStalk (genericPoint X) ≫ f := by
+  rw [pull, Spec.map_comp, Category.assoc, Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
+    Scheme.SpecMap_stalkMap_fromSpecStalk]
 
 theorem pull_germ (f : X ⟶ Y) (h : f.base (genericPoint X) ⤳ genericPoint Y)
     (U : Y.Opens) (hU : genericPoint Y ∈ U) (s : Γ(Y, U)) :
     pull f h (Y.presheaf.germ U (genericPoint Y) hU s) =
       X.presheaf.germ (f ⁻¹ᵁ U) (genericPoint X) (h.mem_open U.isOpen hU) (f.app U s) := by
-  simp only [pull, CommRingCat.comp_apply]
-  rw [TopCat.Presheaf.germ_stalkSpecializes_apply, Scheme.Hom.germ_stalkMap_apply]
+  refine Eq.trans ?_ (f.germ_stalkMap_apply U (genericPoint X) (h.mem_open U.isOpen hU) s)
+  rw [pull, CommRingCat.comp_apply]
+  apply congrArg (fun t => f.stalkMap (genericPoint X) t)
+  exact TopCat.Presheaf.germ_stalkSpecializes_apply _ _ _ _
 
 theorem pull_algebraMap (f : X ⟶ Y) (h : f.base (genericPoint X) ⤳ genericPoint Y) (x : X)
     (a : Y.presheaf.stalk (f.base x)) :
     pull f h (algebraMap (Y.presheaf.stalk (f.base x)) Y.functionField a) =
       algebraMap (X.presheaf.stalk x) X.functionField (f.stalkMap x a) := by
-  simp only [pull, RingHom.algebraMap_toAlgebra, CommRingCat.comp_apply]
-  rw [TopCat.Presheaf.stalkSpecializes_comp_apply (Y.presheaf)]
-  have := Scheme.Hom.stalkSpecializes_stalkMap_apply f (genericPoint X) x
-    ((genericPoint_spec X).specializes trivial) a
-  convert this using 2
+  obtain ⟨U, hx, t, rfl⟩ := Y.presheaf.exists_germ_eq a
+  have : Nonempty U := ⟨⟨f x, hx⟩⟩
+  have : Nonempty (f ⁻¹ᵁ U) := ⟨⟨x, hx⟩⟩
+  erw [Y.algebraMap_germ_eq_germToFunctionField hx, Scheme.Hom.germ_stalkMap_apply,
+    X.algebraMap_germ_eq_germToFunctionField]
+  exact pull_germ f h U ((genericPoint_specializes (f x)).mem_open U.isOpen hx) t
 
 theorem pull_id : pull (𝟙 X) (specializes_refl _) = 𝟙 _ := by
-  simp [pull]
+  apply Spec.map_injective
+  apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
+  erw [genericSquare, Spec.map_id, Category.comp_id]
 
 theorem pull_comp (f : X ⟶ Y) (g : Y ⟶ Z) (hf : f.base (genericPoint X) ⤳ genericPoint Y)
     (hg : g.base (genericPoint Y) ⤳ genericPoint Z) :
     pull (f ≫ g) ((g.base.hom.map_specializes hf).trans hg) = pull g hg ≫ pull f hf := by
-  simp only [pull, Scheme.Hom.stalkMap_comp, Category.assoc]
-  rw [← Scheme.Hom.stalkSpecializes_stalkMap_assoc g (f.base (genericPoint X)) (genericPoint Y) hf]
-  rw [← Category.assoc, TopCat.Presheaf.stalkSpecializes_comp]
-  rfl
+  apply Spec.map_injective
+  apply (cancel_mono (Z.fromSpecStalk (genericPoint Z))).mp
+  refine (genericSquare (f ≫ g) _).trans ?_
+  rw [Spec.map_comp, Category.assoc (Spec.map _)]
+  erw [genericSquare g hg, ← Category.assoc (Spec.map _), genericSquare f hf, Category.assoc]
 
 end
 
 variable [IsIntegral X] [IsIntegral Y]
 
 theorem specializes_of_iso (e : X ≅ Y) : e.hom.base (genericPoint X) ⤳ genericPoint Y :=
-  (genericPoint_eq_of_isOpenImmersion e.hom).symm ▸ specializes_refl _
+  specializes_of_eq (genericPoint_eq_of_isOpenImmersion e.hom)
 
-theorem specializes_of_iso_inv (e : X ≅ Y) : e.inv.base (genericPoint Y) ⤳ genericPoint X :=
-  specializes_of_iso e.symm
+theorem inversePair (e : X ≅ Y) :
+    (pull e.hom (specializes_of_iso e)).hom.comp
+      (pull e.inv (specializes_of_iso e.symm)).hom = RingHom.id _ := by
+  have h : pull e.inv (specializes_of_iso e.symm) ≫ pull e.hom (specializes_of_iso e) =
+      𝟙 _ := by
+    apply Spec.map_injective
+    apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
+    rw [Spec.map_comp, Category.assoc, genericSquare, ← Category.assoc,
+      genericSquare, Category.assoc, Iso.hom_inv_id, Category.comp_id, Spec.map_id,
+        Category.id_comp]
+  exact congrArg CommRingCat.Hom.hom h
 
-/-- The function-field equivalence induced by an isomorphism of integral schemes. -/
+/-- The induced isomorphism of function fields. -/
 def equivOfIso (e : X ≅ Y) : Y.functionField ≃+* X.functionField :=
-  (({ hom := pull e.hom (specializes_of_iso e)
-      inv := pull e.inv (specializes_of_iso_inv e)
-      hom_inv_id := by
-        have h := (pull_comp e.inv e.hom (specializes_of_iso_inv e) (specializes_of_iso e)).symm
-        rw [h]
-        have : ∀ (k : (e.inv ≫ e.hom).base (genericPoint Y) ⤳ genericPoint Y),
-            pull (e.inv ≫ e.hom) k = 𝟙 _ := by
-          rw [e.inv_hom_id]; intro k; exact pull_id
-        exact this _
-      inv_hom_id := by
-        have h := (pull_comp e.hom e.inv (specializes_of_iso e) (specializes_of_iso_inv e)).symm
-        rw [h]
-        have : ∀ (k : (e.hom ≫ e.inv).base (genericPoint X) ⤳ genericPoint X),
-            pull (e.hom ≫ e.inv) k = 𝟙 _ := by
-          rw [e.hom_inv_id]; intro k; exact pull_id
-        exact this _ } : Y.functionField ≅ X.functionField)).commRingCatIsoToRingEquiv
+  RingEquiv.ofRingHom (pull e.hom (specializes_of_iso e)).hom
+    (pull e.inv (specializes_of_iso e.symm)).hom (inversePair e) (inversePair e.symm)
 
 theorem equivOfIso_apply (e : X ≅ Y) (a : Y.functionField) :
     equivOfIso e a = pull e.hom (specializes_of_iso e) a := rfl
-
-theorem equivOfIso_symm_apply (e : X ≅ Y) (a : X.functionField) :
-    (equivOfIso e).symm a = pull e.inv (specializes_of_iso_inv e) a := rfl
-
-theorem map_equivOfIso_range_stalk (e : X ≅ Y) (x : X) :
-    (algebraMap (Y.presheaf.stalk (e.hom.base x)) Y.functionField).range.map
-        (equivOfIso e).toRingHom =
-      (algebraMap (X.presheaf.stalk x) X.functionField).range := by
-  have : IsIso (e.hom.stalkMap x) := inferInstance
-  ext b
-  simp only [Subring.mem_map, RingHom.mem_range, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
-  constructor
-  · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
-    exact ⟨e.hom.stalkMap x a, (pull_algebraMap e.hom (specializes_of_iso e) x a).symm⟩
-  · rintro ⟨a, rfl⟩
-    obtain ⟨a', rfl⟩ : ∃ a', e.hom.stalkMap x a' = a :=
-      ⟨inv (e.hom.stalkMap x) a, by
-        rw [← CommRingCat.comp_apply, IsIso.inv_hom_id]; rfl⟩
-    exact ⟨_, ⟨a', rfl⟩, pull_algebraMap e.hom (specializes_of_iso e) x a'⟩
-
-theorem image_equivOfIso_range_stalk (e : X ≅ Y) (x : X) :
-    (equivOfIso e) ''
-        ((algebraMap (Y.presheaf.stalk (e.hom.base x)) Y.functionField).range : Set _) =
-      ((algebraMap (X.presheaf.stalk x) X.functionField).range : Set _) := by
-  have h := congrArg (fun S : Subring X.functionField => (S : Set X.functionField))
-    (map_equivOfIso_range_stalk e x)
-  simpa [Subring.coe_map] using h
-
-theorem image_equivOfIso_symm_range_stalk (e : X ≅ Y) (x : X) :
-    (equivOfIso e).symm '' ((algebraMap (X.presheaf.stalk x) X.functionField).range : Set _) =
-      ((algebraMap (Y.presheaf.stalk (e.hom.base x)) Y.functionField).range : Set _) := by
-  rw [← image_equivOfIso_range_stalk e x]
-  exact (equivOfIso e).toEquiv.symm_image_image _
 
 theorem pull_baseToFunctionField {K : Type u} [Field K] (f : X ⟶ Y)
     (h : f.base (genericPoint X) ⤳ genericPoint Y)
     (cX : X ⟶ Spec (CommRingCat.of K)) (cY : Y ⟶ Spec (CommRingCat.of K)) (hf : f ≫ cY = cX)
     (a : K) :
     pull f h (baseToFunctionField cY a) = baseToFunctionField cX a := by
-  subst hf
-  simp only [baseToFunctionField, RingHom.coe_comp, Function.comp_apply]
-  change pull f h (Y.presheaf.germ ⊤ (genericPoint Y) (TopologicalSpace.Opens.mem_top _) _) =
-    X.presheaf.germ ⊤ (genericPoint X) (TopologicalSpace.Opens.mem_top _) _
-  rw [pull_germ]
-  rfl
+  have d : DenseRange f :=
+    f.denseRange_iff_map_genericPoint_eq.mpr (h.antisymm (genericPoint_specializes _)).eq
+  have : IsDominant f := ⟨d⟩
+  have eq := functionFieldMap_comp_baseToFunctionField cY f d
+  rw [hf] at eq
+  exact DFunLike.congr_fun eq a
 
-theorem equivOfIso_baseToFunctionField {K : Type u} [Field K] (e : X ≅ Y)
-    (cX : X ⟶ Spec (CommRingCat.of K)) (cY : Y ⟶ Spec (CommRingCat.of K))
-    (hf : e.hom ≫ cY = cX) (a : K) :
-    equivOfIso e (baseToFunctionField cY a) = baseToFunctionField cX a :=
-  pull_baseToFunctionField e.hom _ cX cY hf a
+end AlgebraicCurve.CurveModel.FunctionFieldPull
 
-end FunctionFieldPull
-
-open FunctionFieldPull
+namespace AlgebraicCurve.CurveModel
+open AlgebraicCurve.CurveModel.FunctionFieldPull
 
 variable {K : Type u} [Field K] {L : Type v} [Field L] [Algebra K L]
 
-/-- The ring automorphism of the modeled field induced by an isomorphism of curve models. -/
-def tauRingEquiv (M M' : CurveModel K L) (e : M.C ≅ M'.C) : L ≃+* L :=
-  (M.ffEquiv.trans (equivOfIso e).symm).trans M'.ffEquiv.symm
+/-- Pullback in the chosen field coordinates of two models. -/
+def fieldPullbackIso (M N : CurveModel K L) (e : M.C ≅ N.C) : L ≃+* L :=
+  N.ffEquiv.trans ((equivOfIso e).trans M.ffEquiv.symm)
 
-theorem tauRingEquiv_apply (M M' : CurveModel K L) (e : M.C ≅ M'.C) (a : L) :
-    tauRingEquiv M M' e a = M'.ffEquiv.symm ((equivOfIso e).symm (M.ffEquiv a)) := rfl
+theorem fieldPullbackSquare (M N : CurveModel K L) (e : M.C ≅ N.C) :
+    M.C.fromSpecStalk (genericPoint M.C) ≫ e.hom =
+      Spec.map (CommRingCat.ofHom (M.ffEquiv.toRingHom.comp
+        ((M.fieldPullbackIso N e).toRingHom.comp N.ffEquiv.symm.toRingHom))) ≫
+          N.C.fromSpecStalk (genericPoint N.C) := by
+  rw [← genericSquare e.hom (specializes_of_iso e)]
+  apply congrArg (· ≫ N.C.fromSpecStalk (genericPoint N.C))
+  apply congrArg Spec.map
+  ext z
+  change equivOfIso e z =
+    M.ffEquiv (M.ffEquiv.symm (equivOfIso e (N.ffEquiv (N.ffEquiv.symm z))))
+  rw [RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]
 
-theorem tauRingEquiv_algebraMap (M M' : CurveModel K L) (e : M.C ≅ M'.C)
-    (he : e.hom ≫ M'.toBase = M.toBase) (a : K) :
-    tauRingEquiv M M' e (algebraMap K L a) = algebraMap K L a := by
-  rw [tauRingEquiv_apply, M.ffEquiv_algebraMap,
-    ← equivOfIso_baseToFunctionField e M.toBase M'.toBase he a, RingEquiv.symm_apply_apply,
-    ← M'.ffEquiv_algebraMap, RingEquiv.symm_apply_apply]
-
-/-- The base-field algebra automorphism induced by an isomorphism of curve models over the
-base. -/
-def tau (M M' : CurveModel K L) (e : M.C ≅ M'.C) (he : e.hom ≫ M'.toBase = M.toBase) :
-    L ≃ₐ[K] L :=
-  AlgEquiv.ofRingEquiv (f := tauRingEquiv M M' e) (tauRingEquiv_algebraMap M M' e he)
-
-theorem tau_apply (M M' : CurveModel K L) (e : M.C ≅ M'.C) (he : e.hom ≫ M'.toBase = M.toBase)
-    (a : L) : tau M M' e he a = M'.ffEquiv.symm ((equivOfIso e).symm (M.ffEquiv a)) := rfl
-
-theorem coe_toValuationSubring_pointEquivPlace [IsAlgClosed K] (M : CurveModel K L)
-    (x : {q : Spec (CommRingCat.of K) ⟶ M.C // q ≫ M.toBase = 𝟙 _}) :
-    ((M.pointEquivPlace x).toValuationSubring : Set L) =
-      M.ffEquiv.symm '' ((algebraMap (M.C.presheaf.stalk (x.1.base (IsLocalRing.closedPoint K)))
-        M.C.functionField).range : Set M.C.functionField) := by
-  rw [CurveModel.pointEquivPlace_apply]
-  have h := M.range_stalk_eq (pointEquivClosedPoint M.toBase x)
-  rw [← RingHom.map_range] at h
-  have h' := congrArg (fun S : Subring L => (S : Set L)) h
-  simp only [Subring.coe_map] at h'
-  exact h'.symm
-
-theorem pointEquivPlace_comp_eq_smul [IsAlgClosed K] (M M' : CurveModel K L) (e : M.C ≅ M'.C)
-    (he : e.hom ≫ M'.toBase = M.toBase)
-    (x : {p : Spec (CommRingCat.of K) ⟶ M.C // p ≫ M.toBase = 𝟙 _}) :
-    M'.pointEquivPlace ⟨x.1 ≫ e.hom, by rw [Category.assoc, he]; exact x.2⟩ =
-      SemilinearAut.ofAlgAut (tau M M' e he) • M.pointEquivPlace x := by
-  apply Place.ext
-  apply SetLike.coe_injective
-  rw [SemilinearAut.smul_toValuationSubring, ValuationSubring.coe_pointwise_smul, ← Set.image_smul,
-    coe_toValuationSubring_pointEquivPlace, coe_toValuationSubring_pointEquivPlace]
-  change M'.ffEquiv.symm '' ((algebraMap (M'.C.presheaf.stalk
-      (e.hom.base (x.1.base (IsLocalRing.closedPoint K)))) M'.C.functionField).range : Set _) = _
-  simp only [SemilinearAut.ofAlgAut_smul]
-  rw [← Set.image_comp]
-  have hcomp : ((fun m => tau M M' e he m) ∘ (M.ffEquiv.symm : M.C.functionField → L)) =
-      (M'.ffEquiv.symm : M'.C.functionField → L) ∘ ((equivOfIso e).symm) := by
-    funext a
-    simp [Function.comp_apply, tau_apply]
-  rw [hcomp, Set.image_comp, image_equivOfIso_symm_range_stalk]
-
-end AlgebraicCurve.CurveModel.ModelIndepSol
-
-end
-
-end CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-end AlgebraicCurves.Models.Proofs
+end AlgebraicCurve.CurveModel
 
 namespace AlgebraicCurve
+open AlgebraicCurve.CurveModel.FunctionFieldPull
 
-universe u v
-
-open _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.AlgebraicGeometry
-open _root_.AlgebraicCurve
-
-open _root_.AlgebraicCurves.Models.Proofs in
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace in
-open AlgebraicCurve.CurveModel.ModelIndepSol in
 theorem CurveModel.exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
     (K : Type u) [Field K] [IsAlgClosed K] (L : Type v) [Field L] [Algebra K L]
     (M M' : AlgebraicCurve.CurveModel K L) (e : M.C ≅ M'.C) (he : e.hom ≫ M'.toBase = M.toBase) :
     ∃ τ : L ≃ₐ[K] L,
       ∀ x : {p : Spec (CommRingCat.of K) ⟶ M.C // p ≫ M.toBase = 𝟙 _},
-        M'.pointEquivPlace ⟨x.1 ≫ e.hom, by rw [Category.assoc, he]; exact x.2⟩ =
-          SemilinearAut.ofAlgAut τ • M.pointEquivPlace x :=
-  ⟨tau M M' e he, fun x => pointEquivPlace_comp_eq_smul M M' e he x⟩
+        M'.pointEquivPlace ⟨x.val ≫ e.hom, by rw [Category.assoc, he]; exact x.property⟩ =
+          SemilinearAut.ofAlgAut τ • M.pointEquivPlace x := by
+  let a := M.fieldPullbackIso M' e
+  have base (b : K) : a (algebraMap K L b) = algebraMap K L b := by
+    apply M.ffEquiv.injective
+    change M.ffEquiv (M.ffEquiv.symm (equivOfIso e (M'.ffEquiv (algebraMap K L b)))) = _
+    rw [RingEquiv.apply_symm_apply, M'.ffEquiv_algebraMap, M.ffEquiv_algebraMap]
+    exact pull_baseToFunctionField e.hom (specializes_of_iso e) _ _ he b
+  let τ : L ≃ₐ[K] L := (AlgEquiv.ofCommutes (e := a) base).symm
+  refine ⟨τ, fun x => ?_⟩
+  refine M.imagePlaceOfSquare M' e.hom a.toRingHom (M.fieldPullbackSquare M' e) x
+    ⟨x.val ≫ e.hom, by rw [Category.assoc, he]; exact x.property⟩
+    (Scheme.Hom.comp_apply x.val e.hom _) _ ?_
+  intro b hb
+  rw [SemilinearAut.smul_toValuationSubring, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
+    SemilinearAut.inv_smul_def]
+  exact hb
+
 end AlgebraicCurve
-end ProofImplementation

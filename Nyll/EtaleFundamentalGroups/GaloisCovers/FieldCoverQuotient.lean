@@ -11,7 +11,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiberQuotient
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PointedQuotientTransport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldFundamentalGroupConjugacy
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Pointed finite quotients associated to finite Galois field extensions
@@ -46,7 +46,7 @@ instance fieldSpecMap_isFiniteEtale : IsFiniteEtale (ξ K L) := by
   let : Algebra.Etale K L :=
     ⟨Algebra.FormallyEtale.of_isSeparable K L,
       Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-  constructor
+  exact ⟨inferInstance, inferInstance⟩
 
 /-- A field automorphism induces an isomorphism of its spectrum. -/
 noncomputable def fieldAlgEquivSchemeIso

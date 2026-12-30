@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,7 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Batteries.Logic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Native cusp displacement comparison at one actual constant degree
@@ -105,12 +106,7 @@ private theorem arithmeticPreimageSquare_coe
   exact (congrArg (Subtype.val : arithmeticPreimage π' G → Q) (h x)).trans
     (arithmeticPreimageEquiv_coe e he G (φ x))
 
-private local instance connectedOfGeometricallyIntegral
-    {X S : Scheme.{u}} (f : X ⟶ S) [GeometricallyIntegral f] : GeometricallyConnected f := by
-  constructor
-  intro K instK y Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd h
-  infer_instance
+attribute [local instance] AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
 
 section InertiaMatch
 
@@ -166,6 +162,32 @@ private theorem exists_rationalBoundary_abelianInertia_image_of_markedSigma
   exact ⟨Q, hQ.2⟩
 
 end InertiaMatch
+
+private theorem map_of_subgroup_square
+    {P Q U V : Type*} [Group P] [Group Q] [Group U] [Group V]
+    {A : Subgroup P} {B : Subgroup Q} {S : Subgroup U} {T : Subgroup V}
+    {i : P →* U} {j : Q →* V} {e : P →* Q} (f : U →* V)
+    (h : A.map e = B) (hs : A.map i = S) (ht : B.map j = T)
+    (comm : ∀ x, j (e x) = f (i x)) : S.map f = T := by
+  have hc : f.comp i = j.comp e := MonoidHom.ext fun x => (comm x).symm
+  rw [← hs, ← ht, ← h, Subgroup.map_map, Subgroup.map_map, hc]
+
+/-- A finite étale cover of an affine scheme has affine source. -/
+theorem affine_cover_source {X : Scheme.{u}} [IsAffine X] (W : AlgebraicGeometry.FiniteEtale X) :
+    IsAffine W.left := by
+  have : IsAffineHom (show W.left ⟶ X from W.hom) :=
+    (show IsFiniteEtale W.hom from W.prop).toIsFinite.toIsAffineHom
+  exact isAffine_of_isAffineHom (X := W.left) (Y := X) W.hom
+
+/-- The structural map of the original constant cover retains geometric connectedness. -/
+theorem connected_constant_cover_fst (K L : Type u) [Field K] [Field L] [Algebra K L]
+    [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap K L)))]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) [GeometricallyConnected f] :
+    GeometricallyConnected (Limits.pullback.fst (originalConstantFieldCover K L).hom f) :=
+  MorphismProperty.IsStableUnderBaseChange.of_isPullback
+    (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+    (IsPullback.of_hasPullback (originalConstantFieldCover K L).hom f).flip
+    (inferInstance : GeometricallyConnected f)
 
 variable (k κ Ω₁ Ω₂ : Type u) [Field k] [Fintype k] [Field κ] [Field Ω₁] [Field Ω₂]
   [Algebra k κ] [IsSepClosure k κ] [IsAlgClosed κ]
@@ -258,12 +280,8 @@ theorem exists_rationalBoundary_displacement_map_at_degree
   have : IsNormalIntegral W₂.left := isNormalIntegral_left_of_isConnected_finiteEtale W₂
   have : IsLocallyNoetherian W₁.left := isLocallyNoetherian_left_finiteEtale W₁
   have : IsLocallyNoetherian W₂.left := isLocallyNoetherian_left_finiteEtale W₂
-  have : IsAffineHom (show W₁.left ⟶ U₁ from W₁.hom) :=
-    (show IsFiniteEtale W₁.hom from W₁.2).toIsFinite.toIsAffineHom
-  have : IsAffine W₁.left := isAffine_of_isAffineHom (X := W₁.left) (Y := U₁) W₁.hom
-  have : IsAffineHom (show W₂.left ⟶ U₂ from W₂.hom) :=
-    (show IsFiniteEtale W₂.hom from W₂.2).toIsFinite.toIsAffineHom
-  have : IsAffine W₂.left := isAffine_of_isAffineHom (X := W₂.left) (Y := U₂) W₂.hom
+  have : IsAffine W₁.left := affine_cover_source W₁
+  have : IsAffine W₂.left := affine_cover_source W₂
   have : SmoothOfRelativeDimension 1 cE₁ := inferInstanceAs
     (SmoothOfRelativeDimension 1 (Limits.pullback.fst (originalConstantFieldCover k E).hom c₁))
   have : SmoothOfRelativeDimension 1 cE₂ := inferInstanceAs
@@ -272,18 +290,12 @@ theorem exists_rationalBoundary_displacement_map_at_degree
     (GeometricallyIntegral (Limits.pullback.fst (originalConstantFieldCover k E).hom c₁))
   have : GeometricallyIntegral cE₂ := inferInstanceAs
     (GeometricallyIntegral (Limits.pullback.fst (originalConstantFieldCover k E).hom c₂))
-  have : GeometricallyConnected (jE₁ ≫ cE₁) := by
-    rw [constantBaseChangeOpen_structure]
-    exact MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j₁ ≫ c₁)).flip
-      (inferInstance : GeometricallyConnected (j₁ ≫ c₁))
-  have : GeometricallyConnected (jE₂ ≫ cE₂) := by
-    rw [constantBaseChangeOpen_structure]
-    exact MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j₂ ≫ c₂)).flip
-      (inferInstance : GeometricallyConnected (j₂ ≫ c₂))
+  have hbase₁ : jE₁ ≫ cE₁ = fE₁ := constantBaseChangeOpen_structure k E c₁ j₁
+  have hbase₂ : jE₂ ≫ cE₂ = fE₂ := constantBaseChangeOpen_structure k E c₂ j₂
+  have hconnected₁ : GeometricallyConnected fE₁ := connected_constant_cover_fst k E (j₁ ≫ c₁)
+  have hconnected₂ : GeometricallyConnected fE₂ := connected_constant_cover_fst k E (j₂ ≫ c₂)
+  have : GeometricallyConnected (jE₁ ≫ cE₁) := hbase₁.symm ▸ hconnected₁
+  have : GeometricallyConnected (jE₂ ≫ cE₂) := hbase₂.symm ▸ hconnected₂
   let : Algebra U₁.functionField W₁.left.functionField := finiteEtaleFunctionFieldAlgebra W₁
   let : Algebra U₂.functionField W₂.left.functionField := finiteEtaleFunctionFieldAlgebra W₂
   let : Algebra W₁.left.functionField Ω₁ :=
@@ -381,8 +393,6 @@ theorem exists_rationalBoundary_displacement_map_at_degree
   have htyped : matchAt (jE₁ ≫ cE₁) (jE₂ ≫ cE₂) := fun e' he' R =>
     exists_rationalBoundary_abelianInertia_image_of_markedSigma
       E κ Ω₁ Ω₂ cE₁ cE₂ jE₁ jE₂ sigma p hpSigma q hpq e' he' R
-  have hbase₁ : jE₁ ≫ cE₁ = fE₁ := constantBaseChangeOpen_structure k E c₁ j₁
-  have hbase₂ : jE₂ ≫ cE₂ = fE₂ := constantBaseChangeOpen_structure k E c₂ j₂
   have hactual : matchAt fE₁ fE₂ := (congrArg₂ matchAt hbase₁ hbase₂).mp htyped
   obtain ⟨Q_E, hdir⟩ := hactual eE heE P_E
   obtain ⟨Q, hIQ⟩ := exists_original_boundaryPoint_inertia_map
@@ -418,41 +428,12 @@ theorem exists_rationalBoundary_displacement_map_at_degree
     (hfirstCoe δ).trans ((congrArg e₁ hιδ).trans (map_pow e₁ d (Module.finrank k E)))
   have hpre₁Raw := finiteField_map_abelianizedGeometricPreimage_eq
     E κ (arithmeticFirstProjection πE₁) A₁ ι₁ hA₁ δ hδ IE₁ inf_le_right
-  have hpre₁ := hpre₁Raw.trans
-    (congrArg₂
-      (fun (I : Subgroup (ArithmeticFirstQuotient (π₁).toMonoidHom.ker))
-        (x : ArithmeticFirstQuotient (π₁).toMonoidHom.ker) =>
-        I ⊔ conjugationDifferenceImage A₁ x) hIP hιδ)
   have hpre₂Raw := finiteField_map_abelianizedGeometricPreimage_eq
     E κ (arithmeticFirstProjection πE₂) A₂ ι₂ hA₂ (eE₁ δ) hδ₂ IE₂ inf_le_right
+  have hpre₁ := hpre₁Raw.trans
+    (congrArg₂ (fun I x => I ⊔ conjugationDifferenceImage A₁ x) hIP hιδ)
   have hpre₂ := hpre₂Raw.trans
-    (congrArg₂
-      (fun (I : Subgroup (ArithmeticFirstQuotient (π₂).toMonoidHom.ker))
-        (x : ArithmeticFirstQuotient (π₂).toMonoidHom.ker) =>
-        I ⊔ conjugationDifferenceImage A₂ x) hIQ hιδ₂)
-  have hcomp : (e₁).toMonoidHom.comp ι₁ = ι₂.comp eE₁.toMonoidHom := by
-    apply MonoidHom.ext
-    intro x
-    exact (hfirstCoe x).symm
-  refine ⟨Q, ?_⟩
-  calc
-    (rationalFirstCoverInertia k κ Ω₁ c₁ j₁ P.val ⊔
-        conjugationDifferenceImage A₁ (d ^ Module.finrank k E)).map (e₁).toMonoidHom =
-        ((abelianizedGeometricPreimage AE₁ IE₁).map ι₁).map (e₁).toMonoidHom :=
-      congrArg
-        (fun I : Subgroup (ArithmeticFirstQuotient (π₁).toMonoidHom.ker) =>
-          I.map (e₁).toMonoidHom) hpre₁.symm
-    _ = ((abelianizedGeometricPreimage AE₁ IE₁).map eE₁.toMonoidHom).map ι₂ :=
-      (Subgroup.map_map (K := abelianizedGeometricPreimage AE₁ IE₁)
-        (e₁).toMonoidHom ι₁).trans
-        ((congrArg
-          (fun f : PE₁ →* ArithmeticFirstQuotient (π₂).toMonoidHom.ker =>
-            (abelianizedGeometricPreimage AE₁ IE₁).map f) hcomp).trans
-          (Subgroup.map_map (K := abelianizedGeometricPreimage AE₁ IE₁)
-            ι₂ eE₁.toMonoidHom).symm)
-    _ = (abelianizedGeometricPreimage AE₂ IE₂).map ι₂ :=
-      congrArg (fun I : Subgroup PE₂ => I.map ι₂) hpre
-    _ = rationalFirstCoverInertia k κ Ω₂ c₂ j₂ Q.val ⊔
-        conjugationDifferenceImage A₂ ((e₁ d) ^ Module.finrank k E) := hpre₂
+    (congrArg₂ (fun I x => I ⊔ conjugationDifferenceImage A₂ x) hIQ hιδ₂)
+  exact ⟨Q, map_of_subgroup_square (e₁).toMonoidHom hpre hpre₁ hpre₂ hfirstCoe⟩
 
 end AnabelianGeometry.FiniteField.ArithmeticSection

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,7 +23,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.GenericGaloisMapComparison
 public import Nyll.AlgebraicCurves.Models.Construction.SmoothOpenCompactification
 public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.ConstantCoverHyperbolicity
 public import Nyll.SchemeTheory.LocalGeometry.SmoothGenericNormal
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Batteries.Logic
@@ -96,8 +96,8 @@ theorem exists_schemeIso_native_first_comparison (I : U₁ ≅ U₂) :
         π₁ z := by
   let baseAlgebra₁ : Algebra k F₁ := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
   let baseAlgebra₂ : Algebra k F₂ := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
-  have : IsDominant p₁ := genericPoint_isDominant U₁
-  have : IsDominant p₂ := genericPoint_isDominant U₂
+  have : IsDominant p₁ := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U₁
+  have : IsDominant p₂ := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U₂
   obtain ⟨v, hv⟩ := Scheme.exists_compactificationIso_of_finite_base c₁ c₂ j₁ j₂ I
   let Φ : F₁ ≃+* F₂ := I.hom.functionFieldRingEquivOfIsOpenImmersion.symm
   have hsource : p₁ ≫ I.hom = Spec.map (CommRingCat.ofHom Φ.symm.toRingHom) ≫ p₂ :=
@@ -144,7 +144,7 @@ fundamental-group map is injective on scheme isomorphisms. The geometric points
 are arbitrary; no arithmetic marking, coefficient linearity, first realization,
 or compactification comparison for either isomorphism is assumed. -/
 theorem fullOuter_ofSchemeIso_injective
-    (hhyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+    (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
     {Ω Ω' : Type} [Field Ω] [Field Ω'] [IsSepClosed Ω] [IsSepClosed Ω']
     (x : Spec (.of Ω) ⟶ U₁) (y : Spec (.of Ω') ⟶ U₂) :
@@ -172,7 +172,7 @@ theorem fullOuter_ofSchemeIso_injective
   rw [fullOuter_ofSchemeIso_eq_native I ΦI hsourceI aI haI,
     fullOuter_ofSchemeIso_eq_native J ΦJ hsourceJ aJ haJ] at hn
   obtain ⟨δ, hδ⟩ := (FullOuterEquiv.mk_eq_mk_iff _ _).mp hn
-  have : IsDominant p₁ := genericPoint_isDominant U₁
+  have : IsDominant p₁ := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U₁
   have : SmoothOfRelativeDimension 1 (j₁ ≫ c₁) :=
     smoothOfRelativeDimension_comp 0 1 j₁ c₁
   let data := CurveModel.genericFieldSourceRatFuncAlgebra (j₁ ≫ c₁) p₁

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,6 +10,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FinitePlace
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.StrictStalkValuationActionCompletion
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidueClosure
 public import Mathlib.Algebra.Field.ZMod
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # The equivariant completed strict stalk at a finite place -/
 
@@ -38,8 +39,11 @@ theorem exists_finitePlace_equivariantStrictStalkCompletion
     let τ := MulSemiringAction.toRingAut
       (RamificationTheory.HilbertRamification.ValuationSubring.decompositionGroup F V) V
       (finitePlaceAbsoluteDecompositionValuationEquiv F v σ)
-    let _ : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-    let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+    let _ : HenselianLocalRing V :=
+      (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V)
+        (AlgebraicClosure F)).toHenselianLocalRing
+    let _ : IsAlgClosed (ResidueField V) :=
+      IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) (AlgebraicClosure F)
     let δ := (residue V).comp (finitePlaceValuationRingToAbsolute F v)
     let _ : IsLocalHom δ := RingHom.isLocalHom_comp _ _
     let D := geometricStalk (Spec.map (CommRingCat.ofHom δ))
@@ -68,9 +72,10 @@ theorem exists_finitePlace_equivariantStrictStalkCompletion
     exact IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (𝓞 F) v.ne_bot (v.valuationSubringAtPrime F)
   let _ : Algebra A V := (finitePlaceValuationRingToAbsolute F v).toAlgebra
-  let _ : IsScalarTower A V L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  let tower : IsScalarTower A V L := IsScalarTower.of_algebraMap_eq fun _ => rfl
   have h := finitePlaceValuationRingToAbsolute_decomposition F v σ
-  exact exists_strictStalk_valuationEquivariant_completionField A F L V τ σ.val.toRingEquiv h.1 h.2
+  exact @exists_strictStalk_valuationEquivariant_completionField A F L _ _ _ _ _ _ _ _ _ _ _
+    _ _ V _ tower _ τ σ.val.toRingEquiv h.1 h.2
 
 /-- The residue label base uses the actual map from the original local ring.
 At a degree-one place its two descriptions agree on the prime field. -/
@@ -107,7 +112,8 @@ theorem finitePlaceResidueDecomposition_primeField
   obtain ⟨e⟩ := hprime
   let d := (finitePlaceBaseResidueEquivDecompositionResidue F v).symm.trans e
   let _ : Finite k := Finite.of_injective d d.injective
-  let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  let _ : IsAlgClosed (ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) (AlgebraicClosure F)
   let _ : Algebra.IsAlgebraic k (ResidueField V) :=
     (RamificationTheory.HilbertRamification.ValuationSubring.decompositionResidueExtension_normal
       (K := F) V).toIsAlgebraic
@@ -130,7 +136,8 @@ theorem finitePlaceStrictStalk_residueEmbedding_bijective
   let k := ResidueField A
   let k' := RamificationTheory.HilbertRamification.ValuationSubring.decompositionResidueField F V
   let S := ResidueField V
-  let _ : IsAlgClosed S := V.isAlgClosed_residueField_of_isAlgClosed
+  let _ : IsAlgClosed S :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) (AlgebraicClosure F)
   let _ : IsLocalHom (finitePlaceValuationRingToAbsolute F v) :=
     finitePlaceValuationRingToAbsolute_isLocalHom F v
   let f : k →+* S := ResidueField.map (finitePlaceValuationRingToAbsolute F v)

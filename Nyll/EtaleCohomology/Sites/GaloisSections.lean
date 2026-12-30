@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,6 +14,8 @@ public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.CategoryTheory.Sites.Sheaf
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TopologicalInvarianceFundamental.Thickening
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleSeparated
 
 /-!
 # Actual Galois descent of small-etale sheaf sections
@@ -75,10 +77,17 @@ theorem etaleTerminalPullback_finite (X : Scheme.{u}) {T U V : X.Etale}
 
 /-- The canonical inclusion of finite etale objects into the small etale site. -/
 abbrev finiteEtaleInclusion (X : Scheme.{u}) : FiniteEtale X ⥤ X.Etale :=
-  MorphismProperty.Over.changeProp X
-    (show (@IsFiniteEtale : MorphismProperty Scheme.{u}) ≤
-      (@Etale : MorphismProperty Scheme.{u}) from fun _ _ _ h => h.toEtale)
-    (le_refl ⊤)
+  (FiniteEtale.equivStacks X).functor ⋙ AlgebraicGeometry.finiteEtaleToEtale X
+
+instance finiteEtaleInclusion_full (Z : Scheme.{u}) :
+    (finiteEtaleInclusion Z).Full :=
+  ((FiniteEtale.equivStacks Z).fullyFaithfulFunctor.comp
+    (AlgebraicGeometry.finiteEtaleToEtaleFullyFaithful Z)).full
+
+instance finiteEtaleInclusion_faithful (Z : Scheme.{u}) :
+    (finiteEtaleInclusion Z).Faithful :=
+  ((FiniteEtale.equivStacks Z).fullyFaithfulFunctor.comp
+    (AlgebraicGeometry.finiteEtaleToEtaleFullyFaithful Z)).faithful
 
 instance finiteEtaleInclusion_preservesFiniteLimits (X : Scheme.{u}) :
     PreservesFiniteLimits (finiteEtaleInclusion X) := by
@@ -96,38 +105,12 @@ abbrev finiteEtaleCoverBaseMap (X : Scheme.{u}) (Y : FiniteEtale X) :
     (finiteEtaleInclusion X).obj Y ⟶ Scheme.Etale.mk (𝟙 X) :=
   MorphismProperty.Over.homMk Y.hom (Category.comp_id Y.hom)
 
-/-- A surjective finite etale structure map is a singleton cover of the base. -/
-theorem finiteEtaleCoverBaseMap_covering (X : Scheme.{u}) (Y : FiniteEtale X)
-    [Surjective Y.hom] :
-    Sieve.generate (Presieve.singleton (finiteEtaleCoverBaseMap X Y)) ∈
-      X.smallEtaleTopology (Scheme.Etale.mk (𝟙 X)) := by
-  let f := finiteEtaleCoverBaseMap X Y
-  have hc : Sieve.ofArrows (fun _ : Unit => (finiteEtaleInclusion X).obj Y)
-      (fun _ => f) ∈ X.smallEtaleTopology (Scheme.Etale.mk (𝟙 X)) := by
-    apply (Scheme.ofArrows_mem_smallEtaleTopology_iff (fun _ : Unit => f)).mpr
-    apply Set.eq_univ_of_forall
-    intro x
-    obtain ⟨y, hy⟩ := Y.hom.surjective x
-    exact Set.mem_iUnion.mpr ⟨(), y, hy⟩
-  apply X.smallEtaleTopology.superset_covering (R := _) ?_ hc
-  intro V g hg
-  obtain ⟨a, k, rfl⟩ :=
-    (Sieve.mem_ofArrows_iff (fun _ : Unit => (finiteEtaleInclusion X).obj Y)
-      (fun _ => f) g).mp hg
-  exact (Sieve.generate (Presieve.singleton f)).downward_closed
-    (Sieve.le_generate _ _ _ (Presieve.singleton_self _)) k
-
-/-- Restriction to an actual finite etale surjective cover is injective. -/
-theorem finiteEtaleSheaf_restrict_injective
-    (X : Scheme.{u}) (F : Sheaf X.smallEtaleTopology (Type u))
-    (Y : FiniteEtale X) [Surjective Y.hom] :
-    Function.Injective (F.obj.map (finiteEtaleCoverBaseMap X Y).op) := by
-  have hF : Presieve.IsSheafFor F.obj
-      (Presieve.singleton (finiteEtaleCoverBaseMap X Y)) :=
-    (Presieve.isSheafFor_iff_generate _).mpr
-      ((isSheaf_iff_isSheaf_of_type _ _).mp F.property _
-        (finiteEtaleCoverBaseMap_covering X Y))
-  exact Presieve.isSeparatedFor_singleton.mp hF.isSeparatedFor
+/-- Express a surjective cover of the small étale site as a singleton presieve. -/
+theorem singleton_mem_smallEtaleTopology_of_surjective {X : Scheme.{u}} {U V : X.Etale}
+    (g : U ⟶ V) (hg : Function.Surjective g.left.base) :
+    Sieve.generate (Presieve.singleton g) ∈ X.smallEtaleTopology V := by
+  simpa only [Sieve.ofArrows, Presieve.ofArrows_pUnit] using
+    Stacks.EtaleCohomology.ofArrows_mem_smallEtaleTopology_of_surjective g hg
 
 /-- A section pulled back from the base is fixed by every actual deck transformation. -/
 theorem finiteEtaleSheaf_restrict_invariant
@@ -209,7 +192,8 @@ theorem existsUnique_section_of_galois_invariant
       (Presieve.singleton (finiteEtaleCoverBaseMap X Y)) :=
     (Presieve.isSheafFor_iff_generate _).mpr
       ((isSheaf_iff_isSheaf_of_type _ _).mp F.property _
-        (finiteEtaleCoverBaseMap_covering X Y))
+        (singleton_mem_smallEtaleTopology_of_surjective
+          (finiteEtaleCoverBaseMap X Y) Y.hom.surjective))
   apply (Presieve.isSheafFor_singleton.mp hF) s
   intro Z p q _hpq
   let hlim := isLimitOfHasBinaryProductOfPreservesLimit I Y Y

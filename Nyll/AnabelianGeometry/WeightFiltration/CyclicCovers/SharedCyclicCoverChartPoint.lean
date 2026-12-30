@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ theorem rationalConfiguration_sharedCoverChart_point
     (Ω : Type) [Field Ω] [Algebra (RatFunc κ) Ω] [IsAlgClosure (RatFunc κ) Ω]
     [Algebra X.functionField Ω]
     (x : Spec (.of Ω) ⟶ X) (hx : x = X.genericExtensionMorphism Ω)
-    (hC : (J.hom.functionFieldMap J.hom.homeomorph.surjective.denseRange).comp
+    (hC : (J.hom.denseFieldMap J.hom.homeomorph.surjective.denseRange).comp
       (rationalConfigurationArithmeticFunctionFieldEquiv k s).toRingHom = C.toRingHom)
     (hΩ : (algebraMap X.functionField Ω).comp C.toRingHom =
       (algebraMap (RatFunc κ) Ω).comp (algebraMap (RatFunc k) (RatFunc κ))) :
@@ -48,14 +48,14 @@ theorem rationalConfiguration_sharedCoverChart_point
     rationalConfigurationSharedAmbient_isAlgClosure k κ s Ω
   let E := rationalConfigurationArithmeticFunctionFieldEquiv k s
   let hj := J.hom.homeomorph.surjective.denseRange
-  have hmap : (algebraMap X.functionField Ω).comp (J.hom.functionFieldMap hj) =
+  have hmap : (algebraMap X.functionField Ω).comp (J.hom.denseFieldMap hj) =
       algebraMap Y.functionField Ω := by
     apply RingHom.ext
     intro z
     obtain ⟨t, rfl⟩ := E.surjective z
     have hc := DFunLike.congr_fun hC t
     have ho := DFunLike.congr_fun hΩ t
-    change algebraMap X.functionField Ω (J.hom.functionFieldMap hj (E t)) =
+    change algebraMap X.functionField Ω (J.hom.denseFieldMap hj (E t)) =
       rationalConfigurationGeometricAmbientMap k κ s Ω
         (algebraMap (RatFunc k) (RatFunc κ) (E.symm (E t)))
     rw [E.symm_apply_apply, rationalConfigurationSharedAmbient_map k κ s Ω]

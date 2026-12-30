@@ -49,9 +49,9 @@ noncomputable def
     let : q.LiesOver P := span_root_liesOver_span_radicand hN hp
     let V := Localization.AtPrime P
     let : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        R p hp
+      (localizationAtSpan_dvr_and_prime R p hp).1
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     let H := standardDVFCompletionCompleteDVF V K
     let Vhat := H.valuationSubring
     let : Algebra V Vhat :=
@@ -71,10 +71,11 @@ noncomputable def
     let : Algebra V W :=
       Localization.AtPrime.algebraOfLiesOver P q
     let : IsDomain W :=
-      adjoinRootLocalizationAtRootPrime_isDomain hN hp
+      (adjoinRootLocalizationAtRootPrime_dvr hN hp).choose
     let : IsDiscreteValuationRing W :=
-      adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing hN hp
+      (adjoinRootLocalizationAtRootPrime_dvr hN hp).choose_spec
     let L := FractionRing W
+    let : Algebra W L := OreLocalization.instAlgebra
     let Hw := standardDVFCompletionCompleteDVF W L
     let What := Hw.valuationSubring
     let Lhat := standardDVFCompletionField W L
@@ -104,8 +105,8 @@ noncomputable def
     let algLFhat : Algebra L Fhat := FractionRing.liftAlgebra W Fhat
     let : SMul L Fhat := algLFhat.toSMul
     Lhat ≃ₐ[L] Fhat := by
-  intro P D q hP hq hLiesOver V hDvrV K H Vhat algVVhat pV hmaxV pHat Rhat hDomainRhat Fhat W
-    algVW hDomainW hDvrW L Hw What Lhat algWWhat algWhatLhat smulWhatLhat hFractionWhat
+  intro P D q hP hq hLiesOver V hDvrV K algVK H Vhat algVVhat pV hmaxV pHat Rhat hDomainRhat Fhat W
+    algVW hDomainW hDvrW L algWL Hw What Lhat algWWhat algWhatLhat smulWhatLhat hFractionWhat
     algWRhat hFaithfullyFlat hFaithfulWRhat hFaithfulWFhat algLLhat algWLhat smulLLhat
     smulWLhat hTowerWLLhat algLFhat smulLFhat
   have hTowerWWhatLhat : IsScalarTower W What Lhat :=

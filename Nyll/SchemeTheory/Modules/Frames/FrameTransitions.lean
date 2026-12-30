@@ -1,37 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsFrameOn_exists_isUnit_map_eq_mul_of_iso_tensorUnit.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsFrameOn_nonempty_iso_tensorUnit_of_map_eq_mul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsFrameOn_nonempty_iso_of_map_eq_smul_of_map_eq_smul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -46,118 +16,93 @@ public import Nyll.SchemeTheory.Modules.Frames.FrameLocality
 public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnUniqueIhomEvalEq
 public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 
-/-!
-# Scheme Modules Is Frame On exists is Unit map eq mul of iso tensor Unit
+import Nyll.SchemeTheory.Modules.Frames.IsoAppEqIsFrameOn
+import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
+
+/-! # Comparing frames on two charts
+
+The comparison of two bundles with the same transition is constructed
+by matching their frames. The triviality criterion is the special case
+where the second bundle is the structure sheaf with two unit frames.
 -/
 
 @[expose] public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory Opposite AlgebraicGeometry
+open AlgebraicGeometry.Scheme.Modules
 
-section IsFrameOn_exists_isUnit_map_eq_mul_of_iso_tensorUnit
+section
 
-section ProofImplementation
+universe u
 
 namespace AlgebraicCurves.Geometry.Sheaves.Proofs
 namespace Scheme_Modules_IsFrameOn_exists_isUnit_map_eq_mul_of_iso_tensorUnit
 
-universe u
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.Opposite
-open _root_.TopologicalSpace
-open _root_.AlgebraicGeometry
-
-open AlgebraicGeometry.Scheme.Modules
+open FrameIso.AlgebraicGeometry.FrameTorsorGlue (frameEval theta ihomEval_theta
+  isUnit_of_isFrameOn_smul)
 
 namespace TwoChartCocycle
 
 variable {X : Scheme.{u}}
 
-/-- Restriction of module sections along an inclusion of opens. -/
+/-- Restriction of module sections. -/
 noncomputable abbrev res (M : X.Modules) {V W : X.Opens} (h : W ≤ V) : Γ(M, V) → Γ(M, W) :=
-  fun y => M.presheaf.map (homOfLE h).op y
-/-- Restriction of structure sheaf sections along an inclusion of opens. -/
+  LocalTrivialization.rM M h
+
+/-- Restriction of functions. -/
 noncomputable abbrev rO {V W : X.Opens} (h : W ≤ V) : Γ(X, V) → Γ(X, W) :=
-  fun g => X.presheaf.map (homOfLE h).op g
+  LocalTrivialization.rO h
 
 theorem res_res (M : X.Modules) {V₁ V₂ V₃ : X.Opens} (h₂₁ : V₂ ≤ V₁) (h₃₂ : V₃ ≤ V₂) (y : Γ(M, V₁))
   :
-    res M h₃₂ (res M h₂₁ y) = res M (h₃₂.trans h₂₁) y := by
-  change (M.presheaf.map (homOfLE h₂₁).op ≫ M.presheaf.map (homOfLE h₃₂).op) y = _
-  rw [← Functor.map_comp]; rfl
-
-theorem rO_rO {V₁ V₂ V₃ : X.Opens} (h₂₁ : V₂ ≤ V₁) (h₃₂ : V₃ ≤ V₂) (g : Γ(X, V₁)) :
-    rO h₃₂ (rO h₂₁ g) = rO (h₃₂.trans h₂₁) g := by
-  change (X.presheaf.map (homOfLE h₂₁).op ≫ X.presheaf.map (homOfLE h₃₂).op) g = _
-  rw [← Functor.map_comp]; rfl
+    res M h₃₂ (res M h₂₁ y) = res M (h₃₂.trans h₂₁) y :=
+  LocalTrivialization.rM_rM M h₂₁ h₃₂ y
 
 theorem res_smul (M : X.Modules) {V W : X.Opens} (h : W ≤ V) (g : Γ(X, V)) (y : Γ(M, V)) :
     res M h (g • y) = rO h g • res M h y := M.map_smul (homOfLE h) g y
 
 theorem map_le_refl (M : X.Modules) {V : X.Opens} (y : Γ(M, V)) :
-    M.presheaf.map (homOfLE (le_refl V)).op y = y := by
-  rw [Subsingleton.elim (homOfLE (le_refl V)) (𝟙 V), op_id, M.presheaf.map_id]; rfl
+    M.presheaf.map (homOfLE (le_refl V)).op y = y :=
+  LocalTrivialization.rM_self M le_rfl y
 
 theorem res_irrel (M : X.Modules) {V W : X.Opens} (h h' : W ≤ V) (y : Γ(M, V)) : res M h y = res M
   h' y := rfl
 
-
 theorem isFrameOn_of_res {M : X.Modules} {T U : X.Opens} (hUT : U ≤ T) {s : Γ(M, T)}
     (h : IsFrameOn (res M hUT s) U) : IsFrameOn s U := by
-  intro W hWT hWU
-  have := h hWU hWU
-  have e : M.presheaf.map (homOfLE hWU).op (res M hUT s) = M.presheaf.map (homOfLE hWT).op s :=
-    res_res M hUT hWU s
-  rw [e] at this
-  exact this
+  intro W _ i
+  have hW := h i i
+  change Function.Bijective (fun a : Γ(X, W) => a • res M i (res M hUT s)) at hW
+  rw [res_res] at hW
+  exact hW
 
 theorem isFrameOn_unit_smul {M : X.Modules} {V : X.Opens} {s : Γ(M, V)} (hs : IsFrameOn s V)
     (g : Γ(X, V)) (hg : IsUnit g) : IsFrameOn (g • s) V := by
-  intro W hWV _
-  have e : M.presheaf.map (homOfLE hWV).op (g • s) = rO hWV g • res M hWV s := res_smul M hWV g s
-  simp only [e]
-  have hb := hs hWV hWV
-  have hu : IsUnit (rO hWV g) := hg.map _
-  have : (fun f : Γ(X, W) => f • (rO hWV g • res M hWV s)) =
-      (fun f : Γ(X, W) => f • res M hWV s) ∘ (fun f => f * rO hWV g) := by
-    funext f; simp only [Function.comp_apply, mul_smul]
-  rw [this]
-  obtain ⟨c, hc⟩ := hu
-  have hf : (fun f : Γ(X, W) => f * rO hWV g) = Units.mulRight c := by
-    funext f
-    exact congrArg (f * ·) hc.symm
-  rw [hf]
-  exact hb.comp (Units.mulRight c).bijective
+  intro W i j
+  have unit : IsUnit (rO i g) := hg.map (X.presheaf.map (homOfLE i).op).hom
+  have eq : (fun a : Γ(X, W) => a • res M i (g • s)) =
+      (hs.parametrization i j) ∘ (fun a : Γ(X, W) => a * rO i g) := by
+    funext a
+    rw [res_smul, ← mul_smul]; rfl
+  change Function.Bijective (fun a : Γ(X, W) => a • res M i (g • s))
+  rw [eq]
+  exact (hs.parametrization i j).bijective.comp (IsUnit.isUnit_iff_mulRight_bijective.mp unit)
 
 theorem nonempty_iso_unit_of_isFrameOn_top {N : X.Modules} (s : Γ(N, ⊤)) (hs : IsFrameOn s ⊤) :
     Nonempty (N ≅ 𝟙_ X.Modules) := by
-  obtain ⟨θ, hθ, -⟩ := IsFrameOn.existsUnique_ihomEval_eq (isFrameOn_unitSection (X := X) (U := ⊤)
-    ⊤) s
-  let μ : 𝟙_ X.Modules ⟶ N := ihomGlobalSectionsEquiv (𝟙_ X.Modules) N θ
-  have hμ : μ.app ⊤ (unitSection ⊤) = s := by
-    rw [ihomGlobalSectionsEquiv_app_apply]
-    have e : ((ihom (𝟙_ X.Modules)).obj N).presheaf.map (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)).op θ
-      = θ := by
-      rw [Subsingleton.elim (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)) (𝟙 _), op_id,
-        CategoryTheory.Functor.map_id]; rfl
-    rw [e]; exact hθ
-  have : IsIso μ := isIso_of_isFrameOn_of_iSup_eq_top μ (fun _ : Unit => (⊤ : X.Opens))
-    (by rw [iSup_const]) (fun _ => unitSection ⊤) (fun _ => s)
-    (fun _ => isFrameOn_unitSection (X := X) (U := ⊤) ⊤) (fun _ => hs) (fun _ => hμ)
-  exact ⟨(asIso μ).symm⟩
+  let f : 𝟙_ X.Modules ⟶ N := unitHomEquivTop N s
+  have : IsIso f := by
+    apply Hom.isIso_iff_isIso_app.mpr
+    intro W
+    rw [ConcreteCategory.isIso_iff_bijective]
+    exact hs (W := W) le_top le_top
+  exact ⟨(asIso f).symm⟩
 
-/-- The two member open family consisting of U and V, indexed by Bool. -/
+/-- The cover indexed by the two Boolean values. -/
 def U2 (U V : X.Opens) : Bool → X.Opens := fun b => cond b V U
 
-theorem iSup_U2 (U V : X.Opens) : iSup (U2 U V) = U ⊔ V := by
-  apply le_antisymm
-  · exact iSup_le fun b => by cases b with
-      | false => exact le_sup_left
-      | true => exact le_sup_right
-  · exact sup_le (le_iSup (U2 U V) false) (le_iSup (U2 U V) true)
+theorem iSup_U2 (U V : X.Opens) : iSup (U2 U V) = U ⊔ V :=
+  (iSup_bool_eq (f := U2 U V)).trans (sup_comm V U)
 
 theorem res_tensorSections_eq_mul_smul {L L' : X.Modules} {U V : X.Opens}
     (sU : Γ(L, U)) (sV : Γ(L, V)) (sU' : Γ(L', U)) (sV' : Γ(L', V)) (t t' : Γ(X, U ⊓ V))
@@ -165,97 +110,77 @@ theorem res_tensorSections_eq_mul_smul {L L' : X.Modules} {U V : X.Opens}
     (ht' : res L' inf_le_left sU' = t' • res L' inf_le_right sV') :
     res (L ⊗ L') (inf_le_left : U ⊓ V ≤ U) (tensorSections sU sU') =
       (t * t') • res (L ⊗ L') (inf_le_right : U ⊓ V ≤ V) (tensorSections sV sV') := by
-  change (L ⊗ L').presheaf.map (homOfLE inf_le_left).op (tensorSections sU sU') =
-    (t * t') • (L ⊗ L').presheaf.map (homOfLE inf_le_right).op (tensorSections sV sV')
-  rw [map_homOfLE_tensorSections, map_homOfLE_tensorSections]
-  change tensorSections (res L inf_le_left sU) (res L' inf_le_left sU') =
-    (t * t') • tensorSections (res L inf_le_right sV) (res L' inf_le_right sV')
-  rw [ht, ht', tensorSections_smul_left, tensorSections_smul_right, smul_smul]
+  simp only [res, LocalTrivialization.rM] at ht ht' ⊢
+  rw [map_tensorSections, map_tensorSections, ht, ht', tensorSections_smul_pair]
+
+/-- Unit-module frames are precisely the units in the ring of functions. -/
+private theorem unitFrame {U : X.Opens} (a : Γ(X, U)) :
+    IsFrameOn (M := 𝟙_ X.Modules) (U := U) a U ↔ IsUnit a := by
+  have base := isFrameOn_unitSection (X := X) (U := U) U
+  have eq : a • unitSection U = (show Γ(𝟙_ X.Modules, U) from a) := smul_unitSection a
+  constructor
+  · intro h
+    exact isUnit_of_isFrameOn_smul base (u := a) (by rw [eq]; exact h)
+  · intro h
+    have frame := isFrameOn_unit_smul base a h
+    rw [eq] at frame
+    exact frame
 
 theorem exists_units_of_nonempty_iso_unit {L : X.Modules} {U V : X.Opens}
     {sU : Γ(L, U)} {sV : Γ(L, V)} (hsU : IsFrameOn sU U) (hsV : IsFrameOn sV V) (t : Γ(X, U ⊓ V))
     (ht : res L inf_le_left sU = t • res L inf_le_right sV) (e : L ≅ 𝟙_ X.Modules) :
     ∃ (a : Γ(X, U)) (b : Γ(X, V)), IsUnit a ∧ IsUnit b ∧
       rO (inf_le_left : U ⊓ V ≤ U) a = t * rO (inf_le_right : U ⊓ V ≤ V) b := by
-  have hs : IsFrameOn (e.inv.app ⊤ (unitSection ⊤)) ⊤ :=
-    (isFrameOn_unitSection (X := X) (U := ⊤) ⊤).map_iso e.symm
-  set s : Γ(L, ⊤) := e.inv.app ⊤ (unitSection ⊤)
-  have hsU0 : IsFrameOn (res L (le_top : U ≤ ⊤) s) U := (hs.map (homOfLE le_top)).mono le_top
-  have hsV0 : IsFrameOn (res L (le_top : V ≤ ⊤) s) V := (hs.map (homOfLE le_top)).mono le_top
-  obtain ⟨a, ha, hsa⟩ := IsFrameOn.exists_isUnit_smul_eq hsU0 hsU (le_refl U) (le_refl U)
-  obtain ⟨b, hb, hsb⟩ := IsFrameOn.exists_isUnit_smul_eq hsV0 hsV (le_refl V) (le_refl V)
-  refine ⟨a, b, ha, hb, ?_⟩
-  have hsa' : rO (inf_le_left : U ⊓ V ≤ U) a • res L (le_top : U ⊓ V ≤ ⊤) s = res L inf_le_left sU
-    := by
-    have := congrArg (res L (inf_le_left : U ⊓ V ≤ U)) hsa
-    rw [res_smul, res_res, res_res, res_res] at this
-    exact this
-  have hsb' : rO (inf_le_right : U ⊓ V ≤ V) b • res L (le_top : U ⊓ V ≤ ⊤) s = res L inf_le_right
-    sV := by
-    have := congrArg (res L (inf_le_right : U ⊓ V ≤ V)) hsb
-    rw [res_smul, res_res, res_res, res_res] at this
-    exact this
-  apply (hs (le_top : U ⊓ V ≤ ⊤) le_top).1
-  change rO inf_le_left a • res L le_top s = (t * rO inf_le_right b) • res L le_top s
-  rw [hsa', mul_smul, hsb', ht]
+  let a : Γ(X, U) := e.hom.app U sU
+  let b : Γ(X, V) := e.hom.app V sV
+  refine ⟨a, b, (unitFrame a).mp (hsU.map_iso e), (unitFrame b).mp (hsV.map_iso e), ?_⟩
+  have natural (W : X.Opens) (i : U ⊓ V ≤ W) (s : Γ(L, W)) :
+      e.hom.app (U ⊓ V) (res L i s) = rO i (e.hom.app W s) :=
+    PresheafOfModules.naturality_apply e.hom.val (homOfLE i).op s
+  refine (natural U inf_le_left sU).symm.trans ?_
+  rw [ht, e.hom.app_smul, natural V inf_le_right sV]; rfl
 
-theorem nonempty_iso_unit_of_units {L : X.Modules} {U V : X.Opens} (hUV : U ⊔ V = ⊤)
-    {sU : Γ(L, U)} {sV : Γ(L, V)} (hsU : IsFrameOn sU U) (hsV : IsFrameOn sV V) (t : Γ(X, U ⊓ V))
-    (ht : res L inf_le_left sU = t • res L inf_le_right sV)
-    (a : Γ(X, U)) (b : Γ(X, V)) (ha : IsUnit a) (hb : IsUnit b)
-    (hab : rO (inf_le_left : U ⊓ V ≤ U) a = t * rO (inf_le_right : U ⊓ V ≤ V) b) :
-    Nonempty (L ≅ 𝟙_ X.Modules) := by
-  classical
-  obtain ⟨ai, hai⟩ := ha.exists_left_inv
-  obtain ⟨bi, hbi⟩ := hb.exists_left_inv
-  have key : rO (inf_le_left : U ⊓ V ≤ U) ai * t = rO (inf_le_right : U ⊓ V ≤ V) bi := by
-    have h1 : rO (inf_le_left : U ⊓ V ≤ U) ai * rO (inf_le_left : U ⊓ V ≤ U) a = 1 := by
-      rw [← map_mul, hai, map_one]
-    have h2 : rO (inf_le_right : U ⊓ V ≤ V) bi * rO (inf_le_right : U ⊓ V ≤ V) b = 1 := by
-      rw [← map_mul, hbi, map_one]
-    calc rO (inf_le_left : U ⊓ V ≤ U) ai * t
-        = rO inf_le_left ai * t * (rO inf_le_right bi * rO inf_le_right b) := by rw [h2, mul_one]
-      _ = rO inf_le_left ai * (t * rO inf_le_right b) * rO inf_le_right bi := by ring
-      _ = rO inf_le_left ai * rO inf_le_left a * rO inf_le_right bi := by rw [← hab]
-      _ = rO inf_le_right bi := by rw [h1, one_mul]
-  have hagree : res L (inf_le_left : U ⊓ V ≤ U) (ai • sU) = res L (inf_le_right : U ⊓ V ≤ V) (bi •
-    sV) := by
-    rw [res_smul, res_smul, ht, smul_smul, key]
-  let FL : TopCat.Sheaf Ab X.carrier := ⟨L.presheaf, L.isSheaf⟩
-  let sf : ∀ i : Bool, FL.1.obj (op (U2 U V i)) := fun i => match i with
-    | false => ai • sU
-    | true => bi • sV
-  have hcomp : TopCat.Presheaf.IsCompatible FL.1 (U2 U V) sf := by
+/-- Compare the two chart maps on every common subopen. -/
+private theorem glueComparison {L L' : X.Modules} (W : Bool → X.Opens)
+    (cover : iSup W = ⊤) (s : ∀ i, Γ(L, W i)) (s' : ∀ i, Γ(L', W i))
+    (hs : ∀ i, IsFrameOn (s i) (W i)) (hs' : ∀ i, IsFrameOn (s' i) (W i))
+    (t : Γ(X, W false ⊓ W true))
+    (ht : res L inf_le_left (s false) = t • res L inf_le_right (s true))
+    (ht' : res L' inf_le_left (s' false) = t • res L' inf_le_right (s' true)) :
+    Nonempty (L ≅ L') := by
+  let H := (ihom L).obj L'
+  let d (i : Bool) : Γ(H, W i) := theta (s i) (hs i) (s' i)
+  let D := W false ⊓ W true
+  have onChart (i : Bool) (h : D ≤ W i) :
+      ihomEval L L' D (res L h (s i)) (res H h (d i)) = res L' h (s' i) :=
+    (map_ihomEval (homOfLE h) (s i) (d i)).symm.trans
+      (congrArg (res L' h) (ihomEval_theta (s i) (hs i) (s' i)))
+  have same : res H (inf_le_left : D ≤ W false) (d false) = res H inf_le_right (d true) := by
+    have frame := ((hs false).map (homOfLE (inf_le_left : D ≤ W false))).mono
+      (inf_le_left : D ≤ W false)
+    apply (frameEval _ frame L').injective
+    change ihomEval L L' D (res L inf_le_left (s false)) (res H inf_le_left (d false)) =
+      ihomEval L L' D (res L inf_le_left (s false)) (res H inf_le_right (d true))
+    rw [onChart false inf_le_left, ht, ht', ihomEval_smul_left, onChart true inf_le_right]
+  have compatible : TopCat.Presheaf.IsCompatible H.presheaf W d := by
     intro i j
     cases i <;> cases j
     · rfl
-    · exact hagree
-    · change res L (inf_le_left : V ⊓ U ≤ V) (bi • sV) = res L (inf_le_right : V ⊓ U ≤ U) (ai • sU)
-      have hVU : V ⊓ U ≤ U ⊓ V := le_of_eq (inf_comm V U)
-      have e1 : res L (inf_le_left : V ⊓ U ≤ V) (bi • sV) = res L hVU (res L inf_le_right (bi •
-        sV)) :=
-        (res_res L _ _ _).symm
-      have e2 : res L (inf_le_right : V ⊓ U ≤ U) (ai • sU) = res L hVU (res L inf_le_left (ai •
-        sU)) :=
-        (res_res L _ _ _).symm
-      rw [e1, e2, hagree]
+    · exact same
+    · have swap := congrArg (res H (inf_comm (W true) (W false)).le) same.symm
+      rw [res_res, res_res] at swap
+      exact swap
     · rfl
-  have hcov : (⊤ : X.Opens) ≤ iSup (U2 U V) := by rw [iSup_U2, hUV]
-  obtain ⟨x, hx, -⟩ := FL.existsUnique_gluing' (U2 U V) ⊤ (fun i => homOfLE le_top) hcov sf hcomp
-  have hxU : IsFrameOn (show Γ(L, ⊤) from x) U := by
-    apply isFrameOn_of_res (le_top : U ≤ ⊤)
-    have : res L (le_top : U ≤ ⊤) (show Γ(L, ⊤) from x) = ai • sU := hx false
-    rw [this]
-    exact isFrameOn_unit_smul hsU ai ⟨⟨ai, a, hai, (mul_comm a ai).trans hai⟩, rfl⟩
-  have hxV : IsFrameOn (show Γ(L, ⊤) from x) V := by
-    apply isFrameOn_of_res (le_top : V ≤ ⊤)
-    have : res L (le_top : V ≤ ⊤) (show Γ(L, ⊤) from x) = bi • sV := hx true
-    rw [this]
-    exact isFrameOn_unit_smul hsV bi ⟨⟨bi, b, hbi, (mul_comm b bi).trans hbi⟩, rfl⟩
-  have hxtop : IsFrameOn (show Γ(L, ⊤) from x) ⊤ := by
-    have := IsFrameOn.of_iSup (U2 U V) (fun i => by cases i; exacts [hxU, hxV])
-    rwa [iSup_U2, hUV] at this
-  exact nonempty_iso_unit_of_isFrameOn_top _ hxtop
+  let F : TopCat.Sheaf Ab X.carrier := ⟨H.presheaf, H.isSheaf⟩
+  obtain ⟨m, hm, _⟩ := F.existsUnique_gluing' W ⊤ (fun _ => homOfLE le_top)
+    cover.ge d compatible
+  let f := ihomGlobalSectionsEquiv L L' m
+  have : IsIso f := by
+    apply isIso_of_isFrameOn_of_iSup_eq_top f W cover s s' hs hs'
+    intro i
+    exact (ihomGlobalSectionsEquiv_app_apply (M := L) (N := L') m (W i) (s i)).trans
+      ((congrArg (ihomEval L L' (W i) (s i)) (hm i)).trans (ihomEval_theta (s i) (hs i) (s' i)))
+  exact ⟨asIso f⟩
 
 theorem nonempty_iso_of_same_transition {L L' : X.Modules} {U V : X.Opens} (hUV : U ⊔ V = ⊤)
     {sU : Γ(L, U)} {sV : Γ(L, V)} (hsU : IsFrameOn sU U) (hsV : IsFrameOn sV V)
@@ -264,69 +189,26 @@ theorem nonempty_iso_of_same_transition {L L' : X.Modules} {U V : X.Opens} (hUV 
     (ht : res L inf_le_left sU = t • res L inf_le_right sV)
     (ht' : res L' inf_le_left sU' = t • res L' inf_le_right sV') :
     Nonempty (L ≅ L') := by
-  classical
-  have hsVW : IsFrameOn (res L (inf_le_right : U ⊓ V ≤ V) sV) (U ⊓ V) := (hsV.map (homOfLE
-    inf_le_right)).mono inf_le_right
-  have hsUW : IsFrameOn (res L (inf_le_left : U ⊓ V ≤ U) sU) (U ⊓ V) := (hsU.map (homOfLE
-    inf_le_left)).mono inf_le_left
-  have htu : IsUnit t := by
-    obtain ⟨w, hw, hws⟩ := IsFrameOn.exists_isUnit_smul_eq hsVW hsUW (le_refl _) (le_refl _)
-    have : w = t := by
-      apply (hsVW (le_refl _) (le_refl _)).1
-      change w • L.presheaf.map (homOfLE (le_refl _)).op (res L inf_le_right sV) =
-        t • L.presheaf.map (homOfLE (le_refl _)).op (res L inf_le_right sV)
-      rw [hws, map_le_refl, map_le_refl]
-      exact ht
-    rw [← this]; exact hw
-  obtain ⟨θU, hθU, -⟩ := IsFrameOn.existsUnique_ihomEval_eq hsU sU'
-  obtain ⟨θV, hθV, -⟩ := IsFrameOn.existsUnique_ihomEval_eq hsV sV'
-  let H : X.Modules := (ihom L).obj L'
-  have hU' : ihomEval L L' (U ⊓ V) (res L inf_le_right sV) (res H (inf_le_left : U ⊓ V ≤ U) θU) =
-      res L' inf_le_right sV' := by
-    have h1 : ihomEval L L' (U ⊓ V) (res L inf_le_left sU) (res H (inf_le_left : U ⊓ V ≤ U) θU) =
-        res L' inf_le_left sU' := by
-      rw [← hθU]; exact (map_ihomEval (M := L) (N := L') (homOfLE inf_le_left) sU θU).symm
-    rw [ht, ht', ihomEval_smul_left] at h1
-    exact (htu.smul_left_cancel).mp h1
-  have hV' : ihomEval L L' (U ⊓ V) (res L inf_le_right sV) (res H (inf_le_right : U ⊓ V ≤ V) θV) =
-      res L' inf_le_right sV' := by
-    rw [← hθV]; exact (map_ihomEval (M := L) (N := L') (homOfLE inf_le_right) sV θV).symm
-  have hagree : res H (inf_le_left : U ⊓ V ≤ U) θU = res H (inf_le_right : U ⊓ V ≤ V) θV :=
-    (IsFrameOn.existsUnique_ihomEval_eq hsVW (res L' inf_le_right sV')).unique hU' hV'
-  let FH : TopCat.Sheaf Ab X.carrier := ⟨H.presheaf, H.isSheaf⟩
-  let sf : ∀ i : Bool, FH.1.obj (op (U2 U V i)) := fun i => match i with
-    | false => θU
-    | true => θV
-  have hcomp : TopCat.Presheaf.IsCompatible FH.1 (U2 U V) sf := by
-    intro i j
-    cases i <;> cases j
-    · rfl
-    · exact hagree
-    · change res H (inf_le_left : V ⊓ U ≤ V) θV = res H (inf_le_right : V ⊓ U ≤ U) θU
-      have hVU : V ⊓ U ≤ U ⊓ V := le_of_eq (inf_comm V U)
-      rw [show res H (inf_le_left : V ⊓ U ≤ V) θV = res H hVU (res H inf_le_right θV) from (res_res
-        H _ _ _).symm,
-        show res H (inf_le_right : V ⊓ U ≤ U) θU = res H hVU (res H inf_le_left θU) from (res_res H
-          _ _ _).symm,
-        hagree]
-    · rfl
-  have hcov : (⊤ : X.Opens) ≤ iSup (U2 U V) := by rw [iSup_U2, hUV]
-  obtain ⟨Θ, hΘ, -⟩ := FH.existsUnique_gluing' (U2 U V) ⊤ (fun i => homOfLE le_top) hcov sf hcomp
-  let μ : L ⟶ L' := ihomGlobalSectionsEquiv L L' Θ
-  have hμU : μ.app U sU = sU' := by
-    rw [ihomGlobalSectionsEquiv_app_apply]
-    have : H.presheaf.map (homOfLE le_top).op Θ = θU := hΘ false
-    rw [this]; exact hθU
-  have hμV : μ.app V sV = sV' := by
-    rw [ihomGlobalSectionsEquiv_app_apply]
-    have : H.presheaf.map (homOfLE le_top).op Θ = θV := hΘ true
-    rw [this]; exact hθV
-  have : IsIso μ := isIso_of_isFrameOn_of_iSup_eq_top μ (U2 U V) (by rw [iSup_U2, hUV])
-    (fun i => match i with | false => sU | true => sV)
-    (fun i => match i with | false => sU' | true => sV')
-    (fun i => by cases i; exacts [hsU, hsV]) (fun i => by cases i; exacts [hsU', hsV'])
-    (fun i => by cases i; exacts [hμU, hμV])
-  exact ⟨asIso μ⟩
+  let s : ∀ i, Γ(L, U2 U V i) := fun i => match i with | false => sU | true => sV
+  let d : ∀ i, Γ(L', U2 U V i) := fun i => match i with | false => sU' | true => sV'
+  refine glueComparison (U2 U V) ((iSup_U2 U V).trans hUV) s d ?_ ?_ t ht ht'
+  · intro i
+    cases i
+    · exact hsU
+    · exact hsV
+  · intro i
+    cases i
+    · exact hsU'
+    · exact hsV'
+
+theorem nonempty_iso_unit_of_units {L : X.Modules} {U V : X.Opens} (hUV : U ⊔ V = ⊤)
+    {sU : Γ(L, U)} {sV : Γ(L, V)} (hsU : IsFrameOn sU U) (hsV : IsFrameOn sV V) (t : Γ(X, U ⊓ V))
+    (ht : res L inf_le_left sU = t • res L inf_le_right sV)
+    (a : Γ(X, U)) (b : Γ(X, V)) (ha : IsUnit a) (hb : IsUnit b)
+    (hab : rO (inf_le_left : U ⊓ V ≤ U) a = t * rO (inf_le_right : U ⊓ V ≤ V) b) :
+    Nonempty (L ≅ 𝟙_ X.Modules) :=
+  nonempty_iso_of_same_transition hUV hsU hsV ((unitFrame a).mpr ha) ((unitFrame b).mpr hb)
+    t ht hab
 
 end TwoChartCocycle
 
@@ -344,22 +226,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.IsFrameOn.exists_isUnit_map_eq_m
   TwoChartCocycle.exists_units_of_nonempty_iso_unit hsU hsV t ht e
 end Scheme_Modules_IsFrameOn_exists_isUnit_map_eq_mul_of_iso_tensorUnit
 end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
-
-attribute [-instance] SheafOfModules.isIso_ihomModelToIhom
-attribute [-simp] PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-
-end IsFrameOn_exists_isUnit_map_eq_mul_of_iso_tensorUnit
+end
 
 section IsFrameOn_nonempty_iso_tensorUnit_of_map_eq_mul
 

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_eq_ord_of_addHom_of_nonneg_iff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -34,64 +28,53 @@ theorem _root_.AlgebraicCurve.Place.eq_ord_of_addHom_of_nonneg_iff {K F : Type*}
     (hone : ∃ t, t ≠ 0 ∧ φ t = 1)
     (hiff : ∀ x, x ≠ 0 → (0 ≤ φ x ↔ x ∈ w.toValuationSubring))
     {x : F} (hx : x ≠ 0) : φ x = w.ord x := by
-  obtain ⟨t, ht0, ht1⟩ := hone
-  have hφ1 : φ 1 = 0 := by
-    have := hmul 1 1 one_ne_zero one_ne_zero
-    rw [mul_one] at this
+  have at_one : φ 1 = 0 := by
+    have h := hmul 1 1 one_ne_zero one_ne_zero
+    rw [one_mul] at h
     omega
-  have hinv : ∀ y, y ≠ 0 → φ y⁻¹ = -φ y := by
-    intro y hy
-    have h1 : φ (y * y⁻¹) = φ y + φ y⁻¹ := hmul y y⁻¹ hy (inv_ne_zero hy)
-    rw [mul_inv_cancel₀ hy, hφ1] at h1
+  have inverse (a : F) (ha : a ≠ 0) : φ a⁻¹ = -φ a := by
+    have h := hmul a a⁻¹ ha (inv_ne_zero ha)
+    rw [mul_inv_cancel₀ ha, at_one] at h
     omega
-  have hpow : ∀ (y : F), y ≠ 0 → ∀ m : ℕ, φ (y ^ m) = m * φ y := by
-    intro y hy m
-    induction m with
-    | zero => simpa using hφ1
-    | succ m ih =>
-      rw [pow_succ, hmul _ _ (pow_ne_zero _ hy) hy, ih]
-      push_cast
-      ring
-  have hzpow : ∀ (y : F) (n : ℤ), y ≠ 0 → φ (y ^ n) = n * φ y := by
-    intro y n hy
-    rcases n with m | m
-    · simpa using hpow y hy m
-    · rw [zpow_negSucc, hinv _ (pow_ne_zero _ hy), hpow y hy, Int.negSucc_eq]
-      push_cast
-      ring
-  have hsign : ∀ y, y ≠ 0 → (0 ≤ φ y ↔ 0 ≤ w.ord y) := by
-    intro y hy
-    rw [hiff y hy, w.mem_iff_ord_nonneg hy]
-  have hzero : ∀ y, y ≠ 0 → (φ y = 0 ↔ w.ord y = 0) := by
-    intro y hy
-    have h1 := hsign y hy
-    have h2 := hsign y⁻¹ (inv_ne_zero hy)
-    rw [hinv y hy, w.ord_inv] at h2
+  -- The common valuation ring determines the full ordering of nonzero elements.
+  have compare (a b : F) (ha : a ≠ 0) (hb : b ≠ 0) :
+      φ a ≤ φ b ↔ w.ord a ≤ w.ord b := by
+    have h := (hiff _ (mul_ne_zero hb (inv_ne_zero ha))).trans
+      (w.mem_iff_ord_nonneg (mul_ne_zero hb (inv_ne_zero ha)))
+    rw [hmul _ _ hb (inv_ne_zero ha), inverse a ha,
+      w.ord_mul hb (inv_ne_zero ha), w.ord_inv] at h
     omega
-  have htord : 0 < w.ord t := by
-    have h1 := (hsign t ht0).mp (by omega)
-    have h2 := (hzero t ht0).not.mp (by omega)
+  obtain ⟨π, hπ⟩ := w.exists_ord_eq_one
+  have nz : π ≠ 0 := by
+    intro eq
+    rw [eq, w.ord_zero] at hπ
     omega
-  have hcancel : ∀ y, y ≠ 0 → w.ord y = φ y * w.ord t := by
-    intro y hy
-    have hyt : y * t ^ (-(φ y)) ≠ 0 := mul_ne_zero hy (zpow_ne_zero _ ht0)
-    have h1 : φ (y * t ^ (-(φ y))) = 0 := by
-      rw [hmul _ _ hy (zpow_ne_zero _ ht0), hzpow t _ ht0, ht1]
-      ring
-    have h2 : w.ord (y * t ^ (-(φ y))) = 0 := (hzero _ hyt).mp h1
-    rw [w.ord_mul hy (zpow_ne_zero _ ht0), w.ord_zpow] at h2
-    linarith
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible w.toValuationSubring
-  have hπ0 : (π : F) ≠ 0 := by
-    simpa [ne_eq, ZeroMemClass.coe_eq_zero] using hπ.ne_zero
-  have hπcancel := hcancel (π : F) hπ0
-  rw [w.ord_coe_irreducible hπ] at hπcancel
-  have htord1 : w.ord t = 1 := by
-    have hdvd : w.ord t ∣ 1 := ⟨φ (π : F), by linarith⟩
-    have := Int.le_of_dvd one_pos hdvd
+  have unit_step : φ π = 1 := by
+    obtain ⟨t, ht, ht'⟩ := hone
+    have a := compare π 1 nz one_ne_zero
+    have b := compare t 1 ht one_ne_zero
+    have c := compare π t nz ht
+    rw [w.ord_one, at_one] at a b
     omega
-  have := hcancel x hx
-  rw [htord1, mul_one] at this
-  exact this.symm
+  have powers (n : ℕ) : φ (π ^ n) = (n : ℤ) := by
+    induction n with
+    | zero => rw [pow_zero, at_one, Nat.cast_zero]
+    | succ n ih =>
+      rw [pow_succ, hmul _ _ (pow_ne_zero n nz) nz, ih, unit_step, Nat.cast_succ]
+  have nonneg (y : F) (hy : y ≠ 0) (h : 0 ≤ w.ord y) : φ y = w.ord y := by
+    let n := (w.ord y).toNat
+    have same : w.ord (π ^ n) = w.ord y := by
+      rw [← zpow_natCast, w.ord_zpow, hπ, mul_one]
+      exact Int.toNat_of_nonneg h
+    have eq : φ y = φ (π ^ n) := le_antisymm
+      ((compare _ _ hy (pow_ne_zero n nz)).mpr same.ge)
+      ((compare _ _ (pow_ne_zero n nz) hy).mpr same.le)
+    exact eq.trans ((powers n).trans (Int.toNat_of_nonneg h))
+  rcases le_total 0 (w.ord x) with h | h
+  · exact nonneg x hx h
+  · have hi := nonneg x⁻¹ (inv_ne_zero hx) (by rw [w.ord_inv]; exact neg_nonneg.mpr h)
+    rw [inverse x hx, w.ord_inv] at hi
+    exact neg_inj.mp hi
+
 end AlgebraicCurves.Places.Proofs.Place_eq_ord_of_addHom_of_nonneg_iff
 end ProofImplementation

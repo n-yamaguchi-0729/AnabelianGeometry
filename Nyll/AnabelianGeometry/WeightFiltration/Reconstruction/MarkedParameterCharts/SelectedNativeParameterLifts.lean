@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,7 +33,6 @@ theorem nativeParameterLifts_on_selectedPoleStage
     {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N]
     {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
     (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
-    (hThreeC : 3 ≤ Nat.card M) (hThreeD : 3 ≤ Nat.card N)
     (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
       Nonempty (C₀.marks m).ker.supportComplement)
     (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
@@ -64,6 +63,7 @@ theorem nativeParameterLifts_on_selectedPoleStage
     let coords := coordinatesOfSelectedPoleStage E L T C₀ D₀ stage
     ∀ (P : Subalgebra ℤ E) (hRP : stage.higherRing ≤ P),
     let R := stage.higherRing
+    let _ : CommSemiring R := (Subalgebra.toCommRing R).toCommSemiring
     let _ : Algebra R P := (Subalgebra.inclusion hRP).toRingHom.toAlgebra
     let _ : ∀ τ, CommRing (coords.A τ) := coords.ringA
     let _ : ∀ τ, CommRing (coords.B τ) := coords.ringB
@@ -96,7 +96,7 @@ theorem nativeParameterLifts_on_selectedPoleStage
     HasNativeMarkedParameterLifts T P M N parameter
       (Subalgebra.inclusion hTP).toRingHom C₀.base D₀.base C₀.marks D₀.marks
       C₀.markSection D₀.markSection := by
-  intro algTL Xlo clo hProp hSmooth hIntegral stage coords P hRP R algRP
+  intro algTL Xlo clo hProp hSmooth hIntegral stage coords P hRP R scalarR algRP
     ringA ringB algA algB finI finJ finCA finCB aP bP₀ raP rbP pP qP coeffA coeffB
     hCoeffA hCoeffB parameter hTP
     A Q rA da dva fQ η e τ ρ bP bA s cP dP cA dA mP nP hmP hnP mA nA hmA hnA
@@ -116,7 +116,7 @@ theorem nativeParameterLifts_on_selectedPoleStage
     let : GeometricallyConnected D₀.base := D₀.connected
     exact Smooth.geometricallyIntegral_of_geometricallyConnected D₀.base
   have hSides := nativeParameterSides_on_selectedPoleStage E L T C₀ D₀
-    hThreeC hThreeD hPoleC hPoleD stage P hRP coeffA coeffB hCoeffA hCoeffB η e τ
+    hPoleC hPoleD stage P hRP coeffA coeffB hCoeffA hCoeffB η e τ
   exact exists_nativeMarkedOpenIso_of_baseChangedParameterSides
     (T := ↥T) (S := ↥P) (A := A) (Q := Q)
     C₀.base D₀.base C₀.marks D₀.marks C₀.markSection D₀.markSection

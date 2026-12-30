@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,9 +51,9 @@ def genericTorsionToOriginal
     (t : ProCGroups.torsionLevel (RelativeGroupLaw.AlgPoints Gη hcη Ω) n) :
     ProCGroups.torsionLevel (G.AlgPoints hc Ω) n := by
   let E := G.algPointsBaseChangeEquiv hc Gη hcη (fun _ _ _ => rfl)
-  refine ⟨E t.1, ?_⟩
-  have ht : (n : ℕ) • t.1 = 0 := t.2
-  change (n : ℕ) • E t.1 = 0
+  refine ⟨E t.val, ?_⟩
+  have ht : (n : ℕ) • t.val = 0 := t.property
+  change (n : ℕ) • E t.val = 0
   rw [← map_nsmul, ht, map_zero]
 
 /-- The original affine Hopf point comparisons yield the additive torsion
@@ -64,21 +64,21 @@ theorem exists_originalTorsionCoordinateComparison
     (points : ∀ (T : Type u) [CommRing T] [Algebra R T],
       WithConv (B →ₐ[R] T) ≃ SchemeHomOver (Spec.algebraMap R T) (G.schemeKerStr n))
     (hPoint : ∀ (T : Type u) [CommRing T] [Algebra R T] (φ : WithConv (B →ₐ[R] T)),
-      (points T φ).1 ≫ EB.hom = Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom))
+      (points T φ).val ≫ EB.hom = Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom))
     (hMul : ∀ (T : Type u) [CommRing T] [Algebra R T] (φ ψ : WithConv (B →ₐ[R] T)),
       points T (φ * ψ) = (G.schemeKerLaw hc n).mul (Spec.algebraMap R T) (points T φ) (points T ψ))
     (hNat : ∀ (T T' : Type u) [CommRing T] [Algebra R T] [CommRing T'] [Algebra R T']
       (a : T →ₐ[R] T') (φ : WithConv (B →ₐ[R] T)),
-      (points T' (WithConv.toConv (a.comp φ.ofConv))).1 =
-        Spec.map (CommRingCat.ofHom a.toRingHom) ≫ (points T φ).1) :
+      (points T' (WithConv.toConv (a.comp φ.ofConv))).val =
+        Spec.map (CommRingCat.ofHom a.toRingHom) ≫ (points T φ).val) :
     ∃ E : ∀ (T : Type u) [CommRing T] [Algebra R T],
       Additive (WithConv (B →ₐ[R] T)) ≃+ ProCGroups.torsionLevel (G.AlgPoints hc T) n,
       (∀ (T T' : Type u) [CommRing T] [Algebra R T] [CommRing T'] [Algebra R T']
         (a : T →ₐ[R] T') (φ : WithConv (B →ₐ[R] T)),
-        (E T' (Additive.ofMul (WithConv.toConv (a.comp φ.ofConv)))).1 =
-          AlgPoints.map a (E T (Additive.ofMul φ)).1) ∧
+        (E T' (Additive.ofMul (WithConv.toConv (a.comp φ.ofConv)))).val =
+          AlgPoints.map a (E T (Additive.ofMul φ)).val) ∧
       ∀ (T : Type u) [CommRing T] [Algebra R T] (φ : WithConv (B →ₐ[R] T)),
-        (G.torsionLevelEquivAlgSchemeKerPoints hc T n (E T (Additive.ofMul φ))).1 ≫ EB.hom =
+        (G.torsionLevelEquivAlgSchemeKerPoints hc T n (E T (Additive.ofMul φ))).val ≫ EB.hom =
           Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom) := by
   let L := G.schemeKerLaw hc n
   let hL : L.IsCommutative := IsCommutative.schemeKerLaw G hc n
@@ -97,17 +97,17 @@ theorem exists_originalTorsionCoordinateComparison
   refine ⟨E, ?_, ?_⟩
   · intro T T' _ _ _ _ a φ
     let x := E T (Additive.ofMul φ)
-    let y : ProCGroups.torsionLevel (G.AlgPoints hc T') n := ⟨AlgPoints.map a x.1, by
-      change (n : ℕ) • AlgPoints.map a x.1 = 0
-      have hx : (n : ℕ) • x.1 = 0 := x.2
+    let y : ProCGroups.torsionLevel (G.AlgPoints hc T') n := ⟨AlgPoints.map a x.val, by
+      change (n : ℕ) • AlgPoints.map a x.val = 0
+      have hx : (n : ℕ) • x.val = 0 := x.property
       rw [← map_nsmul, hx, map_zero]⟩
     have hy : E T' (Additive.ofMul (WithConv.toConv (a.comp φ.ofConv))) = y := by
       apply (G.torsionLevelEquivAlgSchemeKerPoints hc T' n).injective
       apply Subtype.ext
       rw [hEq, G.torsionLevelEquivAlgSchemeKerPoints_map hc a n x y rfl]
-      change (points T' (WithConv.toConv (a.comp φ.ofConv))).1 =
+      change (points T' (WithConv.toConv (a.comp φ.ofConv))).val =
         Spec.map (CommRingCat.ofHom a.toRingHom) ≫
-          (G.torsionLevelEquivAlgSchemeKerPoints hc T n (E T (Additive.ofMul φ))).1
+          (G.torsionLevelEquivAlgSchemeKerPoints hc T n (E T (Additive.ofMul φ))).val
       rw [hEq]
       exact hNat T T' a φ
     exact congrArg Subtype.val hy
@@ -115,9 +115,15 @@ theorem exists_originalTorsionCoordinateComparison
     rw [hEq]
     exact hPoint T φ
 
+local instance [IsProper f] : IsProper (baseChangeStr η f) :=
+  inferInstanceAs (IsProper (pullback.snd f η))
+
+local instance [Smooth f] : Smooth (baseChangeStr η f) :=
+  inferInstanceAs (Smooth (pullback.snd f η))
+
 section CompleteLocal
 
-variable [IsLocalRing R] [IsNoetherianRing R]
+variable [IsLocalRing R]
   [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
   [IsAlgClosed (IsLocalRing.ResidueField R)] [IsProper f] [Smooth f] [IsSepClosed Ω]
   (V : ValuationSubring Ω) [Algebra R V] [IsScalarTower R V Ω]
@@ -141,15 +147,15 @@ theorem valuationSpecialization_unitMonodromy_eq_zero_of_properSpecialization_eq
     (χ : (P → R) →ₐc[R] B)
     (_hχ : ∀ (p : P) (u : P → R), p (1 ⊗ₜ[R] χ u) = algebraMap R k (u p))
     (_D : G.ConstantMultiplicationFactor n (Spec.algebraMap R (P → R))
-      (G.schemeKerConstantMap n EB hEB (χ : (P → R) →ₐ[R] B)).1)
+      (G.schemeKerConstantMap n EB hEB (χ : (P → R) →ₐ[R] B)).val)
     (E : ∀ (T : Type u) [CommRing T] [Algebra R T],
       Additive (WithConv (B →ₐ[R] T)) ≃+ ProCGroups.torsionLevel (G.AlgPoints hc T) n)
     (_hE : ∀ (T T' : Type u) [CommRing T] [Algebra R T] [CommRing T'] [Algebra R T']
       (a : T →ₐ[R] T') (φ : WithConv (B →ₐ[R] T)),
-      (E T' (Additive.ofMul (WithConv.toConv (a.comp φ.ofConv)))).1 =
-        AlgPoints.map a (E T (Additive.ofMul φ)).1)
+      (E T' (Additive.ofMul (WithConv.toConv (a.comp φ.ofConv)))).val =
+        AlgPoints.map a (E T (Additive.ofMul φ)).val)
     (_hPoint : ∀ φ : WithConv (B →ₐ[R] Ω),
-      (G.torsionLevelEquivAlgSchemeKerPoints hc Ω n (E Ω (Additive.ofMul φ))).1 ≫ EB.hom =
+      (G.torsionLevelEquivAlgSchemeKerPoints hc Ω n (E Ω (Additive.ofMul φ))).val ≫ EB.hom =
         Spec.map (CommRingCat.ofHom φ.ofConv.toRingHom))
     {L Ωs : Type u} [Field L] [IsSepClosed L] [Field Ωs]
     (s : Spec (.of L) ⟶ Spec (.of R)) (ι : k →+* L)
@@ -159,7 +165,7 @@ theorem valuationSpecialization_unitMonodromy_eq_zero_of_properSpecialization_eq
     (γ : π₁ᵉᵗ(xη))
     (_ : properCompleteGeometricSpecializationHom R f s ι hs η xη xs path γ = 1),
     valuationSpecialization V G hc
-      (genericTorsionToOriginal G hc n (monodromy Gη hcη (primaryUnitIndex n hn) γ)).1 = 0 := by
+      (genericTorsionToOriginal G hc n (monodromy Gη hcη (primaryUnitIndex n hn) γ)).val = 0 := by
   intro _ _ EB hEB χ hχ D E hE hPoint L Ωs _ _ _ s ι hs xs path γ hγ
   let jη := primaryUnitIndex n hn
   let W := cover Gη hcη jη
@@ -171,18 +177,18 @@ theorem valuationSpecialization_unitMonodromy_eq_zero_of_properSpecialization_eq
   have hφ (z : (fiber xη).obj W) : E Ω (Additive.ofMul (φ z)) = τ z :=
     (E Ω).apply_symm_apply (τ z)
   let K (z : (fiber xη).obj W) :=
-    (ConstantMultiplicationFactor.genericKernelPoint (G := G) η hc hn genericBasePoint z).1
+    (ConstantMultiplicationFactor.genericKernelPoint (G := G) η hc hn genericBasePoint z).val
   have hOriginal (z : (fiber xη).obj W) : K z ≫ EB.hom =
         Spec.map (CommRingCat.ofHom (φ z).ofConv.toRingHom) := by
     let kpt := G.torsionLevelEquivAlgSchemeKerPoints hc Ω n (τ z)
-    have hk : K z = kpt.1 := by
+    have hk : K z = kpt.val := by
       apply ConstantMultiplicationFactor.genericKernelPoint_eq_of_projections
-        (G := G) η hc hn genericBasePoint z kpt.1
+        (G := G) η hc hn genericBasePoint z kpt.val
       · exact (G.torsionLevelEquivAlgSchemeKerPoints_comp_fst hc Ω n (τ z)).trans
           ((G.algPointsBaseChangeEquiv_toPoint hc Gη hcη (fun _ _ _ => rfl)
-            (fiberEquivTorsion Gη hcη jη z).1).trans
+            (fiberEquivTorsion Gη hcη jη z).val).trans
             (congrArg (· ≫ pullback.fst f η) (fiberEquivTorsion_toPoint Gη hcη jη z)))
-      · exact kpt.2.trans (Category.id_comp η).symm
+      · exact kpt.property.trans (Category.id_comp η).symm
     have hp := hPoint (φ z)
     rw [hφ z] at hp
     exact (congrArg (· ≫ EB.hom) hk).trans hp
@@ -192,7 +198,7 @@ theorem valuationSpecialization_unitMonodromy_eq_zero_of_properSpecialization_eq
     apply D.genericCoverMap_point_eq_label η hc hn genericBasePoint z p
     have he := ConstantMultiplicationFactor.point_eval_unitIso G (n : ℕ) EB hEB
       (χ : (P → R) →ₐ[R] B) D
-      (ConstantMultiplicationFactor.genericKernelPoint (G := G) η hc hn genericBasePoint z).1
+      (ConstantMultiplicationFactor.genericKernelPoint (G := G) η hc hn genericBasePoint z).val
       (φ z).ofConv (hOriginal z) p hp
     exact he.trans (congrArg (· ≫ Spec.map (CommRingCat.ofHom
       (Pi.evalAlgHom R (fun _ : P => R) p).toRingHom)) (Category.id_comp η).symm)
@@ -201,7 +207,7 @@ theorem valuationSpecialization_unitMonodromy_eq_zero_of_properSpecialization_eq
       (fiberEquivTorsion Gη hcη jη).apply_symm_apply 0
     let eη := G.algPointsBaseChangeEquiv hc Gη hcη (fun _ _ _ => rfl)
     apply Subtype.ext
-    change eη (fiberEquivTorsion Gη hcη jη z₀).1 = 0
+    change eη (fiberEquivTorsion Gη hcη jη z₀).val = 0
     exact (congrArg eη (congrArg Subtype.val h0)).trans (map_zero eη)
   have hφ0 : φ z₀ = 1 := congrArg Additive.toMul ((E Ω).injective
     ((hφ z₀).trans (hτ0.trans (map_zero (E Ω)).symm)))
@@ -221,11 +227,12 @@ theorem valuationSpecialization_unitMonodromy_eq_zero_of_properSpecialization_eq
   have hp1 : p = 1 := (D.genericConstantLabelPoint_injective η genericBasePoint)
     (hlabel1.symm.trans (hfix.trans hlabel0))
   have hred := reductionLabel_eq_valuationTorsionSpecialization V G hc n E hE (φ z₁) p hp
-  have hred0 : (E k (Additive.ofMul (HopfAlgebra.scalarExtensionPointsEquiv R k B k p))).1 = 0 := by
+  have hred0 :
+      (E k (Additive.ofMul (HopfAlgebra.scalarExtensionPointsEquiv R k B k p))).val = 0 := by
     rw [hp1, map_one]
     exact congrArg Subtype.val (map_zero (E k))
   rw [hφ z₁] at hred
-  change valuationSpecialization V G hc (τ z₁).1 = 0
+  change valuationSpecialization V G hc (τ z₁).val = 0
   exact hred.symm.trans ((congrArg (AlgPoints.map (IsScalarTower.toAlgHom R k ℓ)) hred0).trans
     (map_zero (AlgPoints.map (IsScalarTower.toAlgHom R k ℓ))))
 
@@ -249,10 +256,10 @@ def genericPrimePowerMonodromy (γ : π₁ᵉᵗ(xη)) : TateModule p (G.AlgPoin
   let j (m : ℕ) := primePowerUnitIndex p hp m
   let τ (m : ℕ) := monodromy Gη hcη (j m) γ
   let E := G.algPointsBaseChangeEquiv hc Gη hcη (fun _ _ _ => rfl)
-  refine ⟨fun m => E (τ m).1, ?_⟩
+  refine ⟨fun m => E (τ m).val, ?_⟩
   intro m
   constructor
-  · have hm : p ^ m • (τ m).1 = 0 := (τ m).2
+  · have hm : p ^ m • (τ m).val = 0 := (τ m).property
     rw [natCast_zsmul, ← map_nsmul, hm, map_zero]
   · have hj : j m * j 1 = j (m + 1) := by
       apply Subtype.ext
@@ -260,7 +267,7 @@ def genericPrimePowerMonodromy (γ : π₁ᵉᵗ(xη)) : TateModule p (G.AlgPoin
       change p ^ m * p ^ 1 = p ^ (m + 1)
       rw [pow_one, pow_succ]
     have hm := congrArg Subtype.val (monodromy_compatible Gη hcη (j m) (j 1) γ)
-    change p ^ 1 • (monodromy Gη hcη (j m * j 1) γ).1 = (τ m).1 at hm
+    change p ^ 1 • (monodromy Gη hcη (j m * j 1) γ).val = (τ m).val at hm
     rw [pow_one, hj] at hm
     rw [natCast_zsmul, ← map_nsmul]
     exact congrArg E hm
@@ -269,8 +276,8 @@ def genericPrimePowerMonodromy (γ : π₁ᵉᵗ(xη)) : TateModule p (G.AlgPoin
 the finite-level valuation comparison. -/
 theorem genericPrimePowerMonodromy_coordinate (γ : π₁ᵉᵗ(xη)) (m : ℕ) :
     TateModule.proj p (G.AlgPoints hc Ω) m (genericPrimePowerMonodromy G hc p hp γ) =
-      (genericTorsionToOriginal G hc (primePowerUnitIndex p hp m).1
-        (monodromy Gη hcη (primePowerUnitIndex p hp m) γ)).1 := rfl
+      (genericTorsionToOriginal G hc (primePowerUnitIndex p hp m).val
+        (monodromy Gη hcη (primePowerUnitIndex p hp m) γ)).val := rfl
 
 variable (V : ValuationSubring Ω) [Algebra R V] [IsScalarTower R V Ω]
   [Algebra R (IsLocalRing.ResidueField V)] [IsScalarTower R V (IsLocalRing.ResidueField V)]
@@ -280,8 +287,8 @@ specialization map, coordinate by coordinate. -/
 theorem valuationTateSpecialization_genericPrimePowerMonodromy_eq_zero
     (γ : π₁ᵉᵗ(xη))
     (hlevels : ∀ m : ℕ, valuationSpecialization V G hc
-      (genericTorsionToOriginal G hc (primePowerUnitIndex p hp m).1
-        (monodromy Gη hcη (primePowerUnitIndex p hp m) γ)).1 = 0) :
+      (genericTorsionToOriginal G hc (primePowerUnitIndex p hp m).val
+        (monodromy Gη hcη (primePowerUnitIndex p hp m) γ)).val = 0) :
     valuationTateSpecialization V G hc p (genericPrimePowerMonodromy G hc p hp γ) = 0 := by
   apply Subtype.ext
   funext m

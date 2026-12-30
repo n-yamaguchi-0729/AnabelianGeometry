@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ variable {k : Type u} {C : Type v} {E : Type w} {K : Type x} {L : Type y}
     [HasPrincipalDivisors k K] [HasPrincipalDivisors k L]
     [HasPrincipalDivisors C K] [HasPrincipalDivisors C L] [HasPrincipalDivisors E L]
 
-omit [IsScalarTower k C E] in
+omit [IsScalarTower k C E] [HasPrincipalDivisors C L] in
 /-- Source actions on the two actual pointed Hilbert fields satisfy the
 actual constant-stage Picard norm formula. The required Hilbert embedding
 and its coefficient square are both constructed from the original images. -/

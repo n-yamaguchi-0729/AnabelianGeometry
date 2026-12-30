@@ -10,6 +10,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationRadical
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationLocalAmbient
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationRadicalRatios
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationRadicalValuation
+import Mathlib.RingTheory.DedekindDomain.Dvr
 
 /-!
 # Actual Kummer ratios in finite local normalizations
@@ -48,10 +49,10 @@ theorem exists_finiteNormalization_kummerEvaluation
         finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
       let : IsDiscreteValuationRing
           (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-        localizationAtPrime_isDiscreteValuationRing
+        IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
           (finiteAbsoluteNormalizationAlgebra A K L E)
-          (finiteAbsoluteNormalizationPrime A K L Q E)
           (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+          (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
       ∃ (x : Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
         (m : ℕ) (c : (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))ˣ),
         finiteNormalizationLocalAmbient A K L Q E x = β ∧
@@ -74,10 +75,10 @@ theorem exists_finiteNormalization_kummerEvaluation
     finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
   let : IsDiscreteValuationRing
       (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-    localizationAtPrime_isDiscreteValuationRing
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L E)
-      (finiteAbsoluteNormalizationPrime A K L Q E)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   let x := algebraMap (finiteAbsoluteNormalizationAlgebra A K L E)
     (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) b
   have hxb : finiteNormalizationLocalAmbient A K L Q E x = β :=

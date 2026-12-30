@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,15 +40,15 @@ def rootNormalizationGenericTensorAlgEquiv
       let : Algebra D G := genericTensorProductLeftScalarAlgebra
       T ≃ₐ[D] G := by
   intro D T aDT hD aDF hF hRDF G aDG
-  let : Module.Finite R D := (monic_X_pow_sub_C a hn.ne').finite_adjoinRoot
+  let : Module.Finite R D :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ a _ ⟨hn.ne'⟩
   let eF : K ⊗[R] D ≃ₐ[K] F := finiteGenericFiberAlgEquiv
   let e₀ : L ⊗[R] D ≃ₐ[L] T := rootBaseChangeAlgEquiv R L n a
   let eL : T ≃ₐ[L] L ⊗[K] F := e₀.symm.trans
     ((Algebra.TensorProduct.cancelBaseChange R K L L D).symm.trans
       (Algebra.TensorProduct.congr (AlgEquiv.refl : L ≃ₐ[L] L) eF))
-  refine { eL.toRingEquiv.trans (Algebra.TensorProduct.comm K L F).toRingEquiv with
-    commutes' := ?_ }
-  intro d
+  refine AlgEquiv.ofCommutes
+    (eL.toRingEquiv.trans (Algebra.TensorProduct.comm K L F).toRingEquiv) fun d ↦ ?_
   change (Algebra.TensorProduct.comm K L F) (eL (e₀ (1 ⊗ₜ[R] d))) =
     algebraMap D F d ⊗ₜ[K] (1 : L)
   simp only [eL, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,

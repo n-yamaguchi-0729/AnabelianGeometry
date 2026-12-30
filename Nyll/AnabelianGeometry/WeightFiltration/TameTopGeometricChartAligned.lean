@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -155,6 +155,10 @@ theorem exists_topGeometricChart_of_alignedPointedModel
   let : CompactSpace ↑(Limits.pullback b f) := QuasiCompact.compactSpace_of_compactSpace aE
   let : QuasiSeparatedSpace ↑(Limits.pullback b f) := quasiSeparatedSpace_of_quasiSeparated aE
   let : IsFiniteEtale W.hom := W.prop
+  let : IsFinite W.hom := ((isFiniteEtale_iff W.hom).mp W.prop).left
+  let : IsSeparated W.hom := inferInstance
+  let : QuasiSeparated W.hom :=
+    IsSeparated.instQuasiSeparated W.hom
   let : CompactSpace ((Functor.fromPUnit (Limits.pullback b f)).obj W.right) :=
     inferInstanceAs (CompactSpace ↑(Limits.pullback b f))
   let : QuasiSeparatedSpace ((Functor.fromPUnit (Limits.pullback b f)).obj W.right) :=

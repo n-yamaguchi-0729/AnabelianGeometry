@@ -58,7 +58,7 @@ private theorem ramificationIdxIn_eq_localPrime
     [FiniteDimensional K L] [IsGalois K L]
     (q : (IsLocalRing.maximalIdeal V).primesOver (integralClosure V L)) :
     (IsLocalRing.maximalIdeal V).ramificationIdxIn (integralClosure V L) =
-      q.1.ramificationIdx V := by
+      q.val.ramificationIdx V := by
   let S := integralClosure V L
   let : Module.Finite V S := IsIntegralClosure.finite V K L S
   let : IsFractionRing S L :=
@@ -68,9 +68,9 @@ private theorem ramificationIdxIn_eq_localPrime
   let : IsGaloisGroup Gal(L/K) V S :=
     IsGaloisGroup.of_isFractionRing Gal(L/K) V S K L
   change (IsLocalRing.maximalIdeal V).ramificationIdxIn S =
-    q.1.ramificationIdx V
+    q.val.ramificationIdx V
   exact Ideal.ramificationIdxIn_eq_ramificationIdx
-    (IsLocalRing.maximalIdeal V) q.1 Gal(L/K)
+    (IsLocalRing.maximalIdeal V) q.val Gal(L/K)
 
 /-- Every local normalization prime above the branch has the common Galois
 ramification index. -/
@@ -92,7 +92,7 @@ theorem localNormalizationPrime_ramificationIdx_eq_galoisBranchIndex
         (K := K) (L := L) p
     let S := integralClosure V L
     ∀ q : (IsLocalRing.maximalIdeal V).primesOver S,
-      q.1.ramificationIdx V =
+      q.val.ramificationIdx V =
         normalizationGaloisBranchRamificationIndex
           (K := K) (L := L) p := by
   intro V sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4
@@ -254,7 +254,7 @@ noncomputable def splitStrictNormalCrossingsGaloisRamificationIndex
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} (t : Fin d → A)
     (hNC : IsSplitStrictNormalCrossingsAt f t r) (j : Fin d) : ℕ :=
-  if hj : j.1 < r then
+  if hj : j.val < r then
     normalizationPrimeElementGaloisRamificationIndex
       (K := K) (L := L) (t j) (hNC.2.2.2.1 j hj)
   else 1
@@ -272,12 +272,13 @@ theorem splitStrictNormalCrossingsGaloisRamificationIndex_pos
     0 < splitStrictNormalCrossingsGaloisRamificationIndex
       (K := K) (L := L) t hNC j := by
   classical
-  by_cases hj : j.1 < r
+  by_cases hj : j.val < r
   · simp only [splitStrictNormalCrossingsGaloisRamificationIndex, hj,
       dite_true]
     exact normalizationPrimeElementGaloisRamificationIndex_pos
       (K := K) (L := L) (t j) (hNC.2.2.2.1 j hj)
-  · simp [splitStrictNormalCrossingsGaloisRamificationIndex, hj]
+  · simp only [splitStrictNormalCrossingsGaloisRamificationIndex, hj, ↓reduceDIte,
+      Order.lt_one_iff]
 
 /-- On a labelled boundary branch, the chart exponent is the common
 Galois ramification index. -/
@@ -290,12 +291,12 @@ theorem splitStrictNormalCrossingsGaloisRamificationIndex_eq
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} (t : Fin d → A)
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r) :
+    (j : Fin d) (hj : j.val < r) :
     splitStrictNormalCrossingsGaloisRamificationIndex
         (K := K) (L := L) t hNC j =
       normalizationPrimeElementGaloisRamificationIndex
         (K := K) (L := L) (t j) (hNC.2.2.2.1 j hj) := by
-  simp [splitStrictNormalCrossingsGaloisRamificationIndex, hj]
+  simp only [splitStrictNormalCrossingsGaloisRamificationIndex, hj, ↓reduceDIte]
 
 /-- A chosen normalization prime over a labelled boundary branch has exactly
 the exponent used by the Galois strict-normal-crossings root cover. -/
@@ -309,7 +310,7 @@ theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} (t : Fin d → A)
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r)
+    (j : Fin d) (hj : j.val < r)
     (Q : Ideal (integralClosure A L)) [Q.IsPrime]
     [Q.LiesOver (Ideal.span ({t j} : Set A))] :
     Q.ramificationIdx A =

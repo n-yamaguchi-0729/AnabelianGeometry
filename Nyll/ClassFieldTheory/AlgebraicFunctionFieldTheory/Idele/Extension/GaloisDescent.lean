@@ -174,9 +174,7 @@ theorem exists_fixed_representative_of_fixed_class (a : IdeleGroup k L)
   have hex (σ : L ≃ₐ[K] L) : ∃ x : Lˣ,
       principalIdele k L x = (g σ • a) / a :=
     QuotientGroup.eq_iff_div_mem.mp (ha σ)
-  let f (σ : L ≃ₐ[K] L) : Lˣ := Classical.choose (hex σ)
-  have hf_spec (σ : L ≃ₐ[K] L) :
-      principalIdele k L (f σ) = (g σ • a) / a := Classical.choose_spec (hex σ)
+  obtain ⟨f, hf_spec⟩ := Classical.axiomOfChoice hex
   have hprincipal (σ : L ≃ₐ[K] L) (x : Lˣ) :
       principalIdele k L (σ • x) = g σ • principalIdele k L x :=
     (smul_principalIdele (g σ) x).symm

@@ -65,7 +65,7 @@ theorem finite_lSpace_zero_fullConstants :
   intro x
   have hx : (x : K) ∈ LinearMap.range (Algebra.linearMap (algebraicClosure k K) K) := by
     rw [← FunctionField.constantsAreBase_fullConstants k K]
-    exact x.2
+    exact x.property
   obtain ⟨c, hc⟩ := hx
   exact ⟨c, Subtype.ext hc⟩
 
@@ -78,7 +78,7 @@ theorem finite_ker_divisor (S : Finset (Place k K)) : Finite (divisor S).ker := 
       apply mem_lSpace_iff_ord.mpr
       right
       intro v
-      have hord := (divisor_eq_zero_iff S x.val).mp x.2
+      have hord := (divisor_eq_zero_iff S x.val).mp x.property
         (v.forgetConstants (K := k))
       change v.ord ((x.val.toMul : Kˣ) : K) = 0 at hord
       change 0 ≤ v.ord ((x.val.toMul : Kˣ) : K)

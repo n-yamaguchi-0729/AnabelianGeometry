@@ -63,7 +63,7 @@ fixed vector on actual proper H¹. All Picard and Tate comparisons are
 constructed from the curve and the specified rational point. -/
 theorem properRationalH1_eq_zero_of_coefficientFrobenius
     (v : rationalEllAdicCohomology (p : ℕ) M.C 1)
-    (hv : v = Fintype.card k ^ r • rationalEllAdicPullback θ.hom (p : ℕ) 1 v) :
+    (hv : v = Fintype.card k ^ r • rationalEllAdicCohomologyPullback (p : ℕ) θ.hom 1 v) :
     v = 0 := by
   obtain ⟨D, ⟨hD⟩, hsD, hpD, hgD⟩ := exists_representsRelSubPic_of_field k c ε
   have : Smooth D.toBase := hsD
@@ -88,7 +88,7 @@ theorem properRationalH1_eq_zero_of_coefficientFrobenius
     (RelativeGroupLaw.AlgPoints.map (L := G) (hc := hc) σ.toAlgHom)
   let E := (TateModule.congr (p : ℕ) e).symm.trans (properKummerTateAdicLinearEquiv M p hp)
   have hE (x : TateModule (p : ℕ) (G.AlgPoints hc K)) :
-      E (T x) = Fintype.card k ^ r • ellAdicPullback θ.hom (p : ℕ) 1 (E x) := by
+      E (T x) = Fintype.card k ^ r • ellAdicCohomologyPullback (p : ℕ) θ.hom 1 (E x) := by
     let y := (TateModule.congr (p : ℕ) e).symm x
     have ht : (TateModule.congr (p : ℕ) e)
         (TateModule.map (p : ℕ) (DistribSMul.toAddMonoidHom (Pic0 K F) g) y) = T x := by
@@ -99,7 +99,7 @@ theorem properRationalH1_eq_zero_of_coefficientFrobenius
       exact h.trans (congrArg T ((TateModule.congr (p : ℕ) e).apply_symm_apply x))
     change properKummerTateAdicLinearEquiv M p hp
         ((TateModule.congr (p : ℕ) e).symm (T x)) =
-      Fintype.card k ^ r • ellAdicPullback θ.hom (p : ℕ) 1
+      Fintype.card k ^ r • ellAdicCohomologyPullback (p : ℕ) θ.hom 1
         (properKummerTateAdicLinearEquiv M p hp y)
     rw [← ht, LinearEquiv.symm_apply_apply]
     have h := properKummerTateAdicEquiv_frobeniusPower k M p hp r θ' g
@@ -107,17 +107,17 @@ theorem properRationalH1_eq_zero_of_coefficientFrobenius
     rw [hθ] at h
     exact h
   have hlin : E.toLinearMap.comp T = Fintype.card k ^ r •
-      (ellAdicPullback θ.hom (p : ℕ) 1).comp E.toLinearMap := LinearMap.ext hE
+      (ellAdicCohomologyPullback (p : ℕ) θ.hom 1).comp E.toLinearMap := LinearMap.ext hE
   have hlinQ := congrArg
     (fun f : TateModule (p : ℕ) (G.AlgPoints hc K) →ₗ[ℤ_[p]]
       ellAdicCohomology M.C (p : ℕ) 1 => f.baseChange ℚ_[p]) hlin
   have hsmul := map_nsmul (LinearMap.baseChangeHom ℤ_[p] ℚ_[p]
     (TateModule (p : ℕ) (G.AlgPoints hc K)) (ellAdicCohomology M.C (p : ℕ) 1))
-      (Fintype.card k ^ r) ((ellAdicPullback θ.hom (p : ℕ) 1).comp E.toLinearMap)
+      (Fintype.card k ^ r) ((ellAdicCohomologyPullback (p : ℕ) θ.hom 1).comp E.toLinearMap)
   change (Fintype.card k ^ r •
-      (ellAdicPullback θ.hom (p : ℕ) 1).comp E.toLinearMap).baseChange ℚ_[p] =
+      (ellAdicCohomologyPullback (p : ℕ) θ.hom 1).comp E.toLinearMap).baseChange ℚ_[p] =
     Fintype.card k ^ r •
-      ((ellAdicPullback θ.hom (p : ℕ) 1).comp E.toLinearMap).baseChange ℚ_[p] at hsmul
+      ((ellAdicCohomologyPullback (p : ℕ) θ.hom 1).comp E.toLinearMap).baseChange ℚ_[p] at hsmul
   rw [hsmul, LinearMap.baseChange_comp, LinearMap.baseChange_comp] at hlinQ
   let Eℚ := E.baseChange ℤ_[p] ℚ_[p]
     (TateModule (p : ℕ) (G.AlgPoints hc K)) (ellAdicCohomology M.C (p : ℕ) 1)
@@ -126,7 +126,7 @@ theorem properRationalH1_eq_zero_of_coefficientFrobenius
     apply Eℚ.injective
     have h := LinearMap.congr_fun hlinQ x
     change Eℚ (T.baseChange ℚ_[p] x) =
-      Fintype.card k ^ r • rationalEllAdicPullback θ.hom (p : ℕ) 1 (Eℚ x) at h
+      Fintype.card k ^ r • rationalEllAdicCohomologyPullback (p : ℕ) θ.hom 1 (Eℚ x) at h
     rw [show Eℚ x = v from Eℚ.apply_symm_apply v] at h ⊢
     exact h.trans hv.symm
   have hx := rationalTate_eq_zero_of_frobenius_pow_fixed k K D.P D.toBase G hc p r hr x hfixed
@@ -136,22 +136,22 @@ theorem properRationalH1_eq_zero_of_coefficientFrobenius
 the original rational proper H¹. This has geometric Frobenius orientation. -/
 theorem properRationalH1_eq_zero_of_inverseTwist_eigenvector
     (v : rationalEllAdicCohomology (p : ℕ) M.C 1)
-    (hv : rationalEllAdicPullback θ.inv (p : ℕ) 1 v = Fintype.card k ^ r • v) :
+    (hv : rationalEllAdicCohomologyPullback (p : ℕ) θ.inv 1 v = Fintype.card k ^ r • v) :
     v = 0 := by
   apply properRationalH1_eq_zero_of_coefficientFrobenius k c ε M eC heC p hp r hr θ
     hproj hbase v
   let ξ := Spec.map (CommRingCat.ofHom
       (algebraMap M.C.functionField (SeparableClosure M.C.functionField))) ≫
     M.C.fromSpecStalk (genericPoint M.C)
-  have hi : (rationalEllAdicPullback θ.hom (p : ℕ) 1).comp
-      (rationalEllAdicPullback θ.inv (p : ℕ) 1) = LinearMap.id := by
+  have hi : (rationalEllAdicCohomologyPullback (p : ℕ) θ.hom 1).comp
+      (rationalEllAdicCohomologyPullback (p : ℕ) θ.inv 1) = LinearMap.id := by
     rw [← rationalEllAdicH1Pullback_comp ξ (p : ℕ), θ.hom_inv_id,
       rationalEllAdicH1Pullback_id ξ (p : ℕ)]
   calc
-    v = rationalEllAdicPullback θ.hom (p : ℕ) 1
-        (rationalEllAdicPullback θ.inv (p : ℕ) 1 v) :=
+    v = rationalEllAdicCohomologyPullback (p : ℕ) θ.hom 1
+        (rationalEllAdicCohomologyPullback (p : ℕ) θ.inv 1 v) :=
       (LinearMap.congr_fun hi v).symm
-    _ = Fintype.card k ^ r • rationalEllAdicPullback θ.hom (p : ℕ) 1 v := by
+    _ = Fintype.card k ^ r • rationalEllAdicCohomologyPullback (p : ℕ) θ.hom 1 v := by
       rw [hv, map_nsmul]
 
 end AnabelianGeometry.FiniteField

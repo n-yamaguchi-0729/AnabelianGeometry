@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,9 +36,12 @@ open EtaleCohomology EtaleFundamentalGroups.Cohomology
 
 namespace AlgebraicCurve.CurveModel
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 section Coordinates
 
 universe u v
+
 
 variable {K : Type u} [Field K] {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F)
@@ -61,7 +64,7 @@ theorem genericUnitH0_powerDivisorEquation (n : ℕ) (u : Fˣ) (D : Divisor K F)
       intro w
       rw [M.genericUnitsDivisorH0Map_apply,
         M.genericUnitsH0FieldEquiv.apply_symm_apply,
-        Finsupp.smul_apply, nsmul_eq_mul]
+        smul_apply, nsmul_eq_mul]
       exact hD w
     _ = M.genericUnitDivisorH0Equiv
         (n • M.genericUnitDivisorH0Equiv.symm D) := by

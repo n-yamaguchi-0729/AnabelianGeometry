@@ -64,13 +64,6 @@ variable {S : Scheme.{u}} {Ω : Type u} [Field Ω]
 def geometricStalk : CommRingCat.{u} :=
   (Scheme.pointEtaleNeighborhoods s).presheafFiber.obj (etaleSections S)
 
-/-- For a separably closed field, this is literally the existing presheaf fiber
-of the small étale site. Both constructions use the same functor of points
-and the same chosen colimit; topology is not used by `presheafFiber`. -/
-theorem geometricStalk_eq_smallEtale_presheafFiber [IsSepClosed Ω] :
-    geometricStalk s = (Scheme.pointSmallEtale s).presheafFiber.obj (etaleSections S) :=
-  rfl
-
 /-- The ring homomorphism from an actual pointed étale neighborhood to the
 geometric stalk. -/
 def geometricStalkGerm (W : S.Etale)

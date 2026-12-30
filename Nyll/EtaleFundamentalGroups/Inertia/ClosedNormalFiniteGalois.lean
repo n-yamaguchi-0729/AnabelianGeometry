@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalKernelLocalRings
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.Topology.Algebra.Group.Subgroup
@@ -77,9 +78,8 @@ theorem topologicalClosure_normalClosure_eq_iInf_finiteGalois
     intro E
     apply le_iInf
     intro hs
-    exact Subgroup.topologicalClosure_minimal (Subgroup.normalClosure s)
-      (Subgroup.normalClosure_le_normal hs)
-      (InfiniteGalois.fixingSubgroup_isClosed E.toIntermediateField)
+    exact Stacks.FundamentalGroup.normalClosure_topologicalClosure_le
+      (InfiniteGalois.fixingSubgroup_isClosed E.toIntermediateField) hs
   · let H : ClosedSubgroup Gal(L/K) :=
       ⟨(Subgroup.normalClosure s).topologicalClosure,
         Subgroup.isClosed_topologicalClosure (Subgroup.normalClosure s)⟩
@@ -95,8 +95,7 @@ theorem topologicalClosure_normalClosure_eq_iInf_finiteGalois
     intro hE σ hσ
     have hs : s ⊆ (E.toIntermediateField.fixingSubgroup : Set Gal(L/K)) := by
       intro τ hτ
-      exact hE (Subgroup.le_topologicalClosure (Subgroup.normalClosure s)
-        (Subgroup.subset_normalClosure hτ))
+      exact hE (Stacks.FundamentalGroup.subset_normalClosure_topologicalClosure s hτ)
     exact Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hσ E) hs
 
 end EtaleFundamentalGroups.Inertia

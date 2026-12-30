@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ variable {k : Type u} {C : Type v} {E : Type w} {K : Type x} {L : Type y}
     [HasPrincipalDivisors k K] [HasPrincipalDivisors k L]
     [HasPrincipalDivisors C K] [HasPrincipalDivisors C L] [HasPrincipalDivisors E L]
 
-omit [IsScalarTower k C E] in
+omit [IsScalarTower k C E] [HasPrincipalDivisors C L] in
 /-- Literal Galois restriction through a specified Hilbert-field embedding
 is the actual norm on Picard classes at the two constant stages. No
 compatibility of chosen idele representatives is assumed. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.ChosenPlace
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.CommonMarkedPoleCoefficientAlgebra
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.SplitMarkedOpenModel
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
-public import Nyll.SchemeTheory.RingTheory.FinitePresentation.SubalgebraFgRestrictScalarsLe
+public import Mathlib.RingTheory.Adjoin.Tower
 
 /-! # Common affine marked pole charts for both number-field curves -/
 
@@ -194,8 +194,15 @@ theorem exists_common_markedPoleModels
     obtain ⟨a, b, _, rfl⟩ := IsFractionRing.div_surjective R z
     exact ⟨algebraMap R T a, algebraMap R T b, by
       simp only [← IsScalarTower.algebraMap_apply R T E]⟩
-  have hUnit : IsUnit (n : T) := by simpa using hn.map (algebraMap R T)
-  obtain ⟨hTℤ, hRT⟩ := Subalgebra.fg_restrictScalars_and_le_of_fg R hR T hT
+  have hUnit : IsUnit (n : T) := by
+    simpa only [map_natCast] using hn.map (algebraMap R T)
+  have hTower : IsScalarTower ℤ R T := IsScalarTower.of_algebraMap_eq fun z => by
+    change (z : T) = algebraMap R T (z : R)
+    rw [map_intCast]
+  have hTℤ : (T.restrictScalars ℤ).FG :=
+    (T.restrictScalars ℤ).fg_top.mp
+      (@Algebra.fg_trans' ℤ R T _ _ _ _ _ _ hTower (R.fg_top.mpr hR) (T.fg_top.mpr hT))
+  have hRT : R ≤ T.restrictScalars ℤ := fun x hx ↦ T.algebraMap_mem (⟨x, hx⟩ : R)
   exact ⟨T, hT, hRT, hTℤ, hF, hFrac, hUnit,
     M', N', fun m => ⟨hM' m, markedOpenModel_nonempty_singlePoleComplement c j s M' m⟩,
     fun m => ⟨hN' m, markedOpenModel_nonempty_singlePoleComplement d i t N' m⟩⟩

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ universe u
 private theorem functionFieldMap_of_equal_morphisms
     {Z W : Scheme.{u}} [IsIntegral Z] [IsIntegral W] {f g : Z ⟶ W}
     (hf : DenseRange f) (hg : DenseRange g) (h : f = g) :
-    f.functionFieldMap hf = g.functionFieldMap hg := by
+    f.denseFieldMap hf = g.denseFieldMap hg := by
   subst g
   rfl
 
@@ -133,7 +133,7 @@ open AnabelianGeometry.WeightFiltration SchemeTheory FunctionField.RayClass
 
 open EtaleFundamentalGroups.Inertia
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
   normalizationCommAlgGaloisAction
 
@@ -152,7 +152,7 @@ local notation "m" => openSourceBoundaryModulus cE jE
 /-- The literal finite constant-cover function field inside the fixed
 original geometric field. -/
 noncomputable def constantCoverGeometricFunctionFieldMap : KE →+* L :=
-  (g).functionFieldMap
+  (g).denseFieldMap
     (originalGeometricConstantCoverLift_surjective k κ E (j ≫ c)).surj.denseRange
 
 omit [Finite k] [IsAlgClosure k κ] [FiniteDimensional k E] [IsAlgClosure E κ] [IsSepClosure E κ]
@@ -236,8 +236,8 @@ omit [Finite k] [IsAlgClosure k κ] [IsSepClosure k κ] [FiniteDimensional k E]
 function-field map. -/
 theorem TameGenericMarking.constantCoverGeometricFunctionFieldMap_original :
     (constantCoverGeometricFunctionFieldMap k κ E c j).comp
-        (Scheme.Hom.functionFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)) =
-      (p).functionFieldMap (TameGenericMarking.projection_denseRange k κ (j ≫ c) M) := by
+        (Scheme.Hom.denseFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)) =
+      (p).denseFieldMap (TameGenericMarking.projection_denseRange k κ (j ≫ c) M) := by
   have h := functionFieldMap_comp_of_dense rE
     (finiteEtale_hom_denseRange_of_isConnected WE) (g)
     (originalGeometricConstantCoverLift_surjective k κ E (j ≫ c)).surj.denseRange
@@ -271,16 +271,17 @@ and the literal finite constants inside the fixed geometric field. -/
 theorem TameGenericMarking.constantCoverGeometricFunctionFieldMap_range :
     (constantCoverGeometricFunctionFieldMap k κ E c j).fieldRange =
       Subfield.closure
-        (Set.range ((p).functionFieldMap
+        (Set.range ((p).denseFieldMap
           (TameGenericMarking.projection_denseRange k κ (j ≫ c) M)) ∪
         Set.range ((baseToFunctionField (q)).comp (algebraMap E κ))) := by
+  have : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
   let : Algebra E KE := (baseToFunctionField (jE ≫ cE)).toAlgebra
   have hsq : IsPullback rE (jE ≫ cE) (j ≫ c) (Spec.algebraMap k E) := by
     have hs := constantBaseChangeOpen_structure k E c j
     exact Eq.mpr (congrArg (fun t : ZE ⟶ Spec (.of E) =>
       IsPullback rE t (j ≫ c) (Spec.algebraMap k E)) hs)
       (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j ≫ c)).flip
-  let φ := Scheme.Hom.functionFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)
+  let φ := Scheme.Hom.denseFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)
   let β := constantCoverGeometricFunctionFieldMap k κ E c j
   have hgen : IntermediateField.adjoin E (Set.range φ) = ⊤ :=
     constantPullback_adjoin_functionFieldMap E (j ≫ c) rE (jE ≫ cE) hsq
@@ -288,6 +289,7 @@ theorem TameGenericMarking.constantCoverGeometricFunctionFieldMap_range :
   have h := fieldRange_eq_adjoin_constants φ hgen β
   have hsub := congrArg (@IntermediateField.toSubfield X.functionField L _ _
     (β.comp φ).toAlgebra) h
+  rw [IntermediateField.adjoin_toSubfield] at hsub
   change β.fieldRange = Subfield.closure
     (Set.range (β.comp φ) ∪ Set.range (β.comp (baseToFunctionField (jE ≫ cE)))) at hsub
   rw [TameGenericMarking.constantCoverGeometricFunctionFieldMap_original k κ E c j M,
@@ -315,8 +317,9 @@ theorem TameGenericMarking.exists_constantCoverGeometricFunctionFieldMap_preimag
       have _ : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k F))) :=
         constantField_specMap_isFiniteEtale k F
       z ∈ (constantCoverGeometricFunctionFieldMap k κ F c j).fieldRange := by
+  have : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
   let hp := TameGenericMarking.projection_denseRange k κ (j ≫ c) M
-  let φ := (p).functionFieldMap hp
+  let φ := (p).denseFieldMap hp
   let : Algebra X.functionField L := φ.toAlgebra
   have hsq : IsPullback (p) (q) (j ≫ c) (Spec.algebraMap k κ) := by
     rw [originalGeometricOpen_structure]
@@ -338,10 +341,8 @@ theorem TameGenericMarking.exists_constantCoverGeometricFunctionFieldMap_preimag
   intro finiteF
   refine ⟨hEF, ?_⟩
   intro etaleF
-  let : IsAlgClosure F κ := ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := k) F⟩
-  let : IsSepClosure F κ :=
-    ⟨IsSepClosure.sep_closed k, Algebra.isSeparable_tower_top_of_isSeparable k F κ⟩
   rw [TameGenericMarking.constantCoverGeometricFunctionFieldMap_range k κ F c j M]
+  rw [← IntermediateField.mem_toSubfield, IntermediateField.adjoin_toSubfield] at hx
   exact hx
 
 omit [Finite k] [IsSepClosure k κ] [IsSepClosed κ] [FiniteDimensional k E]
@@ -360,7 +361,7 @@ theorem constantCoverGeometricFunctionFieldMap_inclusion
       let : ConnectedSpace W.left := nestedConstantCover_connected k κ (j ≫ c) F
       exact isConnected_of_connectedSpace_left W
     (constantCoverGeometricFunctionFieldMap k κ F c j).comp
-        (r.functionFieldMap (finiteEtale_hom_denseRange_of_isConnected (FiniteEtale.mk r))) =
+        (r.denseFieldMap (finiteEtale_hom_denseRange_of_isConnected (FiniteEtale.mk r))) =
       constantCoverGeometricFunctionFieldMap k κ E c j := by
   intro r connected
   have h := functionFieldMap_comp_of_dense r

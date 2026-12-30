@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Purity.Local.RegularLocalParameters
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCompleteRegularLocalPurity
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
 
 /-!
@@ -32,7 +32,7 @@ theorem hasPuncturedPurity_of_complete_isRegularLocalRing
     [IsAdicComplete (maximalIdeal R) R]
     (hdim : 2 ≤ ringKrullDim R) :
     AlgebraicGeometry.FiniteEtale.HasPuncturedPurity R := by
-  let : IsIntegrallyClosed R := SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing R
+  let : IsIntegrallyClosed R := _root_.isIntegrallyClosed_of_isRegularLocalRing R
   obtain ⟨ps, hreg, hgen, hlen⟩ := exists_regularSystem_of_ringKrullDim_eq
     (maximalIdeal R).spanFinrank R
     (IsRegularLocalRing.spanFinrank_maximalIdeal (R := R)).symm

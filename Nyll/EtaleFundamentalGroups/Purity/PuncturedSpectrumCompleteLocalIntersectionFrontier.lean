@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCompleteLocalDomainAlgebra
 public import Mathlib.RingTheory.Ideal.UFD
+import StacksFrontier.RingTheory.KrullDimension.SystemOfParameters
 
 /-!
 # The complete-local intersection frontier
@@ -33,13 +34,6 @@ namespace AlgebraicGeometry.FiniteEtale
 
 universe u
 
-/-- Taking the radical of an ideal does not change its height. -/
-theorem ideal_height_radical_eq
-    {R : Type u} [CommRing R] (I : Ideal R) :
-    I.radical.height = I.height := by
-  rw [I.radical.height_eq_inf_minimalPrimes,
-    I.height_eq_inf_minimalPrimes, I.radical_minimalPrimes]
-
 /-- An ideal with maximal radical has height equal to the dimension of a
 local ring. -/
 theorem ideal_height_eq_ringKrullDim_of_radical_eq_maximalIdeal
@@ -48,7 +42,7 @@ theorem ideal_height_eq_ringKrullDim_of_radical_eq_maximalIdeal
     ((I.height : ℕ∞) : WithBot ℕ∞) = ringKrullDim R := by
   calc
     ((I.height : ℕ∞) : WithBot ℕ∞) = I.radical.height := by
-      rw [ideal_height_radical_eq]
+      rw [Stacks.KrullDimension.SystemOfParameters.radical_height]
     _ = (maximalIdeal R).height :=
       congrArg (fun J : Ideal R => ((J.height : ℕ∞) : WithBot ℕ∞)) hI
     _ = ringKrullDim R := IsLocalRing.maximalIdeal_height_eq_ringKrullDim

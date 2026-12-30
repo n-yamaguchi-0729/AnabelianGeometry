@@ -1,12 +1,18 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Etale.AlgebraEtaleReducedReduced
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.Smooth.Flat
+public import Mathlib.RingTheory.Unramified.Field
+public import StacksFrontier.RingTheory.Flat.ReducedFibres
+public import StacksFrontier.RingTheory.Smooth.Reduced
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
@@ -32,7 +38,7 @@ theorem map_radical_of_etale_noetherian
   let : IsReduced S := (Ideal.isRadical_iff_quotient_reduced _).mp (Ideal.radical_isRadical J)
   let : Algebra.Etale S T :=
     Algebra.Etale.of_equiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor W J.radical).symm
-  let : IsReduced T := Algebra.Etale.isReduced_of_isReduced_of_isNoetherianRing S T
+  let : IsReduced T := Algebra.isReduced_of_smooth S T
   have hK : K.IsRadical := (Ideal.isRadical_iff_quotient_reduced K).mpr inferInstance
   exact le_antisymm (Ideal.map_radical_le _)
     (hK.radical_le_iff.mpr (Ideal.map_mono Ideal.le_radical))

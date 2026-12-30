@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +52,7 @@ theorem eq_one_of_periodic_mod_cuspLine
       rw [pow_succ f n, pow_succ g n, MulAut.mul_apply, MulAut.mul_apply, ih, hπ]
   have hfpow (k : ℕ) (z : S → R) : (f ^ k) (b z) = b (z ^ (q ^ k)) := by
     induction k generalizing z with
-    | zero => simp
+    | zero => simp only [pow_zero, MulAut.one_apply, pow_one]
     | succ n ih =>
       rw [pow_succ f n, MulAut.mul_apply, hf, ih, ← pow_mul, pow_succ' q n]
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective J x
@@ -80,7 +80,10 @@ theorem eq_one_of_periodic_mod_cuspLine
   have hz (i : S) (hi : i ≠ s) : z i = z t₀ := by
     have hd := (hdiag _).mp hδ i t₀
     change z i ^ (q ^ m) / z i / uₛ i = z t₀ ^ (q ^ m) / z t₀ / uₛ t₀ at hd
-    rw [show uₛ i = 1 by simp [uₛ, hi], show uₛ t₀ = 1 by simp [uₛ, ht₀],
+    rw [show uₛ i = 1 by simp only [MonoidHom.mulSingle_apply, ne_eq, hi, not_false_eq_true,
+        Pi.mulSingle_eq_of_ne, uₛ],
+        show uₛ t₀ = 1 by simp only [MonoidHom.mulSingle_apply, ne_eq, ht₀, not_false_eq_true,
+            Pi.mulSingle_eq_of_ne, uₛ],
       div_one, div_one, hpow, hpow] at hd
     have he : (z i / z t₀) ^ N = 1 := by rw [div_pow, hd, div_self']
     exact div_eq_one.mp (hfree _ N hN he)
@@ -88,7 +91,7 @@ theorem eq_one_of_periodic_mod_cuspLine
     funext i
     by_cases hi : i = s
     · subst i
-      simp
+      simp only [MonoidHom.mulSingle_apply, Pi.mul_apply, Pi.mulSingle_eq_same, mul_inv_cancel_left]
     · simpa [hi] using hz i hi
   have hconst : b (fun _ => z t₀) = 1 := (hdiag _).mpr (fun _ _ => rfl)
   change r (b z) = 1
@@ -122,7 +125,7 @@ theorem eq_one_of_periodic_mod_cuspLine_of_perm
   have hfpow (k : ℕ) (z : S → R) :
       (f ^ k) (b z) = b (fun i => z ((τ⁻¹ ^ k) i) ^ (q ^ k)) := by
     induction k generalizing z with
-    | zero => simp
+    | zero => simp only [pow_zero, MulAut.one_apply, Equiv.Perm.coe_one, id_eq, pow_one]
     | succ k ih =>
       rw [pow_succ, MulAut.mul_apply, hf, ih]
       apply congrArg b

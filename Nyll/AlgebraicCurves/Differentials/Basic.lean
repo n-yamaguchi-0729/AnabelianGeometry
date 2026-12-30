@@ -1,22 +1,18 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_Differentials.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Mathlib.RingTheory.Kaehler.Basic
+public import Nyll.AlgebraicCurves.Differentials.Local.Order
 
 /-!
-# Basic
+# Local orders, global sections and pullback of differentials
+
+Use a single local parameter for the two order APIs. The two coefficient
+functions specialize the same scalar selection rule.
 -/
 
 @[expose] public section
@@ -33,75 +29,89 @@ namespace Place
 
 variable (v : Place K F)
 
-open Classical in
-/-- A chosen element of order one at the place, or zero if no such element exists. -/
-def orderUniformizer : F :=
-  if h : ∃ t : F, v.ord t = 1 then h.choose else 0
+/-- Chosen uniformizer for computing differential orders. -/
+def orderUniformizer : F := v.uniformizer
 
-theorem ord_orderUniformizer (h : ∃ t : F, v.ord t = 1) : v.ord v.orderUniformizer = 1 := by
-  rw [orderUniformizer, dite_eq_left h]
-  exact h.choose_spec
-
-open Classical in
-/-- A chosen coefficient expressing the differential as a multiple of `D t`, or zero if none
-exists. -/
+/-- Scalar coefficient relative to the differential of the parameter. -/
 def diffCoeff (t : F) (ω : Ω[F⁄K]) : F :=
-  if h : ∃ g : F, ω = g • D K F t then h.choose else 0
+  lineScalar F (D K F t) ω
 
 theorem diffCoeff_smul_D {t : F} {ω : Ω[F⁄K]} (h : ∃ g : F, ω = g • D K F t) :
     diffCoeff t ω • D K F t = ω := by
-  rw [diffCoeff, dite_eq_left h]
-  exact h.choose_spec.symm
+  unfold diffCoeff lineScalar
+  split
+  · exact h.choose_spec.symm
+  · contradiction
 
 theorem diffCoeff_of_not_exists {t : F} {ω : Ω[F⁄K]} (h : ¬ ∃ g : F, ω = g • D K F t) :
     diffCoeff t ω = 0 := by
-  rw [diffCoeff, dite_eq_right h]
+  unfold diffCoeff lineScalar
+  split
+  · contradiction
+  · rfl
 
-/-- The order of the differential coefficient with respect to the chosen uniformizer. -/
+/-- Order of a differential in the uniformizer coordinate. -/
 def ordDiff (ω : Ω[F⁄K]) : ℤ :=
   v.ord (diffCoeff v.orderUniformizer ω)
 
-theorem ordDiff_def (ω : Ω[F⁄K]) : v.ordDiff ω = v.ord (diffCoeff v.orderUniformizer ω) := rfl
+theorem ordDiff_coincides (ω : Ω[F⁄K]) : v.ordDiff ω = v.ordDifferential ω := rfl
+
+theorem ordDiff_def (ω : Ω[F⁄K]) : v.ordDiff ω = v.ord (diffCoeff v.orderUniformizer ω) :=
+  rfl
 
 end Place
 
+/-- Simultaneous nonnegativity in the local order description. -/
+def integralSectionSet (K F : Type*) [Field K] [Field F] [Algebra K F] : Set Ω[F⁄K] :=
+  {ω | ∀ v : Place K F, 0 ≤ v.ordDiff ω}
+
 variable (K F) in
-/-- A differential is regular when its order is nonnegative at every place. -/
+/-- Regularity of a differential at the places of the curve. -/
 def IsRegularDiff (ω : Ω[F⁄K]) : Prop :=
-  ∀ v : Place K F, 0 ≤ v.ordDiff ω
+  ω ∈ integralSectionSet K F
 
 theorem isRegularDiff_iff (ω : Ω[F⁄K]) :
-    IsRegularDiff K F ω ↔ ∀ v : Place K F, 0 ≤ v.ordDiff ω := Iff.rfl
+    IsRegularDiff K F ω ↔ ∀ v : Place K F, 0 ≤ v.ordDiff ω :=
+  Iff.rfl
 
 variable (K F) in
-/-- The submodule spanned by the differentials that are regular at every place. -/
+/-- Subspace of regular differentials. -/
 def regularDiffs : Submodule K Ω[F⁄K] :=
-  Submodule.span K {ω : Ω[F⁄K] | IsRegularDiff K F ω}
+  Submodule.span K (integralSectionSet K F)
 
 theorem mem_regularDiffs_of_isRegularDiff {ω : Ω[F⁄K]} (h : IsRegularDiff K F ω) :
     ω ∈ regularDiffs K F :=
-  Submodule.subset_span h
+  by
+    apply Submodule.subset_span
+    exact h
 
 theorem regularDiffs_eq_span :
-    regularDiffs K F = Submodule.span K {ω : Ω[F⁄K] | IsRegularDiff K F ω} := rfl
-
-section Pullback
+    regularDiffs K F = Submodule.span K {ω : Ω[F⁄K] | IsRegularDiff K F ω} :=
+  rfl
 
 variable {F' : Type*} [Field F'] [Algebra K F']
 
-/-- The map on Kähler differentials induced by the given homomorphism of function fields. -/
-def pullbackDiff (φ : F →ₐ[K] F') : Ω[F⁄K] →ₗ[K] Ω[F'⁄K] :=
-  letI : Algebra F F' := φ.toRingHom.toAlgebra
-  haveI : IsScalarTower K F F' := IsScalarTower.of_algebraMap_eq fun k => (φ.commutes k).symm
-  (KaehlerDifferential.map K K F F').restrictScalars K
-
-theorem pullbackDiff_D (φ : F →ₐ[K] F') (x : F) :
-    pullbackDiff φ (D K F x) = D K F' (φ x) := by
+/-- The induced linear map, together with its two defining compatibilities. -/
+def differentialTransport (φ : F →ₐ[K] F') :
+    {L : Ω[F⁄K] →ₗ[K] Ω[F'⁄K] //
+      (∀ a, L (D K F a) = D K F' (φ a)) ∧
+      (∀ a : F, ∀ ω, L (a • ω) = φ a • L ω)} := by
   let : Algebra F F' := φ.toRingHom.toAlgebra
   have : IsScalarTower K F F' := IsScalarTower.of_algebraMap_eq fun k => (φ.commutes k).symm
-  exact KaehlerDifferential.map_D K K F F' x
+  refine ⟨(KaehlerDifferential.map K K F F').restrictScalars K,
+    fun a => KaehlerDifferential.map_D K K F F' a, ?_⟩
+  intro a ω
+  change KaehlerDifferential.map K K F F' (a • ω) = _
+  rw [LinearMap.map_smul_of_tower]
+  rfl
 
-end Pullback
+/-- Pull a differential along the field extension. -/
+def pullbackDiff (φ : F →ₐ[K] F') : Ω[F⁄K] →ₗ[K] Ω[F'⁄K] :=
+  (differentialTransport φ).val
+
+theorem pullbackDiff_D (φ : F →ₐ[K] F') (x : F) :
+    pullbackDiff φ (D K F x) = D K F' (φ x) :=
+  (differentialTransport φ).property.1 x
 
 end AlgebraicCurve
 

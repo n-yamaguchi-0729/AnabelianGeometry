@@ -28,15 +28,6 @@ open SchemeTheory
 
 universe u v w
 
-/-- A finite field extension supplies the Dedekind structure on its actual normalization. -/
-theorem nativeFieldNormalization_isDedekindDomain
-    (A : Type u) (K : Type v) (F : Type w)
-    [CommRing A] [IsDedekindDomain A] [Field K] [Field F]
-    [Algebra A K] [IsFractionRing A K] [Algebra K F] [Algebra A F]
-    [IsScalarTower A K F] [FiniteDimensional K F] [Algebra.IsSeparable K F] :
-    IsDedekindDomain (normalizationCommAlgCat A F).carrier :=
-  integralClosure.isDedekindDomain A K F
-
 /-- The actual fraction-field tower supplies torsion freeness of its normalization. -/
 theorem nativeFieldNormalization_isTorsionFree
     (A : Type u) (K : Type v) (F : Type w)

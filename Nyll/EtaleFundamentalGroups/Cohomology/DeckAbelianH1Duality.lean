@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ theorem abelianizationFiniteTorsionH1DualEquiv_pointedPullback
     change c ≪≫ (c.symm ≪≫ t) = t
     rw [← Iso.trans_assoc, Iso.self_symm_id, Iso.refl_trans]
   have hg : autHomOfCompIso (FiniteEtale.pullback f) t =
-      (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut τ)).comp
+      (ContinuousMonoidHom.ofClass (continuousConjAut τ)).comp
         (FiniteEtale.fundamentalGroupHom f ξ) := by
     apply ContinuousMonoidHom.ext
     intro a
@@ -67,7 +67,7 @@ theorem abelianizationFiniteTorsionH1DualEquiv_pointedPullback
   rw [hg, ProCGroups.Abelian.TopologicalAbelianization.map_comp]
   change abelianizationFiniteTorsionH1DualEquiv η
     (ProCGroups.Abelian.TopologicalAbelianization.map
-      (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut τ))
+      (ContinuousMonoidHom.ofClass (continuousConjAut τ))
       (ProCGroups.Abelian.TopologicalAbelianization.map
         (FiniteEtale.fundamentalGroupHom f ξ) g)) = _
   rw [abelianizationFiniteTorsionH1DualEquiv_basePoint (ξ ≫ f) η τ]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,7 +22,7 @@ open AnabelianGeometry.ArithmeticIsomorphisms
 namespace AnabelianGeometry.WeightFiltration
 
 /-- The chosen generic and closed models come with the geometric properties
-and the relative Picard witness used to specialize their pointed groups. -/
+and the relative Picard witness at each chosen section. -/
 theorem exists_originalCompletedMarkedCurveGeometry_with_Picard
     {A F E K L k : Type} [CommRing A] [IsLocalRing A]
     [Field F] [Field E] [Field K] [Field L] [Field k]
@@ -48,7 +48,7 @@ theorem exists_originalCompletedMarkedCurveGeometry_with_Picard
     [IsFiniteEtale (I.subschemeι ≫ c)] {T : Type}
     (m : T → (Spec (.of A) ⟶ C)) (hm : ∀ a, m a ≫ c = 𝟙 _)
     (hI : (I.support : Set C) = ⋃ a, Set.range (m a))
-    (hInj : ∀ z : Spec (.of A), Function.Injective (fun a => m a z)) (j₀ : T) :
+    (hInj : ∀ z : Spec (.of A), Function.Injective (fun a => m a z)) :
     let b := Spec.map (CommRingCat.ofHom b₀)
     let s := Spec.map (CommRingCat.ofHom (e.toRingHom.comp (residue A)))
     let β := Spec.algebraMap k (ResidueField R)
@@ -106,7 +106,7 @@ theorem exists_originalCompletedMarkedCurveGeometry_with_Picard
         (coefficientBaseChangeIso E L (iE ≫ cE) ρ).hom ≫ P =
           P ≫ (coefficientBaseChangeIso F K g γ).hom) ∧
       type_of% (completedMarkedModelGeometry_with_Picard (L := L)
-        R b₀ e c I m hm hI hInj j₀ Jₛ) := by
+        R b₀ e c I m hm hI hInj Jₛ) := by
   intro b s β r D d Q q bRE bEL bRL cE iE Wη aη wη cₛ iₛ Vₛ Wₛ jₛ Xη hRL
   obtain ⟨Ftot, F₀, Fη, Fₛ, Jη, Jₛ, Eₛ, a, P, hQ, ha, hEₛ, hClose, hJₛCoeff,
     hJₛOrig, hJη, hJηCoeff, hOpen, hF₀, hFix, hFηa, hFηw, hFₛ, hFJₛ,
@@ -114,7 +114,7 @@ theorem exists_originalCompletedMarkedCurveGeometry_with_Picard
     exists_originalCompletedMarkedCurveGeometry b₀ e he t τ α ht hτ hα σₛ hσₛ σ hσ hη
       c I g u hu
   have modelGeometry :=
-    completedMarkedModelGeometry_with_Picard (L := L) R b₀ e c I m hm hI hInj j₀ Jₛ
+    completedMarkedModelGeometry_with_Picard (L := L) R b₀ e c I m hm hI hInj Jₛ
   exact ⟨Ftot, F₀, Fη, Fₛ, Jη, Jₛ, Eₛ, a, P, hQ, ha, hEₛ, hClose, hJₛCoeff,
     hJₛOrig, hJη, hJηCoeff, hOpen, hF₀, hFix, hFηa, hFηw, hFₛ, hFJₛ,
     hP, hPOrig, hPFrob, hPInertia, modelGeometry⟩

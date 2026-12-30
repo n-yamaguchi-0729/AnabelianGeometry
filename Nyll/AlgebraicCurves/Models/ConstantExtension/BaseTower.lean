@@ -30,8 +30,7 @@ open AlgebraicGeometry.SmoothProperCurve
 open AlgebraicCurves.Models.Proofs
 open CurveModel_exists_semilinearAut_baseAut_eq_and_pointEquivPlace_eq_smul
 open AlgebraicCurve.CurveModel.GalPtSol
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-open AlgebraicCurve.CurveModel.ModelIndepSol
+open AlgebraicCurve.CurveModel
 
 namespace AlgebraicCurve.CurveModel
 

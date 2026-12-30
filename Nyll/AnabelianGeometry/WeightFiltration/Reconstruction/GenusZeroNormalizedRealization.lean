@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,12 +30,6 @@ namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
   markedCuspSourceSMulRatFunc proCResidualCore_isClosed residualQuotient_totallyDisconnectedSpace
-
-local instance compactNormalizedRealizationKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 variable (k : Type) [Field k] [CharZero k] [Field.FG k]
 
@@ -103,9 +97,9 @@ theorem GenusZeroHyperbolicCurve.realizes_of_original_boundary_comparison
     let hj := j.denseRange_of_isOpenImmersion
     let hl := l.denseRange_of_isOpenImmersion
     let hf : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom := rfl
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom := rfl
     let hg : algebraMap (RatFunc κ) V.functionField =
-      (l.functionFieldMap hl).comp M.ffEquiv.toRingHom := rfl
+      (l.denseFieldMap hl).comp M.ffEquiv.toRingHom := rfl
     let : IsScalarTower κ (RatFunc κ) Ω :=
       modelFieldChart_coefficient_scalarTower M j hj hf _ P.chartBase P.geometricCoefficient
     let : IsScalarTower κ (RatFunc κ) Λ :=

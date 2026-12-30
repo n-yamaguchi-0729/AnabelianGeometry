@@ -6,8 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Descent.FaithfullyFlatProperties
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothSeparatedQuasiCompactGeometricallyConnected
+public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+public import Nyll.SchemeTheory.Morphisms.GeometricallyConnectedDescent
+import StacksFrontier.AlgebraicGeometry.Descent.FpqcLocalAtTarget
+import StacksFrontier.AlgebraicGeometry.Descent.ProperFpqcLocalAtTarget
 
 /-!
 # Finite-type geometry under faithfully flat scalar extension
@@ -22,10 +24,6 @@ for positive-modulus generalized Jacobians.
 universe u
 
 open CategoryTheory CategoryTheory.Limits
-open AlgebraicCurves.Geometry.Curves.Proofs
-open
-  smooth_isSeparated_quasiCompact_geometricallyConnected_of_finiteEtale_baseChange.AlgebraicGeometry
-open FiniteEtaleBaseChangeDescent'
 
 namespace AlgebraicGeometry
 
@@ -41,46 +39,34 @@ theorem smooth_isSeparated_quasiCompact_geometricallyConnected_of_faithfullyFlat
     (e : pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) ≅ X')
     (he : e.hom ≫ x' = pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
     Smooth f ∧ IsSeparated f ∧ QuasiCompact f ∧ GeometricallyConnected f := by
-  have hff : (CommRingCat.ofHom (algebraMap R R')).hom.FaithfullyFlat :=
+  let σ : Spec (CommRingCat.of R') ⟶ Spec (CommRingCat.of R) :=
+    Spec.map (CommRingCat.ofHom (algebraMap R R'))
+  have hfaithfullyFlat : (algebraMap R R').FaithfullyFlat :=
     RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
-  obtain ⟨hfl, hsu⟩ := (flat_and_surjective_SpecMap_iff _).mpr hff
-  have hσ : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u})
-      (Spec.map (CommRingCat.ofHom (algebraMap R R'))) := ⟨⟨hsu, hfl⟩, inferInstance⟩
-  have hres (P : MorphismProperty Scheme.{u}) (hbc : P.IsStableUnderBaseChange) :
-      P.RespectsIso := by
-    apply MorphismProperty.RespectsIso.of_respects_arrow_iso
-    intro g h j
-    exact hbc.of_isPullback (IsPullback.of_horiz_isIso (CommSq.mk j.inv.w))
-  have : MorphismProperty.RespectsIso (@Smooth : MorphismProperty Scheme.{u}) :=
-    hres @Smooth smooth_isStableUnderBaseChange
-  have : MorphismProperty.RespectsIso (@GeometricallyConnected : MorphismProperty Scheme.{u}) :=
-    hres @GeometricallyConnected (GeometricallyConnected.eq_geometrically ▸ inferInstance)
-  have : MorphismProperty.RespectsIso (@QuasiCompact : MorphismProperty Scheme.{u}) :=
-    hres @QuasiCompact quasiCompact_isStableUnderBaseChange
-  have hsm' : Smooth (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R R')))) := by
-    rw [← he]
-    exact (MorphismProperty.cancel_left_of_respectsIso @Smooth e.hom x').mpr hsm
-  have hsep' : IsSeparated (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R R')))) := by
-    rw [← he]
-    exact (MorphismProperty.cancel_left_of_respectsIso @IsSeparated e.hom x').mpr hsep
-  have hqc' : QuasiCompact (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R R')))) := by
-    rw [← he]
-    exact (MorphismProperty.cancel_left_of_respectsIso @QuasiCompact e.hom x').mpr hqc
-  have hgc' : GeometricallyConnected
-      (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R R')))) := by
-    rw [← he]
-    exact (MorphismProperty.cancel_left_of_respectsIso @GeometricallyConnected e.hom x').mpr hgc
-  have : Surjective (Spec.map (CommRingCat.ofHom (algebraMap R R'))) := hsu
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have := Smooth.descendsAlong_surjective_inf_flat_inf_quasiCompact.{u}
-    exact MorphismProperty.of_pullback_snd_of_descendsAlong (P := @Smooth)
-      (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hσ hsm'
-  · have := FiniteEtaleBaseChangeDescent'.isSeparated_descendsAlong.{u}
-    exact MorphismProperty.of_pullback_snd_of_descendsAlong (P := @IsSeparated)
-      (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hσ hsep'
-  · exact FiniteEtaleBaseChangeDescent'.quasiCompact_of_pullback_snd f
-      (Spec.map (CommRingCat.ofHom (algebraMap R R')))
-  · exact FiniteEtaleBaseChangeDescent'.geometricallyConnected_of_pullback_snd f
-      (Spec.map (CommRingCat.ofHom (algebraMap R R')))
+  obtain ⟨hflat, hsurj⟩ :=
+    (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap R R'))).mpr hfaithfullyFlat
+  have hcover : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u}) σ :=
+    ⟨⟨hsurj, hflat⟩, inferInstanceAs
+      (QuasiCompact (Spec.map (CommRingCat.ofHom (algebraMap R R'))))⟩
+  have onPullback (P : MorphismProperty Scheme.{u}) [P.RespectsIso] (hx : P x') :
+      P (pullback.snd f σ) := by
+    rw [show pullback.snd f σ = e.hom ≫ x' from he.symm]
+    exact (MorphismProperty.cancel_left_of_respectsIso P e.hom x').mpr hx
+  have descend (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+      [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] (hx : P x') : P f :=
+    MorphismProperty.of_pullback_snd_of_descendsAlong (P := P)
+      (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hcover (onPullback P hx)
+  have : MorphismProperty.DescendsAlong (@IsSeparated : MorphismProperty Scheme.{u})
+      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
+    isSeparated_descendsAlong_surjective_inf_flat_inf_quasiCompact
+  have : MorphismProperty.RespectsIso (@Smooth.{u}) :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  have : MorphismProperty.RespectsIso (@QuasiCompact.{u}) :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  have : MorphismProperty.RespectsIso (@GeometricallyConnected.{u}) :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  exact ⟨descend @Smooth hsm, descend @IsSeparated hsep, descend @QuasiCompact hqc,
+    MorphismProperty.of_pullback_snd_of_descendsAlong (P := @GeometricallyConnected)
+      (Q := @Surjective) hsurj (onPullback @GeometricallyConnected hgc)⟩
 
 end AlgebraicGeometry

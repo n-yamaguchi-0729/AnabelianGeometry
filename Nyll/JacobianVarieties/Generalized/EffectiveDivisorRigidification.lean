@@ -39,16 +39,16 @@ variable {K : Type u} [Field K]
   (M : CurveModel K F) (I : M.C.IdealSheafData) (hI : I.IsInvertible)
 
 private theorem pointPower_isInvertible (E : Modulus K F) (w : Place K F) :
-    (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2 ^
+    (Modulus.closedPointIdeal (M.placeEquiv.symm w).val (M.placeEquiv.symm w).property ^
       E w).IsInvertible :=
   (Modulus.closedPointIdeal_isInvertible M.toBase
-    (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).pow (E w)
+    (M.placeEquiv.symm w).val (M.placeEquiv.symm w).property).pow (E w)
 
 private theorem pointPower_avoids (E : Modulus K F)
     (hE : ∀ w, E w ≠ 0 → M.cartierModulus I hI w = 0) (w : Place K F) :
     ∀ z : I.subscheme, I.subschemeι.base z ∉
-      (Modulus.closedPointIdeal (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2 ^ E w).support := by
+      (Modulus.closedPointIdeal (M.placeEquiv.symm w).val
+        (M.placeEquiv.symm w).property ^ E w).support := by
   by_cases hw : E w = 0
   · intro z
     rw [hw, pow_zero, Scheme.IdealSheafData.one_eq_top,
@@ -75,8 +75,8 @@ theorem rigidifiedDivisorHom_effective (E : Modulus K F)
     Finsupp.sum_mapRange_index (fun _ => zero_zsmul _)]
   change (∑ w ∈ E.support, (E w : ℤ) • Additive.ofMul (M.rigidifiedPointClass I hI w)) =
     Additive.ofMul (classOf (ofInvertibleIdeal I.subschemeι
-      (∏ w ∈ E.support, Modulus.closedPointIdeal (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2 ^ E w)
+      (∏ w ∈ E.support, Modulus.closedPointIdeal (M.placeEquiv.symm w).val
+        (M.placeEquiv.symm w).property ^ E w)
       (isInvertible_finset_prod E.support _ (pointPower_isInvertible M E))
       (avoids_finset_prod I.subschemeι E.support _ (pointPower_avoids M I hI E hE))))
   rw [classOf_ofInvertibleIdeal_finset_prod I.subschemeι E.support _
@@ -85,9 +85,9 @@ theorem rigidifiedDivisorHom_effective (E : Modulus K F)
   intro w hw
   have hwa := hE w (Finsupp.mem_support_iff.mp hw)
   have hpow := classOf_ofInvertibleIdeal_pow I.subschemeι
-    (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2)
+    (Modulus.closedPointIdeal (M.placeEquiv.symm w).val (M.placeEquiv.symm w).property)
     (Modulus.closedPointIdeal_isInvertible M.toBase
-      (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2)
+      (M.placeEquiv.symm w).val (M.placeEquiv.symm w).property)
     (M.closedPointIdeal_avoids_modulus I hI w hwa) (E w)
   rw [hpow, ofMul_pow, natCast_zsmul]
   congr 1
@@ -104,7 +104,7 @@ theorem rigidifiedDivisorHom_cartierModulus (J : M.C.IdealSheafData) (hJ : J.IsI
     intro w hw
     apply (M.cartierModulus_eq_zero_iff I hI w).mpr
     intro hxI
-    have hxrange : (M.placeEquiv.symm w).1 ∈ Set.range I.subschemeι := by
+    have hxrange : (M.placeEquiv.symm w).val ∈ Set.range I.subschemeι := by
       rw [I.range_subschemeι]
       exact hxI
     obtain ⟨z, hz⟩ := hxrange
@@ -122,14 +122,14 @@ theorem cartierModulus_toDivisor_mem_divAway
     (ha : ∀ z : I.subscheme, I.subschemeι.base z ∉ J.support) :
     (M.cartierModulus J hJ).toDivisor ∈ (M.cartierModulus I hI).divAway := by
   intro w hw
-  have hxI : (M.placeEquiv.symm w).1 ∈ I.support := by
+  have hxI : (M.placeEquiv.symm w).val ∈ I.support := by
     by_contra hx
     exact hw ((M.cartierModulus_eq_zero_iff I hI w).mpr hx)
-  have hxrange : (M.placeEquiv.symm w).1 ∈ Set.range I.subschemeι := by
+  have hxrange : (M.placeEquiv.symm w).val ∈ Set.range I.subschemeι := by
     rw [I.range_subschemeι]
     exact hxI
   obtain ⟨z, hz⟩ := hxrange
-  have hxJ : (M.placeEquiv.symm w).1 ∉ J.support := hz ▸ ha z
+  have hxJ : (M.placeEquiv.symm w).val ∉ J.support := hz ▸ ha z
   rw [Modulus.toDivisor_apply,
     (M.cartierModulus_eq_zero_iff J hJ w).mpr hxJ, Int.natCast_zero]
 

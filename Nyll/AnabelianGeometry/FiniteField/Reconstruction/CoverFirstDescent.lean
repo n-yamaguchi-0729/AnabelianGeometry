@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -112,14 +112,15 @@ theorem exists_descended_first_realization_of_cover
   let d : QT := m δ * L b
   have hcover (z : π₁ᵉᵗ(x)) :
       m (autHomOfCompIso (pullback I.hom) tI (jA z)) = d * m (e (jA z)) * d⁻¹ := by
-    rw [hδ, map_mul, map_mul, map_inv]
+    rw [show autHomOfCompIso (pullback I.hom) tI (jA z) = _ from hδ z,
+      map_mul, map_mul, map_inv]
     change m δ * L (arithmeticFirstMk πB.toMonoidHom.ker
         (autHomOfCompIso (pullback f.hom) tf z)) * (m δ)⁻¹ = _
     have hmap : L (arithmeticFirstMk πB.toMonoidHom.ker (r z)) = m (e (jA z)) :=
       (arithmeticFirstMap_apply_mk πB.toMonoidHom.ker
         (MonoidHom.ker (ContinuousMonoidHom.toMonoidHom πT)) jB
         (fun _ hz => hz) (r z)).trans (congrArg m (hr z))
-    rw [hrealization, map_mul, map_mul, map_inv]
+    erw [hrealization, map_mul, map_mul, map_inv]
     exact (congrArg (fun a : QT => m δ * (L b * a * (L b)⁻¹) * (m δ)⁻¹) hmap).trans
       (by simp only [d, mul_inv_rev, mul_assoc])
   let H : OpenSubgroup π₁ᵉᵗ(x ≫ A.hom) :=

@@ -74,7 +74,7 @@ theorem nonempty_markedOpenArithmeticLift_of_nativeSpecialization
     let q := tameProjection d j y
     let g := (tameProjection c₀ i₀ (yₛ ≫ bₛ)).comp
       ((fundamentalGroupHom bₛ yₛ).comp (fundamentalGroupHom J.hom y))
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (S : G ≃ₜ* π.ker), (∀ v, (S (q v)).val = g v) →
     ∀ (r : π₁ᵉᵗ(y ≫ b) →ₜ* TopologicalAbelianization G)

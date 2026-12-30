@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,7 +15,10 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicPointsEquivariance
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.AbelJacobiPicardRepresentability
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Existence
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.SemilinearTower
-public import Nyll.AnabelianGeometry.WeightFiltration.FiniteTorsionCoefficients
+public import Nyll.AbelianVarieties.Tate.FiniteTorsion
+public import Nyll.AnabelianGeometry.WeightFiltration.TorsionCoefficientMaps
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.RingTheory.LocalRing.Module
 public import Nyll.AnabelianGeometry.WeightFiltration.FrobeniusFixedTate
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1Comparison
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1CharacterPullback
@@ -23,7 +26,7 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1IsomorphismPullback
 public import Nyll.JacobianVarieties.Pic0.TorsionBijectiveInjective
 public import Nyll.JacobianVarieties.Picard.Torsion.TorsionAlgebraicPoints
 public import Nyll.JacobianVarieties.Picard.Unpointed.UnpointedJacobian
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPairSemilinearSmul
+public import Nyll.JacobianVarieties.WeilPairing.Divisorial
 public import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusTower
 public import Nyll.ProCGroups.Abelian.FullTateModule
 

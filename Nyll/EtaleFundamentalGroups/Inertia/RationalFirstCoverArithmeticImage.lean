@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,7 +40,7 @@ namespace EtaleFundamentalGroups.Inertia
 attribute [local instance] normalizationInertiaImageAction normalizationCommAlgGaloisAction
 
 attribute [local instance] AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
-  genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- The original rational normalization point supplies one literal
 stalk prime, its exact first-cover decomposition image, its full inertia

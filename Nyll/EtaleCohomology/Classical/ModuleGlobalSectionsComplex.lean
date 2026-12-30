@@ -6,10 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Classical.DerivedGlobalSections
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Nyll.EtaleCohomology.Classical.GlobalSectionsComplex
 public import Nyll.EtaleCohomology.Classical.ModuleExtCohomology
-public import Nyll.SchemeTheory.HomologicalAlgebra.HomFromSingle
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
@@ -40,6 +39,15 @@ open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
 
+/-- Module-valued global sections are additive, through the canonical
+sheaf evaluation comparison. -/
+instance etaleModuleGlobalSections_additive (X : Scheme.{u}) (R : Type u) [CommRing R] :
+    ((sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj
+      (op (⊤_ X.Etale))).Additive :=
+  Functor.additive_of_iso
+    (sheafSectionsNatIsoEvaluation X.smallEtaleTopology (ModuleCat.{u} R)
+      (X := ⊤_ X.Etale)).symm
+
 /-- A natural additive Hom equivalence identifies the original coyoneda functors. -/
 def coyonedaIsoOfNaturalHomEquiv
     {C : Type*} [Category.{v} C] [Preadditive C]
@@ -56,16 +64,6 @@ def coyonedaIsoOfNaturalHomEquiv
     intro a
     change e G (a ≫ f) = e F a ≫ U.map f
     exact he (show A ⟶ F from a) f)
-
-/-- Taking sections commutes with pointwise composition of sheaves. -/
-def sheafComposeSectionsIso
-    {S : Type*} [Category S] (J : GrothendieckTopology S)
-    {A : Type*} [Category A] {B : Type*} [Category B]
-    {E : Type*} [Category E] (F : A ⥤ B) [J.HasSheafCompose F]
-    (V : B ⥤ E) (T : Sᵒᵖ) :
-    sheafCompose J F ⋙ ((sheafSections J B).obj T ⋙ V) ≅
-      (sheafSections J A).obj T ⋙ (F ⋙ V) :=
-  Iso.refl _
 
 variable (X : Scheme.{u}) (R : Type u) [CommRing R]
 
@@ -94,83 +92,7 @@ def etaleModuleIntegerHomSectionsIso :
       U ⋙ preadditiveCoyoneda.obj (op B) :=
     coyonedaIsoOfNaturalHomEquiv U (etaleFreeIntegerModuleSheaf X R) B
       (etaleModuleIntegerHomForgetEquiv X R)
-      (fun a f => etaleModuleIntegerHomForgetEquiv_naturality X R a f)
-  exact e ≪≫ Functor.isoWhiskerLeft U (etaleIntegerHomSectionsIso X) ≪≫
-    sheafComposeSectionsIso X.smallEtaleTopology
-      (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
-      AddCommGrpCat.uliftFunctor.{u + 1, u} (op (⊤_ X.Etale))
-
-/-- The original module Hom complex identifies naturally with underlying
-global sections of the original module complex. -/
-def etaleModuleHomFromIntegerSectionsIso :
-    homFromSingleFunctor (etaleFreeIntegerModuleSheaf X R) ≅
-      (((sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj (op (⊤_ X.Etale))) ⋙
-        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u} ⋙
-          AddCommGrpCat.uliftFunctor.{u + 1, u})).mapHomologicalComplex (ComplexShape.up ℤ) :=
-  homFromSingleIso (etaleFreeIntegerModuleSheaf X R) ≪≫
-    NatIso.mapHomologicalComplex (etaleModuleIntegerHomSectionsIso X R) (ComplexShape.up ℤ)
-
-/-- The same chain comparison induces a natural homology comparison with
-actual module global sections, using exact coefficient forgetting. -/
-def etaleModuleHomologyFromIntegerSectionsIso (n : ℤ) :
-    homFromSingleFunctor (etaleFreeIntegerModuleSheaf X R) ⋙
-        HomologicalComplex.homologyFunctor AddCommGrpCat.{u + 1} (ComplexShape.up ℤ) n ≅
-      (((sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj
-          (op (⊤_ X.Etale))).mapHomologicalComplex (ComplexShape.up ℤ)) ⋙
-        HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) n ⋙
-          (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u} ⋙
-            AddCommGrpCat.uliftFunctor.{u + 1, u}) := by
-  let Γ := (sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj (op (⊤_ X.Etale))
-  let V := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u} ⋙
-    AddCommGrpCat.uliftFunctor.{u + 1, u}
-  let H := HomologicalComplex.homologyFunctor AddCommGrpCat.{u + 1}
-    (ComplexShape.up ℤ) n
-  let eV : V.mapHomologicalComplex (ComplexShape.up ℤ) ⋙ H ≅
-      HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) n ⋙ V :=
-    NatIso.ofComponents (fun K => (K.sc n).mapHomologyIso V) (by
-      intro K L φ
-      exact ShortComplex.mapHomologyIso_hom_naturality
-        ((HomologicalComplex.shortComplexFunctor (ModuleCat.{u} R)
-          (ComplexShape.up ℤ) n).map φ) V)
-  exact Functor.isoWhiskerRight (etaleModuleHomFromIntegerSectionsIso X R) H ≪≫
-    Functor.isoWhiskerRight
-      (Functor.mapHomologicalComplexCompIso (Iso.refl (Γ ⋙ V)) (ComplexShape.up ℤ)).symm H ≪≫
-    Functor.associator (Γ.mapHomologicalComplex (ComplexShape.up ℤ))
-      (V.mapHomologicalComplex (ComplexShape.up ℤ)) H ≪≫
-    Functor.isoWhiskerLeft (Γ.mapHomologicalComplex (ComplexShape.up ℤ)) eV
-
-/-- The homology comparison acts by the original chain comparison followed
-by the canonical comparison for exact coefficient forgetting. -/
-theorem etaleModuleHomologyFromIntegerSectionsIso_hom_app
-    (n : ℤ) (K : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} R)) ℤ) :
-    (etaleModuleHomologyFromIntegerSectionsIso X R n).hom.app K =
-      HomologicalComplex.homologyMap
-          ((etaleModuleHomFromIntegerSectionsIso X R).hom.app K) n ≫
-        ((((((sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj
-          (op (⊤_ X.Etale))).mapHomologicalComplex (ComplexShape.up ℤ)).obj K).sc n).mapHomologyIso
-          (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u} ⋙
-            AddCommGrpCat.uliftFunctor.{u + 1, u})).hom := by
-  let V : ModuleCat.{u} R ⥤ AddCommGrpCat.{u + 1} :=
-    forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u} ⋙
-      AddCommGrpCat.uliftFunctor.{u + 1, u}
-  let P : CochainComplex (ModuleCat.{u} R) ℤ :=
-    (((sheafSections X.smallEtaleTopology (ModuleCat.{u} R)).obj
-      (op (⊤_ X.Etale))).mapHomologicalComplex (ComplexShape.up ℤ)).obj K
-  let a : (homFromSingleFunctor (etaleFreeIntegerModuleSheaf X R)).obj K ⟶
-      (V.mapHomologicalComplex (ComplexShape.up ℤ)).obj P :=
-    (etaleModuleHomFromIntegerSectionsIso X R).hom.app K
-  change HomologicalComplex.homologyMap a n ≫
-      (HomologicalComplex.homologyMap
-        (𝟙 ((V.mapHomologicalComplex (ComplexShape.up ℤ)).obj P)) n ≫
-          𝟙 _ ≫ ((P.sc n).mapHomologyIso V).hom) =
-    HomologicalComplex.homologyMap a n ≫ ((P.sc n).mapHomologyIso V).hom
-  rw [HomologicalComplex.homologyMap_id]
-  change HomologicalComplex.homologyMap a n ≫
-      (𝟙 ((P.sc n).map V).homology ≫
-        𝟙 ((P.sc n).map V).homology ≫ ((P.sc n).mapHomologyIso V).hom) = _
-  exact congrArg (fun z => HomologicalComplex.homologyMap a n ≫ z)
-    ((Category.id_comp (𝟙 ((P.sc n).map V).homology ≫
-      ((P.sc n).mapHomologyIso V).hom)).trans
-        (Category.id_comp ((P.sc n).mapHomologyIso V).hom))
+      (fun a f => (coefficientExtensionAdjunction X R).homEquiv_naturality_right a f)
+  exact e ≪≫ Functor.isoWhiskerLeft U (etaleIntegerHomSectionsIso X)
 
 end EtaleCohomology

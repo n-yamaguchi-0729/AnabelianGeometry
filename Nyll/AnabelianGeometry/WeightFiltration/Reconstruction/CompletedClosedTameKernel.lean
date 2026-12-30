@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.PointedOriginalClosedTameKernel
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.CompactificationIso
+public import Nyll.EtaleFundamentalGroups.Tame.CompactificationIso
 
 /-! # The native completed closed tame group and the original arithmetic kernel -/
 
@@ -46,7 +46,7 @@ theorem exists_completedClosedTameKernel_of_markedResidueSquare
         tameProjection c i (y ≫ v) (fundamentalGroupHom v y (fundamentalGroupHom J.hom x g)) := by
   intro β Z V v j₀ E J hE hJ Ω hΩ hSep x y
   let z := pullback.snd c β
-  let : IsIntegral Z := isIntegral_pullback_Spec_field k c β
+  let : IsIntegral Z := isIntegral_pullback_Spec_field β
   let : SmoothOfRelativeDimension 1 z :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd c β))
   obtain ⟨A, hA⟩ := exists_tameEquiv_of_compactificationIso d z j E hE x

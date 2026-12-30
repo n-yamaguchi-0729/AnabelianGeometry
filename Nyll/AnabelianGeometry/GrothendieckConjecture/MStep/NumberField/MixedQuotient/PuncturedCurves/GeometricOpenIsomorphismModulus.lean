@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusClosureComparison
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FiniteGaloisSplitGeometricBoundary
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FiniteSplitMarkedOpenIsomorphisms
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.OpenCurveIsomorphismModulus
@@ -36,8 +37,8 @@ theorem finite_geometricOpenCurveIso
     (j : X ⟶ C) (i : Y ⟶ D) [IsOpenImmersion j] [IsOpenImmersion i]
     (b : Spec (.of K) ⟶ Spec (.of k))
     [Nonempty (pullback b (j ≫ c) : Scheme)] [Nonempty (pullback b (i ≫ d) : Scheme)]
-    (hCard : 3 ≤ Nat.card ((Set.range (coefficientModelMap b c j))ᶜ :
-      Set ↥(pullback b c : Scheme))) :
+    (hHyper : 2 < 2 * SmoothProperCurve.geometricGenus k c +
+      Nat.card ((Set.range (coefficientModelMap b c j))ᶜ : Set ↥(pullback b c : Scheme))) :
     Finite {I : pullback b (j ≫ c) ≅ pullback b (i ≫ d) //
       I.hom ≫ pullback.fst b (i ≫ d) = pullback.fst b (j ≫ c)} := by
   let U := pullback b (j ≫ c)
@@ -63,8 +64,8 @@ theorem finite_geometricOpenCurveIso
     (IsOpenImmersion (j' ≫ (pullbackSymmetry b c).hom))
   let : IsOpenImmersion ibar := inferInstanceAs
     (IsOpenImmersion (i' ≫ (pullbackSymmetry b d).hom))
-  let : IsIntegral Cbar := isIntegral_pullback_Spec_field k c b
-  let : IsIntegral Dbar := isIntegral_pullback_Spec_field k d b
+  let : IsIntegral Cbar := isIntegral_pullback_Spec_field b
+  let : IsIntegral Dbar := isIntegral_pullback_Spec_field b
   let : IsProper cbar := inferInstanceAs (IsProper (pullback.snd c b))
   let : IsProper dbar := inferInstanceAs (IsProper (pullback.snd d b))
   let : SmoothOfRelativeDimension 1 cbar :=
@@ -104,11 +105,20 @@ theorem finite_geometricOpenCurveIso
       exact ⟨v, (pullbackSymmetry b c).hom.homeomorph.injective hv⟩
   let e : ↥((Set.range j')ᶜ) ≃ B₁ :=
     (pullbackSymmetry b c).hom.homeomorph.toEquiv.subtypeEquiv hPre
-  have hc₁ : 3 ≤ Fintype.card B₁ := by
-    rw [← Nat.card_eq_fintype_card, ← Nat.card_congr e]
-    exact hCard
-  have hpos : 0 < Fintype.card B₁ := by omega
-  let m : B₁ := (Fintype.card_pos_iff.mp hpos).some
+  have hGen : SmoothProperCurve.geometricGenus K cbar =
+      SmoothProperCurve.geometricGenus k c := by
+    have : IsIntegral C := GeometricallyIntegral.isIntegral_of_subsingleton c
+    let : Algebra k K := (Spec.preimage b).hom.toAlgebra
+    have hb : specMap k K = b := Spec.map_preimage b
+    change SmoothProperCurve.geometricGenus K (pullback.snd c b) = _
+    refine (congrArg (fun a : Spec (.of K) ⟶ Spec (.of k) =>
+      SmoothProperCurve.geometricGenus K (pullback.snd c a)) hb.symm).trans ?_
+    have : IsIntegral (pullback c (specMap k K)) := isIntegral_pullback_Spec_field _
+    exact (geometricGenus_eq_nativeFunctionField K (pullback.snd c (specMap k K))).trans
+      (geometricGenus_eq_genusFF_baseChange k c K).symm
+  have hc₁ : 2 < 2 * SmoothProperCurve.geometricGenus K cbar + Fintype.card B₁ := by
+    rw [hGen, ← Nat.card_eq_fintype_card, ← Nat.card_congr e]
+    exact hHyper
   have hJ : jbar ≫ cbar = pullback.fst b (j ≫ c) := by
     rw [Category.assoc, pullbackSymmetry_hom_comp_snd]
     exact pullback.lift_fst _ _ _
@@ -119,8 +129,8 @@ theorem finite_geometricOpenCurveIso
     Subtype.ext ((hsPoint a).symm.trans (hab.trans (hsPoint b)))
   have hT : Function.Injective (fun a => t a (IsLocalRing.closedPoint K)) := fun a b hab =>
     Subtype.ext ((htPoint a).symm.trans (hab.trans (htPoint b)))
-  have hFin := finite_splitMarkedOpenCurveIso cbar dbar jbar ibar s t hs ht hS hT
-    (hSplit jbar s hsPoint) (hSplit ibar t htPoint) m hc₁
+  have hFin := finite_splitMarkedOpenCurveIso_of_hyperbolic cbar dbar jbar ibar s t hs ht hS hT
+    (hSplit jbar s hsPoint) (hSplit ibar t htPoint) hc₁
   rw [hJ, hI] at hFin
   let : Finite {I : V ≅ U // I.hom ≫ pullback.fst b (j ≫ c) =
       pullback.fst b (i ≫ d)} := hFin
@@ -150,8 +160,8 @@ theorem exists_geometricOpenCurveIso_comparisonModulus
     (b : Spec (.of K) ⟶ Spec (.of k))
     [IsIntegral (pullback b (j ≫ c))] [IsIntegral (pullback b (i ≫ d))]
     [CompactSpace (pullback b (j ≫ c) : Scheme)] [CompactSpace (pullback b (i ≫ d) : Scheme)]
-    (hCard : 3 ≤ Nat.card ((Set.range (coefficientModelMap b c j))ᶜ :
-      Set ↥(pullback b c : Scheme)))
+    (hHyper : 2 < 2 * SmoothProperCurve.geometricGenus k c +
+      Nat.card ((Set.range (coefficientModelMap b c j))ᶜ : Set ↥(pullback b c : Scheme)))
     (x : Spec (.of Ω) ⟶ pullback b (j ≫ c)) (y : Spec (.of Λ) ⟶ pullback b (i ≫ d))
     (A : TopologicalAbelianization (Aut (fiber x)) → TopologicalAbelianization (Aut (fiber y)))
     (m : ℕ) (hm : 0 < m) :
@@ -168,7 +178,7 @@ theorem exists_geometricOpenCurveIso_comparisonModulus
   let V := pullback b (i ≫ d)
   let f := pullback.fst b (j ≫ c)
   let g := pullback.fst b (i ≫ d)
-  let : Finite {I : U ≅ V // I.hom ≫ g = f} := finite_geometricOpenCurveIso c d j i b hCard
+  let : Finite {I : U ≅ V // I.hom ≫ g = f} := finite_geometricOpenCurveIso c d j i b hHyper
   obtain ⟨n, hn, hmn, hTest⟩ := exists_curveIso_abelianComparisonModulus f g x y A m hm
   have hMod {P W : Scheme} (e : P ⟶ Spec (.of k)) [IsProper e]
       [SmoothOfRelativeDimension 1 e] [GeometricallyIntegral e]
@@ -179,7 +189,7 @@ theorem exists_geometricOpenCurveIso_comparisonModulus
       Finite (abelianModPower (Aut (fiber z)) n) := by
     let Pbar := pullback e b
     let ebar := pullback.snd e b
-    let : IsIntegral Pbar := isIntegral_pullback_Spec_field k e b
+    let : IsIntegral Pbar := isIntegral_pullback_Spec_field b
     let : IsProper ebar := inferInstanceAs (IsProper (pullback.snd e b))
     let : SmoothOfRelativeDimension 1 ebar :=
       inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd e b))

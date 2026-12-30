@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -178,7 +178,7 @@ theorem schemeIso_deck_square_of_original_threeStep_representatives
           (ρ[k, κ, c₁, j₁, U₁]) σ) =
         firstNormalizationGaloisMap (SeparableClosure U₂.functionField) (ρ[k, κ, c₂, j₂, U₂])
           (FunctionField.nativeFieldIsoGaloisEquiv Φ a ha σ))
-      (hhyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+      (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
         (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
       {Γ : Type} [Group Γ] [TopologicalSpace Γ] [T2Space Γ]
       (πS : π₁ᵉᵗ(ξ[U₁] ≫ v₁) →ₜ* Γ) (πT : π₁ᵉᵗ(ξ[U₂] ≫ v₂) →ₜ* Γ)
@@ -341,7 +341,7 @@ variable (f : U₁ ≅ U₂) (fbar : X₁ ≅ X₂) (hf : f.hom ≫ j₂ = j₁ 
     R (firstNormalizationGaloisMap (SeparableClosure U₁.functionField) (ρ[k, κ, c₁, j₁, U₁]) σ) =
     firstNormalizationGaloisMap (SeparableClosure U₂.functionField) (ρ[k, κ, c₂, j₂, U₂])
       (FunctionField.nativeFieldIsoGaloisEquiv Φ a ha σ))
-  (hhyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
   {Γ : Type} [Group Γ] [TopologicalSpace Γ] [T2Space Γ]
   (πS : π₁ᵉᵗ(ξ[U₁] ≫ v₁) →ₜ* Γ) (πT : π₁ᵉᵗ(ξ[U₂] ≫ v₂) →ₜ* Γ)
@@ -459,17 +459,17 @@ theorem exists_baseIso_of_original_threeStep_mixed_cover_transport
     [Surjective v₁] [Surjective v₂]
     (ℓ : ℕ+) [Fact (ℓ : ℕ).Prime] (hℓ : (ℓ : ℕ) ∈ sigma)
     (pchar : ℕ) [CharP k pchar] (hchar : (ℓ : ℕ) ≠ pchar)
-    (hhyper₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+    (hhyper₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-    (hhyper₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+    (hhyper₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
     (hthree : 3 ≤ Nat.card (GeometricBoundaryPoint k κ c₁ j₁)) :
     ∃ (I : S ≅ T) (u : U₁ ≅ U₂), v₁ ≫ I.hom = u.hom ≫ v₂ := by
   let baseAlgebra₁ : Algebra k F₁ := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
   let baseAlgebra₂ : Algebra k F₂ := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
   let : Fintype k := Fintype.ofFinite k
-  have : IsDominant p₁ := genericPoint_isDominant U₁
-  have : IsDominant p₂ := genericPoint_isDominant U₂
+  have : IsDominant p₁ := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U₁
+  have : IsDominant p₂ := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U₂
   have : SmoothOfRelativeDimension 1 (j₁ ≫ c₁) := by
     change SmoothOfRelativeDimension (0 + 1) (j₁ ≫ c₁)
     infer_instance
@@ -522,7 +522,7 @@ theorem exists_baseIso_of_original_threeStep_cover_inclusions
     rw [he₂, hπ₂]
   obtain ⟨qM, hqM, hrepM⟩ := exists_threeStepCoverMixedTransport_of_restricted_markings
     πS πT e he H hfirst Set.univ π₁ π₂ r hr e₁ e₂ hC hD
-  have hhyper₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  have hhyper₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ) := by omega
   have hhyper₂ := (hyperbolic_iff_of_marked_mixed k κ c₁ c₂ j₁ j₂ xi₁ xi₂
     Set.univ qM hqM).mp hhyper₁

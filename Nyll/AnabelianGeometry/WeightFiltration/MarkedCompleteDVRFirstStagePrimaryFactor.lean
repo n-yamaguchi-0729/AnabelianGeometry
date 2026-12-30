@@ -41,8 +41,6 @@ abbrev HasSmoothProperQuotientCompactifications
       SmoothOfRelativeDimension 1 (nZ ≫ c) ∧ IsProper (nZ ≫ c) ∧
       GeometricallyConnected (nZ ≫ c) ∧ IsFiniteEtale (JZ.subschemeι ≫ nZ ≫ c)
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {E L : Type} [Field E] [CharZero E] [Field L] [IsAlgClosed L] [Algebra E L]
   (R : ValuationSubring E) [IsDiscreteValuationRing R] [HenselianLocalRing R]
   [HenselianRing R (IsLocalRing.maximalIdeal R)] [IsAdicComplete (IsLocalRing.maximalIdeal R) R]

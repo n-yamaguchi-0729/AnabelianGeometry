@@ -91,7 +91,8 @@ def coordinate (z : P) : Ω :=
 theorem coordinate_pow (z : P) :
     coordinate n a hn Ω z ^ (n : ℕ) = algebraMap R Ω (a : R) :=
   (map_pow (pointAlgEquiv n a hn Ω z) _ _).symm.trans
-    ((congrArg (pointAlgEquiv n a hn Ω z) (kummerRootAlgebra_root_pow (n : ℕ) a)).trans
+    ((congrArg (pointAlgEquiv n a hn Ω z)
+        (Stacks.Kummer.root_pow_eq_unit (n := (n : ℕ)) a)).trans
       ((pointAlgEquiv n a hn Ω z).commutes (a : R)))
 
 /-- These coordinates identify the native fiber with all roots of the original polynomial. -/

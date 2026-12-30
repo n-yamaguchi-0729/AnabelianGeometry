@@ -35,6 +35,55 @@ open ProCGroups.Abelian
 namespace AnabelianGeometry.FiniteField
 
 
+section TwistedPoints
+
+variable (k : Type u) [Field k] [Fintype k]
+  (A : Scheme.{u}) [A.Over (Spec (.of k))]
+  (G : RelativeGroupLaw k (A ↘ Spec (.of k))) (hc : G.IsCommutative)
+  {C : Scheme.{u}} (c : C ⟶ Spec (.of k))
+  (a : SchemeHomOver c (A ↘ Spec (.of k)))
+  (Ω : Type u) [Field Ω] [Algebra k Ω] [Algebra.IsAlgebraic k Ω]
+
+local notation "Y" => SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) c
+local notation "W" => fun y : Y => LangCoverFiber k A G hc c a Ω (langCoverRationalPoint k c Ω y)
+local notation "τ" => langCoverFiberTranslate k A G hc c a Ω
+local notation "F" => langCoverFiberFrobenius k A G hc c a Ω
+local notation "label" => langCoverRationalValue k A G hc c a Ω
+
+/-- A twist by minus t fixes precisely the sheets on which Frobenius translates by t.
+Choosing one sheet on each nonempty Lang fiber identifies the fixed points with
+the product of the corresponding rational points and the translation group. -/
+theorem langCover_twistedPointCount [IsAlgClosed Ω]
+    (hA : AbelianSchemePropertyBundle k (A ↘ Spec (.of k)))
+    (t : langTranslationGroup k A G hc Ω) :
+    Nat.card (Σ y : Y, {w : (W) y // F y w = τ (langCoverRationalPoint k c Ω y) t w}) =
+      Nat.card (langTranslationGroup k A G hc Ω) * Nat.card {y : Y // label y = t} := by
+  classical
+  let P := {y : Y // label y = t}
+  let Z := Σ y : Y, {w : (W) y // F y w = τ (langCoverRationalPoint k c Ω y) t w}
+  have iffLabel (y : Y) (w : (W) y) :
+      F y w = τ (langCoverRationalPoint k c Ω y) t w ↔ label y = t := by
+    rw [langCoverFiberFrobenius_eq_translate]
+    exact (Function.bijective_iff_existsUnique
+      (fun s => τ (langCoverRationalPoint k c Ω y) s w) |>.mpr
+        (langCoverFiber_existsUnique_translate k A G hc c a Ω _ w)).injective.eq_iff
+  let e : Z ≃ Σ y : P, (W) y.val :=
+    { toFun := fun ⟨y, w, h⟩ => ⟨⟨y, (iffLabel y w).mp h⟩, w⟩
+      invFun := fun ⟨y, w⟩ => ⟨y.val, w, (iffLabel y.val w).mpr y.property⟩
+      left_inv := by rintro ⟨y, w, h⟩; rfl
+      right_inv := by rintro ⟨⟨y, h⟩, w⟩; rfl }
+  let fiberEquiv (y : P) : langTranslationGroup k A G hc Ω ≃ (W) y.val :=
+    let b := langCoverRationalPoint k c Ω y.val
+    let w := Classical.choice (langCoverFiber_nonempty k A G hc c a Ω hA b)
+    Equiv.ofBijective (fun s => τ b s w)
+      ((Function.bijective_iff_existsUnique _).mpr
+        (langCoverFiber_existsUnique_translate k A G hc c a Ω b w))
+  let sheets := (Equiv.sigmaCongrRight fun y => (fiberEquiv y).symm).trans
+    (Equiv.sigmaEquivProd P (langTranslationGroup k A G hc Ω))
+  exact (Nat.card_congr (e.trans sheets)).trans ((Nat.card_prod _ _).trans (Nat.mul_comm _ _))
+
+end TwistedPoints
+
 variable (k : Type u) [Field k] [Fintype k]
   (A : Scheme.{u}) [A.Over (Spec (.of k))]
   (G : RelativeGroupLaw k (A ↘ Spec (.of k))) (hc : G.IsCommutative)

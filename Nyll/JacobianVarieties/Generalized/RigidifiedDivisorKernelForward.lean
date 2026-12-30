@@ -69,25 +69,25 @@ theorem rigidifiedDivisorAwayHom_ker_le_principal
     (hE : M.rigidifiedDivisorAwayHom I hI E = 0) :
     (E : Divisor K F) ∈ (M.cartierModulus I hI).principal := by
   classical
-  let A : Modulus K F := E.1.mapRange Int.toNat rfl
-  let B : Modulus K F := E.1.mapRange (fun n : ℤ => (-n).toNat) rfl
-  have hdecomp : E.1 = A.toDivisor - B.toDivisor := by
+  let A : Modulus K F := E.val.mapRange Int.toNat rfl
+  let B : Modulus K F := E.val.mapRange (fun n : ℤ => (-n).toNat) rfl
+  have hdecomp : E.val = A.toDivisor - B.toDivisor := by
     ext w
-    simp only [Finsupp.sub_apply, Modulus.toDivisor_apply, A, B, Finsupp.mapRange_apply]
+    simp only [sub_apply, Modulus.toDivisor_apply, A, B, Finsupp.mapRange_apply]
     omega
   have ha : ∀ w, A w ≠ 0 → M.cartierModulus I hI w = 0 := by
     intro w hw
     by_contra hmod
-    have hew := E.2 w hmod
+    have hew := E.property w hmod
     apply hw
-    change Int.toNat (E.1 w) = 0
+    change Int.toNat (E.val w) = 0
     rw [hew, Int.toNat_zero]
   have hb : ∀ w, B w ≠ 0 → M.cartierModulus I hI w = 0 := by
     intro w hw
     by_contra hmod
-    have hew := E.2 w hmod
+    have hew := E.property w hmod
     apply hw
-    change Int.toNat (-(E.1 w)) = 0
+    change Int.toNat (-(E.val w)) = 0
     rw [hew, neg_zero, Int.toNat_zero]
   have hclasses : classOf (ofInvertibleIdeal I.subschemeι (M.pointIdealProduct A)
       (M.pointIdealProduct_isInvertible A) (M.pointIdealProduct_avoids_modulus I hI A ha)) =

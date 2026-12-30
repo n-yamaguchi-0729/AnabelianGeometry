@@ -37,9 +37,9 @@ theorem sectionFibrePoint_sectionBaseChange_comp
     {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     (γ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of S)) :
-    (sectionFibrePoint (sectionBaseChange S γ) s).1 ≫
+    (sectionFibrePoint (sectionBaseChange S γ) s).val ≫
         (pullbackLeftPullbackSndIso c (specMap R S) s).hom =
-      (sectionFibrePoint γ (s ≫ specMap R S)).1 := by
+      (sectionFibrePoint γ (s ≫ specMap R S)).val := by
   apply pullback.hom_ext
   · simp only [Category.assoc, pullbackLeftPullbackSndIso_hom_fst,
       sectionFibrePoint, pullback.lift_fst_assoc, sectionBaseChange_coe_fst,
@@ -70,29 +70,30 @@ theorem HasChartSections.baseChange
   obtain ⟨i, hi⟩ := hdim D hD hdeg
   refine ⟨i, ?_⟩
   have hpoints (j : Fin (r - g)) :
-      (⟨(sectionFibrePoint (sectionBaseChange S (γ i j)) s).1 ≫ e'.inv,
+      (⟨(sectionFibrePoint (sectionBaseChange S (γ i j)) s).val ≫ e'.inv,
         by rw [Category.assoc, ← he', e'.inv_hom_id_assoc]
-           exact (sectionFibrePoint (sectionBaseChange S (γ i j)) s).2⟩ :
+           exact (sectionFibrePoint (sectionBaseChange S (γ i j)) s).property⟩ :
           SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) M.toBase) =
-      ⟨(sectionFibrePoint (γ i j) (s ≫ specMap R S)).1 ≫ e.inv,
+      ⟨(sectionFibrePoint (γ i j) (s ≫ specMap R S)).val ≫ e.inv,
         by rw [Category.assoc, ← he, e.inv_hom_id_assoc]
-           exact (sectionFibrePoint (γ i j) (s ≫ specMap R S)).2⟩ := by
+           exact (sectionFibrePoint (γ i j) (s ≫ specMap R S)).property⟩ := by
     apply Subtype.ext
-    change (sectionFibrePoint (sectionBaseChange S (γ i j)) s).1 ≫ (a.hom ≫ e.inv) = _
+    change (sectionFibrePoint (sectionBaseChange S (γ i j)) s).val ≫ (a.hom ≫ e.inv) = _
     rw [← Category.assoc, sectionFibrePoint_sectionBaseChange_comp]
   have hsum : (∑ j : Fin (r - g), Finsupp.single
       (M.pointEquivPlace
-        ⟨(sectionFibrePoint (sectionBaseChange S (γ i j)) s).1 ≫ e'.inv,
+        ⟨(sectionFibrePoint (sectionBaseChange S (γ i j)) s).val ≫ e'.inv,
           by rw [Category.assoc, ← he', e'.inv_hom_id_assoc]
-             exact (sectionFibrePoint (sectionBaseChange S (γ i j)) s).2⟩) (1 : ℤ)) =
+             exact (sectionFibrePoint (sectionBaseChange S (γ i j)) s).property⟩) (1 : ℤ)) =
       ∑ j : Fin (r - g), Finsupp.single
       (M.pointEquivPlace
-        ⟨(sectionFibrePoint (γ i j) (s ≫ specMap R S)).1 ≫ e.inv,
+        ⟨(sectionFibrePoint (γ i j) (s ≫ specMap R S)).val ≫ e.inv,
           by rw [Category.assoc, ← he, e.inv_hom_id_assoc]
-             exact (sectionFibrePoint (γ i j) (s ≫ specMap R S)).2⟩) (1 : ℤ) := by
+             exact (sectionFibrePoint (γ i j) (s ≫ specMap R S)).property⟩) (1 : ℤ) := by
     apply Finset.sum_congr rfl
     intro j _
     rw [hpoints]
+  unfold chartRemoval
   rw [hsum]
   exact hi
 

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,7 +75,7 @@ theorem isCyclotomicType_map_iff
         (cyclotomicCharacter κ p (q₁ g).toRingEquiv : ℤ_[p])) : E₁) =
       (padicPowerHom p hP₂ (d z) (Multiplicative.ofAdd
         (cyclotomicCharacter κ p (q₂ (e g)).toRingEquiv : ℤ_[p])) : E₂) := by
-    have h := map_padicPowerHom p hP₁ hP₂ (ContinuousMonoidHom.toContinuousMonoidHom d) z
+    have h := map_padicPowerHom p hP₁ hP₂ (ContinuousMonoidHom.ofClass d) z
       (cyclotomicCharacter κ p (q₁ g).toRingEquiv : ℤ_[p])
     rw [he]
     exact congrArg Subtype.val h

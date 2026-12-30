@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,8 @@ function-field map, not an equality of divisor or cohomology actions.
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits TopologicalSpace
@@ -44,7 +46,7 @@ is the inverse action of its original function-field automorphism. -/
 theorem schemeIsoPlaceEquiv_eq_inv_smul
     (e : M.C ≅ M.C) (σ : F ≃ₐ[K] F)
     (hfield : ∀ z : F,
-      e.hom.functionFieldMap e.hom.surjective.denseRange (M.ffEquiv z) =
+      e.hom.denseFieldMap e.hom.surjective.denseRange (M.ffEquiv z) =
         M.ffEquiv (σ z)) (w : Place K F) :
     M.schemeIsoPlaceEquiv M e w = (SemilinearAut.ofAlgAut σ)⁻¹ • w := by
   let : Algebra F F := algebraAlong (σ : F →ₐ[K] F)
@@ -74,7 +76,7 @@ the divisor action of the same original function-field automorphism. -/
 theorem genericUnitDivisorH0Equiv_automorphism
     (e : M.C ≅ M.C) (σ : F ≃ₐ[K] F)
     (hfield : ∀ z : F,
-      e.hom.functionFieldMap e.hom.surjective.denseRange (M.ffEquiv z) =
+      e.hom.denseFieldMap e.hom.surjective.denseRange (M.ffEquiv z) =
         M.ffEquiv (σ z))
     (a : Sheaf.H (etaleGenericUnitQuotient M.C) 0) :
     M.genericUnitDivisorH0Equiv (etaleGenericUnitQuotientCohomologyPullback e.hom 0 a) =

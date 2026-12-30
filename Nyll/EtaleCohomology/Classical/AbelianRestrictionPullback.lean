@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
 public import Nyll.EtaleCohomology.Classical.PullbackCohomologySections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
 public import Nyll.EtaleCohomology.Sites.EtaleRestrictionSectionMaps
 public import Nyll.EtaleCohomology.Sites.PullbackSections
@@ -31,10 +31,16 @@ original unit-sheaf pullback, and the original degree-zero section map.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleComposeBaseChangeAdj)
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace EtaleCohomology
@@ -116,52 +122,52 @@ theorem etaleAbelianPullbackRestrictionIso_section
         ((etaleAbelianPullbackRestrictionIso f).hom.app F).hom.app (op W) =
       F.obj.map (MorphismProperty.Over.homMk
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-        (A := (etalePostcompose f).obj W) (B := V) l hl).op := by
+        (A := (smallEtaleCompose f).obj W) (B := V) l hl).op := by
   let A : Sheaf U.smallEtaleTopology AddCommGrpCat.{u} := (etaleAbelianPullback f).obj F
   let B : Sheaf U.smallEtaleTopology AddCommGrpCat.{u} :=
     (etaleRestriction f AddCommGrpCat.{u}).obj F
   let I : A ⟶ B := (etaleAbelianPullbackRestrictionIso f).hom.app F
   let η : F ⟶ (etaleAbelianPushforward f).obj A :=
     (etaleAbelianPullbackPushforwardAdjunction f).unit.app F
-  let m : W ⟶ (etaleBaseChange f).obj V := etaleBaseChangeLift f l hl
+  let m : W ⟶ (smallEtaleBaseChange f).obj V := etaleBaseChangeLift f l hl
   have hu :
-      η.hom.app (op V) ≫ I.hom.app (op ((etaleBaseChange f).obj V)) =
-        F.obj.map ((etalePostcomposeBaseChangeAdjunction f).counit.app V).op :=
+      η.hom.app (op V) ≫ I.hom.app (op ((smallEtaleBaseChange f).obj V)) =
+        F.obj.map ((smallEtaleComposeBaseChangeAdj f).counit.app V).op :=
     (congrArg (fun a => a.hom.app (op V))
       (etaleAbelianPullbackRestrictionIso_unit f F)).trans
         (etaleRestrictionUnit_app f F V)
   have hn := I.hom.naturality m.op
   change ((etaleAbelianPullback f).obj F).obj.map m.op ≫ I.hom.app (op W) =
-    I.hom.app (op ((etaleBaseChange f).obj V)) ≫
-      F.obj.map ((etalePostcompose f).map m).op at hn
-  let uV : F.obj.obj (op V) ⟶ A.obj.obj (op ((etaleBaseChange f).obj V)) :=
+    I.hom.app (op ((smallEtaleBaseChange f).obj V)) ≫
+      F.obj.map ((smallEtaleCompose f).map m).op at hn
+  let uV : F.obj.obj (op V) ⟶ A.obj.obj (op ((smallEtaleBaseChange f).obj V)) :=
     η.hom.app (op V)
-  let a : A.obj.obj (op ((etaleBaseChange f).obj V)) ⟶ A.obj.obj (op W) :=
+  let a : A.obj.obj (op ((smallEtaleBaseChange f).obj V)) ⟶ A.obj.obj (op W) :=
     A.obj.map m.op
   let e : A.obj.obj (op W) ⟶ B.obj.obj (op W) := I.hom.app (op W)
-  let eV : A.obj.obj (op ((etaleBaseChange f).obj V)) ⟶
-      B.obj.obj (op ((etaleBaseChange f).obj V)) :=
-    I.hom.app (op ((etaleBaseChange f).obj V))
-  let r : B.obj.obj (op ((etaleBaseChange f).obj V)) ⟶ B.obj.obj (op W) :=
-    F.obj.map ((etalePostcompose f).map m).op
-  let c : F.obj.obj (op V) ⟶ B.obj.obj (op ((etaleBaseChange f).obj V)) :=
-    F.obj.map ((etalePostcomposeBaseChangeAdjunction f).counit.app V).op
+  let eV : A.obj.obj (op ((smallEtaleBaseChange f).obj V)) ⟶
+      B.obj.obj (op ((smallEtaleBaseChange f).obj V)) :=
+    I.hom.app (op ((smallEtaleBaseChange f).obj V))
+  let r : B.obj.obj (op ((smallEtaleBaseChange f).obj V)) ⟶ B.obj.obj (op W) :=
+    F.obj.map ((smallEtaleCompose f).map m).op
+  let c : F.obj.obj (op V) ⟶ B.obj.obj (op ((smallEtaleBaseChange f).obj V)) :=
+    F.obj.map ((smallEtaleComposeBaseChangeAdj f).counit.app V).op
   let k : F.obj.obj (op V) ⟶ B.obj.obj (op W) :=
     F.obj.map (MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-      (A := (etalePostcompose f).obj W) (B := V) l hl).op
+      (A := (smallEtaleCompose f).obj W) (B := V) l hl).op
   change uV ≫ eV = c at hu
   change a ≫ e = eV ≫ r at hn
   have hmap : c ≫ r = k :=
     (F.obj.map_comp _ _).symm.trans
-      (congrArg (fun h : (etalePostcompose f).obj W ⟶ V => F.obj.map h.op)
+      (congrArg (fun h : (smallEtaleCompose f).obj W ⟶ V => F.obj.map h.op)
         (etalePostcomposeBaseChangeLift_counit f l hl))
   have hnatural : uV ≫ (a ≫ e) = uV ≫ (eV ≫ r) :=
-    congrArg (fun h : A.obj.obj (op ((etaleBaseChange f).obj V)) ⟶
+    congrArg (fun h : A.obj.obj (op ((smallEtaleBaseChange f).obj V)) ⟶
       B.obj.obj (op W) => uV ≫ h) hn
   have hunit : (uV ≫ eV) ≫ r = c ≫ r :=
     congrArg (fun h : F.obj.obj (op V) ⟶
-      B.obj.obj (op ((etaleBaseChange f).obj V)) => h ≫ r) hu
+      B.obj.obj (op ((smallEtaleBaseChange f).obj V)) => h ≫ r) hu
   change uV ≫ a ≫ e = k
   exact hnatural.trans ((Category.assoc uV eV r).symm.trans (hunit.trans hmap))
 
@@ -219,7 +225,7 @@ theorem etaleAbelianRestrictionCohomologyPullback_zero_sections
         (etaleAbelianRestrictionCohomologyPullback f F 0 a) =
       F.obj.map (MorphismProperty.Over.homMk
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-        (A := (etalePostcompose f).obj W) (B := V) l hl).op
+        (A := (smallEtaleCompose f).obj W) (B := V) l hl).op
           (Sheaf.H.equiv₀ F hV a) := by
   change Sheaf.H.equiv₀ ((etaleRestriction f AddCommGrpCat.{u}).obj F) hW
     (Sheaf.H.map ((etaleAbelianPullbackRestrictionIso f).hom.app F) 0

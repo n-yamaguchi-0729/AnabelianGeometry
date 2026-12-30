@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,14 +27,13 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticFieldExtensio
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Functoriality
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenSubgroupDiagram
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.GenericPointBaseChange
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RationalPointFrobenius
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.ArtinFrobeniusDetection
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.ArtinFrobeniusDetection
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Inertia.OpenSourceBoundaryPlaces
 public import Nyll.AlgebraicCurves.Models.Charts.ProperOpenAffine
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Descent.FlatMorphisms
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.ProCGroups.Abelian.TopologicalAbelianization

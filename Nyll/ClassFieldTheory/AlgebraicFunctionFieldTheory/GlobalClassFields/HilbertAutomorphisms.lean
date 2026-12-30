@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,7 +75,7 @@ theorem hilbertClassField_image_map_of_algEquiv
       (a : (hilbertClassField k K S hS).val),
       ∃ b : (hilbertClassField k F T hT).val, i₁ b = σ (i₀ a) := by
   intro aKF hkKF hKF hTS Ω hΩ aKΩ aFΩ i₀ i₁ σ hσ a
-  let eK' : K ≃ₐ[K] F := { eK.toRingEquiv with commutes' := fun _ => rfl }
+  let eK' : K ≃ₐ[K] F := AlgEquiv.ofCommutes eK.toRingEquiv fun _ => rfl
   have habelian : IsAbelianGalois K F :=
     IsAbelianGalois.of_algHom eK'.symm.toAlgHom
   let H₀ := hilbertClassField k K S hS
@@ -151,11 +151,9 @@ theorem exists_hilbertClassFieldAutomorphism_of_fixed_place (v : Place k K) :
     have hwv : w = v := Finset.mem_singleton.mp hw
     subst w
     exact Finset.mem_singleton.mpr ((restrict_algAut eK.symm v).trans hsymm)
-  let f : H.val → H.val := fun a => Classical.choose (hforward a)
-  let b : H.val → H.val := fun a => Classical.choose (hbackward a)
-  have hf (a : H.val) : i (f a) = σ (i a) := Classical.choose_spec (hforward a)
-  have hb (a : H.val) : i (b a) = σ.symm (i a) := Classical.choose_spec (hbackward a)
-  let eH : H.val ≃ₐ[k] H.val :=
+  obtain ⟨f, hf⟩ := Classical.axiomOfChoice hforward
+  obtain ⟨b, hb⟩ := Classical.axiomOfChoice hbackward
+  let e : H.val ≃+* H.val :=
     { toFun := f
       invFun := b
       left_inv a := i.injective (by
@@ -171,16 +169,14 @@ theorem exists_hilbertClassFieldAutomorphism_of_fixed_place (v : Place k K) :
       map_add' a b := by
         apply i.injective
         change i (f (a + b)) = i (f a + f b)
-        simp only [hf, map_add]
-      commutes' a := by
-        apply i.injective
-        change i (f (algebraMap k H.val a)) = i (algebraMap k H.val a)
-        rw [hf, IsScalarTower.algebraMap_apply k K H.val, i.commutes, hσ, eK.commutes] }
-  refine ⟨eH, hf, ?_⟩
-  intro a
-  apply i.injective
-  change i (f (algebraMap K H.val a)) = i (algebraMap K H.val (eK a))
-  rw [hf, i.commutes, hσ, i.commutes]
+        simp only [hf, map_add] }
+  have he (a : K) : e (algebraMap K H.val a) = algebraMap K H.val (eK a) := by
+    apply i.injective
+    change i (f (algebraMap K H.val a)) = i (algebraMap K H.val (eK a))
+    rw [hf, i.commutes, hσ, i.commutes]
+  let eH : H.val ≃ₐ[k] H.val := AlgEquiv.ofCommutes e fun a => by
+    rw [IsScalarTower.algebraMap_apply k K H.val, he, eK.commutes]
+  exact ⟨eH, hf, he⟩
 
 end Automorphism
 

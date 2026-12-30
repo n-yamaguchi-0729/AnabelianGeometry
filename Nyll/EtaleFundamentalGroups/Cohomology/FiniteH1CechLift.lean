@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,6 +42,8 @@ open scoped FintypeCatDiscrete
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 /-- A character trivial on the actual fibre stabilizer supplies a map from
 the same represented cover to the fibre over one of an extension representing
 the original H¹ class. The map retains its identity section and all its
@@ -61,7 +63,7 @@ theorem exists_h1_extensionFiber_map_of_stabilizer
         (hip : i ≫ p = 0) (hs : (ShortComplex.mk i p hip).ShortExact)
         (_ : (finiteEtaleSheaf X).obj V ⟶
           extensionFiber (ShortComplex.mk i p hip) (integerUnitSection X)),
-        hs.extClass = a := by
+        ShortComplex.ShortExact.extClass.{u} hs = a := by
   intro htop hstab
   classical
   obtain ⟨E, i, p, hip, hs, ha⟩ := exists_h1_extension X _ a
@@ -85,10 +87,8 @@ theorem exists_h1_extensionFiber_map_of_stabilizer
     have hq := congrArg (fun x : P.obj.V => g • x) (hfix (g⁻¹ * h) hfixed)
     rw [smul_smul, mul_inv_cancel_left] at hq
     exact hq.symm
-  let γ (x : (FiniteEtale.fiber ξ).obj V) : Aut (FiniteEtale.fiber ξ) :=
-    Classical.choose (MulAction.exists_smul_eq (Aut (FiniteEtale.fiber ξ)) z x)
-  have hγ (x : (FiniteEtale.fiber ξ).obj V) : γ x • z = x :=
-    Classical.choose_spec (MulAction.exists_smul_eq (Aut (FiniteEtale.fiber ξ)) z x)
+  obtain ⟨γ, hγ⟩ := Classical.axiomOfChoice (fun x : (FiniteEtale.fiber ξ).obj V =>
+    MulAction.exists_smul_eq (Aut (FiniteEtale.fiber ξ)) z x)
   let f (x : (FiniteEtale.fiber ξ).obj V) : P.obj.V := γ x • q
   have hf (g : Aut (FiniteEtale.fiber ξ)) (x : (FiniteEtale.fiber ξ).obj V) :
       f (g • x) = g • f x := by

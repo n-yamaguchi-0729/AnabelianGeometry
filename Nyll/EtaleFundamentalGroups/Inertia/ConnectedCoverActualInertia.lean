@@ -66,10 +66,7 @@ theorem connectedCover_actualPlaceInertia_image
     let g := fiberObjEquivHom (U.genericExtensionMorphism Ω) W w
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Ω := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Ω := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (j.commutes z).symm
+    let : IsScalarTower K L Ω := IsScalarTower.of_algHom j
     let : IsSepClosure L Ω :=
       ⟨IsSepClosure.sep_closed K,
         Algebra.isSeparable_tower_top_of_isSeparable K L Ω⟩
@@ -91,18 +88,10 @@ theorem connectedCover_actualPlaceInertia_image
       q.IsMaximal ∧
         (genericPlaceInertia W.left (Place.placeOfPrime P) q).map i =
           genericPlaceInertia U v Q ⊓ i.range := by
-  intro sharedOwner1 K L sharedOwner4 sharedOwner5 sharedOwner6 g j sharedOwner9 sharedOwner10
-    sharedOwner11 jL hpoint i sharedOwner15 sharedOwner16 P hP
-  let R := (Place.placeOfPrime P).toValuationSubring
-  let QB := Q.comap (normalizationIntegralBaseRingEquiv
-    v.toValuationSubring (Place.integralClosureAt L v) Ω).toRingHom
-  let q := QB.map
-    (normalizationBaseLocalizationRingMap (Place.integralClosureAt L v) R Ω)
+  intro intW K L algKL finKL sepKL g j algLΩ towerKLΩ sepLΩ
+    jL hpoint i algkL towerkKL P hP R QB q
   let qL := (fieldSourceAbsoluteGaloisHom L Ω jL).toMonoidHom
   let r : Gal(Ω/L) →* Gal(Ω/K) := AlgEquiv.restrictScalarsHom K
-  change q.IsMaximal ∧
-    (genericPlaceInertia W.left (Place.placeOfPrime P) q).map i =
-      genericPlaceInertia U v Q ⊓ i.range
   have hlocal : q.IsMaximal ∧
       (Q.inertia Gal(Ω/K)).comap r = q.inertia Gal(Ω/L) :=
     placeOfPrime_normalization_inertia_comap v P Q hP

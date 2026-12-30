@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -102,7 +102,7 @@ def kernelTorsorIsoConjugate (p : P)
       rw [hX, e.property.1, hY, map_inv, smul_inv_smul]
     · intro h hh x
       let r : P := p⁻¹ * h * p
-      have hr : q r = 1 := by simp [r, map_mul, map_inv, hh]
+      have hr : q r = 1 := q.normal_ker.conj_mem' h hh p
       have hs : p⁻¹ • (h • x) = r • (p⁻¹ • x) := by
         simp only [r, mul_smul, smul_inv_smul]
       change p • e.val (p⁻¹ • (h • x)) = h • (p • e.val (p⁻¹ • x))

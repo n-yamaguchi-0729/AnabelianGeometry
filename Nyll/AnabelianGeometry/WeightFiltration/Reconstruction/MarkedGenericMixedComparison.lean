@@ -54,9 +54,9 @@ theorem exists_markedGenericMixedAndAbelianComparison
         TopologicalAbelianization.map (MixedAbelianProSigma.mk sigma) (E v)) ∧
       ∀ (a : W ⟶ W) (b : V ⟶ V), a ≫ P = P ≫ b →
         ∀ (r : fiber (x ≫ a) ≅ fiber x) (s : fiber (y ≫ b) ≅ fiber y),
-        let A := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut r)).comp
+        let A := (ContinuousMonoidHom.ofClass (continuousConjAut r)).comp
           (fundamentalGroupHom a x)
-        let B := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+        let B := (ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
           (fundamentalGroupHom b y)
         (∀ v, E (TopologicalAbelianization.map A v) = TopologicalAbelianization.map B (E v)) ∧
         ∃ z, ∀ v, M (MixedAbelianProSigma.map sigma A v) =

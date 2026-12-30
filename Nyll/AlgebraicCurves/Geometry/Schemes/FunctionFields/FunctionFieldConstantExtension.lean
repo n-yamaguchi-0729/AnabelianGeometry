@@ -11,8 +11,7 @@ public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 public import Nyll.SchemeTheory.FunctionFields.TensorFractionGeneration
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
-public import Nyll.AlgebraicCurves.Geometry.Schemes.FunctionFields.RingHomFunctionFieldGermEq
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.GenericPointMemPreimageCompPullbackFst
+public import Nyll.SchemeTheory.FunctionFields.Functoriality
 
 /-!
 # Function fields of actual constant-field base changes
@@ -125,15 +124,16 @@ theorem exists_functionField_constantExtension
       intro U hU hzU
       exact hη ⟨U, hU⟩ ⟨z, hzU⟩
     exact (hgp.inseparable (genericPoint_spec X)).eq
-  obtain ⟨φ, hφ⟩ := exists_ringHom_functionField_germ_eq_of_base_genericPoint_eq f hf
+  have hd : DenseRange f := f.denseRange_iff_map_genericPoint_eq.mpr hf
+  let φ := f.denseFieldMap hd
   have hs (U : X.Opens) [Nonempty U] [Nonempty (f ⁻¹ᵁ U)] (a : Γ(X, U)) :
       Y.germToFunctionField (f ⁻¹ᵁ U) ((f.app U).hom a) =
         φ (X.germToFunctionField U a) := by
     have hUset : (U : Set X).Nonempty :=
-      ⟨(Classical.choice ‹Nonempty U›).1, (Classical.choice ‹Nonempty U›).2⟩
-    exact (hφ U (((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
-      ⟨(Classical.choice ‹Nonempty U›).1,
-        Set.mem_univ _, (Classical.choice ‹Nonempty U›).2⟩)
+      ⟨(Classical.choice ‹Nonempty U›).val, (Classical.choice ‹Nonempty U›).property⟩
+    exact (f.functionFieldMap_germ hd U (((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
+      ⟨(Classical.choice ‹Nonempty U›).val,
+        Set.mem_univ _, (Classical.choice ‹Nonempty U›).property⟩)
       (hη U hUset) a).symm
   refine ⟨φ, hs, ?_⟩
   let U := (X.affineCover.f (X.affineCover.idx (genericPoint X))).opensRange

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.MarkedSchemeAbel
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.GeometricClosureIsomorphism
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSurjective
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Semilinear curve reconstruction and the induced arithmetic first quotient
@@ -113,21 +113,13 @@ namespace AnabelianGeometry.FiniteField
 
 open ArithmeticSection
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 attribute [local instance]
   stageRatFuncAlgebra stageRatFuncTower stageFunctionField stagePrincipalDivisors
   FunctionField.constantAlgebra FunctionField.constantScalarTower
   constantStageRayReconstruction_firstOpenGeometricallyIntegral
   GeometricallyIrreducible.geometricallyConnected
-
-private local instance geometricallyIntegralConnected
-    {K : Type} [Field K] {X : Scheme}
-    (f : X ⟶ Spec (.of K)) [GeometricallyIntegral f] : GeometricallyConnected f := by
-  constructor
-  intro L instL v Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-  infer_instance
 
 private local instance smoothOpenCurve
     {k : Type} [Field k] {X U : Scheme}
@@ -200,9 +192,9 @@ variable
     arithmeticProjection sigma
       (arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)
         (U₁.genericExtensionMorphism (SeparableClosure U₁.functionField))) z)
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
   (hthree : 3 ≤ Nat.card (GeometricBoundaryPoint k κ c₁ j₁))
 
@@ -270,6 +262,7 @@ theorem finiteField_mixed_reconstruction :
   let secondSourcePresentation :=
     CurveModel.genericFieldSourceRatFuncAlgebra (j₂ ≫ c₂) p₂
       (fromSpecStalk_genericPoint_comp_base (j₂ ≫ c₂))
+  let _ : SMul k (RatFunc k) := (inferInstance : Algebra k (RatFunc k)).toSMul
   let firstRatFuncAlgebra : Algebra (RatFunc k) K₁ :=
     firstSourcePresentation.val
   let secondRatFuncAlgebra : Algebra (RatFunc k) K₂ :=
@@ -315,6 +308,8 @@ theorem finiteField_mixed_reconstruction :
     constantDegreeStageConstant_isScalarTower k κ Ω₁ (j₁ ≫ c₁) i.degree
   have secondStageConstantTower (i : I) : IsScalarTower k (E i) (L₂ i) :=
     constantDegreeStageConstant_isScalarTower k κ Ω₂ (j₂ ≫ c₂) i.degree
+  let _ : ∀ i : I, SMul (E i) (RatFunc (E i)) :=
+    fun i => (inferInstance : Algebra (E i) (RatFunc (E i))).toSMul
   let firstStageRatFuncAlgebras :
       ∀ i : I, Algebra (RatFunc (E i)) (L₁ i) :=
     fun i => constantStageRatFuncAlgebra k κ Ω₁ (j₁ ≫ c₁) i.degree

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,12 +63,17 @@ private theorem addEquiv_symm_neg_nsmul_add
 that same degree by the extension rank. -/
 private theorem degree_pullback_of_degree_eq_neg
     {K E L : Type u} [Field K] [Field E] [Field L]
-    [Algebra K E] [Algebra K L] [Algebra E L] [IsScalarTower K E L]
-    [Algebra.IsIntegral E L] [HasPrincipalDivisors K L]
-    [FundamentalIdentity K E L]
+    [Algebra K E] [Algebra K L] [HasPrincipalDivisors K L]
+    (j : E →ₐ[K] L) (hj : j.toRingHom.IsIntegral)
+    (hfin : FiniteAlong K j) (hsep : SeparableAlong K j)
     (D C : Divisor K E) (hdegree : Divisor.degree D = -Divisor.degree C) :
+    let _ : Algebra E L := algebraAlong j
+    let _ : IsScalarTower K E L := isScalarTower_along j
+    let _ : Algebra.IsIntegral E L := isIntegral_along j hj
     Divisor.degree (Divisor.pullback L D) =
       -(Module.finrank E L : ℤ) * Divisor.degree C := by
+  intro alg tower integral
+  have : FundamentalIdentity K E L := fundamentalIdentityAlong j hj hfin hsep
   calc
     Divisor.degree (Divisor.pullback L D) =
         (Module.finrank E L : ℤ) * Divisor.degree D :=
@@ -116,6 +121,42 @@ private theorem unitsCochain_d₁₂_primitiveRootCoordinate_of_equiv
   change Units.map e.symm.toMonoidHom (primitiveRootCoordinate hζM t) =
     primitiveRootCoordinate hζL t
   rw [primitiveRootCoordinate_eq_pow_val, map_pow, primitiveRootCoordinate_eq_pow_val, hζmap]
+
+private theorem cyclicNormCup_field_degrees
+    {K F L : Type u} [Field K] [Field F] [Field L]
+    [Algebra K F] [Algebra K L] [Algebra F L] [IsScalarTower K F L]
+    [FiniteDimensional F L] [Algebra.IsSeparable F L]
+    (E M : IntermediateField F (SeparableClosure F))
+    [Algebra K E] [IsScalarTower K F E]
+    [FiniteDimensional F E] [IsAbelianGalois F E]
+    [HasPrincipalDivisors K E] [HasPrincipalDivisors K L]
+    (hEM : E ≤ M) (e : L ≃ₐ[F] M) (n k : ℕ) (g : Gal(E/F))
+    (B C : Divisor K E) (hcard : n = k * Nat.card Gal(E/F)) :
+    let j : E →ₐ[F] L := e.symm.toAlgHom.comp (IntermediateField.inclusion hEM)
+    let _ : Algebra E L := j.toRingHom.toAlgebra
+    let _ : IsScalarTower F E L := IsScalarTower.of_algHom j
+    let _ : IsScalarTower K E L := IsScalarTower.of_algebraMap_eq (fun a => by
+      rw [IsScalarTower.algebraMap_apply K F L, IsScalarTower.algebraMap_apply K F E,
+        ← IsScalarTower.algebraMap_apply F E L])
+    let _ : FiniteDimensional E L := Module.Finite.of_restrictScalars_finite F E L
+    let _ : Algebra.IsIntegral E L := Algebra.IsIntegral.of_finite E L
+    let V₀ := Divisor.cyclicNormDivisorVertex g k B C
+    let V := Divisor.pullback L V₀
+    Divisor.degree V₀ = -Divisor.degree C →
+      Divisor.degree V = -(Module.finrank E L : ℤ) * Divisor.degree C ∧
+      (Module.finrank F L : ℤ) * ((k : ℤ) * Divisor.degree C) = -(n : ℤ) * Divisor.degree V := by
+  intro j algEL towerFEL towerKEL finiteEL integralEL V₀ V hdegree
+  have hVdegree : Divisor.degree (K := K) (F := L) V =
+      -(Module.finrank E L : ℤ) * Divisor.degree (K := K) (F := E) C := by
+    have hsep : Algebra.IsSeparable E L := Algebra.isSeparable_tower_top_of_isSeparable F E L
+    let jK : E →ₐ[K] L := j.restrictScalars K
+    have hj : jK.toRingHom.IsIntegral := fun x => Algebra.IsIntegral.isIntegral x
+    have hd := degree_pullback_of_degree_eq_neg jK hj finiteEL hsep V₀ C hdegree
+    exact hd
+  have hfinrankDegree := finrank_degree_computation (F := F) (E := E) (L := L)
+    n k (Divisor.degree (K := K) (F := E) C)
+      (Divisor.degree (K := K) (F := L) V) hcard hVdegree
+  exact ⟨hVdegree, hfinrankDegree⟩
 
 /-- Transport the original primitive's divisor and cup equation through
 the actual field equivalence, before a chosen Kummer stage is substituted. -/
@@ -295,29 +336,17 @@ theorem exists_cyclicNormCupPrimitive_on_field
     apply Units.ext
     exact e.commutes (c : F)
   have hprimitive := exists_cyclicNormCupPrimitive n hnK ζ hζ d M hEM hE'M βM hβM
-  obtain ⟨k, g, hg, u, B, C, hu, hk, hcard, hcoord, hnorm, hB, _, hdiv,
-    hpairing, hdegree, _, hcup⟩ := hprimitive
-  let V₀ := Divisor.cyclicNormDivisorVertex g k B C
-  let V := Divisor.pullback L V₀
-  let a : Gal(L/F) → Additive Lˣ := fun σ =>
-    -((k * (finiteCyclicGeneratorCoordinate g hg (q σ)).val) • Additive.ofMul β) +
-      Additive.ofMul (Units.map j.toMonoidHom
-        (finiteCyclicNormPrefixCochain (Rep.ofAlgebraAutOnUnits F E) g hg
-          (Additive.ofMul (Units.mk0 u hu)) (q σ)).toMul)
-  have hVdegree : Divisor.degree (K := K) (F := L) V =
-      -(Module.finrank E L : ℤ) * Divisor.degree (K := K) (F := E) C := by
-    have hsep : Algebra.IsSeparable E L := Algebra.isSeparable_tower_top_of_isSeparable F E L
-    let jK : E →ₐ[K] L := j.restrictScalars K
-    have hj : jK.toRingHom.IsIntegral := fun x => Algebra.IsIntegral.isIntegral x
-    have hfundamental : FundamentalIdentity K E L :=
-      fundamentalIdentityAlong jK hj finiteEL hsep
-    exact degree_pullback_of_degree_eq_neg (K := K) (E := E) (L := L) V₀ C hdegree
+  refine Exists.elim hprimitive fun k hkg => ?_
+  refine Exists.elim hkg fun g hgg => ?_
+  refine Exists.elim hgg fun hg hgu => ?_
+  refine Exists.elim hgu fun u huB => ?_
+  refine Exists.elim huB fun B hBC => ?_
+  refine Exists.elim hBC fun C hC => ?_
+  obtain ⟨hu, hk, hcard, hcoord, hnorm, hB, _, hdiv, hpairing, hdegree, _, hcup⟩ := hC
+  have hd := cyclicNormCup_field_degrees (K := K) E M hEM e (n : ℕ) k g B C hcard hdegree
   have hfieldTransport := cyclicNormCup_field_transport (K := K) E M (n : ℕ) d
     hEM e β (congrArg Units.val hβ) ζF hζF χ ψ k g hg u B C hu hcard hB hdiv hcoord hcup
-  have hfinrankDegree := finrank_degree_computation (F := F) (E := E) (L := L)
-    (n : ℕ) k (Divisor.degree (K := K) (F := E) C)
-      (Divisor.degree (K := K) (F := L) V) hcard hVdegree
-  exact ⟨k, g, hg, u, B, C, hu, V, a, rfl, rfl, hk, hcard, hnorm, hB, hdiv, hpairing,
-    hVdegree, hfinrankDegree, hfieldTransport.1, hfieldTransport.2⟩
+  exact ⟨k, g, hg, u, B, C, hu, _, _, rfl, rfl, hk, hcard, hnorm, hB, hdiv, hpairing,
+    hd.left, hd.right, hfieldTransport⟩
 
 end AlgebraicCurve.WeilDatum

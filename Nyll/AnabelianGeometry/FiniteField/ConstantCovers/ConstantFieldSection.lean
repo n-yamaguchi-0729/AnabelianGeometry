@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,7 @@ def reparametrizedSection (e : G ≃ₜ* Γ') :
             (s.hom.map_mul (e.symm g.val) (e.symm h.val)))
         continuous_toFun :=
           (s.hom.continuous_toFun.comp
-            (e.symm.continuous_toFun.comp continuous_subtype_val)).subtype_mk hmem }
+            (e.symm.continuous_toFun.comp continuous_subtypeVal)).subtype_mk hmem }
       over g := by
         change e (⟨π (s.hom (e.symm g.val)), hmem g⟩ : G) = g.val
         have h : (⟨π (s.hom (e.symm g.val)), hmem g⟩ : G) = e.symm g.val :=

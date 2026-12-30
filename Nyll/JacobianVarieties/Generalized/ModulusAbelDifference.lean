@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -52,14 +51,14 @@ def modulusConstantPoint
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) ((modulusComplement i).ι ≫ c))
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
     SchemeHomOver t ((modulusComplement i).ι ≫ c) :=
-  ⟨t ≫ ε.1, (Category.assoc _ _ _).trans
-    ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t))⟩
+  ⟨t ≫ ε.val, (Category.assoc _ _ _).trans
+    ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t))⟩
 
 /-- The corresponding actual section of the whole curve. -/
 def modulusComplementSection
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) ((modulusComplement i).ι ≫ c)) :
     SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c :=
-  ⟨ε.1 ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans ε.2⟩
+  ⟨ε.val ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans ε.property⟩
 
 /-- The actual tensor quotient of moving and constant canonically rigidified point bundles. -/
 def modulusAbelDifferenceBundle
@@ -98,12 +97,12 @@ theorem modulusAbelDifference_mem_zero
   let Nk := modulusAbelBundleAt c i εk
   let εC := modulusComplementSection c i ε
   let xc : SchemeHomOver (s ≫ t) c :=
-    ⟨xk.1 ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans xk.2⟩
-  have eM : Mk.L ≅ (RelEffCartierDiv.ofPoint c xc.1 xc.2).lineBundle :=
+    ⟨xk.val ≫ (modulusComplement i).ι, (Category.assoc _ _ _).trans xk.property⟩
+  have eM : Mk.L ≅ (RelEffCartierDiv.ofPoint c xc.val xc.property).lineBundle :=
     modulusAbelBundlePullbackIso c i xk
-  have eN : Nk.L ≅ (RelEffCartierDiv.ofPoint c ((s ≫ t) ≫ εC.1)
+  have eN : Nk.L ≅ (RelEffCartierDiv.ofPoint c ((s ≫ t) ≫ εC.val)
       ((Category.assoc _ _ _).trans
-        ((congrArg ((s ≫ t) ≫ ·) εC.2).trans (Category.comp_id _)))).lineBundle := by
+        ((congrArg ((s ≫ t) ≫ ·) εC.property).trans (Category.comp_id _)))).lineBundle := by
     refine modulusAbelBundlePullbackIso c i εk ≪≫ pointLineBundleIso c ?_ _ _
     simp only [εk, ψ, εC, postComp, modulusConstantPoint, modulusComplementSection,
       Category.assoc]

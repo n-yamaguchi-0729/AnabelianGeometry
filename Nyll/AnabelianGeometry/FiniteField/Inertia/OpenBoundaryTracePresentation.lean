@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,6 +46,8 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits AlgebraicCurve
 open AlgebraicGeometry.SmoothProperCurve AlgebraicGeometry.FiniteEtale
 open EtaleCohomology.Classical EtaleFundamentalGroups.Cohomology NeronModelInfra
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology
+  finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic)
 
 namespace AnabelianGeometry.FiniteField
 
@@ -129,7 +131,7 @@ private theorem boundary_scalarPowerQuotient_trace
     let X := pullback (specMap k K) (i ≫ c)
     let θU := coefficientBaseChangeIso k K (i ≫ c)
       (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
-    let T := rationalEllAdicPullback θU.inv (p : ℕ) 1
+    let T := rationalEllAdicCohomologyPullback (p : ℕ) θU.inv 1
     LinearMap.trace ℚ_[p]
         (rationalEllAdicCohomology (p : ℕ) X 1 ⧸
           LinearMap.scalarPowerCore T (Fintype.card k : ℚ_[p]))
@@ -143,7 +145,7 @@ private theorem boundary_scalarPowerQuotient_trace
   have : Nonempty (M.openBoundaryPlaces j) := nonempty_boundary_of_affine M j
   let R := rationalEllAdicBoundaryMap M j hj geom (p : ℕ) hp
   exact trace_scalarPowerQuotient_eq_boundary T (Fintype.card k : ℚ_[p]) R
-    (rationalEllAdicPullback j (p : ℕ) 1) _
+    (rationalEllAdicCohomologyPullback (p : ℕ) j 1) _
     (properH1_range_eq_scalarPowerCore c i M eC heC j hj hproj hbase (Ω := Ω) p hp)
     (range_rationalEllAdicPullback_eq_ker_boundaryMap M j hj geom (p : ℕ) hp)
     (rationalEllAdicBoundaryMap_surjective M j hj geom (p : ℕ) hp)
@@ -154,24 +156,24 @@ private theorem trace_scalarPowerQuotient_eq_of_pullback_iso
     {X Y : Scheme.{uGeom}} (s : X ≅ Y) (a : X ⟶ X) (b : Y ⟶ Y)
     (h : a ≫ s.hom = s.hom ≫ b) (ℓ : ℕ) [Fact ℓ.Prime]
     (G : Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 1))
-    (hG : G = rationalEllAdicPullback b ℓ 1) (q t : ℚ_[ℓ])
+    (hG : G = rationalEllAdicCohomologyPullback ℓ b 1) (q t : ℚ_[ℓ])
     (htrace : LinearMap.trace ℚ_[ℓ]
         (rationalEllAdicCohomology ℓ X 1 ⧸
-          LinearMap.scalarPowerCore (rationalEllAdicPullback a ℓ 1) q)
-        (LinearMap.scalarPowerQuotient (rationalEllAdicPullback a ℓ 1) q) = t) :
+          LinearMap.scalarPowerCore (rationalEllAdicCohomologyPullback ℓ a 1) q)
+        (LinearMap.scalarPowerQuotient (rationalEllAdicCohomologyPullback ℓ a 1) q) = t) :
     LinearMap.trace ℚ_[ℓ]
         (rationalEllAdicCohomology ℓ Y 1 ⧸ LinearMap.scalarPowerCore G q)
         (LinearMap.scalarPowerQuotient G q) = t := by
   let E := rationalEllAdicCohomologyIso ℓ s.symm 1
   have hE := rationalEllAdicPullback_iso_intertwines s a b h ℓ G hG
   exact (LinearMap.trace_scalarPowerQuotient_eq_of_equivariant
-    (rationalEllAdicPullback a ℓ 1) G E hE q).symm.trans htrace
+    (rationalEllAdicCohomologyPullback ℓ a 1) G E hE q).symm.trans htrace
 
 private def boundaryTraceAt
     (k K : Type uGeom) [Field k] [Fintype k] [Field K] [Algebra k K] [Algebra.IsAlgebraic k K]
     {U : Scheme.{uGeom}} (f : U ⟶ Spec (.of k)) (p : ℕ+) [Fact (p : ℕ).Prime] : ℚ_[p] :=
   let _overU : U.Over (Spec (.of k)) := ⟨f⟩
-  let Frob := rationalEllAdicFrobenius (p : ℕ) k K U 1
+  let Frob := finiteFieldFrobeniusRationalEllAdicCohomology k K U (p : ℕ) 1
   LinearMap.trace ℚ_[p]
     (rationalEllAdicCohomology (p : ℕ) (pullback f (specMap k K)) 1 ⧸
       LinearMap.scalarPowerCore Frob (Fintype.card k : ℚ_[p]))
@@ -208,8 +210,8 @@ private theorem boundary_trace_presentation
   let τ : pullback f b ⟶ pullback f b := Scheme.constantFieldTwist k K U σ.symm
   exact trace_scalarPowerQuotient_eq_of_pullback_iso (pullbackSymmetry b f) θ.inv τ
     (coefficientBaseChangeIso_inv_pullbackSymmetry k K U σ) (p : ℕ)
-    (rationalEllAdicFrobenius (p : ℕ) k K U 1)
-    (rationalEllAdicFrobenius_eq_inverseArithmetic (p : ℕ) k K U 1)
+    (finiteFieldFrobeniusRationalEllAdicCohomology k K U (p : ℕ) 1)
+    (finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic k K U (p : ℕ) 1)
     (Fintype.card k : ℚ_[p]) _
     (boundary_scalarPowerQuotient_trace c i M eC heC j hj hproj hbase (Ω := Ω) p hp)
 
@@ -227,7 +229,7 @@ theorem affineOpen_boundaryScalarPowerTrace
     (i : U ⟶ C) [IsOpenImmersion i]
     (hi : i ≫ (C ↘ Spec (.of k)) = (U ↘ Spec (.of k)))
     (p : ℕ+) [Fact (p : ℕ).Prime] (hp : IsUnit ((p : ℕ) : L)) :
-    let Frob := rationalEllAdicFrobenius (p : ℕ) k L U 1
+    let Frob := finiteFieldFrobeniusRationalEllAdicCohomology k L U (p : ℕ) 1
     LinearMap.trace ℚ_[p]
         (rationalEllAdicCohomology (p : ℕ)
           (pullback (U ↘ Spec (.of k)) (specMap k L)) 1 ⧸
@@ -263,7 +265,7 @@ theorem affineOpen_boundaryScalarPowerTrace
   let cL := baseChange k c L
   have : IsIntegral X := isIntegral_of_smooth_of_preconnectedSpace (pullback.fst b fU)
   have : IsAffine X := isAffine_of_isAffineHom (pullback.snd b fU)
-  have : IsIntegral Y := isIntegral_pullback_Spec_field k c b
+  have : IsIntegral Y := isIntegral_pullback_Spec_field b
   let s : X ≅ pullback fU b := pullbackSymmetry b fU
   let F := Y.functionField
   let : Algebra L F := (baseToFunctionField cL).toAlgebra

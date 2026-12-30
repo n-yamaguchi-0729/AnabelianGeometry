@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperPrimeToSpecialization
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ExtendedQuotientKernel
@@ -16,6 +18,8 @@ public import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
 public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale ProCGroups.Abelian IsLocalRing
@@ -30,7 +34,7 @@ attribute [local instance] finiteEtaleOverCategory
 section
 
 variable (R K Ω : Type u) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [HenselianLocalRing R] [IsAdicComplete (maximalIdeal R) R]
+  [HenselianLocalRing R]
   [IsSepClosed (ResidueField R)] [Field K] [Field Ω] [IsSepClosed Ω]
   [Algebra R K] [IsFractionRing R K] [Algebra K Ω] [Algebra R Ω] [IsScalarTower R K Ω]
   {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) [IsProper f] [Smooth f]
@@ -67,8 +71,9 @@ theorem exists_proper_geometricGalois_cover_extension_residueCharZero
   obtain ⟨Z, ⟨a⟩⟩ := exists_original_smoothProper_geometricGalois_cover R K Ω 0 f P (Or.inl rfl)
   let b := finiteEtalePullbackCompObjIso e.hom (pullback.fst f η) q
     hcart.isoPullback_hom_fst Z
-  let : (FiniteEtale.pullback e.hom).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso (@IsFiniteEtale) ⊤ e.symm).isEquivalence_functor
+  let : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   exact ⟨Z, ⟨(FiniteEtale.pullback e.hom).preimageIso (b ≪≫ a)⟩⟩
 
 /-- The projection from the proper geometric generic fibre of a residue

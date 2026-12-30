@@ -53,7 +53,7 @@ theorem artinSchreier_rayClassSubgroup_le_norm
   intro c hc
   obtain ⟨u, hu, rfl⟩ := hc
   have hunit (v : Place k K) : u v ∈ RayClass.localHigherUnitGroup v (p * m v) := by
-    simpa only [Finsupp.smul_apply, smul_eq_mul] using hu v
+    simpa only [smul_apply, smul_eq_mul] using hu v
   have hnormOver (v : Place k K) (w : Place k L) (hw : w.restrict K = v) :
       u v ∈ (IdeleGroup.localNormOver v w hw).range := by
     subst v

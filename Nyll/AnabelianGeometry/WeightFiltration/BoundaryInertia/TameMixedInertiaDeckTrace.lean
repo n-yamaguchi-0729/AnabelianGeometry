@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,7 +42,7 @@ theorem exists_actualDeck_boundaryTrace
       (S : Set (Place K F)) (N : CurveModel K L)
       (j : W.left ⟶ N.C) [IsOpenImmersion j] (hj : DenseRange j)
       [Finite (N.openBoundaryPlaces j)] [Nonempty (N.openBoundaryPlaces j)]
-      (_hfield : ∀ z : L, j.functionFieldMap hj (N.ffEquiv z) = z)
+      (_hfield : ∀ z : L, j.denseFieldMap hj (N.ffEquiv z) = z)
       (_hboundary : N.openBoundaryPlaces j = {v : Place K L | v.restrict F ∈ S})
       (Ω : Type) [Field Ω] [Algebra L Ω] [IsSepClosed Ω] [IsSepClosure L Ω]
       (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K))
@@ -52,7 +52,7 @@ theorem exists_actualDeck_boundaryTrace
       let B := ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicBoundarySpace N j ℓ
       ∃ T : Module.End ℚ_[ℓ] B,
         (rationalEllAdicBoundaryMap N j hj xi ℓ hℓ).comp
-            (rationalEllAdicPullback δ.unop.asIso.inv.left ℓ 1) =
+            (rationalEllAdicCohomologyPullback ℓ δ.unop.asIso.inv.left 1) =
           T.comp (rationalEllAdicBoundaryMap N j hj xi ℓ hℓ) ∧
         LinearMap.trace ℚ_[ℓ] B T =
           (Nat.card (MulAction.fixedBy (Place.galoisPlacePreimage (L := L) S) α) : ℚ_[ℓ]) -
@@ -64,14 +64,14 @@ theorem exists_actualDeck_boundaryTrace
   let g := SemilinearAut.ofAlgAut (α.restrictScalars K)
   have hg : SemilinearAut.baseAut g = RingEquiv.refl K := rfl
   have hα : θ.hom.functionFieldRingEquivOfIsOpenImmersion.toRingHom = α.toRingHom := by
-    change δ.unop.asIso.hom.left.functionFieldMap
+    change δ.unop.asIso.hom.left.denseFieldMap
       δ.unop.asIso.hom.left.surjective.denseRange = α.toRingHom
     rw [show α = finiteEtaleAutFunctionFieldAlgEquiv W δ.unop from
       finiteEtaleAutOpFunctionFieldMulEquiv_apply W hW δ]
     exact (finiteEtaleAutFunctionFieldAlgEquiv_eq_functionFieldMap W δ.unop).symm
   have hφ (z : L) : θ.hom.functionFieldRingEquivOfIsOpenImmersion
-      (j.functionFieldMap hj (N.ffEquiv z)) =
-        j.functionFieldMap hj (N.ffEquiv (SemilinearAut.toRingAut g z)) := by
+      (j.denseFieldMap hj (N.ffEquiv z)) =
+        j.denseFieldMap hj (N.ffEquiv (SemilinearAut.toRingAut g z)) := by
     rw [hfield z, hfield (SemilinearAut.toRingAut g z)]
     exact DFunLike.congr_fun hα z
   have hS (v : Place K L) : v ∈ N.openBoundaryPlaces j ↔

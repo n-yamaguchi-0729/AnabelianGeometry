@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -105,6 +105,12 @@ theorem exists_originalCompletedClosedTameAbelianComparison
     j₁.isOpenEmbedding.isEmbedding.isInducing.noetherianSpace
   let : TopologicalSpace.NoetherianSpace (X₀ : Scheme) :=
     j₀.isOpenEmbedding.isEmbedding.isInducing.noetherianSpace
+  have hqs {Y W : Scheme} (f : Y ⟶ W) [IsOpenImmersion f] : QuasiSeparated f := by
+    have : Mono f := IsOpenImmersion.mono f
+    have : IsSeparated f := IsSeparated.isSeparated_of_mono f
+    exact IsSeparated.instQuasiSeparated f
+  have : QuasiSeparated j₁ := hqs j₁
+  have : QuasiSeparated j₀ := hqs j₀
   exact exists_tameAbelianizationEquiv_of_smoothProperOpenPairIso d c₁ j₁ j₀ J E hJE.symm
     x y rfl (RingEquiv.refl (ResidueField O))
 

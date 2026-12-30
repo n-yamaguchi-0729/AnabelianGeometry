@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,8 +24,6 @@ open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open AlgebraicGeometry.FiniteEtale ProCGroups ProCGroups.ProC
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- For any prime p, the maximal pro-p geometric quotient is trivial
 exactly for genus zero with zero or one puncture. -/

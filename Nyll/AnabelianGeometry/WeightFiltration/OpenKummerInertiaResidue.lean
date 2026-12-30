@@ -41,7 +41,7 @@ theorem openKummerCharacter_inertia_trivial_iff_residue_zero
     (hi : ∀ (y : X) (x : closedPoints M.C), x.val = j y → M.placeOfPoint x ∉ S)
     (hn : IsUnit ((n : ℕ) : K))
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -67,8 +67,8 @@ theorem openKummerCharacter_inertia_trivial_iff_residue_zero
     rw [hfield]
     exact (j.functionFieldRingEquivOfIsOpenImmersion).surjective.comp M.ffEquiv.surjective
   have hβo : β ^ (n : ℕ) =
-      algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (u.val : F))) := by
-    have he : j.functionFieldMap hj (M.ffEquiv (u.val : F)) =
+      algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (u.val : F))) := by
+    have he : j.denseFieldMap hj (M.ffEquiv (u.val : F)) =
         algebraMap F X.functionField (u.val : F) :=
       (RingHom.congr_fun hfield (u.val : F)).symm
     rw [he, ← IsScalarTower.algebraMap_apply F X.functionField Ω]

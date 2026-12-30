@@ -1,0 +1,700 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+module
+
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalBlocks.Family.Instances
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalBlocks.Family.H0
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalBlocks.Family.HMinusOne
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.CompMulEquiv
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.Algebra
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.Generator
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.HerbrandEquiv
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.Finite
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.Cardinality.H0
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.Cardinality.HMinusOne
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.Cardinality.Trivial
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.ClassFormation.LocalizedCompletionCohomology.Cardinality.Quotient
+public import Nyll.GaloisCohomology.Cyclic.Herbrand.Product
+public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.DecompositionFieldLocalization
+public import Nyll.ValuedFieldTheory.Valuation.AbsoluteValue.Completion
+
+/-!
+# The local class-field axiom for finite families of local blocks
+
+This file combines the local class-field calculation with the finite-product
+description of local idele blocks.  It supplies the finite-place-family part
+of the finite family of localized class-formation blocks:
+
+* degree-zero cohomology is the product of the genuine local norm quotients;
+* degree-minus-one cohomology has cardinality one;
+* the Herbrand quotient is the product of the local degrees.
+-/
+
+
+
+@[expose] public section
+
+open scoped BigOperators
+
+noncomputable section
+
+namespace LocalClassFieldTheory
+
+open AlgebraicNumberTheory.Valuations
+open HilbertRamification
+open CyclicCohomology.ProfiniteCohomology.Herbrand
+open CyclicCohomology
+open LocalClassFieldTheory
+open LocalFieldTheory
+
+universe uι
+
+variable {K L : Type}
+    [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] [IsGalois K L]
+variable {ι : Type uι} [Fintype ι]
+
+/-- Degree-zero local-block cohomology, with the local terms identified with their
+actual norm quotients. -/
+noncomputable def localBlockFamilyHerbrandH0EquivNormQuotients
+    (d : ι → LocalPlaceDatum K L)
+    (σ : L ≃ₐ[K] L)
+    (hgen : ∀ τ : L ≃ₐ[K] L,
+      τ ∈ Subgroup.zpowers σ) :
+    let _extensionAlgebra : ∀ i,
+        Algebra K (d i).extension.val.Completion :=
+      fun i ↦ AbsoluteValue.extensionCompletionAlgebra
+        (K := K) (d i).extension.val
+    let _extensionSmul : ∀ i,
+        SMul K (d i).extension.val.Completion :=
+      fun i ↦ (inferInstance :
+        Algebra K (d i).extension.val.Completion).toSMul
+    let _completionAlgebra : ∀ i,
+        Algebra (d i).base.Completion
+          (d i).extension.val.Completion :=
+      fun i ↦ AbsoluteValue.completionAlgebra
+        (d i).base (d i).extension.val
+        (d i).extension.property
+    let _globalAlgebra : ∀ i,
+        Algebra K
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ localizedCompletionGlobalAlgebra
+        (d i).base (d i).extension
+    let _scalarTower : ∀ i,
+        IsScalarTower K (d i).base.Completion
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ localizedCompletionIsScalarTower
+        (d i).base (d i).extension
+    let _localizedFinite : ∀ i,
+        FiniteDimensional (d i).base.Completion
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ localizedCompletionModuleFinite
+        (d i).base (d i).base_isNontrivial
+        (d i).extension
+    let _localizedGalois : ∀ i,
+        IsGalois (d i).base.Completion
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ HilbertRamification.algebraicLocalization_isGalois
+        (d i).base (d i).extension
+    let _localAction : ∀ i,
+        MulDistribMulAction
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ :=
+      fun i ↦ decompositionGroupLocalUnitsAction
+        (d i).base (d i).base_isNontrivial
+        (d i).extension
+    let _blockAction : ∀ i,
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension) :=
+      fun i ↦ inducedMulDistribMulAction
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+    let _familyAction :
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalBlockFamily d) :=
+      piMulDistribMulAction (L ≃ₐ[K] L)
+        (fun i ↦ LocalPlaceBlock
+          (d i).base (d i).base_isNontrivial
+          (d i).extension)
+    let _decompositionFintype : ∀ i,
+        Fintype
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val) :=
+      fun _ ↦ Fintype.ofFinite _
+    HerbrandH0 (L ≃ₐ[K] L)
+        (LocalBlockFamily d) ≃*
+      ∀ i, NormQuotient
+        (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) := by
+  intro extensionAlgebra extensionSmul completionAlgebra globalAlgebra scalarTower localizedFinite
+    localizedGalois localAction blockAction familyAction decompositionFintype
+  exact
+    (localBlockFamilyHerbrandH0Equiv
+      d σ hgen).trans
+      (MulEquiv.piCongrRight fun i ↦
+        localHerbrandH0EquivNormQuotient
+          (d i).base (d i).base_isNontrivial
+          (d i).extension)
+
+omit [Fintype ι] in
+/-- The degree-zero cohomology of a finite family of local blocks is finite. -/
+theorem localBlockFamilyHerbrandH0Finite [Finite ι]
+    (d : ι → LocalPlaceDatum K L)
+    (σ : L ≃ₐ[K] L)
+    (hgen : ∀ τ : L ≃ₐ[K] L,
+      τ ∈ Subgroup.zpowers σ)
+    [∀ i, ValuativeRel (d i).base.Completion]
+    [∀ i,
+      IsNonarchimedeanLocalField
+        (d i).base.Completion] :
+    let : ∀ i,
+        MulDistribMulAction
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ :=
+      fun i ↦ decompositionGroupLocalUnitsAction
+        (d i).base (d i).base_isNontrivial
+        (d i).extension
+    let : ∀ i,
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension) :=
+      fun i ↦ inducedMulDistribMulAction
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+    let :
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalBlockFamily d) :=
+      piMulDistribMulAction (L ≃ₐ[K] L)
+        (fun i ↦ LocalPlaceBlock
+          (d i).base (d i).base_isNontrivial
+          (d i).extension)
+    let : ∀ i,
+        Fintype
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val) :=
+      fun _ ↦ Fintype.ofFinite _
+    Finite
+      (HerbrandH0 (L ≃ₐ[K] L)
+        (LocalBlockFamily d)) := by
+  intro localAction blockAction familyAction decompositionFintype
+  let : Fintype ι := Fintype.ofFinite ι
+  let extensionAlgebra : ∀ i,
+      Algebra K (d i).extension.val.Completion :=
+    fun i ↦ AbsoluteValue.extensionCompletionAlgebra
+      (K := K) (d i).extension.val
+  let extensionSmul : ∀ i,
+      SMul K (d i).extension.val.Completion :=
+    fun i ↦ (extensionAlgebra i).toSMul
+  let completionAlgebra : ∀ i,
+      Algebra (d i).base.Completion
+        (d i).extension.val.Completion :=
+    fun i ↦ AbsoluteValue.completionAlgebra
+      (d i).base (d i).extension.val
+      (d i).extension.property
+  let globalAlgebra : ∀ i,
+      Algebra K
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionGlobalAlgebra
+      (d i).base (d i).extension
+  let scalarTower : ∀ i,
+      IsScalarTower K (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionIsScalarTower
+      (d i).base (d i).extension
+  let localizedFinite : ∀ i,
+      FiniteDimensional (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionModuleFinite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension
+  let localizedGalois : ∀ i,
+      IsGalois (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ HilbertRamification.algebraicLocalization_isGalois
+      (d i).base (d i).extension
+  let localFinite : ∀ i,
+      Finite
+        (HerbrandH0
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ) :=
+    fun i ↦ localHerbrandH0Finite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension σ hgen
+  exact Finite.of_equiv
+    (∀ i,
+      HerbrandH0
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+        (LocalizedCompletion
+          (d i).base (d i).extension)ˣ)
+    (localBlockFamilyHerbrandH0Equiv
+      d σ hgen).symm.toEquiv
+
+omit [Fintype ι] in
+/-- The degree-minus-one cohomology of a finite family of local blocks is
+finite. -/
+theorem localBlockFamilyHerbrandHMinusOneFinite [Finite ι]
+    (d : ι → LocalPlaceDatum K L)
+    (σ : L ≃ₐ[K] L)
+    (hgen : ∀ τ : L ≃ₐ[K] L,
+      τ ∈ Subgroup.zpowers σ)
+    [∀ i, ValuativeRel (d i).base.Completion]
+    [∀ i,
+      IsNonarchimedeanLocalField
+        (d i).base.Completion] :
+    let : ∀ i,
+        MulDistribMulAction
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ :=
+      fun i ↦ decompositionGroupLocalUnitsAction
+        (d i).base (d i).base_isNontrivial
+        (d i).extension
+    let : ∀ i,
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension) :=
+      fun i ↦ inducedMulDistribMulAction
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+    let :
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalBlockFamily d) :=
+      piMulDistribMulAction (L ≃ₐ[K] L)
+        (fun i ↦ LocalPlaceBlock
+          (d i).base (d i).base_isNontrivial
+          (d i).extension)
+    let : ∀ i,
+        Fintype
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val) :=
+      fun _ ↦ Fintype.ofFinite _
+    Finite
+      (HerbrandHMinusOne (L ≃ₐ[K] L)
+        (LocalBlockFamily d) σ) := by
+  intro localAction blockAction familyAction decompositionFintype
+  let : Fintype ι := Fintype.ofFinite ι
+  let extensionAlgebra : ∀ i,
+      Algebra K (d i).extension.val.Completion :=
+    fun i ↦ AbsoluteValue.extensionCompletionAlgebra
+      (K := K) (d i).extension.val
+  let extensionSmul : ∀ i,
+      SMul K (d i).extension.val.Completion :=
+    fun i ↦ (extensionAlgebra i).toSMul
+  let completionAlgebra : ∀ i,
+      Algebra (d i).base.Completion
+        (d i).extension.val.Completion :=
+    fun i ↦ AbsoluteValue.completionAlgebra
+      (d i).base (d i).extension.val
+      (d i).extension.property
+  let globalAlgebra : ∀ i,
+      Algebra K
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionGlobalAlgebra
+      (d i).base (d i).extension
+  let scalarTower : ∀ i,
+      IsScalarTower K (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionIsScalarTower
+      (d i).base (d i).extension
+  let localizedFinite : ∀ i,
+      FiniteDimensional (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionModuleFinite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension
+  let localizedGalois : ∀ i,
+      IsGalois (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ HilbertRamification.algebraicLocalization_isGalois
+      (d i).base (d i).extension
+  let localFinite : ∀ i,
+      Finite
+        (HerbrandHMinusOne
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ
+          (subgroupGeneratorOfGenerator
+            (absoluteValueDecompositionGroup K
+              (d i).extension.val)
+            σ hgen)) :=
+    fun i ↦ localHerbrandHMinusOneFinite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension σ hgen
+  exact Finite.of_equiv
+    (∀ i,
+      HerbrandHMinusOne
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+        (LocalizedCompletion
+          (d i).base (d i).extension)ˣ
+        (subgroupGeneratorOfGenerator
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          σ hgen))
+    (localBlockFamilyHerbrandHMinusOneEquiv
+      d σ hgen).symm.toEquiv
+
+omit [Fintype ι] in
+/-- In degree minus one, a finite family of local blocks has
+degree-minus-one cohomology of cardinality one. -/
+theorem localBlockFamilyHerbrandHMinusOne_card_eq_one [Finite ι]
+    (d : ι → LocalPlaceDatum K L)
+    (σ : L ≃ₐ[K] L)
+    (hgen : ∀ τ : L ≃ₐ[K] L,
+      τ ∈ Subgroup.zpowers σ)
+    [∀ i, ValuativeRel (d i).base.Completion]
+    [∀ i,
+      IsNonarchimedeanLocalField
+        (d i).base.Completion] :
+    let : ∀ i,
+        MulDistribMulAction
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ :=
+      fun i ↦ decompositionGroupLocalUnitsAction
+        (d i).base (d i).base_isNontrivial
+        (d i).extension
+    let : ∀ i,
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension) :=
+      fun i ↦ inducedMulDistribMulAction
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+    let :
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalBlockFamily d) :=
+      piMulDistribMulAction (L ≃ₐ[K] L)
+        (fun i ↦ LocalPlaceBlock
+          (d i).base (d i).base_isNontrivial
+          (d i).extension)
+    let : ∀ i,
+        Fintype
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val) :=
+      fun _ ↦ Fintype.ofFinite _
+    let :
+        Finite
+          (HerbrandHMinusOne (L ≃ₐ[K] L)
+            (LocalBlockFamily d) σ) :=
+      localBlockFamilyHerbrandHMinusOneFinite
+        d σ hgen
+    Nat.card
+        (HerbrandHMinusOne (L ≃ₐ[K] L)
+          (LocalBlockFamily d) σ) = 1 := by
+  intro localAction blockAction familyAction decompositionFintype familyFinite
+  let : Fintype ι := Fintype.ofFinite ι
+  let extensionAlgebra : ∀ i,
+      Algebra K (d i).extension.val.Completion :=
+    fun i ↦ AbsoluteValue.extensionCompletionAlgebra
+      (K := K) (d i).extension.val
+  let extensionSmul : ∀ i,
+      SMul K (d i).extension.val.Completion :=
+    fun i ↦ (extensionAlgebra i).toSMul
+  let completionAlgebra : ∀ i,
+      Algebra (d i).base.Completion
+        (d i).extension.val.Completion :=
+    fun i ↦ AbsoluteValue.completionAlgebra
+      (d i).base (d i).extension.val
+      (d i).extension.property
+  let globalAlgebra : ∀ i,
+      Algebra K
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionGlobalAlgebra
+      (d i).base (d i).extension
+  let scalarTower : ∀ i,
+      IsScalarTower K (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionIsScalarTower
+      (d i).base (d i).extension
+  let localizedFinite : ∀ i,
+      FiniteDimensional (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ localizedCompletionModuleFinite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension
+  let localizedGalois : ∀ i,
+      IsGalois (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) :=
+    fun i ↦ HilbertRamification.algebraicLocalization_isGalois
+      (d i).base (d i).extension
+  let localFinite : ∀ i,
+      Finite
+        (HerbrandHMinusOne
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ
+          (subgroupGeneratorOfGenerator
+            (absoluteValueDecompositionGroup K
+              (d i).extension.val)
+            σ hgen)) :=
+    fun i ↦ localHerbrandHMinusOneFinite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension σ hgen
+  calc
+    Nat.card
+        (HerbrandHMinusOne (L ≃ₐ[K] L)
+          (LocalBlockFamily d) σ) =
+      Nat.card
+        (∀ i,
+          HerbrandHMinusOne
+            (absoluteValueDecompositionGroup K
+              (d i).extension.val)
+            (LocalizedCompletion
+              (d i).base (d i).extension)ˣ
+            (subgroupGeneratorOfGenerator
+              (absoluteValueDecompositionGroup K
+                (d i).extension.val)
+              σ hgen)) :=
+      Nat.card_congr
+        (localBlockFamilyHerbrandHMinusOneEquiv
+          d σ hgen).toEquiv
+    _ = ∏ i, Nat.card
+        (HerbrandHMinusOne
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ
+          (subgroupGeneratorOfGenerator
+            (absoluteValueDecompositionGroup K
+              (d i).extension.val)
+            σ hgen)) :=
+      Nat.card_pi
+    _ = ∏ _i : ι, 1 := by
+      apply Finset.prod_congr rfl
+      intro i _
+      exact localHerbrandHMinusOne_card_eq_one
+        (d i).base (d i).base_isNontrivial
+        (d i).extension σ hgen
+    _ = 1 := Finset.prod_const_one
+
+/-- The Herbrand quotient of a finite family of local blocks is
+the product of the corresponding local degrees. -/
+theorem localBlockFamily_herbrandQuotient_eq_product_localDegrees
+    (d : ι → LocalPlaceDatum K L)
+    (σ : L ≃ₐ[K] L)
+    (hgen : ∀ τ : L ≃ₐ[K] L,
+      τ ∈ Subgroup.zpowers σ)
+    [∀ i, ValuativeRel (d i).base.Completion]
+    [∀ i,
+      IsNonarchimedeanLocalField
+        (d i).base.Completion] :
+    let : ∀ i,
+        Algebra K (d i).extension.val.Completion :=
+      fun i ↦ AbsoluteValue.extensionCompletionAlgebra
+        (K := K) (d i).extension.val
+    let : ∀ i,
+        SMul K (d i).extension.val.Completion :=
+      fun i ↦ (inferInstance :
+        Algebra K (d i).extension.val.Completion).toSMul
+    let : ∀ i,
+        Algebra (d i).base.Completion
+          (d i).extension.val.Completion :=
+      fun i ↦ AbsoluteValue.completionAlgebra
+        (d i).base (d i).extension.val
+        (d i).extension.property
+    let : ∀ i,
+        Algebra K
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ localizedCompletionGlobalAlgebra
+        (d i).base (d i).extension
+    let : ∀ i,
+        IsScalarTower K (d i).base.Completion
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ localizedCompletionIsScalarTower
+        (d i).base (d i).extension
+    let : ∀ i,
+        FiniteDimensional (d i).base.Completion
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ localizedCompletionModuleFinite
+        (d i).base (d i).base_isNontrivial
+        (d i).extension
+    let : ∀ i,
+        IsGalois (d i).base.Completion
+          (LocalizedCompletion
+            (d i).base (d i).extension) :=
+      fun i ↦ HilbertRamification.algebraicLocalization_isGalois
+        (d i).base (d i).extension
+    let : ∀ i,
+        MulDistribMulAction
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ :=
+      fun i ↦ decompositionGroupLocalUnitsAction
+        (d i).base (d i).base_isNontrivial
+        (d i).extension
+    let : ∀ i,
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension) :=
+      fun i ↦ inducedMulDistribMulAction
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+    let :
+        MulDistribMulAction (L ≃ₐ[K] L)
+          (LocalBlockFamily d) :=
+      piMulDistribMulAction (L ≃ₐ[K] L)
+        (fun i ↦ LocalPlaceBlock
+          (d i).base (d i).base_isNontrivial
+          (d i).extension)
+    let : ∀ i,
+        Fintype
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val) :=
+      fun _ ↦ Fintype.ofFinite _
+    let :
+        Finite
+          (HerbrandH0 (L ≃ₐ[K] L)
+            (LocalBlockFamily d)) :=
+      localBlockFamilyHerbrandH0Finite
+        d σ hgen
+    let :
+        Finite
+          (HerbrandHMinusOne (L ≃ₐ[K] L)
+            (LocalBlockFamily d) σ) :=
+      localBlockFamilyHerbrandHMinusOneFinite
+        d σ hgen
+    herbrandQuotient
+        (G := L ≃ₐ[K] L)
+        (A := LocalBlockFamily d) σ =
+      ∏ i, (Module.finrank
+        (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) : ℚ) := by
+  intro extensionAlgebra sharedOwner1 completionAlgebra globalAlgebra scalarTower localizedFinite
+    localizedGalois localAction blockAction familyAction decompositionFintype familyH0Finite
+    familyHMinusOneFinite
+  let extensionSmul : ∀ i,
+      SMul K (d i).extension.val.Completion :=
+    sharedOwner1
+  let localH0Finite : ∀ i,
+      Finite
+        (HerbrandH0
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ) :=
+    fun i ↦ localHerbrandH0Finite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension σ hgen
+  let localHMinusOneFinite : ∀ i,
+      Finite
+        (HerbrandHMinusOne
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          (LocalizedCompletion
+            (d i).base (d i).extension)ˣ
+          (subgroupGeneratorOfGenerator
+            (absoluteValueDecompositionGroup K
+              (d i).extension.val)
+            σ hgen)) :=
+    fun i ↦ localHerbrandHMinusOneFinite
+      (d i).base (d i).base_isNontrivial
+      (d i).extension σ hgen
+  let blockH0Finite : ∀ i,
+      Finite
+        (HerbrandH0 (L ≃ₐ[K] L)
+          (LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension)) :=
+    fun i ↦ Finite.of_equiv
+      (HerbrandH0
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+        (LocalizedCompletion
+          (d i).base (d i).extension)ˣ)
+      (localPlaceBlockHerbrandH0Equiv
+        (d i).base (d i).base_isNontrivial
+        (d i).extension σ hgen).symm.toEquiv
+  let blockHMinusOneFinite : ∀ i,
+      Finite
+        (HerbrandHMinusOne (L ≃ₐ[K] L)
+          (LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension) σ) :=
+    fun i ↦ Finite.of_equiv
+      (HerbrandHMinusOne
+        (absoluteValueDecompositionGroup K
+          (d i).extension.val)
+        (LocalizedCompletion
+          (d i).base (d i).extension)ˣ
+        (subgroupGeneratorOfGenerator
+          (absoluteValueDecompositionGroup K
+            (d i).extension.val)
+          σ hgen))
+      (localPlaceBlockHerbrandHMinusOneEquiv
+        (d i).base (d i).base_isNontrivial
+        (d i).extension σ hgen).symm.toEquiv
+  calc
+    herbrandQuotient
+        (G := L ≃ₐ[K] L)
+        (A := LocalBlockFamily d) σ =
+        ∏ i, herbrandQuotient
+          (G := L ≃ₐ[K] L)
+          (A := LocalPlaceBlock
+            (d i).base (d i).base_isNontrivial
+            (d i).extension) σ :=
+      herbrandQuotient_pi
+        (fun i ↦ LocalPlaceBlock
+          (d i).base (d i).base_isNontrivial
+          (d i).extension) σ
+    _ = ∏ i, (Module.finrank
+        (d i).base.Completion
+        (LocalizedCompletion
+          (d i).base (d i).extension) : ℚ) := by
+      apply Finset.prod_congr rfl
+      intro i _
+      have hH0 := (Nat.card_congr (localPlaceBlockHerbrandH0Equiv
+        (d i).base (d i).base_isNontrivial (d i).extension σ hgen).toEquiv).trans
+          (localHerbrandH0_card_eq_localDegree
+            (d i).base (d i).base_isNontrivial (d i).extension σ hgen)
+      have hHMinusOne := (Nat.card_congr (localPlaceBlockHerbrandHMinusOneEquiv
+        (d i).base (d i).base_isNontrivial (d i).extension σ hgen).toEquiv).trans
+          (localHerbrandHMinusOne_card_eq_one
+            (d i).base (d i).base_isNontrivial (d i).extension σ hgen)
+      rw [herbrandQuotient_eq_card_ratio,
+        hH0, hHMinusOne, Nat.cast_one, div_one]
+
+end LocalClassFieldTheory

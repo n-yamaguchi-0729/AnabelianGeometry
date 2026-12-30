@@ -34,6 +34,7 @@ def normConstants : Pic E L →+ Pic k K :=
   (norm (k := k) (K := K) (L := L)).comp
     (FunctionField.picConstantEquiv k E L).symm.toAddMonoidHom
 
+omit [HasPrincipalDivisors k L] in
 /-- Reindexing the source does not change the actual norm image. -/
 theorem range_normConstants :
     (normConstants k E K L).range = (norm (k := k) (K := K) (L := L)).range := by

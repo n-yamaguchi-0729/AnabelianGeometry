@@ -41,7 +41,7 @@ def kernelSectionsEquiv (U : X.Opens) :
     (moduleSectionsFunctor U).obj (kernel φ) ≃ₗ[Γ(X, U)]
       ↥(((moduleSectionsFunctor U).map φ).hom.ker) := by
   let e := (SheafOfModules.evaluation X.ringCatSheaf (op U)).mapIso
-    (kernelSubmoduleIso φ).symm
+    ((sheafOfModulesEquivalence X).functor.mapIso (kernelSubmoduleIso φ)).symm
   exact e.toLinearEquiv
 
 /-- The comparison is precisely the actual kernel inclusion on sections. -/
@@ -49,9 +49,10 @@ theorem kernelSectionsEquiv_apply (U : X.Opens)
     (x : (moduleSectionsFunctor U).obj (kernel φ)) :
     (kernelSectionsEquiv φ U x).val = (kernel.ι φ).app U x := by
   let E := sheafOfModulesEquivalence X
-  let e := kernelSubmoduleIso φ
+  let e := E.functor.mapIso (kernelSubmoduleIso φ)
   have h : e.inv ≫ (kernelSubmodule φ).ι = E.functor.map (kernel.ι φ) :=
-    (Iso.inv_comp_eq e).mpr (kernelSubmoduleIso_hom_ι φ).symm
+    (Iso.inv_comp_eq e).mpr ((congrArg E.functor.map (kernelSubmoduleIso_hom_ι φ).symm).trans
+      (E.functor.map_comp _ _))
   have hx := congrArg
     (fun k : E.functor.obj (kernel φ) ⟶ E.functor.obj M => (k.val.app (op U)).hom x) h
   exact hx

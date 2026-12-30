@@ -58,12 +58,12 @@ def normedWithValValuationSubringEquiv :
     (NormedField.valuation (K := WithVal base.valuation)).valuationSubring ≃+*
       base.valuationSubring where
   toFun x := ⟨WithVal.equiv base.valuation (x : WithVal base.valuation),
-    (normedWithVal_mem_valuationSubring_iff base (x : WithVal base.valuation)).mp x.2⟩
+    (normedWithVal_mem_valuationSubring_iff base (x : WithVal base.valuation)).mp x.property⟩
   invFun y := ⟨(WithVal.equiv base.valuation).symm (y : K), by
     apply (normedWithVal_mem_valuationSubring_iff base
       ((WithVal.equiv base.valuation).symm (y : K))).mpr
     rw [RingEquiv.apply_symm_apply]
-    exact y.2⟩
+    exact y.property⟩
   left_inv x := Subtype.ext ((WithVal.equiv base.valuation).symm_apply_apply
     (x : WithVal base.valuation))
   right_inv y := Subtype.ext ((WithVal.equiv base.valuation).apply_symm_apply (y : K))

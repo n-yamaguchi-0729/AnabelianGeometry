@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCategories.GaloisObjectQuotient
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Surjectivity
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 
 /-!
 # Detecting the fundamental-group kernel by covers that extend
@@ -67,8 +67,6 @@ theorem fundamentalGroupHom_ker_eq_iInf_extendableGalois
   let F' := fiber ξ
   let H := pullback j
   let t : H ⋙ F' ≅ F := pullbackFiberIso j ξ
-  let : Limits.PreservesLimitsOfShape (Discrete PEmpty.{1}) H :=
-    pullback_preservesLimitsOfShape_pempty j
   have hconn : ∀ Z : FiniteEtale X, IsConnected Z → IsConnected (H.obj Z) :=
     ((autHomOfCompIso_surjective_tfae F F' H t).out 1 3).mp hsurj
   apply le_antisymm

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,8 +35,8 @@ theorem hasPGroupOpenNormalBasis_of_finite_levels
     (hfinite : ∀ n : ℕ, Finite (torsionLevel M ((⟨p, (Fact.out : p.Prime).pos⟩ : ℕ+) ^ n))) :
     HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) (Multiplicative (TateModule p M)) := by
   let S := Submonoid.powers p₀
-  have (n : S) : Finite (torsionLevel M n.1) := by
-    obtain ⟨j, hj⟩ := n.2
+  have (n : S) : Finite (torsionLevel M n.val) := by
+    obtain ⟨j, hj⟩ := n.property
     rw [← hj]
     exact hfinite j
   let e := restrictedHomeomorph M p

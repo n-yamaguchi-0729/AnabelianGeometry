@@ -6,13 +6,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GaloisModel
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.IsomorphismTransport
 public import Nyll.SchemeTheory.LocalGeometry.DVRGenericBaseChange
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Henselian.FiniteSeparableNormalizationDVR
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralDomainLocal
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
@@ -75,7 +76,9 @@ theorem exists_strictHenselianDVR_galois_model
     ∀ [ConnectedSpace XΩ] (Z : FiniteEtale XΩ) [IsGalois Z],
     ∃ H : IntermediateField K Ω, FiniteDimensional K H ∧
       let C := integralClosure B H
-      let : IsLocalRing C := SchemeTheory.isLocalRing_of_integral_domain_henselian B C
+      let : IsLocalRing C :=
+        Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing B
+          C
       Module.Finite B C ∧ IsFractionRing C H ∧ IsDiscreteValuationRing C ∧
         HenselianLocalRing C ∧ IsSepClosed (IsLocalRing.ResidueField C) ∧
         IsLocalHom (algebraMap B C) ∧
@@ -111,7 +114,8 @@ theorem exists_strictHenselianDVR_galois_model
     exists_finiteIntermediateField_galois_scheme_model K Ω XK fK Z
   have : FiniteDimensional K H := hH
   let C := integralClosure B H
-  let : IsLocalRing C := SchemeTheory.isLocalRing_of_integral_domain_henselian B C
+  let : IsLocalRing C :=
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing B C
   have hNormalization := SchemeTheory.finiteSeparableNormalization_strictHenselianDVR B K H
   have hFraction : IsFractionRing C H := hNormalization.2.1
   have hDVR : IsDiscreteValuationRing C := hNormalization.2.2.1

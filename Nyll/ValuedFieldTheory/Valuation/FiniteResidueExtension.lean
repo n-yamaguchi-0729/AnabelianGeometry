@@ -8,18 +8,53 @@ module
 
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-public import Mathlib.Data.Finset.Max
+import Mathlib.RingTheory.Localization.Module
+import Mathlib.Tactic.Choose
+import StacksFrontier.RingTheory.Valuation.TranscendentalResidueRatio
 
 /-!
 # Residue fields of finite valued extensions
 
-A linearly independent family in the residue extension lifts to a linearly
-independent family upstairs: divide a proposed relation by a coefficient of
-maximal valuation and reduce. This proves finite residue degree without
-separability, completeness, or discreteness assumptions.
+A relation over the field can be tested over the valuation ring. A common
+divisor of the finitely many coefficients normalizes one coordinate to a
+unit. This also works when the residue data live in several fields.
 -/
 
 @[expose] public section
+
+/-- A family is independent if every integral relation vanishes coordinatewise
+modulo the maximal ideal. -/
+theorem ValuationSubring.linearIndependent_of_residue_relations
+    {E M ι : Type*} [Field E] [AddCommGroup M] [Module E M]
+    (O : ValuationSubring E) (y : ι → M)
+    (test : ∀ (s : Finset ι) (q : s → O),
+      (∑ i : s, (q i : E) • y i) = 0 → ∀ i, IsLocalRing.residue O (q i) = 0) :
+    LinearIndependent E y := by
+  classical
+  let : Module O M := Module.compHom M O.subtype
+  have : IsScalarTower O E M := ⟨fun a b m ↦ mul_smul (a : E) b m⟩
+  apply (LinearIndependent.iff_fractionRing O E).mp
+  apply linearIndependent_iff'.mpr
+  intro s g hg i hi
+  by_contra hn
+  obtain ⟨j, hj, hd⟩ := ValuationRing.exists_dvd_forall_of_finset s ⟨i, hi⟩ g
+  have hj0 : g j ≠ 0 := fun h ↦ hn (zero_dvd_iff.mp (h ▸ hd i hi))
+  choose q hq using fun l : s ↦ hd l l.property
+  have hj1 : q ⟨j, hj⟩ = 1 :=
+    mul_left_cancel₀ hj0 ((hq ⟨j, hj⟩).symm.trans (mul_one _).symm)
+  have rel : (∑ l : s, (q l : E) • y l) = 0 := by
+    have hjE : (g j : E) ≠ 0 := fun h ↦ hj0 (Subtype.ext h)
+    refine (smul_eq_zero.mp (show (g j : E) • (∑ l : s, (q l : E) • y l) = 0 from
+      ?_)).resolve_left hjE
+    rw [Finset.smul_sum]
+    change (∑ l ∈ s, (g l : E) • y l) = 0 at hg
+    rw [← Finset.sum_coe_sort s (fun l ↦ (g l : E) • y l)] at hg
+    refine Eq.trans (Finset.sum_congr rfl fun l _ ↦ ?_) hg
+    rw [← mul_smul, hq l]
+    rfl
+  have hz := test s q rel ⟨j, hj⟩
+  rw [hj1, map_one] at hz
+  exact one_ne_zero hz
 
 noncomputable section
 namespace Valuation
@@ -34,38 +69,13 @@ theorem linearIndependent_lifts_residue {ι : Type*}
     (hb : LinearIndependent (ResidueField v.valuationSubring)
       (fun i => residue w.valuationSubring (b i))) :
     LinearIndependent K (fun i => (b i : L)) := by
-  classical
-  apply linearIndependent_iff'.2
-  intro s g hg i hi
-  by_contra hgi
-  obtain ⟨j, hj, hmax⟩ := s.exists_max_image (fun i => v (g i)) ⟨i, hi⟩
-  have hgj : g j ≠ 0 := by
-    intro hj0
-    have h := hmax i hi
-    rw [hj0, map_zero, le_zero_iff] at h
-    exact hgi (v.zero_iff.1 h)
-  let c : s → v.valuationSubring := fun i =>
-    ⟨g i / g j, by
-      change v (g i / g j) ≤ 1
-      rw [map_div₀, div_le_one₀ ((v.pos_iff).2 hgj)]
-      exact hmax i i.2⟩
+  apply v.valuationSubring.linearIndependent_of_residue_relations
+  intro s c hc
   have hsum : ∑ i : s, algebraMap v.valuationSubring w.valuationSubring (c i) * b i = 0 := by
-    apply Subtype.ext
-    change w.valuationSubring.subtype (∑ i : s,
-      algebraMap v.valuationSubring w.valuationSubring (c i) * b i) =
-      w.valuationSubring.subtype 0
-    simp only [map_sum, map_mul, map_zero]
-    change ∑ i : s, algebraMap K L (g i / g j) * (b i : L) = 0
-    calc
-      _ = (algebraMap K L (g j))⁻¹ * ∑ i : s, g i • (b i : L) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro i hi
-        rw [map_div₀, Algebra.smul_def]
-        simp only [div_eq_mul_inv, mul_assoc, mul_comm (algebraMap K L (g i))
-          ((algebraMap K L (g j))⁻¹)]
-      _ = 0 := by
-        rw [Finset.sum_coe_sort s (fun i => g i • (b i : L)), hg, mul_zero]
+    apply w.valuationSubring.subtype_injective
+    rw [map_sum, map_zero]
+    simp only [Algebra.smul_def] at hc
+    exact hc
   have hres : ∑ i : s, residue v.valuationSubring (c i) •
       residue w.valuationSubring (b i) = 0 := by
     have h := congrArg (residue w.valuationSubring) hsum
@@ -75,13 +85,7 @@ theorem linearIndependent_lifts_residue {ι : Type*}
   have hbind : LinearIndependent (ResidueField v.valuationSubring)
       (fun i : s => residue w.valuationSubring (b i)) :=
     hb.comp (fun i : s => (i : ι)) Subtype.val_injective
-  have hjres := Fintype.linearIndependent_iff.mp hbind
-    (fun i => residue v.valuationSubring (c i)) hres ⟨j, hj⟩
-  have hcj : c ⟨j, hj⟩ = 1 := by
-    apply Subtype.ext
-    exact div_self hgj
-  rw [hcj, map_one] at hjres
-  exact one_ne_zero hjres
+  exact Fintype.linearIndependent_iff.mp hbind (fun i ↦ residue v.valuationSubring (c i)) hres
 
 /-- A finite valued extension has finite residue degree. -/
 theorem finiteDimensional_residueField [FiniteDimensional K L] :

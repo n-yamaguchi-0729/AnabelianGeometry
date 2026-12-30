@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,7 +73,7 @@ def EquivariantPointedCoverFieldSquare
           (X.genericExtensionMorphism Ω) hb A
             ((fiber (Y.genericExtensionMorphism Ω)).map J.hom z) = E z) ∧
         ∀ z, (finiteEtaleFiberPointFunctionFieldAlgHom G z).toRingHom.comp
-          (f.functionFieldMap hf) =
+          (f.denseFieldMap hf) =
             (finiteEtaleFiberPointFunctionFieldAlgHom A (E z)).toRingHom
 
 /-- An equivariant comparison of the original geometric and arithmetic fibers
@@ -137,10 +137,10 @@ theorem exists_equivariantPointedCover_fieldSquare
   have hA : Spec.map (CommRingCat.ofHom iA) ≫ A.left.fromSpecStalk (genericPoint A.left) = gA :=
     (finiteEtaleGenericHomFunctionFieldAlgHom_spec A (fiberObjEquivHom x A (E z))).trans
       (Category.id_comp gA)
-  have hs : CommRingCat.ofHom (iG.comp (f.functionFieldMap hf)) = CommRingCat.ofHom iA := by
+  have hs : CommRingCat.ofHom (iG.comp (f.denseFieldMap hf)) = CommRingCat.ofHom iA := by
     apply Spec.map_injective
     apply (cancel_mono (A.left.fromSpecStalk (genericPoint A.left))).mp
-    change Spec.map (CommRingCat.ofHom (f.functionFieldMap hf) ≫ CommRingCat.ofHom iG) ≫ _ = _
+    change Spec.map (CommRingCat.ofHom (f.denseFieldMap hf) ≫ CommRingCat.ofHom iG) ≫ _ = _
     rw [Spec.map_comp, Category.assoc, Spec_functionFieldMap_fromSpecStalk f hf,
       ← Category.assoc, hG, hA]
     exact hpt

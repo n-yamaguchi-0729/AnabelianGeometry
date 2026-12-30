@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,6 +30,8 @@ local notation "hcη" => IsCommutative.baseChange (Spec.algebraMap F K) hc
 local notation "unitF" => Subtype.val (RelativeGroupLaw.one G (𝟙 (Spec (CommRingCat.of F))))
 local notation "unitK" => Subtype.val (RelativeGroupLaw.one Gη (𝟙 (Spec (CommRingCat.of K))))
 
+attribute [local instance] properGeometricProjection smoothGeometricProjection
+
 /-- Rational-unit conjugation acts on every coordinate of the actual
 prime-power Tate monodromy by the original coefficient automorphism. -/
 theorem originalPrimePowerTateHom_rationalUnit_conjugate
@@ -47,11 +49,11 @@ theorem originalPrimePowerTateHom_rationalUnit_conjugate
   let jK : unitIndices K := ⟨n, unitIndex_charZero n⟩
   have hcoord (c : π₁ᵉᵗ(unitK)) :
       TateModule.proj p M m (originalPrimePowerTateHom G hc p c).toAdd =
-        E (monodromy Gη hcη jK c).1 := by
+        E (monodromy Gη hcη jK c).val := by
     rw [originalPrimePowerTateHom_apply, genericPrimePowerMonodromy_coordinate]
     rfl
-  have heval : E (monodromy Gη hcη jK b).1 =
-      AlgPoints.map σ.toAlgHom (E (monodromy Gη hcη jK a).1) :=
+  have heval : E (monodromy Gη hcη jK b).val =
+      AlgPoints.map σ.toAlgHom (E (monodromy Gη hcη jK a).val) :=
     multiplicationMonodromy_rationalUnit_conjugate G hc j σ a b h
   change TateModule.proj p M m (originalPrimePowerTateHom G hc p b).toAdd =
     AlgPoints.map σ.toAlgHom (TateModule.proj p M m (originalPrimePowerTateHom G hc p a).toAdd)

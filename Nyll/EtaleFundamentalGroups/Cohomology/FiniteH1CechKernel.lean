@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,6 +35,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian
 open CategoryTheory.PreGaloisCategory EtaleCohomology Opposite
 open scoped FintypeCatDiscrete
@@ -50,7 +52,7 @@ theorem exists_h1_cechKernel_of_stabilizer
     {Ω : Type u} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ X)
     (V : FiniteEtale X) [IsConnected V] (z : (FiniteEtale.fiber ξ).obj V)
     {T : X.Etale} (hT : IsTerminal T)
-    (q : (finiteEtaleToEtale X).obj V ⟶ T)
+    (q : (finiteEtaleInclusion X).obj V ⟶ T)
     (hq : Sieve.generate (Presieve.singleton q) ∈ X.smallEtaleTopology T)
     (a : Sheaf.H.{u} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1) :
     let : TopologicalSpace (Multiplicative A) := ⊥
@@ -64,25 +66,25 @@ theorem exists_h1_cechKernel_of_stabilizer
       ∀ (W : FiniteEtale X) [IsConnected W] (m₀ m₁ : W ⟶ V)
         (w : (FiniteEtale.fiber ξ).obj W) (g : Aut (FiniteEtale.fiber ξ)),
         (FiniteEtale.fiber ξ).map m₁ w = g • (FiniteEtale.fiber ξ).map m₀ w →
-        let x := (finiteEtaleToEtale X).map m₀
-        let y := (finiteEtaleToEtale X).map m₁
+        let x := (finiteEtaleInclusion X).map m₀
+        let y := (finiteEtaleInclusion X).map m₁
         let l := pullback.lift x y (hT.hom_ext (x ≫ q) (y ≫ q))
         let edge := (freeAbelianSheafYoneda J).map l ≫
           (freeCechEdgeSheafIso J q).inv ≫ abelianCechFirstRelationMap J hT q
-        freeAbelianSheafYonedaHomEquiv J ((finiteEtaleToEtale X).obj W) C (edge ≫ d) =
+        freeAbelianSheafYonedaHomEquiv J ((finiteEtaleInclusion X).obj W) C (edge ≫ d) =
           (toSheafify J ((Functor.const X.Etaleᵒᵖ).obj A)).app _
             (h1Character A ξ a g).toAdd := by
   intro coefficientTopology hstab J C S hS
   obtain ⟨E, i, p, hip, hs, f, ha⟩ :=
     exists_h1_extensionFiber_map_of_stabilizer A ξ V z a hstab
   let Q := ShortComplex.mk i p hip
-  let s := f.hom.app (op ((finiteEtaleToEtale X).obj V)) (𝟙 _)
-  let b := (freeAbelianSheafYonedaHomEquiv J ((finiteEtaleToEtale X).obj V) E).symm s.val
+  let s := f.hom.app (op ((finiteEtaleInclusion X).obj V)) (𝟙 _)
+  let b := (freeAbelianSheafYonedaHomEquiv J ((finiteEtaleInclusion X).obj V) E).symm s.val
   have hb : b ≫ p = S.g := by
-    apply (freeAbelianSheafYonedaHomEquiv J ((finiteEtaleToEtale X).obj V) _).injective
+    apply (freeAbelianSheafYonedaHomEquiv J ((finiteEtaleInclusion X).obj V) _).injective
     rw [freeAbelianSheafYonedaHomEquiv_postcomp]
     change p.hom.app _
-      (freeAbelianSheafYonedaHomEquiv J ((finiteEtaleToEtale X).obj V) E b) = _
+      (freeAbelianSheafYonedaHomEquiv J ((finiteEtaleInclusion X).obj V) E b) = _
     rw [Equiv.apply_symm_apply, abelianCechUnitAugmentation_section]
     exact s.property
   let d := CupTwoStepExtension.difference S Q hs (𝟙 _) b
@@ -100,36 +102,37 @@ theorem exists_h1_cechKernel_of_stabilizer
       change ((freeAbelianSheafYoneda J).map l ≫
         (freeCechEdgeSheafIso J q).inv ≫ abelianCechFirstRelationMap J hT q) ≫
           kernel.ι (abelianCechUnitAugmentation J hT q) = _
-      rw [Category.assoc, Category.assoc, abelianCechFirstRelationMap_comp,
+      rw [Category.assoc, Category.assoc, abelianCechFirstRelationMap, kernel.lift_ι,
         freeCechEdgeSheafIso_boundary, Preadditive.comp_sub,
         ← Functor.map_comp, ← Functor.map_comp, pullback.lift_snd, pullback.lift_fst]
+      exact (abelianCechUnitAugmentationComplex J hT q).zero
     have hsection (m : W ⟶ V) :
-        E.obj.map ((finiteEtaleToEtale X).map m).op s.val =
-          (f.hom.app (op ((finiteEtaleToEtale X).obj W))
-            ((finiteEtaleToEtale X).map m)).val := by
+        E.obj.map ((finiteEtaleInclusion X).map m).op s.val =
+          (f.hom.app (op ((finiteEtaleInclusion X).obj W))
+            ((finiteEtaleInclusion X).map m)).val := by
       have hn := CategoryTheory.types_congr_hom
-        (f.hom.naturality ((finiteEtaleToEtale X).map m).op)
-        (𝟙 ((finiteEtaleToEtale X).obj V))
+        (f.hom.naturality ((finiteEtaleInclusion X).map m).op)
+        (𝟙 ((finiteEtaleInclusion X).obj V))
       exact congrArg Subtype.val (by
         simpa only [Category.comp_id] using hn.symm)
     have hdiff := extensionFiberSectionDifference_eq_h1Character
       A ξ i p hip hs f m₀ m₁ w g hg
     rw [ha] at hdiff
     have hincl := extensionFiberSectionDifference_inclusion Q
-      (integerUnitSection X) hs (op ((finiteEtaleToEtale X).obj W))
+      (integerUnitSection X) hs (op ((finiteEtaleInclusion X).obj W))
       (f.hom.app _ x) (f.hom.app _ y)
     rw [hdiff] at hincl
     have : Mono i := hs.mono_f
     apply (AddCommGrpCat.mono_iff_injective (i.hom.app _)).mp inferInstance
     rw [← freeAbelianSheafYonedaHomEquiv_postcomp, Category.assoc, hd,
       ← Category.assoc, hboundary, Preadditive.sub_comp]
-    change freeAbelianSheafYonedaHomAddEquiv J ((finiteEtaleToEtale X).obj W) E
+    change freeAbelianSheafYonedaHomAddEquiv J ((finiteEtaleInclusion X).obj W) E
       ((freeAbelianSheafYoneda J).map y ≫ b -
         (freeAbelianSheafYoneda J).map x ≫ b) = _
     rw [map_sub]
-    change freeAbelianSheafYonedaHomEquiv J ((finiteEtaleToEtale X).obj W) E
+    change freeAbelianSheafYonedaHomEquiv J ((finiteEtaleInclusion X).obj W) E
         ((freeAbelianSheafYoneda J).map y ≫ b) -
-      freeAbelianSheafYonedaHomEquiv J ((finiteEtaleToEtale X).obj W) E
+      freeAbelianSheafYonedaHomEquiv J ((finiteEtaleInclusion X).obj W) E
         ((freeAbelianSheafYoneda J).map x ≫ b) = _
     rw [freeAbelianSheafYonedaHomEquiv_precomp,
       freeAbelianSheafYonedaHomEquiv_precomp, Equiv.apply_symm_apply,

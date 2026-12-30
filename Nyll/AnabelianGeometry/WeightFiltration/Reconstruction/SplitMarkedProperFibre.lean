@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,7 +100,6 @@ theorem natCard_openBoundaryPlaces_of_splitSections
     (hinj : Function.Injective (fun i => m i (IsLocalRing.closedPoint k)))
     (hJ : (Set.range j)ᶜ = ⋃ i, Set.range (m i)) :
     Nat.card (M.openBoundaryPlaces j) = Nat.card ι := by
-  let _ : IsProper M.toBase := M.isProper
   let z := IsLocalRing.closedPoint k
   have hclosed (i : ι) : IsClosed ({m i z} : Set M.C) := by
     let _ : IsClosedImmersion (m i ≫ M.toBase) := by rw [hm i]; infer_instance
@@ -190,12 +189,8 @@ theorem natCard_geometricBoundaryPoint_of_splitSections
     · rintro ⟨z, hz⟩
       exact ⟨z, e.hom.homeomorph.injective ((hpoint t z).trans hz)⟩
   have hChart : Set.range j = q ⁻¹' Set.range i := by
-    let u := hCart.isoPullback.hom
-    have hu : Function.Surjective (fun x => u x) := u.homeomorph.surjective
-    have hProj : u ≫ pullback.fst q i = j := hCart.isoPullback_hom_fst
-    rw [← hProj]
-    exact (Function.Surjective.range_comp hu (pullback.fst q i)).trans
-      (Scheme.Pullback.range_fst q i)
+    simpa only [Set.preimage_univ, Set.image_univ] using
+      (Scheme.image_preimage_eq_of_isPullback hCart.flip Set.univ)
   have hN : (Set.range j)ᶜ = ⋃ t, Set.range (n t) := by
     rw [hChart, ← Set.preimage_compl, hMarks, Set.preimage_iUnion]
     exact congrArg (fun A : T → Set Y => ⋃ t, A t) (funext fun t => (hrange t).symm)

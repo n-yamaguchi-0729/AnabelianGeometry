@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,6 +14,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.Restri
 public import Nyll.AlgebraicCurves.Places.Restriction.RestrictEqMem
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-!
 # Actual generic-source places under finite curve maps
@@ -198,19 +199,6 @@ theorem genericSourcePlaceEquiv_restrict_pullback (y : closedPoints Y) :
     (pY ≫ jY) ((Category.assoc pY jY cY).trans hpY) f
   rw [Category.assoc, hcart.w, ← Category.assoc, hsource, Category.assoc]
 
-include hcart in
-omit [IsIntegral X] [IsIntegral U] [IsIntegral Y] [IsIntegral V]
-  [IsOpenImmersion jY] [IsFinite f] in
-private theorem range_pullbackOpen : Set.range jY = f ⁻¹' Set.range jX := by
-  calc
-    Set.range jY = Set.range (Limits.pullback.fst f jX) := by
-      rw [← hcart.isoPullback_hom_fst]
-      change Set.range ((Limits.pullback.fst f jX) ∘ hcart.isoPullback.hom) = _
-      have hsurj : Function.Surjective hcart.isoPullback.hom := fun z =>
-        ⟨hcart.isoPullback.inv z, Scheme.inv_hom_apply hcart.isoPullback z⟩
-      exact hsurj.range_comp (Limits.pullback.fst f jX)
-    _ = f ⁻¹' Set.range jX := IsOpenImmersion.range_pullbackFst jX f
-
 include hcart hsource in
 omit [Algebra.IsIntegral k E] in
 /-- The actual boundary places upstairs are exactly those whose original
@@ -221,7 +209,7 @@ theorem genericSourceBoundaryPlaces_restrict_pullback (w : Place E L) :
   obtain ⟨y, rfl⟩ := (genericSourcePlaceEquiv cY jY pY hpY).surjective w
   rw [genericSourcePlaceEquiv_restrict_pullback cX cY jX jY pX hpX pY hpY f g hcart hsource,
     genericSourcePlaceEquiv_mem_boundary_iff, genericSourcePlaceEquiv_mem_boundary_iff,
-    range_pullbackOpen jX jY f g hcart]
+    Stacks.Hilbert.DoubledLine.range_fst_of_isPullback hcart]
   rfl
 
 include hcart hsource in

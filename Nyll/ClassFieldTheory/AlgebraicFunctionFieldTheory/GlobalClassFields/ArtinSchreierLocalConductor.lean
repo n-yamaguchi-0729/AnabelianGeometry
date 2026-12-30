@@ -12,7 +12,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.Loca
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.Norm
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.Basic
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.ArtinSchreierConductor
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.CurveRatFunc
+import StacksFrontier.RingTheory.DedekindDomain.DerivationValuation
 
 /-!
 # Local ray units are norms at an Artin–Schreier pole bound
@@ -69,8 +69,7 @@ theorem artinSchreier_localHigherUnitGroup_le_norm
   have hπlt : vV (π : V) < 1 := heqv.lt_one_iff_lt_one.mp
     ((Valuation.integer.integers (ValuativeRel.valuation V)).valuation_irreducible_lt_one hπ)
   have hπbound : vV (π : V) ≤ WithZero.exp (-1 : ℤ) :=
-    AlgebraicCurves.FunctionFields.Proofs.IsCurveOverRatFunc.AlgebraicCurve.le_exp_neg_one_of_lt_one
-      hπlt
+    WithZero.le_exp_neg_one_of_lt_one hπlt
   have hlocalA : vV (algebraMap K V a) ≤ WithZero.exp ((p * n : ℕ) : ℤ) := by
     have hval : vV (algebraMap K V a) = (w.restrict K).adicValuation a :=
       IsDedekindDomain.HeightOneSpectrum.valuedAdicCompletion_eq_valuation'
@@ -84,7 +83,7 @@ theorem artinSchreier_localHigherUnitGroup_le_norm
     calc
       vV (π : V) ^ (p * n) * vV (algebraMap K V a) ≤
           WithZero.exp (-1 : ℤ) ^ (p * n) * WithZero.exp ((p * n : ℕ) : ℤ) :=
-        mul_le_mul' (pow_le_pow_left' hπbound _) hlocalA
+        mul_le_mul' (pow_le_pow_left hπbound _) hlocalA
       _ = 1 := by
         rw [← WithZero.exp_nsmul, ← WithZero.exp_add]
         have hcancel : (p * n) • (-1 : ℤ) + ((p * n : ℕ) : ℤ) = 0 := by

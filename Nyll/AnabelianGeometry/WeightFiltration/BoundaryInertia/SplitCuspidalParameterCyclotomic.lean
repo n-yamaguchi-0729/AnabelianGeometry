@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,12 +47,6 @@ private theorem padicPowerHom_apply_parameter
     rw [zsmul_eq_mul, mul_comm]
   exact congrFun heq y
 
-local instance compactCyclotomicProjectionKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (r : A →ₜ* B) :
-    CompactSpace r.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker r).isClosedEmbedding_subtypeVal.compactSpace
-
 local instance cyclotomicParameterTotallyDisconnected
     (p : ℕ) [Fact p.Prime] (G : Type*) [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] :
@@ -85,7 +79,7 @@ theorem rationalConfiguration_cusp_parameter_cyclotomic
   intro r E B vσ
   let G := rationalConfigurationGeometricGroup k κ s Ω
   let hG := proPMetabelian_hasPGroupOpenNormalBasis p G
-  let t := B.val.comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let t := B.val.comp (ContinuousMonoidHom.ofClass e)
   have hdata := rationalConfiguration_metabelian_cusp_data k κ s hs Ω v p
   obtain ⟨γ, hγ, hact⟩ := hdata.2.2.2.1 σ
   refine ⟨γ, hγ, ?_⟩

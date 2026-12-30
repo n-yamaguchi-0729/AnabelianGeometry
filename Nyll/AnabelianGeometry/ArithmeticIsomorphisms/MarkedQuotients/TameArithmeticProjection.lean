@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ namespace EtaleFundamentalGroups.Tame
 
 universe u v
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ]
   [IsAlgClosure k κ] [IsSepClosure k κ]
@@ -116,7 +116,7 @@ def tameArithmeticGeometricProjection : (π).toMonoidHom.ker →ₜ* (πt).toMon
       (πt).toMonoidHom.ker
       (fun g => (tameArithmeticProjection_apply_projection k κ c j x g.val).trans g.property)
     continuous_toFun := ((tameProjection c j x).continuous.comp
-      continuous_subtype_val).subtype_mk _ }
+      continuous_subtypeVal).subtype_mk _ }
 
 /-- Every tame geometric element lifts to an original geometric element. -/
 theorem tameArithmeticGeometricProjection_surjective :
@@ -174,7 +174,7 @@ theorem tameProjection_closedSubgroup_character_eq_one
       change et (tameProjection c j η z) = tameProjection c j x (e z) at h
       rw [show tameProjection c j η z = 1 from hz, map_one] at h
       exact h.symm
-    let f := ContinuousMonoidHom.restrictPreimage (ContinuousMonoidHom.toContinuousMonoidHom e) B
+    let f := ContinuousMonoidHom.restrictPreimage (ContinuousMonoidHom.ofClass e) B
     have hχ := boundaryWild_subgroup_character_eq_one k F Ωη c j s r ℓ hrℓ A
       (hB.preimage e.continuous) hNA hH (χ.comp f) ⟨d, hdA⟩ hdwild
     change χ (f ⟨d, hdA⟩) = 1 at hχ
@@ -217,9 +217,9 @@ theorem tameArithmeticGeometricPrimaryEquiv_conjugation
     (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : k))
     (g : π₁ᵉᵗ(x)) (a : AbelianProPQuotient ℓ (π).toMonoidHom.ker) :
     let E := tameArithmeticGeometricPrimaryEquiv k κ c j x ℓ hℓ
-    let f := ContinuousMonoidHom.toContinuousMonoidHom
+    let f := ContinuousMonoidHom.ofClass
       (Subgroup.conjNormalContinuousMulEquiv (π).toMonoidHom.ker g)
-    let ft := ContinuousMonoidHom.toContinuousMonoidHom
+    let ft := ContinuousMonoidHom.ofClass
       (Subgroup.conjNormalContinuousMulEquiv (πt).toMonoidHom.ker (tameProjection c j x g))
     E (AbelianProPQuotient.map ℓ f a) = AbelianProPQuotient.map ℓ ft (E a) := by
   dsimp only
@@ -251,7 +251,7 @@ def tameArithmeticCoverPrimaryEquiv
   let : CompactSpace B := hB.isClosedEmbedding_subtypeVal.compactSpace
   let A := B.map (Subgroup.subtype D)
   have hA : IsClosed (A : Set (π₁ᵉᵗ(x))) :=
-    (hB.isCompact.image continuous_subtype_val).isClosed
+    (hB.isCompact.image continuous_subtypeVal).isClosed
   have hAD : A ≤ D := Subgroup.map_subtype_le B
   have hNA : (tameProjection c j x).toMonoidHom.ker ≤ A := by
     intro g hg
@@ -268,7 +268,7 @@ def tameArithmeticCoverPrimaryEquiv
           have hz' : (⟨a.val, hAD a.property⟩ : D) = z := Subtype.ext heq.symm
           change (⟨a.val, hAD a.property⟩ : D) ∈ B
           exact hz'.symm ▸ hz)
-      continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   apply AbelianProPQuotient.equivOfSurjectiveKernelLe ℓ q
     (ContinuousMonoidHom.restrictPreimage_surjective qt
       (tameArithmeticGeometricProjection_surjective k κ c j x) H)
@@ -305,7 +305,7 @@ local notation "e₀" => geometricFundamentalGroupKernelEquiv k κ U (j ≫ c) x
 kernel of the native tame arithmetic marking. -/
 def geometricTameArithmeticProjection : π₁ᵉᵗ(xi) →ₜ* (πt₀).toMonoidHom.ker :=
   (tameArithmeticGeometricProjection k κ c j x₀).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom e₀)
+    (ContinuousMonoidHom.ofClass e₀)
 
 local notation "q₀" => geometricTameArithmeticProjection k κ c j xi
 
@@ -330,7 +330,7 @@ theorem geometricTameArithmeticPreimage_ker_le_abelianProP
   have hS : IsClosed (S : Set (π₁ᵉᵗ(xi))) := hB.preimage (q₀).continuous
   have : CompactSpace S := isCompact_iff_compactSpace.mp hS.isCompact
   let a := (ContinuousMonoidHom.subtype (π₀).toMonoidHom.ker).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom e₀)
+    (ContinuousMonoidHom.ofClass e₀)
   let A := S.map a.toMonoidHom
   have hA : IsClosed (A : Set (π₁ᵉᵗ(x₀))) := (hS.isCompact.image a.continuous).isClosed
   have hNA : (tameProjection c j x₀).toMonoidHom.ker ≤ A := by
@@ -352,8 +352,8 @@ theorem geometricTameArithmeticPreimage_ker_le_abelianProP
     exact (e₀ z).property
   let g : A →ₜ* (π₀).toMonoidHom.ker :=
     { toMonoidHom := A.subtype.codRestrict (π₀).toMonoidHom.ker (fun z => hAπ z.property)
-      continuous_toFun := continuous_subtype_val.subtype_mk (fun z : A => hAπ z.property) }
-  let f₀ := (ContinuousMonoidHom.toContinuousMonoidHom (e₀).symm).comp g
+      continuous_toFun := continuous_subtypeVal.subtype_mk (fun z : A => hAπ z.property) }
+  let f₀ := (ContinuousMonoidHom.ofClass (e₀).symm).comp g
   have hf₀ (z : A) : f₀ z ∈ S := by
     obtain ⟨v, hv, hvz⟩ := z.property
     have he : e₀ v = g z := Subtype.ext hvz

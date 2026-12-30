@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,7 +49,7 @@ local instance coverArithmeticKernel_compact : CompactSpace D := by
   exact ContinuousMonoidHom.compactSpace_ker q
 
 local instance tameCoverArithmeticKernel_compact : CompactSpace B :=
-  (U.isClosed.preimage continuous_subtype_val).isClosedEmbedding_subtypeVal.compactSpace
+  (U.isClosed.preimage continuous_subtypeVal).isClosedEmbedding_subtypeVal.compactSpace
 
 variable (e : π₁ᵉᵗ(y) ≃ₜ* Subgroup.comap (tameProjection c j x).toMonoidHom U.toSubgroup)
   (he : ∀ g, (e g).val = pointedFundamentalGroupHom a y x hy g)
@@ -66,7 +66,7 @@ theorem tameOpenCoverKernel_label (g : π₁ᵉᵗ(y)) : q g = 1 ↔ π (e g).va
 local notation "label" => tameOpenCoverKernel_label k E κ c j a d ha y x hy U e he
 /-- The actual geometric intersection of an open arithmetic cover is closed. -/
 theorem tameOpenCoverGeometric_isClosed : IsClosed (B : Set ((πt).toMonoidHom.ker)) :=
-  U.isClosed.preimage continuous_subtype_val
+  U.isClosed.preimage continuous_subtypeVal
 
 local notation "closedB" => tameOpenCoverGeometric_isClosed k κ c j x U
 local notation "A₀" => tameArithmeticCoverPrimaryEquiv k κ c j x ℓ hℓ B closedB

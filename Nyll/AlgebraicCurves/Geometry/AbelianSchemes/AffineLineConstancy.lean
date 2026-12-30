@@ -231,7 +231,7 @@ theorem exists_eq_const_of_affineLine
   have : IsDomain (Chart k) := IsLocalization.Away.isDomain
     (R := Plane k) (x := Polynomial.X) (Chart k) Polynomial.X_ne_zero
   have : IsOpenImmersion i := inferInstance
-  have : IsDominant i := ⟨(i.opensRange).2.dense
+  have : IsDominant i := ⟨(i.opensRange).is_open'.dense
     ⟨i (Classical.arbitrary (Spec (CommRingCat.of (Chart k)))),
       ⟨Classical.arbitrary (Spec (CommRingCat.of (Chart k))), rfl⟩⟩⟩
   have : IsProper fA := hA.proper

@@ -12,18 +12,17 @@ public import Nyll.SchemeTheory.RingTheory.Idempotents.IdempotentFromCoprimeFact
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import Mathlib.Tactic.Ring
+import StacksFrontier.RingTheory.Henselian.Pair.Operations
 
 /-!
 # Lifting arbitrary quotient idempotents in finite algebras
 
-A doubled generating family gives an annihilator reducing to powers of
-`X - 1` and `X`. The Henselian factorization theorem lifts these coprime
-factors, and evaluation of a Bézout identity gives the required idempotent.
+A finite algebra inherits the Henselian pair along the extended ideal by
+Stacks Tag 09XK. For that pair, the idempotent criterion in Stacks Tag 09XI
+supplies the lift.
 -/
 
 @[expose] public section
-
-open Polynomial
 
 universe u v
 
@@ -38,41 +37,14 @@ theorem exists_idempotent_lift_of_finite
     ∃ e : B, IsIdempotentElem e ∧
       Ideal.Quotient.mk (I.map (algebraMap R B)) e =
         Ideal.Quotient.mk (I.map (algebraMap R B)) b := by
-  cases subsingleton_or_nontrivial (R ⧸ I) with
-  | inl h =>
-    let : Subsingleton (R ⧸ I) := h
-    let : Subsingleton (B ⧸ I.map (algebraMap R B)) :=
-      Module.subsingleton (R ⧸ I) (B ⧸ I.map (algebraMap R B))
-    exact ⟨0, by change (0 : B) * 0 = 0; exact zero_mul 0, Subsingleton.elim _ _⟩
-  | inr h =>
-    let : Nontrivial (R ⧸ I) := h
-    obtain ⟨n, hn, p, hp, hpb, hpmap⟩ :=
-      exists_monic_annihilator_of_quotient_idempotent I b hb
-    have hm₁ : ((X - 1) ^ n : (R ⧸ I)[X]).Monic := by
-      simpa only [C_1] using (monic_X_sub_C (1 : R ⧸ I)).pow n
-    have hm₂ : (X ^ n : (R ⧸ I)[X]).Monic := monic_X.pow n
-    have hd₁ : ((X - 1) ^ n : (R ⧸ I)[X]).natDegree = n := by
-      have hdeg : ((X - C (1 : R ⧸ I)) ^ n).natDegree = n := by
-        rw [(monic_X_sub_C (1 : R ⧸ I)).natDegree_pow, natDegree_X_sub_C, mul_one]
-      simpa only [C_1] using hdeg
-    have hd₂ : (X ^ n : (R ⧸ I)[X]).natDegree = n := by rw [natDegree_X_pow]
-    have hpdeg : p.natDegree = n + n := by
-      rw [← hp.natDegree_map (Ideal.Quotient.mk I), hpmap,
-        hm₁.natDegree_mul hm₂, hd₁, hd₂]
-    let P : MonicDegreeEq R (n + n) := MonicDegreeEq.mk p hp hpdeg
-    let q₀ : MonicDegreeEq (R ⧸ I) n × MonicDegreeEq (R ⧸ I) n :=
-      ⟨MonicDegreeEq.mk ((X - 1) ^ n) hm₁ hd₁, MonicDegreeEq.mk (X ^ n) hm₂ hd₂⟩
-    have hcoprime : IsCoprime ((X - 1) ^ n : (R ⧸ I)[X]) (X ^ n) := by
-      have hbase : IsCoprime (X - 1 : (R ⧸ I)[X]) X := ⟨-1, 1, by ring⟩
-      exact hbase.pow
-    obtain ⟨q, hprod, hcop, hq₁, hq₂⟩ :=
-      Polynomial.exists_coprime_factorization_lift_of_henselian I n n rfl P q₀
-        hpmap.symm hcoprime
-    apply exists_idempotent_lift_of_coprime_polynomial_factors I b hb n hn
-      q.1.1 q.2.1 hcop
-    · rw [hprod]
-      exact hpb
-    · exact congrArg Subtype.val hq₁
-    · exact congrArg Subtype.val hq₂
+  let J := I.map (algebraMap R B)
+  have hJ : HenselianPair B J :=
+    henselianPair_map_of_isIntegral I (henselianPair_of_henselianRing R I)
+  have hbij : InducesBijectionOnIdempotents J := by
+    have all := ((henselianPair_tfae_exists.{v, v} B J).out 1 3).mp hJ
+    simpa only [Algebra.algebraMap_self, Ideal.map_id] using
+      all B
+  obtain ⟨e, he⟩ := hbij.2 ⟨Ideal.Quotient.mk J b, hb⟩
+  exact ⟨e.val, e.property, congrArg Subtype.val he⟩
 
 end Algebra

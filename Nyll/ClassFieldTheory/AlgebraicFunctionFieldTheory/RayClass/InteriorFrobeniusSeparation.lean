@@ -127,13 +127,13 @@ theorem eq_of_arithmeticRayFrobenius_eq_of_support_degree
     rw [hdiv v]
     change -(Finsupp.single q 1 : Divisor k K) v ≤
       (Finsupp.single p 1 : Divisor k K) v - (Finsupp.single q 1 : Divisor k K) v
-    simpa only [Finsupp.zero_apply, zero_sub] using
+    simpa only [zero_apply, zero_sub] using
       sub_le_sub_right (hpoint v) ((Finsupp.single q 1 : Divisor k K) v)
   have hxone : (x : K) = 1 :=
     eq_one_of_single_pole_bound_of_values_degree q m.support hdegree hbound hvalue
   by_contra hpq
   have h := hdiv p
-  rw [hxone, Place.ord_one, Finsupp.sub_apply, Finsupp.single_eq_same,
+  rw [hxone, Place.ord_one, sub_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hpq, sub_zero] at h
   exact zero_ne_one h
 

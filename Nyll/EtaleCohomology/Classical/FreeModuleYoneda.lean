@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -181,12 +181,5 @@ def freeModuleSheafYonedaCoverIsColimit {V W : C} (f : V ⟶ W)
     change F.obj.map f.op (freeModuleSheafYonedaHomEquiv J R W F d') = _
     rw [← freeModuleSheafYonedaHomEquiv_precomp]
     exact congrArg (freeModuleSheafYonedaHomEquiv J R V F) hd'
-
-/-- An actual covering map gives an epimorphism of the actual free
-module sheaves, independently of the coefficient characteristic. -/
-theorem freeModuleSheafYoneda_map_epi_of_cover {V W : C} (f : V ⟶ W)
-    [HasPullback f f] (hf : Sieve.generate (Presieve.singleton f) ∈ J W) :
-    Epi ((freeModuleSheafYoneda J R).map f) :=
-  epi_of_isColimit_cofork (freeModuleSheafYonedaCoverIsColimit J R f hf)
 
 end EtaleCohomology

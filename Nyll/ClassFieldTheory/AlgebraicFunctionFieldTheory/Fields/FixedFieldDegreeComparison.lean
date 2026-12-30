@@ -127,7 +127,7 @@ theorem intrinsicFullConstantDegree_eq_ambientFixedField :
   let ψ := intrinsicBaseEquivAmbientFixedField K H e
   let f : (intrinsicAbstractBase F).toSubgroup →ₜ* ZHatMul :=
     { toMonoidHom := DF.degree.toMonoidHom.comp (intrinsicAbstractBase F).toSubgroup.subtype
-      continuous_toFun := DF.degree.continuous_toFun.comp continuous_subtype_val }
+      continuous_toFun := DF.degree.continuous_toFun.comp continuous_subtypeVal }
   let g : (intrinsicAbstractBase F).toSubgroup →ₜ* ZHatMul :=
     { toMonoidHom := (DK.normalizedDegree HR).toMonoidHom.comp ψ.toMonoidHom
       continuous_toFun := (DK.normalizedDegree HR).continuous_toFun.comp
@@ -163,7 +163,7 @@ theorem intrinsicFullConstantDegree_eq_ambientFixedField :
       (f ⁻¹' Set.range (fun n : ℕ => (Multiplicative.ofAdd (1 : ZHat)) ^ n)) :=
     hnatural.preimage hopen
   have heq : (f : (intrinsicAbstractBase F).toSubgroup → ZHatMul) = g :=
-    hdense.denseRange_val.equalizer f.continuous_toFun g.continuous_toFun (by
+    hdense.denseRange_subtypeVal.equalizer f.continuous_toFun g.continuous_toFun (by
       funext σ
       have hmem : ∃ n : ℕ, (Multiplicative.ofAdd (1 : ZHat)) ^ n = f σ.val :=
         σ.property

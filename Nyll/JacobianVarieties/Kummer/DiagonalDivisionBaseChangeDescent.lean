@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.EtaleCohomology.Classical.CupAbelianCechResolution
 public import Nyll.EtaleCohomology.Classical.InvertibleRootCechDescent
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionDescent
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
@@ -39,9 +39,13 @@ the pullback and residual-descent calculations.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory Abelian
 open AlgebraicGeometry.RelPicard NeronModelInfra
@@ -69,7 +73,7 @@ parameter morphism, including the two maps from an overlap component. -/
 theorem diagonalParameterProductCoverBaseChangeIso_naturality
     {B₀ B₁ : FiniteEtale X} (m : B₀ ⟶ B₁) :
     (diagonalParameterProductCoverBaseChangeIso f B₀).hom ≫
-        (etaleBaseChange (pullback.snd f f)).map ((finiteEtaleInclusion X).map m) =
+        (smallEtaleBaseChange (pullback.snd f f)).map ((finiteEtaleInclusion X).map m) =
       diagonalParameterProductCoverMap f m ≫
         (diagonalParameterProductCoverBaseChangeIso f B₁).hom := by
   let e₀ : pullback f (B₀.hom ≫ f) ⟶ pullback B₀.hom (pullback.snd f f) :=
@@ -78,7 +82,7 @@ theorem diagonalParameterProductCoverBaseChangeIso_naturality
     (diagonalParameterProductCoverBaseChangeIso f B₁).hom.left
   let mB : pullback B₀.hom (pullback.snd f f) ⟶
       pullback B₁.hom (pullback.snd f f) :=
-    ((etaleBaseChange (pullback.snd f f)).map ((finiteEtaleInclusion X).map m)).left
+    ((smallEtaleBaseChange (pullback.snd f f)).map ((finiteEtaleInclusion X).map m)).left
   let mP : pullback f (B₀.hom ≫ f) ⟶ pullback f (B₁.hom ≫ f) :=
     (diagonalParameterProductCoverMap f m).left
   have hm : mB ≫ pullback.fst B₁.hom (pullback.snd f f) =
@@ -109,7 +113,7 @@ theorem diagonalParameterProductCoverBaseChangeIso_naturality
       _ = (mP ≫ e₁) ≫ pullback.fst B₁.hom (pullback.snd f f) :=
         (Category.assoc _ _ _).symm
   · exact ((diagonalParameterProductCoverBaseChangeIso f B₀).hom ≫
-      (etaleBaseChange (pullback.snd f f)).map ((finiteEtaleInclusion X).map m)).w.trans
+      (smallEtaleBaseChange (pullback.snd f f)).map ((finiteEtaleInclusion X).map m)).w.trans
         (diagonalParameterProductCoverMap f m ≫
           (diagonalParameterProductCoverBaseChangeIso f B₁).hom).w.symm
 
@@ -121,7 +125,8 @@ def diagonalParameterProductBaseChangeRootIso
     (e : (Scheme.Modules.pullback (diagonalParameterProductCover f B).hom).obj M ≅
       L.tensorPow n) :
     (Scheme.Modules.pullback
-        ((etaleBaseChange (pullback.snd f f)).obj ((finiteEtaleInclusion X).obj B)).hom).obj M ≅
+        ((smallEtaleBaseChange (pullback.snd f f)).obj
+          ((finiteEtaleInclusion X).obj B)).hom).obj M ≅
       ((Scheme.Modules.pullback
         (diagonalParameterProductCoverBaseChangeIso f B).inv.left).obj L).tensorPow n := by
   let U := diagonalParameterProductCover f B
@@ -144,18 +149,19 @@ theorem diagonalParameterProductBaseChange_root_descent
     {L : (diagonalParameterProductCover f B).left.Modules}
     (hL : Scheme.Modules.IsInvertible L)
     (e : (Scheme.Modules.pullback (diagonalParameterProductCover f B).hom).obj
-        (D.1.invModule ⊗ E.1.module) ≅ L.tensorPow n)
+        (D.val.invModule ⊗ E.val.module) ≅ L.tensorPow n)
     (hn : 0 < n) (hnY : IsUnit (n : Γ(pullback f f, ⊤))) :
     let Y := pullback f f
     let p₂ := pullback.snd f f
     let T : X.Etale := Scheme.Etale.mk (𝟙 X)
     let hT : IsTerminal T := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) X
-    let V := (etaleBaseChange p₂).obj ((finiteEtaleInclusion X).obj B)
-    let hTB := hT.isTerminalObj (etaleBaseChange p₂) T
-    let qB := (etaleBaseChange p₂).map (finiteEtaleCoverBaseMap X B)
+    let V := (smallEtaleBaseChange p₂).obj ((finiteEtaleInclusion X).obj B)
+    let hTB := hT.isTerminalObj (smallEtaleBaseChange p₂) T
+    let qB := (smallEtaleBaseChange p₂).map (finiteEtaleCoverBaseMap X B)
     let hqB := etaleBaseChange_singleton_covering p₂ (finiteEtaleCoverBaseMap X B)
-      (finiteEtaleCoverBaseMap_covering X B)
+      (singleton_mem_smallEtaleTopology_of_surjective
+        (finiteEtaleCoverBaseMap X B) B.hom.surjective)
     let eB := diagonalParameterProductCoverBaseChangeIso f B
     let cB : B.left ⟶ Spec (.of K) := B.hom ≫ f
     let hU : IsIntegral (diagonalParameterProductCover f B).left :=
@@ -177,7 +183,7 @@ theorem diagonalParameterProductBaseChange_root_descent
         (effectiveCartierCycleClass D hn hnY - effectiveCartierCycleClass E hn hnY) = 0 := by
   intro Y p₂ T hT V hTB qB hqB eB cB hU hUetale hV hLB A hA
   let eRoot := diagonalParameterProductBaseChangeRootIso f B n
-    (D.1.invModule ⊗ E.1.module) e
+    (D.val.invModule ⊗ E.val.module) e
   exact signedCartierRoot_exists_cech_descent V hLB hTB qB n D E eRoot hqB hn hnY
 
 end EtaleCohomology

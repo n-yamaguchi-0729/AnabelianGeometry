@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.KummerCoefficientCoordinates
-public import Nyll.EtaleCohomology.Frobenius.Adic
+public import Nyll.EtaleCohomology.Frobenius.RationalAdic
 public import Nyll.AnabelianGeometry.WeightFiltration.OpenCurveCohomologyExactness
 
 /-!
@@ -69,7 +69,7 @@ def ellAdicBoundaryResidue (n : ℕ) :
 include ξ hℓ in
 omit [Algebra.EssFiniteType K F] [IsCurveOver K F] [CompactSpace X] in
 private theorem finiteLevelCompactificationPullback_injective (n : ℕ) :
-    Function.Injective (finiteLevelPullback j ℓ n 1) := by
+    Function.Injective (finiteLevelCohomologyPullback ℓ j n 1) := by
   intro a b h
   apply (finiteLevelKummerEquiv K M.C ℓ hℓ n 1).injective
   apply compactificationFiniteH1Pullback_injective M (boundaryExponent ℓ n) j ξ
@@ -81,12 +81,12 @@ private theorem finiteLevelCompactificationPullback_injective (n : ℕ) :
 all of its original finite boundary residues vanish. -/
 theorem ellAdic_exists_compactificationPullback_iff_residue_zero
     (a : ellAdicCohomology X ℓ 1) :
-    (∃ b : ellAdicCohomology M.C ℓ 1, ellAdicPullback j ℓ 1 b = a) ↔
+    (∃ b : ellAdicCohomology M.C ℓ 1, ellAdicCohomologyPullback ℓ j 1 b = a) ↔
       ∀ n : ℕ, ellAdicBoundaryResidue M j hj ξ ℓ hℓ n a = 0 := by
   have hlevel (n : ℕ) (x : finiteLevelCohomology X ℓ n 1) :
       finiteResidue M (boundaryExponent ℓ n) j hj (boundaryExponent_isUnit ℓ hℓ n) ξ
           (finiteLevelKummerEquiv K X ℓ hℓ n 1 x) = 0 ↔
-        ∃ y : finiteLevelCohomology M.C ℓ n 1, finiteLevelPullback j ℓ n 1 y = x := by
+        ∃ y : finiteLevelCohomology M.C ℓ n 1, finiteLevelCohomologyPullback ℓ j n 1 y = x := by
     refine (finiteResidue_eq_zero_iff_pullback M (boundaryExponent ℓ n) j hj
       (boundaryExponent_isUnit ℓ hℓ n) ξ _).trans ?_
     constructor
@@ -105,11 +105,11 @@ theorem ellAdic_exists_compactificationPullback_iff_residue_zero
     exact (hlevel n _).mpr ⟨ellAdicProjection M.C ℓ 1 n b, rfl⟩
   · intro ha
     have hex (n : ℕ) : ∃ y : finiteLevelCohomology M.C ℓ n 1,
-        finiteLevelPullback j ℓ n 1 y = a.val n := (hlevel n _).mp (ha n)
+        finiteLevelCohomologyPullback ℓ j n 1 y = a.val n := (hlevel n _).mp (ha n)
     choose y hy using hex
     have hcompat (n : ℕ) : finiteLevelReduction M.C ℓ n 1 (y (n + 1)) = y n := by
       apply finiteLevelCompactificationPullback_injective M j ξ ℓ hℓ n
-      rw [← finiteLevelPullback_reduction, hy (n + 1), hy n]
+      rw [finiteLevelCohomologyPullback_reduction, hy (n + 1), hy n]
       exact a.property n
     exact ⟨⟨y, hcompat⟩, Subtype.ext (funext hy)⟩
 

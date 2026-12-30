@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,7 @@ theorem ideal_comap_fromSpec_top {X : Scheme.{u}} (I : X.IdealSheafData)
     (U : X.Opens) (hU : IsAffineOpen U) :
     (I.comap hU.fromSpec).ideal ⟨⊤, isAffineOpen_top (Spec Γ(X, U))⟩ =
       (I.ideal ⟨U, hU⟩).map (Scheme.ΓSpecIso Γ(X, U)).inv.hom := by
-  rw [Scheme.IdealSheafData.ideal_comap_of_le I hU.fromSpec ⟨U, hU⟩
+  rw [Stacks.IdealSheaf.ideal_comap_appLE I hU.fromSpec ⟨U, hU⟩
     ⟨⊤, isAffineOpen_top (Spec Γ(X, U))⟩ hU.fromSpec_preimage_self.ge,
     Scheme.Modules.fromSpec_appLE_top U hU]
 
@@ -58,7 +58,8 @@ theorem exists_isPullback_radicalSubscheme_quotientChart
     rw [radical_comap_openImmersion, Scheme.IdealSheafData.radical_ideal, hJ]
     have hqTop : q.ker.ideal U = RingHom.ker q.appTop.hom := by
       rw [Scheme.ker_of_isAffine, Scheme.IdealSheafData.ofIdealTop_ideal]
-      simp [U]
+      simp only [homOfLE_refl, op_id, CategoryTheory.Functor.map_id, CommRingCat.hom_id,
+        Ideal.map_id, U]
     rw [hqTop]
     change RingHom.ker (Spec.map Q).appTop.hom = (J.map γ).radical
     rw [Scheme.ker_Spec_map_appTop Q]

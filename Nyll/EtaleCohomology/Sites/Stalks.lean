@@ -16,6 +16,7 @@ public import Mathlib.CategoryTheory.Sites.Point.Conservative
 public import Mathlib.CategoryTheory.Sites.Point.Skyscraper
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleStalkBaseChange
 
 /-!
 # Geometric stalks and exactness on the small étale site
@@ -40,16 +41,8 @@ namespace EtaleCohomology
 variable (X : Scheme.{u}) (R : Type u) [CommRing R]
 
 /-- The geometric stalk at the separable closure of the residue field of a point. -/
-def residueStalk (x : X) : Sheaf X.smallEtaleTopology (ModuleCat.{u} R) ⥤ ModuleCat.{u} R :=
-  (Scheme.pointSmallEtale
-    ((Scheme.SpecToEquivOfField (SeparableClosure (X.residueField x)) X).symm
-      ⟨x, CommRingCat.ofHom (algebraMap (X.residueField x) _)⟩)).sheafFiber
-
-instance (x : X) : PreservesFiniteLimits (residueStalk X R x) :=
-  inferInstanceAs (PreservesFiniteLimits (GrothendieckTopology.Point.sheafFiber _))
-
-instance (x : X) : PreservesFiniteColimits (residueStalk X R x) :=
-  inferInstanceAs (PreservesFiniteColimits (GrothendieckTopology.Point.sheafFiber _))
+abbrev residueStalk (x : X) : Sheaf X.smallEtaleTopology (ModuleCat.{u} R) ⥤ ModuleCat.{u} R :=
+  (Scheme.pointSmallEtale (Stacks.EtaleCohomology.residueGeometricPoint X x)).sheafFiber
 
 /-- Exactness of coefficient sheaves is detected on these geometric stalks. -/
 lemma exact_iff_residueStalk (S : ShortComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} R))) :

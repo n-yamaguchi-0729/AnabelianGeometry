@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,7 +38,7 @@ theorem geometricGenus_eq_nativeFunctionField
     change Spec.map (𝟙 (CommRingCat.of k)) = _
     exact Spec.map_id (CommRingCat.of k)
   let _ : IsIso b := hb.symm ▸ (inferInstance : IsIso (𝟙 (Spec (.of k))))
-  let _ : IsIntegral Z := isIntegral_pullback_Spec_field k c b
+  let _ : IsIntegral Z := isIntegral_pullback_Spec_field b
   let _ : Algebra k (Z : Scheme).functionField := (baseToFunctionField d).toAlgebra
   let e : Z ≅ C := asIso (pullback.fst c b)
   have hh : e.hom ≫ c = d :=

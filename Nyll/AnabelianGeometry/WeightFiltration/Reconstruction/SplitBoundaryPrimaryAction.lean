@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (Limits.pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (Limits.pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
       [Algebra F Ω]
     [IsScalarTower F (Limits.pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -70,7 +70,7 @@ theorem splitBoundary_primary_action_conjugateLabel :
       ∃ (mark : SchemeHomOver (𝟙 (Spec (.of k))) c)
         (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase),
         M.pointEquivPlace x = p.val ∧
-        x.1 ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.1) →
+        x.val ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.val) →
     let δ := coefficientProjectionConjugator k K Ω (i ≫ c)
       (xi ≫ pullback.snd (specMap k K) (i ≫ c)) hactualBase
     ∀ (q : ℕ) [Fact q.Prime],
@@ -115,7 +115,7 @@ theorem splitBoundary_primary_action_of_alignedComparison :
       ∃ (mark : SchemeHomOver (𝟙 (Spec (.of k))) c)
         (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase),
         M.pointEquivPlace x = p.val ∧
-        x.1 ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.1) →
+        x.val ≫ eC.hom ≫ pullback.fst c (specMap k K) = specMap k K ≫ mark.val) →
     ∀ (q : ℕ) [Fact q.Prime],
     let ρ := geometricPrimaryGaloisRepresentation k K (i ≫ c) xi q
       (ContinuousMulEquiv.refl (AbelianProPQuotient q (π₁ᵉᵗ(xi))))

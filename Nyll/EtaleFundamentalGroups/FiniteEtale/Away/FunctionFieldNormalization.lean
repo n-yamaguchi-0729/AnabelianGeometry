@@ -57,17 +57,14 @@ theorem localizationAwaySpecFunctionField_isFractionRing
     (f : A) (hf : f ≠ 0) :
     let S := Localization.Away f
     let X := Spec (.of S)
-    letI : IsDomain S := IsLocalization.Away.isDomain S hf
-    letI : Algebra A X.functionField :=
+    let : IsDomain S := IsLocalization.Away.isDomain S hf
+    let : Algebra A X.functionField :=
       localizationAwaySpecFunctionFieldAlgebra f hf
     IsFractionRing A X.functionField := by
-  dsimp only
-  let S := Localization.Away f
-  let : IsDomain S := IsLocalization.Away.isDomain S hf
-  let K : Type u := (Spec (.of S)).functionField
+  intro S X domS algAK
+  let K := X.functionField
   let : Algebra S K :=
     AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of S)
-  let : Algebra A K := localizationAwaySpecFunctionFieldAlgebra f hf
   let : IsScalarTower A S K := by
     apply IsScalarTower.of_algebraMap_eq'
     rfl
@@ -89,11 +86,11 @@ theorem localizationAwaySpecFunctionField_isFractionRing
         exact mem_nonZeroDivisors_iff_ne_zero.mp y.property
       have hz : algebraMap A S (z : A) ≠ 0 :=
         (IsLocalization.map_units S z).ne_zero
-      exact (mul_ne_zero hy hz) (by simpa using hxyz.symm)
+      exact (mul_ne_zero hy hz) (by simpa only [map_zero] using hxyz.symm)
     · intro hx
       refine ⟨⟨algebraMap A S x, ?_⟩, 1, ?_⟩
       · rw [mem_nonZeroDivisors_iff_ne_zero]
-        simpa using (IsLocalization.injective S hpow).ne hx
+        simpa only [map_zero] using (IsLocalization.injective S hpow).ne hx
       · simp only [OneMemClass.coe_one, map_one, mul_one]
   have hloc :
       IsLocalization
@@ -113,21 +110,14 @@ finite-etale cover of `Spec (A[1/f])`. -/
     (f : A) (hf : f ≠ 0)
     (Y : FiniteEtale (Spec (.of (Localization.Away f)))) [IsConnected Y] :
     let S := Localization.Away f
-    letI : IsDomain S := IsLocalization.Away.isDomain S hf
-    letI : IsIntegrallyClosed S :=
+    let : IsDomain S := IsLocalization.Away.isDomain S hf
+    let : IsIntegrallyClosed S :=
       isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
         (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
-    letI : IsIntegral Y.left :=
+    let : IsIntegral Y.left :=
       isIntegral_left_of_isConnected_finiteEtale Y
     Algebra A Y.left.functionField := by
-  dsimp only
-  let S := Localization.Away f
-  letI : IsDomain S := IsLocalization.Away.isDomain S hf
-  letI : IsIntegrallyClosed S :=
-    isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
-      (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
-  letI : IsIntegral Y.left :=
-    isIntegral_left_of_isConnected_finiteEtale Y
+  intro S domS closedS intY
   letI : Algebra S Y.left.functionField :=
     finiteEtaleSpecFunctionFieldAlgebra (.of S) Y
   exact ((algebraMap S Y.left.functionField).comp (algebraMap A S)).toAlgebra
@@ -141,36 +131,25 @@ theorem finiteEtaleAway_functionField_isScalarTower
     (Y : FiniteEtale (Spec (.of (Localization.Away f)))) [IsConnected Y] :
     let S := Localization.Away f
     let X := Spec (.of S)
-    letI : IsDomain S := IsLocalization.Away.isDomain S hf
-    letI : IsIntegrallyClosed S :=
+    let : IsDomain S := IsLocalization.Away.isDomain S hf
+    let : IsIntegrallyClosed S :=
       isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
         (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
-    letI : IsIntegral Y.left :=
+    let : IsIntegral Y.left :=
       isIntegral_left_of_isConnected_finiteEtale Y
-    letI : Algebra X.functionField Y.left.functionField :=
+    let : Algebra X.functionField Y.left.functionField :=
       finiteEtaleFunctionFieldAlgebra Y
-    letI : Algebra A X.functionField :=
+    let : Algebra A X.functionField :=
       localizationAwaySpecFunctionFieldAlgebra f hf
-    letI : Algebra A Y.left.functionField :=
+    let : Algebra A Y.left.functionField :=
       finiteEtaleAwayFunctionFieldAlgebra f hf Y
     IsScalarTower A X.functionField Y.left.functionField := by
-  dsimp only
-  let S := Localization.Away f
-  let X := Spec (.of S)
-  let : IsDomain S := IsLocalization.Away.isDomain S hf
-  let : IsIntegrallyClosed S :=
-    isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
-      (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
-  let : IsIntegral Y.left :=
-    isIntegral_left_of_isConnected_finiteEtale Y
+  intro S X domS closedS intY algKL algAK algAL
   let K : Type u := X.functionField
   let L : Type u := Y.left.functionField
   let : Algebra S K :=
     AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of S)
-  let : Algebra K L := finiteEtaleFunctionFieldAlgebra Y
-  let : Algebra A K := localizationAwaySpecFunctionFieldAlgebra f hf
   let : Algebra S L := finiteEtaleSpecFunctionFieldAlgebra (.of S) Y
-  let : Algebra A L := finiteEtaleAwayFunctionFieldAlgebra f hf Y
   let : IsScalarTower A S K := by
     apply IsScalarTower.of_algebraMap_eq'
     rfl
@@ -197,39 +176,28 @@ theorem localization_away_integralClosure_functionField_etale_of_finiteEtale
     (Y : FiniteEtale (Spec (.of (Localization.Away f)))) [IsConnected Y] :
     let S := Localization.Away f
     let X := Spec (.of S)
-    letI : IsDomain S := IsLocalization.Away.isDomain S hf
-    letI : IsIntegrallyClosed S :=
+    let : IsDomain S := IsLocalization.Away.isDomain S hf
+    let : IsIntegrallyClosed S :=
       isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
         (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
-    letI : IsIntegral Y.left :=
+    let : IsIntegral Y.left :=
       isIntegral_left_of_isConnected_finiteEtale Y
-    letI : Algebra X.functionField Y.left.functionField :=
+    let : Algebra X.functionField Y.left.functionField :=
       finiteEtaleFunctionFieldAlgebra Y
-    letI : Algebra A X.functionField :=
+    let : Algebra A X.functionField :=
       localizationAwaySpecFunctionFieldAlgebra f hf
-    letI : Algebra A Y.left.functionField :=
+    let : Algebra A Y.left.functionField :=
       finiteEtaleAwayFunctionFieldAlgebra f hf Y
     (Localization.awayMap
       (algebraMap A (integralClosure A Y.left.functionField)) f).Etale := by
-  dsimp only
-  let S := Localization.Away f
-  let X := Spec (.of S)
-  let : IsDomain S := IsLocalization.Away.isDomain S hf
-  let : IsIntegrallyClosed S :=
-    isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
-      (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
-  let : IsIntegral Y.left :=
-    isIntegral_left_of_isConnected_finiteEtale Y
+  intro S X domS closedS intY algKL algAK algAL
   let K : Type u := X.functionField
   let L : Type u := Y.left.functionField
   let : Algebra S K :=
     AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of S)
-  let : Algebra K L := finiteEtaleFunctionFieldAlgebra Y
-  let : Algebra A K := localizationAwaySpecFunctionFieldAlgebra f hf
   let coverSL : Algebra S L :=
     finiteEtaleSpecFunctionFieldAlgebra (.of S) Y
   let : Algebra S L := coverSL
-  let : Algebra A L := finiteEtaleAwayFunctionFieldAlgebra f hf Y
   let : IsScalarTower A S K := by
     apply IsScalarTower.of_algebraMap_eq'
     rfl

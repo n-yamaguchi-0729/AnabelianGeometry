@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,7 +21,7 @@ public import Nyll.EtaleCohomology.Classical.FreeModuleSheafCochains
 public import Nyll.EtaleCohomology.Classical.GenericUnitCohomology
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.ModuleCohomology
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberCechDifference
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberSectionDifference
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFibers
@@ -46,9 +46,13 @@ The remaining geometric evaluation of this class is not assumed.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite Abelian
 open EtaleCohomology EtaleCohomology.Classical
@@ -60,7 +64,7 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
   (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) (n : ℕ)
   (d : Bool → Sheaf.H.{u} (etaleGenericUnitQuotient X) 0)
   (b : Bool → Sheaf.H.{u} (etaleGenericUnitShortComplex X).X₂ 0)
-  (hb : ∀ i, Sheaf.H.map (etaleGenericUnitShortComplex X).g 0 (b i) =
+  (hb : ∀ i, Sheaf.H.map.{u} (etaleGenericUnitShortComplex X).g 0 (b i) =
     ℓ ^ (n + 1) • d i)
   {T : X.Etale} (hT : IsTerminal T)
 
@@ -78,7 +82,8 @@ def finiteKummerCupSecondCocycle :
     kernel (abelianCechFirstRelationMap X.smallEtaleTopology hT f) ⟶
       (Classical.forgetCoefficients.{u + 1, u, u, u}
         (J := X.smallEtaleTopology) («R» := R)).obj
-          ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R)) :=
+          ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+            (ModuleCat.of R R)) :=
   abelianCechCocycleProduct X R hT f hf z[false] hz[false] z[true] hz[true]
 
 /-- Its actual triangle values use the two original common-cover
@@ -87,7 +92,8 @@ theorem finiteKummerCupSecondCocycle_triangles :
     abelianCechSecondRelationMap X.smallEtaleTopology hT f ≫
         finiteKummerCupSecondCocycle c ℓ hℓ n d b hb hT =
       freeModuleSheafUnderlyingHomEquiv X R (cechTriangleFunctor (yoneda.map f))
-        ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
+        ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+          (ModuleCat.of R R))
         (freeModuleSheafAction X R
           ((freeModuleSheafFunctor X R).map (cechTriangleEdge12 (yoneda.map f)) ≫ z[false])
           ((freeModuleSheafFunctor X R).map (cechTriangleEdge01 (yoneda.map f)) ≫ z[true])) :=
@@ -150,11 +156,12 @@ theorem finiteKummerCupCommonCocycle_rootRatio
       kernel.ι (etaleMultiplicativeGroupPower X N)
     let s := finiteKummerCupCommonLift c ℓ hℓ n d b hb hT i
     let η := (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f))
-      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} R)).obj (ModuleCat.of R R))
+      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+        (ModuleCat.of R R))
         z[i]).app (op W) a
-    Units.map (((etaleBaseChange j).map a.second).left.appTop.hom.toMonoidHom)
+    Units.map (((smallEtaleBaseChange j).map a.second).left.appTop.hom.toMonoidHom)
         (finiteModuleGenericKummerDivisorRootSection c ℓ hℓ n (d i) (b i) (hb i) V s) /
-      Units.map (((etaleBaseChange j).map a.first).left.appTop.hom.toMonoidHom)
+      Units.map (((smallEtaleBaseChange j).map a.first).left.appTop.hom.toMonoidHom)
         (finiteModuleGenericKummerDivisorRootSection c ℓ hℓ n (d i) (b i) (hb i) V s) =
       Units.map (pullback.fst W.hom j).appTop.hom.toMonoidHom
         (κ.hom.app (op W) (δ.hom.hom.app (op W) η)).toMul := by

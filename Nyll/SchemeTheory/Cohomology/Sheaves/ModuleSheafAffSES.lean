@@ -10,7 +10,7 @@ public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafHom
 public import Nyll.SchemeTheory.Modules.Exactness
 public import Nyll.SchemeTheory.Modules.LocalMorphisms
-public import Nyll.SchemeTheory.Modules.Sections.AffineEpi
+public import StacksFrontier.AlgebraicGeometry.QuasicoherentBasicOpen.LocalSections
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 
@@ -54,26 +54,26 @@ def toOModulePresheafAffSES (S : ShortComplex X.Modules) (hS : S.ShortExact)
       surjective := ?_
       exact := ?_ }
   · intro U
-    exact (Hom.mono_iff_injective S.f).mp hmono U.1
+    exact (Hom.mono_iff_injective S.f).mp hmono U.val
   · intro U
-    exact Hom.app_surjective_of_epi_of_isAffineOpen S.g U.1 U.2
+    exact AlgebraicGeometry.surjective_app_of_epi_of_isAffineOpen S.g U.property
   · intro U
     apply le_antisymm
     · intro x hx
       obtain ⟨y, hy⟩ := LinearMap.mem_range.mp hx
-      let a : Γ(S.X₁, U.1) := y
-      let b : Γ(S.X₂, U.1) := x
-      have hy' : S.f.app U.1 a = b := hy
-      have hz : S.f.app U.1 ≫ S.g.app U.1 = 0 := by
+      let a : Γ(S.X₁, U.val) := y
+      let b : Γ(S.X₂, U.val) := x
+      have hy' : S.f.app U.val a = b := hy
+      have hz : S.f.app U.val ≫ S.g.app U.val = 0 := by
         rw [← Hom.comp_app, S.zero, Hom.zero_app]
-      have ha : S.g.app U.1 (S.f.app U.1 a) = 0 :=
-        congrArg (fun k : Γ(S.X₁, U.1) ⟶ Γ(S.X₃, U.1) => k a) hz
-      change S.g.app U.1 b = 0
-      exact (congrArg (fun z : Γ(S.X₂, U.1) => S.g.app U.1 z) hy').symm.trans ha
+      have ha : S.g.app U.val (S.f.app U.val a) = 0 :=
+        congrArg (fun k : Γ(S.X₁, U.val) ⟶ Γ(S.X₃, U.val) => k a) hz
+      change S.g.app U.val b = 0
+      exact (congrArg (fun z : Γ(S.X₂, U.val) => S.g.app U.val z) hy').symm.trans ha
     · intro x hx
-      let b : Γ(S.X₂, U.1) := x
-      have hx' : S.g.app U.1 b = 0 := hx
-      obtain ⟨y, hy⟩ := exists_app_eq_of_exact_of_app_eq_zero S hS.exact U.1 b hx'
+      let b : Γ(S.X₂, U.val) := x
+      have hx' : S.g.app U.val b = 0 := hx
+      obtain ⟨y, hy⟩ := exists_app_eq_of_exact_of_app_eq_zero S hS.exact U.val b hx'
       exact LinearMap.mem_range.mpr ⟨y, hy⟩
 
 end AlgebraicGeometry.Scheme.Modules

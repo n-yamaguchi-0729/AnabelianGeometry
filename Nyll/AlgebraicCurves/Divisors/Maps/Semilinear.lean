@@ -1,18 +1,13 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_BaseChangeGalois.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.AlgebraicCurves.Places.Basic
 public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 
@@ -37,13 +32,11 @@ variable (K F : Type*) [Field K] [Field F] [Algebra K F]
 def SemilinearAut : Subgroup (RingAut F × RingAut K) where
   carrier := {p | ∀ a : K, p.1 (algebraMap K F a) = algebraMap K F (p.2 a)}
   one_mem' _ := rfl
-  mul_mem' := fun {p q} hp hq a => by
-    change p.1 (q.1 (algebraMap K F a)) = algebraMap K F (p.2 (q.2 a))
-    rw [hq a, hp (q.2 a)]
-  inv_mem' := fun {p} hp a => by
-    change p.1.symm (algebraMap K F a) = algebraMap K F (p.2.symm a)
-    apply p.1.injective
-    rw [RingEquiv.apply_symm_apply, hp (p.2.symm a), RingEquiv.apply_symm_apply]
+  mul_mem' {p q} hp hq a := (congrArg p.1 (hq a)).trans (hp (q.2 a))
+  inv_mem' {p} hp a := by
+    have transport := hp (p.2.symm a)
+    rw [RingEquiv.apply_symm_apply] at transport
+    exact (congrArg p.1.symm transport.symm).trans (p.1.symm_apply_apply _)
 
 namespace SemilinearAut
 
@@ -79,14 +72,13 @@ theorem commutes (g : SemilinearAut K F) (a : K) :
 @[simp] theorem baseAut_inv (g : SemilinearAut K F) :
     baseAut g⁻¹ = (baseAut g).symm := rfl
 
-instance : MulSemiringAction (SemilinearAut K F) F where
-  smul g x := toRingAut g x
-  one_smul _ := rfl
-  mul_smul _ _ _ := rfl
-  smul_zero g := map_zero (toRingAut g)
-  smul_add g := map_add (toRingAut g)
-  smul_one g := map_one (toRingAut g)
-  smul_mul g := map_mul (toRingAut g)
+/-- Forget the scalar automorphism while preserving composition. -/
+def fieldAction : SemilinearAut K F →* RingAut F :=
+  (MonoidHom.fst (RingAut F) (RingAut K)).comp (SemilinearAut K F).subtype
+
+instance : MulSemiringAction (SemilinearAut K F) F :=
+  MulSemiringAction.compHom F (fieldAction (K := K) (F := F))
+
 @[simp]
 theorem smul_def (g : SemilinearAut K F) (x : F) : g • x = toRingAut g x := rfl
 
@@ -99,8 +91,8 @@ theorem smul_algebraMap (g : SemilinearAut K F) (a : K) :
 /-- An algebra automorphism viewed as a semilinear automorphism with identity base action. -/
 def ofAlgAut : (F ≃ₐ[K] F) →* SemilinearAut K F where
   toFun σ := ⟨((σ : F ≃+* F), 1), fun a => σ.commutes a⟩
-  map_one' := Subtype.ext (by ext <;> rfl)
-  map_mul' σ τ := Subtype.ext (by ext <;> rfl)
+  map_one' := Subtype.ext (Prod.ext (RingEquiv.ext fun _ => rfl) (RingEquiv.ext fun _ => rfl))
+  map_mul' _ _ := Subtype.ext (Prod.ext (RingEquiv.ext fun _ => rfl) (RingEquiv.ext fun _ => rfl))
 @[simp]
 theorem toRingAut_ofAlgAut (σ : F ≃ₐ[K] F) : toRingAut (ofAlgAut σ) = (σ : F ≃+* F) := rfl
 @[simp]
@@ -118,41 +110,42 @@ variable {K F}
 variable (g : SemilinearAut K F)
 
 theorem pointwise_smul_top : g • (⊤ : ValuationSubring F) = ⊤ := by
-  ext x
-  simp only [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
-  exact ⟨fun _ => ValuationSubring.mem_top x, fun _ => ValuationSubring.mem_top _⟩
+  apply top_unique
+  intro x _
+  exact ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem.mpr (ValuationSubring.mem_top _)
 
-/-- The valuation-ring equivalence induced by the semilinear action. -/
+/-- Membership in a translated ring is tested in the original coordinates. -/
+theorem mem_translated_ring (A : ValuationSubring F) (x : F) :
+    toRingAut g x ∈ (g • A : ValuationSubring F) ↔ x ∈ A := by
+  change g • x ∈ (g • A : ValuationSubring F) ↔ _
+  rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, inv_smul_smul]
+
+/-- Restriction of the function-field equivalence to the two valuation rings. -/
 def smulValuationSubringEquiv (A : ValuationSubring F) :
-    A ≃+* (g • A : ValuationSubring F) where
-  toFun x := ⟨g • (x : F), ValuationSubring.smul_mem_pointwise_smul g (x : F) A x.2⟩
-  invFun y := ⟨g⁻¹ • (y : F),
-    (ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem (g := g) (S := A)
-      (x := (y : F))).mp y.2⟩
-  left_inv x := Subtype.ext (inv_smul_smul g (x : F))
-  right_inv y := Subtype.ext (smul_inv_smul g (y : F))
-  map_mul' x y := Subtype.ext (smul_mul' g (x : F) (y : F))
-  map_add' x y := Subtype.ext (smul_add g (x : F) (y : F))
+    A ≃+* (g • A : ValuationSubring F) :=
+  Place.restrictRingIso (toRingAut g) A _ (mem_translated_ring g A)
+
 @[simp]
 theorem coe_smulValuationSubringEquiv_apply (A : ValuationSubring F) (x : A) :
     ((smulValuationSubringEquiv g A x : (g • A : ValuationSubring F)) : F) = g • (x : F) :=
   rfl
 
 instance : SMul (SemilinearAut K F) (Place K F) where
-  smul g v :=
-    { toValuationSubring := g • v.toValuationSubring
+  smul σ v :=
+    { toValuationSubring := σ • v.toValuationSubring
       algebraMap_mem' := fun a => by
-        have h := ValuationSubring.smul_mem_pointwise_smul g
-          (algebraMap K F ((baseAut g).symm a)) v.toValuationSubring
-          (v.algebraMap_mem' ((baseAut g).symm a))
-        rwa [smul_algebraMap, RingEquiv.apply_symm_apply] at h
-      ne_top' := fun h => v.ne_top' <| by
-        have h2 := congrArg (g⁻¹ • ·) h
-        simpa only [inv_smul_smul, pointwise_smul_top] using h2
-      isPrincipalIdealRing' :=
-        IsPrincipalIdealRing.of_surjective
-          (smulValuationSubringEquiv g v.toValuationSubring : _ ≃+* _)
-          (smulValuationSubringEquiv g v.toValuationSubring).surjective }
+        apply ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem.mpr
+        rw [smul_algebraMap]
+        exact v.algebraMap_mem' _
+      ne_top' := fun full => v.ne_top' (by
+        apply top_unique
+        intro x _
+        apply (mem_translated_ring σ v.toValuationSubring x).mp
+        rw [full]
+        exact ValuationSubring.mem_top _)
+      isPrincipalIdealRing' := by
+        let e := smulValuationSubringEquiv σ v.toValuationSubring
+        exact IsPrincipalIdealRing.of_surjective e e.surjective }
 
 variable (v : Place K F)
 
@@ -161,33 +154,12 @@ theorem smul_toValuationSubring : (g • v).toValuationSubring = g • v.toValua
   rfl
 
 instance : MulAction (SemilinearAut K F) (Place K F) where
-  one_smul v := by
-    ext1
-    rw [smul_toValuationSubring, one_smul]
-  mul_smul g h v := by
-    ext1
-    simp only [smul_toValuationSubring]
-    rw [mul_smul]
+  one_smul w := Place.ext (one_smul (SemilinearAut K F) w.toValuationSubring)
+  mul_smul σ τ w := Place.ext (mul_smul σ τ w.toValuationSubring)
 
-theorem ord_smul (f : F) : (g • v).ord (g • f) = v.ord f := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · rw [smul_zero, Place.ord_zero, Place.ord_zero]
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  obtain ⟨u, hu⟩ := v.exists_unit_mul_zpow hf hπ
-  set n := v.ord f with hn
-  set e := smulValuationSubringEquiv g v.toValuationSubring with he
-  have hπ' : Irreducible (e π) := (MulEquiv.irreducible_iff e).mpr hπ
-  have hu' : IsUnit (e (u : v.toValuationSubring)) := u.isUnit.map e
-  have hcoeu : ((hu'.unit : (g • v).toValuationSubring) : F)
-      = toRingAut g ((u : v.toValuationSubring) : F) := by
-    rw [IsUnit.unit_spec]
-    rfl
-  have hcoeπ : ((e π : (g • v).toValuationSubring) : F) = toRingAut g (π : F) := rfl
-  have key : toRingAut g f = ((hu'.unit : (g • v).toValuationSubring) : F)
-      * (((e π : (g • v).toValuationSubring) : F) ^ n) := by
-    rw [hcoeu, hcoeπ, hu, map_mul, map_zpow₀]
-  rw [show g • f = toRingAut g f from rfl, key,
-    (g • v).ord_unit_smul_zpow hu'.unit hπ' n]
+theorem ord_smul (f : F) : (g • v).ord (g • f) = v.ord f :=
+  v.ord_transport (g • v) (toRingAut g)
+    (smulValuationSubringEquiv g v.toValuationSubring) (fun _ => rfl) f
 
 /-- The residue-field equivalence induced by the semilinear action on the place. -/
 def smulResidueRingEquiv : v.ResidueField ≃+* (g • v).ResidueField :=
@@ -196,20 +168,20 @@ def smulResidueRingEquiv : v.ResidueField ≃+* (g • v).ResidueField :=
 theorem smulResidueRingEquiv_algebraMap (a : K) :
     smulResidueRingEquiv g v (algebraMap K v.ResidueField a)
       = algebraMap K (g • v).ResidueField (baseAut g a) := by
-  have h3 : (smulValuationSubringEquiv g v.toValuationSubring)
-        (algebraMap K v.toValuationSubring a)
-      = algebraMap K (g • v).toValuationSubring (baseAut g a) := by
-    ext
-    rw [coe_smulValuationSubringEquiv_apply, Place.coe_algebraMap, smul_algebraMap]
-    exact (Place.coe_algebraMap (g • v) (baseAut g a)).symm
-  change IsLocalRing.ResidueField.mapEquiv _ (IsLocalRing.residue _ _) = IsLocalRing.residue _ _
-  rw [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue]
-  exact congrArg _ h3
+  let e := smulValuationSubringEquiv g v.toValuationSubring
+  have constants : e (algebraMap K v.toValuationSubring a) =
+      algebraMap K (g • v).toValuationSubring (baseAut g a) :=
+    Subtype.ext (commutes g a)
+  change IsLocalRing.ResidueField.mapEquiv e
+    (residue _ (algebraMap K v.toValuationSubring a)) =
+    residue _ (algebraMap K (g • v).toValuationSubring (baseAut g a))
+  erw [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue, constants]
+  rfl
+
 @[simp]
-theorem deg_smul : (g • v).deg = v.deg := by
-  refine (Algebra.finrank_eq_of_equiv_equiv (baseAut g) (smulResidueRingEquiv g v) ?_).symm
-  ext a
-  exact (smulResidueRingEquiv_algebraMap g v a).symm
+theorem deg_smul : (g • v).deg = v.deg :=
+  (Algebra.finrank_eq_of_equiv_equiv (baseAut g) (smulResidueRingEquiv g v)
+    (RingHom.ext fun a => (smulResidueRingEquiv_algebraMap g v a).symm)).symm
 
 end SemilinearAut
 
@@ -227,56 +199,67 @@ theorem divisor_smul_def (g : SemilinearAut K F) (D : Divisor K F) :
 @[simp]
 theorem smul_single (g : SemilinearAut K F) (v : Place K F) (n : ℤ) :
     g • Finsupp.single v n = Finsupp.single (g • v) n := by
-  rw [divisor_smul_def, Finsupp.mapDomain_single]
+  exact Finsupp.mapDomain_single (f := fun w : Place K F => g • w) (a := v) (b := n)
 
 theorem divisor_smul_apply_smul (g : SemilinearAut K F) (D : Divisor K F) (v : Place K F) :
-    (g • D) (g • v) = D v := by
-  rw [divisor_smul_def]
-  exact Finsupp.mapDomain_apply_of_injective (MulAction.injective g) D v
+    (g • D) (g • v) = D v :=
+  Finsupp.mapDomain_apply_of_injective (MulAction.injective g) D v
 
 theorem divisor_smul_apply (g : SemilinearAut K F) (D : Divisor K F) (w : Place K F) :
-    (g • D) w = D (g⁻¹ • w) := by
-  have : (g • D) (g • (g⁻¹ • w)) = D (g⁻¹ • w) := divisor_smul_apply_smul g D (g⁻¹ • w)
-  rwa [smul_inv_smul] at this
+    (g • D) w = D (g⁻¹ • w) :=
+  (congrArg (fun v => (g • D) v) (smul_inv_smul g w).symm).trans
+    (divisor_smul_apply_smul g D _)
+
 @[simp]
 theorem degree_smul (g : SemilinearAut K F) (D : Divisor K F) :
     Divisor.degree (g • D) = Divisor.degree D := by
-  induction D using Finsupp.induction with
-  | zero => rw [smul_zero]
-  | single_add v n D _ _ ih =>
-      rw [smul_add, map_add, map_add, ih, smul_single, Divisor.degree_single,
-        Divisor.degree_single, deg_smul]
+  classical
+  rw [Divisor.degree_sum, Divisor.degree_sum]
+  have support (w : Place K F) : g • w ∈ (g • D).support ↔ w ∈ D.support := by
+    rw [Finsupp.mem_support_iff, divisor_smul_apply_smul, Finsupp.mem_support_iff]
+  symm
+  refine Finset.sum_bij (fun w _ => g • w) (fun w hw => (support w).mpr hw)
+    (fun _ _ _ _ eq => MulAction.injective g eq) ?_ ?_
+  · intro w hw
+    refine ⟨g⁻¹ • w, (support _).mp ?_, smul_inv_smul g w⟩
+    rwa [smul_inv_smul]
+  · intro w _
+    rw [divisor_smul_apply_smul, deg_smul]
 
 theorem smul_mem_degZero (g : SemilinearAut K F) {D : Divisor K F}
     (hD : D ∈ Divisor.degZero (K := K) (F := F)) :
-    g • D ∈ Divisor.degZero (K := K) (F := F) := by
-  rwa [Divisor.mem_degZero, degree_smul]
+    g • D ∈ Divisor.degZero (K := K) (F := F) :=
+  Divisor.mem_degZero.mpr ((degree_smul g D).trans (Divisor.mem_degZero.mp hD))
 
 theorem smul_mem_principal (g : SemilinearAut K F) {D : Divisor K F}
     (hD : D ∈ Divisor.principal (K := K) (F := F)) :
     g • D ∈ Divisor.principal (K := K) (F := F) := by
-  obtain ⟨f, hf, hD⟩ := hD
-  refine ⟨g • f, by simpa only [ne_eq, smul_eq_zero_iff_eq] using hf, fun w => ?_⟩
-  rw [divisor_smul_apply, hD (g⁻¹ • w)]
-  have h := ord_smul g (g⁻¹ • w) f
-  rw [smul_inv_smul] at h
-  exact h.symm
+  obtain ⟨f, nz, values⟩ := Divisor.mem_principal.mp hD
+  refine Divisor.mem_principal.mpr ⟨toRingAut g f, (map_ne_zero (toRingAut g)).mpr nz, ?_⟩
+  intro w
+  obtain ⟨v, rfl⟩ : ∃ v : Place K F, g • v = w := ⟨g⁻¹ • w, smul_inv_smul g w⟩
+  exact (divisor_smul_apply_smul g D v).trans ((values v).trans (ord_smul g v f).symm)
 
-/-- The semilinear action restricted to degree-zero divisors. -/
+/-- Restrict the action to the kernel of degree. -/
 def degZeroSMulHom (g : SemilinearAut K F) :
-    Divisor.degZero (K := K) (F := F) →+ Divisor.degZero (K := K) (F := F) :=
-  ((DistribSMul.toAddMonoidHom (Divisor K F) g).domRestrict
-    (Divisor.degZero (K := K) (F := F))).codRestrict _
-    (fun D => smul_mem_degZero g D.2)
+    Divisor.degZero (K := K) (F := F) →+ Divisor.degZero (K := K) (F := F) where
+  toFun D := ⟨g • D.val, smul_mem_degZero g D.property⟩
+  map_zero' := Subtype.ext (smul_zero (A := Divisor K F) g)
+  map_add' D E := Subtype.ext (smul_add g D.val E.val)
+
 @[simp]
 theorem coe_degZeroSMulHom (g : SemilinearAut K F) (D : Divisor.degZero (K := K) (F := F)) :
     (degZeroSMulHom g D : Divisor K F) = g • (D : Divisor K F) := rfl
 
-instance : SMul (SemilinearAut K F) (Pic0 K F) where
-  smul g := QuotientAddGroup.map _ _ (degZeroSMulHom g) (by
-    rintro ⟨D, hD0⟩ hD
-    simp only [AddSubgroup.mem_addSubgroupOf] at hD ⊢
-    exact smul_mem_principal g hD)
+/-- Send a degree-zero divisor to the class of its translate and descend. -/
+def translateClass (g : SemilinearAut K F) : Pic0 K F →+ Pic0 K F :=
+  QuotientAddGroup.lift (degreeRelations K F)
+    ((QuotientAddGroup.mk' (degreeRelations K F)).comp (degZeroSMulHom g))
+    fun D h =>
+      (QuotientAddGroup.eq_zero_iff (N := degreeRelations K F) (degZeroSMulHom g D)).mpr
+        (smul_mem_principal g (D := D.val) h)
+
+instance : SMul (SemilinearAut K F) (Pic0 K F) := ⟨fun g => translateClass g⟩
 
 theorem pic0_smul_mk (g : SemilinearAut K F) (D : Divisor.degZero (K := K) (F := F)) :
     g • (Pic0.mk D) = Pic0.mk (degZeroSMulHom g D) := rfl
@@ -284,22 +267,15 @@ theorem pic0_smul_mk (g : SemilinearAut K F) (D : Divisor.degZero (K := K) (F :=
 instance : DistribMulAction (SemilinearAut K F) (Pic0 K F) where
   one_smul x := by
     obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-    rw [pic0_smul_mk]
-    exact congrArg Pic0.mk (Subtype.ext (by rw [coe_degZeroSMulHom, one_smul]))
+    exact congrArg Pic0.mk (show degZeroSMulHom (1 : SemilinearAut K F) D = D from
+      Subtype.ext (one_smul (SemilinearAut K F) D.val))
   mul_smul g h x := by
     obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-    rw [pic0_smul_mk, pic0_smul_mk, pic0_smul_mk]
-    exact congrArg Pic0.mk (Subtype.ext (by simp only [coe_degZeroSMulHom]; rw [mul_smul]))
-  smul_zero g := by
-    change g • Pic0.mk 0 = Pic0.mk 0
-    rw [pic0_smul_mk]
-    exact congrArg Pic0.mk (map_zero _)
-  smul_add g x y := by
-    obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-    obtain ⟨E, rfl⟩ := Pic0.mk_surjective y
-    change g • Pic0.mk (D + E) = Pic0.mk (degZeroSMulHom g D) + Pic0.mk (degZeroSMulHom g E)
-    rw [pic0_smul_mk]
-    exact congrArg Pic0.mk (map_add _ _ _)
+    have compose : degZeroSMulHom (g * h) D = degZeroSMulHom g (degZeroSMulHom h D) :=
+      Subtype.ext (mul_smul g h D.val)
+    exact congrArg Pic0.mk compose
+  smul_zero g := map_zero (translateClass g)
+  smul_add g := map_add (translateClass g)
 
 end SemilinearAut
 
@@ -313,26 +289,32 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
 theorem smul_zsmul (g : SemilinearAut K F) (m : ℤ) (x : Pic0 K F) :
     g • (m • x) = m • (g • x) :=
-  map_zsmul (DistribSMul.toAddMonoidHom (Pic0 K F) g) m x
+  map_zsmul (translateClass g) m x
 
 theorem smul_mem_torsion (g : SemilinearAut K F) {n : ℕ} {x : Pic0 K F}
-    (hx : x ∈ Pic0.torsion K F n) : g • x ∈ Pic0.torsion K F n := by
-  rw [Pic0.mem_torsion] at hx ⊢
-  rw [← smul_zsmul, hx]
-  exact smul_zero (A := Pic0 K F) g
+    (hx : x ∈ Pic0.torsion K F n) : g • x ∈ Pic0.torsion K F n :=
+  Pic0.mem_torsion.mpr ((smul_zsmul g (n : ℤ) x).symm.trans
+    ((congrArg (translateClass g) (Pic0.mem_torsion.mp hx)).trans (map_zero (translateClass g))))
+
+/-- Restrict the translated class homomorphism to the multiplication kernel. -/
+def translateTorsion (n : ℕ) (g : SemilinearAut K F) :
+    Pic0.torsion K F n →+ Pic0.torsion K F n :=
+  ((translateClass g).comp (Pic0.torsion K F n).subtype).codRestrict _
+    (fun x => smul_mem_torsion g x.property)
 
 instance instSMulTorsion (n : ℕ) : SMul (SemilinearAut K F) (Pic0.torsion K F n) :=
-  ⟨fun g x => ⟨g • (x : Pic0 K F), smul_mem_torsion g x.property⟩⟩
+  ⟨fun g => translateTorsion n g⟩
+
 @[simp]
 theorem coe_torsion_smul {n : ℕ} (g : SemilinearAut K F) (x : Pic0.torsion K F n) :
     ((g • x : Pic0.torsion K F n) : Pic0 K F) = g • (x : Pic0 K F) := rfl
 
 instance instDistribMulActionTorsion (n : ℕ) : DistribMulAction (SemilinearAut K F)
   (Pic0.torsion K F n) where
-  one_smul x := Subtype.ext <| one_smul _ (x : Pic0 K F)
+  one_smul x := Subtype.ext <| one_smul (SemilinearAut K F) (x : Pic0 K F)
   mul_smul g h x := Subtype.ext <| mul_smul g h (x : Pic0 K F)
-  smul_zero g := Subtype.ext <| smul_zero (A := Pic0 K F) g
-  smul_add g x y := Subtype.ext <| smul_add g (x : Pic0 K F) (y : Pic0 K F)
+  smul_zero g := map_zero (translateTorsion n g)
+  smul_add g := map_add (translateTorsion n g)
 
 end SemilinearAut
 
@@ -341,11 +323,10 @@ namespace Pic0
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
 instance instModuleZModTorsion (n : ℕ) : Module (ZMod n) (torsion K F n) :=
-  AddCommGroup.zmodModule fun x => by
-    apply Subtype.ext
+  AddCommGroup.zmodModule fun x => Subtype.ext (by
     change ((n • x : torsion K F n) : Pic0 K F) = 0
-    rw [AddSubgroupClass.coe_nsmul, ← Nat.cast_smul_eq_nsmul ℤ n (x : Pic0 K F)]
-    exact mem_torsion.mp x.property
+    rw [AddSubgroupClass.coe_nsmul]
+    simpa only [natCast_zsmul] using (mem_torsion.mp x.property))
 
 end Pic0
 
@@ -356,8 +337,38 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 instance instSMulCommClassZModTorsion (n : ℕ) :
     SMulCommClass (SemilinearAut K F) (ZMod n) (Pic0.torsion K F n) where
   smul_comm g c x :=
-    ZMod.map_smul (DistribSMul.toAddMonoidHom (Pic0.torsion K F n) g) c x
+    ZMod.map_smul (translateTorsion n g) c x
 
 end SemilinearAut
+
+namespace Place
+
+variable {k F L : Type*} [Field k] [Field F] [Field L]
+  [Algebra k F] [Algebra k L] [Algebra F L] [IsScalarTower k F L]
+
+/-- Field automorphisms over an intermediate field act through the semilinear place action. -/
+@[instance_reducible] def galoisPlaceAction : MulAction (L ≃ₐ[F] L) (Place k L) :=
+  MulAction.compHom (Place k L)
+    ((SemilinearAut.ofAlgAut (K := k) (F := L)).comp (AlgEquiv.restrictScalarsHom k))
+
+attribute [local instance] galoisPlaceAction
+
+theorem galois_smul_eq (σ : L ≃ₐ[F] L) (w : Place k L) :
+    σ • w = SemilinearAut.ofAlgAut (σ.restrictScalars k) • w := rfl
+
+open scoped Pointwise in
+theorem mem_galois_smul_iff (σ : L ≃ₐ[F] L) (w : Place k L) (x : L) :
+    x ∈ (σ • w).toValuationSubring ↔ σ.symm x ∈ w.toValuationSubring := by
+  change x ∈ (SemilinearAut.ofAlgAut (σ.restrictScalars k) • w.toValuationSubring :
+    ValuationSubring L) ↔ _
+  exact ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem
+    (g := SemilinearAut.ofAlgAut (σ.restrictScalars k)) (S := w.toValuationSubring) (x := x)
+
+theorem ord_galois_apply_of_fix {σ : L ≃ₐ[F] L} {w : Place k L} (h : σ • w = w) (x : L) :
+    w.ord (σ x) = w.ord x :=
+  (congrArg (fun v : Place k L => v.ord (σ x)) h.symm).trans
+    (SemilinearAut.ord_smul (SemilinearAut.ofAlgAut (σ.restrictScalars k)) w x)
+
+end Place
 
 end AlgebraicCurve

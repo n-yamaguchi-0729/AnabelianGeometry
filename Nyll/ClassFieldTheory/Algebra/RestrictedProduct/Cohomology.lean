@@ -89,7 +89,7 @@ theorem isMulCoboundary_of_local_and_eventual_integral [Finite G]
     (f : G → Πʳ i, [A i, B i]_[𝓕]) (hf : groupCohomology.IsMulCocycle₁ f) :
     groupCohomology.IsMulCoboundary₁ f := by
   have hfint : ∀ᶠ i in 𝓕, ∀ g : G, f g i ∈ B i :=
-    Filter.eventually_all.mpr (fun g => (f g).2)
+    Filter.eventually_all.mpr (fun g => (f g).property)
   apply isMulCoboundary_of_component_primitives hsmul f
   · intro i
     exact hlocal i (fun g => f g i) (isMulCocycle_component hsmul f hf i)

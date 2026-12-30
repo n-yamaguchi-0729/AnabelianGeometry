@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ theorem namedSquare_recovered_label_projection_commutes
         WS.left.functionField :=
         finiteEtaleFunctionFieldAlgebra WS
       ∀ z : RatFunc κ,
-        JS.hom.functionFieldMap JS.hom.homeomorph.surjective.denseRange
+        JS.hom.denseFieldMap JS.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ tS (ratFuncPairSquareHom eS z)) =
           algebraMap (originalFieldGeometricScheme k κ sS).functionField
             WS.left.functionField
@@ -88,7 +88,7 @@ theorem namedSquare_recovered_label_projection_commutes
         WT.left.functionField :=
         finiteEtaleFunctionFieldAlgebra WT
       ∀ z : RatFunc κ,
-        JT.hom.functionFieldMap JT.hom.homeomorph.surjective.denseRange
+        JT.hom.denseFieldMap JT.hom.homeomorph.surjective.denseRange
           (rationalConfigurationGeometricFunctionFieldEquiv E κ tT (ratFuncPairSquareHom eT z)) =
           algebraMap (originalFieldGeometricScheme k κ sT).functionField
             WT.left.functionField

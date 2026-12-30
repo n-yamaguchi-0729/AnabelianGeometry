@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,12 +31,12 @@ variable {K : Type u} [Field K] [CharZero K] [IsSepClosed K]
 pro-p quotient of the geometric abelian scheme fundamental group. -/
 theorem toPrimePowerTateHom_ker_eq_residualCore :
     (toPrimePowerTateHom p G hc).toMonoidHom.ker =
-      proCResidualCore (FiniteGroupClass.pGroup p) π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) := by
+      proCResidualCore (FiniteGroupClass.pGroup p) π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) := by
   let P := toPrimePowerTateHom p G hc
   let m₀ : ℕ+ := ⟨p, (Fact.out : p.Prime).pos⟩
   let S := sigmaTorsionIndices ({p} : Set ℕ)
   let hS := sigmaTorsionIndices_singleton_prime p
-  let hI (n : S) : IsUnit ((n.1 : ℕ) : K) := unitIndex_charZero n.1
+  let hI (n : S) : IsUnit ((n.val : ℕ) : K) := unitIndex_charZero n.val
   let Q := toSigmaTateHom G hc ({p} : Set ℕ) hI
   rw [← FiniteGroupClass.sigmaGroup_singleton_eq_pGroup p,
     ← toSigmaTateHom_ker_eq_residualCore G hc ({p} : Set ℕ) hI]
@@ -48,16 +48,16 @@ theorem toPrimePowerTateHom_ker_eq_residualCore :
     apply Multiplicative.toAdd.injective
     apply RestrictedTateModule.ext
     intro n
-    have hn : n.1 ∈ Submonoid.powers m₀ := hS.le n.property
+    have hn : n.val ∈ Submonoid.powers m₀ := hS.le n.property
     obtain ⟨m, hm⟩ := hn
-    have hIndex : (⟨m₀ ^ m, unitIndex_charZero _⟩ : unitIndices K) = ⟨n.1, hI n⟩ :=
+    have hIndex : (⟨m₀ ^ m, unitIndex_charZero _⟩ : unitIndices K) = ⟨n.val, hI n⟩ :=
       Subtype.ext hm
     have heval := toPrimePowerTateHom_proj p G hc g m
     change TateModule.proj p (G.AlgPoints hc K) m (P g).toAdd =
-      (monodromy G hc ⟨m₀ ^ m, unitIndex_charZero _⟩ g).1 at heval
+      (monodromy G hc ⟨m₀ ^ m, unitIndex_charZero _⟩ g).val at heval
     rw [hg] at heval
-    change (monodromy G hc ⟨n.1, hI n⟩ g).1 = 0
-    exact (congrArg (fun j : unitIndices K => (monodromy G hc j g).1) hIndex).symm.trans
+    change (monodromy G hc ⟨n.val, hI n⟩ g).val = 0
+    exact (congrArg (fun j : unitIndices K => (monodromy G hc j g).val) hIndex).symm.trans
       heval.symm
   · intro hg
     apply Multiplicative.toAdd.injective

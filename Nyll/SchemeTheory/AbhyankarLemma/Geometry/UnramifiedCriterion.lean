@@ -30,16 +30,16 @@ equivalent to separability of the residue-field extension and ramification
 index one. -/
 theorem isUnramifiedAt_iff_residue_isSeparable_and_ramificationIdx_eq_one
     [IsDedekindDomain S] [Algebra.EssFiniteType R S]
-    {P : Ideal S} [P.IsPrime] (hP : P ≠ ⊥) :
+    {P : Ideal S} [P.IsPrime] (_hP : P ≠ ⊥) :
     let : Algebra (Localization.AtPrime (P.under R))
         (Localization.AtPrime P) :=
       Localization.AtPrime.algebraOfLiesOver (P.under R) P
     Algebra.IsUnramifiedAt R P ↔
       Algebra.IsSeparable (P.under R).ResidueField P.ResidueField ∧
-        Ideal.ramificationIdx' (P.under R) P = 1 := by
+        P.ramificationIdx R = 1 := by
   intro localizationAlgebra
-  have hram := Ideal.IsDedekindDomain.ramificationIdx'_eq_one_iff
-    (R := R) (S := S) (p := P.under R) (P := P) hP Ideal.map_comap_le
-  rw [Algebra.isUnramifiedAt_iff_map_eq R (P.under R) P, hram]
+  rw [Algebra.isUnramifiedAt_iff_map_eq R (P.under R) P, Ideal.ramificationIdx_def,
+    ENat.toNat_eq_iff_eq_natCast, Nat.cast_one, Module.length_eq_one_iff,
+    isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def, IsLocalRing.isMaximal_iff]
 
 end TameAbhyankar.SGA1

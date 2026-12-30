@@ -27,6 +27,10 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 
 namespace EtaleFundamentalGroups.Cohomology
 
+local instance smallEtaleGrothendieck (S : Scheme.{u}) :
+    IsGrothendieckAbelian.{u} (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) :=
+  Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology.{u, u + 1, u} S AddCommGrpCat.{u}
+
 variable {X Y : Scheme.{u}} [ConnectedSpace X] [ConnectedSpace Y]
 variable (f : X ⟶ Y) (A : AddCommGrpCat.{u}) [Finite A]
 variable {Ω Ω' : Type u} [Field Ω] [IsSepClosed Ω] [Field Ω'] [IsSepClosed Ω']

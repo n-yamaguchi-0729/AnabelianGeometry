@@ -67,8 +67,8 @@ def abelianizationFiniteTorsionH1DualEquiv :
     TopologicalAbelianization (Aut (FiniteEtale.fiber ξ)) ≃ₜ*
       PontryaginDual (Multiplicative (finiteTorsionCohomology X 1)) := by
   let e := finiteTorsionH1ContinuousCharacterEquiv ξ
-  let f := PontryaginDual.map (ContinuousMonoidHom.toContinuousMonoidHom e)
-  let g := PontryaginDual.map (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  let f := PontryaginDual.map (ContinuousMonoidHom.ofClass e)
+  let g := PontryaginDual.map (ContinuousMonoidHom.ofClass e.symm)
   let d := ProCGroups.ContinuousMulEquiv.ofHomInv f g
     (fun χ => PontryaginDual.ext fun a => congrArg χ (e.apply_symm_apply a))
     (fun χ => PontryaginDual.ext fun a => congrArg χ (e.symm_apply_apply a))
@@ -93,14 +93,14 @@ theorem abelianizationFiniteTorsionH1DualEquiv_basePoint
     (g : TopologicalAbelianization (Aut (FiniteEtale.fiber ξ))) :
     abelianizationFiniteTorsionH1DualEquiv η
         (ProCGroups.Abelian.TopologicalAbelianization.map
-          (ContinuousMonoidHom.toContinuousMonoidHom
+          (ContinuousMonoidHom.ofClass
             (PreGaloisCategory.continuousConjAut τ)) g) =
       abelianizationFiniteTorsionH1DualEquiv ξ g := by
   apply PontryaginDual.ext
   intro a
   change (finiteTorsionH1Character η a.toAdd).toMul
       (ProCGroups.Abelian.TopologicalAbelianization.map
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (PreGaloisCategory.continuousConjAut τ)) g) =
     (finiteTorsionH1Character ξ a.toAdd).toMul g
   exact congrArg (fun χ : PontryaginDual

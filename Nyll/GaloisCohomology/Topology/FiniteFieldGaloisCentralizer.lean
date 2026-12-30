@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,10 +34,9 @@ theorem ringEquiv_commutes_galois_of_finite_base [IsAlgClosure k κ]
     ⟨(inferInstance : IsAlgClosure k κ).isAlgClosed, Algebra.IsAlgebraic.trans (ZMod p) k κ⟩
   have : IsGalois (ZMod p) κ := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
   let σp : κ ≃ₐ[ZMod p] κ :=
-    { σ with
-      commutes' := fun z => RingHom.congr_fun
-        (Subsingleton.elim (σ.toRingHom.comp (algebraMap (ZMod p) κ))
-          (algebraMap (ZMod p) κ)) z }
+    AlgEquiv.ofCommutes σ fun z => RingHom.congr_fun
+      (Subsingleton.elim (σ.toRingHom.comp (algebraMap (ZMod p) κ))
+        (algebraMap (ZMod p) κ)) z
   exact congrArg (fun δ : Gal(κ/ZMod p) => δ x)
     (galois_mul_comm_of_finite_base (ZMod p) κ σp (γ.restrictScalars (ZMod p)))
 

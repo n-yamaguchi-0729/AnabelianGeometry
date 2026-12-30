@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,13 +46,13 @@ theorem markedOpen_mixedSpecializationOfBijectiveClosedFibre_finiteCriterion
       (x : Spec (.of Ω) ⟶ Wη) (y : Spec (.of Λ) ⟶ Wₛ)
       (t : fiber (x ≫ a) ≅ fiber (y ≫ b)) (sigma : Set ℕ),
     let mₛ := MixedAbelianProSigma.map sigma (fundamentalGroupHom b y)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (hClosed : Function.Bijective mₛ)
       {G : Type 1} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
       (Q : π₁ᵉᵗ(y) ≃ₜ* G),
     let sp := mixedSpecializationOfBijectiveClosedFibre sigma α (fundamentalGroupHom b y)
-      (ContinuousMonoidHom.toContinuousMonoidHom Q) hClosed
+      (ContinuousMonoidHom.ofClass Q) hClosed
     Function.Bijective sp ∧ FiniteSpecializationFactorCriterion sp := by
   intro η s Wη Wₛ a b hη hₛ Ω Λ hΩ hΩSep hΛ hΛSep x y t sigma mₛ α
     hClosed G hG hTop hGroup hCompact Q sp

@@ -38,7 +38,7 @@ variable
     {X : Scheme} [IsIntegral X] [CompactSpace X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
     [IsScalarTower F X.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
@@ -66,7 +66,7 @@ theorem exists_boundary_fullTate_sequence
     let ξ := η ≫ X.fromSpecStalk (genericPoint X)
     ∃ e : TopologicalAbelianization (Aut (FiniteEtale.fiber (ξ ≫ j))) ≃ₜ*
         Multiplicative (ProCGroups.FullTateModule (G.AlgPoints hc K)),
-      let τ := (ContinuousMonoidHom.toContinuousMonoidHom e).comp
+      let τ := (ContinuousMonoidHom.ofClass e).comp
         (compactificationAbelianizationMap j ξ)
       Function.Surjective τ ∧
         (boundaryInertiaMap M j hj hfield Q).toMonoidHom.range = τ.toMonoidHom.ker ∧
@@ -81,10 +81,8 @@ theorem exists_boundary_fullTate_sequence
   refine ⟨e, ?_⟩
   dsimp only
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   have : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   refine ⟨e.surjective.comp (compactificationAbelianizationMap_surjective j ξ), ?_,
     boundaryInertiaMap_ker M j hj hfield Q⟩

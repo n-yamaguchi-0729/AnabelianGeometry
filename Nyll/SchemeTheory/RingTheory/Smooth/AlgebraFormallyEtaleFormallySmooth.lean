@@ -1,97 +1,110 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Algebra_FormallyEtale_of_formallySmooth_of_bijective_mapBaseChange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
+public import Mathlib.RingTheory.Smooth.StandardSmooth
+public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+public import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
-# Algebra Formally Etale of formally Smooth of bijective map Base Change
+# Formal étaleness and relative dimension for standard smooth algebras
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+open KaehlerDifferential
+open scoped TensorProduct
 
-namespace AlgebraicCurves.Foundations.Algebra.Proofs
-namespace Algebra_FormallyEtale_of_formallySmooth_of_bijective_mapBaseChange
+/-- A standard smooth algebra has the relative dimension of a submersive presentation. -/
+theorem Algebra.IsStandardSmooth.exists_isStandardSmoothOfRelativeDimension
+    (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] [Algebra.IsStandardSmooth R S] :
+    ∃ n, Algebra.IsStandardSmoothOfRelativeDimension n R S := by
+  obtain ⟨_, _, _, _, ⟨P⟩⟩ := Algebra.IsStandardSmooth.out (R := R) (S := S)
+  exact ⟨P.dimension, P.isStandardSmoothOfRelativeDimension rfl⟩
 
-open _root_.KaehlerDifferential
-open _root_.Algebra
-open _root_.TensorProduct
-open _root_.Algebra.TensorProduct
+theorem Algebra.IsStandardSmooth.exists_isStandardSmoothOfRelativeDimension_of_field
+    {k : Type*} [Field k] {B : Type*} [CommRing B] [Algebra k B]
+    [Algebra.IsStandardSmooth k B] :
+    ∃ n, Algebra.IsStandardSmoothOfRelativeDimension n k B :=
+  Algebra.IsStandardSmooth.exists_isStandardSmoothOfRelativeDimension k B
 
-universe u
-
-namespace R1NeronObjE1
-
-section algebra
-
-variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
-  [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-
-theorem subsingleton_kaehler_of_surjective
-    (h : Function.Surjective (KaehlerDifferential.mapBaseChange R S T)) :
-    Subsingleton Ω[T⁄S] := by
-  have hex := KaehlerDifferential.exact_mapBaseChange_map R S T
-  have hsurj := KaehlerDifferential.map_surjective R S T
-  refine ⟨fun a b => ?_⟩
-  obtain ⟨a', rfl⟩ := hsurj a
-  obtain ⟨b', rfl⟩ := hsurj b
-  have ha : KaehlerDifferential.map R S T T a' = 0 := by
-    obtain ⟨x, rfl⟩ := h a'
-    exact hex.apply_apply_eq_zero x
-  have hb : KaehlerDifferential.map R S T T b' = 0 := by
-    obtain ⟨x, rfl⟩ := h b'
-    exact hex.apply_apply_eq_zero x
-  rw [ha, hb]
-
-theorem formallyEtale_of_formallySmooth_of_bijective [Algebra.FormallySmooth R T]
-    (h : Function.Bijective (KaehlerDifferential.mapBaseChange R S T)) :
-    Algebra.FormallyEtale S T := by
-  have hΩ : Subsingleton Ω[T⁄S] := subsingleton_kaehler_of_surjective h.2
-  have : Algebra.FormallyUnramified S T := ⟨hΩ⟩
-  have hδ : ∀ x, Algebra.H1Cotangent.δ R S T x = 0 := by
-    intro x
-    have hex := Algebra.H1Cotangent.exact_δ_mapBaseChange R S T
-    have hmem : Algebra.H1Cotangent.δ R S T x ∈
-        LinearMap.ker (KaehlerDifferential.mapBaseChange R S T) := by
-      rw [LinearMap.mem_ker]
-      exact hex.apply_apply_eq_zero x
-    rwa [LinearMap.ker_eq_bot.mpr h.1, Submodule.mem_bot] at hmem
-  have hH1 : Subsingleton (Algebra.H1Cotangent S T) := by
-    refine ⟨fun a b => ?_⟩
-    have hex := Algebra.H1Cotangent.exact_map_δ R S T
-    have ha : a ∈ Set.range (Algebra.H1Cotangent.map R S T T) := (hex a).mp (hδ a)
-    have hb : b ∈ Set.range (Algebra.H1Cotangent.map R S T T) := (hex b).mp (hδ b)
-    obtain ⟨a', rfl⟩ := ha
-    obtain ⟨b', rfl⟩ := hb
-    rw [Subsingleton.elim a' b']
-  have : Module.Projective T Ω[T⁄S] := Module.Projective.of_free
-  have : Algebra.FormallySmooth S T := ⟨inferInstance, hH1⟩
-  exact Algebra.FormallyEtale.of_formallyUnramified_and_formallySmooth
-
-end algebra
-
-end R1NeronObjE1
-
-theorem _root_.Algebra.FormallyEtale.of_formallySmooth_of_bijective_mapBaseChange
+/-- If `T` is formally smooth over `R` and the base change map on differentials is bijective,
+then `T` is formally étale over `S`. -/
+theorem Algebra.FormallyEtale.of_formallySmooth_of_bijective_mapBaseChange
     {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
     [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
     [Algebra.FormallySmooth R T]
     (h : Function.Bijective (KaehlerDifferential.mapBaseChange R S T)) :
-    Algebra.FormallyEtale S T :=
-  R1NeronObjE1.formallyEtale_of_formallySmooth_of_bijective (R := R) h
-end Algebra_FormallyEtale_of_formallySmooth_of_bijective_mapBaseChange
-end AlgebraicCurves.Foundations.Algebra.Proofs
-end ProofImplementation
+    Algebra.FormallyEtale S T := by
+  refine (Algebra.formallyEtale_iff S T).mpr ⟨?_, ?_⟩
+  · have hmap : KaehlerDifferential.map R S T T = 0 :=
+      (LinearMap.surjective_iff_eq_zero_of_exact
+        (KaehlerDifferential.exact_mapBaseChange_map R S T)).mp h.2
+    have hrange := LinearMap.range_eq_top.mpr (KaehlerDifferential.map_surjective R S T)
+    rw [hmap, LinearMap.range_zero] at hrange
+    refine subsingleton_of_forall_eq 0 fun x => ?_
+    have hx : x ∈ (⊥ : Submodule T Ω[T⁄S]) := hrange.symm ▸ Submodule.mem_top
+    rwa [Submodule.mem_bot] at hx
+  · have : Subsingleton (Algebra.H1Cotangent R T) :=
+      Algebra.FormallySmooth.subsingleton_h1Cotangent
+    have hz : Algebra.H1Cotangent.map R S T T = 0 := by
+      apply LinearMap.ext
+      intro x
+      rw [Subsingleton.elim x 0, map_zero, LinearMap.zero_apply]
+    have hinj : Function.Injective (Algebra.H1Cotangent.δ R S T) :=
+      (LinearMap.injective_iff_eq_zero_of_exact (Algebra.H1Cotangent.exact_map_δ R S T)).mpr hz
+    have hzero : Algebra.H1Cotangent.δ R S T = 0 :=
+      (LinearMap.injective_iff_eq_zero_of_exact
+        (Algebra.H1Cotangent.exact_δ_mapBaseChange R S T)).mp h.1
+    exact ⟨fun x y => hinj (by rw [hzero, LinearMap.zero_apply, LinearMap.zero_apply])⟩
+
+/-- A formally unramified map between standard smooth algebras of equal relative dimension
+is étale. -/
+theorem Algebra.Etale.of_formallyUnramified_of_isStandardSmoothOfRelativeDimension
+    {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T] (n : ℕ)
+    [Algebra.IsStandardSmoothOfRelativeDimension n R S]
+    [Algebra.IsStandardSmoothOfRelativeDimension n R T]
+    [Algebra.FormallyUnramified S T] :
+    Algebra.Etale S T := by
+  have : Algebra.IsStandardSmooth R S :=
+    Algebra.IsStandardSmoothOfRelativeDimension.isStandardSmooth n
+  have : Algebra.IsStandardSmooth R T :=
+    Algebra.IsStandardSmoothOfRelativeDimension.isStandardSmooth n
+  have hsurj : Function.Surjective (KaehlerDifferential.mapBaseChange R S T) :=
+    (LinearMap.surjective_iff_eq_zero_of_exact
+      (KaehlerDifferential.exact_mapBaseChange_map R S T)).mpr
+      (LinearMap.ext fun _ => Subsingleton.elim _ _)
+  have hbij : Function.Bijective (KaehlerDifferential.mapBaseChange R S T) := by
+    cases subsingleton_or_nontrivial T with
+    | inl hT =>
+        exact ⟨fun a b _ => Subsingleton.elim a b, hsurj⟩
+    | inr hT =>
+        have : Nontrivial S := (algebraMap S T).domain_nontrivial
+        have hS : Module.finrank S Ω[S⁄R] = n :=
+          Module.finrank_eq_of_rank_eq
+            (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential n)
+        have hfinrankT : Module.finrank T Ω[T⁄R] = n :=
+          Module.finrank_eq_of_rank_eq
+            (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential n)
+        let e : T ⊗[S] Ω[S⁄R] ≃ₗ[T] Ω[T⁄R] :=
+          LinearEquiv.ofFinrankEq _ _ (by rw [Module.finrank_baseChange, hS, hfinrankT])
+        let g := e.symm.toLinearMap.comp (KaehlerDifferential.mapBaseChange R S T)
+        have hg : Function.Surjective g := e.symm.surjective.comp hsurj
+        have hinj := OrzechProperty.injective_of_surjective_endomorphism g hg
+        exact ⟨fun x y hxy => hinj (congrArg e.symm hxy), hsurj⟩
+  have : Algebra.FormallyEtale S T :=
+    Algebra.FormallyEtale.of_formallySmooth_of_bijective_mapBaseChange hbij
+  have : Algebra.FinitePresentation S T :=
+    Algebra.FinitePresentation.of_restrict_scalars_finitePresentation R S T
+  exact Algebra.Etale.mk

@@ -178,9 +178,8 @@ theorem placeCompletionRingEquiv_mem_integers_iff
 
 /-- An automorphism fixing the base field induces an isomorphism of completed algebras. -/
 def placeCompletionAlgEquiv (σ : K ≃ₐ[k] K) (v : Place k K) :
-    v.adicCompletion ≃ₐ[k] (SemilinearAut.ofAlgAut σ • v).adicCompletion where
-  __ := placeCompletionRingEquiv (SemilinearAut.ofAlgAut σ) v
-  commutes' a := by
+    v.adicCompletion ≃ₐ[k] (SemilinearAut.ofAlgAut σ • v).adicCompletion :=
+  AlgEquiv.ofCommutes (e := placeCompletionRingEquiv (SemilinearAut.ofAlgAut σ) v) fun a => by
     change placeCompletionRingEquiv (SemilinearAut.ofAlgAut σ) v
         (algebraMap k v.adicCompletion a) =
       algebraMap k (SemilinearAut.ofAlgAut σ • v).adicCompletion a

@@ -30,11 +30,11 @@ theorem exists_kummer_representative_avoiding
     {K F : Type*} [Field K] [Field F] [Algebra K F] [HasPrincipalDivisors K F]
     (n : ℕ+) (x : torsion K F (n : ℕ)) (S : Finset (Place K F)) :
     ∃ (D : Divisor.degZero (K := K) (F := F)) (u : kummerUnits K F n),
-      mk D = x.1 ∧
+      mk D = x.val ∧
       (∀ v ∈ (D : Divisor K F).support, v ∉ S) ∧
       (∀ v : Place K F, v.ord (u.val : F) = (n : ℤ) * (D : Divisor K F) v) ∧
       Multiplicative.toAdd (kummerClass n u) = x := by
-  obtain ⟨D, hD, havoid⟩ := exists_mk_eq_forall_notMem_support x.1 S
+  obtain ⟨D, hD, havoid⟩ := exists_mk_eq_forall_notMem_support x.val S
   let q : Divisor.degZero (K := K) (F := F) →+ Pic0 K F :=
     QuotientAddGroup.mk' ((Divisor.principal (K := K) (F := F)).addSubgroupOf
       (Divisor.degZero (K := K) (F := F)))
@@ -43,7 +43,7 @@ theorem exists_kummer_representative_avoiding
     rw [map_zsmul]
     change (n : ℤ) • mk D = 0
     rw [hD]
-    exact mem_torsion.mp x.2
+    exact mem_torsion.mp x.property
   obtain ⟨f, hf, hord⟩ := (mk_eq_zero_iff ((n : ℤ) • D)).mp hz
   have hdiv (v : Place K F) : v.ord f = (n : ℤ) * (D : Divisor K F) v := by
     exact (hord v).symm

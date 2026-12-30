@@ -16,6 +16,15 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.Unramifie
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FullConstants
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.ClassGroup.NormalizedDegree
 public import Nyll.GaloisCohomology.FieldTheory.FiniteAlgebraicConstants
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.FiniteAbelian
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.LocalNormNaturality
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.NativeEmbeddedNorm
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.CyclicFixedFieldLift
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.ClassGroup.FiniteExtensionIntermediate
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.ClassGroupNorm
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.OnePlaceNorm
+
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
 
 /-!
 # Local-global reciprocity for constant-generated extensions
@@ -24,6 +33,8 @@ Local arithmetic Frobenius and native global reciprocity have the same
 actual action on the finite constants. Generation identifies their
 uniformizer values. The proved local Frobenius power formula and the
 existing norm-kernel factor extend equality to every local element.
+Passing to a cyclic fixed field and taking norms gives the comparison
+on each decomposition element with the corresponding generation property.
 -/
 
 @[expose] public section
@@ -36,6 +47,8 @@ open AlgebraicCurve
 open scoped AlgebraicCurve.Place
 
 namespace FunctionField
+
+section ConstantExtension
 
 variable {k : Type u} {C : Type v} {K : Type w} {E : Type x}
     [Field k] [Finite k] [Field C] [Field K] [Field E]
@@ -106,5 +119,129 @@ theorem localArtin_constantGenerated
         (IdeleGroup.placeIdele (W.restrict K) x)) := by
       rw [← localDecompositionArtin_eq_unramifiedFrobenius_zpow W he x]
       exact localGlobalArtinFactor_apply_localDecompositionArtin W x
+
+end ConstantExtension
+
+open AlgebraicCurves.Places.Proofs.Place_sum_ramificationIndex_mul_inertiaDeg_exchange.BifibreW2
+
+private theorem classNorm_placeIdele_of_restrict_eq
+    {k : Type u} {K : Type v} {F : Type w} [Field k] [Field K] [Field F]
+    [Algebra k K] [Algebra k F] [Algebra K F] [IsScalarTower k K F]
+    [FiniteDimensional K F] [Algebra.IsSeparable K F]
+    [HasPrincipalDivisors k K] [HasPrincipalDivisors k F]
+    (v : Place k K) (w : Place k F) (h : w.restrict K = v)
+    (z : w.adicCompletionˣ) :
+    IdeleClassGroup.norm (k := k) (K := K) (L := F)
+        (IdeleClassGroup.mk (k := k) (K := F) (IdeleGroup.placeIdele w z)) =
+      IdeleClassGroup.mk (k := k) (K := K)
+        (IdeleGroup.placeIdele v (IdeleGroup.localNormOver v w h z)) := by
+  subst v
+  exact (IdeleClassGroup.norm_mk (k := k) (K := K) (L := F)
+    (IdeleGroup.placeIdele w z)).trans
+      (congrArg (QuotientGroup.mk : IdeleGroup k K → IdeleClassGroup k K)
+        (IdeleGroup.norm_placeIdele w z))
+
+private theorem localGlobalArtinFactor_constantGenerated_descent
+    {k : Type u} {K : Type v} {F : Type w} {E : Type x}
+    [Field k] [Finite k] [Field K] [Field F] [Field E]
+    [Algebra k K] [Algebra k F] [Algebra k E]
+    [Algebra K F] [Algebra K E] [Algebra F E]
+    [IsScalarTower k K F] [IsScalarTower k K E] [IsScalarTower k F E]
+    [IsScalarTower K F E]
+    [Algebra (RatFunc k) K] [Algebra (RatFunc k) F]
+    [IsScalarTower k (RatFunc k) K] [IsScalarTower k (RatFunc k) F]
+    [IsScalarTower (RatFunc k) K F] [FunctionField k K] [FunctionField k F]
+    [FiniteDimensional K F] [FiniteDimensional K E] [FiniteDimensional F E]
+    [IsAbelianGalois K E] [IsAbelianGalois F E]
+    [HasPrincipalDivisors k K] [HasPrincipalDivisors k F] [HasPrincipalDivisors k E]
+    {C : Type*} [Field C] [Algebra k C] [FiniteDimensional k C]
+    [Algebra C E] [IsScalarTower k C E]
+    [Algebra (RatFunc k) E] [IsScalarTower k (RatFunc k) E] [FunctionField k E]
+    (hgen : Algebra.adjoin F (Set.range (algebraMap C E)) = ⊤)
+    (W : Place k E) (τ : IdeleGroup.decompositionGroup (K := F) W)
+    (hnorm : let _ : Algebra.IsSeparable K F := Algebra.isSeparable_tower_bot_of_isSeparable K F E
+      ∀ c : IdeleClassGroup k F,
+      abelianFiniteArtin k K E (IdeleClassGroup.norm (k := k) (K := K) (L := F) c) =
+        AlgEquiv.restrictScalarsHom K (abelianFiniteArtin k F E c)) :
+    localGlobalArtinFactor (K := K) W ⟨τ.val.restrictScalars K, τ.property⟩ =
+      τ.val.restrictScalars K := by
+  let τK : IdeleGroup.decompositionGroup (K := K) W := ⟨τ.val.restrictScalars K, τ.property⟩
+  let r : Gal(E/F) → Gal(E/K) := fun σ => σ.restrictScalars K
+  obtain ⟨y, hy⟩ := localDecompositionArtin_surjective (K := F) W τ
+  have hyτ : localArtin (K := F) W y = τ.val := congrArg Subtype.val hy
+  let b : (W.restrict K).adicCompletionˣ := IdeleGroup.localNormOver
+    (W.restrict K) (W.restrict F) (Place.restrict_restrict_eq_restrict (F := K) (E := F) W) y
+  have hlocalNorm : r (localArtin (K := F) W y) = localArtin (K := K) W b :=
+    localArtin_norm_restrictScalars (K := K) (L := F) W y
+  have hbτ : localArtin (K := K) W b = τK.val :=
+    hlocalNorm.symm.trans (congrArg r hyτ)
+  have : Algebra.IsSeparable K F := Algebra.isSeparable_tower_bot_of_isSeparable K F E
+  have hclass := classNorm_placeIdele_of_restrict_eq
+    (K := K) (F := F) (W.restrict K) (W.restrict F)
+    (Place.restrict_restrict_eq_restrict (F := K) (E := F) W) y
+  have hcompare := localArtin_constantGenerated (k := k) (C := C) (K := F) (E := E) hgen W y
+  have haτ : abelianFiniteArtin k K E
+      (IdeleClassGroup.mk (k := k) (K := K) (IdeleGroup.placeIdele (W.restrict K) b)) =
+      τK.val :=
+    (congrArg (abelianFiniteArtin k K E) hclass).symm.trans
+      ((hnorm _).trans (congrArg r (hcompare.symm.trans hyτ)))
+  have hbD : localDecompositionArtin (K := K) W b = τK := Subtype.ext hbτ
+  have heval := localGlobalArtinFactor_apply_localDecompositionArtin (K := K) W b
+  exact (congrArg (fun σ : IdeleGroup.decompositionGroup (K := K) W =>
+    localGlobalArtinFactor (K := K) W σ) hbD.symm).trans (heval.trans haτ)
+
+section CyclicReduction
+
+variable {k : Type u} {K : Type v} {C : Type w} [Field k] [Finite k] [Field K] [Field C]
+    [Algebra k K] [Algebra k (SeparableClosure K)]
+    [IsScalarTower k K (SeparableClosure K)]
+    [Algebra k C] [FiniteDimensional k C]
+    [Algebra (RatFunc k) K] [Algebra (RatFunc k) (SeparableClosure K)]
+    [IsScalarTower k (RatFunc k) K] [IsScalarTower k (RatFunc k) (SeparableClosure K)]
+    [IsScalarTower (RatFunc k) K (SeparableClosure K)] [FunctionField k K]
+    (E : IntermediateField K (SeparableClosure K))
+    [FiniteDimensional K E] [IsAbelianGalois K E]
+    [Algebra C E] [IsScalarTower k C E]
+    [HasPrincipalDivisors k K] [HasPrincipalDivisors k E]
+
+/-- A decomposition element whose cyclic fixed field generates the extension
+with finite constants has its expected one-place global Artin value. -/
+theorem localGlobalArtinFactor_cyclicFixedField
+    (W : Place k E) (τ : IdeleGroup.decompositionGroup (K := K) W)
+    (hgen : IntermediateField.adjoin (IntermediateField.fixedField (Subgroup.zpowers τ.val))
+      (Set.range (algebraMap C E)) = ⊤) :
+    localGlobalArtinFactor W τ = τ.val := by
+  have hconstants := cyclicFixedField_lift_adjoin_eq_top_and_fixed
+    E τ.val (Set.range (algebraMap C E)) hgen
+  extract_lets (config := { descend := false, merge := false }) F0 F aFE at hconstants
+  let sFE : SMul F E := aFE.toSMul
+  let mFE : Module F E := aFE.toModule
+  have hKFE : IsScalarTower K F E :=
+    IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
+  have hkFE : IsScalarTower k F E := IsScalarTower.to₁₃₄ k K F E
+  -- Both intermediate fields inherit the ambient rational parameter from
+  -- IntermediateField.algebra'; keep that canonical action and its towers.
+  have hKFfinite : FiniteDimensional K F := FiniteDimensional.of_injective
+    (IntermediateField.inclusion (IntermediateField.lift_le F0)).toLinearMap
+    (IntermediateField.inclusion (IntermediateField.lift_le F0)).injective
+  have hFEfinite : FiniteDimensional F E := FiniteDimensional.right K F E
+  have hKFabelian : IsAbelianGalois K F := IsAbelianGalois.tower_bot K F E
+  have hFEabelian : IsAbelianGalois F E := IsAbelianGalois.tower_top K F E
+  have hFfield : FunctionField k F :=
+    IdeleClassGroup.FiniteExtensionSystem.intermediateFunctionField
+      (k := k) (K := K) (Ω := SeparableClosure K) F
+  have hFcurve : IsCurveOver k F := isCurveOver k F
+  have hFprincipal : HasPrincipalDivisors k F := IsCurveOver.hasPrincipalDivisors
+  obtain ⟨hgenA, hfixed⟩ := hconstants
+  let τF : Gal(E/F) := AlgEquiv.ofCommutes τ.val.toRingEquiv hfixed
+  let τFD : IdeleGroup.decompositionGroup (K := F) W := ⟨τF, τ.property⟩
+  have : FunctionField k E :=
+    IdeleClassGroup.FiniteExtensionSystem.intermediateFunctionField
+      (k := k) (K := K) (Ω := SeparableClosure K) E
+  exact localGlobalArtinFactor_constantGenerated_descent (k := k) (K := K) (C := C)
+    (F := F) (E := E) hgenA W τFD
+    (abelianFiniteArtin_norm_restrictScalars k K F E (IntermediateField.lift_le F0))
+
+end CyclicReduction
 
 end FunctionField

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,8 @@ public import Nyll.AnabelianGeometry.FiniteField.ConstantCoverModel
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.GenericPointBaseChange
 public import Nyll.GaloisCohomology.Topology.OpenConstantField
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Geometric sections over every open constant subgroup
@@ -38,16 +39,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 namespace AnabelianGeometry.FiniteField
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
-private local instance modelNormal
-    {k : Type uGeom} {F : Type uField₁} [Field k] [Field F] [Algebra k F] (M : CurveModel k F) :
-    IsNormalIntegral M.C := by
-  have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of k), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv
-  exact IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+attribute [local instance] CurveModel.isNormalIntegral
 
 /-- Simultaneously changing both geometric points transports a marked mixed
 comparison and its induced first-quotient section equation. -/
@@ -247,14 +239,18 @@ theorem isGeometric_transport_iff_of_markedSigma_openSubgroup
   have : IsAlgClosure E κ := ⟨inferInstance, inferInstance⟩
   have : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E))) :=
     constantField_specMap_isFiniteEtale k E
-  have : GeometricallyConnected f₁ :=
-    curveModel_open_geometricallyConnected_of_connected_baseChange M₁ j₁ κ
-  have : GeometricallyConnected f₂ :=
-    curveModel_open_geometricallyConnected_of_connected_baseChange M₂ j₂ κ
-  have : GeometricallyConnected M₁.toBase :=
-    curveModel_geometricallyConnected_of_open_connected_baseChange M₁ j₁ κ
-  have : GeometricallyConnected M₂.toBase :=
-    curveModel_geometricallyConnected_of_open_connected_baseChange M₂ j₂ κ
+  have : GeometricallyIntegral f₁ :=
+    curveModel_open_geometricallyIntegral_of_connected_baseChange M₁ j₁ κ
+  have := AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible f₁
+  have : GeometricallyIntegral f₂ :=
+    curveModel_open_geometricallyIntegral_of_connected_baseChange M₂ j₂ κ
+  have := AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible f₂
+  have : GeometricallyIntegral M₁.toBase :=
+    curveModel_geometricallyIntegral_of_open_connected_baseChange M₁ j₁ κ
+  have := AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible M₁.toBase
+  have : GeometricallyIntegral M₂.toBase :=
+    curveModel_geometricallyIntegral_of_open_connected_baseChange M₂ j₂ κ
+  have := AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible M₂.toBase
   let W₁ := (AlgebraicGeometry.FiniteEtale.pullback f₁).obj (originalConstantFieldCover k E)
   let W₂ := (AlgebraicGeometry.FiniteEtale.pullback f₂).obj (originalConstantFieldCover k E)
   have : IsConnected W₁ := inferInstanceAs
@@ -275,6 +271,14 @@ theorem isGeometric_transport_iff_of_markedSigma_openSubgroup
     inferInstanceAs (QuasiSeparatedSpace U₂)
   have : CompactSpace W₁.left := QuasiCompact.compactSpace_of_compactSpace W₁.hom
   have : CompactSpace W₂.left := QuasiCompact.compactSpace_of_compactSpace W₂.hom
+  have : IsSeparated W₁.hom :=
+    @IsSeparated.of_isAffineHom _ _ W₁.hom
+      (show IsFiniteEtale W₁.hom from W₁.prop).toIsFinite.toIsAffineHom
+  have : IsSeparated W₂.hom :=
+    @IsSeparated.of_isAffineHom _ _ W₂.hom
+      (show IsFiniteEtale W₂.hom from W₂.prop).toIsFinite.toIsAffineHom
+  have : QuasiSeparated W₁.hom := IsSeparated.instQuasiSeparated W₁.hom
+  have : QuasiSeparated W₂.hom := IsSeparated.instQuasiSeparated W₂.hom
   have : QuasiSeparatedSpace W₁.left := quasiSeparatedSpace_of_quasiSeparated W₁.hom
   have : QuasiSeparatedSpace W₂.left := quasiSeparatedSpace_of_quasiSeparated W₂.hom
   let cE₁ := constantBaseChangeCompactificationStructure k E M₁.toBase

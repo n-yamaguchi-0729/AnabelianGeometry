@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.MoreMorphisms.CohenMacaulaySlice.Immersions
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
 public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.RelEffCartierDivFunctor
 public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
@@ -44,11 +44,8 @@ def transport
   let I := D.I.comap e.hom
   let j : I.subscheme ⟶ D.I.subscheme :=
     (D.I.comapIso e.hom).hom ≫ pullback.snd _ _
-  have hj : IsPullback j I.subschemeι D.I.subschemeι e.hom := by
-    refine (IsPullback.of_iso_pullback ⟨?_⟩ (D.I.comapIso e.hom) ?_ ?_).flip
-    · rw [Category.assoc, ← pullback.condition, D.I.comapIso_hom_fst_assoc]
-    · exact D.I.comapIso_hom_fst e.hom
-    · rfl
+  have hj : IsPullback j I.subschemeι D.I.subschemeι e.hom :=
+    (Stacks.AlgebraicGeometry.isPullback_subschemeι_comap D.I e.hom).flip
   have hs : IsPullback e.hom (pullback.snd f' g') (pullback.snd f g) (𝟙 T) :=
     IsPullback.of_horiz_isIso ⟨he.trans (Category.comp_id _).symm⟩
   have hp := hj.paste_vert hs
@@ -123,7 +120,8 @@ theorem changeBaseEquiv_pullbackAlong {C S S' T T' : Scheme.{u}}
   apply RelEffCartierDiv.ext
   change (D.I.comap (mapOnProdOver (pullback.snd f s) φ hφ)).comap
       (pullbackLeftPullbackSndIso f s g').inv =
-    (D.I.comap (pullbackLeftPullbackSndIso f s g).inv).comap (mapOnProdOver f φ _)
+    (D.I.comap (pullbackLeftPullbackSndIso f s g).inv).comap (mapOnProdOver f φ
+      ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ s) hφ)))
   rw [← Scheme.IdealSheafData.comap_comp, ← Scheme.IdealSheafData.comap_comp]
   congr 1
   apply (cancel_mono (pullbackLeftPullbackSndIso f s g).hom).1
@@ -166,7 +164,8 @@ theorem IsUniversal.changeBase {C S Y S' : Scheme.{u}}
     have h : U.pullbackAlong (φ ≫ pullback.fst y s)
         (by rw [Category.assoc, pullback.condition, ← Category.assoc, hφ]) = E := by
       apply RelEffCartierDiv.ext
-      change U.I.comap (mapOnProdOver f (φ ≫ pullback.fst y s) _) = E.I
+      change U.I.comap (mapOnProdOver f (φ ≫ pullback.fst y s)
+        (by rw [Category.assoc, pullback.condition, ← Category.assoc, hφ])) = E.I
       simp only [hφfst]
       exact congrArg RelEffCartierDiv.I (hU.pullbackAlong_lift E)
     exact h
@@ -175,13 +174,13 @@ theorem IsUniversal.changeBase {C S Y S' : Scheme.{u}}
   · intro ψ hψ
     have hψD := congrArg (changeBaseEquiv f s g r) hψ.eq_pullbackAlong
     rw [changeBase_pullbackAlong] at hψD
-    have hψfst : ψ.1 ≫ pullback.fst y s = a := by
-      apply hU.eq_lift (by rw [Category.assoc, pullback.condition, ← Category.assoc, ψ.2])
+    have hψfst : ψ.val ≫ pullback.fst y s = a := by
+      apply hU.eq_lift (by rw [Category.assoc, pullback.condition, ← Category.assoc, ψ.property])
       exact congrArg RelEffCartierDiv.I hψD.symm
     apply Subtype.ext
     apply pullback.hom_ext
     · exact hψfst.trans hφfst.symm
-    · exact ψ.2.trans hφ.symm
+    · exact ψ.property.trans hφ.symm
 
 /-- The classifier after scalar extension projects to the original classifier
 of the same actual divisor. -/

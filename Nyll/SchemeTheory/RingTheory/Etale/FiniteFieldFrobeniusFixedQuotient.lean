@@ -110,7 +110,7 @@ theorem frobeniusFixedQuotient_formallyUnramified (hm : 0 < m) :
     Algebra.FormallyUnramified k (A ⧸ 𝔞) := by
   have hcard : (Fintype.card k : A ⧸ 𝔞) = 0 := by
     have h := congrArg (algebraMap k (A ⧸ 𝔞))
-      (FiniteField.cast_card_eq_zero k)
+      (Nat.cast_card_eq_zero k)
     simpa only [map_natCast, map_zero] using h
   have hpow : ((Fintype.card k ^ m : ℕ) : A ⧸ 𝔞) = 0 := by
     rw [Nat.cast_pow, hcard, zero_pow hm.ne']

@@ -8,19 +8,17 @@ module
 
 public import Nyll.SchemeTheory.FiniteEtale.ProperHenselianSections
 public import Nyll.SchemeTheory.FiniteEtale.ProperClosedFiberFaithful
-public import Nyll.SchemeTheory.FiniteEtale.FullOfSectionDescent
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
+public import Mathlib.RingTheory.Henselian
+
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperHenselianPair
+import StacksFrontier.RingTheory.Henselian.Pair.Criteria
 
 /-!
-# Full faithfulness over an arbitrary henselian local base
+# Closed-fibre equivalence over a henselian local base
 
-This proves the full-faithfulness part of the proper henselian-local comparison
-without a Noetherian hypothesis. Essential surjectivity, and hence the full
-equivalence in Stacks 0A48, is separate.
-
-Fullness uses the existing finite étale internal Hom and henselian section
-lift. Faithfulness is supplied by the arbitrary-local proper closed-fibre
-comparison. The proper morphism is not assumed flat.
+Transport the proper henselian-pair comparison through the equivalence
+between bundled finite étale schemes and the Stacks category.
 -/
 
 @[expose] public section
@@ -30,35 +28,32 @@ noncomputable section
 universe u
 
 open CategoryTheory CategoryTheory.Limits
-open scoped MonoidalCategory
-
 namespace AlgebraicGeometry.FiniteEtale
 
-/-- Henselian lifting of sections of the actual finite étale internal Hom
-makes the canonical closed-fibre pullback full over any henselian local ring. -/
-theorem pullback_full_closedFiber_of_isProper_of_henselianLocalRing
-    {R : Type u} [CommRing R] [HenselianLocalRing R]
+/-- The canonical closed-fibre pullback is an equivalence over any henselian local ring. -/
+theorem pullback_isEquivalence_closedFiber_of_isProper_of_henselianLocalRing
+    {R : Type u} [CommRing R] [IsLocalRing R] [HenselianRing R (IsLocalRing.maximalIdeal R)]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f] :
     (FiniteEtale.pullback
-      (pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))).Full where
-  map_surjective := (pullback_full_of_section_descent
-    (pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
-    (fun W a ha =>
-      exists_section_of_isFinite_of_etale_of_isProper_of_henselianLocalRing
-        f W.hom a ha)).map_surjective
+      (pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))).IsEquivalence := by
+  let i := pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+  let : (finiteEtaleBaseChange i).IsEquivalence :=
+    isEquivalence_finiteEtaleBaseChange_of_isProper_of_henselianPair
+      R (IsLocalRing.maximalIdeal R) (henselianPair_of_henselianRing R
+        (IsLocalRing.maximalIdeal R)) f
+  change ((equivStacks X).functor ⋙ finiteEtaleBaseChange i ⋙ (equivStacks _).inverse).IsEquivalence
+  infer_instance
 
 /-- The canonical finite étale pullback is fully faithful for a proper scheme
-over any henselian local ring. Essential surjectivity is a separate assertion. -/
+over any henselian local ring. -/
 def pullbackFullyFaithful_closedFiber_of_isProper_of_henselianLocalRing
     {R : Type u} [CommRing R] [HenselianLocalRing R]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f] :
     (FiniteEtale.pullback
       (pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))).FullyFaithful := by
   let i := pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
-  let hfull : (FiniteEtale.pullback i).Full :=
-    pullback_full_closedFiber_of_isProper_of_henselianLocalRing f
-  let hfaithful : (FiniteEtale.pullback i).Faithful :=
-    pullback_faithful_closedFiber_of_isProper f
+  let : (FiniteEtale.pullback i).IsEquivalence :=
+    pullback_isEquivalence_closedFiber_of_isProper_of_henselianLocalRing f
   exact Functor.FullyFaithful.ofFullyFaithful (FiniteEtale.pullback i)
 
 end AlgebraicGeometry.FiniteEtale

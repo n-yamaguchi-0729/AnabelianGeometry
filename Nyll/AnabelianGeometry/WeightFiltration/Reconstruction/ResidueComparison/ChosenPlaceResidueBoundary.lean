@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,16 +21,16 @@ namespace AnabelianGeometry.WeightFiltration
 
 /-- The number of geometric marks on the actual residue open is the number
 of sections in the chosen integral model. -/
-theorem three_le_geometricBoundary_of_originalMarkedFibre
+theorem natCard_geometricBoundary_of_originalMarkedFibre
     {B C : Scheme} (c : C ⟶ B) [IsProper c] [SmoothOfRelativeDimension 1 c]
     [GeometricallyConnected c] (I : C.IdealSheafData) [IsFiniteEtale (I.subschemeι ≫ c)]
     {J : Type} (m : J → (B ⟶ C)) (hm : ∀ i, m i ≫ c = 𝟙 _)
     (hInj : ∀ x : B, Function.Injective (fun i => m i x))
     (hI : (I.support : Set C) = ⋃ i, Set.range (m i))
     {k : Type} [Field k] (s : Spec (.of k) ⟶ B)
-    (K : Type) [Field K] [Algebra k K] [IsAlgClosed K] (h : 3 ≤ Nat.card J) :
-    3 ≤ Nat.card (AnabelianGeometry.FiniteField.GeometricBoundaryPoint k K
-      (pullback.fst s c) (coefficientModelMap s c I.supportComplement.ι)) := by
+    (K : Type) [Field K] [Algebra k K] [IsAlgClosed K] :
+    Nat.card (AnabelianGeometry.FiniteField.GeometricBoundaryPoint k K
+      (pullback.fst s c) (coefficientModelMap s c I.supportComplement.ι)) = Nat.card J := by
   let Cₛ := pullback s c
   let cₛ := pullback.fst s c
   let a := pullback.snd s c
@@ -85,19 +85,29 @@ theorem three_le_geometricBoundary_of_originalMarkedFibre
     rw [hnRange, hnRange]
     exact (hDisj₀ i i' hne).preimage _
   have hCart := coefficientBaseChange_isPullback s c U.ι
-  have hIso : hCart.isoPullback.hom ≫ pullback.fst a U.ι = j := hCart.isoPullback_hom_fst
   have hj : Set.range j = a ⁻¹' Set.range U.ι := by
-    rw [← hIso]
-    change Set.range (pullback.fst a U.ι ∘ hCart.isoPullback.hom) = _
-    rw [Set.range_comp, Set.range_eq_univ.mpr hCart.isoPullback.hom.surjective, Set.image_univ,
-      Scheme.Pullback.range_fst]
+    simpa only [Set.preimage_univ, Set.image_univ] using
+      (Scheme.image_preimage_eq_of_isPullback hCart.flip Set.univ)
   have hSplit : (Set.range j)ᶜ = ⋃ i, Set.range (n i) := by
     rw [hj, ← Set.preimage_compl, Scheme.Opens.range_ι]
     change a ⁻¹' ((I.support : Set C)ᶜᶜ) = _
     rw [compl_compl, hI, Set.preimage_iUnion]
     exact congrArg (fun Q : J → Set Cₛ => ⋃ i, Q i) (funext fun i => (hnRange i).symm)
-  rw [AnabelianGeometry.FiniteField.natCard_geometricBoundaryPoint_of_splitSections
-    k K cₛ j n hn hDisj hSplit]
+  exact AnabelianGeometry.FiniteField.natCard_geometricBoundaryPoint_of_splitSections
+    k K cₛ j n hn hDisj hSplit
+
+/-- Three marked sections still give the original lower bound on the closed fibre. -/
+theorem three_le_geometricBoundary_of_originalMarkedFibre
+    {B C : Scheme} (c : C ⟶ B) [IsProper c] [SmoothOfRelativeDimension 1 c]
+    [GeometricallyConnected c] (I : C.IdealSheafData) [IsFiniteEtale (I.subschemeι ≫ c)]
+    {J : Type} (m : J → (B ⟶ C)) (hm : ∀ i, m i ≫ c = 𝟙 _)
+    (hInj : ∀ x : B, Function.Injective (fun i => m i x))
+    (hI : (I.support : Set C) = ⋃ i, Set.range (m i))
+    {k : Type} [Field k] (s : Spec (.of k) ⟶ B)
+    (K : Type) [Field K] [Algebra k K] [IsAlgClosed K] (h : 3 ≤ Nat.card J) :
+    3 ≤ Nat.card (AnabelianGeometry.FiniteField.GeometricBoundaryPoint k K
+      (pullback.fst s c) (coefficientModelMap s c I.supportComplement.ι)) := by
+  rw [natCard_geometricBoundary_of_originalMarkedFibre c I m hm hInj hI s K]
   exact h
 
 end AnabelianGeometry.WeightFiltration

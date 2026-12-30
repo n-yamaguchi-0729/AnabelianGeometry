@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AlgebraicCurves.Models.Charts.NotIsAffineProper
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.OpenCoverH1Numerics
@@ -12,7 +14,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CoverCohomologyTr
 public import Nyll.JacobianVarieties.Kummer.FiniteH1Cardinality
 public import Nyll.JacobianVarieties.Kummer.OpenFiniteH1Cardinality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-! # One H¹ cardinality formula for proper and punctured curves -/
@@ -21,14 +23,16 @@ public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 universe uGeom uField₁ uField₂
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace NeronModelInfra
 open AlgebraicGeometry.FiniteEtale
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The finite H¹ exponent is 2g + (r - 1), with natural subtraction.
 For r = 0 this is the proper formula 2g; for r > 0 it is 2g + r - 1.
@@ -52,10 +56,9 @@ theorem natCard_finiteH1_eq_pow_genus_boundary_of_isUnit
   let : Fintype (M.openBoundaryPlaces j) := (M.openBoundaryPlaces_finite j).fintype
   by_cases hr : Nat.card (M.openBoundaryPlaces j) = 0
   · have : IsIso j := isIso_of_openBoundary_card_eq_zero M j hr
-    let E : FiniteEtale M.C ≌ FiniteEtale X :=
-      MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{uGeom}) ⊤
-        (asIso j).symm
-    have : (pullback j).IsEquivalence := E.isEquivalence_functor
+    have : (pullback j).IsEquivalence := by
+      unfold AlgebraicGeometry.FiniteEtale.pullback
+      infer_instance
     let e := fundamentalGroupEquivOfPullbackEquivalence j xi
     have : NeZero ((n : ℕ) : K) := ⟨hn.ne_zero⟩
     let C := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) K))

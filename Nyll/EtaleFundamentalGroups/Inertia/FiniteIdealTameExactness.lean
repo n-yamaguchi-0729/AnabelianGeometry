@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteIdealTameCharacter
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.LocalTameCharacterExactness
 public import Mathlib.Algebra.Group.Subgroup.Ker
@@ -40,7 +40,7 @@ variable (B : Type u) [CommRing B] [IsDedekindDomain B]
 principal-unit kernel along the literal inertia identification. -/
 def finiteIdealWildSubgroup : Subgroup (idealInertiaGroupObject B G Q) := by
   letI : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   exact (principalUnitInertia (Localization.AtPrime Q) (MulAction.stabilizer G Q)).map
     (SchemeTheory.stabilizerLocalizationInertiaMulEquiv B G Q).toMonoidHom
 
@@ -48,7 +48,7 @@ def finiteIdealWildSubgroup : Subgroup (idealInertiaGroupObject B G Q) := by
 theorem finiteIdealWildSubgroup_card :
     Nat.card (finiteIdealWildSubgroup B G Q hQ) = finiteIdealWildOrder B G Q hQ := by
   let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   exact Subgroup.card_map_of_injective
     (SchemeTheory.stabilizerLocalizationInertiaMulEquiv B G Q).injective
 
@@ -56,7 +56,7 @@ theorem finiteIdealWildSubgroup_card :
 theorem finiteIdealTameCharacterGroupMap_surjective [Finite G] :
     Function.Surjective (finiteIdealTameCharacterGroupMap B G Q hQ).toFun := by
   let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   exact (localTameCharacterGroupMap_surjective
     (Localization.AtPrime Q) (MulAction.stabilizer G Q)).comp
       (SchemeTheory.stabilizerLocalizationInertiaMulEquiv B G Q).symm.surjective
@@ -65,7 +65,7 @@ theorem finiteIdealTameCharacterGroupMap_surjective [Finite G] :
 theorem finiteIdealTameCharacterGroupMap_ker [Finite G] :
     (finiteIdealTameCharacterGroupMap B G Q hQ).ker = finiteIdealWildSubgroup B G Q hQ := by
   let : IsDiscreteValuationRing (Localization.AtPrime Q) :=
-    SchemeTheory.localizationAtPrime_isDiscreteValuationRing B Q hQ
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hQ (Localization.AtPrime Q)
   change (localTameCharacterGroupMap (Localization.AtPrime Q)
       (MulAction.stabilizer G Q)).ker.comap
         (SchemeTheory.stabilizerLocalizationInertiaMulEquiv B G Q).symm.toMonoidHom =

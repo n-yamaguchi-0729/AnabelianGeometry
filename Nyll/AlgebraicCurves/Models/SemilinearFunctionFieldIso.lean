@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -99,7 +99,7 @@ theorem exists_compactificationIso_of_finite_base
   obtain ⟨τ, hτ⟩ := GaloisCohomology.exists_finiteBaseAutomorphism_of_ringEquiv K Φ
   let pU := U.fromSpecStalk (genericPoint U)
   let pV := V.fromSpecStalk (genericPoint V)
-  have : IsDominant pU := FiniteEtale.genericPoint_isDominant U
+  have : IsDominant pU := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
   have hpU : pU ≫ (jX ≫ cX) =
       Spec.map (CommRingCat.ofHom (algebraMap K U.functionField)) :=
     AlgebraicCurve.fromSpecStalk_genericPoint_comp_base (jX ≫ cX)
@@ -154,7 +154,7 @@ theorem exists_semilinear_iso_functionFieldMap_eq
     ∃ e : M₁.C ≅ M₂.C,
       e.hom ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) = M₁.toBase ∧
       ∀ (hdense : DenseRange e.hom) (z : F₂),
-        e.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (φ.symm z) := by
+        e.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (φ.symm z) := by
   let a : Spec (.of K₂) ≅ Spec (.of K₁) :=
     Scheme.Spec.mapIso σ.toCommRingCatIso.op
   let c₂ : M₂.C ⟶ Spec (.of K₁) := M₂.toBase ≫ a.hom
@@ -197,7 +197,7 @@ theorem genericSource_comp_iso_eq_of_functionFieldMap
     (φ : F₁ ≃+* F₂) (M₁ : CurveModel K₁ F₁) (M₂ : CurveModel K₂ F₂)
     (e : M₁.C ≅ M₂.C)
     (hfield : ∀ (hdense : DenseRange e.hom) (z : F₂),
-      e.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (φ.symm z)) :
+      e.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (φ.symm z)) :
     (Spec.map (CommRingCat.ofHom M₁.ffEquiv.symm.toRingHom) ≫
         M₁.C.fromSpecStalk (genericPoint M₁.C)) ≫ e.hom =
       Spec.map (CommRingCat.ofHom φ.symm.toRingHom) ≫
@@ -205,12 +205,12 @@ theorem genericSource_comp_iso_eq_of_functionFieldMap
           M₂.C.fromSpecStalk (genericPoint M₂.C)) := by
   have hdense : DenseRange e.hom :=
     (TopCat.homeoOfIso (Scheme.forgetToTop.mapIso e)).surjective.denseRange
-  have hcoeff : CommRingCat.ofHom (e.hom.functionFieldMap hdense) ≫
+  have hcoeff : CommRingCat.ofHom (e.hom.denseFieldMap hdense) ≫
       CommRingCat.ofHom M₁.ffEquiv.symm.toRingHom =
       CommRingCat.ofHom M₂.ffEquiv.symm.toRingHom ≫
         CommRingCat.ofHom φ.symm.toRingHom := by
     ext z
-    change M₁.ffEquiv.symm (e.hom.functionFieldMap hdense z) =
+    change M₁.ffEquiv.symm (e.hom.denseFieldMap hdense z) =
       φ.symm (M₂.ffEquiv.symm z)
     apply M₁.ffEquiv.injective
     rw [RingEquiv.apply_symm_apply]
@@ -251,7 +251,7 @@ theorem iso_apply_closedPoint_of_functionFieldMap
     (M₁ : CurveModel K₁ F₁) (M₂ : CurveModel K₂ F₂)
     (e : M₁.C ≅ M₂.C)
     (hfield : ∀ (hdense : DenseRange e.hom) (z : F₂),
-      e.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (φ.symm z))
+      e.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (φ.symm z))
     (x : closedPoints M₁.C) :
     e.hom x.val = (M₂.placeEquiv.symm (v (M₁.placeOfPoint x))).val := by
   let H := TopCat.homeoOfIso (Scheme.forgetToTop.mapIso e)

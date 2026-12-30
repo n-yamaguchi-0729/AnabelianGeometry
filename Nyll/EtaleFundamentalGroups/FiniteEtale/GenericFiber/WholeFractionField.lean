@@ -69,7 +69,7 @@ def finiteEtaleGenericFiberFractionFieldEquiv
   let e : G ≃ₐ[R] L := AlgEquiv.ofBijective f
     ⟨f.toRingHom.injective,
       finiteEtaleGenericFiberToFractionField_surjective (R := R) (T := T) (K := K)⟩
-  refine { e.toRingEquiv with commutes' := ?_ }
+  refine AlgEquiv.ofCommutes e.toRingEquiv ?_
   intro k
   change f (algebraMap K G k) = algebraMap K L k
   rw [Algebra.TensorProduct.right_algebraMap_apply]

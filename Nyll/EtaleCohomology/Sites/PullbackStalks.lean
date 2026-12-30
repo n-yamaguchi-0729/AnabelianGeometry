@@ -6,7 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.ExtensionByZero.OpenClosedSequence
 public import Nyll.EtaleCohomology.Sites.SheafFunctors
 public import Nyll.EtaleCohomology.Sites.Stalks
 public import Mathlib.Algebra.Category.ModuleCat.AB
@@ -48,10 +49,14 @@ Geometric stalks then detect preservation of short exact sequences.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
-universe u vA uA
+universe u
 
+open Stacks.EtaleCohomology (coverPreserving_smallEtaleBaseChange pointSmallEtaleComapFiberIso)
+open CategoryTheory.GrothendieckTopology.Point (isoOfFiberIso sheafFiberIso)
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 
 namespace EtaleCohomology
@@ -59,63 +64,7 @@ namespace EtaleCohomology
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X)
 
-/-- Geometric lifts through a base change are lifts of the composite geometric point. -/
-def geometricFiberBaseChangeIso :
-    etaleBaseChange f ⋙ (Scheme.pointSmallEtale s).fiber ≅
-      (Scheme.pointSmallEtale (s ≫ f)).fiber :=
-  (CategoryTheory.Functor.isoWhiskerLeft (Scheme.Etale.forget Y)
-    ((CategoryTheory.Over.mapPullbackAdj f).compCoyonedaIso.app (op (Over.mk s)))).symm
-
-instance : InitiallySmall.{u}
-    (etaleBaseChange f ⋙ (Scheme.pointSmallEtale s).fiber).Elements := by
-  let : InitiallySmall.{u}
-      (CategoryTheory.Functor.elementsFunctor.obj (Scheme.pointSmallEtale (s ≫ f)).fiber) :=
-    (Scheme.pointSmallEtale (s ≫ f)).initiallySmall
-  let e := Cat.equivOfIso (CategoryTheory.Functor.elementsFunctor.mapIso
-    (geometricFiberBaseChangeIso f s))
-  let : e.inverse.Initial := CategoryTheory.Functor.initial_of_adjunction e.symm.toAdjunction
-  -- Infer the bundled category from the equivalence before returning to Elements.
-  have h := initiallySmall_of_initial_of_initiallySmall.{u} e.inverse
-  exact h
-
-local instance : RepresentablyFlat (etaleBaseChange f) := flat_of_preservesFiniteLimits _
-
-/-- The inverse image of the site point is the composite geometric point. -/
-def geometricPointComapIso :
-    (Scheme.pointSmallEtale s).comap (etaleBaseChange f) (etaleBaseChange_coverPreserving f) ≅
-      Scheme.pointSmallEtale (s ≫ f) where
-  hom := ⟨(geometricFiberBaseChangeIso f s).inv⟩
-  inv := ⟨(geometricFiberBaseChangeIso f s).hom⟩
-  hom_inv_id := by
-    apply GrothendieckTopology.Point.Hom.ext
-    exact (geometricFiberBaseChangeIso f s).hom_inv_id
-  inv_hom_id := by
-    apply GrothendieckTopology.Point.Hom.ext
-    exact (geometricFiberBaseChangeIso f s).inv_hom_id
-
-/-- The stalk at the comapped geometric point is the stalk at its composite point. -/
-def geometricComapSheafFiberIsoOfCoefficients
-    (A : Type uA) [Category.{vA} A] [HasColimitsOfSize.{u, u} A] :
-    ((Scheme.pointSmallEtale s).comap (etaleBaseChange f)
-      (etaleBaseChange_coverPreserving f)).sheafFiber (A := A) ≅
-      (Scheme.pointSmallEtale (s ≫ f)).sheafFiber where
-  hom := (geometricPointComapIso f s).inv.sheafFiber
-  inv := (geometricPointComapIso f s).hom.sheafFiber
-  hom_inv_id := by
-    rw [← GrothendieckTopology.Point.Hom.sheafFiber_comp, Iso.hom_inv_id,
-      GrothendieckTopology.Point.Hom.sheafFiber_id]
-  inv_hom_id := by
-    rw [← GrothendieckTopology.Point.Hom.sheafFiber_comp, Iso.inv_hom_id,
-      GrothendieckTopology.Point.Hom.sheafFiber_id]
-
 variable (R : Type u) [CommRing R]
-
-/-- The stalk at the comapped geometric point is the stalk at its composite point. -/
-def geometricComapSheafFiberIso :
-    ((Scheme.pointSmallEtale s).comap (etaleBaseChange f)
-      (etaleBaseChange_coverPreserving f)).sheafFiber (A := ModuleCat.{u} R) ≅
-      (Scheme.pointSmallEtale (s ≫ f)).sheafFiber :=
-  geometricComapSheafFiberIsoOfCoefficients f s (ModuleCat.{u} R)
 
 /-- The geometric stalk of inverse image is the stalk at the composite geometric point. -/
 def etalePullbackStalkIso :
@@ -124,11 +73,11 @@ def etalePullbackStalkIso :
   ((conjugateIsoEquiv
     ((etalePullbackPushforwardAdjunction f R).comp
       (Scheme.pointSmallEtale s).skyscraperSheafAdjunction)
-    ((Scheme.pointSmallEtale s).comap (etaleBaseChange f)
-      (etaleBaseChange_coverPreserving f)).skyscraperSheafAdjunction).symm
+    ((Scheme.pointSmallEtale s).comap (smallEtaleBaseChange f)
+      (coverPreserving_smallEtaleBaseChange f)).skyscraperSheafAdjunction).symm
     ((Scheme.pointSmallEtale s).skyscraperSheafFunctorCompSheafPushforwardContinuous
-      (etaleBaseChange f) (etaleBaseChange_coverPreserving f) (ModuleCat.{u} R))).symm ≪≫
-    geometricComapSheafFiberIso f s R
+      (smallEtaleBaseChange f) (coverPreserving_smallEtaleBaseChange f) (ModuleCat.{u} R))).symm ≪≫
+    (sheafFiberIso (isoOfFiberIso (pointSmallEtaleComapFiberIso f s)) (ModuleCat.{u} R)).symm
 
 /-- Inverse image on the small étale sites preserves short exact sequences. -/
 lemma etalePullback_shortExact
@@ -136,9 +85,7 @@ lemma etalePullback_shortExact
     (hS : S.ShortExact) : (S.map (etalePullback f R)).ShortExact := by
   apply (shortExact_iff_residueStalk X R _).mpr
   intro x
-  let sx : Spec (.of (SeparableClosure (X.residueField x))) ⟶ X :=
-    (Scheme.SpecToEquivOfField (SeparableClosure (X.residueField x)) X).symm
-      ⟨x, CommRingCat.ofHom (algebraMap (X.residueField x) _)⟩
+  let sx := Stacks.EtaleCohomology.residueGeometricPoint X x
   exact ShortComplex.shortExact_of_iso
     (S.mapNatIso (etalePullbackStalkIso f sx R).symm)
     (hS.map_of_exact (Scheme.pointSmallEtale (sx ≫ f)).sheafFiber)

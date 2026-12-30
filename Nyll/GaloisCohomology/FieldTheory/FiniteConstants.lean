@@ -38,7 +38,7 @@ theorem torsionUnit_mem_algebraicClosure (z : Kˣ) (hz : IsOfFinOrder z) :
 theorem finite_torsion_units_of_finite_algebraicClosure
     [Finite (algebraicClosure F K)] : Finite (CommGroup.torsion Kˣ) := by
   let f : CommGroup.torsion Kˣ → algebraicClosure F K := fun z =>
-    ⟨(z.1 : K), torsionUnit_mem_algebraicClosure F K z.1 z.property⟩
+    ⟨(z.val : K), torsionUnit_mem_algebraicClosure F K z.val z.property⟩
   apply Finite.of_injective f
   intro x y h
   apply Subtype.ext

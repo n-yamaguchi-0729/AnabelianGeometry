@@ -81,7 +81,7 @@ theorem norm_mul_projectivePoint_chartElement (a : (S ⊗[R] A)ˣ) (j : Fin (n +
       UnitNormPolynomial.coordinates b (a : S ⊗[R] A) j ^ (n + 1) := by
   have h := projectivePoint_mk b a 1 (MvPolynomial.X j ^ (n + 1))
     (by simpa only [one_smul, smul_eq_mul, mul_one, one_mul] using
-      SetLike.pow_mem_graded (n + 1) (ProjSpace.X_mem_one R n j))
+      SetLike.pow_mem_graded (n + 1) (Stacks.AlgebraicGeometry.ProjPolyChart.X_mem_one R n j))
   simpa only [chartElement, Away.isLocalizationElem, pow_one, map_pow,
     MvPolynomial.aeval_X] using h
 
@@ -169,22 +169,22 @@ def normalizedFiberEquivUnits
     (f : ProjectiveUnitOpen.CoordinateRing b →ₐ[R] S)
     (j : Fin (n + 1)) (hj : IsUnit (f (chartElement b j))) :
     {a : (S ⊗[R] A)ˣ // ProjectiveUnitOpen.projectivePoint b a = f.toRingHom} ≃ Sˣ where
-  toFun a := (isUnit_coordinate_of_projectivePoint_eq b f j hj a.1 a.2).unit
+  toFun a := (isUnit_coordinate_of_projectivePoint_eq b f j hj a.val a.property).unit
   invFun r := ⟨ProjectiveUnitOpen.scalarMul r (normalizedUnit b f j hj), by
     rw [ProjectiveUnitOpen.projectivePoint_scalarMul, projectivePoint_normalizedUnit]⟩
   left_inv a := by
     apply Subtype.ext
-    obtain ⟨r, hr, _⟩ := existsUnique_scalar_normalizedUnit b f j hj a.1 a.2
+    obtain ⟨r, hr, _⟩ := existsUnique_scalar_normalizedUnit b f j hj a.val a.property
     have hc := congrArg (fun z : (S ⊗[R] A)ˣ =>
       UnitNormPolynomial.coordinates b (z : S ⊗[R] A) j) hr
     simp only [ProjectiveUnitOpen.coordinates_scalarMul, coordinates_normalizedUnit,
       normalizedCoordinates_self, mul_one] at hc
-    have he : (isUnit_coordinate_of_projectivePoint_eq b f j hj a.1 a.2).unit = r := by
+    have he : (isUnit_coordinate_of_projectivePoint_eq b f j hj a.val a.property).unit = r := by
       apply Units.ext
       exact (IsUnit.unit_spec _).trans hc
     change ProjectiveUnitOpen.scalarMul
-      (isUnit_coordinate_of_projectivePoint_eq b f j hj a.1 a.2).unit
-      (normalizedUnit b f j hj) = a.1
+      (isUnit_coordinate_of_projectivePoint_eq b f j hj a.val a.property).unit
+      (normalizedUnit b f j hj) = a.val
     rw [he]
     exact hr.symm
   right_inv r := by

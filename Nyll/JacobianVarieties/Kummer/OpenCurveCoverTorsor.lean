@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -59,7 +58,7 @@ private theorem exists_kummerFiberCoordinate :
       (∀ x y, q x ^ (n : ℕ) = q y ^ (n : ℕ)) ∧
       ∀ (ζ : rootsOfUnity (n : ℕ) K) x,
         q (ζ • x) = pointScalar (j ≫ M.toBase) ξ ((ζ : Kˣ) : K) * q x := by
-  let := kummerGeometricRootAction M S n w j hj hinterior hn ξ
+  intro action
   let f := M.openKummerGenericMap S n w j hj
   let π := f.fromNormalization
   let W := M.openKummerCover S n hn w j hj hinterior
@@ -101,8 +100,8 @@ private theorem exists_kummerFiberCoordinate :
       ((j ≫ M.toBase).appLE ⊤ V le_top ((Scheme.ΓSpecIso (.of K)).inv ((ζ : Kˣ) : K)))
       hscale (l x)
     have hl : l (ζ • x) =
-        ⟨(l x).1 ≫ e.hom,
-          (Category.assoc _ _ _).trans ((congrArg ((l x).1 ≫ ·) he).trans (l x).2)⟩ := by
+        ⟨(l x).val ≫ e.hom,
+          (Category.assoc _ _ _).trans ((congrArg ((l x).val ≫ ·) he).trans (l x).property)⟩ := by
       apply Subtype.ext
       exact fiberLiftEquiv_naturality ξ
         (kummerCoverRootScale M S n w j hj hinterior hn ζ).asIso.hom x
@@ -147,7 +146,7 @@ theorem kummerGeometricRootAction_existsUnique [IsSepClosed K]
     (x y : (FiniteEtale.fiber ξ).obj (M.openKummerCover S n hn w j hj hinterior)) :
     let := kummerGeometricRootAction M S n w j hj hinterior hn ξ
     ∃! ζ : rootsOfUnity (n : ℕ) K, ζ • x = y := by
-  let := kummerGeometricRootAction M S n w j hj hinterior hn ξ
+  intro action
   obtain ⟨q, hqinj, hqzero, hqpow, hqscale⟩ :=
     exists_kummerFiberCoordinate M S n w j hj hinterior hn ξ
   obtain ⟨ζ, hζ, huniq⟩ := EtaleFundamentalGroups.Kummer.existsUnique_rootScale

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,16 +51,10 @@ attribute [local instance]
   Place.instIsDiscreteValuationRingSubtypeMemValuationSubringToValuationSubring
   Place.instAlgebraSubtypeMemValuationSubringToValuationSubring
   Place.instIsScalarTowerSubtypeMemValuationSubringToValuationSubring
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   FunctionField.placeAmbientAlgebra FunctionField.placeAmbientTower
 
-private local instance compactContinuousKernel
-    {P A : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group A] [TopologicalSpace A] [T2Space A] (π : P →ₜ* A) :
-    CompactSpace π.toMonoidHom.ker := by
-  apply isCompact_iff_compactSpace.mp
-  change IsCompact {g : P | π g = 1}
-  exact (isClosed_eq π.continuous_toFun continuous_const).isCompact
+attribute [local instance] compactContinuousKernel
 
 section TwoOriginalCurves
 

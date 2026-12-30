@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -89,7 +89,7 @@ theorem actual_primitive_inertia_images_eq_of_intersection
       (Subgroup.zpowers (α (TopologicalAbelianization.mk P (μ i)))).topologicalClosure := by
     rw [hSAb]
     exact ContinuousMonoidHom.map_closure_zpowers
-      (ContinuousMonoidHom.toContinuousMonoidHom α) (TopologicalAbelianization.mk P (μ i))
+      (ContinuousMonoidHom.ofClass α) (TopologicalAbelianization.mk P (μ i))
   have hline := actualFreeProPAbelian_primitive_lines_eq_of_intersection
     hμ hν α i j z (hαS ▸ hzS) (hTAb ▸ hzT) hz
   exact hαS.trans (hline.trans hTAb.symm)

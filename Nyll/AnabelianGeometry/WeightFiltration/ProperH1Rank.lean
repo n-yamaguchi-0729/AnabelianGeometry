@@ -13,7 +13,7 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.AbelJacobiPi
 public import Nyll.SchemeTheory.Morphisms.GeometricallyIntegralAlgClosed
 public import Nyll.AbelianVarieties.Tate.AlgebraicPoints
 public import Nyll.AbelianVarieties.Tate.Representation
-public import Nyll.SchemeTheory.LocalGeometry.DenseAlgebraicallyClosedSections
+public import Nyll.SchemeTheory.LocalGeometry.RationalSectionFieldPoints
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
@@ -52,9 +52,7 @@ theorem nonempty_basis_properEllAdicH1
     (hp : IsUnit ((p : ℕ) : K)) :
     Nonempty (Module.Basis (Fin (2 * SmoothProperCurve.geometricGenus K M.toBase))
       ℤ_[p] (ellAdicCohomology M.C (p : ℕ) 1)) := by
-  have : IsProper M.toBase := M.isProper
-  have : SmoothOfRelativeDimension 1 M.toBase := M.smooth
-  obtain ⟨_, s, hs, _⟩ := (dense_setOf_exists_section_of_isAlgClosed M.toBase).nonempty
+  obtain ⟨s, hs⟩ := exists_rationalSection_of_nonempty M.toBase
   let ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase := ⟨s, hs⟩
   obtain ⟨D, ⟨hD⟩, hsD, hpD, hgD⟩ := exists_representsRelSubPic_of_field K M.toBase ε
   have : Smooth D.toBase := hsD

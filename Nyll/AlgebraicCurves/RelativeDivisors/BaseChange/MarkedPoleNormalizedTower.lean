@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,8 +38,8 @@ theorem markedPoleSectionFunction_towerBaseChange
     (hₐ : I.comap fₐ = Iₐ) (hₛ : I.comap fₛ = Iₛ) (h : Iₐ.comap f = Iₛ)
     (aₐ : (Scheme.Modules.pullback fₐ).obj I.invModule ≅ Iₐ.invModule)
     (aₛ : (Scheme.Modules.pullback fₛ).obj I.invModule ≅ Iₛ.invModule)
-    (haₐ : Scheme.Modules.pullbackSection fₐ I.invModuleSection ≫ aₐ.hom = Iₐ.invModuleSection)
-    (haₛ : Scheme.Modules.pullbackSection fₛ I.invModuleSection ≫ aₛ.hom = Iₛ.invModuleSection) :
+    (haₐ : Scheme.Modules.pullbackUnitHom fₐ I.invModuleSection ≫ aₐ.hom = Iₐ.invModuleSection)
+    (haₛ : Scheme.Modules.pullbackUnitHom fₛ I.invModuleSection ≫ aₛ.hom = Iₛ.invModuleSection) :
     let : Module R Γ(I.invModule, ⊤) := moduleSectionsOfHom c I.invModule ⊤
     let : Module A Γ(Iₐ.invModule, ⊤) := moduleSectionsOfHom cₐ Iₐ.invModule ⊤
     let : Module S Γ(Iₛ.invModule, ⊤) := moduleSectionsOfHom cₛ Iₛ.invModule ⊤

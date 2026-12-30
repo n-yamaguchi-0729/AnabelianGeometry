@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_algEquiv_smul_eq_of_restrict_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,6 +12,11 @@ public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import Mathlib.RingTheory.Invariant.Basic
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.GroupTheory.Index
+
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+import Nyll.AlgebraicCurves.Places.Ramification.PlaceFiberCenterEquivariance
+import Nyll.ValuedFieldTheory.Valuation.Subring.Ramification.SmulEqCardStabilizerEqRamificationIdxMulInertiaDeg
 
 /-!
 # Place exists alg Equiv smul eq of restrict eq
@@ -25,89 +24,140 @@ public import Mathlib.FieldTheory.Galois.Basic
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Place
 
-namespace AlgebraicCurves.Places.Proofs.Place_exists_algEquiv_smul_eq_of_restrict_eq
-
-noncomputable section
-open _root_.AlgebraicCurve
-open _root_.IsDedekindDomain
 open scoped Pointwise
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable {K F' M : Type*} [Field K] [Field F'] [Field M] [Algebra K F'] [Algebra K M]
-  [Algebra F' M] [IsScalarTower K F' M]
-
-section Restrict
-variable [Algebra.IsIntegral F' M]
-
-private theorem restrict_ofAlgAut_restrictScalars_smul (σ : M ≃ₐ[F'] M) (W : Place K M) :
-    (SemilinearAut.ofAlgAut (σ.restrictScalars K) • W).restrict F' = W.restrict F' := by
-  refine Place.ext ?_
-  ext x
-  rw [restrict_toValuationSubring, restrict_toValuationSubring, ValuationSubring.mem_comap,
-    ValuationSubring.mem_comap, SemilinearAut.smul_toValuationSubring,
-    ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, SemilinearAut.inv_smul_def,
-    SemilinearAut.toRingAut_ofAlgAut]
-  have : ((σ.restrictScalars K : M ≃+* M).symm (algebraMap F' M x)) = algebraMap F' M x := by
-    rw [RingEquiv.symm_apply_eq]
-    exact (σ.commutes x).symm
-  rw [this]
-
-private theorem ord_smul_eq (g : SemilinearAut K M) (W : Place K M) (y : M) :
-    (g • W).ord y = W.ord (g⁻¹ • y) := by
-  conv_lhs => rw [← smul_inv_smul g y]
-  exact SemilinearAut.ord_smul g W (g⁻¹ • y)
-
-end Restrict
-
-end Place
-end AlgebraicCurve
-
-open _root_.AlgebraicCurve.Place AlgebraicCurve.Place in
-theorem _root_.AlgebraicCurve.Place.exists_algEquiv_smul_eq_of_restrict_eq {K F' M : Type*} [Field
-  K] [Field F'] [Field M]
+/-- The relative Galois group acts transitively on places with the same restriction. -/
+theorem exists_algEquiv_smul_eq_of_restrict_eq {K F' M : Type*} [Field K] [Field F'] [Field M]
     [Algebra K F'] [Algebra K M] [Algebra F' M] [IsScalarTower K F' M]
     [FiniteDimensional F' M] [IsGalois F' M] (W W' : Place K M)
     (h : W'.restrict F' = W.restrict F') :
     ∃ σ : M ≃ₐ[F'] M, SemilinearAut.ofAlgAut (σ.restrictScalars K) • W = W' := by
-  set w : Place K F' := W.restrict F'
-  have hW : W.restrict F' = w := rfl
-  let := IsIntegralClosure.MulSemiringAction w.toValuationSubring F' M (integralClosureAt M w)
-  have : IsGaloisGroup Gal(M/F') w.toValuationSubring (integralClosureAt M w) :=
-    IsGaloisGroup.of_isFractionRing Gal(M/F') w.toValuationSubring (integralClosureAt M w) F' M
-  have hp : (fiberCenter M w hW).asIdeal.IsPrime := (fiberCenter M w hW).isPrime
-  have hp' : (fiberCenter M w h).asIdeal.IsPrime := (fiberCenter M w h).isPrime
-  have := fiberCenter_liesOver (F' := M) hW
-  have := fiberCenter_liesOver (F' := M) h
-  obtain ⟨σ, hσ'⟩ := Ideal.exists_smul_eq_of_isGaloisGroup
-    (IsLocalRing.maximalIdeal w.toValuationSubring) (fiberCenter M w hW).asIdeal
-    (fiberCenter M w h).asIdeal Gal(M/F')
-  refine ⟨σ, eq_of_fiberCenter_eq (restrict_ofAlgAut_restrictScalars_smul σ W) h ?_⟩
-  refine HeightOneSpectrum.ext (Ideal.ext fun c => ?_)
-  rw [← hσ', Ideal.mem_pointwise_smul_iff_inv_smul_mem]
-  by_cases hc : c = 0
-  · rw [hc, smul_zero]
-    exact iff_of_true (Ideal.zero_mem _) (Ideal.zero_mem _)
-  have hc' : σ⁻¹ • c ≠ 0 := fun h0 => hc (by simpa using congrArg (σ • ·) h0)
-  rw [mem_fiberCenter_iff_ord_pos _ hc, mem_fiberCenter_iff_ord_pos _ hc', ord_smul_eq,
-    SemilinearAut.inv_smul_def, SemilinearAut.toRingAut_ofAlgAut]
-  have key : algebraMap (integralClosureAt M w) M (σ⁻¹ • c)
-      = ((σ.restrictScalars K : M ≃+* M)).symm (algebraMap (integralClosureAt M w) M c) := by
-    rw [show σ⁻¹ • c = galRestrict w.toValuationSubring F' M (integralClosureAt M w) σ⁻¹ c
-      from rfl, algebraMap_galRestrict_apply, AlgEquiv.aut_inv]
-    rfl
-  rw [key]
+  let v := W.restrict F'
+  have hW : ValuationSubring.DVR.Over v.toValuationSubring W.toValuationSubring :=
+    over_of_restrict_eq rfl
+  have hW' := over_of_restrict_eq h
+  have ht := (ValuationSubring.exists_smul_eq_and_card_stabilizer_eq_ramificationIdx_mul_inertiaDeg
+    F' W'.toValuationSubring hW'.mem hW'.nonunit_iff).1
+  obtain ⟨σ, hσ⟩ := ht W.toValuationSubring hW.mem hW.nonunit_iff
+  exact ⟨σ, Place.ext hσ⟩
 
-end
-end AlgebraicCurves.Places.Proofs.Place_exists_algEquiv_smul_eq_of_restrict_eq
-end ProofImplementation
+end AlgebraicCurve.Place
+
+namespace AlgEquiv
+
+section Tower
+
+variable {F L M : Type*} [Field F] [Field L] [Field M]
+  [Algebra F L] [Algebra F M] [Algebra L M] [IsScalarTower F L M]
+
+/-- An automorphism lies in the image of scalar restriction exactly when it fixes the
+intermediate field. -/
+theorem mem_range_restrictScalarsHom_iff {g : M ≃ₐ[F] M} :
+    g ∈ (restrictScalarsHom F (S := L) (A := M)).range ↔
+      ∀ x : L, g (algebraMap L M x) = algebraMap L M x := by
+  constructor
+  · rintro ⟨σ, rfl⟩ x
+    exact σ.commutes x
+  · intro h
+    exact ⟨AlgEquiv.ofCommutes (e := (g : M ≃+* M)) h, AlgEquiv.ext fun _ => rfl⟩
+
+/-- The index of the subgroup fixing the intermediate field is its degree over the base. -/
+theorem index_range_restrictScalarsHom [FiniteDimensional F M] [IsGalois F M]
+    [FiniteDimensional L M] [IsGalois L M] :
+    (restrictScalarsHom F (S := L) (A := M)).range.index = Module.finrank F L := by
+  have h := Subgroup.card_mul_index (restrictScalarsHom F (S := L) (A := M)).range
+  have hcard : Nat.card (restrictScalarsHom F (S := L) (A := M)).range = Nat.card (M ≃ₐ[L] M) :=
+    Nat.card_range_of_injective (restrictScalarsHom_injective (R := F) (S := L) (A := M))
+  rw [hcard, IsGalois.card_aut_eq_finrank, IsGalois.card_aut_eq_finrank] at h
+  apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := L) (M := M))
+  rw [h, ← Module.finrank_mul_finrank F L M, mul_comm]
+
+end Tower
+
+/-- An automorphism fixes a compositum if and only if it fixes both generating fields. -/
+theorem inf_range_restrictScalarsHom_eq_of_adjoin_eq_top
+    {F F₁ F₂ E M : Type*} [Field F] [Field F₁] [Field F₂] [Field E] [Field M]
+    [Algebra F F₁] [Algebra F F₂] [Algebra F E] [Algebra F M]
+    [Algebra F₁ E] [Algebra F₂ E] [Algebra F₁ M] [Algebra F₂ M] [Algebra E M]
+    [IsScalarTower F F₁ M] [IsScalarTower F F₂ M] [IsScalarTower F E M]
+    [IsScalarTower F₁ E M] [IsScalarTower F₂ E M]
+    (hgen : Algebra.adjoin F (Set.range (algebraMap F₁ E) ∪ Set.range (algebraMap F₂ E)) = ⊤) :
+    (restrictScalarsHom F (S := F₁) (A := M)).range ⊓
+        (restrictScalarsHom F (S := F₂) (A := M)).range =
+      (restrictScalarsHom F (S := E) (A := M)).range := by
+  ext g
+  rw [Subgroup.mem_inf, mem_range_restrictScalarsHom_iff, mem_range_restrictScalarsHom_iff,
+    mem_range_restrictScalarsHom_iff]
+  constructor
+  · rintro ⟨h₁, h₂⟩ z
+    let φ : E →ₐ[F] M := (g : M →ₐ[F] M).comp (IsScalarTower.toAlgHom F E M)
+    let ψ : E →ₐ[F] M := IsScalarTower.toAlgHom F E M
+    have hφ : φ = ψ := by
+      apply AlgHom.ext_of_adjoin_eq_top hgen
+      rintro _ (⟨y, rfl⟩ | ⟨y, rfl⟩)
+      · change g (algebraMap E M (algebraMap F₁ E y)) = algebraMap E M (algebraMap F₁ E y)
+        rw [← IsScalarTower.algebraMap_apply]
+        exact h₁ y
+      · change g (algebraMap E M (algebraMap F₂ E y)) = algebraMap E M (algebraMap F₂ E y)
+        rw [← IsScalarTower.algebraMap_apply]
+        exact h₂ y
+    exact AlgHom.congr_fun hφ z
+  · intro h
+    exact ⟨fun y => by rw [IsScalarTower.algebraMap_apply F₁ E M, h],
+      fun y => by rw [IsScalarTower.algebraMap_apply F₂ E M, h]⟩
+
+end AlgEquiv
+
+namespace MulAction
+
+/-- The image of a subgroup orbit inside a larger orbit is its orbit in the original space. -/
+theorem val_image_orbit_subgroup {G X : Type*} [Group G] [MulAction G X]
+    (H : Subgroup G) {a : X} (x : orbit G a) :
+    Subtype.val '' orbit H x = orbit H (x : X) :=
+  (Set.range_comp _ _).symm
+
+end MulAction
+
+namespace AlgebraicCurve.Place
+
+attribute [local instance] galoisPlaceAction
+
+/-- The Galois orbit of a place is the fibre of its restriction. -/
+theorem orbit_galois_eq_fiberOver
+    {k F L : Type*} [Field k] [Field F] [Field L]
+    [Algebra k F] [Algebra k L] [Algebra F L] [IsScalarTower k F L]
+    [FiniteDimensional F L] [IsGalois F L] (w : Place k L) :
+    MulAction.orbit (L ≃ₐ[F] L) w = (w.restrict F).fiberOver L := by
+  ext z
+  rw [MulAction.mem_orbit_iff, Finset.mem_coe, Place.mem_fiberOver]
+  constructor
+  · rintro ⟨σ, rfl⟩
+    exact Place.restrict_ofAlgAut_smul σ w
+  · intro h
+    exact Place.exists_algEquiv_smul_eq_of_restrict_eq w z h
+
+
+/-- Over an intermediate field, the orbit of its embedded Galois group is the fibre of
+restriction to that field. -/
+theorem orbit_restrictScalars_eq_fiberOver
+    {k F L M : Type*} [Field k] [Field F] [Field L] [Field M]
+    [Algebra k F] [Algebra k L] [Algebra k M] [Algebra F L] [Algebra F M] [Algebra L M]
+    [IsScalarTower k F M] [IsScalarTower k L M] [IsScalarTower F L M]
+    [FiniteDimensional L M] [IsGalois L M] (w : Place k M) :
+    MulAction.orbit (AlgEquiv.restrictScalarsHom F (S := L) (A := M)).range w =
+      (w.restrict L).fiberOver M := by
+  ext z
+  rw [MulAction.mem_orbit_iff, Finset.mem_coe, Place.mem_fiberOver]
+  constructor
+  · rintro ⟨⟨_, σ, rfl⟩, rfl⟩
+    exact Place.restrict_ofAlgAut_smul σ w
+  · intro h
+    obtain ⟨σ, hσ⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq w z h
+    exact ⟨⟨σ.restrictScalars F, σ, rfl⟩, hσ⟩
+
+end AlgebraicCurve.Place
 
 open _root_.AlgebraicCurve.Place in
 attribute [-instance]

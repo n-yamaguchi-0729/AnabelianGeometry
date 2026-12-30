@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,7 +33,7 @@ open AnabelianGeometry.ArithmeticIsomorphisms
 section NativeTameConstantCover
 
 attribute [local instance] Inertia.placeBaseAmbientAlgebra Inertia.placeBaseAmbientTower
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ] [IsSepClosed κ]
   (E : IntermediateField k κ)
@@ -106,8 +106,8 @@ noncomputable def constantCoverGeometricRayProjection (sigma : Set ℕ) :
   let A := constantCoverRayTameAbelianEquiv k κ E c j Ω
   let B := TopologicalAbelianization.congr
     (constantCoverTameEquivArithmeticPreimage k κ E c j Ω)
-  exact (ContinuousMonoidHom.toContinuousMonoidHom A.symm).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom B.symm).comp
+  exact (ContinuousMonoidHom.ofClass A.symm).comp
+    ((ContinuousMonoidHom.ofClass B.symm).comp
       (TwoPrimeSet.outerUnivGeometricToPreimageAbelianization sigma πtC GC))
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] in
@@ -168,6 +168,11 @@ theorem constantCoverRayTameAbelianEquiv_galois :
 
 end NativeGeometricRay
 
+private theorem ray_eq_of_commutes {R A B : Type*} {e : R → B} (f : A → B)
+    (he : Function.Injective e) {x y : R} {a a' : A} {b : B}
+    (hx : e x = f a) (ha : a = a') (hy : e y = b) (hb : f a' = b) : x = y :=
+  he (hx.trans ((congrArg f ha).trans (hb.trans hy.symm)))
+
 section NativeRayTransfer
 
 variable (F : IntermediateField k κ) [FiniteDimensional k F]
@@ -208,10 +213,10 @@ noncomputable def constantCoverRayTransfer :
       [FunctionField F KF] [HasPrincipalDivisors F KF], RE →ₜ* RF := by
   intro finiteE finiteF coefficientE coefficientF rationalE towerE functionFieldE principalE
     rationalF towerF functionFieldF principalF
-  exact (ContinuousMonoidHom.toContinuousMonoidHom
+  exact (ContinuousMonoidHom.ofClass
     (constantCoverRayTameAbelianEquiv k κ F c j Ω).symm).comp
       ((constantCoverTameTransfer k κ E c j Ω F hEF).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (constantCoverRayTameAbelianEquiv k κ E c j Ω)))
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ] in
@@ -269,15 +274,15 @@ theorem constantCoverRayTransfer_mk :
   have : IsSepClosure KF Ω := constantCoverSource_isSepClosure k κ F c j Ω
   let eF := IsSepClosure.equiv KF (SeparableClosure KF) Ω
   let A := constantCoverRayTameAbelianEquiv k κ F c j Ω
-  let f := (constantCoverTameTransfer k κ E c j Ω F hEF)
+  let f := constantCoverTameTransfer k κ E c j Ω F hEF
   let t := FunctionField.nativeAbsoluteTransferOfEmbedding KE KF
     (coverSourceNativeEmbedding KE KF Ω eE) a
   have hmap := constantCoverRayTransfer_tameAbelian k κ E c j Ω F hEF
     (QuotientGroup.mk' (FunctionField.RayClass.artinRaySubgroup mE) a)
   have hleft := constantCoverRayTameAbelianEquiv_absolute k κ E c j Ω a
   have hright := constantCoverRayTameAbelianEquiv_absolute k κ F c j Ω t
-  have hab := constantCoverTameTransfer_nativeAbsolute k κ E c j Ω F hEF eE eF a
-  exact A.injective (hmap.trans ((congrArg f hleft).trans (hab.trans hright.symm)))
+  refine ray_eq_of_commutes f A.injective hmap hleft hright ?_
+  with_reducible exact constantCoverTameTransfer_nativeAbsolute k κ E c j Ω F hEF eE eF a
 
 /-- The norm on actual native constant-cover ray quotients is induced by
 the original pointed covering inclusion. -/
@@ -292,11 +297,11 @@ noncomputable def constantCoverRayNorm :
       [FunctionField F KF] [HasPrincipalDivisors F KF], RF →ₜ* RE := by
   intro finiteE finiteF coefficientE coefficientF rationalE towerE functionFieldE principalE
     rationalF towerF functionFieldF principalF
-  exact (ContinuousMonoidHom.toContinuousMonoidHom
+  exact (ContinuousMonoidHom.ofClass
     (constantCoverRayTameAbelianEquiv k κ E c j Ω).symm).comp
       ((TopologicalAbelianization.map
         (constantCoverTameInclusion k κ E c j Ω F hEF)).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom
+          (ContinuousMonoidHom.ofClass
             (constantCoverRayTameAbelianEquiv k κ F c j Ω)))
 
 omit [IsAlgClosure E κ] [IsSepClosure E κ] [IsAlgClosure F κ] [IsSepClosure F κ] in
@@ -374,7 +379,7 @@ theorem constantCoverRayNorm_mk :
   have hright := constantCoverRayTameAbelianEquiv_absolute k κ E c j Ω t
   have hab := (hprojection (hF ▸ nativeSourceAbelianHomOfClosure pF eF a)).trans
     (congrArg (TopologicalAbelianization.map (tameProjection cE jE xE)) hsource)
-  exact A.injective (hmap.trans ((congrArg f hleft).trans (hab.trans hright.symm)))
+  exact ray_eq_of_commutes f A.injective hmap hleft hright hab
 
 end NativeRayTransfer
 

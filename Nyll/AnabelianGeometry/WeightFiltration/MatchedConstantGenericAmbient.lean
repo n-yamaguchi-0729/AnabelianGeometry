@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,18 +46,18 @@ private theorem genericPointAmbient_isAlgClosure
     DivisionSemiring.to_moduleIsTorsionFree
   have : Module.IsTorsionFree Y.functionField Ω :=
     DivisionSemiring.to_moduleIsTorsionFree
-  have hcomp : a.comp (f.functionFieldMap hf) = algebraMap X.functionField Ω := by
-    have hcat : CommRingCat.ofHom (a.comp (f.functionFieldMap hf)) =
+  have hcomp : a.comp (f.denseFieldMap hf) = algebraMap X.functionField Ω := by
+    have hcat : CommRingCat.ofHom (a.comp (f.denseFieldMap hf)) =
         CommRingCat.ofHom (algebraMap X.functionField Ω) := by
       apply Spec.map_injective
       apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
-      change Spec.map (CommRingCat.ofHom (f.functionFieldMap hf) ≫ CommRingCat.ofHom a) ≫
+      change Spec.map (CommRingCat.ofHom (f.denseFieldMap hf) ≫ CommRingCat.ofHom a) ≫
         X.fromSpecStalk (genericPoint X) = X.genericExtensionMorphism Ω
       rw [Spec.map_comp, Category.assoc, Spec_functionFieldMap_fromSpecStalk,
         ← Category.assoc]
       exact ha
     exact congrArg CommRingCat.Hom.hom hcat
-  let : Algebra X.functionField Y.functionField := (f.functionFieldMap hf).toAlgebra
+  let : Algebra X.functionField Y.functionField := (f.denseFieldMap hf).toAlgebra
   let : IsScalarTower X.functionField Y.functionField Ω :=
     IsScalarTower.of_algebraMap_eq' hcomp.symm
   let : Algebra.IsAlgebraic Y.functionField Ω :=
@@ -104,7 +104,7 @@ theorem exists_matchedConstant_genericAmbient
     inferInstanceAs (IsIntegralHom (pullback.snd
       (Spec.map (CommRingCat.ofHom (algebraMap E κ))) c))
   let wHom : W.left ⟶ X := W.hom
-  have : IsFiniteEtale wHom := W.2
+  have : IsFiniteEtale wHom := W.prop
   have : IsIntegralHom (b ≫ wHom) := inferInstance
   have hzbase : (b ≫ wHom) (z (IsLocalRing.closedPoint Ω)) = genericPoint X := by
     calc

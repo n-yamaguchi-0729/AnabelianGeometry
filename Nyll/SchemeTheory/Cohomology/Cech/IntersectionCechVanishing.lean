@@ -38,8 +38,8 @@ theorem subsingleton_HSucc_of_intersectionEquiv
     (e : ∀ (r : ℕ) (s : C.Idx r), F.obj (C.inter s) ≃+ G.obj (C.inter s))
     (he : ∀ (r : ℕ) (s : C.Idx (r + 1)) (i : Fin (r + 2))
       (z : F.obj (C.inter (C.face s i))),
-      e (r + 1) s (F.res (C.inter_le_inter_face s i) z) =
-        G.res (C.inter_le_inter_face s i) (e r (C.face s i) z))
+      e (r + 1) s (F.res (CechCochains.inter_le_omit C.U s.val i) z) =
+        G.res (CechCochains.inter_le_omit C.U s.val i) (e r (C.face s i) z))
     (k : ℕ) [Subsingleton (F.HSucc C k)] : Subsingleton (G.HSucc C k) := by
   let E (r : ℕ) : F.cochain C r ≃+ G.cochain C r :=
     { toFun := fun z s => e r s (z s)
@@ -51,10 +51,11 @@ theorem subsingleton_HSucc_of_intersectionEquiv
       E (r + 1) (F.d C r z) = G.d C r (E r z) := by
     funext s
     change e (r + 1) s (F.d C r z s) = G.d C r (E r z) s
-    rw [d_apply, d_apply, map_sum]
+    rw [d_apply, d_apply]
+    erw [map_sum]
     apply Finset.sum_congr rfl
     intro i _hi
-    rw [map_zsmul]
+    erw [map_zsmul]
     exact congrArg (fun a : G.obj (C.inter s) => ((-1 : ℤ) ^ (i : ℕ)) • a)
       (he r s i (z (C.face s i)))
   rw [Submodule.Quotient.subsingleton_iff, Submodule.eq_top_iff']

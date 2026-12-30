@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,8 +26,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- The Artin value of a rational point is independent of the compactification
 and Cartier presentation under the isomorphism respecting their coordinates. -/
 theorem jacobianPointRayArtinEquiv_curveIso
@@ -41,7 +39,7 @@ theorem jacobianPointRayArtinEquiv_curveIso
     (a : D'.I.subscheme ≅ D.I.subscheme)
     (hw : modulusCurveMap D' ≫ e.hom = a.hom ≫ modulusCurveMap D)
     (hf : ∀ x : F, N.ffEquiv x =
-      e.hom.functionFieldMap e.hom.surjective.denseRange (M.ffEquiv x))
+      e.hom.denseFieldMap e.hom.surjective.denseRange (M.ffEquiv x))
     (m : Modulus k F) (hD : M.functionFieldModulus D = m)
     (hD' : N.functionFieldModulus D' = m)
     (P : Over.mk (𝟙 (Spec (.of k))) ⟶ (groupScheme M.toBase D).X) :

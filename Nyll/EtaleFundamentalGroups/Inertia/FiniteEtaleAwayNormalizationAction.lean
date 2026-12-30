@@ -76,7 +76,7 @@ theorem finiteEtaleAwayFunctionFieldAlgebra_eq_affineMorphism
     ⟨⟨Classical.choice (inferInstance : Nonempty Y.left), trivial⟩⟩
   apply Algebra.algebra_ext
   intro r
-  change (show Y.left ⟶ Spec (.of S) from Y.hom).functionFieldMap
+  change (show Y.left ⟶ Spec (.of S) from Y.hom).denseFieldMap
       (finiteEtale_hom_denseRange_of_isConnected Y)
       ((Spec (.of S)).germToFunctionField ⊤
         ((Scheme.ΓSpecIso (.of S)).inv (algebraMap R S r))) =

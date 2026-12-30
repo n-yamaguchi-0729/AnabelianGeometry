@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,7 +52,7 @@ theorem exists_markedOpenSpecializationLiftFamily_residueCharZero
     ∀ {G : Type 1} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
       (q : π₁ᵉᵗ(y) →ₜ* G) (d : G ≃ₜ* π.ker), (∀ z, (d (q z)).val = g z) →
     ∀ (sigma : Set ℕ),
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (hClosed : Function.Bijective (MixedAbelianProSigma.map sigma (fundamentalGroupHom b y)))
       (ρ : Gal(K/F) →* Gal(κ/k)),

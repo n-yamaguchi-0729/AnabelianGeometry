@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,30 +50,18 @@ theorem normalizationWild_map_autCongr
   have : Q₀.IsMaximal := maximalQ₀
   let i₀ : (actualNormalizationInertiaGroup A K Ω₀ Q₀).carrier →ₜ* Gal(Ω₀/K) :=
     { toMonoidHom := (actualNormalizationInertiaInclusion A K Ω₀ Q₀).hom'
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   let i : (actualNormalizationInertiaGroup A K Ω Q).carrier →ₜ* Gal(Ω/K) :=
     { toMonoidHom := (actualNormalizationInertiaInclusion A K Ω Q).hom'
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   let a : Gal(Ω₀/K) →ₜ* Gal(Ω/K) :=
     { toMonoidHom := (AlgEquiv.autCongr e).toMonoidHom
       continuous_toFun :=
         RamificationTheory.Field.absoluteGaloisGroup.algEquiv_autCongr_continuous e }
   have h₀ : i₀.toMonoidHom.range = Q₀.inertia Gal(Ω₀/K) := by
-    apply Subgroup.ext
-    intro γ
-    constructor
-    · rintro ⟨σ, rfl⟩
-      exact σ.property
-    · intro hγ
-      exact ⟨⟨γ, hγ⟩, rfl⟩
+    exact Subgroup.range_subtype (Q₀.inertia Gal(Ω₀/K))
   have h : i.toMonoidHom.range = Q.inertia Gal(Ω/K) := by
-    apply Subgroup.ext
-    intro γ
-    constructor
-    · rintro ⟨σ, rfl⟩
-      exact σ.property
-    · intro hγ
-      exact ⟨⟨γ, hγ⟩, rfl⟩
+    exact Subgroup.range_subtype (Q.inertia Gal(Ω/K))
   have hI : i₀.toMonoidHom.range.map a.toMonoidHom = i.toMonoidHom.range := by
     rw [h₀, h, normalizationCommAlg_inertia_eq_fractionFieldInertia (F := K) Q₀,
       normalizationCommAlg_inertia_eq_fractionFieldInertia (F := K) Q]

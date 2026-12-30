@@ -87,7 +87,7 @@ theorem geometricStalkAbsoluteGalois_restriction_range
     let τ : L ≃ₐ[FractionRing (geometricStalk (Spec.map (CommRingCat.ofHom
         ((IsLocalRing.residue (Localization.AtPrime Q)).comp
           (integralClosurePrimeBaseMap A L Q)))))] L :=
-      { σ.toRingEquiv with commutes' := fun y => RingHom.congr_fun hfixed y }
+      AlgEquiv.ofCommutes σ.toRingEquiv fun y => RingHom.congr_fun hfixed y
     refine ⟨τ, ?_⟩
     apply AlgEquiv.ext
     intro y

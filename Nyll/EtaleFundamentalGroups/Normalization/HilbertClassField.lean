@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,8 +30,6 @@ universe u
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve TopologicalSpace
 
 namespace EtaleFundamentalGroups
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable (k K : Type u) [Field k] [Finite k] [Field K] [Algebra k K]
     [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K] [FunctionField k K]
@@ -72,23 +70,6 @@ theorem hilbertClassField_normalization_finiteEtale
     ⟨_, htr, FunctionField.FiniteDimensional.adjoin_algebraMap_X (F := k) (K := H.val)⟩
   exact finiteEtale_normalization_of_ramificationIndex_eq_one M hfg
     (FunctionField.hilbertClassField_spec k K S hS).1
-
-/-- The actual Hilbert normalization as an object of the original finite
-étale category. Its underlying scheme and map are the canonical ones. -/
-def hilbertClassFieldCover (M : CurveModel k K)
-    (S : Finset (Place k K)) (hS : S.Nonempty) : FiniteEtale M.C := by
-  let H := FunctionField.hilbertClassField k K S hS
-  let _ : Algebra M.C.functionField H.val :=
-    ((algebraMap K H.val).comp M.ffEquiv.symm.toRingHom).toAlgebra
-  have : IsFiniteEtale (M.C.genericExtensionMorphism H.val).fromNormalization :=
-    (hilbertClassField_normalization_finiteEtale k K M S hS).2
-  exact FiniteEtale.mk (M.C.genericExtensionMorphism H.val).fromNormalization
-
-/-- The canonical Hilbert cover is integral, hence connected. -/
-theorem hilbertClassFieldCover_isIntegral (M : CurveModel k K)
-    (S : Finset (Place k K)) (hS : S.Nonempty) :
-    IsIntegral (hilbertClassFieldCover k K M S hS).left :=
-  (hilbertClassField_normalization_finiteEtale k K M S hS).1
 
 /-- The generic fibre of the actual Hilbert normalization is the original
 Hilbert field, with the original inclusion into the base function field. -/

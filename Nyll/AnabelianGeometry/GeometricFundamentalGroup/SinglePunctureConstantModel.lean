@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,8 +19,6 @@ noncomputable section
 open CategoryTheory CategoryTheory.Limits AlgebraicCurve AlgebraicGeometry
 open AlgebraicGeometry.SmoothProperCurve NeronModelInfra EtaleFundamentalGroups.Tame
 open EtaleFundamentalGroups
-open AlgebraicCurves.Geometry.Curves.Proofs.SmoothProperCurve_FiniteMapData_exists_baseChange
-open AlgebraicGeometry.SmoothProperCurve
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
 
@@ -72,9 +70,9 @@ theorem geometricGenus_eq_genusFF_coefficientPullbackOpen :
   intro j a
   let : Algebra K (Cκ : Scheme).functionField := (baseToFunctionField cκ).toAlgebra
   let E : (Cκ : Scheme).functionField ≃ₐ[K] (W : Scheme).functionField :=
-    { j.functionFieldRingEquivOfIsOpenImmersion with
-      commutes' := Scheme.Hom.functionFieldMap_baseToFunctionField cκ j
-        j.denseRange_of_isOpenImmersion }
+    AlgEquiv.ofCommutes j.functionFieldRingEquivOfIsOpenImmersion
+      (Scheme.Hom.functionFieldMap_baseToFunctionField cκ j
+        j.denseRange_of_isOpenImmersion)
   exact (geometricGenus_eq_genusFF_baseChange k c K).trans (genusFF_eq_of_algEquiv E)
 
 end AnabelianGeometry.GeometricFundamentalGroup

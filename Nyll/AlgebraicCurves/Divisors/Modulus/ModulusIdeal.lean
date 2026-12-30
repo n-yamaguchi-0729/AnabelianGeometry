@@ -1,15 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusStalks
 public import Nyll.SchemeTheory.Divisors.LocalComplement
-public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
+public import Nyll.SchemeTheory.Divisors.PointIdealStalk
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.IEqProper
 public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionDVRStalkIsClosed
@@ -79,28 +78,12 @@ theorem stalkIdeal_closedPointIdeal_self {X : Scheme.{u}} (x : X)
   exact IsLocalization.AtPrime.map_eq_maximalIdeal
     (hU.primeIdealOf ⟨x, hxU⟩).asIdeal (X.presheaf.stalk x)
 
-private theorem stalkIdeal_eq_top_of_notMem_support {X : Scheme.{u}}
-    (I : X.IdealSheafData) (x : X) (hx : x ∉ I.support) : I.stalkIdeal x = ⊤ := by
-  by_contra hne
-  have hmem := (I.mem_support_fromSpecStalk_iff_stalkIdeal_le x
-    (IsLocalRing.closedPoint (X.presheaf.stalk x))).mpr (IsLocalRing.le_maximalIdeal hne)
-  rw [Scheme.fromSpecStalk_closedPoint] at hmem
-  exact hx hmem
-
 /-- The stalk of the point ideal is the unit ideal away from its point. -/
 theorem stalkIdeal_closedPointIdeal_ne {X : Scheme.{u}} (x y : X)
     (hx : IsClosed ({x} : Set X)) (hne : y ≠ x) :
     (closedPointIdeal x hx).stalkIdeal y = ⊤ := by
-  apply stalkIdeal_eq_top_of_notMem_support
+  apply Scheme.IdealSheafData.stalkIdeal_eq_top_of_notMem_support
   exact fun h => hne ((mem_support_closedPointIdeal x y hx).mp h)
-
-private theorem stalkIdeal_pow {X : Scheme.{u}} (I : X.IdealSheafData) (x : X) (n : ℕ) :
-    (I ^ n).stalkIdeal x = I.stalkIdeal x ^ n := by
-  obtain ⟨U, hU, hxU, _⟩ := exists_isAffineOpen_mem_and_subset
-    (X := X) (U := ⊤) (x := x) (show x ∈ (⊤ : X.Opens) from trivial)
-  rw [Scheme.IdealSheafData.stalkIdeal_eq_map_ideal _ x ⟨U, hU⟩ hxU,
-    Scheme.IdealSheafData.ideal_pow, Pi.pow_apply, Ideal.map_pow,
-    Scheme.IdealSheafData.stalkIdeal_eq_map_ideal _ x ⟨U, hU⟩ hxU]
 
 variable {K : Type u} [Field K] {C : Scheme.{u}}
   (c : C ⟶ Spec (CommRingCat.of K))
@@ -182,7 +165,7 @@ theorem curveIdeal_stalk_at_place :
       (closedPointIdeal (pointOfPlace c w) (pointOfPlace_closed c w) ^ D w).stalkIdeal
         (pointOfPlace c v) = 1 := by
     intro w hw
-    rw [stalkIdeal_pow, stalkIdeal_closedPointIdeal_ne _ _ _
+    rw [Scheme.IdealSheafData.stalkIdeal_pow, stalkIdeal_closedPointIdeal_ne _ _ _
       (fun he => hw ((pointOfPlace_injective c) he).symm), ← Ideal.one_eq_top, one_pow]
   by_cases hv : D v = 0
   · rw [hv, pow_zero]
@@ -193,7 +176,7 @@ theorem curveIdeal_stalk_at_place :
     subst w
     exact (Finsupp.mem_support_iff.mp hw) hv
   · rw [Finset.prod_eq_single v (fun w _ hw => hother w hw)
-      (fun h => (h (Finsupp.mem_support_iff.mpr hv)).elim), stalkIdeal_pow,
+      (fun h => (h (Finsupp.mem_support_iff.mpr hv)).elim), Scheme.IdealSheafData.stalkIdeal_pow,
       stalkIdeal_closedPointIdeal_self]
 
 /-- The multiplicity is the actual length of the local quotient of the curve

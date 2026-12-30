@@ -89,19 +89,19 @@ theorem normComponent_baseChange (v : AlgebraicCurve.Place k K) (a : IdeleGroup 
     normComponent (k := k) (K := K) (L := L) v
         (baseChange (k := k) (K := K) (L := L) a) =
       (a v) ^ ∑ w : v.fiberOver L,
-        Module.finrank (w.1.restrict K).adicCompletion w.1.adicCompletion := by
+        Module.finrank (w.val.restrict K).adicCompletion w.val.adicCompletion := by
   classical
   rw [normComponent_apply]
   calc
-    (∏ w : v.fiberOver L, localNormOver v w.1
-        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2)
-        ((baseChange (k := k) (K := K) (L := L) a) w.1)) =
+    (∏ w : v.fiberOver L, localNormOver v w.val
+        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property)
+        ((baseChange (k := k) (K := K) (L := L) a) w.val)) =
       ∏ w : v.fiberOver L,
-        (a v) ^ Module.finrank (w.1.restrict K).adicCompletion w.1.adicCompletion :=
-      Finset.prod_congr rfl fun w _ => localNormOver_baseChange v w.1
-        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) a
+        (a v) ^ Module.finrank (w.val.restrict K).adicCompletion w.val.adicCompletion :=
+      Finset.prod_congr rfl fun w _ => localNormOver_baseChange v w.val
+        ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) a
     _ = (a v) ^ ∑ w : v.fiberOver L,
-        Module.finrank (w.1.restrict K).adicCompletion w.1.adicCompletion :=
+        Module.finrank (w.val.restrict K).adicCompletion w.val.adicCompletion :=
       Finset.prod_pow_eq_pow_sum _ _ _
 
 section NormComposition
@@ -112,16 +112,16 @@ variable [Algebra.IsSeparable K L]
 /-- The degrees of the actual completed extensions add to the global extension degree. -/
 theorem sum_finrank_adicCompletion (v : AlgebraicCurve.Place k K) :
     (∑ w : v.fiberOver L,
-      Module.finrank (w.1.restrict K).adicCompletion w.1.adicCompletion) =
+      Module.finrank (w.val.restrict K).adicCompletion w.val.adicCompletion) =
         Module.finrank K L := by
   classical
   rw [← Nat.cast_inj (R := ℤ), Nat.cast_sum]
   calc
     ∑ w : v.fiberOver L,
-        (Module.finrank (w.1.restrict K).adicCompletion w.1.adicCompletion : ℤ) =
+        (Module.finrank (w.val.restrict K).adicCompletion w.val.adicCompletion : ℤ) =
       ∑ w : v.fiberOver L,
-        (w.1.ramificationIndex K : ℤ) * (w.1.inertiaDeg K : ℤ) :=
-      Finset.sum_congr rfl fun w _ => AlgebraicCurve.Place.finrank_adicCompletion_restrict w.1
+        (w.val.ramificationIndex K : ℤ) * (w.val.inertiaDeg K : ℤ) :=
+      Finset.sum_congr rfl fun w _ => AlgebraicCurve.Place.finrank_adicCompletion_restrict w.val
     _ = ∑ w ∈ v.fiberOver L,
         (w.ramificationIndex K : ℤ) * (w.inertiaDeg K : ℤ) :=
       Finset.sum_attach (v.fiberOver L)

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,7 +80,7 @@ theorem exists_rootsParameter_of_closedZpowers
   let q : R →ₜ* R ⧸ N := ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩
   obtain ⟨e⟩ := exists_primaryRoots_padic_equiv κ κ p
   let f := padicPowerHom p hP z
-  let b := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp q
+  let b := (ContinuousMonoidHom.ofClass e.symm).comp q
   have hb : Function.Surjective b := e.symm.surjective.comp
     (QuotientGroup.mk'_surjective N)
   refine ⟨f.comp b, ?_⟩

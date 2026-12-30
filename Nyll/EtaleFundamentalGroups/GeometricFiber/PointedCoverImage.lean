@@ -41,14 +41,14 @@ theorem pointedFundamentalGroupHom_range_eq_stabilizer
   let H : Subgroup π₁ᵉᵗ(x ≫ W.hom) :=
     MulAction.stabilizer π₁ᵉᵗ(x ≫ W.hom) (liftedFiberPointOverComposite W x)
   let e := fundamentalGroupEquivStabilizerOfLiftOverComposite W x
-  have he (a : π₁ᵉᵗ(x)) : (e a).1 = fundamentalGroupHom W.hom x a :=
+  have he (a : π₁ᵉᵗ(x)) : (e a).val = fundamentalGroupHom W.hom x a :=
     fundamentalGroupEquivStabilizerOfLift_coe W x a
   change (fundamentalGroupHom W.hom x).toMonoidHom.range = H
   apply SetLike.ext
   intro g
   constructor
   · rintro ⟨a, rfl⟩
-    exact Eq.mp (congrArg (fun z : π₁ᵉᵗ(x ≫ W.hom) => z ∈ H) (he a)) (e a).2
+    exact Eq.mp (congrArg (fun z : π₁ᵉᵗ(x ≫ W.hom) => z ∈ H) (he a)) (e a).property
   · intro hg
     obtain ⟨a, ha⟩ := e.surjective (⟨g, hg⟩ : H)
     exact ⟨a, (he a).symm.trans (congrArg Subtype.val ha)⟩

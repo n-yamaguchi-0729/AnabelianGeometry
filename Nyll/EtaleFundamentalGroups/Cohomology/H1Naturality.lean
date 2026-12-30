@@ -26,6 +26,8 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 /-- The canonical comparison from actual étale H¹ is natural in finite abelian
 coefficients, without any smoothness or finite-type assumption on the scheme. -/
 theorem h1Character_naturality {X : Scheme.{u}} [ConnectedSpace X]
@@ -36,12 +38,13 @@ theorem h1Character_naturality {X : Scheme.{u}} [ConnectedSpace X]
     let : TopologicalSpace (Multiplicative B) := ⊥
     (discreteCoefficientHom α.hom).comp (h1Character A ξ a) =
       h1Character B ξ
-        (Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map α) 1 a) := by
+        (Sheaf.H.map.{u} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map α) 1 a) := by
   intro sharedOwner1 sharedOwner2
   let c := (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map α
   obtain ⟨E, i, p, h, hs, ha⟩ := exists_h1_extension X _ a
-  obtain ⟨E', i', p', h', hs', hb⟩ := exists_h1_extension X _ (Sheaf.H.map c 1 a)
-  have he : hs.extClass.comp (Ext.mk₀ c) (add_zero 1) = hs'.extClass := by
+  obtain ⟨E', i', p', h', hs', hb⟩ := exists_h1_extension X _ (Sheaf.H.map.{u} c 1 a)
+  have he : (ShortComplex.ShortExact.extClass.{u} hs).comp (Ext.mk₀ c) (add_zero 1) =
+      ShortComplex.ShortExact.extClass.{u} hs' := by
     rw [ha, hb]
     rfl
   obtain ⟨f, hi, hp⟩ := exists_extension_comparison_of_extClass_naturality

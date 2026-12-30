@@ -63,9 +63,9 @@ theorem map_separableClosureLift (f : K →+* L)
 separable closures by the original restriction equivalences. -/
 noncomputable def separableMap (f : K →+* L) :
     Gal(SeparableClosure L/L) →ₜ* Gal(SeparableClosure K/K) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (ValuationTheory.Completion.separableClosureAutContinuousEquiv K)).comp
-      ((map f).comp (ContinuousMonoidHom.toContinuousMonoidHom
+      ((map f).comp (ContinuousMonoidHom.ofClass
         (ValuationTheory.Completion.separableClosureAutContinuousEquiv L).symm))
 
 /-- The native separable Galois map has exactly the action induced by the

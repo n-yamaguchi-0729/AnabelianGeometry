@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,7 +30,7 @@ theorem exists_low_and_higher_parameter_charts
     {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N] [Finite (M ≃ N)]
     {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
     (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
-    (hThreeC : 3 ≤ Nat.card M) (hThreeD : 3 ≤ Nat.card N)
+    (hSource : Nonempty M)
     (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
       Nonempty (C₀.marks m).ker.supportComplement)
     (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
@@ -68,7 +68,7 @@ theorem exists_low_and_higher_parameter_charts
         E S hS m₀ n hn Xlo clo slo hslo low hNonempty) := by
   intro algTL Xlo clo hProp hSmooth hInt
   obtain ⟨m, n, hn, hMin, S, hTS, hS, hFrac, ⟨lo⟩⟩ :=
-    exists_common_normalizedLowCharts E L T hT C₀ D₀ hThreeC hThreeD hPoleC hPoleD
+    exists_common_normalizedLowCharts E L T hT C₀ D₀ hSource hPoleC hPoleD
   refine ⟨m, n, hn, hMin, S, hTS, hS, hFrac, ?_⟩
   intro frac algebraTS slo hslo
   let : IsScalarTower T S E := IsScalarTower.of_algebraMap_eq' rfl
@@ -81,15 +81,7 @@ theorem exists_low_and_higher_parameter_charts
         (markedSectionAfterBaseChange (S := E) (clo p) (slo p) (hslo p)).ker.support.compl
       rw [Scheme.IdealSheafData.support_pow _ n hn]
     rw [hPow]
-    cases p with
-    | inl _ =>
-      let : IsProper C₀.base := C₀.proper
-      exact nonempty_markedPole_fibre (E := E) C₀.base C₀.marks C₀.markSection
-        C₀.marksDistinct hThreeC m
-    | inr j =>
-      let : IsProper D₀.base := D₀.proper
-      exact nonempty_markedPole_fibre (E := E) D₀.base D₀.marks D₀.markSection
-        D₀.marksDistinct hThreeD j
+    exact nonempty_markedPole_fibre_of_smooth (E := E) (clo p) (slo p) (hslo p)
   let hIterated (p : MarkedDeltaLowIndex N) := by
     let : Nonempty (markedPoleIdeal (S := E) (clo p) (slo p) (hslo p) n).supportComplement :=
       hNonempty p

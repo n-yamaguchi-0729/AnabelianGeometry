@@ -1,10 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.TrivialityClassification
@@ -20,14 +22,14 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianTateComparison
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve NeronModelInfra GoodReductionJacobian
 open AlgebraicGeometry.RelPicard AlgebraicGeometry.FiniteEtale
 open ProCGroups.FiniteStepSolvableQuotients
 open scoped IsMulCommutative
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 private theorem subsingleton_of_slim_commutative
     {G : Type*} [Group G] [TopologicalSpace G] (hslim : IsSlim G)
@@ -57,17 +59,16 @@ theorem isMulCommutative_fundamentalGroup_of_genus_one
   have : GeometricallyConnected D.toBase := hc
   have : ConnectedSpace D.P :=
     GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
-  have : IsIso aj.1 := hiso
+  have : IsIso aj.val := hiso
   let G := RepresentsRelSubPic.relativeGroupLaw
     (P := algEquivZeroGroupCut M.toBase ε) hD
   let hcomm : G.IsCommutative := RepresentsRelSubPic.relativeGroupLaw_isCommutative
     (P := algEquivZeroGroupCut M.toBase ε) hD
-  let E : FiniteEtale D.P ≌ FiniteEtale M.C :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤
-      (asIso aj.1).symm
-  have : (pullback aj.1).IsEquivalence := E.isEquivalence_functor
-  let e := (fundamentalGroupEquivOfPullbackEquivalence aj.1 xi).trans
-    (G.fundamentalGroupEquivFullTateAt hcomm (xi ≫ aj.1))
+  have : (pullback aj.val).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
+  let e := (fundamentalGroupEquivOfPullbackEquivalence aj.val xi).trans
+    (G.fundamentalGroupEquivFullTateAt hcomm (xi ≫ aj.val))
   exact ⟨⟨fun a b => e.injective
     ((e.map_mul a b).trans ((mul_comm (e a) (e b)).trans (e.map_mul b a).symm))⟩⟩
 
@@ -102,10 +103,9 @@ theorem isMulCommutative_fundamentalGroup_iff
       by_cases hr : Nat.card (M.openBoundaryPlaces U.ι) = 0
       · have hg : 2 ≤ genusFF K F := by omega
         have : IsIso U.ι := isIso_of_openBoundary_card_eq_zero M U.ι hr
-        let E : FiniteEtale M.C ≌ FiniteEtale U.toScheme :=
-          MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤
-            (asIso U.ι).symm
-        have : (pullback U.ι).IsEquivalence := E.isEquivalence_functor
+        have : (pullback U.ι).IsEquivalence := by
+          unfold AlgebraicGeometry.FiniteEtale.pullback
+          infer_instance
         let e := fundamentalGroupEquivOfPullbackEquivalence U.ι xi
         have hc : ∀ a b : π₁ᵉᵗ(xi ≫ U.ι), a * b = b * a := by
           intro a b
@@ -116,10 +116,8 @@ theorem isMulCommutative_fundamentalGroup_iff
           (isSlim_fundamentalGroup_proper_hyperbolic M hg (xi ≫ U.ι)) hc
         exact ⟨fun a b => e.injective (ht.elim (e a) (e b))⟩
       · have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-        have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-          (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
         have : IsNormalIntegral U.toScheme := IsNormalIntegral.of_stalks U.toScheme
-          (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk (U.ι ≫ M.toBase) x).2)
+          (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (U.ι ≫ M.toBase) x).2)
         let : Fintype (M.openBoundaryPlaces U.ι) := (M.openBoundaryPlaces_finite U.ι).fintype
         have hpos : 0 < Fintype.card (M.openBoundaryPlaces U.ι) := by
           rw [← Nat.card_eq_fintype_card]
@@ -143,19 +141,18 @@ theorem isMulCommutative_fundamentalGroup_iff
       · have htwo : Nat.card (M.openBoundaryPlaces U.ι) = 2 := by omega
         obtain ⟨x, y, hxy, hU⟩ := exists_complement_pair_of_boundary_card_two M U htwo
         obtain ⟨i⟩ := nonempty_laurent_iso_of_genus_zero_complement_pair M hg x y hxy U hU
-        let E : FiniteEtale (Spec (.of (LaurentPolynomial K))) ≌ FiniteEtale U.toScheme :=
-          MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ i.symm
-        have : (pullback i.hom).IsEquivalence := E.isEquivalence_functor
+        have : (pullback i.hom).IsEquivalence := by
+          unfold AlgebraicGeometry.FiniteEtale.pullback
+          infer_instance
         obtain ⟨_g, eT, _hgen, _he⟩ :=
           exists_fundamentalGroup_laurent_profiniteInteger_equiv (xi ≫ i.hom)
         let e := (fundamentalGroupEquivOfPullbackEquivalence i.hom xi).trans eT
         exact ⟨⟨fun a b => e.injective
           ((e.map_mul a b).trans ((mul_comm (e a) (e b)).trans (e.map_mul b a).symm))⟩⟩
     · have : IsIso U.ι := isIso_of_openBoundary_card_eq_zero M U.ι hr
-      let E : FiniteEtale M.C ≌ FiniteEtale U.toScheme :=
-        MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤
-          (asIso U.ι).symm
-      have : (pullback U.ι).IsEquivalence := E.isEquivalence_functor
+      have : (pullback U.ι).IsEquivalence := by
+        unfold AlgebraicGeometry.FiniteEtale.pullback
+        infer_instance
       let e := fundamentalGroupEquivOfPullbackEquivalence U.ι xi
       have : IsMulCommutative π₁ᵉᵗ(xi ≫ U.ι) :=
         isMulCommutative_fundamentalGroup_of_genus_one M hg (xi ≫ U.ι)

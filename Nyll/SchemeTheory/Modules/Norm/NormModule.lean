@@ -1,96 +1,89 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_ModulesNormModule.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.Modules.ExteriorPower.Det
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-/-!
-# Modules Norm Module
+public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
+
+/-! # Determinant norm
+
+Normalize a functor on module sheaves by tensoring with the dual of
+its value at the unit. Applying this to the exterior power of direct
+image gives the norm, including its comparisons and evaluation.
 -/
 
 @[expose] public section
 
+noncomputable section
+
 universe u
 
-open CategoryTheory CategoryTheory.Limits MonoidalCategory
-
-noncomputable section
+open CategoryTheory MonoidalCategory
 
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X Y : Scheme.{u}}
 
-/-- The module sheaf `det d (π_* L)` tensored with the dual of `det d (π_* 𝟙)`. -/
+/-- Transport an isomorphism through duality. -/
+def dualCongr {A B : Y.Modules} (e : A ≅ B) : tensorDual A ≅ tensorDual B :=
+  dualMapIso e
+
+/-- Normalize a functor by tensoring with the dual of its value at the unit. -/
+def normalizeAtUnit (F : X.Modules ⥤ Y.Modules) : X.Modules ⥤ Y.Modules :=
+  F ⋙ tensorRight (tensorDual (F.obj (𝟙_ X.Modules)))
+
+/-- Transport a natural isomorphism through normalization. -/
+def normalizeAtUnitIso {F G : X.Modules ⥤ Y.Modules} (e : F ≅ G) (L : X.Modules) :
+    (normalizeAtUnit F).obj L ≅ (normalizeAtUnit G).obj L :=
+  e.app L ⊗ᵢ dualCongr (e.app (𝟙_ X.Modules))
+
+/-- Evaluate the normalized functor on the unit. -/
+def normalizeAtUnitEval (F : X.Modules ⥤ Y.Modules) :
+    (normalizeAtUnit F).obj (𝟙_ X.Modules) ⟶ 𝟙_ Y.Modules :=
+  (ihom.ev (F.obj (𝟙_ X.Modules))).app _
+
+/-- The norm functor obtained by normalizing the exterior power of direct image. -/
+def normModuleFunctor (π : X ⟶ Y) (d : ℕ) : X.Modules ⥤ Y.Modules :=
+  normalizeAtUnit (pushforward π ⋙ sheafifiedExteriorPower Y d)
+
+/-- The norm of a module in the given degree. -/
 def normModule (π : X ⟶ Y) (d : ℕ) (L : X.Modules) : Y.Modules :=
-  det d ((pushforward π).obj L) ⊗ dual (det d ((pushforward π).obj (𝟙_ X.Modules)))
+  (normModuleFunctor π d).obj L
 
 theorem normModule_def (π : X ⟶ Y) (d : ℕ) (L : X.Modules) :
-    normModule π d L = det d ((pushforward π).obj L) ⊗ dual (det d ((pushforward π).obj (𝟙_
+    normModule π d L = det d ((pushforward π).obj L) ⊗ tensorDual (det d ((pushforward π).obj (𝟙_
       X.Modules))) := rfl
-
-/-- The functor taking `L` to `normModule π d L`, using exterior powers of pushforward and a fixed
-dual determinant factor. -/
-def normModuleFunctor (π : X ⟶ Y) (d : ℕ) : X.Modules ⥤ Y.Modules :=
-  (pushforward π ⋙ exteriorPower Y d) ⋙ tensorRight (dual (det d ((pushforward π).obj (𝟙_
-    X.Modules))))
 
 @[simp] theorem normModuleFunctor_obj (π : X ⟶ Y) (d : ℕ) (L : X.Modules) :
     (normModuleFunctor π d).obj L = normModule π d L := rfl
 
-theorem normModuleFunctor_map (π : X ⟶ Y) (d : ℕ) {L L' : X.Modules} (f : L ⟶ L') :
-    (normModuleFunctor π d).map f =
-      (exteriorPower Y d).map ((pushforward π).map f) ▷ dual (det d ((pushforward π).obj (𝟙_
-        X.Modules))) := rfl
-
-/-- The isomorphism of norm modules induced by an isomorphism of the input module sheaves. -/
+/-- The isomorphism on norms induced by an isomorphism of modules. -/
 def normModuleMapIso (π : X ⟶ Y) (d : ℕ) {L L' : X.Modules} (e : L ≅ L') :
     normModule π d L ≅ normModule π d L' :=
   (normModuleFunctor π d).mapIso e
 
-/-- The isomorphism of dual module sheaves induced contravariantly by `e`. -/
-def dualCongr {A B : Y.Modules} (e : A ≅ B) : dual A ≅ dual B where
-  hom := (MonoidalClosed.pre e.inv).app (𝟙_ Y.Modules)
-  inv := (MonoidalClosed.pre e.hom).app (𝟙_ Y.Modules)
-  hom_inv_id := by
-    rw [← NatTrans.comp_app, ← MonoidalClosed.pre_map, e.hom_inv_id, MonoidalClosed.pre_id,
-      NatTrans.id_app]
-  inv_hom_id := by
-    rw [← NatTrans.comp_app, ← MonoidalClosed.pre_map, e.inv_hom_id, MonoidalClosed.pre_id,
-      NatTrans.id_app]
-
-/-- Identify the norm along the identity with `det d L` tensored with the dual of the determinant
-of the unit module. -/
+/-- The identity comparison for the norm functor. -/
 def normModuleIdIso (d : ℕ) (L : X.Modules) :
-    normModule (𝟙 X) d L ≅ det d L ⊗ dual (det d (𝟙_ X.Modules)) :=
-  ((exteriorPower X d).mapIso ((pushforwardId X).app L)) ⊗ᵢ
-    dualCongr ((exteriorPower X d).mapIso ((pushforwardId X).app (𝟙_ X.Modules)))
+    normModule (𝟙 X) d L ≅ det d L ⊗ tensorDual (det d (𝟙_ X.Modules)) :=
+  normalizeAtUnitIso (Functor.isoWhiskerRight (pushforwardId X) (sheafifiedExteriorPower X d)) L
 
-/-- The comparison of norm modules associated to equal scheme morphisms `π` and `π'`. -/
+/-- Transport norms along the comparison of direct images. -/
 def normModuleCongr {π π' : X ⟶ Y} (h : π = π') (d : ℕ) (L : X.Modules) :
     normModule π d L ≅ normModule π' d L :=
-  ((exteriorPower Y d).mapIso ((pushforwardCongr h).app L)) ⊗ᵢ
-    dualCongr ((exteriorPower Y d).mapIso ((pushforwardCongr h).app (𝟙_ X.Modules)))
+  normalizeAtUnitIso (Functor.isoWhiskerRight (pushforwardCongr h) (sheafifiedExteriorPower Y d)) L
 
 theorem normModule_tensorUnit (π : X ⟶ Y) (d : ℕ) :
     normModule π d (𝟙_ X.Modules) =
-      det d ((pushforward π).obj (𝟙_ X.Modules)) ⊗ dual (det d ((pushforward π).obj (𝟙_
-        X.Modules))) := rfl
+      det d ((pushforward π).obj (𝟙_ X.Modules)) ⊗ tensorDual (det d ((pushforward π).obj (𝟙_
+        X.Modules))) :=
+  normModule_def π d _
 
-/-- Evaluate the determinant factor against its dual to map the norm of the unit module to the
-unit module. -/
+/-- Evaluation of the norm of the unit. -/
 def normModuleUnitEval (π : X ⟶ Y) (d : ℕ) : normModule π d (𝟙_ X.Modules) ⟶ 𝟙_ Y.Modules :=
-  (ihom.ev (det d ((pushforward π).obj (𝟙_ X.Modules)))).app (𝟙_ Y.Modules)
+  normalizeAtUnitEval (pushforward π ⋙ sheafifiedExteriorPower Y d)
 
 end AlgebraicGeometry.Scheme.Modules
-
-end

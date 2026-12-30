@@ -56,8 +56,8 @@ theorem genericTensorRestrictBaseMap_tmul (x : F) (y : L) :
     genericTensorRestrictBaseMap (K₀ := K₀) (K₁ := K₁)
         (x ⊗ₜ[K₀] y) =
       x ⊗ₜ[K₁] y := by
-  simp [genericTensorRestrictBaseMap,
-    Algebra.TensorProduct.lift_tmul]
+  change (x ⊗ₜ[K₁] (1 : L)) * ((1 : F) ⊗ₜ[K₁] y) = _
+  rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
 
 /-- The base-restriction tensor map is surjective. -/
 theorem genericTensorRestrictBaseMap_surjective :
@@ -96,7 +96,7 @@ theorem genericTensorRestrictBaseIdeal_isMaximal
     Ideal.Quotient.mk_surjective.comp
       (genericTensorRestrictBaseMap_surjective
         (K₀ := K₀) (K₁ := K₁) (F := F) (L := L))
-  exact RingHom.ker_isMaximal_of_surjective g hg
+  exact RingHom.ker_isMaximal_of_surjective g.toRingHom hg
 
 /-- Restricting the tensor base does not change the selected quotient-field
 component. -/
@@ -115,7 +115,7 @@ noncomputable def genericTensorRestrictBaseComponentAlgEquiv
     Ideal.Quotient.mk_surjective.comp
       (genericTensorRestrictBaseMap_surjective
         (K₀ := K₀) (K₁ := K₁) (F := F) (L := L))
-  exact Ideal.quotientKerAlgEquivOfSurjective hg
+  exact Ideal.quotientKerAlgEquivOfSurjective (f := g) hg
 
 end EtaleFundamentalGroups
 

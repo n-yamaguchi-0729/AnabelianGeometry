@@ -9,7 +9,7 @@ module
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.RelativeSectionCartierFibre
 public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomPullbackKerPowInvModuleIso
 public import Nyll.AlgebraicCurves.Models.Ramification.MarkedOpenBoundaryPlaces
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.RelativeMarkedFibreCurveModel
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
@@ -103,13 +103,8 @@ theorem relativeFibreOpen_complement_eq_markedPoints
       (show π (x i) ∈ Set.range (m i) from ⟨_, (hpi i).symm⟩)
       (show π (x i) ∈ Set.range (m k) from ⟨_, (hpi k).symm.trans hSame.symm⟩)
   · have hFib (i : I) : Set.range (p i) = π ⁻¹' Set.range (m i) := by
-      rw [← Scheme.Pullback.range_fst π (m i), ← (hp i).isoPullback_hom_fst]
-      apply Set.Subset.antisymm
-      · rintro z ⟨v, rfl⟩
-        exact ⟨(hp i).isoPullback.hom v, rfl⟩
-      · rintro z ⟨v, rfl⟩
-        obtain ⟨u, hu⟩ := (hp i).isoPullback.hom.homeomorph.surjective v
-        exact ⟨u, congrArg (pullback.fst π (m i)) hu⟩
+      simpa only [Set.preimage_univ, Set.image_univ] using
+        (Scheme.image_preimage_eq_of_isPullback (hp i).flip Set.univ)
     have hq : Set.range q = π ⁻¹' Set.range j :=
       relativeFibreOpen_range_of_projections f j s q h₁ h₂
     ext y

@@ -1,140 +1,41 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_LinearMap_exists_ker_linearEquiv_and_quotient_linearEquiv_of_surjective_of_forall_exact.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Nyll.SchemeTheory.HomologicalAlgebra.CochainModuleComparison
 
 /-!
-# Linear Map exists ker linear Equiv and quotient linear Equiv of surjective of forall exact
+# Kernel and quotient equivalences of cochain complexes
+
+The induced equivalences use the concrete cycles and boundaries of the corresponding
+quasi-isomorphism of module complexes.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Algebra.Proofs.ExactKernelAndQuotient
+open CategoryTheory
 
 universe u v
 
-namespace P2mAcyclicKer
-
-variable {R : Type u} [CommRing R] {C D : ℕ → Type v}
-  [∀ n, AddCommGroup (C n)] [∀ n, Module R (C n)] [∀ n, AddCommGroup (D n)] [∀ n, Module R (D n)]
-  (dC : ∀ n, C n →ₗ[R] C (n + 1)) (dD : ∀ n, D n →ₗ[R] D (n + 1)) (f : ∀ n, C n →ₗ[R] D n)
-  (hf : ∀ (n : ℕ) (x : C n), f (n + 1) (dC n x) = dD n (f n x))
-  (hdC : ∀ (n : ℕ) (x : C n), dC (n + 1) (dC n x) = 0)
-  (hsurj : ∀ n, Function.Surjective (f n))
-  (hex0 : ∀ x : C 0, f 0 x = 0 → dC 0 x = 0 → x = 0)
-  (hexS : ∀ (n : ℕ) (x : C (n + 1)), f (n + 1) x = 0 → dC (n + 1) x = 0 →
-    ∃ y : C n, f n y = 0 ∧ dC n y = x)
-
-include hf
-
-theorem map_mem_ker (n : ℕ) (x : C n) (hx : x ∈ LinearMap.ker (dC n)) : f n x ∈ LinearMap.ker (dD
-  n) := by
-  rw [LinearMap.mem_ker] at hx ⊢
-  cases n with
-  | zero => rw [← hf, hx, map_zero]
-  | succ n => rw [← hf, hx, map_zero]
-
-/-- The map on kernels induced by a morphism commuting with the differentials. -/
-def kerMap (n : ℕ) : LinearMap.ker (dC n) →ₗ[R] LinearMap.ker (dD n) :=
-  (f n).restrict fun x hx => map_mem_ker dC dD f hf n x hx
-
-theorem kerMap_apply (n : ℕ) (x : LinearMap.ker (dC n)) : (kerMap dC dD f hf n x : D n) = f n x :=
-  rfl
-
-include hex0 hdC hsurj hexS in
-theorem kerMap_zero_bijective : Function.Bijective (kerMap dC dD f hf 0) := by
-  constructor
-  · intro x y hxy
-    have h : f 0 (x - y : C 0) = 0 := by
-      have := congrArg (fun z : LinearMap.ker (dD 0) => (z : D 0)) hxy
-      simp only [kerMap_apply] at this
-      rw [map_sub, this, sub_self]
-    have hd : dC 0 (x - y : C 0) = 0 := by
-      rw [map_sub, (LinearMap.mem_ker.mp x.2), (LinearMap.mem_ker.mp y.2), sub_self]
-    have := hex0 _ h hd
-    exact Subtype.ext (sub_eq_zero.mp this)
-  · intro y
-    obtain ⟨x', hx'⟩ := hsurj 0 (y : D 0)
-    have h1 : f 1 (dC 0 x') = 0 := by rw [hf, hx', LinearMap.mem_ker.mp y.2]
-    obtain ⟨y1, hy1f, hy1d⟩ := hexS 0 (dC 0 x') h1 (hdC 0 x')
-    refine ⟨⟨x' - y1, ?_⟩, ?_⟩
-    · rw [LinearMap.mem_ker, map_sub, hy1d, sub_self]
-    · apply Subtype.ext
-      rw [kerMap_apply]
-      change f 0 (x' - y1) = (y : D 0)
-      rw [map_sub, hy1f, sub_zero, hx']
-
-/-- The image of a differential, viewed as a submodule of the following kernel. -/
-abbrev bd (d : ∀ n, C n →ₗ[R] C (n + 1)) (n : ℕ) : Submodule R (LinearMap.ker (d (n + 1))) :=
-  (LinearMap.range (d n)).comap (LinearMap.ker (d (n + 1))).subtype
-
-theorem bd_le_comap (n : ℕ) :
-    bd dC n ≤ (bd dD n).comap (kerMap dC dD f hf (n + 1)) := by
-  intro x hx
-  simp only [Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range, kerMap_apply] at hx ⊢
-  obtain ⟨w, hw⟩ := hx
-  exact ⟨f n w, by rw [← hf, hw]⟩
-
-/-- The induced map from cocycles modulo boundaries. -/
-def quotMap (n : ℕ) :
-    (LinearMap.ker (dC (n + 1)) ⧸ bd dC n) →ₗ[R] (LinearMap.ker (dD (n + 1)) ⧸ bd dD n) :=
-  Submodule.mapQ (bd dC n) (bd dD n) (kerMap dC dD f hf (n + 1)) (bd_le_comap dC dD f hf n)
-
-theorem quotMap_mk (n : ℕ) (x : LinearMap.ker (dC (n + 1))) :
-    quotMap dC dD f hf n (Submodule.Quotient.mk x) = Submodule.Quotient.mk (kerMap dC dD f hf (n +
-      1) x) :=
-  rfl
-
-include hdC hsurj hexS in
-theorem quotMap_bijective (n : ℕ) : Function.Bijective (quotMap dC dD f hf n) := by
-  constructor
-  · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-    intro q hq
-    induction q using Submodule.Quotient.induction_on with
-    | H x =>
-      rw [LinearMap.mem_ker, quotMap_mk, Submodule.Quotient.mk_eq_zero] at hq
-      simp only [Submodule.mem_comap, Submodule.coe_subtype,
-        LinearMap.mem_range, kerMap_apply] at hq
-      obtain ⟨z, hz⟩ := hq
-      obtain ⟨w, hw⟩ := hsurj n z
-      have hfx : f (n + 1) ((x : C (n + 1)) - dC n w) = 0 := by
-        rw [map_sub, hf, hw, hz, sub_self]
-      have hdx : dC (n + 1) ((x : C (n + 1)) - dC n w) = 0 := by
-        rw [map_sub, LinearMap.mem_ker.mp x.2, hdC, sub_zero]
-      obtain ⟨y, -, hy⟩ := hexS n _ hfx hdx
-      rw [Submodule.mem_bot, Submodule.Quotient.mk_eq_zero]
-      simp only [Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range]
-      exact ⟨y + w, by rw [map_add, hy, sub_add_cancel]⟩
-  · intro q
-    induction q using Submodule.Quotient.induction_on with
-    | H y =>
-      obtain ⟨x', hx'⟩ := hsurj (n + 1) (y : D (n + 1))
-      have h2 : f (n + 2) (dC (n + 1) x') = 0 := by rw [hf, hx', LinearMap.mem_ker.mp y.2]
-      obtain ⟨v, hvf, hvd⟩ := hexS (n + 1) (dC (n + 1) x') h2 (hdC (n + 1) x')
-      refine ⟨Submodule.Quotient.mk ⟨x' - v, ?_⟩, ?_⟩
-      · rw [LinearMap.mem_ker, map_sub, hvd, sub_self]
-      · rw [quotMap_mk]
-        congr 1
-        apply Subtype.ext
-        rw [kerMap_apply]
-        change f (n + 1) (x' - v) = (y : D (n + 1))
-        rw [map_sub, hvf, sub_zero, hx']
-
-include hdC hsurj hex0 hexS in
-theorem main :
+/-- Recover the linear equivalences from the elementwise quasi-isomorphism criterion. -/
+theorem LinearMap.exists_ker_linearEquiv_and_quotient_linearEquiv_of_elementwise_quasiIso
+    {R : Type u} [CommRing R] {C D : ℕ → Type v}
+    [∀ n, AddCommGroup (C n)] [∀ n, Module R (C n)] [∀ n, AddCommGroup (D n)] [∀ n, Module R (D n)]
+    (dC : ∀ n, C n →ₗ[R] C (n + 1)) (dD : ∀ n, D n →ₗ[R] D (n + 1)) (f : ∀ n, C n →ₗ[R] D n)
+    (hf : ∀ (n : ℕ) (x : C n), f (n + 1) (dC n x) = dD n (f n x))
+    (hdC : ∀ (n : ℕ) (x : C n), dC (n + 1) (dC n x) = 0)
+    (hdD : ∀ (n : ℕ) (x : D n), dD (n + 1) (dD n x) = 0)
+    (h0inj : ∀ x : C 0, dC 0 x = 0 → f 0 x = 0 → x = 0)
+    (h0surj : ∀ y : D 0, dD 0 y = 0 → ∃ x : C 0, dC 0 x = 0 ∧ f 0 x = y)
+    (hinj : ∀ (i : ℕ) (x : C (i + 1)), dC (i + 1) x = 0 →
+      f (i + 1) x ∈ LinearMap.range (dD i) → x ∈ LinearMap.range (dC i))
+    (hsurj : ∀ (i : ℕ) (y : D (i + 1)), dD (i + 1) y = 0 →
+      ∃ x : C (i + 1), dC (i + 1) x = 0 ∧ f (i + 1) x - y ∈ LinearMap.range (dD i)) :
     (∃ e : LinearMap.ker (dC 0) ≃ₗ[R] LinearMap.ker (dD 0), ∀ x : LinearMap.ker (dC 0), (e x : D
       0) = f 0 x) ∧
     ∀ n : ℕ, ∃ e : (LinearMap.ker (dC (n + 1)) ⧸
@@ -144,18 +45,33 @@ theorem main :
       ∀ (x : LinearMap.ker (dC (n + 1))) (y : LinearMap.ker (dD (n + 1))), (y : D (n + 1)) = f (n
         + 1) x →
         e (Submodule.Quotient.mk x) = Submodule.Quotient.mk y := by
-  refine ⟨⟨LinearEquiv.ofBijective _ (kerMap_zero_bijective dC dD f hf hdC hsurj hex0 hexS), fun x
-    => rfl⟩,
-    fun n => ⟨LinearEquiv.ofBijective _ (quotMap_bijective dC dD f hf hdC hsurj hexS n), fun x y
-      hxy => ?_⟩⟩
-  rw [LinearEquiv.ofBijective_apply, quotMap_mk]
-  congr 1
-  exact Subtype.ext hxy.symm
+  let K : CochainComplex (ModuleCat.{v} R) ℕ :=
+    CochainComplex.of (fun i ↦ ModuleCat.of R (C i)) (fun i ↦ ModuleCat.ofHom (dC i))
+      (fun i ↦ ModuleCat.hom_ext (LinearMap.ext (hdC i)))
+  let L : CochainComplex (ModuleCat.{v} R) ℕ :=
+    CochainComplex.of (fun i ↦ ModuleCat.of R (D i)) (fun i ↦ ModuleCat.ofHom (dD i))
+      (fun i ↦ ModuleCat.hom_ext (LinearMap.ext (hdD i)))
+  have hK (i : ℕ) : K.d i (i + 1) = ModuleCat.ofHom (dC i) :=
+    CochainComplex.of_d (fun n ↦ ModuleCat.of R (C n)) (fun n ↦ ModuleCat.ofHom (dC n)) i
+  have hL (i : ℕ) : L.d i (i + 1) = ModuleCat.ofHom (dD i) :=
+    CochainComplex.of_d (fun n ↦ ModuleCat.of R (D n)) (fun n ↦ ModuleCat.ofHom (dD n)) i
+  let φ : K ⟶ L := CochainComplex.ofHom (fun i ↦ ModuleCat.ofHom (f i)) (fun i ↦ by
+    rw [hK, hL]
+    exact ModuleCat.hom_ext (LinearMap.ext fun x ↦ hf i x))
+  have : QuasiIso φ := (CochainComplex.quasiIso_iff_elementwise φ).mpr (by
+    simpa only [hK, hL] using! And.intro h0inj (And.intro h0surj (And.intro hinj hsurj)))
+  obtain ⟨h₀, h⟩ := CochainComplex.exists_kernel_and_quotient_equiv_of_quasiIso φ
+  constructor
+  · erw [hK 0, hL 0] at h₀
+    exact h₀
+  · intro i
+    specialize h i
+    erw [hK, hK, hL, hL] at h
+    exact h
 
-end P2mAcyclicKer
-
-theorem
-  _root_.LinearMap.exists_ker_linearEquiv_and_quotient_linearEquiv_of_surjective_of_forall_exact
+/-- A degreewise surjection with exact kernel identifies cycles in degree zero and
+cycles modulo boundaries in positive degrees. -/
+theorem LinearMap.exists_ker_linearEquiv_and_quotient_linearEquiv_of_surjective_of_forall_exact
     {R : Type u} [CommRing R] {C D : ℕ → Type v}
     [∀ n, AddCommGroup (C n)] [∀ n, Module R (C n)] [∀ n, AddCommGroup (D n)] [∀ n, Module R (D n)]
     (dC : ∀ n, C n →ₗ[R] C (n + 1)) (dD : ∀ n, D n →ₗ[R] D (n + 1)) (f : ∀ n, C n →ₗ[R] D n)
@@ -173,7 +89,31 @@ theorem
         1))).subtype),
       ∀ (x : LinearMap.ker (dC (n + 1))) (y : LinearMap.ker (dD (n + 1))), (y : D (n + 1)) = f (n
         + 1) x →
-        e (Submodule.Quotient.mk x) = Submodule.Quotient.mk y :=
-  P2mAcyclicKer.main dC dD f hf hdC hsurj hex0 hexS
-end AlgebraicCurves.Foundations.Algebra.Proofs.ExactKernelAndQuotient
-end ProofImplementation
+        e (Submodule.Quotient.mk x) = Submodule.Quotient.mk y := by
+  -- Solve a single lifting problem for both cycles and boundaries.
+  have fill (i : ℕ) (b : D i) (z : C (i + 1)) (closed : dC (i + 1) z = 0)
+      (compatible : dD i b = f (i + 1) z) :
+      ∃ w, f i w = b ∧ dC i w = z := by
+    obtain ⟨u, rfl⟩ := hsurj i b
+    have kernel : f (i + 1) (z - dC i u) = 0 := by
+      rw [map_sub, hf, compatible, sub_self]
+    have cycle : dC (i + 1) (z - dC i u) = 0 := by
+      rw [map_sub, closed, hdC, sub_zero]
+    obtain ⟨v, hv, dv⟩ := hexS i _ kernel cycle
+    exact ⟨v + u, by rw [map_add, hv, zero_add], by rw [map_add, dv, sub_add_cancel]⟩
+  have lift (i : ℕ) (b : D i) (closed : dD i b = 0) :
+      ∃ w, dC i w = 0 ∧ f i w = b := by
+    obtain ⟨w, hw, dw⟩ := fill i b 0 (map_zero _) (closed.trans (map_zero _).symm)
+    exact ⟨w, dw, hw⟩
+  refine LinearMap.exists_ker_linearEquiv_and_quotient_linearEquiv_of_elementwise_quasiIso
+    dC dD f hf hdC ?_ (fun x dx fx => hex0 x fx dx) (lift 0) ?_ ?_
+  · intro i y
+    obtain ⟨x, rfl⟩ := hsurj i y
+    exact (congrArg (dD (i + 1)) (hf i x).symm).trans
+      ((hf (i + 1) (dC i x)).symm.trans ((congrArg (f (i + 2)) (hdC i x)).trans (map_zero _)))
+  · rintro i z dz ⟨b, hb⟩
+    obtain ⟨w, _, dw⟩ := fill i b z dz hb
+    exact ⟨w, dw⟩
+  · intro i b closed
+    obtain ⟨w, dw, rfl⟩ := lift (i + 1) b closed
+    exact ⟨w, dw, 0, (map_zero _).trans (sub_self _).symm⟩

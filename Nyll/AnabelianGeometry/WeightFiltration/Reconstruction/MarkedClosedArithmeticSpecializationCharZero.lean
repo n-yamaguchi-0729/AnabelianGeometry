@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,8 +64,8 @@ theorem nonempty_closedMixedFibreArithmeticLift_of_bijective_markedClosedFibre
     let closedComparison := ContinuousMulEquiv.ofBijectiveCompactToT2
       closedMap.toMonoidHom closedMap.continuous hClosed
     let relativeLift := (MixedAbelianProSigma.map sigma q).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom closedComparison.symm)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+      (ContinuousMonoidHom.ofClass closedComparison.symm)
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     let sp := relativeLift.comp (MixedAbelianProSigma.map sigma α)
     let dη := FullOuterEquiv.schemeIsoGroupEquiv x x Fη (pullbackFiberIso Fη.hom x ≪≫ tη)

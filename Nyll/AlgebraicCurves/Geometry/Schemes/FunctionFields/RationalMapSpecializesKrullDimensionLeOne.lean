@@ -1,194 +1,107 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_RationalMap_exists_specializes_ringKrullDim_le_one_of_not_mem_domain.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
-public import Mathlib.RingTheory.Ideal.Height
+public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Affine.UniqueExtensionToAffine
 
-/-!
-# Scheme Rational Map exists specializes ring Krull Dim le one of not mem domain
+/-! # The codimension-one boundary of an affine-valued rational map
+
+On a Noetherian open there are only finitely many generic points of the
+complement. Discard the closures of those of codimension at most one.
+The remaining boundary is removable by Hartogs extension.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_RationalMap_exists_specializes_ringKrullDim_le_one_of_not_mem_domain
+open CategoryTheory TopologicalSpace Topology
 
 universe u
-
-open CategoryTheory AlgebraicGeometry Topology
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Topology
-
-namespace FltWs29
-namespace C4
-
-theorem ringKrullDim_stalk_eq_height {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) (a : U) :
-    ringKrullDim (X.presheaf.stalk (a : X)) = (hU.primeIdealOf a).asIdeal.height := by
-  have := hU.isLocalization_stalk a
-  exact IsLocalization.AtPrime.ringKrullDim_eq_height (hU.primeIdealOf a).asIdeal (X.presheaf.stalk
-    (a : X))
-
-theorem ringKrullDim_stalk_le_of_specializes {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
-    (a b : U) (h : (a : X) ⤳ (b : X)) :
-    ringKrullDim (X.presheaf.stalk (a : X)) ≤ ringKrullDim (X.presheaf.stalk (b : X)) := by
-  rw [ringKrullDim_stalk_eq_height hU a, ringKrullDim_stalk_eq_height hU b]
-  have hab : hU.primeIdealOf a ≤ hU.primeIdealOf b := by
-    rw [PrimeSpectrum.le_iff_specializes]
-    exact (Topology.IsInducing.subtypeVal.specializes_iff.mp h).map hU.isoSpec.hom.continuous
-  exact_mod_cast Ideal.height_mono ((PrimeSpectrum.asIdeal_le_asIdeal _ _).mpr hab)
-
-theorem ringKrullDim_stalk_opens {X : Scheme.{u}} (U : X.Opens) (y : U) :
-    ringKrullDim ((U : Scheme.{u}).presheaf.stalk y) = ringKrullDim (X.presheaf.stalk (y : X)) :=
-  ringKrullDim_eq_of_ringEquiv (U.stalkIso y).commRingCatIsoToRingEquiv
-
-theorem main
-    {X Y : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
-    (hX : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x)) [IsAffine Y]
-    (u : X ⤏ Y) (x : X) (hx : x ∉ u.domain) :
-    ∃ z : X, z ∉ u.domain ∧ z ⤳ x ∧ ringKrullDim (X.presheaf.stalk z) ≤ 1 := by
-  classical
-  obtain ⟨U, hU, hxU, -⟩ := (TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens)
-    (show x ∈ (⊤ : X.Opens) from trivial)
-  have hU' : IsAffineOpen U := hU
-  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU'⟩
-  set E' : Set (PrimeSpectrum Γ(X, U)) := ⇑hU'.fromSpec ⁻¹' ((u.domain : Set X)ᶜ) with hE'
-  have hE'cl : IsClosed E' := (u.domain.isOpen.isClosed_compl).preimage hU'.fromSpec.continuous
-  set I : Ideal Γ(X, U) := PrimeSpectrum.vanishingIdeal E' with hIdef
-  have hE'eq : PrimeSpectrum.zeroLocus (I : Set Γ(X, U)) = E' := by
-    rw [hIdef, PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure, hE'cl.closure_eq]
-  have memE' : ∀ w : PrimeSpectrum Γ(X, U), w ∈ E' ↔ I ≤ w.asIdeal := fun w => by
-    rw [← hE'eq, PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
-  set p : PrimeSpectrum Γ(X, U) := hU'.primeIdealOf ⟨x, hxU⟩ with hpdef
-  have hfp : hU'.fromSpec p = x := hU'.fromSpec_primeIdealOf ⟨x, hxU⟩
-  have hpE' : p ∈ E' := by
-    change hU'.fromSpec p ∈ (u.domain : Set X)ᶜ
-    rw [hfp]; exact hx
-  obtain ⟨q, hqmin, hqp⟩ := Ideal.exists_minimalPrimes_le ((memE' p).mp hpE')
-  have hqprime : q.IsPrime := hqmin.1.1
-  have hIq : I ≤ q := hqmin.1.2
-  set qpt : PrimeSpectrum Γ(X, U) := ⟨q, hqprime⟩ with hqpt
-  have hzE' : qpt ∈ E' := (memE' qpt).mpr hIq
-  have hz_dom : hU'.fromSpec qpt ∉ u.domain := hzE'
-  have hzx : hU'.fromSpec qpt ⤳ x := by
-    have h1 : qpt ⤳ p := (PrimeSpectrum.le_iff_specializes qpt p).mp hqp
-    have h2 := h1.map hU'.fromSpec.continuous
-    rwa [hfp] at h2
-  have hfU : ∀ w : PrimeSpectrum Γ(X, U), hU'.fromSpec w ∈ U := fun w => by
-    have : hU'.fromSpec w ∈ Set.range ⇑hU'.fromSpec := ⟨w, rfl⟩
-    rwa [hU'.range_fromSpec] at this
-  refine ⟨hU'.fromSpec qpt, hz_dom, hzx, ?_⟩
-  by_contra hdim
-  set S : Set (Ideal Γ(X, U)) := I.minimalPrimes \ {q} with hS
-  have hSfin : S.Finite := (Ideal.finite_minimalPrimes_of_isNoetherianRing Γ(X, U) I).subset
-    Set.sdiff_subset
-  set C : Set (PrimeSpectrum Γ(X, U)) := ⋃ q' ∈ S, PrimeSpectrum.zeroLocus (q' : Set Γ(X, U)) with
-    hCdef
-  have hC : IsClosed C := hSfin.isClosed_biUnion fun q' _ => PrimeSpectrum.isClosed_zeroLocus _
-  set N' : (Spec Γ(X, U)).Opens := ⟨Cᶜ, hC.isOpen_compl⟩ with hN'
-  have hqN' : qpt ∈ N' := by
-    change qpt ∉ C
-    intro hmem
-    obtain ⟨q', hq'S, hq'⟩ := Set.mem_iUnion₂.mp hmem
-    have hle : q' ≤ q := SetLike.coe_subset_coe.mp ((PrimeSpectrum.mem_zeroLocus _ _).mp hq')
-    have : q' = q := le_antisymm hle (hqmin.2 ⟨hq'S.1.1.1, hq'S.1.1.2⟩ hle)
-    exact hq'S.2 this
-  have key : ∀ w ∈ N', w ∈ E' → q ≤ w.asIdeal := by
-    intro w hwN hwE
-    have : w.asIdeal.IsPrime := w.isPrime
-    obtain ⟨q'', hq''min, hq''w⟩ := Ideal.exists_minimalPrimes_le ((memE' w).mp hwE)
-    by_cases h : q'' = q
-    · exact h ▸ hq''w
-    · exact absurd (Set.mem_iUnion₂.mpr ⟨q'', ⟨hq''min, h⟩, (PrimeSpectrum.mem_zeroLocus _ _).mpr
-        hq''w⟩) hwN
-  set N : X.Opens := hU'.fromSpec ''ᵁ N' with hNdef
-  have hzN : hU'.fromSpec qpt ∈ N := ⟨qpt, hqN', rfl⟩
-  have hNdim : ∀ w : X, w ∈ N → w ∉ u.domain → ¬ ringKrullDim (X.presheaf.stalk w) ≤ 1 := by
-    rintro _ ⟨w', hw'N, rfl⟩ hw_dom hle
-    have hqw : q ≤ w'.asIdeal := key w' hw'N hw_dom
-    have hsp : hU'.fromSpec qpt ⤳ hU'.fromSpec w' :=
-      ((PrimeSpectrum.le_iff_specializes qpt w').mp hqw).map hU'.fromSpec.continuous
-    exact hdim ((ringKrullDim_stalk_le_of_specializes hU' ⟨_, hfU qpt⟩ ⟨_, hfU w'⟩ hsp).trans hle)
-  have hT : ∀ y : (N : Scheme.{u}), IsDomain ((N : Scheme.{u}).presheaf.stalk y) ∧
-      IsIntegrallyClosed ((N : Scheme.{u}).presheaf.stalk y) := fun y => by
-    have := hX y.1
-    exact ⟨(N.stalkIso y).commRingCatIsoToRingEquiv.toMulEquiv.isDomain,
-      IsIntegrallyClosed.of_equiv (N.stalkIso y).commRingCatIsoToRingEquiv.symm⟩
-  set V : (N : Scheme.{u}).Opens := N.ι ⁻¹ᵁ u.domain with hVdef
-  have hV : ∀ y : (N : Scheme.{u}), ringKrullDim ((N : Scheme.{u}).presheaf.stalk y) ≤ 1 → y ∈ V :=
-    by
-    intro y hy
-    by_contra hyV
-    exact hNdim y.1 y.2 hyV ((ringKrullDim_stalk_opens N y).ge.trans hy)
-  have hrange : Set.range ⇑(V.ι ≫ N.ι) ⊆ Set.range ⇑u.domain.ι := by
-    rintro _ ⟨t, rfl⟩
-    rw [Scheme.Opens.range_ι]
-    exact t.2
-  set ι' := IsOpenImmersion.lift u.domain.ι (V.ι ≫ N.ι) hrange with hι'def
-  have hι' : ι' ≫ u.domain.ι = V.ι ≫ N.ι := IsOpenImmersion.lift_fac _ _ _
-  obtain ⟨φ, hφ, -⟩ :=
-    AlgebraicGeometry.existsUnique_extension_to_affine_of_isIntegrallyClosed_stalk
-    hT V hV (ι' ≫ u.toPartialMap.hom)
-  have hNdense : Dense (N : Set X) := N.isOpen.dense ⟨_, hzN⟩
-  set g : X.PartialMap Y := ⟨N, hNdense, φ⟩ with hgdef
-  have hequiv : g.equiv u.toPartialMap := by
-    have hWdense : Dense ((N ⊓ u.domain : X.Opens) : Set X) :=
-      hNdense.inter_of_isOpen_left u.dense_domain N.isOpen
-    refine ⟨N ⊓ u.domain, hWdense, inf_le_left, inf_le_right, ?_⟩
-    change X.homOfLE (inf_le_left : N ⊓ u.domain ≤ N) ≫ φ =
-      X.homOfLE (inf_le_right : N ⊓ u.domain ≤ u.domain) ≫ u.toPartialMap.hom
-    have hrangeW : Set.range ⇑(X.homOfLE (inf_le_left : N ⊓ u.domain ≤ N)) ⊆ Set.range ⇑V.ι := by
-      rintro _ ⟨t, rfl⟩
-      rw [Scheme.Opens.range_ι]
-      change (X.homOfLE _ ≫ N.ι) t ∈ u.domain
-      rw [Scheme.homOfLE_ι]
-      exact t.2.2
-    set l := IsOpenImmersion.lift V.ι (X.homOfLE (inf_le_left : N ⊓ u.domain ≤ N)) hrangeW with
-      hldef
-    have hl : l ≫ V.ι = X.homOfLE _ := IsOpenImmersion.lift_fac _ _ _
-    change X.homOfLE _ ≫ φ = X.homOfLE _ ≫ u.toPartialMap.hom
-    erw [← hl, Category.assoc, hφ, ← Category.assoc]
-    congr 1
-    erw [← cancel_mono u.domain.ι, Category.assoc, hι', ← Category.assoc, hl, Scheme.homOfLE_ι]
-    exact (X.homOfLE_ι _).symm
-  have hgu : g.toRationalMap = u := by
-    rw [Scheme.PartialMap.toRationalMap_eq_iff.mpr hequiv,
-      Scheme.RationalMap.toRationalMap_toPartialMap]
-  have hzdom : hU'.fromSpec qpt ∈ g.toRationalMap.domain := g.le_domain_toRationalMap hzN
-  rw [hgu] at hzdom
-  exact hz_dom hzdom
-
-end FltWs29.C4
-
-end Scheme_RationalMap_exists_specializes_ringKrullDim_le_one_of_not_mem_domain
-end AlgebraicCurves.Geometry.Schemes.Proofs
 
 namespace AlgebraicGeometry.Scheme.RationalMap
 
-universe u
+variable {X Y : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] [IsAffine Y]
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Topology
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs in
-open Scheme_RationalMap_exists_specializes_ringKrullDim_le_one_of_not_mem_domain in
+private theorem remove_boundary
+    (hX : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x))
+    (u : X ⤏ Y) (N : X.Opens) (hne : (N : Set X).Nonempty)
+    (small : ∀ y ∈ N, ringKrullDim (X.presheaf.stalk y) ≤ 1 → y ∈ u.domain) :
+    N ≤ u.domain := by
+  let V := N.ι ⁻¹ᵁ u.domain
+  let j := N.ι ∣_ u.domain
+  have normal (y : N.toScheme) : IsDomain (N.toScheme.presheaf.stalk y) ∧
+      IsIntegrallyClosed (N.toScheme.presheaf.stalk y) := by
+    have := hX y.val
+    let e := (N.stalkIso y).commRingCatIsoToRingEquiv
+    exact ⟨e.toMulEquiv.isDomain, IsIntegrallyClosed.of_equiv e.symm⟩
+  have covers (y : N.toScheme) (hy : ringKrullDim (N.toScheme.presheaf.stalk y) ≤ 1) : y ∈ V := by
+    rw [ringKrullDim_eq_of_ringEquiv (N.stalkIso y).commRingCatIsoToRingEquiv] at hy
+    exact small y.val y.property hy
+  obtain ⟨g, hg, _⟩ := existsUnique_extension_to_affine_of_isIntegrallyClosed_stalk
+    normal V covers (j ≫ u.toPartialMap.hom)
+  have dense := N.isOpen.dense hne
+  let a : X.PartialMap Y := ⟨N, dense, g⟩
+  have agreement : a.equiv u.toPartialMap := by
+    refine ⟨N ⊓ u.domain, dense.inter_of_isOpen_left u.dense_domain N.isOpen,
+      inf_le_left, inf_le_right, ?_⟩
+    let l := X.homOfLE (inf_le_left : N ⊓ u.domain ≤ N)
+    let r := X.homOfLE (inf_le_right : N ⊓ u.domain ≤ u.domain)
+    have sq := isPullback_morphismRestrict N.ι u.domain
+    have comm : r ≫ u.domain.ι = l ≫ N.ι :=
+      (X.homOfLE_ι _).trans (X.homOfLE_ι _).symm
+    let i := sq.lift r l comm
+    have left : i ≫ V.ι = l := sq.lift_snd _ _ _
+    have right : i ≫ j = r := sq.lift_fst _ _ _
+    change l ≫ g = r ≫ u.toPartialMap.hom
+    erw [← left, Category.assoc, hg, ← Category.assoc, right]
+  have eq := (PartialMap.toRationalMap_eq_iff.mpr agreement).trans u.toRationalMap_toPartialMap
+  rw [← eq]
+  exact a.le_domain_toRationalMap
+
 theorem exists_specializes_ringKrullDim_le_one_of_not_mem_domain
-    {X Y : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
-    (hX : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x)) [IsAffine Y]
+    (hX : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x))
     (u : X ⤏ Y) (x : X) (hx : x ∉ u.domain) :
-    ∃ z : X, z ∉ u.domain ∧ z ⤳ x ∧ ringKrullDim (X.presheaf.stalk z) ≤ 1 :=
-  FltWs29.C4.main hX u x hx
+    ∃ z : X, z ∉ u.domain ∧ z ⤳ x ∧ ringKrullDim (X.presheaf.stalk z) ≤ 1 := by
+  obtain ⟨U, hU, hxU, _⟩ := exists_isAffineOpen_mem_and_subset (X := X) (x := x) (U := ⊤) trivial
+  have : IsAffine U := hU
+  have : IsNoetherian U.toScheme := {}
+  let F : Set U.toScheme := (U.ι ⁻¹' (u.domain : Set X))ᶜ
+  have closed : IsClosed F := (u.domain.isOpen.preimage U.ι.continuous).isClosed_compl
+  have : QuasiSober F := closed.isClosedEmbedding_subtypeVal.quasiSober
+  let p : F → X := fun y => U.ι y.val
+  have cont : Continuous p := U.ι.continuous.comp continuous_subtypeVal
+  let G := {z ∈ genericPoints F | ringKrullDim (X.presheaf.stalk (p z)) ≤ 1}
+  have gen : (genericPoints F).Finite :=
+    genericPoints.finite NoetherianSpace.finite_irreducibleComponents
+  have finite : G.Finite := gen.subset (fun _ h => h.1)
+  let B := ⋃ z ∈ G, closure ({p z} : Set X)
+  have hc : IsClosed B := finite.isClosed_biUnion (fun _ _ => isClosed_closure)
+  let N : X.Opens := U ⊓ ⟨Bᶜ, hc.isOpen_compl⟩
+  suffices x ∈ B by
+    obtain ⟨z, hz, hzx⟩ := Set.mem_iUnion₂.mp this
+    exact ⟨p z, z.property, specializes_iff_mem_closure.mpr hzx, hz.2⟩
+  by_contra missed
+  have mem : x ∈ N := ⟨hxU, missed⟩
+  refine hx (remove_boundary hX u N ⟨x, mem⟩ ?_ mem)
+  intro y hy dim
+  by_contra outside
+  let v : F := ⟨⟨y, hy.1⟩, outside⟩
+  let C : irreducibleComponents F :=
+    ⟨irreducibleComponent v, irreducibleComponent_mem_irreducibleComponents v⟩
+  let η := genericPoints.ofComponent C
+  have specF : η.val ⤳ v :=
+    (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
+  have spec : p η.val ⤳ y := specF.map cont
+  have low : ringKrullDim (X.presheaf.stalk (p η.val)) ≤ ringKrullDim (X.presheaf.stalk y) := by
+    rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight]
+    exact WithBot.coe_le_coe.mpr (Order.coheight_anti (show y ≤ p η.val from spec))
+  exact hy.2 (Set.mem_iUnion₂.mpr ⟨η.val, ⟨η.property, low.trans dim⟩,
+    specializes_iff_mem_closure.mp spec⟩)
+
 end AlgebraicGeometry.Scheme.RationalMap
-end ProofImplementation

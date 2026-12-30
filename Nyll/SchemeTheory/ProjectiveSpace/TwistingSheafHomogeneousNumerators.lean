@@ -29,6 +29,8 @@ specified lower bound. The construction retains each numerator and the
 exact equation in the native structure-sheaf sections.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section

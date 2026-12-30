@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchange
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Mathlib.Algebra.CharP.Reduced
@@ -42,18 +44,7 @@ theorem finrank_adicCompletion_le
     [Algebra k K] [Algebra k L] [Algebra K L] [IsScalarTower k K L]
     [FiniteDimensional K L] (w : Place k L) :
     Module.finrank (w.restrict K).adicCompletion w.adicCompletion ≤ Module.finrank K L := by
-  let hRankOne : (Valued.v : Valuation (w.restrict K).adicCompletion ℤᵐ⁰).RankOne :=
-    Place.kw_ffgc_rankOne_adicCompletion (w.restrict K)
-  let hNormed : NontriviallyNormedField (w.restrict K).adicCompletion :=
-    Valued.toNontriviallyNormedField (w.restrict K).adicCompletion ℤᵐ⁰
-  let b := Module.finBasis K L
-  have hsurj : Function.Surjective (Place.kw_ffgc_completionLinearCombination K w b) := by
-    rw [← Set.range_eq_univ, ← LinearMap.coe_range,
-      ← (LinearMap.range
-        (Place.kw_ffgc_completionLinearCombination K w b)).isClosed_of_finiteDimensional.closure_eq]
-    exact (Place.denseRange_completionLinearCombination K w b).closure_range
-  have h := LinearMap.finrank_le_finrank_of_surjective hsurj
-  simpa only [Module.finrank_fin_fun] using h
+  exact Place.finrank_completion_le K w
 
 private theorem finrank_adicCompletion_eq_prime_of_root
     {k K L : Type*} [Field k] [Finite k] [Field K] [Field L]
@@ -175,7 +166,7 @@ private theorem finrank_adicCompletion_eq_of_isPurelyInseparable_step
   have hfiniteLower : FiniteDimensional ((w.restrict M).restrict K).adicCompletion
       (w.restrict M).adicCompletion := inferInstance
   have hw : (w.restrict M).restrict K = w.restrict K :=
-    restrict_restrict (F := K) (E := M) w
+    AlgebraicCurve.Place.restrict_restrict_eq_restrict (F := K) (E := M) w
   let aVM : Algebra (w.restrict K).adicCompletion (w.restrict M).adicCompletion :=
     (AlgebraicCurve.Place.completionMapOver (w.restrict K) (w.restrict M) hw).toAlgebra
   have hVM : FiniteDimensional (w.restrict K).adicCompletion

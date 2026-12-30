@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
 
-The imported Riemann–Roch and principal-divisor results retain the Anthropic FLT notices in
-their source files. This file's simultaneous evaluation proof replaces the symmetric-product
-argument in Akio Tamagawa, The Grothendieck conjecture for affine curves (1997), Claim 4.14.
+/-
+The simultaneous evaluation proof replaces the symmetric-product argument in Akio Tamagawa,
+The Grothendieck conjecture for affine curves (1997), Claim 4.14.
 -/
 
 module
@@ -18,7 +19,7 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.EllAddEqOrd
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.SectionBounds
 public import Nyll.AlgebraicCurves.Divisors.Principal.PrincipalHom
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardDegree
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.Tactic.Abel
 public import Mathlib.Algebra.BigOperators.Fin
@@ -86,7 +87,7 @@ theorem exists_effective_representative_of_ell_pos (A : Divisor K F) (hA : 0 < e
   · rw [Finsupp.le_def]
     intro P
     have hb := (mem_lSpace_iff_ord.mp hfA).resolve_left hf0 P
-    rw [Finsupp.zero_apply, Finsupp.add_apply, hΔ P]
+    rw [zero_apply, add_apply, hΔ P]
     omega
   · rw [map_add, hdeg, add_zero]
   · refine ⟨f, hf0, fun P => ?_⟩
@@ -104,14 +105,14 @@ theorem effective_representative_unique {A E E' : Divisor K F}
     refine Or.inr (fun P => ?_)
     have hb := hE P
     have heq := hf P
-    simp only [Finsupp.zero_apply, Finsupp.sub_apply] at hb heq
+    simp only [zero_apply, sub_apply] at hb heq
     omega
   have hf'A : f' ∈ LSpace A := by
     apply mem_lSpace_iff_ord.mpr
     refine Or.inr (fun P => ?_)
     have hb := hE' P
     have heq := hf' P
-    simp only [Finsupp.zero_apply, Finsupp.sub_apply] at hb heq
+    simp only [zero_apply, sub_apply] at hb heq
     omega
   let u : LSpace A := ⟨f, hfA⟩
   let u' : LSpace A := ⟨f', hf'A⟩
@@ -130,7 +131,7 @@ theorem effective_representative_unique {A E E' : Divisor K F}
   have heq' := hf' P
   have hord : P.ord f' = P.ord f := by
     rw [← hcval, P.ord_mul hcF hf0, P.ord_algebraMap, zero_add]
-  simp only [Finsupp.sub_apply] at heq heq'
+  simp only [sub_apply] at heq heq'
   omega
 
 /-- Vanishing after removal of a point forces every effective representative to avoid it. -/
@@ -149,7 +150,7 @@ theorem effective_representative_avoids_of_ell_sub_eq_zero
     refine Or.inr (fun Q => ?_)
     have hQ := hE Q
     have horder := hf Q
-    simp only [Finsupp.zero_apply, Finsupp.sub_apply] at hQ horder ⊢
+    simp only [zero_apply, sub_apply] at hQ horder ⊢
     rcases eq_or_ne Q P with rfl | hQP
     · rw [Finsupp.single_eq_same]
       omega
@@ -179,7 +180,7 @@ theorem exists_simultaneous_degree_genus_divisor
         ∀ P ∈ B, ell (A - C i - Finsupp.single P 1) = 0 := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
-  let E : ι × B → Divisor K F := fun j => W + C j.1 + Finsupp.single j.2.1 1
+  let E : ι × B → Divisor K F := fun j => W + C j.1 + Finsupp.single j.2.val 1
   have hE : ∀ j, ell (E j) ≤ g := by
     intro j
     apply le_of_eq
@@ -198,9 +199,9 @@ theorem exists_simultaneous_degree_genus_divisor
     rw [Finsupp.le_def]
     intro Q
     rcases eq_or_ne Q P with rfl | hQP
-    · simp only [Finsupp.zero_apply, Finsupp.single_eq_same]
+    · simp only [zero_apply, Finsupp.single_eq_same]
       exact zero_le_one
-    · simp only [Finsupp.zero_apply, Finsupp.single_eq_of_ne hQP]
+    · simp only [zero_apply, Finsupp.single_eq_of_ne hQP]
       exact le_rfl
   have hAdeg : Divisor.degree A = g := by
     change Divisor.degree (∑ P ∈ T, Finsupp.single P 1) = _
@@ -223,7 +224,7 @@ theorem exists_simultaneous_degree_genus_divisor
     by_contra hPT
     have hz : A P = 0 := by
       change (∑ Q ∈ T, Finsupp.single Q 1) P = 0
-      rw [Finsupp.finsetSum_apply]
+      rw [sum_apply]
       apply Finset.sum_eq_zero
       intro Q hQT
       exact Finsupp.single_eq_of_ne (fun hPQ => hPT (hPQ.symm ▸ hQT))
@@ -302,7 +303,7 @@ private theorem divOf_prod {ι : Type*} (s : Finset ι) (f : ι → F)
       intro _
       simp only [Finset.prod_empty, Finset.sum_empty]
       ext P
-      rw [Divisor.divOf_apply one_ne_zero, P.ord_one, Finsupp.zero_apply]
+      rw [Divisor.divOf_apply one_ne_zero, P.ord_one, zero_apply]
   | @insert i s his ih =>
       intro hf
       rw [Finset.prod_insert his, Finset.sum_insert his,
@@ -334,7 +335,7 @@ theorem exists_constant_mul_of_divOf_eq (hC : ConstantsAreBase K F)
     refine Or.inr (fun P => ?_)
     have hord := congrArg (fun D : Divisor K F => D P) heq
     rw [Divisor.divOf_apply hf, Divisor.divOf_apply hh] at hord
-    rw [Finsupp.zero_apply, neg_zero, P.ord_mul hf (inv_ne_zero hh), P.ord_inv, hord]
+    rw [zero_apply, neg_zero, P.ord_mul hf (inv_ne_zero hh), P.ord_inv, hord]
     omega
   rw [hC] at hmem
   obtain ⟨c, hc⟩ := hmem
@@ -404,7 +405,7 @@ theorem exists_minimal_factors_of_divisor_cycle
       · rw [Finsupp.single_eq_same]
         exact zero_le_one
       · rw [Finsupp.single_eq_of_ne hRP]
-    simp only [Finsupp.zero_apply, Finsupp.sub_apply, Finsupp.add_apply] at heq hnext ⊢
+    simp only [zero_apply, sub_apply, add_apply] at heq hnext ⊢
     omega
   refine ⟨ha0 i, hamem, ?_, ?_⟩
   · by_cases hconst : a i ∈ Set.range (algebraMap K F)
@@ -418,20 +419,20 @@ theorem exists_minimal_factors_of_divisor_cycle
         simpa only [hPQ, sub_self, zero_add] using ha i R
       have hself : (D i.castSucc - D i.castSucc).IsPrincipal := by
         rw [sub_self]
-        exact ⟨1, one_ne_zero, fun R => by rw [Finsupp.zero_apply, R.ord_one]⟩
+        exact ⟨1, one_ne_zero, fun R => by rw [zero_apply, R.ord_one]⟩
       have hDD := effective_representative_unique (hD i.castSucc).2.2
         (hD i.castSucc).1 (hD i.succ).1 hself hprincipal
       have hmemzero : a i ∈ LSpace (0 : Divisor K F) := by
         apply mem_lSpace_iff_ord.mpr
         refine Or.inr (fun R => ?_)
         have heq := ha i R
-        rw [hPQ, sub_self, zero_add, hDD, sub_self, Finsupp.zero_apply] at heq
-        rw [Finsupp.zero_apply, neg_zero, ← heq]
+        rw [hPQ, sub_self, zero_add, hDD, sub_self, zero_apply] at heq
+        rw [zero_apply, neg_zero, ← heq]
       rw [hC] at hmemzero
       exact hconst hmemzero
   · intro R hRB
     have heq := ha i R
-    simp only [Finsupp.sub_apply, Finsupp.add_apply] at heq
+    simp only [sub_apply, add_apply] at heq
     rw [havoid i.succ R hRB, havoid i.castSucc R hRB, add_zero, sub_zero] at heq
     exact heq.symm
 

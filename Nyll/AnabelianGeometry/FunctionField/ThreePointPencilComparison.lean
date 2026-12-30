@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Nyll.AlgebraicCurves.Places.Evaluation.RationalPlaceValues
 public import Mathlib.Algebra.GroupWithZero.Equiv
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -58,7 +58,7 @@ theorem exists_constant_image_of_preserves_ord
     refine Or.inr ?_
     intro Q
     obtain ⟨P, rfl⟩ := f.surjective Q
-    rw [hord, Place.ord_algebraMap, Finsupp.zero_apply, neg_zero]
+    rw [hord, Place.ord_algebraMap, zero_apply, neg_zero]
   rw [hC₂] at hmem
   exact hmem
 

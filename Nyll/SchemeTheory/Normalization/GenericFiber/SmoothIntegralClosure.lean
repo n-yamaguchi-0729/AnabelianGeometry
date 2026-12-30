@@ -40,14 +40,14 @@ private theorem tensorProduct_integralClosure_eq_tmul_one
     ∃ s : S, z = s ⊗ₜ[R] (1 : integralClosure R K) := by
   refine TensorProduct.inductionOn z ?_ ?_
   · intro s x
-    obtain ⟨r, hr⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral x.2
+    obtain ⟨r, hr⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral x.property
     have hx : x = algebraMap R (integralClosure R K) r := by
       apply Subtype.ext
       exact hr.symm
     refine ⟨r • s, ?_⟩
     rw [hx]
     rw [show algebraMap R (integralClosure R K) r =
-      r • (1 : integralClosure R K) by simp [Algebra.smul_def]]
+      r • (1 : integralClosure R K) by simp only [Algebra.smul_def, mul_one]]
     exact TensorProduct.tmul_smul
       (R := R) (R' := R) (M := S) (N := integralClosure R K)
       r s (1 : integralClosure R K)

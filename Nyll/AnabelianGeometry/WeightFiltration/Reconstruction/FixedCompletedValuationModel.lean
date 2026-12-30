@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FinitePlaceCompleteValuationModel
 public import Nyll.ValuedFieldTheory.Valuation.Completion.FixedCompletedDVRResidueAction
 public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianCompatibleClosureActions
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # The fixed completed valuation model for decomposition-group actions -/
 
@@ -169,8 +170,10 @@ theorem exists_fixed_completedValuationRingComparison
             r.trans (ResidueField.mapEquiv Dσ) = (ResidueField.mapEquiv t).trans r ∧
             τ.toRingHom.comp (algebraMap B E) = (algebraMap B E).comp ρ.toRingHom ∧
             σ.val.toRingHom.comp (algebraMap B K) = (algebraMap B K).comp ρ.toRingHom := by
-  let : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-  let : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  let : HenselianLocalRing V :=
+    (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) K).toHenselianLocalRing
+  let : IsAlgClosed (ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) K
   let h := algebraMap A V
   let δ := (residue V).comp h
   let : IsLocalHom δ := RingHom.isLocalHom_comp _ _

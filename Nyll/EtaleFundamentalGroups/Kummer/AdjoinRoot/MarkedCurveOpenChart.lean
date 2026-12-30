@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,7 @@ private theorem exists_standardSmooth_affineOpen_section
     rw [IsAffineOpen.range_fromSpec]
     rintro _ ⟨z, rfl⟩
     exact (IsLocalRing.specializes_closedPoint z).mem_open
-      (V.2.preimage ε.continuous) hx
+      (V.is_open'.preimage ε.continuous) hx
   let u := IsOpenImmersion.lift v ε hrange
   let σ := Spec.preimage u
   have hσ : Spec.map σ ≫ v = ε := by
@@ -136,7 +136,7 @@ theorem exists_etale_affineOpen_section_coordinate_inside
   have hrange : Set.range ε ⊆ Set.range W.ι := by
     rw [Scheme.Opens.range_ι]
     rintro _ ⟨z, rfl⟩
-    exact (IsLocalRing.specializes_closedPoint z).mem_open (W.2.preimage ε.continuous) hW
+    exact (IsLocalRing.specializes_closedPoint z).mem_open (W.is_open'.preimage ε.continuous) hW
   let ε' := IsOpenImmersion.lift W.ι ε hrange
   have hε' : ε' ≫ W.ι ≫ f = 𝟙 _ := by
     rw [← Category.assoc, IsOpenImmersion.lift_fac, hε]

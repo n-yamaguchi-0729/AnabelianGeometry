@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothBaseChange
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedHeightOne
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.SelectedDivisor.ConditionalRootCover
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.ConditionalRootCover.Core
@@ -99,8 +100,10 @@ theorem exists_iteratedRadicalSingleRootAlgEquiv
         iteratedRadicalAllOneAlgEquiv
           (Fin.init n) (Fin.init a) (fun l ↦ Fin.elim0 l)
       have hfg : f.map ePrefix.toRingHom = g := by
-        ext m
-        simp [f, g, ePrefix]
+        dsimp only [f, g]
+        rw [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
+        exact congrArg (fun z : R => (X : R[X]) ^ n (Fin.last 0) - C z)
+          (ePrefix.commutes (a (Fin.last 0)))
       let e : AdjoinRoot f ≃ₐ[R] AdjoinRoot g :=
         AdjoinRoot.mapAlgEquiv ePrefix f g (Associated.of_eq hfg)
       simp only [iteratedRadicalRoot_last]
@@ -126,8 +129,10 @@ theorem exists_iteratedRadicalSingleRootAlgEquiv
         let g : R[X] :=
           X ^ n (Fin.last (s + 1)) - C (a (Fin.last (s + 1)))
         have hfg : f.map ePrefix.toRingHom = g := by
-          ext m
-          simp [f, g, ePrefix]
+          dsimp only [f, g]
+          rw [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
+          exact congrArg (fun z : R => (X : R[X]) ^ n (Fin.last (s + 1)) - C z)
+            (ePrefix.commutes (a (Fin.last (s + 1))))
         let e : AdjoinRoot f ≃ₐ[R] AdjoinRoot g :=
           AdjoinRoot.mapAlgEquiv ePrefix f g (Associated.of_eq hfg)
         simp only [iteratedRadicalRoot_last]
@@ -169,137 +174,6 @@ theorem iteratedRadicalSingleRootAlgEquiv_apply_root
   Classical.choose_spec
     (exists_iteratedRadicalSingleRootAlgEquiv n a k hother)
 
-/-- The two possible orders of adjoining two roots give equivalent algebras, preserving both
-roots. -/
-theorem exists_twoRootSwapAlgEquiv
-    {R : Type u} [CommRing R] (m n : ℕ) (x y : R) :
-    let px : R[X] := X ^ m - C x
-    let py : R[X] := X ^ n - C y
-    let Xroot := AdjoinRoot px
-    let Yroot := AdjoinRoot py
-    let fy : Xroot[X] := X ^ n - C (algebraMap R Xroot y)
-    let gx : Yroot[X] := X ^ m - C (algebraMap R Yroot x)
-    ∃ e : AdjoinRoot fy ≃ₐ[R] AdjoinRoot gx,
-      e (algebraMap Xroot (AdjoinRoot fy) (AdjoinRoot.root px)) =
-          AdjoinRoot.root gx ∧
-        e (AdjoinRoot.root fy) =
-          algebraMap Yroot (AdjoinRoot gx) (AdjoinRoot.root py) := by
-  dsimp only
-  let px : R[X] := X ^ m - C x
-  let py : R[X] := X ^ n - C y
-  let Xroot := AdjoinRoot px
-  let Yroot := AdjoinRoot py
-  let fy : Xroot[X] := X ^ n - C (algebraMap R Xroot y)
-  let gx : Yroot[X] := X ^ m - C (algebraMap R Yroot x)
-  let Dxy := AdjoinRoot fy
-  let Dyx := AdjoinRoot gx
-  have hxRoot : px.eval₂ (Algebra.ofId R Dyx) (AdjoinRoot.root gx) = 0 := by
-    dsimp only [px]
-    rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C]
-    rw [adjoinRoot_root_pow]
-    change algebraMap Yroot Dyx (algebraMap R Yroot x) -
-      algebraMap R Dyx x = 0
-    rw [← IsScalarTower.algebraMap_apply R Yroot Dyx x]
-    exact sub_self _
-  let mapX : Xroot →ₐ[R] Dyx :=
-    AdjoinRoot.liftAlgHom px (Algebra.ofId R Dyx)
-      (AdjoinRoot.root gx) hxRoot
-  have hyRoot : fy.eval₂ mapX
-      (algebraMap Yroot Dyx (AdjoinRoot.root py)) = 0 := by
-    dsimp only [fy]
-    rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C]
-    change (algebraMap Yroot Dyx (AdjoinRoot.root py)) ^ n -
-      mapX (algebraMap R Xroot y) = 0
-    rw [mapX.commutes]
-    rw [← map_pow, adjoinRoot_root_pow]
-    change algebraMap Yroot Dyx (algebraMap R Yroot y) -
-      algebraMap R Dyx y = 0
-    rw [← IsScalarTower.algebraMap_apply R Yroot Dyx y]
-    exact sub_self _
-  let forward : Dxy →ₐ[R] Dyx :=
-    AdjoinRoot.liftAlgHom fy mapX
-      (algebraMap Yroot Dyx (AdjoinRoot.root py)) hyRoot
-  have hyRoot' : py.eval₂ (Algebra.ofId R Dxy) (AdjoinRoot.root fy) = 0 := by
-    dsimp only [py]
-    rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C]
-    rw [adjoinRoot_root_pow]
-    change algebraMap Xroot Dxy (algebraMap R Xroot y) -
-      algebraMap R Dxy y = 0
-    rw [← IsScalarTower.algebraMap_apply R Xroot Dxy y]
-    exact sub_self _
-  let mapY : Yroot →ₐ[R] Dxy :=
-    AdjoinRoot.liftAlgHom py (Algebra.ofId R Dxy)
-      (AdjoinRoot.root fy) hyRoot'
-  have hxRoot' : gx.eval₂ mapY
-      (algebraMap Xroot Dxy (AdjoinRoot.root px)) = 0 := by
-    dsimp only [gx]
-    rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C]
-    change (algebraMap Xroot Dxy (AdjoinRoot.root px)) ^ m -
-      mapY (algebraMap R Yroot x) = 0
-    rw [mapY.commutes]
-    rw [← map_pow, adjoinRoot_root_pow]
-    change algebraMap Xroot Dxy (algebraMap R Xroot x) -
-      algebraMap R Dxy x = 0
-    rw [← IsScalarTower.algebraMap_apply R Xroot Dxy x]
-    exact sub_self _
-  let backward : Dyx →ₐ[R] Dxy :=
-    AdjoinRoot.liftAlgHom gx mapY
-      (algebraMap Xroot Dxy (AdjoinRoot.root px)) hxRoot'
-  have hmapXRoot : mapX (AdjoinRoot.root px) = AdjoinRoot.root gx := by
-    exact AdjoinRoot.liftAlgHom_root px (Algebra.ofId R Dyx)
-      (AdjoinRoot.root gx) hxRoot
-  have hmapYRoot : mapY (AdjoinRoot.root py) = AdjoinRoot.root fy := by
-    exact AdjoinRoot.liftAlgHom_root py (Algebra.ofId R Dxy)
-      (AdjoinRoot.root fy) hyRoot'
-  have hforwardOf (z : Xroot) :
-      forward (algebraMap Xroot Dxy z) = mapX z := by
-    change forward (AdjoinRoot.of fy z) = mapX z
-    exact AdjoinRoot.liftAlgHom_of fy mapX
-      (algebraMap Yroot Dyx (AdjoinRoot.root py)) hyRoot z
-  have hforwardRoot : forward (AdjoinRoot.root fy) =
-      algebraMap Yroot Dyx (AdjoinRoot.root py) := by
-    exact AdjoinRoot.liftAlgHom_root fy mapX
-      (algebraMap Yroot Dyx (AdjoinRoot.root py)) hyRoot
-  have hbackwardOf (z : Yroot) :
-      backward (algebraMap Yroot Dyx z) = mapY z := by
-    change backward (AdjoinRoot.of gx z) = mapY z
-    exact AdjoinRoot.liftAlgHom_of gx mapY
-      (algebraMap Xroot Dxy (AdjoinRoot.root px)) hxRoot' z
-  have hbackwardRoot : backward (AdjoinRoot.root gx) =
-      algebraMap Xroot Dxy (AdjoinRoot.root px) := by
-    exact AdjoinRoot.liftAlgHom_root gx mapY
-      (algebraMap Xroot Dxy (AdjoinRoot.root px)) hxRoot'
-  let e : Dxy ≃ₐ[R] Dyx :=
-    AlgEquiv.ofAlgHom forward backward
-      (by
-        apply AdjoinRoot.algHom_ext'
-        · apply AdjoinRoot.algHom_ext
-          change forward
-              (backward (algebraMap Yroot Dyx (AdjoinRoot.root py))) =
-            algebraMap Yroot Dyx (AdjoinRoot.root py)
-          rw [hbackwardOf, hmapYRoot, hforwardRoot]
-        · change forward (backward (AdjoinRoot.root gx)) =
-            AdjoinRoot.root gx
-          rw [hbackwardRoot, hforwardOf, hmapXRoot])
-      (by
-        apply AdjoinRoot.algHom_ext'
-        · apply AdjoinRoot.algHom_ext
-          change backward
-              (forward (algebraMap Xroot Dxy (AdjoinRoot.root px))) =
-            algebraMap Xroot Dxy (AdjoinRoot.root px)
-          rw [hforwardOf, hmapXRoot, hbackwardRoot]
-        · change backward (forward (AdjoinRoot.root fy)) =
-            AdjoinRoot.root fy
-          rw [hforwardRoot, hbackwardOf, hmapYRoot])
-  refine ⟨e, ?_, ?_⟩
-  · change forward
-        (algebraMap Xroot Dxy (AdjoinRoot.root px)) =
-      AdjoinRoot.root gx
-    rw [hforwardOf, hmapXRoot]
-  · change forward (AdjoinRoot.root fy) =
-      algebraMap Yroot Dyx (AdjoinRoot.root py)
-    exact hforwardRoot
-
 /-- Two independent Kummer root adjunctions commute.  The equivalence is
 oriented so that the first root in the source becomes the last root in the
 target. -/
@@ -311,8 +185,12 @@ def twoRootSwapAlgEquiv
     let Yroot := AdjoinRoot py
     let fy : Xroot[X] := X ^ n - C (algebraMap R Xroot y)
     let gx : Yroot[X] := X ^ m - C (algebraMap R Yroot x)
-    AdjoinRoot fy ≃ₐ[R] AdjoinRoot gx :=
-  Classical.choose (exists_twoRootSwapAlgEquiv m n x y)
+    AdjoinRoot fy ≃ₐ[R] AdjoinRoot gx := by
+  intro px py Xroot Yroot fy gx
+  let e₁ := rootBaseChangeAlgEquiv R Xroot n y
+  let e₂ := rootBaseChangeAlgEquiv R Yroot m x
+  exact ((e₁.restrictScalars R).symm.trans
+    (Algebra.TensorProduct.comm R Xroot Yroot)).trans (e₂.restrictScalars R)
 
 /-- Under the swap equivalence, the first root becomes the final adjoined
 root. -/
@@ -328,8 +206,15 @@ theorem twoRootSwapAlgEquiv_algebraMap_root
     twoRootSwapAlgEquiv m n x y
         (algebraMap Xroot (AdjoinRoot fy) (AdjoinRoot.root px)) =
       AdjoinRoot.root gx := by
-  exact (Classical.choose_spec
-    (exists_twoRootSwapAlgEquiv m n x y)).1
+  intro px py Xroot Yroot fy gx
+  let e₁ := rootBaseChangeAlgEquiv R Xroot n y
+  let e₂ := rootBaseChangeAlgEquiv R Yroot m x
+  change e₂ (Algebra.TensorProduct.comm R Xroot Yroot
+    (e₁.symm (algebraMap Xroot (AdjoinRoot fy) (AdjoinRoot.root px)))) = _
+  rw [e₁.symm.commutes]
+  change e₂ (Algebra.TensorProduct.comm R Xroot Yroot (AdjoinRoot.root px ⊗ₜ[R] 1)) = _
+  rw [Algebra.TensorProduct.comm_tmul]
+  exact rootBaseChangeRootAlgebra_root R Yroot m x
 
 /-- Under the swap equivalence, the second root becomes the root already in
 the new coefficient algebra. -/
@@ -344,8 +229,14 @@ theorem twoRootSwapAlgEquiv_root
     let gx : Yroot[X] := X ^ m - C (algebraMap R Yroot x)
     twoRootSwapAlgEquiv m n x y (AdjoinRoot.root fy) =
       algebraMap Yroot (AdjoinRoot gx) (AdjoinRoot.root py) := by
-  exact (Classical.choose_spec
-    (exists_twoRootSwapAlgEquiv m n x y)).2
+  intro px py Xroot Yroot fy gx
+  let e₁ := rootBaseChangeAlgEquiv R Xroot n y
+  let e₂ := rootBaseChangeAlgEquiv R Yroot m x
+  change e₂ (Algebra.TensorProduct.comm R Xroot Yroot (e₁.symm (AdjoinRoot.root fy))) = _
+  have h : e₁ (1 ⊗ₜ[R] AdjoinRoot.root py) = AdjoinRoot.root fy :=
+    rootBaseChangeRootAlgebra_root R Xroot n y
+  rw [← h, AlgEquiv.symm_apply_apply, Algebra.TensorProduct.comm_tmul]
+  exact e₂.commutes (AdjoinRoot.root py)
 
 /-- Once an actual non-selected branch through a height-two point is fixed,
 every other conditional radical stage has exponent one.  This supplies the
@@ -360,14 +251,14 @@ theorem heightTwoConditionalOtherExponent_eq_one_of_ne_actual
     (htiP : t i ∈ P)
     (e : Fin d → ℕ) (σ : Equiv.Perm (Fin d))
     (k : Fin d)
-    (hkActive : (i.succAbove (σ k)).1 < r)
+    (hkActive : (i.succAbove (σ k)).val < r)
     (htkP : t (i.succAbove (σ k)) ∈ P) :
     ∀ l, l ≠ k →
       heightTwoConditionalOtherExponent t i r P e σ l = 1 := by
   classical
   intro l hl
   change
-    (if (i.succAbove (σ l)).1 < r ∧
+    (if (i.succAbove (σ l)).val < r ∧
         t (i.succAbove (σ l)) ∈ P then e (σ l) else 1) = 1
   rw [ite_eq_right]
   intro hlActual
@@ -432,10 +323,10 @@ theorem exists_fullRootCoverActualRootLastAlgEquiv
       eFull (algebraMap B (AdjoinRoot F) z) =
         algebraMap Xroot (AdjoinRoot F') (eB z) := by
     change eFull (AdjoinRoot.of F z) = AdjoinRoot.of F' (eB z)
-    simp [eFull]
+    simp only [AdjoinRoot.coe_mapAlgEquiv, AdjoinRoot.map_of, RingHom.coe_coe, eFull]
   have heFullRoot : eFull (AdjoinRoot.root F) =
       AdjoinRoot.root F' := by
-    simp [eFull]
+    simp only [AdjoinRoot.coe_mapAlgEquiv, AdjoinRoot.map_root, eFull]
   refine ⟨eFull.trans eSwap, ?_, ?_⟩
   · change eSwap
         (eFull (algebraMap B (AdjoinRoot F)

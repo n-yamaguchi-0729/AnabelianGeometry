@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,6 +27,8 @@ give a global isomorphism.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (overSmallEtaleEquivalence)
 
 noncomputable section
 
@@ -76,7 +78,7 @@ def etaleRestrictionHomToSlice (U : X.Etale)
     (f : (etaleRestriction U.hom A).obj F ⟶
       (etaleRestriction U.hom A).obj G) :
     (presheafHom F.obj G.obj).obj (op U) := by
-  let E := etaleSliceEquiv U
+  let E := overSmallEtaleEquivalence U
   let P : (Over U)ᵒᵖ ⥤ A := (Over.forget U).op ⋙ F.obj
   let Q : (Over U)ᵒᵖ ⥤ A := (Over.forget U).op ⋙ G.obj
   exact Functor.whiskerRight (NatTrans.op E.unitIso.inv) P ≫
@@ -88,23 +90,12 @@ morphism. The equivalence is used before any section calculation. -/
 theorem etaleRestrictionHomToSlice_whisker (U : X.Etale)
     (f : (etaleRestriction U.hom A).obj F ⟶
       (etaleRestriction U.hom A).obj G) :
-    Functor.whiskerLeft (etaleSliceEquiv U).inverse.op
+    Functor.whiskerLeft (overSmallEtaleEquivalence U).inverse.op
       (etaleRestrictionHomToSlice U f) = f.hom := by
-  let E := etaleSliceEquiv U
+  let E := overSmallEtaleEquivalence U
   let P : (Over U)ᵒᵖ ⥤ A := (Over.forget U).op ⋙ F.obj
   let Q : (Over U)ᵒᵖ ⥤ A := (Over.forget U).op ⋙ G.obj
   exact inverseWhisker_unitConjugate E P Q f.hom
-
-/-- The slice component is the original restriction component transported
-by the actual identity-on-source isomorphism in the slice equivalence. -/
-theorem etaleRestrictionHomToSlice_app (U : X.Etale)
-    (f : (etaleRestriction U.hom A).obj F ⟶
-      (etaleRestriction U.hom A).obj G) (T : Over U) :
-    (etaleRestrictionHomToSlice U f).app (op T) =
-      F.obj.map ((etaleSliceEquiv U).unitIso.app T).inv.left.op ≫
-        f.hom.app (op ((etaleSliceEquiv U).functor.obj T)) ≫
-          G.obj.map ((etaleSliceEquiv U).unitIso.app T).hom.left.op := by
-  rfl
 
 /-- The passage to the slice does not identify distinct local morphisms. -/
 theorem etaleRestrictionHomToSlice_injective (U : X.Etale) :
@@ -112,7 +103,7 @@ theorem etaleRestrictionHomToSlice_injective (U : X.Etale) :
   intro f g h
   apply (sheafToPresheaf U.left.smallEtaleTopology A).map_injective
   have hw := congrArg
-    (Functor.whiskerLeft (etaleSliceEquiv U).inverse.op) h
+    (Functor.whiskerLeft (overSmallEtaleEquivalence U).inverse.op) h
   exact (etaleRestrictionHomToSlice_whisker U f).symm.trans
     (hw.trans (etaleRestrictionHomToSlice_whisker U g))
 
@@ -123,7 +114,7 @@ theorem etaleRestrictionHomToSlice_map (U : X.Etale) (f : F ⟶ G) :
       Functor.whiskerLeft (Over.forget U).op f.hom := by
   let W : ((Over U)ᵒᵖ ⥤ A) ⥤ (U.left.Etale)ᵒᵖ ⥤ A :=
     (Functor.whiskeringLeft (U.left.Etale)ᵒᵖ (Over U)ᵒᵖ A).obj
-      (etaleSliceEquiv U).inverse.op
+      (overSmallEtaleEquivalence U).inverse.op
   apply W.map_injective
   exact etaleRestrictionHomToSlice_whisker U
     ((etaleRestriction U.hom A).map f)
@@ -136,9 +127,9 @@ theorem etaleRestrictionHomToSlice_isIso (U : X.Etale)
     IsIso (etaleRestrictionHomToSlice U f) := by
   let W : ((Over U)ᵒᵖ ⥤ A) ⥤ (U.left.Etale)ᵒᵖ ⥤ A :=
     (Functor.whiskeringLeft (U.left.Etale)ᵒᵖ (Over U)ᵒᵖ A).obj
-      (etaleSliceEquiv U).inverse.op
+      (overSmallEtaleEquivalence U).inverse.op
   have hw : IsIso (W.map (etaleRestrictionHomToSlice U f)) := by
-    change IsIso (Functor.whiskerLeft (etaleSliceEquiv U).inverse.op
+    change IsIso (Functor.whiskerLeft (overSmallEtaleEquivalence U).inverse.op
       (etaleRestrictionHomToSlice U f))
     rw [etaleRestrictionHomToSlice_whisker]
     change IsIso ((sheafToPresheaf U.left.smallEtaleTopology A).map f)
@@ -195,7 +186,7 @@ theorem etaleGlueHom_slice (i : ι) :
         etaleRestrictionHomToSlice (U i) (f i) := by
   let s := hf.section_ hU (G.property.hom F.obj)
   have hs := congrArg
-    (fun t : (presheafHom F.obj G.obj).sections => t.1 (op (U i)))
+    (fun t : (presheafHom F.obj G.obj).sections => t.val (op (U i)))
     ((presheafHomSectionsEquiv F.obj G.obj).symm_apply_apply s)
   exact hs.trans (hf.section_apply hU (G.property.hom F.obj) i)
 
@@ -206,28 +197,6 @@ theorem etaleGlueHom_restrict (i : ι) :
   apply etaleRestrictionHomToSlice_injective (U i)
   rw [etaleRestrictionHomToSlice_map]
   exact etaleGlueHom_slice U hU f hf i
-
-/-- A global morphism with these actual restrictions is the glued
-morphism. -/
-theorem etaleGlueHom_unique (g : F ⟶ G)
-    (hg : ∀ i, (etaleRestriction (U i).hom A).map g = f i) :
-    g = etaleGlueHom U hU f hf := by
-  apply (sheafToPresheaf X.smallEtaleTopology A).map_injective
-  apply (presheafHomSectionsEquiv F.obj G.obj).symm.injective
-  apply hU.sections_ext ⟨presheafHom F.obj G.obj, G.property.hom F.obj⟩
-  intro i
-  change Functor.whiskerLeft (Over.forget (U i)).op g.hom =
-    Functor.whiskerLeft (Over.forget (U i)).op
-      (etaleGlueHom U hU f hf).hom
-  have hmap : Functor.whiskerLeft (Over.forget (U i)).op g.hom =
-      etaleRestrictionHomToSlice (U i)
-        ((etaleRestriction (U i).hom A).map g) :=
-    (etaleRestrictionHomToSlice_map (U i) g).symm
-  have hlocal : etaleRestrictionHomToSlice (U i)
-      ((etaleRestriction (U i).hom A).map g) =
-        etaleRestrictionHomToSlice (U i) (f i) :=
-    congrArg (etaleRestrictionHomToSlice (F := F) (G := G) (U i)) (hg i)
-  exact hmap.trans (hlocal.trans (etaleGlueHom_slice U hU f hf i).symm)
 
 end Gluing
 

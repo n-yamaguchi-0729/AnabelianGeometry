@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,7 +40,7 @@ theorem exists_henselianOriginalMarkedOpenMixedSpecialization
     (sigma : Set ℕ) (hr : r = 0 ∨ r ∉ sigma) :
     let A := v.valuationSubring
     let k := ResidueField A
-    letI : Algebra A K := ((algebraMap F K).comp A.subtype).toAlgebra
+    let : Algebra A K := ((algebraMap F K).comp A.subtype).toAlgebra
     let f := I.supportComplement.ι ≫ c
     let η := Spec.algebraMap A K
     let s := Spec.map (CommRingCat.ofHom (residue A))
@@ -61,8 +61,7 @@ theorem exists_henselianOriginalMarkedOpenMixedSpecialization
         (sp : MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma →ₜ*
           MixedAbelianProSigma.Quotient (G := π₁ᵗ(d, j, y)) sigma),
         Function.Surjective sp ∧ FiniteSpecializationFactorCriterion sp := by
-  intro A k f η s X cₛ iₛ
-  let : Algebra A K := ((algebraMap F K).comp A.subtype).toAlgebra
+  intro A k algAK f η s X cₛ iₛ
   let : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
   let : IsGalois F K := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
   obtain ⟨E, hE, FC, i, hi, b, _, hb, _, hκ, hSepκ, L, hL, hEL, hCl, g, _, hg, _, _⟩ :=

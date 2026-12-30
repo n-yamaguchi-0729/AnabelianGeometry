@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,12 +50,14 @@ theorem exists_numberFieldAffineIso_with_given_fullOuterClass
     let b := Spec.algebraMap k K
     let Xbar := (pullback b f : Scheme)
     let Ybar := (pullback b g : Scheme)
-    let _ : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
-    let _ : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
+    let hIntXbar : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
+    let hIntYbar : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
     let M := tameGenericMarking k K f
     let N := tameGenericMarking k K g
     let Ω := SeparableClosure (U : Scheme).functionField
     let Λ := SeparableClosure (V : Scheme).functionField
+    let _ : IrreducibleSpace Xbar := @irreducibleSpace_of_isIntegral Xbar hIntXbar
+    let _ : IrreducibleSpace Ybar := @irreducibleSpace_of_isIntegral Ybar hIntYbar
     let _ : Algebra Xbar.functionField Ω := M.fieldAlgebra
     let _ : Algebra Ybar.functionField Λ := N.fieldAlgebra
     let x := Xbar.genericExtensionMorphism Ω
@@ -66,12 +68,12 @@ theorem exists_numberFieldAffineIso_with_given_fullOuterClass
     let q := arithmeticFundamentalGroupHom k K g y₀
     let _ : GeometricallyIntegral g := GeometricallyIntegral.comp_of_isOpenImmersion V.ι d
     let _ : GeometricallyConnected g := GeometricallyIrreducible.geometricallyConnected g
-    (0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ)) →
     ∀ Ψ : OuterEquiv p.toMonoidHom q.toMonoidHom,
     ∃ (I : (U : Scheme) ≅ V) (hI : I.hom ≫ g = f),
       geometricOuterOfSchemeIso k f g x₀ y₀ I hI = Ψ := by
-  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ algX algY x y x₀ y₀ p q
+  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ hIrrX hIrrY algX algY x y x₀ y₀ p q
     hGeom gConnected hHyper Ψ
   induction Ψ using Quotient.inductionOn with
   | h F =>
@@ -83,7 +85,7 @@ theorem exists_numberFieldAffineIso_with_given_fullOuterClass
     have hPrime : ∃ ℓ ∈ sigma, ℓ.Prime := ⟨2, Set.mem_univ 2, Nat.prime_two⟩
     let e := F.threeStep p q
     have hAb := geometricAbelianActionOfThreeStepOuter_mk_of_geometricSquare k K f g x y sigma e
-      (ContinuousMonoidHom.toContinuousMonoidHom ΦG) (fun z => by
+      (ContinuousMonoidHom.ofClass ΦG) (fun z => by
         change arithmeticThreeStepCongr p q Φ hΦ
             (arithmeticThreeStepMk p.ker (fundamentalGroupHom (pullback.snd b f) x z)) =
           arithmeticThreeStepMk q.ker (fundamentalGroupHom (pullback.snd b g) y (ΦG z))
@@ -96,7 +98,7 @@ theorem exists_numberFieldAffineIso_with_given_fullOuterClass
       k (inferInstance : Field.FG k) f g M N I hI
     have hIbar : Ibar.hom ≫ pullback.fst b g = pullback.fst b f :=
       coefficientBaseChangeSchemeIso_fst b f g I hI
-    let A := ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr ΦG)
+    let A := ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr ΦG)
     have hIAb : geometricAbelianMap x y Ibar.hom t = A := by
       refine (geometricAbelianMap_eq_at_paths x y Ibar.hom t s).trans (DFunLike.ext _ _ ?_)
       intro z
@@ -137,11 +139,8 @@ theorem exists_numberFieldAffineIso_with_given_fullOuterClass
       _ = qQ (jY (ζ * ΦG a * ζ⁻¹)) := hζ a
       _ = qQ ((eY ζ : π₁ᵉᵗ(y₀)) * F.val v * (eY ζ : π₁ᵉᵗ(y₀))⁻¹) := by
         have hs : jY (ΦG a) = Φ (jX a) := hΦG a
-        have hprod : jY (ζ * ΦG a * ζ⁻¹) = jY ζ * Φ v.val * (jY ζ)⁻¹ :=
-          (map_mul jY _ _).trans (congrArg₂ (· * ·)
-            ((map_mul jY _ _).trans (congrArg (jY ζ * ·) (hs.trans (congrArg Φ ha))))
-            (map_inv jY ζ))
-        exact congrArg qQ hprod
+        change qQ _ = qQ (jY ζ * Φ v.val * (jY ζ)⁻¹)
+        rw [map_mul jY, map_mul jY, map_inv jY, hs, ha]
 
 section AffineEtaleIsom
 
@@ -162,15 +161,16 @@ noncomputable abbrev affineEtaleGenericProjection
   let K := AlgebraicClosure k
   let b := Spec.algebraMap k K
   let X := (pullback b f : Scheme)
-  let _ : IsIntegral X := originalGeometricOpen_isIntegral k K c U.ι
+  let hIntX : IsIntegral X := originalGeometricOpen_isIntegral k K c U.ι
   let Ω := SeparableClosure (U : Scheme).functionField
+  let _ : IrreducibleSpace X := @irreducibleSpace_of_isIntegral X hIntX
   let _ : Algebra X.functionField Ω := (tameGenericMarking k K f).fieldAlgebra
   let x := X.genericExtensionMorphism Ω ≫ pullback.snd b f
   arithmeticFundamentalGroupHom k K f x
 
 local notation "Uₖ" => Over.mk (U.ι ≫ c)
 local notation "Vₖ" => Over.mk (V.ι ≫ d)
-local notation "gᵤ" => (geometricGenus k c : ℤ)
+local notation "gᵤ" => (SmoothProperCurve.geometricGenus k c : ℤ)
 local notation "rᵤ" => (Nat.card (GeometricBoundaryPoint k (AlgebraicClosure k) c U.ι) : ℤ)
 local notation "π₁ᵉᵗ(U)" => affineEtaleGenericProjection k c U hU
 local notation "π₁ᵉᵗ(V)" => affineEtaleGenericProjection k d V hV
@@ -197,12 +197,14 @@ noncomputable def numberFieldEtaleAffineCurveIsomEquiv
   let b := Spec.algebraMap k K
   let Xbar := (pullback b f : Scheme)
   let Ybar := (pullback b g : Scheme)
-  let _ : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
-  let _ : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
+  let hIntXbar : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
+  let hIntYbar : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
   let M := tameGenericMarking k K f
   let N := tameGenericMarking k K g
   let Ω := SeparableClosure (U : Scheme).functionField
   let Λ := SeparableClosure (V : Scheme).functionField
+  let _ : IrreducibleSpace Xbar := @irreducibleSpace_of_isIntegral Xbar hIntXbar
+  let _ : IrreducibleSpace Ybar := @irreducibleSpace_of_isIntegral Ybar hIntYbar
   let _ : Algebra Xbar.functionField Ω := M.fieldAlgebra
   let _ : Algebra Ybar.functionField Λ := N.fieldAlgebra
   let x := Xbar.genericExtensionMorphism Ω
@@ -251,12 +253,14 @@ noncomputable def numberFieldTameAffineCurveIsomEquiv
     let b := Spec.algebraMap k K
     let Xbar := (pullback b f : Scheme)
     let Ybar := (pullback b g : Scheme)
-    let _ : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
-    let _ : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
+    let hIntXbar : IsIntegral Xbar := originalGeometricOpen_isIntegral k K c U.ι
+    let hIntYbar : IsIntegral Ybar := originalGeometricOpen_isIntegral k K d V.ι
     let M := tameGenericMarking k K f
     let N := tameGenericMarking k K g
     let Ω := SeparableClosure (U : Scheme).functionField
     let Λ := SeparableClosure (V : Scheme).functionField
+    let _ : IrreducibleSpace Xbar := @irreducibleSpace_of_isIntegral Xbar hIntXbar
+    let _ : IrreducibleSpace Ybar := @irreducibleSpace_of_isIntegral Ybar hIntYbar
     let _ : Algebra Xbar.functionField Ω := M.fieldAlgebra
     let _ : Algebra Ybar.functionField Λ := N.fieldAlgebra
     let x := Xbar.genericExtensionMorphism Ω
@@ -265,12 +269,12 @@ noncomputable def numberFieldTameAffineCurveIsomEquiv
     let y₀ := y ≫ pullback.snd b g
     let _ : GeometricallyIntegral g := GeometricallyIntegral.comp_of_isOpenImmersion V.ι d
     let _ : GeometricallyConnected g := GeometricallyIrreducible.geometricallyConnected g
-    (0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k K c U.ι) : ℤ)) →
     let pT := tameArithmeticProjection k K c U.ι x₀
     let qT := tameArithmeticProjection k K d V.ι y₀
     (Over.mk f ≅ Over.mk g) ≃ OuterEquiv pT.toMonoidHom qT.toMonoidHom := by
-  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ algX algY x y x₀ y₀
+  intro K hUne hVne hUi hVi f g b Xbar Ybar hXi hYi M N Ω Λ hIrrX hIrrY algX algY x y x₀ y₀
     hGeom gConnected hHyper pT qT
   exact (numberFieldEtaleAffineCurveIsomEquiv k c d U V hU hV hHyper).trans
     (etaleTameGeometricOuterEquivOfCharZero k K c U.ι x₀ d V.ι y₀)

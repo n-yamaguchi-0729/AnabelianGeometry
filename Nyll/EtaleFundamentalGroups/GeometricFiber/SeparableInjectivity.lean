@@ -5,7 +5,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GlobalModel
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.Model
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Injectivity
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
@@ -78,7 +78,7 @@ theorem finiteSeparable_specMap_isFiniteEtale
   have : Algebra.FormallyEtale k H := Algebra.FormallyEtale.of_isSeparable k H
   have : Algebra.Etale k H := ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp
     inferInstance⟩
-  refine { toIsFinite := ?_, toEtale := ?_ }
+  refine IsFiniteEtale.of_stacks ⟨?_, ?_⟩
   · exact (IsFinite.SpecMap_iff (CommRingCat.ofHom (algebraMap k H))).2
       ((RingHom.finite_algebraMap (A := k) (B := H)).2 inferInstance)
   · exact (HasRingHomProperty.Spec_iff (P := @Etale)

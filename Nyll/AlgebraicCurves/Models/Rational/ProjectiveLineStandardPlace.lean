@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,8 +10,8 @@ public import Nyll.AlgebraicCurves.Models.Rational.ProjectiveLineRatFuncModel
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersionSections
 public import Nyll.SchemeTheory.ProjectiveSpace.RationalPuncturePointInjective
 public import Nyll.AlgebraicCurves.Models.Points.HasValuePlaceOfPointSubAlgebraMapMem
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
 public import Nyll.AlgebraicCurves.Places.Rational.Infinity
 public import Nyll.AlgebraicCurves.Models.Sections.RationalSectionBoundaryPlace
@@ -25,6 +25,8 @@ the canonical finite or infinite RatFunc place. The finite-point proof uses
 the actual standard chart and the actual open-immersion function-field map.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 universe u
 
@@ -34,11 +36,18 @@ open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace
 open HomogeneousLocalization
 open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
 
-
+/-- A rational-function homomorphism is determined by its constants and coordinate. -/
+theorem AnabelianGeometry.KummerTheory.ratFuncRingHom_eq_of_C_X
+    {k L : Type*} [Field k] [Field L] {f g : RatFunc k →+* L}
+    (hC : ∀ c : k, f (RatFunc.C c) = g (RatFunc.C c))
+    (hX : f RatFunc.X = g RatFunc.X) : f = g := by
+  apply IsLocalization.ringHom_ext (nonZeroDivisors (Polynomial k))
+  exact Polynomial.ringHom_ext hC hX
 
 namespace AlgebraicGeometry.ProjSpace
 
-attribute [local instance] MvPolynomial.gradedAlgebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 
 local instance standardPlace_image_nonempty (k : Type u) [Field k] :
     Nonempty (projectiveLinePolynomialChart k ''ᵁ ⊤ :
@@ -100,7 +109,7 @@ theorem literalRationalPuncturePlace_hasValue_X (v : k × k) (hv : v ≠ 0)
   let p := rationalPuncturePoint v hv
   have hlinear : punctureForm v ∈ p.asHomogeneousIdeal :=
     punctureForm_mem_rationalPuncturePoint v hv
-  have hvj : (![v.1, v.2] : Fin 2 → k) 1 ≠ 0 := by simpa using hv2
+  have hvj : (![v.1, v.2] : Fin 2 → k) 1 ≠ 0 := hv2
   let x : (Proj.basicOpen 𝒜 (MvPolynomial.X (1 : Fin 2))).toScheme :=
     ⟨p, linearForm_zero_implies_chart v 1 hvj p hlinear⟩
   let q := standardChartPrime 1 x
@@ -128,8 +137,7 @@ theorem literalRationalPuncturePlace_hasValue_X (v : k × k) (hv : v ≠ 0)
     rw [map_sub, E.commutes]
     change projectiveLinePolynomialChartEquiv k Polynomial.X - _ ∈ q.asIdeal
     rw [projectiveLinePolynomialChartEquiv_X]
-    simpa using
-      linearForm_zero_chart_coordinate v 1 hvj x hlinear 0
+    exact linearForm_zero_chart_coordinate v 1 hvj x hlinear 0
   let : IsOpenImmersion (show
       (Spec (CommRingCat.of (Polynomial k)) : Scheme.{u}) ⟶
         (projectiveLineRatFuncModel k).C from projectiveLinePolynomialChart k) :=
@@ -177,7 +185,7 @@ theorem eq_placeOfPoint_of_hasValue_polynomial_X
     rcases ((V.hasValue_iff_mem_and_eq_or_ord_sub_pos _ a).mp h).2 with heq | hpos
     · exact (hne (hmap.trans (sub_eq_zero.mpr heq))).elim
     · rwa [hmap]
-  rw [RationalFunctionField.ord_X_sub_C, Finsupp.add_apply] at hord
+  rw [RationalFunctionField.ord_X_sub_C, add_apply] at hord
   by_contra hneV
   rw [Finsupp.single_eq_of_ne hneV] at hord
   by_cases hI : V = RationalFunctionField.placeInfty k
@@ -249,7 +257,8 @@ theorem literalRationalPuncturePlace_eq_placeInfty
       rw [hp]
       exact punctureForm_mem_rationalPuncturePoint (a, 1) hw
     have hv1 : v.1 = 0 := by
-      simpa [AnabelianGeometry.ProjectiveLine.bracket, hv2] using hb
+      simpa only [AnabelianGeometry.ProjectiveLine.bracket, hv2, zero_mul, mul_one,
+        sub_zero] using hb
     exact (hv (Prod.ext hv1 hv2)).elim
   · exact hI
 

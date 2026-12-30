@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,15 +73,15 @@ theorem filteredColimit_app_injective_of_locallyInjective
     Equiv.ulift.trans (Fintype.equivFin K).symm
   let E₀ : PreZeroHypercover.{u} U := {
     I₀ := ULift.{u} (Fin (Fintype.card K))
-    X := fun i => (e i).1.1
-    f := fun i => arrow (e i).1 }
+    X := fun i => (e i).val.1
+    f := fun i => arrow (e i).val }
   have hFiniteCover : ⋃ i : E₀.I₀, Set.range (E₀.f i).left = Set.univ := by
     apply Set.eq_univ_of_forall
     intro x
     obtain ⟨a, ha, hxa⟩ := Set.mem_iUnion₂.mp (hK (Set.mem_univ x))
     obtain ⟨i, hi⟩ := e.surjective ⟨a, ha⟩
     refine Set.mem_iUnion.mpr ⟨i, ?_⟩
-    change x ∈ Set.range (arrow (e i).1).left
+    change x ∈ Set.range (arrow (e i).val).left
     have hi' : (e i).val = a := congrArg Subtype.val hi
     rw [hi']
     exact hxa
@@ -105,7 +105,7 @@ theorem filteredColimit_app_injective_of_locallyInjective
   apply ((Multifork.isLimit_types_iff
     (E.multifork (P ⋙ forget AddCommGrpCat.{u}))).mp ⟨hUnderlying⟩).injective
   ext i
-  exact (e i).1.2.property
+  exact (e i).val.2.property
 
 /-- Sheafification of abelian presheaves on the small étale site is locally
 bijective, including when the site is larger than the coefficient universe. -/

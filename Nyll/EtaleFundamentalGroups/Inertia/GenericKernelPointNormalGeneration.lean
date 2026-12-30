@@ -75,18 +75,18 @@ theorem affineNormalizationInertiaGenerators_eq_pointNormalizationInertiaGenerat
   constructor
   · intro hσ
     obtain ⟨U, hU, Q, hQ, hσQ⟩ := hσ
-    have : Nonempty U.1 := hU
-    let : Algebra Γ(X, U.1) L := X.affineExtensionAlgebra U.1 L
-    have : IsFractionRing Γ(X, U.1) X.functionField :=
-      functionField_isFractionRing_of_isAffineOpen X U.1 U.2
-    have : IsScalarTower Γ(X, U.1) X.functionField L :=
+    have : Nonempty U.val := hU
+    let : Algebra Γ(X, U.val) L := X.affineExtensionAlgebra U.val L
+    have : IsFractionRing Γ(X, U.val) X.functionField :=
+      functionField_isFractionRing_of_isAffineOpen X U.val U.property
+    have : IsScalarTower Γ(X, U.val) X.functionField L :=
       IsScalarTower.of_algebraMap_eq' rfl
-    let : MulSemiringAction Gal(L/X.functionField) (integralClosure Γ(X, U.1) L) :=
-      IsIntegralClosure.MulSemiringAction Γ(X, U.1) X.functionField L
-        (integralClosure Γ(X, U.1) L)
+    let : MulSemiringAction Gal(L/X.functionField) (integralClosure Γ(X, U.val) L) :=
+      IsIntegralClosure.MulSemiringAction Γ(X, U.val) X.functionField L
+        (integralClosure Γ(X, U.val) L)
     have : Q.IsPrime := hQ
-    let B : Type u := integralClosure Γ(X, U.1) L
-    let c : Spec (.of B) ⟶ f.normalization := genericNormalizationChart X L U.1 U.2
+    let B : Type u := integralClosure Γ(X, U.val) L
+    let c : Spec (.of B) ⟶ f.normalization := genericNormalizationChart X L U.val U.property
     let φ : B →+* Q.ResidueField := algebraMap B Q.ResidueField
     let z₀ : Spec (.of Q.ResidueField) ⟶ Spec (.of B) := Spec.map (CommRingCat.ofHom φ)
     let z : Spec (.of Q.ResidueField) ⟶ f.normalization := z₀ ≫ c
@@ -97,12 +97,12 @@ theorem affineNormalizationInertiaGenerators_eq_pointNormalizationInertiaGenerat
         (MulSemiringAction.toRingHom Gal(L/X.functionField) B σ)) = z₀ :=
       (mem_idealInertia_iff_fixes_affineGeometricPoint Gal(L/X.functionField) φ σ).mp hσker
     have haction : MulSemiringAction.toRingHom Gal(L/X.functionField) B σ =
-        (σ.restrictScalars Γ(X, U.1)).mapIntegralClosure.toRingHom :=
-      (normalizationGaloisRingHom_eq_original Γ(X, U.1) X.functionField L σ).symm
+        (σ.restrictScalars Γ(X, U.val)).mapIntegralClosure.toRingHom :=
+      (normalizationGaloisRingHom_eq_original Γ(X, U.val) X.functionField L σ).symm
     rw [haction] at hfix
     have hchart : Spec.map (CommRingCat.ofHom
-        (σ.restrictScalars Γ(X, U.1)).mapIntegralClosure.toRingHom) ≫ c = c ≫ e :=
-      genericNormalizationChart_endomorphism X L U.1 U.2 σ
+        (σ.restrictScalars Γ(X, U.val)).mapIntegralClosure.toRingHom) ≫ c = c ≫ e :=
+      genericNormalizationChart_endomorphism X L U.val U.property σ
     have hz : z ≫ e = z := by
       change (z₀ ≫ c) ≫ e = z₀ ≫ c
       rw [Category.assoc, ← hchart, ← Category.assoc, hfix]

@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -48,12 +47,12 @@ theorem exists_section_of_pow (b : F) (hb : b ^ (n : ℕ) = (w.val : F)) :
   have : Smooth (j ≫ M.toBase) := inferInstance
   have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
     (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
-  let g : X.functionField := j.functionFieldMap hj (M.ffEquiv (w.val : F))
-  let h : X.functionField := j.functionFieldMap hj (M.ffEquiv b)
-  have hg : g ≠ 0 := (map_ne_zero (j.functionFieldMap hj)).mpr ((map_ne_zero M.ffEquiv).mpr
+  let g : X.functionField := j.denseFieldMap hj (M.ffEquiv (w.val : F))
+  let h : X.functionField := j.denseFieldMap hj (M.ffEquiv b)
+  have hg : g ≠ 0 := (map_ne_zero (j.denseFieldMap hj)).mpr ((map_ne_zero M.ffEquiv).mpr
     (Units.ne_zero w.val))
   have hpow : h ^ (n : ℕ) = g := by
-    change (j.functionFieldMap hj (M.ffEquiv b)) ^ (n : ℕ) = j.functionFieldMap hj (M.ffEquiv
+    change (j.denseFieldMap hj (M.ffEquiv b)) ^ (n : ℕ) = j.denseFieldMap hj (M.ffEquiv
       (w.val : F))
     rw [← map_pow, ← map_pow, hb]
   have hh : h ≠ 0 := by
@@ -90,11 +89,11 @@ theorem exists_pow_of_section
     (s : X ⟶ (M.openKummerCover S n hn w j hj hinterior).left)
     (hs : s ≫ (M.openKummerCover S n hn w j hj hinterior).hom = 𝟙 X) :
     ∃ b : F, b ^ (n : ℕ) = (w.val : F) := by
-  have hw : j.functionFieldMap hj (M.ffEquiv (w.val : F)) ≠ 0 :=
-    (map_ne_zero (j.functionFieldMap hj)).mpr
+  have hw : j.denseFieldMap hj (M.ffEquiv (w.val : F)) ≠ 0 :=
+    (map_ne_zero (j.denseFieldMap hj)).mpr
       ((map_ne_zero M.ffEquiv).mpr (Units.ne_zero w.val))
   obtain ⟨b, hb⟩ := exists_pow_eq_of_section_fromNormalization_kummer
-    (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (w.val : F))) hw s hs
+    (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (w.val : F))) hw s hs
   let e : F ≃+* X.functionField :=
     M.ffEquiv.trans j.functionFieldRingEquivOfIsOpenImmersion
   refine ⟨e.symm b, e.injective ?_⟩

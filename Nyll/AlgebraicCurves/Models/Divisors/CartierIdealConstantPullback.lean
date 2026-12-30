@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,7 +60,7 @@ variable {K L : Type u} [Field K] [Field L] {F : Type v} {F' : Type w}
     (M : CurveModel K F) (N : CurveModel L F') (f : N.C ⟶ M.C)
     [IsIntegralHom f] [FormallyUnramified f] [LocallyOfFiniteType f]
     (hf : DenseRange f)
-    (hfield : ∀ a : F, N.ffEquiv (algebraMap F F' a) = f.functionFieldMap hf (M.ffEquiv a))
+    (hfield : ∀ a : F, N.ffEquiv (algebraMap F F' a) = f.denseFieldMap hf (M.ffEquiv a))
 
 include hf hfield in
 /-- The pulled-back Cartier ideal is the point-ideal product of the

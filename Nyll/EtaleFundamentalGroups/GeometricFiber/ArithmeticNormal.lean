@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSections
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticConnected
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticComposite
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.NormalImage
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialQuotient

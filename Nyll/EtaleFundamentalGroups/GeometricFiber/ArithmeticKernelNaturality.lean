@@ -48,7 +48,7 @@ def arithmeticKernelHom :
     exact x.property
   exact
     { toMonoidHom := φ.codRestrict M hφ
-      continuous_toFun := (q.continuous_toFun.comp continuous_subtype_val).subtype_mk hφ }
+      continuous_toFun := (q.continuous_toFun.comp continuous_subtypeVal).subtype_mk hφ }
 
 /-- The kernel restriction retains the original fundamental-group map. -/
 @[simp] theorem arithmeticKernelHom_apply

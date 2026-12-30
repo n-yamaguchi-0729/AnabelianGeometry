@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -109,7 +109,8 @@ def constantCoverSourceTower : ConstantCoverSourceTower k E F
   letI constants : Algebra E F := (IntermediateField.inclusion hEF).toRingHom.toAlgebra
   letI : IsScalarTower k E F := IsScalarTower.of_algebraMap_eq fun _ => Subtype.ext rfl
   letI : FiniteDimensional E F := FiniteDimensional.right k E F
-  letI functionFields : Algebra (ZE).functionField (ZF).functionField := coverFieldAlgebra cover
+  letI functionFields : Algebra (ZE).functionField (ZF).functionField :=
+    finiteEtaleFunctionFieldAlgebra cover
   letI sourceAlgebra : Algebra E (ZE).functionField := source
   letI targetAlgebra : Algebra F (ZF).functionField := target
   letI smallerConstants : Algebra E (ZF).functionField :=
@@ -133,7 +134,7 @@ def constantCoverSourceTower : ConstantCoverSourceTower k E F
     finiteConstants := inferInstance
     coefficientTower := coefficientCompatibility
     functionFieldTower := functionFieldCompatibility
-    finiteFunctionFields := coverFieldFinite cover
+    finiteFunctionFields := finiteDimensional_functionField_of_finiteEtale_isConnected cover
     separableFunctionFields := isSeparable_functionField_of_finiteEtale_isConnected cover
     generatesFunctionField := generates
   }

@@ -159,7 +159,7 @@ theorem exists_originalMarkedOpenMixedSpecialization_of_completedCoefficients
   let : CompactSpace (Limits.pullback s₀ f : Scheme) :=
     QuasiCompact.compactSpace_of_compactSpace iₛ
   let : QuasiSeparatedSpace (Limits.pullback s₀ f : Scheme) := inferInstance
-  let : IsIntegral Z := isIntegral_pullback_Spec_field (ResidueField A) cₛ β
+  let : IsIntegral Z := isIntegral_pullback_Spec_field β
   let : IsProper dₛ := inferInstanceAs (IsProper (Limits.pullback.snd cₛ β))
   let : SmoothOfRelativeDimension 1 dₛ :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (Limits.pullback.snd cₛ β))

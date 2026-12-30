@@ -8,6 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationKummerEvaluation
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationBaseCoefficients
+import Mathlib.RingTheory.DedekindDomain.Dvr
 
 /-!
 # Base-ring Kummer coefficients and actual tame coordinates
@@ -52,10 +53,10 @@ theorem exists_finiteNormalization_kummerResidue
     finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
   let : IsDiscreteValuationRing
       (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-    localizationAtPrime_isDiscreteValuationRing
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L E)
-      (finiteAbsoluteNormalizationPrime A K L Q E)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   obtain ⟨_x, m, c, _hxb, _hxpow, _hm, hval, _hcn, hc, hres⟩ := hE
   have hbase := finiteNormalizationLocalResidue_eq_base_of_ambient_eq A K L Q E
     c δ (hc.trans hδ.symm)

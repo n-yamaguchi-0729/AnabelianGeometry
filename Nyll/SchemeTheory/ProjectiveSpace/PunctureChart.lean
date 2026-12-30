@@ -72,6 +72,6 @@ theorem linearForm_zero_implies_chart
     exact hX i
   apply p.not_irrelevant_le
   intro f hf
-  exact hspan ((irrelevant_le_span_X K 1) hf)
+  exact hspan ((Stacks.AlgebraicGeometry.ProjPolyChart.irrelevant_le_span_X K 1) hf)
 
 end AlgebraicGeometry.ProjSpace

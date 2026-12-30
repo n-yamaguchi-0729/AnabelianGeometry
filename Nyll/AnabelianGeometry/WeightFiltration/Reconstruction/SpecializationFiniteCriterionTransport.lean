@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,8 +28,8 @@ theorem finiteSpecializationFactorCriterion_postcomp_equiv
     [Group Z] [TopologicalSpace Z] [IsTopologicalGroup Z]
     (sp : X →ₜ* Y) (e : Y ≃ₜ* Z) (hc : FiniteSpecializationFactorCriterion sp) :
     FiniteSpecializationFactorCriterion
-      ((ContinuousMonoidHom.toContinuousMonoidHom e).comp sp) := by
-  let E := ContinuousMonoidHom.toContinuousMonoidHom e
+      ((ContinuousMonoidHom.ofClass e).comp sp) := by
+  let E := ContinuousMonoidHom.ofClass e
   let S := E.comp sp
   have hker : (TopologicalAbelianization.map S).ker = (TopologicalAbelianization.map sp).ker := by
     rw [TopologicalAbelianization.map_comp]
@@ -46,7 +46,7 @@ theorem finiteSpecializationFactorCriterion_postcomp_equiv
     exact (hc Q f hf).mp ⟨g.comp E, hg⟩
   · intro h
     obtain ⟨g, hg⟩ := (hc Q f hf).mpr h
-    refine ⟨g.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm),
+    refine ⟨g.comp (ContinuousMonoidHom.ofClass e.symm),
       ContinuousMonoidHom.ext fun z => ?_⟩
     change g (e.symm (e (sp z))) = f z
     rw [e.symm_apply_apply]

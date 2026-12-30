@@ -44,12 +44,12 @@ theorem fieldFromStalk_mem_complement
     {X : Scheme.{u}} (D : X.EffectiveCartierDivisor) (x : X)
     {F : Type u} [Field F] (a : X.presheaf.stalk x →+* F)
     (ha : Function.Injective a) (y : Spec (.of F)) :
-    X.fromSpecStalk x (Spec.map (CommRingCat.ofHom a) y) ∈ D.1.supportComplement := by
+    X.fromSpecStalk x (Spec.map (CommRingCat.ofHom a) y) ∈ D.val.supportComplement := by
   intro hy
-  have hle := (D.1.mem_support_fromSpecStalk_iff_stalkIdeal_le x
+  have hle := (D.val.mem_support_fromSpecStalk_iff_stalkIdeal_le x
     (Spec.map (CommRingCat.ofHom a) y)).mp hy
-  obtain ⟨t, ht, hIt⟩ := D.2.exists_regular_stalkIdeal_generator x
-  have htI : t ∈ D.1.stalkIdeal x := by
+  obtain ⟨t, ht, hIt⟩ := D.property.exists_regular_stalkIdeal_generator x
+  have htI : t ∈ D.val.stalkIdeal x := by
     rw [hIt]
     exact Ideal.mem_span_singleton_self t
   have hat : a t ∈ y.asIdeal := hle htI
@@ -67,14 +67,14 @@ def geometricStalkFractionFieldToComplement
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (φ : X.presheaf.stalk x →+* Ω) [IsLocalHom φ] :
     Spec (.of (FractionRing (geometricStalk (Spec.map (CommRingCat.ofHom φ))))) ⟶
-      D.1.supportComplement := by
+      D.val.supportComplement := by
   let S := geometricStalk (Spec.map (CommRingCat.ofHom φ))
   let a : X.presheaf.stalk x →+* FractionRing S :=
     (algebraMap S (FractionRing S)).comp (geometricStalkStructureMap φ)
   have ha : Function.Injective a :=
     (IsFractionRing.injective S (FractionRing S)).comp
-      (geometricStalkStructureMap_injective φ)
-  apply IsOpenImmersion.lift D.1.supportComplement.ι
+      (geometricStalkStructureMap_faithfullyFlat φ).injective
+  apply IsOpenImmersion.lift D.val.supportComplement.ι
     (Spec.map (CommRingCat.ofHom a) ≫ X.fromSpecStalk x)
   rw [Scheme.Opens.range_ι]
   rintro _ ⟨y, rfl⟩
@@ -88,7 +88,7 @@ theorem geometricStalkFractionFieldToComplement_comp_ι
     [IsDomain (X.presheaf.stalk x)] [IsIntegrallyClosed (X.presheaf.stalk x)]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (φ : X.presheaf.stalk x →+* Ω) [IsLocalHom φ] :
-    geometricStalkFractionFieldToComplement D x φ ≫ D.1.supportComplement.ι =
+    geometricStalkFractionFieldToComplement D x φ ≫ D.val.supportComplement.ι =
       Spec.map (CommRingCat.ofHom
         ((algebraMap (geometricStalk (Spec.map (CommRingCat.ofHom φ)))
           (FractionRing (geometricStalk (Spec.map (CommRingCat.ofHom φ))))).comp
@@ -101,13 +101,13 @@ The DVR properties are derived from regularity along the boundary. -/
 def cartierComponentStrictHenselianGenericMorphism
     {X : Scheme.{u}} [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    (Z : Set D.1.subscheme) (hZ : Z ∈ irreducibleComponents D.1.subscheme) :
-    let x := D.1.componentGenericPoint Z hZ
+    (Z : Set D.val.subscheme) (hZ : Z ∈ irreducibleComponents D.val.subscheme) :
+    let x := D.val.componentGenericPoint Z hZ
     let φ := (algebraMap (IsLocalRing.ResidueField (X.presheaf.stalk x))
       (AlgebraicClosure (IsLocalRing.ResidueField (X.presheaf.stalk x)))).comp
       (IsLocalRing.residue (X.presheaf.stalk x))
     Spec (.of (FractionRing (geometricStalk (Spec.map (CommRingCat.ofHom φ))))) ⟶
-      D.1.supportComplement := by
+      D.val.supportComplement := by
   intro x φ
   letI : IsDomain (X.presheaf.stalk x) := isDomain_stalk_componentGenericPoint D hreg Z hZ
   letI : IsDiscreteValuationRing (X.presheaf.stalk x) :=

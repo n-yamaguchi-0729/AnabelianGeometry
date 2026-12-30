@@ -125,7 +125,7 @@ theorem characteristicPrimarySpecializationLinear_descendedOpen_bijective
   let hDG : RepresentsRelSubPic c mark (algEquivZeroGroupCut c mark).toSubPicCondition D := hD
   let G : RelativeGroupLaw R D.toBase := hDG.relativeGroupLaw
   let hc : G.IsCommutative := hDG.relativeGroupLaw_isCommutative
-  have haj : mark.1 ≫ aj.1 = (G.one (𝟙 (Spec (.of R)))).1 :=
+  have haj : mark.val ≫ aj.val = (G.one (𝟙 (Spec (.of R)))).val :=
     haj₀.trans hDG.relativeGroupLaw_one.symm
   let gMark := markedProperFiberPoint c mark bRK
   let path : fiber yη ≅ fiber gMark := (nonempty_fiber_iso yη gMark).some

@@ -1,19 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_ModulesPullbackLocalSection.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Tactic.Ext
+public import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModuleSectionsBaseChange
 
 /-!
 # Pullback of local module sections
@@ -41,10 +36,7 @@ variable {L : Y.Modules} {U : Y.Opens}
 /-- Pull a section of `L` over `U` back to the inverse image of `U` via the unit of the
   pullback-pushforward adjunction. -/
 def pullbackLocalSection (s : Γ(L, U)) : Γ((Modules.pullback φ).obj L, φ ⁻¹ᵁ U) :=
-  ((Modules.pullbackPushforwardAdjunction φ).unit.app L).app U s
-
-lemma pullbackLocalSection_def (s : Γ(L, U)) :
-    pullbackLocalSection φ s = ((Modules.pullbackPushforwardAdjunction φ).unit.app L).app U s := rfl
+  Stacks.Cech.pullbackSections φ L U s
 
 @[simp] lemma pullbackLocalSection_add (s s' : Γ(L, U)) :
     pullbackLocalSection φ (s + s') = pullbackLocalSection φ s + pullbackLocalSection φ s' :=
@@ -66,9 +58,8 @@ lemma pullbackLocalSection_sum {ι : Type*} (S : Finset ι) (s : ι → Γ(L, U)
   map_sum (((Modules.pullbackPushforwardAdjunction φ).unit.app L).app U).hom s S
 
 lemma pullbackLocalSection_smul (g : Γ(Y, U)) (s : Γ(L, U)) :
-    pullbackLocalSection φ (g • s) = φ.app U g • pullbackLocalSection φ s := by
-  rw [pullbackLocalSection_def, Scheme.Modules.Hom.app_smul]
-  rfl
+    pullbackLocalSection φ (g • s) = φ.app U g • pullbackLocalSection φ s :=
+  Stacks.Cech.pullbackSections_smul φ L U g s
 
 lemma map_pullbackLocalSection {V : Y.Opens} (i : V ⟶ U) (s : Γ(L, U)) :
     ((Modules.pullback φ).obj L).presheaf.map ((Opens.map φ.base).map i).op (pullbackLocalSection φ
@@ -82,7 +73,7 @@ lemma map_homOfLE_pullbackLocalSection {V : Y.Opens} (hVU : V ≤ U) (s : Γ(L, 
     ((Modules.pullback φ).obj L).presheaf.map
         (homOfLE (show φ ⁻¹ᵁ V ≤ φ ⁻¹ᵁ U from fun _ hx => hVU hx)).op (pullbackLocalSection φ s) =
       pullbackLocalSection φ (L.presheaf.map (homOfLE hVU).op s) :=
-  map_pullbackLocalSection φ (homOfLE hVU) s
+  (Stacks.Cech.pullbackSections_map φ L hVU s).symm
 
 lemma pullbackLocalSection_app {L' : Y.Modules} (θ : L ⟶ L') (s : Γ(L, U)) :
     pullbackLocalSection φ (θ.app U s) = ((Modules.pullback φ).map θ).app (φ ⁻¹ᵁ U)

@@ -64,6 +64,7 @@ theorem finiteEtale_rootDivisorFactorial_normalization
     let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
     let V := Localization.AtPrime P
     let K := FractionRing V
+    let : Algebra V K := OreLocalization.instAlgebra
     ∀ [Field L] [Algebra V L] [Algebra K L] [IsScalarTower V K L]
       [FiniteDimensional K L] [Algebra.IsSeparable K L],
       CharZero (V ⧸ IsLocalRing.maximalIdeal V) →
@@ -76,32 +77,26 @@ theorem finiteEtale_rootDivisorFactorial_normalization
       let W := Localization.AtPrime q
       let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P q
       let : IsDomain W :=
-        adjoinRootLocalizationAtRootPrime_isDomain (Nat.factorial_pos _) hp
+        (adjoinRootLocalizationAtRootPrime_dvr (Nat.factorial_pos _) hp).choose
       let : IsDiscreteValuationRing W :=
-        adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing (Nat.factorial_pos _) hp
+        (adjoinRootLocalizationAtRootPrime_dvr (Nat.factorial_pos _) hp).choose_spec
       let π := algebraMap R V p
       let Rn := AdjoinRoot (X ^ n - C π)
       let eLocal : Rn ≃ₐ[V] W :=
         adjoinRootLocalizationAtRootPrimeAlgEquiv (Nat.factorial_pos _) hp
-      let : Module.Free V Rn := (monic_X_pow_sub_C π (Nat.factorial_pos _).ne').free_adjoinRoot
+      let : Module.Free V Rn :=
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ π n ⟨(Nat.factorial_pos _).ne'⟩
       let : Module.Free V W := Module.Free.of_equiv eLocal.toLinearEquiv
       let Kroot := FractionRing W
       let : Algebra K Kroot := FractionRing.liftAlgebra V Kroot
       let A := Kroot ⊗[K] L
       let : Algebra W A := genericTensorProductLeftScalarAlgebra
       Module.Finite W (integralClosure W A) ∧ Algebra.Etale W (integralClosure W A) := by
-  intro P hP V K hFieldL aVL aKL hVKL hFiniteL hSeparableL hCharZero
+  intro P hP V K algVK hFieldL aVL aKL hVKL hFiniteL hSeparableL hCharZero
     n D q hq hqP W aVW hDomainW hDvrW π Rn eLocal hFreeRn hFreeW Kroot aKKroot A aWA
   have hDvrV : IsDiscreteValuationRing V :=
-    isDiscreteValuationRing_localizationAtSpan_of_prime R p hp
-  have hπne : π ≠ 0 := by
-    intro hzero
-    exact hp.ne_zero ((IsLocalization.injective V P.primeCompl_le_nonZeroDivisors)
-      (hzero.trans (map_zero (algebraMap R V)).symm))
-  have hπspan : IsLocalRing.maximalIdeal V = Ideal.span ({π} : Set V) :=
-    localizationAtPrime_maximalIdeal_eq_span_of_eq_span P p rfl
-  have hπ : Prime π :=
-    (IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal π hπne hπspan).prime
+    (localizationAtSpan_dvr_and_prime R p hp).1
+  have hπ : Prime π := (localizationAtSpan_dvr_and_prime R p hp).2
   have : IsDomain Rn :=
     isDomain_adjoinRoot_X_pow_sub_C_of_prime (Nat.factorial_pos _) π hπ
   have : IsDiscreteValuationRing Rn :=
@@ -122,9 +117,6 @@ theorem finiteEtale_rootDivisorFactorial_normalization
     Algebra.TensorProduct.congr eField (AlgEquiv.refl : L ≃ₐ[K] L)
   have hmap (r : Rn) :
       eTensor (algebraMap Rn B r) = algebraMap W A (eLocal r) := by
-    change eTensor (algebraMap Rn F r ⊗ₜ[K] 1) =
-      algebraMap W Kroot (eLocal r) ⊗ₜ[K] 1
-    rw [Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul, map_one]
     exact congrArg (fun x : Kroot ↦ x ⊗ₜ[K] (1 : L))
       (IsFractionRing.fieldEquivOfAlgEquiv_algebraMap K F Kroot eLocal r)
   have hEtale : Algebra.Etale W (integralClosure W A) := by

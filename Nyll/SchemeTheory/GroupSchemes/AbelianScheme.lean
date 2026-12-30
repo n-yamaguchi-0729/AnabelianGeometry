@@ -33,7 +33,7 @@ variable {S S' : Scheme.{u}}
 
 /-- A commutative group scheme is abelian when its structure morphism is smooth and
 proper with geometrically connected fibres. -/
-class IsAbelianScheme (G : CommGrp (Over S)) : Prop extends
+class GroupSchemes.IsAbelianScheme (G : CommGrp (Over S)) : Prop extends
     Smooth G.X.hom, IsProper G.X.hom, GeometricallyConnected G.X.hom
 
 namespace GroupSchemes
@@ -78,7 +78,7 @@ theorem property_of_overIso (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBa
 
 end GroupSchemes
 
-namespace IsAbelianScheme
+namespace GroupSchemes.IsAbelianScheme
 
 variable {G H : CommGrp (Over S)}
 
@@ -121,6 +121,6 @@ instance product [IsAbelianScheme G] [IsAbelianScheme H] :
     change GeometricallyConnected (pullback.fst G.X.hom H.X.hom ≫ G.X.hom)
     exact GeometricallyConnected.comp _ _
 
-end IsAbelianScheme
+end GroupSchemes.IsAbelianScheme
 
 end AlgebraicGeometry

@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedNormalizationLocal
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedLefschetzAlgebra
-public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.AdicPower
+import StacksFrontier.RingTheory.AdicCompletion.Basic
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.HenselianFinite
@@ -47,7 +47,7 @@ theorem isAdicComplete_maximalIdeal_of_moduleFinite_of_integral_local
   have hcompleteBase : IsAdicComplete (maximalIdeal R) C :=
     ValuationTheory.DiscreteValuationField.isAdicComplete_of_moduleFinite
       (I := maximalIdeal R) (M := C)
-  let : IsAdicComplete I C :=
+  have hcomplete : IsAdicComplete I C :=
     (IsAdicComplete.map_algebraMap_iff
       (I := maximalIdeal R) (M := C) (S := C)).2 hcompleteBase
   let : IsNoetherianRing C := IsNoetherianRing.of_finite R C
@@ -83,9 +83,8 @@ theorem isAdicComplete_maximalIdeal_of_moduleFinite_of_integral_local
       J.fg_of_isNoetherianRing
   have hn' : J ^ (n + 1) ≤ I :=
     (Ideal.pow_le_pow_right (Nat.le_add_right n 1)).trans hn
-  exact isAdicComplete_of_le_of_pow_le
-    I J (Nat.zero_lt_succ n) hIJ
-      (by simpa only [Nat.succ_eq_add_one] using hn')
+  exact (completeness_preserved I J Nat.one_pos (Nat.zero_lt_succ n)
+    (by simpa only [pow_one] using hIJ) hn' C).mp hcomplete
 
 /-- The integral-closure algebra attached to a connected punctured cover of
 a positive-dimensional complete normal local spectrum is complete for its
@@ -97,66 +96,36 @@ theorem connectedPuncturedCover_integralClosure_isAdicComplete_maximalIdeal
     (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
     (W : FiniteEtale (Scheme.puncturedSpectrum R)) [IsConnected W] :
     let U := Scheme.puncturedSpectrum R
-    letI : Nonempty U :=
+    let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    letI : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-      dsimp only [Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    letI : IsIntegral U :=
+    let : IsIntegral U :=
       isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
-    letI : Algebra R U.functionField :=
+    let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
-    letI : IsFractionRing R U.functionField :=
+    let : IsFractionRing R U.functionField :=
       puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension R hpos
-    letI : IsIntegral W.left :=
+    let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    letI : Algebra U.functionField W.left.functionField :=
+    let : Algebra U.functionField W.left.functionField :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
-    letI : Algebra R W.left.functionField :=
+    let : Algebra R W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap R U.functionField)).toAlgebra
-    letI : IsScalarTower R U.functionField W.left.functionField :=
+    let : IsScalarTower R U.functionField W.left.functionField :=
       IsScalarTower.of_algebraMap_eq' rfl
-    letI : Module.Finite R (integralClosure R W.left.functionField) :=
+    let : Module.Finite R (integralClosure R W.left.functionField) :=
       connectedPuncturedCover_integralClosure_finite_of_positiveDimension
         R hpos W
-    letI : IsLocalRing (integralClosure R W.left.functionField) :=
+    let : IsLocalRing (integralClosure R W.left.functionField) :=
       connectedPuncturedCover_integralClosure_isLocalRing
         (R := R) hpos W
     IsAdicComplete
       (maximalIdeal (integralClosure R W.left.functionField))
       (integralClosure R W.left.functionField) := by
-  dsimp only
-  let U := Scheme.puncturedSpectrum R
-  let : Nonempty U :=
-    Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-    dsimp only [Scheme.puncturedSpectrumInclusion]
-    infer_instance
-  let : IsIntegral U :=
-    isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
-  let K : Type u := U.functionField
-  let : Algebra R K :=
-    puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
-  let : IsFractionRing R K :=
-    puncturedSpectrumFunctionField_isFractionRing_of_positiveDimension R hpos
-  let : IsIntegral W.left :=
-    EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-  let L : Type u := W.left.functionField
-  let : Algebra K L :=
-    EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
-  let : Algebra R L :=
-    ((algebraMap K L).comp (algebraMap R K)).toAlgebra
-  let : IsScalarTower R K L := IsScalarTower.of_algebraMap_eq' rfl
-  let C := integralClosure R L
-  let : Module.Finite R C :=
-    connectedPuncturedCover_integralClosure_finite_of_positiveDimension
-      R hpos W
-  let : IsLocalRing C :=
-    connectedPuncturedCover_integralClosure_isLocalRing (R := R) hpos W
-  exact
-    isAdicComplete_maximalIdeal_of_moduleFinite_of_integral_local
-      (R := R) (C := C)
+  intro U hU intU algRU fracRU intW algUW algRW tower
+    finC localC
+  exact isAdicComplete_maximalIdeal_of_moduleFinite_of_integral_local
+    (R := R) (C := integralClosure R W.left.functionField)
 
 end AlgebraicGeometry.FiniteEtale
 

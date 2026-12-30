@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,7 +29,7 @@ def cyclicCoverAlgebraChart
     (n : ℕ+) (c : RatFunc k ≃ₐ[k] F) (C : RatFunc k ≃+* L)
     (hC : ∀ z, C.symm (algebraMap F L (c z)) = ratFuncPowerHom k n n.pos z) :
     RatFunc k ≃ₐ[k] L :=
-  AlgEquiv.ofRingEquiv (f := C) (fun a => by
+  AlgEquiv.ofCommutes (e := C) (fun a => by
     apply C.symm.injective
     rw [C.symm_apply_apply, IsScalarTower.algebraMap_apply k F L, ← c.commutes,
       hC, (ratFuncPowerHom k n n.pos).commutes])

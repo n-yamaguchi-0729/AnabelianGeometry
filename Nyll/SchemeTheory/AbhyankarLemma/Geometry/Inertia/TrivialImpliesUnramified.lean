@@ -46,7 +46,7 @@ theorem isUnramifiedAt_of_inertia_card_eq_one
     inertia_card_eq_ramificationIdx_mul_finInsepDegree
       (A := A) (B := B) (G := G) p hp P
   rw [hcard] at hformula
-  have hram : Ideal.ramificationIdx' p P = 1 :=
+  have hram : P.ramificationIdx A = 1 :=
     Nat.dvd_one.mp ⟨Field.finInsepDegree (A ⧸ p) (B ⧸ P), hformula⟩
   have hcop : Nat.Coprime (Nat.card (P.toAddSubgroup.inertia G))
       (ringExpChar (A ⧸ p)) := by
@@ -62,7 +62,7 @@ theorem isUnramifiedAt_of_inertia_card_eq_one
   have hP : P ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot hp P
   have hconditions :
       Algebra.IsSeparable p.ResidueField P.ResidueField ∧
-        Ideal.ramificationIdx' p P = 1 :=
+        P.ramificationIdx A = 1 :=
     ⟨inferInstance, hram⟩
   have hover : p = P.under A := P.over_def p
   subst p

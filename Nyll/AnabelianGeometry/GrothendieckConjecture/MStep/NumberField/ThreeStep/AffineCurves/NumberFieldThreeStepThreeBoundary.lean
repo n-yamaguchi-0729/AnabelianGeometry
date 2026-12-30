@@ -1,12 +1,11 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.MixedPuncturedCurveReconstruction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.FinitelyGeneratedMixedPuncturedCurveReconstruction
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.ThreeStepQuotients.ThreeStepOriginalGeometricAction
 
@@ -44,12 +43,14 @@ theorem finitelyGeneratedThreeStepReconstruction_of_threeBoundary
       Smooth.geometricallyIntegral_of_geometricallyConnected c
     let _ : GeometricallyIntegral d :=
       Smooth.geometricallyIntegral_of_geometricallyConnected d
-    let _ : IsIntegral U := originalGeometricOpen_isIntegral k K c j
-    let _ : IsIntegral V := originalGeometricOpen_isIntegral k K d i
+    let hIntU : IsIntegral U := originalGeometricOpen_isIntegral k K c j
+    let hIntV : IsIntegral V := originalGeometricOpen_isIntegral k K d i
     let Ω₁ := SeparableClosure X.functionField
     let Ω₂ := SeparableClosure Y.functionField
     let m₁ := tameGenericMarking k K f
     let m₂ := tameGenericMarking k K g
+    let _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U hIntU
+    let _ : IrreducibleSpace V := @irreducibleSpace_of_isIntegral V hIntV
     let _ : Algebra U.functionField Ω₁ := m₁.fieldAlgebra
     let _ : Algebra V.functionField Ω₂ := m₂.fieldAlgebra
     let x := U.genericExtensionMorphism Ω₁
@@ -67,7 +68,7 @@ theorem finitelyGeneratedThreeStepReconstruction_of_threeBoundary
           ∃ t : fiber (x ≫ Ibar.hom) ≅ fiber y, ∀ v,
             geometricAbelianMap x y Ibar.hom t v =
               geometricAbelianActionOfThreeStepOuter k K f g x y sigma Ψ v := by
-  intro K f g b U V hSmoothC hSmoothD hC hD hU hV Ω₁ Ω₂ m₁ m₂ hΩ₁ hΩ₂ x y p q
+  intro K f g b U V hSmoothC hSmoothD hC hD hU hV Ω₁ Ω₂ m₁ m₂ hIrrU hIrrV hΩ₁ hΩ₂ x y p q
     hCard sigma hSigma Ψ
   induction Ψ using Quotient.inductionOn with
   | h Φ =>

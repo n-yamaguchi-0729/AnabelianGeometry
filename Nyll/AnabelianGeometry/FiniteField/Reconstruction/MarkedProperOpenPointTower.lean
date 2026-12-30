@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,7 +26,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
-  Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+  Inertia.smoothOpenCurve AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -79,7 +79,8 @@ local notation "O₂" => Over.mk (j₂ ≫ c₂)
 Frobenius-preserving bijection of its original open points. -/
 theorem exists_originalMarkedProperOpenPointStage
     [IsIso j₁] [IsIso j₂]
-    (hg₁ : 0 < geometricGenus k c₁) (hg₂ : 0 < geometricGenus k c₂)
+    (hg₁ : 0 < SmoothProperCurve.geometricGenus k c₁)
+    (hg₂ : 0 < SmoothProperCurve.geometricGenus k c₂)
     (ℓ p : ℕ) [Fact ℓ.Prime] [CharP k p] (hℓ : ℓ ∈ sigma) (hℓp : ℓ ≠ p)
     (E : IntermediateField k κ) [FiniteDimensional k E] :
     ∃ e : (T[E] ⟶ O₁) ≃ (T[E] ⟶ O₂),
@@ -118,7 +119,7 @@ theorem exists_originalMarkedProperOpenPointStage
   have : GeometricallyIntegral cE₂ :=
     inferInstanceAs (GeometricallyIntegral (Limits.pullback.fst
       (originalConstantFieldCover k E).hom c₂))
-  have hgE₂ : 0 < geometricGenus E cE₂ := by
+  have hgE₂ : 0 < SmoothProperCurve.geometricGenus E cE₂ := by
     rw [constantCover_geometricGenus_eq k E κ c₂]
     exact hg₂
   obtain ⟨v, hv, _⟩ := existsUnique_constantCoverProperRayRationalPointEquiv
@@ -208,7 +209,8 @@ the geometric-point correspondence with the prescribed Frobenius comparison
 at every finite coefficient field. -/
 theorem exists_originalMarkedProperPointCorrespondence
     [IsIso j₁] [IsIso j₂]
-    (hg₁ : 0 < geometricGenus k c₁) (hg₂ : 0 < geometricGenus k c₂)
+    (hg₁ : 0 < SmoothProperCurve.geometricGenus k c₁)
+    (hg₂ : 0 < SmoothProperCurve.geometricGenus k c₂)
     (ℓ p : ℕ) [Fact ℓ.Prime] [CharP k p] (hℓ : ℓ ∈ sigma) (hℓp : ℓ ≠ p) :
     ∃ u : (T[κ] ⟶ O₁) ≃ (T[κ] ⟶ O₂),
       ∀ (E : IntermediateField k κ) (hE : FiniteDimensional k E),

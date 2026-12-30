@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -78,7 +78,7 @@ open AnabelianGeometry.WeightFiltration SchemeTheory FunctionField.RayClass
 
 open EtaleFundamentalGroups.Inertia
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
   normalizationCommAlgGaloisAction
 
@@ -99,7 +99,7 @@ attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeD
 private theorem functionFieldMap_of_coefficient_square
     {Z W : Scheme.{u}} [IsIntegral Z] [IsIntegral W] {f₁ f₂ : Z ⟶ W}
     (h₁ : DenseRange f₁) (h₂ : DenseRange f₂) (h : f₁ = f₂) :
-    f₁.functionFieldMap h₁ = f₂.functionFieldMap h₂ := by
+    f₁.denseFieldMap h₁ = f₂.denseFieldMap h₂ := by
   subst f₂
   rfl
 
@@ -179,8 +179,8 @@ theorem constantCoverGeometricFunctionFieldMap_coefficientAction (γ : Gal(κ/k)
   let hdenseE : DenseRange θE := Scheme.Hom.denseRange_of_isOpenImmersion θE
   have hκ := functionFieldMap_comp_of_dense g hg θκ hdenseκ
   have hE := functionFieldMap_comp_of_dense θE hdenseE g hg
-  change (θκ.functionFieldMap hdenseκ).comp ((g).functionFieldMap hg) =
-    ((g).functionFieldMap hg).comp (θE.functionFieldMap hdenseE)
+  change (θκ.denseFieldMap hdenseκ).comp ((g).denseFieldMap hg) =
+    ((g).denseFieldMap hg).comp (θE.denseFieldMap hdenseE)
   have hsquare : θκ ≫ g = g ≫ θE :=
     originalGeometricConstantCoverLift_coefficientAction k κ E (j ≫ c) γ
   exact hκ.trans ((functionFieldMap_of_coefficient_square _ _ hsquare).trans hE.symm)
@@ -202,6 +202,7 @@ theorem constantCoverGeometricPlaceRestrict_coefficientAction (γ : Gal(κ/k)) :
           (constantBaseChangeOpen_structure k E c j)
           (constantCoverGeometricPlaceRestrict k κ E c j W) := by
   intro finiteE coefficient W
+  have : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
   apply Place.ext
   have hgeom := coefficientBaseChangePlaceEquiv_toValuationSubring k κ (j ≫ c) γ q
     (originalGeometricOpen_structure k κ c j) W

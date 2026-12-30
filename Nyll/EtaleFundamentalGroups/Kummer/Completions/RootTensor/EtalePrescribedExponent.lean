@@ -55,7 +55,7 @@ theorem integralClosure_completedRootTensorComponent_etale_of_ramification_dvd
     (hpi : IsLocalRing.maximalIdeal V = Ideal.span ({pi} : Set V))
     (N : ℕ) (hN : 0 < N)
     (hdiv : ∀ Q : (IsLocalRing.maximalIdeal V).primesOver C,
-      Q.1.ramificationIdx V ∣ N)
+      Q.val.ramificationIdx V ∣ N)
     (hCharZero : CharZero (V ⧸ IsLocalRing.maximalIdeal V)) :
     let H := standardDVFCompletionCompleteDVF V K
     let Vhat := H.valuationSubring
@@ -114,7 +114,6 @@ theorem integralClosure_completedRootTensorComponent_etale_of_ramification_dvd
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let : FiniteDimensional Khat F :=
     pureRadicalFractionField_finiteDimensional hN varpiHat
-      (completeDVFUniformizer_prime H varpiHat hvarpiHat)
   intro m hm suppliedMaximal P suppliedRootComponentAlgebra
   let n := genericTensorTowerIntermediateIdeal
     (K := K) (F := Khat) (F' := F) (L := L) m
@@ -127,24 +126,24 @@ theorem integralClosure_completedRootTensorComponent_etale_of_ramification_dvd
       ∃ Q : (IsLocalRing.maximalIdeal V).primesOver C,
         completedGenericTensorChosenIdeal
           (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-          hmax hres Q.1 = n := by
+          hmax hres Q.val = n := by
     exact exists_completedGenericTensorChosenIdeal_eq
       (V := V) (C := C) (K := K) (L := L) n inferInstance
   obtain ⟨Q, hQ⟩ := hExhaustive
   let nQ := completedGenericTensorChosenIdeal
     (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-    hmax hres Q.1
+    hmax hres Q.val
   have hnQmax : nQ.IsMaximal :=
     completedGenericTensorChosenIdeal_isMaximal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
   have hTarget :
       ∃ target : CompleteDVF.{_, 0} (GenericTensorFieldComponent nQ),
         ∃ hExt : H.valuation.HasExtension target.valuation,
           letI : H.valuation.HasExtension target.valuation := hExt
           Module.Finite Vhat target.valuationSubring ∧
             ramificationIndex H.toDVF target.toDVF =
-              Q.1.ramificationIdx V := by
+              Q.val.ramificationIdx V := by
     exact exists_completedChosenGenericComponent_completeDVF
       (V := V) (C := C) (K := K) (L := L) Q
   obtain ⟨target, hExt, hfinite, hram⟩ := hTarget
@@ -165,7 +164,7 @@ theorem integralClosure_completedRootTensorProduct_etale_of_ramification_dvd
     (hpi : IsLocalRing.maximalIdeal V = Ideal.span ({pi} : Set V))
     (N : ℕ) (hN : 0 < N)
     (hdiv : ∀ Q : (IsLocalRing.maximalIdeal V).primesOver C,
-      Q.1.ramificationIdx V ∣ N)
+      Q.val.ramificationIdx V ∣ N)
     (hCharZero : CharZero (V ⧸ IsLocalRing.maximalIdeal V)) :
     let H := standardDVFCompletionCompleteDVF V K
     let Vhat := H.valuationSubring
@@ -223,7 +222,6 @@ theorem integralClosure_completedRootTensorProduct_etale_of_ramification_dvd
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let : FiniteDimensional Khat F :=
     pureRadicalFractionField_finiteDimensional hN varpiHat
-      (completeDVFUniformizer_prime H varpiHat hvarpiHat)
   apply integralClosure_genericTensorProduct_etale
   intro m hm
   exact integralClosure_completedRootTensorComponent_etale_of_ramification_dvd

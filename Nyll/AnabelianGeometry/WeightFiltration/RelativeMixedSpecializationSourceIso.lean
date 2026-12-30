@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,9 +33,9 @@ variable {W X S : Scheme.{u}} {Ω Λ : Type u} [Field Ω] [IsSepClosed Ω] [Fiel
 local notation "x'" => x ≫ J.hom
 local notation "t'" => relativePathOfSourceIso J a b h x y t
 local notation "α" => ContinuousMonoidHom.comp
-  (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)) (fundamentalGroupHom a x)
+  (ContinuousMonoidHom.ofClass (continuousConjAut t)) (fundamentalGroupHom a x)
 local notation "α'" => ContinuousMonoidHom.comp
-  (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')) (fundamentalGroupHom b x')
+  (ContinuousMonoidHom.ofClass (continuousConjAut t')) (fundamentalGroupHom b x')
 
 /-- Transporting the actual mixed specialization to a specified source presentation
 retains its relative lift, its full abelianization and the finite quotient criterion. -/
@@ -66,7 +66,7 @@ theorem exists_relativeMixedSpecialization_of_sourceIso
   intro G Δ m
   let e := namedModelPointedGroupEquiv J x (x ≫ J.hom) rfl
   let E := MixedAbelianProSigma.congr sigma e
-  let s := sp.comp (ContinuousMonoidHom.toContinuousMonoidHom E)
+  let s := sp.comp (ContinuousMonoidHom.ofClass E)
   have hE (z : G) : E (m z) = MixedAbelianProSigma.mk sigma (e z) :=
     MixedAbelianProSigma.congr_apply_mk sigma e z
   have hα (z : G) : (α') (e z) = (α) z :=

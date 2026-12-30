@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ theorem coordinateMap_surjective
     {K F : Type} [Field K] [Field F] [Algebra K F]
     (M : CurveModel K F) {X : Scheme} [IsIntegral X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j) [Algebra F X.functionField]
-    (hfield : algebraMap F X.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom) :
+    (hfield : algebraMap F X.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom) :
     Function.Surjective (algebraMap F X.functionField) := by
   rw [hfield]
   exact j.functionFieldRingEquivOfIsOpenImmersion.surjective.comp M.ffEquiv.surjective
@@ -52,8 +52,8 @@ theorem exists_modelIso_boundaryInertiaLift_transport
     (jX : X ⟶ M.C) (jY : Y ⟶ N.C) [IsOpenImmersion jX] [IsOpenImmersion jY]
     (hjX : DenseRange jX) (hjY : DenseRange jY)
     [Algebra F X.functionField] [Algebra L Y.functionField]
-    (hfieldX : algebraMap F X.functionField = (jX.functionFieldMap hjX).comp M.ffEquiv.toRingHom)
-    (hfieldY : algebraMap L Y.functionField = (jY.functionFieldMap hjY).comp N.ffEquiv.toRingHom)
+    (hfieldX : algebraMap F X.functionField = (jX.denseFieldMap hjX).comp M.ffEquiv.toRingHom)
+    (hfieldY : algebraMap L Y.functionField = (jY.denseFieldMap hjY).comp N.ffEquiv.toRingHom)
     [Algebra X.functionField Ω] [Algebra Y.functionField Λ] [Algebra F Ω] [Algebra L Λ]
     [IsScalarTower F X.functionField Ω] [IsScalarTower L Y.functionField Λ]
     [Algebra K Ω] [Algebra K Λ] [IsScalarTower K F Ω] [IsScalarTower K L Λ]
@@ -103,7 +103,7 @@ theorem exists_modelIso_boundaryInertiaLift_transport
       _ = algebraMap F Ω (φ (algebraMap K L z)) := ha _
       _ = algebraMap F Ω (algebraMap K F z) := congrArg (algebraMap F Ω) (φ.commutes z)
       _ = algebraMap K Ω z := (IsScalarTower.algebraMap_apply K F Ω z).symm
-  let a : Λ ≃ₐ[K] Ω := { a₀ with commutes' := hLinear }
+  let a : Λ ≃ₐ[K] Ω := AlgEquiv.ofCommutes a₀ hLinear
   have hpt : Spec.map (CommRingCat.ofHom a.toRingEquiv.toRingHom) ≫ y = x ≫ I.hom := hpt₀
   refine ⟨a, hpt, ?_⟩
   intro t v w

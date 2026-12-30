@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -98,12 +98,9 @@ def abelianCechFirstRelationMap :
     (presheafToSheaf J AddCommGrpCat.{v}).obj
       (cechEdgeFunctor (yoneda.map f) ⋙ AddCommGrpCat.free) ⟶
         kernel (abelianCechUnitAugmentation J hT f) :=
-  kernel.lift _ _ (abelianCechUnitAugmentationComplex J hT f).zero
-
-theorem abelianCechFirstRelationMap_comp :
-    abelianCechFirstRelationMap J hT f ≫ kernel.ι (abelianCechUnitAugmentation J hT f) =
-      (presheafToSheaf J AddCommGrpCat.{v}).map (freeCechEdgeBoundaryNat (yoneda.map f)) :=
-  kernel.lift_ι _ _ _
+  kernel.lift (abelianCechUnitAugmentation J hT f)
+    ((presheafToSheaf J AddCommGrpCat.{v}).map (freeCechEdgeBoundaryNat (yoneda.map f)))
+    (abelianCechUnitAugmentationComplex J hT f).zero
 
 /-- Original edges cover the actual integer augmentation kernel. -/
 theorem abelianCechFirstRelationMap_epi : Epi (abelianCechFirstRelationMap J hT f) :=
@@ -116,7 +113,9 @@ theorem abelianCechFirstRelationMap_triangle_zero :
         (freeCechTriangleBoundaryNat (yoneda.map f)) ≫
       abelianCechFirstRelationMap J hT f = 0 := by
   apply (cancel_mono (kernel.ι (abelianCechUnitAugmentation J hT f))).mp
-  rw [Category.assoc, abelianCechFirstRelationMap_comp, zero_comp]
+  erw [Category.assoc, abelianCechFirstRelationMap,
+    kernel.lift_ι _ _ (abelianCechUnitAugmentationComplex J hT f).zero,
+    zero_comp]
   exact ((freeCechRelationComplex (yoneda.map f)).map
     (presheafToSheaf J AddCommGrpCat.{v})).zero
 

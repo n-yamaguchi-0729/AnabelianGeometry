@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_finset_sum_neg_ord_eq_finrank_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,15 +10,13 @@ public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgClosedTranscendental
 public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
 public import Nyll.AlgebraicCurves.Divisors.Degree.PoleDivisorTranscendental
 public import Nyll.AlgebraicCurves.Divisors.Degree.DegreePoleDivisorEqFinrankAdjoin
 
-/-!
-# Exists finset sum neg ord eq finrank of is Alg Closed
--/
+/-! # Pole orders from the negative part of the principal divisor -/
 
 @[expose] public section
 
@@ -73,24 +65,26 @@ theorem _root_.AlgebraicCurve.exists_finset_sum_neg_ord_eq_finrank_of_isAlgClose
     ∃ S : Finset (Place k F), (∀ P, P ∈ S ↔ P.ord x < 0) ∧
       ∑ P ∈ S, (-P.ord x) = (Module.finrank (IntermediateField.adjoin k ({x} : Set F)) F : ℤ) := by
   classical
-  have := hfin
-  have : IsCurveOver k F := isCurveOver_of_isAlgClosed_of_transcendental x hx
-  obtain ⟨D, hD⟩ := AlgebraicCurve.exists_poleDivisor_of_transcendental x hx
-  refine ⟨D.support, fun P => ?_, ?_⟩
-  · rw [Finsupp.mem_support_iff, hD P]
-    constructor
-    · intro h; by_contra h'; exact h (max_eq_left (by omega))
-    · intro h; rw [max_eq_right (by omega)]; omega
-  · have hdeg :=
-      AlgebraicCurve.degree_poleDivisor_eq_finrank_adjoin_of_isAlgClosed_of_transcendental x hx D
-      hD
-    rw [AlgebraicCurve.Divisor.degree_eq_sum_support] at hdeg
-    rw [← hdeg]
-    refine Finset.sum_congr rfl fun P hP => ?_
-    rw [IsCurveOver.deg_eq_one_of_isAlgClosed P, Nat.cast_one, mul_one, hD P]
-    rw [Finsupp.mem_support_iff, hD P] at hP
-    have : P.ord x < 0 := by by_contra h'; exact hP (max_eq_left (by omega))
-    rw [max_eq_right (by omega)]
+  have : IsCurveOver k F := isCurveOver_of_transcendental_of_perfectField (x := x) hx hfin
+  obtain ⟨D, orders, _⟩ := HasPrincipalDivisors.existsUnique_orderDivisor (K := k) x
+  let P := -(D : Divisor k F)
+  let pole (v : Place k F) := v.ord x < 0
+  have coeff (v : Place k F) : P v = -v.ord x := by
+    simp only [P, neg_apply, orders]
+  have shape (v : Place k F) : (P.filter pole) v = max 0 (-v.ord x) := by
+    rw [Finsupp.filter_apply, coeff]
+    by_cases h : v.ord x < 0
+    · rw [ite_eq_left (show pole v from h), max_eq_right (neg_nonneg.mpr h.le)]
+    · rw [ite_eq_right (show ¬ pole v from h), max_eq_left (neg_nonpos.mpr (le_of_not_gt h))]
+  refine ⟨P.support.filter pole, ?_, ?_⟩
+  · intro v
+    rw [Finset.mem_filter, Finsupp.mem_support_iff, coeff]
+    exact ⟨And.right, fun h => ⟨(neg_pos.mpr h).ne', h⟩⟩
+  · rw [← degree_poleDivisor_eq_finrank_adjoin_of_isAlgClosed_of_transcendental x hx _ shape,
+      Divisor.degree_eq_sum, Finsupp.support_filter]
+    refine Finset.sum_congr rfl fun v hv => ?_
+    rw [Finsupp.filter_apply, ite_eq_left (Finset.mem_filter.mp hv).2, coeff,
+      IsCurveOver.deg_eq_one_of_isAlgClosed, Nat.cast_one, mul_one]
 end AlgebraicCurves.Places.Proofs.Exists_finset_sum_neg_ord_eq_finrank_of_isAlgClosed
 end ProofImplementation
 

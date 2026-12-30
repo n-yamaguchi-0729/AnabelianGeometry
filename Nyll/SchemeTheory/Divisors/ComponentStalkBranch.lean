@@ -125,7 +125,7 @@ theorem IdealSheafData.stalkIdeal_le_specializationPrime_of_mem_support
   obtain ⟨U, hU, hyU, -⟩ :=
     exists_isAffineOpen_mem_and_subset (X := X) (U := ⊤) (x := y) (by trivial)
   let V : X.affineOpens := ⟨U, hU⟩
-  have hxU : x ∈ U := hxy.mem_open U.2 hyU
+  have hxU : x ∈ U := hxy.mem_open U.is_open' hyU
   rw [I.stalkIdeal_eq_map_ideal y V hyU,
     Ideal.map_le_iff_le_comap]
   intro a ha
@@ -239,7 +239,7 @@ theorem IsEffectiveCartier.exists_componentGenericPoint_eq_fromSpecStalk
   have hyLeEta : y ≤ eta := Scheme.le_iff_specializes.mpr hetaSpecializes
   have hnotLt : ¬y < eta := by
     intro hyLt
-    have hlt := Order.coheight_strictAnti hyLt (by simp [hetaCoheight])
+    have hlt := Order.coheight_strictAnti hyLt (by simp only [hetaCoheight, ENat.one_lt_top])
     rw [hetaCoheight, hyCoheight] at hlt
     exact (lt_irrefl (1 : ℕ∞)) hlt
   have hetaLeY : eta ≤ y := by

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelEffCartierDiv_exists_split.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,270 +16,168 @@ public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.PullbackOfPoint
 public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealMulLeftCancel
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomFinrankCompFinrankEqConst
-/-!
-Split relative effective Cartier divisors.
--/
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import StacksFrontier.AlgebraicGeometry.FiniteLocallyFreeRank.Comp
+
+/-! # Representing ordered splittings of finite divisors -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_exists_split
+open CategoryTheory CategoryTheory.Limits Stacks.Morphisms
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
+namespace AlgebraicGeometry.RelEffCartierDiv
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace RelEffCartierDiv
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-open _root_.AlgebraicGeometry
+variable {C S T Y : Scheme.{u}} {f : C ⟶ S} {g : T ⟶ S} {y : Y ⟶ S} {r : ℕ}
 
-variable {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {r : ℕ} {T : Scheme.{u}} {g : T ⟶ S}
-
-@[reassoc]
-lemma graphOver_comp_mapOnProdOver {T' : Scheme.{u}} {g' : T' ⟶ S} (q : T' ⟶ T)
-    (hq : q ≫ g = g') (a : T' ⟶ 𝒞) (ha : a ≫ f = g') :
-    graphOver f a ha ≫ mapOnProdOver f q hq =
-      pullback.lift a q (by rw [ha, hq]) := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, mapOnProdOver_fst, graphOver_fst]
-    exact (pullback.lift_fst _ _ _).symm
-  · rw [Category.assoc, mapOnProdOver_snd, graphOver_snd_assoc]
-    exact (pullback.lift_snd _ _ _).symm
-
-theorem _root_.AlgebraicGeometry.RelEffCartierDiv.pullbackAlong_I_le_ker_graphOver_iff
-    (D : RelEffCartierDiv f r g) {T' : Scheme.{u}}
-    {g' : T' ⟶ S} (q : T' ⟶ T) (hq : q ≫ g = g') (a : T' ⟶ 𝒞) (ha : a ≫ f = g') :
+/-- Incidence of a point with the family as an inequality on the original product. -/
+lemma incidence (D : RelEffCartierDiv f r g)
+    (q : Y ⟶ T) (hq : q ≫ g = y) (a : Y ⟶ C) (ha : a ≫ f = y) :
     (D.pullbackAlong q hq).I ≤ (graphOver f a ha).ker ↔
-      ∃ s : T' ⟶ D.I.subscheme, s ≫ D.I.subschemeι = pullback.lift a q (by rw [ha, hq]) := by
+      D.I.subschemeι.ker ≤ (pullback.lift a q (ha.trans hq.symm)).ker := by
+  have comp : graphOver f a ha ≫ mapOnProdOver f q hq = pullback.lift a q (ha.trans hq.symm) := by
+    apply pullback.hom_ext <;> simp only [Category.assoc, mapOnProdOver_fst, graphOver_fst,
+      mapOnProdOver_snd, graphOver_snd_assoc, pullback.lift_fst, pullback.lift_snd]
   change D.I.comap (mapOnProdOver f q hq) ≤ _ ↔ _
-  rw [← Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.IdealSheafData.map_ker,
-    graphOver_comp_mapOnProdOver]
-  constructor
-  · intro H
-    rw [← D.I.ker_subschemeι] at H
-    exact ⟨IsClosedImmersion.lift _ _ H, IsClosedImmersion.lift_fac _ _ H⟩
-  · rintro ⟨s, hs⟩
-    rw [← hs]
-    exact D.I.ker_subschemeι.symm.trans_le (Scheme.Hom.le_ker_comp _ _)
+  rw [D.I.ker_subschemeι, ← comp, ← Scheme.IdealSheafData.map_ker,
+    Scheme.IdealSheafData.le_map_iff_comap_le]
 
-open _root_.AlgebraicGeometry.RelEffCartierDiv
+/-- Lift an incident point to the divisor subscheme. -/
+noncomputable def liftOfLE (D : RelEffCartierDiv f r g)
+    (q : Y ⟶ T) (hq : q ≫ g = y) (a : Y ⟶ C) (ha : a ≫ f = y)
+    (h : (D.pullbackAlong q hq).I ≤ (graphOver f a ha).ker) : Y ⟶ D.I.subscheme :=
+  IsClosedImmersion.lift _ _ ((incidence D q hq a ha).mp h)
 
-/-- The lift into a relative divisor determined by containment in the graph ideal. -/
-noncomputable def _root_.AlgebraicGeometry.RelEffCartierDiv.liftOfLE (D :
-    RelEffCartierDiv f r g) {T' : Scheme.{u}} {g' : T' ⟶ S}
-    (q : T' ⟶ T) (hq : q ≫ g = g') (a : T' ⟶ 𝒞) (ha : a ≫ f = g')
-    (h : (D.pullbackAlong q hq).I ≤ (graphOver f a ha).ker) : T' ⟶ D.I.subscheme :=
-  ((D.pullbackAlong_I_le_ker_graphOver_iff q hq a ha).1 h).choose
-
-open _root_.AlgebraicGeometry.RelEffCartierDiv
 @[reassoc (attr := simp)]
-lemma liftOfLE_ι (D : RelEffCartierDiv f r g) {T' : Scheme.{u}} {g' : T' ⟶ S}
-    (q : T' ⟶ T) (hq : q ≫ g = g') (a : T' ⟶ 𝒞) (ha : a ≫ f = g')
+lemma liftOfLE_ι (D : RelEffCartierDiv f r g)
+    (q : Y ⟶ T) (hq : q ≫ g = y) (a : Y ⟶ C) (ha : a ≫ f = y)
     (h : (D.pullbackAlong q hq).I ≤ (graphOver f a ha).ker) :
-    D.liftOfLE q hq a ha h ≫ D.I.subschemeι = pullback.lift a q (by rw [ha, hq]) :=
-  ((D.pullbackAlong_I_le_ker_graphOver_iff q hq a ha).1 h).choose_spec
-@[reassoc (attr := simp)]
-private lemma _root_.AlgebraicGeometry.RelEffCartierDiv.liftOfLE_ι_fst (D : RelEffCartierDiv f r
-    g) {T' : Scheme.{u}} {g' : T' ⟶ S}
-    (q : T' ⟶ T) (hq : q ≫ g = g') (a : T' ⟶ 𝒞) (ha : a ≫ f = g')
-    (h : (D.pullbackAlong q hq).I ≤ (graphOver f a ha).ker) :
-    D.liftOfLE q hq a ha h ≫ D.I.subschemeι ≫ pullback.fst f g = a := by
-  rw [liftOfLE_ι_assoc, pullback.lift_fst]
+    D.liftOfLE q hq a ha h ≫ D.I.subschemeι = pullback.lift a q (ha.trans hq.symm) :=
+  IsClosedImmersion.lift_fac _ _ ((incidence D q hq a ha).mp h)
 
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-@[reassoc (attr := simp)]
-private lemma _root_.AlgebraicGeometry.RelEffCartierDiv.liftOfLE_ι_snd (D : RelEffCartierDiv f r
-    g) {T' : Scheme.{u}} {g' : T' ⟶ S}
-    (q : T' ⟶ T) (hq : q ≫ g = g') (a : T' ⟶ 𝒞) (ha : a ≫ f = g')
-    (h : (D.pullbackAlong q hq).I ≤ (graphOver f a ha).ker) :
-    D.liftOfLE q hq a ha h ≫ D.I.subschemeι ≫ pullback.snd f g = q := by
-  rw [liftOfLE_ι_assoc, pullback.lift_snd]
+theorem pullbackAlong_I_le_ker_graphOver_iff (D : RelEffCartierDiv f r g)
+    (q : Y ⟶ T) (hq : q ≫ g = y) (a : Y ⟶ C) (ha : a ≫ f = y) :
+    (D.pullbackAlong q hq).I ≤ (graphOver f a ha).ker ↔
+      ∃ z : Y ⟶ D.I.subscheme, z ≫ D.I.subschemeι = pullback.lift a q (ha.trans hq.symm) := by
+  refine ⟨fun h => ⟨_, D.liftOfLE_ι q hq a ha h⟩, ?_⟩
+  rintro ⟨z, eq⟩
+  apply (incidence D q hq a ha).mpr
+  rw [← eq]
+  exact Scheme.Hom.le_ker_comp _ _
 
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-
-private lemma _root_.AlgebraicGeometry.RelEffCartierDiv.hom_subscheme_ext (D : RelEffCartierDiv
-    f r g) {T' : Scheme.{u}}
-    {s s' : T' ⟶ D.I.subscheme}
-    (h₁ : s ≫ D.I.subschemeι ≫ pullback.fst f g = s' ≫ D.I.subschemeι ≫ pullback.fst f g)
-    (h₂ : s ≫ D.I.subschemeι ≫ pullback.snd f g = s' ≫ D.I.subschemeι ≫ pullback.snd f g) :
-    s = s' := by
-  rw [← cancel_mono D.I.subschemeι]
-  apply pullback.hom_ext
-  · simpa only [Category.assoc] using h₁
-  · simpa only [Category.assoc] using h₂
-
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-
-private lemma _root_.AlgebraicGeometry.RelEffCartierDiv.pullbackAlong_I_le_ker_graphOver_taut (D
-    : RelEffCartierDiv f r g) {gZ : D.I.subscheme ⟶ S}
-    (hgZ : (D.I.subschemeι ≫ pullback.snd f g) ≫ g = gZ) :
-    (D.pullbackAlong (D.I.subschemeι ≫ pullback.snd f g) hgZ).I ≤
-      (graphOver f (D.I.subschemeι ≫ pullback.fst f g)
-        (by rw [← hgZ, Category.assoc, pullback.condition, Category.assoc])).ker :=
-  (D.pullbackAlong_I_le_ker_graphOver_iff _ _ _ _).2 ⟨𝟙 _, by
-    rw [Category.id_comp]
-    apply pullback.hom_ext
-    · exact (pullback.lift_fst _ _ _).symm
-    · exact (pullback.lift_snd _ _ _).symm⟩
-
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-end AlgebraicGeometry.RelEffCartierDiv
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace RelEffCartierDiv
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-namespace SplitProof
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-open _root_.AlgebraicGeometry
-
-open _root_.AlgebraicGeometry.RelEffCartierDiv
-
-variable {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S}
-
-lemma pullbackAlong_congr {r : ℕ} {T T' : Scheme.{u}} {g : T ⟶ S} {g' : T' ⟶ S}
-    (D : RelEffCartierDiv f r g) {φ φ' : T' ⟶ T} (h : φ = φ') (hφ : φ ≫ g = g')
-    (hφ' : φ' ≫ g = g') : D.pullbackAlong φ hφ = D.pullbackAlong φ' hφ' := by
-  subst h
-  rfl
-
-lemma ker_graphOver_comap [IsSeparated f] {T T' : Scheme.{u}} {g : T ⟶ S} {g' : T' ⟶ S}
-    (a : T ⟶ 𝒞) (ha : a ≫ f = g) (q : T' ⟶ T) (hq : q ≫ g = g') :
-    (graphOver f a ha).ker.comap (mapOnProdOver f q hq) =
-      (graphOver f (q ≫ a) (by rw [Category.assoc, ha, hq])).ker := by
-  have h := congrArg RelEffCartierDiv.I (RelEffCartierDiv.pullbackAlong_ofPoint f a ha q hq)
-  exact h
-
-lemma graphOver_congr {T : Scheme.{u}} {g : T ⟶ S} {a a' : T ⟶ 𝒞} (h : a = a')
-    (ha : a ≫ f = g) (ha' : a' ≫ f = g) : graphOver f a ha = graphOver f a' ha' := by
-  subst h
-  rfl
-
-lemma prodKerGraph_cons {r : ℕ} {T : Scheme.{u}} {g : T ⟶ S} (x : T ⟶ 𝒞) (hx : x ≫ f = g)
-    (b : Fin r → (T ⟶ 𝒞)) (hb : ∀ i, b i ≫ f = g) :
-    prodKerGraph f (Fin.cons x b) (Fin.cases hx hb) = (graphOver f x hx).ker * prodKerGraph f b
-      hb := by
-  rw [prodKerGraph_succ]
-  rfl
-
-lemma surjective_of_finrank_eq_succ {X Y : Scheme.{u}} (p : X ⟶ Y) [IsFinite p] [Flat p]
-    {n : ℕ} (h : ∀ y, p.finrank y = n + 1) : Surjective p := by
-  refine (Scheme.Hom.one_le_finrank_iff_surjective p).mp fun y => ?_
-  change 1 ≤ p.finrank y
-  rw [h y]
-  exact Nat.succ_le_succ (Nat.zero_le n)
+/-- The rank and universal property suffice. Surjectivity follows from the rank. -/
+private structure DivisorOrdering (D : RelEffCartierDiv f r g) where
+  P : Scheme.{u}
+  p : P ⟶ T
+  rank : IsFiniteLocallyFreeOfRank p r.factorial
+  base : P ⟶ S
+  compatible : p ≫ g = base
+  points : Fin r → (P ⟶ C)
+  over : ∀ i, points i ≫ f = base
+  product : (D.pullbackAlong p compatible).I = prodKerGraph f points over
+  represents : ∀ {Y : Scheme.{u}} {y : Y ⟶ S} (q : Y ⟶ T) (hq : q ≫ g = y)
+    (a : Fin r → (Y ⟶ C)) (ha : ∀ i, a i ≫ f = y),
+    (D.pullbackAlong q hq).I = prodKerGraph f a ha →
+    ∃! u : Y ⟶ P, u ≫ p = q ∧ ∀ i, u ≫ points i = a i
 
 variable [IsSeparated f] [SmoothOfRelativeDimension 1 f]
 
-theorem exists_split : ∀ (r : ℕ) {T : Scheme.{u}} {g : T ⟶ S} (D : RelEffCartierDiv f r g),
-    ∃ (P : Scheme.{u}) (gP : P ⟶ S) (p : P ⟶ T) (hp : p ≫ g = gP)
-      (b : Fin r → (P ⟶ 𝒞)) (hb : ∀ i, b i ≫ f = gP),
-      IsFinite p ∧ Flat p ∧ LocallyOfFinitePresentation p ∧ Surjective p ∧
-      (∀ t : T, p.finrank t = r.factorial) ∧
-      (D.pullbackAlong p hp).I = prodKerGraph f b hb ∧
-      ∀ ⦃T' : Scheme.{u}⦄ (g' : T' ⟶ S) (q : T' ⟶ T) (hq : q ≫ g = g')
-        (b' : Fin r → (T' ⟶ 𝒞)) (hb' : ∀ i, b' i ≫ f = g'),
-        (D.pullbackAlong q hq).I = prodKerGraph f b' hb' →
-        ∃! u : T' ⟶ P, u ≫ p = q ∧ ∀ i, u ≫ b i = b' i
-  | 0, T, g, D => by
-    refine ⟨T, g, 𝟙 T, Category.id_comp g, Fin.elim0, fun i => i.elim0, inferInstance,
-      inferInstance, inferInstance, inferInstance, fun t => ?_, ?_, ?_⟩
-    · rw [Nat.factorial_zero, Scheme.Hom.finrank_eq_one_of_isIso (𝟙 T)]
-      rfl
-    · change D.I.comap _ = _
-      rw [RelEffCartierDiv.I_eq_top_of_degree_zero D, Scheme.IdealSheafData.comap_top,
-        prodKerGraph_zero]
-    · intro T' g' q hq b' hb' _
-      refine ⟨q, ⟨Category.comp_id q, fun i => i.elim0⟩, fun u hu => ?_⟩
-      simpa only [Category.comp_id] using hu.1
-  | r + 1, T, g, D => by
-    have := D.isFinite
-    have := D.flat
-    have := D.locallyOfFinitePresentation
-    let π : D.I.subscheme ⟶ T := D.I.subschemeι ≫ pullback.snd f g
-    let gZ : D.I.subscheme ⟶ S := π ≫ g
-    have hπ : π ≫ g = gZ := rfl
-    let a : D.I.subscheme ⟶ 𝒞 := D.I.subschemeι ≫ pullback.fst f g
-    have ha : a ≫ f = gZ := by
-      simp only [a, gZ, π, Category.assoc, pullback.condition]
-    have hπsurj : Surjective π := surjective_of_finrank_eq_succ π D.finrank_eq
-    have htaut : (D.pullbackAlong π hπ).I ≤ (graphOver f a ha).ker :=
-      D.pullbackAlong_I_le_ker_graphOver_taut hπ
-    obtain ⟨E, hE⟩ := RelEffCartierDiv.exists_I_eq_ker_graphOver_mul (D.pullbackAlong π hπ) a ha
-      htaut
-    obtain ⟨P, gP, pE, hpE, bE, hbE, hfin, hflat, hlfp, hsurj, hrank, hsplit, huniv⟩ :=
-      exists_split r E
-    have hp : (pE ≫ π) ≫ g = gP := by rw [Category.assoc]; exact hpE
-    have hb : ∀ i, (Fin.cons (pE ≫ a) bE : Fin (r + 1) → (P ⟶ 𝒞)) i ≫ f = gP :=
-      Fin.cases (by rw [Fin.cons_zero, Category.assoc, ha]; exact hpE)
-        (fun i => by rw [Fin.cons_succ]; exact hbE i)
-    refine ⟨P, gP, pE ≫ π, hp, Fin.cons (pE ≫ a) bE, hb, inferInstance, inferInstance,
-      inferInstance, inferInstance, fun t => ?_, ?_, ?_⟩
-    · rw [Scheme.Hom.finrank_comp_of_finrank_eq_const pE π r.factorial hrank t,
-        show π.finrank t = r + 1 from D.finrank_eq t, Nat.factorial_succ, Nat.mul_comm]
-    · have hcomp : D.pullbackAlong (pE ≫ π) hp = (D.pullbackAlong π hπ).pullbackAlong pE hpE :=
-        (RelEffCartierDiv.pullbackAlong_comp D π hπ pE hpE).symm
-      rw [hcomp]
-      change (D.pullbackAlong π hπ).I.comap (mapOnProdOver f pE hpE) = _
-      rw [hE, Scheme.IdealSheafData.comap_mul, ker_graphOver_comap]
-      change _ * (E.pullbackAlong pE hpE).I = _
-      rw [hsplit]
-      exact (prodKerGraph_cons (pE ≫ a) _ bE hbE).symm
-    · intro T' g' q hq b' hb' hsplit'
-      have hle : (D.pullbackAlong q hq).I ≤ (graphOver f (b' 0) (hb' 0)).ker := by
-        rw [hsplit', prodKerGraph_succ]
-        exact mul_le_of_le_one_right bot_le le_top
-      let z : T' ⟶ D.I.subscheme := D.liftOfLE q hq (b' 0) (hb' 0) hle
-      have hzπ : z ≫ π = q := D.liftOfLE_ι_snd q hq (b' 0) (hb' 0) hle
-      have hza : z ≫ a = b' 0 := D.liftOfLE_ι_fst q hq (b' 0) (hb' 0) hle
-      have hz : z ≫ gZ = g' := by
-        change z ≫ (π ≫ g) = g'
-        rw [← Category.assoc, hzπ, hq]
-      have hEz : (E.pullbackAlong z hz).I = prodKerGraph f (fun i => b' i.succ) (fun i => hb'
-        i.succ) := by
-        have h1 : ((D.pullbackAlong π hπ).pullbackAlong z hz).I =
-            (graphOver f (b' 0) (hb' 0)).ker * (E.pullbackAlong z hz).I := by
-          change (D.pullbackAlong π hπ).I.comap (mapOnProdOver f z hz) = _
-          rw [hE, Scheme.IdealSheafData.comap_mul, ker_graphOver_comap,
-            graphOver_congr hza _ (hb' 0)]
-          rfl
-        have h2 : ((D.pullbackAlong π hπ).pullbackAlong z hz).I =
-            (graphOver f (b' 0) (hb' 0)).ker * prodKerGraph f (fun i => b' i.succ) (fun i => hb'
-              i.succ) := by
-          rw [RelEffCartierDiv.pullbackAlong_comp D π hπ z hz,
-            pullbackAlong_congr D hzπ _ hq, hsplit', prodKerGraph_succ]
-        have hinv : (graphOver f (b' 0) (hb' 0)).ker.IsInvertible :=
-          RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint f (b' 0) (hb' 0))
-        exact hinv.mul_left_cancel (h1.symm.trans h2)
-      obtain ⟨u, ⟨hu1, hu2⟩, huniq⟩ := huniv g' z hz (fun i => b' i.succ) (fun i => hb' i.succ) hEz
-      refine ⟨u, ⟨?_, ?_⟩, ?_⟩
-      · rw [← Category.assoc, hu1, hzπ]
-      · refine Fin.cases ?_ (fun i => ?_)
-        · rw [Fin.cons_zero, ← Category.assoc, hu1, hza]
-        · rw [Fin.cons_succ]
-          exact hu2 i
-      · intro u' ⟨hu'1, hu'2⟩
-        have hz' : u' ≫ pE = z := by
-          apply D.hom_subscheme_ext
-          · change (u' ≫ pE) ≫ a = z ≫ a
-            rw [hza, Category.assoc]
-            have := hu'2 0
-            rwa [Fin.cons_zero] at this
-          · change (u' ≫ pE) ≫ π = z ≫ π
-            rw [hzπ, Category.assoc]
-            exact hu'1
-        exact huniq u' ⟨hz', fun i => by have := hu'2 i.succ; rwa [Fin.cons_succ] at this⟩
+omit [SmoothOfRelativeDimension 1 f] in
+/-- The residual equation commutes with every change of parameters. -/
+private theorem residualEquation (D : RelEffCartierDiv f (r + 1) g)
+    {Z : Scheme.{u}} (p : Z ⟶ T) (a : Z ⟶ C) (ha : a ≫ f = p ≫ g)
+    (E : RelEffCartierDiv f r (p ≫ g))
+    (eq : (D.pullbackAlong p rfl).I = (graphOver f a ha).ker * E.I)
+    (z : Y ⟶ Z) (hz : z ≫ p ≫ g = y)
+    (q : Y ⟶ T) (hq : q ≫ g = y) (b : Y ⟶ C) (hb : b ≫ f = y)
+    (left : z ≫ p = q) (right : z ≫ a = b) :
+    (D.pullbackAlong q hq).I = (graphOver f b hb).ker * (E.pullbackAlong z hz).I := by
+  subst q b
+  rw [← D.pullbackAlong_comp p rfl z hz]
+  change (D.pullbackAlong p rfl).I.comap (mapOnProdOver f z hz) = _
+  rw [eq, Stacks.IdealSheaf.comap_mul]
+  have graph := congrArg RelEffCartierDiv.I (pullbackAlong_ofPoint f a ha z hz)
+  change (graphOver f a ha).ker.comap (mapOnProdOver f z hz) = _ at graph
+  rw [graph, ofPoint_I]
+  rfl
 
-end AlgebraicGeometry.RelEffCartierDiv.SplitProof
+private theorem orderingExists (D : RelEffCartierDiv f r g) : Nonempty (DivisorOrdering D) := by
+  induction r generalizing T with
+  | zero =>
+    have rank := isFiniteLocallyFreeOfRank_one_of_isIso (𝟙 T)
+    refine ⟨⟨T, 𝟙 T, rank, g, Category.id_comp _, Fin.elim0, fun i => i.elim0, ?_, ?_⟩⟩
+    · rw [I_eq_top_of_degree_zero, prodKerGraph_zero]
+    · intro Y y q hq a ha _
+      exact ⟨q, ⟨Category.comp_id _, fun i => i.elim0⟩,
+        fun u hu => (Category.comp_id u).symm.trans hu.1⟩
+  | succ n ih =>
+    let j := D.I.subschemeι
+    let p := j ≫ pullback.snd f g
+    let a := j ≫ pullback.fst f g
+    have over : a ≫ f = p ≫ g := by
+      unfold a p
+      rw [Category.assoc, pullback.condition, Category.assoc]
+    have member : (D.pullbackAlong p rfl).I ≤ (graphOver f a over).ker := by
+      apply (D.pullbackAlong_I_le_ker_graphOver_iff p rfl a over).mpr
+      refine ⟨𝟙 _, ?_⟩
+      rw [Category.id_comp]
+      apply pullback.hom_ext
+      · exact (pullback.lift_fst _ _ _).symm
+      · exact (pullback.lift_snd _ _ _).symm
+    obtain ⟨E, eq⟩ := (D.pullbackAlong p rfl).exists_I_eq_ker_graphOver_mul a over member
+    obtain ⟨O⟩ := ih E
+    have rank : IsFiniteLocallyFreeOfRank (O.p ≫ p) (n + 1).factorial := by
+      have := O.rank
+      have : IsFiniteLocallyFreeOfRank p (n + 1) := D.finiteLocallyFreeOfRank
+      rw [Nat.factorial_succ, Nat.mul_comm]
+      exact isFiniteLocallyFreeOfRank_comp O.p p _ _
+    let b : Fin (n + 1) → (O.P ⟶ C) := Fin.cons (O.p ≫ a) O.points
+    have hp : (O.p ≫ p) ≫ g = O.base := (Category.assoc _ _ _).trans O.compatible
+    have hb : ∀ i, b i ≫ f = O.base := by
+      refine Fin.cases ?_ (fun i => ?_)
+      · change (O.p ≫ a) ≫ f = _
+        exact (Category.assoc _ _ _).trans ((congrArg (O.p ≫ ·) over).trans O.compatible)
+      · exact O.over i
+    refine ⟨⟨O.P, O.p ≫ p, rank, O.base, hp, b, hb, ?_, ?_⟩⟩
+    · rw [prodKerGraph_succ]
+      refine (residualEquation D p a over E eq O.p O.compatible
+        _ hp _ (hb 0) rfl rfl).trans ?_
+      exact congrArg ((graphOver f (b 0) (hb 0)).ker * ·) O.product
+    · intro Y y q hq v hv split
+      rw [prodKerGraph_succ] at split
+      have le : (D.pullbackAlong q hq).I ≤ (graphOver f (v 0) (hv 0)).ker :=
+        split.trans_le (mul_le_of_le_one_right bot_le le_top)
+      let z := D.liftOfLE q hq (v 0) (hv 0) le
+      have first : z ≫ a = v 0 := by
+        unfold a
+        rw [← Category.assoc, show z ≫ j = _ from D.liftOfLE_ι q hq (v 0) (hv 0) le,
+          pullback.lift_fst]
+      have base : z ≫ p = q := by
+        unfold p
+        rw [← Category.assoc, show z ≫ j = _ from D.liftOfLE_ι q hq (v 0) (hv 0) le,
+          pullback.lift_snd]
+      have hz : z ≫ p ≫ g = y := by rw [← Category.assoc, base, hq]
+      have cancel : (graphOver f (v 0) (hv 0)).ker.IsInvertible :=
+        (ofPoint f (v 0) (hv 0)).isInvertible_I
+      have tailEq := cancel.mul_left_cancel
+        ((residualEquation D p a over E eq z hz q hq _ (hv 0) base first).symm.trans split)
+      obtain ⟨u, ⟨uz, tail⟩, uniq⟩ :=
+        O.represents z hz (fun i => v i.succ) (fun i => hv i.succ) tailEq
+      refine ⟨u, ⟨(Category.assoc _ _ _).symm.trans ((congrArg (· ≫ p) uz).trans base), ?_⟩, ?_⟩
+      · refine Fin.cases ?_ (fun i => tail i)
+        exact (Category.assoc u O.p a).symm.trans ((congrArg (· ≫ a) uz).trans first)
+      · intro w hw
+        apply uniq
+        refine ⟨?_, fun i => hw.2 i.succ⟩
+        apply (cancel_mono j).mp
+        apply pullback.hom_ext
+        · simp only [Category.assoc]
+          exact (hw.2 0).trans first.symm
+        · simp only [Category.assoc]
+          exact hw.1.trans base.symm
 
-theorem _root_.AlgebraicGeometry.RelEffCartierDiv.exists_split
+theorem exists_split
     {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     {r : ℕ} {T : Scheme.{u}} {g : T ⟶ S} (D : RelEffCartierDiv f r g) :
     ∃ (P : Scheme.{u}) (gP : P ⟶ S) (p : P ⟶ T) (hp : p ≫ g = gP)
@@ -296,38 +188,16 @@ theorem _root_.AlgebraicGeometry.RelEffCartierDiv.exists_split
       ∀ ⦃T' : Scheme.{u}⦄ (g' : T' ⟶ S) (q : T' ⟶ T) (hq : q ≫ g = g')
         (b' : Fin r → (T' ⟶ 𝒞)) (hb' : ∀ i, b' i ≫ f = g'),
         (D.pullbackAlong q hq).I = prodKerGraph f b' hb' →
-        ∃! u : T' ⟶ P, u ≫ p = q ∧ ∀ i, u ≫ b i = b' i :=
-  AlgebraicGeometry.RelEffCartierDiv.SplitProof.exists_split r D
-end AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_exists_split
-end ProofImplementation
+        ∃! u : T' ⟶ P, u ≫ p = q ∧ ∀ i, u ≫ b i = b' i := by
+  obtain ⟨O⟩ := orderingExists D
+  have := O.rank
+  obtain ⟨fin, flat, fp⟩ :=
+    (isFiniteLocallyFree_iff_isFinite_flat_locallyOfFinitePresentation O.p).mp
+      (IsFiniteLocallyFreeOfRank.isFiniteLocallyFree O.p r.factorial)
+  have rank := (isFiniteLocallyFreeOfRank_iff_forall_finrank_eq O.p _).mp O.rank
+  have onto : Surjective O.p := (Scheme.Hom.one_le_finrank_iff_surjective O.p).mp
+    (fun t => (Nat.factorial_pos r).trans_eq (rank t).symm)
+  exact ⟨O.P, O.base, O.p, O.compatible, O.points, O.over, fin, flat, fp, onto, rank, O.product,
+    fun _ _ q hq => O.represents q hq⟩
 
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-attribute [-simp]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
+end AlgebraicGeometry.RelEffCartierDiv

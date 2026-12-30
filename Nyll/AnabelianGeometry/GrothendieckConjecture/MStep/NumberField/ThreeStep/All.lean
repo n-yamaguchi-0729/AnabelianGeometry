@@ -7,3 +7,5 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.ThreeStep.AffineCurves.All
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.ThreeStep.EtaleThreeStepOpenCurveReconstruction
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.ThreeStep.ThreeStepOpenCurveIsom

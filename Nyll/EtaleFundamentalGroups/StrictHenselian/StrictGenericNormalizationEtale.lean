@@ -103,7 +103,7 @@ theorem etale_fractionCover_normalization_of_strictGeneric_image_fixed
       Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))).fromNormalization := by
   let K := FractionRing R
   let h : V.left ⟶ Spec (.of K) := V.hom
-  have : IsFiniteEtale h := V.2
+  have : IsFiniteEtale h := V.prop
   have : IsAffine V.left := isAffine_of_isAffineHom h
   let B := Γ(V.left, ⊤)
   let r := Spec.map (CommRingCat.ofHom (algebraMap R K))
@@ -120,7 +120,8 @@ theorem etale_fractionCover_normalization_of_strictGeneric_image_fixed
         (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of K)).inv)
     · exact HasRingHomProperty.appTop (P := @Etale) h inferInstance
   have : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap K B))) :=
-    IsFiniteEtale.SpecMap_iff.mpr (RingHom.finiteEtale_algebraMap_iff.mpr ⟨⟩)
+    IsFiniteEtale.SpecMap_iff.mpr (RingHom.finiteEtale_algebraMap_iff.mpr ⟨inferInstance,
+      inferInstance⟩)
   let W : FiniteEtale (Spec (.of K)) := mk (Spec.map (CommRingCat.ofHom (algebraMap K B)))
   let E : V ≅ W := MorphismProperty.Over.isoMk V.left.isoSpec
     (isoSpec_affineMorphismAlgebra K h)
@@ -148,7 +149,7 @@ theorem isPullback_fractionCover_normalization
       (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))) := by
   let K := FractionRing R
   let h : V.left ⟶ Spec (.of K) := V.hom
-  have : IsFiniteEtale h := V.2
+  have : IsFiniteEtale h := V.prop
   have : IsAffine V.left := isAffine_of_isAffineHom h
   let B := Γ(V.left, ⊤)
   let r := Spec.map (CommRingCat.ofHom (algebraMap R K))

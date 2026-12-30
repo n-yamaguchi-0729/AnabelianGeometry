@@ -27,6 +27,8 @@ attribute [local instance] FiniteEtale.finiteEtaleOverCategory
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 variable {X : Scheme.{u}} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
 variable (basePoint : Spec (.of Ω) ⟶ X) (W : FiniteEtale X)
 variable {A : Type u} [CommGroup A]
@@ -62,9 +64,8 @@ theorem exists_finiteH1_of_finiteEtaleDeckAction [ConnectedSpace X] [Finite A]
   intro B
   let act := finiteEtaleFiberDeckAction basePoint W sc hOne hMul
   change ∃ c : Sheaf.H ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj B) 1, _
-  let d (x y : (FiniteEtale.fiber basePoint).obj W) : A := Classical.choose (hTrans y x).exists
-  have hd (x y : (FiniteEtale.fiber basePoint).obj W) : act.smul (d x y) y = x :=
-    Classical.choose_spec (hTrans y x).exists
+  obtain ⟨d, hd⟩ := Classical.axiomOfChoice (fun x : (FiniteEtale.fiber basePoint).obj W =>
+    Classical.axiomOfChoice (fun y : (FiniteEtale.fiber basePoint).obj W => (hTrans y x).exists))
   let : Torsor A ((FiniteEtale.fiber basePoint).obj W) :=
     { toMulAction := act
       sdiv := d
@@ -169,7 +170,7 @@ theorem finiteEtaleDeckDisplacement_mapCoefficients [ConnectedSpace X] [Finite A
       (∀ (g : Aut (FiniteEtale.fiber basePoint)) (t : (FiniteEtale.fiber basePoint).obj W),
         g.asIso.hom.app W t = (FiniteEtale.fiber basePoint).map
           (sc ((finiteH1CharacterEquiv B basePoint c).toMul g)) t) →
-      let c' := Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map e') 1 c
+      let c' := Sheaf.H.map.{u} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map e') 1 c
       ∀ (g : Aut (FiniteEtale.fiber basePoint)) (t : (FiniteEtale.fiber basePoint).obj W),
         g.asIso.hom.app W t = (FiniteEtale.fiber basePoint).map
           (sc (e.symm ((finiteH1CharacterEquiv C basePoint c').toMul g))) t := by

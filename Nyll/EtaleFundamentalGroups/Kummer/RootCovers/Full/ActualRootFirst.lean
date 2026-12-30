@@ -181,7 +181,7 @@ theorem fullRootCoverActualRootFirst_under_eq_span_root
     faithfullyFlat_adjoinRoot_X_pow_sub_C hN (algebraMap R Xroot y)
   let eRing := fullRootCoverActualRootFirstAlgEquiv n a k hother N y
   let e : D ≃ₐ[Xroot] Dxy :=
-    AlgEquiv.ofRingEquiv (f := eRing.toRingEquiv) (fun x ↦ by
+    AlgEquiv.ofCommutes (e := eRing.toRingEquiv) (fun x ↦ by
       change eRing (eRing.symm (algebraMap Xroot Dxy x)) =
         algebraMap Xroot Dxy x
       exact eRing.apply_symm_apply _)

@@ -1,427 +1,157 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_inter_iInter_support_zeroSchemeIdeal_eq_empty_of_topologicalKrullDim_lt.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.Algebra.Module.Submodule.Union
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleCoeffIdealLeIdealZeroSchemeIdealEq
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleComapZeroSchemeIdeal
+public import Nyll.SchemeTheory.Modules.Invertible.UnitAutomorphisms
 
-/-!
-# Scheme Modules exists inter i Inter support zero Scheme Ideal eq empty of topological
-Krull Dim lt
--/
+/-! # Avoiding a closed subset with a tuple of sections -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.EmptyIdealSupportIntersection
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
+open CategoryTheory MonoidalCategory AlgebraicGeometry TopologicalSpace Set Order Topology
+open AlgebraicGeometry.Scheme.Modules
 
-namespace P2mAvoidTop
-
-open Set Order Topology
-
-variable {V : Type*} [TopologicalSpace V]
-
-theorem eq_empty_of_topologicalKrullDim_lt_zero {B : Set V}
-    (h : topologicalKrullDim B < (0 : ℕ)) : B = ∅ := by
-  by_contra hne
-  obtain ⟨b, hb⟩ := nonempty_iff_ne_empty.mpr hne
-  have : Nonempty (IrreducibleCloseds B) :=
-    ⟨⟨closure {⟨b, hb⟩}, isIrreducible_singleton.closure, isClosed_closure⟩⟩
-  have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim B := krullDim_nonneg
-  exact (lt_irrefl _) (h0.trans_lt (by simpa using h))
-
-/-- Regards an irreducible closed subset contained in `B` as an irreducible closed subset of `B`. -/
-def liftIC {B : Set V} (t : Set V) (htB : t ⊆ B) (ht : IsIrreducible t) (htc : IsClosed t) :
-    IrreducibleCloseds B where
-  carrier := Subtype.val ⁻¹' t
-  isIrreducible' := by
-    have : (Subtype.val ⁻¹' t : Set B) = range (inclusion htB) := by
-      rw [range_inclusion]; rfl
-    rw [this, ← image_univ]
-    have := Subtype.irreducibleSpace ht
-    exact (IrreducibleSpace.isIrreducible_univ t).image _ (continuous_inclusion htB).continuousOn
-  isClosed' := htc.preimage continuous_subtype_val
-
-theorem topologicalKrullDim_inter_lt {B Z : Set V} (S : Finset (Set V))
-    (hSc : ∀ t ∈ S, IsClosed t) (hSi : ∀ t ∈ S, IsIrreducible t) (hSB : B = ⋃₀ (S : Set (Set V)))
-    (hZ : IsClosed Z) (havoid : ∀ t ∈ S, ¬ t ⊆ Z) (n : ℕ)
-    (hdim : topologicalKrullDim B < (n + 1 : ℕ)) :
-    topologicalKrullDim ↥(B ∩ Z) < n := by
-  unfold topologicalKrullDim at hdim ⊢
-  rw [Order.krullDim_lt_coe_iff]
-  intro l
-  have hsub : B ∩ Z ⊆ B := inter_subset_left
-  let f : IrreducibleCloseds ↥(B ∩ Z) → IrreducibleCloseds B :=
-    IrreducibleCloseds.map (inclusion hsub) (continuous_inclusion hsub)
-  have hf : StrictMono f :=
-    IrreducibleCloseds.map_strictMono_of_isInducing (IsEmbedding.inclusion hsub).isInducing
-  let l' : LTSeries (IrreducibleCloseds B) := l.map f hf
-  set c := l.last
-  have hA : IsIrreducible (Subtype.val '' (c : Set ↥(B ∩ Z))) :=
-    c.isIrreducible.image _ continuous_subtype_val.continuousOn
-  have hAB : Subtype.val '' (c : Set ↥(B ∩ Z)) ⊆ B ∩ Z := Subtype.coe_image_subset _ _
-  obtain ⟨t, htS, hAt⟩ : ∃ t ∈ S, Subtype.val '' (c : Set ↥(B ∩ Z)) ⊆ t :=
-    isIrreducible_iff_sUnion_isClosed.mp hA S hSc (hSB ▸ hAB.trans inter_subset_left)
-  have htB : t ⊆ B := hSB ▸ subset_sUnion_of_mem htS
-  let T : IrreducibleCloseds B := liftIC t htB (hSi t htS) (hSc t htS)
-  have hle : (f c : Set B) ⊆ (T : Set B) := by
-    change closure (inclusion hsub '' (c : Set ↥(B ∩ Z))) ⊆ Subtype.val ⁻¹' t
-    refine closure_minimal ?_ ((hSc t htS).preimage continuous_subtype_val)
-    rintro _ ⟨y, hy, rfl⟩
-    exact hAt ⟨y, hy, rfl⟩
-  have hlast : l'.last < T := by
-    rw [LTSeries.last_map]
-    refine lt_of_le_of_ne hle fun heq => havoid t htS ?_
-    have hcl : (f c : Set B) ⊆ Subtype.val ⁻¹' Z := by
-      change closure (inclusion hsub '' (c : Set ↥(B ∩ Z))) ⊆ Subtype.val ⁻¹' Z
-      refine closure_minimal ?_ (hZ.preimage continuous_subtype_val)
-      rintro _ ⟨y, _, rfl⟩
-      exact y.2.2
-    intro v hv
-    have hvT : (⟨v, htB hv⟩ : B) ∈ (T : Set B) := hv
-    rw [← heq] at hvT
-    exact hcl hvT
-  have hlen := LTSeries.length_le_krullDim (l'.snoc T hlast)
-  simp only [RelSeries.snoc_length, LTSeries.map_length, l'] at hlen
-  have h := hlen.trans_lt hdim
-  have h' : l.length + 1 < n + 1 := by exact_mod_cast h
-  omega
-
-end P2mAvoidTop
-
-namespace P2mAvoid
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-
-section scalars
-
-variable (X : Scheme.{u})
-
-/-- The section of the structure module obtained by restricting the global function `r`. -/
-noncomputable def unitSec (r : Γ(X, ⊤)) : (𝟙_ X.Modules).val.sections :=
-  PresheafOfModules.sectionsMk (M := (𝟙_ X.Modules).val)
-    (fun W => toUnitSection W.unop (X.presheaf.map (homOfLE le_top).op r))
-    (by
-      intro W W' f
-      change toUnitSection W'.unop (X.presheaf.map f (X.presheaf.map (homOfLE le_top).op r)) = _
-      rw [← CommRingCat.comp_apply, ← X.presheaf.map_comp]
-      rfl)
-
-@[scoped simp] theorem unitSec_val (r : Γ(X, ⊤)) (W : (X.Opens)ᵒᵖ) :
-    (unitSec X r).val W = toUnitSection W.unop (X.presheaf.map (homOfLE le_top).op r) := rfl
-
-/-- The endomorphism of the structure module corresponding to the global function `r`. -/
-noncomputable def unitEnd (r : Γ(X, ⊤)) : 𝟙_ X.Modules ⟶ 𝟙_ X.Modules :=
-  (SheafOfModules.unitHomEquiv (𝟙_ X.Modules)).symm (unitSec X r)
-
-theorem unitHomEquiv_unitEnd (r : Γ(X, ⊤)) :
-    SheafOfModules.unitHomEquiv (𝟙_ X.Modules) (unitEnd X r) = unitSec X r :=
-  Equiv.apply_symm_apply _ _
-
-theorem unitEnd_app_one (r : Γ(X, ⊤)) (W : X.Opens) :
-    (unitEnd X r).app W (toUnitSection W 1) =
-      toUnitSection W (X.presheaf.map (homOfLE le_top).op r) := by
-  have h := congrArg (fun σ => σ.val (op W)) (unitHomEquiv_unitEnd X r)
-  exact (SheafOfModules.unitHomEquiv_apply_coe
-    (𝟙_ X.Modules) (unitEnd X r) (op W)).symm.trans
-      (h.trans (unitSec_val X r (op W)))
-
-theorem unitEnd_app (r : Γ(X, ⊤)) (W : X.Opens) (m : Γ(𝟙_ X.Modules, W)) :
-    (unitEnd X r).app W m =
-      toUnitSection W (ofUnitSection W m * X.presheaf.map (homOfLE le_top).op r) := by
-  have : m = ofUnitSection W m • toUnitSection W 1 := by
-    apply ofUnitSection_injective
-    rw [ofUnitSection_smul, ofUnitSection_toUnitSection, mul_one]
-  conv_lhs => rw [this, Scheme.Modules.Hom.app_smul, unitEnd_app_one]
-  apply ofUnitSection_injective
-  rw [ofUnitSection_smul]
-  simp only [ofUnitSection_toUnitSection]
-
-theorem unitEnd_add (r r' : Γ(X, ⊤)) : unitEnd X (r + r') = unitEnd X r + unitEnd X r' := by
-  apply Scheme.Modules.hom_ext
-  intro W
-  ext m
-  change (unitEnd X (r + r')).app W m = (unitEnd X r).app W m + (unitEnd X r').app W m
-  rw [unitEnd_app, unitEnd_app, unitEnd_app]
-  apply ofUnitSection_injective
-  change _ = ofUnitSection W _ + ofUnitSection W _
-  simp only [ofUnitSection_toUnitSection, map_add, mul_add]
-  rfl
-
-theorem unitEnd_mul (r r' : Γ(X, ⊤)) : unitEnd X (r * r') = unitEnd X r ≫ unitEnd X r' := by
-  apply Scheme.Modules.hom_ext
-  intro W
-  ext m
-  change (unitEnd X (r * r')).app W m = (unitEnd X r').app W ((unitEnd X r).app W m)
-  rw [unitEnd_app, unitEnd_app, unitEnd_app]
-  simp only [ofUnitSection_toUnitSection, map_mul, mul_assoc]
-
-theorem unitEnd_one : unitEnd X 1 = 𝟙 _ := by
-  apply Scheme.Modules.hom_ext
-  intro W
-  ext m
-  change (unitEnd X 1).app W m = m
-  rw [unitEnd_app]
-  simp only [map_one, mul_one, toUnitSection_ofUnitSection]
-
-theorem unitEnd_zero : unitEnd X 0 = 0 := by
-  have h := unitEnd_add X 0 0
-  simp only [add_zero] at h
-  exact left_eq_add.mp h
-
-/-- Multiplication on the structure module by a scalar pulled back from the base field. -/
-noncomputable def scalar {k : Type u} [Field k] (π : X ⟶ Spec (.of k)) (a : k) :
-    𝟙_ X.Modules ⟶ 𝟙_ X.Modules :=
-  unitEnd X (π.appTop ((Scheme.ΓSpecIso (.of k)).inv a))
-
-variable {k : Type u} [Field k] (π : X ⟶ Spec (.of k))
-
-theorem scalar_add (a b : k) : scalar X π (a + b) = scalar X π a + scalar X π b := by
-  simp only [scalar, map_add, unitEnd_add]
-
-theorem scalar_mul (a b : k) : scalar X π (a * b) = scalar X π a ≫ scalar X π b := by
-  simp only [scalar, map_mul, unitEnd_mul]
-
-theorem scalar_one : scalar X π 1 = 𝟙 _ := by
-  simp only [scalar, map_one, unitEnd_one]
-
-theorem scalar_zero : scalar X π 0 = 0 := by
-  simp only [scalar, map_zero, unitEnd_zero]
-
-end scalars
-
-section zeroScheme
+namespace AlgebraicCurves.Geometry.Sheaves.Proofs.EmptyIdealSupportIntersection.P2mAvoid
 
 variable {X : Scheme.{u}} {M : X.Modules}
 
-theorem restrictSection_zero (U : X.Opens) :
-    restrictSection (0 : 𝟙_ X.Modules ⟶ M) U = 0 := rfl
-
-theorem restrictSection_add (s t : 𝟙_ X.Modules ⟶ M) (U : X.Opens) :
-    restrictSection (s + t) U = restrictSection s U + restrictSection t U := rfl
-
-theorem coeff_zero (U : X.Opens) (φ : M.restrict U.ι ⟶ 𝟙_ (U : Scheme.{u}).Modules) :
-    coeff (0 : 𝟙_ X.Modules ⟶ M) U φ = 0 := by
-  unfold coeff
-  rw [restrictSection_zero, map_zero]
-  exact map_zero _
-
-theorem coeff_add (s t : 𝟙_ X.Modules ⟶ M) (U : X.Opens)
-    (φ : M.restrict U.ι ⟶ 𝟙_ (U : Scheme.{u}).Modules) :
-    coeff (s + t) U φ = coeff s U φ + coeff t U φ := by
-  unfold coeff
-  rw [restrictSection_add, map_add]
-  exact map_add _ _ _
-
-theorem coeff_unitEnd_comp (e : 𝟙_ X.Modules ⟶ 𝟙_ X.Modules) (s : 𝟙_ X.Modules ⟶ M) (U : X.Opens)
-    (φ : M.restrict U.ι ⟶ 𝟙_ (U : Scheme.{u}).Modules) :
-    ∃ r : Γ(X, U), coeff (e ≫ s) U φ = r * coeff s U φ := by
-  set W := U.ι ''ᵁ ⊤
-  set ρ : Γ(X, W) := ofUnitSection W (e.app W (toUnitSection W 1))
-  refine ⟨U.topIso.hom ((U.ι.appIso ⊤).hom ρ), ?_⟩
-  have h1 : restrictSection (e ≫ s) U = ((U.ι.appIso ⊤).hom ρ) • restrictSection s U := by
-    unfold restrictSection
-    rw [Scheme.Modules.Hom.comp_app]
-    change s.app W (e.app W (toUnitSection W 1)) =
-      (U.ι.appIso ⊤).inv ((U.ι.appIso ⊤).hom ρ) • s.app W (toUnitSection W 1)
-    rw [Iso.hom_inv_id_apply, ← Scheme.Modules.Hom.app_smul]
-    congr 1
-    apply ofUnitSection_injective
-    rw [ofUnitSection_smul]
-    simp [ρ]
-  unfold coeff
-  rw [h1, Scheme.Modules.Hom.app_smul, ofUnitSection_smul, map_mul]
-
 theorem zeroSchemeIdeal_zero : zeroSchemeIdeal (0 : 𝟙_ X.Modules ⟶ M) = ⊥ := by
-  refine le_bot_iff.mp (zeroSchemeIdeal_le fun U => ?_)
-  refine Ideal.span_le.mpr ?_
-  rintro _ ⟨φ, rfl⟩
-  simp [coeff_zero]
+  apply le_bot_iff.mp
+  apply sInf_le
+  intro U φ
+  have z : restrictSection (0 : 𝟙_ X.Modules ⟶ M) U.val = 0 := rfl
+  unfold coeff
+  rw [z, map_zero, show ofUnitSection (⊤ : U.val.toScheme.Opens) 0 = 0 from rfl, map_zero]
+  exact Ideal.zero_mem _
 
-theorem mem_support_zeroSchemeIdeal_zero (x : X) :
-    x ∈ (zeroSchemeIdeal (0 : 𝟙_ X.Modules ⟶ M)).support := by
-  rw [zeroSchemeIdeal_zero, Scheme.IdealSheafData.support_bot]
-  trivial
+noncomputable section
 
-theorem zeroSchemeIdeal_unitEnd_comp_le (e : 𝟙_ X.Modules ⟶ 𝟙_ X.Modules)
-    (s : 𝟙_ X.Modules ⟶ M) : zeroSchemeIdeal (e ≫ s) ≤ zeroSchemeIdeal s := by
-  refine le_zeroSchemeIdeal fun J hJ => zeroSchemeIdeal_le fun U => ?_
-  refine Ideal.span_le.mpr ?_
-  rintro _ ⟨φ, rfl⟩
-  obtain ⟨r, hr⟩ := coeff_unitEnd_comp e s U.1 φ
-  rw [SetLike.mem_coe, hr]
-  exact Ideal.mul_mem_left _ _ (hJ U (coeff_mem_coeffIdeal s U.1 φ))
+variable {k : Type u} [Field k] (π : X ⟶ Spec (.of k))
 
-theorem support_le_support_unitEnd_comp (e : 𝟙_ X.Modules ⟶ 𝟙_ X.Modules)
-    (s : 𝟙_ X.Modules ⟶ M) :
-    (zeroSchemeIdeal s).support ≤ (zeroSchemeIdeal (e ≫ s)).support :=
-  Scheme.IdealSheafData.support_antitone (zeroSchemeIdeal_unitEnd_comp_le e s)
+/-- Scalar endomorphism of the unit induced by a base field element. -/
+def act (a : k) : End (𝟙_ X.Modules) :=
+  (unitEndEquivSections X).symm (π.appTop ((Scheme.ΓSpecIso (.of k)).inv a))
 
-theorem zeroSchemeIdeal_add_le (hM : Scheme.Modules.IsInvertible M) (s t : 𝟙_ X.Modules ⟶ M) :
-    zeroSchemeIdeal (s + t) ≤ zeroSchemeIdeal s ⊔ zeroSchemeIdeal t := by
-  refine zeroSchemeIdeal_le fun U => ?_
-  refine Ideal.span_le.mpr ?_
-  rintro _ ⟨φ, rfl⟩
-  rw [SetLike.mem_coe, coeff_add, Scheme.IdealSheafData.ideal_sup]
-  exact Submodule.add_mem_sup
-    ((AlgebraicGeometry.Scheme.Modules.IsInvertible.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq
-      hM s).1 U (coeff_mem_coeffIdeal s U.1 φ))
-    ((AlgebraicGeometry.Scheme.Modules.IsInvertible.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq
-      hM t).1 U (coeff_mem_coeffIdeal t U.1 φ))
-
-theorem support_inf_le_support_add (hM : Scheme.Modules.IsInvertible M)
-    (s t : 𝟙_ X.Modules ⟶ M) :
-    (zeroSchemeIdeal s).support ⊓ (zeroSchemeIdeal t).support ≤
-      (zeroSchemeIdeal (s + t)).support := by
-  rw [← Scheme.IdealSheafData.support_sup]
-  exact Scheme.IdealSheafData.support_antitone (zeroSchemeIdeal_add_le hM s t)
-
-end zeroScheme
-
-section avoidance
-
-variable {X : Scheme.{u}} {k : Type u} [Field k] (π : X ⟶ Spec (.of k)) {M : X.Modules}
-variable {ι : Type*} [Fintype ι] (σ : ι → (𝟙_ X.Modules ⟶ M))
-
-/-- The linear combination of the sections `σ` with coefficients `c` from the base field. -/
-noncomputable def comb (c : ι → k) : 𝟙_ X.Modules ⟶ M :=
-  ∑ i, scalar X π (c i) ≫ σ i
-
-theorem comb_zero : comb π σ 0 = 0 := by
-  change (∑ i, scalar X π ((0 : ι → k) i) ≫ σ i) = 0
-  simp_rw [Pi.zero_apply, scalar_zero]
-  exact Finset.sum_eq_zero fun i _ => Limits.zero_comp
-
-theorem comb_add (c d : ι → k) : comb π σ (c + d) = comb π σ c + comb π σ d := by
-  change (∑ i, scalar X π ((c + d) i) ≫ σ i) =
-    (∑ i, scalar X π (c i) ≫ σ i) + ∑ i, scalar X π (d i) ≫ σ i
-  simp_rw [Pi.add_apply, scalar_add]
-  rw [← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ => Preadditive.add_comp _ _ _ _ _ _
-
-theorem comb_smul (a : k) (c : ι → k) : comb π σ (a • c) = scalar X π a ≫ comb π σ c := by
-  change (∑ i, scalar X π ((a • c) i) ≫ σ i) = scalar X π a ≫ ∑ i, scalar X π (c i) ≫ σ i
-  simp_rw [Pi.smul_apply, smul_eq_mul, scalar_mul, Category.assoc]
-  rw [Preadditive.comp_sum]
-
-theorem comb_single [DecidableEq ι] (i : ι) : comb π σ (Pi.single i 1) = σ i := by
-  unfold comb
-  rw [Finset.sum_eq_single i]
-  · rw [Pi.single_eq_same, scalar_one, Category.id_comp]
-  · intro j _ hj
-    rw [Pi.single_eq_of_ne hj, scalar_zero]
+/-- Vector space of sections over the base field. -/
+@[instance_reducible]
+def sectionSpace (π : X ⟶ Spec (.of k)) (M : X.Modules) : Module k (𝟙_ X.Modules ⟶ M) where
+  smul a s := (act π a).asHom ≫ s
+  one_smul s := by
+    change (act π 1).asHom ≫ s = s
+    simp only [act, map_one]
+    exact Category.id_comp _
+  mul_smul a b s := by
+    change (act π (a * b)).asHom ≫ s = (act π a).asHom ≫ (act π b).asHom ≫ s
+    rw [mul_comm a b]
+    simp only [act, map_mul]
+    exact Category.assoc _ _ _
+  smul_zero a := Limits.comp_zero
+  smul_add a s t := by
+    change (act π a).asHom ≫ (s + t) = (act π a).asHom ≫ s + (act π a).asHom ≫ t
+    rw [Preadditive.comp_add]
+  add_smul a b s := by
+    have eq : act π (a + b) = act π a + act π b := by
+      apply (unitEndEquivSections X).injective
+      change _ = unitEndEquivSections X (act π a) + unitEndEquivSections X (act π b)
+      simp only [act, MulEquiv.apply_symm_apply, map_add]
+    change (act π (a + b)).asHom ≫ s = (act π a).asHom ≫ s + (act π b).asHom ≫ s
+    rw [eq]
+    exact Preadditive.add_comp _ _ _ _ _ _
+  zero_smul s := by
+    have eq : act π 0 = 0 := by
+      apply (unitEndEquivSections X).injective
+      change _ = (0 : Γ(X, ⊤))
+      simp only [act, map_zero]
+    change (act π 0).asHom ≫ s = 0
+    rw [eq]
     exact Limits.zero_comp
-  · intro h; exact absurd (Finset.mem_univ i) h
 
-/-- The submodule of coefficient vectors whose associated section vanishes at `x`. -/
-noncomputable def vanishingAt (hM : Scheme.Modules.IsInvertible M) (x : X) : Submodule k (ι → k)
-  where
-  carrier := {c | x ∈ (zeroSchemeIdeal (comb π σ c)).support}
-  zero_mem' := by
-    simp only [Set.mem_ofPred_eq, comb_zero]
-    exact mem_support_zeroSchemeIdeal_zero x
-  add_mem' := fun {c d} hc hd => by
-    simp only [Set.mem_ofPred_eq, comb_add]
-    exact support_inf_le_support_add hM _ _ ⟨hc, hd⟩
-  smul_mem' := fun a c hc => by
-    simp only [Set.mem_ofPred_eq, comb_smul]
-    exact support_le_support_unitEnd_comp _ _ hc
-
-theorem mem_vanishingAt (hM : Scheme.Modules.IsInvertible M) (x : X) (c : ι → k) :
-    c ∈ vanishingAt π σ hM x ↔ x ∈ (zeroSchemeIdeal (comb π σ c)).support := Iff.rfl
-
-end avoidance
-
-theorem exists_forall_notMem_support {X : Scheme.{u}} {k : Type u} [Field k] [Infinite k]
-    (π : X ⟶ Spec (.of k)) {M : X.Modules} (hM : Scheme.Modules.IsInvertible M)
-    {ι : Type*} [Finite ι] (x : ι → X) (σ : ι → (𝟙_ X.Modules ⟶ M))
-    (hσ : ∀ i, x i ∉ (zeroSchemeIdeal (σ i)).support) :
+include π in
+theorem avoid [Infinite k] (line : IsInvertible M)
+    (free : ∀ x : X, ∃ s : 𝟙_ X.Modules ⟶ M, x ∉ (zeroSchemeIdeal s).support)
+    {ι : Type u} [Finite ι] (x : ι → X) :
     ∃ s : 𝟙_ X.Modules ⟶ M, ∀ i, x i ∉ (zeroSchemeIdeal s).support := by
-  classical
-  let _ := Fintype.ofFinite ι
-  have hne : ∀ i, vanishingAt π σ hM (x i) ≠ ⊤ := by
-    intro i h
-    apply hσ i
-    have : (Pi.single i 1 : ι → k) ∈ vanishingAt π σ hM (x i) := h ▸ Submodule.mem_top
-    rwa [mem_vanishingAt, comb_single] at this
-  obtain ⟨c, hc⟩ := Submodule.exists_forall_notMem_of_forall_ne_top _ hne
-  exact ⟨comb π σ c, fun i h => hc i h⟩
+  let : Module k (𝟙_ X.Modules ⟶ M) := sectionSpace π M
+  let C (i : ι) : Closeds X := ⟨closure {x i}, isClosed_closure⟩
+  let I (i : ι) := Scheme.IdealSheafData.vanishingIdeal (C i)
+  let F (i : ι) := Scheme.Modules.pullback (I i).subschemeι
+  let W (i : ι) : Submodule k (𝟙_ X.Modules ⟶ M) :=
+    { carrier := {s | (F i).map s = 0}
+      zero_mem' := (F i).map_zero _ _
+      add_mem' := by
+        intro s t hs ht
+        change (F i).map (s + t) = 0
+        rw [Functor.map_add, show (F i).map s = 0 from hs, show (F i).map t = 0 from ht, add_zero]
+      smul_mem' := by
+        intro a s hs
+        change (F i).map ((act π a).asHom ≫ s) = 0
+        rw [Functor.map_comp, show (F i).map s = 0 from hs, Limits.comp_zero] }
+  have test (i : ι) (s : 𝟙_ X.Modules ⟶ M) :
+      s ∈ W i ↔ x i ∈ (zeroSchemeIdeal s).support := by
+    change (Scheme.Modules.pullback (I i).subschemeι).map s = 0 ↔ _
+    rw [← line.zeroIdeal_le_ker_iff, Scheme.IdealSheafData.ker_subschemeι]
+    change zeroSchemeIdeal s ≤ Scheme.IdealSheafData.vanishingIdeal (C i) ↔ _
+    rw [← Scheme.IdealSheafData.le_support_iff_le_vanishingIdeal]
+    exact ((zeroSchemeIdeal s).support.isClosed.closure_subset_iff).trans singleton_subset_iff
+  have proper (i : ι) : W i ≠ ⊤ := by
+    obtain ⟨s, hs⟩ := free (x i)
+    exact fun eq => hs ((test i s).mp (by rw [eq]; exact Submodule.mem_top))
+  obtain ⟨s, good⟩ := Submodule.exists_forall_notMem_of_forall_ne_top W proper
+  exact ⟨s, fun i h => good i ((test i s).mpr h)⟩
 
-theorem main {k : Type u} [Field k] [Infinite k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k))
-    [NoetherianSpace V] (n : ℕ) :
-    ∀ (N : Fin n → V.Modules) (_hN : ∀ i, Scheme.Modules.IsInvertible (N i))
-      (_hbpf : ∀ (i : Fin n) (x : V), ∃ s : 𝟙_ V.Modules ⟶ N i,
-        x ∉ (Scheme.Modules.zeroSchemeIdeal s).support)
-      (B : Set V) (_hB : IsClosed B) (_hdim : topologicalKrullDim B < n),
-      ∃ s : ∀ i : Fin n, (𝟙_ V.Modules ⟶ N i),
-        B ∩ ⋂ i, ((Scheme.Modules.zeroSchemeIdeal (s i)).support : Set V) = ∅ := by
-  induction n with
-  | zero =>
-    intro N hN hbpf B hB hdim
-    refine ⟨fun i => Fin.elim0 i, ?_⟩
-    rw [P2mAvoidTop.eq_empty_of_topologicalKrullDim_lt_zero hdim, Set.empty_inter]
-  | succ n ih =>
-    intro N hN hbpf B hB hdim
-    obtain ⟨S, hSf, hSc, hSi, hSB⟩ := NoetherianSpace.exists_finite_set_isClosed_irreducible hB
-    lift S to Finset (Set V) using hSf
-    have hpt : ∀ t : S, ∃ x : V, x ∈ (t : Set V) := fun t => (hSi t t.2).nonempty
-    choose pt hpt using hpt
-    choose σ hσ using fun t : S => hbpf (Fin.last n) (pt t)
-    obtain ⟨sl, hsl⟩ := exists_forall_notMem_support π (hN (Fin.last n)) pt σ hσ
-    set Z : Set V := ((zeroSchemeIdeal sl).support : Set V) with hZdef
-    have hZ : IsClosed Z := (zeroSchemeIdeal sl).support.isClosed
-    have havoid : ∀ t ∈ S, ¬ t ⊆ Z := fun t ht h => hsl ⟨t, ht⟩ (h (hpt ⟨t, ht⟩))
-    have hdim' : topologicalKrullDim ↥(B ∩ Z) < n :=
-      P2mAvoidTop.topologicalKrullDim_inter_lt S hSc hSi (by simpa using hSB) hZ havoid n
-        (by simpa using hdim)
-    obtain ⟨s', hs'⟩ := ih (fun i => N i.castSucc) (fun i => hN _) (fun i => hbpf _)
-      (B ∩ Z) (hB.inter hZ) hdim'
-    refine ⟨Fin.snoc (α := fun i => 𝟙_ V.Modules ⟶ N i) s' sl, ?_⟩
-    rw [Set.eq_empty_iff_forall_notMem] at hs' ⊢
-    rintro x ⟨hxB, hx⟩
-    rw [Set.mem_iInter] at hx
-    apply hs' x
-    refine ⟨⟨hxB, ?_⟩, ?_⟩
-    · have h := hx (Fin.last n)
-      simpa only [Fin.snoc_last] using h
-    · rw [Set.mem_iInter]
-      intro i
-      have h := hx i.castSucc
-      simpa only [Fin.snoc_castSucc] using h
+end
 
-end P2mAvoid
-end AlgebraicCurves.Geometry.Sheaves.Proofs.EmptyIdealSupportIntersection
+end AlgebraicCurves.Geometry.Sheaves.Proofs.EmptyIdealSupportIntersection.P2mAvoid
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs.EmptyIdealSupportIntersection
-universe u
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
+open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs.EmptyIdealSupportIntersection.P2mAvoid
 
+private theorem cut {V : Type u} [TopologicalSpace V] [NoetherianSpace V]
+    {A : Type u} (support : A → Closeds V)
+    (good : ∀ {ι : Type u} [Finite ι] (x : ι → V), ∃ a, ∀ i, x i ∉ support a)
+    (B : Set V) {n : ℕ} (dim : topologicalKrullDim B < (n + 1 : ℕ)) :
+    ∃ a, topologicalKrullDim ↥(B ∩ (support a : Set V)) < n := by
+  classical
+  obtain ⟨T, fin, closed, irr, cover⟩ :=
+    NoetherianSpace.exists_finite_set_isClosed_irreducible (isClosed_univ : IsClosed (univ : Set B))
+  let : Fintype T := fin.fintype
+  choose point mem using fun i : T => (irr i.val i.property).nonempty
+  obtain ⟨a, outside⟩ := good (fun i => (point i).val)
+  refine ⟨a, ?_⟩
+  have sub : B ∩ (support a : Set V) ⊆ B := inter_subset_left
+  let j := inclusion sub
+  let φ := IrreducibleCloseds.map j (continuous_inclusion sub)
+  have mono : StrictMono φ :=
+    IrreducibleCloseds.map_strictMono_of_isInducing (IsEmbedding.inclusion sub).isInducing
+  have extend (D : IrreducibleCloseds ↥(B ∩ (support a : Set V))) : ∃ E, φ D < E := by
+    have inside : (φ D : Set B) ⊆ Subtype.val ⁻¹' (support a : Set V) := by
+      rw [show φ D = IrreducibleCloseds.map j (continuous_inclusion sub) D from rfl,
+        IrreducibleCloseds.coe_map]
+      apply ((support a).isClosed.preimage continuous_subtypeVal).closure_subset_iff.mpr
+      rintro _ ⟨y, _, rfl⟩
+      exact y.property.2
+    obtain ⟨t, ht, sub⟩ := isIrreducible_iff_sUnion_isClosed.mp (φ D).isIrreducible
+      fin.toFinset (fun t h => closed t (fin.mem_toFinset.mp h))
+      (by rw [fin.coe_toFinset, ← cover]; exact subset_univ _)
+    let i : T := ⟨t, fin.mem_toFinset.mp ht⟩
+    exact ⟨⟨t, irr t i.property, closed t i.property⟩,
+      lt_of_le_not_ge sub (fun back => outside i (inside (back (mem i))))⟩
+  apply krullDim_lt_coe_iff.mpr
+  intro chain
+  obtain ⟨E, hE⟩ := extend chain.last
+  have bound := (LTSeries.length_le_krullDim
+    ((chain.map φ mono).snoc E (by rw [LTSeries.last_map]; exact hE))).trans_lt dim
+  simp only [RelSeries.snoc_length, LTSeries.map_length] at bound
+  exact Nat.lt_of_succ_lt_succ (by exact_mod_cast bound)
 
 theorem exists_inter_iInter_support_zeroSchemeIdeal_eq_empty_of_topologicalKrullDim_lt
     {k : Type u} [Field k] [Infinite k] {V : Scheme.{u}} (π : V ⟶ Spec (.of k)) [NoetherianSpace V]
@@ -431,6 +161,25 @@ theorem exists_inter_iInter_support_zeroSchemeIdeal_eq_empty_of_topologicalKrull
     (B : Set V) (hB : IsClosed B) (hdim : topologicalKrullDim B < n) :
     ∃ s : ∀ i : Fin n, (𝟙_ V.Modules ⟶ N i),
       B ∩ ⋂ i, ((Scheme.Modules.zeroSchemeIdeal (s i)).support : Set V) = ∅ :=
-  P2mAvoid.main π n N hN hbpf B hB hdim
+  by
+    induction n generalizing B with
+    | zero =>
+      refine ⟨fun i => Fin.elim0 i, eq_empty_of_forall_notMem ?_⟩
+      rintro x ⟨hx, _⟩
+      let : Nonempty (IrreducibleCloseds B) :=
+        ⟨⟨closure {(⟨x, hx⟩ : B)}, isIrreducible_singleton.closure, isClosed_closure⟩⟩
+      exact (not_lt_of_ge krullDim_nonneg) (by simpa only [Nat.cast_zero] using! hdim)
+    | succ n ih =>
+      obtain ⟨s, lower⟩ := cut (fun s : 𝟙_ V.Modules ⟶ N 0 => (zeroSchemeIdeal s).support)
+        (fun x => avoid π (hN 0) (hbpf 0) x) B hdim
+      obtain ⟨t, empty⟩ := ih (fun i => N i.succ) (fun i => hN i.succ)
+        (fun i => hbpf i.succ) _ (hB.inter (zeroSchemeIdeal s).support.isClosed) lower
+      refine ⟨Fin.cons (α := fun i => 𝟙_ V.Modules ⟶ N i) s t, ?_⟩
+      apply Set.eq_empty_iff_forall_notMem.mpr
+      rintro x ⟨hx, all⟩
+      have each := mem_iInter.mp all
+      apply Set.eq_empty_iff_forall_notMem.mp empty x
+      exact ⟨⟨hx, by simpa only [Fin.cons_zero] using each 0⟩,
+        mem_iInter.mpr fun i => by simpa only [Fin.cons_succ] using each i.succ⟩
+
 end AlgebraicGeometry.Scheme.Modules
-end ProofImplementation

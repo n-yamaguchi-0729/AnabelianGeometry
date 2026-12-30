@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,10 +46,10 @@ theorem exists_alignedCover_geometricQuotientLabels
       (t : fiber (y ≫ w) ≅ fiber x),
     let p := arithmeticFundamentalGroupHom k K f (x ≫ u)
     let pA := arithmeticFundamentalGroupHom E K g (y ≫ v)
-    let i := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s)).comp
+    let i := (ContinuousMonoidHom.ofClass (continuousConjAut s)).comp
       (fundamentalGroupHom a (y ≫ v))
     let j := (fundamentalGroupHom u x).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t))
+      (ContinuousMonoidHom.ofClass (continuousConjAut t))
     (∀ z, p (i z) = (pA z).restrictScalars k) →
     (∀ z, i (fundamentalGroupHom v y z) = j (fundamentalGroupHom w y z)) →
     ∀ {R : Type 1} [Group R] (m : π₁ᵉᵗ(x ≫ u) →* R) (π : R →* Gal(K/k)),

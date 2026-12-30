@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,6 +10,7 @@ public import Nyll.AlgebraicCurves.Places.Ramification.LocalUnramifiedRamificati
 public import Nyll.AlgebraicCurves.Places.ValuationRings.RangeStalkEq
 public import Nyll.SchemeTheory.FunctionFields.ScalarFunctoriality
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+import Mathlib.RingTheory.RingHom.EssFiniteType
 
 /-!
 # Interior valuation divisibility from an actual étale curve morphism
@@ -61,7 +62,7 @@ theorem ord_dvd_of_etale_functionField_root_at_closedPoint
     (f : Y ⟶ X) [Etale f] (hf : DenseRange f)
     (y : Y) (hy : IsClosed ({y} : Set Y))
     (a : X.functionField) (b : Y.functionField) (n : ℕ)
-    (hb : b ^ n = f.functionFieldMap hf a) :
+    (hb : b ^ n = f.denseFieldMap hf a) :
     let : Algebra K X.functionField := (baseToFunctionField c).toAlgebra
     ∀ v : Place K X.functionField,
       (algebraMap (X.presheaf.stalk (f y)) X.functionField).range =
@@ -75,12 +76,12 @@ theorem ord_dvd_of_etale_functionField_root_at_closedPoint
     Scheme.Hom.functionFieldAlgHomOver c f hf
   have hφ : φ.toRingHom.IsIntegral := by
     let : Algebra X.functionField Y.functionField := φ.toRingHom.toAlgebra
-    have hess : (f.functionFieldMap hf).EssFiniteType := by
-      unfold Scheme.Hom.functionFieldMap
+    have hess : (f.denseFieldMap hf).EssFiniteType := by
+      unfold Scheme.Hom.denseFieldMap AlgebraicGeometry.functionFieldMap
       rw [CommRingCat.hom_comp, RingHom.EssFiniteType.respectsIso.cancel_left_isIso]
       exact LocallyOfFiniteType.stalkMap f (genericPoint Y)
-    have hunram : (f.functionFieldMap hf).FormallyUnramified := by
-      unfold Scheme.Hom.functionFieldMap
+    have hunram : (f.denseFieldMap hf).FormallyUnramified := by
+      unfold Scheme.Hom.denseFieldMap AlgebraicGeometry.functionFieldMap
       rw [CommRingCat.hom_comp, RingHom.FormallyUnramified.respectsIso.cancel_left_isIso]
       exact FormallyUnramified.stalkMap f (genericPoint Y)
     have : Algebra.EssFiniteType X.functionField Y.functionField := hess

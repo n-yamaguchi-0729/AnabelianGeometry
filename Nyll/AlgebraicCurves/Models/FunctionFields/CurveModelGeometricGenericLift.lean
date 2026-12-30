@@ -66,7 +66,7 @@ theorem exists_geometricGenericPoint
     (ι : M₀.C.functionField →+* Ω)
     (hι : ∀ a : K, ι (baseToFunctionField M₀.toBase a) = algebraMap K Ω a) :
     ∃ x : {q : Spec (.of Ω) ⟶ M.C // q ≫ M.toBase = 𝟙 _},
-      x.1 ≫ e.hom ≫ pullback.fst M₀.toBase
+      x.val ≫ e.hom ≫ pullback.fst M₀.toBase
           (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) =
         Spec.map (CommRingCat.ofHom ι) ≫ M₀.C.fromSpecStalk (genericPoint M₀.C) := by
   let s := Spec.map (CommRingCat.ofHom (algebraMap K Ω))

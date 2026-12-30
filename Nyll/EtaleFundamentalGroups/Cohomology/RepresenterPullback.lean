@@ -45,9 +45,9 @@ def finiteEtaleSheafPullbackIso :
     finiteEtaleSheaf Y ⋙ etaleSetPullback f ≅
       FiniteEtale.pullback f ⋙ finiteEtaleSheaf X :=
   NatIso.ofComponents
-    (fun V => etaleSetPullbackYonedaObjIso f ((finiteEtaleToEtale Y).obj V))
+    (fun V => etaleSetPullbackYonedaObjIso f ((finiteEtaleInclusion Y).obj V))
     (fun k => etaleSetPullbackYonedaObjIso_hom_naturality f
-      ((finiteEtaleToEtale Y).map k))
+      ((finiteEtaleInclusion Y).map k))
 
 /-- Actual inverse image of a finite locally constant set sheaf. -/
 def finiteLocallyConstantSetPullback :
@@ -95,8 +95,6 @@ def finiteLocallyConstantPullbackRepresenterNatIso :
   let hY : eY.inverse ⋙ finiteEtaleSheaf Y ≅ IY :=
     (Functor.associator eY.inverse eY.functor IY).symm ≪≫
       Functor.isoWhiskerRight eY.counitIso IY ≪≫ IY.leftUnitor
-  have : (finiteEtaleSheaf X).Full := (finiteEtaleSheafFullyFaithful X).full
-  have : (finiteEtaleSheaf X).Faithful := (finiteEtaleSheafFullyFaithful X).faithful
   apply Functor.fullyFaithfulCancelRight (finiteEtaleSheaf X)
   exact Functor.associator L eX.inverse (finiteEtaleSheaf X) ≪≫
     Functor.isoWhiskerLeft L hX ≪≫

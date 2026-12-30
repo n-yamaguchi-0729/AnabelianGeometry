@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,8 +38,7 @@ theorem exists_hom_of_pointStabilizer_le
   classical
   have htrans (z : F.obj A) : ∃ g : Aut F, g • x = z :=
     MulAction.exists_smul_eq (Aut F) x z
-  let t (z : F.obj A) : Aut F := Classical.choose (htrans z)
-  have ht (z : F.obj A) : t z • x = z := Classical.choose_spec (htrans z)
+  obtain ⟨t, ht⟩ := Classical.axiomOfChoice htrans
   have hcompat (g h : Aut F) (heq : g • x = h • x) : g • y = h • y := by
     have hx : (h⁻¹ * g) • x = x := by
       rw [mul_smul, heq, inv_smul_smul]

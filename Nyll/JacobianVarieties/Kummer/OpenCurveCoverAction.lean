@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -47,12 +46,12 @@ def scalarRoot (ζ : rootsOfUnity (n : ℕ) K) :
 isomorphism of its spectrum. -/
 def kummerGenericRootScale (ζ : rootsOfUnity (n : ℕ) K) :
     Spec (.of (AdjoinRoot (Polynomial.X ^ (n : ℕ) -
-        Polynomial.C (j.functionFieldMap hj (M.ffEquiv (a.val : F))) : Polynomial
+        Polynomial.C (j.denseFieldMap hj (M.ffEquiv (a.val : F))) : Polynomial
             U.functionField))) ≅
       Spec (.of (AdjoinRoot (Polynomial.X ^ (n : ℕ) -
-        Polynomial.C (j.functionFieldMap hj (M.ffEquiv (a.val : F))) : Polynomial
+        Polynomial.C (j.denseFieldMap hj (M.ffEquiv (a.val : F))) : Polynomial
             U.functionField))) :=
-  Scheme.Spec.mapIso (kummerRootScaleEquiv (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val :
+  Scheme.Spec.mapIso (kummerRootScaleEquiv (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val :
       F)))
     (scalarRoot M n j ζ)).toRingEquiv.toCommRingCatIso.op
 
@@ -61,7 +60,7 @@ omit [IsOpenImmersion j] in
 theorem kummerGenericRootScale_hom_over (ζ : rootsOfUnity (n : ℕ) K) :
     (kummerGenericRootScale M S n a j hj ζ).hom ≫ M.openKummerGenericMap S n a j hj =
       M.openKummerGenericMap S n a j hj := by
-  let e := kummerRootScale (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot
+  let e := kummerRootScale (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot
       M n j ζ)
   change Spec.map (CommRingCat.ofHom e.toRingHom) ≫
       (Spec.map (CommRingCat.ofHom (algebraMap U.functionField _)) ≫
@@ -77,7 +76,7 @@ omit [IsOpenImmersion j] in
 private theorem kummerGenericRootScale_one :
     (kummerGenericRootScale M S n a j hj 1).hom = 𝟙 _ := by
   change Spec.map (CommRingCat.ofHom
-    (kummerRootScale (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n j
+    (kummerRootScale (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n j
         1)).toRingHom) = _
   have h : scalarRoot M n j 1 = 1 := map_one _
   rw [h, kummerRootScale_one]
@@ -89,13 +88,13 @@ private theorem kummerGenericRootScale_mul (ζ η : rootsOfUnity (n : ℕ) K) :
       (kummerGenericRootScale M S n a j hj η).hom ≫ (kummerGenericRootScale M S n a j hj ζ).hom
           := by
   change Spec.map (CommRingCat.ofHom
-      (kummerRootScale (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n
+      (kummerRootScale (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n
           j (ζ * η))).toRingHom) =
     Spec.map (CommRingCat.ofHom
-      (kummerRootScale (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n
+      (kummerRootScale (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n
           j η)).toRingHom) ≫
     Spec.map (CommRingCat.ofHom
-      (kummerRootScale (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n
+      (kummerRootScale (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val : F))) (scalarRoot M n
           j ζ)).toRingHom)
   rw [← Spec.map_comp]
   congr 1
@@ -104,9 +103,9 @@ private theorem kummerGenericRootScale_mul (ζ η : rootsOfUnity (n : ℕ) K) :
     (map_mul (restrictRootsOfUnity (baseToFunctionField (j ≫ M.toBase)) (n : ℕ)) ζ η).trans
       (mul_comm _ _)
   exact congrArg AlgHom.toRingHom
-    ((congrArg (kummerRootScale (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val : F))))
+    ((congrArg (kummerRootScale (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val : F))))
         h).trans
-      (kummerRootScale_mul (n : ℕ) (j.functionFieldMap hj (M.ffEquiv (a.val : F))) _ _))
+      (kummerRootScale_mul (n : ℕ) (j.denseFieldMap hj (M.ffEquiv (a.val : F))) _ _))
 
 /-- The generic root-scaling automorphism extends to the original relative
 normalization through its proved universal property. -/
@@ -203,7 +202,7 @@ theorem kummerGeometricRootAction_commutes :
     let := kummerGeometricRootAction M S n a j hj hinterior hn ξ
     SMulCommClass (Aut (FiniteEtale.fiber ξ)) (rootsOfUnity (n : ℕ) K)
       ((FiniteEtale.fiber ξ).obj (M.openKummerCover S n hn a j hj hinterior)) := by
-  let := kummerGeometricRootAction M S n a j hj hinterior hn ξ
+  intro action
   constructor
   intro g ζ x
   change g.asIso.hom.app (M.openKummerCover S n hn a j hj hinterior)

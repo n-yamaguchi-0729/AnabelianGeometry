@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,7 +51,7 @@ def freeAbelianSheafYonedaHomAddEquiv (V : C) (F : Sheaf J AddCommGrpCat.{v}) :
     change ((((sheafificationAdjunction J AddCommGrpCat.{v}).unit.app
         (yoneda.obj V ⋙ AddCommGrpCat.free)) ≫
         (sheafToPresheaf J AddCommGrpCat.{v}).map (a + b)).app (op V))
-      (FreeAbelianGroup.of (𝟙 V)) = _
+      (FreeAddCommGroup.of (𝟙 V)) = _
     rw [Functor.map_add, Preadditive.comp_add]
     rfl
 
@@ -61,7 +61,7 @@ theorem freeAbelianSheafYonedaHomEquiv_apply (V : C)
     freeAbelianSheafYonedaHomEquiv J V F a =
       (((sheafificationAdjunction J AddCommGrpCat.{v}).homEquiv
         (yoneda.obj V ⋙ AddCommGrpCat.free) F a).app (op V))
-          (FreeAbelianGroup.of (𝟙 V)) := rfl
+          (FreeAddCommGroup.of (𝟙 V)) := rfl
 
 /-- Evaluation is natural in the coefficient sheaf. -/
 theorem freeAbelianSheafYonedaHomEquiv_postcomp (V : C)
@@ -84,15 +84,15 @@ theorem freeAbelianSheafYonedaHomEquiv_precomp {V W : C} (f : V ⟶ W)
   change (((sheafificationAdjunction J AddCommGrpCat.{v}).homEquiv _ F
     ((presheafToSheaf J AddCommGrpCat.{v}).map
       (Functor.whiskerRight (yoneda.map f) AddCommGrpCat.free) ≫ a)).app (op V))
-        (FreeAbelianGroup.of (𝟙 V)) = _
+        (FreeAddCommGroup.of (𝟙 V)) = _
   rw [Adjunction.homEquiv_naturality_left]
-  change b.app (op V) (FreeAbelianGroup.of ((𝟙 V) ≫ f)) =
-    F.obj.map f.op (b.app (op W) (FreeAbelianGroup.of (𝟙 W)))
+  change b.app (op V) (FreeAddCommGroup.of ((𝟙 V) ≫ f)) =
+    F.obj.map f.op (b.app (op W) (FreeAddCommGroup.of (𝟙 W)))
   rw [Category.id_comp]
   have h := ConcreteCategory.congr_hom (b.naturality f.op)
-    (FreeAbelianGroup.of (𝟙 W))
-  change b.app (op V) (FreeAbelianGroup.of (f ≫ 𝟙 W)) =
-    F.obj.map f.op (b.app (op W) (FreeAbelianGroup.of (𝟙 W))) at h
+    (FreeAddCommGroup.of (𝟙 W))
+  change b.app (op V) (FreeAddCommGroup.of (f ≫ 𝟙 W)) =
+    F.obj.map f.op (b.app (op W) (FreeAddCommGroup.of (𝟙 W))) at h
   simpa only [Category.comp_id] using h
 
 /-- At a terminal object, the free abelian representable is the actual

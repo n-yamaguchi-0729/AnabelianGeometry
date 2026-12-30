@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ theorem curveMetabelianBoundaryParameter_project_quotient_mk
     {Y : Scheme} [IsIntegral Y] [CompactSpace Y]
     (j : Y ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra F Y.functionField]
-    (hfield : algebraMap F Y.functionField = (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F Y.functionField = (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra Y.functionField Ω] [Algebra F Ω]
     [IsScalarTower F Y.functionField Ω] [IsSepClosed Ω]
     [IsSepClosure Y.functionField Ω] [IsSepClosure F Ω]
@@ -99,8 +99,8 @@ theorem curveMarkedPrimary_boundary_of_retained_conjugate_parameters
     (jX : X ⟶ M.C) (jY : Y ⟶ N.C) [IsOpenImmersion jX] [IsOpenImmersion jY]
     (hjX : DenseRange jX) (hjY : DenseRange jY)
     [Algebra F X.functionField] [Algebra L Y.functionField]
-    (hX : algebraMap F X.functionField = (jX.functionFieldMap hjX).comp M.ffEquiv.toRingHom)
-    (hY : algebraMap L Y.functionField = (jY.functionFieldMap hjY).comp N.ffEquiv.toRingHom)
+    (hX : algebraMap F X.functionField = (jX.denseFieldMap hjX).comp M.ffEquiv.toRingHom)
+    (hY : algebraMap L Y.functionField = (jY.denseFieldMap hjY).comp N.ffEquiv.toRingHom)
     [Field Ω] [Field Λ] [Algebra X.functionField Ω] [Algebra Y.functionField Λ]
     [Algebra F Ω] [Algebra L Λ] [IsScalarTower F X.functionField Ω]
     [IsScalarTower L Y.functionField Λ] [IsSepClosed Ω] [IsSepClosed Λ]

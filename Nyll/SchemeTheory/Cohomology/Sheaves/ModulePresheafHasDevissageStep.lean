@@ -1,16 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_hasDevissageStep.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafCoherence
+
+public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafIdealFiltration
 
 public import Mathlib.LinearAlgebra.Quotient.Defs
 
@@ -19,816 +17,388 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafConstructions
 public import Nyll.SchemeTheory.Divisors.IsIntegralSubschemeVanishingIdeal
+import StacksFrontier.Topology.Noetherian.IrreduciblePieceGenericPoint
+
+import Mathlib.Tactic.Abel
+import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafQuasicoherentIdealPow
+import StacksFrontier.AlgebraicGeometry.Schemes.ZariskiAndSeparation.Separated
+public import StacksFrontier.AlgebraicGeometry.CartierComplementDense.Basic
 
 /-!
-Devissage of coherent quasicoherent module presheaves supported on a closed subset.
+# Dévissage by a complementary ideal
+
+Split the support into an integral component and a proper closed remainder.
+Multiplying the presheaf by the ideal of the remainder gives a subobject
+annihilated by the ideal of the component. Its cokernel is supported on
+the remainder. Descent of the subobject uses affine charts only.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
+open CategoryTheory TopologicalSpace Opposite
 
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.OModulePresheaf_hasDevissageStep
+open Stacks.AlgebraicGeometry.CartierComplementDense (res_trans)
 
-open _root_.AlgebraicGeometry
-open _root_.CategoryTheory
-open _root_.TopologicalSpace
-open _root_.Opposite
-
-noncomputable section
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace OModulePresheaf
-open _root_.AlgebraicGeometry.OModulePresheaf
-namespace G5B
-open _root_.AlgebraicGeometry.OModulePresheaf
-open _root_.AlgebraicGeometry
+namespace AlgebraicGeometry.OModulePresheaf
 
 universe u
 
-section AnnIdealPMod
+namespace ComponentDescent
 
-variable {R : Type u} [CommRing R] {V : Scheme.{u}} (π : V ⟶ Spec (.of R))
+variable {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)}
+  {Z : Closeds V} {F : OModulePresheaf π}
 
-/-- The sections over an affine open annihilated by its ideal of `I`. -/
-def annIdealSubAff (I : V.IdealSheafData) (F : OModulePresheaf π)
-    (W : V.affineOpens) : Submodule Γ(V, W.1) (F.obj W.1) :=
-  { carrier := {x | ∀ a ∈ I.ideal W, a • x = 0}
-    add_mem' := fun hx hy a ha => by rw [smul_add, hx a ha, hy a ha, add_zero]
-    zero_mem' := fun a _ => smul_zero a
-    smul_mem' := fun c x hx a ha => by rw [smul_comm, hx a ha, smul_zero] }
+open Scheme.IdealSheafData (vanishingIdeal)
 
-/-- The submodule of sections whose restrictions to affine opens are annihilated by `I`. -/
-def annIdealSub (I : V.IdealSheafData) (F : OModulePresheaf π) (U : V.Opens) :
-    Submodule R (F.obj U) :=
-  ⨅ (W : V.affineOpens) (hW : W.1 ≤ U),
-    letI := (Scheme.TwoAffineOpenCover.algebraOfHom π W.1).toModule; haveI := F.isScalarTower W.1
-    Submodule.comap (F.res hW) ((annIdealSubAff π I F W).restrictScalars R)
+private abbrev carrier (Z : Closeds V) := (vanishingIdeal Z).subscheme
+private abbrev inc (Z : Closeds V) := (vanishingIdeal Z).subschemeι
 
-theorem mem_annIdealSub (I : V.IdealSheafData) (F : OModulePresheaf π) (U : V.Opens)
-    (x : F.obj U) :
-    x ∈ annIdealSub π I F U
-      ↔ ∀ (W : V.affineOpens) (hW : W.1 ≤ U), ∀ a ∈ I.ideal W, a • F.res hW x = 0 := by
-  simp only [annIdealSub, Submodule.mem_iInf, Submodule.mem_comap,
-    Submodule.restrictScalars_mem]
-  rfl
+/-- An affine restriction preserving the trace on the closed subscheme
+can be refined by a principal localization acting trivially on sections. -/
+private theorem cutoff (Z : Closeds V) (U : V.affineOpens) (W : V.Opens)
+    (trace : (inc Z) ⁻¹ᵁ U.val ≤ (inc Z) ⁻¹ᵁ W) :
+    ∃ f : Γ(V, U.val), V.basicOpen f ≤ W ∧ f - 1 ∈ (vanishingIdeal Z).ideal U := by
+  let C : Closeds V := ⟨(W : Set V)ᶜ, W.is_open'.isClosed_compl⟩
+  let J := vanishingIdeal C
+  have full : J.ideal U ⊔ (vanishingIdeal Z).ideal U = ⊤ := by
+    dsimp only [J]
+    erw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, PrimeSpectrum.zeroLocus_sup,
+      Scheme.IdealSheafData.vanishingIdeal_ideal, Scheme.IdealSheafData.vanishingIdeal_ideal,
+      PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure,
+      PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure,
+      (C.isClosed'.preimage U.property.fromSpec.continuous).closure_eq,
+      (Z.isClosed'.preimage U.property.fromSpec.continuous).closure_eq]
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    rintro p ⟨no, yes⟩
+    have mem : U.property.fromSpec p ∈ U.val :=
+      (Set.ext_iff.mp U.property.range_fromSpec _).mp (Set.mem_range_self p)
+    have r : Set.range (inc Z) = (Z : Set V) :=
+      (vanishingIdeal Z).range_subschemeι.trans (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
+    obtain ⟨x, hx⟩ := (Set.ext_iff.mp r _).mpr (Set.mem_preimage.mp yes)
+    have mx : (inc Z) x ∈ U.val := by rw [hx]; exact mem
+    have wx : (inc Z) x ∈ W := trace (show x ∈ (inc Z) ⁻¹ᵁ U.val from mx)
+    rw [hx] at wx
+    exact no wx
+  obtain ⟨f, hf, g, hg, e⟩ := Submodule.mem_sup.mp
+    (show (1 : Γ(V, U.val)) ∈ J.ideal U ⊔ (vanishingIdeal Z).ideal U from full.ge Submodule.mem_top)
+  refine ⟨f, ?_, by rw [show f - 1 =
+    -g by rw [← e]; abel]; exact ((vanishingIdeal Z).ideal U).neg_mem hg⟩
+  intro x hx
+  obtain ⟨p, rfl⟩ : x ∈ Set.range U.property.fromSpec :=
+    U.property.range_fromSpec.symm ▸ V.basicOpen_le f hx
+  have hp : p ∈ U.property.fromSpec ⁻¹ᵁ V.basicOpen f := hx
+  rw [U.property.fromSpec_preimage_basicOpen] at hp
+  by_contra outside
+  dsimp only [J] at hf
+  rw [Scheme.IdealSheafData.vanishingIdeal_ideal] at hf
+  exact (PrimeSpectrum.mem_basicOpen f p).mp hp
+    ((PrimeSpectrum.mem_vanishingIdeal _ _).mp hf p (Set.mem_preimage.mpr outside))
 
-theorem annIdealSub_res (I : V.IdealSheafData) (F : OModulePresheaf π)
-    {U U' : V.Opens} (h : U ≤ U') (x : F.obj U')
-    (hx : x ∈ annIdealSub π I F U') :
-    F.res h x ∈ annIdealSub π I F U := by
-  rw [mem_annIdealSub] at hx ⊢
-  intro W hW a ha
-  rw [← LinearMap.comp_apply, ← F.res_comp]
-  exact hx W (hW.trans h) a ha
+/-- A quasicoherent presheaf supported scheme-theoretically on the component. -/
+structure Data (Z : Closeds V) (F : OModulePresheaf π) : Prop where
+  /-- Quasicoherence on the ambient scheme. -/
+  q : F.IsQuasicoherent
+  /-- The defining ideal acts by zero. -/
+  killed : IdealAnnihilates π (vanishingIdeal Z) F
 
-theorem annIdealSub_Γsmul (I : V.IdealSheafData) (F : OModulePresheaf π)
-    (U : V.Opens) (c : Γ(V, U)) (x : F.obj U)
-    (hx : x ∈ annIdealSub π I F U) :
-    c • x ∈ annIdealSub π I F U := by
-  rw [mem_annIdealSub] at hx ⊢
-  intro W hW a ha
-  rw [F.res_smul, smul_comm, hx W hW a ha, smul_zero]
+variable (d : Data Z F)
 
-/-- The subpresheaf of sections annihilated by `I` after restriction to affine opens. -/
-def annIdealPMod (I : V.IdealSheafData) (F : OModulePresheaf π) : OModulePresheaf π where
-  obj U := annIdealSub π I F U
-  addCommGroup U := inferInstance
-  module U := inferInstance
-  moduleSections U :=
-    letI := (Scheme.TwoAffineOpenCover.algebraOfHom π U).toModule; haveI := F.isScalarTower U
-    { smul := fun c x => ⟨c • x.1, annIdealSub_Γsmul π I F U c x.1 x.2⟩
-      one_smul := fun x => Subtype.ext (one_smul _ x.1)
-      mul_smul := fun a b x => Subtype.ext (mul_smul a b x.1)
-      smul_zero := fun a => Subtype.ext (smul_zero a)
-      smul_add := fun a x y => Subtype.ext (smul_add a x.1 y.1)
-      add_smul := fun a b x => Subtype.ext (add_smul a b x.1)
-      zero_smul := fun x => Subtype.ext (zero_smul _ x.1) }
-  isScalarTower U := by
-    let := (Scheme.TwoAffineOpenCover.algebraOfHom π U).toModule; have := F.isScalarTower U
-    let : Module Γ(V, U) (annIdealSub π I F U) :=
-      { smul := fun c x => ⟨c • x.1, annIdealSub_Γsmul π I F U c x.1 x.2⟩
-        one_smul := fun x => Subtype.ext (one_smul _ x.1)
-        mul_smul := fun a b x => Subtype.ext (mul_smul a b x.1)
-        smul_zero := fun a => Subtype.ext (smul_zero a)
-        smul_add := fun a x y => Subtype.ext (smul_add a x.1 y.1)
-        add_smul := fun a b x => Subtype.ext (add_smul a b x.1)
-        zero_smul := fun x => Subtype.ext (zero_smul _ x.1) }
-    exact ⟨fun r a x => Subtype.ext (smul_assoc r a x.1)⟩
-  res {U U'} h := LinearMap.codRestrict (annIdealSub π I F U)
-    ((F.res h).comp (annIdealSub π I F U').subtype)
-    (fun x => annIdealSub_res π I F h x.1 x.2)
-  res_smul {U U'} h a x := Subtype.ext (F.res_smul h a x.1)
-  res_refl U := LinearMap.ext fun x => Subtype.ext (LinearMap.congr_fun (F.res_refl U) x.1)
-  res_comp h h' := LinearMap.ext fun x => Subtype.ext (LinearMap.congr_fun (F.res_comp h h') x.1)
+include d in
+private theorem principal (U : V.affineOpens) (f : Γ(V,
+  U.val)) (hf : f - 1 ∈ (vanishingIdeal Z).ideal U)
+    {W : V.Opens} (h : W ≤ U.val) (eq : W = V.basicOpen f) :
+    Function.Bijective (F.res h) := by
+  subst W
+  have acts (A : V.affineOpens) (g : Γ(V, A.val)) (hg : g - 1 ∈ (vanishingIdeal Z).ideal A)
+      (x : F.obj A.val) (n : ℕ) : (g ^ n : Γ(V, A.val)) • x = x := by
+    have fix := d.killed A _ hg x
+    rw [sub_smul, one_smul, sub_eq_zero] at fix
+    induction n with
+    | zero => rw [pow_zero, one_smul]
+    | succ n ih => rw [pow_succ, mul_smul, fix, ih]
+  constructor
+  · intro x y e
+    obtain ⟨n, he⟩ := (d.q U f).2 (x - y) (by rw [map_sub, e, sub_self])
+    exact sub_eq_zero.mp ((acts U f hf _ n).symm.trans he)
+  · intro x
+    obtain ⟨n, y, hy⟩ := (d.q U f).1 x
+    refine ⟨y, hy.trans ?_⟩
+    rw [map_pow]
+    refine acts (V.affineBasicOpen f) _ ?_ x n
+    erw [← map_one (V.presheaf.map (homOfLE h).op).hom, ← map_sub,
+      ← (vanishingIdeal Z).map_ideal_basicOpen U f]
+    exact Ideal.mem_map_of_mem _ hf
 
-theorem annIdealSub_affine (I : V.IdealSheafData) (F : OModulePresheaf π)
-    (U : V.affineOpens) (x : F.obj U.1) :
-    x ∈ annIdealSub π I F U.1 ↔ ∀ a ∈ I.ideal U, a • x = 0 := by
-  rw [mem_annIdealSub]
-  refine ⟨fun h a ha => ?_, fun h W hW a ha => ?_⟩
-  · have := h U le_rfl a ha
-    rwa [LinearMap.congr_fun (F.res_refl U.1) x] at this
-  · have ha' : a ∈ (I.ideal U).map (V.presheaf.map (homOfLE hW).op).hom := I.map_ideal hW ▸ ha
-    refine Submodule.span_induction (fun c hc => ?_) (zero_smul _ _)
-      (fun y z _ _ hy hz => by rw [add_smul, hy, hz, add_zero])
-      (fun c y _ hy => by rw [smul_eq_mul, mul_smul, hy, smul_zero]) ha'
-    obtain ⟨b, hb, rfl⟩ := hc
-    exact (F.res_smul hW b x).symm.trans (by rw [h b hb]; exact map_zero _)
+include d in
+private theorem traceIso {U W : V.affineOpens} (h : W.val ≤ U.val)
+    (trace : (inc Z) ⁻¹ᵁ U.val ≤ (inc Z) ⁻¹ᵁ W.val) : Function.Bijective (F.res h) := by
+  obtain ⟨f, k, hf⟩ := cutoff Z U W.val trace
+  let ρ := (V.presheaf.map (homOfLE h).op).hom
+  have hf' : ρ f - 1 ∈ (vanishingIdeal Z).ideal W := by
+    erw [← map_one ρ, ← map_sub, ← (vanishingIdeal Z).map_ideal h]
+    exact Ideal.mem_map_of_mem _ hf
+  have e := principal d W (ρ f) hf' k ((Scheme.basicOpen_res _ _ _).trans (inf_eq_right.mpr k)).symm
+  apply (e.of_comp_iff' _).mp
+  rw [← LinearMap.coe_comp, ← F.res_comp]
+  exact principal d U f hf _ rfl
 
-theorem vanishingIdeal_ideal_eq_top (Z : Closeds V) (U : V.affineOpens)
-    (hU : ((U : V.Opens) : Set V) ∩ Z = ∅) :
-    (Scheme.IdealSheafData.vanishingIdeal Z).ideal U = ⊤ := by
-  rw [Scheme.IdealSheafData.vanishingIdeal_ideal]
-  refine top_unique fun a _ => (PrimeSpectrum.mem_vanishingIdeal _ _).mpr fun p hp => ?_
-  exact absurd (Set.mem_inter (U.2.range_fromSpec ▸ Set.mem_range_self p)
-    (Set.mem_preimage.mp hp)) (Set.eq_empty_iff_forall_notMem.mp hU _)
+/-- Factor a scalar action through a surjective ring map. -/
+private theorem descendAction {A B M : Type u} [CommRing A] [CommRing B] [AddCommGroup M]
+    [Module A M] (f : A →+* B) (onto : Function.Surjective f)
+    (kill : ∀ a, f a = 0 → ∀ x : M, a • x = 0) :
+    ∃ m : Module B M, let := m; ∀ a (x : M), f a • x = a • x := by
+  let : SMul B M := ⟨fun b x => (onto b).choose • x⟩
+  have compatible (a : A) (x : M) : f a • x = a • x := by
+    have eq := kill ((onto (f a)).choose - a)
+      (by rw [map_sub, (onto _).choose_spec, sub_self]) x
+    exact sub_eq_zero.mp ((sub_smul _ _ _).symm.trans eq)
+  exact ⟨Function.Surjective.moduleLeft f onto compatible, compatible⟩
 
-theorem annIdealPMod_suppIn (Z : Closeds V) (F : OModulePresheaf π) :
-    OModulePresheaf.SupportedIn
-      (annIdealPMod π (Scheme.IdealSheafData.vanishingIdeal Z) F) Z := by
-  intro U hU
-  refine ⟨fun x y => Subtype.ext ?_⟩
-  have htop := vanishingIdeal_ideal_eq_top Z U hU
-  have hx := (annIdealSub_affine π _ F U x.1).mp x.2 1 (htop ▸ Submodule.mem_top)
-  have hy := (annIdealSub_affine π _ F U y.1).mp y.2 1 (htop ▸ Submodule.mem_top)
-  rw [one_smul] at hx hy; rw [hx, hy]
+include d in
+private theorem liftAction (U : V.affineOpens) :
+    ∃ m : Module Γ(carrier Z, (inc Z) ⁻¹ᵁ U.val) (F.obj U.val),
+      let := m; ∀ a (x : F.obj U.val), ((inc Z).app U.val).hom a • x = a • x :=
+  descendAction _ ((vanishingIdeal Z).subschemeι_app_surjective U) fun a ha =>
+    d.killed U a (by rw [← (vanishingIdeal Z).ker_subschemeι_app U]; exact ha)
 
-theorem annIdealPMod_isQCF [IsLocallyNoetherian V]
-    (I : V.IdealSheafData) (F : OModulePresheaf π) (hFq : OModulePresheaf.IsQuasicoherent F) :
-    OModulePresheaf.IsQuasicoherent (annIdealPMod π I F) := fun U f => by
-  let := (Scheme.TwoAffineOpenCover.algebraOfHom π U.1).toModule; have := F.isScalarTower U.1
-  have := IsLocallyNoetherian.component_noetherian U
-  let ρ := (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom
-  refine ⟨fun x => ?_, fun y hy => (hFq U f).2 y.1 (congrArg Subtype.val hy) |>.imp
-    fun n hn => Subtype.ext hn⟩
-  obtain ⟨n, y', hy'⟩ := (hFq U f).1 x.1
-  obtain ⟨s, hs⟩ := (IsNoetherian.noetherian (I.ideal U) : (I.ideal U).FG)
-  have hres0 : ∀ a ∈ (I.ideal U), F.res (V.basicOpen_le f) (a • y') = 0 := fun a ha => by
-    have h0 : (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom a • (x.1 : F.obj _) = 0 :=
-      (annIdealSub_affine π I F (V.affineBasicOpen f) x.1).mp x.2 (ρ a)
-        (I.map_ideal (U := V.affineBasicOpen f) (V.basicOpen_le f) ▸ Ideal.mem_map_of_mem ρ ha)
-    rw [F.res_smul, hy', smul_comm, h0, smul_zero]
-  choose Ma hMa using fun a : s => (hFq U f).2 (a.1 • y') (hres0 a.1 (hs ▸ Ideal.subset_span a.2))
-  refine ⟨s.attach.sup Ma + n, ⟨f ^ s.attach.sup Ma • y',
-    (annIdealSub_affine π I F U _).mpr fun a ha => ?_⟩, Subtype.ext ?_⟩
-  · rw [← hs] at ha
-    refine Submodule.span_induction (fun b hb => ?_) (by rw [zero_smul])
-      (fun b₁ b₂ _ _ h₁ h₂ => by rw [add_smul, h₁, h₂, add_zero])
-      (fun d b _ hb => by rw [smul_eq_mul, mul_smul, hb, smul_zero]) ha
-    rw [smul_comm, ← Nat.sub_add_cancel (Finset.le_sup (Finset.mem_attach s ⟨b, hb⟩)),
-      pow_add, mul_smul, hMa ⟨b, hb⟩, smul_zero]
-  · change F.res (V.basicOpen_le f) (f ^ s.attach.sup Ma • y') = ρ (f ^ (s.attach.sup Ma + n)) • x.1
-    rw [F.res_smul, hy']
-    change ρ (f ^ s.attach.sup Ma) • ρ (f ^ n) • (x.1 : F.obj _) = ρ (f ^ (s.attach.sup Ma + n)) •
-      x.1
-    rw [← mul_smul, ← map_mul, ← pow_add]
+private abbrev Index (Z : Closeds V) (W : (carrier Z).Opens) :=
+  {U : V.affineOpens // (inc Z) ⁻¹ᵁ U.val ≤ W}
 
-end AnnIdealPMod
+private abbrev action (d : Data Z F) (W : (carrier Z).Opens) (U : Index Z W) :
+    Module Γ(carrier Z, W) (F.obj U.val.val) :=
+  let := (liftAction d U.val).choose
+  Module.compHom _ ((carrier Z).presheaf.map (homOfLE U.property).op).hom
 
-section AnnPull
+include d in
+private theorem act {W : (carrier Z).Opens} (U : Index Z W)
+    (c : Γ(carrier Z, W)) (a : Γ(V, U.val.val))
+    (e : ((inc Z).app U.val.val).hom a = ((carrier Z).presheaf.map (homOfLE U.property).op).hom c)
+    (x : F.obj U.val.val) : let := action d W U; c • x = a • x := by
+  let := (liftAction d U.val).choose
+  change ((carrier Z).presheaf.map (homOfLE U.property).op).hom c • x = a • x
+  rw [← e]
+  exact (liftAction d U.val).choose_spec a x
 
-variable {R : Type u} [CommRing R] {V : Scheme.{u}} (π : V ⟶ Spec (.of R))
-variable (Z : Closeds V) (F : OModulePresheaf π)
+private def cone (Z : Closeds V) (F : OModulePresheaf π) (W : (carrier Z).Opens) :
+    Submodule R (∀ U : Index Z W, F.obj U.val.val) :=
+  ⨅ (A : Index Z W) (B : Index Z W) (h : A.val.val ≤ B.val.val),
+    LinearMap.ker ((F.res h).comp (LinearMap.proj
+      (φ := fun T : Index Z W => F.obj T.val.val) B) - LinearMap.proj A)
 
-/-- The closed immersion of the subscheme defined by the vanishing ideal of `Z`. -/
-abbrev subschemeInc := (Scheme.IdealSheafData.vanishingIdeal Z).subschemeι
+private theorem compatible {W : (carrier Z).Opens} (x : ∀ U : Index Z W, F.obj U.val.val) :
+    x ∈ cone Z F W ↔ ∀ (A B : Index Z W) (h : A.val.val ≤ B.val.val), F.res h (x B) = x A := by
+  simp only [cone, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.sub_apply,
+    LinearMap.comp_apply, LinearMap.proj_apply, sub_eq_zero]
 
-local notation "iZ" => subschemeInc Z
-local notation "IZ" => Scheme.IdealSheafData.vanishingIdeal Z
+private abbrev coneAction (d : Data Z F) (W : (carrier Z).Opens) :
+    Module Γ(carrier Z, W) (cone Z F W) := by
+  let := action d W
+  let : SMul Γ(carrier Z, W) (cone Z F W) := ⟨fun c x => ⟨c • x.val, by
+    refine (compatible _).mpr fun A B h => ?_
+    obtain ⟨a, ha⟩ := (vanishingIdeal Z).subschemeι_app_surjective B.val
+      (((carrier Z).presheaf.map (homOfLE B.property).op).hom c)
+    have hb : ((inc Z).app A.val.val).hom ((V.presheaf.map (homOfLE h).op).hom a) =
+        ((carrier Z).presheaf.map (homOfLE A.property).op).hom c := by
+      rw [← CommRingCat.comp_apply, (inc Z).naturality, CommRingCat.comp_apply, ha,
+        ← CommRingCat.comp_apply, ← Functor.map_comp]
+      rfl
+    change F.res h (c • x.val B) = c • x.val A
+    rw [act d B c a ha, F.res_smul, (compatible _).mp x.property A B h, act d A c _ hb]⟩⟩
+  exact Function.Injective.module Γ(carrier Z, W) ⟨⟨Subtype.val, rfl⟩, fun _ _ => rfl⟩
+    Subtype.val_injective (fun _ _ => rfl)
 
-/-- The subpresheaf of `F` annihilated by the vanishing ideal of `Z`. -/
-abbrev G₂ : OModulePresheaf π := annIdealPMod π IZ F
-
-theorem G₂_ann (U : V.affineOpens) (x : (G₂ π Z F).obj U.1)
-    (a : Γ(V, U.1)) (ha : a ∈ (IZ).ideal U) : a • x.1 = 0 :=
-  (annIdealSub_affine π IZ F U x.1).mp x.2 a ha
-
-theorem G₂_cf_id (U : V.affineOpens) (f c : Γ(V, U.1))
-    (hfc : (1 : Γ(V, U.1)) - c * f ∈ (IZ).ideal U)
-    (x : (G₂ π Z F).obj U.1) (k : ℕ) : (c * f) ^ k • x.1 = x.1 := by
-  have hcf : (c * f) • x.1 = x.1 := by
-    have h0 := G₂_ann π Z F U x _ hfc
-    rw [sub_smul, one_smul, sub_eq_zero] at h0; exact h0.symm
-  induction k with
-  | zero => rw [pow_zero, one_smul]
-  | succ k ih => rw [pow_succ, mul_smul, hcf, ih]
-
-theorem G₂_res_bij_basicOpen [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) (U : V.affineOpens) (f : Γ(V, U.1))
-    (hf : ((U : V.Opens) : Set V) ∩ Z ⊆ V.basicOpen f) :
-    Function.Bijective
-      ((G₂ π Z F).res (U := (V.affineBasicOpen f).1) (V.basicOpen_le f)) := by
-  obtain ⟨c, hfc⟩ : ∃ c, (1 : Γ(V, U.1)) - c * f ∈ (IZ).ideal U := by
-    have htop : (IZ).ideal U ⊔ Ideal.span {f} = ⊤ := by
-      rw [Scheme.IdealSheafData.vanishingIdeal_ideal]
-      by_contra habs
-      obtain ⟨m, hmax, hle⟩ := Ideal.exists_le_maximal _ habs
-      set p : PrimeSpectrum Γ(V, U.1) := ⟨m, hmax.isPrime⟩
-      have hpS : p ∈ U.2.fromSpec ⁻¹' (Z : Set V) := by
-        have hScl : IsClosed (U.2.fromSpec ⁻¹' (Z : Set V)) :=
-          Z.2.preimage U.2.fromSpec.continuous
-        have key : PrimeSpectrum.zeroLocus
-            (↑(PrimeSpectrum.vanishingIdeal (U.2.fromSpec ⁻¹' (Z : Set V))) : Set Γ(V, U.1))
-            = U.2.fromSpec ⁻¹' (Z : Set V) :=
-          (PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure _).trans hScl.closure_eq
-        exact key ▸ fun a ha => hle (Ideal.mem_sup_left ha)
-      have hDf : p ∈ U.2.fromSpec ⁻¹ᵁ V.basicOpen f :=
-        hf ⟨U.2.range_fromSpec ▸ Set.mem_range_self p, Set.mem_preimage.mp hpS⟩
-      exact (PrimeSpectrum.mem_basicOpen f p).mp (U.2.fromSpec_preimage_basicOpen f ▸ hDf)
-        (hle (Ideal.mem_sup_right (Ideal.mem_span_singleton_self f)))
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp
-      (htop ▸ (Submodule.mem_top : (1 : Γ(V, U.1)) ∈ _))
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hb
-    exact ⟨c, by rw [show (1 : Γ(V, U.1)) - c * f = a from by linear_combination -hab]; exact ha⟩
-  refine ⟨fun x y hxy => Subtype.ext ?_, fun y => ?_⟩
-  · have hres0 : F.res (V.basicOpen_le f) (x.1 - y.1) = 0 := by
-      have hval := congrArg Subtype.val hxy
-      rw [map_sub, sub_eq_zero]; exact hval
-    obtain ⟨M, hM⟩ := (hFq U f).2 (x.1 - y.1) hres0
-    have hid : (c * f) ^ M • (x.1 - y.1) = x.1 - y.1 :=
-      G₂_cf_id π Z F U f c hfc ⟨x.1 - y.1, sub_mem x.2 y.2⟩ M
-    rw [← sub_eq_zero, ← hid, mul_pow, mul_smul, hM, smul_zero]
-  · have := IsLocallyNoetherian.component_noetherian U
-    let : Module Γ(V, V.basicOpen f) (F.obj (V.affineBasicOpen f).1) := F.moduleSections
-      (V.basicOpen f)
-    let ρ := (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom
-    obtain ⟨n, z, hz⟩ := (hFq U f).1 y.1
-    have hres0 : ∀ a ∈ (IZ).ideal U, F.res (V.basicOpen_le f) (a • z) = 0 := fun a ha => by
-      have hρa : ρ a ∈ (IZ).ideal (V.affineBasicOpen f) :=
-        (IZ).map_ideal (U := V.affineBasicOpen f) (V := U) (V.basicOpen_le f)
-          ▸ Ideal.mem_map_of_mem ρ ha
-      rw [F.res_smul, hz]
-      exact G₂_ann π Z F (V.affineBasicOpen f)
-        ⟨ρ (f ^ n) • y.1, annIdealSub_Γsmul π IZ F _ (ρ (f ^ n)) y.1 y.2⟩
-        (ρ a) hρa
-    obtain ⟨s, hs⟩ := (IsNoetherian.noetherian ((IZ).ideal U) : ((IZ).ideal U).FG)
-    choose Ma hMa using fun a : s =>
-      (hFq U f).2 (a.1 • z) (hres0 a.1 (hs ▸ Ideal.subset_span a.2))
-    set M := s.attach.sup Ma
-    have hzann : ∀ a ∈ (IZ).ideal U, a • (f ^ M • z) = 0 := fun a ha => by
-      rw [← hs] at ha
-      refine Submodule.span_induction (fun b hb => ?_) (by rw [zero_smul])
-        (fun b₁ b₂ _ _ h₁ h₂ => by rw [add_smul, h₁, h₂, add_zero])
-        (fun d b _ hb => by rw [smul_eq_mul, mul_smul, hb, smul_zero]) ha
-      have hle : Ma ⟨b, hb⟩ ≤ M := Finset.le_sup (Finset.mem_attach s ⟨b, hb⟩)
-      rw [smul_comm, ← Nat.sub_add_cancel hle, pow_add, mul_smul, hMa ⟨b, hb⟩, smul_zero]
-    have hfMz : f ^ M • z ∈ annIdealSub π IZ F U.1 :=
-      (annIdealSub_affine π IZ F U (f ^ M • z)).mpr hzann
-    refine ⟨⟨c ^ (M + n) • (f ^ M • z),
-      annIdealSub_Γsmul π IZ F U.1 _ _ hfMz⟩, Subtype.ext ?_⟩
-    have hfcD : (1 : Γ(V, V.basicOpen f)) - ρ c * ρ f ∈ (IZ).ideal (V.affineBasicOpen f) := by
-      have h' := (IZ).map_ideal (U := V.affineBasicOpen f) (V := U) (V.basicOpen_le f)
-        ▸ Ideal.mem_map_of_mem ρ hfc
-      rwa [map_sub, map_one, map_mul] at h'
-    change F.res (V.basicOpen_le f) (c ^ (M + n) • (f ^ M • z)) = y.1
-    rw [F.res_smul, F.res_smul, hz]
-    change ρ (c ^ (M + n)) • ρ (f ^ M) • ρ (f ^ n) • y.1 = y.1
-    rw [map_pow, map_pow, map_pow, ← mul_smul, ← mul_smul, mul_assoc, ← pow_add, ← mul_pow]
-    exact G₂_cf_id π Z F (V.affineBasicOpen f) (ρ f) (ρ c) hfcD y (M + n)
-
-theorem G₂_res_bij_basicOpen' [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) (U : V.affineOpens) (f : Γ(V, U.1))
-    (hf : ((U : V.Opens) : Set V) ∩ Z ⊆ V.basicOpen f) {W : V.Opens}
-    (hW : W = V.basicOpen f) (hWle : W ≤ U.1) :
-    Function.Bijective ((G₂ π Z F).res (U := W) hWle) := by
-  subst hW; exact G₂_res_bij_basicOpen π Z F hFq U f hf
-
-theorem G₂_res_bij [IsSeparated π] [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) {U U' : V.affineOpens} (hle : U'.1 ≤ U.1)
-    (hdisj : (((U : V.Opens) : Set V) \ U'.1) ∩ Z = ∅) :
-    Function.Bijective ((G₂ π Z F).res (U := U'.1) (U' := U.1) hle) := by
-  set C : Opens (PrimeSpectrum Γ(V, U.1)) := U.2.fromSpec ⁻¹ᵁ U'.1
-  set Cc : Set (PrimeSpectrum Γ(V, U.1)) := (↑C)ᶜ
-  have hScl : IsClosed (U.2.fromSpec ⁻¹' (Z : Set V)) := Z.2.preimage U.2.fromSpec.continuous
-  have hzl : PrimeSpectrum.zeroLocus
-      (↑(PrimeSpectrum.vanishingIdeal (U.2.fromSpec ⁻¹' (Z : Set V))) : Set Γ(V, U.1))
-      = U.2.fromSpec ⁻¹' (Z : Set V) :=
-    (PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure _).trans hScl.closure_eq
-  have hzlC : PrimeSpectrum.zeroLocus
-      (↑(PrimeSpectrum.vanishingIdeal Cc) : Set Γ(V, U.1)) = Cc :=
-    (PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure _).trans C.2.isClosed_compl.closure_eq
-  have htop : PrimeSpectrum.vanishingIdeal Cc ⊔ (IZ).ideal U = ⊤ := by
-    rw [Scheme.IdealSheafData.vanishingIdeal_ideal]
-    by_contra habs
-    obtain ⟨m, hmax, hmle⟩ := Ideal.exists_le_maximal _ habs
-    set p : PrimeSpectrum Γ(V, U.1) := ⟨m, hmax.isPrime⟩
-    have hpZ : p ∈ U.2.fromSpec ⁻¹' (Z : Set V) :=
-      hzl ▸ fun a ha => hmle (Ideal.mem_sup_right ha)
-    have hpCc : p ∈ Cc := hzlC ▸ fun a ha => hmle (Ideal.mem_sup_left ha)
-    exact Set.eq_empty_iff_forall_notMem.mp hdisj (U.2.fromSpec p)
-      ⟨⟨U.2.range_fromSpec ▸ Set.mem_range_self p, fun h => hpCc h⟩, Set.mem_preimage.mp hpZ⟩
-  obtain ⟨j, hj, a, ha, hja⟩ := Submodule.mem_sup.mp
-    (htop ▸ (Submodule.mem_top : (1 : Γ(V, U.1)) ∈ _))
-  have hjU' : V.basicOpen j ≤ U'.1 := fun x hx => by
-    obtain ⟨p, rfl⟩ : x ∈ Set.range U.2.fromSpec :=
-      U.2.range_fromSpec ▸ (V.basicOpen_le j hx)
-    have hp : p ∈ PrimeSpectrum.basicOpen j :=
-      U.2.fromSpec_preimage_basicOpen j ▸ (hx : p ∈ U.2.fromSpec ⁻¹ᵁ V.basicOpen j)
-    by_contra hpc
-    exact (PrimeSpectrum.mem_basicOpen j p).mp hp
-      ((PrimeSpectrum.mem_vanishingIdeal _ _).mp hj p hpc)
-  have hfZ : ((U : V.Opens) : Set V) ∩ Z ⊆ V.basicOpen j := fun x ⟨hxU, hxZ⟩ => by
-    obtain ⟨p, rfl⟩ := U.2.range_fromSpec ▸ hxU
-    have hap : a ∈ p.asIdeal := by
-      rw [Scheme.IdealSheafData.vanishingIdeal_ideal] at ha
-      exact (PrimeSpectrum.mem_vanishingIdeal _ _).mp ha p (Set.mem_preimage.mpr hxZ)
-    have hjp : j ∉ p.asIdeal := fun hjp =>
-      p.2.ne_top (Ideal.eq_top_of_isUnit_mem _ (hja ▸ p.asIdeal.add_mem hjp hap) isUnit_one)
-    change p ∈ U.2.fromSpec ⁻¹ᵁ V.basicOpen j
-    rw [U.2.fromSpec_preimage_basicOpen j]
-    exact (PrimeSpectrum.mem_basicOpen j p).mpr hjp
-  let j' := (V.presheaf.map (homOfLE hle).op).hom j
-  have heq : V.basicOpen j' = V.basicOpen j :=
-    (Scheme.basicOpen_res _ _ _).trans (inf_eq_right.mpr hjU')
-  have hfZ' : ((U' : V.Opens) : Set V) ∩ Z ⊆ V.basicOpen j' :=
-    fun x ⟨hxU', hxZ⟩ => heq.symm ▸ hfZ ⟨hle hxU', hxZ⟩
-  have h1 : Function.Bijective
-      ((G₂ π Z F).res (U := V.basicOpen j) (V.basicOpen_le j)) :=
-    G₂_res_bij_basicOpen' π Z F hFq U j hfZ rfl (V.basicOpen_le j)
-  have h2 : Function.Bijective
-      ((G₂ π Z F).res (U := V.basicOpen j) (U' := U'.1) hjU') :=
-    G₂_res_bij_basicOpen' π Z F hFq U' j' hfZ' heq.symm hjU'
-  have hcomp : ⇑((G₂ π Z F).res (U := V.basicOpen j) (V.basicOpen_le j))
-      = ⇑((G₂ π Z F).res hjU') ∘ ⇑((G₂ π Z F).res hle) := by
-    rw [← LinearMap.coe_comp]
-    exact congrArg _ ((G₂ π Z F).res_comp hjU' hle)
-  exact (h2.of_comp_iff' _).mp (hcomp ▸ h1)
-/-- The action on annihilator sections descended to the section ring of the closed subscheme. -/
-@[reducible]
-def G₂_modZ (U : V.affineOpens) :
-    Module Γ((IZ).subscheme, iZ ⁻¹ᵁ U.1) ((G₂ π Z F).obj U.1) := by
-  letI : SMul Γ((IZ).subscheme, iZ ⁻¹ᵁ U.1) ((G₂ π Z F).obj U.1) :=
-    ⟨fun s x => (((IZ).subschemeι_app_surjective U s).choose : Γ(V, U.1)) • x⟩
-  refine Function.Surjective.moduleLeft ((IZ).subschemeι.app U.1).hom
-    ((IZ).subschemeι_app_surjective U) fun c x => Subtype.ext ?_
-  set c' := ((IZ).subschemeι_app_surjective U (((IZ).subschemeι.app U.1).hom c)).choose
-  have hker : c' - c ∈ (IZ).ideal U := by
-    rw [← (IZ).ker_subschemeι_app U, RingHom.mem_ker, map_sub,
-      ((IZ).subschemeι_app_surjective U _).choose_spec, sub_self]
-  change c' • x.1 = c • x.1
-  have := G₂_ann π Z F U x (c' - c) hker
-  rwa [sub_smul, sub_eq_zero] at this
-
-theorem G₂_modZ_smul (U : V.affineOpens) (c : Γ(V, U.1))
-    (x : (G₂ π Z F).obj U.1) :
-    letI := G₂_modZ π Z F U
-    ((IZ).subschemeι.app U.1).hom c • x = c • x := Subtype.ext <| by
-  set c' := ((IZ).subschemeι_app_surjective U (((IZ).subschemeι.app U.1).hom c)).choose
-  have hker : c' - c ∈ (IZ).ideal U := by
-    rw [← (IZ).ker_subschemeι_app U, RingHom.mem_ker, map_sub,
-      ((IZ).subschemeι_app_surjective U _).choose_spec, sub_self]
-  change c' • x.1 = c • x.1
-  have := G₂_ann π Z F U x (c' - c) hker
-  rwa [sub_smul, sub_eq_zero] at this
-
-/-- The affine opens of `V` whose inverse images under the closed immersion lie in `W`. -/
-def annPullIdx (W : (IZ).subscheme.Opens) : Type u :=
-  { U : V.affineOpens // iZ ⁻¹ᵁ U.1 ≤ W }
-/--
-The action of sections over `W` obtained by restricting to the inverse image of the indexed affine
-open.
--/
-@[reducible]
-def G₂_modZW (W : (IZ).subscheme.Opens) (U : annPullIdx Z W) :
-    Module Γ((IZ).subscheme, W) ((G₂ π Z F).obj U.1.1) :=
-  letI := G₂_modZ π Z F U.1
-  Module.compHom _ ((IZ).subscheme.presheaf.map (homOfLE U.2).op).hom
-
-/--
-The submodule of annihilator-section families compatible with restriction between indexed affine
-opens.
--/
-def annPullSub (W : (IZ).subscheme.Opens) :
-    Submodule R (∀ U : annPullIdx Z W, (G₂ π Z F).obj U.1.1) where
-  carrier := {x | ∀ (U U' : annPullIdx Z W) (h : U.1.1 ≤ U'.1.1),
-    (G₂ π Z F).res h (x U') = x U}
-  add_mem' := fun {x y} hx hy U U' h => by
-    change (G₂ π Z F).res h (x U' + y U') = x U + y U
-    rw [map_add, hx U U' h, hy U U' h]
-  zero_mem' := fun U U' h => by
-    change (G₂ π Z F).res h 0 = 0; exact map_zero _
-  smul_mem' := fun c x hx U U' h => by
-    change (G₂ π Z F).res h (c • x U') = c • x U
-    rw [map_smul, hx U U' h]
-
-theorem G₂_modZW_smul (W : (IZ).subscheme.Opens)
-    (U : annPullIdx Z W) (c : Γ((IZ).subscheme, W)) (ℓ : Γ(V, U.1.1))
-    (hℓ : ((IZ).subschemeι.app U.1.1).hom ℓ
-      = ((IZ).subscheme.presheaf.map (homOfLE U.2).op).hom c)
-    (x : (G₂ π Z F).obj U.1.1) :
-    letI := G₂_modZW π Z F W U
-    c • x = ℓ • x := by
-  let := G₂_modZ π Z F U.1
-  change ((IZ).subscheme.presheaf.map (homOfLE U.2).op).hom c • x = ℓ • x
-  rw [← hℓ]; exact G₂_modZ_smul π Z F U.1 ℓ x
-
-theorem annPullSub_Γsmul (W : (IZ).subscheme.Opens) (c : Γ((IZ).subscheme, W))
-    (x : ∀ U : annPullIdx Z W, (G₂ π Z F).obj U.1.1)
-    (hx : x ∈ annPullSub π Z F W) :
-    letI := fun U => G₂_modZW π Z F W U
-    (fun U => c • x U) ∈ annPullSub π Z F W := fun U U' h => by
-  let := fun V₀ => G₂_modZW π Z F W V₀
-  obtain ⟨ℓ', hℓ'⟩ := (IZ).subschemeι_app_surjective U'.1
-    (((IZ).subscheme.presheaf.map (homOfLE U'.2).op).hom c)
-  have hnat : ((IZ).subschemeι.app U.1.1).hom ((V.presheaf.map (homOfLE h).op).hom ℓ')
-      = ((IZ).subscheme.presheaf.map (homOfLE U.2).op).hom c := by
-    rw [← CommRingCat.comp_apply, (IZ).subschemeι.naturality, CommRingCat.comp_apply, hℓ',
-      ← CommRingCat.comp_apply, ← Functor.map_comp]
-    rfl
-  change (G₂ π Z F).res h (c • x U') = c • x U
-  rw [G₂_modZW_smul π Z F W U' c ℓ' hℓ' (x U'),
-    (G₂ π Z F).res_smul h ℓ' (x U'), hx U U' h,
-    G₂_modZW_smul π Z F W U c _ hnat (x U)]
-/-- The section-ring module structure on compatible families of annihilator sections. -/
-@[reducible]
-def annPullΓmod (W : (IZ).subscheme.Opens) :
-    Module Γ((IZ).subscheme, W) (annPullSub π Z F W) :=
-  letI := fun U => G₂_modZW π Z F W U
-  letI : Module Γ((IZ).subscheme, W)
-      (∀ U : annPullIdx Z W, (G₂ π Z F).obj U.1.1) :=
-    Pi.module _ _ _
-  { smul := fun c x => ⟨fun U => c • x.1 U, annPullSub_Γsmul π Z F W c x.1 x.2⟩
-    one_smul := fun _x => Subtype.ext (funext fun _U => one_smul _ _)
-    mul_smul := fun a b _x => Subtype.ext (funext fun _U => mul_smul a b _)
-    smul_zero := fun a => Subtype.ext (funext fun _U => smul_zero a)
-    smul_add := fun a _x _y => Subtype.ext (funext fun _U => smul_add a _ _)
-    add_smul := fun a b _x => Subtype.ext (funext fun _U => add_smul a b _)
-    zero_smul := fun _x => Subtype.ext (funext fun _U => zero_smul _ _) }
-
-/-- The presheaf on the closed subscheme formed from compatible families of annihilator sections. -/
-def annPullPMod : OModulePresheaf (iZ ≫ π) where
-  obj W := annPullSub π Z F W
-  addCommGroup W := inferInstance
-  module W := inferInstance
-  moduleSections W := annPullΓmod π Z F W
+private def descend (d : Data Z F) : OModulePresheaf ((inc Z) ≫ π) where
+  obj W := cone Z F W
+  addCommGroup _ := inferInstance
+  module _ := inferInstance
+  moduleSections := coneAction d
   isScalarTower W := by
-    let := (Scheme.TwoAffineOpenCover.algebraOfHom (iZ ≫ π) W).toModule
-    let := annPullΓmod π Z F W
-    refine ⟨fun r c x => Subtype.ext (funext fun U => ?_)⟩
-    let := G₂_modZW π Z F W U
-    let := (Scheme.TwoAffineOpenCover.algebraOfHom π U.1.1).toModule
-    have := (G₂ π Z F).isScalarTower U.1.1
-    change (r • c) • x.1 U = r • (c • x.1 U)
-    obtain ⟨ℓ, hℓ⟩ := (IZ).subschemeι_app_surjective U.1
-      (((IZ).subscheme.presheaf.map (homOfLE U.2).op).hom c)
-    have hrℓ : ((IZ).subschemeι.app U.1.1).hom (r • ℓ)
-        = ((IZ).subscheme.presheaf.map (homOfLE U.2).op).hom (r • c) := by
-      let := Scheme.TwoAffineOpenCover.algebraOfHom π U.1.1
-      let := Scheme.TwoAffineOpenCover.algebraOfHom (iZ ≫ π) W
-      let := Scheme.TwoAffineOpenCover.algebraOfHom (iZ ≫ π) (iZ ⁻¹ᵁ U.1.1)
-      rw [Algebra.smul_def, Algebra.smul_def, map_mul, map_mul, hℓ]
-      refine congrArg (· * _) (Eq.trans ?_
-        (?_ : _ = algebraMap R Γ((IZ).subscheme, iZ ⁻¹ᵁ U.1.1) r).symm)
-      · rw [Scheme.Hom.app_eq_appLE]
-        exact OModulePresheaf.appLE_algebraMap (iZ) U.1.1 r
-      · exact (Scheme.TwoAffineOpenCover.restrictAlgHom (iZ ≫ π) U.2).commutes r
-    rw [G₂_modZW_smul π Z F W U (r • c) (r • ℓ) hrℓ (x.1 U),
-      G₂_modZW_smul π Z F W U c ℓ hℓ (x.1 U), smul_assoc]
+    let := Scheme.TwoAffineOpenCover.algebraOfHom ((inc Z) ≫ π) W
+    let := coneAction d W
+    refine IsScalarTower.of_algebraMap_smul fun r x => Subtype.ext (funext fun U => ?_)
+    let := Scheme.TwoAffineOpenCover.algebraOfHom π U.val.val
+    let := Scheme.TwoAffineOpenCover.algebraOfHom ((inc Z) ≫ π) ((inc Z) ⁻¹ᵁ U.val.val)
+    have := F.isScalarTower U.val.val
+    refine (act d U (algebraMap R Γ(carrier Z, W) r) (algebraMap R Γ(V,
+      U.val.val) r) ?_ (x.val U)).trans (algebraMap_smul _ _ _)
+    rw [Scheme.Hom.app_eq_appLE, appLE_algebraMap]
+    exact ((Scheme.TwoAffineOpenCover.restrictAlgHom ((inc Z) ≫ π) U.property).commutes r).symm
   res {W W'} h :=
-    { toFun := fun x => ⟨fun U => x.1 ⟨U.1, U.2.trans h⟩,
-        fun U U' hle => x.2 ⟨U.1, U.2.trans h⟩ ⟨U'.1, U'.2.trans h⟩ hle⟩
-      map_add' := fun x y => rfl
-      map_smul' := fun c x => rfl }
-  res_smul {W W'} h c x := Subtype.ext (funext fun U => by
-    let := G₂_modZW π Z F W' ⟨U.1, U.2.trans h⟩
-    let := G₂_modZW π Z F W U
-    change (c • x.1 ⟨U.1, U.2.trans h⟩ : (G₂ π Z F).obj U.1.1)
-      = ((IZ).subscheme.presheaf.map (homOfLE h).op).hom c • x.1 ⟨U.1, U.2.trans h⟩
-    obtain ⟨ℓ, hℓ⟩ := (IZ).subschemeι_app_surjective U.1
-      (((IZ).subscheme.presheaf.map (homOfLE (U.2.trans h)).op).hom c)
-    rw [G₂_modZW_smul π Z F W' ⟨U.1, U.2.trans h⟩ c ℓ hℓ,
-      G₂_modZW_smul π Z F W U _ ℓ
-        (hℓ.trans (by rw [← CommRingCat.comp_apply, ← Functor.map_comp]; rfl))])
-  res_refl W := LinearMap.ext fun x => Subtype.ext (funext fun U => by
-    change x.1 ⟨U.1, _⟩ = x.1 U; congr 1)
-  res_comp h h' := LinearMap.ext fun x => Subtype.ext (funext fun U => by
-    change x.1 ⟨U.1, _⟩ = x.1 ⟨U.1, _⟩; congr 1)
+    { toFun := fun x => ⟨fun A => x.val ⟨A.val, A.property.trans h⟩, (compatible _).mpr
+        fun A B k => (compatible _).mp x.property ⟨A.val, A.property.trans h⟩ ⟨B.val,
+          B.property.trans h⟩ k⟩
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  res_smul {W W'} h c x := by
+    refine Subtype.ext (funext fun U => ?_)
+    let B : Index Z W' := ⟨U.val, U.property.trans h⟩
+    let := (liftAction d U.val).choose
+    change ((carrier Z).presheaf.map (homOfLE B.property).op).hom c • x.val B =
+      ((carrier Z).presheaf.map (homOfLE U.property).op).hom
+        (((carrier Z).presheaf.map (homOfLE h).op).hom c) • x.val B
+    rw [res_trans]
+  res_refl _ := LinearMap.ext fun _ => rfl
+  res_comp _ _ := LinearMap.ext fun _ => rfl
 
-/-- Evaluation of a compatible family at the indexed affine open `U`. -/
-def annPull_eval (U : V.affineOpens) :
-    (annPullPMod π Z F).obj (iZ ⁻¹ᵁ U.1) →ₗ[R] (G₂ π Z F).obj U.1 where
-  toFun x := x.1 ⟨U, le_rfl⟩
-  map_add' _x _y := rfl
-  map_smul' _c _x := rfl
-
-theorem preimage_le_hdisj {U U' : V.Opens} (h : iZ ⁻¹ᵁ U' ≤ iZ ⁻¹ᵁ U) :
-    ((U' : Set V) \ U) ∩ Z = ∅ := by
-  rw [Set.eq_empty_iff_forall_notMem]; rintro x ⟨⟨hxU', hxU⟩, hxZ⟩
-  obtain ⟨z, rfl⟩ : x ∈ Set.range iZ := (IZ).range_subschemeι.symm ▸
-    (show x ∈ ((IZ).support : Set V) from
-      Scheme.IdealSheafData.coe_support_vanishingIdeal Z ▸ hxZ)
-  exact hxU (h hxU')
-
-theorem annPull_eval_bij [IsSeparated π] [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) (U : V.affineOpens) :
-    Function.Bijective (annPull_eval π Z F U) := by
-  let V₀ : annPullIdx Z (iZ ⁻¹ᵁ U.1) → annPullIdx Z (iZ ⁻¹ᵁ U.1) :=
-    fun U' => ⟨⟨U'.1.1 ⊓ U.1, Scheme.OrderedAffineCover.isAffineOpen_inf_of_isSeparated π U'.1.2
-      U.2⟩,
-      (Opens.map (iZ).base).monotone inf_le_right⟩
-  have hbij : ∀ U', Function.Bijective
-      ((G₂ π Z F).res (U := (V₀ U').1.1) (U' := U'.1.1) inf_le_left) := fun U' =>
-    G₂_res_bij π Z F hFq (U := U'.1) (U' := (V₀ U').1) inf_le_left
-      (by simpa only [Opens.coe_inf, Set.sdiff_self_inter, V₀]
-        using preimage_le_hdisj Z U'.2)
-  refine ⟨fun x y hxy => Subtype.ext (funext fun U' => (hbij U').1 ?_), fun y => ?_⟩
-  · rw [x.2 (V₀ U') U' inf_le_left, y.2 (V₀ U') U' inf_le_left,
-      ← x.2 (V₀ U') ⟨U, le_rfl⟩ inf_le_right, ← y.2 (V₀ U') ⟨U, le_rfl⟩ inf_le_right]
-    exact congrArg _ hxy
-  · let e := fun U' => Equiv.ofBijective _ (hbij U')
-    have hsymm : ∀ U' w, (G₂ π Z F).res (U' := U'.1.1) inf_le_left
-        ((e U').symm w) = w := fun U' w => (e U').apply_symm_apply w
-    refine ⟨⟨fun U' => (e U').symm ((G₂ π Z F).res inf_le_right y),
-      fun U'' U' hle => (hbij U'').1 ?_⟩, (e ⟨U, le_rfl⟩).symm_apply_eq.mpr rfl⟩
-    rw [hsymm U'', ← LinearMap.comp_apply, ← (G₂ π Z F).res_comp inf_le_left hle,
-      (G₂ π Z F).res_comp
-        (inf_le_inf_right U.1 hle : (V₀ U'').1.1 ≤ (V₀ U').1.1) inf_le_left,
-      LinearMap.comp_apply, hsymm U', ← LinearMap.comp_apply,
-      ← (G₂ π Z F).res_comp]
-
-end AnnPull
-
-section QuotG3
-
-variable {R : Type u} [CommRing R] {V : Scheme.{u}} (π : V ⟶ Spec (.of R))
-variable (Z : Closeds V) (F : OModulePresheaf π)
-
-local notation "IZ" => Scheme.IdealSheafData.vanishingIdeal Z
-
-/-- The section-ring module structure on the quotient by the annihilator submodule. -/
-@[reducible]
-def quotAnnΓmod (U : V.Opens) :
-    Module Γ(V, U) (F.obj U ⧸ annIdealSub π IZ F U) := by
-  let p : Submodule Γ(V, U) (F.obj U) :=
-    { carrier := annIdealSub π IZ F U
-      zero_mem' := (annIdealSub π IZ F U).zero_mem
-      add_mem' := fun hx hy => (annIdealSub π IZ F U).add_mem hx hy
-      smul_mem' := fun a y hy => annIdealSub_Γsmul π IZ F U a y hy }
-  exact Submodule.Quotient.module p
-
-theorem quotAnnΓmod_mk (U : V.Opens) (a : Γ(V, U)) (y : F.obj U) :
-    letI := quotAnnΓmod π Z F U
-    a • (annIdealSub π IZ F U).mkQ y
-      = (annIdealSub π IZ F U).mkQ (a • y) :=
-  rfl
-
-/-- The quotient presheaf of `F` by the subpresheaf annihilated by the vanishing ideal of `Z`. -/
-def quotAnnPMod : OModulePresheaf π where
-  obj U := F.obj U ⧸ annIdealSub π IZ F U
-  addCommGroup U := inferInstance
-  module U := inferInstance
-  moduleSections U := quotAnnΓmod π Z F U
-  isScalarTower U := by
-    let := (Scheme.TwoAffineOpenCover.algebraOfHom π U).toModule; let := quotAnnΓmod π Z F U
-    have := F.isScalarTower U
-    refine ⟨fun r a x => ?_⟩
-    obtain ⟨y, rfl⟩ := (annIdealSub π IZ F U).mkQ_surjective x
-    rw [quotAnnΓmod_mk, quotAnnΓmod_mk, ← map_smul, smul_assoc]
-  res h := Submodule.mapQ _ _ (F.res h) (fun x hx => annIdealSub_res π IZ F h x hx)
-  res_smul {U U'} h a x := by
-    let := quotAnnΓmod π Z F U'
-    let := quotAnnΓmod π Z F U
-    obtain ⟨y, rfl⟩ := (annIdealSub π IZ F U').mkQ_surjective x
-    rw [quotAnnΓmod_mk]
-    change (annIdealSub π IZ F U).mkQ (F.res h (a • y)) = _
-    rw [F.res_smul h a y, ← quotAnnΓmod_mk]
+private def evaluate (d : Data Z F) : AffHom (pushforward π (inc Z) (descend d)) F where
+  app U := (LinearMap.proj (⟨U, le_rfl⟩ : Index Z ((inc Z) ⁻¹ᵁ U.val))).comp (cone Z F _).subtype
+  app_smul U a x := by
+    let A : Index Z ((inc Z) ⁻¹ᵁ U.val) := ⟨U, le_rfl⟩
+    refine act d A (((inc Z).appLE U.val _ le_rfl).hom a) a ?_ (x.val A)
+    change ((inc Z).app U.val).hom a = ((carrier Z).presheaf.map (𝟙 _)).hom _
+    rw [(carrier Z).presheaf.map_id, Scheme.Hom.appLE_eq_app]
     rfl
-  res_refl U := by
-    refine LinearMap.ext fun x => Quotient.inductionOn' x fun y => ?_
-    exact congrArg (Submodule.Quotient.mk) (LinearMap.congr_fun (F.res_refl U) y)
-  res_comp h h' := by
-    refine LinearMap.ext fun x => Quotient.inductionOn' x fun y => ?_
-    exact congrArg (Submodule.Quotient.mk) (LinearMap.congr_fun (F.res_comp h h') y)
+  naturality {A B} h := LinearMap.ext fun x =>
+    ((compatible _).mp x.property ⟨A, (Opens.map (inc Z).base).monotone h⟩ ⟨B, le_rfl⟩ h).symm
 
-/--
-The affine short exact sequence from the pushed-forward annihilator presheaf to `F` and its
-quotient.
--/
-def devSES [IsSeparated π] [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) :
-    OModulePresheaf.AffSES
-      (OModulePresheaf.pushforward π (subschemeInc Z) (annPullPMod π Z F))
-      F (quotAnnPMod π Z F) where
-  inc :=
-    { app := fun U => (annIdealSub π IZ F U.1).subtype
-        ∘ₗ annPull_eval π Z F U
-      app_smul := fun U a x => by
-        have key := G₂_modZW_smul π Z F (subschemeInc Z ⁻¹ᵁ U.1) ⟨U, le_rfl⟩
-          (((IZ).subschemeι.appLE U.1 _ le_rfl).hom a) a
-          (by rw [← Scheme.Hom.app_eq_appLE,
-                show (homOfLE (le_rfl : _ ≤ subschemeInc Z ⁻¹ᵁ U.1)).op = 𝟙 _ from rfl,
-                (IZ).subscheme.presheaf.map_id]; rfl)
-          (x.1 ⟨U, le_rfl⟩)
-        exact congrArg Subtype.val key
-      naturality := fun {U U'} h => LinearMap.ext fun x =>
-        (congrArg Subtype.val (x.2 ⟨U, (Opens.map (subschemeInc Z).base).monotone h⟩
-          ⟨U', le_rfl⟩ h)).symm }
-  proj :=
-    { app := fun U => (annIdealSub π IZ F U.1).mkQ
-      app_smul := fun U a x => (quotAnnΓmod_mk π Z F U.1 a x).symm
-      naturality := fun {U U'} h => rfl }
-  injective := fun U => Subtype.val_injective.comp (annPull_eval_bij π Z F hFq U).1
-  surjective := fun U => Submodule.mkQ_surjective _
-  exact := fun U => le_antisymm
-    (LinearMap.range_le_ker_iff.mpr (LinearMap.ext fun x =>
-      (Submodule.Quotient.mk_eq_zero _).mpr (x.1 ⟨U, le_rfl⟩).2))
-    (fun y hy => by
-      obtain ⟨x, hx⟩ := (annPull_eval_bij π Z F hFq U).2
-        ⟨y, (Submodule.Quotient.mk_eq_zero _).mp hy⟩
-      exact ⟨x, congrArg Subtype.val hx⟩)
+include d in
+private theorem chart [IsSeparated π] (U : V.affineOpens) :
+    Function.Bijective ((evaluate d).app U) := by
+  let W := (inc Z) ⁻¹ᵁ U.val
+  let base : Index Z W := ⟨U, le_rfl⟩
+  let meet (A : Index Z W) : Index Z W :=
+    ⟨⟨A.val.val ⊓ U.val,
+      AlgebraicGeometry.isAffineOpen_inf_of_isSeparated π A.val.property U.property⟩,
+      (Opens.map (inc Z).base).monotone inf_le_right⟩
+  have bij (A : Index Z W) :
+      Function.Bijective (F.res (show (meet A).val.val ≤ A.val.val from inf_le_left)) :=
+    traceIso d (U := A.val) (W := (meet A).val) inf_le_left fun _ h => ⟨h, A.property h⟩
+  have eq (x : cone Z F W) (A : Index Z W) :
+      F.res (show (meet A).val.val ≤ A.val.val from inf_le_left) (x.val A) =
+      F.res (show (meet A).val.val ≤ U.val from inf_le_right) (x.val base) :=
+    ((compatible _).mp x.property (meet A) A inf_le_left).trans
+      ((compatible _).mp x.property (meet A) base inf_le_right).symm
+  constructor
+  · intro x y e
+    refine Subtype.ext (funext fun A => (bij A).1 ?_)
+    exact (eq x A).trans ((congrArg (F.res _) e).trans (eq y A).symm)
+  · intro y
+    choose x hx using fun A => (bij A).2 (F.res (show (meet A).val.val ≤ U.val from inf_le_right) y)
+    refine ⟨⟨x, (compatible _).mpr fun A B h => (bij A).1 ?_⟩, (bij base).1 (hx base)⟩
+    have k : (meet A).val.val ≤ (meet B).val.val := inf_le_inf_right U.val h
+    exact (F.res_res _ _ _).trans ((F.res_res k inf_le_left (x B)).symm.trans
+      ((congrArg (F.res k) (hx B)).trans ((F.res_res _ _ _).trans (hx A).symm)))
 
-theorem annPull_eval_Γsmul [IsSeparated π] [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) (U : V.affineOpens) (a : Γ(V, U.1))
-    (x : (OModulePresheaf.pushforward π (subschemeInc Z)
-      (annPullPMod π Z F)).obj U.1) :
-    annPull_eval π Z F U (a • x) = a • annPull_eval π Z F U x :=
-  Subtype.val_injective ((devSES π Z F hFq).inc.app_smul U a x)
-
-theorem annPull_eval_nat {U U' : V.affineOpens} (h : U.1 ≤ U'.1)
-    (x : (OModulePresheaf.pushforward π (subschemeInc Z)
-      (annPullPMod π Z F)).obj U'.1) :
-    annPull_eval π Z F U
-        ((OModulePresheaf.pushforward π (subschemeInc Z)
-          (annPullPMod π Z F)).res h x)
-      = (annIdealPMod π IZ F).res h (annPull_eval π Z F U' x) :=
-  (x.2 ⟨U, (Opens.map (subschemeInc Z).base).monotone h⟩ ⟨U', le_rfl⟩ h).symm
-
-theorem closedPushAnnPull_isCoherent [IsSeparated π] [IsLocallyNoetherian V]
-    (hFc : OModulePresheaf.IsCoherent F) (hFq : OModulePresheaf.IsQuasicoherent F) :
-    OModulePresheaf.IsCoherent (OModulePresheaf.pushforward π (subschemeInc Z)
-      (annPullPMod π Z F)) := fun U => by
-  have := IsLocallyNoetherian.component_noetherian U; have := hFc U
-  exact Module.Finite.of_injective
-    ({ toFun := (devSES π Z F hFq).inc.app U, map_add' := map_add _
-       map_smul' := (devSES π Z F hFq).inc.app_smul U } : _ →ₗ[Γ(V, U.1)] F.obj U.1)
-    ((devSES π Z F hFq).injective U)
-
-theorem closedPushAnnPull_isQCF [IsSeparated π] [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) :
-    OModulePresheaf.IsQuasicoherent (OModulePresheaf.pushforward π (subschemeInc Z)
-      (annPullPMod π Z F)) := fun U f => by
-  have hbijU := annPull_eval_bij π Z F hFq U
-  have hbijD := annPull_eval_bij π Z F hFq (V.affineBasicOpen f)
-  have hnat := annPull_eval_nat π Z F (U := V.affineBasicOpen f) (U' := U)
-    (V.basicOpen_le f)
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · obtain ⟨n, z, hz⟩ := (annIdealPMod_isQCF π IZ F hFq U f).1
-      (annPull_eval π Z F (V.affineBasicOpen f) x)
-    obtain ⟨y, hy⟩ := hbijU.2 z
-    exact ⟨n, y, hbijD.1 <| (hnat y).trans <| (congrArg _ hy).trans <| hz.trans
-      (annPull_eval_Γsmul π Z F hFq (V.affineBasicOpen f) _ x).symm⟩
-  · obtain ⟨n, hn⟩ := (annIdealPMod_isQCF π IZ F hFq U f).2
-      (annPull_eval π Z F U y)
-      ((hnat y).symm.trans <| (congrArg _ hy).trans
-        (annPull_eval π Z F (V.affineBasicOpen f)).map_zero)
-    exact ⟨n, hbijU.1 <| (annPull_eval_Γsmul π Z F hFq U _ y).trans <|
-      hn.trans (annPull_eval π Z F U).map_zero.symm⟩
-
-theorem closedPushAnnPull_suppIn [IsSeparated π] [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) :
-    OModulePresheaf.SupportedIn (OModulePresheaf.pushforward π (subschemeInc Z)
-      (annPullPMod π Z F)) Z := fun U hU => by
-  have := annIdealPMod_suppIn π Z F U hU
-  exact (annPull_eval_bij π Z F hFq U).1.subsingleton
-
-theorem quotAnnPMod_isCoherent [IsLocallyNoetherian V]
-    (hFc : OModulePresheaf.IsCoherent F) :
-    OModulePresheaf.IsCoherent (quotAnnPMod π Z F) := fun U => by
-  let : Module Γ(V, U.1) (F.obj U.1 ⧸ annIdealSub π IZ F U.1) :=
-    quotAnnΓmod π Z F U.1
-  have : Module.Finite Γ(V, U.1) (F.obj U.1) := hFc U
-  change Module.Finite Γ(V, U.1) (F.obj U.1 ⧸ annIdealSub π IZ F U.1)
-  let mkΓ : F.obj U.1 →ₗ[Γ(V, U.1)] (F.obj U.1 ⧸ annIdealSub π IZ F U.1) :=
-    { toFun := (annIdealSub π IZ F U.1).mkQ
-      map_add' := (annIdealSub π IZ F U.1).mkQ.map_add
-      map_smul' := fun a y => (quotAnnΓmod_mk π Z F U.1 a y).symm }
-  exact Module.Finite.of_surjective mkΓ (annIdealSub π IZ F U.1).mkQ_surjective
-
-theorem quotAnnPMod_isQCF [IsLocallyNoetherian V]
-    (hFq : OModulePresheaf.IsQuasicoherent F) :
-    OModulePresheaf.IsQuasicoherent (quotAnnPMod π Z F) := fun U f => by
-  let := (Scheme.TwoAffineOpenCover.algebraOfHom π U.1).toModule; have := F.isScalarTower U.1
+include d in
+private theorem coherent [IsSeparated π] [IsLocallyNoetherian V] (c : F.IsCoherent) :
+    (pushforward π (inc Z) (descend d)).IsCoherent := by
+  intro U
+  have := c U
   have := IsLocallyNoetherian.component_noetherian U
-  set Df : V.affineOpens := ⟨V.basicOpen f, U.2.basicOpen f⟩
-  let ρ := (V.presheaf.map (homOfLE (V.basicOpen_le f)).op).hom
-  refine ⟨fun x => ?_, fun y hy => ?_⟩
-  · obtain ⟨x', rfl⟩ := (annIdealSub π IZ F Df.1).mkQ_surjective x
-    obtain ⟨n, z, hz⟩ := (hFq U f).1 x'
-    exact ⟨n, (annIdealSub π IZ F U.1).mkQ z,
-      (congrArg _ hz).trans (quotAnnΓmod_mk π Z F Df.1 _ x').symm⟩
-  · obtain ⟨y', rfl⟩ := (annIdealSub π IZ F U.1).mkQ_surjective y
-    have hy' : F.res (V.basicOpen_le f) y' ∈ annIdealSub π IZ F Df.1 :=
-      (Submodule.Quotient.mk_eq_zero _).mp hy
-    have hres0 : ∀ a ∈ (IZ).ideal U, F.res (V.basicOpen_le f) (a • y') = 0 := fun a ha => by
-      have hρa : ρ a ∈ (IZ).ideal Df :=
-        (IZ).map_ideal (U := Df) (V := U) (V.basicOpen_le f) ▸ Ideal.mem_map_of_mem ρ ha
-      rw [F.res_smul]
-      exact (annIdealSub_affine π IZ F Df _).mp hy' (ρ a) hρa
-    obtain ⟨s, hs⟩ := (IsNoetherian.noetherian ((IZ).ideal U) : ((IZ).ideal U).FG)
-    choose Ma hMa using fun a : s =>
-      (hFq U f).2 (a.1 • y') (hres0 a.1 (hs ▸ Ideal.subset_span a.2))
-    refine ⟨s.attach.sup Ma, (Submodule.Quotient.mk_eq_zero _).mpr
-      ((annIdealSub_affine π IZ F U (f ^ s.attach.sup Ma • y')).mpr
-        fun a ha => ?_)⟩
-    rw [← hs] at ha
-    refine Submodule.span_induction (fun b hb => ?_) (by rw [zero_smul])
-      (fun b₁ b₂ _ _ h₁ h₂ => by rw [add_smul, h₁, h₂, add_zero])
-      (fun d b _ hb => by rw [smul_eq_mul, mul_smul, hb, smul_zero]) ha
-    have hle : Ma ⟨b, hb⟩ ≤ s.attach.sup Ma := Finset.le_sup (Finset.mem_attach s ⟨b, hb⟩)
-    rw [smul_comm, ← Nat.sub_add_cancel hle, pow_add, mul_smul, hMa ⟨b, hb⟩, smul_zero]
+  exact Module.Finite.of_injective ((evaluate d).appSections U) (chart d U).1
 
-theorem quotAnnPMod_subsingleton (U : V.affineOpens)
-    (hAnn : ∀ a ∈ (Scheme.IdealSheafData.vanishingIdeal Z).ideal U, ∀ x : F.obj U.1, a • x = 0) :
-    Subsingleton ((quotAnnPMod π Z F).obj U.1) := by
-  have htop : annIdealSub π IZ F U.1 = ⊤ := top_unique fun x _ =>
-    (annIdealSub_affine π IZ F U x).mpr fun a ha => hAnn a ha x
-  exact ⟨fun x y => by
-    obtain ⟨x', rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    obtain ⟨y', rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    exact (Submodule.Quotient.eq _).mpr (htop ▸ Submodule.mem_top)⟩
+include d in
+private theorem quasi [IsSeparated π] : (pushforward π (inc Z) (descend d)).IsQuasicoherent := by
+  intro U f
+  let A := V.affineBasicOpen f
+  let τ := evaluate d
+  have nat := τ.naturality_apply (U := A) (U' := U) (V.basicOpen_le f)
+  constructor
+  · intro x
+    obtain ⟨n, y, e⟩ := (d.q U f).1 (τ.app A x)
+    obtain ⟨w, hw⟩ := (chart d U).2 y
+    refine ⟨n, w, (chart d A).1 ?_⟩
+    change τ.app A _ = τ.app A _
+    erw [nat, τ.app_smul]
+    exact (congrArg (F.res _) hw).trans e
+  · intro y e
+    obtain ⟨n, hn⟩ := (d.q U f).2 (τ.app U y) ((nat y).symm.trans
+      ((congrArg (τ.app A) e).trans (map_zero _)))
+    refine ⟨n, (chart d U).1 ?_⟩
+    rw [(evaluate d).app_smul, map_zero]
+    exact hn
 
-end QuotG3
+private theorem outside (Z : Closeds V) (U : V.affineOpens)
+    (e : (U.val : Set V) ∩ Z = ∅) : (vanishingIdeal Z).ideal U = ⊤ := by
+  rw [Scheme.IdealSheafData.vanishingIdeal_ideal]
+  have empty : U.property.fromSpec ⁻¹' (Z : Set V) = ∅ :=
+    Set.eq_empty_iff_forall_notMem.mpr fun p hp =>
+      Set.eq_empty_iff_forall_notMem.mp e _ ⟨(Set.ext_iff.mp U.property.range_fromSpec _).mp
+        (Set.mem_range_self p), hp⟩
+  erw [empty]
+  exact top_unique fun a _ => (PrimeSpectrum.mem_vanishingIdeal _ _).mpr fun _ h => False.elim h
 
-theorem devStep'_exists {R : Type u} [CommRing R] [IsNoetherianRing R]
-    {V : Scheme.{u}} (π : V ⟶ Spec (.of R)) [IsSeparated π] [IsNoetherian V]
-    (F : OModulePresheaf π) (hFc : OModulePresheaf.IsCoherent F)
-    (hFq : OModulePresheaf.IsQuasicoherent F) (Y : Closeds V)
-    (hYne : (Y : Set V).Nonempty) (_hFs : OModulePresheaf.SupportedIn F Y)
-    (hAnn : ∀ U : V.affineOpens, ∀ a ∈ (Scheme.IdealSheafData.vanishingIdeal Y).ideal U,
-      ∀ x : F.obj U.1, a • x = 0) :
-    Nonempty (OModulePresheaf.DevissageStep F Y) := by
-  obtain ⟨S, hSirr, hSeq⟩ := NoetherianSpace.exists_finset_irreducible Y
-  have hSne : S.Nonempty := Finset.nonempty_of_ne_empty fun hS => hYne.ne_empty
-    (congrArg SetLike.coe (hSeq.trans (hS ▸ Finset.sup_empty)))
-  obtain ⟨Z₀, hZ₀S, hZ₀max⟩ := S.exists_maximal hSne
-  have hZ₀irr : IsIrreducible (Z₀ : Set V) := hSirr ⟨Z₀, hZ₀S⟩
-  have hZ₀le : Z₀ ≤ Y := hSeq ▸ Finset.le_sup (f := id) hZ₀S
-  let Z₁ : Closeds V := ⟨closure ((Y : Set V) \ Z₀), isClosed_closure⟩
-  have hZ₁le : Z₁ ≤ Y := Y.2.closure_subset_iff.mpr Set.sdiff_subset
-  have hZ₀not : ¬ (Z₀ : Set V) ⊆ Z₁ := fun hZ₀Z₁ => by
-    classical
-    have hcov : (Y : Set V) \ Z₀ ⊆ ↑((S.erase Z₀).sup id) := fun y ⟨hyY, hyZ₀⟩ => by
-      have : y ∈ (↑(S.sup id) : Set V) := hSeq ▸ hyY
-      simp only [Closeds.coe_finset_sup, id, Function.comp_def, Finset.sup_set_eq_biUnion,
-        Set.mem_iUnion, exists_prop] at this ⊢
-      obtain ⟨Z', hZ'S, hyZ'⟩ := this
-      exact ⟨Z', Finset.mem_erase.mpr ⟨fun h => hyZ₀ (h ▸ hyZ'), hZ'S⟩, hyZ'⟩
-    have hZ₀cov : (Z₀ : Set V) ⊆ ↑((S.erase Z₀).sup id) :=
-      hZ₀Z₁.trans (((S.erase Z₀).sup id).2.closure_subset_iff.mpr hcov)
-    have hsU : (↑((S.erase Z₀).sup id) : Set V)
-        = ⋃₀ ↑((S.erase Z₀).image (SetLike.coe : Closeds V → Set V)) := by
-      simp [Closeds.coe_finset_sup, Finset.sup_set_eq_biUnion, Set.sUnion_image, and_comm]
-    obtain ⟨t, htT, hZ₀t⟩ := (isIrreducible_iff_sUnion_isClosed.mp hZ₀irr)
-      ((S.erase Z₀).image SetLike.coe)
-      (fun z hz => by obtain ⟨Z', _, rfl⟩ := Finset.mem_image.mp hz; exact Z'.2)
-      (hsU ▸ hZ₀cov)
-    obtain ⟨Z', hZ'e, rfl⟩ := Finset.mem_image.mp htT
-    exact (Finset.mem_erase.mp hZ'e).1
-      (le_antisymm (hZ₀max (Finset.mem_of_mem_erase hZ'e) hZ₀t) hZ₀t)
+include d in
+private theorem support [IsSeparated π] : (pushforward π (inc Z) (descend d)).SupportedIn Z := by
+  intro U e
+  have vanish : Subsingleton (F.obj U.val) := subsingleton_of_forall_eq 0 fun x =>
+    (one_smul Γ(V, U.val) x).symm.trans (d.killed U _ ((outside Z U e).ge Submodule.mem_top) x)
+  exact (chart d U).1.subsingleton
+
+private def replace [IsSeparated π] (d : Data Z F) {G H : OModulePresheaf π}
+    (s : SES F G H) : AffSES (pushforward π (inc Z) (descend d)) G H where
+  inc := s.inc.toAffHom.comp (evaluate d)
+  proj := s.proj.toAffHom
+  injective U := (s.injective U.val).comp (chart d U).1
+  surjective U := s.surjective U.val
+  exact U := by
+    change LinearMap.range ((s.inc.app U.val).comp ((evaluate d).app U)) = _
+    rw [LinearMap.range_comp, LinearMap.range_eq_top.mpr (chart d U).2, Submodule.map_top]
+    exact s.exact U.val
+
+end ComponentDescent
+
+open ComponentDescent
+
+theorem hasDevissageStep : HasDevissageStep.{u} := by
+  intro R _ _ V π _ _ F c q Y nonempty _ annihilates
+  obtain ⟨O, opn, _, _, p, hp, contained⟩ :=
+    Topology.exists_isOpen_isIrreducible_genericPoint (W := Set.univ) isOpen_univ
+      (Y : Set V) Y.isClosed' (by rwa [Set.univ_inter])
+  let Z : Closeds V := ⟨closure {p}, isClosed_closure⟩
+  let T : Closeds V := ⟨(Y : Set V) \ O, Y.isClosed'.sdiff opn⟩
+  have irr : IsIrreducible (Z : Set V) := isIrreducible_singleton.closure
+  have small : T < Y := ⟨Set.sdiff_subset, fun h => (h hp.2).2 hp.1.1⟩
+  let J := Scheme.IdealSheafData.vanishingIdeal T
+  let K := idealPow π J F 1
+  let a := idealPowInclusion π J F 1
+  have qc : K.IsQuasicoherent := isQuasicoherent_idealPow π J F 1 q
+  have d : Data Z K := by
+    refine ⟨qc, ?_⟩
+    intro U b hb x
+    let L := LinearMap.lsmul Γ(V, U.val) (F.obj U.val) b
+    have le : J.ideal U ^ 1 • (⊤ : Submodule Γ(V, U.val) (F.obj U.val)) ≤ LinearMap.ker L := by
+      rw [pow_one]
+      refine Submodule.smul_le.mpr fun t ht y _ => ?_
+      change b • t • y = 0
+      rw [← mul_smul]
+      apply annihilates U _ _ y
+      dsimp only [J] at ht
+      rw [Scheme.IdealSheafData.vanishingIdeal_ideal] at hb ht ⊢
+      refine (PrimeSpectrum.mem_vanishingIdeal _ _).mpr fun P hP => ?_
+      have mem : U.property.fromSpec P ∈ Y := hP
+      by_cases inside : U.property.fromSpec P ∈ O
+      · exact P.asIdeal.mul_mem_right _ ((PrimeSpectrum.mem_vanishingIdeal _ _).mp hb P
+          (Set.mem_preimage.mpr (contained ⟨⟨inside, trivial⟩, mem⟩)))
+      · exact P.asIdeal.mul_mem_left _ ((PrimeSpectrum.mem_vanishingIdeal _ _).mp ht P
+          (Set.mem_preimage.mpr ⟨mem, inside⟩))
+    exact Subtype.ext (le ((mem_idealPowSub_iff_of_affine π J F 1 U x.val).mp x.property))
   refine ⟨{
-    Z₀ := Z₀
-    isIntegral := Scheme.isIntegral_subscheme_vanishingIdeal Z₀ hZ₀irr
-    Z₀_le := hZ₀le
-    Z₀_nonempty := hZ₀irr.nonempty
-    H := annPullPMod π Z₀ F
-    isCoherent_pushforward := closedPushAnnPull_isCoherent π Z₀ F hFc hFq
-    isQuasicoherent_pushforward := closedPushAnnPull_isQCF π Z₀ F hFq
-    supportedIn_pushforward := closedPushAnnPull_suppIn π Z₀ F hFq
-    G₃ := quotAnnPMod π Z₀ F
-    ses := devSES π Z₀ F hFq
-    Z₁ := Z₁
-    Z₁_lt := lt_of_le_of_ne hZ₁le fun hYZ₁ => hZ₀not (hYZ₁ ▸ hZ₀le)
-    isCoherent_G₃ := quotAnnPMod_isCoherent π Z₀ F hFc
-    isQuasicoherent_G₃ := quotAnnPMod_isQCF π Z₀ F hFq
-    supportedIn_G₃ := fun U hU => quotAnnPMod_subsingleton π Z₀ F U fun a ha x => ?_ }⟩
-  have hUY : ((U : V.Opens) : Set V) ∩ Y = ((U : V.Opens) : Set V) ∩ Z₀ :=
-    le_antisymm (fun y ⟨hyU, hyY⟩ => ⟨hyU, by_contra fun hyZ₀ =>
-        Set.eq_empty_iff_forall_notMem.mp hU y ⟨hyU, subset_closure ⟨hyY, hyZ₀⟩⟩⟩)
-      (Set.inter_subset_inter_right _ hZ₀le)
-  have hIeq : (Scheme.IdealSheafData.vanishingIdeal Z₀).ideal U
-      = (Scheme.IdealSheafData.vanishingIdeal Y).ideal U := by
-    rw [Scheme.IdealSheafData.vanishingIdeal_ideal, Scheme.IdealSheafData.vanishingIdeal_ideal]
-    congr 1; ext p; constructor <;> intro hp
-    · exact (hUY ▸ ⟨U.2.range_fromSpec ▸ Set.mem_range_self p, Set.mem_preimage.mp hp⟩
-        : _ ∈ ((U : V.Opens) : Set V) ∩ Y).2
-    · exact (hUY ▸ ⟨U.2.range_fromSpec ▸ Set.mem_range_self p, Set.mem_preimage.mp hp⟩
-        : _ ∈ ((U : V.Opens) : Set V) ∩ Z₀).2
-  exact hAnn U a (hIeq ▸ ha) x
+    Z₀ := Z
+    isIntegral := Scheme.isIntegral_subscheme_vanishingIdeal Z irr
+    Z₀_le := closure_minimal (Set.singleton_subset_iff.mpr hp.2) Y.isClosed'
+    Z₀_nonempty := irr.nonempty
+    H := descend d
+    isCoherent_pushforward := coherent d (isCoherent_idealPow π J F 1 c)
+    isQuasicoherent_pushforward := quasi d
+    supportedIn_pushforward := support d
+    G₃ := coker a
+    ses := ComponentDescent.replace d (cokernelSequence a fun _ => Subtype.val_injective)
+    Z₁ := T
+    Z₁_lt := small
+    isCoherent_G₃ := isCoherent_coker a c
+    isQuasicoherent_G₃ := isQuasicoherent_coker a q qc
+    supportedIn_G₃ := ?_ }⟩
+  intro U disjoint
+  change Subsingleton (F.obj U.val ⧸ LinearMap.range (a.app U.val))
+  apply Submodule.Quotient.subsingleton_iff.mpr
+  apply LinearMap.range_eq_top.mpr
+  intro y
+  refine ⟨⟨y, (mem_idealPowSub_iff_of_affine π J F 1 U y).mpr ?_⟩, rfl⟩
+  rw [pow_one, show J.ideal U = ⊤ from outside T U disjoint]
+  rw [← one_smul Γ(V, U.val) y]
+  exact Submodule.smul_mem_smul (show (1 : Γ(V, U.val)) ∈ (⊤ : Ideal Γ(V,
+    U.val)) from Submodule.mem_top)
+      (show y ∈ (⊤ : Submodule Γ(V, U.val) (F.obj U.val)) from Submodule.mem_top)
 
-theorem hasDevissageStep : OModulePresheaf.HasDevissageStep.{u} := by
-  intro R _ _ V π _ _ F hFc hFq Y hYne hFs hAnn
-  exact devStep'_exists π F hFc hFq Y hYne hFs hAnn
-
-end AlgebraicGeometry.OModulePresheaf.G5B
-
-end
-
-universe u
-
-theorem _root_.AlgebraicGeometry.OModulePresheaf.hasDevissageStep :
-    AlgebraicGeometry.OModulePresheaf.HasDevissageStep.{u} :=
-  AlgebraicGeometry.OModulePresheaf.G5B.hasDevissageStep
-end AlgebraicCurves.Cohomology.Sheaves.Proofs.OModulePresheaf_hasDevissageStep
-end ProofImplementation
+end AlgebraicGeometry.OModulePresheaf

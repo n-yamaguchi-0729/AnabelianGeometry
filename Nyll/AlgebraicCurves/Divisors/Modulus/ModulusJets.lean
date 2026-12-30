@@ -6,22 +6,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusLocalUnits
-public import Nyll.AlgebraicCurves.Places.Orders.AdicValuationSubLe
-public import Nyll.AlgebraicCurves.Places.Rational.Basic
+public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusMultiplicativeJets
 
-/-!
-# Interpolation of finite local-unit jets
+/-! # Local-unit jets by multiplicative interpolation
 
-Weak approximation for distinct places supplies simultaneous congruences
-modulo arbitrary maximal-ideal powers. Thus the multiplicities of a modulus
-are retained, including at nonreduced support. The interpolating function is
-proved to be a unit at every supported place and globally nonzero.
-
-The approximation theorem is supplied by
-`Places.Place_exists_forall_adicValuation_sub_le`, which retains its upstream
-Anthropic FLT attribution. This file applies that theorem without introducing
-any additional approximation hypothesis.
+Represent each prescribed unit by a germ in the function field and interpolate
+their ratios to one. Multiplying the congruence subgroup witnesses by the
+original units recovers representatives with exactly the prescribed reductions.
 -/
 
 @[expose] public section
@@ -43,56 +34,17 @@ theorem exists_unit_jets (D : Modulus K F)
         ((w : v.toValuationSubring) : F) = f ∧
           unitReduction ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v)) w =
             unitReduction ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v)) (u v) := by
-  classical
-  rcases D.support.eq_empty_or_nonempty with hD | hD
-  · refine ⟨1, one_ne_zero, fun v hv => ?_⟩
-    have h := Finsupp.mem_support_iff.mpr hv
-    simp [hD] at h
-  · obtain ⟨f, hf⟩ := Place.exists_forall_adicValuation_sub_le D.support
-      (fun v => ((u v : v.toValuationSubring) : F)) (fun v => -(D v : ℤ))
-    have hlocal : ∀ v : Place K F, D v ≠ 0 →
-        ∃ w : v.toValuationSubringˣ,
-          ((w : v.toValuationSubring) : F) = f ∧
-            unitReduction ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v)) w =
-              unitReduction ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v)) (u v) := by
-      intro v hv
-      have hbound := hf v (Finsupp.mem_support_iff.mpr hv)
-      have hboundOne : WithZero.exp (-(D v : ℤ)) ≤ (1 : WithZero (Multiplicative ℤ)) := by
-        rw [← WithZero.exp_zero, WithZero.exp_le_exp]
-        exact neg_nonpos.mpr (Nat.cast_nonneg _)
-      have hdiff : f - ((u v : v.toValuationSubring) : F) ∈ v.toValuationSubring :=
-        v.mem_iff_adicValuation_le_one.mpr (hbound.trans hboundOne)
-      have hmem : f ∈ v.toValuationSubring := by
-        have h := add_mem hdiff (u v).val.2
-        simpa only [sub_add_cancel] using h
-      let a : v.toValuationSubring := ⟨f, hmem⟩
-      have hdiffPow : a - (u v : v.toValuationSubring) ∈
-          (IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v) := by
-        rw [← v.heightOneSpectrum_asIdeal,
-          ← v.heightOneSpectrum.intValuation_le_pow_iff_mem, ← v.adicValuation_coe]
-        exact hbound
-      have hjet : Ideal.Quotient.mk
-          ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v)) a =
-          Ideal.Quotient.mk
-            ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v)) (u v) :=
-        Ideal.Quotient.eq.mpr hdiffPow
-      let : IsLocalHom (Ideal.Quotient.mk
-          ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v))) :=
-        v.unitReduction_isLocalHom hv
-      have ha : IsUnit a := isUnit_of_map_unit
-        (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ (D v))) a
-        (by rw [hjet]; exact (u v).isUnit.map _)
-      refine ⟨ha.unit, ?_, ?_⟩
-      · rw [IsUnit.unit_spec]
-      · apply Units.ext
-        change Ideal.Quotient.mk _ (ha.unit : v.toValuationSubring) =
-          Ideal.Quotient.mk _ (u v : v.toValuationSubring)
-        rw [IsUnit.unit_spec]
-        exact hjet
-    refine ⟨f, ?_, hlocal⟩
-    obtain ⟨v, hv⟩ := hD
-    obtain ⟨w, hw, _⟩ := hlocal v (Finsupp.mem_support_iff.mp hv)
-    rw [← hw]
-    simpa only [ne_eq, ZeroMemClass.coe_eq_zero] using w.ne_zero
+  let g (v : Place K F) : F := ((u v : v.toValuationSubring) : F)
+  have nz (v : Place K F) : g v ≠ 0 := fun e => (u v).ne_zero (Subtype.ext e)
+  obtain ⟨f, hf, ratio⟩ := Place.exists_multiplicative_jets D.support g
+    (fun v _ => nz v) (fun v => D v)
+  refine ⟨f, hf, fun v hv => ?_⟩
+  obtain ⟨z, value, kernel⟩ := (v.congruentOne_iff_exists_congruenceUnit _ _).mp
+    (ratio v (Finsupp.mem_support_iff.mpr hv))
+  refine ⟨z * u v, ?_, ?_⟩
+  · change ((z : v.toValuationSubring) : F) * g v = f
+    rw [value, div_mul_cancel₀ _ (nz v)]
+  · change unitReduction ((IsLocalRing.maximalIdeal v.toValuationSubring) ^ D v) z = 1 at kernel
+    rw [map_mul, kernel, one_mul]
 
 end AlgebraicCurve.Modulus

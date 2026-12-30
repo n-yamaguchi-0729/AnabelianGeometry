@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,7 +75,7 @@ def primaryCongr
     [IsTopologicalGroup G] [IsTopologicalGroup H] [CompactSpace G] [T2Space G] [T2Space H]
     [TotallyDisconnectedSpace G] (e : G ≃ₜ* H) :
     AbelianProPQuotient p G ≃ₜ* AbelianProPQuotient p H := by
-  let f := ContinuousMonoidHom.toContinuousMonoidHom e
+  let f := ContinuousMonoidHom.ofClass e
   apply AbelianProPQuotient.equivOfSurjectiveKernelLe p f e.surjective
   rw [(MonoidHom.ker_eq_bot_iff f.toMonoidHom).mpr e.injective]
   exact bot_le
@@ -92,7 +92,7 @@ theorem primaryCongr_apply_mk
 def primaryConjugation {P : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
     (D : Subgroup P) [D.Normal] [CompactSpace D] (g : P) :
     AbelianProPQuotient p D →ₜ* AbelianProPQuotient p D :=
-  AbelianProPQuotient.map p (ContinuousMonoidHom.toContinuousMonoidHom
+  AbelianProPQuotient.map p (ContinuousMonoidHom.ofClass
     (Subgroup.conjNormalContinuousMulEquiv D g))
 
 /-- Conjugation is computed by conjugating the original representative and applying the quotient. -/

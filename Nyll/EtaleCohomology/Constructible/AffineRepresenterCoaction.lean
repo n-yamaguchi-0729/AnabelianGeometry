@@ -22,12 +22,14 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 # Algebra descent data supplied by an affine local representer
 
 An actual representer on an affine étale cover supplies the geometric action.
-Tensor coordinates then construct the algebra overlap equivalence and prove
-its diagonal and full cocycle laws. These laws are derived from the original
+Tensor coordinates transport the action to the overlap isomorphism and
+identify its diagonal and triple-pullback laws. These laws are derived from the original
 sheaf's universal section, with no assumed descent comparison.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -51,7 +53,7 @@ abbrev affineRepresenterEtale : (Spec (.of B)).Etale :=
     inferInstance
 
 
-variable (h : ((etalePostcompose (Spec.map (CommRingCat.ofHom (algebraMap R B)))).op ⋙
+variable (h : ((smallEtaleCompose (Spec.map (CommRingCat.ofHom (algebraMap R B)))).op ⋙
     G.obj).RepresentableBy
   (affineRepresenterEtale B C))
 
@@ -169,25 +171,5 @@ lemma affineRepresenterOverlapIso_actionLaw :
       h) (representerAction_assoc (Spec.map (CommRingCat.ofHom (algebraMap R B))) G
         (affineRepresenterEtale B
       C) h)
-
-/-- The algebra overlap equivalence supplied by the actual affine local representer. -/
-def affineRepresenterAlgEquiv : C ⊗[R] B ≃ₐ[B] B ⊗[R] C :=
-  affineOverlapAlgEquiv R B C (affineRepresenterOverlapIso R B C G h)
-    (affineRepresenterOverlapIso_base R B C G h)
-
-/-- The constructed algebra overlap is normalized on the diagonal. -/
-lemma affineRepresenterAlgEquiv_diagonal :
-    (tensorTargetDiagonal R B C).comp (affineRepresenterAlgEquiv R B C G h).toAlgHom =
-      tensorSourceDiagonal R B C :=
-  affineOverlapAlgEquiv_diagonal R B C _ (affineRepresenterOverlapIso_base R B C G h)
-    (affineRepresenterOverlapIso_diagonal R B C G h)
-
-/-- The full tensor cocycle follows from the original sheaf's representing equivalence. -/
-lemma affineRepresenterAlgEquiv_cocycle :
-    tensorCocycleLeft R B C (affineRepresenterAlgEquiv R B C G h) =
-      tensorCocycleRight R B C (affineRepresenterAlgEquiv R B C G h) :=
-  affineOverlapAlgEquiv_cocycle_of_actionLaw R B C _
-    (affineRepresenterOverlapIso_base R B C G h)
-    (affineRepresenterOverlapIso_actionLaw R B C G h)
 
 end EtaleCohomology

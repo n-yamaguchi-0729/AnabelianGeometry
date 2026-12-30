@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
+import StacksFrontier.CategoryTheory.Limits.FunctorCategory.ShortExactColimit
 
 /-!
 # Exact free abelian Cech relations as sheaves
@@ -78,13 +79,13 @@ def freeCechEdgeBoundaryNat :
   app V := AddCommGrpCat.ofHom (freeCechEdgeBoundary (η.app V))
   naturality {V W} g := by
     apply AddCommGrpCat.hom_ext
-    apply FreeAbelianGroup.lift_ext
+    apply FreeAddCommGroup.lift_ext
     intro p
     change freeCechEdgeBoundary (η.app W)
-        (FreeAbelianGroup.map ((cechEdgeFunctor η).map g) (FreeAbelianGroup.of p)) =
-      FreeAbelianGroup.map (P.map g)
-        (freeCechEdgeBoundary (η.app V) (FreeAbelianGroup.of p))
-    simp only [FreeAbelianGroup.map_of_apply, freeCechEdgeBoundary]
+        (FreeAddCommGroup.map ((cechEdgeFunctor η).map g) (FreeAddCommGroup.of p)) =
+      FreeAddCommGroup.map (P.map g)
+        (freeCechEdgeBoundary (η.app V) (FreeAddCommGroup.of p))
+    simp only [FreeAddCommGroup.map_of_apply, freeCechEdgeBoundary]
     rfl
 
 /-- The natural triangle boundary on free abelian presheaves. -/
@@ -94,13 +95,13 @@ def freeCechTriangleBoundaryNat :
   app V := AddCommGrpCat.ofHom (freeCechTriangleBoundary (η.app V))
   naturality {V W} g := by
     apply AddCommGrpCat.hom_ext
-    apply FreeAbelianGroup.lift_ext
+    apply FreeAddCommGroup.lift_ext
     intro t
     change freeCechTriangleBoundary (η.app W)
-        (FreeAbelianGroup.map ((cechTriangleFunctor η).map g) (FreeAbelianGroup.of t)) =
-      FreeAbelianGroup.map ((cechEdgeFunctor η).map g)
-        (freeCechTriangleBoundary (η.app V) (FreeAbelianGroup.of t))
-    simp only [FreeAbelianGroup.map_of_apply, freeCechTriangleBoundary]
+        (FreeAddCommGroup.map ((cechTriangleFunctor η).map g) (FreeAddCommGroup.of t)) =
+      FreeAddCommGroup.map ((cechEdgeFunctor η).map g)
+        (freeCechTriangleBoundary (η.app V) (FreeAddCommGroup.of t))
+    simp only [FreeAddCommGroup.map_of_apply, freeCechTriangleBoundary]
     rfl
 
 /-- The actual first positive-degree free abelian Cech complex. -/
@@ -116,12 +117,7 @@ theorem freeCechRelationComplex_exact : (freeCechRelationComplex η).Exact := by
     rw [ShortComplex.ab_exact_iff]
     intro c hc
     exact exists_freeCechTriangle_primitive (η.app V) c hc
-  rw [S.exact_iff_iCycles_pOpcycles_zero]
-  apply NatTrans.ext
-  funext V
-  exact (hV V).comp_eq_zero
-    (congrArg (fun k => k.app V) S.iCycles_g)
-    (congrArg (fun k => k.app V) S.f_pOpcycles)
+  exact ShortComplex.exact_of_app S hV
 
 /-- The actual augmentation from free vertices to free images. -/
 def freeCechAugmentationComplex : ShortComplex (C ⥤ AddCommGrpCat.{w}) :=
@@ -139,12 +135,7 @@ theorem freeCechAugmentationComplex_exact :
     rw [ShortComplex.ab_exact_iff]
     intro c hc
     exact exists_freeCechEdge_primitive (η.app V) c hc
-  rw [S.exact_iff_iCycles_pOpcycles_zero]
-  apply NatTrans.ext
-  funext V
-  exact (hV V).comp_eq_zero
-    (congrArg (fun k => k.app V) S.iCycles_g)
-    (congrArg (fun k => k.app V) S.f_pOpcycles)
+  exact ShortComplex.exact_of_app S hV
 
 variable {D : Type u} [Category.{v} D] (J : GrothendieckTopology D)
   [HasSheafify J AddCommGrpCat.{w}]

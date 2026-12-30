@@ -219,8 +219,7 @@ theorem algebraMap_localizationAtPrime_bijective_of_henselian_of_etale_of_residu
         IsLocalRing.residue T beta := by
     rw [← IsLocalRing.ResidueField.map_residue, ha_residue, ha₀]
   have hnot_unit : ¬ IsUnit (beta - algebraMap R T a) := by
-    rw [← IsLocalRing.residue_ne_zero_iff_isUnit]
-    simp [hresidue]
+    rw [← IsLocalRing.residue_ne_zero_iff_isUnit, not_ne_iff, map_sub, hresidue, sub_self]
   have hbeta_image : beta = algebraMap R T a := by
     let g : T[X] := E.f.map (algebraMap R T)
     apply IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub
@@ -242,7 +241,8 @@ theorem algebraMap_localizationAtPrime_bijective_of_henselian_of_etale_of_residu
     (E.P.lift a haHasMap).comp E.equivRing.toAlgHom
   have hj : j = (Algebra.ofId R T).comp sec := by
     apply E.hom_ext
-    simp [sec, beta, hbeta_image]
+    change beta = algebraMap R T (E.P.lift a haHasMap (E.equivRing E.x))
+    rw [StandardEtalePresentation.equivRing_x, StandardEtalePair.lift_X, hbeta_image]
   have hj_range (c : C) : ∃ r : R, algebraMap R T r = j c := by
     exact ⟨sec c, (DFunLike.congr_fun hj c).symm⟩
   have hsurjective : Function.Surjective (algebraMap R T) := by
@@ -250,11 +250,11 @@ theorem algebraMap_localizationAtPrime_bijective_of_henselian_of_etale_of_residu
     obtain ⟨x, y, rfl⟩ :=
       IsLocalization.exists_mk'_eq P.primeCompl z
     obtain ⟨rx, hx⟩ := hj_range (algebraMap S C x)
-    obtain ⟨ry, hy⟩ := hj_range (algebraMap S C y.1)
+    obtain ⟨ry, hy⟩ := hj_range (algebraMap S C y.val)
     have hx' : algebraMap R T rx = algebraMap S T x := by
       rw [j_algebraMap] at hx
       exact hx
-    have hy' : algebraMap R T ry = algebraMap S T y.1 := by
+    have hy' : algebraMap R T ry = algebraMap S T y.val := by
       rw [j_algebraMap] at hy
       exact hy
     have hry : IsUnit ry := by
@@ -267,7 +267,7 @@ theorem algebraMap_localizationAtPrime_bijective_of_henselian_of_etale_of_residu
     apply IsLocalization.eq_mk'_iff_mul_eq.mpr
     calc
       algebraMap R T (rx * (↑unitY⁻¹ : R)) *
-          algebraMap S T y.1 =
+          algebraMap S T y.val =
           (algebraMap R T rx * algebraMap R T (↑unitY⁻¹ : R)) *
             algebraMap R T ry := by rw [map_mul, hy']
       _ = algebraMap R T rx := by

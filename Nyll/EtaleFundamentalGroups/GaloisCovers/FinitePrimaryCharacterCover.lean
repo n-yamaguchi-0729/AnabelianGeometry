@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,15 +49,11 @@ theorem exists_primary_cover_of_finite_character
   have hei : ∀ a, (e a).val = i a := fun a =>
     (he a).trans (pointedFundamentalGroupHom_apply W.hom x η hx a).symm
   have hrange : i.toMonoidHom.range = χ.toMonoidHom.ker := by
-    ext g
-    constructor
-    · rintro ⟨a, rfl⟩
-      change i a ∈ χ.toMonoidHom.ker
-      have hmem : (e a).val ∈ χ.toMonoidHom.ker := (e a).property
-      exact (hei a) ▸ hmem
-    · intro hg
-      obtain ⟨a, ha⟩ := e.surjective (⟨g, hg⟩ : N)
-      exact ⟨a, (hei a).symm.trans (congrArg Subtype.val ha)⟩
+    have hie : i.toMonoidHom = N.toSubgroup.subtype.comp e.toMonoidHom :=
+      MonoidHom.ext (fun a => (hei a).symm)
+    rw [hie, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr e.surjective,
+      ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+    rfl
   let z := (fiberObjEquivHom η W).symm (Over.homMk x hx)
   have hdiv : Nat.card (Aut W) ∣ Nat.card B := by
     rw [Nat.card_congr (evaluationEquivOfIsGalois (fiber η) W z), hcard]

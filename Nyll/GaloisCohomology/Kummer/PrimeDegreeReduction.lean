@@ -148,9 +148,9 @@ private theorem primeDegree_openLayer_residual_faithful
   have : CharP target.residueField p := hres
   let e₀ : (H : Subgroup Gal(Ω/K)) ≃ₜ* F.fixingSubgroup :=
     { toMulEquiv := MulEquiv.subgroupCongr hfix.symm
-      continuous_toFun := Continuous.subtype_mk continuous_subtype_val
+      continuous_toFun := Continuous.subtype_mk continuous_subtypeVal
         (fun x => hfix.symm ▸ x.property)
-      continuous_invFun := Continuous.subtype_mk continuous_subtype_val
+      continuous_invFun := Continuous.subtype_mk continuous_subtypeVal
         (fun x => hfix ▸ x.property) }
   let e : (H : Subgroup Gal(Ω/K)) ≃ₜ* Gal(Ω/F) := e₀.trans (fixingSubgroupContinuousEquiv F)
   let M : Subgroup Gal(Ω/F) := (N : Subgroup (H : Subgroup Gal(Ω/K))).map e.toMulEquiv.toMonoidHom

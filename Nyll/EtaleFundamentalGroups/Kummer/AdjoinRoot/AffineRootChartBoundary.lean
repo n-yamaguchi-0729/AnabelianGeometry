@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,6 +10,7 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.AffineRootChartSmoot
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.ReducedSectionBoundary
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootChartProductBoundary
 public import Mathlib.RingTheory.Etale.Pi
+import StacksFrontier.RingTheory.Smooth.Reduced
 
 /-! # The reduced section on affine root charts -/
 
@@ -36,7 +37,7 @@ private theorem etale_quotient_over_section
     (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (RingHom.etale_algebraMap.mpr inferInstance)
   have hq : q.Etale := (HasRingHomProperty.Spec_iff (P := @Etale)).mp
     (MorphismProperty.of_isPullback (P := @Etale)
-      (isPullback_SpecMap_quotientMap f I) hf)
+      (Stacks.Flatness.isPullback_SpecMap_quotient (CommRingCat.ofHom f) I) hf)
   have hcomp : q.comp e.symm.toRingHom = algebraMap B (A ⧸ J) := by
     apply RingHom.ext
     intro b
@@ -55,12 +56,12 @@ private theorem etale_reducedBoundary_of_rootCharts
     (a : A) [Algebra.Etale B (A ⧸ Ideal.span {a})]
     {I : Type u} [Finite I] (m : I → ℕ) (n : ℕ) (hn : 0 < n)
     (hm : ∀ i, 0 < m i ∧ m i ∣ n)
-    (e : W ≃ₐ[A] ((i : I) → AdjoinRoot (X ^ m i - C a))) :
+    (e : W ≃ₐ[A] ((i : I) → AdjoinRoot (Polynomial.X ^ m i - C a))) :
     Algebra.Etale B (W ⧸ (Ideal.span {algebraMap A W a}).radical) := by
-  let D (i : I) := AdjoinRoot (X ^ m i - C a)
+  let D (i : I) := AdjoinRoot (Polynomial.X ^ m i - C a)
   let P := (i : I) → D i
   let Q := A ⧸ Ideal.span {a}
-  let : IsReduced Q := Algebra.Etale.isReduced_of_isDomain (R := B)
+  let : IsReduced Q := Algebra.isReduced_of_smooth B _
   obtain ⟨f⟩ := exists_rootChartProduct_reducedBoundaryAlgEquiv A a m n hn hm
   let J : Ideal W := Ideal.span {algebraMap A W a}
   let J' : Ideal P := Ideal.span {algebraMap A P a}
@@ -97,7 +98,7 @@ theorem etale_reducedBoundary_of_affine_rootCharts
     let : Algebra B A := (f.comp (algebraMap B R)).toAlgebra
     let W := A ⊗[R] N
     let b := algebraMap R A a
-    Nonempty (W ≃ₐ[A] ((i : I) → AdjoinRoot (X ^ m i - C b))) →
+    Nonempty (W ≃ₐ[A] ((i : I) → AdjoinRoot (Polynomial.X ^ m i - C b))) →
     Algebra.Etale B (W ⧸ (Ideal.span {algebraMap A W b}).radical) := by
   intro A f hRA hBA W b
   rintro ⟨e⟩

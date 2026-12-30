@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.SchemeHomDesce
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldLimit
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Arithmetic Sections
@@ -54,7 +54,7 @@ theorem exists_constantCover_factorization
     let : Algebra.Etale k E :=
       ⟨Algebra.FormallyEtale.of_isSeparable k E,
         Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-    constructor
+    exact ⟨inferInstance, inferInstance⟩
   let A : FiniteEtale (Spec (.of k)) := FiniteEtale.mk φE
   let q : (pullback f).obj A ⟶ Y := MorphismProperty.Over.homMk g hg
   let b := (EtaleFundamentalGroups.constantFieldInverseLimitCone k L X f).π.app (op s)
@@ -94,7 +94,8 @@ theorem exists_constantCover_epi_of_terminal_hom
     ∃ A : FiniteEtale (Spec (.of k)), ∃ q : (pullback f).obj A ⟶ Y, Epi q := by
   let XL := Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L))) f
   let p : XL ⟶ X := pullback.snd _ f
-  let : IsFiniteEtale (𝟙 XL) := .mk
+  let : IsFiniteEtale (𝟙 XL) :=
+    IsFiniteEtale.of_stacks (MorphismProperty.id_mem finiteEtale _)
   let T : FiniteEtale XL := mk (𝟙 XL)
   let hT : IsTerminal T :=
     MorphismProperty.Over.mkIdTerminal (@IsFiniteEtale : MorphismProperty Scheme.{u}) XL

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,7 +17,7 @@ public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Galois.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-! # Named Square Literal Base Transport -/
 
@@ -70,7 +70,7 @@ abbrev namedBaseTransportAmbientAlgebra
     {U V : Scheme} [IsIntegral U] [IsIntegral V] (e : U ≅ V)
     (Ω : Type) [Field Ω] [Algebra U.functionField Ω] : Algebra V.functionField Ω :=
   ((algebraMap U.functionField Ω).comp
-    (e.hom.functionFieldMap e.hom.homeomorph.surjective.denseRange)).toAlgebra
+    (e.hom.denseFieldMap e.hom.homeomorph.surjective.denseRange)).toAlgebra
 
 theorem namedBaseTransport_genericPoint
     {U V : Scheme} [IsIntegral U] [IsIntegral V] (e : U ≅ V)
@@ -168,8 +168,8 @@ theorem namedBaseTransport_chart_functionFieldMap
     {U V M : Scheme} [IsIntegral U] [IsIntegral V] [IsIntegral M]
     (e : U ≅ V) (jU : U ⟶ M) (jV : V ⟶ M)
     (hU : DenseRange jU) (hV : DenseRange jV) (hchart : e.hom ≫ jV = jU) :
-    (e.hom.functionFieldMap e.hom.homeomorph.surjective.denseRange).comp
-        (jV.functionFieldMap hV) = jU.functionFieldMap hU := by
+    (e.hom.denseFieldMap e.hom.homeomorph.surjective.denseRange).comp
+        (jV.denseFieldMap hV) = jU.denseFieldMap hU := by
   have h := functionFieldMap_comp_of_dense jV hV e.hom
     e.hom.homeomorph.surjective.denseRange
   subst jU
@@ -184,22 +184,22 @@ theorem namedCoverOnIsomorphicBase_chart_field_square
     (z : M.functionField) :
     let hWV : DenseRange (namedCoverOnIsomorphicBase e W).hom :=
       e.hom.homeomorph.surjective.denseRange.comp hW e.hom.continuous
-    (show W.left ⟶ V from (namedCoverOnIsomorphicBase e W).hom).functionFieldMap hWV
-        (jV.functionFieldMap hV z) =
-      (show W.left ⟶ U from W.hom).functionFieldMap hW (jU.functionFieldMap hU z) := by
+    (show W.left ⟶ V from (namedCoverOnIsomorphicBase e W).hom).denseFieldMap hWV
+        (jV.denseFieldMap hV z) =
+      (show W.left ⟶ U from W.hom).denseFieldMap hW (jU.denseFieldMap hU z) := by
   intro hWV
   have hcover := functionFieldMap_comp_of_dense e.hom
     e.hom.homeomorph.surjective.denseRange (show W.left ⟶ U from W.hom) hW
   have hcoordinate := namedBaseTransport_chart_functionFieldMap e jU jV hU hV hchart
   calc
-    (show W.left ⟶ V from (namedCoverOnIsomorphicBase e W).hom).functionFieldMap hWV
-        (jV.functionFieldMap hV z) =
-        (show W.left ⟶ U from W.hom).functionFieldMap hW
-          (e.hom.functionFieldMap e.hom.homeomorph.surjective.denseRange
-            (jV.functionFieldMap hV z)) :=
-      (RingHom.congr_fun hcover (jV.functionFieldMap hV z)).symm
-    _ = (show W.left ⟶ U from W.hom).functionFieldMap hW (jU.functionFieldMap hU z) :=
-      congrArg ((show W.left ⟶ U from W.hom).functionFieldMap hW) (RingHom.congr_fun hcoordinate z)
+    (show W.left ⟶ V from (namedCoverOnIsomorphicBase e W).hom).denseFieldMap hWV
+        (jV.denseFieldMap hV z) =
+        (show W.left ⟶ U from W.hom).denseFieldMap hW
+          (e.hom.denseFieldMap e.hom.homeomorph.surjective.denseRange
+            (jV.denseFieldMap hV z)) :=
+      (RingHom.congr_fun hcover (jV.denseFieldMap hV z)).symm
+    _ = (show W.left ⟶ U from W.hom).denseFieldMap hW (jU.denseFieldMap hU z) :=
+      congrArg ((show W.left ⟶ U from W.hom).denseFieldMap hW) (RingHom.congr_fun hcoordinate z)
 
 /-- Transport a cover of the iterated coefficient extension to the direct geometric base change. -/
 def namedSquareCoverOnLiteralGeometricBase

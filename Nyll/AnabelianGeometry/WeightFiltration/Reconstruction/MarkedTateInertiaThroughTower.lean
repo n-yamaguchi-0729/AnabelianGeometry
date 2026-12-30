@@ -72,12 +72,16 @@ theorem exists_originalPrimePowerTateHom_direct_inertia_of_tower_conjugateLabel
   intro δ
   obtain ⟨β, hβ⟩ := exists_originalPrimePowerTateHom_direct_of_towerImage G hc p q a ha y t
   refine ⟨β, fun d γ ↦ ?_⟩
+  have : IsProper (baseChangeStr bRE j) := inferInstanceAs (IsProper jE)
+  have : Smooth (baseChangeStr bRE j) := inferInstanceAs (Smooth jE)
+  have : GeometricallyConnected (baseChangeStr bRE j) :=
+    inferInstanceAs (GeometricallyConnected jE)
   obtain ⟨γ', hg, hTate⟩ := originalPrimePowerTateHom_geometric_rep_over_conjugateLabel
     gE hcE p s aE haE y hcoef hbase t d.val.val γ
   refine ⟨γ', hg, ?_⟩
   rw [hβ γ', hβ γ]
-  rw [hTate]
-  exact valuationInertiaTateRepresentation_apply_baseChange G hc p V d _
+  exact (congrArg (TateModule.congr p (G.algPointsBaseChangeEquivOfTower (S := E) hc))
+    hTate).trans (valuationInertiaTateRepresentation_apply_baseChange G hc p V d _)
 
 /-- The actual action on the pointed prime-power monodromy over the
 coefficient field transports to valuation inertia on the original Tate

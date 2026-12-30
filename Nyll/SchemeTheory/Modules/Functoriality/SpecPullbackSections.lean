@@ -50,7 +50,7 @@ def specPullbackUnitSections :
       (moduleSpecΓFunctor (R := R)) ≫
     (Functor.associator (pullback (Spec.map φ)) (pushforward (Spec.map φ))
       (moduleSpecΓFunctor (R := R))).hom ≫
-    Functor.whiskerLeft (pullback (Spec.map φ)) (pushforwardSpecCompΓIso φ).hom
+    Functor.whiskerLeft (pullback (Spec.map φ)) (AlgebraicGeometry.pushforwardΓIso _ _ φ).hom
 
 /-- The section transformation retains the literal original sheaf
 adjunction unit on the global section. -/

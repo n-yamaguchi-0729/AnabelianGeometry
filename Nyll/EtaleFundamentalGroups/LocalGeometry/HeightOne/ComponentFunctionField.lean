@@ -94,7 +94,10 @@ noncomputable def Hom.genericSourceResidueEquivFunctionField
 
 end Scheme
 
-private theorem geometricallyIntegral_specMap_transport_ringEquiv
+/-- Geometric integrality of a field over the base is invariant under a
+ring equivalence, with the target algebra structure transported along that
+equivalence. -/
+theorem geometricallyIntegral_specMap_transport_ringEquiv'
     {k R S : Type u} [Field k] [Field R] [Field S]
     [Algebra k R] (e : R ≃+* S)
     (h : GeometricallyIntegral
@@ -122,20 +125,6 @@ private theorem geometricallyIntegral_specMap_transport_ringEquiv
   simpa only [j, Functor.mapIso_hom, Iso.op_hom,
     Scheme.Spec_map, ← Spec.map_comp, ← CommRingCat.ofHom_comp, hmap]
     using hj
-
-/-- Geometric integrality of a field over the base is invariant under a
-ring equivalence, with the target algebra structure transported along that
-equivalence. -/
-theorem geometricallyIntegral_specMap_transport_ringEquiv'
-    {k R S : Type u} [Field k] [Field R] [Field S]
-    [Algebra k R] (e : R ≃+* S)
-    (h : GeometricallyIntegral
-      (Spec.map (CommRingCat.ofHom (algebraMap k R)))) :
-    letI : Algebra k S :=
-      (e.toRingHom.comp (algebraMap k R)).toAlgebra
-    GeometricallyIntegral
-      (Spec.map (CommRingCat.ofHom (algebraMap k S))) :=
-  geometricallyIntegral_specMap_transport_ringEquiv e h
 
 /-- Geometric integrality of the residue field at a point represented in a
 stalk transports to the residue field of the corresponding stalk prime. -/
@@ -182,7 +171,7 @@ theorem geometricallyIntegral_primeResidueField_of_specQuotient
   let e := Scheme.primeResidueFieldEquivQuotientFunctionField P
   let : Algebra k P.ResidueField :=
     (e.symm.toRingHom.comp (algebraMap k Z.functionField)).toAlgebra
-  exact geometricallyIntegral_specMap_transport_ringEquiv e.symm
+  exact geometricallyIntegral_specMap_transport_ringEquiv' e.symm
     (GeometricallyIntegral.spec_functionField f)
 
 /-- Geometric integrality of an integral closed component over a field gives
@@ -202,7 +191,7 @@ theorem Scheme.Hom.geometricallyIntegral_genericSourceResidue
         (algebraMap k (X.residueField (i (genericPoint Z)))))) := by
   intro sharedOwner2 e sharedOwner3
   let : GeometricallyIntegral f := hgeo
-  exact geometricallyIntegral_specMap_transport_ringEquiv e.symm
+  exact geometricallyIntegral_specMap_transport_ringEquiv' e.symm
     (GeometricallyIntegral.spec_functionField f)
 
 end AlgebraicGeometry

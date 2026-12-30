@@ -50,7 +50,7 @@ private theorem exists_divisor_class_preimage
     have htop : I.stalkIdeal (genericPoint M.C) = ⊤ := by
       let J : Ideal M.C.functionField := I.stalkIdeal (genericPoint M.C)
       exact (Ideal.eq_bot_or_top J).resolve_left (hI.stalkIdeal_ne_bot (genericPoint M.C))
-    exact (I.stalkIdeal_eq_top_iff_notMem_support (genericPoint M.C)).mp htop
+    exact (I.stalkIdeal_eq_top_iff (x := genericPoint M.C)).mp htop
   have : JacobsonSpace M.C := LocallyOfFiniteType.jacobsonSpace M.toBase
   obtain ⟨x, hxI, hxc⟩ := nonempty_inter_closedPoints
     (Z := (I.support.compl : Set M.C)) ⟨genericPoint M.C, hη⟩

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,13 +20,13 @@ public import Nyll.EtaleCohomology.Classical.GraphCartierCycleClass
 public import Nyll.EtaleCohomology.Classical.InvertibleRootCechDescent
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionIntegralRoot
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRoot
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
@@ -48,6 +48,8 @@ any identification with a middle external-cup tensor.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
@@ -56,6 +58,8 @@ open AlgebraicGeometry AlgebraicGeometry.RelPicard CategoryTheory Abelian Limits
 open NeronModelInfra GoodReductionJacobian
 
 namespace EtaleCohomology
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 section ProductCover
 
@@ -66,11 +70,9 @@ variable {K : Type u} [Field K] {X : Scheme.{u}}
 unchanged and the second map equal to the specified parameter cover. -/
 def diagonalParameterProductCover : FiniteEtale (pullback f f) := by
   let b : SchemeHomOver (B.hom ≫ f) f := ⟨B.hom, rfl⟩
-  have : IsFinite (baseChangeSnd f b) := MorphismProperty.of_isPullback
-    (P := @IsFinite) (isPullback_baseChangeSnd f b).flip B.prop.toIsFinite
-  have : Etale (baseChangeSnd f b) := MorphismProperty.of_isPullback
-    (P := @Etale) (isPullback_baseChangeSnd f b).flip B.prop.toEtale
-  have : IsFiniteEtale (baseChangeSnd f b) := IsFiniteEtale.mk
+  have : IsFiniteEtale (baseChangeSnd f b) := IsFiniteEtale.of_stacks
+    (MorphismProperty.of_isPullback (P := AlgebraicGeometry.finiteEtale)
+      (isPullback_baseChangeSnd f b).flip ⟨B.prop.toIsFinite, B.prop.toEtale⟩)
   exact FiniteEtale.mk (baseChangeSnd f b)
 
 /-- A surjective parameter cover gives the original surjective
@@ -86,7 +88,7 @@ base change of its retained parameter cover along the second
 projection. This comparison keeps both original cover maps. -/
 def diagonalParameterProductCoverBaseChangeIso :
     (finiteEtaleInclusion (pullback f f)).obj (diagonalParameterProductCover f B) ≅
-      (etaleBaseChange (pullback.snd f f)).obj ((finiteEtaleInclusion X).obj B) :=
+      (smallEtaleBaseChange (pullback.snd f f)).obj ((finiteEtaleInclusion X).obj B) :=
   MorphismProperty.Over.isoMk
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
     (isPullback_baseChangeSnd f
@@ -134,9 +136,9 @@ theorem diagonalSignedCycleClass_exists_picard_division_descent
         (hB : IsIntegral B) (_ : IsFiniteEtale i),
         let : IsIntegral B := hB
         let q := i ≫ h.divisionProjection aj n
-        ∃ (_ : IsFinite q) (_ : Etale q) (hqsurj : Surjective q),
+        ∃ (hfinite : IsFinite q) (hetale : Etale q) (hqsurj : Surjective q),
           let : Surjective q := hqsurj
-          let _ : IsFiniteEtale q := IsFiniteEtale.mk
+          let _ : IsFiniteEtale q := IsFiniteEtale.of_stacks ⟨hfinite, hetale⟩
           let B' : FiniteEtale X := FiniteEtale.mk q
           let : Surjective B'.hom := hqsurj
           let : IsIntegral B'.left := hB
@@ -148,11 +150,12 @@ theorem diagonalSignedCycleClass_exists_picard_division_descent
             ⟨i, (Category.assoc i (h.divisionProjection aj n) f).symm⟩
           let L := (Scheme.Modules.pullback (baseChangeSnd f z)).obj (h.divisionRootFamily aj n).L
           let hL := (h.divisionRootFamily aj n).isInvertible.pullback (baseChangeSnd f z)
-          ∃ _ : (Scheme.Modules.pullback U.hom).obj (D.1.invModule ⊗ E.1.module) ≅ L.tensorPow n,
+          ∃ _ : (Scheme.Modules.pullback U.hom).obj
+            (D.val.invModule ⊗ E.val.module) ≅ L.tensorPow n,
             let V := (finiteEtaleInclusion Y).obj U
             let : IsIntegral V.left := hU
             let q₀ := finiteEtaleCoverBaseMap Y U
-            let hq := finiteEtaleCoverBaseMap_covering Y U
+            let hq := singleton_mem_smallEtaleTopology_of_surjective q₀ U.hom.surjective
             let A := abelianCechAugmentationSequence Y.smallEtaleTopology hT q₀
             let hA := abelianCechAugmentationSequence_shortExact Y.smallEtaleTopology hT q₀ hq
             ∃ a : Ext.{u} A.X₁ (etaleRootsOfUnitySheaf Y n) 1,
@@ -196,12 +199,12 @@ theorem diagonalSignedCycleClass_exists_parameter_root_descent
       let hU : IsIntegral U.left := isIntegral_pullback_of_smooth_of_isAlgClosed f cB
       let _ : Surjective U.hom := diagonalParameterProductCover_surjective f B
       ∃ (L : U.left.Modules) (hL : Scheme.Modules.IsInvertible L)
-        (_ : (Scheme.Modules.pullback U.hom).obj (D.1.invModule ⊗ E.1.module) ≅
+        (_ : (Scheme.Modules.pullback U.hom).obj (D.val.invModule ⊗ E.val.module) ≅
           L.tensorPow n),
       let V := (finiteEtaleInclusion Y).obj U
       let : IsIntegral V.left := hU
       let q := finiteEtaleCoverBaseMap Y U
-      let hq := finiteEtaleCoverBaseMap_covering Y U
+      let hq := singleton_mem_smallEtaleTopology_of_surjective q U.hom.surjective
       let A := abelianCechAugmentationSequence Y.smallEtaleTopology hT q
       let hA := abelianCechAugmentationSequence_shortExact Y.smallEtaleTopology hT q hq
       ∃ a : Ext.{u} A.X₁ (etaleRootsOfUnitySheaf Y n) 1,
@@ -216,9 +219,7 @@ theorem diagonalSignedCycleClass_exists_parameter_root_descent
   let aj := diagonalPicardClassifyingMap f p hp P h
   let q := i ≫ h.divisionProjection aj n
   have : IsIntegral B := hB
-  have : IsFinite q := hfinite
-  have : Etale q := hetale
-  have : IsFiniteEtale q := IsFiniteEtale.mk
+  have : IsFiniteEtale q := IsFiniteEtale.of_stacks ⟨hfinite, hetale⟩
   let B' : FiniteEtale X := FiniteEtale.mk q
   let z : SchemeHomOver (q ≫ f) (h.divisionStructure aj n) :=
     ⟨i, (Category.assoc i (h.divisionProjection aj n) f).symm⟩
@@ -246,12 +247,12 @@ theorem diagonalSignedCycleClass_exists_root_descent
     let hnY := etaleKummerExponentUnit_of_base (pullback.snd f f ≫ f) hn
     ∃ (U : FiniteEtale Y) (hU : IsIntegral U.left) (_ : Surjective U.hom)
       (L : U.left.Modules) (hL : Scheme.Modules.IsInvertible L)
-      (_ : (Scheme.Modules.pullback U.hom).obj (D.1.invModule ⊗ E.1.module) ≅
+      (_ : (Scheme.Modules.pullback U.hom).obj (D.val.invModule ⊗ E.val.module) ≅
         L.tensorPow n),
       let V := (finiteEtaleInclusion Y).obj U
       let : IsIntegral V.left := hU
       let q := finiteEtaleCoverBaseMap Y U
-      let hq := finiteEtaleCoverBaseMap_covering Y U
+      let hq := singleton_mem_smallEtaleTopology_of_surjective q U.hom.surjective
       let A := abelianCechAugmentationSequence Y.smallEtaleTopology hT q
       let hA := abelianCechAugmentationSequence_shortExact Y.smallEtaleTopology hT q hq
       ∃ a : Ext.{u} A.X₁ (etaleRootsOfUnitySheaf Y n) 1,

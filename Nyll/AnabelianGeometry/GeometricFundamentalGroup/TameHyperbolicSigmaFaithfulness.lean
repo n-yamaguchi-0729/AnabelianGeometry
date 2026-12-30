@@ -1,14 +1,16 @@
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.TameSigmaBasepointFaithfulness
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperSigmaAbFaithfulness
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.EmptyBoundaryTameComparison
+public import Nyll.EtaleFundamentalGroups.Tame.EmptyBoundaryTameComparison
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.ZeroBoundaryTypeTest
 
 /-!
@@ -23,13 +25,13 @@ public section
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open EtaleFundamentalGroups EtaleFundamentalGroups.Tame
 open ProCGroups.Abelian ProCGroups.FiniteStepSolvableQuotients
 
 namespace AnabelianGeometry
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) {X : Scheme}
@@ -58,10 +60,9 @@ theorem isSigmaAbFaithful_tame_fundamentalGroup_hyperbolic
     have : IsCurveOver K F := isCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one
       M.toBase M.ffEquiv M.ffEquiv_algebraMap
     have : IsIso j := isIso_of_openBoundary_card_eq_zero M j hr
-    let T : FiniteEtale M.C ≌ FiniteEtale X :=
-      MorphismProperty.Over.pullbackIso
-        (@IsFiniteEtale : MorphismProperty Scheme) ⊤ (asIso j).symm
-    have : (FiniteEtale.pullback j).IsEquivalence := T.isEquivalence_functor
+    have : (FiniteEtale.pullback j).IsEquivalence := by
+      unfold AlgebraicGeometry.FiniteEtale.pullback
+      infer_instance
     let eP := FiniteEtale.fundamentalGroupEquivOfPullbackEquivalence j geom
     let eT := tameProjectionEquivOfSurjectiveOpen M.toBase j j.homeomorph.surjective geom
     exact IsSigmaAbFaithful.of_continuousMulEquiv (eT.symm.trans eP)

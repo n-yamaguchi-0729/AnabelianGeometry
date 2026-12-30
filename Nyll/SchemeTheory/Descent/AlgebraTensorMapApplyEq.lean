@@ -1,26 +1,23 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Algebra_exists_tensorProduct_map_apply_eq_of_finiteType_of_isDirectLimit.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.DirectLimit
+public import Mathlib.Order.DirectedInverseSystem
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Tactic.Choose
 public import Mathlib.Tactic.Ext
 public import Nyll.SchemeTheory.Descent.AlgebraDirectLimit
+import StacksFrontier.RingTheory.Module.DirectLimit.FinitePresentation
 
-/-!
-# Algebra exists tensor Product map apply eq of finite Type of is Direct Limit
+/-! # Eventual equality of algebra maps
+
+Use the Stacks colimit criterion for tensors to compare two representatives
+at a later stage. A single upper bound works on any finite generating set.
 -/
 
 @[expose] public section
@@ -39,222 +36,121 @@ namespace AlgHomSpreadUnique
 open TensorProduct
 
 variable {R₀ : Type u₀} [CommRing R₀]
-  {ι : Type u} [Preorder ι] [Nonempty ι] [IsDirectedOrder ι] [DecidableEq ι]
+  {ι : Type u} [Preorder ι] [Nonempty ι] [IsDirectedOrder ι]
   {G : ι → Type v} [∀ i, CommRing (G i)] [∀ i, Algebra R₀ (G i)]
   (f : ∀ i j : ι, i ≤ j → G i →ₐ[R₀] G j) [DirectedSystem G fun i j h => ⇑(f i j h)]
   {R : Type w} [CommRing R] [Algebra R₀ R] [∀ i, Algebra (G i) R] [∀ i, IsScalarTower R₀ (G i) R]
-  (hR : IsDirectLimit (fun i j h => ⇑(f i j h)) fun i => ⇑(algebraMap (G i) R))
+  (hR : StagePresentation (fun i j h => ⇑(f i j h)) fun i => ⇑(algebraMap (G i) R))
 
-/-- The transition algebra homomorphism viewed as a linear map over the base ring. -/
-abbrev F (i j : ι) (h : i ≤ j) : G i →ₗ[R₀] G j := (f i j h).toLinearMap
-
-scoped instance directedSystem_F : DirectedSystem G fun i j h => ⇑(F f i j h) := by
-  change DirectedSystem G fun i j h => ⇑(f i j h)
-  infer_instance
-
-/-- The structural algebra homomorphism from a stage to the direct limit ring. -/
+/-- Coefficient map into the union. -/
 abbrev toR (i : ι) : G i →ₐ[R₀] R := IsScalarTower.toAlgHom R₀ (G i) R
-omit [Preorder ι] [Nonempty ι] [IsDirectedOrder ι] [DecidableEq ι] in
-theorem toR_apply (i : ι) (x : G i) : toR (R₀ := R₀) (R := R) i x = algebraMap (G i) R x := rfl
-include hR in
-omit [Nonempty ι] [IsDirectedOrder ι] [DecidableEq ι] in
-theorem toR_f {i j : ι} (hij : i ≤ j) (x : G i) :
-    toR (R₀ := R₀) (R := R) j (f i j hij x) = toR (R₀ := R₀) (R := R) i x :=
-  hR.compatibility i j hij x
-
-/-- The linear map from the module direct limit induced by the structural maps to `R`. -/
-noncomputable def limToR : Module.DirectLimit G (F f) →ₗ[R₀] R :=
-  Module.DirectLimit.lift R₀ ι G (F f) (fun i => (toR i).toLinearMap) (fun i j hij x =>
-    hR.compatibility i j hij x)
-omit [Nonempty ι] [IsDirectedOrder ι] in
-theorem limToR_of (i : ι) (x : G i) :
-    limToR f hR (Module.DirectLimit.of R₀ ι G (F f) i x) = algebraMap (G i) R x :=
-  Module.DirectLimit.lift_of _ _ x
-
-theorem limToR_bijective : Function.Bijective (limToR f hR) := by
-  constructor
-  · rw [injective_iff_map_eq_zero]
-    intro z hz
-    induction z using Module.DirectLimit.induction_on with
-    | ih i x =>
-      rw [limToR_of] at hz
-      have h0 : algebraMap (G i) R x = algebraMap (G i) R 0 := by rw [hz, map_zero]
-      obtain ⟨k, hik, hik', hk⟩ := hR.inj i i x 0 h0
-      have hk' : f i k hik x = 0 := by
-        have : f i k hik' (0 : G i) = 0 := map_zero _
-        rw [← this]; exact hk
-      rw [← Module.DirectLimit.of_f (f := F f) (hij := hik)]
-      change Module.DirectLimit.of R₀ ι G (F f) k (f i k hik x) = 0
-      rw [hk', map_zero]
-  · intro r
-    obtain ⟨i, x, hx⟩ := hR.surj r
-    exact ⟨Module.DirectLimit.of R₀ ι G (F f) i x, by rw [limToR_of]; exact hx⟩
-
-/-- Identify the module direct limit with `R` using the given algebra direct limit property. -/
-noncomputable def limEquiv : Module.DirectLimit G (F f) ≃ₗ[R₀] R :=
-  LinearEquiv.ofBijective (limToR f hR) (limToR_bijective f hR)
-
-theorem limEquiv_symm_algebraMap (i : ι) (x : G i) :
-    (limEquiv f hR).symm (algebraMap (G i) R x) = Module.DirectLimit.of R₀ ι G (F f) i x := by
-  rw [LinearEquiv.symm_apply_eq]
-  exact (limToR_of f hR i x).symm
 
 section Tensor
 
 variable (B : Type w₂) [CommRing B] [Algebra R₀ B]
 
-/-- Tensor the structural map from a stage to the limit ring with the identity of `B`. -/
+/-- Extension of a coefficient map by the identity. -/
 abbrev mapT (i : ι) : G i ⊗[R₀] B →ₐ[R₀] R ⊗[R₀] B :=
   Algebra.TensorProduct.map (toR i) (AlgHom.id R₀ B)
 
-/-- Tensor a transition map between stages with the identity of `B`. -/
+/-- Change the stage in the first factor. -/
 abbrev stepT {i j : ι} (hij : i ≤ j) : G i ⊗[R₀] B →ₐ[R₀] G j ⊗[R₀] B :=
   Algebra.TensorProduct.map (f i j hij) (AlgHom.id R₀ B)
-omit [Preorder ι] [Nonempty ι] [IsDirectedOrder ι] [DecidableEq ι] in
+
+omit [Preorder ι] [Nonempty ι] [IsDirectedOrder ι] in
 theorem mapT_eq_rTensor (i : ι) (x : G i ⊗[R₀] B) :
-    mapT (R := R) B i x = (toR (R₀ := R₀) (R := R) i).toLinearMap.rTensor B x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul g b => rw [Algebra.TensorProduct.map_tmul, LinearMap.rTensor_tmul]; rfl
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-omit [Nonempty ι] [IsDirectedOrder ι] [DecidableEq ι] [DirectedSystem G fun i j h ↦ ⇑(f i j h)] in
+    mapT (R := R) B i x = (toR (G := G) (R₀ := R₀) (R := R) i).toLinearMap.rTensor B x := by
+  have e : (mapT (R₀ := R₀) (G := G) (R := R) B i).toLinearMap =
+      (toR (G := G) (R₀ := R₀) (R := R) i).toLinearMap.rTensor B :=
+    TensorProduct.ext' fun _ _ => rfl
+  exact LinearMap.congr_fun e x
+
+omit [Nonempty ι] [IsDirectedOrder ι] [DirectedSystem G fun i j h ↦ ⇑(f i j h)] in
 theorem stepT_eq_rTensor {i j : ι} (hij : i ≤ j) (x : G i ⊗[R₀] B) :
-    stepT f B hij x = (F f i j hij).rTensor B x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul g b => rw [Algebra.TensorProduct.map_tmul, LinearMap.rTensor_tmul]; rfl
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+    stepT f B hij x = (f i j hij).toLinearMap.rTensor B x := by
+  have e : (stepT f B hij).toLinearMap = (f i j hij).toLinearMap.rTensor B :=
+    TensorProduct.ext' fun _ _ => rfl
+  exact LinearMap.congr_fun e x
+
 include hR in
-omit [Nonempty ι] [IsDirectedOrder ι] [DecidableEq ι] in
+omit [Nonempty ι] [IsDirectedOrder ι] [DirectedSystem G fun i j h => ⇑(f i j h)] in
 theorem mapT_stepT {i j : ι} (hij : i ≤ j) (x : G i ⊗[R₀] B) :
     mapT (R := R) B j (stepT f B hij x) = mapT B i x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul g b =>
-    rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
-      Algebra.TensorProduct.map_tmul, toR_f f hR]
-    rfl
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-omit [Nonempty ι] [IsDirectedOrder ι] [DecidableEq ι] in
+  have e : (toR (R₀ := R₀) (R := R) j).comp (f i j hij) = toR i :=
+    AlgHom.ext (hR.commutes i j hij)
+  unfold mapT stepT
+  rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, e, AlgHom.id_comp]
+
+omit [Nonempty ι] [IsDirectedOrder ι] in
 theorem stepT_stepT {i j k : ι} (hij : i ≤ j) (hjk : j ≤ k) (x : G i ⊗[R₀] B) :
     stepT f B hjk (stepT f B hij x) = stepT f B (hij.trans hjk) x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul g b =>
-    rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
-      Algebra.TensorProduct.map_tmul]
-    congr 1
-    exact DirectedSystem.map_map (f := fun i j h => ⇑(f i j h)) hij hjk g
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+  have e : (f j k hjk).comp (f i j hij) = f i k (hij.trans hjk) :=
+    AlgHom.ext (DirectedSystem.map_map (f := fun i j h => ⇑(f i j h)) hij hjk)
+  unfold stepT
+  rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, e, AlgHom.id_comp]
 
-/-- Identify the tensor product of the limit ring with the direct limit of the stage tensor
-products. -/
-noncomputable def Φ :
-    R ⊗[R₀] B ≃ₗ[R₀] Module.DirectLimit (fun i => G i ⊗[R₀] B) (fun i j h => (F f i j h).rTensor B)
-      :=
-  (limEquiv f hR).symm.rTensor B ≪≫ₗ TensorProduct.directLimitLeft (F f) B
+open Stacks.FinitePresentation.ColimitDescent
 
-theorem Φ_mapT (i : ι) (x : G i ⊗[R₀] B) :
-    Φ f hR B (mapT B i x) =
-      Module.DirectLimit.of R₀ ι (fun i => G i ⊗[R₀] B) (fun i j h => (F f i j h).rTensor B) i x :=
-        by
-  induction x using TensorProduct.inductionOn with
-  | tmul g b =>
-    rw [Algebra.TensorProduct.map_tmul]
-    change TensorProduct.directLimitLeft (F f) B (((limEquiv f hR).symm.rTensor B) (toR i g ⊗ₜ[R₀]
-      b)) = _
-    rw [LinearEquiv.rTensor_tmul, toR_apply, limEquiv_symm_algebraMap,
-      TensorProduct.directLimitLeft_tmul_of]
-  | add x y hx hy => simp only [map_add, hx, hy]
 include hR in
-omit [DecidableEq ι] in
+private theorem tensorColimit :
+    IsModuleColimit (fun i j h => f i j h) (toR (R₀ := R₀) (R := R)) B := by
+  refine Stacks.ColimitPresentation.FPModules.isModuleColimit f hR.commutes hR.covers ?_ B
+  intro i x e
+  obtain ⟨j, a, eq⟩ := hR.detects i x 0 (e.trans (map_zero _).symm)
+  exact ⟨j, a, eq.trans (map_zero (f i j a))⟩
+
+include hR in
 theorem exists_mapT_eq (z : R ⊗[R₀] B) : ∃ (i : ι) (x : G i ⊗[R₀] B), mapT B i x = z := by
-  classical
-  obtain ⟨i, y, hy⟩ := Module.DirectLimit.exists_of (Φ f hR B z)
-  refine ⟨i, y, (Φ f hR B).injective ?_⟩
-  rw [Φ_mapT, hy]
+  simp only [mapT_eq_rTensor]
+  exact (tensorColimit f hR B).jointly_surjective z
+
 include hR in
-omit [DecidableEq ι] in
-theorem exists_stepT_eq_zero {i : ι} (x : G i ⊗[R₀] B) (hx : mapT (R := R) B i x = 0) :
-    ∃ (j : ι) (hij : i ≤ j), stepT f B hij x = 0 := by
+theorem equalize {i : ι} (x y : G i ⊗[R₀] B)
+    (e : mapT (R := R) B i x = mapT B i y) :
+    ∃ j, ∃ a : i ≤ j, stepT f B a x = stepT f B a y := by
+  simp only [mapT_eq_rTensor] at e
+  simp only [stepT_eq_rTensor]
+  exact (tensorColimit f hR B).exists_eq_of_canonMod_eq i x y e
+
+theorem upper {K : Type*} [Finite K] (idx : K → ι) : ∃ j, ∀ k, idx k ≤ j := by
   classical
-  have h0 : Module.DirectLimit.of R₀ ι (fun i => G i ⊗[R₀] B) (fun i j h => (F f i j h).rTensor B)
-    i x = 0 := by
-    rw [← Φ_mapT f hR, hx, map_zero]
-  obtain ⟨j, hij, hj⟩ := Module.DirectLimit.of.zero_exact h0
-  exact ⟨j, hij, by rw [stepT_eq_rTensor]; exact hj⟩
+  let := Fintype.ofFinite K
+  obtain ⟨j, h⟩ := Finset.exists_le (Finset.univ.image idx)
+  exact ⟨j, fun k => h _ (Finset.mem_image_of_mem _ (Finset.mem_univ k))⟩
+
 include hR in
-omit [DecidableEq ι] in
 theorem exists_common_lift {n : ℕ} (b : Fin n → R ⊗[R₀] B) :
     ∃ (i : ι) (y : Fin n → G i ⊗[R₀] B), ∀ k, mapT B i (y k) = b k := by
-  classical
-  choose idx x hx using fun k => exists_mapT_eq f hR B (b k)
-  obtain ⟨M, hM⟩ := Finset.exists_le (Finset.univ.image idx)
-  have hle : ∀ k, idx k ≤ M := fun k => hM _ (Finset.mem_image_of_mem idx (Finset.mem_univ k))
-  refine ⟨M, fun k => stepT f B (hle k) (x k), fun k => ?_⟩
-  rw [mapT_stepT f hR, hx]
+  choose stage values h using fun k => exists_mapT_eq f hR B (b k)
+  obtain ⟨j, le⟩ := upper stage
+  exact ⟨j, fun k => stepT f B (le k) (values k),
+    fun k => (mapT_stepT f hR B (le k) _).trans (h k)⟩
+
 include hR in
-omit [DecidableEq ι] in
+theorem equalize_many {i : ι} {K : Type*} [Finite K]
+    (x y : K → G i ⊗[R₀] B) (e : ∀ k, mapT (R := R) B i (x k) = mapT B i (y k)) :
+    ∃ j, ∃ a : i ≤ j, ∀ k, stepT f B a (x k) = stepT f B a (y k) := by
+  choose stage le agree using fun k => equalize f hR B _ _ (e k)
+  obtain ⟨t, ht⟩ := upper stage
+  obtain ⟨j, a, b⟩ := _root_.exists_ge_ge i t
+  refine ⟨j, a, fun k => ?_⟩
+  have h := congrArg (stepT f B ((ht k).trans b)) (agree k)
+  rw [stepT_stepT, stepT_stepT] at h
+  exact h
+
+include hR in
 theorem exists_common_kill {i : ι} {m : ℕ} (x : Fin m → G i ⊗[R₀] B) (hx : ∀ l, mapT (R := R) B i
   (x l) = 0) :
     ∃ (j : ι) (hij : i ≤ j), ∀ l, stepT f B hij (x l) = 0 := by
-  classical
-  choose idx hidx hzero using fun l => exists_stepT_eq_zero f hR B (x l) (hx l)
-  obtain ⟨M, hM⟩ := Finset.exists_le (insert i (Finset.univ.image idx))
-  have hiM : i ≤ M := hM _ (Finset.mem_insert_self _ _)
-  have hle : ∀ l, idx l ≤ M := fun l =>
-    hM _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem idx (Finset.mem_univ l)))
-  refine ⟨M, hiM, fun l => ?_⟩
-  have : stepT f B hiM (x l) = stepT f B (hle l) (stepT f B (hidx l) (x l)) := by
-    rw [stepT_stepT]
-  rw [this, hzero, map_zero]
+  obtain ⟨j, a, e⟩ := equalize_many f hR B x (fun _ => 0)
+    (fun l => (hx l).trans (map_zero _).symm)
+  exact ⟨j, a, fun l => (e l).trans (map_zero _)⟩
 
 end Tensor
 
-open MvPolynomial in
-include hR in
-omit [DecidableEq ι] in
-theorem exists_apply_eq
-    (A : Type w₁) [CommRing A] [Algebra R₀ A] [Algebra.FiniteType R₀ A]
-    (B : Type w₂) [CommRing B] [Algebra R₀ B]
-    {i : ι} (φ₁ φ₂ : G i ⊗[R₀] A →ₐ[G i] G i ⊗[R₀] B)
-    (h : ∀ x : G i ⊗[R₀] A, mapT (R := R) B i (φ₁ x) = mapT B i (φ₂ x)) :
-    ∃ (j : ι) (hij : i ≤ j), ∀ x : G i ⊗[R₀] A, stepT f B hij (φ₁ x) = stepT f B hij (φ₂ x) := by
-  classical
-  obtain ⟨n, g, hg⟩ := (Algebra.FiniteType.iff_quotient_mvPolynomial'' (R := R₀) (S := A)).mp ‹_›
-  obtain ⟨j, hij, hkill⟩ := exists_common_kill f hR B
-    (fun k : Fin n => φ₁ ((1 : G i) ⊗ₜ[R₀] g (X k)) - φ₂ ((1 : G i) ⊗ₜ[R₀] g (X k)))
-    (fun k => by rw [map_sub, h, sub_self])
-  refine ⟨j, hij, ?_⟩
-  let H : (G i ⊗[R₀] A →ₐ[G i] G i ⊗[R₀] B) → (G i ⊗[R₀] A →ₐ[R₀] G j ⊗[R₀] B) := fun ψ =>
-    (stepT f B hij).comp (ψ.restrictScalars R₀)
-  suffices hH : H φ₁ = H φ₂ by
-    intro x
-    exact AlgHom.congr_fun hH x
-  have hleft : ∀ (ψ : G i ⊗[R₀] A →ₐ[G i] G i ⊗[R₀] B) (a : G i),
-      ψ (a ⊗ₜ[R₀] (1 : A)) = a ⊗ₜ[R₀] (1 : B) := by
-    intro ψ a
-    have h1 : a ⊗ₜ[R₀] (1 : A) = algebraMap (G i) (G i ⊗[R₀] A) a := by
-      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-    have h2 : a ⊗ₜ[R₀] (1 : B) = algebraMap (G i) (G i ⊗[R₀] B) a := by
-      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-    rw [h1, AlgHom.commutes, ← h2]
-  apply Algebra.TensorProduct.ext
-  · ext a
-    change stepT f B hij (φ₁ (a ⊗ₜ[R₀] (1 : A))) = stepT f B hij (φ₂ (a ⊗ₜ[R₀] (1 : A)))
-    rw [hleft, hleft]
-  · have key : (((H φ₁).restrictScalars R₀).comp Algebra.TensorProduct.includeRight).comp g =
-        (((H φ₂).restrictScalars R₀).comp Algebra.TensorProduct.includeRight).comp g := by
-      refine MvPolynomial.algHom_ext fun k => ?_
-      change stepT f B hij (φ₁ ((1 : G i) ⊗ₜ[R₀] g (X k))) = stepT f B hij (φ₂ ((1 : G i) ⊗ₜ[R₀] g
-        (X k)))
-      rw [← sub_eq_zero, ← map_sub]
-      exact hkill k
-    apply AlgHom.ext
-    intro a
-    obtain ⟨p, rfl⟩ := hg a
-    exact AlgHom.congr_fun key p
-
 end AlgHomSpreadUnique
 
-attribute [local instance] AlgHomSpreadUnique.directedSystem_F
-
+open AlgHomSpreadUnique
 
 theorem _root_.Algebra.exists_tensorProduct_map_apply_eq_of_finiteType_of_isDirectLimit
     {ι : Type u} [Preorder ι] [Nonempty ι] [IsDirectedOrder ι]
@@ -262,7 +158,7 @@ theorem _root_.Algebra.exists_tensorProduct_map_apply_eq_of_finiteType_of_isDire
     (G : ι → Type v) [∀ i, CommRing (G i)] [∀ i, Algebra R₀ (G i)]
     (f : ∀ i j : ι, i ≤ j → G i →ₐ[R₀] G j) [DirectedSystem G fun i j h => ⇑(f i j h)]
     (R : Type w) [CommRing R] [Algebra R₀ R] [∀ i, Algebra (G i) R] [∀ i, IsScalarTower R₀ (G i) R]
-    (hR : IsDirectLimit (fun i j h => ⇑(f i j h)) fun i => ⇑(algebraMap (G i) R))
+    (hR : StagePresentation (fun i j h => ⇑(f i j h)) fun i => ⇑(algebraMap (G i) R))
     (A : Type w₁) [CommRing A] [Algebra R₀ A] [Algebra.FiniteType R₀ A]
     (B : Type w₂) [CommRing B] [Algebra R₀ B]
     {i : ι} (φ₁ φ₂ : G i ⊗[R₀] A →ₐ[G i] G i ⊗[R₀] B)
@@ -273,7 +169,20 @@ theorem _root_.Algebra.exists_tensorProduct_map_apply_eq_of_finiteType_of_isDire
       Algebra.TensorProduct.map (f i j hij) (AlgHom.id R₀ B) (φ₁ x) =
         Algebra.TensorProduct.map (f i j hij) (AlgHom.id R₀ B) (φ₂ x) := by
   classical
-  exact AlgHomSpreadUnique.exists_apply_eq f hR A B φ₁ φ₂ h
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R₀) (A := A)
+  let gen (k : s) := (1 : G i) ⊗ₜ[R₀] k.val
+  obtain ⟨j, a, eq⟩ := equalize_many f hR B (fun k => φ₁ (gen k)) (fun k => φ₂ (gen k))
+    (fun k => h (gen k))
+  let u := (stepT f B a).comp (φ₁.restrictScalars R₀)
+  let v := (stepT f B a).comp (φ₂.restrictScalars R₀)
+  refine ⟨j, a, ?_⟩
+  suffices u = v from fun x => AlgHom.congr_fun this x
+  apply Algebra.TensorProduct.ext
+  · refine AlgHom.ext fun r => ?_
+    exact congrArg (stepT f B a) ((φ₁.commutes r).trans (φ₂.commutes r).symm)
+  · apply AlgHom.ext_of_adjoin_eq_top hs
+    exact fun k hk => eq ⟨k, hk⟩
+
 end Algebra_exists_tensorProduct_map_apply_eq_of_finiteType_of_isDirectLimit
 end AlgebraicCurves.Foundations.Algebra.Proofs
 end ProofImplementation

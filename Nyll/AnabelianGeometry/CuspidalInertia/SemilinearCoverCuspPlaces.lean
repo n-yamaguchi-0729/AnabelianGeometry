@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.Semilinear
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationPrimeInertiaConjugacy
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDeg
-public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.DVRPrimesOverIntegralClosureEqRange
+import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.EqValuationSubringAtPrime
 
 /-! # The semilinear action on points of the finite normalization -/
 
@@ -20,9 +20,6 @@ noncomputable section
 
 open AlgebraicCurve IsDedekindDomain KummerTheory SchemeTheory
 open AnabelianGeometry.WeightFiltration
-open AlgebraicCurves.Valuations.Proofs
-open IsDiscreteValuationRing_primesOver_integralClosure_eq_range_of_finrank_le_sum_inertiaDeg
-open AlgVert.Primes
 open scoped Pointwise
 
 namespace EtaleFundamentalGroups.Inertia
@@ -55,8 +52,8 @@ theorem placeOfPrime_semilinear_of_comap
   change x ∈ (Place.placeOfPrime Q).toValuationSubring ↔
     x ∈ g • (Place.placeOfPrime P).toValuationSubring
   rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, Place.placeOfPrime_toValuationSubring,
-    Place.placeOfPrime_toValuationSubring, mem_valuationSubringAtPrime_iff,
-    mem_valuationSubringAtPrime_iff]
+    Place.placeOfPrime_toValuationSubring, HeightOneSpectrum.mem_valuationSubringAtPrime_iff,
+    HeightOneSpectrum.mem_valuationSubringAtPrime_iff]
   constructor
   · rintro ⟨a, s, hs, hx⟩
     refine ⟨e.symm a, e.symm s, ?_, ?_⟩

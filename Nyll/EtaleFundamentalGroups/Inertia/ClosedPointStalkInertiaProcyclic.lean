@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,8 +62,8 @@ theorem closedPointStalkInertia_eq_topologicalClosure_zpowers_of_charZero
   let q := fieldSourceAbsoluteGaloisHom K Ω g
   let f : I →ₜ* π₁ᵉᵗ(Spec.algebraMap K Ω ≫ g) :=
     { toMonoidHom := q.toMonoidHom.comp (actualNormalizationInertiaInclusion A K Ω Q').hom'
-      continuous_toFun := q.continuous.comp continuous_subtype_val }
-  let r := f.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+      continuous_toFun := q.continuous.comp continuous_subtypeVal }
+  let r := f.comp (ContinuousMonoidHom.ofClass e.symm)
   obtain ⟨t, ht⟩ := primeToRoots_exists_topological_generator κ E.α
   refine ⟨r t, (topologicalClosure_zpowers_image_eq_range r t ht).trans ?_⟩
   have hf : f.toMonoidHom.range = (Q.inertia Gal(Ω/K)).map q.toMonoidHom := by

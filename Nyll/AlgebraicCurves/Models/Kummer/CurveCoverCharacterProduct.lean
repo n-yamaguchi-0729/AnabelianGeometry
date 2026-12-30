@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -170,8 +169,7 @@ theorem kummerMonodromyCharacter_mul (u w : Pic0.kummerUnits K F n)
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     M.kummerMonodromyCharacter n (u * w) hn xi =
       M.kummerMonodromyCharacter n u hn xi * M.kummerMonodromyCharacter n w hn xi := by
-  intro sharedOwner1
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   let Ωg := SeparableClosure M.C.functionField
   have : IsSepClosure M.C.functionField Ωg :=
     separableClosure.isSepClosure M.C.functionField (AlgebraicClosure M.C.functionField)
@@ -196,8 +194,7 @@ def kummerMonodromyHom
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     Pic0.kummerUnits K F n →* (Aut (FiniteEtale.fiber xi) →ₜ* rootsOfUnity (n : ℕ) K) := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   refine {
     toFun := fun u => M.kummerMonodromyCharacter n u hn xi
     map_one' := ?_

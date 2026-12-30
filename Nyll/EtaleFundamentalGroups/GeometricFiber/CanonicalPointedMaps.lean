@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackIdentity
+
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticComposite
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
@@ -80,10 +82,8 @@ theorem pointedFundamentalGroupHom_id [ConnectedSpace X] [IsSepClosed Ω]
       ContinuousMonoidHom.id π₁ᵉᵗ(x) := by
   let F : π₁ᵉᵗ(x) →ₜ* π₁ᵉᵗ(x) :=
     pointedFundamentalGroupHom (𝟙 X) x x (Category.comp_id x)
-  let E : FiniteEtale X ≌ FiniteEtale X :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤
-      (Iso.refl X)
-  have : (pullback (𝟙 X)).IsEquivalence := E.isEquivalence_functor
+  have : (pullback (𝟙 X)).IsEquivalence :=
+    Functor.isEquivalence_of_iso (FiniteEtale.pullbackIdIso X).symm
   have hF : Function.Bijective F := pointedFundamentalGroupHom_bijective _ _ _ _
     (fundamentalGroupHom_bijective_of_pullback_isEquivalence (𝟙 X) x)
   have hFF : F.comp F = F := by

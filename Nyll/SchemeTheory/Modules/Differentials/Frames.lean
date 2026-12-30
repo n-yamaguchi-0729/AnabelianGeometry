@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,152 +22,55 @@ public import Nyll.SchemeTheory.Modules.KaehlerDifferentials
 public import Nyll.SchemeTheory.Modules.OpenImmersionUnit
 public import Nyll.SchemeTheory.Modules.Sections.SectionsAlgebra
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
+public import StacksFrontier.AlgebraicGeometry.Modules.BasisSectionExtension
 
-/-! # Local bases and frames of differential forms -/
+/-!
+# Restricting bases and taking their top exterior products
+
+Frames can be tested on the open subscheme. For higher rank, use the coordinate
+equivalences of a compatible family of bases as the components of an isomorphism.
+-/
 
 @[expose] public section
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_bijective_pullbackLocalSection_opensInclusion_and_isFrameOn_iff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-namespace AbelianVarieties.NOSProofs.RestrictionFrames
-
-
-open _root_.CategoryTheory
-open _root_.Opposite
-open _root_.AlgebraicGeometry
-
 universe u
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-namespace Restriction
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-variable {X : Scheme.{u}} (M : X.Modules) (U : X.Opens)
-
-lemma bij (W : X.Opens) (hW : W ≤ U) :
-    Function.Bijective (fun s : Γ(M, W) => pullbackLocalSection U.ι s) :=
-  bijective_unit_app_of_le_opensRange U.ι M W (hW.trans (Scheme.Opens.opensRange_ι U).ge)
-
-lemma app_bij (W : X.Opens) (hW : W ≤ U) : Function.Bijective (fun g : Γ(X, W) => U.ι.app W g) := by
-  have : IsIso (U.ι.app W) :=
-    Scheme.Hom.isIso_app U.ι W (hW.trans (Scheme.Opens.opensRange_ι U).ge)
-  exact ConcreteCategory.bijective_of_isIso (U.ι.app W)
-
-end AlgebraicGeometry.Scheme.Modules.Restriction
-
-end AbelianVarieties.NOSProofs.RestrictionFrames
-
-open CategoryTheory Opposite AlgebraicGeometry
-open AbelianVarieties.NOSProofs.RestrictionFrames.AlgebraicGeometry.Scheme.Modules
+open CategoryTheory Opposite AlgebraicGeometry TopologicalSpace
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-universe u
+open AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH
 
 theorem bijective_pullbackLocalSection_opensInclusion_and_isFrameOn_iff {X : Scheme.{u}} (M :
     X.Modules) (U : X.Opens) :
     Function.Bijective (fun s : Γ(M, U) => Scheme.Modules.pullbackLocalSection U.ι s) ∧
       ∀ s : Γ(M, U), Scheme.Modules.IsFrameOn (Scheme.Modules.pullbackLocalSection U.ι s) ⊤ ↔
         Scheme.Modules.IsFrameOn s U := by
-  refine ⟨Restriction.bij M U U le_rfl, fun s => ⟨fun h => ?_, fun h => ?_⟩⟩
-  · intro W hWU _
-    have hle : U.ι ⁻¹ᵁ W ≤ U.ι ⁻¹ᵁ U := fun _ hx => hWU hx
-    have h1 : Function.Bijective fun g' : Γ(↑U, U.ι ⁻¹ᵁ W) =>
-        g' • Scheme.Modules.pullbackLocalSection U.ι (M.presheaf.map (homOfLE hWU).op s) := by
-      have h0 := h hle le_top
-      rw [Scheme.Modules.map_homOfLE_pullbackLocalSection U.ι hWU s] at h0
-      exact h0
-    have h2 : (fun g : Γ(X, W) => Scheme.Modules.pullbackLocalSection U.ι (g • M.presheaf.map
-        (homOfLE hWU).op s)) =
-        (fun g' : Γ(↑U, U.ι ⁻¹ᵁ W) => g' • Scheme.Modules.pullbackLocalSection U.ι (M.presheaf.map
-            (homOfLE hWU).op s)) ∘
-          (fun g : Γ(X, W) => U.ι.app W g) := by
-      funext g
-      simp only [Function.comp_apply, Scheme.Modules.pullbackLocalSection_smul]
-    have h3 : Function.Bijective
-        (fun g : Γ(X, W) => Scheme.Modules.pullbackLocalSection U.ι (g • M.presheaf.map (homOfLE
-            hWU).op s)) := by
-      rw [h2]; exact h1.comp (Restriction.app_bij U W hWU)
-    exact (Function.Bijective.of_comp_iff' (Restriction.bij M U W hWU)
-      (fun g : Γ(X, W) => g • M.presheaf.map (homOfLE hWU).op s)).1 h3
-  · exact Scheme.Modules.IsFrameOn.of_inf ((h.pullbackLocalSection U.ι).mono inf_le_right)
+  refine ⟨bijective_unit_app_of_le_opensRange U.ι M U U.opensRange_ι.ge, fun s => ?_⟩
+  constructor
+  · intro h
+    rw [pullbackLocalSection_openImmersion] at h
+    have pulled := isFrameOn_of_map_iso ((restrictFunctorIsoPullback U.ι).app M) h
+    exact (isFrameOn_of_restrict_unit U.ι M s pulled).mono U.ι_image_top.ge
+  · exact fun h => (h.pullbackLocalSection U.ι).mono_inf inf_le_right
 
 end AlgebraicGeometry.Scheme.Modules
 
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_existsUnique_forall_map_eq_of_forall_affineOpens.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-namespace AbelianVarieties.NOSProofs.AffineGluing
-
-
-open CategoryTheory Opposite AlgebraicGeometry
-
-universe u
-
-open TopologicalSpace
-
-namespace AffineSections
-
-theorem map_map {X : Scheme.{u}} (M : X.Modules) {U V W : X.Opens} (f : V ⟶ U) (g : W ⟶ V) (k : W ⟶
-    U)
-    (x : Γ(M, U)) : M.presheaf.map g.op (M.presheaf.map f.op x) = M.presheaf.map k.op x := by
-  rw [← CategoryTheory.comp_apply, ← Functor.map_comp]
-  congr 2
+namespace AbelianVarieties.NOSProofs.AffineGluing.AffineSections
 
 theorem sec_ext {X : Scheme.{u}} (M : X.Modules) {ι : Type u} (Wi : ι → X.Opens) (V : X.Opens)
     (hle : ∀ i, Wi i ≤ V) (hcover : ∀ x ∈ V, ∃ i, x ∈ Wi i) (s t : Γ(M, V))
     (h : ∀ i, M.presheaf.map (homOfLE (hle i)).op s = M.presheaf.map (homOfLE (hle i)).op t) : s =
         t :=
-  TopCat.Sheaf.eq_of_locally_eq' ⟨M.presheaf, Scheme.Modules.isSheaf M⟩ Wi V (fun i => homOfLE (hle
-      i))
-    (fun x hx => by obtain ⟨i, hi⟩ := hcover x hx; exact Opens.mem_iSup.mpr ⟨i, hi⟩) s t h
+  by
+    refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf Ab X)
+      Wi V (fun i => homOfLE (hle i)) ?_ s t h
+    exact fun x hx => Opens.mem_iSup.mpr (hcover x hx)
 
-theorem sec_ext_affine {X : Scheme.{u}} (M : X.Modules) (V : X.Opens) (s t : Γ(M, V))
-    (h : ∀ (U : X.affineOpens) (hU : (U : X.Opens) ≤ V),
-      M.presheaf.map (homOfLE hU).op s = M.presheaf.map (homOfLE hU).op t) : s = t := by
-  refine sec_ext M (fun i : {U : X.affineOpens // (U : X.Opens) ≤ V} => (i.1 : X.Opens)) V
-    (fun i => i.2) ?_ s t (fun i => h i.1 i.2)
-  intro x hx
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUV⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hx V.2
-  exact ⟨⟨⟨U, hU⟩, hUV⟩, hxU⟩
-
-end AffineSections
+lemma refineAffine {X : Scheme.{u}} (V : X.Opens) (x : X) (hx : x ∈ V) :
+    ∃ U : X.affineOpens, x ∈ (U : X.Opens) ∧ (U : X.Opens) ≤ V := by
+  obtain ⟨_, ⟨A, ha, rfl⟩, mem, le⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hx V.is_open'
+  exact ⟨⟨A, ha⟩, mem, le⟩
 
 theorem _root_.AlgebraicGeometry.Scheme.Modules.existsUnique_forall_map_eq_of_forall_affineOpens
     {X : Scheme.{u}} (M : X.Modules) (W : X.Opens)
@@ -175,245 +79,96 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.existsUnique_forall_map_eq_of_fo
       M.presheaf.map (homOfLE hVU).op (s U hU) = s V (hVU.trans hU)) :
     ∃! t : Γ(M, W), ∀ (U : X.affineOpens) (hU : (U : X.Opens) ≤ W),
       M.presheaf.map (homOfLE hU).op t = s U hU := by
-  let ι : Type u := {U : X.affineOpens // (U : X.Opens) ≤ W}
-  let Ui : ι → X.Opens := fun i => (i.1 : X.Opens)
-  let F : TopCat.Sheaf Ab X := ⟨M.presheaf, Scheme.Modules.isSheaf M⟩
-  have hcover : W ≤ iSup Ui := by
-    intro x hx
-    obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUW⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hx W.2
-    exact Opens.mem_iSup.mpr ⟨⟨⟨U, hU⟩, hUW⟩, hxU⟩
-  let sf : ∀ i : ι, Γ(M, Ui i) := fun i => s i.1 i.2
-  have hcompat : TopCat.Presheaf.IsCompatible M.presheaf Ui sf := by
-    intro i j
-    apply AffineSections.sec_ext_affine
-    intro V hV
-    rw [AffineSections.map_map M _ _ (homOfLE (hV.trans inf_le_left)),
-      AffineSections.map_map M _ _ (homOfLE (hV.trans inf_le_right))]
-    change M.presheaf.map (homOfLE _).op (s i.1 i.2) = M.presheaf.map (homOfLE _).op (s j.1 j.2)
-    rw [hs i.1 V i.2 (hV.trans inf_le_left), hs j.1 V j.2 (hV.trans inf_le_right)]
-  obtain ⟨t, ht, huniq⟩ :=
-    F.existsUnique_gluing' Ui W (fun i => homOfLE i.2) hcover sf hcompat
-  refine ⟨t, fun U hU => ht ⟨U, hU⟩, fun t' ht' => huniq t' (fun i => ht' i.1 i.2)⟩
+  have overlap (P Q : X.affineOpens) (p : (P : X.Opens) ≤ W) (q : (Q : X.Opens) ≤ W)
+      (T : X.Opens) (i : T ≤ P) (j : T ≤ Q) :
+      M.presheaf.map (homOfLE i).op (s P p) = M.presheaf.map (homOfLE j).op (s Q q) := by
+    refine Stacks.Modules.sections_eq_of_basis M (W := fun A : X.affineOpens => A.val)
+      (T := T) (fun U _ => refineAffine U) le_rfl _ _ ?_
+    intro V h
+    rw [Stacks.Modules.res_comp M (homOfLE h) (homOfLE i) (homOfLE (h.trans i)),
+      Stacks.Modules.res_comp M (homOfLE h) (homOfLE j) (homOfLE (h.trans j))]
+    exact (hs P V p (h.trans i)).trans (hs Q V q (h.trans j)).symm
+  choose A contains below using fun x : W => refineAffine W x.val x.property
+  let D (x : W) : X.Opens := A x
+  have cover : W ≤ iSup D := fun x hx => Opens.mem_iSup.mpr ⟨⟨x, hx⟩, contains ⟨x, hx⟩⟩
+  let sheaf : TopCat.Sheaf Ab X := ⟨M.presheaf, M.isSheaf⟩
+  obtain ⟨z, hz, unique⟩ := sheaf.existsUnique_gluing' D W (fun x => homOfLE (below x))
+    cover (fun x => s (A x) (below x))
+    (fun x y => overlap (A x) (A y) (below x) (below y) (D x ⊓ D y) inf_le_left inf_le_right)
+  refine ⟨z, ?_, fun y hy => unique y (fun x => hy (A x) (below x))⟩
+  intro U hU
+  refine sec_ext M (fun x : W => (U : X.Opens) ⊓ D x) U (fun _ => inf_le_left)
+    (fun x hx => ⟨⟨x, hU hx⟩, hx, contains ⟨x, hU hx⟩⟩) _ _ ?_
+  intro x
+  have eq := overlap (A x) U (below x) hU ((U : X.Opens) ⊓ D x) inf_le_right inf_le_left
+  rw [← hz x] at eq
+  let k : ((U : X.Opens) ⊓ D x) ⟶ W := homOfLE (inf_le_left.trans hU)
+  rw [Stacks.Modules.res_comp M (homOfLE inf_le_right) (homOfLE (below x)) k z] at eq
+  rw [Stacks.Modules.res_comp M (homOfLE inf_le_left) (homOfLE hU) k z]
+  exact eq
 
-end AbelianVarieties.NOSProofs.AffineGluing
-end
+end AbelianVarieties.NOSProofs.AffineGluing.AffineSections
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_nonempty_pullback_iso_free_of_forall_exists_basis.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
+namespace AlgebraicGeometry.Scheme.Modules
 
 open AlgebraicCurves.Geometry.Sheaves.Proofs
 open Scheme_Modules_IsLocallyFreeOfRank_exists_basis.AlgebraicGeometry.Scheme.Modules
   (freeIsoPiPow)
 
-namespace AbelianVarieties.NOSProofs.FreeFrames
-
-
-universe u
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TopologicalSpace
-
-noncomputable section
-
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_IsFrameOn_nonempty_pullback_iso_unit.AlgebraicGeometry.Scheme.Modules
-
-attribute [local instance]
-  Scheme_Modules_IsLocallyFreeOfRank_exists_basis.PresheafOfModules.instModulePiPowAb
-  _root_.AlgebraicGeometry.Scheme.Modules.tensorSectionsPresheafModule
-
-variable {X : Scheme.{u}}
-
-lemma isIso_of_bijective_app (W : X.Opens) {P Q : ((W : X.Opens) : Scheme.{u}).Modules} (ψ : P ⟶ Q)
-    (hb : ∀ W' : (((W : X.Opens) : Scheme.{u}).Opens)ᵒᵖ, Function.Bijective (ψ.val.app W')) :
-    IsIso ψ := by
-  have h₂ : IsIso ((PresheafOfModules.toPresheaf _).map ((SheafOfModules.forget _).map ψ)) := by
-    rw [NatTrans.isIso_iff_isIso_app]
-    intro W'
-    have : IsIso ((CategoryTheory.forget Ab).map
-        (((PresheafOfModules.toPresheaf _).map ((SheafOfModules.forget _).map ψ)).app W')) :=
-      (isIso_iff_bijective _).2 (hb W')
-    exact isIso_of_reflects_iso _ (CategoryTheory.forget Ab)
-  have : IsIso ((SheafOfModules.forget _).map ψ) :=
-    isIso_of_reflects_iso ((SheafOfModules.forget _).map ψ) (PresheafOfModules.toPresheaf _)
-  exact (SheafOfModules.fullyFaithfulForget _).isIso_of_isIso_map ψ
-
-section sumSmul
-
-variable (N : X.Modules) (W : X.Opens) {n : ℕ} (τ : Fin n → Γ(N, W))
-
-/-- The morphism determined by a finite family of local sections. -/
-def sumSmulHom : piPow ((W : X.Opens) : Scheme.{u}) n ⟶
-    (_root_.AlgebraicGeometry.Scheme.Modules.FrameBridge.restrictFunctor' W).obj N :=
-  ⟨{ app := fun W' => by
-       change ModuleCat.of Γ(X, W.ι ''ᵁ W'.unop) (Fin n → Γ(X, W.ι ''ᵁ W'.unop)) ⟶
-         ModuleCat.of Γ(X, W.ι ''ᵁ W'.unop) Γ(N, W.ι ''ᵁ W'.unop)
-       exact ModuleCat.ofHom
-        { toFun := fun g : (Fin n → Γ((W : X.Opens), W'.unop)) =>
-            (∑ i, FrameBridge.secX W W'.unop (g i) • N.presheaf.map (homOfLE (FrameBridge.image_le W
-                W'.unop)).op (τ i) :
-              Γ(N, W.ι ''ᵁ W'.unop))
-          map_add' := fun g g' => by
-            rw [← Finset.sum_add_distrib]
-            exact Finset.sum_congr rfl fun i _ => add_smul (FrameBridge.secX W W'.unop (g i))
-              (FrameBridge.secX W W'.unop (g' i)) _
-          map_smul' := fun r g => by
-            rw [RingHom.id_apply, Finset.smul_sum]
-            exact Finset.sum_congr rfl fun i _ => mul_smul (FrameBridge.secX W W'.unop r)
-              (FrameBridge.secX W W'.unop (g i)) _ }
-     naturality := fun {W' W''} i => by
-       apply ModuleCat.hom_ext
-       apply LinearMap.ext
-       intro g
-       change (∑ k, FrameBridge.secX W W''.unop (X.presheaf.map (W.ι.opensFunctor.map i.unop).op
-              (FrameBridge.secX W W'.unop (g k))) •
-           N.presheaf.map (homOfLE (FrameBridge.image_le W W''.unop)).op (τ k)) =
-         N.presheaf.map (W.ι.opensFunctor.map i.unop).op
-           (∑ k, FrameBridge.secX W W'.unop (g k) • N.presheaf.map (homOfLE (FrameBridge.image_le W
-               W'.unop)).op (τ k))
-       rw [map_sum]
-       refine Finset.sum_congr rfl fun k _ => ?_
-       rw [Scheme.Modules.map_smul]
-       congr 1
-       change _ = (N.presheaf.map _ ≫ N.presheaf.map _) (τ k)
-       rw [← N.presheaf.map_comp]
-       rfl }⟩
-
-lemma sumSmulHom_app_apply (W' : (((W : X.Opens) : Scheme.{u}).Opens)ᵒᵖ) (g : Fin n → Γ((W :
-    X.Opens), W'.unop)) :
-    (sumSmulHom N W τ).val.app W' (show (piPow ((W : X.Opens) : Scheme.{u}) n).val.obj W' from g) =
-      ∑ i, FrameBridge.secX W W'.unop (g i) • N.presheaf.map (homOfLE (FrameBridge.image_le W
-          W'.unop)).op (τ i) := rfl
-
-end sumSmul
-
-theorem nonempty_pullback_iso_free_of_forall_exists_basis'
-    {n : ℕ} (M : X.Modules) (U : X.Opens) (e : Fin n → Γ(M, U))
-    (he : ∀ (W : X.Opens) (hW : W ≤ U),
-      ∃ b : Module.Basis (Fin n) Γ(X, W) Γ(M, W), ∀ i, b i = M.presheaf.map (homOfLE hW).op (e i)) :
-    Nonempty ((Scheme.Modules.pullback U.ι).obj M ≅ SheafOfModules.free.{u} (ULift.{u} (Fin n))) :=
-        by
-  have : IsIso (sumSmulHom M U e) := by
-    apply isIso_of_bijective_app
-    intro W'
-    obtain ⟨b, hb⟩ := he (U.ι ''ᵁ W'.unop) (FrameBridge.image_le U W'.unop)
-    have hfun : (fun g : (Fin n → Γ((U : X.Opens), W'.unop)) =>
-        ((sumSmulHom M U e).val.app W' (show (piPow ((U : X.Opens) : Scheme.{u}) n).val.obj W' from
-            g) :
-          Γ(M, U.ι ''ᵁ W'.unop))) = fun g => b.equivFun.symm g := by
-      funext g
-      rw [sumSmulHom_app_apply]
-      let g' : Fin n → Γ(X, U.ι ''ᵁ W'.unop) := g
-      calc
-        _ = ∑ i, g' i • b i := Finset.sum_congr rfl fun i _ => by rw [hb i]
-        _ = b.equivFun.symm g' := (Module.Basis.equivFun_symm_apply b g').symm
-    exact (show Function.Bijective (fun g : (Fin n → Γ((U : X.Opens), W'.unop)) =>
-        ((sumSmulHom M U e).val.app W' (show (piPow ((U : X.Opens) : Scheme.{u}) n).val.obj W' from
-            g) :
-          Γ(M, U.ι ''ᵁ W'.unop))) from hfun ▸ b.equivFun.symm.bijective)
-  exact ⟨((_root_.AlgebraicGeometry.Scheme.Modules.FrameBridge.restrictFunctor'IsoPullback
-      U).symm.app M) ≪≫ (asIso (sumSmulHom M U e)).symm ≪≫
-    (freeIsoPiPow ((U : X.Opens) : Scheme.{u}) n).symm⟩
-
-end AlgebraicGeometry.Scheme.Modules
-
-end
-
 theorem _root_.AlgebraicGeometry.Scheme.Modules.nonempty_pullback_iso_free_of_forall_exists_basis
     {X : Scheme.{u}} {n : ℕ} (M : X.Modules) (U : X.Opens) (e : Fin n → Γ(M, U))
     (he : ∀ (W : X.Opens) (hW : W ≤ U),
       ∃ b : Module.Basis (Fin n) Γ(X, W) Γ(M, W), ∀ i, b i = M.presheaf.map (homOfLE hW).op (e i)) :
-    Nonempty ((Scheme.Modules.pullback U.ι).obj M ≅ SheafOfModules.free.{u} (ULift.{u} (Fin n))) :=
-  AlgebraicGeometry.Scheme.Modules.nonempty_pullback_iso_free_of_forall_exists_basis' M U e he
+    Nonempty ((Scheme.Modules.pullback U.ι).obj M ≅
+      SheafOfModules.free.{u} (ULift.{u} (Fin n))) := by
+  choose b hb using he
+  let B (V : U.toScheme.Opens) := b (U.ι ''ᵁ V) (FrameBridge.image_le U V)
+  have natural {V W : U.toScheme.Opens} (j : V ⟶ W) (i : Fin n) :
+      M.presheaf.map (U.ι.opensFunctor.map j).op (B W i) = B V i := by
+    unfold B
+    rw [hb, hb]
+    exact Stacks.Modules.res_comp M _ _ _ _
+  suffices Nonempty ((piPow U.toScheme n).val ≅ ((FrameBridge.restrictFunctor' U).obj M).val) by
+    obtain ⟨c⟩ := this
+    exact ⟨(FrameBridge.restrictFunctor'IsoPullback U).symm.app M ≪≫
+      (SheafOfModules.fullyFaithfulForget U.toScheme.ringCatSheaf).preimageIso
+        (Y := piPow U.toScheme n) c.symm ≪≫
+      (freeIsoPiPow U.toScheme n).symm⟩
+  refine ⟨PresheafOfModules.isoMk (fun V => (B V.unop).equivFun.symm.toModuleIso) ?_⟩
+  intro V W j
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro a
+  let r := (U.ι.opensFunctor.map j.unop).op
+  let c : Fin n → Γ(X, U.ι ''ᵁ V.unop) := a
+  change (B W.unop).equivFun.symm (fun i => X.presheaf.map r (c i)) =
+    M.presheaf.map r ((B V.unop).equivFun.symm c)
+  rw [Module.Basis.equivFun_symm_apply, Module.Basis.equivFun_symm_apply, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact (congrArg (X.presheaf.map r (c i) • ·) (natural j.unop i).symm).trans
+    (M.map_smul _ _ _).symm
 
-end AbelianVarieties.NOSProofs.FreeFrames
-end
+end AlgebraicGeometry.Scheme.Modules
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_AlgebraicGeometry_Scheme_Hom_isFrameOn_topToSections_iotaMulti_of_forall_exists_basis.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-namespace AbelianVarieties.NOSProofs.DifferentialFrames
-
-
-open CategoryTheory CategoryTheory.Limits Opposite AlgebraicGeometry
-
-universe u v
+namespace AbelianVarieties.NOSProofs.DifferentialFrames.WedgeFrame
 
 attribute [local instance] AlgebraicGeometry.Scheme.Hom.kaehlerPresheafModule
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsPresheafModule
-
-namespace WedgeFrame
 
 variable {A : Type u} [CommRing A] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of A))
 
-/-- Restrict a presheaf differential to a smaller open. -/
-noncomputable abbrev pmap {W W' : X.Opens} (i : W' ≤ W) (w : (f.kaehlerPresheaf.obj (op W) : Type
-    u)) :
-    (f.kaehlerPresheaf.obj (op W') : Type u) :=
-  (f.kaehlerPresheaf.map (homOfLE i).op).hom w
-
-/-- Restrict a sheaf differential to a smaller open. -/
-noncomputable abbrev res {W' W : X.Opens} (i : W' ≤ W) (s : (Γ(f.kaehler, W) : Type u)) :
-    (Γ(f.kaehler, W') : Type u) :=
-  f.kaehler.val.presheaf.map (homOfLE i).op s
+open AbelianVarieties.NOSProofs.AffineDifferentialSections.KaehlerSections (res pmap)
 
 lemma res_toSh {W' W : X.Opens} (i : W' ≤ W) (w : (f.kaehlerPresheaf.obj (op W) : Type u)) :
     res f i (f.kaehlerToSections W w) = f.kaehlerToSections W' (pmap f i w) := by
-  have hnat := (((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-    f.kaehlerPresheaf)).naturality (homOfLE i).op
-  exact (congrArg (fun φ => φ.hom w) hnat).symm
+  exact AbelianVarieties.NOSProofs.AffineDifferentialSections.KaehlerSections.res_toSh f i w
 
 lemma algebraMap_sections_eq {U W : X.Opens} (h : W ≤ U) (a : A) :
     let _ : Algebra A Γ(X, U) := f.sectionsAlgebra U
     let _ : Algebra A Γ(X, W) := f.sectionsAlgebra W
     algebraMap A Γ(X, W) a = (X.presheaf.map (homOfLE h).op).hom (algebraMap A Γ(X, U) a) := by
-  have := congrArg (fun φ => φ.hom a) (f.constToPresheaf.naturality (homOfLE h).op)
-  simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp, CommRingCat.hom_comp]
-      at this
-  exact this
+  intro _ _
+  exact (f.sectionsRingMap_map_apply (homOfLE h).op a).symm
 
-end WedgeFrame
-
-open WedgeFrame in
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isFrameOn_topToSections_iotaMulti_of_forall_exists_basis
     {A : Type u} [CommRing A] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of A)) (d : ℕ)
     {U : X.Opens} (_hU : IsAffineOpen U) :
@@ -426,46 +181,23 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isFrameOn_topToSections_iotaMulti_of
           ∃ b : Module.Basis (Fin d) Γ(X, W) (Ω[Γ(X, W)⁄A]),
             ∀ i, b i = KaehlerDifferential.map A A Γ(X, U) Γ(X, W) (η i)) →
       Scheme.Modules.IsFrameOn (f.topToSections d U (exteriorPower.ιMulti Γ(X, U) d η)) U := by
-  intro algU η hη
-  classical
-  let e : Fin d → Γ(f.kaehler, U) := fun i =>
-    f.kaehlerToSections U (show (f.kaehlerPresheaf.obj (op U) : Type u) from η i)
-  have he : ∀ (W : X.Opens) (hW : W ≤ U), IsAffineOpen W →
-      ∃ b : Module.Basis (Fin d) Γ(X, W) Γ(f.kaehler, W),
-        ∀ i, b i = f.kaehler.presheaf.map (homOfLE hW).op (e i) := by
-    intro W hW hWaff
-    let algW : Algebra A Γ(X, W) := f.sectionsAlgebra W
-    let algUW : Algebra Γ(X, U) Γ(X, W) := (X.presheaf.map (homOfLE hW).op).hom.toAlgebra
-    have : IsScalarTower A Γ(X, U) Γ(X, W) :=
-      IsScalarTower.of_algebraMap_eq fun a => algebraMap_sections_eq f hW a
-    obtain ⟨b, hb⟩ := hη W hW hWaff
-    have hbij := AlgebraicGeometry.Scheme.Hom.kaehlerToSections_bijective_of_isAffineOpen f hWaff
-    let τ : (Ω[Γ(X, W)⁄A]) ≃ₗ[Γ(X, W)] (Γ(f.kaehler, W) : Type u) :=
-      LinearEquiv.ofBijective (f.kaehlerToSectionsₗ W) hbij
-    refine ⟨b.map τ, fun i => ?_⟩
-    rw [Module.Basis.map_apply, hb]
-    change f.kaehlerToSections W (pmap f hW (show (f.kaehlerPresheaf.obj (op U) : Type u) from η
-        i)) = _
-    rw [← res_toSh]
-    rfl
-  have he' := AlgebraicGeometry.Scheme.Modules.forall_exists_basis_map_eq_of_forall_isAffineOpen
-      f.kaehler e he
-  have h9 := AlgebraicGeometry.Scheme.Modules.isFrameOn_sheafificationAdjunction_unit_iotaMulti
-    (M := f.kaehler) (U := U) e he'
-  have hts : f.topToSections d U (exteriorPower.ιMulti Γ(X, U) d η) =
-      (((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-          ((Scheme.Modules.presheafExteriorPower X d).obj f.kaehler.val)).app (op U)).hom
-        (show ((Scheme.Modules.presheafExteriorPower X d).obj f.kaehler.val).obj (op U) from
-          exteriorPower.ιMulti Γ(X, U) d e) := by
-    change (((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-          ((Scheme.Modules.presheafExteriorPower X d).obj f.kaehler.val)).app (op U)).hom
-        (exteriorPower.map d (f.kaehlerToSectionsₗ U) (exteriorPower.ιMulti Γ(X, U) d η)) = _
-    exact congrArg
-      ((((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-        ((Scheme.Modules.presheafExteriorPower X d).obj f.kaehler.val)).app (op U)).hom)
-      (exteriorPower.map_apply_ιMulti (f.kaehlerToSectionsₗ U) η)
-  rw [hts]
-  exact h9
+  intro alg η basis
+  let v : Fin d → Γ(f.kaehler, U) := f.kaehlerToSectionsₗ U ∘ η
+  change Scheme.Modules.IsFrameOn (Scheme.Modules.exteriorToSections d f.kaehler U
+    (exteriorPower.map d (f.kaehlerToSectionsₗ U) (exteriorPower.ιMulti _ d η))) U
+  erw [exteriorPower.map_apply_ιMulti]
+  apply Scheme.Modules.isFrameOn_sheafificationAdjunction_unit_iotaMulti v
+  apply Scheme.Modules.forall_exists_basis_map_eq_of_forall_isAffineOpen
+  intro W le aff
+  let _ := f.sectionsAlgebra W
+  let _ := (X.presheaf.map (homOfLE le).op).hom.toAlgebra
+  have : IsScalarTower A Γ(X, U) Γ(X, W) :=
+    IsScalarTower.of_algebraMap_eq (algebraMap_sections_eq f le)
+  obtain ⟨b, eq⟩ := basis W le aff
+  let chart := LinearEquiv.ofBijective (f.kaehlerToSectionsₗ W)
+    (f.kaehlerToSections_bijective_of_isAffineOpen aff)
+  refine ⟨b.map chart, fun i => ?_⟩
+  erw [Module.Basis.map_apply, eq]
+  exact (res_toSh f le (η i)).symm
 
-end AbelianVarieties.NOSProofs.DifferentialFrames
-end
+end AbelianVarieties.NOSProofs.DifferentialFrames.WedgeFrame

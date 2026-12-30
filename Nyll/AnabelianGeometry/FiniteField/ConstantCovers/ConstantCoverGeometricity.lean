@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,6 +43,7 @@ variable {A Y X : Scheme.{u}}
 /-- The original common source identifies the two actual relative
 normalizations across a finite intermediate target. -/
 def finiteTargetNormalizationIso : f.normalization ≅ p.normalization :=
+  have : QuasiSeparated (p ≫ a) := h.symm ▸ (inferInstance : QuasiSeparated f)
   (Scheme.Hom.normalizationSourceIso f (p ≫ a) (Iso.refl A)
     ((Category.id_comp (p ≫ a)).trans h)).trans
       (Scheme.Hom.normalizationIntegralTargetIso p a)
@@ -51,10 +52,8 @@ def finiteTargetNormalizationIso : f.normalization ≅ p.normalization :=
 theorem toNormalization_finiteTargetNormalizationIso_hom :
     f.toNormalization ≫ (finiteTargetNormalizationIso f p a h).hom =
       p.toNormalization := by
-  change f.toNormalization ≫
-      (Scheme.Hom.normalizationSourceIso f (p ≫ a) (Iso.refl A) _).hom ≫
-        (Scheme.Hom.normalizationIntegralTargetIso p a).hom = _
-  rw [← Category.assoc, Scheme.Hom.toNormalization_normalizationSourceIso_hom,
+  rw [finiteTargetNormalizationIso, Iso.trans_hom, ← Category.assoc,
+    Scheme.Hom.toNormalization_normalizationSourceIso_hom,
     Iso.refl_hom, Category.id_comp,
     Scheme.Hom.toNormalization_normalizationIntegralTargetIso_hom]
 
@@ -62,9 +61,8 @@ theorem toNormalization_finiteTargetNormalizationIso_hom :
 theorem finiteTargetNormalizationIso_hom_fromNormalization :
     (finiteTargetNormalizationIso f p a h).hom ≫ p.fromNormalization ≫ a =
       f.fromNormalization := by
-  change ((Scheme.Hom.normalizationSourceIso f (p ≫ a) (Iso.refl A) _).hom ≫
-      (Scheme.Hom.normalizationIntegralTargetIso p a).hom) ≫ _ = _
-  rw [Category.assoc, Scheme.Hom.normalizationIntegralTargetIso_hom_fromNormalization,
+  rw [finiteTargetNormalizationIso, Iso.trans_hom, Category.assoc,
+    Scheme.Hom.normalizationIntegralTargetIso_hom_fromNormalization,
     Scheme.Hom.normalizationSourceIso_hom_fromNormalization]
 
 /-- The comparison commutes with the literal source endomorphism. -/
@@ -110,10 +108,11 @@ private theorem isClosed_singleton_finite_iff {Y X : Scheme.{u}}
   · intro hy
     simpa only [Set.image_singleton] using a.isClosedMap {y} hy
   · intro hx
-    have : DiscreteTopology (a ⁻¹' {a y}) := (a.isDiscrete_preimage_singleton (a y)).1
+    have : DiscreteTopology (a ⁻¹' {a y}) :=
+      (a.isDiscrete_preimage_singleton (a y)).to_subtype
     have hf : IsClosed (a ⁻¹' {a y}) := hx.preimage a.continuous
-    have hc := hf.isClosedMap_subtype_val
-      ({⟨y, rfl⟩} : Set (a ⁻¹' {a y})) isClosed_singleton
+    have hc := hf.isClosedMap_subtypeVal
+      ({⟨y, rfl⟩} : Set (a ⁻¹' {a y})) (isClosed_discrete _)
     simpa only [Set.image_singleton] using hc
 
 /-- In particular, closedness of the base point is retained in both directions;
@@ -130,10 +129,7 @@ end FiniteTarget
 
 section ConstantCover
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 private theorem exists_genericGalois_lift_of_fixed_point
     {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U] [IsLocallyNoetherian U]
@@ -166,6 +162,18 @@ variable (k κ Ω : Type u) [Field k] [Field κ] [Field Ω]
   (j : U ⟶ X) [GeometricallyConnected (j ≫ c)]
   (E : IntermediateField k κ)
   [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
+
+/-- The generic extension has quasi-compact composite since its source is Noetherian. -/
+local instance genericCompositeQuasiCompact
+    {V Z : Scheme.{u}} [IsIntegral V] {L : Type u} [Field L] [Algebra V.functionField L]
+    (i : V ⟶ Z) : QuasiCompact (V.genericExtensionMorphism L ≫ i) :=
+  quasiCompact_of_noetherianSpace_source _
+
+/-- The generic extension has quasi-separated composite since its source is affine. -/
+local instance genericCompositeQuasiSeparated
+    {V Z : Scheme.{u}} [IsIntegral V] {L : Type u} [Field L] [Algebra V.functionField L]
+    (i : V ⟶ Z) : QuasiSeparated (V.genericExtensionMorphism L ≫ i) :=
+  QuasiSeparated.of_quasiSeparatedSpace _
 
 /-- The selected generic point of the actual constant cover identifies the
 absolute normalizations over the original and the base-changed model. -/

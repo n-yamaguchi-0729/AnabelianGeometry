@@ -156,13 +156,6 @@ def derivedLocalCohomologyZeroToModule (I : Ideal R) (M : ModuleCat.{u} R) :
             (congrArg (fun z : M => a • z)
               (derivedLocalCohomologyZeroEvaluation_ι I M n α).symm)))
 
-private theorem derivedLocalCohomologyZeroToModule_ι
-    (I : Ideal R) (M : ModuleCat.{u} R) (n : ℕ)
-    (α : CategoryTheory.Abelian.Ext.{u} (ModuleCat.of R (R ⧸ I ^ n)) M 0) :
-    derivedLocalCohomologyZeroToModule I M (derivedLocalCohomologyModuleι I M 0 n α) =
-      derivedExtZeroQuotientEvaluation (I ^ n) M α :=
-  derivedLocalCohomologyZeroEvaluation_ι I M n α
-
 /-- Evaluation of a degree-zero representative given by a quotient
 homomorphism is its value at one. -/
 theorem derivedLocalCohomologyZeroToModule_ι_mk₀
@@ -171,16 +164,8 @@ theorem derivedLocalCohomologyZeroToModule_ι_mk₀
     derivedLocalCohomologyZeroToModule I M
         (derivedLocalCohomologyModuleι I M 0 n (CategoryTheory.Abelian.Ext.mk₀ f)) =
       f.hom (Ideal.Quotient.mk (I ^ n) 1) :=
-  (derivedLocalCohomologyZeroToModule_ι I M n (CategoryTheory.Abelian.Ext.mk₀ f)).trans
+  (derivedLocalCohomologyZeroEvaluation_ι I M n (CategoryTheory.Abelian.Ext.mk₀ f)).trans
     (derivedExtZeroQuotientEvaluation_mk₀ (I ^ n) M f)
-
-private theorem eq_zero_of_map_eq_of_eq_zero
-    {A B : AddCommGrpCat.{u}} (f : A ⟶ B) {x : A} {y : B}
-    (hx : x = 0) (hy : f x = y) : y = 0 := by
-  calc
-    y = f x := hy.symm
-    _ = f 0 := congrArg (ConcreteCategory.hom f) hx
-    _ = 0 := map_zero _
 
 /-- No degree-zero class is lost on evaluation in the coefficient module. -/
 theorem derivedLocalCohomologyZeroToModule_injective (I : Ideal R) (M : ModuleCat.{u} R) :
@@ -194,13 +179,13 @@ theorem derivedLocalCohomologyZeroToModule_injective (I : Ideal R) (M : ModuleCa
     Concrete.colimit_exists_rep (derivedLocalCohomologyPowersDiagram I M 0) z
   rcases k with ⟨⟨n⟩⟩
   have hrep : derivedExtZeroQuotientEvaluation (I ^ n) M α = 0 := by
-    exact (derivedLocalCohomologyZeroToModule_ι I M n α).symm.trans
+    exact (derivedLocalCohomologyZeroEvaluation_ι I M n α).symm.trans
       ((congrArg (derivedLocalCohomologyZeroToModule I M) hα).trans hz)
   have hzero : α = 0 :=
     derivedExtZeroQuotientEvaluation_injective (I ^ n) M
       (hrep.trans (map_zero _).symm)
-  exact eq_zero_of_map_eq_of_eq_zero
-    (colimit.ι (derivedLocalCohomologyPowersDiagram I M 0) (op (op n))) hzero hα
+  let f := colimit.ι (derivedLocalCohomologyPowersDiagram I M 0) (op (op n))
+  exact hα.symm.trans ((congrArg (ConcreteCategory.hom f) hzero).trans (map_zero _))
 
 /-- Every ideal-power torsion vector is represented by a degree-zero
 local-cohomology class. -/
@@ -216,7 +201,7 @@ theorem derivedLocalCohomologyZeroToModule_exists_preimage
   obtain ⟨α, hα⟩ :=
     derivedExtZeroQuotientEvaluation_exists_preimage (I ^ n) M z hzmem
   exact ⟨derivedLocalCohomologyModuleι I M 0 n α,
-    (derivedLocalCohomologyZeroToModule_ι I M n α).trans hα⟩
+    (derivedLocalCohomologyZeroEvaluation_ι I M n α).trans hα⟩
 
 /-- The image of degree-zero evaluation consists exactly of the
 ideal-power torsion vectors. -/

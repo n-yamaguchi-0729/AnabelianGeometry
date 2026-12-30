@@ -25,9 +25,9 @@ namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 /-- A section restricting to one on a nonempty modulus cannot be zero. -/
 theorem normalizedSection_ne_zero {X D : Scheme.{u}} {i : D ⟶ X} [Nonempty D]
     (M : RigidifiedLineBundle i) (s : 𝟙_ X.Modules ⟶ M.L)
-    (hs : pullbackSection i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules)) : s ≠ 0 := by
+    (hs : pullbackUnitHom i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules)) : s ≠ 0 := by
   intro hzero
-  have hp : pullbackSection i s = 0 :=
+  have hp : pullbackUnitHom i s = 0 :=
     (congrArg (fun t => (pullbackUnitIso i).inv ≫ (Scheme.Modules.pullback i).map t)
       hzero).trans
       ((congrArg ((pullbackUnitIso i).inv ≫ ·)

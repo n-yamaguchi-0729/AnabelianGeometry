@@ -40,7 +40,7 @@ lemma geometricallyConnected_of_isIso_appTop_to_field
     GeometricallyConnected f := by
   refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr ?_⟩
   intro L _ g
-  have hSections := isPushout_appTop_of_flat f g
+  have hSections := isPushout_pullback_appTop_of_flat f g
   have : IsIso (pullback.snd f g).appTop := hSections.isIso_inr_of_isIso
   exact connectedSpace_of_isIso_appTop_to_field (pullback.snd f g)
 

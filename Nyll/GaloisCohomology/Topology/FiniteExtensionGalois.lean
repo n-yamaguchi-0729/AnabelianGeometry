@@ -69,9 +69,8 @@ theorem galoisRestrictScalars_range :
     exact τ.commutes y
   · intro hσ
     let τ : Gal(Ω/E) :=
-      { σ.toRingEquiv with
-        commutes' := fun y =>
-          (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ ⟨y, rfl⟩ }
+      AlgEquiv.ofCommutes σ.toRingEquiv fun y =>
+        (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ ⟨y, rfl⟩
     exact ⟨τ, AlgEquiv.ext fun _ => rfl⟩
 
 /-- Equal scalar-restriction images determine a unique isomorphism of the

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,8 +46,6 @@ open AlgebraicGeometry EtaleCohomology.Classical
 open scoped TensorProduct
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K))
@@ -168,7 +166,7 @@ theorem exists_nativeH1_negativeIdentityTensor_integral_expansion :
       (TensorProduct.mk ℤ_[ℓ] ℚ_[ℓ] HZ 1)).mpr
     intro a
     change IsSMulRegular HZ (a : ℤ_[ℓ])
-    exact Module.Flat.isSMulRegular_of_nonZeroDivisors (M := HZ) a.2
+    exact Module.Flat.isSMulRegular_of_nonZeroDivisors (M := HZ) a.property
   have hterm (x y z : HZ) :
       M.nativeRationalH1TensorAction ℓ hℓ (j x ⊗ₜ[ℚ_[ℓ]] j y) (j z) =
         j (M.nativeEllAdicCupPairing ℓ hℓ 1 1 rfl z y • x) := by

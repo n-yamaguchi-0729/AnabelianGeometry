@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
+
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedMaps
 public import Nyll.ProCGroups.Abelian.TopologicalAbelianizationKernel

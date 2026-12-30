@@ -93,7 +93,7 @@ theorem coordinateDegree_exact (S : Finset (Place k K)) (hS : S.Nonempty)
     change degreeRangeEquivInt S hS
       ((weightedDegree S).rangeRestrict (coordinates S D.toAdd)) = 0
     have hz : (weightedDegree S).rangeRestrict (coordinates S D.toAdd) = 0 :=
-      Subtype.ext (latticeEquivDegreeKernel S D.toAdd).2
+      Subtype.ext (latticeEquivDegreeKernel S D.toAdd).property
     rw [hz, map_zero]
 
 variable {G : Type*} [Group G]

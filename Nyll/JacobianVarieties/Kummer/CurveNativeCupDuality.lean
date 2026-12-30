@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,8 +44,6 @@ open AlgebraicGeometry CategoryTheory EtaleCohomology EtaleCohomology.Classical
 open EtaleFundamentalGroups.Cohomology
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- The original finite cup detects every degree-one class on a smooth
 proper integral curve over an algebraically closed field. -/

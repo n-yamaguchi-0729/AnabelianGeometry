@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,7 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.FiniteDimension
 public import Nyll.AlgebraicCurves.FunctionFields.Rational.InstIsCurveOverRatFunc
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveFiniteDimensionalAdjoinSimple
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-public import Nyll.AlgebraicCurves.Places.Orders.TranscendentalOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
 
 /-! # The same simple-pole pair function is a rational-function coordinate
 

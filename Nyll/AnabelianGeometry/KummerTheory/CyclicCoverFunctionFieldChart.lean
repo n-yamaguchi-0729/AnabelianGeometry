@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem presentedOpen_functionFieldChartPoint_coefficients
     (hg : g ≫ p = Spec.map (CommRingCat.ofHom a) ≫ X.fromSpecStalk (genericPoint X))
     (hi : g ≫ i = Spec.map (CommRingCat.ofHom e.symm.toRingHom) ≫ C.functionFieldChartPoint E) :
     let E' := E.trans i.functionFieldRingEquivOfIsOpenImmersion
-    E'.symm.toRingHom.comp (p.functionFieldMap hp) = e.toRingHom.comp a := by
+    E'.symm.toRingHom.comp (p.denseFieldMap hp) = e.toRingHom.comp a := by
   intro E'
   have hchart : g = Spec.map (CommRingCat.ofHom e.symm.toRingHom) ≫
       Y.functionFieldChartPoint E' := by
@@ -70,11 +70,11 @@ theorem presentedOpen_functionFieldChartPoint_coefficients
       _ = _ := by
         rw [hg, ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
   have hmap : CommRingCat.ofHom
-      (E'.symm.toRingHom.comp (p.functionFieldMap hp)) =
+      (E'.symm.toRingHom.comp (p.denseFieldMap hp)) =
       CommRingCat.ofHom (e.toRingHom.comp a) := by
     apply Spec.map_injective
     apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
-    change Spec.map (CommRingCat.ofHom (p.functionFieldMap hp) ≫
+    change Spec.map (CommRingCat.ofHom (p.denseFieldMap hp) ≫
         CommRingCat.ofHom E'.symm.toRingHom) ≫ _ = _
     rw [Spec.map_comp, Category.assoc, Spec_functionFieldMap_fromSpecStalk p hp,
       ← Category.assoc, ← Scheme.functionFieldChartPoint, hsquare]
@@ -109,6 +109,7 @@ theorem cyclicCover_functionFieldChart_power
   let hp : DenseRange p := finiteEtale_hom_denseRange_of_isConnected W
   have h := DFunLike.congr_fun (presentedOpen_functionFieldChartPoint_coefficients
     p hp E i g e a hg hi) (c f)
+  have : IsDominant p := ⟨hp⟩
   exact h.trans ((ha (c f)).trans (congrArg (ratFuncPowerHom k n n.pos) (c.symm_apply_apply f)))
 
 end AnabelianGeometry.KummerTheory

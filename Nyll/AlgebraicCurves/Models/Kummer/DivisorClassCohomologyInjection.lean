@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -30,6 +29,8 @@ noncomputable section
 
 universe u v
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory EtaleFundamentalGroups.Cohomology
 
 namespace AlgebraicCurve.CurveModel
@@ -45,8 +46,7 @@ theorem kummerMonodromyHom_ker :
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     (M.kummerMonodromyHom n hn xi).ker = Pic0.kummerPowers K F n := by
-  intro sharedOwner1
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   rw [← Pic0.kummerClass_ker]
   apply Subgroup.ext
   intro u
@@ -61,8 +61,7 @@ def kummerTorsionCharacter :
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     Multiplicative (Pic0.torsion K F n) →*
       (Aut (FiniteEtale.fiber xi) →ₜ* rootsOfUnity (n : ℕ) K) := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   exact (QuotientGroup.lift (Pic0.kummerPowers K F n) (M.kummerMonodromyHom n hn xi)
     (M.kummerMonodromyHom_ker n hn xi).ge).comp
       (Pic0.kummerDivisorEquiv K F n).symm.toMonoidHom
@@ -72,8 +71,7 @@ theorem kummerTorsionCharacter_injective :
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     Function.Injective (M.kummerTorsionCharacter n hn xi) := by
-  intro sharedOwner1
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   exact ((QuotientGroup.injective_lift_iff (Pic0.kummerPowers K F n)
     (M.kummerMonodromyHom n hn xi) (M.kummerMonodromyHom_ker n hn xi).ge).mpr
       (M.kummerMonodromyHom_ker n hn xi).symm).comp
@@ -86,8 +84,7 @@ theorem kummerTorsionCharacter_kummerClass (u : Pic0.kummerUnits K F n) :
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     M.kummerTorsionCharacter n hn xi (Pic0.kummerClass n u) =
       M.kummerMonodromyCharacter n u hn xi := by
-  intro sharedOwner1
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   rw [← Pic0.kummerDivisorEquiv_mk]
   change QuotientGroup.lift (Pic0.kummerPowers K F n) (M.kummerMonodromyHom n hn xi)
     (M.kummerMonodromyHom_ker n hn xi).ge

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,7 +15,7 @@ public import Nyll.GaloisCohomology.Topology.OpenConstantField
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.EtaleFundamentalGroups.Inertia.FirstCoverNormalizationPoints
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -27,6 +27,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # The original marked map preserves every closed boundary decomposition group
@@ -58,18 +59,9 @@ namespace AnabelianGeometry.FiniteField
 
 open ArithmeticSection
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
-private local instance geometricallyIntegralConnected
-    {K : Type u} [Field K] {X : Scheme.{u}}
-    (c : X ⟶ Spec (.of K)) [GeometricallyIntegral c] : GeometricallyConnected c := by
-  constructor
-  intro L instL v Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-  infer_instance
+attribute [local instance] AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
 
 variable (k κ Ω₁ Ω₂ : Type u) [Field k] [Finite k] [Field κ] [Field Ω₁] [Field Ω₂]
   [Algebra k κ] [IsSepClosure k κ] [IsAlgClosed κ]
@@ -106,9 +98,9 @@ variable
     arithmeticProjection sigma
       (arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)
         (U₁.genericExtensionMorphism Ω₁)) δ)
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 local notation "e₁" => firstEquivOfMarked sigma π₁ π₂ e he
@@ -162,12 +154,8 @@ theorem exists_firstCoverBoundaryPoint_of_markedSigma
   let jE₂ := constantBaseChangeOpen k E c₂ j₂
   let fE₁ := Limits.pullback.fst (originalConstantFieldCover k E).hom (j₁ ≫ c₁)
   let fE₂ := Limits.pullback.fst (originalConstantFieldCover k E).hom (j₂ ≫ c₂)
-  have : IsAffineHom (show W₁.left ⟶ U₁ from W₁.hom) :=
-    (show IsFiniteEtale W₁.hom from W₁.2).toIsFinite.toIsAffineHom
-  have : IsAffineHom (show W₂.left ⟶ U₂ from W₂.hom) :=
-    (show IsFiniteEtale W₂.hom from W₂.2).toIsFinite.toIsAffineHom
-  have : IsAffine W₁.left := isAffine_of_isAffineHom (X := W₁.left) (Y := U₁) W₁.hom
-  have : IsAffine W₂.left := isAffine_of_isAffineHom (X := W₂.left) (Y := U₂) W₂.hom
+  have : IsAffine W₁.left := ArithmeticSection.affine_cover_source W₁
+  have : IsAffine W₂.left := ArithmeticSection.affine_cover_source W₂
   have : SmoothOfRelativeDimension 1 cE₁ := inferInstanceAs
     (SmoothOfRelativeDimension 1 (Limits.pullback.fst (originalConstantFieldCover k E).hom c₁))
   have : SmoothOfRelativeDimension 1 cE₂ := inferInstanceAs
@@ -179,15 +167,9 @@ theorem exists_firstCoverBoundaryPoint_of_markedSigma
   have hbase₁ : jE₁ ≫ cE₁ = fE₁ := constantBaseChangeOpen_structure k E c₁ j₁
   have hbase₂ : jE₂ ≫ cE₂ = fE₂ := constantBaseChangeOpen_structure k E c₂ j₂
   have hconnected₁ : GeometricallyConnected fE₁ :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j₁ ≫ c₁)).flip
-      (inferInstance : GeometricallyConnected (j₁ ≫ c₁))
+    ArithmeticSection.connected_constant_cover_fst k E (j₁ ≫ c₁)
   have hconnected₂ : GeometricallyConnected fE₂ :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j₂ ≫ c₂)).flip
-      (inferInstance : GeometricallyConnected (j₂ ≫ c₂))
+    ArithmeticSection.connected_constant_cover_fst k E (j₂ ≫ c₂)
   have : GeometricallyConnected (jE₁ ≫ cE₁) := hbase₁.symm ▸ hconnected₁
   have : GeometricallyConnected (jE₂ ≫ cE₂) := hbase₂.symm ▸ hconnected₂
   let : Algebra U₁.functionField W₁.left.functionField := finiteEtaleFunctionFieldAlgebra W₁
@@ -310,12 +292,8 @@ theorem exists_firstCoverBoundaryPoint_of_markedSigma
     have hnativeFirst := hfirst δ
     have hreturn := φ₂.apply_symm_apply (arithmeticPreimageEquiv e₁ he₁ G (φ₁ δ))
     exact hnativeFirst.trans hreturn.symm
-  let actionE₁ : MulAction (ArithmeticFirstQuotient πE₁.toMonoidHom.ker)
-      (FirstCoverNormalizationPoint (U := W₁.left) jE₁ Ω₁ πE₁) :=
-    firstCoverNormalizationPointAction (U := W₁.left) jE₁ Ω₁ πE₁
-  let actionE₂ : MulAction (ArithmeticFirstQuotient πE₂.toMonoidHom.ker)
-      (FirstCoverNormalizationPoint (U := W₂.left) jE₂ Ω₂ πE₂) :=
-    firstCoverNormalizationPointAction (U := W₂.left) jE₂ Ω₂ πE₂
+  let actionE₁ := firstCoverNormalizationPointAction (U := W₁.left) jE₁ Ω₁ πE₁
+  let actionE₂ := firstCoverNormalizationPointAction (U := W₂.left) jE₂ Ω₂ πE₂
   have hDE : (@MulAction.stabilizer (ArithmeticFirstQuotient πE₁.toMonoidHom.ker)
         (FirstCoverNormalizationPoint (U := W₁.left) jE₁ Ω₁ πE₁)
         inferInstance actionE₁ xE).map eR.toMonoidHom =

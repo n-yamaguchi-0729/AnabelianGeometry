@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -140,7 +140,7 @@ structure FiniteStageBoundaryModel
   dense : DenseRange geometricOpen
   /-- The compactification uses the literal function field of the cover. -/
   functionFieldFormula : ∀ r : Y.functionField,
-    geometricOpen.functionFieldMap dense (geometricModel.ffEquiv r) = r
+    geometricOpen.denseFieldMap dense (geometricModel.ffEquiv r) = r
   /-- The omitted places are the restriction preimage of the original omitted places. -/
   boundaryFormula : geometricModel.openBoundaryPlaces geometricOpen =
     {v : Place κ Y.functionField | v.restrict F ∈ S}

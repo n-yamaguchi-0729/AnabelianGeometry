@@ -31,9 +31,9 @@ variable {A₁ A₂ T : Type*}
 def characterPullback (e : A₁ ≃ₜ* A₂) :
     Additive (A₂ →ₜ* T) ≃+ Additive (A₁ →ₜ* T) where
   toFun χ := Additive.ofMul
-    (χ.toMul.comp (ContinuousMonoidHom.toContinuousMonoidHom e))
+    (χ.toMul.comp (ContinuousMonoidHom.ofClass e))
   invFun χ := Additive.ofMul
-    (χ.toMul.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm))
+    (χ.toMul.comp (ContinuousMonoidHom.ofClass e.symm))
   left_inv χ := by
     apply ContinuousMonoidHom.ext
     intro a
@@ -77,7 +77,7 @@ theorem mem_characterAnnihilator_pullback_iff
       χ ∈ characterAnnihilator W₂ := by
   change W₁ ≤
       (χ.toMul.comp
-        (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker ↔
+        (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker ↔
     W₂ ≤ χ.toMul.toMonoidHom.ker
   rw [← hW]
   constructor

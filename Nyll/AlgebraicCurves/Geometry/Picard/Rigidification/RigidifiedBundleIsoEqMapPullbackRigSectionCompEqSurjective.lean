@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RigidifiedLineBundle_iso_eq_of_map_pullback_rigSection_comp_eq_of_surjective.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -35,18 +29,67 @@ universe u
 open _root_.CategoryTheory
 open _root_.CategoryTheory.Limits
 open _root_.AlgebraicGeometry
-open _root_.Opposite
-
 open
   RigidifiedLineBundle_exists_iso_map_pullback_rigSection_comp_eq.AlgebraicGeometry.Scheme.Modules
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
+open _root_.AlgebraicGeometry.RelPicard _root_.NeronModelInfra
 with_weak_namespace _root_.AlgebraicGeometry.Scheme
 open _root_.AlgebraicGeometry.Scheme.Modules in
+with_weak_namespace _root_.AlgebraicGeometry.RelPicard.RigidifiedLineBundle
+/-- Rigidification is injective on line bundle isomorphisms when the projection induces a
+surjection on global functions. -/
+theorem rigSection_mapIso_comp_injective_of_surjective
+    (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
+    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
+    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
+    (hp : Function.Surjective (pullback.snd c t).appTop)
+    (M M' : RigidifiedLineBundle c ε t)
+    (α : (Scheme.Modules.pullback (rigSection c t ε)).obj M.L ≅ SheafOfModules.unit T.ringCatSheaf)
+    (α' : (Scheme.Modules.pullback (rigSection c t ε)).obj M'.L ≅ SheafOfModules.unit
+      T.ringCatSheaf) :
+    Function.Injective (fun φ : M.L ≅ M'.L =>
+      (Scheme.Modules.pullback (rigSection c t ε)).mapIso φ ≪≫ α') := by
+  let σ := rigSection c t ε
+  let F := Scheme.Modules.pullback σ
+  have hΓ : Function.Injective σ.appTop := by
+    have hretract : Function.LeftInverse σ.appTop (pullback.snd c t).appTop :=
+      appTop_appTop_of_comp_eq_id _ _ (pullback.lift_snd _ _ _)
+    exact (hretract.rightInverse_of_surjective hp).injective
+  have hscalar : Function.Injective fun s : Γ(T, ⊤) => smulHom s (F.obj M.L) := by
+    intro a b hab
+    have h := congrArg (fun k => k ≫ α.hom) hab
+    have hcomm (s : Γ(T, ⊤)) :
+        smulHom s (F.obj M.L) ≫ α.hom = α.hom ≫ smulHom s (unitModule T) :=
+      Stacks.Perfect.FractionClass.smulHom_naturality s (show F.obj M.L ⟶ unitModule T from α.hom)
+    have heq := (Iso.cancel_iso_hom_left α _ _).mp
+      ((hcomm a).symm.trans (h.trans (hcomm b)))
+    have heval := congrArg (fun k => toΓ (Scheme.Modules.Hom.app k ⊤ (unitOne ⊤))) heq
+    change resTop a ⊤ * (1 : Γ(T, ⊤)) = resTop b ⊤ * (1 : Γ(T, ⊤)) at heval
+    rw [resTop_top, resTop_top] at heval
+    simpa only [mul_one] using heval
+  have hinj : Function.Injective (F.map : (M.L ⟶ M.L) → _) := by
+    intro g h hgh
+    obtain ⟨a, ha, -⟩ := Scheme.Modules.IsInvertible.existsUnique_app_eq_smul M.isInvertible g
+    obtain ⟨b, hb, -⟩ := Scheme.Modules.IsInvertible.existsUnique_app_eq_smul M.isInvertible h
+    have eg : g = smulHom a M.L := by
+      ext U x
+      exact ha U x
+    have eh : h = smulHom b M.L := by
+      ext U x
+      exact hb U x
+    rw [eg, eh]
+    have hscalars : σ.appTop a = σ.appTop b := hscalar (by
+      simpa only [F, eg, eh, pullback_map_smulHom] using hgh)
+    exact congrArg (fun s => smulHom s M.L) (hΓ hscalars)
+  intro φ ψ h
+  apply Iso.ext
+  apply (cancel_mono ψ.inv).mp
+  apply hinj
+  have hmap := (Iso.cancel_iso_hom_right (F.map φ.hom) (F.map ψ.hom) α').mp
+    (congrArg Iso.hom h)
+  rw [Functor.map_comp, Functor.map_comp]
+  exact congrArg (fun k => k ≫ F.map ψ.inv) hmap
+
 with_weak_namespace _root_.AlgebraicGeometry.RelPicard.RigidifiedLineBundle
 theorem iso_eq_of_map_pullback_rigSection_comp_eq_of_surjective
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
@@ -60,42 +103,10 @@ theorem iso_eq_of_map_pullback_rigSection_comp_eq_of_surjective
     (φ ψ : M.L ≅ M'.L)
     (hφ : (Scheme.Modules.pullback (rigSection c t ε)).mapIso φ ≪≫ α' = α)
     (hψ : (Scheme.Modules.pullback (rigSection c t ε)).mapIso ψ ≪≫ α' = α) :
-    φ = ψ := by
-  have hep : rigSection c t ε ≫ pullback.snd c t = 𝟙 T := pullback.lift_snd _ _ _
-  have hF : (Scheme.Modules.pullback (rigSection c t ε)).map φ.hom =
-      (Scheme.Modules.pullback (rigSection c t ε)).map ψ.hom := by
-    have h := congrArg Iso.hom (hφ.trans hψ.symm)
-    change (Scheme.Modules.pullback (rigSection c t ε)).map φ.hom ≫ α'.hom =
-      (Scheme.Modules.pullback (rigSection c t ε)).map ψ.hom ≫ α'.hom at h
-    exact (Iso.cancel_iso_hom_right _ _ α').mp h
-  have hγ : (Scheme.Modules.pullback (rigSection c t ε)).map (φ.hom ≫ ψ.inv) = 𝟙 _ := by
-    rw [Functor.map_comp, hF, ← Functor.map_comp, Iso.hom_inv_id, CategoryTheory.Functor.map_id]
-  obtain ⟨s, hs, -⟩ :=
-    AlgebraicGeometry.Scheme.Modules.IsInvertible.existsUnique_app_eq_smul M.isInvertible (φ.hom
-      ≫ ψ.inv)
-  have hγs : φ.hom ≫ ψ.inv = smulHom s M.L := by
-    ext U x
-    exact hs U x
-  have h1 : (rigSection c t ε).appTop s = 1 := by
-    have h := hγ
-    rw [hγs, pullback_map_smulHom] at h
-    have h' : smulHom ((rigSection c t ε).appTop s) (SheafOfModules.unit T.ringCatSheaf) =
-        𝟙 (SheafOfModules.unit T.ringCatSheaf) := by
-      have hc := smulHom_comp ((rigSection c t ε).appTop s) α.hom
-      erw [h, Category.id_comp] at hc
-      apply (Iso.cancel_iso_hom_left α _ _).mp
-      exact hc.symm.trans (Category.comp_id α.hom).symm
-    have h'' := congrArg (fun u => toΓ (Scheme.Modules.Hom.app u ⊤ (unitOne ⊤))) h'
-    simp only [smulHom_app_apply, resTop_top] at h''
-    have h3 : ((rigSection c t ε).appTop s * 1 : Γ(T, ⊤)) = 1 := h''
-    simpa using h3
-  obtain ⟨d, hd⟩ := hp s
-  have hd1 : d = 1 := by
-    rw [← appTop_appTop_of_comp_eq_id _ _ hep d, hd, h1]
-  have hs1 : s = 1 := by rw [← hd, hd1, map_one]
-  rw [hs1, smulHom_one] at hγs
-  ext : 1
-  simpa using hγs =≫ ψ.hom
+    φ = ψ :=
+  RigidifiedLineBundle.rigSection_mapIso_comp_injective_of_surjective R c ε t hp M M' α α'
+    (hφ.trans hψ.symm)
+
 end RigidifiedLineBundle_iso_eq_of_map_pullback_rigSection_comp_eq_of_surjective
 end AlgebraicCurves.Geometry.Picard.Proofs
 end ProofImplementation

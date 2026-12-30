@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,7 +68,7 @@ theorem exists_finiteStageLiteralBoundaryData (hY : IsGalois Y) (hS : (S).Nonemp
         iP ≫ e.hom ≫ pullback.fst n ψ = pullback.snd ψ w ≫ i ∧
         iP ≫ P.toBase = pullback.fst ψ w ∧
         ∃ hDense : DenseRange iP,
-          (∀ z : L, iP.functionFieldMap hDense (P.ffEquiv z) = z) ∧
+          (∀ z : L, iP.denseFieldMap hDense (P.ffEquiv z) = z) ∧
           P.openBoundaryPlaces iP = {v : Place κ L | v.restrict F ∈ S} ∧
           Finite (Place.galoisPlacePreimage (L := L) S) ∧ Nonempty (P.openBoundaryPlaces iP) := by
   intro galY intY F L algFL dimFL galFL algKL tw

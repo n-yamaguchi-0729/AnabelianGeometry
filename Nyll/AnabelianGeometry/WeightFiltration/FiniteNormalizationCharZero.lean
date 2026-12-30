@@ -8,6 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationTameRatios
 public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteTameOrderTower
+import Mathlib.RingTheory.DedekindDomain.Dvr
 
 /-!
 # Tame unit ratios in residue characteristic zero
@@ -80,10 +81,10 @@ theorem finiteNormalizationTame_unitRatio_charZero
       finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
     let : IsDiscreteValuationRing
         (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-      localizationAtPrime_isDiscreteValuationRing
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
         (finiteAbsoluteNormalizationAlgebra A K L E)
-        (finiteAbsoluteNormalizationPrime A K L Q E)
         (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+        (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
     ∀ (x : Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)), x ≠ 0 →
       ∀ m : ℕ, IsDiscreteValuationRing.addVal _ x = m →
       ∀ c : (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))ˣ,

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ theorem functionFieldMap_semilinear_coefficients
     (cX : X ⟶ Spec (.of k)) (cY : Y ⟶ Spec (.of E))
     (f : Y ⟶ X) (hf : DenseRange f) (a : k →+* E)
     (h : f ≫ cX = cY ≫ Spec.map (CommRingCat.ofHom a)) :
-    (f.functionFieldMap hf).comp (baseToFunctionField cX) =
+    (f.denseFieldMap hf).comp (baseToFunctionField cX) =
       (baseToFunctionField cY).comp a := by
   rw [functionFieldMap_comp_baseToFunctionField, h, baseToFunctionField_comp_specMap]
 

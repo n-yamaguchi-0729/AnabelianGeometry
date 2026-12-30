@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -154,7 +154,7 @@ theorem nonempty_selectedPoleStage
     {j : U ⟶ C} {i : V ⟶ D} {M N : Type} [Finite M] [Finite N]
     {s : M → (Spec (.of E) ⟶ C)} {t : N → (Spec (.of E) ⟶ D)}
     (C₀ : MarkedOpenModel T c j s) (D₀ : MarkedOpenModel T d i t)
-    (hThreeC : 3 ≤ Nat.card M) (hThreeD : 3 ≤ Nat.card N)
+    (hSource : Nonempty M)
     (hPoleC : ∀ m, IsAffineOpen (C₀.marks m).ker.supportComplement ∧
       Nonempty (C₀.marks m).ker.supportComplement)
     (hPoleD : ∀ m, IsAffineOpen (D₀.marks m).ker.supportComplement ∧
@@ -185,7 +185,7 @@ theorem nonempty_selectedPoleStage
   intro algTL Xlo clo proper smooth integral
   obtain ⟨m, n, hn, hMin, S, hTS, _, hFracS, low, _, high⟩ :=
     exists_low_and_higher_parameter_charts E L T hT C₀ D₀
-      hThreeC hThreeD hPoleC hPoleD
+      hSource hPoleC hPoleD
   obtain ⟨higherDegree, hHigherDegree, R, hSR, hR, hFracR, hBases⟩ := high
   choose rankH basisH hInvH hHigher using hBases
   let : Algebra T S := (Subalgebra.inclusion hTS).toRingHom.toAlgebra

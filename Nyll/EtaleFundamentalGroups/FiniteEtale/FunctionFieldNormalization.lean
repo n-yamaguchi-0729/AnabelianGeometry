@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Morphisms.DimensionFormula.FunctionField
+
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.FractionField
 public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BaseRingEquiv
@@ -92,8 +94,15 @@ theorem finiteEtale_sectionFunctionField_isScalarTower
   let : Algebra Γ(X, ⊤) Y.left.functionField :=
     finiteEtaleSectionFunctionFieldAlgebra Y
   apply IsScalarTower.of_algebraMap_eq'
-  exact Scheme.Hom.functionFieldMap_comp_germToFunctionField_top f
-    (finiteEtale_hom_denseRange_of_isConnected Y)
+  have : IsDominant f := ⟨finiteEtale_hom_denseRange_of_isConnected Y⟩
+  apply RingHom.ext
+  intro a
+  have h := f.functionFieldMap_germToFunctionField (U := ⊤) (V := ⊤) le_top a
+  have app : f.appLE ⊤ ⊤ le_top = f.appTop := by
+    unfold Scheme.Hom.appLE
+    erw [CategoryTheory.Functor.map_id, Category.comp_id]
+  rw [app] at h
+  exact h
 
 /-- For a connected finite-etale cover of an affine normal integral scheme,
 the normalization of the base section ring in the cover's function field is
@@ -114,7 +123,7 @@ theorem integralClosure_functionField_etale_of_finiteEtale_isConnected
       (integralClosure Γ(X, ⊤) Y.left.functionField) := by
   intro sharedOwner1
   let f : Y.left ⟶ X := Y.hom
-  let : IsFiniteEtale f := Y.2
+  let : IsFiniteEtale f := Y.prop
   let : IsAffine Y.left := isAffine_of_isAffineHom f
   let : Nonempty (⊤ : X.Opens) :=
     ⟨⟨Classical.choice (inferInstance : Nonempty X), trivial⟩⟩
@@ -131,7 +140,7 @@ theorem integralClosure_functionField_etale_of_finiteEtale_isConnected
   have hEtale : f.appTop.hom.Etale := by
     rw [← HasRingHomProperty.iff_of_isAffine
       (P := @AlgebraicGeometry.Etale)]
-    exact Y.2.toEtale
+    exact Y.prop.toEtale
   let : Algebra.Etale R T := hEtale.toAlgebra
   let : IsIntegrallyClosed R :=
     IsNormalIntegral.affine_isIntegrallyClosed ⊤ (isAffineOpen_top X)
@@ -215,6 +224,7 @@ theorem integralClosure_functionField_etale_of_finiteEtale_spec
     (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv
   have he : (algebraMap Γ(X, ⊤) Y.left.functionField).comp e.toRingHom =
       algebraMap R Y.left.functionField := rfl
-  exact integralClosure_etale_of_baseRingEquiv e he hΓ
+  exact integralClosure_etale_of_baseAndAmbientEquiv e
+    (RingEquiv.refl Y.left.functionField) he.symm hΓ
 
 end EtaleFundamentalGroups

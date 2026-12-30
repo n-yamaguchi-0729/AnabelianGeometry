@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,7 +23,7 @@ public import Nyll.EtaleCohomology.Classical.ZariskiH0Ext
 public import Nyll.SchemeTheory.Modules.Frames.Frames
 public import Nyll.SchemeTheory.Sheaves.IdealModuleFrames
 public import Nyll.SchemeTheory.Sheaves.IdealModuleRationalComparison
-public import Nyll.SchemeTheory.Sheaves.IdealSheafDataRangeModuleIotaAppInjective
+public import Nyll.SchemeTheory.Sheaves.IdealSheafModule
 
 /-!
 # Original line-bundle classes and original Cartier cycle classes
@@ -43,6 +43,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory MonoidalCategory Opposite
 open Scheme.Modules
 
@@ -59,22 +61,22 @@ theorem effectiveCartierGenericUnitH0_eq_moduleRepresentative
         Sheaf.H.map (etaleGenericUnitShortComplex X).g 0
           ((genericPointUnitsH0Equiv X).symm a)
       effectiveCartierGenericUnitH0 D =
-        m + invertibleModuleGenericUnitH0 D.2.isInvertible.isInvertible_module := by
-  let hM := D.2.isInvertible.isInvertible_module
+        m + invertibleModuleGenericUnitH0 D.property.isInvertible.isInvertible_module := by
+  let hM := D.property.isInvertible.isInvertible_module
   obtain ⟨a, ha⟩ := hM.exists_unit_functionFieldHom_eq_mul
-    D.1.moduleFunctionFieldHom
+    D.val.moduleFunctionFieldHom
     (by
       intro U V h hV s
       have : Nonempty V := hV
-      have : Nonempty U := hV.map (fun x => ⟨x.1, h x.2⟩)
-      exact D.1.moduleFunctionFieldHom_restrict h s)
+      have : Nonempty U := hV.map (fun x => ⟨x.val, h x.property⟩)
+      exact D.val.moduleFunctionFieldHom_restrict h s)
     (by
       intro U hU a s
-      exact D.1.moduleFunctionFieldHom_smul U a s)
+      exact D.val.moduleFunctionFieldHom_smul U a s)
     (by
       intro U hU
       have : Nonempty U := hU
-      exact D.1.moduleFunctionFieldHom_injective U)
+      exact D.val.moduleFunctionFieldHom_injective U)
   refine ⟨Additive.ofMul a, ?_⟩
   intro m
   apply etaleAbelianH0_ext_zariski X (etaleGenericUnitQuotient X)
@@ -82,26 +84,26 @@ theorem effectiveCartierGenericUnitH0_eq_moduleRepresentative
   obtain ⟨U, s, hxU, hs⟩ := hM.exists_frameSection x
   obtain ⟨V, hV, hxV, hVU⟩ := exists_isAffineOpen_mem_and_subset (X := X) hxU
   have : Nonempty V := ⟨⟨x, hxV⟩⟩
-  let t := D.1.module.presheaf.map (homOfLE hVU).op s
+  let t := D.val.module.presheaf.map (homOfLE hVU).op s
   have ht : IsFrameOn t V := (hs.map (homOfLE hVU)).mono hVU
-  let f : Γ(X, V) := D.1.moduleι.app V t
+  let f : Γ(X, V) := D.val.moduleι.app V t
   have hf : f ≠ 0 := by
     intro hz
     apply frameSection_ne_zero ht
-    apply (D.1.range_moduleIota_app_and_injective ⟨V, hV⟩).2
-    exact hz.trans (D.1.moduleι.app V).hom.map_zero.symm
-  have hD : D.1.ideal ⟨V, hV⟩ = Ideal.span {f} :=
-    D.1.ideal_eq_span_moduleIota_of_frame ⟨V, hV⟩ t ht
+    apply (D.val.range_moduleIota_app_and_injective ⟨V, hV⟩).2
+    exact hz.trans (D.val.moduleι.app V).hom.map_zero.symm
+  have hD : D.val.ideal ⟨V, hV⟩ = Ideal.span {f} :=
+    D.val.ideal_eq_span_moduleIota_of_frame ⟨V, hV⟩ t ht
   have hu : openSectionRationalUnit X V f hf = a * hM.frameRationalUnit V t ht := by
     apply Units.ext
-    exact (D.1.moduleFunctionFieldHom_apply V t).symm.trans (ha V t)
+    exact (D.val.moduleFunctionFieldHom_apply V t).symm.trans (ha V t)
   refine ⟨V, hxV, ?_⟩
   let hT := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
   let ev : Sheaf.H.{u} (etaleGenericUnitQuotient X) 0 →+
-      (etaleGenericUnitQuotient X).obj.obj (op ((zariskiToEtale X).obj V)) :=
+      (etaleGenericUnitQuotient X).obj.obj (op ((opensToEtale X).obj V)) :=
     ((etaleGenericUnitQuotient X).obj.map
-      (hT.from ((zariskiToEtale X).obj V)).op).hom.comp
+      (hT.from ((opensToEtale X).obj V)).op).hom.comp
         (Sheaf.H.equiv₀.{u} (etaleGenericUnitQuotient X) hT).toAddMonoidHom
   change ev (effectiveCartierGenericUnitH0 D) =
     ev (m + invertibleModuleGenericUnitH0 hM)
@@ -112,25 +114,25 @@ theorem effectiveCartierGenericUnitH0_eq_moduleRepresentative
       invertibleFrameGenericUnitQuotient hM V t ht :=
     invertibleModuleGenericUnitH0_section hM V t ht
   have himage : ev m = genericPointRationalUnitQuotientSection X
-      ((zariskiToEtale X).obj V) (Additive.ofMul a) :=
-    genericPointUnitQuotientH0_section X (Additive.ofMul a) ((zariskiToEtale X).obj V)
-  let q := genericPointRationalUnitQuotientHom X ((zariskiToEtale X).obj V)
+      ((opensToEtale X).obj V) (Additive.ofMul a) :=
+    genericPointUnitQuotientH0_section X (Additive.ofMul a) ((opensToEtale X).obj V)
+  let q := genericPointRationalUnitQuotientHom X ((opensToEtale X).obj V)
   have hq : openSectionGenericUnitQuotient X V f hf =
-      genericPointRationalUnitQuotientSection X ((zariskiToEtale X).obj V)
+      genericPointRationalUnitQuotientSection X ((opensToEtale X).obj V)
         (Additive.ofMul a) + invertibleFrameGenericUnitQuotient hM V t ht :=
     (congrArg (fun b : X.functionFieldˣ => q (Additive.ofMul b)) hu).trans
       (map_add q (Additive.ofMul a) (Additive.ofMul (hM.frameRationalUnit V t ht)))
   exact hsecD.trans (hq.trans
     ((congrArg₂
       (fun v w : (etaleGenericUnitQuotient X).obj.obj
-        (op ((zariskiToEtale X).obj V)) => v + w) himage.symm hsecM.symm).trans
+        (op ((opensToEtale X).obj V)) => v + w) himage.symm hsecM.symm).trans
       (ev.map_add m (invertibleModuleGenericUnitH0 hM)).symm))
 
 /-- The native class of the actual ideal module is the negative of
 the original Cartier-divisor class. -/
 theorem invertibleModuleMultiplicativeGroupH1_idealModule
     (D : Scheme.EffectiveCartierDivisor X) :
-    invertibleModuleMultiplicativeGroupH1 D.2.isInvertible.isInvertible_module =
+    invertibleModuleMultiplicativeGroupH1 D.property.isInvertible.isInvertible_module =
       -effectiveCartierMultiplicativeGroupH1 D := by
   obtain ⟨a, ha⟩ := effectiveCartierGenericUnitH0_eq_moduleRepresentative D
   let δ : Sheaf.H.{u} (etaleGenericUnitQuotient X) 0 →+
@@ -140,11 +142,12 @@ theorem invertibleModuleMultiplicativeGroupH1_idealModule
     Sheaf.H.map (etaleGenericUnitShortComplex X).g 0 ((genericPointUnitsH0Equiv X).symm a)
   have hz : δ m = 0 := genericPointUnitH0_boundary_zero a
   have h : δ (effectiveCartierGenericUnitH0 D) =
-      δ (invertibleModuleGenericUnitH0 D.2.isInvertible.isInvertible_module) :=
+      δ (invertibleModuleGenericUnitH0 D.property.isInvertible.isInvertible_module) :=
     (congrArg δ ha).trans
-      ((δ.map_add m (invertibleModuleGenericUnitH0 D.2.isInvertible.isInvertible_module)).trans
+      ((δ.map_add m (invertibleModuleGenericUnitH0
+        D.property.isInvertible.isInvertible_module)).trans
         ((congrArg (fun z => z +
-          δ (invertibleModuleGenericUnitH0 D.2.isInvertible.isInvertible_module)) hz).trans
+          δ (invertibleModuleGenericUnitH0 D.property.isInvertible.isInvertible_module)) hz).trans
             (zero_add _)))
   exact congrArg Neg.neg h.symm
 
@@ -152,13 +155,13 @@ theorem invertibleModuleMultiplicativeGroupH1_idealModule
 original effective Cartier class. -/
 theorem invertibleModuleMultiplicativeGroupH1_invModule
     (D : Scheme.EffectiveCartierDivisor X) :
-    invertibleModuleMultiplicativeGroupH1 D.2.isInvertible.isInvertible_invModule =
+    invertibleModuleMultiplicativeGroupH1 D.property.isInvertible.isInvertible_invModule =
       effectiveCartierMultiplicativeGroupH1 D := by
-  let hD := D.2.isInvertible
+  let hD := D.property.isInvertible
   obtain ⟨e⟩ := hD.nonempty_module_tensor_invModule_iso.1
   have h := invertibleModuleMultiplicativeGroupH1_iso
     (hD.isInvertible_module.tensor hD.isInvertible_invModule)
-    (Scheme.Modules.isInvertible_unit X) e
+    (Scheme.Modules.IsInvertible.unit X) e
   rw [invertibleModuleMultiplicativeGroupH1_tensor
       hD.isInvertible_module hD.isInvertible_invModule,
     invertibleModuleMultiplicativeGroupH1_idealModule,
@@ -177,14 +180,15 @@ theorem invertibleModuleMultiplicativeGroupH1_invModule
 /-- An actual signed divisor-bundle isomorphism computes the original
 native H¹(Gm) class of the same original line bundle. -/
 theorem invertibleModuleMultiplicativeGroupH1_eq_signedCartier
-    {L : X.Modules} (hL : IsInvertible L) (D E : Scheme.EffectiveCartierDivisor X)
-    (e : L ≅ D.1.invModule ⊗ E.1.module) :
+    {L : X.Modules} (hL : Scheme.Modules.IsInvertible L) (D E : Scheme.EffectiveCartierDivisor X)
+    (e : L ≅ D.val.invModule ⊗ E.val.module) :
     invertibleModuleMultiplicativeGroupH1 hL =
       effectiveCartierMultiplicativeGroupH1 D - effectiveCartierMultiplicativeGroupH1 E := by
   have h := invertibleModuleMultiplicativeGroupH1_iso hL
-    (D.2.isInvertible.isInvertible_invModule.tensor E.2.isInvertible.isInvertible_module) e
+    (D.property.isInvertible.isInvertible_invModule.tensor
+      E.property.isInvertible.isInvertible_module) e
   rw [invertibleModuleMultiplicativeGroupH1_tensor
-      D.2.isInvertible.isInvertible_invModule E.2.isInvertible.isInvertible_module,
+      D.property.isInvertible.isInvertible_invModule E.property.isInvertible.isInvertible_module,
     invertibleModuleMultiplicativeGroupH1_invModule,
     invertibleModuleMultiplicativeGroupH1_idealModule] at h
   exact h.trans (sub_eq_add_neg _ _).symm
@@ -192,8 +196,8 @@ theorem invertibleModuleMultiplicativeGroupH1_eq_signedCartier
 /-- The same actual signed bundle has exactly the existing original
 signed Cartier cycle class in native H²(μn). -/
 theorem invertibleModuleCycleClass_eq_signedCartier
-    {L : X.Modules} (hL : IsInvertible L) (D E : Scheme.EffectiveCartierDivisor X)
-    (e : L ≅ D.1.invModule ⊗ E.1.module) {n : ℕ}
+    {L : X.Modules} (hL : Scheme.Modules.IsInvertible L) (D E : Scheme.EffectiveCartierDivisor X)
+    (e : L ≅ D.val.invModule ⊗ E.val.module) {n : ℕ}
     (hn : 0 < n) (hnX : IsUnit (n : Γ(X, ⊤))) :
     invertibleModuleCycleClass hL hn hnX =
       effectiveCartierCycleClass D hn hnX - effectiveCartierCycleClass E hn hnX := by

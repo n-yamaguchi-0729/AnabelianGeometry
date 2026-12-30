@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,16 +68,6 @@ def representableCechVerticesEquiv (T X : C) (n : ℕ) :
       (T ⟶ ∏ᶜ fun _ : Fin (n + 1) => X) :=
   (setCechVerticesEquiv (T ⟶ X) n).trans (finitePowerHomEquiv T X n)
 
-/-- The representable identification respects every coordinate. -/
-theorem representableCechVerticesEquiv_comp_π (T X : C) (n : ℕ)
-    (z : (Arrow.mk (terminal.from (T ⟶ X))).cechNerve.obj (op ⦋n⦌))
-    (i : Fin (n + 1)) :
-    representableCechVerticesEquiv T X n z ≫ Pi.π _ i =
-      (WidePullback.π (B := ⊤_ (Type v))
-        (objs := fun _ : Fin (n + 1) => (T ⟶ X))
-        (arrows := fun _ => terminal.from (T ⟶ X)) i) z := by
-  exact (Pi.lift_comp_π _ i).trans (setCechVerticesEquiv_apply _ n z i)
-
 /-- Coordinate extraction commutes with a map of vertex sets. -/
 theorem setCechVerticesEquiv_map {A B : Type v} (f : A → B) (n : ℕ)
     (z : (Arrow.mk (terminal.from A)).cechNerve.obj (op ⦋n⦌))
@@ -103,10 +93,10 @@ def freeAbelianRepresentableCechTermIso (X : C) (n : ℕ) :
       (representableCechVerticesEquiv T.unop X n).toIso)
     (fun {T U} g => by
       apply AddCommGrpCat.hom_ext
-      apply FreeAbelianGroup.lift_ext
+      apply FreeAddCommGroup.lift_ext
       intro z
       change (Arrow.mk (terminal.from (T.unop ⟶ X))).cechNerve.obj (op ⦋n⦌) at z
-      change FreeAbelianGroup.of
+      change FreeAddCommGroup.of
           (representableCechVerticesEquiv U.unop X n
             ((Arrow.mapCechNerve
               (Arrow.homMk
@@ -114,26 +104,14 @@ def freeAbelianRepresentableCechTermIso (X : C) (n : ℕ) :
                 (g := Arrow.mk (terminal.from (U.unop ⟶ X)))
                 (↾fun a => g.unop ≫ a) (𝟙 _) (terminal.hom_ext _ _))).app
                 (op ⦋n⦌) z)) =
-        FreeAbelianGroup.of (g.unop ≫ representableCechVerticesEquiv T.unop X n z)
-      apply congrArg FreeAbelianGroup.of
+        FreeAddCommGroup.of (g.unop ≫ representableCechVerticesEquiv T.unop X n z)
+      apply congrArg FreeAddCommGroup.of
       apply Pi.hom_ext
       intro i
       change (Pi.lift (setCechVerticesEquiv (U.unop ⟶ X) n _)) ≫ Pi.π _ i =
         (g.unop ≫ Pi.lift (setCechVerticesEquiv (T.unop ⟶ X) n z)) ≫ Pi.π _ i
       rw [Pi.lift_comp_π, Category.assoc, Pi.lift_comp_π]
       exact setCechVerticesEquiv_map (fun a => g.unop ≫ a) n z i)
-
-/-- Morphisms from an actual sheafified Cech term are actual sections
-on the corresponding geometric power. -/
-def freeAbelianRepresentableCechSectionsEquiv (J : GrothendieckTopology C)
-    [HasSheafify J AddCommGrpCat.{v}] (X : C)
-    (I : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
-    ((presheafToSheaf J AddCommGrpCat.{v}).obj
-      ((freeAbelianPresheafCechComplex (yoneda.obj X)).X n) ⟶ I) ≃
-      I.obj.obj (op (∏ᶜ fun _ : Fin (n + 1) => X)) :=
-  (Iso.homCongr ((presheafToSheaf J AddCommGrpCat.{v}).mapIso
-    (freeAbelianRepresentableCechTermIso X n)) (Iso.refl I)).trans
-      (freeAbelianSheafYonedaHomEquiv J _ I)
 
 /-- Reindexing actual Cech vertices agrees with reindexing coordinates. -/
 theorem setCechVerticesEquiv_reindex (A : Type v)
@@ -236,14 +214,14 @@ theorem freeAbelianRepresentableCechTermIso_d (X : C) (n : ℕ) :
   rw [Preadditive.comp_zsmul, Preadditive.zsmul_comp]
   congr 1
   apply AddCommGrpCat.hom_ext
-  apply FreeAbelianGroup.lift_ext
+  apply FreeAddCommGroup.lift_ext
   intro z
-  change FreeAbelianGroup.of
+  change FreeAddCommGroup.of
       (representableCechVerticesEquiv T.unop X (n + 1) z ≫
         (cechNerveTerminalFrom X).δ i) =
-    FreeAbelianGroup.of (representableCechVerticesEquiv T.unop X n
+    FreeAddCommGroup.of (representableCechVerticesEquiv T.unop X n
       ((Arrow.mk (terminal.from (T.unop ⟶ X))).cechNerve.δ i z))
-  exact congrArg FreeAbelianGroup.of
+  exact congrArg FreeAddCommGroup.of
     (representableCechVerticesEquiv_reindex T.unop X (SimplexCategory.δ i) z).symm
 
 /-- The pointwise free Cech complex is the actual geometric
@@ -263,15 +241,6 @@ theorem freeRepresentableCechComplex_exactAt_succ (X : C) (n : ℕ) :
     (freeRepresentableCechComplex X).ExactAt (n + 1) :=
   (freeAbelianPresheafCechComplex_exactAt_succ (yoneda.obj X) n).of_iso
     (freeAbelianRepresentableCechComplexIso X)
-
-/-- Actual sheafification preserves the positive-degree exactness of
-the geometric free representable Cech complex. -/
-theorem freeRepresentableCechComplex_sheaf_exactAt_succ
-    (J : GrothendieckTopology C) [HasSheafify J AddCommGrpCat.{v}]
-    (X : C) (n : ℕ) :
-    (((freeRepresentableCechComplex X).sc (n + 1)).map
-      (presheafToSheaf J AddCommGrpCat.{v})).Exact :=
-  (freeRepresentableCechComplex_exactAt_succ X n).map _
 
 /-- Under actual evaluation, the free geometric Cech differential is
 the alternating sum of restrictions to geometric faces. -/

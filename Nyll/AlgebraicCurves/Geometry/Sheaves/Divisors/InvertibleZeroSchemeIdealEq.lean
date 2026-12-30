@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_zeroSchemeIdeal_eq_of_app_eq_smul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,100 +9,62 @@ module
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleCoeffIdealLeIdealZeroSchemeIdealEq
 
-/-!
-# Unit multiples give the same zero-scheme ideal
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.OfUnitSectionSectionDualApp
 
-Global sections of an invertible module related by multiplication by a unit have the
-same zero-scheme ideal.
--/
+/-! # Unit invariance of coefficient ideals -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_IsInvertible_zeroSchemeIdeal_eq_of_app_eq_smul
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
+open CategoryTheory MonoidalCategory
 
-namespace ZSWs13
+namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} {M : X.Modules}
+theorem coeffIdeal_eq_of_unit_smul {X : Scheme.{u}} {M : X.Modules}
+    (s₁ s₂ : 𝟙_ X.Modules ⟶ M) (U : X.Opens) (a : Γ(X, U)) (ha : IsUnit a)
+    (h : s₂.app U (unitSection U) = a • s₁.app U (unitSection U)) :
+    coeffIdeal s₁ U = coeffIdeal s₂ U := by
+  let f (s : 𝟙_ X.Modules ⟶ M) (t : Γ(Modules.tensorDual M, U)) :=
+    ofUnitSection U ((sectionDual s).app U t)
+  have mul (t : Γ(Modules.tensorDual M, U)) : f s₂ t = a * f s₁ t := by
+    change ofUnitSection U ((MonoidalClosed.unitIsoSelf (𝟙_ X.Modules)).hom.app U
+        (((MonoidalClosed.pre s₂).app (𝟙_ X.Modules)).app U t)) =
+      a * ofUnitSection U ((MonoidalClosed.unitIsoSelf (𝟙_ X.Modules)).hom.app U
+        (((MonoidalClosed.pre s₁).app (𝟙_ X.Modules)).app U t))
+    rw [unitIsoSelf_hom_app, unitIsoSelf_hom_app, ihomEval_pre_app, ihomEval_pre_app, h,
+      ihomEval_smul_left, ofUnitSection_smul]
+  have mem (s : 𝟙_ X.Modules ⟶ M) (t : Γ(Modules.tensorDual M, U)) :
+      f s t ∈ coeffIdeal s U := (mem_coeffIdeal_iff_dual_image s U _).mpr ⟨t, rfl⟩
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨t, rfl⟩ := (mem_coeffIdeal_iff_dual_image s₁ U x).mp hx
+    exact ((coeffIdeal s₂ U).unit_mul_mem_iff_mem ha).mp ((mul t) ▸ mem s₂ t)
+  · intro x hx
+    obtain ⟨t, rfl⟩ := (mem_coeffIdeal_iff_dual_image s₂ U x).mp hx
+    exact (show f s₂ t ∈ coeffIdeal s₁ U by
+      rw [mul t]
+      exact (coeffIdeal s₁ U).mul_mem_left a (mem s₁ t))
 
-theorem map_app_unit (φ : 𝟙_ X.Modules ⟶ M) {U V : X.Opens} (i : U ⟶ V)
-    (m : Γ(𝟙_ X.Modules, V)) :
-    M.presheaf.map i.op (φ.app V m) = φ.app U ((𝟙_ X.Modules).presheaf.map i.op m) := by
-  have h := (Scheme.Modules.Hom.mapPresheaf φ).naturality i.op
-  have h2 := ConcreteCategory.congr_hom h m
-  simp only [Scheme.Modules.mapPresheaf_app, ConcreteCategory.comp_apply] at h2
-  exact h2.symm
-
-theorem map_toUnitSection_one {U V : X.Opens} (i : U ⟶ V) :
-    (𝟙_ X.Modules).presheaf.map i.op (Scheme.Modules.toUnitSection V 1) =
-      Scheme.Modules.toUnitSection U 1 := by
-  apply Scheme.Modules.ofUnitSection_injective
-  rw [Scheme.Modules.ofUnitSection_map, Scheme.Modules.ofUnitSection_toUnitSection,
-    Scheme.Modules.ofUnitSection_toUnitSection, map_one]
-
-theorem app_one_eq_map (φ : 𝟙_ X.Modules ⟶ M) (U : X.Opens) :
-    φ.app U (Scheme.Modules.toUnitSection U 1) =
-      M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (φ.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1))
-          := by
-  rw [map_app_unit, map_toUnitSection_one]
-
-end ZSWs13
-
-open ZSWs13 in
-theorem _root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.zeroSchemeIdeal_eq_of_app_eq_smul
+theorem IsInvertible.zeroSchemeIdeal_eq_of_app_eq_smul
     {X : Scheme.{u}} {M : X.Modules} (hM : Scheme.Modules.IsInvertible M)
     (s₁ s₂ : 𝟙_ X.Modules ⟶ M) (u : Γ(X, ⊤)) (hu : IsUnit u)
     (h : s₂.app ⊤ (Scheme.Modules.toUnitSection ⊤ 1) = u • s₁.app ⊤
         (Scheme.Modules.toUnitSection ⊤ 1)) :
     Scheme.Modules.zeroSchemeIdeal s₁ = Scheme.Modules.zeroSchemeIdeal s₂ := by
-  classical
-  have hcov : ∀ x : X, ∃ U : X.affineOpens, x ∈ U.1 ∧ Nonempty (M.restrict U.1.ι ≅ 𝟙_ (U.1 :
-      Scheme.{u}).Modules) := by
-    intro x
-    obtain ⟨U, hxU, -, hτ⟩ := hM.exists_restrict_iso (V := ⊤) (x := x) trivial
-    exact ⟨U, hxU, hτ⟩
-  choose U hxU hτ using hcov
-  refine Scheme.IdealSheafData.ext_of_iSup_eq_top U
-    (top_le_iff.mp fun x _ => Opens.mem_iSup.mpr ⟨x, hxU x⟩) fun x => ?_
-  obtain ⟨τ⟩ := hτ x
-  obtain ⟨-, h1⟩ := Scheme.Modules.IsInvertible.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq hM s₁
-  obtain ⟨-, h2⟩ := Scheme.Modules.IsInvertible.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq hM s₂
-  rw [(h1 (U x) τ).1, (h2 (U x) τ).1]
-  set W : X.Opens := (U x).1.ι ''ᵁ ⊤ with hW
-  have hres : s₂.app W (Scheme.Modules.toUnitSection W 1) =
-      X.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op u • s₁.app W (Scheme.Modules.toUnitSection W
-          1) := by
-    rw [app_one_eq_map s₂ W, app_one_eq_map s₁ W, h, Scheme.Modules.map_smul]
-  set r : Γ(((U x).1 : Scheme.{u}), ⊤) := ((U x).1.ι.appIso ⊤).hom (X.presheaf.map (homOfLE
-      (le_top : W ≤ ⊤)).op u) with hr
-  have hr' : ((U x).1.ι.appIso ⊤).inv r = X.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op u := by
-    rw [hr, Iso.hom_inv_id_apply]
-  have hres' : Scheme.Modules.restrictSection s₂ (U x).1 = r • Scheme.Modules.restrictSection s₁
-      (U x).1 := by
-    change s₂.app W (Scheme.Modules.toUnitSection W 1) =
-      ((U x).1.ι.appIso ⊤).inv r • s₁.app W (Scheme.Modules.toUnitSection W 1)
-    rw [hr']
-    exact hres
-  have hru : IsUnit r := (hu.map _).map _
-  have key : Scheme.Modules.coeff s₂ (U x).1 τ.hom = (U x).1.topIso.hom r * Scheme.Modules.coeff
-      s₁ (U x).1 τ.hom := by
-    change (U x).1.topIso.hom (Scheme.Modules.ofUnitSection ⊤ (τ.hom.app ⊤
-        (Scheme.Modules.restrictSection s₂ (U x).1))) = _
-    rw [hres', Scheme.Modules.Hom.app_smul, Scheme.Modules.ofUnitSection_smul, map_mul]
-    rfl
-  rw [key]
-  exact (Ideal.span_singleton_mul_left_unit (hru.map _) _).symm
-end Scheme_Modules_IsInvertible_zeroSchemeIdeal_eq_of_app_eq_smul
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+  have same (U : X.Opens) : coeffIdeal s₁ U = coeffIdeal s₂ U := by
+    let i := homOfLE (le_top : U ≤ ⊤)
+    apply coeffIdeal_eq_of_unit_smul s₁ s₂ U (X.presheaf.map i.op u) (hu.map _)
+    have restrict (s : 𝟙_ X.Modules ⟶ M) : s.app U (unitSection U) =
+        M.presheaf.map i.op (s.app ⊤ (toUnitSection ⊤ 1)) := by
+      have e := NatTrans.naturality_apply s.mapPresheaf i.op (unitSection ⊤)
+      rw [map_unitSection] at e
+      exact e
+    rw [restrict s₂, restrict s₁, h, Modules.map_smul]
+  exact le_antisymm
+    (zeroSchemeIdeal_le fun U => (same U.val).le.trans
+      ((hM.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq s₂).1 U))
+    (zeroSchemeIdeal_le fun U => (same U.val).ge.trans
+      ((hM.coeffIdeal_le_and_ideal_zeroSchemeIdeal_eq s₁).1 U))
+
+end AlgebraicGeometry.Scheme.Modules

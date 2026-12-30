@@ -43,10 +43,8 @@ theorem pullback_essSurj_of_connected
   constructor
   intro Z
   obtain ⟨ι, hι, C, eZ, hC⟩ := has_decomp_connected_components' Z
-  let W (i : ι) : FiniteEtale Y :=
-    Classical.choose (h (C i) (hC i))
-  let e (i : ι) : (pullback f).obj (W i) ≅ C i :=
-    Classical.choice (Classical.choose_spec (h (C i) (hC i)))
+  obtain ⟨W, hW⟩ := Classical.axiomOfChoice (fun i => h (C i) (hC i))
+  let e (i : ι) : (pullback f).obj (W i) ≅ C i := Classical.choice (hW i)
   let : Finite ι := hι
   refine ⟨colimit (Discrete.functor W), ⟨?_⟩⟩
   exact PreservesCoproduct.iso (pullback f) W ≪≫

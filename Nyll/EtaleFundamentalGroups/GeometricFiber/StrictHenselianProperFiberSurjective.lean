@@ -6,11 +6,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
+
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategory.InertiaDiagram
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperHomotopyExact
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.FundamentalGroup
-public import Nyll.SchemeTheory.Morphisms.SmoothReducedReduced
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 
 /-!
 # Geometric-fibre surjectivity over a strictly henselian local base
@@ -33,7 +36,6 @@ an unproved geometric comparison is an input to these theorems.
 noncomputable section
 
 open CategoryTheory
-open AlgebraicCurves.Geometry.Schemes.Proofs.Smooth_isReduced_of_isReduced_of_isLocallyNoetherian
 
 namespace AlgebraicGeometry.FiniteEtale
 
@@ -54,16 +56,7 @@ theorem fundamentalGroupHom_proper_geometricFiber_surjective_of_strictHenselian
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (xi : Spec (.of Ω) ⟶ Limits.pullback s f) :
     Function.Surjective (fundamentalGroupHom (Limits.pullback.snd s f) xi) := by
-  have hR : ConnectedSpace (Spec (.of R)) := by
-    have : PreconnectedSpace (Spec (.of R)) := by
-      refine ⟨?_⟩
-      intro U V hU hV hcover hneU hneV
-      rcases hcover (Set.mem_univ (IsLocalRing.closedPoint R)) with h | h
-      · obtain ⟨v, _, hv⟩ := hneV
-        exact ⟨v, trivial, (IsLocalRing.specializes_closedPoint v).mem_open hU h, hv⟩
-      · obtain ⟨v, _, hv⟩ := hneU
-        exact ⟨v, trivial, hv, (IsLocalRing.specializes_closedPoint v).mem_open hV h⟩
-    exact ⟨⟨IsLocalRing.closedPoint R⟩⟩
+  have : ConnectedSpace (Spec (.of R)) := connectedSpace_spec_of_isLocalRing R
   have hbase : Subsingleton π₁ᵉᵗ((xi ≫ Limits.pullback.snd s f) ≫ f) :=
     EtaleFundamentalGroups.StrictHenselian.subsingleton_fundamentalGroup_of_strictHenselian
       R ((xi ≫ Limits.pullback.snd s f) ≫ f)
@@ -89,7 +82,7 @@ theorem fundamentalGroupHom_smoothProper_geometricFiber_surjective_of_strictHens
     (xi : Spec (.of Ω) ⟶ Limits.pullback s f) :
     Function.Surjective (fundamentalGroupHom (Limits.pullback.snd s f) xi) := by
   have : GeometricallyReduced f :=
-    REDsol.geometricallyReduced_of_smooth f
+    AlgebraicGeometry.geometricallyReduced_of_smooth f
   exact fundamentalGroupHom_proper_geometricFiber_surjective_of_strictHenselian R f s xi
 
 /-- Geometric-fibre surjectivity with the family morphism first in the

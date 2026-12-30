@@ -6,7 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
+import StacksFrontier.AlgebraicGeometry.Descent.Germs.EtaleQuasiFinite
 
 /-!
 # Étale schemes over a field
@@ -42,28 +43,18 @@ theorem exists_iso_sigmaSpec_with_point_labels (K : Type u) [Field K]
         (∀ x, ∃ z : Spec (L x),
           e.hom (Sigma.ι (fun x ↦ Spec (L x)) x z) = x) := by
   let structureMap : X.left ⟶ Spec (.of K) := X.hom
-  let : IsLocallyArtinian X.left := by
-    rw [isLocallyArtinian_iff_openCover X.left.affineCover]
-    intro i
-    let Z := X.left.affineCover.X i
-    let f : Z ⟶ Spec (.of K) := X.left.affineCover.f i ≫ structureMap
-    have hf : AlgebraicGeometry.Etale f := inferInstance
-    rw [HasRingHomProperty.iff_of_isAffine (P := @AlgebraicGeometry.Etale)] at hf
-    let eK : Γ(Spec (CommRingCat.of K), ⊤) ≃+* K :=
-      (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv
-    algebraize [(f.appTop.hom.comp eK.symm.toRingHom)]
-    have : Algebra.Etale K Γ(Z, ⊤) := by
-      change (f.appTop.hom.comp eK.symm.toRingHom).Etale
-      apply RingHom.Etale.respectsIso.2
-      exact hf
-    let : Module.Free K Γ(Z, ⊤) := Module.Free.of_divisionRing K Γ(Z, ⊤)
-    have : Module.Finite K Γ(Z, ⊤) :=
-      Algebra.FormallyUnramified.finite_of_free (R := K) (S := Γ(Z, ⊤))
-    have : IsArtinianRing Γ(Z, ⊤) := isArtinian_of_tower K inferInstance
-    have : IsLocallyArtinian (Spec Γ(Z, ⊤)) :=
-      Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
-    exact IsLocallyArtinian.of_isImmersion Z.isoSpec.hom
-  let : DiscreteTopology X.left := inferInstance
+  let : DiscreteTopology X.left := by
+    have : LocallyQuasiFinite structureMap :=
+      (AlgebraicGeometry.locallyQuasiFinite_of_etale structureMap).2
+    let s : Spec (.of K) := IsLocalRing.closedPoint K
+    have : Subsingleton (Spec (.of K)) := inferInstanceAs (Subsingleton (PrimeSpectrum K))
+    have hs : structureMap ⁻¹' {s} = (Set.univ : Set X.left) := by
+      ext x
+      rw [Set.mem_preimage, Set.mem_singleton_iff]
+      exact iff_of_true (Subsingleton.elim (structureMap x) s) (Set.mem_univ x)
+    have h := structureMap.isDiscrete_preimage_singleton s
+    rw [hs] at h
+    exact isDiscrete_univ_iff.mp h
   let U (x : X.left) : X.left.Opens := ⟨{x}, isOpen_discrete _⟩
   have hU (x : X.left) : IsAffineOpen (U x) :=
     IsAffineOpen.of_subsingleton Set.subsingleton_singleton
@@ -74,11 +65,9 @@ theorem exists_iso_sigmaSpec_with_point_labels (K : Type u) [Field K]
   let a (x : X.left) : CommRingCat.of K ⟶ L x :=
     (Scheme.ΓSpecIso (.of K)).inv ≫ (g x).appTop
   have hRingEtale (x : X.left) : (a x).hom.Etale := by
-    have hf : AlgebraicGeometry.Etale (g x) := inferInstance
-    rw [HasRingHomProperty.iff_of_isAffine (P := @AlgebraicGeometry.Etale)] at hf
-    change ((g x).appTop.hom.comp (Scheme.ΓSpecIso (.of K)).inv.hom).Etale
-    exact RingHom.Etale.respectsIso.right (g x).appTop.hom
-      (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.symm hf
+    let : Algebra K (L x) := (a x).hom.toAlgebra
+    change (algebraMap K (L x)).Etale
+    exact RingHom.etale_algebraMap.mpr (AlgebraicGeometry.algebra_etale_globalSections K (g x))
   have hField (x : X.left) : IsField (L x) := by
     let : Algebra K (L x) := (a x).hom.toAlgebra
     let : Algebra.Etale K (L x) := (hRingEtale x).toAlgebra
@@ -87,7 +76,7 @@ theorem exists_iso_sigmaSpec_with_point_labels (K : Type u) [Field K]
     let : Subsingleton (Y x) := by
       change Subsingleton (U x)
       exact ⟨fun p q ↦ Subtype.ext (Set.subsingleton_singleton p.property q.property)⟩
-    let y : Y x := ⟨x, by simp [U]⟩
+    let y : Y x := ⟨x, by simp only [TopologicalSpace.Opens.mem_mk, Set.mem_singleton_iff, U]⟩
     let : Nontrivial (L x) :=
       PrimeSpectrum.nontrivial ((Y x).isoSpec.hom y)
     rw [← PrimeSpectrum.subsingleton_iff_isField_of_isReduced]
@@ -105,38 +94,19 @@ theorem exists_iso_sigmaSpec_with_point_labels (K : Type u) [Field K]
     exact ⟨Algebra.FormallyUnramified.finite_of_free (R := K) (S := L x),
       Algebra.FormallyUnramified.isSeparable K (L x)⟩
   let d : (∐ fun x ↦ Y x) ⟶ X.left := Sigma.desc fun x ↦ (U x).ι
-  let : IsOpenImmersion d := by
-    dsimp [d]
-    apply isOpenImmersion_sigmaDesc
-    intro x y hxy
-    refine Set.disjoint_iff_forall_ne.mpr ?_
-    rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩ hpq
-    apply hxy
-    have hp : (U x).ι p = x := by
-      change p.1 = x
-      have hp_mem : p.1 ∈ ({x} : Set X.left) := by
-        change p.1 ∈ (U x : Set X.left)
-        exact p.property
-      simpa only [Set.mem_singleton_iff] using hp_mem
-    have hq : (U y).ι q = y := by
-      change q.1 = y
-      have hq_mem : q.1 ∈ ({y} : Set X.left) := by
-        change q.1 ∈ (U y : Set X.left)
-        exact q.property
-      simpa only [Set.mem_singleton_iff] using hq_mem
-    exact hp.symm.trans (hpq.trans hq)
-  have hd_surj : Function.Surjective d := by
-    intro z
-    let p : Y z := ⟨z, by simp [U]⟩
-    refine ⟨Sigma.ι (fun x ↦ Y x) z p, ?_⟩
-    rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]
-    rfl
-  have hd : d.opensRange = ⊤ := by
-    apply TopologicalSpace.Opens.ext
-    simpa only [Scheme.Hom.coe_opensRange, TopologicalSpace.Opens.coe_top] using
-      Set.range_eq_univ.mpr hd_surj
-  let : IsIso d :=
-    isIso_of_isOpenImmersion_of_opensRange_eq_top d hd
+  let : IsIso d := by
+    apply (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc
+      (Cofan.mk X.left fun x ↦ (U x).ι)).mp
+    refine nonempty_isColimit_cofanMk_of (fun x ↦ (U x).ι) ?_ ?_
+    · simp only [Scheme.Opens.opensRange_ι]
+      apply top_unique
+      intro x _
+      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨x, Set.mem_singleton x⟩
+    · intro x y hxy
+      change Disjoint (U x).ι.opensRange (U y).ι.opensRange
+      simp only [Scheme.Opens.opensRange_ι]
+      rw [← TopologicalSpace.Opens.coe_disjoint]
+      exact Set.disjoint_singleton.mpr hxy
   let e : (∐ fun x ↦ Spec (L x)) ≅ X.left :=
     (Sigma.mapIso (fun x ↦ (Y x).isoSpec)).symm ≪≫ asIso d
   have he : e.hom ≫ X.hom = Sigma.desc (fun x ↦ Spec.map (a x)) := by
@@ -156,16 +126,6 @@ theorem exists_iso_sigmaSpec_with_point_labels (K : Type u) [Field K]
         (Sigma.ι_comp_desc (fun x ↦ Spec.map (a x)) x).symm
   have hePoint (x : X.left) :
       ∃ z : Spec (L x), e.hom (Sigma.ι (fun x ↦ Spec (L x)) x z) = x := by
-    let : Field (L x) := (hField x).toField
-    let : Subsingleton (Y x) := ⟨fun p q => by
-      apply Subtype.ext
-      have hp : p.1 = x := by
-        have hp_mem : p.1 ∈ ({x} : Set X.left) := p.property
-        exact Set.mem_singleton_iff.mp hp_mem
-      have hq : q.1 = x := by
-        have hq_mem : q.1 ∈ ({x} : Set X.left) := q.property
-        exact Set.mem_singleton_iff.mp hq_mem
-      exact hp.trans hq.symm⟩
     let p : Y x := ⟨x, by
       change x ∈ ({x} : Set X.left)
       exact Set.mem_singleton x⟩
@@ -178,13 +138,7 @@ theorem exists_iso_sigmaSpec_with_point_labels (K : Type u) [Field K]
     change (Sigma.ι (fun x ↦ Spec (L x)) x ≫ e.hom)
       ((Y x).isoSpec.hom p) = x
     rw [hcomponent]
-    have hIso : (Y x).isoSpec.inv ((Y x).isoSpec.hom p) = p := by
-      calc
-        _ = ((Y x).isoSpec.hom ≫ (Y x).isoSpec.inv) p := rfl
-        _ = p := by rw [Iso.hom_inv_id]; rfl
-    change (U x).ι ((Y x).isoSpec.inv ((Y x).isoSpec.hom p)) = x
-    rw [hIso]
-    rfl
+    exact congrArg (fun y : Y x ↦ (U x).ι y) (Scheme.hom_inv_apply (Y x).isoSpec p)
   exact ⟨L, a, e, hField, hFiniteSep, he, hePoint⟩
 
 /-- A scheme étale over a field is a coproduct of spectra of finite separable

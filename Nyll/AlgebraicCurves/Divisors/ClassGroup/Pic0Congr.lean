@@ -1,18 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_Pic0Congr.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
+public import Nyll.AlgebraicCurves.Places.RingEquiv
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 
 /-!
 # Pic0 Congr
@@ -43,52 +39,74 @@ theorem congr_apply_place_congr (D : Divisor K F) (v : Place K F) :
     congr e he D (Place.congrRingEquiv e he v) = D v := by
   change Finsupp.equivMapDomain (Place.congrEquiv e he) D (Place.congrEquiv e he v) = D v
   rw [Finsupp.equivMapDomain_apply]
-  exact congrArg D ((Place.congrEquiv e he).symm_apply_apply v)
+  exact congrArg (fun v => D v) ((Place.congrEquiv e he).symm_apply_apply v)
 
 theorem congr_symm_apply_place (D : Divisor K F') (v : Place K F) :
     (congr e he).symm D v = D (Place.congrRingEquiv e he v) := by
-  change Finsupp.equivMapDomain (Place.congrEquiv e he).symm D v = _
-  rw [Finsupp.equivMapDomain_apply, Equiv.symm_symm]
-  rfl
+  exact (congr_apply_place_congr e he ((congr e he).symm D) v).symm.trans
+    (congrArg (fun A : Divisor K F' => A (Place.congrRingEquiv e he v))
+      ((congr e he).apply_symm_apply D))
+
 @[simp]
 theorem degree_congr (D : Divisor K F) : degree (congr e he D) = degree D := by
-  induction D using Finsupp.induction with
-  | zero => rw [map_zero, map_zero, map_zero]
-  | single_add v n D _ _ ih =>
-      rw [map_add, map_add, map_add, ih, congr_single, degree_single, degree_single,
-        Place.deg_congrRingEquiv]
+  classical
+  rw [degree_sum, degree_sum]
+  symm
+  let t := Place.congrEquiv e he
+  have support (v : Place K F) : t v ∈ (congr e he D).support ↔ v ∈ D.support := by
+    change Place.congrRingEquiv e he v ∈ _ ↔ _
+    rw [Finsupp.mem_support_iff, Finsupp.mem_support_iff, congr_apply_place_congr]
+  refine Finset.sum_bij (fun v _ => t v) (fun v hv => (support v).mpr hv)
+    (fun _ _ _ _ h => t.injective h) ?_ ?_
+  · intro w hw
+    obtain ⟨v, rfl⟩ := t.surjective w
+    exact ⟨v, (support v).mp hw, rfl⟩
+  · intro v _
+    change _ = congr e he D (Place.congrRingEquiv e he v) *
+      ((Place.congrRingEquiv e he v).deg : ℤ)
+    rw [congr_apply_place_congr, Place.deg_congrRingEquiv]
+
 @[simp]
-theorem degree_congr_symm (D : Divisor K F') : degree ((congr e he).symm D) = degree D := by
-  conv_rhs => rw [← (congr e he).apply_symm_apply D]
-  rw [degree_congr]
+theorem degree_congr_symm (D : Divisor K F') : degree ((congr e he).symm D) = degree D :=
+  (degree_congr e he ((congr e he).symm D)).symm.trans
+    (congrArg degree ((congr e he).apply_symm_apply D))
 
 theorem congr_mem_degZero {D : Divisor K F}
-    (hD : D ∈ degZero (K := K) (F := F)) : congr e he D ∈ degZero (K := K) (F := F') := by
-  rwa [mem_degZero, degree_congr]
+    (hD : D ∈ degZero (K := K) (F := F)) : congr e he D ∈ degZero (K := K) (F := F') :=
+  mem_degZero.mpr ((degree_congr e he D).trans (mem_degZero.mp hD))
 
 theorem congr_symm_mem_degZero {D : Divisor K F'}
     (hD : D ∈ degZero (K := K) (F := F')) :
-    (congr e he).symm D ∈ degZero (K := K) (F := F) := by
-  rwa [mem_degZero, degree_congr_symm]
+    (congr e he).symm D ∈ degZero (K := K) (F := F) :=
+  mem_degZero.mpr ((degree_congr_symm e he D).trans (mem_degZero.mp hD))
+
+/-- Test the transported order vector only on the image of the place equivalence. -/
+theorem congr_principal_iff (D : Divisor K F) :
+    congr e he D ∈ principal (K := K) (F := F') ↔ D ∈ principal (K := K) (F := F) := by
+  rw [mem_principal, mem_principal]
+  constructor
+  · rintro ⟨g, nz, values⟩
+    obtain ⟨f, rfl⟩ := e.surjective g
+    refine ⟨f, (map_ne_zero e).mp nz, fun v => ?_⟩
+    exact (congr_apply_place_congr e he D v).symm.trans
+      ((values _).trans (Place.ord_congrRingEquiv e he v f))
+  · rintro ⟨f, nz, values⟩
+    refine ⟨e f, (map_ne_zero e).mpr nz, fun w => ?_⟩
+    obtain ⟨v, rfl⟩ := (Place.congrEquiv e he).surjective w
+    exact (congr_apply_place_congr e he D v).trans
+      ((values v).trans (Place.ord_congrRingEquiv e he v f).symm)
 
 theorem congr_mem_principal {D : Divisor K F}
     (hD : D ∈ principal (K := K) (F := F)) :
-    congr e he D ∈ principal (K := K) (F := F') := by
-  obtain ⟨f, hf, hD⟩ := hD
-  refine ⟨e f, by simpa using hf, fun w => ?_⟩
-  have hw : w = Place.congrRingEquiv e he ((Place.congrEquiv e he).symm w) :=
-    ((Place.congrEquiv e he).apply_symm_apply w).symm
-  rw [hw, congr_apply_place_congr, hD ((Place.congrEquiv e he).symm w)]
-  exact (Place.ord_congrRingEquiv e he ((Place.congrEquiv e he).symm w) f).symm
+    congr e he D ∈ principal (K := K) (F := F') :=
+  (congr_principal_iff e he D).mpr hD
 
 theorem congr_symm_mem_principal {D : Divisor K F'}
     (hD : D ∈ principal (K := K) (F := F')) :
     (congr e he).symm D ∈ principal (K := K) (F := F) := by
-  obtain ⟨f', hf', hD⟩ := hD
-  refine ⟨e.symm f', by simpa using hf', fun v => ?_⟩
-  rw [congr_symm_apply_place, hD (Place.congrRingEquiv e he v)]
-  have h := Place.ord_congrRingEquiv e he v (e.symm f')
-  rwa [e.apply_symm_apply] at h
+  apply (congr_principal_iff e he _).mp
+  rw [AddEquiv.apply_symm_apply]
+  exact hD
 
 end Divisor
 
@@ -97,14 +115,22 @@ namespace Pic0
 variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
 variable (e : F ≃+* F') (he : ∀ a : K, e (algebraMap K F a) = algebraMap K F' a)
 
-/-- The induced additive equivalence of the subgroups of degree-zero divisors. -/
+/-- Restrict an additive equivalence to the kernels of two compatible weights. -/
+def transportKernel {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+    (t : A ≃+ B) (p : A →+ ℤ) (q : B →+ ℤ) (compat : ∀ a, q (t a) = p a) :
+    p.ker ≃+ q.ker where
+  toFun a := ⟨t a.val, (compat a.val).trans a.property⟩
+  invFun b := ⟨t.symm b.val, (compat _).symm.trans
+    ((congrArg q (t.apply_symm_apply b.val)).trans b.property)⟩
+  left_inv a := Subtype.ext (t.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (t.apply_symm_apply b.val)
+  map_add' a b := Subtype.ext (map_add t a.val b.val)
+
+/-- Transport degree-zero divisors along the given equivalence. -/
 def degZeroCongr :
-    Divisor.degZero (K := K) (F := F) ≃+ Divisor.degZero (K := K) (F := F') where
-  toFun D := ⟨Divisor.congr e he D, Divisor.congr_mem_degZero e he D.2⟩
-  invFun D := ⟨(Divisor.congr e he).symm D, Divisor.congr_symm_mem_degZero e he D.2⟩
-  left_inv D := Subtype.ext ((Divisor.congr e he).symm_apply_apply D)
-  right_inv D := Subtype.ext ((Divisor.congr e he).apply_symm_apply D)
-  map_add' D E := Subtype.ext (map_add (Divisor.congr e he) (D : Divisor K F) (E : Divisor K F))
+    Divisor.degZero (K := K) (F := F) ≃+ Divisor.degZero (K := K) (F := F') :=
+  transportKernel (Divisor.congr e he) Divisor.degree Divisor.degree (Divisor.degree_congr e he)
+
 @[simp]
 theorem coe_degZeroCongr (D : Divisor.degZero (K := K) (F := F)) :
     (degZeroCongr e he D : Divisor K F') = Divisor.congr e he (D : Divisor K F) := rfl
@@ -118,15 +144,13 @@ theorem map_principal_degZeroCongr :
         (Divisor.degZero (K := K) (F := F))).map (degZeroCongr e he).toAddMonoidHom
       = (Divisor.principal (K := K) (F := F')).addSubgroupOf
           (Divisor.degZero (K := K) (F := F')) := by
-  ext y
-  simp only [AddSubgroup.mem_map, AddSubgroup.mem_addSubgroupOf, AddEquiv.coe_toAddMonoidHom]
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact Divisor.congr_mem_principal e he hx
-  · intro hy
-    refine ⟨(degZeroCongr e he).symm y, ?_, (degZeroCongr e he).apply_symm_apply y⟩
-    rw [coe_degZeroCongr_symm]
-    exact Divisor.congr_symm_mem_principal e he hy
+  apply le_antisymm
+  · intro y hy
+    obtain ⟨x, hx, rfl⟩ := hy
+    exact (Divisor.congr_principal_iff e he x.val).mpr hx
+  · intro y hy
+    obtain ⟨x, rfl⟩ := (degZeroCongr e he).surjective y
+    exact ⟨x, (Divisor.congr_principal_iff e he x.val).mp hy, rfl⟩
 
 /-- The additive equivalence of degree-zero divisor class groups induced by field transport. -/
 def congr : Pic0 K F ≃+ Pic0 K F' :=

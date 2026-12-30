@@ -59,7 +59,7 @@ variable [HasPrincipalDivisors k K]
 def sUnitDiagonal (S : Finset (Place k K)) : SUnits.units k K S →* sIdeles S :=
   ((principalIdele k K).comp (SUnits.units k K S).subtype).codRestrict _ fun x v hv => by
     apply (localOrder_eq_zero_iff v _).mp
-    exact (localOrder_algebraMap v (x : Kˣ)).trans (x.2 v hv)
+    exact (localOrder_algebraMap v (x : Kˣ)).trans (x.property v hv)
 
 /-- The actual map from S-ideles to idele classes. -/
 def sIdeleClass (S : Finset (Place k K)) : sIdeles S →* IdeleClassGroup k K :=
@@ -83,7 +83,7 @@ theorem range_sUnitDiagonal (S : Finset (Place k K)) :
       apply (localOrder_eq_zero_iff v _).mpr
       change principalIdele k K x v ∈ v.adicCompletionIntegers.units
       rw [hx]
-      exact a.2 v hv
+      exact a.property v hv
     exact ⟨⟨x, hS⟩, Subtype.ext hx⟩
 
 /-- Divisors supported on `S` representing every Picard class make S-ideles surjective. -/
@@ -151,6 +151,6 @@ theorem exists_finset_stable_sIdeleClass_surjective {G : Type*} [Group G] [Finit
     rwa [map_inv, inv_smul_smul] at h
   · intro c
     obtain ⟨a, ha⟩ := hS₀ c
-    exact ⟨⟨a.val, sIdeles_mono (fun v hv => hinc (Finset.mem_union_left _ hv)) a.2⟩, ha⟩
+    exact ⟨⟨a.val, sIdeles_mono (fun v hv => hinc (Finset.mem_union_left _ hv)) a.property⟩, ha⟩
 
 end FunctionField.IdeleGroup

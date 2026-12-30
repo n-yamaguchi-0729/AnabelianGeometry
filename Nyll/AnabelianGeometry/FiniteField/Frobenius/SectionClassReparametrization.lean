@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,10 +63,10 @@ theorem reparametrizedSection_geometricConjugate_iff (s t : ArithmeticSection π
 original arithmetic group over the marked open subgroup. -/
 noncomputable def sectionOfReparametrized (s : ArithmeticSection R G') : ArithmeticSection π G where
   hom :=
-    let a := ContinuousMonoidHom.toContinuousMonoidHom
+    let a := ContinuousMonoidHom.ofClass
       (e.trans (OpenSubgroup.topContinuousMulEquiv Γ').symm)
     let i : arithmeticPreimage π G →ₜ* P :=
-      ⟨(arithmeticPreimage π G).toSubgroup.subtype, continuous_subtype_val⟩
+      ⟨(arithmeticPreimage π G).toSubgroup.subtype, continuous_subtypeVal⟩
     i.comp (s.hom.comp a)
   over g := by
     let z : G' := ⟨e g, by trivial⟩

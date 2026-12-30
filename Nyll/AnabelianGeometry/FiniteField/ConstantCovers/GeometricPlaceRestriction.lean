@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -85,7 +85,7 @@ open AnabelianGeometry.WeightFiltration SchemeTheory FunctionField.RayClass
 
 open EtaleFundamentalGroups.Inertia
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
   normalizationCommAlgGaloisAction
 
@@ -142,7 +142,7 @@ theorem constantCoverGeometricPlaceRestrict_toValuationSubring :
       (originalGeometricConstantCoverLift_surjective k κ E (j ≫ c)).surj.denseRange
     ∀ W : Place κ L,
     (constantCoverGeometricPlaceRestrict k κ E c j W).toValuationSubring =
-      W.toValuationSubring.comap ((g).functionFieldMap hdense) := by
+      W.toValuationSubring.comap ((g).denseFieldMap hdense) := by
   intro coefficient hdense W
   rfl
 
@@ -168,10 +168,11 @@ theorem constantCoverGeometricPlaceRestrict_inclusion
     let _ : Algebra F WF.left.functionField := (baseToFunctionField (jF ≫ cF)).toAlgebra
     ∀ W : Place κ L,
       (constantCoverGeometricPlaceRestrict k κ F c j W).toValuationSubring.comap
-          (r.functionFieldMap
+          (r.denseFieldMap
             (finiteEtale_hom_denseRange_of_isConnected (FiniteEtale.mk r))) =
         (constantCoverGeometricPlaceRestrict k κ E c j W).toValuationSubring := by
   intro WF cF jF r connected coefficientE coefficientF W
+  have : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
   let gF := originalGeometricConstantCoverLift k κ F (j ≫ c)
   have hgF : DenseRange gF :=
     (originalGeometricConstantCoverLift_surjective k κ F (j ≫ c)).surj.denseRange
@@ -179,8 +180,8 @@ theorem constantCoverGeometricPlaceRestrict_inclusion
     (originalGeometricConstantCoverLift_surjective k κ E (j ≫ c)).surj.denseRange
   have hr : DenseRange r :=
     finiteEtale_hom_denseRange_of_isConnected (FiniteEtale.mk r)
-  have hcomp : (gF.functionFieldMap hgF).comp (r.functionFieldMap hr) =
-      (g).functionFieldMap hgE := by
+  have hcomp : (gF.denseFieldMap hgF).comp (r.denseFieldMap hr) =
+      (g).denseFieldMap hgE := by
     exact constantCoverGeometricFunctionFieldMap_inclusion k κ E c j F hEF
   rw [constantCoverGeometricPlaceRestrict_toValuationSubring,
     constantCoverGeometricPlaceRestrict_toValuationSubring]
@@ -199,15 +200,16 @@ theorem TameGenericMarking.constantCoverGeometricPlaceRestrict_comap_original :
     let _ : Algebra E KE := (baseToFunctionField (jE ≫ cE)).toAlgebra
     ∀ W : Place κ L,
     (constantCoverGeometricPlaceRestrict k κ E c j W).toValuationSubring.comap
-        (Scheme.Hom.functionFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)) =
+        (Scheme.Hom.denseFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)) =
       (TameGenericMarking.originalGeometricPlaceRestrict k κ c j M W).toValuationSubring := by
   intro originalAlgebra coefficient W
+  have : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
   let hg : DenseRange g :=
     (originalGeometricConstantCoverLift_surjective k κ E (j ≫ c)).surj.denseRange
   let hp := TameGenericMarking.projection_denseRange k κ (j ≫ c) M
-  have hcomp : ((g).functionFieldMap hg).comp
-      (Scheme.Hom.functionFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)) =
-        (p).functionFieldMap hp := by
+  have hcomp : ((g).denseFieldMap hg).comp
+      (Scheme.Hom.denseFieldMap rE (finiteEtale_hom_denseRange_of_isConnected WE)) =
+        (p).denseFieldMap hp := by
     exact TameGenericMarking.constantCoverGeometricFunctionFieldMap_original k κ E c j M
   rw [constantCoverGeometricPlaceRestrict_toValuationSubring,
     TameGenericMarking.originalGeometricPlaceRestrict_toValuationSubring]
@@ -265,29 +267,26 @@ theorem constantCoverGeometricPlaceRestrict_fiber :
       (v.IsRational → ∀ W' : Place κ L,
         constantCoverGeometricPlaceRestrict k κ E c j W' = v → W' = W) := by
   intro finiteE coefficient v
+  have : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
   let baseAlgebra : Algebra E L := ((algebraMap κ L).comp (algebraMap E κ)).toAlgebra
-  let : Algebra E L := baseAlgebra
   let hdense : DenseRange g :=
     (originalGeometricConstantCoverLift_surjective k κ E (j ≫ c)).surj.denseRange
   let fieldAlgebra : Algebra KE L := (g).functionFieldAlgebraOfDenseRange hdense
-  let : Algebra KE L := fieldAlgebra
   have hsq : IsPullback g (q) (jE ≫ cE) (Spec.algebraMap E κ) := by
     rw [originalGeometricOpen_structure, constantBaseChangeOpen_structure]
     exact originalGeometricConstantCoverLift_isPullback k κ E (j ≫ c)
   let baseTower : IsScalarTower E κ L := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower E κ L := baseTower
   let fieldTower : IsScalarTower E KE L :=
     IsScalarTower.of_algebraMap_eq (fun a =>
       (functionFieldMap_constantPullback_commutes (jE ≫ cE) g (q) hsq hdense a).symm)
   have hgen := constantPullback_functionField_isIntegral_and_adjoin
     (jE ≫ cE) g (q) hsq hdense
-  let : IsScalarTower E KE L := fieldTower
   have : Algebra.IsIntegral KE L := hgen.1
   have : GeometricallyConnected (jE ≫ cE) := by
     rw [constantBaseChangeOpen_structure]
-    exact MorphismProperty.of_isPullback (P := @GeometricallyConnected)
-      (IsPullback.of_hasPullback (Spec.algebraMap k E) (j ≫ c)).flip
-      (show GeometricallyConnected (j ≫ c) from inferInstance)
+    exact MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom (j ≫ c) inferInstance
   have : GeometricallyIntegral (jE ≫ cE) :=
     Smooth.geometricallyIntegral_of_geometricallyConnected (jE ≫ cE)
   let pE := Scheme.fromSpecStalk ZE (genericPoint ZE)
@@ -325,12 +324,10 @@ theorem constantCoverGeometricFunctionFieldMap_order :
       W.ord (constantCoverGeometricFunctionFieldMap k κ E c j a) =
         (constantCoverGeometricPlaceRestrict k κ E c j W).ord a := by
   intro coefficient W a
+  have : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
   let baseAlgebra : Algebra E L := ((algebraMap κ L).comp (algebraMap E κ)).toAlgebra
-  let : Algebra E L := baseAlgebra
   let fieldAlgebra : Algebra KE L := (constantCoverGeometricFunctionFieldMap k κ E c j).toAlgebra
-  let : Algebra KE L := fieldAlgebra
   let baseTower : IsScalarTower E κ L := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower E κ L := baseTower
   let fieldTower : IsScalarTower E KE L := IsScalarTower.of_algebraMap_eq fun b =>
     (DFunLike.congr_fun (constantCoverGeometricFunctionFieldMap_coefficient k κ E c j) b).symm
   have hsq : IsPullback (g) (q) (jE ≫ cE) (Spec.algebraMap E κ) := by

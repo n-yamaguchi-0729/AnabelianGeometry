@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,10 +41,10 @@ theorem exists_invModuleIso_pullback_preserving_section
     {I : X.IdealSheafData} (hI : I.IsInvertible)
     {J : Y.IdealSheafData} (hJ : J.IsInvertible) (h : I.comap f = J) :
     ∃ e : (Scheme.Modules.pullback f).obj I.invModule ≅ J.invModule,
-      pullbackSection f I.invModuleSection ≫ e.hom = J.invModuleSection := by
-  let s := pullbackSection f I.invModuleSection
+      pullbackUnitHom f I.invModuleSection ≫ e.hom = J.invModuleSection := by
+  let s := pullbackUnitHom f I.invModuleSection
   have hZ : zeroSchemeIdeal s = J := by
-    change zeroSchemeIdeal (pullbackSection f I.invModuleSection) = J
+    change zeroSchemeIdeal (pullbackUnitHom f I.invModuleSection) = J
     rw [← hI.isInvertible_invModule.comap_zeroSchemeIdeal f I.invModuleSection,
       hI.zeroSchemeIdeal_invModuleSection, h]
   have hZinv : (zeroSchemeIdeal s).IsInvertible := hZ.symm ▸ hJ
@@ -76,7 +76,7 @@ the actual trivialization of the inverse ideal. -/
 theorem isIso_pullback_invModuleSection_of_avoids_support
     {X Y : Scheme.{u}} (f : Y ⟶ X) {I : X.IdealSheafData} (hI : I.IsInvertible)
     (hf : ∀ y : Y, f y ∉ I.support) :
-    IsIso (pullbackSection f I.invModuleSection) := by
+    IsIso (pullbackUnitHom f I.invModuleSection) := by
   have h : I.comap f = ⊤ := (Scheme.IdealSheafData.support_eq_bot_iff (I.comap f)).mp (by
     rw [Scheme.IdealSheafData.support_comap]
     ext y
@@ -84,7 +84,7 @@ theorem isIso_pullback_invModuleSection_of_avoids_support
     exact ⟨hf y, False.elim⟩)
   obtain ⟨e, he⟩ := exists_invModuleIso_pullback_preserving_section f hI
     Scheme.IdealSheafData.isInvertible_top h
-  have : IsIso (pullbackSection f I.invModuleSection ≫ e.hom) := by
+  have : IsIso (pullbackUnitHom f I.invModuleSection ≫ e.hom) := by
     rw [he, top_invModuleSection_eq_topInvModuleIso_inv]
     infer_instance
   exact IsIso.of_isIso_comp_right _ e.hom
@@ -96,7 +96,7 @@ def invModuleSupportComplementTrivialization
       𝟙_ I.supportComplement.toScheme.Modules := by
   letI := isIso_pullback_invModuleSection_of_avoids_support I.supportComplement.ι hI
     (fun x => (I.mem_supportComplement (I.supportComplement.ι x)).mp x.property)
-  exact (asIso (pullbackSection I.supportComplement.ι I.invModuleSection)).symm
+  exact (asIso (pullbackUnitHom I.supportComplement.ι I.invModuleSection)).symm
 
 /-- Read a global inverse-ideal section as a regular function on the original
 complement, in the canonical frame. Apply this to a power of the ideal of
@@ -104,14 +104,14 @@ the distinguished marked section to obtain the bounded-pole coordinate. -/
 def invModuleFunctionOnSupportComplement
     {X : Scheme.{u}} (I : X.IdealSheafData) (hI : I.IsInvertible)
     (s : 𝟙_ X.Modules ⟶ I.invModule) : Γ(I.supportComplement.toScheme, ⊤) :=
-  unitEndValue _ (End.of (pullbackSection I.supportComplement.ι s ≫
+  unitEndValue _ (End.of (pullbackUnitHom I.supportComplement.ι s ≫
     (invModuleSupportComplementTrivialization I hI).hom))
 
 @[simp] theorem invModuleFunctionOnSupportComplement_canonicalSection
     {X : Scheme.{u}} (I : X.IdealSheafData) (hI : I.IsInvertible) :
     invModuleFunctionOnSupportComplement I hI I.invModuleSection = 1 := by
   unfold invModuleFunctionOnSupportComplement
-  have h : pullbackSection I.supportComplement.ι I.invModuleSection ≫
+  have h : pullbackUnitHom I.supportComplement.ι I.invModuleSection ≫
       (invModuleSupportComplementTrivialization I hI).hom = 𝟙 _ := by
     exact (invModuleSupportComplementTrivialization I hI).inv_hom_id
   rw [h]

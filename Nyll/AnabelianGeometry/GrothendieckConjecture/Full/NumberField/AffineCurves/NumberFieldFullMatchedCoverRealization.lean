@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,22 +36,23 @@ namespace AnabelianGeometry.ArithmeticIsomorphisms
 
 open ProCGroups.ProC
 
-/-- The reconstructed geometric isomorphism on matched covers descends to
-their original curves and gives one conjugating element for every source
-geometric element in the specified ambient arithmetic finite quotient. -/
-theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers
-    (k E K : Type) [Field k] [NumberField k] [Field E] [NumberField E]
+variable
+    (k E K : Type) [Field k] [Field E] [NumberField E]
     [Field K] [CharZero K] [IsAlgClosed K]
     [Algebra k E] [Algebra E K] [Algebra k K] [IsScalarTower k E K]
-    [IsSepClosure k K] [IsSepClosure E K] [_root_.IsGalois k K]
+    [IsSepClosure k K] [IsSepClosure E K]
     [IsFiniteEtale (Spec.algebraMap k E)]
-    {C D X Y CA CB : Scheme} [IsIntegral C] [IsIntegral CA]
+
+variable
+    {C D X Y CA CB : Scheme} [IsIntegral CA]
     [IsIntegral X] [IsIntegral Y] [IsNormalIntegral X] [IsNormalIntegral Y]
     [IsAffine X] [IsAffine Y]
     (c : C ⟶ Spec (.of k)) (d : D ⟶ Spec (.of k))
-    [IsProper c] [IsProper d] [SmoothOfRelativeDimension 1 c] [SmoothOfRelativeDimension 1 d]
+    [IsProper d] [SmoothOfRelativeDimension 1 c] [SmoothOfRelativeDimension 1 d]
     [GeometricallyIntegral c] [GeometricallyIntegral d]
     (j : X ⟶ C) (i : Y ⟶ D) [IsOpenImmersion j] [IsOpenImmersion i]
+
+variable
     (A : FiniteEtale X) (B : FiniteEtale Y) [IsGalois A] [IsGalois B]
     [IsIntegral A.left] [IsIntegral B.left] [IsAffine A.left] [IsAffine B.left]
     (cA : CA ⟶ Spec (.of E)) (cB : CB ⟶ Spec (.of E))
@@ -61,21 +62,28 @@ theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers
     (jA : A.left ⟶ CA) (jB : B.left ⟶ CB) [IsOpenImmersion jA] [IsOpenImmersion jB]
     (hA : A.hom ≫ j ≫ c = (jA ≫ cA) ≫ Spec.algebraMap k E)
     (hB : B.hom ≫ i ≫ d = (jB ≫ cB) ≫ Spec.algebraMap k E)
-    (hThree : 3 ≤ Nat.card (GeometricBoundaryPoint E K cA jA)) :
-    let b := Spec.algebraMap k K
-    let e := Spec.algebraMap E K
-    let f := j ≫ c
-    let g := i ≫ d
-    let fA := jA ≫ cA
-    let gB := jB ≫ cB
+    (hThree : 3 ≤ Nat.card (GeometricBoundaryPoint E K cA jA))
+
+local notation "b" => Spec.algebraMap k K
+local notation "e" => Spec.algebraMap E K
+local notation "f" => j ≫ c
+local notation "g" => i ≫ d
+local notation "fA" => jA ≫ cA
+local notation "gB" => jB ≫ cB
+
+include hA hB hThree in
+/-- The reconstructed geometric isomorphism on matched covers descends to
+their original curves and gives one conjugating element for every source
+geometric element in the specified ambient arithmetic finite quotient. -/
+theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers :
     let U := (pullback b f : Scheme)
     let V := (pullback b g : Scheme)
     let UA := (pullback e fA : Scheme)
     let VB := (pullback e gB : Scheme)
-    let _ : IsIntegral U := originalGeometricOpen_isIntegral k K c j
-    let _ : IsIntegral V := originalGeometricOpen_isIntegral k K d i
-    let _ : IsIntegral UA := originalGeometricOpen_isIntegral E K cA jA
-    let _ : IsIntegral VB := originalGeometricOpen_isIntegral E K cB jB
+    let hIntU : IsIntegral U := originalGeometricOpen_isIntegral k K c j
+    let hIntV : IsIntegral V := originalGeometricOpen_isIntegral k K d i
+    let hIntUA : IsIntegral UA := originalGeometricOpen_isIntegral E K cA jA
+    let hIntVB : IsIntegral VB := originalGeometricOpen_isIntegral E K cB jB
     let M := tameGenericMarking k K f
     let N := tameGenericMarking k K g
     let MA := tameGenericMarking E K fA
@@ -84,6 +92,10 @@ theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers
     let Λ := SeparableClosure Y.functionField
     let ΩA := SeparableClosure A.left.functionField
     let ΛB := SeparableClosure B.left.functionField
+    let _ : IrreducibleSpace U := @irreducibleSpace_of_isIntegral U hIntU
+    let _ : IrreducibleSpace V := @irreducibleSpace_of_isIntegral V hIntV
+    let _ : IrreducibleSpace UA := @irreducibleSpace_of_isIntegral UA hIntUA
+    let _ : IrreducibleSpace VB := @irreducibleSpace_of_isIntegral VB hIntVB
     let _ : Algebra U.functionField Ω := M.fieldAlgebra
     let _ : Algebra V.functionField Λ := N.fieldAlgebra
     let _ : Algebra UA.functionField ΩA := MA.fieldAlgebra
@@ -112,12 +124,12 @@ theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers
     ∃ (J : U ≅ V) (_hJ : J.hom ≫ pullback.fst b g = pullback.fst b f),
       (∀ tJ : fiber (x ≫ J.hom) ≅ fiber y,
         geometricAbelianMap x y J.hom tJ =
-          ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr ΦG)) ∧
+          ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr ΦG)) ∧
       ∀ tJ : fiber (x ≫ J.hom) ≅ fiber y, ∃ c₀ : π₁ᵉᵗ(y),
         ∀ z : π₁ᵉᵗ(x), proj (tJ.conjAut (fundamentalGroupHom J.hom x z)) =
           proj (c₀ * ΦG z * c₀⁻¹) := by
-  intro b e f g fA gB U V UA VB hU hV hUA hVB M N MA NB Ω Λ ΩA ΛB
-    hΩ hΛ hΩA hΛB x y xA yB x₀ y₀ a₀ b₀ p q
+  intro U V UA VB hU hV hUA hVB M N MA NB Ω Λ ΩA ΛB
+    hIrrU hIrrV hIrrUA hIrrVB hΩ hΛ hΩA hΛB x y xA yB x₀ y₀ a₀ b₀ p q
     Φ hΦ ΦG hΦG w v hStab N₀ hN₀ proj
   let : IsFiniteEtale A.hom := A.prop
   let : IsFiniteEtale B.hom := B.prop
@@ -139,8 +151,6 @@ theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers
   obtain ⟨v', hv', s', t', hvSq, hvK, hqB, hvGeom⟩ :=
     exists_alignedFiniteCover_paths_at_projectedPoints k E K g gB B.hom hB N NB
       y₀ b₀ N.overOriginal NB.overOriginal
-  let : IsFiniteEtale u := hu
-  let : IsFiniteEtale v' := hv'
   let i₁ := (continuousConjAut s).toMulEquiv.toMonoidHom.comp
     (fundamentalGroupHom A.hom a₀).toMonoidHom
   let i₂ := (continuousConjAut s').toMulEquiv.toMonoidHom.comp
@@ -214,7 +224,7 @@ theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers
     (hStabB ▸ (inferInstance : (H₂₀.comap jY).Normal))
   let : Surjective W.hom := IsFiniteEtale.surjective u
   let : Surjective Z.hom := IsFiniteEtale.surjective v'
-  have hHyperA : 0 < 2 * (geometricGenus E cA : ℤ) - 2 +
+  have hHyperA : 0 < 2 * (SmoothProperCurve.geometricGenus E cA : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint E K cA jA) : ℤ) := by omega
   have hIbarK : Ibar.hom ≫ Z.hom ≫ pullback.fst b g = W.hom ≫ pullback.fst b f := by
     change Ibar.hom ≫ v' ≫ pullback.fst b g = u ≫ pullback.fst b f
@@ -237,7 +247,7 @@ theorem exists_geometricIso_with_finiteConjugacy_of_matchedFullCovers
   obtain ⟨J, hJ, hComm, hPoints⟩ := exists_descendedGeometricIso_with_fullIntertwiningPoint
     K (pullback.fst b f) (pullback.fst b g) W Z x y xA yB t t' Ibar hIbarK
     tI hFaith ΦG rG hSquare hCoverAb
-  let F := ContinuousMonoidHom.toContinuousMonoidHom (TopologicalAbelianization.congr ΦG)
+  let F := ContinuousMonoidHom.ofClass (TopologicalAbelianization.congr ΦG)
   have hComp : (geometricAbelianMap yB y v' t').comp (geometricAbelianMap xA yB Ibar.hom tI) =
       F.comp (geometricAbelianMap xA x u t) := by
     apply TopologicalAbelianization.hom_ext

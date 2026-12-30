@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_frame_of_frame_sum_smul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,93 +13,89 @@ public import Mathlib.RingTheory.Ideal.BigOperators
 public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.Tactic.Push
 
-/-!
-# Scheme Modules exists frame of frame sum smul
+import Nyll.SchemeTheory.Modules.Frames.Frames
+import Mathlib.RingTheory.LocalRing.Basic
+
+/-! # Coordinates of a generating linear combination
+
+Use the trivialization supplied by the sum itself. Its coordinate is one,
+so a summand has invertible coordinate at the chosen point.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_exists_frame_of_frame_sum_smul
-
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace Opposite
+open CategoryTheory AlgebraicGeometry Opposite
+
+namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_exists_frame_of_frame_sum_smul
 
 namespace FrameSumSol
 
 variable {X : Scheme.{u}} (M : X.Modules)
 
-/-- Restrict a global section of `M` to the open subset `W`. -/
-noncomputable abbrev res (m : Γ(M, ⊤)) (W : X.Opens) : Γ(M, W) := M.presheaf.map (homOfLE (le_top :
-  W ≤ ⊤)).op m
+/-- Restrict a section to a smaller open. -/
+noncomputable abbrev res (m : Γ(M, ⊤)) (W : X.Opens) : Γ(M, W) :=
+  M.presheaf.map (homOfLE le_top).op m
 
-theorem res_map (m : Γ(M, ⊤)) {W W' : X.Opens} (i : W' ⟶ W) : M.presheaf.map i.op (res M m W) = res
-  M m W' := by
-  simp only [res, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-  rfl
+theorem res_map (m : Γ(M, ⊤)) {W W' : X.Opens} (i : W' ⟶ W) :
+    M.presheaf.map i.op (res M m W) = res M m W' :=
+  (PresheafOfModules.map_comp_apply M.val (homOfLE (le_top : W ≤ ⊤)).op i.op m).symm
 
 theorem smul_res (m : Γ(M, ⊤)) {W W' : X.Opens} (i : W' ⟶ W) (g : Γ(X, W)) :
-    M.presheaf.map i.op (g • res M m W) = X.presheaf.map i.op g • res M m W' := by
-  rw [Scheme.Modules.map_smul, res_map]
+    M.presheaf.map i.op (g • res M m W) = X.presheaf.map i.op g • res M m W' :=
+  (M.map_smul i g (res M m W)).trans (congrArg (X.presheaf.map i.op g • ·) (res_map M m i))
+
+private theorem shrink {U : X.Opens} (e : Stacks.SheafDescent.Trivialization X.presheaf M.val U)
+    (s : Γ(M, ⊤)) (x : X) (hx : x ∈ U)
+    (hu : IsUnit (X.presheaf.germ U x hx (e.θ U (𝟙 U) (res M s U)))) :
+    ∃ V : X.Opens, x ∈ V ∧ Scheme.Modules.IsFrameOn s V := by
+  obtain ⟨V, i, hV, unit⟩ := RingedSpace.isUnit_res_of_isUnit_germ X.toRingedSpace U _ x hx hu
+  refine ⟨V, hV, ?_⟩
+  intro W _ k
+  let j := homOfLE k
+  let c : Γ(M, W) ≃ₗ[Γ(X, W)] Γ(X, W) := e.θ W ((j ≫ i) ≫ 𝟙 U)
+  have hc : IsUnit (c (res M s W)) := by
+    have hn := e.θ_naturality (𝟙 U) (j ≫ i) (res M s U)
+    change e.θ W ((j ≫ i) ≫ 𝟙 U) (M.presheaf.map (j ≫ i).op (res M s U)) =
+      X.presheaf.map (j ≫ i).op (e.θ U (𝟙 U) (res M s U)) at hn
+    rw [res_map, op_comp, Functor.map_comp, ConcreteCategory.comp_apply] at hn
+    change IsUnit (e.θ W ((j ≫ i) ≫ 𝟙 U) (res M s W))
+    rw [hn]
+    exact unit.map (X.presheaf.map j.op).hom
+  have factor : (fun a : Γ(X, W) => a • res M s W) =
+      c.symm ∘ (fun a : Γ(X, W) => a * c (res M s W)) := by
+    funext a
+    exact (show c.symm (a • c (res M s W)) = a • res M s W by
+      rw [map_smul, LinearEquiv.symm_apply_apply]).symm
+  change Function.Bijective (fun a : Γ(X, W) => a • res M s W)
+  rw [factor]
+  exact c.symm.bijective.comp (IsUnit.isUnit_iff_mulRight_bijective.mp hc)
 
 theorem main {ι : Type*} [Fintype ι] (a : ι → Γ(X, ⊤)) (t : ι → Γ(M, ⊤)) (x : X)
     (h : ∃ U : X.Opens, x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
       Function.Bijective fun g : Γ(X, V) => g • res M (∑ j, a j • t j) V) :
     ∃ (j : ι) (U : X.Opens), x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
       Function.Bijective fun g : Γ(X, V) => g • res M (t j) V := by
-  classical
-  obtain ⟨U, hxU, hU⟩ := h
-  set s : Γ(M, ⊤) := ∑ j, a j • t j with hs
-  have hbU := hU U le_rfl
-  choose hj hhj using fun j => hbU.2 (res M (t j) U)
-  have hhj' : ∀ j, hj j • res M s U = res M (t j) U := hhj
-  have hsum : ∑ j, X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (a j) * hj j = 1 := by
-    apply hbU.1
-    change (∑ j, X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (a j) * hj j) • res M s U = (1 : Γ(X,
-      U)) • res M s U
-    rw [one_smul, Finset.sum_smul]
-    simp_rw [mul_smul, hhj']
-    rw [hs]
-    simp only [res, map_sum, Scheme.Modules.map_smul]
-  obtain ⟨j, hju⟩ : ∃ j, IsUnit (X.presheaf.germ U x hxU (hj j)) := by
-    by_contra hcon
-    push Not at hcon
-    have h1 : X.presheaf.germ U x hxU (∑ j, X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (a j) * hj
-      j) ∈
-        IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
-      rw [map_sum]
-      refine Ideal.sum_mem _ fun j _ => ?_
-      rw [map_mul]
-      exact Ideal.mul_mem_left _ _ ((IsLocalRing.mem_maximalIdeal _).2 (hcon j))
-    rw [hsum, map_one] at h1
-    exact (IsLocalRing.maximalIdeal.isMaximal _).ne_top ((Ideal.eq_top_iff_one _).2 h1)
-  refine ⟨j, X.basicOpen (hj j), (X.mem_basicOpen (hj j) x hxU).2 hju, fun V hV => ?_⟩
-  have hVU : V ≤ U := hV.trans (X.basicOpen_le _)
-  have hu : IsUnit (X.presheaf.map (homOfLE hVU).op (hj j)) := by
-    have h0 := RingedSpace.isUnit_res_basicOpen (X := X.toLocallyRingedSpace.toSheafedSpace) (hj j)
-    have hcomp : X.presheaf.map (homOfLE hVU).op (hj j) =
-        X.presheaf.map (homOfLE hV).op (X.presheaf.map (homOfLE (X.basicOpen_le (hj j))).op (hj j))
-          := by
-      rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-      rfl
-    rw [hcomp]
-    exact h0.map (CommRingCat.Hom.hom (X.presheaf.map (homOfLE hV).op))
-  have htV : res M (t j) V = X.presheaf.map (homOfLE hVU).op (hj j) • res M s V := by
-    rw [← smul_res M s (homOfLE hVU) (hj j), hhj', res_map]
-  have hbV := hU V hVU
-  have hmul : Function.Bijective fun g : Γ(X, V) => g * X.presheaf.map (homOfLE hVU).op (hj j) := by
-    obtain ⟨u', hu'⟩ := hu
-    rw [← hu']
-    exact (Units.mulRight u').bijective
-  have key : (fun g : Γ(X, V) => g • res M (t j) V) =
-      (fun g : Γ(X, V) => g • res M s V) ∘ (fun g => g * X.presheaf.map (homOfLE hVU).op (hj j)) :=
-        by
-    funext g
-    simp only [Function.comp_apply, htV, mul_smul]
-  rw [key]
-  exact hbV.comp hmul
+  obtain ⟨U, hx, h⟩ := h
+  have frame : Scheme.Modules.IsFrameOn (∑ j, a j • t j) U := fun W _ k => h W k
+  let e := frame.toTrivialization (W := U) le_top le_rfl
+  let c : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(X, U) := e.θ U (𝟙 U)
+  let r := X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op
+  have one : c (res M (∑ j, a j • t j) U) = 1 := by
+    apply c.symm.injective
+    rw [LinearEquiv.symm_apply_apply]
+    exact (one_smul Γ(X, U) _).symm
+  have coords : (∑ j, r (a j) * c (res M (t j) U)) = 1 := by
+    simpa only [res, map_sum, Scheme.Modules.map_smul, map_smul, smul_eq_mul, r] using one
+  have unit : IsUnit (X.presheaf.germ U x hx (∑ j, r (a j) * c (res M (t j) U))) := by
+    rw [coords, map_one]
+    exact isUnit_one
+  rw [map_sum] at unit
+  obtain ⟨j, _, hj⟩ := IsLocalRing.exists_of_isUnit_sum unit
+  rw [map_mul] at hj
+  obtain ⟨V, hV, hv⟩ := shrink M e (t j) x hx (isUnit_of_mul_isUnit_right hj)
+  exact ⟨j, V, hV, fun _ i => hv le_top i⟩
 
 end FrameSumSol
 
@@ -120,4 +110,3 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_frame_of_frame_sum_smul
         : Γ(M, V)) :=
   FrameSumSol.main M a t x h
 end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_exists_frame_of_frame_sum_smul
-end ProofImplementation

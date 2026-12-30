@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -113,9 +113,9 @@ theorem relativeGenericAbelianMap_modPowers_of_closed_modPowers
         q (Φs (r (fundamentalGroupHom b u z)))) :
     let Xab := TopologicalAbelianization (Aut (fiber x))
     let Yab := TopologicalAbelianization (Aut (fiber y))
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
-    let β := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
+    let β := (ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
       (fundamentalGroupHom a' y)
     let sp := TopologicalAbelianization.lift (r.comp α)
     let sp' := TopologicalAbelianization.lift (r'.comp β)
@@ -194,9 +194,9 @@ theorem originalGeometricAbelianMap_modPowers_of_liftedResidueComparison
     let Yab := TopologicalAbelianization (Aut (fiber y))
     let Xab₀ := TopologicalAbelianization (Aut (fiber x₀))
     let Yab₀ := TopologicalAbelianization (Aut (fiber y₀))
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
-    let β := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t')).comp
+    let β := (ContinuousMonoidHom.ofClass (continuousConjAut t')).comp
       (fundamentalGroupHom a' y)
     let sp := TopologicalAbelianization.lift (r.comp α)
     let sp' := TopologicalAbelianization.lift (r'.comp β)

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.EtaleCohomology.Classical.CupAbelianCechResolution
 public import Nyll.EtaleCohomology.Classical.CupAbelianCechTwoStep
 public import Nyll.EtaleCohomology.Classical.GeometricallyConnectedUnit
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleFundamentalGroups.Cohomology.SchemePullback
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
@@ -33,9 +33,13 @@ have been compared; it requires no chosen triangle primitive.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Abelian
 
@@ -48,8 +52,8 @@ variable {X Y : Scheme.{u}} (p : X ⟶ Y)
   (F : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u})
 
 local notation "L" => etaleAbelianPullback p
-local notation "hB" => hT.isTerminalObj (etaleBaseChange p) T
-local notation "fB" => CategoryTheory.Functor.map (etaleBaseChange p) f
+local notation "hB" => hT.isTerminalObj (smallEtaleBaseChange p) T
+local notation "fB" => CategoryTheory.Functor.map (smallEtaleBaseChange p) f
 
 /-- Every actual residual cochain on the base-changed second kernel
 descends uniquely through the original inverse-image comparison. -/
@@ -91,7 +95,9 @@ theorem abelianCechSecondKernel_existsUnique_descent
     have hnz : z ≫ η =
         adj.unit.app _ ≫ (etaleAbelianPushforward p).map ((L).map z) :=
       adj.unit.naturality z
-    exact (cancel_mono η).mp (hnz'.trans (he'.trans hnz.symm))
+    have eq := hnz'.trans (he'.trans hnz.symm)
+    simpa only [Category.assoc, IsIso.hom_inv_id, Category.comp_id] using
+      congrArg (fun a => a ≫ inv η) eq
 
 /-- The original residual class is the native scheme pullback of
 an actual second-kernel class on the parameter scheme. The same

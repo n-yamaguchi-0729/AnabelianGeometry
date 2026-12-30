@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,6 +24,8 @@ comparison is assumed.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -44,7 +46,7 @@ def closedPointDivisorIsoGlobalSectionsMap :
     ((closedPointDivisorSheaf X).obj.map
       ((MorphismProperty.Over.mkIdTerminal
         (show MorphismProperty Scheme.{u} from @Etale) X).from
-        ((etalePostcompose e.hom).obj (Scheme.Etale.mk (𝟙 Y)))).op).hom
+        ((smallEtaleCompose e.hom).obj (Scheme.Etale.mk (𝟙 Y)))).op).hom
 
 /-- Every original coefficient is transported to the corresponding
 original closed point, with its integer unchanged. -/
@@ -57,20 +59,20 @@ theorem closedPointDivisorIsoGlobalSectionsMap_coefficient
           e.hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv y) s := by
   let TY : Y.Etale := Scheme.Etale.mk (𝟙 Y)
   let TX : X.Etale := Scheme.Etale.mk (𝟙 X)
-  let V := (etalePostcompose e.hom).obj TY
+  let V := (smallEtaleCompose e.hom).obj TY
   let m := (MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X).from V
   let x : closedPoints X := (e.hom.homeomorph.sets
     e.hom.isClosedEmbedding.preimage_closedPoints.symm).toEquiv y
-  let zY : closedPointResidueFiber Y y TY := ⟨y.1, rfl⟩
-  let zX : closedPointResidueFiber X x V := ⟨y.1, rfl⟩
+  let zY : closedPointResidueFiber Y y TY := ⟨y.val, rfl⟩
+  let zX : closedPointResidueFiber X x V := ⟨y.val, rfl⟩
   let p := closedPointDivisorSheafComponentProjection X x
-  let zT : closedPointResidueFiber X x TX := ⟨m.left y.1, by
-    have hm := congrArg (fun f => f y.1)
+  let zT : closedPointResidueFiber X x TX := ⟨m.left y.val, by
+    have hm := congrArg (fun f => f y.val)
       (MorphismProperty.Over.w
         (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) m)
-    exact hm.trans zX.2⟩
-  have hz : zT = ⟨x.1, rfl⟩ := Subtype.ext zT.2
+    exact hm.trans zX.property⟩
+  have hz : zT = ⟨x.val, rfl⟩ := Subtype.ext zT.property
   have hc := closedPointDivisorIsoRestrictionIso_coefficient e y TY
     ((closedPointDivisorSheaf X).obj.map m.op s) zY
   have hp := ConcreteCategory.congr_hom (p.hom.naturality m.op) s
@@ -86,7 +88,7 @@ theorem closedPointDivisorIsoGlobalSectionsMap_coefficient
         ((closedPointDivisorIsoRestrictionIso e).hom.hom.app (op TY)
           ((closedPointDivisorSheaf X).obj.map m.op s))) zY).down =
     (closedPointDivisorSummandSectionsAddEquiv X x TX
-      (p.hom.app (op TX) s) ⟨x.1, rfl⟩).down
+      (p.hom.app (op TX) s) ⟨x.val, rfl⟩).down
   rw [hc, hp, hn, hz]
 
 end EtaleCohomology

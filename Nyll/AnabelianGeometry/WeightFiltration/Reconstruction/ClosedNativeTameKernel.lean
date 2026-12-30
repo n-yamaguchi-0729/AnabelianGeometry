@@ -122,7 +122,7 @@ theorem exists_closedNativeTameKernel_of_openComparison
     let d := pullback.snd c β
     let v := pullback.snd β (i ≫ c)
     let j₀ := EtaleFundamentalGroups.coefficientModelMap β c i ≫ (pullbackSymmetry β c).hom
-    let _ : IsIntegral Z := isIntegral_pullback_Spec_field k c β
+    let _ : IsIntegral Z := isIntegral_pullback_Spec_field β
     ∀ (j : W ⟶ Z) [IsOpenImmersion j] (J : W ≅ V), J.hom ≫ j₀ = j →
     let Ω := SeparableClosure W.functionField
     let x := W.genericExtensionMorphism Ω

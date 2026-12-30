@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ public import Nyll.EtaleCohomology.Classical.FiniteLevelScalarApproximation
 public import Nyll.EtaleCohomology.Classical.GraphCartierCycleClass
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.RationalKunnethSections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.JacobianVarieties.Kummer.CurveDiagonalFirstRelation
@@ -51,8 +51,8 @@ public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRoot
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRootNativeOverlap
 public import Nyll.JacobianVarieties.Kummer.CurveNativeCupPairing
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 
@@ -117,9 +117,7 @@ theorem finiteDiagonalSignedCycleClass_eq_integralCupSum
   have : GeometricallyConnected D.toBase := hconnected
   let aj := diagonalPicardClassifyingMap c p hp D hD
   let q₀ := i ≫ hD.divisionProjection aj N
-  have : IsFinite q₀ := hqfinite
-  have : Etale q₀ := hqetale
-  have : IsFiniteEtale q₀ := IsFiniteEtale.mk
+  have : IsFiniteEtale q₀ := IsFiniteEtale.of_stacks ⟨hqfinite, hqetale⟩
   let B : FiniteEtale C := FiniteEtale.mk q₀
   have : IsIntegral B.left := hB₀
   have : Surjective B.hom := hqsurj

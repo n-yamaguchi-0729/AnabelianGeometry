@@ -48,22 +48,4 @@ def etaleCohomologyZeroEquiv (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R)) 
   Classical.cohomologyZeroEquiv.{u + 1, u, u, u, u} F
     terminalIsTerminal
 
-/-- The finite-level coefficient object on the actual small étale site. -/
-def finiteCoefficientSheaf (ℓ n : ℕ) :
-    Sheaf X.smallEtaleTopology (ModuleCat.{u} (ZMod (ℓ ^ (n + 1)))) := by
-  letI : PreservesFilteredColimitsOfSize.{u, u}
-      (forget (ModuleCat.{u} (ZMod (ℓ ^ (n + 1))))) :=
-    Classical.forgetModule_preservesFilteredColimits (ZMod (ℓ ^ (n + 1)))
-  exact (constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ZMod (ℓ ^ (n + 1))))).obj
-    (ModuleCat.of _ (ULift.{u} (ZMod (ℓ ^ (n + 1)))))
-
-/-- Finite-level classical cohomology and global sections agree in degree zero. -/
-def finiteCoefficientCohomologyZeroEquiv (ℓ n : ℕ) :
-    Classical.cohomology.{u + 1, u, u, 0, u}
-      (finiteCoefficientSheaf X ℓ n) 0 ≃ₗ[ZMod (ℓ ^ (n + 1))]
-      (finiteCoefficientSheaf X ℓ n).obj.obj
-        (op (⊤_ X.Etale)) :=
-  Classical.cohomologyZeroEquiv.{u + 1, u, u, 0, u} (finiteCoefficientSheaf X ℓ n)
-    terminalIsTerminal
-
 end EtaleCohomology

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ theorem restrictConstants_placeOfPoint_of_functionFieldMap
     [IsScalarTower k κ G] [IsScalarTower k F G] [Algebra.IsIntegral F G]
     (M : CurveModel k F) (N : CurveModel κ G)
     (d : N.C ⟶ M.C) (hd : DenseRange d)
-    (hfield : ∀ a : F, N.ffEquiv (algebraMap F G a) = d.functionFieldMap hd (M.ffEquiv a))
+    (hfield : ∀ a : F, N.ffEquiv (algebraMap F G a) = d.denseFieldMap hd (M.ffEquiv a))
     (y : closedPoints N.C) (hy : IsClosed ({d y.val} : Set M.C)) :
     (N.placeOfPoint y).restrictConstants F (K := k) = M.placeOfPoint ⟨d y.val, hy⟩ := by
   let x : closedPoints M.C := ⟨d y.val, hy⟩
@@ -67,7 +67,7 @@ theorem restrictConstants_mem_openBoundaryPlaces
     [IsScalarTower k κ G] [IsScalarTower k F G] [Algebra.IsIntegral F G]
     (M : CurveModel k F) (N : CurveModel κ G)
     (d : N.C ⟶ M.C) [IsIntegralHom d] (hd : DenseRange d)
-    (hfield : ∀ a : F, N.ffEquiv (algebraMap F G a) = d.functionFieldMap hd (M.ffEquiv a))
+    (hfield : ∀ a : F, N.ffEquiv (algebraMap F G a) = d.denseFieldMap hd (M.ffEquiv a))
     {X Y : Scheme} (j : X ⟶ M.C) (i : Y ⟶ N.C)
     (hboundary : ∀ y : N.C, y ∉ Set.range i → d y ∉ Set.range j)
     (v : Place κ G) (hv : v ∈ N.openBoundaryPlaces i) :

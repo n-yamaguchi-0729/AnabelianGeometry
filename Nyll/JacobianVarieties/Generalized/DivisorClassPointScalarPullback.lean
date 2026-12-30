@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,14 +29,11 @@ open AlgebraicGeometry.SmoothProperCurve CategoryTheory CategoryTheory.Limits Op
 open TopologicalSpace
 open scoped CategoryTheory.MonObj
 open AlgebraicCurves.Models.Proofs
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
-open AlgebraicCurve.CurveModel.ModelIndepSol
 open AlgebraicCurves.FunctionFields.Proofs
 open LinearIndependent_algebraMap_of_constantsAreBase_of_isAlgebraic
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 attribute [local instance] filteredCommGrpHasColimitsOfShape
 
 /-- Pullback along a dominant morphism agrees with the usual function-field map. -/
@@ -44,16 +41,9 @@ theorem functionFieldPull_eq_of_denseRange
     {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     {f g : Y ⟶ X} (hfg : g = f) (hf : DenseRange f)
     (h : g (genericPoint Y) ⤳ genericPoint X) :
-    (FunctionFieldPull.pull g h).hom = f.functionFieldMap hf := by
+    (FunctionFieldPull.pull g h).hom = f.denseFieldMap hf := by
   subst g
-  have hη : genericPoint X = f (genericPoint Y) := (f.map_genericPoint_of_denseRange hf).symm
-  have h_eq {x y : X} (he : x = y) :
-      eqToHom (congrArg (fun z => X.presheaf.stalk z) he) =
-        X.presheaf.stalkSpecializes (specializes_of_eq he.symm) := by
-    subst y
-    simp only [eqToHom_refl, TopCat.Presheaf.stalkSpecializes_refl]
-  unfold FunctionFieldPull.pull Scheme.Hom.functionFieldMap
-  rw [h_eq hη]
+  rfl
 
 /-- Under a finite constant extension, matching Cartier ideals have
 the same modulus multiplicity at a place and its restriction. -/
@@ -66,7 +56,7 @@ theorem functionFieldModulus_apply_of_constantPullback
     [GeometricallyIntegral M.toBase] [GeometricallyIntegral N.toBase]
     (f : N.C ⟶ M.C) [IsIntegralHom f] [FormallyUnramified f] [LocallyOfFiniteType f]
     (hf : DenseRange f)
-    (hfield : ∀ x : F, N.ffEquiv (algebraMap F G x) = f.functionFieldMap hf (M.ffEquiv x))
+    (hfield : ∀ x : F, N.ffEquiv (algebraMap F G x) = f.denseFieldMap hf (M.ffEquiv x))
     (hgen : Algebra.adjoin F (Set.range (algebraMap L G)) = ⊤)
     {d e : ℕ} (D : RelEffCartierDiv M.toBase d (𝟙 (Spec (.of K))))
     (D' : RelEffCartierDiv N.toBase e (𝟙 (Spec (.of L))))
@@ -192,13 +182,13 @@ theorem divisorClassPoint_constantPullback
     rw [IsFiniteEtale.SpecMap_iff, CommRingCat.hom_ofHom, RingHom.finiteEtale_algebraMap_iff]
     let : Algebra.Etale K L :=
       ⟨.of_isSeparable K L, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-    constructor
+    exact ⟨inferInstance, inferInstance⟩
   have hfEtale : IsFiniteEtale f := inferInstanceAs (IsFiniteEtale (pullback.fst M.toBase s))
   have hsSurj : Surjective s := ⟨Function.surjective_to_subsingleton s⟩
   have : IsIntegralHom f := inferInstanceAs (IsIntegralHom (pullback.fst M.toBase s))
   have hfSurj : Surjective f := inferInstanceAs (Surjective (pullback.fst M.toBase s))
   have hf : DenseRange f := f.surjective.denseRange
-  have hfield (x : F) : N.ffEquiv (algebraMap F G x) = f.functionFieldMap hf (M.ffEquiv x) := by
+  have hfield (x : F) : N.ffEquiv (algebraMap F G x) = f.denseFieldMap hf (M.ffEquiv x) := by
     change N.ffEquiv (N.ffEquiv.symm
       ((FunctionFieldPull.pull (𝟙 N.C ≫ f)
         (N.constantProjection_generic M.toBase (Iso.refl _))) (M.ffEquiv x))) = _

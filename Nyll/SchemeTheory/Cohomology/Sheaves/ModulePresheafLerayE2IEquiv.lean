@@ -1,218 +1,126 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_Leray_nonempty_E2I_equiv.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafLerayDoubleComplex
-public import Mathlib.LinearAlgebra.Quotient.Pi
+public import Mathlib.LinearAlgebra.Isomorphisms
 public import Nyll.SchemeTheory.Cohomology.Sheaves.DoubleComplex
 
-/-!
-Identification of the first Leray spectral-sequence page with Cech cohomology of relative
-cohomology.
--/
+import Nyll.SchemeTheory.HomologicalAlgebra.LinearCochainEquiv
+import Mathlib.Tactic.Choose
+
+/-! # The second Leray page via the quotient maps on the vertical cycles -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.OModulePresheaf_Leray_nonempty_E2I_equiv
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
+open CategoryTheory TopologicalSpace
+
+namespace AlgebraicGeometry.OModulePresheaf
+
+namespace Leray
 
 noncomputable section
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace OModulePresheaf
-open _root_.AlgebraicGeometry.OModulePresheaf
-namespace Leray
-open _root_.AlgebraicGeometry.OModulePresheaf.Leray
-open _root_.AlgebraicGeometry.OModulePresheaf.Leray
-open _root_.AlgebraicGeometry.OModulePresheaf
-open _root_.AlgebraicGeometry
-
 variable {R : Type u} [CommRing R] {V' Z : Scheme.{u}}
-variable (p : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R))
-variable (K : Scheme.OrderedAffineCover Z) (K' : Scheme.OrderedAffineCover V')
+variable (p : V' ⟶ Z) (πZ : Z ⟶ Spec (.of R))
+variable (K : Z.OrderedAffineCover) (K' : V'.OrderedAffineCover)
 
 local notation "D" => LerayDblCpx p πZ K K'
 
-/-- The equivalence between vertical bicomplex cocycles and the family of relative cocycles. -/
-def ker_dV_equiv (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    LinearMap.ker ((D).dV a b) ≃ₗ[R] ∀ σ : K.Idx a, LinearMap.ker (relAltd p πZ K' (K.inter σ) b) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  { toFun := fun x σ => ⟨biC_uncurry p πZ K K' a b x.1 σ, by
-      rw [LinearMap.mem_ker, ← dV_uncurry p πZ K K' a b x.1 σ]
-      have hx : (D).dV a b x.1 = 0 := LinearMap.mem_ker.mp x.2
-      exact congrFun (congrArg (biC_uncurry p πZ K K' a (b + 1)) hx) σ ▸
-        congrFun (map_zero (biC_uncurry p πZ K K' a (b + 1))) σ⟩
-    invFun := fun y => ⟨(biC_uncurry p πZ K K' a b).symm (fun σ => (y σ).1), by
-      refine LinearMap.mem_ker.mpr ((biC_uncurry p πZ K K' a (b + 1)).injective (funext fun σ =>
-        ?_))
-      have h := dV_uncurry p πZ K K' a b ((biC_uncurry p πZ K K' a b).symm (fun σ' => (y σ').1)) σ
-      rw [(biC_uncurry p πZ K K' a b).apply_symm_apply] at h
-      exact (h.trans (LinearMap.mem_ker.mp (y σ).2)).trans
-        (congrFun (map_zero (biC_uncurry p πZ K K' a (b + 1))) σ).symm⟩
-    map_add' := fun x y => by funext σ; rfl
-    map_smul' := fun r x => by funext σ; rfl
-    left_inv := fun x => Subtype.ext ((biC_uncurry p πZ K K' a b).symm_apply_apply x.1)
-    right_inv := fun y => funext fun σ => Subtype.ext (congrFun ((biC_uncurry p πZ K K' a
-      b).apply_symm_apply _) σ) }
-
-theorem ker_dV_equiv_apply_coe (a b : ℕ) (z : LinearMap.ker ((D).dV a b)) (σ : K.Idx a) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    (ker_dV_equiv p πZ K K' a b z σ).1 = biC_uncurry p πZ K K' a b z.1 σ := rfl
-
-theorem colB_eq_pi (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    (DoubleComplex.colB (D) a b).map (ker_dV_equiv p πZ K K' a b).toLinearMap
-      = Submodule.pi Set.univ (fun σ => relAltHB p πZ K' (K.inter σ) b) := by
+/-- Evaluating a vertical cycle at a base intersection gives a relative cycle. -/
+private def evaluateCycle (a b : ℕ) (σ : K.Idx a) :
+    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+    LinearMap.ker ((D).dV a b) →ₗ[R] LinearMap.ker (relAltd p πZ K' (K.inter σ) b) :=
   let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  rcases b with _ | b'
-  · refine (Submodule.map_bot _).trans (Eq.symm ((Submodule.eq_bot_iff _).mpr fun y hy => ?_))
-    exact funext fun σ => (Submodule.mem_bot R).mp (hy σ (Set.mem_univ σ))
-  · ext y
-    simp only [Submodule.mem_map, DoubleComplex.colB, Submodule.mem_comap, Submodule.coe_subtype,
-      LinearMap.mem_range, Submodule.mem_pi, Set.mem_univ, true_implies, relAltHB,
-        LinearEquiv.coe_toLinearMap]
-    have hptw : ∀ (z : LinearMap.ker ((D).dV a (b' + 1))), ker_dV_equiv p πZ K K' a (b' + 1) z = y →
-        ∀ σ, biC_uncurry p πZ K K' a (b' + 1) z.1 σ = (y σ).1 :=
-      fun z hzy σ => (ker_dV_equiv_apply_coe p πZ K K' a (b' + 1) z σ).symm.trans (congrArg (fun f
-        => (f σ).1) hzy)
+  (LinearMap.proj σ ∘ₗ (biC_uncurry p πZ K K' a b).toLinearMap).restrict fun x hx =>
+    show _ = 0 from funext fun τ => congrFun (show (D).dV a b x = 0 from hx) (σ, τ)
+
+private def projectCycles (a b : ℕ) :
+    LinearMap.ker ((D).dV a b) →ₗ[R] (relHPresheaf p πZ K' b).cochain K a :=
+  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+  LinearMap.pi fun σ => (relAltHB p πZ K' (K.inter σ) b).mkQ ∘ₗ evaluateCycle p πZ K K' a b σ
+
+private theorem projectCycles_surjective (a b : ℕ) :
+    Function.Surjective (projectCycles p πZ K K' a b) := by
+  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+  intro y
+  choose z hz using fun σ : K.Idx a => (relAltHB p πZ K' (K.inter σ) b).mkQ_surjective (y σ)
+  refine ⟨⟨fun t => (z t.1).val t.2, LinearMap.mem_ker.mpr ?_⟩, funext hz⟩
+  exact funext fun t => congrFun (LinearMap.mem_ker.mp (z t.1).property) t.2
+
+private theorem projectCycles_kernel (a b : ℕ) :
+    DoubleComplex.colB (D) a b = LinearMap.ker (projectCycles p πZ K K' a b) := by
+  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+  ext x
+  rw [LinearMap.mem_ker, funext_iff]
+  change _ ↔ ∀ σ : K.Idx a, (Submodule.Quotient.mk (evaluateCycle p πZ K K' a b σ x) :
+    relAltH p πZ K' (K.inter σ) b) = 0
+  simp only [Submodule.Quotient.mk_eq_zero]
+  cases b with
+  | zero =>
+    simp only [DoubleComplex.colB, relAltHB, Submodule.mem_bot]
+    exact ⟨fun h σ => by rw [h, map_zero], fun h => Subtype.ext <| funext fun t =>
+      congrFun (congrArg Subtype.val (h t.1)) t.2⟩
+  | succ b =>
+    simp only [DoubleComplex.colB, relAltHB, LinearCech.boundaries, Submodule.mem_comap,
+      Submodule.coe_subtype, LinearMap.mem_range]
     constructor
-    · rintro ⟨z, ⟨w, hw⟩, hzy⟩ σ
-      refine ⟨biC_uncurry p πZ K K' a b' w σ, ?_⟩
-      have h := dV_uncurry p πZ K K' a b' w σ
-      exact h.symm.trans (hw ▸ hptw z hzy σ)
-    · intro hy
-      refine ⟨(ker_dV_equiv p πZ K K' a (b' + 1)).symm y, ?_, (ker_dV_equiv p πZ K K' a (b' +
-        1)).apply_symm_apply y⟩
-      choose v hv using hy
-      refine ⟨(biC_uncurry p πZ K K' a b').symm v,
-        (biC_uncurry p πZ K K' a (b' + 1)).injective (funext fun σ => ?_)⟩
-      have h := dV_uncurry p πZ K K' a b' ((biC_uncurry p πZ K K' a b').symm v) σ
-      rw [(biC_uncurry p πZ K K' a b').apply_symm_apply] at h
-      exact (h.trans (hv σ)).trans (hptw _ ((ker_dV_equiv p πZ K K' a (b' + 1)).apply_symm_apply
-        y) σ).symm
+    · rintro ⟨y, hy⟩ σ
+      exact ⟨fun τ => y (σ, τ), funext fun τ => congrFun hy (σ, τ)⟩
+    · intro h
+      choose y hy using h
+      exact ⟨fun t => y t.1 t.2, funext fun t => congrFun (hy t.1) t.2⟩
 
-/-- The equivalence identifying vertical cohomology with Čech cochains of relative cohomology. -/
-def colH_iso (a b : ℕ) :
+private def columnEquiv (a b : ℕ) :
     DoubleComplex.colH (D) a b ≃ₗ[R] (relHPresheaf p πZ K' b).cochain K a :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  (Submodule.Quotient.equiv _ _ (ker_dV_equiv p πZ K K' a b) (colB_eq_pi p πZ K K' a b)).trans
-    (Submodule.quotientPi (fun σ => relAltHB p πZ K' (K.inter σ) b))
+  (Submodule.quotEquivOfEq _ _ (projectCycles_kernel p πZ K K' a b)).trans
+    ((projectCycles p πZ K K' a b).quotKerEquivOfSurjective
+      (projectCycles_surjective p πZ K K' a b))
 
-theorem colH_iso_mk (a b : ℕ) (x : LinearMap.ker ((D).dV a b)) (σ : K.Idx a) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    colH_iso p πZ K K' a b (Submodule.Quotient.mk x) σ = Submodule.Quotient.mk (ker_dV_equiv p πZ
-      K K' a b x σ) :=
-  rfl
-
-theorem colH_iso_intertwine (a b : ℕ) :
-    (colH_iso p πZ K K' (a + 1) b).toLinearMap ∘ₗ DoubleComplex.colHdH (D) a b
-      = (relHPresheaf p πZ K' b).d K a ∘ₗ (colH_iso p πZ K K' a b).toLinearMap := by
+private theorem columnEquiv_comm (b a : ℕ) (y : DoubleComplex.colH (D) a b) :
+    columnEquiv p πZ K K' (a + 1) b (DoubleComplex.colHdH (D) a b y) =
+      (relHPresheaf p πZ K' b).d K a (columnEquiv p πZ K K' a b y) := by
   let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  refine LinearMap.ext fun z => z.inductionOn' fun x => funext fun σ => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, OModulePresheaf.d_apply]
-  refine (congrArg (Submodule.mkQ (relAltHB p πZ K' (K.inter σ) b))
-      (Subtype.ext (a2 := (∑ j : Fin (a + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-        relResKer p πZ K' (K.inter_le_inter_face σ j) b (ker_dV_equiv p πZ K K' a b x (K.face σ
-          j))))
-        (funext fun τ => ?_))).trans ?_
-  · simp only [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply]
-    exact (dH_apply' p πZ K K' a b x.1 (σ, τ)).trans (Finset.sum_congr rfl fun j _ => rfl)
-  · exact (map_sum (Submodule.mkQ _) _ Finset.univ).trans
-      (Finset.sum_congr rfl fun j _ => map_zsmul (Submodule.mkQ _) _ _)
-
-/-- The induced equivalence of horizontal cocycles after taking vertical cohomology. -/
-def ker_colHdH_equiv (a b : ℕ) :
-    LinearMap.ker (DoubleComplex.colHdH (D) a b) ≃ₗ[R] LinearMap.ker ((relHPresheaf p πZ K' b).d K
-      a) :=
-  have hI : ∀ x, colH_iso p πZ K K' (a + 1) b (DoubleComplex.colHdH (D) a b x)
-      = (relHPresheaf p πZ K' b).d K a (colH_iso p πZ K K' a b x) :=
-    fun x => LinearMap.congr_fun (colH_iso_intertwine p πZ K K' a b) x
-  LinearEquiv.ofLinearMap
-    ((colH_iso p πZ K K' a b).toLinearMap.restrict fun x hx =>
-      LinearMap.mem_ker.mpr <| (hI x).symm.trans <| (congrArg _ (LinearMap.mem_ker.mp hx)).trans
-        ((colH_iso p πZ K K' (a + 1) b).map_zero))
-    ((colH_iso p πZ K K' a b).symm.toLinearMap.restrict fun y hy =>
-      LinearMap.mem_ker.mpr <| (colH_iso p πZ K K' (a + 1) b).injective <|
-        (hI ((colH_iso p πZ K K' a b).symm y)).trans <|
-          (congrArg _ (LinearEquiv.apply_symm_apply _ y)).trans ((LinearMap.mem_ker.mp hy).trans
-            (colH_iso p πZ K K' (a + 1) b).map_zero.symm))
-    (LinearMap.ext fun y => Subtype.ext ((colH_iso p πZ K K' a b).apply_symm_apply y.1))
-    (LinearMap.ext fun x => Subtype.ext ((colH_iso p πZ K K' a b).symm_apply_apply x.1))
-
-theorem ker_colHdH_equiv_apply_coe (a b : ℕ) (x : LinearMap.ker (DoubleComplex.colHdH (D) a b)) :
-    (ker_colHdH_equiv p πZ K K' a b x).1 = colH_iso p πZ K K' a b x.1 := rfl
-
-/-- The degree-zero second-page equivalence with Čech cohomology of relative cohomology. -/
-def E2I_zero_equiv (b : ℕ) : DoubleComplex.E₂I (D) 0 b ≃ₗ[R] (relHPresheaf p πZ K' b).H0 K :=
-  (Submodule.quotEquivOfEqBot _ rfl).trans (ker_colHdH_equiv p πZ K K' 0 b)
-
-theorem E2IB_map_eq (a b : ℕ) :
-    (DoubleComplex.E₂IB (D) (a + 1) b).map (ker_colHdH_equiv p πZ K K' (a + 1) b).toLinearMap
-      = (LinearMap.range ((relHPresheaf p πZ K' b).d K a)).comap
-          (LinearMap.ker ((relHPresheaf p πZ K' b).d K (a + 1))).subtype := by
-  have hI : ∀ a' x, colH_iso p πZ K K' (a' + 1) b (DoubleComplex.colHdH (D) a' b x)
-      = (relHPresheaf p πZ K' b).d K a' (colH_iso p πZ K K' a' b x) :=
-    fun a' x => LinearMap.congr_fun (colH_iso_intertwine p πZ K K' a' b) x
-  ext g
-  simp only [Submodule.mem_map, DoubleComplex.E₂IB, Submodule.mem_comap, Submodule.coe_subtype,
-    LinearMap.mem_range,
-    LinearEquiv.coe_toLinearMap]
-  constructor
-  · rintro ⟨z, ⟨y, hy⟩, rfl⟩
-    refine ⟨colH_iso p πZ K K' a b y, ?_⟩
-    rw [ker_colHdH_equiv_apply_coe, ← hI a y, hy]
-  · rintro ⟨c, hc⟩
-    refine ⟨⟨DoubleComplex.colHdH (D) a b ((colH_iso p πZ K K' a b).symm c), LinearMap.mem_ker.mpr
-      ?_⟩, ?_, ?_⟩
-    · apply (colH_iso p πZ K K' (a + 2) b).injective
-      rw [hI (a + 1), hI a, LinearEquiv.apply_symm_apply, LinearEquiv.map_zero, hc]
-      exact LinearMap.mem_ker.mp g.2
-    · exact ⟨(colH_iso p πZ K K' a b).symm c, rfl⟩
-    · apply Subtype.ext
-      rw [ker_colHdH_equiv_apply_coe]
-      change colH_iso p πZ K K' (a + 1) b (DoubleComplex.colHdH (D) a b ((colH_iso p πZ K K' a
-        b).symm c)) = g.1
-      rw [hI a, LinearEquiv.apply_symm_apply, hc]
-
-/-- The successive-degree second-page equivalence with Čech cohomology of relative cohomology. -/
-def E2I_succ_equiv (a b : ℕ) : DoubleComplex.E₂I (D) (a + 1) b ≃ₗ[R] (relHPresheaf p πZ K'
-    b).HSucc K a :=
-  Submodule.Quotient.equiv _ _ (ker_colHdH_equiv p πZ K K' (a + 1) b) (E2IB_map_eq p πZ K K' a b)
-
-end AlgebraicGeometry.OModulePresheaf.Leray
+  refine Quotient.inductionOn y fun x => ?_
+  let F := ker (columnDifferential p πZ K' b)
+  let z : F.cochain K a := fun σ => evaluateCycle p πZ K K' a b σ x
+  let Q (U : Z.Opens) := (relAltHB p πZ K' U b).mkQ
+  refine Eq.trans ?_ (natural_d F (relHPresheaf p πZ K' b) K Q (fun _ _ => rfl) a z)
+  have inc := natural_d F (columns p πZ K' b) K
+    (fun U => (LinearMap.ker (relAltd p πZ K' U b)).subtype) (fun _ _ => rfl) a z
+  funext σ
+  let dx : LinearMap.ker ((D).dV (a + 1) b) :=
+    ⟨(D).dH a b x.val, LinearMap.mem_ker.mpr <| by
+      rw [← LinearMap.comp_apply, (D).dHV_comm, LinearMap.comp_apply,
+        LinearMap.mem_ker.mp x.property, map_zero]⟩
+  change Q (K.inter σ) (evaluateCycle p πZ K K' (a + 1) b σ dx) = Q (K.inter σ) (F.d K a z σ)
+  apply congrArg (Q (K.inter σ))
+  exact Subtype.ext ((congrFun (horizontalColumns p πZ K K' a b x.val) σ).trans
+    (congrFun inc σ).symm)
 
 end
 
-open _root_.AlgebraicCurves.Cohomology.Sheaves.Proofs in
-open _root_.AlgebraicGeometry.OModulePresheaf.Leray
-  OModulePresheaf_Leray_nonempty_E2I_equiv.AlgebraicGeometry.OModulePresheaf.Leray in
-theorem _root_.AlgebraicGeometry.OModulePresheaf.Leray.nonempty_E2I_equiv
+theorem nonempty_E2I_equiv
     {R : Type u} [CommRing R] {V' Z : Scheme.{u}} (p : V' ⟶ Z) (πZ : Z ⟶ Spec (.of R))
     (K : Z.OrderedAffineCover) (K' : V'.OrderedAffineCover) :
     (∀ b : ℕ, Nonempty (DoubleComplex.E₂I (OModulePresheaf.Leray.LerayDblCpx p πZ K K') 0 b
         ≃ₗ[R] (OModulePresheaf.Leray.relHPresheaf p πZ K' b).H0 K)) ∧
       ∀ a b : ℕ, Nonempty (DoubleComplex.E₂I (OModulePresheaf.Leray.LerayDblCpx p πZ K K') (a + 1) b
-        ≃ₗ[R] (OModulePresheaf.Leray.relHPresheaf p πZ K' b).HSucc K a) :=
-  ⟨fun b => ⟨E2I_zero_equiv p πZ K K' b⟩, fun a b => ⟨E2I_succ_equiv p πZ K K' a b⟩⟩
-end AlgebraicCurves.Cohomology.Sheaves.Proofs.OModulePresheaf_Leray_nonempty_E2I_equiv
-end ProofImplementation
+        ≃ₗ[R] (OModulePresheaf.Leray.relHPresheaf p πZ K' b).HSucc K a) := by
+  let d b := fun a => DoubleComplex.colHdH (LerayDblCpx p πZ K K') a b
+  let δ b := (relHPresheaf p πZ K' b).d K
+  let e b := fun a => columnEquiv p πZ K K' a b
+  let cycles b := LinearEquiv.cochainKernelEquiv (d b) (δ b) (e b) (columnEquiv_comm p πZ K K' b)
+  exact ⟨fun b => ⟨(Submodule.quotEquivOfEqBot _ rfl).trans (cycles b 0)⟩,
+    fun a b => ⟨Submodule.Quotient.equiv _ _ (cycles b (a + 1))
+      (LinearEquiv.cochain_map_boundaries (d b) (δ b) (e b) (columnEquiv_comm p πZ K K' b) a)⟩⟩
+
+end Leray
+
+end AlgebraicGeometry.OModulePresheaf

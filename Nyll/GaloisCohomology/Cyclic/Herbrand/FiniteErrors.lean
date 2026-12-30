@@ -73,7 +73,7 @@ private theorem ker_rangeRestrict_exact (f : A →* B) (a : A) :
   · intro h
     exact ⟨⟨a, congrArg Subtype.val h⟩, rfl⟩
   · rintro ⟨x, rfl⟩
-    exact Subtype.ext x.2
+    exact Subtype.ext x.property
 
 end Actions
 

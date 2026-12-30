@@ -28,7 +28,9 @@ universe u
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry.FiniteEtale EtaleCohomology.Classical ProCGroups.Abelian
+open EtaleCohomology (finiteFieldFrobeniusRationalEllAdicCohomology)
 open ProCGroups.Abelian.MixedAbelianProSigma
+open scoped TensorProduct
 
 namespace EtaleFundamentalGroups.Cohomology
 
@@ -38,16 +40,59 @@ private theorem equivariant_comparison
     [AddCommGroup C] [Module R C] [AddCommGroup D] [Module R D]
     (EX : A ≃ₗ[R] C) (EY : B ≃ₗ[R] D) (E : D ≃ₗ[R] C)
     (FX : Module.End R A) (FY : Module.End R B)
-    (GX : Module.End R C) (GY : Module.End R D)
-    (hX : ∀ a, EX (FX a) = GX (EX a)) (hY : ∀ b, EY (FY b) = GY (EY b))
-    (hE : E.toLinearMap.comp GY = GX.comp E.toLinearMap) :
+    {GX : Module.End R C} {GY : Module.End R D}
+    (hE : E.toLinearMap.comp GY = GX.comp E.toLinearMap)
+    (hX : ∀ a, EX (FX a) = GX (EX a)) (hY : ∀ b, EY (FY b) = GY (EY b)) :
     ∃ F : B ≃ₗ[R] A, ∀ b, F (FY b) = FX (F b) := by
   refine ⟨EY.trans (E.trans EX.symm), ?_⟩
   intro b
   apply EX.injective
-  change EX (EX.symm (E (EY (FY b)))) = EX (FX (EX.symm (E (EY b))))
-  rw [EX.apply_symm_apply, hY, hX, EX.apply_symm_apply]
+  rw [hX]
+  simp only [LinearEquiv.trans_apply, EX.apply_symm_apply, hY]
   exact LinearMap.congr_fun hE (EY b)
+
+section Characters
+
+variable {P P' : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
+  [T2Space P] [CompactSpace P] [Group P'] [TopologicalSpace P'] [IsTopologicalGroup P']
+  [T2Space P'] [CompactSpace P'] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+
+/-- The character description of a Frobenius operator, with the choice of lift retained. -/
+private def hasCharacterLift (ℓ : ℕ) [Fact ℓ.Prime] (γ : Γ) (π : P →ₜ* Γ)
+    (H : OpenSubgroup (ArithmeticFirstQuotient π.toMonoidHom.ker))
+    {V : Type*} [AddCommGroup V] [Module ℚ_[ℓ] V] (Φ : Module.End ℚ_[ℓ] V) : Prop :=
+  let G := firstCoverGeometricSubgroup π.toMonoidHom.ker H
+  let _moduleG := padicCharacterModule ℓ G
+  let W := TensorProduct ℤ_[ℓ] ℚ_[ℓ] (Additive (G →ₜ* Multiplicative ℤ_[ℓ]))
+  ∃ E : V ≃ₗ[ℚ_[ℓ]] W, ∃ (g : P) (hg : arithmeticFirstMk π.toMonoidHom.ker g ∈ H),
+    π g = γ ∧ ∀ a, E (Φ a) =
+      ((padicCharacterPullback ℓ
+        (originalFirstCoverConjugation π.toMonoidHom.ker H g hg)).baseChange ℚ_[ℓ]) (E a)
+
+private theorem compare_character_lifts (sigma : Set ℕ) (π : P →ₜ* Γ) (π' : P' →ₜ* Γ)
+    [CompactSpace π.toMonoidHom.ker] [CompactSpace π'.toMonoidHom.ker]
+    (e : ArithmeticQuotient sigma π.toMonoidHom.ker ≃ₜ* ArithmeticQuotient sigma π'.toMonoidHom.ker)
+    (he : ∀ g, arithmeticProjection sigma π' (e g) = arithmeticProjection sigma π g)
+    (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ ∈ sigma)
+    (H : OpenSubgroup (ArithmeticFirstQuotient π.toMonoidHom.ker)) (γ : Γ)
+    {A B : Type*} [AddCommGroup A] [Module ℚ_[ℓ] A] [AddCommGroup B] [Module ℚ_[ℓ] B]
+    (ΦX : Module.End ℚ_[ℓ] A) (ΦY : Module.End ℚ_[ℓ] B)
+    (hX : hasCharacterLift ℓ γ π H ΦX)
+    (hY : hasCharacterLift ℓ γ π' (transportFirstOpenSubgroup sigma π π' e he H) ΦY) :
+    ∃ E : B ≃ₗ[ℚ_[ℓ]] A, ∀ a, E (ΦY a) = ΦX (E a) := by
+  unfold hasCharacterLift at hX hY
+  obtain ⟨EX, gX, hgX, hπX, hFX⟩ := hX
+  obtain ⟨EY, gY, hgY, hπY, hFY⟩ := hY
+  let HY := transportFirstOpenSubgroup sigma π π' e he H
+  let _moduleX := padicCharacterModule ℓ (firstCoverGeometricSubgroup π.toMonoidHom.ker H)
+  let _moduleY := padicCharacterModule ℓ (firstCoverGeometricSubgroup π'.toMonoidHom.ker HY)
+  let C := (firstCoverPadicCharacterEquivOfMarked sigma π π' e he ℓ hℓ H).baseChange
+    ℤ_[ℓ] ℚ_[ℓ] _ _
+  have hC := firstCoverRationalCharacterEquivOfMarked_conjugation
+    sigma π π' e he ℓ hℓ H gX gY hgX hgY (hπY.trans hπX.symm)
+  exact equivariant_comparison EX EY C ΦX ΦY hC hFX hFY
+
+end Characters
 
 variable (k L : Type u) [Field k] [Fintype k] [Field L]
   [Algebra k L] [IsSepClosure k L]
@@ -69,6 +114,25 @@ variable (k L : Type u) [Field k] [Fintype k] [Field L]
     (Spec.map (CommRingCat.ofHom (algebraMap k L))) fY)
 
 local notation "b" => Spec.map (CommRingCat.ofHom (algebraMap k L))
+
+/-- Express the section-cover computation in the character space for a single scheme. -/
+private theorem sectionCover_characterLift
+    (hX : xiX ≫ Limits.pullback.snd b fX = X.genericExtensionMorphism ΩX)
+    (hL : xiX ≫ Limits.pullback.fst b fX =
+      Spec.map (CommRingCat.ofHom (algebraMap L ΩX)))
+    (ℓ : ℕ) [Fact ℓ.Prime] :
+    let π := arithmeticFundamentalGroupHom k L fX (xiX ≫ Limits.pullback.snd b fX)
+    ∀ (H : OpenSubgroup (ArithmeticFirstQuotient π.toMonoidHom.ker))
+      (s : (L ≃ₐ[k] L) →* ArithmeticFirstQuotient π.toMonoidHom.ker),
+      (∀ γ, arithmeticFirstProjection π (s γ) = γ) → s.range ≤ H.toSubgroup →
+      let A := openSubgroupCover (fiber (xiX ≫ Limits.pullback.snd b fX))
+        (firstCoverArithmeticSubgroup π.toMonoidHom.ker H)
+      let _overA : A.left.Over (Spec (.of k)) := ⟨A.hom ≫ fX⟩
+      let V := rationalEllAdicCohomology ℓ (Limits.pullback (A.left ↘ Spec (.of k)) b) 1
+      let Φ : Module.End ℚ_[ℓ] V := finiteFieldFrobeniusRationalEllAdicCohomology k L A.left ℓ 1
+      hasCharacterLift ℓ (FiniteField.frobeniusAlgEquivOfAlgebraic k L) π H Φ := by
+  intro π H s hs hH A _overA V Φ
+  exact exists_firstSectionCover_characterFrobenius k L fX xiX hX hL ℓ H s hs hH
 
 /-- A marked mixed-quotient isomorphism supplies an actual Frobenius-equivariant
 H¹ comparison for every first-section neighborhood and its transported cover. -/
@@ -102,8 +166,8 @@ theorem exists_markedSectionCover_frobeniusEquiv
       let _overAY : AY.left.Over (Spec (.of k)) := ⟨AY.hom ≫ fY⟩
       let VX := rationalEllAdicCohomology ℓ (Limits.pullback (AX.left ↘ Spec (.of k)) b) 1
       let VY := rationalEllAdicCohomology ℓ (Limits.pullback (AY.left ↘ Spec (.of k)) b) 1
-      let ΦX : Module.End ℚ_[ℓ] VX := rationalEllAdicFrobenius ℓ k L AX.left 1
-      let ΦY : Module.End ℚ_[ℓ] VY := rationalEllAdicFrobenius ℓ k L AY.left 1
+      let ΦX : Module.End ℚ_[ℓ] VX := finiteFieldFrobeniusRationalEllAdicCohomology k L AX.left ℓ 1
+      let ΦY : Module.End ℚ_[ℓ] VY := finiteFieldFrobeniusRationalEllAdicCohomology k L AY.left ℓ 1
       ∃ E : VY ≃ₗ[ℚ_[ℓ]] VX, ∀ a : VY, E (ΦY a) = ΦX (E a) := by
   intro πX πY _compactKerX _compactKerY e he s hs H hH HY AX AY _overAX _overAY
     VX VY ΦX ΦY
@@ -113,23 +177,10 @@ theorem exists_markedSectionCover_frobeniusEquiv
     (firstEquivOfMarked_over_base sigma πX πY e he (s γ)).trans (hs γ)
   have hHY : sY.range ≤ HY.toSubgroup := by
     rintro z ⟨γ, rfl⟩
-    change e₁.symm (e₁ (s γ)) ∈ H
-    rw [e₁.symm_apply_apply]
-    exact hH ⟨γ, rfl⟩
-  obtain ⟨EX, gX, hgX, hπX, hFX⟩ :=
-    exists_firstSectionCover_characterFrobenius k L fX xiX hXX hXL ℓ H s hs hH
-  obtain ⟨EY, gY, hgY, hπY, hFY⟩ :=
-    exists_firstSectionCover_characterFrobenius k L fY xiY hYX hYL ℓ HY sY hsY hHY
-  let _moduleX := padicCharacterModule ℓ (firstCoverGeometricSubgroup πX.toMonoidHom.ker H)
-  let _moduleY := padicCharacterModule ℓ (firstCoverGeometricSubgroup πY.toMonoidHom.ker HY)
-  let C := (firstCoverPadicCharacterEquivOfMarked sigma πX πY e he ℓ hℓ H).baseChange
-    ℤ_[ℓ] ℚ_[ℓ] _ _
-  have hC := firstCoverRationalCharacterEquivOfMarked_conjugation
-    sigma πX πY e he ℓ hℓ H gX gY hgX hgY (hπY.trans hπX.symm)
-  let GX := (padicCharacterPullback ℓ
-    (originalFirstCoverConjugation πX.toMonoidHom.ker H gX hgX)).baseChange ℚ_[ℓ]
-  let GY := (padicCharacterPullback ℓ
-    (originalFirstCoverConjugation πY.toMonoidHom.ker HY gY hgY)).baseChange ℚ_[ℓ]
-  exact equivariant_comparison EX EY C ΦX ΦY GX GY hFX hFY hC
+    exact (congrArg (fun x => x ∈ H) (e₁.symm_apply_apply (s γ))).mpr (hH ⟨γ, rfl⟩)
+  refine compare_character_lifts sigma πX πY e he ℓ hℓ H
+    (FiniteField.frobeniusAlgEquivOfAlgebraic k L) ΦX ΦY ?_ ?_
+  · exact sectionCover_characterLift k L fX xiX hXX hXL ℓ H s hs hH
+  · exact sectionCover_characterLift k L fY xiY hYX hYL ℓ HY sY hsY hHY
 
 end EtaleFundamentalGroups.Cohomology

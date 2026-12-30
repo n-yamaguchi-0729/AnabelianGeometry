@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_residueField_eq_compositum_of_isConstantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,44 +14,37 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.PicardGroup
 
+import Nyll.AlgebraicCurves.Places.Ramification.FiberCenterResidueComparison
+import Mathlib.Algebra.Ring.Subsemiring.Basic
+
 /-!
-# Place residue Field eq compositum of is Constant Field Extension
+# Residue fields after adjoining constants
+
+Every residue lifts to an element in a finite simple layer. Surjectivity of
+reduction from its normalization lets us replace that lift by an integral
+element. Its reduction lies in the compositum because the discriminant of
+the constant power basis is a unit at every place.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
+public section
 
 namespace AlgebraicCurves.Places.Proofs.PlaceResidueFieldCompositum
 
-open _root_.AlgebraicCurve
-open _root_.IntermediateField
+open _root_.AlgebraicCurve _root_.AlgebraicCurve.Place IntermediateField
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-namespace ResidueCompositumAux
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
+namespace AlgebraicCurve.Place.ResidueCompositumAux
 
 section Constants
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
 theorem mem_of_isIntegral (w : Place K F) {y : F} (hy : IsIntegral K y) : y ∈ w.toValuationSubring
   := by
-  have hint' : IsIntegral w.toValuationSubring y := hy.tower_top
-  obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint'
-  rw [← hz]
-  exact z.2
+  exact w.mem_toValuationSubring_of_isIntegral hy.tower_top
 
 theorem isUnit_of_isIntegral (w : Place K F) {y : F} (hy : IsIntegral K y) (hy0 : y ≠ 0) :
     IsUnit (⟨y, mem_of_isIntegral w hy⟩ : w.toValuationSubring) := by
-  have hinv : y⁻¹ ∈ w.toValuationSubring := mem_of_isIntegral w hy.inv
-  refine ⟨⟨⟨y, mem_of_isIntegral w hy⟩, ⟨y⁻¹, hinv⟩, ?_, ?_⟩, rfl⟩
-  · exact Subtype.ext (mul_inv_cancel₀ hy0)
-  · exact Subtype.ext (inv_mul_cancel₀ hy0)
+  exact IsUnit.of_mul_eq_one (⟨y⁻¹, mem_of_isIntegral w hy.inv⟩ : w.toValuationSubring)
+    (Subtype.ext (mul_inv_cancel₀ hy0))
 
 end Constants
 
@@ -67,76 +54,42 @@ variable {K F F₁ : Type*} [Field K] [Field F] [Field F₁]
   [Algebra K F] [Algebra K F₁] [Algebra F F₁] [IsScalarTower K F F₁]
   [FiniteDimensional F F₁] [Algebra.IsSeparable F F₁]
 
+private theorem integralPowerBasis (v : Place K F) (B : PowerBasis F F₁)
+    (constant : IsIntegral K B.gen) {z : F₁} (hz : IsIntegral v.toValuationSubring z) :
+    z ∈ Algebra.adjoin v.toValuationSubring ({B.gen} : Set F₁) := by
+  have : IsScalarTower v.toValuationSubring F F₁ := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower K v.toValuationSubring F₁ :=
+    IsScalarTower.of_algebraMap_eq fun a => IsScalarTower.algebraMap_apply K F F₁ a
+  let d := Algebra.discr F B.basis
+  have integral : IsIntegral K d := by
+    apply Algebra.discr_isIntegral F
+    intro i
+    rw [PowerBasis.coe_basis]
+    exact constant.pow _
+  have nz : d ≠ 0 := (Algebra.discr_isUnit_of_basis F B.basis).ne_zero
+  let R := Algebra.adjoin v.toValuationSubring ({B.gen} : Set F₁)
+  have scaled : d • z ∈ R :=
+    Algebra.discr_mul_isIntegral_mem_adjoin F (B := B) constant.tower_top hz
+  have inverse : algebraMap F F₁ d⁻¹ ∈ R :=
+    R.algebraMap_mem (⟨d⁻¹, mem_of_isIntegral v integral.inv⟩ : v.toValuationSubring)
+  have recover := R.mul_mem inverse scaled
+  rw [Algebra.smul_def, ← mul_assoc, ← map_mul, inv_mul_cancel₀ nz, map_one, one_mul] at recover
+  exact recover
+
 theorem mem_adjoin_of_isIntegral_valuationSubring (v : Place K F) {α : F₁} (hαK : IsIntegral K α)
     (hgen : IntermediateField.adjoin F ({α} : Set F₁) = ⊤) {z : F₁}
     (hz : IsIntegral v.toValuationSubring z) :
     z ∈ Algebra.adjoin v.toValuationSubring ({α} : Set F₁) := by
-  have : IsScalarTower v.toValuationSubring F F₁ := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : IsScalarTower K v.toValuationSubring F₁ := IsScalarTower.of_algebraMap_eq fun a => by
-    change algebraMap K F₁ a = algebraMap F F₁ (algebraMap v.toValuationSubring F (algebraMap K _
-      a))
-    rw [← IsScalarTower.algebraMap_apply K v.toValuationSubring F, ←
-      IsScalarTower.algebraMap_apply K F F₁]
-  have hαF : IsIntegral F α := hαK.tower_top
-  let B₀ := IntermediateField.adjoin.powerBasis hαF
-  let e : IntermediateField.adjoin F ({α} : Set F₁) ≃ₐ[F] F₁ :=
-    (IntermediateField.equivOfEq hgen).trans IntermediateField.topEquiv
-  let B : PowerBasis F F₁ := B₀.map e
-  have hBgen : B.gen = α := by
-    change e B₀.gen = α
+  let e := (IntermediateField.equivOfEq hgen).trans IntermediateField.topEquiv
+  let B := (IntermediateField.adjoin.powerBasis (show IsIntegral F α from hαK.tower_top)).map e
+  have eq : B.gen = α := by
+    change e (IntermediateField.adjoin.powerBasis (show IsIntegral F α from hαK.tower_top)).gen = α
     rw [IntermediateField.adjoin.powerBasis_gen]
     rfl
-  have hdisc_int : IsIntegral K (Algebra.discr F B.basis) := by
-    rw [Algebra.discr_def, Matrix.det_apply]
-    refine IsIntegral.sum _ fun σ _ => ?_
-    have hprod : IsIntegral K (∏ i, Algebra.traceMatrix F (⇑B.basis) (σ i) i) := by
-      refine IsIntegral.prod _ fun i _ => ?_
-      rw [Algebra.traceMatrix_apply, PowerBasis.coe_basis, hBgen]
-      exact Algebra.isIntegral_trace ((hαK.pow _).mul (hαK.pow _))
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h
-    · rw [h, one_smul]; exact hprod
-    · rw [h, Units.neg_smul, one_smul]; exact hprod.neg
-  have hdisc_ne : Algebra.discr F B.basis ≠ 0 := (Algebra.discr_isUnit_of_basis F B.basis).ne_zero
-  have hkey : Algebra.discr F B.basis • z ∈ Algebra.adjoin v.toValuationSubring ({B.gen} : Set F₁)
-    :=
-    Algebra.discr_mul_isIntegral_mem_adjoin F (hBgen ▸ (hαK.tower_top : IsIntegral
-      v.toValuationSubring α)) hz
-  rw [hBgen] at hkey
-  have hu := isUnit_of_isIntegral v hdisc_int hdisc_ne
-  set d := Algebra.discr F B.basis with hd
-  have hucoe : ((hu.unit : (v.toValuationSubring)ˣ) : v.toValuationSubring) = ⟨d,
-    mem_of_isIntegral v hdisc_int⟩ :=
-    hu.unit_spec
-  have hinv : algebraMap v.toValuationSubring F₁ ((hu.unit⁻¹ : (v.toValuationSubring)ˣ) :
-    v.toValuationSubring)
-      * algebraMap F F₁ d = 1 := by
-    rw [IsScalarTower.algebraMap_apply v.toValuationSubring F F₁, ← map_mul, ← map_one (algebraMap
-      F F₁)]
-    congr 1
-    have h1 : ((hu.unit⁻¹ : (v.toValuationSubring)ˣ) : v.toValuationSubring) * hu.unit = 1 :=
-      Units.inv_mul _
-    rw [hucoe] at h1
-    have h2 := congrArg Subtype.val h1
-    simp only [MulMemClass.coe_mul, OneMemClass.coe_one] at h2
-    exact h2
-  have hz_eq : z = algebraMap v.toValuationSubring F₁ ((hu.unit⁻¹ : (v.toValuationSubring)ˣ) :
-    v.toValuationSubring)
-      * (d • z) := by
-    rw [Algebra.smul_def, ← mul_assoc, hinv, one_mul]
-  rw [hz_eq]
-  exact mul_mem (Subalgebra.algebraMap_mem _ _) hkey
+  rw [← eq]
+  exact integralPowerBasis v B (by rw [eq]; exact hαK) hz
 
 end Layer
-
-end AlgebraicCurve.Place.ResidueCompositumAux
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-namespace ResidueCompositumAux
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
 
 section LayerThrough
 
@@ -146,33 +99,46 @@ theorem algebraMap_mem_adjoin_of_mem_adjoin {K K' F F' : Type*} [Field K] [Field
     [Algebra K F] [Algebra F F'] [IsScalarTower K F F'] {α s : K'}
     (hs : s ∈ Algebra.adjoin K ({α} : Set K')) :
     algebraMap K' F' s ∈ IntermediateField.adjoin F ({algebraMap K' F' α} : Set F') := by
-  let φ : K' →ₐ[K] F' := IsScalarTower.toAlgHom K K' F'
-  have h1 : φ s ∈ (Algebra.adjoin K ({α} : Set K')).map φ := Subalgebra.mem_map.mpr ⟨s, hs, rfl⟩
-  rw [AlgHom.map_adjoin, Set.image_singleton] at h1
-  have h2 : Algebra.adjoin K ({φ α} : Set F') ≤
-      ((IntermediateField.adjoin F ({algebraMap K' F' α} : Set F')).toSubalgebra).restrictScalars
-        K := by
-    refine Algebra.adjoin_le ?_
-    rintro _ rfl
-    exact IntermediateField.mem_adjoin_simple_self F (algebraMap K' F' α)
-  exact h2 h1
+  let E := IntermediateField.adjoin F ({algebraMap K' F' α} : Set F')
+  let pre := (E.toSubalgebra.restrictScalars K).comap (IsScalarTower.toAlgHom K K' F')
+  have incl : Algebra.adjoin K ({α} : Set K') ≤ pre :=
+    Algebra.adjoin_le (Set.singleton_subset_iff.mpr (IntermediateField.mem_adjoin_simple_self F _))
+  exact incl hs
 
 theorem isIntegral_algebraMap_of_isIntegral {K K' F F' : Type*} [Field K] [Field K'] [Field F]
   [Field F']
     [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
     [Algebra K F] [Algebra F F'] [IsScalarTower K F F'] {α : K'} (hα : IsIntegral K α) :
     IsIntegral F (algebraMap K' F' α) := by
-  have h : IsIntegral K (algebraMap K' F' α) := hα.map (IsScalarTower.toAlgHom K K' F')
-  exact h.tower_top
+  exact (hα.map (IsScalarTower.toAlgHom K K' F')).tower_top
 
 theorem isSeparable_algebraMap_of_isSeparable {K K' F F' : Type*} [Field K] [Field K'] [Field F]
   [Field F']
     [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
     [Algebra K F] [Algebra F F'] [IsScalarTower K F F'] {α : K'} (hα : IsSeparable K α) :
     IsSeparable F (algebraMap K' F' α) := by
-  have h : IsSeparable K (algebraMap K' F' α) :=
-    IsSeparable.map (IsScalarTower.toAlgHom K K' F') (algebraMap K' F').injective hα
-  exact IsSeparable.tower_top F h
+  refine IsSeparable.tower_top F (show IsSeparable K (algebraMap K' F' α) from ?_)
+  unfold IsSeparable
+  rw [minpoly.algebraMap_eq (algebraMap K' F').injective]
+  exact hα
+
+theorem finiteConstantSupport {K' F F' : Type*} [Field K'] [Field F] [Field F']
+    [Algebra K' F'] [Algebra F F'] {t : F'} (ht : t ∈ Algebra.adjoin F (Set.range (algebraMap K'
+  F'))) :
+    ∃ S : Finset K', t ∈ Algebra.adjoin F ((algebraMap K' F') '' (S : Set K')) := by
+  classical
+  let A (s : Finset K') := Algebra.adjoin F ((algebraMap K' F') '' (s : Set K'))
+  have mono : Monotone (fun s => (A s).toSubsemiring) := by
+    intro s u le
+    exact Algebra.adjoin_mono (Set.image_mono (show (s : Set K') ⊆ u from le))
+  have outside : Algebra.adjoin F (Set.range (algebraMap K' F')) ≤ ⨆ s, A s := by
+    apply Algebra.adjoin_le
+    rintro _ ⟨c, rfl⟩
+    apply Algebra.mem_iSup_of_mem ({c} : Finset K')
+    exact Algebra.subset_adjoin ⟨c, Finset.mem_singleton_self c, rfl⟩
+  have mem : t ∈ (iSup A).toSubsemiring := outside ht
+  rw [Algebra.iSup_toSubsemiring] at mem
+  exact (Subsemiring.mem_iSup_of_directed mono.directed_le).mp mem
 
 theorem exists_layer {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F']
     [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
@@ -181,40 +147,29 @@ theorem exists_layer {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F
     (hgen : Algebra.adjoin F (Set.range (algebraMap K' F')) = ⊤) (x : F') :
     ∃ α : K', x ∈ IntermediateField.adjoin F ({algebraMap K' F' α} : Set F') := by
   classical
-  have hx : x ∈ IntermediateField.adjoin F (Set.range (algebraMap K' F')) := by
-    have : x ∈ Algebra.adjoin F (Set.range (algebraMap K' F')) := by rw [hgen]; trivial
-    exact IntermediateField.algebra_adjoin_le_adjoin F _ this
-  obtain ⟨T, hT, hxT⟩ := IntermediateField.exists_finset_of_mem_adjoin hx
-  have hpre : ∀ t : T, ∃ a : K', algebraMap K' F' a = (t : F') := fun t => hT t.2
-  choose a ha using hpre
-  let S : Finset K' := Finset.univ.image a
-  let E : IntermediateField K K' := IntermediateField.adjoin K (S : Set K')
+  have generated : x ∈ Algebra.adjoin F (Set.range (algebraMap K' F')) := by
+    rw [hgen]
+    exact Algebra.mem_top
+  obtain ⟨s, support⟩ := finiteConstantSupport generated
+  let E := IntermediateField.adjoin K (s : Set K')
   have : FiniteDimensional K E :=
-    IntermediateField.finiteDimensional_adjoin fun s _ => (Algebra.IsAlgebraic.isAlgebraic (R :=
-      K) s).isIntegral
+    IntermediateField.finiteDimensional_adjoin fun a _ => (Algebra.IsAlgebraic.isAlgebraic
+      (R := K) a).isIntegral
   have : Algebra.IsSeparable K E := Algebra.isSeparable_tower_bot_of_isSeparable K E K'
-  obtain ⟨α₀, hα₀⟩ := Field.exists_primitive_element K E
-  refine ⟨(α₀ : K'), ?_⟩
-  have hE : E = IntermediateField.adjoin K ({(α₀ : K')} : Set K') := by
-    have h1 : IntermediateField.lift (⊤ : IntermediateField K E) = E := IntermediateField.lift_top
-      K E
-    rw [← hα₀, IntermediateField.lift_adjoin_simple] at h1
-    exact h1.symm
-  have hmem : ∀ t : T, (t : F') ∈ IntermediateField.adjoin F ({algebraMap K' F' (α₀ : K')} : Set
-    F') := by
-    intro t
-    rw [← ha t]
-    refine algebraMap_mem_adjoin_of_mem_adjoin (K := K) ?_
-    have h1 : a t ∈ E := IntermediateField.subset_adjoin K (S : Set K')
-      (by simp only [S, Finset.coe_image, Finset.coe_univ, Set.image_univ]; exact ⟨t, rfl⟩)
-    rw [hE] at h1
-    have h2 : a t ∈ (IntermediateField.adjoin K ({(α₀ : K')} : Set K')).toSubalgebra := h1
-    rwa [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
-      (Algebra.IsAlgebraic.isAlgebraic (α₀ : K'))] at h2
-  have hle : IntermediateField.adjoin F (T : Set F') ≤
-      IntermediateField.adjoin F ({algebraMap K' F' (α₀ : K')} : Set F') :=
-    IntermediateField.adjoin_le_iff.mpr fun t ht => hmem ⟨t, ht⟩
-  exact hle hxT
+  obtain ⟨a, gen⟩ := Field.exists_primitive_element K E
+  have recover : K⟮(a : K')⟯ = E := by
+    rw [← IntermediateField.lift_adjoin_simple K E a, gen, IntermediateField.lift_top]
+  refine ⟨a, ?_⟩
+  let L := F⟮algebraMap K' F' (a : K')⟯
+  have incl : Algebra.adjoin F ((algebraMap K' F') '' (s : Set K')) ≤ L.toSubalgebra := by
+    apply Algebra.adjoin_le
+    rintro _ ⟨b, hb, rfl⟩
+    change algebraMap K' F' b ∈ L
+    apply algebraMap_mem_adjoin_of_mem_adjoin (K := K)
+    rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
+      (Algebra.IsAlgebraic.isAlgebraic (R := K) (a : K')), recover]
+    exact IntermediateField.subset_adjoin K _ hb
+  exact incl support
 
 end LayerThrough
 
@@ -228,11 +183,9 @@ theorem adjoin_gen_eq_top (a : F') :
           Set F'))} :
           Set (IntermediateField.adjoin F ({a} : Set F'))) = ⊤ := by
   apply IntermediateField.lift_injective
-  rw [IntermediateField.lift_adjoin_simple, IntermediateField.lift_top]
-
-theorem finiteDimensional_adjoin_simple_of_isIntegral {a : F'} (ha : IsIntegral F a) :
-    FiniteDimensional F (IntermediateField.adjoin F ({a} : Set F')) :=
-  IntermediateField.adjoin.finiteDimensional ha
+  exact (IntermediateField.lift_adjoin_simple F F⟮a⟯
+    ⟨a, IntermediateField.mem_adjoin_simple_self F a⟩).trans
+      (IntermediateField.lift_top F F⟮a⟯).symm
 
 theorem isSeparable_adjoin_simple {a : F'} (ha : IsSeparable F a) :
     Algebra.IsSeparable F (IntermediateField.adjoin F ({a} : Set F')) :=
@@ -243,22 +196,11 @@ theorem isIntegral_gen_of_isIntegral {K : Type*} [Field K] [Algebra K F] [Algebr
     {a : F'} (ha : IsIntegral K a) :
     IsIntegral K (⟨a, IntermediateField.mem_adjoin_simple_self F a⟩ : IntermediateField.adjoin F
       ({a} : Set F')) := by
-  have : IsScalarTower K (IntermediateField.adjoin F ({a} : Set F')) F' :=
-    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  exact (isIntegral_algebraMap_iff (R := K) (A := IntermediateField.adjoin F ({a} : Set F')) (B :=
-    F')).mp ha
+  let E := F⟮a⟯
+  have : IsScalarTower K E F' := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  exact (isIntegral_algHom_iff (E.val.restrictScalars K) Subtype.val_injective).mp ha
 
 end Inside
-
-end AlgebraicCurve.Place.ResidueCompositumAux
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-namespace ResidueCompositumAux
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
 
 section ResidueChase
 
@@ -277,48 +219,32 @@ theorem residue_mem_adjoin_of_mem_adjoin {K K' F F' : Type*} [Field K] [Field K'
       IsLocalRing.residue W.toValuationSubring ⟨(z : F'), hzO⟩ ∈
         IntermediateField.adjoin K' (E := W.ResidueField)
           (Set.range ((W.forgetConstants (K := K)).restrictResidueMap (F := F))) := by
-  refine Algebra.adjoin_induction (hx := hz) ?_ ?_ ?_ ?_
-  · rintro x hx
-    rw [Set.mem_singleton_iff] at hx
-    subst hx
-    refine ⟨W.algebraMap_mem' α, ?_⟩
-    have h : IsLocalRing.residue W.toValuationSubring ⟨algebraMap K' F' α, W.algebraMap_mem' α⟩ =
-        algebraMap K' W.ResidueField α := rfl
-    rw [h]
-    exact IntermediateField.algebraMap_mem _ α
-  · intro r
-    have hr : algebraMap F F' (r : F) ∈ W.toValuationSubring :=
-      (mem_restrict_iff (w := W.forgetConstants (K := K))).mp r.2
-    refine ⟨hr, ?_⟩
-    refine IntermediateField.subset_adjoin K' _ ⟨IsLocalRing.residue _ r, ?_⟩
-    rw [restrictResidueMap_residue]
-    rfl
-  · rintro x y - - ⟨hx, hx'⟩ ⟨hy, hy'⟩
-    refine ⟨add_mem hx hy, ?_⟩
-    have h : (⟨((x + y : F₁) : F'), add_mem hx hy⟩ : W.toValuationSubring) = ⟨(x : F'), hx⟩ + ⟨(y
-      : F'), hy⟩ :=
-      Subtype.ext rfl
-    rw [h, map_add]
-    exact add_mem hx' hy'
-  · rintro x y - - ⟨hx, hx'⟩ ⟨hy, hy'⟩
-    refine ⟨mul_mem hx hy, ?_⟩
-    have h : (⟨((x * y : F₁) : F'), mul_mem hx hy⟩ : W.toValuationSubring) = ⟨(x : F'), hx⟩ * ⟨(y
-      : F'), hy⟩ :=
-      Subtype.ext rfl
-    rw [h, map_mul]
-    exact mul_mem hx' hy'
+  let w := W.forgetConstants (K := K)
+  let A := IntermediateField.adjoin K' (E := W.ResidueField)
+    (Set.range (w.restrictResidueMap (F := F)))
+  let reduced := A.toSubfield.toSubring.comap (residue W.toValuationSubring)
+  let good := reduced.map W.toValuationSubring.subtype
+  let B : Subalgebra (w.restrict F).toValuationSubring F₁ :=
+    { (good.comap F₁.val.toRingHom).toSubsemiring with
+      algebraMap_mem' := fun r => by
+        refine ⟨w.restrictInclusion (F := F) r, ?_, rfl⟩
+        exact IntermediateField.subset_adjoin K' _
+          ⟨residue _ r, w.restrictResidueMap_residue (F := F) r⟩ }
+  have incl : Algebra.adjoin (w.restrict F).toValuationSubring
+      ({⟨algebraMap K' F' α, hα⟩} : Set F₁) ≤ B := by
+    apply Algebra.adjoin_le
+    apply Set.singleton_subset_iff.mpr
+    exact ⟨algebraMap K' W.toValuationSubring α, A.algebraMap_mem α, rfl⟩
+  obtain ⟨u, hu, eq⟩ := (show (z : F') ∈ good from incl hz)
+  have mem : (z : F') ∈ W.toValuationSubring := by
+    rw [← eq]
+    exact u.property
+  refine ⟨mem, ?_⟩
+  have id : (⟨(z : F'), mem⟩ : W.toValuationSubring) = u := Subtype.ext eq.symm
+  rw [id]
+  exact hu
 
 end ResidueChase
-
-end AlgebraicCurve.Place.ResidueCompositumAux
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-namespace ResidueCompositumAux
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
 
 section Tower
 
@@ -329,13 +255,14 @@ variable {K F F₁ F' : Type*} [Field K] [Field F] [Field F₁] [Field F']
 
 theorem restrict_restrict (w : Place K F') : (w.restrict F₁).restrict F = w.restrict F := by
   apply Place.ext
-  ext f
-  simp only [restrict_toValuationSubring, ValuationSubring.mem_comap]
-  rw [← IsScalarTower.algebraMap_apply]
+  rw [restrict_toValuationSubring, restrict_toValuationSubring, restrict_toValuationSubring,
+    ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq F F₁ F']
 
 end Tower
 
 section Main
+
+open _root_.AlgebraicCurve.Place.FiberCenterResidueComparison
 
 variable {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F']
     [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
@@ -346,81 +273,34 @@ theorem main (hgen : Algebra.adjoin F (Set.range (algebraMap K' F')) = ⊤) (W :
     IntermediateField.adjoin K' (E := W.ResidueField)
         (Set.range ((W.forgetConstants (K := K)).restrictResidueMap (F := F))) = ⊤ := by
   have : Algebra.IsIntegral K K' := Algebra.isAlgebraic_iff_isIntegral.mp inferInstance
-  set w : Place K F' := W.forgetConstants (K := K) with hw_def
-  rw [eq_top_iff]
-  rintro xbar -
-  set A := IntermediateField.adjoin K' (E := W.ResidueField) (Set.range (w.restrictResidueMap (F
-    := F)))
-    with hA
-  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective xbar
-  obtain ⟨α, hxα⟩ := exists_layer (K := K) hgen (x : F')
-  set a : F' := algebraMap K' F' α with ha_def
-  have hαK : IsIntegral K α := Algebra.IsIntegral.isIntegral α
-  have haK : IsIntegral K a := hαK.map (IsScalarTower.toAlgHom K K' F')
-  have haF : IsIntegral F a := haK.tower_top
-  have hαsep : IsSeparable K α := Algebra.IsSeparable.isSeparable K α
-  have hasepK : IsSeparable K a := by
-    unfold IsSeparable at hαsep ⊢
-    rwa [ha_def, minpoly.algebraMap_eq (algebraMap K' F').injective]
-  have hasep : IsSeparable F a := IsSeparable.tower_top F hasepK
-  have hfd : FiniteDimensional F (IntermediateField.adjoin F ({a} : Set F')) :=
-    IntermediateField.adjoin.finiteDimensional haF
-  have hsepI : Algebra.IsSeparable F (IntermediateField.adjoin F ({a} : Set F')) :=
-    (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable F F').mpr hasep
-  set F₁ : IntermediateField F F' := IntermediateField.adjoin F ({a} : Set F') with hF₁
-  have : IsScalarTower K F₁ F' := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : IsScalarTower K F F₁ := IsScalarTower.of_algebraMap_eq fun k =>
-    Subtype.ext (IsScalarTower.algebraMap_apply K F F' k)
-  have : Algebra.IsIntegral (↥F₁) F' := Algebra.IsIntegral.tower_top (R := F)
-  set v : Place K F := w.restrict F with hv
-  set w₁ : Place K F₁ := w.restrict F₁ with hw₁_def
-  have hw₁ : w₁.restrict F = v := restrict_restrict (F := F) (F₁ := ↥F₁) w
-  set x₁ : F₁ := ⟨(x : F'), hxα⟩ with hx₁
-  have hx₁O : x₁ ∈ w₁.toValuationSubring := by
-    change algebraMap (↥F₁) F' x₁ ∈ w.toValuationSubring
-    exact x.2
-  have hx₁O' := hx₁O
-  rw [toValuationSubring_eq_of_restrict_eq hw₁] at hx₁O'
-  obtain ⟨c, s, hs, hcs⟩ := hx₁O'
-  set α₁ : F₁ := ⟨a, IntermediateField.mem_adjoin_simple_self F a⟩ with hα₁
-  have hα₁K : IsIntegral K α₁ := isIntegral_algebraMap_iff.mp haK
-  have hgen₁ : IntermediateField.adjoin F ({α₁} : Set F₁) = ⊤ := adjoin_gen_eq_top a
-  have hcB : (c : F₁) ∈ Algebra.adjoin v.toValuationSubring ({α₁} : Set F₁) :=
-    mem_adjoin_of_isIntegral_valuationSubring v hα₁K hgen₁ c.2
-  have hsB : (s : F₁) ∈ Algebra.adjoin v.toValuationSubring ({α₁} : Set F₁) :=
-    mem_adjoin_of_isIntegral_valuationSubring v hα₁K hgen₁ s.2
-  obtain ⟨hcO, hcA⟩ := residue_mem_adjoin_of_mem_adjoin (K := K) W F₁ α
-    (IntermediateField.mem_adjoin_simple_self F a) _ hcB
-  obtain ⟨hsO, hsA⟩ := residue_mem_adjoin_of_mem_adjoin (K := K) W F₁ α
-    (IntermediateField.mem_adjoin_simple_self F a) _ hsB
-  have hsunit₁ : IsUnit (⟨(s : F₁), forall_mem_of_restrict_eq hw₁ s⟩ : w₁.toValuationSubring) := by
-    by_contra hns
-    exact hs ((mem_center_iff w₁ (forall_mem_of_restrict_eq hw₁)).mpr
-      ((IsLocalRing.mem_maximalIdeal _).mpr hns))
-  have hsunitW : IsUnit (⟨((s : F₁) : F'), hsO⟩ : W.toValuationSubring) :=
-    hsunit₁.map (restrictInclusion (↥F₁) w)
-  have hsres : IsLocalRing.residue W.toValuationSubring ⟨((s : F₁) : F'), hsO⟩ ≠ 0 := by
-    rw [Ne, IsLocalRing.residue_eq_zero_iff]
-    exact fun h => ((IsLocalRing.mem_maximalIdeal _).mp h) hsunitW
-  have hs0 : (s : F₁) ≠ 0 := fun h0 => hsunit₁.ne_zero (Subtype.ext h0)
-  have hxs : (x₁ : F₁) * (s : F₁) = (c : F₁) := by
-    rw [hcs]
-    exact inv_mul_cancel_right₀ hs0 _
-  have hxsW : x * (⟨((s : F₁) : F'), hsO⟩ : W.toValuationSubring) = ⟨((c : F₁) : F'), hcO⟩ := by
-    apply Subtype.ext
-    change (x : F') * ((s : F₁) : F') = ((c : F₁) : F')
-    rw [← hxs]
-    rfl
-  have hres : IsLocalRing.residue W.toValuationSubring x *
-      IsLocalRing.residue W.toValuationSubring ⟨((s : F₁) : F'), hsO⟩ =
-      IsLocalRing.residue W.toValuationSubring ⟨((c : F₁) : F'), hcO⟩ := by
-    rw [← map_mul, hxsW]
-  have hx_eq : IsLocalRing.residue W.toValuationSubring x =
-      IsLocalRing.residue W.toValuationSubring ⟨((c : F₁) : F'), hcO⟩ *
-        (IsLocalRing.residue W.toValuationSubring ⟨((s : F₁) : F'), hsO⟩)⁻¹ := by
-    rw [← hres, mul_inv_cancel_right₀ hsres]
-  rw [hx_eq]
-  exact mul_mem hcA (inv_mem hsA)
+  let w := W.forgetConstants (K := K)
+  apply top_unique
+  intro y _
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+  obtain ⟨a, inside⟩ := exists_layer (K := K) hgen (x : F')
+  let c := algebraMap K' F' a
+  let L := F⟮c⟯
+  have sep : IsSeparable K a := Algebra.IsSeparable.isSeparable K a
+  have : FiniteDimensional F L := IntermediateField.adjoin.finiteDimensional
+    (isIntegral_algebraMap_of_isIntegral (F := F) (F' := F') sep.isIntegral)
+  have : Algebra.IsSeparable F L :=
+    isSeparable_adjoin_simple (isSeparable_algebraMap_of_isSeparable (F := F) (F' := F') sep)
+  have : IsScalarTower K L F' := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : Algebra.IsIntegral L F' := Algebra.IsIntegral.tower_top (R := F)
+  have over : (w.restrict L).restrict F = w.restrict F := restrict_restrict (F := F) (F₁ := ↥L) w
+  let localX : (w.restrict L).toValuationSubring := ⟨⟨_, inside⟩, x.property⟩
+  obtain ⟨d, eq⟩ := surjective_residueOfCenter over (IsLocalRing.residue _ localX)
+  have constant : IsIntegral K c := sep.isIntegral.map (IsScalarTower.toAlgHom K K' F')
+  have polynomial := mem_adjoin_of_isIntegral_valuationSubring (w.restrict F)
+    (isIntegral_gen_of_isIntegral (F := F) constant) (adjoin_gen_eq_top c) d.property
+  obtain ⟨hd, reduced⟩ := residue_mem_adjoin_of_mem_adjoin (K := K) W L a
+    (IntermediateField.mem_adjoin_simple_self F c) d.val polynomial
+  have lift := congrArg (w.restrictResidueMap (F := L)) eq
+  rw [residueOfCenter_apply, restrictResidueMap_residue, restrictResidueMap_residue] at lift
+  change IsLocalRing.residue W.toValuationSubring ⟨((d : L) : F'), hd⟩ =
+    IsLocalRing.residue W.toValuationSubring x at lift
+  rw [← lift]
+  exact reduced
 
 end Main
 
@@ -439,7 +319,6 @@ theorem _root_.AlgebraicCurve.Place.residueField_eq_compositum_of_isConstantFiel
         (Set.range ((W.forgetConstants (K := K)).restrictResidueMap (F := F))) = ⊤ :=
   AlgebraicCurve.Place.ResidueCompositumAux.main hgen W
 end AlgebraicCurves.Places.Proofs.PlaceResidueFieldCompositum
-end ProofImplementation
 
 open _root_.AlgebraicCurve.Place in
 attribute [-instance]

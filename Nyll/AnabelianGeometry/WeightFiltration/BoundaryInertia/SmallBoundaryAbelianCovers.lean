@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,8 +20,6 @@ open AlgebraicGeometry AlgebraicCurve NeronModelInfra
 open AlgebraicGeometry.FiniteEtale EtaleFundamentalGroups ProCGroups.Abelian
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral
 
 /-- If at most one point is omitted, a finite abelian Galois cover extends
 to the proper curve. The extension preserves the geometric fibre point
@@ -55,7 +53,7 @@ theorem exists_compactification_abelianCover_of_boundaryCard_le_one
     d.surjective.comp (finiteEtaleGaloisCoverQuotientMonoidHom_surjective x W hW w)
   obtain ⟨E, hE⟩ := exists_compactificationAbelianEquiv_of_boundaryCard_le_one M ε j hj hb x
   let a := TopologicalAbelianization.lift χ
-  let ψ := (a.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm)).comp
+  let ψ := (a.comp (ContinuousMonoidHom.ofClass E.symm)).comp
     (TopologicalAbelianization.mkₜ (π₁ᵉᵗ(x ≫ j)))
   have hψ (g : π₁ᵉᵗ(x)) : ψ (h g) = χ g := by
     change a (E.symm (TopologicalAbelianization.mk _ (h g))) = _

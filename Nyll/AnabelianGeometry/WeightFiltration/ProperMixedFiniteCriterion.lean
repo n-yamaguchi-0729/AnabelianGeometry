@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,10 +100,8 @@ theorem properComplete_geometricGeneric_mixed_finiteCriterion
     let a := pullback.fst f η
     let s : π₁ᵉᵗ(x) →ₜ* π₁ᵉᵗ(x ≫ a) := fundamentalGroupHom a x
     FiniteSpecializationFactorCriterion (MixedAbelianProSigma.map sigma s) := by
-  let η := Spec.algebraMap B Ω
-  let a := pullback.fst f η
+  intro η a s
   let b := pullback.snd f η
-  let s : π₁ᵉᵗ(x) →ₜ* π₁ᵉᵗ(x ≫ a) := fundamentalGroupHom a x
   let : ConnectedSpace (pullback f η : Scheme) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := b)
   have hs : Function.Surjective s :=

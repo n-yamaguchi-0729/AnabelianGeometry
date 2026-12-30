@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,6 +38,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 
 namespace EtaleCohomology
@@ -50,9 +52,9 @@ variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 /-- Each original reduced component is an actual object of the
 original small etale site, through its original inclusion. -/
 def reducedIrreducibleComponentEtale (Z : irreducibleComponents X) : X.Etale := by
-  have : IsOpenImmersion (X.reducedIrreducibleComponentι Z.1 Z.2) :=
-    X.reducedIrreducibleComponentι_isOpenImmersion hdom Z.1 Z.2
-  exact Scheme.Etale.mk (X.reducedIrreducibleComponentι Z.1 Z.2)
+  have : IsOpenImmersion (X.reducedIrreducibleComponentι Z.val Z.property) :=
+    X.reducedIrreducibleComponentι_isOpenImmersion hdom Z.val Z.property
+  exact Scheme.Etale.mk (X.reducedIrreducibleComponentι Z.val Z.property)
 
 /-- The actual union of the original etale components is terminal
 in the original small site, by the proved scheme decomposition. -/

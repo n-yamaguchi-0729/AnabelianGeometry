@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,7 +73,7 @@ theorem native_geometricWild_at_contractedPrime
     (pg : Spec L ⟶ Y) (pa : Spec F ⟶ U)
     (hj : DenseRange (⇑j : (Y : Scheme) → (Z : Scheme)))
     (hfield : algebraMap L (Scheme.functionField (pullback (specMap k κ) (i ≫ c))) =
-      j.functionFieldMap hj)
+      j.denseFieldMap hj)
     (hchart : (Y : Scheme).genericExtensionMorphism Ω ≫ 𝟙 Y = ξ L Ω ≫ pg)
     (hpoint : (ξ L Ω ≫ pg) ≫ u = ξ F Ω ≫ pa)
     (hk : algebraMap k F = baseToFunctionField c)
@@ -112,7 +112,7 @@ theorem native_geometricWild_at_contractedPrime
     IsScalarTower.of_algebraMap_eq' rfl
   let : IsOpenImmersion (show Y ⟶ T.C from j) := inferInstanceAs (IsOpenImmersion j)
   have hfield' : algebraMap L (Scheme.functionField (pullback (specMap k κ) (i ≫ c))) =
-      (j.functionFieldMap hj).comp T.ffEquiv.toRingHom := by
+      (j.denseFieldMap hj).comp T.ffEquiv.toRingHom := by
     rw [hfield]
     ext z
     rfl

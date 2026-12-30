@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,7 +51,7 @@ theorem openFunctionFieldEquiv_mem_stalk_range_iff
       a ∈ (M.placeOfPoint z).toValuationSubring := by
   let hj : DenseRange j :=
     j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j
-  change j.functionFieldMap hj (M.ffEquiv a) ∈ _ ↔ _
+  change j.denseFieldMap hj (M.ffEquiv a) ∈ _ ↔ _
   rw [j.functionFieldMap_mem_stalk_range_iff_of_isOpenImmersion]
   rw [← hz]
   have hmodel : M.ffEquiv a ∈

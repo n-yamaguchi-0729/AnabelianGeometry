@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,7 +74,7 @@ theorem exists_geometricPrimaryGaloisLinearEquiv_of_abelian
   let w := (c.symm.trans E).trans d
   let L₀ := continuousHom_padicLinearMap p (AbelianProPQuotient.hasOpenNormalBasisInClass p G)
     (AbelianProPQuotient.hasOpenNormalBasisInClass p H)
-    (ContinuousMonoidHom.toContinuousMonoidHom w)
+    (ContinuousMonoidHom.ofClass w)
   let L := LinearEquiv.ofBijective L₀ (show Function.Bijective w from w.bijective)
   have hL (z : Additive (AbelianProPQuotient p G)) : (L z).toMul = d (E (c.symm z.toMul)) := rfl
   refine ⟨L, ?_, ?_⟩

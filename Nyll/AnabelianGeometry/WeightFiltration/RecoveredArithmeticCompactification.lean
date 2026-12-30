@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,11 +9,10 @@ module
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverSquareBoundary
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.RecoveredCoverGeometricIntegrality
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Mathlib.RingTheory.Etale.Field
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-! # Compactifying the actual recovered arithmetic cover
 
@@ -32,8 +31,6 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve
 open CategoryTheory.PreGaloisCategory TopologicalSpace
 
 namespace EtaleFundamentalGroups
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 /-- Compactify a recovered finite-etale cover of the actual arithmetic open.
 The structure map of the source is an arbitrary specified map `f0`, with its
@@ -70,10 +67,8 @@ theorem exists_recovered_arithmetic_open_cover_compactification
   let : Nonempty X := Nonempty.map N.hom (inferInstance : Nonempty N.left)
   let : IsIntegral X := isIntegral_of_isOpenImmersion i0
   let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f0
-  let : IsIntegrallyClosed Γ(Spec (.of E), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of E)).symm.commRingCatIsoToRingEquiv
   let : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk f0 x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field f0 x).2)
   let : IsConnected N := FiniteEtale.isConnected_of_connectedSpace_left N
   let : Algebra E C0.functionField := (baseToFunctionField c0).toAlgebra
   let M0 : CurveModel E C0.functionField := literalCurveModel c0
@@ -89,7 +84,7 @@ theorem exists_recovered_arithmetic_open_cover_compactification
     (baseToFunctionField (C := N.left)
       (N.hom ≫ (show X ⟶ M0.C from i0) ≫ M0.toBase)).toAlgebra
   obtain ⟨M, d, j, hd, hfinite, hj, hsquare, hboundary⟩ :=
-    exists_open_cover_curveModel_square_boundary M0 i0 N
+    exists_open_cover_curveModel_square_boundary_of_perfectField M0 i0 N
   change d ≫ c0 = M.toBase at hd
   change j ≫ d = N.hom ≫ i0 at hsquare
   let : IsOpenImmersion j := hj
@@ -149,7 +144,7 @@ theorem exists_recovered_finiteStage_arithmetic_compactification
     change IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))
     rw [IsFiniteEtale.SpecMap_iff, CommRingCat.hom_ofHom,
       RingHom.finiteEtale_algebraMap_iff]
-    exact ⟨⟩
+    exact ⟨inferInstance, inferInstance⟩
   let C0E : Scheme := Limits.pullback φE c0
   let c0E : C0E ⟶ Spec (.of E) := Limits.pullback.fst φE c0
   let XE : Scheme := Limits.pullback φE f

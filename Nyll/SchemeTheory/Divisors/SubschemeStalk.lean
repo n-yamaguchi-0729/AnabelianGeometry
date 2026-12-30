@@ -10,6 +10,9 @@ public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.RingTheory.Localization.Algebra
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import StacksFrontier.AlgebraicGeometry.Scheme.QuasiCoherent.IdealSheafStalkSupport
+import Nyll.SchemeTheory.Affine.ClosedBaseChangeSections
+import StacksFrontier.AlgebraicGeometry.Flatness.StalkIdealSheaf
 
 /-!
 # The local rings of a closed subscheme
@@ -19,15 +22,18 @@ its defining ideal sheaf. Thus the actual local ring of a closed subscheme
 is the quotient of the ambient local ring by its stalk ideal.
 
 The comparison is obtained by localizing the surjective map on sections
-over an affine neighbourhood. In particular, the equivalence below is
+over an affine neighbourhood. In particular, the Stacks equivalence `subschemeStalkRingEquiv` is
 induced by the actual stalk map of the closed immersion.
+
+After base change along a surjection, this kernel extends the kernel of the original
+coefficient map.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 
 universe u
 
@@ -40,77 +46,46 @@ theorem ker_stalkMap_eq_stalkIdeal {X Y : Scheme.{u}} (f : X ⟶ Y)
   obtain ⟨U, hU, hxU, _⟩ :=
     exists_isAffineOpen_mem_and_subset (X := Y) (U := ⊤) (x := f x)
       (show f x ∈ (⊤ : Y.Opens) from trivial)
-  let V : X.Opens := f ⁻¹ᵁ U
-  have hV : IsAffineOpen V := hU.preimage f
-  let A := Γ(Y, U)
-  let B := Γ(X, V)
-  let R := Y.presheaf.stalk (f x)
-  let S := X.presheaf.stalk x
-  let g : A →+* B := (f.app U).hom
-  let p : Ideal A := (hU.primeIdealOf ⟨f x, hxU⟩).asIdeal
-  let q : Ideal B := (hV.primeIdealOf ⟨x, hxU⟩).asIdeal
-  have hp : p.IsPrime := (hU.primeIdealOf ⟨f x, hxU⟩).isPrime
-  have hq : q.IsPrime := (hV.primeIdealOf ⟨x, hxU⟩).isPrime
-  let : Algebra A R := (Y.presheaf.germ U (f x) hxU).hom.toAlgebra
-  let : Algebra B S := (X.presheaf.germ V x hxU).hom.toAlgebra
-  have : IsLocalization.AtPrime R p := hU.isLocalization_stalk ⟨f x, hxU⟩
-  have : IsLocalization.AtPrime S q := hV.isLocalization_stalk ⟨x, hxU⟩
-  have hpq : q.comap g = p := by
-    simpa only [V, Scheme.Hom.appLE_eq_app, PrimeSpectrum.comap_asIdeal,
-      g, p, q] using
-      congrArg PrimeSpectrum.asIdeal
-        (IsAffineOpen.comap_primeIdealOf_appLE U hU V hV le_rfl hxU)
-  have hmap : p.primeCompl.map g = q.primeCompl := by
-    simpa only [hpq] using
-      Ideal.map_primeCompl_comap_of_surjective g (f.app_surjective U hU) q
-  let φ : R →+* S :=
-    IsLocalization.map S g (hmap.symm ▸ p.primeCompl.le_comap_map)
-  have hφ : φ = (f.stalkMap x).hom := by
-    apply IsLocalization.ringHom_ext p.primeCompl
-    ext a
-    change φ (algebraMap A R a) = f.stalkMap x (Y.presheaf.germ U (f x) hxU a)
-    rw [IsLocalization.map_eq]
-    exact (f.germ_stalkMap_apply U x hxU a).symm
-  rw [← hφ, IsLocalization.ker_map S g hmap,
-    f.ker.stalkIdeal_eq_map_ideal (f x) ⟨U, hU⟩ hxU, f.ker_apply]
-  rfl
+  have hsurj : Function.Surjective (f.appLE U (f ⁻¹ᵁ U) le_rfl).hom := by
+    rw [Scheme.Hom.appLE_eq_app]
+    exact f.app_surjective U hU
+  rw [f.ker.stalkIdeal_eq_map_ideal (f x) ⟨U, hU⟩ hxU, f.ker_apply]
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    Stacks.Flatness.ker_stalkMap_eq_map_germ f hU (hU.preimage f) le_rfl hxU hxU hsurj
 
 end AlgebraicGeometry.Scheme.Hom
 
-namespace AlgebraicGeometry.Scheme.IdealSheafData
+namespace AlgebraicGeometry
 
-/-- At a point on its support, a closed subscheme has a proper stalk ideal. -/
-theorem stalkIdeal_le_maximalIdeal_of_mem_support {X : Scheme.{u}}
-    (I : X.IdealSheafData) (x : X) (hx : x ∈ I.support) :
-    I.stalkIdeal x ≤ IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
-  have hx' : x ∈ Set.range I.subschemeι := by
-    rw [I.range_subschemeι]
-    exact hx
-  obtain ⟨z, rfl⟩ := hx'
-  have hker : RingHom.ker (I.subschemeι.stalkMap z).hom =
-      I.stalkIdeal (I.subschemeι z) := by
-    rw [I.subschemeι.ker_stalkMap_eq_stalkIdeal z, I.ker_subschemeι]
-  rw [← hker]
-  exact IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top (I.subschemeι.stalkMap z).hom)
+/-- The stalk map in a closed base change is surjective and its kernel is the
+extension of the original coefficient kernel. -/
+theorem stalkMap_surjective_and_ker_stalkMap_eq_map_ker_of_isPullback_of_surjective
+    {O κ : Type u} [CommRing O] [CommRing κ] (q : O →+* κ) (hq : Function.Surjective q)
+    {X Y : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of O)) (g : Y ⟶ X) (t : Y ⟶ Spec (CommRingCat.of
+      κ))
+    (H : IsPullback g t f (Spec.map (CommRingCat.ofHom q))) (y : Y) :
+    Function.Surjective (g.stalkMap y).hom ∧
+      RingHom.ker (g.stalkMap y).hom =
+        Ideal.map ((X.presheaf.germ ⊤ (g.base y) trivial).hom.comp
+          ((f.appTop).hom.comp (Scheme.ΓSpecIso (CommRingCat.of O)).inv.hom)) (RingHom.ker q) := by
+  have hqClosed : IsClosedImmersion (Spec.map (CommRingCat.ofHom q)) :=
+    IsClosedImmersion.spec_of_surjective _ hq
+  have : IsClosedImmersion g :=
+    MorphismProperty.of_isPullback (P := @IsClosedImmersion) H.flip hqClosed
+  refine ⟨g.stalkMap_surjective y, ?_⟩
+  obtain ⟨U, hU, hxU, _⟩ :=
+    exists_isAffineOpen_mem_and_subset (X := X) (x := g.base y) (U := ⊤) trivial
+  have hcoeff : (X.presheaf.germ U (g.base y) hxU).hom.comp
+      (f.constToPresheaf.app (op U)).hom =
+      (X.presheaf.germ ⊤ (g.base y) trivial).hom.comp
+        (f.appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of O)).inv.hom) := by
+    apply RingHom.ext
+    intro a
+    exact TopCat.Presheaf.germ_res_apply X.presheaf (homOfLE (le_top : U ≤ ⊤))
+      (g.base y) hxU (f.appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of O)).inv.hom a))
+  rw [g.ker_stalkMap_eq_stalkIdeal y, g.ker.stalkIdeal_eq_map_ideal (g y) ⟨U, hU⟩ hxU,
+    g.ker_apply,
+    f.ker_app_of_closed_baseChange t g (CommRingCat.ofHom q) H hq U hU, Ideal.map_map, hcoeff]
+  rfl
 
-/-- The actual closed subscheme stalk is the quotient by the ambient stalk ideal. -/
-def subschemeStalkQuotientEquiv {X : Scheme.{u}} (I : X.IdealSheafData)
-    (x : I.subscheme) :
-    (X.presheaf.stalk (I.subschemeι x) ⧸ I.stalkIdeal (I.subschemeι x)) ≃+*
-      I.subscheme.presheaf.stalk x :=
-  (Ideal.quotEquivOfEq (by
-    rw [I.subschemeι.ker_stalkMap_eq_stalkIdeal x, I.ker_subschemeι])).trans
-    ((I.subschemeι.stalkMap x).hom.quotientKerEquivOfSurjective
-      (I.subschemeι.stalkMap_surjective x))
-
-/-- The quotient comparison is induced by the closed immersion's stalk map. -/
-theorem subschemeStalkQuotientEquiv_apply_mk {X : Scheme.{u}}
-    (I : X.IdealSheafData) (x : I.subscheme)
-    (a : X.presheaf.stalk (I.subschemeι x)) :
-    I.subschemeStalkQuotientEquiv x
-        (Ideal.Quotient.mk (I.stalkIdeal (I.subschemeι x)) a) =
-      I.subschemeι.stalkMap x a := by
-  simp only [subschemeStalkQuotientEquiv, RingEquiv.trans_apply,
-    Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
-
-end AlgebraicGeometry.Scheme.IdealSheafData
+end AlgebraicGeometry

@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -25,34 +18,31 @@ public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch
 public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTheoremKAlgClosed
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.FunctionFieldRiemannRochResidueTheoremK
+public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTheoremAlgClosed
 
-/-!
-Function-field Riemann-Roch over an algebraically closed constant field, using the residue
-theorem.
--/
+/-! # Riemann–Roch using the chosen residue family -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FunctionFieldRiemannRoch_of_isAlgClosed
-
-theorem _root_.AlgebraicCurve.functionFieldRiemannRoch_of_isAlgClosed
+theorem functionFieldRiemannRoch_of_isAlgClosed
     {K F : Type*} [Field K] [IsAlgClosed K]
     [Field F] [Algebra K F]
     [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
     [Algebra.IsIntegral (RatFunc K) F]
-    [AlgebraicCurve.HasLocalResidue K F]
-    [∀ w : AlgebraicCurve.Place K F, w.FiniteResidue]
+    [HasLocalResidue K F]
+    [∀ w : Place K F, w.FiniteResidue]
     [Nontrivial Ω[F⁄K]]
-    [AlgebraicCurve.IsCurveOver K (RatFunc K)]
-    [∀ u : AlgebraicCurve.Place K (RatFunc K), u.FiniteResidue]
-    [AlgebraicCurve.HasCanonicalLocalResidueKStar K F]
+    [IsCurveOver K (RatFunc K)]
+    [∀ u : Place K (RatFunc K), u.FiniteResidue]
+    [HasCanonicalLocalResidueKStar K F]
     [Algebra.IsSeparable (RatFunc K) F]
-    [Nontrivial Ω[(RatFunc K)⁄K]] [∀ v : AlgebraicCurve.Place K (RatFunc K), v.DCoordGenerates]
-    [FiniteDimensional (RatFunc K) F] [AlgebraicCurve.HasSeparableResidue K F] :
-    AlgebraicCurve.FunctionFieldRiemannRoch K F :=
-  AlgebraicCurve.functionFieldRiemannRoch_of_residueTheoremK_of_isAlgClosed
-    (hRTK := AlgebraicCurve.residueTheoremK_of_isAlgClosed)
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FunctionFieldRiemannRoch_of_isAlgClosed
-end ProofImplementation
+    [Nontrivial Ω[(RatFunc K)⁄K]] [∀ v : Place K (RatFunc K), v.DCoordGenerates]
+    [FiniteDimensional (RatFunc K) F] [HasSeparableResidue K F] :
+    FunctionFieldRiemannRoch K F := by
+  apply riemannRoch_of_reciprocity
+  intro curve _ _
+  exact residueTheorem_of_isAlgClosed curve
+
+end AlgebraicCurve

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -174,43 +174,43 @@ theorem properKummerWeilCoordinate_generic_semilinear
 /-- The actual compatible Kummer–Weil coordinates, with multiplication
 compatibility supplied by the preceding divisor calculation. -/
 def properKummerWeilFamily
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : K))
-    [∀ n : I, Finite (Pic0.torsion K F (n.1 : ℕ))]
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : K))
+    [∀ n : I, Finite (Pic0.torsion K F (n.val : ℕ))]
     (Ω : Type) [Field Ω] [Algebra M.C.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure M.C.functionField Ω] :
     let ξ := Spec.map (CommRingCat.ofHom (algebraMap M.C.functionField Ω)) ≫
       M.C.fromSpecStalk (genericPoint M.C)
     Aut (FiniteEtale.fiber ξ) → RestrictedTateModule (Pic0 K F) I := by
   intro ξ a
-  let W (n : I) : DivisorialWeilPairingData K F (n.1 : ℕ) :=
+  let W (n : I) : DivisorialWeilPairingData K F (n.val : ℕ) :=
     Classical.choice (Pic0.nonempty_divisorialWeilPairingData_of_isAlgClosed
-      K F hfg (n.1 : ℕ))
-  let v (n : I) := properKummerWeilCoordinate k M hfg n.1 (hI n) ξ (W n) a
+      K F hfg (n.val : ℕ))
+  let v (n : I) := properKummerWeilCoordinate k M hfg n.val (hI n) ξ (W n) a
   refine ⟨fun n => ⟨(v n).val, ?_⟩, ?_⟩
   · exact (natCast_zsmul _ _).symm.trans (Pic0.mem_torsion.mp (v n).property)
   · intro m n
-    have : Finite (Pic0.torsion K F ((m.1 * n.1 : ℕ+) : ℕ)) :=
-      inferInstanceAs (Finite (Pic0.torsion K F ((m * n : I).1 : ℕ)))
+    have : Finite (Pic0.torsion K F ((m.val * n.val : ℕ+) : ℕ)) :=
+      inferInstanceAs (Finite (Pic0.torsion K F ((m * n : I).val : ℕ)))
     apply Subtype.ext
-    exact congrArg (fun z : Pic0.torsion K F (m.1 : ℕ) => z.val)
-      (properKummerWeilCoordinate_transition k M hfg m.1 n.1
+    exact congrArg (fun z : Pic0.torsion K F (m.val : ℕ) => z.val)
+      (properKummerWeilCoordinate_transition k M hfg m.val n.val
         (hI m) (hI (m * n)) (W m) (W (m * n)) a)
 
 /-- Family evaluation is the original finite Kummer–Weil coordinate. -/
 theorem properKummerWeilFamily_evaluation
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : K))
-    [∀ n : I, Finite (Pic0.torsion K F (n.1 : ℕ))]
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : K))
+    [∀ n : I, Finite (Pic0.torsion K F (n.val : ℕ))]
     (Ω : Type) [Field Ω] [Algebra M.C.functionField Ω]
     [IsSepClosed Ω] [IsSepClosure M.C.functionField Ω]
     (n : I) :
     let ξ := Spec.map (CommRingCat.ofHom (algebraMap M.C.functionField Ω)) ≫
       M.C.fromSpecStalk (genericPoint M.C)
     let w := Classical.choice (Pic0.nonempty_divisorialWeilPairingData_of_isAlgClosed
-      K F hfg (n.1 : ℕ))
+      K F hfg (n.val : ℕ))
     ∀ a : Aut (FiniteEtale.fiber ξ),
       RestrictedTateModule.evaluation (Pic0 K F) I n
         (properKummerWeilFamily k M hfg I hI Ω a) =
-          (properKummerWeilCoordinate k M hfg n.1 (hI n) ξ w a).val := by
+          (properKummerWeilCoordinate k M hfg n.val (hI n) ξ w a).val := by
   intro ξ w a
   rfl
 

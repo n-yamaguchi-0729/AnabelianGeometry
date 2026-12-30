@@ -56,7 +56,7 @@ theorem isRecognizedCuspLift_conj {L : Subgroup E}
     rfl
   have hgen' : (Subgroup.zpowers (d z)).topologicalClosure = J.toSubgroup :=
     (ContinuousMonoidHom.map_closure_zpowers
-      (ContinuousMonoidHom.toContinuousMonoidHom d) z).symm.trans
+      (ContinuousMonoidHom.ofClass d) z).symm.trans
       (congrArg (fun V => V.map d.toMonoidHom) hgen)
   exact ⟨J, hJ, ⟨d z, fun h => hz (d.injective (h.trans d.map_one.symm)), hgen'⟩,
     isCyclotomicType_arithmetic_conj p q hP I hcyc a,

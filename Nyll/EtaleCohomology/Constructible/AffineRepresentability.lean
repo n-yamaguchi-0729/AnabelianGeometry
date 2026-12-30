@@ -20,14 +20,13 @@ public import Nyll.SchemeTheory.Descent.AffineCocycle
 public import Nyll.SchemeTheory.Descent.AlgebraCoaction
 public import Nyll.SchemeTheory.Descent.EffectiveAffine
 public import Nyll.SchemeTheory.Descent.FaithfullyFlatAlgebra
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.TensorProduct.Maps
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Algebra.Basic
 
 /-!
 # Finite étale representability on affine schemes
@@ -44,6 +43,8 @@ is required.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
@@ -59,7 +60,7 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_spec_representer
     {R : CommRingCat.{u}} {G : Sheaf (Spec R).smallEtaleTopology (Type u)}
     (hG : IsEtaleFiniteLocallyConstantSet G) :
     ∃ Z : FiniteEtale (Spec R),
-      Nonempty (G.obj.RepresentableBy ((finiteEtaleToEtale (Spec R)).obj Z)) := by
+      Nonempty (G.obj.RepresentableBy ((finiteEtaleInclusion (Spec R)).obj Z)) := by
   obtain ⟨B, C, f, g, hf, hg, hff, _, hgRing, ⟨h⟩⟩ :=
     hG.exists_spec_localRepresenter_faithfullyFlat
   let : Algebra B C := g.toAlgebra
@@ -70,21 +71,26 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_spec_representer
   have : IsFiniteEtale (Spec.map (CommRingCat.ofHom g)) := hg
   have : Surjective (Spec.map (CommRingCat.ofHom f)) :=
     ((flat_and_surjective_SpecMap_iff (CommRingCat.ofHom f)).mpr hff).2
-  have : Algebra.FiniteEtale B C := (RingHom.finiteEtale_algebraMap_iff).mp hgRing
+  obtain ⟨hEtale, hFinite⟩ := (RingHom.finiteEtale_algebraMap_iff (R := B) (S := C)).mp hgRing
+  let : Algebra.Etale B C := hEtale
+  let : Module.Finite B C := hFinite
   let W : (Spec B).Etale := MorphismProperty.Over.mk ⊤
     (Spec.map (CommRingCat.ofHom g)) hg.toEtale
-  let θ : C ⊗[R] B ≃ₐ[B] B ⊗[R] C := affineRepresenterAlgEquiv R B C G h
-  have hd := affineRepresenterAlgEquiv_diagonal R B C G h
-  have ht := affineRepresenterAlgEquiv_cocycle R B C G h
+  have hbase := affineRepresenterOverlapIso_base R B C G h
+  let θ := affineOverlapAlgEquiv R B C (affineRepresenterOverlapIso R B C G h) hbase
+  have hd := affineOverlapAlgEquiv_diagonal R B C _ hbase
+    (affineRepresenterOverlapIso_diagonal R B C G h)
+  have ht := affineOverlapAlgEquiv_cocycle_of_actionLaw R B C _ hbase
+    (affineRepresenterOverlapIso_actionLaw R B C G h)
   let A := Algebra.FaithfullyFlatDescent.invariants f C (tensorCoaction R B C θ)
   let zmap : Spec (.of A) ⟶ Spec R := Spec.map (CommRingCat.ofHom (algebraMap R A))
   have hz : IsFiniteEtale zmap := tensorDescent_isFiniteEtale f C hff θ hd ht
   let Zfin : FiniteEtale (Spec R) := MorphismProperty.Over.mk ⊤ zmap hz
-  let Z := (finiteEtaleToEtale (Spec R)).obj Zfin
+  let Z := (finiteEtaleInclusion (Spec R)).obj Zfin
   let q₀ : Spec C ⟶ Z.left := Spec.map (CommRingCat.ofHom A.val.toRingHom)
   have H : IsPullback W.hom q₀ (Spec.map (CommRingCat.ofHom f)) Z.hom :=
     tensorDescent_isPullback f C hff θ hd ht
-  let q : (etalePostcompose (Spec.map (CommRingCat.ofHom f))).obj W ⟶ Z :=
+  let q : (smallEtaleCompose (Spec.map (CommRingCat.ofHom f))).obj W ⟶ Z :=
     MorphismProperty.Over.homMk q₀ H.w.symm trivial
   have hi := Algebra.FaithfullyFlatDescent.invariantsSpec_action_invariant f C
     (tensorCoaction R B C θ)
@@ -96,8 +102,7 @@ theorem IsEtaleFiniteLocallyConstantSet.exists_spec_representer
           (Spec.map (CommRingCat.ofHom (algebraMap R C))) ≫ q₀ := by
     exact (congrArg (fun a => a ≫ q₀)
       (affineRepresenterOverlapIso_action R B C G h).symm).trans
-        ((congrArg (fun a => a ≫ q₀) (affineOverlapAction_eq_coaction R B C _
-          (affineRepresenterOverlapIso_base R B C G h))).trans hi)
+        ((congrArg (fun a => a ≫ q₀) (affineOverlapAction_eq_coaction R B C _ hbase)).trans hi)
   have ha : representerAction (Spec.map (CommRingCat.ofHom f)) G W h ≫ q.left =
       pullback.snd (Spec.map (CommRingCat.ofHom f))
         (W.hom ≫ Spec.map (CommRingCat.ofHom f)) ≫ q.left :=
@@ -112,7 +117,7 @@ a finite étale scheme. The affine chart is removed using its actual isomorphism
 theorem IsEtaleFiniteLocallyConstantSet.exists_affine_representer
     {X : Scheme.{u}} [IsAffine X] {G : Sheaf X.smallEtaleTopology (Type u)}
     (hG : IsEtaleFiniteLocallyConstantSet G) :
-    ∃ Z : FiniteEtale X, Nonempty (G.obj.RepresentableBy ((finiteEtaleToEtale X).obj Z)) := by
+    ∃ Z : FiniteEtale X, Nonempty (G.obj.RepresentableBy ((finiteEtaleInclusion X).obj Z)) := by
   let G' := (etaleRestriction X.isoSpec.inv (Type u)).obj G
   have hG' : IsEtaleFiniteLocallyConstantSet G' :=
     (hG.pullback X.isoSpec.inv).of_iso ((etaleSetPullbackRestrictionIso X.isoSpec.inv).app G)

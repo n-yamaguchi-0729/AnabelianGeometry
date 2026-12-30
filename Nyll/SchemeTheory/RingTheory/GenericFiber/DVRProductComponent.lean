@@ -116,8 +116,8 @@ noncomputable def genericFiberDVRProductComponentFractionRingAlgEquiv
     (hNne : genericFiberComponentBaseIdeal m ≠
       productCoordinatePrime A i) :
     ((K ⊗[R] (∀ j, A j)) ⧸ m) ≃ₐ[R] FractionRing (A i) :=
-  AlgEquiv.ofRingEquiv
-    (f := genericFiberDVRProductComponentFractionRingEquiv A i m hNP hNne)
+  AlgEquiv.ofCommutes
+    (e := genericFiberDVRProductComponentFractionRingEquiv A i m hNP hNne)
     fun r => by
       let U := ∀ j, A j
       let G := K ⊗[R] U

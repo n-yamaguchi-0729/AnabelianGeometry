@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,14 +53,14 @@ theorem two_mul_genus_add_openBoundary_sub_two_eq
   have : Algebra.EssFiniteType K F := by
     let : Algebra K M.C.functionField := (baseToFunctionField M.toBase).toAlgebra
     let e : F ≃ₐ[K] M.C.functionField :=
-      AlgEquiv.ofRingEquiv (f := M.ffEquiv) M.ffEquiv_algebraMap
+      AlgEquiv.ofCommutes (e := M.ffEquiv) M.ffEquiv_algebraMap
     exact (Algebra.EssFiniteType.iff_of_algEquiv e).mpr
       (IsCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one.SmoothModelFunctionField.stageA
         M.toBase).1
   have : Algebra.EssFiniteType K E := by
     let : Algebra K N.C.functionField := (baseToFunctionField N.toBase).toAlgebra
     let e : E ≃ₐ[K] N.C.functionField :=
-      AlgEquiv.ofRingEquiv (f := N.ffEquiv) N.ffEquiv_algebraMap
+      AlgEquiv.ofCommutes (e := N.ffEquiv) N.ffEquiv_algebraMap
     exact (Algebra.EssFiniteType.iff_of_algEquiv e).mpr
       (IsCurveOver_of_isIntegral_of_smoothOfRelativeDimension_one.SmoothModelFunctionField.stageA
         N.toBase).1

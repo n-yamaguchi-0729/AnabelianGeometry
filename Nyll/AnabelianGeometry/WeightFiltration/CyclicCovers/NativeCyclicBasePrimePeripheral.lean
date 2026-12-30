@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,13 +44,10 @@ private theorem kernel_map_injective_range
     let i := q.ker.subtype.comp e.toMonoidHom
     Function.Injective i ∧ i.range = q.ker := by
   intro i
-  refine ⟨fun _ _ h => e.injective (Subtype.ext h), ?_⟩
-  ext a
-  constructor
-  · rintro ⟨z, rfl⟩
-    exact (e z).property
-  · intro ha
-    exact ⟨e.symm ⟨a, ha⟩, congrArg Subtype.val (e.apply_symm_apply ⟨a, ha⟩)⟩
+  refine ⟨q.ker.subtype_injective.comp e.injective, ?_⟩
+  change ((q.ker).subtype.comp e.toMonoidHom).range = _
+  rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr e.surjective,
+    ← MonoidHom.range_eq_map, Subgroup.range_subtype]
 
 private theorem rationalConfiguration_nativeArithmeticRetained_label
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
@@ -123,7 +120,7 @@ private theorem rationalConfiguration_nativeArithmeticPrime_of_maps
     let Y := originalFieldGeometricScheme k κ s
     let : Algebra X.functionField Ω := rationalConfigurationOriginalAmbientAlgebra k κ s Ω
     let hc := rationalConfigurationArithmeticFunctionFieldEquiv k s
-    let c : RatFunc k ≃ₐ[k] X.functionField := AlgEquiv.ofRingEquiv (f := hc) (fun _ => rfl)
+    let c : RatFunc k ≃ₐ[k] X.functionField := AlgEquiv.ofCommutes (e := hc) (fun _ => rfl)
     let C := rationalConfigurationGeometricFieldAlgEquiv k κ s
     let V := (rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s p).choose
     let v := Place.congrRingEquiv c.toRingEquiv c.commutes V
@@ -199,7 +196,7 @@ theorem rationalConfiguration_nativeArithmeticPrime_of_geometric
     let Y := originalFieldGeometricScheme k κ s
     let : Algebra X.functionField Ω := rationalConfigurationOriginalAmbientAlgebra k κ s Ω
     let hc := rationalConfigurationArithmeticFunctionFieldEquiv k s
-    let c : RatFunc k ≃ₐ[k] X.functionField := AlgEquiv.ofRingEquiv (f := hc) (fun _ => rfl)
+    let c : RatFunc k ≃ₐ[k] X.functionField := AlgEquiv.ofCommutes (e := hc) (fun _ => rfl)
     let C := rationalConfigurationGeometricFieldAlgEquiv k κ s
     let V := (rationalConfiguration_every_boundaryPlace_exists_rationalPlace k κ s p).choose
     let v := Place.congrRingEquiv c.toRingEquiv c.commutes V

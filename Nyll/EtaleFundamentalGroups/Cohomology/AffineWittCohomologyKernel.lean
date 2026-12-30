@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -76,7 +76,7 @@ original derived cohomology class. -/
 theorem affineWittCohomologyClass_truncate {n : ℕ} [NeZero (p ^ n)]
     (h : m ≤ n) (a : TruncatedWittVector p n Γ(X, ⊤)) :
     affineWittCohomologyClass X Ω p m (TruncatedWittVector.truncate h a) =
-      Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map
+      Sheaf.H.map.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map
         (AddCommGrpCat.ofHom
           (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))).toAddMonoidHom)) 1
           (affineWittCohomologyClass X Ω p n a) := by

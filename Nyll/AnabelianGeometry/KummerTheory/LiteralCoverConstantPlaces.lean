@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,7 +53,7 @@ theorem ratFunc_constantExtension_placeOfPoint_orders (a : k) (f : RatFunc k) :
     have hpoly : algebraMap (Polynomial k) (RatFunc k) (Polynomial.X - Polynomial.C a) = x := by
       rw [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
     have h := hV
-    rw [← hpoly, ord_X_sub_C, Finsupp.add_apply, Finsupp.single_eq_of_ne hn, zero_add] at h
+    rw [← hpoly, ord_X_sub_C, add_apply, Finsupp.single_eq_of_ne hn, zero_add] at h
     by_cases hi : V = placeInfty k
     · rw [hi, Finsupp.single_eq_same] at h
       omega

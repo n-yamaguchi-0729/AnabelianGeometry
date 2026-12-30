@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,9 +49,9 @@ variable (Ω : Type u) [Field Ω] [Algebra U.functionField Ω]
 /-- The function-field coefficient square uses the originally selected
 fibre point, without replacing its lift by another point. -/
 theorem pointedCoverQuotient_coefficient :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     ∀ (σ : Gal(Ω/U.functionField)) (a : W.left.functionField),
     finiteEtaleFiberPointFunctionFieldAlgHom W w
         (finiteEtaleAutOpFunctionFieldMulEquiv W inferInstance
@@ -85,9 +85,9 @@ theorem pointedCoverQuotient_coefficient :
 /-- The actual pointed deck value is characterized by restriction through
 the actual embedding selected by the same point. -/
 theorem pointedCoverQuotient_eq_iff_coefficients :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     ∀ (σ : Gal(Ω/U.functionField)) (τ : Gal(W.left.functionField/U.functionField)),
     finiteEtaleGaloisCoverQuotientMonoidHom
         (U.genericExtensionMorphism Ω) W inferInstance w
@@ -114,9 +114,9 @@ theorem pointedCoverQuotient_eq_iff_coefficients :
 /-- Every finite field automorphism has an actual generic Galois lift
 realizing precisely its deck action at the prescribed original point. -/
 theorem exists_pointedCoverQuotient_lift :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     ∀ (τ : Gal(W.left.functionField/U.functionField)),
     ∃ σ : Gal(Ω/U.functionField),
       (∀ a : W.left.functionField,
@@ -162,56 +162,56 @@ local instance finiteCoverIdeleClassGroup
 
 variable (k : Type v) [Field k] [Finite k]
     [Algebra k U.functionField]
-    [let _ : IsIntegral W.left := coverIntegral W;
+    [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
       Algebra k W.left.functionField]
-    [let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+    [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsScalarTower k U.functionField W.left.functionField]
     [Algebra (RatFunc k) U.functionField] [IsScalarTower k (RatFunc k) U.functionField]
     [FunctionField k U.functionField]
-    [habelian : let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+    [habelian : let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsAbelianGalois U.functionField W.left.functionField]
 
 omit [IsLocallyNoetherian U]
-    [let _ : IsIntegral W.left := coverIntegral W;
+    [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
       Algebra k W.left.functionField]
-  [let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+  [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsScalarTower k U.functionField W.left.functionField] in
 /-- The selected abelian covering-field extension is separable. -/
 theorem coverFieldSeparable :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     Algebra.IsSeparable U.functionField W.left.functionField := by
   intro integralCover coverAlgebra
   exact
     habelian.toIsGalois.to_isSeparable
 
 omit [IsNormalIntegral U] [IsLocallyNoetherian U] [IsGalois W]
-  [let _ : IsIntegral W.left := coverIntegral W;
+  [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
       Algebra k W.left.functionField]
-    [let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+    [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsScalarTower k U.functionField W.left.functionField]
-  [let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+  [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsAbelianGalois U.functionField W.left.functionField] in
 local instance basePrincipalDivisors : HasPrincipalDivisors k U.functionField :=
   (FunctionField.isCurveOver k U.functionField).toHasPrincipalDivisors
 
 omit [IsLocallyNoetherian U]
-    [let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+    [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsAbelianGalois U.functionField W.left.functionField] in
 /-- The selected finite covering-field extension has principal divisors. -/
 theorem coverPrincipalDivisors :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     HasPrincipalDivisors k W.left.functionField := by
   intro integralCover coverAlgebra finiteCover
   exact
@@ -221,11 +221,11 @@ theorem coverPrincipalDivisors :
 /-- Finite reciprocity in the actual opposite deck group of the original
 finite étale cover, using its original function-field automorphisms. -/
 def finiteEtaleCoverArtin :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra.IsSeparable U.functionField W.left.functionField :=
       habelian.toIsGalois.to_isSeparable
     let _ : HasPrincipalDivisors k W.left.functionField :=
@@ -239,11 +239,11 @@ def finiteEtaleCoverArtin :
 /-- Evaluation of finite-cover reciprocity is the literal transport of
 its original finite function-field Artin value. -/
 theorem finiteEtaleCoverArtin_apply :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra.IsSeparable U.functionField W.left.functionField :=
       habelian.toIsGalois.to_isSeparable
     let _ : HasPrincipalDivisors k W.left.functionField :=
@@ -259,11 +259,11 @@ theorem finiteEtaleCoverArtin_apply :
 /-- The scheme-cover Artin kernel is the original function-field norm
 subgroup, rather than an assumed quotient comparison. -/
 theorem finiteEtaleCoverArtin_ker :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra.IsSeparable U.functionField W.left.functionField :=
       habelian.toIsGalois.to_isSeparable
     let _ : HasPrincipalDivisors k W.left.functionField :=
@@ -282,11 +282,11 @@ theorem finiteEtaleCoverArtin_ker :
 /-- The original one-place reciprocity value is the actual finite
 decomposition automorphism, acting on the original cover. -/
 theorem finiteEtaleCoverArtin_placeIdele :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra.IsSeparable U.functionField W.left.functionField :=
       habelian.toIsGalois.to_isSeparable
     let _ : HasPrincipalDivisors k W.left.functionField :=
@@ -307,11 +307,11 @@ theorem finiteEtaleCoverArtin_placeIdele :
 quotient whenever the literal generic automorphism has the stated finite
 restriction; the criterion is an equivalence proved from actual maps. -/
 theorem finiteEtaleCoverArtin_quotient_eq_iff :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra.IsSeparable U.functionField W.left.functionField :=
       habelian.toIsGalois.to_isSeparable
     let _ : HasPrincipalDivisors k W.left.functionField :=
@@ -335,11 +335,11 @@ theorem finiteEtaleCoverArtin_quotient_eq_iff :
 /-- The actual local Artin value has a genuine generic Galois lift acting
 on the prescribed original point, with its coefficient restriction retained. -/
 theorem exists_localArtin_pointedCover_lift :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra.IsSeparable U.functionField W.left.functionField :=
       habelian.toIsGalois.to_isSeparable
     let _ : HasPrincipalDivisors k W.left.functionField :=
@@ -364,22 +364,22 @@ theorem exists_localArtin_pointedCover_lift :
     (localDecompositionArtin (K := U.functionField) v x).val
   exact ⟨σ, hcoeff, hdeck.trans (finiteEtaleCoverArtin_placeIdele W k v x).symm⟩
 
-variable [let _ : IsIntegral W.left := coverIntegral W;
+variable [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
       Algebra (RatFunc k) W.left.functionField]
-    [let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+    [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsScalarTower k (RatFunc k) W.left.functionField]
-    [let _ : IsIntegral W.left := coverIntegral W;
+    [let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
       FunctionField k W.left.functionField]
 
 /-- At every unramified place, the action on the original cover is the
 arithmetic residue Frobenius raised to the original normalized valuation. -/
 theorem finiteEtaleCoverArtin_placeIdele_frobenius :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra.IsSeparable U.functionField W.left.functionField :=
       habelian.toIsGalois.to_isSeparable
     let _ : HasPrincipalDivisors k W.left.functionField :=

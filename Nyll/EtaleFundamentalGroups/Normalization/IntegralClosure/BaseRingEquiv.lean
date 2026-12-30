@@ -9,16 +9,14 @@ module
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import Mathlib.RingTheory.RingHom.Etale
+public import StacksFrontier.RingTheory.DiscreteValuationRing.EppUniverseDescent
 
 /-!
 # Transporting integral closure across an equivalent base ring
 
-An equivalence of base rings does not change which elements of a common
-ambient ring are integral.  This file packages that observation as an
-algebra equivalence between the two literal `integralClosure` subrings and
-uses it to transport etaleness.  A second version simultaneously transports
-the ambient ring, which is the form needed when two canonical completed
-fraction fields have first been identified.
+A commuting square of ring equivalences transports integral closures and
+their etaleness. For a common ambient ring, the ambient equivalence is
+the identity.
 -/
 
 @[expose] public section
@@ -29,11 +27,11 @@ namespace EtaleFundamentalGroups
 
 universe uR uS uA uB
 
-section CommonAmbient
+section BaseAlgebra
 
 variable {R : Type uR} {S : Type uS} {A : Type uA}
 variable [CommRing R] [CommRing S] [CommRing A]
-variable [Algebra R A] [Algebra S A]
+variable [Algebra S A]
 
 /-- The `R`-algebra structure on the `S`-integral closure obtained by
 restricting scalars along a base-ring equivalence. -/
@@ -42,65 +40,7 @@ noncomputable def integralClosureBaseRingAlgebra (e : R ≃+* S) :
     Algebra R (integralClosure S A) :=
   ((algebraMap S (integralClosure S A)).comp e.toRingHom).toAlgebra
 
-/-- Equivalent base rings define canonically equivalent integral closures
-inside a common ambient ring, provided their maps to the ambient ring agree.
-
-The target is read as an `R`-algebra through
-`integralClosureBaseRingAlgebra`. -/
-noncomputable def integralClosureBaseRingAlgEquiv
-    (e : R ≃+* S)
-    (h : (algebraMap S A).comp e.toRingHom = algebraMap R A) :
-    let : Algebra R (integralClosure S A) :=
-      integralClosureBaseRingAlgebra e
-    integralClosure R A ≃ₐ[R] integralClosure S A := by
-  intro sharedDefinitionOwner1
-  let f : integralClosure R A →+* integralClosure S A :=
-    { toFun := fun x ↦
-        ⟨x.1, (e.isIntegral_iff h x.1).mp x.2⟩
-      map_zero' := rfl
-      map_one' := rfl
-      map_add' := fun _ _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl }
-  let g : integralClosure S A →+* integralClosure R A :=
-    { toFun := fun x ↦
-        ⟨x.1, (e.isIntegral_iff h x.1).mpr x.2⟩
-      map_zero' := rfl
-      map_one' := rfl
-      map_add' := fun _ _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl }
-  let er : integralClosure R A ≃+* integralClosure S A :=
-    { toFun := f
-      invFun := g
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_add' := f.map_add
-      map_mul' := f.map_mul }
-  exact AlgEquiv.ofRingEquiv (f := er) fun r ↦ by
-    apply Subtype.ext
-    exact (congrArg (fun k : R →+* A ↦ k r) h).symm
-
-/-- Etaleness of a normalization is invariant under replacing its base ring
-by an equivalent ring with the same map to the ambient ring. -/
-theorem integralClosure_etale_of_baseRingEquiv
-    (e : R ≃+* S)
-    (h : (algebraMap S A).comp e.toRingHom = algebraMap R A)
-    (hEtale : Algebra.Etale S (integralClosure S A)) :
-    Algebra.Etale R (integralClosure R A) := by
-  let : Algebra R (integralClosure S A) :=
-    integralClosureBaseRingAlgebra e
-  let : Algebra.Etale S (integralClosure S A) := hEtale
-  let : Algebra R S := e.toRingHom.toAlgebra
-  let eAlg : R ≃ₐ[R] S :=
-    AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl
-  let : Algebra.Etale R S := Algebra.Etale.of_equiv eAlg
-  let : IsScalarTower R S (integralClosure S A) :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let : Algebra.Etale R (integralClosure S A) :=
-    Algebra.Etale.comp R S (integralClosure S A)
-  exact Algebra.Etale.of_equiv
-    (integralClosureBaseRingAlgEquiv e h).symm
-
-end CommonAmbient
+end BaseAlgebra
 
 section VaryingAmbient
 
@@ -121,16 +61,11 @@ noncomputable def integralClosureAlgEquivOfBaseAndAmbientEquiv
     let : Algebra R (integralClosure S B) :=
       integralClosureBaseRingAlgebra eBase
     integralClosure R A ≃ₐ[R] integralClosure S B := by
-  letI : Algebra R B :=
-    ((algebraMap S B).comp eBase.toRingHom).toAlgebra
-  let eAmbientR : A ≃ₐ[R] B :=
-    AlgEquiv.ofRingEquiv (f := eAmbient) fun r ↦ by
-      exact congrArg (fun k : R →+* B ↦ k r) h
-  intro sharedOwner1
-  have hBase :
-      (algebraMap S B).comp eBase.toRingHom = algebraMap R B := rfl
-  exact eAmbientR.mapIntegralClosure |>.trans
-    (integralClosureBaseRingAlgEquiv eBase hBase)
+  intro baseAlgebra
+  let e := Stacks.EppTheorem.integralClosureRingEquivOfSquare eBase eAmbient
+    (fun r ↦ DFunLike.congr_fun h r)
+  exact AlgEquiv.ofCommutes (e := e) fun r ↦
+    Subtype.ext (DFunLike.congr_fun h r)
 
 /-- Etaleness of a normalization is invariant under simultaneous compatible
 equivalences of its base and ambient rings. -/
@@ -140,14 +75,12 @@ theorem integralClosure_etale_of_baseAndAmbientEquiv
       (algebraMap S B).comp eBase.toRingHom)
     (hEtale : Algebra.Etale S (integralClosure S B)) :
     Algebra.Etale R (integralClosure R A) := by
-  let : Algebra R B :=
-    ((algebraMap S B).comp eBase.toRingHom).toAlgebra
   let : Algebra R (integralClosure S B) :=
     integralClosureBaseRingAlgebra eBase
   let : Algebra.Etale S (integralClosure S B) := hEtale
   let : Algebra R S := eBase.toRingHom.toAlgebra
   let eBaseAlg : R ≃ₐ[R] S :=
-    AlgEquiv.ofRingEquiv (f := eBase) fun _ ↦ rfl
+    AlgEquiv.ofCommutes (e := eBase) fun _ ↦ rfl
   let : Algebra.Etale R S := Algebra.Etale.of_equiv eBaseAlg
   let : IsScalarTower R S (integralClosure S B) :=
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl

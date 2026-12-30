@@ -10,12 +10,12 @@ public import Nyll.AbelianVarieties.Tate.FiniteTorsion
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.AlgebraicPoints
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.KernelPoints
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEtaleSchemeNsmul
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFiniteEndKerStrNatCardEqEndDegree
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndKernelEtale
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Nyll.ProCGroups.Abelian.FullTateModule
@@ -41,10 +41,6 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
-open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_isFinite_endKerStr_and_natCard_eq_endDegree_of_etale.P2mSepKer
-
-
 section Field
 
 variable {K : Type u} [Field K] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of K)}
@@ -57,7 +53,9 @@ def finiteEtaleTorsion [IsProper f] (d : ℕ) [SmoothOfRelativeDimension d f]
   have : Etale (G.schemeNsmul (n : ℕ)) :=
     G.etale_schemeNsmul_of_isUnit_of_smoothOfRelativeDimension hc d (n : ℕ)
       (isUnit_iff_ne_zero.mpr hn)
-  have : Etale (G.schemeKerStr (n : ℕ)) := inferInstance
+  have : Etale (G.schemeKerStr (n : ℕ)) :=
+    inferInstanceAs (Etale (Limits.pullback.snd (G.schemeNsmul (n : ℕ))
+      (G.one (𝟙 (Spec (.of K)))).val))
   have : Etale (G.endKerStr (G.nsmul f (n : ℕ) idPoint)) :=
     inferInstanceAs (Etale (G.schemeKerStr (n : ℕ)))
   have : IsFinite (G.schemeKerStr (n : ℕ)) :=

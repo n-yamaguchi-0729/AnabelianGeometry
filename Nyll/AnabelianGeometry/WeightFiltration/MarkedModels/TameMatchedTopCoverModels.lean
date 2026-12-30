@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -72,9 +72,7 @@ theorem exists_tameMarked_topCoverModels :
     (ProCGroups.ContinuousMonoidHom.isOpenMap_of_surjective_compact_t2 p₁ hsurj) hsurj
     U).toOpenSubgroup
   refine ⟨G, rfl, ?_⟩
-  let E := arithmeticCoverFixedField G
-  let : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E))) :=
-    constantField_specMap_isFiniteEtale k E
+  intro E hEt
   let : IsSepClosure E κ :=
     ⟨IsSepClosure.sep_closed k, Algebra.isSeparable_tower_top_of_isSeparable k E κ⟩
   have hG : E.fixingSubgroup = (U : Subgroup _).map (p₁).toMonoidHom :=

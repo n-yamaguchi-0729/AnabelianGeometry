@@ -92,11 +92,10 @@ theorem restrictScalarsHom_range_eq_normalRestrictionKer [Normal F M] :
   · intro σ hσ
     have hσ' : σ.restrictNormal M = 1 := hσ
     let δ : Gal(E/M) :=
-      { σ.toRingEquiv with
-        commutes' := fun m => by
-          change σ (algebraMap M E m) = algebraMap M E m
-          rw [← σ.restrictNormal_commutes M m, hσ']
-          rfl }
+      AlgEquiv.ofCommutes σ.toRingEquiv fun m => by
+        change σ (algebraMap M E m) = algebraMap M E m
+        rw [← σ.restrictNormal_commutes M m, hσ']
+        rfl
     refine ⟨δ, ?_⟩
     apply AlgEquiv.ext
     intro x

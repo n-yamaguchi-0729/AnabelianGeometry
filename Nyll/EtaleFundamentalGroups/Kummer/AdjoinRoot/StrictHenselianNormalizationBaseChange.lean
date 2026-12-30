@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FlatEqualizerBaseCha
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootNormalizationDescent
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.StrictHenselianKummerInvariants
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.NormalDomainRoot
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Algebra.Equalizer
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleColimits.EqualizerAlgebra
 
 /-! # The original normalization after strictly Henselian base change -/
 
@@ -46,7 +46,7 @@ theorem exists_strictHenselianBaseChange_rootEqualizer_algEquiv_pi
   intro D hAlg hTower hFinite hEtale ρ hρ σ F
   let b := algebraMap R S a
   let D' := AdjoinRoot (X ^ n - C b)
-  let : IsDomain D' := isDomain_adjoinRoot_X_pow_sub_C_of_isIntegrallyClosed hn hprime
+  let : IsDomain D' := isDomain_adjoinRoot_X_pow_sub_C_of_prime hn _ hprime
   let : Algebra D D' := rootBaseChangeRootAlgebra R S n a
   let E' := D' ⊗[D] E
   let e : (S ⊗[R] E) ≃ₐ[S] E' :=
@@ -85,9 +85,19 @@ theorem exists_strictHenselianBaseChange_rootEqualizer_algEquiv_pi
     rw [hiη]
     exact congrArg (fun z ↦ e (tensorProductAlgebraAutBaseChange R S E (ρ ζ) z))
       (e.symm_apply_apply x).symm
-  let f₂ := AlgHom.equalizerCongr e e (f := σS) (f' := (ρ' η).toAlgHom)
-    (g := Algebra.TensorProduct.map (AlgHom.id S S) (AlgHom.id R E))
-    (g' := AlgHom.id S E') hσS (by rw [idS, AlgHom.comp_id, AlgHom.id_comp])
+  have hconj : e.toAlgHom.comp (σS.comp e.symm.toAlgHom) = (ρ' η).toAlgHom := by
+    ext x
+    exact (DFunLike.congr_fun hσS (e.symm x)).trans
+      (congrArg (ρ' η) (e.apply_symm_apply x))
+  have hid : e.toAlgHom.comp ((Algebra.TensorProduct.map (AlgHom.id S S)
+      (AlgHom.id R E)).comp e.symm.toAlgHom) = AlgHom.id S E' := by
+    rw [idS]
+    ext x
+    exact e.apply_symm_apply x
+  have hEq := Stacks.FundamentalGroup.map_equalizer_eq e e σS
+    (Algebra.TensorProduct.map (AlgHom.id S S) (AlgHom.id R E))
+  rw [hconj, hid] at hEq
+  let f₂ := (e.subalgebraMap _).trans (Subalgebra.equivOfEq _ _ hEq)
   let F' := ⨅ g : rootsOfUnity n S, AlgHom.equalizer (ρ' g).toAlgHom (AlgHom.id S E')
   let f₃ := Subalgebra.equivOfEq _ F' (rootScalingInvariants_eq_equalizer hn η hη ρ').symm
   exact ⟨I, hI, m, hm, ⟨((f₁.trans f₂).trans f₃).trans f⟩⟩

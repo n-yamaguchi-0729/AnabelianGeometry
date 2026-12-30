@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,19 +57,7 @@ theorem isClosed_openBoundary_without_point (z : C) :
     apply AlgebraicCurve.isClosed_singleton_of_ne_genericPoint c y
     intro he
     exact hy.1 (he.symm ▸ hgeneric)
-  have h := hfinite.isClosed_biUnion hclosed
-  have hset : (⋃ y ∈ (Set.range j)ᶜ \ {z}, ({y} : Set C)) =
-      (Set.range j)ᶜ \ {z} := by
-    apply Set.ext
-    intro y
-    constructor
-    · intro hy
-      obtain ⟨w, hw⟩ := Set.mem_iUnion.mp hy
-      obtain ⟨hwmem, hyw⟩ := Set.mem_iUnion.mp hw
-      exact (Set.mem_singleton_iff.mp hyw).symm ▸ hwmem
-    · intro hy
-      exact Set.mem_iUnion.mpr ⟨y, Set.mem_iUnion.mpr ⟨hy, Set.mem_singleton y⟩⟩
-  exact hset ▸ h
+  simpa only [Set.biUnion_of_singleton] using hfinite.isClosed_biUnion hclosed
 
 /-- The actual intermediate open restores only the selected boundary point. -/
 def openCurvePointFillingOpen (z : C) : C.Opens :=
@@ -182,28 +170,28 @@ theorem exists_openCurvePointFillingPunctureIso
       smoothOfRelativeDimension_comp 0 1 V.ι c
     let D := sectionEffectiveCartierDivisor (V.ι ≫ c) (openCurvePointFillingSection c j P)
       (openCurvePointFillingSection_structure c j P hP)
-    ∃ e : U ≅ (D.1.supportComplement : Scheme.{uGeom}),
-      e.hom ≫ D.1.supportComplement.ι ≫ V.ι = j := by
+    ∃ e : U ≅ (D.val.supportComplement : Scheme.{uGeom}),
+      e.hom ≫ D.val.supportComplement.ι ≫ V.ι = j := by
   intro V hSmooth D
   let f : U ⟶ (V : Scheme.{uGeom}) :=
     openCurvePointFillingInclusion c j (P (IsLocalRing.closedPoint k))
   let q : Spec (.of k) ⟶ (V : Scheme.{uGeom}) := openCurvePointFillingSection c j P
-  have hsupport : (D.1.support : Set (V : Scheme.{uGeom})) =
+  have hsupport : (D.val.support : Set (V : Scheme.{uGeom})) =
       {q (IsLocalRing.closedPoint k)} :=
     curvePointDivisor_support (V.ι ≫ c) q
       (openCurvePointFillingSection_structure c j P hP)
   have hfrange : Set.range f =
       ({q (IsLocalRing.closedPoint k)} : Set (V : Scheme.{uGeom}))ᶜ :=
     openCurvePointFillingInclusion_range c j P hboundary
-  have hDrange : Set.range D.1.supportComplement.ι =
+  have hDrange : Set.range D.val.supportComplement.ι =
       ({q (IsLocalRing.closedPoint k)} : Set (V : Scheme.{uGeom}))ᶜ :=
-    (Scheme.Opens.range_ι D.1.supportComplement).trans (congrArg Set.compl hsupport)
-  let e : U ≅ (D.1.supportComplement : Scheme.{uGeom}) :=
-    IsOpenImmersion.isoOfRangeEq f D.1.supportComplement.ι (hfrange.trans hDrange.symm)
+    (Scheme.Opens.range_ι D.val.supportComplement).trans (congrArg Set.compl hsupport)
+  let e : U ≅ (D.val.supportComplement : Scheme.{uGeom}) :=
+    IsOpenImmersion.isoOfRangeEq f D.val.supportComplement.ι (hfrange.trans hDrange.symm)
   refine ⟨e, ?_⟩
   exact (Category.assoc _ _ _).symm.trans
     ((congrArg (fun t : U ⟶ (V : Scheme.{uGeom}) => t ≫ V.ι)
-      (IsOpenImmersion.isoOfRangeEq_hom_fac f D.1.supportComplement.ι
+      (IsOpenImmersion.isoOfRangeEq_hom_fac f D.val.supportComplement.ι
         (hfrange.trans hDrange.symm))).trans
       (openCurvePointFillingInclusion_comp c j (P (IsLocalRing.closedPoint k))))
 

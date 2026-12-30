@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,7 +11,7 @@ public import Nyll.AnabelianGeometry.FiniteField.PointSections.RationalPlaceFirs
 public import Nyll.AnabelianGeometry.FiniteField.KummerPointSeparation
 public import Nyll.AlgebraicCurves.Models.Rational.ProjectiveLineStandardPlace
 public import Nyll.AlgebraicCurves.Models.Ramification.OpenBoundary
-public import Nyll.AlgebraicCurves.Models.Ramification.Ramification
+public import Nyll.AlgebraicCurves.Models.Divisors.StalkModulusComparison
 public import Nyll.AlgebraicCurves.Places.Evaluation.EvalAtMapEqComapEq
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
@@ -69,7 +69,7 @@ def rationalConfigurationFunctionFieldEquiv : RatFunc k ≃+* U.functionField :=
 def rationalConfigurationNativePlace (x : Projectivization k (k × k)) :
     let _ := rationalConfigurationFunctionFieldAlgebra k j
     Place k U.functionField := by
-  let _ := rationalConfigurationFunctionFieldAlgebra k j
+  intro kF
   exact Place.congrRingEquiv (rationalConfigurationFunctionFieldEquiv k j)
     (fun _ => rfl) (projectiveRatFuncPlace x)
 
@@ -85,8 +85,8 @@ theorem rationalConfiguration_generic_comp_base :
     Category.assoc, fromSpecStalk_genericPoint_comp_base, ← Spec.map_comp]
   apply congrArg Spec.map
   ext a
-  change j.functionFieldMap hj (baseToFunctionField (projectiveLineRatFuncModel k).toBase a) =
-    j.functionFieldMap hj ((projectiveLineRatFuncModel k).ffEquiv
+  change j.denseFieldMap hj (baseToFunctionField (projectiveLineRatFuncModel k).toBase a) =
+    j.denseFieldMap hj ((projectiveLineRatFuncModel k).ffEquiv
       (algebraMap k (RatFunc k) a))
   rw [(projectiveLineRatFuncModel k).ffEquiv_algebraMap]
 
@@ -152,15 +152,16 @@ def rationalConfigurationNativeStalkEquiv (x : Projectivization k (k × k)) :
     let _ := rationalConfigurationFunctionFieldAlgebra k j
     (projectiveLineRatFuncModel k).C.presheaf.stalk (projectiveRationalPoint x) ≃+*
       (rationalConfigurationNativePlace k j x).toValuationSubring := by
-  let _ := rationalConfigurationFunctionFieldAlgebra k j
+  intro kF
   let M := projectiveLineRatFuncModel k
   let y : closedPoints M.C :=
     ⟨projectiveRationalPoint x,
       isClosed_singleton_rationalPuncturePoint x.rep x.rep_ne_zero⟩
   have hy : M.placeOfPoint y = projectiveRatFuncPlace x :=
     projectiveLineRatFuncModel_placeOfPoint_projectiveRationalPoint k x
-  let e := AlgebraicCurves.Models.Proofs.Ramification.HG1b.stalkEquivOfRange M y.val
-    (projectiveRatFuncPlace x) (by rw [← hy]; exact M.range_stalk_eq y)
+  let e : M.C.presheaf.stalk y.val ≃+* (projectiveRatFuncPlace x).toValuationSubring :=
+    (M.stalkValuationEquiv y).trans (RingEquiv.subringCongr
+      (congrArg (fun w : Place k (RatFunc k) => w.toValuationSubring.toSubring) hy))
   exact e.trans (Place.congrValuationSubringEquiv
     (rationalConfigurationFunctionFieldEquiv k j) (fun _ => rfl) (projectiveRatFuncPlace x))
 
@@ -190,21 +191,10 @@ private theorem exists_mem_ne_and_ne_of_two_lt_card
     {A : Type*} (s : Finset A) (hs : 2 < s.card) (x y : A) :
     ∃ b ∈ s, b ≠ x ∧ b ≠ y := by
   classical
-  by_contra h
-  have hsub : s ⊆ ({x, y} : Finset A) := by
-    intro b hb
-    by_cases hbx : b = x
-    · exact Finset.mem_insert.mpr (Or.inl hbx)
-    · have hby : b = y := by
-        by_contra hby
-        exact h ⟨b, hb, hbx, hby⟩
-      exact Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr hby))
-  have hcard := Finset.card_le_card hsub
-  have hpair : ({x, y} : Finset A).card ≤ 2 := by
-    calc
-      ({x, y} : Finset A).card ≤ ({y} : Finset A).card + 1 := Finset.card_insert_le _ _
-      _ = 2 := by rw [Finset.card_singleton]
-  omega
+  have hpair : ({x, y} : Finset A).card < s.card :=
+    lt_of_le_of_lt (Finset.card_le_two (a := x) (b := y)) hs
+  obtain ⟨b, hb, hxy⟩ := Finset.exists_mem_notMem_of_card_lt_card hpair
+  exact ⟨b, hb, by simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using hxy⟩
 
 private def rationalConfigurationPairUnit
     (k : Type u) [Field k] [Finite k] {U : Scheme.{u}} [IsIntegral U]

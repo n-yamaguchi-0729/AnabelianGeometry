@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,9 +9,9 @@ module
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.DescendedSchemeIsoGeometricComparison
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.MixedGeometricAction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.GeometricAbelianCoefficientAction
-public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.AllGenusAbelianIsoUniqueness
+public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.HyperbolicAbelianFaithfulness
 
-/-! # Descending an open curve isomorphism detected by its geometric abelian action -/
+/-! # Descending a hyperbolic curve isomorphism detected by its geometric abelian action -/
 
 @[expose] public section
 
@@ -19,7 +19,7 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale AlgebraicGeometry.SmoothProperCurve
-open AlgebraicCurve SchemeTheory EtaleFundamentalGroups.Inertia ProCGroups.Abelian
+open AlgebraicCurve ProCGroups.Abelian
 open ProCGroups.Abelian.MixedAbelianProSigma
 open AnabelianGeometry.WeightFiltration AnabelianGeometry.GeometricFundamentalGroup
 
@@ -43,33 +43,19 @@ local notation "pX" => pullback.snd (specMap k K) f
 local notation "θX" => coefficientBaseChangeIso k K f
 local notation "θY" => coefficientBaseChangeIso k K g
 
-variable [IsIntegral (Limits.pullback (Spec.algebraMap k K) f)]
-    [CompactSpace (Limits.pullback (Spec.algebraMap k K) f : Scheme)]
+variable [ConnectedSpace (Limits.pullback (Spec.algebraMap k K) f : Scheme)]
     [ConnectedSpace (Limits.pullback (Spec.algebraMap k K) g : Scheme)]
     {F : Type} [Field F] [Algebra K F] [IsCurveOver K F]
     (M : CurveModel K F) (j : Limits.pullback (Spec.algebraMap k K) f ⟶ M.C)
-    [IsOpenImmersion j] (hj : DenseRange j)
+    [IsOpenImmersion j]
     (hb : j ≫ M.toBase = Limits.pullback.fst (Spec.algebraMap k K) f)
-    [Algebra F (Scheme.functionField (Limits.pullback (Spec.algebraMap k K) f))]
-    (hfield : algebraMap F (Scheme.functionField (Limits.pullback (Spec.algebraMap k K) f)) =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+    (hHyper : 2 < 2 * genusFF K F + Nat.card (M.openBoundaryPlaces j))
     {Ω Λ : Type} [Field Ω] [Field Λ] [IsSepClosed Ω] [IsSepClosed Λ]
-    [Algebra (Scheme.functionField (Limits.pullback (Spec.algebraMap k K) f)) Ω] [Algebra F Ω]
-    [IsScalarTower F (Scheme.functionField (Limits.pullback (Spec.algebraMap k K) f)) Ω]
-    [IsSepClosure (Scheme.functionField (Limits.pullback (Spec.algebraMap k K) f)) Ω]
-    [IsSepClosure F Ω] [Algebra K Ω]
-    [∀ p : M.openBoundaryPlaces j, Algebra p.val.toValuationSubring Ω]
-    [∀ p : M.openBoundaryPlaces j, IsScalarTower p.val.toValuationSubring F Ω]
-    [∀ p : M.openBoundaryPlaces j, IsScalarTower K p.val.toValuationSubring Ω]
-    (Q : ∀ p : M.openBoundaryPlaces j,
-      Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω)) [∀ p, (Q p).IsMaximal]
-    (hthree : 3 ≤ Nat.card (M.openBoundaryPlaces j))
+    (x : Spec (.of Ω) ⟶ Limits.pullback (Spec.algebraMap k K) f)
     (y : Spec (.of Λ) ⟶ Limits.pullback (Spec.algebraMap k K) g)
 
-local notation "x" => Scheme.genericExtensionMorphism Ubar Ω
-
-omit [Normal k K] in
-include hj hb hfield Q hthree in
+omit [Normal k K] [GeometricallyConnected f] in
+include hb hHyper in
 /-- A geometric isomorphism with the Galois-equivariant geometric abelian action
 commutes with the actual coefficient automorphisms. -/
 private theorem geometricIso_commutesWithCoefficients
@@ -122,16 +108,11 @@ private theorem geometricIso_commutesWithCoefficients
       geometricAbelianMap y y (θY σ).hom tY (geometricAbelianMap x y I.hom t v)
     rw [hX, hY]
     exact hA σ⁻¹ v
-  let z := x ≫ I.hom
-  obtain ⟨tz⟩ := nonempty_fiber_iso y z
-  have hEq' : geometricAbelianMap x z A.hom (tA ≪≫ tz) =
-      geometricAbelianMap x z B.hom (tB ≪≫ tz) := by
-    rw [geometricAbelianMap_changeTarget, geometricAbelianMap_changeTarget, hEq]
-  have hIso := openCurveIso_eq_of_fullAbelianAction_eq M j hj hfield Q hthree
-    base z A B hAbase hBbase (tA ≪≫ tz) (tB ≪≫ tz) hEq'
+  have hIso := openCurveIso_eq_of_fullAbelianAction_eq_of_hyperbolic
+    M j x (by omega) base y A B hAbase hBbase tA tB hEq
   exact congrArg Iso.hom hIso
 
-include hj hb hfield Q hthree in
+include hb hHyper in
 /-- The finite-model isomorphism identified on the geometric abelianization
 by the original mixed arithmetic equivalence descends to the original curves. -/
 theorem exists_originalIso_of_geometricAbelianComparison
@@ -164,7 +145,7 @@ theorem exists_originalIso_of_geometricAbelianComparison
     exact (hCompare _).trans
       ((geometricAbelianEquivOfMixed_equivariant k K f g x y sigma E hE σ v).trans
         (congrArg (geometricAbelianGaloisAction k K Y g y σ) (hCompare v).symm))
-  have hequiv := geometricIso_commutesWithCoefficients k K f g M j hj hb hfield Q hthree y I hI t
+  have hequiv := geometricIso_commutesWithCoefficients k K f g M j hb hHyper x y I hI t
     hX hY hA
   obtain ⟨J, hJ, hComp⟩ :=
     exists_schemeIso_of_geometricGalois_equivariant k L K f g (x ≫ pX) I₀ hI₀ hequiv
@@ -172,8 +153,9 @@ theorem exists_originalIso_of_geometricAbelianComparison
     (constantCoverIsoScalarExtension_eq_coefficientBaseChangeSchemeIso k L K f g I₀ hI₀ J hJ
       hComp).symm⟩
 omit [IsSepClosure k K] [Normal k K] [CompactSpace X] [QuasiSeparatedSpace X]
-  [CompactSpace Y] [QuasiSeparatedSpace Y] [GeometricallyConnected f] in
-include hj hb hfield Q hthree in
+  [CompactSpace Y] [QuasiSeparatedSpace Y] [GeometricallyConnected f]
+  [ConnectedSpace Ubar] [ConnectedSpace Vbar] in
+include hb hHyper in
 /-- The geometric abelian comparison determines at most one original
 curve isomorphism over the coefficient field. -/
 theorem originalSchemeIso_eq_of_geometricAbelianAction_eq
@@ -192,13 +174,8 @@ theorem originalSchemeIso_eq_of_geometricAbelianAction_eq
     (coefficientBaseChangeSchemeIso_fst a f g J hJ).trans hb.symm
   have hmaps : geometricAbelianMap x y Ibar.hom tI = geometricAbelianMap x y Jbar.hom tJ :=
     DFunLike.ext _ _ fun z => (hAI z).trans (hAJ z).symm
-  let z := x ≫ Ibar.hom
-  obtain ⟨tz⟩ := nonempty_fiber_iso y z
-  have hEq : geometricAbelianMap x z Ibar.hom (tI ≪≫ tz) =
-      geometricAbelianMap x z Jbar.hom (tJ ≪≫ tz) := by
-    rw [geometricAbelianMap_changeTarget, geometricAbelianMap_changeTarget, hmaps]
-  have he := openCurveIso_eq_of_fullAbelianAction_eq M j hj hfield Q hthree
-    bY z Ibar Jbar hIbar hJbar (tI ≪≫ tz) (tJ ≪≫ tz) hEq
+  have he := openCurveIso_eq_of_fullAbelianAction_eq_of_hyperbolic
+    M j x (by omega) bY y Ibar Jbar hIbar hJbar tI tJ hmaps
   let r := pullback.snd a f
   let _ : Epi r := Flat.epi_of_flat_of_surjective r
   have hprojI := coefficientBaseChangeSchemeIso_snd a f g I hI

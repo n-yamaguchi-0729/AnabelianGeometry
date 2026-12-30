@@ -72,8 +72,7 @@ noncomputable def localizationIntegralClosureAtPrimeAlgEquiv
       (Algebra.algebraMapSubmonoid (integralClosure A L) P.primeCompl))
     (integralClosure (Localization.AtPrime P) L)
   refine
-    { toRingEquiv := e.toRingEquiv
-      commutes' := fun z ↦ ?_ }
+    AlgEquiv.ofCommutes e.toRingEquiv fun z ↦ ?_
   apply DFunLike.congr_fun (f :=
       e.toRingHom.comp (algebraMap (Localization.AtPrime P)
         (Localization (Algebra.algebraMapSubmonoid

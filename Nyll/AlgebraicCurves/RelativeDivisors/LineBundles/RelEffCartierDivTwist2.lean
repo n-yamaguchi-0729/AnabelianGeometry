@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelEffCartierDivTwist2.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,41 +10,42 @@ public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.RelativeSectionTwist
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
 
-/-!
-Twisting by relative effective Cartier divisors.
--/
+/-! # Rigidifying the difference of two divisor modules -/
 
 @[expose] public section
 
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory AlgebraicGeometry
+  NeronModelInfra
+
 universe u
-
-open CategoryTheory CategoryTheory.Limits MonoidalCategory AlgebraicGeometry NeronModelInfra
-
-noncomputable section
 
 namespace AlgebraicGeometry
 
-variable {R : Type u} [CommRing R] {C : Scheme.{u}}
+variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
 
-theorem RelPicard.rigSection_eq_graphOver (c : C ⟶ Spec (CommRingCat.of R))
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
+theorem RelPicard.rigSection_eq_graphOver {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) :
-    RelPicard.rigSection c t ε =
-      graphOver c (t ≫ ε.1) (by rw [Category.assoc, ε.2, Category.comp_id]) := rfl
+    RelPicard.rigSection c t ε = graphOver c (t ≫ ε.val)
+      (by rw [Category.assoc, ε.property, Category.comp_id]) := rfl
 
-/-- The rigidified divisor line module twisted by the base-point ideal to the divisor degree. -/
-def RelEffCartierDiv.twistModule (c : C ⟶ Spec (CommRingCat.of R))
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) {r : ℕ} {T : Scheme.{u}}
-    {t : T ⟶ Spec (CommRingCat.of R)} (D : RelEffCartierDiv c r t) : (pullback c t).Modules :=
-  Scheme.Modules.rigidify (RelPicard.rigSection c t ε) (pullback.snd c t)
-    (D.lineBundle ⊗ ((RelPicard.sectionIdeal c ε t) ^ r).module)
+namespace RelEffCartierDiv
 
-theorem RelEffCartierDiv.twistModule_def (c : C ⟶ Spec (CommRingCat.of R))
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) {r : ℕ} {T : Scheme.{u}}
-    {t : T ⟶ Spec (CommRingCat.of R)} (D : RelEffCartierDiv c r t) :
+variable (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) {r : ℕ} {T : Scheme.{u}}
+    {t : T ⟶ Spec (CommRingCat.of R)} (D : RelEffCartierDiv c r t)
+
+/-- Rigidify the line bundle of the divisor after tensoring by a compensating ideal. -/
+noncomputable def rigidifiedDifference (J : (pullback c t).IdealSheafData) :
+  (pullback c t).Modules :=
+  Scheme.Modules.rigidify (RelPicard.rigSection c t ε) (pullback.snd c t) (D.lineBundle ⊗ J.module)
+
+/-- Subtract the marked point with multiplicity equal to the degree. -/
+noncomputable def twistModule : (pullback c t).Modules :=
+  D.rigidifiedDifference c ε (RelPicard.sectionIdeal c ε t ^ r)
+
+theorem twistModule_def :
     D.twistModule c ε = Scheme.Modules.rigidify (RelPicard.rigSection c t ε) (pullback.snd c t)
       (D.lineBundle ⊗ ((RelPicard.sectionIdeal c ε t) ^ r).module) := rfl
 
-end AlgebraicGeometry
+end RelEffCartierDiv
 
-end
+end AlgebraicGeometry

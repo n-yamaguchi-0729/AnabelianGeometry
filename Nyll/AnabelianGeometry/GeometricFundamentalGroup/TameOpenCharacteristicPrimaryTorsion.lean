@@ -1,13 +1,13 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.RelativePrimaryCharacterDescent
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TameCoverProperKernelAtPoint
+public import Nyll.EtaleFundamentalGroups.Tame.RelativePrimaryCharacterDescent
+public import Nyll.EtaleFundamentalGroups.Tame.TameCoverProperKernelAtPoint
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCharacteristicPrimaryTorsion
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PerfectOpenCoverSquare
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenSubgroupFundamentalGroup
@@ -34,8 +34,7 @@ open AlgebraicGeometry.FiniteEtale ProCGroups ProCGroups.ProC ProCGroups.Abelian
 
 namespace AnabelianGeometry
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F) {X : Scheme}
@@ -46,7 +45,7 @@ variable {K F : Type} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
 local notation "η" => X.genericExtensionMorphism (SeparableClosure X.functionField)
 local notation "G" => π₁ᵗ(M.toBase, j, η)
 
-local instance (n : ℕ) : NeZero (p ^ n) := ⟨pow_ne_zero n (Fact.out : p.Prime).ne_zero⟩
+attribute [local instance] curvePrimePower_neZero
 
 /-- Every characteristic-primary character of every actual tame open
 subgroup lifts to the next cyclic power. -/
@@ -78,7 +77,7 @@ theorem exists_tame_openSubgroup_primePower_character_lift
     (he0 b).trans (pointedFundamentalGroupHom_apply B.hom y η hy b).symm
   let q : π₁ᵉᵗ(y) →ₜ* H.toSubgroup :=
     (ContinuousMonoidHom.restrictPreimage f H.toSubgroup).comp
-      (e : π₁ᵉᵗ(y) →ₜ* H.toSubgroup.comap f.toMonoidHom)
+      (ContinuousMonoidHom.ofClass e)
   have hq : Function.Surjective q :=
     (ContinuousMonoidHom.restrictPreimage_surjective f
       (tameProjection_surjective M.toBase j η) H.toSubgroup).comp e.surjective

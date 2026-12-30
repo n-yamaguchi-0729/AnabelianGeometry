@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -18,7 +18,7 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve
 open AlgebraicGeometry.FiniteEtale AlgebraicGeometry.ProjSpace
 open EtaleFundamentalGroups
 attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
-  projectiveSpace_isIntegral
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleOverCategory
@@ -27,10 +27,11 @@ attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleIsStableUnde
 
 theorem namedSquareModel_actualBaseChange_isConnected
     (E κ : Type) [Field E] [Field κ] [Algebra E κ]
-    {X : Scheme} (j : X ⟶ (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E))) [IsOpenImmersion j]
+    {X : Scheme} (j : X ⟶ (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule
+      (Fin 2) E))) [IsOpenImmersion j]
     (W : FiniteEtale X)
-    (p : Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E) ⟶
-      Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E))
+    (p : AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E) ⟶
+      AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) E))
     (hp : p ≫ π E 1 = π E 1)
     (e : W.left ≅ pullback p j) (he : e.hom ≫ pullback.snd p j = W.hom)
     {Ω : Type} [Field Ω] [IsSepClosed Ω]
@@ -47,7 +48,7 @@ theorem namedSquareModel_actualBaseChange_isConnected
   let b := pullback.snd φ f
   let Uκ := pullback φ f
   let Wκ := (FiniteEtale.pullback b).obj W
-  let jκ : Uκ ⟶ (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) :=
+  let jκ : Uκ ⟶ (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) :=
     (isPullback_map E κ 1).flip.lift (pullback.fst φ f) (b ≫ j)
       (by
         exact (pullback.condition (f := φ) (g := f)).trans
@@ -65,15 +66,16 @@ theorem namedSquareModel_actualBaseChange_isConnected
     E κ p hp j W.hom e he b jκ hjcoeff.symm
   have : Nonempty Wκ.left :=
     ⟨actualFiberPointLift xi Wκ w (IsLocalRing.closedPoint Ω)⟩
-  have : IsIntegral (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) :=
-    projectiveSpace_isIntegral κ 1
+  have : IsIntegral (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 2) κ)) :=
+    Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1
   have hopen : IsOpenImmersion (pullback.fst pκ jκ) :=
     MorphismProperty.pullback_fst pκ jκ hjκ
   have hcomp : IsOpenImmersion (eκ.hom ≫ pullback.fst pκ jκ) :=
     @IsOpenImmersion.comp _ _ _ eκ.hom (pullback.fst pκ jκ) inferInstance hopen
   have : IsIntegral Wκ.left :=
     @isIntegral_of_isOpenImmersion Wκ.left _
-      (eκ.hom ≫ pullback.fst pκ jκ) hcomp (projectiveSpace_isIntegral κ 1) inferInstance
+      (eκ.hom ≫ pullback.fst pκ jκ) hcomp
+        (Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj κ 1) inferInstance
   exact isConnected_of_connectedSpace_left Wκ
 
 end AnabelianGeometry.WeightFiltration

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -109,7 +109,7 @@ theorem firstCoverInteriorPoint_decomposition_inf_ker_eq_bot
   obtain ⟨u, hu⟩ := hopen
   let F := U.functionField
   let g := U.fromSpecStalk (genericPoint U)
-  have : IsDominant g := genericPoint_isDominant U
+  have : IsDominant g := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint U
   let A := U.presheaf.stalk u
   let : Algebra A F := genericFieldSourceStalkAlgebra g u
   have : IsFractionRing A F := genericFieldSourceStalk_isFractionRing g u

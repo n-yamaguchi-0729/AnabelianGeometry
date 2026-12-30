@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.FiniteEtale.Algebra.HenselianEtaleSection
+public import Nyll.SchemeTheory.FiniteEtale.Algebra.HenselianEtaleMapLift
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
@@ -62,7 +62,7 @@ private theorem exists_affine_section_of_henselian
       commutes' x := congrArg
         (fun h : CommRingCat.of R ⟶ CommRingCat.of (R ⧸ I) => h.hom x) hcomp }
   obtain ⟨τ, hτ⟩ :=
-    (Algebra.Etale.bijective_comp_quotient_of_henselian (B := B) I).surjective σ
+    (Algebra.Etale.bijective_comp_quotient_of_henselian_target (A := R) (B := B) I).surjective σ
   have hsection : r ≫ CommRingCat.ofHom τ.toRingHom = 𝟙 (CommRingCat.of R) := by
     apply CommRingCat.hom_ext
     exact τ.comp_algebraMap

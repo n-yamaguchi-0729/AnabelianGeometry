@@ -79,7 +79,7 @@ theorem artinSchreier_ramificationIndex_eq_one
   apply w.ramificationIndex_eq_one_of_minpoly_derivative_unit β hgen
   · intro i
     rw [hmin, coeff_map]
-    exact ((minpoly A b).coeff i).2
+    exact ((minpoly A b).coeff i).property
   · let j : B →+* w.toValuationSubring :=
       (algebraMap B E).codRestrict w.toValuationSubring.toSubring
         (Place.forall_mem_of_restrict_eq (rfl : w.restrict K = v))

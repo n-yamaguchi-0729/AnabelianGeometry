@@ -12,8 +12,8 @@ public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
 public import Nyll.EtaleCohomology.Sites.EtaleSlice
 public import Nyll.EtaleCohomology.Sites.LocallyDirectedCover
-public import Nyll.EtaleCohomology.Sites.Subcanonical
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.Topologies.Etale.RepresentableSheaves
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.WeilRestriction.LocalRepresenters
 public import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 public import Mathlib.AlgebraicGeometry.Cover.Open
@@ -43,6 +43,10 @@ connected, or noetherian assumption is made on the base.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (overSmallEtaleEquivalence)
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 universe u v w
 open AlgebraicGeometry CategoryTheory Limits Opposite SchemeTheory.WeilRestriction
@@ -52,32 +56,32 @@ namespace EtaleCohomology
 variable {X : Scheme.{u}} (G : Sheaf X.smallEtaleTopology (Type u))
   (𝒰 : Scheme.OpenCover.{w} X) [Category.{v} 𝒰.I₀] [𝒰.LocallyDirected]
   (W : ∀ i : 𝒰.I₀, FiniteEtale (𝒰.X i))
-  (h : ∀ i : 𝒰.I₀, ((etalePostcompose (𝒰.f i)).op ⋙ G.obj).RepresentableBy
-    ((finiteEtaleToEtale (𝒰.X i)).obj (W i)))
+  (h : ∀ i : 𝒰.I₀, ((smallEtaleCompose (𝒰.f i)).op ⋙ G.obj).RepresentableBy
+    ((finiteEtaleInclusion (𝒰.X i)).obj (W i)))
   [Quiver.IsThin 𝒰.I₀] [Small.{u} 𝒰.I₀]
 
 /-- The canonical inclusion of a local representer into the glued finite étale scheme. -/
 def etaleGluedRepresenterInclusion (i : 𝒰.I₀) :
-    (etalePostcompose (𝒰.f i)).obj ((finiteEtaleToEtale (𝒰.X i)).obj (W i)) ⟶
-      (finiteEtaleToEtale X).obj (etaleGluedLocalRepresenter G 𝒰 W h) :=
+    (smallEtaleCompose (𝒰.f i)).obj ((finiteEtaleInclusion (𝒰.X i)).obj (W i)) ⟶
+      (finiteEtaleInclusion X).obj (etaleGluedLocalRepresenter G 𝒰 W h) :=
   MorphismProperty.Over.homMk
     (colimit.ι (etaleLocalRepresenterGluingData G 𝒰 W h).functor i)
     ((etaleLocalRepresenterGluingData G 𝒰 W h).ι_toBase i)
 
 /-- The universal element of the actual slice representation on a cover member. -/
 def etaleLocalUniversalSection (i : 𝒰.I₀) :
-    G.obj.obj (op ((etalePostcompose (𝒰.f i)).obj
-      ((finiteEtaleToEtale (𝒰.X i)).obj (W i)))) :=
+    G.obj.obj (op ((smallEtaleCompose (𝒰.f i)).obj
+      ((finiteEtaleInclusion (𝒰.X i)).obj (W i)))) :=
   (representableByEtaleSlice ((etaleOpenCoverDiagram 𝒰).obj i) G.obj
-    ((finiteEtaleToEtale (𝒰.X i)).obj (W i)) (h i)).homEquiv (𝟙 _)
+    ((finiteEtaleInclusion (𝒰.X i)).obj (W i)) (h i)).homEquiv (𝟙 _)
 
 /-- The local representers cover the glued object in the small étale site. -/
 def etaleGluedRepresenterHypercover :
     X.smallEtaleTopology.OneHypercover.{max v w}
-      ((finiteEtaleToEtale X).obj (etaleGluedLocalRepresenter G 𝒰 W h)) :=
+      ((finiteEtaleInclusion X).obj (etaleGluedLocalRepresenter G 𝒰 W h)) :=
   let d : 𝒰.RelativeGluingData := etaleLocalRepresenterGluingData G 𝒰 W h
   Sites.locallyDirectedOpenCoverHypercover.{u, v, w}
-    ((finiteEtaleToEtale X).obj (etaleGluedLocalRepresenter G 𝒰 W h)) d.cover
+    ((finiteEtaleInclusion X).obj (etaleGluedLocalRepresenter G 𝒰 W h)) d.cover
     (h𝒰 := by change d.cover.LocallyDirected; infer_instance)
     (fun i => (W i).hom ≫ 𝒰.f i) (fun i => d.ι_toBase i)
 
@@ -86,10 +90,10 @@ def etaleGluedRepresenterCompatibleSections :
     ((etaleGluedRepresenterHypercover G 𝒰 W h).multicospanIndex G.obj).sections := by
   let D := etaleOpenCoverDiagram 𝒰
   let W' : ∀ i : 𝒰.I₀, Over (D.obj i) := fun i =>
-    (etaleSliceEquiv (D.obj i)).inverse.obj ((finiteEtaleToEtale (𝒰.X i)).obj (W i))
+    (overSmallEtaleEquivalence (D.obj i)).inverse.obj ((finiteEtaleInclusion (𝒰.X i)).obj (W i))
   let h' : ∀ i : 𝒰.I₀, (sliceRestriction G.obj (D.obj i)).RepresentableBy (W' i) :=
     fun i => representableByEtaleSlice (D.obj i) G.obj
-      ((finiteEtaleToEtale (𝒰.X i)).obj (W i)) (h i)
+      ((finiteEtaleInclusion (𝒰.X i)).obj (W i)) (h i)
   refine { val := fun i => etaleLocalUniversalSection G 𝒰 W h i.down
            property := ?_ }
   rintro ⟨⟨i, j⟩, ⟨k, a, b⟩⟩
@@ -102,7 +106,7 @@ def etaleGluedRepresenterCompatibleSections :
 
 /-- The actual sheaf condition glues the local universal elements to a global section. -/
 def etaleGluedRepresenterUniversalSection :
-    G.obj.obj (op ((finiteEtaleToEtale X).obj (etaleGluedLocalRepresenter G 𝒰 W h))) :=
+    G.obj.obj (op ((finiteEtaleInclusion X).obj (etaleGluedLocalRepresenter G 𝒰 W h))) :=
   Multifork.IsLimit.sectionsEquiv
     ((etaleGluedRepresenterHypercover G 𝒰 W h).isLimitMultifork G)
     (etaleGluedRepresenterCompatibleSections G 𝒰 W h)
@@ -118,8 +122,8 @@ lemma etaleGluedRepresenterUniversalSection_restrict (i : 𝒰.I₀) :
 
 /-- A sheaf with finite étale local representers is represented by their glued scheme. -/
 def etaleGluedLocalRepresentable :
-    G.obj.RepresentableBy ((finiteEtaleToEtale X).obj (etaleGluedLocalRepresenter G 𝒰 W h)) := by
-  let Z := (finiteEtaleToEtale X).obj (etaleGluedLocalRepresenter G 𝒰 W h)
+    G.obj.RepresentableBy ((finiteEtaleInclusion X).obj (etaleGluedLocalRepresenter G 𝒰 W h)) := by
+  let Z := (finiteEtaleInclusion X).obj (etaleGluedLocalRepresenter G 𝒰 W h)
   let s := etaleGluedRepresenterUniversalSection G 𝒰 W h
   let η : X.smallEtaleTopology.yoneda.obj Z ⟶ G := X.smallEtaleTopology.yonedaEquiv.symm s
   have hη : IsIso η := by
@@ -128,29 +132,29 @@ def etaleGluedLocalRepresentable :
     apply isIso_of_bijective_on_etaleCover 𝒱 η
     intro i T
     have : Etale (𝒰.f i) := ((etaleOpenCoverDiagram 𝒰).obj i).prop
-    let V := (finiteEtaleToEtale (𝒰.X i)).obj (W i)
+    let V := (finiteEtaleInclusion (𝒰.X i)).obj (W i)
     let q := etaleGluedRepresenterInclusion G 𝒰 W h i
     have hHom := etalePostcompose_hom_bijective_of_isPullback (𝒰.f i) V Z q
       (etaleGluedLocalRepresenter_isPullback G 𝒰 W h i) T
     apply (Function.Bijective.of_comp_iff _ hHom).mp
-    let E := etaleSliceEquiv ((etaleOpenCoverDiagram 𝒰).obj i)
+    let E := overSmallEtaleEquivalence ((etaleOpenCoverDiagram 𝒰).obj i)
     let hi := representableByEtaleSlice ((etaleOpenCoverDiagram 𝒰).obj i) G.obj V (h i)
-    let e : (T ⟶ V) ≃ G.obj.obj (op ((etalePostcompose (𝒰.f i)).obj T)) :=
+    let e : (T ⟶ V) ≃ G.obj.obj (op ((smallEtaleCompose (𝒰.f i)).obj T)) :=
       (E.symm.fullyFaithfulFunctor.homEquiv (X := T) (Y := V)).trans hi.homEquiv
     have heq : (fun g : T ⟶ V =>
-        η.hom.app (op ((etalePostcompose (𝒰.f i)).obj T))
-          ((etalePostcompose (𝒰.f i)).map g ≫ q)) = e := by
+        η.hom.app (op ((smallEtaleCompose (𝒰.f i)).obj T))
+          ((smallEtaleCompose (𝒰.f i)).map g ≫ q)) = e := by
       funext g
-      change G.obj.map ((etalePostcompose (𝒰.f i)).map g ≫ q).op s = _
+      change G.obj.map ((smallEtaleCompose (𝒰.f i)).map g ≫ q).op s = _
       rw [op_comp, G.obj.map_comp]
-      change G.obj.map ((etalePostcompose (𝒰.f i)).map g).op
+      change G.obj.map ((smallEtaleCompose (𝒰.f i)).map g).op
         (G.obj.map q.op s) = _
-      exact (congrArg (fun t => G.obj.map ((etalePostcompose (𝒰.f i)).map g).op t)
+      exact (congrArg (fun t => G.obj.map ((smallEtaleCompose (𝒰.f i)).map g).op t)
         (etaleGluedRepresenterUniversalSection_restrict G 𝒰 W h i)).trans
           (hi.homEquiv_eq (E.inverse.map g)).symm
     change Function.Bijective (fun g : T ⟶ V =>
-      η.hom.app (op ((etalePostcompose (𝒰.f i)).obj T))
-        ((etalePostcompose (𝒰.f i)).map g ≫ q))
+      η.hom.app (op ((smallEtaleCompose (𝒰.f i)).obj T))
+        ((smallEtaleCompose (𝒰.f i)).map g ≫ q))
     rw [heq]
     exact e.bijective
   exact Functor.representableByEquiv.symm

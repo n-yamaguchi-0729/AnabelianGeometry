@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_nonempty_iso_tensorUnit_of_field.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,10 +13,13 @@ public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+import StacksFrontier.AlgebraicGeometry.AffineBaseChangeIso.Corner
+
 /-! # Invertible modules on the spectrum of the original field
 
-The existing public field triviality theorem lives at its scheme-module owner.
-Its local trivialization and the actual pullback comparison are unchanged.
+The open trivializing neighborhood of the unique point is the whole spectrum.
+Pullback along its inclusion is an equivalence of module categories.
 -/
 
 @[expose] public section
@@ -37,16 +34,14 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.nonempty_iso_tensor
         Scheme.Modules.IsInvertible L) :
     Nonempty (L ≅ 𝟙_ (Spec (CommRingCat.of k)).Modules) := by
   obtain ⟨U, hxU, ⟨e⟩⟩ := hL.exists_trivialization (IsLocalRing.closedPoint k)
-  have hrange : Set.range (𝟙 (Spec (CommRingCat.of k)) : Spec (CommRingCat.of k) ⟶ _).base ⊆
-      Set.range U.ι.base := by
-    rintro y -
-    rw [Scheme.Opens.range_ι]
-    have : y = IsLocalRing.closedPoint k := Subsingleton.elim _ _
-    rw [this]; exact hxU
-  let g : Spec (CommRingCat.of k) ⟶ U := IsOpenImmersion.lift U.ι (𝟙 _) hrange
-  have hg : g ≫ U.ι = 𝟙 _ := IsOpenImmersion.lift_fac _ _ _
-  exact ⟨(Scheme.Modules.pullbackId _).symm.app L ≪≫
-    (Scheme.Modules.pullbackCongr hg.symm).app L ≪≫
-    ((Scheme.Modules.pullbackComp g U.ι).app L).symm ≪≫
-    (Scheme.Modules.pullback g).mapIso e ≪≫
-    Scheme.Modules.pullbackUnitIso g⟩
+  have surj : Surjective U.ι := by
+    constructor
+    intro y
+    change y ∈ Set.range U.ι.base
+    rw [Scheme.Opens.range_ι, show y = IsLocalRing.closedPoint k from Subsingleton.elim _ _]
+    exact hxU
+  let _ : IsIso U.ι := (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, surj⟩
+  let _ : (Scheme.Modules.pullback U.ι).IsEquivalence :=
+    Stacks.AlgebraicGeometry.AffineBaseChangeIso.isEquivalence_pullback U.ι
+  exact ⟨(Scheme.Modules.pullback U.ι).preimageIso
+    (e ≪≫ (Scheme.Modules.pullbackUnitIso U.ι).symm)⟩

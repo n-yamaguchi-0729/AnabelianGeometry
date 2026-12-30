@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,8 @@ private theorem subgroup_map_conj_equiv
   change e (a * x * a⁻¹) = e a * e x * (e a)⁻¹
   simp only [map_mul, map_inv]
 
-private theorem subgroup_map_conj_comp
+/-- Conjugating a subgroup first by `a` and then by `b` acts by `b * a`. -/
+theorem subgroup_map_conj_comp
     {G : Type*} [Group G] (A : Subgroup G) (a b : G) :
     (A.map (MulAut.conj a).toMonoidHom).map (MulAut.conj b).toMonoidHom =
       A.map (MulAut.conj (b * a)).toMonoidHom := by
@@ -137,7 +138,7 @@ theorem rationalConfigurationChosenInertia_eq_conjugate_imp_eq
   let : ∀ p : M.openBoundaryPlaces j, (Q p).IsMaximal := fun p => inferInstance
   have hj : DenseRange j := rationalConfigurationBaseChangeChart_denseRange k κ s
   have hfield : algebraMap (RatFunc κ) U.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom :=
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom :=
     rationalConfigurationGeometricFunctionFieldEquiv_hfield k κ s
   change genericPlaceInertia U p.val (Q p) =
     (genericPlaceInertia U q.val (Q q)).map (MulAut.conj a).toMonoidHom at h

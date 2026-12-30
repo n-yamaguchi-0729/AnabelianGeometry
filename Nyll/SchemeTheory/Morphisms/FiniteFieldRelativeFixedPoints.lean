@@ -45,13 +45,7 @@ map simplified to the original extension of constants. -/
 def constantBaseChangePointEquiv :
     SchemeHomOver (𝟙 (Spec (.of Ω))) g ≃ SchemeHomOver b f :=
   (baseChangePointEquiv b (𝟙 (Spec (.of Ω)))).trans
-    (Equiv.subtypeEquivRight fun _ => by rw [Category.id_comp])
-
-omit [Fintype k] [Algebra.IsAlgebraic k Ω] in
-/-- The point comparison is the original first projection. -/
-theorem constantBaseChangePointEquiv_apply
-    (x : SchemeHomOver (𝟙 (Spec (.of Ω))) g) :
-    (constantBaseChangePointEquiv k Ω X x).val = x.val ≫ pullback.fst f b := rfl
+    (Equiv.subtypeEquivRight fun _ => by rw [Category.id_comp]; rfl)
 
 /-- Fixed points for the native power of the relative scheme Frobenius
 are exactly the original points fixed on their values. -/
@@ -61,7 +55,6 @@ theorem constantBaseChangeFrobenius_pow_fixed_iff (m : ℕ)
       Spec.map (CommRingCat.ofHom (σ ^ m).toRingHom) ≫
         (constantBaseChangePointEquiv k Ω X x).val =
           (constantBaseChangePointEquiv k Ω X x).val := by
-  rw [constantBaseChangePointEquiv_apply]
   constructor
   · intro h
     exact (Scheme.constantBaseChangeFrobenius_pow_point_fst k Ω X m x.val).symm.trans
@@ -88,20 +81,5 @@ def finiteFieldPointsEquivRelativeFrobeniusPowFixed :
       (q := fun x : SchemeHomOver b f =>
         Spec.map (CommRingCat.ofHom (σ ^ m).toRingHom) ≫ x.val = x.val)
       (constantBaseChangeFrobenius_pow_fixed_iff k Ω X m)).symm
-
-/-- This dictionary preserves the original point after extension of constants
-and projection from the actual geometric base change. -/
-theorem finiteFieldPointsEquivRelativeFrobeniusPowFixed_apply_fst
-    (p : SchemeHomOver (Spec.algebraMap k E) f) :
-    (finiteFieldPointsEquivRelativeFrobeniusPowFixed k Ω X E m hm p).val.val ≫
-        pullback.fst f b = Spec.algebraMap E Ω ≫ p.val := by
-  let e := (constantBaseChangePointEquiv k Ω X).subtypeEquiv
-    (p := fun x : SchemeHomOver (𝟙 (Spec (.of Ω))) g =>
-      x.val ≫ ((End.of F) ^ m).asHom = x.val)
-    (q := fun x : SchemeHomOver b f =>
-      Spec.map (CommRingCat.ofHom (σ ^ m).toRingHom) ≫ x.val = x.val)
-    (constantBaseChangeFrobenius_pow_fixed_iff k Ω X m)
-  let q := finiteFieldPointsEquivFrobeniusPowFixed k E Ω m hm X f p
-  exact congrArg (fun z => z.val.val) (e.apply_symm_apply q)
 
 end AlgebraicGeometry

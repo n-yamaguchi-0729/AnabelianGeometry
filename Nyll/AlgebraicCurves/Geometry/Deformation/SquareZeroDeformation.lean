@@ -1,22 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_SquareZeroDeformation.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 
-/-!
-# Square Zero Deformation
--/
+/-! # Split square-zero tests and bundles with trivial restriction -/
 
 @[expose] public section
 
@@ -34,75 +26,82 @@ variable (K : Type u) [Field K]
 variable (V : Type u) [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V] [IsCentralScalar K V]
 
 instance isLocalRing : IsLocalRing (TrivSqZeroExt K V) :=
-  IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun a => by
-    by_cases h : a.fst = 0
-    · right
-      rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, TrivSqZeroExt.fst_sub, TrivSqZeroExt.fst_one, h,
-        sub_zero]
-      exact isUnit_one
-    · left
-      exact TrivSqZeroExt.isUnit_iff_isUnit_fst.mpr (Ne.isUnit h)
+  IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun z => by
+    rw [isUnit_iff_isUnit_fst, isUnit_iff_isUnit_fst, fst_sub, fst_one]
+    exact IsLocalRing.isUnit_or_isUnit_one_sub_self z.fst
 
 instance isLocalRing' : IsLocalRing (CommRingCat.of (TrivSqZeroExt K V)) :=
   SquareZero.isLocalRing K V
 
-/-- The spectrum of the trivial square-zero extension of `K` by `V`. -/
+/-- Contravariant map on spectra of algebras over a fixed ring. -/
+abbrev spectrumMap {R A B : Type u} [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) : Spec (.of B) ⟶ Spec (.of A) :=
+  Spec.map (CommRingCat.ofHom g.toRingHom)
+
+theorem spectrumMap_over {R A B : Type u} [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) :
+    spectrumMap g ≫ Spec.map (CommRingCat.ofHom (algebraMap R A)) =
+      Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
+  rw [spectrumMap, ← Spec.map_comp]
+  apply congrArg Spec.map
+  exact CommRingCat.hom_ext (RingHom.ext fun a => g.commutes a)
+
+/-- Spectrum of the square-zero extension. -/
 abbrev spec : Scheme.{u} := Spec (CommRingCat.of (TrivSqZeroExt K V))
 
-/-- The structure morphism of the square-zero spectrum to the spectrum of `K`. -/
+/-- Structure morphism to the base. -/
 def toBase : spec K V ⟶ Spec (CommRingCat.of K) :=
-  Spec.map (CommRingCat.ofHom (algebraMap K (TrivSqZeroExt K V)))
+  spectrumMap (Algebra.ofId K (TrivSqZeroExt K V))
 
-/-- The closed base point induced by the projection of the square-zero extension onto `K`. -/
+/-- The point induced by reduction. -/
 def basePoint : Spec (CommRingCat.of K) ⟶ spec K V :=
-  Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K V).toRingHom)
+  spectrumMap (fstHom K K V)
+
 @[reassoc (attr := simp)]
-theorem basePoint_toBase : basePoint K V ≫ toBase K V = 𝟙 _ := by
-  rw [basePoint, toBase, ← Spec.map_comp, ← Spec.map_id]
-  congr 1
+theorem basePoint_toBase : basePoint K V ≫ toBase K V = 𝟙 _ :=
+  (spectrumMap_over (fstHom K K V)).trans (Spec.map_id (.of K))
 
-/-- The base point regarded as a morphism over the spectrum of `K`. -/
+/-- The reduction point over the base. -/
 def basePointOver : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (toBase K V) :=
-  ⟨basePoint K V, basePoint_toBase K V⟩
+  ⟨_, basePoint_toBase K V⟩
 
-@[simp] theorem basePointOver_coe : (basePointOver K V).1 = basePoint K V := rfl
+@[simp] theorem basePointOver_coe : (basePointOver K V).val = basePoint K V := rfl
 
 variable {V}
 variable {W : Type u} [AddCommGroup W] [Module K W] [Module Kᵐᵒᵖ W] [IsCentralScalar K W]
 variable {W' : Type u} [AddCommGroup W'] [Module K W'] [Module Kᵐᵒᵖ W'] [IsCentralScalar K W']
 
-/-- The scheme morphism induced contravariantly by a linear map of square-zero modules. -/
+/-- Map on spectra induced by a linear map. -/
 def specMap (φ : V →ₗ[K] W) : spec K W ⟶ spec K V :=
-  Spec.map (CommRingCat.ofHom (TrivSqZeroExt.map φ).toRingHom)
+  spectrumMap (TrivSqZeroExt.map φ)
+
 @[reassoc (attr := simp)]
-theorem specMap_toBase (φ : V →ₗ[K] W) : specMap K φ ≫ toBase K V = toBase K W := by
-  rw [specMap, toBase, toBase, ← Spec.map_comp]
-  congr 1
-  refine CommRingCat.hom_ext (RingHom.ext fun a => ?_)
-  change TrivSqZeroExt.map φ (algebraMap K _ a) = algebraMap K _ a
-  exact (TrivSqZeroExt.map φ).commutes a
+theorem specMap_toBase (φ : V →ₗ[K] W) : specMap K φ ≫ toBase K V = toBase K W :=
+  spectrumMap_over (TrivSqZeroExt.map φ)
+
 @[reassoc (attr := simp)]
 theorem basePoint_specMap (φ : V →ₗ[K] W) : basePoint K W ≫ specMap K φ = basePoint K V := by
-  rw [specMap, basePoint, basePoint, ← Spec.map_comp]
-  congr 1
-  refine CommRingCat.hom_ext (RingHom.ext fun a => ?_)
-  change (TrivSqZeroExt.map φ a).fst = a.fst
-  exact TrivSqZeroExt.fst_map φ a
+  unfold basePoint specMap spectrumMap
+  rw [← Spec.map_comp]
+  apply congrArg Spec.map
+  exact CommRingCat.hom_ext (RingHom.ext fun a => fst_map φ a)
 
 theorem specMap_id : specMap K (LinearMap.id : V →ₗ[K] V) = 𝟙 _ := by
-  rw [specMap, TrivSqZeroExt.map_id, ← Spec.map_id]
-  rfl
+  rw [specMap, TrivSqZeroExt.map_id]
+  exact Spec.map_id _
 
 theorem specMap_comp (φ : V →ₗ[K] W) (ψ : W →ₗ[K] W') :
     specMap K (ψ ∘ₗ φ) = specMap K ψ ≫ specMap K φ := by
-  rw [specMap, specMap, specMap, ← Spec.map_comp, TrivSqZeroExt.map_comp_map]
-  rfl
+  unfold specMap
+  rw [TrivSqZeroExt.map_comp_map]
+  exact Spec.map_comp (CommRingCat.ofHom (TrivSqZeroExt.map φ).toRingHom)
+    (CommRingCat.ofHom (TrivSqZeroExt.map ψ).toRingHom)
 
-/-- The morphism of square-zero spectra induced by a linear map, viewed over the base. -/
+/-- The induced morphism over the base. -/
 def specMapOver (φ : V →ₗ[K] W) : SchemeHomOver (toBase K W) (toBase K V) :=
-  ⟨specMap K φ, specMap_toBase K φ⟩
+  ⟨_, specMap_toBase K φ⟩
 
-@[simp] theorem specMapOver_coe (φ : V →ₗ[K] W) : (specMapOver K φ).1 = specMap K φ := rfl
+@[simp] theorem specMapOver_coe (φ : V →ₗ[K] W) : (specMapOver K φ).val = specMap K φ := rfl
 
 end SquareZero
 
@@ -110,11 +109,14 @@ section TangentPoints
 
 variable {K : Type u} [Field K] {X : Scheme.{u}}
 
-/-- Maps from the square-zero spectrum that lie over the base and reduce to the specified point. -/
+/-- Lifts of an arrow through a pointed test scheme. -/
+def PointedLifts {S D X : Scheme.{u}} (p : D ⟶ S) (s : S ⟶ D) (x : X ⟶ S) (a : S ⟶ X) :=
+  {v : D ⟶ X // v ≫ x = p ∧ s ≫ v = a}
+
+/-- Tangent points of the deformation. -/
 def TangentPoints (x : X ⟶ Spec (CommRingCat.of K)) (pt : Spec (CommRingCat.of K) ⟶ X)
     (V : Type u) [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V] [IsCentralScalar K V] : Type u :=
-  { v : SquareZero.spec K V ⟶ X // v ≫ x = SquareZero.toBase K V ∧ SquareZero.basePoint K V ≫ v =
-    pt }
+  PointedLifts (SquareZero.toBase K V) (SquareZero.basePoint K V) x pt
 
 namespace TangentPoints
 
@@ -122,15 +124,16 @@ variable {x : X ⟶ Spec (CommRingCat.of K)} {pt : Spec (CommRingCat.of K) ⟶ X
 variable {V : Type u} [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V] [IsCentralScalar K V]
 variable {W : Type u} [AddCommGroup W] [Module K W] [Module Kᵐᵒᵖ W] [IsCentralScalar K W]
 
-@[ext] theorem ext {v v' : TangentPoints x pt V} (h : v.1 = v'.1) : v = v' := Subtype.ext h
+@[ext] theorem ext {v v' : TangentPoints x pt V} (h : v.val = v'.val) : v = v' := Subtype.ext h
 
-/-- Transport a tangent point along a linear map of the square-zero modules. -/
+/-- Transport of tangent points. -/
 def map (φ : V →ₗ[K] W) (v : TangentPoints x pt V) : TangentPoints x pt W :=
-  ⟨SquareZero.specMap K φ ≫ v.1, by rw [Category.assoc, v.2.1, SquareZero.specMap_toBase],
-    by rw [SquareZero.basePoint_specMap_assoc, v.2.2]⟩
+  let w := NeronModelInfra.schemeHomOverComp (SquareZero.specMapOver K φ)
+    (⟨v.val, v.property.1⟩ : SchemeHomOver (SquareZero.toBase K V) x)
+  ⟨w.val, w.property, (SquareZero.basePoint_specMap_assoc K φ v.val).trans v.property.2⟩
 
 @[simp] theorem map_coe (φ : V →ₗ[K] W) (v : TangentPoints x pt V) :
-    (v.map φ).1 = SquareZero.specMap K φ ≫ v.1 := rfl
+    (v.map φ).val = SquareZero.specMap K φ ≫ v.val := rfl
 
 end TangentPoints
 
@@ -140,14 +143,19 @@ namespace RelPicard
 
 variable {K : Type u} [Field K] {C : Scheme.{u}}
 
-/-- Rigidified line bundles over the square-zero spectrum whose special fibre is trivial. -/
+/-- Bundles restricting to the neutral Picard class along a test morphism. -/
+def TrivialRestriction {R : Type u} [CommRing R] {Y D S : Scheme.{u}}
+    (f : Y ⟶ Spec (.of R)) (a : SchemeHomOver (𝟙 (Spec (.of R))) f)
+    {d : D ⟶ Spec (.of R)} {s : S ⟶ Spec (.of R)} (j : SchemeHomOver s d) :=
+  {M : RigidifiedLineBundle f a d // Nonempty ((M.pullbackAlong j).L ≅
+    (RigidifiedLineBundle.unit (c := f) (ε := a) s).L)}
+
+/-- Deformations trivial after reduction. -/
 def TrivialModDeformations (c : C ⟶ Spec (CommRingCat.of K))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) c)
-    (V : Type u) [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V] [IsCentralScalar K V] : Type (u + 1)
-      :=
-  { L : RigidifiedLineBundle c ε (SquareZero.toBase K V) //
-      Nonempty ((L.pullbackAlong (SquareZero.basePointOver K V)).L ≅
-        (RigidifiedLineBundle.unit (c := c) (ε := ε) (𝟙 (Spec (CommRingCat.of K)))).L) }
+    (V : Type u) [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V] [IsCentralScalar K V] : Type (u +
+      1) :=
+  TrivialRestriction c ε (SquareZero.basePointOver K V)
 
 namespace TrivialModDeformations
 
@@ -160,17 +168,16 @@ theorem postComp_specMapOver_basePointOver (φ : V →ₗ[K] W) :
       K V :=
   Subtype.ext (SquareZero.basePoint_specMap K φ)
 
-/-- Pull a deformation back along the morphism induced by a linear map of square-zero modules. -/
-def map (φ : V →ₗ[K] W) (L : TrivialModDeformations c ε V) : TrivialModDeformations c ε W :=
-  ⟨L.1.pullbackAlong (SquareZero.specMapOver K φ),
-    ⟨(Scheme.Modules.pullbackComp _ _).app L.1.L ≪≫
-      (Scheme.Modules.pullbackCongr
-        ((baseChangeSnd_comp c (SquareZero.specMapOver K φ) (SquareZero.basePointOver K W)).trans
-          (by rw [postComp_specMapOver_basePointOver]))).app L.1.L ≪≫
-      L.2.some⟩⟩
+/-- Transport of deformations along a linear map. -/
+def map (φ : V →ₗ[K] W) (L : TrivialModDeformations c ε V) : TrivialModDeformations c ε W := by
+  refine ⟨L.val.pullbackAlong (SquareZero.specMapOver K φ), ?_⟩
+  have h := L.val.pullbackAlongPullbackAlongIso (SquareZero.specMapOver K φ)
+    (SquareZero.basePointOver K W)
+  rw [postComp_specMapOver_basePointOver] at h
+  exact ⟨h ≪≫ L.property.some⟩
 
 @[simp] theorem map_coe (φ : V →ₗ[K] W) (L : TrivialModDeformations c ε V) :
-    (L.map φ).1 = L.1.pullbackAlong (SquareZero.specMapOver K φ) := rfl
+    (L.map φ).val = L.val.pullbackAlong (SquareZero.specMapOver K φ) := rfl
 
 end TrivialModDeformations
 

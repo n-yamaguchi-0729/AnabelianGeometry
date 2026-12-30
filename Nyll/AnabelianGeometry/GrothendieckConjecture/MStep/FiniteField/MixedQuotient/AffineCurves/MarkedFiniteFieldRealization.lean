@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -109,7 +109,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -414,9 +414,9 @@ private theorem originalRayFrobenius_of_nativeStages
     let C₀₁ := rayClassTameAbelianEquivOfClosure c₁ j₁ Ω₁ e₀₁
     let C₀₂ := rayClassTameAbelianEquivOfClosure c₂ j₂ Ω₂ e₀₂
     let Φ₀ := originalAbelianEquivOfMarked sigma π₁ π₂ Φ hΦ
-    let ρ₀ := (ContinuousMonoidHom.toContinuousMonoidHom C₀₂.symm).comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom Φ₀).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom C₀₁))
+    let ρ₀ := (ContinuousMonoidHom.ofClass C₀₂.symm).comp
+      ((ContinuousMonoidHom.ofClass Φ₀).comp
+        (ContinuousMonoidHom.ofClass C₀₁))
     ∀ (v₀ : Place k X₁.functionField ≃ Place k X₂.functionField)
       (_ : ∀ P, (v₀ P).deg = P.deg)
       (_ : ∀ W : Place κ (Y₁).functionField, v₀ (R₁ W) = R₂ (v W))
@@ -660,9 +660,9 @@ private theorem originalAbelianization_realization_of_nativeRays
   let C₀₁ := rayClassTameAbelianEquivOfClosure c₁ j₁ Ω₁ e₀₁
   let C₀₂ := rayClassTameAbelianEquivOfClosure c₂ j₂ Ω₂ e₀₂
   let Φ₀ := originalAbelianEquivOfMarked sigma π₁ π₂ Φ hΦ
-  let ρ₀ := (ContinuousMonoidHom.toContinuousMonoidHom C₀₂.symm).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom Φ₀).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom C₀₁))
+  let ρ₀ := (ContinuousMonoidHom.ofClass C₀₂.symm).comp
+    ((ContinuousMonoidHom.ofClass Φ₀).comp
+      (ContinuousMonoidHom.ofClass C₀₁))
   have hmod₀ (P : Place k X₁.functionField) : m₀₂ (v₀ P) = m₀₁ P := by
     by_cases hP : P ∈ Inertia.openSourceBoundaryPlaces c₁ j₁
     · have hQ := (hboundary₀' P).mp hP
@@ -752,13 +752,11 @@ private def NativeFirstGeometricKernelComparison
     let r₂ := Limits.pullback.snd (Spec.algebraMap k κ) (j₂ ≫ c₂)
     let hd₁ := TameGenericMarking.projection_denseRange k κ (j₁ ≫ c₁) M₁
     let hd₂ := TameGenericMarking.projection_denseRange k κ (j₂ ≫ c₂) M₂
-    let _ : Algebra X₁.functionField (Y₁).functionField := (r₁.functionFieldMap hd₁).toAlgebra
-    let _ : Algebra X₂.functionField (Y₂).functionField := (r₂.functionFieldMap hd₂).toAlgebra
+    let _ : Algebra X₁.functionField (Y₁).functionField := (r₁.denseFieldMap hd₁).toAlgebra
+    let _ : Algebra X₂.functionField (Y₂).functionField := (r₂.denseFieldMap hd₂).toAlgebra
     let p₀₁ := X₁.fromSpecStalk (genericPoint X₁)
     let p₀₂ := X₂.fromSpecStalk (genericPoint X₂)
-    ∀ [IsScalarTower X₁.functionField (Y₁).functionField Ω₁]
-      [IsScalarTower X₂.functionField (Y₂).functionField Ω₂]
-      (hA : ∀ z, A (algebraMap (Y₁).functionField Ω₁ z) =
+    ∀ (hA : ∀ z, A (algebraMap (Y₁).functionField Ω₁ z) =
         algebraMap (Y₂).functionField Ω₂ (ψ z))
       (_ : ∀ γ : Gal(Ω₁/(Y₁).functionField),
         Φab (q₁ γ) = q₂ (GaloisCohomology.suppliedFieldIsoGaloisEquiv ψ A hA γ))
@@ -768,7 +766,7 @@ private def NativeFirstGeometricKernelComparison
             (GaloisCohomology.suppliedFieldIsoGaloisEquiv ψ₀ A hA₀ γ)),
     let π₀ := arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁) x₁
     let F : π₁ᵉᵗ(x₁) →ₜ* ArithmeticFirstQuotient (π₂).toMonoidHom.ker :=
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (firstEquivOfMarked sigma π₁ π₂ Φ hΦ)).comp
           ((arithmeticFirstMk (π₁).toMonoidHom.ker).comp (tameProjection c₁ j₁ x₁))
     let G : π₁ᵉᵗ(x₁) →ₜ* ArithmeticFirstQuotient (π₂).toMonoidHom.ker :=
@@ -800,8 +798,13 @@ private theorem originalFirst_geometricKernel_eq
   have firstMk := markedFirstMk_eq_of_geometricAbelianization sigma π₁ π₂ Φ hΦ
   unfold NativeFirstGeometricKernelComparison
   intro M₁ M₂ fieldAlgebra₁ fieldAlgebra₂ closure₁ closure₂ y₁ y₂ δ₁ δ₂ p₁ p₂ q₁ q₂ Φab
-    r₁ r₂ hd₁ hd₂ originalToGeometric₁ originalToGeometric₂ p₀₁ p₀₂ tower₁ tower₂
-    hA hreal huIso π₀ F G
+    r₁ r₂ hd₁ hd₂ originalToGeometric₁ originalToGeometric₂ p₀₁ p₀₂ hA hreal huIso π₀ F G
+  have : IsScalarTower X₁.functionField (Y₁).functionField Ω₁ :=
+    IsScalarTower.of_algebraMap_eq'
+      (matchedGeneric_arithmeticFunctionFieldMap_eq r₁ hd₁ Ω₁ M₁.overOriginal).symm
+  have : IsScalarTower X₂.functionField (Y₂).functionField Ω₂ :=
+    IsScalarTower.of_algebraMap_eq'
+      (matchedGeneric_arithmeticFunctionFieldMap_eq r₂ hd₂ Ω₂ M₂.overOriginal).symm
   have hgeomImage (γ : Gal(Ω₁/(Y₁).functionField)) :
       F (pointedFundamentalGroupHom r₁ y₁ x₁ M₁.overOriginal
           (fieldSourceAbsoluteGaloisHom (Y₁).functionField Ω₁ p₁ γ)) =
@@ -938,43 +941,62 @@ private def NativeOriginalFirstDescent
         Φab (q₁ γ) = q₂ (GaloisCohomology.suppliedFieldIsoGaloisEquiv ψ A hA γ)),
       NativeOriginalFirstRealization k κ c₁ c₂ j₁ j₂ sigma Φ hΦ σ
 
-/-- Descend the paired geometric maps and compare the induced arithmetic
-first-quotient map with the original marked first map. -/
-private theorem nativeOriginalFirstRealization_of_geometric
-    (sigma : Set ℕ)
-    (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
-      ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
-    (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
+omit [IsNormalIntegral C₁] [IsNormalIntegral X₁] [IsLocallyNoetherian X₁]
+    [CompactSpace X₁] [QuasiSeparatedSpace X₁] [GeometricallyConnected c₁]
+    [IsNormalIntegral C₂] [IsNormalIntegral X₂] [IsLocallyNoetherian X₂]
+    [CompactSpace X₂] [QuasiSeparatedSpace X₂] [GeometricallyConnected c₂] in
+/-- Descent to the original open curves preserves the generic points, degrees and boundary. -/
+private theorem descend_pointed_open_models
     (τ : B₁ ≃ B₂) (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
     (σ : κ ≃+* κ) (ψ : (Y₁).functionField ≃+* (Y₂).functionField)
-    (A : Ω₁ ≃+* Ω₂)
-    (hNative : ∀ (E : IntermediateField k κ) [FiniteDimensional k E],
-      NativeConstantCoverRayRealization k κ c₁ c₂ j₁ j₂ sigma Φ hΦ σ ψ v E) :
-    NativeOriginalFirstDescent k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ v σ ψ A := by
-  unfold NativeOriginalFirstDescent
-  intro M₁ M₂ fieldAlgebra₁ fieldAlgebra₂ closure₁ closure₂ y₁ y₂ δ₁ δ₂ p₁ p₂ q₁ q₂
-    Φab originalCoefficient₁ originalCoefficient₂ hcoeff hcommute hcomap hcusp hA hreal
+    (A : Ω₁ ≃+* Ω₂) :
+    let M₁ := (tameCuspMarking k κ c₁ j₁).toTameGenericMarking
+    let M₂ := (tameCuspMarking k κ c₂ j₂).toTameGenericMarking
+    let _ : Algebra (Y₁).functionField Ω₁ := M₁.fieldAlgebra
+    let _ : Algebra (Y₂).functionField Ω₂ := M₂.fieldAlgebra
+    have _ : IsSepClosure (Y₁).functionField Ω₁ := M₁.geometricClosure
+    have _ : IsSepClosure (Y₂).functionField Ω₂ := M₂.geometricClosure
+    let _ : Algebra k X₁.functionField := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
+    let _ : Algebra k X₂.functionField := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
+    let R₁ := TameGenericMarking.originalGeometricPlaceRestrict k κ c₁ j₁ M₁
+    let R₂ := TameGenericMarking.originalGeometricPlaceRestrict k κ c₂ j₂ M₂
+    let _ : Algebra κ Ω₁ := M₁.geometricAlgebra
+    let _ : Algebra κ Ω₂ := M₂.geometricAlgebra
+    ∀ (_ : ∀ z : κ, ψ (algebraMap κ (Y₁).functionField z) =
+        algebraMap κ (Y₂).functionField (σ z))
+      (_ : ∀ (γ : Gal(κ/k)) (z : (Y₁).functionField),
+        ψ (coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ z) =
+          coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ (ψ z))
+      (_ : ∀ W, (v W).toValuationSubring = W.toValuationSubring.comap ψ.symm.toRingHom)
+      (_ : ∀ t, v (originalGeometricBoundaryEquiv k κ c₁ j₁ t).val =
+        (originalGeometricBoundaryEquiv k κ c₂ j₂ (τ t)).val)
+      (_ : ∀ z, A (algebraMap (Y₁).functionField Ω₁ z) =
+        algebraMap (Y₂).functionField Ω₂ (ψ z)),
+    ∃ (σ₀ : k ≃+* k) (ψ₀ : X₁.functionField ≃+* X₂.functionField)
+      (v₀ : Place k X₁.functionField ≃ Place k X₂.functionField) (f₀ : X₁ ≅ X₂),
+      (∀ z, σ (algebraMap k κ z) = algebraMap k κ (σ₀ z)) ∧
+      (f₀.hom ≫ (j₂ ≫ c₂) ≫ Spec.map (CommRingCat.ofHom σ₀.toRingHom) = j₁ ≫ c₁) ∧
+      (∀ z, A (algebraMap X₁.functionField Ω₁ z) = algebraMap X₂.functionField Ω₂ (ψ₀ z)) ∧
+      (∀ z, A (algebraMap κ Ω₁ z) = algebraMap κ Ω₂ (σ z)) ∧
+      (Spec.map (CommRingCat.ofHom A.symm.toRingHom) ≫ x₂ = x₁ ≫ f₀.hom) ∧
+      (∀ P, (v₀ P).toValuationSubring = P.toValuationSubring.comap ψ₀.symm.toRingHom) ∧
+      (∀ P, (v₀ P).deg = P.deg) ∧
+      (∀ W, v₀ (R₁ W) = R₂ (v W)) ∧
+      (∀ P, P ∈ Inertia.openSourceBoundaryPlaces c₁ j₁ ↔
+        v₀ P ∈ Inertia.openSourceBoundaryPlaces c₂ j₂) := by
+  intro M₁ M₂ fieldAlgebra₁ fieldAlgebra₂ closure₁ closure₂
+    originalCoefficient₁ originalCoefficient₂ R₁ R₂ geom₁ geom₂ hcoeff hcommute hcomap hcusp hA
   classical
   let C₁' := originalGeometricOpenPairModel k κ c₁ j₁
   let C₂' := originalGeometricOpenPairModel k κ c₂ j₂
   let jbar₁ := coefficientModelMap (Spec.algebraMap k κ) c₁ j₁
   let jbar₂ := coefficientModelMap (Spec.algebraMap k κ) c₂ j₂
-  let : Algebra k Ω₁ := M₁.baseAlgebra
-  let : Algebra k Ω₂ := M₂.baseAlgebra
-  let : Algebra κ Ω₁ := M₁.geometricAlgebra
-  let : Algebra κ Ω₂ := M₂.geometricAlgebra
-  have : IsScalarTower k κ Ω₁ := M₁.coefficientTower
-  have : IsScalarTower k κ Ω₂ := M₂.coefficientTower
-  have : IsScalarTower k X₁.functionField Ω₁ :=
-    genericExtensionMorphism_scalarTower_of_coefficient (j₁ ≫ c₁) M₁.overBase
-  have : IsScalarTower k X₂.functionField Ω₂ :=
-    genericExtensionMorphism_scalarTower_of_coefficient (j₂ ≫ c₂) M₂.overBase
   let r₁ := Limits.pullback.snd (Spec.algebraMap k κ) (j₁ ≫ c₁)
   let r₂ := Limits.pullback.snd (Spec.algebraMap k κ) (j₂ ≫ c₂)
   let hd₁ := TameGenericMarking.projection_denseRange k κ (j₁ ≫ c₁) M₁
   let hd₂ := TameGenericMarking.projection_denseRange k κ (j₂ ≫ c₂) M₂
-  let i₁ := r₁.functionFieldMap hd₁
-  let i₂ := r₂.functionFieldMap hd₂
+  let i₁ := r₁.denseFieldMap hd₁
+  let i₂ := r₂.denseFieldMap hd₂
   let : Algebra X₁.functionField (Y₁).functionField := i₁.toAlgebra
   let : Algebra X₂.functionField (Y₂).functionField := i₂.toAlgebra
   have hi₁ (z : X₁.functionField) :
@@ -985,10 +1007,6 @@ private theorem nativeOriginalFirstRealization_of_geometric
       algebraMap X₂.functionField Ω₂ z = algebraMap (Y₂).functionField Ω₂ (i₂ z) :=
     (DFunLike.congr_fun
       (matchedGeneric_arithmeticFunctionFieldMap_eq r₂ hd₂ Ω₂ M₂.overOriginal) z).symm
-  have : IsScalarTower X₁.functionField (Y₁).functionField Ω₁ :=
-    IsScalarTower.of_algebraMap_eq hi₁
-  have : IsScalarTower X₂.functionField (Y₂).functionField Ω₂ :=
-    IsScalarTower.of_algebraMap_eq hi₂
   obtain ⟨ψ₀, hψ₀, _⟩ := existsUnique_original_fieldEquiv_of_coefficientAction
     k κ c₁ c₂ j₁ j₂ ψ hcommute
   obtain ⟨σ₀, hσ₀, _⟩ := FieldTheory.exists_unique_finiteConstantRingEquiv
@@ -1016,6 +1034,8 @@ private theorem nativeOriginalFirstRealization_of_geometric
   have hA₀ (z : X₁.functionField) : A (algebraMap X₁.functionField Ω₁ z) =
       algebraMap X₂.functionField Ω₂ (ψ₀ z) := by
     rw [hi₁, hA, ← hψ₀, ← hi₂]
+  let y₁ := (Y₁).genericExtensionMorphism Ω₁
+  let y₂ := (Y₂).genericExtensionMorphism Ω₂
   have hYcoeff₁ : y₁ ≫ qX₁ = ξ κ Ω₁ := by
     rw [show qX₁ = Limits.pullback.fst (Spec.algebraMap k κ) (j₁ ≫ c₁) from
       originalGeometricOpen_structure k κ c₁ j₁]
@@ -1033,8 +1053,6 @@ private theorem nativeOriginalFirstRealization_of_geometric
       ← IsScalarTower.algebraMap_apply κ (Y₂).functionField Ω₂]
   obtain ⟨v₀, hcomap₀, hord₀, hdeg₀⟩ :=
     Place.exists_equiv_comap_eq_and_ord_eq_and_deg_eq_of_ringEquiv σ₀ ψ₀ hcoeff₀
-  let R₁ := TameGenericMarking.originalGeometricPlaceRestrict k κ c₁ j₁ M₁
-  let R₂ := TameGenericMarking.originalGeometricPlaceRestrict k κ c₂ j₂ M₂
   have hinverse₀ (z : X₂.functionField) : i₁ (ψ₀.symm z) = ψ.symm (i₂ z) := by
     apply ψ.injective
     rw [ψ.apply_symm_apply, ← hψ₀, ψ₀.apply_symm_apply]
@@ -1105,10 +1123,48 @@ private theorem nativeOriginalFirstRealization_of_geometric
     change Spec.map (CommRingCat.ofHom A.symm.toRingHom) ≫
       (ξ X₂.functionField Ω₂ ≫ p₀₂) = (ξ X₁.functionField Ω₁ ≫ p₀₁) ≫ f₀.hom
     rw [← Category.assoc, hspec₀, Category.assoc, ← hsource₀, ← Category.assoc]
+  refine ⟨σ₀, ψ₀, v₀, f₀, hσ₀, hbase₀, hA₀, hAκ, hpoint₀, hcomap₀, hdeg₀, hrestrict₀, ?_⟩
+  intro P
+  rw [← literalOpenPairModel_openBoundaryPlaces c₁ j₁,
+    ← literalOpenPairModel_openBoundaryPlaces c₂ j₂]
+  exact hboundary₀ P
+
+/-- Descend the paired geometric maps and compare the induced arithmetic
+first-quotient map with the original marked first map. -/
+private theorem nativeOriginalFirstRealization_of_geometric
+    (sigma : Set ℕ)
+    (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
+      ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
+    (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
+    (τ : B₁ ≃ B₂) (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
+    (σ : κ ≃+* κ) (ψ : (Y₁).functionField ≃+* (Y₂).functionField)
+    (A : Ω₁ ≃+* Ω₂)
+    (hNative : ∀ (E : IntermediateField k κ) [FiniteDimensional k E],
+      NativeConstantCoverRayRealization k κ c₁ c₂ j₁ j₂ sigma Φ hΦ σ ψ v E) :
+    NativeOriginalFirstDescent k κ c₁ c₂ j₁ j₂ sigma Φ hΦ τ v σ ψ A := by
+  unfold NativeOriginalFirstDescent
+  intro M₁ M₂ fieldAlgebra₁ fieldAlgebra₂ closure₁ closure₂ y₁ y₂ δ₁ δ₂ p₁ p₂ q₁ q₂
+    Φab originalCoefficient₁ originalCoefficient₂ hcoeff hcommute hcomap hcusp hA hreal
+  classical
+  let : Algebra k Ω₁ := M₁.baseAlgebra
+  let : Algebra k Ω₂ := M₂.baseAlgebra
+  let : Algebra κ Ω₁ := M₁.geometricAlgebra
+  let : Algebra κ Ω₂ := M₂.geometricAlgebra
+  have : IsScalarTower k κ Ω₁ := M₁.coefficientTower
+  have : IsScalarTower k κ Ω₂ := M₂.coefficientTower
+  have : IsScalarTower k X₁.functionField Ω₁ :=
+    genericExtensionMorphism_scalarTower_of_coefficient (j₁ ≫ c₁) M₁.overBase
+  have : IsScalarTower k X₂.functionField Ω₂ :=
+    genericExtensionMorphism_scalarTower_of_coefficient (j₂ ≫ c₂) M₂.overBase
+  obtain ⟨σ₀, ψ₀, v₀, f₀, hσ₀, hbase₀, hA₀, hAκ, hpoint₀,
+    hcomap₀, hdeg₀, hrestrict₀, hboundary₀'⟩ :=
+    descend_pointed_open_models k κ c₁ c₂ j₁ j₂ τ v σ ψ A hcoeff hcommute hcomap hcusp hA
+  let p₀₁ := X₁.fromSpecStalk (genericPoint X₁)
+  let p₀₂ := X₂.fromSpecStalk (genericPoint X₂)
   let e₀ := Scheme.Spec.mapIso A.symm.toCommRingCatIso.op
   let s₀ := eqToIso (congrArg fiber hpoint₀.symm) ≪≫ (fiberSourceIso x₂ e₀).symm
   let uIso : π₁ᵉᵗ(x₁) →ₜ* π₁ᵉᵗ(x₂) :=
-    (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s₀)).comp
+    (ContinuousMonoidHom.ofClass (continuousConjAut s₀)).comp
       (fundamentalGroupHom f₀.hom x₁)
   have : QuasiCompact p₀₁ :=
     { isCompact_preimage := fun V _ _ => (Set.toFinite (p₀₁ ⁻¹' V)).isCompact }
@@ -1161,7 +1217,7 @@ private theorem nativeOriginalFirstRealization_of_geometric
   let π₀ := arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁) x₁
   let π' := arithmeticFirstProjection π₂
   let F : π₁ᵉᵗ(x₁) →ₜ* ArithmeticFirstQuotient (π₂).toMonoidHom.ker :=
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (firstEquivOfMarked sigma π₁ π₂ Φ hΦ)).comp
         ((arithmeticFirstMk (π₁).toMonoidHom.ker).comp (tameProjection c₁ j₁ x₁))
   let G : π₁ᵉᵗ(x₁) →ₜ* ArithmeticFirstQuotient (π₂).toMonoidHom.ker :=
@@ -1175,14 +1231,6 @@ private theorem nativeOriginalFirstRealization_of_geometric
   have hG (u : π₁ᵉᵗ(x₁)) : π' (G u) = π₀ u :=
     (arithmeticFirstProjection_apply_mk π₂ (tameProjection c₂ j₂ x₂ (uIso u))).trans
       ((tameArithmeticProjection_apply_projection k κ c₂ j₂ x₂ (uIso u)).trans (harith u))
-  have hboundary₀' (P : Place k X₁.functionField) :
-      P ∈ Inertia.openSourceBoundaryPlaces c₁ j₁ ↔
-        v₀ P ∈ Inertia.openSourceBoundaryPlaces c₂ j₂ := by
-    have source : N₁.openBoundaryPlaces j₁ = Inertia.openSourceBoundaryPlaces c₁ j₁ :=
-      literalOpenPairModel_openBoundaryPlaces c₁ j₁
-    have target : N₂.openBoundaryPlaces j₂ = Inertia.openSourceBoundaryPlaces c₂ j₂ :=
-      literalOpenPairModel_openBoundaryPlaces c₂ j₂
-    simpa only [source, target] using hboundary₀ P
   have hfullAbelian := originalAbelianization_realization_of_nativeRays k κ c₁ c₂ j₁ j₂
     sigma Φ hΦ σ ψ v hNative ψ₀ A hA₀ uIso v₀ hcomap₀ hdeg₀ hrestrict₀ hboundary₀' huIso
   have hgeom := originalFirst_geometricKernel_eq k κ c₁ c₂ j₁ j₂
@@ -1209,6 +1257,58 @@ private theorem nativeOriginalFirstRealization_of_geometric
   obtain ⟨b, hb⟩ := markedHoms_inner_of_geometric_eq_and_generatorAbelianization
     π₀ π' s hs γ₀ hγ₀ F G hF hG hgeom (hglobal (s γ₀))
   exact ⟨σ₀, f₀, hσ₀, hbase₀, s₀, b, hb⟩
+
+/-- A geometric field equivalence commuting with the original coefficient action
+and realizing the marked ray maps descends to the original arithmetic first map
+up to a single geometric inner conjugation. No boundary count is needed. -/
+theorem finiteField_tameMixed_firstRealization_of_nativeRays
+    (sigma : Set ℕ)
+    (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
+      ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
+    (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
+    (τ : B₁ ≃ B₂) (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
+    (σ : κ ≃+* κ) (ψ : (Y₁).functionField ≃+* (Y₂).functionField)
+    (hNative : ∀ (E : IntermediateField k κ) [FiniteDimensional k E],
+      NativeConstantCoverRayRealization k κ c₁ c₂ j₁ j₂ sigma Φ hΦ σ ψ v E)
+    (hcoeff : ∀ a : κ, ψ (algebraMap κ (Y₁).functionField a) =
+      algebraMap κ (Y₂).functionField (σ a))
+    (hcommute : ∀ (γ : Gal(κ/k)) (z : (Y₁).functionField),
+      ψ (coefficientBaseChangeFunctionFieldEquiv k κ (j₁ ≫ c₁) γ z) =
+        coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ (ψ z))
+    (hcomap : ∀ W, (v W).toValuationSubring = W.toValuationSubring.comap ψ.symm.toRingHom) :
+    let _ : Algebra k X₁.functionField := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
+    let _ : Algebra k X₂.functionField := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
+    (∀ t, v (originalGeometricBoundaryEquiv k κ c₁ j₁ t).val =
+      (originalGeometricBoundaryEquiv k κ c₂ j₂ (τ t)).val) →
+    ∃ (σ₀ : k ≃+* k) (f₀ : X₁ ≅ X₂),
+      (∀ a : k, σ (algebraMap k κ a) = algebraMap k κ (σ₀ a)) ∧
+      (f₀.hom ≫ (j₂ ≫ c₂) ≫ Spec.map (CommRingCat.ofHom σ₀.toRingHom) =
+        j₁ ≫ c₁) ∧
+      ∃ (s₀ : fiber (x₁ ≫ f₀.hom) ≅ fiber x₂)
+        (b : (arithmeticFirstProjection π₂).toMonoidHom.ker),
+        ∀ u : π₁ᵉᵗ(x₁),
+          arithmeticFirstMk (π₂).toMonoidHom.ker
+              (tameProjection c₂ j₂ x₂
+                (continuousConjAut s₀ (fundamentalGroupHom f₀.hom x₁ u))) =
+            b.val⁻¹ * firstEquivOfMarked sigma π₁ π₂ Φ hΦ
+              (arithmeticFirstMk (π₁).toMonoidHom.ker (tameProjection c₁ j₁ x₁ u)) *
+              b.val := by
+  intro originalCoefficient₁ originalCoefficient₂ hcusp
+  classical
+  let M₁ := (tameCuspMarking k κ c₁ j₁).toTameGenericMarking
+  let M₂ := (tameCuspMarking k κ c₂ j₂).toTameGenericMarking
+  let : Algebra (Y₁).functionField Ω₁ := M₁.fieldAlgebra
+  let : Algebra (Y₂).functionField Ω₂ := M₂.fieldAlgebra
+  have : IsSepClosure (Y₁).functionField Ω₁ := M₁.geometricClosure
+  have : IsSepClosure (Y₂).functionField Ω₂ := M₂.geometricClosure
+  let A := GaloisCohomology.suppliedFieldIsoClosureEquiv ψ Ω₁ Ω₂
+  have hA (z : (Y₁).functionField) : A (algebraMap (Y₁).functionField Ω₁ z) =
+      algebraMap (Y₂).functionField Ω₂ (ψ z) :=
+    GaloisCohomology.suppliedFieldIsoClosureEquiv_algebraMap ψ Ω₁ Ω₂ z
+  have hreal := markedGeometricAbelian_realization_of_nativeRays k κ c₁ c₂ j₁ j₂
+    sigma Φ hΦ σ ψ v hNative A hA
+  exact nativeOriginalFirstRealization_of_geometric k κ c₁ c₂ j₁ j₂
+    sigma Φ hΦ τ v σ ψ A hNative hcoeff hcommute hcomap hcusp hA hreal
 
 /-- Realization on the geometric abelian quotient and on the arithmetic
 first quotient, with the same separable-closure map on both curves. -/
@@ -1249,7 +1349,7 @@ first quotient, with the same separable-closure map on both curves. -/
           coefficientBaseChangeFunctionFieldEquiv k κ (j₂ ≫ c₂) γ (ψ z)) ∧
       (t.hom ≫ C₂'.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) = C₁'.toBase) ∧
       (∀ (hdense : DenseRange t.hom) z,
-        t.hom.functionFieldMap hdense (C₂'.ffEquiv z) = C₁'.ffEquiv (ψ.symm z)) ∧
+        t.hom.denseFieldMap hdense (C₂'.ffEquiv z) = C₁'.ffEquiv (ψ.symm z)) ∧
       (f.hom ≫ jbar₂ = jbar₁ ≫ t.hom) ∧
       (f.hom ≫ (jbar₂ ≫ C₂'.toBase) ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) =
         jbar₁ ≫ C₁'.toBase) ∧

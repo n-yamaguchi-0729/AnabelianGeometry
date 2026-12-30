@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -28,8 +27,6 @@ noncomputable section
 universe u
 
 open CategoryTheory MonoidalCategory Opposite
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-  Scheme_Modules_bijective_smul_unit_app_of_bijective_smul.AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -74,7 +71,7 @@ theorem unitEndValue_injective : Function.Injective (unitEndValue X) := by
 /-- Every global function defines the corresponding multiplication endomorphism. -/
 theorem unitEndValue_surjective : Function.Surjective (unitEndValue X) := by
   intro a
-  refine ⟨End.of (FramePullback.smulHom (𝟙_ X.Modules)
+  refine ⟨End.of (unitHomEquivTop (𝟙_ X.Modules)
     (show Γ(𝟙_ X.Modules, ⊤) from a)), ?_⟩
   change (1 : Γ(X, ⊤)) *
     X.presheaf.map (homOfLE (le_top : (⊤ : X.Opens) ≤ ⊤)).op a = a

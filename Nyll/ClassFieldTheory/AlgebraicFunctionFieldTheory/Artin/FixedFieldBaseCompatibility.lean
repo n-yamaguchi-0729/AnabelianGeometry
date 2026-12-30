@@ -131,25 +131,8 @@ private theorem exists_common_frobenius_value_of_lift
   have hclosure : IsSepClosure F (SeparableClosure K) := ⟨inferInstance, inferInstance⟩
   let e : SeparableClosure F ≃ₐ[F] SeparableClosure K :=
     IsSepClosure.equiv F (SeparableClosure F) (SeparableClosure K)
-  have hLift := intrinsicFrobeniusToAmbient_surjective k K H T e σA₀
-  let σ : intrinsicFixedBaseFrobeniusElements k K H T e := Classical.choose hLift
-  have hσA :
-      intrinsicConstantFrobeniusElementToAmbientFixedField k K H T e σ = σA₀ :=
-    Classical.choose_spec hLift
-  have hCommon := exists_common_frobenius_value_of_intrinsicLift k K H T e σ
-  let b := Classical.choose hCommon
-  have hb := Classical.choose_spec hCommon
-  have htarget := congrArg
-    (fun σA : (fullConstantDegreeData k K (SeparableClosure K)).FrobeniusElements
-        (H.toFiniteResidueAbstractField (fullConstantDegreeData k K (SeparableClosure K)))
-        T.field T.below =>
-      Group.Abelianization.of
-        (abstractExtensionQuotientEquivGaloisGroup K (SeparableClosure K)
-          H.field T.field T.below T.normal
-          ((fullConstantDegreeData k K (SeparableClosure K)).frobeniusRestriction
-            (H.toFiniteResidueAbstractField (fullConstantDegreeData k K (SeparableClosure K)))
-            T.field T.below σA))) hσA
-  exact ⟨b, hb.1.trans htarget, hb.2⟩
+  obtain ⟨σ, rfl⟩ := intrinsicFrobeniusToAmbient_surjective k K H T e σA₀
+  exact exists_common_frobenius_value_of_intrinsicLift k K H T e σ
 
 private theorem exists_common_frobenius_value
     (T : FiniteGaloisSubextension H.field) [IsMulCommutative T.extensionQuotient]
@@ -174,14 +157,9 @@ private theorem exists_common_frobenius_value
       (fun σA : DA.FrobeniusElements RA T.field T.below =>
         qA (DA.frobeniusRestriction RA T.field T.below σA)) :=
     qA.surjective.comp (DA.frobeniusRestriction_surjective RA T.field T.below)
-  have hLift := hsurjective τ
-  let σA := Classical.choose hLift
-  have hστ := Classical.choose_spec hLift
-  have hCommon := exists_common_frobenius_value_of_lift k K H T σA
-  let b := Classical.choose hCommon
-  have hb := Classical.choose_spec hCommon
-  have htarget := congrArg Group.Abelianization.of hστ
-  exact ⟨b, hb.2.trans (hb.1.trans htarget), hb.1.trans htarget⟩
+  obtain ⟨σA, rfl⟩ := hsurjective τ
+  obtain ⟨b, hb, heq⟩ := exists_common_frobenius_value_of_lift k K H T σA
+  exact ⟨b, heq.trans hb, hb⟩
 
 /-- Native reciprocity over a finite fixed base agrees with the reciprocity
 constructed in the original ambient separable closure. -/
@@ -212,16 +190,10 @@ theorem finiteArtin_eq_fixedFieldArtin
   have hRepresentative := (show Function.Surjective
     (Group.Abelianization.of : Gal(E/F) →* Group.Abelianization Gal(E/F)) from
       QuotientGroup.mk_surjective) (native c)
-  let τ : Gal(E/F) := Classical.choose hRepresentative
-  have hτ := Classical.choose_spec hRepresentative
-  have hCommon := exists_common_frobenius_value k K H T τ
-  let b : IdeleClassGroup k F := Classical.choose hCommon
-  have hbNative := (Classical.choose_spec hCommon).1
-  have hbAmbient := (Classical.choose_spec hCommon).2
+  obtain ⟨τ, hτ⟩ := hRepresentative
+  obtain ⟨b, hbNative, hbAmbient⟩ := exists_common_frobenius_value k K H T τ
   have hbc : native b = native c := hbNative.trans hτ
-  have hN : native (c / b) = 1 :=
-    (map_div native c b).trans
-      ((congrArg (fun z => native c / z) hbc).trans (div_self' (native c)))
+  have hN : native (c / b) = 1 := (map_div native c b).trans (div_eq_one.mpr hbc.symm)
   have hmem := (nativeKernel (c / b)).mp hN
   have hA : ambient (c / b) = 1 := (ambientKernel (c / b)).mpr hmem
   have hAcb : ambient c = ambient b :=

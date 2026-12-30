@@ -48,39 +48,39 @@ theorem mem_awayUnits (D : Modulus K F) (f : Fˣ) :
 /-- The actual local unit determined by a rational function of order zero. -/
 def localUnit (D : Modulus K F) (f : D.awayUnits) (v : Place K F) (hv : D v ≠ 0) :
     v.toValuationSubringˣ :=
-  (v.exists_isUnit_of_ord_eq_zero f.1.ne_zero (f.2 v hv)).choose_spec.unit
+  (v.exists_isUnit_of_ord_eq_zero f.val.ne_zero (f.property v hv)).choose_spec.unit
 
 @[simp]
 theorem localUnit_coe (D : Modulus K F) (f : D.awayUnits) (v : Place K F)
-    (hv : D v ≠ 0) : ((D.localUnit f v hv : v.toValuationSubring) : F) = (f.1 : F) := by
+    (hv : D v ≠ 0) : ((D.localUnit f v hv : v.toValuationSubring) : F) = (f.val : F) := by
   rw [localUnit, IsUnit.unit_spec]
 
 /-- All invertible finite jets along the full modulus, retaining multiplicities. -/
 abbrev LocalJetUnits (D : Modulus K F) :=
   ∀ v : {v : Place K F // D v ≠ 0},
-    (v.1.toValuationSubring ⧸ (IsLocalRing.maximalIdeal v.1.toValuationSubring) ^ D v.1)ˣ
+    (v.val.toValuationSubring ⧸ (IsLocalRing.maximalIdeal v.val.toValuationSubring) ^ D v.val)ˣ
 
 /-- Restrict a rational function which is a local unit to its finite jets. -/
 def jetMap (D : Modulus K F) : D.awayUnits →* D.LocalJetUnits where
   toFun f v := LubinTate.Valuations.unitReduction
-    ((IsLocalRing.maximalIdeal v.1.toValuationSubring) ^ D v.1) (D.localUnit f v.1 v.2)
+    ((IsLocalRing.maximalIdeal v.val.toValuationSubring) ^ D v.val) (D.localUnit f v.val v.property)
   map_one' := by
     funext v
-    have h : D.localUnit 1 v.1 v.2 = 1 := by
+    have h : D.localUnit 1 v.val v.property = 1 := by
       apply Units.ext
       apply Subtype.ext
-      exact D.localUnit_coe 1 v.1 v.2
+      exact D.localUnit_coe 1 v.val v.property
     rw [h, map_one]
     rfl
   map_mul' f g := by
     funext v
-    have h : D.localUnit (f * g) v.1 v.2 =
-        D.localUnit f v.1 v.2 * D.localUnit g v.1 v.2 := by
+    have h : D.localUnit (f * g) v.val v.property =
+        D.localUnit f v.val v.property * D.localUnit g v.val v.property := by
       apply Units.ext
       apply Subtype.ext
-      change ((D.localUnit (f * g) v.1 v.2 : v.1.toValuationSubring) : F) =
-        ((D.localUnit f v.1 v.2 : v.1.toValuationSubring) : F) *
-          ((D.localUnit g v.1 v.2 : v.1.toValuationSubring) : F)
+      change ((D.localUnit (f * g) v.val v.property : v.val.toValuationSubring) : F) =
+        ((D.localUnit f v.val v.property : v.val.toValuationSubring) : F) *
+          ((D.localUnit g v.val v.property : v.val.toValuationSubring) : F)
       rw [localUnit_coe, localUnit_coe, localUnit_coe]
       rfl
     rw [h, map_mul]
@@ -101,35 +101,35 @@ theorem jetMap_surjective (D : Modulus K F) : Function.Surjective D.jetMap := by
   let g : D.awayUnits := ⟨Units.mk0 f hf, hord⟩
   refine ⟨g, ?_⟩
   funext v
-  obtain ⟨w, hw, hred⟩ := hlocal v.1 v.2
-  have hunit : D.localUnit g v.1 v.2 = w := by
+  obtain ⟨w, hw, hred⟩ := hlocal v.val v.property
+  have hunit : D.localUnit g v.val v.property = w := by
     apply Units.ext
     apply Subtype.ext
-    exact (D.localUnit_coe g v.1 v.2).trans hw.symm
-  change LubinTate.Valuations.unitReduction _ (D.localUnit g v.1 v.2) = q v
+    exact (D.localUnit_coe g v.val v.property).trans hw.symm
+  change LubinTate.Valuations.unitReduction _ (D.localUnit g v.val v.property) = q v
   rw [hunit, hred]
-  simpa only [u, dite_eq_left v.2] using
-    (v.1.unitReduction_surjective v.2 (q v)).choose_spec
+  simpa only [u, dite_eq_left v.property] using
+    (v.val.unitReduction_surjective v.property (q v)).choose_spec
 
 /-- Trivial finite jets mean precisely congruence to one along the modulus. -/
 theorem jetMap_eq_one_iff (D : Modulus K F) (f : D.awayUnits) :
-    D.jetMap f = 1 ↔ D.CongruentOne (f.1 : F) := by
+    D.jetMap f = 1 ↔ D.CongruentOne (f.val : F) := by
   constructor
   · intro hf
-    refine ⟨f.1.ne_zero, fun v hv => ?_⟩
+    refine ⟨f.val.ne_zero, fun v hv => ?_⟩
     refine ⟨D.localUnit f v hv, D.localUnit_coe f v hv, ?_⟩
     apply (v.mem_congruenceUnitSubgroup (D v) _).mp
     exact congrFun hf ⟨v, hv⟩
   · intro hf
     funext v
-    obtain ⟨w, hw, hcong⟩ := hf.2 v.1 v.2
-    have hunit : D.localUnit f v.1 v.2 = w := by
+    obtain ⟨w, hw, hcong⟩ := hf.2 v.val v.property
+    have hunit : D.localUnit f v.val v.property = w := by
       apply Units.ext
       apply Subtype.ext
-      exact (D.localUnit_coe f v.1 v.2).trans hw.symm
-    change LubinTate.Valuations.unitReduction _ (D.localUnit f v.1 v.2) = 1
+      exact (D.localUnit_coe f v.val v.property).trans hw.symm
+    change LubinTate.Valuations.unitReduction _ (D.localUnit f v.val v.property) = 1
     rw [hunit]
-    exact (v.1.mem_congruenceUnitSubgroup (D v.1) w).mpr hcong
+    exact (v.val.mem_congruenceUnitSubgroup (D v.val) w).mpr hcong
 
 /-- Base-field units regarded as rational functions which are units everywhere. -/
 def scalarAway (D : Modulus K F) : Kˣ →* D.awayUnits where
@@ -149,15 +149,15 @@ def scalarJets (D : Modulus K F) : Kˣ →* D.LocalJetUnits :=
 /-- The principal divisor of a unit along the modulus, with support and degree proofs. -/
 def unitDivisor [HasPrincipalDivisors K F] (D : Modulus K F) (f : D.awayUnits) :
     D.divAwayZero :=
-  let E := (HasPrincipalDivisors.exists_divisor (K := K) (f.1 : F) f.1.ne_zero).choose
-  let hE := (HasPrincipalDivisors.exists_divisor (K := K) (f.1 : F) f.1.ne_zero).choose_spec
-  ⟨E, (fun v hv => (hE.1 v).trans (f.2 v hv)), Divisor.mem_degZero.mpr hE.2⟩
+  let E := (HasPrincipalDivisors.exists_divisor (K := K) (f.val : F) f.val.ne_zero).choose
+  let hE := (HasPrincipalDivisors.exists_divisor (K := K) (f.val : F) f.val.ne_zero).choose_spec
+  ⟨E, (fun v hv => (hE.1 v).trans (f.property v hv)), Divisor.mem_degZero.mpr hE.2⟩
 
 @[simp]
 theorem unitDivisor_apply [HasPrincipalDivisors K F] (D : Modulus K F)
     (f : D.awayUnits) (v : Place K F) :
-    (D.unitDivisor f : Divisor K F) v = v.ord (f.1 : F) :=
-  (HasPrincipalDivisors.exists_divisor (K := K) (f.1 : F) f.1.ne_zero).choose_spec.1 v
+    (D.unitDivisor f : Divisor K F) v = v.ord (f.val : F) :=
+  (HasPrincipalDivisors.exists_divisor (K := K) (f.val : F) f.val.ne_zero).choose_spec.1 v
 
 @[simp]
 theorem unitDivisor_one [HasPrincipalDivisors K F] (D : Modulus K F) :
@@ -172,8 +172,8 @@ theorem unitDivisor_mul [HasPrincipalDivisors K F] (D : Modulus K F)
     (f g : D.awayUnits) : D.unitDivisor (f * g) = D.unitDivisor f + D.unitDivisor g := by
   apply Subtype.ext
   ext v
-  simp only [AddSubgroup.coe_add, Finsupp.add_apply, unitDivisor_apply,
-    Subgroup.coe_mul, Units.val_mul, v.ord_mul f.1.ne_zero g.1.ne_zero]
+  simp only [AddSubgroup.coe_add, add_apply, unitDivisor_apply,
+    Subgroup.coe_mul, Units.val_mul, v.ord_mul f.val.ne_zero g.val.ne_zero]
 
 /-- The principal boundary, with the multiplicative source written additively. -/
 def unitBoundary [HasPrincipalDivisors K F] (D : Modulus K F) :
@@ -191,7 +191,7 @@ def unitBoundary [HasPrincipalDivisors K F] (D : Modulus K F) :
 theorem toPic0_unitBoundary [HasPrincipalDivisors K F] (D : Modulus K F)
     (f : Additive D.awayUnits) : D.toPic0 (D.unitBoundary f) = 0 := by
   apply (D.toPic0_mkZero_eq_zero_iff (D.unitDivisor f.toMul)).mpr
-  exact ⟨f.toMul.1, f.toMul.1.ne_zero, D.unitDivisor_apply f.toMul⟩
+  exact ⟨f.toMul.val, f.toMul.val.ne_zero, D.unitDivisor_apply f.toMul⟩
 
 /-- Every class killed by forgetting the modulus is a principal boundary. -/
 theorem range_unitBoundary [HasPrincipalDivisors K F] (D : Modulus K F) :
@@ -203,7 +203,7 @@ theorem range_unitBoundary [HasPrincipalDivisors K F] (D : Modulus K F) :
   · intro hx
     obtain ⟨E, rfl⟩ := QuotientAddGroup.mk_surjective x
     obtain ⟨f, hf, hE⟩ := (D.toPic0_mkZero_eq_zero_iff E).mp hx
-    let u : D.awayUnits := ⟨Units.mk0 f hf, fun v hv => (hE v).symm.trans (E.2.1 v hv)⟩
+    let u : D.awayUnits := ⟨Units.mk0 f hf, fun v hv => (hE v).symm.trans (E.property.1 v hv)⟩
     refine ⟨Additive.ofMul u, ?_⟩
     change D.mkZero (D.unitDivisor u) = D.mkZero E
     congr 1
@@ -218,40 +218,40 @@ with no poles are base-field constants. No exactness assertion is assumed.
 theorem unitBoundary_eq_zero_iff [HasPrincipalDivisors K F] (D : Modulus K F)
     (hC : ConstantsAreBase K F) (f : D.awayUnits) :
     D.unitBoundary (Additive.ofMul f) = 0 ↔
-      ∃ c : Kˣ, D.CongruentOne ((f.1 : F) / algebraMap K F (c : K)) := by
+      ∃ c : Kˣ, D.CongruentOne ((f.val : F) / algebraMap K F (c : K)) := by
   constructor
   · intro hf
     obtain ⟨g, hg, hfg⟩ := (QuotientAddGroup.eq_zero_iff (D.unitDivisor f)).mp hf
-    have hord : ∀ v : Place K F, v.ord ((f.1 : F) / g) = 0 := by
+    have hord : ∀ v : Place K F, v.ord ((f.val : F) / g) = 0 := by
       intro v
-      rw [div_eq_mul_inv, v.ord_mul f.1.ne_zero (inv_ne_zero hg.ne_zero), v.ord_inv]
+      rw [div_eq_mul_inv, v.ord_mul f.val.ne_zero (inv_ne_zero hg.ne_zero), v.ord_inv]
       have hv := hfg v
       change (D.unitDivisor f : Divisor K F) v = v.ord g at hv
       rw [D.unitDivisor_apply] at hv
       omega
-    have hL : (f.1 : F) / g ∈ LSpace (0 : Divisor K F) :=
+    have hL : (f.val : F) / g ∈ LSpace (0 : Divisor K F) :=
       mem_lSpace_iff_ord.mpr (Or.inr (by
         intro v
-        rw [Finsupp.zero_apply, neg_zero, hord v]))
+        rw [zero_apply, neg_zero, hord v]))
     rw [hC] at hL
     obtain ⟨c, hc⟩ := hL
-    change algebraMap K F c = (f.1 : F) / g at hc
+    change algebraMap K F c = (f.val : F) / g at hc
     have hc0 : c ≠ 0 := by
       intro h
-      have := div_ne_zero f.1.ne_zero hg.ne_zero
+      have := div_ne_zero f.val.ne_zero hg.ne_zero
       rw [← hc, h, map_zero] at this
       exact this rfl
     refine ⟨Units.mk0 c hc0, ?_⟩
-    change D.CongruentOne ((f.1 : F) / algebraMap K F c)
-    rw [hc, div_div_cancel₀ f.1.ne_zero]
+    change D.CongruentOne ((f.val : F) / algebraMap K F c)
+    rw [hc, div_div_cancel₀ f.val.ne_zero]
     exact hg
   · rintro ⟨c, hc⟩
     apply (QuotientAddGroup.eq_zero_iff (D.unitDivisor f)).mpr
-    refine ⟨(f.1 : F) / algebraMap K F (c : K), hc, fun v => ?_⟩
+    refine ⟨(f.val : F) / algebraMap K F (c : K), hc, fun v => ?_⟩
     change (D.unitDivisor f : Divisor K F) v =
-      v.ord ((f.1 : F) / algebraMap K F (c : K))
+      v.ord ((f.val : F) / algebraMap K F (c : K))
     rw [D.unitDivisor_apply, div_eq_mul_inv,
-      v.ord_mul f.1.ne_zero (inv_ne_zero ((map_ne_zero (algebraMap K F)).mpr c.ne_zero)),
+      v.ord_mul f.val.ne_zero (inv_ne_zero ((map_ne_zero (algebraMap K F)).mpr c.ne_zero)),
       v.ord_inv]
     have hconst : v.ord (algebraMap K F (c : K)) = 0 := by
       exact v.ord_coe_unit (Units.map (algebraMap K v.toValuationSubring) c)

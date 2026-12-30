@@ -41,11 +41,11 @@ def groupObjectPullbackIso :
     (WeilRestriction.representableByBaseChange f eF) ?_).symm
   intro T a b
   change T ⟶ (Over.pullback f).obj X at a b
-  change eF.homEquiv (((Over.mapPullbackAdj f).homMulEquiv T X).symm (a * b)) =
-    eF.homEquiv (((Over.mapPullbackAdj f).homMulEquiv T X).symm a) *
-      eF.homEquiv (((Over.mapPullbackAdj f).homMulEquiv T X).symm b)
+  change eF.homEquiv (((Over.mapPullbackAdj f).homMulEquiv X T).symm (a * b)) =
+    eF.homEquiv (((Over.mapPullbackAdj f).homMulEquiv X T).symm a) *
+      eF.homEquiv (((Over.mapPullbackAdj f).homMulEquiv X T).symm b)
   exact (congrArg eF.homEquiv
-    (((Over.mapPullbackAdj f).homMulEquiv T X).symm.map_mul a b)).trans
+    (((Over.mapPullbackAdj f).homMulEquiv X T).symm.map_mul a b)).trans
       ((pointEquiv F eF ((Over.map f).obj T)).map_mul _ _)
 
 end SchemeTheory.RepresentedGroups

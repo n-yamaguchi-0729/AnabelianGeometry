@@ -58,7 +58,7 @@ theorem ext {a b : IdeleGroup k K}
 /-- The local components are integral units outside a finite set of places. -/
 theorem eventually_mem_localUnits (a : IdeleGroup k K) :
     ∀ᶠ v in Filter.cofinite, a v ∈ v.adicCompletionIntegers.units :=
-  a.2
+  a.property
 
 open scoped Classical in
 /-- Insert a local unit at one place and use `1` at all other places. -/

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,24 +73,11 @@ def MarkedPointedCoverPlaceFiberWithFixedMatching
         (fiberObjEquivHom (ξ F₁ Ω₁ ≫ U₁.genericExtensionMorphism F₁) W₁ x₁)
       let j₁ := finiteEtaleGenericHomFunctionFieldAlgHom W₁ g₁
       let : Algebra L₁ Ω₁ := j₁.toRingHom.toAlgebra
-      let : IsScalarTower F₁ L₁ Ω₁ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext z
-        exact (j₁.commutes z).symm
+      let : IsScalarTower F₁ L₁ Ω₁ := IsScalarTower.of_algHom j₁
       let : Algebra k L₁ := ((algebraMap F₁ L₁).comp (algebraMap k F₁)).toAlgebra
       let : IsScalarTower k F₁ L₁ := IsScalarTower.of_algebraMap_eq' rfl
-      let : IsScalarTower v₁.toValuationSubring L₁ Ω₁ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext t
-        change algebraMap v₁.toValuationSubring Ω₁ t = j₁ (algebraMap v₁.toValuationSubring L₁ t)
-        calc
-          algebraMap v₁.toValuationSubring Ω₁ t =
-              algebraMap F₁ Ω₁ (algebraMap v₁.toValuationSubring F₁ t) :=
-            IsScalarTower.algebraMap_apply v₁.toValuationSubring F₁ Ω₁ t
-          _ = j₁ (algebraMap F₁ L₁ (algebraMap v₁.toValuationSubring F₁ t)) :=
-            (j₁.commutes (algebraMap v₁.toValuationSubring F₁ t)).symm
-          _ = j₁ (algebraMap v₁.toValuationSubring L₁ t) := by
-            rw [IsScalarTower.algebraMap_apply v₁.toValuationSubring F₁ L₁]
+      let : IsScalarTower v₁.toValuationSubring L₁ Ω₁ :=
+        IsScalarTower.to₁₃₄ v₁.toValuationSubring F₁ L₁ Ω₁
       let : IsGalois W₂ := hW₂
       let : IsIntegral W₂.left := isIntegral_left_of_isConnected_finiteEtale W₂
       let F₂ := U₂.functionField
@@ -107,24 +94,11 @@ def MarkedPointedCoverPlaceFiberWithFixedMatching
         (fiberObjEquivHom (ξ F₂ Ω₂ ≫ U₂.genericExtensionMorphism F₂) W₂ x₂)
       let j₂ := finiteEtaleGenericHomFunctionFieldAlgHom W₂ g₂
       let : Algebra L₂ Ω₂ := j₂.toRingHom.toAlgebra
-      let : IsScalarTower F₂ L₂ Ω₂ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext z
-        exact (j₂.commutes z).symm
+      let : IsScalarTower F₂ L₂ Ω₂ := IsScalarTower.of_algHom j₂
       let : Algebra k L₂ := ((algebraMap F₂ L₂).comp (algebraMap k F₂)).toAlgebra
       let : IsScalarTower k F₂ L₂ := IsScalarTower.of_algebraMap_eq' rfl
-      let : IsScalarTower v₂.toValuationSubring L₂ Ω₂ := by
-        apply IsScalarTower.of_algebraMap_eq'
-        ext t
-        change algebraMap v₂.toValuationSubring Ω₂ t = j₂ (algebraMap v₂.toValuationSubring L₂ t)
-        calc
-          algebraMap v₂.toValuationSubring Ω₂ t =
-              algebraMap F₂ Ω₂ (algebraMap v₂.toValuationSubring F₂ t) :=
-            IsScalarTower.algebraMap_apply v₂.toValuationSubring F₂ Ω₂ t
-          _ = j₂ (algebraMap F₂ L₂ (algebraMap v₂.toValuationSubring F₂ t)) :=
-            (j₂.commutes (algebraMap v₂.toValuationSubring F₂ t)).symm
-          _ = j₂ (algebraMap v₂.toValuationSubring L₂ t) := by
-            rw [IsScalarTower.algebraMap_apply v₂.toValuationSubring F₂ L₂]
+      let : IsScalarTower v₂.toValuationSubring L₂ Ω₂ :=
+        IsScalarTower.to₁₃₄ v₂.toValuationSubring F₂ L₂ Ω₂
       ∃ (D₁ : Gal(L₁/F₁) ≃* A) (D₂ : Gal(L₂/F₂) ≃* A)
         (ρ₁ : P₁ →* Gal(L₁/F₁)) (ρ₂ : P₂ →* Gal(L₂/F₂))
         (μ : Gal(L₁/F₁) ≃* Gal(L₂/F₂)),

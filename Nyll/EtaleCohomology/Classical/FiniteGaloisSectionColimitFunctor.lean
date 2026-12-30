@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleCohomology.Classical.FiniteGaloisSectionColimitExact
 public import Nyll.EtaleCohomology.Classical.FiniteGaloisSectionColimitInvariants
 public import Nyll.EtaleCohomology.Classical.FiniteGaloisSectionColimitTopology
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Functorial geometric Galois sections

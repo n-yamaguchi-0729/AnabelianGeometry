@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -178,7 +178,7 @@ theorem exists_geometric_place_prime_contracting_original
   let ψ : R ≃+* Localization.AtPrime P := V.symm.trans w
   let aBR : Algebra B R := (ψ.symm.toRingHom.comp (algebraMap B _)).toAlgebra
   let : Algebra B R := aBR
-  let ψ' : Localization.AtPrime P ≃ₐ[B] R := { ψ.symm with commutes' := fun _ => rfl }
+  let ψ' : Localization.AtPrime P ≃ₐ[B] R := AlgEquiv.ofCommutes ψ.symm (fun _ => rfl)
   have : IsLocalization.AtPrime R P := IsLocalization.isLocalization_of_algEquiv P.primeCompl ψ'
   let : Algebra B L := ((algebraMap R L).comp (algebraMap B R)).toAlgebra
   have : IsScalarTower B R L := IsScalarTower.of_algebraMap_eq' rfl

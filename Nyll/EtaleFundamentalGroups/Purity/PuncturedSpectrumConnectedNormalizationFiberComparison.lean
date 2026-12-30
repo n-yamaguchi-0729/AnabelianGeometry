@@ -95,15 +95,6 @@ noncomputable def pullbackPuncturedSpectrumIsoOfIntegral
     Limits.pullback (Spec.map (CommRingCat.ofHom f))
         (puncturedSpectrumInclusion A) ≅
       puncturedSpectrum B := by
-  let : IsOpenImmersion (puncturedSpectrumInclusion A) := by
-    dsimp only [puncturedSpectrumInclusion]
-    infer_instance
-  let : IsOpenImmersion
-      (Limits.pullback.fst (Spec.map (CommRingCat.ofHom f))
-        (puncturedSpectrumInclusion A)) := inferInstance
-  let : IsOpenImmersion (puncturedSpectrumInclusion B) := by
-    dsimp only [puncturedSpectrumInclusion]
-    infer_instance
   apply IsOpenImmersion.isoOfRangeEq
     (Limits.pullback.fst (Spec.map (CommRingCat.ofHom f))
       (puncturedSpectrumInclusion A))
@@ -111,7 +102,7 @@ noncomputable def pullbackPuncturedSpectrumIsoOfIntegral
   rw [IsOpenImmersion.range_pullbackFst]
   dsimp only [puncturedSpectrumInclusion]
   rw [Scheme.Opens.opensRange_ι, Scheme.Opens.range_ι]
-  exact congrArg (fun U : (Spec (.of B)).Opens ↦ U.1)
+  exact congrArg (fun U : (Spec (.of B)).Opens ↦ U.carrier)
     (preimage_puncturedSpectrumOpen_of_isIntegral f hf)
 
 /-- A ring equivalence between local rings induces an isomorphism of their
@@ -144,71 +135,6 @@ universe u
 variable (R : Type u) [CommRing R] [IsDomain R] [IsLocalRing R]
   [IsNoetherianRing R] [IsIntegrallyClosed R]
 
-omit [IsNoetherianRing R] [IsIntegrallyClosed R] in
-/-- The punctured function-field comparison preserves the original global germ. -/
-theorem puncturedSpectrumFunctionFieldRingEquiv_apply_germ_source_forFiber
-    (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
-    (r : Γ(Spec (.of R), ⊤)) :
-    let X := Spec (.of R)
-    let U := Scheme.puncturedSpectrum R
-    let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
-    let : Nonempty U :=
-      Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
-    let : IsIntegral U := isIntegral_of_isOpenImmersion j
-    let : Nonempty (⊤ : X.Opens) :=
-      ⟨⟨genericPoint X, by trivial⟩⟩
-    let : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    let : Nonempty (⊤ : U.Opens) :=
-      ⟨⟨genericPoint U, by trivial⟩⟩
-    puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos
-        (X.germToFunctionField ⊤ r) =
-      U.germToFunctionField ⊤ (j.appTop r) := by
-  intro X U j hU hj hIntegralU hXtop algebraR_X hUtop
-  let hgen : j (genericPoint U) = genericPoint X :=
-    genericPoint_eq_of_isOpenImmersion j
-  change j.stalkMap (genericPoint U)
-      ((X.presheaf.stalkCongr (.of_eq hgen.symm)).hom
-        (X.germToFunctionField ⊤ r)) =
-    U.germToFunctionField ⊤ (j.appTop r)
-  simp only [TopCat.Presheaf.stalkCongr_hom]
-  have htransport :
-      X.presheaf.stalkSpecializes
-          (Inseparable.of_eq hgen.symm).ge
-          (X.presheaf.germ ⊤ (genericPoint X) (by trivial) r) =
-        X.presheaf.germ ⊤ (j (genericPoint U)) (by trivial) r := by
-    exact DFunLike.congr_fun
-      (CommRingCat.hom_ext_iff.mp
-        (X.presheaf.germ_stalkSpecializes
-          (show genericPoint X ∈ (⊤ : X.Opens) by trivial)
-          (Inseparable.of_eq hgen.symm).ge)) r
-  rw [htransport]
-  exact j.germ_stalkMap_apply (⊤ : X.Opens) (genericPoint U)
-    (by trivial) r
-
-omit [IsLocalRing R] [IsNoetherianRing R] [IsIntegrallyClosed R] in
-/-- The affine function-field algebra map agrees with the original global germ. -/
-theorem specFunctionField_algebraMap_ΓSpecIso_hom_source_forFiber
-    (r : Γ(Spec (.of R), ⊤)) :
-    let X := Spec (.of R)
-    let : Nonempty (⊤ : X.Opens) :=
-      ⟨⟨genericPoint X, by trivial⟩⟩
-    let : Algebra R X.functionField :=
-      AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of R)
-    algebraMap R X.functionField ((Scheme.ΓSpecIso (.of R)).hom r) =
-      X.germToFunctionField ⊤ r := by
-  intro X hXtop algebraR_X
-  change X.presheaf.germ ⊤ (genericPoint X) (by trivial)
-      ((Scheme.ΓSpecIso (.of R)).inv
-        ((Scheme.ΓSpecIso (.of R)).hom r)) =
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) r
-  exact congrArg (fun s ↦
-    X.presheaf.germ ⊤ (genericPoint X) (by trivial) s)
-      (Iso.hom_inv_id_apply (Scheme.ΓSpecIso (.of R)) r)
-
 /-- The normalization section comparison together with its base-ring equation. -/
 noncomputable def connectedPuncturedCoverGenericNormalizationSectionsComparisonData
     (hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim R)
@@ -217,9 +143,6 @@ noncomputable def connectedPuncturedCoverGenericNormalizationSectionsComparisonD
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -241,7 +164,7 @@ noncomputable def connectedPuncturedCoverGenericNormalizationSectionsComparisonD
       e.toRingHom.comp g.fromNormalization.appTop.hom =
         (algebraMap R (integralClosure R W.left.functionField)).comp
           (Scheme.ΓSpecIso (.of R)).hom.hom } := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower g
   let X := Spec (.of R)
   let hXtop : Nonempty (⊤ : X.Opens) :=
@@ -273,7 +196,7 @@ noncomputable def connectedPuncturedCoverGenericNormalizationSectionsComparisonD
         (U.germToFunctionField ⊤ (j.appTop a)) =
       algebraMap U.functionField L (algebraMap R U.functionField (eBase a))
     congr 1
-    rw [← puncturedSpectrumFunctionFieldRingEquiv_apply_germ_source_forFiber
+    rw [← puncturedSpectrumFunctionFieldRingEquiv_apply_germ
       R hpos a]
     change (puncturedSpectrumFunctionFieldRingEquivOfPositiveDimension R hpos)
         (X.germToFunctionField ⊤ a) =
@@ -281,7 +204,7 @@ noncomputable def connectedPuncturedCoverGenericNormalizationSectionsComparisonD
         (algebraMap R X.functionField (eBase a))
     congr 1
     exact
-      (specFunctionField_algebraMap_ΓSpecIso_hom_source_forFiber R a).symm
+      (specFunctionField_algebraMap_ΓSpecIso_hom R a).symm
   let C0 : Type u := integralClosure A S
   let C : Type u := integralClosure R L
   let : Algebra A C :=
@@ -329,9 +252,6 @@ noncomputable def connectedPuncturedCoverGenericNormalizationSectionsRingEquiv
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -349,7 +269,7 @@ noncomputable def connectedPuncturedCoverGenericNormalizationSectionsRingEquiv
     Γ((connectedCoverGenericComposite W ≫ j).normalization, ⊤) ≃+*
       integralClosure R W.left.functionField :=
   (connectedPuncturedCoverGenericNormalizationSectionsComparisonData
-    R hpos W).1
+    R hpos W).val
 
 /-- The sections equivalence identifies the normalization morphism with the
 literal algebra map from `R` to its integral closure. -/
@@ -360,9 +280,6 @@ theorem connectedPuncturedCoverGenericNormalizationSectionsRingEquiv_appTop
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -384,7 +301,7 @@ theorem connectedPuncturedCoverGenericNormalizationSectionsRingEquiv_appTop
       (algebraMap R (integralClosure R W.left.functionField)).comp
         (Scheme.ΓSpecIso (.of R)).hom.hom :=
   (connectedPuncturedCoverGenericNormalizationSectionsComparisonData
-    R hpos W).2
+    R hpos W).property
 
 /-- The normalization spectrum comparison together with its structural equation. -/
 noncomputable def connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClosureData
@@ -394,9 +311,6 @@ noncomputable def connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClos
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -417,7 +331,7 @@ noncomputable def connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClos
     { e : g.normalization ≅ Spec (.of C) //
       e.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R C)) =
         g.fromNormalization } := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower C g
   let X := Spec (.of R)
   let Z : Scheme.{u} := g.normalization
@@ -486,9 +400,6 @@ noncomputable def connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClos
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -506,7 +417,7 @@ noncomputable def connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClos
     (connectedCoverGenericComposite W ≫ j).normalization ≅
       Spec (.of (integralClosure R W.left.functionField)) :=
   (connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClosureData
-    R hpos W).1
+    R hpos W).val
 
 @[reassoc (attr := simp)]
 theorem connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClosure_hom_fromSpec
@@ -516,9 +427,6 @@ theorem connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClosure_hom_fr
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -539,7 +447,7 @@ theorem connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClosure_hom_fr
         (algebraMap R (integralClosure R W.left.functionField))) =
       (connectedCoverGenericComposite W ≫ j).fromNormalization :=
   (connectedPuncturedCoverGenericNormalizationIsoSpecIntegralClosureData
-    R hpos W).2
+    R hpos W).property
 
 /-- An affine base change by a quotient, with its structural-map equation. -/
 noncomputable def affineQuotientPullbackIsoData
@@ -611,9 +519,6 @@ noncomputable def
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -635,7 +540,7 @@ noncomputable def
           Spec (.of Q) //
       e.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap (R ⧸ I) Q)) =
         (connectedPuncturedCoverNormalizationClosedFiber R hpos W I).hom } := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower C Q
   let X := Spec (.of R)
   let L : Type u := W.left.functionField
@@ -662,9 +567,6 @@ noncomputable def connectedPuncturedCoverNormalizationClosedFiberIsoSpecQuotient
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -683,7 +585,7 @@ noncomputable def connectedPuncturedCoverNormalizationClosedFiberIsoSpecQuotient
       Spec (.of ((integralClosure R W.left.functionField) ⧸
         I.map (algebraMap R (integralClosure R W.left.functionField)))) :=
   (connectedPuncturedCoverNormalizationClosedFiberIsoSpecQuotientData
-    R hpos W I).1
+    R hpos W I).val
 
 @[reassoc (attr := simp)]
 theorem connectedPuncturedCoverNormalizationClosedFiberIsoSpecQuotient_hom_over
@@ -694,9 +596,6 @@ theorem connectedPuncturedCoverNormalizationClosedFiberIsoSpecQuotient_hom_over
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -719,7 +618,7 @@ theorem connectedPuncturedCoverNormalizationClosedFiberIsoSpecQuotient_hom_over
             I.map (algebraMap R (integralClosure R W.left.functionField))))) =
       (connectedPuncturedCoverNormalizationClosedFiber R hpos W I).hom :=
   (connectedPuncturedCoverNormalizationClosedFiberIsoSpecQuotientData
-    R hpos W I).2
+    R hpos W I).property
 
 /-- For a complete base, the punctured normalization fibre is the punctured
 spectrum of the literal quotient of the connected integral closure. -/
@@ -733,9 +632,6 @@ noncomputable def
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -768,7 +664,7 @@ noncomputable def
     connectedPuncturedCoverNormalizationPuncturedFiber
         R hpos W I hI ≅
       Scheme.puncturedSpectrum Q := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower C J Q hLocalC hLocalHom hJ
     hNontrivialQ hLocalQ
   let T : Type u := R ⧸ I
@@ -816,9 +712,6 @@ noncomputable def
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -854,7 +747,7 @@ noncomputable def
         (Ideal.span {x})
         ((maximalIdeal R).span_singleton_le_iff_mem.mpr hx) ≅
       Scheme.puncturedSpectrum Q := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower C xC Jspan B hLocalC hLocalHom hxC
     hNontrivialB hLocalB
   let Jmap : Ideal C := (Ideal.span {x}).map (algebraMap R C)
@@ -909,9 +802,6 @@ theorem connectedSpace_connectedPuncturedCoverNormalizationPuncturedFiber_ofList
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : Algebra R U.functionField :=
     puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -988,9 +878,6 @@ theorem connectedSpace_connectedPuncturedCoverNormalizationPuncturedFiber_span_s
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : Algebra R U.functionField :=
     puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos

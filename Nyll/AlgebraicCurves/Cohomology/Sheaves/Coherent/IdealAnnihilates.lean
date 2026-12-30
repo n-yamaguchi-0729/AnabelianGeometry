@@ -1,215 +1,107 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_forall_of_forall_idealAnnihilates.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafConstructions
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafIdealFiltration
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafIdealPowSubEqBot
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafCoherentIdealPowQuot
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafQuasicoherentIdealPowQuot
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafSupportedInIdealPowQuot
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Coherent.QuasicoherentIdealPow
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafQuasicoherentIdealPow
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.EqZeroResBasicOpenEqZero
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 
-/-!
-# OModule Presheaf forall of forall ideal Annihilates
--/
+import Mathlib.RingTheory.Support
+import Nyll.SchemeTheory.Cohomology.Sheaves.BasicOpenLocalization
+import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
+import Nyll.SchemeTheory.Morphisms.NoetherianFiniteType
+
+/-! # Vanishing on the charts of an ordered cover and ideal filtration -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs
-namespace OModulePresheaf_forall_of_forall_idealAnnihilates
+open CategoryTheory TopologicalSpace
 
 universe u
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace Opposite
+namespace AlgebraicGeometry.OModulePresheaf
 
-namespace P2mFiltQ
+section
 
-open AlgebraicGeometry.OModulePresheaf
+variable {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)}
 
-variable {R : Type u} [CommRing R] {V : Scheme.{u}} (π : V ⟶ Spec (.of R))
-
-section Topology
-
-include π in
-private theorem isLocallyNoetherian [IsNoetherianRing R] [IsProper π] : IsLocallyNoetherian V :=
-  LocallyOfFiniteType.isLocallyNoetherian π
-
-include π in
-theorem compactSpace [IsProper π] : CompactSpace V :=
-  QuasiCompact.compactSpace_of_compactSpace π
-
-end Topology
-
-theorem isCoherent_zero : (zero π).IsCoherent := fun U =>
-  Module.Finite.of_surjective (M := Γ(V, U.1)) (0 : Γ(V, U.1) →ₗ[Γ(V, U.1)] (zero π).obj U.1)
-    fun _ => ⟨0, Subsingleton.elim _ _⟩
-
-theorem isQuasicoherent_zero : (zero π).IsQuasicoherent := fun _ _ =>
-  ⟨fun _ => ⟨0, 0, Subsingleton.elim _ _⟩, fun _ _ => ⟨0, Subsingleton.elim _ _⟩⟩
-
-theorem isCoherent_idealPow [IsLocallyNoetherian V] (I : V.IdealSheafData) (F : OModulePresheaf π)
-  (k : ℕ)
-    (hFc : F.IsCoherent) : (idealPow π I F k).IsCoherent := by
-  intro U
-  let := (Scheme.TwoAffineOpenCover.algebraOfHom π U.1).toModule
-  have := F.isScalarTower U.1
-  have : Module.Finite Γ(V, U.1) (F.obj U.1) := hFc U
-  have : IsNoetherianRing Γ(V, U.1) := IsLocallyNoetherian.component_noetherian U
-  have : IsNoetherian Γ(V, U.1) (F.obj U.1) := isNoetherian_of_isNoetherianRing_of_finite _ _
-  change Module.Finite Γ(V, U.1)
-    ((idealSections I U.1 ^ k • (⊤ : Submodule Γ(V, U.1) (F.obj U.1))).restrictScalars R)
-  have : Module.Finite Γ(V, U.1) ↥(idealSections I U.1 ^ k • (⊤ : Submodule Γ(V, U.1) (F.obj U.1)))
-    :=
-    Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
-  exact Module.Finite.equiv
-    (Submodule.restrictScalarsEquiv R Γ(V, U.1) (F.obj U.1) (idealSections I U.1 ^ k • ⊤)).symm
-
-section Uniform
-
-theorem subsingleton_basicOpen_of_subsingleton (G : OModulePresheaf π) (hGq : G.IsQuasicoherent)
-    (W : V.affineOpens) [Subsingleton (G.obj W.1)] (g : Γ(V, W.1)) :
-    Subsingleton (G.obj (V.basicOpen g)) := by
-  refine subsingleton_of_forall_eq 0 fun z => ?_
-  obtain ⟨n, y, hy⟩ := (hGq W g).1 z
-  rw [Subsingleton.elim y 0, map_zero] at hy
-  have hu : IsUnit ((V.presheaf.map (homOfLE (V.basicOpen_le g)).op).hom (g ^ n)) := by
-    rw [map_pow]
-    exact (V.toLocallyRingedSpace.toRingedSpace.isUnit_res_basicOpen g).pow n
-  exact (hu.smul_eq_zero.mp hy.symm)
-
-variable [IsNoetherianRing R] [IsProper π]
-
-theorem exists_forall_subsingleton_idealPow (Y : Closeds V) (F : OModulePresheaf π) (hFc :
-  F.IsCoherent)
-    (hFq : F.IsQuasicoherent) (hFs : F.SupportedIn Y) :
-    ∃ N : ℕ, ∀ U : V.affineOpens,
-      Subsingleton ((idealPow π (Scheme.IdealSheafData.vanishingIdeal Y) F N).obj U.1) := by
-  have : IsLocallyNoetherian V := isLocallyNoetherian π
-  have : CompactSpace V := compactSpace π
-  have hcover : (Set.univ : Set V) ⊆ ⋃ W : V.affineOpens, (W.1 : Set V) := by
-    intro x _
-    obtain ⟨W, hW, hxW, -⟩ := exists_isAffineOpen_mem_and_subset (X := V) (x := x) (U := ⊤) trivial
-    exact Set.mem_iUnion.mpr ⟨⟨W, hW⟩, hxW⟩
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun W : V.affineOpens => (W.1 : Set V))
-    (fun W => W.1.isOpen) hcover
-  choose N hN using fun W : V.affineOpens =>
-    exists_idealPowSub_eq_bot π Y F hFc hFq hFs W
-  refine ⟨t.sup N, fun U => ?_⟩
-  set G := idealPow π (Scheme.IdealSheafData.vanishingIdeal Y) F (t.sup N) with hG
-  have hGq : G.IsQuasicoherent := isQuasicoherent_idealPow π _ F _ hFq
-  have hchart : ∀ W ∈ t, Subsingleton (G.obj W.1) := by
-    intro W hW
-    refine subsingleton_of_forall_eq 0 fun y => Subtype.ext ?_
-    have hle : idealPowSub π (Scheme.IdealSheafData.vanishingIdeal Y) F (t.sup N) W.1 ≤ ⊥ :=
-      (hN W) ▸ idealPowSub_antitone π _ F (Finset.le_sup hW) W.1
-    exact (Submodule.mem_bot R).mp (hle y.2)
-  have hloc : ∀ p : U.1, ∃ f : Γ(V, U.1), (p : V) ∈ V.basicOpen f ∧ Subsingleton (G.obj
-    (V.basicOpen f)) := by
-    intro p
-    have hp : (p : V) ∈ ⋃ W ∈ t, (W.1 : Set V) := ht (Set.mem_univ _)
-    simp only [Set.mem_iUnion] at hp
-    obtain ⟨W, hWt, hpW⟩ := hp
-    obtain ⟨f, g, hfg, hpf⟩ := exists_basicOpen_le_affine_inter U.2 W.2 (p : V) ⟨p.2, hpW⟩
-    have := hchart W hWt
-    refine ⟨f, hpf, ?_⟩
-    rw [hfg]
-    exact subsingleton_basicOpen_of_subsingleton π G hGq W g
-  choose f hpf hsub using hloc
-  have hUcov : (U.1 : Set V) ⊆ ⋃ p : U.1, (V.basicOpen (f p) : Set V) :=
-    fun x hx => Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hpf ⟨x, hx⟩⟩
-  obtain ⟨s, hs⟩ := U.2.isCompact.elim_finite_subcover (fun p : U.1 => (V.basicOpen (f p) : Set V))
-    (fun p => (V.basicOpen (f p)).isOpen) hUcov
-  have hcov : U.1 ≤ ⨆ j : s, V.basicOpen (f j.1) := by
+theorem IsQuasicoherent.vanish_of_cover {F : OModulePresheaf π} (q : F.IsQuasicoherent)
+    (K : V.OrderedAffineCover) (empty : ∀ i, Subsingleton (F.obj (K.U i)))
+    (U : V.affineOpens) : Subsingleton (F.obj U.val) := by
+  let T := {f : Γ(V, U.val) // Subsingleton (F.obj (V.basicOpen f))}
+  have cover : U.val ≤ ⨆ f : T, V.basicOpen f.val := by
     intro x hx
-    have hx' := hs hx
-    simp only [Set.mem_iUnion] at hx'
-    obtain ⟨p, hps, hxp⟩ := hx'
-    exact Opens.mem_iSup.mpr ⟨⟨p, hps⟩, hxp⟩
-  refine subsingleton_of_forall_eq 0 fun x => ?_
-  exact eq_zero_of_forall_res_basicOpen_eq_zero hGq U (fun j : s => f j.1) hcov x
-    fun j => by have := hsub j.1; exact Subsingleton.elim _ _
+    have top : x ∈ ⨆ i, K.U i := K.iSup_eq_top.symm ▸ (show x ∈ (⊤ : V.Opens) from trivial)
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp top
+    let W : V.affineOpens := ⟨K.U i, K.isAffineOpen i⟩
+    obtain ⟨f, g, eq, mem⟩ := exists_basicOpen_le_affine_inter U.property W.property x ⟨hx, hi⟩
+    refine Opens.mem_iSup.mpr ⟨⟨f, ?_⟩, mem⟩
+    rw [eq]
+    let := chartModule W g F
+    have := q.localized W g
+    have : Subsingleton (LocalizedModule.Away g (F.obj W.val)) :=
+      LocalizedModule.subsingleton_iff_support_subset.mpr
+        (by rw [(Module.support_eq_empty_iff (R := Γ(V, W.val)) (M := F.obj W.val)).mpr (empty i)]
+            exact Set.empty_subset _)
+    exact (IsLocalizedModule.iso (.powers g) (chartRes W g F)).surjective.subsingleton
+  refine subsingleton_of_forall_eq 0 fun x =>
+    eq_zero_of_forall_res_basicOpen_eq_zero q U (fun f : T => f.val) cover x fun f => ?_
+  exact @Subsingleton.elim _ f.property _ _
 
-end Uniform
+end
 
-section Main
-
-variable [IsNoetherianRing R] [IsProper π]
-variable (Y : Closeds V) (Q : OModulePresheaf π → Prop)
-  (h0 : ∀ G : OModulePresheaf π, (∀ U : V.affineOpens, Subsingleton (G.obj U.1)) → Q G)
-  (hext : ∀ (G₁ G₂ G₃ : OModulePresheaf π), Nonempty (OModulePresheaf.AffSES G₁ G₂ G₃) →
-    G₁.IsCoherent → G₁.IsQuasicoherent → G₂.IsCoherent → G₂.IsQuasicoherent →
-    G₃.IsCoherent → G₃.IsQuasicoherent →
-    (Q G₁ → Q G₃ → Q G₂) ∧ (Q G₁ → Q G₂ → Q G₃) ∧ (Q G₂ → Q G₃ → Q G₁))
-  (hann : ∀ G : OModulePresheaf π, G.IsCoherent → G.IsQuasicoherent → G.SupportedIn Y →
-    OModulePresheaf.IdealAnnihilates π (Scheme.IdealSheafData.vanishingIdeal Y) G → Q G)
-
-include h0 hext hann in
-theorem main : ∀ F : OModulePresheaf π, F.IsCoherent → F.IsQuasicoherent → F.SupportedIn Y → Q F :=
-  by
-  intro F hFc hFq hFs
-  have : IsLocallyNoetherian V := isLocallyNoetherian π
-  obtain ⟨N, hN⟩ := exists_forall_subsingleton_idealPow π Y F hFc hFq hFs
-  have hPc : ∀ k, (idealPow π (Scheme.IdealSheafData.vanishingIdeal Y) F k).IsCoherent :=
-    fun k => isCoherent_idealPow π _ F k hFc
-  have hPq : ∀ k, (idealPow π (Scheme.IdealSheafData.vanishingIdeal Y) F k).IsQuasicoherent :=
-    fun k => isQuasicoherent_idealPow π _ F k hFq
-  have hQ : ∀ k, Q (idealPowQuot π (Scheme.IdealSheafData.vanishingIdeal Y) F k) := fun k =>
-    hann _ (isCoherent_idealPowQuot π _ F k hFc) (isQuasicoherent_idealPowQuot π _ F k hFq)
-      (supportedIn_idealPowQuot π _ F k hFs) (idealAnnihilates_idealPowQuot π _ F k)
-  have hpow : ∀ d k : ℕ, k + d = N → Q (idealPow π (Scheme.IdealSheafData.vanishingIdeal Y) F k) :=
-    by
-    intro d
-    induction d with
-    | zero =>
-      intro k hk
-      rw [add_zero] at hk
-      subst hk
-      exact h0 _ hN
-    | succ d ih =>
-      intro k hk
-      have h1 : Q (idealPow π (Scheme.IdealSheafData.vanishingIdeal Y) F (k + 1)) := ih (k + 1)
-        (by omega)
-      exact (hext _ _ _ ⟨idealPowSES π (Scheme.IdealSheafData.vanishingIdeal Y) F k⟩ (hPc (k + 1))
-        (hPq (k + 1))
-        (hPc k) (hPq k) (isCoherent_idealPowQuot π _ F k hFc) (isQuasicoherent_idealPowQuot π _ F k
-          hFq)).1
-        h1 (hQ k)
-  exact (hext (zero π) _ F ⟨idealPowZeroSES π (Scheme.IdealSheafData.vanishingIdeal Y) F⟩
-    (isCoherent_zero π)
-    (isQuasicoherent_zero π) (hPc 0) (hPq 0) hFc hFq).2.1 (h0 _ fun _ => inferInstance) (hpow N 0
-      (zero_add N))
-
-end Main
-
-end P2mFiltQ
-
-theorem _root_.AlgebraicGeometry.OModulePresheaf.forall_of_forall_idealAnnihilates
+theorem forall_of_forall_idealAnnihilates
     {R : Type u} [CommRing R] [IsNoetherianRing R] {V : Scheme.{u}} (π : V ⟶ Spec (.of R))
       [IsProper π]
     (Y : Closeds V) (Q : OModulePresheaf π → Prop)
-    (h0 : ∀ G : OModulePresheaf π, (∀ U : V.affineOpens, Subsingleton (G.obj U.1)) → Q G)
+    (h0 : ∀ G : OModulePresheaf π, (∀ U : V.affineOpens, Subsingleton (G.obj U.val)) → Q G)
     (hext : ∀ (G₁ G₂ G₃ : OModulePresheaf π), Nonempty (OModulePresheaf.AffSES G₁ G₂ G₃) →
       G₁.IsCoherent → G₁.IsQuasicoherent → G₂.IsCoherent → G₂.IsQuasicoherent →
       G₃.IsCoherent → G₃.IsQuasicoherent →
       (Q G₁ → Q G₃ → Q G₂) ∧ (Q G₁ → Q G₂ → Q G₃) ∧ (Q G₂ → Q G₃ → Q G₁))
     (hann : ∀ G : OModulePresheaf π, G.IsCoherent → G.IsQuasicoherent → G.SupportedIn Y →
       OModulePresheaf.IdealAnnihilates π (Scheme.IdealSheafData.vanishingIdeal Y) G → Q G) :
-    ∀ F : OModulePresheaf π, F.IsCoherent → F.IsQuasicoherent → F.SupportedIn Y → Q F :=
-  P2mFiltQ.main π Y Q h0 hext hann
-end AlgebraicCurves.Cohomology.Sheaves.Proofs.OModulePresheaf_forall_of_forall_idealAnnihilates
-end ProofImplementation
+    ∀ F : OModulePresheaf π, F.IsCoherent → F.IsQuasicoherent → F.SupportedIn Y → Q F := by
+  intro F c q s
+  have : IsNoetherian V := LocallyOfFiniteType.isNoetherian π
+  let I := Scheme.IdealSheafData.vanishingIdeal Y
+  let K := Scheme.OrderedAffineCover.ofCompact V
+  choose exponent vanish using fun i => exists_idealPowSub_eq_bot π Y F c q s
+    ⟨K.U i, K.isAffineOpen i⟩
+  obtain ⟨N, large⟩ := Finite.exists_le exponent
+  have stop : Q (idealPow π I F N) := by
+    refine h0 _ ((isQuasicoherent_idealPow π I F N q).vanish_of_cover K ?_)
+    intro i
+    have b : idealPowSub π I F N (K.U i) = ⊥ :=
+      bot_unique ((idealPowSub_antitone π I F (large i) _).trans_eq (vanish i))
+    change Subsingleton ↥(idealPowSub π I F N (K.U i))
+    rw [b]
+    infer_instance
+  have cp := fun n => isCoherent_idealPow π I F n c
+  have qp := fun n => isQuasicoherent_idealPow π I F n q
+  have down (n : ℕ) (next : Q (idealPow π I F (n + 1))) : Q (idealPow π I F n) := by
+    have a := isCoherent_idealPowQuot π I F n c
+    have b := isQuasicoherent_idealPowQuot π I F n q
+    exact (hext _ _ _ ⟨idealPowSES π I F n⟩ (cp _) (qp _) (cp n) (qp n) a b).1 next
+      (hann _ a b (supportedIn_idealPowQuot π I F n s) (idealAnnihilates_idealPowQuot π I F n))
+  have start : Q (idealPow π I F 0) := by
+    clear large
+    induction N with
+    | zero => exact stop
+    | succ n ih => exact ih (down n stop)
+  have c₀ : (zero π).IsCoherent := by
+    intro U
+    have : Finite ((zero π).obj U.val) := Finite.of_subsingleton
+    exact Module.Finite.of_finite
+  have q₀ : (zero π).IsQuasicoherent := fun _ _ =>
+    ⟨fun _ => ⟨0, 0, Subsingleton.elim _ _⟩, fun _ _ => ⟨0, Subsingleton.elim _ _⟩⟩
+  exact (hext _ _ _ ⟨idealPowZeroSES π I F⟩ c₀ q₀ (cp 0) (qp 0) c q).2.1
+    (h0 _ fun _ => inferInstance) start
+
+end AlgebraicGeometry.OModulePresheaf

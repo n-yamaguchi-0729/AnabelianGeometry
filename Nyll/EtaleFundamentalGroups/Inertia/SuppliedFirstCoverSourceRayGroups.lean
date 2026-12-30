@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,7 +57,7 @@ attribute [local instance]
   FunctionField.placeAmbientAlgebra
   FunctionField.placeAmbientTower
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 attribute [local instance] AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
 
@@ -101,14 +101,66 @@ private theorem normalization_smul_restrictScalars
     (normalizationCommAlg_action_comp_inclusion A F Ω σ)
   exact hK.symm.trans hF
 
-private theorem subgroup_map_eq_of_surjective_comap
-    {G : Type u} {H : Type v} {P : Type w} [Group G] [Group H] [Group P]
-    (r : H →* G) (hr : Function.Surjective r) (f : G →* P) (g : H →* P)
-    (hfg : ∀ x, g x = f (r x)) (D : Subgroup G) (E : Subgroup H)
-    (hDE : D.comap r = E) : D.map f = E.map g := by
-  have hcomp : f.comp r = g := MonoidHom.ext (fun x => (hfg x).symm)
-  rw [← hDE, ← hcomp, ← Subgroup.map_map,
-    Subgroup.map_comap_eq_self_of_surjective hr]
+/-- The decomposition and inertia images agree when both groups pull back
+along the same surjective restriction and the quotient maps commute. -/
+private theorem subgroup_images_of_surjective_restriction
+    {G : Type u} {H : Type v} {P : Type w} {M : Type x}
+    [Group G] [Group H] [Group P] [Group M]
+    (r : H →* G) (hr : Function.Surjective r) (f : G →* P) (h : H →* M) (q : M →* P)
+    (hfg : ∀ x, q (h x) = f (r x))
+    {D I : Subgroup G} {E J : Subgroup H}
+    (hDE : D.comap r = E) (hIJ : I.comap r = J) :
+    (f.comp D.subtype).range = (h.comp E.subtype).range.map q ∧
+      I.map f = (h.comp J.subtype).range.map q := by
+  have hcomp : f.comp r = q.comp h := MonoidHom.ext (fun x => (hfg x).symm)
+  have image (S : Subgroup G) (T : Subgroup H) (hst : S.comap r = T) :
+      S.map f = (h.comp T.subtype).range.map q := by
+    rw [MonoidHom.range_comp, Subgroup.range_subtype, Subgroup.map_map, ← hcomp,
+      ← hst, ← Subgroup.map_map, Subgroup.map_comap_eq_self_of_surjective hr]
+  rw [MonoidHom.range_comp, Subgroup.range_subtype]
+  exact ⟨image D E hDE, image I J hIJ⟩
+
+private theorem normalization_groups_restrictScalars
+    {A : Type u} {K : Type v} {F : Type w} {Ω : Type x}
+    [CommRing A] [Field K] [Field F] [Field Ω]
+    [Algebra A K] [IsFractionRing A K] [Algebra A F] [IsFractionRing A F]
+    [Algebra K F] [Algebra K Ω] [Algebra F Ω] [IsScalarTower K F Ω]
+    [Algebra A Ω] [IsScalarTower A K Ω] [IsScalarTower A F Ω]
+    [Algebra.IsAlgebraic K Ω] [Algebra.IsAlgebraic F Ω]
+    (Qs : Ideal (normalizationCommAlgCat A Ω)) :
+    (MulAction.stabilizer Gal(Ω/K) Qs).comap
+      (AlgEquiv.restrictScalarsHom K) = MulAction.stabilizer Gal(Ω/F) Qs ∧
+    (Qs.inertia Gal(Ω/K)).comap (AlgEquiv.restrictScalarsHom K) =
+      Qs.inertia Gal(Ω/F) := by
+  have hDscalar : (MulAction.stabilizer Gal(Ω/K) Qs).comap
+      (AlgEquiv.restrictScalarsHom K) = MulAction.stabilizer Gal(Ω/F) Qs := by
+    apply Subgroup.ext
+    intro σ
+    change ((σ.restrictScalars K) • Qs = Qs) ↔ (σ • Qs = Qs)
+    have heq : (σ.restrictScalars K) • Qs = σ • Qs := by
+      apply Ideal.ext
+      intro b
+      rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem,
+        Ideal.mem_pointwise_smul_iff_inv_smul_mem]
+      change (σ⁻¹).restrictScalars K • b ∈ Qs ↔ σ⁻¹ • b ∈ Qs
+      rw [normalization_smul_restrictScalars]
+    exact Iff.of_eq (congrArg (fun I : Ideal (normalizationCommAlgCat A Ω) => I = Qs) heq)
+  have hIscalar : (Qs.inertia Gal(Ω/K)).comap (AlgEquiv.restrictScalarsHom K) =
+      Qs.inertia Gal(Ω/F) := by
+    apply Subgroup.ext
+    intro σ
+    have haction (b : normalizationCommAlgCat A Ω) :
+        (σ.restrictScalars K) • b = σ • b :=
+      normalization_smul_restrictScalars
+        (A := A) («K» := K) (F := F) («Ω» := Ω) σ b
+    constructor
+    · intro hσ b
+      exact Eq.mp (congrArg (fun z : normalizationCommAlgCat A Ω => z - b ∈ Qs)
+        (haction b)) (hσ b)
+    · intro hσ b
+      exact Eq.mpr (congrArg (fun z : normalizationCommAlgCat A Ω => z - b ∈ Qs)
+        (haction b)) (hσ b)
+  exact ⟨hDscalar, hIscalar⟩
 
 variable (k κ : Type u) [Field k] [Finite k] [Field κ]
   [Algebra k κ] [IsAlgClosed κ] [IsSepClosure k κ]
@@ -158,7 +210,7 @@ theorem firstCoverNormalizationPoint_exists_suppliedPlaceSourceGroups
   let : Algebra A F :=
     ((genericFieldSourceRingEquiv p).toRingHom.comp (algebraMap A K)).toAlgebra
   have : IsFractionRing A F := IsFractionRing.of_algEquiv
-    (AlgEquiv.ofRingEquiv (f := genericFieldSourceRingEquiv p) (fun _ => rfl))
+    (AlgEquiv.ofCommutes (e := genericFieldSourceRingEquiv p) (fun _ => rfl))
   have : IsScalarTower A F Ω := by
     apply IsScalarTower.of_algebraMap_eq'
     apply RingHom.ext
@@ -219,69 +271,17 @@ theorem firstCoverNormalizationPoint_exists_suppliedPlaceSourceGroups
       (hIraw.trans
         (normalizationCommAlg_inertia_eq_fractionFieldInertia
           (A := v.toValuationSubring) («F» := F) («Ω» := Ω) Q).symm)
-  have hDscalar : (MulAction.stabilizer Gal(Ω/K) Qs).comap
-      (AlgEquiv.restrictScalarsHom K) = MulAction.stabilizer Gal(Ω/F) Qs := by
-    apply Subgroup.ext
-    intro σ
-    change ((σ.restrictScalars K) • Qs = Qs) ↔ (σ • Qs = Qs)
-    have heq : (σ.restrictScalars K) • Qs = σ • Qs := by
-      apply Ideal.ext
-      intro b
-      rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem,
-        Ideal.mem_pointwise_smul_iff_inv_smul_mem]
-      change (σ⁻¹).restrictScalars K • b ∈ Qs ↔ σ⁻¹ • b ∈ Qs
-      rw [normalization_smul_restrictScalars]
-    exact Iff.of_eq (congrArg (fun I : Ideal (normalizationCommAlgCat A Ω) => I = Qs) heq)
-  have hIscalar : (Qs.inertia Gal(Ω/K)).comap (AlgEquiv.restrictScalarsHom K) =
-      Qs.inertia Gal(Ω/F) := by
-    apply Subgroup.ext
-    intro σ
-    have haction (b : normalizationCommAlgCat A Ω) :
-        (σ.restrictScalars K) • b = σ • b :=
-      normalization_smul_restrictScalars
-        (A := A) («K» := K) (F := F) («Ω» := Ω) σ b
-    constructor
-    · intro hσ b
-      exact Eq.mp (congrArg (fun z : normalizationCommAlgCat A Ω => z - b ∈ Qs)
-        (haction b)) (hσ b)
-    · intro hσ b
-      exact Eq.mpr (congrArg (fun z : normalizationCommAlgCat A Ω => z - b ∈ Qs)
-        (haction b)) (hσ b)
+  obtain ⟨hDscalar, hIscalar⟩ := normalization_groups_restrictScalars
+    (A := A) («K» := K) (F := F) («Ω» := Ω) Qs
   let f := (arithmeticFirstMk (π).toMonoidHom.ker).toMonoidHom.comp
     (fieldSourceAbsoluteGaloisHom K Ω p₀).toMonoidHom
   let h := (fieldSourceAbsoluteGaloisHom F Ω p).toMonoidHom
-  let g := q.comp h
   have hsurj : Function.Surjective
       (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K)) :=
     fun σ => ⟨s σ, hs σ⟩
-  have hDimage := subgroup_map_eq_of_surjective_comap
-    (AlgEquiv.restrictScalarsHom K) hsurj f g hmapq
-    (MulAction.stabilizer Gal(Ω/K) Qs) (MulAction.stabilizer Gal(Ω/F) Q)
-    (hDscalar.trans hDplace)
-  have hIimage := subgroup_map_eq_of_surjective_comap
-    (AlgEquiv.restrictScalarsHom K) hsurj f g hmapq
-    (Qs.inertia Gal(Ω/K)) (Q.inertia Gal(Ω/F))
-    (hIscalar.trans hIplace)
-  have hDsource :=
-    (MonoidHom.range_comp f (MulAction.stabilizer Gal(Ω/K) Qs).subtype).trans
-      (congrArg (Subgroup.map f)
-        (Subgroup.range_subtype (MulAction.stabilizer Gal(Ω/K) Qs)))
-  have hDtarget :=
-    (congrArg (Subgroup.map q)
-      ((MonoidHom.range_comp h (MulAction.stabilizer Gal(Ω/F) Q).subtype).trans
-        (congrArg (Subgroup.map h)
-          (Subgroup.range_subtype (MulAction.stabilizer Gal(Ω/F) Q))))).trans
-      (Subgroup.map_map (MulAction.stabilizer Gal(Ω/F) Q) q h)
-  have hItarget :=
-    (congrArg (Subgroup.map q)
-      ((MonoidHom.range_comp h (Q.inertia Gal(Ω/F)).subtype).trans
-        (congrArg (Subgroup.map h)
-          (Subgroup.range_subtype (Q.inertia Gal(Ω/F)))))).trans
-      (Subgroup.map_map (Q.inertia Gal(Ω/F)) q h)
-  refine ⟨Q, hQ, ?_, ?_⟩
-  · rw [hDs]
-    exact hDsource.trans (hDimage.trans hDtarget.symm)
-  · rw [hIs]
-    exact hIimage.trans hItarget.symm
+  have himages := subgroup_images_of_surjective_restriction
+    (AlgEquiv.restrictScalarsHom K) hsurj f h q hmapq
+    (hDscalar.trans hDplace) (hIscalar.trans hIplace)
+  exact ⟨Q, hQ, hDs.trans himages.1, hIs.trans himages.2⟩
 
 end EtaleFundamentalGroups.Inertia

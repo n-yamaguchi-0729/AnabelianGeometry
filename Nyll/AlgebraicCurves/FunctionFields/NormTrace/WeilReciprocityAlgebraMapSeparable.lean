@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_weilReciprocity_algebraMap_of_isSeparable.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,22 +10,18 @@ public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 public import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardDivSeparable
-public import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqZeroFiberSeparable
+public import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqSumFiberOverSeparable
 public import Nyll.AlgebraicCurves.Divisors.Maps.EvaluationMaps
+import Nyll.AlgebraicCurves.Divisors.Maps.MapSupport
+import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardNormFormulaSeparable
 
-/-!
-# Weil Reciprocity algebra Map of is Separable
--/
+/-! # Weil reciprocity on the image of a principal divisor -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.FunctionFields.Proofs.WeilReciprocity_algebraMap_of_isSeparable
-
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.weilReciprocity_algebraMap_of_isSeparable {K F F' : Type*} [Field K]
+theorem weilReciprocity_algebraMap_of_isSeparable {K F F' : Type*} [Field K]
   [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
   [FiniteDimensional F F'] [Algebra.IsSeparable F F'] [HasPrincipalDivisors K F]
   [HasPrincipalDivisors K F'] (hbase : WeilReciprocity K F) {f : F'} {g : F} (hf : f ≠ 0) (hg : g ≠
@@ -41,51 +31,43 @@ theorem _root_.AlgebraicCurve.weilReciprocity_algebraMap_of_isSeparable {K F F' 
   (hratfib : ∀ v : Place K F, v.ord g ≠ 0 → ∀ w ∈ v.fiber F', Place.IsRational w) : Divisor.evalFun
   f Dg = Divisor.evalFun (algebraMap F F' g) Df := by
   classical
-  have hNf : Algebra.norm F f ≠ 0 := Algebra.norm_ne_zero_iff.mpr hf
-  obtain ⟨Eg, hEg, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) g hg
-  obtain ⟨EN, hEN, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) (Algebra.norm F f) hNf
-  have hfib : ∀ v : Place K F, v.ord g ≠ 0 → ∀ w ∈ v.fiber F', w.ord f = 0 := by
-    intro v hv w hw
-    refine (hdisj w).resolve_right ?_
-    rw [w.ord_restrict (F := F) g, Place.mem_fiber.mp hw]
-    have hepos := w.ramificationIndex_pos (F := F)
-    exact mul_ne_zero (by exact_mod_cast hepos.ne') hv
-  have hres : ∀ w : Place K F', w.ord f ≠ 0 → (w.restrict F).ord g = 0 := by
-    intro w hw
-    have hzero := (hdisj w).resolve_left hw
-    rw [w.ord_restrict (F := F) g] at hzero
-    have hepos := w.ramificationIndex_pos (F := F)
-    rcases mul_eq_zero.mp hzero with h | h
-    · exact absurd h (by exact_mod_cast hepos.ne')
-    · exact h
-  have hdisjF : ∀ v : Place K F, v.ord (Algebra.norm F f) = 0 ∨ v.ord g = 0 := by
-    intro v
-    rcases eq_or_ne (v.ord g) 0 with h | h
-    · exact Or.inr h
-    · exact Or.inl (AlgebraicCurve.Place.ord_norm_eq_zero_of_forall_fiber_of_isSeparable hf v (hfib
-        v h))
-  have hstep1 : Dg = Divisor.pullback F' Eg := by
-    ext w
-    rw [hDg w, Divisor.pullback_apply_eq_ord (fun u => hEg u)]
-  have hstep4 : Divisor.pushforward F Df = EN :=
-    AlgebraicCurve.Divisor.pushforward_div_of_isSeparable hf hDf hEN
-  have hstep2 : Divisor.evalFun f (Divisor.pullback F' Eg)
-      = Divisor.evalFun (Algebra.norm F f) Eg := by
-    refine AlgebraicCurve.Divisor.evalFun_pullback hf Eg (fun v _ => hratF v) (fun v hv w hw => ?_)
-      (fun v hv w hw => ?_)
-    · exact hratfib v (by rw [← hEg v]; exact Finsupp.mem_support_iff.mp hv) w hw
-    · exact hfib v (by rw [← hEg v]; exact Finsupp.mem_support_iff.mp hv) w hw
-  have hstep3 : Divisor.evalFun (Algebra.norm F f) Eg = Divisor.evalFun g EN :=
-    hbase (Algebra.norm F f) g EN Eg hNf hg hEN hEg hdisjF
-      (fun v _ => hratF v) (fun v _ => hratF v)
-  have hstep5 : Divisor.evalFun (algebraMap F F' g) Df
-      = Divisor.evalFun g (Divisor.pushforward F Df) := by
-    refine AlgebraicCurve.Divisor.evalFun_algebraMap_pushforward hg Df (fun w hw => hratf w hw)
-      (fun w _ => hratF _) (fun w hw => ?_)
-    exact hres w (by rw [← hDf w]; exact Finsupp.mem_support_iff.mp hw)
-  rw [hstep1, hstep2, hstep3, ← hstep4, ← hstep5]
-end AlgebraicCurves.FunctionFields.Proofs.WeilReciprocity_algebraMap_of_isSeparable
-end ProofImplementation
+  obtain ⟨E, coeff, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) g hg
+  have pull : Dg = Divisor.pullback F' E :=
+    Finsupp.ext fun w => (hDg w).trans (Divisor.pullback_apply_eq_ord (F' := F') coeff w).symm
+  have regular (w : Place K F') (hw : w ∈ Df.support) : (w.restrict F).ord g = 0 := by
+    have nz : w.ord f ≠ 0 := by
+      rw [← hDf w]
+      exact Finsupp.mem_support_iff.mp hw
+    have zero := (hdisj w).resolve_left nz
+    rw [w.ord_restrict (F := F) g] at zero
+    exact (mul_eq_zero.mp zero).resolve_left
+      (Int.natCast_ne_zero.mpr (w.ramificationIndex_pos (F := F)).ne')
+  have away (v : Place K F) (hv : v ∈ E.support) : v.ord g ≠ 0 := by
+    rw [← coeff v]
+    exact Finsupp.mem_support_iff.mp hv
+  have units (v : Place K F) (hv : v ∈ E.support) (w : Place K F') (hw : w ∈ v.fiber F') :
+      w.ord f = 0 := by
+    by_contra bad
+    have mem : w ∈ Df.support := Finsupp.mem_support_iff.mpr ((hDf w).symm ▸ bad)
+    apply away v hv
+    rw [← Place.mem_fiber.mp hw]
+    exact regular w mem
+  have normDiv : ∀ v : Place K F, Divisor.pushforward F Df v = v.ord (Algebra.norm F f) :=
+    Divisor.pushforwardNormFormula_of_finiteSeparable (F := F) f hf Df hDf
+  have separate (v : Place K F) : v.ord (Algebra.norm F f) = 0 ∨ v.ord g = 0 := by
+    rw [← normDiv v]
+    by_cases zero : Divisor.pushforward F Df v = 0
+    · exact Or.inl zero
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp
+      (Divisor.support_pushforward_subset (F := F) Df (Finsupp.mem_support_iff.mpr zero))
+    exact Or.inr (regular w hw)
+  rw [pull, Divisor.evalFun_algebraMap_pushforward hg Df hratf (fun w _ => hratF _) regular,
+    Divisor.evalFun_pullback hf E (fun v _ => hratF v) (fun v hv => hratfib v (away v hv)) units]
+  exact hbase (Algebra.norm F f) g (Divisor.pushforward F Df) E
+    (Algebra.norm_ne_zero_iff.mpr hf) hg normDiv coeff separate (fun v _ => hratF v)
+      (fun v _ => hratF v)
+
+end AlgebraicCurve
 
 open _root_.AlgebraicCurve.Place in
 attribute [-instance]

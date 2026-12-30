@@ -72,13 +72,13 @@ theorem exists_descendedOpen_jacobianPrimaryInertiaCoordinate
     (hcls : ∀ (L : Type) [Field L] (t : Spec (.of L) ⟶ Spec (.of R))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ mark.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ mark.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) mark.2).trans (Category.comp_id t)))).idealModule))
-    (haj : mark.1 ≫ aj.1 = ((G).one (𝟙 (Spec (.of R)))).1)
+              ((congrArg (t ≫ ·) mark.property).trans (Category.comp_id t)))).idealModule))
+    (haj : mark.val ≫ aj.val = ((G).one (𝟙 (Spec (.of R)))).val)
     (hcoef : x ≫ pullback.fst bEK sE = ξ K Ω)
     (hbase : (x ≫ pullback.snd bEK sE) ≫ sE = ξ E Ω)
     (f : (V.inertiaSubgroup E) →* (V.inertiaSubgroup E)) :
@@ -92,7 +92,7 @@ theorem exists_descendedOpen_jacobianPrimaryInertiaCoordinate
     let ρ := (geometricPrimaryGaloisRepresentation E K sE x p (TwoPrimeSet.primaryCongr p e)).comp l
     let a := @tameGenericMarkedAbelJacobiHom R K _ _ _ _ C D.P c _ D.toBase G mark aj haj
       (Ubar) _ _ Ω _ _ jη _ x (x ≫ jη) rfl path
-    let op := (fundamentalGroupHom jη x).comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+    let op := (fundamentalGroupHom jη x).comp (ContinuousMonoidHom.ofClass e.symm)
     ∃ A : Additive (AbelianProPQuotient p (π₁ᵗ(cK, jη, x))) →ₗ[ℤ_[p]]
         TateModule p ((G).AlgPoints hc K),
       Function.Surjective A ∧

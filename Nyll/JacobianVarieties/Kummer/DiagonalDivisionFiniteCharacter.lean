@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,6 +40,8 @@ are retained for the subsequent calculation on overlaps.
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
@@ -68,12 +70,12 @@ theorem exists_diagonalDivision_finiteLevelCharacters
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) (n : ℕ)
     (Y : FiniteEtale M.C)
     (i : Y.left ⟶ hD.divisionPullback
@@ -101,17 +103,17 @@ theorem exists_diagonalDivision_finiteLevelCharacters
         ∃ Dv : Divisor.degZero (K := K) (F := F),
           (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
             Finsupp.single (M.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val) ∧
       ∃ τ : Pic0.torsion K F (ℓ ^ (n + 1)) ≃+
           ProCGroups.torsionLevel (G.AlgPoints hc K) N,
-        (∀ x, (τ x).1 = e x.1) ∧
-        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc N (τ x)).1 ≫
-          pullback.fst (G.schemeNsmul (N : ℕ)) (G.one (𝟙 (Spec (.of K)))).1 =
-            (RelativeGroupLaw.AlgPoints.toPoint (e x.1)).1) ∧
+        (∀ x, (τ x).val = e x.val) ∧
+        (∀ x, (G.torsionLevelEquivSchemeKerPoints hc N (τ x)).val ≫
+          pullback.fst (G.schemeNsmul (N : ℕ)) (G.one (𝟙 (Spec (.of K)))).val =
+            (RelativeGroupLaw.AlgPoints.toPoint (e x.val)).val) ∧
         ∃ w : DivisorialWeilPairingData K F (ℓ ^ (n + 1)),
           (∀ (y : finiteLevelCohomology M.C ℓ n 1)
-            (path : FiniteEtale.fiber (η ≫ q ≫ aj.1) ≅
-              FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
+            (path : FiniteEtale.fiber (η ≫ q ≫ aj.val) ≅
+              FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
             (σ : Ω ≃ₐ[M.C.functionField] Ω),
             (((ellPowerRootsCoefficientEquiv K ℓ hℓ n
               (h1Character A ξ y (FiniteEtale.fundamentalGroupHom q η
@@ -119,7 +121,7 @@ theorem exists_diagonalDivision_finiteLevelCharacters
                   Kˣ) : K) =
               w.pair (M.nativeFiniteLevelH1PicardTorsionEquiv ℓ hℓ n y)
                 (τ.symm (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨N, hn⟩
-                  (continuousConjAut path (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+                  (continuousConjAut path (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
                     (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[M.C.functionField] Ω) σ)))))) ∧
           ∀ (y : finiteLevelCohomology M.C ℓ n 1)
             (z : (FiniteEtale.fiber ξ).obj Y) (g : Aut (FiniteEtale.fiber ξ)),
@@ -128,10 +130,8 @@ theorem exists_diagonalDivision_finiteLevelCharacters
   classical
   have : Algebra.EssFiniteType K F := DictGlue.essFiniteType_of_curveModel M
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase x).2)
   have : ConnectedSpace D.P :=
     GeometricallyConnected.connectedSpace D.toBase D.toBase.isOpenMap
   let B := AddCommGrpCat.of (Additive (rootsOfUnity (ℓ ^ (n + 1)) K))
@@ -145,7 +145,7 @@ theorem exists_diagonalDivision_finiteLevelCharacters
   let α : A ⟶ B := AddCommGrpCat.ofHom coeff.toAddMonoidHom
   have hroots (y : finiteLevelCohomology M.C ℓ n 1) :
       Sheaf.H.map ((constantSheaf M.C.smallEtaleTopology AddCommGrpCat.{u}).map α) 1 y =
-        constantCohomologyPullback aj.1 B 1
+        constantCohomologyPullback aj.val B 1
           (ν (M.nativeFiniteLevelH1PicardTorsionEquiv ℓ hℓ n y)) := by
     have hnative :=
       M.nativeFiniteLevelH1PicardTorsionEquiv_eq_kummerEllPowerCohomologyEquiv_symm ξ ℓ hℓ n y
@@ -161,7 +161,7 @@ theorem exists_diagonalDivision_finiteLevelCharacters
     exact hmap.symm.trans (hroot.trans hpullNative.symm)
   have hchars (y : finiteLevelCohomology M.C ℓ n 1) (g : Aut (FiniteEtale.fiber ξ)) :
       (coeff (h1Character A ξ y g).toAdd).toMul =
-        h1Character B ξ (constantCohomologyPullback aj.1 B 1
+        h1Character B ξ (constantCohomologyPullback aj.val B 1
           (ν (M.nativeFiniteLevelH1PicardTorsionEquiv ℓ hℓ n y))) g := by
     have h := congrArg (fun χ : Aut (FiniteEtale.fiber ξ) →ₜ* Multiplicative B => χ g)
       (h1Character_naturality α ξ y)
@@ -176,7 +176,7 @@ theorem exists_diagonalDivision_finiteLevelCharacters
     rw [hchars y (FiniteEtale.fundamentalGroupHom q η γ)]
     let t := M.nativeFiniteLevelH1PicardTorsionEquiv ℓ hℓ n y
     have hchain := h1Character_pullback_fundamentalGroupHom_conj
-      q aj.1 η (G.one (𝟙 (Spec (.of K)))).1 path B (ν t) γ
+      q aj.val η (G.one (𝟙 (Spec (.of K)))).val path B (ν t) γ
     exact (congrArg (fun ζ : rootsOfUnity (ℓ ^ (n + 1)) K => ζ.val.val)
       hchain).trans (hν t _)
   · intro y z g hg

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -152,9 +152,9 @@ local notation "eκC" => firstEquivOfMarked sigma πc₁ πc₂ eC heC
 local notation "eD" => genericMarkedDegreeFirstEquivOfSigma k κ c₁ c₂ j₁ j₂ p₁ hp₁ p₂ hp₂ sigma e he
 
 variable
-  (hhyperbolic₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperbolic₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperbolic₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 include hpSigma hpq hhyperbolic₁ hhyperbolic₂ in
@@ -437,9 +437,9 @@ variable
       (ξ F₂(SeparableClosure F₂) ≫ p₂)) (er z) =
     arithmeticProjection sigma (arithmeticFundamentalGroupHom k κ r₁
       (ξ F₁(SeparableClosure F₁) ≫ p₁)) z)
-  (hhyperR₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyperR₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyperR₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperR₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 include hpSigma hpq hr₁ hr₂ hhyperR₁ hhyperR₂ in

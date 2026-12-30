@@ -8,7 +8,7 @@ module
 
 public import Nyll.AbelianVarieties.Geometry.Subgroups
 public import Nyll.AbelianVarieties.Geometry.Torsion.Bounds
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.IsClosedImmersionUniqueCompEq
+public import Nyll.SchemeTheory.Morphisms.ClosedImmersionLift
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
 
 /-!
@@ -73,7 +73,7 @@ theorem range_eq_univ_of_contains_all_torsion
     (htors : ∀ (n : ℕ), n ≠ 0 →
       ∀ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) f,
         L.IsTorsionPoint (𝟙 (Spec (CommRingCat.of k))) n x →
-          x.1 (IsLocalRing.closedPoint k) ∈ Set.range i) :
+          x.val (IsLocalRing.closedPoint k) ∈ Set.range i) :
     Set.range i = Set.univ := by
   classical
   have : Smooth f := SmoothOfRelativeDimension.smooth g f
@@ -99,17 +99,17 @@ theorem range_eq_univ_of_contains_all_torsion
   have : SmoothOfRelativeDimension h (j ≫ i ≫ f) := hsm
   have h₀comm : L₀.IsCommutative := hjcomm hHcomm
   have hA : AbelianSchemePropertyBundle k f :=
-    ⟨inferInstance, inferInstance, fun s => by
-      have heq : f.base ⁻¹' {s} = Set.univ :=
+    ⟨⟨inferInstance, inferInstance, fun s => by
+      have heq : f ⁻¹' {s} = Set.univ :=
         Set.eq_univ_of_forall fun _ => Subsingleton.elim _ _
       rw [heq]
-      exact isConnected_univ, ⟨L⟩⟩
+      exact isConnected_univ⟩, ⟨L⟩⟩
   have hA₀ : AbelianSchemePropertyBundle k (j ≫ i ≫ f) :=
-    ⟨SmoothOfRelativeDimension.smooth h _, inferInstance, fun s => by
-      have heq : (j ≫ i ≫ f).base ⁻¹' {s} = Set.univ :=
+    ⟨⟨SmoothOfRelativeDimension.smooth h _, inferInstance, fun s => by
+      have heq : (j ≫ i ≫ f) ⁻¹' {s} = Set.univ :=
         Set.eq_univ_of_forall fun _ => Subsingleton.elim _ _
       rw [heq]
-      exact isConnected_univ, ⟨L₀⟩⟩
+      exact isConnected_univ⟩, ⟨L₀⟩⟩
   by_contra hne
   have hji : Set.range (j ≫ i) ≠ Set.univ := by
     intro heq
@@ -171,24 +171,24 @@ theorem range_eq_univ_of_contains_all_torsion
   have : Finite (Tors (SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) (i ≫ f)) n) := hfiniteH
   let τ : Tors (SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) (i ≫ f)) n →
       Tors (SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) f) n :=
-    fun x => ⟨ι x.1, by rw [← map_pow, x.2, map_one]⟩
+    fun x => ⟨ι x.val, by rw [← map_pow, x.property, map_one]⟩
   have hτ : Function.Surjective τ := by
     intro x
-    have hxTors : L.IsTorsionPoint (𝟙 (Spec (CommRingCat.of k))) n x.1 :=
-      (isTorsionPoint_iff_pow_eq_one L (𝟙 _) n x.1).mpr x.2
-    have hrange : Set.range x.1.1 ⊆ Set.range i := by
+    have hxTors : L.IsTorsionPoint (𝟙 (Spec (CommRingCat.of k))) n x.val :=
+      (isTorsionPoint_iff_pow_eq_one L (𝟙 _) n x.val).mpr x.property
+    have hrange : Set.range x.val.val ⊆ Set.range i := by
       rintro _ ⟨p, rfl⟩
       rw [Subsingleton.elim p (IsLocalRing.closedPoint k)]
-      exact htors n hn.ne' x.1 hxTors
+      exact htors n hn.ne' x.val hxTors
     obtain ⟨y, hy, _⟩ :=
-      IsClosedImmersion.existsUnique_comp_eq_of_range_subset_of_isReduced i x.1.1 hrange
+      IsClosedImmersion.existsUnique_comp_eq_of_range_subset_of_isReduced i x.val.val hrange
     let yPt : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) (i ≫ f) :=
-      ⟨y, by rw [← Category.assoc, hy]; exact x.1.2⟩
-    have hyPt : ι yPt = x.1 := Subtype.ext hy
+      ⟨y, by rw [← Category.assoc, hy]; exact x.val.property⟩
+    have hyPt : ι yPt = x.val := Subtype.ext hy
     have hyTors : yPt ^ n = 1 := by
       apply hι
       rw [map_pow, map_one, hyPt]
-      exact x.2
+      exact x.property
     exact ⟨⟨yPt, hyTors⟩, Subtype.ext hyPt⟩
   have hle : n ^ (2 * g) ≤ Nat.card C * n ^ (2 * h) := by
     rw [← hcardA, ← hcard₀]

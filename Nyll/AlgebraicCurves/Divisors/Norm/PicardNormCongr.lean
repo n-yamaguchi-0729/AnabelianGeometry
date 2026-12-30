@@ -85,7 +85,6 @@ theorem Divisor.pushforward_congrAlgEquiv (e : L ≃ₐ[K] L') (D : Divisor k L)
 
 variable [FiniteDimensional K L] [FiniteDimensional K L']
     [Algebra.IsSeparable K L] [Algebra.IsSeparable K L']
-    [HasPrincipalDivisors k L] [HasPrincipalDivisors k L']
 
 omit [Algebra.IsIntegral K L] [Algebra.IsIntegral K L'] in
 /-- Actual Picard norms commute with isomorphisms of the extension field. -/

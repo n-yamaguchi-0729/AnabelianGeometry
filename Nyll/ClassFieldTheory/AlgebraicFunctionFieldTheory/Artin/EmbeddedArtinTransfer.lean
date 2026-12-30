@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -52,9 +52,8 @@ attribute [local instance]
   finiteFixedFieldSeparableClosureAlgebra finiteFixedFieldSeparableClosureSMul
 
 /-- The embedded Galois field has a normal absolute fixing subgroup. -/
-local instance embeddedTransferNormal : (H).field.toSubgroup.Normal := by
-  change (finiteGaloisFieldRangeOfEmbedding K L i).fixingSubgroup.Normal
-  infer_instance
+local instance embeddedTransferNormal : (H).field.toSubgroup.Normal :=
+  IsGalois.fixingSubgroup_normal_of_isGalois (finiteGaloisFieldRangeOfEmbedding K L i)
 
 /-- The fixed-field presentation uses the given field equivalence. -/
 local instance embeddedTransferPresentationAlgebra : Algebra L F :=
@@ -96,7 +95,7 @@ local instance embeddedTransferNativePresentationTower :
 
 /-- The fixed-field presentation is linear for its transported upper-field algebra. -/
 def embeddedTransferPresentationEquiv : L ≃ₐ[L] F :=
-  { (η).toRingEquiv with commutes' := fun _ => rfl }
+  AlgEquiv.ofCommutes (η).toRingEquiv fun _ => rfl
 
 /-- The degree-one presentation is finite over the original upper field. -/
 local instance embeddedTransferPresentationFinite : FiniteDimensional L F :=

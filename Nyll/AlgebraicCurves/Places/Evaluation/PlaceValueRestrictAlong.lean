@@ -1,13 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
-public import Nyll.AlgebraicCurves.Places.Ramification.OneLeRamificationIndex
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Lean.Elab.Tactic.Omega
 
 /-! # Literal values and poles under restriction along an integral field map

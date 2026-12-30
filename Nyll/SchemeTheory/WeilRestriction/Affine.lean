@@ -9,12 +9,11 @@ module
 public import Nyll.SchemeTheory.Affine.WeilRestriction.GluedRepresentable
 public import Nyll.SchemeTheory.WeilRestriction.Congr
 public import Mathlib.RingTheory.Etale.Finite
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Nyll.SchemeTheory.Affine.WeilRestriction.Glued
 public import Nyll.SchemeTheory.Affine.WeilRestriction.InternalHom
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Algebra.Basic
 
 /-!
 # Finite étale internal Hom over an affine scheme
@@ -52,10 +51,12 @@ def affineFiniteEtaleAlgebra (U : FiniteEtale S) :
     ((HasAffineProperty.iff_of_isAffine
       (P := (@IsFiniteEtale : MorphismProperty Scheme.{u}))
       (Q := affineAnd RingHom.FiniteEtale) (f := U.hom)).mp U.prop).2
-  have hAlg : Algebra.FiniteEtale Γ(S, ⊤) Γ(U.left, ⊤) := hRing
+  obtain ⟨hEtale, hFinite⟩ : Algebra.Etale Γ(S, ⊤) Γ(U.left, ⊤) ∧
+      Module.Finite Γ(S, ⊤) Γ(U.left, ⊤) :=
+    RingHom.finiteEtale_algebraMap_iff.mp hRing
   exact
     { obj := CommAlgCat.of Γ(S, ⊤) Γ(U.left, ⊤)
-      property := ⟨hAlg.toFinite, hAlg.toEtale⟩ }
+      property := ⟨hFinite, hEtale⟩ }
 
 /-- The naturality square of `isoSpec` presents a finite étale object as a pullback. -/
 def affineFiniteEtaleSpecPullbackIso (U : FiniteEtale S) :

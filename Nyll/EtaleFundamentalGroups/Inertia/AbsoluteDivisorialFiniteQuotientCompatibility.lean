@@ -265,7 +265,7 @@ private theorem genericPointLiftSchemeHom_genericPoint
       genericPoint W.left := by
   intro sharedOwner1
   let f : W.left ⟶ U := W.hom
-  let : IsFiniteEtale f := W.2
+  let : IsFiniteEtale f := W.prop
   have hg :
       f (genericPointLiftSchemeHom W g (IsLocalRing.closedPoint Omega)) =
         genericPoint U := by
@@ -276,9 +276,8 @@ private theorem genericPointLiftSchemeHom_genericPoint
         r (IsLocalRing.closedPoint Omega))
       (genericPointLiftSchemeHom_comp W g)).trans
         (U.genericExtensionMorphism_apply_closedPoint Omega)
-  have hgeneric : f (genericPoint W.left) = genericPoint U :=
-    f.map_genericPoint_of_denseRange
-      (finiteEtale_hom_denseRange_of_isConnected W)
+  have : IsDominant f := ⟨finiteEtale_hom_denseRange_of_isConnected W⟩
+  have hgeneric := map_genericPoint_of_isDominant f
   symm
   apply (f.isDiscrete_preimage_singleton (genericPoint U)).eq_of_specializes
     (genericPoint_specializes

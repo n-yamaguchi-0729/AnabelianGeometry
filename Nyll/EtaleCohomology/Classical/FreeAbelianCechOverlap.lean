@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -95,15 +95,15 @@ private theorem cechEdgeYonedaIso_boundary
   apply NatTrans.ext
   funext T
   apply AddCommGrpCat.hom_ext
-  apply FreeAbelianGroup.lift_ext
+  apply FreeAddCommGroup.lift_ext
   intro a
   change freeCechEdgeBoundary ((yoneda.map f).app T)
-      (FreeAbelianGroup.map ((cechEdgeYonedaEquiv f T.unop).symm)
-        (FreeAbelianGroup.of a)) =
-    FreeAbelianGroup.map (fun b => b ≫ pullback.snd f f) (FreeAbelianGroup.of a) -
-      FreeAbelianGroup.map (fun b => b ≫ pullback.fst f f) (FreeAbelianGroup.of a)
-  simp only [FreeAbelianGroup.map_of_apply, freeCechEdgeBoundary,
-    FreeAbelianGroup.lift_apply_of]
+      (FreeAddCommGroup.map ((cechEdgeYonedaEquiv f T.unop).symm)
+        (FreeAddCommGroup.of a)) =
+    FreeAddCommGroup.map (fun b => b ≫ pullback.snd f f) (FreeAddCommGroup.of a) -
+      FreeAddCommGroup.map (fun b => b ≫ pullback.fst f f) (FreeAddCommGroup.of a)
+  simp only [FreeAddCommGroup.map_of_apply, freeCechEdgeBoundary,
+    FreeAddCommGroup.lift_apply_of]
   rfl
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
@@ -121,27 +121,5 @@ theorem freeCechEdgeSheafIso_boundary :
     (presheafToSheaf J AddCommGrpCat.{v}).map (freeCechEdgeBoundaryNat (yoneda.map f)) = _
   rw [← Functor.map_comp, cechEdgeYonedaIso_boundary, Functor.map_sub]
   rfl
-
-/-- Restriction through the first covering kernel is exactly the
-difference of the two original overlap restrictions, in every degree. -/
-theorem abelianCechFirstRelation_overlap_restriction
-    [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] (hT : IsTerminal T)
-    (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) (β : Sheaf.H'.{v} F n V) :
-    (Ext.mk₀ ((freeCechEdgeSheafIso J f).inv ≫
-      abelianCechFirstRelationMap J hT f)).comp
-        ((Ext.mk₀ (kernel.ι (abelianCechUnitAugmentation J hT f))).comp β (zero_add n))
-          (zero_add n) =
-      (F.cohomologyPresheaf n).map (pullback.snd f f).op β -
-        (F.cohomologyPresheaf n).map (pullback.fst f f).op β := by
-  let β₀ : Ext ((freeAbelianSheafYoneda J).obj V) F n := β
-  change (Ext.mk₀ ((freeCechEdgeSheafIso J f).inv ≫
-    abelianCechFirstRelationMap J hT f)).comp
-      ((Ext.mk₀ (kernel.ι (abelianCechUnitAugmentation J hT f))).comp β₀ (zero_add n))
-        (zero_add n) =
-    (Ext.mk₀ ((freeAbelianSheafYoneda J).map (pullback.snd f f))).comp β₀ (zero_add n) -
-      (Ext.mk₀ ((freeAbelianSheafYoneda J).map (pullback.fst f f))).comp β₀ (zero_add n)
-  rw [Ext.mk₀_comp_mk₀_assoc, Category.assoc,
-    abelianCechFirstRelationMap_comp, freeCechEdgeSheafIso_boundary]
-  simp only [sub_eq_add_neg, Ext.mk₀_add, Ext.mk₀_neg, Ext.add_comp, Ext.neg_comp]
 
 end EtaleCohomology

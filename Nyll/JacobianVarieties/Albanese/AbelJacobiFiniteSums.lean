@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -33,7 +32,6 @@ Picard construction, followed by list induction and the defining quotient for Pi
 It concerns that constructed Abel–Jacobi map over algebraically closed geometric
 fibres. It makes no universality claim for an arbitrary map to an abelian variety.
 
-The imported Picard construction retains its Anthropic FLT provenance in its source.
 The point-divisor construction and finite-sum argument below are new contributions.
 -/
 
@@ -92,10 +90,10 @@ def fibrePointImage {R : Type u} [CommRing R]
     (he : e ≫ pullback.snd c (Spec.map (CommRingCat.ofHom i)) = M.toBase)
     (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase) :
     SchemeHomOver (Spec.map (CommRingCat.ofHom i)) a :=
-  ⟨x.1 ≫ e ≫ pullback.fst c (Spec.map (CommRingCat.ofHom i)) ≫ q.1, by
-    simp only [Category.assoc, q.2]
-    rw [pullback.condition, ← Category.assoc e, he, ← Category.assoc x.1,
-      x.2, Category.id_comp]⟩
+  ⟨x.val ≫ e ≫ pullback.fst c (Spec.map (CommRingCat.ofHom i)) ≫ q.val, by
+    simp only [Category.assoc, q.property]
+    rw [pullback.condition, ← Category.assoc e, he, ← Category.assoc x.val,
+      x.property, Category.id_comp]⟩
 
 /-- The constructed Abel–Jacobi map identifies finite sums with normalized divisor classes;
 principal differences therefore leave those sums unchanged on geometric fibres. -/
@@ -111,8 +109,8 @@ theorem exists_abelJacobi_finiteSums_of_representsRelSubPic
       AbelianSchemePropertyBundle R D.toBase ∧
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
         (x y : SchemeHomOver t D.toBase), L.mul t x y = L.mul t y x) ∧
-      (L.one (𝟙 (Spec (CommRingCat.of R)))).1 = D.zeroSection ∧
-      ε.1 ≫ aj.1 = D.zeroSection ∧
+      (L.one (𝟙 (Spec (CommRingCat.of R)))).val = D.zeroSection ∧
+      ε.val ≫ aj.val = D.zeroSection ∧
       ∀ (K : Type u) [Field K] [IsAlgClosed K] (i : R →+* K)
         (F : Type v) [Field F] [Algebra K F] [IsCurveOver K F] (M : CurveModel K F)
         (e : M.C ⟶ pullback c (Spec.map (CommRingCat.ofHom i))) [IsIso e],
@@ -121,8 +119,8 @@ theorem exists_abelJacobi_finiteSums_of_representsRelSubPic
           (∀ x y : Pic0 K F,
             pts (x + y) = L.mul (Spec.map (CommRingCat.ofHom i)) (pts x) (pts y)) ∧
           ∀ (s : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase),
-            s.1 ≫ e ≫ pullback.fst c (Spec.map (CommRingCat.ofHom i)) =
-              Spec.map (CommRingCat.ofHom i) ≫ ε.1 →
+            s.val ≫ e ≫ pullback.fst c (Spec.map (CommRingCat.ofHom i)) =
+              Spec.map (CommRingCat.ofHom i) ≫ ε.val →
             (∀ xs : List (SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase),
               pts (Pic0.mk (xs.map (M.pointDifference s)).sum) =
                 L.sumList (Spec.map (CommRingCat.ofHom i))

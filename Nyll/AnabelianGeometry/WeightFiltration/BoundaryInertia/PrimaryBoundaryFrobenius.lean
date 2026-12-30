@@ -12,6 +12,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.GeometricPrimaryFunctorial
 public import Nyll.AnabelianGeometry.WeightFiltration.PrimaryArithmeticWeight
 public import Nyll.EtaleFundamentalGroups.Inertia.PrimaryRootsPadicParameter
 public import Nyll.ProCGroups.Abelian.PrimaryBoundaryRelations
+import Mathlib.Algebra.Group.Pi.Hom
 
 /-! # Frobenius periodicity on the original abelian cusp fibre -/
 
@@ -114,7 +115,7 @@ variable
     (hbase : j ≫ M.toBase = pullback.fst (specMap k K) (i ≫ c))
     [Algebra F (pullback (specMap k K) (i ≫ c)).functionField]
     (hfield : algebraMap F (pullback (specMap k K) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (pullback (specMap k K) (i ≫ c)).functionField Ω]
     [Algebra F Ω]
     [IsScalarTower F (pullback (specMap k K) (i ≫ c)).functionField Ω]
@@ -191,14 +192,19 @@ private theorem primaryBoundaryTuple_exact
       (fundamentalGroupHom_surjective_of_isOpenImmersion J₀ y)]
     change (compactificationAbelianizationMap J₀ y).toMonoidHom.ker.map qA = _
     rw [← hfull]
+    let q := MonoidHom.piMap (fun _ : B₀ => qR.toMonoidHom)
+    have hqs : Function.Surjective q :=
+      Function.Surjective.piMap (fun _ : B₀ => QuotientGroup.mk'_surjective _)
+    have heq : P.toMonoidHom.comp q =
+        qA.comp (boundaryInertiaMap M j hj hfield Q).toMonoidHom :=
+      MonoidHom.ext hcomm
     ext z
     constructor
-    · rintro ⟨_, ⟨r, rfl⟩, rfl⟩
-      exact ⟨_, hcomm r⟩
-    · rintro ⟨r, rfl⟩
-      choose r₀ hr₀ using fun t => QuotientGroup.mk'_surjective _ (r t)
-      have hr : (fun t => qR (r₀ t)) = r := funext hr₀
-      exact ⟨_, ⟨r₀, rfl⟩, ((hcomm r₀).symm.trans (congrArg P hr))⟩
+    · rintro ⟨_, ⟨t, rfl⟩, rfl⟩
+      exact ⟨q t, DFunLike.congr_fun heq t⟩
+    · rintro ⟨a, rfl⟩
+      obtain ⟨t, rfl⟩ := hqs a
+      exact ⟨_, ⟨t, rfl⟩, (DFunLike.congr_fun heq t).symm⟩
   exact ⟨hdiag, hbound⟩
 
 omit [CompactSpace C] [QuasiSeparatedSpace C] [IsOpenImmersion i]

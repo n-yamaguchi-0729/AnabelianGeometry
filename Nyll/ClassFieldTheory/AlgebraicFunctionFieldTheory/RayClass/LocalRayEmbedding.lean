@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -130,7 +130,7 @@ private theorem principal_eq_one_of_away_congruence
     intro hzero
     apply hwm
     have h := congrArg (fun n : Modulus k K => n w) hzero
-    simpa only [Finsupp.erase_ne hw, Finsupp.zero_apply] using h
+    simpa only [Finsupp.erase_ne hw, zero_apply] using h
   apply principalIdele_eq_one_of_mem_congruence (m.erase v) hmerase x
   intro w
   by_cases hw : w = v

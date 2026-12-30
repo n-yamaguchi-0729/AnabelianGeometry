@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -101,7 +101,8 @@ variable [IsIntegral C] [IsIntegral U] [IsProper c] [SmoothOfRelativeDimension 1
   (hD : let _ : Algebra k U.functionField := (baseToFunctionField (j ≫ c)).toAlgebra
     (boundaryCurveModel c j).functionFieldModulus D = Inertia.openSourceBoundaryModulus c j)
 
-attribute [local instance] Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+attribute [local instance] Inertia.smoothOpenCurve
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- The original Jacobian uses the same open point when viewed through the native cover. -/
 theorem originalBoundaryPointOfConstantCover_ofOriginal
@@ -161,7 +162,7 @@ end DescendedAbelValues
 open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 attribute [local instance] originalJacobianNativeSmooth originalJacobianNativeGeometricallyIntegral
-  Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+  Inertia.smoothOpenCurve AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 attribute [local instance] constantCoverTameGeometricKernel_compactSpace
   GeometricallyIrreducible.geometricallyConnected

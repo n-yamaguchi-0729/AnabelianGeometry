@@ -20,7 +20,7 @@ open EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 /-- A matched residue vector from the relative punctured family can be corrected
 to any prescribed class on the geometric closed fibre. The proper correction

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,8 @@ private theorem candidate_normalizer_isClosed
         exact h ⟨x, hx⟩
       · intro hx
         have hx' := hi ⟨g * x * g⁻¹, hx⟩
-        simpa [mul_assoc] using hx'
+        change g⁻¹ * (g * x * g⁻¹) * g ∈ J at hx'
+        rwa [mul_assoc g x, inv_mul_cancel_left, inv_mul_cancel_right] at hx'
   rw [heq]
   exact (isClosed_iInter fun x => J.isClosed'.preimage
     ((continuous_id.mul continuous_const).mul continuous_inv)).inter
@@ -88,14 +89,14 @@ theorem exists_open_commonLift_in_cover_and_normalizer
     obtain ⟨n, hn, hnd⟩ := d.property
     exact ⟨⟨n, hn⟩, Subtype.ext hnd⟩
   have hqc : Continuous q :=
-    (p.continuous.comp continuous_subtype_val).subtype_mk _
+    (p.continuous.comp continuous_subtypeVal).subtype_mk _
   have hqo : IsOpenMap q := q.isOpenMap_of_sigmaCompact hq hqc
-  let B : OpenSubgroup N := H.comap (N : Subgroup P).subtype continuous_subtype_val
+  let B : OpenSubgroup N := H.comap (N : Subgroup P).subtype continuous_subtypeVal
   have hB : IsOpen (((B : Subgroup N).map q : Subgroup D) : Set D) :=
     hqo _ B.isOpen
   let K : OpenSubgroup Gamma :=
     { toSubgroup := ((B : Subgroup N).map q).map (D : Subgroup Gamma).subtype
-      isOpen' := D.isOpen.isOpenMap_subtype_val _ hB }
+      isOpen' := D.isOpen.isOpenMap_subtypeVal _ hB }
   refine ⟨K, ?_⟩
   intro sigma hsigma
   obtain ⟨d, hd, hdsigma⟩ := hsigma

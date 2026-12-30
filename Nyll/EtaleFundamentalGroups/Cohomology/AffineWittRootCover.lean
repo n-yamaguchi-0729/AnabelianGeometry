@@ -48,14 +48,18 @@ theorem exists_finiteEtale_wittRoot_extension
     exact fun i => Fin.elim0 i
   | succ n ih =>
     let S := ArtinSchreierAlgebra R p (a.coeff 0)
-    have : Module.Finite R S := artinSchreierAlgebra_finite R p (a.coeff 0)
-    have : Algebra.Etale R S := artinSchreierAlgebra_etale R p (a.coeff 0)
-    have : Module.FaithfullyFlat R S := artinSchreierAlgebra_faithfullyFlat R p (a.coeff 0)
+    have : Module.Finite R S :=
+      Stacks.ArtinSchreier.finite_adjoinRootAS (a.coeff 0) (Fact.out : p.Prime).one_lt
+    have : Algebra.Etale R S :=
+      Stacks.ArtinSchreier.etale_adjoinRootAS (a.coeff 0) (Fact.out : p.Prime).one_lt
+        (CharP.cast_eq_zero R p)
+    have : Module.FaithfullyFlat R S :=
+      Stacks.ArtinSchreier.faithfullyFlat_adjoinRootAS (a.coeff 0) (Fact.out : p.Prime).one_lt
     have : CharP S p := artinSchreierAlgebra_charP R p (a.coeff 0)
     have : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
     let b : S := AdjoinRoot.root _
     have hb : b ^ p - b = algebraMap R S (a.coeff 0) :=
-      artinSchreierAlgebra_root R p (a.coeff 0)
+      Stacks.ArtinSchreier.root_pow_sub_root (p := p) (a.coeff 0)
     let y : WittVector p S := WittVector.map (algebraMap R S) a
     let t : WittVector p S := teichmuller p b
     let dS : WittVector p S →+ WittVector p S :=

@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.CohenMacaulaySlice.Immersions
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.ChangeBase
 
 /-! # The whole divisor subscheme under change of the curve's base -/
@@ -27,29 +28,18 @@ def changeBaseEquivSubschemeMap (D : RelEffCartierDiv f r (g ≫ s)) :
     ((changeBaseEquiv f s g r).symm D).I.subscheme ⟶ D.I.subscheme :=
   (D.I.comapIso (pullbackLeftPullbackSndIso f s g).hom).hom ≫ pullback.snd _ _
 
-/-- The defining ideal, including its nilpotents, is pulled back along the same square. -/
-theorem changeBaseEquivSubscheme_isPullback (D : RelEffCartierDiv f r (g ≫ s)) :
-    IsPullback (changeBaseEquivSubschemeMap f s g D)
-      ((changeBaseEquiv f s g r).symm D).I.subschemeι D.I.subschemeι
-      (pullbackLeftPullbackSndIso f s g).hom := by
-  refine (IsPullback.of_iso_pullback ⟨?_⟩
-    (D.I.comapIso (pullbackLeftPullbackSndIso f s g).hom) ?_ ?_).flip
-  · change (D.I.comap (pullbackLeftPullbackSndIso f s g).hom).subschemeι ≫
-        (pullbackLeftPullbackSndIso f s g).hom =
-      ((D.I.comapIso (pullbackLeftPullbackSndIso f s g).hom).hom ≫ pullback.snd _ _) ≫ _
-    rw [Category.assoc, ← pullback.condition, D.I.comapIso_hom_fst_assoc]
-  · exact D.I.comapIso_hom_fst _
-  · rfl
-
 /-- The same square identifies the finite flat maps to the parameter scheme. -/
 theorem changeBaseEquivSubscheme_snd_isPullback (D : RelEffCartierDiv f r (g ≫ s)) :
     IsPullback (changeBaseEquivSubschemeMap f s g D)
       (((changeBaseEquiv f s g r).symm D).I.subschemeι ≫
         pullback.snd (pullback.snd f s) g)
       (D.I.subschemeι ≫ pullback.snd f (g ≫ s)) (𝟙 T) := by
-  apply (changeBaseEquivSubscheme_isPullback f s g D).paste_vert
-  exact IsPullback.of_horiz_isIso
-    ⟨(pullbackLeftPullbackSndIso_hom_snd f s g).trans (Category.comp_id _).symm⟩
+  have h : IsPullback (pullbackLeftPullbackSndIso f s g).hom
+      (pullback.snd (pullback.snd f s) g) (pullback.snd f (g ≫ s)) (𝟙 T) :=
+    IsPullback.of_horiz_isIso
+      ⟨(pullbackLeftPullbackSndIso_hom_snd f s g).trans (Category.comp_id _).symm⟩
+  exact (Stacks.AlgebraicGeometry.isPullback_subschemeι_comap D.I
+    (pullbackLeftPullbackSndIso f s g).hom).flip.paste_vert h
 
 variable {f} (D : RelEffCartierDiv f r (𝟙 S))
 
@@ -62,7 +52,7 @@ def changeBaseOfIdentity : RelEffCartierDiv (pullback.snd f s) r (𝟙 S') :=
 def changeBaseOfIdentityMap : (changeBaseOfIdentity s D).I.subscheme ⟶ D.I.subscheme :=
   changeBaseEquivSubschemeMap f s (𝟙 S')
       (D.pullbackAlong s (by rw [Category.comp_id, Category.id_comp])) ≫
-    comapSubschemeMapOver D.I s (by rw [Category.comp_id, Category.id_comp])
+    comapSubschemeMapOver D.I s (by simp only [Over.mk_hom, Category.comp_id, Category.id_comp])
 
 /-- The new whole modulus is the actual base change of the original finite scheme. -/
 theorem changeBaseOfIdentity_isPullback :
@@ -73,7 +63,8 @@ theorem changeBaseOfIdentity_isPullback :
   simpa only [Category.id_comp] using
     (changeBaseEquivSubscheme_snd_isPullback f s (𝟙 S')
       (D.pullbackAlong s (by rw [Category.comp_id, Category.id_comp]))).paste_horiz
-        (isPullback_comap_snd_over D.I s (by rw [Category.comp_id, Category.id_comp]))
+        (isPullback_comap_snd_over D.I s
+          (by simp only [Over.mk_hom, Category.comp_id, Category.id_comp]))
 
 /-- Canonical isomorphism of the full scalar-extended divisor with the scheme pullback. -/
 def changeBaseOfIdentitySubschemeIso :
@@ -106,15 +97,15 @@ def changeBaseOfIdentitySubschemeIso :
       E.I.subschemeι ≫ pullback.fst f (𝟙 S' ≫ s) := by
     exact ((isPullback_comapSubschemeMapOver D.I s w).w_assoc _).trans
       (congrArg (E.I.subschemeι ≫ ·) (mapOnProdOver_fst f s w))
-  have ha := (changeBaseEquivSubscheme_isPullback f s (𝟙 S') E).w
   change (a ≫ b) ≫ D.I.subschemeι ≫ pullback.fst f (𝟙 S) = _
   calc
     _ = a ≫ E.I.subschemeι ≫ pullback.fst f (𝟙 S' ≫ s) :=
       (Category.assoc _ _ _).trans (congrArg (a ≫ ·) hb)
     _ = ((changeBaseEquiv f s (𝟙 S') r).symm E).I.subschemeι ≫
         (pullbackLeftPullbackSndIso f s (𝟙 S')).hom ≫
-          pullback.fst f (𝟙 S' ≫ s) := by
-      rw [← Category.assoc, ha, Category.assoc]
+          pullback.fst f (𝟙 S' ≫ s) :=
+      (Stacks.AlgebraicGeometry.isPullback_subschemeι_comap E.I
+        (pullbackLeftPullbackSndIso f s (𝟙 S')).hom).flip.w_assoc (pullback.fst f (𝟙 S' ≫ s))
     _ = _ := congrArg (_ ≫ ·) (pullbackLeftPullbackSndIso_hom_fst f s (𝟙 S'))
 
 end AlgebraicGeometry.RelEffCartierDiv

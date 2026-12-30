@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,6 +53,10 @@ theorem exists_aligned_finiteModel_points
       let _AY : Algebra Y.functionField Ω := a.toAlgebra
       let _AV : Algebra V.functionField Ω := namedBaseTransportAmbientAlgebra Jκ Ω
       let _AU : Algebra U.functionField Ω := namedBaseTransportAmbientAlgebra B.symm Ω
+      let : Module.IsTorsionFree U.functionField Ω :=
+        DivisionSemiring.to_moduleIsTorsionFree
+      let : Module.IsTorsionFree V.functionField Ω :=
+        DivisionSemiring.to_moduleIsTorsionFree
       let x := X.genericExtensionMorphism Ω
       let y := Y.genericExtensionMorphism Ω
       let u := U.genericExtensionMorphism Ω
@@ -71,7 +75,7 @@ theorem exists_aligned_finiteModel_points
   intro c Y U V Jκ T B
   obtain ⟨a, ha⟩ := exists_alignedConstant_genericAmbient k E κ Ω f hbase halign
   refine ⟨a, ?_⟩
-  intro AY AV AU x y u v
+  intro AY AV AU hU hV x y u v
   obtain ⟨hY, hcoef, hxE, hx⟩ := ha
   let : IsAlgClosure Y.functionField Ω := hY
   have hyv : y ≫ Jκ.hom = v := namedBaseTransport_genericPoint Jκ Ω

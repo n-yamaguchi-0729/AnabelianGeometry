@@ -57,12 +57,12 @@ theorem exists_pic0_algPoints_equivariant_of_abelJacobi
     (hclass : ∀ (L : Type u) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t c),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (M : CurveModel Ω F) (eC : M.C ≅ pullback c (specMap K Ω))
     (heC : eC.hom ≫ pullback.snd c (specMap K Ω) = M.toBase) :
     let G := RepresentsRelSubPic.relativeGroupLaw
@@ -71,12 +71,12 @@ theorem exists_pic0_algPoints_equivariant_of_abelJacobi
       (P := algEquivZeroGroupCut c ε) hD
     ∃ e : Pic0 Ω F ≃+ G.AlgPoints hc Ω,
       (∀ x s : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase,
-        s.1 ≫ eC.hom ≫ pullback.fst c (specMap K Ω) = specMap K Ω ≫ ε.1 →
+        s.val ≫ eC.hom ≫ pullback.fst c (specMap K Ω) = specMap K Ω ≫ ε.val →
         ∃ Dv : Divisor.degZero (K := Ω) (F := F),
           (Dv : Divisor Ω F) = Finsupp.single (M.pointEquivPlace x) 1 -
             Finsupp.single (M.pointEquivPlace s) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 =
-            x.1 ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val =
+            x.val ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.val) ∧
       ∀ σ : Ω ≃ₐ[K] Ω, ∃ (θ : M.C ≅ M.C) (g : SemilinearAut Ω F),
         θ.hom ≫ eC.hom ≫ pullback.fst c (specMap K Ω) =
           eC.hom ≫ pullback.fst c (specMap K Ω) ∧
@@ -89,7 +89,7 @@ theorem exists_pic0_algPoints_equivariant_of_abelJacobi
             M.ffEquiv.symm (M.C.germToFunctionField (θ.hom ⁻¹ᵁ U)
               ((θ.hom.app U).hom t))) ∧
         (∀ x y : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase,
-          y.1 ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.1 →
+          y.val ≫ θ.hom = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ x.val →
             M.pointEquivPlace y = g • M.pointEquivPlace x) ∧
         ∀ z : Pic0 Ω F, e (g • z) = σ • e z := by
   intro G hc
@@ -103,20 +103,20 @@ theorem exists_pic0_algPoints_equivariant_of_abelJacobi
         apply RelativeGroupLaw.AlgPoints.toPoint_injective
         exact hadd x y }
   let s : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase :=
-    ⟨(sectionBaseChange Ω ε).1 ≫ eC.inv, by
+    ⟨(sectionBaseChange Ω ε).val ≫ eC.inv, by
       rw [Category.assoc, ← heC, eC.inv_hom_id_assoc]
-      exact (sectionBaseChange Ω ε).2⟩
-  have hs : s.1 ≫ eC.hom ≫ pullback.fst c (specMap K Ω) =
-      specMap K Ω ≫ ε.1 := by
-    change ((sectionBaseChange Ω ε).1 ≫ eC.inv) ≫ eC.hom ≫ _ = _
+      exact (sectionBaseChange Ω ε).property⟩
+  have hs : s.val ≫ eC.hom ≫ pullback.fst c (specMap K Ω) =
+      specMap K Ω ≫ ε.val := by
+    change ((sectionBaseChange Ω ε).val ≫ eC.inv) ≫ eC.hom ≫ _ = _
     rw [Category.assoc, eC.inv_hom_id_assoc]
     exact sectionBaseChange_coe_fst (R := K) Ω ε
   have hpoint' : ∀ x : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase,
       ∃ Dv : Divisor.degZero (K := Ω) (F := F),
         (Dv : Divisor Ω F) = Finsupp.single (M.pointEquivPlace x) 1 -
           Finsupp.single (M.pointEquivPlace s) 1 ∧
-        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 =
-          x.1 ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.1 := by
+        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val =
+          x.val ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.val := by
     intro x
     exact hpoint x s hs
   refine ⟨e, fun x s hs => hpoint x s hs, ?_⟩
@@ -134,26 +134,26 @@ theorem exists_pic0_algPoints_equivariant_of_abelJacobi
     rw [← hθbase, θ.inv_hom_id_assoc]
   let twist : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase →
       SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase := fun x =>
-    ⟨a ≫ x.1 ≫ θ.inv, by
+    ⟨a ≫ x.val ≫ θ.inv, by
       apply (cancel_mono a).1
-      rw [Category.assoc, Category.assoc, Category.assoc, hθinvbase, x.2,
+      rw [Category.assoc, Category.assoc, Category.assoc, hθinvbase, x.property,
         Category.comp_id, Category.id_comp]⟩
   have htwist (x : SchemeHomOver (𝟙 (Spec (.of Ω))) M.toBase) :
-      (twist x).1 ≫ θ.hom = a ≫ x.1 := by
-    change (a ≫ x.1 ≫ θ.inv) ≫ θ.hom = _
+      (twist x).val ≫ θ.hom = a ≫ x.val := by
+    change (a ≫ x.val ≫ θ.inv) ≫ θ.hom = _
     rw [Category.assoc, Category.assoc, θ.inv_hom_id, Category.comp_id]
-  have hsθ : s.1 ≫ θ.hom = a ≫ s.1 := by
+  have hsθ : s.val ≫ θ.hom = a ≫ s.val := by
     apply (cancel_mono eC.hom).1
     apply pullback.hom_ext
     · simp only [Category.assoc]
       rw [hθproj, hs, ← Category.assoc, ha]
     · calc
-        (s.1 ≫ θ.hom) ≫ eC.hom ≫ pullback.snd c (specMap K Ω) =
-            s.1 ≫ (θ.hom ≫ M.toBase) := by simp only [Category.assoc, heC]
-        _ = s.1 ≫ (M.toBase ≫ a) := by rw [hθbase]
-        _ = a := by rw [← Category.assoc, s.2, Category.id_comp]
-        _ = (a ≫ s.1) ≫ eC.hom ≫ pullback.snd c (specMap K Ω) := by
-          simp only [Category.assoc, heC, s.2, Category.comp_id]
+        (s.val ≫ θ.hom) ≫ eC.hom ≫ pullback.snd c (specMap K Ω) =
+            s.val ≫ (θ.hom ≫ M.toBase) := by simp only [Category.assoc, heC]
+        _ = s.val ≫ (M.toBase ≫ a) := by rw [hθbase]
+        _ = a := by rw [← Category.assoc, s.property, Category.id_comp]
+        _ = (a ≫ s.val) ≫ eC.hom ≫ pullback.snd c (specMap K Ω) := by
+          simp only [Category.assoc, heC, s.property, Category.comp_id]
   have hgs : g • M.pointEquivPlace s = M.pointEquivPlace s :=
     (hgpoint s s hsθ).symm
   have hinvproj : θ.inv ≫ eC.hom ≫ pullback.fst c (specMap K Ω) =
@@ -199,11 +199,11 @@ theorem exists_pic0_algPoints_equivariant_of_abelJacobi
     apply RelativeGroupLaw.AlgPoints.toPoint_injective
     apply Subtype.ext
     rw [RelativeGroupLaw.AlgPoints.toPoint_smul_coe, hpy, hpx]
-    change (a ≫ x.1 ≫ θ.inv) ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.1 =
-      a ≫ x.1 ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.1
-    have htail := congrArg (fun t => t ≫ aj.1) hinvproj
+    change (a ≫ x.val ≫ θ.inv) ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.val =
+      a ≫ x.val ≫ eC.hom ≫ pullback.fst c (specMap K Ω) ≫ aj.val
+    have htail := congrArg (fun t => t ≫ aj.val) hinvproj
     simp only [Category.assoc] at htail
-    simpa only [Category.assoc] using congrArg (fun t => a ≫ x.1 ≫ t) htail
+    simpa only [Category.assoc] using congrArg (fun t => a ≫ x.val ≫ t) htail
   intro z
   exact hgen (Pic0.mem_closure_mk_single_sub_single
     IsCurveOver.deg_eq_one_of_isAlgClosed (M.pointEquivPlace s) z)

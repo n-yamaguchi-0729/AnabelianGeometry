@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -79,9 +79,9 @@ theorem exists_arithmeticPrimaryEquiv_of_commonSource
     Subgroup.ext fun x => ⟨fun hx => (hrep x (hπ x hx)).mp hx,
       fun hx => (hrep x (hπ' x hx)).mpr hx⟩
   have : IsClosed (arithmeticPrimaryKernel p D : Set U) :=
-    (AbelianProPQuotient.kernel_isClosed p D).isCompact.image continuous_subtype_val |>.isClosed
+    (AbelianProPQuotient.kernel_isClosed p D).isCompact.image continuous_subtypeVal |>.isClosed
   have : IsClosed (arithmeticPrimaryKernel p D' : Set V) :=
-    (AbelianProPQuotient.kernel_isClosed p D').isCompact.image continuous_subtype_val |>.isClosed
+    (AbelianProPQuotient.kernel_isClosed p D').isCompact.image continuous_subtypeVal |>.isClosed
   let e := continuousQuotientByKernelEquiv q hq
   let e' := continuousQuotientByKernelEquiv q' hq'
   let I := QuotientGroup.congrₜ q.toMonoidHom.ker q'.toMonoidHom.ker

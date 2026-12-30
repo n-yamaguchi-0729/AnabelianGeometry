@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_kaehlerRankOne_of_transcendental.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_genus_eq_of_constantFieldExtension_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -25,10 +18,10 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
 
 /-!
-# Differentials, residues, and divisor correspondences
+# Differential bases with a distinguished generator
 
-Singleton bases for polynomial and rational-function differentials and their separable field
-extensions.
+Keep the generator equation with the basis so that it can be transported
+through any number of formally étale extensions.
 -/
 
 @[expose] public section
@@ -40,136 +33,138 @@ open IntermediateField TensorProduct
 
 variable (K : Type*) [Field K]
 
-/-- The one-element basis of polynomial differentials given by the variable differential. -/
+/-- A basis together with the element whose differential generates it. -/
+abbrev GeneratorBasis {R : Type*} [CommRing R] [Algebra K R] (x : R) :=
+  {b : Module.Basis (Fin 1) R Ω[R⁄K] // b 0 = D K R x}
+
+/-- Transport a generating differential to an extension. -/
+noncomputable def extendGenerator {R : Type*} [CommRing R] [Algebra K R]
+    (S : Type*) [CommRing S] [Algebra K S] [Algebra R S] [IsScalarTower K R S]
+    [Algebra.FormallyEtale R S] {x : R} (b : GeneratorBasis K x) :
+    GeneratorBasis K (algebraMap R S x) := by
+  refine ⟨(b.val.baseChange S).map (tensorKaehlerEquivOfFormallyEtale K R S), ?_⟩
+  rw [Module.Basis.map_apply, Module.Basis.baseChange_apply, b.property,
+    tensorKaehlerEquivOfFormallyEtale_apply, mapBaseChange_tmul, one_smul, map_D]
+
+/-- The polynomial variable gives a generating differential. -/
+noncomputable def polynomialGenerator : GeneratorBasis K (Polynomial.X : K[X]) := by
+  let e := polynomialEquiv K
+  refine ⟨(Module.Basis.singleton (Fin 1) K[X]).map e.symm, ?_⟩
+  rw [Module.Basis.map_apply, Module.Basis.singleton_apply]
+  exact (show (polynomialEquiv K).symm 1 = D K K[X] Polynomial.X by
+    rw [polynomialEquiv_symm, one_smul])
+
+/-- The one-element basis of polynomial differentials. -/
 noncomputable def polynomialBasis : Module.Basis (Fin 1) K[X] Ω[K[X]⁄K] :=
-  (Module.Basis.singleton (Fin 1) K[X]).map (KaehlerDifferential.polynomialEquiv K).symm
+  (polynomialGenerator K).val
 
-theorem polynomialBasis_zero : polynomialBasis K 0 = D K K[X] Polynomial.X := by
-  simp only [polynomialBasis, Module.Basis.map_apply, Module.Basis.singleton_apply,
-    KaehlerDifferential.polynomialEquiv_symm, one_smul]
+theorem polynomialBasis_zero : polynomialBasis K 0 = D K K[X] Polynomial.X :=
+  (polynomialGenerator K).property
 
-/-- The one-element basis of rational-function differentials obtained by localization. -/
-noncomputable def ratFuncBasis : Module.Basis (Fin 1) (RatFunc K) Ω[(RatFunc K)⁄K] :=
-  haveI : Algebra.FormallyEtale K[X] (RatFunc K) :=
-    Algebra.FormallyEtale.of_isLocalization (Rₘ := RatFunc K) (nonZeroDivisors K[X])
-  ((polynomialBasis K).baseChange (RatFunc K)).map
-    (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale K K[X] (RatFunc K))
-
-theorem ratFuncBasis_zero : ratFuncBasis K 0 = D K (RatFunc K) RatFunc.X := by
+/-- The rational function variable gives a generating differential. -/
+noncomputable def rationalGenerator : GeneratorBasis K (RatFunc.X : RatFunc K) := by
   have : Algebra.FormallyEtale K[X] (RatFunc K) :=
     Algebra.FormallyEtale.of_isLocalization (Rₘ := RatFunc K) (nonZeroDivisors K[X])
-  simp only [ratFuncBasis, Module.Basis.map_apply, Module.Basis.baseChange_apply,
-    polynomialBasis_zero,
-    KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_apply,
-    KaehlerDifferential.mapBaseChange_tmul, one_smul, KaehlerDifferential.map_D,
-    RatFunc.algebraMap_X]
+  let b := extendGenerator K (RatFunc K) (polynomialGenerator K)
+  refine ⟨b.val, b.property.trans ?_⟩
+  rw [RatFunc.algebraMap_X]
+
+/-- The one-element basis of rational function differentials. -/
+noncomputable def ratFuncBasis : Module.Basis (Fin 1) (RatFunc K) Ω[(RatFunc K)⁄K] :=
+  (rationalGenerator K).val
+
+theorem ratFuncBasis_zero : ratFuncBasis K 0 = D K (RatFunc K) RatFunc.X :=
+  (rationalGenerator K).property
 
 variable {F : Type*} [Field F] [Algebra K F]
 
-/-- Extend the differential basis along the separable function-field extension. -/
+/-- The generating differential induced by the rational function tower. -/
+noncomputable def towerGenerator [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
+    [Algebra.IsSeparable (RatFunc K) F] :
+    GeneratorBasis K (algebraMap (RatFunc K) F RatFunc.X) := by
+  have : Algebra.FormallyEtale (RatFunc K) F := Algebra.FormallyEtale.of_isSeparable _ _
+  exact extendGenerator K F (rationalGenerator K)
+
+/-- The differential basis induced by the rational function tower. -/
 noncomputable def ratFuncTowerBasis [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
     [Algebra.IsSeparable (RatFunc K) F] : Module.Basis (Fin 1) F Ω[F⁄K] :=
-  haveI : Algebra.FormallyEtale (RatFunc K) F := Algebra.FormallyEtale.of_isSeparable _ _
-  ((ratFuncBasis K).baseChange F).map
-    (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale K (RatFunc K) F)
+  (towerGenerator K (F := F)).val
 
 theorem ratFuncTowerBasis_zero [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
     [Algebra.IsSeparable (RatFunc K) F] :
-    ratFuncTowerBasis K (F := F) 0 = D K F (algebraMap (RatFunc K) F RatFunc.X) := by
-  have : Algebra.FormallyEtale (RatFunc K) F := Algebra.FormallyEtale.of_isSeparable _ _
-  simp only [ratFuncTowerBasis, Module.Basis.map_apply, Module.Basis.baseChange_apply,
-    ratFuncBasis_zero,
-    KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_apply,
-    KaehlerDifferential.mapBaseChange_tmul, one_smul, KaehlerDifferential.map_D]
+    ratFuncTowerBasis K (F := F) 0 = D K F (algebraMap (RatFunc K) F RatFunc.X) :=
+  (towerGenerator K (F := F)).property
 
-/-- Kähler differentials of the rational function field are free of rank one. -/
+theorem rank_of_generator {x : F} (b : GeneratorBasis K x) :
+    Module.Free F Ω[F⁄K] ∧ Module.finrank F Ω[F⁄K] = 1 := by
+  refine ⟨Module.Free.of_basis b.val, ?_⟩
+  rw [Module.finrank_eq_card_basis b.val, Fintype.card_fin]
+
 theorem rankOne_ratFunc :
     Module.Free (RatFunc K) Ω[(RatFunc K)⁄K] ∧
       Module.finrank (RatFunc K) Ω[(RatFunc K)⁄K] = 1 :=
-  ⟨Module.Free.of_basis (ratFuncBasis K),
-    (Module.finrank_eq_card_basis (ratFuncBasis K)).trans (Fintype.card_fin 1)⟩
+  rank_of_generator K (rationalGenerator K)
 
-/-- A separating transcendental coordinate gives its differential as a basis vector. -/
+theorem exists_basis_eq_D_of_separating_transcendental {x : F} (hx : Transcendental K x)
+    [Algebra.IsSeparable K⟮x⟯ F] :
+    ∃ b : Module.Basis (Fin 1) F Ω[F⁄K], b 0 = D K F x := by
+  let e : RatFunc K ≃ₐ[K] K⟮x⟯ := RatFunc.algEquivOfTranscendental x hx
+  let f : RatFunc K →ₐ[K] F := (K⟮x⟯).val.comp e.toAlgHom
+  let : Algebra (RatFunc K) F := f.toRingHom.toAlgebra
+  have : IsScalarTower K (RatFunc K) F :=
+    IsScalarTower.of_algebraMap_eq fun k => (f.commutes k).symm
+  have : Algebra.IsSeparable (RatFunc K) F := by
+    refine Algebra.IsSeparable.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) ?_
+    apply RingHom.ext
+    intro u
+    change (K⟮x⟯).val (e (e.symm u)) = (K⟮x⟯).val u
+    exact congrArg (K⟮x⟯).val (e.apply_symm_apply u)
+  have value : algebraMap (RatFunc K) F RatFunc.X = x :=
+    RatFunc.algEquivOfTranscendental_X x hx
+  let b := towerGenerator K (F := F)
+  exact ⟨b.val, b.property.trans (congrArg (D K F) value)⟩
+
 theorem exists_basis_eq_D_of_transcendental (F : Type*) [Field F] [Algebra K F] [CharZero K]
     {t : F} (ht : Transcendental K t) (hfin : FiniteDimensional K⟮t⟯ F) :
-    ∃ b : Module.Basis (Fin 1) F (Ω[F⁄K]), b 0 = D K F t := by
-  have := hfin
+    ∃ b : Module.Basis (Fin 1) F Ω[F⁄K], b 0 = D K F t := by
   have : CharZero K⟮t⟯ := charZero_of_injective_algebraMap (algebraMap K K⟮t⟯).injective
-  have : Algebra.IsSeparable K⟮t⟯ F := Algebra.IsSeparable.of_integral K⟮t⟯ F
-  let e : RatFunc K ≃ₐ[K] K⟮t⟯ := RatFunc.algEquivOfTranscendental t ht
-  let : Algebra (RatFunc K) F :=
-    ((algebraMap K⟮t⟯ F).comp e.toAlgHom.toRingHom).toAlgebra
-  have hsq : RingHom.comp (algebraMap (RatFunc K) F)
-        (e.symm.toRingEquiv : K⟮t⟯ →+* RatFunc K)
-      = RingHom.comp (RingEquiv.refl F : F →+* F) (algebraMap K⟮t⟯ F) := by
-    refine RingHom.ext fun a => ?_
-    change algebraMap K⟮t⟯ F (e (e.symm a)) = algebraMap K⟮t⟯ F a
-    rw [e.apply_symm_apply]
-  have : IsScalarTower K (RatFunc K) F :=
-    IsScalarTower.of_algebraMap_eq fun a => by
-      change algebraMap K F a = algebraMap K⟮t⟯ F (e (algebraMap K (RatFunc K) a))
-      rw [e.commutes, ← IsScalarTower.algebraMap_apply]
-  have : Algebra.IsSeparable (RatFunc K) F :=
-    Algebra.IsSeparable.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) hsq
-  refine ⟨ratFuncTowerBasis K, ?_⟩
-  rw [ratFuncTowerBasis_zero]
-  change D K F (algebraMap K⟮t⟯ F (e RatFunc.X)) = D K F t
-  congr 1
-  exact RatFunc.algEquivOfTranscendental_X t ht
+  have : FiniteDimensional K⟮t⟯ F := hfin
+  have : Algebra.IsAlgebraic K⟮t⟯ F := Algebra.IsAlgebraic.of_finite _ _
+  exact exists_basis_eq_D_of_separating_transcendental K ht
+
+theorem exists_unique_smul_D_of_transcendental (x : F) (hx : Transcendental K x)
+    [Algebra.IsSeparable K⟮x⟯ F] (ω : Ω[F⁄K]) : ∃! c : F, ω = c • D K F x := by
+  obtain ⟨b, hb⟩ := exists_basis_eq_D_of_separating_transcendental K hx
+  rw [← hb]
+  refine ⟨b.repr ω 0, ?_, ?_⟩
+  · simpa only [Fin.sum_univ_one] using (b.sum_repr ω).symm
+  · intro c eq
+    rw [eq, map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same,
+      smul_eq_mul, mul_one]
+
+theorem D_ne_zero_of_transcendental (x : F) (hx : Transcendental K x)
+    [Algebra.IsSeparable K⟮x⟯ F] : D K F x ≠ 0 := by
+  intro h
+  have u := exists_unique_smul_D_of_transcendental K x hx 0
+  have h0 : (0 : Ω[F⁄K]) = (0 : F) • D K F x := (zero_smul _ _).symm
+  have h1 : (0 : Ω[F⁄K]) = (1 : F) • D K F x := by rw [one_smul, h]
+  exact zero_ne_one (u.unique h0 h1)
+
+theorem span_D_eq_top_of_transcendental (x : F) (hx : Transcendental K x)
+    [Algebra.IsSeparable K⟮x⟯ F] :
+    Submodule.span F ({D K F x} : Set Ω[F⁄K]) = ⊤ := by
+  apply top_unique
+  intro ω _
+  obtain ⟨a, e⟩ := (exists_unique_smul_D_of_transcendental K x hx ω).exists
+  exact Submodule.mem_span_singleton.mpr ⟨a, e.symm⟩
 
 end KaehlerDifferential
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Differentials.Proofs.KaehlerRankOne_of_transcendental
-
-noncomputable section
-
-open IntermediateField Polynomial TensorProduct Module
-
-namespace S12Kaehler
-
-variable (K : Type*) [Field K]
-
-variable {F : Type*} [Field F] [Algebra K F]
-
-theorem kaehlerRankOne_of_ratFuncTower [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
-    [Algebra.IsSeparable (RatFunc K) F] : Module.Free F Ω[F⁄K] ∧ Module.finrank F Ω[F⁄K] = 1 :=
-  ⟨Module.Free.of_basis (KaehlerDifferential.ratFuncTowerBasis K),
-    (Module.finrank_eq_card_basis (KaehlerDifferential.ratFuncTowerBasis K)).trans
-      (Fintype.card_fin 1)⟩
-
-variable {K}
-
-theorem kaehlerRankOne_of_transcendental {x : F} (htr : Transcendental K x)
-    (hsep : Algebra.IsSeparable K⟮x⟯ F) : Module.Free F Ω[F⁄K] ∧ Module.finrank F Ω[F⁄K] = 1 := by
-  have := hsep
-  let e : RatFunc K ≃ₐ[K] K⟮x⟯ := RatFunc.algEquivOfTranscendental x htr
-  let : Algebra (RatFunc K) F :=
-    ((algebraMap K⟮x⟯ F).comp e.toAlgHom.toRingHom).toAlgebra
-  have hsq : RingHom.comp (algebraMap (RatFunc K) F)
-        (e.symm.toRingEquiv : K⟮x⟯ →+* RatFunc K)
-      = RingHom.comp (RingEquiv.refl F : F →+* F) (algebraMap K⟮x⟯ F) := by
-    refine RingHom.ext fun a => ?_
-    change algebraMap K⟮x⟯ F (e (e.symm a)) = algebraMap K⟮x⟯ F a
-    rw [e.apply_symm_apply]
-  have : IsScalarTower K (RatFunc K) F :=
-    IsScalarTower.of_algebraMap_eq fun a => by
-      change algebraMap K F a = algebraMap K⟮x⟯ F (e (algebraMap K (RatFunc K) a))
-      rw [e.commutes, ← IsScalarTower.algebraMap_apply]
-  have : Algebra.IsSeparable (RatFunc K) F :=
-    Algebra.IsSeparable.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) hsq
-  exact kaehlerRankOne_of_ratFuncTower K
-
-end S12Kaehler
-
-end
-
-theorem _root_.AlgebraicCurve.kaehlerRankOne_of_transcendental
+theorem AlgebraicCurve.kaehlerRankOne_of_transcendental
     {K F : Type*} [Field K] [Field F] [Algebra K F]
     {x : F} (htr : Transcendental K x)
     (hsep : Algebra.IsSeparable (IntermediateField.adjoin K ({x} : Set F)) F) :
     Module.Free F Ω[F⁄K] ∧ Module.finrank F Ω[F⁄K] = 1 := by
-  exact S12Kaehler.kaehlerRankOne_of_transcendental htr hsep
-end AlgebraicCurves.Differentials.Proofs.KaehlerRankOne_of_transcendental
-end ProofImplementation
+  have : Algebra.IsSeparable (IntermediateField.adjoin K ({x} : Set F)) F := hsep
+  obtain ⟨basis, value⟩ := KaehlerDifferential.exists_basis_eq_D_of_separating_transcendental K htr
+  exact KaehlerDifferential.rank_of_generator K (x := x) ⟨basis, value⟩

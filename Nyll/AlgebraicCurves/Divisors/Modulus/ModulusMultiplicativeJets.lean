@@ -6,7 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusJets
+public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusLocalUnits
+public import Nyll.AlgebraicCurves.Places.Orders.AdicValuationSubLe
+public import Nyll.AlgebraicCurves.Places.Rational.Basic
 
 /-!
 # Multiplicative approximation with zeros and poles
@@ -17,8 +19,8 @@ interpolated need not be local units. Thus a test function for a local symbol ca
 retain a specified zero or pole at one place while being congruent to one at all
 the other places in the modulus.
 
-The input approximation theorem is the proved place approximation imported by
-`ModulusJets`; no approximation assumption or local-symbol existence is added.
+The multiplicative bound follows by adjusting the requested additive
+precision by the order of each target germ.
 -/
 
 @[expose] public section

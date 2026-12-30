@@ -1,617 +1,329 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import Mathlib.Algebra.DualNumber
-public import Mathlib.RingTheory.DualNumber
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Nyll.AbelianVarieties.Basic
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
+
+public import Mathlib.RingTheory.DualNumber
+public import Mathlib.Algebra.TrivSqZeroExt.Ideal
+public import Nyll.AlgebraicCurves.Geometry.Deformation.SquareZeroDeformation
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEtaleSchemeNsmul
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawSmoothOfRelativeDimension
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFormallyUnramifiedSchemeNsmulIsUnit
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
+public import Nyll.SchemeTheory.LocalGeometry.RationalPointStalk
+public import Nyll.SchemeTheory.Morphisms.AffineGeometricTangentFiniteEtale
 
-/-!
-# Etaleness of an endomorphism kernel
+/-! # Polynomial endomorphisms with zero differential on the generator
 
-The action on the maximal ideal controls infinitesimal points of a polynomial endomorphism.
+Take the quotient of two evaluation homomorphisms that agree after reduction.
+It kills the positive powers of the generator. Multiplication by the absolute
+value of the constant coefficient detects the remaining infinitesimal point.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-namespace RelativeGroupLaw_etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq
-
 noncomputable section
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
+open CategoryTheory AlgebraicGeometry NeronModelInfra GoodReductionJacobian
+open scoped TensorProduct
 
 universe u
 
-namespace P2mFrobSep
+namespace AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
+namespace RelativeGroupLaw_etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq.P2mFrobSep
 
-section Algebra
+variable {K : Type u} [Field K]
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-
-theorem formallyUnramified_of_forall_derivation_eq_zero [Algebra.EssFiniteType R S]
-    (H : ∀ (m : Ideal S) (_ : m.IsMaximal) (δ : Derivation R S (S ⧸ m)), δ = 0) :
+/-- Test relative differentials at closed points, with the constants of the
+ground field factored through the source algebra. -/
+private theorem testDualNumbers [IsAlgClosed K] {R S : Type u} [CommRing R] [CommRing S]
+    [Algebra K S] [Algebra R S] [Algebra.FiniteType K S] [Algebra.FiniteType R S]
+    (base : ∀ k : K, ∃ r : R, algebraMap R S r = algebraMap K S k)
+    (test : ∀ a : S →+* DualNumber K,
+      (∀ c : K, a (algebraMap K S c) = algebraMap K (DualNumber K) c) →
+      (∀ r : R, (a (algebraMap R S r)).snd = 0) → ∀ s, (a s).snd = 0) :
     Algebra.FormallyUnramified R S := by
-  refine ⟨?_⟩
-  rw [← Module.support_eq_empty_iff (R := S), Set.eq_empty_iff_forall_notMem]
-  intro p hp
-  rw [Module.mem_support_iff_of_finite] at hp
-  obtain ⟨m, hm, hpm⟩ := Ideal.exists_le_maximal p.asIdeal p.2.ne_top
-  have hlin : ∀ ℓ : Ω[S⁄R] →ₗ[S] (S ⧸ m), ℓ = 0 := fun ℓ => by
-    have h := H m hm ((KaehlerDifferential.linearMapEquivDerivation R S) ℓ)
-    exact (LinearEquiv.map_eq_zero_iff _).mp h
-  have key : (m • ⊤ : Submodule S Ω[S⁄R]) = ⊤ := by
-    let : Field (S ⧸ m) := Ideal.Quotient.field m
-    rw [← Submodule.Quotient.subsingleton_iff]
-    refine ⟨fun a b => ?_⟩
-    rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff (S ⧸ m)]
-    intro φ
-    obtain ⟨ω, hω⟩ := Submodule.mkQ_surjective (m • ⊤ : Submodule S Ω[S⁄R]) (a - b)
-    have := hlin ((φ.restrictScalars S).comp (Submodule.mkQ (m • ⊤ : Submodule S Ω[S⁄R])))
-    rw [← hω]
-    exact LinearMap.congr_fun this ω
-  obtain ⟨r, hr1, hr⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul m
-    (⊤ : Submodule S Ω[S⁄R]) Module.Finite.fg_top (by rw [key])
-  have hrann : r ∈ Module.annihilator S Ω[S⁄R] :=
-    Module.mem_annihilator.mpr fun n => hr n Submodule.mem_top
-  have hrm : r ∈ m := hpm (hp hrann)
-  have h1 : (1 : S) ∈ m := by simpa using m.sub_mem hrm hr1
-  exact hm.ne_top ((Ideal.eq_top_iff_one m).mpr h1)
-
-end Algebra
-
-section Dual
-
-variable (K : Type u) [Field K]
-
-/-- Projection from the dual numbers to their constant coefficient. -/
-def π₀ : DualNumber K →+* K := (TrivSqZeroExt.fstHom K K K).toRingHom
-
-/-- The inclusion of constants into the dual numbers. -/
-def ι₀ : K →+* DualNumber K := algebraMap K (DualNumber K)
-
-/-- The endomorphism of dual numbers discarding the infinitesimal part. -/
-def g₀ : DualNumber K →+* DualNumber K := (ι₀ K).comp (π₀ K)
-
-@[scoped simp] theorem π₀_apply (z : DualNumber K) : π₀ K z = z.fst := rfl
-
-@[scoped simp] theorem ι₀_apply (c : K) : ι₀ K c = TrivSqZeroExt.inl c := rfl
-
-theorem g₀_apply (z : DualNumber K) : g₀ K z = TrivSqZeroExt.inl z.fst := rfl
-
-theorem g₀_eq_self_iff (z : DualNumber K) : g₀ K z = z ↔ z.snd = 0 := by
-  rw [g₀_apply]
   constructor
-  · intro h; rw [← h]; rfl
-  · intro h; exact TrivSqZeroExt.ext rfl h.symm
+  apply (Module.support_eq_empty_iff (R := S)).mp
+  rw [Set.eq_empty_iff_forall_notMem]
+  intro p hp
+  obtain ⟨m, hm, incl⟩ := Ideal.exists_le_maximal p.asIdeal p.isPrime.ne_top
+  let q : PrimeSpectrum S := ⟨m, hm.isPrime⟩
+  have nonzero : Nontrivial (m.ResidueField ⊗[S] Ω[S⁄R]) :=
+    (Module.mem_support_iff_nontrivial_residueField_tensorProduct q).mp
+      (Module.mem_support_mono (q := q) incl hp)
+  have : Algebra.FiniteType K m.ResidueField := Algebra.FiniteType.of_surjective
+    (IsScalarTower.toAlgHom K S m.ResidueField) m.algebraMap_residueField_surjective
+  have : Module.Finite K m.ResidueField :=
+    finite_of_finite_type_of_isJacobsonRing K m.ResidueField
+  let e := RingEquiv.ofBijective (algebraMap K m.ResidueField)
+    (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K) (K := m.ResidueField))
+  let x := e.symm.toRingHom.comp (algebraMap S m.ResidueField)
+  have trivial (d : Derivation R S m.ResidueField) : d = 0 := by
+    let a : S →+* DualNumber K :=
+      { toFun s := (x s, e.symm (d s))
+        map_zero' := TrivSqZeroExt.ext (map_zero x) (by
+          change e.symm (d 0) = 0
+          rw [map_zero, map_zero])
+        map_one' := TrivSqZeroExt.ext (map_one x) (by
+          change e.symm (d 1) = 0
+          rw [d.map_one_eq_zero, map_zero])
+        map_add' s t := TrivSqZeroExt.ext (map_add x s t) (by
+          change e.symm (d (s + t)) = e.symm (d s) + e.symm (d t)
+          rw [map_add, map_add])
+        map_mul' s t := TrivSqZeroExt.ext (map_mul x s t) (by
+          change e.symm (d (s * t)) = e.symm (algebraMap S m.ResidueField s) * e.symm (d t) +
+            e.symm (d s) * e.symm (algebraMap S m.ResidueField t)
+          rw [d.leibniz, Algebra.smul_def, Algebra.smul_def, map_add, map_mul, map_mul,
+            mul_comm (e.symm (d s))]) }
+    have kills (r : R) : (a (algebraMap R S r)).snd = 0 :=
+      (congrArg e.symm (d.map_algebraMap r)).trans (map_zero _)
+    have scalar (c : K) : a (algebraMap K S c) = algebraMap K (DualNumber K) c := by
+      apply TrivSqZeroExt.ext
+      · change e.symm (algebraMap S m.ResidueField (algebraMap K S c)) = c
+        rw [← IsScalarTower.algebraMap_apply]
+        exact e.symm_apply_apply c
+      · obtain ⟨r, hr⟩ := base c
+        rw [← hr]
+        exact kills r
+    apply Derivation.ext
+    intro s
+    exact e.symm.injective ((test a scalar kills s).trans (map_zero e.symm).symm)
+  have : Subsingleton (Derivation R S m.ResidueField) :=
+    ⟨fun a b => (trivial a).trans (trivial b).symm⟩
+  have : Subsingleton (Ω[S⁄R] →ₗ[S] m.ResidueField) :=
+    (KaehlerDifferential.linearMapEquivDerivation R S).injective.subsingleton
+  have : Subsingleton (Module.Dual m.ResidueField (m.ResidueField ⊗[S] Ω[S⁄R])) :=
+    (LinearMap.liftBaseChangeEquiv m.ResidueField).surjective.subsingleton
+  exact not_nontrivial_iff_subsingleton.mpr
+    ((Module.subsingleton_dual_iff m.ResidueField).mp inferInstance) nonzero
 
-theorem π₀_comp_ι₀ : (π₀ K).comp (ι₀ K) = RingHom.id K := by
-  ext c; rfl
+variable {A : Scheme.{u}} {f : A ⟶ Spec (.of K)}
 
-theorem π₀_surjective : Function.Surjective (π₀ K) := fun c => ⟨ι₀ K c, rfl⟩
+private abbrev reset (K : Type u) [Field K] : DualNumber K →+* DualNumber K :=
+  (algebraMap K (DualNumber K)).comp (TrivSqZeroExt.fstHom K K K).toRingHom
 
-/-- The spectrum of the base field. -/
-abbrev SK : Scheme.{u} := Spec (CommRingCat.of K)
+private abbrev reduce (K : Type u) [Field K] :
+    Spec (.of (DualNumber K)) ⟶ Spec (.of (DualNumber K)) :=
+  Spec.map (CommRingCat.ofHom (reset K))
 
-/-- The spectrum of the dual numbers. -/
-abbrev SKε : Scheme.{u} := Spec (CommRingCat.of (DualNumber K))
-
-/-- The structure map of the dual-number point. -/
-def pε : SKε K ⟶ SK K := Spec.map (CommRingCat.ofHom (ι₀ K))
-
-/-- The zero section of the dual-number point. -/
-def iε : SK K ⟶ SKε K := Spec.map (CommRingCat.ofHom (π₀ K))
-
-/-- The endomorphism projecting an infinitesimal point to its constant part. -/
-def ρ : SKε K ⟶ SKε K := Spec.map (CommRingCat.ofHom (g₀ K))
-
-theorem ρ_eq : ρ K = pε K ≫ iε K := by
-  rw [ρ, pε, iε, ← Spec.map_comp]; rfl
-
-theorem iε_comp_pε : iε K ≫ pε K = 𝟙 _ := by
-  rw [iε, pε, ← Spec.map_comp, ← CommRingCat.ofHom_comp, π₀_comp_ι₀]
-  exact Spec.map_id _
-
-theorem iε_comp_ρ : iε K ≫ ρ K = iε K := by
-  rw [ρ_eq, ← Category.assoc, iε_comp_pε, Category.id_comp]
-
-theorem ρ_comp_pε : ρ K ≫ pε K = pε K := by
-  rw [ρ_eq, Category.assoc, iε_comp_pε, Category.comp_id]
-
-scoped instance : IsClosedImmersion (iε K) :=
-  IsClosedImmersion.spec_of_surjective _ (π₀_surjective K)
-
-theorem isNilpotent_ker_specMap {R' S' : CommRingCat.{u}} (φ : R' ⟶ S')
-    (h2 : ∀ a ∈ RingHom.ker φ.hom, ∀ b ∈ RingHom.ker φ.hom, a * b = 0) :
-    IsNilpotent (Spec.map φ).ker := by
-  refine ⟨2, ?_⟩
-  change (Spec.map φ).ker ^ 2 = ⊥
-  refine le_bot_iff.mp (Scheme.IdealSheafData.le_of_isAffine ?_)
-  rw [Scheme.IdealSheafData.ideal_pow, Pi.pow_apply, Scheme.Hom.ker_apply,
-    Scheme.IdealSheafData.ideal_bot, Pi.bot_apply, pow_two, Ideal.mul_le]
-  intro a ha b hb
-  change (Spec.map φ).appTop a = 0 at ha
-  change (Spec.map φ).appTop b = 0 at hb
-  have hnat := Scheme.ΓSpecIso_naturality φ
-  have ha' : (Scheme.ΓSpecIso R').hom a ∈ RingHom.ker φ.hom := by
-    change φ ((Scheme.ΓSpecIso R').hom a) = 0
-    rw [← CategoryTheory.comp_apply, ← hnat, CategoryTheory.comp_apply, ha, map_zero]
-  have hb' : (Scheme.ΓSpecIso R').hom b ∈ RingHom.ker φ.hom := by
-    change φ ((Scheme.ΓSpecIso R').hom b) = 0
-    rw [← CategoryTheory.comp_apply, ← hnat, CategoryTheory.comp_apply, hb, map_zero]
-  have hab := h2 _ ha' _ hb'
-  rw [← map_mul] at hab
-  have hinj : Function.Injective (Scheme.ΓSpecIso R').hom :=
-    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R').hom).1
-  change a * b ∈ (⊥ : Ideal _)
-  rw [Ideal.mem_bot]
-  exact hinj (by rw [hab, map_zero])
-
-theorem isNilpotent_ker_iε : IsNilpotent (iε K).ker := by
-  refine isNilpotent_ker_specMap _ fun a ha b hb => ?_
-  have ha' : a.fst = 0 := ha
-  have hb' : b.fst = 0 := hb
-  ext
-  · simp [ha', hb']
-  · simp only [DualNumber.snd_mul, ha', hb', zero_mul, mul_zero, add_zero,
-      TrivSqZeroExt.snd_zero]
-
-theorem not_isUnit_iff_fst_eq_zero (z : DualNumber K) : ¬ IsUnit z ↔ z.fst = 0 := by
-  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, isUnit_iff_ne_zero, not_not]
-
-end Dual
-
-section Tangent
-
-variable {K : Type u} [Field K] {A : Scheme.{u}} (f : A ⟶ Spec (CommRingCat.of K))
-
-/-- A base-field element represented in the stalk at a point. -/
-def κ (y : A) (c : K) : A.presheaf.stalk y :=
-  A.presheaf.germ ⊤ y trivial (f.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv c))
-
-theorem stalkMap_κ (π : SchemeHomOver f f) (x : A) (c : K) :
-    π.1.stalkMap x (κ f (π.1.base x) c) = κ f x c := by
-  unfold κ
-  erw [Scheme.Hom.germ_stalkMap_apply]
-  have h : f.appTop ≫ π.1.appTop = f.appTop := by rw [← Scheme.Hom.comp_appTop, π.2]
-  have h' : π.1.app ⊤ (f.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv c)) =
-      f.appTop ((Scheme.ΓSpecIso (CommRingCat.of K)).inv c) := by
-    change (f.appTop ≫ π.1.appTop) _ = _
-    rw [h]
-  rw [h']
-  rfl
-
-theorem stalkClosedPointTo_κ (w : SKε K ⟶ A) (hw : w ≫ f = pε K) (c : K) :
-    Scheme.stalkClosedPointTo w (κ f (w.base (IsLocalRing.closedPoint (DualNumber K))) c) = ι₀ K c
-      := by
-  have T : ∀ (u : SKε K ⟶ SK K) (_ : u = Spec.map (CommRingCat.ofHom (ι₀ K))),
-      (SK K).presheaf.germ ⊤ (u.base (IsLocalRing.closedPoint _)) trivial ≫
-        Scheme.stalkClosedPointTo u =
-        (Scheme.ΓSpecIso (CommRingCat.of K)).hom ≫ CommRingCat.ofHom (ι₀ K) := by
-    rintro _ rfl
-    exact Scheme.germ_stalkClosedPointTo_Spec _
-  have T' := T (w ≫ f) (by rw [hw]; rfl)
-  rw [Scheme.stalkClosedPointTo_comp] at T'
-  erw [Scheme.Hom.germ_stalkMap_assoc] at T'
-  have T'' := congrArg (fun φ => φ.hom ((Scheme.ΓSpecIso (CommRingCat.of K)).inv c)) T'
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply] at T''
-  rw [Iso.inv_hom_id_apply] at T''
-  exact T''
-
-theorem stalk_ktv (π : SchemeHomOver f f)
-    (hdπ : ∀ x : A, (IsLocalRing.maximalIdeal (A.presheaf.stalk (π.1.base x))).map (π.1.stalkMap
-      x).hom ≤
-      IsLocalRing.maximalIdeal (A.presheaf.stalk x) ^ 2)
-    (w : SKε K ⟶ A) (hw : w ≫ f = pε K) :
-    π.1.stalkMap (w.base (IsLocalRing.closedPoint (DualNumber K))) ≫ Scheme.stalkClosedPointTo w =
-      (π.1.stalkMap (w.base (IsLocalRing.closedPoint (DualNumber K))) ≫ Scheme.stalkClosedPointTo
-        w) ≫
-        CommRingCat.ofHom (g₀ K) := by
-  set x := w.base (IsLocalRing.closedPoint (DualNumber K)) with hx
-  apply CommRingCat.hom_ext
-  apply RingHom.ext
-  intro s
-  simp only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, CommRingCat.hom_ofHom]
-  set φ : A.presheaf.stalk (π.1.base x) →+* DualNumber K :=
-    (Scheme.stalkClosedPointTo w).hom.comp (π.1.stalkMap x).hom with hφdef
-  have hφ : ∀ t, φ t = Scheme.stalkClosedPointTo w (π.1.stalkMap x t) := fun t => rfl
-  have hφκ : ∀ c : K, φ (κ f (π.1.base x) c) = ι₀ K c := fun c => by
-    rw [hφ, stalkMap_κ]
-    exact stalkClosedPointTo_κ f w hw c
-  have hθsq : ∀ a ∈ IsLocalRing.maximalIdeal (A.presheaf.stalk x) ^ 2,
-      Scheme.stalkClosedPointTo w a = 0 := by
-    intro a ha
-    rw [pow_two] at ha
-    have hfst : ∀ b ∈ IsLocalRing.maximalIdeal (A.presheaf.stalk x),
-        (Scheme.stalkClosedPointTo w b).fst = 0 := by
-      intro b hb
-      rw [← not_isUnit_iff_fst_eq_zero]
-      intro hu
-      exact ((IsLocalRing.mem_maximalIdeal _).mp hb)
-        ((isUnit_map_iff (Scheme.stalkClosedPointTo w).hom b).mp hu)
-    refine Submodule.mul_induction_on ha (fun b hb d hd => ?_)
-      (fun b d hb hd => by rw [map_add, hb, hd, add_zero])
-    rw [map_mul]
-    ext
-    · rw [TrivSqZeroExt.fst_mul, hfst b hb, zero_mul, TrivSqZeroExt.fst_zero]
-    · rw [DualNumber.snd_mul, hfst b hb, hfst d hd, zero_mul, mul_zero, add_zero,
-        TrivSqZeroExt.snd_zero]
-  set c := (φ s).fst with hc
-  have hs₀ : s - κ f (π.1.base x) c ∈ IsLocalRing.maximalIdeal (A.presheaf.stalk (π.1.base x)) := by
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    intro hu
-    have hu' : IsUnit (φ (s - κ f (π.1.base x) c)) := hu.map φ
-    rw [map_sub, hφκ] at hu'
-    revert hu'
-    rw [imp_false, not_isUnit_iff_fst_eq_zero, TrivSqZeroExt.fst_sub, ι₀_apply,
-      TrivSqZeroExt.fst_inl,
-      sub_self]
-  have h1 : π.1.stalkMap x (s - κ f (π.1.base x) c) ∈ IsLocalRing.maximalIdeal (A.presheaf.stalk x)
-    ^ 2 :=
-    hdπ x (Ideal.mem_map_of_mem _ hs₀)
-  have h2 : φ s = ι₀ K c := by
-    have := hθsq _ h1
-    rw [← hφ, map_sub, hφκ, sub_eq_zero] at this
-    exact this
-  change φ s = g₀ K (φ s)
-  rw [h2, g₀_apply, ι₀_apply, TrivSqZeroExt.fst_inl]
-
-theorem comp_ktv (π : SchemeHomOver f f)
-    (hdπ : ∀ x : A, (IsLocalRing.maximalIdeal (A.presheaf.stalk (π.1.base x))).map (π.1.stalkMap
-      x).hom ≤
-      IsLocalRing.maximalIdeal (A.presheaf.stalk x) ^ 2)
-    (w : SKε K ⟶ A) (hw : w ≫ f = pε K) :
-    ρ K ≫ w ≫ π.1 = w ≫ π.1 := by
-  have e := Scheme.Spec_stalkClosedPointTo_fromSpecStalk (w ≫ π.1)
-  rw [Scheme.stalkClosedPointTo_comp] at e
-  calc ρ K ≫ w ≫ π.1
-      = ρ K ≫ Spec.map (π.1.stalkMap _ ≫ Scheme.stalkClosedPointTo w) ≫ A.fromSpecStalk _ :=
-        by erw [e]
-    _ = Spec.map ((π.1.stalkMap _ ≫ Scheme.stalkClosedPointTo w) ≫ CommRingCat.ofHom (g₀ K)) ≫
-          A.fromSpecStalk _ := by
-        rw [Spec.map_comp _ (CommRingCat.ofHom (g₀ K)), Category.assoc]; rfl
-    _ = Spec.map (π.1.stalkMap _ ≫ Scheme.stalkClosedPointTo w) ≫ A.fromSpecStalk _ := by
-        rw [← stalk_ktv f π hdπ w hw]
-    _ = w ≫ π.1 := e
-
-end Tangent
-
-section Group
-
-variable {K : Type u} [Field K] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of K)}
-
-/-- The subgroup fixed by a group endomorphism. -/
-def fixSub {M : Type*} [Group M] (F : M →* M) : Subgroup M where
-  carrier := {u | F u = u}
-  mul_mem' := by
-    intro a b ha hb
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
-    rw [map_mul, ha, hb]
-  one_mem' := map_one F
-  inv_mem' := by
-    intro a ha
-    simp only [Set.mem_ofPred_eq] at ha ⊢
-    rw [map_inv, ha]
-
-/-- Pullback of points as a group homomorphism. -/
-def pullHom (L : RelativeGroupLaw K f) (hc : L.IsCommutative) {T T' : Scheme.{u}}
-    {t : T ⟶ Spec (CommRingCat.of K)} {t' : T' ⟶ Spec (CommRingCat.of K)} (ψ : T' ⟶ T)
-    (hψ : ψ ≫ t = t') :
-    letI := L.pointCommGroup hc t
-    letI := L.pointCommGroup hc t'
-    SchemeHomOver t f →* SchemeHomOver t' f :=
-  letI := L.pointCommGroup hc t
-  letI := L.pointCommGroup hc t'
-  { toFun := GoodReductionJacobian.schemeHomOverComp ψ hψ
-    map_one' := L.one_natural t t' ψ hψ
-    map_mul' := L.mul_natural t t' ψ hψ }
-
-theorem pullHom_apply_coe (L : RelativeGroupLaw K f) (hc : L.IsCommutative) {T T' : Scheme.{u}}
-    {t : T ⟶ Spec (CommRingCat.of K)} {t' : T' ⟶ Spec (CommRingCat.of K)} (ψ : T' ⟶ T)
-    (hψ : ψ ≫ t = t') (φ : SchemeHomOver t f) :
-    (pullHom L hc ψ hψ φ).1 = ψ ≫ φ.1 := rfl
-
-theorem pow_eq_nsmul (L : RelativeGroupLaw K f) (hc : L.IsCommutative) {T : Scheme.{u}}
-    (t : T ⟶ Spec (CommRingCat.of K)) (x : SchemeHomOver t f) (n : ℕ) :
-    (letI := L.pointCommGroup hc t; x ^ n) = L.nsmul t n x := by
-  let := L.pointCommGroup hc t
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [pow_succ, ih]; rfl
-
-theorem ρ_comp_eq_of_endAeval (L : RelativeGroupLaw K f) (hc : L.IsCommutative) (π : SchemeHomOver
-  f f)
-    (hπ : ∀ w : SchemeHomOver (pε K) f, ρ K ≫ w.1 ≫ π.1 = w.1 ≫ π.1)
-    (G : Polynomial ℤ) (hG : ((G.coeff 0 : ℤ) : K) ≠ 0) (v : SchemeHomOver (pε K) f)
-    (hv : ρ K ≫ v.1 ≫ (L.endAeval hc π G).1 = v.1 ≫ (L.endAeval hc π G).1) :
-    ρ K ≫ v.1 = v.1 := by
-  let instE : CommGroup (SchemeHomOver f f) := L.pointCommGroup hc f
-  let instP : CommGroup (SchemeHomOver (pε K) f) := L.pointCommGroup hc (pε K)
-  let ev : SchemeHomOver f f →* SchemeHomOver (pε K) f := pullHom L hc v.1 v.2
-  let Fρ : SchemeHomOver (pε K) f →* SchemeHomOver (pε K) f := pullHom L hc (ρ K) (ρ_comp_pε K)
-  let H : Subgroup (SchemeHomOver (pε K) f) := fixSub Fρ
-  have memH : ∀ u : SchemeHomOver (pε K) f, u ∈ H ↔ ρ K ≫ u.1 = u.1 := fun u => by
-    change Fρ u = u ↔ _
-    rw [Subtype.ext_iff]
-    rfl
-  have hev1 : ∀ φ, (ev φ).1 = v.1 ≫ φ.1 := fun _ => rfl
-  have hpow : ∀ i, ev (schemeHomOverNpow π (i + 1)) ∈ H := fun i => by
-    rw [memH, hev1]
-    have := hπ (ev (schemeHomOverNpow π i))
-    rw [hev1, Category.assoc] at this
-    simpa only [NeronModelInfra.schemeHomOverNpow_succ, NeronModelInfra.schemeHomOverComp_coe,
-      Category.assoc] using this
-  have hβ : ev (L.endAeval hc π G) ∈ H := by rw [memH, hev1]; exact hv
-  have hev0 : ev (schemeHomOverNpow π 0) = v := by
-    apply Subtype.ext
-    rw [hev1, NeronModelInfra.schemeHomOverNpow_zero, NeronModelInfra.schemeHomOverId_coe,
-      Category.comp_id]
-  have hdec : ev (L.endAeval hc π G) =
-      (∏ i ∈ Finset.range G.natDegree, ev (schemeHomOverNpow π (i + 1)) ^ G.coeff (i + 1)) *
-        v ^ G.coeff 0 := by
-    change ev (∏ i ∈ Finset.range (G.natDegree + 1),
-      schemeHomOverNpow π i ^ G.coeff i) = _
-    rw [map_prod, Finset.prod_range_succ']
-    simp only [map_zpow, hev0]
-  have h1 : (∏ i ∈ Finset.range G.natDegree, ev (schemeHomOverNpow π (i + 1)) ^ G.coeff (i + 1)) ∈
-    H :=
-    prod_mem fun i _ => H.zpow_mem (hpow i) _
-  have h2 : v ^ G.coeff 0 ∈ H := by
-    have := hβ
-    rw [hdec] at this
-    exact (Subgroup.mul_mem_cancel_left H h1).mp this
-  set n : ℕ := (G.coeff 0).natAbs with hn'
-  have h3 : v ^ n ∈ H := by
-    have e : v ^ n = (v ^ G.coeff 0) ^ (G.coeff 0).sign := by
-      rw [← zpow_natCast, ← zpow_mul, ← Int.sign_mul_self_eq_natAbs, mul_comm]
-    rw [e]
-    exact H.zpow_mem h2 _
-  have hn : IsUnit (n : K) := by
-    rw [isUnit_iff_ne_zero]
-    intro h0
-    apply hG
-    have : (G.coeff 0 : ℤ) = (G.coeff 0).sign * (n : ℤ) := (Int.sign_mul_natAbs _).symm
-    rw [this]
-    push_cast
-    rw [h0, mul_zero]
-  have hvn : (v ^ n).1 = v.1 ≫ L.schemeNsmul n := by
-    have : v ^ n = ev (schemeHomOverNpow π 0 ^ n) := by rw [map_pow, hev0]
-    rw [this, hev1, pow_eq_nsmul]
-    rfl
-  have h4 : ρ K ≫ v.1 ≫ L.schemeNsmul n = v.1 ≫ L.schemeNsmul n := by
-    have := (memH _).mp h3
-    rwa [hvn] at this
-  have : FormallyUnramified (L.schemeNsmul n) :=
-    RelativeGroupLaw.formallyUnramified_schemeNsmul_of_isUnit_of_isLocalRing L
-      (fun t x y => hc t x y) n hn
-  exact FormallyUnramified.hom_ext (iε K) (isNilpotent_ker_iε K) (L.schemeNsmul n)
-    (g₁ := ρ K ≫ v.1) (g₂ := v.1) (by rw [← Category.assoc, iε_comp_ρ])
-    (by simpa only [Category.assoc] using h4)
-
-end Group
-
-section Assembly
-
-variable {K : Type u} [Field K] {A : Scheme.{u}} (f : A ⟶ Spec (CommRingCat.of K))
-
-theorem appLE_congrHom {X Y : Scheme.{u}} {g g' : X ⟶ Y} (h : g = g') (U : Y.Opens) (V : X.Opens)
-    (e : V ≤ g ⁻¹ᵁ U) (e' : V ≤ g' ⁻¹ᵁ U) : g.appLE U V e = g'.appLE U V e' := by
-  subst h; rfl
-
-/-- The base-field map to sections over an open subset. -/
-def ιop (V : A.Opens) : CommRingCat.of K ⟶ Γ(A, V) :=
-  (Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫
-    f.appLE ⊤ V ((le_top : V ≤ ⊤).trans (TopologicalSpace.Opens.map_top f.base).ge)
-
-theorem fromSpec_comp_eq (V : A.Opens) (hV : IsAffineOpen V) :
-    hV.fromSpec ≫ f = Spec.map (ιop f V) := by
-  have h := IsAffineOpen.SpecMap_appLE_fromSpec f (isAffineOpen_top _) hV
-    ((le_top : V ≤ ⊤).trans (TopologicalSpace.Opens.map_top f.base).ge)
-  rw [IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp] at h
-  exact h.symm
-
-theorem ιop_finiteType [LocallyOfFiniteType f] (V : A.Opens) (hV : IsAffineOpen V) :
-    (ιop f V).hom.FiniteType := by
-  have h := f.finiteType_appLE (isAffineOpen_top _) hV
-    ((le_top : V ≤ ⊤).trans (TopologicalSpace.Opens.map_top f.base).ge)
-  rw [ιop, CommRingCat.hom_comp]
-  exact h.comp (RingHom.FiniteType.of_surjective _
-    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (CommRingCat.of K)).inv).2)
-
-theorem ιop_comp_appLE (β : SchemeHomOver f f) (U V : A.Opens) (hVU : V ≤ β.1 ⁻¹ᵁ U) :
-    ιop f U ≫ β.1.appLE U V hVU = ιop f V := by
-  rw [ιop, ιop, Category.assoc, Scheme.Hom.appLE_comp_appLE]
-  congr 1
-  exact appLE_congrHom β.2 _ _ _ _
-
-theorem formallyUnramified_endAeval [IsAlgClosed K] [LocallyOfFiniteType f]
-    (L : RelativeGroupLaw K f) (hc : L.IsCommutative) (π : SchemeHomOver f f)
-    (hdπ : ∀ x : A, (IsLocalRing.maximalIdeal (A.presheaf.stalk (π.1.base x))).map (π.1.stalkMap
-      x).hom ≤
-      IsLocalRing.maximalIdeal (A.presheaf.stalk x) ^ 2)
-    (G : Polynomial ℤ) (hG : ((G.coeff 0 : ℤ) : K) ≠ 0) :
-    FormallyUnramified (L.endAeval hc π G).1 := by
-  set β := L.endAeval hc π G with hβdef
-  have : LocallyOfFiniteType β.1 := by
-    have : LocallyOfFiniteType (β.1 ≫ f) := by rw [β.2]; infer_instance
-    exact locallyOfFiniteType_of_comp β.1 f
-  refine ⟨fun {U} hU {V} hV hVU ↦ ?_⟩
-  let algUV := (β.1.appLE U V hVU).hom.toAlgebra
-  have : Algebra.FiniteType Γ(A, U) Γ(A, V) := β.1.finiteType_appLE hU hV hVU
-  change Algebra.FormallyUnramified Γ(A, U) Γ(A, V)
-  refine formallyUnramified_of_forall_derivation_eq_zero (fun m hm δ => ?_)
-  let algKV : Algebra K Γ(A, V) := (ιop f V).hom.toAlgebra
-  have : Algebra.FiniteType K Γ(A, V) := ιop_finiteType f V hV
-  have := hm
-  let : Field (Γ(A, V) ⧸ m) := Ideal.Quotient.field m
-  have : Module.Finite K (Γ(A, V) ⧸ m) := finite_of_finite_type_of_isJacobsonRing K _
-  have hbij := IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K) (K := Γ(A, V) ⧸ m)
-  let e : K ≃+* Γ(A, V) ⧸ m := RingEquiv.ofBijective _ hbij
-  have he : ∀ c : K, e c = algebraMap K (Γ(A, V) ⧸ m) c := fun _ => rfl
-  let χ : Γ(A, V) →+* K := e.symm.toRingHom.comp (Ideal.Quotient.mk m)
-  have hχ : ∀ s, χ s = e.symm (Ideal.Quotient.mk m s) := fun _ => rfl
-  have hχK : ∀ c : K, χ (algebraMap K Γ(A, V) c) = c := fun c => by
-    rw [hχ, Ideal.Quotient.mk_algebraMap, ← he, RingEquiv.symm_apply_apply]
-  have hKU : ∀ c : K, algebraMap Γ(A, U) Γ(A, V) ((ιop f U).hom c) = algebraMap K Γ(A, V) c :=
-    fun c => by
-    change (ιop f U ≫ β.1.appLE U V hVU).hom c = (ιop f V).hom c
-    rw [ιop_comp_appLE]
-  have hδK : ∀ c : K, δ (algebraMap K Γ(A, V) c) = 0 := fun c => by
-    rw [← hKU]; exact δ.map_algebraMap _
-  let δK : Γ(A, V) → K := fun s => e.symm (δ s)
-  have hδK_def : ∀ s, δK s = e.symm (δ s) := fun _ => rfl
-  have hδK_add : ∀ a b, δK (a + b) = δK a + δK b := fun a b => by
-    rw [hδK_def, map_add, map_add]
-  have hδK_mul : ∀ a b, δK (a * b) = χ a * δK b + δK a * χ b := fun a b => by
-    rw [hδK_def, hδK_def, hδK_def, hχ, hχ, Derivation.leibniz, map_add, Algebra.smul_def,
-      Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul, map_mul, mul_comm (e.symm (δ a))]
-  have hδK_one : δK 1 = 0 := by rw [hδK_def, Derivation.map_one_eq_zero, map_zero]
-  let η : Γ(A, V) →+* DualNumber K :=
-    { toFun := fun s => TrivSqZeroExt.inl (χ s) + TrivSqZeroExt.inr (δK s)
-      map_one' := by
-        ext
-        · simp only [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-            add_zero, map_one, TrivSqZeroExt.fst_one]
-        · simp [hδK_one]
-      map_mul' := fun a b => by
-        ext
-        · simp only [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-            add_zero, map_mul, TrivSqZeroExt.fst_mul]
-        · simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
-            DualNumber.snd_mul, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-            add_zero, hδK_mul]
-      map_zero' := by
-        ext
-        · simp only [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-            add_zero, map_zero, TrivSqZeroExt.fst_zero]
-        · simp [hδK_def]
-      map_add' := fun a b => by
-        ext
-        · simp only [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-            add_zero, map_add]
-        · simp [hδK_add] }
-  have hηapp : ∀ s, η s = TrivSqZeroExt.inl (χ s) + TrivSqZeroExt.inr (δK s) := fun _ => rfl
-  have hηsnd : ∀ s, (η s).snd = δK s := fun s => by
-    rw [hηapp, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add]
-  have hηK : ∀ c : K, η (algebraMap K Γ(A, V) c) = ι₀ K c := fun c => by
-    rw [hηapp, ι₀_apply]
-    ext
-    · simp [hχK]
-    · simp [hδK_def, hδK]
-  have hηU : ∀ r : Γ(A, U), (η (algebraMap Γ(A, U) Γ(A, V) r)).snd = 0 := fun r => by
-    rw [hηsnd, hδK_def, δ.map_algebraMap, map_zero]
-  let v₁ : SKε K ⟶ A := Spec.map (CommRingCat.ofHom η) ≫ hV.fromSpec
-  have hv₁ : v₁ ≫ f = pε K := by
-    change (Spec.map (CommRingCat.ofHom η) ≫ hV.fromSpec) ≫ f = Spec.map (CommRingCat.ofHom (ι₀ K))
-    rw [Category.assoc, fromSpec_comp_eq f V hV, ← Spec.map_comp]
-    congr 1
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro c
-    exact hηK c
-  let v : SchemeHomOver (pε K) f := ⟨v₁, hv₁⟩
-  have hvβ : ρ K ≫ v.1 ≫ β.1 = v.1 ≫ β.1 := by
-    have eβ : v.1 ≫ β.1 = Spec.map (β.1.appLE U V hVU ≫ CommRingCat.ofHom η) ≫ hU.fromSpec := by
-      rw [Spec.map_comp]
-      simp only [Category.assoc]
-      rw [IsAffineOpen.SpecMap_appLE_fromSpec β.1 hU hV hVU]
-      exact Category.assoc _ _ _
-    rw [eβ, ρ, ← Category.assoc, ← Spec.map_comp]
-    congr 2
+private theorem constant_of_vanishing {B : CommRingCat.{u}} [IsLocalRing B]
+    (t : B ⟶ CommRingCat.of (DualNumber K)) (u : K →+* B)
+    (scalar : CommRingCat.ofHom u ≫ t = CommRingCat.ofHom (algebraMap K (DualNumber K)))
+    (vanish : ∀ r ∈ IsLocalRing.maximalIdeal B, t.hom r = 0) :
+    t ≫ CommRingCat.ofHom (reset K) = t := by
     apply CommRingCat.hom_ext
     apply RingHom.ext
     intro r
-    change g₀ K (η ((β.1.appLE U V hVU).hom r)) = η ((β.1.appLE U V hVU).hom r)
-    rw [g₀_eq_self_iff]
-    exact hηU r
-  have main : ρ K ≫ v.1 = v.1 :=
-    ρ_comp_eq_of_endAeval L hc π (fun w => comp_ktv f π hdπ w.1 w.2) G hG v hvβ
-  have hη : CommRingCat.ofHom η ≫ CommRingCat.ofHom (g₀ K) = CommRingCat.ofHom η := by
-    have h : Spec.map (CommRingCat.ofHom η ≫ CommRingCat.ofHom (g₀ K)) ≫ hV.fromSpec =
-        Spec.map (CommRingCat.ofHom η) ≫ hV.fromSpec := by
-      rw [Spec.map_comp, Category.assoc]
-      exact main
-    rw [cancel_mono] at h
-    exact Spec.map_injective h
-  refine Derivation.ext fun s => ?_
-  have hs := congrArg (fun φ : CommRingCat.of Γ(A, V) ⟶ CommRingCat.of (DualNumber K) => (φ.hom
-    s).snd) hη
-  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.coe_comp, Function.comp_apply]
-    at hs
-  rw [g₀_apply, TrivSqZeroExt.snd_inl, hηsnd, hδK_def] at hs
-  rw [zero_apply]
-  have := congrArg e hs
-  rwa [map_zero, RingEquiv.apply_symm_apply, eq_comm] at this
+    let c := (t.hom r).fst
+    let s := u c
+    have hs : t.hom s = algebraMap K (DualNumber K) c :=
+      ConcreteCategory.congr_hom scalar c
+    have mem : r - s ∈ IsLocalRing.maximalIdeal B := by
+      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+      intro h
+      have unit := h.map t.hom
+      rw [map_sub, hs, TrivSqZeroExt.isUnit_iff_isUnit_fst, TrivSqZeroExt.fst_sub] at unit
+      change IsUnit (c - c) at unit
+      rw [sub_self] at unit
+      exact not_isUnit_zero unit
+    have gone := vanish _ mem
+    rw [map_sub, hs, sub_eq_zero] at gone
+    exact gone.symm
 
-end Assembly
+private theorem removeLinearPart (π : SchemeHomOver f f)
+    (zero : ∀ z : A, (IsLocalRing.maximalIdeal (A.presheaf.stalk (π.val z))).map
+      (π.val.stalkMap z).hom ≤ IsLocalRing.maximalIdeal (A.presheaf.stalk z) ^ 2)
+    (a : SchemeHomOver (SquareZero.toBase K K) f) :
+    reduce K ≫ a.val ≫ π.val = a.val ≫ π.val := by
+  let z := a.val (IsLocalRing.closedPoint (DualNumber K))
+  let y := π.val z
+  let b := Scheme.stalkClosedPointTo a.val
+  let t := π.val.stalkMap z ≫ b
+  have center : Spec.map t ≫ A.fromSpecStalk y = a.val ≫ π.val := by
+    unfold t b y z
+    rw [Spec.map_comp, Category.assoc, Scheme.SpecMap_stalkMap_fromSpecStalk,
+      ← Category.assoc, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
+  have scalar : CommRingCat.ofHom (stalkAlgebraMap f y) ≫ t =
+      CommRingCat.ofHom (algebraMap K (DualNumber K)) := by
+    apply Spec.map_injective
+    rw [Spec.map_comp, ← fromSpecStalk_comp_eq_specMap_algebraMap_stalkAlgebra f y,
+      ← Category.assoc, center, Category.assoc, π.property]
+    exact a.property
+  have vanishes : (IsLocalRing.maximalIdeal (A.presheaf.stalk z) ^ 2).map b.hom = ⊥ := by
+    have incl : (IsLocalRing.maximalIdeal (A.presheaf.stalk z)).map b.hom ≤
+        TrivSqZeroExt.kerIdeal K K := by
+      apply Ideal.map_le_iff_le_comap.mpr
+      intro r hr
+      change (b.hom r).fst = 0
+      apply by_contradiction
+      intro h
+      exact (IsLocalRing.mem_maximalIdeal _).mp hr
+        ((isUnit_map_iff b.hom r).mp (TrivSqZeroExt.isUnit_iff_isUnit_fst.mpr
+          (isUnit_iff_ne_zero.mpr h)))
+    apply le_bot_iff.mp
+    rw [Ideal.map_pow]
+    exact (Ideal.pow_right_mono incl 2).trans (TrivSqZeroExt.kerIdeal_sq K K).le
+  have constant := constant_of_vanishing t (stalkAlgebraMap f y) scalar (by
+    intro r mem
+    have mem' := Ideal.mem_map_of_mem b.hom (zero z (Ideal.mem_map_of_mem _ mem))
+    rw [vanishes, Ideal.mem_bot] at mem'
+    exact mem')
+  rw [← center, reduce, ← Spec.map_comp_assoc, constant]
 
-end P2mFrobSep
+private theorem detect (L : RelativeGroupLaw K f) (hc : L.IsCommutative)
+    (π : SchemeHomOver f f) (G : Polynomial ℤ) (hG : (G.coeff 0 : K) ≠ 0)
+    (kill : ∀ a : SchemeHomOver (SquareZero.toBase K K) f,
+      reduce K ≫ a.val ≫ π.val = a.val ≫ π.val)
+    (a : SchemeHomOver (SquareZero.toBase K K) f)
+    (eq : reduce K ≫ a.val ≫ (L.endAeval hc π G).val = a.val ≫ (L.endAeval hc π G).val) :
+    reduce K ≫ a.val = a.val := by
+  let t := SquareZero.toBase K K
+  let i := SquareZero.basePoint K K
+  have r : reduce K = t ≫ i :=
+    Spec.map_comp (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K K).toRingHom)
+      (CommRingCat.ofHom (algebraMap K (DualNumber K)))
+  have it : i ≫ t = 𝟙 _ := SquareZero.basePoint_toBase K K
+  let b : SchemeHomOver t f := ⟨reduce K ≫ a.val, by
+    rw [Category.assoc, a.property, r, Category.assoc, it, Category.comp_id]⟩
+  let := L.pointCommGroup hc f
+  let := L.pointCommGroup hc t
+  let := L.pointGroup (i ≫ t)
+  let D : SchemeHomOver f f →* SchemeHomOver t f := L.pointEvalHom b / L.pointEvalHom a
+  have one : D (schemeHomOverNpow π 0) = b / a := by
+    change (L.pointEvalHom b (schemeHomOverNpow π 0)) /
+      (L.pointEvalHom a (schemeHomOverNpow π 0)) = _
+    rw [schemeHomOverNpow_zero]
+    exact congrArg₂ (· / ·) (schemeHomOverComp_id_right b) (schemeHomOverComp_id_right a)
+  have later (n : ℕ) : D (schemeHomOverNpow π (n + 1)) = 1 := by
+    change L.pointEvalHom b (schemeHomOverNpow π (n + 1)) /
+      L.pointEvalHom a (schemeHomOverNpow π (n + 1)) = 1
+    apply div_eq_one.mpr
+    apply Subtype.ext
+    change (reduce K ≫ a.val) ≫ (schemeHomOverNpow π n).val ≫ π.val = _
+    have same := kill (L.pointEvalHom a (schemeHomOverNpow π n))
+    change reduce K ≫ (a.val ≫ (schemeHomOverNpow π n).val) ≫ π.val =
+      (a.val ≫ (schemeHomOverNpow π n).val) ≫ π.val at same
+    rw [Category.assoc]
+    simp only [Category.assoc] at same
+    exact same
+  have unity : D (L.endAeval hc π G) = 1 := by
+    change L.pointEvalHom b (L.endAeval hc π G) / L.pointEvalHom a (L.endAeval hc π G) = 1
+    exact div_eq_one.mpr (Subtype.ext ((Category.assoc _ _ _).trans eq))
+  change D (∏ n ∈ Finset.range (G.natDegree + 1), schemeHomOverNpow π n ^ G.coeff n) = 1 at unity
+  rw [map_prod, Finset.prod_range_succ'] at unity
+  simp only [map_zpow, later, one_zpow, Finset.prod_const_one, one_mul, one] at unity
+  let n := (G.coeff 0).natAbs
+  have invertible : IsUnit (n : K) := by
+    by_contra h
+    have hz : (n : K) = 0 := not_ne_iff.mp (mt isUnit_iff_ne_zero.mpr h)
+    apply hG
+    have sign : (G.coeff 0).sign * (n : ℤ) = G.coeff 0 := Int.sign_mul_natAbs _
+    rw [← sign, Int.cast_mul, Int.cast_natCast, hz, mul_zero]
+  have power : (b / a) ^ n = 1 := by
+    rw [← zpow_natCast, show (n : ℤ) = G.coeff 0 * (G.coeff 0).sign from
+      (Int.sign_mul_self_eq_natAbs _).symm.trans (mul_comm _ _), zpow_mul, unity, one_zpow]
+  have red : i ≫ b.val = i ≫ a.val := by
+    change i ≫ reduce K ≫ a.val = _
+    rw [r, Category.assoc t, ← Category.assoc i t, it, Category.id_comp]
+  let restriction := L.restrictionHom t (i ≫ t) i rfl
+  have erased : restriction (b / a) = 1 := by
+    rw [map_div, show restriction b = restriction a from Subtype.ext red, div_self']
+  have same := L.eq_one_of_sqZero_of_nsmul_eq_one_of_isUnit n invertible
+    (.of (DualNumber K)) (.of K) (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K K).toRingHom)
+    (fun c => ⟨TrivSqZeroExt.inl c, rfl⟩) (TrivSqZeroExt.kerIdeal_sq K K)
+    t (b / a) erased power
+  exact congrArg Subtype.val (div_eq_one.mp same)
 
-end
-end RelativeGroupLaw_etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq
+theorem formallyUnramified_endAeval (f : A ⟶ Spec (.of K))
+    [IsAlgClosed K] [LocallyOfFiniteType f] (L : RelativeGroupLaw K f) (hc : L.IsCommutative)
+    (π : SchemeHomOver f f)
+    (hdπ : ∀ x : A, (IsLocalRing.maximalIdeal (A.presheaf.stalk (π.val x))).map
+      (π.val.stalkMap x).hom ≤ IsLocalRing.maximalIdeal (A.presheaf.stalk x) ^ 2)
+    (G : Polynomial ℤ) (hG : (G.coeff 0 : K) ≠ 0) :
+    FormallyUnramified (L.endAeval hc π G).val := by
+  let β := L.endAeval hc π G
+  have : LocallyOfFiniteType β.val := by
+    have : LocallyOfFiniteType (β.val ≫ f) := by rw [β.property]; infer_instance
+    exact locallyOfFiniteType_of_comp β.val f
+  constructor
+  intro U hU V hV inc
+  let d := β.val.appLE U V inc
+  let s := Spec.preimage (hV.fromSpec ≫ f)
+  let u := Spec.preimage (hU.fromSpec ≫ f)
+  have comm : u ≫ d = s := by
+    apply Spec.map_injective
+    unfold u d s
+    rw [Spec.map_comp, Spec.map_preimage, Spec.map_preimage, ← Category.assoc,
+      IsAffineOpen.SpecMap_appLE_fromSpec β.val hU hV inc, Category.assoc, β.property]
+  let : Algebra Γ(A, U) Γ(A, V) := d.hom.toAlgebra
+  let : Algebra K Γ(A, V) := s.hom.toAlgebra
+  have : Algebra.FiniteType Γ(A, U) Γ(A, V) := β.val.finiteType_appLE hU hV inc
+  have : Algebra.FiniteType K Γ(A, V) := by
+    have ft : LocallyOfFiniteType (Spec.map s) := by
+      unfold s
+      rw [Spec.map_preimage]
+      infer_instance
+    exact (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp ft
+  change Algebra.FormallyUnramified Γ(A, U) Γ(A, V)
+  apply testDualNumbers (K := K) (R := Γ(A, U)) (S := Γ(A, V))
+    (fun c => ⟨u.hom c, congrArg (fun h => CommRingCat.Hom.hom h c) comm⟩)
+  intro a scalar vanish
+  let w := Spec.map (CommRingCat.ofHom a) ≫ hV.fromSpec
+  have over : w ≫ f = SquareZero.toBase K K := by
+    unfold w
+    rw [Category.assoc, ← Spec.map_preimage (hV.fromSpec ≫ f),
+      ← Spec.map_comp]
+    exact congrArg Spec.map (show s ≫ CommRingCat.ofHom a =
+      CommRingCat.ofHom (algebraMap K (DualNumber K)) from
+      CommRingCat.hom_ext (RingHom.ext scalar))
+  have eq : reduce K ≫ w ≫ β.val = w ≫ β.val := by
+    have fixed : (d ≫ CommRingCat.ofHom a) ≫ CommRingCat.ofHom (reset K) =
+        d ≫ CommRingCat.ofHom a :=
+      CommRingCat.hom_ext (RingHom.ext fun r => TrivSqZeroExt.ext rfl (vanish r).symm)
+    have image : w ≫ β.val = Spec.map (d ≫ CommRingCat.ofHom a) ≫ hU.fromSpec := by
+      unfold d
+      rw [Spec.map_comp, Category.assoc (Spec.map _)
+        (Spec.map (β.val.appLE U V inc)), IsAffineOpen.SpecMap_appLE_fromSpec β.val hU hV inc]
+      exact Category.assoc _ _ _
+    rw [image, reduce, ← Spec.map_comp_assoc, fixed]
+  have fixed := detect L hc π G hG (removeLinearPart π hdπ) ⟨w, over⟩ eq
+  have maps : CommRingCat.ofHom a ≫ CommRingCat.ofHom (reset K) = CommRingCat.ofHom a := by
+    apply Spec.map_injective
+    apply (cancel_mono hV.fromSpec).mp
+    rw [Spec.map_comp, Category.assoc]
+    exact fixed
+  intro b
+  exact congrArg (fun z : DualNumber K => z.snd) (ConcreteCategory.congr_hom maps.symm b)
+
+end RelativeGroupLaw_etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq.P2mFrobSep
 end AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-
-open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq.P2mFrobSep
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry GoodReductionJacobian NeronModelInfra
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
-universe u
+open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
+open RelativeGroupLaw_etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq.P2mFrobSep
 
 theorem etale_endKerStr_endAeval_of_map_maximalIdeal_le_sq
     (K : Type u) [Field K] [IsAlgClosed K] {A : Scheme.{u}} (f : A ⟶ Spec (CommRingCat.of K))
-    (L : RelativeGroupLaw K f) (hc : L.IsCommutative) (hA : AbelianSchemePropertyBundle K f)
+    (L : RelativeGroupLaw K f) (hc : L.IsCommutative)
+    (hA : AbelianSchemePropertyBundle K f)
     (π : SchemeHomOver f f)
-    (hdπ : ∀ x : A, (IsLocalRing.maximalIdeal (A.presheaf.stalk (π.1.base x))).map (π.1.stalkMap
+    (hdπ : ∀ x : A, (IsLocalRing.maximalIdeal (A.presheaf.stalk (π.val.base x))).map (π.val.stalkMap
       x).hom ≤
       IsLocalRing.maximalIdeal (A.presheaf.stalk x) ^ 2)
     (G : Polynomial ℤ) (hG : ((G.coeff 0 : ℤ) : K) ≠ 0) :
     Etale (L.endKerStr (L.endAeval hc π G)) := by
-  have := hA.smooth
-  set β := L.endAeval hc π G with hβdef
-  have hβlft : LocallyOfFiniteType β.1 := by
-    have : LocallyOfFiniteType (β.1 ≫ f) := by rw [β.2]; infer_instance
-    exact locallyOfFiniteType_of_comp β.1 f
-  have hβfu : FormallyUnramified β.1 := formallyUnramified_endAeval f L hc π hdπ G hG
-  have : MorphismProperty.IsStableUnderBaseChange
-      (@FormallyUnramified : MorphismProperty Scheme.{u}) :=
-    HasRingHomProperty.isStableUnderBaseChange RingHom.FormallyUnramified.isStableUnderBaseChange
-  have : MorphismProperty.IsStableUnderBaseChange
-      (@LocallyOfFiniteType : MorphismProperty Scheme.{u}) :=
-    HasRingHomProperty.isStableUnderBaseChange RingHom.finiteType_isStableUnderBaseChange
-  have : FormallyUnramified (L.endKerStr β) :=
-    MorphismProperty.of_isPullback
-      (P := (@FormallyUnramified : MorphismProperty Scheme.{u}))
-      (IsPullback.of_hasPullback β.1 (L.one (𝟙 (Spec (CommRingCat.of K)))).1) hβfu
-  have : LocallyOfFiniteType (L.endKerStr β) :=
-    MorphismProperty.of_isPullback
-      (P := (@LocallyOfFiniteType : MorphismProperty Scheme.{u}))
-      (IsPullback.of_hasPullback β.1 (L.one (𝟙 (Spec (CommRingCat.of K)))).1) hβlft
-  have : IsLocallyNoetherian (Spec (CommRingCat.of K)) := inferInstance
-  have : LocallyOfFinitePresentation (L.endKerStr β) := inferInstance
-  have : Subsingleton (Spec (CommRingCat.of K)) :=
-    inferInstanceAs (Subsingleton (PrimeSpectrum K))
-  have : Flat (L.endKerStr β) := inferInstance
-  exact Etale.of_formallyUnramified_of_flat _
+  have : Smooth f := hA.smooth
+  obtain ⟨n, smooth⟩ := L.exists_smoothOfRelativeDimension_of_smooth_of_isLocalRing
+  apply MorphismProperty.of_isPullback (P := @Etale) (L.endKer_cartesian (L.endAeval hc π G))
+  exact scheme_etale_of_formallyUnramified_of_smoothOfRelativeDimension (g := f) n
+    (by rw [(L.endAeval hc π G).property]; exact smooth) smooth
+    (formallyUnramified_endAeval f L hc π hdπ G hG)
+
 end GoodReductionJacobian.RelativeGroupLaw
-end ProofImplementation

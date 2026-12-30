@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,6 +10,7 @@ public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverSection
 public import Nyll.AnabelianGeometry.FiniteField.PointSections.InteriorSectionCriterion
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 public import Mathlib.AlgebraicGeometry.OpenImmersion
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-!
 # Interior incidence through the original finite constant cover
@@ -41,28 +42,17 @@ theorem range_constantBaseChangeOpen
     [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
     {X U : Scheme.{u}} (c : X ⟶ Spec (.of k)) (j : U ⟶ X) [IsOpenImmersion j] :
     Set.range (constantBaseChangeOpen k E c j) =
-      ((pullback c).obj (originalConstantFieldCover k E)).hom ⁻¹' Set.range j := by
-  let b := ((pullback c).obj (originalConstantFieldCover k E)).hom
-  let h := coefficientBaseChange_isPullback (originalConstantFieldCover k E).hom c j
-  calc
-    Set.range (constantBaseChangeOpen k E c j) = Set.range (Limits.pullback.fst b j) := by
-      have hmap := congrArg
-        (fun q : Limits.pullback (originalConstantFieldCover k E).hom (j ≫ c) ⟶
-            Limits.pullback (originalConstantFieldCover k E).hom c =>
-          Set.range q) h.isoPullback_hom_fst
-      have hsurj : Function.Surjective h.isoPullback.hom := fun z =>
-        ⟨h.isoPullback.inv z, Scheme.inv_hom_apply h.isoPullback z⟩
-      exact hmap.symm.trans (hsurj.range_comp (Limits.pullback.fst b j))
-    _ = b ⁻¹' Set.range j := IsOpenImmersion.range_pullbackFst j b
+      ((pullback c).obj (originalConstantFieldCover k E)).hom ⁻¹' Set.range j :=
+  Stacks.Hilbert.DoubledLine.range_fst_of_isPullback
+    (coefficientBaseChange_isPullback (originalConstantFieldCover k E).hom c j)
 
 end AlgebraicGeometry.FiniteEtale
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
+
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 variable (k κ Ω : Type u) [Field k] [Finite k] [Field κ] [Field Ω]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]

@@ -48,14 +48,14 @@ theorem exists_finiteGalois_factor_continuous_pair
       map_mul' := fun σ τ => by simp only [Prod.mk_mul_mk, one_mul]
       continuous_toFun := continuous_const.prodMk continuous_id }
   let V : Set Gal(Ω/K) :=
-    j₁ ⁻¹' ((U.1 : Subgroup (Gal(Ω/K) × Gal(Ω/K))) : Set (Gal(Ω/K) × Gal(Ω/K))) ∩
-      j₂ ⁻¹' ((U.1 : Subgroup (Gal(Ω/K) × Gal(Ω/K))) : Set (Gal(Ω/K) × Gal(Ω/K)))
+    j₁ ⁻¹' ((U.val : Subgroup (Gal(Ω/K) × Gal(Ω/K))) : Set (Gal(Ω/K) × Gal(Ω/K))) ∩
+      j₂ ⁻¹' ((U.val : Subgroup (Gal(Ω/K) × Gal(Ω/K))) : Set (Gal(Ω/K) × Gal(Ω/K)))
   have hVopen : IsOpen V :=
-    ((openNormalSubgroup_isOpen U.1).preimage j₁.continuous).inter
-      ((openNormalSubgroup_isOpen U.1).preimage j₂.continuous)
+    ((openNormalSubgroup_isOpen U.val).preimage j₁.continuous).inter
+      ((openNormalSubgroup_isOpen U.val).preimage j₂.continuous)
   have hVone : (1 : Gal(Ω/K)) ∈ V :=
-    ⟨show j₁ 1 ∈ (U.1 : Subgroup _) from by rw [map_one]; exact Subgroup.one_mem _,
-      show j₂ 1 ∈ (U.1 : Subgroup _) from by rw [map_one]; exact Subgroup.one_mem _⟩
+    ⟨show j₁ 1 ∈ (U.val : Subgroup _) from by rw [map_one]; exact Subgroup.one_mem _,
+      show j₂ 1 ∈ (U.val : Subgroup _) from by rw [map_one]; exact Subgroup.one_mem _⟩
   obtain ⟨E, hE⟩ := (InfiniteGalois.krullTopology_mem_nhds_one_iff_of_isGalois
     (k := K) (K := Ω) V).mp (hVopen.mem_nhds hVone)
   let r : Gal(Ω/K) →* Gal(E/K) := AlgEquiv.restrictNormalHom E
@@ -69,13 +69,13 @@ theorem exists_finiteGalois_factor_continuous_pair
     rw [congrFun hfac (σ, τ), congrFun hfac (σ', τ')]
     apply congrArg zU
     apply OpenNormalSubgroupInClass.quotientProj_eq_quotientProj_iff.mpr
-    have hx : j₁ (σ * σ'⁻¹) ∈ (U.1 : Subgroup (Gal(Ω/K) × Gal(Ω/K))) :=
+    have hx : j₁ (σ * σ'⁻¹) ∈ (U.val : Subgroup (Gal(Ω/K) × Gal(Ω/K))) :=
       (hE (hrel hσ)).1
-    have hy : j₂ (τ * τ'⁻¹) ∈ (U.1 : Subgroup (Gal(Ω/K) × Gal(Ω/K))) :=
+    have hy : j₂ (τ * τ'⁻¹) ∈ (U.val : Subgroup (Gal(Ω/K) × Gal(Ω/K))) :=
       (hE (hrel hτ)).2
-    have hxy := (U.1 : Subgroup (Gal(Ω/K) × Gal(Ω/K))).mul_mem hx hy
+    have hxy := (U.val : Subgroup (Gal(Ω/K) × Gal(Ω/K))).mul_mem hx hy
     change (σ * σ'⁻¹, 1) * (1, τ * τ'⁻¹) ∈
-      (U.1 : Subgroup (Gal(Ω/K) × Gal(Ω/K))) at hxy
+      (U.val : Subgroup (Gal(Ω/K) × Gal(Ω/K))) at hxy
     simpa only [div_eq_mul_inv, Prod.mk_mul_mk, mul_one, one_mul, Prod.inv_mk] using hxy
   let zE : Gal(E/K) → Gal(E/K) → Y :=
     fun σ τ => z ((hr σ).choose, (hr τ).choose)

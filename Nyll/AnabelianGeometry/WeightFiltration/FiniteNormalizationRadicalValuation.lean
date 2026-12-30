@@ -8,6 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.LocalRadicalValuation
 public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationRadicalRatios
+import Mathlib.RingTheory.DedekindDomain.Dvr
 
 /-!
 # Radical valuations in actual finite normalizations
@@ -40,10 +41,10 @@ theorem finiteNormalizationRadical_value_relation
       finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
     let : IsDiscreteValuationRing
         (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-      localizationAtPrime_isDiscreteValuationRing
+      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
         (finiteAbsoluteNormalizationAlgebra A K L E)
-        (finiteAbsoluteNormalizationPrime A K L Q E)
         (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+        (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
     ∀ a : A, a ≠ 0 →
       ∀ (x : Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) (n : ℕ),
         x ^ n = algebraMap (finiteAbsoluteNormalizationAlgebra A K L E)

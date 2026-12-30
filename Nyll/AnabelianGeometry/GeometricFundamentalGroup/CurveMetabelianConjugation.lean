@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -50,12 +50,6 @@ theorem proPMetabelian_hasPGroupOpenNormalBasis
 end ProCGroups.ProC
 
 namespace AnabelianGeometry.GeometricFundamentalGroup
-
-local instance compactConjugationCurveKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 variable (k κ : Type) [Field k] [Field κ] [Algebra k κ] [IsSepClosure k κ]
     (X : Scheme) [CompactSpace X] [QuasiSeparatedSpace X]

@@ -6,11 +6,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1FiniteCover
+
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionComparison
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionMonodromy
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionVanishing
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIso
 public import Nyll.ProCGroups.Abelian.TopologicalAbelianization
+import StacksFrontier.Algebra.Homology.DerivedCategory.Ext.Basic.ExtOneAndVanishing
 
 /-!
 # The comparison character of an actual degree-one étale cohomology class
@@ -32,6 +35,8 @@ universe u
 
 namespace EtaleFundamentalGroups.Cohomology
 
+attribute [local instance] smallEtaleHasExt
+
 variable {X : Scheme.{u}} [ConnectedSpace X] (A : AddCommGrpCat.{u}) [Finite A]
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (ξ : Spec (.of Ω) ⟶ X)
 
@@ -50,11 +55,12 @@ theorem exists_character_of_h1
   obtain ⟨E, i, p, h, hs, ha⟩ := exists_h1_extension X _ a
   refine ⟨extensionMonodromyCharacter A i p h hs (integerUnitSection X) ξ, ?_⟩
   intro E' i' p' h' hs' ha'
-  obtain ⟨f, hi, hp⟩ := exists_extension_comparison_of_extClass_naturality
-    (𝟙 _) i p h i' p' h' hs hs'
-    ((Ext.comp_mk₀_id hs.extClass).trans (ha.trans ha'.symm))
+  obtain ⟨e, hi, hp⟩ :=
+    ((Ext.extClass_surjective_and_eq_iff_iso_and_baerSum.{u}
+      (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) _ _).2.1
+      E E' i p h i' p' h' hs hs').mp (ha.trans ha'.symm)
   exact extensionMonodromyCharacter_eq_of_comparison A i p h hs
-    (integerUnitSection X) ξ i' p' h' hs' f (hi.trans (Category.id_comp i')) hp
+    (integerUnitSection X) ξ i' p' h' hs' e.hom hi hp
 
 /-- The canonical continuous fundamental-group character of a class in the
 existing derived-functor étale cohomology with finite constant coefficients. -/
@@ -84,7 +90,7 @@ theorem h1Character_basePoint
     (τ : FiniteEtale.fiber ξ ≅ FiniteEtale.fiber η)
     (a : Sheaf.H.{u} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A) 1) :
     let : TopologicalSpace (Multiplicative A) := ⊥
-    (h1Character A η a).comp (ContinuousMonoidHom.toContinuousMonoidHom
+    (h1Character A η a).comp (ContinuousMonoidHom.ofClass
       (PreGaloisCategory.continuousConjAut τ)) = h1Character A ξ a := by
   intro sharedOwner1
   obtain ⟨E, i, p, h, hs, ha⟩ := exists_h1_extension X _ a

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ theorem genericExtensionMorphism_comp_of_ambientMap
     {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (f : Y ⟶ X) (hf : DenseRange f)
     (Ω : Type u) [Field Ω] [Algebra X.functionField Ω] [Algebra Y.functionField Ω]
-    (hΩ : (algebraMap Y.functionField Ω).comp (f.functionFieldMap hf) =
+    (hΩ : (algebraMap Y.functionField Ω).comp (f.denseFieldMap hf) =
       algebraMap X.functionField Ω) :
     Y.genericExtensionMorphism Ω ≫ f = X.genericExtensionMorphism Ω := by
   change (Spec.map (CommRingCat.ofHom (algebraMap Y.functionField Ω)) ≫
@@ -55,9 +55,9 @@ theorem ambientMap_comp_of_genericExtensionMorphism
     (f : Y ⟶ X) (hf : DenseRange f) (Ω : Type u) [Field Ω]
     [Algebra X.functionField Ω] [Algebra Y.functionField Ω]
     (h : Y.genericExtensionMorphism Ω ≫ f = X.genericExtensionMorphism Ω) :
-    (algebraMap Y.functionField Ω).comp (f.functionFieldMap hf) = algebraMap X.functionField Ω := by
+    (algebraMap Y.functionField Ω).comp (f.denseFieldMap hf) = algebraMap X.functionField Ω := by
   have hs : CommRingCat.ofHom
-        ((algebraMap Y.functionField Ω).comp (f.functionFieldMap hf)) =
+        ((algebraMap Y.functionField Ω).comp (f.denseFieldMap hf)) =
       CommRingCat.ofHom (algebraMap X.functionField Ω) := by
     apply Spec.map_injective
     apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp

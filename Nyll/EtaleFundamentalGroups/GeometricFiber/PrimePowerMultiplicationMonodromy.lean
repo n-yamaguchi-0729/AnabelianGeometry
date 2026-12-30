@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,8 +26,8 @@ private def restrictTateIndices {M : Type u} [AddCommGroup M]
     {S T : Submonoid ℕ+} (h : S ≤ T) :
     Multiplicative (RestrictedTateModule M T) →ₜ* Multiplicative (RestrictedTateModule M S) where
   toFun x := Multiplicative.ofAdd
-    ⟨fun n => x.toAdd.1 ⟨n.1, h n.2⟩, fun n m =>
-      x.toAdd.2 ⟨n.1, h n.2⟩ ⟨m.1, h m.2⟩⟩
+    ⟨fun n => x.toAdd.val ⟨n.val, h n.property⟩, fun n m =>
+      x.toAdd.property ⟨n.val, h n.property⟩ ⟨m.val, h m.property⟩⟩
   map_one' := rfl
   map_mul' _ _ := rfl
   continuous_toFun := by
@@ -35,7 +35,7 @@ private def restrictTateIndices {M : Type u} [AddCommGroup M]
     apply Continuous.subtype_mk
     apply continuous_pi
     intro n
-    exact RestrictedTateModule.continuous_projection M T ⟨n.1, h n.2⟩
+    exact RestrictedTateModule.continuous_projection M T ⟨n.val, h n.property⟩
 
 private theorem restrictTateIndices_surjective {M : Type u} [AddCommGroup M]
     {S T : Submonoid ℕ+} (h : S ≤ T) (heq : S = T) :
@@ -75,7 +75,7 @@ theorem unitIndex_charZero (n : ℕ+) : IsUnit ((n : ℕ) : K) :=
   isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr n.ne_zero)
 
 private def toRestrictedPrimePowerTateHom :
-    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) →ₜ*
+    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) →ₜ*
       Multiplicative (RestrictedTateModule (G.AlgPoints hc K)
         (Submonoid.powers (⟨p, (Fact.out : p.Prime).pos⟩ : ℕ+))) := by
   let r : Multiplicative (RestrictedTateModule (G.AlgPoints hc K)
@@ -89,7 +89,7 @@ private def toRestrictedPrimePowerTateHom :
 /-- Geometric multiplication monodromy in characteristic zero, with its actual
 prime-power Tate module and its inverse-limit topology. -/
 @[no_expose] def toPrimePowerTateHom :
-    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) →ₜ* Multiplicative (TateModule p (G.AlgPoints hc K)) :=
+    π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) →ₜ* Multiplicative (TateModule p (G.AlgPoints hc K)) :=
   let e := TateModule.restrictedEquiv ⟨p, (Fact.out : p.Prime).pos⟩
     (G.AlgPoints hc K) (Fact.out : p.Prime).two_le
   let i : Multiplicative (RestrictedTateModule (G.AlgPoints hc K)
@@ -124,10 +124,10 @@ theorem toPrimePowerTateHom_surjective [GeometricallyConnected f] :
 
 /-- The comparison retains every multiplication coordinate of the native
 geometric monodromy. -/
-theorem toPrimePowerTateHom_proj (a : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1)) (n : ℕ) :
+theorem toPrimePowerTateHom_proj (a : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val)) (n : ℕ) :
     TateModule.proj p (G.AlgPoints hc K) n (toPrimePowerTateHom p G hc a).toAdd =
       (monodromy G hc (⟨(⟨p, (Fact.out : p.Prime).pos⟩ : ℕ+) ^ n,
-        unitIndex_charZero _⟩ : unitIndices K) a).1 := by
+        unitIndex_charZero _⟩ : unitIndices K) a).val := by
   let p₀ : ℕ+ := ⟨p, (Fact.out : p.Prime).pos⟩
   let S := Submonoid.powers p₀
   let M := G.AlgPoints hc K

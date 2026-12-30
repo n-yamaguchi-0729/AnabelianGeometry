@@ -115,7 +115,7 @@ noncomputable def outerUnivFirstToOriginalAbelianization :
     ArithmeticFirstQuotient (arithmeticProjection sigma Set.univ π).toMonoidHom.ker →ₜ*
       TopologicalAbelianization P :=
   (arithmeticFirstToAbelianization π.toMonoidHom.ker).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom (outerUnivFirstEquiv sigma π).symm)
+    (ContinuousMonoidHom.ofClass (outerUnivFirstEquiv sigma π).symm)
 
 /-- On a mixed representative, the full-abelian projection uses the existing original first map. -/
 theorem outerUnivFirstToOriginalAbelianization_firstMk

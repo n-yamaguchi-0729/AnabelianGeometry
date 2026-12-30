@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,7 +19,7 @@ public import Nyll.AlgebraicCurves.Models.Divisors.CartierPointSums
 public import Nyll.AlgebraicCurves.Models.Divisors.CurveCartierDivisorCoordinates
 public import Nyll.AlgebraicCurves.Models.Divisors.CurveNativePicard
 public import Nyll.AlgebraicCurves.Models.Kummer.CurveNativeH1Picard
-public import Nyll.AlgebraicCurves.Places.Degree.DegEqOneAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.EtaleCohomology.Classical.CartierCyclePullback
 public import Nyll.EtaleCohomology.Classical.DiagonalPointSectionIdeals
 public import Nyll.EtaleCohomology.Classical.GraphCartierCycleClass
@@ -46,6 +46,8 @@ open AlgebraicGeometry.Scheme.Hom (sectionEffectiveCartierDivisor)
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory
@@ -54,8 +56,6 @@ open AlgebraicCurves.Geometry.Schemes.Proofs
 open Scheme_Hom_nonempty_pullback_ker_pow_invModule_iso_of_isIso.AlgebraicGeometry.BCKerGlue
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (M : CurveModel K F)
@@ -69,15 +69,16 @@ private theorem nativePicard_section
     (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase) :
     M.multiplicativeGroupH1PicardEquiv
         (effectiveCartierMultiplicativeGroupH1
-          (sectionEffectiveCartierDivisor M.toBase x.1 x.2)) =
+          (sectionEffectiveCartierDivisor M.toBase x.val x.property)) =
       QuotientAddGroup.mk (Finsupp.single (M.pointEquivPlace x) (1 : ℤ)) := by
   change M.multiplicativeGroupH1PicardEquiv
     (Sheaf.H.δ (etaleGenericUnitShortComplex_shortExact M.C) 0 1 rfl
       (effectiveCartierGenericUnitH0
-        ⟨x.1.ker, (Scheme.Hom.isInvertible_ker_of_comp_eq_id x.1 x.2).isEffectiveCartier⟩)) = _
+        ⟨x.val.ker, (Scheme.Hom.isInvertible_ker_of_comp_eq_id x.val
+          x.property).isEffectiveCartier⟩)) = _
   rw [M.multiplicativeGroupH1PicardEquiv_connecting,
-    M.genericUnitDivisorH0Equiv_cartier x.1.ker
-      (Scheme.Hom.isInvertible_ker_of_comp_eq_id x.1 x.2), M.cartierModulus_point x]
+    M.genericUnitDivisorH0Equiv_cartier x.val.ker
+      (Scheme.Hom.isInvertible_ker_of_comp_eq_id x.val x.property), M.cartierModulus_point x]
   exact congrArg (fun E : Divisor K F => (QuotientAddGroup.mk E : Pic K F))
     (by simp only [Modulus.toDivisor, Finsupp.mapRange_single, Nat.cast_one])
 
@@ -87,19 +88,19 @@ private theorem graphPoint_nativePicard_pullback
     M.multiplicativeGroupH1PicardEquiv
         (etaleMultiplicativeGroupCohomologyPullback q 1
           (effectiveCartierMultiplicativeGroupH1
-            (graphEffectiveCartierDivisor M.toBase (𝟙 _) x.1 x.2))) =
+            (graphEffectiveCartierDivisor M.toBase (𝟙 _) x.val x.property))) =
       QuotientAddGroup.mk (Finsupp.single (M.pointEquivPlace x) (1 : ℤ)) := by
   intro hC₀
-  let D := graphEffectiveCartierDivisor M.toBase (𝟙 _) x.1 x.2
-  have hI : D.1.comap q = x.1.ker := by
+  let D := graphEffectiveCartierDivisor M.toBase (𝟙 _) x.val x.property
+  have hI : D.val.comap q = x.val.ker := by
     apply ker_comap_eq_ker
     apply (cancel_mono (pullback.fst M.toBase (𝟙 (Spec (.of K))))).mp
     rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id, graphOver_fst]
-  have hD : (D.1.comap q).IsEffectiveCartier := by
+  have hD : (D.val.comap q).IsEffectiveCartier := by
     rw [hI]
-    exact (sectionEffectiveCartierDivisor M.toBase x.1 x.2).2
-  have he : (⟨D.1.comap q, hD⟩ : Scheme.EffectiveCartierDivisor M.C) =
-      sectionEffectiveCartierDivisor M.toBase x.1 x.2 := Subtype.ext hI
+    exact (sectionEffectiveCartierDivisor M.toBase x.val x.property).property
+  have he : (⟨D.val.comap q, hD⟩ : Scheme.EffectiveCartierDivisor M.C) =
+      sectionEffectiveCartierDivisor M.toBase x.val x.property := Subtype.ext hI
   rw [effectiveCartierMultiplicativeGroupH1_pullback q D hD, he]
   exact M.nativePicard_section x
 
@@ -111,17 +112,32 @@ variable
   (aj : SchemeHomOver M.toBase D.toBase)
 
 
-/-- The native Picard class of an actual Poincaré fibre is the same
-Pic⁰ class under any actual additive point identification retaining the
-Abel--Jacobi formula. Point-difference generation proves the assertion
-on all classes, not only on the points in that formula. -/
-theorem poincare_nativePicard_of_abelJacobi
+private theorem signedGraph_nativePicard_pullback
+    (x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase)
+    {L : (C₀ : Scheme).Modules} (hL : Scheme.Modules.IsInvertible L)
+    (i : L ≅ (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+      (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property).idealModule) :
+    let _ : IsIntegral C₀ := isIntegral_pullback_of_smooth_of_isAlgClosed M.toBase (𝟙 _)
+    M.multiplicativeGroupH1PicardEquiv
+      (etaleMultiplicativeGroupCohomologyPullback q 1
+        (invertibleModuleMultiplicativeGroupH1 hL)) =
+      QuotientAddGroup.mk (Finsupp.single (M.pointEquivPlace x) (1 : ℤ) -
+        Finsupp.single (M.pointEquivPlace ε) 1) := by
+  intro hC₀
+  have hi := invertibleModuleMultiplicativeGroupH1_eq_signedCartier hL
+    (graphEffectiveCartierDivisor M.toBase (𝟙 _) x.val x.property)
+    (graphEffectiveCartierDivisor M.toBase (𝟙 _) ε.val ε.property) i
+  rw [hi, map_sub, map_sub, M.graphPoint_nativePicard_pullback x,
+    M.graphPoint_nativePicard_pullback ε]
+  exact (QuotientAddGroup.mk_sub _ _ _).symm
+
+private theorem nativePicard_point_difference
     (hclass : ∀ x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase ε.1 ε.2).idealModule))
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property).idealModule))
     (e : Pic0 K F ≃+
       (hD.relativeGroupLaw (P := RelPicard.algEquivZeroGroupCut M.toBase ε)).AlgPoints
       (hD.relativeGroupLaw_isCommutative (P := RelPicard.algEquivZeroGroupCut M.toBase ε)) K)
@@ -129,9 +145,58 @@ theorem poincare_nativePicard_of_abelJacobi
       ∃ Dv : Divisor.degZero (K := K) (F := F),
         (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
           Finsupp.single (M.pointEquivPlace ε) 1 ∧
-        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1)
+        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val)
+    (v : Place K F)
+    (hv : Finsupp.single v (1 : ℤ) - Finsupp.single (M.pointEquivPlace ε) 1 ∈
+      Divisor.degZero (K := K) (F := F)) :
+    let a := Pic0.mk (K := K) (F := F)
+      ⟨Finsupp.single v 1 - Finsupp.single (M.pointEquivPlace ε) 1, hv⟩
+    let _ : IsIntegral C₀ := isIntegral_pullback_of_smooth_of_isAlgClosed M.toBase (𝟙 _)
+    M.multiplicativeGroupH1PicardEquiv
+      (etaleMultiplicativeGroupCohomologyPullback q 1
+        (hD.poincareNativeH1Hom (P := RelPicard.algEquivZeroGroupCut M.toBase ε)
+          (e a))) = H1Gm.ofPic0 K F a := by
+  intro a hC₀
+  unfold a
+  let x := M.pointEquivPlace.symm v
+  have hx : M.pointEquivPlace x = v := M.pointEquivPlace.apply_symm_apply v
+  obtain ⟨Dv, hDv, hpt⟩ := hpoint x
+  have hDv' : Dv =
+      ⟨Finsupp.single v 1 - Finsupp.single (M.pointEquivPlace ε) 1, hv⟩ := by
+    apply Subtype.ext
+    rw [hDv, hx]
+  rw [← hDv']
+  let t : SchemeHomOver (𝟙 (Spec (.of K))) D.toBase :=
+    ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+      ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩
+  obtain ⟨i⟩ := hclass x
+  rw [hD.poincareNativeH1Hom_apply_of_pointEq
+    (P := RelPicard.algEquivZeroGroupCut M.toBase ε) (e (Pic0.mk Dv)) t hpt,
+    H1Gm.ofPic0_mk, hDv]
+  exact M.signedGraph_nativePicard_pullback ε x
+    (hD.poincare.pullbackAlong t).isInvertible i
+
+/-- The native Picard class of an actual Poincaré fibre is the same
+Pic⁰ class under any actual additive point identification retaining the
+Abel--Jacobi formula. Point-difference generation proves the assertion
+on all classes, not only on the points in that formula. -/
+theorem poincare_nativePicard_of_abelJacobi
+    (hclass : ∀ x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
+      Nonempty ((hD.poincare.pullbackAlong
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property).idealModule))
+    (e : Pic0 K F ≃+
+      (hD.relativeGroupLaw (P := RelPicard.algEquivZeroGroupCut M.toBase ε)).AlgPoints
+      (hD.relativeGroupLaw_isCommutative (P := RelPicard.algEquivZeroGroupCut M.toBase ε)) K)
+    (hpoint : ∀ x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
+      ∃ Dv : Divisor.degZero (K := K) (F := F),
+        (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
+          Finsupp.single (M.pointEquivPlace ε) 1 ∧
+        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val)
     (a : Pic0 K F) (τ : SchemeHomOver (𝟙 (Spec (.of K))) D.toBase)
-    (hτ : (RelativeGroupLaw.AlgPoints.toPoint (e a)).1 = τ.1) :
+    (hτ : (RelativeGroupLaw.AlgPoints.toPoint (e a)).val = τ.val) :
     let _ : IsIntegral C₀ := isIntegral_pullback_of_smooth_of_isAlgClosed M.toBase (𝟙 _)
     M.multiplicativeGroupH1PicardEquiv
         (etaleMultiplicativeGroupCohomologyPullback q 1
@@ -157,33 +222,7 @@ theorem poincare_nativePicard_of_abelJacobi
       (Pic0.mem_closure_mk_single_sub_single IsCurveOver.deg_eq_one_of_isAlgClosed
         (M.pointEquivPlace ε) a)
     rintro _ ⟨v, hv, rfl⟩
-    let x := M.pointEquivPlace.symm v
-    have hx : M.pointEquivPlace x = v := M.pointEquivPlace.apply_symm_apply v
-    obtain ⟨Dv, hDv, hpt⟩ := hpoint x
-    have hDv' : Dv =
-        ⟨Finsupp.single v 1 - Finsupp.single (M.pointEquivPlace ε) 1, hv⟩ := by
-      apply Subtype.ext
-      rw [hDv, hx]
-    rw [← hDv']
-    let t : SchemeHomOver (𝟙 (Spec (.of K))) D.toBase :=
-      ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-        ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩
-    let Dx := graphEffectiveCartierDivisor M.toBase (𝟙 _) x.1 x.2
-    let Dε := graphEffectiveCartierDivisor M.toBase (𝟙 _) ε.1 ε.2
-    obtain ⟨i⟩ := hclass x
-    have hi : invertibleModuleMultiplicativeGroupH1 (hD.poincare.pullbackAlong t).isInvertible =
-        effectiveCartierMultiplicativeGroupH1 Dx - effectiveCartierMultiplicativeGroupH1 Dε :=
-      invertibleModuleMultiplicativeGroupH1_eq_signedCartier
-        (hD.poincare.pullbackAlong t).isInvertible Dx Dε i
-    change M.multiplicativeGroupH1PicardEquiv
-      (etaleMultiplicativeGroupCohomologyPullback q 1
-        (hD.poincareNativeH1Hom (P := RelPicard.algEquivZeroGroupCut M.toBase ε)
-          (e (Pic0.mk Dv)))) = H1Gm.ofPic0 K F (Pic0.mk Dv)
-    rw [hD.poincareNativeH1Hom_apply_of_pointEq
-      (P := RelPicard.algEquivZeroGroupCut M.toBase ε) (e (Pic0.mk Dv)) t hpt,
-      hi, map_sub, map_sub, M.graphPoint_nativePicard_pullback x,
-      M.graphPoint_nativePicard_pullback ε, H1Gm.ofPic0_mk, hDv]
-    exact (QuotientAddGroup.mk_sub _ _ _).symm
+    exact M.nativePicard_point_difference ε D hD aj hclass e hpoint v hv
   change M.multiplicativeGroupH1PicardEquiv
     (etaleMultiplicativeGroupCohomologyPullback q 1
       (hD.poincareNativeH1Hom (P := RelPicard.algEquivZeroGroupCut M.toBase ε) (e a))) = _ at heq
@@ -194,10 +233,10 @@ theorem poincare_nativePicard_of_abelJacobi
 variable
     (hclass : ∀ x : SchemeHomOver (𝟙 (Spec (.of K))) M.toBase,
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M.toBase ε.1 ε.2).idealModule))
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property).idealModule))
     (e : Pic0 K F ≃+
       (hD.relativeGroupLaw (P := RelPicard.algEquivZeroGroupCut M.toBase ε)).AlgPoints
       (hD.relativeGroupLaw_isCommutative (P := RelPicard.algEquivZeroGroupCut M.toBase ε)) K)
@@ -205,7 +244,7 @@ variable
       ∃ Dv : Divisor.degZero (K := K) (F := F),
         (Dv : Divisor K F) = Finsupp.single (M.pointEquivPlace x) 1 -
           Finsupp.single (M.pointEquivPlace ε) 1 ∧
-        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1)
+        (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val)
 
 include hclass hpoint in
 /-- The original Kummer class of a Poincaré fibre has the same native
@@ -214,7 +253,7 @@ theorem poincare_nativeKummer_of_abelJacobi
     {n : ℕ} (hn : 0 < n) (hnK : IsUnit (n : K))
     (a : Pic0.torsion K F n)
     (τ : SchemeHomOver (𝟙 (Spec (.of K))) D.toBase)
-    (hτ : (RelativeGroupLaw.AlgPoints.toPoint (e a.val)).1 = τ.1)
+    (hτ : (RelativeGroupLaw.AlgPoints.toPoint (e a.val)).val = τ.val)
     (κ : Sheaf.H.{u} (etaleRootsOfUnitySheaf C₀ n) 1) :
     let _ : IsIntegral C₀ := isIntegral_pullback_of_smooth_of_isAlgClosed M.toBase (𝟙 _)
     etaleRootsOfUnityH1ToMultiplicativeGroup C₀ n κ =
@@ -235,7 +274,7 @@ theorem poincare_nativeFiniteLevel_of_abelJacobi
     (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) (n : ℕ)
     (a : Pic0.torsion K F (ℓ ^ (n + 1)))
     (τ : SchemeHomOver (𝟙 (Spec (.of K))) D.toBase)
-    (hτ : (RelativeGroupLaw.AlgPoints.toPoint (e a.val)).1 = τ.1)
+    (hτ : (RelativeGroupLaw.AlgPoints.toPoint (e a.val)).val = τ.val)
     (κ : Sheaf.H.{u} (etaleRootsOfUnitySheaf C₀ (ℓ ^ (n + 1))) 1) :
     let _ : IsIntegral C₀ := isIntegral_pullback_of_smooth_of_isAlgClosed M.toBase (𝟙 _)
     etaleRootsOfUnityH1ToMultiplicativeGroup C₀ (ℓ ^ (n + 1)) κ =

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,6 +63,178 @@ local notation "gₛ" => i₂ ≫ c₂
 
 local notation "πX[" t "]" => arithmeticFundamentalGroupHom k K f (t ≫ pullback.snd bK f)
 local notation "πY[" t "]" => arithmeticFundamentalGroupHom k K g (t ≫ pullback.snd bK g)
+
+include hX hY hU hV in
+/-- The residue isomorphism produced by the paired Frobenius comparison lifts
+on the original integral opens and realizes their original full abelian map
+modulo the exponent. Both steps use the same residue representatives. -/
+theorem exists_originalGenericIso_of_completedPrimeFieldResidue_of_hyperbolic
+    (J₁ : pullback r fR ≅ pullback β fₛ) (J₂ : pullback r gR ≅ pullback β gₛ)
+    [IsIntegral (pullback s cA : Scheme)] [IsNormalIntegral (pullback s cA : Scheme)]
+    [IsIntegral (pullback s dA : Scheme)] [IsNormalIntegral (pullback s dA : Scheme)]
+    [IsIntegral (pullback s fA : Scheme)] [IsNormalIntegral (pullback s fA : Scheme)]
+    [IsIntegral (pullback s gA : Scheme)] [IsNormalIntegral (pullback s gA : Scheme)]
+    [IsLocallyNoetherian (pullback s fA : Scheme)]
+    [IsLocallyNoetherian (pullback s gA : Scheme)]
+    [CompactSpace (pullback s fA : Scheme)] [QuasiSeparatedSpace (pullback s fA : Scheme)]
+    [CompactSpace (pullback s gA : Scheme)] [QuasiSeparatedSpace (pullback s gA : Scheme)]
+    [IsProper c₁] [SmoothOfRelativeDimension 1 c₁] [GeometricallyIntegral c₁]
+    [GeometricallyConnected c₁] [IsOpenImmersion i₁] [GeometricallyConnected fₛ]
+    [IsProper c₂] [SmoothOfRelativeDimension 1 c₂] [GeometricallyIntegral c₂]
+    [GeometricallyConnected c₂] [IsOpenImmersion i₂] [GeometricallyConnected gₛ]
+    [ConnectedSpace W₂] [ConnectedSpace (pullback r gR : Scheme)]
+    [ConnectedSpace (pullback β gₛ : Scheme)]
+    [ConnectedSpace (pullback bK f : Scheme)] [ConnectedSpace (pullback bK g : Scheme)]
+    {Ω₁ Ω₂ Λ₁ Λ₂ Ξ₁ Ξ₂ : Type}
+    [Field Ω₁] [Field Ω₂] [Field Λ₁] [Field Λ₂] [Field Ξ₁] [Field Ξ₂]
+    [IsSepClosed Ω₁] [IsSepClosed Ω₂] [IsSepClosed Λ₁] [IsSepClosed Λ₂]
+    [IsSepClosed Ξ₁] [IsSepClosed Ξ₂]
+    (x₁ : Spec (.of Ω₁) ⟶ W₁) (x₂ : Spec (.of Ω₂) ⟶ W₂)
+    (y₁ : Spec (.of Λ₁) ⟶ pullback r fR) (y₂ : Spec (.of Λ₂) ⟶ pullback r gR)
+    (x : Spec (.of Ξ₁) ⟶ pullback bK f) (y : Spec (.of Ξ₂) ⟶ pullback bK g)
+    (S₁ : OriginalCompletedCurveProjectionSquares fA b δ γ ρ s r β fF u pF
+      (pullback.snd bK f) (pullback.fst bK f) fR w₁ a₁ fₛ J₁)
+    (S₂ : OriginalCompletedCurveProjectionSquares gA b δ γ ρ s r β gF v qF
+      (pullback.snd bK g) (pullback.fst bK g) gR w₂ a₂ gₛ J₂)
+    (hLift : MarkedResidueOpenIsomorphismsLift s cA dA jA iA)
+    (p N : ℕ) [Fact p.Prime] (hpN : ¬ p ∣ N)
+    [Finite (TopologicalAbelianization π₁ᵉᵗ(y) ⧸
+      (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range)]
+    [CharP kₛ p] (hcard : Nat.card kₛ = p)
+    (sigma : Set ℕ) (ℓ : ℕ) (hℓ : ℓ.Prime) (hℓp : ℓ ≠ p) (hmem : ℓ ∈ sigma)
+    (hHyper : 2 < 2 * SmoothProperCurve.geometricGenus kₛ c₁ + Nat.card
+      (AnabelianGeometry.FiniteField.GeometricBoundaryPoint kₛ κ c₁ i₁))
+    (hExc : (SmoothProperCurve.geometricGenus kₛ c₁,
+      Nat.card (AnabelianGeometry.FiniteField.GeometricBoundaryPoint kₛ κ c₁ i₁)) ≠ (1, 1))
+    (Φ : ArithmeticQuotient sigma (πX[x]).ker ≃ₜ* ArithmeticQuotient sigma (πY[y]).ker)
+    (hΦ : ∀ z, arithmeticProjection sigma πY[y] (Φ z) = arithmeticProjection sigma πX[x] z)
+    {J : Type} [Monoid J] (inertia : J →* Gal(K/k)) (σ : Gal(K/k))
+    {T₁ T₂ G₁ G₂ : Type 1} [Group T₁] [Group T₂] [Group G₁] [Group G₂]
+    [TopologicalSpace T₁] [TopologicalSpace T₂] [TopologicalSpace G₁] [TopologicalSpace G₂]
+    [IsTopologicalGroup T₁] [IsTopologicalGroup T₂]
+    [IsTopologicalGroup G₁] [IsTopologicalGroup G₂]
+    [T2Space T₁] [T2Space T₂] [T2Space G₁] [T2Space G₂]
+    [CompactSpace T₁] [CompactSpace T₂] [CompactSpace G₁] [CompactSpace G₂]
+    [TotallyDisconnectedSpace T₁] [TotallyDisconnectedSpace T₂]
+    [TotallyDisconnectedSpace G₁] [TotallyDisconnectedSpace G₂]
+    [TotallyDisconnectedSpace (TopologicalAbelianization G₁)]
+    [TotallyDisconnectedSpace (TopologicalAbelianization G₂)]
+    (a : π₁ᵉᵗ(y) ≃ₜ* π₁ᵉᵗ(y)) :
+    let v₁ := y₁ ≫ J₁.hom
+    let v₂ := y₂ ≫ J₂.hom
+    let q₁ := pullback.snd β fₛ
+    let q₂ := pullback.snd β gₛ
+    let P₁ := tameArithmeticProjection kₛ κ c₁ i₁ (v₁ ≫ q₁)
+    let P₂ := tameArithmeticProjection kₛ κ c₂ i₂ (v₂ ≫ q₂)
+    let φ := (FiniteField.frobeniusAlgEquivOfAlgebraic kₛ κ)⁻¹
+    ∀ (D₁ : OriginalCompletedFrobeniusComparison k K f x p sigma inertia P₁ σ φ
+        (T := T₁) (U := G₁))
+      (D₂ : OriginalCompletedFrobeniusComparison k K g y p sigma inertia P₂ σ φ
+        (T := T₂) (U := G₂))
+      (_M₁ : CompletedCurveAbelianSpecializationLift a₁ (pullback.snd r fR) S₁.original
+        J₁ x₁ y₁ x p P₁ (fundamentalGroupHom q₁ v₁) (tameProjection c₁ i₁ (v₁ ≫ q₁))
+        D₁.geometricResidue D₁.specializeAbelian)
+      (_M₂ : CompletedCurveAbelianSpecializationLift a₂ (pullback.snd r gR) S₂.original
+        J₂ x₂ y₂ y p P₂ (fundamentalGroupHom q₂ v₂) (tameProjection c₂ i₂ (v₂ ≫ q₂))
+        D₂.geometricResidue D₂.specializeAbelian),
+    Function.Surjective D₂.specializeAbelian →
+    D₂.action = (MixedAbelianProSigma.congr sigma a).toMulEquiv →
+    (∀ z : TopologicalAbelianization π₁ᵉᵗ(y),
+      let Q := QuotientGroup.mk' (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range
+      Q (TopologicalAbelianization.congr a z) = Q z) →
+    ∃ (G : pullback bF f ≅ pullback bF g)
+      (hG : G.hom ≫ pullback.fst bF g = pullback.fst bF f),
+      let Gbar := constantCoverIsoScalarExtension k F K f g G hG
+      ∃ t : fiber (x ≫ Gbar.hom) ≅ fiber y, ∀ z,
+        let Q := QuotientGroup.mk' (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range
+        Q (geometricAbelianMap x y Gbar.hom t z) =
+          Q (geometricAbelianEquivOfMixed k K f g x y sigma Φ hΦ z) := by
+  intro v₁ v₂ q₁ q₂ P₁ P₂ φ D₁ D₂ M₁ M₂ hSurj hAction hFix
+  obtain ⟨B, T, H, hH, hOpen, hBase, hSpec, hGC⟩ :=
+    exists_primeResidueIso_of_hyperbolic k K f g x y p sigma inertia
+      kₛ κ hcard ℓ hℓ hℓp hmem Φ hΦ c₁ c₂ i₁ i₂ hHyper hExc
+      v₁ v₂ M₁.residueTame M₂.residueTame σ N a D₁ D₂
+      M₁.residueRepresentative M₂.residueRepresentative hSurj hAction hFix
+  obtain ⟨I, hI, hSquare⟩ := hLift T H hOpen hBase
+  have h₁ : fₛ = pullback.fst s fA := pullback.lift_fst _ _ _
+  have h₂ : gₛ = pullback.fst s gA := pullback.lift_fst _ _ _
+  exact exists_originalGenericIso_modPowers_of_completedResidue
+    k F K L f g fF gF pF qF hX hY fA gA b η ρ s r β u v hU hV fR gR w₁ w₂ a₁ a₂
+    fₛ gₛ h₁ h₂ J₁ J₂ S₁ S₂ I hI H hH hSquare x₁ x₂ y₁ y₂ x y p N hpN
+    P₁ P₂ D₁.geometricResidue D₂.geometricResidue
+    (fundamentalGroupHom q₁ v₁) (fundamentalGroupHom q₂ v₂)
+    (tameProjection c₁ i₁ (v₁ ≫ q₁)) (tameProjection c₂ i₂ (v₂ ≫ q₂))
+    D₁.specializeAbelian D₂.specializeAbelian B
+    (geometricAbelianEquivOfMixed k K f g x y sigma Φ hΦ) M₁ M₂ hSpec hGC
+
+include hX hY hU hV in
+/-- The comparison for three or more punctures or type (1,2). -/
+theorem exists_completedPrimeFieldLift_of_three_or_type_one_two
+    (J₁ : pullback r fR ≅ pullback β fₛ) (J₂ : pullback r gR ≅ pullback β gₛ)
+    [IsIntegral (pullback s cA : Scheme)] [IsNormalIntegral (pullback s cA : Scheme)]
+    [IsIntegral (pullback s dA : Scheme)] [IsNormalIntegral (pullback s dA : Scheme)]
+    [IsIntegral (pullback s fA : Scheme)] [IsNormalIntegral (pullback s fA : Scheme)]
+    [IsIntegral (pullback s gA : Scheme)] [IsNormalIntegral (pullback s gA : Scheme)]
+    [IsLocallyNoetherian (pullback s fA : Scheme)]
+    [IsLocallyNoetherian (pullback s gA : Scheme)]
+    [CompactSpace (pullback s fA : Scheme)] [QuasiSeparatedSpace (pullback s fA : Scheme)]
+    [CompactSpace (pullback s gA : Scheme)] [QuasiSeparatedSpace (pullback s gA : Scheme)]
+    [IsProper c₁] [SmoothOfRelativeDimension 1 c₁] [GeometricallyIntegral c₁]
+    [GeometricallyConnected c₁] [IsOpenImmersion i₁] [GeometricallyConnected fₛ]
+    [IsProper c₂] [SmoothOfRelativeDimension 1 c₂] [GeometricallyIntegral c₂]
+    [GeometricallyConnected c₂] [IsOpenImmersion i₂] [GeometricallyConnected gₛ]
+    [ConnectedSpace W₂] [ConnectedSpace (pullback r gR : Scheme)]
+    [ConnectedSpace (pullback β gₛ : Scheme)]
+    [ConnectedSpace (pullback bK f : Scheme)] [ConnectedSpace (pullback bK g : Scheme)]
+    {Ω₁ Ω₂ Λ₁ Λ₂ Ξ₁ Ξ₂ : Type}
+    [Field Ω₁] [Field Ω₂] [Field Λ₁] [Field Λ₂] [Field Ξ₁] [Field Ξ₂]
+    [IsSepClosed Ω₁] [IsSepClosed Ω₂] [IsSepClosed Λ₁] [IsSepClosed Λ₂]
+    [IsSepClosed Ξ₁] [IsSepClosed Ξ₂]
+    (x₁ : Spec (.of Ω₁) ⟶ W₁) (x₂ : Spec (.of Ω₂) ⟶ W₂)
+    (y₁ : Spec (.of Λ₁) ⟶ pullback r fR) (y₂ : Spec (.of Λ₂) ⟶ pullback r gR)
+    (x : Spec (.of Ξ₁) ⟶ pullback bK f) (y : Spec (.of Ξ₂) ⟶ pullback bK g)
+    (S₁ : OriginalCompletedCurveProjectionSquares fA b δ γ ρ s r β fF u pF
+      (pullback.snd bK f) (pullback.fst bK f) fR w₁ a₁ fₛ J₁)
+    (S₂ : OriginalCompletedCurveProjectionSquares gA b δ γ ρ s r β gF v qF
+      (pullback.snd bK g) (pullback.fst bK g) gR w₂ a₂ gₛ J₂)
+    (hLift : MarkedResidueOpenIsomorphismsLift s cA dA jA iA)
+    (p N : ℕ) [Fact p.Prime] (hpN : ¬ p ∣ N)
+    [Finite (TopologicalAbelianization π₁ᵉᵗ(y) ⧸
+      (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range)]
+    [CharP kₛ p] (hcard : Nat.card kₛ = p)
+    (sigma : Set ℕ) (ℓ : ℕ) (hℓ : ℓ.Prime) (hℓp : ℓ ≠ p) (hmem : ℓ ∈ sigma)
+    (hThree : 3 ≤ Nat.card
+      (AnabelianGeometry.FiniteField.GeometricBoundaryPoint kₛ κ c₁ i₁) ∨
+      (SmoothProperCurve.geometricGenus kₛ c₁,
+        Nat.card (AnabelianGeometry.FiniteField.GeometricBoundaryPoint kₛ κ c₁ i₁)) = (1, 2))
+    (Φ : ArithmeticQuotient sigma (πX[x]).ker ≃ₜ* ArithmeticQuotient sigma (πY[y]).ker)
+    (hΦ : ∀ z, arithmeticProjection sigma πY[y] (Φ z) = arithmeticProjection sigma πX[x] z)
+    {J : Type} [Monoid J] (inertia : J →* Gal(K/k)) (σ : Gal(K/k))
+    {T₁ T₂ G₁ G₂ : Type 1} [Group T₁] [Group T₂] [Group G₁] [Group G₂]
+    [TopologicalSpace T₁] [TopologicalSpace T₂] [TopologicalSpace G₁] [TopologicalSpace G₂]
+    [IsTopologicalGroup T₁] [IsTopologicalGroup T₂]
+    [IsTopologicalGroup G₁] [IsTopologicalGroup G₂]
+    [T2Space T₁] [T2Space T₂] [T2Space G₁] [T2Space G₂]
+    [CompactSpace T₁] [CompactSpace T₂] [CompactSpace G₁] [CompactSpace G₂]
+    [TotallyDisconnectedSpace T₁] [TotallyDisconnectedSpace T₂]
+    [TotallyDisconnectedSpace G₁] [TotallyDisconnectedSpace G₂]
+    [TotallyDisconnectedSpace (TopologicalAbelianization G₁)]
+    [TotallyDisconnectedSpace (TopologicalAbelianization G₂)]
+    (a : π₁ᵉᵗ(y) ≃ₜ* π₁ᵉᵗ(y)) :
+    type_of% (exists_originalGenericIso_of_completedPrimeFieldResidue_of_hyperbolic
+      k F K L kₛ κ f g fF gF pF qF hX hY cA dA jA iA b η ρ s r u v hU hV
+      fR gR w₁ w₂ a₁ a₂ J₁ J₂ x₁ x₂ y₁ y₂ x y S₁ S₂ hLift p N hpN
+      hcard sigma ℓ hℓ hℓp hmem
+      (hyperbolic_of_three_or_type_one_two _ _ hThree)
+      (not_one_one_of_three_or_type_one_two _ _ hThree) Φ hΦ inertia σ a
+      (T₁ := T₁) (T₂ := T₂) (G₁ := G₁) (G₂ := G₂)) :=
+  exists_originalGenericIso_of_completedPrimeFieldResidue_of_hyperbolic
+    k F K L kₛ κ f g fF gF pF qF hX hY cA dA jA iA b η ρ s r u v hU hV
+    fR gR w₁ w₂ a₁ a₂ J₁ J₂ x₁ x₂ y₁ y₂ x y S₁ S₂ hLift p N hpN
+    hcard sigma ℓ hℓ hℓp hmem
+    (hyperbolic_of_three_or_type_one_two _ _ hThree)
+    (not_one_one_of_three_or_type_one_two _ _ hThree) Φ hΦ inertia σ a
+    (T₁ := T₁) (T₂ := T₂) (G₁ := G₁) (G₂ := G₂)
 
 include hX hY hU hV in
 /-- The residue isomorphism produced by the paired Frobenius comparison lifts
@@ -146,23 +318,96 @@ theorem exists_originalGenericIso_of_completedPrimeFieldResidue
         let Q := QuotientGroup.mk' (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range
         Q (geometricAbelianMap x y Gbar.hom t z) =
           Q (geometricAbelianEquivOfMixed k K f g x y sigma Φ hΦ z) := by
-  intro v₁ v₂ q₁ q₂ P₁ P₂ φ D₁ D₂ M₁ M₂ hSurj hAction hFix
-  obtain ⟨B, T, H, hH, hOpen, hBase, hSpec, hGC⟩ :=
-    exists_primeFieldResidueIso_of_completedFrobenius k K f g x y p sigma inertia
-      kₛ κ hcard ℓ hℓ hℓp hmem Φ hΦ c₁ c₂ i₁ i₂ hThree
-      v₁ v₂ M₁.residueTame M₂.residueTame σ N a D₁ D₂
-      M₁.residueRepresentative M₂.residueRepresentative hSurj hAction hFix
-  obtain ⟨I, hI, hSquare⟩ := hLift T H hOpen hBase
-  have h₁ : fₛ = pullback.fst s fA := pullback.lift_fst _ _ _
-  have h₂ : gₛ = pullback.fst s gA := pullback.lift_fst _ _ _
-  exact exists_originalGenericIso_modPowers_of_completedResidue
-    k F K L f g fF gF pF qF hX hY fA gA b η ρ s r β u v hU hV fR gR w₁ w₂ a₁ a₂
-    fₛ gₛ h₁ h₂ J₁ J₂ S₁ S₂ I hI H hH hSquare x₁ x₂ y₁ y₂ x y p N hpN
-    P₁ P₂ D₁.geometricResidue D₂.geometricResidue
-    (fundamentalGroupHom q₁ v₁) (fundamentalGroupHom q₂ v₂)
-    (tameProjection c₁ i₁ (v₁ ≫ q₁)) (tameProjection c₂ i₂ (v₂ ≫ q₂))
-    D₁.specializeAbelian D₂.specializeAbelian B
-    (geometricAbelianEquivOfMixed k K f g x y sigma Φ hΦ) M₁ M₂ hSpec hGC
+  exact exists_completedPrimeFieldLift_of_three_or_type_one_two
+    k F K L kₛ κ f g fF gF pF qF hX hY cA dA jA iA b η ρ s r u v hU hV
+    fR gR w₁ w₂ a₁ a₂ J₁ J₂ x₁ x₂ y₁ y₂ x y S₁ S₂ hLift p N hpN
+    hcard sigma ℓ hℓ hℓp hmem (Or.inl hThree) Φ hΦ inertia σ a
+
+include hX hY hU hV in
+/-- Lift a matched prime-field specialization of type (1,2), in any characteristic. -/
+theorem exists_originalGenericIso_of_completedPrimeFieldResidue_of_type_one_two
+    (J₁ : pullback r fR ≅ pullback β fₛ) (J₂ : pullback r gR ≅ pullback β gₛ)
+    [IsIntegral (pullback s cA : Scheme)] [IsNormalIntegral (pullback s cA : Scheme)]
+    [IsIntegral (pullback s dA : Scheme)] [IsNormalIntegral (pullback s dA : Scheme)]
+    [IsIntegral (pullback s fA : Scheme)] [IsNormalIntegral (pullback s fA : Scheme)]
+    [IsIntegral (pullback s gA : Scheme)] [IsNormalIntegral (pullback s gA : Scheme)]
+    [IsLocallyNoetherian (pullback s fA : Scheme)]
+    [IsLocallyNoetherian (pullback s gA : Scheme)]
+    [CompactSpace (pullback s fA : Scheme)] [QuasiSeparatedSpace (pullback s fA : Scheme)]
+    [CompactSpace (pullback s gA : Scheme)] [QuasiSeparatedSpace (pullback s gA : Scheme)]
+    [IsProper c₁] [SmoothOfRelativeDimension 1 c₁] [GeometricallyIntegral c₁]
+    [GeometricallyConnected c₁] [IsOpenImmersion i₁] [GeometricallyConnected fₛ]
+    [IsProper c₂] [SmoothOfRelativeDimension 1 c₂] [GeometricallyIntegral c₂]
+    [GeometricallyConnected c₂] [IsOpenImmersion i₂] [GeometricallyConnected gₛ]
+    [ConnectedSpace W₂] [ConnectedSpace (pullback r gR : Scheme)]
+    [ConnectedSpace (pullback β gₛ : Scheme)]
+    [ConnectedSpace (pullback bK f : Scheme)] [ConnectedSpace (pullback bK g : Scheme)]
+    {Ω₁ Ω₂ Λ₁ Λ₂ Ξ₁ Ξ₂ : Type}
+    [Field Ω₁] [Field Ω₂] [Field Λ₁] [Field Λ₂] [Field Ξ₁] [Field Ξ₂]
+    [IsSepClosed Ω₁] [IsSepClosed Ω₂] [IsSepClosed Λ₁] [IsSepClosed Λ₂]
+    [IsSepClosed Ξ₁] [IsSepClosed Ξ₂]
+    (x₁ : Spec (.of Ω₁) ⟶ W₁) (x₂ : Spec (.of Ω₂) ⟶ W₂)
+    (y₁ : Spec (.of Λ₁) ⟶ pullback r fR) (y₂ : Spec (.of Λ₂) ⟶ pullback r gR)
+    (x : Spec (.of Ξ₁) ⟶ pullback bK f) (y : Spec (.of Ξ₂) ⟶ pullback bK g)
+    (S₁ : OriginalCompletedCurveProjectionSquares fA b δ γ ρ s r β fF u pF
+      (pullback.snd bK f) (pullback.fst bK f) fR w₁ a₁ fₛ J₁)
+    (S₂ : OriginalCompletedCurveProjectionSquares gA b δ γ ρ s r β gF v qF
+      (pullback.snd bK g) (pullback.fst bK g) gR w₂ a₂ gₛ J₂)
+    (hLift : MarkedResidueOpenIsomorphismsLift s cA dA jA iA)
+    (p N : ℕ) [Fact p.Prime] (hpN : ¬ p ∣ N)
+    [Finite (TopologicalAbelianization π₁ᵉᵗ(y) ⧸
+      (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range)]
+    [CharP kₛ p] (hcard : Nat.card kₛ = p)
+    (sigma : Set ℕ) (ℓ : ℕ) (hℓ : ℓ.Prime) (hℓp : ℓ ≠ p) (hmem : ℓ ∈ sigma)
+    (hType : (SmoothProperCurve.geometricGenus kₛ c₁,
+      Nat.card (AnabelianGeometry.FiniteField.GeometricBoundaryPoint kₛ κ c₁ i₁)) = (1, 2))
+    (Φ : ArithmeticQuotient sigma (πX[x]).ker ≃ₜ* ArithmeticQuotient sigma (πY[y]).ker)
+    (hΦ : ∀ z, arithmeticProjection sigma πY[y] (Φ z) = arithmeticProjection sigma πX[x] z)
+    {J : Type} [Monoid J] (inertia : J →* Gal(K/k)) (σ : Gal(K/k))
+    {T₁ T₂ G₁ G₂ : Type 1} [Group T₁] [Group T₂] [Group G₁] [Group G₂]
+    [TopologicalSpace T₁] [TopologicalSpace T₂] [TopologicalSpace G₁] [TopologicalSpace G₂]
+    [IsTopologicalGroup T₁] [IsTopologicalGroup T₂]
+    [IsTopologicalGroup G₁] [IsTopologicalGroup G₂]
+    [T2Space T₁] [T2Space T₂] [T2Space G₁] [T2Space G₂]
+    [CompactSpace T₁] [CompactSpace T₂] [CompactSpace G₁] [CompactSpace G₂]
+    [TotallyDisconnectedSpace T₁] [TotallyDisconnectedSpace T₂]
+    [TotallyDisconnectedSpace G₁] [TotallyDisconnectedSpace G₂]
+    [TotallyDisconnectedSpace (TopologicalAbelianization G₁)]
+    [TotallyDisconnectedSpace (TopologicalAbelianization G₂)]
+    (a : π₁ᵉᵗ(y) ≃ₜ* π₁ᵉᵗ(y)) :
+    let v₁ := y₁ ≫ J₁.hom
+    let v₂ := y₂ ≫ J₂.hom
+    let q₁ := pullback.snd β fₛ
+    let q₂ := pullback.snd β gₛ
+    let P₁ := tameArithmeticProjection kₛ κ c₁ i₁ (v₁ ≫ q₁)
+    let P₂ := tameArithmeticProjection kₛ κ c₂ i₂ (v₂ ≫ q₂)
+    let φ := (FiniteField.frobeniusAlgEquivOfAlgebraic kₛ κ)⁻¹
+    ∀ (D₁ : OriginalCompletedFrobeniusComparison k K f x p sigma inertia P₁ σ φ
+        (T := T₁) (U := G₁))
+      (D₂ : OriginalCompletedFrobeniusComparison k K g y p sigma inertia P₂ σ φ
+        (T := T₂) (U := G₂))
+      (_M₁ : CompletedCurveAbelianSpecializationLift a₁ (pullback.snd r fR) S₁.original
+        J₁ x₁ y₁ x p P₁ (fundamentalGroupHom q₁ v₁) (tameProjection c₁ i₁ (v₁ ≫ q₁))
+        D₁.geometricResidue D₁.specializeAbelian)
+      (_M₂ : CompletedCurveAbelianSpecializationLift a₂ (pullback.snd r gR) S₂.original
+        J₂ x₂ y₂ y p P₂ (fundamentalGroupHom q₂ v₂) (tameProjection c₂ i₂ (v₂ ≫ q₂))
+        D₂.geometricResidue D₂.specializeAbelian),
+    Function.Surjective D₂.specializeAbelian →
+    D₂.action = (MixedAbelianProSigma.congr sigma a).toMulEquiv →
+    (∀ z : TopologicalAbelianization π₁ᵉᵗ(y),
+      let Q := QuotientGroup.mk' (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range
+      Q (TopologicalAbelianization.congr a z) = Q z) →
+    ∃ (G : pullback bF f ≅ pullback bF g)
+      (hG : G.hom ≫ pullback.fst bF g = pullback.fst bF f),
+      let Gbar := constantCoverIsoScalarExtension k F K f g G hG
+      ∃ t : fiber (x ≫ Gbar.hom) ≅ fiber y, ∀ z,
+        let Q := QuotientGroup.mk' (powMonoidHom (α := TopologicalAbelianization π₁ᵉᵗ(y)) N).range
+        Q (geometricAbelianMap x y Gbar.hom t z) =
+          Q (geometricAbelianEquivOfMixed k K f g x y sigma Φ hΦ z) := by
+  exact exists_completedPrimeFieldLift_of_three_or_type_one_two
+    k F K L kₛ κ f g fF gF pF qF hX hY cA dA jA iA b η ρ s r u v hU hV
+    fR gR w₁ w₂ a₁ a₂ J₁ J₂ x₁ x₂ y₁ y₂ x y S₁ S₂ hLift p N hpN
+    hcard sigma ℓ hℓ hℓp hmem (Or.inr hType) Φ hΦ inertia σ a
 
 variable [NumberField F]
 

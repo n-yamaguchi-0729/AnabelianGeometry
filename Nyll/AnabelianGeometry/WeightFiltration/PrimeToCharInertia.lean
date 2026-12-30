@@ -11,6 +11,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.FiniteNormalizationBaseCoe
 public import Nyll.AnabelianGeometry.WeightFiltration.LocalKummerInertiaDetection
 public import Nyll.AnabelianGeometry.WeightFiltration.PlaceLocalValuation
 public import Mathlib.Data.Int.GCD
+import Mathlib.RingTheory.DedekindDomain.Dvr
 
 /-!
 # Prime-to-characteristic Kummer inertia detection
@@ -81,10 +82,10 @@ private theorem exists_finiteNormalization_kummerResidue_with_wild
     finiteAbsoluteNormalizationAlgebra_isDedekindDomain A K L E
   have : IsDiscreteValuationRing
       (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) :=
-    localizationAtPrime_isDiscreteValuationRing
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       (finiteAbsoluteNormalizationAlgebra A K L E)
-      (finiteAbsoluteNormalizationPrime A K L Q E)
       (finiteAbsoluteNormalizationPrime_ne_bot A K L Q E)
+      (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E))
   let x := algebraMap (finiteAbsoluteNormalizationAlgebra A K L E)
     (Localization.AtPrime (finiteAbsoluteNormalizationPrime A K L Q E)) b
   have hxb : finiteNormalizationLocalAmbient A K L Q E x = β :=

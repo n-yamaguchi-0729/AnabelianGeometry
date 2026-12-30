@@ -6,10 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.SheafFunctors
 public import Nyll.EtaleCohomology.Sites.ConstantPullback
-public import Nyll.EtaleCohomology.Sites.Subcanonical
+public import StacksFrontier.AlgebraicGeometry.Topologies.Etale.RepresentableSheaves
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Comma.StructuredArrow.Small
@@ -37,6 +37,8 @@ transfer local splittings of finite étale covers to sheaves of finite sets.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
@@ -50,7 +52,7 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 /-- Direct image of sheaves of sets on the small étale sites. -/
 def etaleSetPushforward :
     Sheaf X.smallEtaleTopology (Type u) ⥤ Sheaf Y.smallEtaleTopology (Type u) :=
-  (etaleBaseChange f).sheafPushforwardContinuous (Type u)
+  (smallEtaleBaseChange f).sheafPushforwardContinuous (Type u)
     Y.smallEtaleTopology X.smallEtaleTopology
 
 instance (F : Y.AffineEtaleᵒᵖ ⥤ Type u) :
@@ -76,7 +78,7 @@ def affineEtaleSetPushforwardComposeIso :
       etaleSetPushforward f :=
   Functor.isoWhiskerRight
       (Functor.sheafPushforwardContinuousComp
-        (Scheme.AffineEtale.Spec Y) (etaleBaseChange f) (Type u)
+        (Scheme.AffineEtale.Spec Y) (smallEtaleBaseChange f) (Type u)
         (Scheme.AffineEtale.topology Y) Y.smallEtaleTopology X.smallEtaleTopology).symm
       (Scheme.AffineEtale.sheafEquiv Y (Type u)).functor ≪≫
     Functor.associator _ _ _ ≪≫
@@ -102,22 +104,22 @@ instance : (etaleSetPushforward f).IsRightAdjoint :=
 def etaleSetPullbackConstantIso :
     constantSheaf Y.smallEtaleTopology (Type u) ⋙ etaleSetPullback f ≅
       constantSheaf X.smallEtaleTopology (Type u) :=
-  Sites.constantSheafCompLeftAdjointIso (etaleBaseChange f) (Type u)
-    terminalIsTerminal (terminalIsTerminal.isTerminalObj (etaleBaseChange f) (⊤_ Y.Etale))
+  Sites.constantSheafCompLeftAdjointIso (smallEtaleBaseChange f) (Type u)
+    terminalIsTerminal (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange f) (⊤_ Y.Etale))
     (etaleSetPullback f) (etaleSetPullbackPushforwardAdjunction f)
 
 /-- Maps from a pulled-back representable are maps from the represented base change. -/
 def etaleSetPullbackYonedaHomEquiv (U : Y.Etale)
     (G : Sheaf X.smallEtaleTopology (Type u)) :
     ((etaleSetPullback f).obj (Y.smallEtaleTopology.yoneda.obj U) ⟶ G) ≃
-      (X.smallEtaleTopology.yoneda.obj ((etaleBaseChange f).obj U) ⟶ G) :=
+      (X.smallEtaleTopology.yoneda.obj ((smallEtaleBaseChange f).obj U) ⟶ G) :=
   ((etaleSetPullbackPushforwardAdjunction f).homEquiv _ G).trans
     (Y.smallEtaleTopology.yonedaEquiv.trans X.smallEtaleTopology.yonedaEquiv.symm)
 
 /-- Inverse image of a represented étale sheaf is represented by the pullback scheme. -/
 def etaleSetPullbackYonedaObjIso (U : Y.Etale) :
     (etaleSetPullback f).obj (Y.smallEtaleTopology.yoneda.obj U) ≅
-      X.smallEtaleTopology.yoneda.obj ((etaleBaseChange f).obj U) := by
+      X.smallEtaleTopology.yoneda.obj ((smallEtaleBaseChange f).obj U) := by
   refine Coyoneda.ext _ _
     (fun {G} a => etaleSetPullbackYonedaHomEquiv f U G a)
     (fun {G} a => (etaleSetPullbackYonedaHomEquiv f U G).symm a)

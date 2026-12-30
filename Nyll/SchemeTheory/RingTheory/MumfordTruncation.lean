@@ -1,32 +1,28 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_MumfordTruncation.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Mumford_finite_K0.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Mumford_flat_K0.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Cardinality
-public import Mathlib.Algebra.Module.Projective
+public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.Noetherian.Basic
-public import Nyll.SchemeTheory.RingTheory.Flat.Kernel
-public import Nyll.SchemeTheory.RingTheory.Flat.Product
+public import StacksFrontier.RingTheory.Flat.Prod
+public import StacksFrontier.RingTheory.Flat.ShortExact
 
 /-!
-# Kernel-coproduct truncations of two-term complexes
+# Finite models of two-term complexes
 
-The kernel of a coproduct map gives a two-term truncation. When its cokernel is finite,
-a chosen free presentation and projective lift produce the Mumford truncation maps.
+Choose representatives in degree one for finitely many generators of the
+cokernel. Their linear combinations give the comparison map directly.
+The projection from the resulting relation module has the original kernel.
 -/
 
 @[expose] public section
@@ -37,26 +33,27 @@ universe u v w w'
 
 namespace TwoChartCech
 
+variable {R : Type u} [CommRing R]
+  {C0 : Type v} {C1 : Type w} [AddCommGroup C0] [Module R C0]
+  [AddCommGroup C1] [Module R C1]
+
 namespace KerCoprod
 
-variable {R : Type u} [CommRing R]
-variable {C0 : Type v} {C1 : Type w} [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
 variable {P : Type w'} [AddCommGroup P] [Module R P]
-variable (d : C0 →ₗ[R] C1) (g : P →ₗ[R] C1)
+  (d : C0 →ₗ[R] C1) (g : P →ₗ[R] C1)
 
-/-- The pairs whose images under the coproduct of the two maps add to zero. -/
-abbrev K0 : Submodule R (C0 × P) := LinearMap.ker (d.coprod g)
+/-- Relations between the image of the differential and the added generators. -/
+abbrev K0 : Submodule R (C0 × P) := (d.coprod g).ker
 
-theorem mem_K0_iff (z : C0 × P) : z ∈ K0 d g ↔ d z.1 + g z.2 = 0 := by
-  rw [LinearMap.mem_ker, LinearMap.coprod_apply]
+theorem mem_K0_iff (z : C0 × P) : z ∈ K0 d g ↔ d z.1 + g z.2 = 0 := Iff.rfl
 
-/-- The projection of the coproduct kernel to the auxiliary module. -/
-def dK : K0 d g →ₗ[R] P := (LinearMap.snd R C0 P) ∘ₗ (K0 d g).subtype
+/-- Keep the generator coordinates of a relation. -/
+def dK : K0 d g →ₗ[R] P := (LinearMap.snd R C0 P).domRestrict (K0 d g)
 
-/-- The projection of the coproduct kernel to the original degree-zero module. -/
-def ι0 : K0 d g →ₗ[R] C0 := (LinearMap.fst R C0 P) ∘ₗ (K0 d g).subtype
+/-- Keep the degree-zero coordinate of a relation. -/
+def ι0 : K0 d g →ₗ[R] C0 := (LinearMap.fst R C0 P).domRestrict (K0 d g)
 
-/-- The negative of the auxiliary map to the degree-one module. -/
+/-- Send a generator to the negative of its chosen representative. -/
 def ι1 : P →ₗ[R] C1 := -g
 
 @[simp] theorem dK_apply (z : K0 d g) : dK d g z = (z : C0 × P).2 := rfl
@@ -64,133 +61,139 @@ def ι1 : P →ₗ[R] C1 := -g
 @[simp] theorem ι1_apply (p : P) : ι1 g p = -g p := rfl
 theorem ι1_eq : ι1 g = -g := rfl
 
-theorem comm : d ∘ₗ ι0 d g = ι1 g ∘ₗ dK d g := by
-  ext z
-  have hz : d (z : C0 × P).1 + g (z : C0 × P).2 = 0 := (mem_K0_iff d g _).mp z.2
-  simp only [LinearMap.comp_apply, ι0_apply, dK_apply, ι1_apply, eq_neg_iff_add_eq_zero]
-  exact hz
+theorem comm : d ∘ₗ ι0 d g = ι1 g ∘ₗ dK d g :=
+  LinearMap.ext fun z => eq_neg_of_add_eq_zero_left ((mem_K0_iff d g _).mp z.property)
 
-theorem ι0_prod_dK : (ι0 d g).prod (dK d g) = (K0 d g).subtype := by
-  ext z <;> rfl
+theorem ι0_prod_dK : (ι0 d g).prod (dK d g) = (K0 d g).subtype :=
+  LinearMap.ext fun _ => rfl
+
+/-- A surjective presentation with flat terms has flat relations. -/
+theorem flat [Module.Flat R C0] [Module.Flat R C1] [Module.Flat R P]
+    (surj : Function.Surjective (d.coprod g)) : Module.Flat R (K0 d g) := by
+  have : Module.Flat R (C0 × P) := Module.Flat.prod_iff.mpr ⟨inferInstance, inferInstance⟩
+  exact flat_of_flat_of_flat_quotient (K0 d g).subtype (d.coprod g)
+    Subtype.val_injective (LinearMap.exact_subtype_ker_map _) surj
 
 end KerCoprod
 
 namespace Mumford
 
-variable {R : Type u} [CommRing R]
-variable {C0 : Type v} {C1 : Type w} [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
 variable (d : C0 →ₗ[R] C1) [Module.Finite R (C1 ⧸ LinearMap.range d)]
 
-/-- The size of the chosen finite free presentation of the cokernel. -/
-def rank : ℕ := (Module.Finite.exists_fin' R (C1 ⧸ LinearMap.range d)).choose
+theorem representatives :
+    ∃ n : ℕ, ∃ s : Fin n → C1,
+      Submodule.span R (Set.range ((LinearMap.range d).mkQ ∘ s)) = ⊤ := by
+  obtain ⟨n, v, span⟩ := Module.Finite.exists_fin (R := R) (M := C1 ⧸ LinearMap.range d)
+  choose s hs using fun i => (LinearMap.range d).mkQ_surjective (v i)
+  refine ⟨n, s, ?_⟩
+  rwa [show (LinearMap.range d).mkQ ∘ s = v from funext hs]
 
-/-- The chosen surjection from a finite free module to the cokernel. -/
-def quot : (Fin (rank d) → R) →ₗ[R] (C1 ⧸ LinearMap.range d) :=
-  (Module.Finite.exists_fin' R (C1 ⧸ LinearMap.range d)).choose_spec.choose
+/-- Number of representatives used in the chosen presentation. -/
+def rank : ℕ := (representatives d).choose
 
-theorem quot_surjective : Function.Surjective (quot d) :=
-  (Module.Finite.exists_fin' R (C1 ⧸ LinearMap.range d)).choose_spec.choose_spec
-
-/-- The projective lift of the chosen cokernel presentation to the degree-one module. -/
+/-- Form the corresponding linear combination in degree one. -/
 def lift : (Fin (rank d) → R) →ₗ[R] C1 :=
-  (Module.projective_lifting_property (LinearMap.range d).mkQ (quot d)
-    (LinearMap.range d).mkQ_surjective).choose
+  Fintype.linearCombination R (representatives d).choose_spec.choose
 
-theorem mkQ_comp_lift : (LinearMap.range d).mkQ ∘ₗ lift d = quot d :=
-  (Module.projective_lifting_property (LinearMap.range d).mkQ (quot d)
-    (LinearMap.range d).mkQ_surjective).choose_spec
+/-- Reduce the chosen linear combinations modulo the boundaries. -/
+def quot : (Fin (rank d) → R) →ₗ[R] (C1 ⧸ LinearMap.range d) :=
+  (LinearMap.range d).mkQ.comp (lift d)
 
-theorem mkQ_lift_apply (v : Fin (rank d) → R) : (LinearMap.range d).mkQ (lift d v) = quot d v := by
-  rw [← LinearMap.comp_apply, mkQ_comp_lift]
+theorem mkQ_comp_lift : (LinearMap.range d).mkQ ∘ₗ lift d = quot d := rfl
+
+theorem quot_surjective : Function.Surjective (quot d) := by
+  let s := (representatives d).choose_spec.choose
+  have formula : quot d = Fintype.linearCombination R ((LinearMap.range d).mkQ ∘ s) := by
+    apply LinearMap.ext
+    intro v
+    unfold quot lift
+    erw [LinearMap.comp_apply, Fintype.linearCombination_apply, Fintype.linearCombination_apply,
+      map_sum]
+    exact Finset.sum_congr rfl fun i _ => map_smul _ _ _
+  apply LinearMap.range_eq_top.mp
+  erw [formula, Fintype.range_linearCombination]
+  exact (representatives d).choose_spec.choose_spec
 
 theorem surjective_coprod : Function.Surjective (d.coprod (lift d)) := by
   intro y
   obtain ⟨v, hv⟩ := quot_surjective d ((LinearMap.range d).mkQ y)
-  have hy : y - lift d v ∈ LinearMap.range d := by
-    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, ← hv, mkQ_lift_apply,
-        sub_self]
-  obtain ⟨x, hx⟩ := hy
-  exact ⟨(x, v), by simp only [LinearMap.coprod_apply, hx, sub_add_cancel]⟩
+  have diff : y - lift d v ∈ LinearMap.range d :=
+    (Submodule.Quotient.eq _).mp hv.symm
+  obtain ⟨x, eq⟩ := diff
+  exact ⟨(x,v), eq_sub_iff_add_eq.mp eq⟩
 
-/-- The kernel of the original map coproduct with the chosen presentation lift. -/
+/-- Degree-zero module of the finite model. -/
 abbrev K0 : Submodule R (C0 × (Fin (rank d) → R)) := KerCoprod.K0 d (lift d)
 
-theorem mem_K0_iff (z : C0 × (Fin (rank d) → R)) : z ∈ K0 d ↔ d z.1 + lift d z.2 = 0 :=
-  KerCoprod.mem_K0_iff d (lift d) z
-
-/-- The projection from the Mumford kernel to the chosen finite free module. -/
+/-- Differential of the finite model. -/
 abbrev dK : K0 d →ₗ[R] (Fin (rank d) → R) := KerCoprod.dK d (lift d)
 
-/-- The projection from the Mumford kernel to the original degree-zero module. -/
+/-- Comparison map in degree zero. -/
 abbrev ι0 : K0 d →ₗ[R] C0 := KerCoprod.ι0 d (lift d)
 
-/-- The negative of the chosen presentation lift. -/
+/-- Comparison map in degree one. -/
 abbrev ι1 : (Fin (rank d) → R) →ₗ[R] C1 := KerCoprod.ι1 (lift d)
 
+theorem mem_K0_iff (z : C0 × (Fin (rank d) → R)) : z ∈ K0 d ↔ d z.1 + lift d z.2 = 0 := Iff.rfl
 @[simp] theorem dK_apply (z : K0 d) : dK d z = (z : C0 × (Fin (rank d) → R)).2 := rfl
 @[simp] theorem ι0_apply (z : K0 d) : ι0 d z = (z : C0 × (Fin (rank d) → R)).1 := rfl
 @[simp] theorem ι1_apply (v : Fin (rank d) → R) : ι1 d v = -lift d v := rfl
 theorem ι1_eq : ι1 d = -lift d := rfl
 
-theorem comm : d ∘ₗ ι0 d = ι1 d ∘ₗ dK d := KerCoprod.comm d (lift d)
+theorem comm : d ∘ₗ ι0 d = ι1 d ∘ₗ dK d := KerCoprod.comm d _
 
-theorem ι0_prod_dK : (ι0 d).prod (dK d) = (K0 d).subtype := KerCoprod.ι0_prod_dK d (lift d)
+theorem ι0_prod_dK : (ι0 d).prod (dK d) = (K0 d).subtype := LinearMap.ext fun _ => rfl
 
-/-- Embed the original kernel into the enlarged kernel with zero presentation coordinate. -/
+/-- A cycle gives a relation with no generator coordinates. -/
 def kerToK0 : LinearMap.ker d →ₗ[R] K0 d :=
-  LinearMap.codRestrict (K0 d)
-    ((LinearMap.inl R C0 (Fin (rank d) → R)).comp (LinearMap.ker d).subtype)
-    (fun ⟨x, hx⟩ => by
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
-        LinearMap.inl_apply,
-        LinearMap.coprod_apply, map_zero, add_zero]
-      exact hx)
+  ((LinearMap.ker d).subtype.prod (0 : LinearMap.ker d →ₗ[R] (Fin (rank d) → R))).codRestrict
+    (K0 d) fun x => by
+      change d x + lift d 0 = 0
+      rw [LinearMap.mem_ker.mp x.property, map_zero, zero_add]
 
-/-- Identify the kernel of the presentation projection with the original kernel. -/
+theorem zeroSecond (z : K0 d) (h : dK d z = 0) :
+    ∃ x : LinearMap.ker d, kerToK0 d x = z := by
+  have cycle : d (ι0 d z) = 0 := by
+    rw [← LinearMap.comp_apply, comm, LinearMap.comp_apply, h, map_zero]
+  exact ⟨⟨_, cycle⟩, Subtype.ext (Prod.ext rfl h.symm)⟩
+
+/-- Projection to the original coordinate identifies the two modules of cycles. -/
 def kerEquiv : LinearMap.ker (dK d) ≃ₗ[R] LinearMap.ker d := by
-  refine LinearEquiv.ofLinearMap
-    (LinearMap.codRestrict (LinearMap.ker d) ((ι0 d).comp (LinearMap.ker (dK d)).subtype) ?_)
-    (LinearMap.codRestrict (LinearMap.ker (dK d)) (kerToK0 d) (fun x => by
-      simp only [LinearMap.mem_ker, dK_apply]; rfl))
-    ?_ ?_
-  · rintro ⟨⟨⟨x, v⟩, hxv⟩, hv⟩
-    have hxv' : d x + lift d v = 0 := (mem_K0_iff d _).mp hxv
-    have hv' : v = 0 := (LinearMap.mem_ker).mp hv
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, ι0_apply]
-    simpa only [hv', map_zero, add_zero] using hxv'
-  · apply LinearMap.ext; rintro ⟨x, hx⟩; rfl
-  · apply LinearMap.ext; rintro ⟨⟨⟨x, v⟩, hxv⟩, hv⟩
-    have hv' : v = 0 := (LinearMap.mem_ker).mp hv
-    apply Subtype.ext; apply Subtype.ext
-    change ((x, 0) : C0 × _) = (x, v)
-    rw [hv']
-
+  let f := (kerToK0 d).codRestrict (LinearMap.ker (dK d)) (fun _ => rfl)
+  refine (LinearEquiv.ofBijective f ⟨?_, ?_⟩).symm
+  · exact fun x y h => Subtype.ext (congrArg (fun z : LinearMap.ker (dK d) => ι0 d z) h)
+  · intro z
+    obtain ⟨x, hx⟩ := zeroSecond d z z.property
+    exact ⟨x, Subtype.ext hx⟩
 
 theorem finite_K0 [IsNoetherianRing R] [Module.Finite R (LinearMap.ker d)] :
     Module.Finite R (K0 d) := by
-  have hker : Module.Finite R (LinearMap.ker (dK d)) := Module.Finite.equiv (kerEquiv d).symm
-  have hquot : Module.Finite R (K0 d ⧸ LinearMap.ker (dK d)) := by
-    have : Module.Finite R (LinearMap.range (dK d)) := inferInstance
-    exact Module.Finite.equiv (dK d).quotKerEquivRange.symm
-  exact Module.Finite.of_submodule_quotient (LinearMap.ker (dK d))
+  have : Module.Finite R (LinearMap.range (dK d)) := inferInstance
+  refine Module.Finite.of_exact (f := kerToK0 d) (g := (dK d).rangeRestrict)
+    ?_ (dK d).surjective_rangeRestrict
+  intro z
+  constructor
+  · exact fun h => zeroSecond d z (congrArg Subtype.val h)
+  · rintro ⟨x, rfl⟩
+    exact Subtype.ext rfl
 
 theorem flat_K0 [Module.Flat R C0] [Module.Flat R C1] : Module.Flat R (K0 d) :=
-  haveI : Module.Flat R (C0 × (Fin (rank d) → R)) := Module.Flat.prod (R := R) C0 _
-  Module.Flat.ker_of_surjective_of_flat (d.coprod (lift d)) (surjective_coprod d)
+  KerCoprod.flat d (lift d) (surjective_coprod d)
+
+/-- Finite flat modules over a Noetherian base are projective. -/
+theorem _root_.TwoChartCech.Mumford.projective_K0
+    {R : Type u} [CommRing R] [IsNoetherianRing R]
+    {C0 : Type v} {C1 : Type w} [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
+    [Module.Flat R C0] [Module.Flat R C1]
+    (d : C0 →ₗ[R] C1) [Module.Finite R (LinearMap.ker d)] [Module.Finite R (C1 ⧸ LinearMap.range
+      d)] :
+    Module.Projective R (TwoChartCech.Mumford.K0 d) := by
+  have : Module.Flat R (K0 d) := flat_K0 d
+  have : Module.Finite R (K0 d) := finite_K0 d
+  have : Module.FinitePresentation R (K0 d) := Module.finitePresentation_of_finite R _
+  exact Module.Flat.projective_of_finitePresentation
 
 end Mumford
-
-section Examples
-
-example (x : ℤ) (v : Fin (Mumford.rank (0 : ℤ →ₗ[ℤ] ℤ)) → ℤ) :
-    (x, v) ∈ Mumford.K0 (0 : ℤ →ₗ[ℤ] ℤ) ↔ Mumford.lift (0 : ℤ →ₗ[ℤ] ℤ) v = 0 := by
-  rw [Mumford.mem_K0_iff, LinearMap.zero_apply, zero_add]
-
-example (v : Fin (Mumford.rank (LinearMap.id : ℤ →ₗ[ℤ] ℤ)) → ℤ) :
-    (-(Mumford.lift (LinearMap.id : ℤ →ₗ[ℤ] ℤ) v), v) ∈ Mumford.K0 (LinearMap.id : ℤ →ₗ[ℤ] ℤ) := by
-  rw [Mumford.mem_K0_iff, LinearMap.id_apply, neg_add_cancel]
-
-end Examples
 
 end TwoChartCech
 

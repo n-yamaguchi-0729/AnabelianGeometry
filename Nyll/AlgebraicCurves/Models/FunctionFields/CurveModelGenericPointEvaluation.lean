@@ -40,25 +40,25 @@ theorem evalAt_geometricGenericPoint
         M.ffEquiv.symm (M.C.germToFunctionField (p ⁻¹ᵁ U) ((p.app U).hom s)))
     (ι : X.functionField →+* K)
     (x : {q : Spec (.of K) ⟶ M.C // q ≫ M.toBase = 𝟙 _})
-    (hx : x.1 ≫ p =
+    (hx : x.val ≫ p =
       Spec.map (CommRingCat.ofHom ι) ≫ X.fromSpecStalk (genericPoint X))
     (r : X.functionField) :
     (M.pointEquivPlace x).evalAt (φ r) = ι r := by
   obtain ⟨U, hU, s, hs⟩ := X.presheaf.exists_germ_eq r
   have hne : Nonempty U := ⟨⟨genericPoint X, hU⟩⟩
-  have hxgen : (x.1 ≫ p).base (IsLocalRing.closedPoint K) = genericPoint X := by
+  have hxgen : (x.val ≫ p).base (IsLocalRing.closedPoint K) = genericPoint X := by
     rw [hx]
     change (X.fromSpecStalk (genericPoint X)).base
       ((Spec.map (CommRingCat.ofHom ι)).base (IsLocalRing.closedPoint K)) = _
     rw [AlgebraicGeometry.Spec_closedPoint, Scheme.fromSpecStalk_closedPoint]
-  have hxU : x.1.base (IsLocalRing.closedPoint K) ∈ p ⁻¹ᵁ U := by
-    change (x.1 ≫ p).base (IsLocalRing.closedPoint K) ∈ U
+  have hxU : x.val.base (IsLocalRing.closedPoint K) ∈ p ⁻¹ᵁ U := by
+    change (x.val ≫ p).base (IsLocalRing.closedPoint K) ∈ U
     rw [hxgen]
     exact hU
   have hpre : Nonempty (p ⁻¹ᵁ U) :=
-    ⟨⟨x.1.base (IsLocalRing.closedPoint K), hxU⟩⟩
+    ⟨⟨x.val.base (IsLocalRing.closedPoint K), hxU⟩⟩
   let w := (M.C.presheaf.germ (p ⁻¹ᵁ U)
-    (x.1.base (IsLocalRing.closedPoint K)) hxU).hom ((p.app U).hom s)
+    (x.val.base (IsLocalRing.closedPoint K)) hxU).hom ((p.app U).hom s)
   obtain ⟨_, _, heval⟩ :=
     M.ffEquiv_symm_mem_and_evalAt_pointEquivPlace_eq_stalkClosedPointTo x w
   have hw : algebraMap _ M.C.functionField w =
@@ -68,16 +68,16 @@ theorem evalAt_geometricGenericPoint
   rw [hw] at heval
   rw [← hs', hφ, heval]
   have hcomp :
-      (Scheme.stalkClosedPointTo x.1).hom w =
-        (X.presheaf.germ U ((x.1 ≫ p).base (IsLocalRing.closedPoint K)) hxU ≫
-          Scheme.stalkClosedPointTo (x.1 ≫ p)).hom s := by
+      (Scheme.stalkClosedPointTo x.val).hom w =
+        (X.presheaf.germ U ((x.val ≫ p).base (IsLocalRing.closedPoint K)) hxU ≫
+          Scheme.stalkClosedPointTo (x.val ≫ p)).hom s := by
     rw [Scheme.stalkClosedPointTo_comp]
-    change (Scheme.stalkClosedPointTo x.1).hom w =
-      (Scheme.stalkClosedPointTo x.1).hom
-        ((p.stalkMap (x.1.base (IsLocalRing.closedPoint K))).hom
-          ((X.presheaf.germ U (p.base (x.1.base (IsLocalRing.closedPoint K))) hxU).hom s))
-    apply congrArg (Scheme.stalkClosedPointTo x.1).hom
-    exact (p.germ_stalkMap_apply U (x.1.base (IsLocalRing.closedPoint K)) hxU s).symm
+    change (Scheme.stalkClosedPointTo x.val).hom w =
+      (Scheme.stalkClosedPointTo x.val).hom
+        ((p.stalkMap (x.val.base (IsLocalRing.closedPoint K))).hom
+          ((X.presheaf.germ U (p.base (x.val.base (IsLocalRing.closedPoint K))) hxU).hom s))
+    apply congrArg (Scheme.stalkClosedPointTo x.val).hom
+    exact (p.germ_stalkMap_apply U (x.val.base (IsLocalRing.closedPoint K)) hxU s).symm
   rw [hcomp]
   have hsection (q : Spec (.of K) ⟶ X)
       (hq : q = Spec.map (CommRingCat.ofHom ι) ≫ X.fromSpecStalk (genericPoint X))
@@ -87,7 +87,7 @@ theorem evalAt_geometricGenericPoint
     subst q
     rw [Scheme.germ_stalkClosedPointTo_Spec_fromSpecStalk]
     rfl
-  exact hsection (x.1 ≫ p) hx hxU
+  exact hsection (x.val ≫ p) hx hxU
 
 /-- The lifted generic point avoids zeros and poles of every nonzero
 original rational function. This supplies support avoidance for the
@@ -101,7 +101,7 @@ theorem ord_geometricGenericPoint
         M.ffEquiv.symm (M.C.germToFunctionField (p ⁻¹ᵁ U) ((p.app U).hom s)))
     (ι : X.functionField →+* K)
     (x : {q : Spec (.of K) ⟶ M.C // q ≫ M.toBase = 𝟙 _})
-    (hx : x.1 ≫ p =
+    (hx : x.val ≫ p =
       Spec.map (CommRingCat.ofHom ι) ≫ X.fromSpecStalk (genericPoint X))
     (r : X.functionField) (hr : r ≠ 0) :
     (M.pointEquivPlace x).ord (φ r) = 0 := by

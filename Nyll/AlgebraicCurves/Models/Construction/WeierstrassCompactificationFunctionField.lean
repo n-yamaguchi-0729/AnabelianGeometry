@@ -34,7 +34,7 @@ def compactificationFunctionFieldBaseChangeEquiv
     (hj : j ≫ c = W.affineSchemeToBase) :
     let β := Spec.algebraMap k K
     let Y := pullback β c
-    ∀ [IsIntegral Y],
+    ∀ [AlgebraicGeometry.IsIntegral Y],
     let _ : Algebra K Y.functionField := (baseToFunctionField (pullback.fst β c)).toAlgebra
     Y.functionField ≃ₐ[K] (W.map (algebraMap k K)).toAffine.FunctionField := by
   intro β Y hY hAlg
@@ -60,19 +60,19 @@ def compactificationFunctionFieldBaseChangeEquiv
   let : Algebra K W'.affineScheme.functionField :=
     (baseToFunctionField W'.affineSchemeToBase).toAlgebra
   let e : Y.functionField ≃ₐ[K] W'.affineScheme.functionField :=
-    { toRingEquiv := J'.functionFieldRingEquivOfIsOpenImmersion
-      commutes' := by
+    AlgEquiv.ofCommutes J'.functionFieldRingEquivOfIsOpenImmersion
+      (by
         intro a
-        change J'.functionFieldMap _ (baseToFunctionField cK a) =
+        change J'.denseFieldMap J'.denseRange_of_isOpenImmersion (baseToFunctionField cK a) =
           baseToFunctionField W'.affineSchemeToBase a
-        rw [Scheme.Hom.functionFieldMap_baseToFunctionField, hJ'] }
+        rw [Scheme.Hom.functionFieldMap_baseToFunctionField, hJ'])
   exact e.trans W'.affineSchemeFunctionFieldEquivOver.symm
 
 /-- The original geometric genus of a Weierstrass compactification can be
 computed in the coefficient-wise base-changed equation. -/
 theorem geometricGenus_eq_genusFF_of_affineScheme_openImmersion
     {k K : Type u} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
-    (W : WeierstrassCurve k) {C : Scheme.{u}} [IsIntegral C]
+    (W : WeierstrassCurve k) {C : Scheme.{u}} [AlgebraicGeometry.IsIntegral C]
     (c : C ⟶ Spec (.of k)) [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
     (j : W.affineScheme ⟶ C) [IsOpenImmersion j] (hj : j ≫ c = W.affineSchemeToBase) :
     SmoothProperCurve.geometricGenus k c = genusFF K (W.map (algebraMap k K)).toAffine.FunctionField
@@ -82,9 +82,9 @@ theorem geometricGenus_eq_genusFF_of_affineScheme_openImmersion
   let Y := pullback c β
   let cX := pullback.fst β c
   let cY := pullback.snd c β
-  let : IsIntegral X := GeometricallyIntegral.geometrically_isIntegral (f := c) β
+  let : AlgebraicGeometry.IsIntegral X := GeometricallyIntegral.geometrically_isIntegral (f := c) β
     (pullback.snd β c) cX (IsPullback.of_hasPullback β c).flip
-  let : IsIntegral Y := GeometricallyIntegral.geometrically_isIntegral (f := c) β
+  let : AlgebraicGeometry.IsIntegral Y := GeometricallyIntegral.geometrically_isIntegral (f := c) β
     (pullback.fst c β) cY (IsPullback.of_hasPullback c β)
   let _ : Algebra K X.functionField := (baseToFunctionField cX).toAlgebra
   let _ : Algebra K Y.functionField := (baseToFunctionField cY).toAlgebra

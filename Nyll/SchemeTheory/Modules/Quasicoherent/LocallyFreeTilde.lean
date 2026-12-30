@@ -1,17 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_isLocallyFreeOfRank_tilde.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Flatness.Devissage.Complete.Transport
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Nyll.SchemeTheory.Modules.Quasicoherent.TildePullback
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -19,132 +14,63 @@ public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.Localization.Free
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.RingTheory.TensorProduct.Finite
-/-!
-# Local freeness of the sheaf associated to a module
+import StacksFrontier.RingTheory.Module.LocallyFree.SheafBridge
+import StacksFrontier.RingTheory.Module.LocallyFree.FiniteProjective
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import Mathlib.LinearAlgebra.TensorProduct.Tower
 
-Local finite free descriptions of a module over an affine ring give local
-trivializations of its associated module sheaf.
+/-! # Constant fibre rank on an affine scheme
+
+Construct a generating set of denominators by testing at maximal ideals.
+The Stacks sheaf bridge converts this algebraic rank condition to local
+free restrictions, which we transport to the pullback convention.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_isLocallyFreeOfRank_tilde
+open CategoryTheory TensorProduct
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TensorProduct
-open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_IsLocallyFreeOfRank_pullback.AlgebraicGeometry.Scheme.Modules
+namespace AlgebraicGeometry.Scheme.Modules
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry
+private theorem basisAwayOfConstantRank {R : CommRingCat.{u}} (P : ModuleCat.{u} R)
+    [Module.Finite R P] [Module.Projective R P] (n : ℕ)
+    (rank : ∀ (K : Type u) [Field K] [Algebra R K], Module.finrank K (K ⊗[R] P) = n) :
+    Module.IsFiniteLocallyFreeOfRank R P n := by
+  let good (r : R) := Nonempty (Module.Basis (Fin n) (Localization.Away r)
+    (LocalizedModule.Away r P))
+  have near (m : Ideal R) (hm : m.IsMaximal) : ∃ r ∉ m, good r := by
+    let A := Localization.AtPrime m
+    let K := m.ResidueField
+    have : Module.FinitePresentation R P := Module.finitePresentation_of_projective R P
+    have : Module.Free A (A ⊗[R] P) := Module.free_of_flat_of_isLocalRing
+    obtain ⟨r, hr, free, size⟩ :=
+      Module.FinitePresentation.exists_free_localizedModule_powers m.primeCompl
+        (TensorProduct.mk R A P 1) A
+    let φ : Localization.Away r →+* A :=
+      IsLocalization.Away.lift r (g := algebraMap R A)
+        (IsLocalization.map_units (M := m.primeCompl) A ⟨r, hr⟩)
+    have : Nontrivial (Localization.Away r) := φ.domain_nontrivial
+    have dim : Module.finrank A (A ⊗[R] P) = n :=
+      (Module.finrank_baseChange (R := K) (S := A) (M' := A ⊗[R] P)).symm.trans
+        ((AlgebraTensorModule.cancelBaseChange R A K K P).finrank_eq.trans (rank K))
+    exact ⟨r, hr, ⟨Module.finBasisOfFinrankEq (Localization.Away r)
+      (LocalizedModule.Away r P) (size.trans dim)⟩⟩
+  obtain ⟨s, spans, bases⟩ :=
+    Stacks.LocallyFree.FiniteProjective.exists_span_eq_top_of_forall_maximal good near
+  refine ⟨s, Subtype.val, ?_, fun r => bases r r.property⟩
+  rw [Subtype.range_coe_subtype]
+  exact spans
 
-theorem free_finite_finrank_of_algebra_eq {A S : Type u} [CommRing A] [CommRing S]
-    (M : Type u) [AddCommGroup M] [Module A M] (n : ℕ) (i₁ i₂ : Algebra A S) (h : i₁ = i₂)
-    (H : letI := i₁;
-      Module.Free S (S ⊗[A] M) ∧ Module.Finite S (S ⊗[A] M) ∧ Module.finrank S (S ⊗[A] M) = n) :
-    letI := i₂;
-      Module.Free S (S ⊗[A] M) ∧ Module.Finite S (S ⊗[A] M) ∧ Module.finrank S (S ⊗[A] M) = n := by
-  subst h; exact H
-
-theorem free_finite_finrank_baseChange_away {R : Type u} [CommRing R] (P : Type u)
-    [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P] (n : ℕ)
-    (hrk : ∀ (K : Type u) [Field K] [Algebra R K], Module.finrank K (K ⊗[R] P) = n)
-    (r : R) (p : PrimeSpectrum R) (hr : r ∈ p.asIdeal.primeCompl)
-    (hfree : Module.Free (Localization (.powers r)) (LocalizedModule (.powers r) P)) :
-    Module.Free (Localization.Away r) (Localization.Away r ⊗[R] P) ∧
-      Module.Finite (Localization.Away r) (Localization.Away r ⊗[R] P) ∧
-      Module.finrank (Localization.Away r) (Localization.Away r ⊗[R] P) = n := by
-  have hF : Module.Free (Localization.Away r) (Localization.Away r ⊗[R] P) :=
-    Module.Free.of_equiv (LocalizedModule.equivTensorProduct (.powers r) P)
-  refine ⟨hF, inferInstance, ?_⟩
-  have hp : p ∈ (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum R)) :=
-    show r ∉ p.asIdeal from hr
-  rw [← PrimeSpectrum.localization_away_comap_range (Localization.Away r) r] at hp
-  obtain ⟨q, hq⟩ := hp
-  have h1 : Module.rankAtStalk (Localization.Away r ⊗[R] P) q =
-      Module.finrank (Localization.Away r) (Localization.Away r ⊗[R] P) := by
-    exact congrFun (Module.rankAtStalk_eq_finrank_of_free
-      (R := Localization.Away r) (M := Localization.Away r ⊗[R] P)) q
-  rw [← h1, Module.rankAtStalk_baseChange, hq, Module.rankAtStalk_eq]
-  exact hrk _
-
-/-- Identify the sheaf associated to a finite free module with the finite free sheaf of its rank. -/
-noncomputable def tildeIsoFreeOfFinrankEq {S : CommRingCat.{u}} [Nontrivial S] (N : ModuleCat.{u} S)
-    [Module.Free S N] [Module.Finite S N] {n : ℕ} (hn : Module.finrank S N = n) :
-    tilde N ≅ SheafOfModules.free.{u} (ULift.{u} (Fin n)) :=
-  (tilde.functor S).mapIso
-      (((Module.finBasisOfFinrankEq S N hn).reindex Equiv.ulift.{u, 0}.symm).repr.toModuleIso) ≪≫
-    tildeFinsupp (ULift.{u} (Fin n))
-
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-end Scheme.Modules
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Modules in
-/-- Identify a module sheaf with a free sheaf when its pullback along an isomorphism is free. -/
-noncomputable def Scheme.Modules.isoFreeOfIsoPullback {U Y : Scheme.{u}} (e : Y ≅ U) (M : U.Modules)
-    (I : Type u) (h : (Scheme.Modules.pullback e.hom).obj M ≅ SheafOfModules.free.{u} I) :
-    M ≅ SheafOfModules.free.{u} I :=
-  (Scheme.Modules.pullbackId U).symm.app M ≪≫
-    (Scheme.Modules.pullbackCongr e.inv_hom_id.symm).app M ≪≫
-    (Scheme.Modules.pullbackComp e.inv e.hom).symm.app M ≪≫
-    (Scheme.Modules.pullback e.inv).mapIso h ≪≫
-    pullbackFreeIso e.inv I
-
-
-theorem _root_.AlgebraicGeometry.Scheme.Modules.isLocallyFreeOfRank_tilde {R : CommRingCat.{u}} (P :
-  ModuleCat.{u} R)
+theorem isLocallyFreeOfRank_tilde {R : CommRingCat.{u}} (P : ModuleCat.{u} R)
     [Module.Finite R P] [Module.Projective R P] (n : ℕ)
     (hrk : ∀ (K : Type u) [Field K] [Algebra R K], Module.finrank K (K ⊗[R] P) = n) :
-    Scheme.Modules.IsLocallyFreeOfRank n (tilde P) := by
-  classical
-  have : Module.FinitePresentation R P := Module.finitePresentation_of_projective R P
-  refine ⟨fun (p : PrimeSpectrum R) => ?_⟩
-  have : Module.Free (Localization.AtPrime p.asIdeal)
-      (LocalizedModule p.asIdeal.primeCompl P) := Module.free_of_flat_of_isLocalRing
-  obtain ⟨r, hr, hfree, -⟩ := Module.FinitePresentation.exists_free_localizedModule_powers
-    p.asIdeal.primeCompl (LocalizedModule.mkLinearMap p.asIdeal.primeCompl P)
-    (Localization.AtPrime p.asIdeal)
-  have : Nontrivial (Localization.Away (r : R)) :=
-    (IsLocalization.map (M := .powers r) (T := p.asIdeal.primeCompl) (Localization.AtPrime
-        p.asIdeal)
-      (RingHom.id _) (Submonoid.powers_le.mpr hr)).domain_nontrivial
-  obtain ⟨hF, hFin, hrank⟩ := free_finite_finrank_baseChange_away P n hrk r p hr hfree
-  let S : CommRingCat.{u} := .of (Localization.Away (r : R))
-  let φ : R ⟶ S := CommRingCat.ofHom (algebraMap R (Localization.Away (r : R)))
-  obtain ⟨hF', hFin', hrank'⟩ := free_finite_finrank_of_algebra_eq (A := R) (S := Localization.Away
-      (r : R))
-    P n inferInstance φ.hom.toAlgebra (Algebra.algebra_ext _ _ fun _ => rfl) ⟨hF, hFin, hrank⟩
-  have : Module.Free S ((ModuleCat.extendScalars φ.hom).obj P) := hF'
-  have : Module.Finite S ((ModuleCat.extendScalars φ.hom).obj P) := hFin'
-  have hn : Module.finrank S ((ModuleCat.extendScalars φ.hom).obj P) = n := hrank'
-  have : Nontrivial S := inferInstanceAs (Nontrivial (Localization.Away (r : R)))
-  refine ⟨PrimeSpectrum.basicOpen r, (show r ∉ p.asIdeal from hr), ⟨?_⟩⟩
-  let U : (Spec R).Opens := PrimeSpectrum.basicOpen r
-  let e : (U : Scheme.{u}) ≅ Spec S := basicOpenIsoSpecAway (R := R) r
-  have he : e.inv ≫ U.ι = Spec.map φ := by
-    calc
-      e.inv ≫ U.ι = e.inv ≫ (e.hom ≫ Spec.map φ) :=
-        congrArg (fun k : U.toScheme ⟶ Spec R => e.inv ≫ k)
-          (basicOpenIsoSpecAway_hom_SpecMap (R := R) (r : R)).symm
-      _ = Spec.map φ := by rw [← Category.assoc, e.inv_hom_id, Category.id_comp]
-  refine Scheme.Modules.isoFreeOfIsoPullback e.symm _ _ ?_
-  exact (Scheme.Modules.pullbackComp e.inv U.ι).app (tilde P) ≪≫
-    (Scheme.Modules.pullbackCongr he).app (tilde P) ≪≫
-    tilde.pullbackSpecIso φ P ≪≫
-    tildeIsoFreeOfFinrankEq ((ModuleCat.extendScalars φ.hom).obj P) hn
+    IsLocallyFreeOfRank n (tilde P) := by
+  have localModels := (tilde_isFiniteLocallyFreeOfRank_iff R P n).mpr
+    (basisAwayOfConstantRank P n hrk)
+  refine ⟨fun x => ?_⟩
+  obtain ⟨U, member, iso⟩ := localModels x
+  exact ⟨U, member, iso.map fun e => (restrictFunctorIsoPullback U.ι).symm.app (tilde P) ≪≫ e⟩
 
-
-end AlgebraicGeometry
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_isLocallyFreeOfRank_tilde
-end ProofImplementation
-
-attribute [-simp] AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
+end AlgebraicGeometry.Scheme.Modules

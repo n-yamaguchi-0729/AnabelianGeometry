@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Groupoids.IdealSheafComap
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.GenericNormalizationSectionChart
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.ReducedBoundaryOpenChart
 public import Nyll.SchemeTheory.Normalization.GenericChartPoints
@@ -40,7 +41,8 @@ theorem ideal_comap_genericNormalizationChart
   have hChart : j ≫ n = Spec.map φ ≫ hU.fromSpec :=
     genericNormalizationChart_base X L U hU
   rw [← Scheme.IdealSheafData.comap_comp, hChart, Scheme.IdealSheafData.comap_comp,
-    Scheme.IdealSheafData.ideal_comap_top, ideal_comap_fromSpec_top, Ideal.map_map, Ideal.map_map]
+    Stacks.IdealSheaf.ideal_comap_top_of_isAffine, ideal_comap_fromSpec_top,
+    Ideal.map_map, Ideal.map_map]
   change (I.ideal ⟨U, hU⟩).map (((Scheme.ΓSpecIso R).inv ≫ (Spec.map φ).appTop).hom) =
     (I.ideal ⟨U, hU⟩).map ((φ ≫ (Scheme.ΓSpecIso S).inv).hom)
   rw [Scheme.ΓSpecIso_inv_naturality]

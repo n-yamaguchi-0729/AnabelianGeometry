@@ -1,11 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
+public import Nyll.SchemeTheory.FiniteEtale.ClopenFull
 public import Nyll.AnabelianGeometry.WeightFiltration.ProperMixedSpecializationAtClosed
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.SpecializationCriterionFibreTransport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.DVRCompletionComparison
@@ -17,6 +20,8 @@ public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale IsLocalRing
@@ -35,8 +40,9 @@ private theorem finiteEtale_pullback_symmetry_comp_isEquivalence
     (q : pullback s f ⟶ Y) [(FiniteEtale.pullback q).IsEquivalence] :
     (FiniteEtale.pullback ((pullbackSymmetry f s).hom ≫ q)).IsEquivalence := by
   let e := pullbackSymmetry f s
-  let E := MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ e.symm
-  let : (FiniteEtale.pullback e.hom).IsEquivalence := E.isEquivalence_functor
+  let : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let comparison : FiniteEtale.pullback (e.hom ≫ q) ≅
       FiniteEtale.pullback q ⋙ FiniteEtale.pullback e.hom :=
     MorphismProperty.Over.pullbackComp (P := @IsFiniteEtale) (Q := ⊤) e.hom q
@@ -109,7 +115,7 @@ theorem exists_dvrProperMixedSpecialization_finiteCriterion
   let : ConnectedSpace (pullback ĝ δ' : Scheme) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.snd ĝ δ')
   let : ConnectedSpace (pullback q g : Scheme) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence (pullback.snd δ' ĝ)).mp
+    (FiniteEtale.connectedSpace_iff_of_pullback_full (pullback.snd δ' ĝ)).mp
       (GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.fst δ' ĝ))
   obtain ⟨Ωη, hΩη, hΩηa, ⟨xη⟩⟩ := exists_algebraicallyClosedPoint (pullback ĝ γ')
   obtain ⟨Ωs, hΩs, hΩsa, ⟨xs⟩⟩ := exists_algebraicallyClosedPoint (pullback ĝ δ')

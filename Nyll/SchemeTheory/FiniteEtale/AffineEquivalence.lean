@@ -8,9 +8,8 @@ module
 
 public import Mathlib.RingTheory.Etale.Finite
 public import Mathlib.CategoryTheory.Opposites
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.Pi1.Affine.Property
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Algebra.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.Affine.OverSpectrum
 
 /-!
 # Finite étale covers of an affine scheme
@@ -41,22 +40,20 @@ def equivUnder (R : CommRingCat.{u}) :
     ⟨(commAlgCatEquivUnder R).functor.obj A.obj, by
       change RingHom.FiniteEtale (algebraMap R A.obj)
       rw [RingHom.finiteEtale_algebraMap_iff]
-      let : Module.Finite R A.obj := A.property.left
-      let : Algebra.Etale R A.obj := A.property.right
-      constructor⟩
+      exact ⟨A.property.2, A.property.1⟩⟩
   functor.map {A B} f :=
     ⟨(commAlgCatEquivUnder R).functor.map f.hom, trivial, trivial⟩
   inverse.obj A :=
     ⟨CommAlgCat.of R A.right, by
       let := A.hom.hom.toAlgebra
-      let h : Algebra.FiniteEtale R A.right := A.2
-      change Module.Finite R A.right ∧ Algebra.Etale R A.right
-      exact ⟨h.toFinite, h.toEtale⟩⟩
+      obtain ⟨hEtale, hFinite⟩ := (RingHom.finiteEtale_algebraMap_iff
+        (R := R) (S := A.right)).mp A.prop
+      exact ⟨hFinite, hEtale⟩⟩
   inverse.map {A B} f :=
     ObjectProperty.homMk (CommAlgCat.ofHom (CommRingCat.toAlgHom f.hom))
   unitIso := NatIso.ofComponents fun A ↦
     ObjectProperty.isoMk _
-      (CommAlgCat.isoMk { toRingEquiv := .refl A.obj, commutes' _ := rfl })
+      (CommAlgCat.isoMk (AlgEquiv.ofCommutes (.refl A.obj) fun _ => rfl))
   counitIso := .refl _
 
 variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
@@ -77,24 +74,10 @@ def equivUnderInverseCompBaseChangeIso :
         (CommRingCat.ofHom (algebraMap R S))
       letI : Algebra S (pushout.obj A).right := (pushout.obj A).hom.hom.toAlgebra
       let e := CommRingCat.tensorProdObjIsoPushoutObj (.of S) A.toComma
-      let eAlg : (S ⊗[R] A.right) ≃ₐ[S]
-          (pushout.obj A).right := {
-        __ := CommRingCat.toAlgHom e.hom
-        toFun := e.hom.right
-        invFun := e.inv.right
-        left_inv x := by
-          have hright : e.hom.right ≫ e.inv.right = 𝟙 _ := by
-            change (e.hom ≫ e.inv).right = 𝟙 _
-            rw [e.hom_inv_id]
-            rfl
-          exact ConcreteCategory.congr_hom hright x
-        right_inv x := by
-          have hright : e.inv.right ≫ e.hom.right = 𝟙 _ := by
-            change (e.inv ≫ e.hom).right = 𝟙 _
-            rw [e.inv_hom_id]
-            rfl
-          exact ConcreteCategory.congr_hom hright x
-      }
+      let φ : (S ⊗[R] A.right) ≃+* (pushout.obj A).right :=
+        ((Under.forget _).mapIso e).commRingCatIsoToRingEquiv
+      let eAlg := AlgEquiv.ofCommutes (R := S) φ fun s =>
+        ConcreteCategory.congr_hom e.hom.w s
       exact ObjectProperty.isoMk _ (CommAlgCat.isoMk eAlg)) <|
     fun {A B} f ↦ by
       apply ObjectProperty.hom_ext

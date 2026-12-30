@@ -74,7 +74,7 @@ theorem finiteConstantsInClosure_mono {m : ℕ} [NeZero m] (h : n ∣ m) :
   rw [← hj] at hx
   obtain ⟨y, hy⟩ := hx
   rw [← hy]
-  exact (f y).2
+  exact (f y).property
 
 /-- Inclusion in the actual constant tower is characterized by divisibility
 of the requested degrees. -/

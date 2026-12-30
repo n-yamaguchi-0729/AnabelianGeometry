@@ -8,6 +8,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 public import Nyll.SchemeTheory.Divisors.Basic
+import StacksFrontier.AlgebraicGeometry.Limits.ReducedInducedSubscheme
 
 /-!
 # Reduced ideal sheaves and their closed subschemes
@@ -34,19 +35,10 @@ variable {X : Scheme.{u}} (I : X.IdealSheafData)
 /-- A radical ideal sheaf defines a reduced closed subscheme. -/
 theorem IsReduced.subscheme (hI : I.IsReduced) :
     AlgebraicGeometry.IsReduced I.subscheme := by
-  let : ∀ U, AlgebraicGeometry.IsReduced
-      (I.subschemeCover.openCover.X U) := fun U ↦ by
-    change X.affineOpens at U
-    have hradical : (I.ideal U).IsRadical := by
-      rw [← Ideal.radical_eq_iff]
-      have h := congrArg (fun J : X.IdealSheafData ↦ J.ideal U) hI
-      simpa only [radical_ideal] using h
-    let : _root_.IsReduced (Γ(X, U) ⧸ I.ideal U) :=
-      (Ideal.isRadical_iff_quotient_reduced (I.ideal U)).mp hradical
-    change AlgebraicGeometry.IsReduced (Spec (.of (Γ(X, U) ⧸ I.ideal U)))
-    infer_instance
-  exact AlgebraicGeometry.IsReduced.of_openCover I.subscheme
-    I.subschemeCover.openCover
+  refine I.isReduced_subscheme fun U ↦ ?_
+  rw [← Ideal.radical_eq_iff]
+  have h := congrArg (fun J : X.IdealSheafData ↦ J.ideal U) hI
+  simpa only [radical_ideal] using h
 
 /-- If the closed subscheme of an ideal sheaf is reduced, the ideal sheaf is
 radical. -/

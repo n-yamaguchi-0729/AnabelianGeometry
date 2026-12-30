@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCompleteLocalOfListFrontier
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedNormalizationComplete
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyGeneratorCountDomain
-public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumHartshorneLichtenbaumGeometry
+import StacksFrontier.RingTheory.RegularLocalRing.Basic
 public import Nyll.EtaleFundamentalGroups.Purity.HartshorneLichtenbaumVanishing
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologySupportDimensionNonvanishing
 public import Mathlib.RingTheory.Regular.RegularSequence
@@ -128,7 +128,7 @@ theorem connectedSpace_puncturedSpectrum_quotient_ofList_of_localCohomologySourc
     ConnectedSpace
       (Scheme.puncturedSpectrum (C ⧸ Ideal.ofList xs)) := by
   obtain ⟨d, hdimNat⟩ :=
-    exists_nat_ringKrullDim_eq_of_finiteRingKrullDim (R := C)
+    Stacks.RegularLocalRing.KernelRegularity.exists_natCast_eq_ringKrullDim C
   have hcodim : xs.length + 2 ≤ d := by
     rw [hdimNat] at hdim
     exact_mod_cast hdim
@@ -203,8 +203,7 @@ theorem connectedSpace_puncturedSpectrum_quotient_span_singleton_of_completeLoca
     (maximalIdeal C).span_singleton_le_iff_mem.mpr hx
   have hdim' :
       (((([x].length + 2 : ℕ) : ℕ∞) : WithBot ℕ∞) ≤
-        ringKrullDim C) := by
-    simpa using hdim
+        ringKrullDim C) := hdim
   exact
     connectedSpace_puncturedSpectrum_quotient_ofList_of_completeLocalDomain
       (Ideal.span {x}) hI [x] (Ideal.ofList_singleton x).symm hdim'

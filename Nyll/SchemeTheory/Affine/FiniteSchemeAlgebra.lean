@@ -82,7 +82,7 @@ theorem exists_valuationPointLift
       (Spec.map (CommRingCat.ofHom (algebraMap R (IsLocalRing.ResidueField V)))) q) :
     ∃ z : NeronModelInfra.SchemeHomOver
         (Spec.map (CommRingCat.ofHom (algebraMap R V))) q,
-      Spec.map (CommRingCat.ofHom (IsLocalRing.residue V)) ≫ z.1 = y.1 := by
+      Spec.map (CommRingCat.ofHom (IsLocalRing.residue V)) ≫ z.val = y.val := by
   let B := coordinateAlgebra q
   let e := coordinateIso q
   let a := CommRingCat.ofHom (algebraMap R B)
@@ -92,11 +92,11 @@ theorem exists_valuationPointLift
   have hflat : a.hom.Flat :=
     (Flat.SpecMap_iff (f := a)).mp (inferInstance : Flat (Spec.map a))
   have : Module.Flat R B := RingHom.flat_algebraMap_iff.mp hflat
-  let ψ₀ := Spec.preimage (y.1 ≫ e.hom)
+  let ψ₀ := Spec.preimage (y.val ≫ e.hom)
   have hψ₀ : a ≫ ψ₀ = CommRingCat.ofHom
       (algebraMap R (IsLocalRing.ResidueField V)) := by
     apply Spec.map_injective
-    rw [Spec.map_comp, Spec.map_preimage, Category.assoc, coordinateIso_toBase q, y.2]
+    rw [Spec.map_comp, Spec.map_preimage, Category.assoc, coordinateIso_toBase q, y.property]
   let ψ : B →ₐ[R] IsLocalRing.ResidueField V :=
     { toRingHom := ψ₀.hom
       commutes' r := congrArg (fun f : CommRingCat.of R ⟶
@@ -117,7 +117,7 @@ theorem exists_valuationPointLift
     exact AlgHom.congr_fun hφ b
   refine ⟨z, ?_⟩
   change Spec.map (CommRingCat.ofHom (IsLocalRing.residue V)) ≫
-    (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ e.inv) = y.1
+    (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ e.inv) = y.val
   rw [← Category.assoc, ← Spec.map_comp, hreduce, Spec.map_preimage,
     Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
@@ -130,8 +130,8 @@ theorem finite_fieldPoints (Ω : Type u) [Field Ω] [Algebra R Ω]
   let e := coordinateIso q
   let toAffine : NeronModelInfra.SchemeHomOver (Spec.algebraMap R Ω) q →
       NeronModelInfra.SchemeHomOver (Spec.algebraMap R Ω) (Spec.algebraMap R B) :=
-    fun x => ⟨x.1 ≫ e.hom, by
-      rw [Category.assoc, coordinateIso_toBase q, x.2]⟩
+    fun x => ⟨x.val ≫ e.hom, by
+      rw [Category.assoc, coordinateIso_toBase q, x.property]⟩
   let eqv := Spec.homEquivAlgHom (R := R) (A := B) (B := Ω)
   have : Finite (B →ₐ[R] Ω) := inferInstance
   apply Finite.of_injective (fun x => eqv (toAffine x))

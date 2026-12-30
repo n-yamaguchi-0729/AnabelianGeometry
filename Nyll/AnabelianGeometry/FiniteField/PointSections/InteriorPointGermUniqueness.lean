@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,6 +15,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.FirstCoverNormalizationPoints
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Nyll.GaloisCohomology.Topology.OpenConstantField
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # A common original interior germ determines the same actual point
@@ -68,7 +69,7 @@ variable (k κ Ω : Type uGeom) [Field k] [Finite k] [Field κ] [Field Ω]
   [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
   (j : U ⟶ C) [IsOpenImmersion j] [GeometricallyConnected (j ≫ c)]
   [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-  (hhyperbolic : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c j) : ℤ))
 
 local notation "π" => arithmeticFundamentalGroupHom k κ (j ≫ c) (U.genericExtensionMorphism Ω)
@@ -94,11 +95,8 @@ theorem firstCoverInteriorPoint_eq_of_sameGerm
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
   have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
   have : IsLocallyNoetherian U := isLocallyNoetherian_of_isOpenImmersion j
-  have : GeometricallyConnected c := by
-    constructor
-    intro K instK v Z fst snd h
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-    infer_instance
+  have : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   obtain ⟨J, hJG, hJH, heq⟩ := hst
   let r := s.restrict J hJG
   have hrx : r.hom.toMonoidHom.range ≤
@@ -127,7 +125,7 @@ theorem firstCoverInteriorPoint_eq_of_sameGerm
   have : IsNormalIntegral W.left := isNormalIntegral_left_of_isConnected_finiteEtale W
   have : IsLocallyNoetherian W.left := isLocallyNoetherian_left_finiteEtale W
   have : IsAffineHom (show W.left ⟶ U from W.hom) :=
-    (show IsFiniteEtale W.hom from W.2).toIsFinite.toIsAffineHom
+    (show IsFiniteEtale W.hom from W.prop).toIsFinite.toIsAffineHom
   have : IsAffine W.left := isAffine_of_isAffineHom (X := W.left) (Y := U) W.hom
   have : SmoothOfRelativeDimension 1 cE := inferInstanceAs
     (SmoothOfRelativeDimension 1 (Limits.pullback.fst (originalConstantFieldCover k E).hom c))

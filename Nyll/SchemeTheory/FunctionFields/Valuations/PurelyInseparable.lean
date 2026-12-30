@@ -168,7 +168,7 @@ def extensionRestrictionToSeparableClosure [Algebra.IsAlgebraic F E]
     Extensions (E := E) R →
       Extensions (F := F) (E := separableClosure F E) R :=
   fun A => by
-    refine ⟨restrictionToSeparableClosure (F := F) A.1, ?_⟩
+    refine ⟨restrictionToSeparableClosure (F := F) A.val, ?_⟩
     unfold restriction restrictionToSeparableClosure
     rw [ValuationSubring.comap_comap,
       ← IsScalarTower.algebraMap_eq F (separableClosure F E) E]

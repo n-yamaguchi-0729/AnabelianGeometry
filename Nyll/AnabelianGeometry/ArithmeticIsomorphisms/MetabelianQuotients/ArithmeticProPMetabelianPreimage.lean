@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,10 +59,10 @@ noncomputable def arithmeticProPMetabelianBasePreimageEquiv :
   let q₂ : (B : Subgroup (ArithmeticProPQuotient p q.toMonoidHom.ker)) →ₜ* Γ :=
     (arithmeticProPProjection p q).comp
       { toMonoidHom := (B : Subgroup (ArithmeticProPQuotient p q.toMonoidHom.ker)).subtype
-        continuous_toFun := continuous_subtype_val }
+        continuous_toFun := continuous_subtypeVal }
   let q₃ := ContinuousMonoidHom.restrictPreimage (arithmeticProPProjection p q)
     (H : Subgroup Γ)
-  let i : (H : Subgroup Γ) →ₜ* Γ := ⟨(H : Subgroup Γ).subtype, continuous_subtype_val⟩
+  let i : (H : Subgroup Γ) →ₜ* Γ := ⟨(H : Subgroup Γ).subtype, continuous_subtypeVal⟩
   let e₁ := arithmeticMetabelianCongr (arithmeticProPCoverEquiv p q B) q₁ q₂
     (arithmeticProPCoverEquiv_over_base p q B)
   let e₂ : ArithmeticMetabelianQuotient q₃.toMonoidHom.ker ≃ₜ*

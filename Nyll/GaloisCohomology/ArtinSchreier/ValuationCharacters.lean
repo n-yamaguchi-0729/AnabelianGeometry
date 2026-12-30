@@ -30,8 +30,7 @@ theorem exists_nontrivial_absolute_character_of_DVF
     (K := K) (Ω := SeparableClosure K) p
     (D.exists_not_pow_sub p (Fact.out : p.Prime).one_lt)
   let e := ValuationTheory.Completion.separableClosureAutContinuousEquiv K
-  refine ⟨χ.comp (e : Gal(AlgebraicClosure K/K) →ₜ* Gal(SeparableClosure K/K)),
-    e.symm σ, ?_⟩
+  refine ⟨χ.comp (ContinuousMonoidHom.ofClass e), e.symm σ, ?_⟩
   change χ (e (e.symm σ)) ≠ 1
   rw [e.apply_symm_apply]
   exact hσ

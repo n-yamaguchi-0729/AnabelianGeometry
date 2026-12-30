@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.Affi
 public import Nyll.SchemeTheory.LocalGeometry.ConnectedDomainStalks
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Mathlib.CategoryTheory.Galois.Prorepresentability
 public import Mathlib.AlgebraicGeometry.Noetherian
 
@@ -61,10 +61,10 @@ theorem isIso_of_connected_finite_etale_affineLine
     exact h.toAlgebra
   let baseAlgebra : Algebra K[X] Γ(X, ⊤) := (Scheme.ΓSpecIso R).inv.hom.toAlgebra
   let eBase : K[X] ≃ₐ[K[X]] Γ(X, ⊤) :=
-    AlgEquiv.ofRingEquiv (f := (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv)
+    AlgEquiv.ofCommutes (e := (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv)
       fun _ => rfl
   have finiteBase : Module.Finite K[X] Γ(X, ⊤) :=
-    Module.Finite.of_surjective eBase.toLinearMap eBase.surjective
+    Module.Finite.equiv eBase.toLinearEquiv
   have etaleBase : Algebra.Etale K[X] Γ(X, ⊤) := Algebra.Etale.of_equiv eBase
   let polynomialAlgebra : Algebra K[X] Γ(Y, ⊤) :=
     (π.appTop.hom.comp (Scheme.ΓSpecIso R).inv.hom).toAlgebra

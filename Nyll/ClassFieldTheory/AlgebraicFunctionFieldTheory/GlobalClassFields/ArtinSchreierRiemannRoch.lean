@@ -50,7 +50,7 @@ theorem exists_bound_card_boundedArtinSchreierClasses :
   have hBD : B ≤ D := le_sup_left.trans hD
   have hDpD : D ≤ p • D := by
     intro v
-    simp only [Finsupp.smul_apply, nsmul_eq_mul]
+    simp only [smul_apply, nsmul_eq_mul]
     have hp : (1 : ℤ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
     have hDv : 0 ≤ D v := hDnonneg v
     simpa only [one_mul] using mul_le_mul_of_nonneg_right hp hDv

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,7 +70,7 @@ variable [IsCurveOver κ (geometricOpen (κ := κ) (j ≫ c)).functionField]
 /-- At least three original boundary points have distinct inertia subgroups
 already on any retained invertible primary layer. -/
 theorem boundaryInertiaProSigma_injective (hi : DenseRange i)
-    (hfield : algebraMap F F = (i.functionFieldMap hi).comp M.ffEquiv.toRingHom)
+    (hfield : algebraMap F F = (i.denseFieldMap hi).comp M.ffEquiv.toRingHom)
     (ℓ : ℕ) [Fact ℓ.Prime] (hmem : ℓ ∈ sigma') (hℓ : IsUnit (ℓ : k))
     (hcard : 3 ≤ Nat.card (M.openBoundaryPlaces i)) :
     Function.Injective (fun v : M.openBoundaryPlaces i =>

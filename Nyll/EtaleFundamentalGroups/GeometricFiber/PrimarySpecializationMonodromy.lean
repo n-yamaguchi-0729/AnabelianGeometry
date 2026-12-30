@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,6 +36,7 @@ variable (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   (xs : Spec (.of Ωs) ⟶ Limits.pullback f s)
   (t : fiber (xη ≫ Limits.pullback.fst f η) ≅ fiber (xs ≫ Limits.pullback.fst f s))
 
+omit [IsNoetherianRing R] in
 /-- The specialization kernel fixes the image of a geometric point from any
 generic cover mapping to the restriction of an actual total-space cover. -/
 theorem properCompleteGeometricSpecialization_kernel_fixes_cover_image

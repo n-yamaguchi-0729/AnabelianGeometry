@@ -117,21 +117,21 @@ theorem closedModulusIdentityClassesEquiv_mem_zero_iff
 def closedModulusEulerZeroEquiv :
     (RigidifiedLineBundle.eulerDegree c 𝒱 i.ker.subschemeι).ker ≃+
       Additive (modulusPicardZeroSubgroup c i (Over.mk (𝟙 (Spec (CommRingCat.of K))))) where
-  toFun x := Additive.ofMul ⟨closedModulusIdentityClassesEquiv c i x.1.toMul,
-    (closedModulusIdentityClassesEquiv_mem_zero_iff c i 𝒱 x.1.toMul).mpr x.2⟩
-  invFun y := ⟨Additive.ofMul ((closedModulusIdentityClassesEquiv c i).symm y.toMul.1),
+  toFun x := Additive.ofMul ⟨closedModulusIdentityClassesEquiv c i x.val.toMul,
+    (closedModulusIdentityClassesEquiv_mem_zero_iff c i 𝒱 x.val.toMul).mpr x.property⟩
+  invFun y := ⟨Additive.ofMul ((closedModulusIdentityClassesEquiv c i).symm y.toMul.val),
     (closedModulusIdentityClassesEquiv_mem_zero_iff c i 𝒱 _).mp (by
       rw [MulEquiv.apply_symm_apply]
-      exact y.toMul.2)⟩
+      exact y.toMul.property)⟩
   left_inv x := Subtype.ext (congrArg Additive.ofMul
-    ((closedModulusIdentityClassesEquiv c i).symm_apply_apply x.1.toMul))
+    ((closedModulusIdentityClassesEquiv c i).symm_apply_apply x.val.toMul))
   right_inv y := by
     change (⟨closedModulusIdentityClassesEquiv c i
-      ((closedModulusIdentityClassesEquiv c i).symm y.toMul.1), _⟩ :
+      ((closedModulusIdentityClassesEquiv c i).symm y.toMul.val), _⟩ :
         modulusPicardZeroSubgroup c i (Over.mk (𝟙 (Spec (CommRingCat.of K))))) = y.toMul
-    exact Subtype.ext ((closedModulusIdentityClassesEquiv c i).apply_symm_apply y.toMul.1)
+    exact Subtype.ext ((closedModulusIdentityClassesEquiv c i).apply_symm_apply y.toMul.val)
   map_add' x y := by
     apply Subtype.ext
-    exact (closedModulusIdentityClassesEquiv c i).map_mul x.1.toMul y.1.toMul
+    exact (closedModulusIdentityClassesEquiv c i).map_mul x.val.toMul y.val.toMul
 
 end AlgebraicGeometry.GeneralizedJacobian

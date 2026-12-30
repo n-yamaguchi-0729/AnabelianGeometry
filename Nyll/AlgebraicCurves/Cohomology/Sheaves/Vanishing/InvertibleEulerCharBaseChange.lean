@@ -51,7 +51,7 @@ theorem subsingleton_H1_sectionsOf_of_le_eulerChar_sub_of_geometricallyIntegral
   have : IsProper π := inferInstanceAs (IsProper (Limits.pullback.snd c σ))
   have : SmoothOfRelativeDimension 1 π :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (Limits.pullback.snd c σ))
-  have hO : IsInvertible (𝟙_ X.Modules) := isInvertible_unit X
+  have hO : IsInvertible (𝟙_ X.Modules) := IsInvertible.unit X
   obtain ⟨⟨eM1⟩, _, hM0⟩ := 𝒱.exists_cech_sectionsOf_baseChange_equiv_of_locallyTrivial
     c M hM.exists_trivialization Ω
   obtain ⟨⟨eO1⟩, _, hO0⟩ := 𝒱.exists_cech_sectionsOf_baseChange_equiv_of_locallyTrivial

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ variable (A : Type uA) (B : Type uB) (R : Type uR)
   [IsScalarTower B L Ω] [IsScalarTower R L Ω]
   [Algebra.IsAlgebraic F Ω] [IsGalois L Ω]
   (P : Ideal B) [P.IsPrime] [IsLocalization.AtPrime R P]
-  (Q : Ideal (normalizationCommAlgCat A Ω)) [Q.IsPrime]
+  (Q : Ideal (normalizationCommAlgCat A Ω)) [hQ : Q.IsPrime]
   (hQover : (Q.comap (normalizationIntegralBaseRingEquiv A B Ω).toRingHom).LiesOver P)
 
 include hQover in
@@ -55,7 +55,7 @@ theorem normalizationIntegralLocalized_inertia_comap :
     q.IsMaximal ∧
       (Q.inertia Gal(Ω/F)).comap (AlgEquiv.restrictScalarsHom F) = q.inertia Gal(Ω/L) := by
   intro QB q
-  have : QB.IsPrime := Ideal.IsPrime.comap _
+  have : QB.IsPrime := hQ.comap (normalizationIntegralBaseRingEquiv A B Ω).toRingHom
   have : QB.LiesOver P := hQover
   have hlocal := originalNormalizationInertia_eq_of_primeLocalization B R L Ω P QB
   refine ⟨hlocal.1, ?_⟩

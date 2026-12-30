@@ -45,7 +45,7 @@ def doubleCosetEquivOfSurjectiveAction
       simp only [map_mul, hn', one_mul, mul_smul, hi'])
   refine Equiv.ofBijective φ ⟨?_, ?_⟩
   · intro a b
-    refine Quotient.inductionOn₂' a b ?_
+    refine Quotient.inductionOn₂ a b ?_
     intro g h he
     change ρ g • w₀ = ρ h • w₀ at he
     have hgh : ρ (g⁻¹ * h) ∈ MulAction.stabilizer D w₀ := by

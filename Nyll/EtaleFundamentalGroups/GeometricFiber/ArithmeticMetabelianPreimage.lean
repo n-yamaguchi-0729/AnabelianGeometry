@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,8 +39,8 @@ theorem arithmeticSecondDerived_preimage
     arithmeticSecondDerived (ContinuousMonoidHom.restrictPreimage q H).toMonoidHom.ker =
       (arithmeticSecondDerived q.toMonoidHom.ker).subgroupOf (H.comap q.toMonoidHom) := by
   let e := arithmeticPreimageKernelEquiv q H
-  let f := ContinuousMonoidHom.toContinuousMonoidHom e
-  let g := ContinuousMonoidHom.toContinuousMonoidHom e.symm
+  let f := ContinuousMonoidHom.ofClass e
+  let g := ContinuousMonoidHom.ofClass e.symm
   ext x
   constructor
   · rintro ⟨d, hd, hdx⟩

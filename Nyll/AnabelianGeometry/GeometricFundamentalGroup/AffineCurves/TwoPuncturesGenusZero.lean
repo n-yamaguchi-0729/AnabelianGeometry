@@ -37,7 +37,7 @@ theorem nonempty_laurent_iso_of_finrank_H1_eq_zero_complement_pair
     [IsProper c] [SmoothOfRelativeDimension 1 c] (𝒱 : X.TwoAffineOpenCover)
     (hg : Module.finrank K (𝒱.structureSheafSections c).H1 = 0)
     (x y : closedPoints X) (hne : x ≠ y)
-    (U : X.Opens) (hU : (U : Set X) = {x.1, y.1}ᶜ) :
+    (U : X.Opens) (hU : (U : Set X) = {x.val, y.val}ᶜ) :
     Nonempty (U.toScheme ≅ Spec (.of (LaurentPolynomial K))) := by
   let fieldAlgebra : Algebra K X.functionField := (baseToFunctionField c).toAlgebra
   have comparison : Module.finrank K (𝒱.structureSheafSections c).H1 =
@@ -45,26 +45,26 @@ theorem nonempty_laurent_iso_of_finrank_H1_eq_zero_complement_pair
   have genusZero : genusFF K X.functionField = 0 := comparison.symm.trans hg
   obtain ⟨fieldCurve, fieldFiniteType, M, i, _, _⟩ :=
     SmoothProperCurve.exists_curveModel_iso_germToFunctionField_eq_of_isAlgClosed K X c
-  let z : closedPoints M.C := ⟨i.inv.base x.1, by
-    change IsClosed ({i.inv.base x.1} : Set M.C)
+  let z : closedPoints M.C := ⟨i.inv.base x.val, by
+    change IsClosed ({i.inv.base x.val} : Set M.C)
     rw [← Set.image_singleton]
-    exact (Scheme.homeoOfIso i.symm).isClosedMap _ x.2⟩
-  let w : closedPoints M.C := ⟨i.inv.base y.1, by
-    change IsClosed ({i.inv.base y.1} : Set M.C)
+    exact (Scheme.homeoOfIso i.symm).isClosedMap _ x.property⟩
+  let w : closedPoints M.C := ⟨i.inv.base y.val, by
+    change IsClosed ({i.inv.base y.val} : Set M.C)
     rw [← Set.image_singleton]
-    exact (Scheme.homeoOfIso i.symm).isClosedMap _ y.2⟩
+    exact (Scheme.homeoOfIso i.symm).isClosedMap _ y.property⟩
   have hzw : z ≠ w := by
     intro heq
     apply hne
     apply Subtype.ext
     exact (Scheme.homeoOfIso i.symm).injective (congrArg Subtype.val heq)
-  have hz : i.hom.base z.1 = x.1 := (Scheme.homeoOfIso i).apply_symm_apply x.1
-  have hw : i.hom.base w.1 = y.1 := (Scheme.homeoOfIso i).apply_symm_apply y.1
+  have hz : i.hom.base z.val = x.val := (Scheme.homeoOfIso i).apply_symm_apply x.val
+  have hw : i.hom.base w.val = y.val := (Scheme.homeoOfIso i).apply_symm_apply y.val
   let V : M.C.Opens := i.hom ⁻¹ᵁ U
-  have hV : (V : Set M.C) = {z.1, w.1}ᶜ := by
+  have hV : (V : Set M.C) = {z.val, w.val}ᶜ := by
     apply Set.ext
     intro a
-    change i.hom.base a ∈ (U : Set X) ↔ a ∉ {z.1, w.1}
+    change i.hom.base a ∈ (U : Set X) ↔ a ∉ {z.val, w.val}
     rw [hU, ← hz, ← hw]
     simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
     exact not_congr (or_congr (Scheme.homeoOfIso i).injective.eq_iff

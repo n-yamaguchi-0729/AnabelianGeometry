@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,6 +37,8 @@ open EtaleFundamentalGroups EtaleFundamentalGroups.Inertia ProCGroups.Abelian
 open scoped IsMulCommutative
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
+
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
 
 variable (k κ Ω : Type u) [Field k] [Finite k] [Field κ] [Field Ω]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]

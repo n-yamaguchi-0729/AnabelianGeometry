@@ -87,7 +87,7 @@ theorem actualNormalizationWildRestriction_isLocallyConstant
   · exact (actualFiniteInertiaRestriction_isLocallyConstant A K L Q E).comp_continuous
       (show Continuous
         (fun σ : (actualNormalizationWildGroup A K L Q).carrier => σ.val) from
-        continuous_subtype_val)
+        continuous_subtypeVal)
   · exact Subtype.val_injective
 
 /-- The SAME independent wild group is Hausdorff in its inherited topology. -/

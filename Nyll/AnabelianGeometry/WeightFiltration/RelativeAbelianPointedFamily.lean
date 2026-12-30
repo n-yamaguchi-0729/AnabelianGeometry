@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -93,11 +93,11 @@ theorem relativeAbelianLift_natural_of_pointed_family
     ∀ z : π₁ᵉᵗ(x ≫ s), r' (t.conjAut (fundamentalGroupHom f (x ≫ s) z)) = e (r z) := by
   intro t
   let u := fiberPathOfCommutingSquare i i' f F hpq (x ≫ s) (y ≫ s') t
-  let a := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut tₛ)).comp
+  let a := (ContinuousMonoidHom.ofClass (continuousConjAut tₛ)).comp
     (fundamentalGroupHom fₛ x)
-  let b := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+  let b := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
     (fundamentalGroupHom f (x ≫ s))
-  let d := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut u)).comp
+  let d := (ContinuousMonoidHom.ofClass (continuousConjAut u)).comp
     (fundamentalGroupHom F ((x ≫ s) ≫ i))
   have h₁ := fundamentalGroupHom_comp_conjAut_of_commuting_square s s' fₛ f hsq x y tₛ
   have h₂ := fundamentalGroupHom_comp_conjAut_of_commuting_square i i' f F hpq (x ≫ s) (y ≫ s') t

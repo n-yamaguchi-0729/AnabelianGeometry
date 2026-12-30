@@ -6,8 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.TopologicalInvariance.MorphismDescent
+
 public import Nyll.SchemeTheory.Morphisms.FrobeniusOver
-public import Nyll.SchemeTheory.Morphisms.EtaleRadicial
+public import Mathlib.CategoryTheory.Limits.Shapes.Diagonal
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
@@ -102,7 +104,7 @@ theorem relativeFiniteFieldFrobenius_isIso [AlgebraicGeometry.Etale f] :
   have : AlgebraicGeometry.Etale (q ≫ pullback.snd f φ) :=
     hsnd.symm ▸ inferInstanceAs (AlgebraicGeometry.Etale f)
   have : AlgebraicGeometry.Etale q := AlgebraicGeometry.Etale.of_comp q (pullback.snd f φ)
-  exact AlgebraicGeometry.Etale.isIso_of_universallyInjective_of_surjective q
+  exact Stacks.Etale.isIso_of_etale_of_universallyInjective_of_surjective q
 
 end AlgebraicGeometry.Scheme
 

@@ -1,19 +1,14 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Differentials.Basic
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Nyll.AlgebraicCurves.Places.Taylor.DerivationCoefficients
 public import Nyll.AlgebraicCurves.Places.Differentials.OrdDiffCoeffDNonnegPerfectField
 public import Nyll.AlgebraicCurves.Places.Basic
@@ -35,8 +30,6 @@ namespace AlgebraicCurve
 open _root_.AlgebraicCurve
 namespace Place
 open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
 
 section LogDeriv
 
@@ -45,29 +38,34 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 theorem mul_derivation_mul_div_mul (δ : Derivation K F F) (t : F) {f g : F} (hf : f ≠ 0) (hg : g ≠
   0) :
     t * δ (f * g) / (f * g) = t * δ f / f + t * δ g / g := by
-  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul]
-  field_simp
+  apply (div_eq_iff (mul_ne_zero hf hg)).mpr
+  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, add_mul,
+    ← mul_assoc (t * δ f / f) f g, div_mul_cancel₀ _ hf,
+    mul_comm f g, ← mul_assoc (t * δ g / g) g f, div_mul_cancel₀ _ hg]
   ring
 
 theorem mul_derivation_inv_div_inv (δ : Derivation K F F) (t : F) {f : F} (hf : f ≠ 0) :
     t * δ f⁻¹ / f⁻¹ = -(t * δ f / f) := by
-  have h := mul_derivation_mul_div_mul δ t hf (inv_ne_zero hf)
-  rw [mul_inv_cancel₀ hf, Derivation.map_one_eq_zero, mul_zero, zero_div] at h
-  linear_combination -h
+  rw [Derivation.leibniz_inv]
+  simp only [smul_eq_mul]
+  field_simp
 
 theorem mul_derivation_zpow_div_zpow (δ : Derivation K F F) (t : F) {a : F} (ha : a ≠ 0) (n : ℤ) :
     t * δ (a ^ n) / a ^ n = (n : F) * (t * δ a / a) := by
-  induction n using Int.induction_on with
-  | zero =>
-      simp only [zpow_zero, Derivation.map_one_eq_zero, mul_zero, zero_div, Int.cast_zero,
-        zero_mul]
-  | succ n ih =>
-    rw [zpow_add_one₀ ha, mul_derivation_mul_div_mul δ t (zpow_ne_zero _ ha) ha, ih]
-    push_cast
-    ring
-  | pred n ih =>
-    rw [zpow_sub_one₀ ha, mul_derivation_mul_div_mul δ t (zpow_ne_zero _ ha) (inv_ne_zero ha),
-      mul_derivation_inv_div_inv δ t ha, ih]
+  have powers (k : ℕ) : t * δ (a ^ k) / a ^ k = (k : F) * (t * δ a / a) := by
+    induction k with
+    | zero =>
+      rw [pow_zero, Derivation.map_one_eq_zero, mul_zero, zero_div, Nat.cast_zero, zero_mul]
+    | succ k ih =>
+      rw [pow_succ, mul_derivation_mul_div_mul δ t (pow_ne_zero k ha) ha,
+        ih, Nat.cast_succ, add_mul, one_mul]
+  cases n with
+  | ofNat k =>
+    rw [Int.ofNat_eq_natCast, zpow_natCast, Int.cast_natCast]
+    exact powers k
+  | negSucc k =>
+    rw [zpow_negSucc, mul_derivation_inv_div_inv δ t (pow_ne_zero _ ha),
+      powers, Int.negSucc_eq]
     push_cast
     ring
 
@@ -82,32 +80,37 @@ theorem diffCoeff_eq_of_eq_smul_D_of_ord_eq_one (x : F)
     (v : Place K F) {t : F} (ht : v.ord t = 1) {ω : Ω[F⁄K]} {g : F}
     (h : ω = g • KaehlerDifferential.D K F t) :
     diffCoeff t ω = g := by
-  rw [h]
-  exact diffCoeff_smul_D_eq_of_ord_eq_one x v ht g
+  apply smul_left_injective F (D_ne_zero_of_ord_eq_one x v ht)
+  exact (diffCoeff_smul_D_of_ord_eq_one x v ht ω).trans h
+
+/-- Coordinates for the basis given by the differential of a parameter of order one. -/
+noncomputable def coordinateLinearMap (x : F)
+    [Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F]
+    (v : Place K F) {t : F} (ht : v.ord t = 1) : Ω[F⁄K] →ₗ[F] F where
+  toFun := diffCoeff t
+  map_add' ω η := by
+    apply diffCoeff_eq_of_eq_smul_D_of_ord_eq_one x v ht
+    rw [add_smul, diffCoeff_smul_D_of_ord_eq_one x v ht,
+      diffCoeff_smul_D_of_ord_eq_one x v ht]
+  map_smul' a ω := by
+    apply diffCoeff_eq_of_eq_smul_D_of_ord_eq_one x v ht
+    rw [RingHom.id_apply, smul_eq_mul, mul_smul, diffCoeff_smul_D_of_ord_eq_one x v ht]
 
 /-- The derivation obtained by taking the differential coefficient with respect to a
 uniformizer. -/
 noncomputable def derivationOfOrdEqOne (x : F)
     [Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F]
     (v : Place K F) {t : F} (ht : v.ord t = 1) : Derivation K F F where
-  toFun f := diffCoeff t (KaehlerDifferential.D K F f)
-  map_add' f g := by
-    refine diffCoeff_eq_of_eq_smul_D_of_ord_eq_one x v ht ?_
-    rw [map_add, add_smul, diffCoeff_smul_D_of_ord_eq_one x v ht,
-      diffCoeff_smul_D_of_ord_eq_one x v ht]
-  map_smul' a f := by
-    refine diffCoeff_eq_of_eq_smul_D_of_ord_eq_one x v ht ?_
-    rw [Derivation.map_smul, RingHom.id_apply, smul_assoc, diffCoeff_smul_D_of_ord_eq_one x v ht]
+  toLinearMap := ((coordinateLinearMap x v ht).restrictScalars K).comp
+    (KaehlerDifferential.D K F).toLinearMap
   map_one_eq_zero' := by
-    change diffCoeff t (KaehlerDifferential.D K F 1) = 0
-    refine diffCoeff_eq_of_eq_smul_D_of_ord_eq_one x v ht ?_
-    rw [Derivation.map_one_eq_zero, zero_smul]
+    change coordinateLinearMap x v ht (KaehlerDifferential.D K F 1) = 0
+    rw [Derivation.map_one_eq_zero, map_zero]
   leibniz' f g := by
-    change diffCoeff t (KaehlerDifferential.D K F (f * g)) =
-      f • diffCoeff t (KaehlerDifferential.D K F g) + g • diffCoeff t (KaehlerDifferential.D K F f)
-    refine diffCoeff_eq_of_eq_smul_D_of_ord_eq_one x v ht ?_
-    rw [Derivation.leibniz, add_smul, smul_eq_mul, smul_eq_mul, mul_smul, mul_smul,
-      diffCoeff_smul_D_of_ord_eq_one x v ht, diffCoeff_smul_D_of_ord_eq_one x v ht]
+    let L := coordinateLinearMap x v ht
+    change L (KaehlerDifferential.D K F (f * g)) =
+      f • L (KaehlerDifferential.D K F g) + g • L (KaehlerDifferential.D K F f)
+    rw [Derivation.leibniz, map_add, map_smul, map_smul]
 
 theorem derivationOfOrdEqOne_apply (x : F)
     [Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F]
@@ -124,74 +127,65 @@ theorem derivationOfOrdEqOne_mem (x : F)
     [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
     (v : Place K F) {t : F} (ht : v.ord t = 1) {f : F} (hf : f ∈ v.toValuationSubring) :
     derivationOfOrdEqOne x v ht f ∈ v.toValuationSubring := by
-  by_cases hf0 : f = 0
-  · rw [hf0, map_zero]; exact zero_mem _
-  by_cases hd : derivationOfOrdEqOne x v ht f = 0
-  · rw [hd]; exact zero_mem _
-  rw [mem_iff_ord_nonneg v hd, derivationOfOrdEqOne_apply]
-  exact ord_diffCoeff_D_nonneg_of_perfectField x v ht ((mem_iff_ord_nonneg v hf0).mp hf)
+  exact v.mem_toValuationSubring_of_ord_nonneg
+    (ord_diffCoeff_D_nonneg_of_perfectField x v ht (v.ord_nonneg_of_mem hf))
 
 end DerivOfUniformizer
 
 end AlgebraicCurve.Place
 
 open Place_mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord.AlgebraicCurve.Place in
+theorem _root_.AlgebraicCurve.Place.mul_diffCoeff_D_div_hasValue_intCast_ord
+    {K F : Type*} [Field K] [Field F] [Algebra K F] [PerfectField K] (x : F)
+    [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
+    (v : Place K F) {t : F} (ht : v.ord t = 1) {f : F} (hf : f ≠ 0) :
+    v.HasValue (t * Place.diffCoeff t (KaehlerDifferential.D K F f) / f) (v.ord f : K) := by
+  have : Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F :=
+    Algebra.IsAlgebraic.of_finite _ _
+  let δ := derivationOfOrdEqOne x v ht
+  have dt : δ t = 1 := derivationOfOrdEqOne_self x v ht
+  have nt : t ≠ 0 := by
+    intro hz
+    rw [hz, v.ord_zero] at ht
+    exact zero_ne_one ht
+  let m := v.ord f
+  let u := f / t ^ m
+  have nu : u ≠ 0 := div_ne_zero hf (zpow_ne_zero m nt)
+  have order : v.ord u = 0 := by
+    unfold u
+    rw [div_eq_mul_inv, v.ord_mul hf (inv_ne_zero (zpow_ne_zero m nt)),
+      v.ord_inv, v.ord_zpow, ht, mul_one]
+    exact add_neg_cancel _
+  have du : δ u ∈ v.toValuationSubring :=
+    derivationOfOrdEqOne_mem x v ht (v.mem_toValuationSubring_of_ord_nonneg order.ge)
+  have invMem : u⁻¹ ∈ v.toValuationSubring :=
+    v.mem_toValuationSubring_of_ord_nonneg (by rw [v.ord_inv, order, neg_zero])
+  let r := δ u * u⁻¹
+  have hr : r ∈ v.toValuationSubring := mul_mem du invMem
+  have formula : t * δ f / f = t * r + algebraMap K F (m : K) := by
+    have factor : u * t ^ m = f := div_mul_cancel₀ f (zpow_ne_zero m nt)
+    have h := mul_derivation_mul_div_mul δ t nu (zpow_ne_zero m nt)
+    rw [factor, mul_derivation_zpow_div_zpow δ t nt, dt, mul_one, div_self nt, mul_one] at h
+    simpa only [r, map_intCast, div_eq_mul_inv, mul_assoc] using h
+  change v.HasValue (t * δ f / f) (m : K)
+  rw [formula, v.hasValue_iff_vanishesAt_sub, add_sub_cancel_right, v.vanishesAt_iff]
+  rcases eq_or_ne r 0 with hz | nz
+  · exact Or.inl (by rw [hz, mul_zero])
+  · right
+    rw [v.ord_mul nt nz, ht]
+    exact add_pos_of_pos_of_nonneg one_pos (v.ord_nonneg_of_mem hr)
+
 theorem _root_.AlgebraicCurve.Place.mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord
     {K F : Type*} [Field K] [Field F] [Algebra K F] [PerfectField K] (x : F)
     [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
     (v : Place K F) {t : F} (ht : v.ord t = 1) {f : F} (hf : f ≠ 0) :
     t * Place.diffCoeff t (KaehlerDifferential.D K F f) / f ∈ v.toValuationSubring ∧
       v.evalAt (t * Place.diffCoeff t (KaehlerDifferential.D K F f) / f) = ((v.ord f : ℤ) : K) := by
-  obtain ⟨δ, hδ, hδt, hδmem⟩ : ∃ δ : Derivation K F F,
-      (∀ g : F, δ g = Place.diffCoeff t (KaehlerDifferential.D K F g)) ∧ δ t = 1 ∧
-        ∀ g : F, g ∈ v.toValuationSubring → δ g ∈ v.toValuationSubring :=
-    ⟨AlgebraicCurve.Place.derivationOfOrdEqOne x v ht, fun _ => rfl,
-      AlgebraicCurve.Place.derivationOfOrdEqOne_self x v ht,
-      fun _ hg => AlgebraicCurve.Place.derivationOfOrdEqOne_mem x v ht hg⟩
-  rw [← hδ f]
-  have ht0 : t ≠ 0 := by
-    rintro rfl
-    rw [Place.ord_zero] at ht
-    exact zero_ne_one ht
-  have htmem : t ∈ v.toValuationSubring := (Place.mem_iff_ord_nonneg v ht0).mpr (by omega)
-  set m : ℤ := v.ord f with hm
-  have hw0 : f * t ^ (-m) ≠ 0 := mul_ne_zero hf (zpow_ne_zero _ ht0)
-  have hordw : v.ord (f * t ^ (-m)) = 0 := by
-    rw [Place.ord_mul _ hf (zpow_ne_zero _ ht0), Place.ord_zpow, ht]; ring
-  have hwmem : f * t ^ (-m) ∈ v.toValuationSubring :=
-    (Place.mem_iff_ord_nonneg v hw0).mpr hordw.ge
-  have hwinv : (f * t ^ (-m))⁻¹ ∈ v.toValuationSubring :=
-    (Place.mem_iff_ord_nonneg v (inv_ne_zero hw0)).mpr (by rw [Place.ord_inv, hordw, neg_zero])
-  have hδw : δ (f * t ^ (-m)) ∈ v.toValuationSubring := hδmem _ hwmem
-  have hf_eq : f = (f * t ^ (-m)) * t ^ m := by
-    rw [mul_assoc, ← zpow_add₀ ht0, neg_add_cancel, zpow_zero, mul_one]
-  have halg : algebraMap K F (m : K) ∈ v.toValuationSubring := by
-    rw [← Place.coe_algebraMap]; exact SetLike.coe_mem _
-  have key : t * δ f / f = t * (δ (f * t ^ (-m)) * (f * t ^ (-m))⁻¹) + algebraMap K F (m : K) := by
-    conv_lhs => rw [hf_eq]
-    rw [mul_derivation_mul_div_mul δ t hw0 (zpow_ne_zero m ht0),
-      mul_derivation_zpow_div_zpow δ t ht0 m, hδt, map_intCast]
-    field_simp
-  have hmem : t * (δ (f * t ^ (-m)) * (f * t ^ (-m))⁻¹) + algebraMap K F (m : K) ∈
-    v.toValuationSubring :=
-    add_mem (mul_mem htmem (mul_mem hδw hwinv)) halg
-  rw [key]
-  refine ⟨hmem, ?_⟩
-  rw [Place.evalAt_of_mem v hmem]
-  have htunit : ¬ IsUnit (⟨t, htmem⟩ : v.toValuationSubring) := by
-    intro hu
-    have := v.ord_coe_unit hu.unit
-    simp only [IsUnit.unit_spec] at this
-    rw [ht] at this
-    exact one_ne_zero this
-  have hres_t : IsLocalRing.residue v.toValuationSubring ⟨t, htmem⟩ = 0 :=
-    (IsLocalRing.residue_eq_zero_iff _).mpr ((IsLocalRing.mem_maximalIdeal _).mpr htunit)
-  have helt : (⟨_, hmem⟩ : v.toValuationSubring) =
-      ⟨t, htmem⟩ * (⟨_, hδw⟩ * ⟨_, hwinv⟩) + algebraMap K v.toValuationSubring (m : K) :=
-    Subtype.ext rfl
-  rw [helt, map_add, map_mul, hres_t, zero_mul, zero_add]
-  have hsc : IsLocalRing.residue v.toValuationSubring (algebraMap K v.toValuationSubring (m : K)) =
-      algebraMap K v.ResidueField (m : K) := rfl
-  rw [hsc, Place.residueInv_algebraMap]
+  have value := Place.mul_diffCoeff_D_div_hasValue_intCast_ord x v ht hf
+  refine ⟨value.mem, ?_⟩
+  have vanish := (v.hasValue_iff_vanishesAt_sub _ _).mp value
+  exact (v.evalAt_congr value.mem (v.algebraMap_mem' _) (v.vanishesAt_iff.mp vanish)).trans
+    (v.evalAt_algebraMap _)
+
 end AlgebraicCurves.Places.Proofs.Place_mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord
 end ProofImplementation

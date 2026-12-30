@@ -6,21 +6,22 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.HenselianPair
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.HenselianResidueFundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldFunctoriality
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselian
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GaloisCategory.InertiaDiagram
+import Nyll.EtaleFundamentalGroups.FiniteEtale.TrivialBaseChangeAlgebra
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalLocalExactSequence
 
 /-!
 # The fundamental group of an actual strictly Henselian spectrum
 
-Henselian reduction identifies finite etale covers with those of the residue
-field. When this field is separably closed its Galois group is trivial.
-Base-point comparison gives the result at every geometric point, including
-points over the fraction field. The geometric etale stalk constructed as a
-colimit satisfies all these hypotheses internally.
+Over a strictly henselian local ring every finite étale cover is a finite
+coproduct of terminal objects. The action on each geometric fiber is
+therefore trivial, including at points over the fraction field.
 -/
 
 @[expose] public section
@@ -40,37 +41,19 @@ theorem subsingleton_fundamentalGroup_of_strictHenselian
     [IsSepClosed (IsLocalRing.ResidueField R)]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (s : Spec (.of Ω) ⟶ Spec (.of R)) : Subsingleton π₁ᵉᵗ(s) := by
-  let : PreconnectedSpace (Spec (.of R)) := by
-    refine ⟨?_⟩
-    intro U V hU hV hcover hneU hneV
-    rcases hcover (Set.mem_univ (IsLocalRing.closedPoint R)) with h | h
-    · obtain ⟨v, _, hv⟩ := hneV
-      exact ⟨v, trivial, (IsLocalRing.specializes_closedPoint v).mem_open hU h, hv⟩
-    · obtain ⟨u, _, hu⟩ := hneU
-      exact ⟨u, trivial, hu, (IsLocalRing.specializes_closedPoint u).mem_open hV h⟩
-  let : ConnectedSpace (Spec (.of R)) := ⟨⟨IsLocalRing.closedPoint R⟩⟩
-  let k := IsLocalRing.ResidueField R
-  let r : Spec (.of k) ⟶ Spec (.of R) :=
-    Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-  let : MorphismProperty.IsStableUnderBaseChange
-      ((@IsFinite : MorphismProperty Scheme.{u}) ⊓ (@Etale : MorphismProperty Scheme.{u})) :=
-    MorphismProperty.IsStableUnderBaseChange.inf
-  let : (pullback r).IsEquivalence := by
-    have htransport (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
-        (hP : P = (@IsFiniteEtale : MorphismProperty Scheme.{u}))
-        (h : (MorphismProperty.Over.pullback P ⊤ r).IsEquivalence) :
-        (pullback r).IsEquivalence := by
-      subst P
-      exact h
-    exact htransport _ IsFiniteEtale.eq_inf.symm
-      (pullback_isEquivalence_of_henselian (IsLocalRing.maximalIdeal R))
-  let e : π₁ᵉᵗ(ξ k k) ≃ₜ* π₁ᵉᵗ(ξ k k ≫ r) :=
-    fundamentalGroupEquivOfPullbackEquivalence r (ξ k k)
-  let : Subsingleton π₁ᵉᵗ(ξ k k) :=
-    (absoluteGaloisToFiberAutMulEquiv k k inferInstance).symm.injective.subsingleton
-  let : Subsingleton π₁ᵉᵗ(ξ k k ≫ r) := e.symm.injective.subsingleton
-  obtain ⟨t⟩ := nonempty_fiber_iso s (ξ k k ≫ r)
-  exact (fundamentalGroupIsoOfFiberIso s (ξ k k ≫ r) t).injective.subsingleton
+  have : ConnectedSpace (Spec (.of R)) := connectedSpace_spec_of_isLocalRing R
+  refine ⟨fun g h => ?_⟩
+  apply Aut.ext
+  apply Iso.ext
+  apply NatTrans.ext
+  funext W
+  apply FintypeCat.hom_ext
+  intro w
+  have fixed := (isFiniteCoproductOfTerminal_equivStacks_iff_fixed s W).mp
+    (isFiniteCoproductOfTerminal_of_henselian_isSepClosed R
+      ((equivStacks (Spec
+      (.of R))).functor.obj W))
+  exact (fixed g w).trans (fixed h w).symm
 
 /-- The actual geometric etale stalk has trivial fundamental group at every
 geometric point of its spectrum. -/

@@ -1,0 +1,11 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FinitelyGenerated.CofinalCovers
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FinitelyGenerated.CoverAbelianRealization
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FinitelyGenerated.FullCurveIsom
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FinitelyGenerated.MatchedCoverRealization
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FinitelyGenerated.PointedBoundaryGrowth
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.Full.FinitelyGenerated.ThreeStepCoverRealization

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FixedCompletedValuationModel
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.HenselianCompletedResidueLabels
 public import Mathlib.FieldTheory.Perfect
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # Fixed completed coefficient actions and their actual henselian labels -/
 
@@ -76,9 +77,10 @@ theorem exists_henselianFixedCompletedCoefficientActions
   let _ : Algebra k κ := (ResidueField.map i).toAlgebra
   have hrAlg : r.toRingHom.comp (algebraMap k κ) = algebraMap k (ResidueField V) :=
     hr.trans hResidue.symm
-  let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  let _ : IsAlgClosed (ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) K
   let _ : IsAlgClosed κ := IsAlgClosed.of_ringEquiv (ResidueField V) κ r.symm
-  let rA : κ ≃ₐ[k] ResidueField V := { r with commutes' := RingHom.congr_fun hrAlg }
+  let rA : κ ≃ₐ[k] ResidueField V := AlgEquiv.ofCommutes r (RingHom.congr_fun hrAlg)
   let _ : Algebra.IsAlgebraic k κ := rA.symm.isAlgebraic
   let _ : IsSepClosure k κ := ⟨inferInstance, inferInstance⟩
   obtain ⟨ρ, hρ, hLabel⟩ := exists_henselianCompletedResidueLabels v w r hrAlg

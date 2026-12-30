@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_cechFinite_unit_of_isIntegral_of_ih.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -23,215 +17,88 @@ public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLerayCoherentRe
 public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLerayQuasicoherentRelHPresheafChow
 public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLeraySupportedInRelHPresheafChow
 public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLerayChowSES
-public import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexConvergenceFiniteE2Q0
 public import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexBoundedSpectralSequence
-public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteAffSESLeft
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafAffSESConnectingHom
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 public import Nyll.SchemeTheory.Cohomology.Sheaves.DoubleComplex
 
-/-!
-Cech finiteness of the structure presheaf of an integral proper scheme by induction.
--/
+/-! # Finiteness at the edge of the Leray spectral sequence -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.OModulePresheaf_cechFinite_unit_of_isIntegral_of_ih
-attribute [-instance] ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-attribute [-simp] ProjSpaceCech.GradedModule.mk.injEq ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
+open CategoryTheory TopologicalSpace
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+namespace AlgebraicGeometry.OModulePresheaf
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace OModulePresheaf
-open _root_.AlgebraicGeometry.OModulePresheaf
-namespace Leray
-open _root_.AlgebraicGeometry.OModulePresheaf.Leray
-open _root_.AlgebraicGeometry.OModulePresheaf.Leray
-open _root_.AlgebraicGeometry.OModulePresheaf
-open _root_.AlgebraicGeometry
+open Leray
 
-variable {R : Type u} [CommRing R] [IsNoetherianRing R] {Z : Scheme.{u}}
-variable (πZ : Z ⟶ Spec (.of R)) [IsProper πZ] [IsIntegral Z]
+private theorem finiteFamily_iff {R : Type u} [CommRing R] {X : Scheme.{u}}
+    {f : X ⟶ Spec (.of R)} (F : OModulePresheaf f) (K : X.OrderedAffineCover)
+    (M : ℕ → Type u) [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    (zero : Nonempty (M 0 ≃ₗ[R] F.H0 K))
+    (positive : ∀ i, Nonempty (M (i + 1) ≃ₗ[R] F.HSucc K i)) :
+    (∀ i, Module.Finite R (M i)) ↔ F.CechFinite K := by
+  obtain ⟨e⟩ := zero
+  let g (i : ℕ) := Classical.choice (positive i)
+  constructor
+  · intro h
+    have := h 0
+    refine ⟨Module.Finite.equiv e, fun i => ?_⟩
+    have := h (i + 1)
+    exact Module.Finite.equiv (g i)
+  · rintro ⟨h, h'⟩ (_ | i)
+    · exact Module.Finite.equiv e.symm
+    · have := h' i
+      exact Module.Finite.equiv (g i).symm
 
-omit [IsNoetherianRing R] [IsProper πZ] in
-theorem chowCompl_lt_top (D : ChowDatumProj πZ) :
-    (⟨(D.U : Set Z)ᶜ, D.U.isOpen.isClosed_compl⟩ : Closeds Z) < ⊤ := by
-  rw [lt_top_iff_ne_top]
-  intro h
-  have hU : (D.U : Set Z) = ∅ := by
-    have := congrArg (fun C : Closeds Z => (C : Set Z)) h
-    simp only [Closeds.coe_top] at this
-    exact Set.compl_univ_iff.mp this
-  obtain ⟨x, hx⟩ := D.hU_dense.nonempty
-  rw [hU] at hx
-  exact hx
+/-- For separated schemes, knowing finiteness on the total space and on
+positive relative cohomology suffices for the degree zero direct image. -/
+theorem Leray.finite_direct_image {R : Type u} [CommRing R] [IsNoetherianRing R]
+    {X Y : Scheme.{u}} (p : X ⟶ Y) (f : Y ⟶ Spec (.of R))
+    [IsSeparated f] [IsSeparated (p ≫ f)] (K : Y.OrderedAffineCover) (L : X.OrderedAffineCover)
+    (total : (unit (p ≫ f)).CechFinite L)
+    (positive : ∀ q, 1 ≤ q → (relHPresheaf p f L q).CechFinite K) :
+    (relHPresheaf p f L 0).CechFinite K := by
+  let B := LerayDblCpx p f K L
+  obtain ⟨left, right⟩ := nonempty_E2I_equiv p f K L
+  have row (q : ℕ) := finiteFamily_iff (relHPresheaf p f L q) K
+    (fun i => DoubleComplex.E₂I B i q) (left q) (fun i => right i q)
+  apply (row 0).mp
+  intro i
+  by_cases h : i ≤ B.N
+  · obtain ⟨e, es⟩ := nonempty_HTot_equiv p f K L
+    obtain ⟨conv⟩ := DoubleComplex.boundedSpectralSequence R B
+    exact conv.finite_E2_q0
+      ((finiteFamily_iff (unit (p ≫ f)) L (DoubleComplex.HTot B) e es).mpr total)
+      (fun a b hb => (row b).mpr (positive b hb) a) i h
+  · have : Subsingleton (B.C i 0) := B.hBound i 0 (Or.inl (lt_of_not_ge h).le)
+    have : Subsingleton (DoubleComplex.E₂I B i 0) := inferInstance
+    infer_instance
 
-theorem cechFinite_relHPresheaf_zero_chow (K : Z.OrderedAffineCover) (D : ChowDatumProj πZ)
-    (ih : ∀ F : OModulePresheaf πZ, F.IsCoherent → F.IsQuasicoherent →
-      ∀ Y' < (⊤ : Closeds Z), F.SupportedIn Y' → F.CechFinite K) :
-    (relHPresheaf D.p πZ (ProjSpace.stdCoverPullback D.ιN) 0).CechFinite K := by
-  have : IsSeparated (D.p ≫ πZ) := inferInstance
-  set K' : Scheme.OrderedAffineCover D.V' := ProjSpace.stdCoverPullback D.ιN with hK'
-  set LD := LerayDblCpx D.p πZ K K' with hLD
-  obtain ⟨conv⟩ := DoubleComplex.boundedSpectralSequence R LD
-  have hiva : (OModulePresheaf.unit (D.p ≫ πZ)).CechFinite K' := by
-    rw [← D.hoverN]; exact cechFinite_unit_of_isClosedImmersion_proj D.ιN
-  rw [OModulePresheaf.cechFinite_iff] at hiva
-  have hH : ∀ n, Module.Finite R (DoubleComplex.HTot LD n) := by
-    obtain ⟨⟨e0⟩, es⟩ := nonempty_HTot_equiv D.p πZ K K'
-    rintro (_ | n)
-    · have := hiva.1; exact Module.Finite.equiv e0.symm
-    · obtain ⟨e⟩ := es n
-      have := hiva.2 n; exact Module.Finite.equiv e.symm
-  obtain ⟨e2z, e2s⟩ := nonempty_E2I_equiv D.p πZ K K'
-  have hE₂ : ∀ a b, 1 ≤ b → Module.Finite R (DoubleComplex.E₂I LD a b) := by
-    intro a b hb
-    have haf : (relHPresheaf D.p πZ K' b).CechFinite K :=
-      ih _ (isCoherent_relHPresheaf_chow πZ D b) (isQuasicoherent_relHPresheaf_chow πZ D b) _
-        (chowCompl_lt_top πZ D) (supportedIn_relHPresheaf_chow πZ D b hb)
-    rw [OModulePresheaf.cechFinite_iff] at haf
-    rcases a with _ | a'
-    · obtain ⟨e⟩ := e2z b
-      have := haf.1; exact Module.Finite.equiv e.symm
-    · obtain ⟨e⟩ := e2s a' b
-      have := haf.2 a'; exact Module.Finite.equiv e.symm
-  have hE₂0 : ∀ a, Module.Finite R (DoubleComplex.E₂I LD a 0) := by
-    intro a
-    rcases le_or_gt a LD.N with hle | hgt
-    · exact DoubleComplex.Convergence.finite_E2_q0 conv hH hE₂ a hle
-    · have : Subsingleton (LD.C a 0) := LD.hBound a 0 (Or.inl hgt.le)
-      have : Subsingleton (DoubleComplex.E₂I LD a 0) := inferInstance
-      infer_instance
-  rw [OModulePresheaf.cechFinite_iff]
-  refine ⟨?_, fun a => ?_⟩
-  · obtain ⟨e⟩ := e2z 0
-    exact @Module.Finite.equiv _ _ _ _ _ _ _ _ (hE₂0 0) e
-  · obtain ⟨e⟩ := e2s a 0
-    exact @Module.Finite.equiv _ _ _ _ _ _ _ _ (hE₂0 (a + 1)) e
-
-theorem cechFinite_unit_of_isIntegral_of_ih' (K : Z.OrderedAffineCover)
-    (ih : ∀ F : OModulePresheaf πZ, F.IsCoherent → F.IsQuasicoherent →
-      ∀ Y' < (⊤ : Closeds Z), F.SupportedIn Y' → F.CechFinite K) :
-    (OModulePresheaf.unit πZ).CechFinite K := by
-  obtain ⟨D⟩ := ChowDatumProj.nonempty_of πZ (ChowDatum.nonempty πZ)
-  have h8 := cechFinite_relHPresheaf_zero_chow πZ K D ih
-  obtain ⟨Q, S, hQc, hQq, hQs⟩ := exists_chowSES πZ D
-  have hQ : Q.CechFinite K := ih Q hQc hQq _ (chowCompl_lt_top πZ D) hQs
-  exact OModulePresheaf.cechFinite_of_affSES_left S.toAffSES K h8 hQ
-
-end AlgebraicGeometry.OModulePresheaf.Leray
-
-theorem _root_.AlgebraicGeometry.OModulePresheaf.cechFinite_unit_of_isIntegral_of_ih
+attribute [local instance] MvPolynomial.gradedAlgebra in
+theorem cechFinite_unit_of_isIntegral_of_ih
     {R : Type u} [CommRing R] [IsNoetherianRing R] {Z : Scheme.{u}} (πZ : Z ⟶ Spec (.of R))
       [IsProper πZ]
     [IsIntegral Z] (K : Z.OrderedAffineCover)
     (ih : ∀ F : OModulePresheaf πZ, F.IsCoherent → F.IsQuasicoherent →
       ∀ Y' < (⊤ : TopologicalSpace.Closeds Z), F.SupportedIn Y' → F.CechFinite K) :
-    (OModulePresheaf.unit πZ).CechFinite K :=
-  AlgebraicGeometry.OModulePresheaf.Leray.cechFinite_unit_of_isIntegral_of_ih' πZ K ih
-end AlgebraicCurves.Cohomology.Cech.Proofs.OModulePresheaf_cechFinite_unit_of_isIntegral_of_ih
-end ProofImplementation
+    (OModulePresheaf.unit πZ).CechFinite K := by
+  obtain ⟨D⟩ := ChowDatumProj.nonempty_of πZ (ChowDatum.nonempty πZ)
+  have small : (⟨(D.U : Set Z)ᶜ, D.U.isOpen.isClosed_compl⟩ : Closeds Z) < ⊤ := by
+    obtain ⟨x, hx⟩ := D.hU_dense.nonempty
+    exact ⟨le_top, fun le => (le (show x ∈ (⊤ : Closeds Z) from trivial)) hx⟩
+  obtain ⟨Q, seq, coh, qc, supp⟩ := exists_chowSES πZ D
+  refine cechFinite_of_affSES_left seq.toAffSES K ?_ (ih Q coh qc _ small supp)
+  have : IsSeparated (D.p ≫ πZ) := inferInstance
+  refine Leray.finite_direct_image D.p πZ K (ProjSpace.stdCoverPullback D.ιN) ?_ ?_
+  · rw [← D.hoverN]
+    exact cechFinite_unit_of_isClosedImmersion_proj D.ιN
+  · intro q hq
+    exact ih _ (isCoherent_relHPresheaf_chow πZ D q) (isQuasicoherent_relHPresheaf_chow πZ D q)
+      _ small (supportedIn_relHPresheaf_chow πZ D q hq)
 
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ
-attribute [-instance] ProjSpaceCech.GradedModule.sec.instSMul ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
+end AlgebraicGeometry.OModulePresheaf

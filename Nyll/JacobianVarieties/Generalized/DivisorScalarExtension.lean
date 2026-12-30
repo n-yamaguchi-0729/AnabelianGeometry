@@ -6,6 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertFunctorFpqcGluing
+import Nyll.JacobianVarieties.Generalized.ModulusComplementBaseChange
+public import Nyll.JacobianVarieties.Generalized.ModulusCurveIdeal
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.ChangeBaseSubscheme
 public import Nyll.JacobianVarieties.Generalized.ModulusFramePicard
 public import Nyll.JacobianVarieties.Generalized.ModulusScalarExtension
@@ -22,6 +25,8 @@ open CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry.SmoothProperCurve
 
 namespace AlgebraicGeometry.GeneralizedJacobian
+
+section
 
 variable {K : Type u} [Field K] {C : Scheme.{u}}
   {c : C ⟶ Spec (CommRingCat.of K)} {d : ℕ}
@@ -51,5 +56,18 @@ theorem divisorScalarExtensionModulusIso_square :
   · simp only [Category.assoc, modulusFamilyInclusion_snd,
       RelEffCartierDiv.changeBaseOfIdentitySubschemeIso_hom_snd]
     exact modulusCurveMap_toBase (D.changeBaseOfIdentity (specMap K L))
+
+end
+
+/-- Scalar extension preserves the entire modulus ideal, including multiplicities. -/
+theorem modulusCurveIdeal_changeBaseOfIdentity
+    {K L : Type u} [Field K] [Field L] [Algebra K L] {X : Scheme.{u}}
+    (c : X ⟶ Spec (.of K)) {d : ℕ} (D : RelEffCartierDiv c d (𝟙 (Spec (.of K)))) :
+    modulusCurveIdeal (D.changeBaseOfIdentity (specMap K L)) =
+      (modulusCurveIdeal D).comap (pullback.fst c (specMap K L)) := by
+  change (modulusCurveMap (D.changeBaseOfIdentity (specMap K L))).ker = _
+  rw [divisorScalarExtensionModulusIso_square, Scheme.Hom.ker_comp_of_isIso]
+  exact Stacks.Hilbert.ker_of_isPullback
+    (isPullback_modulusBaseChange c (modulusCurveMap D) (specMap K L))
 
 end AlgebraicGeometry.GeneralizedJacobian

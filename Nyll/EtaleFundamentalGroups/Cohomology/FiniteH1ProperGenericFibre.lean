@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1PullbackKernel
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1IsomorphismPullback
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperPrimeToSpecialization
@@ -15,6 +17,8 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperPrimeToSpecializa
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale
 open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
@@ -63,8 +67,9 @@ theorem constantFiniteH1Pullback_properComplete_geometricGenericFiber_surjective
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.fst φ fK)
   let : ConnectedSpace (pullback f ηL : Scheme) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.snd f ηL)
-  let : (FiniteEtale.pullback e.hom).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso (@IsFiniteEtale) ⊤ e.symm).isEquivalence_functor
+  let : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   have he := (fundamentalGroupHom_bijective_of_pullback_isEquivalence e.hom y).2
   have hπ := fundamentalGroupHom_smoothProper_fiberFst_surjective_of_strictHenselian
     R f ηL (y ≫ e.hom)

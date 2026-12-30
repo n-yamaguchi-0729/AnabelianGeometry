@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,12 @@ open CategoryTheory Limits Opposite AlgebraicGeometry
 
 namespace EtaleCohomology
 
+/-- Fix the Ext universe using the Grothendieck structure of the small étale site. -/
+local instance fieldEtaleHasExt (X : Scheme.{u}) :
+    HasExt.{u} (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :=
+  @IsGrothendieckAbelian.hasExt.{u, u + 1, u + 1} _ _ _
+    (Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology.{u, u + 1, u} X AddCommGrpCat.{u})
+
 variable (K : Type u) [Field K]
 
 /-- The identity neighborhood is terminal in the actual small etale site. -/
@@ -41,7 +47,7 @@ def fieldEtaleIdentityIsTerminal :
 def fieldEtaleH0SectionsEquiv
     (F : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}) :
     Sheaf.H.{u} F 0 ≃+ F.obj.obj (op (Scheme.Etale.mk (𝟙 (Spec (.of K))))) :=
-  Sheaf.H.equiv₀ F (fieldEtaleIdentityIsTerminal K)
+  Sheaf.H.equiv₀.{u} F (fieldEtaleIdentityIsTerminal K)
 
 /-- Classical field cohomology shifts through an actual injective middle
 coefficient sheaf by the existing derived connecting homomorphism. -/
@@ -51,15 +57,12 @@ def fieldEtaleInjectiveDimensionShift
     Sheaf.H.{u} S.X₃ (n + 1) ≃+ Sheaf.H.{u} S.X₁ (n + 2) :=
   AddEquiv.ofBijective (Sheaf.H.δ hS (n + 1) (n + 2) rfl) (by
     constructor
-    · intro x y hxy
-      have hd : Sheaf.H.δ hS (n + 1) (n + 2) rfl (x - y) = 0 := by
-        rw [map_sub, hxy, sub_self]
-      obtain ⟨z, hz⟩ := Sheaf.H.longSequence_exact₃ hS (x - y) rfl hd
-      have hz0 : z = 0 := Subsingleton.elim _ _
-      rw [hz0, map_zero] at hz
-      exact sub_eq_zero.mp hz.symm
-    · intro x
-      exact Sheaf.H.longSequence_exact₁ hS x (Subsingleton.elim _ _) rfl)
+    · apply (injective_iff_map_eq_zero _).mpr
+      intro x hx
+      obtain ⟨z, hz⟩ := Sheaf.H.longSequence_exact₃ hS x rfl hx
+      rw [Subsingleton.elim z 0, map_zero] at hz
+      exact hz.symm
+    · exact fun x => Sheaf.H.longSequence_exact₁ hS x (Subsingleton.elim _ _) rfl)
 
 /-- The actual classical connecting map written on actual base sections. -/
 def fieldEtaleSectionBoundary
@@ -110,15 +113,6 @@ theorem fieldEtaleSectionBoundary_surjective_of_H1_eq_zero
       (fieldEtaleH0SectionsEquiv K S.X₃ z)) = x
   rw [AddEquiv.symm_apply_apply]
   exact hz
-
-/-- An injective middle coefficient sheaf makes the actual section boundary
-surjective onto actual classical first cohomology. -/
-theorem fieldEtaleSectionBoundary_surjective
-    (S : ShortComplex (Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}))
-    (hS : S.ShortExact) [Injective S.X₂] :
-    Function.Surjective (fieldEtaleSectionBoundary K S hS) :=
-  fieldEtaleSectionBoundary_surjective_of_H1_eq_zero K S hS
-    (fun a => Subsingleton.elim a 0)
 
 /-- Actual first field cohomology is the section cokernel when the middle
 sheaf has vanishing H1. -/
@@ -217,15 +211,5 @@ def fieldEtaleContinuousModuleEquiv :
       exact (fieldEtaleInjectiveDimensionShift K S hS n).symm.trans
         ((fieldEtaleContinuousModuleEquiv (n + 1) S.X₃).trans
           e.addCommGroupIsoToAddEquiv)
-
-/-- Actual derived etale cohomology of an arbitrary field agrees
-objectwise, in every degree, with actual continuous absolute Galois cohomology
-of its geometric sections. No naturality in higher degrees is asserted here. -/
-def fieldEtaleContinuousCohomologyEquiv
-    (F : Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
-    Sheaf.H.{u} F n ≃+
-      continuousCohomology n (finiteGaloisSectionColimitTopRep K F) :=
-  (fieldEtaleContinuousModuleEquiv K n F).trans
-    (((finiteGaloisSectionContinuousModuleHomologyNatIso K n).app F).addCommGroupIsoToAddEquiv)
 
 end EtaleCohomology

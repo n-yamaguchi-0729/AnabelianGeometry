@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -54,7 +53,7 @@ private theorem locallySurjectivePairExt {B : Type v} [Category.{w} B]
   funext T
   apply TypeCat.homEquiv.injective
   funext z
-  apply (((isSheaf_iff_isSheaf_of_type _ _).1 Q.2).isSeparated _
+  apply (((isSheaf_iff_isSheaf_of_type _ _).1 Q.property).isSeparated _
     (J.intersection_covering (Presheaf.imageSieve_mem J ηA z.1)
       (Presheaf.imageSieve_mem J ηP z.2))).ext
   rintro Y q ⟨⟨a, ha⟩, ⟨p, hp⟩⟩
@@ -235,6 +234,10 @@ theorem modulusPicardOneSheaf_divisorScalarExtension_action
   let F := Over.map (specMap K L)
   let ηG := toSheafify J' (modulusPicardZeroGroupPresheaf c' i')
   let ηP := toSheafify J' (modulusPicardOnePresheaf c' i')
+  have : Presheaf.IsLocallySurjective J' ηG :=
+    Presheaf.isLocallySurjective_toSheafify'.{u, u + 1} J' (modulusPicardZeroGroupPresheaf c' i')
+  have : Presheaf.IsLocallySurjective J' ηP :=
+    Presheaf.isLocallySurjective_toSheafify'.{u, u + 1} J' (modulusPicardOnePresheaf c' i')
   let rG := (modulusPicardZeroGroupSheaf_divisorScalarExtensionIso D L).hom
   let rP := (modulusPicardOneSheaf_divisorScalarExtensionIso D L).hom
   let Q := (Scheme.fppfTopology.overMapPullback (Type (u + 1)) (specMap K L)).obj

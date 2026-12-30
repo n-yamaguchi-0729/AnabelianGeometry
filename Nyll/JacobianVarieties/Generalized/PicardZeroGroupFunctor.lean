@@ -42,7 +42,7 @@ theorem one_mem_modulusPicardZero (T : Over (Spec (CommRingCat.of R))) :
   let a := fibreAt c T.hom s
   refine ⟨Spec (CommRingCat.of k), 𝟙 _, inferInstance, geometricallyIntegral_id_Spec k,
     𝟙_ (pullback a (𝟙 (Spec (CommRingCat.of k)))).Modules,
-    Scheme.Modules.isInvertible_unit _, ⟨𝟙 _, Category.comp_id _⟩,
+    Scheme.Modules.IsInvertible.unit _, ⟨𝟙 _, Category.comp_id _⟩,
     ⟨𝟙 _, Category.comp_id _⟩, ⟨Scheme.Modules.pullbackUnitIso _⟩, ⟨?_⟩⟩
   exact Scheme.Modules.pullbackUnitIso _ ≪≫
     (Scheme.Modules.pullbackUnitIso (pullback.fst a (𝟙 _))).symm ≪≫

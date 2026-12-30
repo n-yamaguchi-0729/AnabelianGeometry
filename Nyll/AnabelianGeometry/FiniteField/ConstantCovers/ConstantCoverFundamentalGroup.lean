@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,8 +33,8 @@ def subgroupCongrContinuous
     {P : Type*} [Group P] [TopologicalSpace P] {H K : Subgroup P} (h : H = K) :
     H ≃ₜ* K where
   toMulEquiv := MulEquiv.subgroupCongr h
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 variable (k κ : Type u) [Field k] [Field κ] [Algebra k κ]
   [IsSepClosure k κ] [IsSepClosed κ]

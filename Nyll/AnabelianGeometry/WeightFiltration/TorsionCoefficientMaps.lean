@@ -35,11 +35,11 @@ def torsionCoefficientMap {T T' : Type} [CommRing T] [CommRing T']
     [Algebra H T] [Algebra H T'] (a : T →ₐ[H] T') (n : ℕ+) :
     ProCGroups.torsionLevel (G.AlgPoints hc T) n →+
       ProCGroups.torsionLevel (G.AlgPoints hc T') n where
-  toFun x := ⟨AlgPoints.map a x.1, by
-    change (n : ℕ) • AlgPoints.map a x.1 = 0
-    rw [← map_nsmul, x.2, map_zero]⟩
+  toFun x := ⟨AlgPoints.map a x.val, by
+    change (n : ℕ) • AlgPoints.map a x.val = 0
+    rw [← map_nsmul, x.property, map_zero]⟩
   map_zero' := Subtype.ext (map_zero _)
-  map_add' x y := Subtype.ext (map_add _ x.1 y.1)
+  map_add' x y := Subtype.ext (map_add _ x.val y.val)
 
 /-- Coefficient extension commutes with the existing multiplication transitions. -/
 theorem torsionCoefficientMap_transition
@@ -51,7 +51,7 @@ theorem torsionCoefficientMap_transition
       G.torsionCoefficientMap hc a n
         (ProCGroups.torsionTransition (G.AlgPoints hc T) n m x) := by
   apply Subtype.ext
-  change (m : ℕ) • AlgPoints.map a x.1 = AlgPoints.map a ((m : ℕ) • x.1)
+  change (m : ℕ) • AlgPoints.map a x.val = AlgPoints.map a ((m : ℕ) • x.val)
   rw [map_nsmul]
 
 variable [IsLocalRing H] [IsProper f] [Smooth f]

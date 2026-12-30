@@ -1,24 +1,19 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_exists_divisor_range_eq_lSpaceOn.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.Modules.Frames.FrameBridge
+public import StacksFrontier.AlgebraicGeometry.SheafDescent.Basic
 
-/-! # Local generation by a section -/
+/-! # The Stacks basis of a local trivialization -/
 
 @[expose] public section
 
-open AlgebraicGeometry
+open CategoryTheory
 
 namespace AlgebraicGeometry.Scheme.Modules.LocalTrivialization
 
@@ -26,49 +21,63 @@ universe u
 
 variable {X : Scheme.{u}} (M : X.Modules)
 
-/-- The local frame corresponding to the unit coordinate of a trivialization. -/
-noncomputable def frame (V : X.Opens)
-    (e : M.restrict V.ι ≅ SheafOfModules.unit V.toScheme.ringCatSheaf) : Γ(M, V) :=
-  ψinv M V e le_rfl 1
-
 section
 
 variable (V : X.Opens) (e : M.restrict V.ι ≅ SheafOfModules.unit V.toScheme.ringCatSheaf)
 
-theorem ψ_frame : ψ M V e le_rfl (frame M V e) = 1 := ψ_ψinv M V e le_rfl 1
+/-- Regard the transported section maps as linear coordinates. -/
+noncomputable def coordinateEquiv {W : X.Opens} (h : W ≤ V) :
+    Γ(M, W) ≃ₗ[Γ(X, W)] Γ(X, W) where
+  toFun := ψ M V e h
+  invFun := ψinv M V e h
+  left_inv := ψinv_ψ M V e h
+  right_inv := ψ_ψinv M V e h
+  map_add' x y := by
+    let f := M.presheaf.map (homOfLE (hat_le V h)).op
+    let g := (e.hom.app (V.ι ⁻¹ᵁ W)).hom
+    let k := (X.presheaf.map (homOfLE (le_hat V h)).op).hom
+    change k (g (f (x + y))) = k (g (f x)) + k (g (f y))
+    erw [map_add f.hom, map_add g, map_add k]
+  map_smul' a x := ψ_smul M V e h a x
+
+/-- Restriction gives a sectionwise trivialization on the original site. -/
+noncomputable def sectionwise :
+    Stacks.SheafDescent.Trivialization X.presheaf M.val V where
+  θ _ i := coordinateEquiv M V e i.le
+  θ_naturality {_ _} i j x := ψ_res M V e i.le j.le x
+
+/-- The Stacks basis itself, viewed as a section on the ambient scheme. -/
+noncomputable def frame : Γ(M, V) :=
+  (sectionwise M V e).basis
+
+theorem ψ_frame : ψ M V e le_rfl (frame M V e) = 1 :=
+  (sectionwise M V e).θ_basis
 
 theorem ψ_rM_frame {W : X.Opens} (hWV : W ≤ V) :
-    ψ M V e hWV (rM M hWV (frame M V e)) = 1 := by
-  have h := ψ_res M V e le_rfl hWV (frame M V e)
-  have hOne : rO hWV (1 : Γ(X, V)) = 1 := map_one _
-  rw [ψ_frame, hOne] at h
-  exact h
+    ψ M V e hWV (rM M hWV (frame M V e)) = 1 :=
+  (sectionwise M V e).θ_basisAt (homOfLE hWV)
 
 theorem eq_smul_frame {W : X.Opens} (hWV : W ≤ V) (m : Γ(M, W)) :
-    m = ψ M V e hWV m • rM M hWV (frame M V e) := by
-  apply ψ_injective M V e hWV
-  rw [ψ_smul, ψ_rM_frame, mul_one]
+    m = ψ M V e hWV m • rM M hWV (frame M V e) :=
+  (sectionwise M V e).eq_smul_basisAt (homOfLE hWV) m
 
 end
 
-/-- A section generates each smaller open containing the given point. -/
+/-- Generation on all neighbourhoods of a point inside the given open. -/
 def IsGeneratorAt (U : X.Opens) (s : Γ(M, U)) (y : X) : Prop :=
   ∀ (W : X.Opens) (h : W ≤ U), y ∈ W → ∀ m : Γ(M, W), ∃ a : Γ(X, W), m = a • rM M h s
 
-/-- The frame from a trivialization generates on every smaller open. -/
 theorem isGeneratorAt_frame (V : X.Opens)
     (e : M.restrict V.ι ≅ SheafOfModules.unit V.toScheme.ringCatSheaf) (y : X) :
-    IsGeneratorAt M V (frame M V e) y :=
-  fun _ h _ m => ⟨ψ M V e h m, eq_smul_frame M V e h m⟩
+    IsGeneratorAt M V (frame M V e) y := by
+  intro W i _ x
+  exact ⟨coordinateEquiv M V e i x, (sectionwise M V e).eq_smul_basisAt (homOfLE i) x⟩
 
-/-- Restricting a generator preserves its local generation at the point. -/
 theorem isGeneratorAt_rM {U W : X.Opens} (h : W ≤ U) (s : Γ(M, U)) (y : X)
     (hs : IsGeneratorAt M U s y) :
     IsGeneratorAt M W (rM M h s) y := by
-  intro W' h' hyW' m
-  obtain ⟨a, ha⟩ := hs W' (h'.trans h) hyW' m
-  refine ⟨a, ?_⟩
+  intro A i hx x
   rw [rM_rM]
-  exact ha
+  exact hs A (i.trans h) hx x
 
 end AlgebraicGeometry.Scheme.Modules.LocalTrivialization

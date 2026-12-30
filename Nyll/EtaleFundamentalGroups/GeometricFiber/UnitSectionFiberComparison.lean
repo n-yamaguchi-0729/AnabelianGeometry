@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.FiberComparisonSectionP
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecialization
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackFiberPoint
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
-public import Nyll.SchemeTheory.FiniteEtale.StrictLocalSections
+public import Nyll.SchemeTheory.Etale.HenselianLocalGeometricSection
 
 /-! # Specialization along a unit section of the proper model -/
 
@@ -69,8 +69,8 @@ theorem baseChange_unit_point_fst
     {R R' : Type u} [CommRing R] [CommRing R'] {X T : Scheme.{u}}
     {f : X ⟶ Spec (.of R)} (G : GoodReductionJacobian.RelativeGroupLaw R f)
     (j : Spec (.of R') ⟶ Spec (.of R)) (x : T ⟶ Spec (.of R')) :
-    ((G.baseChange j).one x).1 ≫ Limits.pullback.fst f j =
-      (x ≫ j) ≫ (G.one (𝟙 (Spec (.of R)))).1 :=
+    ((G.baseChange j).one x).val ≫ Limits.pullback.fst f j =
+      (x ≫ j) ≫ (G.one (𝟙 (Spec (.of R)))).val :=
   (congrArg Subtype.val (G.baseChangePointToBase_one j x)).trans (G.one_coe_eq (x ≫ j))
 
 section ConstantLabels

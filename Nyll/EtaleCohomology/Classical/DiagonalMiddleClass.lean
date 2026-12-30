@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,6 @@ module
 
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqId
 public import Nyll.EtaleCohomology.Classical.CartierAdicCycleClass
-public import Nyll.EtaleCohomology.Classical.DiagonalPointSectionIdeals
 public import Nyll.EtaleCohomology.Classical.DiagonalPointSections
 public import Nyll.EtaleCohomology.Classical.GraphAdicCycleClass
 public import Nyll.EtaleCohomology.Classical.RationalAdic
@@ -77,29 +76,5 @@ theorem rationalDiagonalMiddleClass_edgeRetraction :
   rw [rationalDiagonalMiddleClass, map_sub,
     rationalDiagonalCycleClass_edgeRetraction f p hp ℓ hℓ,
     rationalEllAdicEdgeRetraction_apply_edgeMap K ℓ f f p hp p hp 1, sub_self]
-
-/-- The genuine normalized diagonal belongs to the actual kernel
-which contains every actual middle Künneth class. -/
-theorem rationalDiagonalMiddleClass_mem_ker :
-    rationalDiagonalMiddleClass f p hp ℓ hℓ ∈
-      LinearMap.ker (rationalEllAdicEdgeRetraction K ℓ f f p hp p hp 2) :=
-  rationalDiagonalMiddleClass_edgeRetraction f p hp ℓ hℓ
-
-/-- The original diagonal is the sum of its original two geometric
-edge classes and the actual normalized diagonal. -/
-theorem rationalDiagonalCycleClass_eq_edges_add_middle :
-    rationalGraphCycleClass f f (𝟙 X) (Category.id_comp f) ℓ hℓ =
-      rationalEllAdicEdgeMap ℓ f f 2
-        (rationalEffectiveCartierCycleClass f ℓ hℓ
-          (sectionEffectiveCartierDivisor f p hp),
-         rationalEffectiveCartierCycleClass f ℓ hℓ
-          (sectionEffectiveCartierDivisor f p hp)) +
-      rationalDiagonalMiddleClass f p hp ℓ hℓ := by
-  let d := rationalGraphCycleClass f f (𝟙 X) (Category.id_comp f) ℓ hℓ
-  let a := rationalEllAdicEdgeMap ℓ f f 2
-    (rationalEffectiveCartierCycleClass f ℓ hℓ (sectionEffectiveCartierDivisor f p hp),
-     rationalEffectiveCartierCycleClass f ℓ hℓ (sectionEffectiveCartierDivisor f p hp))
-  change d = a + (d - a)
-  exact (sub_add_cancel d a).symm.trans (add_comm (d - a) a)
 
 end EtaleCohomology

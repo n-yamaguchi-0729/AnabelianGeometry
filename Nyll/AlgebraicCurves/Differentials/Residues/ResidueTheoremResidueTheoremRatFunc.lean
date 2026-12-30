@@ -1,57 +1,104 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Differentials.Residues.FibreResidueIdentityAlong
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Places.Rational.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Local.Order
-public import Nyll.AlgebraicCurves.Differentials.Local.Uniformizer
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
-public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
 public import Nyll.AlgebraicCurves.Differentials.Kaehler.Weil
-public import Nyll.AlgebraicCurves.Differentials.Residues.TateTrace
-public import Nyll.AlgebraicCurves.Differentials.Residues.Construction
-public import Nyll.AlgebraicCurves.FunctionFields.NormTrace.CompletionTraceSumSeparable
+public import Nyll.AlgebraicCurves.Differentials.Trace.Trace
 
-/-!
-# Differentials, residues, and divisor correspondences
+/-! # Descent of the residue sum along a finite separable morphism -/
 
-A residue theorem for the rational-function field and completed residue-trace compatibility yield
-the extension residue theorem.
--/
+public section
 
-@[expose] public section
+namespace AlgebraicCurve
 
-section ProofImplementation
+open ModularCurve.KwF4R1V391a
 
-namespace AlgebraicCurves.Differentials.Residues.Proofs
-namespace ResidueTheorem_of_residueTheorem_ratFunc_of_residueTraceCompletionCommute
+/-- A single differential with nonzero pullback and a fibre formula
+already suffices for descent, even without separability of the extension. -/
+theorem residueTheorem_of_generator
+    {K E F : Type*} [Field K] [Field E] [Field F] [Algebra K E] [Algebra K F]
+    [Algebra E F] [IsScalarTower K E F] [Algebra.IsIntegral E F]
+    [HasPrincipalDivisors K E] [HasPrincipalDivisors K F]
+    [HasCanonicalDivisor (K := K) (F := E)] [HasCanonicalDivisor (K := K) (F := F)]
+    [HasCanonicalLocalResidueKStar K E] [HasCanonicalLocalResidueKStar K F]
+    [∀ v : Place K E, v.DCoordGenerates] [∀ w : Place K F, w.DCoordGenerates]
+    [Nontrivial Ω[E⁄K]] [Nontrivial Ω[F⁄K]]
+    (base : ResidueTheorem K E) {ω : Ω[E⁄K]} (nz : ω ≠ 0)
+    (generator : kaehlerPullback K F E ω ≠ 0)
+    (fibres : ∀ (v : Place K E) (a : F),
+      ∑ w ∈ v.fiber F, kaehlerResidueTerm (kaehlerPullback K F E ω) (diagonalHom K F a) w =
+        kaehlerResidueTerm ω (diagonalHom K E (Algebra.trace E F a)) v) :
+    ResidueTheorem K F := by
+  intro η hη f
+  change ∑ᶠ w, kaehlerResidueTerm η (diagonalHom K F f) w = 0
+  rcases isEmpty_or_nonempty (Place K F) with empty | inhabited
+  · exact finsum_eq_zero_of_forall_eq_zero fun v => (empty.false v).elim
+  obtain ⟨w⟩ := inhabited
+  have rank : Module.finrank F Ω[F⁄K] = 1 :=
+    by rw [w.parameterEquiv.symm.finrank_eq, Module.finrank_self]
+  obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ generator).mp rank η
+  simp_rw [kaehlerResidueTerm_smul_diagonal]
+  have finite := kaehlerResidueTerm_support_finite_of_adeleSpace generator
+    (diagonal_mem_adeleSpace (a * f))
+  rw [finsum_place_eq_finsum_fiber_sum (E := E) _ finite]
+  simp_rw [fibres]
+  exact base nz (Algebra.trace E F (a * f))
 
-noncomputable section
+section
 
-open _root_.AlgebraicCurve
+variable {K E F : Type*} [Field K] [Field E] [Field F] [Algebra K E] [Algebra K F]
+    [Algebra E F] [IsScalarTower K E F] [Algebra.IsIntegral E F]
+    [Algebra.IsSeparable E F] [IsCurveOver K E] [IsCurveOver K F]
+    [∀ v : Place K E, v.DCoordGenerates] [∀ w : Place K F, w.DCoordGenerates]
 
-open FibreResidueIdentityAlong_of_separableAlong_of_dCoordGenerates.AlgebraicCurve
-  (exists_kaehlerPullback_ne_zero
-    residueTheorem_of_fiberKaehlerCotraceResidueIdentity
-    fiberKaehlerCotraceResidueIdentity_of_rtcc_cts)
-in
-theorem
-  _root_.AlgebraicCurve.residueTheorem_of_residueTheorem_ratFunc_of_residueTraceCompletionCommute
+/-- The fibre formula holds for every differential upstairs, including those
+with zero trace. This removes any need to choose a basis differential. -/
+theorem sum_kaehlerResidueTerm_eq_traceDiff
+    [HasCanonicalLocalResidueKStar K E] [HasCanonicalLocalResidueKStar K F]
+    (hf : ResidueAdjunction (fun v : Place K E => v.fiber F)
+      (kaehlerPullback K F E) (Algebra.trace E F)) (v : Place K E) (η : Ω[F⁄K]) (f : F) :
+    ∑ w ∈ v.fiber F, kaehlerResidueTerm η (diagonalHom K F f) w =
+      kaehlerResidueTerm (traceDiff K E F (f • η)) (diagonalHom K E 1) v := by
+  induction η using induction_smul_map K E F with
+  | add u t hu ht =>
+    rw [smul_add, map_add]
+    simp only [kaehlerResidueTerm, Place.differentialCoeff_add, mul_add, map_add,
+      Finset.sum_add_distrib] at hu ht ⊢
+    rw [hu, ht]
+  | pure a ω =>
+    rw [smul_smul, traceDiff_apply, kaehlerResidueTerm_smul_diagonal _ ω 1 v, mul_one]
+    simp_rw [kaehlerResidueTerm_smul_diagonal, mul_comm a f]
+    exact hf v ω (f * a)
+
+variable [PerfectField K] [Module.Finite E F]
+    [HasCanonicalDivisor (K := K) (F := E)] [HasCanonicalDivisor (K := K) (F := F)]
+
+/-- Transfer a residue theorem through a tower for which the local trace
+commutes with residue on completions. -/
+theorem residueTheorem_of_completion_trace (hE : ResidueTheorem K E)
+    (htrace : KwF4R1V391aResidueTraceCompletionCommute K F E) :
+    ResidueTheorem K F := by
+  have hf := residueAdjunction_of_completion_trace htrace
+    (completionTraceSum_of_isSeparable (K := K) (E := E) (F := F))
+  intro η hη f
+  have finite := kaehlerResidueTerm_support_finite_of_adeleSpace hη (diagonal_mem_adeleSpace f)
+  change ∑ᶠ w, kaehlerResidueTerm η (diagonalHom K F f) w = 0
+  rw [finsum_place_eq_finsum_fiber_sum (E := E) _ finite]
+  simp_rw [sum_kaehlerResidueTerm_eq_traceDiff hf]
+  by_cases h : traceDiff K E F (f • η) = 0
+  · apply finsum_eq_zero_of_forall_eq_zero
+    intro v
+    simp only [h, kaehlerResidueTerm, Place.differentialCoeff_zero, mul_zero, map_zero]
+  · exact hE h 1
+
+end
+
+theorem residueTheorem_of_residueTheorem_ratFunc_of_residueTraceCompletionCommute
     {K F : Type*} [Field K] [PerfectField K]
     [Field F] [Algebra K F]
     [HasCanonicalDivisor (K := K) (F := F)]
@@ -67,43 +114,7 @@ theorem
     [Nontrivial Ω[(RatFunc K)⁄K]] [∀ v : Place K (RatFunc K), v.DCoordGenerates]
     (hP1 : ResidueTheorem K (RatFunc K))
     (hRTCC : ModularCurve.KwF4R1V391a.KwF4R1V391aResidueTraceCompletionCommute K F (RatFunc K)) :
-    ResidueTheorem K F := by
-  classical
-  obtain ⟨ω₀, hgen⟩ :=
-    exists_kaehlerPullback_ne_zero
-      (K := K) (F := F) (E := RatFunc K)
-  have hω₀ : ω₀ ≠ 0 := by
-    intro hzero
-    subst hzero
-    exact hgen ((KaehlerDifferential.map K K (RatFunc K) F).map_zero)
-  apply
-    residueTheorem_of_fiberKaehlerCotraceResidueIdentity
-      (E := RatFunc K) hP1 hω₀ hgen
-  exact
-    fiberKaehlerCotraceResidueIdentity_of_rtcc_cts
-      (by intro _ _; exact hRTCC)
-      (AlgebraicCurve.completionTraceSum_of_isSeparable
-        (K := K) (F := F) (E := RatFunc K))
+    ResidueTheorem K F :=
+  residueTheorem_of_completion_trace hP1 hRTCC
 
-end
-
-end ResidueTheorem_of_residueTheorem_ratFunc_of_residueTraceCompletionCommute
-end AlgebraicCurves.Differentials.Residues.Proofs
-end ProofImplementation
-
-attribute [-instance] AlgebraicCurve.Place.instIsPrimeCenter
-attribute [-instance] AlgebraicCurve.Place.instIsFractionRingIntegralClosureAt
-open _root_.AlgebraicCurve.Place
-  (instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt)
-in
-attribute [-instance]
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-instance] AlgebraicCurve.Place.instIsDedekindDomainIntegralClosureAt
-open _root_.AlgebraicCurve.Place
-  (instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt)
-in
-attribute [-instance]
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
+end AlgebraicCurve

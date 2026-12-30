@@ -1,7 +1,9 @@
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,14 +23,15 @@ public section
 
 noncomputable section
 
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
 open ProCGroups ProCGroups.ProC ProCGroups.Abelian EtaleFundamentalGroups.Tame
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 local instance zeroBoundary_openNormal_compactSpace
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -48,9 +51,9 @@ theorem zero_boundary_openNormal_index_prime_finrank
     Module.finrank ℤ_[p] (Additive (AbelianProPQuotient p U.toSubgroup)) =
       2 + 2 * p * (genusFF K F - 1) := by
   have : IsIso j := isIso_of_openBoundary_card_eq_zero M j hr
-  let T : FiniteEtale M.C ≌ FiniteEtale X :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme) ⊤ (asIso j).symm
-  have : (FiniteEtale.pullback j).IsEquivalence := T.isEquivalence_functor
+  have : (FiniteEtale.pullback j).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let e := FiniteEtale.fundamentalGroupEquivOfPullbackEquivalence j xi
   let V : OpenNormalSubgroup (π₁ᵉᵗ(xi ≫ j)) :=
     { toOpenSubgroup :=
@@ -98,7 +101,7 @@ theorem zero_boundary_tame_openNormal_index_prime_finrank
     LinearEquiv.ofBijective
       (continuousHom_padicLinearMap p (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
         (AbelianProPQuotient.hasOpenNormalBasisInClass p _)
-        (ContinuousMonoidHom.toContinuousMonoidHom e)) e.bijective
+        (ContinuousMonoidHom.ofClass e)) e.bijective
   exact E.finrank_eq.symm.trans
     (zero_boundary_openNormal_index_prime_finrank M hg j hr xi p hp V hV)
 

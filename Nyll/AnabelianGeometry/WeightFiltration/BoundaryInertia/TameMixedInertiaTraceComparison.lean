@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -54,20 +54,16 @@ theorem actualBoundaryTrace_eq_of_primaryDeckComparison
     let BX := ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicBoundarySpace M jX ℓ
     let BY := ℚ_[ℓ] ⊗[ℤ_[ℓ]] ellAdicBoundarySpace N jY ℓ
     ∀ (TX : Module.End ℚ_[ℓ] BX) (TY : Module.End ℚ_[ℓ] BY),
-      qX.comp (rationalEllAdicPullback dX ℓ 1) = TX.comp qX →
-      qY.comp (rationalEllAdicPullback dY ℓ 1) = TY.comp qY →
+      qX.comp (rationalEllAdicCohomologyPullback ℓ dX 1) = TX.comp qX →
+      qY.comp (rationalEllAdicCohomologyPullback ℓ dY 1) = TY.comp qY →
       LinearMap.trace ℚ_[ℓ] BX TX = LinearMap.trace ℚ_[ℓ] BY TY := by
   intro qX qY BX BY TX TY hTX hTY
   let : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   let : Smooth N.toBase := SmoothOfRelativeDimension.smooth 1 N.toBase
-  let : IsIntegrallyClosed Γ(Spec (.of k), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv
-  let : IsIntegrallyClosed Γ(Spec (.of k'), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of k')).symm.commRingCatIsoToRingEquiv
   let : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   let : IsNormalIntegral N.C := IsNormalIntegral.of_stalks N.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk N.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field N.toBase z).2)
   let : IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
   let : IsLocallyNoetherian N.C := LocallyOfFiniteType.isLocallyNoetherian N.toBase
   obtain ⟨E, hproper, hconj⟩ := exists_rationalH1Equiv_of_primaryDeckComparison
@@ -82,7 +78,8 @@ theorem actualBoundaryTrace_eq_of_primaryDeckComparison
   exact EtaleFundamentalGroups.boundaryTrace_eq_of_equiv_preserving_kernels qX qY
     (rationalEllAdicBoundaryMap_surjective M jX hjX xi ℓ hℓ)
     (rationalEllAdicBoundaryMap_surjective N jY hjY eta ℓ hℓ') E hker
-    (rationalEllAdicPullback dX ℓ 1) (rationalEllAdicPullback dY ℓ 1) TX TY hconj hTX hTY
+    (rationalEllAdicCohomologyPullback ℓ dX 1)
+      (rationalEllAdicCohomologyPullback ℓ dY 1) TX TY hconj hTX hTY
 
 /-- Equality of the sum-zero residue traces determines the number of fixed
 cusp places of the original deck transformations. -/

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertia.TameCuspMa
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedModels.NativeConstantCoverGroupComparison
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.ProductFormula
 public import Nyll.AlgebraicCurves.Places.Orders.OrdEqFinset
-public import Nyll.AlgebraicCurves.Places.Orders.OrderOfSum
+public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.AlgebraicCurves.Places.Restriction.OrderRigidity
 public import Nyll.AnabelianGeometry.WeightFiltration.ModelIsoPlaceComparison
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
@@ -54,7 +54,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -140,7 +140,7 @@ theorem exists_constantCover_openSchemeIso_of_geometric_fieldEquiv
         ∃ t : M₁.C ≅ M₂.C,
           (t.hom ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σE.toRingHom) = M₁.toBase) ∧
           (∀ (hdense : DenseRange t.hom) z,
-            t.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (e.symm z)) ∧
+            t.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (e.symm z)) ∧
           (∀ x : closedPoints M₁.C,
             t.hom x.val = (M₂.placeEquiv.symm (vE (M₁.placeOfPoint x))).val) ∧
           ∃ f : WE₁.left ≅ WE₂.left,
@@ -245,10 +245,9 @@ private theorem ringEquiv_eq_refl_of_fixed_interior_orders
     let q := a (x + 1) * (x + 1)⁻¹
     have hq : q ≠ 0 := mul_ne_zero han (inv_ne_zero hn)
     have hqsub : q - 1 = (a x - x) * (x + 1)⁻¹ := by
-      dsimp only [q]
-      rw [map_add, map_one]
-      field_simp [hn]
-      ring
+      calc
+        q - 1 = (a (x + 1) - (x + 1)) * (x + 1)⁻¹ := by rw [sub_mul, mul_inv_cancel₀ hn]
+        _ = _ := by rw [map_add, map_one, add_sub_add_right_eq_sub]
     have hdiff : a x - x ≠ 0 := sub_ne_zero.mpr hne
     have hqsub0 : q - 1 ≠ 0 := by rw [hqsub]; exact mul_ne_zero hdiff (inv_ne_zero hn)
     have hnonneg (v : Place k F) : 0 ≤ v.ord (q - 1) :=
@@ -283,8 +282,6 @@ private theorem ringEquiv_eq_refl_of_fixed_interior_orders
   rw [map_mul, fixed t htpos] at h
   exact mul_left_cancel₀ ht h
 
-attribute [local instance] CurveModel.isIntegral
-
 /-- Closed centers in the original open suffice to determine a semilinear
 compactification automorphism preserving that open. -/
 private theorem modelIso_eq_refl_of_fixed_interior_centers
@@ -298,7 +295,7 @@ private theorem modelIso_eq_refl_of_fixed_interior_centers
   classical
   let a := M.ffEquiv.trans (e.hom.functionFieldRingEquivOfIsOpenImmersion.trans M.ffEquiv.symm)
   have hd : DenseRange e.hom := e.hom.homeomorph.surjective.denseRange
-  have hfield (x : F) : e.hom.functionFieldMap hd (M.ffEquiv x) = M.ffEquiv (a x) :=
+  have hfield (x : F) : e.hom.denseFieldMap hd (M.ffEquiv x) = M.ffEquiv (a x) :=
     (M.ffEquiv.apply_symm_apply _).symm
   obtain ⟨τ, ha⟩ := GaloisCohomology.exists_finiteBaseAutomorphism_of_ringEquiv k a
   let S := (M.openBoundaryPlaces_finite j).toFinset
@@ -350,14 +347,14 @@ private theorem modelIso_eq_refl_of_fixed_interior_centers
     have hcx : C.symm x = x := Subtype.ext (hpoint x hx)
     rw [M.placeEquiv_apply, hOrd, hcx]
   have hid := ringEquiv_eq_refl_of_fixed_interior_orders S hSne a hInterior hStable
-  have hmap : e.hom.functionFieldMap hd = RingHom.id M.C.functionField := by
+  have hmap : e.hom.denseFieldMap hd = RingHom.id M.C.functionField := by
     apply RingHom.ext
     intro z
     obtain ⟨w, rfl⟩ := M.ffEquiv.surjective z
     rw [hfield w, hid]
     rfl
   let p := M.C.fromSpecStalk (genericPoint M.C)
-  have : IsDominant p := AlgebraicGeometry.FiniteEtale.genericPoint_isDominant M.C
+  have : IsDominant p := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint M.C
   have : M.C.IsSeparated := ⟨by
     rw [← Limits.terminal.comp_from M.toBase]
     infer_instance⟩
@@ -783,10 +780,9 @@ private theorem exists_compatible_finite_scalar_lifts
     ⟨(inferInstance : IsAlgClosure k κ).isAlgClosed, Algebra.IsAlgebraic.trans (ZMod p) k κ⟩
   have : IsGalois (ZMod p) κ := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
   let a₀ : k ≃ₐ[ZMod p] k :=
-    { a with
-      commutes' := fun z => RingHom.congr_fun
+    AlgEquiv.ofCommutes a (fun z => RingHom.congr_fun
         (Subsingleton.elim (a.toRingHom.comp (algebraMap (ZMod p) k))
-          (algebraMap (ZMod p) k)) z }
+          (algebraMap (ZMod p) k)) z)
   obtain ⟨B, hB⟩ := AlgEquiv.restrictNormalHom_surjective κ (F := ZMod p) (K₁ := k) a₀
   let b := B.restrictNormal E
   refine ⟨b.toRingEquiv, B.toRingEquiv, ?_, fun x => (AlgEquiv.restrictNormal_commutes B E x).symm⟩
@@ -810,6 +806,13 @@ namespace EtaleFundamentalGroups.Tame
 
 open AlgebraicGeometry.FiniteEtale EtaleFundamentalGroups.Cohomology
 open AnabelianGeometry.FiniteField AlgebraicCurve
+
+private theorem conjugate_after_repointing {G H : Type*} [Group G] [Group H]
+    (q : G →* H) (r₁ r₂ g₁ g₂ g : G) (d : H)
+    (hr : q r₂ = d⁻¹ * q r₁ * d) (hg : q g = q g₁ * d * (q g₂)⁻¹) :
+    q (g₂ * r₂ * g₂⁻¹) = (q g)⁻¹ * q (g₁ * r₁ * g₁⁻¹) * q g := by
+  simp only [map_mul, map_inv, hr, hg]
+  group
 
 section ClosedCenterComparison
 
@@ -912,14 +915,11 @@ private theorem closedCenter_eq_of_tameFirst_inner
   have hcompare : arithmeticFirstMk (π).toMonoidHom.ker a₂.val =
       (first g)⁻¹ * arithmeticFirstMk (π).toMonoidHom.ker a₁.val * first g := by
     rw [← hfirst₁, ← hfirst₂, hrepoint₁, hrepoint₂]
-    change first (g₂ * r₂ * g₂⁻¹) = (first g)⁻¹ * first (g₁ * r₁ * g₁⁻¹) * first g
-    simp only [map_mul, map_inv]
-    rw [show first r₂ = d⁻¹ * first r₁ * d from hinner _, hg]
-    group
+    exact conjugate_after_repointing (first).toMonoidHom r₁ r₂ g₁ g₂ g d (hinner _) hg
   let K := W.left.functionField
   let : Algebra E K := (baseToFunctionField (j ≫ c)).toAlgebra
   let p := W.left.fromSpecStalk (genericPoint W.left)
-  let : IsDominant p := genericPoint_isDominant W.left
+  let : IsDominant p := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint W.left
   have hp : p ≫ (j ≫ c) = Spec.map (CommRingCat.ofHom (algebraMap E K)) :=
     fromSpecStalk_genericPoint_comp_base (j ≫ c)
   let presentation := CurveModel.genericFieldSourceRatFuncAlgebra (j ≫ c) p hp
@@ -957,7 +957,7 @@ theorem nativeTameFirstIsos_eq_of_inner
   let K := C₁.functionField
   let : Algebra k K := (baseToFunctionField c₁).toAlgebra
   let p := C₁.fromSpecStalk (genericPoint C₁)
-  let : IsDominant p := genericPoint_isDominant C₁
+  let : IsDominant p := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint C₁
   have hp : p ≫ c₁ = Spec.map (CommRingCat.ofHom (algebraMap k K)) :=
     fromSpecStalk_genericPoint_comp_base c₁
   let M := CurveModel.ofGenericFieldSource c₁ p hp

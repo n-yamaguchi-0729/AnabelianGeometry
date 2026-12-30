@@ -46,10 +46,8 @@ theorem finiteResidue_eq_zero_iff_abelianCharacter_ker_le
         (h1AbelianCharacter A xi x).toMonoidHom.ker := by
   intro A nn t
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral M.C := IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field M.toBase z).2)
   have : IsLocallyNoetherian M.C :=
     LocallyOfFiniteType.isLocallyNoetherian M.toBase
   have hres : finiteResidue M n j hj hn xi x = 0 ↔

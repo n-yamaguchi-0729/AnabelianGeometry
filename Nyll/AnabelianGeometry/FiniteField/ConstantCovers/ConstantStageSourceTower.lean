@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,7 @@ public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Continuous
 public import Mathlib.Algebra.Ring.Hom.Defs
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Actual generic sources and places in every constant-stage inclusion
@@ -51,14 +52,7 @@ open FunctionField FunctionField.RayClass
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
-/-- Geometric integrality supplies geometric connectedness in the public stage types. -/
-local instance constantStageSourceTower_geometricallyIntegralConnected
-    {K : Type} [Field K] {X : Scheme}
-    (f : X ⟶ Spec (.of K)) [GeometricallyIntegral f] : GeometricallyConnected f := by
-  constructor
-  intro L instL v Z fst snd h
-  have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-  infer_instance
+attribute [local instance] AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
 
 /-- The same ambient field extension detects a square of actual source morphisms. -/
 private theorem genericSourceSquare_of_ambientExtension

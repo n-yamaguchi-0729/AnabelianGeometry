@@ -14,7 +14,6 @@ public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyScalarKer
 public import Nyll.EtaleFundamentalGroups.Purity.PrimeQuotientCoefficients
 public import Mathlib.Algebra.Category.Grp.Zero
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 public import Mathlib.RingTheory.Regular.Category
@@ -39,9 +38,8 @@ open CategoryTheory Limits IsLocalRing
 open scoped Pointwise
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-variable [IsAdicComplete (maximalIdeal R) R]
 
-/-- Maximal-support local cohomology of a finite module over a complete
+/-- Maximal-support local cohomology of a finite module over a
 Noetherian local ring is Artinian in every degree. -/
 theorem isArtinian_derivedLocalCohomologyModule_maximalIdeal
     (M : ModuleCat.{u} R) [Module.Finite R M] (n : ℕ) :
@@ -53,7 +51,8 @@ theorem isArtinian_derivedLocalCohomologyModule_maximalIdeal
     induction k with
     | zero =>
         intro N _ _ _
-        exact isArtinian_derivedLocalCohomologyModule_maximalIdeal_zero (ModuleCat.of R N)
+        exact (isFiniteLength_iff_isNoetherian_isArtinian.mp
+          (isFiniteLength_derivedLocalCohomologyModule_maximalIdeal_zero (ModuleCat.of R N))).2
     | succ k ih =>
         intro N _ _ hN
         induction hN using IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime R with

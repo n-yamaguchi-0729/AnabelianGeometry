@@ -1,46 +1,74 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GoodReductionJacobian_RelativeGroupLaw_isFinite_and_flat_schemeNsmul_of_isUnit.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Fibre
+public import Nyll.AbelianVarieties.Geometry.AbelianSchemeGeometricallyIntegral
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeFlatFinite
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFormallyUnramifiedSchemeNsmulIsUnit
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.FlatFinitePresentation
 public import Nyll.SchemeTheory.Fibers.SchemeFibreEndo
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.LocallyQuasiFiniteLocallyQuasiFiniteSchemeFibreEndo
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFibreSchemeNsmulEqSchemeFibreEndo
-public import Nyll.AbelianVarieties.Geometry.AbelianSchemePropertyBundleFibreStr
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFibreMulComm
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawLocallyQuasiFiniteSchemeNsmulIsUnit
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFlatSchemeNsmulFiniteAbelianSchemePropertyBundle
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Fibre
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.MultiplicationBaseChange
 
-/-!
-# Relative Group Law is Finite and flat scheme Nsmul of is Unit
--/
+/-! # Finite flat multiplication over a general base -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-namespace RelativeGroupLaw_isFinite_and_flat_schemeNsmul_of_isUnit
-attribute [-instance] instTopologicallyFGOfFiniteType
-attribute [-simp] RegularLocalRingQuotientAscent.dualNumberFst_apply
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
 universe u
 
-theorem _root_.GoodReductionJacobian.RelativeGroupLaw.isFinite_and_flat_schemeNsmul_of_isUnit
+open CategoryTheory AlgebraicGeometry NeronModelInfra
+
+namespace GoodReductionJacobian
+
+namespace RelativeGroupLaw
+
+theorem flat_schemeNsmul_iff_fibre
+    {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (CommRingCat.of R)}
+    [Flat f] [LocallyOfFinitePresentation f] (G : RelativeGroupLaw R f) (n : ℕ) :
+    Flat (G.schemeNsmul n) ↔ ∀ s, Flat ((G.fibre s).schemeNsmul n) := by
+  simp only [fibre_schemeNsmul_eq_schemeFibreEndo]
+  exact ⟨fun flat s => MorphismProperty.of_isPullback
+    (isPullback_schemeFibreEndo f _ (G.schemeNsmul_over n) s).flip flat,
+    flat_of_locallyOfFinitePresentation_of_forall_flat_schemeFibreEndo f _ (G.schemeNsmul_over n)⟩
+
+theorem flat_schemeNsmul_of_forall_flat_fibre_schemeNsmul
+    {R : Type u} [CommRing R] {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of R)}
+    [Flat f] [LocallyOfFinitePresentation f] (G : RelativeGroupLaw R f) (n : ℕ)
+    (hfib : ∀ s : (Spec (CommRingCat.of R) : Scheme.{u}), Flat ((G.fibre s).schemeNsmul n)) :
+    Flat (G.schemeNsmul n) :=
+  (G.flat_schemeNsmul_iff_fibre n).mpr hfib
+
+theorem flat_schemeNsmul_of_isFinite_of_abelianSchemePropertyBundle
+    {R : Type u} [CommRing R] [IsNoetherianRing R]
+    {J : Scheme.{u}} {f : J ⟶ Spec (CommRingCat.of R)} (L : RelativeGroupLaw R f)
+    (hJ : AbelianSchemePropertyBundle R f)
+    (n : ℕ) (hfin : IsFinite (L.schemeNsmul n)) :
+    Flat (L.schemeNsmul n) := by
+  have : Smooth f := hJ.smooth
+  refine (L.flat_schemeNsmul_iff_fibre n).mpr fun s =>
+    (L.fibre s).flat_schemeNsmul_of_isFinite_of_field
+      (abelianSchemePropertyBundle_fibreStr hJ s) n ?_
+  exact (L.fibre_schemeNsmul_eq_schemeFibreEndo s n).symm ▸
+    (MorphismProperty.of_isPullback (isPullback_schemeFibreEndo f _ (L.schemeNsmul_over n) s).flip
+      hfin : IsFinite (schemeFibreEndo f _ (L.schemeNsmul_over n) s))
+
+private theorem finiteOverProper {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f]
+    (h : X ⟶ X) (w : h ≫ f = f)
+    (fibres : ∀ s, LocallyQuasiFinite (schemeFibreEndo f h w s)) : IsFinite h := by
+  have : IsProper (h ≫ f) := w.symm ▸ (inferInstance : IsProper f)
+  have : IsProper h := IsProper.of_comp _ f
+  have := locallyQuasiFinite_of_forall_locallyQuasiFinite_schemeFibreEndo f h w fibres
+  exact IsFinite.of_isProper_of_locallyQuasiFinite h
+
+theorem isFinite_and_flat_schemeNsmul_of_isUnit
     {R : Type u} [CommRing R] [IsNoetherianRing R]
     {J : Scheme.{u}} {f : J ⟶ Spec (CommRingCat.of R)} (L : RelativeGroupLaw R f)
     (hJ : AbelianSchemePropertyBundle R f)
@@ -49,36 +77,16 @@ theorem _root_.GoodReductionJacobian.RelativeGroupLaw.isFinite_and_flat_schemeNs
     (n : ℕ) (hn : IsUnit (n : R)) :
     IsFinite (L.schemeNsmul n) ∧ Flat (L.schemeNsmul n) := by
   have : IsProper f := hJ.proper
-  have hlqf : LocallyQuasiFinite (L.schemeNsmul n) := by
-    refine AlgebraicGeometry.locallyQuasiFinite_of_forall_locallyQuasiFinite_schemeFibreEndo f
-      (L.schemeNsmul n) (L.schemeNsmul_over n) ?_
-    intro s
-    rw [← RelativeGroupLaw.fibre_schemeNsmul_eq_schemeFibreEndo L s n]
-    have hfib := GoodReductionJacobian.abelianSchemePropertyBundle_fibreStr hJ s
-    have : Smooth (RelativeGroupLaw.fibreStr f s) := hfib.smooth
-    have : LocallyOfFiniteType (RelativeGroupLaw.fibreStr f s) := inferInstance
-    have hu : IsUnit ((n : ℕ) : RelativeGroupLaw.baseResidueField s) := by
-      have h := hn.map (((Spec (CommRingCat.of R)).Γevaluation s).hom.comp
-        (Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom)
-      simpa only [map_natCast] using h
-    exact RelativeGroupLaw.locallyQuasiFinite_schemeNsmul_of_isUnit (L.fibre s)
-      (fun t' x y => RelativeGroupLaw.fibre_mul_comm L hcomm s t' x y) n hu
-  have := hlqf
-  have : IsProper (L.schemeNsmul n) := by
-    have : IsProper (L.schemeNsmul n ≫ f) := by rw [L.schemeNsmul_over]; infer_instance
-    exact IsProper.of_comp _ f
-  have hfin : IsFinite (L.schemeNsmul n) := IsFinite.of_isProper_of_locallyQuasiFinite _
-  refine ⟨hfin, ?_⟩
-  exact RelativeGroupLaw.flat_schemeNsmul_of_isFinite_of_abelianSchemePropertyBundle L hJ n hfin
-end RelativeGroupLaw_isFinite_and_flat_schemeNsmul_of_isUnit
-end AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-end ProofImplementation
+  suffices finite : IsFinite (L.schemeNsmul n) from
+    ⟨finite, L.flat_schemeNsmul_of_isFinite_of_abelianSchemePropertyBundle hJ n finite⟩
+  refine finiteOverProper f _ (L.schemeNsmul_over n) fun s => ?_
+  have : Smooth (fibreStr f s) := (abelianSchemePropertyBundle_fibreStr hJ s).smooth
+  let ev := ((Spec (CommRingCat.of R)).Γevaluation s).hom.comp
+    (Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom
+  have unit : IsUnit (n : baseResidueField s) := (map_natCast ev n) ▸ hn.map ev
+  exact (L.fibre_schemeNsmul_eq_schemeFibreEndo s n) ▸
+    (L.fibre s).locallyQuasiFinite_schemeNsmul_of_isUnit (L.fibre_mul_comm hcomm s) n unit
 
-attribute [-simp] GoodReductionJacobian.RelativeGroupLaw.fibre_inv
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_mul
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_one
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_coe AlgebraicGeometry.schemeFibreEndo_snd
-  AlgebraicGeometry.schemeFibreEndo_fst RegularLocalRingQuotientAscent.dualNumberFst_apply
+end RelativeGroupLaw
+
+end GoodReductionJacobian

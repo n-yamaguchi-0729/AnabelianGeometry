@@ -6,10 +6,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.TrivialCoverAlgebra
+public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialComposite
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.GaloisObjectFixedFiber
 public import Mathlib.AlgebraicGeometry.Pullbacks
+import Mathlib.Algebra.Algebra.Pi
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalLocalExactSequence
 
 
 /-!
@@ -69,6 +72,20 @@ theorem image_fixed_of_pullback_fiber_fixed
   rw [PreGaloisCategory.stabilizer_transportedPointOfCompIso (pullback f) t] at hm
   exact hm
 
+/-- Finite coproducts of terminal objects in the Stacks category detect
+triviality of the action at the specified geometric point. -/
+theorem isFiniteCoproductOfTerminal_equivStacks_iff_fixed
+    {X : Scheme.{u}} [ConnectedSpace X] {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (point : Spec (.of Ω) ⟶ X) (W : FiniteEtale X) :
+    IsFiniteCoproductOfTerminal ((equivStacks X).functor.obj W) ↔
+      ∀ (g : Aut (fiber point)) (w : (fiber point).obj W), g • w = w := by
+  refine Iff.trans ?_ ((PreGaloisCategory.terminal_coproduct_iff_iso W).trans
+    (PreGaloisCategory.exists_iso_finite_coproduct_terminal_iff_fixed (F'' := fiber point) W))
+  let E := equivStacks X
+  exact ⟨fun h => Stacks.FundamentalGroup.isFiniteCoproductOfTerminal_of_iso
+    (E.unitIso.app W).symm (Stacks.FundamentalGroup.isFiniteCoproductOfTerminal_map E.inverse h),
+    Stacks.FundamentalGroup.isFiniteCoproductOfTerminal_map E.functor⟩
+
 /-- A trivial induced action on an affine finite-etale cover supplies an
 actual algebra isomorphism splitting its scalar extension. -/
 theorem exists_tensor_algEquiv_pi_of_image_fixed
@@ -95,17 +112,11 @@ theorem exists_tensor_algEquiv_pi_of_image_fixed
         (Spec.map (CommRingCat.ofHom (algebraMap K L))) = _
     rw [Category.assoc, pullbackSymmetry_hom_comp_snd]
     exact pullbackSpecIso_inv_fst' K L B
-  let : IsFiniteEtale e.hom := .mk
-  let : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap L (L ⊗[K] B)))) := by
-    rw [← he]
-    infer_instance
-  let T : FiniteEtale (Spec (.of L)) :=
-    mk (Spec.map (CommRingCat.ofHom (algebraMap L (L ⊗[K] B))))
-  let E : T ≅ P := MorphismProperty.Over.isoMk e he
-  apply exists_algEquiv_pi_of_fiber_fixed L (L ⊗[K] B) point
-  intro g w
-  apply (ConcreteCategory.bijective_of_isIso ((fiber point).map E.hom)).injective
-  rw [← PreGaloisCategory.mulAction_naturality]
-  exact pullback_fiber_fixed_of_image_fixed f point W hfixed g ((fiber point).map E.hom w)
+  have hsplit := (isFiniteCoproductOfTerminal_equivStacks_iff_fixed point P).mpr
+    (pullback_fiber_fixed_of_image_fixed f point W hfixed)
+  obtain ⟨n, ⟨a⟩⟩ := exists_algEquiv_pi_of_isFiniteCoproductOfTerminal L (L ⊗[K] B)
+    ((equivStacks (Spec (.of L))).functor.obj P) e.symm ((Iso.inv_comp_eq e).mpr he.symm) hsplit
+  exact ⟨ULift.{u} (Fin n), inferInstance,
+    ⟨a.trans (AlgEquiv.piCongrLeft L (fun _ : ULift.{u} (Fin n) => L) Equiv.ulift.symm)⟩⟩
 
 end AlgebraicGeometry.FiniteEtale

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,23 +74,23 @@ theorem constantBaseChangeFrobenius_pow_apply_eq_inverseTwist (m : ℕ) (x : Y) 
 Frobenius is the actual inverse arithmetic component permutation. -/
 theorem constantBaseChangeFrobenius_pow_component_image (m : ℕ)
     (Z : irreducibleComponents Y) :
-    ((End.of F) ^ m).asHom '' Z.1 =
-      (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).1 := by
+    ((End.of F) ^ m).asHom '' Z.val =
+      (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).val := by
   rw [irreducibleComponentsIsoEquiv_coe]
-  apply congrArg (fun g : Y → Y => g '' Z.1)
+  apply congrArg (fun g : Y → Y => g '' Z.val)
   funext x
   exact constantBaseChangeFrobenius_pow_apply_eq_inverseTwist k Ω X m x
 
 /-- The actual geometric Frobenius power restricted to its actual
 source and image components. -/
 def constantBaseChangeFrobeniusComponent (m : ℕ) (Z : irreducibleComponents Y) :
-    (Y).reducedIrreducibleComponent Z.1 Z.2 ⟶
+    (Y).reducedIrreducibleComponent Z.val Z.property ⟶
       (Y).reducedIrreducibleComponent
-        (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).1
-        (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).2 :=
-  (Y).reducedIrreducibleComponentMap ((End.of F) ^ m).asHom Z.1 Z.2
-    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).1
-    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).2
+        (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).val
+        (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).property :=
+  (Y).reducedIrreducibleComponentMap ((End.of F) ^ m).asHom Z.val Z.property
+    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).val
+    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).property
     (constantBaseChangeFrobenius_pow_component_image k Ω X m Z)
 
 /-- The actual component map commutes with the original geometric
@@ -98,12 +98,12 @@ Frobenius power and the original component inclusions. -/
 theorem constantBaseChangeFrobeniusComponent_ι (m : ℕ) (Z : irreducibleComponents Y) :
     constantBaseChangeFrobeniusComponent k Ω X m Z ≫
         (Y).reducedIrreducibleComponentι
-          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).1
-          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).2 =
-      (Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ ((End.of F) ^ m).asHom :=
-  reducedIrreducibleComponentMap_ι ((End.of F) ^ m).asHom Z.1 Z.2
-    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).1
-    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).2
+          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).val
+          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).property =
+      (Y).reducedIrreducibleComponentι Z.val Z.property ≫ ((End.of F) ^ m).asHom :=
+  reducedIrreducibleComponentMap_ι ((End.of F) ^ m).asHom Z.val Z.property
+    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).val
+    (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).property
     (constantBaseChangeFrobenius_pow_component_image k Ω X m Z)
 
 /-- The actual geometric component map preserves the original
@@ -111,10 +111,10 @@ extended-base structure morphism. -/
 theorem constantBaseChangeFrobeniusComponent_toBase (m : ℕ) (Z : irreducibleComponents Y) :
     constantBaseChangeFrobeniusComponent k Ω X m Z ≫
         ((Y).reducedIrreducibleComponentι
-          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).1
-          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).2 ≫
+          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).val
+          (irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z).property ≫
             pullback.snd f b) =
-      (Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ pullback.snd f b := by
+      (Y).reducedIrreducibleComponentι Z.val Z.property ≫ pullback.snd f b := by
   rw [← Category.assoc, constantBaseChangeFrobeniusComponent_ι, Category.assoc,
     constantBaseChangeFrobenius_pow_snd]
 
@@ -122,8 +122,9 @@ theorem constantBaseChangeFrobeniusComponent_toBase (m : ℕ) (Z : irreducibleCo
 restricts to an actual endomorphism of that same reduced curve. -/
 def constantBaseChangeFrobeniusFixedComponent (m : ℕ) (Z : irreducibleComponents Y)
     (hZ : irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z = Z) :
-    (Y).reducedIrreducibleComponent Z.1 Z.2 ⟶ (Y).reducedIrreducibleComponent Z.1 Z.2 :=
-  (Y).reducedIrreducibleComponentMap ((End.of F) ^ m).asHom Z.1 Z.2 Z.1 Z.2
+    (Y).reducedIrreducibleComponent Z.val Z.property ⟶
+      (Y).reducedIrreducibleComponent Z.val Z.property :=
+  (Y).reducedIrreducibleComponentMap ((End.of F) ^ m).asHom Z.val Z.property Z.val Z.property
     ((constantBaseChangeFrobenius_pow_component_image k Ω X m Z).trans
       (congrArg Subtype.val hZ))
 
@@ -131,9 +132,9 @@ def constantBaseChangeFrobeniusFixedComponent (m : ℕ) (Z : irreducibleComponen
 theorem constantBaseChangeFrobeniusFixedComponent_ι (m : ℕ) (Z : irreducibleComponents Y)
     (hZ : irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z = Z) :
     constantBaseChangeFrobeniusFixedComponent k Ω X m Z hZ ≫
-        (Y).reducedIrreducibleComponentι Z.1 Z.2 =
-      (Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ ((End.of F) ^ m).asHom :=
-  reducedIrreducibleComponentMap_ι ((End.of F) ^ m).asHom Z.1 Z.2 Z.1 Z.2
+        (Y).reducedIrreducibleComponentι Z.val Z.property =
+      (Y).reducedIrreducibleComponentι Z.val Z.property ≫ ((End.of F) ^ m).asHom :=
+  reducedIrreducibleComponentMap_ι ((End.of F) ^ m).asHom Z.val Z.property Z.val Z.property
     ((constantBaseChangeFrobenius_pow_component_image k Ω X m Z).trans
       (congrArg Subtype.val hZ))
 
@@ -142,8 +143,8 @@ extended constant field. -/
 theorem constantBaseChangeFrobeniusFixedComponent_toBase (m : ℕ) (Z : irreducibleComponents Y)
     (hZ : irreducibleComponentsIsoEquiv (constantFieldTwistIso k Ω X (σ ^ m)) Z = Z) :
     constantBaseChangeFrobeniusFixedComponent k Ω X m Z hZ ≫
-        ((Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ pullback.snd f b) =
-      (Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ pullback.snd f b := by
+        ((Y).reducedIrreducibleComponentι Z.val Z.property ≫ pullback.snd f b) =
+      (Y).reducedIrreducibleComponentι Z.val Z.property ≫ pullback.snd f b := by
   rw [← Category.assoc, constantBaseChangeFrobeniusFixedComponent_ι, Category.assoc,
     constantBaseChangeFrobenius_pow_snd]
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,8 +32,8 @@ theorem appTop_comp_eq_of_affineMarkingEvaluation
     (hm : m ≫ f = 𝟙 _) (hn : n ≫ g = 𝟙 _)
     (E : Γ(V, ⊤) →+* Γ(U, ⊤))
     (h : ∀ z : Γ(V, ⊤),
-      affineMarkedSectionEvaluation f m hm ⊤ (m.le_preimage_top ⊤) (E z) =
-        affineMarkedSectionEvaluation g n hn ⊤ (n.le_preimage_top ⊤) z) :
+      affineMarkedSectionEvaluation f m hm ⊤ (m.opens_le_preimage_top ⊤) (E z) =
+        affineMarkedSectionEvaluation g n hn ⊤ (n.opens_le_preimage_top ⊤) z) :
     m.appTop.hom.comp E = n.appTop.hom := by
   apply RingHom.ext
   intro z
@@ -73,11 +73,11 @@ theorem exists_chartGlobalSectionsAlgEquiv
   let E := (a.appIso ⊤).commRingCatIsoToRingEquiv
   have hE (z : Γ(X, O)) : E z = a.appLE O ⊤ hO z :=
     congrArg (fun q : Γ(X, O) ⟶ Γ(U, ⊤) => q z) (a.appIso_hom' ⊤)
-  refine ⟨{ toRingEquiv := E, commutes' := fun x => ?_ }, hE⟩
-  change E (c.appLE ⊤ O (c.le_preimage_top O) ((Scheme.ΓSpecIso (.of A)).inv x)) =
+  refine ⟨AlgEquiv.ofCommutes E fun x => ?_, hE⟩
+  change E (c.appLE ⊤ O (c.opens_le_preimage_top O) ((Scheme.ΓSpecIso (.of A)).inv x)) =
     (a ≫ c).appTop ((Scheme.ΓSpecIso (.of A)).inv x)
   rw [hE]
-  have hComp := (Scheme.Hom.appLE_comp_appLE a c ⊤ O ⊤ (c.le_preimage_top O) hO).trans
+  have hComp := (Scheme.Hom.appLE_comp_appLE a c ⊤ O ⊤ (c.opens_le_preimage_top O) hO).trans
     (Scheme.Hom.appLE_top_eq_appTop (a ≫ c))
   exact congrArg (fun q : Γ(Spec (.of A), ⊤) ⟶ Γ(U, ⊤) =>
     q ((Scheme.ΓSpecIso (.of A)).inv x)) hComp

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,6 +11,10 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.FixedFiel
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.ClassFormation.Representation
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.ClassGroup.FiniteExtensionIntermediateTower
 public import Nyll.ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.Main
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.NativeFixedFieldTransfer
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Idele.Extension.BaseChangeTower
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.ClassFieldTheory.Algebra.GaloisRestrictionFinrankOne
 
 /-!
 # Actual fixed-field Artin symbols and finite transfer
@@ -180,6 +184,83 @@ theorem fixedFieldArtin_baseChange_transfer
   exact (congrArg eJ.abelianizationCongr (congrArg Additive.toMul hsymbol)).symm.trans
     (fixedFieldAbelianizedTransfer_apply K Ω T U hU z).symm
 
+variable [AlgebraicCurve.HasPrincipalDivisors k K]
+
+/-- For a class from the original field, take the transfer after changing
+base to the lower fixed field. -/
+theorem fixedFieldArtin_baseChange_originalTransfer
+    (S : FiniteAbstractFieldExtension Gal(Ω/K))
+    (T : FiniteGaloisSubextension S.field.field)
+    [hTnormal : (extensionSubgroup S.base.field T.field (T.below.trans S.below)).Normal]
+    [hTfinite : Finite (S.base.field.toSubgroup ⧸
+      extensionSubgroup S.base.field T.field (T.below.trans S.below))] :
+    let F₀ := abstractFixedField K Ω S.base.field
+    let F := abstractFixedField K Ω S.field.field
+    let U : FiniteGaloisSubextension S.base.field :=
+      ⟨T.field, T.below.trans S.below, hTnormal, hTfinite⟩
+    have _ : FiniteDimensional K F₀ :=
+      abstractFixedField_finiteDimensional K Ω S.base.field S.base.finite
+    have _ : FiniteDimensional K F :=
+      abstractFixedField_finiteDimensional K Ω S.field.field S.field.finite
+    let _ : Algebra F₀ F :=
+      (IntermediateField.inclusion
+        (abstractFixedField_le K Ω S.below)).toRingHom.toAlgebra
+    have _ : IsScalarTower K F₀ F :=
+      IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
+    have _ : IsScalarTower k F₀ F :=
+      IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
+    have _ : FiniteDimensional F₀ F := FiniteDimensional.right K F₀ F
+    have _ : Algebra.IsSeparable F₀ F :=
+      Algebra.isSeparable_tower_top_of_isSeparable K F₀ F
+    ∀ c : IdeleClassGroup k K,
+      fixedFieldArtin k K Ω S.field T
+          (IdeleClassGroup.baseChange (k := k) (K := K) (L := F) c) =
+        fixedFieldAbelianizedTransfer K Ω S T.field T.below
+          (fixedFieldArtin k K Ω S.base U
+            (IdeleClassGroup.baseChange (k := k) (K := K) (L := F₀) c)) := by
+  intro F₀ F U hKF₀ hKF aF₀F hKF₀F hkF₀F hF₀F hF₀Fsep c
+  let c₀ := IdeleClassGroup.baseChange (k := k) (K := K) (L := F₀) c
+  have hTower : IdeleClassGroup.baseChange (k := k) (K := F₀) (L := F) c₀ =
+      IdeleClassGroup.baseChange (k := k) (K := K) (L := F) c :=
+    IdeleClassGroup.baseChange_trans (k := k) (K := K) (L := F₀) (M := F) c
+  exact (congrArg (fixedFieldArtin k K Ω S.field T) hTower.symm).trans
+    (fixedFieldArtin_baseChange_transfer k K Ω S T.field T.below c₀)
+
 end ArtinTransfer
+
+section NativeTransfer
+
+variable (K : Type v) [Field K]
+    (H : FiniteAbstractField Gal(SeparableClosure K/K))
+    (T : FiniteGaloisSubextension H.field) [T.field.toSubgroup.Normal]
+
+/-- On the intrinsic base, scalar restriction followed by native transfer
+is the original transfer between the two fixed fields. -/
+theorem nativeFixedFieldAbelianizedTransfer_intrinsic :
+    let S := finiteAbstractFieldOverIntrinsicBase K H
+    let F₀ := abstractFixedField K (SeparableClosure K) (intrinsicFiniteAbstractBase K).field
+    let E := abstractFixedField K (SeparableClosure K) T.field
+    have hTB : T.field.toSubgroup ≤ S.base.field.toSubgroup := T.below.trans S.below
+    have _ : (extensionSubgroup S.base.field T.field hTB).Normal := inferInstance
+    have _ : Finite
+        (S.base.field.toSubgroup ⧸ extensionSubgroup S.base.field T.field hTB) :=
+      (finiteAbstractFieldOverIntrinsicBase K T.toFiniteAbstractFieldExtension.field).finiteQuotient
+    let _ : Algebra F₀ E := (abstractRelativeFixedField K (SeparableClosure K) hTB).algebra
+    have _ : IsScalarTower K F₀ E :=
+      IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
+    ∀ b : Group.Abelianization Gal(E/F₀),
+      nativeFixedFieldAbelianizedTransfer K H T
+          (Group.Abelianization.map (AlgEquiv.restrictScalarsHom K : Gal(E/F₀) →* Gal(E/K)) b) =
+        fixedFieldAbelianizedTransfer K (SeparableClosure K) S T.field T.below b := by
+  intro S F₀ E hTB hTnormal hTfinite aF₀E hKF₀E b
+  have hF₀ : Module.finrank K F₀ = 1 :=
+    (finiteGaloisBaseFixedFieldEquiv K).toLinearEquiv.finrank_eq.symm.trans
+      (Module.finrank_self K)
+  let e₀ : Gal(E/F₀) ≃* Gal(E/K) :=
+    ClassFieldTheory.galoisRestrictScalarsEquivOfFinrankOne hF₀
+  exact congrArg (fixedFieldAbelianizedTransfer K (SeparableClosure K) S T.field T.below)
+    (e₀.abelianizationCongr.symm_apply_apply b)
+
+end NativeTransfer
 
 end FunctionField

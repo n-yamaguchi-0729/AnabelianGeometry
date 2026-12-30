@@ -10,12 +10,13 @@ public import Nyll.EtaleFundamentalGroups.Purity.CompleteLocalSaturatedPowers
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomology
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyDegreeZeroModule
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyModule
-public import Nyll.EtaleFundamentalGroups.Purity.MaximalIdealTorsionQuotient
+public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.Algebra.Category.Grp.Zero
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.MaximalPowerTorsion
 
 /-!
 # Degree-zero local cohomology of saturated-power quotients
@@ -66,7 +67,10 @@ theorem derivedLocalCohomology_maximalIdeal_saturatedPower_quotient_zero
   have hEval (z : derivedLocalCohomologyModule (maximalIdeal R) M 0) : e₀ z = 0 := by
     apply e.injective
     rw [map_zero]
-    apply eq_zero_of_idealPower_torsion_quotient_primaryComponent (maximalIdeal R)
+    apply Stacks.eq_zero_of_mem_primaryComponent
+      (Stacks.not_isAssociatedPrime_maximalIdeal_quotient_primaryComponent
+        (A := R) (M := R ⧸ I ^ n))
+    apply Stacks.mem_primaryComponent_iff.mpr
     obtain ⟨k, hk⟩ := (mem_range_derivedLocalCohomologyZeroToModule_iff
       (maximalIdeal R) M (e₀ z)).mp (LinearMap.mem_range_self e₀ z)
     refine ⟨k, fun a ha => ?_⟩

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -93,6 +93,7 @@ private theorem aligned_constantCover_correction_conjugation
     let a := arithmeticConstantFieldComparisonOverE k E κ f x
     let b := sharedKummerArithmeticLabel E κ Ω
     a * σ * a⁻¹ = b * σ * b⁻¹ := by
+  intro C
   let A := originalConstantFieldCover k E
   let Y := ((pullback f).obj A).left
   let c : Y ⟶ Spec (.of E) := Limits.pullback.fst A.hom f
@@ -107,7 +108,6 @@ private theorem aligned_constantCover_correction_conjugation
     (IsPullback.of_hasPullback A.hom f).flip ‹GeometricallyConnected f›
   let Q := arithmeticFundamentalGroupHom E κ c y
   let P := coefficientProjection E κ Ω c y hy
-  let C := arithmeticConstantFieldComparisonOverE k E κ f x
   let D := coefficientProjectionConjugator E κ Ω c y hy
   let r := AlgEquiv.restrictScalarsHom (A := κ) (S := E) k
   have hD (z : Aut (fiber y)) : Q z = D * P z * D⁻¹ :=
@@ -131,17 +131,10 @@ private theorem aligned_constantCover_correction_conjugation
     rw [hCorr]
     exact hcomp.trans (congrArg (fun z₀ => fieldExtensionComparisonConjugator k E κ (y ≫ c) *
       z₀ * (fieldExtensionComparisonConjugator k E κ (y ≫ c))⁻¹) hK)
-  have hp : Function.Surjective P := by
-    intro σ
-    obtain ⟨z, hz⟩ := arithmeticFundamentalGroupHom_surjective E κ c y (D * σ * D⁻¹)
-    have he := (hD z).symm.trans hz
-    refine ⟨z, ?_⟩
-    calc
-      P z = D⁻¹ * (D * P z * D⁻¹) * D := by group
-      _ = D⁻¹ * (D * σ * D⁻¹) * D := congrArg (fun w => D⁻¹ * w * D) he
-      _ = σ := by group
   have hCD : C * σ * C⁻¹ = D * σ * D⁻¹ := by
-    obtain ⟨z, rfl⟩ := hp σ
+    obtain ⟨z, hz⟩ := arithmeticFundamentalGroupHom_surjective E κ c y (D * σ * D⁻¹)
+    have he : P z = σ := mul_left_cancel (mul_right_cancel ((hD z).symm.trans hz))
+    rw [← he]
     exact (hC z).symm.trans (hD z)
   exact hCD.trans (congrArg (fun t => t * σ * t⁻¹)
     (coefficientProjectionConjugator_eq_shared_label E κ Ω c y hy))
@@ -187,7 +180,7 @@ theorem aligned_constantCover_cyclotomic_eq_sharedKummerLabel
   let χC : Gal(κ/E) →ₜ* ℤ_[ell]ˣ :=
     ⟨χ, cyclotomicCharacter.continuous ell E κ⟩
   let ψ := TopologicalAbelianization.lift
-    (χC.comp (ContinuousMonoidHom.toContinuousMonoidHom c.symm))
+    (χC.comp (ContinuousMonoidHom.ofClass c.symm))
   have hValue (g : Gal(κ/E)) : ψ (metabelianAbelianProjection G (q g)) = χ g := by
     change ψ (metabelianAbelianProjection G (toMaxSolvQuot G 2 (c g))) = χ g
     rw [metabelianAbelianProjection_apply_mk, TopologicalAbelianization.lift_apply_mk]

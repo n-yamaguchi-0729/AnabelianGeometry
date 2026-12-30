@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem sum_openKummerResidue_eq_zero
   have : Algebra.EssFiniteType K F := by
     let : Algebra K M.C.functionField := (AlgebraicCurve.baseToFunctionField M.toBase).toAlgebra
     let e : F ≃ₐ[K] M.C.functionField :=
-      AlgEquiv.ofRingEquiv (f := M.ffEquiv) M.ffEquiv_algebraMap
+      AlgEquiv.ofCommutes (e := M.ffEquiv) M.ffEquiv_algebraMap
     exact (Algebra.EssFiniteType.iff_of_algEquiv e).mpr
       (AlgebraicCurve.essFiniteType_functionField M.toBase)
   obtain ⟨t, ht, hfin, _⟩ :=

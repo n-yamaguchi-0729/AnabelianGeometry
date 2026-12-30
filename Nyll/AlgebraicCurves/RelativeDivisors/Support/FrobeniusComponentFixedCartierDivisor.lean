@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,8 +56,8 @@ local notation "e" => constantFieldTwistIso k K X
 has its original point count as degree and its actual full ideal. -/
 theorem constantBaseChangeFrobenius_component_exists_fixedCartierDivisor_degree_pointCount
     (Z : irreducibleComponents Y) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
-    let C := Scheme.reducedIrreducibleComponent Y Z.1 Z.2
-    let d := Scheme.reducedIrreducibleComponentι Y Z.1 Z.2 ≫ g
+    let C := Scheme.reducedIrreducibleComponent Y Z.val Z.property
+    let d := Scheme.reducedIrreducibleComponentι Y Z.val Z.property ≫ g
     let v := constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
     let Γ := graphOver d v
       (constantBaseChangeFrobeniusFixedComponent_toBase k K X m Z hZ)

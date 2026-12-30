@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -99,10 +98,8 @@ private theorem genericGalois_surjective
   intro xi genericMap
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   have : Smooth (j ≫ M.toBase) := inferInstance
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (j ≫ M.toBase) x).2)
   have : Subsingleton (Spec (X.presheaf.stalk (genericPoint X))) :=
     inferInstanceAs (Subsingleton (Spec (.of X.functionField)))
   have : QuasiCompact genericMap :=
@@ -137,20 +134,20 @@ private theorem generic_character_mul_apply (u w : Pic0.openKummerUnits K F S n)
     simpa only [map_natCast] using hn.map ι
   have : NeZero ((n : ℕ) : Ω) := ⟨hnΩ.ne_zero⟩
   obtain ⟨β, hβ⟩ := IsSepClosed.exists_pow_nat_eq
-    (algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (u.val : F)))) (n : ℕ)
+    (algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (u.val : F)))) (n : ℕ)
   obtain ⟨γ, hγ⟩ := IsSepClosed.exists_pow_nat_eq
-    (algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv (w.val : F)))) (n : ℕ)
+    (algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv (w.val : F)))) (n : ℕ)
   have hβγ : (β * γ) ^ (n : ℕ) =
-      algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv ((u * w).val : F))) := by
+      algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv ((u * w).val : F))) := by
     rw [mul_pow, hβ, hγ]
-    change _ = algebraMap X.functionField Ω (j.functionFieldMap hj (M.ffEquiv ((u.val : F) *
+    change _ = algebraMap X.functionField Ω (j.denseFieldMap hj (M.ffEquiv ((u.val : F) *
       (w.val : F))))
     rw [map_mul, map_mul, map_mul]
   have hβγ0 : β * γ ≠ 0 := by
     apply mt (fun hz => congrArg (fun x : Ω => x ^ (n : ℕ)) hz)
     rw [hβγ, zero_pow n.ne_zero]
     exact (map_ne_zero (algebraMap X.functionField Ω)).mpr
-      ((map_ne_zero (j.functionFieldMap hj)).mpr
+      ((map_ne_zero (j.denseFieldMap hj)).mpr
         ((map_ne_zero M.ffEquiv).mpr (Units.ne_zero (u * w).val)))
   have hu := kummerMonodromyCharacter_generic_mul_root M S n u j hj hinterior β hβ hn σ
   have hw := kummerMonodromyCharacter_generic_mul_root M S n w j hj hinterior γ hγ hn σ
@@ -189,8 +186,7 @@ theorem kummerMonodromyCharacter_mul (u w : Pic0.openKummerUnits K F S n)
     kummerMonodromyCharacter M S n (u * w) j hj hinterior hn xi =
       kummerMonodromyCharacter M S n u j hj hinterior hn xi * kummerMonodromyCharacter M S n w
         j hj hinterior hn xi := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   let Ωg := SeparableClosure X.functionField
   have : IsSepClosure X.functionField Ωg :=
     separableClosure.isSepClosure X.functionField (AlgebraicClosure X.functionField)
@@ -215,8 +211,7 @@ def kummerMonodromyHom
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     Pic0.openKummerUnits K F S n →* (Aut (FiniteEtale.fiber xi) →ₜ* rootsOfUnity (n : ℕ) K) := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   refine {
     toFun := fun u => kummerMonodromyCharacter M S n u j hj hinterior hn xi
     map_one' := ?_

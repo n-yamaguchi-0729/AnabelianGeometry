@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,7 +17,7 @@ public import Nyll.EtaleCohomology.Classical.FreeModuleSheafCochains
 public import Nyll.EtaleCohomology.Classical.GenericUnitCohomology
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.ModuleCohomology
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteKummerCupCocycle
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteKummerCupCover
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteModuleGenericKummerDivisorRoots
@@ -36,9 +36,13 @@ All local exponent choices are supplied by actual covers here.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open EtaleCohomology EtaleCohomology.Classical
@@ -57,8 +61,6 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 
 local notation "N" => ℓ ^ (n + 1)
 local notation "R" => ULift (ZMod N)
-local notation "C" =>
-  (CategoryTheory.Functor.obj (constantSheaf X.smallEtaleTopology (ModuleCat R))) (ModuleCat.of R R)
 local notation "V" => finiteKummerCupCommonCover c ℓ hℓ n d b hb hT
 local notation "f" => hT.from V
 local notation "P₂" => cechTriangleFunctor (yoneda.map f)
@@ -73,10 +75,12 @@ local notation "B₀₁" =>
 /-- Evaluation of the actual abelian cup representative on one
 of the original triangles of the actual common cover. -/
 def finiteKummerCupTriangleSection (W : X.Etale) (t : (P₂).obj (op W)) :
-    (C).obj.obj (op W) :=
+    (((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R))).obj.obj (op W) :=
   (freeAbelianSheafHomEquiv X P₂
     ((Classical.forgetCoefficients.{u + 1, u, u, u}
-      (J := X.smallEtaleTopology) («R» := R)).obj C)
+      (J := X.smallEtaleTopology) («R» := R)).obj ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R)))
     (abelianCechSecondRelationMap X.smallEtaleTopology hT f ≫
       finiteKummerCupSecondCocycle c ℓ hℓ n d b hb hT)).app (op W) t
 
@@ -84,12 +88,14 @@ def finiteKummerCupTriangleSection (W : X.Etale) (t : (P₂).obj (op W)) :
 two original edge factors in their original order. -/
 theorem finiteKummerCupTriangleSection_eq_action (W : X.Etale) (t : (P₂).obj (op W)) :
     finiteKummerCupTriangleSection c ℓ hℓ n d b hb hT W t =
-      (freeModuleSheafHomEquiv X R P₂ C
+      (freeModuleSheafHomEquiv X R P₂ ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R))
         (freeModuleSheafAction X R A₁₂ B₀₁)).app (op W) t := by
   unfold finiteKummerCupTriangleSection
   rw [finiteKummerCupSecondCocycle_triangles]
   exact congrArg (fun q => q.app (op W) t)
-    (freeModuleSheafUnderlyingHomEquiv_sections X R P₂ C
+    (freeModuleSheafUnderlyingHomEquiv_sections X R P₂ ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R))
       (freeModuleSheafAction X R A₁₂ B₀₁))
 
 /-- Every original cup triangle admits an actual covering sieve
@@ -105,19 +111,23 @@ theorem finiteKummerCupTriangleSection_exists_local_rootPower
     ∃ S : Sieve W₀, S ∈ X.smallEtaleTopology W₀ ∧
       ∀ (W : X.Etale) (k : W ⟶ W₀), S k →
         ∃ m : ℤ,
-          (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f)) C z[false]).app
+          (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f))
+      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+        (ModuleCat.of R R)) z[false]).app
               (op W) ((cechTriangleEdge12 (yoneda.map f)).app (op W) ((P₂).map k.op t₀)) =
             m • (toSheafify X.smallEtaleTopology
-              ((Functor.const X.Etaleᵒᵖ).obj (ModuleCat.of R R))).app (op W) (1 : R) ∧
+              ((Functor.const X.Etaleᵒᵖ).obj
+                (ModuleCat.of (ULift.{u} (ZMod N)) (ULift.{u} (ZMod N))))).app (op W) (1 : R) ∧
           Units.map (pullback.fst W.hom j).appTop.hom.toMonoidHom
               (κ.hom.app (op W) (δ.hom.hom.app (op W)
                 (finiteKummerCupTriangleSection c ℓ hℓ n d b hb hT W ((P₂).map k.op t₀)))).toMul =
             (Units.map
-              (((etaleBaseChange j).map ((P₂).map k.op t₀).second).left.appTop.hom.toMonoidHom)
+              (((smallEtaleBaseChange j).map ((P₂).map k.op t₀).second).left.appTop.hom.toMonoidHom)
                 (finiteModuleGenericKummerDivisorRootSection c ℓ hℓ n
                   (d true) (b true) (hb true) V s) /
               Units.map
-                (((etaleBaseChange j).map ((P₂).map k.op t₀).first).left.appTop.hom.toMonoidHom)
+                (((smallEtaleBaseChange j).map
+                  ((P₂).map k.op t₀).first).left.appTop.hom.toMonoidHom)
                 (finiteModuleGenericKummerDivisorRootSection c ℓ hℓ n
                   (d true) (b true) (hb true) V s)) ^ m := by
   intro j δ κ s
@@ -128,18 +138,30 @@ theorem finiteKummerCupTriangleSection_exists_local_rootPower
   obtain ⟨m, hm, hprod⟩ := hrep W k hk
   let t := (P₂).map k.op t₀
   let e₀₁ := (cechTriangleEdge01 (yoneda.map f)).app (op W) t
-  have hA : (freeModuleSheafHomEquiv X R P₂ C A₁₂).app (op W) t =
-      (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f)) C z[false]).app
+  have hA : (freeModuleSheafHomEquiv X R P₂ ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R)) A₁₂).app (op W) t =
+      (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f))
+      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+        (ModuleCat.of R R)) z[false]).app
         (op W) ((cechTriangleEdge12 (yoneda.map f)).app (op W) t) :=
     congrArg (fun q => q.app (op W) t)
-      (freeModuleSheafHomEquiv_precomp X R (cechTriangleEdge12 (yoneda.map f)) C z[false])
-  have hB : (freeModuleSheafHomEquiv X R P₂ C B₀₁).app (op W) t =
-      (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f)) C z[true]).app
+      (freeModuleSheafHomEquiv_precomp X R (cechTriangleEdge12 (yoneda.map f))
+        ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R)) z[false])
+  have hB : (freeModuleSheafHomEquiv X R P₂ ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R)) B₀₁).app (op W) t =
+      (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f))
+      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+        (ModuleCat.of R R)) z[true]).app
         (op W) e₀₁ :=
     congrArg (fun q => q.app (op W) t)
-      (freeModuleSheafHomEquiv_precomp X R (cechTriangleEdge01 (yoneda.map f)) C z[true])
+      (freeModuleSheafHomEquiv_precomp X R (cechTriangleEdge01 (yoneda.map f))
+        ((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R)) z[true])
   have ht : finiteKummerCupTriangleSection c ℓ hℓ n d b hb hT W t =
-      m • (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f)) C z[true]).app
+      m • (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f))
+      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+        (ModuleCat.of R R)) z[true]).app
         (op W) e₀₁ :=
     (finiteKummerCupTriangleSection_eq_action c ℓ hℓ n d b hb hT W t).trans
       (hprod.trans (congrArg (fun v => m • v) hB))
@@ -147,8 +169,11 @@ theorem finiteKummerCupTriangleSection_exists_local_rootPower
   change Units.map (pullback.fst W.hom j).appTop.hom.toMonoidHom
     (κ.hom.app (op W) (δ.hom.hom.app (op W)
       (finiteKummerCupTriangleSection c ℓ hℓ n d b hb hT W t))).toMul = _
-  let v : (C).obj.obj (op W) :=
-    (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f)) C z[true]).app
+  let v : (((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R))).obj.obj (op W) :=
+    (freeModuleSheafHomEquiv X R (cechEdgeFunctor (yoneda.map f))
+      ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj
+        (ModuleCat.of R R)) z[true]).app
       (op W) e₀₁
   let q := Units.map (pullback.fst W.hom j).appTop.hom.toMonoidHom
   have hδ : δ.hom.hom.app (op W) (m • v) =
@@ -160,7 +185,8 @@ theorem finiteKummerCupTriangleSection_exists_local_rootPower
   have hscale : κ.hom.app (op W) (δ.hom.hom.app (op W)
       (finiteKummerCupTriangleSection c ℓ hℓ n d b hb hT W t)) =
         m • κ.hom.app (op W) (δ.hom.hom.app (op W) v) :=
-    (congrArg (fun z : (C).obj.obj (op W) =>
+    (congrArg (fun z : (((constantSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod N)))).obj (ModuleCat.of R R))).obj.obj (op W) =>
       κ.hom.app (op W) (δ.hom.hom.app (op W) z)) ht).trans
         ((congrArg (κ.hom.app (op W)) hδ).trans hκ)
   calc

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.KummerTheory.RootExtraction
 public import Nyll.EtaleFundamentalGroups.Kummer.Obstructions.LocalDerivative
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Polynomial.RingDivision
@@ -21,7 +21,7 @@ public import Mathlib.RingTheory.PowerBasis
 
 The algebra is the actual quotient adjoining an `n`th root of the Laurent coordinate.
 Eisenstein irreducibility before localization proves that it is a domain. The monic
-power basis gives its rank, and the invertible derivative proves etaleness.
+power basis gives its rank.
 -/
 
 @[expose] public section
@@ -64,15 +64,5 @@ theorem finite_free_finrank_laurentKummerAlgebra (K : Type u) [Field K]
     Polynomial.monic_X_pow_sub_C _ hn.ne'
   refine ⟨hm.finite_adjoinRoot, hm.free_adjoinRoot, ?_⟩
   exact (AdjoinRoot.powerBasis' hm).finrank.trans (Polynomial.natDegree_X_pow_sub_C _)
-
-/-- In characteristic zero every positive-degree Kummer algebra is etale. -/
-theorem etale_laurentKummerAlgebra (K : Type u) [Field K] [CharZero K]
-    {n : ℕ} (hn : 0 < n) :
-    Algebra.Etale (LaurentPolynomial K) (LaurentKummerAlgebra K n) := by
-  have hnK : IsUnit (n : K) := isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hn.ne')
-  have hnA : IsUnit (n : LaurentPolynomial K) := by
-    simpa only [map_natCast] using hnK.map (algebraMap K (LaurentPolynomial K))
-  exact ⟨EtaleFundamentalGroups.Kummer.formallyEtale_adjoinRoot_X_pow_sub_C hn
-    hnA (LaurentPolynomial.isUnit_T 1), inferInstance⟩
 
 end AnabelianGeometry.GeometricFundamentalGroup

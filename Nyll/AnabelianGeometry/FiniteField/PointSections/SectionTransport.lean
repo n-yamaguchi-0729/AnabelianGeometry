@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,7 +40,7 @@ variable {P : Type u} {Q : Type v} {Γ : Type w} [Group P] [Group Q] [Group Γ]
 /-- Transport by a topological group isomorphism over the arithmetic projection. -/
 def transport (e : P ≃ₜ* Q) (he : ∀ x, π' (e x) = π x)
     (s : ArithmeticSection π G) : ArithmeticSection π' G where
-  hom := (ContinuousMonoidHom.toContinuousMonoidHom e).comp s.hom
+  hom := (ContinuousMonoidHom.ofClass e).comp s.hom
   over g := (he (s.hom g)).trans (s.over g)
 
 /-- The transported section is the original section followed by the given isomorphism. -/

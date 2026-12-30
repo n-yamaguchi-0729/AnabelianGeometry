@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.Smooth.StandardSmooth
 
 /-! Projective space has relative dimension equal to its number of affine chart coordinates. -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one affineChartCover)
+
 @[expose] public section
 
 noncomputable section
@@ -20,7 +22,6 @@ noncomputable section
 universe u
 
 open CategoryTheory HomogeneousLocalization
-open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
 
 namespace AlgebraicGeometry.ProjSpace
 
@@ -36,7 +37,7 @@ theorem smoothOfRelativeDimension_π (R : Type u) [CommRing R] (n : ℕ) :
       (P := @SmoothOfRelativeDimension n)
       (Q := RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension n))
   apply IsZariskiLocalAtSource.of_openCover (P := @SmoothOfRelativeDimension n)
-    (affineOpenCover R n).openCover
+    (affineChartCover R n).openCover
   change ∀ j : Fin (n + 1), SmoothOfRelativeDimension n
     (Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)
       (MvPolynomial.X j) (X_mem_one R n j) one_pos ≫ π R n)
@@ -55,6 +56,6 @@ theorem smoothOfRelativeDimension_π (R : Type u) [CommRing R] (n : ℕ) :
     simpa only [hcard] using Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial
       R {k : Fin (n + 1) // k ≠ j}
   exact Algebra.IsStandardSmoothOfRelativeDimension.of_algEquiv n
-    (awayChartEquiv (S := R) n j)
+    (Stacks.SymmetricAway.chartAlgEquiv (R := R) j)
 
 end AlgebraicGeometry.ProjSpace

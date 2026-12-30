@@ -91,13 +91,13 @@ theorem rayClassGroup_fg (m : Modulus k K) : Group.FG (RayClassGroup m) := by
     apply Multiplicative.ext
     simp only [toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul, mul_one, Int.cast_id]
   let f : (normalizedDegree m).ker × Multiplicative ℤ →* RayClassGroup m :=
-    { toFun := fun x => x.1.1 * t ^ x.2.toAdd
+    { toFun := fun x => x.1.val * t ^ x.2.toAdd
       map_one' := by
         change 1 * t ^ (0 : ℤ) = 1
         rw [zpow_zero, one_mul]
       map_mul' := fun x y => by
-        change (x.1.1 * y.1.1) * t ^ (x.2.toAdd + y.2.toAdd) =
-          (x.1.1 * t ^ x.2.toAdd) * (y.1.1 * t ^ y.2.toAdd)
+        change (x.1.val * y.1.val) * t ^ (x.2.toAdd + y.2.toAdd) =
+          (x.1.val * t ^ x.2.toAdd) * (y.1.val * t ^ y.2.toAdd)
         rw [zpow_add, mul_mul_mul_comm] }
   apply Group.fg_of_surjective (f := f)
   intro r

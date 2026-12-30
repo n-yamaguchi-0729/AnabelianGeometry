@@ -23,7 +23,6 @@ open scoped BigOperators
 
 namespace AnabelianGeometry.WeightFiltration
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 attribute [local instance] FiniteEtale.finiteEtaleOverCategory
   FiniteEtale.finiteEtaleHasPullbacksAlong FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
 
@@ -91,13 +90,14 @@ theorem exists_relativeKummerClass_with_balancedGeometricResidues
           (j b ≫ (M b).toBase) ≫ Spec.map (CommRingCat.ofHom (e b))) →
         (∀ b i, (I i).comap (z b) = (p b i).val.ker) →
         let B := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) R))
-        ∃ a : Sheaf.H ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
+        ∃ a : Sheaf.H.{0} ((constantSheaf U.smallEtaleTopology AddCommGrpCat).obj B) 1,
           ∀ b i, let Ω := SeparableClosure (X b).functionField
             let x := Spec.algebraMap (X b).functionField Ω ≫
               (X b).fromSpecStalk (genericPoint (X b))
             let B₁ := AddCommGrpCat.of (Additive (rootsOfUnity (n : ℕ) (K b)))
             let C₁ : B ⟶ B₁ := AddCommGrpCat.ofHom (μ b).toMonoidHom.toAdditive
-            let a₁ := Sheaf.H.map ((constantSheaf (X b).smallEtaleTopology AddCommGrpCat).map C₁) 1
+            let a₁ := Sheaf.H.map.{0} ((constantSheaf
+              (X b).smallEtaleTopology AddCommGrpCat).map C₁) 1
               (constantCohomologyPullback (g b) B 1 a)
             let hn := show IsUnit ((n : ℕ) : K b) by simpa only [map_natCast] using hnR.map (e b)
             finiteResidue (M b) n (j b) (hj b) hn x a₁ (v b i) = ρ i := by
@@ -150,7 +150,7 @@ theorem exists_relativeKummerClass_with_balancedGeometricResidues
   obtain ⟨w₀, _, a₀, ha₀, hsc₀⟩ := (M b₀).exists_nativeSignedFibreChart (j b₀) (hj b₀) n q cU
     hI hJ L.isInvertible β hAvoid₁ hAvoid₂ (g b₀) (z b₀) (hSq b₀) (hI₁ b₀) (hI₂ b₀)
     (e b₀) (hBase b₀) (μ b₀) (hμ b₀) G s hs hrad W sc hW
-  have hNonzero : (j b₀).functionFieldMap (hj b₀) ((M b₀).ffEquiv (w₀.val : F b₀)) ≠ 0 :=
+  have hNonzero : (j b₀).denseFieldMap (hj b₀) ((M b₀).ffEquiv (w₀.val : F b₀)) ≠ 0 :=
     (map_ne_zero _).mpr ((map_ne_zero _).mpr w₀.val.ne_zero)
   obtain ⟨a, ha⟩ := exists_relativeSignedClass_of_fibreChart (Ω := Ω₀) (hn b₀) (g b₀) r₀ (μ b₀)
     (baseToFunctionField (j b₀ ≫ (M b₀).toBase)) W sc hOne hMul _ hNonzero a₀ ha₀ hsc₀

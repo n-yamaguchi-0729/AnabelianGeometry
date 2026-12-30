@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.SpecializationResidueField
 public import Nyll.ValuedFieldTheory.Valuation.Completion.DVRAdicCompletionIsDomainDVRIsAdicComplete
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
@@ -16,7 +16,7 @@ public import Mathlib.RingTheory.Henselian
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FamilyGeometricFiberCartesian
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecialization
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.HenselianAscent
+import StacksFrontier.RingTheory.Henselian.Criteria
 
 /-!
 # The actual completion of a strict henselian DVR family
@@ -118,9 +118,7 @@ theorem exists_dvrCompletionFieldComparison
     IsDiscreteValuationRing.adicCompletion_isDomain_isDiscreteValuationRing_isAdicComplete
       D ϖ hϖ
   have hHenselian : HenselianLocalRing (AdicCompletion (maximalIdeal D) D) :=
-    EtaleFundamentalGroups.henselianLocalRing_of_finiteEtale_local_of_isAdicComplete
-      (R := AdicCompletion (maximalIdeal D) D)
-      (S := AdicCompletion (maximalIdeal D) D)
+    henselianLocalRing_of_isAdicComplete_maximalIdeal (AdicCompletion (maximalIdeal D) D)
   obtain ⟨Ω, hΩ, hΩclosed, i, η', hfield⟩ :=
     exists_algebraicallyClosedFieldSquare η (dvrCompletionFractionMap D)
   refine ⟨hC, hCDVR, hHenselian, hComplete, dvrCompletion_residue_isSepClosed D,
@@ -180,23 +178,14 @@ theorem exists_dvrCompletionFamilyComparison
           (FiniteEtale.pullback qs).IsEquivalence ∧
           (FiniteEtale.pullback (pullback.snd δ' ĝ)).IsEquivalence ∧
           (FiniteEtale.pullback (pullback.fst ĝ δ')).IsEquivalence := by
+  intro C
   obtain ⟨hC, hDVR, hH, hComplete, hSepC, Ω, hΩ, hΩclosed, i, η', hfield, hring⟩ :=
     exists_dvrCompletionFieldComparison D η
   refine ⟨hC, hDVR, hH, hComplete, hSepC, Ω, hΩ, hΩclosed, i, η', hfield, ?_⟩
-  dsimp only
-  let C := AdicCompletion (maximalIdeal D) D
+  intro q g ĝ γ γ' δ o' δ'
   let c : D →+* C := algebraMap D C
   let β : C →+* Ω := η'.comp (algebraMap C (FractionRing C))
   let α : D →+* K := η.comp (algebraMap D (FractionRing D))
-  let q := Spec.map (CommRingCat.ofHom c)
-  let g := pullback.fst p f
-  let ĝ := pullback.fst q g
-  let γ := Spec.map (CommRingCat.ofHom η) ≫
-    Spec.map (CommRingCat.ofHom (algebraMap D (FractionRing D)))
-  let γ' := Spec.map (CommRingCat.ofHom β)
-  let δ := Spec.map (CommRingCat.ofHom (o.comp (residue D)))
-  let o' : ResidueField C →+* k := o.comp (dvrCompletionResidueEquiv D).symm.toRingHom
-  let δ' := Spec.map (CommRingCat.ofHom (o'.comp (residue C)))
   have hp : ĝ ≫ q = pullback.snd q g ≫ g := pullback.condition
   have hcart : IsPullback (pullback.snd q g) ĝ g q :=
     (IsPullback.of_hasPullback q g).flip
@@ -233,19 +222,11 @@ theorem exists_dvrCompletionFamilyComparison
     change Spec.map (CommRingCat.ofHom (residue C) ≫ CommRingCat.ofHom o') = _
     exact Spec.map_comp _ _
   have hcompleteFiber : (FiniteEtale.pullback (pullback.fst ĝ δ')).IsEquivalence :=
-    FiniteEtale.pullback_geometricClosedFiber_isEquivalence_of_isAdicComplete C ĝ δ' o' hδ'
-  have hcompleteFiber' : (FiniteEtale.pullback (pullback.snd δ' ĝ)).IsEquivalence := by
-    let e := pullbackSymmetry δ' ĝ
-    let E : FiniteEtale (pullback ĝ δ') ≌ FiniteEtale (pullback δ' ĝ) :=
-      MorphismProperty.Over.pullbackIso
-        (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ e.symm
-    have hE : (FiniteEtale.pullback e.hom).IsEquivalence := E.isEquivalence_functor
-    let comparison : FiniteEtale.pullback (pullback.snd δ' ĝ) ≅
-        FiniteEtale.pullback (pullback.fst ĝ δ') ⋙ FiniteEtale.pullback e.hom :=
-      MorphismProperty.Over.pullbackComp (P := @IsFiniteEtale) (Q := ⊤)
-        e.hom (pullback.fst ĝ δ') (pullback.snd δ' ĝ)
-        (pullbackSymmetry_hom_comp_fst δ' ĝ).symm
-    exact Functor.isEquivalence_of_iso comparison.symm
+    FiniteEtale.pullback_geometricClosedFiber_isEquivalence_of_henselianRing
+      C ĝ δ' o' hδ' (.of_hasPullback ĝ δ')
+  have hcompleteFiber' : (FiniteEtale.pullback (pullback.snd δ' ĝ)).IsEquivalence :=
+    FiniteEtale.pullback_geometricClosedFiber_isEquivalence_of_henselianRing
+      C ĝ δ' o' hδ' (IsPullback.of_hasPullback δ' ĝ).flip
   refine ⟨qη, qs, ?_, ?_, ?_, ?_, ?_, ?_, hcompleteFiber', hcompleteFiber⟩
   · exact familyGeometricFiberMap_isPullback g ĝ (pullback.snd q g) q hp
       γ' γ i hgeneric hcart

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -24,6 +24,8 @@ changing the original source object.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (overSmallEtaleEquivalence)
+
 noncomputable section
 
 universe u
@@ -42,12 +44,10 @@ theorem exists_integral_affine_etale_cover_of_dedekind_chart
       (∀ x, IsAffine (A x).left ∧ IsIntegral (A x).left) ∧
         Sieve.ofArrows A l ∈ X.smallEtaleTopology V := by
   classical
-  let V' := (etaleSliceEquiv (Scheme.Etale.mk i)).functor.obj (Over.mk m)
-  let W (x : V.left) : V.left.Opens :=
-    Classical.choose (exists_integral_affine_etale_neighborhood R V' x)
-  have hW (x : V.left) :
-      IsAffineOpen (W x) ∧ x ∈ W x ∧ IsIntegral (W x : Scheme) :=
-    Classical.choose_spec (exists_integral_affine_etale_neighborhood R V' x)
+  let V' := (overSmallEtaleEquivalence (Scheme.Etale.mk i)).functor.obj (Over.mk m)
+  obtain ⟨W, hW⟩ := Classical.axiomOfChoice (fun x : V.left =>
+    exists_integral_affine_etale_neighborhood R V' x)
+  change V.left → V.left.Opens at W
   let A (x : V.left) : X.Etale := Scheme.Etale.mk ((W x).ι ≫ V.hom)
   let l (x : V.left) : A x ⟶ V :=
     MorphismProperty.Over.homMk (W x).ι rfl

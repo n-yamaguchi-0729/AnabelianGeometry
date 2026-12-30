@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,9 +28,14 @@ cohomology classes whenever the component index is finite.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 
@@ -46,23 +51,21 @@ variable [IsLocallyNoetherian W.left]
 /-- An original reduced component, viewed over the unchanged base
 of the original étale object. -/
 def etaleObjectReducedComponent (Z : irreducibleComponents W.left) : X.Etale :=
-  (etalePostcompose W.hom).obj (reducedIrreducibleComponentEtale W.left hdom Z)
+  (smallEtaleCompose W.hom).obj (reducedIrreducibleComponentEtale W.left hdom Z)
 
 /-- The original component immersion is the morphism of étale objects. -/
 def etaleObjectReducedComponentMap (Z : irreducibleComponents W.left) :
     etaleObjectReducedComponent W hdom Z ⟶ W :=
-  MorphismProperty.Over.homMk (W.left.reducedIrreducibleComponentι Z.1 Z.2) rfl
+  MorphismProperty.Over.homMk (W.left.reducedIrreducibleComponentι Z.val Z.property) rfl
 
 instance etaleObjectReducedComponent_integral (Z : irreducibleComponents W.left) :
-    IsIntegral (etaleObjectReducedComponent W hdom Z).left := by
-  change IsIntegral (W.left.reducedIrreducibleComponent Z.1 Z.2)
-  infer_instance
+    IsIntegral (etaleObjectReducedComponent W hdom Z).left :=
+  inferInstanceAs (IsIntegral (W.left.reducedIrreducibleComponent Z.val Z.property))
 
 instance etaleObjectReducedComponent_finite [IsFinite W.hom]
     (Z : irreducibleComponents W.left) :
-    IsFinite (etaleObjectReducedComponent W hdom Z).hom := by
-  change IsFinite (W.left.reducedIrreducibleComponentι Z.1 Z.2 ≫ W.hom)
-  infer_instance
+    IsFinite (etaleObjectReducedComponent W hdom Z).hom :=
+  inferInstanceAs (IsFinite (W.left.reducedIrreducibleComponentι Z.val Z.property ≫ W.hom))
 
 /-- The proved scheme decomposition is an isomorphism in the original
 small étale site, with its unchanged original structure map. -/
@@ -73,11 +76,11 @@ def etaleObjectReducedComponentsIso :
   apply Sigma.hom_ext
   intro Z
   change Sigma.ι (fun Z : irreducibleComponents W.left =>
-    W.left.reducedIrreducibleComponent Z.1 Z.2) Z ≫
+    W.left.reducedIrreducibleComponent Z.val Z.property) Z ≫
       (W.left.reducedIrreducibleComponentsToScheme ≫ W.hom) =
     Sigma.ι _ Z ≫ Sigma.desc
       (fun Z : irreducibleComponents W.left =>
-        W.left.reducedIrreducibleComponentι Z.1 Z.2 ≫ W.hom)
+        W.left.reducedIrreducibleComponentι Z.val Z.property ≫ W.hom)
   rw [← Category.assoc, Scheme.ι_reducedIrreducibleComponentsToScheme,
     Sigma.ι_comp_desc]
 
@@ -97,12 +100,13 @@ variable [IsNoetherian W.left] {Y : Scheme.{u}} (p : Y ⟶ X)
 on the base changes of its actual integral components. -/
 theorem etaleBaseChangeReducedComponentsCohomology_ext
     (F : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ)
-    (a b : Sheaf.H'.{u} F n ((etaleBaseChange p).obj W))
+    (a b : Sheaf.H'.{u} F n ((smallEtaleBaseChange p).obj W))
     (h : ∀ Z : irreducibleComponents W.left,
       (F.cohomologyPresheaf n).map
-          ((etaleBaseChange p).map (etaleObjectReducedComponentMap W hdom Z)).op a =
+          ((smallEtaleBaseChange p).map (etaleObjectReducedComponentMap W hdom Z)).op a =
         (F.cohomologyPresheaf n).map
-          ((etaleBaseChange p).map (etaleObjectReducedComponentMap W hdom Z)).op b) : a = b := by
+          ((smallEtaleBaseChange p).map (etaleObjectReducedComponentMap W hdom Z)).op b) :
+    a = b := by
   let : Fintype (irreducibleComponents W.left) := W.left.irreducibleComponentsFintype
   apply etaleBaseChangeFiniteSigmaCohomology_ext_of_iso p
     (etaleObjectReducedComponent W hdom) F n (etaleObjectReducedComponentsIso W hdom) a b

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticConstantFiberTransport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.MatchedFiberCoverGroupTransport
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-! # The literal inclusion point of the original constant-field cover
 
@@ -37,7 +37,7 @@ theorem constantField_specMap_isFiniteEtale
     RingHom.finiteEtale_algebraMap_iff]
   let : Algebra.Etale k E :=
     ⟨.of_isSeparable k E, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-  constructor
+  exact ⟨inferInstance, inferInstance⟩
 
 variable [IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E)))]
 

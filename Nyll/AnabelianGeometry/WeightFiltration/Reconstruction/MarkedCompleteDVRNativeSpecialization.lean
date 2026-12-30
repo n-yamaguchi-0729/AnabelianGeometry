@@ -8,9 +8,10 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.ClosedNativeSpecializationAction
 
-public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRMixedFibreComparison
+public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.CompleteDVRRelativeLifts
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRRelativeTameMixedCompactifications
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRProperPrimaryUniqueness
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # The mixed, abelian and arithmetic comparisons of the same marked completion -/
 
@@ -99,7 +100,8 @@ local notation "b" => pullback.snd s (Q.ι ≫ c)
 include I hQ in
 /-- The same chosen relative lifts give the full mixed and abelian
 specializations and the arithmetic Frobenius comparison. The primary lift
-and its representative formula are retained for the inertia calculation. -/
+and its representative formula are retained for the inertia calculation,
+including on the whole proper family. -/
 theorem exists_splitMarkedDVR_specializations_with_arithmeticAction
     (k : Type) [Field k] [Finite k] [CharP k p] [Algebra k κ]
     [IsAlgClosure k κ] [IsSepClosure k κ] [IsGalois k κ]
@@ -114,19 +116,19 @@ theorem exists_splitMarkedDVR_specializations_with_arithmeticAction
     (h₀ : F₀.hom ≫ Q.ι = Q.ι ≫ F.hom)
     (hFₛ : Fₛ.hom ≫ Jₛ.hom =
       Jₛ.hom ≫ (coefficientBaseChangeIso k κ (i ≫ d) σ).hom)
-    {T : Type} [Finite T] (m : T → SchemeHomOver (𝟙 (Spec (.of R))) c) (j₀ : T)
+    {T : Type} [Finite T] (m : T → SchemeHomOver (𝟙 (Spec (.of R))) c)
     (hDisj : ∀ i j, i ≠ j → Disjoint (Set.range (m i).val) (Set.range (m j).val))
     (hRange : (Set.range Q.ι)ᶜ = ⋃ j, Set.range (m j).val)
-    {D : RelativePic0Designation R c}
-    (hD : RepresentsRelSubPic c (m j₀) (algEquivZeroCut c (m j₀)) D)
-    [Smooth D.toBase] [IsProper D.toBase]
+    (hPic : ∀ i₀ : T, ∃ D : RelativePic0Designation R c,
+      Nonempty (RepresentsRelSubPic c (m i₀) (algEquivZeroCut c (m i₀)) D) ∧
+      Smooth D.toBase ∧ IsProper D.toBase ∧ GeometricallyConnected D.toBase)
     {Ω : Type} [Field Ω] [IsSepClosed Ω] (x : Spec (.of Ω) ⟶ W)
     (sigma : Set ℕ) (hp : p ∉ sigma) :
     let β := Spec.algebraMap k κ
     let Z := pullback d β
     let dₛ := pullback.snd d β
     let jₛ := coefficientModelMap β d i ≫ (pullbackSymmetry β d).hom
-    let _ : IsIntegral Z := isIntegral_pullback_Spec_field k d β
+    let _ : IsIntegral Z := isIntegral_pullback_Spec_field β
     let _ : IsProper dₛ := inferInstanceAs (IsProper (pullback.snd d β))
     let _ : SmoothOfRelativeDimension 1 dₛ :=
       MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1)
@@ -146,7 +148,7 @@ theorem exists_splitMarkedDVR_specializations_with_arithmeticAction
     let q := tameProjection dₛ j y
     ∀ (t : fiber (x ≫ a) ≅ fiber (y ≫ b))
       (tη : fiber (x ≫ Fη.hom) ≅ fiber x) (_tₛ : fiber (y ≫ Fₛ.hom) ≅ fiber y),
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     let Δη := MixedAbelianProSigma.Quotient (G := π₁ᵉᵗ(x)) sigma
     let g := (tameProjection d i (yₛ ≫ bₛ)).comp
@@ -178,33 +180,20 @@ theorem exists_splitMarkedDVR_specializations_with_arithmeticAction
   let _ : QuasiCompact jM := hQc
   let _ : QuasiSeparated jM := hQs
   have hSquareM : b ≫ Q.ι = jM ≫ eM.hom ≫ pullback.fst c s := hSquare
-  have hModel := exists_markedCompleteDVR_mixedAndAbelianSpecialization_of_sourceIso
+  have hModel := exists_completeDVR_relativeLifts_of_splitSections
     R p c I Q hQ x M eM Jη a ha
-  have hPicard := hModel jM hSquareM (ε := m j₀) (D := D) hD m j₀ hDisj hRange
-  have hRel := hPicard t sigma hp
-  obtain ⟨r, rₚ, u, sp, hr, hPrimary, _, hu, hAb, hsp, hSurj, hFin,
-    hf, hProP, hKer, hAbSq, _, hUnique⟩ := hRel
+  have hRel := hModel jM hSquareM m hPic hDisj hRange t sigma hp
+  obtain ⟨r, rₚ, u, sp, hr, hPrimary, hu, hAb, hsp, hSurj, hFin,
+    hf, hProP, hKer, hAbSq, hUnique⟩ := hRel
   let _ : IsIntegral (Q : Scheme) := isIntegral_of_isOpenImmersion Q.ι
-  let _ : GeometricallyConnected c := by
-    constructor
-    intro K _ g Z f₁ f₂ hPB
-    let _ : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral g f₁ f₂ hPB
-    infer_instance
+  let _ : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let _ : ConnectedSpace (pullback η (Q.ι ≫ c) : Scheme) :=
     Jη.hom.homeomorph.connectedSpace_iff.mp (inferInstance : ConnectedSpace W)
-  have hbd : ((Set.range Q.ι)ᶜ).Nonempty := by
-    let z := IsLocalRing.closedPoint (↥R)
-    refine ⟨(m j₀).val z, ?_⟩
-    rw [hRange]
-    exact Set.mem_iUnion.mpr ⟨j₀, z, rfl⟩
-  let _ : Nonempty I.subscheme := by
-    rw [Scheme.Opens.range_ι, hQ, compl_compl, ← I.range_subschemeι] at hbd
-    obtain ⟨_, z, _⟩ := hbd
-    exact ⟨z⟩
   have hProper := surjective_closedOpen_to_properCompleteDVR (R := R) c M eM jM b Q.ι hSquareM
   have hp' : p ∉ (Set.singleton p)ᶜ := fun h => h (Set.mem_singleton p)
-  have hPrimeTo := (abelianProSigmaMap_markedCompleteDVR_closed_bijective
-    R p c I Q hQ (x ≫ Jη.hom) y (Set.singleton p)ᶜ hp').surjective
+  have hPrimeTo := abelianProSigmaMap_completeDVR_closed_surjective
+    R p c I Q hQ (x ≫ Jη.hom) y (Set.singleton p)ᶜ hp'
   have hspMk (v : π₁ᵉᵗ(x)) :
       sp (MixedAbelianProSigma.mk sigma v) = u (t.conjAut (fundamentalGroupHom a x v)) :=
     DFunLike.congr_fun hsp v

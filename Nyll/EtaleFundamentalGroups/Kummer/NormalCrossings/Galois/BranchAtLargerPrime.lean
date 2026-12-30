@@ -54,7 +54,7 @@ theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin d → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r)
+    (j : Fin d) (hj : j.val < r)
     (P : Ideal A) [P.IsPrime] (htjP : t j ∈ P) :
     let p₀ := Ideal.span ({t j} : Set A)
     let : p₀.IsPrime :=
@@ -82,7 +82,7 @@ theorem
         (K := K) (L := L) pR
     let C := integralClosure V L
     ∀ Q : (IsLocalRing.maximalIdeal V).primesOver C,
-      Q.1.ramificationIdx V ∣
+      Q.val.ramificationIdx V ∣
         splitStrictNormalCrossingsGaloisRamificationIndex
           (K := K) (L := L) t hNC j := by
   intro p₀ sharedOwner1 R sharedOwner2 sharedOwner3 sharedOwner4 sharedOwner5 pR sharedOwner6 V
@@ -108,7 +108,7 @@ theorem
     {A : Type uA} [CommRing A] [IsDomain A] [IsLocalRing A]
     {d r : ℕ} {f : A} {t : Fin d → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r)
+    (j : Fin d) (hj : j.val < r)
     (P : Ideal A) [P.IsPrime] (htjP : t j ∈ P)
     (hCharZero : CharZero (A ⧸ Ideal.span ({t j} : Set A))) :
     let R := Localization.AtPrime P

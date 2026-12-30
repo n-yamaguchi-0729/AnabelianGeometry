@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -33,10 +32,10 @@ def divAway (D : Modulus K F) : AddSubgroup (Divisor K F) where
   zero_mem' := fun _ _ => rfl
   add_mem' := by
     intro E G hE hG v hv
-    simp only [Finsupp.add_apply, hE v hv, hG v hv, add_zero]
+    simp only [add_apply, hE v hv, hG v hv, add_zero]
   neg_mem' := by
     intro E hE v hv
-    simp only [Finsupp.neg_apply, hE v hv, neg_zero]
+    simp only [neg_apply, hE v hv, neg_zero]
 
 /-- Degree-zero divisors whose support avoids the modulus. -/
 def divAwayZero (D : Modulus K F) : AddSubgroup (Divisor K F) :=
@@ -49,10 +48,10 @@ def principal (D : Modulus K F) : AddSubgroup (Divisor K F) where
   add_mem' := by
     rintro E G ⟨f, hf, hE⟩ ⟨g, hg, hG⟩
     exact ⟨f * g, hf.mul hg, fun v => by
-      simp only [Finsupp.add_apply, hE v, hG v, v.ord_mul hf.ne_zero hg.ne_zero]⟩
+      simp only [add_apply, hE v, hG v, v.ord_mul hf.ne_zero hg.ne_zero]⟩
   neg_mem' := by
     rintro E ⟨f, hf, hE⟩
-    exact ⟨f⁻¹, hf.inv, fun v => by simp only [Finsupp.neg_apply, hE v, v.ord_inv]⟩
+    exact ⟨f⁻¹, hf.inv, fun v => by simp only [neg_apply, hE v, v.ord_inv]⟩
 
 /-- A modulus-principal divisor avoids the modulus. -/
 theorem principal_le_divAway (D : Modulus K F) : D.principal ≤ D.divAway := by
@@ -85,7 +84,7 @@ def mkZero (D : Modulus K F) : D.divAwayZero →+ D.ClassGroupZero :=
 
 /-- The inclusion of degree-zero divisors avoiding the modulus into all degree-zero divisors. -/
 def toDegreeZero (D : Modulus K F) : D.divAwayZero →+ Divisor.degZero (K := K) (F := F) where
-  toFun E := ⟨E.1, E.2.2⟩
+  toFun E := ⟨E.val, E.property.2⟩
   map_zero' := rfl
   map_add' _ _ := rfl
 
@@ -109,7 +108,7 @@ theorem toPic0_surjective [HasPrincipalDivisors K F] (D : Modulus K F) :
     intro v hv
     by_contra he
     exact haway v (Finsupp.mem_support_iff.mpr he) (Finsupp.mem_support_iff.mpr hv)
-  exact ⟨D.mkZero ⟨E.1, ha, E.2⟩, hE⟩
+  exact ⟨D.mkZero ⟨E.val, ha, E.property⟩, hE⟩
 
 /-- Forgetting the modulus kills precisely representatives that are ordinary principal divisors. -/
 theorem toPic0_mkZero_eq_zero_iff (D : Modulus K F) (E : D.divAwayZero) :
@@ -118,13 +117,13 @@ theorem toPic0_mkZero_eq_zero_iff (D : Modulus K F) (E : D.divAwayZero) :
 
 /-- A smaller modulus imposes fewer support restrictions. -/
 def restrictDivisors {D E : Modulus K F} (h : E ≤ D) : D.divAwayZero →+ E.divAwayZero where
-  toFun G := ⟨G.1, (by
+  toFun G := ⟨G.val, (by
     intro v hv
-    apply G.2.1 v
+    apply G.property.1 v
     intro hd
     have := h v
     simp only [hd, Nat.le_zero] at this
-    exact hv this), G.2.2⟩
+    exact hv this), G.property.2⟩
   map_zero' := rfl
   map_add' _ _ := rfl
 
@@ -182,10 +181,10 @@ theorem toPic0_zero_injective : Function.Injective (toPic0 (0 : Modulus K F)) :=
 theorem toPic0_zero_surjective : Function.Surjective (toPic0 (0 : Modulus K F)) := by
   intro x
   obtain ⟨E, rfl⟩ := Pic0.mk_surjective x
-  have haway : E.1 ∈ divAway (0 : Modulus K F) := by
+  have haway : E.val ∈ divAway (0 : Modulus K F) := by
     intro v hv
     exact (hv rfl).elim
-  exact ⟨mkZero 0 ⟨E.1, haway, E.2⟩, rfl⟩
+  exact ⟨mkZero 0 ⟨E.val, haway, E.property⟩, rfl⟩
 
 /-- The zero-modulus abstract degree-zero class group recovers the existing `Pic0`. -/
 def zeroEquivPic0 : (0 : Modulus K F).ClassGroupZero ≃+ Pic0 K F :=

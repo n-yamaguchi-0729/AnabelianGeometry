@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.ActualRootFirst.LocalizationEtale
 
 /-!
@@ -45,7 +46,7 @@ theorem
     (htiP : t i ∈ P)
     (sigma : Equiv.Perm (Fin (s + 1)))
     (k : Fin (s + 1))
-    (hkActive : (i.succAbove (sigma k)).1 < r)
+    (hkActive : (i.succAbove (sigma k)).val < r)
     (htkP : t (i.succAbove (sigma k)) ∈ P)
     (hCharZero : CharZero
       (A ⧸ Ideal.span ({t (i.succAbove (sigma k))} : Set A))) :
@@ -66,8 +67,7 @@ theorem
       letI : IsRegularLocalRing D := hgeometryD.1
       letI : IsDomain D := hgeometryD.2.1
       letI : IsIntegrallyClosed D :=
-        SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-          hgeometryD.2.2
+        _root_.isIntegrallyClosed_of_isRegularLocalRing D
       letI : Algebra R K :=
         localizationAtPrimeToFractionFieldAlgebra (K := K) P
       letI : IsFractionRing R K :=
@@ -115,8 +115,7 @@ theorem
   have hRegularLocalD : IsRegularLocalRing D := hgeometryD.1
   have hDomainD : IsDomain D := hgeometryD.2.1
   have hIntegrallyClosedD : IsIntegrallyClosed D :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hgeometryD.2.2
+    _root_.isIntegrallyClosed_of_isRegularLocalRing D
   let : Algebra R K :=
     localizationAtPrimeToFractionFieldAlgebra (K := K) P
   let : IsFractionRing R K :=

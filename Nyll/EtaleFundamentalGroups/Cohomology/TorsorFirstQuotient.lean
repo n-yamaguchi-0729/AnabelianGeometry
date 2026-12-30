@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,7 +58,7 @@ theorem torsor_smul_eq_of_arithmeticFirstMk_eq
   obtain ⟨v, hv, hval⟩ := hmem
   let i : π.toMonoidHom.ker →ₜ* G :=
     { toMonoidHom := π.toMonoidHom.ker.subtype
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   have hcomm : g / h ∈ Subgroup.closedCommutator G :=
     Subgroup.closedCommutator_map_le i ⟨v, hv, hval⟩
   have hfix := torsor_closedCommutator_smul_eq (A := A) (g / h) hcomm (h • z)

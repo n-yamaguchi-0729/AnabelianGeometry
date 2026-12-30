@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ variable
     (hjU : DenseRange jU)
     (hfield : algebraMap ((Limits.pullback (specMap k κ) f : Scheme)).functionField
       ((Limits.pullback (specMap k κ) f : Scheme)).functionField =
-      (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
     (hUbase : jU ≫ M.toBase = Limits.pullback.fst (specMap k κ) f)
     (Qfamily : ∀ p : M.openBoundaryPlaces jU,
       Ideal (normalizationCommAlgCat p.val.toValuationSubring Ω))
@@ -155,14 +155,14 @@ theorem retainedCandidate_mem_relativeRelation
     W.prop
   let : IsIso (show Y ⟶ W.left from RF.hom) := RF.isIso_hom
   let hRFet : IsFiniteEtale (show Y ⟶ W.left from RF.hom) :=
-    @IsFiniteEtale.mk _ _ _ inferInstance inferInstance
+    IsFiniteEtale.of_stacks (MorphismProperty.of_isIso AlgebraicGeometry.finiteEtale RF.hom)
   let : IsFiniteEtale aGeo :=
     MorphismProperty.comp_mem (show MorphismProperty Scheme from @IsFiniteEtale)
       (show Y ⟶ W.left from RF.hom)
       (show W.left ⟶ (Limits.pullback (specMap k κ) f : Scheme) from W.hom)
       hRFet W.prop
   let : IsIntegral (Limits.pullback cF (specMap F κ)) :=
-    isIntegral_pullback_Spec_field F cF (specMap F κ)
+    isIntegral_pullback_Spec_field (specMap F κ)
   let : IsIntegral Cbar :=
     IsIntegral.of_isIso (Limits.pullbackSymmetry cF (specMap F κ)).hom
   let : IsOpenImmersion jF := by
@@ -200,10 +200,8 @@ theorem retainedCandidate_mem_relativeRelation
         (TopologicalAbelianization.mk π₁ᵉᵗ(x)) := hrelative
   let : Smooth cbar := inferInstance
   let : IsLocallyNoetherian Cbar := LocallyOfFiniteType.isLocallyNoetherian cbar
-  let : IsIntegrallyClosed Γ(Spec (.of κ), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of κ)).symm.commRingCatIsoToRingEquiv
   let : IsNormalIntegral Cbar := IsNormalIntegral.of_stalks Cbar
-    (fun y => (Smooth.isDomain_and_isIntegrallyClosed_stalk cbar y).2)
+    (fun y => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field cbar y).2)
   let compactMap := fundamentalGroupHom jbar x
   have hsurj : Function.Surjective compactMap :=
     fundamentalGroupHom_surjective_of_isOpenImmersion jbar x
@@ -214,7 +212,7 @@ theorem retainedCandidate_mem_relativeRelation
     change TopologicalAbelianization.mk _ (compactMap v) = 1
     rw [show compactMap v = 1 from hv, map_one]
   let ftest := test.comp ((proPMetabelianCoverProjection π H).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom eCover))
+    (ContinuousMonoidHom.ofClass eCover))
   have hST : ∀ v ∈ {v : π₁ᵉᵗ(x) | i v ∈ S}, ftest v ∈ T := by
     intro v hv
     apply hboundary (eCover v)
@@ -226,7 +224,7 @@ theorem retainedCandidate_mem_relativeRelation
     {v : π₁ᵉᵗ(x) | i v ∈ S} hrel ftest hA T hST _ (hkernel t)
   change AbelianProPQuotient.lift p
     (test.comp ((proPMetabelianCoverProjection π H).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom eCover))) hA
+      (ContinuousMonoidHom.ofClass eCover))) hA
     ((retainedCoverCoefficientEquivOfIdentifications p π hπ H hfirst eCover
       (ContinuousMulEquiv.refl _)).symm
         (TopologicalAbelianization.mk _ (psiH t))) ∈ _ at htest

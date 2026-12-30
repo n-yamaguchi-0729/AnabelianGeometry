@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,8 +68,7 @@ theorem exists_freeModuleCechTriangle_primitive
     ∃ b : (ModuleCat.free R).obj (CechTriangle f),
       freeModuleCechTriangleBoundary R f b = c := by
   classical
-  let r : Set.range f → A := fun b => Classical.choose b.property
-  have hr (b : Set.range f) : f (r b) = b.val := Classical.choose_spec b.property
+  obtain ⟨r, hr⟩ := Classical.axiomOfChoice (fun b : Set.range f => b.property)
   let a : A → A := fun x => r ⟨f x, ⟨x, rfl⟩⟩
   have ha (x : A) : f (a x) = f x := hr _
   have heq (p : CechEdge f) : a p.first = a p.second := by
@@ -122,8 +121,7 @@ theorem exists_freeModuleCechEdge_primitive
     ∃ b : (ModuleCat.free R).obj (CechEdge f),
       freeModuleCechEdgeBoundary R f b = c := by
   classical
-  let r : Set.range f → A := fun y => Classical.choose y.property
-  have hr (y : Set.range f) : f (r y) = y.val := Classical.choose_spec y.property
+  obtain ⟨r, hr⟩ := Classical.axiomOfChoice (fun b : Set.range f => b.property)
   let a : A → A := fun x => r ⟨f x, ⟨x, rfl⟩⟩
   have ha (x : A) : f (a x) = f x := hr _
   let s : (ModuleCat.free R).obj A ⟶ (ModuleCat.free R).obj (CechEdge f) :=

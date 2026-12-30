@@ -83,21 +83,21 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 points. Etaleness of the actual normalization at those component stalks
 therefore supplies every height-one stalk localization needed by purity. -/
 theorem normalization_heightOne_etale_of_componentStalks
-    (D : X.EffectiveCartierDivisor) (W : FiniteEtale D.1.supportComplement)
+    (D : X.EffectiveCartierDivisor) (W : FiniteEtale D.val.supportComplement)
     (hgeneric : ∀ E : Component D,
-      Etale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+      Etale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
         (X.fromSpecStalk (componentPoint D E))))
     (x : X) (p : Ideal (X.presheaf.stalk x)) [p.IsPrime]
-    (hp : p.height = 1) (hDp : D.1.stalkIdeal x ≤ p) :
-    Etale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+    (hp : p.height = 1) (hDp : D.val.stalkIdeal x ≤ p) :
+    Etale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
       (Scheme.localizationAtPrimeTo X x p)) := by
   let q : Spec (X.presheaf.stalk x) := ⟨p, inferInstance⟩
-  obtain ⟨Z, hZ, hZq⟩ := D.2.exists_componentGenericPoint_eq_fromSpecStalk x q hp hDp
+  obtain ⟨Z, hZ, hZq⟩ := D.property.exists_componentGenericPoint_eq_fromSpecStalk x q hp hDp
   let E : Component D := ⟨Z, hZ⟩
-  have hE : D.1.componentGenericPoint Z hZ = componentPoint D E :=
-    D.1.componentGenericPoint_eq Z hZ
+  have hE : D.val.componentGenericPoint Z hZ = componentPoint D E :=
+    D.val.componentGenericPoint_eq Z hZ
   have hEq : componentPoint D E = X.fromSpecStalk x q := hE.symm.trans hZq
-  let g := (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+  let g := (W.hom ≫ D.val.supportComplement.ι).fromNormalization
   have hEt : Etale (pullback.snd g (X.fromSpecStalk (X.fromSpecStalk x q))) := by
     apply Eq.mp (congrArg (fun y : X => Etale (pullback.snd g (X.fromSpecStalk y))) hEq)
     exact hgeneric E
@@ -112,13 +112,13 @@ theorem normalization_heightOne_etale_of_componentStalks
 the domain and DVR structures are transported to the generic point of the component. -/
 theorem boundaryUnramified_normalization_componentStalk_etale
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    [ConnectedSpace D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W) (E : Component D) :
-    Etale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+    Etale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
       (X.fromSpecStalk (componentPoint D E))) := by
-  have hE : D.1.componentGenericPoint E.val E.property = componentPoint D E :=
-    D.1.componentGenericPoint_eq E.val E.property
+  have hE : D.val.componentGenericPoint E.val E.property = componentPoint D E :=
+    D.val.componentGenericPoint_eq E.val E.property
   have hLocal : ∃ hDomain : IsDomain (X.presheaf.stalk (componentPoint D E)),
       let : IsDomain (X.presheaf.stalk (componentPoint D E)) := hDomain
       IsDiscreteValuationRing (X.presheaf.stalk (componentPoint D E)) := by
@@ -136,12 +136,12 @@ theorem boundaryUnramified_normalization_componentStalk_etale
 localization of a stalk whose prime contains the Cartier boundary ideal. -/
 theorem boundaryUnramified_normalization_heightOne_etale
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    [ConnectedSpace D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (hU : IsBoundaryUnramified D W)
     (x : X) (p : Ideal (X.presheaf.stalk x)) [p.IsPrime]
-    (hp : p.height = 1) (hDp : D.1.stalkIdeal x ≤ p) :
-    Etale (pullback.snd (W.hom ≫ D.1.supportComplement.ι).fromNormalization
+    (hp : p.height = 1) (hDp : D.val.stalkIdeal x ≤ p) :
+    Etale (pullback.snd (W.hom ≫ D.val.supportComplement.ι).fromNormalization
       (Scheme.localizationAtPrimeTo X x p)) := by
   exact normalization_heightOne_etale_of_componentStalks D W
     (boundaryUnramified_normalization_componentStalk_etale D hreg W hW hU) x p hp hDp

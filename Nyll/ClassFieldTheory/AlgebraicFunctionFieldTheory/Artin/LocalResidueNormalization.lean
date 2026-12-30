@@ -15,7 +15,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.Deco
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.Galois
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.Curve
 public import Nyll.ValuedFieldTheory.Valuation.Completion.AdicCompletion
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPos
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.UniverseFrobenius
 public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.NormResidue
 public import Nyll.ValuedFieldTheory.LocalField.NonarchimedeanLocalField.ValuationExactSequence
@@ -148,7 +148,7 @@ theorem decompositionResidueAut_bijective_of_ramificationIndex_eq_one
   have hbaseFinite : Finite v.ResidueField := Module.finite_of_finite k
   let hbaseFintype : Fintype v.ResidueField := Fintype.ofFinite v.ResidueField
   have hextension : Module.Finite v.ResidueField w.ResidueField :=
-    Module.finite_of_finrank_pos (w.inertiaDeg_pos (F := K))
+    Module.finite_of_finrank_pos (w.inertiaDeg_pos_of_finiteDimensional (F := K))
   have hextensionFinite : Finite w.ResidueField := Module.finite_of_finite v.ResidueField
   let π : v.adicCompletionˣ := RestrictedProduct.DiscreteValuation.chosenLocalOrderSection
     v.adicCompletion (v.heightOneSpectrum.valuedAdicCompletion_surjective K) 1

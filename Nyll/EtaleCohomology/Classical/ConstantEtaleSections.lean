@@ -9,10 +9,9 @@ module
 public import Nyll.EtaleCohomology.Classical.AbelianUnderlying
 public import Nyll.EtaleCohomology.Sites.ConnectedConstants
 public import Nyll.EtaleCohomology.Sites.EtaleRestriction
-public import Nyll.EtaleCohomology.Sites.ModuleRestriction
 public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
 public import Nyll.SchemeTheory.Etale.OverField.Decomposition
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Constant sheaf sections on étale objects over a field
@@ -25,6 +24,8 @@ decomposition into spectra of fields and the existing section gluing for
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -78,7 +79,7 @@ def fieldEtaleRestrictionConstantHom {U X : Scheme.{u}}
       (etaleRestriction f (Type u)).obj
         ((constantSheaf X.smallEtaleTopology (Type u)).obj A) :=
   ⟨sheafifyLift U.smallEtaleTopology
-    (whiskerLeft (etalePostcompose f).op
+    (whiskerLeft (smallEtaleCompose f).op
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)))
     ((etaleRestriction f (Type u)).obj
       ((constantSheaf X.smallEtaleTopology (Type u)).obj A)).property⟩
@@ -87,7 +88,7 @@ private theorem fieldEtaleRestrictionConstantHom_fac {U X : Scheme.{u}}
     (f : U ⟶ X) [Etale f] (A : Type u) :
     toSheafify U.smallEtaleTopology ((Functor.const U.Etaleᵒᵖ).obj A) ≫
       (fieldEtaleRestrictionConstantHom f A).hom =
-    whiskerLeft (etalePostcompose f).op
+    whiskerLeft (smallEtaleCompose f).op
       (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)) :=
   toSheafify_sheafifyLift U.smallEtaleTopology _ _
 
@@ -96,14 +97,6 @@ instance fieldEtaleRestrictionConstantHom_isIso {U X : Scheme.{u}}
     (f : U ⟶ X) [Etale f] (A : Type u) :
     IsIso (fieldEtaleRestrictionConstantHom f A) := by
   let η := toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)
-  have hInjective : Presheaf.IsLocallyInjective U.smallEtaleTopology
-      (whiskerLeft (etalePostcompose f).op η) :=
-    Presheaf.isLocallyInjective_whisker U.smallEtaleTopology X.smallEtaleTopology
-      (etalePostcompose f) η
-  have hSurjective : Presheaf.IsLocallySurjective U.smallEtaleTopology
-      (whiskerLeft (etalePostcompose f).op η) :=
-    Presheaf.isLocallySurjective_whisker U.smallEtaleTopology X.smallEtaleTopology
-      (etalePostcompose f) η
   apply (U.smallEtaleTopology.W_sheafToPresheaf_map_iff_isIso _).mp
   apply (U.smallEtaleTopology.W.precomp_iff _ _
     (U.smallEtaleTopology.W_toSheafify ((Functor.const U.Etaleᵒᵖ).obj A))).mp
@@ -111,7 +104,13 @@ instance fieldEtaleRestrictionConstantHom_isIso {U X : Scheme.{u}}
     (toSheafify U.smallEtaleTopology ((Functor.const U.Etaleᵒᵖ).obj A) ≫
       (fieldEtaleRestrictionConstantHom f A).hom)
   rw [fieldEtaleRestrictionConstantHom_fac]
-  exact U.smallEtaleTopology.W_of_isLocallyBijective (whiskerLeft (etalePostcompose f).op η)
+  obtain ⟨hI, hS⟩ := (X.smallEtaleTopology.W_iff_isLocallyBijective (A := Type u) η).mp
+    (X.smallEtaleTopology.W_toSheafify ((Functor.const X.Etaleᵒᵖ).obj A))
+  apply (U.smallEtaleTopology.W_iff_isLocallyBijective (A := Type u) _).mpr
+  exact ⟨Presheaf.isLocallyInjective_whisker U.smallEtaleTopology X.smallEtaleTopology
+      (smallEtaleCompose f) η,
+    Presheaf.isLocallySurjective_whisker U.smallEtaleTopology X.smallEtaleTopology
+      (smallEtaleCompose f) η⟩
 
 /-- The constant sheaf is unchanged by restriction to an étale source. -/
 def fieldEtaleRestrictionConstantIso {U X : Scheme.{u}}
@@ -126,8 +125,8 @@ actual Type-valued constant sheaf are its coefficient set. -/
 def fieldEtaleConstantSectionsEquiv {K L : Type u} [Field K] [Field L]
     (f : Spec (.of L) ⟶ Spec (.of K)) [Etale f] (A : Type u) :
     (((constantSheaf (Spec (.of K)).smallEtaleTopology (Type u)).obj A).obj.obj
-      (op ((etalePostcompose f).obj (etaleBaseObject (Spec (.of L)))))) ≃ A := by
-  let W := etaleBaseObject (Spec (.of L))
+      (op ((smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L))))))) ≃ A := by
+  let W := Scheme.Etale.mk (𝟙 (Spec (.of L)))
   let cK := (constantSheaf (Spec (.of K)).smallEtaleTopology (Type u)).obj A
   let cL := (constantSheaf (Spec (.of L)).smallEtaleTopology (Type u)).obj A
   let eRes := fieldEtaleRestrictionConstantIso f A
@@ -151,8 +150,8 @@ theorem fieldEtaleConstantSectionsEquiv_apply_toSheafify
     fieldEtaleConstantSectionsEquiv f A
       ((toSheafify (Spec (.of K)).smallEtaleTopology
         ((Functor.const (Spec (.of K)).Etaleᵒᵖ).obj A)).app
-          (op ((etalePostcompose f).obj (etaleBaseObject (Spec (.of L))))) a) = a := by
-  let W := etaleBaseObject (Spec (.of L))
+          (op ((smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L)))))) a) = a := by
+  let W := Scheme.Etale.mk (𝟙 (Spec (.of L)))
   let cK := (constantSheaf (Spec (.of K)).smallEtaleTopology (Type u)).obj A
   let cL := (constantSheaf (Spec (.of L)).smallEtaleTopology (Type u)).obj A
   let hT := MorphismProperty.Over.mkIdTerminal
@@ -178,7 +177,7 @@ theorem fieldEtaleConstantSectionsEquiv_apply_toSheafify
   have hsection : eResEval (eηBase a) =
       ((toSheafify (Spec (.of K)).smallEtaleTopology
         ((Functor.const (Spec (.of K)).Etaleᵒᵖ).obj A)).app
-          (op ((etalePostcompose f).obj W))) a := by
+          (op ((smallEtaleCompose f).obj W))) a := by
     have h := congrArg (fun τ => τ.app (op W))
       (fieldEtaleRestrictionConstantHom_fac f A)
     have hval := congrArg (fun τ => τ a) h
@@ -188,7 +187,7 @@ theorem fieldEtaleConstantSectionsEquiv_apply_toSheafify
   change (eResEval.symm.trans eηBase.symm)
     (((toSheafify (Spec (.of K)).smallEtaleTopology
       ((Functor.const (Spec (.of K)).Etaleᵒᵖ).obj A)).app
-        (op ((etalePostcompose f).obj W))) a) = a
+        (op ((smallEtaleCompose f).obj W))) a) = a
   rw [← hsection]
   change eηBase.symm (eResEval.symm (eResEval (eηBase a))) = a
   rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
@@ -200,9 +199,9 @@ theorem fieldEtaleConstantAbelianUnit_bijective
     (f : Spec (.of L) ⟶ Spec (.of K)) [Etale f] (A : AddCommGrpCat.{u}) :
     Function.Bijective ((toSheafify (Spec (.of K)).smallEtaleTopology
       ((Functor.const (Spec (.of K)).Etaleᵒᵖ).obj A)).app
-        (op ((etalePostcompose f).obj (etaleBaseObject (Spec (.of L)))))).hom := by
+        (op ((smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L))))))).hom := by
   let X := Spec (.of K)
-  let W := (etalePostcompose f).obj (etaleBaseObject (Spec (.of L)))
+  let W := (smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L))))
   let cA := (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj A
   let ηA := (toSheafify X.smallEtaleTopology ((Functor.const X.Etaleᵒᵖ).obj A)).app (op W)
   let cT := (constantSheaf X.smallEtaleTopology (Type u)).obj
@@ -244,10 +243,10 @@ noncomputable def fieldEtaleConstantAbelianSectionsAddEquiv
     {K L : Type u} [Field K] [Field L]
     (f : Spec (.of L) ⟶ Spec (.of K)) [Etale f] (A : AddCommGrpCat.{u}) :
     (((constantSheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.obj
-      (op ((etalePostcompose f).obj (etaleBaseObject (Spec (.of L)))))) ≃+ A := by
+      (op ((smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L))))))) ≃+ A := by
   let η := (toSheafify (Spec (.of K)).smallEtaleTopology
     ((Functor.const (Spec (.of K)).Etaleᵒᵖ).obj A)).app
-      (op ((etalePostcompose f).obj (etaleBaseObject (Spec (.of L)))))
+      (op ((smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L))))))
   have hη := fieldEtaleConstantAbelianUnit_bijective f A
   change Function.Bijective η.hom at hη
   exact (AddEquiv.ofBijective η.hom hη).symm
@@ -259,19 +258,19 @@ theorem fieldEtaleConstantAbelianSectionsAddEquiv_naturality
     {K L M : Type u} [Field K] [Field L] [Field M]
     (f : Spec (.of L) ⟶ Spec (.of K)) [Etale f]
     (g : Spec (.of M) ⟶ Spec (.of K)) [Etale g]
-    (m : (etalePostcompose f).obj (etaleBaseObject (Spec (.of L))) ⟶
-      (etalePostcompose g).obj (etaleBaseObject (Spec (.of M))))
+    (m : (smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L)))) ⟶
+      (smallEtaleCompose g).obj (Scheme.Etale.mk (𝟙 (Spec (.of M)))))
     (A : AddCommGrpCat.{u})
     (s : ((constantSheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.obj
-      (op ((etalePostcompose g).obj (etaleBaseObject (Spec (.of M)))))) :
+      (op ((smallEtaleCompose g).obj (Scheme.Etale.mk (𝟙 (Spec (.of M))))))) :
     (fieldEtaleConstantAbelianSectionsAddEquiv f A)
       ((((constantSheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.map
         m.op).hom s) =
       (fieldEtaleConstantAbelianSectionsAddEquiv g A) s := by
   let Ef := fieldEtaleConstantAbelianSectionsAddEquiv f A
   let Eg := fieldEtaleConstantAbelianSectionsAddEquiv g A
-  let Wf := (etalePostcompose f).obj (etaleBaseObject (Spec (.of L)))
-  let Wg := (etalePostcompose g).obj (etaleBaseObject (Spec (.of M)))
+  let Wf := (smallEtaleCompose f).obj (Scheme.Etale.mk (𝟙 (Spec (.of L))))
+  let Wg := (smallEtaleCompose g).obj (Scheme.Etale.mk (𝟙 (Spec (.of M))))
   let cA := (constantSheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}).obj A
   let η := toSheafify (Spec (.of K)).smallEtaleTopology
     ((Functor.const (Spec (.of K)).Etaleᵒᵖ).obj A)
@@ -341,7 +340,7 @@ theorem fieldEtaleSigmaComponent_isFiniteEtale
     exact ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
   rw [IsFiniteEtale.SpecMap_iff]
   change (algebraMap K (D.L x)).FiniteEtale
-  rw [RingHom.finiteEtale_algebraMap_iff, Algebra.finiteEtale_iff]
+  rw [RingHom.finiteEtale_algebraMap_iff]
   exact ⟨hetale, hmod⟩
 
 /-- A field-spectrum component as an object of the original étale site. -/
@@ -490,34 +489,8 @@ def fieldEtaleSigmaResiduePointObject
     {K : Type u} [Field K] {V : (Spec (.of K)).Etale}
     (D : FieldEtaleSigmaData K V) (x : V.left) : (Spec (.of K)).Etale :=
   let f := V.left.fromSpecResidueField x ≫ V.hom
-  (etalePostcompose (hf := fieldEtaleSigma_residuePoint_etale D x) f).obj
-    (etaleBaseObject (Spec (V.left.residueField x)))
-
-/-- On an étale object over a field, sections of the Type-valued constant
-sheaf are functions on its field-spectrum components. The decomposition and
-the coefficient-set comparison require no algebraic-closedness hypothesis. -/
-noncomputable def fieldEtaleConstantSectionsEquiv_of_exists_iso_sigmaSpec
-    (K : Type u) [Field K] (V : (Spec (.of K)).Etale) (A : Type u) :
-    ((constantSheaf (Spec (.of K)).smallEtaleTopology (Type u)).obj A).obj.obj (op V) ≃
-      (V.left → A) := by
-  let D := fieldEtaleSigmaDataOf K V
-  let U := fieldEtaleSigmaObjects D
-  let eV := fieldEtaleSigmaIso D
-  let cK := (constantSheaf (Spec (.of K)).smallEtaleTopology (Type u)).obj A
-  let eVsec : cK.obj.obj (op V) ≃ cK.obj.obj (op (etaleSigma U)) :=
-    Equiv.ofBijective (cK.obj.map eV.hom.op)
-      ((CategoryTheory.isIso_iff_bijective _).mp inferInstance)
-  let eSigma := etaleSigmaSectionsEquiv U cK
-  let eComp (x : V.left) : cK.obj.obj (op (U x)) ≃ A := by
-    let : Field (D.L x) := (D.hfield x).toField
-    let : Algebra K (D.L x) := (D.a x).hom.toAlgebra
-    let f : Spec (D.L x) ⟶ Spec (.of K) := Spec.map (D.a x)
-    have hfinite := fieldEtaleSigmaComponent_isFiniteEtale D x
-    have : Etale f := by infer_instance
-    have hU : U x = (etalePostcompose f).obj (etaleBaseObject (Spec (D.L x))) := rfl
-    subst U
-    exact fieldEtaleConstantSectionsEquiv f A
-  exact eVsec.trans (eSigma.trans (Equiv.piCongrRight eComp))
+  (smallEtaleCompose (hj := fieldEtaleSigma_residuePoint_etale D x) f).obj
+    (Scheme.Etale.mk (𝟙 (Spec (V.left.residueField x))))
 
 /-- Constant abelian sections on a field component recover the coefficient group. -/
 noncomputable def fieldEtaleConstantAbelianComponentAddEquiv
@@ -584,8 +557,8 @@ theorem fieldEtaleConstantAbelianSectionsAddEquiv_residuePoint
   have hf : Etale f := by
     have hfinite := fieldEtaleSigmaComponent_isFiniteEtale D x
     infer_instance
-  have hU : U = (etalePostcompose (hf := hf) f).obj
-      (etaleBaseObject (Spec (D.L x))) := rfl
+  have hU : U = (smallEtaleCompose (hj := hf) f).obj
+      (Scheme.Etale.mk (𝟙 (Spec (D.L x)))) := rfl
   obtain ⟨q, hqIso, hq⟩ := fieldEtaleSigmaComponent_residuePointIso D x
   have hji : j ≫ V.hom = f := inc.w
   have hg : Etale g := fieldEtaleSigma_residuePoint_etale D x
@@ -619,11 +592,11 @@ theorem fieldEtaleConstantAbelianSectionsAddEquiv_residuePoint
       (cA.obj.map eV.hom.op ≫ cA.obj.map (etaleSigmaInj U' x).op) s) = _
     rw [← Functor.map_comp]
     rfl
-  let mNat : R ⟶ (etalePostcompose (hf := hf) f).obj
-      (etaleBaseObject (Spec (D.L x))) := m
+  let mNat : R ⟶ (smallEtaleCompose (hj := hf) f).obj
+      (Scheme.Etale.mk (𝟙 (Spec (D.L x)))) := m
   let tNat : ((constantSheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.obj
-      (op ((etalePostcompose (hf := hf) f).obj
-        (etaleBaseObject (Spec (D.L x))))) := (cA.obj.map inc.op).hom s
+      (op ((smallEtaleCompose (hj := hf) f).obj
+        (Scheme.Etale.mk (𝟙 (Spec (D.L x)))))) := (cA.obj.map inc.op).hom s
   have hnat := @fieldEtaleConstantAbelianSectionsAddEquiv_naturality
     K (V.left.residueField x) (D.L x) inferInstance inferInstance
     (D.hfield x).toField g hg f hf mNat A tNat
@@ -795,24 +768,5 @@ theorem fieldEtaleConstantAbelianSectionsAddEquiv_apply_toSheafify
   rw [← Functor.map_comp]
   rw [hrestrict', ← hunit]
   exact (eComp x).apply_symm_apply a
-
-/-- The underlying set of sections of the actual constant abelian sheaf on an
-étale field object is the set of functions on its field-spectrum components. -/
-noncomputable def fieldEtaleConstantAbelianSectionsUnderlyingEquiv
-    (K : Type u) [Field K] (V : (Spec (.of K)).Etale)
-    (A : AddCommGrpCat.{u}) :
-    (((constantSheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}).obj A).obj.obj
-      (op V)) ≃ (V.left → A) := by
-  let cK := (constantSheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}).obj A
-  let tK := (constantSheaf (Spec (.of K)).smallEtaleTopology (Type u)).obj
-    ((forget AddCommGrpCat.{u}).obj A)
-  let e := (etaleConstantAbelianUnderlyingIso (Spec (.of K))).app A
-  let eV : cK.obj.obj (op V) ≃ tK.obj.obj (op V) := by
-    change ((etaleAbelianUnderlying (Spec (.of K))).obj cK).obj.obj (op V) ≃
-      tK.obj.obj (op V)
-    exact Equiv.ofBijective (e.hom.hom.app (op V))
-      ((CategoryTheory.isIso_iff_bijective _).mp inferInstance)
-  exact eV.trans (fieldEtaleConstantSectionsEquiv_of_exists_iso_sigmaSpec K V
-    ((forget AddCommGrpCat.{u}).obj A))
 
 end EtaleCohomology

@@ -37,16 +37,16 @@ variable {X D : Scheme.{u}} {i : D ⟶ X}
 theorem compatible_of_normalized_sections
     (M N : RigidifiedLineBundle i)
     (s : 𝟙_ X.Modules ⟶ M.L) (t : 𝟙_ X.Modules ⟶ N.L)
-    (hs : pullbackSection i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules))
-    (ht : pullbackSection i t ≫ N.trivialization.hom = 𝟙 (𝟙_ D.Modules))
+    (hs : pullbackUnitHom i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules))
+    (ht : pullbackUnitHom i t ≫ N.trivialization.hom = 𝟙 (𝟙_ D.Modules))
     (e : M.L ≅ N.L) (he : s ≫ e.hom = t) :
     (Scheme.Modules.pullback i).map e.hom ≫ N.trivialization.hom =
       M.trivialization.hom := by
-  have hsi : pullbackSection i s = M.trivialization.inv := by
+  have hsi : pullbackUnitHom i s = M.trivialization.inv := by
     apply (cancel_mono M.trivialization.hom).mp
     exact hs.trans M.trivialization.inv_hom_id.symm
-  have hp : pullbackSection i s ≫ (Scheme.Modules.pullback i).map e.hom =
-      pullbackSection i t := by
+  have hp : pullbackUnitHom i s ≫ (Scheme.Modules.pullback i).map e.hom =
+      pullbackUnitHom i t := by
     exact (CategoryTheory.Category.assoc (pullbackUnitIso i).inv
       ((Scheme.Modules.pullback i).map s) ((Scheme.Modules.pullback i).map e.hom)).trans
         (congrArg (fun f => (pullbackUnitIso i).inv ≫ f)
@@ -55,7 +55,7 @@ theorem compatible_of_normalized_sections
   apply (cancel_epi M.trivialization.inv).mp
   calc
     M.trivialization.inv ≫ (Scheme.Modules.pullback i).map e.hom ≫
-        N.trivialization.hom = pullbackSection i t ≫ N.trivialization.hom := by
+        N.trivialization.hom = pullbackUnitHom i t ≫ N.trivialization.hom := by
           rw [← hsi, ← Category.assoc, hp]
     _ = 𝟙 (𝟙_ D.Modules) := ht
     _ = M.trivialization.inv ≫ M.trivialization.hom :=
@@ -67,7 +67,7 @@ is supplied as an assumption: the section-preserving inverse-ideal comparison
 constructs it. -/
 def zeroDivisorIso (M : RigidifiedLineBundle i)
     (s : 𝟙_ X.Modules ⟶ M.L)
-    (hs : pullbackSection i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules))
+    (hs : pullbackUnitHom i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules))
     (I : X.IdealSheafData) (hI : I.IsInvertible)
     (hzero : zeroSchemeIdeal s = I)
     (havoid : ∀ y : D, i.base y ∉ I.support) :
@@ -86,9 +86,9 @@ full modulus, using the canonical monoidal pullback comparison. -/
 @[reassoc] theorem tensor_normalized_sections
     (M N : RigidifiedLineBundle i)
     (s : 𝟙_ X.Modules ⟶ M.L) (t : 𝟙_ X.Modules ⟶ N.L)
-    (hs : pullbackSection i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules))
-    (ht : pullbackSection i t ≫ N.trivialization.hom = 𝟙 (𝟙_ D.Modules)) :
-    pullbackSection i ((λ_ (𝟙_ X.Modules)).inv ≫ (s ⊗ₘ t)) ≫
+    (hs : pullbackUnitHom i s ≫ M.trivialization.hom = 𝟙 (𝟙_ D.Modules))
+    (ht : pullbackUnitHom i t ≫ N.trivialization.hom = 𝟙 (𝟙_ D.Modules)) :
+    pullbackUnitHom i ((λ_ (𝟙_ X.Modules)).inv ≫ (s ⊗ₘ t)) ≫
       (M.tensor N).trivialization.hom = 𝟙 (𝟙_ D.Modules) := by
   let F : X.Modules ⥤ D.Modules := Scheme.Modules.pullback i
   have hsm : F.map s ≫ M.trivialization.hom =
@@ -101,7 +101,7 @@ full modulus, using the canonical monoidal pullback comparison. -/
     apply (cancel_epi (Scheme.Modules.pullbackTensorUnitObjIso i).inv).mp
     rw [← pullbackUnitComparison i]
     exact ht.trans (Scheme.Modules.pullbackUnitIso i).inv_hom_id.symm
-  rw [pullbackSection_def, pullbackUnitComparison]
+  rw [pullbackUnitHom_def, pullbackUnitComparison]
   change Functor.LaxMonoidal.ε F ≫
       F.map ((λ_ (𝟙_ X.Modules)).inv ≫ (s ⊗ₘ t)) ≫
       Functor.OplaxMonoidal.δ F M.L N.L ≫

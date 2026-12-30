@@ -5,10 +5,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.AffineSchemeModel
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.Model
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Finite Family Model
@@ -98,7 +98,7 @@ theorem exists_finiteIntermediateField_affine_scheme_model_family
             (by rw [Category.id_comp, Category.comp_id]))).obj (X₀ i) ≅ X i) := by
   classical
   choose Fᵢ hFᵢ Mᵢ eᵢ using fun i ↦
-    exists_finiteIntermediateField_affine_scheme_model k L (U i) (f i) (X i)
+    exists_finiteIntermediateField_scheme_model k L (U i) (f i) (X i)
   let : ∀ i, FiniteDimensional k (Fᵢ i) := hFᵢ
   let F : IntermediateField k L := ⨆ i, Fᵢ i
   let v (i : ι) : Fᵢ i →ₐ[k] F := IntermediateField.inclusion (le_iSup Fᵢ i)

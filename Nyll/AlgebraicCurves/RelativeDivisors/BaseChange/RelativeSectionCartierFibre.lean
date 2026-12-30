@@ -41,7 +41,7 @@ theorem markedSectionOnFibre_isPullback
   have hs' : σ' ≫ pullback.snd f s = 𝟙 T := pullback.lift_snd _ _ _
   have hBig : IsPullback (σ' ≫ pullback.snd f s) s s (σ ≫ f) := by
     rw [hs', hσ]
-    exact IsPullback.of_horiz_isIso ⟨by simp only [Category.id_comp, Category.comp_id]⟩
+    exact IsPullback.id_horiz s
   exact hBig.of_right (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback f s).flip
 
 /-- The full ideal of a relative section pulls back to the full kernel of

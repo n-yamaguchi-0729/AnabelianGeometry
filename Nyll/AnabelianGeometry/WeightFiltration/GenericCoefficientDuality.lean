@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.FunctionFields.GenericSourceIso
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CoefficientBaseChangeIso
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.SourceIsoGalois
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.OverQuotient.CoefficientProjection
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GeometricGaloisSourceDuality
 
 /-!
@@ -32,6 +32,67 @@ namespace AnabelianGeometry.WeightFiltration
 
 local instance torsionTopology (S : Scheme.{u}) :
     TopologicalSpace (Multiplicative (finiteTorsionCohomology S 1)) := ⊥
+
+open CategoryTheory.Limits AnabelianGeometry.ArithmeticIsomorphisms in
+/-- A lift of the coefficient automorphism has the arithmetic label obtained
+by conjugating by the fixed change of field-fibre comparison. -/
+theorem genericCoefficient_sourceAction_conjugateLabel
+    (k K : Type u) [Field k] [Field K] [Algebra k K]
+    [IsSepClosure k K] [IsSepClosed K]
+    (X : Scheme.{u}) (f : X ⟶ Spec (.of k))
+    [IsIntegral (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)]
+    (Ω : Type u) [Field Ω] [IsSepClosed Ω]
+    [Algebra (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField Ω]
+    [IsSepClosure
+      (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField Ω]
+    [Algebra K Ω] [Algebra k Ω] [IsScalarTower k K Ω]
+    (xi : Spec (.of Ω) ⟶ pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
+    (hxi : xi = (pullback
+      (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).genericExtensionMorphism Ω)
+    (hcoef : xi ≫ pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f = ξ K Ω)
+    (hbase : (xi ≫ pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ≫ f = ξ k Ω) :
+    ∀ σ : Gal(K/k),
+      ∃ (a : Ω ≃+* Ω)
+        (_ha : ∀ z : (pullback (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).functionField,
+          a (algebraMap _ Ω z) = algebraMap _ Ω
+            ((coefficientBaseChangeIso k K f σ).hom.functionFieldRingEquivOfIsOpenImmersion z))
+        (hpoint : Spec.map (CommRingCat.ofHom a.toRingHom) ≫ xi =
+          xi ≫ (coefficientBaseChangeIso k K f σ).hom),
+        let e := Scheme.Spec.mapIso a.toCommRingCatIso.op
+        let p := pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k K))) f
+        let hz : e.hom ≫ (xi ≫ p) = xi ≫ p := by
+          change Spec.map (CommRingCat.ofHom a.toRingHom) ≫ (xi ≫ p) = xi ≫ p
+          rw [← Category.assoc, hpoint, Category.assoc, coefficientBaseChangeIso_hom_snd]
+        arithmeticFundamentalGroupHom k K f (xi ≫ p)
+          (Aut.of (fiberSourceIso (xi ≫ p) e ≪≫ eqToIso (congrArg fiber hz))) =
+          let δ := coefficientProjectionConjugator k K Ω f (xi ≫ p) hbase
+          δ * σ * δ⁻¹ := by
+  intro σ
+  let θ := coefficientBaseChangeIso k K f σ
+  obtain ⟨a, ha, hpoint₀⟩ := exists_genericPoint_sourceIso θ Ω
+  have hpoint : Spec.map (CommRingCat.ofHom a.toRingHom) ≫ xi = xi ≫ θ.hom := by
+    rw [hxi]
+    exact hpoint₀
+  refine ⟨a, ha, hpoint, ?_⟩
+  intro e p hz
+  have hρspec : Spec.map (CommRingCat.ofHom (a.toRingHom.comp (algebraMap K Ω))) =
+      Spec.map (CommRingCat.ofHom ((algebraMap K Ω).comp σ.toRingHom)) := by
+    change Spec.map (CommRingCat.ofHom (algebraMap K Ω) ≫ CommRingCat.ofHom a.toRingHom) =
+      Spec.map (CommRingCat.ofHom σ.toRingHom ≫ CommRingCat.ofHom (algebraMap K Ω))
+    rw [Spec.map_comp, Spec.map_comp]
+    change Spec.map (CommRingCat.ofHom a.toRingHom) ≫ ξ K Ω =
+      ξ K Ω ≫ Spec.map (CommRingCat.ofHom σ.toRingHom)
+    rw [← hcoef, ← Category.assoc, hpoint, Category.assoc, coefficientBaseChangeIso_hom_fst]
+    exact (Category.assoc _ _ _).symm
+  have hρ : a.toRingHom.comp (algebraMap K Ω) =
+      (algebraMap K Ω).comp σ.toRingHom :=
+    congrArg (fun m => m.hom) (Spec.map_injective hρspec)
+  let g := Aut.of (fiberSourceIso (xi ≫ p) e ≪≫ eqToIso (congrArg fiber hz))
+  exact (arithmeticFundamentalGroupHom_eq_conjugate_coefficientProjection
+    k K Ω f (xi ≫ p) hbase g).trans
+    (congrArg (fun z ↦ coefficientProjectionConjugator k K Ω f (xi ≫ p) hbase * z *
+      (coefficientProjectionConjugator k K Ω f (xi ≫ p) hbase)⁻¹)
+      (coefficientProjection_sourceAction k K Ω f (xi ≫ p) hbase e a.toRingHom rfl σ hρ hz))
 
 /-- Every actual coefficient automorphism has a generic source lift, with one
 fixed arithmetic base-point correction valid for all coefficient elements. -/
@@ -86,31 +147,10 @@ theorem exists_genericCoefficient_sourceAction
             Spec.map (CommRingCat.ofHom (algebraMap k Ω))
         rw [← Spec.map_comp]
         rfl
-  obtain ⟨α, hα⟩ := arithmeticFundamentalGroupHom_sourceAction k L Ω f (xi ≫ p) hbase
-  refine ⟨α, ?_⟩
-  intro σ
-  let θ := coefficientBaseChangeIso k L f σ
-  obtain ⟨a, ha, hpoint₀⟩ := exists_genericPoint_sourceIso θ Ω
-  let e := Scheme.Spec.mapIso a.toCommRingCatIso.op
-  have hpoint : e.hom ≫ xi = xi ≫ θ.hom := by
-    change Spec.map (CommRingCat.ofHom a.toRingHom) ≫ xi = xi ≫ θ.hom
-    rw [hxi]
-    exact hpoint₀
-  refine ⟨a, ha, hpoint, ?_⟩
-  have hz : e.hom ≫ (xi ≫ p) = xi ≫ p := by
-    rw [← Category.assoc, hpoint, Category.assoc, coefficientBaseChangeIso_hom_snd]
-  have hρspec : Spec.map (CommRingCat.ofHom (a.toRingHom.comp (algebraMap L Ω))) =
-      Spec.map (CommRingCat.ofHom ((algebraMap L Ω).comp σ.toRingHom)) := by
-    change Spec.map (CommRingCat.ofHom (algebraMap L Ω) ≫ CommRingCat.ofHom a.toRingHom) =
-      Spec.map (CommRingCat.ofHom σ.toRingHom ≫ CommRingCat.ofHom (algebraMap L Ω))
-    rw [Spec.map_comp, Spec.map_comp]
-    change e.hom ≫ ξ L Ω = ξ L Ω ≫ Spec.map (CommRingCat.ofHom σ.toRingHom)
-    rw [← hL, ← Category.assoc, hpoint, Category.assoc, coefficientBaseChangeIso_hom_fst]
-    exact (Category.assoc _ _ _).symm
-  have hρ : a.toRingHom.comp (algebraMap L Ω) =
-      (algebraMap L Ω).comp σ.toRingHom :=
-    congrArg (fun m => m.hom) (Spec.map_injective hρspec)
-  exact hα e a.toRingHom rfl σ hρ hz
+  let : IsSepClosed L := IsSepClosure.sep_closed k
+  exact ⟨AnabelianGeometry.ArithmeticIsomorphisms.coefficientProjectionConjugator
+    k L Ω f (xi ≫ p) hbase, genericCoefficient_sourceAction_conjugateLabel
+      k L X f Ω xi hxi hL hbase⟩
 
 /-- At the actual generic geometric point, existing H¹ duality intertwines
 all coefficient pullbacks and arithmetic Galois actions, with one fixed

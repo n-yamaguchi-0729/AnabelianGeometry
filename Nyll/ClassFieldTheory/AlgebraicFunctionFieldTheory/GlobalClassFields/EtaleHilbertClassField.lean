@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -61,10 +61,10 @@ theorem finiteEtale_le_hilbertClassField_of_rational_fiber
             M.C.fromSpecStalk (genericPoint M.C))
       (x : closedPoints M.C)
       (ε : Spec (.of k) ⟶ M.C) (_hε : ε ≫ M.toBase = 𝟙 _)
-      (_hεx : ε (IsLocalRing.closedPoint k) = x.1)
-      (_hsplit : ∀ y : closedPoints N.C, π y.1 = x.1 →
+      (_hεx : ε (IsLocalRing.closedPoint k) = x.val)
+      (_hsplit : ∀ y : closedPoints N.C, π y.val = x.val →
         ∃ s : Spec (.of k) ⟶ N.C,
-          s ≫ π = ε ∧ s (IsLocalRing.closedPoint k) = y.1),
+          s ≫ π = ε ∧ s (IsLocalRing.closedPoint k) = y.val),
       E.val ≤ (hilbertClassField k K {M.placeOfPoint x}
         (Finset.singleton_nonempty _)).val := by
   intro akΩ aRΩ hkKΩ hRKΩ hkRΩ M N π hfinite hetale hπ hgeneric x ε hε hεx hsplit
@@ -74,8 +74,8 @@ theorem finiteEtale_le_hilbertClassField_of_rational_fiber
   have halong : algebraAlong φ = (inferInstance : Algebra K E.val) :=
     toAlgebra_algebraMap
   have hpoints (y : closedPoints N.C) :
-      ∃ hx : IsClosed ({π y.1} : Set M.C),
-        (N.placeOfPoint y).restrict K = M.placeOfPoint ⟨π y.1, hx⟩ ∧
+      ∃ hx : IsClosed ({π y.val} : Set M.C),
+        (N.placeOfPoint y).restrict K = M.placeOfPoint ⟨π y.val, hx⟩ ∧
           (N.placeOfPoint y).ramificationIndex K = 1 := by
     obtain ⟨hx, hrestrict, hramification⟩ :=
       M.closedPoint_restrictAlong_ramificationIndex_eq_one_of_finiteEtale
@@ -110,7 +110,7 @@ theorem finiteEtale_le_hilbertClassField_of_rational_fiber
   have hy : N.placeOfPoint y = w := N.placeEquiv.apply_symm_apply w
   obtain ⟨hx, hrestrict, _⟩ := hpoints y
   rw [hy] at hrestrict
-  have hxy : (⟨π y.1, hx⟩ : closedPoints M.C) = x :=
+  have hxy : (⟨π y.val, hx⟩ : closedPoints M.C) = x :=
     M.placeOfPoint_bijective.1 (hrestrict.symm.trans hwx)
   obtain ⟨s, hsπ, hsy⟩ := hsplit y (congrArg Subtype.val hxy)
   have hs : s ≫ N.toBase = 𝟙 _ := by
@@ -118,9 +118,6 @@ theorem finiteEtale_le_hilbertClassField_of_rational_fiber
   have hwrat : w.IsRational := by
     rw [← hy]
     exact N.isRational_placeOfPoint_of_section s hs y hsy.symm
-  have hvrat : (w.restrict K).IsRational := by
-    rw [hwx]
-    exact M.isRational_placeOfPoint_of_section ε hε x hεx.symm
-  exact ⟨hunramified w, Place.inertiaDeg_eq_one_of_isRational w hwrat hvrat⟩
+  exact ⟨hunramified w, ((w.isRational_iff_restrict_and_inertiaDeg_one (F := K)).mp hwrat).2⟩
 
 end FunctionField

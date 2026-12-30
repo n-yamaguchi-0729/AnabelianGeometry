@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,6 +48,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open EtaleCohomology EtaleCohomology.Classical
 
@@ -58,14 +60,12 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
   (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) (n : ℕ)
   (d : Bool → Sheaf.H.{u} (etaleGenericUnitQuotient X) 0)
   (b : Bool → Sheaf.H.{u} (etaleGenericUnitShortComplex X).X₂ 0)
-  (hb : ∀ i, Sheaf.H.map (etaleGenericUnitShortComplex X).g 0 (b i) =
+  (hb : ∀ i, Sheaf.H.map.{u} (etaleGenericUnitShortComplex X).g 0 (b i) =
     ℓ ^ (n + 1) • d i)
   {T : X.Etale} (hT : IsTerminal T)
 
 local notation "R" => ULift (ZMod (ℓ ^ (n + 1)))
-local notation "C" =>
-  (CategoryTheory.Functor.obj (constantSheaf X.smallEtaleTopology (ModuleCat R))) (ModuleCat.of R R)
-local notation "V[" i "]" => (CategoryTheory.Functor.obj (finiteEtaleToEtale X))
+local notation "V[" i "]" => (CategoryTheory.Functor.obj (finiteEtaleInclusion X))
   (finiteModuleGenericKummerDivisorCover c ℓ hℓ n (d i) (b i) (hb i))
 local notation "Q[" i "]" =>
   finiteModuleGenericKummerDivisorExtension c ℓ hℓ n (d i) (b i) (hb i)
@@ -146,14 +146,18 @@ local notation "hβ[" i "]" =>
 /-- The two actual module cocycles are constructed from the two
 original lift sections on the same original covering object. -/
 def finiteKummerCupCommonCocycle (i : Bool) :
-    (freeModuleSheafFunctor X R).obj (cechEdgeFunctor (yoneda.map f)) ⟶ C :=
+    (freeModuleSheafFunctor X (ULift.{u} (ZMod (ℓ ^ (n + 1))))).obj
+      (cechEdgeFunctor (yoneda.map f)) ⟶
+      (constantSheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} (ZMod (ℓ ^ (n + 1)))))).obj
+        (ModuleCat.of R R) :=
   abelianExtensionModuleCechCocycle X R hT f Q[i].f Q[i].g Q[i].zero hQ[i] β[i] hβ[i]
 
 /-- The original triangle differential kills each actual common
 cover cocycle. -/
 theorem finiteKummerCupCommonCocycle_cocycle (i : Bool) :
-    (presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
-        (freeModuleCechTriangleBoundaryNat R (yoneda.map f)) ≫
+    (presheafToSheaf X.smallEtaleTopology
+      (ModuleCat.{u} (ULift.{u} (ZMod (ℓ ^ (n + 1)))))).map
+        (freeModuleCechTriangleBoundaryNat (ULift.{u} (ZMod (ℓ ^ (n + 1)))) (yoneda.map f)) ≫
       finiteKummerCupCommonCocycle c ℓ hℓ n d b hb hT i = 0 :=
   abelianExtensionModuleCechCocycle_cocycle X R hT f Q[i].f Q[i].g Q[i].zero hQ[i] β[i] hβ[i]
 

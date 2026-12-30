@@ -40,21 +40,21 @@ universe u
 charts of an integral scheme, regarded in the same absolute Galois group. -/
 def affineNormalizationInertiaGenerators (X : Scheme.{u}) [IsIntegral X] :
     Set Gal(SeparableClosure X.functionField/X.functionField) :=
-  { σ | ∃ (U : X.affineOpens) (hU : Nonempty U.1),
-      let : Nonempty U.1 := hU
-      let : Algebra Γ(X, U.1) (SeparableClosure X.functionField) :=
-        X.affineExtensionAlgebra U.1 (SeparableClosure X.functionField)
-      let : IsFractionRing Γ(X, U.1) X.functionField :=
-        functionField_isFractionRing_of_isAffineOpen X U.1 U.2
-      let : IsScalarTower Γ(X, U.1) X.functionField
+  { σ | ∃ (U : X.affineOpens) (hU : Nonempty U.val),
+      let : Nonempty U.val := hU
+      let : Algebra Γ(X, U.val) (SeparableClosure X.functionField) :=
+        X.affineExtensionAlgebra U.val (SeparableClosure X.functionField)
+      let : IsFractionRing Γ(X, U.val) X.functionField :=
+        functionField_isFractionRing_of_isAffineOpen X U.val U.property
+      let : IsScalarTower Γ(X, U.val) X.functionField
           (SeparableClosure X.functionField) :=
         IsScalarTower.of_algebraMap_eq' rfl
       let : MulSemiringAction Gal(SeparableClosure X.functionField/X.functionField)
-          (integralClosure Γ(X, U.1) (SeparableClosure X.functionField)) :=
-        IsIntegralClosure.MulSemiringAction Γ(X, U.1) X.functionField
+          (integralClosure Γ(X, U.val) (SeparableClosure X.functionField)) :=
+        IsIntegralClosure.MulSemiringAction Γ(X, U.val) X.functionField
           (SeparableClosure X.functionField)
-          (integralClosure Γ(X, U.1) (SeparableClosure X.functionField))
-      ∃ Q : Ideal (integralClosure Γ(X, U.1) (SeparableClosure X.functionField)),
+          (integralClosure Γ(X, U.val) (SeparableClosure X.functionField))
+      ∃ Q : Ideal (integralClosure Γ(X, U.val) (SeparableClosure X.functionField)),
         Q.IsPrime ∧ σ ∈ Q.inertia Gal(SeparableClosure X.functionField/X.functionField) }
 
 /-- A finite Galois restriction kills every original normalization inertia
@@ -71,29 +71,29 @@ theorem affineNormalizationInertiaGenerators_subset_fixingSubgroup_iff_etale
   · intro h
     apply (etale_genericNormalization_iff_all_affine_inertia_eq_bot X E).mpr
     intro U hU actualAlgebra actualFraction actualTower actualAction
-    let : Algebra Γ(X, U.1) (SeparableClosure X.functionField) :=
-      X.affineExtensionAlgebra U.1 (SeparableClosure X.functionField)
-    have : IsScalarTower Γ(X, U.1) X.functionField
+    let : Algebra Γ(X, U.val) (SeparableClosure X.functionField) :=
+      X.affineExtensionAlgebra U.val (SeparableClosure X.functionField)
+    have : IsScalarTower Γ(X, U.val) X.functionField
         (SeparableClosure X.functionField) :=
       IsScalarTower.of_algebraMap_eq' rfl
-    apply (all_normalization_inertia_le_fixingSubgroup_iff Γ(X, U.1)
+    apply (all_normalization_inertia_le_fixingSubgroup_iff Γ(X, U.val)
       X.functionField (SeparableClosure X.functionField) E).mp
     intro Q hQ σ hσ
     exact h ⟨U, hU, Q, hQ, hσ⟩
   · intro h σ hσ
     obtain ⟨U, hU, Q, hQ, hσQ⟩ := hσ
-    have : Nonempty U.1 := hU
-    let : Algebra Γ(X, U.1) (SeparableClosure X.functionField) :=
-      X.affineExtensionAlgebra U.1 (SeparableClosure X.functionField)
-    have : IsFractionRing Γ(X, U.1) X.functionField :=
-      functionField_isFractionRing_of_isAffineOpen X U.1 U.2
-    have : IsScalarTower Γ(X, U.1) X.functionField
+    have : Nonempty U.val := hU
+    let : Algebra Γ(X, U.val) (SeparableClosure X.functionField) :=
+      X.affineExtensionAlgebra U.val (SeparableClosure X.functionField)
+    have : IsFractionRing Γ(X, U.val) X.functionField :=
+      functionField_isFractionRing_of_isAffineOpen X U.val U.property
+    have : IsScalarTower Γ(X, U.val) X.functionField
         (SeparableClosure X.functionField) :=
       IsScalarTower.of_algebraMap_eq' rfl
     have : Q.IsPrime := hQ
     have hfinite :=
       (etale_genericNormalization_iff_all_affine_inertia_eq_bot X E).mp h U
-    exact (all_normalization_inertia_le_fixingSubgroup_iff Γ(X, U.1)
+    exact (all_normalization_inertia_le_fixingSubgroup_iff Γ(X, U.val)
       X.functionField (SeparableClosure X.functionField) E).mpr hfinite Q hσQ
 
 /-- On an arbitrary normal integral scheme, the literal generic-point

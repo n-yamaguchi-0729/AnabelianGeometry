@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -24,8 +23,6 @@ The Picard construction supplies one designation, one representing Poincaré fam
 and one Abel--Jacobi morphism.  The point-difference theorem and that same family's
 point comparison make the actual morphism bijective on rational points.  In
 characteristic zero, the proper smooth curve criterion makes it an isomorphism.
-
-The imported Picard construction retains its Anthropic FLT provenance in its source.
 -/
 
 @[expose] public section
@@ -49,7 +46,7 @@ theorem exists_abelJacobi_isIso_of_genus_one (M : CurveModel K F)
       (_ : RepresentsRelSubPic M.toBase s (algEquivZeroCut M.toBase s) D)
       (aj : SchemeHomOver M.toBase D.toBase),
       Smooth D.toBase ∧ IsProper D.toBase ∧ GeometricallyConnected D.toBase ∧
-      s.1 ≫ aj.1 = D.zeroSection ∧ IsIso aj.1 := by
+      s.val ≫ aj.val = D.zeroSection ∧ IsIso aj.val := by
   obtain ⟨D, h, aj, hsm, hpr, hgc, hbase, _, pts, _, hpts⟩ :=
     M.exists_representsRelSubPic_abelJacobi_of_isAlgClosed K F s
   have : Smooth D.toBase := hsm
@@ -84,7 +81,7 @@ theorem exists_abelJacobi_isIso_of_genus_one (M : CurveModel K F)
       (fun p : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase => p ≫ f) := by
     constructor
     · intro x y hxy
-      apply (schemeHomOverEquivOverHom (𝟙 (Spec (CommRingCat.of K))) M.toBase).symm.injective
+      apply (triangleEquiv (𝟙 (Spec (CommRingCat.of K))) M.toBase).symm.injective
       apply hbij.1
       apply Subtype.ext
       exact congrArg Over.Hom.left hxy
@@ -93,7 +90,7 @@ theorem exists_abelJacobi_isIso_of_genus_one (M : CurveModel K F)
       refine ⟨schemeHomOverToOverHom x, ?_⟩
       apply Over.OverMorphism.ext
       exact congrArg Subtype.val hx
-  have haj : IsIso aj.1 :=
+  have haj : IsIso aj.val :=
     Scheme.Hom.isIso_of_bijective_points_of_charZero M.toBase D.toBase f hOver
   exact ⟨D, h, aj, hsm, hpr, hgc, hbase, haj⟩
 

@@ -141,12 +141,12 @@ def idealLocalizationResidueEquiv
   letI : IsDiscreteValuationRing S :=
     idealLocalizationSubalgebra_dvr B L P hP
   let e : S ≃+* V := idealLocalizationEquiv B L P hP
-  haveI : ((IsLocalRing.maximalIdeal S).map e).IsMaximal :=
+  haveI : ((IsLocalRing.maximalIdeal S).map e.toRingHom).IsMaximal :=
     Ideal.map_isMaximal_of_equiv e
   have hmax : IsLocalRing.maximalIdeal V =
-      (IsLocalRing.maximalIdeal S).map e :=
+      (IsLocalRing.maximalIdeal S).map e.toRingHom :=
     (IsLocalRing.eq_maximalIdeal
-      (R := V) (I := (IsLocalRing.maximalIdeal S).map e)
+      (R := V) (I := (IsLocalRing.maximalIdeal S).map e.toRingHom)
       inferInstance).symm
   exact (IsLocalization.AtPrime.equivQuotMaximalIdeal P S).toRingEquiv.trans
     (Ideal.quotientEquiv
@@ -303,8 +303,7 @@ theorem globalIdealInertiaToDecomposition_mem_localIdealInertia :
     rw [IsLocalization.eq_mk'_iff_mul_eq]
     apply Subtype.ext
     change (x : L) * algebraMap B L s = algebraMap B L a
-    rw [hx]
-    simp [hs0]
+    rw [hx, inv_mul_cancel_right₀ hsL0]
   have hsigmays : sigmays =
       IsLocalization.mk' S ((sigma : Gal(L/K)) • a)
         ⟨(sigma : Gal(L/K)) • s, hsigma⟩ := by

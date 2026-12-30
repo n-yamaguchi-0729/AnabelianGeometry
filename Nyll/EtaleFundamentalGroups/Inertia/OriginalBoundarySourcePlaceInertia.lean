@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ namespace EtaleFundamentalGroups.Inertia
 universe u
 
 attribute [local instance] normalizationCommAlgGaloisAction
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 local instance sourcePlaceOpenDominant {X U : Scheme.{u}}
     [IsIntegral X] [IsIntegral U] (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=
@@ -172,11 +172,11 @@ theorem normalizationWildImageAt_eq_iSup_sourcePlaceWild
   let fA (Q : Ideal (normalizationCommAlgCat A Ω)) :
       (actualNormalizationInertiaGroup A K Ω Q).carrier →ₜ* π₁ᵉᵗ(ξ K Ω ≫ p) :=
     { toMonoidHom := q.toMonoidHom.comp (actualNormalizationInertiaInclusion A K Ω Q).hom'
-      continuous_toFun := q.continuous.comp continuous_subtype_val }
+      continuous_toFun := q.continuous.comp continuous_subtypeVal }
   let fR (Qv : Ideal (normalizationCommAlgCat R Ω)) :
       (actualNormalizationInertiaGroup R K Ω Qv).carrier →ₜ* π₁ᵉᵗ(ξ K Ω ≫ p) :=
     { toMonoidHom := q.toMonoidHom.comp (actualNormalizationInertiaInclusion R K Ω Qv).hom'
-      continuous_toFun := q.continuous.comp continuous_subtype_val }
+      continuous_toFun := q.continuous.comp continuous_subtypeVal }
   have hA (Q : Ideal (normalizationCommAlgCat A Ω)) :
       (fA Q).toMonoidHom.range = (Q.inertia Gal(Ω/K)).map q.toMonoidHom := by
     change (q.toMonoidHom.comp (Q.inertia Gal(Ω/K)).subtype).range = _

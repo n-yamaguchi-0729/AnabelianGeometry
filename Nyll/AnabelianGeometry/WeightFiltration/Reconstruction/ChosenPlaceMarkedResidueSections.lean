@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.ResidueBoundaryMarkEquiv
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.SplitBoundaryBaseChange
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 
 /-! # Matching the literal specializations of the boundary sections -/
 
@@ -87,14 +88,9 @@ theorem exists_chosenPlaceResidueSection_matching
       (hr : (Set.range u)ᶜ = ⋃ t, Set.range (r t))
       (hp : ∀ t, Set.range (rₛ t) = (pullback.snd s e) ⁻¹' Set.range (r t)) :
       (Set.range (coefficientModelMap s e u))ᶜ = ⋃ t, Set.range (rₛ t) := by
-    have hCart := coefficientBaseChange_isPullback s e u
-    have hRange : Set.range (coefficientModelMap s e u) = (pullback.snd s e) ⁻¹' Set.range u := by
-      have hMap : hCart.isoPullback.hom ≫ pullback.fst (pullback.snd s e) u =
-          coefficientModelMap s e u := hCart.isoPullback_hom_fst
-      rw [← hMap]
-      change Set.range (pullback.fst (pullback.snd s e) u ∘ hCart.isoPullback.hom) = _
-      rw [Set.range_comp, Set.range_eq_univ.mpr hCart.isoPullback.hom.surjective, Set.image_univ,
-        Scheme.Pullback.range_fst]
+    have hRange : Set.range (coefficientModelMap s e u) = (pullback.snd s e) ⁻¹' Set.range u :=
+      Stacks.Hilbert.DoubledLine.range_fst_of_isPullback
+        (coefficientBaseChange_isPullback s e u)
     rw [hRange, ← Set.preimage_compl, hr, Set.preimage_iUnion]
     exact congrArg (fun P : L → Set (↥(pullback s e : Scheme)) => ⋃ t, P t)
       (funext fun t => (hp t).symm)

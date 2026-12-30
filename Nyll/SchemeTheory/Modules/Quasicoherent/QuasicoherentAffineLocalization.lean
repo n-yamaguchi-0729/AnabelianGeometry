@@ -193,14 +193,48 @@ private theorem basicOpenLocalization_spec {R : CommRingCat.{u}}
   rw [← hr]
   exact spec_transported_clauses R M r
 
+/-- On a spectrum the two elementary localization clauses are also sufficient.
+Transport the clauses to the native R-module structures before using the
+criterion for localization away from a single element. -/
+theorem isQuasicoherent_iff_basicOpenLocalization {R : CommRingCat.{u}}
+    (M : (Spec R).Modules) :
+    M.IsQuasicoherent ↔ ∀ f : Γ(Spec R, ⊤), BasicOpenLocalization M ⊤ f := by
+  constructor
+  · intro h
+    exact basicOpenLocalization_spec M
+  intro localizes
+  apply (isQuasicoherent_iff_isIso_fromTildeΓ M).mpr
+  apply (isIso_fromTildeΓ_iff_isLocalizing M).mpr
+  intro r
+  have clauses :
+    (∀ x : Γ(M, (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv r)),
+      ∃ (n : ℕ) (y : Γ(M, ⊤)),
+        M.presheaf.map ((Spec R).basicOpen ((Scheme.ΓSpecIso R).inv r)).leTop.op y =
+          (Spec R).presheaf.map
+            ((Spec R).basicOpen ((Scheme.ΓSpecIso R).inv r)).leTop.op
+            (((Scheme.ΓSpecIso R).inv r) ^ n) • x) ∧
+    (∀ y : Γ(M, ⊤),
+      M.presheaf.map ((Spec R).basicOpen ((Scheme.ΓSpecIso R).inv r)).leTop.op y = 0 →
+        ∃ n : ℕ, ((Scheme.ΓSpecIso R).inv r) ^ n • y = 0) :=
+    localizes ((Scheme.ΓSpecIso R).inv r)
+  rw [basicOpen_eq_of_affine r] at clauses
+  refine IsLocalizedModule.Away.mk_of_addCommGroup
+    (isUnit_algebraMap_end_of_le_basicOpen (M := M) r le_rfl) ?_ ?_
+  · intro x
+    obtain ⟨n, y, eq⟩ := clauses.1 x
+    exact ⟨n, y, (spec_basic_scalar R M (PrimeSpectrum.basicOpen r) r n x).trans eq.symm⟩
+  · intro y hy
+    obtain ⟨n, eq⟩ := clauses.2 y hy
+    exact ⟨n, (spec_top_scalar R M r n y).trans eq⟩
+
 /-- Quasicoherence supplies the actual affine localization input to the
 compact-open section-gluing argument. -/
 theorem basicOpenLocalization_of_isQuasicoherent {X : Scheme.{u}}
-    (M : X.Modules) [M.IsQuasicoherent] (U : X.affineOpens) (f : Γ(X, U.1)) :
-    BasicOpenLocalization M U.1 f := by
-  let j : Spec Γ(X, U.1) ⟶ X := U.2.fromSpec
-  have : IsOpenImmersion j := IsAffineOpen.isOpenImmersion_fromSpec U.2
-  have htop : j ''ᵁ ⊤ = U.1 := j.image_top_eq_opensRange.trans U.2.opensRange_fromSpec
+    (M : X.Modules) [M.IsQuasicoherent] (U : X.affineOpens) (f : Γ(X, U.val)) :
+    BasicOpenLocalization M U.val f := by
+  let j : Spec Γ(X, U.val) ⟶ X := U.property.fromSpec
+  have : IsOpenImmersion j := IsAffineOpen.isOpenImmersion_fromSpec U.property
+  have htop : j ''ᵁ ⊤ = U.val := j.image_top_eq_opensRange.trans U.property.opensRange_fromSpec
   have hImage (g : Γ(X, j ''ᵁ ⊤)) : BasicOpenLocalization M (j ''ᵁ ⊤) g := by
     have h := (basicOpenLocalization_restrict_iff M j ⊤ ((j.appIso ⊤).hom g)).mp
       (basicOpenLocalization_spec (M.restrict j) ((j.appIso ⊤).hom g))

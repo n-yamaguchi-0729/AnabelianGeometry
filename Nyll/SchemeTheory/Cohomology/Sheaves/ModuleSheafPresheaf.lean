@@ -6,6 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Mathlib.Algebra.Module.LocalizedModule.Away
+import StacksFrontier.AlgebraicGeometry.TorsionQuasicoherent.Local
+
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafHom
 public import Nyll.SchemeTheory.Modules.Sections.SectionsAlgebra
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentAffineLocalization
@@ -13,6 +18,7 @@ public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import StacksFrontier.AlgebraicGeometry.Morphisms.QuasiSeparated.LocalizedRestriction
 
 /-!
 # The actual section presheaf of a native module sheaf
@@ -35,6 +41,8 @@ noncomputable section
 universe u
 
 open CategoryTheory TopologicalSpace Opposite
+
+open Stacks.AlgebraicGeometry.QcqsLocalizedRestriction (res_self res_res)
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -78,23 +86,18 @@ def toOModulePresheaf (M : X.Modules) : OModulePresheaf f where
     exact IsScalarTower.of_compHom R Γ(X, U) Γ(M, U)
   res h := sectionRestrictionOverBase f M h
   res_smul h a x := M.map_smul (homOfLE h) a x
-  res_refl U := by
-    apply LinearMap.ext
-    intro x
-    change M.presheaf.map (𝟙 (op U)) x = x
-    exact congrArg (fun k : Γ(M, U) ⟶ Γ(M, U) => k x) (M.presheaf.map_id (op U))
-  res_comp {U V W} h h' := by
-    apply LinearMap.ext
-    intro x
-    change M.presheaf.map ((homOfLE h').op ≫ (homOfLE h).op) x =
-      M.presheaf.map (homOfLE h).op (M.presheaf.map (homOfLE h').op x)
-    exact congrArg (fun k : Γ(M, W) ⟶ Γ(M, U) => k x)
-      (M.presheaf.map_comp (homOfLE h').op (homOfLE h).op)
+  res_refl U := LinearMap.ext fun x => res_self M (A := U) x
+  res_comp h h' := LinearMap.ext fun x => (res_res M h' h (h.trans h') x).symm
 
 /-- The Čech restriction acts on the literal original section. -/
 theorem toOModulePresheaf_res_apply (M : X.Modules) {U V : X.Opens}
     (h : U ≤ V) (x : Γ(M, V)) :
     (toOModulePresheaf f M).res h x = M.presheaf.map (homOfLE h).op x := rfl
+
+/-- The base action on Čech sections is the action through the existing section algebra. -/
+theorem toOModulePresheaf_algebraMap_smul (M : X.Modules) (U : X.Opens) (r : R)
+    (x : (toOModulePresheaf f M).obj U) :
+    r • x = (Scheme.TwoAffineOpenCover.algebraOfHom f U).algebraMap r • x := rfl
 
 /-- A native sheaf morphism gives its original section maps in the Čech
 presheaf category, with both base and structural scalar compatibility. -/
@@ -134,6 +137,23 @@ section finiteness required by the existing Čech coherence notion. -/
 theorem toOModulePresheaf_isCoherent (M : X.Modules)
     [M.IsQuasicoherent] [M.IsFiniteType] : (toOModulePresheaf f M).IsCoherent := by
   intro U
-  exact moduleFinite_sections_of_isFiniteType M U.1 U.2
+  exact Stacks.AlgebraicGeometry.CoherentFinite.finite_sections M U.property
+
+open Stacks.AlgebraicGeometry.TorsionQuasicoherent in
+open Stacks.AlgebraicGeometry.QuasicoherentBaseChange in
+theorem isQuasicoherent_of_toOModulePresheaf {R : Type u} [CommRing R] {X : Scheme.{u}}
+    (π : X ⟶ Spec (.of R)) (N : X.Modules) (hN : (toOModulePresheaf π N).IsQuasicoherent) :
+    N.IsQuasicoherent := by
+  refine isQuasicoherent_of_isLocalizedModule_restrictₗ
+    N fun U hU a => ?_
+  let := moduleOfLE N (X.basicOpen_le a)
+  let := algebraOfLE X (X.basicOpen_le a)
+  have : IsLocalization.Away a Γ(X, X.basicOpen a) := hU.isLocalization_basicOpen a
+  refine IsLocalizedModule.Away.mk_of_addCommGroup ?_ ?_ (hN ⟨U, hU⟩ a).2
+  · apply (Module.End.isUnit_iff _).mpr
+    exact (IsLocalization.Away.algebraMap_isUnit a).smul_bijective (β := Γ(N, X.basicOpen a))
+  · intro x
+    obtain ⟨n, y, hy⟩ := (hN ⟨U, hU⟩ a).1 x
+    exact ⟨n, y, hy.symm⟩
 
 end AlgebraicGeometry.Scheme.Modules

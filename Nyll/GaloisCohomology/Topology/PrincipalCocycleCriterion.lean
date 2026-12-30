@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,9 +41,9 @@ theorem exists_principal_of_class_eq_smul
   have hbd := congrArg (fun τ => τ.val 1 g) hb
   have hd := congrArg (fun τ => τ 1 g) (homogeneousCochains.d_apply A 0 b)
   rw [hd] at hbd
-  simp only [d_succ, d_zero, TopRep.hom_sub, ContIntertwiningMap.sub_apply,
+  simp only [d_succ, d_zero, TopRep.hom_sub, sub_apply,
     coind₁ι_toFun, coind₁Map_toFun, ConcreteCategory.hom_ofHom,
-    ContinuousMap.sub_apply] at hbd
+    sub_apply] at hbd
   change b.val g - b.val 1 =
     ((homogeneousCochains A).iCycles 1 (z - u • w)).val 1 g at hbd
   rw [map_sub, map_smul] at hbd

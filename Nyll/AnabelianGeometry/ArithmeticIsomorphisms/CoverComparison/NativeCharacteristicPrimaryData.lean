@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,7 +28,7 @@ private theorem exists_openSubgroupKernelEquiv_of_geometric
     [Group Γ] [TopologicalSpace Γ] (π : G →ₜ* Γ)
     (E : P ≃ₜ* π.toMonoidHom.ker) (U : OpenSubgroup G) :
     let m := (ContinuousMonoidHom.subtype π.toMonoidHom.ker).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom E)
+      (ContinuousMonoidHom.ofClass E)
     let H := U.comap m.toMonoidHom m.continuous
     let σ := π.comp (ContinuousMonoidHom.subtype U.toSubgroup)
     ∃ e : H.toSubgroup ≃ₜ* σ.toMonoidHom.ker, ∀ a, (e a).val.val = (E a.val).val := by
@@ -44,7 +44,7 @@ private theorem exists_openSubgroupKernelEquiv_of_geometric
         apply Subtype.ext
         apply Subtype.ext
         exact congrArg (fun x : π.toMonoidHom.ker => x.val) (map_mul E a.val b.val)
-      continuous_toFun := ((m.continuous.comp continuous_subtype_val).subtype_mk _).subtype_mk _ }
+      continuous_toFun := ((m.continuous.comp continuous_subtypeVal).subtype_mk _).subtype_mk _ }
   have : CompactSpace H.toSubgroup := H.isClosed.isClosedEmbedding_subtypeVal.compactSpace
   have hf : Function.Bijective f := by
     constructor
@@ -61,8 +61,6 @@ private theorem exists_openSubgroupKernelEquiv_of_geometric
       apply Subtype.ext
       exact congrArg (fun x : π.toMonoidHom.ker => x.val) ha
   exact ⟨ContinuousMulEquiv.ofBijectiveCompactToT2 f.toMonoidHom f.continuous hf, fun _ => rfl⟩
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 section GeometricCover
 
@@ -126,7 +124,7 @@ theorem exists_nativeTameCoverCharacteristicPrimaryData
   let η := Xg.genericExtensionMorphism (SeparableClosure Xg.functionField)
   let t₀ := tameProjection M.toBase j₀ η
   let m := (ContinuousMonoidHom.subtype (πt).toMonoidHom.ker).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom EX)
+    (ContinuousMonoidHom.ofClass EX)
   let H := U.comap m.toMonoidHom m.continuous
   let : CompactSpace H.toSubgroup := H.isClosed.isClosedEmbedding_subtypeVal.compactSpace
   obtain ⟨J, hJ⟩ := exists_openSubgroupKernelEquiv_of_geometric πt EX U

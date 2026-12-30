@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -28,6 +28,8 @@ open AlgebraicGeometry CategoryTheory EtaleFundamentalGroups.Cohomology Topologi
 
 namespace AlgebraicCurve.CurveModel.OpenKummer
 
+attribute [local instance] smallEtaleHasExt
+
 variable {K : Type u} [Field K] [IsSepClosed K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (S : Set (Place K F)) (n : ℕ+)
@@ -44,8 +46,7 @@ theorem kummerMonodromyHom_ker :
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     (kummerMonodromyHom M S n j hj hinterior hn xi).ker =
       Pic0.openKummerPowers K F S n := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   apply Subgroup.ext
   intro w
   change kummerMonodromyCharacter M S n w j hj hinterior hn xi = 1 ↔
@@ -60,8 +61,7 @@ def quotientCharacter :
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     (Pic0.openKummerUnits K F S n ⧸ Pic0.openKummerPowers K F S n) →*
       (Aut (FiniteEtale.fiber xi) →ₜ* rootsOfUnity (n : ℕ) K) := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   exact QuotientGroup.lift (Pic0.openKummerPowers K F S n)
     (kummerMonodromyHom M S n j hj hinterior hn xi)
     (kummerMonodromyHom_ker M S n j hj hinterior hn xi).ge
@@ -71,8 +71,7 @@ theorem quotientCharacter_injective :
     let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
     let : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
     Function.Injective (quotientCharacter M S n j hj hinterior hn xi) := by
-  let : TopologicalSpace (rootsOfUnity (n : ℕ) K) := ⊥
-  have : DiscreteTopology (rootsOfUnity (n : ℕ) K) := ⟨rfl⟩
+  intro topology discrete
   exact (QuotientGroup.injective_lift_iff (Pic0.openKummerPowers K F S n)
     (kummerMonodromyHom M S n j hj hinterior hn xi)
     (kummerMonodromyHom_ker M S n j hj hinterior hn xi).ge).mpr

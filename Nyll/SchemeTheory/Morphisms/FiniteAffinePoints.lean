@@ -6,17 +6,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.FiniteType.FiniteAlgebraHom
 public import Nyll.SchemeTheory.RingTheory.FiniteType.FrobeniusFixedAlgebraHom
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 
 /-!
-# Finiteness of actual affine points over finite rings
+# Finiteness of affine points fixed by a coefficient automorphism
 
-This is finiteness of morphisms over the base, not finiteness of the
-underlying topological fiber. The affine scheme may have positive dimension.
+The fixed values of the automorphism bound the possible images of a finite
+set of algebra generators.
 -/
 
 @[expose] public section
@@ -26,16 +25,6 @@ universe u
 open AlgebraicGeometry CategoryTheory NeronModelInfra
 
 namespace AnabelianGeometry.WeightFiltration
-
-/-- The actual finite-valued points of a finite-type affine scheme form a
-finite type, by the spectrum/algebra-homomorphism equivalence. -/
-theorem finite_affine_points
-    (R A B : Type u) [CommRing R] [CommRing A] [CommRing B]
-    [Algebra R A] [Algebra R B] [Algebra.FiniteType R A] [Finite B] :
-    Finite (SchemeHomOver (Spec.algebraMap R B) (Spec.algebraMap R A)) := by
-  have : Finite (A →ₐ[R] B) := finite_algHom_of_finiteType R A B
-  exact Finite.of_injective (Spec.homEquivAlgHom (R := R) (A := A) (B := B))
-    (Spec.homEquivAlgHom (R := R) (A := A) (B := B)).injective
 
 /-- Fixed affine points over any commutative base are finite when the coefficient
 automorphism has a finite set of fixed values. -/
@@ -102,28 +91,5 @@ theorem finite_fixed_points_of_isAffine
   apply Subtype.ext
   apply (cancel_mono X.isoSpec.hom).1
   exact congrArg (fun z => z.val.val) h
-
-/-- Actual affine points fixed by coefficient Frobenius form a finite type. -/
-theorem finite_frobenius_fixed_affine_points
-    (k A Ω : Type u) [Field k] [Fintype k] [CommRing A] [Field Ω]
-    [Algebra k A] [Algebra k Ω] [Algebra.FiniteType k A]
-    [Algebra.IsAlgebraic k Ω] :
-    Finite {x : SchemeHomOver (Spec.algebraMap k Ω) (Spec.algebraMap k A) //
-      Spec.map (CommRingCat.ofHom
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω).toRingHom) ≫ x.val = x.val} := by
-  have := finite_frobenius_fixed_values k Ω
-  exact finite_fixed_affine_points k A Ω (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω)
-
-/-- Frobenius-fixed points on an arbitrary affine finite-type presentation are finite. -/
-theorem finite_frobenius_fixed_points_of_isAffine
-    (k Ω : Type u) [Field k] [Fintype k] [Field Ω] [Algebra k Ω]
-    [Algebra.IsAlgebraic k Ω] (X : Scheme.{u}) [IsAffine X]
-    (c : X ⟶ Spec (.of k)) [LocallyOfFiniteType c] :
-    Finite {x : SchemeHomOver (Spec.algebraMap k Ω) c //
-      Spec.map (CommRingCat.ofHom
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω).toRingHom) ≫ x.val = x.val} := by
-  have := finite_frobenius_fixed_values k Ω
-  exact finite_fixed_points_of_isAffine k Ω
-    (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω) X c
 
 end AnabelianGeometry.WeightFiltration

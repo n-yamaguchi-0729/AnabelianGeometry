@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,9 +43,9 @@ theorem exists_mixed_of_threeStep_of_alignedNormalCover
     let q := arithmeticFundamentalGroupHom k K f₂ x₂
     let pA := arithmeticFundamentalGroupHom E K g₁ y₁
     let qA := arithmeticFundamentalGroupHom E K g₂ y₂
-    let i₁ := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s₁)).comp
+    let i₁ := (ContinuousMonoidHom.ofClass (continuousConjAut s₁)).comp
       (fundamentalGroupHom A₁.hom y₁)
-    let i₂ := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut s₂)).comp
+    let i₂ := (ContinuousMonoidHom.ofClass (continuousConjAut s₂)).comp
       (fundamentalGroupHom A₂.hom y₂)
     (∀ z, p (i₁ z) = (pA z).restrictScalars k) →
     (∀ z, q (i₂ z) = (qA z).restrictScalars k) →

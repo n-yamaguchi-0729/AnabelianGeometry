@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_not_mem_and_forall_ne_mem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,90 +15,16 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.StichtenothGenus
 public import Nyll.AlgebraicCurves.Geometry.OneLeDeg
 public import Nyll.AlgebraicCurves.Places.Basic
 
-/-!
-# Place exists not mem and forall ne mem
+/-! # A function with one pole
 
-Distinct places separate valuation-subring membership: a function can be excluded from one place
-while belonging to each place in a finite collection of others.
+If no function had a unique pole at a given place, every effective divisor
+supported there would have exactly the global regular functions as sections.
+The degree minus dimension would then have no upper bound.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Proofs.Place_exists_not_mem_and_forall_ne_mem
-attribute [-instance] AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-instance] AlgebraicCurve.Place.instIsPrimeCenter
-attribute [-instance] AlgebraicCurve.Place.instIsFractionRingIntegralClosureAt
-open _root_.AlgebraicCurve.Place
-  (instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt)
-in
-attribute [-instance]
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-instance] AlgebraicCurve.Place.instIsDedekindDomainIntegralClosureAt
-open _root_.AlgebraicCurve.Place
-  (instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt)
-in
-attribute [-instance]
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Place.differentialCoeff_zero
-  AlgebraicCurve.Place.differentialCoeff_dCoord AlgebraicCurve.TranscendenceTower.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.injEq AlgebraicCurve.TranscendenceTower.mk.injEq
-  AlgebraicCurve.PoleDivisorPackage.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.sizeOf_spec AlgebraicCurve.PoleDivisorPackage.mk.injEq
-attribute [-simp]
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-
-open _root_.AlgebraicCurve
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-private theorem _root_.AlgebraicCurve.Place.adicValuation_le_one_iff_mem (v : Place K F) {f : F} :
-    v.adicValuation f ≤ 1 ↔ f ∈ v.toValuationSubring := by
-  refine ⟨fun h => ?_, v.adicValuation_le_one_of_mem⟩
-  by_contra hf
-  have hf0 : f ≠ 0 := fun h0 => hf (h0 ▸ v.toValuationSubring.zero_mem)
-  have hinv : f⁻¹ ∈ v.toValuationSubring :=
-    (v.toValuationSubring.mem_or_inv_mem f).resolve_left hf
-  have hmax : (⟨f⁻¹, hinv⟩ : v.toValuationSubring) ∈
-      IsLocalRing.maximalIdeal v.toValuationSubring := by
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    rintro ⟨u, hu⟩
-    apply hf
-    have h1 : (((u⁻¹ : (v.toValuationSubring)ˣ) : v.toValuationSubring) : F) * f⁻¹ = 1 := by
-      have h := congrArg (fun a : v.toValuationSubring => (a : F)) u.inv_mul
-      simpa [hu] using h
-    have h2 : (((u⁻¹ : (v.toValuationSubring)ˣ) : v.toValuationSubring) : F) = f := by
-      rw [eq_inv_of_mul_eq_one_left h1, inv_inv]
-    rw [← h2]
-    exact SetLike.coe_mem _
-  have hlt : v.adicValuation f⁻¹ < 1 := by
-    have := (IsDedekindDomain.HeightOneSpectrum.intValuation_lt_one_iff_mem v.heightOneSpectrum
-      (⟨f⁻¹, hinv⟩ : v.toValuationSubring)).mpr (by rwa [heightOneSpectrum_asIdeal])
-    rwa [← v.adicValuation_coe] at this
-  rw [map_inv₀] at hlt
-  have hpos : 0 < v.adicValuation f := zero_lt_iff.mpr (v.adicValuation_ne_zero hf0)
-  have : 1 < v.adicValuation f := (inv_lt_one₀ hpos).mp hlt
-  exact absurd h (not_le.mpr this)
-
-open _root_.AlgebraicCurve.Place
-end AlgebraicCurve.Place
-
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve.Place
+open AlgebraicCurve
 
 theorem _root_.AlgebraicCurve.Place.exists_not_mem_and_forall_ne_mem
     {K F : Type*} [Field K] [PerfectField K] [Field F] [Algebra K F]
@@ -113,50 +33,32 @@ theorem _root_.AlgebraicCurve.Place.exists_not_mem_and_forall_ne_mem
     ∃ f : F, f ∉ v.toValuationSubring ∧
       ∀ w : AlgebraicCurve.Place K F, w ≠ v → f ∈ w.toValuationSubring := by
   classical
-  obtain ⟨_, hfin0, γ, D₀, hR⟩ :=
-    AlgebraicCurve.stichtenothGenusExists_of_isCurveOver (K := K) (F := F) hC
-  set n : ℕ := γ.toNat + 1 with hn
-  set D : Divisor K F := Finsupp.single v (n : ℤ) with hD
-  have hdeg : Divisor.degree D = (n : ℤ) * v.deg := Divisor.degree_single v n
-  have hvdeg : (1 : ℤ) ≤ v.deg := by exact_mod_cast AlgebraicCurve.one_le_deg v
-  have hmax := hR.isMax D
-  have hnγ : γ + 1 ≤ (n : ℤ) := by
-    have := Int.self_le_toNat γ
-    simp only [hn]; push_cast; omega
-  have hell : (2 : ℤ) ≤ (ell D : ℤ) := by
-    have : (n : ℤ) ≤ Divisor.degree D := by rw [hdeg]; nlinarith
-    linarith
-  have hell0 : ell (0 : Divisor K F) = 1 := ell_zero_eq_one_of_constantsAreBase hC
-  have hnot : ¬ (LSpace D ≤ LSpace (0 : Divisor K F)) := by
-    intro hle
-    have := hfin0
-    have hle' : Module.finrank K (LSpace D) ≤ Module.finrank K (LSpace (0 : Divisor K F)) :=
-      LinearMap.finrank_le_finrank_of_injective (f := Submodule.inclusion hle)
-        (Submodule.inclusion_injective hle)
-    have : (ell D : ℤ) ≤ (ell (0 : Divisor K F) : ℤ) := by exact_mod_cast hle'
-    rw [hell0] at this
-    push_cast at this
-    linarith
-  obtain ⟨f, hfD, hf0⟩ := Set.not_subset.mp hnot
-  have hfD' : f ∈ LSpace D := hfD
-  refine ⟨f, ?_, ?_⟩
-  · intro hfv
-    apply hf0
-    change f ∈ LSpace (0 : Divisor K F)
+  by_contra impossible
+  have fixed (n : ℤ) (hn : 0 ≤ n) :
+      LSpace (Finsupp.single v n : Divisor K F) = LSpace (0 : Divisor K F) := by
+    refine le_antisymm ?_ (lSpace_mono (Finsupp.single_nonneg.mpr hn))
+    intro f sectionAt
+    have elsewhere (w : Place K F) (ne : w ≠ v) : f ∈ w.toValuationSubring := by
+      have value := sectionAt w
+      rw [Finsupp.single_apply, ite_eq_right ne, WithZero.exp_zero] at value
+      exact w.mem_iff_adicValuation_le_one.mpr value
     intro w
-    rw [Finsupp.coe_zero, Pi.zero_apply, WithZero.exp_zero]
-    by_cases hw : w = v
-    · subst hw; exact w.adicValuation_le_one_of_mem hfv
-    · have h := hfD' w
-      have hDw : D w = 0 := by rw [hD, Finsupp.single_apply, ite_eq_right (Ne.symm hw)]
-      rwa [hDw, WithZero.exp_zero] at h
-  · intro w hw
-    have h := hfD' w
-    have hDw : D w = 0 := by rw [hD, Finsupp.single_apply, ite_eq_right (Ne.symm hw)]
-    rw [hDw, WithZero.exp_zero] at h
-    exact (w.adicValuation_le_one_iff_mem).mp h
-end AlgebraicCurves.Places.Proofs.Place_exists_not_mem_and_forall_ne_mem
-end ProofImplementation
+    rw [FunLike.coe_zero, Pi.zero_apply, WithZero.exp_zero, ← w.mem_iff_adicValuation_le_one]
+    rcases eq_or_ne w v with rfl | ne
+    · exact Classical.byContradiction fun pole => impossible ⟨f, pole, elsewhere⟩
+    · exact elsewhere w ne
+  obtain ⟨_, _, g, _, bound⟩ := stichtenothGenusExists_of_isCurveOver hC
+  let n := max 0 (g + (ell (0 : Divisor K F) : ℤ))
+  have hn : 0 ≤ n := le_max_left _ _
+  have dimension : ell (Finsupp.single v n : Divisor K F) = ell (0 : Divisor K F) :=
+    congrArg (fun M : Submodule K F => Module.finrank K M) (fixed n hn)
+  have limit := bound.isMax (Finsupp.single v n)
+  rw [Divisor.degree_single, dimension] at limit
+  have pos : (1 : ℤ) ≤ v.deg := by exact_mod_cast one_le_deg v
+  have growth := mul_le_mul_of_nonneg_left pos hn
+  rw [mul_one] at growth
+  unfold n at growth limit
+  omega
 
 attribute [-instance] AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
 attribute [-instance] AlgebraicCurve.Place.instIsScalarTowerResidueFieldRestrictPushforward

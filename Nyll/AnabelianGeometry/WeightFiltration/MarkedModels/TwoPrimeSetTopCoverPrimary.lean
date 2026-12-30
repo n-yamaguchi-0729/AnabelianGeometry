@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ abbrev abelianFirstTopCoverGeometric : Subgroup D := (H : Subgroup P).comap (Sub
 
 instance abelianFirstTopCoverGeometric_compact :
     CompactSpace (abelianFirstTopCoverGeometric sigma sigma' π U) :=
-  ((H).toOpenSubgroup.isClosed.preimage continuous_subtype_val
+  ((H).toOpenSubgroup.isClosed.preimage continuous_subtypeVal
     ).isClosedEmbedding_subtypeVal.compactSpace
 
 /-- The original arithmetic group normalizes the actual top geometric subgroup. -/

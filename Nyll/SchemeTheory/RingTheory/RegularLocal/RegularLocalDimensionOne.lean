@@ -12,14 +12,13 @@ public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+import StacksFrontier.RingTheory.DiscreteValuationRing.TFAE
 
 /-!
 # One-dimensional regular local rings are DVRs
 
-Regularity supplies the domain structure and identifies the dimension of
-the cotangent space with Krull dimension. The one-dimensional local-domain
-criterion then produces the discrete valuation ring structure. No domain
-or normality hypothesis is added to regularity.
+Stacks 00PD identifies the DVR condition with regularity in dimension
+one. The result uses the domain proof supplied by regularity.
 -/
 
 @[expose] public section
@@ -36,12 +35,8 @@ theorem isDiscreteValuationRing_of_isRegularLocalRing_dimension_one
     let : IsDomain R := IsRegularLocalRing.isDomain R
     IsDiscreteValuationRing R := by
   intro hdomain
-  apply IsLocalRing.finrank_CotangentSpace_eq_one_iff.mp
-  have hcotangent :
-      ((Module.finrank (IsLocalRing.ResidueField R)
-        (IsLocalRing.CotangentSpace R) : ℕ∞) : WithBot ℕ∞) =
-      ((1 : ℕ∞) : WithBot ℕ∞) :=
-    ((IsRegularLocalRing.iff_finrank_cotangentSpace R).mp inferInstance).trans hdim
-  exact ENat.natCast_inj.mp (WithBot.coe_eq_coe.mp hcotangent)
+  have h : IsRegularLocalRing R ∧ ringKrullDim R = 1 := ⟨inferInstance, hdim⟩
+  obtain ⟨_, hdvr⟩ := ((isDiscreteValuationRing_tfae R).out 3 1).mp h
+  exact hdvr
 
 end SchemeTheory

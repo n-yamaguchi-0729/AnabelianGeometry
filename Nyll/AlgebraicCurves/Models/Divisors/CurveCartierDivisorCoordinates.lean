@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,6 +47,8 @@ including all nonreduced multiplicities.
 noncomputable section
 
 universe u v
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open EtaleCohomology
@@ -103,19 +105,19 @@ place order as coefficient under the actual global divisor isomorphism. -/
 theorem genericUnitDivisorH0Equiv_of_local_equation
     (a : Sheaf.H.{u} (etaleGenericUnitQuotient M.C) 0)
     (w : Place K F) (U : M.C.Opens) [Nonempty U]
-    (hx : (M.placeEquiv.symm w).1 ∈ U)
+    (hx : (M.placeEquiv.symm w).val ∈ U)
     (f : Γ(M.C, U)) (hf : f ≠ 0) :
     let Q := etaleGenericUnitQuotient M.C
     let hT : IsTerminal (Scheme.Etale.mk (𝟙 M.C)) := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) M.C
-    Q.obj.map (hT.from ((zariskiToEtale M.C).obj U)).op
+    Q.obj.map (hT.from ((opensToEtale M.C).obj U)).op
         (Sheaf.H.equiv₀.{u} Q hT a) = openSectionGenericUnitQuotient M.C U f hf →
       M.genericUnitDivisorH0Equiv a w =
         w.ord (M.ffEquiv.symm (M.C.germToFunctionField U f)) := by
   intro Q hT hs
   let G := (etaleAbelianPushforward (M.C.fromSpecStalk (genericPoint M.C))).obj
     (etaleMultiplicativeGroupSheaf (Spec (.of M.C.functionField)))
-  let V := (zariskiToEtale M.C).obj U
+  let V := (opensToEtale M.C).obj U
   let T : M.C.Etale := Scheme.Etale.mk (𝟙 M.C)
   let m := hT.from V
   let π : G ⟶ Q := (etaleGenericUnitShortComplex M.C).g
@@ -145,7 +147,7 @@ theorem genericUnitDivisorH0Equiv_of_local_equation
   have hcoord : M.genericUnitDivisorH0Equiv a w =
       M.genericUnitsDivisorH0Map b w :=
     M.genericUnitDivisorH0Equiv_eq_of_section_eq a (Sheaf.H.map π 0 b) w V
-      ⟨⟨(M.placeEquiv.symm w).1, hx⟩, rfl⟩ (hs.trans hπ.symm)
+      ⟨⟨(M.placeEquiv.symm w).val, hx⟩, rfl⟩ (hs.trans hπ.symm)
   rw [hcoord, M.genericUnitsDivisorH0Map_apply]
   change w.ord (M.ffEquiv.symm ((genericPointUnitsH0Equiv M.C b).toMul :
     M.C.functionField)) = _
@@ -160,16 +162,16 @@ theorem genericUnitDivisorH0Equiv_cartier_apply
         (effectiveCartierGenericUnitH0 ⟨I, hI.isEffectiveCartier⟩) w =
       M.cartierMultiplicity I hI (M.placeEquiv.symm w) := by
   let x := M.placeEquiv.symm w
-  obtain ⟨U, hx, f, hf, hIf⟩ := hI.isEffectiveCartier x.1
-  have : Nonempty U.1 := ⟨⟨x.1, hx⟩⟩
+  obtain ⟨U, hx, f, hf, hIf⟩ := hI.isEffectiveCartier x.val
+  have : Nonempty U.val := ⟨⟨x.val, hx⟩⟩
   have hf0 : f ≠ 0 := by
     intro hz
-    apply (zero_ne_one : (0 : Γ(M.C, U.1)) ≠ 1)
+    apply (zero_ne_one : (0 : Γ(M.C, U.val)) ≠ 1)
     exact hf.left (by simp only [hz, zero_mul])
   have hc := M.genericUnitDivisorH0Equiv_of_local_equation
-    (effectiveCartierGenericUnitH0 ⟨I, hI.isEffectiveCartier⟩) w U.1 hx f hf0
+    (effectiveCartierGenericUnitH0 ⟨I, hI.isEffectiveCartier⟩) w U.val hx f hf0
     (effectiveCartierGenericUnitH0_section ⟨I, hI.isEffectiveCartier⟩ U f hf0 hIf)
-  have ho := M.ord_affineGenerator I hI U.1 U.2 f hIf x hx
+  have ho := M.ord_affineGenerator I hI U.val U.property f hIf x hx
   have hxw : M.placeOfPoint x = w := M.placeEquiv.apply_symm_apply w
   rw [hxw] at ho
   exact hc.trans ho

@@ -1,14 +1,14 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FiniteTame
+public import Nyll.EtaleFundamentalGroups.Tame.FiniteTame
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverInvariants
-public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+import StacksFrontier.AlgebraicGeometry.FunctionField.DominantMap
 
 /-!
 # Tameness and strict degree growth in the original intermediate tower
@@ -80,14 +80,23 @@ theorem functionField_degree_lt_of_nontrivial_intermediate_deck
     finiteDimensional_functionField_of_finiteEtale_isConnected R
   have : IsScalarTower X.functionField B.left.functionField A.left.functionField := by
     apply IsScalarTower.of_algebraMap_eq'
-    change A.hom.functionFieldMap (finiteEtale_hom_denseRange_of_isConnected A) =
-      (f.left.functionFieldMap (finiteEtale_hom_denseRange_of_isConnected R)).comp
-        (B.hom.functionFieldMap (finiteEtale_hom_denseRange_of_isConnected B))
-    rw [functionFieldMap_comp_of_dense B.hom
-      (finiteEtale_hom_denseRange_of_isConnected B) f.left
-      (finiteEtale_hom_denseRange_of_isConnected R)]
-    congr 1
-    exact (MorphismProperty.Over.w f).symm
+    have : IsDominant f.left := ⟨finiteEtale_hom_denseRange_of_isConnected R⟩
+    have : IsDominant B.hom := ⟨finiteEtale_hom_denseRange_of_isConnected B⟩
+    have : IsDominant A.hom := ⟨finiteEtale_hom_denseRange_of_isConnected A⟩
+    change AlgebraicGeometry.functionFieldMap A.hom =
+      (AlgebraicGeometry.functionFieldMap f.left).comp (AlgebraicGeometry.functionFieldMap B.hom)
+    suffices h : CommRingCat.ofHom (AlgebraicGeometry.functionFieldMap A.hom) =
+        CommRingCat.ofHom (AlgebraicGeometry.functionFieldMap B.hom) ≫
+          CommRingCat.ofHom (AlgebraicGeometry.functionFieldMap f.left) from
+      congrArg CommRingCat.Hom.hom h
+    apply Spec.map_injective
+    apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
+    rw [Spec.map_comp, Category.assoc,
+      functionFieldMap_fromSpecStalk (X := B.left) (Y := X) B.hom,
+      ← Category.assoc, functionFieldMap_fromSpecStalk (X := A.left) (Y := B.left) f.left,
+      functionFieldMap_fromSpecStalk (X := A.left) (Y := X) A.hom, Category.assoc]
+    exact congrArg (A.left.fromSpecStalk (genericPoint A.left) ≫ ·)
+      (MorphismProperty.Over.w f).symm
   have hmul := Module.finrank_mul_finrank
     X.functionField B.left.functionField A.left.functionField
   have hpos := Module.finrank_pos (R := X.functionField) (M := B.left.functionField)

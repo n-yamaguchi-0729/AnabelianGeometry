@@ -1,15 +1,15 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.ArtinSchreierPolynomial
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
 public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.ArtinSchreierSequence.RootExtraction
 
 /-!
 # The actual affine Artin–Schreier cover of a coefficient
@@ -18,6 +18,8 @@ Every coefficient in a ring of characteristic `p` gives the original finite
 étale cover defined by `T^p - T - a`. Its geometric fiber is identified with
 the roots of that equation through the literal algebra homomorphisms from
 the adjoined-root algebra. The cover need not be connected.
+
+The root algebra properties use the Stacks Project [Artin–Schreier sequence](https://stacks.math.columbia.edu/tag/0A3J).
 -/
 
 @[expose] public section
@@ -37,66 +39,20 @@ variable (R : Type u) [CommRing R] [Nontrivial R]
 /-- The actual root algebra of the given affine coefficient. -/
 abbrev ArtinSchreierAlgebra := AdjoinRoot (artinSchreierPolynomial p a)
 
-omit [Nontrivial R] [Fact p.Prime] [CharP R p] in
-theorem artinSchreierAlgebra_root :
-    AdjoinRoot.root (artinSchreierPolynomial p a) ^ p -
-      AdjoinRoot.root (artinSchreierPolynomial p a) =
-        algebraMap R (ArtinSchreierAlgebra R p a) a := by
-  have h := AdjoinRoot.eval₂_root (artinSchreierPolynomial p a)
-  change (X ^ p - X - C a : Polynomial R).eval₂
-    (algebraMap R (ArtinSchreierAlgebra R p a))
-      (AdjoinRoot.root (artinSchreierPolynomial p a)) = 0 at h
-  rw [eval₂_sub, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, sub_eq_zero] at h
-  exact h
-
-/-- The derivative is the unit `-1`, including when the cover is disconnected. -/
-theorem artinSchreierAlgebra_etale :
-    Algebra.Etale R (ArtinSchreierAlgebra R p a) := by
-  have : Algebra.FormallyEtale R (ArtinSchreierAlgebra R p a) :=
-    EtaleFundamentalGroups.Kummer.formallyEtale_adjoinRoot_of_monic_of_isUnit_aeval_derivative
-      (artinSchreierPolynomial_monic p (Fact.out : p.Prime).one_lt a)
-      (by rw [artinSchreierPolynomial_derivative, map_neg, map_one]
-          exact isUnit_neg_one)
-  exact ⟨inferInstance, inferInstance⟩
-
-omit [CharP R p] in
-theorem artinSchreierAlgebra_finite :
-    Module.Finite R (ArtinSchreierAlgebra R p a) :=
-  (artinSchreierPolynomial_monic p (Fact.out : p.Prime).one_lt a).finite_adjoinRoot
-
-omit [CharP R p] in
-/-- The monic root algebra is free of positive rank, hence faithfully flat.
-This supplies finite étale root adjunctions in successive Witt coordinates. -/
-theorem artinSchreierAlgebra_faithfullyFlat :
-    Module.FaithfullyFlat R (ArtinSchreierAlgebra R p a) := by
-  have hm := artinSchreierPolynomial_monic p (Fact.out : p.Prime).one_lt a
-  have hd : (artinSchreierPolynomial p a).natDegree = p := by
-    rw [artinSchreierPolynomial, natDegree_sub_C,
-      natDegree_sub_eq_left_of_natDegree_lt, natDegree_X_pow]
-    simpa only [natDegree_X, natDegree_X_pow] using (Fact.out : p.Prime).one_lt
-  let : Nontrivial (ArtinSchreierAlgebra R p a) :=
-    Ideal.Quotient.nontrivial_iff.mpr (by
-      intro htop
-      have hu := Ideal.span_singleton_eq_top.mp htop
-      have hdeg := congrArg Polynomial.natDegree (hm.eq_one_of_isUnit hu)
-      rw [hd, natDegree_one] at hdeg
-      exact (Fact.out : p.Prime).ne_zero hdeg)
-  let : Module.Free R (ArtinSchreierAlgebra R p a) := hm.free_adjoinRoot
-  infer_instance
-
 theorem artinSchreierAlgebra_charP : CharP (ArtinSchreierAlgebra R p a) p := by
   have : Module.FaithfullyFlat R (ArtinSchreierAlgebra R p a) :=
-    artinSchreierAlgebra_faithfullyFlat R p a
+    Stacks.ArtinSchreier.faithfullyFlat_adjoinRootAS a (Fact.out : p.Prime).one_lt
   exact charP_of_injective_algebraMap
     (FaithfulSMul.algebraMap_injective R (ArtinSchreierAlgebra R p a)) p
 
+omit [Nontrivial R] in
 /-- The polynomial construction gives an actual finite étale scheme morphism. -/
 theorem artinSchreierAlgebra_isFiniteEtale :
     IsFiniteEtale (Spec.algebraMap R (ArtinSchreierAlgebra R p a)) := by
   have : Module.Finite R (ArtinSchreierAlgebra R p a) :=
-    artinSchreierAlgebra_finite R p a
+    Stacks.ArtinSchreier.finite_adjoinRootAS a (Fact.out : p.Prime).one_lt
   have : Algebra.Etale R (ArtinSchreierAlgebra R p a) :=
-    artinSchreierAlgebra_etale R p a
+    Stacks.ArtinSchreier.etale_adjoinRootAS a (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero R p)
   have : IsFinite (Spec.algebraMap R (ArtinSchreierAlgebra R p a)) :=
     (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
   have : Etale (Spec.algebraMap R (ArtinSchreierAlgebra R p a)) :=
@@ -117,10 +73,11 @@ def artinSchreierAlgebraHomEquivRoots :
     (ArtinSchreierAlgebra R p a →ₐ[R] Ω) ≃
       {β : Ω // β ^ p - β = algebraMap R Ω a} where
   toFun f := ⟨f (AdjoinRoot.root _), by
-    rw [← map_pow, ← map_sub, artinSchreierAlgebra_root, f.commutes]⟩
-  invFun β := AdjoinRoot.liftAlgHom _ (Algebra.ofId R Ω) β.1 (by
-    change (X ^ p - X - C a : Polynomial R).eval₂ (algebraMap R Ω) β.1 = 0
-    rw [eval₂_sub, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, β.2, sub_self])
+    rw [← map_pow, ← map_sub]
+    exact (congrArg f (Stacks.ArtinSchreier.root_pow_sub_root (p := p) a)).trans (f.commutes a)⟩
+  invFun β := AdjoinRoot.liftAlgHom _ (Algebra.ofId R Ω) β.val (by
+    change (X ^ p - X - C a : Polynomial R).eval₂ (algebraMap R Ω) β.val = 0
+    rw [eval₂_sub, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, β.property, sub_self])
   left_inv f := by
     apply AdjoinRoot.algHom_ext
     exact AdjoinRoot.liftAlgHom_root _ _ _ _
@@ -135,7 +92,7 @@ def artinSchreierFiberEquivRoots :
       {β : Ω // β ^ p - β = algebraMap R Ω a} :=
   (FiniteEtale.fiberObjEquivHom (Spec.algebraMap R Ω) (artinSchreierCover R p a)).trans
     (({ toFun := fun f => ⟨f.left, f.w⟩
-        invFun := fun f => Over.homMk f.1 f.2
+        invFun := fun f => Over.homMk f.val f.property
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl } :
       (Over.mk (Spec.algebraMap R Ω) ⟶ (artinSchreierCover R p a).toComma) ≃

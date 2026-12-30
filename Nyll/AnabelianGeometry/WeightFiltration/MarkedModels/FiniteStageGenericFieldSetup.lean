@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,9 +75,9 @@ theorem exists_alignedFiniteStageGenericFieldSetup
       let _AWΩ : Algebra W.left.functionField Ω := iW.toAlgebra
       let _AYΩ : Algebra (Yg).functionField Ω := iY.toAlgebra
       let _AXW : Algebra X.functionField W.left.functionField :=
-        ((W.hom ≫ aE).functionFieldMap hW).toAlgebra
+        ((W.hom ≫ aE).denseFieldMap hW).toAlgebra
       let _AWY : Algebra W.left.functionField (Yg).functionField :=
-        ((pW).functionFieldMap hY).toAlgebra
+        ((pW).denseFieldMap hY).toAlgebra
       let _AEW : Algebra E W.left.functionField := (baseToFunctionField d).toAlgebra
       let _AκY : Algebra κ (Yg).functionField := (baseToFunctionField pκ).toAlgebra
       W.left.genericExtensionMorphism Ω = y ∧ IsSepClosure W.left.functionField Ω ∧

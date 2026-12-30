@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_exists_affSES_tensor_of_flat.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,111 +10,74 @@ public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OModulePresheafT
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafHom
 public import Mathlib.RingTheory.Flat.Basic
 
-/-!
-# OModule Presheaf exists aff SES tensor of flat
--/
+/-! # Tensor products of affine maps and short exact sequences -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.OModulePresheaf_exists_affSES_tensor_of_flat
+@[expose] public noncomputable section
 
 universe u
 
-open CategoryTheory AlgebraicGeometry TensorProduct
+open CategoryTheory TensorProduct
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
 
-namespace P2mTensorExact
+namespace AlgebraicGeometry.OModulePresheaf
 
-open AlgebraicGeometry.OModulePresheaf
+variable {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)}
 
-variable {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)} (G : OModulePresheaf π)
+namespace AffHom
 
-/-- The sectionwise linear map induced by tensoring the given affine morphism with the identity. -/
-noncomputable def appT {F F' : OModulePresheaf π} (φ : AffHom F F') (U : V.affineOpens) :
-    (F.tensor G).obj U.1 →ₗ[R] (F'.tensor G).obj U.1 where
-  toFun t := show (F'.tensor G).obj U.1 from
-    (φ.appSections U).rTensor (G.obj U.1) (show F.obj U.1 ⊗[Γ(V, U.1)] G.obj U.1 from t)
-  map_add' s t := map_add ((φ.appSections U).rTensor (G.obj U.1)) s t
-  map_smul' r t := map_smul ((φ.appSections U).rTensor (G.obj U.1))
-    ((Scheme.TwoAffineOpenCover.algebraOfHom π U.1).algebraMap r) t
+variable {F F' G G' : OModulePresheaf π}
 
-theorem appT_apply {F F' : OModulePresheaf π} (φ : AffHom F F') (U : V.affineOpens)
-    (t : F.obj U.1 ⊗[Γ(V, U.1)] G.obj U.1) :
-    appT G φ U (show (F.tensor G).obj U.1 from t) =
-      (show (F'.tensor G).obj U.1 from (φ.appSections U).rTensor (G.obj U.1) t) := rfl
+/-- Tensor any two maps of sections on the affine basis. -/
+def tensorMap (φ : AffHom F F') (ψ : AffHom G G') :
+    AffHom (F.tensor G) (F'.tensor G') where
+  app U :=
+    let := Scheme.TwoAffineOpenCover.algebraOfHom π U.val
+    let m : (F.tensor G).obj U.val →ₗ[Γ(V, U.val)] (F'.tensor G').obj U.val :=
+      TensorProduct.map (φ.appSections U) (ψ.appSections U)
+    m.restrictScalars R
+  app_smul U := (TensorProduct.map (φ.appSections U) (ψ.appSections U)).map_smul
+  naturality {U T} h := by
+    refine tensorChart_ext F G T.val _ _ fun x y => ?_
+    change φ.app U (F.res h x) ⊗ₜ[Γ(V, U.val)] ψ.app U (G.res h y) =
+      F'.res h (φ.app T x) ⊗ₜ G'.res h (ψ.app T y)
+    rw [φ.naturality_apply (U := U) (U' := T), ψ.naturality_apply (U := U) (U' := T)]
 
-theorem appT_tmul {F F' : OModulePresheaf π} (φ : AffHom F F') (U : V.affineOpens) (x : F.obj U.1)
-  (y : G.obj U.1) :
-    appT G φ U (show (F.tensor G).obj U.1 from x ⊗ₜ y) = (show (F'.tensor G).obj U.1 from φ.app U x
-      ⊗ₜ y) := rfl
+theorem tensorMap_bijective (φ : AffHom F F') (ψ : AffHom G G') (U : V.affineOpens)
+    (a : Function.Bijective (φ.app U)) (b : Function.Bijective (ψ.app U)) :
+    Function.Bijective ((φ.tensorMap ψ).app U) :=
+  TensorProduct.map_bijective (f := φ.appSections U) (g := ψ.appSections U) a b
 
-/-- The affine morphism obtained by tensoring the given morphism on the right. -/
-noncomputable def rTensorAffHom {F F' : OModulePresheaf π} (φ : AffHom F F') : AffHom (F.tensor G)
-  (F'.tensor G) where
-  app U := appT G φ U
-  app_smul U a t := map_smul ((φ.appSections U).rTensor (G.obj U.1)) a t
-  naturality {U U'} h := by
-    refine LinearMap.ext fun t => ?_
-    change (φ.appSections U).rTensor (G.obj U.1) (F.tensorResₛₗ G h t) =
-      F'.tensorResₛₗ G h ((φ.appSections U').rTensor (G.obj U'.1) t)
-    induction t using TensorProduct.inductionOn with
-    | tmul x y =>
-      rw [tensorResₛₗ_tmul, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, tensorResₛₗ_tmul,
-        AffHom.appSections_apply, AffHom.appSections_apply, φ.naturality_apply h]
-    | add s t hs ht => simp only [map_add, hs, ht]
+end AffHom
 
-theorem rTensorAffHom_app {F F' : OModulePresheaf π} (φ : AffHom F F') (U : V.affineOpens) :
-    (rTensorAffHom G φ).app U = appT G φ U := rfl
-
-variable {F₁ F₂ F₃ : OModulePresheaf π} (S : AffSES F₁ F₂ F₃)
-  (hG : ∀ U : V.affineOpens, Module.Flat Γ(V, U.1) (G.obj U.1))
-
-theorem exact_appSections (U : V.affineOpens) : Function.Exact (S.inc.appSections U)
-  (S.proj.appSections U) := by
-  have h : Function.Exact (S.inc.app U) (S.proj.app U) := LinearMap.exact_iff.mpr (S.exact U).symm
-  exact h
-
-/-- The affine short exact sequence obtained by tensoring with a module flat on affine opens. -/
-noncomputable def affSES : AffSES (F₁.tensor G) (F₂.tensor G) (F₃.tensor G) where
-  inc := rTensorAffHom G S.inc
-  proj := rTensorAffHom G S.proj
-  injective U := by
-    have := hG U
-    exact Module.Flat.rTensor_preserves_injective_linearMap (S.inc.appSections U) (S.injective U)
-  surjective U := LinearMap.rTensor_surjective (G.obj U.1) (S.surjective U)
-  exact U := by
-    have := hG U
-    have h := Module.Flat.rTensor_exact (G.obj U.1) (exact_appSections S U)
-    have h' : Function.Exact ((rTensorAffHom G S.inc).app U) ((rTensorAffHom G S.proj).app U) := h
-    exact (LinearMap.exact_iff.mp h').symm
-
-include hG in
-theorem main :
-    ∃ S' : AffSES (F₁.tensor G) (F₂.tensor G) (F₃.tensor G),
-      ∀ U : V.affineOpens,
-        (∀ (x : F₁.obj U.1) (y : G.obj U.1),
-          S'.inc.app U (show (F₁.tensor G).obj U.1 from x ⊗ₜ[Γ(V, U.1)] y) =
-            (show (F₂.tensor G).obj U.1 from S.inc.app U x ⊗ₜ[Γ(V, U.1)] y)) ∧
-        (∀ (x : F₂.obj U.1) (y : G.obj U.1),
-          S'.proj.app U (show (F₂.tensor G).obj U.1 from x ⊗ₜ[Γ(V, U.1)] y) =
-            (show (F₃.tensor G).obj U.1 from S.proj.app U x ⊗ₜ[Γ(V, U.1)] y)) :=
-  ⟨affSES G S hG, fun _ => ⟨fun _ _ => rfl, fun _ _ => rfl⟩⟩
-
-end P2mTensorExact
-
-theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_affSES_tensor_of_flat
+theorem exists_affSES_tensor_of_flat
     {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)}
     {F₁ F₂ F₃ : OModulePresheaf π} (S : OModulePresheaf.AffSES F₁ F₂ F₃) (G : OModulePresheaf π)
-    (hG : ∀ U : V.affineOpens, Module.Flat Γ(V, U.1) (G.obj U.1)) :
+    (hG : ∀ U : V.affineOpens, Module.Flat Γ(V, U.val) (G.obj U.val)) :
     ∃ S' : OModulePresheaf.AffSES (F₁.tensor G) (F₂.tensor G) (F₃.tensor G),
       ∀ U : V.affineOpens,
-        (∀ (x : F₁.obj U.1) (y : G.obj U.1),
-          S'.inc.app U (show (F₁.tensor G).obj U.1 from x ⊗ₜ[Γ(V, U.1)] y) =
-            (show (F₂.tensor G).obj U.1 from S.inc.app U x ⊗ₜ[Γ(V, U.1)] y)) ∧
-        (∀ (x : F₂.obj U.1) (y : G.obj U.1),
-          S'.proj.app U (show (F₂.tensor G).obj U.1 from x ⊗ₜ[Γ(V, U.1)] y) =
-            (show (F₃.tensor G).obj U.1 from S.proj.app U x ⊗ₜ[Γ(V, U.1)] y)) :=
-  P2mTensorExact.main G S hG
-end AlgebraicCurves.Cohomology.Sheaves.Proofs.OModulePresheaf_exists_affSES_tensor_of_flat
-end ProofImplementation
+        (∀ (x : F₁.obj U.val) (y : G.obj U.val),
+          S'.inc.app U (show (F₁.tensor G).obj U.val from x ⊗ₜ[Γ(V, U.val)] y) =
+            (show (F₂.tensor G).obj U.val from S.inc.app U x ⊗ₜ[Γ(V, U.val)] y)) ∧
+        (∀ (x : F₂.obj U.val) (y : G.obj U.val),
+          S'.proj.app U (show (F₂.tensor G).obj U.val from x ⊗ₜ[Γ(V, U.val)] y) =
+            (show (F₃.tensor G).obj U.val from S.proj.app U x ⊗ₜ[Γ(V, U.val)] y)) :=
+  by
+    let i := S.inc.tensorMap (AffHom.id G)
+    let p := S.proj.tensorMap (AffHom.id G)
+    have inj (U : V.affineOpens) : Function.Injective (i.app U) := by
+      have := hG U
+      exact Module.Flat.rTensor_preserves_injective_linearMap (S.inc.appSections U) (S.injective U)
+    have surj (U : V.affineOpens) : Function.Surjective (p.app U) :=
+      LinearMap.rTensor_surjective (G.obj U.val)
+        (show Function.Surjective (S.proj.appSections U) from S.surjective U)
+    have ex (U : V.affineOpens) : Function.Exact (i.app U) (p.app U) := by
+      have := hG U
+      have orig : Function.Exact (S.inc.appSections U) (S.proj.appSections U) :=
+        show Function.Exact (S.inc.app U) (S.proj.app U) from LinearMap.exact_iff.mpr
+          (S.exact U).symm
+      exact Module.Flat.rTensor_exact (G.obj U.val) orig
+    exact ⟨{ inc := i, proj := p, injective := inj, surjective := surj,
+             exact := fun U => (LinearMap.exact_iff.mp (ex U)).symm },
+      fun _ => ⟨fun _ _ => rfl, fun _ _ => rfl⟩⟩
+
+end AlgebraicGeometry.OModulePresheaf

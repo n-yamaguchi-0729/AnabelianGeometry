@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,7 +56,7 @@ theorem exists_completedDVR_mixedAndAbelianSpecialization_of_literal_closed_fibr
       (_ : IsOpenImmersion j),
     let G := π₁ᵗ(d, j, y)
     let q := tameProjection d j y
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom g x)
     let m := MixedAbelianProSigma.mk (G := G) sigma
     let mη := MixedAbelianProSigma.mk (G := π₁ᵉᵗ(x)) sigma

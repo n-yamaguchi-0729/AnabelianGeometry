@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,7 +67,7 @@ theorem geometricCharacterEquiv_apply
     let s := pullbackSymmetry b (j ≫ c)
     geometricCharacterEquiv k κ c j xi p hp a =
       tameArithmeticRationalCharacterEquiv k κ c j xi p hp
-        (rationalEllAdicPullback s.inv p 1 a) := rfl
+        (rationalEllAdicCohomologyPullback p s.inv 1 a) := rfl
 
 end TameFrobenius
 

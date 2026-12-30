@@ -29,10 +29,10 @@ theorem exists_surjective_padic_character_of_formalHilbert90_trivial
   let c : FiniteCocycle (1 : Orientation p G) ⊤ 1 :=
     { toFun := fun x => e (χ (x : G)).toAdd
       continuous_toFun := continuous_of_discreteTopology.comp
-        (χ.continuous.comp continuous_subtype_val)
+        (χ.continuous.comp continuous_subtypeVal)
       cocycle := by
         intro x y
-        rw [ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one,
+        rw [FunLike.coe_one, Pi.one_apply, Units.val_one,
           map_one, one_mul]
         change e (χ ((x : G) * (y : G))).toAdd =
           e (χ (x : G)).toAdd + e (χ (y : G)).toAdd
@@ -48,7 +48,7 @@ theorem exists_surjective_padic_character_of_formalHilbert90_trivial
         change d.toFun (⟨x, Subgroup.mem_top x⟩ * ⟨y, Subgroup.mem_top y⟩) =
           d.toFun ⟨x, Subgroup.mem_top x⟩ + d.toFun ⟨y, Subgroup.mem_top y⟩
         rw [d.cocycle]
-        rw [ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one, one_mul]
+        rw [FunLike.coe_one, Pi.one_apply, Units.val_one, one_mul]
       continuous_toFun := d.continuous_toFun.comp
         (continuous_id.subtype_mk (fun x => Subgroup.mem_top x)) }
   refine ⟨ν, PadicInt.surjective_character_of_nonzero_reduction ν ?_⟩
@@ -59,6 +59,6 @@ theorem exists_surjective_padic_character_of_formalHilbert90_trivial
   intro hzero
   apply hg
   apply Multiplicative.toAdd.injective
-  exact e.injective (hzero.trans (map_zero e).symm)
+  exact (_root_.map_eq_zero_iff e e.injective).mp hzero
 
 end AbFaithfulness

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,11 +56,11 @@ def shrinkIntegerRingEquiv :
     𝒪[Shrink.{0} K] ≃+* 𝒪[K] := by
   intro sharedSmall sharedValuation
   exact {
-    toFun := fun x => ⟨Shrink.ringEquiv K x, (shrinkLocalField_mem_integer_iff K x).mp x.2⟩
+    toFun := fun x => ⟨Shrink.ringEquiv K x, (shrinkLocalField_mem_integer_iff K x).mp x.property⟩
     invFun := fun x => ⟨(Shrink.ringEquiv K).symm x,
       (shrinkLocalField_mem_integer_iff K _).mpr (by
         rw [RingEquiv.apply_symm_apply]
-        exact x.2)⟩
+        exact x.property)⟩
     left_inv := fun x => Subtype.ext ((Shrink.ringEquiv K).symm_apply_apply x)
     right_inv := fun x => Subtype.ext ((Shrink.ringEquiv K).apply_symm_apply x)
     map_mul' := fun x y => Subtype.ext ((Shrink.ringEquiv K).map_mul x y)

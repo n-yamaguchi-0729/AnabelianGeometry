@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GenericPrimaryTateLinear
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperAbelJacobiPrimaryQuotient
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.CharacteristicPrimaryLinearReduction
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimaryLinearReduction
 public import Nyll.AbelianVarieties.Reduction.StrictStalkInertiaTate
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.PrimaryInertiaKernelCriterion
 
@@ -32,7 +32,6 @@ universe u
 
 attribute [local instance] FiniteEtale.finiteEtaleOverCategory
   FiniteEtale.finiteEtaleHasPullbacksAlong FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 section Valuation
 
@@ -48,7 +47,7 @@ variable {R K : Type} [CommRing R] [IsDomain R] [HenselianLocalRing R]
   [Algebra (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField V)]
   [IsScalarTower R (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField V)]
   (mark : SchemeHomOver (𝟙 (Spec (.of R))) c)
-  (aj : SchemeHomOver c j) (haj : mark.1 ≫ aj.1 = (G.one (𝟙 (Spec (.of R)))).1)
+  (aj : SchemeHomOver c j) (haj : mark.val ≫ aj.val = (G.one (𝟙 (Spec (.of R)))).val)
   (p : ℕ) [Fact p.Prime]
 
 local notation "genericMark" => markedProperFiberPoint c mark (Spec.algebraMap R K)

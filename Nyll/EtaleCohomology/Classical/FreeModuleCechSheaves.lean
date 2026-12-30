@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Types.Basic
+import StacksFrontier.CategoryTheory.Limits.FunctorCategory.ShortExactColimit
 
 /-!
 # Exact free module Cech sheaves
@@ -162,12 +163,7 @@ theorem freeModuleCechRelationComplex_exact :
     rw [ShortComplex.moduleCat_exact_iff]
     intro c hc
     exact exists_freeModuleCechTriangle_primitive R (η.app V) c hc
-  rw [S.exact_iff_iCycles_pOpcycles_zero]
-  apply NatTrans.ext
-  funext V
-  exact (hV V).comp_eq_zero
-    (congrArg (fun k => k.app V) S.iCycles_g)
-    (congrArg (fun k => k.app V) S.f_pOpcycles)
+  exact ShortComplex.exact_of_app S hV
 
 /-- The native free-module augmentation complex. -/
 def freeModuleCechAugmentationComplex : ShortComplex (C ⥤ ModuleCat.{w} R) :=
@@ -186,27 +182,6 @@ theorem freeModuleCechAugmentationComplex_exact :
     rw [ShortComplex.moduleCat_exact_iff]
     intro c hc
     exact exists_freeModuleCechEdge_primitive R (η.app V) c hc
-  rw [S.exact_iff_iCycles_pOpcycles_zero]
-  apply NatTrans.ext
-  funext V
-  exact (hV V).comp_eq_zero
-    (congrArg (fun k => k.app V) S.iCycles_g)
-    (congrArg (fun k => k.app V) S.f_pOpcycles)
-
-variable {D : Type u} [Category.{v} D] (J : GrothendieckTopology D)
-  [HasSheafify J (ModuleCat.{w} R)]
-  {P' Q' : Dᵒᵖ ⥤ Type w} (ρ : P' ⟶ Q')
-
-/-- The native module-sheaf relation complex is exact. -/
-theorem freeModuleCechRelationComplex_sheaf_exact :
-    ((freeModuleCechRelationComplex R ρ).map
-      (presheafToSheaf J (ModuleCat.{w} R))).Exact :=
-  (freeModuleCechRelationComplex_exact R ρ).map _
-
-/-- The native module-sheaf augmentation complex is exact. -/
-theorem freeModuleCechAugmentationComplex_sheaf_exact :
-    ((freeModuleCechAugmentationComplex R ρ).map
-      (presheafToSheaf J (ModuleCat.{w} R))).Exact :=
-  (freeModuleCechAugmentationComplex_exact R ρ).map _
+  exact ShortComplex.exact_of_app S hV
 
 end EtaleCohomology

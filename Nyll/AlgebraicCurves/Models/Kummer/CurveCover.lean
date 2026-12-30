@@ -16,7 +16,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Normalization
 public import Mathlib.Topology.Compactness.Compact
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 
 /-!
@@ -180,13 +180,11 @@ theorem isFiniteEtale_kummer (M : CurveModel K F) (n : ℕ+)
   have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
     (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   obtain ⟨r, U, h, hU, hh, hdiv⟩ := M.exists_kummer_unit_cover n u
-  obtain ⟨hf, he⟩ := isFinite_and_etale_fromNormalization_kummer_of_isIntegrallyClosed
+  apply IsFiniteEtale.of_stacks
+  exact isFinite_and_etale_fromNormalization_kummer_of_isIntegrallyClosed
     M.toBase (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase x).2)
     (n : ℕ) hn (M.ffEquiv (u.val : F))
     ((map_ne_zero M.ffEquiv).mpr (Units.ne_zero u.val)) r U hU h hh hdiv
-  have : IsFinite (M.kummerGenericMap n u).fromNormalization := hf
-  have : Etale (M.kummerGenericMap n u).fromNormalization := he
-  exact IsFiniteEtale.mk
 
 /-- The actual finite etale Kummer cover, which may be disconnected. -/
 def kummerCover (M : CurveModel K F) (n : ℕ+) (hn : IsUnit ((n : ℕ) : K))

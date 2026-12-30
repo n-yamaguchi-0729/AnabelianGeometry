@@ -8,6 +8,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
+import StacksFrontier.AlgebraicGeometry.Groupoids.IdealSheafComap
 
 /-!
 # Effective Cartier divisors under affine flat pullback
@@ -41,19 +42,19 @@ theorem IsEffectiveCartier.comap_of_flat_of_isAffineHom
     (I.comap f).IsEffectiveCartier := by
   intro y
   obtain ⟨U, hfyU, a, ha, hIa⟩ := hI (f y)
-  let V : Y.affineOpens := ⟨f ⁻¹ᵁ U.1, U.2.preimage f⟩
-  have hyV : y ∈ V.1 := hfyU
-  let a' : Γ(Y, V.1) := (f.app U.1).hom a
+  let V : Y.affineOpens := ⟨f ⁻¹ᵁ U.val, U.property.preimage f⟩
+  have hyV : y ∈ V.val := hfyU
+  let a' : Γ(Y, V.val) := (f.app U.val).hom a
   refine ⟨V, hyV, a', ?_, ?_⟩
-  · let : Algebra Γ(X, U.1) Γ(Y, V.1) := (f.app U.1).hom.toAlgebra
-    have hflat : (f.app U.1).hom.Flat := by
+  · let : Algebra Γ(X, U.val) Γ(Y, V.val) := (f.app U.val).hom.toAlgebra
+    have hflat : (f.app U.val).hom.Flat := by
       simpa only [V, f.appLE_eq_app] using
-        f.flat_appLE U.2 V.2 (show V.1 ≤ f ⁻¹ᵁ U.1 from le_rfl)
-    let : Module.Flat Γ(X, U.1) Γ(Y, V.1) := hflat
-    have ha' := IsSMulRegular.of_flat (S := Γ(Y, V.1)) ha.left
-    change IsSMulRegular Γ(Y, V.1) a' at ha'
+        f.flat_appLE U.property V.property (show V.val ≤ f ⁻¹ᵁ U.val from le_rfl)
+    let : Module.Flat Γ(X, U.val) Γ(Y, V.val) := hflat
+    have ha' := IsSMulRegular.of_flat (S := Γ(Y, V.val)) ha.left
+    change IsSMulRegular Γ(Y, V.val) a' at ha'
     exact (Commute.isRegular_iff (Commute.all a')).mpr ha'
-  · rw [ideal_comap_preimage_of_isAffineHom I f U, hIa,
+  · rw [Stacks.IdealSheaf.ideal_comap_of_isAffineHom I f U, hIa,
       Ideal.map_span, Set.image_singleton]
 
 end IdealSheafData
@@ -65,14 +66,14 @@ variable {X Y : Scheme.{u}}
 /-- Pullback of an effective Cartier divisor along an affine flat morphism. -/
 noncomputable def comap (D : EffectiveCartierDivisor X)
     (f : Y ⟶ X) [Flat f] [IsAffineHom f] : EffectiveCartierDivisor Y :=
-  ⟨D.1.comap f,
+  ⟨D.val.comap f,
     IdealSheafData.IsEffectiveCartier.comap_of_flat_of_isAffineHom
-      D.1 D.2 f⟩
+      D.val D.property f⟩
 
 @[simp]
 lemma coe_comap (D : EffectiveCartierDivisor X)
     (f : Y ⟶ X) [Flat f] [IsAffineHom f] :
-    (D.comap f : Y.IdealSheafData) = D.1.comap f :=
+    (D.comap f : Y.IdealSheafData) = D.val.comap f :=
   rfl
 
 /-- Pullback along a finite-etale object, with all morphism-property
@@ -88,7 +89,7 @@ noncomputable def comapFiniteEtale (D : EffectiveCartierDivisor X)
 @[simp]
 lemma coe_comapFiniteEtale (D : EffectiveCartierDivisor X)
     (Y' : FiniteEtale X) :
-    (D.comapFiniteEtale Y' : Y'.left.IdealSheafData) = D.1.comap Y'.hom := by
+    (D.comapFiniteEtale Y' : Y'.left.IdealSheafData) = D.val.comap Y'.hom := by
   rfl
 
 end EffectiveCartierDivisor

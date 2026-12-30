@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,6 +26,8 @@ base-change normalization on an arbitrary original affine étale source.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
 
 noncomputable section
 
@@ -85,20 +87,20 @@ private theorem restrictionComparisonCoordinate
     (k : (etaleRestriction (j ≫ i) AddCommGrpCat.{u}).obj Q ≅ G)
     (ha : a.hom ≫ c.hom = d.hom ≫ b.hom ≫ f.hom)
     (hp : (etaleRestrictionTopObjectSectionIso (j ≫ i) Q).inv ≫
-        k.hom.hom.app (op ((zariskiToEtale Z).obj ⊤)) =
+        k.hom.hom.app (op ((opensToEtale Z).obj ⊤)) =
       c.hom.hom.app (op (Scheme.Etale.mk j)) ≫
         (etaleRestrictionTopObjectSectionIso j F).inv ≫
-        g.hom.hom.app (op ((zariskiToEtale Z).obj ⊤)))
+        g.hom.hom.app (op ((opensToEtale Z).obj ⊤)))
     (V : Y.Etale) (E : V ≅ Scheme.Etale.mk j) :
-    a.hom.hom.app (op V) ≫ Q.obj.map ((etalePostcompose i).map E.inv).op ≫
+    a.hom.hom.app (op V) ≫ Q.obj.map ((smallEtaleCompose i).map E.inv).op ≫
         (etaleRestrictionTopObjectSectionIso (j ≫ i) Q).inv ≫
-        k.hom.hom.app (op ((zariskiToEtale Z).obj ⊤)) =
+        k.hom.hom.app (op ((opensToEtale Z).obj ⊤)) =
       d.hom.hom.app (op V) ≫ b.hom.hom.app (op V) ≫
         Q'.obj.map E.inv.op ≫ (etaleRestrictionComparisonSectionIso j f g).hom := by
-  let W := (zariskiToEtale Z).obj ⊤
+  let W := (opensToEtale Z).obj ⊤
   let N := etaleRestrictionComparisonSectionIso j f g
   have hc := c.hom.hom.naturality E.inv.op
-  change Q.obj.map ((etalePostcompose i).map E.inv).op ≫
+  change Q.obj.map ((smallEtaleCompose i).map E.inv).op ≫
       c.hom.hom.app (op (Scheme.Etale.mk j)) =
     c.hom.hom.app (op V) ≫ F.obj.map E.inv.op at hc
   have hfn := f.hom.hom.naturality E.inv.op
@@ -112,7 +114,7 @@ private theorem restrictionComparisonCoordinate
     hN.trans (congrArg (fun z => f.hom.hom.app (op (Scheme.Etale.mk j)) ≫ z ≫
       g.hom.hom.app (op W)) (etaleRestrictionTopObjectSectionIso_inv j F).symm)
   exact composeComparisonSquares
-    (a.hom.hom.app (op V)) (Q.obj.map ((etalePostcompose i).map E.inv).op)
+    (a.hom.hom.app (op V)) (Q.obj.map ((smallEtaleCompose i).map E.inv).op)
     (etaleRestrictionTopObjectSectionIso (j ≫ i) Q).inv (k.hom.hom.app (op W))
     (c.hom.hom.app (op V)) (c.hom.hom.app (op (Scheme.Etale.mk j)))
     (d.hom.hom.app (op V)) (b.hom.hom.app (op V)) (f.hom.hom.app (op V))
@@ -141,7 +143,7 @@ theorem affineChartDivisorGenericUnitIso_source_map
     let j := Spec.map (CommRingCat.ofHom (algebraMap R S))
     let QX := etaleGenericUnitQuotient X
     let QR := affineGenericPointUnitQuotient R
-    let W := (zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤
+    let W := (opensToEtale (Spec (CommRingCat.of S))).obj ⊤
     let a := affineChartDivisorGenericUnitIso R U e hR
     let d := affineChartDivisorIso R U e
     let b := affineClosedPointDivisorGenericUnitSheafIso R hR
@@ -149,7 +151,7 @@ theorem affineChartDivisorGenericUnitIso_source_map
     let g := affineEtaleFractionRingUnitQuotientIso R S
     let k := affineChartGenericUnitSourceIso R i S (j ≫ i) rfl
     let N := etaleRestrictionComparisonSectionIso j f g
-    a.hom.hom.app (op V) ≫ QX.obj.map ((etalePostcompose i).map E.inv).op ≫
+    a.hom.hom.app (op V) ≫ QX.obj.map ((smallEtaleCompose i).map E.inv).op ≫
         (etaleRestrictionTopObjectSectionIso (j ≫ i) QX).inv ≫
           k.hom.hom.app (op W) =
       d.hom.hom.app (op V) ≫ b.hom.hom.app (op V) ≫

@@ -40,10 +40,10 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
 theorem poincareRawFrame_underlyingIso {T : Scheme.{u}}
     {t : T ⟶ Spec (CommRingCat.of K)} (g : SchemeHomOver t J.toBase)
     (x : (liftedScalarFramePresheaf (pullback.snd (modulusBaseMap D) J.toBase)
-      (poincareModulusBundle D h)).obj (op (Over.mk g.1)))
+      (poincareModulusBundle D h)).obj (op (Over.mk g.val)))
     (M : RigidifiedLineBundle (modulusBaseChange c (modulusCurveMap D) t))
     (hx : ((poincareRawFrameToModulusZero D h).app (op (Over.mk t))
-      ⟨Over.homMk g.1 g.2, x⟩).val = RigidifiedLineBundle.classOf M) :
+      ⟨Over.homMk g.val g.property, x⟩).val = RigidifiedLineBundle.classOf M) :
     Nonempty ((h.poincare.pullbackAlong g).L ≅ M.L) := by
   rcases g with ⟨g, hg⟩
   subst t

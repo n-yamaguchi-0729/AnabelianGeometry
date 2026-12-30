@@ -51,7 +51,7 @@ theorem
     (htiP : t i ∈ P)
     (sigma : Equiv.Perm (Fin (s + 1)))
     (k : Fin (s + 1))
-    (hkActive : (i.succAbove (sigma k)).1 < r)
+    (hkActive : (i.succAbove (sigma k)).val < r)
     (htkP : t (i.succAbove (sigma k)) ∈ P)
     (hCharZero : CharZero
       (A ⧸ Ideal.span ({t (i.succAbove (sigma k))} : Set A))) :

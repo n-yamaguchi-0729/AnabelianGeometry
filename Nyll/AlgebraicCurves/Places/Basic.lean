@@ -1,39 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_DivisorClassGroup.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-The generic valuation-subring and exponential-order comparisons are also adapted from:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_RatFuncPlaces.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_Repartitions.lean
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_adicValuation_isTrivialOn.lean
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_mem_iff_ord_nonneg.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_mk_mem_maximalIdeal_iff.lean
-
-Source-file correspondence is unconfirmed for:
-Place_adicValuation_isRankOneDiscrete
-Place_exists_ord_eq_one
-Place_min_ord_le_ord_add
-Place_ord_add_eq_of_lt
-Place_ord_algebraMap
-Place_ord_nonneg_of_mem
-Place_ord_natCast
-Place_ord_smul_of_ne_zero
-Place_mem_of_ord_nonneg
 -/
 
 module
@@ -49,6 +17,10 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Ring.Subring.Pointwise
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Bezout
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.Valuation.Basic
+import Mathlib.RingTheory.Valuation.LocalSubring
 
 /-!
 # Places and their normalized valuations
@@ -69,47 +41,54 @@ namespace AlgebraicCurve
 
 variable (K F : Type*) [Field K] [Field F] [Algebra K F]
 
-/-- A proper principal valuation subring of `F` containing the image of the base field `K`. -/
+/-- A place is specified by a proper principal valuation ring over the constants. -/
 structure Place where
-  /-- The valuation subring defining the place. -/
+  /-- The valuation ring inside the function field. -/
   toValuationSubring : ValuationSubring F
-  /-- Every scalar from the base field belongs to the valuation subring. -/
+  /-- Constants lie in the valuation ring. -/
   algebraMap_mem' : ∀ a : K, algebraMap K F a ∈ toValuationSubring
-  /-- The valuation subring is a proper subring of the ambient field. -/
+  /-- The valuation ring is proper. -/
   ne_top' : toValuationSubring ≠ ⊤
-  /-- The valuation subring is a principal ideal ring. -/
+  /-- Every ideal of the valuation ring is principal. -/
   isPrincipalIdealRing' : IsPrincipalIdealRing toValuationSubring
 
 theorem _root_.ValuationSubring.not_isField_of_ne_top {A : ValuationSubring F} (hA : A ≠ ⊤) :
     ¬IsField A := by
-  intro hf
+  intro field
+  have invert (a : A) : (a : F)⁻¹ ∈ A := by
+    rcases eq_or_ne a 0 with rfl | ha
+    · change (0 : F)⁻¹ ∈ A
+      rw [inv_zero]
+      exact A.zero_mem
+    obtain ⟨b, e⟩ := field.mul_inv_cancel ha
+    have na : (a : F) ≠ 0 := fun h => ha (Subtype.ext h)
+    have ab : (a : F) * (b : F) = 1 := congrArg Subtype.val e
+    have eq : (a : F)⁻¹ = (b : F) := by
+      calc
+        _ = (a : F)⁻¹ * ((a : F) * b) := by rw [ab, mul_one]
+        _ = _ := by rw [← mul_assoc, inv_mul_cancel₀ na, one_mul]
+    rw [eq]
+    exact b.property
   apply hA
-  refine SetLike.ext fun x => ⟨fun _ => ValuationSubring.mem_top x, fun _ => ?_⟩
-  by_cases hx : x ∈ A
-  · exact hx
-  · exfalso
-    have hx0 : x ≠ 0 := fun h => hx (h ▸ A.zero_mem)
-    have hxi : x⁻¹ ∈ A := (A.mem_or_inv_mem x).resolve_left hx
-    have hxi0 : (⟨x⁻¹, hxi⟩ : A) ≠ 0 := by
-      simp only [ne_eq, Subtype.ext_iff]
-      exact inv_ne_zero hx0
-    obtain ⟨b, hb⟩ := hf.mul_inv_cancel hxi0
-    have hb' : x⁻¹ * (b : F) = 1 := by
-      exact congrArg (Subtype.val) hb
-    have hbx : (b : F) = x := ((inv_mul_eq_one₀ hx0).mp hb').symm
-    exact hx (hbx ▸ b.2)
+  apply top_unique
+  intro x _
+  rcases A.mem_or_inv_mem x with mem | mem
+  · exact mem
+  · simpa only [inv_inv] using (show (x⁻¹)⁻¹ ∈ A from invert ⟨_, mem⟩)
 
 namespace Place
-
 variable {K F}
 
-theorem toValuationSubring_injective :
-    Function.Injective (toValuationSubring (K := K) (F := F)) := by
-  rintro ⟨a, _, _, _⟩ ⟨b, _, _, _⟩ (rfl : a = b)
-  rfl
 @[ext]
-theorem ext {v w : Place K F} (h : v.toValuationSubring = w.toValuationSubring) : v = w :=
-  toValuationSubring_injective h
+theorem ext {v w : Place K F} (h : v.toValuationSubring = w.toValuationSubring) : v = w := by
+  cases v
+  cases w
+  cases h
+  rfl
+
+theorem toValuationSubring_injective :
+    Function.Injective (toValuationSubring (K := K) (F := F)) :=
+  fun _ _ => Place.ext
 
 variable (v : Place K F)
 
@@ -117,130 +96,237 @@ instance : IsPrincipalIdealRing v.toValuationSubring := v.isPrincipalIdealRing'
 
 instance : IsDiscreteValuationRing v.toValuationSubring where
   not_a_field' := by
-    rw [ne_eq, ← IsLocalRing.isField_iff_maximalIdeal_eq]
-    exact ValuationSubring.not_isField_of_ne_top F v.ne_top'
+    intro h
+    apply ValuationSubring.not_isField_of_ne_top F v.ne_top'
+    rw [IsLocalRing.isField_iff_maximalIdeal_eq]
+    exact h
 
-instance : Algebra K v.toValuationSubring :=
-  ((algebraMap K F).codRestrict v.toValuationSubring.toSubring v.algebraMap_mem').toAlgebra
+theorem eq_of_toValuationSubring_le {v w : Place K F}
+    (h : v.toValuationSubring ≤ w.toValuationSubring) : v = w :=
+  toValuationSubring_injective (ValuationSubring.eq_of_le_of_ne_top _ h w.ne_top')
+
+/-- Include constants in the valuation ring. -/
+def constants : K →+* v.toValuationSubring :=
+  (algebraMap K F).codRestrict v.toValuationSubring.toSubring v.algebraMap_mem'
+
+instance : Algebra K v.toValuationSubring := v.constants.toAlgebra
+
 @[simp]
 theorem coe_algebraMap (a : K) :
     (algebraMap K v.toValuationSubring a : F) = algebraMap K F a := rfl
 
 instance : IsScalarTower K v.toValuationSubring F :=
-  IsScalarTower.of_algebraMap_eq fun a => (v.coe_algebraMap a).symm
+  IsScalarTower.of_algebraMap_eq fun _ => rfl
 
-/-- The residue field of the valuation subring at the place. -/
+/-- The residue field at the place. -/
 abbrev ResidueField : Type _ := IsLocalRing.ResidueField v.toValuationSubring
 
-/-- The degree of the residue field over the base field. -/
+/-- The degree of the residue extension. -/
 def deg : ℕ := Module.finrank K v.ResidueField
 
-/-- The residue field at a place is a finite module over the base field. -/
+/-- Finiteness of the residue extension. -/
 class FiniteResidue : Prop where
-  /-- Finiteness of the residue field as a module over the base field. -/
+  /-- The residue field is finite over the constants. -/
   finite : Module.Finite K v.ResidueField
 
-/-- The maximal ideal of the discrete valuation ring, viewed as a height-one prime. -/
+/-- The height-one prime of the valuation ring. -/
 def heightOneSpectrum : HeightOneSpectrum v.toValuationSubring :=
-  IsDiscreteValuationRing.maximalIdeal _
+  IsDiscreteValuationRing.maximalIdeal v.toValuationSubring
+
 @[simp]
 theorem heightOneSpectrum_asIdeal :
     v.heightOneSpectrum.asIdeal = IsLocalRing.maximalIdeal v.toValuationSubring := rfl
 
-/-- The multiplicative discrete valuation associated with the place. -/
-def adicValuation : Valuation F ℤᵐ⁰ := v.heightOneSpectrum.valuation F
+/-- The normalized discrete valuation. -/
+def adicValuation : Valuation F ℤᵐ⁰ :=
+  v.heightOneSpectrum.valuation F
 
 theorem adicValuation_ne_zero {f : F} (hf : f ≠ 0) : v.adicValuation f ≠ 0 :=
-  (Valuation.ne_zero_iff _).mpr hf
-
-theorem adicValuation_valuationSubring :
-    v.adicValuation.valuationSubring = v.toValuationSubring := by
-  ext x
-  rw [Valuation.mem_valuationSubring_iff]
-  constructor
-  · intro hx
-    obtain ⟨a, rfl⟩ := IsDiscreteValuationRing.exists_lift_of_le_one hx
-    exact a.2
-  · intro hx
-    exact v.heightOneSpectrum.valuation_le_one (⟨x, hx⟩ : v.toValuationSubring)
+  (Valuation.ne_zero_iff v.adicValuation).2 hf
 
 theorem mem_iff_adicValuation_le_one {f : F} :
     f ∈ v.toValuationSubring ↔ v.adicValuation f ≤ 1 := by
-  rw [← v.adicValuation_valuationSubring]
-  exact Valuation.mem_valuationSubring_iff _ _
+  constructor
+  · exact fun h => v.heightOneSpectrum.valuation_le_one (⟨f, h⟩ : v.toValuationSubring)
+  · intro h
+    obtain ⟨a, rfl⟩ := IsDiscreteValuationRing.exists_lift_of_le_one h
+    exact a.property
+
+theorem adicValuation_valuationSubring :
+    v.adicValuation.valuationSubring = v.toValuationSubring := by
+  apply SetLike.ext
+  intro x
+  exact (Valuation.mem_valuationSubring_iff _ _).trans v.mem_iff_adicValuation_le_one.symm
+
+/-- A nontrivial integer-valued valuation has a principal valuation ring. -/
+theorem principal_of_discrete {E : Type*} [Field E] (u : Valuation E ℤᵐ⁰)
+    (h : u.valuationSubring ≠ ⊤) : IsPrincipalIdealRing u.valuationSubring := by
+  have : u.IsNontrivial := by
+    rw [ne_eq, Valuation.valuationSubring_eq_top_iff, not_not] at h
+    exact h
+  have : IsCyclic (MonoidWithZeroHom.valueGroup (.ofClass u)) :=
+    Subgroup.isCyclic_of_le (show MonoidWithZeroHom.valueGroup (.ofClass u) ≤ ⊤ from le_top)
+  exact u.valuationSubring_isPrincipalIdealRing
+
+theorem isPrincipalIdealRing_comap_of_ne_top {E : Type*} [Field E] (ι : E →+* F)
+    (hne : v.toValuationSubring.comap ι ≠ ⊤) :
+    IsPrincipalIdealRing (v.toValuationSubring.comap ι) := by
+  have ring : v.toValuationSubring.comap ι = (v.adicValuation.comap ι).valuationSubring :=
+    SetLike.ext fun x => v.mem_iff_adicValuation_le_one (f := ι x)
+  rw [ring] at hne ⊢
+  exact principal_of_discrete _ hne
+
+theorem exists_toValuationSubring_eq_comap_of_ne_top
+    {K F K' F' : Type*} [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
+    (ι : F →+* F') (w : Place K' F')
+    (hK : ∀ a : K, ι (algebraMap K F a) ∈ w.toValuationSubring)
+    (hne : w.toValuationSubring.comap ι ≠ ⊤) :
+    ∃ v : Place K F, v.toValuationSubring = w.toValuationSubring.comap ι := by
+  let V := w.toValuationSubring.comap ι
+  have principal : IsPrincipalIdealRing V := w.isPrincipalIdealRing_comap_of_ne_top ι hne
+  exact ⟨⟨V, hK, hne, principal⟩, rfl⟩
 
 theorem adicValuation_coe (a : v.toValuationSubring) :
-    v.adicValuation (a : F) = v.heightOneSpectrum.intValuation a := by
-  exact v.heightOneSpectrum.valuation_of_algebraMap (K := F) a
+    v.adicValuation (a : F) = v.heightOneSpectrum.intValuation a :=
+  v.heightOneSpectrum.valuation_of_algebraMap (K := F) a
 
 theorem adicValuation_coe_eq_one_iff (a : v.toValuationSubring) :
     v.adicValuation (a : F) = 1 ↔ IsUnit a := by
-  rw [v.adicValuation_coe, HeightOneSpectrum.intValuation_eq_one_iff, heightOneSpectrum_asIdeal,
-    IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not]
+  rw [v.adicValuation_coe, HeightOneSpectrum.intValuation_eq_one_iff, v.heightOneSpectrum_asIdeal]
+  simp only [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not]
 
 theorem adicValuation_coe_irreducible {π : v.toValuationSubring} (hπ : Irreducible π) :
-    v.adicValuation (π : F) = exp (-1 : ℤ) := by
-  rw [v.adicValuation_coe]
-  exact HeightOneSpectrum.intValuation_singleton _ hπ.ne_zero
-    (by rw [heightOneSpectrum_asIdeal, hπ.maximalIdeal_eq])
+    v.adicValuation (π : F) = exp (-1 : ℤ) :=
+  (v.adicValuation_coe π).trans (HeightOneSpectrum.intValuation_singleton _ hπ.ne_zero
+    (by rw [v.heightOneSpectrum_asIdeal, hπ.maximalIdeal_eq]))
 
-/-- The additive valuation order of an element, with order zero assigned to zero. -/
-def ord (f : F) : ℤ := -(WithZero.log (v.adicValuation f))
+/-- The order of a function at the place. -/
+def ord (f : F) : ℤ := -log (v.adicValuation f)
+
 @[simp]
-theorem ord_zero : v.ord (0 : F) = 0 := by simp only [ord, map_zero, WithZero.log_zero, neg_zero]
+theorem ord_zero : v.ord (0 : F) = 0 := by simp only [ord, map_zero, log_zero, neg_zero]
+
 @[simp]
-theorem ord_one : v.ord (1 : F) = 0 := by simp only [ord, map_one, WithZero.log_one, neg_zero]
+theorem ord_one : v.ord (1 : F) = 0 := by simp only [ord, map_one, log_one, neg_zero]
 
 theorem adicValuation_eq_exp_neg_ord {f : F} (hf : f ≠ 0) :
     v.adicValuation f = exp (-v.ord f) := by
-  unfold ord
-  rw [neg_neg, exp_log (v.adicValuation_ne_zero hf)]
+  simpa only [ord, neg_neg] using (exp_log (v.adicValuation_ne_zero hf)).symm
 
 theorem ord_mul {f g : F} (hf : f ≠ 0) (hg : g ≠ 0) :
     v.ord (f * g) = v.ord f + v.ord g := by
-  simp only [ord, map_mul]
-  rw [WithZero.log_mul (v.adicValuation_ne_zero hf) (v.adicValuation_ne_zero hg)]
-  ring
+  unfold ord
+  rw [map_mul, WithZero.log_mul (v.adicValuation_ne_zero hf) (v.adicValuation_ne_zero hg)]
+  omega
+
+theorem ord_zpow (f : F) (n : ℤ) : v.ord (f ^ n) = n * v.ord f := by
+  unfold ord
+  simp only [map_zpow₀, WithZero.log_zpow, smul_eq_mul, mul_neg]
 
 theorem ord_inv (f : F) : v.ord f⁻¹ = -v.ord f := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp only [inv_zero, ord_zero, neg_zero]
-  · simp only [ord, map_inv₀, WithZero.log_inv, neg_neg]
+  simpa only [zpow_neg_one, neg_one_mul] using v.ord_zpow f (-1)
+
+theorem ord_of_valuation {x : F} {n : ℤ} (h : v.adicValuation x = exp (-n)) :
+    v.ord x = n := by
+  rw [ord, h, WithZero.log_exp, neg_neg]
 
 theorem ord_coe_unit (u : v.toValuationSubringˣ) :
     v.ord ((u : v.toValuationSubring) : F) = 0 := by
-  rw [ord, (v.adicValuation_coe_eq_one_iff _).mpr u.isUnit, WithZero.log_one, neg_zero]
+  apply v.ord_of_valuation
+  rw [neg_zero, exp_zero]
+  exact (v.adicValuation_coe_eq_one_iff _).mpr u.isUnit
 
 theorem ord_coe_irreducible {π : v.toValuationSubring} (hπ : Irreducible π) :
-    v.ord (π : F) = 1 := by
-  rw [ord, v.adicValuation_coe_irreducible hπ, WithZero.log_exp, neg_neg]
-
-theorem ord_zpow (f : F) (n : ℤ) : v.ord (f ^ n) = n * v.ord f := by
-  simp only [ord, map_zpow₀, WithZero.log_zpow, smul_eq_mul]
-  ring
+    v.ord (π : F) = 1 :=
+  v.ord_of_valuation (v.adicValuation_coe_irreducible hπ)
 
 theorem ord_unit_smul_zpow (u : v.toValuationSubringˣ) {π : v.toValuationSubring}
     (hπ : Irreducible π) (n : ℤ) :
     v.ord (((u : v.toValuationSubring) : F) * ((π : F) ^ n)) = n := by
-  have hπF : (π : F) ≠ 0 := fun h => hπ.ne_zero (Subtype.ext h)
-  have hu : ((u : v.toValuationSubring) : F) ≠ 0 :=
-    fun h => u.ne_zero (Subtype.ext h)
-  rw [v.ord_mul hu (zpow_ne_zero n hπF), v.ord_coe_unit u, zero_add,
-    v.ord_zpow _ _, v.ord_coe_irreducible hπ, mul_one]
+  have unit : ((u : v.toValuationSubring) : F) ≠ 0 := fun e => u.ne_zero (Subtype.ext e)
+  have prime : (π : F) ≠ 0 := fun e => hπ.ne_zero (Subtype.ext e)
+  simpa only [v.ord_coe_unit, v.ord_zpow, v.ord_coe_irreducible hπ, zero_add, mul_one]
+    using v.ord_mul unit (zpow_ne_zero n prime)
 
 theorem exists_unit_mul_zpow {f : F} (hf : f ≠ 0) {π : v.toValuationSubring}
     (hπ : Irreducible π) :
     ∃ u : v.toValuationSubringˣ,
       f = ((u : v.toValuationSubring) : F) * ((π : F) ^ (v.ord f)) := by
-  obtain ⟨n, u, hu⟩ :=
-    IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible (K := F) hπ hf
-  rw [Units.smul_def, Algebra.smul_def] at hu
-  have hcoe : algebraMap v.toValuationSubring F (u : v.toValuationSubring)
-      = ((u : v.toValuationSubring) : F) := rfl
-  have hcoe' : algebraMap v.toValuationSubring F π = (π : F) := rfl
-  rw [hcoe, hcoe'] at hu
-  have hn : v.ord f = n := by rw [hu]; exact v.ord_unit_smul_zpow u hπ n
-  exact ⟨u, by rw [hn, hu]⟩
+  let z := (π : F) ^ v.ord f
+  have nz : z ≠ 0 := zpow_ne_zero _ (fun h => hπ.ne_zero (Subtype.ext h))
+  have val : v.adicValuation (f / z) = 1 := by
+    have same : v.ord z = v.ord f := by
+      unfold z
+      rw [v.ord_zpow, v.ord_coe_irreducible hπ, mul_one]
+    rw [v.adicValuation_eq_exp_neg_ord (div_ne_zero hf nz), div_eq_mul_inv,
+      v.ord_mul hf (inv_ne_zero nz), v.ord_inv, same, add_neg_cancel, neg_zero, exp_zero]
+  let a : v.toValuationSubring := ⟨f / z, v.mem_iff_adicValuation_le_one.mpr val.le⟩
+  have u := (v.adicValuation_coe_eq_one_iff a).mp val
+  refine ⟨u.unit, ?_⟩
+  rw [IsUnit.unit_spec]
+  exact (div_mul_cancel₀ f nz).symm
+
+section Transport
+variable {L : Type*} [Field L]
+
+/-- Restrict a field equivalence using just the membership equivalence. -/
+def restrictRingIso (e : F ≃+* L) (A : ValuationSubring F) (B : ValuationSubring L)
+    (mem : ∀ x : F, e x ∈ B ↔ x ∈ A) : A ≃+* B where
+  toFun x := ⟨e x, (mem x).mpr x.property⟩
+  invFun y := ⟨e.symm y, (mem _).mp (by rw [e.apply_symm_apply]; exact y.property)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x)
+  right_inv y := Subtype.ext (e.apply_symm_apply y)
+  map_add' x y := Subtype.ext (e.map_add x y)
+  map_mul' x y := Subtype.ext (e.map_mul x y)
+
+variable [Algebra K L]
+
+/-- Transport a place along a field equivalence preserving constants. -/
+def transportTo (e : F ≃+* L) (scalars : ∀ a : K, e (algebraMap K F a) = algebraMap K L a)
+    (B : ValuationSubring L) (mem : ∀ x : F, e x ∈ B ↔ x ∈ v.toValuationSubring) :
+    Place K L where
+  toValuationSubring := B
+  algebraMap_mem' a := by rw [← scalars]; exact (mem _).mpr (v.algebraMap_mem' a)
+  ne_top' := by
+    intro h
+    apply v.ne_top'
+    apply top_unique
+    intro x _
+    exact (mem x).mp (by rw [h]; exact ValuationSubring.mem_top _)
+  isPrincipalIdealRing' := by
+    let iso := restrictRingIso e v.toValuationSubring B mem
+    exact IsPrincipalIdealRing.of_surjective iso iso.surjective
+
+theorem ord_transport (w : Place K L) (e : F ≃+* L)
+    (r : v.toValuationSubring ≃+* w.toValuationSubring)
+    (comm : ∀ a, (r a : L) = e (a : F)) (f : F) : w.ord (e f) = v.ord f := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp only [map_zero, ord_zero]
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
+  obtain ⟨u, fac⟩ := v.exists_unit_mul_zpow hf ht
+  have unit : IsUnit (r (u : v.toValuationSubring)) := u.isUnit.map r
+  have regular : w.ord (r (u : v.toValuationSubring) : L) = 0 := by
+    rw [ord, (w.adicValuation_coe_eq_one_iff _).mpr unit, log_one, neg_zero]
+  have prime := (MulEquiv.irreducible_iff r).mpr ht
+  have nt : (r t : L) ≠ 0 := fun h => prime.ne_zero (Subtype.ext h)
+  have nu : (r (u : v.toValuationSubring) : L) ≠ 0 := fun h => unit.ne_zero (Subtype.ext h)
+  calc
+    w.ord (e f) = w.ord ((r (u : v.toValuationSubring) : L) * (r t : L) ^ v.ord f) := by
+      rw [comm, comm, ← map_zpow₀, ← map_mul, ← fac]
+    _ = v.ord f := by
+      rw [w.ord_mul nu (zpow_ne_zero _ nt), regular, zero_add, w.ord_zpow,
+        w.ord_coe_irreducible prime, mul_one]
+
+/-- The induced residue field equivalence. -/
+def liftResidueIso (w : Place K L) (r : v.toValuationSubring ≃+* w.toValuationSubring)
+    (base : ∀ a : K, r (algebraMap K v.toValuationSubring a) =
+      algebraMap K w.toValuationSubring a) : v.ResidueField ≃ₐ[K] w.ResidueField :=
+  AlgEquiv.ofCommutes (e := IsLocalRing.ResidueField.mapEquiv r) fun a => by
+    change IsLocalRing.ResidueField.mapEquiv r (residue _ (algebraMap K v.toValuationSubring a)) =
+      residue _ (algebraMap K w.toValuationSubring a)
+    erw [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue, base]
+
+end Transport
 
 end Place
 
@@ -252,42 +338,29 @@ variable {K F}
 variable (σ : F ≃ₐ[K] F)
 
 /-- Restrict a field automorphism to the corresponding transported valuation subring. -/
-def smulRingEquiv (A : ValuationSubring F) : A ≃+* (σ • A : ValuationSubring F) where
-  toFun x := ⟨σ x, by
-    simpa only [AlgEquiv.smul_def] using
-      ValuationSubring.smul_mem_pointwise_smul σ (x : F) A x.2⟩
-  invFun y := ⟨σ.symm y, by
-    have := (ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem (g := σ)
-      (S := A) (x := (y : F))).mp y.2
-    simpa only [AlgEquiv.smul_def, AlgEquiv.aut_inv] using this⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply x)
-  right_inv y := Subtype.ext (σ.apply_symm_apply y)
-  map_mul' x y := Subtype.ext (map_mul σ (x : F) (y : F))
-  map_add' x y := Subtype.ext (map_add σ (x : F) (y : F))
+theorem mem_aut_image (A : ValuationSubring F) (x : F) :
+    σ.toRingEquiv x ∈ (σ • A : ValuationSubring F) ↔ x ∈ A := by
+  change σ • x ∈ (σ • A : ValuationSubring F) ↔ _
+  rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, inv_smul_smul]
+
+/-- The action on valuation rings. -/
+def smulRingEquiv (A : ValuationSubring F) : A ≃+* (σ • A : ValuationSubring F) :=
+  restrictRingIso σ.toRingEquiv A _ (mem_aut_image σ A)
+
 @[simp]
 theorem coe_smulRingEquiv_apply (A : ValuationSubring F) (x : A) :
     ((smulRingEquiv σ A x : (σ • A : ValuationSubring F)) : F) = σ x := rfl
 
 theorem _root_.ValuationSubring.pointwise_smul_top :
     σ • (⊤ : ValuationSubring F) = ⊤ := by
-  ext x
-  simp only [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
-  exact ⟨fun _ => ValuationSubring.mem_top x, fun _ => ValuationSubring.mem_top _⟩
+  apply top_unique
+  intro x _
+  exact ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem.mpr
+    (ValuationSubring.mem_top _)
 
 instance : SMul (F ≃ₐ[K] F) (Place K F) where
-  smul σ v :=
-    { toValuationSubring := σ • v.toValuationSubring
-      algebraMap_mem' := fun a => by
-        have h := ValuationSubring.smul_mem_pointwise_smul σ (algebraMap K F a)
-          v.toValuationSubring (v.algebraMap_mem' a)
-        rwa [AlgEquiv.smul_def, σ.commutes] at h
-      ne_top' := fun h => v.ne_top' <| by
-        have := congrArg (σ⁻¹ • ·) h
-        simpa only [inv_smul_smul, ValuationSubring.pointwise_smul_top] using this
-      isPrincipalIdealRing' :=
-        IsPrincipalIdealRing.of_surjective
-          (smulRingEquiv σ v.toValuationSubring : _ ≃+* _)
-          (smulRingEquiv σ v.toValuationSubring).surjective }
+  smul σ v := v.transportTo σ.toRingEquiv σ.commutes
+    (σ • v.toValuationSubring) (mem_aut_image σ v.toValuationSubring)
 
 variable (v : Place K F)
 
@@ -295,45 +368,18 @@ variable (v : Place K F)
 theorem smul_toValuationSubring : (σ • v).toValuationSubring = σ • v.toValuationSubring := rfl
 
 instance : MulAction (F ≃ₐ[K] F) (Place K F) where
-  one_smul v := by
-    ext1
-    rw [smul_toValuationSubring, one_smul]
-  mul_smul σ τ v := by
-    ext1
-    simp only [smul_toValuationSubring]
-    rw [mul_smul]
+  one_smul v := Place.ext (one_smul (F ≃ₐ[K] F) v.toValuationSubring)
+  mul_smul σ τ v := Place.ext (mul_smul σ τ v.toValuationSubring)
 
-theorem ord_smul (f : F) : (σ • v).ord (σ f) = v.ord f := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · rw [map_zero, ord_zero, ord_zero]
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  obtain ⟨u, hu⟩ := v.exists_unit_mul_zpow hf hπ
-  set n := v.ord f with hn
-  set e := smulRingEquiv σ v.toValuationSubring with he
-  have hπ' : Irreducible (e π) := (MulEquiv.irreducible_iff e).mpr hπ
-  have hu' : IsUnit (e (u : v.toValuationSubring)) := u.isUnit.map e
-  have hcoeu : ((hu'.unit : (σ • v).toValuationSubring) : F)
-      = σ ((u : v.toValuationSubring) : F) := by
-    rw [IsUnit.unit_spec]
-    rfl
-  have hcoeπ : ((e π : (σ • v).toValuationSubring) : F) = σ (π : F) := rfl
-  have key : σ f = ((hu'.unit : (σ • v).toValuationSubring) : F)
-      * (((e π : (σ • v).toValuationSubring) : F) ^ n) := by
-    rw [hcoeu, hcoeπ, hu, map_mul, map_zpow₀]
-  rw [key, (σ • v).ord_unit_smul_zpow hu'.unit hπ' n]
+theorem ord_smul (f : F) : (σ • v).ord (σ f) = v.ord f :=
+  v.ord_transport (σ • v) σ.toRingEquiv (smulRingEquiv σ v.toValuationSubring)
+    (fun _ => rfl) f
 
-/-- The residue-field algebra equivalence induced by a field automorphism of a place. -/
+/-- The induced action on residue fields over the constants. -/
 def smulResidueAlgEquiv : v.ResidueField ≃ₐ[K] (σ • v).ResidueField :=
-  AlgEquiv.ofRingEquiv (f := IsLocalRing.ResidueField.mapEquiv
-      (smulRingEquiv σ v.toValuationSubring)) <| fun a => by
-    have h3 : (smulRingEquiv σ v.toValuationSubring) (algebraMap K v.toValuationSubring a)
-        = algebraMap K (σ • v).toValuationSubring a := by
-      ext
-      rw [coe_smulRingEquiv_apply, coe_algebraMap, σ.commutes]
-      rfl
-    change IsLocalRing.ResidueField.mapEquiv _ (IsLocalRing.residue _ _) = IsLocalRing.residue _ _
-    rw [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue]
-    exact congrArg _ h3
+  v.liftResidueIso (σ • v) (smulRingEquiv σ v.toValuationSubring)
+    (fun a => Subtype.ext (σ.commutes a))
+
 @[simp]
 theorem deg_smul : (σ • v).deg = v.deg :=
   ((smulResidueAlgEquiv σ v).toLinearEquiv.finrank_eq).symm
@@ -345,25 +391,24 @@ namespace Place
 variable {K F}
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R F] [IsFractionRing R F]
 
-open IsDedekindDomain.HeightOneSpectrum in
-theorem isPrincipalIdealRing_valuationSubring (w : HeightOneSpectrum R) :
-    IsPrincipalIdealRing ((w.valuation F).valuationSubring) := by
-  rw [show (w.valuation F).valuationSubring = valuationSubringAtPrime F w from
-    (valuationSubringAtPrime_eq_valuationSubring (K := F) w).symm]
+theorem primeValuation_proper (w : HeightOneSpectrum R) :
+    (w.valuation F).valuationSubring ≠ ⊤ := by
+  simp only [ne_eq, Valuation.valuationSubring_eq_top_iff, not_not]
   infer_instance
 
-open IsDedekindDomain.HeightOneSpectrum in
-/-- Construct a place from the prime-adic valuation of a height-one prime. -/
+theorem isPrincipalIdealRing_valuationSubring (w : HeightOneSpectrum R) :
+    IsPrincipalIdealRing ((w.valuation F).valuationSubring) :=
+  principal_of_discrete _ (primeValuation_proper (F := F) w)
+
+/-- The place corresponding to a height-one prime. -/
 def ofHeightOneSpectrum [Algebra K R] [IsScalarTower K R F] (w : HeightOneSpectrum R) :
-    Place K F where
-  toValuationSubring := (w.valuation F).valuationSubring
-  algebraMap_mem' := fun a => by
-    rw [Valuation.mem_valuationSubring_iff, IsScalarTower.algebraMap_apply K R F]
-    exact w.valuation_le_one (algebraMap K R a)
-  ne_top' := by
-    simp only [ne_eq, Valuation.valuationSubring_eq_top_iff, not_not]
-    infer_instance
-  isPrincipalIdealRing' := isPrincipalIdealRing_valuationSubring w
+    Place K F := by
+  refine ⟨_, ?_, primeValuation_proper (F := F) w, isPrincipalIdealRing_valuationSubring w⟩
+  intro a
+  change w.valuation F (algebraMap K F a) ≤ 1
+  rw [IsScalarTower.algebraMap_apply K R F]
+  exact w.valuation_le_one (algebraMap K R a)
+
 @[simp]
 theorem ofHeightOneSpectrum_toValuationSubring [Algebra K R] [IsScalarTower K R F]
     (w : HeightOneSpectrum R) :
@@ -387,112 +432,240 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
 theorem adicValuation_isRankOneDiscrete : v.adicValuation.IsRankOneDiscrete :=
   IsDiscreteValuationRing.isRankOneDiscrete v.toValuationSubring F
 
+theorem trivial_of_valuation_ring (u : Valuation F ℤᵐ⁰)
+    (ring : u.valuationSubring = v.toValuationSubring) : u.IsTrivialOn K := by
+  apply Valuation.IsTrivialOn.of_le_one
+  intro a
+  rw [← Valuation.mem_valuationSubring_iff, ring]
+  exact v.algebraMap_mem' a
+
 theorem adicValuation_isTrivialOn : v.adicValuation.IsTrivialOn K :=
-  Valuation.IsTrivialOn.of_le_one v.adicValuation fun a =>
-    v.mem_iff_adicValuation_le_one.mp (v.algebraMap_mem' a)
+  v.trivial_of_valuation_ring _ v.adicValuation_valuationSubring
 
-theorem exists_ord_eq_one : ∃ t : F, v.ord t = 1 :=
-  let ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  ⟨π, v.ord_coe_irreducible hπ⟩
+theorem valuation_algebraMap_eq_one {a : K} (ha : a ≠ 0) :
+    v.toValuationSubring.valuation (algebraMap K F a) = 1 := by
+  have : v.toValuationSubring.valuation.IsTrivialOn K := by
+    apply Valuation.IsTrivialOn.of_le_one
+    intro b
+    exact (v.toValuationSubring.valuation_le_one_iff _).mpr (v.algebraMap_mem' b)
+  exact Valuation.IsTrivialOn.eq_one _ ha
 
-theorem min_ord_le_ord_add {f g : F} (hf : f ≠ 0) (hg : g ≠ 0) (hfg : f + g ≠ 0) :
+theorem exists_ord_eq_one : ∃ t : F, v.ord t = 1 := by
+  obtain ⟨p, prime⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
+  exact ⟨(p : F), v.ord_of_valuation (v.adicValuation_coe_irreducible prime)⟩
+
+theorem exists_ord_pos : ∃ f : F, f ≠ 0 ∧ 0 < v.ord f := by
+  obtain ⟨x, hx⟩ := v.exists_ord_eq_one
+  have pos : 0 < v.ord x := by rw [hx]; exact zero_lt_one
+  exact ⟨x, fun e => (pos.ne (by rw [e, v.ord_zero])), pos⟩
+
+/-- The valuation bound equivalent to an order cutoff, including the zero function.
+The disjunction is necessary because the integer order of zero is set to zero. -/
+theorem valuation_bound_iff (f : F) (n : ℤ) :
+    v.adicValuation f ≤ exp (-n) ↔ f = 0 ∨ n ≤ v.ord f := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · rw [map_zero]
+    exact iff_of_true zero_le (.inl rfl)
+  · rw [v.adicValuation_eq_exp_neg_ord hf, exp_le_exp, neg_le_neg_iff, or_iff_right hf]
+
+theorem add_order_bound {f g : F} {n : ℤ}
+    (hf : f = 0 ∨ n ≤ v.ord f) (hg : g = 0 ∨ n ≤ v.ord g) :
+    f + g = 0 ∨ n ≤ v.ord (f + g) :=
+  (v.valuation_bound_iff _ n).mp ((Valuation.map_add v.adicValuation f g).trans
+    (max_le ((v.valuation_bound_iff _ n).mpr hf) ((v.valuation_bound_iff _ n).mpr hg)))
+
+theorem min_ord_le_ord_add {f g : F} (_hf : f ≠ 0) (_hg : g ≠ 0) (hfg : f + g ≠ 0) :
     min (v.ord f) (v.ord g) ≤ v.ord (f + g) := by
-  have hf' := v.adicValuation_ne_zero hf
-  have hg' := v.adicValuation_ne_zero hg
-  have hfg' := v.adicValuation_ne_zero hfg
-  have hmax : v.adicValuation (f + g) ≤ max (v.adicValuation f) (v.adicValuation g) :=
-    Valuation.map_add _ _ _
-  unfold Place.ord
-  rcases le_max_iff.mp hmax with hle | hle
-  · have := (WithZero.log_le_log hfg' hf').mpr hle
-    omega
-  · have := (WithZero.log_le_log hfg' hg').mpr hle
-    omega
+  exact (v.add_order_bound (f := f) (g := g) (n := min (v.ord f) (v.ord g))
+    (.inr (min_le_left _ _)) (.inr (min_le_right _ _))).resolve_left hfg
 
 theorem ord_add_eq_of_lt {f g : F} (hf : f ≠ 0) (hg : g ≠ 0)
     (h : v.ord f < v.ord g) : v.ord (f + g) = v.ord f := by
-  have hval : v.adicValuation g < v.adicValuation f := by
-    have hf' := v.adicValuation_ne_zero hf
-    have hg' := v.adicValuation_ne_zero hg
-    rw [← WithZero.log_lt_log hg' hf']
-    unfold Place.ord at h
-    omega
-  unfold Place.ord
-  rw [Valuation.map_add_eq_of_lt_left _ hval]
+  have strict : v.adicValuation g < v.adicValuation f := by
+    rw [v.adicValuation_eq_exp_neg_ord hg, v.adicValuation_eq_exp_neg_ord hf]
+    exact lt_of_not_ge (fun e => h.not_ge (neg_le_neg_iff.mp (exp_le_exp.mp e)))
+  exact congrArg (fun z => -WithZero.log z) (Valuation.map_add_eq_of_lt_left _ strict)
+
+/-- Nonzero terms with distinct orders have sum order equal to the smaller order. -/
+theorem ord_add_eq_min_of_ne {f g : F} (hf : f ≠ 0) (hg : g ≠ 0)
+    (h : v.ord f ≠ v.ord g) : v.ord (f + g) = min (v.ord f) (v.ord g) := by
+  rcases lt_or_gt_of_ne h with hfg | hgf
+  · rw [v.ord_add_eq_of_lt hf hg hfg, min_eq_left hfg.le]
+  · rw [add_comm f g, v.ord_add_eq_of_lt hg hf hgf, min_eq_right hgf.le]
 
 theorem ord_algebraMap (c : K) : v.ord (algebraMap K F c) = 0 := by
   rcases eq_or_ne c 0 with rfl | hc
-  · rw [map_zero, v.ord_zero]
-  · have hu : IsUnit (algebraMap K v.toValuationSubring c) :=
-      (isUnit_iff_ne_zero.mpr hc).map _
-    have hval : v.adicValuation (algebraMap K F c) = 1 := by
-      rw [← v.coe_algebraMap]
-      exact (v.adicValuation_coe_eq_one_iff _).mpr hu
-    simp only [ord, hval, log_one, neg_zero]
+  · simp only [map_zero, ord_zero]
+  have : v.adicValuation.IsTrivialOn K := v.adicValuation_isTrivialOn
+  apply v.ord_of_valuation
+  rw [neg_zero, exp_zero]
+  exact Valuation.IsTrivialOn.eq_one c hc
+
+/-- The valuation ring is exactly the cutoff at zero. -/
+theorem integral_iff_order {f : F} :
+    f ∈ v.toValuationSubring ↔ 0 ≤ v.ord f := by
+  have bound := v.valuation_bound_iff f 0
+  rw [neg_zero, exp_zero, ← v.mem_iff_adicValuation_le_one] at bound
+  exact bound.trans ⟨fun h => h.elim (fun hz => by rw [hz, v.ord_zero]) id, Or.inr⟩
 
 theorem ord_nonneg_of_mem {f : F} (hf : f ∈ v.toValuationSubring) :
     0 ≤ v.ord f := by
-  rcases eq_or_ne f 0 with rfl | hf0
-  · rw [v.ord_zero]
-  · have hle : v.adicValuation f ≤ 1 := (v.mem_iff_adicValuation_le_one).mp hf
-    rw [v.adicValuation_eq_exp_neg_ord hf0, ← exp_zero, exp_le_exp] at hle
-    omega
+  exact v.integral_iff_order.mp hf
 
-theorem mem_iff_ord_nonneg {f : F} (hf : f ≠ 0) :
+theorem ord_eq_zero_of_mem_of_inv_mem {f : F} (hf : f ∈ v.toValuationSubring)
+    (hfi : f⁻¹ ∈ v.toValuationSubring) : v.ord f = 0 := by
+  have h := v.ord_nonneg_of_mem hfi
+  rw [v.ord_inv, neg_nonneg] at h
+  exact le_antisymm h (v.ord_nonneg_of_mem hf)
+
+theorem mem_iff_ord_nonneg {f : F} (_hf : f ≠ 0) :
     f ∈ v.toValuationSubring ↔ 0 ≤ v.ord f := by
-  rw [v.mem_iff_adicValuation_le_one, v.adicValuation_eq_exp_neg_ord hf,
-    ← exp_zero, exp_le_exp]
-  omega
+  exact v.integral_iff_order
 
 theorem mem_of_ord_nonneg {f : F} (hf : f ≠ 0) (h : 0 ≤ v.ord f) :
     f ∈ v.toValuationSubring :=
   (v.mem_iff_ord_nonneg hf).mpr h
 
+/-- A nonzero element belongs to the comap valuation ring precisely when its image has
+nonnegative order. -/
+theorem mem_comap_iff_ord_nonneg {K F F' : Type*} [Field K] [Field F]
+  [Field F'] [Algebra K F'] [Algebra F F'] {w : Place K F'} {f : F} (hf : f ≠ 0) :
+    f ∈ w.toValuationSubring.comap (algebraMap F F') ↔
+      0 ≤ w.ord (algebraMap F F' f) := by
+  rw [ValuationSubring.mem_comap]
+  exact w.mem_iff_ord_nonneg ((map_ne_zero (algebraMap F F')).mpr hf)
+
 
 /-- Nonnegative order implies integrality, including the zero element. -/
 theorem mem_toValuationSubring_of_ord_nonneg {f : F} (h : 0 ≤ v.ord f) :
     f ∈ v.toValuationSubring := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · exact zero_mem _
-  · exact v.mem_of_ord_nonneg hf h
+  exact v.integral_iff_order.mpr h
 
+/-- A place's valuation ring contains every element of the function field integral over it. -/
+theorem mem_toValuationSubring_of_isIntegral {f : F}
+    (hf : IsIntegral v.toValuationSubring f) : f ∈ v.toValuationSubring := by
+  obtain ⟨a, rfl⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral hf
+  exact a.property
+
+/-- Integrality over any family of local functions implies membership in the local ring. -/
+theorem integral_over_local_generators {S : Set F}
+    (localS : ∀ s ∈ S, s ∈ v.toValuationSubring) {x : F}
+    (hx : IsIntegral (Algebra.adjoin K S) x) : x ∈ v.toValuationSubring := by
+  let A : Subalgebra K F :=
+    { v.toValuationSubring.toSubring.toSubsemiring with algebraMap_mem' := v.algebraMap_mem' }
+  have incl : Algebra.adjoin K S ≤ A := Algebra.adjoin_le localS
+  apply v.mem_toValuationSubring_of_isIntegral
+  let i : Algebra.adjoin K S →+* v.toValuationSubring := (Subalgebra.inclusion incl).toRingHom
+  exact IsIntegral.map_of_comp_eq i (RingHom.id F) (by ext a; rfl) hx
+
+theorem mem_toValuationSubring_of_isIntegral_adjoin {j x : F} (hj : j ∈ v.toValuationSubring)
+    (hx : IsIntegral (Algebra.adjoin K {j}) x) : x ∈ v.toValuationSubring :=
+  v.integral_over_local_generators (S := {j}) (by simpa using hj) hx
+
+theorem ord_eq_zero_of_isIntegral_adjoin {j x : F} (hj : j ∈ v.toValuationSubring)
+    (hx : IsIntegral (Algebra.adjoin K {j}) x) (hx' : IsIntegral (Algebra.adjoin K {j}) x⁻¹) :
+    v.ord x = 0 := by
+  apply v.ord_eq_zero_of_mem_of_inv_mem
+  · exact v.mem_toValuationSubring_of_isIntegral_adjoin hj hx
+  · exact v.mem_toValuationSubring_of_isIntegral_adjoin hj hx'
+
+theorem ord_nonneg_of_isIntegral_adjoin_of_ord_nonneg {j u : F}
+    (hu : IsIntegral (Algebra.adjoin K {j}) u) (hj : 0 ≤ v.ord j) : 0 ≤ v.ord u :=
+  v.integral_iff_order.mp (v.mem_toValuationSubring_of_isIntegral_adjoin
+    (v.integral_iff_order.mpr hj) hu)
 
 theorem mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos {f : F} (hf : f ∈ v.toValuationSubring) :
     (⟨f, hf⟩ : v.toValuationSubring) ∈ IsLocalRing.maximalIdeal v.toValuationSubring
       ↔ f = 0 ∨ 0 < v.ord f := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    ← v.adicValuation_coe_eq_one_iff]
+  change v.adicValuation f ≠ 1 ↔ _
+  rcases eq_or_ne f 0 with rfl | nz
+  · exact iff_of_true (by rw [map_zero]; exact zero_ne_one) (.inl rfl)
+  rw [or_iff_right nz, v.adicValuation_eq_exp_neg_ord nz, ← exp_zero]
+  have hn := v.ord_nonneg_of_mem hf
   constructor
-  · intro hu
-    rcases eq_or_ne f 0 with rfl | hf0
-    · exact Or.inl rfl
-    · refine Or.inr ?_
-      rcases lt_or_eq_of_le (v.ord_nonneg_of_mem hf) with h | h
-      · exact h
-      · exfalso
-        apply hu
-        rw [← v.adicValuation_coe_eq_one_iff ⟨f, hf⟩]
-        change v.adicValuation f = 1
-        rw [v.adicValuation_eq_exp_neg_ord hf0, ← h, neg_zero, WithZero.exp_zero]
-  · intro h hu
-    have hne : f ≠ 0 := fun h0 => hu.ne_zero (Subtype.ext h0)
-    have h0 : v.ord f = 0 := by
-      obtain ⟨u, hu'⟩ := hu
-      have hcoe : f = ((u : v.toValuationSubring) : F) := by rw [hu']
-      rw [hcoe]
-      exact v.ord_coe_unit u
-    rcases h with rfl | hpos
-    · exact hne rfl
-    · omega
+  · intro ne
+    exact lt_of_le_of_ne hn (fun e => ne (by rw [← e, neg_zero]))
+  · intro hp he
+    have e := exp_le_exp.mp he.ge
+    omega
+
+/-- Membership in the maximal ideal of the local ring. -/
+def VanishesAt (f : F) : Prop :=
+  ∃ h : f ∈ v.toValuationSubring, (⟨f,
+    h⟩ : v.toValuationSubring) ∈ maximalIdeal v.toValuationSubring
+
+theorem vanishesAt_iff {f : F} : v.VanishesAt f ↔ f = 0 ∨ 0 < v.ord f := by
+  unfold VanishesAt
+  constructor
+  · rintro ⟨mem, witness⟩
+    exact (v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos mem).mp witness
+  · intro h
+    have hn : 0 ≤ v.ord f := h.elim (fun e => by rw [e, v.ord_zero]) (fun pos => pos.le)
+    have mem := v.integral_iff_order.mpr hn
+    exact ⟨mem, (v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos mem).mpr h⟩
+
+theorem VanishesAt.of_mem_maximalIdeal {v : Place K F} {a : v.toValuationSubring}
+    (ha : a ∈ maximalIdeal v.toValuationSubring) : v.VanishesAt (a : F) :=
+  v.vanishesAt_iff.mpr ((v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos a.property).mp ha)
 
 theorem ord_natCast (n : ℕ) : v.ord (n : F) = 0 := by
-  rw [show (n : F) = algebraMap K F n from (map_natCast (algebraMap K F) n).symm]
-  exact v.ord_algebraMap n
+  simpa only [map_natCast] using v.ord_algebraMap (n : K)
 
 theorem ord_smul_of_ne_zero {c : K} (hc : c ≠ 0) (x : F) : v.ord (c • x) = v.ord x := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · rw [smul_zero]
-  · have halg : algebraMap K F c ≠ 0 :=
-      fun h => hc ((algebraMap K F).injective (by rw [h, map_zero]))
-    rw [Algebra.smul_def, v.ord_mul halg hx0, v.ord_algebraMap, zero_add]
+  by_cases hx : x = 0
+  · simp only [hx, smul_zero, ord_zero]
+  have nz := (map_ne_zero (algebraMap K F)).mpr hc
+  simpa only [Algebra.smul_def, v.ord_algebraMap, zero_add] using v.ord_mul nz hx
+
+theorem vanishes_iff_cutoff {f : F} : v.VanishesAt f ↔ f = 0 ∨ 1 ≤ v.ord f := by
+  rw [v.vanishesAt_iff]
+  exact or_congr Iff.rfl (by omega)
+
+theorem VanishesAt.sub {v : Place K F} {f g : F}
+    (hf : v.VanishesAt f) (hg : v.VanishesAt g) : v.VanishesAt (f - g) := by
+  have minus : v.ord (-g) = v.ord g := by
+    simpa only [neg_one_smul] using v.ord_smul_of_ne_zero (neg_ne_zero.mpr
+      (one_ne_zero : (1 : K) ≠ 0)) g
+  rw [sub_eq_add_neg, v.vanishes_iff_cutoff]
+  apply v.add_order_bound (v.vanishes_iff_cutoff.mp hf)
+  rw [neg_eq_zero, minus]
+  exact v.vanishes_iff_cutoff.mp hg
+
+/-- A lower bound for the orders of nonzero summands also bounds the order of a nonzero sum. -/
+theorem eq_zero_or_le_ord_sum {ι : Type*} (s : Finset ι) (g : ι → F) (n : ℤ)
+    (h : ∀ i ∈ s, g i = 0 ∨ n ≤ v.ord (g i)) : s.sum g = 0 ∨ n ≤ v.ord (s.sum g) := by
+  apply (v.valuation_bound_iff _ n).mp
+  exact v.adicValuation.map_sum_le fun i hi => (v.valuation_bound_iff _ n).mpr (h i hi)
+
+/-- A linear combination of order one has a term of order one before scaling by its
+coefficient, provided every nonzero input has positive order. -/
+theorem exists_ord_eq_one_of_ord_sum_eq_one
+    {ι : Type*} (s : Finset ι) (c : ι → K) (f : ι → F)
+    (hf : ∀ i ∈ s, f i = 0 ∨ 1 ≤ v.ord (f i))
+    (h : v.ord (∑ i ∈ s, algebraMap K F (c i) * f i) = 1) :
+    ∃ i ∈ s, v.ord (f i) = 1 := by
+  let term := fun i => algebraMap K F (c i) * f i
+  have witness : ∃ i ∈ s, term i ≠ 0 ∧ v.ord (term i) < 2 := by
+    by_contra! none
+    have bound (i : ι) (hi : i ∈ s) : term i = 0 ∨ 2 ≤ v.ord (term i) :=
+      or_iff_not_imp_left.mpr (none i hi)
+    change v.ord (s.sum term) = 1 at h
+    rcases v.eq_zero_or_le_ord_sum s term 2 bound with e | ge
+    · rw [e, v.ord_zero] at h
+      exact zero_ne_one h
+    · omega
+  obtain ⟨i, hi, nonzero, lt⟩ := witness
+  have nc : c i ≠ 0 := by
+    intro hz
+    exact nonzero (by simp only [hz, map_zero, zero_mul, term])
+  have nf : f i ≠ 0 := by
+    intro hz
+    exact nonzero (by simp only [hz, mul_zero, term])
+  have lo := (hf i hi).resolve_left nf
+  change v.ord (algebraMap K F (c i) * f i) < 2 at lt
+  rw [← Algebra.smul_def, v.ord_smul_of_ne_zero nc] at lt
+  exact ⟨i, hi, by omega⟩
 
 end AlgebraicCurve.Place

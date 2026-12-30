@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -106,7 +106,7 @@ theorem nativeAbsoluteTransfer_coverSource_tower
   have hHfinite : Finite (Gal(SeparableClosure F/F) ⧸ H.field.toSubgroup) :=
     ambientQuotientFiniteOfAbstractFinite F (SeparableClosure F) H.field H.finite
   let N := finiteAbstractOpenNormal F (SeparableClosure F) H
-  let f := (ContinuousMonoidHom.toContinuousMonoidHom eWF).comp
+  let f := (ContinuousMonoidHom.ofClass eWF).comp
     (nativeSourceGaloisHomOfClosure pF eF)
   have hf : Function.Surjective f :=
     eWF.surjective.comp (nativeSourceGaloisHomOfClosure_surjective pF eF)
@@ -135,10 +135,10 @@ theorem nativeAbsoluteTransfer_coverSource_tower
       _ = eF (i b) := (coverSourceNativeEmbedding_apply F L Ω eF b).symm
   let aLNative : Algebra L (SeparableClosure F) := i.toRingHom.toAlgebra
   let eFL : SeparableClosure F ≃ₐ[L] Ω :=
-    { eF.toRingEquiv with commutes' := coverSourceNativeEmbedding_apply F L Ω eF }
+    AlgEquiv.ofCommutes eF.toRingEquiv (coverSourceNativeEmbedding_apply F L Ω eF)
   let eBridge : SeparableClosure L ≃ₐ[L] Ω :=
     (embeddedTransferClosureEquiv F L i).trans eFL
-  let g := (ContinuousMonoidHom.toContinuousMonoidHom eWL).comp
+  let g := (ContinuousMonoidHom.ofClass eWL).comp
     (nativeSourceGaloisHomOfClosure pL eBridge)
   have hg : Function.Surjective g :=
     eWL.surjective.comp (nativeSourceGaloisHomOfClosure_surjective pL eBridge)

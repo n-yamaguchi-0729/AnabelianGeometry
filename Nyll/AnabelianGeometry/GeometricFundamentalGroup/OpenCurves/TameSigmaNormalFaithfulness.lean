@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.TameFixedPrimeFaithfulness
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.TamePreimageCharacters
+public import Nyll.EtaleFundamentalGroups.Tame.TamePreimageCharacters
 public import Nyll.EtaleFundamentalGroups.Cohomology.SigmaQuotientH1Faithfulness
 
 /-!
@@ -30,8 +30,7 @@ open EtaleFundamentalGroups.Cohomology ProCGroups ProCGroups.ProC
 
 namespace AnabelianGeometry
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- Every actual tame normal quotient of an open hyperbolic curve acts faithfully
 on its full Sigma residual abelianization whenever Sigma contains an invertible prime. -/

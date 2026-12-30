@@ -1,41 +1,51 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_finrank_adjoin_le_degree_of_eq_max_neg_ord.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Polynomial.Basis
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Places.ValuationRings.MemToValuationSubringIsIntegralAdjoin
-public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.LinearIndependentPowMul
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.SectionBounds
+public import Mathlib.RingTheory.AlgebraTower
+public import Nyll.AlgebraicCurves.Divisors.Degree.PoleDivisorTranscendental
+public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.LinearIndependentPowTranscendental
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.SectionBounds
 
-/-!
-# Divisor finrank adjoin le degree of eq max neg ord
--/
+/-! # A pole bound from products with a field basis -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Divisor
 
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_finrank_adjoin_le_degree_of_eq_max_neg_ord
+private theorem bound_of_products {K F : Type*} [Field K] [Field F] [Algebra K F]
+    [IsCurveOver K F] [FiniteDimensional K (LSpace (0 : Divisor K F))]
+    (B D : Divisor K F) (effective : 0 ≤ D) (n : ℕ)
+    (count : (ell B + 1) * n ≤ ell (B + (ell B + 1) • D)) : (n : ℤ) ≤ degree D := by
+  let m := ell B + 1
+  let A := B + m • D
+  have inc : B ≤ A := by
+    intro v
+    change B v ≤ (B + m • D) v
+    rw [add_apply, _root_.smul_apply, nsmul_eq_mul]
+    exact le_add_of_nonneg_right (mul_nonneg (Int.natCast_nonneg m) (effective v))
+  have : FiniteDimensional K ↥(LSpace A) := finiteDimensional_lSpace A
+  have upper := ell_sub_ell_le_degree_sub_degree inc
+  change (ell A : ℤ) - ell B ≤ degree (B + m • D) - degree B at upper
+  rw [map_add, map_nsmul, nsmul_eq_mul] at upper
+  have low : (m : ℤ) * n ≤ ell A := by exact_mod_cast count
+  change (n : ℤ) ≤ degree D
+  by_contra bad
+  have deficit : degree D + 1 ≤ (n : ℤ) := by omega
+  have step := mul_le_mul_of_nonneg_left deficit (Int.natCast_nonneg m)
+  rw [mul_add, mul_one] at step
+  have length : (m : ℤ) = ell B + (1 : ℤ) := by rw [show m = ell B + 1 from rfl, Nat.cast_add,
+    Nat.cast_one]
+  omega
 
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Divisor.finrank_adjoin_le_degree_of_eq_max_neg_ord
+/-- The fixed poles of a basis cost at most the dimension of its Riemann space.
+Taking one more power than that dimension makes any positive integer deficit impossible. -/
+theorem finrank_adjoin_le_degree_of_eq_max_neg_ord
     {K F : Type*} [Field K] [Field F] [Algebra K F] [IsCurveOver K F]
     [FiniteDimensional K (LSpace (0 : Divisor K F))]
     (x : F) (hx : Transcendental K x)
@@ -43,175 +53,49 @@ theorem _root_.AlgebraicCurve.Divisor.finrank_adjoin_le_degree_of_eq_max_neg_ord
     (D : Divisor K F) (hD : ∀ v : Place K F, D v = max 0 (-v.ord x)) :
     (Module.finrank (IntermediateField.adjoin K ({x} : Set F)) F : ℤ) ≤ Divisor.degree D := by
   classical
-  set E : IntermediateField K F := IntermediateField.adjoin K ({x} : Set F) with hE
-  set n : ℕ := Module.finrank E F with hn
-  have hxE_mem : x ∈ E := IntermediateField.mem_adjoin_simple_self K x
-  set xE : E := ⟨x, hxE_mem⟩ with hxE
-  have hxE_coe : (xE : F) = x := rfl
-  have hx0 : x ≠ 0 := fun h => hx (h ▸ isAlgebraic_zero)
-  have hxE0 : xE ≠ 0 := fun h => hx0 (by rw [← hxE_coe, h]; rfl)
-  have hxE_trans : Transcendental K xE := by
-    intro halg
-    exact hx halg.algebraMap
-  set A : Subalgebra K E := Algebra.adjoin K ({xE} : Set E) with hA
-  have hA_dom : IsDomain A := inferInstance
-  have hfrac : IsFractionRing A E := by
-    refine IsFractionRing.of_field A E fun z => ?_
-    obtain ⟨r, s, hzrs⟩ :=
-      (IntermediateField.mem_adjoin_simple_iff K (x := (z : F))).mp z.2
-    have hrA : Polynomial.aeval xE r ∈ A := by
-      rw [hA, Algebra.adjoin_singleton_eq_range_aeval]; exact ⟨r, rfl⟩
-    have hsA : Polynomial.aeval xE s ∈ A := by
-      rw [hA, Algebra.adjoin_singleton_eq_range_aeval]; exact ⟨s, rfl⟩
-    refine ⟨⟨_, hrA⟩, ⟨_, hsA⟩, ?_⟩
-    apply Subtype.ext
-    have hcoeR : ((Polynomial.aeval xE r : E) : F) = Polynomial.aeval x r := by
-      have : xE = IntermediateField.AdjoinSimple.gen K x := rfl
-      rw [this]; exact IntermediateField.AdjoinSimple.coe_aeval_gen_apply (F := K) (α := x) (f := r)
-    have hcoeS : ((Polynomial.aeval xE s : E) : F) = Polynomial.aeval x s := by
-      have : xE = IntermediateField.AdjoinSimple.gen K x := rfl
-      rw [this]; exact IntermediateField.AdjoinSimple.coe_aeval_gen_apply (F := K) (α := x) (f := s)
-    change (z : F) = ((algebraMap A E ⟨_, hrA⟩ / algebraMap A E ⟨_, hsA⟩ : E) : F)
-    rw [show algebraMap A E ⟨_, hrA⟩ = Polynomial.aeval xE r from rfl,
-        show algebraMap A E ⟨_, hsA⟩ = Polynomial.aeval xE s from rfl,
-        IntermediateField.coe_div, hcoeR, hcoeS, hzrs]
-  obtain ⟨s, b, hint⟩ := FiniteDimensional.exists_is_basis_integral A E F
-  have hcard : Fintype.card s = n := (Module.finrank_eq_card_basis b).symm
-  let e : Fin n ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-  set u : Fin n → F := fun i => b (e i) with hu
-  have hu_indep : LinearIndependent E u := (b.linearIndependent.comp e (e.injective))
-  have hu_int : ∀ i, IsIntegral A (u i) := fun i => hint (e i)
-  have hu_intF : ∀ i, IsIntegral (Algebra.adjoin K ({x} : Set F)) (u i) := by
-    intro i
-    have hrange : ∀ a : A, algebraMap A F a ∈ Algebra.adjoin K ({x} : Set F) := by
-      intro a
-      have hmap : (Algebra.adjoin K ({xE} : Set E)).map (IsScalarTower.toAlgHom K E F)
-          = Algebra.adjoin K ({x} : Set F) := by
-        rw [AlgHom.map_adjoin, Set.image_singleton]; rfl
-      have ha : algebraMap A F a = (IsScalarTower.toAlgHom K E F) (a : E) := rfl
-      rw [ha, ← hmap]
-      exact ⟨(a : E), hA ▸ a.2, rfl⟩
-    let φ : A →+* Algebra.adjoin K ({x} : Set F) :=
-      (algebraMap A F).codRestrict _ hrange
-    have hcomp : (algebraMap (Algebra.adjoin K ({x} : Set F)) F).comp φ = algebraMap A F := by
-      ext a; rfl
-    exact (hu_int i).map_of_comp_eq φ (RingHom.id F) (by rw [RingHom.id_comp, hcomp])
-  have hu_reg : ∀ i, ∀ v : Place K F, 0 ≤ v.ord x → 0 ≤ v.ord (u i) := by
-    intro i v hvx
-    have hxmem : x ∈ v.toValuationSubring := v.mem_of_ord_nonneg hx0 hvx
-    exact v.ord_nonneg_of_mem
-      (v.mem_toValuationSubring_of_isIntegral_adjoin hxmem (hu_intF i))
-  have hDeff : (0 : Divisor K F) ≤ D := by
-    intro v; rw [hD]; exact le_max_left 0 _
-  have hDeff' : ∀ m : ℕ, (0 : Divisor K F) ≤ m • D := fun m => nsmul_nonneg hDeff m
-  have hDsupp : ∀ v ∈ D.support, (1 : ℤ) ≤ D v := by
-    intro v hv
-    have hne : D v ≠ 0 := Finsupp.mem_support_iff.mp hv
-    have hge : 0 ≤ D v := hDeff v
+  let E := IntermediateField.adjoin K ({x} : Set F)
+  let t : E := ⟨x, IntermediateField.mem_adjoin_simple_self K x⟩
+  let n := Module.finrank E F
+  let b := Module.finBasis E F
+  let B : Divisor K F := ∑ i : Fin n, polePart K (b i)
+  let m := ell B + 1
+  let A := B + m • D
+  have effective : 0 ≤ D := fun v => by
+    change 0 ≤ D v
+    rw [hD]
+    exact le_max_left _ _
+  have fixed (i : Fin n) (v : Place K F) : -v.ord (b i) ≤ B v := by
+    have inc : polePart K (b i) ≤ B := Finset.single_le_sum
+      (f := fun j : Fin n => polePart K (b j))
+      (fun j _ (w : Place K F) => show 0 ≤ max 0 (-w.ord (b j)) from le_max_left _ _)
+      (Finset.mem_univ i)
+    exact (le_max_right 0 _).trans (inc v)
+  have independent : LinearIndependent K (fun j : Fin m => t ^ j.val) := by
+    have ht : Transcendental K t := fun alg => hx alg.algebraMap
+    exact (linearIndependent_pow_of_transcendental ht).comp Fin.val Fin.val_injective
+  let prod := fun j : Fin m × Fin n => x ^ j.1.val * b j.2
+  have free : LinearIndependent K prod :=
+    by
+      simpa only [IntermediateField.smul_def, IntermediateField.coe_pow, smul_eq_mul] using
+        linearIndependent_smul (S := E) independent b.linearIndependent
+  have bounded (j : Fin m × Fin n) : prod j ∈ LSpace A := by
+    apply mem_lSpace_iff_ord.mpr
+    refine Or.inr fun v => ?_
+    have lower : -v.ord x ≤ D v := (le_max_right _ _).trans_eq (hD v).symm
+    have bound := (mul_le_mul_of_nonneg_left lower (Int.natCast_nonneg j.1.val)).trans
+      (mul_le_mul_of_nonneg_right (Int.ofNat_le.mpr j.1.isLt.le) (show 0 ≤ D v from effective v))
+    have hx0 : x ≠ 0 := fun eq => hx (eq.symm ▸ isAlgebraic_zero)
+    change -(B + m • D) v ≤ v.ord (x ^ j.1.val * b j.2)
+    rw [v.ord_mul (pow_ne_zero _ hx0) (b.ne_zero j.2), ← zpow_natCast, v.ord_zpow,
+      add_apply, _root_.smul_apply, nsmul_eq_mul]
+    rw [mul_neg] at bound
+    have := fixed j.2 v
     omega
-  obtain ⟨c, hc⟩ : ∃ c : ℕ, ∀ i, u i ∈ LSpace (c • D) := by
-    refine ⟨(Finset.univ : Finset (Fin n)).sup fun i =>
-      D.support.sup fun v => (-(v.ord (u i))).toNat, fun i => ?_⟩
-    set c := (Finset.univ : Finset (Fin n)).sup fun i =>
-      D.support.sup fun v => (-(v.ord (u i))).toNat
-    rw [mem_lSpace_iff_ord]
-    rcases eq_or_ne (u i) 0 with h0 | h0
-    · exact Or.inl h0
-    refine Or.inr fun v => ?_
-    simp only [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul]
-    rcases le_or_gt 0 (v.ord x) with hvx | hvx
-    · have hDv0 : D v = 0 := by rw [hD]; exact max_eq_left (by omega)
-      rw [hDv0, mul_zero, neg_zero]
-      exact hu_reg i v hvx
-    · have hvsupp : v ∈ D.support := Finsupp.mem_support_iff.mpr (by rw [hD]; omega)
-      have hDv1 : (1 : ℤ) ≤ D v := hDsupp v hvsupp
-      have hcle : (-(v.ord (u i))).toNat ≤ c := by
-        refine le_trans ?_ (Finset.le_sup (f := fun i => D.support.sup fun v => (-(v.ord (u
-          i))).toNat) (Finset.mem_univ i))
-        exact Finset.le_sup (f := fun w => (-(w.ord (u i))).toNat) hvsupp
-      have hcge : -(c : ℤ) ≤ v.ord (u i) := by
-        have := Int.toNat_le.mp hcle
-        omega
-      nlinarith [Int.natCast_nonneg c, hDv1]
-  have hx_li : LinearIndependent K (fun j : ℕ => xE ^ j) := by
-    apply LinearIndependent.of_comp (R := K) E.val.toLinearMap
-    have heq : E.val.toLinearMap ∘ (fun j : ℕ => xE ^ j) = fun j => x ^ j := by
-      ext j; simp only [Function.comp_apply, AlgHom.toLinearMap_apply, map_pow,
-        IntermediateField.coe_val, hxE_coe]
-    rw [heq]
-    have hinj := transcendental_iff_injective.mp hx
-    have := (Polynomial.basisMonomials K).linearIndependent.map'
-      (Polynomial.aeval (R := K) x).toLinearMap (LinearMap.ker_eq_bot.mpr hinj)
-    simpa only [Function.comp_def, AlgHom.toLinearMap_apply, Polynomial.coe_basisMonomials,
-      Polynomial.aeval_monomial, map_one, one_mul] using this
-  have hli : LinearIndependent K (fun p : ℕ × Fin n => x ^ p.1 * u p.2) := by
-    have := linearIndependent_pow_mul (K := K) (E := E) (F := F) hx_li hu_indep
-    simpa only [show algebraMap E F xE = x from hxE_coe] using this
-  have hmem : ∀ m, c ≤ m → ∀ (j : ℕ) (i : Fin n), j ≤ m - c → x ^ j * u i ∈ LSpace (m • D) := by
-    intro m hm j i hj
-    rw [mem_lSpace_iff_ord]
-    rcases eq_or_ne (x ^ j * u i) 0 with h0 | h0
-    · exact Or.inl h0
-    refine Or.inr fun v => ?_
-    have hui0 : u i ≠ 0 := fun h => h0 (by rw [h, mul_zero])
-    have hxj0 : (x : F) ^ j ≠ 0 := pow_ne_zero j hx0
-    rw [v.ord_mul hxj0 hui0, show ((x : F) ^ j) = x ^ (j : ℤ) from (zpow_natCast x j).symm,
-      v.ord_zpow]
-    simp only [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul]
-    have huiL := (mem_lSpace_iff_ord.mp (hc i)).resolve_left hui0 v
-    simp only [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul] at huiL
-    rcases le_or_gt 0 (v.ord x) with hvx | hvx
-    · have hDv0 : D v = 0 := by rw [hD]; exact max_eq_left (by omega)
-      rw [hDv0, mul_zero, neg_zero]
-      exact add_nonneg (mul_nonneg (Int.natCast_nonneg j) hvx) (hu_reg i v hvx)
-    · have hDv : D v = -v.ord x := by rw [hD]; exact max_eq_right (by omega)
-      have hjc : (j : ℤ) + c ≤ m := by omega
-      have hDvpos : 0 ≤ D v := hDeff v
-      have hmj : (m : ℤ) - j ≥ c := by omega
-      nlinarith [huiL, mul_le_mul_of_nonneg_right hjc hDvpos, hDv]
-  have hlow : ∀ m, c ≤ m → (n : ℤ) * (m - c + 1) ≤ ell (m • D) := by
-    intro m hm
-    have : FiniteDimensional K (LSpace (m • D)) := finiteDimensional_lSpace (m • D)
-    set ι := Fin (m - c + 1) × Fin n
-    have hli' : LinearIndependent K (fun p : ι => (⟨x ^ (p.1 : ℕ) * u p.2,
-        hmem m hm p.1 p.2 (by omega)⟩ : LSpace (m • D))) := by
-      have hinj : Function.Injective
-          (fun p : ι => ((p.1 : ℕ), p.2) : ι → ℕ × Fin n) := by
-        intro p q hpq; simp only [Prod.mk.injEq, Fin.val_inj] at hpq
-        exact Prod.ext hpq.1 hpq.2
-      have hcomp := hli.comp _ hinj
-      rw [LinearIndependent] at hcomp ⊢
-      have hker := hcomp
-      refine LinearIndependent.of_comp (LSpace (m • D)).subtype ?_
-      exact hcomp
-    have hcard : Fintype.card ι = (m - c + 1) * n := by
-      simp only [ι, Fintype.card_prod, Fintype.card_fin]
-    calc (n : ℤ) * (m - c + 1)
-        = ((m - c + 1) * n : ℕ) := by push_cast [Nat.cast_sub hm]; ring
-      _ = (Fintype.card ι : ℤ) := by rw [hcard]
-      _ ≤ (Module.finrank K (LSpace (m • D)) : ℤ) := by
-          exact_mod_cast hli'.fintype_card_le_finrank
-      _ = ell (m • D) := rfl
-  have hhigh : ∀ m : ℕ, (ell (m • D) : ℤ) ≤ m * Divisor.degree D + ell (0 : Divisor K F) := by
-    intro m
-    have := ell_le_degree_add_ellZero (hDeff' m)
-    rwa [Divisor.degree.map_nsmul, nsmul_eq_mul] at this
-  by_contra hlt
-  push Not at hlt
-  have hngt : (Divisor.degree D : ℤ) + 1 ≤ n := by omega
-  set m := c + n * c + ell (0 : Divisor K F) + 1 with hmdef
-  have hm_ge_c : c ≤ m := by omega
-  have hcombine := le_trans (hlow m hm_ge_c) (hhigh m)
-  have hdeg_le : Divisor.degree D ≤ (n : ℤ) - 1 := by omega
-  have hmZ : (m : ℤ) = c + n * c + ell (0 : Divisor K F) + 1 := by
-    simp only [hmdef]; push_cast; ring
-  have hmdd : (m : ℤ) * Divisor.degree D ≤ m * (n - 1) :=
-    mul_le_mul_of_nonneg_left hdeg_le (Int.natCast_nonneg m)
-  have hstep : (n : ℤ) * m - n * c + n ≤ m * n - m + ell (0 : Divisor K F) := by
-    have := le_trans hcombine (by linarith [hmdd])
-    nlinarith [this]
-  have hcontra : (m : ℤ) ≤ n * c - n + ell (0 : Divisor K F) := by linarith
-  linarith [hmZ, Int.natCast_nonneg c, Int.natCast_nonneg n, Int.natCast_nonneg (ell (0 : Divisor
-    K F))]
-end AlgebraicCurves.Divisors.Proofs.Divisor_finrank_adjoin_le_degree_of_eq_max_neg_ord
-end ProofImplementation
+  have finite : FiniteDimensional K ↥(LSpace A) := finiteDimensional_lSpace A
+  have inside : LinearIndependent K (fun j => (⟨prod j, bounded j⟩ : ↥(LSpace A))) :=
+    LinearIndependent.of_comp (LSpace A).subtype free
+  have count : m * n ≤ ell A := by
+    simpa only [Fintype.card_prod, Fintype.card_fin] using inside.fintype_card_le_finrank
+  exact bound_of_products B D effective n count
+
+end AlgebraicCurve.Divisor

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Cover_squareZeroUnit_cohomologous_iff_and_exists.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,332 +13,187 @@ public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 
-/-!
-# Two Chart Cech Cover square Zero Unit cohomologous iff and exists
+public import StacksFrontier.Algebra.TrivSqZeroExtKernel
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.Tactic.Abel
+public import Mathlib.Tactic.Ring
+public import Mathlib.LinearAlgebra.Basis.VectorSpace
+
+/-! # Two-chart units in a split square-zero thickening
+
+Every change of frame is a scalar times a principal unit. The scalar
+parts cancel on the overlap. The remaining additive relation is precisely
+the image of the tensor of the Čech differential.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCoverSquareZeroUnit
+@[expose] public noncomputable section
 
 open scoped TensorProduct
-open TrivSqZeroExt
-
 universe u
 
-namespace P2mTJ2a
+namespace TwoChartCech
+namespace SquareZero
 
-noncomputable section
+variable (K V B : Type u) [Field K] [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V]
+  [IsCentralScalar K V] [CommRing B] [Algebra K B]
 
-variable {K : Type u} [Field K]
-variable {V : Type u} [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V] [IsCentralScalar K V]
-
-section Decomp
-
-variable (K V)
-variable (B : Type u) [CommRing B] [Algebra K B]
-
-/-- Reduce the tensor product of a square-zero extension to its scalar component. -/
+/-- Augmentation after extending the coefficients. -/
 def red : TrivSqZeroExt K V ⊗[K] B →ₐ[K] B :=
-  Algebra.TensorProduct.lift ((Algebra.ofId K B).comp (TrivSqZeroExt.fstHom K K V)) (AlgHom.id K B)
-    (fun _ _ => Commute.all _ _)
+  Algebra.TensorProduct.lift ((Algebra.ofId K B).comp (TrivSqZeroExt.fstHom K K V))
+    (AlgHom.id K B) (fun _ _ => Commute.all _ _)
 
-/-- Project to the square-zero component and interchange the two tensor factors. -/
+/-- The tangent coordinate, with the section ring on the left. -/
 def σ : TrivSqZeroExt K V ⊗[K] B →ₗ[K] B ⊗[K] V :=
-  (TensorProduct.comm K V B).toLinearMap ∘ₗ TensorProduct.map (TrivSqZeroExt.sndHom K V)
-    LinearMap.id
+  (TrivSqZeroExt.sndHom K V).lTensor B ∘ₗ
+    (TensorProduct.comm K (TrivSqZeroExt K V) B).toLinearMap
 
-/-- Include the square-zero component after interchanging tensor factors. -/
-def incl : B ⊗[K] V →ₗ[K] TrivSqZeroExt K V ⊗[K] B :=
-  TensorProduct.map (TrivSqZeroExt.inrHom K V) LinearMap.id ∘ₗ (TensorProduct.comm K B
-    V).toLinearMap
+/-- Embed the tangent space in the square-zero extension. -/
+def tangent : B ⊗[K] V →ₗ[K] TrivSqZeroExt K V ⊗[K] B :=
+  (TensorProduct.comm K B _).toLinearMap ∘ₗ (TrivSqZeroExt.inrHom K V).lTensor B
 
 variable {K V B}
 
-@[scoped simp] theorem red_tmul (a : TrivSqZeroExt K V) (b : B) : red K V B (a ⊗ₜ b) = a.fst • b
-  := by
-  rw [red, Algebra.TensorProduct.lift_tmul]
-  exact (Algebra.smul_def a.fst b).symm
+theorem red_tmul (a : TrivSqZeroExt K V) (b : B) : red K V B (a ⊗ₜ b) = a.fst • b :=
+  by
+    unfold red
+    rw [Algebra.TensorProduct.lift_tmul]
+    exact (Algebra.smul_def a.fst b).symm
 
 omit [Module Kᵐᵒᵖ V] [IsCentralScalar K V] in
-@[scoped simp] theorem σ_tmul (a : TrivSqZeroExt K V) (b : B) : σ K V B (a ⊗ₜ b) = b ⊗ₜ a.snd := by
-  simp only [σ, LinearMap.comp_apply, TensorProduct.map_tmul,
-    LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
-    TrivSqZeroExt.sndHom_apply, LinearMap.id_apply]
+theorem σ_tmul (a : TrivSqZeroExt K V) (b : B) : σ K V B (a ⊗ₜ b) = b ⊗ₜ a.snd := by
+  rw [σ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
+    LinearMap.lTensor_tmul, TrivSqZeroExt.sndHom_apply]
 
 omit [Module Kᵐᵒᵖ V] [IsCentralScalar K V] in
-@[scoped simp] theorem incl_tmul (b : B) (v : V) : incl K V B (b ⊗ₜ v) = (TrivSqZeroExt.inr v)
-  ⊗ₜ b := by
-  simp only [incl, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.comm_tmul, TensorProduct.map_tmul,
-    TrivSqZeroExt.inrHom_apply, LinearMap.id_apply]
+theorem tangent_tmul (b : B) (v : V) :
+    tangent K V B (b ⊗ₜ v) = TrivSqZeroExt.inr v ⊗ₜ b := by
+  simp only [tangent, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
+    TensorProduct.comm_tmul, TrivSqZeroExt.inrHom_apply]
 
-theorem red_incl (w : B ⊗[K] V) : red K V B (incl K V B w) = 0 := by
-  induction w using TensorProduct.inductionOn with
-  | tmul b v => rw [incl_tmul, red_tmul, TrivSqZeroExt.fst_inr, zero_smul]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
+local notation "ι" => Algebra.TensorProduct.includeRight
+
+theorem split (z : TrivSqZeroExt K V ⊗[K] B) :
+    tangent K V B (σ K V B z) = z - ι (red K V B z) := by
+  let c : B →ₐ[K] TrivSqZeroExt K V ⊗[K] B := ι
+  suffices h : tangent K V B ∘ₗ σ K V B = LinearMap.id - (c.toLinearMap ∘ₗ (red K V B).toLinearMap)
+    from DFunLike.congr_fun h z
+  refine TensorProduct.ext' fun a b => ?_
+  change tangent K V B (σ K V B (a ⊗ₜ b)) = a ⊗ₜ b - c (red K V B (a ⊗ₜ b))
+  rw [σ_tmul, tangent_tmul, red_tmul, map_smul]
+  unfold c
+  rw [Algebra.TensorProduct.includeRight_apply, TensorProduct.smul_tmul',
+    ← TensorProduct.sub_tmul, Algebra.smul_def, mul_one, TrivSqZeroExt.algebraMap_eq_inl]
+  exact congrArg (fun u => u ⊗ₜ[K] b)
+    (eq_sub_iff_add_eq'.mpr (TrivSqZeroExt.inl_fst_add_inr_snd_eq a))
+
+/-- Add the identity to the infinitesimal term. -/
+def principal (w : B ⊗[K] V) : TrivSqZeroExt K V ⊗[K] B := 1 + tangent K V B w
+
+theorem coords (w : B ⊗[K] V) :
+    red K V B (principal w) = 1 ∧ σ K V B (principal w) = w := by
+  have left : (red K V B).toLinearMap ∘ₗ tangent K V B = 0 := by
+    refine TensorProduct.ext' fun b v => ?_
+    change red K V B (tangent K V B (b ⊗ₜ v)) = 0
+    rw [tangent_tmul, red_tmul, TrivSqZeroExt.fst_inr, zero_smul]
+  have right : σ K V B ∘ₗ tangent K V B = LinearMap.id := by
+    refine TensorProduct.ext' fun b v => ?_
+    rw [LinearMap.comp_apply, tangent_tmul, σ_tmul, TrivSqZeroExt.snd_inr, LinearMap.id_apply]
+  have one : σ K V B 1 = 0 := by
+    rw [Algebra.TensorProduct.one_def, σ_tmul, TrivSqZeroExt.snd_one, TensorProduct.tmul_zero]
+  unfold principal
+  rw [map_add, map_one, map_add, one, zero_add]
+  exact ⟨(congrArg (1 + ·) (show red K V B (tangent K V B w) = 0 from
+    DFunLike.congr_fun left w)).trans (add_zero _), DFunLike.congr_fun right w⟩
+
+theorem recover {z : TrivSqZeroExt K V ⊗[K] B} (h : red K V B z = 1) :
+    principal (σ K V B z) = z := by
+  rw [principal, split, h, map_one, add_comm, sub_add_cancel]
+
+theorem principal_add (w z : B ⊗[K] V) : principal (w + z) = principal w * principal z := by
+  have nil : tangent K V B w * tangent K V B z = 0 := by
+    induction w using TensorProduct.inductionOn with
+    | add _ _ hx hy => rw [map_add, add_mul, hx, hy, add_zero]
+    | tmul b v =>
+      induction z using TensorProduct.inductionOn with
+      | add _ _ hx hy => rw [map_add, mul_add, hx, hy, add_zero]
+      | tmul c u =>
+        rw [tangent_tmul, tangent_tmul, Algebra.TensorProduct.tmul_mul_tmul,
+          TrivSqZeroExt.inr_mul_inr, TensorProduct.zero_tmul]
+  simp only [principal, map_add, add_mul, mul_add, one_mul, mul_one, nil, add_zero]
+  abel
+
+/-- The unit determined by an infinitesimal term. -/
+def liftUnit (w : B ⊗[K] V) : (TrivSqZeroExt K V ⊗[K] B)ˣ :=
+  Units.mkOfMulEqOne (principal w) (principal (-w)) (by
+    rw [← principal_add, add_neg_cancel, principal, map_zero, add_zero])
+
+theorem factorUnit (a : (TrivSqZeroExt K V ⊗[K] B)ˣ) :
+    ∃ w : B ⊗[K] V, a.val = ι (red K V B a.val) * principal w := by
+  let u := a.val * Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V)
+    (red K V B (a⁻¹).val)
+  have section_ (b : B) : red K V B (ι b) = b := by
+    rw [Algebra.TensorProduct.includeRight_apply, red_tmul, TrivSqZeroExt.fst_one, one_smul]
+  have hu : red K V B u = 1 := by
+    unfold u
+    rw [map_mul, section_, ← map_mul, Units.mul_inv, map_one]
+  refine ⟨σ K V B u, ?_⟩
+  rw [recover hu]
+  unfold u
+  rw [mul_left_comm, ← map_mul, ← map_mul, Units.mul_inv, map_one, map_one, mul_one]
+
+variable {C : Type u} [CommRing C] [Algebra K C]
+
+theorem principal_map (r : B →ₐ[K] C) (w : B ⊗[K] V) :
+    Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) r (principal w) =
+      principal (r.toLinearMap.rTensor V w) := by
+  let f := Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) r
+  have natural : f.toLinearMap ∘ₗ tangent K V B = tangent K V C ∘ₗ r.toLinearMap.rTensor V := by
+    refine TensorProduct.ext' fun b v => ?_
+    simp only [f, LinearMap.comp_apply, AlgHom.toLinearMap_apply, tangent_tmul,
+      Algebra.TensorProduct.map_tmul, AlgHom.id_apply, LinearMap.rTensor_tmul]
+  rw [principal, map_add, map_one, principal]
+  exact congrArg (1 + ·) (show f (tangent K V B w) = _ from DFunLike.congr_fun natural w)
 
 omit [Module Kᵐᵒᵖ V] [IsCentralScalar K V] in
-theorem σ_incl (w : B ⊗[K] V) : σ K V B (incl K V B w) = w := by
-  induction w using TensorProduct.inductionOn with
-  | tmul b v => rw [incl_tmul, σ_tmul, TrivSqZeroExt.snd_inr]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-
-theorem red_includeRight (b : B) :
-    red K V B (Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V) b) = b := by
-  rw [Algebra.TensorProduct.includeRight_apply, red_tmul, TrivSqZeroExt.fst_one, one_smul]
-
-theorem σ_includeRight (b : B) :
-    σ K V B (Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V) b) = 0 := by
-  rw [Algebra.TensorProduct.includeRight_apply, σ_tmul, TrivSqZeroExt.snd_one,
-    TensorProduct.tmul_zero]
-
-omit [IsCentralScalar K V] in
-theorem σ_one : σ K V B 1 = 0 := by
-  rw [Algebra.TensorProduct.one_def, σ_tmul, TrivSqZeroExt.snd_one, TensorProduct.tmul_zero]
-
-theorem includeRight_red_add_incl_σ (z : TrivSqZeroExt K V ⊗[K] B) :
-    Algebra.TensorProduct.includeRight (red K V B z) + incl K V B (σ K V B z) = z := by
-  induction z using TensorProduct.inductionOn with
-  | tmul a b =>
-      rw [red_tmul, σ_tmul, incl_tmul, map_smul, Algebra.TensorProduct.includeRight_apply,
-        TensorProduct.smul_tmul', ← TensorProduct.add_tmul]
-      congr 1
-      rw [TrivSqZeroExt.ext_iff]
-      simp [Algebra.smul_def, TrivSqZeroExt.algebraMap_eq_inl]
-  | add x y hx hy =>
-      conv_rhs => rw [← hx, ← hy]
-      simp only [map_add]
+theorem boundary (U : Cover.{u, u} K) (a b : U.A01 ⊗[K] V) :
+    (LinearMap.range U.structureSheaf.cechDiff).mkQ.rTensor V a =
+      (LinearMap.range U.structureSheaf.cechDiff).mkQ.rTensor V b ↔
+      ∃ x y, b = U.ρ0.toLinearMap.rTensor V x + a + U.ρ1.toLinearMap.rTensor V y := by
+  let d := U.structureSheaf.cechDiff
+  let p := TensorProduct.prodLeft K K U.A0 U.A1 V
+  have formula (w : (U.A0 × U.A1) ⊗[K] V) : d.rTensor V w =
+      U.ρ1.toLinearMap.rTensor V (p w).2 - U.ρ0.toLinearMap.rTensor V (p w).1 := by
+    induction w using TensorProduct.inductionOn with
+    | tmul t v =>
+      unfold p d
+      erw [TensorProduct.prodLeft_tmul, LinearMap.rTensor_tmul, Sections.cechDiff_apply]
+      change ((1 : U.A01) * U.ρ1 t.2 - U.ρ0 t.1) ⊗ₜ[K] v =
+        U.ρ1 t.2 ⊗ₜ[K] v - U.ρ0 t.1 ⊗ₜ[K] v
+      rw [one_mul, TensorProduct.sub_tmul]
+    | add u v hu hv =>
+      simp only [map_add, hu, hv, Prod.fst_add, Prod.snd_add]
       abel
+  have exactness := Module.Flat.rTensor_exact V (LinearMap.exact_map_mkQ_range d)
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, exactness (b - a)]
+  constructor
+  · rintro ⟨w, hw⟩
+    refine ⟨-(p w).1, (p w).2, ?_⟩
+    rw [map_neg, ← sub_add_cancel b a, ← hw, formula]
+    abel
+  · rintro ⟨x, y, rfl⟩
+    refine ⟨p.symm (-x, y), ?_⟩
+    rw [formula, LinearEquiv.apply_symm_apply]
+    simp only [map_neg]
+    abel
 
-theorem eq_one_add_incl_of_red_eq_one {z : TrivSqZeroExt K V ⊗[K] B} (hz : red K V B z = 1) :
-    z = 1 + incl K V B (σ K V B z) := by
-  conv_lhs => rw [← includeRight_red_add_incl_σ z, hz, map_one]
+end SquareZero
 
-theorem incl_mul_incl (w w' : B ⊗[K] V) : incl K V B w * incl K V B w' = 0 := by
-  induction w using TensorProduct.inductionOn with
-  | tmul b v =>
-      induction w' using TensorProduct.inductionOn with
-      | tmul b' v' =>
-          rw [incl_tmul, incl_tmul, Algebra.TensorProduct.tmul_mul_tmul, TrivSqZeroExt.inr_mul_inr,
-            TensorProduct.zero_tmul]
-      | add x y hx hy => rw [map_add, mul_add, hx, hy, add_zero]
-  | add x y hx hy => rw [map_add, add_mul, hx, hy, add_zero]
+open SquareZero
 
-theorem includeRight_mul_incl (b : B) (w : B ⊗[K] V) :
-    Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V) b * incl K V B w = incl
-      K V B (b • w) := by
-  induction w using TensorProduct.inductionOn with
-  | tmul b' v =>
-      rw [Algebra.TensorProduct.includeRight_apply, incl_tmul,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-        TensorProduct.smul_tmul', incl_tmul, smul_eq_mul]
-  | add x y hx hy => rw [map_add, mul_add, hx, hy, smul_add, map_add]
-
-/-- The unit `1 + w` whose inverse is `1 - w` in the square-zero extension. -/
-def unitOf (w : B ⊗[K] V) : (TrivSqZeroExt K V ⊗[K] B)ˣ where
-  val := 1 + incl K V B w
-  inv := 1 - incl K V B w
-  val_inv := by rw [add_mul, mul_sub, mul_sub, one_mul, mul_one, one_mul, incl_mul_incl]; abel
-  inv_val := by rw [sub_mul, mul_add, mul_add, one_mul, mul_one, one_mul, incl_mul_incl]; abel
-
-@[scoped simp] theorem unitOf_val (w : B ⊗[K] V) : (unitOf w : TrivSqZeroExt K V ⊗[K] B) = 1 +
-  incl K V B w := rfl
-@[scoped simp] theorem unitOf_inv_val (w : B ⊗[K] V) : (↑(unitOf w)⁻¹ : TrivSqZeroExt K V ⊗[K]
-  B) = 1 - incl K V B w :=
-  rfl
-
-theorem one_add_incl_mul (w w' : B ⊗[K] V) :
-    (1 + incl K V B w) * (1 + incl K V B w') = 1 + incl K V B (w + w') := by
-  rw [add_mul, mul_add, mul_add, one_mul, mul_one, one_mul, incl_mul_incl, map_add]; abel
-
-theorem red_unitOf (w : B ⊗[K] V) : red K V B ((unitOf w : (TrivSqZeroExt K V ⊗[K] B)ˣ) :
-  TrivSqZeroExt K V ⊗[K] B) = 1 := by
-  rw [unitOf_val, map_add, map_one, red_incl, add_zero]
-
-theorem σ_unitOf (w : B ⊗[K] V) : σ K V B ((unitOf w : (TrivSqZeroExt K V ⊗[K] B)ˣ) :
-  TrivSqZeroExt K V ⊗[K] B) = w := by
-  rw [unitOf_val, map_add, σ_one, σ_incl, zero_add]
-
-theorem unit_eq (a : (TrivSqZeroExt K V ⊗[K] B)ˣ) :
-    (a : TrivSqZeroExt K V ⊗[K] B) =
-      Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V)
-          ((Units.map (red K V B : TrivSqZeroExt K V ⊗[K] B →* B) a : Bˣ) : B) *
-        (1 + incl K V B (σ K V B ((a : TrivSqZeroExt K V ⊗[K] B) *
-          Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V)
-          ((↑(Units.map (red K V B : TrivSqZeroExt K V ⊗[K] B →* B) a)⁻¹ : Bˣ) : B)))) := by
-  set u : Bˣ := Units.map (red K V B : TrivSqZeroExt K V ⊗[K] B →* B) a with hu
-  set b : TrivSqZeroExt K V ⊗[K] B := (a : TrivSqZeroExt K V ⊗[K] B) *
-    Algebra.TensorProduct.includeRight ((↑u⁻¹ : Bˣ) : B) with hb
-  have hred : red K V B b = 1 := by
-    rw [hb, map_mul, red_includeRight]
-    exact u.mul_inv
-  have hb1 : b = 1 + incl K V B (σ K V B b) := eq_one_add_incl_of_red_eq_one hred
-  rw [← hb1, hb, mul_left_comm, ← map_mul, Units.mul_inv, map_one, mul_one]
-
-theorem unit_inv_eq (a : (TrivSqZeroExt K V ⊗[K] B)ˣ) :
-    (↑a⁻¹ : TrivSqZeroExt K V ⊗[K] B) =
-      Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V)
-          ((↑(Units.map (red K V B : TrivSqZeroExt K V ⊗[K] B →* B) a)⁻¹ : Bˣ) : B) *
-        (1 - incl K V B (σ K V B ((a : TrivSqZeroExt K V ⊗[K] B) *
-          Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V)
-          ((↑(Units.map (red K V B : TrivSqZeroExt K V ⊗[K] B →* B) a)⁻¹ : Bˣ) : B)))) := by
-  have ha := unit_eq a
-  set u : Bˣ := Units.map (red K V B : TrivSqZeroExt K V ⊗[K] B →* B) a
-  set β := σ K V B ((a : TrivSqZeroExt K V ⊗[K] B) * Algebra.TensorProduct.includeRight ((↑u⁻¹ :
-    Bˣ) : B))
-  apply Units.inv_eq_of_mul_eq_one_right
-  rw [ha]
-  calc Algebra.TensorProduct.includeRight (u : B) * (1 + incl K V B β) *
-        (Algebra.TensorProduct.includeRight ((↑u⁻¹ : Bˣ) : B) * (1 - incl K V B β))
-      = (Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V) (u : B) *
-          Algebra.TensorProduct.includeRight ((↑u⁻¹ : Bˣ) : B)) * ((1 + incl K V B β) * (1 - incl K
-            V B β)) := by ring
-    _ = 1 := by
-        rw [← map_mul, Units.mul_inv, map_one, one_mul, sub_eq_add_neg, ← map_neg, one_add_incl_mul,
-          add_neg_cancel, map_zero, add_zero]
-
-variable {C : Type u} [CommRing C] [Algebra K C] (ρ : B →ₐ[K] C)
-
-theorem map_incl (w : B ⊗[K] V) :
-    Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) ρ (incl K V B w) = incl K V C
-      (ρ.toLinearMap.rTensor V w) := by
-  induction w using TensorProduct.inductionOn with
-  | tmul b v => simp only [incl_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
-
-theorem red_map (z : TrivSqZeroExt K V ⊗[K] B) :
-    red K V C (Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) ρ z) = ρ (red K V B
-      z) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul a b => simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, red_tmul, map_smul]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
-
-theorem σ_map (z : TrivSqZeroExt K V ⊗[K] B) :
-    σ K V C (Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) ρ z) =
-      ρ.toLinearMap.rTensor V (σ K V B z) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul a b => simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, σ_tmul,
-      LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
-
-theorem map_includeRight (b : B) :
-    Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) ρ
-      (Algebra.TensorProduct.includeRight b) =
-      Algebra.TensorProduct.includeRight (ρ b) := by
-  simp only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
-    AlgHom.id_apply]
-
-end Decomp
-
-section Cech
-
-variable (𝒰 : TwoChartCech.Cover.{u, u} K) (V)
-
-theorem mkQ_ρ0 (b : 𝒰.A0) : (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ (𝒰.ρ0 b) = 0 := by
-  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  refine ⟨((-b, 0) : 𝒰.A0 × 𝒰.A1), ?_⟩
-  rw [TwoChartCech.Sections.cechDiff_apply]
-  rw [TwoChartCech.Cover.lineBundle_r1_apply, TwoChartCech.Cover.lineBundle_r0_apply,
-    Units.val_one, one_mul, map_zero, map_neg, zero_sub, neg_neg]
-
-theorem mkQ_ρ1 (b : 𝒰.A1) : (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ (𝒰.ρ1 b) = 0 := by
-  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  refine ⟨((0, b) : 𝒰.A0 × 𝒰.A1), ?_⟩
-  rw [TwoChartCech.Sections.cechDiff_apply]
-  rw [TwoChartCech.Cover.lineBundle_r1_apply, TwoChartCech.Cover.lineBundle_r0_apply,
-    Units.val_one, one_mul, map_zero, sub_zero]
-
-omit [Module Kᵐᵒᵖ V] [IsCentralScalar K V] in
-theorem rTensor_mkQ_rTensor_ρ0 (β : 𝒰.A0 ⊗[K] V) :
-    (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V (𝒰.ρ0.toLinearMap.rTensor V β) = 0
-      := by
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
-  have : (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ ∘ₗ 𝒰.ρ0.toLinearMap = 0 :=
-    LinearMap.ext fun b => mkQ_ρ0 𝒰 b
-  rw [this, LinearMap.rTensor_zero, LinearMap.zero_apply]
-
-omit [Module Kᵐᵒᵖ V] [IsCentralScalar K V] in
-theorem rTensor_mkQ_rTensor_ρ1 (β : 𝒰.A1 ⊗[K] V) :
-    (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V (𝒰.ρ1.toLinearMap.rTensor V β) = 0
-      := by
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
-  have : (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ ∘ₗ 𝒰.ρ1.toLinearMap = 0 :=
-    LinearMap.ext fun b => mkQ_ρ1 𝒰 b
-  rw [this, LinearMap.rTensor_zero, LinearMap.zero_apply]
-
-omit [Module Kᵐᵒᵖ V] [IsCentralScalar K V] in
-theorem exists_of_rTensor_mkQ_eq_zero {y : 𝒰.A01 ⊗[K] V}
-    (hy : (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V y = 0) :
-    ∃ (β0 : 𝒰.A0 ⊗[K] V) (β1 : 𝒰.A1 ⊗[K] V),
-      y = 𝒰.ρ1.toLinearMap.rTensor V β1 - 𝒰.ρ0.toLinearMap.rTensor V β0 := by
-  have hker : y ∈ LinearMap.ker ((LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V) := hy
-  rw [rTensor_mkQ] at hker
-  obtain ⟨z, rfl⟩ := hker
-  clear hy
-  obtain ⟨x, rfl⟩ := LinearMap.rTensor_surjective V
-    (g := 𝒰.structureSheaf.cechDiff.rangeRestrict)
-      𝒰.structureSheaf.cechDiff.surjective_rangeRestrict z
-  refine ⟨(TensorProduct.prodLeft K K 𝒰.A0 𝒰.A1 V x).1, (TensorProduct.prodLeft K K 𝒰.A0 𝒰.A1 V
-    x).2, ?_⟩
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, LinearMap.subtype_comp_codRestrict]
-  induction x using TensorProduct.inductionOn with
-  | tmul p v =>
-      obtain ⟨p0, p1⟩ := p
-      rw [LinearMap.rTensor_tmul, TensorProduct.prodLeft_tmul, TwoChartCech.Sections.cechDiff_apply,
-        TwoChartCech.Cover.lineBundle_r0_apply, TwoChartCech.Cover.lineBundle_r1_apply,
-          Units.val_one, one_mul,
-        TensorProduct.sub_tmul, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul]
-      rfl
-  | add x x' hx hx' =>
-      simp only [map_add, Prod.fst_add, Prod.snd_add]
-      rw [hx, hx']
-      abel
-
-end Cech
-
-end
-
-end P2mTJ2a
-
-open P2mTJ2a in
-theorem _root_.TwoChartCech.Cover.squareZeroUnit_cohomologous_iff_and_exists
+theorem Cover.squareZeroUnit_cohomologous_iff_and_exists
     {K : Type u} [Field K] (𝒰 : TwoChartCech.Cover.{u, u} K)
     (V : Type u) [AddCommGroup V] [Module K V] [Module Kᵐᵒᵖ V] [IsCentralScalar K V] :
-    (∀ t t' : (TrivSqZeroExt K V ⊗[K] 𝒰.A01)ˣ,
-      Algebra.TensorProduct.lift ((Algebra.ofId K 𝒰.A01).comp (TrivSqZeroExt.fstHom K K V))
-        (AlgHom.id K 𝒰.A01)
-          (fun _ _ => Commute.all _ _) (t : TrivSqZeroExt K V ⊗[K] 𝒰.A01) = 1 →
-      Algebra.TensorProduct.lift ((Algebra.ofId K 𝒰.A01).comp (TrivSqZeroExt.fstHom K K V))
-        (AlgHom.id K 𝒰.A01)
-          (fun _ _ => Commute.all _ _) (t' : TrivSqZeroExt K V ⊗[K] 𝒰.A01) = 1 →
-      ((∃ (a0 : (TrivSqZeroExt K V ⊗[K] 𝒰.A0)ˣ) (a1 : (TrivSqZeroExt K V ⊗[K] 𝒰.A1)ˣ),
-          (t' : TrivSqZeroExt K V ⊗[K] 𝒰.A01) =
-            Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) 𝒰.ρ0 (a0 : TrivSqZeroExt
-              K V ⊗[K] 𝒰.A0) *
-              (t : TrivSqZeroExt K V ⊗[K] 𝒰.A01) *
-            Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) 𝒰.ρ1
-              ((↑a1⁻¹ : (TrivSqZeroExt K V ⊗[K] 𝒰.A1)ˣ) : TrivSqZeroExt K V ⊗[K] 𝒰.A1)) ↔
-        (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V
-            ((TensorProduct.comm K V 𝒰.A01).toLinearMap
-              (TensorProduct.map (TrivSqZeroExt.sndHom K V) LinearMap.id (t : TrivSqZeroExt K V
-                ⊗[K] 𝒰.A01))) =
-          (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V
-            ((TensorProduct.comm K V 𝒰.A01).toLinearMap
-              (TensorProduct.map (TrivSqZeroExt.sndHom K V) LinearMap.id (t' : TrivSqZeroExt K V
-                ⊗[K] 𝒰.A01))))) ∧
-    (∀ y : 𝒰.structureSheaf.H1 ⊗[K] V, ∃ t : (TrivSqZeroExt K V ⊗[K] 𝒰.A01)ˣ,
-      Algebra.TensorProduct.lift ((Algebra.ofId K 𝒰.A01).comp (TrivSqZeroExt.fstHom K K V))
-        (AlgHom.id K 𝒰.A01)
-          (fun _ _ => Commute.all _ _) (t : TrivSqZeroExt K V ⊗[K] 𝒰.A01) = 1 ∧
-      (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V
-          ((TensorProduct.comm K V 𝒰.A01).toLinearMap
-            (TensorProduct.map (TrivSqZeroExt.sndHom K V) LinearMap.id (t : TrivSqZeroExt K V
-              ⊗[K] 𝒰.A01))) = y) := by
-  change (∀ t t' : (TrivSqZeroExt K V ⊗[K] 𝒰.A01)ˣ, red K V 𝒰.A01 t = 1 → red K V 𝒰.A01 t' = 1 →
+    (∀ t t' : (TrivSqZeroExt K V ⊗[K] 𝒰.A01)ˣ, red K V 𝒰.A01 t = 1 → red K V 𝒰.A01 t' = 1 →
       ((∃ (a0 : (TrivSqZeroExt K V ⊗[K] 𝒰.A0)ˣ) (a1 : (TrivSqZeroExt K V ⊗[K] 𝒰.A1)ˣ),
           (t' : TrivSqZeroExt K V ⊗[K] 𝒰.A01) =
             Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) 𝒰.ρ0 (a0 : TrivSqZeroExt
@@ -356,76 +205,45 @@ theorem _root_.TwoChartCech.Cover.squareZeroUnit_cohomologous_iff_and_exists
           (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V (σ K V 𝒰.A01 t'))) ∧
     (∀ y : 𝒰.structureSheaf.H1 ⊗[K] V, ∃ t : (TrivSqZeroExt K V ⊗[K] 𝒰.A01)ˣ,
       red K V 𝒰.A01 t = 1 ∧ (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V (σ K V
-        𝒰.A01 t) = y)
-  refine ⟨fun t t' ht ht' => ⟨?_, ?_⟩, fun y => ?_⟩
-  · rintro ⟨a0, a1, h⟩
-    set u0 : 𝒰.A0ˣ := Units.map (red K V 𝒰.A0 : TrivSqZeroExt K V ⊗[K] 𝒰.A0 →* 𝒰.A0) a0 with hu0
-    set u1 : 𝒰.A1ˣ := Units.map (red K V 𝒰.A1 : TrivSqZeroExt K V ⊗[K] 𝒰.A1 →* 𝒰.A1) a1 with hu1
-    set β0 := σ K V 𝒰.A0 ((a0 : TrivSqZeroExt K V ⊗[K] 𝒰.A0) *
-      Algebra.TensorProduct.includeRight ((↑u0⁻¹ : 𝒰.A0ˣ) : 𝒰.A0)) with hβ0
-    set β1 := σ K V 𝒰.A1 ((a1 : TrivSqZeroExt K V ⊗[K] 𝒰.A1) *
-      Algebra.TensorProduct.includeRight ((↑u1⁻¹ : 𝒰.A1ˣ) : 𝒰.A1)) with hβ1
-    have ha0 := unit_eq (V := V) a0
-    have ha1 := unit_inv_eq (V := V) a1
-    rw [← hu0, ← hβ0] at ha0
-    rw [← hu1, ← hβ1] at ha1
-    have hg : 𝒰.ρ0 (u0 : 𝒰.A0) = 𝒰.ρ1 (u1 : 𝒰.A1) := by
-      have hred := congrArg (red K V 𝒰.A01) h
-      rw [ht', map_mul, map_mul, ht, mul_one, red_map, red_map] at hred
-      have e0 : red K V 𝒰.A0 (a0 : TrivSqZeroExt K V ⊗[K] 𝒰.A0) = (u0 : 𝒰.A0) := by rw [hu0]; rfl
-      have e1 : red K V 𝒰.A1 ((↑a1⁻¹ : (TrivSqZeroExt K V ⊗[K] 𝒰.A1)ˣ) : TrivSqZeroExt K V ⊗[K]
-        𝒰.A1) =
-          ((↑u1⁻¹ : 𝒰.A1ˣ) : 𝒰.A1) := by rw [hu1]; rfl
-      rw [e0, e1] at hred
-      have := congrArg (· * 𝒰.ρ1 (u1 : 𝒰.A1)) hred
-      simp only [one_mul, mul_assoc, ← map_mul, Units.inv_mul, map_one, mul_one] at this
-      exact this.symm
-    set w := σ K V 𝒰.A01 (t : TrivSqZeroExt K V ⊗[K] 𝒰.A01) with hw
-    have ht1 : (t : TrivSqZeroExt K V ⊗[K] 𝒰.A01) = 1 + incl K V 𝒰.A01 w :=
-      eq_one_add_incl_of_red_eq_one ht
-    have key : (t' : TrivSqZeroExt K V ⊗[K] 𝒰.A01) =
-        1 + incl K V 𝒰.A01 (w + 𝒰.ρ0.toLinearMap.rTensor V β0 - 𝒰.ρ1.toLinearMap.rTensor V β1) := by
-      rw [h, ha0, ha1, map_mul, map_mul, map_includeRight, map_includeRight, map_add, map_sub,
-        map_one, map_one,
-        map_incl, map_incl, ht1]
-      set g := 𝒰.ρ0 (u0 : 𝒰.A0)
-      have hg' : 𝒰.ρ1 ((↑u1⁻¹ : 𝒰.A1ˣ) : 𝒰.A1) * g = 1 := by
-        rw [hg, ← map_mul, Units.inv_mul, map_one]
-      calc Algebra.TensorProduct.includeRight g * (1 + incl K V 𝒰.A01 (𝒰.ρ0.toLinearMap.rTensor
-        V β0)) *
-            (1 + incl K V 𝒰.A01 w) *
-            (Algebra.TensorProduct.includeRight (𝒰.ρ1 ((↑u1⁻¹ : 𝒰.A1ˣ) : 𝒰.A1)) *
-              (1 - incl K V 𝒰.A01 (𝒰.ρ1.toLinearMap.rTensor V β1)))
-          = (Algebra.TensorProduct.includeRight (R := K) (A := TrivSqZeroExt K V) (𝒰.ρ1 ((↑u1⁻¹
-            : 𝒰.A1ˣ) : 𝒰.A1)) *
-              Algebra.TensorProduct.includeRight g) *
-            ((1 + incl K V 𝒰.A01 (𝒰.ρ0.toLinearMap.rTensor V β0)) * (1 + incl K V 𝒰.A01 w) *
-              (1 - incl K V 𝒰.A01 (𝒰.ρ1.toLinearMap.rTensor V β1))) := by ring
-        _ = 1 + incl K V 𝒰.A01 (w + 𝒰.ρ0.toLinearMap.rTensor V β0 - 𝒰.ρ1.toLinearMap.rTensor V
-          β1) := by
-          rw [← map_mul, hg', map_one, one_mul, sub_eq_add_neg, ← map_neg, one_add_incl_mul,
-            one_add_incl_mul]
-          congr 2
-          abel
-    have hσ' : σ K V 𝒰.A01 t' = w + 𝒰.ρ0.toLinearMap.rTensor V β0 - 𝒰.ρ1.toLinearMap.rTensor V
-      β1 := by
-      rw [key, map_add, σ_one, σ_incl, zero_add]
-    rw [hσ', map_sub, map_add, rTensor_mkQ_rTensor_ρ0, rTensor_mkQ_rTensor_ρ1, add_zero, sub_zero]
-  · intro hcls
-    have hdiff : (LinearMap.range 𝒰.structureSheaf.cechDiff).mkQ.rTensor V (σ K V 𝒰.A01 t' - σ K
-      V 𝒰.A01 t) = 0 := by
-      rw [map_sub, hcls, sub_self]
-    obtain ⟨β0, β1, hβ⟩ := exists_of_rTensor_mkQ_eq_zero V 𝒰 hdiff
-    refine ⟨unitOf (-β0), unitOf (-β1), ?_⟩
-    rw [unitOf_val, unitOf_inv_val, map_add, map_sub, map_one, map_one, map_incl, map_incl,
-      eq_one_add_incl_of_red_eq_one ht, eq_one_add_incl_of_red_eq_one ht', sub_eq_add_neg, ←
-        map_neg,
-      one_add_incl_mul, one_add_incl_mul, map_neg, map_neg, neg_neg]
-    congr 2
-    rw [sub_eq_iff_eq_add] at hβ
-    rw [hβ]
-    abel
-  · obtain ⟨w, rfl⟩ := LinearMap.rTensor_surjective V (Submodule.mkQ_surjective _) y
-    exact ⟨unitOf w, red_unitOf w, by rw [σ_unitOf]⟩
-end AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCoverSquareZeroUnit
-end ProofImplementation
+        𝒰.A01 t) = y) := by
+  constructor
+  · intro t t' ht ht'
+    rw [boundary]
+    constructor
+    · rintro ⟨a, b, eq⟩
+      obtain ⟨x, hx⟩ := factorUnit a
+      obtain ⟨y, hy⟩ := factorUnit b⁻¹
+      refine ⟨x, y, ?_⟩
+      rw [hx, hy, map_mul, map_mul, principal_map, principal_map, ← recover ht] at eq
+      have constants {B : Type u} [CommRing B] [Algebra K B] (r : B →ₐ[K] 𝒰.A01) (b : B) :
+          Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) r
+            (Algebra.TensorProduct.includeRight b) = Algebra.TensorProduct.includeRight (r b) := by
+        rw [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
+          AlgHom.id_apply, Algebra.TensorProduct.includeRight_apply]
+      rw [constants, constants] at eq
+      have key {A : Type u} [CommRing A] (r s u v w : A) :
+          r * u * v * (s * w) = r * s * (u * v * w) := by ring
+      rw [key, ← principal_add, ← principal_add] at eq
+      have hc := congrArg (red K V 𝒰.A01) eq
+      rw [ht', map_mul, (coords _).1, mul_one] at hc
+      rw [← map_mul] at eq
+      have scalar (b : 𝒰.A01) :
+          red K V 𝒰.A01 (Algebra.TensorProduct.includeRight b) = b := by
+        rw [Algebra.TensorProduct.includeRight_apply, red_tmul, TrivSqZeroExt.fst_one, one_smul]
+      rw [← map_mul, scalar] at hc
+      rw [← hc, map_one, one_mul] at eq
+      exact (congrArg (σ K V 𝒰.A01) eq).trans (coords _).2
+    · rintro ⟨x, y, eq⟩
+      refine ⟨liftUnit x, (liftUnit y)⁻¹, ?_⟩
+      rw [inv_inv]
+      change t'.val = Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) 𝒰.ρ0
+        (principal x) * t.val *
+          Algebra.TensorProduct.map (AlgHom.id K (TrivSqZeroExt K V)) 𝒰.ρ1 (principal y)
+      rw [principal_map, principal_map, ← recover ht, ← principal_add, ← principal_add, ← eq,
+        recover ht']
+  · intro y
+    obtain ⟨w, rfl⟩ := LinearMap.rTensor_surjective V
+      (Submodule.mkQ_surjective (LinearMap.range 𝒰.structureSheaf.cechDiff)) y
+    exact ⟨liftUnit w, (coords w).1, congrArg _ (coords w).2⟩
+
+end TwoChartCech

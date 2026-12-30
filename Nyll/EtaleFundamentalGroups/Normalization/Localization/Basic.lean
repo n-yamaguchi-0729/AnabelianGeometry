@@ -8,7 +8,6 @@ module
 
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
 public import Mathlib.RingTheory.Localization.Integral
-public import Mathlib.RingTheory.Localization.Finiteness
 
 /-!
 # Normalization after localization at a prime
@@ -43,7 +42,7 @@ noncomputable def integralClosureLocalizationRingHom
     integralClosure A L →+*
       integralClosure (Localization.AtPrime P) L := by
   exact
-    { toFun := fun x ↦ ⟨x, x.2.tower_top⟩
+    { toFun := fun x ↦ ⟨x, x.property.tower_top⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl
       map_zero' := rfl
@@ -58,22 +57,6 @@ noncomputable abbrev integralClosureLocalizationAlgebra
     Algebra (integralClosure A L)
       (integralClosure (Localization.AtPrime P) L) := by
   exact (integralClosureLocalizationRingHom (L := L) P).toAlgebra
-
-/-- The canonical inclusion from the original normalization into the
-normalization after localizing the base at `P`. -/
-noncomputable def integralClosureLocalizationAlgHom
-    (P : Ideal A) [P.IsPrime]
-    [Algebra (Localization.AtPrime P) L]
-    [IsScalarTower A (Localization.AtPrime P) L] :
-    let : Algebra (integralClosure A L) (integralClosure (Localization.AtPrime P) L) :=
-      integralClosureLocalizationAlgebra (L := L) P
-    integralClosure A L →ₐ[A]
-      integralClosure (Localization.AtPrime P) L := by
-  intro algebraC_Cp
-  refine
-    { toRingHom := integralClosureLocalizationRingHom (L := L) P
-      commutes' := fun x ↦ Subtype.ext ?_ }
-  rfl
 
 omit [IsDomain A] in
 /-- The normalization of the prime localization inside `L` is the localization
@@ -107,39 +90,5 @@ theorem isLocalization_integralClosure_localizationAtPrime
       exact fun h ↦ hx (h ▸ P.zero_mem)
   exact IsLocalization.integralClosure
     (R := A) (S := L) (Rf := Localization.AtPrime P) (Sf := L) P.primeCompl
-
-omit [IsDomain A] in
-/-- Finiteness of a normalization is preserved when the base is localized
-at a prime.  The target normalization is identified with the corresponding
-localization of the original normalization, so no finiteness assumption on
-the localized ring is needed. -/
-theorem moduleFinite_integralClosure_localizationAtPrime
-    [Module.Finite A (integralClosure A L)]
-    (P : Ideal A) [P.IsPrime] :
-    let : Algebra (Localization.AtPrime P) L :=
-      localizationAtPrimeToExtensionAlgebra (K := K) (L := L) P
-    let : IsScalarTower A (Localization.AtPrime P) L :=
-      localizationAtPrimeToExtension_isScalarTower
-        (K := K) (L := L) P
-    Module.Finite (Localization.AtPrime P)
-      (integralClosure (Localization.AtPrime P) L) := by
-  intro algebraP_L towerP_L
-  let : Algebra (integralClosure A L) (integralClosure (Localization.AtPrime P) L) :=
-    integralClosureLocalizationAlgebra (L := L) P
-  let : IsLocalization
-      (Algebra.algebraMapSubmonoid (integralClosure A L) P.primeCompl)
-      (integralClosure (Localization.AtPrime P) L) :=
-    isLocalization_integralClosure_localizationAtPrime
-      (K := K) (L := L) P
-  let : IsScalarTower A (integralClosure A L)
-      (integralClosure (Localization.AtPrime P) L) :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let : IsScalarTower A (Localization.AtPrime P)
-      (integralClosure (Localization.AtPrime P) L) :=
-    IsScalarTower.of_algebraMap_eq fun x ↦
-      Subtype.ext <|
-        IsScalarTower.algebraMap_apply A (Localization.AtPrime P) L x
-  exact Module.Finite.of_isLocalization
-    A (integralClosure A L) P.primeCompl
 
 end EtaleFundamentalGroups

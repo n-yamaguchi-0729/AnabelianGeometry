@@ -6,8 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Mathlib.GroupTheory.GroupAction.Transitive
+import Nyll.EtaleFundamentalGroups.GaloisCategories.PointedOver
+import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.CategoryTheory.Galois.GaloisObjects
+import StacksFrontier.CategoryTheory.Galois.GaloisOfNormalStabilizer
 
 /-!
 # Galois objects and Galois covers
@@ -54,39 +58,8 @@ For a finite étale cover the latter cardinality is its degree. -/
 theorem isGalois_iff_card_aut_eq_card_fiber (X : C) [IsConnected X] :
     IsGalois X ↔ Nat.card (Aut X) = Nat.card (F.obj X) := by
   let x : F.obj X := Classical.choice inferInstance
-  constructor
-  · intro h
-    let : IsGalois X := h
-    exact Nat.card_congr (evaluationEquivOfIsGalois F X x)
-  · intro h
-    apply (isGalois_iff_evaluation_bijective F X x).mpr
-    let : Fintype (Aut X) := Fintype.ofFinite (Aut X)
-    apply (Fintype.bijective_iff_injective_and_card _).mpr
-    exact
-      ⟨evaluation_aut_injective_of_isConnected F X x,
-        by simpa only [← Nat.card_eq_fintype_card] using h⟩
-
-private lemma fiberBinaryProduct_ext {X Y : C} {a b : F.obj (X ⨯ Y)}
-    (hfst : F.map prod.fst a = F.map prod.fst b)
-    (hsnd : F.map prod.snd a = F.map prod.snd b) :
-    a = b := by
-  let e := fiberBinaryProductEquiv F X Y
-  apply e.injective
-  apply Prod.ext
-  · have ha : F.map prod.fst a = (e a).1 := by
-      simpa only [e, Prod.eta, Equiv.symm_apply_apply] using
-        fiberBinaryProductEquiv_symm_fst_apply F (e a).1 (e a).2
-    have hb : F.map prod.fst b = (e b).1 := by
-      simpa only [e, Prod.eta, Equiv.symm_apply_apply] using
-        fiberBinaryProductEquiv_symm_fst_apply F (e b).1 (e b).2
-    exact ha.symm.trans (hfst.trans hb)
-  · have ha : F.map prod.snd a = (e a).2 := by
-      simpa only [e, Prod.eta, Equiv.symm_apply_apply] using
-        fiberBinaryProductEquiv_symm_snd_apply F (e a).1 (e a).2
-    have hb : F.map prod.snd b = (e b).2 := by
-      simpa only [e, Prod.eta, Equiv.symm_apply_apply] using
-        fiberBinaryProductEquiv_symm_snd_apply F (e b).1 (e b).2
-    exact ha.symm.trans (hsnd.trans hb)
+  rw [isGalois_iff_evaluation_bijective F X x, Nat.bijective_iff_injective_and_card,
+    and_iff_right (evaluation_aut_injective_of_isConnected F X x)]
 
 /-- A connected subobject of a product of two Galois objects is Galois.
 This is the Galois-category form of intersecting two normal open subgroups. -/
@@ -96,41 +69,26 @@ theorem isGalois_of_mono_to_binaryProduct {X Y Z : C}
     (i : Z ⟶ X ⨯ Y) [Mono i] :
     IsGalois Z := by
   let F := CategoryTheory.GaloisCategory.getFiberFunctor C
-  apply (isGalois_iff_pretransitive F Z).mpr
+  let z : F.obj Z := Classical.choice inferInstance
+  refine isGalois_of_stabilizer_conj_mem F Z z
+    (fun y => MulAction.exists_smul_eq (Aut F) z y) ?_
+  intro g h hg
+  have fixed {A : C} [IsGalois A] (p : X ⨯ Y ⟶ A) :
+      (h⁻¹ * g * h) • F.map p (F.map i z) = F.map p (F.map i z) := by
+    refine Subgroup.Normal.conj_mem' (stabilizer_normal_of_isGalois F A (F.map p
+      (F.map i z))) g ?_ h
+    change g • F.map p (F.map i z) = F.map p (F.map i z)
+    rw [mulAction_naturality, mulAction_naturality, hg]
+  have : Mono (F.map i) := F.map_mono i
+  apply ConcreteCategory.injective_of_mono_of_preservesPullback (F.map i)
+  rw [← mulAction_naturality]
+  apply (fiberBinaryProductEquiv F X Y).injective
+  rw [fiberBinaryProductEquiv_apply F, fiberBinaryProductEquiv_apply F, Prod.mk.injEq]
   constructor
-  intro a b
-  obtain ⟨σX, hσX⟩ := MulAction.exists_smul_eq (Aut X)
-    (F.map (i ≫ prod.fst) a) (F.map (i ≫ prod.fst) b)
-  obtain ⟨σY, hσY⟩ := MulAction.exists_smul_eq (Aut Y)
-    (F.map (i ≫ prod.snd) a) (F.map (i ≫ prod.snd) b)
-  change F.map σX.asIso.hom (F.map (i ≫ prod.fst) a) = F.map (i ≫ prod.fst) b at hσX
-  change F.map σY.asIso.hom (F.map (i ≫ prod.snd) a) = F.map (i ≫ prod.snd) b at hσY
-  let τ : X ⨯ Y ≅ X ⨯ Y := prod.mapIso σX.asIso σY.asIso
-  have hfst :
-      F.map prod.fst (F.map (i ≫ τ.hom) a) =
-        F.map prod.fst (F.map i b) := by
-    calc
-      _ = F.map σX.asIso.hom (F.map (i ≫ prod.fst) a) := by
-        simp only [← FintypeCat.comp_apply, ← F.map_comp]
-        exact congrArg (fun f : Z ⟶ X => F.map f a) (by
-          simp only [τ, prod.mapIso, Category.assoc, prod.map_fst])
-      _ = F.map (i ≫ prod.fst) b := hσX
-      _ = F.map prod.fst (F.map i b) := by
-        simp only [F.map_comp, FintypeCat.comp_apply]
-  have hsnd :
-      F.map prod.snd (F.map (i ≫ τ.hom) a) =
-        F.map prod.snd (F.map i b) := by
-    calc
-      _ = F.map σY.asIso.hom (F.map (i ≫ prod.snd) a) := by
-        simp only [← FintypeCat.comp_apply, ← F.map_comp]
-        exact congrArg (fun f : Z ⟶ Y => F.map f a) (by
-          simp only [τ, prod.mapIso, Category.assoc, prod.map_snd])
-      _ = F.map (i ≫ prod.snd) b := hσY
-      _ = F.map prod.snd (F.map i b) := by
-        simp only [F.map_comp, FintypeCat.comp_apply]
-  obtain ⟨σ, hσ⟩ := connected_component_unique F a b (i ≫ τ.hom) i
-    (fiberBinaryProduct_ext F hfst hsnd)
-  exact ⟨Aut.of σ, hσ⟩
+  · rw [← mulAction_naturality]
+    exact fixed prod.fst
+  · rw [← mulAction_naturality]
+    exact fixed prod.snd
 
 /-- If a connected object is a subobject of a product of two Galois objects,
 the two induced maps on automorphism groups are jointly injective. -/

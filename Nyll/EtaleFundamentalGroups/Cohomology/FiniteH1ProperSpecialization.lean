@@ -34,7 +34,7 @@ theorem constantFiniteH1Pullback_surjective_of_fundamentalGroupEquiv
   let : TopologicalSpace (Multiplicative A) := ⊥
   intro a
   let χ := h1Character A basePoint a
-  let χ₀ := χ.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  let χ₀ := χ.comp (ContinuousMonoidHom.ofClass e.symm)
   obtain ⟨a₀, ha₀⟩ := h1Character_surjective A (basePoint ≫ f) χ₀
   refine ⟨a₀, h1Character_injective A basePoint ?_⟩
   rw [← h1Character_schemePullback f A basePoint a₀, ha₀]

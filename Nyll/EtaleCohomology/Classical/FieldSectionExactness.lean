@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,18 +25,6 @@ open AlgebraicGeometry.FiniteEtale
 
 namespace EtaleCohomology
 
-private abbrev representationUnderlyingAbelian
-    (R : Type) [Ring R] (G : Type u) [Monoid G] :
-    Rep.{u} R G ⥤ AddCommGrpCat.{u} :=
-  forget₂ (Rep.{u} R G) (ModuleCat.{u} R) ⋙
-    forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
-
-private theorem representation_exact_iff_underlying
-    (R : Type) [Ring R] (G : Type u) [Monoid G]
-    (S : ShortComplex (Rep.{u} R G)) :
-    (S.map (representationUnderlyingAbelian R G)).Exact ↔ S.Exact :=
-  S.exact_map_iff_of_faithful (representationUnderlyingAbelian R G)
-
 /-- Actual finite-Galois field sections preserve short exact sequences
 whose kernel is the actual multiplicative-group sheaf. -/
 theorem fieldGaloisSheafSections_unitsKernel_shortExact
@@ -57,7 +45,9 @@ theorem fieldGaloisSheafSections_unitsKernel_shortExact
     hS.exact.map_of_mono_of_preservesKernel Γ hS.mono_f inferInstance
   have : Mono i := hS.mono_f
   refine { exact := ?_, mono_f := ?_, epi_g := ?_ }
-  · apply (representation_exact_iff_underlying ℤ Gal(L/K) (S.map R)).mp
+  · apply ((S.map R).exact_map_iff_of_faithful
+      (forget₂ (Rep.{u} ℤ Gal(L/K)) (ModuleCat.{u} ℤ) ⋙
+        forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})).mp
     change (S.map Γ).Exact
     exact hΓ
   · apply (Rep.mono_iff_injective _).mpr

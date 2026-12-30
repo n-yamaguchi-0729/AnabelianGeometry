@@ -31,27 +31,6 @@ open ValuationTheory.DiscreteValuationField
 
 universe u v w
 
-/-- A uniformizer of a complete discrete valuation field is prime in its
-valuation ring. -/
-theorem completeDVFUniformizer_prime
-    {K : Type u} [Field K]
-    (base : CompleteDVF.{u, v} K)
-    (varpi : base.valuationSubring)
-    (hvarpi : base.valuation.IsUniformizer (varpi : K)) :
-    Prime varpi := by
-  let V := base.valuationSubring
-  have hmaxV : IsLocalRing.maximalIdeal V = Ideal.span {varpi} := by
-    change IsLocalRing.maximalIdeal base.valuation.valuationSubring =
-      Ideal.span {varpi}
-    exact Valuation.IsUniformizer.is_generator hvarpi
-  have hvarpi_ne : varpi ≠ 0 := by
-    intro hzero
-    apply hvarpi.ne_zero
-    exact congrArg Subtype.val hzero
-  apply (Ideal.span_singleton_prime hvarpi_ne).mp
-  exact Eq.mp (congrArg Ideal.IsPrime hmaxV)
-    (IsLocalRing.maximalIdeal.isMaximal V).isPrime
-
 /-- The factorial uniformizer-root ring over a complete DVR is a domain.
 
 The positivity of the exponent and primality of the radicand are both
@@ -65,7 +44,7 @@ theorem completeDVFFactorialRootRing_isDomain
     IsDomain (AdjoinRoot (X ^ D.factorial - C varpi)) := by
   exact isDomain_adjoinRoot_X_pow_sub_C_of_prime
     (Nat.factorial_pos D) varpi
-    (completeDVFUniformizer_prime base varpi hvarpi)
+    (dvfUniformizer_prime base.toDVF varpi hvarpi)
 
 /-- The canonical `K`-algebra structure on the fraction field of the
 factorial uniformizer-root ring.

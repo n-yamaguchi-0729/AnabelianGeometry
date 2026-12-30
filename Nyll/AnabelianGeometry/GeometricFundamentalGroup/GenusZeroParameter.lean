@@ -10,7 +10,7 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.Pic0Subsingleto
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveFiniteDimensionalAdjoinSimple
 public import Nyll.AlgebraicCurves.Places.Orders.FinsetSumNegOrdEqFinrank
-public import Nyll.AlgebraicCurves.Places.Orders.TranscendentalOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
@@ -59,7 +59,7 @@ theorem exists_parameter_of_genus_zero (hg : genusFF K F = 0)
       (if v = v₀ then 1 else 0) - (if v = vInfty then 1 else 0) := by
     intro v
     rw [← hord v]
-    simp only [D, Finsupp.sub_apply, Finsupp.single_apply, eq_comm]
+    simp only [D, sub_apply, Finsupp.single_apply, eq_comm]
   have hInfty : vInfty.ord t = -1 := by
     rw [hvalues, ite_eq_right hne.symm, ite_eq_left rfl]
     norm_num

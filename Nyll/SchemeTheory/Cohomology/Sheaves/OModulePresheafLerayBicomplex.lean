@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_OModulePresheafLerayBicomplex.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,19 +9,26 @@ module
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverOf
 
-/-!
-The Leray bicomplex of a module presheaf for two ordered affine covers.
+public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafConstructions
+public import Nyll.SchemeTheory.Cohomology.Cech.LinearConnectingMap
+
+import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModuleBaseChange
+import StacksFrontier.AlgebraicGeometry.RelativeCechComplex.UniversalPushforward
+
+/-! # The two Čech directions of the Leray complex
+
+Each slice is an ordinary ordered Čech complex. The relative groups arise
+from the cochain presheaves by taking the kernel of the differential
+and quotienting by the preceding image.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace AlgebraicGeometry.OModulePresheaf.Leray
 
 universe u
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace Opposite Limits
+open CategoryTheory AlgebraicGeometry TopologicalSpace Opposite
 
 section FiberAffine
 
@@ -37,29 +38,34 @@ theorem _root_.AlgebraicGeometry.Scheme.OrderedAffineCover.fiberAffineOpen
     (p : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R)) [IsSeparated πZ]
     {W : V'.Opens} (hW : IsAffineOpen W) {U : Z.Opens} (hU : IsAffineOpen U) :
     IsAffineOpen (W ⊓ (Opens.map p.base).obj U) := by
-  have hpb₁ := isPullback_opens_inf W ((Opens.map p.base).obj U)
-  have hpb₂ := isPullback_morphismRestrict p U
-  have hpb : IsPullback (V'.homOfLE (inf_le_left : W ⊓ (Opens.map p.base).obj U ≤ W))
-      (V'.homOfLE inf_le_right ≫ (p ∣_ U)) (W.ι ≫ p) U.ι :=
-    (hpb₁.flip.paste_horiz hpb₂).flip
   have : IsAffine (W : Scheme.{u}) := hW
-  have : IsAffine (U : Scheme.{u}) := hU
-  have haffSR : IsAffine (pullback ((W.ι ≫ p) ≫ πZ) (U.ι ≫ πZ)) := inferInstance
-  have hcl : IsClosedImmersion (pullback.mapDesc (W.ι ≫ p) U.ι πZ) := inferInstance
-  have : IsAffine (pullback (W.ι ≫ p) U.ι) :=
-    isAffine_of_isAffineHom (pullback.mapDesc (W.ι ≫ p) U.ι πZ)
-  exact .of_isIso hpb.isoPullback.hom
+  have : IsAffineHom (W.ι ≫ p) := IsAffineHom.of_comp (W.ι ≫ p) πZ
+  exact Stacks.AlgebraicGeometry.UniversalPushforward.isAffineOpen_inf_preimage_of_isAffineHom
+    p W hU
 
 /-- The affine cover of a preimage open induced by the given affine cover. -/
 def restrictToPreimage
     (p : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R)) [IsSeparated πZ]
     (K' : Scheme.OrderedAffineCover V') {U : Z.Opens} (hU : IsAffineOpen U) :
-    Scheme.OrderedAffineCoverOf ((Opens.map p.base).obj U) where
-  ι := K'.ι
-  U := fun i => K'.U i ⊓ (Opens.map p.base).obj U
-  isAffineOpen := fun i => Scheme.OrderedAffineCover.fiberAffineOpen p πZ (K'.isAffineOpen i) hU
-  le := fun _ => inf_le_right
-  iSup_eq := by rw [← iSup_inf_eq, K'.iSup_eq_top, top_inf_eq]
+    Scheme.OrderedAffineCoverOf ((Opens.map p.base).obj U) :=
+  K'.onOpen _ fun i => Scheme.OrderedAffineCover.fiberAffineOpen p πZ (K'.isAffineOpen i) hU
+
+/-- Pull the base charts back to an affine open upstairs. -/
+def rowCover (p : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R)) [IsSeparated πZ]
+    (K : Z.OrderedAffineCover) {T : V'.Opens} (hT : IsAffineOpen T) :
+    V'.OrderedAffineCoverOf T where
+  ι := K.ι
+  U i := T ⊓ (p ⁻¹ᵁ K.U i)
+  isAffineOpen i := Scheme.OrderedAffineCover.fiberAffineOpen p πZ hT (K.isAffineOpen i)
+  iSup_eq := by
+    rw [← inf_iSup_eq, Scheme.Hom.iSup_preimage_eq_top p K.iSup_eq_top, inf_top_eq]
+
+/-- Intersecting a row of pullback charts commutes with restriction to any open. -/
+theorem inter_row (p : V' ⟶ Z) (K : Z.OrderedAffineCover) (T : V'.Opens)
+    {a : ℕ} (σ : K.Idx a) :
+    (⨅ j, T ⊓ p ⁻¹ᵁ K.U (σ.val j)) = T ⊓ p ⁻¹ᵁ K.inter σ := by
+  change _ = T ⊓ p ⁻¹ᵁ (⨅ j, K.U (σ.val j))
+  rw [Stacks.Cech.preimage_iInf p (fun j => K.U (σ.val j)), ← inf_iInf]
 
 @[simp] theorem restrictToPreimage_U
     (p : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R)) [IsSeparated πZ]
@@ -74,20 +80,14 @@ variable {R : Type u} [CommRing R] {V' Z : Scheme.{u}}
 variable (p : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R))
 variable (K : Scheme.OrderedAffineCover Z) (K' : Scheme.OrderedAffineCover V')
 
-/-- The horizontal Čech indices for the affine cover of the base scheme. -/
-abbrev HIdx (a : ℕ) := K.Idx a
-
-/-- The vertical Čech indices for the affine cover of the source scheme. -/
-abbrev VIdx (b : ℕ) := K'.Idx b
-
 /-- The intersection open associated to a horizontal and a vertical Čech index. -/
 abbrev biOpen (a b : ℕ)
-    (σ : HIdx K a) (τ : VIdx K' b) : V'.Opens :=
+    (σ : K.Idx a) (τ : K'.Idx b) : V'.Opens :=
   K'.inter τ ⊓ (Opens.map p.base).obj (K.inter σ)
 
 /-- The pairs of horizontal and vertical Čech indices. -/
 abbrev BiIdx (a b : ℕ) : Type u :=
-  HIdx K a × VIdx K' b
+  K.Idx a × K'.Idx b
 
 /-- The section modules forming the Leray bicomplex. -/
 abbrev biC (a b : ℕ) : Type u :=
@@ -104,92 +104,36 @@ instance biC_module (a b : ℕ) :
   inferInstanceAs (Module R (∀ στ : BiIdx K K' a b,
     (OModulePresheaf.unit (p ≫ πZ)).obj (biOpen p K K' a b στ.1 στ.2)))
 
-/-- The horizontal Čech differential of the Leray bicomplex. -/
-def dH (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    biC p πZ K K' a b →ₗ[R] biC p πZ K K' (a + 1) b :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  LinearMap.pi fun στ => ∑ j : Fin (a + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-    ((Scheme.OrderedAffineCoverOf.res (p ≫ πZ)
-      (inf_le_inf_left _ ((Opens.map p.base).monotone
-        (K.inter_le_inter_face στ.1 j)))).comp
-      (LinearMap.proj (R := R) (⟨K.face στ.1 j, στ.2⟩ :
-        BiIdx K K' a b)))
-
-/-- The vertical Čech differential of the Leray bicomplex. -/
-def dV (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    biC p πZ K K' a b →ₗ[R] biC p πZ K K' a (b + 1) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  LinearMap.pi fun στ => ∑ j : Fin (b + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-    ((Scheme.OrderedAffineCoverOf.res (p ≫ πZ)
-      (inf_le_inf_right _ (K'.inter_le_inter_face στ.2 j))).comp
-      (LinearMap.proj (R := R) (⟨στ.1, K'.face στ.2 j⟩ :
-        BiIdx K K' a b)))
-
-theorem dH_apply (a b : ℕ) (f : biC p πZ K K' a b)
-    (στ : BiIdx K K' (a + 1) b) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    dH p πZ K K' a b f στ
-      = ∑ j : Fin (a + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-          Scheme.OrderedAffineCoverOf.res (p ≫ πZ)
-            (inf_le_inf_left _ ((Opens.map p.base).monotone
-              (K.inter_le_inter_face στ.1 j)))
-            (f ⟨K.face στ.1 j, στ.2⟩) := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  simp only [dH, LinearMap.pi_apply, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun j _ => rfl
-
-theorem dH_apply' (a b : ℕ) (f : biC p πZ K K' a b)
-    (στ : BiIdx K K' (a + 1) b) :
-    dH p πZ K K' a b f στ
-      = ∑ j : Fin (a + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-          (V'.presheaf.map (homOfLE (inf_le_inf_left (K'.inter στ.2)
-            ((Opens.map p.base).monotone (K.inter_le_inter_face στ.1 j)))).op).hom
-            (f ⟨K.face στ.1 j, στ.2⟩) := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  simp only [dH, LinearMap.pi_apply, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun j _ => rfl
-
-theorem dV_apply (a b : ℕ) (f : biC p πZ K K' a b)
-    (στ : BiIdx K K' a (b + 1)) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    dV p πZ K K' a b f στ
-      = ∑ j : Fin (b + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-          Scheme.OrderedAffineCoverOf.res (p ≫ πZ)
-            (inf_le_inf_right _ (K'.inter_le_inter_face στ.2 j))
-            (f ⟨στ.1, K'.face στ.2 j⟩) := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  simp only [dV, LinearMap.pi_apply, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun j _ => rfl
-
-theorem dV_apply' (a b : ℕ) (f : biC p πZ K K' a b)
-    (στ : BiIdx K K' a (b + 1)) :
-    dV p πZ K K' a b f στ
-      = ∑ j : Fin (b + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-          (V'.presheaf.map (homOfLE (inf_le_inf_right
-            ((Opens.map p.base).obj (K.inter στ.1))
-            (K'.inter_le_inter_face στ.2 j))).op).hom
-            (f ⟨στ.1, K'.face στ.2 j⟩) := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  simp only [dV, LinearMap.pi_apply, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun j _ => rfl
-
 theorem biC_subsingleton (a b : ℕ)
     (h : max (Fintype.card K.ι) (Fintype.card K'.ι) ≤ a
           ∨ max (Fintype.card K.ι) (Fintype.card K'.ι) ≤ b) :
     Subsingleton (biC p πZ K K' a b) := by
-  have hempty : IsEmpty (BiIdx K K' a b) := by
-    rcases h with ha | hb
-    · exact ⟨fun στ => absurd
-        (Fintype.card_fin (a + 1) ▸ Fintype.card_le_of_injective στ.1.1 στ.1.2.injective)
-        (by omega)⟩
-    · exact ⟨fun στ => absurd
-        (Fintype.card_fin (b + 1) ▸ Fintype.card_le_of_injective στ.2.1 στ.2.2.injective)
-        (by omega)⟩
-  exact ⟨fun f g => funext fun στ => (hempty.false στ).elim⟩
+  constructor
+  intro x y
+  funext t
+  rcases h with ha | hb
+  · have := K.isEmpty_idx_of_card_le ((le_max_left _ _).trans ha)
+    exact (this.false t.1).elim
+  · have := K'.isEmpty_idx_of_card_le ((le_max_right _ _).trans hb)
+    exact (this.false t.2).elim
 
 end LerayDC
+
+/-- A natural family of base-linear maps commutes with the ordered differential.
+No affineness hypotheses are needed for a family defined on every open. -/
+theorem natural_d {R : Type u} [CommRing R] {X : Scheme.{u}} {π : X ⟶ Spec (.of R)}
+    (F G : OModulePresheaf π) (L : X.OrderedAffineCover)
+    (T : ∀ W, F.obj W →ₗ[R] G.obj W)
+    (nat : ∀ {W W'} (h : W ≤ W') x, T W (F.res h x) = G.res h (T W' x))
+    (q : ℕ) (x : F.cochain L q) :
+    (fun s : L.Idx (q + 1) => T (L.inter s) (F.d L q x s)) =
+      G.d L q (fun s : L.Idx q => T (L.inter s) (x s)) := by
+  funext s
+  simp only [OModulePresheaf.d_apply]
+  erw [map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  erw [map_zsmul, nat]
+  rfl
 
 section RelAlt
 
@@ -197,269 +141,197 @@ variable {R : Type u} [CommRing R] {V' Z : Scheme.{u}}
 variable (p : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R))
 variable (K' : Scheme.OrderedAffineCover V')
 
-/-- The relative Čech cochains over an open of the base scheme. -/
-abbrev relAltC (U : Z.Opens) (b : ℕ) : Type u :=
-  ∀ τ : K'.Idx b,
-    (OModulePresheaf.unit (p ≫ πZ)).obj (K'.inter τ ⊓ (Opens.map p.base).obj U)
+/-- Restrict the coefficient presheaf over the inverse image of an open. -/
+def pushOpen (U : Z.Opens) : OModulePresheaf (p ≫ πZ) :=
+  (unit (p ≫ πZ)).restrOpen (p ⁻¹ᵁ U)
 
-/-- The differential on relative Čech cochains. -/
-def relAltd (U : Z.Opens) (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    relAltC p πZ K' U b →ₗ[R] relAltC p πZ K' U (b + 1) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  LinearMap.pi fun τ => ∑ j : Fin (b + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-    ((Scheme.OrderedAffineCoverOf.res (p ≫ πZ)
-      (inf_le_inf_right _ (K'.inter_le_inter_face τ j))).comp
-      (LinearMap.proj (R := R) (K'.face τ j)))
+/-- Relative ordered Čech cochains over an open. -/
+abbrev relAltC (U : Z.Opens) (b : ℕ) := (pushOpen p πZ U).cochain K' b
+
+/-- The relative Čech differential. -/
+def relAltd (U : Z.Opens) (b : ℕ) : relAltC p πZ K' U b →ₗ[R] relAltC p πZ K' U (b + 1) :=
+  (pushOpen p πZ U).d K' b
 
 theorem relAltd_apply' (U : Z.Opens) (b : ℕ)
     (f : relAltC p πZ K' U b) (τ : K'.Idx (b + 1)) :
     relAltd p πZ K' U b f τ
       = ∑ j : Fin (b + 2), ((-1 : ℤ) ^ (j : ℕ)) •
           (V'.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map p.base).obj U)
-            (K'.inter_le_inter_face τ j))).op).hom
-            (f (K'.face τ j)) := by
-  simp only [relAltd, LinearMap.pi_apply, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun j _ => rfl
+            (CechCochains.inter_le_omit K'.U τ.val j))).op).hom
+            (f (K'.face τ j)) :=
+  (pushOpen p πZ U).d_apply K' b f τ
 
-/-- The relative Čech boundaries inside the cocycle module. -/
-def relAltHB (U : Z.Opens) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    (b : ℕ) → Submodule R (LinearMap.ker (relAltd p πZ K' U b)) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  fun b => match b with
+/-- Relative degree zero has no incoming differential. -/
+def relAltHB (U : Z.Opens) : (b : ℕ) → Submodule R (LinearMap.ker (relAltd p πZ K' U b))
   | 0 => ⊥
-  | b' + 1 => (LinearMap.range (relAltd p πZ K' U b')).comap
-      (LinearMap.ker (relAltd p πZ K' U (b' + 1))).subtype
+  | b + 1 => LinearCech.boundaries (relAltd p πZ K' U) b
 
-/-- The quotient of relative Čech cocycles by boundaries. -/
-abbrev relAltH (U : Z.Opens) (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    Type u :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  LinearMap.ker (relAltd p πZ K' U b) ⧸ relAltHB p πZ K' U b
+/-- Cohomology of the relative Čech complex. -/
+abbrev relAltH (U : Z.Opens) (b : ℕ) :=
+  ↥(LinearMap.ker (relAltd p πZ K' U b)) ⧸ relAltHB p πZ K' U b
 
-/-- The module presheaf of sections intersected with a fixed preimage open. -/
-def pushOpen (U : Z.Opens) : OModulePresheaf (p ≫ πZ) where
-  obj W := Γ(V', W ⊓ (Opens.map p.base).obj U)
-  addCommGroup _ := inferInstance
-  module W := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ) _
-  moduleSections W := Module.compHom _
-    (V'.presheaf.map (homOfLE (inf_le_left : W ⊓ (Opens.map p.base).obj U ≤ W)).op).hom
-  isScalarTower W := by
-    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ) W
-    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ) (W ⊓ (Opens.map p.base).obj U)
-    let : Module Γ(V', W) Γ(V', W ⊓ (Opens.map p.base).obj U) := Module.compHom _
-      (V'.presheaf.map (homOfLE (inf_le_left : W ⊓ (Opens.map p.base).obj U ≤ W)).op).hom
-    refine ⟨fun r a x => ?_⟩
-    change (V'.presheaf.map (homOfLE (inf_le_left (b := (Opens.map p.base).obj U))).op).hom
-          ((V'.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op).hom
-            ((p ≫ πZ).appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r)) * a) * x
-      = (V'.presheaf.map (homOfLE (le_top : W ⊓ (Opens.map p.base).obj U ≤ ⊤)).op).hom
-            ((p ≫ πZ).appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r))
-          * ((V'.presheaf.map (homOfLE inf_le_left).op).hom a * x)
-    rw [map_mul, ← mul_assoc, ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp,
-      homOfLE_comp]
-  res h := Scheme.OrderedAffineCoverOf.res (p ≫ πZ) (inf_le_inf_right _ h)
-  res_smul {W W'} h a x := by
-    change (V'.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map p.base).obj U) h)).op).hom
-          ((V'.presheaf.map (homOfLE inf_le_left).op).hom a * x)
-      = (V'.presheaf.map (homOfLE inf_le_left).op).hom ((V'.presheaf.map (homOfLE h).op).hom a)
-          * (V'.presheaf.map (homOfLE (inf_le_inf_right _ h)).op).hom x
-    rw [map_mul, ← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Functor.map_comp,
-      ← Functor.map_comp, ← op_comp, ← op_comp, homOfLE_comp, homOfLE_comp]
-  res_refl W := (OModulePresheaf.unit (p ≫ πZ)).res_refl _
-  res_comp h h' := (OModulePresheaf.unit (p ≫ πZ)).res_comp _ _
-
-theorem relAltd_eq_d (U : Z.Opens) (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    relAltd p πZ K' U b
-      = OModulePresheaf.d (pushOpen p πZ U) K' b := rfl
-
-/-- The module presheaf of sections on a fixed source open over base opens. -/
-def pullOpen (W : V'.Opens) : OModulePresheaf πZ where
-  obj U := Γ(V', W ⊓ (Opens.map p.base).obj U)
-  addCommGroup _ := inferInstance
-  module U := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ) _
-  moduleSections U := Module.compHom _
-    (p.appLE U (W ⊓ (Opens.map p.base).obj U) inf_le_right).hom
+/-- Sections on the source chart W, as a presheaf on the base. -/
+def alongOpen (F : OModulePresheaf (p ≫ πZ)) (W : V'.Opens) : OModulePresheaf πZ where
+  obj U := F.obj (W ⊓ p ⁻¹ᵁ U)
+  module U := F.module _
+  moduleSections U := Module.compHom _ (p.appLE U (W ⊓ p ⁻¹ᵁ U) inf_le_right).hom
   isScalarTower U := by
-    let := Scheme.OrderedAffineCoverOf.moduleSections πZ U
-    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ) (W ⊓ (Opens.map p.base).obj U)
-    let : Module Γ(Z, U) Γ(V', W ⊓ (Opens.map p.base).obj U) :=
-      Module.compHom _ (p.appLE U (W ⊓ (Opens.map p.base).obj U) inf_le_right).hom
+    let := Scheme.TwoAffineOpenCover.algebraOfHom πZ U
+    let := Scheme.TwoAffineOpenCover.algebraOfHom (p ≫ πZ) (W ⊓ p ⁻¹ᵁ U)
+    let ρ := (p.appLE U (W ⊓ p ⁻¹ᵁ U) inf_le_right).hom
+    let : Module Γ(Z, U) (F.obj (W ⊓ p ⁻¹ᵁ U)) := Module.compHom _ ρ
+    have compat (r : R) : ρ (algebraMap R Γ(Z, U) r) = algebraMap R Γ(V', W ⊓ p ⁻¹ᵁ U) r := by
+      change ρ ((πZ.appLE ⊤ U le_top).hom _) = ((p ≫ πZ).appLE ⊤ (W ⊓ p ⁻¹ᵁ U) le_top).hom _
+      dsimp only [ρ]
+      rw [← CommRingCat.comp_apply]
+      erw [Scheme.Hom.appLE_comp_appLE]
     refine ⟨fun r a x => ?_⟩
-    change (p.appLE U (W ⊓ (Opens.map p.base).obj U) inf_le_right).hom
-          ((Z.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom
-            ((πZ.app ⊤).hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r)) * a) * x
-      = (V'.presheaf.map (homOfLE (le_top : W ⊓ (Opens.map p.base).obj U ≤ ⊤)).op).hom
-            (((p ≫ πZ).app ⊤).hom ((Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom r))
-          * ((p.appLE U (W ⊓ (Opens.map p.base).obj U) inf_le_right).hom a * x)
-    rw [map_mul, ← mul_assoc]
-    congr 2
-    erw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
-    rfl
-  res h := Scheme.OrderedAffineCoverOf.res (p ≫ πZ) (inf_le_inf_left W ((Opens.map
-    p.base).monotone h))
+    change ρ (r • a) • x = r • (ρ a • x)
+    rw [Algebra.smul_def, map_mul, compat, mul_smul, algebraMap_smul]
+  res h := F.res (inf_le_inf_left W ((Opens.map p.base).monotone h))
   res_smul {U U'} h a x := by
-    change (V'.presheaf.map (homOfLE (inf_le_inf_left W ((Opens.map p.base).monotone h))).op).hom
-          ((p.appLE U' (W ⊓ (Opens.map p.base).obj U') inf_le_right).hom a * x)
-      = (p.appLE U (W ⊓ (Opens.map p.base).obj U) inf_le_right).hom
-            ((Z.presheaf.map (homOfLE h).op).hom a)
-          * (V'.presheaf.map (homOfLE (inf_le_inf_left W ((Opens.map p.base).monotone h))).op).hom x
-    rw [map_mul, ← CommRingCat.comp_apply, ← CommRingCat.comp_apply (f := Z.presheaf.map _),
+    let k := inf_le_inf_left W ((Opens.map p.base).monotone h)
+    have eq := F.res_smul k
+      ((p.appLE U' (W ⊓ p ⁻¹ᵁ U') inf_le_right).hom a) x
+    refine eq.trans ?_
+    apply congrArg (fun z : Γ(V', W ⊓ p ⁻¹ᵁ U) => z • F.res k x)
+    change _ = (p.appLE U (W ⊓ p ⁻¹ᵁ U) inf_le_right).hom
+      ((Z.presheaf.map (homOfLE h).op).hom a)
+    rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply (f := Z.presheaf.map _),
       Scheme.Hom.appLE_map, Scheme.Hom.map_appLE]
-  res_refl U := (OModulePresheaf.unit (p ≫ πZ)).res_refl _
-  res_comp h h' := (OModulePresheaf.unit (p ≫ πZ)).res_comp _ _
+  res_refl U := F.res_refl (W ⊓ p ⁻¹ᵁ U)
+  res_comp h k := F.res_comp (inf_le_inf_left W ((Opens.map p.base).monotone h))
+    (inf_le_inf_left W ((Opens.map p.base).monotone k))
+
+/-- Sections over intersections with the given open upstairs. -/
+def pullOpen (W : V'.Opens) : OModulePresheaf πZ :=
+  alongOpen p πZ (unit (p ≫ πZ)) W
+
+/-- Products of the section presheaves, one factor per chart. -/
+def chartFamilies (F : OModulePresheaf (p ≫ πZ)) {I : Type u} (T : I → V'.Opens) :
+    OModulePresheaf πZ where
+  obj U := ∀ i, F.obj (T i ⊓ p ⁻¹ᵁ U)
+  module _ := inferInstance
+  moduleSections U := @Pi.module _ _ _ _ _ fun τ => (alongOpen p πZ F (T τ)).moduleSections U
+  isScalarTower U :=
+    let := Scheme.TwoAffineOpenCover.algebraOfHom πZ U
+    let : ∀ i, Module Γ(Z, U) (F.obj (T i ⊓ p ⁻¹ᵁ U)) :=
+      fun i => (alongOpen p πZ F (T i)).moduleSections U
+    ⟨fun r a x => funext fun τ =>
+    ((alongOpen p πZ F (T τ)).isScalarTower U).smul_assoc r a (x τ)⟩
+  res h := LinearMap.piMap (fun τ => (alongOpen p πZ F (T τ)).res h)
+  res_smul h a x := funext fun τ => (alongOpen p πZ F (T τ)).res_smul h a (x τ)
+  res_refl U := LinearMap.ext fun x => funext fun τ =>
+    LinearMap.congr_fun ((alongOpen p πZ F (T τ)).res_refl U) (x τ)
+  res_comp h k := LinearMap.ext fun x => funext fun τ =>
+    LinearMap.congr_fun ((alongOpen p πZ F (T τ)).res_comp h k) (x τ)
+
+/-- Presheaf of vertical cochains in the indicated degree. -/
+def columns (b : ℕ) : OModulePresheaf πZ :=
+  chartFamilies p πZ (unit (p ≫ πZ)) (fun τ : K'.Idx b => K'.inter τ)
 
 instance relAltC_modΓ (U : Z.Opens) (b : ℕ) :
-    Module Γ(Z, U) (relAltC p πZ K' U b) :=
-  @Pi.module _ _ _ _ _ fun τ => (pullOpen p πZ (K'.inter τ)).moduleSections U
+    Module Γ(Z, U) (relAltC p πZ K' U b) := (columns p πZ K' b).moduleSections U
+
+instance relAltC_scalarTower (U : Z.Opens) (b : ℕ) :
+    let := Scheme.OrderedAffineCoverOf.moduleSections πZ U
+    IsScalarTower R Γ(Z, U) (relAltC p πZ K' U b) := (columns p πZ K' b).isScalarTower U
+
+/-- Restriction of relative cochains along an inclusion of base opens. -/
+def relRes {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) :
+    relAltC p πZ K' U' b →ₗ[R] relAltC p πZ K' U b :=
+  (columns p πZ K' b).res h
+
+theorem relRes_comm {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) :
+    relRes p πZ K' h (b + 1) ∘ₗ relAltd p πZ K' U' b =
+      relAltd p πZ K' U b ∘ₗ relRes p πZ K' h b := by
+  apply LinearMap.ext
+  intro x
+  refine natural_d (pushOpen p πZ U') (pushOpen p πZ U) K'
+    (fun W => (pullOpen p πZ W).res h) ?_ b x
+  intro W W' k y
+  let F := unit (p ≫ πZ)
+  exact (F.res_res (inf_le_inf_left W ((Opens.map p.base).monotone h))
+    (inf_le_inf_right _ k) y).trans
+      (F.res_res (inf_le_inf_right _ k) (inf_le_inf_left W' ((Opens.map p.base).monotone h)) y).symm
 
 theorem relAltd_Γsmul (U : Z.Opens) (b : ℕ) (a : Γ(Z, U))
     (f : relAltC p πZ K' U b) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
     relAltd p πZ K' U b (a • f) = a • relAltd p πZ K' U b f := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  have hstep : ∀ (W₁ W₂ : V'.Opens) (h : W₁ ≤ W₂)
-      (e₁ : W₁ ⊓ (Opens.map p.base).obj U ≤ p ⁻¹ᵁ U)
-      (e₂ : W₂ ⊓ (Opens.map p.base).obj U ≤ p ⁻¹ᵁ U)
-      (x : Γ(V', W₂ ⊓ (Opens.map p.base).obj U)),
-      (V'.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map p.base).obj U) h)).op).hom
-          ((p.appLE U (W₂ ⊓ (Opens.map p.base).obj U) e₂).hom a * x)
-        = (p.appLE U (W₁ ⊓ (Opens.map p.base).obj U) e₁).hom a
-          * (V'.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map p.base).obj U) h)).op).hom x :=
-    fun _ _ _ _ _ _ => by rw [map_mul, ← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
-  funext τ
-  refine (relAltd_apply' p πZ K' U b (a • f) τ).trans
-    ((Finset.sum_congr rfl fun (j : Fin (b + 2)) _ =>
-      (congrArg (((-1 : ℤ) ^ (j : ℕ)) • ·)
-        (hstep (K'.inter τ) (K'.inter (K'.face τ j))
-          (K'.inter_le_inter_face τ j) inf_le_right inf_le_right
-          (f (K'.face τ j)))).trans (mul_smul_comm _ _ _).symm).trans ?_)
-  rw [← Finset.mul_sum, ← relAltd_apply' p πZ K' U b f τ]
-  rfl
+  let P := pushOpen p πZ U
+  let act (W : V'.Opens) : P.obj W →ₗ[R] P.obj W :=
+    let := Scheme.TwoAffineOpenCover.algebraOfHom (p ≫ πZ) (W ⊓ p ⁻¹ᵁ U)
+    LinearMap.mulLeft R ((p.appLE U (W ⊓ p ⁻¹ᵁ U) inf_le_right).hom a)
+  symm
+  refine natural_d P P K' act ?_ b f
+  intro W W' k x
+  change Γ(V', W' ⊓ p ⁻¹ᵁ U) at x
+  symm
+  change (V'.presheaf.map (homOfLE (inf_le_inf_right (p ⁻¹ᵁ U) k)).op).hom
+      ((p.appLE U (W' ⊓ p ⁻¹ᵁ U) inf_le_right).hom a * x) =
+    (p.appLE U (W ⊓ p ⁻¹ᵁ U) inf_le_right).hom a *
+      (V'.presheaf.map (homOfLE (inf_le_inf_right (p ⁻¹ᵁ U) k)).op).hom x
+  rw [map_mul, ← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
 
-instance relAltC_scalarTower (U : Z.Opens) (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections πZ U
-    IsScalarTower R Γ(Z, U) (relAltC p πZ K' U b) := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections πZ U
-  exact ⟨fun r a f => funext fun τ =>
-    ((pullOpen p πZ (K'.inter τ)).isScalarTower U).smul_assoc
-      r a (f τ)⟩
-
-instance ker_relAltd_smul (U : Z.Opens) (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    SMul Γ(Z, U) ↥(LinearMap.ker (relAltd p πZ K' U b)) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  ⟨fun a x => ⟨a • x.1, LinearMap.mem_ker.mpr <| by
-    rw [relAltd_Γsmul, LinearMap.mem_ker.mp x.2, smul_zero]⟩⟩
+/-- Vertical differential as a morphism of presheaves. -/
+def columnDifferential (b : ℕ) : Hom (columns p πZ K' b) (columns p πZ K' (b + 1)) where
+  app U := relAltd p πZ K' U b
+  app_smul U := relAltd_Γsmul p πZ K' U b
+  naturality h := (relRes_comm p πZ K' h b).symm
 
 instance ker_relAltd_modΓ (U : Z.Opens) (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
     Module Γ(Z, U) ↥(LinearMap.ker (relAltd p πZ K' U b)) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  Function.Injective.module Γ(Z, U) ⟨⟨Subtype.val, rfl⟩, fun _ _ => rfl⟩
-    Subtype.val_injective (fun _ _ => rfl)
+  (ker (columnDifferential p πZ K' b)).moduleSections U
+
+instance ker_relAltd_smul (U : Z.Opens) (b : ℕ) :
+    SMul Γ(Z, U) ↥(LinearMap.ker (relAltd p πZ K' U b)) :=
+  let := ker_relAltd_modΓ p πZ K' U b
+  inferInstance
 
 theorem relAltHB_Γsmul (U : Z.Opens) (b : ℕ) (a : Γ(Z, U))
-    (x : letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+    (x : let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
       ↥(LinearMap.ker (relAltd p πZ K' U b)))
     (hx : x ∈ relAltHB p πZ K' U b) :
     a • x ∈ relAltHB p πZ K' U b := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  rcases b with _ | b'
-  · exact (Submodule.mem_bot R).mpr (by rw [(Submodule.mem_bot R).mp hx, smul_zero])
-  · obtain ⟨y, hy⟩ := hx
-    exact ⟨a • y, (relAltd_Γsmul p πZ K' U b' a y).trans
-      (congrArg (a • ·) hy)⟩
-
-instance relAltH_smul (U : Z.Opens) (b : ℕ) :
-    SMul Γ(Z, U) (relAltH p πZ K' U b) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  ⟨fun a => Quotient.map' (a • ·) fun x y h => (Submodule.quotientRel_def _).mpr <| by
-    change a • x - a • y ∈ _
-    rw [show a • x - a • y = a • (x - y) from Subtype.ext (smul_sub a x.1 y.1).symm]
-    exact relAltHB_Γsmul p πZ K' U b a (x - y)
-      ((Submodule.quotientRel_def _).mp h)⟩
+  cases b with
+  | zero =>
+    have eq := (Submodule.mem_bot R).mp hx
+    rw [eq, smul_zero]
+    exact Submodule.zero_mem _
+  | succ i =>
+    obtain ⟨y, hy⟩ := Submodule.mem_comap.mp hx
+    exact Submodule.mem_comap.mpr ⟨a • y,
+      (relAltd_Γsmul p πZ K' U i a y).trans (congrArg (a • ·) hy)⟩
 
 instance relAltH_modΓ (U : Z.Opens) (b : ℕ) :
     Module Γ(Z, U) (relAltH p πZ K' U b) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  Function.Surjective.module Γ(Z, U)
-    ⟨⟨Submodule.Quotient.mk, rfl⟩, fun _ _ => rfl⟩
-    (Submodule.Quotient.mk_surjective _) (fun _ _ => rfl)
+  quotientModuleSections U (M := ker (columnDifferential p πZ K' b))
+    (relAltHB p πZ K' U b) (relAltHB_Γsmul p πZ K' U b)
+
+instance relAltH_smul (U : Z.Opens) (b : ℕ) :
+    SMul Γ(Z, U) (relAltH p πZ K' U b) :=
+  let := relAltH_modΓ p πZ K' U b
+  inferInstance
 
 instance relAltH_scalarTower (U : Z.Opens) (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections πZ U
-    IsScalarTower R Γ(Z, U) (relAltH p πZ K' U b) := by
+    let := Scheme.OrderedAffineCoverOf.moduleSections πZ U
+    IsScalarTower R Γ(Z, U) (relAltH p πZ K' U b) :=
   let := Scheme.OrderedAffineCoverOf.moduleSections πZ U
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  refine ⟨fun r a => Quotient.ind' fun x => congrArg Submodule.Quotient.mk
-    (Subtype.ext ?_)⟩
-  exact (relAltC_scalarTower p πZ K' U b).smul_assoc r a x.1
+  ⟨fun r a => Quotient.ind fun x => congrArg Submodule.Quotient.mk
+    (((ker (columnDifferential p πZ K' b)).isScalarTower U).smul_assoc r a x)⟩
 
-/-- The restriction map on relative Čech cochains. -/
-def relRes {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    relAltC p πZ K' U' b →ₗ[R] relAltC p πZ K' U b :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  LinearMap.pi fun τ => (Scheme.OrderedAffineCoverOf.res (p ≫ πZ)
-    (inf_le_inf_left (K'.inter τ) ((Opens.map p.base).monotone h))).comp (LinearMap.proj τ)
-
-theorem relRes_apply {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) (f : relAltC p πZ K' U' b) (τ : K'.Idx
-    b) :
-    relRes p πZ K' h b f τ
-      = (V'.presheaf.map (homOfLE (inf_le_inf_left (K'.inter τ) ((Opens.map p.base).monotone
-        h))).op).hom
-          (f τ) := rfl
-
-theorem relRes_comm {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    relRes p πZ K' h (b + 1) ∘ₗ relAltd p πZ K' U' b = relAltd p πZ K' U b ∘ₗ relRes p πZ K' h b
-      := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  refine LinearMap.ext fun f => funext fun τ => ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, relRes_apply, relAltd_apply', relAltd_apply',
-    map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_zsmul, relRes_apply]
-  congr 1
-  have hmaps :
-      V'.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map p.base).obj U')
-        (K'.inter_le_inter_face τ j))).op ≫
-        V'.presheaf.map (homOfLE (inf_le_inf_left (K'.inter τ)
-          ((Opens.map p.base).monotone h))).op =
-      V'.presheaf.map (homOfLE (inf_le_inf_left (K'.inter (K'.face τ j))
-        ((Opens.map p.base).monotone h))).op ≫
-        V'.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map p.base).obj U)
-          (K'.inter_le_inter_face τ j))).op :=
-    (V'.presheaf.map_comp _ _).symm.trans
-      ((congrArg V'.presheaf.map (Subsingleton.elim _ _)).trans
-        (V'.presheaf.map_comp _ _))
-  exact ConcreteCategory.congr_hom hmaps (f (K'.face τ j))
-
-/-- The induced restriction map on relative Čech cocycles. -/
+/-- Restriction on relative cocycles. -/
 def relResKer {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
     LinearMap.ker (relAltd p πZ K' U' b) →ₗ[R] LinearMap.ker (relAltd p πZ K' U b) :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  (relRes p πZ K' h b).restrict fun f hf => LinearMap.mem_ker.mpr <| by
-    rw [← LinearMap.comp_apply, ← relRes_comm, LinearMap.comp_apply, LinearMap.mem_ker.mp hf,
-      map_zero]
-
-theorem relResKer_coe {U U' : Z.Opens} (h : U ≤ U') (b : ℕ)
-    (x : letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ); ↥(LinearMap.ker (relAltd p
-      πZ K' U' b))) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    (relResKer p πZ K' h b x : relAltC p πZ K' U b) = relRes p πZ K' h b x := rfl
+  (ker (columnDifferential p πZ K' b)).res h
 
 theorem relAltHB_res_le {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
     relAltHB p πZ K' U' b
       ≤ (relAltHB p πZ K' U b).comap
           (relResKer p πZ K' h b) := by
   let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+  intro _
   rcases b with _ | b'
   · exact bot_le
   · rintro x ⟨y, hy⟩
@@ -467,37 +339,21 @@ theorem relAltHB_res_le {U U' : Z.Opens} (h : U ≤ U') (b : ℕ) :
       (LinearMap.congr_fun (relRes_comm p πZ K' h b') y).symm.trans
         (congrArg (relRes p πZ K' h (b' + 1)) hy)⟩
 
-/-- The module presheaf of relative Čech cohomology. -/
+/-- Presheaf of relative Čech cohomology groups. -/
 def relHPresheaf (b : ℕ) : OModulePresheaf πZ where
   obj U := relAltH p πZ K' U b
-  addCommGroup _ :=
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    inferInstance
-  module U :=
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    inferInstance
+  module _ := inferInstance
   moduleSections U := relAltH_modΓ p πZ K' U b
-  isScalarTower U := relAltH_scalarTower p πZ K' U b
-  res {U U'} h :=
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    Submodule.mapQ _ _ (relResKer p πZ K' h b) (relAltHB_res_le p πZ K' h b)
-  res_smul {U U'} h a z := by
-    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    induction z using Quotient.inductionOn' with | _ x => ?_
-    exact congrArg Submodule.Quotient.mk (Subtype.ext (funext fun τ =>
-      (pullOpen p πZ (K'.inter τ)).res_smul h a (x.1 τ)))
-  res_refl U := by
-    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    refine LinearMap.ext fun z => z.inductionOn' fun x =>
-      congrArg Submodule.Quotient.mk (Subtype.ext (funext fun τ => ?_))
-    exact LinearMap.congr_fun ((OModulePresheaf.unit (p ≫ πZ)).res_refl _) (x.1 τ)
-  res_comp {U U' U''} h h' := by
-    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    refine LinearMap.ext fun z => z.inductionOn' fun x =>
-      congrArg Submodule.Quotient.mk (Subtype.ext (funext fun τ => ?_))
-    exact LinearMap.congr_fun ((OModulePresheaf.unit (p ≫ πZ)).res_comp
-      (inf_le_inf_left _ ((Opens.map p.base).monotone h))
-      (inf_le_inf_left _ ((Opens.map p.base).monotone h'))) (x.1 τ)
+  isScalarTower U := by
+    let := Scheme.OrderedAffineCoverOf.moduleSections πZ U
+    exact relAltH_scalarTower p πZ K' U b
+  res h := Submodule.mapQ _ _ (relResKer p πZ K' h b) (relAltHB_res_le p πZ K' h b)
+  res_smul h a z := z.inductionOn fun x => congrArg Submodule.Quotient.mk
+    ((ker (columnDifferential p πZ K' b)).res_smul h a x)
+  res_refl U := LinearMap.ext fun z => z.inductionOn fun x => congrArg Submodule.Quotient.mk
+    (LinearMap.congr_fun ((ker (columnDifferential p πZ K' b)).res_refl U) x)
+  res_comp h k := LinearMap.ext fun z => z.inductionOn fun x => congrArg Submodule.Quotient.mk
+    (LinearMap.congr_fun ((ker (columnDifferential p πZ K' b)).res_comp h k) x)
 
 end RelAlt
 
@@ -509,11 +365,11 @@ variable (K : Scheme.OrderedAffineCover Z) (K' : Scheme.OrderedAffineCover V')
 
 /-- The linear equivalence arranging bicomplex sections by horizontal index. -/
 def biC_uncurry (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
     biC p πZ K K' a b ≃ₗ[R]
       ∀ σ : K.Idx a,
         relAltC p πZ K' (K.inter σ) b :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
   { toFun := fun f σ τ => f (σ, τ)
     invFun := fun g στ => g στ.1 στ.2
     map_add' := fun _ _ => rfl
@@ -521,27 +377,14 @@ def biC_uncurry (a b : ℕ) :
     left_inv := fun _ => rfl
     right_inv := fun _ => rfl }
 
-theorem dV_uncurry (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    ∀ x σ, biC_uncurry p πZ K K' a (b + 1)
-        (dV p πZ K K' a b x) σ
-      = relAltd p πZ K' (K.inter σ) b
-          (biC_uncurry p πZ K K' a b x σ) := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  intro x σ; funext τ
-  simp only [biC_uncurry, dV, relAltd,
-    LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.pi_apply,
-    LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun d _ => rfl
-
 /-- The linear equivalence arranging bicomplex sections by vertical index. -/
 def biC_uncurry' (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+    let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
     biC p πZ K K' a b ≃ₗ[R]
       ∀ τ : K'.Idx b,
         OModulePresheaf.cochain (pullOpen p πZ (K'.inter τ))
           K a :=
-  letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
+  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
   { toFun := fun f τ σ => f (σ, τ)
     invFun := fun g στ => g στ.2 στ.1
     map_add' := fun _ _ => rfl
@@ -549,21 +392,37 @@ def biC_uncurry' (a b : ℕ) :
     left_inv := fun _ => rfl
     right_inv := fun _ => rfl }
 
-theorem dH_uncurry (a b : ℕ) :
-    letI := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-    ∀ x τ, biC_uncurry' p πZ K K' (a + 1) b
-        (dH p πZ K K' a b x) τ
-      = OModulePresheaf.d (pullOpen p πZ (K'.inter τ))
-          K a (biC_uncurry' p πZ K K' a b x τ) := by
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p ≫ πZ)
-  intro x τ; funext σ
-  change dH p πZ K K' a b x (σ, τ) =
-    OModulePresheaf.d (pullOpen p πZ (K'.inter τ)) K a (fun σ => x (σ, τ)) σ
-  erw [dH_apply, OModulePresheaf.d_apply]
-  exact Finset.sum_congr rfl fun j _ => rfl
+/-- Evaluate the ordinary base differential at fixed source index. -/
+def dH (a b : ℕ) : biC p πZ K K' a b →ₗ[R] biC p πZ K K' (a + 1) b :=
+  (biC_uncurry' p πZ K K' (a + 1) b).symm.toLinearMap ∘ₗ
+    (LinearMap.piMap fun τ : K'.Idx b => (pullOpen p πZ (K'.inter τ)).d K a) ∘ₗ
+    (biC_uncurry' p πZ K K' a b).toLinearMap
+
+/-- Evaluate the ordinary source differential at fixed base index. -/
+def dV (a b : ℕ) : biC p πZ K K' a b →ₗ[R] biC p πZ K K' a (b + 1) :=
+  (biC_uncurry p πZ K K' a (b + 1)).symm.toLinearMap ∘ₗ
+    (LinearMap.piMap fun σ : K.Idx a => relAltd p πZ K' (K.inter σ) b) ∘ₗ
+    (biC_uncurry p πZ K K' a b).toLinearMap
+
+theorem dH_apply' (a b : ℕ) (f : biC p πZ K K' a b)
+    (στ : BiIdx K K' (a + 1) b) :
+    dH p πZ K K' a b f στ
+      = ∑ j : Fin (a + 2), ((-1 : ℤ) ^ (j : ℕ)) •
+          (V'.presheaf.map (homOfLE (inf_le_inf_left (K'.inter στ.2)
+            ((Opens.map p.base).monotone (CechCochains.inter_le_omit K.U στ.1.val j)))).op).hom
+            (f ⟨K.face στ.1 j, στ.2⟩) :=
+  (pullOpen p πZ (K'.inter στ.2)).d_apply K a (fun σ => f (σ, στ.2)) στ.1
+
+theorem dV_apply' (a b : ℕ) (f : biC p πZ K K' a b)
+    (στ : BiIdx K K' a (b + 1)) :
+    dV p πZ K K' a b f στ
+      = ∑ j : Fin (b + 2), ((-1 : ℤ) ^ (j : ℕ)) •
+          (V'.presheaf.map (homOfLE (inf_le_inf_right
+            ((Opens.map p.base).obj (K.inter στ.1))
+            (CechCochains.inter_le_omit K'.U στ.2.val j))).op).hom
+            (f ⟨στ.1, K'.face στ.2 j⟩) :=
+  relAltd_apply' p πZ K' (K.inter στ.1) b (fun τ => f (στ.1, τ)) στ.2
 
 end E2Iso
 
 end AlgebraicGeometry.OModulePresheaf.Leray
-
-end

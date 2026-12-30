@@ -21,8 +21,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 The original base-changed q-power scheme Frobenius acts on the original
 integral compatible families and their original rational scalar extensions.
-Every finite projection and every power retains the corresponding finite
-coefficient map. The existing geometric/arithmetic site comparison gives
+The geometric/arithmetic site comparison gives
 the equality with inverse arithmetic Frobenius on these same objects.
 -/
 
@@ -58,33 +57,6 @@ def finiteFieldFrobeniusRationalEllAdicCohomology (i : ℕ) :
     Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ XΩ i) :=
   rationalEllAdicCohomologyPullback ℓ (Scheme.constantBaseChangeFrobenius k Ω X) i
 
-/-- Every original finite projection intertwines every Frobenius power. -/
-theorem finiteFieldFrobeniusEllAdicCohomology_projection_pow (i n m : ℕ)
-    (a : ellAdicCohomology XΩ ℓ i) :
-    ellAdicProjection XΩ ℓ i n (((finiteFieldFrobeniusEllAdicCohomology k Ω X ℓ i) ^ m) a) =
-      ((finiteLevelCohomologyPullback ℓ
-        (Scheme.constantBaseChangeFrobenius k Ω X) n i) ^ m)
-          (ellAdicProjection XΩ ℓ i n a) :=
-  ellAdicProjection_pullback_pow ℓ (Scheme.constantBaseChangeFrobenius k Ω X) i n m a
-
-/-- Rational Frobenius powers act on pure tensors through the same
-original integral Frobenius powers. -/
-theorem finiteFieldFrobeniusRationalEllAdicCohomology_pow_tmul
-    (i m : ℕ) (q : ℚ_[ℓ]) (a : ellAdicCohomology XΩ ℓ i) :
-    ((finiteFieldFrobeniusRationalEllAdicCohomology k Ω X ℓ i) ^ m)
-        (q ⊗ₜ[ℤ_[ℓ]] a) =
-      q ⊗ₜ[ℤ_[ℓ]] ((finiteFieldFrobeniusEllAdicCohomology k Ω X ℓ i) ^ m) a :=
-  rationalEllAdicCohomologyPullback_pow_tmul ℓ
-    (Scheme.constantBaseChangeFrobenius k Ω X) i m q a
-
-/-- All rational Frobenius powers are pullbacks by the actual original
-scheme Frobenius powers, with no separate supplied action. -/
-theorem finiteFieldFrobeniusRationalEllAdicCohomology_pow (i m : ℕ) :
-    (finiteFieldFrobeniusRationalEllAdicCohomology k Ω X ℓ i) ^ m =
-      rationalEllAdicCohomologyPullback ℓ
-        ((End.of (Scheme.constantBaseChangeFrobenius k Ω X)) ^ m).asHom i :=
-  rationalEllAdicCohomologyPullback_pow ℓ (Scheme.constantBaseChangeFrobenius k Ω X) i m
-
 /-- The geometric/arithmetic equality at actual finite coefficients
 passes to the same integral inverse limit. -/
 theorem finiteFieldFrobeniusEllAdicCohomology_eq_inverseArithmetic (i : ℕ) :
@@ -106,15 +78,5 @@ theorem finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic (i : 
   congrArg (fun t : Module.End ℤ_[ℓ] (ellAdicCohomology XΩ ℓ i) =>
     t.baseChange ℚ_[ℓ])
       (finiteFieldFrobeniusEllAdicCohomology_eq_inverseArithmetic k Ω X ℓ i)
-
-/-- Every rational Frobenius power has the original inverse-arithmetic
-power action on the same classical rational cohomology. -/
-theorem finiteFieldFrobeniusRationalEllAdicCohomology_pow_eq_inverseArithmetic
-    (i m : ℕ) :
-    (finiteFieldFrobeniusRationalEllAdicCohomology k Ω X ℓ i) ^ m =
-      (rationalEllAdicCohomologyPullback ℓ (Scheme.constantFieldTwist k Ω X
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω).symm) i) ^ m :=
-  congrArg (fun t : Module.End ℚ_[ℓ] (rationalEllAdicCohomology ℓ XΩ i) => t ^ m)
-    (finiteFieldFrobeniusRationalEllAdicCohomology_eq_inverseArithmetic k Ω X ℓ i)
 
 end EtaleCohomology

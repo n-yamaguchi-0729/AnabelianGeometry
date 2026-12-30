@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,9 +21,13 @@ comparison applied to the original base section on that source.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Etale (smallEtaleCompose)
+
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups
@@ -44,7 +48,7 @@ def finiteGenericUnitGlobalSectionsMap :
     (ConcreteCategory.hom ((etaleGenericUnitQuotient X).obj.map
       ((MorphismProperty.Over.mkIdTerminal
         (show MorphismProperty Scheme.{u} from @Etale) X).from
-          ((etalePostcompose Y.hom).obj (Scheme.Etale.mk (𝟙 Y.left)))).op))
+          ((smallEtaleCompose Y.hom).obj (Scheme.Etale.mk (𝟙 Y.left)))).op))
 
 /-- Every further source retains the original quotient section. -/
 theorem finiteGenericUnitGlobalSectionsMap_restrict
@@ -58,7 +62,7 @@ theorem finiteGenericUnitGlobalSectionsMap_restrict
         ((etaleGenericUnitQuotient X).obj.map
           ((MorphismProperty.Over.mkIdTerminal
             (show MorphismProperty Scheme.{u} from @Etale) X).from
-              ((etalePostcompose Y.hom).obj V)).op s) := by
+              ((smallEtaleCompose Y.hom).obj V)).op s) := by
   let p : Y.left ⟶ X := Y.hom
   let hX := MorphismProperty.Over.mkIdTerminal
     (show MorphismProperty Scheme.{u} from @Etale) X
@@ -70,18 +74,18 @@ theorem finiteGenericUnitGlobalSectionsMap_restrict
   let T : Sheaf Y.left.smallEtaleTopology AddCommGrpCat.{u} := etaleGenericUnitQuotient Y.left
   let e : R ≅ T := etaleRestrictionFiniteGenericUnitQuotientIso Y
   let v := Scheme.Etale.mk (𝟙 Y.left)
-  let r := hX.from ((etalePostcompose p).obj v)
+  let r := hX.from ((smallEtaleCompose p).obj v)
   let j := hY.from V
-  have hm : (etalePostcompose p).map j ≫ r =
-      hX.from ((etalePostcompose p).obj V) := hX.hom_ext _ _
-  have hc : Q.obj.map r.op ≫ Q.obj.map ((etalePostcompose p).map j).op =
-      Q.obj.map (hX.from ((etalePostcompose p).obj V)).op :=
-    (Q.obj.map_comp r.op ((etalePostcompose p).map j).op).symm.trans
+  have hm : (smallEtaleCompose p).map j ≫ r =
+      hX.from ((smallEtaleCompose p).obj V) := hX.hom_ext _ _
+  have hc : Q.obj.map r.op ≫ Q.obj.map ((smallEtaleCompose p).map j).op =
+      Q.obj.map (hX.from ((smallEtaleCompose p).obj V)).op :=
+    (Q.obj.map_comp r.op ((smallEtaleCompose p).map j).op).symm.trans
       (congrArg
-        (fun z : (etalePostcompose p).obj V ⟶ Scheme.Etale.mk (𝟙 X) =>
+        (fun z : (smallEtaleCompose p).obj V ⟶ Scheme.Etale.mk (𝟙 X) =>
           Q.obj.map z.op) hm)
   have hh : R.obj.map j.op (Q.obj.map r.op s) =
-      Q.obj.map (hX.from ((etalePostcompose p).obj V)).op s :=
+      Q.obj.map (hX.from ((smallEtaleCompose p).obj V)).op s :=
     ConcreteCategory.congr_hom hc s
   have hn : e.hom.hom.app (op V) (R.obj.map j.op (Q.obj.map r.op s)) =
       T.obj.map j.op (finiteGenericUnitGlobalSectionsMap Y s) :=
@@ -122,9 +126,9 @@ theorem finiteGenericUnitH0Pullback_sections
     (Category.comp_id p).trans (Category.id_comp p).symm
   have hm : (MorphismProperty.Over.homMk
       (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-      (A := (etalePostcompose p).obj (Scheme.Etale.mk (𝟙 Y.left)))
+      (A := (smallEtaleCompose p).obj (Scheme.Etale.mk (𝟙 Y.left)))
       (B := Scheme.Etale.mk (𝟙 X)) p he) =
-      hX.from ((etalePostcompose p).obj (Scheme.Etale.mk (𝟙 Y.left))) :=
+      hX.from ((smallEtaleCompose p).obj (Scheme.Etale.mk (𝟙 Y.left))) :=
     hX.hom_ext _ _
   have hn : Sheaf.H.equiv₀.{u} C hY (Sheaf.H.map t.hom 0 c) =
       t.hom.hom.app (op (Scheme.Etale.mk (𝟙 Y.left)))
@@ -132,11 +136,11 @@ theorem finiteGenericUnitH0Pullback_sections
     (Sheaf.H.equiv₀_naturality.{u} (J := Y.left.smallEtaleTopology)
       (F := B) (G := C) hY t.hom c).symm
   have hs : Sheaf.H.equiv₀.{u} B hY c =
-      Q.obj.map (hX.from ((etalePostcompose p).obj (Scheme.Etale.mk (𝟙 Y.left)))).op
+      Q.obj.map (hX.from ((smallEtaleCompose p).obj (Scheme.Etale.mk (𝟙 Y.left)))).op
         (Sheaf.H.equiv₀.{u} Q hX a) :=
     (etaleAbelianRestrictionCohomologyPullback_zero_sections p Q hX hY p he a).trans
       (congrArg
-        (fun z : (etalePostcompose p).obj (Scheme.Etale.mk (𝟙 Y.left)) ⟶
+        (fun z : (smallEtaleCompose p).obj (Scheme.Etale.mk (𝟙 Y.left)) ⟶
             Scheme.Etale.mk (𝟙 X) =>
           Q.obj.map z.op (Sheaf.H.equiv₀.{u} Q hX a)) hm)
   exact (congrArg (Sheaf.H.equiv₀.{u} C hY) hp).trans

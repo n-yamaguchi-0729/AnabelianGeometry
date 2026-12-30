@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -138,7 +138,7 @@ theorem projectiveLine_hom_ext_of_comp_eq (f g : P¹ ⟶ P¹)
     (hbase : f ≫ π K 1 = g ≫ π K 1)
     (h : ∀ p : Projectivization K (K × K),
       f (projectiveRationalPoint p) = g (projectiveRationalPoint p)) : f = g := by
-  have : IsIntegral P¹ := projectiveSpace_isIntegral K 1
+  have : IsIntegral P¹ := Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj K 1
   apply ext_of_apply_eq (π K 1) Set.univ isOpen_univ.isLocallyClosed dense_univ
   · intro x _ hx
     obtain ⟨p, rfl⟩ := exists_projectiveRationalPoint_eq K x hx

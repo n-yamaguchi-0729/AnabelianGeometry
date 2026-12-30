@@ -23,6 +23,8 @@ The power map on roots of unity induces the expected transition on genuine
 
 universe u v
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicCurve
@@ -56,10 +58,8 @@ theorem openKummerEtaleClass_coefficientReduction
       j hj (M.place_not_mem_openBoundaryPlaces j) hm xi := by
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
   have : Smooth (j ≫ M.toBase) := inferInstance
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral X := IsNormalIntegral.of_stalks X
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk (j ≫ M.toBase) z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field (j ≫ M.toBase) z).2)
   let Ωg := SeparableClosure X.functionField
   let η := Spec.map (CommRingCat.ofHom (algebraMap X.functionField Ωg))
   let ξ := η ≫ X.fromSpecStalk (genericPoint X)
@@ -77,14 +77,14 @@ theorem openKummerEtaleClass_coefficientReduction
     simpa only [map_natCast] using hmk.map ι
   have : NeZero (((m * k : ℕ+) : ℕ) : Ωg) := ⟨hng.ne_zero⟩
   obtain ⟨β, hβ⟩ := IsSepClosed.exists_pow_nat_eq
-    (algebraMap X.functionField Ωg (j.functionFieldMap hj (M.ffEquiv (u.val : F))))
+    (algebraMap X.functionField Ωg (j.denseFieldMap hj (M.ffEquiv (u.val : F))))
     ((m * k : ℕ+) : ℕ)
   have hβ0 : β ≠ 0 := by
     intro hzero
     have hz := hβ
     rw [hzero, zero_pow (m * k).ne_zero] at hz
     exact (map_ne_zero (algebraMap X.functionField Ωg)).mpr
-      ((map_ne_zero (j.functionFieldMap hj)).mpr
+      ((map_ne_zero (j.denseFieldMap hj)).mpr
         ((map_ne_zero M.ffEquiv).mpr (Units.ne_zero u.val))) hz.symm
   let A := AddCommGrpCat.of (Additive (rootsOfUnity ((m * k : ℕ+) : ℕ) K))
   let B := AddCommGrpCat.of (Additive (rootsOfUnity (m : ℕ) K))

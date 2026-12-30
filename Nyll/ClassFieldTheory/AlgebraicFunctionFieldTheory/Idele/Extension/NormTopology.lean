@@ -65,12 +65,12 @@ theorem continuous_normComponent (v : AlgebraicCurve.Place k K) :
     Continuous (normComponent (k := k) (K := K) (L := L) v) := by
   classical
   change Continuous (fun a : IdeleGroup k L => ∏ w : v.fiberOver L,
-    localNormOver v w.1 ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2) (a w.1))
+    localNormOver v w.val ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property) (a w.val))
   apply continuous_finsetProd Finset.univ
   intro w _
-  exact (continuous_localNormOver v w.1
-    ((AlgebraicCurve.Place.mem_fiberOver v).mp w.2)).comp
-    (RestrictedProduct.continuous_eval w.1)
+  exact (continuous_localNormOver v w.val
+    ((AlgebraicCurve.Place.mem_fiberOver v).mp w.property)).comp
+    (RestrictedProduct.continuous_eval w.val)
 
 /-- The norm is continuous for the all-place restricted-product topologies. -/
 theorem continuous_norm : Continuous (norm (k := k) (K := K) (L := L)) := by
@@ -86,7 +86,7 @@ theorem continuous_norm : Continuous (norm (k := k) (K := K) (L := L)) := by
   let phi : (∀ w : AlgebraicCurve.Place k L, w.adicCompletionIntegers.units) →
       ∀ v : AlgebraicCurve.Place k K, v.adicCompletionIntegers.units :=
     fun a v => ⟨normComponent (k := k) (K := K) (L := L) v (srcChart a),
-      normComponent_mem_localUnits v (srcChart a) (fun w _ => (a w).2)⟩
+      normComponent_mem_localUnits v (srcChart a) (fun w _ => (a w).property)⟩
   have hphi : Continuous phi := by
     apply continuous_pi
     intro v

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionFieldResidueAtSourceGeneric
+public import Nyll.SchemeTheory.FunctionFields.Functoriality
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.TensorProductSurjectivityTransport
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackResidueTensorProduct
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.ComponentFunctionField
@@ -50,9 +50,9 @@ theorem functionFieldProductMap_surjective_of_pullback_generic_residue
     (fX : X.functionField →ₐ[S.functionField] Z.functionField)
     (fY : Y.functionField →ₐ[S.functionField] Z.functionField)
     (hfX : fX.toRingHom =
-      (i ≫ pullback.snd g f).functionFieldMap hX)
+      (i ≫ pullback.snd g f).denseFieldMap hX)
     (hfY : fY.toRingHom =
-      (i ≫ pullback.fst g f).functionFieldMap hY)
+      (i ≫ pullback.fst g f).denseFieldMap hY)
     (hTensorSurjective :
       let t : ↑(pullback g f) := i (genericPoint Z)
       let T := Triplet.ofPoint t
@@ -74,15 +74,17 @@ theorem functionFieldProductMap_surjective_of_pullback_generic_residue
   let : Algebra (S.residueField T.s) (X.residueField T.y) :=
     (((S.residueFieldCongr T.hy).inv ≫
       f.residueFieldMap T.y).hom).toAlgebra
+  have : IsDominant xMap := ⟨hX⟩
+  have : IsDominant yMap := ⟨hY⟩
   let eXAt : X.functionField ≃+* X.residueField T.y := by
     change X.functionField ≃+*
       X.residueField (xMap (genericPoint Z))
-    exact xMap.functionFieldResidueFieldRingEquivAtSourceGeneric hX
+    exact genericResidueEquivOfDominant xMap
   let eYAt : Y.functionField ≃+* Y.residueField T.x := by
     change Y.functionField ≃+*
       Y.residueField (yMap (genericPoint Z))
-    exact yMap.functionFieldResidueFieldRingEquivAtSourceGeneric hY
-  let eZ := Scheme.functionFieldResidueFieldRingEquiv Z
+    exact genericResidueEquivOfDominant yMap
+  let eZ := genericResidueEquiv Z
   let eI : (pullback g f).residueField t ≃+*
       Z.residueField (genericPoint Z) := by
     change (pullback g f).residueField (i (genericPoint Z)) ≃+*
@@ -111,10 +113,10 @@ theorem functionFieldProductMap_surjective_of_pullback_generic_residue
     exact congrArg CommRingCat.Hom.hom h
   have hYFactor (y : Y.functionField) :
       eTarget (fstResidue (eYAt y)) = fY y := by
-    have hn := yMap.functionFieldResidueFieldRingEquivAtSourceGeneric_naturality hY
-    have hn' := DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hn) y
+    have hn := residueFieldMap_comp_genericResidueEquivOfDominant yMap
+    have hn' := DFunLike.congr_fun hn y
     change (yMap.residueFieldMap (genericPoint Z)).hom (eYAt y) =
-      eZ (yMap.functionFieldMap hY y) at hn'
+      eZ (yMap.denseFieldMap hY y) at hn'
     rw [hyResidue] at hn'
     change eZ.symm (iResidue (fstResidue (eYAt y))) = fY y
     apply eZ.injective
@@ -123,10 +125,10 @@ theorem functionFieldProductMap_surjective_of_pullback_generic_residue
       (congrArg eZ (DFunLike.congr_fun hfY.symm y))
   have hXFactor (x : X.functionField) :
       eTarget (sndResidue (eXAt x)) = fX x := by
-    have hn := xMap.functionFieldResidueFieldRingEquivAtSourceGeneric_naturality hX
-    have hn' := DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hn) x
+    have hn := residueFieldMap_comp_genericResidueEquivOfDominant xMap
+    have hn' := DFunLike.congr_fun hn x
     change (xMap.residueFieldMap (genericPoint Z)).hom (eXAt x) =
-      eZ (xMap.functionFieldMap hX x) at hn'
+      eZ (xMap.denseFieldMap hX x) at hn'
     rw [hxResidue] at hn'
     change eZ.symm (iResidue (sndResidue (eXAt x))) = fX x
     apply eZ.injective

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,12 +32,6 @@ namespace AnabelianGeometry.WeightFiltration
 
 attribute [local instance] proCResidualCore_isClosed
 
-local instance compactAlignedModelKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
-
 /-- At the aligned original points, the arithmetic representative of
 a scheme isomorphism preserves the roots parameter on each actual
 geometric boundary place. -/
@@ -60,8 +54,8 @@ theorem exists_aligned_modelIso_markedPrimary_boundary_parameter
       (jU : U ⟶ M.C) (jV : V ⟶ N.C) [IsOpenImmersion jU] [IsOpenImmersion jV]
       (hjU : DenseRange jU) (hjV : DenseRange jV)
       [Algebra F U.functionField] [Algebra L V.functionField]
-      (hfieldU : algebraMap F U.functionField = (jU.functionFieldMap hjU).comp M.ffEquiv.toRingHom)
-      (hfieldV : algebraMap L V.functionField = (jV.functionFieldMap hjV).comp N.ffEquiv.toRingHom)
+      (hfieldU : algebraMap F U.functionField = (jU.denseFieldMap hjU).comp M.ffEquiv.toRingHom)
+      (hfieldV : algebraMap L V.functionField = (jV.denseFieldMap hjV).comp N.ffEquiv.toRingHom)
       [Algebra U.functionField Ω] [Algebra V.functionField Λ] [Algebra F Ω] [Algebra L Λ]
       [IsScalarTower κ F Ω] [IsScalarTower κ L Λ]
       [IsScalarTower F U.functionField Ω] [IsScalarTower L V.functionField Λ]
@@ -124,9 +118,9 @@ theorem exists_aligned_modelIso_markedPrimary_boundary_parameter
     Q P maxQ maxP C hC hi p pp x y xA yA q₁ q₂ q₁' q₂' E₁ E₂ hCompare
   obtain ⟨a, hpt, hInertia⟩ := exists_modelIso_boundaryInertiaLift_transport (Λ := Λ)
     M N jU jV hjU hjV hfieldU hfieldV Q C hC J hi
-  let t := eqToIso (congrArg fiber hpt.symm) ≪≫
-    (fiberSourceIso y (Scheme.Spec.mapIso a.toRingEquiv.toCommRingCatIso.op)).symm
-  obtain ⟨e, he, hSquare⟩ := hCompare a hpt
+  have comparison := hCompare a hpt
+  extract_lets -descend t at comparison
+  obtain ⟨e, he, hSquare⟩ := comparison
   let d := FullOuterEquiv.schemeIsoGroupEquiv x y J (pullbackFiberIso J.hom x ≪≫ t)
   have hd (z : Aut (fiber x)) :
       d z = continuousConjAut t (fundamentalGroupHom J.hom x z) := by

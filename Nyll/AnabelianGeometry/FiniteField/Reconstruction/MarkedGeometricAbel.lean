@@ -1,14 +1,19 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.AssembledGeometricPointCorrespondence
+public import Nyll.AnabelianGeometry.FiniteField.RayClass.OriginalOpenPointCoefficient
+public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.MarkedHyperbolicOpenPointStage
+public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.MarkedOpenPointStageCoefficient
+public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.MarkedOpenPointTower
+public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.MarkedProperOpenPointTower
+public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.OpenPointTowerCoefficient
 
-/-! # The geometric Abel–Jacobi diagram from marked semilocal reconstruction -/
+/-! # The geometric Abel–Jacobi diagram for marked hyperbolic curves -/
 
 public section
 
@@ -26,15 +31,15 @@ open scoped CategoryTheory.MonObj
 namespace EtaleFundamentalGroups.Tame
 
 attribute [local instance] nativeConstantCoverCompactification_smoothOfRelativeDimension
-  Inertia.smoothOpenCurve FiniteEtale.genericPoint_isDominant
+  Inertia.smoothOpenCurve AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
   {C₁ X₁ C₂ X₂ : Scheme}
   [IsIntegral C₁] [IsNormalIntegral C₁] [IsIntegral X₁] [IsNormalIntegral X₁]
-  [IsLocallyNoetherian X₁] [CompactSpace X₁] [QuasiSeparatedSpace X₁]
+  [IsLocallyNoetherian X₁]
   [IsIntegral C₂] [IsNormalIntegral C₂] [IsIntegral X₂] [IsNormalIntegral X₂]
-  [IsLocallyNoetherian X₂] [CompactSpace X₂] [QuasiSeparatedSpace X₂]
+  [IsLocallyNoetherian X₂]
   (c₁ : C₁ ⟶ Spec (.of k)) [IsProper c₁] [SmoothOfRelativeDimension 1 c₁]
   [GeometricallyIntegral c₁] [GeometricallyConnected c₁]
   (c₂ : C₂ ⟶ Spec (.of k)) [IsProper c₂] [SmoothOfRelativeDimension 1 c₂]
@@ -86,10 +91,67 @@ variable {degree₁ : ℕ} (D₁ : RelEffCartierDiv c₁ degree₁ (𝟙 (Spec (
 local notation "J₁" => CommGrp.X (groupScheme c₁ D₁)
 local notation "J₂" => CommGrp.X (groupScheme c₂ D₂)
 
-/-- The geometric Abel diagram for the actual point correspondence obtained by
-marked semilocal reconstruction when there are at least three geometric cusps. -/
-theorem exists_originalMarkedGeometricJacobianEquiv_abel_of_threeCusps
-    (hprime : ∃ ℓ ∈ sigma, ℓ.Prime ∧ IsUnit (ℓ : k)) (hr : 3 ≤ Nat.card B₁) :
+/-- The geometric correspondence retains every marked Frobenius label, descends
+to the specified finite stages and intertwines the full action on coefficients.
+The Jacobian comparison with these stage restrictions is unique. -/
+theorem exists_originalMarkedGeometricJacobianEquiv_abel_stages_of_hyperbolic
+    (hprime : ∃ ℓ ∈ sigma, ℓ.Prime ∧ IsUnit (ℓ : k))
+    (hHyp : 2 < 2 * SmoothProperCurve.geometricGenus k c₁ + Nat.card B₁) :
+    ∃ w : (Sκ ⟶ O₁) ≃ (Sκ ⟶ O₂),
+      (∀ (E : IntermediateField k κ) (hE : FiniteDimensional k E),
+        let _ : FiniteDimensional k E := hE
+        ∃ e : (Over.mk (Spec.algebraMap k E) ⟶ O₁) ≃ (Over.mk (Spec.algebraMap k E) ⟶ O₂),
+          OriginalMarkedOpenPointFrobeniusAtStage k κ c₁ c₂ j₁ j₂ sigma Φ hΦ E e ∧
+          ∀ P, w (intermediateFieldPointMap E ≫ P) = intermediateFieldPointMap E ≫ e P) ∧
+      (∀ (τ : Gal(κ/k)) (P : Sκ ⟶ O₁),
+        w (originalPointCoefficientMap τ ≫ P) = originalPointCoefficientMap τ ≫ w P) ∧
+      ∃! ψ : (Sκ ⟶ J₁) ≃* (Sκ ⟶ J₂),
+        (∀ (E : IntermediateField k κ) (hE : FiniteDimensional k E)
+          (P : Over.mk (Spec.algebraMap k E) ⟶ J₁),
+          ψ (intermediateFieldPointMap E ≫ P) = intermediateFieldPointMap E ≫
+            (let _ : FiniteDimensional k E := hE
+             originalMarkedJacobianEquiv_atStage
+               k κ c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ D₁ D₂ hD₁ hD₂ E P)) ∧
+        ∀ P Q : Sκ ⟶ O₁,
+          ψ (modulusAbelDifferencePoint c₁ D₁ (P ≫ tameBoundaryComplementHom c₁ j₁ D₁ hD₁)
+              (Q ≫ tameBoundaryComplementHom c₁ j₁ D₁ hD₁)) =
+            modulusAbelDifferencePoint c₂ D₂ (w P ≫ tameBoundaryComplementHom c₂ j₂ D₂ hD₂)
+              (w Q ≫ tameBoundaryComplementHom c₂ j₂ D₂ hD₂) := by
+  obtain ⟨ℓ, hℓ, hprime, hunit⟩ := hprime
+  have : Fact ℓ.Prime := ⟨hprime⟩
+  have hne : ℓ ≠ ringChar k := fun h =>
+    hunit.ne_zero (by rw [h, ringChar.Nat.cast_ringChar])
+  let B : IntermediateField k κ := ⊥
+  have : FiniteDimensional k B := inferInstanceAs (FiniteDimensional k (⊥ : IntermediateField k κ))
+  let stage (E : IntermediateField k κ) (hE : FiniteDimensional k E) :=
+    let _ : FiniteDimensional k E := hE
+    exists_originalMarkedHyperbolicOpenPointStage k κ c₁ c₂ j₁ j₂ sigma Φ hΦ
+      hHyp ℓ (ringChar k) hℓ hne E
+  obtain ⟨w, hw, _⟩ := existsUnique_originalMarkedOpenPointEquiv_of_frobeniusStages
+    k κ c₁ c₂ j₁ j₂ sigma Φ hΦ B
+    (fun E hE _ => (stage E hE).choose) (fun E hE _ => (stage E hE).choose_spec)
+  refine ⟨w, ?_, ?_, existsUnique_originalMarkedGeometricJacobianEquiv_abel
+    k κ c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ D₁ D₂ hD₁ hD₂ w ?_⟩
+  · intro E hE
+    let _ : FiniteDimensional k E := hE
+    exact ⟨(stage E hE).choose, (stage E hE).choose_spec, hw E hE bot_le⟩
+  · refine originalOpenPointEquiv_coefficient (j₁ ≫ c₁) (j₂ ≫ c₂) B
+      (fun E hE _ => (stage E hE).choose) w hw ?_
+    intro E hE _
+    let _ : FiniteDimensional k E := hE
+    exact originalMarkedOpenPointFrobeniusAtStage_coefficient k κ c₁ c₂ j₁ j₂ sigma Φ hΦ
+      E (stage E hE).choose (stage E hE).choose_spec
+  · intro E hE
+    let _ : FiniteDimensional k E := hE
+    exact originalMarkedPointCorrespondenceAtStage_of_frobenius k κ c₁ c₂ j₁ j₂ sigma Φ hΦ
+      D₂ hD₂ E w (stage E hE).choose (stage E hE).choose_spec (hw E hE bot_le)
+
+/-- The marked Frobenius labels at all finite fields determine a single geometric
+point correspondence. Taking differences removes the base point simultaneously
+over every field of definition, including for proper hyperbolic curves. -/
+theorem exists_originalMarkedGeometricJacobianEquiv_abel_of_hyperbolic
+    (hprime : ∃ ℓ ∈ sigma, ℓ.Prime ∧ IsUnit (ℓ : k))
+    (hHyp : 2 < 2 * SmoothProperCurve.geometricGenus k c₁ + Nat.card B₁) :
     ∃ w : (Sκ ⟶ O₁) ≃ (Sκ ⟶ O₂),
       ∃! ψ : (Sκ ⟶ J₁) ≃* (Sκ ⟶ J₂),
         (∀ (E : IntermediateField k κ) (hE : FiniteDimensional k E)
@@ -103,18 +165,8 @@ theorem exists_originalMarkedGeometricJacobianEquiv_abel_of_threeCusps
               (Q ≫ tameBoundaryComplementHom c₁ j₁ D₁ hD₁)) =
             modulusAbelDifferencePoint c₂ D₂ (w P ≫ tameBoundaryComplementHom c₂ j₂ D₂ hD₂)
               (w Q ≫ tameBoundaryComplementHom c₂ j₂ D₂ hD₂) := by
-  obtain ⟨_, v, ε, _, _, _, _, _, B, hB, hStages⟩ :=
-    exists_original_geometric_semilocalEquiv_of_marked k κ c₁ c₂ j₁ j₂ sigma hprime hr Φ hΦ
-  let _ : FiniteDimensional k B := hB
-  have hPoints (E : IntermediateField k κ) (hE : FiniteDimensional k E) (hBE : B ≤ E) :
-      let _ : FiniteDimensional k E := hE
-      NativeGeometricPointStageComparison k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v E := by
-    let _ : FiniteDimensional k E := hE
-    exact exists_nativeRationalPointEquiv_of_geometricSemilocalStage
-      k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v ε B hStages E hBE
-  obtain ⟨w, hw⟩ := exists_originalMarkedPointCorrespondence_of_cofinalPlaces
-    k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v B D₂ hD₂ hPoints
-  exact ⟨w, existsUnique_originalMarkedGeometricJacobianEquiv_abel_of_cofinal
-    k κ c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ D₁ D₂ hD₁ hD₂ B w hw⟩
+  obtain ⟨w, _, _, hψ⟩ := exists_originalMarkedGeometricJacobianEquiv_abel_stages_of_hyperbolic
+    k κ c₁ c₂ j₁ j₂ sigma Φ hΦ D₂ hD₂ D₁ hD₁ hprime hHyp
+  exact ⟨w, hψ⟩
 
 end EtaleFundamentalGroups.Tame

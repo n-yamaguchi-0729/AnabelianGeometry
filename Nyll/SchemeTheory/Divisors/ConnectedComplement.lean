@@ -159,32 +159,32 @@ universe u
 /-- An effective Cartier divisor misses a dense open subset of its ambient scheme. -/
 theorem EffectiveCartierDivisor.dense_supportComplement
     {X : Scheme.{u}} (D : X.EffectiveCartierDivisor) :
-    Dense (D.1.supportComplement : Set X) := by
+    Dense (D.val.supportComplement : Set X) := by
   apply dense_iff_inter_open.mpr
   intro V hV hVne
   obtain ⟨x, hxV⟩ := hVne
-  obtain ⟨U, hxU, f, hf, hI⟩ := D.2 x
-  have hxRange : x ∈ Set.range U.2.fromSpec := by
-    rw [U.2.range_fromSpec]
+  obtain ⟨U, hxU, f, hf, hI⟩ := D.property x
+  have hxRange : x ∈ Set.range U.property.fromSpec := by
+    rw [U.property.range_fromSpec]
     exact hxU
   obtain ⟨p, hp⟩ := hxRange
-  have hpre : (U.2.fromSpec ⁻¹' V).Nonempty := by
+  have hpre : (U.property.fromSpec ⁻¹' V).Nonempty := by
     refine ⟨p, ?_⟩
-    change U.2.fromSpec p ∈ V
+    change U.property.fromSpec p ∈ V
     rw [hp]
     exact hxV
   obtain ⟨q, hqV, hqf⟩ :=
     (PrimeSpectrum.dense_basicOpen_of_isRegular hf).inter_open_nonempty
-      (U.2.fromSpec ⁻¹' V) (hV.preimage U.2.fromSpec.continuous) hpre
-  refine ⟨U.2.fromSpec q, hqV, ?_⟩
-  change U.2.fromSpec q ∉ D.1.support
+      (U.property.fromSpec ⁻¹' V) (hV.preimage U.property.fromSpec.continuous) hpre
+  refine ⟨U.property.fromSpec q, hqV, ?_⟩
+  change U.property.fromSpec q ∉ D.val.support
   intro hqD
-  have hqU : U.2.fromSpec q ∈ U.1 := by
-    change (U.2.isoSpec.inv q).1 ∈ U.1
-    exact (U.2.isoSpec.inv q).2
-  have hqZero := (D.1.mem_support_iff_of_mem (U := U) hqU).mp hqD
-  have hzero : q ∈ PrimeSpectrum.zeroLocus (D.1.ideal U : Set Γ(X, U.1)) :=
-    (Set.ext_iff.mp (U.2.fromSpec_preimage_zeroLocus (D.1.ideal U : Set Γ(X, U.1))) q).mp
+  have hqU : U.property.fromSpec q ∈ U.val := by
+    change (U.property.isoSpec.inv q).val ∈ U.val
+    exact (U.property.isoSpec.inv q).property
+  have hqZero := (D.val.mem_support_iff_of_mem (U := U) hqU).mp hqD
+  have hzero : q ∈ PrimeSpectrum.zeroLocus (D.val.ideal U : Set Γ(X, U.val)) :=
+    (Set.ext_iff.mp (U.property.fromSpec_preimage_zeroLocus (D.val.ideal U : Set Γ(X, U.val))) q).mp
       hqZero
   rw [hI] at hzero
   exact hqf (hzero (Ideal.subset_span (mem_singleton f)))
@@ -225,12 +225,12 @@ is connected. This does not assume integrality or normality away from the bounda
 theorem EffectiveCartierDivisor.connectedSpace_supportComplement_of_domain_stalks
     {X : Scheme.{u}} [ConnectedSpace X] [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor)
-    (hD : ∀ x ∈ D.1.support, IsDomain (X.presheaf.stalk x)) :
-    ConnectedSpace D.1.supportComplement := by
+    (hD : ∀ x ∈ D.val.support, IsDomain (X.presheaf.stalk x)) :
+    ConnectedSpace D.val.supportComplement := by
   apply SchemeTheory.connectedSpace_open_of_dense_of_irreducible_boundary_neighborhoods
-    (D.1.supportComplement : Set X) D.1.supportComplement.isOpen D.dense_supportComplement
+    (D.val.supportComplement : Set X) D.val.supportComplement.isOpen D.dense_supportComplement
   intro x hx
-  have hxD : x ∈ D.1.support := not_not.mp hx
+  have hxD : x ∈ D.val.support := not_not.mp hx
   let : IsDomain (X.presheaf.stalk x) := hD x hxD
   exact exists_isIrreducible_open_of_isDomain_stalk x
 

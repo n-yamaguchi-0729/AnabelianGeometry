@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Localization.NormTrace
 public import Nyll.SchemeTheory.RingTheory.NormCongruence
-public import Nyll.SchemeTheory.RingTheory.NormIdentities
+import Nyll.SchemeTheory.RingTheory.GenericFiber.Finite
 public import Nyll.AlgebraicCurves.Foundations.CommutativeAlgebra.LocalRingHenselLiftUnique
 public import Nyll.AlgebraicCurves.Places.Completion
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Completion.FiniteIntegerModule
@@ -36,7 +36,6 @@ noncomputable section
 open AlgebraicCurve
 open LocalFieldTheory.DiscreteValuationField.WithZeroValuation
 open ValuationTheory.DiscreteValuationField.Valuation
-open AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
 open scoped AlgebraicCurve.Place WithZero nonZeroDivisors
 
 namespace FunctionField.RayClass
@@ -70,7 +69,7 @@ theorem localNorm_mem_higherUnit_of_finite_integers
     exact (Place.kw_ffgc_adicCompletionComap K w).injective (congrArg Subtype.val hab)
   let : Module.IsTorsionFree A B := Module.isTorsionFree_iff_algebraMap_injective.mpr hinj
   let : IsLocalization (Algebra.algebraMapSubmonoid B A⁰) E :=
-    AlgebraNormAlgebraMapIsPushoutIs.Algebra.NormBaseChange.isLocalization_of_finite A B E hinj
+    EtaleFundamentalGroups.fractionField_isLocalization_of_algebraic A B E hinj
   have hxunit : x ∈ B.units := localHigherUnitGroup_le_localUnits w _ hx
   let b : B := ⟨(x : E), (Submonoid.mem_units_iff _ x).mp hxunit |>.1⟩
   obtain ⟨π₀, hπ₀⟩ :=

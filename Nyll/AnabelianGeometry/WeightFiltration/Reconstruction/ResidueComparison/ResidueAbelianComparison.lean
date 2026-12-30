@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -383,7 +383,7 @@ theorem residueAbelianPowerAction_trivial_of_mixedFrobenius
   intro j hAct q₁ hTriv q₂
   obtain ⟨w, rfl⟩ := QuotientGroup.mk'_surjective (arithmeticKernel sigma π.ker) z
   let E := TopologicalAbelianization.congr e
-  let F := (ContinuousMonoidHom.toContinuousMonoidHom E).comp f
+  let F := (ContinuousMonoidHom.ofClass E).comp f
   let τ := conjugationTopologicalAbelianizationContinuousAut π.ker w
   have hComp (a : TopologicalAbelianization G) :
       τ (F a) = F (TopologicalAbelianization.congr d a) :=

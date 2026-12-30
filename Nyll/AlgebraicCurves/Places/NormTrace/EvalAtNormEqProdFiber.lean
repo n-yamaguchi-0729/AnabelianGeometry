@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_evalAt_norm_eq_prod_fiber.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,7 +10,6 @@ public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Quotient
-public import Nyll.AlgebraicCurves.Places.Degree.FinrankPrimePow
 public import Mathlib.RingTheory.Ideal.Norm.RelNorm
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
@@ -25,174 +18,77 @@ public import Nyll.AlgebraicCurves.Places.Ramification.FiberCenterResidueCompari
 public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegEqOneIsRational
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.SchemeTheory.RingTheory.NormIdentities
-public import Nyll.AlgebraicCurves.Places.ValuationRings.IntegralClosureAtOrdFiberNonneg
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
+public import Nyll.AlgebraicCurves.Places.NormTrace.ResidueTrace
+import Nyll.AlgebraicCurves.Places.Evaluation.RationalPlaceValues
+import StacksFrontier.RingTheory.Norm.BaseChangeProduct
 
 /-!
-# Place eval At norm eq prod fiber
+# Norms of functions regular over a fibre
+
+The residue of the norm is a norm after scalar extension. Stacks gives both the
+scalar extension identity and the product formula. The CRT decomposition and
+the local multiplicities are those used to compute the residue trace.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Proofs.Place_evalAt_norm_eq_prod_fiber
-
 noncomputable section
 
-open IsDedekindDomain WithZero IsLocalRing UniqueFactorizationMonoid
+open AlgebraicCurve AlgebraicCurve.Place IsLocalRing
+open scoped AlgebraicCurve.Place.ResidueTrace.Blocks
 
-noncomputable section
+namespace AlgebraicCurves.Places.Proofs.Place_evalAt_norm_eq_prod_fiber.AlgebraicCurve.Place
 
-open IsDedekindDomain IsLocalRing UniqueFactorizationMonoid
+export _root_.AlgebraicCurve.Place.ResidueTrace.Blocks
+  (conductorIdeal conductorIdeal_ne_bot conductorQuotientAlgebra
+    fiberCenterPow conductorIdeal_le_fiberCenterPow fiberCenterPowQuotientAlgebra
+    isNilpotent_mk_sub_algebraMap finrank_fiberCenterPow fiberIdeal fiberIdeal_of_mem
+    fiberIdeal_of_notMem conductorIdeal_le_fiberIdeal isCoprime_fiberIdeal
+    count_normalizedFactors_conductorIdeal conductorIdeal_eq_prod_fiber
+    prod_fiberIdeal_le_of_subset conductorIdeal_le_prod_fiberIdeal
+    fiberIdealQuotientAlgebra prodFiberIdealQuotientAlgebra finite_quotient_of_conductorLE)
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-
-attribute [local instance 0] Place.valuationSubringAlgebra
+open _root_.AlgebraicCurve.Place.ResidueTrace.Blocks
+  (finite_fiberIdeal fiberCRT invariant_congr finrank_fiberCenterPow_eq_mul)
 
 variable {K F F' : Type*} [Field K] [Field F] [Field F']
   [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
-  [FiniteDimensional F F'] [Algebra.IsSeparable F F'] [CharZero F]
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-local instance : DecidableEq (Place K F') := Classical.decEq _
+  [FiniteDimensional F F'] [Algebra.IsSeparable F F']
 
 variable (v : Place K F)
 
-scoped instance : Module.Free v.toValuationSubring (integralClosureAt F' v) :=
-  Module.free_of_finite_type_torsion_free'
-
-/-- The extension of the maximal ideal of the base valuation ring to the integral closure. -/
-abbrev conductorIdeal : Ideal (integralClosureAt F' v) :=
-  (IsLocalRing.maximalIdeal v.toValuationSubring).map
-    (algebraMap v.toValuationSubring (integralClosureAt F' v))
-omit [Algebra K F'] [IsScalarTower K F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F']
-  [CharZero F] in
+omit [Algebra K F'] [IsScalarTower K F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F'] in
 theorem conductorIdeal_ne_top : conductorIdeal (F' := F') v ≠ ⊤ := by
-  obtain ⟨Q, hQmax, hQover⟩ := Ideal.exists_ideal_over_maximal_of_isIntegral
-    (R := v.toValuationSubring) (S := integralClosureAt F' v)
-    (IsLocalRing.maximalIdeal v.toValuationSubring)
-    (fun x hx => by
-      rw [RingHom.mem_ker] at hx
-      rw [show x = 0 from algebraMap_integralClosureAt_injective v (by rw [hx, map_zero])]
-      exact zero_mem _)
-  intro htop
-  exact hQmax.ne_top (top_le_iff.mp (htop ▸ Ideal.map_le_iff_le_comap.mpr hQover.ge))
-omit [Algebra K F'] [IsScalarTower K F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F']
-  [CharZero F] in
-theorem conductorIdeal_ne_bot : conductorIdeal (F' := F') v ≠ ⊥ := by
-  intro h
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  have hπmem : algebraMap v.toValuationSubring (integralClosureAt F' v) π
-      ∈ conductorIdeal (F' := F') v :=
-    Ideal.mem_map_of_mem _ (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π)
-  rw [h, Ideal.mem_bot] at hπmem
-  exact hπ.ne_zero (algebraMap_integralClosureAt_injective v (by rw [hπmem, map_zero]))
+  have ker := (RingHom.injective_iff_ker_eq_bot _).mp
+    (algebraMap_integralClosureAt_injective (F' := F') v)
+  obtain ⟨Q, hQ, over⟩ := Ideal.exists_ideal_over_maximal_of_isIntegral
+    (S := integralClosureAt F' v) (maximalIdeal v.toValuationSubring) (ker.le.trans bot_le)
+  exact ne_top_of_le_ne_top hQ.ne_top (Ideal.map_le_iff_le_comap.mpr over.ge)
 
-noncomputable scoped instance conductorQuotientAlgebra :
-    Algebra (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ conductorIdeal (F' := F') v) :=
-  Ideal.Quotient.algebraQuotientOfLEComap Ideal.le_comap_map
-
-omit [Algebra K F'] [IsScalarTower K F F'] [CharZero F] in
+omit [Algebra K F'] [IsScalarTower K F F'] in
 theorem residue_norm_eq_norm_mk (c : integralClosureAt F' v) :
     IsLocalRing.residue v.toValuationSubring
         (Algebra.norm v.toValuationSubring c)
       = Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
           (Ideal.Quotient.mk (conductorIdeal (F' := F') v) c) := by
-  have key : algebraMap v.toValuationSubring
-      (v.toValuationSubring ⧸ IsLocalRing.maximalIdeal v.toValuationSubring)
-        (Algebra.norm v.toValuationSubring c)
-      = Algebra.norm
-          (v.toValuationSubring ⧸ IsLocalRing.maximalIdeal v.toValuationSubring)
-          (Ideal.Quotient.mk (conductorIdeal (F' := F') v) c) := by
-    have hequiv := Algebra.norm_eq_of_algEquiv
-      (Algebra.TensorProduct.quotIdealMapEquivQuotTensor (A := v.toValuationSubring)
-        (integralClosureAt F' v) (IsLocalRing.maximalIdeal v.toValuationSubring))
-      (Ideal.Quotient.mk (conductorIdeal (F' := F') v) c)
-    rw [Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk] at hequiv
-    have hbase : algebraMap v.toValuationSubring
-        (v.toValuationSubring ⧸ IsLocalRing.maximalIdeal v.toValuationSubring)
-          (Algebra.norm v.toValuationSubring c)
-          = Algebra.norm
-              (v.toValuationSubring ⧸ IsLocalRing.maximalIdeal v.toValuationSubring)
-              ((1 : v.toValuationSubring ⧸ IsLocalRing.maximalIdeal v.toValuationSubring)
-                ⊗ₜ[v.toValuationSubring] c) := by
-      rw [Algebra.norm_apply, Algebra.norm_apply, ← Algebra.baseChange_lmul,
-        LinearMap.det_baseChange]
-    exact hbase.trans hequiv
-  exact key
+  let p := maximalIdeal v.toValuationSubring
+  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor
+    (A := v.toValuationSubring) (integralClosureAt F' v) p
+  refine Eq.trans ?_ (Algebra.norm_eq_of_algEquiv e (Ideal.Quotient.mk _ c))
+  unfold e
+  rw [Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk, Stacks.Norm.norm_tmul_one]
+  rfl
 
-end Place
+variable {v} {w : Place K F'}
 
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable {v : Place K F} {w : Place K F'}
-
-/-- The ideal of the fibre centre raised to its ramification index. -/
-abbrev fiberCenterPow (hw : w.restrict F = v) : Ideal (integralClosureAt F' v) :=
-  (fiberCenter F' v hw).asIdeal
-    ^ (IsLocalRing.maximalIdeal v.toValuationSubring).ramificationIdx'
-        (fiberCenter F' v hw).asIdeal
-omit [CharZero F] in
-theorem conductorIdeal_le_fiberCenterPow (hw : w.restrict F = v) :
-    conductorIdeal (F' := F') v ≤ fiberCenterPow hw :=
-  Ideal.le_pow_ramificationIdx'
-omit [CharZero F] in
 theorem fiberCenterPow_ne_top (hw : w.restrict F = v) : fiberCenterPow hw ≠ ⊤ := by
-  have hpos : 0 < (IsLocalRing.maximalIdeal v.toValuationSubring).ramificationIdx'
-      (fiberCenter F' v hw).asIdeal := by
-    rw [← ramificationIndex_eq_ramificationIdx_fiberCenter _ hw]
-    exact w.ramificationIndex_pos
-  intro htop
-  refine ((fiberCenter F' v hw).isPrime.isMaximal (fiberCenter F' v hw).ne_bot).ne_top
-    (top_le_iff.mp ?_)
-  calc (⊤ : Ideal (integralClosureAt F' v)) = fiberCenterPow hw := htop.symm
-    _ ≤ (fiberCenter F' v hw).asIdeal ^ 1 := Ideal.pow_le_pow_right hpos
-    _ = (fiberCenter F' v hw).asIdeal := pow_one _
+  unfold fiberCenterPow
+  rw [ne_eq, Ideal.pow_eq_top_iff, ResidueTrace.Blocks.fiberCenterOrder_eq hw,
+    ← ramificationIndex_eq_ramificationIdx_fiberCenter v hw]
+  exact not_or.mpr ⟨(fiberCenter F' v hw).isPrime.ne_top,
+    (w.ramificationIndex_pos (F := F)).ne'⟩
 
-noncomputable scoped instance fiberCenterPowQuotientAlgebra (hw : w.restrict F = v) :
-    Algebra (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ fiberCenterPow hw) :=
-  Ideal.Quotient.algebraQuotientOfLEComap
-    (Ideal.map_le_iff_le_comap.mp (conductorIdeal_le_fiberCenterPow hw))
-
-scoped instance (hw : w.restrict F = v) :
-    Module.Finite (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ fiberCenterPow hw) := by
-  have : IsScalarTower v.toValuationSubring
-      (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ fiberCenterPow hw) := IsScalarTower.of_algebraMap_eq' rfl
-  exact Module.Finite.of_restrictScalars_finite v.toValuationSubring
-    (IsLocalRing.ResidueField v.toValuationSubring)
-    (integralClosureAt F' v ⧸ fiberCenterPow hw)
-
-omit [CharZero F] in
-theorem isNilpotent_mk_sub_algebraMap (hw : w.restrict F = v) {c : integralClosureAt F' v}
-    {r : v.toValuationSubring}
-    (hr : c - algebraMap v.toValuationSubring (integralClosureAt F' v) r
-      ∈ (fiberCenter F' v hw).asIdeal) :
-    IsNilpotent (Ideal.Quotient.mk (fiberCenterPow hw) c
-      - algebraMap (IsLocalRing.ResidueField v.toValuationSubring)
-          (integralClosureAt F' v ⧸ fiberCenterPow hw)
-          (IsLocalRing.residue v.toValuationSubring r)) := by
-  have halg : algebraMap (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ fiberCenterPow hw) (IsLocalRing.residue v.toValuationSubring r)
-        = Ideal.Quotient.mk (fiberCenterPow hw)
-            (algebraMap v.toValuationSubring (integralClosureAt F' v) r) := rfl
-  rw [halg, ← map_sub]
-  refine ⟨(IsLocalRing.maximalIdeal v.toValuationSubring).ramificationIdx'
-    (fiberCenter F' v hw).asIdeal, ?_⟩
-  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.pow_mem_pow hr _
-omit [CharZero F] in
 theorem norm_mk_fiberCenterPow (hw : w.restrict F = v) {c : integralClosureAt F' v}
     {r : v.toValuationSubring}
     (hr : c - algebraMap v.toValuationSubring (integralClosureAt F' v) r
@@ -204,181 +100,12 @@ theorem norm_mk_fiberCenterPow (hw : w.restrict F = v) {c : integralClosureAt F'
               (integralClosureAt F' v ⧸ fiberCenterPow hw) :=
   Algebra.norm_eq_pow_finrank_of_isNilpotent_sub_algebraMap
     (isNilpotent_mk_sub_algebraMap hw hr)
-omit [CharZero F] in
-theorem finrank_fiberCenterPow (hw : w.restrict F = v) (hwrat : w.IsRational)
-    (hvrat : v.IsRational) :
-    Module.finrank (IsLocalRing.ResidueField v.toValuationSubring)
-        (integralClosureAt F' v ⧸ fiberCenterPow hw)
-      = w.ramificationIndex F := by
-  have : (fiberCenter F' v hw).asIdeal.IsMaximal :=
-    (fiberCenter F' v hw).isPrime.isMaximal (fiberCenter F' v hw).ne_bot
-  have hne : (IsLocalRing.maximalIdeal v.toValuationSubring).ramificationIdx'
-      (fiberCenter F' v hw).asIdeal ≠ 0 := by
-    rw [← ramificationIndex_eq_ramificationIdx_fiberCenter _ hw]
-    exact w.ramificationIndex_pos.ne'
-  have := fiberCenter_liesOver hw
-  have key : Module.finrank
-      (v.toValuationSubring ⧸ IsLocalRing.maximalIdeal v.toValuationSubring)
-      (integralClosureAt F' v ⧸ (fiberCenter F' v hw).asIdeal
-        ^ (IsLocalRing.maximalIdeal v.toValuationSubring).ramificationIdx'
-            (fiberCenter F' v hw).asIdeal) = w.ramificationIndex F := by
-    rw [AlgebraicCurves.Compat.FinrankPrimePow.finrank_prime_pow_ramificationIdx
-        _ _ (fiberCenter F' v hw).ne_bot hne,
-      ← Ideal.inertiaDeg_eq_of_isMaximal (IsLocalRing.maximalIdeal v.toValuationSubring)
-        (fiberCenter F' v hw).asIdeal,
-      ← inertiaDeg_eq_inertiaDeg_fiberCenter _ hw,
-      w.inertiaDeg_eq_one_of_isRational hwrat (hw.symm ▸ hvrat), mul_one,
-      ← ramificationIndex_eq_ramificationIdx_fiberCenter _ hw]
-  exact key
 
-end Place
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable (v : Place K F) [HasPrincipalDivisors K F']
+variable (v) [HasPrincipalDivisors K F']
 
 local instance : DecidableEq (Place K F') := Classical.decEq _
 
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-/-- The ramification power for a place above `v`, and the unit ideal for other places. -/
-def fiberIdeal (w : Place K F') : Ideal (integralClosureAt F' v) :=
-  if hw : w.restrict F = v then fiberCenterPow hw else ⊤
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-theorem fiberIdeal_of_mem {w : Place K F'} (hw : w.restrict F = v) :
-    fiberIdeal v w = fiberCenterPow hw := dite_eq_left hw
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-theorem fiberIdeal_of_notMem {w : Place K F'} (hw : ¬w.restrict F = v) :
-    fiberIdeal v w = ⊤ := dite_eq_right hw
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-theorem conductorIdeal_le_fiberIdeal (w : Place K F') :
-    conductorIdeal (F' := F') v ≤ fiberIdeal v w := by
-  by_cases hw : w.restrict F = v
-  · rw [fiberIdeal_of_mem v hw]
-    exact conductorIdeal_le_fiberCenterPow hw
-  · rw [fiberIdeal_of_notMem v hw]
-    exact le_top
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-theorem isCoprime_fiberIdeal {w w' : Place K F'} (hne : w ≠ w') :
-    IsCoprime (fiberIdeal v w) (fiberIdeal v w') := by
-  by_cases hw : w.restrict F = v
-  · by_cases hw' : w'.restrict F = v
-    · rw [fiberIdeal_of_mem v hw, fiberIdeal_of_mem v hw']
-      have : (fiberCenter F' v hw).asIdeal.IsMaximal :=
-        (fiberCenter F' v hw).isPrime.isMaximal (fiberCenter F' v hw).ne_bot
-      have : (fiberCenter F' v hw').asIdeal.IsMaximal :=
-        (fiberCenter F' v hw').isPrime.isMaximal (fiberCenter F' v hw').ne_bot
-      refine IsCoprime.pow (Ideal.isCoprime_of_isMaximal ?_)
-      intro heq
-      exact hne (eq_of_fiberCenter_eq hw hw' (HeightOneSpectrum.ext heq))
-    · rw [fiberIdeal_of_notMem v hw', ← Ideal.one_eq_top]
-      exact isCoprime_one_right
-  · rw [fiberIdeal_of_notMem v hw, ← Ideal.one_eq_top]
-    exact isCoprime_one_left
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-theorem count_normalizedFactors_conductorIdeal {w : Place K F'} (hw : w.restrict F = v) :
-    (normalizedFactors (conductorIdeal (F' := F') v)).count (fiberCenter F' v hw).asIdeal
-      = (IsLocalRing.maximalIdeal v.toValuationSubring).ramificationIdx'
-          (fiberCenter F' v hw).asIdeal := by
-  have : (fiberCenter F' v hw).asIdeal.IsPrime := (fiberCenter F' v hw).isPrime
-  exact (Ideal.IsDedekindDomain.ramificationIdx'_eq_normalizedFactors_count
-    (conductorIdeal_ne_bot (F' := F') v) inferInstance (fiberCenter F' v hw).ne_bot).symm
-omit [CharZero F] in
-theorem conductorIdeal_eq_prod_fiber :
-    conductorIdeal (F' := F') v = ∏ w ∈ v.fiber F', fiberIdeal v w := by
-  classical
-  have hbot := conductorIdeal_ne_bot (F' := F') v
-  set S : Multiset (Ideal (integralClosureAt F' v)) := normalizedFactors (conductorIdeal v)
-    with hS
-  have hfactor : ∀ Q ∈ S.toFinset, ∃ w' : Place K F', ∃ hw' : w'.restrict F = v,
-      (fiberCenter F' v hw').asIdeal = Q := by
-    intro Q hQ
-    rw [Multiset.mem_toFinset] at hQ
-    have hQprime : Prime Q := prime_of_normalized_factor Q hQ
-    have hQbot : Q ≠ ⊥ := hQprime.ne_zero
-    have : Q.IsPrime := Ideal.isPrime_of_prime hQprime
-    exact ⟨placeOfPrime ⟨Q, inferInstance, hQbot⟩, restrict_placeOfPrime _,
-      congrArg HeightOneSpectrum.asIdeal (fiberCenter_placeOfPrime
-        (⟨Q, inferInstance, hQbot⟩ : HeightOneSpectrum (integralClosureAt F' v)))⟩
-  set T : Finset (Ideal (integralClosureAt F' v)) := (v.fiber F').attach.image
-    (fun w' => (fiberCenter F' v (mem_fiber.mp w'.2)).asIdeal) with hT
-  have hsub : S.toFinset ⊆ T := by
-    intro Q hQ
-    obtain ⟨w', hw', rfl⟩ := hfactor Q hQ
-    exact Finset.mem_image.mpr ⟨⟨w', mem_fiber.mpr hw'⟩, Finset.mem_attach _ _, rfl⟩
-  have hinj : Set.InjOn (fun w' : {x // x ∈ v.fiber F'} =>
-      (fiberCenter F' v (mem_fiber.mp w'.2)).asIdeal) (v.fiber F').attach := by
-    intro w₁ _ w₂ _ h
-    exact Subtype.ext (eq_of_fiberCenter_eq (mem_fiber.mp w₁.2) (mem_fiber.mp w₂.2)
-      (HeightOneSpectrum.ext h))
-  calc
-    conductorIdeal (F' := F') v = ∏ Q ∈ S.toFinset, Q ^ S.count Q := by
-          rw [← Finset.prod_multiset_count, hS, Ideal.prod_normalizedFactors_eq_self hbot]
-    _ = ∏ Q ∈ T, Q ^ S.count Q := by
-          refine Finset.prod_subset hsub fun Q _ hQ => ?_
-          rw [Multiset.count_eq_zero_of_notMem
-            (fun h => hQ (Multiset.mem_toFinset.mpr h)), pow_zero]
-    _ = ∏ w' ∈ (v.fiber F').attach,
-          (fiberCenter F' v (mem_fiber.mp w'.2)).asIdeal
-            ^ S.count (fiberCenter F' v (mem_fiber.mp w'.2)).asIdeal := by
-          rw [hT, Finset.prod_image hinj]
-    _ = ∏ w' ∈ (v.fiber F').attach, fiberIdeal v w'.1 := by
-          refine Finset.prod_congr rfl fun w' _ => ?_
-          rw [hS, count_normalizedFactors_conductorIdeal v (mem_fiber.mp w'.2),
-            fiberIdeal_of_mem v (mem_fiber.mp w'.2)]
-    _ = ∏ w ∈ v.fiber F', fiberIdeal v w := Finset.prod_attach (v.fiber F') (fiberIdeal v)
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-theorem prod_fiberIdeal_le_of_subset {s t : Finset (Place K F')} (hst : s ⊆ t) :
-    ∏ w ∈ t, fiberIdeal v w ≤ ∏ w ∈ s, fiberIdeal v w := by
-  classical
-  rw [← Finset.prod_sdiff hst]
-  exact Ideal.mul_le_right
-omit [CharZero F] in
-theorem conductorIdeal_le_prod_fiberIdeal (s : Finset (Place K F')) :
-    conductorIdeal (F' := F') v ≤ ∏ w ∈ s, fiberIdeal v w := by
-  classical
-  calc conductorIdeal (F' := F') v
-      = ∏ w ∈ v.fiber F', fiberIdeal v w := conductorIdeal_eq_prod_fiber v
-    _ = ∏ w ∈ v.fiber F' ∪ s, fiberIdeal v w := by
-        refine Finset.prod_subset Finset.subset_union_left fun w _ hw' => ?_
-        exact (fiberIdeal_of_notMem v fun hmem => hw' (mem_fiber.mpr hmem)).trans
-          Ideal.one_eq_top.symm
-    _ ≤ ∏ w ∈ s, fiberIdeal v w :=
-        prod_fiberIdeal_le_of_subset v Finset.subset_union_right
-
-end Place
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable (v : Place K F) [HasPrincipalDivisors K F']
-
-local instance : DecidableEq (Place K F') := Classical.decEq _
-
-noncomputable scoped instance fiberIdealQuotientAlgebra (w : Place K F') :
-    Algebra (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ fiberIdeal v w) :=
-  Ideal.Quotient.algebraQuotientOfLEComap
-    (Ideal.map_le_iff_le_comap.mp (conductorIdeal_le_fiberIdeal v w))
-
-noncomputable scoped instance prodFiberIdealQuotientAlgebra (s : Finset (Place K F')) :
-    Algebra (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ ∏ w ∈ s, fiberIdeal v w) :=
-  Ideal.Quotient.algebraQuotientOfLEComap
-    (Ideal.map_le_iff_le_comap.mp (conductorIdeal_le_prod_fiberIdeal v s))
-
-omit [Algebra K F'] [IsScalarTower K F F'] [CharZero F] [HasPrincipalDivisors K F'] in
-theorem finite_quotient_of_conductorLE (Q : Ideal (integralClosureAt F' v))
-    [Algebra (IsLocalRing.ResidueField v.toValuationSubring) (integralClosureAt F' v ⧸ Q)]
-    [IsScalarTower v.toValuationSubring (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ Q)] :
-    Module.Finite (IsLocalRing.ResidueField v.toValuationSubring)
-      (integralClosureAt F' v ⧸ Q) :=
-  Module.Finite.of_restrictScalars_finite v.toValuationSubring
-    (IsLocalRing.ResidueField v.toValuationSubring) (integralClosureAt F' v ⧸ Q)
-omit [CharZero F] in
+omit [HasPrincipalDivisors K F'] in
 theorem norm_mk_prod_fiberIdeal (c : integralClosureAt F' v) (s : Finset (Place K F')) :
     Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
         (Ideal.Quotient.mk (∏ w ∈ s, fiberIdeal v w) c)
@@ -386,199 +113,58 @@ theorem norm_mk_prod_fiberIdeal (c : integralClosureAt F' v) (s : Finset (Place 
           Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
             (Ideal.Quotient.mk (fiberIdeal v w) c) := by
   classical
-  induction s using Finset.cons_induction with
-  | empty =>
-      have : Subsingleton
-          (integralClosureAt F' v ⧸ (∏ w ∈ (∅ : Finset (Place K F')), fiberIdeal v w)) :=
-        Ideal.Quotient.subsingleton_iff.mpr (by rw [Finset.prod_empty]; exact Ideal.one_eq_top)
-      conv_rhs => rw [Finset.prod_empty]
-      exact Algebra.norm_of_subsingleton _
-  | cons a s ha ih =>
-      have hcop : IsCoprime (fiberIdeal v a) (∏ w ∈ s, fiberIdeal v w) :=
-        IsCoprime.prod_right fun w hw => isCoprime_fiberIdeal v (fun h => ha (h ▸ hw))
-      have hprod : ∏ w ∈ Finset.cons a s ha, fiberIdeal v w
-          = fiberIdeal v a ⊓ ∏ w ∈ s, fiberIdeal v w := by
-        rw [Finset.prod_cons, Ideal.mul_eq_inf_of_isCoprime hcop]
-      have : IsScalarTower v.toValuationSubring
-          (IsLocalRing.ResidueField v.toValuationSubring)
-          (integralClosureAt F' v ⧸ fiberIdeal v a) := IsScalarTower.of_algebraMap_eq' rfl
-      have : IsScalarTower v.toValuationSubring
-          (IsLocalRing.ResidueField v.toValuationSubring)
-          (integralClosureAt F' v ⧸ ∏ w ∈ s, fiberIdeal v w) :=
-        IsScalarTower.of_algebraMap_eq' rfl
-      have := finite_quotient_of_conductorLE v (fiberIdeal v a)
-      have := finite_quotient_of_conductorLE v (∏ w ∈ s, fiberIdeal v w)
-      set e : (integralClosureAt F' v ⧸ (∏ w ∈ Finset.cons a s ha, fiberIdeal v w)) ≃+*
-          (integralClosureAt F' v ⧸ fiberIdeal v a)
-            × (integralClosureAt F' v ⧸ ∏ w ∈ s, fiberIdeal v w) :=
-        (Ideal.quotEquivOfEq hprod).trans
-          (Ideal.quotientInfEquivQuotientProd _ _ hcop) with he
-      have hemk : ∀ x : integralClosureAt F' v,
-          e (Ideal.Quotient.mk _ x) = (Ideal.Quotient.mk _ x, Ideal.Quotient.mk _ x) := by
-        intro x
-        rw [he, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
-        exact Prod.ext
-          (by rw [Ideal.quotientInfEquivQuotientProd_fst, Ideal.Quotient.factor_mk])
-          (by rw [Ideal.quotientInfEquivQuotientProd_snd, Ideal.Quotient.factor_mk])
-      have hkey : Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
-          (Ideal.Quotient.mk (∏ w ∈ Finset.cons a s ha, fiberIdeal v w) c)
-            = Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
-                ((Ideal.Quotient.mk (fiberIdeal v a) c,
-                  Ideal.Quotient.mk (∏ w ∈ s, fiberIdeal v w) c) :
-                  (integralClosureAt F' v ⧸ fiberIdeal v a)
-                    × (integralClosureAt F' v ⧸ ∏ w ∈ s, fiberIdeal v w)) := by
-        refine (Algebra.norm_eq_of_equiv_equiv
-          (RingEquiv.refl (IsLocalRing.ResidueField v.toValuationSubring)) e ?_
-          (Ideal.Quotient.mk (∏ w ∈ Finset.cons a s ha, fiberIdeal v w) c)).trans ?_
-        · refine RingHom.ext fun x => ?_
-          obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective x
-          exact (hemk (algebraMap v.toValuationSubring (integralClosureAt F' v) r)).symm
-        · rw [hemk]
-          rfl
-      calc (Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
-              (Ideal.Quotient.mk (∏ w ∈ Finset.cons a s ha, fiberIdeal v w) c))
-          = Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
-              (Ideal.Quotient.mk (fiberIdeal v a) c)
-            * Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
-              (Ideal.Quotient.mk (∏ w ∈ s, fiberIdeal v w) c) := by
-            rw [hkey]
-            have : Module.Free (IsLocalRing.ResidueField v.toValuationSubring)
-                (integralClosureAt F' v ⧸ fiberIdeal v a) :=
-              Module.Free.of_divisionRing (IsLocalRing.ResidueField v.toValuationSubring)
-                (integralClosureAt F' v ⧸ fiberIdeal v a)
-            have : Module.Free (IsLocalRing.ResidueField v.toValuationSubring)
-                (integralClosureAt F' v ⧸ ∏ w ∈ s, fiberIdeal v w) :=
-              Module.Free.of_divisionRing (IsLocalRing.ResidueField v.toValuationSubring)
-                (integralClosureAt F' v ⧸ ∏ w ∈ s, fiberIdeal v w)
-            exact Algebra.norm_prod (R := IsLocalRing.ResidueField v.toValuationSubring)
-              (Ideal.Quotient.mk (fiberIdeal v a) c,
-                Ideal.Quotient.mk (∏ w ∈ s, fiberIdeal v w) c)
-        _ = ∏ w ∈ Finset.cons a s ha,
-              Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
-                (Ideal.Quotient.mk (fiberIdeal v w) c) := by
-            rw [Finset.prod_cons, ih]
-omit [CharZero F] in
+  let A (w : s) := integralClosureAt F' v ⧸ fiberIdeal v w.val
+  have : ∀ w : s, Module.Finite (IsLocalRing.ResidueField v.toValuationSubring) (A w) :=
+    fun w => finite_fiberIdeal v w.val
+  have : ∀ w : s, Module.Free (IsLocalRing.ResidueField v.toValuationSubring) (A w) :=
+    fun w => Module.Free.of_divisionRing _ _
+  obtain ⟨e, reduce⟩ := fiberCRT v s
+  rw [← Algebra.norm_eq_of_algEquiv e, reduce, Stacks.Norm.norm_pi_apply
+    (R := IsLocalRing.ResidueField v.toValuationSubring) A]
+  exact Finset.prod_coe_sort s (fun w =>
+    Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
+    (Ideal.Quotient.mk (fiberIdeal v w) c))
+
 theorem norm_mk_conductor_eq_prod_fiber (c : integralClosureAt F' v) :
     Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
         (Ideal.Quotient.mk (conductorIdeal (F' := F') v) c)
       = ∏ w ∈ v.fiber F',
           Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
             (Ideal.Quotient.mk (fiberIdeal v w) c) := by
-  classical
-  rw [← norm_mk_prod_fiberIdeal v c (v.fiber F')]
-  have he : (Ideal.quotEquivOfEq (conductorIdeal_eq_prod_fiber (F' := F') v))
-      (Ideal.Quotient.mk (conductorIdeal (F' := F') v) c)
-        = Ideal.Quotient.mk (∏ w ∈ v.fiber F', fiberIdeal v w) c :=
-    Ideal.quotEquivOfEq_mk _ _
-  rw [← he]
-  refine Algebra.norm_eq_of_equiv_equiv
-    (RingEquiv.refl (IsLocalRing.ResidueField v.toValuationSubring))
-    (Ideal.quotEquivOfEq (conductorIdeal_eq_prod_fiber (F' := F') v)) ?_ _
-  refine RingHom.ext fun x => ?_
-  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective x
-  exact (Ideal.quotEquivOfEq_mk (conductorIdeal_eq_prod_fiber (F' := F') v)
-    (algebraMap v.toValuationSubring (integralClosureAt F' v) r)).symm
+  refine Eq.trans ?_ (norm_mk_prod_fiberIdeal v c (v.fiber F'))
+  exact invariant_congr (fun A [_] [_] x => Algebra.norm _ x) Ideal.le_comap_map
+    (Ideal.map_le_iff_le_comap.mp (conductorIdeal_le_prod_fiberIdeal v (v.fiber F')))
+    (conductorIdeal_eq_prod_fiber v) c
 
-end Place
+variable {v}
 
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable {v : Place K F} [HasPrincipalDivisors K F']
-
-omit [CharZero F] [HasPrincipalDivisors K F'] in
-theorem sub_algebraMap_evalAt_mem_fiberCenter {w : Place K F'} (hw : w.restrict F = v)
-    (hwrat : w.IsRational) {c : integralClosureAt F' v}
-    (_hc : algebraMap (integralClosureAt F' v) F' c ≠ 0)
-    (_hord : w.ord (algebraMap (integralClosureAt F' v) F' c) = 0) :
-    c - algebraMap v.toValuationSubring (integralClosureAt F' v)
-        (algebraMap K v.toValuationSubring
-          (w.evalAt (algebraMap (integralClosureAt F' v) F' c)))
-      ∈ (fiberCenter F' v hw).asIdeal := by
-  set lam : K := w.evalAt (algebraMap (integralClosureAt F' v) F' c) with hlam
-  set d : integralClosureAt F' v := c - algebraMap v.toValuationSubring
-    (integralClosureAt F' v) (algebraMap K v.toValuationSubring lam) with hd
-  rcases eq_or_ne d 0 with hd0 | hd0
-  · rw [hd0]; exact Ideal.zero_mem _
-  rw [mem_fiberCenter_iff_ord_pos hw hd0]
-  have hcoe : algebraMap (integralClosureAt F' v) F' d
-      = algebraMap (integralClosureAt F' v) F' c - algebraMap K F' lam := by
-    rw [hd, map_sub]
-    congr 1
-    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply v.toValuationSubring
-      F F',
-      show (algebraMap v.toValuationSubring F) (algebraMap K v.toValuationSubring lam)
-        = algebraMap K F lam from v.coe_algebraMap lam,
-      ← IsScalarTower.algebraMap_apply]
-  have hmem : algebraMap (integralClosureAt F' v) F' c ∈ w.toValuationSubring :=
-    forall_mem_of_restrict_eq hw c
-  have hres : residue w.toValuationSubring ⟨algebraMap (integralClosureAt F' v) F' c, hmem⟩
-      = algebraMap K w.ResidueField lam := (w.algebraMap_evalAt hwrat hmem).symm
-  have hdmem : algebraMap (integralClosureAt F' v) F' d ∈ w.toValuationSubring := by
-    rw [hcoe]
-    exact sub_mem hmem (w.algebraMap_mem' lam)
-  have hdF : algebraMap (integralClosureAt F' v) F' d ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective (integralClosureAt F' v) F')).mpr hd0
-  rw [← w.mem_maximalIdeal_iff_ord_pos hdF hdmem]
-  rw [← IsLocalRing.residue_eq_zero_iff]
-  have hsplit : (⟨algebraMap (integralClosureAt F' v) F' d, hdmem⟩ : w.toValuationSubring)
-      = ⟨algebraMap (integralClosureAt F' v) F' c, hmem⟩
-        - algebraMap K w.toValuationSubring lam := by
-    refine Subtype.ext ?_
-    change algebraMap (integralClosureAt F' v) F' d
-      = ((⟨algebraMap (integralClosureAt F' v) F' c, hmem⟩
-          - algebraMap K w.toValuationSubring lam : w.toValuationSubring) : F')
-    rw [hcoe]
-    push_cast
-    rw [w.coe_algebraMap]
-  rw [hsplit, map_sub, hres, sub_eq_zero, ← IsLocalRing.ResidueField.algebraMap_eq,
-    ← IsScalarTower.algebraMap_apply]
-
-end Place
-
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-
-variable {v : Place K F} [HasPrincipalDivisors K F']
-
-local instance : DecidableEq (Place K F') := Classical.decEq _
-
-omit [CharZero F] in
-theorem algebraMap_evalAt_coe (hv : v.IsRational) (r : v.toValuationSubring) :
-    algebraMap K v.ResidueField
-        (v.evalAt (algebraMap v.toValuationSubring F r))
-      = IsLocalRing.residue v.toValuationSubring r := by
-  have hcoe : algebraMap v.toValuationSubring F r = (r : F) := rfl
-  rw [hcoe]
-  have hmem : (r : F) ∈ v.toValuationSubring := r.2
-  rw [v.algebraMap_evalAt hv hmem]
-omit [CharZero F] in
-theorem residue_algebraMap (lam : K) :
-    IsLocalRing.residue v.toValuationSubring (algebraMap K v.toValuationSubring lam)
-      = algebraMap K v.ResidueField lam := by
-  rw [← IsLocalRing.ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
-omit [CharZero F] [HasPrincipalDivisors K F'] in
+omit [HasPrincipalDivisors K F'] [FiniteDimensional F F'] in
 theorem norm_mk_fiberIdeal_eq_norm_mk_fiberCenterPow {w : Place K F'}
     (hw : w.restrict F = v) (c : integralClosureAt F' v) :
     Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
         (Ideal.Quotient.mk (fiberIdeal v w) c)
       = Algebra.norm (IsLocalRing.ResidueField v.toValuationSubring)
           (Ideal.Quotient.mk (fiberCenterPow hw) c) := by
-  have he : (Ideal.quotEquivOfEq (fiberIdeal_of_mem v hw))
-      (Ideal.Quotient.mk (fiberIdeal v w) c) = Ideal.Quotient.mk (fiberCenterPow hw) c :=
-    Ideal.quotEquivOfEq_mk _ _
-  rw [← he]
-  refine Algebra.norm_eq_of_equiv_equiv
-    (RingEquiv.refl (IsLocalRing.ResidueField v.toValuationSubring))
-    (Ideal.quotEquivOfEq (fiberIdeal_of_mem v hw)) ?_ _
-  refine RingHom.ext fun x => ?_
-  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective x
-  exact (Ideal.quotEquivOfEq_mk (fiberIdeal_of_mem v hw)
-    (algebraMap v.toValuationSubring (integralClosureAt F' v) r)).symm
-omit [CharZero F] in
-theorem residue_norm_eq_prod_evalAt (hv : v.IsRational)
+  exact invariant_congr (fun A [_] [_] x => Algebra.norm _ x)
+    (Ideal.map_le_iff_le_comap.mp (conductorIdeal_le_fiberIdeal v w))
+    (Ideal.map_le_iff_le_comap.mp (conductorIdeal_le_fiberCenterPow hw))
+    (fiberIdeal_of_mem v hw) c
+
+/-- A formula allowing arbitrary residue degrees and zero values. -/
+theorem residue_norm_eq_prod_values (c : integralClosureAt F' v) (a : Place K F' → K)
+    (ha : ∀ w ∈ v.fiber F', w.HasValue (algebraMap (integralClosureAt F' v) F' c) (a w)) :
+    residue v.toValuationSubring (Algebra.norm v.toValuationSubring c) =
+      ∏ w ∈ v.fiber F',
+        algebraMap K v.ResidueField (a w) ^ (w.ramificationIndex F * w.inertiaDeg F) := by
+  refine (residue_norm_eq_norm_mk v c).trans ((norm_mk_conductor_eq_prod_fiber v c).trans ?_)
+  refine Finset.prod_congr rfl fun w hw => ?_
+  have over := Place.mem_fiber.mp hw
+  have branch := ResidueTrace.Assembly.sub_constant_mem_fiberCenter over c (ha w hw)
+  refine (norm_mk_fiberIdeal_eq_norm_mk_fiberCenterPow over c).trans
+    ((norm_mk_fiberCenterPow over branch).trans ?_)
+  rw [finrank_fiberCenterPow_eq_mul over, v.residue_algebraMap]
+
+theorem residue_norm_eq_prod_evalAt (_hv : v.IsRational)
     (hrat : ∀ w ∈ v.fiber F', Place.IsRational w) {c : integralClosureAt F' v}
     (hc : algebraMap (integralClosureAt F' v) F' c ≠ 0)
     (hord : ∀ w ∈ v.fiber F', w.ord (algebraMap (integralClosureAt F' v) F' c) = 0) :
@@ -587,49 +173,42 @@ theorem residue_norm_eq_prod_evalAt (hv : v.IsRational)
           algebraMap K v.ResidueField
               (w.evalAt (algebraMap (integralClosureAt F' v) F' c))
             ^ w.ramificationIndex F := by
-  classical
-  rw [residue_norm_eq_norm_mk v c, norm_mk_conductor_eq_prod_fiber v c]
+  refine (residue_norm_eq_prod_values c
+    (fun w => w.evalAt (algebraMap (integralClosureAt F' v) F' c))
+    (fun w hw => w.hasValue_evalAt_of_ord_nonneg (hrat w hw) _ hc (hord w hw).ge)).trans ?_
   refine Finset.prod_congr rfl fun w hw => ?_
-  have hwv : w.restrict F = v := mem_fiber.mp hw
-  have hsub := sub_algebraMap_evalAt_mem_fiberCenter hwv (hrat w hw) hc (hord w hw)
-  rw [norm_mk_fiberIdeal_eq_norm_mk_fiberCenterPow hwv c, norm_mk_fiberCenterPow hwv hsub,
-    finrank_fiberCenterPow hwv (hrat w hw) hv, residue_algebraMap]
+  rw [((w.isRational_iff_restrict_and_inertiaDeg_one (F := F)).mp (hrat w hw)).2, mul_one]
 
-end Place
+/-- Descend all the specified residues to a value of the field norm. -/
+theorem _root_.AlgebraicCurve.Place.hasValue_norm_of_fiber
+    (v : Place K F) (f : F') (a : Place K F' → K)
+    (ha : ∀ w ∈ v.fiber F', w.HasValue f (a w)) :
+    v.HasValue (Algebra.norm F f)
+      (∏ w ∈ v.fiber F', a w ^ (w.ramificationIndex F * w.inertiaDeg F)) := by
+  obtain ⟨c, rfl⟩ := v.exists_integralClosureAt_of_forall_mem fun w hw =>
+    (ha w (Place.mem_fiber.mpr hw)).mem
+  rw [← Algebra.algebraMap_intNorm (A := v.toValuationSubring) (K := F) (L := F')
+    (B := integralClosureAt F' v), Algebra.intNorm_eq_norm]
+  refine (v.hasValue_iff _ _).mpr ⟨(Algebra.norm v.toValuationSubring c).property, ?_⟩
+  refine (residue_norm_eq_prod_values c a ha).trans ?_
+  rw [map_prod]
+  exact Finset.prod_congr rfl fun _ _ => (map_pow _ _ _).symm
 
-end AlgebraicCurve
+end AlgebraicCurves.Places.Proofs.Place_evalAt_norm_eq_prod_fiber.AlgebraicCurve.Place
 
-end
-
-open IsDedekindDomain IsLocalRing UniqueFactorizationMonoid _root_.AlgebraicCurve
-  _root_.AlgebraicCurves.Places.Proofs.Place_evalAt_norm_eq_prod_fiber.AlgebraicCurve
-  _root_.AlgebraicCurve.Place
-  _root_.AlgebraicCurves.Places.Proofs.Place_evalAt_norm_eq_prod_fiber.AlgebraicCurve.Place in
 theorem _root_.AlgebraicCurve.Place.evalAt_norm_eq_prod_fiber {K F F' : Type*} [Field K] [Field F]
   [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [FiniteDimensional
   F F'] [Algebra.IsSeparable F F'] [HasPrincipalDivisors K F'] (v : Place K F) (f : F') (hf : f ≠
   0) (hv : v.IsRational) (hrat : ∀ w ∈ v.fiber F', Place.IsRational w) (hord : ∀ w ∈ v.fiber F',
   w.ord f = 0) : v.evalAt (Algebra.norm F f) = ∏ w ∈ v.fiber F', w.evalAt f ^ (w.ramificationIndex
   F) := by
-  classical
-  obtain ⟨c, rfl⟩ := Place.exists_integralClosureAt_of_ord_fiber_nonneg
-    (v := v) hf (fun w hw => (hord w hw).ge)
-  have hc : c ≠ 0 := fun h => hf (by rw [h, map_zero])
-  have hnorm : Algebra.norm F (algebraMap (integralClosureAt F' v) F' c)
-      = algebraMap v.toValuationSubring F (Algebra.norm v.toValuationSubring c) := by
-    rw [← Algebra.algebraMap_intNorm (A := v.toValuationSubring) (K := F) (L := F')
-      (B := integralClosureAt F' v), Algebra.intNorm_eq_norm]
-  refine v.algebraMap_residueField_injective ?_
-  rw [hnorm]
-  have hlhs : algebraMap K v.ResidueField
-      (v.evalAt (algebraMap v.toValuationSubring F (Algebra.norm v.toValuationSubring c)))
-        = IsLocalRing.residue v.toValuationSubring (Algebra.norm v.toValuationSubring c) :=
-    Place.algebraMap_evalAt_coe hv _
-  rw [hlhs, Place.residue_norm_eq_prod_evalAt hv hrat hf hord, map_prod]
-  exact Finset.prod_congr rfl fun w hw => (map_pow _ _ _).symm
-end
-end AlgebraicCurves.Places.Proofs.Place_evalAt_norm_eq_prod_fiber
-end ProofImplementation
+  have value := v.hasValue_norm_of_fiber f (fun w => w.evalAt f)
+    (fun w hw => w.hasValue_evalAt_of_ord_nonneg (hrat w hw) f hf (hord w hw).ge)
+  apply v.algebraMap_residueField_injective
+  refine ((v.algebraMap_evalAt hv value.mem).trans value.residue_eq).trans ?_
+  apply congrArg (algebraMap K v.ResidueField)
+  refine Finset.prod_congr rfl fun w hw => ?_
+  rw [((w.isRational_iff_restrict_and_inertiaDeg_one (F := F)).mp (hrat w hw)).2, mul_one]
 
 open _root_.AlgebraicCurve.Place in
 attribute [-instance]

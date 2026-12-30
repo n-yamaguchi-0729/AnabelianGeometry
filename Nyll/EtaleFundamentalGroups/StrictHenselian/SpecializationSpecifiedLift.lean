@@ -65,6 +65,9 @@ theorem geometricStalk_exists_lift_to_isAlgClosed
   let q : T →ₐ[Ωt] F := Ideal.Quotient.mkₐ Ωt m
   have : Algebra.IsIntegral Ωt F :=
     Algebra.IsIntegral.of_surjective q Ideal.Quotient.mk_surjective
+  have : Module.IsTorsionFree Ωt F := by
+    exact Module.IsTorsionFree.of_smul_eq_zero fun a b h =>
+      or_iff_not_imp_left.mpr fun ha => (smul_eq_zero_iff_right ha).mp h
   let z : F →ₐ[Ωt] Ωt := IsAlgClosed.lift
   let c : H →+* T := Algebra.TensorProduct.includeRight.toRingHom
   refine ⟨z.toRingHom.comp (q.toRingHom.comp c), ?_⟩

@@ -69,7 +69,7 @@ theorem affineMorphismFunctionFieldAlgEquiv_eq_functionFieldMap
     (hsigma : sigma.hom ≫ f = f) :
     let : Algebra R A.functionField := affineMorphismFunctionFieldAlgebra R f
     (affineMorphismFunctionFieldAlgEquiv R f sigma hsigma).toRingHom =
-      sigma.hom.functionFieldMap sigma.hom.surjective.denseRange := by
+      sigma.hom.denseFieldMap sigma.hom.surjective.denseRange := by
   intro hRL
   let : Algebra R Γ(A, ⊤) := affineMorphismAlgebra R f
   let : Algebra Γ(A, ⊤) A.functionField := topSectionFunctionFieldAlgebra A

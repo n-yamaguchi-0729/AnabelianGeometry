@@ -1,269 +1,177 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Lean.Elab.Tactic.Omega
+public import StacksFrontier.Algebra.Group.TateModule
+public import Mathlib.Algebra.Module.Pi
+public import Mathlib.Algebra.Module.RingHom
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 
+/-! # Prime-power coordinates on the Stacks Tate module
 
-/-!
-# Prime-power Tate modules as compatible sequences
-
-This is the generic prime-power construction extracted from the upstream
-elliptic-curve file. It supplies the actual inverse limit, its p-adic scalar
-multiplication, projections, and compatible-sequence lifts used by `Basis`.
-The rank-two elliptic-curve arguments and the Galois-representation coefficient
-extensions are not included.
-
-`ProCGroups.FullTateModule` and `ProCGroups.RestrictedTateModule` use a different
-indexing and bundled torsion-level representation. Their existing declarations
-remain the owners of those constructions. `RestrictedTatePadic` supplies the
-canonical p-adic action on restricted p-power families, and `RestrictedComparison`
-compares this sequence presentation with those families, preserving scalar
-multiplication, projections, the topology and the coordinatewise Galois action.
+Use the Stacks inverse limit with the levelwise annihilation witnesses expected by
+NYLL. The comparison is the identity on sequences, including for nonprime indices.
 -/
 
 @[expose] public section
 
 universe u
+open Stacks.AbelianGroup
 
-section
-/-
-Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from Anthropic's Fermat's Last Theorem formalization:
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/Definitions/Def_EllipticCurve_TateModule.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
+theorem tate_levels {M : Type u} [AddCommGroup M] {p : ℕ} (x : ℕ → M) :
+    (∀ n : ℕ, ((p ^ n : ℕ) : ℤ) • x n = 0 ∧ (p : ℤ) • x (n + 1) = x n) ↔
+      x ∈ tateSubgroup M p := by
+  constructor
+  · intro h
+    refine mem_tateSubgroup.mpr ⟨?_, fun n => (natCast_zsmul _ p).symm.trans (h n).2⟩
+    simpa only [pow_zero, Nat.cast_one, one_smul] using (h 0).1
+  · intro h n
+    let t : tateModule M p := ⟨x, h⟩
+    exact ⟨(natCast_zsmul _ _).trans (pow_smul_seq t n),
+      (natCast_zsmul _ _).trans (smul_seq_succ t n)⟩
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-
-
-/-- Compatible prime-power torsion points with transition multiplication by `p`. -/
-def TateModule (p : ℕ) (M : Type u) [AddCommGroup M] : AddSubgroup (ℕ → M) where
-  carrier := {x | ∀ n, ((p ^ n : ℕ) : ℤ) • x n = 0 ∧ ((p : ℕ) : ℤ) • x (n + 1) = x n}
-  add_mem' := fun {x y} hx hy n =>
-    ⟨by rw [Pi.add_apply, smul_add, (hx n).1, (hy n).1, add_zero],
-     by rw [Pi.add_apply, Pi.add_apply, smul_add, (hx n).2, (hy n).2]⟩
-  zero_mem' := fun n => ⟨smul_zero _, by rw [Pi.zero_apply, Pi.zero_apply, smul_zero]⟩
-  neg_mem' := fun {x} hx n =>
-    ⟨by rw [Pi.neg_apply, smul_neg, (hx n).1, neg_zero],
-     by rw [Pi.neg_apply, Pi.neg_apply, smul_neg, (hx n).2]⟩
+/-- Compatible sequences of prime-power torsion points. -/
+def TateModule (p : ℕ) (M : Type u) [AddCommGroup M] : AddSubgroup (ℕ → M) :=
+  (tateSubgroup M p).copy
+    {x | ∀ n : ℕ, ((p ^ n : ℕ) : ℤ) • x n = 0 ∧ (p : ℤ) • x (n + 1) = x n}
+    (Set.ext fun x => tate_levels x)
 
 namespace TateModule
 
 variable {p : ℕ} {M : Type u} [AddCommGroup M]
 
-theorem torsion (x : TateModule p M) (n : ℕ) : ((p ^ n : ℕ) : ℤ) • (x : ℕ → M) n = 0 := (x.2 n).1
+/-- The additive identification with the Stacks Tate module. -/
+def stacksAddEquiv (p : ℕ) (M : Type u) [AddCommGroup M] :
+    TateModule p M ≃+ tateModule M p where
+  toFun x := ⟨x.val, (tate_levels x.val).mp x.property⟩
+  invFun t := ⟨t.val, (tate_levels t.val).mpr t.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+
+theorem torsion (x : TateModule p M) (n : ℕ) :
+    ((p ^ n : ℕ) : ℤ) • (x : ℕ → M) n = 0 :=
+  (x.property n).1
 
 theorem compat (x : TateModule p M) (n : ℕ) : ((p : ℕ) : ℤ) • (x : ℕ → M) (n + 1) = (x : ℕ → M) n :=
-  (x.2 n).2
+  (x.property n).2
 
 theorem compat_pow (x : TateModule p M) (n k : ℕ) :
-    ((p ^ k : ℕ) : ℤ) • (x : ℕ → M) (n + k) = (x : ℕ → M) n := by
-  induction k with
-  | zero => rw [pow_zero, Nat.cast_one, one_smul, Nat.add_zero]
-  | succ k ih =>
-    rw [pow_succ, Nat.cast_mul, mul_smul]
-    change ((p ^ k : ℕ) : ℤ) • (((p : ℕ) : ℤ) • (x : ℕ → M) ((n + k) + 1)) = _
-    rw [compat, ih]
+    ((p ^ k : ℕ) : ℤ) • (x : ℕ → M) (n + k) = (x : ℕ → M) n :=
+  (natCast_zsmul _ _).trans (pow_smul_seq_add (stacksAddEquiv p M x) n k)
 
 @[simp] theorem coe_add (x y : TateModule p M) : ((x + y : TateModule p M) : ℕ → M) = x + y := rfl
 @[simp] theorem coe_zero : ((0 : TateModule p M) : ℕ → M) = 0 := rfl
 @[simp] theorem coe_neg (x : TateModule p M) : ((-x : TateModule p M) : ℕ → M) = -x := rfl
 @[simp] theorem coe_sub (x y : TateModule p M) : ((x - y : TateModule p M) : ℕ → M) = x - y := rfl
 
-theorem apply_zero (x : TateModule p M) : (x : ℕ → M) 0 = 0 := by
-  have h := torsion x 0
-  rwa [pow_zero, Nat.cast_one, one_smul] at h
-
-theorem natCast_smul_eq_mod {n c : ℕ} {m : M} (hm : ((p ^ n : ℕ) : ℤ) • m = 0) :
-    (c : ℤ) • m = ((c % p ^ n : ℕ) : ℤ) • m := by
-  conv_lhs => rw [← Nat.div_add_mod c (p ^ n)]
-  rw [Nat.cast_add, add_smul, Nat.cast_mul, mul_comm, mul_smul, hm, smul_zero, zero_add]
-
-theorem natCast_smul_eq_of_zmod_eq {n c d : ℕ} {m : M} (hm : ((p ^ n : ℕ) : ℤ) • m = 0)
-    (h : (c : ZMod (p ^ n)) = d) : (c : ℤ) • m = (d : ℤ) • m := by
-  rw [natCast_smul_eq_mod hm, natCast_smul_eq_mod (c := d) hm,
-    (ZMod.natCast_eq_natCast_iff' c d _).1 h]
+theorem apply_zero (x : TateModule p M) : (x : ℕ → M) 0 = 0 :=
+  seq_zero (stacksAddEquiv p M x)
 
 section Padic
-
 variable [Fact p.Prime]
 
 theorem toZModPow_eq_appr (n : ℕ) (a : ℤ_[p]) :
-    PadicInt.toZModPow n a = (a.appr n : ZMod (p ^ n)) := rfl
+    PadicInt.toZModPow n a = (a.appr n : ZMod (p ^ n)) :=
+  rfl
+
+theorem scalar_coordinate (a : ℤ_[p]) (x : TateModule p M) (n : ℕ) :
+    ((a.appr n : ℕ) : ℤ) • x.val n = (a • stacksAddEquiv p M x).val n := by
+  rw [natCast_zsmul]
+  exact nsmul_eq_nsmul_of_natCast_eq (pow_smul_seq (stacksAddEquiv p M x) n)
+    (a := a.appr n) (b := (PadicInt.toZModPow n a).val)
+    (by rw [ZMod.natCast_zmod_val, toZModPow_eq_appr])
 
 theorem appr_succ_smul_eq (a : ℤ_[p]) (x : TateModule p M) (n : ℕ) :
-    ((a.appr (n + 1) : ℕ) : ℤ) • (x : ℕ → M) n = ((a.appr n : ℕ) : ℤ) • (x : ℕ → M) n := by
-  refine natCast_smul_eq_of_zmod_eq (torsion x n) ?_
-  rw [← toZModPow_eq_appr, ← PadicInt.zmod_cast_comp_toZModPow n (n + 1) n.le_succ,
-    RingHom.comp_apply,
-    toZModPow_eq_appr, ZMod.castHom_apply, ZMod.cast_natCast (pow_dvd_pow p n.le_succ)]
+    ((a.appr (n + 1) : ℕ) : ℤ) • (x : ℕ → M) n = ((a.appr n : ℕ) : ℤ) • (x : ℕ → M) n :=
+  by
+    rw [natCast_zsmul, natCast_zsmul]
+    apply nsmul_eq_nsmul_of_natCast_eq (pow_smul_seq (stacksAddEquiv p M x) n)
+    simpa only [toZModPow_eq_appr, RingHom.comp_apply, map_natCast] using
+      DFunLike.congr_fun (PadicInt.zmod_cast_comp_toZModPow (p := p) n (n + 1) n.le_succ) a
 
-noncomputable instance instSMul : SMul ℤ_[p] (TateModule p M) :=
-  ⟨fun a x => ⟨fun n => ((a.appr n : ℕ) : ℤ) • (x : ℕ → M) n, fun n =>
-    ⟨by rw [smul_comm, torsion, smul_zero], by rw [smul_comm, compat, appr_succ_smul_eq]⟩⟩⟩
+noncomputable instance instSMul : SMul ℤ_[p] (TateModule p M) where
+  smul a x := ⟨fun n => ((a.appr n : ℕ) : ℤ) • x.val n, by
+    apply (tate_levels _).mpr
+    rw [funext (scalar_coordinate a x)]
+    exact (a • stacksAddEquiv p M x).property⟩
 
 @[simp] theorem smul_apply (a : ℤ_[p]) (x : TateModule p M) (n : ℕ) :
-    ((a • x : TateModule p M) : ℕ → M) n = ((a.appr n : ℕ) : ℤ) • (x : ℕ → M) n := rfl
+    ((a • x : TateModule p M) : ℕ → M) n = ((a.appr n : ℕ) : ℤ) • (x : ℕ → M) n :=
+  rfl
 
-noncomputable instance instModule : Module ℤ_[p] (TateModule p M) where
-  one_smul x := by
-    refine Subtype.ext (funext fun n => ?_)
-    rw [smul_apply]
-    have h : (((1 : ℤ_[p]).appr n : ℕ) : ZMod (p ^ n)) = ((1 : ℕ) : ZMod (p ^ n)) := by
-      rw [← toZModPow_eq_appr, map_one, Nat.cast_one]
-    rw [natCast_smul_eq_of_zmod_eq (torsion x n) h, Nat.cast_one, one_smul]
-  mul_smul a b x := by
-    refine Subtype.ext (funext fun n => ?_)
-    rw [smul_apply, smul_apply, smul_apply, smul_smul, ← Nat.cast_mul]
-    refine natCast_smul_eq_of_zmod_eq (torsion x n) ?_
-    rw [← toZModPow_eq_appr, map_mul, toZModPow_eq_appr, toZModPow_eq_appr, Nat.cast_mul]
-  smul_zero a := Subtype.ext (funext fun n => by
-    rw [smul_apply, coe_zero, Pi.zero_apply, smul_zero])
-  smul_add a x y := Subtype.ext (funext fun n => by
-    rw [smul_apply, coe_add, Pi.add_apply, smul_add, coe_add, Pi.add_apply, smul_apply, smul_apply])
-  add_smul a b x := by
-    refine Subtype.ext (funext fun n => ?_)
-    rw [smul_apply, coe_add, Pi.add_apply, smul_apply, smul_apply, ← add_smul, ← Nat.cast_add]
-    refine natCast_smul_eq_of_zmod_eq (torsion x n) ?_
-    rw [← toZModPow_eq_appr, map_add, toZModPow_eq_appr, toZModPow_eq_appr, Nat.cast_add]
-  zero_smul x := by
-    refine Subtype.ext (funext fun n => ?_)
-    rw [smul_apply, coe_zero, Pi.zero_apply]
-    have h : (((0 : ℤ_[p]).appr n : ℕ) : ZMod (p ^ n)) = ((0 : ℕ) : ZMod (p ^ n)) := by
-      rw [← toZModPow_eq_appr, map_zero, Nat.cast_zero]
-    rw [natCast_smul_eq_of_zmod_eq (torsion x n) h, Nat.cast_zero, zero_smul]
+noncomputable instance instModule : Module ℤ_[p] (TateModule p M) :=
+  Function.Injective.module ℤ_[p] (stacksAddEquiv p M).toAddMonoidHom
+    (stacksAddEquiv p M).injective fun a x => tateModule_ext (scalar_coordinate a x)
+
+/-- The linear identification with the Stacks Tate module. -/
+noncomputable def stacksEquiv (p : ℕ) [Fact p.Prime] (M : Type u) [AddCommGroup M] :
+    TateModule p M ≃ₗ[ℤ_[p]] tateModule M p :=
+  { stacksAddEquiv p M with
+    map_smul' := fun a x => tateModule_ext (scalar_coordinate a x) }
 
 end Padic
 
 variable (p M) in
-/-- Evaluation at the `n`-th prime-power torsion level. -/
-def proj (n : ℕ) : TateModule p M →+ M where
-  toFun x := (x : ℕ → M) n
-  map_zero' := rfl
-  map_add' _ _ := rfl
+/-- Evaluation at the specified level. -/
+def proj (n : ℕ) : TateModule p M →+ M :=
+  (Pi.evalAddMonoidHom (fun _ : ℕ => M) n).comp (TateModule p M).subtype
 
-@[simp] theorem proj_apply (n : ℕ) (x : TateModule p M) : proj p M n x = (x : ℕ → M) n := rfl
-
-theorem torsionBy_proj (n : ℕ) (x : TateModule p M) : ((p ^ n : ℕ) : ℤ) • proj p M n x = 0 :=
-  torsion x n
+@[simp] theorem proj_apply (n : ℕ) (x : TateModule p M) : proj p M n x = (x : ℕ → M) n :=
+  rfl
 
 theorem proj_mem_torsionBy (n : ℕ) (x : TateModule p M) :
     proj p M n x ∈ Submodule.torsionBy ℤ M ((p ^ n : ℕ) : ℤ) :=
-  (Submodule.mem_torsionBy_iff _ _).2 (torsion x n)
+  (Submodule.mem_torsionBy_iff _ _).mpr (torsion x n)
 
 open Submodule
 
 theorem mem_torsionBy_add {n : ℕ} {m : M} (hm : m ∈ torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) (k : ℕ) :
-    m ∈ torsionBy ℤ M ((p ^ (n + k) : ℕ) : ℤ) := by
-  rw [mem_torsionBy_iff] at hm ⊢
-  rw [pow_add, Nat.cast_mul, mul_comm, mul_smul, hm, smul_zero]
+    m ∈ torsionBy ℤ M ((p ^ (n + k) : ℕ) : ℤ) :=
+  by
+    rw [mem_torsionBy_iff, pow_add, Nat.cast_mul, mul_comm, mul_smul,
+      (mem_torsionBy_iff _ _).mp hm, smul_zero]
 
 theorem smul_mem_torsionBy_of_mem_succ {n : ℕ} {m : M}
     (hm : m ∈ torsionBy ℤ M ((p ^ (n + 1) : ℕ) : ℤ)) :
-    ((p : ℕ) : ℤ) • m ∈ torsionBy ℤ M ((p ^ n : ℕ) : ℤ) := by
-  rw [mem_torsionBy_iff] at hm ⊢
-  rw [smul_smul, ← Nat.cast_mul, ← pow_succ, hm]
-
-theorem pow_smul_mem_torsionBy {n k : ℕ} {m : M} (hk : k ≤ n)
-    (hm : m ∈ torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) :
-    ((p ^ (n - k) : ℕ) : ℤ) • m ∈ torsionBy ℤ M ((p ^ k : ℕ) : ℤ) := by
-  rw [mem_torsionBy_iff] at hm ⊢
-  rw [smul_smul, ← Nat.cast_mul, ← pow_add, Nat.add_sub_cancel' hk, hm]
+    ((p : ℕ) : ℤ) • m ∈ torsionBy ℤ M ((p ^ n : ℕ) : ℤ) :=
+  (mem_torsionBy_iff _ _).mpr (by
+    simpa only [pow_succ, Nat.cast_mul, mul_smul] using (mem_torsionBy_iff _ _).mp hm)
 
 theorem mem_torsionBy_one_of_smul_eq_zero {m : M} (hm : ((p : ℕ) : ℤ) • m = 0) :
-    m ∈ torsionBy ℤ M ((p ^ 1 : ℕ) : ℤ) := by
-  rw [mem_torsionBy_iff, pow_one]; exact hm
+    m ∈ torsionBy ℤ M ((p ^ 1 : ℕ) : ℤ) :=
+  (mem_torsionBy_iff _ _).mpr (by simpa only [pow_one] using hm)
 
 theorem smul_eq_zero_of_mem_torsionBy_one {m : M} (hm : m ∈ torsionBy ℤ M ((p ^ 1 : ℕ) : ℤ)) :
-    ((p : ℕ) : ℤ) • m = 0 := by
-  rw [mem_torsionBy_iff, pow_one] at hm; exact hm
+    ((p : ℕ) : ℤ) • m = 0 :=
+  by simpa only [pow_one] using (mem_torsionBy_iff _ _).mp hm
 
 variable (p M) in
-/-- Multiplication by `p` between consecutive actual torsion subgroups. -/
-def mulP (n : ℕ) : torsionBy ℤ M ((p ^ (n + 1) : ℕ) : ℤ) →+ torsionBy ℤ M ((p ^ n : ℕ) : ℤ) where
-  toFun m := ⟨((p : ℕ) : ℤ) • (m : M), smul_mem_torsionBy_of_mem_succ m.2⟩
-  map_zero' := Subtype.ext (smul_zero _)
-  map_add' _ _ := Subtype.ext (smul_add _ _ _)
+/-- Multiplication by the prime between successive torsion levels. -/
+def mulP (n : ℕ) : torsionBy ℤ M ((p ^ (n + 1) : ℕ) : ℤ) →+ torsionBy ℤ M ((p ^ n : ℕ) : ℤ) :=
+  ((DistribSMul.toAddMonoidHom M (p : ℤ)).comp
+    (torsionBy ℤ M ((p ^ (n + 1) : ℕ) : ℤ)).subtype.toAddMonoidHom).codRestrict
+    (torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) (fun x => smul_mem_torsionBy_of_mem_succ x.property)
 
 @[simp] theorem coe_mulP (n : ℕ) (m : torsionBy ℤ M ((p ^ (n + 1) : ℕ) : ℤ)) :
-    (mulP p M n m : M) = ((p : ℕ) : ℤ) • (m : M) := rfl
+    (mulP p M n m : M) = ((p : ℕ) : ℤ) • (m : M) :=
+  rfl
 
 variable (p M) in
-/-- The kernel of a transition is the subgroup of points killed by `p`. -/
+/-- The kernel of the transition map is the first torsion level. -/
 def kerMulPEquiv (n : ℕ) : (mulP p M n).ker ≃ torsionBy ℤ M ((p ^ 1 : ℕ) : ℤ) where
-  toFun m := ⟨(m.1 : M), mem_torsionBy_one_of_smul_eq_zero (by
-    have h := m.2; rw [AddMonoidHom.mem_ker] at h; exact congrArg Subtype.val h)⟩
-  invFun m := ⟨⟨(m : M), by
-      rw [mem_torsionBy_iff, pow_succ, Nat.cast_mul, mul_smul,
-        smul_eq_zero_of_mem_torsionBy_one m.2, smul_zero]⟩,
-    by rw [AddMonoidHom.mem_ker]; exact Subtype.ext (smul_eq_zero_of_mem_torsionBy_one m.2)⟩
-  left_inv m := rfl
-  right_inv m := rfl
-
-/-- Iterate specified lifts through the multiplication transitions. -/
-noncomputable def liftAux
-    (next : (k : ℕ) → torsionBy ℤ M ((p ^ k : ℕ) : ℤ) → torsionBy ℤ M ((p ^ (k + 1) : ℕ) : ℤ))
-    (n : ℕ) (m : torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) : (j : ℕ) → torsionBy ℤ M ((p ^ (n + j) : ℕ) : ℤ)
-  | 0 => m
-  | j + 1 => next (n + j) (liftAux next n m j)
-
-/-- A compatible sequence through a prescribed point, using specified lifts. -/
-noncomputable def liftFun
-    (next : (k : ℕ) → torsionBy ℤ M ((p ^ k : ℕ) : ℤ) → torsionBy ℤ M ((p ^ (k + 1) : ℕ) : ℤ))
-    (n : ℕ) (m : torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) (k : ℕ) : M :=
-  if n ≤ k then (liftAux next n m (k - n) : M) else ((p ^ (n - k) : ℕ) : ℤ) • (m : M)
-
-theorem liftFun_of_le {next} {n : ℕ} {m : torsionBy ℤ M ((p ^ n : ℕ) : ℤ)} {k : ℕ} (hk : n ≤ k) :
-    liftFun next n m k = (liftAux next n m (k - n) : M) := ite_eq_left hk
-
-theorem liftFun_of_lt {next} {n : ℕ} {m : torsionBy ℤ M ((p ^ n : ℕ) : ℤ)} {k : ℕ} (hk : k < n) :
-    liftFun next n m k = ((p ^ (n - k) : ℕ) : ℤ) • (m : M) := ite_eq_right (not_le.mpr hk)
-
-theorem coe_liftAux_congr {next} {n : ℕ} {m : torsionBy ℤ M ((p ^ n : ℕ) : ℤ)}
-    {j j' : ℕ} (h : j = j') :
-    (liftAux next n m j : M) = (liftAux next n m j' : M) := by subst h; rfl
-
-theorem pow_smul_coe_liftAux {next} {n : ℕ} {m : torsionBy ℤ M ((p ^ n : ℕ) : ℤ)} (j : ℕ) {e : ℕ}
-    (he : e = n + j) : ((p ^ e : ℕ) : ℤ) • (liftAux next n m j : M) = 0 := by
-  subst he; exact (mem_torsionBy_iff _ _).mp (liftAux next n m j).2
-
-
-theorem liftFun_mem
-    {next : (k : ℕ) → torsionBy ℤ M ((p ^ k : ℕ) : ℤ) → torsionBy ℤ M ((p ^ (k + 1) : ℕ) : ℤ)}
-    (hnext : ∀ k (m : torsionBy ℤ M ((p ^ k : ℕ) : ℤ)), ((p : ℕ) : ℤ) • (next k m : M) = m)
-    (n : ℕ) (m : torsionBy ℤ M ((p ^ n : ℕ) : ℤ)) : liftFun next n m ∈ TateModule p M := by
-  intro k
-  constructor
-  · by_cases hk : n ≤ k
-    · rw [liftFun_of_le hk]
-      exact pow_smul_coe_liftAux (k - n) (by omega)
-    · rw [liftFun_of_lt (not_le.mp hk)]
-      exact (mem_torsionBy_iff _ _).mp (pow_smul_mem_torsionBy (not_le.mp hk).le m.2)
-  · by_cases hk : n ≤ k
-    · rw [liftFun_of_le hk, liftFun_of_le (by omega : n ≤ k + 1),
-        coe_liftAux_congr (by omega : k + 1 - n = (k - n) + 1)]
-      exact hnext _ _
-    · by_cases hk' : n ≤ k + 1
-      · have hn : n = k + 1 := by omega
-        subst hn
-        rw [liftFun_of_le le_rfl, liftFun_of_lt (by omega : k < k + 1),
-          coe_liftAux_congr (Nat.sub_self _),
-          Nat.add_sub_cancel_left, pow_one]
-        rfl
-      · rw [liftFun_of_lt (not_le.mp hk'), liftFun_of_lt (not_le.mp hk), smul_smul, ← Nat.cast_mul,
-          ← pow_succ', show n - (k + 1) + 1 = n - k by omega]
+  toFun z := ⟨z.val.val, mem_torsionBy_one_of_smul_eq_zero
+    (congrArg Subtype.val (AddMonoidHom.mem_ker.mp z.property))⟩
+  invFun t := ⟨⟨t.val, by
+    rw [Nat.add_comm n 1]
+    exact mem_torsionBy_add t.property n⟩,
+    AddMonoidHom.mem_ker.mpr (Subtype.ext (smul_eq_zero_of_mem_torsionBy_one t.property))⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 end TateModule
-
-end

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -152,7 +152,7 @@ theorem affineWittCharacter_sourceFrobeniusDifference_surjective
       ⟨fiberSourceIso (x ≫ Limits.pullback.snd b f) e ≪≫ eqToIso (congrArg fiber hz)⟩
     Function.Surjective
       (fun χ : π.toMonoidHom.ker →ₜ* Multiplicative (ZMod (p ^ m)) =>
-        χ.comp (ContinuousMonoidHom.toContinuousMonoidHom
+        χ.comp (ContinuousMonoidHom.ofClass
           (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g⁻¹)) / χ) := by
   intro π hz g
   let θ := (coefficientBaseChangeIso k L f
@@ -169,11 +169,11 @@ theorem affineWittCharacter_sourceFrobeniusDifference_surjective
       (coefficientBaseChangeIso_hom_snd k L f
         (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ n)) hpoint v
   intro χ
-  let δ := χ.comp (ContinuousMonoidHom.toContinuousMonoidHom E)
+  let δ := χ.comp (ContinuousMonoidHom.ofClass E)
   obtain ⟨c, hc⟩ := (affineWittH1NativeCharacterEquiv x p m).surjective (Additive.ofMul δ)
   obtain ⟨d, hd⟩ := affineWittLiftedCohomology_frobenius_sub_id_surjective k L f p n hn m c
   let ψ := (affineWittH1NativeCharacterEquiv x p m d).toMul
-  refine ⟨ψ.comp (ContinuousMonoidHom.toContinuousMonoidHom E.symm), ?_⟩
+  refine ⟨ψ.comp (ContinuousMonoidHom.ofClass E.symm), ?_⟩
   apply ContinuousMonoidHom.ext
   intro v
   have hnaturality := affineWittH1NativeCharacterEquiv_pointedPullback
@@ -237,7 +237,7 @@ theorem affineWittCharacter_frobeniusDifference_surjective
     let π := arithmeticFundamentalGroupHom k L f (x ≫ Limits.pullback.snd b f)
     Function.Surjective
       (fun χ : π.toMonoidHom.ker →ₜ* Multiplicative (ZMod (p ^ m)) =>
-        χ.comp (ContinuousMonoidHom.toContinuousMonoidHom
+        χ.comp (ContinuousMonoidHom.ofClass
           (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g⁻¹)) / χ) := by
   intro π
   obtain ⟨ρ, hpoint, hρg⟩ := exists_nativeFrobeniusPowerSourceSquare
@@ -261,13 +261,13 @@ theorem affineGeometricAbelianProP_frobenius_fixed_eq_one
     let π := arithmeticFundamentalGroupHom k L f (x ≫ Limits.pullback.snd b f)
     ∀ a : ProCGroups.Abelian.AbelianProPQuotient p π.toMonoidHom.ker,
       ProCGroups.Abelian.AbelianProPQuotient.map p
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g)) a = a →
         a = 1 := by
   intro π a ha
-  let C := ContinuousMonoidHom.toContinuousMonoidHom
+  let C := ContinuousMonoidHom.ofClass
     (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g)
-  let C' := ContinuousMonoidHom.toContinuousMonoidHom
+  let C' := ContinuousMonoidHom.ofClass
     (ProCGroups.Subgroup.conjNormalContinuousMulEquiv π.toMonoidHom.ker g⁻¹)
   have hcomp : C'.comp C = ContinuousMonoidHom.id π.toMonoidHom.ker := by
     apply ContinuousMonoidHom.ext

@@ -12,6 +12,7 @@ public import Nyll.SchemeTheory.Modules.Frames.Frames
 public import Nyll.SchemeTheory.Modules.Sections.SectionsAlgebra
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import StacksFrontier.AlgebraicGeometry.Morphisms.QuasiSeparated.LocalizedRestriction
 
 /-!
 # Frame coordinates with the original base module structures
@@ -30,6 +31,8 @@ noncomputable section
 universe u
 
 open CategoryTheory Opposite
+
+open Stacks.AlgebraicGeometry.QcqsLocalizedRestriction (res_res)
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -76,7 +79,6 @@ theorem IsFrameOn.sectionEquivOverBase_restrict {s : Γ(M, U)} (hs : IsFrameOn s
   rw [M.map_smul]
   apply congrArg (fun m : Γ(M, W') =>
     X.presheaf.map (homOfLE h).op (show Γ(X, W) from a) • m)
-  exact (congrArg (fun k : Γ(M, U) ⟶ Γ(M, W') => k s)
-    (M.presheaf.map_comp (homOfLE hWU).op (homOfLE h).op)).symm
+  exact res_res M hWU h (h.trans hWU) s
 
 end AlgebraicGeometry.Scheme.Modules

@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleCohomology.Classical.CoefficientSheaves
-public import Nyll.EtaleCohomology.Sites.ClosedImmersionExact
 public import Nyll.EtaleCohomology.Sites.PullbackStalks
 public import Nyll.EtaleCohomology.Sites.ConstantPullback
 public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
@@ -31,6 +30,8 @@ along étale base change. This connects these functors to mathlib's `Sheaf.H`.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -77,7 +78,7 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 def etaleAbelianPushforward :
     Sheaf X.smallEtaleTopology AddCommGrpCat.{u} ⥤
       Sheaf Y.smallEtaleTopology AddCommGrpCat.{u} :=
-  (etaleBaseChange f).sheafPushforwardContinuous AddCommGrpCat.{u}
+  (smallEtaleBaseChange f).sheafPushforwardContinuous AddCommGrpCat.{u}
     Y.smallEtaleTopology X.smallEtaleTopology
 
 /-- Inverse image of abelian sheaves, using the actual inverse image of integer
@@ -136,16 +137,12 @@ instance etaleAbelianPushforward_additive : (etaleAbelianPushforward f).Additive
     preservesBinaryBiproducts_of_preservesBinaryProducts _
   exact CategoryTheory.Functor.additive_of_preservesBinaryBiproducts _
 
-instance etaleAbelianPushforwardClosed_preservesFiniteColimits [IsClosedImmersion f] :
-    PreservesFiniteColimits (etaleAbelianPushforward f) :=
-  preservesFiniteColimits_of_natIso (etaleAbelianPushforwardTransportIso f)
-
 /-- Inverse image preserves the constant abelian sheaves defining `Sheaf.H`. -/
 def etaleAbelianPullbackConstantIso :
     constantSheaf Y.smallEtaleTopology AddCommGrpCat.{u} ⋙ etaleAbelianPullback f ≅
       constantSheaf X.smallEtaleTopology AddCommGrpCat.{u} :=
-  Sites.constantSheafCompLeftAdjointIso (etaleBaseChange f) AddCommGrpCat.{u}
-    terminalIsTerminal (terminalIsTerminal.isTerminalObj (etaleBaseChange f) (⊤_ Y.Etale))
+  Sites.constantSheafCompLeftAdjointIso (smallEtaleBaseChange f) AddCommGrpCat.{u}
+    terminalIsTerminal (terminalIsTerminal.isTerminalObj (smallEtaleBaseChange f) (⊤_ Y.Etale))
     (etaleAbelianPullback f) (etaleAbelianPullbackPushforwardAdjunction f)
 
 end EtaleCohomology

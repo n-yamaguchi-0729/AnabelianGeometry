@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -16,7 +16,8 @@ public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.MarkedCompl
 
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.OriginalCompletedCurveProjectionSquares
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.CompletedCurveAbelianSpecializationLift
-public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRClosedAbelian
+public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.ClosedMarkedPairIso
+public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.CompletedOriginalGeometricGenus
 
 /-! # Original geometric and arithmetic specialization at a completed marked model -/
 
@@ -163,12 +164,12 @@ section
 variable {k K F A kₛ : Type} [Field k] [Field K] [Field F] [Field kₛ]
   [CommRing A] [IsLocalRing A] [Algebra A F]
   [Algebra k K] [Algebra k F] [Algebra F K] [IsScalarTower k F K]
-  [IsSepClosure k K] [IsAlgClosed K] [CharZero K]
+  [IsSepClosure k K] [IsAlgClosed K]
   (eₛ : ResidueField A ≃+* kₛ)
 
 variable {X CX XF C₁A : Scheme}
   [IsIntegral X] [CompactSpace X] [QuasiSeparatedSpace X]
-  (cX : CX ⟶ Spec (.of k)) [IsProper cX] [SmoothOfRelativeDimension 1 cX]
+  (cX : CX ⟶ Spec (.of k))
   [GeometricallyIntegral cX] (jX : X ⟶ CX) [IsOpenImmersion jX]
   [IsIntegral (pullback (Spec.algebraMap k K) (jX ≫ cX) : Scheme)]
   (markX : TameGenericMarking k K (jX ≫ cX))
@@ -180,25 +181,23 @@ variable {X CX XF C₁A : Scheme}
   (u₁ : XF ⟶ (I₁.supportComplement : Scheme))
   (hCart₁ : IsPullback gXF u₁ (Spec.algebraMap A F) (I₁.supportComplement.ι ≫ c₁A))
 
-include hFX hCart₁
-/-- The original mixed and abelian specialization over the chosen completed
-valuation has the actual primary kernel and the two original Frobenius lifts. -/
-theorem exists_oneCurveFrobeniusWithOpen
-    {ι₁ : Type} [Finite ι₁] (hThree₁ : 3 ≤ Nat.card ι₁)
+variable
+    {ι₁ : Type}
+    (hHyper₁ : 2 < 2 * SmoothProperCurve.geometricGenus k cX + Nat.card ι₁)
     (n₁A : ι₁ → (Spec (.of A) ⟶ C₁A))
     (hn₁A : ∀ j, n₁A j ≫ c₁A = 𝟙 _)
     (hInj₁ : ∀ z : Spec (.of A), Function.Injective (fun j => n₁A j z))
     (hI₁ : (I₁.support : Set C₁A) = ⋃ j, Set.range (n₁A j))
     (p ℓ : ℕ) [Fact p.Prime] (hℓ : ℓ.Prime) (hℓp : ℓ ≠ p)
+
+variable
     {E L : Type} [Field E] [Field L] [Algebra F E] [Algebra E L]
-    [CharZero E] [CharZero L] [IsAlgClosed L] [IsSepClosure E L] [Algebra K L]
-    (R : ValuationSubring E) [IsDiscreteValuationRing R] [HenselianLocalRing R]
-    [HenselianRing R (IsLocalRing.maximalIdeal R)] [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
-    [CharZero R] [IsFractionRing R E]
+    [IsAlgClosed L] [IsSepClosure E L] [Algebra K L]
+    (R : ValuationSubring E) [IsDiscreteValuationRing R]
     [Algebra R L] [IsScalarTower R E L]
-    [Fintype kₛ] [CharP kₛ p] [Algebra kₛ (IsLocalRing.ResidueField R)]
+    [Fintype kₛ] [Algebra kₛ (IsLocalRing.ResidueField R)]
     [IsAlgClosed (IsLocalRing.ResidueField R)]
-    [CharP (IsLocalRing.ResidueField R) p] [IsSepClosure kₛ (IsLocalRing.ResidueField R)]
+    [IsSepClosure kₛ (IsLocalRing.ResidueField R)]
     [IsAlgClosure kₛ (IsLocalRing.ResidueField R)]
     (i : A →+* R) [IsLocalHom i] (t : R ≃+* R) (τ : E ≃+* E) (α : L ≃+* L)
     (hRes : (algebraMap kₛ (IsLocalRing.ResidueField R)).comp (eₛ).toRingHom =
@@ -211,6 +210,39 @@ theorem exists_oneCurveFrobeniusWithOpen
     (hα : α.toRingHom.comp (algebraMap E L) = (algebraMap E L).comp τ.toRingHom)
     (σF : Gal(K/F))
     (hσF : α.toRingHom.comp (algebraMap K L) = (algebraMap K L).comp σF.toRingHom)
+
+local notation "s" => Spec.map (CommRingCat.ofHom (eₛ.toRingHom.comp (residue A)))
+local notation "bR" => Spec.map (CommRingCat.ofHom i)
+local notation "β" => Spec.algebraMap kₛ (ResidueField R)
+local notation "r" => Spec.map (CommRingCat.ofHom (residue R))
+local notation "bRE" => Spec.algebraMap R E
+local notation "bEL" => Spec.algebraMap E L
+local notation "bRL" => Spec.algebraMap R L
+local notation "i₁ₛ" => coefficientModelMap s c₁A I₁.supportComplement.ι
+local notation "c₁ₛ" => pullback.fst s c₁A
+local notation "c₁R" => pullback.snd c₁A bR
+local notation "B₁" => Scheme.IdealSheafData.comap I₁ (pullback.fst c₁A bR)
+local notation "Q₁" => Scheme.IdealSheafData.supportComplement B₁
+local notation "q₁R" => Scheme.Opens.ι Q₁ ≫ c₁R
+local notation "cE₁" => pullback.snd c₁R bRE
+local notation "iE₁" => Iso.hom (pullbackSymmetry q₁R bRE) ≫
+  coefficientModelMap bRE c₁R (Scheme.Opens.ι Q₁) ≫ Iso.hom (pullbackSymmetry bRE c₁R)
+local notation "W₁η" => (pullback bEL (iE₁ ≫ cE₁) : Scheme)
+local notation "Z₁" => (pullback c₁ₛ β : Scheme)
+local notation "V₁ₛ" => (pullback r q₁R : Scheme)
+local notation "a₁η" => pullback.snd bEL (iE₁ ≫ cE₁) ≫ pullback.fst q₁R bRE
+local notation "w₁η" => pullback.fst bEL (iE₁ ≫ cE₁)
+local notation "U₁" => (pullback q₁R bRE : Scheme)
+
+include hFX hCart₁ hHyper₁ hInj₁ hI₁ hℓ hℓp hRes hFrob hFixA hτ hα hσF
+/-- The original mixed and abelian specialization over the chosen completed
+valuation has the actual primary kernel and the two original Frobenius lifts. -/
+theorem exists_oneCurveFrobeniusWithOpen
+    [IsProper cX] [SmoothOfRelativeDimension 1 cX]
+    [CharZero K] [Finite ι₁] [CharZero E] [CharZero L] [CharZero R] [IsFractionRing R E]
+    [HenselianLocalRing R] [HenselianRing R (IsLocalRing.maximalIdeal R)]
+    [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    [CharP kₛ p] [CharP (IsLocalRing.ResidueField R) p]
     (hFieldK : (algebraMap E L).comp (algebraMap F E) =
       (algebraMap K L).comp (algebraMap F K))
     (hGenericK : Spec.algebraMap R L ≫ Spec.map (CommRingCat.ofHom i) =
@@ -230,150 +262,114 @@ theorem exists_oneCurveFrobeniusWithOpen
     let b := Spec.algebraMap k K
     let Xbar := pullback b f
     let ΩX := SeparableClosure X.functionField
+    have hIrrX : IrreducibleSpace Xbar :=
+      @irreducibleSpace_of_isIntegral Xbar (originalGeometricOpen_isIntegral k K cX jX)
     let _ : Algebra Xbar.functionField ΩX := markX.fieldAlgebra
     let x := Xbar.genericExtensionMorphism ΩX
     let sigma : Set ℕ := {ℓ}
     let κ := IsLocalRing.ResidueField R
     let φ : Gal(κ/kₛ) := FiniteField.frobeniusAlgEquivOfAlgebraic kₛ κ
     let σO := σF.restrictScalars k
-    let _ : ConnectedSpace Xbar := @IrreducibleSpace.connectedSpace Xbar _
-      (@irreducibleSpace_of_isIntegral Xbar (originalGeometricOpen_isIntegral k K cX jX))
+    have _ : ConnectedSpace Xbar := @IrreducibleSpace.connectedSpace Xbar _ hIrrX
     originalCompletedPointedFrobeniusWithOpenExists (A := A) (L := L)
       R i eₛ c₁A I₁ n₁A hn₁A hRL
       k K F f gXF u₁ pXF x p sigma μO σO φ := by
-  intro f b Xbar ΩX hΩX x sigma κ φ σO hConnX
-  let s := Spec.map (CommRingCat.ofHom (eₛ.toRingHom.comp (residue A)))
-  let bR := Spec.map (CommRingCat.ofHom i)
-  let β := Spec.algebraMap kₛ κ
-  let r := Spec.map (CommRingCat.ofHom (residue R))
-  let bRE := Spec.algebraMap R E
-  let bEL := Spec.algebraMap E L
-  let bRL := Spec.algebraMap R L
-  let i₁ₛ := coefficientModelMap s c₁A I₁.supportComplement.ι
-  let c₁ₛ := pullback.fst s c₁A
-  let c₁R := pullback.snd c₁A bR
-  let B₁ := I₁.comap (pullback.fst c₁A bR)
-  let Q₁ := B₁.supportComplement
-  let q₁R := Q₁.ι ≫ c₁R
-  let cE₁ := pullback.snd c₁R bRE
-  let iE₁ := (pullbackSymmetry q₁R bRE).hom ≫ coefficientModelMap bRE c₁R Q₁.ι ≫
-    (pullbackSymmetry bRE c₁R).hom
-  let W₁η := pullback bEL (iE₁ ≫ cE₁)
-  let Z₁ := pullback c₁ₛ β
-  let V₁ₛ := pullback r q₁R
+  intro f b Xbar ΩX hIrrX hΩX x sigma κ φ σO hConnX
   let hPrimeSigma : ∃ ell ∈ sigma, Nat.Prime ell := ⟨ℓ, Set.mem_singleton ℓ, hℓ⟩
   have hpSigma : p ∉ sigma := fun h => hℓp (Set.mem_singleton_iff.mp h).symm
-  let : Nonempty ι₁ := ((Nat.card_pos_iff.mp (by omega)).1)
-  let j₀₁ : ι₁ := Nonempty.some inferInstance
-  let e := eₛ
   let μL := inertia.toMonoidHom
-  let a₁η := pullback.snd bEL (iE₁ ≫ cE₁) ≫ pullback.fst q₁R bRE
-  let w₁η := pullback.fst bEL (iE₁ ≫ cE₁)
   obtain ⟨F₁, F₁₀, F₁η, F₁ₛ, J₁η, J₁ₛ, E₁ₛ, a₁R, P₁, hQ₁, ha₁R,
     hE₁ₛ, hClose₁, hJ₁ₛCoeff, hJ₁ₛOrig, hJ₁η, hJ₁ηCoeff, hOpen₁, hF₁₀, hFix₁₀,
     hF₁ηA, hF₁ηW, hF₁ₛ, hFJ₁ₛ, hP₁, hP₁Orig, hP₁Frob, hP₁Inertia,
     G₁R, G₁C, G₁G, hPicard₁⟩ :=
-    exists_originalCompletedMarkedCurveGeometry_with_Picard R i e hRes t τ α hFixA hτ hα
-      φ hFrob σF hσF hGenericK c₁A I₁ gXF u₁ hCart₁ n₁A hn₁A hI₁ hInj₁ j₀₁
-  obtain ⟨D₁, ⟨hD₁⟩, hSmoothD₁, hProperD₁, _⟩ := hPicard₁
-  let : IsIntegral (pullback c₁A bR : Scheme) := G₁R.integralR
-  let : IsProper c₁R := G₁R.properR
-  let : SmoothOfRelativeDimension 1 c₁R := G₁R.smoothR
-  let : GeometricallyIntegral c₁R := G₁R.geomIntegralR
-  let : IsNormalIntegral (pullback c₁A bR : Scheme) := G₁R.normalR
-  let : IsLocallyNoetherian (pullback c₁A bR : Scheme) := G₁R.noetherianR
-  let : Nonempty Q₁ := G₁R.nonemptyOpenR
-  let : IsFiniteEtale (B₁.subschemeι ≫ c₁R) := G₁R.etaleBoundaryR
-  let : IsIntegral (pullback s c₁A : Scheme) := G₁C.integralClosed
-  let : IsIntegral (pullback s (I₁.supportComplement.ι ≫ c₁A) : Scheme) := G₁C.integralOpenClosed
-  let : CompactSpace (pullback s (I₁.supportComplement.ι ≫ c₁A) : Scheme) := G₁C.compactOpenClosed
-  let : QuasiSeparatedSpace (pullback s (I₁.supportComplement.ι ≫ c₁A) : Scheme) :=
-    G₁C.separatedOpenClosed
-  let : IsOpenImmersion i₁ₛ := G₁C.openClosed
-  let : IsProper c₁ₛ := G₁C.properClosed
-  let : SmoothOfRelativeDimension 1 c₁ₛ := G₁C.smoothClosed
-  let : GeometricallyIntegral c₁ₛ := G₁C.geomIntegralClosed
-  let : IsIntegral Z₁ := G₁C.integralGeometricClosed
-  let : IsIntegral V₁ₛ := G₁C.integralGeometricOpenClosed
-  let : IsProper (pullback.snd c₁ₛ β) := G₁C.properGeometricClosed
-  let : SmoothOfRelativeDimension 1 (pullback.snd c₁ₛ β) := G₁C.smoothGeometricClosed
-  let : IsNormalIntegral Z₁ := G₁C.normalGeometricClosed
-  let : IsNormalIntegral V₁ₛ := G₁C.normalGeometricOpenClosed
-  let : IsLocallyNoetherian V₁ₛ := G₁C.noetherianGeometricOpenClosed
+    exists_originalCompletedMarkedCurveGeometry_with_Picard R i eₛ hRes t τ α hFixA hτ hα
+      φ hFrob σF hσF hGenericK c₁A I₁ gXF u₁ hCart₁ n₁A hn₁A hI₁ hInj₁
+  refine ⟨J₁ₛ, G₁R, G₁C, G₁G, ?_⟩
+  obtain ⟨intR, properR, smoothR, geomR, normalR, noethR, nonemptyR, etaleR, connR,
+    hDisj, hComplement, hSupport⟩ := id G₁R
+  obtain ⟨properS, smoothS, geomS, intS, openS, intOpenS, compactS, sepS, intZ, intV,
+    properZ, smoothZ, normalZ, normalV, noethV, openV, compactV, sepV⟩ := id G₁C
+  obtain ⟨intGeneric, normalGeneric, openEta, intU, compactU, sepU, intW, compactW⟩ := id G₁G
   let m₁R (j : ι₁) : SchemeHomOver (𝟙 (Spec (.of R))) c₁R :=
     ⟨baseChangeBoundarySection c₁A bR (n₁A j) (hn₁A j),
       baseChangeBoundarySection_snd c₁A bR (n₁A j) (hn₁A j)⟩
-  let : GeometricallyConnected c₁R := G₁R.geomConnectedR
-  let : IsIntegral (pullback c₁R bRL : Scheme) := G₁G.integralGeometricGeneric
-  let : IsNormalIntegral (pullback c₁R bRL : Scheme) := G₁G.normalGeometricGeneric
-  let U₁ := pullback (Q₁.ι ≫ c₁R) (Spec.algebraMap R E)
-  let : IsOpenImmersion iE₁ := G₁G.openGeneric
-  let : IsIntegral U₁ := G₁G.integralOpenGeneric
-  let : CompactSpace U₁ := G₁G.compactOpenGeneric
-  let : QuasiSeparatedSpace U₁ := G₁G.separatedOpenGeneric
-  let : IsIntegral W₁η := G₁G.integralGeometricOpenGeneric
-  let : CompactSpace W₁η := G₁G.compactGeometricOpenGeneric
-  let hIrrW₁ : IrreducibleSpace (pullback (Spec.algebraMap E L) (iE₁ ≫ cE₁) : Scheme) :=
-    @irreducibleSpace_of_isIntegral W₁η G₁G.integralGeometricOpenGeneric
-  let : IrreducibleSpace (pullback (Spec.algebraMap E L) (iE₁ ≫ cE₁) : Scheme) := hIrrW₁
-  let : ConnectedSpace (pullback (Spec.algebraMap E L) (iE₁ ≫ cE₁) : Scheme) :=
-    @IrreducibleSpace.connectedSpace W₁η _ hIrrW₁
+  have hIrrW₁ : IrreducibleSpace W₁η := @irreducibleSpace_of_isIntegral W₁η intW
+  have : ConnectedSpace W₁η := @IrreducibleSpace.connectedSpace W₁η _ hIrrW₁
   let mark₁ := tameGenericMarking E L (iE₁ ≫ cE₁)
-  let Ω₁ := SeparableClosure U₁.functionField
-  let : Algebra W₁η.functionField Ω₁ := mark₁.fieldAlgebra
-  let x₁ : Spec (.of Ω₁) ⟶ W₁η := W₁η.genericExtensionMorphism Ω₁
+  have : IrreducibleSpace U₁ := @irreducibleSpace_of_isIntegral U₁ intU
+  let Ω₁ := SeparableClosure (U₁).functionField
+  let : Algebra (W₁η).functionField Ω₁ := mark₁.fieldAlgebra
+  let x₁ : Spec (.of Ω₁) ⟶ W₁η := (W₁η).genericExtensionMorphism Ω₁
   let jGeneric := descendedOpenEtaInclusion c₁R bRE bRL hRL iE₁
   let : IsOpenImmersion jGeneric := descendedOpen_isOpenImmersion c₁R bRE bRL hRL iE₁
-  let y₁ := Scheme.genericExtensionMorphism V₁ₛ (SeparableClosure V₁ₛ.functionField)
-  let b₁s := pullback.snd r (Q₁.ι ≫ c₁R)
+  have hIrrV₁ : IrreducibleSpace V₁ₛ := @irreducibleSpace_of_isIntegral V₁ₛ intV
+  let y₁ := Scheme.genericExtensionMorphism V₁ₛ (SeparableClosure (V₁ₛ).functionField)
+  let b₁s := pullback.snd r q₁R
   let j₁s := J₁ₛ.hom ≫ coefficientModelMap β c₁ₛ i₁ₛ ≫ (pullbackSymmetry β c₁ₛ).hom
-  let : IsOpenImmersion j₁s := G₁C.openGeometricClosed
-  let : QuasiCompact j₁s := G₁C.compactGeometricClosedInclusion
-  let : QuasiSeparated j₁s := G₁C.separatedGeometricClosedInclusion
-  let : Smooth D₁.toBase := hSmoothD₁
-  let : IsProper D₁.toBase := hProperD₁
-  let hIntQ₁ : IsIntegral (Q₁ : Scheme) := isIntegral_of_isOpenImmersion Q₁.ι
-  let : IsIntegral (Q₁ : Scheme) := hIntQ₁
-  let hConnQ₁ : ConnectedSpace (Q₁ : Scheme) := @IrreducibleSpace.connectedSpace _ _
-    (@irreducibleSpace_of_isIntegral (Q₁ : Scheme) hIntQ₁)
-  let hConnV₁ : ConnectedSpace V₁ₛ := @IrreducibleSpace.connectedSpace _ _
-    (@irreducibleSpace_of_isIntegral V₁ₛ G₁C.integralGeometricOpenClosed)
-  let Ωs₁ := SeparableClosure V₁ₛ.functionField
-  let xBase₁ : Spec (.of Ω₁) ⟶ (Q₁ : Scheme) := x₁ ≫ a₁η
-  let yBase₁ : Spec (.of Ωs₁) ⟶ (Q₁ : Scheme) := y₁ ≫ b₁s
-  let xMoved₁ : Spec (.of Ω₁) ⟶ W₁η := x₁ ≫ F₁η.hom
-  let yMoved₁ : Spec (.of Ωs₁) ⟶ V₁ₛ := y₁ ≫ F₁ₛ.hom
-  have hPath₁ : Nonempty (fiber xBase₁ ≅ fiber yBase₁) :=
-    @nonempty_fiber_iso (Q₁ : Scheme) hConnQ₁ Ω₁ Ωs₁ _ _ _ _ xBase₁ yBase₁
-  have hPathη₁ : Nonempty (fiber xMoved₁ ≅ fiber x₁) :=
-    @nonempty_fiber_iso W₁η inferInstance Ω₁ Ω₁ _ _ _ _ xMoved₁ x₁
-  have hPathₛ₁ : Nonempty (fiber yMoved₁ ≅ fiber y₁) :=
-    @nonempty_fiber_iso V₁ₛ hConnV₁ Ωs₁ Ωs₁ _ _ _ _ yMoved₁ y₁
-  let t₁ := hPath₁.some
-  let t₁η := hPathη₁.some
-  let t₁ₛ := hPathₛ₁.some
-  have hNative₁ := exists_splitMarkedDVR_specializations_with_arithmeticAction
-    R p c₁R B₁ Q₁ rfl kₛ c₁ₛ i₁ₛ J₁ₛ J₁η a₁η hJ₁η.symm
-    φ F₁η F₁ₛ F₁₀ F₁ hF₁ηA hF₁ₛ hF₁₀ hFJ₁ₛ m₁R j₀₁ G₁R.disjointR G₁R.complementR
-    hD₁ x₁ sigma hpSigma
-  have hSp₁ := hNative₁ E₁ₛ j₁s rfl hClose₁.symm t₁ t₁η t₁ₛ
-  obtain ⟨P₀₁, hP₀₁, hP₀Snd₁, hP₀Frob₁, hP₀Inertia₁, geometric⟩ :=
-    exists_originalCompletedMarkedProjectionComparison
-      sigma (k := k) (K := K) (F := F) (E := E) (L := L) hFieldK
-      cX jX gXF (iE₁ ≫ cE₁) pXF hFX mark₁ markX P₁ hP₁ F₁η σF hP₁Frob hP₁Inertia
-  obtain ⟨Mη₁, Aη₁, tProj₁, hAbMap₁, hAbComp₁, hGalois₁, hMixedAct₁⟩ := geometric
+  let : IsOpenImmersion j₁s := openV
+  let : QuasiCompact j₁s := compactV
+  let : QuasiSeparated j₁s := sepV
+  let hIntQ₁ : IsIntegral (Q₁ : Scheme) := isIntegral_of_isOpenImmersion (Q₁).ι
+  have : ConnectedSpace (Q₁ : Scheme) :=
+    @IrreducibleSpace.connectedSpace _ _ (@irreducibleSpace_of_isIntegral (Q₁ : Scheme) hIntQ₁)
+  have : ConnectedSpace V₁ₛ := @IrreducibleSpace.connectedSpace V₁ₛ _ hIrrV₁
+  let t₁ := (nonempty_fiber_iso (x₁ ≫ a₁η) (y₁ ≫ b₁s)).some
+  let t₁η := (nonempty_fiber_iso (x₁ ≫ F₁η.hom) x₁).some
+  let t₁ₛ := (nonempty_fiber_iso (y₁ ≫ F₁ₛ.hom) y₁).some
   let yₛ₁ := y₁ ≫ J₁ₛ.hom
   let qₛ₁ := pullback.snd β (i₁ₛ ≫ c₁ₛ)
   let πₛ₁ := tameArithmeticProjection kₛ κ c₁ₛ i₁ₛ (yₛ₁ ≫ qₛ₁)
   let dZ₁ := pullback.snd c₁ₛ β
-  let : Algebra κ Z₁.functionField := (baseToFunctionField (K := κ) (C := Z₁) dZ₁).toAlgebra
+  have : IrreducibleSpace Z₁ := @irreducibleSpace_of_isIntegral Z₁ intZ
+  let : Algebra κ (Z₁).functionField := (baseToFunctionField (K := κ) (C := Z₁) dZ₁).toAlgebra
   let MC₁ := CurveModel.ofSmoothProperCurve (k := κ) (C := Z₁) dZ₁
   let jC₁ : V₁ₛ ⟶ MC₁.C := j₁s
   let EC₁ : MC₁.C ≅ pullback c₁R r := E₁ₛ
-  let : IsOpenImmersion jC₁ := G₁C.openGeometricClosed
-  let : QuasiCompact jC₁ := G₁C.compactGeometricClosedInclusion
-  let : QuasiSeparated jC₁ := G₁C.separatedGeometricClosedInclusion
-  let : IsNormalIntegral MC₁.C := G₁C.normalGeometricClosed
+  let : IsOpenImmersion jC₁ := openV
+  let : QuasiCompact jC₁ := compactV
+  let : QuasiSeparated jC₁ := sepV
+  let : IsNormalIntegral MC₁.C := normalZ
+  have hj₁Scalar : jC₁ ≫ MC₁.toBase = pullback.fst r q₁R := by
+    change (J₁ₛ.hom ≫ (coefficientModelMap β c₁ₛ i₁ₛ ≫ (pullbackSymmetry β c₁ₛ).hom)) ≫
+      pullback.snd c₁ₛ β = _
+    simp only [Category.assoc, pullbackSymmetry_hom_comp_snd, coefficientModelMap,
+      pullback.lift_fst]
+    exact hJ₁ₛCoeff
+  have hBoundary₁ := natCard_completedClosedBoundary_of_splitSections c₁R r B₁
+    (fun a => (m₁R a).val) (fun a => (m₁R a).property) hSupport
+    hDisj MC₁ EC₁ jC₁ hE₁ₛ hClose₁ hj₁Scalar
+  have hGenus₁ : SmoothProperCurve.geometricGenus k cX = genusFF κ (Z₁).functionField :=
+    (geometricGenus_eq_of_completedOriginalOpen (K := K) (L := L) cX jX gXF pXF hFX
+      c₁A I₁.supportComplement.ι u₁ (Spec.algebraMap A F) hCart₁ bR hGenericK s
+      (completedDVR_residueSquare_of_residueMap i eₛ hRes)).trans
+        (geometricGenus_eq_genusFF_baseChange kₛ c₁ₛ κ)
+  have hType₁ : 2 < 2 * genusFF κ (Z₁).functionField + Nat.card (MC₁.openBoundaryPlaces jC₁) := by
+    rw [← hGenus₁, hBoundary₁]
+    exact hHyper₁
+  let n₁E (a : ι₁) := baseChangeBoundarySection c₁R (Spec.algebraMap R E)
+    (m₁R a).val (m₁R a).property
+  have hn₁E a : n₁E a ≫ cE₁ = 𝟙 _ := baseChangeBoundarySection_snd c₁R (Spec.algebraMap R E)
+    (m₁R a).val (m₁R a).property
+  obtain ⟨_, _, _, hRange₁E, hDisj₁E⟩ :=
+    splitBoundary_relativeMarkedOpen c₁R (Spec.algebraMap R E) B₁
+      (fun a => (m₁R a).val) (fun a => (m₁R a).property) hSupport hDisj
+  let : Smooth c₁R := SmoothOfRelativeDimension.smooth 1 c₁R
+  obtain ⟨Baux, hAuxNonempty, hAuxEtale⟩ :=
+    AnabelianGeometry.GeometricFundamentalGroup.exists_finiteEtale_auxiliaryMark_of_smoothProper
+      (↥R) c₁R
+  have hClosedForInertia₁ : b₁s ≫ (Q₁).ι = (jC₁ ≫ EC₁.hom) ≫ pullback.fst c₁R r :=
+    hClose₁.symm.trans (Category.assoc _ _ _).symm
+  have hPrimary₁ := originalMarkedPrimaryKernel_of_literalCompletedLift
+    (R := ↥R) (E := E) (L := L) (C := pullback c₁A bR) (U := U₁)
+    c₁R iE₁ Vη p Q₁ (F := (Z₁).functionField) MC₁ EC₁ jC₁ hClosedForInertia₁
+    Baux hRL (T := ι₁) n₁E hn₁E hDisj₁E hRange₁E a₁η hOpen₁ mark₁
+    k K (X := X) f (Λ := ΩX) x (J := J)
+    μO μL inertia.surjective hValuationInertia
+  obtain ⟨P₀₁, hP₀₁, hP₀Snd₁, hP₀Frob₁, hP₀Inertia₁,
+      Mη₁, Aη₁, tProj₁, hAbMap₁, hAbComp₁, hGalois₁, hMixedAct₁⟩ :=
+    exists_originalCompletedMarkedProjectionComparison
+      sigma (k := k) (K := K) (F := F) (E := E) (L := L) hFieldK
+      cX jX gXF (iE₁ ≫ cE₁) pXF hFX mark₁ markX P₁ hP₁ F₁η σF hP₁Frob hP₁Inertia
   let AB₁ := TopologicalAbelianization π₁ᵗ(dZ₁, j₁s, y₁)
   let : TotallyDisconnectedSpace (TopologicalAbelianization π₁ᵗ(dZ₁, j₁s, y₁)) :=
     totallyDisconnectedSpace_quotient_closedNormal
@@ -383,90 +379,41 @@ theorem exists_oneCurveFrobeniusWithOpen
     k K f x p sigma μO πₛ₁ σO⁻¹ φ⁻¹ (T := π₁ᵗ(pullback.snd c₁R bRL, jGeneric, x₁))
     (U := π₁ᵗ(dZ₁, j₁s, y₁))
   obtain ⟨r₁, rp₁, sp₁, hr₁, hp₁, hsp₁, hFin₁, hRawSurj₁,
-    hRawProP₁, hRawKer₁, hRawAb₁, ⟨native₁⟩⟩ := hSp₁
-  let α₁c := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t₁)).comp
+    hRawProP₁, hRawKer₁, hRawAb₁, ⟨native₁⟩⟩ :=
+    exists_splitMarkedDVR_specializations_with_arithmeticAction
+      R p c₁R B₁ Q₁ rfl kₛ c₁ₛ i₁ₛ J₁ₛ J₁η a₁η hJ₁η.symm
+      φ F₁η F₁ₛ F₁₀ F₁ hF₁ηA hF₁ₛ hF₁₀ hFJ₁ₛ m₁R hDisj hComplement
+      hPicard₁ x₁ sigma hpSigma E₁ₛ j₁s rfl hClose₁.symm t₁ t₁η t₁ₛ
+  let α₁c := (ContinuousMonoidHom.ofClass (continuousConjAut t₁)).comp
     (fundamentalGroupHom a₁η x₁)
   let fRaw₁ : TopologicalAbelianization (π₁ᵉᵗ(x₁)) →ₜ* AB₁ :=
     TopologicalAbelianization.lift (r₁.comp α₁c)
-  let sOrig₁ := sp₁.comp (ContinuousMonoidHom.toContinuousMonoidHom Mη₁.symm)
-  let fOrig₁ := fRaw₁.comp (ContinuousMonoidHom.toContinuousMonoidHom Aη₁.symm)
+  let sOrig₁ := sp₁.comp (ContinuousMonoidHom.ofClass Mη₁.symm)
+  let fOrig₁ := fRaw₁.comp (ContinuousMonoidHom.ofClass Aη₁.symm)
   obtain ⟨hOrigSurj₁, hOrigFin₁, hOrigAbSurj₁, _, hOrigKer₁, hOrigAbSq₁⟩ :=
     originalMixedSpecialization_transport sigma p Mη₁ Aη₁ hAbComp₁ sp₁ fRaw₁
       hsp₁ hFin₁ hRawSurj₁ hRawProP₁ hRawKer₁ hRawAb₁
-  let n₁E (a : ι₁) := baseChangeBoundarySection c₁R (Spec.algebraMap R E)
-    (m₁R a).val (m₁R a).property
-  have hn₁E a : n₁E a ≫ cE₁ = 𝟙 _ := baseChangeBoundarySection_snd c₁R (Spec.algebraMap R E)
-    (m₁R a).val (m₁R a).property
-  obtain ⟨_, _, _, hRange₁E, hDisj₁E⟩ :=
-    splitBoundary_relativeMarkedOpen c₁R (Spec.algebraMap R E) B₁
-      (fun a => (m₁R a).val) (fun a => (m₁R a).property) G₁R.supportR G₁R.disjointR
-  let : Nonempty B₁.subscheme := by
-    let u := (m₁R j₀₁).val (IsLocalRing.closedPoint (↥R))
-    have hu : u ∈ (B₁.support : Set (pullback c₁A bR : Scheme)) := by
-      rw [G₁R.supportR]
-      exact Set.mem_iUnion.mpr ⟨j₀₁, Set.mem_range_self _⟩
-    rw [← B₁.range_subschemeι] at hu
-    obtain ⟨z, _⟩ := hu
-    exact ⟨z⟩
-  have hClosedForInertia₁ : b₁s ≫ Q₁.ι = (jC₁ ≫ EC₁.hom) ≫ pullback.fst c₁R r :=
-    hClose₁.symm.trans (Category.assoc _ _ _).symm
-  have hPrimary₁ := originalMarkedPrimaryKernel_of_literalCompletedLift
-    (R := ↥R) (E := E) (L := L) (C := pullback c₁A bR) (U := U₁)
-    c₁R iE₁ Vη p Q₁ (F := Z₁.functionField) MC₁ EC₁ jC₁ hClosedForInertia₁
-    B₁ hRL (T := ι₁) n₁E hn₁E hDisj₁E hRange₁E a₁η hOpen₁ mark₁
-    k K (X := X) f (Λ := ΩX) x (J := J)
-    μO μL inertia.surjective hValuationInertia
-  have hLabel₁ (a : J)
-      (z : TopologicalAbelianization (π₁ᵉᵗ(x₁))) :
-      Aη₁ (geometricAbelianGaloisAction E L U₁ (iE₁ ≫ cE₁) x₁ (μL a) z) =
-        geometricAbelianGaloisAction k K X f x (μO a) (Aη₁ z) :=
-    hGalois₁ (μL a) (μO a) (hInertiaO a) z
-  have hPrimaryActions₁ := hPrimary₁ Aη₁ hLabel₁ t₁
-  have hPrimaryResult₁ := hPrimaryActions₁ r₁ rp₁ hr₁ hp₁
-  obtain ⟨cₚ₁, hCriterion₁⟩ := hPrimaryResult₁
+  obtain ⟨cₚ₁, hCriterion₁⟩ := hPrimary₁ Aη₁
+    (fun a => hGalois₁ (μL a) (μO a) (hInertiaO a)) t₁ r₁ rp₁ hr₁ hp₁
   let FOrig₁ := coefficientBaseChangeIso k K f σO
   let q₁Native := tameProjection dZ₁ j₁s y₁
   let g₁Native := (tameProjection c₁ₛ i₁ₛ (yₛ₁ ≫ qₛ₁)).comp
     ((fundamentalGroupHom qₛ₁ yₛ₁).comp (fundamentalGroupHom J₁ₛ.hom y₁))
-  have hLifts := exists_paired_originalFrobeniusLifts
-    k K f markX σO sigma x₁ F₁η t₁η
-    (G := π₁ᵗ(dZ₁, j₁s, y₁)) (H := π₁ᵉᵗ(y₁))
-    (P := π₁ᵗ(c₁ₛ, i₁ₛ, yₛ₁ ≫ qₛ₁)) (Γ := Gal(κ/kₛ))
-    πₛ₁ q₁Native g₁Native sp₁ φ⁻¹ Mη₁ native₁
-    (hMixedAct₁ F₁η.hom FOrig₁.hom hP₀Frob₁ t₁η)
-  obtain ⟨tOrig₁, _, ⟨aOrig₁, haOrig₁, hAAct₁⟩, bOrig₁, hbOrig₁, hBAct₁⟩ := hLifts
+  obtain ⟨tOrig₁, _, ⟨aOrig₁, haOrig₁, hAAct₁⟩, bOrig₁, hbOrig₁, hBAct₁⟩ :=
+    exists_paired_originalFrobeniusLifts
+      k K f markX σO sigma x₁ F₁η t₁η
+      (G := π₁ᵗ(dZ₁, j₁s, y₁)) (H := π₁ᵉᵗ(y₁))
+      (P := π₁ᵗ(c₁ₛ, i₁ₛ, yₛ₁ ≫ qₛ₁)) (Γ := Gal(κ/kₛ))
+      πₛ₁ q₁Native g₁Native sp₁ φ⁻¹ Mη₁ native₁
+      (hMixedAct₁ F₁η.hom FOrig₁.hom hP₀Frob₁ t₁η)
   let dOrig₁ := FullOuterEquiv.schemeIsoGroupEquiv x x FOrig₁
     (pullbackFiberIso FOrig₁.hom x ≪≫ tOrig₁)
-  have hj₁Scalar : jC₁ ≫ MC₁.toBase = pullback.fst r (Q₁.ι ≫ c₁R) := by
-    change (J₁ₛ.hom ≫ (coefficientModelMap β c₁ₛ i₁ₛ ≫ (pullbackSymmetry β c₁ₛ).hom)) ≫
-      pullback.snd c₁ₛ β = _
-    simp only [Category.assoc, pullbackSymmetry_hom_comp_snd, coefficientModelMap,
-      pullback.lift_fst]
-    exact hJ₁ₛCoeff
-  have hBoundary₁ := natCard_completedClosedBoundary_of_splitSections c₁R r B₁
-    (fun a => (m₁R a).val) (fun a => (m₁R a).property) G₁R.supportR
-    G₁R.disjointR MC₁ EC₁ jC₁ hE₁ₛ hClose₁ hj₁Scalar
-  have hCenter₁ := completedClosedMixedCenter_of_boundaryCard MC₁ jC₁ p sigma hpSigma
-    hPrimeSigma (hBoundary₁.symm ▸ hThree₁) y₁
+  have hCenter₁ := completedClosedMixedCenter_of_hyperbolic MC₁ jC₁ p sigma hpSigma
+    hPrimeSigma hType₁ y₁
   let comparison : Result :=
-    {
-      primary := cₚ₁
-      specialize := sOrig₁
-      specializeAbelian := fOrig₁
-      surjective := hOrigSurj₁
-      finiteCriterion := hOrigFin₁
-      abelianSquare := hOrigAbSq₁
-      proPrimary := hOrigKer₁
-      primaryCriterion := hCriterion₁
-      geometricResidue := native₁.geometricEquiv
-      centre := hCenter₁
-      genericLift := aOrig₁
-      genericLabel := haOrig₁
-      residueLift := bOrig₁
-      residueLabel := hbOrig₁
-      action := (MixedAbelianProSigma.congr sigma dOrig₁).toMulEquiv
-      genericAction := hAAct₁
-      residueAction := hBAct₁ }
+    ⟨cₚ₁, sOrig₁, fOrig₁, hOrigSurj₁, hOrigFin₁, hOrigAbSq₁, hOrigKer₁, hCriterion₁,
+      native₁.geometricEquiv, hCenter₁, aOrig₁, haOrig₁, bOrig₁, hbOrig₁,
+      (MixedAbelianProSigma.congr sigma dOrig₁).toMulEquiv, hAAct₁, hBAct₁⟩
   have hCartesianEta : IsPullback w₁η a₁η bRL q₁R :=
     (IsPullback.of_hasPullback bRL q₁R).of_iso' J₁η (Iso.refl _) (Iso.refl _) (Iso.refl _)
       (hJ₁ηCoeff.trans (Category.comp_id _).symm) (hJ₁η.trans (Category.comp_id _).symm)
@@ -475,43 +422,19 @@ theorem exists_oneCurveFrobeniusWithOpen
   let S : OriginalCompletedCurveProjectionSquares (I₁.supportComplement.ι ≫ c₁A)
       bR (Spec.algebraMap F K) (Spec.algebraMap K L) bRL s r β gXF u₁ pXF
       (pullback.snd b f) (pullback.fst b f) q₁R w₁η a₁η (i₁ₛ ≫ c₁ₛ) J₁ₛ :=
-    { relative := a₁R
-      relativeCartesian := hQ₁
-      geometricCartesian := hCartesianEta
-      split := P₁
-      splitCartesian := hP₁
-      relativeSquare := hP₁Orig
-      original := P₀₁
-      originalCartesian := hP₀₁
-      splitSquare := hP₀Snd₁
-      closedCoefficient := hJ₁ₛCoeff
-      closedProjection := hJ₁ₛOrig }
-  have hClosedTame := exists_residueTameAndAbelianMaps_of_completedOpenIso J₁ₛ b₁s y₁ πₛ₁
-    q₁Native native₁.geometricEquiv (fundamentalGroupHom qₛ₁ yₛ₁)
-    (tameProjection c₁ₛ i₁ₛ (yₛ₁ ≫ qₛ₁)) native₁.geometricEquiv_apply r₁ hr₁
-  obtain ⟨d, hRep, hClosedAbelian⟩ := hClosedTame
+    ⟨a₁R, hQ₁, hCartesianEta, P₁, hP₁, hP₁Orig, P₀₁, hP₀₁, hP₀Snd₁, hJ₁ₛCoeff, hJ₁ₛOrig⟩
+  obtain ⟨d, hRep, hClosedAbelian⟩ :=
+    exists_residueTameAndAbelianMaps_of_completedOpenIso J₁ₛ b₁s y₁ πₛ₁
+      q₁Native native₁.geometricEquiv (fundamentalGroupHom qₛ₁ yₛ₁)
+      (tameProjection c₁ₛ i₁ₛ (yₛ₁ ≫ qₛ₁)) native₁.geometricEquiv_apply r₁ hr₁
   let : ConnectedSpace (pullback bRL q₁R : Scheme) :=
     J₁η.hom.homeomorph.connectedSpace_iff.mp inferInstance
-  have hPrimeTo := (abelianProSigmaMap_markedCompleteDVR_closed_bijective
+  have hPrimeTo := abelianProSigmaMap_completeDVR_closed_surjective
     R p c₁R B₁ Q₁ rfl (x₁ ≫ J₁η.hom) y₁ (Set.singleton p)ᶜ
-    (fun h => h (Set.mem_singleton p))).surjective
-  let lifted : CompletedCurveAbelianSpecializationLift a₁η b₁s P₀₁ J₁ₛ x₁ y₁ x p πₛ₁
-      (fundamentalGroupHom qₛ₁ yₛ₁) (tameProjection c₁ₛ i₁ₛ (yₛ₁ ≫ qₛ₁))
-      native₁.geometricEquiv fOrig₁ :=
-    { relativePath := t₁
-      originalPath := tProj₁
-      relativeRestriction := r₁
-      residueTame := d
-      residueRepresentative := hRep
-      residueAbelian := hClosedAbelian
-      originalEquiv := Aη₁
-      originalEquiv_apply := hAbMap₁
-      surjective := hRawSurj₁
-      primary := hRawProP₁
-      primeToClosed := hPrimeTo
-      transport := rfl }
-  refine ⟨J₁ₛ, G₁R, G₁C, G₁G, S, ?_⟩
-  exact ⟨tOrig₁, comparison, hOrigAbSurj₁, rfl, ⟨lifted⟩⟩
+    (fun h => h (Set.mem_singleton p))
+  refine ⟨S, tOrig₁, comparison, hOrigAbSurj₁, rfl, ⟨?_⟩⟩
+  exact ⟨t₁, tProj₁, r₁, d, hRep, hClosedAbelian, Aη₁, hAbMap₁, hRawSurj₁, hRawProP₁,
+    hPrimeTo, rfl⟩
 
 end
 
@@ -695,24 +618,25 @@ theorem exists_oneCurveFrobenius
     let b := Spec.algebraMap k K
     let Xbar := pullback b f
     let ΩX := SeparableClosure X.functionField
+    have hIrrX : IrreducibleSpace Xbar :=
+      @irreducibleSpace_of_isIntegral Xbar (originalGeometricOpen_isIntegral k K cX jX)
     let _ : Algebra Xbar.functionField ΩX := markX.fieldAlgebra
     let x := Xbar.genericExtensionMorphism ΩX
     let sigma : Set ℕ := {ℓ}
     let κ := IsLocalRing.ResidueField R
     let φ : Gal(κ/kₛ) := FiniteField.frobeniusAlgEquivOfAlgebraic kₛ κ
     let σO := σF.restrictScalars k
-    let _ : ConnectedSpace Xbar := @IrreducibleSpace.connectedSpace Xbar _
-      (@irreducibleSpace_of_isIntegral Xbar (originalGeometricOpen_isIntegral k K cX jX))
+    have _ : ConnectedSpace Xbar := @IrreducibleSpace.connectedSpace Xbar _ hIrrX
     originalCompletedPointedFrobeniusExists (A := A) (L := L)
       R i eₛ c₁A I₁ n₁A hn₁A hRL
       k K f x p sigma μO σO φ := by
-  intro f b Xbar ΩX hΩX x sigma κ φ σO hConnX
+  intro f b Xbar ΩX hIrrX hΩX x sigma κ φ σO hConnX
   have expanded := exists_oneCurveFrobeniusWithOpen
     (k := k) (K := K) (F := F) (A := A) eₛ cX jX markX gXF pXF hFX c₁A I₁ u₁ hCart₁
-    hThree₁ n₁A hn₁A hInj₁ hI₁ p ℓ hℓ hℓp (E := E) (L := L) R i t τ α hRes hFrob hFixA hτ
+    (lt_of_lt_of_le (show 2 < Nat.card ι₁ from hThree₁) (Nat.le_add_left _ _))
+    n₁A hn₁A hInj₁ hI₁ p ℓ hℓ hℓp (E := E) (L := L) R i t τ α hRes hFrob hFixA hτ
     hα σF hσF hFieldK hGenericK hRL μO inertia hInertiaO Vη hValuationInertia
-  obtain ⟨J, relative, closed, generic, _, selected⟩ := expanded
-  obtain ⟨path, comparison, surjective, action, _⟩ := selected
+  obtain ⟨J, relative, closed, generic, _, path, comparison, surjective, action, _⟩ := expanded
   exact ⟨J, relative, closed, generic, path, comparison, surjective, action⟩
 
 end

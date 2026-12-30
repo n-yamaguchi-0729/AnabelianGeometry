@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,8 @@ open scoped RatFunc
 
 namespace AnabelianGeometry.KummerTheory
 
-attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra projectiveSpace_isIntegral
+attribute [local instance] MvPolynomial.gradedAlgebra Polynomial.algebra
+  Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj
 
 private theorem spec_comp_three
     {A B C D : CommRingCat} (f : A ⟶ B) (g : B ⟶ C) (h : C ⟶ D)
@@ -97,7 +98,7 @@ theorem openCyclicCover_rootScale_functionField_chart
   intro M c S hi W f g conn i hOpen e hroot hcoeff hchart integral algebra C d
   let p : W.left ⟶ W.left := d.asIso.hom.left
   have hp : DenseRange p := d.asIso.hom.left.surjective.denseRange
-  let v := j.functionFieldMap hj (M.ffEquiv (u.val : RatFunc k))
+  let v := j.denseFieldMap hj (M.ffEquiv (u.val : RatFunc k))
   let ρ := scalarRoot M n j ζ
   let τ := kummerRootScale (n : ℕ) v ρ
   let a := τ.toRingHom.comp (e.symm.toRingHom.comp C.symm.toRingHom)

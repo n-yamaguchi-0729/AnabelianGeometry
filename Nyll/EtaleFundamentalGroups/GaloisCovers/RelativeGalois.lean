@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,11 +8,12 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroup
+import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackComponent
 
 /-! # Actual Galois covers over intermediate finite étale schemes
 
-The relative deck transformations are constructed from the original ones.
-Their transitivity on each actual geometric fiber proves the Galois property.
+The graph of the intermediate map exhibits its source as a connected
+subobject of the pullback of the original Galois cover.
 -/
 
 @[expose] public section
@@ -38,56 +39,23 @@ theorem isGalois_over_intermediate
   have : ConnectedSpace W.left := inferInstanceAs (ConnectedSpace A.left)
   have : IsConnected W := isConnected_of_connectedSpace_left W
   let geomIntermediate : Spec (.of Ω) ⟶ B.left := geom ≫ f.left
-  let geomBase : Spec (.of Ω) ⟶ S := geom ≫ A.hom
-  apply (isGalois_iff_pretransitive (fiber geomIntermediate) W).2
-  constructor
-  intro a b
-  let za := fiberObjEquivHom geomIntermediate W a
-  let zb := fiberObjEquivHom geomIntermediate W b
-  have hbase (z : Over.mk geomIntermediate ⟶ W.toComma) : z.left ≫ A.hom = geomBase := by
-    calc
-      z.left ≫ A.hom = z.left ≫ (f.left ≫ B.hom) :=
-        congrArg (z.left ≫ ·) (MorphismProperty.Over.w f).symm
-      _ = (z.left ≫ f.left) ≫ B.hom := (Category.assoc _ _ _).symm
-      _ = geomIntermediate ≫ B.hom := congrArg (· ≫ B.hom) z.w
-      _ = geomBase := (Category.assoc _ _ _).trans
-        (congrArg (geom ≫ ·) (MorphismProperty.Over.w f))
-  let qa : Over.mk geomBase ⟶ A.toComma := Over.homMk za.left (hbase za)
-  let qb : Over.mk geomBase ⟶ A.toComma := Over.homMk zb.left (hbase zb)
-  let xa := (fiberObjEquivHom geomBase A).symm qa
-  let xb := (fiberObjEquivHom geomBase A).symm qb
-  have : MulAction.IsPretransitive (Aut A) ((fiber geomBase).obj A) :=
-    (isGalois_iff_pretransitive (fiber geomBase) A).1 inferInstance
-  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq (Aut A) xa xb
-  change (fiber geomBase).map σ.asIso.hom xa = xb at hσ
-  have hfab : (fiber geomBase).map f xa = (fiber geomBase).map f xb := by
-    change (fiber geomBase).map f ((fiberObjEquivHom geomBase A).symm qa) =
-      (fiber geomBase).map f ((fiberObjEquivHom geomBase A).symm qb)
-    rw [fiberObjEquivHom_symm_naturality, fiberObjEquivHom_symm_naturality]
-    apply congrArg (fiberObjEquivHom geomBase B).symm
-    apply Over.OverMorphism.ext
-    exact za.w.trans zb.w.symm
-  have hf : σ.asIso.hom ≫ f = f := by
-    apply evaluation_injective_of_isConnected (fiber geomBase) A B xa
-    change (fiber geomBase).map (σ.asIso.hom ≫ f) xa = (fiber geomBase).map f xa
-    rw [Functor.map_comp, FintypeCat.comp_apply, hσ]
-    exact hfab.symm
-  let eσ : A.left ≅ A.left :=
-    (FiniteEtale.forget S ⋙ Over.forget S).mapIso σ.asIso
-  have hσd : eσ.hom ≫ f.left = f.left :=
-    congrArg (fun k : A ⟶ B => k.left) hf
-  let τ : Aut W := Aut.of (MorphismProperty.Over.isoMk eσ hσd)
-  refine ⟨τ, ?_⟩
-  change (fiber geomIntermediate).map τ.asIso.hom a = b
-  apply (fiberObjEquivHom geomIntermediate W).injective
-  refine (fiberObjEquivHom_naturality geomIntermediate τ.asIso.hom a).symm.trans ?_
-  apply Over.OverMorphism.ext
-  have hσ' : (fiberObjEquivHom geomBase A).symm (qa ≫ σ.asIso.hom.hom) =
-      (fiberObjEquivHom geomBase A).symm qb := by
-    exact (fiberObjEquivHom_symm_naturality geomBase σ.asIso.hom qa).symm.trans hσ
-  have hpoints := congrArg
-    (fun q : Over.mk geomBase ⟶ A.toComma => q.left)
-    ((fiberObjEquivHom geomBase A).symm.injective hσ')
-  exact hpoints
+  let p := Limits.pullback.fst A.hom B.hom
+  have square : 𝟙 A.left ≫ A.hom = f.left ≫ B.hom :=
+    (Category.id_comp _).trans (MorphismProperty.Over.w f).symm
+  let graph : W ⟶ (pullback B.hom).obj A := MorphismProperty.Over.homMk
+    (Limits.pullback.lift (𝟙 A.left) f.left square)
+    (Limits.pullback.lift_snd (𝟙 A.left) f.left square)
+  have section_eq : graph.left ≫ p = 𝟙 A.left :=
+    Limits.pullback.lift_fst (𝟙 A.left) f.left square
+  have : Mono graph := by
+    constructor
+    intro C a b h
+    apply MorphismProperty.Over.Hom.ext
+    have eq := congrArg (fun k : C ⟶ (pullback B.hom).obj A => k.left ≫ p) h
+    change (a.left ≫ graph.left) ≫ p = (b.left ≫ graph.left) ≫ p at eq
+    erw [Category.assoc, Category.assoc, section_eq, Category.comp_id, Category.comp_id] at eq
+    exact eq
+  let z := (fiberObjEquivHom geomIntermediate W).symm (Over.homMk geom rfl)
+  exact isGalois_of_mono_pullback (X := B.left) (Y := S) B.hom geomIntermediate A W graph z
 
 end AlgebraicGeometry.FiniteEtale

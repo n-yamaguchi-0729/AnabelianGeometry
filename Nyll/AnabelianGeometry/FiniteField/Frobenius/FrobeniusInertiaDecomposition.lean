@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,8 +66,8 @@ theorem finiteField_subgroup_eq_of_inertia_eq_of_frobenius_mem
     (hI : D ⊓ π.toMonoidHom.ker = E ⊓ π.toMonoidHom.ker)
     (d : P) (hdD : d ∈ D) (hdE : d ∈ E)
     (hdπ : π d = FiniteField.frobeniusAlgEquivOfAlgebraic k κ) : D = E := by
-  let ιD : D →ₜ* P := ⟨D.subtype, continuous_subtype_val⟩
-  let ιE : E →ₜ* P := ⟨E.subtype, continuous_subtype_val⟩
+  let ιD : D →ₜ* P := ⟨D.subtype, continuous_subtypeVal⟩
+  let ιE : E →ₜ* P := ⟨E.subtype, continuous_subtypeVal⟩
   let πD := π.comp ιD
   let πE := π.comp ιE
   obtain ⟨sD, hsD, hsDF⟩ :=

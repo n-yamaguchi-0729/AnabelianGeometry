@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,9 +39,9 @@ def coefficientFiberComparison : fiber (xi ≫ f) ≅ fib k L :=
 
 /-- The arithmetic quotient using the actual coefficient embedding. -/
 def coefficientProjection : π₁ᵉᵗ(xi) →ₜ* Gal(L/k) :=
-  (ContinuousMonoidHom.toContinuousMonoidHom
+  (ContinuousMonoidHom.ofClass
     (suppliedGaloisEquivFundamentalGroup k L).symm).comp
-    ((ContinuousMonoidHom.toContinuousMonoidHom
+    ((ContinuousMonoidHom.ofClass
       (continuousConjAut (coefficientFiberComparison k L Ω f xi hbase))).comp
         (fundamentalGroupHom f xi))
 

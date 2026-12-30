@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,8 +48,8 @@ theorem finiteEtaleFunctionFieldImage_le_hilbertClassField
       [IsScalarTower k (RatFunc k) X.functionField]
       [FunctionField k X.functionField] [HasPrincipalDivisors k X.functionField]
       (Y : FiniteEtale X) [IsGalois Y] [IsMulCommutative (Aut Y)],
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (i : Y.left.functionField →ₐ[X.functionField] SeparableClosure X.functionField),
     let _ : Algebra k (SeparableClosure X.functionField) :=
       ((algebraMap X.functionField (SeparableClosure X.functionField)).comp
@@ -67,7 +67,7 @@ theorem finiteEtaleFunctionFieldImage_le_hilbertClassField
         congrArg (algebraMap X.functionField (SeparableClosure X.functionField))
           (IsScalarTower.algebraMap_apply k (RatFunc k) X.functionField x))
     ∀ (x : closedPoints X) (ε : Spec (.of k) ⟶ X)
-      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint k) = x.1)
+      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint k) = x.val)
       (s : Spec (.of k) ⟶ Y.left) (_ : s ≫ Y.hom = ε),
       i.fieldRange ≤ (hilbertClassField k X.functionField
         {(CurveModel.ofSmoothProperCurve c).placeOfPoint x}
@@ -99,7 +99,7 @@ theorem finiteEtaleFunctionFieldImage_le_hilbertClassField
   have : Etale p := hetaleY
   have hfields : N.ffEquiv.toRingHom.comp
       ((algebraMap X.functionField E.val).comp M.ffEquiv.symm.toRingHom) =
-        (show Y.left ⟶ X from Y.hom).functionFieldMap
+        (show Y.left ⟶ X from Y.hom).denseFieldMap
           (finiteEtale_hom_denseRange_of_isConnected Y) := by
     ext a
     change i.equivFieldRange.symm (algebraMap X.functionField i.fieldRange a) =
@@ -115,7 +115,7 @@ theorem finiteEtaleFunctionFieldImage_le_hilbertClassField
   apply finiteEtale_le_hilbertClassField_of_rational_fiber k X.functionField E
     M N p rfl hgeneric x ε hε hεx
   intro y hy
-  exact FiniteEtale.exists_rationalPoint_lift_through_of_isGalois Y ε s hs y.1
+  exact FiniteEtale.exists_rationalPoint_lift_through_of_isGalois Y ε s hs y.val
     (hy.trans hεx.symm)
 
 end EtaleFundamentalGroups

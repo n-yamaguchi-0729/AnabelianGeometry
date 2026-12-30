@@ -95,11 +95,11 @@ theorem exists_eval_finCons_one_ne_zero
       apply hs
       rw [← Finsupp.cons_tail s, ← finSuccEquiv_coeff_coeff]
       change (p.coeff (s 0)).coeff s.tail = 0
-      simp only [hi, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [hi, AddMonoidAlgebra.coeff_zero, zero_apply]
     intro hq₀
     apply hs
     have hcoeff := congrArg (fun g : MvPolynomial (Fin n) K ↦ g.coeff s.tail) hq₀
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
     rw [show q.coeff s.tail = F.coeff s by
       dsimp only [q]
       rw [Polynomial.eval_eq_sum, Polynomial.sum_def, MvPolynomial.coeff_sum]

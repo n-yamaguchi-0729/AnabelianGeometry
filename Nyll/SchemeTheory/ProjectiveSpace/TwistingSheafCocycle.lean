@@ -98,7 +98,7 @@ theorem iSup_twistingCover : ⨆ i, twistingCover R n i = ⊤ := by
   apply top_unique
   rw [← Proj.iSup_basicOpen_eq_top 𝒜
     (MvPolynomial.X : Fin (n + 1) → MvPolynomial (Fin (n + 1)) R)
-    (irrelevant_le_span_X R n)]
+    (Stacks.AlgebraicGeometry.ProjPolyChart.irrelevant_le_span_X R n)]
   apply iSup_le
   intro i
   exact le_iSup (twistingCover R n) (ULift.up i)

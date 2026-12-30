@@ -74,9 +74,6 @@ theorem hasPuncturedPurity_of_complete_regularLocal_quotient_span_singleton
     let : Nonempty U :=
       AlgebraicGeometry.Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim
         R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, AlgebraicGeometry.Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     infer_instance
   have hconnectedQuotient : ConnectedSpace
@@ -146,7 +143,8 @@ theorem hasPuncturedPurity_of_complete_regularSystem_prefix_two
         ringKrullDim R) := by
     have hfullDim := Kummer.regularSystem_length_eq_ringKrullDim
       (xs ++ [y, z]) hreg hgen
-    simpa using hfullDim
+    rw [List.length_append, List.length_cons, List.length_cons, List.length_nil] at hfullDim
+    exact hfullDim
   have hdim :
       ((((xs.length + 2 : ℕ) : ℕ∞) : WithBot ℕ∞) ≤
         ringKrullDim R) := hdimEq.le
@@ -163,9 +161,6 @@ theorem hasPuncturedPurity_of_complete_regularSystem_prefix_two
     let : Nonempty U :=
       AlgebraicGeometry.Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim
         R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, AlgebraicGeometry.Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     infer_instance
   have hconnectedQ : ConnectedSpace
@@ -179,9 +174,6 @@ theorem hasPuncturedPurity_of_complete_regularSystem_prefix_two
     let : Nonempty U :=
       AlgebraicGeometry.Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim
         Q hposQ
-    let : IsOpenImmersion j := by
-      dsimp only [j, AlgebraicGeometry.Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     infer_instance
   have hpurityQ :

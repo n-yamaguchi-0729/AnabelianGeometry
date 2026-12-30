@@ -26,6 +26,8 @@ is assumed.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
@@ -50,17 +52,17 @@ theorem exists_affine_pullback_local_representative
       ∃ (U : X.Etale)
         (u : (Scheme.pointSmallEtale (s ≫ q)).fiber.obj U)
         (_ : IsAffine U.left) (a : F.obj.obj (op U))
-        (W : ((etaleBaseChange q).obj U).left.Opens),
+        (W : ((smallEtaleBaseChange q).obj U).left.Opens),
         (etalePushforwardGeometricLift q (s ≫ q) ⟨s, rfl⟩ U u).left
           (default : Spec (CommRingCat.of Ω)) ∈ W ∧
-        let j : (Scheme.Etale.mk (W.ι ≫ ((etaleBaseChange q).obj U).hom) : Y.Etale) ⟶
-            (etaleBaseChange q).obj U :=
+        let j : (Scheme.Etale.mk (W.ι ≫ ((smallEtaleBaseChange q).obj U).hom) : Y.Etale) ⟶
+            (smallEtaleBaseChange q).obj U :=
           MorphismProperty.Over.homMk
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤) W.ι rfl
-        let g : (etaleBaseChange q).obj U ⟶ Scheme.Etale.mk (𝟙 Y) :=
+        let g : (smallEtaleBaseChange q).obj U ⟶ Scheme.Etale.mk (𝟙 Y) :=
           MorphismProperty.Over.homMk
             (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)
-            ((etaleBaseChange q).obj U).hom (Category.comp_id _)
+            ((smallEtaleBaseChange q).obj U).hom (Category.comp_id _)
         G.obj.map j.op (η.hom.app (op U) a) = G.obj.map (j ≫ g).op b := by
   intro G η b
   have : Y.smallEtaleTopology.HasSheafCompose (forget (ModuleCat.{u} Λ)) := by
@@ -72,7 +74,7 @@ theorem exists_affine_pullback_local_representative
   let Ψ := Scheme.pointSmallEtale s
   let k : Φ.sheafFiber.obj F ⟶ Ψ.sheafFiber.obj G :=
     Φ.sheafFiber.map η ≫ etalePushforwardStalkComponent q (s ≫ q) ⟨s, rfl⟩ G
-  have : IsIso k := etalePullbackUnit_stalkComponent_isIso q s Λ F
+  have : IsIso k := etalePullbackUnit_stalkComponent_isIso q (s ≫ q) ⟨s, rfl⟩ Λ F
   let c : (Φ.sheafFiber (A := ModuleCat.{u} Λ)).obj F :=
     inv k (etaleGlobalSectionsGerm s Λ G b)
   have hk : k c = etaleGlobalSectionsGerm s Λ G b :=
@@ -86,7 +88,7 @@ theorem exists_affine_pullback_local_representative
     have hd := Φ.toPresheafFiber_w d u F.obj
     rw [hdu] at hd
     exact (ConcreteCategory.congr_hom hd a₀).trans ha₀
-  let B : Y.Etale := (etaleBaseChange q).obj U
+  let B : Y.Etale := (smallEtaleBaseChange q).obj U
   let z : Ψ.fiber.obj B := etalePushforwardGeometricLift q (s ≫ q) ⟨s, rfl⟩ U u
   let g : B ⟶ Scheme.Etale.mk (𝟙 Y) := MorphismProperty.Over.homMk
     (P := show MorphismProperty Scheme.{u} from @Etale) (Q := ⊤)

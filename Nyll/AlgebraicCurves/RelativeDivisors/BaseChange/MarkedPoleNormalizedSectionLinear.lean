@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,8 +22,7 @@ universe u
 open AlgebraicGeometry CategoryTheory Opposite
 open AlgebraicGeometry.Scheme.TwoAffineOpenCover AlgebraicCurves.RelativeDivisors
 open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_exists_unique_section_of_pullbackSection_closedCover.AlgebraicGeometry
-open Scheme.Modules.GlueSect
+open AlgebraicGeometry.Scheme.Modules
 
 namespace AnabelianGeometry.WeightFiltration
 
@@ -42,7 +41,7 @@ def markedPoleSectionLinear
   letI : Module R Γ(M, U) := moduleSectionsOfHom c M U
   haveI : IsScalarTower R Γ(X, U) Γ(M, U) := isScalarTower_sections c M U
   let restrict := restrictSections c M r
-  let t := M.presheaf.map (homOfLE r).op (gsec I.invModuleSection)
+  let t := M.presheaf.map (homOfLE r).op (sectionAt I.invModuleSection ⊤)
   have hSpec (m : Γ(M, ⊤)) : markedPoleSectionFunction I hI m • t = restrict m :=
     markedPoleSectionFunction_spec I hI m
   have hInjective : Function.Injective fun x : Γ(X, U) => x • t :=
@@ -57,7 +56,8 @@ def markedPoleSectionLinear
     apply hInjective
     change markedPoleSectionFunction I hI (a • x) • t =
       (a • markedPoleSectionFunction I hI x) • t
-    rw [smul_assoc, hSpec, hSpec, map_smul]
+    rw [smul_assoc, hSpec, hSpec]
+    exact restrict.map_smul a x
 
 /-- The linear comparison retains the original normalized function. -/
 @[simp] theorem markedPoleSectionLinear_apply

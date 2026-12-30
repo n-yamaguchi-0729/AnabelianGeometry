@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,7 +32,7 @@ open EtaleFundamentalGroups.Cohomology
 
 namespace AnabelianGeometry
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 /-- An open immersion into a smooth proper curve with no omitted closed
 points is an isomorphism. The generic point already belongs to every
@@ -100,7 +100,7 @@ theorem exists_openCover_finiteH1_exponent
   let cW : W.left ⟶ Spec (.of K) := W.hom ≫ j ≫ M.toBase
   let : Algebra K W.left.functionField := (baseToFunctionField cW).toAlgebra
   obtain ⟨N, d, k, hd, hfinite, hk, hsquare, hb⟩ :=
-    exists_open_cover_curveModel_square_boundary M j W
+    exists_open_cover_curveModel_square_boundary_of_perfectField M j W
   have : IsFinite d := hfinite
   have : IsOpenImmersion k := hk
   have hsurj : Function.Surjective d :=

@@ -34,7 +34,7 @@ universe u
 
 /-- The indices of the first `r` members of a `d`-element parameter family. -/
 def boundaryIndices (d r : ℕ) : Finset (Fin d) :=
-  Finset.univ.filter fun i ↦ i.1 < r
+  Finset.univ.filter fun i ↦ i.val < r
 
 /-- The product of the parameter functions labelling the boundary branches. -/
 def boundaryProduct {R : Type u} [CommMonoid R] {d : ℕ}
@@ -62,9 +62,9 @@ def IsSplitStrictNormalCrossingsAt
     {R : Type u} [CommRing R] [IsLocalRing R] {d : ℕ}
     (f : R) (t : Fin d → R) (r : ℕ) : Prop :=
   0 < r ∧ r ≤ d ∧ IsRegularSystemOfParameters t ∧
-    (∀ i : Fin d, i.1 < r → Prime (t i)) ∧
+    (∀ i : Fin d, i.val < r → Prime (t i)) ∧
     Associated f (boundaryProduct t r) ∧
-    (∀ i : Fin d, i.1 < r →
+    (∀ i : Fin d, i.val < r →
       IsRegularRing (R ⧸ Ideal.span {t i}))
 
 end EtaleFundamentalGroups

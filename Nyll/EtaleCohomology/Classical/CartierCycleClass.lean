@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,6 +30,8 @@ noncomputable section
 
 universe u
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory
 
 namespace EtaleCohomology
@@ -50,25 +52,5 @@ def effectiveCartierCycleClass
     Sheaf.H.{u} (etaleRootsOfUnitySheaf X n) 2 :=
   Sheaf.H.δ (etaleKummerComplex_shortExact X hn hnX) 1 2 rfl
     (effectiveCartierMultiplicativeGroupH1 D)
-
-/-- The empty divisor represents zero in original étale H¹(Gm). -/
-theorem effectiveCartierMultiplicativeGroupH1_empty
-    (X : Scheme.{u}) [IsIntegral X] :
-    effectiveCartierMultiplicativeGroupH1 (Scheme.EffectiveCartierDivisor.empty X) = 0 := by
-  let S : ShortComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :=
-    etaleGenericUnitShortComplex X
-  have hS : S.ShortExact := etaleGenericUnitShortComplex_shortExact X
-  let δ : Sheaf.H.{u} S.X₃ 0 →+ Sheaf.H.{u} S.X₁ 1 := Sheaf.H.δ hS 0 1 rfl
-  have hzero : (effectiveCartierGenericUnitH0 (Scheme.EffectiveCartierDivisor.empty X) :
-      Sheaf.H.{u} S.X₃ 0) = 0 := effectiveCartierGenericUnitH0_empty X
-  change δ (effectiveCartierGenericUnitH0 (Scheme.EffectiveCartierDivisor.empty X)) = 0
-  exact (congrArg δ hzero).trans δ.map_zero
-
-/-- The empty divisor has zero original Kummer cycle class. -/
-theorem effectiveCartierCycleClass_empty
-    (X : Scheme.{u}) [IsIntegral X] {n : ℕ}
-    (hn : 0 < n) (hnX : IsUnit (n : Γ(X, ⊤))) :
-    effectiveCartierCycleClass (Scheme.EffectiveCartierDivisor.empty X) hn hnX = 0 := by
-  rw [effectiveCartierCycleClass, effectiveCartierMultiplicativeGroupH1_empty, map_zero]
 
 end EtaleCohomology

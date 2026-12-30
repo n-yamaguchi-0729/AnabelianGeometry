@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -230,7 +230,7 @@ theorem exists_cofinalReconstructedFieldEquiv :
     intro hzero
     have h := hW
     change m₁ (algebraicConstantPlaceRestrict (K := K₁) C₁ K₁ W) = 1 at h
-    rw [hzero, Finsupp.zero_apply] at h
+    rw [hzero, zero_apply] at h
     exact zero_ne_one h
   have hz₂ : m₂ ≠ 0 := by
     let i : I := ⟨1⟩
@@ -238,7 +238,7 @@ theorem exists_cofinalReconstructedFieldEquiv :
       (hmodulus i _).trans
         ((geometricArtinPlaceAtStage_modulus k₁ K₁ Ω₁ m₁ i W).trans hW)
     intro hzero
-    rw [reindexAlongPlaces_apply, hzero, Finsupp.zero_apply] at h
+    rw [reindexAlongPlaces_apply, hzero, zero_apply] at h
     exact zero_ne_one h
   obtain ⟨i₀, _, hb₁⟩ := exists_geometricArtinStage_other_boundary k₁ K₁ Ω₁ m₁
     ⟨1⟩ W V hWV

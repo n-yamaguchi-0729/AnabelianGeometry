@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,8 +45,8 @@ theorem relativeAbelianSpecializationLift_equivariant
     (hp : ∀ v, (primaryQuotientPair p A (r (d v))).1 =
       (primaryQuotientPair p A (E (r v))).1) :
     ∀ v, r (d v) = E (r v) := by
-  let r₁ := r.comp (ContinuousMonoidHom.toContinuousMonoidHom d)
-  let r₂ := (ContinuousMonoidHom.toContinuousMonoidHom E).comp r
+  let r₁ := r.comp (ContinuousMonoidHom.ofClass d)
+  let r₂ := (ContinuousMonoidHom.ofClass E).comp r
   have hEq : r₁ = r₂ := by
     apply relativeAbelianLift_ext_of_primeTo_comparison p a h r₁ r₂ _ hp
     apply ContinuousMonoidHom.ext
@@ -74,8 +74,8 @@ theorem relativeMixedSpecializationLift_equivariant
   let C := MixedAbelianProSigma.congr sigma e
   let eAb := TopologicalAbelianization.congr C
   let m : G →ₜ* M := MixedAbelianProSigma.mk sigma
-  let v := (ContinuousMonoidHom.toContinuousMonoidHom C.symm).comp
-    (u.comp (ContinuousMonoidHom.toContinuousMonoidHom d))
+  let v := (ContinuousMonoidHom.ofClass C.symm).comp
+    (u.comp (ContinuousMonoidHom.ofClass d))
   have h₁ : v.comp a = m.comp q := by
     apply ContinuousMonoidHom.ext
     intro z
@@ -152,7 +152,7 @@ theorem relativeMixedLift_equivariant_of_proper_square
   have hClosed (z : B) : r (a (b z)) = action (r (a z)) := by
     rw [hr, hr, TopologicalAbelianization.congr_apply_mk, hq]
   have hR := relativeAbelianLift_natural_of_proper_square p a a j j
-    (b : B →ₜ* B) (d : T →ₜ* T) F (action : Ab →ₜ* Ab)
+    b.toContinuousMonoidHom d.toContinuousMonoidHom F action.toContinuousMonoidHom
     ha hj hProper hPrimeTo r r hClosed rₚ rₚ hp hp
   exact relativeMixedSpecializationLift_equivariant a q b d e ha hq sigma r hR u hu hAb hUnique
 

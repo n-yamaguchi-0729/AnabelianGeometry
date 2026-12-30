@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,6 +38,8 @@ divisor v and fixing the sign needed by the degree calculation.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits Abelian Opposite
 
@@ -161,9 +163,10 @@ theorem genericUnitCechEdge_exists_regularLift_and_descent
     have : Epi (abelianCechFirstRelationMap J hT f) :=
       abelianCechFirstRelationMap_epi J hT f
     apply (cancel_epi (abelianCechFirstRelationMap J hT f)).mp
-    rw [← Category.assoc, abelianCechFirstRelationMap_comp,
+    rw [← Category.assoc, abelianCechFirstRelationMap, kernel.lift_ι,
       Preadditive.comp_sub, ← Category.assoc, ht₀,
       Preadditive.nsmul_comp, Preadditive.comp_nsmul, hv, sub_self, comp_zero]
+    exact (abelianCechUnitAugmentationComplex J hT f).zero
   let a : (constantSheaf J AddCommGrpCat.{u}).obj
       (AddCommGrpCat.of (ULift.{u} ℤ)) ⟶ (S).X₃ :=
     Abelian.epiDesc A.g (t₀ ≫ (S).g - N • v) hzero
@@ -177,11 +180,8 @@ theorem genericUnitCechEdge_exists_regularLift_and_descent
     exact Set.range_eq_univ.mp (by
       simpa only [Set.iUnion_const] using
         (Scheme.ofArrows_mem_smallEtaleTopology_iff (fun _ : PUnit.{u + 1} => f)).mp hf')
-  have hgf : Sieve.generate (Presieve.singleton (g ≫ f)) ∈ J T := by
-    have hcover : Sieve.ofArrows (fun _ : PUnit.{u + 1} => W) (fun _ => g ≫ f) ∈ J T := by
-      rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.iUnion_const]
-      exact Set.range_eq_univ.mpr (hfs.comp hSurjective.surj)
-    simpa only [Sieve.ofArrows, Presieve.ofArrows_pUnit] using hcover
+  have hgf : Sieve.generate (Presieve.singleton (g ≫ f)) ∈ J T :=
+    singleton_mem_smallEtaleTopology_of_surjective (g ≫ f) (hfs.comp hSurjective.surj)
   let d₁' := (Q).map (freeCechEdgeBoundaryNat (yoneda.map (g ≫ f)))
   let d₂' := (Q).map (freeCechTriangleBoundaryNat (yoneda.map (g ≫ f)))
   let t := (P).map g ≫ t₀ - N • u

@@ -50,10 +50,10 @@ theorem exists_finitelyGenerated_normal_good_model_finite_residue
           AbelianSchemePropertyBundle T f₀ ∧ G₀.IsCommutative ∧
           ∀ (Z : Scheme) (t : Z ⟶ Spec (CommRingCat.of K))
             (P Q : SchemeHomOver t f),
-            (G.mul t P Q).1 ≫ a =
+            (G.mul t P Q).val ≫ a =
               (G₀.mul (t ≫ Spec.map (CommRingCat.ofHom (algebraMap T K)))
-                ⟨P.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.2]⟩
-                ⟨Q.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.2]⟩).1 := by
+                ⟨P.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.property]⟩
+                ⟨Q.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.property]⟩).val := by
   obtain ⟨S, hS, hfracS, hunitS, _, _, _, _, _, X₁, f₁, G₁,
       a₁, ha₁, hX₁, hc₁, hmul₁⟩ :=
     exists_finitelyGenerated_good_model_finite_residue K hfg G hc hX ell hell
@@ -72,7 +72,7 @@ theorem exists_finitelyGenerated_normal_good_model_finite_residue
     apply Subtype.ext
     apply hb.hom_ext
     · rw [hmulb Z t P Q, hmulb Z t Q P, hc₁.mul_comm]
-    · exact (G₂.mul t P Q).2.trans (G₂.mul t Q P).2.symm
+    · exact (G₂.mul t P Q).property.trans (G₂.mul t Q P).property.symm
   have : Algebra.FiniteType ℤ T := (Subalgebra.fg_iff_finiteType T).mp hT
   obtain ⟨m, hm⟩ := Ideal.exists_maximal T
   have : m.IsMaximal := hm
@@ -121,10 +121,10 @@ theorem exists_finitelyGenerated_normal_local_good_model
           AbelianSchemePropertyBundle H f₀ ∧ G₀.IsCommutative ∧
           ∀ (Z : Scheme) (t : Z ⟶ Spec (CommRingCat.of K))
             (P Q : SchemeHomOver t f),
-            (G.mul t P Q).1 ≫ a =
+            (G.mul t P Q).val ≫ a =
               (G₀.mul (t ≫ Spec.map (CommRingCat.ofHom (algebraMap H K)))
-                ⟨P.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.2]⟩
-                ⟨Q.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.2]⟩).1 := by
+                ⟨P.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.property]⟩
+                ⟨Q.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.property]⟩).val := by
   obtain ⟨T, hT, hfrac, hnormal, hunitT, m, hm, hfinite, hprime, hnotdvd,
       X₁, f₁, G₁, a₁, ha₁, hX₁, hc₁, hmul₁⟩ :=
     exists_finitelyGenerated_normal_good_model_finite_residue K hfg G hc hX ell hell
@@ -162,7 +162,7 @@ theorem exists_finitelyGenerated_normal_local_good_model
     apply Subtype.ext
     apply hb.hom_ext
     · rw [hmulb Z t P Q, hmulb Z t Q P, hc₁.mul_comm]
-    · exact (G₂.mul t P Q).2.trans (G₂.mul t Q P).2.symm
+    · exact (G₂.mul t P Q).property.trans (G₂.mul t Q P).property.symm
   exact ⟨inferInstance, inferInstance, hnoethH, hnormalH, hfracH, hfiniteH, hunitH,
     hprimeH, hnotdvdH, X₂, f₂, G₂, a₂, ha₂, hX₂, hc₂, hmul₂⟩
 

@@ -74,7 +74,7 @@ theorem originalResidueCompactification_geometry
       (_ : IsLocallyNoetherian V),
       IsOpenImmersion j ∧ QuasiCompact j ∧ QuasiSeparated j := by
   intro t Z d j
-  let _ : IsIntegral Z := isIntegral_pullback_Spec_field k c t
+  let _ : IsIntegral Z := isIntegral_pullback_Spec_field t
   let _ : IsProper d := inferInstanceAs (IsProper (pullback.snd c t))
   let hd : SmoothOfRelativeDimension 1 d :=
     MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1)

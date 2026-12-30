@@ -105,7 +105,7 @@ theorem modulusBoundaryToKernelPresheaf_isLocallySurjective :
   | _ M =>
     let L : Unrigidified.LineBundle c T.hom := ⟨M.L, M.isInvertible⟩
     have hL : (Quot.mk _ L : Unrigidified.Classes c T.hom) =
-        Quot.mk _ ⟨𝟙_ (pullback c T.hom).Modules, Scheme.Modules.isInvertible_unit _⟩ :=
+        Quot.mk _ ⟨𝟙_ (pullback c T.hom).Modules, Scheme.Modules.IsInvertible.unit _⟩ :=
       congrArg (fun a : (Unrigidified.zeroCommGrpPresheaf c).obj (op T) => a.val) hzero
     let V := (Unrigidified.zeroClassTrivializationCover c T.hom L hL).val
     let U (j : V.I₀) : Over (Spec (CommRingCat.of K)) := Over.mk (V.f j ≫ T.hom)

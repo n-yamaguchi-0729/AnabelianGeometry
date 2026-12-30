@@ -32,7 +32,7 @@ ideal-powers diagram vanishes. -/
 theorem localCohomology_isZero_of_subsingleton_ext_powers
     {R : Type u} [CommRing R] (I : Ideal R) (M : ModuleCat.{u} R) (i : ℕ)
     (hExt : ∀ n : ℕ, Subsingleton
-      (((_root_.Ext R (ModuleCat.{u} R) i).obj
+      (((Abelian.linearExtFunctor R (ModuleCat.{u} R) i).obj
         (op (ModuleCat.of R (R ⧸ I ^ n)))).obj M)) :
     IsZero ((localCohomology I i).obj M) := by
   let F := localCohomology.diagram (localCohomology.idealPowersDiagram I) i
@@ -40,9 +40,9 @@ theorem localCohomology_isZero_of_subsingleton_ext_powers
   have hD : IsZero D := Functor.isZero D fun n ↦ by
     let N : ModuleCat.{u} R := ModuleCat.of R (R ⧸ I ^ unop (unop n))
     let : Subsingleton
-        (((_root_.Ext R (ModuleCat.{u} R) i).obj (op N)).obj M) :=
+        (((Abelian.linearExtFunctor R (ModuleCat.{u} R) i).obj (op N)).obj M) :=
       hExt (unop (unop n))
-    change IsZero (((_root_.Ext R (ModuleCat.{u} R) i).obj (op N)).obj M)
+    change IsZero (((Abelian.linearExtFunctor R (ModuleCat.{u} R) i).obj (op N)).obj M)
     exact ModuleCat.isZero_of_subsingleton _
   have hcolimit : IsZero (colimit D) :=
     (colimit.isColimit D).isZero_pt hD

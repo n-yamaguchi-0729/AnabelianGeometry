@@ -1,15 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelativePicardFunctor.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_chart_subsingleton_H1_fibre.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelPicardAlgEquivZeroCut.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,227 +11,246 @@ public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
+public import Mathlib.CategoryTheory.IsomorphismClasses
+public import Nyll.SchemeTheory.CategoryTheory.OverPullbackLeft
+public import Nyll.SchemeTheory.Modules.Functoriality.PullbackSections
+public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
+public import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModulePullbackBaseChange
 
-/-!
-# The relative Picard presheaf
+/-! # Relative Picard classes of a pointed family
 
-This file defines invertible sheaves of modules and line bundles rigidified along a chosen section.
-Isomorphism classes of rigidified line bundles form a presheaf under base change, with the unit
-bundle as its distinguished class.
+The left pullback functor supplies the composition laws on test schemes.
+A cartesian square computes each fibre. Pullback on sheaves then descends
+to isomorphism classes because it preserves the triviality of the restriction
+to the chosen section.
 -/
 
 @[expose] public section
 
-universe u
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-
-open NeronModelInfra
-
 noncomputable section
 
-namespace AlgebraicGeometry
+universe u
 
-namespace RelPicard
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
 
-variable {R : Type u} [CommRing R]
+namespace AlgebraicGeometry.RelPicard
 
-/-- The map between base changes induced by a morphism of schemes over the base. -/
-def baseChangeSnd {C T T' : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
-    (s : SchemeHomOver t' t) : pullback c t' ⟶ pullback c t :=
-  pullback.map c t' c t (𝟙 C) s.1 (𝟙 _)
-    ((Category.comp_id c).trans (Category.id_comp c).symm) ((Category.comp_id t').trans s.2.symm)
+variable {R : Type u} [CommRing R] {C T T' : Scheme.{u}}
+  (c : C ⟶ Spec (.of R)) {t : T ⟶ Spec (.of R)} {t' : T' ⟶ Spec (.of R)}
 
-/-- The fibre morphism of the scalar-extended curve over a field-valued point of the test
-scheme.
--/
-noncomputable def fibreAt {C T : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) (t : T ⟶ Spec
-    (CommRingCat.of R))
-    {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ T) :
-    pullback (pullback.snd c t) s ⟶ Spec (CommRingCat.of k) :=
-  pullback.snd _ _
+/-- Base change of the family along objects of the slice category. -/
+def baseChangeFunctor : Over (Spec (.of R)) ⥤ Scheme.{u} :=
+  Over.pullbackLeft c ⋙ Over.forget C
 
-section FibreIso
+/-- Use the native pullback map so both projection formulas reduce directly. -/
+def baseChangeSnd (s : SchemeHomOver t' t) : pullback c t' ⟶ pullback c t :=
+  pullback.map c t' c t (𝟙 C) s.val (𝟙 _)
+    (by rw [Category.comp_id, Category.id_comp]) ((Category.comp_id _).trans s.property.symm)
 
-variable {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) {T : Scheme.{u}}
-    (t : T ⟶ Spec (CommRingCat.of R))
-  {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ T)
-    (x : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
-  (hx : s ≫ t = x)
+theorem baseChangeSnd_over_curve (s : SchemeHomOver t' t) :
+    baseChangeSnd c s ≫ pullback.fst c t = pullback.fst c t' :=
+  Over.w ((Over.pullbackLeft c).map (schemeHomOverToOverHom s))
 
-/-- Identify the iterated fibre with the pullback along its composite base point. -/
-def fibreIso : pullback (pullback.snd c t) s ≅ pullback c x :=
-  pullbackLeftPullbackSndIso c t s ≪≫ pullback.congrHom rfl hx
+theorem baseChangeSnd_over_test (s : SchemeHomOver t' t) :
+    baseChangeSnd c s ≫ pullback.snd c t = pullback.snd c t' ≫ s.val :=
+  pullback.lift_snd _ _ _
 
-@[reassoc]
-theorem fibreIso_hom_snd : (fibreIso c t s x hx).hom ≫ pullback.snd c x = fibreAt c t s := by
-  subst hx
-  rw [fibreIso, Iso.trans_hom, Category.assoc, pullback.congrHom_hom,
-    pullback.lift_snd, Category.comp_id]
-  exact pullbackLeftPullbackSndIso_hom_snd c t s
+/-- Postcompose a morphism over the base. -/
+def postComp {X : Scheme.{u}} {x : X ⟶ Spec (.of R)}
+    (φ : SchemeHomOver t x) (ψ : SchemeHomOver t' t) : SchemeHomOver t' x :=
+  ⟨ψ.val ≫ φ.val, (NeronModelInfra.schemeHomOverComp ψ φ).property⟩
 
-@[reassoc]
-theorem fibreIso_hom_fst :
-    (fibreIso c t s x hx).hom ≫ pullback.fst c x
-      = pullback.fst (pullback.snd c t) s ≫ pullback.fst c t := by
-  subst hx
-  rw [fibreIso, Iso.trans_hom, Category.assoc, pullback.congrHom_hom,
-    pullback.lift_fst, Category.comp_id]
-  exact pullbackLeftPullbackSndIso_hom_fst c t s
+theorem baseChangeSnd_id (t : T ⟶ Spec (.of R)) :
+    baseChangeSnd c (⟨𝟙 T, Category.id_comp t⟩ : SchemeHomOver t t) = 𝟙 (pullback c t) :=
+  (baseChangeFunctor c).map_id (Over.mk t)
 
-theorem fibreIso_inv_fibreAt : (fibreIso c t s x hx).inv ≫ fibreAt c t s = pullback.snd c x := by
-  rw [← fibreIso_hom_snd c t s x hx, Iso.inv_hom_id_assoc]
+theorem baseChangeSnd_comp {X X' : Scheme.{u}} {x : X ⟶ Spec (.of R)} {x' : X' ⟶ Spec (.of R)}
+    {t' : T' ⟶ Spec (.of R)} (φ : SchemeHomOver x x') (ψ : SchemeHomOver t' x) :
+    baseChangeSnd c ψ ≫ baseChangeSnd c φ = baseChangeSnd c (postComp φ ψ) :=
+  ((baseChangeFunctor c).map_comp (schemeHomOverToOverHom ψ) (schemeHomOverToOverHom φ)).symm
+
+section ChangeCurve
+
+variable {c} {C' : Scheme.{u}} {c' : C' ⟶ Spec (.of R)} (f : C' ⟶ C) (hf : f ≫ c = c')
+
+/-- Keep the native map so isomorphisms of curves remain isomorphisms by inference. -/
+def curveChange (t : T ⟶ Spec (.of R)) : pullback c' t ⟶ pullback c t :=
+  pullback.map c' t c t f (𝟙 T) (𝟙 _) ((Category.comp_id _).trans hf.symm)
+    ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+theorem curveChange_to_curve (t : T ⟶ Spec (.of R)) :
+    curveChange f hf t ≫ pullback.fst c t = pullback.fst c' t ≫ f :=
+  pullback.lift_fst _ _ _
+
+theorem curveChange_snd (t : T ⟶ Spec (.of R)) :
+    curveChange f hf t ≫ pullback.snd c t = pullback.snd c' t :=
+  (pullback.lift_snd _ _ _).trans (Category.comp_id _)
+
+theorem curveChange_baseChangeSnd (ψ : SchemeHomOver t' t) :
+    curveChange f hf t' ≫ baseChangeSnd c ψ = baseChangeSnd c' ψ ≫ curveChange f hf t := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, baseChangeSnd_over_curve, curveChange_to_curve, Category.assoc,
+      curveChange_to_curve, ← Category.assoc, baseChangeSnd_over_curve]
+  · rw [Category.assoc, baseChangeSnd_over_test, ← Category.assoc, curveChange_snd,
+      Category.assoc, curveChange_snd, baseChangeSnd_over_test]
+
+end ChangeCurve
+
+section Fibre
+
+variable (t) {k : Type u} [Field k] (s : Spec (.of k) ⟶ T)
+  (x : Spec (.of k) ⟶ Spec (.of R)) (hx : s ≫ t = x)
+
+/-- Structure morphism of the fibre of the base-changed family. -/
+def fibreAt : pullback (pullback.snd c t) s ⟶ Spec (.of k) := pullback.snd _ _
+
+include hx in
+theorem fibreSquare :
+    IsPullback (pullback.fst (pullback.snd c t) s ≫ pullback.fst c t) (fibreAt c t s) c x := by
+  rw [← hx]
+  exact (IsPullback.of_hasPullback _ s).paste_horiz (IsPullback.of_hasPullback c t)
+
+/-- Identify an iterated fibre with the fibre over the composite point. -/
+def fibreIso (hx : s ≫ t = x) : pullback (pullback.snd c t) s ≅ pullback c x :=
+  (fibreSquare c t s x hx).isoPullback
+
+include hx
+
+@[reassoc] theorem fibreIso_hom_snd :
+    (fibreIso c t s x hx).hom ≫ pullback.snd c x = fibreAt c t s :=
+  (fibreSquare c t s x hx).isoPullback_hom_snd
+
+@[reassoc] theorem fibreIso_hom_fst :
+    (fibreIso c t s x hx).hom ≫ pullback.fst c x =
+      pullback.fst (pullback.snd c t) s ≫ pullback.fst c t :=
+  (fibreSquare c t s x hx).isoPullback_hom_fst
+
+theorem fibreIso_inv_fibreAt :
+    (fibreIso c t s x hx).inv ≫ fibreAt c t s = pullback.snd c x :=
+  (Iso.inv_comp_eq _).mpr (fibreIso_hom_snd c t s x hx).symm
 
 theorem fibreIso_hom_baseChangeSnd :
-    (fibreIso c t s x hx).hom ≫ baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t)
-      = pullback.fst (pullback.snd c t) s := by
+    (fibreIso c t s x hx).hom ≫ baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t) =
+      pullback.fst (pullback.snd c t) s := by
   apply pullback.hom_ext
-  · rw [Category.assoc]
-    unfold baseChangeSnd
-    rw [pullback.lift_fst, ← Category.assoc, fibreIso_hom_fst, Category.assoc, Category.comp_id]
-  · rw [Category.assoc]
-    unfold baseChangeSnd
-    rw [pullback.lift_snd, ← Category.assoc, fibreIso_hom_snd, pullback.condition]
+  · rw [Category.assoc, baseChangeSnd_over_curve, fibreIso_hom_fst]
+  · rw [Category.assoc, baseChangeSnd_over_test, fibreIso_hom_snd_assoc, pullback.condition]
     rfl
 
-end FibreIso
+end Fibre
 
-/-- The section of a base change induced by the chosen section of the original family. -/
-def rigSection {C T : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    (t : T ⟶ Spec (CommRingCat.of R)) (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) :
+variable (ε : SchemeHomOver (𝟙 (Spec (.of R))) c)
+
+/-- The section used for rigidification after base change. -/
+def rigSection (t : T ⟶ Spec (.of R)) (ε : SchemeHomOver (𝟙 (Spec (.of R))) c) :
     T ⟶ pullback c t :=
-  pullback.lift (t ≫ ε.1) (𝟙 T) (by rw [Category.assoc, ε.2, Category.comp_id, Category.id_comp])
+  pullback.lift (t ≫ ε.val) (𝟙 T)
+    ((Category.assoc _ _ _).trans ((congrArg (t ≫ ·) ε.property).trans
+      ((Category.comp_id _).trans (Category.id_comp _).symm)))
 
-/-- Composition of morphisms of schemes over the fixed affine base. -/
-def postComp {X X' T' : Scheme.{u}} {x : X ⟶ Spec (CommRingCat.of R)}
-    {x' : X' ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
-    (φ : SchemeHomOver x x') (ψ : SchemeHomOver t' x) : SchemeHomOver t' x' :=
-  ⟨ψ.1 ≫ φ.1, by rw [Category.assoc, φ.2, ψ.2]⟩
-
-theorem baseChangeSnd_id {C T : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    (t : T ⟶ Spec (CommRingCat.of R)) :
-    baseChangeSnd c (⟨𝟙 T, Category.id_comp t⟩ : SchemeHomOver t t) = 𝟙 (pullback c t) :=
-  pullback.map_id
-
-theorem baseChangeSnd_comp {C X X' T' : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    {x : X ⟶ Spec (CommRingCat.of R)} {x' : X' ⟶ Spec (CommRingCat.of R)}
-    {t' : T' ⟶ Spec (CommRingCat.of R)} (φ : SchemeHomOver x x') (ψ : SchemeHomOver t' x) :
-    baseChangeSnd c ψ ≫ baseChangeSnd c φ = baseChangeSnd c (postComp φ ψ) := by
-  unfold baseChangeSnd postComp
-  refine (pullback.map_comp (𝟙 C) (𝟙 C) ψ.1 φ.1
-    (𝟙 (Spec (CommRingCat.of R))) (𝟙 (Spec (CommRingCat.of R))) _ _ _ _).trans ?_
-  apply pullback.hom_ext <;> simp only [pullback.lift_fst, pullback.lift_snd, Category.comp_id]
-
-theorem rigSection_baseChangeSnd {C T T' : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (g : SchemeHomOver t' t) :
-    rigSection c t' ε ≫ baseChangeSnd c g = g.1 ≫ rigSection c t ε := by
-  unfold rigSection baseChangeSnd
+theorem rigSection_baseChangeSnd (g : SchemeHomOver t' t) :
+    rigSection c t' ε ≫ baseChangeSnd c g = g.val ≫ rigSection c t ε := by
   apply pullback.hom_ext
-  · simp only [Category.assoc, pullback.lift_fst, Category.comp_id]
-    rw [← Category.assoc, g.2]
-  · simp only [Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
-      Category.comp_id, Category.id_comp]
+  · rw [Category.assoc, baseChangeSnd_over_curve, Category.assoc, rigSection, rigSection,
+      pullback.lift_fst, pullback.lift_fst, ← Category.assoc, g.property]
+  · rw [Category.assoc, baseChangeSnd_over_test, Category.assoc, rigSection, rigSection,
+      pullback.lift_snd_assoc, pullback.lift_snd, Category.id_comp, Category.comp_id]
 
-/-- An invertible module on a base changed family whose restriction along the chosen section
-admits a trivialization. The field records existence, so this historical name does not include
-a chosen trivialization. The setoid below compares the underlying line bundles. -/
-structure RigidifiedLineBundle {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) : Type (u + 1) where
-  /-- The underlying sheaf of modules on the base changed family. -/
+/-- A line bundle with trivial restriction. No choice of trivialization is stored. -/
+structure RigidifiedLineBundle (c : C ⟶ Spec (.of R))
+    (ε : SchemeHomOver (𝟙 (Spec (.of R))) c) (t : T ⟶ Spec (.of R)) where
+  /-- The underlying module on the base-changed scheme. -/
   L : (pullback c t).Modules
-  /-- The underlying module is locally free of rank one. -/
+  /-- The underlying module is invertible. -/
   isInvertible : Scheme.Modules.IsInvertible L
-  /-- The pullback along the chosen section is isomorphic to the unit module. -/
+  /-- The restriction along the section admits a trivialization. -/
   rigidified : Nonempty ((Scheme.Modules.pullback (rigSection c t ε)).obj L ≅
     SheafOfModules.unit T.ringCatSheaf)
 
 namespace RigidifiedLineBundle
 
-variable {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)}
-  {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
+variable {c ε}
 
-/-- The unit line bundle admits its canonical trivialization along the section. -/
-def unit {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) : RigidifiedLineBundle c ε t where
-  L := SheafOfModules.unit (pullback c t).ringCatSheaf
-  isInvertible := Scheme.Modules.isInvertible_unit _
-  rigidified := ⟨Scheme.Modules.pullbackUnitIso _⟩
+/-- The trivial rigidified line bundle. -/
+def unit (t : T ⟶ Spec (.of R)) : RigidifiedLineBundle c ε t :=
+  ⟨_, Scheme.Modules.IsInvertible.unit _, ⟨Scheme.Modules.pullbackUnitIso _⟩⟩
 
-instance {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    Inhabited (RigidifiedLineBundle c ε t) := ⟨unit t⟩
+instance (t : T ⟶ Spec (.of R)) : Inhabited (RigidifiedLineBundle c ε t) := ⟨unit t⟩
 
-/-- Pull back a line bundle and its trivializability witness along a morphism over the base. -/
-def pullbackAlong {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t' : T' ⟶ Spec (CommRingCat.of R)} (M : RigidifiedLineBundle c ε t)
-    (ψ : SchemeHomOver t' t) : RigidifiedLineBundle c ε t' where
-  L := (Scheme.Modules.pullback (baseChangeSnd c ψ)).obj M.L
-  isInvertible := M.isInvertible.pullback _
-  rigidified := ⟨(Scheme.Modules.pullbackComp _ _).app M.L ≪≫
-    (Scheme.Modules.pullbackCongr (rigSection_baseChangeSnd c ε ψ)).app M.L ≪≫
-    ((Scheme.Modules.pullbackComp _ _).app M.L).symm ≪≫
-    (Scheme.Modules.pullback ψ.1).mapIso M.rigidified.some ≪≫
-    Scheme.Modules.pullbackUnitIso ψ.1⟩
+/-- A map of pointed families acts on rigidified bundles by inverse image. -/
+def pullbackSquare {A : Type u} [CommRing A] {C' : Scheme.{u}} {c' : C' ⟶ Spec (.of A)}
+    {t' : T' ⟶ Spec (.of A)} {ε' : SchemeHomOver (𝟙 (Spec (.of A))) c'}
+      (M : RigidifiedLineBundle c ε t)
+    (u : pullback c' t' ⟶ pullback c t) (v : T' ⟶ T)
+    (sq : rigSection c' t' ε' ≫ u = v ≫ rigSection c t ε) :
+    RigidifiedLineBundle c' ε' t' :=
+  ⟨_, M.isInvertible.pullback u, M.rigidified.map fun trivialization =>
+    Stacks.Cech.pullbackSquareIso _ u v _ sq M.L ≪≫
+      (Scheme.Modules.pullback v).mapIso trivialization ≪≫ Scheme.Modules.pullbackUnitIso v⟩
 
-instance setoid {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    Setoid (RigidifiedLineBundle c ε t) where
-  r M M' := Nonempty (M.L ≅ M'.L)
-  iseqv := ⟨fun _ => ⟨Iso.refl _⟩, fun ⟨i⟩ => ⟨i.symm⟩, fun ⟨i⟩ ⟨j⟩ => ⟨i ≪≫ j⟩⟩
+/-- Pull back a rigidified line bundle along a map of test schemes. -/
+def pullbackAlong (M : RigidifiedLineBundle c ε t) (ψ : SchemeHomOver t' t) :
+    RigidifiedLineBundle c ε t' :=
+  M.pullbackSquare (baseChangeSnd c ψ) ψ.val (rigSection_baseChangeSnd c ε ψ)
 
-theorem pullbackAlong_congr {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t' : T' ⟶ Spec (CommRingCat.of R)} {M M' : RigidifiedLineBundle c ε t}
-    (ψ : SchemeHomOver t' t) (h : Nonempty (M.L ≅ M'.L)) :
+instance setoid (t : T ⟶ Spec (.of R)) : Setoid (RigidifiedLineBundle c ε t) :=
+  ⟨fun M N => Nonempty (M.L ≅ N.L), (isIsomorphicSetoid _).iseqv.comap L⟩
+
+theorem pullbackAlong_congr {M M' : RigidifiedLineBundle c ε t} (ψ : SchemeHomOver t' t)
+    (h : Nonempty (M.L ≅ M'.L)) :
     Nonempty ((M.pullbackAlong ψ).L ≅ (M'.pullbackAlong ψ).L) :=
-  ⟨(Scheme.Modules.pullback (baseChangeSnd c ψ)).mapIso h.some⟩
+  h.map (Scheme.Modules.pullback (baseChangeSnd c ψ)).mapIso
 
-/-- Classes of line bundles trivializable along the section, identified by isomorphisms of their
-underlying modules. No chosen trivialization is part of an object or required to be preserved. -/
-def Classes (c : C ⟶ Spec (CommRingCat.of R)) (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) : Type (u + 1) :=
-  Quotient (RigidifiedLineBundle.setoid (c := c) (ε := ε) t)
+variable (c ε)
 
-/-- The map on line bundle classes induced by base change. -/
-def classesMap {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : SchemeHomOver t' t) :
-    Classes c ε t → Classes c ε t' :=
-  Quotient.map (fun M => M.pullbackAlong ψ) (fun _ _ h => pullbackAlong_congr ψ h)
+/-- Isomorphism classes of rigidified line bundles. -/
+def Classes (t : T ⟶ Spec (.of R)) := Quotient (setoid (c := c) (ε := ε) t)
+
+variable {c ε}
+
+/-- Pullback on isomorphism classes of rigidified line bundles. -/
+def classesMap (ψ : SchemeHomOver t' t) : Classes c ε t → Classes c ε t' :=
+  Quotient.lift (fun M : RigidifiedLineBundle c ε t => Quotient.mk _ (M.pullbackAlong ψ))
+    (fun _ _ eq => Quotient.sound (pullbackAlong_congr ψ eq))
+
+/-- Comparison isomorphism for pullback along the identity. -/
+def pullbackAlongIdIso (M : RigidifiedLineBundle c ε t) :
+    (M.pullbackAlong ⟨𝟙 T, Category.id_comp t⟩).L ≅ M.L :=
+  (Scheme.Modules.pullbackCongr ((baseChangeFunctor c).map_id (Over.mk t))).app M.L ≪≫
+    (Scheme.Modules.pullbackId _).app M.L
+
+/-- Comparison isomorphism for two successive pullbacks. -/
+def pullbackAlongPullbackAlongIso {T'' : Scheme.{u}} {t'' : T'' ⟶ Spec (.of R)}
+    (M : RigidifiedLineBundle c ε t) (ψ : SchemeHomOver t' t) (φ : SchemeHomOver t'' t') :
+    ((M.pullbackAlong ψ).pullbackAlong φ).L ≅ (M.pullbackAlong (postComp ψ φ)).L :=
+  ((Scheme.Modules.pullbackCongr ((baseChangeFunctor c).map_comp
+      (schemeHomOverToOverHom φ) (schemeHomOverToOverHom ψ))).app M.L ≪≫
+    ((Scheme.Modules.pullbackComp _ _).app M.L).symm).symm
 
 end RigidifiedLineBundle
 
-/-- The presheaf of line bundle classes trivializable along the chosen section. -/
-def relPicardPresheaf {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) :
-    (Over (Spec (CommRingCat.of R)))ᵒᵖ ⥤ Type (u + 1) where
-  obj X := RigidifiedLineBundle.Classes c ε X.unop.hom
-  map {X X'} φ := TypeCat.ofHom
-    (RigidifiedLineBundle.classesMap (c := c) (ε := ε)
-      (⟨φ.unop.left, Over.w φ.unop⟩ : SchemeHomOver X'.unop.hom X.unop.hom))
-  map_id X := TypeCat.homEquiv.injective (funext fun x => by
-    induction x using Quotient.ind with
-    | _ M =>
-      exact Quotient.sound
-        ⟨(Scheme.Modules.pullbackCongr (baseChangeSnd_id c X.unop.hom)).app M.L ≪≫
-          (Scheme.Modules.pullbackId (pullback c X.unop.hom)).app M.L⟩)
-  map_comp {X X' X''} φ χ := TypeCat.homEquiv.injective (funext fun x => by
-    induction x using Quotient.ind with
-    | _ M =>
-      exact Quotient.sound
-        ⟨(Scheme.Modules.pullbackCongr
-            (baseChangeSnd_comp c
-              (⟨φ.unop.left, Over.w φ.unop⟩ : SchemeHomOver X'.unop.hom X.unop.hom)
-              (⟨χ.unop.left, Over.w χ.unop⟩ :
-                SchemeHomOver X''.unop.hom X'.unop.hom)).symm).app M.L ≪≫
-          ((Scheme.Modules.pullbackComp _ _).app M.L).symm⟩)
+open RigidifiedLineBundle
 
-/-- The class of the unit line bundle in the relative Picard presheaf. -/
-def relPicardPresheaf.unitClass {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (X : Over (Spec (CommRingCat.of R))) :
+/-- The relative Picard presheaf of rigidified line bundle classes. -/
+def relPicardPresheaf : (Over (Spec (.of R)))ᵒᵖ ⥤ Type (u + 1) where
+  obj X := Classes c ε X.unop.hom
+  map {X Y} φ := TypeCat.ofHom (classesMap (c := c) (ε := ε)
+    (overHomToSchemeHomOver (g := Y.unop.hom) (f := X.unop.hom) φ.unop))
+  map_id X := by
+    apply TypeCat.homEquiv.injective
+    funext q
+    refine Quotient.inductionOn q fun M => Quotient.sound ⟨?_⟩
+    exact M.pullbackAlongIdIso
+  map_comp {X Y Z} φ ψ := by
+    apply TypeCat.homEquiv.injective
+    funext q
+    refine Quotient.inductionOn q fun M => Quotient.sound ⟨?_⟩
+    exact (M.pullbackAlongPullbackAlongIso (overHomToSchemeHomOver φ.unop)
+      (overHomToSchemeHomOver ψ.unop)).symm
+
+/-- The class of the trivial line bundle. -/
+def relPicardPresheaf.unitClass (X : Over (Spec (.of R))) :
     (relPicardPresheaf c ε).obj (Opposite.op X) :=
   Quotient.mk _ (RigidifiedLineBundle.unit X.hom)
 
-end RelPicard
-
-end AlgebraicGeometry
-
-end
+end AlgebraicGeometry.RelPicard

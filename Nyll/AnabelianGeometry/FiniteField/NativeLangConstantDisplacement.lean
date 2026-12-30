@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,7 +73,8 @@ theorem exists_constant_of_originalLang_zero
       AlgPoints.map (IsScalarTower.toAlgHom k κ Ω) t = x := by
   have hlangMap : IsFinite (langMap).val :=
     (originalFiniteFieldLangMap_finite_etale k A G hc (AlgebraicClosure k) hA).1
-  have : IsFinite (G.endKerStr langMap) := inferInstance
+  have : IsFinite (G.endKerStr langMap) :=
+    inferInstanceAs (IsFinite (pullback.snd (langMap).val (G.one (𝟙 _)).val))
   have hone (L : Type u) [Field L] [Algebra k L] :
       Spec.algebraMap k L ≫ (G.one (𝟙 _)).val =
         (G.one (Spec.algebraMap k L)).val :=

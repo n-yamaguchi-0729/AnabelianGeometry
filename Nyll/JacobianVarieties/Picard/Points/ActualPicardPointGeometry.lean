@@ -44,7 +44,7 @@ theorem exists_actual_picard_point_geometry
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     [Smooth D.toBase] [IsProper D.toBase] [GeometricallyConnected D.toBase] :
     let Y := pullback c (specMap K L)
-    let : IsIntegral Y := isIntegral_pullback_Spec_field K c (specMap K L)
+    let : IsIntegral Y := isIntegral_pullback_Spec_field (specMap K L)
     let F := Y.functionField
     let : Algebra L F := (baseToFunctionField (pullback.snd c (specMap K L))).toAlgebra
     let G := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) hD

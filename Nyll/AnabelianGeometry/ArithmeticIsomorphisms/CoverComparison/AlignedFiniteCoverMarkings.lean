@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,9 +37,9 @@ private theorem genericCoverAmbientEquiv_functionFieldMap
     (ha : Spec.map (CommRingCat.ofHom a.toRingHom) ≫ X.genericExtensionMorphism Ω =
       Y.genericExtensionMorphism Λ ≫ v) :
     a.toRingHom.comp (algebraMap X.functionField Ω) =
-      (algebraMap Y.functionField Λ).comp (v.functionFieldMap hv) := by
+      (algebraMap Y.functionField Λ).comp (v.denseFieldMap hv) := by
   have h : CommRingCat.ofHom (a.toRingHom.comp (algebraMap X.functionField Ω)) =
-      CommRingCat.ofHom ((algebraMap Y.functionField Λ).comp (v.functionFieldMap hv)) := by
+      CommRingCat.ofHom ((algebraMap Y.functionField Λ).comp (v.denseFieldMap hv)) := by
     apply Spec.map_injective
     apply (cancel_mono (X.fromSpecStalk (genericPoint X))).mp
     rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_comp, Spec.map_comp, Spec.map_comp,
@@ -130,7 +130,7 @@ theorem exists_alignedFiniteCover_genericPaths
     let : IsScalarTower E Y.functionField Λ :=
       genericExtensionMorphism_scalarTower_of_coefficient g N.overBase
     let hv : DenseRange v := v.surjective.denseRange
-    let : Algebra X.functionField Y.functionField := (v.functionFieldMap hv).toAlgebra
+    let : Algebra X.functionField Y.functionField := (v.denseFieldMap hv).toAlgebra
     have haF := genericCoverAmbientEquiv_functionFieldMap v hv a ha₀
     have hSurj := Inertia.absoluteGenericGaloisToFundamentalGroup_surjective Y Λ
     rw [Inertia.absoluteGenericGaloisToFundamentalGroup_eq_fieldSourceAbsoluteGaloisHom] at hSurj

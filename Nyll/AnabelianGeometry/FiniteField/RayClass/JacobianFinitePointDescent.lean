@@ -8,7 +8,8 @@ module
 
 public import Nyll.JacobianVarieties.Generalized.Construction
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PointModel
-public import Nyll.SchemeTheory.Descent.FlatMorphisms
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Noetherian
 
 /-! # Generalized Jacobian points over finite fields of definition -/
 

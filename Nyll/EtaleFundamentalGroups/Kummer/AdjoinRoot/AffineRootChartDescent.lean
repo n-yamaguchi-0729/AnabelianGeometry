@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,9 +46,10 @@ theorem geometricStalk_exists_affine_rootCharts
   let : Fintype I := Fintype.ofFinite I
   let C₀ (i : I) := AdjoinRoot (X ^ m i - C a)
   let : ∀ i : I, Module.Finite R (C₀ i) := fun i ↦
-    (monic_X_pow_sub_C a (hm i).ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ a _ ⟨(hm i).ne'⟩
   let P := (i : I) → C₀ i
   let : Module.Finite R P := inferInstanceAs (Module.Finite R ((i : I) → C₀ i))
+  let : Algebra.FinitePresentation R P := Algebra.FinitePresentation.of_finiteType.mp inferInstance
   let charts (S : Type u) [CommRing S] [Algebra R S] :
       (S ⊗[R] P) ≃ₐ[S] ((i : I) → AdjoinRoot (X ^ m i - C (algebraMap R S a))) :=
     (Algebra.TensorProduct.piRight R S S C₀).trans

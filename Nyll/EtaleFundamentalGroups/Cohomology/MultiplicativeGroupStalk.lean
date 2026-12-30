@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalk
 public import Nyll.SchemeTheory.Sheaves.UnitStalks
 public import Mathlib.CategoryTheory.Sites.Point.Skyscraper
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 
 /-!
 # Actual geometric stalks of the multiplicative group and its direct image
@@ -24,6 +24,8 @@ colimit of the actual base-changed rings of sections.
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -48,7 +50,7 @@ def geometricMultiplicativeGroupStalkEquiv [IsSepClosed Ω] :
 base changes along the specified scheme morphism. -/
 def etaleBaseChangedSections {X : Scheme.{u}} (f : X ⟶ S) :
     S.Etaleᵒᵖ ⥤ CommRingCat.{u} :=
-  (EtaleCohomology.etaleBaseChange f).op ⋙ etaleSections X
+  (smallEtaleBaseChange f).op ⋙ etaleSections X
 
 /-- The geometric stalk of the actual direct image of Gm is the unit
 group of the actual base-changed ring stalk. -/
@@ -68,21 +70,21 @@ def etaleSectionsToBaseChanged {X : Scheme.{u}} (f : X ⟶ S) :
   app V := (pullback.fst V.unop.hom f).appTop
   naturality {V W} g := by
     have hproj :
-        ((EtaleCohomology.etaleBaseChange f).map g.unop).left ≫
+        ((smallEtaleBaseChange f).map g.unop).left ≫
           pullback.fst V.unop.hom f =
         pullback.fst W.unop.hom f ≫ g.unop.left := by
-      dsimp only [EtaleCohomology.etaleBaseChange]
+      dsimp only [Stacks.EtaleCohomology.smallEtaleBaseChange]
       exact pullback.lift_fst _ _ _
     change g.unop.left.appTop ≫ (pullback.fst W.unop.hom f).appTop =
       (pullback.fst V.unop.hom f).appTop ≫
-        (((EtaleCohomology.etaleBaseChange f).map g.unop).left).appTop
+        (((smallEtaleBaseChange f).map g.unop).left).appTop
     exact (Scheme.Hom.comp_appTop (pullback.fst W.unop.hom f)
       g.unop.left).symm.trans
         ((congrArg
           (fun k : pullback W.unop.hom f ⟶ V.unop.left => k.appTop)
           hproj.symm).trans
             (Scheme.Hom.comp_appTop
-              (((EtaleCohomology.etaleBaseChange f).map g.unop).left)
+              (((smallEtaleBaseChange f).map g.unop).left)
               (pullback.fst V.unop.hom f)))
 
 /-- The actual direct-image unit map agrees, on geometric stalks, with

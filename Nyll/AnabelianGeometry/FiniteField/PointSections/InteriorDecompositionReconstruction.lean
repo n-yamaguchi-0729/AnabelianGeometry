@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ variable (k κ Ω : Type uGeom) [Field k] [Finite k] [Field κ] [Field Ω]
   [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
   (j : U ⟶ C) [IsOpenImmersion j] [GeometricallyConnected (j ≫ c)]
   [Algebra U.functionField Ω] [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-  (hhyperbolic : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c j) : ℤ))
 
 local notation "π" => arithmeticFundamentalGroupHom k κ (j ≫ c) (U.genericExtensionMorphism Ω)

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ public import Nyll.SchemeTheory.FunctionFields.RatFuncScalarAction
 public import Nyll.EtaleFundamentalGroups.Inertia.RationalGeometricCuspNormalizer
 public import Nyll.AnabelianGeometry.WeightFiltration.GenericPlaceInertiaChartImage
 public import Nyll.EtaleFundamentalGroups.Inertia.RationalCuspArithmeticDecomposition
+import Nyll.AnabelianGeometry.WeightFiltration.OriginalGeometricCuspNormalizer
 
 /-! # Actual decomposition data for the original geometric cusp prime
 
@@ -28,62 +29,6 @@ attribute [local instance] Polynomial.algebra
 namespace AnabelianGeometry.WeightFiltration
 attribute [local instance] normalizationCommAlgGaloisAction
 attribute [local instance 2000] RatFunc.algebraSMul
-
-private theorem maximal_comap_ringEquiv
-    {A B : Type*} [CommRing A] [CommRing B]
-    (e : B ≃+* A) (Q : Ideal A) (hQ : Q.IsMaximal) :
-    (Q.comap e.toRingHom).IsMaximal := by
-  let : Q.IsMaximal := hQ
-  exact Ideal.comap_isMaximal_of_surjective e.toRingHom e.surjective
-
-private theorem pointed_identity_comp_toMonoidHom
-    {X Y : Scheme} [IsIntegral Y] {Ω : Type} [Field Ω] [IsSepClosed Ω]
-    (u : Y ⟶ X) (x y : Spec (.of Ω) ⟶ Y) (z : Spec (.of Ω) ⟶ X)
-    (hxy : x ≫ 𝟙 Y = y) (hyz : y ≫ u = z) (hxz : x ≫ u = z) :
-    (pointedFundamentalGroupHom u y z hyz).toMonoidHom.comp
-        (pointedFundamentalGroupHom (𝟙 Y) x y hxy).toMonoidHom =
-      (pointedFundamentalGroupHom u x z hxz).toMonoidHom := by
-  have hxy' : x = y := (Category.comp_id x).symm.trans hxy
-  cases hxy'
-  have hid : pointedFundamentalGroupHom (𝟙 Y) x x hxy =
-      ContinuousMonoidHom.id (Aut (fiber x)) :=
-    pointedFundamentalGroupHom_id x
-  rw [hid]
-  apply MonoidHom.ext
-  intro g
-  rfl
-
-/-- The ambient integral-closure action and the stored normalization action
-have the same coefficients, hence the same inertia subgroup. -/
-private theorem normalization_inertia_eq_integralClosure_inertia
-    {A F Ω : Type*} [CommRing A] [Field F] [Field Ω]
-    [Algebra A F] [IsFractionRing A F]
-    [Algebra F Ω] [Algebra A Ω] [IsScalarTower A F Ω]
-    [Algebra.IsAlgebraic F Ω]
-    (Q : Ideal (normalizationCommAlgCat A Ω)) :
-    Q.inertia Gal(Ω/F) =
-      (show Ideal (integralClosure A Ω) from Q).inertia Gal(Ω/F) := by
-  have hsource (σ : Gal(Ω/F)) (b : integralClosure A Ω) :
-      σ • b = galRestrict A F Ω (integralClosure A Ω) σ b := by
-    apply Subtype.ext
-    change σ (b : Ω) = algebraMap (integralClosure A Ω) Ω
-      (galRestrict A F Ω (integralClosure A Ω) σ b)
-    exact (algebraMap_galRestrict_apply A
-      (K := F) (L := Ω) (B := integralClosure A Ω) σ b).symm
-  apply Subgroup.ext
-  intro σ
-  constructor
-  · intro h b
-    change σ • b - b ∈ Q
-    rw [hsource]
-    exact h b
-  · intro h b
-    change integralClosure A Ω at b
-    change galRestrict A F Ω (integralClosure A Ω) σ b - b ∈ Q
-    have hb := h b
-    change σ • (show integralClosure A Ω from b) - b ∈ Q at hb
-    rw [hsource] at hb
-    exact hb
 
 variable {k κ Ω : Type} [Field k] [Field κ] [Field Ω]
   [Algebra k κ] [Algebra (RatFunc k) Ω] [Algebra (RatFunc κ) Ω]
@@ -136,8 +81,8 @@ theorem original_ratFuncPlace_inertia_arithmetic_image
       (Qarith.inertia Gal(Ω/RatFunc k)).map
         (fieldSourceAbsoluteGaloisHom (RatFunc k) Ω jarith).toMonoidHom := by
   intro e Qarith xi xarith hgeneric i
-  let : Qarith.IsMaximal := maximal_comap_ringEquiv e.symm
-    (show Ideal (integralClosure W.toValuationSubring Ω) from Qboundary) hQboundary
+  let : Qarith.IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective e.symm.toRingHom e.symm.surjective (H := hQboundary)
   have hQback : Qarith.comap e.toRingHom = Qboundary := by
     ext b
     change e.symm (e b) ∈ Qboundary ↔ b ∈ Qboundary
@@ -210,8 +155,8 @@ theorem original_ratFuncPlace_decomposition_image_data
       ∀ τ : Gal(κ/k), ∃ γ : Aut (fiber xarith),
         γ ∈ d.range ∧ arithmeticFundamentalGroupHom k κ f xarith γ = τ := by
   intro e Qarith xi xarith hgeneric i d
-  let : Qarith.IsMaximal := maximal_comap_ringEquiv e.symm
-    (show Ideal (integralClosure W.toValuationSubring Ω) from Qboundary) hQboundary
+  let : Qarith.IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective e.symm.toRingHom e.symm.surjective (H := hQboundary)
   let : IsScalarTower k V.toValuationSubring Ω :=
     IsScalarTower.of_algebraMap_eq
       (R := k) (S := V.toValuationSubring) (A := Ω) (fun a => by
@@ -230,7 +175,7 @@ theorem original_ratFuncPlace_decomposition_image_data
     rw [← IsLocalRing.residue_eq_zero_iff]
     constructor
     · intro h
-      exact er.symm.injective (h.trans (map_zero er.symm).symm)
+      exact (_root_.map_eq_zero_iff er.symm er.symm.injective).mp h
     · intro h
       rw [h, map_zero]
   have hI := original_ratFuncPlace_inertia_arithmetic_image V hV W hord

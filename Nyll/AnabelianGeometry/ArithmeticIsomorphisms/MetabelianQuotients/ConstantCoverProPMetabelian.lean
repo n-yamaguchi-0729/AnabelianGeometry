@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,8 +55,8 @@ theorem arithmeticProPKernel_map_eq_of_baseEmbedding :
   let d : qP.toMonoidHom.ker ≃ₜ* qQ.toMonoidHom.ker :=
     (subgroupCongrContinuous hker.symm).trans
       (kernelContinuousMulEquiv e (i.comp qP).toMonoidHom qQ.toMonoidHom he)
-  let f := ContinuousMonoidHom.toContinuousMonoidHom d
-  let g := ContinuousMonoidHom.toContinuousMonoidHom d.symm
+  let f := ContinuousMonoidHom.ofClass d
+  let g := ContinuousMonoidHom.ofClass d.symm
   apply le_antisymm
   · rintro y ⟨_, ⟨z, hz, rfl⟩, rfl⟩
     exact ⟨d z, map_proCResidualCore_le_of_continuousMonoidHom
@@ -102,12 +102,6 @@ theorem arithmeticProPMetabelianCongrOfBaseEmbedding_projection
   exact he x
 
 section Cover
-
-local instance compactCoverProjectionKernel
-    {A B : Type*} [Group A] [TopologicalSpace A] [CompactSpace A]
-    [Group B] [TopologicalSpace B] [T2Space B] (q : A →ₜ* B) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 local instance compactCoverOpenSubgroup
     {A : Type*} [Group A] [TopologicalSpace A] [IsTopologicalGroup A]
@@ -200,12 +194,6 @@ end ProCGroups
 namespace AnabelianGeometry.ArithmeticIsomorphisms
 
 universe u v
-
-local instance compactConstantCoverKernel
-    {P Γ : Type*} [Group P] [TopologicalSpace P] [CompactSpace P]
-    [Group Γ] [TopologicalSpace Γ] [T2Space Γ] (q : P →ₜ* Γ) :
-    CompactSpace q.toMonoidHom.ker :=
-  (ContinuousMonoidHom.isClosed_ker q).isClosedEmbedding_subtypeVal.compactSpace
 
 /-- The corrected full-group comparison and the induced retained comparison
 on the same finite constant cover. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,7 +40,7 @@ finite prime spectrum of the coordinate algebra. -/
 theorem finite_convolutionRationalPoints [Module.Finite k B] : Finite H := by
   have : IsArtinianRing B := IsArtinianRing.of_finite k B
   let toPrime (x : H) : PrimeSpectrum B :=
-    ⟨RingHom.ker x.ofConv, RingHom.ker_isPrime x.ofConv⟩
+    ⟨RingHom.ker x.ofConv.toRingHom, RingHom.ker_isPrime _⟩
   apply Finite.of_injective toPrime
   intro x y hxy
   apply WithConv.ofConv_injective
@@ -62,13 +62,13 @@ theorem rationalPointEvaluation_surjective [Module.Finite k B] :
   classical
   have : Finite H := finite_convolutionRationalPoints k B
   let : Fintype H := Fintype.ofFinite H
-  let I (x : H) : Ideal B := RingHom.ker x.ofConv
+  let I (x : H) : Ideal B := RingHom.ker x.ofConv.toRingHom
   have hcoprime : Pairwise (fun x y : H => IsCoprime (I x) (I y)) := by
     intro x y hxy
     have : (I x).IsMaximal :=
-      RingHom.ker_isMaximal_of_surjective x.ofConv (point_surjective k B x)
+      RingHom.ker_isMaximal_of_surjective x.ofConv.toRingHom (point_surjective k B x)
     have : (I y).IsMaximal :=
-      RingHom.ker_isMaximal_of_surjective y.ofConv (point_surjective k B y)
+      RingHom.ker_isMaximal_of_surjective y.ofConv.toRingHom (point_surjective k B y)
     apply Ideal.isCoprime_of_isMaximal
     intro h
     exact hxy (WithConv.ofConv_injective (algHom_eq_of_ker_eq x.ofConv y.ofConv h))

@@ -86,7 +86,7 @@ theorem exists_equivariant_geometricAbelianMap_of_finiteEtale
   let t : fiber z ≅ fiber y := (nonempty_fiber_iso z y).some
   let e := continuousConjAut t
   let g := fundamentalGroupHom J x
-  let f : π₁ᵉᵗ(x) →ₜ* π₁ᵉᵗ(y) := (ContinuousMonoidHom.toContinuousMonoidHom e).comp g
+  let f : π₁ᵉᵗ(x) →ₜ* π₁ᵉᵗ(y) := (ContinuousMonoidHom.ofClass e).comp g
   obtain ⟨hg, hI⟩ := fundamentalGroupHom_injective_and_index_eq_finrank W x
   have hProj : J ≫ Limits.pullback.fst β cY = Limits.pullback.fst β (a ≫ cY) :=
     Limits.pullback.lift_fst _ _ _
@@ -106,7 +106,7 @@ theorem exists_equivariant_geometricAbelianMap_of_finiteEtale
       ((hComm (f b) (f b')).trans (map_mul f b' b).symm)) }
   obtain ⟨hInjective, hAbIndex⟩ := abelianizationMap_injective_and_rangeIndex f hf
   refine ⟨TopologicalAbelianization.map f, hInjective, hAbIndex.trans hIndex, fun σ v => ?_⟩
-  rw [show f = (ContinuousMonoidHom.toContinuousMonoidHom e).comp g from rfl,
+  rw [show f = (ContinuousMonoidHom.ofClass e).comp g from rfl,
     TopologicalAbelianization.map_comp]
   change TopologicalAbelianization.congr e
       (TopologicalAbelianization.map g (geometricAbelianGaloisAction k K X (a ≫ cY) x σ v)) =

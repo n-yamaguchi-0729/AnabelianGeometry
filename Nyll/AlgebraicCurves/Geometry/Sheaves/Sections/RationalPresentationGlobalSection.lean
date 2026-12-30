@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -45,7 +44,7 @@ theorem exists_globalSection_of_affine_mem_range {X : Scheme.{u}} [IsIntegral X]
   have hne (x : X) : Nonempty (U x) := ⟨⟨x, hxU x⟩⟩
   choose m hm using fun x : X => hf (U x) (hU x) (hne x)
   let F : TopCat.Sheaf Ab X := ⟨L.presheaf, L.isSheaf⟩
-  have hcompat : TopCat.Presheaf.IsCompatible F.1 U m := by
+  have hcompat : TopCat.Presheaf.IsCompatible F.obj U m := by
     intro x y
     obtain ⟨z, hz⟩ := nonempty_preirreducible_inter (U x).isOpen (U y).isOpen
       ⟨x, hxU x⟩ ⟨y, hxU y⟩

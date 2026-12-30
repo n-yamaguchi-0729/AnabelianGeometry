@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,6 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkValuationInertia
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselianEquivariance
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.EquivariantHenselianCompletionField
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-! # Equivariant completion of the strict stalk at an extended valuation -/
 
@@ -36,8 +37,10 @@ theorem exists_strictStalk_valuationEquivariant_completionField
     (τ : V ≃+* V) (σ : L ≃+* L)
     (hbase : τ.toRingHom.comp (algebraMap A V) = algebraMap A V)
     (hσ : σ.toRingHom.comp (algebraMap V L) = (algebraMap V L).comp τ.toRingHom) :
-    let _ : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-    let _ : IsAlgClosed (ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+    let _ : HenselianLocalRing V :=
+      (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) L).toHenselianLocalRing
+    let _ : IsAlgClosed (ResidueField V) :=
+      IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) L
     let δ := (residue V).comp (algebraMap A V)
     let _ : IsLocalHom δ := RingHom.isLocalHom_comp _ _
     let D := geometricStalk (Spec.map (CommRingCat.ofHom δ))

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Divisors.Modulus.Modulus
 public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
-public import Nyll.AlgebraicCurves.Places.Evaluation.HasValueIffMemEqOrOrdSubPos
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
@@ -96,7 +96,7 @@ theorem eq_one_of_single_pole_bound_of_values_degree
     exact (le_min (hbound v) (neg_nonpos.mpr (hpoint v))).trans hminSub
   let B : Divisor K F := ∑ v ∈ S, Finsupp.single v 1
   have hB (v : Place K F) : B v = if v ∈ S then 1 else 0 := by
-    simp only [B, Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq']
+    simp only [B, sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
   have heffective : ∀ v : Place K F,
       0 ≤ (E - B + Finsupp.single q 1 : Divisor K F) v := by
     intro v
@@ -164,7 +164,7 @@ theorem eq_of_single_sub_single_congruentOne
       ((hf.2 s hsD).hasValue_one_of_pos (Nat.pos_of_ne_zero hsD))
   by_contra hpq
   have hp := hdiv p
-  rw [Finsupp.sub_apply, Finsupp.single_eq_same,
+  rw [sub_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hpq, hfOne, Place.ord_one] at hp
   omega
 

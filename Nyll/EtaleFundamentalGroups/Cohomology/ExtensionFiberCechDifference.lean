@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,15 +53,15 @@ generator to restriction of the same original local section. -/
 theorem extensionFiberCechLift_generator {W : X.Etale} (m : W ⟶ V) :
     (((sheafificationAdjunction X.smallEtaleTopology AddCommGrpCat.{u}).homEquiv
       (yoneda.obj V ⋙ AddCommGrpCat.free) E b).app (op W))
-        (FreeAbelianGroup.of m) = E.obj.map m.op s.val := by
+        (FreeAddCommGroup.of m) = E.obj.map m.op s.val := by
   let β := (sheafificationAdjunction X.smallEtaleTopology AddCommGrpCat.{u}).homEquiv
     (yoneda.obj V ⋙ AddCommGrpCat.free) E b
-  have hs : β.app (op V) (FreeAbelianGroup.of (𝟙 V)) = s.val :=
+  have hs : β.app (op V) (FreeAddCommGroup.of (𝟙 V)) = s.val :=
     (freeAbelianSheafYonedaHomEquiv X.smallEtaleTopology V E).apply_symm_apply s.val
   have h := ConcreteCategory.congr_hom (β.naturality m.op)
-    (FreeAbelianGroup.of (𝟙 V))
-  change β.app (op W) (FreeAbelianGroup.of (m ≫ 𝟙 V)) =
-    E.obj.map m.op (β.app (op V) (FreeAbelianGroup.of (𝟙 V))) at h
+    (FreeAddCommGroup.of (𝟙 V))
+  change β.app (op W) (FreeAddCommGroup.of (m ≫ 𝟙 V)) =
+    E.obj.map m.op (β.app (op V) (FreeAddCommGroup.of (𝟙 V))) at h
   simpa only [Category.comp_id, hs] using h
 
 variable (hE : (ShortComplex.mk i p hip).ShortExact)
@@ -80,7 +80,7 @@ theorem extensionFiberCechCocycle_inclusion (W : X.Etale)
   let A := cechEdgeFunctor (yoneda.map f)
   let adj := sheafificationAdjunction X.smallEtaleTopology AddCommGrpCat.{u}
   have h := congrArg (fun k : (freeAbelianSheafFunctor X).obj A ⟶ E =>
-      ((adj.homEquiv (A ⋙ AddCommGrpCat.free) E k).app (op W)) (FreeAbelianGroup.of a))
+      ((adj.homEquiv (A ⋙ AddCommGrpCat.free) E k).app (op W)) (FreeAddCommGroup.of a))
     (abelianExtensionModuleCechCocycle_difference X R hT f i p hip hE b hb)
   rw [Adjunction.homEquiv_naturality_right, Adjunction.homEquiv_naturality_left] at h
   change i.hom.app (op W)
@@ -88,35 +88,35 @@ theorem extensionFiberCechCocycle_inclusion (W : X.Etale)
         ((Classical.forgetCoefficients.{u + 1, u, u, u}
           (J := X.smallEtaleTopology) (R := R)).obj F)
         (freeModuleSheafUnderlyingHomEquiv X R A F z)).app (op W))
-          (FreeAbelianGroup.of a)) =
+          (FreeAddCommGroup.of a)) =
     (((adj.homEquiv (yoneda.obj V ⋙ AddCommGrpCat.free) E b).app (op W)))
-      (freeCechEdgeBoundary ((yoneda.map f).app (op W)) (FreeAbelianGroup.of a)) at h
+      (freeCechEdgeBoundary ((yoneda.map f).app (op W)) (FreeAddCommGroup.of a)) at h
   have hgen := freeModuleSheafUnderlyingHomEquiv_generator X R A F z (op W) a
   change (((adj.homEquiv (A ⋙ AddCommGrpCat.free)
       ((Classical.forgetCoefficients.{u + 1, u, u, u}
         (J := X.smallEtaleTopology) (R := R)).obj F)
       (freeModuleSheafUnderlyingHomEquiv X R A F z)).app (op W))
-        (FreeAbelianGroup.of a)) =
+        (FreeAddCommGroup.of a)) =
     (freeModuleSheafHomEquiv X R A F z).app (op W) a at hgen
   let β := adj.homEquiv (yoneda.obj V ⋙ AddCommGrpCat.free) E b
   have hboundary :
-      freeCechEdgeBoundary ((yoneda.map f).app (op W)) (FreeAbelianGroup.of a) =
-        FreeAbelianGroup.of a.second - FreeAbelianGroup.of a.first :=
-    FreeAbelianGroup.lift_apply_of
+      freeCechEdgeBoundary ((yoneda.map f).app (op W)) (FreeAddCommGroup.of a) =
+        FreeAddCommGroup.of a.second - FreeAddCommGroup.of a.first :=
+    FreeAddCommGroup.lift_apply_of
       (fun q : CechEdge ((yoneda.map f).app (op W)) =>
-        FreeAbelianGroup.of q.second - FreeAbelianGroup.of q.first) a
-  have hsecond : β.app (op W) (FreeAbelianGroup.of a.second) =
+        FreeAddCommGroup.of q.second - FreeAddCommGroup.of q.first) a
+  have hsecond : β.app (op W) (FreeAddCommGroup.of a.second) =
       E.obj.map a.second.op s.val :=
     extensionFiberCechLift_generator R i p hip s a.second
-  have hfirst : β.app (op W) (FreeAbelianGroup.of a.first) =
+  have hfirst : β.app (op W) (FreeAddCommGroup.of a.first) =
       E.obj.map a.first.op s.val :=
     extensionFiberCechLift_generator R i p hip s a.first
   have hright : β.app (op W)
-      (freeCechEdgeBoundary ((yoneda.map f).app (op W)) (FreeAbelianGroup.of a)) =
+      (freeCechEdgeBoundary ((yoneda.map f).app (op W)) (FreeAddCommGroup.of a)) =
       E.obj.map a.second.op s.val - E.obj.map a.first.op s.val :=
-    (congrArg (fun x : FreeAbelianGroup (W ⟶ V) => β.app (op W) x) hboundary).trans
+    (congrArg (fun x : FreeAddCommGroup (W ⟶ V) => β.app (op W) x) hboundary).trans
       ((map_sub (β.app (op W)).hom
-        (FreeAbelianGroup.of a.second) (FreeAbelianGroup.of a.first)).trans
+        (FreeAddCommGroup.of a.second) (FreeAddCommGroup.of a.first)).trans
           (congrArg₂ (fun x y : E.obj.obj (op W) => x - y) hsecond hfirst))
   exact (congrArg (fun x : F.obj.obj (op W) => i.hom.app (op W) x) hgen).symm.trans
     (h.trans hright)

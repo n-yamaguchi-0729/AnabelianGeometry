@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,10 +47,7 @@ namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
 universe v w
 
-private local instance connectedLeftIntegral
-    {U : Scheme.{uGeom}} [IsIntegral U] [IsNormalIntegral U]
-    (W : FiniteEtale U) [IsConnected W] : IsIntegral W.left :=
-  isIntegral_left_of_isConnected_finiteEtale W
+attribute [local instance] isIntegral_left_of_isConnected_finiteEtale
 
 section OpenTower
 
@@ -67,15 +64,13 @@ def openCoverDiagram : s.Neighborhood ⥤ Over (Spec (.of k)) :=
   s.coverDiagram (fiber xi) ρ ⋙ FiniteEtale.forget U ⋙ Over.map c
 
 instance openCoverDiagram_quasiCompact [QuasiCompact c] (H : s.Neighborhood) :
-    QuasiCompact ((s.openCoverDiagram c xi ρ).obj H).hom := by
-  change QuasiCompact (((s.coverDiagram (fiber xi) ρ).obj H).hom ≫ c)
-  infer_instance
+    QuasiCompact ((s.openCoverDiagram c xi ρ).obj H).hom :=
+  inferInstanceAs (QuasiCompact (((s.coverDiagram (fiber xi) ρ).obj H).hom ≫ c))
 
 instance openCoverDiagram_locallyOfFiniteType [LocallyOfFiniteType c]
     (H : s.Neighborhood) :
-    LocallyOfFiniteType ((s.openCoverDiagram c xi ρ).obj H).hom := by
-  change LocallyOfFiniteType (((s.coverDiagram (fiber xi) ρ).obj H).hom ≫ c)
-  infer_instance
+    LocallyOfFiniteType ((s.openCoverDiagram c xi ρ).obj H).hom :=
+  inferInstanceAs (LocallyOfFiniteType (((s.coverDiagram (fiber xi) ρ).obj H).hom ≫ c))
 
 omit [IsNormalIntegral U] in
 /-- Actual finite-type open neighborhoods have a compatible rational point

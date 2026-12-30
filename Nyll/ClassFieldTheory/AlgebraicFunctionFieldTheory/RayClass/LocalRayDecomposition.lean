@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,7 +70,7 @@ theorem normalizationDecomposition_map_restrictNormal
         inferInstance inferInstance stageAction).toMulAction
     (MulAction.stabilizer Gal(Ω/K) Q).map (AlgEquiv.restrictNormalHom E) =
       MulAction.stabilizer Gal(E/K)
-        (Q.comap (IsScalarTower.toAlgHom A E Ω).mapIntegralClosure) := by
+        (Q.comap (IsScalarTower.toAlgHom A E Ω).mapIntegralClosure.toRingHom) := by
   intro stageAction stageIdealAction
   let : Algebra (integralClosure A E) (integralClosure A Ω) :=
     (IsScalarTower.toAlgHom A E Ω).mapIntegralClosure.toRingHom.toAlgebra
@@ -268,7 +268,7 @@ theorem placeAbsoluteDecomposition_restriction (v : Place k K)
           (AlgEquiv.restrictNormalHom (F := K) (K₁ := SeparableClosure K) E) =
         MulAction.stabilizer Gal(E/K)
           (Q.comap (IsScalarTower.toAlgHom v.toValuationSubring E
-            (SeparableClosure K)).mapIntegralClosure) :=
+            (SeparableClosure K)).mapIntegralClosure.toRingHom) :=
     normalizationDecomposition_map_restrictNormal
       v.toValuationSubring K (SeparableClosure K) E Q
   refine hmap.trans (hrestriction.trans ?_)

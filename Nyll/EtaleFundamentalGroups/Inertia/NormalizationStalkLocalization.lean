@@ -11,6 +11,7 @@ public import Nyll.SchemeTheory.Affine.StalkLocalization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Localization.Basic
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
+import StacksFrontier.AlgebraicGeometry.Flatness.BlowUpSquare.ChartEtaComparison
 
 /-!
 # Relative normalization over localized stalks
@@ -30,15 +31,6 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 namespace EtaleFundamentalGroups.Inertia
 
 universe u
-
-private theorem fromSpec_appLE_self
-    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
-    (h : (⊤ : (Spec Γ(X, U)).Opens) ≤ hU.fromSpec ⁻¹ᵁ U) :
-    hU.fromSpec.appLE U ⊤ h = (Scheme.ΓSpecIso Γ(X, U)).inv := by
-  rw [Scheme.Hom.appLE, hU.fromSpec_app_self, Category.assoc, ← Functor.map_comp]
-  have heq : (eqToHom hU.fromSpec_preimage_self).op ≫ (homOfLE h).op =
-      𝟙 (Opposite.op (⊤ : (Spec Γ(X, U)).Opens)) := Subsingleton.elim _ _
-  rw [heq, CategoryTheory.Functor.map_id, Category.comp_id]
 
 /-- A localization of the coordinate ring of an affine neighbourhood commutes
 with normalization through the actual comparison map. -/
@@ -69,18 +61,18 @@ theorem isIso_normalizationPullback_fromAffineLocalization
           hU.fromSpec.appLE U ⊤ hR ≫ l.appLE ⊤ ⊤ le_top :=
         (Scheme.Hom.appLE_comp_appLE l hU.fromSpec U ⊤ ⊤ hR le_top).symm
       _ = (Scheme.ΓSpecIso Γ(Y, U)).inv ≫ l.appTop := by
-        rw [fromSpec_appLE_self hU hR]
+        rw [ComplexAndDivisorSituation.AffineChart.fromSpec_appLE_top hU hR]
         exact congrArg (fun k => (Scheme.ΓSpecIso Γ(Y, U)).inv ≫ k)
           l.app_eq_appLE.symm
       _ = a ≫ (Scheme.ΓSpecIso S).inv := (Scheme.ΓSpecIso_inv_naturality a).symm
   let : Algebra Γ(Y, U) Γ(Spec S, ⊤) := (g.appLE U ⊤ hTU).hom.toAlgebra
   let e : Γ(Spec S, ⊤) ≃ₐ[Γ(Y, U)] S :=
-    { toRingEquiv := (Scheme.ΓSpecIso S).commRingCatIsoToRingEquiv
-      commutes' := by
+    AlgEquiv.ofCommutes (Scheme.ΓSpecIso S).commRingCatIsoToRingEquiv
+      (by
         intro r
         have hcomp : g.appLE U ⊤ hTU ≫ (Scheme.ΓSpecIso S).hom = a := by
           rw [hMap, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-        exact ConcreteCategory.congr_hom hcomp r }
+        exact ConcreteCategory.congr_hom hcomp r)
   have hLoc : IsLocalization M Γ(Spec S, ⊤) :=
     (IsLocalization.isLocalization_iff_of_algEquiv M e).mpr inferInstance
   exact isIso_normalizationPullback_of_affineLocalizationSections f g hU hTU M hLoc

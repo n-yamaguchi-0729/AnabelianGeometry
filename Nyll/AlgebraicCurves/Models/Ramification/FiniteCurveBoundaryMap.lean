@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -20,7 +20,6 @@ noncomputable section
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open AlgebraicCurves.Models.Proofs
-open CurveModel_exists_algEquiv_pointEquivPlace_comp_hom_eq_ofAlgAut_smul_pointEquivPlace
 open AlgebraicCurve
 open CurveModel_exists_algHom_finiteAlong_pointEquivPlace_restrictAlong_of_isFinite.AlgebraicCurve
 
@@ -61,7 +60,7 @@ theorem finiteCurveFieldMap_generic :
   let φ := M.finiteCurveFieldMap N d hd hsurj
   let ξ := FFLeg.specializes_genericPoint K M N d hsurj
   let g : M.C.functionField →+* N.C.functionField :=
-    (CurveModel.ModelIndepSol.FunctionFieldPull.pull d ξ).hom
+    (CurveModel.FunctionFieldPull.pull d ξ).hom
   have hg : Spec.map (CommRingCat.ofHom g) ≫ M.C.fromSpecStalk (genericPoint M.C) =
       N.C.fromSpecStalk (genericPoint N.C) ≫ d := by
     change Spec.map (M.C.presheaf.stalkSpecializes ξ ≫ d.stalkMap (genericPoint N.C)) ≫ _ = _

@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleSeparated
 public import Nyll.EtaleCohomology.Classical.FiniteGaloisSectionColimitAction
 public import Nyll.EtaleCohomology.Classical.FiniteGaloisSectionColimitFaithful
 public import Mathlib.RepresentationTheory.Invariants
@@ -75,7 +76,7 @@ theorem finiteGaloisBaseToColimit_injective :
   have hi : Function.Injective
       (F.obj.map (finiteEtaleCoverBaseMap (Spec (.of K))
         (FiniteEtale.mk (ξ K E))).op) := by
-    apply etaleSheaf_map_injective_of_surjective (Spec (.of K)) F₀
+    apply Stacks.EtaleCohomology.injective_smallEtaleSheafMap_of_surjective F₀
     change Function.Surjective (ξ K E)
     intro x
     exact ⟨default, Subsingleton.elim _ _⟩

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,6 +15,7 @@ public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.ConstantCoverNor
 public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.ConstantCoverNormalizationRationality
 public import Nyll.GaloisCohomology.Topology.OpenConstantField
 public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Geometric normalizers of all original closed first-cover points
@@ -154,11 +155,8 @@ theorem firstCoverNormalizationPoint_geometric_normalizer_eq_inertia
   have : Smooth c := SmoothOfRelativeDimension.smooth 1 c
   have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
   have : IsLocallyNoetherian U := isLocallyNoetherian_of_isOpenImmersion j
-  have : GeometricallyConnected c := by
-    constructor
-    intro K instK y Z fst snd h
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y fst snd h
-    infer_instance
+  have : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let G : OpenSubgroup Gal(κ/k) :=
     ⟨D.map (arithmeticFirstProjection π).toMonoidHom,
       firstCoverNormalizationPoint_arithmeticImage_isOpen k κ Ω c j z hz⟩
@@ -181,7 +179,7 @@ theorem firstCoverNormalizationPoint_geometric_normalizer_eq_inertia
   have : IsNormalIntegral W.left := isNormalIntegral_left_of_isConnected_finiteEtale W
   have : IsLocallyNoetherian W.left := isLocallyNoetherian_left_finiteEtale W
   have : IsAffineHom (show W.left ⟶ U from W.hom) :=
-    (show IsFiniteEtale W.hom from W.2).toIsFinite.toIsAffineHom
+    (show IsFiniteEtale W.hom from W.prop).toIsFinite.toIsAffineHom
   have : IsAffine W.left := isAffine_of_isAffineHom (X := W.left) (Y := U) W.hom
   have : SmoothOfRelativeDimension 1 cE := inferInstanceAs
     (SmoothOfRelativeDimension 1 (Limits.pullback.fst (originalConstantFieldCover k E).hom c))
@@ -189,10 +187,9 @@ theorem firstCoverNormalizationPoint_geometric_normalizer_eq_inertia
     (GeometricallyIntegral (Limits.pullback.fst (originalConstantFieldCover k E).hom c))
   have : GeometricallyConnected (jE ≫ cE) := by
     rw [constantBaseChangeOpen_structure]
-    exact MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := (show MorphismProperty Scheme.{u} from @GeometricallyConnected))
-      (IsPullback.of_hasPullback (originalConstantFieldCover k E).hom (j ≫ c)).flip
-      (inferInstance : GeometricallyConnected (j ≫ c))
+    exact MorphismProperty.pullback_fst
+      (P := (show MorphismProperty Scheme from @GeometricallyConnected))
+      (originalConstantFieldCover k E).hom (j ≫ c) inferInstance
   let : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
   let instLΩ : Algebra W.left.functionField Ω :=
     constantCoverGenericFieldAlgebra k κ Ω (j ≫ c) E

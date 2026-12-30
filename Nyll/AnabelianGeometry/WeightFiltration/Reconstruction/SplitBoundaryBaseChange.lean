@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.NumberFieldPrimeResidueModel
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.SplitBoundaryFiniteEtale
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimension
+public import Nyll.SchemeTheory.Morphisms.SmoothDimensionCharts
 public import Nyll.SchemeTheory.LocalGeometry.SmoothDVRStalk
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.RelativeMarkedFibreBoundary
@@ -31,22 +31,9 @@ theorem baseChangeBoundarySection_range
     {B B' X : Scheme} (f : X ⟶ B) (b : B' ⟶ B)
     (s : B ⟶ X) (hs : s ≫ f = 𝟙 B) :
     Set.range (baseChangeBoundarySection f b s hs) =
-      (pullback.fst f b) ⁻¹' Set.range s := by
-  let q := baseChangeBoundarySection f b s hs
-  have h₁ : q ≫ pullback.fst f b = b ≫ s := baseChangeBoundarySection_fst f b s hs
-  have h₂ : q ≫ pullback.snd f b = 𝟙 _ := baseChangeBoundarySection_snd f b s hs
-  have h₀ : IsPullback (q ≫ pullback.snd f b) b b (s ≫ f) := by
-    rw [h₂, hs]
-    exact IsPullback.of_id_fst
-  have h := h₀.of_right h₁ (IsPullback.of_hasPullback f b).flip
-  change Set.range q = _
-  rw [← Scheme.Pullback.range_fst (pullback.fst f b) s, ← h.isoPullback_hom_fst]
-  apply Set.Subset.antisymm
-  · rintro x ⟨v, rfl⟩
-    exact ⟨h.isoPullback.hom v, rfl⟩
-  · rintro x ⟨v, rfl⟩
-    obtain ⟨u, hu⟩ := h.isoPullback.hom.homeomorph.surjective v
-    exact ⟨u, congrArg (pullback.fst (pullback.fst f b) s) hu⟩
+      (pullback.fst f b) ⁻¹' Set.range s :=
+  range_section_of_baseChange (IsPullback.of_hasPullback f b) hs
+    (baseChangeBoundarySection_snd f b s hs) (baseChangeBoundarySection_fst f b s hs)
 
 /-- The pullback of a split marked boundary has exactly the base-changed
 sections as support and remains finite étale over the base. -/

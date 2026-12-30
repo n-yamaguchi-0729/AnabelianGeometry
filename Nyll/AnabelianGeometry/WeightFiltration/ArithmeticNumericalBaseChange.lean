@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.AlgebraicCurves.Models.Construction.Transport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticConstantFieldStrictTransport
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldTower
 public import Nyll.SchemeTheory.Morphisms.ConstantTwistTower
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Normal.Closure
@@ -39,7 +39,8 @@ open NeronModelInfra EtaleFundamentalGroups
 
 namespace AnabelianGeometry.WeightFiltration
 
-private theorem exists_common_finiteGalois_sections
+/-- One finite Galois extension supplies sections of both schemes. -/
+theorem exists_common_finiteGalois_sections
     (k κ : Type) [Field k] [Field κ] [Algebra k κ] [IsGalois k κ] [IsAlgClosed κ]
     {C₁ C₂ : Scheme} [Nonempty C₁] [Nonempty C₂]
     (c₁ : C₁ ⟶ Spec (.of k)) (c₂ : C₂ ⟶ Spec (.of k))
@@ -76,18 +77,21 @@ private theorem exists_common_finiteGalois_sections
   · exact ⟨pullback.lift q₂ (𝟙 _) (hq₂.trans (Category.id_comp _).symm),
       pullback.lift_snd _ _ _⟩
 
-private def geometricOpenMap
+/-- The base-changed open map, with the coefficient projection on the right. -/
+def geometricOpenMap
     {T T' C U : Scheme} (φ : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
     pullback φ (i ≫ c) ⟶ pullback c φ :=
   coefficientModelMap φ c i ≫ (pullbackSymmetry φ c).hom
 
-private theorem geometricOpenMap_fst
+/-- The projection to the original curve factors through its open chart. -/
+theorem geometricOpenMap_fst
     {T T' C U : Scheme} (φ : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
     geometricOpenMap φ c i ≫ pullback.fst c φ = pullback.snd φ (i ≫ c) ≫ i := by
   simp only [geometricOpenMap, Category.assoc, pullbackSymmetry_hom_comp_fst,
     coefficientModelMap, pullback.lift_snd]
 
-private theorem geometricOpenMap_snd
+/-- The geometric open map preserves the coefficient projection. -/
+theorem geometricOpenMap_snd
     {T T' C U : Scheme} (φ : T' ⟶ T) (c : C ⟶ T) (i : U ⟶ C) :
     geometricOpenMap φ c i ≫ pullback.snd c φ = pullback.fst φ (i ≫ c) := by
   simp only [geometricOpenMap, Category.assoc, pullbackSymmetry_hom_comp_snd,
@@ -114,7 +118,7 @@ private theorem closedBoundary_card_eq_of_square
 
 /-- The actual geometric boundary is unchanged by an intermediate constant
 extension. Both proper and open schemes are compared by their pullback maps. -/
-private theorem boundaryCard_constantBaseChange
+theorem boundaryCard_constantBaseChange
     (k κ : Type) [Field k] [Field κ] [Algebra k κ]
     (E : IntermediateField k κ) {C U : Scheme}
     (c : C ⟶ Spec (.of k)) (i : U ⟶ C) :

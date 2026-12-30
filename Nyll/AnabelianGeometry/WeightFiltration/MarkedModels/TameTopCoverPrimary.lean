@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -76,7 +76,7 @@ theorem topCoverKernel_label (g : π₁ᵉᵗ(y)) : q g = 1 ↔ π (e g).val = 1
 
 /-- The retained top-cover geometric subgroup is closed. -/
 theorem topCoverPrimary_closed : IsClosed (B : Set ((πt).toMonoidHom.ker)) :=
-  ((H).toOpenSubgroup.isClosed).preimage continuous_subtype_val
+  ((H).toOpenSubgroup.isClosed).preimage continuous_subtypeVal
 
 local instance topCoverPrimary_originalCompact : CompactSpace L :=
   ((topCoverPrimary_closed k κ c j x sigma sigma' U).preimage (r).continuous
@@ -91,8 +91,8 @@ def topCoverGeometricFieldRestriction :
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl
         map_mul' := fun _ _ => rfl }
-    continuous_toFun := continuous_subtype_val.subtype_mk _
-    continuous_invFun := continuous_subtype_val.subtype_mk _ }
+    continuous_toFun := continuous_subtypeVal.subtype_mk _
+    continuous_invFun := continuous_subtypeVal.subtype_mk _ }
 
 include hℓ in
 /-- The original top-cover geometric group and its tame image have the same primary
@@ -104,7 +104,7 @@ def topCoverTamePrimaryEquiv : AbelianProPQuotient ℓ L ≃ₜ* AbelianProPQuot
 
 private def topCoverTameGeometricMap : L →ₜ* B :=
   (ContinuousMonoidHom.restrictPreimage (r) B).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom (topCoverGeometricFieldRestriction k κ c j x
+    (ContinuousMonoidHom.ofClass (topCoverGeometricFieldRestriction k κ c j x
       sigma sigma' U))
 
 include hℓ in

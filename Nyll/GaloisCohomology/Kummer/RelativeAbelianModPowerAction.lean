@@ -76,7 +76,7 @@ noncomputable def relativeGaloisAbelianModPowerTransform
     abelianModPower Gal(AlgebraicClosure L/L) q →*
       abelianModPower Gal(AlgebraicClosure L/L) q :=
   abelianModPowerMap q
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (absoluteGaloisConjugateContinuousEquiv τ.toRingEquiv))
 
 /-- Conjugation on `G_Lᵃᵇ/q` evaluates on the canonical quotient image. -/

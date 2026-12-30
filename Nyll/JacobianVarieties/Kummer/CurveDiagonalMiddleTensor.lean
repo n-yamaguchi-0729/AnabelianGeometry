@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -107,7 +107,7 @@ theorem nativeRationalDiagonalMiddleClass_map_eq_negativeIdentityTensor
     as_aux_lemma =>
       let S : Finset (ellAdicCohomology C ℓ 1 × ellAdicCohomology C ℓ 1) := SM
       let D := graphEffectiveCartierDivisor c c (𝟙 C) (Category.id_comp c)
-      let E := diagonalEdgeEffectiveCartierDivisor c p.1 p.2
+      let E := diagonalEdgeEffectiveCartierDivisor c p.val p.property
       let α : ellAdicCohomology (pullback c c) ℓ 2 :=
         integralEffectiveCartierCycleClass (pullback.snd c c ≫ c) ℓ hℓ D -
           integralEffectiveCartierCycleClass (pullback.snd c c ≫ c) ℓ hℓ E
@@ -118,7 +118,7 @@ theorem nativeRationalDiagonalMiddleClass_map_eq_negativeIdentityTensor
           (ellAdicCohomologyPullback ℓ (pullback.snd c c) 1 v.2)
       have hFinite := by
         as_aux_lemma =>
-          exact finiteDiagonalSignedCycleClass_eq_integralCupSum c p.1 p.2 ℓ hℓ
+          exact finiteDiagonalSignedCycleClass_eq_integralCupSum c p.val p.property ℓ hℓ
             r S hIntegral
       have hAdic : r • α = ∑ v ∈ S, β v :=
         ellAdic_smul_eq_sum_of_projection (pullback c c) ℓ 2 r α S β hFinite
@@ -146,8 +146,8 @@ theorem nativeRationalDiagonalMiddleClass_map_eq_negativeIdentityTensor
         rw [map_sub]
         change rationalEffectiveCartierCycleClass (pullback.snd c c ≫ c) ℓ hℓ D -
           rationalEffectiveCartierCycleClass (pullback.snd c c ≫ c) ℓ hℓ E = _
-        rw [← rationalDiagonalMiddleClass_eq_signedCycleClass c p.1 p.2 ℓ hℓ]
-        exact M.rationalDiagonalMiddleClass_eq_native ℓ hℓ p.1 p.2
+        rw [← rationalDiagonalMiddleClass_eq_signedCycleClass c p.val p.property ℓ hℓ]
+        exact M.rationalDiagonalMiddleClass_eq_native ℓ hℓ p.val p.property
       have hTerm (v : ellAdicCohomology C ℓ 1 × ellAdicCohomology C ℓ 1) :
           j (β v) = rationalEllAdicKunnethComponent ℓ c c 1 1 2 rfl
             (j₁ v.1 ⊗ₜ[ℚ_[ℓ]] j₁ v.2) := by

@@ -56,7 +56,7 @@ def geometricSectionClassesMulAction : MulAction P Classes where
     apply ArithmeticSection.ext
     ext γ
     change (1 : P) * s.hom γ * 1⁻¹ = s.hom γ
-    simp
+    simp only [one_mul, inv_one, mul_one]
   mul_smul c d x := Quotient.inductionOn x fun s => by
     apply congrArg (Quotient.mk _)
     apply ArithmeticSection.ext

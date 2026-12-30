@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,7 +60,7 @@ theorem exists_closedCuspTensorAlgebras
   let aBR : Algebra B R := f.toAlgebra
   let : Algebra B R := aBR
   let : Algebra B L := ((algebraMap R L).comp (algebraMap B R)).toAlgebra
-  let E : T ≃ₐ[B] R := { ψ'.symm with commutes' := fun _ => rfl }
+  let E : T ≃ₐ[B] R := AlgEquiv.ofCommutes ψ'.symm (fun _ => rfl)
   have : IsLocalization P.primeCompl T := inferInstance
   have hloc : IsLocalization.AtPrime R P :=
     IsLocalization.isLocalization_of_algEquiv P.primeCompl E

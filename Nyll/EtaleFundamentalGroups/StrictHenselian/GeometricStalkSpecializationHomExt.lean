@@ -14,19 +14,15 @@ public import Nyll.SchemeTheory.Etale.HenselianLocalSection
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.CategoryTheory.Sites.Point.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkFlat
+import StacksFrontier.RingTheory.Henselian.UnramifiedAlgHomExt
 
 /-!
-# Rigidity with a geometric stalk over a different base
+# Rigidity of maps from a geometric stalk
 
-Two maps from an affine geometric stalk to an arbitrary geometric stalk
-are equal if they agree on the original base ring and have the same
-evaluation in the target pointing field. Neither localness of the maps
-nor separable closure of the target pointing field is assumed.
-
-The proof compares their maps to every original pointed étale neighborhood.
-These are two maps from the same local spectrum with the same base map
-and closed field-valued point. Their open equalizer contains the closed
-point and hence the whole local spectrum, proving equality on germs.
+An element of the stalk is represented in an étale algebra over the base.
+Stacks Tag 04GK gives uniqueness there modulo the Jacobson radical. In a
+local target this includes the kernel of any map to a field.
 -/
 
 @[expose] public section
@@ -39,10 +35,42 @@ namespace EtaleFundamentalGroups.StrictHenselian
 
 universe u
 
+/-- Maps from a pointed étale colimit to a local ring agree if they coincide
+on the base and after composition with a field-valued point of the target. -/
+theorem geometricStalk_ringHom_ext_of_structure_residue
+    {R S Ω Ψ : Type u} [CommRing R] [CommRing S] [IsLocalRing S]
+    [Field Ω] [Field Ψ] (φ : R →+* Ω) (r : S →+* Ψ)
+    (F G : geometricStalk (Spec.map (CommRingCat.ofHom φ)) →+* S)
+    (hbase : F.comp (geometricStalkStructureMap φ) = G.comp (geometricStalkStructureMap φ))
+    (hpoint : r.comp F = r.comp G) : F = G := by
+  let : Algebra R S := (F.comp (geometricStalkStructureMap φ)).toAlgebra
+  have hker : RingHom.ker r ≤ Ideal.jacobson (⊥ : Ideal S) :=
+    (le_maximalIdeal (RingHom.ker_ne_top r)).trans
+      (jacobson_eq_maximalIdeal (⊥ : Ideal S) bot_ne_top).symm.le
+  apply RingHom.ext
+  intro a
+  let : Algebra R (geometricStalk (Spec.map (CommRingCat.ofHom φ))) :=
+    (geometricStalkStructureMap φ).toAlgebra
+  obtain ⟨B, _, _, _, γ, y, hy⟩ := geometricStalk_exists_etale_algebra_representative φ a
+  let f : B →ₐ[R] S :=
+    { __ := F.comp γ.toRingHom
+      commutes' x := congrArg F (γ.commutes x) }
+  let g : B →ₐ[R] S :=
+    { __ := G.comp γ.toRingHom
+      commutes' x := (congrArg G (γ.commutes x)).trans (RingHom.congr_fun hbase.symm x) }
+  have h : f = g := by
+    apply Stacks.Henselian.FiniteEtaleEquivalence.algHom_ext_of_le_jacobson R hker
+    intro b
+    apply Ideal.Quotient.eq.mpr
+    rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+    exact RingHom.congr_fun hpoint (γ b)
+  rw [← hy]
+  exact AlgHom.congr_fun h y
+
 /-- Structure and evaluation determine a map even when the target stalk
 belongs to a different base scheme. -/
 theorem geometricStalk_hom_ext_of_structure_evaluation
-    {R Ω Ψ : Type u} [CommRing R] [Field Ω] [IsSepClosed Ω]
+    {R Ω Ψ : Type u} [CommRing R] [Field Ω]
     [Field Ψ] {T : Scheme.{u}}
     (s : R →+* Ω) (t : Spec (.of Ψ) ⟶ T)
     (F G : geometricStalk (Spec.map (CommRingCat.ofHom s)) ⟶ geometricStalk t)
@@ -50,60 +78,8 @@ theorem geometricStalk_hom_ext_of_structure_evaluation
       G.hom.comp (geometricStalkStructureMap s))
     (hevaluation : F ≫ geometricStalkEvaluation t = G ≫ geometricStalkEvaluation t) :
     F = G := by
-  apply (Scheme.pointEtaleNeighborhoods
-    (Spec.map (CommRingCat.ofHom s))).presheafFiber_hom_ext
-  intro W w
-  change geometricStalkGerm (Spec.map (CommRingCat.ofHom s)) W w ≫ F =
-    geometricStalkGerm (Spec.map (CommRingCat.ofHom s)) W w ≫ G
-  let Hs : CommRingCat.{u} := geometricStalk (Spec.map (CommRingCat.ofHom s))
-  let Ht : CommRingCat.{u} := geometricStalk t
-  let l : Spec Hs ⟶ W.left := geometricStalkNeighborhoodLift s W w
-  let b : Spec Ht ⟶ Spec (.of R) :=
-    Spec.map F ≫ Spec.map (CommRingCat.ofHom (geometricStalkStructureMap s))
-  let j : Spec (.of Ψ) ⟶ Spec Ht := Spec.map (geometricStalkEvaluation t)
-  have hj : j default = closedPoint Ht := by
-    change Spec.map (geometricStalkEvaluation t) default = closedPoint (geometricStalk t)
-    rw [Spec.map_apply]
-    exact (congrArg (PrimeSpectrum.comap (geometricStalkEvaluation t).hom)
-      (Subsingleton.elim _ (closedPoint Ψ))).trans (comap_closedPoint _)
-  have hF : (Spec.map F ≫ l) ≫ W.hom = b := by
-    change (Spec.map F ≫ geometricStalkNeighborhoodLift s W w) ≫ W.hom = _
-    rw [Category.assoc, geometricStalkNeighborhoodLift_comp]
-    rfl
-  have hG : (Spec.map G ≫ l) ≫ W.hom = b := by
-    have hcat : CommRingCat.ofHom (geometricStalkStructureMap s) ≫ F =
-        CommRingCat.ofHom (geometricStalkStructureMap s) ≫ G :=
-      congrArg CommRingCat.ofHom hbase
-    change (Spec.map G ≫ geometricStalkNeighborhoodLift s W w) ≫ W.hom =
-      Spec.map F ≫ Spec.map (CommRingCat.ofHom (geometricStalkStructureMap s))
-    rw [Category.assoc, geometricStalkNeighborhoodLift_comp]
-    exact (Spec.map_comp (CommRingCat.ofHom (geometricStalkStructureMap s)) G).symm.trans
-      ((congrArg Spec.map hcat.symm).trans
-        (Spec.map_comp (CommRingCat.ofHom (geometricStalkStructureMap s)) F))
-  have hpoint : j ≫ (Spec.map F ≫ l) = j ≫ (Spec.map G ≫ l) := by
-    change Spec.map (geometricStalkEvaluation t) ≫ (Spec.map F ≫ l) =
-      Spec.map (geometricStalkEvaluation t) ≫ (Spec.map G ≫ l)
-    rw [← Category.assoc, ← Category.assoc, ← Spec.map_comp,
-      ← Spec.map_comp, hevaluation]
-  have hl : Spec.map F ≫ l = Spec.map G ≫ l :=
-    @Etale.localSource_hom_ext_of_closedPoint (geometricStalk t) inferInstance
-      (geometricStalk_isLocalRing t) W.left (Spec (.of R)) W.hom inferInstance inferInstance
-      (Spec.map F ≫ l) (Spec.map G ≫ l) (hF.trans hG.symm)
-      (Spec (.of Ψ)) j default hj hpoint
-  have hsections (K : Hs ⟶ Ht) :
-      geometricStalkGerm (Spec.map (CommRingCat.ofHom s)) W w ≫ K =
-        (Spec.map K ≫ l).appTop ≫ (Scheme.ΓSpecIso Ht).hom := by
-    change geometricStalkGerm (Spec.map (CommRingCat.ofHom s)) W w ≫ K =
-      (Spec.map K ≫ geometricStalkNeighborhoodLift s W w).appTop ≫
-        (Scheme.ΓSpecIso Ht).hom
-    rw [Scheme.Hom.comp_appTop, Category.assoc, Scheme.ΓSpecIso_naturality,
-      ← Category.assoc, geometricStalkNeighborhoodLift_appTop]
-  calc
-    geometricStalkGerm (Spec.map (CommRingCat.ofHom s)) W w ≫ F =
-        (Spec.map F ≫ l).appTop ≫ (Scheme.ΓSpecIso Ht).hom := hsections F
-    _ = (Spec.map G ≫ l).appTop ≫ (Scheme.ΓSpecIso Ht).hom :=
-      congrArg (fun q : Spec Ht ⟶ W.left => q.appTop ≫ (Scheme.ΓSpecIso Ht).hom) hl
-    _ = geometricStalkGerm (Spec.map (CommRingCat.ofHom s)) W w ≫ G :=
-      (hsections G).symm
+  apply CommRingCat.hom_ext
+  exact geometricStalk_ringHom_ext_of_structure_residue s
+    (geometricStalkEvaluation t).hom F.hom G.hom hbase (congrArg CommRingCat.Hom.hom hevaluation)
 
 end EtaleFundamentalGroups.StrictHenselian

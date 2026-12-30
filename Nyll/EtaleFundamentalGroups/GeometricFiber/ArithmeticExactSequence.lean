@@ -8,6 +8,8 @@ module
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticExact
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticMap
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.SeparableInjectivity
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedBaseChange
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedSeparablyClosed
 
 /-!
 # Arithmetic Exact Sequence
@@ -38,8 +40,13 @@ theorem arithmetic_exactSequence_of_isSepClosure
       arithmetic.toMonoidHom.ker = geometric.toMonoidHom.range := by
   let : IsSepClosed L := IsSepClosure.sep_closed k
   let : ConnectedSpace X := connectedSpace_of_connected_constantField k L f
+  have : GeometricallyConnected f := by
+    let b := Spec.map (CommRingCat.ofHom (algebraMap k L))
+    rw [geometricallyConnected_iff_baseChange_fieldExtension k L f,
+      geometricallyConnected_iff_connectedSpace L]
+    exact ((pullbackSymmetry f b).hom.homeomorph.connectedSpace_iff.mpr inferInstance)
   refine ⟨fundamentalGroupHom_injective_of_separable_constant_extension k L X f xi,
-    arithmeticFundamentalGroupHom_surjective_of_connected_constantField k L L f
+    arithmeticFundamentalGroupHom_surjective k L f
       (xi ≫ Limits.pullback.snd _ f), ?_⟩
   exact (arithmeticFundamentalGroupHom_ker k L f (xi ≫ Limits.pullback.snd _ f)).trans
     (fundamentalGroupHom_constantField_ker_eq_range k L f xi)

@@ -53,12 +53,12 @@ theorem norm_placeIdele (w : Place k L) (x : w.adicCompletionˣ) :
     rw [component_placeIdele_of_ne _ v _ (Ne.symm hv), normComponent_apply]
     apply Finset.prod_eq_one
     intro z _
-    have hz : z.1 ≠ w := by
+    have hz : z.val ≠ w := by
       intro h
       apply hv
-      exact h ▸ (Place.mem_fiberOver v).mp z.2
-    change localNormOver v z.1 _ (component z.1 (placeIdele w x)) = 1
-    rw [component_placeIdele_of_ne w z.1 x hz, map_one]
+      exact h ▸ (Place.mem_fiberOver v).mp z.property
+    change localNormOver v z.val _ (component z.val (placeIdele w x)) = 1
+    rw [component_placeIdele_of_ne w z.val x hz, map_one]
 
 end IdeleGroup
 

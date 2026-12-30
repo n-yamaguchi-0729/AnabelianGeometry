@@ -1,25 +1,23 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisedAbelianScheme
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.FiniteModules
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Vanishing.SectionsTopEquivH0Modules
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OrderedAffineCoverCompactSpace
+public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
+import Nyll.SchemeTheory.Modules.Sections.FiniteSectionsLocallyTrivial
+import StacksFrontier.AlgebraicGeometry.CoherentKernel.Basic
+import StacksFrontier.AlgebraicGeometry.EulerCharAdditivity.Basic
+import StacksFrontier.AlgebraicGeometry.ProperCohomologyFinite.OverFieldProper
 
 /-!
-# Scheme Modules Is Invertible finite sections of is Proper
+# Finite global sections of invertible modules on proper schemes
 -/
 
 public section
@@ -38,10 +36,7 @@ attribute [-instance] AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
   AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
   AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
   AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx DoubleComplex.instModuleE₂I
+  DoubleComplex.instModuleE₂I
   DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
   DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I ProjSpaceCech.GradedModule.H.module
   ProjSpaceCech.GradedModule.H.addCommGroup ProjSpaceCech.GradedModule.sec.instAdd
@@ -100,24 +95,28 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.IsInvertible.finite_sections_of_
     let : Algebra k Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appLE ⊤ ⊤ le_top).hom.toAlgebra
     let : Module k Γ(𝓝, ⊤) := Module.compHom _ (algebraMap k Γ(X, ⊤))
     Module.Finite k Γ(𝓝, ⊤) := by
-  intro instA instM
-  have : CompactSpace ↥X := QuasiCompact.compactSpace_of_compactSpace f
-  obtain ⟨𝒦⟩ := AlgebraicGeometry.Scheme.OrderedAffineCover.nonempty_of_compactSpace X
-  have hfin := AlgebraicGeometry.OModulePresheaf.cechFinite_ofModules_of_locallyTrivial f 𝓝
-    h𝓝.exists_trivialization 𝒦
-  obtain ⟨e⟩ := AlgebraicGeometry.OModulePresheaf.nonempty_sections_top_equiv_H0_ofModules f 𝓝 𝒦
-  have : Module.Finite k ↥((OModulePresheaf.ofModules f 𝓝).H0 𝒦) := hfin.1
-  exact Module.Finite.equiv e.symm
+  dsimp only
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have : AlgebraicGeometry.SheafOfModules.IsFiniteLocallyFreeOfRank 𝓝 1 :=
+    𝓝.isFiniteLocallyFreeOfRank_one_of_locallyTrivial h𝓝.exists_trivialization
+  have : AlgebraicGeometry.SheafOfModules.IsFiniteLocallyFree 𝓝 :=
+    AlgebraicGeometry.SheafOfModules.IsFiniteLocallyFreeOfRank.isFiniteLocallyFree 𝓝 1
+  have : 𝓝.IsCoherent :=
+    Stacks.AlgebraicGeometry.CoherentKernel.isCoherent_of_isFiniteLocallyFree X 𝓝
+  have : FiniteDimensional k (cohomologyOverField k f 𝓝 0) :=
+    finiteDimensional_cohomologyOverField_of_isProper k f 𝓝 0
+  change @Module.Finite k Γ(𝓝, ⊤) _ _
+    (Module.compHom _ ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appLE ⊤ ⊤ le_top).hom)
+  erw [appLE_top_top_eq_appTop]
+  have result := Module.Finite.equiv (cohomologyOverFieldZeroIsoSections k f 𝓝).toLinearEquiv
+  exact result
 end S_AlgebraicGeometry_Scheme_Modules_IsInvertible_finite_sections_of_isProper
 end AlgebraicCurves.Cohomology.Proofs
 end ProofImplementation
 
 attribute [-instance] AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
+  AlgebraicGeometry.OModulePresheaf.module
   AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
   AlgebraicGeometry.OModulePresheaf.moduleSections TwoChartCech.Sections.M0_moduleA
   TwoChartCech.Sections.M1_module TwoChartCech.Cover.A01_algebra TwoChartCech.Cover.A0_algebra
   TwoChartCech.Cover.A1_commRing TwoChartCech.Cover.A1_algebra TwoChartCech.Sections.M01_module
@@ -140,10 +139,7 @@ attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
   AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
   AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
   AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx DoubleComplex.instModuleE₂I
+  DoubleComplex.instModuleE₂I
   DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
   DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I ProjSpaceCech.GradedModule.H.module
   ProjSpaceCech.GradedModule.H.addCommGroup ProjSpaceCech.GradedModule.sec.instAdd

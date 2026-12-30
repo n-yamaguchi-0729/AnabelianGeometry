@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,7 +9,7 @@ module
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperComponents
 public import Nyll.EtaleCohomology.Classical.EtaleObjectComponentDecomposition
 public import Nyll.EtaleCohomology.Sites.GaloisSections
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -85,18 +85,12 @@ variable [IsNoetherian (finiteEtaleCoverOverlap B).left]
 object over the unchanged curve. -/
 def finiteEtaleCoverOverlapComponent : FiniteEtale C := by
   let U : C.Etale := etaleObjectReducedComponent (finiteEtaleCoverOverlap B) hdom Z
-  have : IsFiniteEtale U.hom := { toIsFinite := inferInstance, toEtale := inferInstance }
+  have : IsFiniteEtale U.hom := IsFiniteEtale.of_stacks ⟨inferInstance, inferInstance⟩
   exact FiniteEtale.mk U.hom
 
 instance finiteEtaleCoverOverlapComponent_integral :
     IsIntegral (finiteEtaleCoverOverlapComponent B hdom Z).left :=
   etaleObjectReducedComponent_integral (finiteEtaleCoverOverlap B) hdom Z
-
-/-- Forgetting finiteness retains the original component object used
-by the original cohomology detection theorem. -/
-theorem finiteEtaleCoverOverlapComponent_inclusion :
-    (finiteEtaleInclusion C).obj (finiteEtaleCoverOverlapComponent B hdom Z) =
-      etaleObjectReducedComponent (finiteEtaleCoverOverlap B) hdom Z := rfl
 
 /-- The first original overlap projection of the actual component. -/
 def finiteEtaleCoverOverlapComponentFirst :

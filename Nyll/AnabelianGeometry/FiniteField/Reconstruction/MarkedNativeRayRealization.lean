@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ open ProCGroups.Abelian ProCGroups.Abelian.MixedAbelianProSigma
 
 open TopologicalSpace
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ] [Algebra k κ]
   [IsAlgClosed κ] [IsAlgClosure k κ] [IsSepClosure k κ] [IsSepClosed κ]
@@ -437,6 +437,97 @@ private theorem nativeConstantRationalPlace_matches_geometric
   have hmove := congrArg sourceTowerH₂.restrictPlace hVH
   exact (Place.ext h).symm.trans (hmove.trans hrestrict)
 
+/-- The marked ray map at a finite constant stage maps a rational interior Frobenius
+to the Frobenius of the restriction of the corresponding geometric place. -/
+@[expose] def NativeRationalRayFrobenius
+    (sigma : Set ℕ)
+    (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
+      ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
+    (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
+    (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
+    (F : IntermediateField k κ) [FiniteDimensional k F] : Prop :=
+  have _ : Finite F := Module.finite_of_finite k
+  have _ : IsAlgClosure F κ :=
+    ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := k) F⟩
+  have _ : IsSepClosure F κ :=
+    ⟨IsSepClosure.sep_closed k, Algebra.isSeparable_tower_top_of_isSeparable k F κ⟩
+  have _ : IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k F))) :=
+    constantField_specMap_isFiniteEtale k F
+  let WF₁ := CategoryTheory.Functor.obj (pullback (j₁ ≫ c₁))
+    (originalConstantFieldCover k F)
+  let WF₂ := CategoryTheory.Functor.obj (pullback (j₂ ≫ c₂))
+    (originalConstantFieldCover k F)
+  let cF₁ := constantBaseChangeCompactificationStructure k F c₁
+  let cF₂ := constantBaseChangeCompactificationStructure k F c₂
+  let jF₁ := constantBaseChangeOpen k F c₁ j₁
+  let jF₂ := constantBaseChangeOpen k F c₂ j₂
+  let KF₁ := WF₁.left.functionField
+  let KF₂ := WF₂.left.functionField
+  let _ : Algebra F KF₁ := (baseToFunctionField (jF₁ ≫ cF₁)).toAlgebra
+  let _ : Algebra F KF₂ := (baseToFunctionField (jF₂ ≫ cF₂)).toAlgebra
+  let presentationF₁ := constantCoverRayFieldData k κ F c₁ j₁
+  let presentationF₂ := constantCoverRayFieldData k κ F c₂ j₂
+  let _ : Algebra (RatFunc F) KF₁ := presentationF₁.rational
+  let _ : Algebra (RatFunc F) KF₂ := presentationF₂.rational
+  have _ := presentationF₁.tower
+  have _ := presentationF₂.tower
+  have _ := presentationF₁.functionField
+  have _ := presentationF₂.functionField
+  have _ := presentationF₁.principal
+  have _ := presentationF₂.principal
+  have _ := presentationF₁.curve
+  have _ := presentationF₂.curve
+  have _ := presentationF₁.finiteType
+  have _ := presentationF₂.finiteType
+  let n₁ := Inertia.openSourceBoundaryModulus cF₁ jF₁
+  let n₂ := Inertia.openSourceBoundaryModulus cF₂ jF₂
+  let ρF := constantCoverRayEquivOfMarked k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
+  ∀ W : Place κ (Y₁).functionField,
+    let w := constantCoverGeometricPlaceRestrict k κ F c₁ j₁ W
+    ∀ (hw : n₁ w = 0) (_ : w.IsRational),
+      ∃ (z : Place F KF₂) (hz : n₂ z = 0),
+        ρF (arithmeticRayFrobenius n₁ w hw) = arithmeticRayFrobenius n₂ z hz ∧
+        constantCoverGeometricPlaceRestrict k κ F c₂ j₂ (v W) = z
+
+omit [CompactSpace X₁] [QuasiSeparatedSpace X₁]
+  [CompactSpace X₂] [QuasiSeparatedSpace X₂] in
+/-- The cofinal semilocal comparison supplies the rational Frobenius comparison
+at every finite stage, including stages below its field of definition. -/
+private theorem nativeRationalRayFrobenius_of_semilocal
+    (sigma : Set ℕ) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ ∈ sigma) (hℓp : ℓ ≠ ringChar k)
+    (hr : 3 ≤ Nat.card B₁) (hthree₂ : 3 ≤ Nat.card B₂)
+    (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
+      ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
+    (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
+    (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
+    (D : IntermediateField k κ) [FiniteDimensional k D] :
+    let _ : Algebra k X₁.functionField := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
+    let _ : Algebra k X₂.functionField := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
+    let D₁ := (originalGeometricOpenPairModel k κ c₁ j₁).openBoundaryPlaces
+      (coefficientModelMap (Spec.algebraMap k κ) c₁ j₁)
+    let D₂ := (originalGeometricOpenPairModel k κ c₂ j₂).openBoundaryPlaces
+      (coefficientModelMap (Spec.algebraMap k κ) c₂ j₂)
+    ∀ (ε : semilocalUnits D₁ ≃* semilocalUnits D₂),
+      NativeGeometricSemilocalStageComparison k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v ε D →
+      ∀ (F : IntermediateField k κ) [FiniteDimensional k F],
+        NativeRationalRayFrobenius k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v F := by
+  intro originalCoefficient₁ originalCoefficient₂ D₁ D₂ ε hNative F finiteF
+  unfold NativeRationalRayFrobenius
+  intro finiteCardF closureF separableF etaleF WF₁ WF₂ cF₁ cF₂ jF₁ jF₂ KF₁ KF₂
+    coefficientF₁ coefficientF₂ presentationF₁ presentationF₂
+    rationalF₁ rationalF₂ towerF₁ towerF₂ functionFieldF₁ functionFieldF₂
+    principalF₁ principalF₂ curveF₁ curveF₂ finiteTypeF₁ finiteTypeF₂ n₁ n₂ ρF W w hw hrat
+  let eF := constantCoverRayRationalPlaceEquiv k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
+    hr hthree₂ ℓ (ringChar k) hℓ hℓp
+  let wT : {P : Place F KF₁ // n₁ P = 0 ∧ P.deg = 1} :=
+    ⟨w, hw, w.isRational_iff_deg_eq_one.mp hrat⟩
+  refine ⟨(eF wT).val, (eF wT).property.1, ?_, ?_⟩
+  · exact (constantCoverRayRationalPlaceEquiv_frobenius
+      k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
+      hr hthree₂ ℓ (ringChar k) hℓ hℓp wT).symm
+  · exact nativeConstantRationalPlace_matches_geometric k κ c₁ c₂ j₁ j₂
+      sigma ℓ hℓ hℓp hr hthree₂ Φ hΦ v D ε hNative F W hw hrat
+
 /-- Ray Frobenius is unchanged when the interior place is identified by equality. -/
 private theorem nativeRayFrobenius_congr
     {E K : Type*} [Field E] [Field K] [Finite E] [Algebra E K] [Algebra (RatFunc E) K]
@@ -530,25 +621,16 @@ omit [CompactSpace X₁] [QuasiSeparatedSpace X₁]
   [CompactSpace X₂] [QuasiSeparatedSpace X₂] in
 /-- Recover the closed-point Frobenius at a fixed finite stage by taking
 the norm from a rational place of exactly its residue degree. -/
-private theorem nativeConstantRayFrobenius_of_geometric
-    (sigma : Set ℕ) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ ∈ sigma) (hℓp : ℓ ≠ ringChar k)
-    (hr : 3 ≤ Nat.card B₁) (hthree₂ : 3 ≤ Nat.card B₂)
+private theorem nativeConstantRayFrobenius_of_rational
+    (sigma : Set ℕ)
     (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
       ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
     (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
     (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
-    (D : IntermediateField k κ) [FiniteDimensional k D] :
-    let _ : Algebra k X₁.functionField := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
-    let _ : Algebra k X₂.functionField := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
-    let D₁ := (originalGeometricOpenPairModel k κ c₁ j₁).openBoundaryPlaces
-      (coefficientModelMap (Spec.algebraMap k κ) c₁ j₁)
-    let D₂ := (originalGeometricOpenPairModel k κ c₂ j₂).openBoundaryPlaces
-      (coefficientModelMap (Spec.algebraMap k κ) c₂ j₂)
-    ∀ (ε : semilocalUnits D₁ ≃* semilocalUnits D₂),
-      NativeGeometricSemilocalStageComparison k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v ε D →
-      ∀ (E : IntermediateField k κ) [FiniteDimensional k E],
-        NativeConstantRayFrobeniusComparison k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v E := by
-  intro originalCoefficient₁ originalCoefficient₂ D₁ D₂ ε hNative E finiteE
+    (hRational : ∀ (F : IntermediateField k κ) [FiniteDimensional k F],
+      NativeRationalRayFrobenius k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v F)
+    (E : IntermediateField k κ) [FiniteDimensional k E] :
+    NativeConstantRayFrobeniusComparison k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v E := by
   unfold NativeConstantRayFrobeniusComparison
   intro finiteCardE closureE separableE etaleE WE₁ WE₂ cE₁ cE₂ jE₁ jE₂ coefficient₁ coefficient₂
     presentationE₁ presentationE₂ rational₁ rational₂ tower₁ tower₂ functionField₁ functionField₂
@@ -595,9 +677,6 @@ private theorem nativeConstantRayFrobenius_of_geometric
   have := presentationF₂.finiteType
   let n₁ := Inertia.openSourceBoundaryModulus cF₁ jF₁
   let n₂ := Inertia.openSourceBoundaryModulus cF₂ jF₂
-  let ρF := constantCoverRayEquivOfMarked k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
-  let eF := constantCoverRayRationalPlaceEquiv k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
-    hr hthree₂ ℓ (ringChar k) hℓ hℓp
   let sourceTower₁ := constantCoverSourceTower k κ E F hEF c₁ j₁
   let sourceTower₂ := constantCoverSourceTower k κ E F hEF c₂ j₂
   let : Algebra E F := sourceTower₁.constants
@@ -615,18 +694,7 @@ private theorem nativeConstantRayFrobenius_of_geometric
   obtain ⟨hrat, hnorm₁⟩ :=
     constantCoverRayNorm_arithmeticFrobenius_of_degree_eq
       k κ E F hEF c₁ j₁ Ω₁ w hw hdegree₁
-  let wT : {P : Place F KF₁ // n₁ P = 0 ∧ P.deg = 1} :=
-    ⟨w, hw, w.isRational_iff_deg_eq_one.mp hrat⟩
-  let z := (eF wT).val
-  have hz : n₂ z = 0 := (eF wT).property.1
-  have hfrobF : ρF (arithmeticRayFrobenius n₁ w hw) =
-      arithmeticRayFrobenius n₂ z hz :=
-    (constantCoverRayRationalPlaceEquiv_frobenius
-      k κ F c₁ c₂ j₁ j₂ Ω₁ Ω₂ sigma Φ hΦ
-      hr hthree₂ ℓ (ringChar k) hℓ hℓp wT).symm
-  have matched := nativeConstantRationalPlace_matches_geometric k κ c₁ c₂ j₁ j₂
-    sigma ℓ hℓ hℓp hr hthree₂ Φ hΦ v D ε hNative F W hw hrat
-  have hzw : constantCoverGeometricPlaceRestrict k κ F c₂ j₂ (v W) = z := matched
+  obtain ⟨z, hz, hfrobF, hzw⟩ := hRational F W hw hrat
   have hzr₀ :
       sourceTower₂.restrictPlace (constantCoverGeometricPlaceRestrict k κ F c₂ j₂ (v W)) =
       constantCoverGeometricPlaceRestrict k κ E c₂ j₂ (v W) :=
@@ -652,15 +720,15 @@ omit [CompactSpace X₁] [QuasiSeparatedSpace X₁]
   [CompactSpace X₂] [QuasiSeparatedSpace X₂] in
 /-- Descend the geometric field map once and compare its ray maps at all
 finite constant stages by rational Frobenius and the degree-matched norm. -/
-private theorem nativeConstantCoverRayRealization_of_geometric
-    (sigma : Set ℕ) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ ∈ sigma) (hℓp : ℓ ≠ ringChar k)
-    (hr : 3 ≤ Nat.card B₁) (hthree₂ : 3 ≤ Nat.card B₂)
+theorem nativeConstantCoverRayRealization_of_rational
+    (sigma : Set ℕ)
     (Φ : ArithmeticQuotient sigma (π₁).toMonoidHom.ker ≃ₜ*
       ArithmeticQuotient sigma (π₂).toMonoidHom.ker)
     (hΦ : ∀ a, arithmeticProjection sigma π₂ (Φ a) = arithmeticProjection sigma π₁ a)
     (σ : κ ≃+* κ) (ψ : (Y₁).functionField ≃+* (Y₂).functionField)
     (v : Place κ (Y₁).functionField ≃ Place κ (Y₂).functionField)
-    (D : IntermediateField k κ) [FiniteDimensional k D]
+    (hRational : ∀ (F : IntermediateField k κ) [FiniteDimensional k F],
+      NativeRationalRayFrobenius k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v F)
     (hcoeff : ∀ a : κ, ψ (algebraMap κ (Y₁).functionField a) =
       algebraMap κ (Y₂).functionField (σ a))
     (hcommute : ∀ (γ : Gal(κ/k)) (z : (Y₁).functionField),
@@ -673,12 +741,10 @@ private theorem nativeConstantCoverRayRealization_of_geometric
       (coefficientModelMap (Spec.algebraMap k κ) c₁ j₁)
     let D₂ := (originalGeometricOpenPairModel k κ c₂ j₂).openBoundaryPlaces
       (coefficientModelMap (Spec.algebraMap k κ) c₂ j₂)
-    ∀ (ε : semilocalUnits D₁ ≃* semilocalUnits D₂),
-      NativeGeometricSemilocalStageComparison k κ c₁ c₂ j₁ j₂ sigma Φ hΦ v ε D →
-      (∀ W : Place κ (Y₁).functionField, W ∈ D₁ ↔ v W ∈ D₂) →
-      ∀ (E : IntermediateField k κ) [FiniteDimensional k E],
-        NativeConstantCoverRayRealization k κ c₁ c₂ j₁ j₂ sigma Φ hΦ σ ψ v E := by
-  intro originalCoefficient₁ originalCoefficient₂ D₁ D₂ ε hNative hboundary
+    (∀ W : Place κ (Y₁).functionField, W ∈ D₁ ↔ v W ∈ D₂) →
+    ∀ (E : IntermediateField k κ) [FiniteDimensional k E],
+      NativeConstantCoverRayRealization k κ c₁ c₂ j₁ j₂ sigma Φ hΦ σ ψ v E := by
+  intro originalCoefficient₁ originalCoefficient₂ D₁ D₂ hboundary
   classical
   obtain ⟨ψ₀, hψ₀, _⟩ := existsUnique_original_fieldEquiv_of_coefficientAction
     k κ c₁ c₂ j₁ j₂ ψ hcommute
@@ -713,8 +779,8 @@ private theorem nativeConstantCoverRayRealization_of_geometric
         fun h => hP ((hboundaryE P).mpr h)
       rw [Inertia.openSourceBoundaryModulus_apply,
         Inertia.openSourceBoundaryModulus_apply, ite_eq_right hQ, ite_eq_right hP]
-  have hfrobE := nativeConstantRayFrobenius_of_geometric k κ c₁ c₂ j₁ j₂
-    sigma ℓ hℓ hℓp hr hthree₂ Φ hΦ v D ε hNative E vE hdegE hrestrictE hmodE
+  have hfrobE := nativeConstantRayFrobenius_of_rational k κ c₁ c₂ j₁ j₂
+    sigma Φ hΦ v hRational E vE hdegE hrestrictE hmodE
   refine ⟨σE, e, vE, hσE, he, hcoeffE, hcomapE, hordE, hdegE,
     hrestrictE, hmodE, hfrobE, ?_⟩
   intro a ha z
@@ -722,7 +788,7 @@ private theorem nativeConstantCoverRayRealization_of_geometric
     e vE hcomapE m₁ m₂ (Inertia.openSourceBoundaryModulus_le_one cE₁ jE₁)
       (Inertia.openSourceBoundaryModulus_le_one cE₂ jE₂) hmodE a ha
   have heq := nativeRayHom_ext_of_arithmeticFrobenius m₁ m₂
-    (ContinuousMonoidHom.toContinuousMonoidHom ρ) ρψ
+    (ContinuousMonoidHom.ofClass ρ) ρψ
     (fun P hP => (hfrobE P hP).trans (hρψ.2 P hP).symm)
   exact (DFunLike.congr_fun heq (QuotientGroup.mk' (artinRaySubgroup m₁) z)).trans
     (hρψ.1 z)
@@ -768,7 +834,7 @@ theorem exists_original_nativeRayRealization_of_marked
        ∃ t : M₁.C ≅ M₂.C,
          (t.hom ≫ M₂.toBase ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) = M₁.toBase) ∧
          (∀ (hdense : DenseRange t.hom) z,
-           t.hom.functionFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (ψ.symm z)) ∧
+           t.hom.denseFieldMap hdense (M₂.ffEquiv z) = M₁.ffEquiv (ψ.symm z)) ∧
          (∀ x : closedPoints M₁.C,
            t.hom x.val = (M₂.placeEquiv.symm (v (M₁.placeOfPoint x))).val) ∧
          ∃ f : (Y₁) ≅ (Y₂),
@@ -808,8 +874,10 @@ theorem exists_original_nativeRayRealization_of_marked
       exact v.injective hv ▸ (b₁ (τ.symm s)).property
   refine ⟨τ, v, ε, σ, ψ, hτ, hcusp, hcoeff, hcommute, hcomap, hord, hunit, hgeo,
     ?_⟩
-  exact nativeConstantCoverRayRealization_of_geometric k κ c₁ c₂ j₁ j₂
-    sigma ℓ hℓ hℓp hr hthree₂ Φ hΦ σ ψ v D hcoeff hcommute hcomap ε hNative hboundary
+  have hRational := nativeRationalRayFrobenius_of_semilocal k κ c₁ c₂ j₁ j₂
+    sigma ℓ hℓ hℓp hr hthree₂ Φ hΦ v D ε hNative
+  exact nativeConstantCoverRayRealization_of_rational k κ c₁ c₂ j₁ j₂
+    sigma Φ hΦ σ ψ v hRational hcoeff hcommute hcomap hboundary
 
 end OriginalNativeCuspRayUnits
 

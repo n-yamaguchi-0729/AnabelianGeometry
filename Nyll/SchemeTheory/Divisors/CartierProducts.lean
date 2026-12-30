@@ -35,19 +35,19 @@ universe u
 
 variable {X : Scheme.{u}}
 
-private theorem isRegular_restrict {U V : X.affineOpens} (hVU : V ≤ U)
-    (a : Γ(X, U.1)) (ha : IsRegular a) :
+theorem isRegular_restrict {U V : X.affineOpens} (hVU : V ≤ U)
+    (a : Γ(X, U.val)) (ha : IsRegular a) :
     IsRegular ((X.presheaf.map (homOfLE (X := X.Opens) hVU).op).hom a) := by
-  let f : Γ(X, U.1) →+* Γ(X, V.1) :=
+  let f : Γ(X, U.val) →+* Γ(X, V.val) :=
     (X.presheaf.map (homOfLE (X := X.Opens) hVU).op).hom
-  let : Algebra Γ(X, U.1) Γ(X, V.1) := f.toAlgebra
+  let : Algebra Γ(X, U.val) Γ(X, V.val) := f.toAlgebra
   have hflat : f.Flat := by
-    have h := Scheme.Hom.flat_appLE (𝟙 X) U.2 V.2 hVU
+    have h := Scheme.Hom.flat_appLE (𝟙 X) U.property V.property hVU
     change f.Flat at h
     exact h
-  have : Module.Flat Γ(X, U.1) Γ(X, V.1) := hflat
-  have hregular := IsSMulRegular.of_flat (S := Γ(X, V.1)) ha.left
-  change IsSMulRegular Γ(X, V.1) (f a) at hregular
+  have : Module.Flat Γ(X, U.val) Γ(X, V.val) := hflat
+  have hregular := IsSMulRegular.of_flat (S := Γ(X, V.val)) ha.left
+  change IsSMulRegular Γ(X, V.val) (f a) at hregular
   exact (Commute.isRegular_iff (Commute.all (f a))).mpr hregular
 
 /-- Multiplying two effective Cartier ideals at a point gives an effective
@@ -58,12 +58,12 @@ theorem IsEffectiveCartierAt.mul {I J : X.IdealSheafData} {x : X}
   obtain ⟨U, hxU, a, ha, hIa⟩ := hI
   obtain ⟨V, hxV, b, hb, hJb⟩ := hJ
   obtain ⟨W, hW, hxW, hWUV⟩ :=
-    exists_isAffineOpen_mem_and_subset (X := X) (U := U.1 ⊓ V.1) (x := x) ⟨hxU, hxV⟩
+    exists_isAffineOpen_mem_and_subset (X := X) (U := U.val ⊓ V.val) (x := x) ⟨hxU, hxV⟩
   let T : X.affineOpens := ⟨W, hW⟩
   have hTU : T ≤ U := hWUV.trans inf_le_left
   have hTV : T ≤ V := hWUV.trans inf_le_right
-  let f : Γ(X, U.1) →+* Γ(X, T.1) := (X.presheaf.map (homOfLE (X := X.Opens) hTU).op).hom
-  let g : Γ(X, V.1) →+* Γ(X, T.1) := (X.presheaf.map (homOfLE (X := X.Opens) hTV).op).hom
+  let f : Γ(X, U.val) →+* Γ(X, T.val) := (X.presheaf.map (homOfLE (X := X.Opens) hTU).op).hom
+  let g : Γ(X, V.val) →+* Γ(X, T.val) := (X.presheaf.map (homOfLE (X := X.Opens) hTV).op).hom
   refine ⟨T, hxW, f a * g b,
     (isRegular_restrict hTU a ha).mul (isRegular_restrict hTV b hb), ?_⟩
   have hI' : I.ideal T = Ideal.span {f a} := by

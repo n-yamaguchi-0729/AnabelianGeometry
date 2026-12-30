@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ variable
     [IsOpenImmersion j] (hj : DenseRange j)
     [Algebra L (pullback (specMap k κ) (i ≫ c)).functionField]
     (hfield : algebraMap L (pullback (specMap k κ) (i ≫ c)).functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     {Ω : Type} [Field Ω] [Algebra (pullback (specMap k κ) (i ≫ c)).functionField Ω]
     [Algebra L Ω] [IsScalarTower L (pullback (specMap k κ) (i ≫ c)).functionField Ω]
     [IsSepClosed Ω] [IsSepClosure (pullback (specMap k κ) (i ≫ c)).functionField Ω]
@@ -114,7 +114,7 @@ theorem exists_native_closedCusp_wild_inertia_image
     { toMonoidHom := (fieldSourceAbsoluteGaloisHom C.functionField Ω jarith).toMonoidHom.comp
         (actualNormalizationInertiaInclusion A C.functionField Ω Qa).hom'
       continuous_toFun := (fieldSourceAbsoluteGaloisHom C.functionField Ω jarith).continuous.comp
-        continuous_subtype_val }
+        continuous_subtypeVal }
   have hq : q.toMonoidHom.range =
       (Qa.inertia Gal(Ω/C.functionField)).map
         (fieldSourceAbsoluteGaloisHom C.functionField Ω jarith).toMonoidHom := by

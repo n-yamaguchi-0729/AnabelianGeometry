@@ -176,7 +176,7 @@ theorem exists_away_finiteTypeAlgebra_genericPointCoverage
   let η := genericPoint (Spec (.of S))
   obtain ⟨_, ⟨d, rfl⟩, hd, hSub⟩ :=
     PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
-      (show η ∈ U from hη) U.2
+      (show η ∈ U from hη) U.is_open'
   have hd₀ : d ≠ 0 := by
     intro h
     have hmem : η ∈ PrimeSpectrum.basicOpen d := hd

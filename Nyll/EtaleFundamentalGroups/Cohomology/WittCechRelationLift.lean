@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,6 +8,8 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.ProperCechWittFrobenius
 public import Mathlib.RingTheory.WittVector.Domain
+public import StacksFrontier.RingTheory.WittVector.Approximation
+import StacksFrontier.RingTheory.WittVector.CechTransfer
 
 /-!
 # Lifting the actual Witt Čech gluing relation
@@ -27,37 +29,12 @@ namespace WittVector
 variable {p : ℕ} [Fact p.Prime]
   {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
-/-- An `n`-fold Verschiebung has zero truncation through length `n`. -/
-theorem truncate_iterate_verschiebung (n : ℕ) (x : WittVector p R) :
-    truncate n (verschiebung^[n] x) = 0 := by
-  apply TruncatedWittVector.ext
-  intro i
-  rw [coeff_truncate, TruncatedWittVector.coeff_zero]
-  exact iterate_verschiebung_coeff_eq_zero x i.is_lt
-
-/-- The next truncation of an `n`-fold Verschiebung only sees the original constant coefficient. -/
-theorem truncate_succ_iterate_verschiebung_eq {x y : WittVector p R}
-    (h : x.coeff 0 = y.coeff 0) (n : ℕ) :
-    truncate (n + 1) (verschiebung^[n] x) =
-      truncate (n + 1) (verschiebung^[n] y) := by
-  induction n with
-  | zero =>
-    apply TruncatedWittVector.ext
-    intro i
-    have hi : i = 0 := Fin.eq_zero i
-    subst i
-    exact h
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    exact truncate_verschiebung_eq_of_truncate_eq ih
-
 /-- Coefficient maps commute with every actual iterated Verschiebung. -/
 theorem map_iterate_verschiebung (f : R →+* S) (n : ℕ) (x : WittVector p R) :
     map f (verschiebung^[n] x) = verschiebung^[n] (map f x) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      map_verschiebung, ih]
+  have h : Function.Semiconj (map (p := p) f) verschiebung verschiebung :=
+    map_verschiebung (p := p) f
+  exact h.iterate_right n x
 
 /-- A solved coefficient correction lifts the original finite Witt relation
 one step, preserving all three given finite Witt coefficients. -/
@@ -77,8 +54,8 @@ theorem exists_truncated_relation_lift
   let e := map f B₀ - B₀ + map g S₀ - map h T₀
   have he : truncate n e = 0 := by
     simpa only [e, map_sub, map_add, TruncatedWittVector.map_wittVector_truncate] using hrel
-  have hecoeff : ∀ i < n, e.coeff i = 0 := (mem_ker_truncate n e).mp he
-  have heV : e = verschiebung^[n] (e.shift n) := eq_iterate_verschiebung hecoeff
+  have heV : e = verschiebung^[n] (e.shift n) :=
+    eq_iterate_verschiebung_shift_of_truncate_eq_zero he
   obtain ⟨β, σ, τ, h₀⟩ := hsolve ((e.shift n).coeff 0)
   let B₁ : WittVector p R := teichmuller p β
   let S₁ : WittVector p S := teichmuller p σ
@@ -92,13 +69,7 @@ theorem exists_truncated_relation_lift
       map f (verschiebung^[n] B₁) - verschiebung^[n] B₁ +
           map g (verschiebung^[n] S₁) - map h (verschiebung^[n] T₁) =
         verschiebung^[n] q := by
-    rw [map_iterate_verschiebung, map_iterate_verschiebung, map_iterate_verschiebung]
-    clear hq h₀ heV hecoeff he hrel
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      simp only [Function.iterate_succ_apply']
-      rw [← map_sub, ← map_add, ← map_sub, ih]
+    simp only [q, map_iterate_verschiebung, iterate_map_add, iterate_map_sub]
   refine ⟨B₀ - verschiebung^[n] B₁, S₀ - verschiebung^[n] S₁,
     T₀ - verschiebung^[n] T₁, ?_, ?_, ?_, ?_⟩
   · rw [map_sub, truncate_iterate_verschiebung, sub_zero]
@@ -111,8 +82,10 @@ theorem exists_truncated_relation_lift
         rw [← hcorrection, map_sub, map_sub, map_sub]
         dsimp only [e]
         abel
-    rw [hexpand, heV, map_sub,
-      truncate_succ_iterate_verschiebung_eq hq n, sub_self]
+    rw [hexpand, heV, ← iterate_map_sub]
+    refine truncate_succ_iterate_verschiebung_eq_zero ?_ n
+    rw [← constantCoeff_apply, map_sub]
+    exact sub_eq_zero.mpr hq
 
 end WittVector
 

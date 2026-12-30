@@ -1,21 +1,26 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.CharacteristicPrimaryCompactification
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimaryCompactification
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroupComposition
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperCompleteFiniteEtale
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperHenselianFullyFaithful
+public import StacksFrontier.RingTheory.Henselian.Criteria
 
 /-! # The relative extension of characteristic-primary tame monodromy -/
 
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 
 open AlgebraicGeometry AlgebraicGeometry.FiniteEtale AlgebraicCurve CategoryTheory Limits
 open CategoryTheory.PreGaloisCategory EtaleFundamentalGroups.Tame
@@ -25,11 +30,12 @@ namespace AnabelianGeometry.WeightFiltration
 
 universe u
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
+attribute [local instance]
   FiniteEtale.finiteEtaleOverCategory FiniteEtale.finiteEtaleHasPullbacksAlong
   FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
 
-private theorem conjAut_transport
+/-- Conjugation by the path from an equality of points acts by transport. -/
+theorem conjAut_transport
     {X : Scheme.{u}} {Ω : Type u} [Field Ω] {x y : Spec (.of Ω) ⟶ X}
     (e : x = y) (v : π₁ᵉᵗ(x)) : continuousConjAut (eqToIso (congrArg fiber e)) v = e ▸ v := by
   subst y
@@ -61,9 +67,10 @@ theorem exists_proper_relativeTameCharacteristicPrimary
   let f := Limits.pullback.fst c (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
   let d := e.hom ≫ f
   have : (FiniteEtale.pullback f).IsEquivalence :=
-    pullback_isEquivalence_closedFiber_of_isProper_of_isAdicComplete R c
-  have : (FiniteEtale.pullback e.hom).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso (@IsFiniteEtale) ⊤ e.symm).isEquivalence_functor
+    pullback_isEquivalence_closedFiber_of_isProper_of_henselianLocalRing c
+  have : (FiniteEtale.pullback e.hom).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   have hc : ((FiniteEtale.pullback f) ⋙ (FiniteEtale.pullback e.hom)).IsEquivalence :=
     inferInstance
   let a : (FiniteEtale.pullback f ⋙ FiniteEtale.pullback e.hom) ≅ FiniteEtale.pullback d :=
@@ -77,10 +84,10 @@ theorem exists_proper_relativeTameCharacteristicPrimary
     rw [Category.assoc, h, ← Category.assoc]
   let τ := continuousConjAut (eqToIso (congrArg fiber hz₁))
   let H := (AbelianProPQuotient.map p
-    (ContinuousMonoidHom.toContinuousMonoidHom eD.symm)).comp
+    (ContinuousMonoidHom.ofClass eD.symm)).comp
       (AbelianProPQuotient.mk p (π₁ᵉᵗ(z)))
-  let r := (ContinuousMonoidHom.toContinuousMonoidHom eC.symm).comp
-    (H.comp (ContinuousMonoidHom.toContinuousMonoidHom τ))
+  let r := (ContinuousMonoidHom.ofClass eC.symm).comp
+    (H.comp (ContinuousMonoidHom.ofClass τ))
   refine ⟨r, ?_⟩
   intro v
   let v₁ := fundamentalGroupHom i (y ≫ b) (fundamentalGroupHom b y v)
@@ -101,7 +108,7 @@ theorem exists_proper_relativeTameCharacteristicPrimary
   change eC (eC.symm (H (τ v₁))) = _
   rw [eC.apply_symm_apply]
   change AbelianProPQuotient.map p
-    (ContinuousMonoidHom.toContinuousMonoidHom eD.symm)
+    (ContinuousMonoidHom.ofClass eD.symm)
       (AbelianProPQuotient.mk p (π₁ᵉᵗ(z)) (τ v₁)) =
     eC (AbelianProPQuotient.mk p _ (tameProjection M.toBase j y v))
   rw [hclass, AbelianProPQuotient.map_apply_mk,

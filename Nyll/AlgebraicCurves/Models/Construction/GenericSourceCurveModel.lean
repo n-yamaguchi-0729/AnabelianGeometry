@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,7 @@ the specified original generic preimmersion. -/
 def ofGenericFieldSource : CurveModel k K := by
   let aC : Algebra k C.functionField := (baseToFunctionField c).toAlgebra
   let e : C.functionField ≃ₐ[k] K :=
-    AlgEquiv.ofRingEquiv (f := genericFieldSourceRingEquiv j)
+    AlgEquiv.ofCommutes (e := genericFieldSourceRingEquiv j)
       (genericFieldSourceRingEquiv_base c j hbase)
   exact (ofSmoothProperCurve c).reparametrizeField e
 

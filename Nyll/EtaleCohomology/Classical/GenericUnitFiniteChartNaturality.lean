@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,7 +62,7 @@ theorem affineChartGenericUnitQuotientIso_finite_naturality :
       (affineChartGenericUnitSourceIso R i S (q ≫ (show Y.left ⟶ X from Y.hom)) hq).hom := by
   let g : Spec (CommRingCat.of Y.left.functionField) ⟶
       Spec (CommRingCat.of X.functionField) := Spec.map (CommRingCat.ofHom
-    ((show Y.left ⟶ X from Y.hom).functionFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
+    ((show Y.left ⟶ X from Y.hom).denseFieldMap (finiteEtale_hom_denseRange_of_isConnected Y)))
   let h : Spec (CommRingCat.of (FractionRing S)) ⟶
       Spec (CommRingCat.of X.functionField) :=
     Spec.map (CommRingCat.ofHom (algebraMap (FractionRing R) (FractionRing S))) ≫
@@ -120,12 +120,12 @@ theorem affineChartGenericUnitQuotientIso_finite_sections :
     (etaleRestrictionTopObjectSectionIso (q ≫ (show Y.left ⟶ X from Y.hom))
         (etaleGenericUnitQuotient X)).inv ≫
       (affineChartGenericUnitSourceIso R i S (q ≫ (show Y.left ⟶ X from Y.hom)) hq).hom.hom.app
-        (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)) =
+        (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)) =
     (etaleRestrictionFiniteGenericUnitQuotientIso Y).hom.hom.app
         (op (Scheme.Etale.mk q)) ≫
       (etaleRestrictionTopObjectSectionIso q (etaleGenericUnitQuotient Y.left)).inv ≫
         (affineChartGenericUnitQuotientIso S q).hom.hom.app
-          (op ((zariskiToEtale (Spec (CommRingCat.of S))).obj ⊤)) :=
+          (op ((opensToEtale (Spec (CommRingCat.of S))).obj ⊤)) :=
   restrictionComparison_arbitrarySection q (show Y.left ⟶ X from Y.hom)
     (etaleGenericUnitQuotient X) (etaleGenericUnitQuotient Y.left)
     (affineEtaleFractionRingUnitQuotient S)

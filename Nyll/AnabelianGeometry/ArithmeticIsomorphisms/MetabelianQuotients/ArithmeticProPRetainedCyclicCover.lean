@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -75,7 +75,7 @@ def originalProPMetabelianCyclicAbelianEquiv :
   let e₁ := arithmeticFirstCongr (arithmeticProPProjection p π₀).toMonoidHom.ker
     πH.toMonoidHom.ker e
       (retainedArithmetic_map_kernel (arithmeticProPProjection p π₀) πH
-        (ContinuousMonoidHom.toContinuousMonoidHom e) e.surjective he)
+        (ContinuousMonoidHom.ofClass e) e.surjective he)
   exact e₁.trans (retainedCyclicArithmeticAbelianCoverEquiv (arithmeticProPProjection p π) χ)
 
 /-- The arithmetic cover comparison keeps the original representative through

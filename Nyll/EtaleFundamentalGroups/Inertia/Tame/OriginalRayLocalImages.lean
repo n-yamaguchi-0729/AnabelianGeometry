@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -65,7 +65,7 @@ def placeGaloisInertiaHom (f : Gal(SeparableClosure F/F) →ₜ* H)
     (actualNormalizationInertiaGroup v.toValuationSubring F
       (SeparableClosure F) Q).carrier →ₜ* H :=
   { toMonoidHom := f.toMonoidHom.comp (Q.inertia Gal(SeparableClosure F/F)).subtype
-    continuous_toFun := f.continuous_toFun.comp continuous_subtype_val }
+    continuous_toFun := f.continuous_toFun.comp continuous_subtypeVal }
 
 /-- The same original decomposition inclusion with an abstract target. -/
 def placeGaloisDecompositionHom (f : Gal(SeparableClosure F/F) →ₜ* H)
@@ -313,7 +313,7 @@ end GenericRay
 
 section CanonicalRay
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 variable {k : Type u} [Field k] [Finite k]
   {X U : Scheme.{u}} [IsIntegral X] [IsIntegral U] [IsNormalIntegral U]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,7 +21,7 @@ public import Nyll.ProCGroups.Topologies.ContinuousMonoidHom
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedMaps
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIso
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.Logic.Function.Basic
 
@@ -48,7 +48,7 @@ open FunctionField GaloisCohomology ProCGroups.Abelian
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- A square on representatives gives the induced abelian square at that representative. -/
 private theorem abelianSquare_mk_of_representative
@@ -58,7 +58,7 @@ private theorem abelianSquare_mk_of_representative
     [Group A] [TopologicalSpace A] [IsTopologicalGroup A]
     [Group B] [TopologicalSpace B] [IsTopologicalGroup B]
     (stage : X ≃ₜ* Y) (first : X ≃ₜ* A) (second : Y ≃ₜ* B)
-    (cover : TopologicalAbelianization A → TopologicalAbelianization B) (x : X)
+    {cover : TopologicalAbelianization A → TopologicalAbelianization B} (x : X)
     (h : cover (TopologicalAbelianization.mk A (first x)) =
       TopologicalAbelianization.mk B (second (stage x))) :
     TopologicalAbelianization.congr second
@@ -142,6 +142,26 @@ theorem constantStageSourcePreimageEquiv_galois :
 
 end OriginalSource
 
+/-- Use the native algebra of the separable closure of the intermediate field. -/
+@[reducible] noncomputable local instance retainedIntermediateClosureAlgebra
+    {F : Type} [Field F] (D : IntermediateField F (SeparableClosure F)) :
+    Algebra D (SeparableClosure D) :=
+  (separableClosure D (AlgebraicClosure D)).algebra
+
+@[reducible] noncomputable local instance retainedIntermediateClosureSMul
+    {F : Type} [Field F] (D : IntermediateField F (SeparableClosure F)) :
+    SMul D (SeparableClosure D) :=
+  (retainedIntermediateClosureAlgebra D).toSMul
+
+/-- Compare the native closure of an intermediate field with the original closure,
+using the given inclusion of the intermediate field. -/
+noncomputable abbrev retainedIntermediateClosureEquiv {F : Type} [Field F]
+    (D : IntermediateField F (SeparableClosure F)) :
+    SeparableClosure D ≃ₐ[D] SeparableClosure F := by
+  have : IsSepClosure D (SeparableClosure F) :=
+    ⟨inferInstance, Algebra.isSeparable_tower_top_of_isSeparable F D (SeparableClosure F)⟩
+  exact IsSepClosure.equiv D (SeparableClosure D) (SeparableClosure F)
+
 section SchemeStages
 
 variable (k κ : Type) [Field k] [Finite k] [Field κ]
@@ -190,11 +210,8 @@ local notation "H₂" =>
 local notation "T₁" => constantStageSourcePreimageEquiv k κ Ω₁ f₁ n
 local notation "T₂" => constantStageSourcePreimageEquiv k κ Ω₂ f₂ n
 
-private local instance stageConstantsFiniteDimensional : FiniteDimensional k E :=
-  (finiteConstantsInClosure k κ n).finiteDimensional
-private local instance stageConstantsSpecEtale :
-    IsFiniteEtale (Spec.map (CommRingCat.ofHom (algebraMap k E))) :=
-  constantField_specMap_isFiniteEtale k E
+attribute [local instance] finite_finiteConstantsInClosure constantField_specMap_isFiniteEtale
+  constantStageSource_isTopologicalGroup
 
 private local instance firstStageSourceDominant : IsDominant q₁ :=
   constantDegreeStageGenericSource_isDominant k κ Ω₁ f₁ n
@@ -213,9 +230,8 @@ variable (Φ : U₁.functionField ≃+* U₂.functionField)
   (hu : U₁.fromSpecStalk (genericPoint U₁) ≫ u.hom =
     Spec.map (CommRingCat.ofHom Φ.symm.toRingHom) ≫ U₂.fromSpecStalk (genericPoint U₂))
 
-local notation "eΩ₁" => IsSepClosure.equiv L₁ (SeparableClosure L₁) Ω₁
-local notation "eΩ₂" => IsSepClosure.equiv L₂ (SeparableClosure L₂) Ω₂
-local notation "aL" => nativeClosureEquivOfSupplied a eΩ₁ eΩ₂
+local notation "eΩ₁" => retainedIntermediateClosureEquiv L₁
+local notation "eΩ₂" => retainedIntermediateClosureEquiv L₂
 local notation "S" => schemeIsoFieldSourceGroupEquiv Φ a ha p₁ p₂ u hu
 
 /-- Every element of the actual native stage group has the same
@@ -223,20 +239,12 @@ original subgroup image under the stage scheme map and the original
 scheme map. The proof uses original source surjectivity and literal
 ambient Galois conjugation, with no assumed scheme-cover square. -/
 theorem retainedConstantStageSchemeGroup_source :
-    let +zeta _ : Algebra k K₁ := f₁.functionFieldAlgebra
-    let +zeta _ : Algebra k Ω₁ := ((algebraMap K₁ Ω₁).comp (algebraMap k K₁)).toAlgebra
-    let +zeta _ : IsScalarTower k K₁ Ω₁ := IsScalarTower.of_algebraMap_eq' rfl
-    let +zeta _ : Algebra k K₂ := f₂.functionFieldAlgebra
-    let +zeta _ : Algebra k Ω₂ := ((algebraMap K₂ Ω₂).comp (algebraMap k K₂)).toAlgebra
-    let +zeta _ : IsScalarTower k K₂ Ω₂ := IsScalarTower.of_algebraMap_eq' rfl
-    let _ : IsSepClosure L₁ Ω₁ :=
-      ⟨inferInstance, Algebra.isSeparable_tower_top_of_isSeparable K₁ L₁ Ω₁⟩
-    let _ : IsSepClosure L₂ Ω₂ :=
-      ⟨inferInstance, Algebra.isSeparable_tower_top_of_isSeparable K₂ L₂ Ω₂⟩
-    let _ : Algebra L₁ (SeparableClosure L₁) :=
-      IntermediateField.algebra' (R' := L₁) (separableClosure L₁ (AlgebraicClosure L₁))
-    let _ : Algebra L₂ (SeparableClosure L₂) :=
-      IntermediateField.algebra' (R' := L₂) (separableClosure L₂ (AlgebraicClosure L₂))
+    let _ : Algebra k K₁ := f₁.functionFieldAlgebra
+    let _ : Algebra k Ω₁ := ((algebraMap K₁ Ω₁).comp (algebraMap k K₁)).toAlgebra
+    let _ : IsScalarTower k K₁ Ω₁ := IsScalarTower.of_algebraMap_eq' rfl
+    let _ : Algebra k K₂ := f₂.functionFieldAlgebra
+    let _ : Algebra k Ω₂ := ((algebraMap K₂ Ω₂).comp (algebraMap k K₂)).toAlgebra
+    let _ : IsScalarTower k K₂ Ω₂ := IsScalarTower.of_algebraMap_eq' rfl
     ∀ (ΦL : L₁ ≃+* L₂)
       (hL : ∀ x, a (algebraMap L₁ Ω₁ x) = algebraMap L₂ Ω₂ (ΦL x))
       (uL : (W₁).left ≅ (W₂).left)
@@ -251,15 +259,9 @@ theorem retainedConstantStageSchemeGroup_source :
       stageClosureEquiv stageClosureCompatibility q₁ q₂ uL huL
     ∀ (g : π₁ᵉᵗ(s₁)),
     (T₂ (stageSchemeEquiv g)).val = S (T₁ g).val := by
-  intro firstStage secondStage firstNativeAlgebra secondNativeAlgebra ΦL hL uL huL
+  intro firstBase firstClosure firstTower secondBase secondClosure secondTower ΦL hL uL huL
     firstClosureComparison secondClosureComparison stageClosureEquiv
     stageClosureCompatibility stageSchemeEquiv
-  let : Algebra k K₁ := f₁.functionFieldAlgebra
-  let : Algebra k Ω₁ := ((algebraMap K₁ Ω₁).comp (algebraMap k K₁)).toAlgebra
-  have : IsScalarTower k K₁ Ω₁ := IsScalarTower.of_algebraMap_eq' rfl
-  let : Algebra k K₂ := f₂.functionFieldAlgebra
-  let : Algebra k Ω₂ := ((algebraMap K₂ Ω₂).comp (algebraMap k K₂)).toAlgebra
-  have : IsScalarTower k K₂ Ω₂ := IsScalarTower.of_algebraMap_eq' rfl
   let stageGaloisEquiv :=
     nativeFieldIsoGaloisEquiv ΦL stageClosureEquiv stageClosureCompatibility
   have nativeSourceSurjective :=
@@ -301,14 +303,6 @@ theorem retainedConstantStageSchemeGroup_abelian :
     let _ : Algebra k K₂ := f₂.functionFieldAlgebra
     let _ : Algebra k Ω₂ := ((algebraMap K₂ Ω₂).comp (algebraMap k K₂)).toAlgebra
     let _ : IsScalarTower k K₂ Ω₂ := IsScalarTower.of_algebraMap_eq' rfl
-    let _ : IsSepClosure L₁ Ω₁ :=
-      ⟨inferInstance, Algebra.isSeparable_tower_top_of_isSeparable K₁ L₁ Ω₁⟩
-    let _ : IsSepClosure L₂ Ω₂ :=
-      ⟨inferInstance, Algebra.isSeparable_tower_top_of_isSeparable K₂ L₂ Ω₂⟩
-    let _ : Algebra L₁ (SeparableClosure L₁) :=
-      IntermediateField.algebra' (R' := L₁) (separableClosure L₁ (AlgebraicClosure L₁))
-    let _ : Algebra L₂ (SeparableClosure L₂) :=
-      IntermediateField.algebra' (R' := L₂) (separableClosure L₂ (AlgebraicClosure L₂))
     ∀ (ΦL : L₁ ≃+* L₂)
       (hL : ∀ x, a (algebraMap L₁ Ω₁ x) = algebraMap L₂ Ω₂ (ΦL x))
       (uL : (W₁).left ≅ (W₂).left)
@@ -331,7 +325,7 @@ theorem retainedConstantStageSchemeGroup_abelian :
         (schemeIsoFieldSourceFirstEquiv_over_base Φ a ha p₁ p₂ u hu k κ f₁ f₂ hp₁ hp₂ τ hΦ)
         G (TopologicalAbelianization.congr T₁ b) := by
   intro firstBase firstClosure firstTower secondBase secondClosure secondTower
-    firstStage secondStage firstNativeAlgebra secondNativeAlgebra ΦL hL uL huL
+    ΦL hL uL huL
     firstClosureComparison secondClosureComparison stageClosureEquiv
     stageClosureCompatibility stageSchemeEquiv τ hΦ
   have nativeAbelianSurjective := TopologicalAbelianization.surjective_mk π₁ᵉᵗ(s₁)
@@ -354,11 +348,7 @@ theorem retainedConstantStageSchemeGroup_abelian :
     firstCoordinate
   dsimp (config := { instances := true }) only [firstBase, secondBase]
     at coverCoordinate ⊢
-  exact abelianSquare_mk_of_representative stageSchemeEquiv T₁ T₂
-    (arithmeticPreimageCoverAbelianEquivOfFirst π₁ π₂
-      (schemeIsoFieldSourceFirstEquiv Φ a ha p₁ p₂ u hu k κ f₁ f₂ hp₁ hp₂ τ hΦ)
-      (schemeIsoFieldSourceFirstEquiv_over_base Φ a ha p₁ p₂ u hu k κ f₁ f₂ hp₁ hp₂ τ hΦ)
-      G) g coverCoordinate
+  exact abelianSquare_mk_of_representative stageSchemeEquiv T₁ T₂ g coverCoordinate
 
 end SchemeStages
 

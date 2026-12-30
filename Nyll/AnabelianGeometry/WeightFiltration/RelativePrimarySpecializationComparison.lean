@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PointedBaseIsomorphism
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperSpecializationOpenFactorization
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.CharacteristicPrimarySpecializationRepresentative
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimarySpecializationRepresentative
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
 public import Nyll.ProCGroups.Abelian.PrimaryBoundaryRelations
 
@@ -24,8 +24,6 @@ open EtaleFundamentalGroups.Tame
 open ProCGroups ProCGroups.Abelian ProCGroups.ProC
 
 namespace AnabelianGeometry.WeightFiltration
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 private theorem pointedHom_congr_map
     {X Y : Scheme} {Ω : Type} [Field Ω]
@@ -78,7 +76,7 @@ theorem relativeClosedPrimary_matches_proper_comparison
     exact continuousConjAut_eqToIso_symm_apply hₛ _
   let hforward : z ≫ e.hom = yₛ := Category.assoc y j e.hom
   let fwd := namedModelPointedGroupEquiv e z yₛ hforward
-  have hjcomp : (ContinuousMonoidHom.toContinuousMonoidHom fwd).comp
+  have hjcomp : (ContinuousMonoidHom.ofClass fwd).comp
       (fundamentalGroupHom j y) = fundamentalGroupHom j' y :=
     pointedFundamentalGroupHom_comp j e.hom y z yₛ rfl hforward
   let : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
@@ -140,6 +138,7 @@ local notation "kη" => pullback.fst c η
 local notation "kₛ" => pullback.fst c s
 local notation "y" => characteristicPrimaryGenericPoint Xₛ
 
+omit [IsNoetherianRing R] [IsAdicComplete (IsLocalRing.maximalIdeal R) R] in
 /-- The primary factor of the actual relative abelian lift specializes
 through the native proper characteristic-primary comparison. -/
 theorem exists_characteristicPrimarySpecialization_matches_relativeLift
@@ -191,6 +190,7 @@ theorem exists_characteristicPrimarySpecialization_matches_relativeLift
     R c s ι hs η jη x M e j p yη yₛ rfl (Category.assoc y j e.hom) T v
   exact h₁.trans (h₂.trans h₃.symm)
 
+omit [IsNoetherianRing R] [IsAdicComplete (IsLocalRing.maximalIdeal R) R] in
 /-- The characteristic-primary coordinate of the full abelian
 specialization is the native comparison, on all original representatives. -/
 theorem exists_characteristicPrimarySpecialization_eq_abelianSpecialization_primary
@@ -209,7 +209,7 @@ theorem exists_characteristicPrimarySpecialization_eq_abelianSpecialization_prim
         (Subgroup.isClosed_closedCommutator G)
     let yη := x ≫ jη
     let yₛ := y ≫ (j ≫ e.hom)
-    let α := (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    let α := (ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom a x)
     ∀ (r : π₁ᵉᵗ(y ≫ b) →ₜ* B)
       (rₚ : π₁ᵉᵗ((y ≫ b) ≫ O.ι) →ₜ* AbelianProPQuotient p G),

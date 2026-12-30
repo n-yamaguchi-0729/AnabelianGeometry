@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
-public import Nyll.SchemeTheory.Modules.Sections.AffineEpi
+public import StacksFrontier.AlgebraicGeometry.QuasicoherentBasicOpen.LocalSections
 public import Nyll.SchemeTheory.Modules.Sections.SectionsGluing
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.NilpotentSurjectivity
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
@@ -97,7 +97,7 @@ theorem Hom.epi_of_nilpotent_quotient {X : Scheme.{u}} {P M N : X.Modules}
   let ψU : Γ(P, U) →ₗ[Γ(X, U)] Γ(M, U) := (ψ.val.app (op U)).hom
   let qU : Γ(M, U) →ₗ[Γ(X, U)] Γ(N, U) := (q.val.app (op U)).hom
   have hcomp : Function.Surjective (qU.comp ψU) :=
-    Hom.app_surjective_of_epi_of_isAffineOpen (ψ ≫ q) U hU
+    AlgebraicGeometry.surjective_app_of_epi_of_isAffineOpen (ψ ≫ q) hU
   exact LinearMap.surjective_of_comp_surjective_of_ker_le_smul_of_pow_smul_eq_bot
     ψU qU (J U) e hcomp (hker U hU) (hpow U hU)
 

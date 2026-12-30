@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,7 +10,7 @@ public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCo
 public import Nyll.EtaleFundamentalGroups.Cohomology.CurvePointFillingInertia
 public import Nyll.EtaleFundamentalGroups.Cohomology.NativeBoundaryNormalClosure
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ConstantBaseChangeCompactification
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 
@@ -53,7 +53,7 @@ theorem exists_closedPoint_finiteConstant_morphism
   let E : IntermediateField k κ := β.fieldRange
   let e : X.residueField x ≃ₐ[k] E := β.equivFieldRange
   have hE : FiniteDimensional k E :=
-    Module.Finite.of_surjective e.toLinearMap e.surjective
+    Module.Finite.equiv e.toLinearEquiv
   let p : Spec (.of E) ⟶ X :=
     Spec.map (CommRingCat.ofHom e.toRingHom) ≫ X.fromSpecResidueField x
   refine ⟨E, hE, p, ?_, ?_⟩
@@ -114,19 +114,19 @@ for the nonabelian filling kernel. -/
 theorem boundaryFilling_ker_eq_normalClosure_of_genericSource
     {X : Scheme.{0}} [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [Subsingleton (Component D)] [IsIntegral (D.1.supportComplement : Scheme)]
+    [Subsingleton (Component D)] [IsIntegral (D.val.supportComplement : Scheme)]
     (E : Component D) (x : X) (hx : componentPoint D E = x)
     (K Ω : Type) [Field K] [Field Ω]
     [Algebra K Ω] [IsSepClosure K Ω] [IsSepClosed Ω]
-    (g : Spec (.of K) ⟶ D.1.supportComplement) [IsDominant g] [IsPreimmersion g] :
+    (g : Spec (.of K) ⟶ D.val.supportComplement) [IsDominant g] [IsPreimmersion g] :
     let A := X.presheaf.stalk x
-    let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.1.supportComplement.ι) x
+    let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.val.supportComplement.ι) x
     let : IsFractionRing A K :=
-      genericFieldSourceStalk_isFractionRing (g ≫ D.1.supportComplement.ι) x
+      genericFieldSourceStalk_isFractionRing (g ≫ D.val.supportComplement.ι) x
     let : Algebra A Ω := ((algebraMap K Ω).comp (algebraMap A K)).toAlgebra
     let : IsScalarTower A K Ω := IsScalarTower.of_algebraMap_eq' rfl
     ∀ (Q : Ideal (integralClosure A Ω)) [Q.IsMaximal],
-      (fundamentalGroupHom D.1.supportComplement.ι (ξ K Ω ≫ g)).toMonoidHom.ker =
+      (fundamentalGroupHom D.val.supportComplement.ι (ξ K Ω ≫ g)).toMonoidHom.ker =
         (Subgroup.normalClosure
           ((Q.inertia Gal(Ω/K)).map (fieldSourceAbsoluteGaloisHom K Ω g).toMonoidHom :
             Set π₁ᵉᵗ(ξ K Ω ≫ g))).topologicalClosure := by
@@ -134,7 +134,7 @@ theorem boundaryFilling_ker_eq_normalClosure_of_genericSource
   intro A instAK fraction instAΩ tower Q hQ
   exact boundaryFilling_ker_eq_normalClosure_normalizationInertia D hreg E K Ω g
     (genericFieldSourceStalkMap_fromSpecStalk
-      (g ≫ D.1.supportComplement.ι) (componentPoint D E)).symm Q
+      (g ≫ D.val.supportComplement.ι) (componentPoint D E)).symm Q
 
 /-- Filling the selected rational point of the actual finite constant cover
 kills precisely the closed normal closure of its original full inertia. -/
@@ -157,19 +157,19 @@ theorem constantPointFilling_ker_eq_normalClosure_normalizationInertia
     let pE := constantPointLift k E c p hp
     let hpoint := constantPointLift_structure k E c p hp
     let D := sectionEffectiveCartierDivisor cE pE hpoint
-    let : IsIntegral (D.1.supportComplement : Scheme) :=
+    let : IsIntegral (D.val.supportComplement : Scheme) :=
       curvePointComplement_isIntegral cE pE hpoint
-    ∀ (g : Spec (.of K) ⟶ D.1.supportComplement) [IsDominant g] [IsPreimmersion g],
+    ∀ (g : Spec (.of K) ⟶ D.val.supportComplement) [IsDominant g] [IsPreimmersion g],
       let A := (constantBaseChangeCompactification k E c).presheaf.stalk
         (pE (IsLocalRing.closedPoint E))
-      let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.1.supportComplement.ι)
+      let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.val.supportComplement.ι)
         (pE (IsLocalRing.closedPoint E))
       let : IsFractionRing A K := genericFieldSourceStalk_isFractionRing
-        (g ≫ D.1.supportComplement.ι) (pE (IsLocalRing.closedPoint E))
+        (g ≫ D.val.supportComplement.ι) (pE (IsLocalRing.closedPoint E))
       let : Algebra A Ω := ((algebraMap K Ω).comp (algebraMap A K)).toAlgebra
       let : IsScalarTower A K Ω := IsScalarTower.of_algebraMap_eq' rfl
       ∀ (Q : Ideal (integralClosure A Ω)) [Q.IsMaximal],
-        (fundamentalGroupHom D.1.supportComplement.ι (ξ K Ω ≫ g)).toMonoidHom.ker =
+        (fundamentalGroupHom D.val.supportComplement.ι (ξ K Ω ≫ g)).toMonoidHom.ker =
           (Subgroup.normalClosure
             ((Q.inertia Gal(Ω/K)).map (fieldSourceAbsoluteGaloisHom K Ω g).toMonoidHom :
               Set π₁ᵉᵗ(ξ K Ω ≫ g))).topologicalClosure := by

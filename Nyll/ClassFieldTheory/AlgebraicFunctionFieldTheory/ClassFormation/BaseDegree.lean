@@ -94,7 +94,7 @@ theorem fullConstants_mul_ideleClassBaseIntegerDegree
     (c : ambientFixedAddSubgroup (ideleClassRepresentation k K Ω) (baseField Gal(Ω/K))) :
     (Module.finrank k (algebraicClosure k K) : ℚ) *
         (ideleClassBaseIntegerDegree k K Ω c : ℚ) =
-      ideleClassRationalDegree k K Ω c.1 := by
+      ideleClassRationalDegree k K Ω c.val := by
   have hE : FiniteDimensional K (abstractFixedField K Ω (baseField Gal(Ω/K))) :=
     abstractFixedField_finiteDimensional K Ω _ (FiniteAbstractField.base Gal(Ω/K)).finite
   have hbot : abstractFixedField K Ω (baseField Gal(Ω/K)) = ⊥ :=

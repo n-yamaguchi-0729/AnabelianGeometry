@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,28 +44,7 @@ theorem etaleRootsOfUnityH2ToMultiplicativeGroup_powerTransition
       (Sheaf.H.map (etaleKummerPowerTransition X n m) 2 a) =
     Sheaf.H.map (etaleMultiplicativeGroupPower X m) 2
       (Sheaf.H.map (kernel.ι (etaleMultiplicativeGroupPower X (n * m))) 2 a)
-  rw [← Sheaf.H.map_comp_apply, etaleKummerPowerTransition_ι,
+  rw [← Sheaf.H.map_comp_apply, etaleKummerPowerTransition, kernel.map, kernel.lift_ι,
     Sheaf.H.map_comp_apply]
-
-/-- The power map on original roots-of-unity H² restricts to the actual
-kernel of the coefficient map to H²(Gm). -/
-def etaleKummerH2KernelPowerTransition (X : Scheme.{u}) (n m : ℕ) :
-    (etaleRootsOfUnityH2ToMultiplicativeGroup X (n * m)).ker →+
-      (etaleRootsOfUnityH2ToMultiplicativeGroup X n).ker :=
-  (((Sheaf.H.map (etaleKummerPowerTransition X n m) 2).comp
-    (etaleRootsOfUnityH2ToMultiplicativeGroup X (n * m)).ker.subtype).codRestrict
-      (etaleRootsOfUnityH2ToMultiplicativeGroup X n).ker fun a => by
-        change etaleRootsOfUnityH2ToMultiplicativeGroup X n
-          (Sheaf.H.map (etaleKummerPowerTransition X n m) 2 a.val) = 0
-        rw [etaleRootsOfUnityH2ToMultiplicativeGroup_powerTransition,
-          a.property, map_zero])
-
-/-- The restricted transition has the original H² power map as its
-underlying additive homomorphism. -/
-theorem etaleKummerH2KernelPowerTransition_val
-    (X : Scheme.{u}) (n m : ℕ)
-    (a : (etaleRootsOfUnityH2ToMultiplicativeGroup X (n * m)).ker) :
-    (etaleKummerH2KernelPowerTransition X n m a).val =
-      Sheaf.H.map (etaleKummerPowerTransition X n m) 2 a.val := rfl
 
 end EtaleCohomology

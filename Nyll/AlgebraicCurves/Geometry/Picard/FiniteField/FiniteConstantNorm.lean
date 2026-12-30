@@ -39,7 +39,7 @@ variable {k : Type u} {E : Type v} {K : Type w} {L : Type t}
     [Algebra k E] [Algebra k K] [Algebra k L] [Algebra E L] [Algebra K L]
     [IsScalarTower k E L] [IsScalarTower k K L]
     [IsCurveOver k K] [Algebra.EssFiniteType k K]
-    [FiniteDimensional K L] [IsGalois K L] [HasPrincipalDivisors k L]
+    [FiniteDimensional K L] [IsGalois K L]
 
 /-- Actual norms from a finite constant compositum are exactly the classes of divisible degree. -/
 theorem mem_norm_range_iff_of_finite_constants

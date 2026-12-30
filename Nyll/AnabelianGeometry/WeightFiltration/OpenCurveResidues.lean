@@ -24,6 +24,8 @@ exactness, and arithmetic equivariance are separate steps.
 
 universe u v
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory AlgebraicCurve

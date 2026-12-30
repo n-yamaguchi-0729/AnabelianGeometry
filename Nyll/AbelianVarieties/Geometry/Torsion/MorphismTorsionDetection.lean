@@ -35,37 +35,37 @@ private theorem mem_range_relativeEqualizer_iff
     {f : A ⟶ Spec (CommRingCat.of k)} {b : B ⟶ Spec (CommRingCat.of k)}
     [IsSeparated b] (φ ψ : SchemeHomOver f b)
     (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) f) :
-    x.1 (IsLocalRing.closedPoint k) ∈
+    x.val (IsLocalRing.closedPoint k) ∈
         Set.range (equalizer.ι
-          (Over.homMk φ.1 φ.2 : Over.mk f ⟶ Over.mk b)
-          (Over.homMk ψ.1 ψ.2 : Over.mk f ⟶ Over.mk b)).left ↔
+          (Over.homMk φ.val φ.property : Over.mk f ⟶ Over.mk b)
+          (Over.homMk ψ.val ψ.property : Over.mk f ⟶ Over.mk b)).left ↔
       NeronModelInfra.schemeHomOverComp x φ = NeronModelInfra.schemeHomOverComp x ψ := by
-  let φ' : Over.mk f ⟶ Over.mk b := Over.homMk φ.1 φ.2
-  let ψ' : Over.mk f ⟶ Over.mk b := Over.homMk ψ.1 ψ.2
+  let φ' : Over.mk f ⟶ Over.mk b := Over.homMk φ.val φ.property
+  let ψ' : Over.mk f ⟶ Over.mk b := Over.homMk ψ.val ψ.property
   let i : (equalizer φ' ψ').left ⟶ A := (equalizer.ι φ' ψ').left
   have : IsSeparated (Over.mk b).hom := inferInstanceAs (IsSeparated b)
   have : IsClosedImmersion i := isClosedImmersion_equalizer_ι_left φ' ψ'
-  have hcond : i ≫ φ.1 = i ≫ ψ.1 :=
+  have hcond : i ≫ φ.val = i ≫ ψ.val :=
     congrArg (fun q : equalizer φ' ψ' ⟶ Over.mk b => q.left)
       (equalizer.condition φ' ψ')
   constructor
   · intro hx
-    have hrange : Set.range x.1 ⊆ Set.range i := by
+    have hrange : Set.range x.val ⊆ Set.range i := by
       rintro _ ⟨p, rfl⟩
       rw [Subsingleton.elim p (IsLocalRing.closedPoint k)]
       exact hx
     obtain ⟨l, hl, _⟩ :=
-      IsClosedImmersion.existsUnique_comp_eq_of_range_subset_of_isReduced i x.1 hrange
+      IsClosedImmersion.existsUnique_comp_eq_of_range_subset_of_isReduced i x.val hrange
     apply Subtype.ext
-    change x.1 ≫ φ.1 = x.1 ≫ ψ.1
+    change x.val ≫ φ.val = x.val ≫ ψ.val
     rw [← hl, Category.assoc, hcond, ← Category.assoc]
   · intro hx
-    let x' : Over.mk (𝟙 (Spec (CommRingCat.of k))) ⟶ Over.mk f := Over.homMk x.1 x.2
+    let x' : Over.mk (𝟙 (Spec (CommRingCat.of k))) ⟶ Over.mk f := Over.homMk x.val x.property
     have hx' : x' ≫ φ' = x' ≫ ψ' := by
       apply Over.OverMorphism.ext
       exact congrArg Subtype.val hx
     let l := equalizer.lift x' hx'
-    have hl : l.left ≫ i = x.1 :=
+    have hl : l.left ≫ i = x.val :=
       congrArg (fun q : Over.mk (𝟙 (Spec (CommRingCat.of k))) ⟶ Over.mk f => q.left)
         (equalizer.lift_ι x' hx')
     exact ⟨l.left (IsLocalRing.closedPoint k),
@@ -87,24 +87,24 @@ theorem hom_eq_of_agree_on_all_torsion
     φ = ψ := by
   have : Smooth f := SmoothOfRelativeDimension.smooth g f
   have : IsIntegral A := isIntegral_of_smooth_of_preconnectedSpace f
-  let φ' : Over.mk f ⟶ Over.mk b := Over.homMk φ.1 φ.2
-  let ψ' : Over.mk f ⟶ Over.mk b := Over.homMk ψ.1 ψ.2
+  let φ' : Over.mk f ⟶ Over.mk b := Over.homMk φ.val φ.property
+  let ψ' : Over.mk f ⟶ Over.mk b := Over.homMk ψ.val ψ.property
   let e : (equalizer φ' ψ').left ⟶ A := (equalizer.ι φ' ψ').left
   have : IsSeparated (Over.mk b).hom := inferInstanceAs (IsSeparated b)
   have : IsClosedImmersion e := isClosedImmersion_equalizer_ι_left φ' ψ'
   let Z : Set A := Set.range e
   have hZ : IsClosed Z := e.isClosedEmbedding.isClosed_range
   have hmem (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) f) :
-      x.1 (IsLocalRing.closedPoint k) ∈ Z ↔
+      x.val (IsLocalRing.closedPoint k) ∈ Z ↔
         NeronModelInfra.schemeHomOverComp x φ = NeronModelInfra.schemeHomOverComp x ψ :=
     mem_range_relativeEqualizer_iff k φ ψ x
-  have hone : (L.one (𝟙 (Spec (CommRingCat.of k)))).1
+  have hone : (L.one (𝟙 (Spec (CommRingCat.of k)))).val
       (IsLocalRing.closedPoint k) ∈ Z := by
     rw [hmem, hφ.one, hψ.one]
   have hmul (x y : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) f)
-      (hx : x.1 (IsLocalRing.closedPoint k) ∈ Z)
-      (hy : y.1 (IsLocalRing.closedPoint k) ∈ Z) :
-      (L.mul (𝟙 (Spec (CommRingCat.of k))) x y).1 (IsLocalRing.closedPoint k) ∈ Z := by
+      (hx : x.val (IsLocalRing.closedPoint k) ∈ Z)
+      (hy : y.val (IsLocalRing.closedPoint k) ∈ Z) :
+      (L.mul (𝟙 (Spec (CommRingCat.of k))) x y).val (IsLocalRing.closedPoint k) ∈ Z := by
     rw [hmem] at hx hy ⊢
     rw [hφ.mul, hψ.mul, hx, hy]
   obtain ⟨H, i, LH, hi, _, hrange, hhom⟩ :=

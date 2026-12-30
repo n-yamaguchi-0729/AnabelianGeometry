@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,7 +32,7 @@ theorem exists_separableGenericPointAlgebra_of_integral
     (y : Spec (.of Ω) ⟶ Y) (h : y ≫ f = X.genericExtensionMorphism Ω) :
     ∃ (hf : DenseRange f) (b : Y.functionField →+* Ω),
       let _A : Algebra Y.functionField Ω := b.toAlgebra
-      let _B : Algebra X.functionField Y.functionField := (f.functionFieldMap hf).toAlgebra
+      let _B : Algebra X.functionField Y.functionField := (f.denseFieldMap hf).toAlgebra
       Y.genericExtensionMorphism Ω = y ∧
         IsScalarTower X.functionField Y.functionField Ω ∧ IsSepClosure Y.functionField Ω := by
   have hbase : f (y (IsLocalRing.closedPoint Ω)) = genericPoint X :=

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,42 +53,6 @@ def kunnethSectionRight (p : S ⟶ X) (hp : p ≫ f = 𝟙 S) : Y ⟶ pullback f
   pullback.lift (g ≫ p) (𝟙 Y) (by
     rw [Category.assoc, hp, Category.comp_id, Category.id_comp])
 
-theorem kunnethSectionLeft_fst (p : S ⟶ Y) (hp : p ≫ g = 𝟙 S) :
-    kunnethSectionLeft f g p hp ≫ pullback.fst f g = 𝟙 X :=
-  pullback.lift_fst _ _ _
-
-theorem kunnethSectionLeft_snd (p : S ⟶ Y) (hp : p ≫ g = 𝟙 S) :
-    kunnethSectionLeft f g p hp ≫ pullback.snd f g = f ≫ p :=
-  pullback.lift_snd _ _ _
-
-theorem kunnethSectionRight_fst (p : S ⟶ X) (hp : p ≫ f = 𝟙 S) :
-    kunnethSectionRight f g p hp ≫ pullback.fst f g = g ≫ p :=
-  pullback.lift_fst _ _ _
-
-theorem kunnethSectionRight_snd (p : S ⟶ X) (hp : p ≫ f = 𝟙 S) :
-    kunnethSectionRight f g p hp ≫ pullback.snd f g = 𝟙 Y :=
-  pullback.lift_snd _ _ _
-
-variable (ℓ : ℕ) [Fact ℓ.Prime]
-
-/-- The original first projection pullback has the actual point-section
-pullback as a left inverse, in every degree. -/
-theorem rationalEllAdicPullback_kunnethSectionLeft_fst
-    (p : S ⟶ Y) (hp : p ≫ g = 𝟙 S) (i : ℕ) :
-    (rationalEllAdicCohomologyPullback ℓ (kunnethSectionLeft f g p hp) i).comp
-        (rationalEllAdicCohomologyPullback ℓ (pullback.fst f g) i) = 1 := by
-  rw [← rationalEllAdicCohomologyPullback_comp, kunnethSectionLeft_fst,
-    rationalEllAdicCohomologyPullback_id]
-
-/-- The original second projection pullback has the corresponding
-actual point-section pullback as a left inverse. -/
-theorem rationalEllAdicPullback_kunnethSectionRight_snd
-    (p : S ⟶ X) (hp : p ≫ f = 𝟙 S) (i : ℕ) :
-    (rationalEllAdicCohomologyPullback ℓ (kunnethSectionRight f g p hp) i).comp
-        (rationalEllAdicCohomologyPullback ℓ (pullback.snd f g) i) = 1 := by
-  rw [← rationalEllAdicCohomologyPullback_comp, kunnethSectionRight_snd,
-    rationalEllAdicCohomologyPullback_id]
-
 end SchemeSections
 
 section SeparablyClosedBase
@@ -96,24 +60,6 @@ section SeparablyClosedBase
 variable (K : Type u) [Field K] [IsSepClosed K] (ℓ : ℕ) [Fact ℓ.Prime]
   {X Y : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of K))
   (g : Y ⟶ Spec (CommRingCat.of K))
-
-/-- On the actual left point section, the other original projection
-pullback is zero in every positive degree. -/
-theorem rationalEllAdicPullback_kunnethSectionLeft_snd
-    (p : Spec (CommRingCat.of K) ⟶ Y) (hp : p ≫ g = 𝟙 _) (i : ℕ) :
-    (rationalEllAdicCohomologyPullback ℓ (kunnethSectionLeft f g p hp) (i + 1)).comp
-        (rationalEllAdicCohomologyPullback ℓ (pullback.snd f g) (i + 1)) = 0 := by
-  rw [← rationalEllAdicCohomologyPullback_comp, kunnethSectionLeft_snd]
-  exact rationalEllAdicCohomologyPullback_through_isSepClosed K ℓ f p i
-
-/-- The other original projection likewise vanishes on the actual
-right point section in positive degree. -/
-theorem rationalEllAdicPullback_kunnethSectionRight_fst
-    (p : Spec (CommRingCat.of K) ⟶ X) (hp : p ≫ f = 𝟙 _) (i : ℕ) :
-    (rationalEllAdicCohomologyPullback ℓ (kunnethSectionRight f g p hp) (i + 1)).comp
-        (rationalEllAdicCohomologyPullback ℓ (pullback.fst f g) (i + 1)) = 0 := by
-  rw [← rationalEllAdicCohomologyPullback_comp, kunnethSectionRight_fst]
-  exact rationalEllAdicCohomologyPullback_through_isSepClosed K ℓ g p i
 
 /-- Restriction to the actual left point section kills external cup
 whenever the original second factor has positive degree. -/
@@ -123,8 +69,8 @@ theorem rationalEllAdicExternalCup_kunnethSectionLeft_eq_zero
     (x : rationalEllAdicCohomology ℓ X i) (y : rationalEllAdicCohomology ℓ Y (j + 1)) :
     rationalEllAdicCohomologyPullback ℓ (kunnethSectionLeft f g p hp) n
         (rationalEllAdicExternalCup ℓ f g i (j + 1) n h x y) = 0 := by
-  rw [rationalEllAdicExternalCup_pullback, kunnethSectionLeft_fst,
-    kunnethSectionLeft_snd, rationalEllAdicCohomologyPullback_id, one_apply_eq_self,
+  rw [rationalEllAdicExternalCup_pullback, kunnethSectionLeft, pullback.lift_fst,
+    pullback.lift_snd, rationalEllAdicCohomologyPullback_id, one_apply_eq_self,
     rationalEllAdicCohomologyPullback_through_isSepClosed K ℓ f p j,
     LinearMap.zero_apply, map_zero]
 
@@ -136,8 +82,8 @@ theorem rationalEllAdicExternalCup_kunnethSectionRight_eq_zero
     (x : rationalEllAdicCohomology ℓ X (i + 1)) (y : rationalEllAdicCohomology ℓ Y j) :
     rationalEllAdicCohomologyPullback ℓ (kunnethSectionRight f g p hp) n
         (rationalEllAdicExternalCup ℓ f g (i + 1) j n h x y) = 0 := by
-  rw [rationalEllAdicExternalCup_pullback, kunnethSectionRight_fst,
-    kunnethSectionRight_snd, rationalEllAdicCohomologyPullback_id, one_apply_eq_self,
+  rw [rationalEllAdicExternalCup_pullback, kunnethSectionRight, pullback.lift_fst,
+    pullback.lift_snd, rationalEllAdicCohomologyPullback_id, one_apply_eq_self,
     rationalEllAdicCohomologyPullback_through_isSepClosed K ℓ g p i,
     LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
 

@@ -6,8 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.SeparablyClosedFractionResidue
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.GroupActionsIntegral.ResidueFields
 public import Mathlib.RingTheory.Ideal.GoingUp
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 
 /-!
@@ -51,7 +52,7 @@ theorem maximalQuotient_isAlgClosed_of_isSepClosed_fractionRing
     [Field Ω] [Algebra B Ω] [IsFractionRing B Ω] [IsSepClosed Ω]
     (Q : Ideal B) [Q.IsMaximal] (hQ : Q ≠ ⊥) : IsAlgClosed (B ⧸ Q) := by
   have : IsAlgClosed Q.ResidueField :=
-    StrictHenselian.isAlgClosed_primeResidueField_of_isSepClosed_fractionRing B Ω Q hQ
+    IsLocalRing.isAlgClosed_residueField_of_normal B Ω inferInstance Q hQ
   exact maximalQuotient_isAlgClosed_of_primeResidueField B Q
 
 /-- Integrality descends to the actual quotient by a maximal ideal and

@@ -50,7 +50,7 @@ the ring homomorphism that defines that morphism. -/
 theorem affineSpecMap_functionFieldMap_algebraMap
     [IsDomain A] [IsDomain B]
     (f : A →+* B) (hf : DenseRange (Spec.map (CommRingCat.ofHom f))) (a : A) :
-    functionFieldMap (Spec.map (CommRingCat.ofHom f)) hf
+    denseFieldMap (Spec.map (CommRingCat.ofHom f)) hf
         (algebraMap A (Spec (CommRingCat.of A)).functionField a) =
       algebraMap B (Spec (CommRingCat.of B)).functionField (f a) := by
   let : Nonempty (⊤ : (Spec (CommRingCat.of A)).Opens) :=

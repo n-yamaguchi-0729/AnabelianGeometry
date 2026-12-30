@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.MarkedQuotients.TwoPrimeSetArithmeticPrimary
-public import Nyll.EtaleFundamentalGroups.Pi1.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.GeometricPrimaryGaloisRepresentation
 
 /-! # Primary inertia representatives under the tame comparison -/
@@ -56,7 +56,7 @@ transported to the kernel of the proper projection on the étale quotient. -/
 theorem descendedOpen_geometricPrimary_properProjection_eq_zero
     (a : Additive (AbelianProPQuotient p T)) :
     let i := fundamentalGroupHom j x
-    let toEtale := ContinuousMonoidHom.toContinuousMonoidHom (eqv).symm
+    let toEtale := ContinuousMonoidHom.ofClass (eqv).symm
     AbelianProPQuotient.mapLinear p (π₁ᵉᵗ(x)) i (Additive.ofMul ((τ).symm a.toMul)) = 0 ↔
       AbelianProPQuotient.mapLinear p T (i.comp toEtale) a = 0 := by
   intro i toEtale

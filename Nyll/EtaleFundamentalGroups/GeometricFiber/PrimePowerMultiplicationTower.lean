@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -162,6 +162,13 @@ theorem relativeGroupBaseChangeTowerIso_unit :
     exact ((GFK).one (𝟙 (Spec (CommRingCat.of K)))).property.trans
       ((GK).one (𝟙 (Spec (CommRingCat.of K)))).property.symm
 
+-- The intermediate coefficient ring need not be a field.
+local instance properTowerProjection [IsProper j] : IsProper (baseChangeStr bRF j) :=
+  inferInstanceAs (IsProper (Limits.pullback.snd j bRF))
+
+local instance smoothTowerProjection [Smooth j] : Smooth (baseChangeStr bRF j) :=
+  inferInstanceAs (Smooth (Limits.pullback.snd j bRF))
+
 section Monodromy
 
 attribute [local instance] finiteEtaleOverCategory finiteEtaleHasPullbacksAlong
@@ -183,8 +190,8 @@ local notation "WK" => cover GK hcK a
 /-- Actual multiplication covers commute with the two-step generic base change. -/
 def relativeGroupTowerCoverMap : WFK ⟶ (FiniteEtale.pullback (E).hom).obj WK :=
   MorphismProperty.Over.homMk
-    (pullback.lift (E).hom ((GFK).schemeNsmul (a.1 : ℕ))
-      (relativeGroupBaseChangeTowerIso_schemeNsmul G (a.1 : ℕ)).symm)
+    (pullback.lift (E).hom ((GFK).schemeNsmul (a.val : ℕ))
+      (relativeGroupBaseChangeTowerIso_schemeNsmul G (a.val : ℕ)).symm)
     (pullback.lift_snd _ _ _)
 
 /-- The actual monodromy point of the direct multiplication cover is the
@@ -195,14 +202,15 @@ theorem relativeGroupTowerCover_monodromy_toPoint (γ : π₁ᵉᵗ(unitFK)) :
     (AlgPoints.toPoint (monodromy GK hcK a (g γ)).val).val =
       (AlgPoints.toPoint (monodromy GFK hcFK a γ).val).val ≫ (E).hom := by
   intro g
+  let W := WFK
   let e := (E).hom
   let h := relativeGroupBaseChangeTowerIso_unit (F := F) (K := K) G
   let v := relativeGroupTowerCoverMap (F := F) (K := K) G hc a
-  let τ (z : (fiber unitFK).obj WFK) : (fiber unitK).obj WK :=
+  let τ (z : (fiber unitFK).obj W) : (fiber unitK).obj WK :=
     pointedPullbackFiberPoint e unitFK unitK h WK ((fiber unitFK).map v z)
-  have hv (z : (fiber unitFK).obj WFK) :
+  have hv (z : (fiber unitFK).obj W) :
       (fiberObjEquivHom unitK WK (τ z)).left =
-        (fiberObjEquivHom unitFK WFK z).left ≫ e := by
+        (fiberObjEquivHom unitFK W z).left ≫ e := by
     have hm := pointedPullbackFiberPoint_left e unitFK unitK h WK ((fiber unitFK).map v z)
     have hmap := congrArg
       (fun q : Over.mk unitFK ⟶ ((FiniteEtale.pullback e).obj WK).toComma => q.left)
@@ -234,6 +242,8 @@ end Tower
 section PrimePower
 
 open UnitMultiplication
+
+attribute [local instance] properTowerProjection smoothTowerProjection
 
 variable {R F K : Type} [CommRing R] [CommRing F] [Field K]
   [Algebra R F] [Algebra R K] [Algebra F K] [IsScalarTower R F K]

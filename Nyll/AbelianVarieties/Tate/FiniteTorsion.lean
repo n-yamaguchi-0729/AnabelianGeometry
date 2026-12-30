@@ -8,11 +8,11 @@ module
 
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.AlgebraicPoints
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.KernelPoints
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEtaleSchemeNsmul
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawSmoothOfRelativeDimension
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Morphisms.QuasiFinite
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Properties
 public import Nyll.SchemeTheory.FiniteEtale.PointSections
 public import Nyll.ProCGroups.Abelian.FullTateModule
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -58,9 +58,9 @@ def torsionLevelEquivAlgSchemeKerPoints (T : Type u) [CommRing T] [Algebra K T]
 theorem torsionLevelEquivAlgSchemeKerPoints_comp_fst
     (T : Type u) [CommRing T] [Algebra K T] (n : ℕ+)
     (x : ProCGroups.torsionLevel (G.AlgPoints hc T) n) :
-    (G.torsionLevelEquivAlgSchemeKerPoints hc T n x).1 ≫
+    (G.torsionLevelEquivAlgSchemeKerPoints hc T n x).val ≫
         pullback.fst (G.schemeNsmul (n : ℕ))
-          (G.one (𝟙 (Spec (CommRingCat.of K)))).1 = (AlgPoints.toPoint x.1).1 :=
+          (G.one (𝟙 (Spec (CommRingCat.of K)))).val = (AlgPoints.toPoint x.val).val :=
   pullback.lift_fst _ _ _
 
 /-- Extension of coefficients is the actual precomposition on kernel points. -/
@@ -69,30 +69,33 @@ theorem torsionLevelEquivAlgSchemeKerPoints_map
     (a : T →ₐ[K] T') (n : ℕ+)
     (x : ProCGroups.torsionLevel (G.AlgPoints hc T) n)
     (y : ProCGroups.torsionLevel (G.AlgPoints hc T') n)
-    (hy : y.1 = AlgPoints.map a x.1) :
-    (G.torsionLevelEquivAlgSchemeKerPoints hc T' n y).1 =
+    (hy : y.val = AlgPoints.map a x.val) :
+    (G.torsionLevelEquivAlgSchemeKerPoints hc T' n y).val =
       Spec.map (CommRingCat.ofHom a.toRingHom) ≫
-        (G.torsionLevelEquivAlgSchemeKerPoints hc T n x).1 := by
+        (G.torsionLevelEquivAlgSchemeKerPoints hc T n x).val := by
   apply pullback.hom_ext
-  · rw [G.torsionLevelEquivAlgSchemeKerPoints_comp_fst,
-      Category.assoc, G.torsionLevelEquivAlgSchemeKerPoints_comp_fst]
-    rw [hy, AlgPoints.toPoint_map_coe]
-  · change (G.torsionLevelEquivAlgSchemeKerPoints hc T' n y).1 ≫
-        G.schemeKerStr (n : ℕ) = _
-    rw [(G.torsionLevelEquivAlgSchemeKerPoints hc T' n y).2,
-      Category.assoc, (G.torsionLevelEquivAlgSchemeKerPoints hc T n x).2]
-    exact (AlgPoints.specMap_comp_algebraMap a).symm
+  · refine (G.torsionLevelEquivAlgSchemeKerPoints_comp_fst hc T' n y).trans ?_
+    rw [Category.assoc]
+    refine Eq.trans ?_ (congrArg (Spec.map (CommRingCat.ofHom a.toRingHom) ≫ ·)
+      (G.torsionLevelEquivAlgSchemeKerPoints_comp_fst hc T n x)).symm
+    rw [hy]
+    exact AlgPoints.toPoint_map_coe a x.val
+  · rw [Category.assoc]
+    exact (G.torsionLevelEquivAlgSchemeKerPoints hc T' n y).property.trans
+      ((AlgPoints.specMap_comp_algebraMap a).symm.trans
+        (congrArg (Spec.map (CommRingCat.ofHom a.toRingHom) ≫ ·)
+          (G.torsionLevelEquivAlgSchemeKerPoints hc T n x).property).symm)
 
 /-- Transport torsion points along an equality of their base maps. -/
 def torsionSubsetChangeBase (n : ℕ)
     (t t' : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of K)) (h : t = t') :
     G.torsionSubset t n ≃ G.torsionSubset t' n where
-  toFun x := ⟨⟨x.1.1, x.1.2.trans h⟩, by
+  toFun x := ⟨⟨x.val.val, x.val.property.trans h⟩, by
     subst t'
-    exact x.2⟩
-  invFun x := ⟨⟨x.1.1, x.1.2.trans h.symm⟩, by
+    exact x.property⟩
+  invFun x := ⟨⟨x.val.val, x.val.property.trans h.symm⟩, by
     subst t'
-    exact x.2⟩
+    exact x.property⟩
   left_inv x := by
     apply Subtype.ext
     apply Subtype.ext
@@ -125,9 +128,9 @@ def torsionLevelEquivSchemeKerPoints (n : ℕ+) :
 /-- The scheme-kernel comparison preserves the underlying point of the group scheme. -/
 theorem torsionLevelEquivSchemeKerPoints_comp_fst (n : ℕ+)
     (x : ProCGroups.torsionLevel (G.AlgPoints hc K) n) :
-    (G.torsionLevelEquivSchemeKerPoints hc n x).1 ≫
-        pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (CommRingCat.of K)))).1 =
-      (AlgPoints.toPoint x.1).1 := by
+    (G.torsionLevelEquivSchemeKerPoints hc n x).val ≫
+        pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (CommRingCat.of K)))).val =
+      (AlgPoints.toPoint x.val).val := by
   exact G.torsionSubsetEquivSchemeKerPoints_comp_fst
     (𝟙 (Spec (CommRingCat.of K))) (n : ℕ) _
 
@@ -144,17 +147,19 @@ theorem isFiniteEtale_schemeNsmul_of_isUnit (n : ℕ) (hn : IsUnit (n : K)) :
     IsFiniteEtale (G.schemeNsmul n) := by
   obtain ⟨d, hd⟩ := G.exists_smoothOfRelativeDimension_of_smooth_of_isLocalRing
   have _ : SmoothOfRelativeDimension d f := hd
-  have _ : Etale (G.schemeNsmul n) :=
+  have hEtale : Etale (G.schemeNsmul n) :=
     G.etale_schemeNsmul_of_isUnit_of_smoothOfRelativeDimension hc d n hn
   have _ : IsProper (G.schemeNsmul n) := by
     have _ : IsProper (G.schemeNsmul n ≫ f) := by
       rw [G.schemeNsmul_over]
       infer_instance
     exact IsProper.of_comp _ f
+  have : Unramified (G.schemeNsmul n) :=
+    (unramified_iff_locallyOfFiniteType_and_formallyUnramified (G.schemeNsmul n)).mpr
+      ⟨inferInstance, inferInstance⟩
   have _ : LocallyQuasiFinite (G.schemeNsmul n) :=
-    LocallyQuasiFinite.of_formallyUnramified_of_locallyOfFiniteType _
-  have _ : IsFinite (G.schemeNsmul n) := IsFinite.of_isProper_of_locallyQuasiFinite _
-  exact IsFiniteEtale.mk
+    locallyQuasiFinite_of_unramified (G.schemeNsmul n)
+  exact IsFiniteEtale.of_stacks ⟨IsFinite.of_isProper_of_locallyQuasiFinite _, hEtale⟩
 
 end LocalRingMultiplication
 
@@ -168,11 +173,11 @@ include hc in
 /-- The actual multiplication kernel at an invertible index is finite étale. -/
 theorem isFiniteEtale_schemeKerStr_of_isUnit (n : ℕ) (hn : IsUnit (n : H)) :
     IsFiniteEtale (G.schemeKerStr n) := by
-  have : IsFiniteEtale (G.schemeNsmul n) :=
+  have h :=
     G.isFiniteEtale_schemeNsmul_of_isUnit hc n hn
-  have : IsFinite (G.schemeKerStr n) := inferInstance
-  have : Etale (G.schemeKerStr n) := inferInstance
-  exact IsFiniteEtale.mk
+  exact IsFiniteEtale.of_stacks
+    (MorphismProperty.pullback_snd (P := finiteEtale) (G.schemeNsmul n)
+      (G.one (𝟙 _)).val ⟨h.toIsFinite, h.toEtale⟩)
 
 /-- The existing multiplication kernel bundled over the original local ring. -/
 def unitTorsionCover (n : ℕ+) (hn : IsUnit ((n : ℕ) : H)) :
@@ -187,7 +192,7 @@ def torsionLevelEquivUnitKernelPoints (T : Type u) [CommRing T] [Algebra H T]
     ProCGroups.torsionLevel (G.AlgPoints hc T) n ≃
       (Over.mk (Spec.algebraMap H T) ⟶ (G.unitTorsionCover hc n hn).toComma) :=
   (G.torsionLevelEquivAlgSchemeKerPoints hc T n).trans
-    (schemeHomOverEquivOverHom (Spec.algebraMap H T) (G.schemeKerStr (n : ℕ)))
+    (triangleEquiv (Spec.algebraMap H T) (G.schemeKerStr (n : ℕ)))
 
 /-- Torsion points are algebra maps on the actual finite kernel's section algebra. -/
 def torsionLevelEquivKernelSections (T : Type u) [CommRing T] [Algebra H T]

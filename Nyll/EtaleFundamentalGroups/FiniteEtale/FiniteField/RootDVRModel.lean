@@ -6,12 +6,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GaloisDVRModel
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.StrictHenselianRootEmbedding
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralDomainLocal
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.CharP.Algebra
@@ -87,7 +88,9 @@ theorem exists_strictHenselianRootDVR_galois_model
     (c = 0 ∨ Nat.Coprime (Nat.card (Aut Z)) c) →
     ∃ H : IntermediateField K Ω, FiniteDimensional K H ∧
       let C := integralClosure B H
-      let : IsLocalRing C := SchemeTheory.isLocalRing_of_integral_domain_henselian B C
+      let : IsLocalRing C :=
+        Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing B
+          C
       Module.Finite B C ∧ ∃ hCDVR : IsDiscreteValuationRing C,
         let : IsDiscreteValuationRing C := hCDVR
         HenselianLocalRing C ∧
@@ -131,7 +134,8 @@ theorem exists_strictHenselianRootDVR_galois_model
     exists_strictHenselianDVR_galois_model B K Ω X f Z
   have : FiniteDimensional K H := hH
   let C := integralClosure B H
-  let : IsLocalRing C := SchemeTheory.isLocalRing_of_integral_domain_henselian B C
+  let : IsLocalRing C :=
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing B C
   have : IsScalarTower B H Ω := IsScalarTower.of_algebraMap_eq fun b ↦ by
     rw [IsScalarTower.algebraMap_apply B K H,
       ← IsScalarTower.algebraMap_apply K H Ω, ← IsScalarTower.algebraMap_apply B K Ω]

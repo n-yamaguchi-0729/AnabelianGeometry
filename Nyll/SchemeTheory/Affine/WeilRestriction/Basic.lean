@@ -64,12 +64,12 @@ private lemma genericImage_coeff (i : ι) (j : BasisIndex R A) :
       MvPolynomial.X (i, j) := by
   classical
   simp only [genericImage, map_sum, Algebra.TensorProduct.basis_repr_tmul]
-  rw [Finset.sum_apply']
+  rw [sum_apply]
+  simp only [smul_apply, Finsupp.mapRange_apply, Module.Basis.repr_self_apply]
   rw [Finset.sum_eq_single j]
-  · simp only [Finsupp.smul_apply, Finsupp.mapRange_apply,
-      Module.Basis.repr_self_apply, ite_true, map_one, smul_eq_mul, mul_one]
+  · rw [ite_eq_left rfl, map_one, smul_eq_mul, mul_one]
   · intro k _ hkj
-    simp [hkj]
+    rw [ite_eq_right hkj, map_zero, smul_zero]
   · exact fun h ↦ (h (Finset.mem_univ j)).elim
 
 private def relationCoeff (s : σ) (j : BasisIndex R A) :
@@ -95,9 +95,9 @@ private lemma basis_repr_map
   induction x using TensorProduct.inductionOn with
   | tmul c a =>
       simp only [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq,
-        Algebra.TensorProduct.basis_repr_tmul, Finsupp.smul_apply,
+        Algebra.TensorProduct.basis_repr_tmul, smul_apply,
         Finsupp.mapRange_apply, smul_eq_mul, map_mul, f.commutes]
-  | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
+  | add x y hx hy => simp only [map_add, add_apply, hx, hy]
 
 omit [Module.Finite R A] in
 private lemma basis_repr_aeval_map
@@ -139,7 +139,7 @@ private lemma aeval_relation_quotientImage (s : σ) :
   apply (Algebra.TensorProduct.basis (HomRing (R := R) (A := A) (B := B) P)
     (chosenBasis R A)).repr.injective
   ext j
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   calc
     (Algebra.TensorProduct.basis (HomRing (R := R) (A := A) (B := B) P)
         (chosenBasis R A)).repr
@@ -187,8 +187,8 @@ private lemma universal_val (i : ι) :
   rw [P.quotientEquiv_symm]
   change presentationMap (R := R) (A := A) (B := B) P (P.σ (P.val i)) = _
   have hker : P.σ (P.val i) - MvPolynomial.X i ∈ P.ker := by
-    rw [P.ker_eq_ker_aeval_val, RingHom.mem_ker, map_sub,
-      P.aeval_val_σ, MvPolynomial.aeval_X, sub_self]
+    rw [P.ker_eq_ker_aeval_val, RingHom.mem_ker, map_sub, sub_eq_zero]
+    exact (P.aeval_val_σ _).trans (MvPolynomial.aeval_X _ i).symm
   have hz := RingHom.mem_ker.mp
     (presentation_ker_le (R := R) (A := A) (B := B) P hker)
   rw [map_sub, sub_eq_zero] at hz

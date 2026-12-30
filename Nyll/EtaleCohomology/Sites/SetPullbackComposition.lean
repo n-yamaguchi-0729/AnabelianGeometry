@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.SetSheafFunctors
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import Mathlib.CategoryTheory.Sites.Continuous
@@ -22,6 +22,8 @@ uniqueness of left adjoints. No conditions on the scheme morphisms are needed.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory
@@ -35,7 +37,7 @@ variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 /-- Iterated direct image of set-valued étale sheaves is direct image along the composite. -/
 def etaleSetPushforwardCompIso :
     etaleSetPushforward f ⋙ etaleSetPushforward g ≅ etaleSetPushforward (f ≫ g) := by
-  let e : etaleBaseChange (f ≫ g) ≅ etaleBaseChange g ⋙ etaleBaseChange f :=
+  let e : smallEtaleBaseChange (f ≫ g) ≅ smallEtaleBaseChange g ⋙ smallEtaleBaseChange f :=
     MorphismProperty.Over.pullbackComp
       (P := show MorphismProperty Scheme from @Etale) (Q := ⊤) f g
   exact Functor.sheafPushforwardContinuousComp' e.symm

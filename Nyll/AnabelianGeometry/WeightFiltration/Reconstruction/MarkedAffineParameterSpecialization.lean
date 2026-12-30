@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -76,8 +76,6 @@ theorem exists_markedAlgEquiv_lifting_residue_of_parameterSections
       aeval (gAk ∘ a) (MvPolynomial.map (algebraMap R k) r) = 0 := by
     have h : aeval (gA ∘ a) (MvPolynomial.map (algebraMap R S) r) = 0 := by
       apply RingHom.mem_ker.mp
-      change MvPolynomial.map (algebraMap R S) r ∈
-        RingHom.ker (aeval (gA ∘ a) : MvPolynomial I S →ₐ[S] AS).toRingHom
       rw [hka]
       exact Ideal.subset_span ⟨r, hr, rfl⟩
     have hf := MvPolynomial.comp_aeval_apply (f := gA ∘ a) fA
@@ -91,8 +89,6 @@ theorem exists_markedAlgEquiv_lifting_residue_of_parameterSections
       aeval (gBk ∘ b) (MvPolynomial.map (algebraMap R k) r) = 0 := by
     have h : aeval (gB ∘ b) (MvPolynomial.map (algebraMap R S) r) = 0 := by
       apply RingHom.mem_ker.mp
-      change MvPolynomial.map (algebraMap R S) r ∈
-        RingHom.ker (aeval (gB ∘ b) : MvPolynomial J S →ₐ[S] BS).toRingHom
       rw [hkb]
       exact Ideal.subset_span ⟨r, hr, rfl⟩
     have hf := MvPolynomial.comp_aeval_apply (f := gB ∘ b) fB

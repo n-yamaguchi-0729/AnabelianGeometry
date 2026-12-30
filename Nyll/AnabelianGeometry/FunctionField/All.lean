@@ -6,7 +6,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import Nyll.AnabelianGeometry.FunctionField.CofiniteGeneratorEquiv
+public import Nyll.AnabelianGeometry.FunctionField.GaloisCommonExtension
+public import Nyll.AnabelianGeometry.FunctionField.GraphFieldComparison
+public import Nyll.AnabelianGeometry.FunctionField.GraphFiniteFamilies
+public import Nyll.AnabelianGeometry.FunctionField.GraphFixedField
+public import Nyll.AnabelianGeometry.FunctionField.GraphGaloisProjection
+public import Nyll.AnabelianGeometry.FunctionField.GraphMatchingRestrictions
+public import Nyll.AnabelianGeometry.FunctionField.GraphModelProjection
+public import Nyll.AnabelianGeometry.FunctionField.GraphPersistence
+public import Nyll.AnabelianGeometry.FunctionField.GraphSeparatingCoordinate
+public import Nyll.AnabelianGeometry.FunctionField.PlacePairAbelMorphism
+public import Nyll.AnabelianGeometry.FunctionField.PlacePairClosed
 public import Nyll.AnabelianGeometry.FunctionField.PlacewiseAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.SemilinearGraphComposition
+public import Nyll.AnabelianGeometry.FunctionField.SemilinearSeparatingCoordinate
+public import Nyll.AnabelianGeometry.FunctionField.SemilinearTwistValues
 public import Nyll.AnabelianGeometry.FunctionField.SimultaneousRiemannRoch
 public import Nyll.AnabelianGeometry.FunctionField.MinimalPencils
 public import Nyll.AnabelianGeometry.FunctionField.ThreePointPencil

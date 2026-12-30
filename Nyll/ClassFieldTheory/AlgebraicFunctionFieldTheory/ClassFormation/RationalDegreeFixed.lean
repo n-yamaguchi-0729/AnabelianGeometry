@@ -54,9 +54,9 @@ theorem ideleClassRationalDegree_relativeNorm
     [Finite (H.toSubgroup ⧸ extensionSubgroup H J hJH)]
     (c : ambientFixedAddSubgroup (ideleClassRepresentation k K Ω) J) :
     ideleClassRationalDegree k K Ω
-        (relativeNorm (ideleClassRepresentation k K Ω) H J hJH c).1 =
+        (relativeNorm (ideleClassRepresentation k K Ω) H J hJH c).val =
       Nat.card (H.toSubgroup ⧸ extensionSubgroup H J hJH) •
-        ideleClassRationalDegree k K Ω c.1 :=
+        ideleClassRationalDegree k K Ω c.val :=
   invariantHom_relativeNorm (ideleClassRepresentation k K Ω) (ideleClassRationalDegree k K Ω)
     (ideleClassRationalDegree_action k K Ω) H J hJH c
 
@@ -93,7 +93,7 @@ theorem ideleClassRationalDegree_abstractFixedClassEquiv (H : ClosedSubgroup Gal
     let _ : FiniteDimensional K (abstractFixedField K Ω H) :=
       abstractFixedField_finiteDimensional K Ω H hfinite
     ∀ c : Additive (IdeleClassGroup k (abstractFixedField K Ω H)),
-      ideleClassRationalDegree k K Ω (abstractFixedClassEquiv k K Ω H hfinite c).1 =
+      ideleClassRationalDegree k K Ω (abstractFixedClassEquiv k K Ω H hfinite c).val =
         ((degree (k := k) (K := abstractFixedField K Ω H) c.toMul).toAdd : ℚ) /
           (Module.finrank K (abstractFixedField K Ω H) : ℚ) := by
   intro hEfinite c

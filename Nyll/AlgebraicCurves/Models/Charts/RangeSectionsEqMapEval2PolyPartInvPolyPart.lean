@@ -1,470 +1,156 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_range_sections_eq_map_eval2_polyPart_invPolyPart_of_coe_eq_compl.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.NumberTheory.RatFunc.Ostrowski
-public import Nyll.AlgebraicCurves.Models.Construction.Basic
-public import Nyll.AlgebraicCurves.Places.Rational.Basic
-public import Nyll.AlgebraicCurves.Places.Rational.Infinity
-public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.GluedLines
 public import Nyll.AlgebraicCurves.Models.FunctionFields.RangeAlgebraMapFunctionFieldEqIInf
+public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
+public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.GluedLines
+import Nyll.AlgebraicCurves.Places.Rational.RatFuncEllSubEllEqGenusZero
+import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
+import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.FinrankH0GluedLinesSectionsEqOneSubsingletonH1
 
-/-!
-# Curve Model range sections eq map eval2 poly Part inv Poly Part of coe eq compl
+/-! # Sections on the two affine charts of the rational function field
+
+The punctured chart is obtained by clearing the pole at zero. On it, regularity
+at infinity is precisely the degree bound for the inverse Laurent chart.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Models.Proofs
-namespace CurveModel_range_sections_eq_map_eval2_polyPart_invPolyPart_of_coe_eq_compl
-
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicCurve
-open _root_.Polynomial
-open _root_.IsDedekindDomain
-open scoped Polynomial
+open AlgebraicGeometry Polynomial LaurentPolynomial
+open AlgebraicCurves.Cohomology.Cech.Proofs.GluedLinesH0OneH1Zero.TwoChartCech.GluedLinesMain
+  (toLaurent_mem_polyPart toLaurent_trunc_of_mem_polyPart
+    toLaurent_mul_T_mem_invPolyPart_iff_degree_lt)
 
 universe u
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace S1c
-open _root_.AlgebraicCurve
+namespace AlgebraicCurve.CurveModel
 
-variable (K : Type u) [Field K]
+open RationalFunctionField
 
-/-- The homomorphism evaluating Laurent polynomials at the rational function variable. -/
-noncomputable abbrev ι : LaurentPolynomial K →+* RatFunc K :=
-  LaurentPolynomial.eval₂ (algebraMap K (RatFunc K)) (Units.mk0 (RatFunc.X : RatFunc K)
-    RatFunc.X_ne_zero)
+section Coordinates
 
-theorem ι_T (n : ℤ) : ι K (LaurentPolynomial.T n) = (RatFunc.X : RatFunc K) ^ n := by
-  rw [LaurentPolynomial.eval₂_T, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+variable {K : Type u} [Field K]
 
-theorem ι_C (a : K) : ι K (LaurentPolynomial.C a) = algebraMap K (RatFunc K) a :=
-  LaurentPolynomial.eval₂_C _ _ _
+/-- Evaluation of Laurent polynomials at the rational function variable. -/
+noncomputable abbrev readLaurent : LaurentPolynomial K →+* RatFunc K :=
+  LaurentPolynomial.eval₂ (algebraMap K (RatFunc K)) (Units.mk0 RatFunc.X RatFunc.X_ne_zero)
 
-theorem ι_comp_toLaurent : (ι K).comp Polynomial.toLaurent = algebraMap K[X] (RatFunc K) := by
-  refine Polynomial.ringHom_ext (fun a => ?_) ?_
-  · rw [RingHom.comp_apply, Polynomial.toLaurent_C, ι_C, RatFunc.algebraMap_C]
-    rfl
-  · rw [RingHom.comp_apply, Polynomial.toLaurent_X, ι_T, zpow_one, RatFunc.algebraMap_X]
+theorem readPolynomial (p : K[X]) :
+    readLaurent (toLaurent p) = algebraMap K[X] (RatFunc K) p := by
+  rw [LaurentPolynomial.eval₂_toLaurent]
+  exact RatFunc.aeval_X_left_eq_algebraMap p
 
-theorem ι_toLaurent (p : K[X]) : ι K (Polynomial.toLaurent p) = algebraMap K[X] (RatFunc K) p := by
-  rw [← ι_comp_toLaurent K, RingHom.comp_apply]
-
-theorem ι_injective : Function.Injective (ι K) := by
-  refine (injective_iff_map_eq_zero _).mpr fun h hh => ?_
-  obtain ⟨n, p, hp⟩ := LaurentPolynomial.exists_T_pow h
-  have h1 : algebraMap K[X] (RatFunc K) p = 0 := by
-    rw [← ι_toLaurent, hp, map_mul, hh, zero_mul]
-  have hp0 : p = 0 := (map_eq_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mp h1
-  have h2 : h * LaurentPolynomial.T (n : ℤ) = 0 := by rw [← hp, hp0, map_zero]
-  exact ((LaurentPolynomial.isUnit_T (n : ℤ)).mul_left_eq_zero).mp h2
-
-theorem mem_polyPart_iff (f : LaurentPolynomial K) :
-    f ∈ TwoChartCech.polyPart K ↔ ∃ p : K[X], Polynomial.toLaurent p = f := by
-  classical
-  constructor
-  · intro hf
-    obtain ⟨g, rfl⟩ : ∃ g : ℤ →₀ K, AddMonoidAlgebra.ofCoeff g = f := ⟨f.coeff, rfl⟩
-    induction g using Finsupp.induction with
-    | zero => exact ⟨0, by rw [map_zero]; rfl⟩
-    | single_add n a g hn ha ih =>
-        have hsupp : (Finsupp.single n a + g).support = insert n g.support := by
-          rw [Finsupp.support_add_eq, Finsupp.support_single _ ha, Finset.singleton_union]
-          rw [Finsupp.support_single _ ha, Finset.disjoint_singleton_left]
-          exact hn
-        replace hf : ∀ m ∈ (Finsupp.single n a + g).support, 0 ≤ m := hf
-        have hn0 : 0 ≤ n := hf n (by rw [hsupp]; exact Finset.mem_insert_self _ _)
-        obtain ⟨q, hq⟩ := ih (fun m hm => hf m (by rw [hsupp]; exact Finset.mem_insert_of_mem hm))
-        refine ⟨Polynomial.monomial n.toNat a + q, ?_⟩
-        rw [map_add, hq, Polynomial.toLaurent_C_mul_T, Int.toNat_of_nonneg hn0,
-          ← LaurentPolynomial.single_eq_C_mul_T]
-        rfl
-  · rintro ⟨p, rfl⟩ n hn
-    rw [LaurentPolynomial.support_coeff_toLaurent, Finset.mem_map] at hn
-    obtain ⟨m, -, rfl⟩ := hn
-    exact Int.natCast_nonneg m
-
-theorem map_polyPart_eq_range_algebraMap :
-    (TwoChartCech.polyPart K).toSubring.map (ι K) = (algebraMap K[X] (RatFunc K)).range := by
-  ext g
-  constructor
-  · rintro ⟨f, hf, rfl⟩
-    obtain ⟨p, rfl⟩ := (mem_polyPart_iff K f).mp hf
-    exact ⟨p, (ι_toLaurent K p).symm⟩
-  · rintro ⟨p, rfl⟩
-    exact ⟨Polynomial.toLaurent p, (mem_polyPart_iff K _).mpr ⟨p, rfl⟩, ι_toLaurent K p⟩
-
-theorem forall_valuation_le_one_iff (g : RatFunc K) :
-    (∀ w : HeightOneSpectrum K[X], w.valuation (RatFunc K) g ≤ 1) ↔ g ∈ (algebraMap K[X] (RatFunc
-      K)).range := by
-  constructor
-  · exact HeightOneSpectrum.mem_integers_of_valuation_le_one (RatFunc K) g
-  · rintro ⟨p, rfl⟩ w
-    exact w.valuation_le_one p
-
-theorem valuation_X_eq_one_of_ne {w : HeightOneSpectrum K[X]} (hw : w ≠ Polynomial.idealX K) :
-    w.valuation (RatFunc K) RatFunc.X = 1 := by
-  rw [← RatFunc.algebraMap_X, HeightOneSpectrum.valuation_of_algebraMap]
-  refine le_antisymm (w.intValuation_le_one _) ?_
-  rw [← not_lt, HeightOneSpectrum.intValuation_lt_one_iff_mem]
-  intro hX
-  apply hw
-  apply HeightOneSpectrum.ext
-  have hle : (Polynomial.idealX K).asIdeal ≤ w.asIdeal := by
-    rw [Polynomial.idealX_span, Ideal.span_singleton_le_iff_mem]; exact hX
-  exact ((Polynomial.idealX K).isMaximal.eq_of_le w.isPrime.ne_top hle).symm
-
-theorem forall_ne_valuation_le_one_iff (g : RatFunc K) :
-    (∀ w : HeightOneSpectrum K[X], w ≠ Polynomial.idealX K → w.valuation (RatFunc K) g ≤ 1) ↔
-      g ∈ (ι K).range := by
-  constructor
-  · intro hg
-    by_cases hg0 : g = 0
-    · exact ⟨0, by rw [map_zero, hg0]⟩
-    set v := (Polynomial.idealX K).valuation (RatFunc K) with hv
-    have hvg : v g ≠ 0 := (Valuation.ne_zero_iff v).mpr hg0
-    set k := WithZero.log (v g) with hk_def
-    have hk : v g = WithZero.exp k := (WithZero.exp_log hvg).symm
-    obtain ⟨N, hN⟩ : ∃ N : ℕ, v (RatFunc.X ^ N * g) ≤ 1 := by
-      refine ⟨k.toNat, ?_⟩
-      have hX : v RatFunc.X = WithZero.exp (-1) := Polynomial.valuation_X_eq_neg_one K
-      rw [map_mul, map_pow, hX, hk, ← WithZero.exp_nsmul, ← WithZero.exp_add, ← WithZero.exp_zero,
-        WithZero.exp_le_exp]
-      have h1 := Int.self_le_toNat k
-      simp only [nsmul_eq_mul, mul_neg, mul_one]
-      omega
-    have hall : ∀ w : HeightOneSpectrum K[X], w.valuation (RatFunc K) (RatFunc.X ^ N * g) ≤ 1 := by
-      intro w
-      by_cases hw : w = Polynomial.idealX K
-      · subst hw; exact hN
-      · rw [map_mul, map_pow, valuation_X_eq_one_of_ne K hw, one_pow, one_mul]
-        exact hg w hw
-    obtain ⟨p, hp⟩ := (forall_valuation_le_one_iff K _).mp hall
-    refine ⟨Polynomial.toLaurent p * LaurentPolynomial.T (-(N : ℤ)), ?_⟩
-    rw [map_mul, ι_toLaurent, ι_T, hp, zpow_neg, zpow_natCast, mul_comm, ← mul_assoc,
-      inv_mul_cancel₀ (pow_ne_zero N RatFunc.X_ne_zero), one_mul]
-  · rintro ⟨f, rfl⟩ w hw
-    obtain ⟨n, p, hp⟩ := LaurentPolynomial.exists_T_pow f
-    have hf : ι K f = algebraMap K[X] (RatFunc K) p * (RatFunc.X ^ n)⁻¹ := by
-      rw [← ι_toLaurent, hp, map_mul, ι_T, zpow_natCast, mul_assoc,
-        mul_inv_cancel₀ (pow_ne_zero n RatFunc.X_ne_zero), mul_one]
-    rw [hf, map_mul, map_inv₀, map_pow, valuation_X_eq_one_of_ne K hw, one_pow, inv_one, mul_one]
-    exact w.valuation_le_one p
-
-end AlgebraicCurve.S1c
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace S1c
-open _root_.AlgebraicCurve
-
-variable (K : Type u) [Field K]
-
-theorem mul_T_apply (f : LaurentPolynomial K) (n m : ℤ) :
-    (f * LaurentPolynomial.T n : LaurentPolynomial K).coeff m = f.coeff (m - n) := by
-  rw [show (LaurentPolynomial.T n : LaurentPolynomial K) = AddMonoidAlgebra.single n 1 from rfl,
-    AddMonoidAlgebra.coeff_mul_single_apply, mul_one, sub_eq_add_neg]
-
-theorem toLaurent_apply_natCast (p : K[X]) (k : ℕ) :
-    (Polynomial.toLaurent p : LaurentPolynomial K).coeff (k : ℤ) = p.coeff k := by
-  rw [LaurentPolynomial.coeff_toLaurent]
-  exact (Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective _ k).trans rfl
-
-theorem toLaurent_apply_of_neg (p : K[X]) (m : ℤ) (hm : m < 0) :
-    (Polynomial.toLaurent p : LaurentPolynomial K).coeff m = 0 := by
-  rw [LaurentPolynomial.coeff_toLaurent]
-  exact Finsupp.mapDomain_of_notMem_range _ _
-    (by rintro ⟨k, rfl⟩; exact absurd hm (not_lt.mpr (Int.natCast_nonneg k)))
-
-theorem mem_invPolyPart_iff_natDegree_le {f : LaurentPolynomial K} {n : ℕ} {p : K[X]}
-    (hp : Polynomial.toLaurent p = f * LaurentPolynomial.T (n : ℤ)) :
-    f ∈ TwoChartCech.invPolyPart K ↔ p.natDegree ≤ n := by
-  have hcoeff : ∀ m : ℤ, f.coeff m = (Polynomial.toLaurent p : LaurentPolynomial K).coeff (m + n)
-    := by
-    intro m
-    rw [hp, mul_T_apply, add_sub_cancel_right]
-  constructor
-  · intro hf
-    by_contra hlt
-    rw [not_le] at hlt
-    have hm : (0 : ℤ) < (p.natDegree : ℤ) - n := by omega
-    have hne : f.coeff ((p.natDegree : ℤ) - n) ≠ 0 := by
-      rw [hcoeff, sub_add_cancel, toLaurent_apply_natCast]
-      exact Polynomial.leadingCoeff_ne_zero.mpr (by
-        rintro rfl
-        rw [Polynomial.natDegree_zero] at hlt
-        exact Nat.not_lt_zero n hlt)
-    exact absurd (hf _ (Finsupp.mem_support_iff.mpr hne)) (not_le.mpr hm)
-  · intro hle m hm
-    rw [Finsupp.mem_support_iff, hcoeff] at hm
-    by_contra hpos
-    rw [not_le] at hpos
-    apply hm
-    have : m + n = (((m + n).toNat : ℕ) : ℤ) := by omega
-    rw [this, toLaurent_apply_natCast]
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+theorem readLaurent_injective : Function.Injective (readLaurent (K := K)) := by
+  apply (IsLocalization.injective_iff_map_algebraMap_eq (Submonoid.powers (X : K[X])) _).mpr
+  intro p q
+  refine ⟨congrArg _, fun h => ?_⟩
+  simp only [LaurentPolynomial.algebraMap_eq_toLaurent, readPolynomial] at h
+  exact congrArg _ (RatFunc.algebraMap_injective K h)
 
 variable [DecidableEq (RatFunc K)]
 
-theorem inftyValuation_ι_le_one_iff {f : LaurentPolynomial K} {n : ℕ} {p : K[X]}
-    (hp : Polynomial.toLaurent p = f * LaurentPolynomial.T (n : ℤ)) (hp0 : p ≠ 0) :
-    RatFunc.inftyValuation K (ι K f) ≤ 1 ↔ p.natDegree ≤ n := by
-  have hf : ι K f = algebraMap K[X] (RatFunc K) p * (RatFunc.X ^ n)⁻¹ := by
-    rw [← ι_toLaurent, hp, map_mul, ι_T, zpow_natCast, mul_assoc,
-      mul_inv_cancel₀ (pow_ne_zero n RatFunc.X_ne_zero), mul_one]
-  have hpv : RatFunc.inftyValuation K (algebraMap K[X] (RatFunc K) p) = WithZero.exp (p.natDegree :
-    ℤ) := by
-    rw [RatFunc.inftyValuation_apply, RatFunc.inftyValuation_of_ne_zero _
-      ((map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr hp0),
-        RatFunc.intDegree_polynomial]
-  rw [hf, map_mul, map_inv₀, map_pow, RatFunc.inftyValuation.X, hpv, ← WithZero.exp_nsmul, ←
-    WithZero.exp_neg,
-    ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
-  simp only [nsmul_eq_mul, mul_one]
-  omega
-
-theorem map_invPolyPart_eq :
-    (TwoChartCech.invPolyPart K).toSubring.map (ι K) =
-      (ι K).range ⊓ (RationalFunctionField.placeInfty K).toValuationSubring.toSubring := by
-  ext g
-  rw [Subring.mem_inf, RingHom.mem_range]
-  constructor
-  · rintro ⟨f, hf, rfl⟩
-    refine ⟨⟨f, rfl⟩, ?_⟩
-    change ι K f ∈ (RationalFunctionField.placeInfty K).toValuationSubring
-    rw [RationalFunctionField.placeInfty_toValuationSubring, Valuation.mem_valuationSubring_iff]
-    obtain ⟨n, p, hp⟩ := LaurentPolynomial.exists_T_pow f
-    by_cases hp0 : p = 0
-    · have : f = 0 := by
-        have h2 : f * LaurentPolynomial.T (n : ℤ) = 0 := by rw [← hp, hp0, map_zero]
-        exact ((LaurentPolynomial.isUnit_T (n : ℤ)).mul_left_eq_zero).mp h2
-      rw [this, map_zero, map_zero]; exact zero_le
-    exact (inftyValuation_ι_le_one_iff K hp hp0).mpr ((mem_invPolyPart_iff_natDegree_le K hp).mp hf)
-  · rintro ⟨⟨f, rfl⟩, hg⟩
-    refine ⟨f, ?_, rfl⟩
-    change ι K f ∈ (RationalFunctionField.placeInfty K).toValuationSubring at hg
-    rw [RationalFunctionField.placeInfty_toValuationSubring, Valuation.mem_valuationSubring_iff]
-      at hg
-    obtain ⟨n, p, hp⟩ := LaurentPolynomial.exists_T_pow f
-    by_cases hp0 : p = 0
-    · have : f = 0 := by
-        have h2 : f * LaurentPolynomial.T (n : ℤ) = 0 := by rw [← hp, hp0, map_zero]
-        exact ((LaurentPolynomial.isUnit_T (n : ℤ)).mul_left_eq_zero).mp h2
-      rw [this]; exact Subalgebra.zero_mem _
-    exact (mem_invPolyPart_iff_natDegree_le K hp).mpr ((inftyValuation_ι_le_one_iff K hp hp0).mp hg)
-
-end AlgebraicCurve.S1c
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace S1c
-open _root_.AlgebraicCurve
-
-variable (K : Type u) [Field K] [DecidableEq (RatFunc K)]
-
-open _root_.AlgebraicCurve.RationalFunctionField in
-theorem place_eq_ofHeightOneSpectrum_or_eq_placeInfty (v : Place K (RatFunc K)) :
-    (∃ w : HeightOneSpectrum K[X], v = Place.ofHeightOneSpectrum w) ∨ v = placeInfty K := by
-  rcases (RatFunc.valuation_isEquiv_infty_or_adic (v := v.adicValuation)).or with h | h
-  · exact Or.inr (Place.ext (v.adicValuation_valuationSubring.symm.trans
-      ((Valuation.isEquiv_iff_valuationSubring _ _).mp h)))
-  · obtain ⟨w, hw, -⟩ := h
-    exact Or.inl ⟨w, Place.ext (v.adicValuation_valuationSubring.symm.trans
-      ((Valuation.isEquiv_iff_valuationSubring _ _).mp hw))⟩
-
-theorem ofHeightOneSpectrum_ne_placeInfty (w : HeightOneSpectrum K[X]) :
-    Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w ≠ RationalFunctionField.placeInfty K := by
-  intro h
-  apply RatFunc.adicValuation_not_isEquiv_infty_valuation w
-  rw [Valuation.isEquiv_iff_valuationSubring,
-    ← Place.ofHeightOneSpectrum_toValuationSubring (K := K) (F := RatFunc K), h,
-    RationalFunctionField.placeInfty_toValuationSubring]
-omit [DecidableEq (RatFunc K)] in
-theorem mem_ofHeightOneSpectrum_iff (w : HeightOneSpectrum K[X]) (g : RatFunc K) :
-    g ∈ (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).toValuationSubring ↔
-      w.valuation (RatFunc K) g ≤ 1 := by
-  rw [Place.ofHeightOneSpectrum_toValuationSubring, Valuation.mem_valuationSubring_iff]
-omit [DecidableEq (RatFunc K)] in
-theorem placeOfPoint_zero_eq :
-    RationalFunctionField.placeOfPoint K 0 = Place.ofHeightOneSpectrum (Polynomial.idealX K) := by
-  rw [RationalFunctionField.placeOfPoint_eq_ofHeightOneSpectrum]
-  congr 1
-  apply HeightOneSpectrum.ext
-  rw [RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal, Polynomial.idealX_span,
-    map_zero, sub_zero]
-
-theorem iInf_ne_placeInfty_eq :
-    (⨅ (v : Place K (RatFunc K)) (_ : v ≠ RationalFunctionField.placeInfty K),
-      v.toValuationSubring.toSubring) =
-      (TwoChartCech.polyPart K).toSubring.map (ι K) := by
-  rw [map_polyPart_eq_range_algebraMap]
-  ext g
-  simp only [Subring.mem_iInf]
-  rw [← forall_valuation_le_one_iff]
-  constructor
-  · intro h w
-    rw [← mem_ofHeightOneSpectrum_iff]
-    exact h _ (ofHeightOneSpectrum_ne_placeInfty K w)
-  · intro h v hv
-    rcases place_eq_ofHeightOneSpectrum_or_eq_placeInfty K v with ⟨w, rfl⟩ | rfl
-    · exact (mem_ofHeightOneSpectrum_iff K w g).mpr (h w)
-    · exact absurd rfl hv
-
-theorem iInf_ne_ne_eq :
-    (⨅ (v : Place K (RatFunc K)) (_ : v ≠ RationalFunctionField.placeInfty K)
-        (_ : v ≠ RationalFunctionField.placeOfPoint K 0), v.toValuationSubring.toSubring) = (ι
-          K).range := by
-  ext g
-  simp only [Subring.mem_iInf]
-  rw [← forall_ne_valuation_le_one_iff]
-  constructor
-  · intro h w hw
-    rw [← mem_ofHeightOneSpectrum_iff]
-    refine h _ (ofHeightOneSpectrum_ne_placeInfty K w) ?_
-    rw [placeOfPoint_zero_eq]
-    exact fun heq => hw (Place.ofHeightOneSpectrum_injective heq)
-  · intro h v hv hv0
-    rcases place_eq_ofHeightOneSpectrum_or_eq_placeInfty K v with ⟨w, rfl⟩ | rfl
-    · refine (mem_ofHeightOneSpectrum_iff K w g).mpr (h w ?_)
-      rintro rfl
-      exact hv0 (placeOfPoint_zero_eq K).symm
-    · exact absurd rfl hv
-
-omit [DecidableEq (RatFunc K)] in
-theorem iInf_ne_placeOfPoint_zero_eq :
-    (⨅ (v : Place K (RatFunc K)) (_ : v ≠ RationalFunctionField.placeOfPoint K 0),
-      v.toValuationSubring.toSubring) =
-      (TwoChartCech.invPolyPart K).toSubring.map (ι K) := by
-  classical
-  rw [map_invPolyPart_eq, ← iInf_ne_ne_eq]
-  ext g
-  simp only [Subring.mem_iInf, Subring.mem_inf]
+open AlgebraicCurves.Places.Rational.Proofs in
+open RationalFunctionField_ell_sub_ell_eq_genus_zero.RRSol.RationalFunctionField
+  (exists_eq_algebraMap_of_forall_ord_nonneg) in
+theorem polynomialCriterion (g : RatFunc K) :
+    (∀ v : Place K (RatFunc K), v ≠ placeInfty K → g ∈ v.toValuationSubring) ↔
+      ∃ p : K[X], algebraMap K[X] (RatFunc K) p = g := by
   constructor
   · intro h
-    refine ⟨fun v hv hv0 => h v hv0, h _ ?_⟩
-    rw [placeOfPoint_zero_eq]
-    exact (ofHeightOneSpectrum_ne_placeInfty K _).symm
-  · rintro ⟨h, hinf⟩ v hv0
-    by_cases hv : v = RationalFunctionField.placeInfty K
-    · subst hv; exact hinf
-    · exact h v hv hv0
+    by_cases z : g = 0
+    · exact ⟨0, (map_zero _).trans z.symm⟩
+    apply exists_eq_algebraMap_of_forall_ord_nonneg K z
+    exact fun w => (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).ord_nonneg_of_mem
+      (h _ (placeInfty_ne_ofHeightOneSpectrum K w).symm)
+  · rintro ⟨p, rfl⟩ v hv
+    exact algebraMap_polynomial_mem_of_ne_placeInfty K hv p
 
-end AlgebraicCurve.S1c
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace S1c
-open _root_.AlgebraicCurve
-
-variable (K : Type u) [Field K]
-
-theorem range_sections_eq_iInf (M : CurveModel K (RatFunc K)) (W : M.C.Opens) (hW : IsAffineOpen W)
-  [Nonempty W] :
-    ((M.ffEquiv.symm : M.C.functionField ≃+* RatFunc K).toRingHom.comp
-        (algebraMap Γ(M.C, W) M.C.functionField)).range =
-      ⨅ (w : Place K (RatFunc K)) (_ : (M.placeEquiv.symm w).1 ∈ W), w.toValuationSubring.toSubring
-        := by
-  let := M.functionFieldAlgebra
-  set e : RatFunc K ≃+* M.C.functionField := M.ffEquiv with he_def
-  have he : ∀ a : K, e (algebraMap K (RatFunc K) a) = algebraMap K M.C.functionField a :=
-    M.ffEquiv_algebraMap
-  have H := AlgebraicCurve.range_algebraMap_functionField_eq_iInf_of_isAffineOpen M.toBase W hW
-  have hL : ((M.ffEquiv.symm : M.C.functionField ≃+* RatFunc K).toRingHom.comp
-        (algebraMap Γ(M.C, W) M.C.functionField)).range =
-      ((algebraMap Γ(M.C, W) M.C.functionField).range).comap (e : RatFunc K →+* M.C.functionField)
-        := by
-    rw [← RingHom.map_range]
-    exact Subring.map_equiv_eq_comap_symm e.symm _
-  have hstalk : ∀ xc : closedPoints M.C,
-      ((algebraMap (M.C.presheaf.stalk xc.1) M.C.functionField).range).comap (e : RatFunc K →+*
-        M.C.functionField) =
-        (M.placeEquiv xc).toValuationSubring.toSubring := by
-    intro xc
-    rw [CurveModel.placeEquiv_apply, ← M.range_stalk_eq xc, ← RingHom.map_range]
-    exact (Subring.map_equiv_eq_comap_symm e.symm _).symm
-  rw [hL, H, Subring.comap_iInf]
-  simp_rw [Subring.comap_iInf]
-  apply le_antisymm
-  · refine le_iInf fun w => le_iInf fun hw => ?_
-    set xc := M.placeEquiv.symm w with hxc
-    let v : Place K M.C.functionField := Place.congrRingEquiv e he w
-    have hv : (algebraMap (M.C.presheaf.stalk xc.1) M.C.functionField).range =
-      v.toValuationSubring.toSubring := by
-      have h1 := hstalk xc
-      rw [hxc, Equiv.apply_symm_apply] at h1
-      have h2 := congrArg (Subring.comap (e.symm : M.C.functionField →+* RatFunc K)) h1
-      rw [Subring.comap_comap] at h2
-      have h3 : (e : RatFunc K →+* M.C.functionField).comp (e.symm : M.C.functionField →+* RatFunc
-        K) =
-          RingHom.id _ := by
-        ext y; exact e.apply_symm_apply y
-      rw [h3] at h2
-      have h4 : Subring.comap (RingHom.id _) (algebraMap (M.C.presheaf.stalk xc.1)
-        M.C.functionField).range =
-          (algebraMap (M.C.presheaf.stalk xc.1) M.C.functionField).range := SetLike.ext fun _ =>
-            Iff.rfl
-      rw [h4] at h2
-      rw [h2]
-      rfl
-    refine (iInf_le_of_le v (iInf_le_of_le ⟨xc.1, hw, xc.2, hv⟩ le_rfl)).trans ?_
-    change Subring.comap (e : RatFunc K →+* M.C.functionField) v.toValuationSubring.toSubring ≤ _
-    intro g hg
-    have hg' : e g ∈ (Place.congrRingEquiv e he w).toValuationSubring := hg
-    rw [Place.congrRingEquiv_toValuationSubring, ValuationSubring.mem_comap] at hg'
-    have : e.symm (e g) ∈ w.toValuationSubring := hg'
-    rwa [e.symm_apply_apply] at this
-  · refine le_iInf fun v => le_iInf fun hv => ?_
-    obtain ⟨x, hxW, hxc, hxv⟩ := hv
-    have h1 := hstalk ⟨x, hxc⟩
-    rw [hxv] at h1
-    rw [h1]
-    exact iInf_le_of_le (M.placeEquiv ⟨x, hxc⟩) (iInf_le_of_le
-      (by rw [Equiv.symm_apply_apply]; exact hxW) le_rfl)
-
-end AlgebraicCurve.S1c
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace S1c
-open _root_.AlgebraicCurve
-
-variable (K : Type u) [Field K] [DecidableEq (RatFunc K)]
+open Classical in
+private theorem coordinateOrder (v : Place K (RatFunc K)) (h : v ≠ placeInfty K) :
+    v.ord RatFunc.X = if v = RationalFunctionField.placeOfPoint K 0 then 1 else 0 := by
+  have value := ord_X_sub_C K 0 v
+  simp only [map_zero, sub_zero, RatFunc.algebraMap_X, add_apply,
+    Finsupp.single_eq_of_ne h, add_zero] at value
+  split_ifs with eq
+  · subst v
+    rwa [Finsupp.single_eq_same] at value
+  · rwa [Finsupp.single_eq_of_ne eq] at value
 
 omit [DecidableEq (RatFunc K)] in
-theorem coe_placeEquiv_symm_mem_iff_ne (M : CurveModel K (RatFunc K)) (W : M.C.Opens) (v₀ : Place K
-  (RatFunc K))
-    (hW : ((W : Set M.C)) = {(M.placeEquiv.symm v₀).1}ᶜ) (w : Place K (RatFunc K)) :
-    (M.placeEquiv.symm w).1 ∈ W ↔ w ≠ v₀ := by
-  rw [← SetLike.mem_coe, hW, Set.mem_compl_singleton_iff, Ne, Subtype.val_inj,
-    Equiv.apply_eq_iff_eq]
+private theorem shifted (p : K[X]) (n : ℕ) :
+    readLaurent (toLaurent p * T (-(n : ℤ))) =
+      algebraMap K[X] (RatFunc K) p * (RatFunc.X : RatFunc K) ^ (-(n : ℤ)) := by
+  rw [map_mul, readPolynomial, LaurentPolynomial.eval₂_T, Units.val_zpow_eq_zpow_val, Units.val_mk0]
 
-end AlgebraicCurve.S1c
+theorem overlapCriterion (g : RatFunc K) :
+    (∀ v : Place K (RatFunc K), v ≠ placeInfty K ∧ v ≠ RationalFunctionField.placeOfPoint K 0 →
+      g ∈ v.toValuationSubring) ↔ g ∈ readLaurent.range := by
+  constructor
+  · intro h
+    by_cases z : g = 0
+    · exact ⟨0, (map_zero _).trans z.symm⟩
+    let n := (-(RationalFunctionField.placeOfPoint K 0).ord g).toNat
+    have clear : ∀ v : Place K (RatFunc K), v ≠ placeInfty K →
+        g * RatFunc.X ^ (n : ℤ) ∈ v.toValuationSubring := by
+      intro v hv
+      have nz := zpow_ne_zero (n : ℤ) (RatFunc.X_ne_zero (K := K))
+      apply (v.mem_iff_ord_nonneg (mul_ne_zero z nz)).mpr
+      rw [v.ord_mul z nz, v.ord_zpow, coordinateOrder v hv]
+      split_ifs with eq
+      · subst v
+        rw [mul_one]
+        dsimp only [n]
+        omega
+      · rw [mul_zero, add_zero]
+        exact v.ord_nonneg_of_mem (h v ⟨hv, eq⟩)
+    obtain ⟨p, hp⟩ := (polynomialCriterion _).mp clear
+    refine ⟨toLaurent p * T (-(n : ℤ)), ?_⟩
+    rw [shifted, hp, mul_assoc, ← zpow_add₀ RatFunc.X_ne_zero, add_neg_cancel, zpow_zero, mul_one]
+  · rintro ⟨f, rfl⟩ v hv
+    obtain ⟨n, p, hp⟩ := exists_T_pow f
+    have hneg : (RatFunc.X : RatFunc K) ^ (-(n : ℤ)) ∈ v.toValuationSubring := by
+      apply (v.mem_iff_ord_nonneg (zpow_ne_zero _ RatFunc.X_ne_zero)).mpr
+      simpa only [v.ord_zpow, coordinateOrder v hv.1, ite_eq_right hv.2, mul_zero] using
+        (le_refl (0 : ℤ))
+    have repr : toLaurent p * T (-(n : ℤ)) = f := by
+      rw [hp, mul_T_assoc, add_neg_cancel, T_zero, mul_one]
+    rw [← repr, shifted]
+    exact mul_mem (algebraMap_polynomial_mem_of_ne_placeInfty K hv.1 p) hneg
 
-open AlgebraicCurve.S1c in
-theorem
-  _root_.AlgebraicCurve.CurveModel.range_sections_eq_map_eval2_polyPart_invPolyPart_of_coe_eq_compl
+private theorem atInfinity (f : LaurentPolynomial K) :
+    readLaurent f ∈ (placeInfty K).toValuationSubring ↔ f ∈ TwoChartCech.invPolyPart K := by
+  obtain ⟨n, p, hp⟩ := exists_T_pow f
+  have repr : toLaurent p * T (-(n : ℤ)) = f := by
+    rw [hp, mul_T_assoc, add_neg_cancel, T_zero, mul_one]
+  have test := toLaurent_mul_T_mem_invPolyPart_iff_degree_lt p (n + 1)
+  rw [Nat.cast_add, Nat.cast_one, add_sub_cancel_right, repr] at test
+  rw [test, ← repr, shifted]
+  by_cases z : p = 0
+  · subst p
+    rw [map_zero, zero_mul, Polynomial.degree_zero]
+    exact iff_of_true (zero_mem _) (WithBot.bot_lt_coe _)
+  have nz := RatFunc.algebraMap_ne_zero z
+  have hn := zpow_ne_zero (-(n : ℤ)) (RatFunc.X_ne_zero (K := K))
+  rw [(placeInfty K).mem_iff_ord_nonneg (mul_ne_zero nz hn),
+    (placeInfty K).ord_mul nz hn, ord_placeInfty_algebraMap z, (placeInfty K).ord_zpow,
+    ord_placeInfty_X, Polynomial.degree_eq_natDegree z]
+  change _ ↔ (p.natDegree : WithBot ℕ) < ((n + 1 : ℕ) : WithBot ℕ)
+  exact Iff.trans (by omega : _ ↔ p.natDegree < n + 1) WithBot.coe_lt_coe.symm
+
+end Coordinates
+
+theorem range_sections_eq_map_eval2_polyPart_invPolyPart_of_coe_eq_compl
     (K : Type u) [Field K] [DecidableEq (RatFunc K)]
     (M : CurveModel K (RatFunc K)) (U V : M.C.Opens)
-    (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hUV : IsAffineOpen (U ⊓ V))
     [Nonempty U] [Nonempty V] [Nonempty (U ⊓ V : M.C.Opens)]
-    (hUset : ((U : Set M.C)) = {(M.placeEquiv.symm (RationalFunctionField.placeInfty K)).1}ᶜ)
-    (hVset : ((V : Set M.C)) = {(M.placeEquiv.symm (RationalFunctionField.placeOfPoint K 0)).1}ᶜ) :
+    (hUset : ((U : Set M.C)) = {(M.placeEquiv.symm (RationalFunctionField.placeInfty K)).val}ᶜ)
+    (hVset : ((V : Set M.C)) =
+      {(M.placeEquiv.symm (RationalFunctionField.placeOfPoint K 0)).val}ᶜ) :
     Function.Injective
         (LaurentPolynomial.eval₂ (algebraMap K (RatFunc K)) (Units.mk0 (RatFunc.X : RatFunc K)
           RatFunc.X_ne_zero)) ∧
@@ -482,20 +168,40 @@ theorem
           (algebraMap Γ(M.C, U ⊓ V) M.C.functionField)).range =
         (LaurentPolynomial.eval₂ (algebraMap K (RatFunc K))
           (Units.mk0 (RatFunc.X : RatFunc K) RatFunc.X_ne_zero)).range := by
-  refine ⟨ι_injective K, ?_, ?_, ?_⟩
-  · rw [range_sections_eq_iInf K M U hU, ← iInf_ne_placeInfty_eq K]
-    refine iInf_congr fun w => iInf_congr_Prop (coe_placeEquiv_symm_mem_iff_ne K M U _ hUset w) fun
-      _ => rfl
-  · rw [range_sections_eq_iInf K M V hV, ← iInf_ne_placeOfPoint_zero_eq K]
-    refine iInf_congr fun w => iInf_congr_Prop (coe_placeEquiv_symm_mem_iff_ne K M V _ hVset w) fun
-      _ => rfl
-  · rw [range_sections_eq_iInf K M (U ⊓ V) hUV, ← iInf_ne_ne_eq K]
-    refine iInf_congr fun w => ?_
-    have h : (M.placeEquiv.symm w).1 ∈ U ⊓ V ↔
-        w ≠ RationalFunctionField.placeInfty K ∧ w ≠ RationalFunctionField.placeOfPoint K 0 := by
-      rw [TopologicalSpace.Opens.mem_inf, coe_placeEquiv_symm_mem_iff_ne K M U _ hUset w,
-        coe_placeEquiv_symm_mem_iff_ne K M V _ hVset w]
-    rw [iInf_congr_Prop h (f₂ := fun _ => w.toValuationSubring.toSubring) fun _ => rfl, iInf_and]
-end CurveModel_range_sections_eq_map_eval2_polyPart_invPolyPart_of_coe_eq_compl
-end AlgebraicCurves.Models.Proofs
-end ProofImplementation
+  have away (W : M.C.Opens) (p : Place K (RatFunc K))
+      (eq : (W : Set M.C) = {(M.placeEquiv.symm p).val}ᶜ) (w : Place K (RatFunc K)) :
+      (M.placeEquiv.symm w).val ∈ W ↔ w ≠ p := by
+    change (M.placeEquiv.symm w).val ∈ (W : Set M.C) ↔ _
+    rw [eq, Set.mem_compl_iff, Set.mem_singleton_iff, Subtype.val_inj,
+      M.placeEquiv.symm.injective.eq_iff]
+  have punctured (g : RatFunc K) :
+      g ∈ (M.ffEquiv.symm.toRingHom.comp (algebraMap Γ(M.C, U ⊓ V) M.C.functionField)).range ↔
+        g ∈ readLaurent.range := by
+    rw [M.mem_sectionRange_iff, ← overlapCriterion]
+    simp only [TopologicalSpace.Opens.mem_inf, away U _ hUset, away V _ hVset]
+  refine ⟨readLaurent_injective, ?_, ?_, Subring.ext punctured⟩
+  · ext g
+    rw [M.mem_sectionRange_iff]
+    simp only [away U _ hUset]
+    rw [polynomialCriterion]
+    constructor
+    · rintro ⟨p, rfl⟩
+      exact ⟨toLaurent p, toLaurent_mem_polyPart p, readPolynomial p⟩
+    · rintro ⟨f, hf, rfl⟩
+      exact ⟨trunc f, (readPolynomial _).symm.trans (congrArg readLaurent
+        (toLaurent_trunc_of_mem_polyPart hf))⟩
+  · ext g
+    rw [M.mem_sectionRange_iff]
+    simp only [away V _ hVset]
+    constructor
+    · intro h
+      obtain ⟨f, eq⟩ := (overlapCriterion g).mp fun v hv => h v hv.2
+      refine ⟨f, (atInfinity f).mp ?_, eq⟩
+      rw [eq]
+      exact h _ (placeOfPoint_ne_placeInfty K 0).symm
+    · rintro ⟨f, hf, rfl⟩ v hv
+      by_cases inf : v = placeInfty K
+      · exact inf.symm ▸ (atInfinity f).mpr hf
+      · exact (overlapCriterion _).mpr ⟨f, rfl⟩ v ⟨inf, hv⟩
+
+end AlgebraicCurve.CurveModel

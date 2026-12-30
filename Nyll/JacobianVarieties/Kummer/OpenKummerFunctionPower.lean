@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,6 +23,8 @@ universe u v
 open AlgebraicGeometry CategoryTheory
 
 namespace AlgebraicCurve.CurveModel.OpenKummer
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 variable {K : Type u} [Field K] [IsSepClosed K]
   {F : Type v} [Field F] [Algebra K F]

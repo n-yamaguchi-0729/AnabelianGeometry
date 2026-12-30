@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ theorem affineHyperbolic_geometricKernel_center_eq_bot
     {C X : Scheme} [IsIntegral C] [IsIntegral X] [IsAffine X]
     (c : C ⟶ Spec (.of k)) [IsProper c] [SmoothOfRelativeDimension 1 c]
     [GeometricallyIntegral c] (j : X ⟶ C) [IsOpenImmersion j]
-    (h : 0 < 2 * (geometricGenus k c : ℤ) - 2 +
+    (h : 0 < 2 * (SmoothProperCurve.geometricGenus k c : ℤ) - 2 +
       (Nat.card (GeometricBoundaryPoint k K c j) : ℤ)) :
     let b := Spec.algebraMap k K
     let f := j ≫ c

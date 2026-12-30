@@ -1,16 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Opens_isProper_toSpecPolynomial_of_maximal.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+public import Nyll.SchemeTheory.Morphisms.AppLECongr
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -23,289 +19,219 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import Mathlib.Tactic.Ext
+public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
-/-!
-# Properness of a polynomial map from a maximal open
+/-! # Proper coordinates with poles on the boundary
 
-For an integral proper curve, the maximal open on which a function is regular
-maps properly to the polynomial spectrum. The valuative criterion extends
-points through stalks and compares their specializations.
+A boundary point is excluded as the centre of a test valuation as soon
+as a nonunit there is reciprocal to the coordinate at every generalization
+in the chart. The criterion works over any affine base. Valuation stalks
+supply such a reciprocal on the maximal domain of a rational function.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.Scheme_Opens_isProper_toSpecPolynomial_of_maximal
-
+@[expose] public noncomputable section
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Polynomial
+open CategoryTheory Polynomial IsLocalRing
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Opens
 
-variable {k : Type u} [Field k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
+variable {k : Type u} [CommRing k] {C : Scheme.{u}} (c : C ⟶ Spec (.of k))
+  (U : C.Opens) (s : Γ(C, U))
 
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Opens
-open _root_.AlgebraicGeometry.Scheme.Opens
-end Scheme.Opens
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-/-- The base field homomorphism into global sections on the open subscheme. -/
-noncomputable abbrev Scheme.Opens.baseRingHom (U : C.Opens) : k →+* Γ((U : Scheme.{u}), ⊤) :=
-  (U.ι ≫ c).appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom
+/-- Map to the affine line defined by the section s. -/
+abbrev coordinate : U.toScheme ⟶ Spec (.of k[X]) :=
+  U.toScheme.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
+    (eval₂RingHom (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s)))
 
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-/-- The morphism to the affine line defined by a section on the open subscheme. -/
-noncomputable abbrev Scheme.Opens.toSpecPolynomial (U : C.Opens) (s : Γ(C, U)) :
-    (U : Scheme.{u}) ⟶ Spec (CommRingCat.of k[X]) :=
-  (U : Scheme.{u}).toSpecΓ ≫ Spec.map (CommRingCat.ofHom
-    (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s)))
+theorem coordinate_over (U : C.Opens) (s : Γ(C, U)) :
+    ((U : Scheme.{u}).toSpecΓ ≫ Spec.map (CommRingCat.ofHom
+      (eval₂RingHom (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s)))) ≫
+        Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])) = U.ι ≫ c := by
+  erw [Category.assoc, ← Spec.map_comp]
+  refine Eq.trans ?_ (U.ι ≫ c).toSpecΓ_affineCoefficients
+  apply congrArg (fun a : CommRingCat.of k ⟶ Γ(↑U, ⊤) => U.toScheme.toSpecΓ ≫ Spec.map a)
+  apply CommRingCat.hom_ext
+  exact RingHom.ext fun r => eval₂_C (a := r) (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s)
 
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-theorem Scheme.Opens.toSpecPolynomial_comp_C (U : C.Opens) (s : Γ(C, U)) :
-    Scheme.Opens.toSpecPolynomial c U s ≫ Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])) =
-      U.ι ≫ c := by
-  simp only [Scheme.Opens.toSpecPolynomial, Category.assoc]
-  have h1 : CommRingCat.ofHom (Polynomial.C : k →+* k[X]) ≫ CommRingCat.ofHom
-      (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s)) =
-      (Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ (U.ι ≫ c).appTop := by
-    ext a
-    simp [Scheme.Opens.baseRingHom]
-  have hc : Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X]) ≫ CommRingCat.ofHom
-        (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s))) =
-      Spec.map (CommRingCat.ofHom
-        (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s))) ≫
-          Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])) := Spec.map_comp _ _
-  refine ((congrArg (fun m : Spec Γ(↑U, ⊤) ⟶ Spec (CommRingCat.of k) =>
-    (U : Scheme.{u}).toSpecΓ ≫ m) hc).symm.trans
-      (congrArg (fun m : CommRingCat.of k ⟶ Γ(↑U, ⊤) =>
-        (U : Scheme.{u}).toSpecΓ ≫ Spec.map m) h1)).trans ?_
-  rw [Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality, Category.assoc,
-    AlgebraicGeometry.toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+/-- At every boundary point the coordinate admits a nonunit reciprocal. -/
+def BoundaryPoles : Prop :=
+  ∀ x : C, x ∉ U → ∃ a : C.presheaf.stalk x, ¬ IsUnit a ∧
+    ∀ (y : C) (hy : y ∈ U) (h : y ⤳ x),
+      C.presheaf.stalkSpecializes h a * C.presheaf.germ U y hy s = 1
 
-section general
+section
 
-open IsLocalRing
+variable {R K : Type u} [CommRing R] [IsLocalRing R] [Field K]
+  (α : R →+* K) (a : Spec (.of K) ⟶ U.toScheme)
 
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-end Scheme
-open scoped _root_.AlgebraicGeometry.Scheme in
-theorem Scheme.comp_appTop' {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).appTop = g.appTop ≫ f.appTop := rfl
-
-open scoped _root_.AlgebraicGeometry.Scheme in
-theorem Scheme.stalkClosedPointTo_germ_top {Y : Scheme.{u}} {R : CommRingCat.{u}} [IsLocalRing R]
-    (f : Spec R ⟶ Y) (t : Γ(Y, ⊤)) :
-    (Scheme.stalkClosedPointTo f).hom (Y.presheaf.germ ⊤ (f.base (closedPoint R)) trivial t) =
-      (Scheme.ΓSpecIso R).hom (f.appTop t) := by
-  let p : Spec R := closedPoint R
-  have hm : Y.presheaf.germ ⊤ (f p) trivial ≫ f.stalkMap p =
-      f.appTop ≫ (Spec R).presheaf.germ ⊤ p trivial := f.germ_stalkMap ⊤ p trivial
-  have he : Y.presheaf.germ ⊤ (f p) trivial ≫ Scheme.stalkClosedPointTo f =
-      f.appTop ≫ (Scheme.ΓSpecIso R).hom := by
-    calc
-      Y.presheaf.germ ⊤ (f p) trivial ≫ Scheme.stalkClosedPointTo f =
-          (Y.presheaf.germ ⊤ (f p) trivial ≫ f.stalkMap p) ≫ (stalkClosedPointIso R).hom :=
-        (Category.assoc _ _ _).symm
-      _ = (f.appTop ≫ (Spec R).presheaf.germ ⊤ p trivial) ≫ (stalkClosedPointIso R).hom :=
-        congrArg (fun m : Γ(Y, ⊤) ⟶ (Spec R).presheaf.stalk p =>
-          m ≫ (stalkClosedPointIso R).hom) hm
-      _ = f.appTop ≫ (Scheme.ΓSpecIso R).hom := by
-        rw [Category.assoc, germ_stalkClosedPointIso_hom]
-  exact ConcreteCategory.congr_hom he t
-
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-theorem Scheme.Opens.ι_app_self_apply {X : Scheme.{u}} (U : X.Opens) (s : Γ(X, U)) :
-    U.ι.app U s = (U : Scheme.{u}).presheaf.map (eqToHom U.ι_preimage_self).op (U.topIso.inv s) :=
-        by
-  simp only [Scheme.Opens.ι_app_self, Scheme.Opens.topIso_inv, Scheme.Opens.toScheme_presheaf_map]
-  erw [← CommRingCat.comp_apply, ← X.presheaf.map_comp]
-  rfl
-
-end general
-
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-theorem Scheme.Opens.toSpecPolynomial_appTop_X (U : C.Opens) (s : Γ(C, U)) :
-    (Scheme.Opens.toSpecPolynomial c U s).appTop
-      ((Scheme.ΓSpecIso (CommRingCat.of k[X])).inv X) = U.topIso.inv s := by
-  have h := congrArg (fun φ => φ.hom X) (Scheme.ΓSpecIso_inv_naturality
-    (CommRingCat.ofHom (Polynomial.eval₂RingHom (Scheme.Opens.baseRingHom c U) (U.topIso.inv s))))
-  simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-    Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X] at h
-  simp only [Scheme.Opens.toSpecPolynomial, Scheme.comp_appTop', Scheme.toSpecΓ_appTop,
-    CommRingCat.comp_apply]
-  erw [← h]
-  exact CategoryTheory.Iso.inv_hom_id_apply (Scheme.ΓSpecIso Γ(U, ⊤)) _
-
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-theorem Scheme.Opens.ΓSpecIso_appTop_topIso_inv_eq (U : C.Opens) (s : Γ(C, U))
-    {R K : Type u} [CommRing R] [Field K] [Algebra R K]
-    {i₁ : Spec (.of K) ⟶ (U : Scheme.{u})} {i₂ : Spec (.of R) ⟶ Spec (.of k[X])}
-    (w : i₁ ≫ Scheme.Opens.toSpecPolynomial c U s =
-      Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ i₂) :
-    (Scheme.ΓSpecIso (.of K)).hom (i₁.appTop (U.topIso.inv s)) =
-      algebraMap R K ((Scheme.ΓSpecIso (.of R)).hom
-        (i₂.appTop ((Scheme.ΓSpecIso (CommRingCat.of k[X])).inv X))) := by
-  have h1 : i₁.appTop ((Scheme.Opens.toSpecPolynomial c U s).appTop
-      ((Scheme.ΓSpecIso (CommRingCat.of k[X])).inv X)) =
-      (Spec.map (CommRingCat.ofHom (algebraMap R K))).appTop
-        (i₂.appTop ((Scheme.ΓSpecIso (CommRingCat.of k[X])).inv X)) := by
-    rw [← CommRingCat.comp_apply, ← Scheme.comp_appTop', w]
-    rfl
-  rw [Scheme.Opens.toSpecPolynomial_appTop_X] at h1
-  rw [h1, ← CommRingCat.comp_apply _ (Scheme.ΓSpecIso (.of K)).hom, Scheme.ΓSpecIso_naturality,
-    CommRingCat.comp_apply]
-  rfl
-
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-open IsLocalRing in
-theorem Scheme.Opens.valuativeCriterion_existence_toSpecPolynomial
-    [IsIntegral C] [IsProper c] (hval : ∀ x : C, ValuationRing (C.presheaf.stalk x))
-    (U : C.Opens) [Nonempty U] (s : Γ(C, U))
-    (hU : ∀ x : C, C.germToFunctionField U s ∈
-      (algebraMap (C.presheaf.stalk x) C.functionField).range → x ∈ U) :
-    ValuativeCriterion.Existence (Scheme.Opens.toSpecPolynomial c U s) := by
-  rintro ⟨R, K, i₁, i₂, ⟨w⟩⟩
-  have : IsDomain (CommRingCat.of R) := ‹_›
-  have : ValuationRing (CommRingCat.of R) := ‹_›
-  let : Field (CommRingCat.of K) := ‹_›
-  set φ := Scheme.Opens.toSpecPolynomial c U s with hφ
-  set πC := Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])) with hπC
-  set α := Spec.map (CommRingCat.ofHom (algebraMap R K)) with hα
-  have hvc : ValuativeCriterion c := by
-    have h : IsProper c := inferInstance
-    rw [IsProper.eq_valuativeCriterion] at h
-    exact h.1.1.1
-  have w' : (i₁ ≫ U.ι) ≫ c = α ≫ (i₂ ≫ πC) := by
-    rw [Category.assoc, ← Scheme.Opens.toSpecPolynomial_comp_C c U s, ← hφ, reassoc_of% w]
-  obtain ⟨ℓ, hl₁, hl₂⟩ := (hvc.existence ⟨R, K, i₁ ≫ U.ι, i₂ ≫ πC, ⟨w'⟩⟩).exists_lift
-  dsimp only at hl₁ hl₂
-  set x₁ := ℓ.base (closedPoint R) with hx₁
-  have hp₀U : (i₁ ≫ U.ι).base (closedPoint K) ∈ U := (i₁.base (closedPoint K)).2
-  have h01 : (i₁ ≫ U.ι).base (closedPoint K) ⤳ x₁ := by
-    rw [← hl₁]
-    exact (specializes_closedPoint _).map ℓ.continuous
-  have hF1 : Scheme.stalkClosedPointTo ℓ ≫ CommRingCat.ofHom (algebraMap R K) =
-      C.presheaf.stalkSpecializes h01 ≫ Scheme.stalkClosedPointTo (i₁ ≫ U.ι) := by
+omit [IsLocalRing R] in
+private theorem at_test_point (b : Spec (.of R) ⟶ Spec (.of k[X]))
+    (w : a ≫ coordinate c U s = Spec.map (CommRingCat.ofHom α) ≫ b) :
+    (stalkClosedPointTo (a ≫ U.ι)).hom
+      (C.presheaf.germ U _ (a (closedPoint K)).property s) ∈ α.range := by
+  obtain ⟨β, rfl⟩ := Spec.map_surjective b
+  let e := CommRingCat.ofHom
+    (eval₂RingHom (U.ι ≫ c).affineCoefficients.hom (U.topIso.inv s))
+  have square : e ≫ a.appTop ≫ (ΓSpecIso (.of K)).hom = β ≫ CommRingCat.ofHom α := by
     apply Spec.map_injective
-    rw [← cancel_mono (C.fromSpecStalk x₁), Spec.map_comp, Category.assoc,
-      Scheme.Spec_stalkClosedPointTo_fromSpecStalk, hl₁, Spec.map_comp, Category.assoc,
-      Scheme.SpecMap_stalkSpecializes_fromSpecStalk, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
-  set r₀ : R := (Scheme.ΓSpecIso (.of R)).hom
-    (i₂.appTop ((Scheme.ΓSpecIso (CommRingCat.of k[X])).inv X)) with hr₀
-  have hF3 : (Scheme.stalkClosedPointTo (i₁ ≫ U.ι)).hom (C.presheaf.germ U _ hp₀U s) =
-      algebraMap R K r₀ := by
-    rw [hr₀, ← Scheme.Opens.ΓSpecIso_appTop_topIso_inv_eq c U s w, Scheme.stalkClosedPointTo_comp]
-    change (Scheme.stalkClosedPointTo i₁).hom ((U.ι.stalkMap (i₁.base (closedPoint K))).hom
-      (C.presheaf.germ U (U.ι.base (i₁.base (closedPoint K))) hp₀U s)) = _
-    rw [Scheme.Hom.germ_stalkMap_apply U.ι U (i₁.base (closedPoint K)) hp₀U s]
-    rw [Scheme.Opens.ι_app_self_apply]
-    have hre := (U : Scheme.{u}).presheaf.germ_res_apply
-      (eqToHom U.ι_preimage_self)
-      (show (U : Scheme.{u}) from i₁ (show Spec (CommRingCat.of K) from closedPoint K)) hp₀U
-          (U.topIso.inv s)
-    exact (congrArg (Scheme.stalkClosedPointTo i₁).hom hre).trans
-      (Scheme.stalkClosedPointTo_germ_top i₁ (U.topIso.inv s))
-  have hx₁U : x₁ ∈ U := by
-    apply hU
-    have := hval x₁
-    rcases ValuationRing.isInteger_or_isInteger (C.presheaf.stalk x₁) (C.germToFunctionField U s)
-      with ⟨a, ha⟩ | ⟨a, ha⟩
-    · exact ⟨a, ha⟩
-    by_cases hf0 : C.germToFunctionField U s = 0
-    · exact ⟨0, by rw [hf0, map_zero]⟩
-    suffices hu : IsUnit a by
-      obtain ⟨b, hab⟩ := hu.exists_right_inv
-      refine ⟨b, ?_⟩
-      have e := congrArg (algebraMap (C.presheaf.stalk x₁) C.functionField) hab
-      rw [map_mul, map_one, ha] at e
-      rw [← mul_inv_cancel_left₀ hf0 (algebraMap _ _ b), e, mul_one]
-    apply isUnit_of_map_unit (Scheme.stalkClosedPointTo ℓ).hom a
-    refine isUnit_iff_exists_inv.mpr ⟨r₀, ?_⟩
-    apply IsFractionRing.injective R K
-    rw [map_mul, map_one]
-    have e1 : algebraMap R K ((Scheme.stalkClosedPointTo ℓ).hom a) =
-        (Scheme.stalkClosedPointTo (i₁ ≫ U.ι)).hom (C.presheaf.stalkSpecializes h01 a) := by
-      have := congrArg (fun g => g.hom a) hF1
-      simp only [CommRingCat.hom_comp, RingHom.comp_apply] at this
-      exact this
-    have e2 : (C.presheaf.stalkSpecializes h01).hom a * C.presheaf.germ U _ hp₀U s = 1 := by
-      apply IsFractionRing.injective (C.presheaf.stalk ((i₁ ≫ U.ι).base (closedPoint K)))
-        C.functionField
-      rw [map_mul, map_one]
-      have e3 : algebraMap (C.presheaf.stalk ((i₁ ≫ U.ι).base (closedPoint K))) C.functionField
-          ((C.presheaf.stalkSpecializes h01).hom a) =
-          algebraMap (C.presheaf.stalk x₁) C.functionField a := by
-        change (C.presheaf.stalkSpecializes h01 ≫ C.presheaf.stalkSpecializes _).hom a = _
-        rw [TopCat.Presheaf.stalkSpecializes_comp]
-        rfl
-      have e4 : algebraMap (C.presheaf.stalk ((i₁ ≫ U.ι).base (closedPoint K))) C.functionField
-          (C.presheaf.germ U _ hp₀U s) = C.germToFunctionField U s := by
-        change (C.presheaf.germ U _ hp₀U ≫ C.presheaf.stalkSpecializes _).hom s = _
-        rw [TopCat.Presheaf.germ_stalkSpecializes]
-      rw [e3, e4, ha, inv_mul_cancel₀ hf0]
-    rw [e1, ← hF3, ← map_mul, e2, map_one]
-  have hrange : Set.range ℓ.base ⊆ Set.range U.ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨y, rfl⟩
-    exact ((specializes_closedPoint y).map ℓ.continuous).mem_open U.isOpen hx₁U
-  have hl : IsOpenImmersion.lift U.ι ℓ hrange ≫ U.ι = ℓ := IsOpenImmersion.lift_fac _ _ _
-  have h1 : α ≫ IsOpenImmersion.lift U.ι ℓ hrange = i₁ := by
-    rw [← cancel_mono U.ι, Category.assoc, hl, hl₁]
-  refine ⟨⟨⟨IsOpenImmersion.lift U.ι ℓ hrange, h1, ?_⟩⟩⟩
-  have key : α ≫ (IsOpenImmersion.lift U.ι ℓ hrange ≫ φ) = α ≫ i₂ := by
-    rw [← Category.assoc, h1, w]
-  generalize IsOpenImmersion.lift U.ι ℓ hrange ≫ φ = m at key ⊢
-  obtain ⟨m, rfl⟩ := Spec.map_surjective m
-  obtain ⟨n, rfl⟩ := Spec.map_surjective i₂
-  rw [hα, ← Spec.map_comp, ← Spec.map_comp] at key
-  have key' := Spec.map_injective key
-  congr 1
-  refine CommRingCat.hom_ext (RingHom.ext fun p => ?_)
-  apply IsFractionRing.injective R K
-  have := congrArg (fun g => g.hom p) key'
-  simpa using this
+    rw [Spec.map_comp, Spec.map_comp, SpecMap_ΓSpecIso_hom,
+      ← Scheme.toSpecΓ_naturality, Category.assoc, Spec.map_comp]
+    exact w
+  have via : C.presheaf.germ U ((a ≫ U.ι) (closedPoint K)) (a (closedPoint K)).property ≫
+      stalkClosedPointTo (a ≫ U.ι) =
+      U.topIso.inv ≫ a.appTop ≫ (ΓSpecIso (.of K)).hom := by
+    have eq : C.presheaf.germ U ((a ≫ U.ι) (closedPoint K)) (a (closedPoint K)).property ≫
+        stalkClosedPointTo (a ≫ U.ι) =
+        (a ≫ U.ι).appLE U ⊤ (preimage_eq_top_of_closedPoint_mem (a ≫ U.ι)
+          (a (closedPoint K)).property).ge ≫ (ΓSpecIso (.of K)).hom := by
+      erw [germ_stalkClosedPointTo, Scheme.Hom.appLE, Category.assoc]
+    have i : U.ι.appLE U ⊤ U.ι_preimage_self.ge = U.topIso.inv := by
+      rw [Scheme.Opens.ι_appLE, Scheme.Opens.topIso_inv]
+      rfl
+    rw [eq, ← i, ← Category.assoc, ← Scheme.Hom.appLE_top_eq_appTop a,
+      Scheme.Hom.appLE_comp_appLE]
+  refine ⟨β.hom X, ?_⟩
+  have xeq : e.hom X = U.topIso.inv s := eval₂_X _ _
+  exact (congrArg (fun d : CommRingCat.of k[X] ⟶ CommRingCat.of K => d.hom X)
+    square.symm).trans ((congrArg (a.appTop ≫ (ΓSpecIso (.of K)).hom).hom xeq).trans
+      (congrArg (fun d : Γ(C, U) ⟶ CommRingCat.of K => d.hom s) via.symm))
 
-open scoped _root_.AlgebraicGeometry.Scheme _root_.AlgebraicGeometry.Scheme.Opens in
-theorem Scheme.Opens.isProper_toSpecPolynomial_of_maximal'
-    [IsIntegral C] [IsProper c] (hval : ∀ x : C, ValuationRing (C.presheaf.stalk x))
-    (U : C.Opens) [Nonempty U] (s : Γ(C, U))
-    (hU : ∀ x : C, C.germToFunctionField U s ∈
+private theorem centre_mem (poles : BoundaryPoles U s)
+    (inj : Function.Injective α) (l : Spec (.of R) ⟶ C)
+    (lift : Spec.map (CommRingCat.ofHom α) ≫ l = a ≫ U.ι)
+    (reg : (stalkClosedPointTo (a ≫ U.ι)).hom
+      (C.presheaf.germ U _ (a (closedPoint K)).property s) ∈ α.range) :
+    l (closedPoint R) ∈ U := by
+  by_contra miss
+  obtain ⟨t, nonunit, reciprocal⟩ := poles _ miss
+  let j := Spec.map (CommRingCat.ofHom α)
+  have h : (a ≫ U.ι) (closedPoint K) ⤳ l (closedPoint R) := by
+    rw [← lift]
+    exact (specializes_closedPoint (j (closedPoint K))).map l.continuous
+  have square : stalkClosedPointTo l ≫ CommRingCat.ofHom α =
+      C.presheaf.stalkSpecializes h ≫ stalkClosedPointTo (a ≫ U.ι) := by
+    apply Spec.map_injective
+    apply (cancel_mono (C.fromSpecStalk (l (closedPoint R)))).mp
+    simp only [Spec.map_comp, Category.assoc,
+      SpecMap_stalkSpecializes_fromSpecStalk]
+    erw [Spec_stalkClosedPointTo_fromSpecStalk l, Spec_stalkClosedPointTo_fromSpecStalk (a ≫ U.ι)]
+    exact lift
+  obtain ⟨r, hr⟩ := reg
+  apply nonunit
+  apply isUnit_of_map_unit (stalkClosedPointTo l).hom t
+  refine isUnit_iff_exists_inv.mpr ⟨r, inj ?_⟩
+  have eq : α ((stalkClosedPointTo l).hom t) =
+      (stalkClosedPointTo (a ≫ U.ι)).hom (C.presheaf.stalkSpecializes h t) :=
+    congrArg (fun d : C.presheaf.stalk (l (closedPoint R)) ⟶ CommRingCat.of K => d.hom t)
+      square
+  erw [map_mul, hr, eq, ← map_mul, reciprocal _ (a (closedPoint K)).property h, map_one, map_one]
+
+omit [IsLocalRing R] in
+private theorem test_ext (inj : Function.Injective α) {T : CommRingCat.{u}}
+    {f g : Spec (.of R) ⟶ Spec T}
+    (eq : Spec.map (CommRingCat.ofHom α) ≫ f = Spec.map (CommRingCat.ofHom α) ≫ g) :
+    f = g := by
+  obtain ⟨v, rfl⟩ := Spec.map_surjective f
+  obtain ⟨w, rfl⟩ := Spec.map_surjective g
+  rw [← Spec.map_comp, ← Spec.map_comp] at eq
+  exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun t =>
+    inj (congrArg (fun d : T ⟶ CommRingCat.of K => d.hom t) (Spec.map_injective eq))))
+
+end
+
+theorem proper_coordinate [IsProper c] [CompactSpace U.toScheme] (poles : BoundaryPoles U s) :
+    IsProper (coordinate c U s) := by
+  let π := Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X]))
+  have baseEq : coordinate c U s ≫ π = U.ι ≫ c := coordinate_over c U s
+  have : LocallyOfFiniteType (coordinate c U s ≫ π) := by
+    rw [baseEq]
+    infer_instance
+  have : IsSeparated (coordinate c U s ≫ π) := by
+    rw [baseEq]
+    infer_instance
+  have finiteType := locallyOfFiniteType_of_comp (coordinate c U s) π
+  have separated := IsSeparated.of_comp (coordinate c U s) π
+  refine IsProper.of_valuativeCriterion _ (ValuativeCriterion.iff.mpr
+    ⟨?_, IsSeparated.valuativeCriterion _⟩)
+  rintro ⟨R, K, a, b, ⟨w⟩⟩
+  let j := Spec.map (CommRingCat.ofHom (algebraMap R K))
+  have square : (a ≫ U.ι) ≫ c = j ≫ b ≫ π := by
+    rw [Category.assoc, ← baseEq, ← Category.assoc, w, Category.assoc]
+  have extc : ValuativeCriterion.Existence c := by
+    have hc : IsProper c := inferInstance
+    rw [IsProper.eq_valuativeCriterion] at hc
+    exact hc.1.1.1.existence
+  obtain ⟨l, e, _⟩ := (extc ⟨R, K, a ≫ U.ι, b ≫ π, ⟨square⟩⟩).exists_lift
+  have inj := IsFractionRing.injective R K
+  have mem := centre_mem U s (algebraMap R K) a poles inj l e
+    (at_test_point c U s (algebraMap R K) a b w)
+  have sub : Set.range l ⊆ Set.range U.ι := by
+    rw [range_ι]
+    rintro _ ⟨x, rfl⟩
+    exact (preimage_eq_top_of_closedPoint_mem l mem).ge (show x ∈ (⊤ : (Spec (.of R)).Opens)
+      from trivial)
+  let v := IsOpenImmersion.lift U.ι l sub
+  have first : j ≫ v = a := by
+    apply (cancel_mono U.ι).mp
+    rw [Category.assoc, show v ≫ U.ι = l from IsOpenImmersion.lift_fac _ _ _]
+    exact e
+  refine ⟨⟨⟨v, first, test_ext (algebraMap R K) inj ?_⟩⟩⟩
+  exact (Category.assoc j v _).symm.trans
+    ((congrArg (· ≫ coordinate c U s) first).trans w)
+
+theorem poles_of_reciprocal (V W : C.Opens) (g : Γ(C, V)) (wu : W ≤ U) (wv : W ≤ V)
+    (overlap : ∀ y : C, y ∈ U → y ∈ V → y ∈ W) (cover : U ⊔ V = ⊤)
+    (cut : W = C.basicOpen g)
+    (prod : (C.presheaf.map (homOfLE wu).op).hom s *
+      (C.presheaf.map (homOfLE wv).op).hom g = 1) : BoundaryPoles U s := by
+  intro x hx
+  have hv : x ∈ V :=
+    (TopologicalSpace.Opens.mem_sup.mp (show x ∈ U ⊔ V by rw [cover]; trivial)).resolve_left hx
+  refine ⟨C.presheaf.germ V x hv g, fun h => hx (wu ?_), ?_⟩
+  · rw [cut]
+    exact (C.mem_basicOpen g x hv).mpr h
+  · intro y hy h
+    have hv' := h.mem_open V.isOpen hv
+    have hw := overlap y hy hv'
+    rw [TopCat.Presheaf.germ_stalkSpecializes_apply, mul_comm]
+    have e := congrArg (C.presheaf.germ W y hw).hom prod
+    rw [map_mul, map_one] at e
+    exact (congrArg₂ (· * ·)
+      (C.presheaf.germ_res_apply (homOfLE wu) y hw s).symm
+      (C.presheaf.germ_res_apply (homOfLE wv) y hw g).symm).trans e
+
+theorem poles_of_maximal [IsIntegral C] [Nonempty U]
+    (val : ∀ x : C, ValuationRing (C.presheaf.stalk x))
+    (maximal : ∀ x : C, C.germToFunctionField U s ∈
       (algebraMap (C.presheaf.stalk x) C.functionField).range → x ∈ U) :
-    IsProper (Scheme.Opens.toSpecPolynomial c U s) := by
-  set φ := Scheme.Opens.toSpecPolynomial c U s with hφ
-  have htri := Scheme.Opens.toSpecPolynomial_comp_C c U s
-  have : CompactSpace C :=
-    QuasiCompact.compactSpace_of_compactSpace c
-  have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
-  have : IsNoetherian C := ⟨⟩
-  have : CompactSpace (U : Scheme.{u}) :=
-    isCompact_iff_compactSpace.mp (TopologicalSpace.NoetherianSpace.isCompact (U : Set C))
-  have : QuasiCompact φ := inferInstance
-  have : LocallyOfFiniteType (φ ≫ Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X]))) := by
-    rw [hφ, htri]; infer_instance
-  have : LocallyOfFiniteType φ := locallyOfFiniteType_of_comp φ
-    (Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])))
-  have : IsSeparated (φ ≫ Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X]))) := by
-    rw [hφ, htri]; infer_instance
-  have : IsSeparated φ := IsSeparated.of_comp φ
-    (Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* k[X])))
-  refine IsProper.of_valuativeCriterion φ (ValuativeCriterion.iff.mpr ⟨?_,
-      IsSeparated.valuativeCriterion φ⟩)
-  exact Scheme.Opens.valuativeCriterion_existence_toSpecPolynomial c hval U s hU
+    BoundaryPoles U s := by
+  intro x hx
+  let z := C.germToFunctionField U s
+  have outside : z ∉ (algebraMap (C.presheaf.stalk x) C.functionField).range :=
+    fun h => hx (maximal x h)
+  have nz : z ≠ 0 := fun eq => outside ⟨0, (map_zero _).trans eq.symm⟩
+  have := val x
+  obtain ⟨a, ha⟩ := (ValuationRing.isInteger_or_isInteger (C.presheaf.stalk x) z).resolve_left
+    (fun h => outside h)
+  refine ⟨a, ?_, ?_⟩
+  · intro unit
+    obtain ⟨b, eq⟩ := unit.exists_right_inv
+    apply outside
+    refine ⟨b, ?_⟩
+    have prod := congrArg (algebraMap (C.presheaf.stalk x) C.functionField) eq
+    rw [map_mul, ha, map_one] at prod
+    exact mul_left_cancel₀ (inv_ne_zero nz) (prod.trans (inv_mul_cancel₀ nz).symm)
+  · intro y hy h
+    apply IsFractionRing.injective (C.presheaf.stalk y) C.functionField
+    rw [map_mul, map_one]
+    change (C.presheaf.stalkSpecializes h ≫ C.presheaf.stalkSpecializes _).hom a *
+      (C.presheaf.germ U y hy ≫ C.presheaf.stalkSpecializes _).hom s = 1
+    rw [TopCat.Presheaf.stalkSpecializes_comp, TopCat.Presheaf.germ_stalkSpecializes]
+    exact (congrArg (· * z) ha).trans (inv_mul_cancel₀ nz)
 
-end AlgebraicGeometry
-
-theorem _root_.AlgebraicGeometry.Scheme.Opens.isProper_toSpecPolynomial_of_maximal
+theorem isProper_toSpecPolynomial_of_maximal
     {k : Type u} [Field k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
     [IsIntegral C] [IsProper c] (hval : ∀ x : C, ValuationRing (C.presheaf.stalk x))
     (U : C.Opens) [Nonempty U] (s : Γ(C, U))
@@ -314,7 +240,12 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.isProper_toSpecPolynomial_of_maxim
     IsProper ((U : Scheme.{u}).toSpecΓ ≫ Spec.map (CommRingCat.ofHom
       (Polynomial.eval₂RingHom ((U.ι ≫ c).appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of
           k)).inv.hom)
-        (U.topIso.inv s)))) :=
-  AlgebraicGeometry.Scheme.Opens.isProper_toSpecPolynomial_of_maximal' c hval U s hU
-end AlgebraicCurves.Geometry.Schemes.Proofs.Scheme_Opens_isProper_toSpecPolynomial_of_maximal
-end ProofImplementation
+        (U.topIso.inv s)))) := by
+  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace c
+  have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian c
+  have : IsNoetherian C := ⟨⟩
+  have : CompactSpace U.toScheme :=
+    isCompact_iff_compactSpace.mp (TopologicalSpace.NoetherianSpace.isCompact (U : Set C))
+  exact proper_coordinate c U s (poles_of_maximal U s hval hU)
+
+end AlgebraicGeometry.Scheme.Opens

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -26,8 +26,6 @@ open CategoryTheory CategoryTheory.PreGaloisCategory
 
 namespace EtaleFundamentalGroups
 
-attribute [local instance] CurveModel.isIntegral
-
 /-- The compactified boundary of the original open cover consists exactly
 of the places above the original boundary. This uses the same function-field
 extension as the original finite cover, with the original map on functions. -/
@@ -45,10 +43,10 @@ def compactifiedOpenCoverBoundaryEquiv
     (hj : DenseRange j) (hk : DenseRange k) (hf : DenseRange f)
     (hsquare : k ≫ d = f ≫ j)
     (hbase : algebraMap X.functionField X.functionField =
-      (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hcover : algebraMap Y.functionField Y.functionField =
-      (k.functionFieldMap hk).comp N.ffEquiv.toRingHom)
-    (hfield : algebraMap X.functionField Y.functionField = f.functionFieldMap hf)
+      (k.denseFieldMap hk).comp N.ffEquiv.toRingHom)
+    (hfield : algebraMap X.functionField Y.functionField = f.denseFieldMap hf)
     (hboundary : ∀ y : N.C, y ∉ Set.range k ↔ d y ∉ Set.range j) :
     N.openBoundaryPlaces k ≃
       Place.galoisPlacePreimage (L := Y.functionField) (M.openBoundaryPlaces j) := by

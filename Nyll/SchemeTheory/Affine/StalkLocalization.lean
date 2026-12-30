@@ -4,18 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-/-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Stalk
@@ -25,25 +13,29 @@ public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Mathlib.RingTheory.KrullDimension.Basic
 
-/-!
-# Stalks of localization morphisms
+public import StacksFrontier.AlgebraicGeometry.Pullback.StalkFromSpecStalk
+public import StacksFrontier.AlgebraicGeometry.Scheme.SpecStalkHeight
 
-The canonical map from the spectrum of an arbitrary model of a localization
-has isomorphic stalk maps.  Mathlib contains this for the quotient-type
-`Localization M`; the statement below removes that representation choice.
+/-!
+# Local rings along flat preimmersions
+
+Apply the flat preimmersion criterion both to spectra of localizations
+and to the map from a local scheme. Dimensions can then be read on the
+source before identifying its local rings with explicit localizations.
 -/
 
 @[expose] public section
-
-section StalkLocalization
-
-noncomputable section
 
 open CategoryTheory
 
 namespace AlgebraicGeometry
 
 universe u
+
+private theorem dimension_at_image {Y X : Scheme.{u}} (f : Y ⟶ X) (y : Y)
+    [IsIso (f.stalkMap y)] :
+    ringKrullDim (X.presheaf.stalk (f y)) = ringKrullDim (Y.presheaf.stalk y) :=
+  ringKrullDim_eq_of_ringEquiv (asIso (f.stalkMap y)).commRingCatIsoToRingEquiv
 
 /-- The stalk map of `Spec S ⟶ Spec R` is an isomorphism when `S` is a
 localization of `R`, independently of the chosen localization model. -/
@@ -52,53 +44,14 @@ theorem isIso_stalkMap_SpecMap_of_isLocalization
     [Algebra R S] [IsLocalization M S]
     (x : PrimeSpectrum S) :
     IsIso ((Spec.map (CommRingCat.ofHom (algebraMap R S))).stalkMap x) := by
-  erw [← Scheme.localRingHom_comp_stalkIso,
-    ConcreteCategory.isIso_iff_bijective]
-  dsimp
-  let T := Localization.AtPrime x.asIdeal
-  let p := x.asIdeal.comap (algebraMap R S)
-  let : IsLocalization.AtPrime T p :=
-    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-      M T x.asIdeal
-  let e : Localization.AtPrime p ≃ₐ[R] T :=
-    IsLocalization.algEquiv p.primeCompl _ _
-  have heq :
-      Localization.localRingHom p x.asIdeal (algebraMap R S) rfl =
-        e.toRingEquiv.toRingHom := by
-    apply IsLocalization.ringHom_ext p.primeCompl
-    ext r
-    simp only [RingHom.comp_apply, Localization.localRingHom_to_map]
-    change (algebraMap S T) ((algebraMap R S) r) =
-      e ((algebraMap R (Localization.AtPrime p)) r)
-    rw [e.commutes r]
-    exact (IsScalarTower.algebraMap_apply R S T r).symm
-  rw [heq]
-  exact
-    (ConcreteCategory.bijective_of_isIso (Spec.stalkIso S x).inv).comp
-      (e.bijective.comp
-        (ConcreteCategory.bijective_of_isIso
-          (Spec.stalkIso R (x.comap (algebraMap R S))).hom))
-
-/-- Every stalk map of the canonical morphism from the spectrum of a stalk,
-computed inside a chosen affine neighbourhood, is an isomorphism. -/
-theorem IsAffineOpen.isIso_fromSpecStalk_stalkMap
-    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
-    (x : X) (hx : x ∈ U) (p : PrimeSpectrum (X.presheaf.stalk x)) :
-    IsIso ((hU.fromSpecStalk hx).stalkMap p) := by
-  erw [IsAffineOpen.fromSpecStalk, Scheme.Hom.stalkMap_comp]
-  let : Algebra Γ(X, U) (X.presheaf.stalk x) :=
-    (X.presheaf.germ U x hx).hom.toAlgebra
-  let := hU.isLocalization_stalk ⟨x, hx⟩
-  have hlocal : IsIso
-      ((Spec.map (X.presheaf.germ U x hx)).stalkMap p) :=
-    isIso_stalkMap_SpecMap_of_isLocalization
-      (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl p
-  have hopen : IsIso
-      (hU.fromSpec.stalkMap ((Spec.map (X.presheaf.germ U x hx)) p)) :=
-    inferInstance
-  exact @IsIso.comp_isIso _ _ _ _ _
-    (hU.fromSpec.stalkMap ((Spec.map (X.presheaf.germ U x hx)) p))
-    ((Spec.map (X.presheaf.germ U x hx)).stalkMap p) hopen hlocal
+  let l := Spec.map (CommRingCat.ofHom (algebraMap R S))
+  have : Flat l := by
+    apply Flat.SpecMap_iff.mpr
+    change (algebraMap R S).Flat
+    rw [RingHom.flat_algebraMap_iff]
+    exact IsLocalization.flat S M
+  have : IsPreimmersion l := IsPreimmersion.of_isLocalization M
+  exact isIso_stalkMap_of_flat_isPreimmersion l x
 
 /-- Every stalk map of the canonical morphism `Spec 𝒪_{X,x} ⟶ X` is an
 isomorphism.  Equivalently, the local ring at a generalization of `x` is the
@@ -106,12 +59,17 @@ corresponding prime localization of `𝒪_{X,x}`. -/
 theorem Scheme.isIso_fromSpecStalk_stalkMap
     (X : Scheme.{u}) (x : X) (p : PrimeSpectrum (X.presheaf.stalk x)) :
     IsIso ((X.fromSpecStalk x).stalkMap p) := by
-  let f := X.affineCover.f (X.affineCover.idx x)
-  let U := f.opensRange
-  let hU : IsAffineOpen U := isAffineOpen_opensRange f
-  let hx : x ∈ U := X.affineCover.covers x
-  rw [← hU.fromSpecStalk_eq_fromSpecStalk hx]
-  exact hU.isIso_fromSpecStalk_stalkMap x hx p
+  have := flat_fromSpecStalk X x
+  exact isIso_stalkMap_of_flat_isPreimmersion (X.fromSpecStalk x) p
+
+/-- Every stalk map of the canonical morphism from the spectrum of a stalk,
+computed inside a chosen affine neighbourhood, is an isomorphism. -/
+theorem IsAffineOpen.isIso_fromSpecStalk_stalkMap
+    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
+    (x : X) (hx : x ∈ U) (p : PrimeSpectrum (X.presheaf.stalk x)) :
+    IsIso ((hU.fromSpecStalk hx).stalkMap p) := by
+  rw [hU.fromSpecStalk_eq_fromSpecStalk hx]
+  exact X.isIso_fromSpecStalk_stalkMap x p
 
 /-- The local ring at the image of a prime of `𝒪_{X,x}` is canonically
 isomorphic to the localization of `𝒪_{X,x}` at that prime. -/
@@ -119,7 +77,7 @@ noncomputable def Scheme.stalkFromSpecStalkEquivLocalization
     (X : Scheme.{u}) (x : X) (p : PrimeSpectrum (X.presheaf.stalk x)) :
     X.presheaf.stalk (X.fromSpecStalk x p) ≃+*
       Localization.AtPrime p.asIdeal := by
-  letI := X.isIso_fromSpecStalk_stalkMap x p
+  have : IsIso ((X.fromSpecStalk x).stalkMap p) := X.isIso_fromSpecStalk_stalkMap x p
   exact ((asIso ((X.fromSpecStalk x).stalkMap p)) ≪≫
     Spec.stalkIso (X.presheaf.stalk x) p).commRingCatIsoToRingEquiv
 
@@ -129,10 +87,9 @@ theorem Scheme.ringKrullDim_stalk_fromSpecStalk_eq_height
     (X : Scheme.{u}) (x : X) (p : PrimeSpectrum (X.presheaf.stalk x)) :
     ringKrullDim (X.presheaf.stalk (X.fromSpecStalk x p)) =
       p.asIdeal.height := by
-  rw [ringKrullDim_eq_of_ringEquiv
-    (X.stalkFromSpecStalkEquivLocalization x p)]
-  exact IsLocalization.AtPrime.ringKrullDim_eq_height
-    p.asIdeal (Localization.AtPrime p.asIdeal)
+  have := X.isIso_fromSpecStalk_stalkMap x p
+  exact (dimension_at_image (X.fromSpecStalk x) p).trans
+    (ringKrullDim_stalk_spec (X.presheaf.stalk x) p)
 
 /-- The residue field at a point represented in the spectrum of a stalk is
 canonically the residue field of the corresponding prime of that stalk. -/
@@ -142,31 +99,9 @@ noncomputable def Scheme.residueFieldFromSpecStalkEquiv
   exact IsLocalRing.ResidueField.mapEquiv
     (X.stalkFromSpecStalkEquivLocalization x p)
 
-end AlgebraicGeometry
-
-end
-
-end StalkLocalization
-
-section IsOpenImmersion_ringKrullDim_stalk_eq
-
-/-!
-# Is Open Immersion ring Krull Dim stalk eq
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.IsOpenImmersion_ringKrullDim_stalk_eq
-
-universe u
-
-open CategoryTheory AlgebraicGeometry
-
-theorem _root_.AlgebraicGeometry.IsOpenImmersion.ringKrullDim_stalk_eq
+theorem IsOpenImmersion.ringKrullDim_stalk_eq
     {U X : Scheme.{u}} (i : U ⟶ X) [IsOpenImmersion i] (u : U) :
     ringKrullDim (U.presheaf.stalk u) = ringKrullDim (X.presheaf.stalk (i.base u)) :=
-  (ringKrullDim_eq_of_ringEquiv (asIso (i.stalkMap u)).commRingCatIsoToRingEquiv).symm
-end AlgebraicCurves.Geometry.Schemes.Proofs.IsOpenImmersion_ringKrullDim_stalk_eq
-end ProofImplementation
+  (dimension_at_image i u).symm
 
-end IsOpenImmersion_ringKrullDim_stalk_eq
+end AlgebraicGeometry

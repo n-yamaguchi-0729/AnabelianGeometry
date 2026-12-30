@@ -11,14 +11,12 @@ public import Nyll.EtaleCohomology.Sites.PullbackUnitGeometricStalks
 public import Nyll.EtaleCohomology.Sites.PushforwardStalkComparison
 
 /-!
-# Global sections of actual étale direct image
-
-The base change of the identity object is canonically the identity object.
-Restriction through this isomorphism identifies global sections, and its
-geometric germs are the concrete direct-image stalk components.
+# Global sections of étale direct images
 -/
 
 @[expose] public section
+
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
 
 noncomputable section
 
@@ -33,8 +31,8 @@ variable {X Y : Scheme.{u}} (q : Y ⟶ X)
 /-- The identity étale object on the source is the base change of the
 identity étale object on the target. -/
 def baseChangeIdentityIso :
-    (Scheme.Etale.mk (𝟙 Y) : Y.Etale) ≅ (etaleBaseChange q).obj (Scheme.Etale.mk (𝟙 X)) := by
-  let B : Y.Etale := (etaleBaseChange q).obj (Scheme.Etale.mk (𝟙 X))
+    (Scheme.Etale.mk (𝟙 Y) : Y.Etale) ≅ (smallEtaleBaseChange q).obj (Scheme.Etale.mk (𝟙 X)) := by
+  let B : Y.Etale := (smallEtaleBaseChange q).obj (Scheme.Etale.mk (𝟙 X))
   let j : (Scheme.Etale.mk (𝟙 Y) : Y.Etale) ⟶ B :=
     etaleBaseChangeLift q q ((Category.comp_id q).trans (Category.id_comp q).symm)
   let k : B ⟶ Scheme.Etale.mk (𝟙 Y) := MorphismProperty.Over.homMk
@@ -61,13 +59,6 @@ def etalePushforwardGlobalSectionsIso
       F.obj.obj (op (Scheme.Etale.mk (𝟙 Y))) :=
   F.obj.mapIso (baseChangeIdentityIso q).op
 
-/-- The forward comparison is restriction through the actual base-change lift. -/
-lemma etalePushforwardGlobalSectionsIso_hom
-    (F : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    (etalePushforwardGlobalSectionsIso q Λ F).hom =
-      F.obj.map (etaleBaseChangeLift q q
-        ((Category.comp_id q).trans (Category.id_comp q).symm)).op := rfl
-
 /-- Evaluation of the unit followed by the direct-image section comparison
 is the original global inverse-image map. -/
 lemma etalePullbackGlobalSectionsMap_eq_unit
@@ -76,44 +67,5 @@ lemma etalePullbackGlobalSectionsMap_eq_unit
         (op (Scheme.Etale.mk (𝟙 X))) ≫
       (etalePushforwardGlobalSectionsIso q Λ ((etalePullback q Λ).obj F)).hom =
         etalePullbackGlobalSectionsMap q Λ F := rfl
-
-/-- A global direct-image germ restricts to the germ of the corresponding
-original global section at each geometric lift. -/
-theorem etalePushforwardGlobalSectionsIso_germ
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (t : Spec (CommRingCat.of Ω) ⟶ X)
-    (s : {s : Spec (CommRingCat.of Ω) ⟶ Y // s ≫ q = t})
-    (F : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    etaleGlobalSectionsGerm t Λ ((etalePushforward q Λ).obj F) ≫
-        etalePushforwardStalkComponent q t s F =
-      (etalePushforwardGlobalSectionsIso q Λ F).hom ≫
-        etaleGlobalSectionsGerm s.val Λ F := by
-  let X₀ : X.Etale := Scheme.Etale.mk (𝟙 X)
-  let Y₀ : Y.Etale := Scheme.Etale.mk (𝟙 Y)
-  let B : Y.Etale := (etaleBaseChange q).obj X₀
-  let j : Y₀ ⟶ B := (baseChangeIdentityIso q).hom
-  let a : (Scheme.pointSmallEtale t).fiber.obj X₀ := Over.homMk t (Category.comp_id t)
-  let b : (Scheme.pointSmallEtale s.val).fiber.obj Y₀ :=
-    Over.homMk s.val (Category.comp_id s.val)
-  have hj : (Scheme.pointSmallEtale s.val).fiber.map j b =
-      etalePushforwardGeometricLift q t s X₀ a := by
-    let j₀ : Y ⟶ pullback (𝟙 X) q := j.left
-    let d : Spec (CommRingCat.of Ω) ⟶ pullback (𝟙 X) q :=
-      (etalePushforwardGeometricLift q t s X₀ a).left
-    have hj₁ : j₀ ≫ pullback.fst (𝟙 X) q = q := pullback.lift_fst _ _ _
-    have hj₂ : j₀ ≫ pullback.snd (𝟙 X) q = 𝟙 Y := pullback.lift_snd _ _ _
-    have hd₁ : d ≫ pullback.fst (𝟙 X) q = t := pullback.lift_fst _ _ _
-    have hd₂ : d ≫ pullback.snd (𝟙 X) q = s.val := pullback.lift_snd _ _ _
-    apply Over.OverMorphism.ext
-    change s.val ≫ j₀ = d
-    apply pullback.hom_ext
-    · rw [Category.assoc, hj₁, hd₁]
-      exact s.property
-    · rw [Category.assoc, hj₂, hd₂, Category.comp_id]
-  refine (toPresheafFiber_etalePushforwardStalkComponent q t s F X₀ a).trans ?_
-  change (Scheme.pointSmallEtale s.val).toPresheafFiber B
-    (etalePushforwardGeometricLift q t s X₀ a) F.obj =
-      F.obj.map j.op ≫ (Scheme.pointSmallEtale s.val).toPresheafFiber Y₀ b F.obj
-  rw [(Scheme.pointSmallEtale s.val).toPresheafFiber_w, hj]
 
 end EtaleCohomology

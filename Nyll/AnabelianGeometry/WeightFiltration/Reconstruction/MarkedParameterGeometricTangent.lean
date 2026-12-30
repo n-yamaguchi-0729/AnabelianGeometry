@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -404,9 +404,11 @@ private theorem coordinates_eq_constant_of_boundedMarkedRealizations
   let iA : A' →ₐ[K] DualNumber K ⊗[K] A' := Algebra.TensorProduct.includeRight
   let iB : B' →ₐ[K] DualNumber K ⊗[K] B' := Algebra.TensorProduct.includeRight
   let forward : A' →ₐ[K] DualNumber B' :=
-    dualNumberBaseChange.comp ((eD.toAlgHom.restrictScalars K).comp iA)
+    dualNumberBaseChange.comp
+      (((AlgEquiv.toAlgHom (R := DualNumber K) eD).restrictScalars K).comp iA)
   let inverse : B' →ₐ[K] DualNumber A' :=
-    dualNumberBaseChange.comp ((eD.symm.toAlgHom.restrictScalars K).comp iB)
+    dualNumberBaseChange.comp
+      (((AlgEquiv.toAlgHom (R := DualNumber K) eD.symm).restrictScalars K).comp iB)
   have hForward (i : I) : forward (ga i) = ∑ j,
       DualNumber.mapAlgHom (Algebra.ofId K B') (y (.inl (i, j))) * TrivSqZeroExt.inl (gb j) := by
     change dualNumberBaseChange (eD ((1 : DualNumber K) ⊗ₜ[K] ga i)) = _

@@ -10,6 +10,7 @@ public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteLevelInertiaImage
 public import Mathlib.RingTheory.Localization.Integral
 public import Mathlib.RingTheory.Localization.AtPrime.Extension
 public import Mathlib.Tactic.Ring
+import StacksFrontier.RingTheory.Invariant.InertiaUnderLocalization
 
 /-!
 # Original normalization inertia over an actual localized base
@@ -19,9 +20,8 @@ the local ring of a scheme with its actual germ map. The normalization
 inclusion is the literal inclusion of integral elements in the same field,
 and both actions are the original integral-closure Galois actions.
 
-The fraction argument extends the one in
-`EtaleFundamentalGroups.Inertia.Normalization.Localization` to an arbitrary
-model of the base localization, retaining the original actions throughout.
+Stacks Tag 0BTD gives a maximal ideal contracting to the chosen prime.
+Extension of the contraction identifies it with the specified image ideal.
 -/
 
 @[expose] public section
@@ -83,18 +83,12 @@ theorem originalNormalizationInertia_eq_of_primeLocalization
       exact fun h => ha (h ▸ P.zero_mem)
   have : IsLocalization M C :=
     IsLocalization.integralClosure (R := A) (S := L) (Rf := R) (Sf := L) P.primeCompl
-  have hq : q.IsPrime :=
-    IsLocalization.AtPrime.isPrime_map_of_liesOver B P C Q
-  have : q.IsPrime := hq
-  have : q.LiesOver (IsLocalRing.maximalIdeal R) :=
-    IsLocalization.AtPrime.liesOver_map_of_liesOver P R C Q
-  refine ⟨Ideal.IsMaximal.of_liesOver_isMaximal q (IsLocalRing.maximalIdeal R), ?_⟩
-  have hdisj : Disjoint (M : Set B) (Q : Set B) :=
-    Set.disjoint_image_left.mpr
-      (Set.disjoint_compl_left_iff_subset.mpr
-        (show Q.under A ≤ P by rw [Q.over_def P]))
-  have hunder : (Q.map (algebraMap B C)).under B = Q :=
-    IsLocalization.under_map_of_isPrime_disjoint M C inferInstance hdisj
+  obtain ⟨T, maximal, _, contraction⟩ :=
+    Ideal.exists_isMaximal_comap_eq_of_isLocalization P R C Q
+  have image : q = T := by
+    change Q.map (algebraMap B C) = T
+    rw [← contraction]
+    exact IsLocalization.map_under M C T
   have hmap_smul (σ : Gal(L/K)) (b : B) :
       algebraMap B C (σ • b) = σ • algebraMap B C b := by
     apply Subtype.ext
@@ -102,46 +96,9 @@ theorem originalNormalizationInertia_eq_of_primeLocalization
       algebraMap C L (galRestrict R K L C σ (algebraMap B C b))
     rw [algebraMap_galRestrict_apply A, algebraMap_galRestrict_apply R]
     rfl
-  apply Subgroup.ext
-  intro σ
-  change (∀ b : B, σ • b - b ∈ Q) ↔ (∀ c : C, σ • c - c ∈ q)
-  constructor
-  · intro hσ c
-    obtain ⟨⟨b, s⟩, hc⟩ := IsLocalization.surj M c
-    have hsB : σ • (s : B) = (s : B) := by
-      obtain ⟨a, _ha, haeq⟩ := s.property
-      rw [← haeq]
-      apply Subtype.ext
-      change algebraMap B L
-          (galRestrict A K L B σ (algebraMap A B a)) = algebraMap A L a
-      rw [algebraMap_galRestrict_apply A,
-        ← IsScalarTower.algebraMap_apply A B L,
-        IsScalarTower.algebraMap_apply A K L, AlgEquiv.commutes]
-    have hsC : σ • algebraMap B C (s : B) = algebraMap B C (s : B) := by
-      rw [← hmap_smul, hsB]
-    have hσc : (σ • c) * algebraMap B C (s : B) = algebraMap B C (σ • b) := by
-      calc
-        (σ • c) * algebraMap B C (s : B) =
-            (σ • c) * (σ • algebraMap B C (s : B)) := by rw [hsC]
-        _ = σ • (c * algebraMap B C (s : B)) := (smul_mul' σ c _).symm
-        _ = σ • algebraMap B C b := congrArg (σ • ·) hc
-        _ = algebraMap B C (σ • b) := (hmap_smul σ b).symm
-    rw [← Ideal.unit_mul_mem_iff_mem q (IsLocalization.map_units C s)]
-    have hdiff : algebraMap B C (s : B) * (σ • c - c) =
-        algebraMap B C (σ • b - b) := by
-      calc
-        algebraMap B C (s : B) * (σ • c - c) =
-            (σ • c) * algebraMap B C (s : B) -
-              c * algebraMap B C (s : B) := by ring
-        _ = algebraMap B C (σ • b) - algebraMap B C b := by rw [hσc, hc]
-        _ = algebraMap B C (σ • b - b) := (map_sub (algebraMap B C) _ _).symm
-    rw [hdiff]
-    exact Ideal.mem_map_of_mem (algebraMap B C) (hσ b)
-  · intro hσ b
-    have hmem : algebraMap B C (σ • b - b) ∈ q := by
-      rw [map_sub, hmap_smul]
-      exact hσ (algebraMap B C b)
-    rw [← hunder]
-    exact hmem
+  rw [image]
+  refine ⟨maximal, ?_⟩
+  rw [← contraction]
+  exact Ideal.inertia_comap_of_isLocalization M hmap_smul T
 
 end EtaleFundamentalGroups.Inertia

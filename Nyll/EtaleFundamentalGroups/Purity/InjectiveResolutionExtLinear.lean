@@ -69,11 +69,11 @@ def injectiveResolutionCyclesToExtSucc
     LinearMap.ker
         (injectiveResolutionLinearCoyonedaShortComplexSucc J X n).g.hom →ₗ[R]
       Abelian.Ext.{u} X M (n + 1) where
-  toFun f := J.extMk f.1 (n + 2) (by omega) (by
-    change f.1 ≫ J.cocomplex.d (n + 1) (n + 2) = 0
-    exact f.2)
-  map_add' f g := (J.add_extMk f.1 g.1 (n + 2) (by omega) f.2 g.2).symm
-  map_smul' a f := injectiveResolution_extMk_smul J f.1 (n + 2) (by omega) f.2 a
+  toFun f := J.extMk f.val (n + 2) (by omega) (by
+    change f.val ≫ J.cocomplex.d (n + 1) (n + 2) = 0
+    exact f.property)
+  map_add' f g := (J.add_extMk f.val g.val (n + 2) (by omega) f.property g.property).symm
+  map_smul' a f := injectiveResolution_extMk_smul J f.val (n + 2) (by omega) f.property a
 
 theorem injectiveResolutionCyclesToExtSucc_surjective
     (J : InjectiveResolution M) (X : ModuleCat.{u} R) (n : ℕ) :
@@ -89,8 +89,8 @@ theorem injectiveResolutionCyclesToExtSucc_ker_eq_range
       LinearMap.range
         (injectiveResolutionLinearCoyonedaShortComplexSucc J X n).moduleCatToCycles := by
   ext f
-  change J.extMk f.1 (n + 2) (by omega) f.2 = 0 ↔ _
-  rw [J.extMk_eq_zero_iff f.1 (n + 2) (by omega) f.2 n rfl]
+  change J.extMk f.val (n + 2) (by omega) f.property = 0 ↔ _
+  rw [J.extMk_eq_zero_iff f.val (n + 2) (by omega) f.property n rfl]
   constructor
   · rintro ⟨g, hg⟩
     exact ⟨g, Subtype.ext hg⟩
@@ -115,7 +115,7 @@ theorem injectiveResolutionCocycleQuotientEquivExtSucc_apply_mk
     (f : LinearMap.ker
       (injectiveResolutionLinearCoyonedaShortComplexSucc J X n).g.hom) :
     injectiveResolutionCocycleQuotientEquivExtSucc J X n (Submodule.Quotient.mk f) =
-      J.extMk f.1 (n + 2) (by omega) f.2 :=
+      J.extMk f.val (n + 2) (by omega) f.property :=
   rfl
 
 theorem injectiveResolutionCocycleQuotientEquivExtSucc_symm_extMk

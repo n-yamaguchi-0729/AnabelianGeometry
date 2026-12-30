@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -49,7 +48,7 @@ private theorem adjunction_transportAction
           ((adj.homEquiv (G.obj M ⊗ G.obj P) P).symm
             (snd (G.obj M) (G.obj P))) ≫ γ[M, P]) =
       Functor.LaxMonoidal.μ G M P ≫ G.map γ[M, P] := by
-  let _ : ModObj (G.obj M) (G.obj P) := G.modObjObj M P
+  let _ : ModObj (G.obj M) (G.obj P) := G.mapModObj M P
   change adj.homEquiv (G.obj M ⊗ G.obj P) P
       (((adj.homEquiv (G.obj M ⊗ G.obj P) M).symm
           (fst (G.obj M) (G.obj P))) •
@@ -162,7 +161,7 @@ theorem picardOneScalarExtensionIso_smul {T : Over (Spec (CommRingCat.of L))}
     (x : T ⟶ (Over.pullback (specMap K L)).obj (picardOne c D)) :
     let _ : ModObj (((GroupSchemes.baseChange (specMap K L)).obj (groupScheme c D)).X)
         ((Over.pullback (specMap K L)).obj (picardOne c D)) :=
-      (Over.pullback (specMap K L)).modObjObj (groupScheme c D).X (picardOne c D)
+      (Over.pullback (specMap K L)).mapModObj (groupScheme c D).X (picardOne c D)
     (g • x) ≫ (picardOneScalarExtensionIso c D L).hom =
       (g ≫ (groupActualScalarExtensionIso c D L).hom.hom.hom.hom) •
         (x ≫ (picardOneScalarExtensionIso c D L).hom) := by
@@ -185,7 +184,7 @@ theorem picardOneScalarExtensionIso_inv_smul {T : Over (Spec (CommRingCat.of L))
     (x : T ⟶ picardOne (baseChange K c L) (D.changeBaseOfIdentity (specMap K L))) :
     let _ : ModObj (((GroupSchemes.baseChange (specMap K L)).obj (groupScheme c D)).X)
         ((Over.pullback (specMap K L)).obj (picardOne c D)) :=
-      (Over.pullback (specMap K L)).modObjObj (groupScheme c D).X (picardOne c D)
+      (Over.pullback (specMap K L)).mapModObj (groupScheme c D).X (picardOne c D)
     (g • x) ≫ (picardOneScalarExtensionIso c D L).inv =
       (g ≫ (groupActualScalarExtensionIso c D L).inv.hom.hom.hom) •
         (x ≫ (picardOneScalarExtensionIso c D L).inv) := by
@@ -200,6 +199,114 @@ theorem picardOneScalarExtensionIso_inv_smul {T : Over (Spec (CommRingCat.of L))
   change g • x = (g ≫ (e.inv.hom.hom.hom ≫ e.hom.hom.hom.hom)) • x
   rw [he, Category.comp_id]
 
+
+private theorem picardOne_pullback_smul :
+    let F := Over.pullback (specMap K L)
+    let c' := baseChange K c L
+    let D' := D.changeBaseOfIdentity (specMap K L)
+    let G := groupScheme c D
+    let P := picardOne c D
+    let H := groupScheme c' D'
+    let Q := picardOne c' D'
+    let b : F.mapCommGrp.obj G ≅ H := groupActualScalarExtensionIso c D L
+    let a : F.obj P ≅ Q := picardOneScalarExtensionIso c D L
+    let _ : ModObj (F.obj G.X) (F.obj P) := F.mapModObj G.X P
+    let _ : ModObj H.X Q := picardOneModObj c' D'
+    ∀ (T : Over (Spec (CommRingCat.of L))) (g : T ⟶ F.obj G.X) (x : T ⟶ F.obj P),
+      (g • x) ≫ a.hom = (g ≫ b.hom.hom.hom.hom) • (x ≫ a.hom) := by
+  intro F c' D' G P H Q b a source target T g x
+  exact picardOneScalarExtensionIso_smul c D L g x
+
+private theorem picardOne_pullback_inv_smul :
+    let F := Over.pullback (specMap K L)
+    let c' := baseChange K c L
+    let D' := D.changeBaseOfIdentity (specMap K L)
+    let G := groupScheme c D
+    let P := picardOne c D
+    let H := groupScheme c' D'
+    let Q := picardOne c' D'
+    let b : F.mapCommGrp.obj G ≅ H := groupActualScalarExtensionIso c D L
+    let a : F.obj P ≅ Q := picardOneScalarExtensionIso c D L
+    let _ : ModObj (F.obj G.X) (F.obj P) := F.mapModObj G.X P
+    let _ : ModObj H.X Q := picardOneModObj c' D'
+    ∀ (T : Over (Spec (CommRingCat.of L))) (g : T ⟶ H.X) (x : T ⟶ Q),
+      (g • x) ≫ a.symm.hom =
+        (g ≫ (show H.X ⟶ F.obj G.X from b.symm.hom.hom.hom.hom)) • (x ≫ a.symm.hom) := by
+  intro F c' D' G P H Q b a source target T g x
+  exact picardOneScalarExtensionIso_inv_smul c D L g x
+
+/-- A single base change together with both directions of its action law. -/
+private structure PullbackComparison
+    {A B : Type u}
+    [Category.{v} A] [CartesianMonoidalCategory A] [BraidedCategory A]
+    [Category.{v} B] [CartesianMonoidalCategory B] [BraidedCategory B]
+    (F : A ⥤ B) [F.Braided]
+    (G : CommGrp A) (P : A) [ModObj G.X P]
+    (H : CommGrp B) (Q : B) [ModObj H.X Q] where
+  groupIso : F.mapCommGrp.obj G ≅ H
+  spaceIso : F.obj P ≅ Q
+  forward :
+    let _ : ModObj (F.obj G.X) (F.obj P) := F.mapModObj G.X P
+    ∀ (T : B) (g : T ⟶ F.obj G.X) (x : T ⟶ F.obj P),
+      (g • x) ≫ spaceIso.hom = (g ≫ groupIso.hom.hom.hom.hom) • (x ≫ spaceIso.hom)
+  backward :
+    let _ : ModObj (F.obj G.X) (F.obj P) := F.mapModObj G.X P
+    ∀ (T : B) (g : T ⟶ H.X) (x : T ⟶ Q),
+      (g • x) ≫ spaceIso.inv =
+        (g ≫ (show H.X ⟶ F.obj G.X from groupIso.inv.hom.hom.hom)) • (x ≫ spaceIso.inv)
+
+section
+
+variable
+    {A B E : Type u}
+    [Category.{v} A] [CartesianMonoidalCategory A] [BraidedCategory A]
+    [Category.{v} B] [CartesianMonoidalCategory B] [BraidedCategory B]
+    [Category.{v} E] [CartesianMonoidalCategory E] [BraidedCategory E]
+    {F : A ⥤ E} [F.Braided] {F₁ : A ⥤ B} [F₁.Braided] {F₂ : B ⥤ E} [F₂.Braided]
+    (e : F ≅ F₁ ⋙ F₂)
+    {G₀ : CommGrp A} {P₀ : A} [ModObj G₀.X P₀]
+    {G₁ : CommGrp B} {P₁ : B} [ModObj G₁.X P₁]
+    {G₂ G₃ : CommGrp E} {P₂ P₃ : E} [ModObj G₂.X P₂] [ModObj G₃.X P₃]
+
+/-- Use the two inverse comparisons followed by the direct comparison. -/
+private theorem PullbackComparison.tower
+    (a : PullbackComparison F₁ G₀ P₀ G₁ P₁)
+    (b : PullbackComparison F₂ G₁ P₁ G₂ P₂)
+    (w : PullbackComparison F G₀ P₀ G₃ P₃) :
+    let eB := Functor.mapCommGrpNatIso e ≪≫ Functor.mapCommGrpCompIso
+    let eG : G₂ ≅ G₃ := scalarTowerComparisonIso F.mapCommGrp F₁.mapCommGrp F₂.mapCommGrp
+      eB a.groupIso.symm b.groupIso.symm w.groupIso
+    let eP : P₂ ≅ P₃ := scalarTowerComparisonIso F F₁ F₂ e
+      a.spaceIso.symm b.spaceIso.symm w.spaceIso
+    ∀ (T : E) (g : T ⟶ G₂.X) (x : T ⟶ P₂),
+      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) :=
+  equivariant_commGrp_tower_comparison_apply F F₁ F₂ e G₀ P₀ G₁ P₁ G₂ G₃ P₂ P₃
+    a.groupIso.symm a.spaceIso.symm b.groupIso.symm b.spaceIso.symm w.groupIso w.spaceIso
+    a.backward b.backward w.forward
+
+/-- Retain the same action law when only the existence of the group comparison is needed. -/
+private theorem PullbackComparison.exists_tower
+    (a : PullbackComparison F₁ G₀ P₀ G₁ P₁)
+    (b : PullbackComparison F₂ G₁ P₁ G₂ P₂)
+    (w : PullbackComparison F G₀ P₀ G₃ P₃) :
+    let eP : P₂ ≅ P₃ := scalarTowerComparisonIso F F₁ F₂ e
+      a.spaceIso.symm b.spaceIso.symm w.spaceIso
+    ∃ eG : G₂ ≅ G₃, ∀ (T : E) (g : T ⟶ G₂.X) (x : T ⟶ P₂),
+      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) :=
+  exists_equivariant_commGrp_tower_comparison F F₁ F₂ e G₀ P₀ G₁ P₁ G₂ G₃ P₂ P₃
+    a.groupIso.symm a.spaceIso.symm b.groupIso.symm b.spaceIso.symm w.groupIso w.spaceIso
+    a.backward b.backward w.forward
+
+end
+
+private def picardComparison :
+    PullbackComparison (Over.pullback (specMap K L)) (groupScheme c D) (picardOne c D)
+      (groupScheme (baseChange K c L) (D.changeBaseOfIdentity (specMap K L)))
+      (picardOne (baseChange K c L) (D.changeBaseOfIdentity (specMap K L))) where
+  groupIso := groupActualScalarExtensionIso c D L
+  spaceIso := picardOneScalarExtensionIso c D L
+  forward := picardOne_pullback_smul c D L
+  backward := picardOne_pullback_inv_smul c D L
 
 /-- The actual group comparison from the iterated scalar extension to the direct one.
 Its construction is shared with the action comparison rather than reconstructed there. -/
@@ -235,54 +342,6 @@ def picardOneScalarExtensionTowerIso
     (picardOneScalarExtensionIso (baseChange K c L)
       (D.changeBaseOfIdentity (specMap K L)) M).symm
     (picardOneScalarExtensionIso c D M)
-
-/-- Equivariance of the actual tower comparisons holds for any natural
-isomorphism between the direct and iterated pullback functors. -/
-theorem picardOneScalarExtension_tower_smul_of_iso
-    (M : Type u) [Field M] [Algebra L M] [Algebra K M]
-    (e : Over.pullback (specMap K M) ≅
-      Over.pullback (specMap K L) ⋙ Over.pullback (specMap L M)) :
-    let cL := baseChange K c L
-    let DL := D.changeBaseOfIdentity (specMap K L)
-    let FKL := Over.pullback (specMap K L)
-    let FLM := Over.pullback (specMap L M)
-    let FKM := Over.pullback (specMap K M)
-    let G₀ := groupScheme c D
-    let G₁ := groupScheme cL DL
-    let G₂ := groupScheme (baseChange L cL M) (DL.changeBaseOfIdentity (f := cL) (specMap L M))
-    let G₃ := groupScheme (baseChange K c M) (D.changeBaseOfIdentity (specMap K M))
-    let P₀ := picardOne c D
-    let P₁ := picardOne cL DL
-    let P₂ := picardOne (baseChange L cL M) (DL.changeBaseOfIdentity (f := cL) (specMap L M))
-    let P₃ := picardOne (baseChange K c M) (D.changeBaseOfIdentity (specMap K M))
-    let _action₂ : ModObj G₂.X P₂ :=
-      picardOneModObj (baseChange L cL M)
-        (DL.changeBaseOfIdentity (f := cL) (specMap L M))
-    let _action₃ : ModObj G₃.X P₃ :=
-      picardOneModObj (baseChange K c M) (D.changeBaseOfIdentity (specMap K M))
-    let aL : FKL.obj P₀ ≅ P₁ := picardOneScalarExtensionIso c D L
-    let aM : FKM.obj P₀ ≅ P₃ := picardOneScalarExtensionIso c D M
-    let aLM : FLM.obj P₁ ≅ P₂ := picardOneScalarExtensionIso cL DL M
-    let bL : FKL.mapCommGrp.obj G₀ ≅ G₁ := groupActualScalarExtensionIso c D L
-    let bM : FKM.mapCommGrp.obj G₀ ≅ G₃ := groupActualScalarExtensionIso c D M
-    let bLM : FLM.mapCommGrp.obj G₁ ≅ G₂ := groupActualScalarExtensionIso cL DL M
-    let eB := Functor.mapCommGrpNatIso e ≪≫ Functor.mapCommGrpCompIso
-    let eG := bLM.symm ≪≫
-      FLM.mapCommGrp.mapIso bL.symm ≪≫
-        (eB.app G₀).symm ≪≫ bM
-    let eP := aLM.symm ≪≫ FLM.mapIso aL.symm ≪≫
-      (e.app P₀).symm ≪≫ aM
-    ∀ (T : Over (Spec (CommRingCat.of M)))
-      (g : T ⟶ G₂.X) (x : T ⟶ P₂),
-      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) := by
-  intro cL DL FKL FLM FKM G₀ G₁ G₂ G₃ P₀ P₁ P₂ P₃ action₂
-    action₃ aL aM aLM bL bM bLM eB eG eP T g x
-  exact equivariant_commGrp_tower_apply FKM FKL FLM e
-    G₀ P₀ G₁ P₁ G₂ G₃ P₂ P₃
-    bL.symm aL.symm bLM.symm aLM.symm bM aM
-    (fun _ a p => picardOneScalarExtensionIso_inv_smul c D L a p)
-    (fun _ a p => picardOneScalarExtensionIso_inv_smul cL DL M a p)
-    (fun _ a p => picardOneScalarExtensionIso_smul c D M a p) T g x
 
 /-- The shared actual tower comparisons intertwine the two native Picard-one actions.
 The proof applies the abstract tower calculation directly to the original three comparisons. -/
@@ -320,15 +379,10 @@ theorem picardOneScalarExtensionTowerIso_smul
     let eP := scalarTowerComparisonIso FKM FKL FLM e aL.symm aLM.symm aM
     ∀ (T : Over (Spec (CommRingCat.of M)))
       (g : T ⟶ G₂.X) (x : T ⟶ P₂),
-      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) := by
-  intro cL DL FKL FLM FKM G₀ G₁ G₂ G₃ P₀ P₁ P₂ P₃ action₂
-    action₃ aL aM aLM bL bM bLM eB eG eP T g x
-  exact equivariant_commGrp_tower_comparison_apply FKM FKL FLM e
-    G₀ P₀ G₁ P₁ G₂ G₃ P₂ P₃
-    bL.symm aL.symm bLM.symm aLM.symm bM aM
-    (fun _ a p => picardOneScalarExtensionIso_inv_smul c D L a p)
-    (fun _ a p => picardOneScalarExtensionIso_inv_smul cL DL M a p)
-    (fun _ a p => picardOneScalarExtensionIso_smul c D M a p) T g x
+      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) :=
+  PullbackComparison.tower e (picardComparison c D L)
+    (picardComparison (baseChange K c L) (D.changeBaseOfIdentity (specMap K L)) M)
+    (picardComparison c D M)
 
 /-- The group comparison and its action law are constructed together before
 specializing the three scalar-extension comparisons to the actual curve. -/
@@ -358,69 +412,9 @@ theorem exists_picardOneScalarExtensionTowerGroupIso
     let eP := scalarTowerComparisonIso FKM FKL FLM e aL.symm aLM.symm aM
     ∃ eG : G₂ ≅ G₃, ∀ (T : Over (Spec (CommRingCat.of M)))
       (g : T ⟶ G₂.X) (x : T ⟶ P₂),
-      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) := by
-  intro cL DL FKL FLM FKM G₂ G₃ P₀ P₁ P₂ P₃ action₂ action₃ aL aM aLM eP
-  let G₀ := groupScheme c D
-  let G₁ := groupScheme cL DL
-  let bL : FKL.mapCommGrp.obj G₀ ≅ G₁ := groupActualScalarExtensionIso c D L
-  let bM : FKM.mapCommGrp.obj G₀ ≅ G₃ := groupActualScalarExtensionIso c D M
-  let bLM : FLM.mapCommGrp.obj G₁ ≅ G₂ := groupActualScalarExtensionIso cL DL M
-  exact exists_equivariant_commGrp_tower_comparison FKM FKL FLM e
-    G₀ P₀ G₁ P₁ G₂ G₃ P₂ P₃
-    bL.symm aL.symm bLM.symm aLM.symm bM aM
-    (fun _ a p => picardOneScalarExtensionIso_inv_smul c D L a p)
-    (fun _ a p => picardOneScalarExtensionIso_inv_smul cL DL M a p)
-    (fun _ a p => picardOneScalarExtensionIso_smul c D M a p)
-
-/-- The actual group and Picard-one comparisons for a tower preserve the
-torsor action. Successive actions use their native monoidal transports,
-and the middle comparison is the existing pullback composition isomorphism. -/
-theorem picardOneScalarExtension_tower_smul
-    (M : Type u) [Field M] [Algebra L M] [Algebra K M] [IsScalarTower K L M] :
-    let w : specMap L M ≫ specMap K L = specMap K M := by
-      change Spec.map _ ≫ Spec.map _ = Spec.map _
-      rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq K L M]
-    let e : Over.pullback (specMap K M) ≅
-        Over.pullback (specMap K L) ⋙ Over.pullback (specMap L M) :=
-      (eqToIso (congrArg
-        (fun a : Spec (CommRingCat.of M) ⟶ Spec (CommRingCat.of K) => Over.pullback a) w)).symm ≪≫
-          Over.pullbackComp (specMap L M) (specMap K L)
-    let cL := baseChange K c L
-    let DL := D.changeBaseOfIdentity (specMap K L)
-    let FKL := Over.pullback (specMap K L)
-    let FLM := Over.pullback (specMap L M)
-    let FKM := Over.pullback (specMap K M)
-    let G₀ := groupScheme c D
-    let G₁ := groupScheme cL DL
-    let G₂ := groupScheme (baseChange L cL M) (DL.changeBaseOfIdentity (f := cL) (specMap L M))
-    let G₃ := groupScheme (baseChange K c M) (D.changeBaseOfIdentity (specMap K M))
-    let P₀ := picardOne c D
-    let P₁ := picardOne cL DL
-    let P₂ := picardOne (baseChange L cL M) (DL.changeBaseOfIdentity (f := cL) (specMap L M))
-    let P₃ := picardOne (baseChange K c M) (D.changeBaseOfIdentity (specMap K M))
-    let _action₂ : ModObj G₂.X P₂ :=
-      picardOneModObj (baseChange L cL M)
-        (DL.changeBaseOfIdentity (f := cL) (specMap L M))
-    let _action₃ : ModObj G₃.X P₃ :=
-      picardOneModObj (baseChange K c M) (D.changeBaseOfIdentity (specMap K M))
-    let aL : FKL.obj P₀ ≅ P₁ := picardOneScalarExtensionIso c D L
-    let aM : FKM.obj P₀ ≅ P₃ := picardOneScalarExtensionIso c D M
-    let aLM : FLM.obj P₁ ≅ P₂ := picardOneScalarExtensionIso cL DL M
-    let bL : FKL.mapCommGrp.obj G₀ ≅ G₁ := groupActualScalarExtensionIso c D L
-    let bM : FKM.mapCommGrp.obj G₀ ≅ G₃ := groupActualScalarExtensionIso c D M
-    let bLM : FLM.mapCommGrp.obj G₁ ≅ G₂ := groupActualScalarExtensionIso cL DL M
-    let eB := Functor.mapCommGrpNatIso e ≪≫ Functor.mapCommGrpCompIso
-    let eG := bLM.symm ≪≫
-      FLM.mapCommGrp.mapIso bL.symm ≪≫
-        (eB.app G₀).symm ≪≫ bM
-    let eP := aLM.symm ≪≫ FLM.mapIso aL.symm ≪≫
-      (e.app P₀).symm ≪≫ aM
-    ∀ (T : Over (Spec (CommRingCat.of M)))
-      (g : T ⟶ G₂.X) (x : T ⟶ P₂),
-      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) := by
-  intro w e
-  exact picardOneScalarExtension_tower_smul_of_iso c D L M e
-
-
+      (g • x) ≫ eP.hom = (g ≫ eG.hom.hom.hom.hom) • (x ≫ eP.hom) :=
+  PullbackComparison.exists_tower e (picardComparison c D L)
+    (picardComparison (baseChange K c L) (D.changeBaseOfIdentity (specMap K L)) M)
+    (picardComparison c D M)
 
 end AlgebraicGeometry.GeneralizedJacobian

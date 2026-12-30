@@ -51,9 +51,8 @@ theorem fundamentalGroupHom_proper_geometricFiber_ker_eq_range
   have hFibre : ConnectedSpace ↥(Limits.pullback s f) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (Limits.pullback.fst s f)
   let p : Limits.pullback s f ⟶ X := Limits.pullback.snd s f
-  have hTerminal : PreservesLimitsOfShape (Discrete PEmpty.{1}) (pullback f) :=
-    pullback_preservesLimitsOfShape_pempty f
-  have hsurj := fundamentalGroupHom_surjective_of_flat_geometricallyConnected f (xi ≫ p)
+  have hsurj :=
+    fundamentalGroupHom_surjective_of_universallyOpen_geometricallyConnected f (xi ≫ p)
   have hff : Nonempty (pullback f).FullyFaithful :=
     ((autHomOfCompIso_surjective_tfae (fiber ((xi ≫ p) ≫ f)) (fiber (xi ≫ p))
       (pullback f) (pullbackFiberIso f (xi ≫ p))).out 1 2).mp hsurj
@@ -62,7 +61,8 @@ theorem fundamentalGroupHom_proper_geometricFiber_ker_eq_range
       (hs : Nonempty (⊤_ (FiniteEtale (Limits.pullback s f)) ⟶ (pullback p).obj Y)) :
       (pullback f).essImage Y := by
     have : IsConnected Y := hY
-    have hId : IsFiniteEtale (𝟙 (Limits.pullback s f)) := .mk
+    have hId : IsFiniteEtale (𝟙 (Limits.pullback s f)) :=
+      IsFiniteEtale.of_stacks (MorphismProperty.id_mem finiteEtale _)
     let T : FiniteEtale (Limits.pullback s f) := mk (𝟙 _)
     let hT : IsTerminal T :=
       MorphismProperty.Over.mkIdTerminal (@IsFiniteEtale : MorphismProperty Scheme.{u}) _

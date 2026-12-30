@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ namespace AnabelianGeometry.FiniteField
 
 open ArithmeticSection
 
-attribute [local instance] AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+attribute [local instance] AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 private local instance smoothOpenCurve
     {k : Type} [Field k] {X U : Scheme}
@@ -96,9 +96,9 @@ variable (sigma : Set ℕ) (p : ℕ+) [Fact (p : ℕ).Prime] (hpSigma : (p : ℕ
     arithmeticProjection sigma
       (arithmeticFundamentalGroupHom k κ (j₁ ≫ c₁)
         (ξ F₁(SeparableClosure F₁) ≫ p₁)) x)
-  (hhyper₁ : 0 < 2 * (geometricGenus k c₁ : ℤ) - 2 +
+  (hhyper₁ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₁ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₁ j₁) : ℤ))
-  (hhyper₂ : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyper₂ : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
   (Φ : F₁ ≃+* F₂) (τ : k ≃+* k)
   (hΦ : ∀ x, Φ (algebraMap k F₁ x) = algebraMap k F₂ (τ x))

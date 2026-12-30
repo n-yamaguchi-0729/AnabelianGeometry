@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,6 +34,8 @@ function-field degree as their degree multiplier.
 @[expose] public section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 noncomputable section
 
@@ -73,10 +75,10 @@ theorem genericUnitDivisorH0Equiv_finitePullback :
   apply Finsupp.ext
   intro w
   let y : closedPoints Y.left := N.placeEquiv.symm w
-  have hy : IsClosed ({Y.hom y.1} : Set M.C) := by
+  have hy : IsClosed ({Y.hom y.val} : Set M.C) := by
     rw [← Set.image_singleton]
     exact Y.hom.isClosedMap _ y.property
-  let x : closedPoints M.C := ⟨Y.hom y.1, hy⟩
+  let x : closedPoints M.C := ⟨Y.hom y.val, hy⟩
   have hw : N.placeOfPoint y = w := by
     rw [← N.placeEquiv_apply, Equiv.apply_symm_apply]
   have hr : w.restrict F = M.placeOfPoint x := by

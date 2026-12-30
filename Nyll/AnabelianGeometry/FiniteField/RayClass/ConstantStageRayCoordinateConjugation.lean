@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ attribute [local instance] Data.field Data.baseAlgebra
   Constants.field Constants.finite Constants.baseAlgebra Constants.finiteDimensional
   Constants.stageAlgebra Constants.tower
   GeometricallyIrreducible.geometricallyConnected
-  GeometricallyIntegral.comp_of_isOpenImmersion
+  constantStageBoundary_openGeometricallyIntegral
 
 variable (k κ Ω : Type) [Field k] [Finite k] [Field κ] [Field Ω]
   [Algebra k κ] [IsSepClosure k κ] [IsSepClosed κ]

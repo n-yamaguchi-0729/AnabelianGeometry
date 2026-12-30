@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -134,8 +133,8 @@ objects, not only those in the image of the functor. -/
 theorem map_modObj_equivariant (φ : G ⟶ H) (f : P ⟶ Q)
     (hf : ∀ (T : C) (g : T ⟶ G) (x : T ⟶ P),
       (g • x) ≫ f = (g ≫ φ) • (x ≫ f)) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
-    let _ : ModObj (F.obj H) (F.obj Q) := F.modObjObj H Q
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
+    let _ : ModObj (F.obj H) (F.obj Q) := F.mapModObj H Q
     ∀ (T : D) (g : T ⟶ F.obj G) (x : T ⟶ F.obj P),
       (g • x) ≫ F.map f = (g ≫ F.map φ) • (x ≫ F.map f) := by
   intro sourceAction targetAction T g x
@@ -152,10 +151,10 @@ theorem map_modObj_equivariant (φ : G ⟶ H) (f : P ⟶ Q)
 monoidal functor, using its unit comparison for both origins. -/
 theorem map_pointedTorsorMap (φ : G ⟶ H) [IsMonHom φ]
     (p : 𝟙_ C ⟶ P) (q : 𝟙_ C ⟶ Q) :
-    let _ : ModObj (F.obj G) (F.obj P) := F.modObjObj G P
+    let _ : ModObj (F.obj G) (F.obj P) := F.mapModObj G P
     let _ : IsIso (ModObj.leftSMul (F.obj G) (F.obj P)) :=
       F.isIso_leftSMul_modObjObj G P
-    let _ : ModObj (F.obj H) (F.obj Q) := F.modObjObj H Q
+    let _ : ModObj (F.obj H) (F.obj Q) := F.mapModObj H Q
     F.map (SchemeTheory.PointedTorsor.map φ p q) =
       SchemeTheory.PointedTorsor.map (F.map φ)
         (LaxMonoidal.ε F ≫ F.map p) (LaxMonoidal.ε F ≫ F.map q) := by

@@ -1,18 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_exists_hom_of_algHom.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-The shared structural-map proof is extracted from the NYLL adaptation of
-that file and maintained in SchemeTheory.FunctionFields.StructureMorphism.
-The open-chart point constructions and their point-compatibility proofs
-are local additions.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
@@ -101,7 +90,7 @@ theorem functionFieldChartPoint_comp_openImmersion
   let hj : DenseRange j :=
     j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace j
   have hcancel : (E.trans j.functionFieldRingEquivOfIsOpenImmersion).symm.toRingHom.comp
-      (j.functionFieldMap hj) = E.symm.toRingHom := by
+      (j.denseFieldMap hj) = E.symm.toRingHom := by
     ext a
     change E.symm (j.functionFieldRingEquivOfIsOpenImmersion.symm
       (j.functionFieldRingEquivOfIsOpenImmersion a)) = E.symm a
@@ -117,14 +106,14 @@ theorem functionFieldChartPoint_comp_of_functionFieldMap
     {C D : Scheme.{u}} [IsIntegral C] [IsIntegral D]
     (E : F ≃+* C.functionField) (E' : G ≃+* D.functionField)
     (π : D ⟶ C) (hπ : DenseRange π) (a : F →+* G)
-    (hchart : ∀ x : F, π.functionFieldMap hπ (E x) = E' (a x)) :
+    (hchart : ∀ x : F, π.denseFieldMap hπ (E x) = E' (a x)) :
     D.functionFieldChartPoint E' ≫ π =
       Spec.map (CommRingCat.ofHom a) ≫ C.functionFieldChartPoint E := by
-  have hmap : E'.symm.toRingHom.comp (π.functionFieldMap hπ) =
+  have hmap : E'.symm.toRingHom.comp (π.denseFieldMap hπ) =
       a.comp E.symm.toRingHom := by
     ext x
     apply E'.injective
-    change E' (E'.symm (π.functionFieldMap hπ x)) = E' (a (E.symm x))
+    change E' (E'.symm (π.denseFieldMap hπ x)) = E' (a (E.symm x))
     rw [E'.apply_symm_apply]
     simpa only [E.apply_symm_apply] using hchart (E.symm x)
   unfold functionFieldChartPoint
@@ -142,7 +131,7 @@ theorem functionFieldChartPoint_comp_openSquare
     (i : X ⟶ C) [IsOpenImmersion i] (j : Y ⟶ D) [IsOpenImmersion j]
     (π : D ⟶ C) (hπ : DenseRange π) (u : Y ⟶ X)
     (hsquare : j ≫ π = u ≫ i) (a : F →+* G)
-    (hchart : ∀ x : F, π.functionFieldMap hπ (E x) = E' (a x)) :
+    (hchart : ∀ x : F, π.denseFieldMap hπ (E x) = E' (a x)) :
     Y.functionFieldChartPoint (E'.trans j.functionFieldRingEquivOfIsOpenImmersion) ≫ u =
       Spec.map (CommRingCat.ofHom a) ≫
         X.functionFieldChartPoint (E.trans i.functionFieldRingEquivOfIsOpenImmersion) := by
@@ -164,7 +153,7 @@ theorem functionFieldChartPoint_ambient_openSquare
     (π : D ⟶ C) (hπ : DenseRange π) (u : Y ⟶ X)
     (hsquare : j ≫ π = u ≫ i)
     (hchart : ∀ x : F,
-      π.functionFieldMap hπ (E x) = E' (algebraMap F G x)) :
+      π.denseFieldMap hπ (E x) = E' (algebraMap F G x)) :
     (Spec.map (CommRingCat.ofHom (algebraMap G Ω)) ≫
         Y.functionFieldChartPoint (E'.trans j.functionFieldRingEquivOfIsOpenImmersion)) ≫ u =
       Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫

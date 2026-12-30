@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.Topology.Algebra.Valued.WithVal
+public import Mathlib.Topology.Algebra.UniformRing
 
 /-!
 # Ground-field scalars on a valued completion
@@ -61,3 +62,15 @@ theorem denseRange_algebraMap_completion {R : Type*} [CommRing R] (v : Valuation
   exact UniformSpace.Completion.denseRange_coe x
 
 end WithVal
+
+namespace Valuation
+
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+@[simp] theorem algebraMap_completion_apply (a : K) :
+    algebraMap K v.Completion a = (a : v.Completion) := rfl
+
+theorem smul_completion_def (a : K) (x : v.Completion) : a • x = (a : v.Completion) * x :=
+  Algebra.smul_def a x
+
+end Valuation

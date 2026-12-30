@@ -6,16 +6,17 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothRelativeDimension
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothSmoothOfRelativeDimension
+public import Nyll.SchemeTheory.Morphisms.SmoothDimensionCharts
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+
+import StacksFrontier.AlgebraicGeometry.Morphisms.Smooth.RelativeDimensionLocal
 
 /-!
 # Descent of the dimension of a connected smooth scheme
 
 After smoothness and connectedness have descended, the constant smooth dimension
-is determined on any nonempty scalar extension. Comparing actual smooth charts
+is determined on any nonempty scalar extension. Comparing relative dimensions at one point
 proves the equality without an additional dimension hypothesis over the base.
 -/
 
@@ -27,15 +28,6 @@ open CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry.SmoothProperCurve
 
 namespace AlgebraicGeometry
-
-private theorem smoothRelativeDimension_eq_of_point
-    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine Y] (x : X) (n m : ℕ)
-    [SmoothOfRelativeDimension n f] [SmoothOfRelativeDimension m f] : n = m := by
-  obtain ⟨U, hU, hxU, hn⟩ :=
-    SmoothRelativeDimensionConstancy.exists_isStandardSmoothOfRelativeDimension_appLE_top f n x
-  obtain ⟨V, hV, hxV, hm⟩ :=
-    SmoothRelativeDimensionConstancy.exists_isStandardSmoothOfRelativeDimension_appLE_top f m x
-  exact SmoothRelativeDimensionConstancy.relativeDimension_eq_of_mem_inter hU hV hn hm hxU hxV
 
 /-- The dimension measured on a nonempty field extension is the dimension of the
 same smooth geometrically connected scheme over the original field. -/
@@ -65,6 +57,7 @@ theorem smoothOfRelativeDimension_of_connected_scalarExtension
     rw [← hi]
     exact (MorphismProperty.cancel_left_of_respectsIso
       (@SmoothOfRelativeDimension m) e.inv (baseChange K f L)).mpr inferInstance
-  exact (smoothRelativeDimension_eq_of_point x' x₀ m n) ▸ hm
+  have eDim : m = n := SmoothOfRelativeDimension.eq_of_smoothOfRelativeDimension x' x₀
+  exact eDim ▸ hm
 
 end AlgebraicGeometry

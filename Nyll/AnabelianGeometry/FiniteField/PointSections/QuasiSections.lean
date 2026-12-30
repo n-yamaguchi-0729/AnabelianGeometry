@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ def restrict (s : ArithmeticSection π G) (H : OpenSubgroup Γ) (h : H ≤ G) :
       map_one' := s.hom.map_one
       map_mul' x y := s.hom.map_mul ⟨x.val, h x.property⟩ ⟨y.val, h y.property⟩
       continuous_toFun := s.hom.continuous.comp
-        (continuous_subtype_val.subtype_mk fun x => h x.property) }
+        (continuous_subtypeVal.subtype_mk fun x => h x.property) }
   over x := s.over ⟨x.val, h x.property⟩
 
 /-- Equality after restricting both sections to one actual open subgroup. -/

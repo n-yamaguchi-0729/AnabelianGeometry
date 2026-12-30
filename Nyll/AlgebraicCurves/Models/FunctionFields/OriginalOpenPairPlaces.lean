@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ open EtaleFundamentalGroups EtaleFundamentalGroups.Inertia
 namespace AlgebraicCurve
 
 attribute [local instance]
-  AlgebraicGeometry.FiniteEtale.genericPoint_isDominant
+  AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
   AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
 
 /-- The original open-pair model and the actual source-place construction
@@ -103,7 +103,7 @@ theorem literalOpenPairModel_openIso_genericSource
     let : Algebra k₁ X₁.functionField := (baseToFunctionField (j₁ ≫ c₁)).toAlgebra
     let : Algebra k₂ X₂.functionField := (baseToFunctionField (j₂ ≫ c₂)).toAlgebra
     (∀ (hdense : DenseRange t.hom) (z : X₂.functionField),
-      t.hom.functionFieldMap hdense ((literalOpenPairModel c₂ j₂).ffEquiv z) =
+      t.hom.denseFieldMap hdense ((literalOpenPairModel c₂ j₂).ffEquiv z) =
         (literalOpenPairModel c₁ j₁).ffEquiv (ψ.symm z)) →
       X₁.fromSpecStalk (genericPoint X₁) ≫ f.hom =
         Spec.map (CommRingCat.ofHom ψ.symm.toRingHom) ≫

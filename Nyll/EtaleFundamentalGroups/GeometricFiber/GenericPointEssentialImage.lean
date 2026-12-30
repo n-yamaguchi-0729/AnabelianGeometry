@@ -40,7 +40,7 @@ def genericPullbackContActionIso (X : Scheme.{u}) [IsIntegral X] :
         ContAction.res FintypeCat (genericAbsoluteGaloisHom X) := by
   let j := X.fromSpecStalk (genericPoint X)
   let xi := ξ X.functionField (AlgebraicClosure X.functionField)
-  let E := ContinuousMonoidHom.toContinuousMonoidHom
+  let E := ContinuousMonoidHom.ofClass
     (absoluteGaloisEquivFundamentalGroup X.functionField)
   let R := ContAction.res FintypeCat E
   let F := functorToContAction (fiber (xi ≫ j))

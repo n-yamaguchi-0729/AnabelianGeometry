@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,20 +42,7 @@ open NeronModelInfra
 namespace AnabelianGeometry.FiniteField
 
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
-private local instance modelNormal
-    {k : Type uGeom} {F : Type uField₁} [Field k] [Field F] [Algebra k F] (M : CurveModel k F) :
-    IsNormalIntegral M.C := by
-  have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
-  have : IsIntegrallyClosed Γ(Spec (.of k), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv
-  exact IsNormalIntegral.of_stalks M.C
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk M.toBase z).2)
-
-private local instance modelLocallyNoetherian
-    {k : Type uGeom} {F : Type uField₁} [Field k] [Field F] [Algebra k F] (M : CurveModel k F) :
-    IsLocallyNoetherian M.C := LocallyOfFiniteType.isLocallyNoetherian M.toBase
+attribute [local instance] CurveModel.isNormalIntegral CurveModel.isLocallyNoetherian
 
 variable (k L : Type uGeom) [Field k] [Finite k] [Field L] [IsAlgClosed L]
   [Algebra k L] [IsAlgClosure k L] [IsSepClosure k L]
@@ -184,6 +171,8 @@ private theorem corresponding_neighborhood_rationalPoints_iff (H : s.Neighborhoo
   have hc₂ := h₂X ▸ connectedSpace_firstSectionCover k L U₂ f₂ xi₂
   have : ConnectedSpace ↑(pullback b (W₁.hom ≫ f₁)) := hc₁ H.val s₀ hs₀ hH
   have : ConnectedSpace ↑(pullback b (W₂.hom ≫ f₂)) := hc₂ H₂.val s₂ hs₂ hH₂
+  have : IsIntegral W₁.left := isIntegral_left_of_isConnected_finiteEtale W₁
+  have : IsIntegral W₂.left := isIntegral_left_of_isConnected_finiteEtale W₂
   let c₁ := (connectedCoverGenericComposite W₁ ≫ j₁).fromNormalization ≫ M₁.toBase
   let c₂ := (connectedCoverGenericComposite W₂ ≫ j₂).fromNormalization ≫ M₂.toBase
   have hproper₁ : IsProper c₁ := connectedCoverCompactification_isProper j₁ W₁ M₁.toBase

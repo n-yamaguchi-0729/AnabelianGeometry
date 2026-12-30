@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,13 +43,13 @@ theorem freeCechEdgeBoundaryNat_faces :
   apply NatTrans.ext
   funext V
   apply AddCommGrpCat.hom_ext
-  apply FreeAbelianGroup.lift_ext
+  apply FreeAddCommGroup.lift_ext
   intro p
-  change freeCechEdgeBoundary (η.app V) (FreeAbelianGroup.of p) =
-    FreeAbelianGroup.map ((cechEdgeSecond η).app V) (FreeAbelianGroup.of p) -
-      FreeAbelianGroup.map ((cechEdgeFirst η).app V) (FreeAbelianGroup.of p)
-  rw [FreeAbelianGroup.map_of_apply, FreeAbelianGroup.map_of_apply]
-  exact FreeAbelianGroup.lift_apply_of _ p
+  change freeCechEdgeBoundary (η.app V) (FreeAddCommGroup.of p) =
+    FreeAddCommGroup.map ((cechEdgeSecond η).app V) (FreeAddCommGroup.of p) -
+      FreeAddCommGroup.map ((cechEdgeFirst η).app V) (FreeAddCommGroup.of p)
+  rw [FreeAddCommGroup.map_of_apply, FreeAddCommGroup.map_of_apply]
+  exact FreeAddCommGroup.lift_apply_of _ p
 
 /-- The original abelian triangle boundary has the same signs. -/
 theorem freeCechTriangleBoundaryNat_faces :
@@ -60,15 +60,15 @@ theorem freeCechTriangleBoundaryNat_faces :
   apply NatTrans.ext
   funext V
   apply AddCommGrpCat.hom_ext
-  apply FreeAbelianGroup.lift_ext
+  apply FreeAddCommGroup.lift_ext
   intro t
-  change freeCechTriangleBoundary (η.app V) (FreeAbelianGroup.of t) =
-    FreeAbelianGroup.map ((cechTriangleEdge12 η).app V) (FreeAbelianGroup.of t) -
-      FreeAbelianGroup.map ((cechTriangleEdge02 η).app V) (FreeAbelianGroup.of t) +
-        FreeAbelianGroup.map ((cechTriangleEdge01 η).app V) (FreeAbelianGroup.of t)
-  rw [FreeAbelianGroup.map_of_apply, FreeAbelianGroup.map_of_apply,
-    FreeAbelianGroup.map_of_apply]
-  exact FreeAbelianGroup.lift_apply_of _ t
+  change freeCechTriangleBoundary (η.app V) (FreeAddCommGroup.of t) =
+    FreeAddCommGroup.map ((cechTriangleEdge12 η).app V) (FreeAddCommGroup.of t) -
+      FreeAddCommGroup.map ((cechTriangleEdge02 η).app V) (FreeAddCommGroup.of t) +
+        FreeAddCommGroup.map ((cechTriangleEdge01 η).app V) (FreeAddCommGroup.of t)
+  rw [FreeAddCommGroup.map_of_apply, FreeAddCommGroup.map_of_apply,
+    FreeAddCommGroup.map_of_apply]
+  exact FreeAddCommGroup.lift_apply_of _ t
 
 theorem freeCechEdgeBoundarySheaf_faces :
     (presheafToSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map
@@ -122,20 +122,6 @@ theorem freeModuleSheafIntegerMap_triangleBoundary :
       (freeModuleSheafIntegerMap_naturality X R (cechTriangleEdge12 η))
       (freeModuleSheafIntegerMap_naturality X R (cechTriangleEdge02 η)))
     (freeModuleSheafIntegerMap_naturality X R (cechTriangleEdge01 η))
-
-/-- Original vertex differences are retained by the actual cochain
-comparison. -/
-theorem freeModuleSheafUnderlyingHomEquiv_edgeBoundary
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} R))
-    (b : (freeModuleSheafFunctor X R).obj P ⟶ F) :
-    freeModuleSheafUnderlyingHomEquiv X R (cechEdgeFunctor η) F
-        ((presheafToSheaf X.smallEtaleTopology (ModuleCat.{u} R)).map
-          (freeModuleCechEdgeBoundaryNat R η) ≫ b) =
-      (presheafToSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map
-        (freeCechEdgeBoundaryNat η) ≫ freeModuleSheafUnderlyingHomEquiv X R P F b := by
-  rw [freeModuleSheafUnderlyingHomEquiv_eq, Functor.map_comp, ← Category.assoc,
-    ← freeModuleSheafIntegerMap_edgeBoundary, Category.assoc,
-    ← freeModuleSheafUnderlyingHomEquiv_eq]
 
 /-- Original triangle boundaries are retained by the same cochain
 comparison. -/

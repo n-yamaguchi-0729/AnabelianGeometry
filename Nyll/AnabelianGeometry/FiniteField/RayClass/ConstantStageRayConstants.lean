@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,7 +25,7 @@ namespace AnabelianGeometry.FiniteField.ArithmeticSection.ConstantStageRayData
 
 attribute [local instance] Data.field Data.baseAlgebra
   GeometricallyIrreducible.geometricallyConnected
-  GeometricallyIntegral.comp_of_isOpenImmersion
+  constantStageBoundary_openGeometricallyIntegral
 
 /-- The enlarged constants, with their original action on one fixed stage. -/
 structure Constants {k : Type*} [Field k] (stage : Data k) where

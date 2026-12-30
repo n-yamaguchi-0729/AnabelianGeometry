@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -118,24 +118,15 @@ private theorem absoluteArtin_abelianizedRestriction_of_factor
   exact (heAbsolute (absoluteArtin k K c)).trans
     ((absoluteArtin_restriction k K M c).trans heArtin.symm)
 
-/-- Every actual finite Galois projection of absolute reciprocity is the
-native finite Artin symbol, with values in the finite Galois abelianization. -/
-theorem absoluteArtin_abelianizedRestriction
+private theorem exists_abelianRestriction_factor
     (E : IntermediateField K (SeparableClosure K))
-    [FiniteDimensional K E] [IsGalois K E] (c : IdeleClassGroup k K) :
-    let _ : Algebra k (SeparableClosure K) :=
-      ((algebraMap K (SeparableClosure K)).comp (algebraMap k K)).toAlgebra
-    let _ : Algebra (RatFunc k) (SeparableClosure K) :=
-      ((algebraMap K (SeparableClosure K)).comp (algebraMap (RatFunc k) K)).toAlgebra
-    let _ : IsScalarTower k K (SeparableClosure K) :=
-      IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-    let _ : IsScalarTower (RatFunc k) K (SeparableClosure K) :=
-      IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-    let _ : IsScalarTower k (RatFunc k) (SeparableClosure K) :=
-      IsScalarTower.of_algebraMap_eq (fun x => congrArg (algebraMap K (SeparableClosure K))
-        (IsScalarTower.algebraMap_apply k (RatFunc k) K x))
-    absoluteAbelianizedRestriction K E (absoluteArtin k K c) = finiteArtin k K E c := by
-  intro akΩ aRΩ hkKΩ hRKΩ hkRΩ
+    [FiniteDimensional K E] [IsGalois K E] :
+    ∃ M : IntermediateField K (SeparableClosure K),
+      ∃ (_ : FiniteDimensional K M) (_ : IsAbelianGalois K M)
+        (e : Group.Abelianization Gal(E/K) ≃* Gal(M/K)),
+        (∀ σ : Gal(SeparableClosure K/K),
+          e (Group.Abelianization.of (AlgEquiv.restrictNormalHom E σ)) =
+            AlgEquiv.restrictNormalHom M σ) ∧ M ≤ E := by
   let r : Gal(SeparableClosure K/K) →* Gal(E/K) := AlgEquiv.restrictNormalHom E
   let q : Gal(SeparableClosure K/K) →* Group.Abelianization Gal(E/K) :=
     Group.Abelianization.of.comp r
@@ -151,6 +142,10 @@ theorem absoluteArtin_abelianizedRestriction
   let S : ClosedSubgroup Gal(SeparableClosure K/K) :=
     { toSubgroup := q.ker
       isClosed' := hker.1 }
+  have hfix : E.fixingSubgroup ≤ S.toSubgroup := by
+    rw [← IntermediateField.restrictNormalHom_ker E]
+    exact r.ker_le_comap
+      (Group.Abelianization.of : Gal(E/K) →* Group.Abelianization Gal(E/K)).ker
   have hSnormal : S.toSubgroup.Normal := by
     change q.ker.Normal
     infer_instance
@@ -178,17 +173,30 @@ theorem absoluteArtin_abelianizedRestriction
   have hMabelian : IsAbelianGalois K M :=
     { toIsGalois := hMgal
       toIsMulCommutative := hMcomm }
-  have hfix : E.fixingSubgroup ≤ S.toSubgroup := by
-    intro σ hσ
-    have hr : σ ∈ r.ker := by
-      change σ ∈ (AlgEquiv.restrictNormalHom E).ker
-      rw [IntermediateField.restrictNormalHom_ker]
-      exact hσ
-    change Group.Abelianization.of (r σ) = 1
-    rw [MonoidHom.mem_ker.mp hr, map_one]
   have hME : M ≤ E :=
     (IntermediateField.fixedField_le hfix).trans
       (InfiniteGalois.fixedField_fixingSubgroup E).le
+  exact ⟨M, hMfinite, hMabelian, e, he, hME⟩
+
+/-- Every actual finite Galois projection of absolute reciprocity is the
+native finite Artin symbol, with values in the finite Galois abelianization. -/
+theorem absoluteArtin_abelianizedRestriction
+    (E : IntermediateField K (SeparableClosure K))
+    [FiniteDimensional K E] [IsGalois K E] (c : IdeleClassGroup k K) :
+    let _ : Algebra k (SeparableClosure K) :=
+      ((algebraMap K (SeparableClosure K)).comp (algebraMap k K)).toAlgebra
+    let _ : Algebra (RatFunc k) (SeparableClosure K) :=
+      ((algebraMap K (SeparableClosure K)).comp (algebraMap (RatFunc k) K)).toAlgebra
+    let _ : IsScalarTower k K (SeparableClosure K) :=
+      IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+    let _ : IsScalarTower (RatFunc k) K (SeparableClosure K) :=
+      IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+    let _ : IsScalarTower k (RatFunc k) (SeparableClosure K) :=
+      IsScalarTower.of_algebraMap_eq (fun x => congrArg (algebraMap K (SeparableClosure K))
+        (IsScalarTower.algebraMap_apply k (RatFunc k) K x))
+    absoluteAbelianizedRestriction K E (absoluteArtin k K c) = finiteArtin k K E c := by
+  intro akΩ aRΩ hkKΩ hRKΩ hkRΩ
+  obtain ⟨M, hMfinite, hMabelian, e, he, hME⟩ := exists_abelianRestriction_factor K E
   let aME : Algebra M E := (IntermediateField.inclusion hME).toRingHom.toAlgebra
   have hKME : IsScalarTower K M E :=
     IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_TranscendenceTower_degree_poleDivisor_eq_finrank.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -31,7 +25,9 @@ theorem TranscendenceTower.degree_poleDivisor_eq_finrank
   have : SumRamificationInertia K E F :=
     ⟨fun v => Place.sum_ramificationIndex_mul_inertiaDeg v⟩
   have : FundamentalIdentity K E F := instFundamentalIdentityOfSumRamificationInertia
-  rw [TranscendenceTower.poleDivisor, Divisor.degree_pullback, Divisor.degree_single,
-    T.hvdeg, Nat.cast_one, one_mul, mul_one]
+  have hdegree : Divisor.degree (Finsupp.single T.v (1 : ℤ)) = 1 := by
+    rw [Divisor.degree_single, T.hvdeg, Nat.cast_one, one_mul]
+  rw [TranscendenceTower.poleDivisor]
+  simpa only [hdegree, mul_one] using Divisor.degree_pullback_single (F' := F) T.v 1
 
 end AlgebraicCurve

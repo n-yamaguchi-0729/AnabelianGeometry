@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ public import Nyll.EtaleCohomology.Classical.FiniteLevelScalarApproximation
 public import Nyll.EtaleCohomology.Classical.GraphCartierCycleClass
 public import Nyll.EtaleCohomology.Classical.KummerSequence
 public import Nyll.EtaleCohomology.Classical.RationalKunnethSections
-public import Nyll.EtaleCohomology.Sites.BaseChange
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmallEtaleAbelianStalkBaseChange
 public import Nyll.EtaleCohomology.Sites.GaloisSections
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionBaseChangeDescent
@@ -47,8 +47,8 @@ public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRoot
 public import Nyll.JacobianVarieties.Kummer.DiagonalDivisionRootNativeOverlap
 public import Nyll.JacobianVarieties.Kummer.CurveNativeCupPairing
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 
@@ -65,6 +65,8 @@ one used by the finite and adic cohomology constructions.
 
 @[expose] public section
 
+open Stacks.EtaleCohomology (smallEtaleBaseChange)
+
 universe u
 
 noncomputable section
@@ -72,6 +74,8 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory Abelian
 open AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
 open EtaleCohomology EtaleCohomology.Classical
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 namespace AlgebraicCurve.CurveModel
 
@@ -149,8 +153,8 @@ theorem finiteDiagonalIntegralCup_firstRelation
     let hT : IsTerminal T := MorphismProperty.Over.mkIdTerminal
       (show MorphismProperty Scheme.{u} from @Etale) C
     let q := finiteEtaleCoverBaseMap C B
-    let hq := finiteEtaleCoverBaseMap_covering C B
-    let BC := etaleBaseChange p₂
+    let hq := singleton_mem_smallEtaleTopology_of_surjective q B.hom.surjective
+    let BC := smallEtaleBaseChange p₂
     let V := BC.obj ((finiteEtaleInclusion C).obj B)
     let eB := diagonalParameterProductCoverBaseChangeIso c B
     let cB : B.left ⟶ Spec (.of K) := B.hom ≫ c
@@ -172,7 +176,7 @@ theorem finiteDiagonalIntegralCup_firstRelation
       M.IsNativeIntegralCupExpansion ℓ hℓ r S →
       ∀ (aμ : Ext.{u} A.X₁ (etaleRootsOfUnitySheaf Y (ℓ ^ (n + 1))) 1),
         (aμ.comp (Ext.mk₀ (kernel.ι (etaleMultiplicativeGroupPower Y (ℓ ^ (n + 1))))) (add_zero 1) =
-          (Ext.mk₀ A.f).comp
+          (Ext.mk₀.{u} A.f).comp
             (invertibleModuleCohomologyPresheafH1 V (hL.pullback eB.inv.left))
             (zero_add 1)) →
         let aFinite : Ext.{u} A.X₁ F 1 :=
@@ -189,10 +193,10 @@ theorem finiteDiagonalIntegralCup_firstRelation
             ∃ Dv : Divisor.degZero (K := K) (F := C.functionField),
               (Dv : Divisor K C.functionField) = Finsupp.single (M.pointEquivPlace x) 1 -
                 Finsupp.single (M.pointEquivPlace ⟨p, hp⟩) 1 ∧
-              (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).1 = x.1 ≫ aj.1) →
+              (RelativeGroupLaw.AlgPoints.toPoint (e (Pic0.mk Dv))).val = x.val ≫ aj.val) →
           ∀ (τe : Pic0.torsion K C.functionField (ℓ ^ (n + 1)) ≃+
             ProCGroups.torsionLevel (G.AlgPoints hc K) Np),
-            (∀ x, (τe x).1 = e x.1) →
+            (∀ x, (τe x).val = e x.val) →
             ∀ (d : finiteLevelCohomology C ℓ n 1 →
                 ((abelianCechAugmentationSequence C.smallEtaleTopology hT q).X₁ ⟶
                   (constantSheaf C.smallEtaleTopology AddCommGrpCat.{u}).obj
@@ -200,28 +204,19 @@ theorem finiteDiagonalIntegralCup_firstRelation
               (∀ (W : FiniteEtale C) [PreGaloisCategory.IsConnected W] (m₀ m₁ : W ⟶ B)
                 (t : ProCGroups.torsionLevel (G.AlgPoints hc K) Np),
                 let s : W.left ⟶ Spec (.of K) := W.hom ≫ c
-                let x : SchemeHomOver s (hD.divisionStructure
+                let lift (m : W ⟶ B) : SchemeHomOver s (hD.divisionStructure
                     (P := algEquivZeroGroupCut c ⟨p, hp⟩) aj (Np : ℕ)) :=
-                  ⟨m₀.left ≫ i, by
-                    have hm : m₀.left ≫ B.hom = W.hom := m₀.w
-                    have hprojection : (m₀.left ≫ i) ≫
+                  ⟨m.left ≫ i, by
+                    have hm : m.left ≫ B.hom = W.hom := m.w
+                    have hprojection : (m.left ≫ i) ≫
                         hD.divisionProjection (P := algEquivZeroGroupCut c ⟨p, hp⟩) aj (Np : ℕ) =
                           W.hom :=
                       (Category.assoc _ _ _).trans
-                        ((congrArg (fun f => m₀.left ≫ f) hi).trans hm)
+                        ((congrArg (fun f => m.left ≫ f) hi).trans hm)
                     exact (Category.assoc _ _ _).symm.trans
                       (congrArg (fun f => f ≫ c) hprojection)⟩
-                let y : SchemeHomOver s (hD.divisionStructure
-                    (P := algEquivZeroGroupCut c ⟨p, hp⟩) aj (Np : ℕ)) :=
-                  ⟨m₁.left ≫ i, by
-                    have hm : m₁.left ≫ B.hom = W.hom := m₁.w
-                    have hprojection : (m₁.left ≫ i) ≫
-                        hD.divisionProjection (P := algEquivZeroGroupCut c ⟨p, hp⟩) aj (Np : ℕ) =
-                          W.hom :=
-                      (Category.assoc _ _ _).trans
-                        ((congrArg (fun f => m₁.left ≫ f) hi).trans hm)
-                    exact (Category.assoc _ _ _).symm.trans
-                      (congrArg (fun f => f ≫ c) hprojection)⟩
+                let x := lift m₀
+                let y := lift m₁
                 let v : SchemeHomOver s (𝟙 (Spec (.of K))) := ⟨s, Category.comp_id s⟩
                 postComp
                     (RelativeGroupLaw.UnitMultiplication.torsionPointSection G hc ⟨Np, hnK⟩ t) v =
@@ -249,9 +244,9 @@ theorem finiteDiagonalIntegralCup_firstRelation
                     (d (ellAdicProjection C ℓ 1 n v.2)))
                   (finiteLevelCohomologyPullback ℓ p₁ n 1 (ellAdicProjection C ℓ 1 n v.1))
               let aScaled := r.appr (n + 1) • aFinite
-              (Ext.mk₀ (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
+              (Ext.mk₀.{u} (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
                   aScaled (zero_add 1) =
-                (Ext.mk₀ (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
+                (Ext.mk₀.{u} (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)).comp
                   cupSum (zero_add 1) := by
   intro aj i hi algKC M hPrincipal Y p₁ p₂ cY z hz hL T hT q hq BC V eB cB hU hUI hVI
     hTB qB A F
@@ -297,54 +292,22 @@ theorem finiteDiagonalIntegralCup_firstRelation
       (abelianCechFirstRelationMap Y.smallEtaleTopology hTB qB)
   let R := finiteLevelCohomologyPresheafRestriction Y ℓ n WB 1
   let Φ : Ext.{u} A.X₁ F 1 →+ finiteLevelCohomology WB.left ℓ n 1 :=
-    R.comp ((Ext.mk₀ edge).precomp F (zero_add 1))
+    R.comp ((Ext.mk₀.{u} edge).precomp F (zero_add 1))
   let restrictNative (a : Ext.{u} A.X₁ F 1) : finiteLevelCohomology WB.left ℓ n 1 :=
-    R ((Ext.mk₀ nativeEdge).comp a (zero_add 1))
+    R ((Ext.mk₀.{u} nativeEdge).comp a (zero_add 1))
   have hΦ (a : Ext.{u} A.X₁ F 1) : Φ a = restrictNative a :=
     congrArg (fun k : (freeAbelianSheafYoneda Y.smallEtaleTopology).obj WB ⟶ A.X₁ =>
-      R ((Ext.mk₀ k).comp a (zero_add 1))) hEdge.symm
+      R ((Ext.mk₀.{u} k).comp a (zero_add 1))) hEdge.symm
   let v : finiteLevelCohomology WB.left ℓ n 1 :=
     finiteLevelCohomologyPullback ℓ (WB.hom ≫ p₁) n 1 δ
   have hrNative : restrictNative aFinite = v := hroot
   have hr : Φ aFinite = v := (hΦ aFinite).trans hrNative
-  let proj (a : ellAdicCohomology C ℓ 1) : finiteLevelCohomology C ℓ n 1 :=
-    ellAdicProjection C ℓ 1 n a
-  let projM (a : ellAdicCohomology C ℓ 1) : finiteLevelCohomology C ℓ n 1 :=
-    ellAdicProjection M.C ℓ 1 n a
-  have hproj (a : ellAdicCohomology C ℓ 1) : proj a = projM a := rfl
-  let cupTerm (a b : finiteLevelCohomology C ℓ n 1) : Ext.{u} A.X₁ F 1 :=
-    finiteCechKernelCupClass Y ℓ n hTB qB
-      (finiteCechKernelPullback p₂ ℓ n hT q hq (d b))
-      (finiteLevelCohomologyPullback ℓ p₁ n 1 a)
-  let cupSumNative : Ext.{u} A.X₁ F 1 := ∑ w ∈ S, cupTerm (projM w.1) (projM w.2)
-  have hcupSum : cupSum = cupSumNative := by
-    apply Finset.sum_congr rfl
-    intro w _
-    exact congrArg₂ cupTerm (hproj w.1) (hproj w.2)
   let x₀ := (finiteEtaleInclusion C).map m₀
   let y₀ := (finiteEtaleInclusion C).map m₁
-  let liftC := pullback.lift x₀ y₀ (hT.hom_ext (x₀ ≫ q) (y₀ ≫ q))
-  let edgeC := (freeAbelianSheafYoneda C.smallEtaleTopology).map liftC ≫
-    (freeCechEdgeSheafIso C.smallEtaleTopology q).inv ≫
-      abelianCechFirstRelationMap C.smallEtaleTopology hT q
-  let F₀ := (constantSheaf C.smallEtaleTopology AddCommGrpCat.{u}).obj
-    (ellPowerCoefficients.{u} ℓ n)
-  let W₀ := (finiteEtaleInclusion C).obj W
-  let value (a : finiteLevelCohomology C ℓ n 1) : F₀.obj.obj (Opposite.op W₀) :=
-    freeAbelianSheafYonedaHomEquiv C.smallEtaleTopology W₀ F₀ (edgeC ≫ d a)
-  let cupValue (a : finiteLevelCohomology C ℓ n 1) : F₀.obj.obj (Opposite.op W₀) :=
-    (toSheafify C.smallEtaleTopology
-      ((Functor.const C.Etaleᵒᵖ).obj (ellPowerCoefficients.{u} ℓ n))).app (Opposite.op W₀)
-        (ULift.up (M.nativeFiniteLevelH2DegreeEquiv ℓ hℓ n
-          (finiteLevelCup C ℓ n 1 1 2 rfl a δ)))
-  have hsum : restrictNative cupSumNative = r • v :=
+  have hsum : restrictNative cupSum = r • v :=
     M.diagonalDivisionCupSum_restriction ℓ hℓ r S hS n p₁ p₂ hT q hq x₀ y₀ d δ
-      (fun w _ => by
-        have hv : value (proj w.2) = cupValue (proj w.2) := hvaluesW (proj w.2)
-        exact (congrArg value (hproj w.2).symm).trans
-          (hv.trans (congrArg cupValue (hproj w.2))))
-  have hcups : Φ cupSum = r • v :=
-    (hΦ cupSum).trans ((congrArg restrictNative hcupSum).trans hsum)
+      (fun w _ => hvaluesW (ellAdicProjection C ℓ 1 n w.2))
+  have hcups : Φ cupSum = r • v := (hΦ cupSum).trans hsum
   apply finiteLevelCohomologyPresheafRestriction_injective Y ℓ n WB 1
   change Φ (r.appr (n + 1) • aFinite) = Φ cupSum
   exact scaled_restriction_eq Φ (r.appr (n + 1)) aFinite cupSum v (r • v) hr hcups

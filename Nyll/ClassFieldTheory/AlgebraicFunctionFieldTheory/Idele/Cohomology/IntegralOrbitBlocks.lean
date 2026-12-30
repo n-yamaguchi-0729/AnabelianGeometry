@@ -37,7 +37,7 @@ theorem smul_mem_fiberIntegralUnits (v : Place k K) (σ : L ≃ₐ[K] L)
   obtain ⟨w, rfl⟩ := Place.exists_restrict_eq (M := L) v
   apply (fiberInducedEquiv_integral_iff (K := K) w _).mp
   rw [fiberInducedEquiv_smul]
-  exact fun τ => (fiberInducedEquiv_integral_iff (K := K) w a.val).mpr a.2 (τ * σ)
+  exact fun τ => (fiberInducedEquiv_integral_iff (K := K) w a.val).mpr a.property (τ * σ)
 
 /-- The actual Galois action restricts to the integral fiber block. -/
 instance fiberIntegralUnitsAction (v : Place k K) :
@@ -53,8 +53,8 @@ def integralFiberToInduced (w : Place k L) :
     fiberIntegralUnits (L := L) (w.restrict K) →*
       InducedModule (B := w.adicCompletionIntegers.units) (decompositionGroup (K := K) w) where
   toFun a := ⟨fun σ => ⟨(fiberInducedEquiv (K := K) w a.val).val σ,
-      (fiberInducedEquiv_integral_iff (K := K) w a.val).mpr a.2 σ⟩,
-    fun h σ => Subtype.ext ((fiberInducedEquiv (K := K) w a.val).2 h σ)⟩
+      (fiberInducedEquiv_integral_iff (K := K) w a.val).mpr a.property σ⟩,
+    fun h σ => Subtype.ext ((fiberInducedEquiv (K := K) w a.val).property h σ)⟩
   map_one' := by
     apply Subtype.ext
     funext σ
@@ -77,14 +77,14 @@ theorem integralFiberToInduced_bijective (w : Place k L) :
     exact congrArg (fun f => (f.val σ).val) h
   · intro f
     let f' : InducedModule (B := w.adicCompletionˣ) (decompositionGroup (K := K) w) :=
-      ⟨fun σ => (f.val σ).val, fun h σ => congrArg Subtype.val (f.2 h σ)⟩
+      ⟨fun σ => (f.val σ).val, fun h σ => congrArg Subtype.val (f.property h σ)⟩
     let a := (fiberInducedEquiv (K := K) w).symm f'
     have ha : a ∈ fiberIntegralUnits (L := L) (w.restrict K) := by
       apply (fiberInducedEquiv_integral_iff (K := K) w a).mp
       change ∀ σ, ((fiberInducedEquiv (K := K) w)
         ((fiberInducedEquiv (K := K) w).symm f')).val σ ∈ w.adicCompletionIntegers.units
       rw [MulEquiv.apply_symm_apply]
-      exact fun σ => (f.val σ).2
+      exact fun σ => (f.val σ).property
     refine ⟨⟨a, ha⟩, ?_⟩
     apply Subtype.ext
     funext σ
@@ -111,16 +111,16 @@ theorem integralFiberInducedEquiv_smul (w : Place k L) (σ : L ≃ₐ[K] L)
 /-- The everywhere-integral idele group is the product of all its integral fibers. -/
 def integralGroupByPlace : integralSubgroup (k := k) (K := L) ≃*
     (∀ v : Place k K, fiberIntegralUnits (L := L) v) where
-  toFun a v := ⟨fiberProjection (L := L) v a.val, fun u => a.2 u.val⟩
+  toFun a v := ⟨fiberProjection (L := L) v a.val, fun u => a.property u.val⟩
   invFun a := ⟨(groupByPlace (k := k) (K := K) (L := L)).symm
-    ⟨fun v => (a v).val, Filter.Eventually.of_forall fun v => (a v).2⟩,
-    fun u => (a (u.restrict K)).2 ⟨u, Place.restrict_mem_fiberOver u⟩⟩
+    ⟨fun v => (a v).val, Filter.Eventually.of_forall fun v => (a v).property⟩,
+    fun u => (a (u.restrict K)).property ⟨u, Place.restrict_mem_fiberOver u⟩⟩
   left_inv a := Subtype.ext rfl
   right_inv a := by
     funext v
     apply Subtype.ext
     have h := (groupByPlace (k := k) (K := K) (L := L)).apply_symm_apply
-      ⟨fun v => (a v).val, Filter.Eventually.of_forall fun v => (a v).2⟩
+      ⟨fun v => (a v).val, Filter.Eventually.of_forall fun v => (a v).property⟩
     exact congrArg (fun b => b v) h
   map_mul' _ _ := rfl
 
@@ -131,7 +131,7 @@ theorem smul_mem_integralSubgroup (σ : L ≃ₐ[K] L)
     σ • a.val ∈ integralSubgroup (k := k) (K := L) := by
   apply (divisor_eq_one_iff _).mp
   apply Multiplicative.ext
-  rw [smul_algAut_eq_semilinear, divisor_smul, (divisor_eq_one_iff a.val).mpr a.2]
+  rw [smul_algAut_eq_semilinear, divisor_smul, (divisor_eq_one_iff a.val).mpr a.property]
   exact smul_zero _
 
 /-- Galois automorphisms preserve everywhere-integral ideles. -/

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,6 +34,8 @@ dense Cartier complement are instances of this same construction.
 noncomputable section
 
 universe u
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Abelian Limits
 
@@ -82,12 +84,6 @@ def etaleUnitQuotientOverMap : etaleUnitQuotient i ⟶ etaleUnitQuotient j :=
     (etaleUnitDirectImageOverMap i j g h ≫ (etaleUnitShortComplex j).g)
       (unitQuotientOver_zero i j g h)
 
-/-- This comparison retains the actual original quotient projection. -/
-theorem etaleUnitQuotientOverMap_π :
-    (etaleUnitShortComplex i).g ≫ etaleUnitQuotientOverMap i j g h =
-      etaleUnitDirectImageOverMap i j g h ≫ (etaleUnitShortComplex j).g :=
-  cokernel.π_desc _ _ _
-
 /-- The actual comparison of original unit sequences over the same base. -/
 def etaleUnitOverComplex : etaleUnitShortComplex i ⟶ etaleUnitShortComplex j where
   τ₁ := 𝟙 (etaleMultiplicativeGroupSheaf X)
@@ -98,7 +94,7 @@ def etaleUnitOverComplex : etaleUnitShortComplex i ⟶ etaleUnitShortComplex j w
       etaleMultiplicativeGroupToPushforward j =
         etaleMultiplicativeGroupToPushforward i ≫ etaleUnitDirectImageOverMap i j g h
     exact (Category.id_comp _).trans (etaleUnitDirectImageOverMap_unit i j g h).symm
-  comm₂₃ := (etaleUnitQuotientOverMap_π i j g h).symm
+  comm₂₃ := (cokernel.π_desc _ _ _).symm
 
 /-- The original boundary is unchanged after the constructed comparison
 with a larger direct image of units. -/

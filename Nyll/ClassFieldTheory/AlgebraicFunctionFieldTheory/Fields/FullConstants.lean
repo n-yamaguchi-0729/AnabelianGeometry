@@ -49,7 +49,7 @@ private theorem isAlgebraic_of_forall_mem {k K : Type*} [Field k]
   classical
   let A : Subalgebra k K := Algebra.adjoin k ({f} : Set K)
   have hA (v : Place k K) (x : A) : (x : K) ∈ v.toValuationSubring := by
-    refine Algebra.adjoin_induction ?_ ?_ ?_ ?_ x.2
+    refine Algebra.adjoin_induction ?_ ?_ ?_ ?_ x.property
     · intro y hy
       obtain rfl := Set.mem_singleton_iff.mp hy
       exact hf v
@@ -100,7 +100,7 @@ theorem constantsAreBase_fullConstants : ConstantsAreBase (algebraicClosure k K)
       · exact v.toValuationSubring.zero_mem
       · have hord := ((mem_lSpace_iff_ord.mp hf).resolve_left hf0)
           (v.extendConstants (algebraicClosure k K))
-        simp only [Finsupp.zero_apply, neg_zero] at hord
+        simp only [zero_apply, neg_zero] at hord
         exact (v.extendConstants (algebraicClosure k K)).mem_of_ord_nonneg hf0 hord
     have halg : IsAlgebraic k f := isAlgebraic_of_forall_mem P hint
     exact ⟨⟨f, mem_algebraicClosure_iff.mpr halg⟩, rfl⟩

@@ -1,5 +1,7 @@
 /-
-This file is part of NYLL. Released under the Apache 2.0 license described in LICENSE.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -33,7 +35,7 @@ variable (k κ : Type u) [Field k] [Finite k] [Field κ] [Algebra k κ]
   {C X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
   (c : C ⟶ Spec (.of k)) [SmoothOfRelativeDimension 1 c] [IsProper c] [GeometricallyIntegral c]
   (j : X ⟶ C) [IsOpenImmersion j] [GeometricallyConnected (j ≫ c)]
-  [IsIntegral (pullback (Spec.algebraMap k κ) (j ≫ c) : Scheme.{u})]
+  [IsIntegral (Limits.pullback (Spec.algebraMap k κ) (j ≫ c) : Scheme.{u})]
 
 local notation "Y" => (Limits.pullback (Spec.algebraMap k κ) (j ≫ c) : Scheme)
 local notation "q" => coefficientModelMap (Spec.algebraMap k κ) c j ≫
@@ -49,12 +51,13 @@ omit [Finite k] [IsAlgClosed κ] [FiniteDimensional k E] [IsProper c] in
 closed point to the place of its closed image. -/
 theorem constantCoverGeometricPlaceRestrict_closedPoint
     (y : closedPoints Y) (z : closedPoints ZE) (h : g y.val = z.val) :
+    have _ : IrreducibleSpace Y := @irreducibleSpace_of_isIntegral Y inferInstance
     let _ : Algebra κ (Scheme.functionField Y) := originalGeometricOpen_algebra k κ c j
     let _ : Algebra E KE := (baseToFunctionField (jE ≫ cE)).toAlgebra
     constantCoverGeometricPlaceRestrict k κ E c j
       (Inertia.closedPointPlace (k := κ) (X := Y) q y) =
       Inertia.closedPointPlace (jE ≫ cE) z := by
-  intro coefficient coefficientE
+  intro spaceY coefficient coefficientE
   symm
   apply Place.ext
   refine ValuationSubring.eq_of_le_of_ne_top _ ?_ (Place.ne_top' _)
@@ -66,7 +69,7 @@ theorem constantCoverGeometricPlaceRestrict_closedPoint
   rw [hz] at hx
   have hx' : x ∈ (Inertia.closedPointPlace (jE ≫ cE) z').toValuationSubring.toSubring := hx
   rw [← Inertia.closedPointPlace_range (jE ≫ cE) z'] at hx'
-  change (g).functionFieldMap hg x ∈ (Inertia.closedPointPlace q y).toValuationSubring.toSubring
+  change (g).denseFieldMap hg x ∈ (Inertia.closedPointPlace q y).toValuationSubring.toSubring
   rw [← Inertia.closedPointPlace_range q y]
   obtain ⟨b, rfl⟩ := hx'
   exact ⟨(g).stalkMap y.val b, ((g).functionFieldMap_algebraMap_stalk hg y.val b).symm⟩
@@ -115,11 +118,11 @@ def originalGeometricRationalPointEquivAt :
 def originalGeometricRationalPointPlace
     (P : Over.mk s ⟶ Over.mk f) :
     let _ : Algebra κ (Scheme.functionField Y) := (baseToFunctionField t).toAlgebra
-    Place κ (Scheme.functionField Y) :=
-  let _ : Algebra κ (Scheme.functionField Y) := (baseToFunctionField t).toAlgebra
-  Inertia.closedPointPlace t
-    (Inertia.rationalPointEquivDegreeOneClosedPoint t
-      (originalGeometricRationalPointEquivAt f t ht P)).val
+    Place κ (Scheme.functionField Y) := by
+  intro coefficient
+  exact Inertia.closedPointPlace t
+      (Inertia.rationalPointEquivDegreeOneClosedPoint t
+        (originalGeometricRationalPointEquivAt f t ht P)).val
 
 /-- The geometric center distinguishes geometric points. -/
 theorem originalGeometricRationalPointPlace_injective :

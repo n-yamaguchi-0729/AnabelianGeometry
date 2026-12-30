@@ -81,7 +81,7 @@ theorem exists_finiteEtale_glued_with_scaledAffineFibers
   have hwf : w ≫ pullback.fst A₀.hom ψ = e := pullback.lift_fst _ _ _
   have hws : w ≫ V₀.hom = p ≫ ρ := pullback.lift_snd _ _ _
   have hbase : IsPullback y.left (pullback.fst A₀.hom ψ) (pullback.fst Z.hom ψ) Y.left :=
-    Scheme.Cover.relativePullback_map_isPullback ψ Y
+    Scheme.Cover.overCoefficientPullback_isPullback ψ Y
   have hcomm : w ≫ y.left = p ≫ u := by
     apply pullback.hom_ext
     · calc
@@ -110,7 +110,7 @@ theorem exists_finiteEtale_glued_with_scaledAffineFibers
     have hcoefScale : s ≫ e = e ≫ g.left := kummerAffineScaleMap_restriction n f a η
     have hprojScale : s ≫ p = p := kummerAffineScaleMap_projection n (f a) _
     have hbaseScale : g'.left ≫ pullback.fst A₀.hom ψ = pullback.fst A₀.hom ψ ≫ g.left :=
-      (Scheme.Cover.relativePullback_map_isPullback ψ g).w
+      (Scheme.Cover.overCoefficientPullback_isPullback ψ g).w
     have hwScale : s ≫ w = w ≫ g'.left := by
       apply pullback.hom_ext
       · calc

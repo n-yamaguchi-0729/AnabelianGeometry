@@ -33,10 +33,10 @@ theorem geometricStalkFractionFieldMap_comp_fractionStalkToSupportComplement
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (φ : X.presheaf.stalk x →+* Ω) [IsLocalHom φ] :
     Spec.map (CommRingCat.ofHom (geometricStalkFractionFieldMap φ)) ≫
-        D.2.fractionStalkToSupportComplement x =
+        D.property.fractionStalkToSupportComplement x =
       geometricStalkFractionFieldToComplement D x φ := by
-  apply (cancel_mono D.1.supportComplement.ι).mp
-  rw [Category.assoc, D.2.fractionStalkToSupportComplement_comp_ι,
+  apply (cancel_mono D.val.supportComplement.ι).mp
+  rw [Category.assoc, D.property.fractionStalkToSupportComplement_comp_ι,
     geometricStalkFractionFieldToComplement_comp_ι, ← Category.assoc, ← Spec.map_comp]
   congr 2
   apply CommRingCat.hom_ext

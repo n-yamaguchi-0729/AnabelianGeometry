@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -129,7 +128,7 @@ def scalarQuotientEquivGloballyTrivial :
   · intro x y h
     exact scalarQuotientClass_injective i (congrArg Subtype.val h)
   · intro x
-    obtain ⟨a, ha⟩ := (Set.ext_iff.mp (scalarClass_range i) x.1).mpr x.2
+    obtain ⟨a, ha⟩ := (Set.ext_iff.mp (scalarClass_range i) x.val).mpr x.property
     exact ⟨QuotientGroup.mk a, Subtype.ext ha⟩
 
 end AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle

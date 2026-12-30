@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -119,7 +119,7 @@ variable (f : U₁ ≅ U₂) (fbar : X₁ ≅ X₂) (hf : f.hom ≫ j₂ = j₁ 
     firstNormalizationGaloisMap (SeparableClosure (U₂.functionField)) (arithmeticFundamentalGroupHom
       k κ (j₂ ≫ c₂) (U₂.genericExtensionMorphism (SeparableClosure (U₂.functionField))))
       (FunctionField.nativeFieldIsoGaloisEquiv Ψ₂ b₂ hb₂ σ))
-  (hhyperbolic : 0 < 2 * (geometricGenus k c₂ : ℤ) - 2 +
+  (hhyperbolic : 0 < 2 * (SmoothProperCurve.geometricGenus k c₂ : ℤ) - 2 +
     (Nat.card (GeometricBoundaryPoint k κ c₂ j₂) : ℤ))
 
 include hf hs₁ hs₂ hsource hsource₁ hsource₂ ha hb₁ hb₂ hRnative hD₁native hD₂native hhyperbolic in

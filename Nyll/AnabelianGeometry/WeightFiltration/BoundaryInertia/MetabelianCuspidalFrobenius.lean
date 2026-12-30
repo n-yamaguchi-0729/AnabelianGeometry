@@ -69,7 +69,7 @@ variable
     [QuasiCompact j] [QuasiSeparated j] (hj : DenseRange j)
     (hfield : algebraMap (pullback (specMap k κ) (i ≫ c) : Scheme).functionField
       (pullback (specMap k κ) (i ≫ c) : Scheme).functionField =
-       (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+       (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hproj : j ≫ Miso.hom ≫ pullback.fst c (specMap k κ) =
       pullback.snd (specMap k κ) (i ≫ c) ≫ i)
     (hbase : j ≫ M.toBase = pullback.fst (specMap k κ) (i ≫ c))
@@ -107,7 +107,7 @@ local instance criterionKernelCompact : CompactSpace (r).toMonoidHom.ker :=
 
 local notation "hG" => proPMetabelian_hasPGroupOpenNormalBasis p Δ
 local notation "hP" => HasOpenNormalBasisInClass.of_surjective
-  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.toContinuousMonoidHom e)
+  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.ofClass e)
     (ContinuousMulEquiv.surjective e)
 
 omit [CharZero k] [Field.FG k] [IsSepClosure k κ] [IsIntegral C]
@@ -180,9 +180,9 @@ theorem criterion_finite_free :
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
   obtain ⟨hfree, hfin⟩ := finite_free_abelianProP_curve M j p hp ξY
   let vs := AbelianProPQuotient.hasOpenNormalBasisInClass p Δ
-  let b := continuousHom_padicLinearMap p vs hA (ContinuousMonoidHom.toContinuousMonoidHom E)
+  let b := continuousHom_padicLinearMap p vs hA (ContinuousMonoidHom.ofClass E)
   let b' := continuousHom_padicLinearMap p hA vs
-    (ContinuousMonoidHom.toContinuousMonoidHom (E).symm)
+    (ContinuousMonoidHom.ofClass (E).symm)
   have hb : Function.Surjective b := fun x => ⟨Additive.ofMul ((E).symm x.toMul),
     congrArg Additive.ofMul ((E).apply_symm_apply x.toMul)⟩
   have hb' : Function.Injective b' := fun x w h => Additive.toMul.injective
@@ -227,10 +227,8 @@ theorem criterion_cusp_linear_no_periodic
     cuspInertiaLine_map_eq (rho h) a (D s : Subgroup Gₘ) hI
   let cbar := pullback.fst (specMap k κ) c
   let : Smooth cbar := inferInstance
-  let : IsIntegrallyClosed Γ(Spec (.of κ), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of κ)).symm.commRingCatIsoToRingEquiv
   let : IsNormalIntegral (pullback (specMap k κ) c) := IsNormalIntegral.of_stalks _
-    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk cbar z).2)
+    (fun z => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field cbar z).2)
   let : IsLocallyNoetherian (pullback (specMap k κ) c) :=
     LocallyOfFiniteType.isLocallyNoetherian cbar
   have hfix : ∀ (hV : V.map f.toMonoidHom = V) (n : ℕ), 0 < n → ∀ w : B ⧸ V,

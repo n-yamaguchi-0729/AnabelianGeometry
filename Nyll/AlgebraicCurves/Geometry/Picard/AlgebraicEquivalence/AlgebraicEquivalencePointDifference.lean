@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,45 +9,62 @@ module
 public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.AbelJacobiFamily
 public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.AjFamilyFibreIso
 public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
+public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
 
-/-!
-# Relative Picard varieties and fibre cohomology
-
-Show that the line bundle defined by a point minus the basepoint is algebraically equivalent to
-zero.
--/
+/-! # Point differences and their tensor products -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.IsAlgEquivZero_pointSubBasepoint
-
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open AlgebraicGeometry NeronModelInfra GoodReductionJacobian
 
-theorem _root_.AlgebraicGeometry.RelPicard.isAlgEquivZero_pointSubBasepoint
-    {k : Type u} [Field k] {A : Scheme.{u}} {a : A ⟶ Spec (CommRingCat.of k)}
-    [IsSeparated a] [SmoothOfRelativeDimension 1 a] [GeometricallyIntegral a]
-      [LocallyOfFiniteType a]
+namespace AlgebraicGeometry.RelPicard
+
+variable {k : Type u} [Field k] {A : Scheme.{u}} {a : A ⟶ Spec (CommRingCat.of k)}
+  [IsSeparated a] [SmoothOfRelativeDimension 1 a] [GeometricallyIntegral a]
+  [LocallyOfFiniteType a]
+
+theorem IsAlgEquivZero.of_iso_pointSubBasepoint
+    (P ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) a) {L : A.Modules}
+    (e : (Scheme.Modules.pullback (pullback.fst a (𝟙 _))).obj L
+        ≅ pointSubBasepointModule (a := a) P ε) :
+    IsAlgEquivZero a L := by
+  obtain ⟨atP⟩ := nonempty_ajFamily_fibre_iso (a := a) ε P
+  obtain ⟨atOrigin⟩ := nonempty_ajFamily_fibre_iso (a := a) ε ε
+  have regular := RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint a ε.val ε.property)
+  obtain ⟨cancel⟩ := Scheme.IdealSheafData.IsInvertible.nonempty_invModule_tensor_module_iso regular
+  exact ⟨A, a, inferInstance, inferInstance, ajFamily (a := a) ε, isInvertible_ajFamily (a := a) ε,
+    ε, P, ⟨atOrigin ≪≫ cancel⟩, ⟨atP ≪≫ e.symm⟩⟩
+
+theorem isAlgEquivZero_pointSubBasepoint
     (P ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) a) :
     IsAlgEquivZero a ((Scheme.Modules.pullback (toProdSpec a)).obj (pointSubBasepointModule
       (a := a) P ε)) :=
-  by
-  refine ⟨A, a, inferInstance, inferInstance, ajFamily (a := a) ε, isInvertible_ajFamily (a :=
-    a) ε, ε, P, ?_, ?_⟩
-  · obtain ⟨i⟩ := nonempty_ajFamily_fibre_iso (a := a) ε ε
-    obtain ⟨p⟩ := Scheme.IdealSheafData.IsInvertible.nonempty_invModule_tensor_module_iso
-      (RelEffCartierDiv.isInvertible_I (RelEffCartierDiv.ofPoint a ε.1 ε.2))
-    exact ⟨i ≪≫ p⟩
-  · obtain ⟨i⟩ := nonempty_ajFamily_fibre_iso (a := a) ε P
-    exact ⟨i ≪≫ (fstPullbackToProdSpecPullbackIso a _).symm⟩
-end JacobianVarieties.Picard.Proofs.IsAlgEquivZero_pointSubBasepoint
-end ProofImplementation
+  IsAlgEquivZero.of_iso_pointSubBasepoint P ε (fstPullbackToProdSpecPullbackIso a _)
+
+private theorem normalizedPointSum (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) a)
+    (Ps : List (SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) a)) :
+    IsAlgEquivZero a ((Scheme.Modules.pullback (toProdSpec a)).obj
+      (pointsSubBasepointModule ε Ps)) := by
+  induction Ps with
+  | nil =>
+    rw [pointsSubBasepointModule_nil]
+    exact IsAlgEquivZero.of_iso (Scheme.Modules.pullbackTensorUnitObjIso _).symm
+      (IsAlgEquivZero.tensorUnit a)
+  | cons P Ps tail =>
+    rw [pointsSubBasepointModule_cons]
+    apply IsAlgEquivZero.of_iso (Scheme.Modules.pullbackTensorObjIso _ _ _).symm
+    exact (isAlgEquivZero_pointSubBasepoint P ε).tensor tail
+
+theorem IsAlgEquivZero.of_iso_pointsSubBasepoint
+    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) a) (Ps : List (SchemeHomOver (𝟙 (Spec
+      (CommRingCat.of k))) a))
+    {L : A.Modules}
+    (e : (Scheme.Modules.pullback (pullback.fst a (𝟙 _))).obj L ≅ pointsSubBasepointModule (a :=
+      a) ε Ps) :
+    IsAlgEquivZero a L :=
+  IsAlgEquivZero.of_fst_pullback_iso e (normalizedPointSum ε Ps)
+
+end AlgebraicGeometry.RelPicard

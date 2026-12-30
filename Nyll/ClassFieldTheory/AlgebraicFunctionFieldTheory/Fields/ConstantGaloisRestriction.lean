@@ -94,11 +94,10 @@ theorem constantGaloisTower_restrictions_injective :
   have hL : AlgEquiv.restrictNormalHom L σ = 1 := congrArg Prod.fst hσ
   have hC : constantGaloisTowerRestriction L C σ = 1 := congrArg Prod.snd hσ
   let η : Gal((IntermediateField.adjoin L (C : Set Ω))/L) :=
-    { σ.toRingEquiv with
-      commutes' := fun x =>
+    AlgEquiv.ofCommutes σ.toRingEquiv fun x =>
         (AlgEquiv.restrictNormal_commutes σ L x).symm.trans
           (congrArg (algebraMap L (IntermediateField.adjoin L (C : Set Ω)))
-            (congrArg (fun ρ : Gal(L/K) => ρ x) hL)) }
+            (congrArg (fun ρ : Gal(L/K) => ρ x) hL))
   have hηC : constantExtensionRestriction (K := L) C η = 1 := by
     apply AlgEquiv.ext
     intro c

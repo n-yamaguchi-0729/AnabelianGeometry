@@ -66,7 +66,7 @@ variable
     [QuasiCompact j] [QuasiSeparated j] (hj : DenseRange j)
     (hfield : algebraMap (pullback (specMap k κ) (i ≫ c) : Scheme).functionField
       (pullback (specMap k κ) (i ≫ c) : Scheme).functionField =
-       (j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+       (j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     (hproj : j ≫ Miso.hom ≫ pullback.fst c (specMap k κ) =
       pullback.snd (specMap k κ) (i ≫ c) ≫ i)
     (hbase : j ≫ M.toBase = pullback.fst (specMap k κ) (i ≫ c))
@@ -98,7 +98,7 @@ local instance coverOrbitsKernelCompact : CompactSpace (r).toMonoidHom.ker :=
 
 local notation "hG" => proPMetabelian_hasPGroupOpenNormalBasis p Δ
 local notation "hP" => HasOpenNormalBasisInClass.of_surjective
-  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.toContinuousMonoidHom e)
+  (FiniteGroupClass.pGroup_formation p) hG (ContinuousMonoidHom.ofClass e)
     (ContinuousMulEquiv.surjective e)
 
 local notation "I" => criterionCuspKernel k κ c i M j hj hfield Q p

@@ -63,7 +63,7 @@ theorem localArtin_uniformizer_constant_action
     exact h
   let σ : IdeleGroup.decompositionGroup (K := K) W :=
     localDecompositionArtin (K := K) W x
-  let ρ : Gal(C/k) := (σ.1.restrictScalars k).restrictNormal C
+  let ρ : Gal(C/k) := (σ.val.restrictScalars k).restrictNormal C
   let aCres : Algebra C W.ResidueField :=
     (inferInstance : Algebra C WC.ResidueField)
   let y : W.toValuationSubring := algebraMap C WC.toValuationSubring c
@@ -71,7 +71,7 @@ theorem localArtin_uniformizer_constant_action
       algebraMap C WC.toValuationSubring (ρ c) := by
     apply Subtype.ext
     rw [IdeleGroup.decompositionValuationEquiv_coe]
-    exact (AlgEquiv.restrictNormal_commutes (σ.1.restrictScalars k) C c).symm
+    exact (AlgEquiv.restrictNormal_commutes (σ.val.restrictScalars k) C c).symm
   have hres := IdeleGroup.decompositionResidueAut_residue (K := K) W σ y
   rw [hy] at hres
   have hpower := localDecompositionArtin_uniformizer_residue (K := K) W he x hx
@@ -87,8 +87,8 @@ theorem localArtin_uniformizer_constant_action
     rw [map_pow]
     exact hcρ.symm.trans (hres.symm.trans (hpower.trans
       (congrArg (fun z : W.ResidueField => z ^ Nat.card (W.restrict K).ResidueField) hcy)))
-  change σ.1 (algebraMap C E c) = algebraMap C E (c ^ Nat.card (W.restrict K).ResidueField)
-  exact (AlgEquiv.restrictNormal_commutes (σ.1.restrictScalars k) C c).symm.trans
+  change σ.val (algebraMap C E c) = algebraMap C E (c ^ Nat.card (W.restrict K).ResidueField)
+  exact (AlgEquiv.restrictNormal_commutes (σ.val.restrictScalars k) C c).symm.trans
     (congrArg (algebraMap C E) hρc)
 
 end FunctionField

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_TwoAffineOpenCover_exists_ideal_pullback_cover_ringEquiv_quotient_appLE_of_squareZero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,80 +13,42 @@ public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverStageBaseChangeIsosStructureSheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.StageHom
+import Nyll.SchemeTheory.Affine.ClosedBaseChangeSections
+import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.IsPullbackBaseChangeSnd
+import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverH1BaseChange
 
-/-!
-# Chart quotients for square-zero base change
+/-! # Square-zero affine charts
 
-After square-zero base change, the two affine chart rings and their overlap are
-quotients of the corresponding chart rings, compatibly with restriction maps.
+For a cartesian square over a quotient map the chart ideal is the
+kernel of the actual map of sections. Its nilpotence order is bounded
+by the order of the ideal on the base.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace
-  TwoAffineSquareZeroQuotient
-attribute [-instance]
-  AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-  AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-  AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-  AlgebraicGeometry.IsProper.fiberToSpecResidueField
-attribute [-simp]
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_hom_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_inv_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.restrict_P
-  AlgebraicGeometry.RelPicard.SubPicCondition.onClasses_mk
-  AlgebraicGeometry.RelPicard.relSubPicPresheaf_map_coe
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
-
-noncomputable section
-
+open CategoryTheory
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.TensorProduct
+namespace AlgebraicGeometry.Scheme.TwoAffineOpenCover
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace TwoAffineOpenCover
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-namespace ChartQuotAppLE
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
+theorem chart_quotient {B : Type u} [CommRing B] {I : Ideal B} {n : ℕ} (nil : I ^ n = ⊥)
+    {X Y : Scheme.{u}} {p : X ⟶ Spec (.of B)} {q : Y ⟶ Spec (.of (B ⧸ I))}
+    {g : Y ⟶ X} (sq : IsPullback g q p (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))))
+    {U : X.Opens} {V : Y.Opens} (aff : IsAffineOpen U) (eq : g ⁻¹ᵁ U = V) :
+    ∃ J : Ideal Γ(X, U), J ^ n = ⊥ ∧ ∃ e : Γ(X, U) ⧸ J ≃+* Γ(Y, V),
+      ∀ x, e (Ideal.Quotient.mk J x) = (g.appLE U V eq.ge).hom x := by
+  subst V
+  let φ := CommRingCat.ofHom (Ideal.Quotient.mk I)
+  have surj : Function.Surjective φ.hom := Ideal.Quotient.mk_surjective
+  have onto : Function.Surjective (g.app U).hom :=
+    p.surjective_app_of_closed_baseChange q g φ sq surj U aff
+  refine ⟨RingHom.ker (g.app U).hom, ?_, RingHom.quotientKerEquivOfSurjective onto, ?_⟩
+  · have ker : RingHom.ker φ.hom = I := Ideal.mk_ker
+    rw [p.ker_app_of_closed_baseChange q g φ sq surj U aff, ker, ← Ideal.map_pow, nil,
+      Ideal.map_bot]
+  · rw [Scheme.Hom.appLE_eq_app]
+    exact RingHom.quotientKerEquivOfSurjective_apply_mk onto
 
-variable {B : Type u} [CommRing B] (I : Ideal B) (A : Type u) [CommRing A] [Algebra B A]
-
-/-- Identify the quotient by the extended ideal with base change to the quotient of the base
-    ring. -/
-noncomputable def quotMapEquiv : (A ⧸ (I.map (algebraMap B A))) ≃+* ((B ⧸ I) ⊗[B] A) :=
-  (Algebra.TensorProduct.quotIdealMapEquivTensorQuot A I).toRingEquiv.trans
-    (Algebra.TensorProduct.comm B A (B ⧸ I)).toRingEquiv
-
-theorem quotMapEquiv_mk (a : A) :
-    quotMapEquiv I A (Ideal.Quotient.mk _ a) = (1 : B ⧸ I) ⊗ₜ[B] a := by
-  change (Algebra.TensorProduct.comm B A (B ⧸ I))
-    ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot A I) (Ideal.Quotient.mk _ a)) = _
-  rw [Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk, Algebra.TensorProduct.comm_tmul]
-
-end AlgebraicGeometry.Scheme.TwoAffineOpenCover.ChartQuotAppLE
-
-open AlgebraicGeometry.Scheme.TwoAffineOpenCover.ChartQuotAppLE in
-with_weak_namespace _root_.AlgebraicCurves.Geometry.Schemes.Proofs
-with_weak_namespace
-    TwoAffineSquareZeroQuotient
-with_weak_namespace AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover TwoAffineOpenCover in
-with_weak_namespace _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
 theorem exists_ideal_pullback_cover_ringEquiv_quotient_appLE_of_squareZero
     {R : Type u} [CommRing R] {X : Scheme.{u}} (𝒱 : X.TwoAffineOpenCover) (c : X ⟶ Spec (.of R))
     {B : Type u} [CommRing B] [Algebra R B] (I : Ideal B) (hI : I ^ 2 = ⊥) :
@@ -125,78 +81,22 @@ theorem exists_ideal_pullback_cover_ringEquiv_quotient_appLE_of_squareZero
             (Scheme.TwoAffineOpenCover.baseChangeSnd_preimage_inf 𝒱 c
               (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge).hom a) := by
   intro 𝒱B cB 𝒱BI cBI σst
-  obtain ⟨eR0, eR1, eR01, heR0, heR1, heR01⟩ :=
-    exists_stage_baseChangeIsos_structureSheaf 𝒱 c B (B ⧸ I)
-  have hmk0 : ∀ a : (𝒱B.cover cB).A0,
-      ((quotMapEquiv I (𝒱B.cover cB).A0).trans eR0.toRingEquiv)
-        (Ideal.Quotient.mk _ a)
-      = (σst.appLE 𝒱B.U0 𝒱BI.U0
-          (baseChangeSnd_preimage_U0 𝒱 c (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B
-              (B ⧸ I)))).ge).hom a :=
-    fun a => by rw [RingEquiv.trans_apply, quotMapEquiv_mk]; exact heR0 a
-  have hmk1 : ∀ a : (𝒱B.cover cB).A1,
-      ((quotMapEquiv I (𝒱B.cover cB).A1).trans eR1.toRingEquiv)
-        (Ideal.Quotient.mk _ a)
-      = (σst.appLE 𝒱B.U1 𝒱BI.U1
-          (baseChangeSnd_preimage_U1 𝒱 c (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B
-              (B ⧸ I)))).ge).hom a :=
-    fun a => by rw [RingEquiv.trans_apply, quotMapEquiv_mk]; exact heR1 a
-  have hmk01 : ∀ a : (𝒱B.cover cB).A01,
-      ((quotMapEquiv I (𝒱B.cover cB).A01).trans eR01.toRingEquiv)
-        (Ideal.Quotient.mk _ a)
-      = (σst.appLE (𝒱B.U0 ⊓ 𝒱B.U1) (𝒱BI.U0 ⊓ 𝒱BI.U1)
-          (baseChangeSnd_preimage_inf 𝒱 c (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B
-              (B ⧸ I)))).ge).hom a :=
-    fun a => by rw [RingEquiv.trans_apply, quotMapEquiv_mk]; exact heR01 a
-  refine ⟨I.map (algebraMap B (𝒱B.cover cB).A0),
-          I.map (algebraMap B (𝒱B.cover cB).A1),
-          I.map (algebraMap B (𝒱B.cover cB).A01),
-          by rw [← Ideal.map_pow, hI, Ideal.map_bot],
-          by rw [← Ideal.map_pow, hI, Ideal.map_bot],
-          by rw [← Ideal.map_pow, hI, Ideal.map_bot],
-          (quotMapEquiv I (𝒱B.cover cB).A0).trans eR0.toRingEquiv,
-          (quotMapEquiv I (𝒱B.cover cB).A1).trans eR1.toRingEquiv,
-          (quotMapEquiv I (𝒱B.cover cB).A01).trans eR01.toRingEquiv,
-          fun a => ?_, fun a => ?_, hmk0, hmk1, hmk01⟩
-  · rw [hmk01, hmk0]
-    refine (congrArg
-      (σst.appLE (𝒱B.U0 ⊓ 𝒱B.U1) (𝒱BI.U0 ⊓ 𝒱BI.U1)
-        (baseChangeSnd_preimage_inf 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge).hom
-      (cover_ρ0_apply 𝒱B cB a)).trans ?_
-    refine Eq.trans ?_ (cover_ρ0_apply 𝒱BI cBI
-      ((σst.appLE 𝒱B.U0 𝒱BI.U0
-        (baseChangeSnd_preimage_U0 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge).hom a)).symm
-    exact congrArg (fun f => f.hom a)
-      ((Scheme.Hom.map_appLE σst
-        (baseChangeSnd_preimage_inf 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge
-        (homOfLE (inf_le_left : 𝒱B.U0 ⊓ 𝒱B.U1 ≤ 𝒱B.U0)).op).trans
-      (Scheme.Hom.appLE_map σst
-        (baseChangeSnd_preimage_U0 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge
-        (homOfLE (inf_le_left : 𝒱BI.U0 ⊓ 𝒱BI.U1 ≤ 𝒱BI.U0)).op).symm)
-  · rw [hmk01, hmk1]
-    refine (congrArg
-      (σst.appLE (𝒱B.U0 ⊓ 𝒱B.U1) (𝒱BI.U0 ⊓ 𝒱BI.U1)
-        (baseChangeSnd_preimage_inf 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge).hom
-      (cover_ρ1_apply 𝒱B cB a)).trans ?_
-    refine Eq.trans ?_ (cover_ρ1_apply 𝒱BI cBI
-      ((σst.appLE 𝒱B.U1 𝒱BI.U1
-        (baseChangeSnd_preimage_U1 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge).hom a)).symm
-    exact congrArg (fun f => f.hom a)
-      ((Scheme.Hom.map_appLE σst
-        (baseChangeSnd_preimage_inf 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge
-        (homOfLE (inf_le_right : 𝒱B.U0 ⊓ 𝒱B.U1 ≤ 𝒱B.U1)).op).trans
-      (Scheme.Hom.appLE_map σst
-        (baseChangeSnd_preimage_U1 𝒱 c
-          (RelPicard.LFP.stageHom R (IsScalarTower.toAlgHom R B (B ⧸ I)))).ge
-        (homOfLE (inf_le_right : 𝒱BI.U0 ⊓ 𝒱BI.U1 ≤ 𝒱BI.U1)).op).symm)
-end
-end TwoAffineSquareZeroQuotient
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+  let α := IsScalarTower.toAlgHom R B (B ⧸ I)
+  let τ := RelPicard.LFP.stageHom R α
+  have square : IsPullback σst cBI cB (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) :=
+    RelPicard.isPullback_baseChangeSnd c τ
+  obtain ⟨L, lnil, l, hl⟩ := chart_quotient hI square 𝒱B.isAffineOpen_U0
+    (baseChangeSnd_preimage_U0 𝒱 c τ)
+  obtain ⟨D, dnil, d, hd⟩ := chart_quotient hI square 𝒱B.isAffineOpen_U1
+    (baseChangeSnd_preimage_U1 𝒱 c τ)
+  obtain ⟨W, wnil, w, hw⟩ := chart_quotient hI square 𝒱B.isAffineOpen_inf
+    (baseChangeSnd_preimage_inf 𝒱 c τ)
+  refine ⟨L, D, W, lnil, dnil, wnil, l, d, w, ?_, ?_, hl, hd, hw⟩
+  · intro a
+    erw [hw, hl]
+    exact (HomOver.stage 𝒱 c α).map01_ρ0 a
+  · intro a
+    erw [hw, hd]
+    exact (HomOver.stage 𝒱 c α).map01_ρ1 a
+
+end AlgebraicGeometry.Scheme.TwoAffineOpenCover

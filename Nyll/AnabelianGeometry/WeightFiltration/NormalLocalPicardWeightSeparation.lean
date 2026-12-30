@@ -49,12 +49,12 @@ theorem exists_normalLocal_picard_weight_separation_with_roots
       ∀ z : Pic0 L F, e (g • z) =
         GoodReductionJacobian.RelativeGroupLaw.AlgPoints.map
           (σ.restrictScalars H).toAlgHom (e z))
-    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.1 : ℕ) : H)) :
+    (I : Submonoid ℕ+) (hI : ∀ n : I, IsUnit ((n.val : ℕ) : H)) :
     ∃ σ : Gal(L/K),
-      (∀ (n : I) (z : L), z ^ (n.1 : ℕ) = 1 →
+      (∀ (n : I) (z : L), z ^ (n.val : ℕ) = 1 →
         σ z = z ^ Nat.card (ResidueField H)) ∧
       ∀ x : RestrictedTateModule (G.AlgPoints hc L) I,
-      (∀ n : I, G.torsionCoefficientMap hc (σ.restrictScalars H).toAlgHom n.1
+      (∀ n : I, G.torsionCoefficientMap hc (σ.restrictScalars H).toAlgHom n.val
           (RestrictedTateModule.projection (G.AlgPoints hc L) I n x) =
         Nat.card (ResidueField H) •
           RestrictedTateModule.projection (G.AlgPoints hc L) I n x) → x = 0 := by
@@ -72,8 +72,8 @@ theorem exists_normalLocal_picard_weight_separation_with_roots
     hfixed
   obtain ⟨g, hg, hge⟩ := he σ
   let : Fintype (ResidueField H) := Fintype.ofFinite _
-  have hcoprime (n : I) : Nat.Coprime (Nat.card (ResidueField H)) (n.1 : ℕ) := by
-    have hn : ((n.1 : ℕ) : ResidueField H) ≠ 0 := by
+  have hcoprime (n : I) : Nat.Coprime (Nat.card (ResidueField H)) (n.val : ℕ) := by
+    have hn : ((n.val : ℕ) : ResidueField H) ≠ 0 := by
       have hu := (hI n).map (residue H)
       rw [map_natCast] at hu
       exact hu.ne_zero
@@ -82,11 +82,11 @@ theorem exists_normalLocal_picard_weight_separation_with_roots
     rw [hcard]
     exact (hp.coprime_pow_of_not_dvd
       ((CharP.cast_eq_zero_iff (ResidueField H) (ringChar (ResidueField H))
-        (n.1 : ℕ)).not.mp hn)).symm
-  refine ⟨σ, fun n z hz => hroot (n.1 : ℕ) (hI n) z hz, ?_⟩
+        (n.val : ℕ)).not.mp hn)).symm
+  refine ⟨σ, fun n z hz => hroot (n.val : ℕ) (hI n) z hz, ?_⟩
   intro x hx
   exact G.restrictedTate_eq_zero_of_picard_specialization hc R L F hfg I hI τ
     (σ.restrictScalars H) hσ e g hg hge (Nat.card (ResidueField H)) hcoprime
-    (fun n z hz => hroot (n.1 : ℕ) (hI n) z hz) x hx
+    (fun n z hz => hroot (n.val : ℕ) (hI n) z hz) x hx
 
 end AnabelianGeometry.WeightFiltration

@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -59,23 +58,24 @@ theorem exists_abelJacobi_detects_pointed_factorizations_of_field
     (hgc : GeometricallyConnected D.toBase) :
     ∃ (L : RelativeGroupLaw K D.toBase) (aj : SchemeHomOver c D.toBase),
       AbelianSchemePropertyBundle K D.toBase ∧
-      (L.one (𝟙 (Spec (CommRingCat.of K)))).1 = D.zeroSection ∧
-      ε.1 ≫ aj.1 = D.zeroSection ∧
+      (L.one (𝟙 (Spec (CommRingCat.of K)))).val = D.zeroSection ∧
+      ε.val ≫ aj.val = D.zeroSection ∧
       (∀ (k : Type u) [Field k] (t : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of K))
           (x : SchemeHomOver t c),
         Nonempty ((hD.poincare.pullbackAlong
-            ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-          (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-            (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+            ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans ((congrArg
+              (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+          (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+            (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
               ((Category.assoc _ _ _).trans
-                  ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule)) ∧
+                  ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule)) ∧
       ∀ (B : Scheme.{u}) (b : B ⟶ Spec (CommRingCat.of K))
         (G : RelativeGroupLaw K b), AbelianSchemePropertyBundle K b →
         ∀ (q : SchemeHomOver c b),
           NeronModelInfra.schemeHomOverComp ε q =
             G.one (𝟙 (Spec (CommRingCat.of K))) →
           ∀ (φ ψ : SchemeHomOver D.toBase b),
-            aj.1 ≫ φ.1 = q.1 → aj.1 ≫ ψ.1 = q.1 → φ = ψ := by
+            aj.val ≫ φ.val = q.val → aj.val ≫ ψ.val = q.val → φ = ψ := by
   obtain ⟨L, aj, hA, hone, haj, hclass, hdetect⟩ :=
     exists_abelJacobi_detects_hom_of_field K c ε D hD hsm hpr hgc
   have : Smooth D.toBase := hsm
@@ -86,7 +86,7 @@ theorem exists_abelJacobi_detects_pointed_factorizations_of_field
   refine ⟨L, aj, hA, hone, haj, hclass, ?_⟩
   intro B b G hB q hq φ ψ hφ hψ
   have : IsProper b := hB.proper
-  have preserves_mul (θ : SchemeHomOver D.toBase b) (hθ : aj.1 ≫ θ.1 = q.1) :
+  have preserves_mul (θ : SchemeHomOver D.toBase b) (hθ : aj.val ≫ θ.val = q.val) :
       ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
         (x y : SchemeHomOver t D.toBase),
         NeronModelInfra.schemeHomOverComp (L.mul t x y) θ =
@@ -96,8 +96,8 @@ theorem exists_abelJacobi_detects_pointed_factorizations_of_field
         NeronModelInfra.schemeHomOverComp (L.one (𝟙 (Spec (CommRingCat.of K)))) θ =
           G.one (𝟙 (Spec (CommRingCat.of K))) := by
       apply Subtype.ext
-      change (L.one (𝟙 (Spec (CommRingCat.of K)))).1 ≫ θ.1 =
-        (G.one (𝟙 (Spec (CommRingCat.of K)))).1
+      change (L.one (𝟙 (Spec (CommRingCat.of K)))).val ≫ θ.val =
+        (G.one (𝟙 (Spec (CommRingCat.of K)))).val
       rw [hone, ← haj, Category.assoc, hθ]
       exact congrArg Subtype.val hq
     intro T t x y

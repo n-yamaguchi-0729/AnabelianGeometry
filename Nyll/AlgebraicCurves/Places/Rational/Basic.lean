@@ -1,16 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_RatFuncPlaces.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-The finite-place order criterion is also adapted from:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_ord_placeOfPoint_algebraMap.lean
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,13 +9,14 @@ module
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.RingEquiv
 
 /-!
-# Basic
+# Finite places and residue coordinates on the rational line
 
 Polynomial primes and points define finite places of a rational function field, with residue-field
 comparisons.
@@ -45,35 +37,30 @@ namespace Place
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
 
 instance : v.adicValuation.IsRankOneDiscrete :=
-  IsDiscreteValuationRing.isRankOneDiscrete v.toValuationSubring F
+  v.adicValuation_isRankOneDiscrete
 
-instance : v.adicValuation.IsTrivialOn K :=
-  Valuation.IsTrivialOn.of_le_one v.adicValuation fun a =>
-    v.mem_iff_adicValuation_le_one.mp (v.algebraMap_mem' a)
+instance : v.adicValuation.IsTrivialOn K := v.adicValuation_isTrivialOn
 
 theorem isEquiv_adicValuation_of_valuationSubring_eq {Γ : Type*}
     [LinearOrderedCommGroupWithZero Γ] {w : Valuation F Γ}
-    (h : w.valuationSubring = v.toValuationSubring) : w.IsEquiv v.adicValuation :=
-  (Valuation.isEquiv_iff_valuationSubring _ _).mpr
-    (h.trans v.adicValuation_valuationSubring.symm)
+    (h : w.valuationSubring = v.toValuationSubring) : w.IsEquiv v.adicValuation := by
+  rw [Valuation.isEquiv_iff_valuationSubring, v.adicValuation_valuationSubring]
+  exact h
 
 theorem mem_maximalIdeal_iff_adicValuation_lt_one (a : v.toValuationSubring) :
     a ∈ IsLocalRing.maximalIdeal v.toValuationSubring ↔ v.adicValuation (a : F) < 1 := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, ← v.adicValuation_coe_eq_one_iff,
-    lt_iff_le_and_ne]
-  have hle : v.adicValuation (a : F) ≤ 1 := v.mem_iff_adicValuation_le_one.mp a.2
-  tauto
+  have bounded := v.mem_iff_adicValuation_le_one.mp a.property
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+  exact (not_congr (v.adicValuation_coe_eq_one_iff a).symm).trans
+    ⟨lt_of_le_of_ne bounded, ne_of_lt⟩
 
 theorem ord_eq_zero_iff_adicValuation_eq_one {f : F} (hf : f ≠ 0) :
     v.ord f = 0 ↔ v.adicValuation f = 1 := by
-  simp only [ord, neg_eq_zero]
   constructor
-  · intro h
-    have h2 := exp_log (v.adicValuation_ne_zero hf)
-    rw [h, exp_zero] at h2
-    exact h2.symm
-  · intro h
-    rw [h, log_one]
+  · intro zero
+    rw [v.adicValuation_eq_exp_neg_ord hf, zero, neg_zero, exp_zero]
+  · intro one
+    exact v.ord_of_valuation (by rw [one, neg_zero, exp_zero])
 
 section OfHeightOneSpectrum
 
@@ -84,21 +71,25 @@ theorem isEquiv_adicValuation_ofHeightOneSpectrum (w : HeightOneSpectrum R) :
     (w.valuation F).IsEquiv (ofHeightOneSpectrum (K := K) w).adicValuation :=
   (ofHeightOneSpectrum (K := K) w).isEquiv_adicValuation_of_valuationSubring_eq rfl
 
-theorem ofHeightOneSpectrum_injective :
-    Function.Injective (ofHeightOneSpectrum (K := K) (F := F) (R := R)) := by
-  intro w w' h
-  refine HeightOneSpectrum.eq_of_valuation_isEquiv_valuation (K := F) ?_
-  refine (isEquiv_adicValuation_ofHeightOneSpectrum (K := K) (F := F) w).trans ?_
-  rw [h]
-  exact (isEquiv_adicValuation_ofHeightOneSpectrum (K := K) (F := F) w').symm
-
 theorem ord_ofHeightOneSpectrum_ne_zero_iff (w : HeightOneSpectrum R) {q : R} (hq : q ≠ 0) :
     (ofHeightOneSpectrum (K := K) (F := F) w).ord (algebraMap R F q) ≠ 0 ↔ q ∈ w.asIdeal := by
-  have hq' : algebraMap R F q ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective R F)).mpr hq
-  rw [ne_eq, (ofHeightOneSpectrum (K := K) w).ord_eq_zero_iff_adicValuation_eq_one hq',
-    ← (isEquiv_adicValuation_ofHeightOneSpectrum (K := K) (F := F) w).eq_one_iff_eq_one,
-    HeightOneSpectrum.valuation_eq_one_iff_notMem, not_not]
+  let v := ofHeightOneSpectrum (K := K) (F := F) w
+  have nz := (map_ne_zero_iff _ (IsFractionRing.injective R F)).mpr hq
+  have unit : v.ord (algebraMap R F q) = 0 ↔ q ∉ w.asIdeal :=
+    (v.ord_eq_zero_iff_adicValuation_eq_one nz).trans
+      ((isEquiv_adicValuation_ofHeightOneSpectrum (K := K) (F := F) w).eq_one_iff_eq_one.symm.trans
+        (HeightOneSpectrum.valuation_eq_one_iff_notMem w))
+  exact (not_congr unit).trans not_not
+
+theorem ofHeightOneSpectrum_injective :
+    Function.Injective (ofHeightOneSpectrum (K := K) (F := F) (R := R)) := by
+  intro u w same
+  apply HeightOneSpectrum.ext
+  ext q
+  rcases eq_or_ne q 0 with rfl | nz
+  · exact iff_of_true u.asIdeal.zero_mem w.asIdeal.zero_mem
+  · rw [← ord_ofHeightOneSpectrum_ne_zero_iff (K := K) (F := F) u nz,
+        ← ord_ofHeightOneSpectrum_ne_zero_iff (K := K) (F := F) w nz, same]
 
 end OfHeightOneSpectrum
 
@@ -112,52 +103,48 @@ variable (K : Type*) [Field K]
 def heightOneSpectrumOfIrreducible {p : K[X]} (hp : Irreducible p) :
     HeightOneSpectrum K[X] where
   asIdeal := Ideal.span {p}
-  isPrime := (PrincipalIdealRing.isMaximal_of_irreducible hp).isPrime
-  ne_bot := by simpa [Ideal.span_singleton_eq_bot] using hp.ne_zero
+  isPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp.prime
+  ne_bot := fun h => hp.ne_zero (Ideal.span_singleton_eq_bot.mp h)
+
 @[simp]
 theorem heightOneSpectrumOfIrreducible_asIdeal {p : K[X]} (hp : Irreducible p) :
     (heightOneSpectrumOfIrreducible K hp).asIdeal = Ideal.span {p} := rfl
 
 theorem exists_irreducible_span (w : HeightOneSpectrum K[X]) :
     ∃ p : K[X], Irreducible p ∧ w.asIdeal = Ideal.span {p} := by
-  obtain ⟨p, hp⟩ := (IsPrincipalIdealRing.principal w.asIdeal).principal
-  rw [Ideal.submodule_span_eq] at hp
-  refine ⟨p, ?_, hp⟩
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    exact w.ne_bot (hp.trans (Ideal.span_singleton_eq_bot.mpr rfl))
-  have hpr := w.isPrime
-  rw [hp] at hpr
-  exact ((Ideal.span_singleton_prime hp0).mp hpr).irreducible
+  let g := Submodule.IsPrincipal.generator w.asIdeal
+  have span : Ideal.span {g} = w.asIdeal := Ideal.span_singleton_generator _
+  have nz : g ≠ 0 := fun h => w.ne_bot (span.symm.trans (Ideal.span_singleton_eq_bot.mpr h))
+  have prime : Prime g := (Ideal.span_singleton_prime nz).mp (span.symm ▸ w.isPrime)
+  exact ⟨g, prime.irreducible, span.symm⟩
 
 /-- The finite rational-function-field place associated to the irreducible polynomial. -/
 def finitePlace {p : K[X]} (hp : Irreducible p) : Place K (RatFunc K) :=
   Place.ofHeightOneSpectrum (heightOneSpectrumOfIrreducible K hp)
 
-theorem finitePlace_def {p : K[X]} (hp : Irreducible p) :
-    finitePlace K hp = Place.ofHeightOneSpectrum (heightOneSpectrumOfIrreducible K hp) := rfl
-
 section ResidueDegree
 
 theorem ord_finitePlace_ne_zero_iff {p : K[X]} (hp : Irreducible p) {q : K[X]} (hq : q ≠ 0) :
     (finitePlace K hp).ord (algebraMap K[X] (RatFunc K) q) ≠ 0 ↔ p ∣ q := by
-  rw [finitePlace, Place.ord_ofHeightOneSpectrum_ne_zero_iff (K := K) _ hq,
-    heightOneSpectrumOfIrreducible_asIdeal, Ideal.mem_span_singleton]
+  exact (Place.ord_ofHeightOneSpectrum_ne_zero_iff (K := K) (F := RatFunc K)
+    (heightOneSpectrumOfIrreducible K hp) hq).trans Ideal.mem_span_singleton
 
 theorem algebraMap_mem_ofHeightOneSpectrum (w : HeightOneSpectrum K[X]) (q : K[X]) :
     algebraMap K[X] (RatFunc K) q ∈
       (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).toValuationSubring :=
-  (Place.mem_iff_adicValuation_le_one _).mpr
-    ((Place.isEquiv_adicValuation_ofHeightOneSpectrum (K := K)
-      (F := RatFunc K) w).le_one_iff_le_one.mp (w.valuation_le_one q))
+  w.valuation_le_one (K := RatFunc K) q
 
-/-- The polynomial residue map to the residue field at the height-one place. -/
+/-- Regard a polynomial as a regular function at the prime. -/
+def polynomialAtPrime (w : HeightOneSpectrum K[X]) :
+    K[X] →+* (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).toValuationSubring :=
+  (algebraMap K[X] (RatFunc K)).codRestrict
+    (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).toValuationSubring.toSubring
+    (algebraMap_mem_ofHeightOneSpectrum K w)
+
+/-- Polynomial reduction at a finite place. -/
 def residueOfHeightOneSpectrum (w : HeightOneSpectrum K[X]) :
     K[X] →+* (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).ResidueField :=
-  (IsLocalRing.residue _).comp
-    ((algebraMap K[X] (RatFunc K)).codRestrict
-      (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).toValuationSubring.toSubring
-      (algebraMap_mem_ofHeightOneSpectrum K w))
+  (IsLocalRing.residue _).comp (polynomialAtPrime K w)
 
 theorem residueOfHeightOneSpectrum_apply (w : HeightOneSpectrum K[X]) (q : K[X]) :
     residueOfHeightOneSpectrum K w q = IsLocalRing.residue _
@@ -166,83 +153,82 @@ theorem residueOfHeightOneSpectrum_apply (w : HeightOneSpectrum K[X]) (q : K[X])
 theorem ker_residueOfHeightOneSpectrum (w : HeightOneSpectrum K[X]) :
     RingHom.ker (residueOfHeightOneSpectrum K w) = w.asIdeal := by
   ext q
+  rcases eq_or_ne q 0 with rfl | nz
+  · exact iff_of_true (Ideal.zero_mem _) w.asIdeal.zero_mem
+  let v := Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w
+  have reg := algebraMap_mem_ofHeightOneSpectrum K w q
+  have nonzero := (map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr nz
   rw [RingHom.mem_ker, residueOfHeightOneSpectrum_apply, IsLocalRing.residue_eq_zero_iff,
-    Place.mem_maximalIdeal_iff_adicValuation_lt_one,
-    ← (Place.isEquiv_adicValuation_ofHeightOneSpectrum (K := K)
-      (F := RatFunc K) w).lt_one_iff_lt_one]
-  exact HeightOneSpectrum.valuation_lt_one_iff_mem w q
+    v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos reg, or_iff_right nonzero,
+    ← Place.ord_ofHeightOneSpectrum_ne_zero_iff (K := K) (F := RatFunc K) w nz]
+  exact ⟨ne_of_gt, fun h => lt_of_le_of_ne (v.ord_nonneg_of_mem reg) (Ne.symm h)⟩
+
+/-- Clearing a regular fraction's denominator before reduction gives the
+same identity in the residue field. -/
+theorem residue_mul_denom (w : HeightOneSpectrum K[X])
+    (x : (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).toValuationSubring) :
+    IsLocalRing.residue _ x * residueOfHeightOneSpectrum K w (x : RatFunc K).denom =
+      residueOfHeightOneSpectrum K w (x : RatFunc K).num := by
+  let z : RatFunc K := x.val
+  have nz := (map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr z.denom_ne_zero
+  have eq : x * polynomialAtPrime K w z.denom = polynomialAtPrime K w z.num := by
+    apply Subtype.ext
+    exact ((div_eq_iff nz).mp z.num_div_denom).symm
+  exact (map_mul (IsLocalRing.residue _) x (polynomialAtPrime K w z.denom)).symm.trans
+    (congrArg (IsLocalRing.residue _) eq)
 
 theorem surjective_residueOfHeightOneSpectrum (w : HeightOneSpectrum K[X]) :
     Function.Surjective (residueOfHeightOneSpectrum K w) := by
   intro y
-  obtain ⟨⟨x, hx⟩, rfl⟩ := IsLocalRing.residue_surjective y
-  have hxval : w.valuation (RatFunc K) x ≤ 1 :=
-    (Place.isEquiv_adicValuation_ofHeightOneSpectrum (K := K)
-      (F := RatFunc K) w).le_one_iff_le_one.mpr ((Place.mem_iff_adicValuation_le_one _).mp hx)
-  have hden_ne : algebraMap K[X] (RatFunc K) x.denom ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr x.denom_ne_zero
-  have hmul : x * algebraMap K[X] (RatFunc K) x.denom = algebraMap K[X] (RatFunc K) x.num :=
-    ((div_eq_iff hden_ne).mp x.num_div_denom).symm
-  have hden : x.denom ∉ w.asIdeal := by
-    intro hd
-    have hnum : x.num ∉ w.asIdeal := by
-      intro hn
-      refine w.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr ?_)
-      obtain ⟨a, b, hab⟩ := RatFunc.isCoprime_num_denom x
-      exact hab ▸ Ideal.add_mem _ (Ideal.mul_mem_left _ _ hn) (Ideal.mul_mem_left _ _ hd)
-    have h1 : w.valuation (RatFunc K) (algebraMap K[X] (RatFunc K) x.num) = 1 :=
-      (HeightOneSpectrum.valuation_eq_one_iff_notMem w).mpr hnum
-    refine absurd h1 (ne_of_lt ?_)
-    calc w.valuation (RatFunc K) (algebraMap K[X] (RatFunc K) x.num)
-        = w.valuation (RatFunc K) x
-            * w.valuation (RatFunc K) (algebraMap K[X] (RatFunc K) x.denom) := by
-          rw [← map_mul, hmul]
-      _ ≤ w.valuation (RatFunc K) (algebraMap K[X] (RatFunc K) x.denom) :=
-          mul_le_of_le_one_left' hxval
-      _ < 1 := (HeightOneSpectrum.valuation_lt_one_iff_mem w x.denom).mpr hd
-  have hmax : w.asIdeal.IsMaximal := IsPrime.to_maximal_ideal w.ne_bot
-  obtain ⟨t, ht⟩ : ∃ t : K[X], x.denom * t - 1 ∈ w.asIdeal := by
-    obtain ⟨b, c, hc, hbc⟩ := hmax.exists_inv hden
-    refine ⟨b, ?_⟩
-    rw [show x.denom * b - 1 = -c by linear_combination hbc]
-    exact neg_mem hc
-  refine ⟨x.num * t, ?_⟩
-  rw [residueOfHeightOneSpectrum_apply, ← sub_eq_zero, ← map_sub,
-    IsLocalRing.residue_eq_zero_iff, Place.mem_maximalIdeal_iff_adicValuation_lt_one]
-  change (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).adicValuation
-    (algebraMap K[X] (RatFunc K) (x.num * t) - x) < 1
-  rw [← (Place.isEquiv_adicValuation_ofHeightOneSpectrum (K := K)
-      (F := RatFunc K) w).lt_one_iff_lt_one]
-  have key : algebraMap K[X] (RatFunc K) (x.num * t) - x
-      = x * algebraMap K[X] (RatFunc K) (x.denom * t - 1) := by
-    rw [map_sub, map_mul, map_mul, map_one, mul_sub, mul_one, ← mul_assoc, hmul]
-  rw [key, map_mul]
-  calc w.valuation (RatFunc K) x
-        * w.valuation (RatFunc K) (algebraMap K[X] (RatFunc K) (x.denom * t - 1))
-      ≤ w.valuation (RatFunc K) (algebraMap K[X] (RatFunc K) (x.denom * t - 1)) :=
-        mul_le_of_le_one_left' hxval
-    _ < 1 := (HeightOneSpectrum.valuation_lt_one_iff_mem w _).mpr ht
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+  let z : RatFunc K := x.val
+  let ρ := residueOfHeightOneSpectrum K w
+  have cleared : IsLocalRing.residue _ x * ρ z.denom = ρ z.num := residue_mul_denom K w x
+  have vanishes (q : K[X]) : ρ q = 0 ↔ q ∈ w.asIdeal := by
+    change residueOfHeightOneSpectrum K w q = 0 ↔ _
+    rw [← RingHom.mem_ker, ker_residueOfHeightOneSpectrum]
+  have regular : z.denom ∉ w.asIdeal := by
+    intro bad
+    have d := (vanishes _).mpr bad
+    have n : ρ z.num = 0 := by rw [← cleared, d, mul_zero]
+    obtain ⟨a, b, bezout⟩ := RatFunc.isCoprime_num_denom z
+    have impossible := congrArg ρ bezout
+    rw [map_add, map_mul, map_mul, n, d, mul_zero, mul_zero, add_zero, map_one] at impossible
+    exact zero_ne_one impossible
+  obtain ⟨t, i, hi, relation⟩ := (w.isPrime.isMaximal w.ne_bot).exists_inv regular
+  have inv := congrArg ρ relation
+  rw [map_add, map_mul, (vanishes i).mpr hi, add_zero, map_one] at inv
+  refine ⟨z.num * t, ?_⟩
+  change ρ (z.num * t) = IsLocalRing.residue _ x
+  rw [map_mul, ← cleared, mul_assoc, mul_comm (ρ z.denom), inv, mul_one]
 
-/-- The polynomial-prime quotient identified with the residue field of its place. -/
+/-- Polynomial reduction descends to an algebra isomorphism of the quotient. -/
 def residueFieldEquivOfHeightOneSpectrum (w : HeightOneSpectrum K[X]) :
     (K[X] ⧸ w.asIdeal) ≃ₐ[K]
       (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).ResidueField := by
-  refine AlgEquiv.ofRingEquiv (f := (Ideal.quotEquivOfEq
-    (ker_residueOfHeightOneSpectrum K w).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (surjective_residueOfHeightOneSpectrum K w))) ?_
-  intro a
-  rw [show (algebraMap K (K[X] ⧸ w.asIdeal)) a
-      = Ideal.Quotient.mk w.asIdeal (algebraMap K K[X] a) from rfl]
-  rw [RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    RingHom.quotientKerEquivOfSurjective_apply_mk, residueOfHeightOneSpectrum_apply]
-  exact congrArg (IsLocalRing.residue _)
-    (Subtype.ext (IsScalarTower.algebraMap_apply K K[X] (RatFunc K) a).symm)
+  let ρ : K[X] →ₐ[K] (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).ResidueField :=
+    { residueOfHeightOneSpectrum K w with
+      commutes' := fun a => congrArg (IsLocalRing.residue _)
+        (Subtype.ext (IsScalarTower.algebraMap_apply K K[X] (RatFunc K) a).symm) }
+  have kernel (q : K[X]) : ρ q = 0 ↔ q ∈ w.asIdeal := by
+    change residueOfHeightOneSpectrum K w q = 0 ↔ _
+    rw [← RingHom.mem_ker, ker_residueOfHeightOneSpectrum]
+  let ψ := Ideal.Quotient.liftₐ w.asIdeal ρ (fun q h => (kernel q).mpr h)
+  apply AlgEquiv.ofBijective ψ
+  constructor
+  · rw [injective_iff_map_eq_zero]
+    intro x hx
+    obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((kernel q).mp hx)
+  · intro x
+    obtain ⟨q, hq⟩ := surjective_residueOfHeightOneSpectrum K w x
+    exact ⟨Ideal.Quotient.mk w.asIdeal q, hq⟩
 
 theorem deg_ofHeightOneSpectrum {w : HeightOneSpectrum K[X]} {p : K[X]}
     (hw : w.asIdeal = Ideal.span {p}) :
     (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).deg = p.natDegree := by
-  rw [Place.deg, ← (residueFieldEquivOfHeightOneSpectrum K w).toLinearEquiv.finrank_eq, hw]
-  exact finrank_quotient_span_eq_natDegree
+  have dim := (residueFieldEquivOfHeightOneSpectrum K w).toLinearEquiv.finrank_eq
+  exact dim.symm.trans (by rw [hw]; exact finrank_quotient_span_eq_natDegree)
 
 theorem deg_finitePlace {p : K[X]} (hp : Irreducible p) :
     (finitePlace K hp).deg = p.natDegree :=
@@ -263,21 +249,21 @@ theorem placeOfPoint_eq_ofHeightOneSpectrum (a : K) :
   rfl
 
 theorem placeOfPoint_injective : Function.Injective (placeOfPoint K) := by
-  intro a b h
-  have h2 : heightOneSpectrumOfIrreducible K (irreducible_X_sub_C a)
-      = heightOneSpectrumOfIrreducible K (irreducible_X_sub_C b) :=
-    Place.ofHeightOneSpectrum_injective (K := K) (F := RatFunc K) h
-  have h3 : Ideal.span {(X : K[X]) - C a} = Ideal.span {(X : K[X]) - C b} := by
-    have := congrArg HeightOneSpectrum.asIdeal h2
-    simpa using this
-  have h4 : ((X : K[X]) - C a) ∣ (X - C b) :=
-    (Ideal.span_singleton_eq_span_singleton.mp h3).dvd
-  have h5 : (X - C b).IsRoot a := dvd_iff_isRoot.mp h4
-  have h6 : a - b = 0 := by simpa [IsRoot] using h5
-  exact sub_eq_zero.mp h6
+  intro a b eq
+  let q := (X : K[X]) - C a
+  have nz : q ≠ 0 := (irreducible_X_sub_C a).ne_zero
+  have at_a : (placeOfPoint K a).ord (algebraMap K[X] (RatFunc K) q) ≠ 0 :=
+    (ord_finitePlace_ne_zero_iff K (irreducible_X_sub_C a) nz).mpr (dvd_refl q)
+  rw [eq] at at_a
+  have root := dvd_iff_isRoot.mp ((ord_finitePlace_ne_zero_iff K
+    (irreducible_X_sub_C b) nz).mp at_a)
+  change (X - C a).eval b = 0 at root
+  rw [eval_sub, eval_X, eval_C] at root
+  exact (sub_eq_zero.mp root).symm
+
 @[simp]
 theorem deg_placeOfPoint (a : K) : (placeOfPoint K a).deg = 1 := by
-  rw [placeOfPoint, deg_finitePlace, natDegree_X_sub_C]
+  exact (deg_finitePlace K (irreducible_X_sub_C a)).trans (natDegree_X_sub_C a)
 
 end RationalFunctionField
 

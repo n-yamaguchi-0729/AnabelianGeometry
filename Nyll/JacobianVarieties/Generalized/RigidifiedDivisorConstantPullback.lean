@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ variable {K L : Type u} [Field K] [Field L] {F : Type v} {F' : Type w}
     (M : CurveModel K F) (N : CurveModel L F') (f : N.C ⟶ M.C)
     [IsIntegralHom f] [FormallyUnramified f] [LocallyOfFiniteType f]
     (hf : DenseRange f)
-    (hfield : ∀ a : F, N.ffEquiv (algebraMap F F' a) = f.functionFieldMap hf (M.ffEquiv a))
+    (hfield : ∀ a : F, N.ffEquiv (algebraMap F F' a) = f.denseFieldMap hf (M.ffEquiv a))
     (hgen : Algebra.adjoin F (Set.range (algebraMap L F')) = ⊤)
     (I : M.C.IdealSheafData) (hI : I.IsInvertible) (hI' : (I.comap f).IsInvertible)
 
@@ -82,9 +82,9 @@ theorem pullback_rigidifiedDivisorHom_of_constantExtension
   let Q : Modulus K F := (-E.val).mapRange Int.toNat rfl
   have hbreak : E.val = P.toDivisor - Q.toDivisor := by
     ext w
-    rw [Finsupp.sub_apply, Modulus.toDivisor_apply, Modulus.toDivisor_apply]
+    rw [sub_apply, Modulus.toDivisor_apply, Modulus.toDivisor_apply]
     change E.val w = ((E.val w).toNat : ℤ) - (((-E.val) w).toNat : ℤ)
-    rw [Finsupp.neg_apply]
+    rw [neg_apply]
     omega
   have hP (q : Place K F) (hq : P q ≠ 0) : M.cartierModulus I hI q = 0 := by
     by_contra hn
@@ -96,7 +96,7 @@ theorem pullback_rigidifiedDivisorHom_of_constantExtension
     by_contra hn
     apply hq
     change ((-E.val) q).toNat = 0
-    rw [Finsupp.neg_apply, E.property q hn, neg_zero]
+    rw [neg_apply, E.property q hn, neg_zero]
     rfl
   rw [hbreak, map_sub, map_sub, map_sub, map_sub,
     pullback_rigidifiedDivisorHom_effective M N f hf hfield hgen I hI hI' P hP,

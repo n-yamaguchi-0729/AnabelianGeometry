@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,7 +29,13 @@ attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleOverCategory
 attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleHasPullbacksAlong
 attribute [local instance] AlgebraicGeometry.FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
 
-theorem bare_rationalConfiguration_same_punctures_pointed_square_data
+private theorem exists_puncture_square_roots (k κ : Type) [Field k] [Field κ]
+    [Algebra k κ] [IsAlgClosed κ] (s : Finset (Projectivization k (k × k))) (f : RatFunc k) :
+    ∃ ρ : s → κ, ∀ x : s, ρ x ^ 2 = algebraMap k κ
+      ((literalRationalPuncturePlace k x.val.rep x.val.rep_ne_zero).evalAt f) :=
+  Classical.skolem.mp fun _ => IsAlgClosed.exists_pow_nat_eq _ (show 0 < (2 : ℕ) by decide)
+
+variable
     (k κ : Type) [Field k] [CharZero k] [Field.FG k]
     [Field κ] [CharZero κ] [IsAlgClosed κ] [Algebra k κ] [IsAlgClosure k κ]
     (s t : Finset (Projectivization k (k × k))) (hs : 3 ≤ s.card) (ht : 3 ≤ t.card)
@@ -44,7 +50,10 @@ theorem bare_rationalConfiguration_same_punctures_pointed_square_data
       arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen t).ι ≫ π k 1)
         (rationalConfigurationArithmeticBasePoint k κ t Ω₂) (eP γ) =
       arithmeticFundamentalGroupHom k κ ((rationalConfigurationOpen s).ι ≫ π k 1)
-        (rationalConfigurationArithmeticBasePoint k κ s Ω₁) γ) :
+        (rationalConfigurationArithmeticBasePoint k κ s Ω₁) γ)
+
+include hs ht hP in
+theorem bare_rationalConfiguration_same_punctures_pointed_square_data :
     ∃ eΔ : rationalConfigurationGeometricGroup k κ s Ω₁ ≃ₜ*
         rationalConfigurationGeometricGroup k κ t Ω₂,
       (∀ v, rationalConfigurationGeometricInclusion k κ t Ω₂ (eΔ v) =
@@ -231,18 +240,8 @@ theorem bare_rationalConfiguration_same_punctures_pointed_square_data
     hscalar, hsquare⟩ := hall
   refine ⟨us, ut, ws, wt, hus, hut, hws, hwt, hvector, hres, hgeom,
     hscalar, hsquare, ?_⟩
-  have hrootsS : ∀ x : s, ∃ r : κ, r ^ 2 = algebraMap k κ
-      ((literalRationalPuncturePlace k x.val.rep x.val.rep_ne_zero).evalAt
-        (us.val : RatFunc k)) := by
-    intro x
-    exact IsAlgClosed.exists_pow_nat_eq _ (show 0 < (2 : ℕ) from by decide)
-  have hrootsT : ∀ x : t, ∃ r : κ, r ^ 2 = algebraMap k κ
-      ((literalRationalPuncturePlace k x.val.rep x.val.rep_ne_zero).evalAt
-        (ut.val : RatFunc k)) := by
-    intro x
-    exact IsAlgClosed.exists_pow_nat_eq _ (show 0 < (2 : ℕ) from by decide)
-  choose ρS hρS using hrootsS
-  choose ρT hρT using hrootsT
+  obtain ⟨ρS, hρS⟩ := exists_puncture_square_roots k κ s us.val
+  obtain ⟨ρT, hρT⟩ := exists_puncture_square_roots k κ t ut.val
   refine ⟨ρS, ρT, hρS, hρT, ?_⟩
   exact namedSquare_originalScalar_exists_commonRootField_pointed_transport
     k κ s t Ω₁ Ω₂ us ut eP hP hsquare ρS ρT hρS hρT

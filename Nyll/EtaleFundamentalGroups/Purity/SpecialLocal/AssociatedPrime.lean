@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.CotangentFinite
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.Support
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.Support
 
 /-!
 # Minimal cotangent support and associated primes
@@ -30,30 +31,6 @@ noncomputable section
 namespace EtaleFundamentalGroups.SpecialLocalPurity
 
 universe u v
-
-/-- A minimal point of the support of a finite module is a minimal prime over
-its annihilator. -/
-theorem mem_minimalPrimes_annihilator_of_minimal_mem_support
-    {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
-    [Module.Finite R M] (P : PrimeSpectrum R)
-    (hP : Minimal (· ∈ Module.support R M) P) :
-    P.asIdeal ∈ (Module.annihilator R M).minimalPrimes := by
-  refine ⟨⟨P.isPrime, Module.mem_support_iff_of_finite.mp hP.1⟩, ?_⟩
-  intro q hq hqP
-  let Q : PrimeSpectrum R := ⟨q, hq.1⟩
-  have hQSupport : Q ∈ Module.support R M :=
-    Module.mem_support_iff_of_finite.mpr hq.2
-  exact hP.2 hQSupport hqP
-
-/-- A minimal point of the support of a finite module over a Noetherian ring
-is an associated prime. -/
-theorem mem_associatedPrimes_of_minimal_mem_support
-    {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
-    [IsNoetherianRing R] [Module.Finite R M] (P : PrimeSpectrum R)
-    (hP : Minimal (· ∈ Module.support R M) P) :
-    P.asIdeal ∈ associatedPrimes R M :=
-  Module.associatedPrimes.minimalPrimes_annihilator_subset_associatedPrimes R M
-    (mem_minimalPrimes_annihilator_of_minimal_mem_support P hP)
 
 /-- If a finite algebra is not formally etale, the union of its two
 cotangent supports has a minimal point.  The point is obtained from a
@@ -172,10 +149,10 @@ theorem minimal_nonEtaleCotangentSupport_associated_and_height_ne_one
   constructor
   · rcases hP.1 with hΩ | hH1
     · left
-      apply mem_associatedPrimes_of_minimal_mem_support P
+      apply Module.mem_associatedPrimes_of_minimal_mem_support (p := P)
       exact ⟨hΩ, fun Q hQ hQP ↦ hP.2 (Or.inl hQ) hQP⟩
     · right
-      apply mem_associatedPrimes_of_minimal_mem_support P
+      apply Module.mem_associatedPrimes_of_minimal_mem_support (p := P)
       exact ⟨hH1, fun Q hQ hQP ↦ hP.2 (Or.inr hQ) hQP⟩
   · exact
       nonEtaleCotangentSupport_subset_height_ne_one_of_isEtaleAt_heightOne hetale hP.1

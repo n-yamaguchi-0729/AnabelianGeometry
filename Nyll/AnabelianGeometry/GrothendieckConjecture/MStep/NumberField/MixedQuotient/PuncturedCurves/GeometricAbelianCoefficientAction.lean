@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ def geometricAbelianMap {U V : Scheme} {Ω Λ : Type} [Field Ω] [Field Λ]
     TopologicalAbelianization (Aut (fiber x)) →ₜ*
       TopologicalAbelianization (Aut (fiber y)) :=
   TopologicalAbelianization.map
-    ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
       (fundamentalGroupHom f x))
 
 theorem geometricAbelianMap_changeTarget
@@ -40,7 +40,7 @@ theorem geometricAbelianMap_changeTarget
     (f : U ⟶ V) (s : fiber (x ≫ f) ≅ fiber y) (t : fiber y ≅ fiber z) :
     geometricAbelianMap x z f (s ≪≫ t) =
       (TopologicalAbelianization.map
-        (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t))).comp
+        (ContinuousMonoidHom.ofClass (continuousConjAut t))).comp
         (geometricAbelianMap x y f s) := by
   apply TopologicalAbelianization.hom_ext
   intro a

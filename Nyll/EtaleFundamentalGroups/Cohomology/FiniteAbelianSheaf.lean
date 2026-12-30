@@ -54,19 +54,9 @@ local instance etaleCartesian : CartesianMonoidalCategory X.Etale :=
 local instance etaleBraided : BraidedCategory X.Etale :=
   .ofCartesianMonoidalCategory
 
-/-- The inclusion of finite étale covers preserves finite limits. -/
-local instance finiteEtaleToEtalePreservesFiniteLimits :
-    PreservesFiniteLimits (EtaleCohomology.finiteEtaleToEtale X) := by
-  let U := Scheme.Etale.forget X
-  have : U.Full := (Scheme.Etale.forgetFullyFaithful X).full
-  have : U.Faithful := (Scheme.Etale.forgetFullyFaithful X).faithful
-  have : PreservesFiniteLimits (EtaleCohomology.finiteEtaleToEtale X ⋙ U) :=
-    inferInstanceAs (PreservesFiniteLimits (FiniteEtale.forget X))
-  exact preservesFiniteLimits_of_reflects_of_preserves _ U
-
 /-- The inclusion of finite étale covers preserves the chosen cartesian braiding. -/
-local instance finiteEtaleToEtaleBraided :
-    (EtaleCohomology.finiteEtaleToEtale X).Braided :=
+local instance finiteEtaleInclusionBraided :
+    (EtaleCohomology.finiteEtaleInclusion X).Braided :=
   .ofChosenFiniteProducts _
 
 /-- The abelian presheaf represented by a commutative group object on the étale site. -/
@@ -113,7 +103,7 @@ variable {X} [ConnectedSpace X]
 
 /-- View the finite étale group representing monodromy as a group object on the étale site. -/
 def finiteAbelianGroupOnEtale : CommGrp X.Etale := by
-  exact (EtaleCohomology.finiteEtaleToEtale X).mapCommGrp.obj
+  exact (EtaleCohomology.finiteEtaleInclusion X).mapCommGrp.obj
     (finiteAbelianGroupObject ξ M)
 
 /-- The actual abelian sheaf obtained by descending a finite continuous abelian
@@ -167,7 +157,7 @@ def finiteAbelianMonodromySheafMap (α : M →+ N)
     (hα : ∀ (g : Aut (FiniteEtale.fiber ξ)) (x : M), α (g • x) = g • α x) :
     finiteAbelianMonodromySheaf ξ M ⟶ finiteAbelianMonodromySheaf ξ N :=
   abelianRepresentableSheafMap X
-    ((EtaleCohomology.finiteEtaleToEtale X).mapCommGrp.map
+    ((EtaleCohomology.finiteEtaleInclusion X).mapCommGrp.map
       (finiteAbelianGroupMap ξ M N α hα))
 
 /-- The underlying morphism of sheaves is induced by the actual map between
@@ -189,7 +179,7 @@ theorem finiteAbelianMonodromySheafMap_add (α β : M →+ N)
         finiteAbelianMonodromySheafMap ξ M N α hα +
           finiteAbelianMonodromySheafMap ξ M N β hβ := by
   let : CommGrpObj (finiteAbelianCover ξ N) := finiteAbelianCoverGroup ξ N
-  let F := EtaleCohomology.finiteEtaleToEtale X
+  let F := EtaleCohomology.finiteEtaleInclusion X
   let f := (finiteAbelianGroupMap ξ M N α hα).hom.hom.hom
   let g := (finiteAbelianGroupMap ξ M N β hβ).hom.hom.hom
   have h := congrArg F.map (finiteAbelianGroupMap_add ξ M N α β hα hβ)

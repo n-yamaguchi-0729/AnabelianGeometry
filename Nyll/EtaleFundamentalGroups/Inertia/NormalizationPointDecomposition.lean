@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,6 +33,16 @@ namespace EtaleFundamentalGroups.Inertia
 universe u
 
 attribute [local instance] normalizationCommAlgGaloisAction
+
+private theorem normalization_maps_eq {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [QuasiCompact f] [QuasiSeparated f]
+    (σ : X ⟶ X) (h : σ ≫ f = f) :
+    normalizationEndomorphism f σ h = Scheme.Hom.normalizationSourceMap f f σ h := by
+  apply Scheme.Hom.normalization.hom_ext f _ _ f.fromNormalization
+  · rw [toNormalization_normalizationEndomorphism,
+      Scheme.Hom.toNormalization_normalizationSourceMap]
+  · exact normalizationEndomorphism_fromNormalization f σ h
+  · exact Scheme.Hom.normalizationSourceMap_fromNormalization f f σ h
 
 private theorem normalizationPrime_comap_eq_iff_decomposition
     (A F Ω : Type u) [CommRing A] [Field F] [Field Ω]
@@ -94,6 +104,7 @@ theorem genericNormalizationChart_fixed_iff_decomposition
     (fun f : Spec (.of (integralClosure Γ(X, V) Ω)) ⟶
         (X.genericExtensionMorphism Ω).normalization => f Q)
     (genericNormalizationChart_endomorphism X Ω V hV σ)
+  rw [normalization_maps_eq] at h
   change genericNormalizationChart X Ω V hV
       (PrimeSpectrum.comap (σ.restrictScalars Γ(X, V)).mapIntegralClosure.toRingHom Q) =
     Scheme.Hom.normalizationSourceMap (X.genericExtensionMorphism Ω)
@@ -142,8 +153,8 @@ theorem openGenericNormalizationChart_endomorphism
   intro instAF instXΩ instAΩ instTower σ
   have : IsScalarTower Γ(X, V) X.functionField Ω := IsScalarTower.of_algebraMap_eq' rfl
   let τ : Gal(Ω/X.functionField) :=
-    { σ.toRingEquiv with
-      commutes' := fun a => σ.commutes (j.functionFieldRingEquivOfIsOpenImmersion a) }
+    AlgEquiv.ofCommutes σ.toRingEquiv
+      fun a => σ.commutes (j.functionFieldRingEquivOfIsOpenImmersion a)
   let f := X.genericExtensionMorphism Ω
   let g := U.genericExtensionMorphism Ω ≫ j
   let e := genericExtensionNormalizationOpenIso j Ω
@@ -183,7 +194,10 @@ theorem openGenericNormalizationChart_endomorphism
           (σ.restrictScalars Γ(X, V)).mapIntegralClosure.toRingHom) ≫
           genericNormalizationChart X Ω V hV =
         genericNormalizationChart X Ω V hV ≫ q :=
-    genericNormalizationChart_endomorphism X Ω V hV τ
+    by
+      have h := genericNormalizationChart_endomorphism X Ω V hV τ
+      rw [normalization_maps_eq] at h
+      exact h
   change _ ≫ (genericNormalizationChart X Ω V hV ≫ e.hom) =
     (genericNormalizationChart X Ω V hV ≫ e.hom) ≫ _
   rw [← Category.assoc, hchart, Category.assoc, hnat, ← Category.assoc]

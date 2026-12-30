@@ -6,7 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
+public import Mathlib.RingTheory.Etale.StandardEtale
+import StacksFrontier.RingTheory.Etale.ResidueFieldColimit
 public import Nyll.EtaleFundamentalGroups.Kummer.Obstructions.EtaleDerivative
 public import Nyll.EtaleFundamentalGroups.Kummer.Descent.FormallyUnramifiedDescent
 
@@ -50,8 +52,9 @@ theorem formallyUnramified_prefix_of_formallyUnramified_relativeRadical
       Algebra.FormallyUnramified.of_restrictScalars A T (AdjoinRoot f)
     exact isUnit_aeval_derivative_of_formallyUnramified f
   let : Algebra.FormallyEtale T (AdjoinRoot f) :=
-    formallyEtale_adjoinRoot_of_monic_of_isUnit_aeval_derivative
-      (Polynomial.monic_X_pow_sub_C a hn.ne') hDerivative
+    (Stacks.Etale.ResidueFieldColimit.etale_adjoinRoot
+      (Polynomial.monic_X_pow_sub_C a hn.ne')
+      (by simpa only [AdjoinRoot.aeval_eq] using hDerivative)).formallyEtale
   let : Module.FaithfullyFlat T (AdjoinRoot f) :=
     faithfullyFlat_adjoinRoot_X_pow_sub_C hn a
   exact

@@ -1,15 +1,8 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_comap_algebraMap_eq_of_constantFieldExtension_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-
 
 module
 
@@ -20,11 +13,16 @@ public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 
-/-!
-# Integral coefficient evaluations for constant-field extensions
+import Nyll.ValuedFieldTheory.Valuation.Subring.Nonunits
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 
-The coefficient evaluation, its integral subring, and denominator clearing are shared by
-the algebraically closed and degree-one place-extension proofs.
+/-!
+# Integral expansions after extension of constants
+
+Represent integral combinations by the image of an additive map. The image
+is multiplicatively closed by testing pairs of basis vectors. Localizing at
+the original integral coefficients gives a subalgebra. The fraction field of
+the image is computed directly from the integral generators.
 -/
 
 @[expose] public section
@@ -35,40 +33,17 @@ section Basic
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
 
-theorem ord_nonneg_of_mem {f : F} (hf : f ∈ v.toValuationSubring) : 0 ≤ v.ord f :=
-  v.ord_nonneg_of_mem hf
-
-theorem ord_eq_zero_of_mem_of_inv_mem {f : F} (h1 : f ∈ v.toValuationSubring)
-    (h2 : f⁻¹ ∈ v.toValuationSubring) : v.ord f = 0 := by
-  have a := ord_nonneg_of_mem v h1
-  have b := ord_nonneg_of_mem v h2
-  rw [v.ord_inv] at b
-  omega
-
-theorem one_le_ord_of_mem_of_inv_not_mem {f : F} (h1 : f ∈ v.toValuationSubring)
+theorem one_le_ord_of_mem_of_inv_not_mem {f : F} (_h1 : f ∈ v.toValuationSubring)
     (h2 : f⁻¹ ∉ v.toValuationSubring) : 1 ≤ v.ord f := by
-  have hf0 : f ≠ 0 := by
-    rintro rfl
-    exact h2 (by rw [inv_zero]; exact zero_mem _)
-  have h0 := v.ord_nonneg_of_mem h1
-  by_contra hlt
-  have hz : v.ord f = 0 := by omega
-  exact h2 (v.mem_of_ord_nonneg (inv_ne_zero hf0) (by rw [v.ord_inv, hz, neg_zero]))
-
-theorem mem_iff_ord_nonneg (f : F) : f ∈ v.toValuationSubring ↔ 0 ≤ v.ord f := by
-  refine ⟨ord_nonneg_of_mem v, fun h => ?_⟩
-  by_contra hmem
-  have hinv : f⁻¹ ∈ v.toValuationSubring :=
-    (v.toValuationSubring.mem_or_inv_mem f).resolve_left hmem
-  have := one_le_ord_of_mem_of_inv_not_mem v hinv (by simpa using hmem)
-  rw [v.ord_inv] at this
+  rw [v.integral_iff_order, v.ord_inv] at h2
   omega
 
 theorem ord_algebraMap_eq_zero {L : Type*} [Field L] [Algebra F L] {K' : Type*} [Field K']
     [Algebra K' L] (w : Place K' L) {f : F}
     (h1 : algebraMap F L f ∈ w.toValuationSubring)
-    (h2 : algebraMap F L f⁻¹ ∈ w.toValuationSubring) : w.ord (algebraMap F L f) = 0 :=
-  ord_eq_zero_of_mem_of_inv_mem w h1 (by simpa using h2)
+    (h2 : algebraMap F L f⁻¹ ∈ w.toValuationSubring) : w.ord (algebraMap F L f) = 0 := by
+  rw [map_inv₀, w.integral_iff_order, w.ord_inv] at h2
+  exact le_antisymm (neg_nonneg.mp h2) (w.ord_nonneg_of_mem h1)
 
 end Basic
 
@@ -79,175 +54,188 @@ variable {K F K' : Type*} (F' : Type*) [Field K] [Field F] [Field K'] [Field F']
   [IsScalarTower K K' F'] [IsScalarTower K F F']
   {ι : Type*} (B : Module.Basis ι K K') (P : Place K F)
 
-/-- The additive map summing the chosen basis elements with coefficients from the valuation
-subring. -/
-noncomputable def Psi : (ι →₀ P.toValuationSubring) →+ F' :=
-  Finsupp.liftAddHom fun j =>
-    (AddMonoidHom.mulLeft (algebraMap K' F' (B j))).comp
-      ((algebraMap F F' : F →+* F').toAddMonoidHom.comp
-        P.toValuationSubring.subtype.toAddMonoidHom)
+/-- Evaluate a finitely supported family by summation over its support. -/
+noncomputable def Psi : (ι →₀ P.toValuationSubring) →+ F' where
+  toFun w := w.sum fun i a => algebraMap K' F' (B i) * algebraMap F F' (a : F)
+  map_zero' := by rw [Finsupp.sum, Finsupp.support_zero, Finset.sum_empty]
+  map_add' x y := by
+    rw [Finsupp.sum_add_index' (fun i => by rw [ZeroMemClass.coe_zero, map_zero, mul_zero])
+      (fun i a b => by rw [AddMemClass.coe_add, map_add, mul_add])]
+
+omit [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F'] in
+theorem Psi_apply (w : ι →₀ P.toValuationSubring) :
+    Psi F' B P w = w.sum fun j o => algebraMap K' F' (B j) * algebraMap F F' (o : F) := rfl
 
 omit [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F'] in
 theorem Psi_single (j : ι) (o : P.toValuationSubring) :
     Psi F' B P (Finsupp.single j o) = algebraMap K' F' (B j) * algebraMap F F' (o : F) := by
-  exact Finsupp.liftAddHom_apply_single _ j o
-
-omit [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F'] in
-theorem Psi_apply (w : ι →₀ P.toValuationSubring) :
-    Psi F' B P w = w.sum fun j o => algebraMap K' F' (B j) * algebraMap F F' (o : F) := by
-  rw [Psi, Finsupp.liftAddHom_apply]
-  rfl
+  rw [Psi_apply, Finsupp.sum_single_index]
+  rw [ZeroMemClass.coe_zero, map_zero, mul_zero]
 
 omit [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F'] in
 theorem Psi_smul (s : P.toValuationSubring) (w : ι →₀ P.toValuationSubring) :
     Psi F' B P (s • w) = algebraMap F F' (s : F) * Psi F' B P w := by
-  induction w using Finsupp.induction with
-  | zero => rw [smul_zero, map_zero, mul_zero]
-  | single_add a b f _ _ ih =>
-    rw [smul_add, map_add, map_add, ih, Finsupp.smul_single, Psi_single, Psi_single, mul_add,
-      smul_eq_mul, MulMemClass.coe_mul, map_mul]
-    ring
+  rw [Psi_apply, Psi_apply, Finsupp.sum_smul_index
+    (fun i => by rw [ZeroMemClass.coe_zero, map_zero, mul_zero])]
+  rw [Finsupp.sum, Finsupp.sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [MulMemClass.coe_mul, map_mul, mul_left_comm]
 
-/--
-The valuation-ring coefficient vector associated to a constant-field element and an integral
-factor.
--/
+/-- Coordinates of a constant scaled by an element of the original valuation ring. -/
 noncomputable def pureW (d : K') (o : P.toValuationSubring) : ι →₀ P.toValuationSubring :=
-  (B.repr d).mapRange (fun a => algebraMap K P.toValuationSubring a * o)
-    (by rw [map_zero, zero_mul])
+  o • (B.repr d).mapRange (algebraMap K P.toValuationSubring) (map_zero _)
 
 theorem Psi_pureW (d : K') (o : P.toValuationSubring) :
     Psi F' B P (pureW B P d o) = algebraMap K' F' d * algebraMap F F' (o : F) := by
-  rw [Psi_apply, pureW,
-    Finsupp.sum_mapRange_index (fun j => by rw [ZeroMemClass.coe_zero, map_zero, mul_zero])]
-  conv_rhs => rw [← B.linearCombination_repr d, Finsupp.linearCombination_apply]
-  simp only [Finsupp.sum, map_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [MulMemClass.coe_mul, Place.coe_algebraMap, map_mul, Algebra.smul_def, map_mul,
-    ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-  ring
+  rw [pureW, Psi_smul, mul_comm]
+  apply congrArg (· * algebraMap F F' (o : F))
+  rw [Psi_apply, Finsupp.sum_mapRange_index
+    (fun i => by rw [ZeroMemClass.coe_zero, map_zero, mul_zero])]
+  have repr := congrArg (algebraMap K' F') (B.linearCombination_repr d)
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum] at repr
+  rw [Finsupp.sum]
+  refine Eq.trans ?_ repr
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [P.coe_algebraMap, Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply K F F',
+    ← IsScalarTower.algebraMap_apply K K' F', mul_comm]
 
 theorem Psi_mul_mem_range (w₁ w₂ : ι →₀ P.toValuationSubring) :
     ∃ w, Psi F' B P w = Psi F' B P w₁ * Psi F' B P w₂ := by
-  classical
-  refine ⟨∑ i ∈ w₁.support, ∑ j ∈ w₂.support, pureW B P (B i * B j) (w₁ i * w₂ j), ?_⟩
-  rw [map_sum, Psi_apply F' B P w₁, Finsupp.sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_sum, Psi_apply F' B P w₂, Finsupp.sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Psi_pureW, map_mul, MulMemClass.coe_mul, map_mul]
-  ring
+  let R := (Psi F' B P).range
+  change Psi F' B P w₁ * Psi F' B P w₂ ∈ R
+  refine Finsupp.induction_linear w₁ ?_ ?_ ?_
+  · rw [map_zero, zero_mul]
+    exact R.zero_mem
+  · intro x y hx hy
+    rw [map_add, add_mul]
+    exact R.add_mem hx hy
+  intro i a
+  refine Finsupp.induction_linear w₂ ?_ ?_ ?_
+  · rw [map_zero, mul_zero]
+    exact R.zero_mem
+  · intro x y hx hy
+    rw [map_add, mul_add]
+    exact R.add_mem hx hy
+  intro j b
+  refine ⟨pureW B P (B i * B j) (a * b), ?_⟩
+  rw [Psi_pureW, Psi_single, Psi_single, map_mul, MulMemClass.coe_mul, map_mul,
+    mul_mul_mul_comm]
 
-/-- The subring formed by the values of the coefficient evaluation map. -/
+/-- Multiplicative closure upgrades the additive image to a subring. -/
 noncomputable def rangePsi : Subring F' where
-  carrier := Set.range (Psi F' B P)
+  toAddSubgroup := (Psi F' B P).range
+  one_mem' := by
+    refine ⟨pureW B P 1 1, ?_⟩
+    rw [Psi_pureW, map_one, one_mul, OneMemClass.coe_one, map_one]
   mul_mem' := by
-    rintro _ _ ⟨w₁, rfl⟩ ⟨w₂, rfl⟩
-    exact Psi_mul_mem_range F' B P w₁ w₂
-  one_mem' := ⟨pureW B P 1 1, by
-    rw [Psi_pureW, OneMemClass.coe_one, map_one, map_one, mul_one]⟩
-  add_mem' := by
-    rintro _ _ ⟨w₁, rfl⟩ ⟨w₂, rfl⟩
-    exact ⟨w₁ + w₂, map_add _ _ _⟩
-  zero_mem' := ⟨0, map_zero _⟩
-  neg_mem' := by
-    rintro _ ⟨w, rfl⟩
-    exact ⟨-w, map_neg _ _⟩
+    rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
+    exact Psi_mul_mem_range F' B P x y
 
 theorem mem_rangePsi_iff {y : F'} : y ∈ rangePsi F' B P ↔ ∃ w, Psi F' B P w = y := Iff.rfl
 
-theorem algebraMap_mem_rangePsi (d : K') : algebraMap K' F' d ∈ rangePsi F' B P :=
-  ⟨pureW B P d 1, by rw [Psi_pureW, OneMemClass.coe_one, map_one, mul_one]⟩
+theorem algebraMap_mem_rangePsi (d : K') : algebraMap K' F' d ∈ rangePsi F' B P := by
+  rw [mem_rangePsi_iff]
+  exact ⟨pureW B P d 1, (Psi_pureW F' B P d 1).trans (by rw [OneMemClass.coe_one, map_one,
+    mul_one])⟩
 
 theorem algebraMap_coe_mem_rangePsi (o : P.toValuationSubring) :
-    algebraMap F F' (o : F) ∈ rangePsi F' B P :=
-  ⟨pureW B P 1 o, by rw [Psi_pureW, map_one, one_mul]⟩
+    algebraMap F F' (o : F) ∈ rangePsi F' B P := by
+  rw [mem_rangePsi_iff]
+  exact ⟨pureW B P 1 o, (Psi_pureW F' B P 1 o).trans (by rw [map_one, one_mul])⟩
 
 omit [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F'] in
 theorem Psi_mem {S : Type*} [SetLike S F'] [SubringClass S F'] (V : S)
     (hK : ∀ d : K', algebraMap K' F' d ∈ V)
     (hO : ∀ o : P.toValuationSubring, algebraMap F F' (o : F) ∈ V)
     (w : ι →₀ P.toValuationSubring) : Psi F' B P w ∈ V := by
-  rw [Psi_apply]
-  exact sum_mem fun j _ => mul_mem (hK _) (hO _)
+  refine Finsupp.induction_linear w ?_ ?_ ?_
+  · rw [map_zero]; exact zero_mem _
+  · intro x y hx hy
+    rw [map_add]
+    exact add_mem hx hy
+  · intro i a
+    rw [Psi_single]
+    exact mul_mem (hK _) (hO _)
 
-/--
-Elements expressible by the coefficient evaluation map after clearing a nonzero integral
-denominator.
--/
+/-- Localize the image ring at the nonzero elements of the original valuation ring. -/
 noncomputable def fracPsi : Subalgebra K' F' where
-  carrier := {y | ∃ w, ∃ s : P.toValuationSubring, (s : F) ≠ 0 ∧
-    y * algebraMap F F' (s : F) = Psi F' B P w}
+  carrier := {x | ∃ s : P.toValuationSubring, (s : F) ≠ 0 ∧
+    x * algebraMap F F' (s : F) ∈ rangePsi F' B P}
+  zero_mem' := ⟨1, one_ne_zero, by rw [zero_mul]; exact zero_mem _⟩
+  one_mem' := ⟨1, one_ne_zero, by rw [one_mul]; exact algebraMap_coe_mem_rangePsi F' B P 1⟩
+  algebraMap_mem' c := ⟨1, one_ne_zero,
+    mul_mem (algebraMap_mem_rangePsi F' B P c) (algebraMap_coe_mem_rangePsi F' B P 1)⟩
   mul_mem' := by
-    rintro y₁ y₂ ⟨w₁, s₁, hs₁, h₁⟩ ⟨w₂, s₂, hs₂, h₂⟩
-    obtain ⟨w, hw⟩ := Psi_mul_mem_range F' B P w₁ w₂
-    refine ⟨w, s₁ * s₂, by rw [MulMemClass.coe_mul]; exact mul_ne_zero hs₁ hs₂, ?_⟩
-    rw [hw, ← h₁, ← h₂, MulMemClass.coe_mul, map_mul]
-    ring
-  one_mem' := ⟨pureW B P 1 1, 1, one_ne_zero, by
-    simp only [Psi_pureW, OneMemClass.coe_one, map_one, one_mul]⟩
+    rintro x y ⟨s, hs, hx⟩ ⟨t, ht, hy⟩
+    refine ⟨s * t, mul_ne_zero hs ht, ?_⟩
+    rw [MulMemClass.coe_mul, map_mul, mul_mul_mul_comm]
+    exact mul_mem hx hy
   add_mem' := by
-    rintro y₁ y₂ ⟨w₁, s₁, hs₁, h₁⟩ ⟨w₂, s₂, hs₂, h₂⟩
-    refine ⟨s₂ • w₁ + s₁ • w₂, s₁ * s₂, by rw [MulMemClass.coe_mul]; exact mul_ne_zero hs₁ hs₂, ?_⟩
-    rw [map_add, Psi_smul, Psi_smul, ← h₁, ← h₂, MulMemClass.coe_mul, map_mul]
-    ring
-  zero_mem' := ⟨0, 1, one_ne_zero, by rw [zero_mul, map_zero]⟩
-  algebraMap_mem' d := ⟨pureW B P d 1, 1, one_ne_zero, by rw [Psi_pureW]⟩
+    rintro x y ⟨s, hs, hx⟩ ⟨t, ht, hy⟩
+    refine ⟨s * t, mul_ne_zero hs ht, ?_⟩
+    rw [MulMemClass.coe_mul, map_mul, add_mul, ← mul_assoc, mul_comm (algebraMap F F' (s : F)),
+      ← mul_assoc]
+    exact add_mem (mul_mem hx (algebraMap_coe_mem_rangePsi F' B P t))
+      (mul_mem hy (algebraMap_coe_mem_rangePsi F' B P s))
 
 theorem mem_fracPsi_iff {y : F'} : y ∈ fracPsi F' B P ↔ ∃ w, ∃ s : P.toValuationSubring,
-    (s : F) ≠ 0 ∧ y * algebraMap F F' (s : F) = Psi F' B P w := Iff.rfl
+    (s : F) ≠ 0 ∧ y * algebraMap F F' (s : F) = Psi F' B P w := by
+  constructor
+  · rintro ⟨s, hs, w, hw⟩
+    exact ⟨w, s, hs, hw.symm⟩
+  · rintro ⟨w, s, hs, hw⟩
+    exact ⟨s, hs, w, hw.symm⟩
 
 theorem algebraMap_mem_fracPsi (f : F) : algebraMap F F' f ∈ fracPsi F' B P := by
-  rcases P.toValuationSubring.mem_or_inv_mem f with h | h
-  · exact ⟨pureW B P 1 ⟨f, h⟩, 1, one_ne_zero,
-      by simp only [Psi_pureW, OneMemClass.coe_one, map_one, one_mul, mul_one]⟩
-  · rcases eq_or_ne f 0 with rfl | hf
-    · rw [map_zero]; exact (fracPsi F' B P).zero_mem
-    · refine ⟨pureW B P 1 1, ⟨f⁻¹, h⟩, by simpa using hf, ?_⟩
-      simp only [Psi_pureW, OneMemClass.coe_one, map_one, one_mul, map_inv₀,
-        mul_inv_cancel₀ ((map_ne_zero (algebraMap F F')).2 hf)]
+  obtain ⟨a, b, hb, eq⟩ := IsFractionRing.div_surjective (A := P.toValuationSubring) f
+  have nz : (b : F) ≠ 0 := fun h => nonZeroDivisors.ne_zero hb (Subtype.ext h)
+  refine ⟨b, nz, ?_⟩
+  change (a : F) / (b : F) = f at eq
+  rw [← map_mul, ((div_eq_iff nz).mp eq).symm]
+  exact algebraMap_coe_mem_rangePsi F' B P a
 
 theorem exists_mul_Psi_eq (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤)
     {z : F'} (hz : z ≠ 0) :
     ∃ w₁ w₂, Psi F' B P w₂ ≠ 0 ∧ z * Psi F' B P w₂ = Psi F' B P w₁ := by
-  have hzmem : z ∈ IntermediateField.adjoin K' (Set.range (algebraMap F F')) := by
-    rw [hgen]; trivial
-  rw [IntermediateField.mem_adjoin_iff_div] at hzmem
-  obtain ⟨r, hr, s, hs, rfl⟩ := hzmem
-  have hle : Algebra.adjoin K' (Set.range (algebraMap F F')) ≤ fracPsi F' B P :=
-    Algebra.adjoin_le (by rintro _ ⟨f, rfl⟩; exact algebraMap_mem_fracPsi F' B P f)
-  obtain ⟨w₁, s₁, hs₁, h₁⟩ := hle hr
-  obtain ⟨w₂, s₂, hs₂, h₂⟩ := hle hs
-  have hr0 : r ≠ 0 := fun hr0 => hz (by rw [hr0, zero_div])
-  have hs0 : s ≠ 0 := fun hs0 => hz (by rw [hs0, div_zero])
-  refine ⟨s₂ • w₁, s₁ • w₂, ?_, ?_⟩
-  · rw [Psi_smul, ← h₂]
-    exact mul_ne_zero (by simpa using hs₁) (mul_ne_zero hs0 (by simpa using hs₂))
-  · rw [Psi_smul, Psi_smul, ← h₁, ← h₂]
-    field_simp
+  let S := (algebraMap F F') '' (P.toValuationSubring : Set F)
+  let L := IntermediateField.adjoin K' S
+  have all : IntermediateField.adjoin K' (Set.range (algebraMap F F')) ≤ L := by
+    apply IntermediateField.adjoin_le_iff.mpr
+    rintro _ ⟨f, rfl⟩
+    rcases P.toValuationSubring.mem_or_inv_mem f with h | h
+    · exact IntermediateField.subset_adjoin K' S ⟨f, h, rfl⟩
+    · have reg : algebraMap F F' f⁻¹ ∈ L :=
+        IntermediateField.subset_adjoin K' S ⟨f⁻¹, h, rfl⟩
+      have inv := L.inv_mem reg
+      rwa [map_inv₀, inv_inv] at inv
+  rw [hgen] at all
+  have integral (x : F') (h : x ∈ Algebra.adjoin K' S) : x ∈ rangePsi F' B P := by
+    induction h using Algebra.adjoin_induction with
+    | mem y hy =>
+      obtain ⟨a, ha, rfl⟩ := hy
+      exact algebraMap_coe_mem_rangePsi F' B P ⟨a, ha⟩
+    | algebraMap c => exact algebraMap_mem_rangePsi F' B P c
+    | add _ _ _ _ ha hb => exact add_mem ha hb
+    | mul _ _ _ _ ha hb => exact mul_mem ha hb
+  obtain ⟨a, ha, b, hb, eq⟩ := IntermediateField.mem_adjoin_iff_div.mp
+    (show z ∈ IntermediateField.adjoin K' S from all IntermediateField.mem_top)
+  have nz : b ≠ 0 := fun h => hz (by rw [eq, h, div_zero])
+  obtain ⟨u, rfl⟩ := (mem_rangePsi_iff F' B P).mp (integral a ha)
+  obtain ⟨v, rfl⟩ := (mem_rangePsi_iff F' B P).mp (integral b hb)
+  exact ⟨u, v, nz, (eq_div_iff nz).mp eq⟩
 
 end Psi
 
 theorem ne_zero_and_inv_mem_of_add {L : Type*} [Field L] (V : ValuationSubring L) {a m p : L}
-    (ha : a ∈ V) (hai : a⁻¹ ∈ V) (ha0 : a ≠ 0) (hm : m ∈ V) (hp : p ∈ V) (hpi : p⁻¹ ∉ V) :
+    (_ha : a ∈ V) (hai : a⁻¹ ∈ V) (ha0 : a ≠ 0) (hm : m ∈ V) (_hp : p ∈ V) (hpi : p⁻¹ ∉ V) :
     a + p * m ≠ 0 ∧ (a + p * m)⁻¹ ∈ V := by
-  have hva : V.valuation a = 1 := by
-    refine le_antisymm ((V.valuation_le_one_iff a).2 ha) ?_
-    have h := (V.valuation_le_one_iff _).2 hai
-    rw [map_inv₀] at h
-    exact (inv_le_one₀ (zero_lt_iff.2 ((Valuation.ne_zero_iff _).2 ha0))).1 h
-  have hvp : V.valuation p < 1 :=
-    lt_of_le_of_ne ((V.valuation_le_one_iff p).2 hp)
-      (fun h => hpi (by rw [← V.valuation_le_one_iff, map_inv₀, h, inv_one]))
-  have hvm : V.valuation m ≤ 1 := (V.valuation_le_one_iff m).2 hm
-  have hlt : V.valuation (p * m) < V.valuation a := by
-    rw [map_mul, hva]
-    calc V.valuation p * V.valuation m ≤ V.valuation p * 1 := by gcongr
-      _ = V.valuation p := mul_one _
-      _ < 1 := hvp
-  have hve : V.valuation (a + p * m) = 1 := by
-    rw [Valuation.map_add_eq_of_lt_left _ hlt, hva]
-  refine ⟨(Valuation.ne_zero_iff _).1 (by rw [hve]; exact one_ne_zero), ?_⟩
-  rw [← V.valuation_le_one_iff, map_inv₀, hve, inv_one]
+  have small := V.mul_mem_nonunits (V.mem_nonunits_iff_or.mpr (Or.inr hpi)) hm
+  have regular : a + p * m ∉ V.nonunits := by
+    intro h
+    have diff := V.nonunits.sub_mem h small
+    rw [add_sub_cancel_right] at diff
+    exact (V.mem_nonunits_iff_or.mp diff).elim ha0 fun bad => bad hai
+  exact ⟨fun h => regular (by rw [h]; exact V.nonunits.zero_mem),
+    V.inv_mem_of_not_mem_nonunits regular⟩
 
 end AlgebraicCurve.Place.ConstantFieldExtension

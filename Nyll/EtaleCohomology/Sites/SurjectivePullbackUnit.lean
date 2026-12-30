@@ -70,7 +70,7 @@ theorem etaleSurjective_unit_mono
     ((etalePullbackPushforwardAdjunction q Λ).unit.app F)
   let b := etalePushforwardStalkComponent q (s y ≫ q) ⟨s y, rfl⟩
     ((etalePullback q Λ).obj F)
-  have hab : IsIso (a ≫ b) := etalePullbackUnit_stalkComponent_isIso q (s y) Λ F
+  have hab : IsIso (a ≫ b) := etalePullbackUnit_stalkComponent_isIso q ((s y) ≫ q) ⟨s y, rfl⟩ Λ F
   apply (ModuleCat.mono_iff_injective a).mpr
   intro v w hvw
   apply (ModuleCat.mono_iff_injective (a ≫ b)).mp inferInstance

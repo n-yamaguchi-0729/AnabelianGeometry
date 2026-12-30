@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,6 +51,8 @@ open EtaleFundamentalGroups EtaleFundamentalGroups.Inertia ProCGroups.Abelian
 open TopologicalSpace
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
+
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
 
 private theorem boundaryPoint_isClosed
     (k : Type u) [Field k] {C U : Scheme.{u}} [IsIntegral C] [IsIntegral U]

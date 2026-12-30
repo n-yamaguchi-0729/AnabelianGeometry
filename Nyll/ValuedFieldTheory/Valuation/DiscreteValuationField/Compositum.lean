@@ -85,7 +85,7 @@ theorem map_val_le_self
     U.map L.val ≤ L := by
   intro x hx
   rcases hx with ⟨y, _hy, rfl⟩
-  exact y.2
+  exact y.property
 
 /-- If the right finite-support field lies in `K'`, then the finite common
 top built from a left subfield of `L` maps into the ambient common top
@@ -199,7 +199,7 @@ theorem exists_sup_tensor_productMap_eq
           (IntermediateField.inclusion (show K' ≤ L ⊔ K' from le_sup_right)) z =
         x := by
   rcases exists_tensor_productMap_eq_of_mem_sup
-      (K := K) (Ω := Ω) L K' x.2 with ⟨z, hz⟩
+      (K := K) (Ω := Ω) L K' x.property with ⟨z, hz⟩
   refine ⟨z, ?_⟩
   apply Subtype.ext
   rw [← hz]
@@ -322,7 +322,7 @@ theorem exists_sup_flip_tensor_productMap_eq
           (IntermediateField.inclusion (show L ≤ L ⊔ K' from le_sup_left)) z =
         x := by
   rcases exists_flip_tensor_productMap_eq_of_mem_sup
-      (K := K) (Ω := Ω) L K' x.2 with ⟨z, hz⟩
+      (K := K) (Ω := Ω) L K' x.property with ⟨z, hz⟩
   refine ⟨z, ?_⟩
   apply Subtype.ext
   rw [← hz]
@@ -353,7 +353,9 @@ noncomputable def supFlipProductMapRightAlgHom
       (IntermediateField.inclusion (show L ≤ L ⊔ K' from le_sup_left))).toRingHom
     (by
       intro c x
-      simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra])
+      rw [Algebra.smul_def, Algebra.smul_def, map_mul]
+      refine congrArg₂ (· * ·) ?_ rfl
+      exact Algebra.TensorProduct.productMap_left_apply _ _ c)
 
 /-- The `K'`-algebra product map `K' ⊗_K L -> L ⊔ K'` is surjective. -/
 theorem supFlipProductMapRightAlgHom_surjective

@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -97,13 +96,13 @@ abbrev ModulusPicardTranslateClasses (T : Over (Spec (CommRingCat.of R))) :=
 def modulusPicardTranslationEquiv (T : Over (Spec (CommRingCat.of R))) :
     modulusPicardZeroSubgroup c i T ≃
       ModulusPicardTranslateClasses c i b T where
-  toFun x := ⟨x.1 * modulusGroundClass c i b T, by
-    change x.1 * modulusGroundClass c i b T / modulusGroundClass c i b T ∈ _
+  toFun x := ⟨x.val * modulusGroundClass c i b T, by
+    change x.val * modulusGroundClass c i b T / modulusGroundClass c i b T ∈ _
     rw [mul_div_cancel_right]
-    exact x.2⟩
-  invFun y := ⟨y.1 / modulusGroundClass c i b T, y.2⟩
-  left_inv x := Subtype.ext (mul_div_cancel_right x.1 (modulusGroundClass c i b T))
-  right_inv y := Subtype.ext (div_mul_cancel y.1 (modulusGroundClass c i b T))
+    exact x.property⟩
+  invFun y := ⟨y.val / modulusGroundClass c i b T, y.property⟩
+  left_inv x := Subtype.ext (mul_div_cancel_right x.val (modulusGroundClass c i b T))
+  right_inv y := Subtype.ext (div_mul_cancel y.val (modulusGroundClass c i b T))
 
 /-- The classifying equivalence respects every change of test scheme. -/
 def modulusPicardTranslationIso :
@@ -119,8 +118,8 @@ def modulusPicardTranslationIso :
         ((modulusPicardGroupPresheaf c i).map f).hom
       have hm : m (modulusGroundClass c i b T.unop) = modulusGroundClass c i b T'.unop :=
         modulusGroundClass_naturality c i b f.unop
-      change m x.1 * modulusGroundClass c i b T'.unop =
-        m (x.1 * modulusGroundClass c i b T.unop)
+      change m x.val * modulusGroundClass c i b T'.unop =
+        m (x.val * modulusGroundClass c i b T.unop)
       rw [m.map_mul, hm])
 
 /-- The fppf sheaf of classes algebraically equivalent to the selected family. -/
@@ -140,17 +139,17 @@ def modulusPicardTranslateAction (T : Over (Spec (CommRingCat.of R)))
     (g : modulusPicardZeroSubgroup c i T)
     (x : ModulusPicardTranslateClasses c i b T) :
     ModulusPicardTranslateClasses c i b T :=
-  ⟨g.1 * x.1, by
-    change g.1 * x.1 / modulusGroundClass c i b T ∈ _
+  ⟨g.val * x.val, by
+    change g.val * x.val / modulusGroundClass c i b T ∈ _
     rw [mul_div_assoc]
-    exact (modulusPicardZeroSubgroup c i T).mul_mem g.2 x.2⟩
+    exact (modulusPicardZeroSubgroup c i T).mul_mem g.property x.property⟩
 
 /-- Difference of two translated classes is an actual modulus zero class. -/
 def modulusPicardTranslateDifference (T : Over (Spec (CommRingCat.of R)))
     (x y : ModulusPicardTranslateClasses c i b T) :
     modulusPicardZeroSubgroup c i T :=
-  ⟨x.1 / y.1, by
-    have h := (modulusPicardZeroSubgroup c i T).div_mem x.2 y.2
+  ⟨x.val / y.val, by
+    have h := (modulusPicardZeroSubgroup c i T).div_mem x.property y.property
     rw [div_div_div_cancel_right] at h
     exact h⟩
 
@@ -159,12 +158,12 @@ def modulusPicardTranslateDifference (T : Over (Spec (CommRingCat.of R)))
     Torsor (modulusPicardZeroSubgroup c i T)
       (ModulusPicardTranslateClasses c i b T) where
   smul := modulusPicardTranslateAction c i b T
-  one_smul x := Subtype.ext (one_mul x.1)
-  mul_smul g h x := Subtype.ext (mul_assoc g.1 h.1 x.1)
+  one_smul x := Subtype.ext (one_mul x.val)
+  mul_smul g h x := Subtype.ext (mul_assoc g.val h.val x.val)
   sdiv := modulusPicardTranslateDifference c i b T
   nonempty := ⟨modulusPicardTranslationEquiv c i b T 1⟩
-  sdiv_smul' x y := Subtype.ext (div_mul_cancel x.1 y.1)
-  smul_sdiv' g x := Subtype.ext (mul_div_cancel_right g.1 x.1)
+  sdiv_smul' x y := Subtype.ext (div_mul_cancel x.val y.val)
+  smul_sdiv' g x := Subtype.ext (mul_div_cancel_right g.val x.val)
 
 /-- Pullback respects the actual tensor action, not merely a transported bijection. -/
 theorem modulusPicardTranslateAction_naturality
@@ -177,6 +176,6 @@ theorem modulusPicardTranslateAction_naturality
         ((modulusPicardZeroGroupPresheaf c i).map f.op g)
         ((modulusPicardTranslatePresheaf c i b).map f.op x) := by
   apply Subtype.ext
-  exact ((modulusPicardGroupPresheaf c i).map f.op).hom.map_mul g.1 x.1
+  exact ((modulusPicardGroupPresheaf c i).map f.op).hom.map_mul g.val x.val
 
 end AlgebraicGeometry.GeneralizedJacobian

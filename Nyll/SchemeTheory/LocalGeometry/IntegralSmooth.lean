@@ -1,48 +1,45 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
 
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+NYLL credit covers local additions and compilation.
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
-public import Nyll.SchemeTheory.LocalGeometry.IntegralNoetherian
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 
+import StacksFrontier.AlgebraicGeometry.Chow.RelativeCycles.SmoothSupportClopen
+
 /-!
-# is Integral of smooth of preconnected Space
+# Integrality of connected smooth schemes over a field
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.isIntegral_of_smooth_of_preconnectedSpace
-
 universe u
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory
 
-theorem _root_.AlgebraicGeometry.isIntegral_of_smooth_of_preconnectedSpace
+namespace AlgebraicGeometry
+
+/-- A nonempty preconnected scheme smooth over a field is integral. -/
+theorem isIntegral_of_smooth_of_preconnectedSpace
     {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of k))
     [Smooth f] [PreconnectedSpace X] [Nonempty X] : IsIntegral X := by
-  have : LocallyOfFiniteType f := inferInstance
-  have : IsLocallyNoetherian (Spec (CommRingCat.of k)) := inferInstance
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   have : ConnectedSpace X := { toPreconnectedSpace := inferInstance, toNonempty := inferInstance }
-  exact
-    AlgebraicGeometry.isIntegral_of_isLocallyNoetherian_of_connectedSpace_of_forall_isDomain_stalk X
-    fun x => by
-      have := AlgebraicGeometry.Smooth.isRegularLocalRing_stalk (f := f) x
-      exact IsRegularLocalRing.isDomain _
-end AlgebraicCurves.Geometry.Schemes.Proofs.isIntegral_of_smooth_of_preconnectedSpace
-end ProofImplementation
+  exact Stacks.Chow.isIntegral_of_connectedSpace_of_smooth f
+
+/-- The irreducible component of a smooth point over a field is an open neighborhood. -/
+theorem Smooth.exists_isOpen_isIrreducible_nhd
+    {k : Type u} [Field k] {Y : Scheme.{u}} (f : Y ⟶ Spec (CommRingCat.of k)) [Smooth f] (y : ↥Y) :
+    ∃ Ω : Y.Opens, y ∈ Ω ∧ IsIrreducible (Ω : Set ↥Y) :=
+  ⟨⟨irreducibleComponent y, (Stacks.Chow.isClopen_irreducibleComponent_of_smooth f y).isOpen⟩,
+    mem_irreducibleComponent, isIrreducible_irreducibleComponent⟩
+
+end AlgebraicGeometry

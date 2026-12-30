@@ -7,10 +7,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
-public import Nyll.GaloisCohomology.FieldTheory.ContinuousAdditiveHilbert90
+public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.Profinite
+public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Ring
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.GaloisCohomology.AdditiveGaloisCochains
 
 /-!
 # Artin–Schreier classes and all continuous cyclic characters
@@ -43,10 +46,10 @@ theorem exists_rootCharacter_eq (χ : Gal(Ω/K) →ₜ* Multiplicative (ZMod p))
   have hlc : IsLocallyConstant c :=
     ((IsLocallyConstant.iff_continuous χ).mpr χ.continuous).comp
       (fun z : Multiplicative (ZMod p) => (ZMod.castHom (dvd_refl p) Ω) z.toAdd)
-  obtain ⟨β, hβ⟩ := GaloisCohomology.additiveHilbert90_of_isLocallyConstant c hc hlc
+  obtain ⟨β, hβ⟩ := Stacks.GaloisCohomology.exists_dZero_eq_additive c hlc hc
   have hfixed : ∀ σ : Gal(Ω/K), σ (β ^ p - β) = β ^ p - β := by
     intro σ
-    have hσ : σ β = c σ + β := (sub_eq_iff_eq_add).mp (hβ σ)
+    have hσ : σ β = c σ + β := (sub_eq_iff_eq_add).mp (congrFun hβ σ)
     have hpow : c σ ^ p = c σ := by
       change ((ZMod.castHom (dvd_refl p) Ω) (χ σ).toAdd) ^ p = _
       rw [← map_pow, ZMod.pow_card]
@@ -58,7 +61,7 @@ theorem exists_rootCharacter_eq (χ : Gal(Ω/K) →ₜ* Multiplicative (ZMod p))
   intro σ
   change (rootCharacter p Ω a β ha.symm σ).toAdd = (χ σ).toAdd
   apply (ZMod.castHom (dvd_refl p) Ω).injective
-  exact (rootCharacter_cast p Ω a β ha.symm σ).trans (hβ σ)
+  exact (rootCharacter_cast p Ω a β ha.symm σ).trans (congrFun hβ σ)
 end Surjectivity
 
 section Classes

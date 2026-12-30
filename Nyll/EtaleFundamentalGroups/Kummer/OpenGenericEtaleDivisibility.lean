@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -83,7 +83,7 @@ theorem ord_dvd_of_finiteEtale_generic_root_on_smoothCurve
   have : Surjective f := IsFiniteEtale.surjective f
   let hf : DenseRange f := f.surjective.denseRange
   let b' := (genericFieldSourceRingEquiv p).symm b
-  have hb' : b' ^ n = f.functionFieldMap hf a :=
+  have hb' : b' ^ n = f.denseFieldMap hf a :=
     genericFieldSourceRingEquiv_symm_pow f hf p hp a b n hb
   obtain ⟨y, hy⟩ := FiniteEtale.exists_closedPoint_above c W x
   have hv' : (algebraMap (X.presheaf.stalk (f y.val)) X.functionField).range =

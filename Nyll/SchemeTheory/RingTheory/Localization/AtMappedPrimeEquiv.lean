@@ -34,8 +34,8 @@ of the image prime. -/
 theorem localizationAtMappedPrime_map_primeCompl
     (e : R ≃ₐ[A] S) (P : Ideal R) [P.IsPrime] :
     Submonoid.map e P.primeCompl =
-      (P.map e.toRingEquiv).primeCompl := by
-  let Q := P.map e.toRingEquiv
+      (P.map (e.toRingEquiv : R →+* S)).primeCompl := by
+  let Q := P.map (e.toRingEquiv : R →+* S)
   let : Q.IsPrime := inferInstance
   ext y
   constructor
@@ -56,8 +56,8 @@ at a prime and its image. -/
 noncomputable def localizationAtMappedPrimeAlgEquiv
     (e : R ≃ₐ[A] S) (P : Ideal R) [P.IsPrime] :
     Localization.AtPrime P ≃ₐ[A]
-      Localization.AtPrime (P.map e.toRingEquiv) := by
-  let Q := P.map e.toRingEquiv
+      Localization.AtPrime (P.map (e.toRingEquiv : R →+* S)) := by
+  let Q := P.map (e.toRingEquiv : R →+* S)
   letI : Q.IsPrime := inferInstance
   exact IsLocalization.algEquivOfAlgEquiv
     (Localization.AtPrime P) (Localization.AtPrime Q) e
@@ -71,8 +71,8 @@ theorem localizationAtMappedPrimeAlgEquiv_algebraMap
     localizationAtMappedPrimeAlgEquiv e P
         (algebraMap R (Localization.AtPrime P) x) =
       algebraMap S
-        (Localization.AtPrime (P.map e.toRingEquiv)) (e x) := by
-  let Q := P.map e.toRingEquiv
+        (Localization.AtPrime (P.map (e.toRingEquiv : R →+* S))) (e x) := by
+  let Q := P.map (e.toRingEquiv : R →+* S)
   let : Q.IsPrime := inferInstance
   exact IsLocalization.algEquivOfAlgEquiv_eq
     (H := localizationAtMappedPrime_map_primeCompl e P) x

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.FirstCoverNormalizationPoints
 public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.ConstantCoverNormalizationPoints
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ConstantFieldInclusionFiberPoint
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -66,6 +66,8 @@ open FunctionField FunctionField.RayClass ProCGroups.Abelian
 
 namespace AnabelianGeometry.FiniteField.ArithmeticSection
 
+attribute [local instance] genericCompositeQuasiCompact genericCompositeQuasiSeparated
+
 private local instance integralOpenDominant
     {X U : Scheme} [IsIntegral X] [IsIntegral U]
     (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=
@@ -93,14 +95,14 @@ private theorem exists_sourceModelAutomorphism
   have hgeneric : Spec.map (CommRingCat.ofHom M.ffEquiv.symm.toRingHom) ≫
       Y.fromSpecStalk (genericPoint Y) = p :=
     CurveModel.ofGenericFieldSource_generic c p hp
-  have hcoeff : M.ffEquiv.symm.toRingHom.comp (d.hom.functionFieldMap hdense) =
+  have hcoeff : M.ffEquiv.symm.toRingHom.comp (d.hom.denseFieldMap hdense) =
       τ.toRingHom.comp M.ffEquiv.symm.toRingHom := by
     apply RingHom.ext
     intro z
     obtain ⟨a, rfl⟩ := M.ffEquiv.surjective z
-    change M.ffEquiv.symm (d.hom.functionFieldMap hdense (M.ffEquiv a)) =
+    change M.ffEquiv.symm (d.hom.denseFieldMap hdense (M.ffEquiv a)) =
       τ (M.ffEquiv.symm (M.ffEquiv a))
-    have hfieldAt : d.hom.functionFieldMap hdense (M.ffEquiv a) =
+    have hfieldAt : d.hom.denseFieldMap hdense (M.ffEquiv a) =
         M.ffEquiv (τ a) := hfield hdense a
     exact (congrArg (fun z : Y.functionField => M.ffEquiv.symm z) hfieldAt).trans
       ((M.ffEquiv.symm_apply_apply (τ a)).trans
@@ -108,16 +110,16 @@ private theorem exists_sourceModelAutomorphism
   let sourceMap : Spec (.of L) ⟶ Spec Y.functionField :=
     Spec.map (CommRingCat.ofHom M.ffEquiv.symm.toRingHom)
   let fieldMap : Spec Y.functionField ⟶ Spec Y.functionField :=
-    Spec.map (CommRingCat.ofHom (d.hom.functionFieldMap hdense))
+    Spec.map (CommRingCat.ofHom (d.hom.denseFieldMap hdense))
   let autMap : Spec (.of L) ⟶ Spec (.of L) := Spec.map (CommRingCat.ofHom τ.toRingHom)
   let genericMap : Spec Y.functionField ⟶ Y := Y.fromSpecStalk (genericPoint Y)
   have coefficientSquare : sourceMap ≫ fieldMap = autMap ≫ sourceMap := by
     have sourceComposition :=
       (congrArg (fun coefficient : Y.functionField ⟶ CommRingCat.of L =>
         Spec.map coefficient)
-        (CommRingCat.ofHom_comp (d.hom.functionFieldMap hdense)
+        (CommRingCat.ofHom_comp (d.hom.denseFieldMap hdense)
           M.ffEquiv.symm.toRingHom)).trans
-            (Spec.map_comp (CommRingCat.ofHom (d.hom.functionFieldMap hdense))
+            (Spec.map_comp (CommRingCat.ofHom (d.hom.denseFieldMap hdense))
               (CommRingCat.ofHom M.ffEquiv.symm.toRingHom))
     have targetComposition :=
       (congrArg (fun coefficient : Y.functionField ⟶ CommRingCat.of L =>
@@ -189,6 +191,14 @@ local instance constantStagePointConjugation_openGeometricallyIntegral :
   have : Surjective (j ≫ c) :=
     ⟨fun y => ⟨Nonempty.some inferInstance, Subsingleton.elim _ y⟩⟩
   exact GeometricallyIntegral.comp_of_isOpenImmersion j c
+
+local instance constantStagePointConjugation_openGeometricallyConnected :
+    GeometricallyConnected (j ≫ c) := by
+  have h := constantStagePointConjugation_openGeometricallyIntegral
+    (k := k) (c := c) (j := j)
+  have : GeometricallyIrreducible (j ≫ c) :=
+    (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ _ _ h).2
+  exact GeometricallyIrreducible.geometricallyConnected (j ≫ c)
 
 variable [Algebra (RatFunc k) U.functionField]
   [let : Algebra k U.functionField := (j ≫ c).functionFieldAlgebra;
@@ -353,7 +363,7 @@ private theorem constantStage_exists_deckIso :
       (fixedSource.trans hsource.symm)))
 
 omit [IsAlgClosed κ] [IsIntegral X] [IsNormalIntegral X] [IsProper c]
-  [SmoothOfRelativeDimension 1 c] in
+  [IsLocallyNoetherian X] [SmoothOfRelativeDimension 1 c] in
 private theorem constantStageAbsoluteNormalization_center_conjugation :
     let _ : Algebra k U.functionField :=
       (j ≫ c).functionFieldAlgebra
@@ -443,6 +453,7 @@ private theorem constantStageAbsoluteNormalization_center_conjugation :
   · exact (Category.assoc t d.hom b).trans
       ((congrArg (fun morphism : Y ⟶ X => t ≫ morphism) hd).trans htbase)
 
+omit [IsLocallyNoetherian X] in
 /-- The literal place restriction by the actual stage automorphism is
 the center action of the inverse original first-cover element. -/
 theorem constantStageSourcePlace_conjugation :

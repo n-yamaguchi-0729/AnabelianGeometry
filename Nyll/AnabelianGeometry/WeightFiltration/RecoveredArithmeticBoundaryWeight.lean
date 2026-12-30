@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,9 +62,9 @@ private theorem genericPoint_of_recovery_inverse
       Y.fromSpecStalk (genericPoint Y) = _
   calc
     _ = Spec.map (CommRingCat.ofHom (algebraMap W.functionField Omega)) ≫
-        Spec.map (CommRingCat.ofHom (R.inv.functionFieldMap hR)) ≫
+        Spec.map (CommRingCat.ofHom (R.inv.denseFieldMap hR)) ≫
           Y.fromSpecStalk (genericPoint Y) := by
-      change Spec.map (CommRingCat.ofHom (R.inv.functionFieldMap hR) ≫
+      change Spec.map (CommRingCat.ofHom (R.inv.denseFieldMap hR) ≫
         CommRingCat.ofHom (algebraMap W.functionField Omega)) ≫ _ = _
       rw [Spec.map_comp, Category.assoc]
     _ = Spec.map (CommRingCat.ofHom (algebraMap W.functionField Omega)) ≫

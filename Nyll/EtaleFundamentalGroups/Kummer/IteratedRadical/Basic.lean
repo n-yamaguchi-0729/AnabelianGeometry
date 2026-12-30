@@ -70,9 +70,8 @@ theorem finite_iteratedRadical
       let : Module.Finite A T :=
         ih (Fin.init n) (Fin.init a) (fun i ↦ hn i.castSucc)
       let : Module.Finite T (AdjoinRoot f) :=
-        (Polynomial.monic_X_pow_sub_C
-          (algebraMap A T (a (Fin.last r)))
-          (hn (Fin.last r)).ne').finite_adjoinRoot
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite T _
+          (algebraMap A T (a (Fin.last r))) _ ⟨(hn (Fin.last r)).ne'⟩
       change Module.Finite A (AdjoinRoot f)
       exact Module.Finite.trans T (AdjoinRoot f)
 
@@ -98,9 +97,8 @@ theorem free_iteratedRadical
       let : Module.Free A T :=
         ih (Fin.init n) (Fin.init a) (fun i ↦ hn i.castSucc)
       let : Module.Free T (AdjoinRoot f) :=
-        (Polynomial.monic_X_pow_sub_C
-          (algebraMap A T (a (Fin.last r)))
-          (hn (Fin.last r)).ne').free_adjoinRoot
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free T _
+          (algebraMap A T (a (Fin.last r))) _ ⟨(hn (Fin.last r)).ne'⟩
       change Module.Free A (AdjoinRoot f)
       exact Module.Free.trans (R := A) (S := T) (M := AdjoinRoot f)
 

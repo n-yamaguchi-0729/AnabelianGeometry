@@ -9,13 +9,14 @@ module
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Nyll.EtaleFundamentalGroups.Purity.Local.RegularLocalGeneral
 public import Mathlib.RingTheory.Regular.RegularSequence
+import Mathlib.Algebra.Module.SpanRank
+import StacksFrontier.RingTheory.RegularLocalRing.Basic
 
 /-!
 # Existence of regular systems of parameters
 
-Successively cut a regular local ring by a nonzero cotangent vector.  The
-quotient is again regular local with dimension one smaller.  Lifting its
-regular system of parameters gives a regular system in the original ring.
+A minimal generating list of the maximal ideal of a regular local ring is
+a regular sequence by Stacks Tag 00NQ. Its length is the Krull dimension.
 -/
 
 @[expose] public section
@@ -34,73 +35,39 @@ theorem exists_regularSystem_of_ringKrullDim_eq :
       ringKrullDim R = (n : WithBot ℕ∞) →
       ∃ ps : List R, IsRegular R ps ∧
         Ideal.ofList ps = maximalIdeal R ∧ ps.length = n := by
-  intro n
-  induction n with
-  | zero =>
-      intro R _ _ hdim
-      have hrank : (maximalIdeal R).spanFinrank = 0 := by
-        have h := IsRegularLocalRing.spanFinrank_maximalIdeal (R := R)
-        rw [hdim] at h
-        exact_mod_cast h
-      have hm : maximalIdeal R = ⊥ :=
-        (Submodule.spanFinrank_eq_zero_iff_eq_bot
-          (maximalIdeal R).fg_of_isNoetherianRing).mp hrank
-      exact ⟨[], IsRegular.nil R R, Ideal.ofList_nil.trans hm.symm, rfl⟩
-  | succ n ih =>
-      intro R _ _ hdim
-      let : IsDomain R := IsRegularLocalRing.isDomain R
-      obtain ⟨x, hxm, hxsq, hregular, hdimQ⟩ :=
-        exists_parameter_with_regularLocalRing_quotient_ringKrullDim_eq n hdim
-      let I : Ideal R := Ideal.span ({x} : Set R)
-      let S := R ⧸ I
-      let : IsRegularLocalRing S := hregular
-      obtain ⟨ys, hys, hgen, hlen⟩ := ih S hdimQ
-      let q : R →+* S := Ideal.Quotient.mk I
-      let : IsLocalHom q := IsLocalHom.of_surjective q Ideal.Quotient.mk_surjective
-      obtain ⟨rs, hrs⟩ : ∃ rs : List R, rs.map q = ys :=
-        List.map_surjective_iff.mpr Ideal.Quotient.mk_surjective ys
-      have hxne : x ≠ 0 := by
-        intro hx
-        apply hxsq
-        rw [hx]
-        exact (maximalIdeal R ^ 2).zero_mem
-      have hxreg : IsSMulRegular R x := by
-        apply IsSMulRegular.of_right_eq_zero_of_smul
-        intro a ha
-        exact (mul_eq_zero.mp ha).resolve_left hxne
-      let e : QuotSMulTop x R ≃ₗ[S] S :=
-        ((QuotSMulTop.equivQuotTensor x R).extendScalarsOfSurjective
-          Ideal.Quotient.mk_surjective).trans
-            ((TensorProduct.rid R S).extendScalarsOfSurjective
-              Ideal.Quotient.mk_surjective)
-      have hqreg : IsRegular (QuotSMulTop x R) (rs.map q) := by
-        apply (e.isRegular_congr (rs.map q)).mpr
-        rw [hrs]
-        exact hys
-      have hregularRs : IsRegular R (x :: rs) := IsRegular.cons' hxreg hqreg
-      have hqx : q x = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
-        (Ideal.mem_span_singleton_self x)
-      have hmap : (Ideal.ofList (x :: rs)).map q = maximalIdeal S := by
-        rw [Ideal.map_ofList, List.map_cons, hqx, Ideal.ofList_cons,
-          Ideal.span_singleton_zero, bot_sup_eq, hrs, hgen]
-      have hker : RingHom.ker q ≤ Ideal.ofList (x :: rs) := by
-        change RingHom.ker (Ideal.Quotient.mk I) ≤ Ideal.ofList (x :: rs)
-        rw [Ideal.mk_ker]
-        exact (Ideal.span_singleton_le_iff_mem (Ideal.ofList (x :: rs))).mpr
-          (Ideal.subset_span (List.mem_cons_self (a := x) (l := rs)))
-      have hgenerate : Ideal.ofList (x :: rs) = maximalIdeal R := by
-        calc
-          Ideal.ofList (x :: rs) = Ideal.ofList (x :: rs) ⊔ RingHom.ker q :=
-            (sup_eq_left.mpr hker).symm
-          _ = ((Ideal.ofList (x :: rs)).map q).comap q :=
-            (Ideal.comap_map_of_surjective q Ideal.Quotient.mk_surjective _).symm
-          _ = maximalIdeal R := by
-            rw [hmap, IsLocalRing.maximalIdeal_comap]
-      have hlength : (x :: rs).length = n + 1 := by
-        have h := congrArg List.length hrs
-        rw [List.length_map, hlen] at h
-        exact congrArg (fun k : ℕ => k + 1) h
-      exact ⟨x :: rs, hregularRs, hgenerate, hlength⟩
+  intro n R _ _ hdim
+  obtain ⟨s, hcard, hspan⟩ :=
+    (IsNoetherian.noetherian (maximalIdeal R)).exists_span_finset_card_eq_spanFinrank
+  have hgen : Ideal.ofList s.toList = maximalIdeal R := by
+    rw [Ideal.ofList, show {x | x ∈ s.toList} = (s : Set R) from
+      Set.ext fun _ => Finset.mem_toList]
+    exact hspan
+  have hlen : s.toList.length = (maximalIdeal R).spanFinrank :=
+    (Finset.length_toList s).trans hcard
+  have hfinrank : (maximalIdeal R).spanFinrank = n := by
+    have h := (IsRegularLocalRing.spanFinrank_maximalIdeal (R := R)).trans hdim
+    exact_mod_cast h
+  have hreg :=
+    ((IsRegularLocalRing.isRegular_and_isRegularLocalRing_quotient_and_isMaximalCohenMacaulay
+      R).1 s.toList hgen hlen).1
+  exact ⟨s.toList, hreg, hgen, hlen.trans hfinrank⟩
+
+/-- In dimension two the minimal regular system is a pair. -/
+theorem exists_regular_pair_of_ringKrullDim_eq_two
+    {R : Type u} [CommRing R] [IsRegularLocalRing R]
+    (hdim : ringKrullDim R = ((2 : ℕ∞) : WithBot ℕ∞)) :
+    ∃ x y : R, IsRegular R [x, y] ∧ Ideal.ofList [x, y] = maximalIdeal R := by
+  obtain ⟨ps, hreg, hgen, hlen⟩ := exists_regularSystem_of_ringKrullDim_eq 2 R hdim
+  rcases ps with _ | ⟨x, ps⟩
+  · simp only [List.length_nil] at hlen
+    omega
+  rcases ps with _ | ⟨y, ps⟩
+  · simp only [List.length_cons, List.length_nil] at hlen
+    omega
+  rcases ps with _ | ⟨z, ps⟩
+  · exact ⟨x, y, hreg, hgen⟩
+  · simp only [List.length_cons] at hlen
+    omega
 
 /-- The regular-local-ring predicate supplies an actual generating regular sequence. -/
 theorem exists_regularSystem_of_isRegularLocalRing

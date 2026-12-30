@@ -57,7 +57,7 @@ variable
     [QuasiCompact j₁] [QuasiSeparated j₁] (hj₁ : DenseRange j₁)
     (hfield₁ : algebraMap (pullback (specMap k κ) (i₁ ≫ c₁) : Scheme).functionField
       (pullback (specMap k κ) (i₁ ≫ c₁) : Scheme).functionField =
-       (j₁.functionFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
+       (j₁.denseFieldMap hj₁).comp M₁.ffEquiv.toRingHom)
     (hproj₁ : j₁ ≫ Miso₁.hom ≫ pullback.fst c₁ (specMap k κ) =
       pullback.snd (specMap k κ) (i₁ ≫ c₁) ≫ i₁)
     (hbase₁ : j₁ ≫ M₁.toBase = pullback.fst (specMap k κ) (i₁ ≫ c₁))
@@ -91,7 +91,7 @@ variable
     [QuasiCompact j₂] [QuasiSeparated j₂] (hj₂ : DenseRange j₂)
     (hfield₂ : algebraMap (pullback (specMap k κ) (i₂ ≫ c₂) : Scheme).functionField
       (pullback (specMap k κ) (i₂ ≫ c₂) : Scheme).functionField =
-       (j₂.functionFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
+       (j₂.denseFieldMap hj₂).comp M₂.ffEquiv.toRingHom)
     (hproj₂ : j₂ ≫ Miso₂.hom ≫ pullback.fst c₂ (specMap k κ) =
       pullback.snd (specMap k κ) (i₂ ≫ c₂) ≫ i₂)
     (hbase₂ : j₂ ≫ M₂.toBase = pullback.fst (specMap k κ) (i₂ ≫ c₂))

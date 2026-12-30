@@ -1,19 +1,21 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
 public import Nyll.SchemeTheory.RingTheory.Henselian.FiniteLocalGeometricPoints
 public import Nyll.SchemeTheory.RingTheory.Henselian.CompleteOrthogonalIdempotentsLocalRingQuotient
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianFiniteDomainLocal
+public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIdempotents
+public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.PointSpecialization
-public import Nyll.ValuedFieldTheory.Valuation.Subring.Henselian.HenselianLocalRing
-public import Nyll.ValuedFieldTheory.Valuation.Subring.Residue.AlgClosedResidueField
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Flat.TorsionFree
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 
 /-!
 # Lifting residue points of finite flat algebras
@@ -71,7 +73,8 @@ theorem surjective_finiteFlat_pointReduction
     rw [← P.over_def (⊥ : Ideal R)]
   have : Module.IsTorsionFree R D :=
     Module.isTorsionFree_iff_algebraMap_injective.mpr hinj
-  have : IsLocalRing D := isLocalRing_of_finite_domain_henselian R D
+  have : IsLocalRing D :=
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_finite_of_henselianLocalRing R D
   let ψD : D →ₐ[R] IsLocalRing.ResidueField R :=
     Ideal.Quotient.liftₐ P ψ (fun b hb => hPQ hb)
   let genericPoint : D →ₐ[R] Ω := IsAlgClosed.lift
@@ -105,8 +108,10 @@ theorem surjective_finiteFlat_valuationPointReduction
     [Module.Finite V B] [Module.Flat V B] :
     Function.Surjective (fun f : B →ₐ[V] V =>
       (IsScalarTower.toAlgHom V V (IsLocalRing.ResidueField V)).comp f) := by
-  have : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
-  have : IsAlgClosed (IsLocalRing.ResidueField V) := V.isAlgClosed_residueField_of_isAlgClosed
+  have : HenselianLocalRing V :=
+    (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) Ω).toHenselianLocalRing
+  have : IsAlgClosed (IsLocalRing.ResidueField V) :=
+    IsLocalRing.isAlgClosed_residueField_of_isIntegrallyClosed (↥V) Ω
   exact surjective_finiteFlat_pointReduction V Ω B
 
 open scoped TensorProduct
@@ -212,7 +217,8 @@ theorem finiteAlgebra_valuationSpecialization_eq_iff_idempotents
       (IsScalarTower.toAlgHom V V (IsLocalRing.ResidueField V)).comp
         (integralPointLift V V Ω B ψ) ↔
       ∀ e : B, IsIdempotentElem e → φ e = ψ e := by
-  have : HenselianLocalRing V := V.henselianLocalRing_of_isAlgClosed
+  have : HenselianLocalRing V :=
+    (strictlyHenselianLocalRing_of_isIntegrallyClosed (↥V) Ω).toHenselianLocalRing
   rw [finiteAlgebra_pointReduction_eq_iff_idempotents V B]
   constructor
   · intro h e he

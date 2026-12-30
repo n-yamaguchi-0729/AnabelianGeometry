@@ -18,7 +18,7 @@ public import Nyll.SchemeTheory.Cohomology.Sheaves.FrameSectionEquivalence
 public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 public import Nyll.SchemeTheory.Modules.Descent.GlueOfCocycle
 public import Nyll.SchemeTheory.Modules.Frames.Frames
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Data.Finset.Max
@@ -55,14 +55,6 @@ variable (R : Type u) [CommRing R] (n : ℕ)
 
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R
 
-theorem coordinateIntersection_mono {I J : Finset (Fin (n + 1))} (hIJ : I ⊆ J) :
-    coordinateIntersection R n J ≤ coordinateIntersection R n I := by
-  change (𝟙 (Proj 𝒜)) ⁻¹ᵁ coordinateIntersection R n J ≤
-    (𝟙 (Proj 𝒜)) ⁻¹ᵁ coordinateIntersection R n I
-  rw [← ClosedImmCech.finsetInf_basicOpen (𝟙 (Proj 𝒜)),
-    ← ClosedImmCech.finsetInf_basicOpen (𝟙 (Proj 𝒜))]
-  exact biInf_mono hIJ
-
 /-- A coordinate frame identifies shifted homogeneous fractions with
 the actual sections of the native twisting sheaf on the intersection. -/
 def twistingFractionSectionEquivAt (d : ℕ)
@@ -70,7 +62,7 @@ def twistingFractionSectionEquivAt (d : ℕ)
     GradedModule.sec (GradedModule.FD R n d) I ≃ₗ[R]
       sectionModuleOverBase ((𝟙 (Proj 𝒜)) ≫ π R n)
         ((twistingSheaf R n).tensorPow d) (coordinateIntersection R n I) := by
-  let hs := (isFrameOn_twistingCoordinateSection R n i).tensorPowSection_monoidalV2 d
+  let hs := (isFrameOn_twistingCoordinateSection R n i).tensorPowSection d
   exact (twistingFractionCoefficientEquiv R n d i hi).trans
     (hs.sectionEquivOverBase ((𝟙 (Proj 𝒜)) ≫ π R n) le_top
       (coordinateIntersection_le_standardOpen R n hi))
@@ -131,7 +123,7 @@ theorem twistingFractionSectionEquivAt_restrict (d : ℕ)
         (twistingFractionSectionEquivAt R n d i hi z) =
       twistingFractionSectionEquivAt R n d i (hIJ hi)
         (GradedModule.secIncl _ hIJ z) := by
-  let hs := (isFrameOn_twistingCoordinateSection R n i).tensorPowSection_monoidalV2 d
+  let hs := (isFrameOn_twistingCoordinateSection R n i).tensorPowSection d
   change sectionRestrictionOverBase ((𝟙 (Proj 𝒜)) ≫ π R n)
       ((twistingSheaf R n).tensorPow d) (coordinateIntersection_mono R n hIJ)
       (hs.sectionEquivOverBase ((𝟙 (Proj 𝒜)) ≫ π R n) le_top

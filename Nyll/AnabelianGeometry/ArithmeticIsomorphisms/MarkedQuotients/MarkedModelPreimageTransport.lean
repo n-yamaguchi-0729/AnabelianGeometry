@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,10 +68,10 @@ def MarkedModelPreimage.geometricKernelEquiv : a.ker ≃ₜ* p.toMonoidHom.ker :
             (congrArg (fun z : H.comap p.toMonoidHom => z.val) (S.equiv.apply_symm_apply (j y)))
           map_mul' := fun x y => Subtype.ext
             (congrArg (fun z : H.comap p.toMonoidHom => z.val) (S.equiv.map_mul x.val y.val)) }
-      continuous_toFun := (continuous_subtype_val.comp
-        (S.equiv.continuous_toFun.comp continuous_subtype_val)).subtype_mk _
+      continuous_toFun := (continuous_subtypeVal.comp
+        (S.equiv.continuous_toFun.comp continuous_subtypeVal)).subtype_mk _
       continuous_invFun := (S.equiv.continuous_invFun.comp
-        (continuous_subtype_val.subtype_mk _)).subtype_mk _ }
+        (continuous_subtypeVal.subtype_mk _)).subtype_mk _ }
 
 /-- The kernel equivalence uses the original preimage comparison on elements. -/
 theorem MarkedModelPreimage.geometricKernelEquiv_val (x : a.ker) :
